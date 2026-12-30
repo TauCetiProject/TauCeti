@@ -1,0 +1,313 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
+public import TauCeti.GroupTheory.GroupExtension.Cohomology
+public import TauCeti.GroupTheory.GroupExtension.Transfer.Basic
+public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
+import TauCeti.GroupTheory.GroupExtension.Cohomology.Comap
+import TauCeti.GroupTheory.GroupExtension.Cohomology.Map
+import TauCeti.GroupTheory.GroupExtension.Of.Surjective
+import TauCeti.GroupTheory.GroupExtension.Over
+import TauCeti.GroupTheory.GroupExtension.Pushout
+
+/-!
+# Homomorphisms of group extensions given by the transfer
+
+Let `1 → M → E → G → 1` and `1 → A → E' → Q → 1` be extensions with abelian kernels, let
+`q : G →* Q` have finite kernel `H`, and let `i : A →* M` be a homomorphism. The inverse image of
+`H` in `E` is an extension of `H` by `M`, so it has a transfer to `M`. A homomorphism `φ : E →* E'`
+over `q` is a *transfer homomorphism* if on this inverse image it is the transfer, read in `A`
+through `i`. On `M` it is then the norm `m ↦ ∏ h : H, h • m`.
+
+Suppose that `q` is surjective, and that `i` is injective and equivariant along `q`. If the image of
+`i` contains the elements of `M` fixed by `H`, then a transfer homomorphism exists as soon as the
+class of `E'` inflates to `|H|` times the class of `E` and inflation is injective on `H²`. It is
+unique up to conjugation by `A` if `H¹(Q, A) = 0`. These are the hypotheses that the
+fundamental classes of a class formation satisfy, and transfer homomorphisms are the transition maps
+`W_{M/K} → W_{L/K}` between the relative Weil groups of a tower `K ⊆ L ⊆ M`.
+
+## Main definitions
+
+* `GroupExtension.IsTransferHom`: the predicate that a homomorphism is a transfer homomorphism.
+
+## Main results
+
+* `GroupExtension.exists_isTransferHom`: existence.
+* `GroupExtension.IsTransferHom.conj`, `GroupExtension.IsTransferHom.exists_eq_conj`: uniqueness up
+  to conjugation by the kernel.
+* `GroupExtension.IsTransferHom.map_eq_prod_smul`: on the kernel it is the norm.
+* `GroupExtension.IsTransferHom.id`, `GroupExtension.IsTransferHom.comp`: the identity is a transfer
+  homomorphism, and transitivity, for `q` surjective.
+
+## References
+
+* E. Artin, J. Tate, *Class Field Theory*, Chapter XIII (group extensions) and Chapter XV (Weil
+  groups).
+* J. Tate, *Number theoretic background*, in *Automorphic Forms, Representations and L-functions*,
+  Proc. Sympos. Pure Math. 33, Part 2, Section 1.
+-/
+
+public section
+
+open groupCohomology TauCeti TauCeti.GroupExtension
+
+namespace GroupExtension
+
+section Basic
+
+variable {M E G A E' Q B E'' R : Type*} [CommGroup M] [Group E] [Group G] [CommGroup A] [Group E']
+  [Group Q] [CommGroup B] [Group E''] [Group R]
+
+/-- Let `S` be an extension of `G` by `M` and `T` an extension of `Q` by `A`. Let `q : G →* Q` be a
+homomorphism with finite kernel `H`, and let `i : A →* M` be a homomorphism. A homomorphism `φ`
+between the middle groups is a **transfer homomorphism** if it lies over `q`, and if on the inverse
+image of `H` it is the transfer to `M`, read in `A` through `i`. -/
+structure IsTransferHom (S : GroupExtension M E G) (T : GroupExtension A E' Q) (q : G →* Q)
+    (i : A →* M) [Finite q.ker] (φ : E →* E') : Prop where
+  /-- `φ` lies over `q`. -/
+  rightHom_comp : T.rightHom.comp φ = q.comp S.rightHom
+  /-- On the inverse image of the kernel of `q`, `φ` is the transfer. -/
+  map_eq_transfer : ∀ (x : q.ker.comap S.rightHom) (a : A), φ x = T.inl a →
+    i a = (S.restrict q.ker).transfer x
+
+namespace IsTransferHom
+
+variable {S : GroupExtension M E G} {T : GroupExtension A E' Q} {U : GroupExtension B E'' R}
+  {q : G →* Q} {r : Q →* R} {i : A →* M} {j : B →* A} [Finite q.ker] {φ φ' : E →* E'}
+  {ψ : E' →* E''}
+
+/-- A transfer homomorphism lies over `q`. -/
+theorem rightHom_apply (h : S.IsTransferHom T q i φ) (e : E) :
+    T.rightHom (φ e) = q (S.rightHom e) :=
+  DFunLike.congr_fun h.rightHom_comp e
+
+/-- A transfer homomorphism sends the inverse image of `ker q` into `A`, and its value there is the
+transfer. -/
+theorem exists_eq_inl (h : S.IsTransferHom T q i φ) (x : q.ker.comap S.rightHom) :
+    ∃ a, φ x = T.inl a ∧ i a = (S.restrict q.ker).transfer x := by
+  obtain ⟨a, ha⟩ := T.rightHom_eq_one_iff.1 ((h.rightHom_apply x).trans x.property)
+  exact ⟨a, ha.symm, h.map_eq_transfer x a ha.symm⟩
+
+/-- If `i` is injective, a transfer homomorphism is determined on the inverse image of `ker q` by
+the transfer. -/
+theorem apply_eq_inl_iff (h : S.IsTransferHom T q i φ) (hi : Function.Injective i)
+    (x : q.ker.comap S.rightHom) (a : A) :
+    φ x = T.inl a ↔ i a = (S.restrict q.ker).transfer x := by
+  refine ⟨h.map_eq_transfer x a, fun ha ↦ ?_⟩
+  obtain ⟨b, hb, hb'⟩ := h.exists_eq_inl x
+  rw [hb, hi (ha.trans hb'.symm)]
+
+/-- **On the kernel a transfer homomorphism is the norm of `ker q`.** -/
+theorem map_eq_prod_smul [MulDistribMulAction G M] [Fintype q.ker] (h : S.IsTransferHom T q i φ)
+    (hS : S.InducesAction) {m : M} {a : A} (ha : φ (S.inl m) = T.inl a) :
+    i a = ∏ g : q.ker, (g : G) • m := by
+  have := h.map_eq_transfer ((S.restrict q.ker).inl m) a (by rwa [restrict_inl])
+  rw [this, (hS.restrict q.ker).transfer_inl]
+  exact Finset.prod_congr rfl fun g _ ↦ Subgroup.smul_def g m
+
+/-- A transfer homomorphism followed by the conjugation by an element of `A` is a transfer
+homomorphism. -/
+theorem conj (h : S.IsTransferHom T q i φ) (a : A) :
+    S.IsTransferHom T q i ((MulAut.conj (T.inl a)).toMonoidHom.comp φ) := by
+  refine ⟨MonoidHom.ext fun e ↦ by simp [h.rightHom_apply], fun x b hb ↦ ?_⟩
+  obtain ⟨c, hc, hic⟩ := h.exists_eq_inl x
+  have : T.inl b = T.inl c := by
+    rw [← hb, MonoidHom.comp_apply, hc, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, ← map_mul,
+      ← map_inv, ← map_mul, mul_inv_cancel_comm]
+  rw [T.inl_injective this, hic]
+
+/-- **Uniqueness of transfer homomorphisms.** If `i` is injective, `q` is surjective and every
+`1`-cocycle of `Q` with values in `A` is a coboundary, then two transfer homomorphisms differ by the
+conjugation by an element of `A`. -/
+theorem exists_eq_conj [MulDistribMulAction Q A] (h : S.IsTransferHom T q i φ)
+    (h' : S.IsTransferHom T q i φ') (hi : Function.Injective i) (hq : Function.Surjective q)
+    (hT : T.InducesAction) (hA : ∀ u : Q → A, IsMulCocycle₁ u → IsMulCoboundary₁ u) :
+    ∃ a : A, ∀ e, φ' e = T.inl a * φ e * (T.inl a)⁻¹ := by
+  have hsurj : Function.Surjective (q.comp S.rightHom) := hq.comp S.rightHom_surjective
+  -- Both homomorphisms are the transfer on the kernel of `E → Q`, so they differ by a `1`-cocycle.
+  have hker : φ.comp (ofSurjective hsurj).inl = φ'.comp (ofSurjective hsurj).inl := by
+    rw [ofSurjective_inl]
+    ext x
+    obtain ⟨a, ha, hia⟩ := h.exists_eq_inl ⟨x, x.property⟩
+    exact ha.trans ((h'.apply_eq_inl_iff hi ⟨x, x.property⟩ a).2 hia).symm
+  obtain ⟨⟨u, hu⟩, hφ, -⟩ := hT.exists_unique_cocycle_of_comp_inl_eq φ φ' hker
+    (h.rightHom_comp.trans (ofSurjective_rightHom hsurj).symm)
+    (h'.rightHom_comp.trans (ofSurjective_rightHom hsurj).symm)
+  obtain ⟨a, ha⟩ := hA u hu
+  refine ⟨a⁻¹, fun e ↦ ?_⟩
+  have hconj : φ e * T.inl a = T.inl (q (S.rightHom e) • a) * φ e := by
+    rw [← h.rightHom_apply, ← inducesAction_iff.1 hT, T.inl_conjAct_comm, inv_mul_cancel_right]
+  rw [map_inv, inv_inv, mul_assoc, hconj, ← mul_assoc, ← map_inv, ← map_mul, ← div_eq_inv_mul]
+  rw [hφ e, ofSurjective_rightHom, MonoidHom.comp_apply, ha]
+
+variable (S) in
+/-- The identity is a transfer homomorphism over the identity. -/
+theorem id [Finite (MonoidHom.id G).ker] :
+    S.IsTransferHom S (MonoidHom.id G) (MonoidHom.id M) (MonoidHom.id E) := by
+  refine ⟨(MonoidHom.comp_id _).trans (MonoidHom.id_comp _).symm, fun x a ha ↦ ?_⟩
+  -- The kernel of the identity is trivial, so `1` represents its only element.
+  refine ((transfer_eq_prod_of_bijective (S := S.restrict _) (fun _ : Unit ↦ 1)
+    ⟨fun _ _ _ ↦ rfl, fun g ↦ ⟨(), Subtype.ext ?_⟩⟩ _root_.id (m := fun _ ↦ a) fun _ ↦
+      Subtype.ext ?_).trans (Fintype.prod_unique _)).symm
+  · rw [map_one, Subgroup.coe_one]
+    exact (MonoidHom.mem_ker.1 g.property).symm
+  · rw [one_mul, mul_one, restrict_inl]
+    exact ha
+
+/-- **Transitivity.** If `q` is surjective, the composite of a transfer homomorphism over `q` and a
+transfer homomorphism over `r` is a transfer homomorphism over `r ∘ q`. -/
+theorem comp [Finite r.ker] [Finite (r.comp q).ker] (h' : T.IsTransferHom U r j ψ)
+    (h : S.IsTransferHom T q i φ) (hq : Function.Surjective q) :
+    S.IsTransferHom U (r.comp q) (i.comp j) (ψ.comp φ) := by
+  refine ⟨by rw [← MonoidHom.comp_assoc, h'.rightHom_comp, MonoidHom.comp_assoc, h.rightHom_comp,
+    MonoidHom.comp_assoc], fun x b hb ↦ ?_⟩
+  have := Fintype.ofFinite r.ker
+  -- representatives of the elements of `ker r` in `E`
+  choose σ hσ using fun k : r.ker ↦ (hq.comp S.rightHom_surjective) k
+  have hσ (k : r.ker) : q (S.rightHom (σ k)) = k := hσ k
+  let x' : r.ker.comap T.rightHom := ⟨φ x, by
+    rw [Subgroup.mem_comap, h.rightHom_apply]
+    exact x.property⟩
+  let y : r.ker := (T.restrict r.ker).rightHom x'
+  have hy : (y : Q) = q (S.rightHom x) := (T.restrict_rightHom r.ker x').trans (h.rightHom_apply _)
+  -- the factor of `x` at the representative `σ k`, in the kernel of `E → Q`
+  let z (k : r.ker) : q.ker.comap S.rightHom := ⟨σ k * x * (σ (k * y))⁻¹, by
+    rw [Subgroup.mem_comap, MonoidHom.mem_ker, map_mul, map_mul, map_inv, map_mul, map_mul, map_inv,
+      hσ, hσ, Subgroup.coe_mul, hy, mul_inv_cancel]⟩
+  have hz (k : r.ker) : (z k : E) * σ (k * y) = σ k * x := inv_mul_cancel_right _ _
+  choose a ha hia using fun k ↦ h.exists_eq_inl (z k)
+  -- the elements `φ (σ k)` represent the elements of `ker r` in the middle group of `T`
+  let τ : (T.restrict r.ker).Section :=
+    { toFun := fun k ↦ ⟨φ (σ k), by
+        rw [Subgroup.mem_comap, h.rightHom_apply, hσ]
+        exact k.property⟩
+      rightInverse_rightHom := fun k ↦ Subtype.ext <| by
+        rw [restrict_rightHom, h.rightHom_apply, hσ] }
+  have hτσ (k) : (τ k : E') = φ (σ k) := by rw [Section.coe_mk]
+  have hτ : (T.restrict r.ker).transfer x' = ∏ k, a k :=
+    τ.transfer_eq_prod fun k ↦ Subtype.ext <| by
+      rw [Subgroup.coe_mul, Subgroup.coe_mul, restrict_inl, ← ha, hτσ, hτσ, ← map_mul, ← map_mul,
+        hz]
+  rw [MonoidHom.comp_apply, h'.map_eq_transfer x' b hb, hτ, map_prod,
+    transfer_restrict_ker_comp q r σ hσ x y z hz]
+  exact Fintype.prod_congr _ _ hia
+
+end IsTransferHom
+
+end Basic
+
+section Exists
+
+variable {M G A Q : Type} {E E' : Type*} [CommGroup M] [Group E] [Group G] [CommGroup A] [Group E']
+  [Group Q] [MulDistribMulAction G M] [MulDistribMulAction Q A] {S : GroupExtension M E G}
+  {T : GroupExtension A E' Q} (q : G →* Q) [Finite q.ker] (i : A →* M)
+
+/-- The class of the pushout of `1 → N → E → Q → 1` along the transfer `N → A`, where `N` is the
+inverse image of `ker q`, inflates to the class of `S` multiplied by the order of `ker q`. -/
+private theorem map_cohomologyClass_mapFactorSet
+    {S' : GroupExtension (q.ker.comap S.rightHom) E Q}
+    (hS'l : S'.inl = (q.ker.comap S.rightHom).subtype) (hS'r : S'.rightHom = q.comp S.rightHom)
+    (hi : ∀ (g : G) (a : A), i (q g • a) = g • i a) (hS : S.InducesAction) (σ : S.Section)
+    (hσ : σ 1 = 1) (f : q.ker.comap S.rightHom →* A)
+    (hf : ∀ e n, f (S'.conjAct e n) = S'.rightHom e • f n)
+    (hif : ∀ x, i (f x) = (S.restrict q.ker).transfer x) (s : S'.Section) (hs : s 1 = 1) :
+    groupCohomology.map q (Rep.mapOfMulDistribMulAction q i hi) 2
+        (s.mapFactorSet hs f hf).cohomologyClass =
+      Nat.card q.ker • (factorSet σ hσ hS).cohomologyClass := by
+  have := Fintype.ofFinite q.ker
+  set β := s.mapFactorSet hs f hf
+  let Φ := s.toMapFactorSetHom hs f hf
+  -- the action of `G` on `A` through `q`, for which `i` is equivariant
+  let _ : MulDistribMulAction G A := .compHom A q
+  let i' : A →*[G] M := { i with map_smul' := hi }
+  let γ : FactorSet G M := (β.comap q fun _ _ ↦ rfl).map i'
+  have hγ (p : G × G) : γ p = i (f (factorSetFun s (q p.1, q p.2))) :=
+    (FactorSet.map_apply _ _ _).trans <| congrArg i <|
+      (FactorSet.comap_apply _ _ _ _).trans (s.mapFactorSet_apply hs f hf _)
+  have hright (e : E) : (Φ e).right = q (S.rightHom e) := by
+    simp [Φ, hS'r]
+  have hΦ (x : q.ker.comap S.rightHom) : Φ x = FactorSet.inl _ (f x) := by
+    simpa [hS'l] using s.toMapFactorSetHom_inl hs f hf x
+  let ψ : E →* γ.Extension := MonoidHom.mk' (fun e ↦ ⟨i (Φ e).left, S.rightHom e⟩) fun e e' ↦ by
+    ext
+    · simp [FactorSet.Extension.mul_left, hright, hi, hγ]
+    · simp
+  let ν : M →*[G] M :=
+    { (S.restrict q.ker).transfer.comp (S.restrict q.ker).inl with
+      map_smul' := fun g m ↦ by
+        obtain ⟨e, rfl⟩ := S.rightHom_surjective g
+        have := hS.transfer_restrict_conjNormal q.ker e ((S.restrict q.ker).inl m)
+        rwa [conjNormal_restrict_inl, inducesAction_iff.1 hS] at this }
+  -- `ν` is the norm of `ker q` on `M`, and `ψ` extends it to a homomorphism into the extension of
+  -- `G` defined by the inflation `γ` of `β`.
+  have key := (exists_hom_iff_map_cohomologyClass_eq ν σ γ.canonicalSection hσ
+    γ.canonicalSection_one hS γ.inducesAction_groupExtension).1 ⟨ψ, by
+      ext m
+      · have := hΦ ((S.restrict q.ker).inl m)
+        rw [restrict_inl] at this
+        simp [ψ, ν, this, hif]
+      · simp [ψ], by ext; simp [ψ]⟩
+  rw [groupCohomology.map_toRepHom_two_eq_card_nsmul q.ker ν
+    (hS.restrict q.ker).transfer_inl,
+    cohomologyClass_factorSet_groupExtension, FactorSet.cohomologyClass_map,
+    FactorSet.cohomologyClass_comap, ← ModuleCat.comp_apply, ← groupCohomology.map_comp] at key
+  rw [key]
+  exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr (by simp)
+    (congrArg (·.hom.toLinearMap)
+      (Rep.mapOfMulDistribMulAction_eq_comp q (fun _ _ ↦ rfl) i')) 2)) _
+
+variable {q i}
+
+/-- **Existence of transfer homomorphisms.** Let `q : G →* Q` be surjective with finite kernel, and
+let `i` be injective, equivariant along `q`, and onto the elements of `M` fixed by `ker q`. Suppose
+that inflation `H²(Q, A) → H²(G, M)` is injective, and that it sends the class of `T` to the class
+of `S` multiplied by the order of `ker q`. Then there is a transfer homomorphism from `S` to `T`. -/
+theorem exists_isTransferHom (hS : S.InducesAction) (hT : T.InducesAction)
+    (hq : Function.Surjective q) (hinj : Function.Injective i)
+    (hi : ∀ (g : G) (a : A), i (q g • a) = g • i a)
+    (hfix : ∀ m : M, (∀ g ∈ q.ker, g • m = m) → m ∈ i.range)
+    (hinf : Function.Injective (groupCohomology.map q (Rep.mapOfMulDistribMulAction q i hi) 2))
+    (σ : S.Section) (hσ : σ 1 = 1) (τ : T.Section) (hτ : τ 1 = 1)
+    (hclass : groupCohomology.map q (Rep.mapOfMulDistribMulAction q i hi) 2
+      (factorSet τ hτ hT).cohomologyClass = Nat.card q.ker • (factorSet σ hσ hS).cohomologyClass) :
+    ∃ φ : E →* E', S.IsTransferHom T q i φ := by
+  have hsurj : Function.Surjective (q.comp S.rightHom) := hq.comp S.rightHom_surjective
+  let S' : GroupExtension (q.ker.comap S.rightHom) E Q :=
+    ofMulEquivKer hsurj (MulEquiv.subgroupCongr (MonoidHom.comap_ker q S.rightHom))
+  have hS'l : S'.inl = (q.ker.comap S.rightHom).subtype := by
+    rw [ofMulEquivKer_inl]
+    exact MonoidHom.ext fun x ↦ MulEquiv.subgroupCongr_apply (MonoidHom.comap_ker q S.rightHom) x
+  have hS'r : S'.rightHom = q.comp S.rightHom := ofMulEquivKer_rightHom hsurj _
+  -- the transfer has values fixed by `ker q`, so it factors through `A`
+  let f : q.ker.comap S.rightHom →* A := (MonoidHom.ofInjective hinj).symm.toMonoidHom.comp
+    ((S.restrict q.ker).transfer.codRestrict i.range fun x ↦ hfix _ fun g hg ↦
+      (hS.restrict q.ker).smul_transfer ⟨g, hg⟩ x)
+  have hif (x) : i (f x) = (S.restrict q.ker).transfer x := by
+    simp [f, MonoidHom.apply_ofInjective_symm]
+  have hf (e n) : f (S'.conjAct e n) = S'.rightHom e • f n := hinj <| by
+    rw [hif, hS'r, MonoidHom.comp_apply, hi, hif, ← hS.transfer_restrict_conjNormal]
+    congr 1
+    refine S'.inl_injective (S'.inl_conjAct_comm.trans ?_)
+    simp [hS'l, MulAut.conjNormal_apply]
+  obtain ⟨s, hs⟩ : ∃ s : S'.Section, s 1 = 1 :=
+    ⟨normalizeSection S'.surjInvRightHom, normalizeSection_one _⟩
+  let Φ := s.toMapFactorSetHom hs f hf
+  obtain ⟨ε⟩ := (nonempty_equiv_groupExtension_iff (s.mapFactorSet hs f hf) τ hτ hT).2 <| hinf <| by
+    rw [hclass, map_cohomologyClass_mapFactorSet q i hS'l hS'r hi hS σ hσ f hf hif s hs]
+  refine ⟨ε.symm.toMulEquiv.toMonoidHom.comp Φ, ?_, fun x a ha ↦ ?_⟩
+  · ext e
+    simp [Φ, FactorSet.groupExtension_rightHom, hS'r]
+  · have hx : Φ x = FactorSet.inl _ (f x) := by
+      simpa [hS'l] using s.toMapFactorSetHom_inl hs f hf x
+    have : ε.symm (Φ x) = T.inl (f x) := by
+      rw [hx, ← FactorSet.groupExtension_inl, GroupExtension.Equiv.map_inl]
+    rw [← hif, T.inl_injective (ha.symm.trans this)]
+
+end Exists
+
+end GroupExtension

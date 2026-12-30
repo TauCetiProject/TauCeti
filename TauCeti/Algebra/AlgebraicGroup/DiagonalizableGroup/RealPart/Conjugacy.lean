@@ -59,6 +59,8 @@ the characters of `T`.
   `TauCeti.DiagonalizableGroup.HasConjRealPart.forall_isIotaPure_zero_iff_eq_zero`: the weights of
   the eigenvalues of `γ` are values of `2 ν`, and if the weights of the torus on the representation
   generate the character group, then all of them are `0` exactly when `ν = 0`.
+* `TauCeti.DiagonalizableGroup.HasConjRealPart.forall_exists_iotaWeight_eq_intCast_iff`: they are
+  integers exactly when `2 ν` is integral at the weights of the torus on the representation.
 
 ## References
 
@@ -210,6 +212,27 @@ theorem HasConjRealPart.exists_iotaWeight_eq (h : HasConjRealPart ι q f π γ �
   obtain ⟨x, hx⟩ := h
   exact hx.exists_iotaWeight_eq
     ((hasEigenvalue_basePointsRepresentation_conj_semisimplePart_iff _ _ _ _).mpr hμ)
+
+/-- **Integrality of the weights of the eigenvalues.** Let `ν` be a real part of the conjugacy class
+of `γ`. All eigenvalues of `γ` on a representation of `J` have integral `ι`-weights relative to `q`
+exactly when `2 ν` takes integral values at the weights of the torus on the representation. -/
+theorem HasConjRealPart.forall_exists_iotaWeight_eq_intCast_iff [IsAlgClosed k]
+    [FiniteDimensional k V] (h : HasConjRealPart ι q f π γ ν) :
+    (∀ μ, (Comodule.basePointsRepresentation (R := k) (H := H) V γ).HasEigenvalue μ →
+      ∃ n : ℤ, iotaWeight ι q μ = n) ↔
+        ∀ x, weightSpace V (π.comp f).toCoalgHom x ≠ ⊥ → ∃ n : ℤ, 2 * ν (.ofMul x) = n := by
+  obtain ⟨x, hx⟩ := h
+  simpa only [hasEigenvalue_basePointsRepresentation_conj_semisimplePart_iff, iotaWeight_def] using
+    hx.forall_hasEigenvalue_iff (V := V) fun c ↦ ∃ n : ℤ, 2 * c = n
+
+/-- If `0` is a real part of the conjugacy class of `γ`, then the eigenvalues of `γ` on every
+representation of `J` are `ι`-pure of weight `0`. -/
+theorem HasConjRealPart.isIotaPure_zero (h : HasConjRealPart ι q f π γ 0) {μ : k}
+    (hμ : (Comodule.basePointsRepresentation (R := k) (H := H) V γ).HasEigenvalue μ) :
+    IsIotaPure ι q 0 μ := by
+  obtain ⟨x, -, hx⟩ := h.exists_iotaWeight_eq hμ
+  rw [isIotaPure_iff]
+  exact ⟨Comodule.ne_zero_of_hasEigenvalue_basePointsRepresentation hμ, by simpa using hx⟩
 
 /-- **Temperedness.** Let `ν` be a real part of the conjugacy class of `γ`, and suppose that the
 weights of the torus on a representation of `J` generate the character group. This holds for a

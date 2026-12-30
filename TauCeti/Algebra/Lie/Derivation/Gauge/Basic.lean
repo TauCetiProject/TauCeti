@@ -10,8 +10,11 @@ public import TauCeti.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.RingTheory.Derivation.Matrix.Basic
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
+public import TauCeti.RingTheory.PowerSeries.Exp.Basic
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.BaseChange.Hom
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Gauge transformations by exponentials in a Lie algebra with derivation
@@ -26,11 +29,12 @@ This is `exp (ad x) A - ∑ₙ (ad x)ⁿ (D x) / (n + 1)!` (`LieDerivation.expGa
 first term is the adjoint action of `exp x`, and the second is the right logarithmic derivative
 `D(exp x) (exp x)⁻¹`. The formula is the formal exponential of the infinitesimal gauge action
 `A ↦ ⁅x, A⁆ - D x`, and it makes sense without a group whose Lie algebra is `L`. In an associative
-algebra whose derivation satisfies the Leibniz rule for products, `exp x` is an element and
+algebra whose derivation satisfies the Leibniz rule for products, if `x` itself is nilpotent, and
+not only `ad x`, then `exp x` is an element and
 `D.expGauge x A = exp x * A * exp (-x) - D (exp x) * exp (-x)`
-(`LieDerivation.expGauge_eq_exp_mul_mul_exp_neg_sub`). For matrices over a commutative differential
-algebra this is the gauge action `Derivation.matrixGauge` of the unipotent matrix `exp x`
-(`Derivation.matrixGauge_nilpotentExpUnit`).
+(`LieDerivation.expGauge_eq_exp_mul_mul_exp_neg_sub`). For a nilpotent matrix `x` over a commutative
+differential algebra this is the gauge action `Derivation.matrixGauge` of the unipotent matrix
+`exp x` (`Derivation.matrixGauge_nilpotentExpUnit`).
 
 The operators `(A, c) ↦ (⁅x, A⁆ - c • D x, 0)` form a representation of `L` on `L × K`
 (`LieDerivation.gaugeRepresentation`), which records the infinitesimal gauge action as a linear one,
@@ -54,6 +58,8 @@ transformation by `exp x`, and the gauge transformations by the exponentials of 
 * `LieDerivation.expGauge_add_of_lie_eq_zero`: the gauge transformations by the exponentials of
   commuting `ad`-nilpotent elements compose.
 * `LieDerivation.zero_expGauge`: for `D = 0` the gauge transformation is `exp (ad x)`.
+* `LieDerivation.expGauge_eq_zero_expGauge_sub`: the contribution of `D` is the value of the power
+  series `(e^X - 1) / X` at `ad x`, applied to `D x`.
 * `LinearMap.map_expGauge_add`: affine maps intertwining gauge transformations.
 * `LieHom.map_expGauge`: naturality in the Lie algebra with derivation.
 * `Derivation.map_expGauge_of_isNilpotent`: in the extension of scalars `B ⊗ 𝔤` to a differential
@@ -64,7 +70,8 @@ transformation by `exp x`, and the gauge transformations by the exponentials of 
   algebra, the gauge transformation by a multiple of an element `x` with `[[x, f], x] = 2 x`, for
   example a simple root vector.
 * `LieDerivation.expGauge_eq_exp_mul_mul_exp_neg_sub` and `Derivation.matrixGauge_nilpotentExpUnit`:
-  the comparisons with associative algebras and with matrices.
+  the comparisons with associative algebras and with matrices, for a nilpotent element `x` and a
+  nilpotent matrix `x`.
 
 ## References
 
@@ -155,6 +162,20 @@ theorem zero_expGauge [LieAlgebra ℚ L] {x : L} (hx : IsNilpotent (LieAlgebra.a
       TauCeti.expAd (K := K) x hx.exists_pow_apply_eq_zero A := by
   obtain ⟨N, hN⟩ := hx
   simp [expGauge_eq_expAd_sub _ hN]
+
+/-- **The contribution of the derivation to the gauge transformation.** The gauge transformation by
+`exp x` for `D` is the one for the zero derivation minus the right logarithmic derivative of
+`exp x`, which is the value of the power series `(e^X - 1) / X` at `ad x`, applied to `D x`. For
+`[LieAlgebra ℚ L]` the first term is `exp (ad x) A` (`LieDerivation.zero_expGauge`). -/
+theorem expGauge_eq_zero_expGauge_sub {x : L} {N : ℕ} (hx : LieAlgebra.ad K L x ^ N = 0) (A : L) :
+    D.expGauge x A = (0 : LieDerivation K L L).expGauge x A -
+      PowerSeries.aevalOfPowEqZero (LieAlgebra.ad K L x) hx (PowerSeries.expSubOneDivX K)
+        (D x) := by
+  rw [D.expGauge_eq_sum hx, expGauge_eq_sum _ hx, PowerSeries.aevalOfPowEqZero_apply,
+    PowerSeries.aeval_trunc, LinearMap.sum_apply]
+  simp only [PowerSeries.coeff_expSubOneDivX, one_div, coe_zero, Pi.zero_apply, sub_zero, map_sub,
+    smul_sub, sum_sub_distrib, LinearMap.smul_apply]
+  abel
 
 /-- **Affine maps intertwining gauge transformations.** Let `T : L → L'` be linear and `z ∈ L'`, and
 let `x ∈ L` and `x' ∈ L'` satisfy `T ⁅x, y⁆ = ⁅x', T y⁆` for all `y` and
@@ -363,7 +384,7 @@ theorem map_expGauge_of_isNilpotent {δ : Derivation K B B} {δ' : Derivation K 
     ExtendScalars.map g LieHom.id ((Lie.Derivation.ofDerivation 𝔤 δ).expGauge x A) =
       (Lie.Derivation.ofDerivation 𝔤 δ').expGauge (ExtendScalars.map g LieHom.id x)
         (ExtendScalars.map g LieHom.id A) :=
-  LieHom.map_expGauge _ (Lie.Derivation.ofDerivation_map g hg x) hx
+  LieHom.map_expGauge _ (Lie.Derivation.ofDerivation_map g hg _ x) hx
     (by simpa using ExtendScalars.isNilpotent_ad_smul_map g hx 1) A
 
 /-- **First-order gauge transformations.** For a horizontal element `c` of the differential algebra
