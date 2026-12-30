@@ -43,6 +43,8 @@ those of the height `g ↦ K (g, 1)` on `G`
   Schwartz functions, by smoothness, support, level and decay.
 * `TauCeti.AdelicSchwartzFunction.exists_coe_eq_iff_height_prod`: the same with the decay measured
   by a height on `G × Gf`.
+* `TauCeti.AdelicSchwartzFunction.exists_forall_pow_mul_norm_le`: an adelic Schwartz function decays
+  faster than every power of a height on `G × Gf`.
 
 ## References
 
@@ -303,6 +305,17 @@ theorem exists_coe_eq_iff_height_prod (K : GroupHeight (G × Gf)) {Φ : G × Gf 
     obtain ⟨c, -, h⟩ := exists_forall_height_prod_le (I := I) K C.isCompact
     obtain ⟨B, hB⟩ := hb r w v
     exact ⟨c ^ r * B, (h r w v (fun y x ↦ Φ (x, y)) (fun y hy ↦ funext fun x ↦ hC x y hy) B).2 hB⟩
+
+/-- **Decay on the product.** An adelic Schwartz function decays faster than every power of the
+height `K` on `G × Gf`, not only of its restriction to `G`. -/
+theorem exists_forall_pow_mul_norm_le {K : GroupHeight (G × Gf)}
+    (Φ : AdelicSchwartzFunction I K.restrictFst Gf) (r : ℕ) :
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ p, K p ^ r * ‖Φ p‖ ≤ B := by
+  obtain ⟨-, -, -, h⟩ := (exists_coe_eq_iff_height_prod K).1 ⟨Φ, rfl⟩
+  obtain ⟨B, hB⟩ := h r [] []
+  simp only [invariantDeriv_nil_nil] at hB
+  exact ⟨B, (mul_nonneg (pow_nonneg (K.nonneg _) r) (norm_nonneg _)).trans (hB 1 1),
+    fun p ↦ hB p.1 p.2⟩
 
 end AdelicSchwartzFunction
 

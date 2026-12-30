@@ -26,7 +26,8 @@ import TauCeti.LinearAlgebra.Span.ScalarTower
 
 A generator with a unit coefficient in a linear combination can be replaced by that combination
 without changing the span. Over a division semiring, a nonzero vector in a singleton span can be
-used to recover the generator's membership in any submodule. A vector outside a line is not
+used to recover the generator's membership in any submodule and spans the same singleton submodule
+(`Submodule.span_singleton_eq_of_mem_of_ne_zero`). A vector outside a line is not
 cancelled by adding any multiple of the generator. Acting on a line gives the line
 through the image of its generator, so a group element stabilizes the line through a vector
 exactly when it sends that vector to a multiple of itself. In an algebra, rescaling the span of `1`
@@ -204,6 +205,13 @@ theorem mem_of_mem_span_singleton_of_ne_zero (P : Submodule K V) {x y : V}
     (hx : x ∈ P) (hx0 : x ≠ 0) (hxy : x ∈ K ∙ y) : y ∈ P := by
   obtain ⟨c, rfl⟩ := mem_span_singleton.mp hxy
   exact (P.smul_mem_iff (left_ne_zero_of_smul hx0)).mp hx
+
+/-- A nonzero vector in the span of `y` spans the same singleton submodule as `y`. -/
+theorem span_singleton_eq_of_mem_of_ne_zero {x y : V} (hxy : x ∈ K ∙ y) (hx0 : x ≠ 0) :
+    K ∙ x = K ∙ y :=
+  le_antisymm ((span_singleton_le_iff_mem _ _).2 hxy)
+    ((span_singleton_le_iff_mem _ _).2
+      (mem_of_mem_span_singleton_of_ne_zero (K ∙ x) (mem_span_singleton_self x) hx0 hxy))
 
 section Action
 
