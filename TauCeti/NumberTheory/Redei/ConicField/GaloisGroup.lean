@@ -43,6 +43,8 @@ isomorphism. In characteristic not two with `a`, `b` not squares, it determines 
   the same point are isomorphic over `K`.
 * `TauCeti.IsConicFieldOf.isCyclic_algEquiv_of_isSquare_mul`: if `2 ≠ 0` in `K`, `a`, `b` are not
   squares and `a b` is a square, then the Galois group of `F / K` is cyclic (of order `4`).
+* `TauCeti.IsConicFieldOf.sq_eq_one_iff_apply_eq_self`: in that cyclic case, an automorphism has
+  square `1` exactly when it fixes `√a`.
 * `TauCeti.IsConicFieldOf.nonempty_dihedralGroup_mulEquiv`: if `2 ≠ 0` in `K` and none of `a`, `b`,
   `a b` is a square, then the Galois group of `F / K` is dihedral of order `8`.
 
@@ -225,6 +227,27 @@ theorem isCyclic_algEquiv_of_isSquare_mul [NeZero (2 : K)] (h : IsConicFieldOf a
       (by rw [mul_pow, hsa, hsb, map_mul])).mpr hab, IntermediateField.fixingSubgroup_bot]
   exact (((MulEquiv.subgroupCongr hfix).trans Subgroup.topEquiv).symm.trans
     (fixingSubgroupEquiv _)).isCyclic.mpr (h.isCyclic_algEquiv_adjoin_mul ha hb hsa hsb)
+
+/-- **Automorphisms of square one of a cyclic conic field.** If `2 ≠ 0` in `K`, `a, b` are not
+squares and `a b` is a square, an automorphism over `K` of a conic field of `(a, b)` has square `1`
+exactly when it fixes a given square root of `a`. -/
+theorem sq_eq_one_iff_apply_eq_self [NeZero (2 : K)] (h : IsConicFieldOf a b x y z F)
+    (ha : ¬IsSquare a) (hb : ¬IsSquare b) (hab : IsSquare (a * b)) {sa : F}
+    (hsa : sa ^ 2 = algebraMap K F a) (σ : F ≃ₐ[K] F) : σ ^ 2 = 1 ↔ σ sa = sa := by
+  have := h.finiteDimensional
+  have := h.isGalois
+  have := h.isCyclic_algEquiv_of_isSquare_mul ha hb hab
+  -- The automorphisms fixing `√a` form the subgroup of order two of a cyclic group of order four.
+  have hcard : Nat.card K⟮sa⟯.fixingSubgroup = 2 := by
+    have hmul := Module.finrank_mul_finrank K K⟮sa⟯ F
+    rw [TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_not_isSquare hsa ha,
+      h.finrank_eq ha hb, ite_eq_left hab] at hmul
+    rw [IsGalois.card_fixingSubgroup_eq_finrank]
+    omega
+  have hmem : σ ∈ K⟮sa⟯.fixingSubgroup ↔ σ sa = sa := by
+    simpa using forall_mem_adjoin_smul_eq_self_iff K (S := {sa}) σ
+  rw [← hmem, ← Subgroup.zpowers_le, IsCyclic.subgroup_le_iff_card_dvd, Nat.card_zpowers, hcard,
+    orderOf_dvd_iff_pow_eq_one]
 
 /-- An automorphism of a conic field of `(a, b)` that fixes `√a` has square `1`. -/
 private theorem mul_self_eq_one_of_apply_eq (h : IsConicFieldOf a b x y z F) (ha : ¬IsSquare a)

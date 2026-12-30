@@ -11,6 +11,8 @@ public import TauCeti.Data.Rat.SquarefreePart
 public import TauCeti.NumberTheory.HilbertSymbol.Conic
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.OfSquarefree
 import Mathlib.Tactic.NormNum.Prime
+import TauCeti.Data.ZMod.Two
+import TauCeti.RingTheory.RamificationInertia.Bijective
 
 /-!
 # The Rédei value
@@ -49,6 +51,7 @@ the Artin symbol is not formalized here.
   `c'`.
 * `TauCeti.redeiValue_one`, `TauCeti.redeiValue_neg_one_eq_zero_iff`: the value at `1` is `0`, and
   the value at `-1` is `0` exactly when `F` is totally real.
+* `TauCeti.redeiValue_congr`: isomorphic Galois number fields have the same Rédei values.
 * `TauCeti.IsRedeiAdmissible.swap_left`, `TauCeti.IsRedeiAdmissible.swap_right`: admissibility is
   invariant under all permutations of `(a, b, c)`.
 * `TauCeti.IsRedeiAdmissible.pos_of_neg`: if the last entry of an admissible triple is negative,
@@ -239,6 +242,45 @@ theorem redeiValue_squarefreePart_mul {c c' : ℤ} (hc : Squarefree c) (hc' : Sq
   linear_combination -CharTwo.add_self_eq_zero (redeiValue F g)
 
 end RedeiValue
+
+/-! ### Invariance under isomorphism -/
+
+section Congr
+
+variable {F F' : Type*} [Field F] [Field F'] [NumberField F] [NumberField F'] [IsGalois ℚ F]
+
+/-- The split defect at a prime is an isomorphism invariant of Galois number fields. -/
+theorem splitDefect_congr (e : F ≃ₐ[ℚ] F') {p : ℕ} (hp : p.Prime) :
+    splitDefect F p = splitDefect F' p := by
+  have : IsGalois ℚ F' := IsGalois.of_algEquiv e
+  have := (Ideal.span_singleton_prime (Int.natCast_ne_zero.mpr hp.ne_zero)).mpr
+    (Nat.prime_iff_prime_int.mp hp)
+  obtain ⟨⟨P, hP, hPp⟩⟩ := (Ideal.span {(p : ℤ)}).nonempty_primesOver (S := 𝓞 F)
+  let e' : 𝓞 F ≃ₐ[ℤ] 𝓞 F' := (RingOfIntegers.mapRingEquiv (e : F ≃+* F')).toIntAlgEquiv
+  have hQ : (P.map (e' : 𝓞 F →+* 𝓞 F')).IsPrime :=
+    Ideal.map_isPrime_of_equiv (e' : 𝓞 F ≃+* 𝓞 F')
+  have hQp : (P.map (e' : 𝓞 F →+* 𝓞 F')).LiesOver (Ideal.span {(p : ℤ)}) :=
+    Ideal.map_equiv_liesOver P _ e'
+  have key : splitDefect F p = 0 ↔ splitDefect F' p = 0 := by
+    rw [splitDefect_eq_zero_iff_inertiaDeg_eq_one P,
+      splitDefect_eq_zero_iff_inertiaDeg_eq_one (P.map (e' : 𝓞 F →+* 𝓞 F')),
+      Ideal.inertiaDeg_map_algEquiv]
+  exact ZMod.eq_iff_eq_zero_iff.mpr key
+
+omit [NumberField F] [NumberField F'] [IsGalois ℚ F] in
+/-- The archimedean defect is an isomorphism invariant. -/
+theorem archDefect_congr (e : F ≃+* F') (c : ℤ) :
+    archDefect F c = archDefect F' c := by
+  have key : archDefect F c = 0 ↔ archDefect F' c = 0 := by
+    rw [archDefect_eq_zero_iff, archDefect_eq_zero_iff, isTotallyReal_iff_ofRingEquiv e]
+  exact ZMod.eq_iff_eq_zero_iff.mpr key
+
+/-- **The Rédei value is an isomorphism invariant** of Galois number fields. -/
+theorem redeiValue_congr (e : F ≃ₐ[ℚ] F') (c : ℤ) : redeiValue F c = redeiValue F' c := by
+  rw [redeiValue_def, redeiValue_def, archDefect_congr (e : F ≃+* F'),
+    Finset.sum_congr rfl fun p hp ↦ splitDefect_congr e (Nat.prime_of_mem_primeFactors hp)]
+
+end Congr
 
 /-! ### Admissible triples -/
 

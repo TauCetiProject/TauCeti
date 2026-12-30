@@ -36,7 +36,8 @@ its endpoint values (`IsCadlag.IccExtend`). Two càdlàg functions on a canonica
 domain with continuous truncated subtraction, such as the half-line `ℝ≥0`, can be concatenated at
 a time `s`, following the first one before `s` and the second one restarted at `s`
 (`IsCadlag.ite_lt_tsub`). Precomposition with a right-continuous monotone map
-also preserves right continuity (`IsRightContinuous.comp_monotone`), and a function whose increments
+also preserves right continuity (`IsRightContinuous.comp_monotone`). A right-continuous function is
+equal to its right limit (`IsRightContinuous.rightLim_eq`), and a function whose increments
 are bounded by those of a right-continuous real function is right-continuous
 (`IsRightContinuous.of_dist_le_sub`). A function that agrees on every
 lower ray `(-∞, b]` with some càdlàg function is càdlàg
@@ -101,10 +102,15 @@ predecessor of `s` otherwise.
 
 ## Provenance
 
-`TauCeti.isCadlag_of_locallyFiniteOrder` is adapted from brownian-motion
+The following results come from brownian-motion
 (https://github.com/RemyDegenne/brownian-motion), commit
-`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
-`BrownianMotion/FiniteVariation/Process.lean` by Rémy Degenne.
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne, by Rémy
+Degenne:
+
+* `IsRightContinuous.rightLim_eq` is adapted from the declaration of the same name in
+  `BrownianMotion/FiniteVariation/StieltjesIntegral.lean`;
+* `TauCeti.isCadlag_of_locallyFiniteOrder` is adapted from
+  `BrownianMotion/FiniteVariation/Process.lean`.
 -/
 
 public section
@@ -317,6 +323,12 @@ theorem IsRightContinuous.comp_monotone {α β Y : Type*} [Preorder α] [Topolog
   intro a
   exact (continuousWithinAt_Ioi_iff_Ici.mp (hf (g a))).comp (hgc a)
     (fun _ h ↦ hg h.le)
+
+/-- A right-continuous function is equal to its right limit. -/
+theorem IsRightContinuous.rightLim_eq {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [TopologicalSpace Y] [T2Space Y] {f : X → Y} (hf : IsRightContinuous f) :
+    f.rightLim = f :=
+  funext fun x ↦ (continuousWithinAt_Ioi_iff_Ici.1 (hf x)).rightLim_eq
 
 /-- A function `g` with `d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for `a ≤ b`, with `f` and `h`
 right-continuous, is right-continuous. -/
