@@ -104,17 +104,6 @@ theorem toStrictPseudoDoubleFunctor_mapCell {a b c d : OfStrictDouble S}
     {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
     F.toStrictPseudoDoubleFunctor.mapCell α = F.map α := (rfl)
 
-@[simp]
-theorem toStrictPseudoDoubleFunctor_mapUnit (a : OfStrictDouble S) :
-    F.toStrictPseudoDoubleFunctor.mapUnit a = GlobularIso.eqToIso (F.hMap_id a.obj).symm :=
-  F.toStrictPseudoDoubleFunctor.mapUnit_eq_eqToIso a
-
-@[simp]
-theorem toStrictPseudoDoubleFunctor_mapComp {a b c : OfStrictDouble S}
-    (m : Loose a b) (n : Loose b c) :
-    F.toStrictPseudoDoubleFunctor.mapComp m n = GlobularIso.eqToIso (F.hMap_comp m n).symm :=
-  F.toStrictPseudoDoubleFunctor.mapComp_eq_eqToIso m n
-
 /-- Passage to the associated pseudo double category preserves the identity double functor. -/
 @[simp]
 theorem id_toStrictPseudoDoubleFunctor :
