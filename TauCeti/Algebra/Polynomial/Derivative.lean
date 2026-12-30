@@ -130,13 +130,13 @@ namespace Polynomial
 
 open Set
 
-/-- Suppose the coefficient map is injective and a nonzero polynomial `P` annihilates `x`.
+/-- Suppose the coefficient map reflects zero and a nonzero polynomial `P` annihilates `x`.
 If multiplication by each positive integer up to `P.natDegree` is injective on `R`, then
 `x` is a simple root of some polynomial of no larger degree. -/
 theorem exists_aeval_eq_zero_and_aeval_derivative_ne_zero {R A : Type*}
     [CommSemiring R] [Semiring A] [Algebra R A]
     {P : R[X]} {x : A} (hP : P ≠ 0) (hx : aeval x P = 0)
-    (hinj : Function.Injective (algebraMap R A))
+    (hzero : ∀ a : R, algebraMap R A a = 0 → a = 0)
     (hchar : ∀ n : ℕ, n ≠ 0 → n ≤ P.natDegree → IsSMulRegular R n) :
     ∃ Q : R[X], Q.natDegree ≤ P.natDegree ∧ aeval x Q = 0 ∧ aeval x (derivative Q) ≠ 0 := by
   have : Nontrivial R := Polynomial.nontrivial_iff.mp ⟨⟨P, 0, hP⟩⟩
@@ -144,8 +144,7 @@ theorem exists_aeval_eq_zero_and_aeval_derivative_ne_zero {R A : Type*}
     (fun q : R[X] ↦ q ≠ 0 ∧ aeval x q = 0) natDegree ⟨P, hP, hx⟩
   obtain ⟨hQ, hQx⟩ := hmin.1
   have hle := hmin.le (j := P) ⟨hP, hx⟩
-  have hn := (natDegree_pos_of_eval₂_root hQ (algebraMap R A) (z := x) hQx
-    fun _ h ↦ hinj (by rw [h, map_zero])).ne'
+  have hn := (natDegree_pos_of_eval₂_root hQ (algebraMap R A) (z := x) hQx hzero).ne'
   have hreg := hchar _ hn hle
   have hder : derivative Q ≠ 0 := by
     intro h

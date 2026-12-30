@@ -160,7 +160,7 @@ protected theorem IsDFinite.subst {K : Type*} [Field K] {f g : K⟦X⟧} (hf : I
   obtain ⟨n, p, hp, hpf⟩ := isDFinite_def.mp hf
   -- Some equation `Q` for `g` has `Q_Y(X, g) ≠ 0`, and so `g'` has a nonzero multiple in `K[X][g]`.
   obtain ⟨Q, hQg, hQ'⟩ := exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic hg
-  obtain ⟨c, hc, hcg⟩ := exists_smul_derivative_mem_adjoin hQg hQ'
+  obtain ⟨c, hc, hcg⟩ := exists_smul_derivative_mem_adjoin hQg (mem_nonZeroDivisors_of_ne_zero hQ')
   obtain ⟨P, hP, hPg⟩ := hg
   refine isDFinite_iff_exists_smul_iterate_mem_span.mpr
     ⟨Finset.univ.image fun ij : Fin P.natDegree × Fin n ↦

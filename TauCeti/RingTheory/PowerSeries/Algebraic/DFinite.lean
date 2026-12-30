@@ -47,8 +47,8 @@ dependent. For instance the Catalan series `C` satisfies `X (1 − 4X) C' + (1 �
 
 ## Main results
 
-* `PowerSeries.exists_smul_iterate_derivative_mem_span_pow`: for a simple root, every derivative
-  has a nonzero polynomial multiple in the span of the powers below the degree.
+* `PowerSeries.exists_smul_iterate_derivative_mem_span_pow`: for a root with regular `P_Y(X, f)`,
+  every derivative has a nonzero polynomial multiple in the span of the powers below the degree.
 * `PowerSeries.IsRational.isDFinite`: rational series are D-finite.
 * `PowerSeries.exists_equation_le_natDegree`: a root `f` of a nonzero `P ∈ R[X][Y]` satisfies an
   equation of order at most the degree of `P` in `Y`.
@@ -82,23 +82,30 @@ namespace PowerSeries
 
 section Domain
 
-variable {R K : Type*} [CommRing R] [CommRing K] [IsDomain K] [Algebra R K]
+variable {R K : Type*} [CommRing R] [CommRing K] [Algebra R K]
 
-/-- Over a domain, if `P(X, f) = 0` and `P_Y(X, f) ≠ 0`, then every derivative of `f` has a nonzero
+/-- If `P(X, f) = 0` and `P_Y(X, f)` is a nonzerodivisor, then every derivative of `f` has a nonzero
 `R[X]`-multiple in the `R[X]`-span of `1, f, …, f ^ (d - 1)`, where `d` is the degree of `P` in
 `Y`. A nonzero scalar in `R[X]` can act as zero when `R → K` is not injective. -/
 theorem exists_smul_iterate_derivative_mem_span_pow [IsDomain R] {f : K⟦X⟧} {P : R[X][X]}
-    (hPf : Polynomial.aeval f P = 0) (hP' : Polynomial.aeval f (Polynomial.derivative P) ≠ 0)
+    (hPf : Polynomial.aeval f P = 0)
+    (hP' : Polynomial.aeval f (Polynomial.derivative P) ∈ nonZeroDivisors K⟦X⟧)
     (m : ℕ) :
     ∃ r : R[X], r ≠ 0 ∧ r • (d⁄dX)^[m] f ∈
       Submodule.span R[X] (Set.range fun i : Fin P.natDegree ↦ f ^ (i : ℕ)) := by
-  have hP : P ≠ 0 := by rintro rfl; simp at hP'
+  cases subsingleton_or_nontrivial K
+  · exact ⟨1, one_ne_zero, by rw [Subsingleton.elim (1 • _) 0]; exact zero_mem _⟩
+  have hP : P ≠ 0 := by
+    rintro rfl
+    simpa using nonZeroDivisors.ne_zero hP'
   have hAN := Submodule.adjoin_le_saturation_span_range_natDegree hPf
     (mem_nonZeroDivisors_of_ne_zero (leadingCoeff_ne_zero.mpr hP))
   obtain ⟨r, hr, hrf⟩ := exists_smul_derivative_mem_adjoin hPf hP'
   obtain ⟨s, hs, h⟩ := exists_smul_iterate_derivative_mem_adjoin hr hrf m
   simpa only [Submodule.mem_saturation_iff, mem_nonZeroDivisors_iff_ne_zero] using
     Submodule.mem_saturation_of_smul_mem (dvd_refl s) (mem_nonZeroDivisors_of_ne_zero hs) (hAN h)
+
+variable [IsDomain K]
 
 /-- **The order of an algebraic series.** If `R` is a commutative ring, `K` a domain that is an
 `R`-algebra, and `f ∈ K⟦X⟧` is a root of a nonzero `P ∈ R[X][Y]`, then `f` satisfies a linear
@@ -128,7 +135,7 @@ theorem exists_equation_le_natDegree {f : K⟦X⟧} {P : R[X][X]} (hP : P ≠ 0)
     rw [algebraMap_apply', algebraMap_apply'] at h
     exact Polynomial.coe_injective R (map_injective _ hinj h)
   obtain ⟨P₀, hle, hP₀f, hP₀'⟩ := Polynomial.exists_aeval_eq_zero_and_aeval_derivative_ne_zero
-    hP hPf hinjX (fun n hn hle ↦ by
+    hP hPf ((injective_iff_map_eq_zero _).mp hinjX) (fun n hn hle ↦ by
       apply isRegular_natCast.mp
       apply IsRegular.of_ne_zero
       rw [← map_natCast Polynomial.C]
@@ -138,7 +145,8 @@ theorem exists_equation_le_natDegree {f : K⟦X⟧} {P : R[X][X]} (hP : P ≠ 0)
   have hs : (s : Set K⟦X⟧) = Set.range fun i : Fin P₀.natDegree ↦ f ^ (i : ℕ) := by simp [s]
   obtain ⟨a, ha, h⟩ := Submodule.exists_smul_mem_of_forall_exists_smul_mem
     (Submodule.span R[X] (s : Set K⟦X⟧)) (Finset.range (s.card + 1)) fun i _ ↦ by
-      simpa [hs] using exists_smul_iterate_derivative_mem_span_pow hP₀f hP₀' i
+      simpa [hs] using
+        exists_smul_iterate_derivative_mem_span_pow hP₀f (mem_nonZeroDivisors_of_ne_zero hP₀') i
   obtain ⟨n, hn, c, hc, hsum⟩ := TauCeti.exists_sum_smul_eq_zero_of_smul_mem_span s ha
     fun i hi ↦ h i (Finset.mem_range.mpr (Nat.lt_succ_of_le hi))
   have hcard : s.card ≤ P₀.natDegree := Finset.card_image_le.trans (by simp)

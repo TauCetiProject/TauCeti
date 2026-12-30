@@ -134,7 +134,8 @@ theorem isDFinite_iff_not_linearIndependent {f : K⟦X⟧} :
 
 /-- If `f` satisfies an equation `∑ i ≤ r, pᵢ • f⁽ⁱ⁾ = 0` with `p_r ≠ 0`, then every derivative of
 `f` has a nonzero `k[X]`-multiple in the `k[X]`-span of `f, f′, …, f⁽ʳ⁻¹⁾`. -/
-theorem exists_smul_iterate_derivative_mem_span {f : K⟦X⟧} {r : ℕ} {p : Fin (r + 1) → k[X]}
+theorem exists_smul_iterate_derivative_mem_span {k K : Type*} [CommRing k] [NoZeroDivisors k]
+    [CommRing K] [Algebra k K] {f : K⟦X⟧} {r : ℕ} {p : Fin (r + 1) → k[X]}
     (hp : p (Fin.last r) ≠ 0) (hpf : ∑ i, p i • (d⁄dX)^[i] f = 0) (m : ℕ) :
     ∃ a : k[X], a ≠ 0 ∧ a • (d⁄dX)^[m] f ∈
       Submodule.span k[X] (Set.range fun i : Fin r ↦ (d⁄dX)^[i] f) := by
