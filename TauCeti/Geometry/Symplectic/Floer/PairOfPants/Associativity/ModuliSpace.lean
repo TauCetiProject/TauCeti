@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.ModuliSpace
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Associativity.CapClass
 
 /-!
@@ -38,13 +40,18 @@ truncations of the sphere are consequences.
 
 * `TauCeti.SmoothTwoForm.IsFloerPuncturedSphere.associativityClass`: the class of a Floer solution
   relative to cap classes of its orbits.
+* `TauCeti.SmoothTwoForm.IsFloerPuncturedSphere.associativityIndex`: its index.
 
 ## Main results
 
 In the namespace `TauCeti.SmoothTwoForm.IsFloerPuncturedSphere`:
 
 * `associativityClass_eq_zero_iff`: when the class vanishes.
-* `associativityClass_update` and `associativityClass_vadd_out`: the recapping laws.
+* `associativityClass_congr` and `associativityIndex_congr`: the class and the index depend only on
+  the values of the solution on the sphere.
+* `associativityClass_update`, `associativityClass_vadd_out` and `associativityClass_vadd`: the
+  recapping laws.
+* `associativityIndex_eq_associativityIndex`: the index does not depend on the cap classes.
 * `setIntegral_floerEnergyDensity_eq_sum_action_sub_action`: the energy identity.
 
 ## References
@@ -125,6 +132,54 @@ theorem associativityClass_eq_zero_iff (κ : ∀ i, OrbitCapClass a ch (x i))
         (OrbitCapClass.toSphericalCapClass (κ 2)) = OrbitCapClass.toSphericalCapClass κ' :=
   SphericalCapClass.vsub_eq_zero_iff_eq
 
+/-- **The class of a Floer solution depends only on its values on the sphere.** The perturbations
+and the almost complex structures of the two solutions may differ. -/
+theorem associativityClass_congr {K' : ℂ → M → ℂ →L[ℝ] ℝ}
+    {J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {u' : ℝ × ℝ → M}
+    (hu' : IsFloerPuncturedSphere σ (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ)
+      (associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ) K' J' (fun i ↦ (x i).val) y.val u')
+    (h : EqOn u u' (movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ)))
+    (κ : ∀ i, OrbitCapClass a ch (x i)) (κ' : OrbitCapClass a ch y) :
+    hu.associativityClass hL κ κ' = hu'.associativityClass hL κ κ' := by
+  -- A family of maps with a jump from `u` to `u'` is constant on the sphere, so it is continuous
+  -- there, and the glued cap class is constant along it.
+  obtain ⟨U, hU, rfl, rfl⟩ : ∃ U : unitInterval → ℝ × ℝ → M, (∀ μ, EqOn u (U μ) (movingEndsDomain
+      (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ))) ∧ U 0 = u ∧ U 1 = u' := by
+    classical
+    refine ⟨fun μ ↦ if μ = 0 then u else u', fun μ ↦ ?_, ite_eq_left rfl, ite_eq_right one_ne_zero⟩
+    by_cases hμ : μ = 0
+    · simpa [hμ] using eqOn_refl u _
+    · simpa [hμ] using h
+  have hs := (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le
+    (L := L) (by linarith) τ).1
+  have hin (i : Fin 3) (μ t : unitInterval) : Tendsto (fun z : unitInterval × ℝ × ℝ ↦
+      U z.1 (realChart (fun w ↦ associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ i +
+        associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ i * zero.cylindricalEndLift w)
+          z.2)) (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (orbitLoop (x i) t)) := by
+    obtain ⟨b, hb⟩ := exists_forall_realChart_add_mul_positiveEndChart_mem_sdiff .zero (hs i)
+      (c' := associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ i)
+      (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ) ∅
+    refine ((hu.tendsto_input_orbitLoop i t).comp tendsto_snd).congr' ?_
+    filter_upwards [tendsto_snd.eventually (tendsto_fst.eventually (eventually_gt_atTop b))]
+      with z hz
+    have := (hb z.2 hz).1
+    rw [realChart_add_mul_positiveEndChart_zero] at this
+    exact hU z.1 this
+  have hout (μ t : unitInterval) : Tendsto (fun z : unitInterval × ℝ × ℝ ↦
+      U z.1 (endChart inf z.2)) (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (orbitLoop y t)) := by
+    refine ((hu.tendsto_output_orbitLoop t).comp tendsto_snd).congr' ?_
+    filter_upwards [tendsto_snd.eventually (tendsto_fst.eventually (eventually_le_atBot 0))]
+      with z hz
+    have := equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (L := L)
+      (by linarith) τ (ζ := (-z.2.1, -z.2.2)) (neg_nonneg.2 hz)
+    rw [positiveEndChart_inf, neg_neg, neg_neg] at this
+    exact hU z.1 this
+  rw [associativityClass_def, associativityClass_def]
+  congr 1
+  exact SphericalCapClass.associativityGlue_eq_of_continuous hL (u := U) (τ := fun _ ↦ τ)
+    continuous_const ((hu.contMDiffOn_one.continuousOn.comp continuousOn_snd fun z hz ↦ hz).congr
+      fun z hz ↦ (hU z.1 hz).symm) (hin 0) (hin 1) (hin 2) hout _ _ _ _ _ _ _ _ _ _ _ _ _
+
 variable [PathConnectedSpace M]
 
 /-- Recapping an input orbit by a class `B` of the period group subtracts `B` from the class of a
@@ -145,7 +200,82 @@ theorem associativityClass_vadd_out (κ : ∀ i, OrbitCapClass a ch (x i))
     hu.associativityClass hL κ (B +ᵥ κ') = hu.associativityClass hL κ κ' + B := by
   simp [associativityClass_def, vsub_vadd_eq_vsub_sub]
 
+/-- **The recapping law.** Recapping the input orbits by classes `B i` and the output orbit by `B'`
+subtracts the `B i` from the class of a Floer solution and adds `B'`. -/
+theorem associativityClass_vadd (κ : ∀ i, OrbitCapClass a ch (x i)) (κ' : OrbitCapClass a ch y)
+    (B : Fin 3 → SphericalPeriodGroup a ch) (B' : SphericalPeriodGroup a ch) :
+    hu.associativityClass hL (fun i ↦ B i +ᵥ κ i) (B' +ᵥ κ') =
+      hu.associativityClass hL κ κ' - ∑ i, B i + B' := by
+  simp only [associativityClass_def, OrbitCapClass.toSphericalCapClass_vadd,
+    SphericalCapClass.associativityGlue_vadd_left, SphericalCapClass.associativityGlue_vadd_middle,
+    SphericalCapClass.associativityGlue_vadd_right, vadd_vsub_assoc, vsub_vadd_eq_vsub_sub,
+    Fin.sum_univ_three]
+  abel
+
 end Class
+
+section Index
+
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M]
+  {H : Fin 3 → ℝ → M → ℝ} {Hout : ℝ → M → ℝ}
+  {x : ∀ i, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H i t)) 1}
+  {y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (Hout t)) 1}
+  (hu : IsFloerPuncturedSphere σ (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ)
+    (associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ) K J (fun i ↦ (x i).val) y.val u)
+  (hL : 4 < L) (hσ : σ.IsSymplectic)
+  (hc : ∀ p b, ch (hurewiczIntHom M p 1 b) = hσ.isNondegenerate.firstChernHom p b)
+  (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H i)))
+  (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry Hout))
+
+/-- The **index** `2 c₁(A_u) + ∑ i, μ(x i, κ i) - μ(y, κ') - 2n` of a Floer solution `u` on a domain
+of the associativity family with contractible asymptotic orbits `x i` and `y`, read at cap classes
+`κ i` and `κ'` of the orbits, where `A_u` is the class of `u` relative to the caps and `2n` is the
+dimension of the manifold. It is the sum of the indices of the two pairs of pants into which the
+sphere splits as the neck length grows. For nondegenerate orbits it is the expected dimension of the
+space of solutions near `u` on the fixed domain, so the expected dimension of the space of pairs
+`(τ, u)` is one more. -/
+noncomputable def associativityIndex (κ : ∀ i, OrbitCapClass a ch (x i))
+    (κ' : OrbitCapClass a ch y) : ℤ :=
+  2 * PeriodGroup.chern _ _ (hu.associativityClass hL κ κ') +
+    ∑ i, CappedOrbit.hamiltonianGrading hσ hc (hHs i) ⟨x i, κ i⟩ -
+    CappedOrbit.hamiltonianGrading hσ hc hHouts ⟨y, κ'⟩ - Module.finrank ℝ E
+
+/-- The defining equation of
+`TauCeti.SmoothTwoForm.IsFloerPuncturedSphere.associativityIndex`. -/
+theorem associativityIndex_def (κ : ∀ i, OrbitCapClass a ch (x i)) (κ' : OrbitCapClass a ch y) :
+    hu.associativityIndex hL hσ hc hHs hHouts κ κ' =
+      2 * PeriodGroup.chern _ _ (hu.associativityClass hL κ κ') +
+        ∑ i, CappedOrbit.hamiltonianGrading hσ hc (hHs i) ⟨x i, κ i⟩ -
+        CappedOrbit.hamiltonianGrading hσ hc hHouts ⟨y, κ'⟩ - Module.finrank ℝ E :=
+  (rfl)
+
+/-- The index of a Floer solution depends only on its values on the sphere. -/
+theorem associativityIndex_congr {K' : ℂ → M → ℂ →L[ℝ] ℝ}
+    {J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {u' : ℝ × ℝ → M}
+    (hu' : IsFloerPuncturedSphere σ (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ)
+      (associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ) K' J' (fun i ↦ (x i).val) y.val u')
+    (h : EqOn u u' (movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ)))
+    (κ : ∀ i, OrbitCapClass a ch (x i)) (κ' : OrbitCapClass a ch y) :
+    hu.associativityIndex hL hσ hc hHs hHouts κ κ' =
+      hu'.associativityIndex hL hσ hc hHs hHouts κ κ' := by
+  rw [associativityIndex_def, associativityIndex_def, hu.associativityClass_congr hL hu' h]
+
+/-- **The index does not depend on the cap classes.** Recapping an orbit changes its grading by
+twice the first Chern number of the sphere glued in, and the class of the solution accordingly. -/
+theorem associativityIndex_eq_associativityIndex [PathConnectedSpace M]
+    (κ₁ κ₂ : ∀ i, OrbitCapClass a ch (x i)) (κ₁' κ₂' : OrbitCapClass a ch y) :
+    hu.associativityIndex hL hσ hc hHs hHouts κ₁ κ₁' =
+      hu.associativityIndex hL hσ hc hHs hHouts κ₂ κ₂' := by
+  have h := hu.associativityClass_vadd hL κ₂ κ₂' (fun i ↦ κ₁ i -ᵥ κ₂ i) (κ₁' -ᵥ κ₂')
+  have hμ (i : Fin 3) := CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading hσ hc (hHs i)
+    (κ₁ i) (κ₂ i)
+  have hμ' := CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading hσ hc hHouts κ₁' κ₂'
+  simp only [vsub_vadd] at h
+  rw [associativityIndex_def, associativityIndex_def, h]
+  simp only [map_add, map_sub, Fin.sum_univ_three]
+  linarith [hμ 0, hμ 1, hμ 2]
+
+end Index
 
 section Energy
 
