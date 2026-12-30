@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Data.ZMod.Defs
-import Mathlib.GroupTheory.Perm.Basic
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Discrete
 
 /-!

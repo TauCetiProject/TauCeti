@@ -101,9 +101,7 @@ theorem integral_eq_smul_sum_of_support_subset
     congr 1
     exact CompactOpens.ext (by simp [hKcoe, CompactOpens.coe_smul])
   rw [μ.integral_eq_sum f (s := s) (K := K) (v := fun g ↦ (f : LocallyConstant G M) g)
-      (fun g _ g' _ hgg' ↦ by
-        rw [Function.onFun, hKcoe, hKcoe]
-        exact Set.disjoint_singleton.2 hgg')
+      (Set.pairwiseDisjoint_singleton' (s : Set G))
       (fun g _ x hx ↦ by rw [(hKmem g x).1 hx]) fun x hx ↦
         ⟨x, hs hx, (hKmem x x).2 rfl⟩,
     Finset.smul_sum]

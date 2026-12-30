@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Equiv
-public import Mathlib.Algebra.MonoidAlgebra.Defs
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
 
 /-!
@@ -50,12 +48,12 @@ noncomputable def monoidAlgebraEquiv
     set a := Finsupp.ofSupportFinite f.toCompactlySupported.val _ with ha
     rw [μ.integral_eq_smul_sum_of_support_subset _ (s := a.support) ?_, hμ, one_smul]
     · simp
-    rw [ha]
+    rw [← Finsupp.fun_support_eq, ha, Finsupp.ofSupportFinite_coe]
     intro y hy
     rw [Function.mem_support, compactlySupported.sliceRight_apply,
       HaarMeasureWithValues.convolutionKernel_apply] at hy
-    simp only [Finset.mem_coe, Finsupp.mem_support_iff, Finsupp.ofSupportFinite_coe]
-    exact left_ne_zero_of_mul hy
+    exact Function.support_mul_subset_left f.toCompactlySupported.val
+      (fun y ↦ g.toCompactlySupported.val (y⁻¹ * x)) hy
 
 variable (hμ : μ ⟨⟨{1}, isCompact_singleton⟩, isOpen_discrete _⟩ = 1)
 
@@ -75,9 +73,9 @@ theorem monoidAlgebraEquiv_ofCompactlySupported_compactOpenIndicator_singleton (
     monoidAlgebraEquiv μ hμ (ofCompactlySupported
       ⟨compactOpenIndicator ⟨⟨{g}, isCompact_singleton⟩, isOpen_discrete _⟩ a,
         compactOpenIndicator_mem_compactlySupported _ a⟩) = MonoidAlgebra.single g a := by
-  classical
   ext x
-  rw [coeff_monoidAlgebraEquiv, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  simp [coe_compactOpenIndicator, Set.indicator]
+  rw [coeff_monoidAlgebraEquiv, MonoidAlgebra.coeff_single]
+  simp only [coe_compactOpenIndicator]
+  exact congrFun (Finsupp.set_indicator_singleton g (fun _ ↦ a)) x
 
 end TauCeti.HeckeAlgebra
