@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Torsion.Structure
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
+import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Charpoly
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.QuadraticExtension
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
@@ -86,16 +87,14 @@ theorem natCard_add_one_nsmul_eq_zero_of_frobeniusTrace_eq_zero (hW : W.frobeniu
   have : Module.Finite F E := Module.finite_of_finrank_eq_succ hE
   have : Finite E := Module.finite_of_finite F
   have : Fintype F := Fintype.ofFinite F
-  have : Fintype E := Fintype.ofFinite E
   have h := TauCeti.Isogeny.map_frobeniusAlgHom_map_frobeniusAlgHom W.toAffine P
   rw [hW, zero_smul, zero_sub, Point.map_map] at h
-  -- `π ∘ π` is the power map of exponent `q² = #E`
+  -- `π` has order `[E : F] = 2` as an automorphism of `E`
   have hid : (FiniteField.frobeniusAlgHom F E).comp (FiniteField.frobeniusAlgHom F E) =
       AlgHom.id F E := by
-    ext x
-    have hx : x ^ Fintype.card E = x := FiniteField.pow_card x
-    rw [Module.card_eq_pow_finrank (K := F) (V := E), hE, sq] at hx
-    simp [← pow_mul, hx]
+    have h2 : FiniteField.frobeniusAlgHom F E ^ 2 = 1 :=
+      orderOf_dvd_iff_pow_eq_one.1 (by rw [FiniteField.orderOf_frobeniusAlgHom, hE])
+    rwa [sq] at h2
   have hP : Point.map (W' := W) (AlgHom.id F E) P = P := by
     cases P <;> rfl
   rw [hid, hP] at h
@@ -125,9 +124,8 @@ theorem natCard_torsionBy_of_frobeniusTrace_eq_zero (hW : W.frobeniusTrace = 0)
   have hle (n : ℕ) (hn : n ≠ 0) : Nat.card (AddSubgroup.torsionBy G (n : ℤ)) ≤ n ^ 2 := by
     simpa using (W⁄E).natCard_torsionBy_le_natAbs_sq (n := n) (by exact_mod_cast hn)
   let φ : G →+ G := nsmulAddMonoidHom d
-  have hker : φ.ker = AddSubgroup.torsionBy G (d : ℤ) := by
-    ext P
-    rw [AddMonoidHom.mem_ker, AddSubgroup.torsionBy.nsmul_iff, nsmulAddMonoidHom_apply]
+  have hker : φ.ker = AddSubgroup.torsionBy G (d : ℤ) :=
+    TauCeti.ker_nsmulAddMonoidHom_eq_torsionBy G d
   have hrange : φ.range ≤ AddSubgroup.torsionBy G (e : ℤ) := by
     rintro _ ⟨P, rfl⟩
     rw [AddSubgroup.torsionBy.nsmul_iff, nsmulAddMonoidHom_apply, ← mul_nsmul, ← he]
