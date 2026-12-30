@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Comparison
-import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.RingTheory.Localization.BaseChange
-import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RingTheory.DividedPowers.DPMorphism
 
 /-!
@@ -53,32 +51,22 @@ theorem ker_comparisonHom {p : ℕ} (hp : p.Prime)
     refine γ.algHom_ext_of_adjoin_dpow_eq_top hgen (fun n ↦ ?_) _ _
     exact (isUnit_natCast_of_ne_zero ℚ n.factorial_ne_zero).isRegular.left
   ext d
-  rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    mem_pPowerTorsion_iff]
-  simp only [nsmul_eq_mul, Nat.cast_pow]
+  rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
   constructor
   · intro hd
     have hf : f d = 0 := by
       simpa only [coe_comparisonHom_apply, ZeroMemClass.coe_zero] using
         congrArg (fun z : rationalPDPreEnvelope T J ↦ (z : T ⊗[ℤ] ℚ)) hd
     have hj : j d = 0 := by rw [← heq, AlgHom.comp_apply, hf, map_zero]
-    have ht : (d ⊗ₜ[ℤ] (1 : ℚ)) = 0 := by simpa only [j, includeLeft_apply] using hj
-    have ht' : TensorProduct.mk ℤ ℚ D 1 d = 0 := by
-      simpa only [TensorProduct.mk_apply, TensorProduct.comm_tmul, map_zero] using
-        congrArg (TensorProduct.comm ℤ D ℚ) ht
-    obtain ⟨s, hs⟩ :=
-      (IsLocalizedModule.eq_zero_iff (Submonoid.pos ℤ) (TensorProduct.mk ℤ ℚ D 1)).mp ht'
-    let n := (s : ℤ).toNat
-    have hpos : 0 < (s : ℤ) := s.property
-    have hn : n ≠ 0 := by omega
-    have hcast : (n : ℤ) = (s : ℤ) := Int.toNat_of_nonneg hpos.le
-    have hnd : (n : D) * d = 0 := by
-      simpa only [Submonoid.smul_def, ← hcast, zsmul_eq_mul, Int.cast_natCast] using hs
-    have hfactor := congrArg (fun m : ℕ ↦ (m : D)) (Nat.ordProj_mul_ordCompl_eq_self n p)
-    simp only [Nat.cast_mul, Nat.cast_pow] at hfactor
-    refine ⟨n.factorization p, (hreg _ (Nat.not_dvd_ordCompl hp hn)).mul_left_eq_zero_iff.mp ?_⟩
-    rwa [← mul_assoc, mul_comm ((ordCompl[p] n : ℕ) : D), hfactor]
-  · rintro ⟨k, hk⟩
+    have ht : (1 : ℚ) ⊗ₜ[ℤ] d = 0 := by
+      simpa only [j, includeLeft_apply, TensorProduct.comm_tmul, map_zero] using
+        congrArg (TensorProduct.comm ℤ D ℚ) hj
+    refine mem_pPowerTorsion_of_isOfFinAddOrder hp.ne_one (fun n hn ↦ ?_)
+      (one_tmul_eq_zero_iff_isOfFinAddOrder.mp ht)
+    simpa only [IsSMulRegular, IsLeftRegular, nsmul_eq_mul] using hreg n hn
+  · rw [mem_pPowerTorsion_iff]
+    simp only [nsmul_eq_mul, Nat.cast_pow]
+    rintro ⟨k, hk⟩
     apply Subtype.ext
     rw [coe_comparisonHom_apply]
     have h := congrArg f hk
@@ -112,5 +100,24 @@ theorem completedTorsionQuotientEquiv_of_mk (d : D) :
   exact (AlgEquiv.trans_apply _ _ _).trans <|
     (congrArg (Ideal.quotientKerAlgEquivOfSurjective hsurj) he).trans
       (Ideal.quotientKerAlgEquivOfSurjective_mk hsurj d)
+
+/-- The completed comparison map is the completed quotient map followed by the equivalence. -/
+@[simp]
+theorem completedTorsionQuotientEquiv_mapₐ (x : AdicCompletion (Ideal.span {(p : D)}) D) :
+    completedTorsionQuotientEquiv γ f hJ hgen hp hreg
+        (AdicCompletion.mapₐ (Ideal.Quotient.mkₐ T (pPowerTorsion p D D : Ideal D))
+          (Ideal.span_le.mpr (by simp)) x) =
+      completedComparisonHom p γ f hJ hgen x := by
+  let q := AdicCompletion.mapₐ (I := Ideal.span {(p : D)}) (I' := Ideal.span {(p : D₀)})
+    (Ideal.Quotient.mkₐ T (pPowerTorsion p D D : Ideal D)) (Ideal.span_le.mpr (by simp))
+  -- A ring homomorphism out of the `p`-adic completion of `D` is determined by its values on `D`.
+  refine RingHom.congr_fun (AdicCompletion.ringHom_ext
+    (J := Ideal.span {(p : completedPDEnvelope p J)})
+    (g := ((completedTorsionQuotientEquiv γ f hJ hgen hp hreg).toAlgHom.comp q).toRingHom)
+    (h := (completedComparisonHom p γ f hJ hgen).toRingHom)
+    (Submodule.fg_span_singleton _) ?_ ?_ (RingHom.ext fun d ↦ ?_)) x
+  · simp [Ideal.map_span, Ideal.span_le]
+  · simp [Ideal.map_span, Ideal.span_le]
+  · simp [q, AdicCompletion.algebraMap_apply]
 
 end TauCeti.rationalPDPreEnvelope
