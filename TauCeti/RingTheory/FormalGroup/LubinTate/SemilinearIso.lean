@@ -206,7 +206,7 @@ theorem exists_formalModuleHom_map_eq_subst_act [IsAdicComplete (maximalIdeal A)
   -- `θ` commutes with the action of `O`
   let θ' : FormalModule.Hom ((hf.formalModule hπ).map (Algebra.ofId O A))
       ((hg.formalModule hϖ).map (Algebra.ofId O A)) :=
-    { toFormalGroupHom := ⟨θ, hθ₀, hhom⟩
+    { toFormalGroupHom := ⟨θ, hθ₀, by simpa only [Algebra.toRingHom_ofId] using hhom⟩
       comp_act a := by
         apply FormalGroupHom.ext
         simp only [FormalModule.map_act, FormalGroupHom.comp_toPowerSeries,
