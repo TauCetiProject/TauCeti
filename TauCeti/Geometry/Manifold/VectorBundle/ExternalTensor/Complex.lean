@@ -20,8 +20,9 @@ restricting scalars, is a `C^n` vector bundle
 (`ContMDiffVectorBundle.externalTensor_restrictScalars`), and the section `(x, y) ↦ s x ⊗ t y` of
 `C^n` sections `s` of `V` and `t` of `W` is `C^n`
 (`TauCeti.ExternalTensor.contMDiff_totalSpace_tmul_complex`), so it is a `C^n` section of `V ⊠ W`
-(`ContMDiffSection.externalTensorComplex`). It is complex-bilinear in `s` and `t`, so it is a
-complex-linear map on the algebraic tensor product of the spaces of `C^n` sections
+(`ContMDiffSection.externalTensorComplex`), supported in the product of the supports of `s` and `t`
+(`ContMDiffSection.tsupport_externalTensorComplex_subset`). It is complex-bilinear in `s` and `t`,
+so it is a complex-linear map on the algebraic tensor product of the spaces of `C^n` sections
 (`ContMDiffSection.externalTensorComplexₗ`).
 
 The `C^n` structure of `TauCeti.ExternalTensor 𝕜 V W` requires the fibres to be vector spaces
@@ -110,6 +111,16 @@ theorem ContMDiffSection.externalTensorComplex_apply (s : Cₛ^n⟮I; F, V⟯) (
     (p : M × N) :
     s.externalTensorComplex t p = (s p.1 ⊗ₜ[ℂ] t p.2 : ExternalTensor ℂ V W p) :=
   (rfl)
+
+/-- The external tensor product of sections of complex bundles is supported in the product of the
+supports of the factors. -/
+theorem ContMDiffSection.tsupport_externalTensorComplex_subset (s : Cₛ^n⟮I; F, V⟯)
+    (t : Cₛ^n⟮J; G, W⟯) :
+    (s.externalTensorComplex t).tsupport ⊆ s.tsupport ×ˢ t.tsupport := by
+  rw [tsupport_def, tsupport_def, tsupport_def, ← closure_prod_eq]
+  refine closure_mono fun p hp ↦ ⟨fun h ↦ hp ?_, fun h ↦ hp ?_⟩
+  · rw [externalTensorComplex_apply, h, ExternalTensor.zero_tmul]
+  · rw [externalTensorComplex_apply, h, ExternalTensor.tmul_zero]
 
 section Linear
 
