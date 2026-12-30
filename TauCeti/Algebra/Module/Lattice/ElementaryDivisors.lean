@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.Algebra.Module.Lattice.BaseChange
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
-public import TauCeti.LinearAlgebra.TensorProduct.Lattice
+public import TauCeti.LinearAlgebra.TensorProduct.Lattice.Basic
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Module.Submodule.Pointwise

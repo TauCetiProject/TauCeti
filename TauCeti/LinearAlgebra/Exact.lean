@@ -172,6 +172,24 @@ inclusion of the range of `f`. -/
 theorem range_subtype (h : Exact f g) : Exact (LinearMap.range f).subtype g :=
   LinearMap.exact_iff.2 (by rw [Submodule.range_subtype, h.linearMap_ker_eq])
 
+/-- In a commutative ladder with exact top row, the bottom maps restricted to the
+vertical images are exact if the last vertical map has trivial kernel. -/
+theorem restrict_of_ladder (h : Exact f g) {U V W : Type*}
+    [AddCommMonoid U] [Module R U] [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
+    {i : M →ₗ[R] U} {j : N →ₗ[R] V} {k : P →ₗ[R] W} {a : U →ₗ[R] V} {b : V →ₗ[R] W}
+    {L : Submodule R U} {S : Submodule R V} {T : Submodule R W}
+    (ha : ∀ x ∈ L, a x ∈ S) (hb : ∀ y ∈ S, b y ∈ T)
+    (h₁ : a ∘ₗ i = j ∘ₗ f) (h₂ : b ∘ₗ j = k ∘ₗ g)
+    (hi : LinearMap.range i = L) (hj : LinearMap.range j = S) (hk : LinearMap.ker k = ⊥) :
+    Exact (a.restrict ha) (b.restrict hb) := by
+  rw [LinearMap.exact_iff, LinearMap.ker_restrict, LinearMap.range_restrict]
+  apply Submodule.map_injective_of_injective S.injective_subtype
+  rw [Submodule.map_comap_subtype, Submodule.map_comap_subtype,
+    inf_eq_right.mpr (Submodule.map_le_iff_le_comap.mpr ha)]
+  -- Pull the kernel back along j and compute the image along i.
+  rw [← hi, ← hj, ← Submodule.map_comap_eq, ← LinearMap.ker_comp, ← LinearMap.range_comp]
+  rw [h₁, h₂, LinearMap.ker_comp_of_ker_eq_bot _ hk, h.linearMap_ker_eq, LinearMap.range_comp]
+
 /-- If `M --f--> N --g--> P` is exact at `N` and the scalar `r` kills `P`, then `r` multiplies
 `N` into the range of `f`: it kills the cokernel of `f`. -/
 theorem smul_mem_range (h : Exact f g) {r : R} (hr : ∀ p : P, r • p = 0) (y : N) :
@@ -771,7 +789,8 @@ theorem shortExact_dualMap_of_projective [Module.Projective R P] (hf : Function.
 
 /-- Maps identified with the transposes of a short exact sequence by linear equivalences
 form a short exact sequence in reverse order when the quotient is projective. -/
-theorem shortExact_of_dualMap_of_projective [Module.Projective R P] {M' N' P' : Type*}
+theorem shortExact_of_dualMap_ladder_linearEquiv_of_projective [Module.Projective R P]
+    {M' N' P' : Type*}
     [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
     [AddCommMonoid P'] [Module R P'] {f' : N' →ₗ[R] M'} {g' : P' →ₗ[R] N'}
     {eM : M' ≃ₗ[R] Dual R M} {eN : N' ≃ₗ[R] Dual R N} {eP : P' ≃ₗ[R] Dual R P}

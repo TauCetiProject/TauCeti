@@ -252,13 +252,13 @@ theorem ShortExact.whiskerLeft (h : ShortExact f g) (W : Bilattice.{v} R K) :
   refine ⟨Module.Flat.lTensor_preserves_injective_linearMap _ hi,
     lTensor_exact W he hs, LinearMap.lTensor_surjective W hs,
     ?_, ?_, ?_, ?_⟩
-  · simp only [Hom.lattice₁Map_def, hom_whiskerLeft] at he₁ hs₁ ⊢
-    exact exact_restrict_lTensor W.lattice₁ f.apply_mem_lattice₁ g.apply_mem_lattice₁ he₁ hs₁
+  · simp only [Hom.lattice₁Map_def, hom_whiskerLeft] at he₁ ⊢
+    exact exact_restrict_lTensor W.lattice₁ f.apply_mem_lattice₁ g.apply_mem_lattice₁ he₁
   · rw [← MonoidalCategory.id_tensorHom]
     exact surjective_lattice₁Map_tensorHom (f := (𝟙 W)) (g := g)
       (by simp [Function.surjective_id]) hs₁
-  · simp only [Hom.lattice₂Map_def, hom_whiskerLeft] at he₂ hs₂ ⊢
-    exact exact_restrict_lTensor W.lattice₂ f.apply_mem_lattice₂ g.apply_mem_lattice₂ he₂ hs₂
+  · simp only [Hom.lattice₂Map_def, hom_whiskerLeft] at he₂ ⊢
+    exact exact_restrict_lTensor W.lattice₂ f.apply_mem_lattice₂ g.apply_mem_lattice₂ he₂
   · rw [← MonoidalCategory.id_tensorHom]
     exact surjective_lattice₂Map_tensorHom (f := (𝟙 W)) (g := g)
       (by simp [Function.surjective_id]) hs₂

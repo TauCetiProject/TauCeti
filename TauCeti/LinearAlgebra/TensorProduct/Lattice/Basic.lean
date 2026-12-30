@@ -5,12 +5,13 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorProduct.BilinearImage
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.BilinearImage
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Image
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.LinearAlgebra.Dual.Lattice
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Finiteness.Bilinear
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # Tensor products of full lattices
@@ -103,48 +104,31 @@ section Naturality
 variable {X Y : Type*}
   [AddCommGroup X] [Module K X] [Module R X] [IsScalarTower R K X]
   [AddCommGroup Y] [Module K Y] [Module R Y] [IsScalarTower R K Y]
-  {L : Submodule R V} {M : Submodule R W} {N : Submodule R X} {P : Submodule R Y}
-
-/-- The tensor image equivalence intertwines the restricted ambient tensor map with
-the tensor product of the restrictions. -/
-theorem restrict_map_comp_tensorProductEquiv [L.IsFullLattice K] [Module.Free R L]
-    [N.IsFullLattice K] [Module.Free R N] {f : V →ₗ[K] X} {g : W →ₗ[K] Y}
-    (hf : ∀ x ∈ L, f x ∈ N) (hg : ∀ y ∈ M, g y ∈ P) :
-    ((TensorProduct.map f g).restrictScalars R).restrict (map_mem_map₂_tensorProductMk hf hg) ∘ₗ
-        (L.tensorProductEquiv (K := K) M).toLinearMap =
-      (N.tensorProductEquiv (K := K) P).toLinearMap ∘ₗ
-        TensorProduct.map ((f.restrictScalars R).restrict hf)
-          ((g.restrictScalars R).restrict hg) := by
-  refine TensorProduct.ext' fun x y ↦ Subtype.ext ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorProductEquiv_tmul,
-    TensorProduct.map_tmul]
-  -- The membership proofs are stated for the ambient maps before restricting scalars.
-  erw [LinearMap.coe_restrict_apply, LinearMap.coe_restrict_apply, LinearMap.coe_restrict_apply]
-  simp only [LinearMap.restrictScalars_apply, TensorProduct.map_tmul]
+  {L : Submodule R V} {M : Submodule R W} {N : Submodule R X}
 
 variable {f : V →ₗ[K] W} {g : W →ₗ[K] X}
 
-/-- Left tensoring a right exact sequence of submodules by a free full lattice
+/-- Left tensoring an exact sequence of submodules by a free full lattice
 preserves exactness on the tensor images. -/
 theorem exact_restrict_lTensor (P : Submodule R Y) [P.IsFullLattice K] [Module.Free R P]
     (hf : ∀ x ∈ L, f x ∈ M) (hg : ∀ y ∈ M, g y ∈ N)
-    (h : Function.Exact ((f.restrictScalars R).restrict hf) ((g.restrictScalars R).restrict hg))
-    (hs : Function.Surjective ((g.restrictScalars R).restrict hg)) :
+    (h : Function.Exact ((f.restrictScalars R).restrict hf) ((g.restrictScalars R).restrict hg)) :
     let hi : ∀ x ∈ P, (LinearMap.id : Y →ₗ[K] Y) x ∈ P := fun _ hx ↦ hx
     Function.Exact
       ((f.lTensor Y).restrictScalars R |>.restrict (map_mem_map₂_tensorProductMk hi hf))
       ((g.lTensor Y).restrictScalars R |>.restrict (map_mem_map₂_tensorProductMk hi hg)) := by
   intro hi
   have hid : ((LinearMap.id : Y →ₗ[K] Y).restrictScalars R).restrict hi = LinearMap.id := (rfl)
-  have h₁ := restrict_map_comp_tensorProductEquiv hi hf
-  have h₂ := restrict_map_comp_tensorProductEquiv hi hg
+  have h₁ := map_comp_tensorProductMap hi hf
+  have h₂ := map_comp_tensorProductMap hi hg
   simp only [hid, ← LinearMap.lTensor_def] at h₁ h₂
-  exact Function.Exact.of_ladder_linearEquiv_of_exact h₁ h₂ (lTensor_exact P h hs)
+  exact (Module.Flat.lTensor_exact P h).restrict_of_ladder _ _ h₁ h₂
+    (range_tensorProductMap _ _) (range_tensorProductMap _ _)
+    (LinearMap.ker_eq_bot_of_injective (P.tensorProductMap_injective N))
 
-/-- Right tensoring a right exact sequence of free full lattices by any submodule
-preserves exactness on the tensor images. -/
-theorem exact_restrict_rTensor (P : Submodule R Y) [L.IsFullLattice K] [Module.Free R L]
-    [M.IsFullLattice K] [Module.Free R M] [N.IsFullLattice K] [Module.Free R N]
+/-- Right tensoring a right exact sequence of submodules by any submodule preserves
+exactness on the tensor images when the quotient is a free full lattice. -/
+theorem exact_restrict_rTensor (P : Submodule R Y) [N.IsFullLattice K] [Module.Free R N]
     (hf : ∀ x ∈ L, f x ∈ M) (hg : ∀ y ∈ M, g y ∈ N)
     (h : Function.Exact ((f.restrictScalars R).restrict hf) ((g.restrictScalars R).restrict hg))
     (hs : Function.Surjective ((g.restrictScalars R).restrict hg)) :
@@ -154,10 +138,12 @@ theorem exact_restrict_rTensor (P : Submodule R Y) [L.IsFullLattice K] [Module.F
       ((g.rTensor Y).restrictScalars R |>.restrict (map_mem_map₂_tensorProductMk hg hi)) := by
   intro hi
   have hid : ((LinearMap.id : Y →ₗ[K] Y).restrictScalars R).restrict hi = LinearMap.id := (rfl)
-  have h₁ := restrict_map_comp_tensorProductEquiv hf hi
-  have h₂ := restrict_map_comp_tensorProductEquiv hg hi
+  have h₁ := map_comp_tensorProductMap hf hi
+  have h₂ := map_comp_tensorProductMap hg hi
   simp only [hid, ← LinearMap.rTensor_def] at h₁ h₂
-  exact Function.Exact.of_ladder_linearEquiv_of_exact h₁ h₂ (rTensor_exact P h hs)
+  exact (rTensor_exact P h hs).restrict_of_ladder _ _ h₁ h₂
+    (range_tensorProductMap _ _) (range_tensorProductMap _ _)
+    (LinearMap.ker_eq_bot_of_injective (N.tensorProductMap_injective P))
 
 end Naturality
 

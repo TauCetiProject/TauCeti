@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 public import TauCeti.Algebra.Category.Bilattice.Monoidal
-public import TauCeti.LinearAlgebra.TensorProduct.LatticePairing
+public import TauCeti.LinearAlgebra.TensorProduct.Lattice.Pairing
 import TauCeti.LinearAlgebra.Exact
 
 /-!
@@ -97,6 +97,12 @@ instance : RigidCategory (Bilattice.{v} R K) :=
 @[simp]
 theorem leftDual_eq_dual : (ᘁX) = X.dual := (rfl)
 
+/-- Evaluation for the chosen right dual is the usual contraction. -/
+theorem hom_exactPairing_rightDual_evaluation : (ε_ X Xᘁ).hom = contractLeft K X := (rfl)
+
+/-- Coevaluation for the chosen right dual is the usual coevaluation. -/
+theorem hom_exactPairing_rightDual_coevaluation : (η_ X Xᘁ).hom = coevaluation K X := (rfl)
+
 /-- Left-dual evaluation contracts a vector with a functional on its right. -/
 theorem hom_exactPairing_leftDual_evaluation : (ε_ (ᘁX) X).hom = contractRight K X := by
   -- The left pairing is the swapped right pairing, so evaluation starts with the braiding.
@@ -105,6 +111,14 @@ theorem hom_exactPairing_leftDual_evaluation : (ε_ (ᘁX) X).hom = contractRigh
   refine TensorProduct.ext' fun x φ ↦ ?_
   rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
     contractLeft_apply, contractRight_apply]
+
+/-- Left-dual coevaluation exchanges the two factors of the coevaluation tensor. -/
+theorem hom_exactPairing_leftDual_coevaluation :
+    (η_ (ᘁX) X).hom =
+      (TensorProduct.comm K X (Module.Dual K X)).toLinearMap ∘ₗ coevaluation K X := by
+  -- The swapped pairing follows coevaluation by the inverse braiding.
+  change (η_ X X.dual ≫ (β_ X.dual X).inv).hom = _
+  rw [hom_comp, hom_inv_braiding, hom_exactPairing_coevaluation, TensorProduct.comm_symm]
 
 end Pairing
 
@@ -115,9 +129,8 @@ variable {X Y Z : Bilattice.{v} R K}
 theorem hom_rightAdjointMate (f : X ⟶ Y) : (fᘁ).hom = f.hom.dualMap := by
   refine LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ ?_
   have h := congrArg Hom.hom (rightAdjointMate_comp_evaluation f)
-  simp only [hom_comp, hom_whiskerLeft, hom_whiskerRight] at h
-  -- The pairing instance depends on Xᘁ, so simp cannot rewrite it to X.dual under ε_.
-  erw [hom_exactPairing_evaluation X, hom_exactPairing_evaluation Y] at h
+  simp only [hom_comp, hom_whiskerLeft, hom_whiskerRight,
+    hom_exactPairing_rightDual_evaluation] at h
   have he := LinearMap.congr_fun h (φ ⊗ₜ[K] x)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
     contractLeft_apply, contractLeft_apply] at he
@@ -162,11 +175,11 @@ theorem dualMap_lattice₂Map_comp_dualLatticePairing (f : X ⟶ Y) :
 order. The two integral sequences can split independently, with no common splitting required. -/
 theorem ShortExact.rightAdjointMate {f : X ⟶ Y} {g : Y ⟶ Z} (h : ShortExact f g) :
     ShortExact (gᘁ) (fᘁ) := by
-  obtain ⟨-, he₁, hs₁⟩ := LinearMap.shortExact_of_dualMap_of_projective
+  obtain ⟨-, he₁, hs₁⟩ := LinearMap.shortExact_of_dualMap_ladder_linearEquiv_of_projective
     h.injective_lattice₁Map h.exact_lattice₁Map h.surjective_lattice₁Map
     (dualMap_lattice₁Map_comp_dualLatticePairing f)
     (dualMap_lattice₁Map_comp_dualLatticePairing g)
-  obtain ⟨-, he₂, hs₂⟩ := LinearMap.shortExact_of_dualMap_of_projective
+  obtain ⟨-, he₂, hs₂⟩ := LinearMap.shortExact_of_dualMap_ladder_linearEquiv_of_projective
     h.injective_lattice₂Map h.exact_lattice₂Map h.surjective_lattice₂Map
     (dualMap_lattice₂Map_comp_dualLatticePairing f)
     (dualMap_lattice₂Map_comp_dualLatticePairing g)

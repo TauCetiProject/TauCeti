@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.Algebra.Module.Submodule.Bilinear
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.Algebra.Module.Submodule.Bilinear
 
 /-!
@@ -50,6 +51,21 @@ theorem map_mem_map₂_tensorProductMk {L : Submodule R X} {M : Submodule R Y}
       TensorProduct.map f g z ∈ map₂ ((TensorProduct.mk K Z W).restrictScalars₁₂ R R) L' M' :=
   map_le_iff_le_comap.mp <| (map_map₂_tensorProductMk L M f g).trans_le <|
     map₂_le_map₂ (map_le_iff_le_comap.mpr hf) (map_le_iff_le_comap.mpr hg)
+
+/-- The ambient tensor map intertwines the canonical tensor maps of submodules
+with the tensor product of the restrictions. -/
+theorem map_comp_tensorProductMap {L : Submodule R X} {M : Submodule R Y}
+    {L' : Submodule R Z} {M' : Submodule R W} {f : X →ₗ[K] Z} {g : Y →ₗ[K] W}
+    (hf : ∀ x ∈ L, f x ∈ L') (hg : ∀ y ∈ M, g y ∈ M') :
+    (TensorProduct.map f g).restrictScalars R ∘ₗ L.tensorProductMap M =
+      L'.tensorProductMap M' ∘ₗ TensorProduct.map ((f.restrictScalars R).restrict hf)
+        ((g.restrictScalars R).restrict hg) := by
+  refine TensorProduct.ext' fun x y ↦ ?_
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, tensorProductMap_tmul,
+    TensorProduct.map_tmul]
+  -- The membership proofs are stated for the ambient maps before restricting scalars.
+  erw [LinearMap.coe_restrict_apply, LinearMap.coe_restrict_apply]
+  simp only [LinearMap.restrictScalars_apply]
 
 /-- The associator carries the iterated tensor image onto the other bracketing. -/
 theorem map_map₂_tensorProductMk_assoc (L : Submodule R X) (M : Submodule R Y) (N : Submodule R Z) :
