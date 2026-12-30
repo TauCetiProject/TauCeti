@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.LevyProcesses.LargeJumpSum
 public import TauCeti.Probability.LevyProcesses.ShellSum
-import TauCeti.Examples.Probability.LevyProcesses.CompensatedSmallJumps
 import TauCeti.Probability.LevyProcesses.Synthesis
 
 /-!
@@ -58,18 +57,17 @@ theorem ae_eq_real_Ioc_prod_of_poisson {r : ℝ≥0}
       compensatedSmallJumps N (LevyTriplet.poisson r).levyMeasure t ω + largeJumpSum N t ω =
         (N ω).real (Ioc 0 t ×ˢ univ) := by
   rw [LevyTriplet.poisson_levyMeasure] at hN ⊢
-  -- All marks are equal to `1`, so there are no large jumps.
-  have h1 : (nnvolume.prod (r • Measure.dirac (1 : ℝ))) (univ ×ˢ {1}ᶜ) = 0 := by
+  -- All marks are equal to `1`.
+  have h1 : nnvolume.prod (r • Measure.dirac (1 : ℝ)) (univ ×ˢ {1}ᶜ) = 0 := by
     simp [Measure.prod_prod]
-  filter_upwards [hN.ae_eq_zero h1,
-    CompensatedSmallJumps.ae_compensatedShellSum_eq_and_compensatedSmallJumps_eq_of_smul_dirac_one
-      hN] with ω hω hM t
+  filter_upwards [hN.ae_eq_zero h1, hN.ae_forall_compensatedSmallJumps_smul_dirac_eq (by simp)]
+    with ω hω hM t
   have hL : largeJumpSum N t ω = 0 := by
     rw [largeJumpSum_def]
     refine setIntegral_measure_zero _ (measure_mono_null (prod_mono (subset_univ _) ?_) hω)
     intro x hx
     aesop
-  rw [hL, (hM t).2, LevyTriplet.poisson_drift, LevyTriplet.poisson_gaussVar, NNReal.coe_zero,
+  rw [hL, hM, LevyTriplet.poisson_drift, LevyTriplet.poisson_gaussVar, NNReal.coe_zero,
     Real.sqrt_zero]
   ring
 

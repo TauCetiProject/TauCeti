@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.CoordTensor.CutDivisorPrice
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 import Mathlib.Analysis.Normed.Field.Ultra
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 
 /-!
 # Samples of prices at the finite places of a number field
@@ -39,6 +40,7 @@ for every `e > 0`, so the cut prices have samples at every finite place and ever
 
 ## Main results
 
+* `TauCeti.IsSample.isNontrivial`: the absolute value of a sample is nontrivial.
 * `TauCeti.isSample_cutDivisorPrice`, `TauCeti.exists_isSample_cutPrice`: the divisor prices across
   `Y` are samples of the cut prices across `Y`.
 * `TauCeti.exists_isSample_cutPrice_id`: the cut prices over a number field have samples at
@@ -77,6 +79,27 @@ structure IsSample {A : Type*} [Field A] (ι : K →+* A)
   le : ∀ (S : Finset X) (T : CoordTensor A S), (∀ x, u (T.coeff x) ≤ 1) → P S T ≤ H S T
 
 variable {A : Type*} [Field A]
+
+/-- The absolute value `u` of a sample is nontrivial, for every exponent `e`. -/
+theorem IsSample.isNontrivial {ι : K →+* A} {H : (S : Finset X) → CoordTensor A S → WithBot ℝ}
+    {W : Finset X → ℝ} {v : HeightOneSpectrum (𝓞 K)} {e : ℝ} {u : AbsoluteValue A ℝ}
+    {P : (S : Finset X) → CoordTensor A S → WithBot ℝ} (h : IsSample ι H W v e u P) :
+    u.IsNontrivial := by
+  -- Take `π ∈ K` with `0 < |π|_v < 1`; then `u (ι π) = |π|_v ^ e`, which is `1` only for `e = 0`.
+  obtain ⟨π, hπ0, hπ1⟩ := (v.isNontrivial_adicAbv (K := K)
+    (NumberField.HeightOneSpectrum.one_lt_absNorm_nnreal v)).exists_abv_lt_one
+  -- `NumberField.HeightOneSpectrum.adicAbv K v` is defined as `v.adicAbv` at the base `N(v)`.
+  have hπ1' : NumberField.HeightOneSpectrum.adicAbv K v π < 1 := hπ1
+  have ha0 : 0 < normAbs (Sum.inl v) π := normAbs_pos _ hπ0
+  have ha1 : normAbs (Sum.inl v) π < 1 := by
+    rw [normAbs_inl]
+    exact Real.rpow_lt_one (AbsoluteValue.nonneg _ _) hπ1'
+      (one_div_pos.2 (Nat.cast_pos.2 Module.finrank_pos))
+  refine ⟨ι π, (map_ne_zero ι).2 hπ0, fun h1 => ?_⟩
+  rw [h.map_apply] at h1
+  -- So `e = 0`. There is no sample at `e = 0`, since `u 0 = 0` while `|0|_v ^ 0 = 1`.
+  obtain rfl := (Real.rpow_right_inj ha0 ha1.ne).1 (h1.trans (Real.rpow_zero _).symm)
+  simpa using h.map_apply 0
 
 /-- **Cut samples.** For `Y ⊆ X` and `g ≥ 0`, let `u` be an absolute value on `A` with
 `u (ι x) = |x|_v ^ e` for `x ∈ K` and `e ≥ 0`. Then the divisor price across `Y` for `u` is a sample

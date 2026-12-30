@@ -102,6 +102,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
   `a - f` has nonnegative weight, determine the normal form, are invariant under the gauge
   transformations by the exponentials of the elements of weight at least `2`, and are natural in the
   differential algebra.
+* `TauCeti.baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero`: for the principal
+  grading, `B ⊗ H` has nonnegative weights.
 * `TauCeti.existsUnique_mem_positiveNilradical_expGauge_sub_mem_ker_ad_e`: the Drinfeld–Sokolov
   normal form.
 * `TauCeti.normalFormGauge_mem_positiveNilradical`,
@@ -690,6 +692,15 @@ theorem ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra :
         (borelSubalgebra H b).toSubmodule := by
   rw [LieFiltration.ofEigenspaceAd_layer,
     iSup_eigenspace_ad_twoWeylVector_flip_nonneg_eq_borelSubalgebra]
+
+/-- For the principal grading, the elements of `B ⊗ H` have weight at least `0`. -/
+theorem baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero {B : Type*} [CommRing B]
+    [Algebra K B] (u : B ⊗[K] H) :
+    H.incl.toLinearMap.baseChange B u ∈ ((LieFiltration.ofEigenspaceAd K
+      ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 0).baseChange B := by
+  rw [ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra]
+  exact Submodule.baseChange_apply_mem_baseChange (P := ⊤)
+    (fun y _ ↦ le_borelSubalgebra H b y.property) (by simp)
 
 /-- For the principal grading, the part of weight at least `2` is the positive nilradical, since
 there are no odd weights. -/

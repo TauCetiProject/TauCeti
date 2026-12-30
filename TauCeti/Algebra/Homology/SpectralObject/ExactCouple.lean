@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.SpectralObject.SpectralSequenceMap
 public import TauCeti.Algebra.Homology.SpectralObject.Tower.FirstPage
 public import TauCeti.Algebra.Homology.SpectralSequence.ExactCouple.Hom
 
@@ -34,7 +35,9 @@ the couple is the connecting morphism `δ : H^{p+q}(q ≤ q + 1) ⟶ H^{p+q+1}(q
 sequence of the couple, is the second page of Mathlib's `E₂` spectral sequence
 `X.spectralSequence coreE₂Cohomological`: the objects are identified by
 `SpectralObject.exactCoupleEIso`, compatibly with the differentials
-(`SpectralObject.exactCoupleEIso_hom_comp_d`). In general the differential on page `r` of the
+(`SpectralObject.exactCoupleEIso_hom_comp_d`). These identifications assemble into an isomorphism
+of complexes (`SpectralObject.spectralSequencePageTwoIsoExactCouplePageOne`), natural in `X`. In
+general the differential on page `r` of the
 couple has degree `(2, -1) - (r - 1)(-1, 1) = (r + 1, -r)`, which is the degree of the differential
 on page `r + 1` of Mathlib's spectral sequence.
 
@@ -47,12 +50,16 @@ on page `r + 1` of Mathlib's spectral sequence.
 * `CategoryTheory.Abelian.SpectralObject.exactCoupleEIso`,
   `CategoryTheory.Abelian.SpectralObject.exactCoupleEIso_hom_comp_d`: the first page of the couple
   is the second page of the `E₂` spectral sequence of `X`.
+* `CategoryTheory.Abelian.SpectralObject.spectralSequencePageTwoIsoExactCouplePageOne`: the same
+  comparison as an isomorphism of complexes, natural in `X` by
+  `spectralSequencePageMap_comp_spectralSequencePageTwoIsoExactCouplePageOne_hom`.
 
 ## References
 
 * C. A. Weibel, *An introduction to homological algebra*, §5.9 (the exact couple of a filtered
   complex, 5.9.4 and the discussion after it).
 * J. M. Boardman, *Conditionally convergent spectral sequences*, Contemp. Math. 239 (1999), §0.
+* The Stacks Project, *Homological Algebra*, §§21 and 23 (tags 011Q and 012B).
 -/
 
 public section
@@ -380,5 +387,59 @@ theorem exactCoupleEIso_hom_comp_d ⦃pq pq' : ℤ × ℤ⦄ (h : pq + (2, -1) +
   exact (Category.assoc _ _ _).symm
 
 end Differential
+
+section PageComparison
+
+/-- The second page of the `E₂` spectral sequence of `X` is isomorphic, as a complex, to the first
+page of the spectral sequence of the exact couple of `X`. -/
+def spectralSequencePageTwoIsoExactCouplePageOne :
+    X.E₂SpectralSequence.page 2 ≅ X.exactCouple.spectralSequence.page 1 :=
+  HomologicalComplex.Hom.isoOfComponents (fun pq ↦ (X.exactCoupleEIso pq).symm)
+    (fun pq pq' h ↦ by
+      have h' : pq + (2, -1) + (0, 0) = pq' := (add_zero _).trans h
+      rw [X.exactCouple.spectralSequence_page_one_d h']
+      exact (Iso.inv_comp_eq _).2 (((Iso.eq_comp_inv _).2
+        (X.exactCoupleEIso_hom_comp_d h').symm).trans (Category.assoc _ _ _)))
+
+/-- The components of the page comparison are the inverses of the isomorphisms
+`exactCoupleEIso`. -/
+@[simp]
+lemma spectralSequencePageTwoIsoExactCouplePageOne_hom_f (pq : ℤ × ℤ) :
+    X.spectralSequencePageTwoIsoExactCouplePageOne.hom.f pq = (X.exactCoupleEIso pq).inv :=
+  (rfl)
+
+/-- The components of the inverse page comparison are the isomorphisms `exactCoupleEIso`. -/
+@[simp]
+lemma spectralSequencePageTwoIsoExactCouplePageOne_inv_f (pq : ℤ × ℤ) :
+    X.spectralSequencePageTwoIsoExactCouplePageOne.inv.f pq = (X.exactCoupleEIso pq).hom :=
+  (rfl)
+
+variable {X Y}
+
+/-- The identification `exactCoupleEIso` commutes with the maps induced by a morphism of spectral
+objects, in each bidegree. -/
+@[reassoc]
+lemma spectralSequencePageXMap_comp_exactCoupleEIso_inv (φ : X ⟶ Y) (pq : ℤ × ℤ) :
+    spectralSequencePageXMap coreE₂Cohomological φ 2 le_rfl pq ≫ (Y.exactCoupleEIso pq).inv =
+      (X.exactCoupleEIso pq).inv ≫ (exactCoupleMap φ).homE pq :=
+  spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom
+    coreE₂Cohomological φ pq _ _ rfl rfl _ rfl
+
+/-- The isomorphism between the second page of the `E₂` spectral sequence and the first page of the
+exact couple commutes with the maps induced by a morphism of spectral objects. -/
+@[reassoc]
+lemma spectralSequencePageMap_comp_spectralSequencePageTwoIsoExactCouplePageOne_hom (φ : X ⟶ Y) :
+    spectralSequencePageMap coreE₂Cohomological φ 2 le_rfl ≫
+        Y.spectralSequencePageTwoIsoExactCouplePageOne.hom =
+      X.spectralSequencePageTwoIsoExactCouplePageOne.hom ≫
+        (TauCeti.ExactCouple.spectralSequenceMap (exactCoupleMap φ)).hom 1 := by
+  ext pq
+  simpa only [HomologicalComplex.comp_f, spectralSequencePageMap_f,
+    spectralSequencePageTwoIsoExactCouplePageOne_hom_f,
+    TauCeti.ExactCouple.spectralSequence_page_one_X,
+    TauCeti.ExactCouple.spectralSequenceMap_hom_one_f] using
+    spectralSequencePageXMap_comp_exactCoupleEIso_inv φ pq
+
+end PageComparison
 
 end CategoryTheory.Abelian.SpectralObject

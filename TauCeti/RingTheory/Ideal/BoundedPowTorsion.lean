@@ -140,9 +140,7 @@ theorem HasBoundedPowTorsion.isArtinRees {f : R} (hf : HasBoundedPowTorsion f) :
 theorem hasBoundedPowTorsion_of_isNoetherianRing [IsNoetherianRing R] (f : R) :
     HasBoundedPowTorsion f := by
   intro N _ _ _
-  let chain : ℕ →o Submodule R N :=
-    ⟨fun k ↦ Submodule.torsionBy R N (f ^ k), fun i j hij ↦
-      Submodule.torsionBy_le_torsionBy_of_dvd _ _ (pow_dvd_pow f hij)⟩
+  let chain : ℕ →o Submodule R N := ⟨_, Submodule.monotone_torsionBy_pow R N f⟩
   obtain ⟨c, hc⟩ := monotone_stabilizes_iff_noetherian.mpr inferInstance chain
   refine ⟨c, fun y k hy ↦ ?_⟩
   have hyk : y ∈ chain k := Submodule.mem_torsionBy_iff _ _ |>.mpr hy

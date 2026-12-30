@@ -96,7 +96,9 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.mul_ascPochhammer_eval_half_add_one` simplifies the very-well-poised factor
   `a (a/2 + 1)ₖ (a/2 + k)ₙ₋ₖ` to `(a/2)ₙ (a + 2k)` for `k ≤ n`.
 * `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`, with its form
-  `TauCeti.ascPochhammer_eval_eq_mul_of_le`: `(x)ₙ = (x)ₖ (x + k)ₙ₋ₖ` for `k ≤ n`,
+  `TauCeti.ascPochhammer_eval_eq_mul_of_le`: `(x)ₙ = (x)ₖ (x + k)ₙ₋ₖ` for `k ≤ n`, and
+  `TauCeti.ascPochhammer_eval_add_eq_mul_of_le`: `(x + j)ₙ₋ⱼ = (x + j)ₖ₋ⱼ (x + k)ₙ₋ₖ` for
+  `j ≤ k ≤ n`,
   `TauCeti.ascPochhammer_eval_ne_zero_of_le`: `(x)ₙ ≠ 0` implies `(x)ₖ ≠ 0` for `k ≤ n`,
   `TauCeti.ascPochhammer_eval_add_ne_zero_of_add_le`: it implies `(x + i)ₖ ≠ 0` for `i + k ≤ n`, and
   `TauCeti.ascPochhammer_succ_eval_left`: `(x)ₙ₊₁ = x (x + 1)ₙ`.
@@ -105,7 +107,9 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.ascPochhammer_eval_eq_prod_range`: `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` as a product over
   `Finset.range n`.
 * `TauCeti.ascPochhammer_eval_nonneg`: `0 ≤ (x)ₙ` for `x ≥ 0` in an ordered semiring.
-* `TauCeti.descPochhammer_eval_neg`: `(−r)^(n↓) = (−1)ⁿ r^(n↑)`.
+* `TauCeti.descPochhammer_eval_neg`: `(−r)^(n↓) = (−1)ⁿ r^(n↑)`, with its value
+  `TauCeti.descPochhammer_eval_neg_one`: `(−1)(−2)⋯(−n) = (−1)ⁿ n!`, and
+  `TauCeti.abs_descPochhammer_eval_neg_one`: the absolute value `n!` in a linearly ordered ring.
 * `TauCeti.ascPochhammer_eval_neg_natCast`: `(−n)ₖ = (−1)ᵏ k! C(n, k)`, and
   `TauCeti.ascPochhammer_eval_neg_natCast_ne_zero`: in characteristic zero, it does not vanish
   for `k ≤ n`.
@@ -668,6 +672,15 @@ theorem ascPochhammer_eval_eq_mul_of_le [Semiring R] (x : R) {k n : ℕ} (hkn : 
       (ascPochhammer R k).eval x * (ascPochhammer R (n - k)).eval (x + k) := by
   rw [← ascPochhammer_add_eval, Nat.add_sub_cancel' hkn]
 
+/-- `(x + j)ₙ₋ⱼ = (x + j)ₖ₋ⱼ (x + k)ₙ₋ₖ` for `j ≤ k ≤ n`: the factors `x + j, …, x + n − 1` split
+at `x + k`. -/
+theorem ascPochhammer_eval_add_eq_mul_of_le [Semiring R] (x : R) {j k n : ℕ} (hjk : j ≤ k)
+    (hkn : k ≤ n) :
+    (ascPochhammer R (n - j)).eval (x + j) =
+      (ascPochhammer R (k - j)).eval (x + j) * (ascPochhammer R (n - k)).eval (x + k) := by
+  rw [ascPochhammer_eval_eq_mul_of_le (x + j) (Nat.sub_le_sub_right hkn j),
+    Nat.sub_sub_sub_cancel_right hjk, add_assoc, ← Nat.cast_add, Nat.add_sub_cancel' hjk]
+
 /-- If `(x)ₙ ≠ 0`, then `(x)ₖ ≠ 0` for every `k ≤ n`, since `(x)ₙ = (x)ₖ (x + k)ₙ₋ₖ`. -/
 theorem ascPochhammer_eval_ne_zero_of_le [Semiring R] {x : R} {k n : ℕ} (hkn : k ≤ n)
     (h : (ascPochhammer R n).eval x ≠ 0) : (ascPochhammer R k).eval x ≠ 0 := by
@@ -807,6 +820,17 @@ theorem descPochhammer_eval_neg [Ring R] (r : R) (n : ℕ) :
   have h := ascPochhammer_eval_neg_eq_descPochhammer (R := R) (-r) n
   rw [neg_neg] at h
   rw [h, ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨n, rfl⟩, one_mul]
+
+/-- The falling factorial at `-1`: `(−1)(−2)⋯(−n) = (−1)ⁿ n!`. -/
+@[simp]
+theorem descPochhammer_eval_neg_one [Ring R] (n : ℕ) :
+    (descPochhammer R n).eval (-1) = (-1) ^ n * n.factorial := by
+  rw [descPochhammer_eval_neg, ascPochhammer_eval_one]
+
+/-- The absolute value of the falling factorial at `-1` is `n!`. -/
+theorem abs_descPochhammer_eval_neg_one [Ring R] [LinearOrder R] [IsOrderedRing R] (n : ℕ) :
+    |(descPochhammer R n).eval (-1)| = n.factorial := by
+  rw [descPochhammer_eval_neg_one, abs_mul, abs_neg_one_pow, one_mul, Nat.abs_cast]
 
 /-- Multiplying the rising factorial by its next factor gives
 `(n + k) (n)ₖ = n k! C(n + k, k)`, including at `n = 0`. -/

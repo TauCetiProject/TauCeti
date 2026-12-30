@@ -17,7 +17,8 @@ proving that word moments determine a linear functional on a free algebra.
 The coefficient of a word `w` in `f` is `(FreeAlgebra.basisFreeMonoid R X).repr f w`. This file
 computes the coefficients of a scalar and of a product `ι x * f`. Together these allow arguments
 that compare coefficients letter by letter from the left. It also shows that extending the scalars
-of a polynomial applies the scalar map to its coefficients.
+of a polynomial applies the scalar map to its coefficients, and that the value of a polynomial lies
+in every subalgebra that contains the values of the letters of its words.
 
 ## References
 
@@ -94,5 +95,16 @@ theorem basisFreeMonoid_repr_lift_ι {S : Type*} [CommSemiring S] [Algebra R S]
     ext
     simp [equivMonoidAlgebraFreeMonoid]
   simpa [basisFreeMonoid] using congr(($h f).coeff w)
+
+/-- The value of a noncommutative polynomial at a family `F` lies in every subalgebra that contains
+`F x` for all letters `x` of the words with nonzero coefficient. -/
+theorem lift_mem {A : Type*} [Semiring A] [Algebra R A] (f : FreeAlgebra R X)
+    {S : Subalgebra R A} {F : X → A}
+    (h : ∀ w, (basisFreeMonoid R X).repr f w ≠ 0 → ∀ x ∈ w.toList, F x ∈ S) :
+    lift R F f ∈ S := by
+  rw [← (basisFreeMonoid R X).linearCombination_repr f, Finsupp.linearCombination_apply,
+    map_finsuppSum]
+  refine AddSubmonoidClass.finsuppSum_mem _ _ _ fun w hw => ?_
+  simpa [map_list_prod] using S.smul_mem (list_prod_mem (List.forall_mem_map.2 (h w hw))) _
 
 end FreeAlgebra

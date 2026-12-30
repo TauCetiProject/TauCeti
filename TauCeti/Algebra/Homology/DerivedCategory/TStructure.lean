@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Triangulated.TStructure.TExact
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLEGT
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Nondegenerate
 import TauCeti.Algebra.Homology.Embedding.StupidTrunc
+import TauCeti.CategoryTheory.Triangulated.TStructure.PostnikovTower
 
 /-!
 # Cohomology of the truncations of the canonical t-structure
@@ -55,6 +56,8 @@ truncation functors act on cohomology and identifies the objects of the heart wi
   `n ≤ q` (`DerivedCategory.isIso_truncGE_map_iff_isIso_homologyFunctor_map`), and an object `≥ n`
   is determined up to isomorphism by a morphism to it with this property
   (`DerivedCategory.exists_iso_of_isIso_homology_of_isGE`).
+* `DerivedCategory.isIso_descTruncGE_iff` detects isomorphisms from `τ_{≥n} X` to an object in
+  degrees at least `n` on the cohomology of the original map in degrees at least `n`.
 * Let `G` be a triangulated functor from a pretriangulated category with a t-structure to `D(C)`,
   with its canonical t-structure. If `G` is left t-exact, the map `G(τ_{≤ n} X) ⟶ G(X)` induces an
   isomorphism on `Hᵠ` for `q ≤ n`
@@ -320,6 +323,18 @@ lemma exists_iso_of_isIso_homology_of_isGE {X Y Z : DerivedCategory C} (f : X �
   rw [Functor.id_map] at hf hg
   simp [reassoc_of% hf, ← reassoc_of% hg]
 
+/-- For a map to an object in degrees at least `n`, the induced map from the truncation
+at `n` is an isomorphism exactly when the original map is an isomorphism on `Hⁱ` for `i ≥ n`. -/
+lemma isIso_descTruncGE_iff {X Y : DerivedCategory C} (f : X ⟶ Y) (n : ℤ) [Y.IsGE n] :
+    IsIso (t.descTruncGE f n) ↔ ∀ i : ℤ, n ≤ i → IsIso ((homologyFunctor C i).map f) := by
+  have := (t.isGE_iff_isIso_truncGEπ_app n Y).1 inferInstance
+  have := (t.isGE_iff_isIso_truncGEπ_app n ((t.truncGE n).obj X)).1
+    (t.isGE_truncGE_obj X n n)
+  have h := congr((t.truncGE n).map $(t.π_descTruncGE f n))
+  rw [Functor.map_comp, t.truncGE_map_truncGEπ_app, ← (t.truncGEπ n).naturality,
+    Functor.id_map] at h
+  rw [← isIso_truncGE_map_iff_isIso_homologyFunctor_map, ← h, isIso_comp_right_iff]
+
 section Heart
 
 variable {Y : DerivedCategory C} {q : ℤ}
@@ -579,6 +594,28 @@ theorem isIso_from_singleFunctor_obj_of_isZero_homology_of_isIso_homologyFunctor
   · subst i
     infer_instance
   · exact (isZero_homologyFunctor_obj_singleFunctor_obj A hi).isIso (hzero i hi) _
+
+/-- For `q + 1 = q'`, vanishing on the two adjacent shifts of the fibre makes the
+truncation transition from `q` to `q'` invertible after applying a shifted homological functor. -/
+lemma isIso_shift_map_natTransTruncGEOfLE_app_of_isZero
+    {B : Type*} [Category* B] [Abelian B] (E : DerivedCategory C) (F : DerivedCategory C ⥤ B)
+    [F.IsHomological] [F.ShiftSequence ℤ] (q q' k : ℤ) (hq : q + 1 = q')
+    (h₀ : IsZero ((F.shift k).obj ((singleFunctor C q).obj ((homologyFunctor C q).obj E))))
+    (h₁ : IsZero ((F.shift (k + 1)).obj
+      ((singleFunctor C q).obj ((homologyFunctor C q).obj E)))) :
+    IsIso ((F.shift k).map ((t.natTransTruncGEOfLE q q' (by omega)).app E)) := by
+  subst q'
+  have hT := t.triangleLTGE_distinguished (q + 1) ((t.truncGE q).obj E)
+  let e := (t.truncGELTIsoLTGE q (q + 1)).symm.app E ≪≫
+    truncGETruncLTIsoSingleFunctor E q
+  have hsecond : IsIso ((F.shift k).map ((t.truncGEπ (q + 1)).app
+      ((t.truncGE q).obj E))) :=
+    (F.homologySequenceComposableArrows₅_exact _ hT k (k + 1) rfl).isIso_map' 0 (by decide)
+      ((h₀.of_iso ((F.shift k).mapIso e)).eq_of_src _ _)
+      ((h₁.of_iso ((F.shift (k + 1)).mapIso e)).eq_of_tgt _ _)
+  rw [← t.π_descTruncGE ((t.natTransTruncGEOfLE q (q + 1) (by omega)).app E) (q + 1),
+    Functor.map_comp]
+  infer_instance
 
 end DerivedCategory
 

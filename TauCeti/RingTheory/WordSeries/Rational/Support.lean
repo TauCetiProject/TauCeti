@@ -22,6 +22,8 @@ Over an infinite ring there can be more rational supports. The words in which tw
 characteristic zero and a finite alphabet it is a rational support: the series whose coefficient at
 a word is the number of its letters `a` minus the number of its letters `b` is rational.
 
+Every rational support is an algebraic support, that is, the support of an algebraic series.
+
 ## Main definitions
 
 * `Language.IsRationalSupport`: the supports of rational series.
@@ -31,6 +33,7 @@ a word is the number of its letters `a` minus the number of its letters `b` is r
 
 * `Language.IsRegular.isRationalSupport`: over a nontrivial ring and a finite alphabet, regular
   languages are rational supports.
+* `Language.IsRationalSupport.isAlgebraicSupport`: rational supports are algebraic supports.
 * `Language.IsRationalSupport.isRegular`: over a finite ring, rational supports are regular.
 * `Language.isRationalSupport_iff_isRegular`: over a finite nontrivial ring and a finite alphabet,
   the rational supports are the regular languages.
@@ -80,6 +83,12 @@ theorem isRationalSupport_of_ofLanguage [Nontrivial R] (hL : IsRational (ofLangu
 end TauCeti.WordSeries.IsRational
 
 namespace Language
+
+/-- A rational support over a commutative ring is an algebraic support over it. -/
+theorem IsRationalSupport.isAlgebraicSupport (hL : L.IsRationalSupport R) :
+    L.IsAlgebraicSupport R := by
+  obtain ⟨f, hf, rfl⟩ := hL
+  exact hf.isAlgebraicSeries.isAlgebraicSupport_support
 
 variable (R) in
 /-- Over a nontrivial ring and a finite alphabet, every regular language is a rational support. -/

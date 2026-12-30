@@ -146,8 +146,8 @@ complexes here are the polynomial ones.
   [arXiv:math/0512286](https://arxiv.org/abs/math/0512286), for multi-pointed diagrams of links,
   the Alexander multigrading and link Floer homology.
 * C. Manolescu and P. Ozsváth, *Heegaard Floer homology and integer surgeries on links*,
-  [arXiv:1011.1317](https://arxiv.org/abs/1011.1317), §4, for the generalized Floer complexes
-  `A⁻(H, s)`.
+  [arXiv:1011.1317](https://arxiv.org/abs/1011.1317), §3.2 and §3.6, for the generalized Floer
+  complexes `A⁻(H, s)` and their description by free modules.
 -/
 
 public section

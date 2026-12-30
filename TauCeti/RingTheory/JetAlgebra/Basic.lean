@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import TauCeti.RingTheory.Derivation.HasseSchmidt
+public import TauCeti.RingTheory.Derivation.HasseSchmidt.Basic
 import Mathlib.RingTheory.Adjoin.Basic
 
 /-!
