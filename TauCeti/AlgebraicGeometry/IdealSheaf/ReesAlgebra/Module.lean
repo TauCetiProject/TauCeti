@@ -63,8 +63,7 @@ theorem reesModuleComparison_app_pullbackSections (U : X.Opens) (s : Γ(M, U)) :
       (⊤ : X.IdealSheafData).reesSpecToBase.pullbackSectionsLE M U
         (q ⁻¹ᵁ (I.reesSpecToBase ⁻¹ᵁ U)) (by
           rw [← Scheme.Hom.comp_preimage, reesSpecMapOfLE_toBase]) s := by
-  rw [reesModuleComparison, Adjunction.homEquiv_unit, Modules.Hom.comp_app,
-    ConcreteCategory.comp_apply, Modules.pushforward_map_app, ← Scheme.Hom.pullbackSections_apply]
+  rw [reesModuleComparison, Modules.pullbackPushforwardAdjunction_homEquiv_app_apply]
   have hc := Modules.pullbackCompIsoOfEq_hom_app_pullbackSectionsLE
       (reesSpecMapOfLE_toBase (I := I) le_top) M U _ le_rfl _ le_rfl s
   simp only [Scheme.Hom.pullbackSectionsLE_self] at hc
@@ -140,13 +139,8 @@ theorem range_reesModuleSheafι_app [M.IsQuasicoherent] {V : I.reesSpec.Opens}
   have hfac (x : Γ((Modules.pullback I.reesSpecToBase).obj M, V)) :
       (I.reesModuleSheafι M).app V ((factorThruImage a).app V x) = a.app V x := by
     exact congr($(image.fac a).app V x)
-  ext y
-  constructor
-  · rintro ⟨z, rfl⟩
-    obtain ⟨x, hx⟩ := hsurj z
-    exact ⟨x, (hfac x).symm.trans (congrArg ((I.reesModuleSheafι M).app V) hx)⟩
-  · rintro ⟨x, rfl⟩
-    exact ⟨_, hfac x⟩
+  exact (hsurj.range_comp ((I.reesModuleSheafι M).app V)).symm.trans
+    (congrArg Set.range (funext hfac))
 
 end
 

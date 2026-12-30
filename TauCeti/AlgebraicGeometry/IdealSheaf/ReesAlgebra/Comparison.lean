@@ -26,16 +26,9 @@ noncomputable section
 
 variable {X : Scheme.{u}} {I J : X.IdealSheafData} (h : I ≤ J)
 
-@[reassoc]
-private theorem pow_sheafHomOfLE_sheafιUnit (n : ℕ) :
-    (I ^ n).sheafHomOfLE (pow_le_pow_left₀ bot_le h n) ≫
-      (J ^ n).sheafιUnit = (I ^ n).sheafιUnit := by
-  simpa only [sheafιUnit_def] using
-    (I ^ n).sheafHomOfLE_sheafι (pow_le_pow_left₀ bot_le h n)
-
 private theorem reesOne_sheafHomOfLE :
     I.reesOne ≫ (I ^ 0).sheafHomOfLE (pow_le_pow_left₀ bot_le h 0) = J.reesOne := by
-  rw [← cancel_mono (J ^ 0).sheafιUnit, Category.assoc, pow_sheafHomOfLE_sheafιUnit h,
+  rw [← cancel_mono (J ^ 0).sheafιUnit, Category.assoc, sheafHomOfLE_sheafιUnit,
     reesOne_sheafιUnit, reesOne_sheafιUnit]
 
 private theorem reesMul_sheafHomOfLE (i j : ℕ) :
@@ -43,7 +36,7 @@ private theorem reesMul_sheafHomOfLE (i j : ℕ) :
       (I ^ j).sheafHomOfLE (pow_le_pow_left₀ bot_le h j)) ≫ J.reesMul i j =
       I.reesMul i j ≫ (I ^ (i + j)).sheafHomOfLE (pow_le_pow_left₀ bot_le h (i + j)) := by
   simp only [← cancel_mono (J ^ (i + j)).sheafιUnit, Category.assoc,
-    pow_sheafHomOfLE_sheafιUnit h, reesMul_sheafιUnit, tensorHom_comp_tensorHom_assoc]
+    sheafHomOfLE_sheafιUnit, reesMul_sheafιUnit, tensorHom_comp_tensorHom_assoc]
 
 /-- Inclusion of ideal sheaves induces a map on Rees algebras by inclusion in every degree. -/
 def reesAlgebraHomOfLE : I.reesAlgebra ⟶ J.reesAlgebra :=
@@ -84,17 +77,10 @@ theorem coe_reesAlgebraTotalSectionsEquiv_homOfLE {U : X.Opens} (hU : IsAffineOp
     erw [hmap, coe_reesAlgebraTotalSectionsEquiv_ιTotal_app,
       coe_reesAlgebraTotalSectionsEquiv_ιTotal_app]
     congr 1
-    have hc : (reesAlgebraHomOfLE h).hom.hom.hom n ≫
-        eqToHom (congrFun J.reesAlgebra_obj_X n) ≫ (J ^ n).sheafιUnit =
-          eqToHom (congrFun I.reesAlgebra_obj_X n) ≫ (I ^ n).sheafιUnit := by
-      erw [reesAlgebraHomOfLE_hom_hom_hom, Category.assoc, Category.assoc,
-        eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, pow_sheafHomOfLE_sheafιUnit h]
-      rfl
-    have happ := congrArg (fun a ↦ a.app U s) hc
-    erw [sheafιUnit_def, sheafιUnit_def, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
-      Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, Scheme.Modules.Hom.comp_app,
-      ConcreteCategory.comp_apply] at happ
-    exact happ
+    erw [reesAlgebraHomOfLE_hom_hom_hom, Scheme.Modules.Hom.comp_app_apply,
+      Scheme.Modules.Hom.comp_app_apply, Scheme.Modules.eqToHom_app_eqToHom_symm_app,
+      sheafι_app_sheafHomOfLE_app]
+    rfl
   | add y z hy hz => simp only [map_add, Subalgebra.coe_add, hy, hz]
 
 /-- The map from the affine Rees scheme of the larger ideal to that of the smaller ideal. -/
