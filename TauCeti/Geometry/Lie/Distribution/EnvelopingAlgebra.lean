@@ -85,9 +85,8 @@ private theorem convolutionOperator_derivOne (X : GroupLieAlgebra I G)
   ext x
   rw [convolutionOperator_apply_apply, derivOne_apply, coe_smoothRightDeriv, coe_smoothRightDeriv,
     ← rightTranslationDeriv_eq_frameDeriv hL, ← rightTranslationDeriv_eq_frameDeriv hL]
-  have h := congrFun (rightTranslationDeriv_comp_mul_left X (⇑f) x) 1
-  rw [mul_one] at h
-  exact h
+  have hcomp : ⇑(f.comp (𝑳 I x)) = fun y ↦ f (x * y) := by ext y; simp
+  simp only [hcomp, rightTranslationDeriv_comp_mul_left, mul_one]
 
 section LieAlgebra
 

@@ -25,7 +25,8 @@ Let `F` be a real Banach space, and let `f p`, for `p` in a finite-dimensional m
 boundary, be a family of smooth functions `M → F` on a manifold `M` which is jointly smooth in `p`
 and the point of `M`. For a linear map `T` on `C^∞(M, F)` which is continuous for the weak Whitney
 topology, such as a compactly supported distribution, the function `p ↦ T (f p)` is smooth
-(`ContMDiff.contMDiff_continuousLinearMap_apply`). When `P` is a normed space, of any dimension, its derivatives are obtained by applying `T` to the derivatives of the family
+(`ContMDiff.contMDiff_continuousLinearMap_apply`). When `P` is a normed space, of any dimension, its
+directional derivatives are obtained by applying `T` to those of the family
 (`ContMDiff.hasLineDerivAt_continuousLinearMap_apply`).
 
 This is what makes the convolution `x ↦ T (y ↦ f (x * y))` of a smooth function on a Lie group with
@@ -58,6 +59,7 @@ section NormedSpace
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {f : V → C^∞⟮I, M; 𝓘(ℝ, F), F⟯}
 
+omit [IsManifold I ∞ M] in
 /-- The derivative of a jointly smooth family of functions, in a direction of the parameter space,
 is jointly smooth. -/
 private theorem deriv_family
@@ -65,17 +67,12 @@ private theorem deriv_family
     ContMDiff (𝓘(ℝ, V).prod I) 𝓘(ℝ, F) ∞
       fun z : V × M ↦ deriv (fun s : ℝ ↦ f (z.1 + s • w) z.2) 0 := by
   intro z
-  have h : ContMDiff ((𝓘(ℝ, V).prod I).prod 𝓘(ℝ)) 𝓘(ℝ, F) ∞
-      (uncurry fun (z : V × M) (s : ℝ) ↦ f (z.1 + s • w) z.2) := by
+  have h : ContMDiff (𝓘(ℝ).prod (𝓘(ℝ, V).prod I)) 𝓘(ℝ, F) ∞
+      (uncurry fun (s : ℝ) (z : V × M) ↦ f (z.1 + s • w) z.2) := by
     have hadd : ContDiff ℝ ∞ fun q : V × ℝ ↦ q.1 + q.2 • w := by fun_prop
     exact hf.comp ((hadd.contMDiff.comp
-      (contMDiff_fst.fst.prodMk_space contMDiff_snd)).prodMk contMDiff_fst.snd)
-  have h' :=
-    TauCeti.Manifold.contMDiffAt_mvfderiv_of_contMDiffAt_uncurry (m := ∞) (h (z, 0)) (by simp)
-  refine (h'.clm_apply (contMDiffAt_const (c := (1 : ℝ)))).congr_of_eventuallyEq
-    (.of_forall fun z ↦ ?_)
-  -- The tangent space of `ℝ` at `0` is `ℝ` by definition.
-  exact (DFunLike.congr_fun mvfderiv_eq_fderiv (1 : ℝ)).symm
+      (contMDiff_snd.fst.prodMk_space contMDiff_fst)).prodMk contMDiff_snd.snd)
+  exact TauCeti.Manifold.contMDiffAt_deriv_of_contMDiffAt_uncurry (h (0, z)) (by simp)
 
 omit [IsManifold I ∞ M] in
 /-- The members of a jointly smooth family are differentiable along lines in the parameter space. -/

@@ -115,18 +115,6 @@ theorem supportedOn_mono {A B : Set G} (h : A ⊆ B) :
     supportedOn (I := I) A ≤ supportedOn B :=
   fun _ hT ↦ mem_supportedOn_iff.2 ((mem_supportedOn_iff.1 hT).mono (compl_subset_compl.2 h))
 
-/-- The evaluation at `g`, as a distribution. -/
-private def eval (g : G) : LieDistribution I G :=
-  .toConv
-    { toFun := fun f ↦ f g
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun c f ↦ ContMDiffMap.complex_smul_apply c f _
-      cont := ContMDiffMap.continuous_eval_const_manifoldWeakWhitney g }
-
-private theorem eval_apply (g : G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    (eval g : LieDistribution I G) f = f g :=
-  rfl
-
 end LieDistribution
 
 end Manifold
@@ -138,11 +126,11 @@ variable [Group G] [LieGroup I ∞ G]
 /-- The unit is the point mass at the identity. -/
 @[no_expose]
 instance instOne : One (LieDistribution I G) where
-  one := eval 1
+  one := .toConv (ContMDiffMap.evalCLM 1)
 
 @[simp]
 theorem one_apply (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) : (1 : LieDistribution I G) f = f 1 :=
-  (rfl)
+  ContMDiffMap.evalCLM_apply 1 f
 
 variable [FiniteDimensional ℝ E]
 
@@ -171,8 +159,9 @@ private def convolveCLM (T : LieDistribution I G) :
     C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →L[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
   let L : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
     { toFun := convolve T
-      map_add' := fun f g ↦ ContMDiffMap.ext fun x ↦
-        T.ofConv.map_add (f.comp (𝑳 I x)) (g.comp (𝑳 I x))
+      map_add' := fun f g ↦ ContMDiffMap.ext fun x ↦ by
+        have h : (f + g).comp (𝑳 I x) = f.comp (𝑳 I x) + g.comp (𝑳 I x) := by ext y; simp
+        simp [convolve_apply, h]
       map_smul' := fun c f ↦ ContMDiffMap.ext fun x ↦ by
         have h : (c • f).comp (𝑳 I x) = c • f.comp (𝑳 I x) := by ext y; simp
         simp [convolve_apply, h] }
@@ -316,14 +305,14 @@ theorem convolutionOperator_comp_smoothLeftMul (T : LieDistribution I G)
 
 /-- The point masses: `delta g` is the evaluation at `g`. They multiply as the points do. -/
 def delta : G →* LieDistribution I G where
-  toFun := eval
-  map_one' := by ext f; rw [eval_apply, one_apply]
-  map_mul' g h := by ext f; simp [eval_apply]
+  toFun g := .toConv (ContMDiffMap.evalCLM g)
+  map_one' := by ext f; simp
+  map_mul' g h := by ext f; simp
 
 @[simp]
 theorem delta_apply (g : G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     (delta g : LieDistribution I G) f = f g :=
-  (rfl)
+  ContMDiffMap.evalCLM_apply g f
 
 /-- The point mass at `g` acts on smooth functions by the right translation `f ↦ f (· * g)`. -/
 @[simp]
