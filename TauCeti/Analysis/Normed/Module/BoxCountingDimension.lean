@@ -145,8 +145,7 @@ box-counting dimension equal to the dimension of the space (Bishop and Peres, Ex
 theorem Bornology.IsBounded.upperBoxDim_eq_finrank_of_nonempty_interior {A : Set E}
     (hA : Bornology.IsBounded A) (h : (interior A).Nonempty) :
     upperBoxDim A = finrank ℝ E :=
-  le_antisymm hA.upperBoxDim_le_finrank
-    ((hA.lowerBoxDim_eq_finrank_of_nonempty_interior h).symm.trans_le lowerBoxDim_le_upperBoxDim)
+  le_antisymm hA.upperBoxDim_le_finrank (finrank_le_upperBoxDim_of_nonempty_interior h)
 
 /-- An open ball of positive radius in a finite-dimensional real normed space has lower
 box-counting dimension equal to the dimension of the space. -/

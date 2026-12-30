@@ -204,7 +204,7 @@ theorem _root_.AntilipschitzWith.coveringNumber_le_image {X Y : Type*} [PseudoEM
 theorem _root_.Isometry.coveringNumber_image_eq {X Y : Type*} [PseudoEMetricSpace X]
     [PseudoEMetricSpace Y] {f : X → Y} (hf : Isometry f) (ε : ℝ≥0) (A : Set X) :
     coveringNumber ε (f '' A) = coveringNumber ε A :=
-  le_antisymm (by simpa using hf.lipschitzWith.lipschitzOnWith.coveringNumber_image_le ε)
+  le_antisymm (by simpa using hf.lipschitzWith.coveringNumber_image_le ε A)
     (by simpa using hf.antilipschitzWith.coveringNumber_le_image ε A)
 
 open Filter in

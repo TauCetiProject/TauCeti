@@ -284,11 +284,10 @@ theorem lowerBoxDim_singleton (x : X) : lowerBoxDim ({x} : Set X) = 0 :=
   (finite_singleton x).lowerBoxDim_eq_zero
 
 /-- A set of extended diameter zero has upper box-counting dimension zero. -/
-theorem upperBoxDim_eq_zero_of_ediam_eq_zero (hA : ediam A = 0) : upperBoxDim A = 0 := by
-  refine le_antisymm
-    (upperBoxDim_le_of_eventually_le_mul (C := 1) ENNReal.one_ne_top (d := 0)
-      (Eventually.of_forall fun ε ↦ ?_)) bot_le
-  simpa using ENat.toENNReal_le.2 (coveringNumber_le_one_of_ediam_le (by simp [hA]))
+theorem upperBoxDim_eq_zero_of_ediam_eq_zero (hA : ediam A = 0) : upperBoxDim A = 0 :=
+  le_antisymm (upperBoxDim_le_of_eventually (d := 0) <| Eventually.of_forall fun _ ↦ by
+    simpa using ENat.toENNReal_le.2 (coveringNumber_le_one_of_ediam_le (by simp [hA])))
+    bot_le
 
 /-- A set of extended diameter zero has lower box-counting dimension zero. -/
 theorem lowerBoxDim_eq_zero_of_ediam_eq_zero (hA : ediam A = 0) : lowerBoxDim A = 0 :=
