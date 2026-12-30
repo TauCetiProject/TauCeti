@@ -11,7 +11,7 @@ import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.LeftInverse
 
 /-!
-# Smooth right inverses of vector bundle maps, and splittings of short exact sequences
+# Smooth one-sided inverses of vector bundle maps, and splittings of short exact sequences
 
 A smooth bundle map with a continuous linear right inverse in every fibre admits a smooth
 family of right inverses. The continuous precursors are
@@ -21,7 +21,9 @@ family of right inverses. The continuous precursors are
 Local inverses are corrected in the target endomorphism bundle.
 `exists_contMDiffSection_forall_mem_convex_of_local` then glues them in the affine space of
 right inverses. Such a right inverse identifies a smooth quotient with a smooth complement
-of its kernel.
+of its kernel. Dually, a smooth bundle map with a continuous linear left inverse in every fibre
+admits a smooth family of left inverses (`ContMDiff.exists_contMDiff_clm_bundle_leftInverse`), so
+that every smooth family of linear maps out of its source factors through it.
 
 A short exact sequence `0 → E → W → X → 0` of smooth vector bundles of finite rank
 (`TauCeti.BundleShortExact`) therefore splits smoothly
@@ -92,6 +94,49 @@ theorem ContMDiff.exists_contMDiff_clm_bundle_rightInverse [CompleteSpace G]
   change (p x).comp ((r x).comp ((p x).comp (r x)).inverse) = _
   rw [← ContinuousLinearMap.comp_assoc]
   exact hx.2.self_comp_inverse
+
+/-- A smooth family of fibrewise split injections admits a smooth family of left inverses. -/
+theorem ContMDiff.exists_contMDiff_clm_bundle_leftInverse [CompleteSpace F]
+    {i : ∀ x, E x →L[ℝ] W x}
+    (hi : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ E x →L[ℝ] W x) x (i x)))
+    (h : ∀ x, (i x).HasLeftInverse) :
+    ∃ r : ∀ x, W x →L[ℝ] E x,
+      ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] F)) n
+        (fun x ↦ TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] E x) x (r x)) ∧
+      ∀ x, (r x).comp (i x) = ContinuousLinearMap.id ℝ (E x) := by
+  let V := fun x ↦ W x →L[ℝ] E x
+  let t (x : B) : Set (V x) :=
+    (ContinuousLinearMap.precomp (E x) (i x)).toLinearMap ⁻¹' {ContinuousLinearMap.id ℝ (E x)}
+  have ht (x : B) : Convex ℝ (t x) := (convex_singleton _).linear_preimage _
+  suffices ∃ r : Cₛ^n⟮I; G →L[ℝ] F, V⟯, ∀ x, r x ∈ t x by
+    obtain ⟨r, hr⟩ := this
+    exact ⟨r, r.contMDiff, hr⟩
+  refine exists_contMDiffSection_forall_mem_convex_of_local I V t ht fun x₀ ↦ ?_
+  let P := FiberBundle.extend (G →L[ℝ] F) (E := V) (h x₀).leftInverse
+  obtain ⟨U, hU, hP⟩ := FiberBundle.exists_contMDiffOn_extend (I := I) (k := n)
+    (G →L[ℝ] F) (V := fun x ↦ W x →L[ℝ] E x) (h x₀).leftInverse
+  have hPi : ContMDiffOn I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ E x →L[ℝ] E x) x ((P x).comp (i x))) U :=
+    fun x hx ↦ (hP x hx).clm_bundle_comp (hi.contMDiffOn x hx)
+  have hid : (P x₀).comp (i x₀) = ContinuousLinearMap.id ℝ (E x₀) := by
+    apply ContinuousLinearMap.ext
+    intro v
+    simp [P, FiberBundle.extend_apply_self, (h x₀).leftInverse_leftInverse v]
+  have hInv₀ : ((P x₀).comp (i x₀)).IsInvertible := by
+    rw [hid, ← ContinuousLinearEquiv.coe_refl]
+    exact ContinuousLinearMap.isInvertible_equiv
+  let A := U ∩ {x | ((P x).comp (i x)).IsInvertible}
+  have hA : A ∈ 𝓝 x₀ := inter_mem hU
+    ((hPi.continuousOn.continuousAt hU).eventually_clm_bundle_isInvertible hInv₀)
+  refine ⟨A, hA, fun x ↦ ((P x).comp (i x)).inverse.comp (P x),
+    fun x hx ↦ (((hPi x hx.1).clm_bundle_inverse hx.2).clm_bundle_comp (hP x hx.1)).mono
+      inter_subset_left,
+    fun x hx ↦ ?_⟩
+  -- Read membership in the affine fibre as the left-inverse equation.
+  change (((P x).comp (i x)).inverse.comp (P x)).comp (i x) = _
+  rw [ContinuousLinearMap.comp_assoc]
+  exact hx.2.inverse_comp_self
 
 namespace TauCeti
 
