@@ -24,8 +24,9 @@ for fewer than `κ` names `x i`, each forced into a ground set `y i`,
 
 the join ranging over the ground sequences `f`. This is the Boolean-valued form of the statement
 that a `<κ`-distributive forcing adds no new sequences of length less than `κ` of ground objects.
-Conversely, if every such family is decided, `B` satisfies the `<κ`-distributive law; so the law is
-equivalent to the absence of new short ground sequences. For subsets the corresponding statement
+Conversely, if `B` is no larger than the child-index universe and every such family is decided,
+`B` satisfies the `<κ`-distributive law; so for such `B` the law is equivalent to the absence of new
+short ground sequences. For subsets the corresponding statement
 is that under the `<κ`-distributive law every name forced to be a subset of a ground set with fewer
 than `κ` members is a join of canonical names of ground subsets; with countable distributivity and
 the ground set `ω` this says that no new reals are added.
