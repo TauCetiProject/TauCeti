@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Morse.DG.Datum.Sublevel
 public import TauCeti.Geometry.Manifold.Morse.DG.Datum.Umkehr
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Restriction
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Components
@@ -24,9 +25,10 @@ of the restriction of `j` to `W` is
 
 For fixed Morse data it is `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexSublevelUmkehrHom`. This
 file defines it for a map datum along `j` (`TauCeti.DGMorseDatum.MapDatum`), and bounds its kernel
-by the degree of a map from a closed manifold: if `u : S → M` is a map from a closed manifold with
-image in `W`, `dim S = dim M'` and `j ∘ u` has degree `d`, then `d` kills the kernel of `(j|_W)_!`.
-The degree is taken with coefficients in the ground ring, whose only unit has to be `1`, as for
+by the degree of a map from a closed manifold. Let `M`, `M'` and `S` be connected, `dim S = dim M'`,
+and let `u : S → M` be a continuous map with image in the open set `{f₀ < b}` such that `j ∘ u` has
+degree `d`. Then there is a map datum along `j` for which `d` kills the kernel of `(j|_W)_!`. The
+degree is taken with coefficients in the ground ring, whose only unit has to be `1`, as for
 `ZMod 2`, and no orientation is needed.
 
 This is Proposition 5.13 of Barraud, Damian, Humilière and Oancea, where `M'` is a closed manifold
@@ -45,9 +47,6 @@ one, and `(j|_W)_!` is injective.
 
 ## Main definitions
 
-* `TauCeti.DGMorseDatum.dgMorseSuperlevelComplexFunctor`: the superlevel complex of a DG Morse
-  datum.
-* `TauCeti.DGMorseDatum.superlevelProjection`: the projection of the DG Morse complex onto it.
 * `TauCeti.DGMorseDatum.MapDatum.sublevelUmkehrHom`: the Umkehr map of the restriction to a
   sublevel.
 
@@ -78,63 +77,7 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-universe uM
-
 namespace DGMorseDatum
-
-/-! ### The superlevel complex of a datum -/
-
-section Superlevel
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M]
-  [T2Space M] {k : Type} [CommRing k] {Y : Type*} [TopologicalSpace Y] {p : C(M, Y)} {y₀ : Y}
-  (D : DGMorseDatum E p y₀ k) (b : ℝ)
-
-/-- **The superlevel DG Morse complex of a DG Morse datum** of a closed manifold, as a functor of
-the DG local system: the quotient of the DG Morse complex spanned by the critical points at which
-the Morse function `f` is at least `b`. For a regular value `b` its homology is that of the pair
-`({f ≥ b}, {f = b})` with DG coefficients. -/
-@[expose] def dgMorseSuperlevelComplexFunctor :
-    DGLocalSystem.{uM} Y y₀ k ⥤ CochainComplex (ModuleCat k) ℤ :=
-  D.isAdapted.dgMorseSuperlevelComplexFunctor D.isMorse D.subset_closure_range_level D.evalMap_eq
-    D.level_ne D.chainSystem b
-
-/-- The superlevel complex of a datum at a DG local system is that of its Morse function. -/
-@[simp]
-theorem dgMorseSuperlevelComplexFunctor_obj (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
-    (D.dgMorseSuperlevelComplexFunctor b).obj 𝓕 =
-      D.isAdapted.dgMorseSuperlevelComplex D.isMorse D.subset_closure_range_level D.evalMap_eq
-        D.level_ne D.chainSystem b 𝓕 :=
-  (rfl)
-
-/-- A morphism of DG local systems acts on the superlevel complexes of a datum as on those of its
-Morse function. -/
-@[simp]
-theorem dgMorseSuperlevelComplexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ k} (ψ : 𝓕 ⟶ 𝓖) :
-    (D.dgMorseSuperlevelComplexFunctor b).map ψ =
-      (D.isAdapted.dgMorseSuperlevelComplexFunctor D.isMorse D.subset_closure_range_level
-        D.evalMap_eq D.level_ne D.chainSystem b).map ψ :=
-  (rfl)
-
-variable [DecidableEq (criticalPoints 𝓘(ℝ, E) D.morseFunction)]
-
-/-- **The projection of the DG Morse complex onto the superlevel complex**, natural in the DG local
-system. -/
-def superlevelProjection : D.dgMorseComplexFunctor.{uM} ⟶ D.dgMorseSuperlevelComplexFunctor b :=
-  Functor.whiskerLeft (D.isAdapted.dgMorseStrictSublevelShortComplexFunctor D.isMorse
-    D.subset_closure_range_level D.evalMap_eq D.level_ne D.chainSystem b) ShortComplex.π₂Toπ₃
-
-/-- The projection onto the superlevel complex at a DG local system is that of the short complex of
-the strict sublevel. -/
-@[simp]
-theorem superlevelProjection_app (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
-    (D.superlevelProjection b).app 𝓕 =
-      (D.isAdapted.dgMorseStrictSublevelShortComplex D.isMorse D.subset_closure_range_level
-        D.evalMap_eq D.level_ne D.chainSystem b 𝓕).g :=
-  (rfl)
-
-end Superlevel
 
 namespace MapDatum
 
@@ -185,8 +128,10 @@ theorem sublevelUmkehrHom_app (𝓕 : DGLocalSystem Y y₀ k) :
         D₁.subset_closure_range_level D₀.evalMap_eq T.evalMap_map_eq D₁.evalMap_eq g hg
         T.evalHomotopy T.continuation.markedHomotopy T.continuation.chainSystem b 𝓕 := by
   rw [IsAdaptedPseudoGradient.dgMorseComplexSublevelUmkehrHom_def, sublevelUmkehrHom_def,
-    NatTrans.comp_app, umkehrHom_app]
-  -- The two projections agree by definition of `superlevelProjection`.
+    NatTrans.comp_app, umkehrHom_app, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+    superlevelProjection_app]
+  -- The two projections agree, since the chain system of `D₀.neg` is by definition the backward
+  -- chain system of `D₀`.
   rfl
 
 end SublevelUmkehrHom
@@ -261,7 +206,11 @@ theorem smul_eq_zero_of_homologyMap_sublevelUmkehrHom_eq_zero
   rw [ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic _ _ ⟨F⟩] at hd
   rw [sublevelUmkehrHom_app] at hα
   -- The statement for fixed Morse data is applied in two steps, so that the opposite chain systems
-  -- are known when the data built from them are supplied.
+  -- are known when the data built from them are supplied. It is stated with the cocycles of the
+  -- fields of the data. By `barraudCorneaCocycle_def` and `barraudCorneaCocycle_neg`, which hold by
+  -- `rfl`, these are the cocycles in the types of `hε₀`, `hε₁`, `hε₂` and `hε`. The hypotheses are
+  -- passed as they are: `rw` cannot be used, since other terms in these types depend on the
+  -- cocycles.
   have key :=
     smul_eq_zero_of_homologyMap_dgMorseComplexSublevelUmkehrHom_eq_zero
       D₀.isMorseSmale D₁.isMorseSmale D₂.isMorseSmale D₀.isMorse D₁.isMorse D₂.isMorse

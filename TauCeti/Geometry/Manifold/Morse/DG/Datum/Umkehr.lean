@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Datum
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.ModTwoDegree
-import TauCeti.Geometry.Manifold.CollapsePoints
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Perturbation
+import TauCeti.Topology.Homotopy.Homotopic.PathComponent
 
 /-!
 # Umkehr maps, direct maps and the degree formula between DG Morse data of closed manifolds
@@ -235,35 +235,6 @@ structure MapDatum (D₀ : DGMorseDatum E p₀ x₀ k) (D₁ : DGMorseDatum E' p
 variable {D₀ : DGMorseDatum E p₀ x₀ k} {D₁ : DGMorseDatum E' p₁ y₀ k}
   {j : C(M, M')} {g : C(Y₀, Y)} {Hj : (g.comp p₀).Homotopy (p₁.comp j)}
 
-/-- **The evaluation map can be changed to send finitely many more points to the base point.** Let
-`D` be a DG Morse datum of a closed manifold `M` with a map `p : M → Y`, and `S` a finite set of
-points of `M` which `p` sends into the path component of `y₀`. Then `p` is homotopic to a map which
-sends `S` and the critical points to `y₀`, and which can thus replace the evaluation map of `D`. -/
-theorem exists_eval_eq_of_joined (D₁ : DGMorseDatum E' p₁ y₀ k) {S : Set M'} (hS : S.Finite)
-    (h : ∀ x ∈ S, Joined (p₁ x) y₀) :
-    ∃ (θ : C((univ : Set M'), Y)) (_ : (p₁.restrict univ).Homotopy θ),
-      (∀ x : criticalPointsIn 𝓘(ℝ, E') D₁.morseFunction univ, θ ⟨x, x.property⟩ = y₀) ∧
-      ∀ x ∈ S, θ ⟨x, mem_univ x⟩ = y₀ := by
-  obtain ⟨θ, ⟨G⟩, hθ⟩ := Set.Finite.exists_homotopic_apply_eq_of_joined 𝓘(ℝ, E')
-    (S := criticalPoints 𝓘(ℝ, E') D₁.morseFunction ∪ S)
-    (D₁.isMorse.finite_criticalPoints.union hS) p₁ (y₀ := y₀) <| by
-      rintro _ (hx | hx)
-      · rw [← D₁.evalMap_eq ⟨_, hx⟩]
-        exact ⟨D₁.evalMapHomotopy.evalAt _⟩
-      · exact h _ hx
-  exact ⟨θ.restrict univ, G.symm.compContinuousMap (.subtypeVal univ),
-    fun x ↦ hθ _ (.inl x.val.property), fun x hx ↦ hθ _ (.inr hx)⟩
-
-omit [CompactSpace M] [T2Space M] [CompactSpace M'] [T2Space M'] in
-/-- A map `φ` homotopic to `j` sends a point `x` with `p₀ x` in the path component of `x₀` to a
-point with `p₁ (φ x)` in the path component of `y₀`. -/
-private theorem joined_apply_of_homotopy (hg : g x₀ = y₀) (Hj : (g.comp p₀).Homotopy (p₁.comp j))
-    {φ : C(M, M')} (F : j.Homotopy φ) {x : M} (hx : Joined (p₀ x) x₀) : Joined (p₁ (φ x)) y₀ := by
-  have h₁ : Joined (g (p₀ x)) (g x₀) := hx.map g.continuous
-  have h₂ : Joined (p₁ (j x)) (p₁ (φ x)) := Joined.map ⟨F.evalAt x⟩ p₁.continuous
-  rw [hg] at h₁
-  exact h₂.symm.trans (Joined.symm ⟨Hj.evalAt x⟩ |>.trans h₁)
-
 /-- **Map data exist along every continuous map**, after changing the evaluation map of the target.
 Let `D₀` and `D₁` be DG Morse data of `M` and `M'`, with coefficients in a ring whose only unit is
 `1`, such as `ZMod 2`. Along every continuous map `j : M → M'`, with a based map `g` and a homotopy
@@ -282,7 +253,8 @@ theorem exists_nonempty_mapDatum [Subsingleton kˣ] (D₀ : DGMorseDatum E p₀ 
     (S := φ '' criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
     (D₀.isMorse.finite_criticalPoints.image _) <| by
       rintro _ ⟨x, hx, rfl⟩
-      exact joined_apply_of_homotopy hg Hj F (D₀.joined_apply_base ⟨x, hx⟩)
+      exact (ContinuousMap.Homotopic.joined_apply_iff ⟨Hj.trans (.comp (.refl p₁) F)⟩).1
+        (hg ▸ (D₀.joined_apply_base ⟨x, hx⟩).map g.continuous)
   let D : DGMorseDatum E' p₁ y₀ k := { D₁ with eval := θ, evalHomotopy := Hθ, eval_eq := hθ }
   obtain ⟨T⟩ := nonempty_continuationDatum (D₀ := D₀) (D₁ := D) hMS hφ₁
   obtain ⟨T'⟩ := nonempty_continuationDatum (D₀ := D₀.neg) (D₁ := D.neg) hMS' hφ₁
@@ -309,7 +281,11 @@ theorem exists_mapDatum [Subsingleton kˣ] {f₀ : M → ℝ} {f₁ : M' → ℝ
 set containing the image of `u`. For all Morse functions `f₀`, `f₁` and `f₂` on `M`, `M'` and `M''`,
 with coefficients in a ring whose only unit is `1`, such as `ZMod 2`, there are DG Morse data and
 map data along `u`, `v` and `v ∘ u` such that the Morse–Smale map along `v ∘ u` is the composite of
-those along `u` and `v`, and `U` contains the image of the one along `u`. -/
+those along `u` and `v`, and `U` contains the image of the one along `u`. The critical points have
+to be sent by `p₀`, `p₁` and `p₂` to points which can be joined to the base points. The map data are
+taken for given based maps `g`, `g'` and `g' ∘ g` between the spaces `Y₀`, `Y` and `Y₂`, and given
+homotopies `Hu` from `g ∘ p₀` to `p₁ ∘ u`, `Hv` from `g' ∘ p₁` to `p₂ ∘ v`, and `H` from
+`g' ∘ g ∘ p₀` to `p₂ ∘ v ∘ u`. -/
 theorem exists_mapDatum_comp [Subsingleton kˣ]
     {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
     {M'' : Type} [TopologicalSpace M''] [ChartedSpace E'' M''] [IsManifold 𝓘(ℝ, E'') ∞ M'']
@@ -340,14 +316,17 @@ theorem exists_mapDatum_comp [Subsingleton kˣ]
   obtain ⟨θ₁, Hθ₁, hθ₁, hθφ⟩ := D₁.exists_eval_eq_of_joined
     (S := φ '' criticalPoints 𝓘(ℝ, E) D₀.morseFunction) (hf₀.finite_criticalPoints.image _) <| by
       rintro _ ⟨x, hx, rfl⟩
-      exact joined_apply_of_homotopy hg Hu F (h₀ ⟨x, hx⟩)
+      exact (ContinuousMap.Homotopic.joined_apply_iff ⟨Hu.trans (.comp (.refl p₁) F)⟩).1
+        (hg ▸ (h₀ ⟨x, hx⟩).map g.continuous)
   obtain ⟨θ₂, Hθ₂, hθ₂, hθψ⟩ := D₂.exists_eval_eq_of_joined
     (S := ψ '' criticalPoints 𝓘(ℝ, E') D₁.morseFunction ∪
       ψ.comp φ '' criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
     ((hf₁.finite_criticalPoints.image _).union (hf₀.finite_criticalPoints.image _)) <| by
       rintro _ (⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩)
-      · exact joined_apply_of_homotopy hg' Hv G (h₁ ⟨x, hx⟩)
-      · exact joined_apply_of_homotopy (by simp [hg, hg']) H GF (h₀ ⟨x, hx⟩)
+      · exact (ContinuousMap.Homotopic.joined_apply_iff ⟨Hv.trans (.comp (.refl p₂) G)⟩).1
+          (hg' ▸ (h₁ ⟨x, hx⟩).map g'.continuous)
+      · exact (ContinuousMap.Homotopic.joined_apply_iff ⟨H.trans (.comp (.refl p₂) GF)⟩).1
+          (hg' ▸ hg ▸ (h₀ ⟨x, hx⟩).map (g'.comp g).continuous)
   let D₁' : DGMorseDatum E' p₁ y₀ k := { D₁ with eval := θ₁, evalHomotopy := Hθ₁, eval_eq := hθ₁ }
   let D₂' : DGMorseDatum E'' p₂ z₀ k := { D₂ with eval := θ₂, evalHomotopy := Hθ₂, eval_eq := hθ₂ }
   obtain ⟨Tφ⟩ := nonempty_continuationDatum (D₀ := D₀) (D₁ := D₁') hMφ hφ₁

@@ -49,6 +49,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `ae_forall_isMorseSmaleMap_orderedFlowOf_comp`: for ordered flows moving every point in all
   directions for `‖t‖ < ε`, a smooth map followed by the flow for almost every such time is
   Morse–Smale, for countably many pairs of pseudo-gradients at once.
+  `ae_isMorseSmaleMap_and_neg_orderedFlowOf_comp` is the case of a pair and its negative.
 * `frequently_isMorseSmaleMap_orderedFlowOf_comp`: for such flows, a smooth map followed by the
   flow for times arbitrarily close to zero is Morse–Smale;
   `frequently_forall_isMorseSmaleMap_orderedFlowOf_comp` is the version for countably many pairs of
@@ -119,6 +120,28 @@ theorem ae_forall_isMorseSmaleMap_orderedFlowOf_comp {ι : Sort*} [Countable ι]
         (n := ⊤) hΨ le_top fun x ↦ hs x trivial).mono fun s hs ↦ by simpa using hs
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull] with t ht htε
   exact not_not.1 fun h ↦ ht ⟨h, htε⟩
+
+/-- **Almost every ordered flow near the identity makes a smooth map Morse–Smale for a pair of
+pseudo-gradients and for their negatives.** Let `f₀` and `f₁` be Morse functions on compact
+boundaryless manifolds `M` and `M'`, with adapted pseudo-gradients `X₀` and `X₁`, let `g : M → M'`
+be smooth, and let `V` be as in `ae_forall_isMorseSmaleMap_orderedFlowOf_comp`. Then, for almost
+every time `t` with `‖t‖ < ε`, the map `ψ_t ∘ g`, `ψ_t` the ordered flow, is Morse–Smale for
+`(X₀, X₁)` and for `(-X₀, -X₁)`. -/
+theorem ae_isMorseSmaleMap_and_neg_orderedFlowOf_comp (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
+    {g : M → M'} (hg : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ g)
+    (hV : ∀ i, ContMDiff 𝓘(ℝ, E') 𝓘(ℝ, E').tangent ∞
+      fun x ↦ (⟨x, V i x⟩ : TangentBundle 𝓘(ℝ, E') M')) {ε : ℝ}
+    (hε : ∀ t ∈ ball (0 : Fin k → ℝ) ε, ∀ x,
+      Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E') (fun t ↦ orderedFlowOf V t x) t)) :
+    ∀ᵐ t : Fin k → ℝ, t ∈ ball 0 ε →
+      IsMorseSmaleMap hX₀ hX₁ (fun x ↦ orderedFlowOf V t (g x)) ∧
+        IsMorseSmaleMap (hX₀.neg hf₀) (hX₁.neg hf₁) fun x ↦ orderedFlowOf V t (g x) :=
+  (ae_forall_isMorseSmaleMap_orderedFlowOf_comp (ι := Bool)
+    (F₀ := fun b ↦ cond b f₀ (-f₀)) (F₁ := fun b ↦ cond b f₁ (-f₁))
+    (Z₀ := fun b ↦ cond b X₀ (-X₀)) (Z₁ := fun b ↦ cond b X₁ (-X₁))
+    (Bool.rec (hX₀.neg hf₀) hX₀) (Bool.rec (hX₁.neg hf₁) hX₁) (Bool.rec hf₀.neg hf₀)
+    (Bool.rec hf₁.neg hf₁) hg hV hε).mono fun _ ht htε ↦ ⟨ht htε true, ht htε false⟩
 
 /-- **A smooth map followed by ordered flows arbitrarily close to the identity is Morse–Smale for
 countably many pairs of pseudo-gradients at once.** Let `F₀ i` and `F₁ i` be countably many Morse
