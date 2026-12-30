@@ -24,7 +24,9 @@ isomorphisms from mutually inverse partial maps.
 
 The composite of two rational maps is defined at every point at which the first is defined and whose
 image lies in the domain of definition of the second. So a composite of rational maps defined
-everywhere is defined everywhere, and it is then the composite of the corresponding morphisms.
+everywhere is defined everywhere. For `f : X ⤏ Y` and `g : Y ⤏ Z` defined everywhere, with `X` and
+`Y` reduced and `Y` and `Z` separated, the morphism of `f.comp g` is the composite of the morphisms
+of `f` and `g`.
 
 Finally, a partial map `F` from an irreducible scheme, precomposed with the inclusion of its
 domain, is the partial map of its underlying morphism `F.hom`; the same holds for rational maps.
@@ -42,9 +44,10 @@ domain, is the partial map of its underlying morphism `F.hom`; the same holds fo
   the first dominant, is the composite of their rational maps.
 * `AlgebraicGeometry.Scheme.PartialMap.mem_domain_toRationalMap_comp`: the composite of the rational
   map of a partial map `F` with `g` is defined at the points that `F` sends into the domain of `g`.
-* `AlgebraicGeometry.Scheme.RationalMap.domain_comp_eq_top` and
-  `AlgebraicGeometry.Scheme.RationalMap.toHom_comp`: composites of rational maps defined everywhere
-  are defined everywhere, and are given by the composites of the morphisms.
+* `AlgebraicGeometry.Scheme.RationalMap.domain_comp_eq_top`: composites of rational maps defined
+  everywhere are defined everywhere.
+* `AlgebraicGeometry.Scheme.RationalMap.toHom_comp`: for reduced sources and separated targets, the
+  morphism of a composite of rational maps defined everywhere is the composite of their morphisms.
 * `AlgebraicGeometry.Scheme.PartialMap.compDomainRestrict`: the restriction of `f` to the domain of
   `f.comp g`, as a morphism into the domain of `g`, with `compDomainRestrict_hom` and
   `compDomainRestrict_ι`.

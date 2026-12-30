@@ -21,8 +21,9 @@ Composition of rational maps out of an irreducible scheme is associative, so `f^
 and in particular `f^{n+1} = f ∘ f^n`. An `S`-rational map has `S`-rational iterates.
 
 If `f` is defined everywhere, so are its iterates. For `X` reduced and separated, `f` is then the
-rational map of a morphism `φ : X ⟶ X`, and `f^n` is the rational map of `φ^n`. The converse fails:
-the square of the Cremona map of the plane is the identity, but the Cremona map has base points.
+rational map of a morphism `φ : X ⟶ X`, and `f^n` is the rational map of `φ^n`. A single iterate
+`f^n` with `n ≥ 2` can be defined everywhere although `f` is not: the square of the Cremona map of
+the plane is the identity, but the Cremona map has base points.
 
 ## Main definitions
 
@@ -40,9 +41,10 @@ the square of the Cremona map of the plane is the identity, but the Cremona map 
 * `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_iterate`: `e(f^n) = e(f)^n`.
 * `AlgebraicGeometry.Scheme.Hom.iterate_toRationalMap`: the iterates of the rational map of a
   dominant morphism `φ : X ⟶ X` are the rational maps of the powers of `φ`.
-* `AlgebraicGeometry.Scheme.RationalMap.domain_iterate_eq_top` and
-  `AlgebraicGeometry.Scheme.RationalMap.toHom_iterate`: the iterates of a rational map defined
-  everywhere are defined everywhere, and are given by the powers of its morphism.
+* `AlgebraicGeometry.Scheme.RationalMap.domain_iterate_eq_top`: the iterates of a rational map
+  defined everywhere are defined everywhere.
+* `AlgebraicGeometry.Scheme.RationalMap.toHom_iterate`: for `X` reduced and separated, the morphism
+  of `f^n` is the `n`-th power of the morphism of `f`.
 -/
 
 public section

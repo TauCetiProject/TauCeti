@@ -270,7 +270,9 @@ theorem RationalMap.domain_eq_top_iff [IsReduced X] [Y.IsSeparated] (f : X ⤏ Y
     f.domain = ⊤ ↔ ∃ g : X ⟶ Y, g.toRationalMap = f :=
   ⟨fun hf => ⟨f.toHom hf, f.toRationalMap_toHom hf⟩, fun ⟨g, hg⟩ => hg ▸ g.domain_toRationalMap⟩
 
-/-- The rational map of a morphism is dominant if and only if the morphism is. -/
+/-- The rational map of a morphism is dominant if and only if the morphism is. As a `simp` lemma it
+has high priority, to apply before `PartialMap.isDominant_toRationalMap_iff`. -/
+@[simp high]
 theorem Hom.isDominant_toRationalMap_iff (g : X ⟶ Y) :
     g.toRationalMap.IsDominant ↔ IsDominant g := by
   rw [PartialMap.isDominant_toRationalMap_iff, Hom.toPartialMap_hom]
