@@ -11,7 +11,6 @@ import Mathlib.Algebra.Polynomial.Module.AEval
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.RingTheory.Finiteness.Nakayama
 import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!

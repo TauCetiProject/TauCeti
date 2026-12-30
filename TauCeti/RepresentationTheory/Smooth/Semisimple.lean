@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Irreducible.CentralElement
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 import TauCeti.RepresentationTheory.Subrepresentation.RelativeMaschke
@@ -133,8 +134,6 @@ theorem IsIrreducible.isSemisimpleRepresentation_of_forall_asAlgebraHom_eq_zero
   -- `τ` is killed by `m` too, and `k[Z] ⧸ m` is simple.
   have := isSimpleModule_iff_isCoatom.2 (Ideal.isMaximal_def.1 hm)
   rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
-  refine .of_le_annihilator m fun r hr ↦ Module.mem_annihilator.2 fun x ↦
-    τ.asModuleEquiv.injective ?_
-  rw [asModuleEquiv_map_smul, hτ r (hmρ r hr), LinearMap.zero_apply, map_zero]
+  exact .of_le_annihilator m fun r hr ↦ τ.mem_annihilator_asModule_iff.2 (hτ r (hmρ r hr))
 
 end Representation

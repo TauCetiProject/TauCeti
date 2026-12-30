@@ -102,7 +102,11 @@ end QuotientTopGroup
 
 namespace Subgroup
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G : Type*} [Group G] [TopologicalSpace G]
+
+section ContinuousMul
+
+variable [ContinuousMul G]
 
 /-- **The projection between coset spaces with compact fibres is proper.** If `M ≤ H` and `H ⧸ M` is
 compact, then `G ⧸ M → G ⧸ H` is proper. -/
@@ -156,6 +160,10 @@ theorem isCompact_image_mk_preimage_mk (N : Subgroup G) {H : Subgroup G}
   · rintro ⟨c, hc, rfl⟩
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
     exact ⟨g, hc, (quotientMapOfLE_apply_mk _ g).symm⟩
+
+end ContinuousMul
+
+variable [IsTopologicalGroup G]
 
 /-- For a closed normal subgroup `V` and a compact subgroup `W` of a topological group `G`, the
 quotient `W ⧸ V.subgroupOf W` is isomorphic, as a topological group, to the image `W.map (mk' V)`
