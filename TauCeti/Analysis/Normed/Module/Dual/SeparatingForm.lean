@@ -18,9 +18,6 @@ that is nonnegative on the diagonal and satisfies `0 < B (x - y) (x - y)` for di
 the sum `∑ₙ 2⁻ⁿ fₙ ⊗ fₙ` for a sequence of functionals `fₙ` in the unit ball of the dual that
 separates the points of `s`. The function `x ↦ B (x - y) (x - y)` is then a smooth substitute, on
 `s`, for the square of the distance to `y`, although the norm of `E` need not be differentiable.
-
-The proof of `TopologicalSpace.IsSeparable.exists_bilinear_sub_pos` uses the imported
-`Summable.exists_hasSum_smul` to sum the series of rank-one operators.
 -/
 
 public section

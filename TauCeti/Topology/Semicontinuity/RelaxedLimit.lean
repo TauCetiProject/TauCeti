@@ -16,8 +16,8 @@ Let `u i : X → β` be a family of functions indexed by a type with a filter `l
 `ū(x) = limsup_{i → l, y → x, y ∈ s} u i y`, and the *lower half-relaxed limit* is the
 corresponding `liminf`. They were introduced by Barles and Perthame to pass to the limit in
 viscosity solutions without compactness. For real functions, a uniform bound suffices for upper
-and lower semicontinuity on `s`, respectively. For a nontrivial `l` the lower limit is then at most
-the upper one on `closure s`. For a constant family and nontrivial `l` the limits are the
+and lower semicontinuity on `closure s`, respectively. For a nontrivial `l` the lower limit is
+then at most the upper one there. For a constant family and nontrivial `l` the limits are the
 semicontinuous envelopes `Set.upperEnvelope` and `Set.lowerEnvelope`.
 
 If `ū < g` on a compact set `t`, `g` is lower semicontinuous on `t` and the family is bounded
@@ -31,7 +31,8 @@ for some `δ > 0`. The dual estimate holds for the lower limit.
 ## Main statements
 
 * `TauCeti.upperSemicontinuousOn_upperRelaxedLimit` and
-  `TauCeti.lowerSemicontinuousOn_lowerRelaxedLimit`: semicontinuity on `s`.
+  `TauCeti.lowerSemicontinuousOn_lowerRelaxedLimit`: semicontinuity wherever the required
+  bounds hold.
 * `Filter.IsCoboundedUnder.upperRelaxedLimit_le`, `TauCeti.le_upperRelaxedLimit`, and their duals:
   a uniform bound passes to the half-relaxed limits.
 * `TauCeti.lowerRelaxedLimit_le_upperRelaxedLimit`: comparison on `closure s`.
@@ -87,6 +88,28 @@ theorem upperRelaxedLimit_const (l : Filter ι) [l.NeBot] (v : X → β) (s : Se
   ext x
   exact (limsup_comp v Prod.snd (l ×ˢ 𝓝[s] x)).trans (by rw [map_snd_prod, Set.upperEnvelope_def])
 
+/-- Families that eventually agree on `s` have the same upper half-relaxed limit relative to `s`. -/
+@[to_dual Eventually.lowerRelaxedLimit_congr
+  /-- Families that eventually agree on `s` have the same lower half-relaxed limit relative to
+  `s`. -/]
+theorem Eventually.upperRelaxedLimit_congr {v : ι → X → β}
+    (h : ∀ᶠ i in l, EqOn (u i) (v i) s) : upperRelaxedLimit l u s = upperRelaxedLimit l v s := by
+  funext x
+  exact limsup_congr (eventually_prod_nhdsWithin_of_forall_mem
+    (h.mono fun _ hi _ hy ↦ hi hy) x)
+
+/-- Eventual comparison on `s` passes to upper half-relaxed limits where the smaller family
+is cobounded above and the larger one is bounded above along the product filter. -/
+@[to_dual Eventually.lowerRelaxedLimit_mono
+  /-- Eventual comparison on `s` passes to lower half-relaxed limits where the larger family
+  is cobounded below and the smaller one is bounded below along the product filter. -/]
+theorem Eventually.upperRelaxedLimit_mono {v : ι → X → β}
+    (h : ∀ᶠ i in l, ∀ y ∈ s, u i y ≤ v i y)
+    (hu : IsCoboundedUnder (· ≤ ·) (l ×ˢ 𝓝[s] x) fun p ↦ u p.1 p.2)
+    (hv : IsBoundedUnder (· ≤ ·) (l ×ˢ 𝓝[s] x) fun p ↦ v p.1 p.2) :
+    upperRelaxedLimit l u s x ≤ upperRelaxedLimit l v s x :=
+  limsup_le_limsup (eventually_prod_nhdsWithin_of_forall_mem h x) hu hv
+
 /-- An upper bound `c` for `u i` on `s`, eventually along `l`, is an upper bound for the upper
 half-relaxed limit, where `u` is cobounded above. -/
 @[to_dual IsCoboundedUnder.le_lowerRelaxedLimit
@@ -123,21 +146,22 @@ section LinearOrder
 variable {ι X β : Type*} [TopologicalSpace X] [ConditionallyCompleteLinearOrder β] {l : Filter ι}
   {u : ι → X → β} {s : Set X}
 
-/-- The upper half-relaxed limit is upper semicontinuous on `s`, if `u` is bounded above and
-cobounded above along the filters of the half-relaxed limit at the points of `s`. -/
+/-- The upper half-relaxed limit is upper semicontinuous on `t` if `u` is bounded above and
+cobounded above along `l ×ˢ 𝓝[s] x` at each `x ∈ t`. -/
 @[to_dual _root_.TauCeti.lowerSemicontinuousOn_lowerRelaxedLimit
-  /-- The lower half-relaxed limit is lower semicontinuous on `s`, if `u` is bounded below and
-  cobounded below along the filters of the half-relaxed limit at the points of `s`. -/]
-theorem _root_.TauCeti.upperSemicontinuousOn_upperRelaxedLimit
-    (hb : ∀ x ∈ s, IsBoundedUnder (· ≤ ·) (l ×ˢ 𝓝[s] x) fun p ↦ u p.1 p.2)
-    (hc : ∀ x ∈ s, IsCoboundedUnder (· ≤ ·) (l ×ˢ 𝓝[s] x) fun p ↦ u p.1 p.2) :
-    UpperSemicontinuousOn (upperRelaxedLimit l u s) s := by
+  /-- The lower half-relaxed limit is lower semicontinuous on `t` if `u` is bounded below and
+  cobounded below along `l ×ˢ 𝓝[s] x` at each `x ∈ t`. -/]
+theorem _root_.TauCeti.upperSemicontinuousOn_upperRelaxedLimit {t : Set X}
+    (hb : ∀ x ∈ t, IsBoundedUnder (· ≤ ·) (l ×ˢ 𝓝[s] x) fun p ↦ u p.1 p.2)
+    (hc : ∀ x ∈ t, IsCoboundedUnder (· ≤ ·) (l ×ˢ 𝓝[s] x) fun p ↦ u p.1 p.2) :
+    UpperSemicontinuousOn (upperRelaxedLimit l u s) t := by
   intro x hx c hxc
   obtain ⟨d, hd, e, hec, hsep⟩ := hxc.exists_disjoint_Iio_Ioi
   obtain ⟨p, hp, q, hq, hpq⟩ :=
     eventually_prod_iff.1 (eventually_lt_of_limsup_lt (hd : _ < d) (hb x hx))
-  filter_upwards [eventually_eventually_nhdsWithin.2 hq, self_mem_nhdsWithin] with y hy hys
-  refine (limsup_le_of_le (hc y hys) ((hp.prod_mk hy).mono fun z hz ↦ ?_)).trans_lt hec
+  filter_upwards [(eventually_nhds_nhdsWithin.2 hq).filter_mono nhdsWithin_le_nhds,
+    self_mem_nhdsWithin] with y hy hyt
+  refine (limsup_le_of_le (hc y hyt) ((hp.prod_mk hy).mono fun z hz ↦ ?_)).trans_lt hec
   exact le_of_forall_gt (hsep _ (hpq hz.1 hz.2))
 
 end LinearOrder
@@ -214,9 +238,11 @@ theorem abs_lowerRelaxedLimit_le (hx : x ∈ closure s) : |lowerRelaxedLimit l u
 
 end Bounded
 
-/-- The upper half-relaxed limit of a uniformly bounded family is upper semicontinuous on `s`. -/
+/-- The upper half-relaxed limit of a uniformly bounded family is upper semicontinuous
+on `closure s`. -/
 theorem upperSemicontinuousOn_upperRelaxedLimit_of_forall_abs_le {C : ℝ}
-    (h : ∀ᶠ i in l, ∀ y ∈ s, |u i y| ≤ C) : UpperSemicontinuousOn (upperRelaxedLimit l u s) s := by
+    (h : ∀ᶠ i in l, ∀ y ∈ s, |u i y| ≤ C) :
+    UpperSemicontinuousOn (upperRelaxedLimit l u s) (closure s) := by
   rcases l.eq_or_neBot with rfl | hl
   · -- Along the trivial filter the limit is a constant.
     have heq : upperRelaxedLimit ⊥ u s = fun _ ↦ limsup (fun p : ι × X ↦ u p.1 p.2) ⊥ :=
@@ -224,11 +250,13 @@ theorem upperSemicontinuousOn_upperRelaxedLimit_of_forall_abs_le {C : ℝ}
     exact heq ▸ upperSemicontinuousOn_const
   · exact upperSemicontinuousOn_upperRelaxedLimit
       (fun x _ ↦ isBoundedUnder_le_prod_nhdsWithin_of_forall_abs_le h x)
-      fun _ hx ↦ isCoboundedUnder_le_prod_nhdsWithin_of_forall_abs_le h (subset_closure hx)
+      fun _ hx ↦ isCoboundedUnder_le_prod_nhdsWithin_of_forall_abs_le h hx
 
-/-- The lower half-relaxed limit of a uniformly bounded family is lower semicontinuous on `s`. -/
+/-- The lower half-relaxed limit of a uniformly bounded family is lower semicontinuous
+on `closure s`. -/
 theorem lowerSemicontinuousOn_lowerRelaxedLimit_of_forall_abs_le {C : ℝ}
-    (h : ∀ᶠ i in l, ∀ y ∈ s, |u i y| ≤ C) : LowerSemicontinuousOn (lowerRelaxedLimit l u s) s := by
+    (h : ∀ᶠ i in l, ∀ y ∈ s, |u i y| ≤ C) :
+    LowerSemicontinuousOn (lowerRelaxedLimit l u s) (closure s) := by
   have hneg := upperSemicontinuousOn_upperRelaxedLimit_of_forall_abs_le (l := l) (s := s) (C := C)
     (u := fun i y ↦ -u i y) (by simpa only [abs_neg] using h)
   have heq : lowerRelaxedLimit l u s = -upperRelaxedLimit l (fun i y ↦ -u i y) s := by

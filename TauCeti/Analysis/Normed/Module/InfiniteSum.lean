@@ -29,6 +29,9 @@ import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 /-!
 # Bounded bilinear maps and infinite sums in normed and ultrametric modules
 
+A series of rank-one operators `∑ᵢ fᵢ ⊗ yᵢ` into a complete space defines a continuous linear map
+when `∑ᵢ ‖fᵢ‖ ‖yᵢ‖ < ∞` (`Summable.exists_hasSum_smul`).
+
 A map bounded by a product of norms takes two cofinite-null families to a cofinite-null family
 on the product index. In a complete ultrametric target this gives summability; when the map is
 bilinear, passage to the completion gives double-sum and Cauchy-product identities without

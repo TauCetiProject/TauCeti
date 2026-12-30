@@ -80,7 +80,8 @@ variable {ι : Type*} {l : Filter ι} {S : ι → E → ℝ → (E → ℝ) → 
 `w i` be subsolutions, uniformly bounded on a locally compact set `K`, of a monotone scheme `S i`
 that is equicontinuous in the value at `w i`. If the lower limit of the scheme on smooth
 functions is at least `F`, then the upper half-relaxed limit of the `w i` is a viscosity subsolution
-of `F(x, u, Du, D²u) = 0` on `K`. Here `l` is nontrivial. -/
+of `F(x, u, Du, D²u) = 0` on `K`. Here `l` is nontrivial and the real normed
+space `E` admits smooth bump functions. -/
 theorem isViscositySubsolutionOn_upperRelaxedLimit [HasContDiffBump E]
     [WeaklyLocallyCompactSpace K] [l.NeBot]
     (hmono : ∀ᶠ i in l, ∀ x ∈ K, ∀ (r : ℝ) (v w : E → ℝ), (∀ y ∈ K, v y ≤ w y) →
@@ -130,7 +131,8 @@ theorem isViscositySubsolutionOn_upperRelaxedLimit [HasContDiffBump E]
 Let `w i` be supersolutions, uniformly bounded on a locally compact set `K`, of a monotone scheme
 `S i` that is equicontinuous in the value at `w i`. If the upper limit of the scheme on smooth
 functions is at most `F`, then the lower half-relaxed limit of the `w i` is a viscosity
-supersolution of `F(x, u, Du, D²u) = 0` on `K`. Here `l` is nontrivial. -/
+supersolution of `F(x, u, Du, D²u) = 0` on `K`. Here `l` is nontrivial and the real normed
+space `E` admits smooth bump functions. -/
 theorem isViscositySupersolutionOn_lowerRelaxedLimit [HasContDiffBump E]
     [WeaklyLocallyCompactSpace K] [l.NeBot]
     (hmono : ∀ᶠ i in l, ∀ x ∈ K, ∀ (r : ℝ) (v w : E → ℝ), (∀ y ∈ K, v y ≤ w y) →

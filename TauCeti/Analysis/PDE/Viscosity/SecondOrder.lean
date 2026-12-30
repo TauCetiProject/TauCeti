@@ -117,7 +117,7 @@ theorem congr (h : IsViscositySubsolutionOn F K u) (huv : EqOn u v K) :
     exact hmax.congr (huv.symm.eventuallyEq_nhdsWithin.sub EventuallyEq.rfl) hx₀
 
 /-- A viscosity subsolution on `K` is one on `K ∩ U`, for `U` open. For a set `U` that is not open
-this fails, since `K ∩ U` has more local maxima. -/
+this can fail because `u - φ` may have more local maxima relative to `K ∩ U`. -/
 theorem inter_isOpen (h : IsViscositySubsolutionOn F K u) (hU : IsOpen U) :
     IsViscositySubsolutionOn F (K ∩ U) u where
   le_zero x₀ hx₀ φ hφ hmax := h.le_zero hx₀.1 hφ <| by

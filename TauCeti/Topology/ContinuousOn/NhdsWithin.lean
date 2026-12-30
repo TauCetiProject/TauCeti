@@ -8,7 +8,11 @@ module
 public import Mathlib.Topology.ContinuousOn
 
 /-!
-# Relative neighbourhoods pulled back along maps continuous within a set
+# Relative neighbourhoods, continuous maps and product filters
+
+For joint limits in an index and a point, a property that holds throughout `s` eventually
+along `l` also holds along `l ×ˢ 𝓝[s] x`
+(`Filter.Eventually.eventually_prod_nhdsWithin_of_forall_mem`).
 
 For a map `f : Y → X` continuous within `U` at `z`, a neighbourhood `t` of `f z` within `s` pulls
 back to a neighbourhood of `z` within the part of `U` lying over `s ∩ A`, for any further set `A`
