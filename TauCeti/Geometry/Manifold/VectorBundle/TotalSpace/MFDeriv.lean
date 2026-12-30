@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 
@@ -43,6 +44,8 @@ curve and one on its velocity.
   pair of the derivative of its base curve in the base chart and of the derivative of its fibre
   coordinate in the trivialization, both taken at the current point of the curve.
 * `TauCeti.Manifold.hasMFDerivAt_totalSpace_curve_iff`: its unrestricted case.
+* `TauCeti.Manifold.fst_mfderiv_apply_of_proj_eq`: a map `Φ` from the total space to `B × N`
+  covering the identity of `B` keeps the components of tangent vectors along `B`.
 * `TauCeti.Manifold.extChartAt_totalSpace_apply_snd`: the fibre coordinate of a point in a chart
   of the total space is its fibre coordinate in the trivialization at the centre of the chart.
 * `TauCeti.Manifold.mvfderiv_extChartAt_proj_apply`: the derivative of the base point read in a
@@ -163,6 +166,27 @@ theorem hasMFDerivAt_totalSpace_iff :
     and_congr hasMFDerivWithinAt_univ hasMFDerivWithinAt_univ
 
 end General
+
+section OverBase
+
+variable {EN : Type*} [NormedAddCommGroup EN] [NormedSpace 𝕜 EN] {HN : Type*}
+  [TopologicalSpace HN] {IN : ModelWithCorners 𝕜 EN HN} {N : Type*} [TopologicalSpace N]
+  [ChartedSpace HN N]
+
+/-- A map `Φ` from the total space to `B × N` which is differentiable at `w` and covers the identity
+of `B` near `w` keeps the components of tangent vectors along `B`: `(dΦ_w ζ).1 = ζ.1`. -/
+theorem fst_mfderiv_apply_of_proj_eq {Φ : TotalSpace F V → B × N} {w : TotalSpace F V}
+    (hΦ : MDifferentiableAt (IB.prod 𝓘(𝕜, F)) (IB.prod IN) Φ w)
+    (hproj : ∀ᶠ z in 𝓝 w, (Φ z).1 = z.proj) (ζ : TangentSpace (IB.prod 𝓘(𝕜, F)) w) :
+    (mfderiv (IB.prod 𝓘(𝕜, F)) (IB.prod IN) Φ w ζ : EB × EN).1 = (ζ : EB × F).1 := by
+  have h := TauCeti.mfderiv_apply_mfderiv_of_eventuallyEq_comp (Φ := Prod.fst) (Ψ := Φ)
+    (κ := TotalSpace.proj) hproj mdifferentiableAt_fst hΦ ζ
+  rw [mfderiv_fst, Bundle.mfderiv_proj_apply] at h
+  -- `ContinuousLinearMap.fst` on the tangent space of `B × N` is the first component in the model
+  -- product `EB × EN`, which is that tangent space by definition.
+  exact h
+
+end OverBase
 
 /-- **The manifold derivative of a curve into a total space.**  A curve into the total space of a
 fibre bundle has the manifold derivative determined by `(a, b)` within the parameter set `s` at

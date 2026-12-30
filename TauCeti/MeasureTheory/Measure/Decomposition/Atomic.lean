@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.Measure.MutuallySingular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.Data.Set.Image
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
@@ -50,6 +51,8 @@ finite atoms and an atomless remainder.
 * `MeasureTheory.Measure.atomicPart_eq_sum_dirac`: the atomic part as a sum of weighted Dirac
   measures.
 * `MeasureTheory.Measure.lintegral_measure_singleton`: `∫⁻ x, ν {x} ∂μ = ∑' x, ν {x} * μ {x}`.
+* `MeasureTheory.Measure.tsum_measure_singleton_sq_le`: singleton masses at most `c` have squares
+  summing to at most `c * μ univ`.
 * `MeasureTheory.Measure.atomicPart_add_diffusePart`: `atomicPart μ + diffusePart μ = μ`.
 * `MeasureTheory.Measure.eq_atomicPart_and_eq_diffusePart_of_eq_add`: the split is unique among
   sums of a countably carried measure and a measure with zero singleton masses; in particular a
@@ -57,6 +60,9 @@ finite atoms and an atomless remainder.
   (`MeasureTheory.Measure.atomicPart_eq_self_of_countable`).
 * `MeasureTheory.Measure.le_of_forall_singleton`: a measure carried by a countable set is dominated
   by every measure that dominates its singleton masses.
+* `Measure.exists_le_isFiniteMeasure_forall_measure_singleton_le_one_le_measure_univ`: an
+  infinite σ-finite measure dominates finite measures of arbitrarily large mass with singleton
+  masses at most `1`.
 * `MeasureTheory.Measure.mutuallySingular_atomicPart`: the atomic part is mutually singular to
   every measure with zero singleton masses.
 * `MeasureTheory.Measure.AbsolutelyContinuous.atomicPart`: a countably carried measure absolutely
@@ -65,6 +71,8 @@ finite atoms and an atomless remainder.
   of a σ-finite measure has no atoms.
 * `MeasureTheory.Measure.exists_countable_isAtom_noAtoms_restrict_compl`: an s-finite measure has a
   countable family of pairwise disjoint atoms off whose union it has no atoms.
+* `MeasureTheory.Measure.localConfig_map`: local configurations are transported by measurable
+  embeddings.
 
 ## References
 
@@ -207,6 +215,20 @@ theorem ncard_setOf_le_measure_singleton_mul_le (μ : Measure X) (ε : ℝ≥0�
       _ ≤ μ univ := measure_mono (subset_univ _)
   · simp [Set.Infinite.ncard hB]
 
+/-- If every singleton has mass at most `c`, then the squared singleton masses sum to at most
+`c * μ univ`. -/
+theorem tsum_measure_singleton_sq_le (μ : Measure X) {c : ℝ≥0∞} (h : ∀ x, μ {x} ≤ c) :
+    ∑' x, μ {x} ^ 2 ≤ c * μ univ := by
+  calc ∑' x, μ {x} ^ 2 ≤ ∑' x, c * μ {x} := tsum_le_tsum fun x ↦ by
+        rw [sq]
+        gcongr
+        exact h x
+    _ = c * ∑' x, μ {x} := ENNReal.tsum_mul_left
+    _ ≤ c * μ univ := by
+        gcongr
+        simpa only [iUnion_of_singleton] using tsum_meas_le_meas_iUnion_of_disjoint μ
+          measurableSet_singleton fun x y hxy ↦ disjoint_singleton.2 hxy
+
 /-- The positive-mass singleton points form a measurable set for an s-finite measure. -/
 theorem measurableSet_positiveSingletons (μ : Measure X) [SFinite μ] :
     MeasurableSet (positiveSingletons μ) :=
@@ -338,6 +360,54 @@ theorem le_of_forall_singleton {ν ρ : Measure X} {F : Set X} (hF : F.Countable
     _ ≤ ρ s := measure_mono inter_subset_left
 
 omit [MeasurableSingletonClass X] in
+/-- **Finite minorants with small atoms.** A σ-finite measure `ν` of infinite total mass dominates
+finite measures of arbitrarily large total mass whose singletons all have mass at most `1`. -/
+theorem exists_le_isFiniteMeasure_forall_measure_singleton_le_one_le_measure_univ (ν : Measure X)
+    [SigmaFinite ν] (hν : ν univ = ∞) (N : NNReal) :
+    ∃ ρ ≤ ν, IsFiniteMeasure ρ ∧ (∀ x, ρ {x} ≤ 1) ∧ (N : ℝ≥0∞) ≤ ρ univ := by
+  -- Induct on `⌈N⌉₊`: split off a measurable set `s` of finite mass above `1`, normalize the
+  -- restriction of `ν` to `s` to mass `1`, and add a minorant of the restriction to `sᶜ`.
+  suffices h : ∀ n : ℕ, ∀ ν : Measure X, SigmaFinite ν → ν univ = ∞ →
+      ∃ ρ ≤ ν, IsFiniteMeasure ρ ∧ (∀ x, ρ {x} ≤ 1) ∧ (n : ℝ≥0∞) ≤ ρ univ by
+    obtain ⟨ρ, hρν, hρ, h1, hn⟩ := h ⌈N⌉₊ ν ‹_› hν
+    exact ⟨ρ, hρν, hρ, h1, le_trans (by exact_mod_cast Nat.le_ceil N) hn⟩
+  intro n
+  induction n with
+  | zero => exact fun ν _ _ ↦ ⟨0, Measure.zero_le ν, inferInstance, fun _ ↦ zero_le, by simp⟩
+  | succ n ih =>
+    intro ν _ hν
+    obtain ⟨s, hs, -, h1s, hsfin⟩ :=
+      ν.exists_subset_measure_lt_top MeasurableSet.univ (hν ▸ ENNReal.one_lt_top)
+    have hsc : ν.restrict sᶜ univ = ∞ := by
+      have h := measure_add_measure_compl (μ := ν) hs
+      rw [hν] at h
+      rw [restrict_apply_univ]
+      exact (ENNReal.add_eq_top.1 h).resolve_left hsfin.ne
+    obtain ⟨ρ, hρν, hρ, h1, hn⟩ := ih (ν.restrict sᶜ) inferInstance hsc
+    have hs0 : ν s ≠ 0 := (zero_le.trans_lt h1s).ne'
+    have hss : (ν s)⁻¹ * ν s = 1 := ENNReal.inv_mul_cancel hs0 hsfin.ne
+    have : IsFiniteMeasure (ν.restrict s) := isFiniteMeasure_restrict.2 hsfin.ne
+    refine ⟨(ν s)⁻¹ • ν.restrict s + ρ, ?_, ?_, fun x ↦ ?_, ?_⟩
+    · calc (ν s)⁻¹ • ν.restrict s + ρ ≤ ν.restrict s + ν.restrict sᶜ := by
+            refine add_le_add (le_iff'.2 fun t ↦ ?_) hρν
+            rw [smul_apply, smul_eq_mul]
+            exact mul_le_of_le_one_left zero_le (ENNReal.inv_le_one.2 h1s.le)
+        _ = ν := restrict_add_restrict_compl hs
+    · have := (ν.restrict s).smul_finite (ENNReal.inv_ne_top.2 hs0)
+      infer_instance
+    · rw [add_apply, smul_apply, smul_eq_mul, restrict_apply' hs]
+      by_cases hx : x ∈ s
+      · have hρx : ρ {x} = 0 := nonpos_iff_eq_zero.1 <| (hρν {x}).trans_eq <| by
+          rw [restrict_apply' hs.compl, singleton_inter_eq_empty.2 (notMem_compl_iff.2 hx),
+            measure_empty]
+        rw [hρx, add_zero, ← hss]
+        exact mul_le_mul_right (measure_mono inter_subset_right) _
+      · rw [singleton_inter_eq_empty.2 hx, measure_empty, mul_zero, zero_add]
+        exact h1 x
+    · rw [add_apply, smul_apply, smul_eq_mul, restrict_apply_univ, hss, Nat.cast_succ, add_comm]
+      gcongr
+
+omit [MeasurableSingletonClass X] in
 /-- A measure carried by a countable set and absolutely continuous with respect to `ρ` is
 absolutely continuous with respect to the atomic part of `ρ`. -/
 theorem AbsolutelyContinuous.atomicPart {μ ρ : Measure X} (h : μ ≪ ρ) {S : Set X}
@@ -463,6 +533,15 @@ theorem localConfig_eq_empty_of_infinite (h : (Δ ∩ μ.positiveSingletons).Inf
   simp only [Set.Infinite] at h
   simp [localConfig, h]
 
+/-- The local configuration in `Δ` depends only on which points of `Δ` have positive mass. -/
+theorem localConfig_congr {ν : Measure X} (h : ∀ a ∈ Δ, μ {a} = 0 ↔ ν {a} = 0) :
+    μ.localConfig Δ = ν.localConfig Δ := by
+  have hΔ : Δ ∩ μ.positiveSingletons = Δ ∩ ν.positiveSingletons := by
+    ext a
+    simp only [mem_inter_iff, mem_positiveSingletons_iff]
+    exact and_congr_right fun ha ↦ not_congr (h a ha)
+  rw [localConfig, localConfig, hΔ]
+
 /-- A measure whose singletons are null, such as Lebesgue measure, has empty local configuration
 in every set, whatever its mass there. -/
 @[simp]
@@ -484,6 +563,30 @@ theorem localConfig_smul {c : ℝ≥0∞} (hc : c ≠ 0) (μ : Measure X) (Δ : 
     ext a
     simp [hc]
   rw [localConfig, localConfig, h]
+
+/-- The local configuration in `Δ` of the image of `μ` under a measurable embedding `f` is the
+image of the local configuration of `μ` in `f ⁻¹' Δ`. -/
+theorem localConfig_map {Y : Type*} [MeasurableSpace Y] {f : X → Y} (hf : MeasurableEmbedding f)
+    (μ : Measure X) (Δ : Set Y) :
+    (μ.map f).localConfig Δ = (μ.localConfig (f ⁻¹' Δ)).map ⟨f, hf.injective⟩ := by
+  have himg : Δ ∩ (μ.map f).positiveSingletons = f '' ((f ⁻¹' Δ) ∩ μ.positiveSingletons) := by
+    ext b
+    simp only [mem_inter_iff, mem_positiveSingletons_iff, hf.map_apply, mem_image, mem_preimage]
+    constructor
+    · rintro ⟨hb, hμ⟩
+      obtain ⟨a, rfl⟩ : b ∈ range f := by
+        by_contra h
+        exact hμ (by rw [preimage_singleton_eq_empty.2 h, measure_empty])
+      rw [hf.injective.preimage_singleton] at hμ
+      exact ⟨a, ⟨hb, hμ⟩, rfl⟩
+    · rintro ⟨a, ⟨ha, hμ⟩, rfl⟩
+      exact ⟨ha, by rwa [hf.injective.preimage_singleton]⟩
+  by_cases hfin : ((f ⁻¹' Δ) ∩ μ.positiveSingletons).Finite
+  · refine Finset.coe_injective ?_
+    rw [coe_localConfig (himg ▸ hfin.image f), Finset.coe_map, coe_localConfig hfin, himg,
+      Function.Embedding.coeFn_mk]
+  · rw [localConfig_eq_empty_of_infinite hfin, Finset.map_empty,
+      localConfig_eq_empty_of_infinite (himg ▸ Set.Infinite.image hf.injective.injOn hfin)]
 
 /-- For measurable singletons, the local configuration of a Dirac mass is its point, if it lies
 in the window. -/

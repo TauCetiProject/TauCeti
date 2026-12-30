@@ -9,8 +9,11 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.DirectSum.Finsupp
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.DirectSum.Finsupp
+import TauCeti.RingTheory.Ideal.TensorProduct
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Tensor products against projective modules over a quotient ring
@@ -27,7 +30,8 @@ flat cokernel, now for a cokernel that is only projective over `A ⧸ I`, at the
 hypothesis on `N` and `I`. Every flat `N` satisfies that hypothesis, and so does every `N` on
 which `π` is a nonzerodivisor when `I = (π)` is principal
 (`IsSMulRegular.span_singleton_subtype_rTensor_injective`, transported to `lTensor` by
-`LinearMap.lTensor_inj_iff_rTensor_inj`). The motivating case is `A = W(R)` and
+`LinearMap.lTensor_inj_iff_rTensor_inj`). For `π` a natural number and `N` an `A`-algebra this is
+`Ideal.span_natCast_subtype_lTensor_injective`. The motivating case is `A = W(R)` and
 `N = W(R')` for perfect rings `R → R'` of characteristic `p`, with `π = p`: `W(R')` is not flat
 over `W(R)` in general, but it has no `p`-torsion. Filtrations of `W(R)`-modules whose graded
 pieces are projective over `R = W(R) ⧸ p` therefore base change along `W(R) → W(R')` piece by
@@ -45,11 +49,24 @@ presentation with `N` exhibits the kernel of `N ⊗ K → N ⊗ M` inside the im
 * `LinearMap.lTensor_injective_of_exact_of_projective_quotient`: if `N ⊗ I → N ⊗ A` is injective
   and `0 → K → M → P → 0` is exact with `P` projective over `A ⧸ I`, then `N ⊗ K → N ⊗ M` is
   injective.
+* `Ideal.span_natCast_subtype_lTensor_injective`: the hypothesis on `N` and `I` holds if `I = (n)`
+  for a natural number `n` and `N` is an `A`-algebra that embeds in `N[1/n]`.
 -/
 
 public section
 
 open TensorProduct Function
+
+/-- If an `R`-algebra `S` embeds in `S[1/n]`, that is, if multiplication by the natural number `n`
+is injective on `S`, then the map `S ⊗[R] (n) → S ⊗[R] R` is injective. -/
+theorem Ideal.span_natCast_subtype_lTensor_injective {R S : Type*} [CommSemiring R]
+    [CommSemiring S] [Algebra R S] {n : ℕ} [FaithfulSMul S (Localization.Away (n : S))] :
+    Injective ((Ideal.span {(n : R)}).subtype.lTensor S) :=
+  (LinearMap.lTensor_inj_iff_rTensor_inj _ _).2 <|
+    IsSMulRegular.span_singleton_subtype_rTensor_injective <|
+      (isSMulRegular_algebraMap_iff S).1 <| by
+        rw [map_natCast]
+        exact IsLocalization.Away.isSMulRegular_of_faithfulSMul _ (Localization.Away (n : S))
 
 namespace LinearMap
 

@@ -200,7 +200,7 @@ theorem stableToHomotopyInverseCompStableFunctorIso_commShift (hw : w ∈ nonZer
 /-- **The cokernel functor of matrix factorizations is a triangle functor.** For a
 non-zero-divisor `w` of a commutative ring `S`, the functor `HMF(S,w) ⥤ stable(Gproj-S/(w))`
 sending a matrix factorization to the cokernel of its reduction modulo `w` is a triangle functor
-for the triangulation of `HMF(S,w)` by the parity shift and Happel's triangulation of the stable
+for the triangulation of `HMF(S,w)` by the parity shift and the triangulation of the stable
 category of Gorenstein-projective `S/(w)`-modules. -/
 theorem quotientGorensteinProjectiveStableCokernel_isTriangulated (hw : w ∈ nonZeroDivisors S) :
     letI := (GorensteinProjectiveModuleCat.exactStructure_isFrobenius.{u, u}

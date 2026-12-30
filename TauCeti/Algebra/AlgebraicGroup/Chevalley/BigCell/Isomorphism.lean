@@ -49,8 +49,12 @@ coordinates are images of units too. These preimages define an inverse of `φ`.
 * `ChevalleyDatum.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp`: over every
   commutative ring, a point lies in the big cell exactly when its leading weight-block minors are
   units.
+* `ChevalleyDatum.mem_range_bigCellMul_iff_isUnit_leadingBlockMinorProduct`: equivalently, when the
+  product of these minors is a unit.
 * `ChevalleyDatum.bigCellMulEquiv`: over every commutative ring, multiplication is a bijection from
   `U⁻(A) × T(A) × U(A)` onto these points, so the factorization is unique.
+* `ChevalleyDatum.map_mem_range_bigCellMul_iff_of_isLocalHom`: a local homomorphism of
+  commutative rings detects whether a point lies in the big cell.
 
 ## References
 
@@ -300,6 +304,17 @@ theorem mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp {A : Type*}
     ⟨_, hcomp, fun _ h => D.comp_bigCellParametrization_injective (h.trans hcomp.symm)⟩
   rwa [Equiv.apply_symm_apply] at hf
 
+/-- Over every commutative ring, a point of a Chevalley group lies in the big cell exactly when the
+product of its leading weight-block minors is a unit. -/
+theorem mem_range_bigCellMul_iff_isUnit_leadingBlockMinorProduct {A : Type*} [CommRing A]
+    {g : D.points A} :
+    g ∈ Set.range (D.bigCellMul A) ↔
+      IsUnit (Matrix.leadingBlockMinorProduct (orderedWeightBlock (t.weightDegree ht) D.weight)
+        ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A)) := by
+  rw [Matrix.isUnit_leadingBlockMinorProduct_iff,
+    mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp,
+    (orderedWeightBlock_surjective (t.weightDegree ht) D.weight).forall]
+
 /-- **The points of the big cell.** Over every commutative ring, multiplication is a bijection from
 `U⁻(A) × T(A) × U(A)` onto the points with unit leading weight-block minors. -/
 noncomputable def bigCellMulEquiv (A : Type*) [CommRing A] :
@@ -332,5 +347,18 @@ theorem bigCellMul_bigCellMulEquiv_symm {A : Type*} [CommRing A]
           (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det}) :
     D.bigCellMul A ((D.bigCellMulEquiv A).symm g) = g := by
   rw [← coe_bigCellMulEquiv_apply, Equiv.apply_symm_apply]
+
+/-- A local homomorphism `f` of commutative rings detects the big cell: a point lies in the big cell
+exactly when its image under `f` does. This applies to field extensions and to faithfully flat
+algebras. -/
+theorem map_mem_range_bigCellMul_iff_of_isLocalHom {A B : Type*} [CommRing A] [CommRing B]
+    (f : A →+* B) [IsLocalHom f] {g : D.points A} :
+    (D.pointsPresentation A).map (D.pointsPresentation B) f g ∈ Set.range (D.bigCellMul B) ↔
+      g ∈ Set.range (D.bigCellMul A) := by
+  rw [mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp,
+    mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp,
+    GeneralLinear.IntegralPointsPresentation.coe_map]
+  refine forall_congr' fun a ↦ ?_
+  rw [Matrix.GeneralLinearGroup.val_map_apply, Matrix.det_map_toSquareBlockProp, isUnit_map_iff]
 
 end TauCeti.DynkinType.ChevalleyDatum

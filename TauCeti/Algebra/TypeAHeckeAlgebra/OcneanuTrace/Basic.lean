@@ -507,6 +507,21 @@ theorem ocneanuTrace_one (z : R) : ocneanuTrace R q z 1 = 1 :=
 theorem ocneanuTrace_T (z : R) (i : ℕ) : ocneanuTrace R q z (T q i) = z := by
   simpa using (isMarkovTrace_ocneanuTrace z).map_mul_T (one_mem (stage R q (i + 1)))
 
+/-- The trace of the squared difference of two distinct generators, in factored form. -/
+theorem ocneanuTrace_T_sub_T_sq (z : R) {i j : ℕ} (hij : i ≠ j) :
+    ocneanuTrace R q z ((T q i - T q j) ^ 2) = -2 * ((z - q) * (z + ↑q⁻¹)) := by
+  have hτ := isMarkovTrace_ocneanuTrace (q := q) z
+  have hmul {a b : ℕ} (hab : a < b) : ocneanuTrace R q z (T q a * T q b) = z * z := by
+    rw [hτ.map_mul_T (T_mem_stage (Nat.succ_lt_succ hab)), ocneanuTrace_T]
+  have htrace : ocneanuTrace R q z (T q i * T q j) = z * z := by
+    rcases hij.lt_or_gt with hlt | hgt
+    · exact hmul hlt
+    · rw [hτ.map_mul_comm (T q i) (T q j), hmul hgt]
+  rw [sq, sub_mul, mul_sub, mul_sub, T_mul_self, T_mul_self]
+  simp only [map_sub, map_add, map_smul, ocneanuTrace_T, ocneanuTrace_one, smul_eq_mul, htrace,
+    hτ.map_mul_comm (T q j) (T q i)]
+  linear_combination -2 * q.mul_inv
+
 /-- The inverse of every generator has trace `z - (q - q⁻¹)`. -/
 theorem ocneanuTrace_val_inv_unitT (z : R) (i : ℕ) :
     ocneanuTrace R q z ↑(unitT q i)⁻¹ = z - ((q : R) - ↑q⁻¹) := by

@@ -11,6 +11,7 @@ import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Whiskering
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Diagonal
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
@@ -24,7 +25,9 @@ of morphisms of schemes to an affine base. Mathlib's `MorphismProperty.pullback_
 where `f` itself has `P`. If `P` is moreover stable under composition, then the product of two
 morphisms of `Over S` has `P` on underlying morphisms whenever both factors do and the source,
 target, and intermediate binary products exist. The same holds for the composite `f ≫ Δ_g` of `f`
-with the diagonal of `g` whenever `f` and the diagonal of `f ≫ g` have the property.
+with the diagonal of `g` whenever `f` and the diagonal of `f ≫ g` have the property, and for the
+map `A₁ ×_B A₂ ⟶ X₁ ×_Z X₂` between fibre products over different bases whenever `A₁ ⟶ X₁` and
+`A₂ ⟶ X₂ ×_Z B` have the property.
 The arrow comparisons also identify successive base changes and base-changed diagonals.
 
 The file also states Mathlib's `MorphismProperty.IsStableUnderCobaseChangeAgainst` and
@@ -45,6 +48,9 @@ functors preserving the relevant pushouts or pullbacks.
   `CategoryTheory.MorphismProperty.IsStableUnderBaseChangeAgainst.inverseImage`: the inverse
   images of `P` and `P'` under a functor preserving the pushouts (pullbacks) of spans (cospans)
   with legs in `P` and `P'` inherit stability under cobase change (base change).
+* `CategoryTheory.MorphismProperty.IsStableUnderBaseChangeAgainst.of_isIso`: if `P` and `P'`
+  contain identities and `P` is stable under base change against `P'`, then every isomorphism has
+  `P`.
 * `CategoryTheory.MorphismProperty.pullback_snd_comp`: `P (pullback.snd f k)` implies
   `P (pullback.snd f (e ≫ k))`; `pullback_snd_of_comp_eq` is the same for a morphism equal to
   `e ≫ k`.
@@ -56,6 +62,9 @@ functors preserving the relevant pushouts or pullbacks.
   `P (pullback.snd (pullback.snd f v) a)` whenever `a ≫ v` factors through `k`.
 * `CategoryTheory.MorphismProperty.pullback_snd_pullback_fst_of_isPullback`: transfer a
   property from a map between chosen pullbacks to any further base change.
+* `CategoryTheory.MorphismProperty.pullbackLift_comp_of_isPullback`: a property stable under base
+  change and composition passes to the map `A₁ ×_B A₂ ⟶ X₁ ×_Z X₂` when `A₁ ⟶ X₁` and
+  `A₂ ⟶ X₂ ×_Z B` have it.
 * `CategoryTheory.MorphismProperty.pullback_snd_comp_of_iterated_pullback`: a property invariant
   under isomorphism passes from an iterated pullback to the pullback along the composite.
 * `CategoryTheory.MorphismProperty.overPullbackMap_comp_iff`: an isomorphism-invariant
@@ -234,6 +243,14 @@ lemma isStableUnderBaseChangeAgainst_iff :
   ⟨fun H _ _ _ _ _ _ r _ h hr hb ↦ (H.isStableUnderBaseChangeAlong r hr).of_isPullback h.flip hb,
     fun H ↦ ⟨fun _ _ _ hr ↦ ⟨fun h hb ↦ H h.flip hr hb⟩⟩⟩
 
+/-- If `P` and `P'` contain identities and `P` is stable under base change against `P'`, then
+every isomorphism has `P`. -/
+lemma IsStableUnderBaseChangeAgainst.of_isIso [P.ContainsIdentities] [P'.ContainsIdentities]
+    [P.IsStableUnderBaseChangeAgainst P'] {X Y : C} (f : X ⟶ Y) [IsIso f] : P f :=
+  -- Base change of an identity along an identity gives every isomorphism.
+  (isStableUnderBaseChangeAgainst_iff P P').1 ‹_›
+    (.of_horiz_isIso ⟨rfl⟩ : IsPullback f f (𝟙 Y) (𝟙 Y)) (P'.id_mem Y) (P.id_mem Y)
+
 /-- The opposite of `P` is stable under cobase change against the opposite of `P'` exactly when
 `P` is stable under base change against `P'`. -/
 lemma isStableUnderCobaseChangeAgainst_op_iff :
@@ -369,10 +386,9 @@ theorem pullback_snd_pullback_fst_comp {S T T' : C} (f : X ⟶ Y) (g : Y ⟶ S) 
 from `pullback.snd f k` every property stable under base change. -/
 theorem pullback_snd_pullback_snd {Y' T : C} (f : X ⟶ Y) (v : Y' ⟶ Y) (a : T ⟶ Y')
     (k : W ⟶ Y) (e : T ⟶ W) [HasPullback f v] [HasPullback (pullback.snd f v) a] [HasPullback f k]
-    (hfac : a ≫ v = e ≫ k) (h : P (pullback.snd f k)) : P (pullback.snd (pullback.snd f v) a) := by
-  have hpb := (IsPullback.of_hasPullback (pullback.snd f v) a).paste_horiz (.of_hasPullback f v)
-  rw [hfac] at hpb
-  exact P.of_isPullback (hpb.of_right' (.of_hasPullback f k)) h
+    (hfac : a ≫ v = e ≫ k) (h : P (pullback.snd f k)) : P (pullback.snd (pullback.snd f v) a) :=
+  P.of_isPullback (.lift_of_comp_eq (.of_hasPullback _ a) (.of_hasPullback f v)
+    (.of_hasPullback f k) hfac.symm) h
 
 /-- If the map induced by `f` between chosen pullbacks over `T` has `P`, then the base change
 of `f` along `Y ×_S T' ⟶ Y` has `P` for any morphism `T' ⟶ T` over `S`. -/
@@ -414,6 +430,28 @@ theorem prod_map_left [P.IsStableUnderComposition] {S : C} {X Y X' Y' : Over S}
   have h₂ : P (prod.map (𝟙 X') g).left :=
     P.of_isPullback ((IsPullback.of_prod_snd_with_id X' g).map (Over.forget S)) hg
   simpa [← Over.comp_left] using P.comp_mem _ _ h₁ h₂
+
+/-- **Maps of fibre products over different bases.** Let `A₁ ⟶ B` and `A₂ ⟶ B` lie over
+`X₁ ⟶ Z` and `X₂ ⟶ Z` along `q : B ⟶ Z`. If `p₁ : A₁ ⟶ X₁` and the map `A₂ ⟶ X₂ ×_Z B` have a
+property stable under base change and composition, then so does `A₁ ×_B A₂ ⟶ X₁ ×_Z X₂`.
+Mathlib's `MorphismProperty.pullbackMap` treats the case of one base `B = Z`. -/
+theorem pullbackLift_comp_of_isPullback [P.IsStableUnderComposition] {X₁ X₂ Z B A₁ A₂ W : C}
+    {f₁ : X₁ ⟶ Z} {f₂ : X₂ ⟶ Z} {q : B ⟶ Z} {p₁ : A₁ ⟶ X₁} {p₂ : A₂ ⟶ X₂} {b₁ : A₁ ⟶ B}
+    {b₂ : A₂ ⟶ B} {g₁ : W ⟶ A₁} {g₂ : W ⟶ A₂} [HasPullback f₁ f₂] [HasPullback f₂ q]
+    [HasPullback (p₁ ≫ f₁) f₂] (hW : IsPullback g₁ g₂ b₁ b₂) (h₁ : p₁ ≫ f₁ = b₁ ≫ q)
+    (h₂ : p₂ ≫ f₂ = b₂ ≫ q) (hp₁ : P p₁) (hp₂ : P (pullback.lift p₂ b₂ h₂)) :
+    P (pullback.lift (f := f₁) (g := f₂) (g₁ ≫ p₁) (g₂ ≫ p₂)
+      (by simp only [Category.assoc, h₁, h₂, hW.w_assoc])) := by
+  have := hasPullback_symmetry f₂ q
+  have : HasPullback (b₁ ≫ q) f₂ := h₁ ▸ ‹HasPullback (p₁ ≫ f₁) f₂›
+  have hp₂' : P (pullback.lift b₂ p₂ h₂.symm) := by
+    rw [← P.cancel_right_of_respectsIso _ (pullbackSymmetry q f₂).hom]
+    convert hp₂ using 1
+    ext <;> simp
+  -- Factor through `A₁ ×_Z X₂`, which is the base change of `B ×_Z X₂ ⟶ B` along `b₁`.
+  convert P.comp_mem _ _ (P.of_isPullback (hW.flip.pullbackLift_pullbackLift h₂) hp₂')
+    (pullbackLift_fst_snd f₂ h₁.symm hp₁) using 1
+  ext <;> simp
 
 /-- For a property stable under base change and composition, `P f` and `P Δ_{f ≫ g}` imply
 `P (f ≫ Δ_g)`: by `pullback.comp_diagonal`, `f ≫ Δ_g` is `Δ_{f ≫ g}` followed by the map

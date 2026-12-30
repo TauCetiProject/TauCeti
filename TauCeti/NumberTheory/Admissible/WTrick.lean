@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.Primorial
 public import TauCeti.NumberTheory.Admissible.Tuples
 import Mathlib.Data.Nat.ChineseRemainder
 import Mathlib.Tactic.IntervalCases
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.NumberTheory.Primorial
 
 /-!
@@ -192,16 +193,13 @@ theorem wModulus_log_log_log_le {N : ℝ} (hN : Real.exp (Real.exp 1) ≤ N) :
     rw [← Real.log_exp 1]
     exact Real.log_le_log (Real.exp_pos _) h1
   have hL : 0 < Real.log (Real.log N) := one_pos.trans_le h2
-  have hlog4 : Real.log 4 ≤ 2 := by
-    have h42 : (4 : ℝ) = 2 ^ 2 := by norm_num
-    rw [h42, Real.log_pow, Nat.cast_ofNat]
-    linarith [Real.log_le_sub_one_of_pos (zero_lt_two' ℝ)]
   -- `4 ^ log L = L ^ log 4 ≤ L ^ 2` for `L = log log N ≥ 1`.
   calc (wModulus (Real.log (Real.log (Real.log N))) : ℝ)
       ≤ 4 ^ Real.log (Real.log (Real.log N)) := wModulus_le_four_rpow (Real.log_nonneg h2)
     _ = Real.log (Real.log N) ^ Real.log 4 := by
         rw [Real.rpow_def_of_pos four_pos, Real.rpow_def_of_pos hL, mul_comm]
-    _ ≤ Real.log (Real.log N) ^ (2 : ℝ) := Real.rpow_le_rpow_of_exponent_le h2 hlog4
+    _ ≤ Real.log (Real.log N) ^ (2 : ℝ) :=
+        Real.rpow_le_rpow_of_exponent_le h2 Real.log_four_le_two
     _ = Real.log (Real.log N) ^ 2 := Real.rpow_two _
 
 /-- For `D₀ = log log log N`, the modulus of the W-trick is at most `(log log N) ^ 2` for all

@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Ideal.ArtinRees
 public import TauCeti.Topology.Algebra.Nonarchimedean.SubmodulesBasis
 import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.RingTheory.AdicCompletion.Exactness
 import TauCeti.Topology.Algebra.Module.Compact
 import TauCeti.Topology.Discrete
 
@@ -257,37 +258,19 @@ theorem isClosed_adicModuleTopology_of_exists_inf_pow_smul_le
     (P : Submodule R M) (I : Ideal R) [IsPrecomplete I P] [IsHausdorff I M]
     (h : ∃ k : ℕ, ∀ n : ℕ, P ⊓ (I ^ (n + k) • ⊤) ≤ I ^ n • P) :
     @IsClosed M (I.adicModuleTopology M) (P : Set M) := by
-  let := I.adicTopology
-  let := I.adicModuleTopology M
-  rw [← closure_subset_iff_isClosed]
-  intro x hx
   obtain ⟨k, hk⟩ := h
-  have hnhds (n : ℕ) : ∃ y : P, (y : M) - x ∈ (I ^ n • ⊤ : Submodule R M) := by
-    have hmem : (· - x) ⁻¹' ((I ^ n • ⊤ : Submodule R M) : Set M) ∈ 𝓝 x := by
-      refine (continuous_sub_right x).continuousAt ?_
-      simpa using (I.hasBasis_nhds_zero_adicModule (M := M)).mem_of_mem trivial
-    obtain ⟨y, hyU, hyP⟩ := mem_closure_iff_nhds.mp hx _ hmem
-    exact ⟨⟨y, hyP⟩, hyU⟩
-  choose y hy using hnhds
-  let z (n : ℕ) : P := y (n + k)
-  have hcauchy {m n : ℕ} (hmn : m ≤ n) : z m ≡ z n [SMOD (I ^ m • ⊤ : Submodule R P)] := by
-    rw [SModEq.sub_mem, Submodule.mem_smul_top_iff]
-    refine hk m ⟨(z m - z n).property, ?_⟩
-    have hm : (z m : M) - x ∈ (I ^ (m + k) • ⊤ : Submodule R M) := hy (m + k)
-    have hn : (z n : M) - x ∈ (I ^ (m + k) • ⊤ : Submodule R M) :=
-      Submodule.smul_mono_left (Ideal.pow_le_pow_right (Nat.add_le_add_right hmn k)) (hy (n + k))
-    simpa [sub_sub_sub_cancel_right] using sub_mem hm hn
-  obtain ⟨L, hL⟩ := IsPrecomplete.prec (I := I) inferInstance (f := z) @hcauchy
-  have hLx : (L : M) = x := by
-    refine (IsHausdorff.eq_iff_smodEq (I := I)).mpr fun m ↦ ?_
-    rw [SModEq.sub_mem]
-    have hLm : (z m : M) - (L : M) ∈ (I ^ m • ⊤ : Submodule R M) :=
-      (Submodule.smul_mono le_rfl le_top)
-        ((Submodule.mem_smul_top_iff (I ^ m) P (z m - L)).mp (SModEq.sub_mem.mp (hL m)))
-    have hzm : (z m : M) - x ∈ (I ^ m • ⊤ : Submodule R M) :=
-      Submodule.smul_mono_left (Ideal.pow_le_pow_right (Nat.le_add_right m k)) (hy (m + k))
-    simpa [sub_sub_sub_cancel_left] using sub_mem hzm hLm
-  exact hLx ▸ L.property
+  -- `M ⧸ P` is separated, and `P` is the preimage of `0` under the continuous map `M → M ⧸ P`.
+  have : IsHausdorff I (M ⧸ P) :=
+    IsHausdorff.of_exact_of_surjective (LinearMap.exact_subtype_mkQ P) P.mkQ_surjective
+      fun n x hx ↦ (Submodule.mem_smul_top_iff (I ^ n) P x).mpr (hk n ⟨x.property, hx⟩)
+  let := I.adicModuleTopology M
+  let := I.adicModuleTopology (M ⧸ P)
+  have := I.t2Space_adicModuleTopology (M := M ⧸ P)
+  have hcl := (isClosed_singleton (x := (0 : M ⧸ P))).preimage
+    (P.mkQ.continuous_adicModuleTopology I)
+  convert hcl using 1
+  ext x
+  simp [Submodule.Quotient.mk_eq_zero]
 
 /-- The quotient of a module by an `I`-adically closed submodule is `I`-adically Hausdorff. -/
 theorem isHausdorff_quotient_of_isClosed_adicModuleTopology (P : Submodule R M) (I : Ideal R)

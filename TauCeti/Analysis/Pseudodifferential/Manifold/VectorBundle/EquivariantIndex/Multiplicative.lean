@@ -8,30 +8,31 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.ExternalProduct.ProductAction
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.GradedTensorSum.HermitianSum
 public import TauCeti.MeasureTheory.Function.LpSection.Action.ContMDiff
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.DimensionZero
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.GradedTensorSum.Approximation
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Equivariant
 
 /-!
 # Multiplicativity of the equivariant index
 
-Let `G` and `H` be compact Lie groups acting smoothly on compact manifolds `M₁` and `M₂`, not both
-of dimension `0` (so that `M₁ × M₂` has positive dimension `n₁ + n₂`), preserving measures with
-smooth positive densities, and smoothly by fibrewise linear isometries on Hermitian bundles `E₀`,
-`E₁` over `M₁` and `F₀`, `F₁` over `M₂`. Let `P : Γ(E₀) → Γ(E₁)` be a `G`-equivariant and
-`Q : Γ(F₀) → Γ(F₁)` an `H`-equivariant elliptic classical pseudodifferential operator of order `1`.
-The external product of their principal symbols, cut off to be smooth, is the symbol
-`A_χ = A_χ(σ_P, σ_P†, σ_Q, σ_Q†)` (`TauCeti.sectionExternalProductCotangentSymbol`) from
-`E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` to `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁` over `M₁ × M₂`, where the cutoff is formed with
-`G`- and `H`-invariant positive homogeneous functions `q₁` and `q₂`. This file proves the
-multiplicative property of the index of Atiyah and Singer: every `G × H`-equivariant elliptic
-classical operator `R` of order `1` with principal symbol `A_χ` has
+Let `G` and `H` be compact Lie groups acting smoothly on compact manifolds `M₁` and `M₂` of
+dimensions `n₁` and `n₂`, preserving measures with smooth positive densities, and smoothly by
+fibrewise linear isometries on Hermitian bundles `E₀`, `E₁` over `M₁` and `F₀`, `F₁` over `M₂`. Let
+`P : Γ(E₀) → Γ(E₁)` be a `G`-equivariant and `Q : Γ(F₀) → Γ(F₁)` an `H`-equivariant elliptic
+classical pseudodifferential operator of order `1`. The external product of their principal symbols,
+cut off to be smooth, is the symbol `A_χ = A_χ(σ_P, σ_P†, σ_Q, σ_Q†)`
+(`TauCeti.sectionExternalProductCotangentSymbol`) from `E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` to `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁`
+over `M₁ × M₂`, where the cutoff is formed with `G`- and `H`-invariant positive homogeneous
+functions `q₁` and `q₂`. This file proves the multiplicative property of the index of Atiyah and
+Singer: every `G × H`-equivariant elliptic classical operator `R` of order `1` with principal symbol
+`A_χ` has
 
 `ind_{G × H} R = ind_G P ⊠ ind_H Q`
 
 in the representation ring of `G × H`, where `⊠` is the external tensor product of representations
 (`TauCeti.contRepRingExternalTensor`).
 
-For `P`, `Q` and `R` of any orders `≥ 0`, see the file `Multiplicative/ArbitraryOrder.lean`.
+For `P`, `Q` and `R` of any real orders, see the file `Multiplicative/RealOrder.lean`.
 
 The proof compares `R` with the even-to-odd block of the graded external product,
 
@@ -51,12 +52,16 @@ of them is close enough to `T`, the equivariant index of `T` is that of `R`, by
 hypotheses on the symbols hold since the principal symbols of the equivariant operators `P` and `Q`
 are equivariant (`TauCeti.apply_sectionClassicalPrincipalSymbol_eq_of_equivariant`).
 
+This argument needs `M₁ × M₂` to have positive dimension. When both manifolds have dimension `0`,
+the spaces of `L²` sections are finite-dimensional and the equivariant index depends only on the
+bundles, so `T` and `R` have the same index whatever `R` is; see the file `DimensionZero.lean`.
+
 ## Main results
 
 * `IsSectionClassicalElliptic.sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor`:
   `ind_{G × H} R = ind_G P ⊠ ind_H Q` for every equivariant elliptic classical operator `R` whose
   principal symbol is the cut-off external product of those of `P` and `Q`, with the cutoff formed
-  with `G`- and `H`-invariant weights `q₁` and `q₂`, when `M₁ × M₂` has positive dimension.
+  with `G`- and `H`-invariant weights `q₁` and `q₂`.
 
 ## References
 
@@ -180,7 +185,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [MulAction G M₁]
   {hμG : ∀ g : G, MeasurePreserving (g • ·) μ μ} {hνH : ∀ h : H, MeasurePreserving (h • ·) ν ν}
 
 -- Chart and frame data of the odd bundle `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁`.
-variable [NeZero (n₁ + n₂)]
+variable
   [VectorBundle ℝ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
     (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁))]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
@@ -211,12 +216,12 @@ variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimens
   [ContMDiffSMul IH 𝓘(ℝ, CoordinateSpace n₂) ∞ H M₂]
 
 /-- **The equivariant index is multiplicative for external products of elliptic operators.** Let
-compact Lie groups `G` and `H` act smoothly on compact manifolds `M₁` and `M₂`, not both of
-dimension `0` (`n₁ + n₂ > 0`), preserving finite measures `μ` and `ν` with smooth positive
-densities, and smoothly by fibrewise linear isometries (`TauCeti.IsometricBundleAction.IsContMDiff`)
-on Hermitian bundles `E₀`, `E₁` over `M₁` and `F₀`, `F₁` over `M₂` with smooth metrics. Let
-`P : Γ(E₀) → Γ(E₁)` be a `G`-equivariant and `Q : Γ(F₀) → Γ(F₁)` an `H`-equivariant elliptic
-classical pseudodifferential operator of order `1`. Let
+compact Lie groups `G` and `H` act smoothly on compact manifolds `M₁` and `M₂`, preserving finite
+measures `μ` and `ν` with smooth positive densities, and smoothly by fibrewise linear isometries
+(`TauCeti.IsometricBundleAction.IsContMDiff`) on Hermitian bundles `E₀`, `E₁` over `M₁` and `F₀`,
+`F₁` over `M₂` with smooth metrics. Let `P : Γ(E₀) → Γ(E₁)` be a `G`-equivariant and
+`Q : Γ(F₀) → Γ(F₁)` an `H`-equivariant elliptic classical pseudodifferential operator of order `1`.
+Let
 
 `R : Γ(E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁) → Γ(E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁)`
 
@@ -302,6 +307,10 @@ theorem IsSectionClassicalElliptic.sectionChartSobolevEquivariantIndex_eq_contRe
           hQH
           (hΨ₀.continuous_lpSectionRepresentation_apply hνH ENNReal.ofNat_ne_top)
           (hΨ₁.continuous_lpSectionRepresentation_apply hνH ENNReal.ofNat_ne_top)) := by
+  rcases eq_or_ne (n₁ + n₂) 0 with hn | hn
+  · exact hPe.sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_dim_eq_zero hn
+      zero_le_one zero_le_one zero_le_one _ _ _ _ hP _ hPG hQ hQe _ hQH hR hRe _ hRG
+  have : NeZero (n₁ + n₂) := ⟨hn⟩
   borelize (G × H)
   have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n₁) ∞ G M₁ :=
     ContMDiffSMul.contMDiffConstSMul IG
