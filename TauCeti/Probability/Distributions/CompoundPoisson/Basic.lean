@@ -103,6 +103,24 @@ instance sfinite_compoundPoissonMeasure (r : ℝ≥0) (μ : Measure α) :
   rw [compoundPoissonMeasure_eq_sum]
   infer_instance
 
+/-- **The one-jump part.** A compound Poisson law with rate `r` and jump measure `μ` dominates
+`r e^{-r} μ`, the contribution of exactly one jump. -/
+theorem smul_le_compoundPoissonMeasure [MeasurableAdd₂ α] (r : ℝ≥0) (μ : Measure α) [SFinite μ] :
+    ENNReal.ofReal (exp (-r) * r) • μ ≤ compoundPoissonMeasure r μ := by
+  rw [compoundPoissonMeasure_eq_sum]
+  simpa using Measure.le_sum
+    (fun n : ℕ ↦ ENNReal.ofReal (exp (-r) * r ^ n / n !) • μ.convolutionPower n) 1
+
+/-- At positive rate, a function that is integrable for a compound Poisson law is integrable for its
+jump measure. -/
+theorem _root_.MeasureTheory.Integrable.of_compoundPoissonMeasure [MeasurableAdd₂ α]
+    {F : Type*} [NormedAddCommGroup F] {f : α → F} {r : ℝ≥0} {μ : Measure α} [SFinite μ]
+    (h : Integrable f (compoundPoissonMeasure r μ)) (hr : r ≠ 0) : Integrable f μ := by
+  have hc : ENNReal.ofReal (exp (-r) * r) ≠ 0 :=
+    (ENNReal.ofReal_pos.2 (mul_pos (exp_pos _) (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hr)))).ne'
+  exact (integrable_smul_measure hc ENNReal.ofReal_ne_top).1
+    (h.mono_measure (smul_le_compoundPoissonMeasure r μ))
+
 /-- Integration against a compound Poisson law is the Poisson average of integration against its
 convolution powers. -/
 theorem lintegral_compoundPoissonMeasure (r : ℝ≥0) (μ : Measure α) (f : α → ℝ≥0∞) :

@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
-import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.MeasureTheory.Integral.IntegrableOn
@@ -17,6 +15,7 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Moments
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.Probability.InfinitelyDivisible.SubmultiplicativeMoment
 
 /-!
 # Second moments of infinitely divisible laws
@@ -26,16 +25,11 @@ Let `μ` be a law on `ℝ` with Lévy–Khintchine triplet `T = (b, σ², ν)` (
 second moment iff `∫_{|x| > 1} x² dν < ∞`, and then the mean of `μ` is `b + ∫_{|x| > 1} x dν`
 and its variance is `σ² + ∫ x² dν`.
 
-The proof works with the exponent `ψ` of `T` alone. Its real part is
-`Re ψ(t) = -(σ² t² / 2 + ∫ (1 - cos (t x)) dν)`, so `‖charFun μ t‖ = exp (Re ψ(t))`, and `μ` has
-a second moment iff `1 - ‖charFun μ t‖ = O(t²)`
-(`TauCeti.memLp_two_iff_isBigO_sub_norm_charFun`), that is iff
-`∫ (1 - cos (t x)) dν = O(t²)`. Restricted to `|x| > 1`, where `ν` is finite, this is the
-criterion for the finite measure `ν|_{|x| > 1}` to have a second moment. If `∫ x² dν` is finite,
-then `ψ(t) = i m t + O(t²)` with `m = b + ∫_{|x| > 1} x dν`
-(`TauCeti.LevyTriplet.norm_exponent_sub_le`): this gives `charFun μ` the derivative `i m` at `0`,
-hence the mean, and comparing `2 (1 - Re charFun) / t²` for the centred law with `-2 Re ψ(t) / t²`
-gives the variance.
+The criterion is the case `p = 2` of `TauCeti.HasLevyTriplet.memLp_id_iff`. The mean and the
+variance come from the exponent `ψ` of `T`. If `∫ x² dν` is finite, then `ψ(t) = i m t + O(t²)`
+with `m = b + ∫_{|x| > 1} x dν` (`TauCeti.LevyTriplet.norm_exponent_sub_le`): this gives
+`charFun μ` the derivative `i m` at `0`, hence the mean, and comparing `2 (1 - Re charFun) / t²`
+for the centred law with `-2 Re ψ(t) / t²` gives the variance.
 
 ## Main results
 
@@ -130,63 +124,12 @@ end LevyTriplet
 
 variable {μ : Measure ℝ} {T : LevyTriplet}
 
-/-- The direction `⇒` of `HasLevyTriplet.memLp_two_iff`. -/
-private theorem HasLevyTriplet.lintegral_lt_top_of_memLp (h : HasLevyTriplet μ T)
-    (hμ : MemLp id 2 μ) :
-    ∫⁻ x in (Icc (-1) 1)ᶜ, ENNReal.ofReal (x ^ 2) ∂T.levyMeasure < ∞ := by
-  have := h.isProbabilityMeasure
-  set u : ℝ → ℝ := fun t ↦ -(T.exponent t).re
-  have hc : Continuous u := (continuous_re.comp T.continuous_exponent).neg
-  have hlim : Tendsto u (𝓝 0) (𝓝 0) := by simpa [u] using hc.tendsto 0
-  -- `1 - exp (-u) = O(t²)`, and `u ≤ 2 (1 - exp (-u))` while `u ≤ 1`, so `u = O(t²)`.
-  have huO : u =O[𝓝 0] fun t ↦ t ^ 2 := by
-    refine IsBigO.trans (IsBigO.of_bound 2 ?_) (memLp_two_iff_isBigO_sub_norm_charFun.1 hμ)
-    filter_upwards [hlim.eventually (ge_mem_nhds one_pos)] with t ht
-    have hgap := min_one_div_two_le_one_sub_exp_neg (neg_nonneg.2 (T.re_exponent_nonpos t))
-    rw [min_eq_right ht, neg_neg] at hgap
-    rw [probReal_univ, h.norm_charFun,
-      Real.norm_of_nonneg (neg_nonneg.2 (T.re_exponent_nonpos t)),
-      Real.norm_of_nonneg (sub_nonneg.2 (Real.exp_le_one_iff.2 (T.re_exponent_nonpos t)))]
-    linarith
-  -- The finite measure `ν|_{|x| > 1}` then has a second moment.
-  set S : Set ℝ := (Icc (-1) 1)ᶜ
-  have : IsFiniteMeasure (T.levyMeasure.restrict S) := by
-    rw [show S = {x | 1 < |x|} from Set.ext fun _ ↦ mem_compl_Icc_neg_self_iff]
-    exact isFiniteMeasure_restrict.2 (T.measure_abs_gt_lt_top one_pos).ne
-  have hS : MemLp id 2 (T.levyMeasure.restrict S) := by
-    refine memLp_two_iff_isBigO_sub_re_charFun.2 (IsBigO.trans (isBigO_of_le _ fun t ↦ ?_) huO)
-    rw [measureReal_univ_sub_re_charFun,
-      Real.norm_of_nonneg (Measure.integral_one_sub_cos_mul_nonneg _ t),
-      Real.norm_of_nonneg (neg_nonneg.2 (T.re_exponent_nonpos t)), T.re_exponent, neg_neg]
-    have := setIntegral_le_integral (s := S) (T.integrable_one_sub_cos_mul t)
-      (ae_of_all _ fun x ↦ sub_nonneg.2 (Real.cos_le_one (t * x)))
-    have : (0 : ℝ) ≤ T.gaussVar * t ^ 2 / 2 := by positivity
-    linarith
-  exact (aemeasurable_id.memLp_two_iff_lintegral_ofReal_sq_ne_top.1 hS).lt_top
-
-/-- The direction `⇐` of `HasLevyTriplet.memLp_two_iff`. -/
-private theorem HasLevyTriplet.memLp_of_lintegral_lt_top (h : HasLevyTriplet μ T)
-    (hS : ∫⁻ x in (Icc (-1) 1)ᶜ, ENNReal.ofReal (x ^ 2) ∂T.levyMeasure < ∞) :
-    MemLp id 2 μ := by
-  have := h.isProbabilityMeasure
-  have hν := T.integrable_sq_iff.2 hS
-  -- `1 - exp (-u) ≤ u ≤ (σ² + ∫ x² dν) t² / 2` for `u = -Re ψ(t)`.
-  refine memLp_two_iff_isBigO_sub_norm_charFun.2 (IsBigO.of_bound
-    ((T.gaussVar + ∫ x, x ^ 2 ∂T.levyMeasure) / 2) (Eventually.of_forall fun t ↦ ?_))
-  have h1 := Real.one_sub_le_exp_neg (-(T.exponent t).re)
-  have h4 := Real.exp_le_one_iff.2 (T.re_exponent_nonpos t)
-  have hJle := hν.integral_one_sub_cos_mul_le t
-  rw [probReal_univ, h.norm_charFun, Real.norm_of_nonneg (by linarith),
-    Real.norm_of_nonneg (sq_nonneg t)]
-  rw [neg_neg] at h1
-  have := T.re_exponent t
-  nlinarith
-
 /-- **Kolmogorov's finite-variance criterion.** A law with Lévy–Khintchine triplet `(b, σ², ν)`
 has a finite second moment iff `∫_{|x| > 1} x² dν < ∞`. -/
 theorem HasLevyTriplet.memLp_two_iff (h : HasLevyTriplet μ T) :
     MemLp id 2 μ ↔ ∫⁻ x in (Icc (-1) 1)ᶜ, ENNReal.ofReal (x ^ 2) ∂T.levyMeasure < ∞ :=
-  ⟨h.lintegral_lt_top_of_memLp, h.memLp_of_lintegral_lt_top⟩
+  (h.memLp_id_iff ENNReal.ofNat_ne_top).trans
+    (aemeasurable_id.memLp_two_iff_lintegral_ofReal_sq_ne_top.trans lt_top_iff_ne_top.symm)
 
 /-- **The mean of an infinitely divisible law.** A law with Lévy–Khintchine triplet
 `(b, σ², ν)` and a finite second moment has mean `b + ∫_{|x| > 1} x dν`. -/

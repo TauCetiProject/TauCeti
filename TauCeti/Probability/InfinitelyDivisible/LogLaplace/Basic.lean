@@ -9,7 +9,9 @@ public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Probability.InfinitelyDivisible.LaplaceExponent
 import Mathlib.MeasureTheory.Measure.LevyConvergence
+import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
+import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.Probability.Distributions.CompoundPoisson.Transforms
 import TauCeti.Probability.InfinitelyDivisible.Existence
 import TauCeti.Probability.Moments.Basic
@@ -51,13 +53,18 @@ mean `1`, the law of `1 - C` has `∫ e^{-s x} μ(dx) = ∞` for every `s ≥ 1`
 
 * `TauCeti.LevyTriplet.integrable_levyLaplaceIntegrand`: the integrand is `ν`-integrable for
   `s ≥ 0` when `ν` is carried by `[0, ∞)`.
+* `TauCeti.LevyTriplet.integrableOn_levyLaplaceIntegrand_Icc`: the integrand is `ν`-integrable over
+  `[-1, 1]` for every real `s`.
 * `TauCeti.tripletLogLaplace_smul`: `ψ_{c • T} = c ψ_T`.
-* `TauCeti.tripletLogLaplace_eq_of_isFiniteMeasure`: the form of `ψ_T` for a finite Lévy measure
-  carried by `[0, ∞)`, with the truncation term integrated separately.
+* `TauCeti.tripletLogLaplace_eq_of_isFiniteMeasure`: the form of `ψ_T(s)` for a finite Lévy measure
+  that integrates `e^{-s x}`, with the truncation term integrated separately.
 * `TauCeti.tripletLogLaplace_eq_of_integrable_min_one`: for a Lévy measure carried by `[0, ∞)`
   that integrates `min 1 x`, `ψ_T(s) = σ² s² / 2 - Φ_T(s)` for `s ≥ 0`, where `Φ_T` is the
   subordinator Laplace exponent `TauCeti.laplaceExponent`.
-* `TauCeti.HasLevyTriplet.integrable_exp_neg_mul`: `e^{-s x}` is integrable for `s ≥ 0`.
+* `TauCeti.HasLevyTriplet.integrable_exp_neg_mul_of_integrable`: for every real `s` and every Lévy
+  measure, `e^{-s x}` is `μ`-integrable if the Laplace integrand at `s` is `ν`-integrable.
+* `TauCeti.HasLevyTriplet.integrable_exp_neg_mul`: if `ν` is carried by `[0, ∞)`, then `e^{-s x}` is
+  `μ`-integrable for `s ≥ 0`.
 * `TauCeti.HasLevyTriplet.mgf_id_neg`: `∫ e^{-s x} μ(dx) = exp ψ_T(s)` for `s ≥ 0`.
 * `TauCeti.HasLevyTriplet.logLaplace_eq`: `ψ_μ(s) = ψ_T(s)` for `s ≥ 0`.
 
@@ -167,6 +174,24 @@ theorem integrable_levyLaplaceIntegrand (T : LevyTriplet) (hν : ∀ᵐ x ∂T.l
       rw [Real.norm_eq_abs]
       exact abs_levyLaplaceIntegrand_le hs hx)
 
+/-- The Laplace integrand is integrable over the jumps of size at most `1`, for every real `s` and
+every Lévy measure: there it is bounded by `s² e^{|s|} x² / 2`. -/
+theorem integrableOn_levyLaplaceIntegrand_Icc (T : LevyTriplet) (s : ℝ) :
+    IntegrableOn (levyLaplaceIntegrand s) (Icc (-1) 1) T.levyMeasure := by
+  refine (((integrable_indicator_iff measurableSet_Icc).1 T.integrable_indicator_sq).const_mul
+    (s ^ 2 / 2 * Real.exp |s|)).mono' (by fun_prop)
+    ((ae_restrict_iff' measurableSet_Icc).2 (ae_of_all _ fun x hx ↦ ?_))
+  have hx1 : |x| ≤ 1 := abs_le.2 hx
+  have h := TauCeti.norm_exp_sub_one_sub_id_le (-s * x)
+  rw [← Real.exp_eq_exp_ℝ, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, abs_mul, abs_neg] at h
+  rw [Real.norm_eq_abs, levyLaplaceIntegrand_def, Real.truncate_of_abs_le hx1]
+  calc |Real.exp (-s * x) - 1 + s * x| = |Real.exp (-s * x) - 1 - -s * x| := by ring_nf
+    _ ≤ (-s * x) ^ 2 / 2 * Real.exp (|s| * |x|) := h
+    _ ≤ (-s * x) ^ 2 / 2 * Real.exp |s| := by
+      gcongr
+      exact mul_le_of_le_one_right (abs_nonneg s) hx1
+    _ = s ^ 2 / 2 * Real.exp |s| * x ^ 2 := by ring
+
 end LevyTriplet
 
 /-- The **Laplace exponent of a triplet** `T = (b, σ², ν)`,
@@ -197,14 +222,21 @@ theorem tripletLogLaplace_smul (c : ℝ≥0) (T : LevyTriplet) (s : ℝ) :
     NNReal.coe_mul]
   ring
 
-/-- For a finite Lévy measure carried by `[0, ∞)` and `s ≥ 0`, `e^{-s x}` is integrable
-against the Lévy measure. -/
+/-- The truncation is bounded, hence integrable against a finite Lévy measure. -/
+private theorem integrable_truncate_levyMeasure [IsFiniteMeasure T.levyMeasure] :
+    Integrable (Real.truncate 1) T.levyMeasure :=
+  Integrable.of_bound (Real.measurable_truncate 1).aestronglyMeasurable 1
+    (ae_of_all _ fun x ↦ by simp [Real.abs_truncate_le zero_le_one x])
+
+/-- Against a finite Lévy measure, `e^{-s x}` is integrable as soon as the Laplace integrand is:
+they differ by a bounded function. -/
 private theorem integrable_exp_neg_mul_levyMeasure [IsFiniteMeasure T.levyMeasure]
-    (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (hs : 0 ≤ s) :
-    Integrable (fun x ↦ Real.exp (-s * x)) T.levyMeasure :=
-  (integrable_const (1 : ℝ)).mono' (by fun_prop) (hν.mono fun x hx ↦ by
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact Real.exp_le_one_iff.2 (by nlinarith))
+    (hint : Integrable (levyLaplaceIntegrand s) T.levyMeasure) :
+    Integrable (fun x ↦ Real.exp (-s * x)) T.levyMeasure := by
+  have htrunc := integrable_truncate_levyMeasure (T := T)
+  refine ((hint.sub (htrunc.const_mul s)).add (integrable_const 1)).congr (ae_of_all _ fun x ↦ ?_)
+  simp only [Pi.add_apply, Pi.sub_apply, levyLaplaceIntegrand_def]
+  ring
 
 /-- **Lévy measures of bounded variation.** When the Lévy measure `ν` of `T = (b, σ², ν)` is
 carried by `[0, ∞)` and integrates `min 1 x`, the truncation term integrates separately and, for
@@ -233,30 +265,28 @@ theorem tripletLogLaplace_eq_of_integrable_min_one (hν : ∀ᵐ x ∂T.levyMeas
   simp only [id, neg_mul, ← neg_sub (Real.exp _) 1, integral_neg]
   ring
 
-/-- **Finite Lévy measures.** When the Lévy measure `ν` of `T = (b, σ², ν)` is finite and carried
-by `[0, ∞)`, the truncation term integrates separately and, for `s ≥ 0`,
+/-- **Finite Lévy measures.** When the Lévy measure `ν` of `T = (b, σ², ν)` is finite and
+integrates `e^{-s x}`, the truncation term integrates separately and
 `ψ_T(s) = -(b - ∫ x 1_{|x| ≤ 1} dν) s + σ² s² / 2 + ∫ (e^{-s x} - 1) dν(x)`. -/
 theorem tripletLogLaplace_eq_of_isFiniteMeasure [IsFiniteMeasure T.levyMeasure]
-    (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (hs : 0 ≤ s) :
+    (hexp : Integrable (fun x ↦ Real.exp (-s * x)) T.levyMeasure) :
     tripletLogLaplace T s = -(T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure) * s +
       T.gaussVar * s ^ 2 / 2 + ∫ x, (Real.exp (-s * x) - 1) ∂T.levyMeasure := by
-  have hint : Integrable (fun x ↦ min 1 x) T.levyMeasure :=
-    (integrable_const (1 : ℝ)).mono' (by fun_prop) (hν.mono fun x hx ↦ by
-      rw [Real.norm_of_nonneg (le_min zero_le_one hx)]
-      exact min_le_left _ _)
-  rw [tripletLogLaplace_eq_of_integrable_min_one hν hint hs, laplaceExponent_apply,
-    integral_congr_ae (hν.mono fun _ hx ↦ Real.truncate_eq_indicator_Ioc_of_nonneg 1 hx),
-    integral_indicator measurableSet_Ioc]
-  simp only [id, neg_mul, ← neg_sub (Real.exp _) 1, integral_neg]
+  have hsub : Integrable (fun x ↦ Real.exp (-s * x) - 1) T.levyMeasure :=
+    hexp.sub (integrable_const 1)
+  rw [tripletLogLaplace_def]
+  simp only [levyLaplaceIntegrand_def]
+  rw [integral_add hsub (integrable_truncate_levyMeasure.const_mul s),
+    integral_const_mul]
   ring
 
-/-- For a finite Lévy measure carried by `[0, ∞)`, the law with triplet `T` is a Gaussian law
-convolved with a compound Poisson law, and its Laplace transform is computed factor by factor. -/
+/-- For a finite Lévy measure, the law with triplet `T` is a Gaussian law convolved with a compound
+Poisson law, and its Laplace transform is computed factor by factor. -/
 private theorem mgf_id_neg_of_isFiniteMeasure (h : HasLevyTriplet μ T)
-    [IsFiniteMeasure T.levyMeasure] (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (hs : 0 ≤ s) :
+    [IsFiniteMeasure T.levyMeasure] (hint : Integrable (levyLaplaceIntegrand s) T.levyMeasure) :
     mgf id μ (-s) = Real.exp (tripletLogLaplace T s) := by
   set ν := T.levyMeasure
-  have hexp := integrable_exp_neg_mul_levyMeasure hν hs
+  have hexp := integrable_exp_neg_mul_levyMeasure hint
   have hcp : mgf id (compoundPoissonMeasure (ν univ).toNNReal (cond ν univ)) (-s) =
       Real.exp (∫ x, Real.exp (-s * x) ∂ν - ν.real univ) := by
     simpa only [AddMonoidHom.coe_id, AddMonoidHom.id_apply, Measure.restrict_univ] using
@@ -267,29 +297,28 @@ private theorem mgf_id_neg_of_isFiniteMeasure (h : HasLevyTriplet μ T)
   rw [integral_const, smul_eq_mul, mul_one] at hsub
   rw [h.measure_eq (hasLevyTriplet_gaussianReal_conv_compoundPoissonMeasure T), mgf_id_conv,
     Pi.mul_apply, mgf_id_gaussianReal, hcp, ← Real.exp_add,
-    tripletLogLaplace_eq_of_isFiniteMeasure hν hs, hsub]
+    tripletLogLaplace_eq_of_isFiniteMeasure hexp, hsub]
   congr 1
   ring
 
 /-- The finite case of the Laplace transform, as an extended integral. -/
 private theorem lintegral_exp_neg_mul_of_isFiniteMeasure (h : HasLevyTriplet μ T)
-    [IsFiniteMeasure T.levyMeasure] (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (hs : 0 ≤ s) :
+    [IsFiniteMeasure T.levyMeasure] (hint : Integrable (levyLaplaceIntegrand s) T.levyMeasure) :
     ∫⁻ x, ENNReal.ofReal (Real.exp (-s * x)) ∂μ =
       ENNReal.ofReal (Real.exp (tripletLogLaplace T s)) := by
   have := h.isProbabilityMeasure
-  have hmgf := mgf_id_neg_of_isFiniteMeasure h hν hs
-  have hint : Integrable (fun x ↦ Real.exp (-s * x)) μ := by
+  have hmgf := mgf_id_neg_of_isFiniteMeasure h hint
+  have hexp : Integrable (fun x ↦ Real.exp (-s * x)) μ := by
     simpa only [id_eq] using (mgf_pos_iff (X := id)).1 (hmgf ▸ Real.exp_pos _)
-  rw [← hmgf, ofReal_mgf_eq_lintegral (X := id) hint]
+  rw [← hmgf, ofReal_mgf_eq_lintegral (X := id) hexp]
   simp only [id_eq]
 
 /-- Restricting the Lévy measure does not raise the Laplace exponent above the bound obtained by
 integrating the absolute value of the integrand. -/
-private theorem tripletLogLaplace_restrict_le (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (hs : 0 ≤ s)
-    (S : Set ℝ) :
+private theorem tripletLogLaplace_restrict_le
+    (hint : Integrable (levyLaplaceIntegrand s) T.levyMeasure) (S : Set ℝ) :
     tripletLogLaplace (T.restrict S) s ≤
       -T.drift * s + T.gaussVar * s ^ 2 / 2 + ∫ x, |levyLaplaceIntegrand s x| ∂T.levyMeasure := by
-  have hint := T.integrable_levyLaplaceIntegrand hν hs
   simp only [tripletLogLaplace_def, LevyTriplet.restrict_drift, LevyTriplet.restrict_gaussVar,
     LevyTriplet.restrict_levyMeasure]
   gcongr
@@ -297,13 +326,49 @@ private theorem tripletLogLaplace_restrict_le (hν : ∀ᵐ x ∂T.levyMeasure, 
     (setIntegral_le_integral hint.abs (ae_of_all _ fun x ↦ abs_nonneg _))
 
 /-- The Laplace exponents of the truncated triplets converge to that of `T`. -/
-private theorem tendsto_tripletLogLaplace_restrict (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x)
-    (hs : 0 ≤ s) :
+private theorem tendsto_tripletLogLaplace_restrict
+    (hint : Integrable (levyLaplaceIntegrand s) T.levyMeasure) :
     Tendsto (fun k : ℕ ↦ tripletLogLaplace (T.restrict {x | ((k : ℝ) + 1)⁻¹ ≤ |x|}) s) atTop
       (𝓝 (tripletLogLaplace T s)) := by
   simp only [tripletLogLaplace_def, LevyTriplet.restrict_drift, LevyTriplet.restrict_gaussVar]
   exact tendsto_const_nhds.add
-    (T.tendsto_integral_restrict_levyMeasure (T.integrable_levyLaplaceIntegrand hν hs))
+    (T.tendsto_integral_restrict_levyMeasure hint)
+
+/-- **Truncated approximations.** The laws of the triplets `T_k` with Lévy measure restricted to
+`{x | (k + 1)⁻¹ ≤ |x|}` converge weakly to `μ`, and at every `u` whose Laplace integrand is
+integrable their Laplace transforms are `exp ψ_{T_k}(u)`. -/
+private theorem exists_tendsto_lintegral_exp_neg_mul_eq (h : HasLevyTriplet μ T) :
+    ∃ (M : ℕ → ProbabilityMeasure ℝ) (M₀ : ProbabilityMeasure ℝ), (M₀ : Measure ℝ) = μ ∧
+      Tendsto M atTop (𝓝 M₀) ∧ ∀ k u, Integrable (levyLaplaceIntegrand u) T.levyMeasure →
+        ∫⁻ x, ENNReal.ofReal (Real.exp (-u * x)) ∂(M k : Measure ℝ) = ENNReal.ofReal
+          (Real.exp (tripletLogLaplace (T.restrict {x | ((k : ℝ) + 1)⁻¹ ≤ |x|}) u)) := by
+  choose m _ hm using fun k : ℕ ↦ (T.restrict {x | ((k : ℝ) + 1)⁻¹ ≤ |x|}).exists_hasLevyTriplet
+  refine ⟨fun k ↦ ⟨m k, (hm k).isProbabilityMeasure⟩, ⟨μ, h.isProbabilityMeasure⟩, rfl,
+    ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ ?_, fun k u hu ↦ ?_⟩
+  · simp only [ProbabilityMeasure.coe_mk, (hm _).charFun_eq, h.charFun_eq]
+    exact (Complex.continuous_exp.tendsto _).comp (T.tendsto_exponent_restrict t)
+  · have : IsFiniteMeasure (T.restrict {x | ((k : ℝ) + 1)⁻¹ ≤ |x|}).levyMeasure :=
+      T.isFiniteMeasure_restrict_levyMeasure (by positivity)
+    refine lintegral_exp_neg_mul_of_isFiniteMeasure (hm k) ?_
+    rw [LevyTriplet.restrict_levyMeasure]
+    exact hu.restrict
+
+/-- **Exponential moments from the Lévy measure.** If the Laplace integrand
+`e^{-s x} - 1 + s x 1_{|x| ≤ 1}` is integrable against the Lévy measure of `T`, then the law with
+triplet `T` integrates `e^{-s x}`. The sign of `s` and of the jumps is arbitrary. -/
+theorem HasLevyTriplet.integrable_exp_neg_mul_of_integrable (h : HasLevyTriplet μ T)
+    (hint : Integrable (levyLaplaceIntegrand s) T.levyMeasure) :
+    Integrable (fun x ↦ Real.exp (-s * x)) μ := by
+  obtain ⟨M, M₀, rfl, hlim, hM⟩ := exists_tendsto_lintegral_exp_neg_mul_eq h
+  refine ⟨by fun_prop,
+    (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)).2 ?_⟩
+  -- By Fatou's lemma the transform of the limit is at most the bound for the transforms.
+  have hbound (k : ℕ) := (hM k s hint).trans_le
+    (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (tripletLogLaplace_restrict_le hint _)))
+  exact ((Measure.lintegral_le_liminf_lintegral_of_forall_isOpen_le_liminf
+    (fun G hG ↦ ProbabilityMeasure.le_liminf_measure_open_of_tendsto hlim hG)
+    (by fun_prop)).trans (liminf_le_of_frequently_le' (.of_forall hbound))).trans_lt
+      ENNReal.ofReal_lt_top
 
 /-- The Laplace transform as an extended integral: `∫⁻ e^{-s x} dμ = exp ψ_T(s)`. The laws of the
 truncated triplets converge weakly to `μ`, their transforms at `s` converge to `exp ψ_T(s)`, and
@@ -312,49 +377,34 @@ private theorem lintegral_exp_neg_mul (h : HasLevyTriplet μ T)
     (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (hs : 0 ≤ s) :
     ∫⁻ x, ENNReal.ofReal (Real.exp (-s * x)) ∂μ =
       ENNReal.ofReal (Real.exp (tripletLogLaplace T s)) := by
-  have := h.isProbabilityMeasure
-  let S : ℕ → Set ℝ := fun k ↦ {x | ((k : ℝ) + 1)⁻¹ ≤ |x|}
-  have hfin (k : ℕ) : IsFiniteMeasure (T.restrict (S k)).levyMeasure :=
-    T.isFiniteMeasure_restrict_levyMeasure (by positivity)
-  choose m _ hm using fun k ↦ (T.restrict (S k)).exists_hasLevyTriplet
-  have hk (k : ℕ) {u : ℝ} (hu : 0 ≤ u) : ∫⁻ x, ENNReal.ofReal (Real.exp (-u * x)) ∂m k =
-      ENNReal.ofReal (Real.exp (tripletLogLaplace (T.restrict (S k)) u)) := by
-    have := hfin k
-    refine lintegral_exp_neg_mul_of_isFiniteMeasure (hm k) ?_ hu
-    rw [LevyTriplet.restrict_levyMeasure]
-    exact ae_restrict_of_ae hν
-  -- The laws of the truncated triplets converge weakly to `μ`.
-  let M : ℕ → ProbabilityMeasure ℝ := fun k ↦ ⟨m k, (hm k).isProbabilityMeasure⟩
-  have hlim : Tendsto M atTop (𝓝 ⟨μ, inferInstance⟩) :=
-    ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ by
-      simp only [M, ProbabilityMeasure.coe_mk, (hm _).charFun_eq, h.charFun_eq]
-      exact (Complex.continuous_exp.tendsto _).comp (T.tendsto_exponent_restrict t)
+  obtain ⟨M, M₀, rfl, hlim, hM⟩ := exists_tendsto_lintegral_exp_neg_mul_eq h
+  have hint := T.integrable_levyLaplaceIntegrand hν hs
+  have hint2 := T.integrable_levyLaplaceIntegrand hν (s := 2 * s) (by positivity)
   -- The transforms at `2 s` are bounded uniformly in `k`.
   have hsq : ∀ᶠ k in atTop, ∫⁻ x, ENNReal.ofReal (Real.exp (2 * -s * x)) ∂(M k : Measure ℝ) ≤
       (Real.exp (-T.drift * (2 * s) + T.gaussVar * (2 * s) ^ 2 / 2 +
         ∫ x, |levyLaplaceIntegrand (2 * s) x| ∂T.levyMeasure)).toNNReal :=
     Eventually.of_forall fun k ↦ by
       have heq (x : ℝ) : 2 * -s * x = -(2 * s) * x := by ring
-      simp only [heq, M, ProbabilityMeasure.coe_mk]
-      rw [hk k (by positivity), ENNReal.ofReal]
+      simp only [heq]
+      rw [hM k _ hint2, ENNReal.ofReal]
       exact ENNReal.coe_le_coe.2 (Real.toNNReal_le_toNNReal
-        (Real.exp_le_exp.2 (tripletLogLaplace_restrict_le hν (by positivity) _)))
+        (Real.exp_le_exp.2 (tripletLogLaplace_restrict_le hint2 _)))
   -- Hence the transforms at `s` converge along the weakly convergent truncations.
-  have hlin : Tendsto (fun k ↦ ∫⁻ x, ENNReal.ofReal (Real.exp (-s * x)) ∂m k) atTop
-      (𝓝 (∫⁻ x, ENNReal.ofReal (Real.exp (-s * x)) ∂μ)) :=
+  have hlin : Tendsto (fun k ↦ ∫⁻ x, ENNReal.ofReal (Real.exp (-s * x)) ∂(M k : Measure ℝ)) atTop
+      (𝓝 (∫⁻ x, ENNReal.ofReal (Real.exp (-s * x)) ∂(M₀ : Measure ℝ))) :=
     tendsto_lintegral_ofReal_exp_mul_of_bound
       ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds atTop).1 hlim) hsq
-  simp only [hk _ hs] at hlin
+  simp only [hM _ _ hint] at hlin
   exact tendsto_nhds_unique hlin ((ENNReal.continuous_ofReal.comp Real.continuous_exp).tendsto _
-    |>.comp (tendsto_tripletLogLaplace_restrict hν hs))
+    |>.comp (tendsto_tripletLogLaplace_restrict hint))
 
 /-- **No negative jumps give exponential moments.** If the Lévy measure of `T` is carried by
 `[0, ∞)`, then the law with triplet `T` integrates `e^{-s x}` for every `s ≥ 0`. -/
 theorem HasLevyTriplet.integrable_exp_neg_mul (h : HasLevyTriplet μ T)
     (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (hs : 0 ≤ s) :
     Integrable (fun x ↦ Real.exp (-s * x)) μ :=
-  ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)).2
-    ((lintegral_exp_neg_mul h hν hs).trans_lt ENNReal.ofReal_lt_top)⟩
+  h.integrable_exp_neg_mul_of_integrable (T.integrable_levyLaplaceIntegrand hν hs)
 
 /-- **The Laplace transform of a law without negative jumps.** If the Lévy measure of `T` is
 carried by `[0, ∞)`, then the law with triplet `T` has `∫ e^{-s x} μ(dx) = exp ψ_T(s)` for every

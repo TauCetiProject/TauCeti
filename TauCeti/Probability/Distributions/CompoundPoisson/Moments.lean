@@ -97,12 +97,7 @@ theorem memLp_id_compoundPoissonMeasure_iff {p : ℝ≥0∞} (hp_top : p ≠ ∞
   let c := ENNReal.ofReal (Real.exp (-(r : ℝ)) * (r : ℝ))
   have hc : c ≠ 0 := (ENNReal.ofReal_pos.mpr
     (mul_pos (Real.exp_pos _) (NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hr)))).ne'
-  have hle : c • μ ≤ compoundPoissonMeasure r μ := by
-    rw [compoundPoissonMeasure_eq_sum]
-    simpa only [Measure.convolutionPower_one, pow_one, Nat.factorial_one, Nat.cast_one,
-      div_one] using Measure.le_sum
-        (fun n ↦ ENNReal.ofReal (Real.exp (-(r : ℝ)) * (r : ℝ) ^ n / n.factorial) •
-          μ.convolutionPower n) 1
+  have hle : c • μ ≤ compoundPoissonMeasure r μ := smul_le_compoundPoissonMeasure r μ
   have hμ := (h.mono_measure hle).smul_measure (ENNReal.inv_ne_top.mpr hc)
   simpa only [smul_smul, ENNReal.inv_mul_cancel hc ENNReal.ofReal_ne_top, one_smul] using hμ
 

@@ -68,15 +68,8 @@ to exponential integrability under its jump law. -/
 theorem integrable_exp_mul_compoundPoissonMeasure_iff {r : ℝ≥0} (hr : r ≠ 0)
     (hf : Measurable f) (t : ℝ) :
     Integrable (fun x ↦ exp (t * f x)) (compoundPoissonMeasure r μ) ↔
-      Integrable (fun x ↦ exp (t * f x)) μ := by
-  refine ⟨fun h ↦ ?_, integrable_exp_mul_compoundPoissonMeasure r hf⟩
-  rw [compoundPoissonMeasure_def, Measure.integrable_bind_iff Measurable.of_discrete.aemeasurable
-    (by fun_prop)] at h
-  -- A positive Poisson intensity assigns positive mass to the one-jump event.
-  have hone := (ae_iff_of_countable.mp h.1) 1
-    (ENNReal.toReal_pos_iff.mp
-      (poissonMeasure_real_singleton_pos 1 (pos_iff_ne_zero.mpr hr))).1.ne'
-  simpa only [Measure.convolutionPower_one] using hone
+      Integrable (fun x ↦ exp (t * f x)) μ :=
+  ⟨fun h ↦ h.of_compoundPoissonMeasure hr, integrable_exp_mul_compoundPoissonMeasure r hf⟩
 
 /-- The exact exponential-integrability domain of a compound Poisson law is that of its
 jump law at positive rate, and all real rates at zero intensity. -/
