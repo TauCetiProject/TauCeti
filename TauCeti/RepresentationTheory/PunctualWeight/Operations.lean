@@ -51,32 +51,15 @@ variable [Monoid G] {ρ : Representation K G V} {σ : Representation K G W}
 filtration of `ρ ⊗ σ`. -/
 theorem tprod (h : IsWeightFiltration q Φ d Fil) (h' : IsWeightFiltration q Φ d Fil') :
     IsWeightFiltration q Φ d (Subrepresentation.tprodFiltration Fil Fil') where
-  monotone m n hmn := by
-    simp only [← Subrepresentation.toSubmodule_le_toSubmodule,
-      Subrepresentation.toSubmodule_tprodFiltration]
-    exact iSup_mono fun a ↦ Submodule.map₂_le_map₂_right <|
-      Subrepresentation.toSubmodule_le_toSubmodule.2 (h'.monotone (by omega))
+  monotone := Subrepresentation.tprodFiltration_mono h'.monotone
   exists_eq_bot := by
     obtain ⟨a, ha⟩ := h.exists_eq_bot
     obtain ⟨b, hb⟩ := h'.exists_eq_bot
-    refine ⟨a + b, Subrepresentation.toSubmodule_injective ?_⟩
-    rw [Subrepresentation.toSubmodule_tprodFiltration, Subrepresentation.toSubmodule_bot,
-      iSup_eq_bot]
-    intro c
-    -- In degree `a + b` one of the two factors vanishes.
-    rcases le_total c a with hc | hc
-    · rw [le_bot_iff.1 ((h.monotone hc).trans ha.le), Subrepresentation.toSubmodule_bot,
-        Submodule.map₂_bot_left]
-    · rw [le_bot_iff.1 ((h'.monotone (show a + b - c ≤ b by omega)).trans hb.le),
-        Subrepresentation.toSubmodule_bot, Submodule.map₂_bot_right]
+    exact ⟨_, Subrepresentation.tprodFiltration_eq_bot h.monotone h'.monotone ha hb le_rfl⟩
   exists_eq_top := by
     obtain ⟨a, ha⟩ := h.exists_eq_top
     obtain ⟨b, hb⟩ := h'.exists_eq_top
-    refine ⟨a + b, Subrepresentation.toSubmodule_injective (top_unique ?_)⟩
-    rw [Subrepresentation.toSubmodule_tprodFiltration]
-    refine le_iSup_of_le a ?_
-    rw [add_sub_cancel_left, ha, hb, Subrepresentation.toSubmodule_top,
-      Subrepresentation.toSubmodule_top, TensorProduct.map₂_mk_top_top_eq_top]
+    exact ⟨_, Subrepresentation.tprodFiltration_eq_top ha hb⟩
   isGradedPure x := by
     simpa only [Subrepresentation.toSubmodule_tprodFiltration, tprod_apply, add_zero] using
       (h.isGradedPure x).tensorProduct (h'.isGradedPure x)
