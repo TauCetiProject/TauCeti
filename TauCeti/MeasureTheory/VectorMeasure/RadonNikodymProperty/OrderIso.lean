@@ -94,13 +94,21 @@ theorem comp_transportL1Equiv_mem_image_representableOperatorMap_iff {A : Lp �
     LinearIsometryEquiv.toContinuousLinearEquiv_symm, ContinuousLinearEquiv.coe_comp_coe_symm,
     ContinuousLinearMap.comp_id] using hA
 
-/-- On finite measure spaces an operator is representable exactly when its pullback
-along the scalar L¹ equivalence is representable. -/
+/-- If `μ` is finite and `ν` is σ-finite, an operator is representable exactly when its
+pullback along the scalar L¹ equivalence is representable. The isometric order isomorphism
+forces `ν` to be finite as well. -/
 theorem comp_transportL1Equiv_mem_range_representableOperatorMap_iff
-    [IsFiniteMeasure μ] [IsFiniteMeasure ν] {A : Lp 𝕜 1 ν →L[𝕜] X} :
+    [IsFiniteMeasure μ] [SigmaFinite ν] {A : Lp 𝕜 1 ν →L[𝕜] X} :
     A.comp (e.transportL1Equiv he 𝕜).toLinearIsometry.toContinuousLinearMap ∈
         Set.range (representableOperatorMap 𝕜) ↔
       A ∈ Set.range (representableOperatorMap 𝕜) := by
+  have : IsFiniteMeasure ν := by
+    obtain ⟨θ, hθ, h⟩ := e.isometry_iff_exists_isMeasureAlgebraHom.mp he
+    refine ⟨(hθ.measure_univ_le ?_).trans_lt IsFiniteMeasure.measure_univ_lt_top⟩
+    intro t ht hνt
+    obtain ⟨s, hs⟩ := (e.surjective.comp surjective_mk) (mk (ofMeasurableSet t ht hνt))
+    refine ⟨s, s.measurableSet, s.measure_ne_top, ?_⟩
+    simpa only [coe_ofMeasurableSet] using (h s _).mp hs
   have hμ (g : Lp X ∞ μ) : Integrable g μ := (Lp.memLp g).integrable le_top
   have hν (g : Lp X ∞ ν) : Integrable g ν := (Lp.memLp g).integrable le_top
   simpa only [hμ, hν, Set.ofPred_true, Set.image_univ] using
