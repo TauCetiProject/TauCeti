@@ -10,6 +10,7 @@ public import TauCeti.ModelTheory.ModelCompleteness
 public import TauCeti.ModelTheory.Scott.NatPredicate
 import Mathlib.Data.Int.Cast.Lemmas
 import Mathlib.Tactic.FinCases
+import TauCeti.ModelTheory.LanguageMap
 import TauCeti.ModelTheory.QuantifierElimination.Embeddings
 
 /-!
@@ -184,30 +185,28 @@ theorem zGroupStructure_eq [S : zGroupLang.Structure Γ]
     (dvd : ∀ (k : ℕ) (x : Γ),
       (∃ y : Γ, y ^ k = x) ↔ Structure.RelMap (dvdRel k : zGroupLang.Relations 1) ![x]) :
     zGroupStructure Γ ϖ = S := by
+  let L' : Language := ⟨Language.constantsOnFunc Unit, NatPredicateRel⟩
+  let Sₗ : orderedGroup.Structure Γ := (LHom.sumInl : orderedGroup →ᴸ zGroupLang).reduct Γ
+  have hsum :
+      @sumStructure orderedGroup L' Γ Sₗ ((LHom.sumInr : L' →ᴸ zGroupLang).reduct Γ) = S :=
+    @LHom.sumStructure_reduct_sumInr_eq orderedGroup L' Γ Sₗ S
+      (LHom.isExpansionOn_reduct (LHom.sumInl : orderedGroup →ᴸ zGroupLang) Γ)
+  have hleft : orderedGroupStructure Γ = Sₗ :=
+    orderedGroupStructure_eq (S := Sₗ) one inv mul le
+  rw [zGroupStructure]
+  refine (congrArg₂ (@sumStructure orderedGroup L' Γ) hleft ?_).trans hsum
   apply Language.Structure.ext
   · funext n f xs
-    rcases f with f | f
-    · rw [zGroupStructure_funMap_inl]
-      exact congrArg (fun T : orderedGroup.Structure Γ => T.funMap f xs)
-        (orderedGroupStructure_eq (S := (LHom.sumInl : orderedGroup →ᴸ zGroupLang).reduct Γ)
-          one inv mul le)
-    · cases n with
-      | zero =>
-        cases f
-        rw [zGroupStructure_funMap_pi, pi]
-        exact congrArg _ (Subsingleton.elim _ _)
-      | succ _ => exact PEmpty.elim f
+    cases n with
+    | zero =>
+      cases f
+      exact pi.trans (congrArg _ (Subsingleton.elim _ _))
+    | succ _ => exact PEmpty.elim f
   · funext n r xs
-    rcases r with r | r
-    · rw [zGroupStructure_relMap_inl]
-      exact congrArg (fun T : orderedGroup.Structure Γ => T.RelMap r xs)
-        (orderedGroupStructure_eq (S := (LHom.sumInl : orderedGroup →ᴸ zGroupLang).reduct Γ)
-          one inv mul le)
-    · cases r with
-      | pred k =>
-        refine propext ((zGroupStructure_relMap_dvd ϖ k xs).trans
-          ((dvd k (xs 0)).trans (iff_of_eq (congrArg _ ?_))))
-        exact funext fun i => by fin_cases i; rfl
+    cases r with
+    | pred k =>
+      refine propext ((dvd k (xs 0)).trans (iff_of_eq (congrArg _ ?_)))
+      exact funext fun i => by fin_cases i; rfl
 
 end StructureAPI
 
