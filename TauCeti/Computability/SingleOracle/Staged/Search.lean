@@ -27,9 +27,10 @@ presented partial function.
 * `TauCeti.Oracle.Single.Code.exists_code_answers_apply`: for each computable function `g`, there
   is an oracle program applying `g` to `(n, k)` and the finite oracle prefix `O 0, …, O (k - 1)`,
   uniformly for every total oracle `O`.
-* `TauCeti.Oracle.Single.Code.exists_code_rfindOpt_answers`: for each computable function `g`,
-  there is an oracle program evaluating to the option-valued least search `Nat.rfindOpt` of `g` on
-  `(n, k)` and `O 0, …, O (k - 1)`, uniformly for every total oracle `O`.
+* `TauCeti.Oracle.Single.Code.exists_code_rfindOpt_answers`: for each option-valued computable
+  stage function `g`, there is an oracle program evaluating to the partial search `Nat.rfindOpt`
+  returning the first present value of `g` on `(n, k)` and `O 0, …, O (k - 1)`, uniformly for
+  every total oracle `O`.
 * `TauCeti.Oracle.Single.Code.exists_code_rfind_answers`: for each computable predicate `p`, there
   is an oracle program evaluating to the least witness `k` satisfying `p` on `(n, k)` and
   `O 0, …, O (k - 1)`, uniformly for every total oracle `O`.
@@ -187,9 +188,9 @@ theorem exists_code_answers_apply {g : ℕ × ℕ × List ℕ → ℕ} (hg : Com
   rw [eval_comp, eval_pair, eval_pair_left_right, hca]
   simp [hcg, Seq.seq]
 
-/-- A single program whose evaluation on `n`, relative to every total oracle `O`, is the
-option-valued least search `Nat.rfindOpt` of a computable function `g` on `(n, k)` and
-the finite oracle string `O 0, …, O (k - 1)`. -/
+/-- For an option-valued computable stage function `g`, there is a single program whose evaluation
+on `n`, relative to every total oracle `O`, is the partial search `Nat.rfindOpt` returning the
+first present value of `g` on `(n, k)` and the finite oracle string `O 0, …, O (k - 1)`. -/
 theorem exists_code_rfindOpt_answers {g : ℕ × ℕ × List ℕ → Option ℕ} (hg : Computable g) :
     ∃ c : Code, ∀ (O : ℕ → ℕ) n,
       eval (O : ℕ →. ℕ) c n =
