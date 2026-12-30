@@ -374,10 +374,12 @@ variable {A A' B B' : C} {i j n : ℕ}
 @[simp]
 theorem cup_hom [HasDerivedCategory.{w₁} C] (x : Ext.{w} (𝟙_ C) A i) (y : Ext.{w} (𝟙_ C) B j)
     (h : i + j = n) : (x.cup y h).hom = x.hom.cup y.hom (by lia) := by
+  -- The product does not depend on the derived category: compare the standard one, which defines
+  -- `Ext.cup`, with the given one through the identity functor.
   have key := Functor.cup_aux.{w, w} (𝟭 C) (HasDerivedCategory.standard C) ‹_› x y
     (n := n) (by lia)
-  have hμ : Functor.LaxMonoidal.μ (𝟭 C) A B = 𝟙 (A ⊗ B) := rfl
-  rw [Functor.mapExtUnit_id, Functor.mapExtUnit_id, Functor.mapExtUnit_id, hμ] at key
+  rw [Functor.mapExtUnit_id, Functor.mapExtUnit_id, Functor.mapExtUnit_id,
+    Functor.LaxMonoidal.id_μ] at key
   simp only [AddMonoidHom.id_apply] at key
   refine (congrArg homEquiv (key.symm.trans (comp_mk₀_id _))).trans ?_
   exact Equiv.apply_symm_apply _ _
