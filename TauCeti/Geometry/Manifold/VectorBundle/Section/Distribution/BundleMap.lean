@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.CompactSupport
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
 public import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
+public import TauCeti.Topology.FiberBundle.TotalSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
@@ -204,13 +205,13 @@ theorem mapDualCLM_smulLeftDualCLM (g : C^∞⟮I, M; ℝ⟯) (T : BundleTest I 
   simp only [mapDualCLM_apply, smulLeftDualCLM_apply]
   exact congrArg T (BundleTest.ext fun x ↦ by simp)
 
-/-- **The transpose of a point mass** `δ_x ℓ` by `ϕ` is the point mass `δ_x (ℓ ∘ ϕ x)`. The
-composite is given as a continuous linear map `ℓ'` on the fibre `V x`. -/
-theorem mapDualCLM_delta {x : M} {ℓ : W x →L[ℝ] U} {ℓ' : V x →L[ℝ] U}
-    (hℓ' : ∀ v, ℓ' v = ℓ (ϕ x v)) :
-    mapDualCLM ϕ hϕ (delta (I := I) (F := G) x ℓ) = delta (I := I) (F := F) x ℓ' := by
+/-- **The transpose of a point mass** `δ_x ℓ` by `ϕ` is the point mass `δ_x (ℓ ∘ ϕ x)`. -/
+@[simp]
+theorem mapDualCLM_delta (x : M) (ℓ : W x →L[ℝ] U) :
+    mapDualCLM ϕ hϕ (delta (I := I) (F := G) x ℓ) =
+      delta (I := I) (F := F) x (ℓ ∘L fiberCLM ϕ hϕ.continuous x) := by
   ext s
-  simp [hℓ']
+  simp
 
 end MapDual
 

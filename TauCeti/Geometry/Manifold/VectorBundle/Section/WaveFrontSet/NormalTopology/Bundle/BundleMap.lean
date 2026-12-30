@@ -139,8 +139,7 @@ the normal topologies. -/
 def mapPushforwardCLM :
     supportedIn G U 𝕜 Γ C →L[𝕜] BundleDensityWaveFrontSpace F V 𝕜 (f.covectorPushforward C Γ) :=
   pushforwardCLM hΓ hcone hΓ0 f hC hΓC ∘L
-    (mapDualCLM ϕ hϕ ∘L (supportedIn G U 𝕜 Γ C).subtypeL).codRestrict _
-      fun u ↦ mapDualCLM_mem_supportedIn ϕ hϕ u.property
+    (mapDualCLM ϕ hϕ).restrict fun _ hu ↦ mapDualCLM_mem_supportedIn ϕ hϕ hu
 
 include hΓ hcone hΓ0 in
 /-- The pushforward `TauCeti.BundleTest.BundleDensityWaveFrontSpace.mapPushforwardCLM` is
@@ -154,10 +153,9 @@ theorem toFunctional_mapPushforwardCLM (u : supportedIn G U 𝕜 Γ C) :
     Pullback.mapPushforward_eq_pushforward]
   congr 1
   -- `rw` does not match the subspace of functionals on the tests of `f*V`, whose fibres are those
-  -- of `V` by definition, so the value of the codomain restriction is applied as a term.
-  exact (congrArg toFunctional (ContinuousLinearMap.coe_codRestrict_apply
-    (mapDualCLM ϕ hϕ ∘L (supportedIn G U 𝕜 Γ C).subtypeL) _ _ u)).trans <| by
-      rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, toFunctional_mapDualCLM]
+  -- of `V` by definition, so the value of the restriction is applied as a term.
+  exact (congrArg toFunctional (ContinuousLinearMap.coe_restrict_apply
+    (fun _ hu ↦ mapDualCLM_mem_supportedIn ϕ hϕ hu) u)).trans (toFunctional_mapDualCLM ϕ hϕ _)
 
 end MapPushforward
 
