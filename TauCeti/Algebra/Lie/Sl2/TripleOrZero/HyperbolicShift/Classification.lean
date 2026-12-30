@@ -129,10 +129,7 @@ structure IsSmallIntegralShift (K M : Type*) {L : Type*} [Field K] [LieRing L] [
 /-- Membership in the centralizer of `e` and `f`. -/
 private theorem mem_lieAnnihilator_inf_iff {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
     {e f x : L} : x ∈ lieAnnihilator K L e ⊓ lieAnnihilator K L f ↔ ⁅e, x⁆ = 0 ∧ ⁅f, x⁆ = 0 := by
-  have key (y : L) : x ∈ lieAnnihilator K L y ↔ ⁅y, x⁆ = 0 := by
-    rw [← LieSubalgebra.mem_toSubmodule, toSubmodule_lieAnnihilator_eq_ker_ad, LinearMap.mem_ker,
-      LieAlgebra.ad_apply]
-  rw [LieSubalgebra.mem_inf, key, key]
+  rw [LieSubalgebra.mem_inf, mem_lieAnnihilator_iff_lie_eq_zero, mem_lieAnnihilator_iff_lie_eq_zero]
 
 namespace IsSmallIntegralShift
 
