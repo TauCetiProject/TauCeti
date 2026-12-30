@@ -14,6 +14,8 @@ public import TauCeti.LinearAlgebra.RootSystem.Cocharacter
 This gives the torus maps used both to compare Galois actions and
 to evaluate cocharacters of the dual group in Buzzard–Gee §2.1.
 Each coweight gives an algebraic cocharacter over the original base ring.
+The torus embedding is compatible with transport of the root model along an
+isomorphism of based root data (`SplitMaximalTorus.RootModel.map_torusPoints`).
 
 ## References
 
@@ -79,6 +81,20 @@ theorem mapValue_torusPoints (f : R →ₐ[k] S) (t : Multiplicative X →* Rˣ)
   -- In split coordinates the character is t precomposed with the inverse lattice map.
   exact congrArg WithConv.toConv (DiagonalizableGroup.comp_point f
     (t.comp (AddEquiv.toMultiplicative M.characterEquiv.toAddEquiv).symm.toMonoidHom))
+
+/-- The torus embedding of the model transported along `e : P ≃ Q` sends a homomorphism on the
+weights of `Q` to the point of its composite with the map of weights of `e`. -/
+theorem map_torusPoints {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
+    {Q : RootDatum ι' X' Y'} (e : P.Equiv Q) {c : Q.Base} (h : b.map e = c)
+    (t : Multiplicative X' →* Rˣ) :
+    (M.map e h).torusPoints t =
+      M.torusPoints (t.comp e.weightEquiv.toAddMonoidHom.toMultiplicative) := by
+  rw [torusPoints, torusPoints, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom, torusPointsMulEquiv, torusPointsMulEquiv,
+    MulEquiv.trans_apply, MulEquiv.trans_apply]
+  refine congrArg (fun s ↦ T.coordinateMap.hom.mapDomain
+    (DiagonalizableGroup.pointsMulEquiv.symm s)) (MonoidHom.ext fun x ↦ ?_)
+  simp
 
 /-- The cocharacter as a homomorphism to the ambient group on points. -/
 def cocharacterPoints (y : Y) : Rˣ →* WithConv (H →ₐ[k] R) :=

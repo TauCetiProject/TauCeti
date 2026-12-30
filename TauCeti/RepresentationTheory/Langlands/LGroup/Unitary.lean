@@ -1,0 +1,158 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.GraphAutomorphism
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+
+/-!
+# The L-group of a quasi-split unitary group
+
+Let `E / F` be a separable quadratic extension with quadratic character `ε`. The dual group of the
+quasi-split unitary group of `E / F` in `n + 1` variables is `GL_{n+1}`, on which an element `w`
+with `ε w = -1` acts by `g ↦ Q (g⁻¹)ᵀ Q⁻¹`, where `Q` is the antidiagonal matrix with entries
+`1, -1, 1, …` from the top row (`TauCeti.GeneralLinear.unitaryDualPinnedAction`).
+For any homomorphism `ε : W →* {1, -1}`, this file identifies the L-group of this action with the
+semidirect product of `GL_{n+1}(A)` and `W` for the action on matrices. It is a topological group if
+the kernel of `ε` is open. It is not the direct product in the evident way: if `ε w = -1`, then `w`
+does not commute with the scalar matrix of a unit `u` with `u² ≠ 1`.
+
+For `n = 0` the unitary group is the norm-one torus of `E / F`, and the action on `GL_1(A)` is
+inversion (`TauCeti.typeAGraphAutomorphism_zero`).
+
+## Main definitions
+
+* `TauCeti.Langlands.LGroup.unitaryMulEquiv` and
+  `TauCeti.Langlands.LGroup.unitaryContinuousMulEquiv`: the L-group is `GL_{n+1}(A) ⋊ W`, as a group
+  and as a topological group.
+
+## Main results
+
+* `TauCeti.Langlands.LGroup.isTopologicalGroup_unitary`: it is a topological group if the kernel of
+  `ε` is open.
+* `TauCeti.Langlands.LGroup.not_commute_inr_inl_scalar`: the section of `W` does not commute with
+  `GL_{n+1}(A)`.
+
+## References
+
+* A. Borel, *Automorphic L-functions*, §2.
+* B. Conrad, *Reductive Group Schemes* (2014), Example 7.1.10.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat
+
+namespace TauCeti.Langlands.LGroup
+
+universe u
+
+variable (R : Type u) [CommRing R] (n : ℕ) {W : Type*} [Group W] (ε : W →* ℤˣ)
+  (A : Type*) [CommRing A] [Algebra R A]
+
+/-- **The L-group of the quasi-split unitary action is a topological group** if the kernel of `ε`
+is open. -/
+theorem isTopologicalGroup_unitary [TopologicalSpace W] [IsTopologicalGroup W]
+    (hε : IsOpen (ε.ker : Set W)) [TopologicalSpace A] [IsTopologicalSemiring A] :
+    IsTopologicalGroup (LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A) :=
+  isTopologicalGroup (Subgroup.isOpen_mono (fun w hw ↦ by simp [MonoidHom.mem_ker.mp hw]) hε) A
+
+/-- **The L-group of a quasi-split unitary group** in `n + 1` variables is `GL_{n+1}(A) ⋊ W`, where
+`w` acts by the graph automorphism `g ↦ Q (g⁻¹)ᵀ Q⁻¹` if `ε w = -1`, and trivially if `ε w = 1`. -/
+def unitaryMulEquiv : LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A ≃*
+    Matrix.GeneralLinearGroup (Fin (n + 1)) A ⋊[(typeAGraphMulAut n A).comp ε] W :=
+  SemidirectProduct.congr (GeneralLinear.pointsMulEquiv (n + 1)) (.refl W) fun w ↦
+    MulEquiv.ext fun x ↦ by
+      rw [pointsAction_comp]
+      exact GeneralLinear.pointsMulEquiv_pointsAction_typeAGraphAction A (ε w) x
+
+@[simp]
+theorem unitaryMulEquiv_left (x : LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A) :
+    (unitaryMulEquiv R n ε A x).left = GeneralLinear.pointsMulEquiv (n + 1) x.left := by
+  rw [unitaryMulEquiv, SemidirectProduct.congr_apply_left]
+
+@[simp]
+theorem unitaryMulEquiv_right (x : LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A) :
+    (unitaryMulEquiv R n ε A x).right = x.right := by
+  rw [unitaryMulEquiv, SemidirectProduct.congr_apply_right, MulEquiv.refl_apply]
+
+@[simp]
+theorem unitaryMulEquiv_symm_left
+    (x : Matrix.GeneralLinearGroup (Fin (n + 1)) A ⋊[(typeAGraphMulAut n A).comp ε] W) :
+    ((unitaryMulEquiv R n ε A).symm x).left =
+      (GeneralLinear.pointsMulEquiv (n + 1)).symm x.left := by
+  rw [unitaryMulEquiv, SemidirectProduct.congr_symm_apply_left]
+
+@[simp]
+theorem unitaryMulEquiv_symm_right
+    (x : Matrix.GeneralLinearGroup (Fin (n + 1)) A ⋊[(typeAGraphMulAut n A).comp ε] W) :
+    ((unitaryMulEquiv R n ε A).symm x).right = x.right := by
+  rw [unitaryMulEquiv, SemidirectProduct.congr_symm_apply_right, MulEquiv.refl_symm,
+    MulEquiv.refl_apply]
+
+section Topology
+
+variable [TopologicalSpace W] [TopologicalSpace A] [IsTopologicalRing A]
+
+/-- **The L-group of a quasi-split unitary group as a topological group**: the isomorphism
+`unitaryMulEquiv` is a homeomorphism for the product topologies. -/
+def unitaryContinuousMulEquiv : LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A ≃ₜ*
+    Matrix.GeneralLinearGroup (Fin (n + 1)) A ⋊[(typeAGraphMulAut n A).comp ε] W where
+  toMulEquiv := unitaryMulEquiv R n ε A
+  continuous_toFun := SemidirectProduct.continuous_iff.mpr
+    ⟨((GeneralLinear.pointsContinuousMulEquiv (n + 1)).continuous.comp continuous_left).congr
+      fun x ↦ (GeneralLinear.pointsContinuousMulEquiv_apply _ _).trans
+        (unitaryMulEquiv_left R n ε A x).symm,
+      continuous_right.congr fun x ↦ (unitaryMulEquiv_right R n ε A x).symm⟩
+  continuous_invFun := SemidirectProduct.continuous_iff.mpr
+    ⟨((GeneralLinear.pointsContinuousMulEquiv (n + 1)).symm.continuous.comp continuous_left).congr
+      fun x ↦ (GeneralLinear.pointsContinuousMulEquiv_symm_apply _ _).trans
+        (unitaryMulEquiv_symm_left R n ε A x).symm,
+      continuous_right.congr fun x ↦ (unitaryMulEquiv_symm_right R n ε A x).symm⟩
+
+/-- The underlying group isomorphism of `unitaryContinuousMulEquiv` is `unitaryMulEquiv`. -/
+@[simp]
+theorem coe_unitaryContinuousMulEquiv :
+    (unitaryContinuousMulEquiv R n ε A : _ ≃* _) = unitaryMulEquiv R n ε A :=
+  (rfl)
+
+@[simp]
+theorem unitaryContinuousMulEquiv_apply
+    (x : LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A) :
+    unitaryContinuousMulEquiv R n ε A x = unitaryMulEquiv R n ε A x :=
+  (rfl)
+
+@[simp]
+theorem unitaryContinuousMulEquiv_symm_apply
+    (x : Matrix.GeneralLinearGroup (Fin (n + 1)) A ⋊[(typeAGraphMulAut n A).comp ε] W) :
+    (unitaryContinuousMulEquiv R n ε A).symm x = (unitaryMulEquiv R n ε A).symm x :=
+  (rfl)
+
+end Topology
+
+variable {n ε A}
+
+/-- **The L-group of a quasi-split unitary group is not a direct product through its section**: if
+`ε w = -1` and `u` is a unit with `u ^ 2 ≠ 1`, then `w` does not commute with the scalar
+matrix `u`. -/
+theorem not_commute_inr_inl_scalar {w : W} (hw : ε w = -1) {u : Aˣ} (hu : u ^ 2 ≠ 1) :
+    ¬ Commute (inr w : LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A)
+      (inl ((GeneralLinear.pointsMulEquiv (n + 1)).symm
+        (Matrix.GeneralLinearGroup.scalar (Fin (n + 1)) u))) := by
+  intro h
+  have hl := congrArg (fun x ↦ GeneralLinear.pointsMulEquiv (n + 1) (SemidirectProduct.left x)) h.eq
+  rw [mul_left, mul_left, left_inr, left_inl, right_inr, right_inl, one_mul, map_one,
+    mul_one, pointsAction_comp, MonoidHom.comp_apply, hw,
+    GeneralLinear.pointsMulEquiv_pointsAction_typeAGraphAction, typeAGraphMulAut_neg_one,
+    MulEquiv.apply_symm_apply, typeAGraphAutomorphism_scalar] at hl
+  have hu' := Matrix.GeneralLinearGroup.scalar_injective hl
+  exact hu (by rw [sq, ← inv_eq_iff_mul_eq_one, hu'])
+
+end TauCeti.Langlands.LGroup

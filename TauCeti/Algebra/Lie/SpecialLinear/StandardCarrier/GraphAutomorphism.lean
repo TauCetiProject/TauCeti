@@ -150,7 +150,7 @@ private theorem typeAGraphCoordinateIso_hom_comp_eq_of_universalPoint
           (toConv ((AlgHom.id ℤ K).comp x.hom.toAlgHom))) =
       GeneralLinear.pointToGeneralLinear (r + 1)
         (toConv ((AlgHom.id ℤ K).comp y.hom.toAlgHom))) :
-    (GeneralLinear.typeAGraphCoordinateIso r).hom ≫ x = y := by
+    (GeneralLinear.typeAGraphCoordinateIso ℤ r).hom ≫ x = y := by
   apply hom_eq_of_universalPoint_eq
   rw [universalPoint_comp]
   apply (GeneralLinear.pointsMulEquiv
@@ -161,7 +161,7 @@ private theorem typeAGraphCoordinateIso_hom_comp_eq_of_universalPoint
 
 private theorem ambientGraphCoordinateIso_hom_comp_rootSubgroupCoordinateMap
     (k : Fin r ⊕ Fin r) :
-    (GeneralLinear.typeAGraphCoordinateIso r).hom ≫
+    (GeneralLinear.typeAGraphCoordinateIso ℤ r).hom ≫
         TauCeti.UniversalEnvelopingAlgebra.kostantRootSubgroupCoordinateMap (rootGenerator r)
           (cartanGenerator r) (rep r) (lattice r).toAddSubgroup
           (rep_kostantForm_mem_lattice r) k
@@ -209,11 +209,11 @@ private theorem ambientGraphCoordinateIso_hom_comp_rootSubgroupCoordinateMap
     (A := CommAlgCat.of ℤ (AdditiveGroup.coordinateHopfAlgebra ℤ)) r k q
 
 private theorem ambientGraphCoordinateIso_hom_comp_weightTorusCoordinateMap :
-    (GeneralLinear.typeAGraphCoordinateIso r).hom ≫
+    (GeneralLinear.typeAGraphCoordinateIso ℤ r).hom ≫
         GeneralLinear.weightTorusCoordinateMap (R := ℤ) (weight r) =
       GeneralLinear.weightTorusCoordinateMap (R := ℤ) (weight r) ≫
         SplitTorus.relabelCoordinateMap ℤ Fin.revPerm := by
-  let c := (GeneralLinear.typeAGraphCoordinateIso r).hom
+  let c := (GeneralLinear.typeAGraphCoordinateIso ℤ r).hom
   let x := GeneralLinear.weightTorusCoordinateMap (R := ℤ) (weight r)
   let y := GeneralLinear.weightTorusCoordinateMap (R := ℤ)
     (fun i => weight r i ∘ Fin.revPerm)
@@ -248,7 +248,7 @@ private theorem ambientGraphCoordinateIso_hom_comp_weightTorusCoordinateMap :
     funext i
     exact torusCharacter_weight_rev_reindex r (SplitTorus.pointsMulEquiv q) i
   calc
-    (GeneralLinear.typeAGraphCoordinateIso r).hom ≫
+    (GeneralLinear.typeAGraphCoordinateIso ℤ r).hom ≫
         GeneralLinear.weightTorusCoordinateMap (R := ℤ) (weight r) = y := hxy
     _ = GeneralLinear.weightTorusCoordinateMap (R := ℤ) (weight r) ≫
         SplitTorus.relabelCoordinateMap ℤ Fin.revPerm := by
@@ -270,14 +270,14 @@ private noncomputable abbrev carrierCoordinateHopfAlgebra :=
   CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra ℤ (r + 1)) (definingIdeal r)
 
 private theorem definingIdeal_comap_ambientGraphCoordinateIso_hom_le :
-    (definingIdeal r).comapOfSurjective (GeneralLinear.typeAGraphCoordinateIso r).hom.hom
-        (ConcreteCategory.bijective_of_isIso (GeneralLinear.typeAGraphCoordinateIso r).hom).2 ≤
+    (definingIdeal r).comapOfSurjective (GeneralLinear.typeAGraphCoordinateIso ℤ r).hom.hom
+        (ConcreteCategory.bijective_of_isIso (GeneralLinear.typeAGraphCoordinateIso ℤ r).hom).2 ≤
       definingIdeal r := by
   refine kostantToralDefiningIdeal_comapOfSurjective_le_of_comp_eq
       (rootGenerator r) (cartanGenerator r) (rep r) (lattice r).toAddSubgroup
       (rep_kostantForm_mem_lattice r)
       (isNilpotent_rep_rootGenerator r) (latticeBasis r) (weight r)
-      (GeneralLinear.typeAGraphCoordinateIso r).hom _ (graphRootPerm r)
+      (GeneralLinear.typeAGraphCoordinateIso ℤ r).hom _ (graphRootPerm r)
       (SplitTorus.relabelCoordinateMap ℤ Fin.revPerm)
       (SplitTorus.relabelCoordinateMap_injective ℤ Fin.revPerm) (fun k => ?_) ?_
   · rw [ambientGraphCoordinateIso_hom_comp_rootSubgroupCoordinateMap,
@@ -285,10 +285,10 @@ private theorem definingIdeal_comap_ambientGraphCoordinateIso_hom_le :
   · exact ambientGraphCoordinateIso_hom_comp_weightTorusCoordinateMap r
 
 private theorem definingIdeal_comap_ambientGraphCoordinateIso_inv_le :
-    (definingIdeal r).comapOfSurjective (GeneralLinear.typeAGraphCoordinateIso r).inv.hom
-        (ConcreteCategory.bijective_of_isIso (GeneralLinear.typeAGraphCoordinateIso r).inv).2 ≤
+    (definingIdeal r).comapOfSurjective (GeneralLinear.typeAGraphCoordinateIso ℤ r).inv.hom
+        (ConcreteCategory.bijective_of_isIso (GeneralLinear.typeAGraphCoordinateIso ℤ r).inv).2 ≤
       definingIdeal r := by
-  let c := GeneralLinear.typeAGraphCoordinateIso r
+  let c := GeneralLinear.typeAGraphCoordinateIso ℤ r
   refine kostantToralDefiningIdeal_comapOfSurjective_le_of_comp_eq
       (rootGenerator r) (cartanGenerator r) (rep r) (lattice r).toAddSubgroup
       (rep_kostantForm_mem_lattice r)
@@ -307,11 +307,11 @@ private theorem definingIdeal_comap_ambientGraphCoordinateIso_inv_le :
     rw [hrev, SplitTorus.relabelCoordinateMap_one, Category.comp_id]
 
 private theorem definingIdeal_comap_ambientGraphCoordinateIso :
-    (definingIdeal r).comapOfSurjective (GeneralLinear.typeAGraphCoordinateIso r).hom.hom
-        (ConcreteCategory.bijective_of_isIso (GeneralLinear.typeAGraphCoordinateIso r).hom).2 =
+    (definingIdeal r).comapOfSurjective (GeneralLinear.typeAGraphCoordinateIso ℤ r).hom.hom
+        (ConcreteCategory.bijective_of_isIso (GeneralLinear.typeAGraphCoordinateIso ℤ r).hom).2 =
       definingIdeal r := by
   exact HopfIdeal.comapOfSurjective_eq_of_hom_le_of_inv_le
-    (GeneralLinear.typeAGraphCoordinateIso r) (definingIdeal r)
+    (GeneralLinear.typeAGraphCoordinateIso ℤ r) (definingIdeal r)
     (definingIdeal_comap_ambientGraphCoordinateIso_hom_le r)
     (definingIdeal_comap_ambientGraphCoordinateIso_inv_le r)
 
@@ -321,18 +321,18 @@ private noncomputable def graphCoordinateIso :
         (definingIdeal r) ≅
       CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra ℤ (r + 1))
         (definingIdeal r) :=
-  CommHopfAlgCat.quotientIsoOfComapEq (GeneralLinear.typeAGraphCoordinateIso r) (definingIdeal r)
+  CommHopfAlgCat.quotientIsoOfComapEq (GeneralLinear.typeAGraphCoordinateIso ℤ r) (definingIdeal r)
     (definingIdeal_comap_ambientGraphCoordinateIso r)
 
 private theorem mkQuotient_comp_graphCoordinateIso_hom :
     CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra ℤ (r + 1))
           (definingIdeal r) ≫
         (graphCoordinateIso r).hom =
-      (GeneralLinear.typeAGraphCoordinateIso r).hom ≫
+      (GeneralLinear.typeAGraphCoordinateIso ℤ r).hom ≫
         CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra ℤ (r + 1))
           (definingIdeal r) := by
   exact CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_hom
-    (GeneralLinear.typeAGraphCoordinateIso r) (definingIdeal r)
+    (GeneralLinear.typeAGraphCoordinateIso ℤ r) (definingIdeal r)
     (definingIdeal_comap_ambientGraphCoordinateIso r)
 
 private theorem graphCoordinateIso_hom_comp_rootMap (k : Fin r ⊕ Fin r) :
@@ -517,14 +517,14 @@ theorem generalLinearSchemePointsMulEquiv_graphAutomorphism_comp_carrierι
         (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra ℤ (r + 1))
           (definingIdeal r)).hom.toAlgHom) =
         toConv (qambient.ofConv.comp
-          (GeneralLinear.typeAGraphCoordinateIso r).hom.hom.toAlgHom) := by
+          (GeneralLinear.typeAGraphCoordinateIso ℤ r).hom.hom.toAlgHom) := by
     apply WithConv.ofConv_injective
     ext z
     have hz := congrArg (fun f => q.ofConv (f.hom z))
       (mkQuotient_comp_graphCoordinateIso_hom r)
     exact hz
   rw [hpoint]
-  exact GeneralLinear.pointsMulEquiv_comp_typeAGraphCoordinateIso r
+  exact GeneralLinear.pointsMulEquiv_comp_typeAGraphCoordinateIso ℤ r
     (CommAlgCat.of ℤ A) qambient
 
 /-- Signed reverse-inverse-transpose preserves the matrix points of the standard carrier. -/
@@ -540,7 +540,7 @@ theorem typeAGraphAutomorphism_mem_points {A : Type} [CommRing A]
       (GeneralLinear.pointsMulEquiv (R := ℤ) (A := CommAlgCat.of ℤ A) (r + 1)).symm
           (TauCeti.typeAGraphAutomorphism r A g) =
         toConv (q.ofConv.comp
-          (GeneralLinear.typeAGraphCoordinateIso r).hom.hom.toAlgHom) := by
+          (GeneralLinear.typeAGraphCoordinateIso ℤ r).hom.hom.toAlgHom) := by
     apply (GeneralLinear.pointsMulEquiv
       (R := ℤ) (A := CommAlgCat.of ℤ A) (r + 1)).injective
     rw [MulEquiv.apply_symm_apply,
@@ -551,7 +551,7 @@ theorem typeAGraphAutomorphism_mem_points {A : Type} [CommRing A]
   rw [hpoint]
   -- `mem_points_iff` evaluates the represented point as an algebra hom, whereas `hpoint`
   -- retains the `WithConv` and bialgebra-hom wrappers around that same evaluation.
-  change q.ofConv ((GeneralLinear.typeAGraphCoordinateIso r).hom.hom x) = 0
+  change q.ofConv ((GeneralLinear.typeAGraphCoordinateIso ℤ r).hom.hom x) = 0
   apply hg
   apply HopfIdeal.mem_comapOfSurjective.mp
   rw [definingIdeal_comap_ambientGraphCoordinateIso]
