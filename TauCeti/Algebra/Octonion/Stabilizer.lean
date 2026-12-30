@@ -13,6 +13,7 @@ import Mathlib.GroupTheory.GroupAction.SubMulAction.OfFixingSubgroup
 import Mathlib.Tactic.FinCases
 import TauCeti.LinearAlgebra.Matrix.CrossProduct
 import TauCeti.Data.ZMod.Two
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # The stabilizers of the split quadratic subalgebra of `𝕆`
@@ -53,6 +54,12 @@ nontrivial. The restriction of `graphAut` to `R × R` is its conjugation `(a, b)
 
 * `TauCeti.Octonion.mem_range_specialLinearAut_iff`: an automorphism lies in the long-root `SL₃`
   exactly when it fixes `⟨1, 0, 0, 0⟩`.
+* `TauCeti.Octonion.mem_of_map_diagIdempotent_eq`: membership in a subgroup containing SL₃
+  depends only on the image of the first diagonal idempotent.
+* `TauCeti.Octonion.upperAut_mem_and_lowerAut_mem_of_single`: given SL₃, the coordinate
+  subgroups generate both vector families.
+* `TauCeti.Octonion.lowerAut_mem_of_forall_upperAut`: together with SL₃, the upper family
+  generates all lower vector automorphisms.
 * `TauCeti.Octonion.range_specialLinearAut_eq_stabilizer_diag`: it is also the stabilizer of
   `⟨c, d, 0, 0⟩` whenever `c - d` is a unit.
 * `TauCeti.Octonion.range_specialLinearAut_eq_fixingSubgroup`: the long-root `SL₃` is the
@@ -221,6 +228,92 @@ theorem range_specialLinearAut_eq_stabilizer_diagIdempotent :
   ext g
   rw [mem_range_specialLinearAut_iff, MulAction.mem_stabilizer_iff, Subgroup.smul_def,
     LinearEquiv.smul_def]
+
+/-- In a subgroup containing the long-root SL₃, membership of an automorphism depends only
+on the image of the first diagonal idempotent. -/
+theorem mem_of_map_diagIdempotent_eq {H : Subgroup (automorphismGroup R (Octonion R))}
+    (hs : (specialLinearAut (R := R)).range ≤ H)
+    {g k : automorphismGroup R (Octonion R)} (hg : g ∈ H)
+    (he : (g : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩ =
+      (k : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩) : k ∈ H := by
+  apply (H.mul_mem_cancel_left (H.inv_mem hg)).mp
+  rw [range_specialLinearAut_eq_stabilizer_diagIdempotent] at hs
+  apply hs
+  rw [← TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer]
+  simpa only [Subgroup.smul_def, LinearEquiv.smul_def] using he
+
+section Generation
+
+variable {H : Subgroup (automorphismGroup R (Octonion R))}
+
+/-- Vector parameters can be added in both families if the cross term is available in both.
+The products agree on the diagonal idempotent after correcting the opposite entry. -/
+private theorem vector_mem_add (hs : (specialLinearAut (R := R)).range ≤ H)
+    {u v : Fin 3 → R} (hu : upperAut u ∈ H ∧ lowerAut u ∈ H)
+    (hv : upperAut v ∈ H ∧ lowerAut v ∈ H)
+    (hc : upperAut (u ⨯₃ v) ∈ H ∧ lowerAut (u ⨯₃ v) ∈ H) :
+    upperAut (u + v) ∈ H ∧ lowerAut (u + v) ∈ H := by
+  have hd : (u ⨯₃ v) ⬝ᵥ (u + v) = 0 := by
+    rw [dotProduct_comm, add_dotProduct, dot_self_cross, dot_cross_self, add_zero]
+  constructor
+  · apply (H.mul_mem_cancel_left hc.2).mp
+    apply mem_of_map_diagIdempotent_eq hs (H.mul_mem hu.1 hv.1)
+    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp [hd, add_comm]
+  · apply (H.mul_mem_cancel_left hc.1).mp
+    apply mem_of_map_diagIdempotent_eq hs (H.mul_mem hu.2 hv.2)
+    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp [hd, add_comm]
+
+/-- In a subgroup containing SL₃, membership of both vector families on the coordinate
+axes implies membership for every vector. -/
+theorem upperAut_mem_and_lowerAut_mem_of_single
+    (hs : (specialLinearAut (R := R)).range ≤ H)
+    (h : ∀ (i : Fin 3) (a : R), upperAut (Pi.single i a) ∈ H ∧ lowerAut (Pi.single i a) ∈ H)
+    (u : Fin 3 → R) : upperAut u ∈ H ∧ lowerAut u ∈ H := by
+  -- Crossing two vectors in the first coordinate plane only needs the third root pair.
+  have plane (a b : R) :
+      upperAut ![a, b, 0] ∈ H ∧ lowerAut ![a, b, 0] ∈ H := by
+    have hab : ![a, b, 0] = Pi.single 0 a + Pi.single 1 b := by
+      ext i
+      fin_cases i <;> simp
+    rw [hab]
+    apply vector_mem_add hs (h _ _) (h _ _)
+    have hc : (Pi.single 0 a : Fin 3 → R) ⨯₃ Pi.single 1 b = Pi.single 2 (a * b) := by
+      ext i
+      fin_cases i <;> simp [cross_apply]
+    rw [hc]
+    exact h _ _
+  have hu : u = ![u 0, u 1, 0] + Pi.single 2 (u 2) := by
+    ext i
+    fin_cases i <;> simp
+  rw [hu]
+  apply vector_mem_add hs (plane _ _) (h _ _)
+  have hc : ![u 0, u 1, 0] ⨯₃ Pi.single 2 (u 2) = ![u 1 * u 2, -(u 0 * u 2), 0] := by
+    simp [cross_apply]
+  rw [hc]
+  exact plane _ _
+
+/-- A subgroup containing the long-root SL₃ and every upper vector automorphism also
+contains every lower vector automorphism. -/
+theorem lowerAut_mem_of_forall_upperAut (hs : (specialLinearAut (R := R)).range ≤ H)
+    (hu : ∀ u, upperAut u ∈ H) (t : Fin 3 → R) : lowerAut t ∈ H := by
+  -- Two upper factors produce the lower cross term modulo the stabilizer.
+  have cross (u v : Fin 3 → R) : lowerAut (u ⨯₃ v) ∈ H := by
+    apply (H.mul_mem_cancel_left (hu (u + v))).mp
+    apply mem_of_map_diagIdempotent_eq hs (H.mul_mem (hu u) (hu v))
+    have hd : (u + v) ⬝ᵥ u ⨯₃ v = 0 := by
+      rw [add_dotProduct, dot_self_cross, dot_cross_self, add_zero]
+    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp [hd, add_comm]
+  refine (upperAut_mem_and_lowerAut_mem_of_single hs (fun i a => ⟨hu _, ?_⟩) t).2
+  have hsingle : ∃ u v : Fin 3 → R, u ⨯₃ v = Pi.single i a := by
+    fin_cases i
+    · exact ⟨![0, a, 0], ![0, 0, 1], by ext j; fin_cases j <;> simp [cross_apply]⟩
+    · exact ⟨![0, 0, a], ![1, 0, 0], by ext j; fin_cases j <;> simp [cross_apply]⟩
+    · exact ⟨![a, 0, 0], ![0, 1, 0], by ext j; fin_cases j <;> simp [cross_apply]⟩
+  obtain ⟨u, v, huv⟩ := hsingle
+  rw [← huv]
+  exact cross u v
+
+end Generation
 
 /-- **The long-root `SL₃` is the stabilizer of every regular diagonal element**: when `c - d` is a
 unit, an automorphism of `𝕆` fixes `⟨c, d, 0, 0⟩ = (c - d) • ⟨1, 0, 0, 0⟩ + d • 1` exactly when it

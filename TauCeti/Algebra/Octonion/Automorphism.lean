@@ -306,10 +306,8 @@ private theorem specialLinearEquiv_mem_automorphismGroup (A : SpecialLinearGroup
     rw [mulVec_cross_mulVec, A.adjugate_transpose_adjugate_transpose]
   refine mem_automorphismGroup_iff_map_mul.2 fun x y => ?_
   refine Octonion.ext ?_ ?_ ?_ ?_
-  · simp [specialLinearEquiv, A.mulVec_dotProduct_adjugate_transpose_mulVec]
-  · simp only [specialLinearEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, mul_b]
-    rw [dotProduct_comm (_ *ᵥ x.w),
-      A.mulVec_dotProduct_adjugate_transpose_mulVec, dotProduct_comm]
+  · simp [specialLinearEquiv]
+  · simp [specialLinearEquiv]
   · simp [specialLinearEquiv, M, hcross, mulVec_sub, mulVec_add, mulVec_smul]
   · simp [specialLinearEquiv, mulVec_cross_mulVec, mulVec_add, mulVec_smul]
 
@@ -595,18 +593,14 @@ theorem specialLinearAut_mul_upperAut :
     specialLinearAut A * upperAut u = upperAut (A.val *ᵥ u) * specialLinearAut A := by
   refine Subtype.ext (LinearEquiv.ext fun x => ?_)
   refine Octonion.ext ?_ ?_ ?_ ?_ <;>
-    simp [A.mulVec_dotProduct_adjugate_transpose_mulVec, mulVec_add, mulVec_sub, mulVec_smul,
-      mulVec_cross_mulVec]
+    simp [mulVec_add, mulVec_sub, mulVec_smul, mulVec_cross_mulVec]
 
 /-- Conjugation by the long-root SL₃ acts on lower parameters by the dual action. -/
 theorem specialLinearAut_mul_lowerAut :
     specialLinearAut A * lowerAut u = lowerAut (A.val.adjugateᵀ *ᵥ u) * specialLinearAut A := by
   refine Subtype.ext (LinearEquiv.ext fun x => ?_)
-  have hd : A.val.adjugateᵀ *ᵥ u ⬝ᵥ A.val *ᵥ x.v = u ⬝ᵥ x.v := by
-    rw [dotProduct_comm, A.mulVec_dotProduct_adjugate_transpose_mulVec, dotProduct_comm]
   refine Octonion.ext ?_ ?_ ?_ ?_ <;>
-    simp [hd, mulVec_add, mulVec_sub, mulVec_smul, mulVec_cross_mulVec,
-      A.adjugate_transpose_adjugate_transpose]
+    simp [mulVec_add, mulVec_sub, mulVec_smul, mulVec_cross_mulVec]
 
 end Conjugation
 

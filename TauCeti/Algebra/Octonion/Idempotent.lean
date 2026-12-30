@@ -40,8 +40,8 @@ representation is a conjugate of `SL₃(ℂ)`.
 
 ## Main results
 
-* `TauCeti.Octonion.eq_top_of_specialLinearAut_of_forall_upperAut_of_forall_lowerAut`:
-  the long-root SL₃ together with the two vector families generates the automorphism group
+* `TauCeti.Octonion.eq_top_of_specialLinearAut_of_forall_upperAut`:
+  the long-root SL₃ together with the upper vector family generates the automorphism group
   over a local ring.
 * `TauCeti.Octonion.trace_eq_one_of_isIdempotentElem`: over a ring without zero divisors an
   idempotent other than `0` and `1` has trace one.
@@ -202,25 +202,13 @@ theorem orbit_diagIdempotent [IsLocalRing R] :
   refine ⟨congrArg _ ?_, by simp [trace_map_of_mem_automorphismGroup g.property]⟩
   ext <;> simp
 
-/-- In a subgroup containing the long-root SL₃, membership of an automorphism depends only
-on the image of the first diagonal idempotent. -/
-theorem mem_of_map_diagIdempotent_eq {H : Subgroup (automorphismGroup R (Octonion R))}
-    (hs : (specialLinearAut (R := R)).range ≤ H)
-    {g k : automorphismGroup R (Octonion R)} (hg : g ∈ H)
-    (he : (g : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩ =
-      (k : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩) : k ∈ H := by
-  apply (H.mul_mem_cancel_left (H.inv_mem hg)).mp
-  rw [range_specialLinearAut_eq_stabilizer_diagIdempotent] at hs
-  apply hs
-  rw [← TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer]
-  simpa only [Subgroup.smul_def, LinearEquiv.smul_def] using he
-
-/-- Over a local ring the long-root SL₃ and the upper and lower vector automorphisms
+/-- Over a local ring the long-root SL₃ and the upper vector automorphisms
 generate the full automorphism group of the split octonions. -/
-theorem eq_top_of_specialLinearAut_of_forall_upperAut_of_forall_lowerAut [IsLocalRing R]
+theorem eq_top_of_specialLinearAut_of_forall_upperAut [IsLocalRing R]
     {H : Subgroup (automorphismGroup R (Octonion R))}
     (hs : (specialLinearAut (R := R)).range ≤ H)
-    (hu : ∀ u, upperAut u ∈ H) (hl : ∀ t, lowerAut t ∈ H) : H = ⊤ := by
+    (hu : ∀ u, upperAut u ∈ H) : H = ⊤ := by
+  have hl := lowerAut_mem_of_forall_upperAut hs hu
   let e : Octonion R := ⟨1, 0, 0, 0⟩
   rw [range_specialLinearAut_eq_stabilizer_diagIdempotent] at hs
   refine Subgroup.eq_top_of_stabilizer_le (x := e) hs fun g ↦ ?_

@@ -164,83 +164,26 @@ section Generation
 
 variable {K : Type*} [Field K] {H : Subgroup (automorphismGroup K (Octonion K))}
 
-/-- Over a field, adjoining one nonzero upper and one nonzero lower vector automorphism
+/-- Over a field, adjoining one nonzero upper vector automorphism
 to the long-root SL₃ generates the full automorphism group. -/
-theorem eq_top_of_specialLinearAut_of_upperAut_of_lowerAut
+theorem eq_top_of_specialLinearAut_of_upperAut
     (hs : (specialLinearAut (R := K)).range ≤ H)
-    {u t : Fin 3 → K} (hu : u ≠ 0) (ht : t ≠ 0)
-    (huH : upperAut u ∈ H) (htH : lowerAut t ∈ H) : H = ⊤ := by
+    {u : Fin 3 → K} (hu : u ≠ 0) (huH : upperAut u ∈ H) : H = ⊤ := by
   have hA (A : SpecialLinearGroup (Fin 3) K) : specialLinearAut A ∈ H :=
     hs ⟨A, rfl⟩
-  apply eq_top_of_specialLinearAut_of_forall_upperAut_of_forall_lowerAut hs
-  · intro v
-    by_cases hv : v = 0
-    · simp [hv]
-    obtain ⟨A, hAv⟩ := exists_specialLinearGroup_smul_eq_of_ne_zero (by simp) hu hv
-    rw [SpecialLinearGroup.smul_def, smul_eq_mulVec] at hAv
-    apply (H.mul_mem_cancel_right (hA A)).mp
-    rw [← hAv, ← specialLinearAut_mul_upperAut]
-    exact H.mul_mem (hA A) huH
-  · intro w
-    by_cases hw : w = 0
-    · simp [hw]
-    obtain ⟨B, hBw⟩ := exists_specialLinearGroup_smul_eq_of_ne_zero (by simp) ht hw
-    rw [SpecialLinearGroup.smul_def, smul_eq_mulVec] at hBw
-    -- Choose the inverse transpose so its dual action is B.
-    let A := B.transpose⁻¹
-    have hAB : A.val.adjugateᵀ = B.val := by
-      rw [← SpecialLinearGroup.coe_inv]
-      simp [A, SpecialLinearGroup.coe_transpose]
-    apply (H.mul_mem_cancel_right (hA A)).mp
-    rw [← hBw, ← hAB, ← specialLinearAut_mul_lowerAut]
-    exact H.mul_mem (hA A) htH
+  apply eq_top_of_specialLinearAut_of_forall_upperAut hs
+  intro v
+  by_cases hv : v = 0
+  · simp [hv]
+  obtain ⟨A, hAv⟩ := exists_specialLinearGroup_smul_eq_of_ne_zero (by simp) hu hv
+  rw [SpecialLinearGroup.smul_def, smul_eq_mulVec] at hAv
+  apply (H.mul_mem_cancel_right (hA A)).mp
+  rw [← hAv, ← specialLinearAut_mul_upperAut]
+  exact H.mul_mem (hA A) huH
 
 end Generation
 
 variable {H : Subgroup (automorphismGroup R (Octonion R))}
-
--- The two products agree on the diagonal idempotent after correcting the cross term
--- in the opposite entry. Their quotient therefore belongs to the long-root SL₃.
-private theorem vector_mem_add (hs : (specialLinearAut (R := R)).range ≤ H)
-    {u v : Fin 3 → R} (hu : upperAut u ∈ H ∧ lowerAut u ∈ H)
-    (hv : upperAut v ∈ H ∧ lowerAut v ∈ H)
-    (hc : upperAut (u ⨯₃ v) ∈ H ∧ lowerAut (u ⨯₃ v) ∈ H) :
-    upperAut (u + v) ∈ H ∧ lowerAut (u + v) ∈ H := by
-  have hd : (u ⨯₃ v) ⬝ᵥ (u + v) = 0 := by
-    rw [dotProduct_comm, add_dotProduct, dot_self_cross, dot_cross_self, add_zero]
-  constructor
-  · apply (H.mul_mem_cancel_left hc.2).mp
-    apply mem_of_map_diagIdempotent_eq hs (H.mul_mem hu.1 hv.1)
-    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp [hd, add_comm]
-  · apply (H.mul_mem_cancel_left hc.1).mp
-    apply mem_of_map_diagIdempotent_eq hs (H.mul_mem hu.2 hv.2)
-    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp [hd, add_comm]
-
-private theorem vector_mem_of_single (hs : (specialLinearAut (R := R)).range ≤ H)
-    (h : ∀ (i : Fin 3) (a : R), upperAut (Pi.single i a) ∈ H ∧ lowerAut (Pi.single i a) ∈ H)
-    (u : Fin 3 → R) : upperAut u ∈ H ∧ lowerAut u ∈ H := by
-  -- Crossing two vectors in the first coordinate plane only needs the third root pair.
-  have plane (a b : R) :
-      upperAut ![a, b, 0] ∈ H ∧ lowerAut ![a, b, 0] ∈ H := by
-    have hab : ![a, b, 0] = Pi.single 0 a + Pi.single 1 b := by
-      ext i
-      fin_cases i <;> simp
-    rw [hab]
-    apply vector_mem_add hs (h _ _) (h _ _)
-    have hc : (Pi.single 0 a : Fin 3 → R) ⨯₃ Pi.single 1 b = Pi.single 2 (a * b) := by
-      ext i
-      fin_cases i <;> simp [cross_apply]
-    rw [hc]
-    exact h _ _
-  have hu : u = ![u 0, u 1, 0] + Pi.single 2 (u 2) := by
-    ext i
-    fin_cases i <;> simp
-  rw [hu]
-  apply vector_mem_add hs (plane _ _) (h _ _)
-  have hc : ![u 0, u 1, 0] ⨯₃ Pi.single 2 (u 2) = ![u 1 * u 2, -(u 0 * u 2), 0] := by
-    simp [cross_apply]
-  rw [hc]
-  exact plane _ _
 
 /-- Over local rings in which three is a unit, the six short root groups alone
 generate the full automorphism group of the split octonions. -/
@@ -259,10 +202,10 @@ theorem eq_top_of_upperRootHom_of_lowerRootHom [IsLocalRing R] (h3 : IsUnit (3 :
       rw [mul_one, ← mul_assoc, h3.neg.mul_val_inv, one_mul]
     rw [← hc, ← commutatorElement_upperRootHom_lowerRootHom hij]
     exact H.commutator_le_self (Subgroup.commutator_mem_commutator (hU _ _) (hL _ _))
-  have hv := vector_mem_of_single hs fun i a => by
+  have hv := upperAut_mem_and_lowerAut_mem_of_single hs fun i a => by
     simpa only [upperRootHom_apply, lowerRootHom_apply, toAdd_ofAdd] using
       And.intro (hU i a) (hL i a)
-  exact eq_top_of_specialLinearAut_of_forall_upperAut_of_forall_lowerAut hs
-    (fun u => (hv u).1) (fun u => (hv u).2)
+  exact eq_top_of_specialLinearAut_of_forall_upperAut hs
+    (fun u => (hv u).1)
 
 end TauCeti.Octonion
