@@ -368,6 +368,9 @@ theorem isIso_derivedBidual_app_singleFunctor_iff (ω : DerivedCategory (ModuleC
       Qh.obj ((HomotopyCategory.quotient _ _).obj (𝟙_ (CochainComplex (ModuleCat.{u} A) ℤ))) :=
     (singleFunctorIsoCompQ (ModuleCat.{u} A) 0).app (ModuleCat.of A A) ≪≫
       (quotientCompQhIso (ModuleCat.{u} A)).symm.app _ ≪≫
+        -- After the rewrite, `rfl` identifies `CochainComplex.singleFunctor _ 0` with
+        -- `HomologicalComplex.single _ _ 0`, and `ModuleCat.of A A` with the unit
+        -- `𝟙_ (ModuleCat A)`, both by definition.
         eqToIso (by rw [HomologicalComplex.tensorUnit_eq_single, Functor.comp_obj]; rfl)
   rw [NatTrans.isIso_app_iff_of_iso _ e, isIso_derivedBidual_app_Qh_iff,
     ← quasiIso_iff_comp_right _ (linearHomComplexPrecomp A

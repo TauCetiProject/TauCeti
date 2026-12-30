@@ -16,9 +16,9 @@ derived category represented by a cochain complex `K` with the cohomology of `K`
 (`DerivedCategory.homologyFunctorFactors`). This file gives the same identification for the object
 `Qh(K)`, the image of the class of `K` in the homotopy category
 (`DerivedCategory.homologyQhIso`), naturally in `K`
-(`DerivedCategory.homologyQhIso_hom_naturality`). For a single complex `X[n]`, the
-identification of `Hⁿ(X[n])` with `X` through `Qh` is Mathlib's identification of the cohomology
-of a single complex
+(`DerivedCategory.homologyQhIso_hom_naturality`). For the single complex with `X` in degree `n`,
+the identification of its cohomology in degree `n` with `X` through `Qh` is Mathlib's
+identification of the cohomology of a single complex
 (`DerivedCategory.singleFunctorCompHomologyFunctorIso_inv_app_comp_homologyQhIso_hom_app`).
 -/
 
@@ -64,10 +64,10 @@ theorem homologyQhIso_hom_naturality {K L : CochainComplex C ℤ} (f : K ⟶ L) 
       (homologyQhIso C n).hom.app K ≫ HomologicalComplex.homologyMap f n :=
   (homologyQhIso C n).hom.naturality f
 
-/-- For the single complex `X[n]`, Mathlib's identification of `X` with the cohomology in degree `n`
-of `X[n]` in the derived category, followed by the identification `homologyQhIso` with the
-cohomology of the complex `X[n]`, is the identification of `X` with the cohomology of the single
-complex. -/
+/-- For the single complex with `X` in degree `n`, Mathlib's identification of `X` with its
+cohomology in degree `n` in the derived category, followed by the identification `homologyQhIso`
+with the cohomology of the complex itself, is the identification of `X` with the cohomology of the
+single complex. -/
 theorem singleFunctorCompHomologyFunctorIso_inv_app_comp_homologyQhIso_hom_app (n : ℤ) (X : C) :
     (singleFunctorCompHomologyFunctorIso C n).inv.app X ≫
         (homologyFunctor C n).map ((singleFunctorIsoCompQ C n).hom.app X ≫

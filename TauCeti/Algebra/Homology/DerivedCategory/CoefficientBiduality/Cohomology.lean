@@ -27,7 +27,7 @@ with finite cohomology, even when their cohomology modules are not projective.
 
 `derivedCoefficientDualHomologyEquiv` descends the Kronecker equivalence on cochain
 complexes to the derived category. The bound equivalences for objects with reflexive cohomology
-use the existing derived biduality map; no finite Tor dimension is required.
+use the biduality map `TauCeti.derivedBidual` at `R[0]`; no finite Tor dimension is required.
 
 ## References
 

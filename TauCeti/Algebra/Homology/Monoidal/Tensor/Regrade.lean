@@ -1165,6 +1165,8 @@ theorem restrictionMap_evaluation_coevaluation (n : ℤ) {X Y : ChainComplex C �
             (regradeIsoOfEq (add_zero n) X).hom := by
     have h' := regradeTensorHom_right_unitality n 0 X
     rw [mul_zero, Int.negOnePow_zero, one_smul, regradeSingleRightUnitor_zero] at h'
+    -- `h'` is stated for the single complex `(single C (down ℤ) 0).obj (𝟙_ C)`, which is the unit
+    -- `𝟙_ (ChainComplex C ℤ)` by definition (`HomologicalComplex.tensorUnit_eq_single`).
     exact h'
   have hlam : (λ_ (X.restriction (embeddingUpIntDownIntSub n))).hom =
       (regradeSingleIso 0 (𝟙_ C)).inv ▷ X.restriction (embeddingUpIntDownIntSub n) ≫
@@ -1173,6 +1175,8 @@ theorem restrictionMap_evaluation_coevaluation (n : ℤ) {X Y : ChainComplex C �
             (regradeIsoOfEq (zero_add n) X).hom := by
     have h' := regradeTensorHom_left_unitality 0 n X
     rw [regradeSingleLeftUnitor_zero] at h'
+    -- `h'` is stated for the single complex `(single C (down ℤ) 0).obj (𝟙_ C)`, which is the unit
+    -- `𝟙_ (ChainComplex C ℤ)` by definition (`HomologicalComplex.tensorUnit_eq_single`).
     exact h'
   rw [hrho, hlam]
   simp only [whiskerLeft_comp, comp_whiskerRight, Category.assoc]

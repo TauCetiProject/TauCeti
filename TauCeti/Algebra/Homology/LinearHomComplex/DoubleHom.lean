@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Homology.LinearHomComplex.Bidual
 public import TauCeti.Algebra.Homology.LinearHomComplex.Composition
 public import TauCeti.Algebra.Homology.LinearHomComplex.Curry
 public import TauCeti.Algebra.Homology.LinearHomComplex.DualTensor
+public import TauCeti.Algebra.Homology.LinearHomComplex.Homotopy
+public import Mathlib.Algebra.Homology.QuasiIso
 
 import TauCeti.Algebra.Homology.ComplexShape.Signs
 import TauCeti.Algebra.Homology.ModuleCat.Tensor.Basic
@@ -26,7 +28,9 @@ tensor–Hom adjunction `TauCeti.tensorRightLinearHomComplexAdjunction`. Since b
 complexes, so is the signed evaluation; the unsigned evaluation is not.
 
 The signed evaluation is natural in `K` (`TauCeti.linearHomComplexEval_naturality`) and dinatural
-in `M` (`TauCeti.linearHomComplexEval_comp_linearHomComplexPostcomp`). On the tensor unit `R[0]`,
+in `M` (`TauCeti.linearHomComplexEval_comp_linearHomComplexPostcomp`). Hence whether it is a
+quasi-isomorphism does not change when `M` is replaced by a homotopy equivalent complex
+(`TauCeti.quasiIso_linearHomComplexEval_iff_of_isIso`). On the tensor unit `R[0]`,
 after identifying `Hom(R[0], M)` with `M`, it is the identity cochain of `M`
 (`TauCeti.linearHomComplexEval_tensorUnit_comp`): the homothety map `R[0] ⟶ Hom(M, M)`,
 `TauCeti.linearHomComplexUnit`.
@@ -135,6 +139,33 @@ theorem linearHomComplexEval_comp_linearHomComplexPostcomp
   rw [linearHomComplexPostcomp_f_apply, Cochain.comp_zero_cochain_v, Cochain.ofHom_v,
     ModuleCat.hom_comp, LinearMap.comp_apply, Units.smul_def, Units.smul_def, map_zsmul]
 
+/-- **The signed evaluation into homotopy equivalent targets.** If `g : M ⟶ M'` is a homotopy
+equivalence, then the signed evaluation `K ⟶ Hom(Hom(K, M), M)` is a quasi-isomorphism exactly
+when `K ⟶ Hom(Hom(K, M'), M')` is. So this condition depends on the target only up to homotopy
+equivalence. -/
+theorem quasiIso_linearHomComplexEval_iff_of_isIso {M M' : CochainComplex (ModuleCat.{v} R) ℤ}
+    (g : M ⟶ M') [IsIso ((HomotopyCategory.quotient _ (ComplexShape.up ℤ)).map g)]
+    (K : CochainComplex (ModuleCat.{v} R) ℤ) :
+    QuasiIso (linearHomComplexEval K M) ↔ QuasiIso (linearHomComplexEval K M') := by
+  -- By dinaturality, the two evaluations differ by postcomposition with `g` and precomposition
+  -- with postcomposition by `g`, which are homotopy equivalences.
+  have : QuasiIso (linearHomComplexPostcomp R (linearHomComplex R K M) g) :=
+    homotopyEquivalences_le_quasiIso _ _ _
+      ((HomologicalComplex.isIso_quotient_map_iff_homotopyEquivalences _).1 (by
+        rw [← linearHomComplexHomotopyFunctor_obj_map]
+        exact Functor.map_isIso _ _))
+  have : IsIso ((HomotopyCategory.quotient _ (ComplexShape.up ℤ)).map
+      (linearHomComplexPostcomp R K g)) := by
+    rw [← linearHomComplexHomotopyFunctor_obj_map]
+    exact Functor.map_isIso _ _
+  have : QuasiIso (linearHomComplexPrecomp R (linearHomComplexPostcomp R K g) M') :=
+    homotopyEquivalences_le_quasiIso _ _ _
+      ((HomologicalComplex.isIso_quotient_map_iff_homotopyEquivalences _).1 (by
+        rw [← linearHomComplexHomotopyFunctor_map_app]
+        exact NatIso.isIso_app_of_isIso _ _))
+  rw [← quasiIso_iff_comp_right _ (linearHomComplexPostcomp R _ g),
+    linearHomComplexEval_comp_linearHomComplexPostcomp, quasiIso_iff_comp_right]
+
 /-- **The signed evaluation into `R[0]` is the bidual map.** For `M = R[0]`, the signed evaluation
 `K ⟶ Hom(Hom(K, R[0]), R[0])` is the chain-compatible bidual map `K ⟶ K∨∨` of
 `CochainComplex.bidualHom`, with sign `(-1)^(p (-p)) = (-1)^p` in degree `p`. -/
@@ -169,6 +200,9 @@ theorem linearHomComplexEval_tensorUnit_comp :
     linearHomComplexEval (𝟙_ (CochainComplex (ModuleCat.{v} R) ℤ)) M ≫
         linearHomComplexPrecomp R (linearHomComplexFromTensorUnitIso R M).inv M =
       linearHomComplexUnit R M := by
+  -- `𝟙_` is `R[0]`, the unit `𝟙_ (ModuleCat R)` in degree `0`, by definition
+  -- (`HomologicalComplex.tensorUnit_eq_single`), so maps out of it are determined in degree `0` by
+  -- their value at `1`.
   refine HomologicalComplex.from_single_hom_ext ?_
   refine (cancel_epi (HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0
     (𝟙_ (ModuleCat.{v} R))).inv).1 ?_

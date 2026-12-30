@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.DerivedCategory.DerivedHom
-public import TauCeti.Algebra.Homology.DerivedCategory.Localization
 public import TauCeti.Algebra.Homology.LinearHomComplex.DoubleHom
 public import TauCeti.Algebra.Homology.ModuleCat.KInjective
+public import TauCeti.CategoryTheory.Localization.Bidual
 
 /-!
 # The derived biduality map
@@ -30,14 +30,14 @@ For every cochain complex `K`, the duality functor is computed by the Hom comple
 with no resolution of `K`. The signed evaluation `K ⟶ Hom(Hom(K, I), I)` of
 `TauCeti.linearHomComplexEval` is a natural transformation on the homotopy category, and the
 biduality map is its descent along the localization `D(A)` of the homotopy category at the
-quasi-isomorphisms (`TauCeti.liftBidual`). On a cochain model the biduality map is the signed
-evaluation (`TauCeti.derivedBidual_app_Qh`), so it is invertible exactly when the signed evaluation
-is a quasi-isomorphism (`TauCeti.isIso_derivedBidual_app_Qh_iff`). Since the signed evaluation is
-dinatural in its target, this condition does not depend on the K-injective model of `ω`: it may be
-checked for any complex homotopy equivalent to `I`
-(`TauCeti.quasiIso_linearHomComplexEval_iff_of_isIso`). For `ω = A[0]` over a self-injective ring,
-this gives the criterion of `TauCeti.isIso_derivedBidual_coefficient_app_Qh_iff` in terms of the
-linear dual complex.
+quasi-isomorphisms (`TauCeti.liftBidual`, which holds for any localization). On a cochain model
+the biduality map is the signed evaluation (`TauCeti.derivedBidual_app_Qh`), so it is invertible
+exactly when the signed evaluation is a quasi-isomorphism
+(`TauCeti.isIso_derivedBidual_app_Qh_iff`). Since the signed evaluation is dinatural in its
+target, this condition does not depend on the K-injective model of `ω`: it may be checked for any
+complex homotopy equivalent to `I` (`TauCeti.quasiIso_linearHomComplexEval_iff_of_isIso`). For
+`ω = A[0]` over a self-injective ring, this gives the criterion of
+`TauCeti.isIso_derivedBidual_coefficient_app_Qh_iff` in terms of the linear dual complex.
 
 ## References
 
@@ -61,31 +61,6 @@ local notation "C" => ModuleCat A
 local notation "D" => DerivedCategory C
 local notation "H" => HomotopyCategory C (ComplexShape.up ℤ)
 local notation "q" => HomotopyCategory.quotient C (ComplexShape.up ℤ)
-
-omit [HasDerivedCategory.{w} (ModuleCat.{u} A)] in
-/-- **The signed evaluation into homotopy equivalent targets.** If `g : M ⟶ M'` is a homotopy
-equivalence, then the signed evaluation `K ⟶ Hom(Hom(K, M), M)` is a quasi-isomorphism exactly
-when `K ⟶ Hom(Hom(K, M'), M')` is: by dinaturality
-(`TauCeti.linearHomComplexEval_comp_linearHomComplexPostcomp`) the two differ by postcomposition
-and precomposition with homotopy equivalences. -/
-theorem quasiIso_linearHomComplexEval_iff_of_isIso {M M' : CochainComplex C ℤ} (g : M ⟶ M')
-    [IsIso ((q).map g)] (K : CochainComplex C ℤ) :
-    QuasiIso (linearHomComplexEval K M) ↔ QuasiIso (linearHomComplexEval K M') := by
-  have : IsIso ((q).map (linearHomComplexPostcomp A K g)) := by
-    rw [← linearHomComplexHomotopyFunctor_obj_map]
-    exact Functor.map_isIso _ _
-  have : QuasiIso (linearHomComplexPostcomp A (CochainComplex.linearHomComplex A K M) g) :=
-    homotopyEquivalences_le_quasiIso _ _ _
-      ((HomologicalComplex.isIso_quotient_map_iff_homotopyEquivalences _).1 (by
-        rw [← linearHomComplexHomotopyFunctor_obj_map]
-        exact Functor.map_isIso _ _))
-  have : QuasiIso (linearHomComplexPrecomp A (linearHomComplexPostcomp A K g) M') :=
-    homotopyEquivalences_le_quasiIso _ _ _
-      ((HomologicalComplex.isIso_quotient_map_iff_homotopyEquivalences _).1 (by
-        rw [← linearHomComplexHomotopyFunctor_map_app]
-        exact NatIso.isIso_app_of_isIso _ _))
-  rw [← quasiIso_iff_comp_right _ (linearHomComplexPostcomp A _ g),
-    linearHomComplexEval_comp_linearHomComplexPostcomp, quasiIso_iff_comp_right]
 
 variable (ω : DerivedCategory (ModuleCat.{u} A))
 
@@ -123,6 +98,8 @@ of the K-injective replacement. -/
 private def homotopyDualComparison : (Qh : H ⥤ D).op ⋙ G ≅ F ⋙ Qh :=
   NatIso.ofComponents
     (fun K ↦
+      -- An object of the homotopy category is by definition the class `(q).obj K.unop.as` of its
+      -- underlying complex, so the instance for that class applies to `K.unop`.
       have : IsIso (derivedHomPrecompUnit A ((q).obj K.unop.as) ω) := inferInstance
       @asIso _ _ _ _ (derivedHomPrecompUnit A K.unop ω) this)
     (fun f ↦ derivedHomPrecompUnit_naturality_left A f.unop ω)
@@ -152,6 +129,8 @@ precomposition. -/
 theorem derivedDualQhObjIso_hom_naturality {K L : CochainComplex C ℤ} (f : K ⟶ L) :
     (G).map (Qh.map ((q).map f)).op ≫ (derivedDualQhObjIso A ω K).hom =
       (derivedDualQhObjIso A ω L).hom ≫ Qh.map ((q).map (linearHomComplexPrecomp A f Iω)) := by
+  -- `derivedDualQhObjIso` is a component of `homotopyDualComparison`, and `homotopyDual` at
+  -- `(q).obj K` is the class of `Hom(K, I)`, so this is the naturality square of the comparison.
   simpa only [derivedDualQhObjIso, Iso.app_hom, Functor.comp_obj, Functor.comp_map,
     Functor.op_map, Quiver.Hom.unop_op, homotopyDual, Functor.flip_obj_map,
     linearHomComplexHomotopyFunctor_map_app] using!
@@ -172,7 +151,7 @@ private def homotopyBidual : Qh ⟶ (F).rightOp ⋙ (F ⋙ Qh) where
 model `K` it is the signed evaluation `K ⟶ Hom(Hom(K, I), I)` into the K-injective replacement
 `I` of `ω` (`TauCeti.derivedBidual_app_Qh`). -/
 def derivedBidual : 𝟭 D ⟶ (G).rightOp ⋙ G :=
-  liftBidual (homotopyDualComparison A ω) (homotopyBidual A ω)
+  liftBidual (HomotopyCategory.quasiIso C _) (homotopyDualComparison A ω) (homotopyBidual A ω)
 
 /-- **The biduality map on a cochain model.** For a cochain complex `K`, under the
 identifications of `RHom_A(K, ω)` with `Hom(K, I)` and of `RHom_A(Hom(K, I), ω)` with
@@ -184,13 +163,17 @@ theorem derivedBidual_app_Qh (K : CochainComplex C ℤ) :
       (G).map (derivedDualQhObjIso A ω K).inv.op ≫
       (derivedDualQhObjIso A ω (CochainComplex.linearHomComplex A K Iω)).hom =
       Qh.map ((q).map (linearHomComplexEval K Iω)) :=
-  liftBidual_app_Qh (homotopyDualComparison A ω) (homotopyBidual A ω) ((q).obj K)
+  -- `derivedDualQhObjIso` is a component of `homotopyDualComparison`, and `homotopyDual` at
+  -- `(q).obj K` is the class of `Hom(K, I)`, so this is the descent formula of `liftBidual`.
+  liftBidual_app_obj _ (homotopyDualComparison A ω) (homotopyBidual A ω) ((q).obj K)
 
 /-- On a cochain model `K`, the biduality map is invertible exactly when the signed evaluation
 `K ⟶ Hom(Hom(K, I), I)` into the K-injective replacement `I` of `ω` is a quasi-isomorphism. -/
 theorem isIso_derivedBidual_app_Qh_iff (K : CochainComplex C ℤ) :
     IsIso ((derivedBidual A ω).app (Qh.obj ((q).obj K))) ↔
       QuasiIso (linearHomComplexEval K Iω) :=
-  (isIso_liftBidual_app_Qh_iff _ _ _).trans (isIso_Qh_map_quotient_map_iff_quasiIso _)
+  -- The component of `homotopyBidual` at `(q).obj K` is by definition the image of the signed
+  -- evaluation `K ⟶ Hom(Hom(K, I), I)`.
+  (isIso_liftBidual_app_obj_iff _ _ _ _).trans (isIso_Qh_map_quotient_map_iff_quasiIso _)
 
 end TauCeti

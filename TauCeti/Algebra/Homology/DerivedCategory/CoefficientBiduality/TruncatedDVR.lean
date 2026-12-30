@@ -11,8 +11,9 @@ public import TauCeti.Algebra.Module.DiscreteValuationRing.Reflexive
 /-!
 # Derived biduality over truncated discrete valuation rings
 
-Over `R ⧸ 𝔪 ^ k` for a discrete valuation ring `R`, the derived biduality map is invertible
-exactly for objects with finitely generated cohomology in every degree. This combines the
+Over `A = R ⧸ 𝔪 ^ k` for a discrete valuation ring `R`, the biduality map
+`TauCeti.derivedBidual` at `A[0]` is invertible exactly for objects with finitely generated
+cohomology in every degree. This combines the
 calculation of derived biduality over self-injective coefficients with the reflexivity
 criterion for modules over the truncation.
 
