@@ -25,6 +25,8 @@ integrals `∫ K(x - y) h(y) dy` for `x` away from the support of `h`
 (`TauCeti.tendsto_integral_smul_of_tendsto_eLpNorm_sub`). The same Hölder bound holds for an
 operator-valued kernel `A` with `‖A y‖ ≤ M` on `W`, in lower Lebesgue integral form:
 `∫⁻ ‖A y (h y)‖ ≤ M μ(W) ^ (1 - 1/p) ‖h‖_p` (`TauCeti.lintegral_enorm_apply_le_mul_eLpNorm`).
+For any measure `μ`, `TauCeti.eNorm_integral_apply_le_eLpNorm` gives the normalized bound
+`‖∫ A x (f x) ∂μ‖ₑ ≤ C μ(univ)^(-1/p) ‖f‖_p` when `‖A x‖ ≤ C / μ.real univ` a.e. and `1 ≤ p`.
 -/
 
 public section
@@ -139,8 +141,10 @@ theorem lintegral_enorm_apply_le_mul_eLpNorm {𝕜 E G : Type*} [NontriviallyNor
         gcongr
         exact Measure.restrict_le_self
 
-/-- Hölder's inequality for an operator-valued density bounded a.e. by `C / μ.real univ`.
-For zero or infinite total mass this bound forces the density to vanish a.e. -/
+/-- If an operator-valued density satisfies `‖A x‖ ≤ C / μ.real univ` a.e. and `1 ≤ p ≤ ∞`,
+then Hölder's inequality gives `‖∫ A x (f x) ∂μ‖ₑ ≤ C μ(univ)^(-1/p) ‖f‖_p` for every `f`,
+with `1/∞ = 0`. No measurability assumption on `f` is needed. For zero or infinite total mass,
+the bound on `A` forces it to vanish a.e. -/
 theorem eNorm_integral_apply_le_eLpNorm {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F]
     {p : ℝ≥0∞} (hp : 1 ≤ p) {A : α → E →L[𝕜] F} {C : ℝ}

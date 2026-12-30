@@ -31,9 +31,11 @@ supported in `[t j, t (j+k+1)]`, namely the `(k+1)`-st derivative of
 `G x * (x - t (j+1)) ⋯ (x - t (j+k)) / k!`, where `G` passes smoothly from `0` to `1` across the
 support. The integral of a `(k+1)`-st derivative against a B-spline is a multiple of a divided
 difference, which depends only on the derivatives at the knots of order below the multiplicity.
-For `a ≤ b`, `1 ≤ p ≤ ∞` and a density `g` with `|g| ≤ M` on `[a, b]`, the integral of `‖g x • f x‖`
-over `[a, b]` is at most `M (b - a)^(1 - 1/p)` times the `Lᵖ` seminorm on `[a, b]` of an arbitrary
-function `f`, by `TauCeti.lintegral_enorm_apply_le_mul_eLpNorm` with the operators `g x • id`.
+
+Suppose `a < b`, `1 ≤ p ≤ ∞`, `|g| ≤ C / (b - a)` on `[a, b]` and `L` is a continuous linear
+functional of norm at most one. Applying `TauCeti.eNorm_integral_apply_le_eLpNorm` to the operators
+`g x • L` bounds the absolute value of the integral of `g x • L (f x)` over `[a, b]` by
+`C (b - a)^(-1/p)` times the `Lᵖ` seminorm of any function `f` on that interval.
 
 ## Main results
 
