@@ -66,8 +66,6 @@ theorem geometricallyIntegral_twoChartModel (h2 : p ≠ 2) :
   have hsep : Algebra.IsSeparable (RatFunc (constants p)) (curveField p) :=
     (finiteDimensional_and_isSeparable_of_sq_eq
       (CharP.cast_ne_zero_of_ne_of_prime (constants p) Nat.prime_two h2)
-      (irreducible_X_pow_sub_C_radicand p).squarefree
-      (by rw [Polynomial.natDegree_X_pow_sub_C]; exact (Fact.out : p.Prime).pos)
       (adjoin_genY'_eq_top p)
       (sq_genY' p)).2
   have : Algebra.IsSeparable
