@@ -46,7 +46,7 @@ automorphic forms.
 
 * `TauCeti.adelicSmoothFunctions.integratedAction_normalizedIndicator_eq_self_iff_mem_level`: `e_J`
   fixes exactly the functions of level `J`.
-* `TauCeti.adelicSmoothFunctions.integratedAction_ofMeasureRCLike_apply`: for the Haar measure
+* `TauCeti.adelicSmoothFunctions.val_integratedAction_ofMeasureRCLike_apply`: for the Haar measure
   defined by a left-invariant Borel measure `m` which is finite on compact sets, the values of
   `R(a) f` as Bochner integrals against `m`.
 * `TauCeti.adelicSmoothFunctions.integratedAction_representation`,
@@ -155,7 +155,7 @@ variable [T2Space D] (a : compactlySupported ℂ D ℂ) [MeasurableSpace D] [Bor
 
 /-- **The values of a finite Hecke operator.** For the Haar measure defined by a left-invariant
 measure `m`, `R(a) f (x, t) = ∫ a(s) f (x, t s) dm(s)`. -/
-theorem integratedAction_ofMeasureRCLike_apply (f : adelicSmoothFunctions I G D) (p : G × D) :
+theorem val_integratedAction_ofMeasureRCLike_apply (f : adelicSmoothFunctions I G D) (p : G × D) :
     (integratedAction (ofMeasureRCLike ℂ m) (finiteRightTranslate I G D) a f).val p =
       ∫ t, a.val t * f.val (p.1, p.2 * t) ∂m := by
   simpa using map_integratedAction_ofMeasureRCLike m (finiteRightTranslate I G D)

@@ -298,7 +298,7 @@ theorem seminorm_finiteHecke_le_integral {C k : ℝ}
       C * (∫ t, ‖a.val t‖ * H (1, t) ^ k ∂m) * seminorm u f := by
   refine (seminorm_le_iff _ _).2 fun x ↦ ?_
   rw [toSmooth_finiteHecke, ← integratedAction_representation,
-    adelicSmoothFunctions.integratedAction_ofMeasureRCLike_apply, mul_assoc, mul_right_comm,
+    val_integratedAction_ofMeasureRCLike_apply, mul_assoc, mul_right_comm,
     ← integral_const_mul]
   refine norm_integral_le_of_norm_le ?_ (.of_forall fun t ↦ ?_)
   · have hc : Continuous fun t : D ↦ ‖a.val t‖ * H (1, t) ^ k :=
