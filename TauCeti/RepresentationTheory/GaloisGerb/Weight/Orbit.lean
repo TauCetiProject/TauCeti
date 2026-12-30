@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Weight.Basic
 public import Mathlib.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 
 /-!
 # Rank of a gerb representation supported on one orbit
@@ -42,8 +43,8 @@ theorem finrank_eq_finrank_fixedField_mul_of_weights_subset [FiniteDimensional F
           finrank K (V.grading.piece x) := by
   let := MulAction.compHom X ρ
   intro h
-  rw [IntermediateField.finrank_eq_fixingSubgroup_index,
-    IntermediateField.fixingSubgroup_fixedField, index_stabilizer]
+  rw [IntermediateField.finrank_fixedField_stabilizer_of_isOpen (isOpen_discrete _),
+    Nat.card_coe_set_eq]
   exact V.finrank_eq_ncard_orbit_mul_of_weights_subset x h
 
 end GroupExtension.GerbRep
