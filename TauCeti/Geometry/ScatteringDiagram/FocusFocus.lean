@@ -44,7 +44,9 @@ public section
 
 open LinearMap in
 /-- The focus-focus transport across the upper slab has coefficient one for the
-downward primitive edge and the conormal positive on the right half-plane. -/
+downward primitive edge and the conormal positive on the right half-plane.
+We use the sign convention of Gross–Siebert, *From real affine geometry to complex geometry*,
+equation (1.1), with conormal `du` and edge direction `(0, -1)`. -/
 theorem Int.focusFocus_transvection_iff (κ : ℤ) :
     (∀ m : ℤ × ℤ, transvection (fst ℤ ℤ ℤ) (κ • ((0, -1) : ℤ × ℤ)) m =
       (m.1, m.2 - m.1)) ↔ κ = 1 := by

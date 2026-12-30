@@ -111,7 +111,9 @@ theorem existsUnique_transvection_of_sub_mem_span {v : M}
       add_sub_cancel_left]
 
 /-- A unique edge coefficient exists exactly when the map fixes the kernel of the
-conormal pointwise and its displacements lie in the edge submodule. -/
+conormal pointwise and its displacements lie in the edge submodule.
+The specialization to integral edge monodromy uses the normalization of Gross–Siebert,
+*From real affine geometry to complex geometry*, equation (1.1). -/
 theorem existsUnique_transvection_smul_iff {f : Dual R M} (hf : Function.Surjective f) {d : M}
     (hd : Function.Injective fun r : R ↦ r • d) (T : M →ₗ[R] M) :
     (∃! κ : R, T = transvection f (κ • d)) ↔
