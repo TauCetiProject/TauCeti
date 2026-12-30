@@ -69,10 +69,14 @@ theorem exists_addCircleDisplacement_eq {d : ℝ} (hd : (d : AddCircle p) = y - 
   have hy : ((d + x₀ : ℝ) : AddCircle p) = y := by
     rw [AddCircle.coe_add, hx₀, hd, sub_add_cancel]
   let v := Path.segment x₀ (d + x₀)
-  let γ := (v.map (AddCircle.continuous_mk' p)).cast hx₀.symm hy.symm
+  let γ := (v.map (QuotientAddGroup.continuous_mk (N := AddSubgroup.zmultiples p))).cast
+    hx₀.symm hy.symm
   refine ⟨γ, ?_⟩
-  rw [addCircleDisplacement_eq_sub γ v.toContinuousMap (fun _ ↦ rfl)]
-  simp
+  rw [addCircleDisplacement_eq_sub γ v.toContinuousMap]
+  · simp
+  · intro t
+    dsimp only [γ]
+    rw [Path.coe_toContinuousMap, Path.cast_coe, Path.map_coe, Function.comp_apply]
 
 /-- At fixed endpoints, displacement is a complete invariant of path homotopy. -/
 theorem addCircleDisplacement_eq_iff_homotopic (γ δ : Path x y) :
@@ -86,9 +90,13 @@ theorem addCircleDisplacement_eq_iff_homotopic (γ δ : Path x y) :
     let project : C(ℝ, AddCircle p) := ⟨fun a ↦ (a : AddCircle p) + x, by fun_prop⟩
     have hu : (u.map project.continuous).toContinuousMap = γ.toContinuousMap := by
       ext t
+      simp only [Path.coe_toContinuousMap, Path.map_coe, Function.comp_apply,
+        project, ContinuousMap.coe_mk, u]
       exact add_eq_of_eq_sub (coe_displacementLift γ t)
     have hv : (v.map project.continuous).toContinuousMap = δ.toContinuousMap := by
       ext t
+      simp only [Path.coe_toContinuousMap, Path.map_coe, Function.comp_apply,
+        project, ContinuousMap.coe_mk, v]
       exact add_eq_of_eq_sub (coe_displacementLift δ t)
     rw [Path.Homotopic, Path.Homotopy, ← hu, ← hv]
     exact (SimplyConnectedSpace.paths_homotopic u v).map project

@@ -49,7 +49,8 @@ theorem twistDisplacement_def (L : ℝ) (γ : Path a b) :
 theorem twistDisplacement_eq_sub (L : ℝ) (γ : Path a b) (u : C(I, ℝ))
     (hu : ∀ t, (u t : AddCircle (1 : ℝ)) = (γ t).2) :
     twistDisplacement L γ = L * (u 1 - u 0) := by
-  rw [twistDisplacement_def, Path.addCircleDisplacement_eq_sub _ u hu]
+  rw [twistDisplacement_def, Path.addCircleDisplacement_eq_sub _ u]
+  simpa only [Path.map_coe, Function.comp_apply] using hu
 
 /-- At fixed endpoints, arclength displacement determines the relative homotopy class,
 provided the cuff length is nonzero. -/
@@ -61,8 +62,9 @@ theorem twistDisplacement_eq_iff_homotopic {L : ℝ} (hL : L ≠ 0) (γ δ : Pat
   let γq := Path.Homotopic.Quotient.mk γ
   let δq := Path.Homotopic.Quotient.mk δ
   have hfst : Path.Homotopic.projLeft γq = Path.Homotopic.projLeft δq := Subsingleton.elim _ _
-  have hsnd : Path.Homotopic.projRight γq = Path.Homotopic.projRight δq :=
-    Path.Homotopic.Quotient.eq.mpr h
+  have hsnd : Path.Homotopic.projRight γq = Path.Homotopic.projRight δq := by
+    simpa only [Path.Homotopic.projRight, γq, δq, ← Path.Homotopic.Quotient.mk_map] using
+      Path.Homotopic.Quotient.eq.mpr h
   calc
     γq = Path.Homotopic.prod (Path.Homotopic.projLeft γq) (Path.Homotopic.projRight γq) :=
       (Path.Homotopic.prod_projLeft_projRight γq).symm
@@ -88,6 +90,7 @@ theorem twistDisplacement_mapCrossing (L : ℝ) (γ : Path ((0, θ₀) : Annulus
     twistDisplacement L (mapCrossing f γ) =
       twistDisplacement L γ + L * ((annulusTwistNumber f).toAdd : ℝ) := by
   obtain ⟨u, hu⟩ := AddCircle.exists_continuousMap_lift (γ.map continuous_snd).toContinuousMap
+  simp only [Path.coe_toContinuousMap, Path.map_coe, Function.comp_apply] at hu
   obtain ⟨w, hw, h₀, h₁⟩ := exists_annulus_displacementLift f
   let v : C(I, ℝ) := ⟨fun t ↦ u t + w (γ t), by fun_prop⟩
   have hv (t : I) : (v t : AddCircle (1 : ℝ)) = (mapCrossing f γ t).2 := by
