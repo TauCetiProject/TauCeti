@@ -43,6 +43,11 @@ off-diagonal components form a morphism of `A∞` modules
 `TauCeti.TypeDStructure.typeABoxMap` induced by `F` on the box tensor products of the underlying
 right module of `M` (`TauCeti.TypeDStructure.typeAABoxMapAct_zero`).
 
+On all row vectors the idempotents play no role: a homomorphism only needs to be a matrix `F` with
+`∂F = 0`, and the entries of `F` need not be compatible with the idempotents of the generators. The
+mapping cones are formed after replacing all idempotents by the unit
+(`TauCeti.TypeDStructure.withUnitIdem`), which changes neither the operations nor the components.
+
 The box tensor products need a boundedness hypothesis, which is asked of `N` and of `N'`: each is
 bounded, or the operations of `M` vanish from some number of right inputs on, for each number of
 left inputs. Nothing further is needed for the morphisms, the homotopies and the composites. If `N`
@@ -152,6 +157,14 @@ theorem typeAABoxMapAct_apply (N : TypeDStructure dA ι X) (N' : TypeDStructure 
       (Mm.matrix (X ⊕ X')).twistedLeftAct (Matrix.fromBlocks N.coeff F 0 N'.coeff) i b
         (Sum.elim φ 0) (Sum.inr z) := by
   simp [typeAABoxMapAct, LinearMap.funLeft_apply]
+
+/-- The components of the induced map are unchanged by assigning unit idempotents. -/
+@[simp]
+theorem typeAABoxMapAct_withUnitIdem (N : TypeDStructure dA ι X) (N' : TypeDStructure dA ι X')
+    (Mm : UngradedAInfinityBimodule dB dA M) (F : Matrix X X' A) (i : ℕ) :
+    typeAABoxMapAct N.withUnitIdem N'.withUnitIdem Mm F i = typeAABoxMapAct N N' Mm F i := by
+  refine MultilinearMap.ext fun b => LinearMap.ext fun φ => funext fun z => ?_
+  simp only [typeAABoxMapAct_apply, withUnitIdem_coeff]
 
 /-- **Forgetting the left action.** With no left input, the component `f₁` of `id_M ⊠ F` is the map
 `TauCeti.TypeDStructure.typeABoxMap` induced by `F` on the box tensor products of the underlying
@@ -303,28 +316,35 @@ end Cone
 section Hom
 
 variable (N : TypeDStructure dA ι X) (N' : TypeDStructure dA ι X')
-  (Mm : UngradedAInfinityBimodule dB dA M) (F : Matrix X X' A) (hF : F ∈ morphisms N N')
+  (Mm : UngradedAInfinityBimodule dB dA M) (F : Matrix X X' A)
   (hF' : morphismDifferential N N' F = 0)
   (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
   (h' : N'.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
 
 /-- **A homomorphism of type `D` structures induces a morphism of type `AA` box tensor products.**
-Let `M` be a type `AA` bimodule `_B M_A` and `F` a homomorphism from `N` to `N'` of type `D`
-structures over `A`, and suppose that `N` and `N'` are bounded, or that, for each number of left
-inputs, the operations of `M` vanish from some number of right inputs on. Then the components
-`TauCeti.TypeDStructure.typeAABoxMapAct` form a morphism `id_M ⊠ F` of `A∞` modules over `Bᵐᵒᵖ`
-from `M ⊠ N` to `M ⊠ N'`, with `f_{n+1}(φ, c₁, …, cₙ) = f_{n+1}(unop cₙ, …, unop c₁, φ)`. -/
+Let `M` be a type `AA` bimodule `_B M_A` and `F` a matrix of coefficients from `N` to `N'` with
+`∂F = 0`, with no support condition for the idempotents, and suppose that `N` and `N'` are bounded,
+or that, for each number of left inputs, the operations of `M` vanish from some number of right
+inputs on. Then the components `TauCeti.TypeDStructure.typeAABoxMapAct` form a morphism `id_M ⊠ F`
+of `A∞` modules over `Bᵐᵒᵖ` from `M ⊠ N` to `M ⊠ N'`, with
+`f_{n+1}(φ, c₁, …, cₙ) = f_{n+1}(unop cₙ, …, unop c₁, φ)`. -/
 noncomputable def typeAABoxHom :
     UngradedAInfinityRightModuleHom (N.typeAABoxModule Mm h) (N'.typeAABoxModule Mm h') :=
-  UngradedAInfinityRightModuleHom.ofCone ((cone N N' F hF hF').typeAABoxModule Mm
-      (isBounded_cone_or h h'))
+  -- With unit idempotents every cycle `F` has a mapping cone, with the same coefficient matrix.
+  UngradedAInfinityRightModuleHom.ofCone
+    ((cone N.withUnitIdem N'.withUnitIdem F (mem_morphisms_withUnitIdem N N' F)
+      (by rwa [morphismDifferential_withUnitIdem])).typeAABoxModule Mm
+      (isBounded_cone_or (h.imp_left N.isBounded_withUnitIdem_iff.mpr)
+        (h'.imp_left N'.isBounded_withUnitIdem_iff.mpr)))
     (LinearEquiv.sumArrowLequivProdArrow X X' R M)
     (fun n => ((typeAABoxMapAct N N' Mm F n).compLinearMap fun _ =>
       (opLinearEquiv R (M := B)).symm.toLinearMap).domDomCongr Fin.revPerm)
     (fun n c p => by
       obtain ⟨a, d, rfl⟩ : ∃ a d, p = Sum.elim a d := ⟨_, _, (Sum.elim_comp_inl_inr p).symm⟩
       rw [typeAABoxModule_act, typeAABoxModule_act, typeAABoxModule_act,
-        typeAABoxAct_cone_sumElim h h',
+        typeAABoxAct_cone_sumElim (h.imp_left N.isBounded_withUnitIdem_iff.mpr)
+          (h'.imp_left N'.isBounded_withUnitIdem_iff.mpr),
+        typeAABoxAct_withUnitIdem, typeAABoxAct_withUnitIdem, typeAABoxMapAct_withUnitIdem,
         LinearEquiv.sumArrowLequivProdArrow_apply_sumElim,
         LinearEquiv.sumArrowLequivProdArrow_apply_sumElim]
       simp only [MultilinearMap.domDomCongr_apply, MultilinearMap.compLinearMap_apply,
@@ -335,7 +355,7 @@ noncomputable def typeAABoxHom :
 `f_{n+1}(unop cₙ, …, unop c₁, ·)` with left inputs in `B`. -/
 @[simp]
 theorem typeAABoxHom_map (n : ℕ) (c : Fin n → Bᵐᵒᵖ) :
-    (typeAABoxHom N N' Mm F hF hF' h h').map n c =
+    (typeAABoxHom N N' Mm F hF' h h').map n c =
       typeAABoxMapAct N N' Mm F n fun l => unop (c (Fin.rev l)) := by
   rw [typeAABoxHom, UngradedAInfinityRightModuleHom.ofCone_map]
   simp only [MultilinearMap.domDomCongr_apply, MultilinearMap.compLinearMap_apply,
@@ -346,7 +366,7 @@ of the underlying right module of `M`. Over a ring of characteristic two, it is 
 map for the box tensor differentials
 (`TauCeti.UngradedAInfinityRightModuleHom.map_zero_comp_act_zero`). -/
 theorem typeAABoxHom_map_zero (c : Fin 0 → Bᵐᵒᵖ) :
-    (typeAABoxHom N N' Mm F hF hF' h h').map 0 c = typeABoxMap N N' Mm.toRightModule F := by
+    (typeAABoxHom N N' Mm F hF' h h').map 0 c = typeABoxMap N N' Mm.toRightModule F := by
   rw [typeAABoxHom_map, typeAABoxMapAct_zero]
 
 /-- **`id_M ⊠ F` is strictly unital** for the units `op (ιB s)` of `Bᵐᵒᵖ` when the bimodule is
@@ -356,7 +376,7 @@ applied to every operation; with a single left input only the operations `m_{1,1
 input survive, and they act on each component separately, so they send the row vectors supported on
 `X` to row vectors vanishing on `X'`. -/
 theorem isStrictlyUnital_typeAABoxHom {T : Type*} {ιB : T → B} (hMm : Mm.IsStrictlyUnital ιB ι) :
-    (typeAABoxHom N N' Mm F hF hF' h h').IsStrictlyUnital fun s => op (ιB s) := by
+    (typeAABoxHom N N' Mm F hF' h h').IsStrictlyUnital fun s => op (ιB s) := by
   refine UngradedAInfinityRightModuleHom.isStrictlyUnital_iff.2 fun n c l s hl => ?_
   have hb : unop (c (Fin.rev (Fin.rev l))) = ιB s := by rw [Fin.rev_rev, hl, unop_op]
   refine LinearMap.ext fun φ => funext fun z => ?_
@@ -488,25 +508,25 @@ theorem typeAABoxMapAct_stasheff [CharP R 2]
   simp only [Pi.add_apply, Finset.sum_apply]
   exact (add_eq_zero_iff_eq_of_charTwo R).mp hz
 
-variable {F G : Matrix X X' A} (hF : F ∈ morphisms N N') (hF' : morphismDifferential N N' F = 0)
-  (hG : G ∈ morphisms N N') (hG' : morphismDifferential N N' G = 0)
+variable {F G : Matrix X X' A} (hF' : morphismDifferential N N' F = 0)
+  (hG' : morphismDifferential N N' G = 0)
 
 /-- **Homotopic homomorphisms of type `D` structures induce homotopic morphisms of type `AA` box
-tensor products.** Over a ring of characteristic two, let `F` and `G` be homomorphisms from `N` to
-`N'` and `H` a matrix with `∂H = F + G`. If `N` and `N'` are bounded, or if, for each number of left
-inputs, the operations of `M` vanish from some number of right inputs on, then the components
+tensor products.** Over a ring of characteristic two, let `F` and `G` be matrices with `∂F = 0` and
+`∂G = 0` and `H` a matrix with `∂H = F + G`. If `N` and `N'` are bounded, or if, for each number of
+left inputs, the operations of `M` vanish from some number of right inputs on, then the components
 `TauCeti.TypeDStructure.typeAABoxMapAct` of `H`, read over `Bᵐᵒᵖ`, form a homotopy between
 `id_M ⊠ F` and `id_M ⊠ G`. -/
 noncomputable def typeAABoxHomotopy [CharP R 2]
     (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
     (h' : N'.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
     (H : Matrix X X' A) (hH : morphismDifferential N N' H = F + G) :
-    UngradedAInfinityRightModuleHom.Homotopy (typeAABoxHom N N' Mm F hF hF' h h')
-      (typeAABoxHom N N' Mm G hG hG' h h') :=
+    UngradedAInfinityRightModuleHom.Homotopy (typeAABoxHom N N' Mm F hF' h h')
+      (typeAABoxHom N N' Mm G hG' h h') :=
   UngradedAInfinityRightModuleHom.Homotopy.ofLeft (N.typeAABoxModule_act Mm h)
     (N'.typeAABoxModule_act Mm h') (typeAABoxMapAct N N' Mm F)
-    (typeAABoxHom_map N N' Mm F hF hF' h h') (typeAABoxMapAct N N' Mm G)
-    (typeAABoxHom_map N N' Mm G hG hG' h h') (typeAABoxMapAct N N' Mm H)
+    (typeAABoxHom_map N N' Mm F hF' h h') (typeAABoxMapAct N N' Mm G)
+    (typeAABoxHom_map N N' Mm G hG' h h') (typeAABoxMapAct N N' Mm H)
     fun i b φ => by
       rw [typeAABoxMapAct_stasheff N N' Mm h h', hH, typeAABoxMapAct_add N N' Mm h h',
         add_apply, LinearMap.add_apply]
@@ -518,7 +538,7 @@ theorem typeAABoxHomotopy_map [CharP R 2]
     (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
     (h' : N'.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
     (H : Matrix X X' A) (hH : morphismDifferential N N' H = F + G) (n : ℕ) (c : Fin n → Bᵐᵒᵖ) :
-    (typeAABoxHomotopy N N' Mm hF hF' hG hG' h h' H hH).map n c =
+    (typeAABoxHomotopy N N' Mm hF' hG' h h' H hH).map n c =
       typeAABoxMapAct N N' Mm H n fun l => unop (c (Fin.rev l)) :=
   UngradedAInfinityRightModuleHom.Homotopy.ofLeft_map _ _ _ _ _ _ _ _ n c
 
@@ -568,6 +588,16 @@ theorem typeAABoxCompHomotopyAct_apply (N : TypeDStructure dA ι X)
           (Matrix.fromBlocks N'.coeff G 0 N''.coeff)) i b (Sum.elim φ 0)
         (Sum.inr (Sum.inr z)) := by
   simp [typeAABoxCompHomotopyAct, LinearMap.funLeft_apply]
+
+/-- The components of the composite homotopy are unchanged by assigning unit idempotents. -/
+@[simp]
+theorem typeAABoxCompHomotopyAct_withUnitIdem (N : TypeDStructure dA ι X)
+    (N' : TypeDStructure dA ι X') (N'' : TypeDStructure dA ι X'')
+    (Mm : UngradedAInfinityBimodule dB dA M) (F : Matrix X X' A) (G : Matrix X' X'' A) (i : ℕ) :
+    typeAABoxCompHomotopyAct N.withUnitIdem N'.withUnitIdem N''.withUnitIdem Mm F G i =
+      typeAABoxCompHomotopyAct N N' N'' Mm F G i := by
+  refine MultilinearMap.ext fun b => LinearMap.ext fun φ => funext fun z => ?_
+  simp only [typeAABoxCompHomotopyAct_apply, withUnitIdem_coeff]
 
 /-- When `G` is a homomorphism, the components `typeAABoxCompHomotopyAct N N' N'' Mm F G` are the
 `X''`-components of the components of the map induced by the morphism `fromCols F 0` from `N` into
@@ -627,8 +657,8 @@ variable (N : TypeDStructure dA ι X) (N' : TypeDStructure dA ι X') (N'' : Type
   (Mm : UngradedAInfinityBimodule dB dA M)
 
 /-- **The composite homotopy satisfies the relations of a homotopy between `(id_M ⊠ G) ∘
-(id_M ⊠ F)` and `id_M ⊠ (F G)`.** Over a ring of characteristic two, let `F` from `N` to `N'` be a
-matrix with `∂F = 0` and `G` a homomorphism from `N'` to `N''`. If `N`, `N'` and `N''` are bounded,
+(id_M ⊠ F)` and `id_M ⊠ (F G)`.** Over a ring of characteristic two, let `F` from `N` to `N'` and
+`G` from `N'` to `N''` be matrices with `∂F = 0` and `∂G = 0`. If `N`, `N'` and `N''` are bounded,
 or if, for each number of left inputs, the operations of `M` vanish from some number of right inputs
 on, then the components `k = TauCeti.TypeDStructure.typeAABoxCompHomotopyAct` satisfy
 
@@ -644,8 +674,7 @@ theorem typeAABoxCompHomotopyAct_stasheff [CharP R 2]
     (h' : N'.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
     (h'' : N''.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
     {F : Matrix X X' A} (hF' : morphismDifferential N N' F = 0) {G : Matrix X' X'' A}
-    (hG : G ∈ morphisms N' N'') (hG' : morphismDifferential N' N'' G = 0) (i : ℕ) (b : Fin i → B)
-    (φ : X → M) :
+    (hG' : morphismDifferential N' N'' G = 0) (i : ℕ) (b : Fin i → B) (φ : X → M) :
     ∑ p : Fin (i + 1), typeAABoxCompHomotopyAct N N' N'' Mm F G p (fun l => b ⟨l, by omega⟩)
         (N.typeAABoxAct Mm (i - p) (fun l => b ⟨p + l, by omega⟩) φ) +
       ∑ p : Fin (i + 1), N''.typeAABoxAct Mm p (fun l => b ⟨l, by omega⟩)
@@ -656,39 +685,44 @@ theorem typeAABoxCompHomotopyAct_stasheff [CharP R 2]
         (typeAABoxMapAct N N' Mm F (i - p) (fun l => b ⟨p + l, by omega⟩) φ) +
       typeAABoxMapAct N N'' Mm (F * G) i b φ := by
   -- These are the `X''`-components of the relations of the map induced by `fromCols F 0` into the
-  -- mapping cone of `G`, whose differential is `fromCols 0 (F G)`.
+  -- mapping cone `C` of `G`, whose differential is `fromCols 0 (F G)`. With unit idempotents the
+  -- cone exists for every cycle `G`, and the operations are the same.
+  rw [← morphismDifferential_withUnitIdem] at hF' hG'
+  rw [← isBounded_withUnitIdem_iff] at h h' h''
+  set C := cone N'.withUnitIdem N''.withUnitIdem G (mem_morphisms_withUnitIdem N' N'' G) hG'
   set k := typeAABoxCompHomotopyAct N N' N'' Mm F G
   -- The components of the map induced by `fromCols F 0` are those of `F` on `X'` and those of `k`
   -- on `X''`.
   have hT (p : ℕ) (b' : Fin p → B) (ψ : X → M) :
-      typeAABoxMapAct N (cone N' N'' G hG hG') Mm (Matrix.fromCols F 0) p b' ψ =
+      typeAABoxMapAct N.withUnitIdem C Mm (Matrix.fromCols F 0) p b' ψ =
         Sum.elim (typeAABoxMapAct N N' Mm F p b' ψ) (k p b' ψ) := by
     funext w
     rcases w with y | y
-    · exact typeAABoxMapAct_cone_fromCols_apply_inl h h' h'' F 0 p b' ψ y
-    · exact (typeAABoxCompHomotopyAct_apply_eq_typeAABoxMapAct N Mm F hG hG' p b' ψ y).symm
-  -- On the mapping cone of `G`, the `X''`-components of the operations see the `X'`-components
-  -- through the components of `G`.
+    · rw [typeAABoxMapAct_cone_fromCols_apply_inl h h' h'', typeAABoxMapAct_withUnitIdem,
+        Sum.elim_inl]
+    · rw [← typeAABoxCompHomotopyAct_apply_eq_typeAABoxMapAct,
+        typeAABoxCompHomotopyAct_withUnitIdem, Sum.elim_inr]
+  -- On `C`, the `X''`-components of the operations see the `X'`-components through `G`.
   have hC (p : ℕ) (b' : Fin p → B) (a : X' → M) (c : X'' → M) (z : X'') :
-      (cone N' N'' G hG hG').typeAABoxAct Mm p b' (Sum.elim a c) (Sum.inr z) =
+      C.typeAABoxAct Mm p b' (Sum.elim a c) (Sum.inr z) =
         typeAABoxMapAct N' N'' Mm G p b' a z + N''.typeAABoxAct Mm p b' c z := by
-    rw [typeAABoxAct_cone_sumElim h' h'', Sum.elim_inr, Pi.add_apply]
+    rw [typeAABoxAct_cone_sumElim h' h'', Sum.elim_inr, Pi.add_apply,
+      typeAABoxMapAct_withUnitIdem, typeAABoxAct_withUnitIdem]
   funext z
-  have key := congrFun (typeAABoxMapAct_stasheff N (cone N' N'' G hG hG') Mm h
+  have key := congrFun (typeAABoxMapAct_stasheff N.withUnitIdem C Mm h
     (isBounded_cone_or h' h'') (Matrix.fromCols F 0) i b φ) (Sum.inr z)
   rw [morphismDifferential_cone_fromCols, hF', map_zero, add_zero,
-    typeAABoxMapAct_cone_fromCols_zero_apply_inr h h' h''] at key
-  have hdiff : ungradedStasheffDiff
-      (typeAABoxMapAct N (cone N' N'' G hG hG') Mm (Matrix.fromCols F 0)) dB i b φ (Sum.inr z) =
-      ungradedStasheffDiff k dB i b φ z := by
+    typeAABoxMapAct_cone_fromCols_zero_apply_inr h h' h'', typeAABoxMapAct_withUnitIdem] at key
+  have hdiff : ungradedStasheffDiff (typeAABoxMapAct N.withUnitIdem C Mm (Matrix.fromCols F 0))
+      dB i b φ (Sum.inr z) = ungradedStasheffDiff k dB i b φ z := by
     simp only [ungradedStasheffDiff_apply, Finset.sum_apply, hT, Sum.elim_inr]
-  have hmul : ungradedStasheffMul
-      (typeAABoxMapAct N (cone N' N'' G hG hG') Mm (Matrix.fromCols F 0)) i b φ (Sum.inr z) =
-        ungradedStasheffMul k i b φ z := by
+  have hmul : ungradedStasheffMul (typeAABoxMapAct N.withUnitIdem C Mm (Matrix.fromCols F 0))
+      i b φ (Sum.inr z) = ungradedStasheffMul k i b φ z := by
     cases i with
     | zero => simp
     | succ i => simp only [ungradedStasheffMul_succ_apply, Finset.sum_apply, hT, Sum.elim_inr]
-  simp only [Pi.add_apply, Finset.sum_apply, hT, Sum.elim_inr, hC, sum_add_distrib] at key
+  simp only [Pi.add_apply, Finset.sum_apply, hT, Sum.elim_inr, hC, sum_add_distrib,
+    typeAABoxAct_withUnitIdem] at key
   rw [hdiff, hmul] at key
   simp only [Pi.add_apply, Finset.sum_apply]
   rw [← key]
@@ -700,9 +734,8 @@ theorem typeAABoxCompHomotopyAct_stasheff [CharP R 2]
   congr 1
   abel
 
-variable {F : Matrix X X' A} {G : Matrix X' X'' A} (hF : F ∈ morphisms N N')
-  (hF' : morphismDifferential N N' F = 0) (hG : G ∈ morphisms N' N'')
-  (hG' : morphismDifferential N' N'' G = 0)
+variable {F : Matrix X X' A} {G : Matrix X' X'' A}
+  (hF' : morphismDifferential N N' F = 0) (hG' : morphismDifferential N' N'' G = 0)
   (hFG' : morphismDifferential N N'' (F * G) = 0)
 
 /-- The components of `(id_M ⊠ G) ∘ (id_M ⊠ F)`, read with left inputs in `B`: the component
@@ -713,44 +746,44 @@ private theorem typeAABoxHom_comp_typeAABoxHom_map [CharP R 2]
     (h' : N'.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
     (h'' : N''.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
     (n : ℕ) (b : Fin n → B) (φ : X → M) :
-    ((typeAABoxHom N' N'' Mm G hG hG' h' h'').comp
-        (typeAABoxHom N N' Mm F hF hF' h h')).map n (fun l => op (b (Fin.rev l))) φ =
+    ((typeAABoxHom N' N'' Mm G hG' h' h'').comp
+        (typeAABoxHom N N' Mm F hF' h h')).map n (fun l => op (b (Fin.rev l))) φ =
       ∑ p : Fin (n + 1), typeAABoxMapAct N' N'' Mm G p (fun l => b ⟨l, by omega⟩)
         (typeAABoxMapAct N N' Mm F (n - p) (fun l => b ⟨p + l, by omega⟩) φ) := by
   rw [UngradedAInfinityRightModuleHom.comp_map_apply]
-  refine (sum_comp_op _ _ (typeAABoxHom_map N' N'' Mm G hG hG' h' h'') _ _
-    (typeAABoxHom_map N N' Mm F hF hF' h h') n (fun l => op (b (Fin.rev l))) φ).trans ?_
+  refine (sum_comp_op _ _ (typeAABoxHom_map N' N'' Mm G hG' h' h'') _ _
+    (typeAABoxHom_map N N' Mm F hF' h h') n (fun l => op (b (Fin.rev l))) φ).trans ?_
   simp only [Fin.rev_rev, unop_op]
 
-/-- **Composites of homomorphisms of type `D` structures induce composites of morphisms of type
-`AA` box tensor products, up to homotopy.** Over a ring of characteristic two, let `F` from `N` to
-`N'` and `G` from `N'` to `N''` be homomorphisms of type `D` structures. If `N`, `N'` and `N''` are
-bounded, or if, for each number of left inputs, the operations of `M` vanish from some number of
-right inputs on, then the components `TauCeti.TypeDStructure.typeAABoxCompHomotopyAct`, read over
-`Bᵐᵒᵖ`, form a homotopy between `(id_M ⊠ G) ∘ (id_M ⊠ F)` and `id_M ⊠ (F G)`. -/
+/-- **Composites of homomorphisms of type `D` structures induce composites of morphisms of type `AA`
+box tensor products, up to homotopy.** Over a ring of characteristic two, let `F` from `N` to `N'`
+and `G` from `N'` to `N''` be matrices with `∂F = 0`, `∂G = 0` and `∂(F G) = 0`. If `N`, `N'` and
+`N''` are bounded, or if, for each number of left inputs, the operations of `M` vanish from some
+number of right inputs on, then the components `TauCeti.TypeDStructure.typeAABoxCompHomotopyAct`,
+read over `Bᵐᵒᵖ`, form a homotopy between `(id_M ⊠ G) ∘ (id_M ⊠ F)` and `id_M ⊠ (F G)`. -/
 noncomputable def typeAABoxCompHomotopy [CharP R 2]
     (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
     (h' : N'.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
     (h'' : N''.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) :
     UngradedAInfinityRightModuleHom.Homotopy
-      ((typeAABoxHom N' N'' Mm G hG hG' h' h'').comp (typeAABoxHom N N' Mm F hF hF' h h'))
-      (typeAABoxHom N N'' Mm (F * G) (mul_mem_morphisms hF hG) hFG' h h'') :=
+      ((typeAABoxHom N' N'' Mm G hG' h' h'').comp (typeAABoxHom N N' Mm F hF' h h'))
+      (typeAABoxHom N N'' Mm (F * G) hFG' h h'') :=
   UngradedAInfinityRightModuleHom.Homotopy.ofLeft (N.typeAABoxModule_act Mm h)
     (N''.typeAABoxModule_act Mm h'')
-    (fun n => ((((typeAABoxHom N' N'' Mm G hG hG' h' h'').comp
-      (typeAABoxHom N N' Mm F hF hF' h h')).map n).compLinearMap fun _ =>
+    (fun n => ((((typeAABoxHom N' N'' Mm G hG' h' h'').comp
+      (typeAABoxHom N N' Mm F hF' h h')).map n).compLinearMap fun _ =>
         (opLinearEquiv R (M := B)).toLinearMap).domDomCongr Fin.revPerm)
     (fun n c => by
       simp only [MultilinearMap.domDomCongr_apply, MultilinearMap.compLinearMap_apply,
         Fin.revPerm_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv, Fin.rev_rev, op_unop])
     (typeAABoxMapAct N N'' Mm (F * G))
-    (typeAABoxHom_map N N'' Mm (F * G) (mul_mem_morphisms hF hG) hFG' h h'')
+    (typeAABoxHom_map N N'' Mm (F * G) hFG' h h'')
     (typeAABoxCompHomotopyAct N N' N'' Mm F G)
     fun n b φ => by
-      rw [typeAABoxCompHomotopyAct_stasheff N N' N'' Mm h h' h'' hF' hG hG']
+      rw [typeAABoxCompHomotopyAct_stasheff N N' N'' Mm h h' h'' hF' hG']
       simp only [MultilinearMap.domDomCongr_apply, MultilinearMap.compLinearMap_apply,
         Fin.revPerm_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv]
-      rw [typeAABoxHom_comp_typeAABoxHom_map N N' N'' Mm hF hF' hG hG' h h' h'']
+      rw [typeAABoxHom_comp_typeAABoxHom_map N N' N'' Mm hF' hG' h h' h'']
 
 /-- The component `k_{n+1}(·, c₁, …, cₙ)` of the homotopy between `(id_M ⊠ G) ∘ (id_M ⊠ F)` and
 `id_M ⊠ (F G)` over `Bᵐᵒᵖ` is the component `k_{n+1}(unop cₙ, …, unop c₁, ·)` with left inputs in
@@ -760,7 +793,7 @@ theorem typeAABoxCompHomotopy_map [CharP R 2]
     (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
     (h' : N'.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
     (h'' : N''.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) (n : ℕ) (c : Fin n → Bᵐᵒᵖ) :
-    (typeAABoxCompHomotopy N N' N'' Mm hF hF' hG hG' hFG' h h' h'').map n c =
+    (typeAABoxCompHomotopy N N' N'' Mm hF' hG' hFG' h h' h'').map n c =
       typeAABoxCompHomotopyAct N N' N'' Mm F G n fun l => unop (c (Fin.rev l)) :=
   UngradedAInfinityRightModuleHom.Homotopy.ofLeft_map _ _ _ _ _ _ _ _ n c
 
