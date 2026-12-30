@@ -96,6 +96,13 @@ theorem semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra
     hred.smooth hred.geometricallyConnected e fun I hI _ _ _ ↦
       eq_augmentation_of_isNormal_of_isSolvable n I hI
 
+/-- The group `SL_n` over a field, as an object of the category of semisimple groups in
+coordinates. -/
+abbrev semisimpleCoordinateHopfAlgebra (k : Type u) [Field k] (n : ℕ) :
+    SemisimpleCommHopfAlgCat k :=
+  ⟨finiteTypeCoordinateHopfAlgebra k n,
+    semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k n⟩
+
 /-- Over a perfect field, the reduced connected center of `SL_n` is trivial, in every rank and
 characteristic. In characteristic `p` the center `μ_p` of `SL_p` is connected and not reduced;
 it is its reduction that is trivial. -/
