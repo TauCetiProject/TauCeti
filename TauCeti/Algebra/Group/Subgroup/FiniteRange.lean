@@ -13,12 +13,8 @@ import TauCeti.Algebra.Group.Subgroup.Finite
 
 A composite of two group homomorphisms has finite range if one of them has. So an action through a
 finite quotient, given by a homomorphism with finite range, stays one if it is restricted along a
-homomorphism to the acting group or followed by a homomorphism of the groups of automorphisms. Both
-instances follow from `MonoidHom.finite_range_comp`, because the composite factors through the
-finite range.
-
-They are in a file of their own, because almost the whole library imports the file
-`TauCeti.Algebra.Group.Subgroup.Finite` of that theorem.
+homomorphism to the acting group or followed by a homomorphism of the groups of automorphisms. The
+theorem `MonoidHom.finite_range_comp` assumes instead that the group in the middle is finite.
 
 ## Main results
 

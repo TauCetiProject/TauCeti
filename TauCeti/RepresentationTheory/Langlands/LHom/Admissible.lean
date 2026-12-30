@@ -20,11 +20,8 @@ is *admissible* if its point homomorphism `ρ` takes semisimple values on `W`, t
 
 Equivalently, `ρ` maps semisimple elements to semisimple elements. So composites of admissible
 L-homomorphisms are admissible, and an admissible L-homomorphism maps semisimple conjugacy classes
-to semisimple conjugacy classes. The reason is the following. Let `x = (h, w)` be semisimple. Then
-`w` acts on `G₁` and `G₂` with finite orders. Let `n` be their product, so that `w ^ n` acts
-trivially on both groups. Then `x ^ n = (N, w ^ n)` for a semisimple point `N` of `G₁`, and
-`ρ(x) ^ n` is the product of the commuting semisimple elements `f(N)` and `ρ(1, w ^ n)`. The
-argument for a single `x` works over every perfect field
+to semisimple conjugacy classes. For a single semisimple element `(h, w)` it is enough that
+`ρ(1, w)` is semisimple, and this holds over every perfect field
 (`TauCeti.Langlands.LHom.isSemisimple_pointHom`).
 
 Admissibility is defined only in characteristic zero. In characteristic `p` the element `(1, w)` is
