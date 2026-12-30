@@ -202,9 +202,31 @@ section underlyingAbelianEdge
 variable {X : TopCat.{u}} {R : Type u} [CommRing R]
   (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) (S : Closeds X) {n : ℕ}
 
+/-- The sheafification-unit square for forgetting scalars, evaluated on a supported class. -/
+lemma supportedModuleHSheafForgetIso_hom_app_toSheafify_apply
+    (n : ℕ) (W : Opens X) (x : F.supportedModuleH S W n) :
+    (F.supportedModuleHSheafForgetIso S n).hom.hom.app (op W)
+        ((toSheafify (Opens.grothendieckTopology X) (F.supportedModuleHPresheaf S n)).app
+          (op W) x) =
+      (toSheafify (Opens.grothendieckTopology X)
+        (((sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj F).supportedHPresheaf
+          S n)).app (op W) (F.supportedModuleHForgetAddEquiv S W n x) := by
+  -- The presheaf objects are bundled modules or groups. Their carriers are the Ext types
+  -- used here, and the forgetful image of a map acts on the same elements.
+  have unitSquareAtOpen := congrArg (fun f => f.app (op W))
+    (F.toSheafify_supportedModuleHSheafForgetIso_hom S n)
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app] at unitSquareAtOpen
+  have unitSquareAtClass := congrArg
+    (fun f => f (show (F.supportedModuleHPresheaf S n).obj (op W) from x)) unitSquareAtOpen
+  rw [AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply] at unitSquareAtClass
+  refine unitSquareAtClass.trans ?_
+  exact congrArg (fun y => (toSheafify (Opens.grothendieckTopology X)
+    (((sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj F).supportedHPresheaf
+      S n)).app (op W) y) (F.supportedModuleHPresheafForgetIso_hom_app_apply S n (op W) x)
+
 /-- The edge comparison commutes with forgetting scalars, both on cohomology classes and on
 the sections of the local cohomology sheaf. -/
-lemma supportedModuleHSectionsEquiv_forget
+lemma supportedModuleHSheafForgetIso_hom_app_supportedModuleHSectionsEquiv
     (h : ∀ q < n, IsZero (F.supportedModuleHSheaf S q))
     (W : Opens X) (x : F.supportedModuleH S W n) :
     (F.supportedModuleHSheafForgetIso S n).hom.hom.app (op W)
@@ -213,18 +235,7 @@ lemma supportedModuleHSectionsEquiv_forget
         S (fun q hq ↦ (F.isZero_supportedHSheaf_iff_isZero_supportedModuleHSheaf S).2 (h q hq))
         W (F.supportedModuleHForgetAddEquiv S W n x) := by
   rw [supportedModuleHSectionsEquiv_apply, supportedHSectionsEquiv_apply]
-  have hh := F.toSheafify_supportedModuleHSheafForgetIso_hom S n
-  have hh' := congrArg (fun f => f.app (op W)) hh
-  simp only [NatTrans.comp_app, Functor.whiskerRight_app] at hh'
-  have hh'' := congrArg (fun f => f (show (F.supportedModuleHPresheaf S n).obj (op W) from x)) hh'
-  conv at hh'' =>
-    lhs
-    rw [AddCommGrpCat.comp_apply]
-  conv at hh'' =>
-    rhs
-    rw [AddCommGrpCat.comp_apply]
-  erw [supportedModuleHPresheafForgetIso_hom_app_apply] at hh''
-  exact hh''
+  exact F.supportedModuleHSheafForgetIso_hom_app_toSheafify_apply S n W x
 
 end underlyingAbelianEdge
 
