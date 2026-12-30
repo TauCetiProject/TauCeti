@@ -106,6 +106,15 @@ lemma bigSectionsRestrict_apply {T T' : Over S} (f : T ⟶ T')
         (f.left.pullbackSections ((pullback T'.hom).obj F) ⊤ s) :=
   (rfl)
 
+/-- The restriction map of the big site along `f` is surjective exactly when pullback of global
+sections along `f.left` is. -/
+lemma surjective_bigSectionsRestrict_iff {T T' : Over S} (f : T ⟶ T') :
+    Function.Surjective (bigSectionsRestrict F f) ↔
+      Function.Surjective (f.left.pullbackSections ((pullback T'.hom).obj F) ⊤) := by
+  rw [show ⇑(bigSectionsRestrict F f) = _ from funext (bigSectionsRestrict_apply F f)]
+  exact Function.Surjective.of_comp_iff' (ConcreteCategory.bijective_of_isIso
+    (((pullbackComp f.left T'.hom).hom.app F ≫ (pullbackCongr (Over.w f)).hom.app F).app ⊤)) _
+
 /-- Under `bigSectionsEquiv`, restriction along `f` is the pullback of morphisms along `f.left`
 performed by Mathlib's `Pseudofunctor.presheafHom` of the pullback pseudofunctor of modules. -/
 lemma bigSectionsEquiv_bigSectionsRestrict {T T' : Over S} (f : T ⟶ T')
