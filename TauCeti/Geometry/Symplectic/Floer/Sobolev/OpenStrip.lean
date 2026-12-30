@@ -1,0 +1,54 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
+import TauCeti.Topology.Algebra.Order.Floor
+
+/-!
+# The Sobolev realization on maps supported in the open strip
+
+The open strip `ℝ × (0, 1)` is a fundamental domain of the cylinder `ℝ × S¹`, up to a null set. A
+map `ξ` with compact support in it extends to the cylinder by periodization, and the Sobolev
+realization `TauCeti.SymplecticForm.floerSobolevOperator` of the linearized Floer operator sends
+this extension to `D_u ξ`
+(`TauCeti.SymplecticForm.exists_floerSobolevOperator_ae_eq_floerLinearization`). So a covector field
+that annihilates the range of the realization is a weak solution of the adjoint equation on the open
+strip.
+-/
+
+public section
+
+open MeasureTheory Set
+open scoped ENNReal
+
+namespace TauCeti.SymplecticForm
+
+open CylinderSobolev StripSobolev
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **The realization on maps supported in the open strip.** For a smooth map `ξ` with compact
+support in the open strip `ℝ × (0, 1)`, some element of `W^{1,p}(ℝ × S¹, V)`, the periodization of
+`ξ`, is sent to `D_u ξ` by the Sobolev realization of the linearized Floer operator, when the
+coefficients of `D_u` are essentially bounded on the cylinder. -/
+theorem exists_floerSobolevOperator_ae_eq_floerLinearization
+    (hM : MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure) {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 2 ξ)
+    (hξc : HasCompactSupport ξ) (hξΩ : tsupport ξ ⊆ univ ×ˢ Ioo (0 : ℝ) 1) :
+    ∃ x, ω.floerSobolevOperator p J Ks Kt u x =ᵐ[stripMeasure]
+      ω.floerLinearization J Ks Kt u ξ := by
+  -- The periodization of `ξ` is a test section of the cylinder, agreeing with `ξ` near every point
+  -- of the open strip, which carries the strip measure.
+  set ξp : testSection V := ⟨_, comp_fract_mem_testSection hξ hξc hξΩ⟩
+  refine ⟨⟨jetLp p (testSection V) ξp, jetLp_mem_jetClosure ξp⟩, ?_⟩
+  filter_upwards [floerSobolevOperator_jetLp_ae_eq ω (p := p) hM ξp, ae_mem_openStrip]
+    with z hz hzΩ
+  rw [hz, ω.floerLinearization_congr_of_eventuallyEq J Ks Kt u
+    (apply_fract_snd_eventuallyEq_self hzΩ.2)]
+
+end TauCeti.SymplecticForm

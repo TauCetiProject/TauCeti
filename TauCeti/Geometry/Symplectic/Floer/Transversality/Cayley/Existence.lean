@@ -53,7 +53,8 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {ω : SymplecticForm F} {H : ℝ → F → ℝ} {J : ℝ → F → AlmostComplexStructure F} {L : ℝ≥0}
 
 /-- **The perturbed structures.** Small elements of the separable carrier are Cayley coordinates of
-smooth one-periodic compatible structures, equal to `J` off the ball that the perturbations see. -/
+smooth one-periodic compatible structures, equal to `J` at the points `y` outside the projection of
+`K`. -/
 private theorem exists_mem_nhds_forall_compatible {K : Compacts (ℝ × F)}
     (hJ : ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × F ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hJper : Periodic J 1) (hJc : ∀ t y, ω.Compatible (J t y))
@@ -117,8 +118,9 @@ theorem exists_compatible_forall_surjective_floerSobolevOperator
   have := (ω.finite_periodicOrbitsIn hL hC hnd).to_subtype
   have hres := (eventually_countable_forall (l := residual (ω.CayleyCarrier K))).2
     fun y : ω.periodicOrbitsIn H C × ω.periodicOrbitsIn H C ↦
-      mem_residual_setOf_forall_surjective_floerSobolevOperator hω hH hHper hJ hJc hK₀ hJ' hJ'per
-        hJ'c (fun b hb t ht y ↦ (hrel b hb t ht y).1) (fun b hb t ht y ↦ (hrel b hb t ht y).2) hL
+      mem_residual_setOf_forall_surjective_floerSobolevOperator hω hH hHper hJ hJc hK₀
+        (fun b hb ↦ (hJ' b hb).of_le (WithTop.coe_le_coe.2 le_top)) hJ'per hJ'c
+        (fun b hb t ht y ↦ (hrel b hb t ht y).1) (fun b hb t ht y ↦ (hrel b hb t ht y).2) hL
         (periodicOrbitsIn.hasDerivAt y.1) (periodicOrbitsIn.periodic y.1)
         (hnd _ (periodicOrbitsIn.periodic _) (periodicOrbitsIn.hasDerivAt _)
           (periodicOrbitsIn.apply_mem _))

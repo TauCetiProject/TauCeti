@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Analysis.Convex.Uniform.Space
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.OpenStrip
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.WeakCokernel
 import Mathlib.Analysis.InnerProductSpace.Convex
 import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.MeasureTheory.Function.Lp.Dual.SupSpan
-import TauCeti.Topology.Algebra.Order.Floor
 
 /-!
 # The universal linearized Floer operator on the cylinder and on the strip is onto
@@ -227,23 +227,6 @@ private theorem integral_floerOperator_add_sub_eq_zero (hU : IsOpen U)
       beta_reduce
       rw [ω.floerOperator_add_sub_eq_zero J Ks Kt δK u fun y ↦ image_eq_zero_of_notMem_tsupport
         (f := uncurry δK) (x := (z, y)) fun hy ↦ hz (hUΩ (h₃ hy).2.1), map_zero]] at h0
-
-/-- **The realization on maps supported in the open strip.** For a smooth map `ξ` with compact
-support in the open strip `ℝ × (0, 1)`, some element of `W^{1,p}(ℝ × S¹, V)`, the periodization of
-`ξ`, is sent to `D_u ξ` by the Sobolev realization of the linearized Floer operator. -/
-theorem exists_floerSobolevOperator_ae_eq_floerLinearization
-    (hM : MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure) {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 2 ξ)
-    (hξc : HasCompactSupport ξ) (hξΩ : tsupport ξ ⊆ univ ×ˢ Ioo (0 : ℝ) 1) :
-    ∃ x, ω.floerSobolevOperator p J Ks Kt u x =ᵐ[stripMeasure]
-      ω.floerLinearization J Ks Kt u ξ := by
-  -- The periodization of `ξ` is a test section of the cylinder, agreeing with `ξ` near every point
-  -- of the open strip, which carries the strip measure.
-  set ξp : testSection V := ⟨_, comp_fract_mem_testSection hξ hξc hξΩ⟩
-  refine ⟨⟨jetLp p (testSection V) ξp, jetLp_mem_jetClosure ξp⟩, ?_⟩
-  filter_upwards [floerSobolevOperator_jetLp_ae_eq ω (p := p) hM ξp, ae_mem_openStrip]
-    with z hz hzΩ
-  rw [hz, ω.floerLinearization_congr_of_eventuallyEq J Ks Kt u
-    (apply_fract_snd_eventuallyEq_self hzΩ.2)]
 
 /-- **Annihilating the linearized operator.** A covector field `η` on the strip annihilating a
 representative `g` of `D_u ξ`, `∫ η g = 0`, for a map `ξ` supported in the open strip

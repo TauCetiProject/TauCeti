@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.Analysis.Calculus.FDeriv.BoundedContinuousFunction.Parameter
 import TauCeti.Analysis.Calculus.Hadamard.Basic
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
+import TauCeti.Geometry.Symplectic.Floer.Linearization.Unperturbed
 import TauCeti.MeasureTheory.Function.Lp.Deriv
 
 /-!
@@ -73,11 +74,12 @@ open scoped ENNReal BoundedContinuousFunction
 
 namespace TauCeti.SymplecticForm
 
+open ContinuousLinearMap (antilinearAverage antilinearAverage_add antilinearAverage_smul
+  antilinearAverage_zero)
+
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {J : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ}
   {K : Compacts (ℝ × V)} {p : ℝ≥0∞}
-
-instance : CompleteSpace ω.skewEndomorphisms := FiniteDimensional.completeSpace ℝ _
 
 /-! ### Perturbations of the complex structure -/
 
@@ -98,11 +100,27 @@ theorem cayleyCoordinate_def (b : ω.CayleyCarrier K) (q : ℝ × V) :
     cayleyCoordinate J b q = antilinearAverage (J q.1 q.2).toLinearMap.toContinuousLinearMap
       (supportedInCarrierMap (ℝ × V) ω.skewEndomorphisms ⊤ K b q : V →L[ℝ] V) := (rfl)
 
-/-- The Cayley coordinate is affine along lines of perturbations. -/
-theorem cayleyCoordinate_add_smul (b c : ω.CayleyCarrier K) (r : ℝ) (q : ℝ × V) :
-    cayleyCoordinate J (b + r • c) q = cayleyCoordinate J b q + r • cayleyCoordinate J c q := by
-  simp only [cayleyCoordinate_def, map_add, map_smul, add_apply, smul_apply, Submodule.coe_add,
-    Submodule.coe_smul, antilinearAverage_add, antilinearAverage_smul]
+/-- The Cayley coordinate of a perturbation supported in `K` vanishes off `K`. -/
+theorem cayleyCoordinate_eq_zero_of_notMem (b : ω.CayleyCarrier K) {q : ℝ × V} (hq : q ∉ K) :
+    cayleyCoordinate J b q = 0 := by
+  rw [cayleyCoordinate_def, ContDiffMapSupportedIn.zero_on_compl _ hq, Pi.zero_apply,
+    Submodule.coe_zero, antilinearAverage_zero]
+
+/-- The zero perturbation has the Cayley coordinate zero. -/
+@[simp]
+theorem cayleyCoordinate_zero (q : ℝ × V) : cayleyCoordinate J (0 : ω.CayleyCarrier K) q = 0 := by
+  simp [cayleyCoordinate_def]
+
+/-- The Cayley coordinate is additive in the perturbation. -/
+theorem cayleyCoordinate_add (b c : ω.CayleyCarrier K) (q : ℝ × V) :
+    cayleyCoordinate J (b + c) q = cayleyCoordinate J b q + cayleyCoordinate J c q := by
+  simp only [cayleyCoordinate_def, map_add, add_apply, Submodule.coe_add, antilinearAverage_add]
+
+/-- The Cayley coordinate is homogeneous in the perturbation. -/
+theorem cayleyCoordinate_smul (r : ℝ) (b : ω.CayleyCarrier K) (q : ℝ × V) :
+    cayleyCoordinate J (r • b) q = r • cayleyCoordinate J b q := by
+  simp only [cayleyCoordinate_def, map_smul, smul_apply, Submodule.coe_smul,
+    antilinearAverage_smul]
 
 /-- The Cayley coordinate depends smoothly on the perturbation and the point together. -/
 theorem contDiff_cayleyCoordinate
@@ -337,7 +355,7 @@ theorem cayleyFloerSection_ae
 factor `1 + C` is not differentiated, because the Floer operator vanishes. -/
 private theorem hasDerivAt_one_add_apply {J' : ℝ → V → AlmostComplexStructure V}
     (hJ : ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
-    (hJ' : ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × V ↦ (J' q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hJ' : ContDiff ℝ 1 fun q : ℝ × V ↦ (J' q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (b : ω.CayleyCarrier K) {u : ℝ × ℝ → V} {z : ℝ × ℝ}
     (hF : fderiv ℝ u z (1, 0) + J' z.2 (u z) (fderiv ℝ u z (0, 1) -
       ω.hamiltonianVectorField (H z.2) (u z)) = 0) (v : V × V × V) :
@@ -349,16 +367,16 @@ private theorem hasDerivAt_one_add_apply {J' : ℝ → V → AlmostComplexStruct
         (fun z y ↦ (J' z.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun z ↦ H z.2) u
           z v)) 0 := by
   have hline {G : Type _} [NormedAddCommGroup G] [NormedSpace ℝ G] {g : ℝ × V → G}
-      (hg : ContDiff ℝ (⊤ : ℕ∞) g) : HasDerivAt (fun r : ℝ ↦ g (z.2, u z + r • v.1))
+      (hg : ContDiff ℝ 1 g) : HasDerivAt (fun r : ℝ ↦ g (z.2, u z + r • v.1))
         (fderiv ℝ (fun y ↦ g (z.2, y)) (u z) v.1) 0 :=
-    (((hg.comp (contDiff_prodMk_right z.2)).differentiable (by simp) (u z)).hasFDerivAt
+    (((hg.comp (contDiff_prodMk_right z.2)).differentiable one_ne_zero (u z)).hasFDerivAt
       |>.hasLineDerivAt v.1)
   have hlin (a c : V) : HasDerivAt (fun r : ℝ ↦ a + r • c) c 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const c).const_add a
-  have hC := (hline ((contDiff_cayleyCoordinate (K := K) (ω := ω) hJ).comp
-    (contDiff_prodMk_right b))).const_add 1
+  have hC := (hline (((contDiff_cayleyCoordinate (K := K) (ω := ω) hJ).comp
+    (contDiff_prodMk_right b)).of_le (by exact_mod_cast le_top))).const_add 1
   have hT := (hline hJ').clm_apply ((hlin (fderiv ℝ u z (0, 1)) v.2.2).sub
-    (hline (contDiff_hamiltonianVectorField_top (ω := ω) hH)))
+    (hline ((contDiff_hamiltonianVectorField_top (ω := ω) hH).of_le (by exact_mod_cast le_top))))
   have h := hC.clm_apply ((hlin (fderiv ℝ u z (1, 0)) v.2.1).add hT)
   refine HasDerivAt.congr_deriv (f := fun r : ℝ ↦ (1 + cayleyCoordinate J b (z.2, u z + r • v.1))
     (fderiv ℝ u z (1, 0) + r • v.2.1 + J' z.2 (u z + r • v.1) (fderiv ℝ u z (0, 1) +
@@ -430,8 +448,8 @@ theorem fderiv_cayleyFloerSection_inr_ae (c : ω.CayleyCarrier K) :
       Lp.coeFn_zero (V × V × V) p stripMeasure] with z h₁ h₂
     rw [h₁, Submodule.coe_zero, h₂]
     simp only [map_zero, FunLike.coe_zero, Pi.zero_apply, Prod.snd_zero,
-      Prod.fst_zero, smul_zero, add_zero, cayleyCoordinate_add_smul, add_apply, sub_apply,
-      smul_apply, one_apply_eq_self, f', map_sub, smul_sub]
+      Prod.fst_zero, smul_zero, add_zero, cayleyCoordinate_add, cayleyCoordinate_smul,
+      add_apply, sub_apply, smul_apply, one_apply_eq_self, f', map_sub, smul_sub]
     abel
   · simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (f' 0 z)).const_add
       ((1 + cayleyCoordinate J b (z.2, u z)) (fderiv ℝ u z (1, 0)) +
@@ -439,7 +457,7 @@ theorem fderiv_cayleyFloerSection_inr_ae (c : ω.CayleyCarrier K) :
           (fderiv ℝ u z (0, 1) - ω.hamiltonianVectorField (H z.2) (u z))))
 
 variable {J' : ℝ → V → AlmostComplexStructure V}
-    (hJ' : ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × V ↦ (J' q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hJ' : ContDiff ℝ 1 fun q : ℝ × V ↦ (J' q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hrel : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, (1 + cayleyCoordinate J b (t, y)) *
       (J' t y).toLinearMap.toContinuousLinearMap = (1 - cayleyCoordinate J b (t, y)) *
         (J t y).toLinearMap.toContinuousLinearMap)
@@ -462,7 +480,7 @@ theorem cayleyFloerSection_eq_zero_of_floerOperator_eq_zero :
     (fderiv ℝ u z (0, 1) - ω.hamiltonianVectorField (H z.2) (u z))
   have hF' : fderiv ℝ u z (1, 0) + J' z.2 (u z) (fderiv ℝ u z (0, 1) -
       ω.hamiltonianVectorField (H z.2) (u z)) = 0 := by
-    simpa [floerOperator_def, stdComplexLineReal_eq, stdComplexLineImag_eq] using hF z
+    simpa only [floerOperator_zero_left, LinearMap.coe_toContinuousLinearMap'] using hF z
   simp only [mul_apply_eq_comp, LinearMap.coe_toContinuousLinearMap'] at hr
   rw [hz]
   simp only [zero_smul, smul_zero, add_zero, Pi.zero_apply]
@@ -471,7 +489,8 @@ theorem cayleyFloerSection_eq_zero_of_floerOperator_eq_zero :
 include hJ' hM
 
 /-- **The derivative of the universal section in `W^{1,p}` at a solution** is the linearized
-operator, up to the invertible factor `1 + C`. -/
+operator, up to the invertible factor `1 + C`, when the coefficients of the linearized operator are
+essentially bounded on the cylinder. -/
 theorem fderiv_cayleyFloerSection_inl_ae (η : W1p V p) :
     fderiv ℝ (cayleyFloerSection J H w S T) (x, b) (η, 0) =ᵐ[stripMeasure] fun z ↦
       (1 + cayleyCoordinate J b (z.2, u z)) (ω.floerSobolevOperator p
@@ -496,7 +515,7 @@ theorem fderiv_cayleyFloerSection_inl_ae (η : W1p V p) :
     rw [smul_zero, add_zero, map_add, ← h]
   simp only [hfac]
   exact hasDerivAt_one_add_apply hJ hJ' hH b
-    (by simpa [floerOperator_def, stdComplexLineReal_eq, stdComplexLineImag_eq] using hF z) v
+    (by simpa only [floerOperator_zero_left, LinearMap.coe_toContinuousLinearMap'] using hF z) v
 
 end Derivative
 

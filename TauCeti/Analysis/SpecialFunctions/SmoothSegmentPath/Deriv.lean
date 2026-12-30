@@ -24,6 +24,8 @@ is `v + ψ(s) (v' - v)`, the interpolation of the two velocities.
 * `TauCeti.loopInterpolation_eq_lineMap`: the cylinder at `(s, t)` is the point with parameter
   `ψ(s)` of the segment from `x(t)` to `x'(t)`.
 * `TauCeti.hasFDerivAt_loopInterpolation`: the derivative of the cylinder.
+* `TauCeti.fderiv_loopInterpolation_of_fst_neg`, `TauCeti.fderiv_loopInterpolation_of_one_lt_fst`:
+  the derivative at the two ends, where the cylinder is one of the loops.
 -/
 
 public section
@@ -63,5 +65,23 @@ theorem hasFDerivAt_loopInterpolation {x x' : ℝ → E} {v v' : E} {z : ℝ × 
   refine hc.congr_fderiv (ContinuousLinearMap.ext fun w ↦ ?_)
   simp
   module
+
+/-- At a point `z = (s, t)` with `s < 0`, the interpolating cylinder is the loop `x`, so its
+derivative has the partial derivative `0` in `s` and the velocity `v` of `x` in `t`. -/
+theorem fderiv_loopInterpolation_of_fst_neg {x : ℝ → E} (x' : ℝ → E) {v : E} {z : ℝ × ℝ}
+    (hx : HasDerivAt x v z.2) (hz : z.1 < 0) :
+    fderiv ℝ (loopInterpolation x x') z = (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight v := by
+  rw [(eventuallyEq_loopInterpolation_of_fst_neg x x' hz).fderiv_eq]
+  refine (hx.hasFDerivAt.comp z hasFDerivAt_snd).fderiv.trans ?_
+  ext <;> simp
+
+/-- At a point `z = (s, t)` with `1 < s`, the interpolating cylinder is the loop `x'`, so its
+derivative has the partial derivative `0` in `s` and the velocity `v'` of `x'` in `t`. -/
+theorem fderiv_loopInterpolation_of_one_lt_fst (x : ℝ → E) {x' : ℝ → E} {v' : E} {z : ℝ × ℝ}
+    (hx' : HasDerivAt x' v' z.2) (hz : 1 < z.1) :
+    fderiv ℝ (loopInterpolation x x') z = (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight v' := by
+  rw [(eventuallyEq_loopInterpolation_of_one_lt_fst x x' hz).fderiv_eq]
+  refine (hx'.hasFDerivAt.comp z hasFDerivAt_snd).fderiv.trans ?_
+  ext <;> simp
 
 end TauCeti

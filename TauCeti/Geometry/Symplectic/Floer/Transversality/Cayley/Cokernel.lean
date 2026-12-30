@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cayley.Perturbation
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.WeakCokernel
+import TauCeti.Geometry.Symplectic.Floer.Linearization.Unperturbed
 
 /-!
 # Localized Cayley variations detect the cokernel of the linearized Floer operator
@@ -24,6 +25,7 @@ everywhere by unique continuation for the adjoint of `D_u`.
 
 * `TauCeti.SymplecticForm.fderiv_sub_apply_ne_zero_of_floerOperator_eq_zero`: the Cayley defect does
   not vanish where `∂_s u` does not.
+* `TauCeti.SymplecticForm.continuous_cayleyDefect`: the Cayley defect of a `C¹` map is continuous.
 * `ae_eq_zero_of_integral_floerLinearization_of_integral_antilinearAverage`, in the namespace
   `TauCeti.SymplecticForm`: the weak cokernel of the universal operator is zero.
 
@@ -42,6 +44,8 @@ open scoped ENNReal
 
 namespace TauCeti.SymplecticForm
 
+open ContinuousLinearMap (antilinearAverage antilinearAverage_eq_self)
+
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {J J' : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ}
   {u : ℝ × ℝ → V} {z : ℝ × ℝ}
@@ -57,8 +61,7 @@ theorem fderiv_sub_apply_ne_zero_of_floerOperator_eq_zero (hJ : ω.Tames (J z.2 
       ω.hamiltonianVectorField (H z.2) (u z)) ≠ 0 := by
   set τ := fderiv ℝ u z (0, 1) - ω.hamiltonianVectorField (H z.2) (u z)
   have hF' : fderiv ℝ u z (1, 0) + J' z.2 (u z) τ = 0 := by
-    simpa [floerOperator_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
-      hamiltonianVectorField_const, τ, -map_sub] using hF
+    simpa only [floerOperator_zero_left, LinearMap.coe_toContinuousLinearMap'] using hF
   have hs := eq_neg_of_add_eq_zero_left hF'
   intro h
   have hτ : τ ≠ 0 := fun h0 ↦ hz (by rw [hs, h0, map_zero, neg_zero])
@@ -70,6 +73,18 @@ theorem fderiv_sub_apply_ne_zero_of_floerOperator_eq_zero (hJ : ω.Tames (J z.2 
   beta_reduce at h₁ h₂
   rw [h', map_neg] at h₂
   linarith
+
+/-- The Cayley defect `∂_s u - J (∂_t u - X_H(u))` of a `C¹` map is continuous. -/
+theorem continuous_cayleyDefect
+    (hJ : Continuous fun q : ℝ × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hH : ContDiff ℝ 1 (uncurry H)) (hu : ContDiff ℝ 1 u) :
+    Continuous fun z : ℝ × ℝ ↦ fderiv ℝ u z (1, 0) - J z.2 (u z) (fderiv ℝ u z (0, 1) -
+      ω.hamiltonianVectorField (H z.2) (u z)) := by
+  have hg : Continuous fun z : ℝ × ℝ ↦ (z.2, u z) := continuous_snd.prodMk hu.continuous
+  have hdu (e : ℝ × ℝ) : Continuous fun z ↦ fderiv ℝ u z e :=
+    (hu.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  exact (hdu _).sub ((hJ.comp hg).clm_apply
+    ((hdu _).sub ((ω.continuous_uncurry_hamiltonianVectorField hH).comp hg)))
 
 /-- The localized variations at a regular point `z₀`: if `η' ∘ A` annihilates the first-order
 changes of the Floer operator under all perturbations supported in the neighbourhood `W` of
@@ -91,23 +106,15 @@ private theorem eq_zero_of_mem_regularPoints
           (Y (z.2, u z)) (fderiv ℝ u z (1, 0) - J z.2 (u z) (fderiv ℝ u z (0, 1) -
             ω.hamiltonianVectorField (H z.2) (u z))))) = 0) :
     η' z₀ = 0 := by
-  have hX : Continuous fun z : ℝ × ℝ ↦ ω.hamiltonianVectorField (H z.2) (u z) :=
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (hH.of_le (by norm_num))).continuous.comp
-      (continuous_snd.prodMk hu.continuous)
-  have hJu : Continuous fun z : ℝ × ℝ ↦ (J z.2 (u z)).toLinearMap.toContinuousLinearMap :=
-    hJ.continuous.comp (continuous_snd.prodMk hu.continuous)
-  have hdu (e : ℝ × ℝ) : Continuous fun z ↦ fderiv ℝ u z e :=
-    (hu.continuous_fderiv one_ne_zero).clm_apply continuous_const
-  have hw : Continuous fun z : ℝ × ℝ ↦ fderiv ℝ u z (1, 0) - J z.2 (u z) (fderiv ℝ u z (0, 1) -
-      ω.hamiltonianVectorField (H z.2) (u z)) :=
-    (hdu _).sub (hJu.clm_apply ((hdu _).sub hX))
   obtain ⟨hd, hzm, hzp, hzs⟩ := Floer.mem_regularPoints.1 hz₀
   have h := eq_zero_of_forall_mem_compatibleTangentSpace_integral_eq_zero
     (μ := (volume : Measure (ℝ × ℝ))) (J := fun q : ℝ × V ↦ J q.1 q.2) hJ
     (fun q ↦ (hJc q.1 q.2).invariant) (u := fun z : ℝ × ℝ ↦ (z.2, u z))
     (η := fun z ↦ η' z ∘L A z) (z₀ := z₀) (hJc _ _).tames
     (.of_forall fun z ↦ (continuous_snd.prodMk hu.continuous).continuousAt)
-    (.of_forall fun z ↦ hw.continuousAt) (hη'.mono fun z hz ↦ hz.clm_comp hA.continuousAt)
+    (.of_forall fun z ↦
+      (continuous_cayleyDefect hJ.continuous (hH.of_le (by norm_num)) hu).continuousAt)
+    (hη'.mono fun z hz ↦ hz.clm_comp hA.continuousAt)
     (comap_nhds_le_nhds_of_forall_slice_eq_imp_eq (fun _ ↦ hu.continuous.continuousAt)
       (hm z₀.2) (hp z₀.2) hzm hzp hzs)
     (fderiv_sub_apply_ne_zero_of_floerOperator_eq_zero (hJc _ _).tames (hJ't _ _) (hF z₀)
@@ -122,14 +129,19 @@ private theorem eq_zero_of_mem_regularPoints
   have := DFunLike.congr_fun h ((↑a⁻¹ : V →L[ℝ] V) v)
   simpa [← ha, ← mul_apply_eq_comp] using this
 
-/-- **Localized Cayley variations kill the weak cokernel.** Let `u` be a `C²` solution of the Floer
-equation of `(J', H)` and `Ω` a connected open subset of the plane. Let `η` be a covector field,
-locally `L^q` on `Ω`, `q > 1`, annihilating `D_u ξ`, for the structures `J'`, for every smooth `ξ`
-compactly supported in `Ω`. Let `U ⊆ Ω` be a nonempty open set of regular points of `u`, over which
-`W` is a neighbourhood of the graph `(t, u(s, t))`, and suppose that the field `η ∘ A`, for a
-continuous family `A` of invertible endomorphisms, annihilates the first-order changes
-`C (∂_s u - J (∂_t u - X_H(u)))`, with `C = (Y + J Y J) / 2`, for all smooth compactly supported
-fields `Y` of `ω`-skew endomorphisms with support in `W`. Then `η = 0` almost everywhere on `Ω`. -/
+/-- **Localized Cayley variations kill the weak cokernel.** Let `J` be a smooth family of structures
+compatible with `ω`, `J'` a `C²` family of structures tamed by `ω`, and `H` a `C³` Hamiltonian. Let
+`u` be a `C²` solution of the Floer equation of `(J', H)` such that `u(s, t')` tends to `xm(t)` as
+`s → -∞` and `t' → t`, and to `xp(t)` as `s → +∞` and `t' → t`. Let `Ω` be a connected open subset
+of the plane, and `η` a covector field, locally `L^q` on `Ω`, `q > 1`, annihilating `D_u ξ`, for the
+structures `J'`, for every smooth `ξ` compactly supported in `Ω`.
+
+Let `U ⊆ Ω` be a nonempty open set of regular points of `u` relative to `xm` and `xp`
+(`TauCeti.Floer.regularPoints`), over which `W` is a neighbourhood of the graph `(t, u(s, t))`, and
+suppose that the field `η ∘ A`, for a continuous family `A` of invertible endomorphisms, annihilates
+the first-order changes `C (∂_s u - J (∂_t u - X_H(u)))`, with `C = (Y + J Y J) / 2`, for all smooth
+compactly supported fields `Y` of `ω`-skew endomorphisms with support in `W`. Then `η = 0` almost
+everywhere on `Ω`. -/
 theorem ae_eq_zero_of_integral_floerLinearization_of_integral_antilinearAverage
     (hJ : ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hJc : ∀ t y, ω.Compatible (J t y))

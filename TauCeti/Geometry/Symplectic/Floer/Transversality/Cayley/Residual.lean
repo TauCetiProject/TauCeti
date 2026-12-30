@@ -10,15 +10,11 @@ public import TauCeti.Geometry.Symplectic.Floer.Transversality.Cayley.Section
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
-import TauCeti.Analysis.Sobolev.Cylinder.Regularity
-import TauCeti.Analysis.Sobolev.Strip.ExpWeight
 import TauCeti.Algebra.Order.Floor.Ring
-import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.W1pFredholm
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Decay
+import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath.Deriv
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ExponentIndependence
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Isolation
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Cayley.Surjective
-import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # Generic compatible structures make Floer trajectories regular
@@ -51,8 +47,7 @@ to its ends. Its linearized operator is Fredholm, and is onto on `W^{1,3}` exact
 public section
 
 open Filter Function MeasureTheory Set Topology TopologicalSpace TauCeti.CylinderSobolev
-open TauCeti.StripSobolev (stripMeasure jet memLp_stripMeasure_of_continuous
-  exists_forall_norm_jet_sub_le_exp)
+open TauCeti.StripSobolev (stripMeasure memLp_stripMeasure_of_continuous)
 open scoped ENNReal NNReal BoundedContinuousFunction Manifold
 
 namespace TauCeti.SymplecticForm
@@ -60,27 +55,10 @@ namespace TauCeti.SymplecticForm
 section Reference
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  {ω : SymplecticForm V} {J : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ} {L : ℝ≥0}
-  {x₀ x₁ : ℝ → V} {u : ℝ × ℝ → V}
+  {ω : SymplecticForm V} {H : ℝ → V → ℝ} {x₀ x₁ : ℝ → V}
 
-/-- Off the region `|s| ≤ 1`, the interpolation between two orbits is a stationary cylinder. -/
-private theorem fderiv_loopInterpolation
-    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
-    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t) (z : ℝ × ℝ) :
-    (z.1 < 0 → fderiv ℝ (loopInterpolation x₀ x₁) z = (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-      (ω.hamiltonianVectorField (H z.2) (x₀ z.2))) ∧
-    (1 < z.1 → fderiv ℝ (loopInterpolation x₀ x₁) z = (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-      (ω.hamiltonianVectorField (H z.2) (x₁ z.2))) := by
-  have h {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) :
-      fderiv ℝ (fun w : ℝ × ℝ ↦ x w.2) z = (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (H z.2) (x z.2)) := by
-    refine ((hx z.2).hasFDerivAt.comp z (hasFDerivAt_snd (𝕜 := ℝ) (p := z))).fderiv.trans ?_
-    ext <;> simp
-  exact ⟨fun hz ↦ (eventuallyEq_loopInterpolation_of_fst_neg x₀ x₁ hz).fderiv_eq.trans (h hx₀),
-    fun hz ↦ (eventuallyEq_loopInterpolation_of_one_lt_fst x₀ x₁ hz).fderiv_eq.trans (h hx₁)⟩
-
-/-- **The reference map.** The interpolation between two one-periodic orbits is a bounded smooth map
-whose failure to solve the Floer equation has compact support in `s`. -/
+/-- **The reference map.** The interpolation between two one-periodic orbits is a bounded `C²` map
+`w` with `∂_s w` and `∂_t w - X_H(w)` in `Lᵖ`. -/
 private theorem exists_reference (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t) (hx₀p : Periodic x₀ 1)
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t) (hx₁p : Periodic x₁ 1)
@@ -115,67 +93,23 @@ private theorem exists_reference (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
     (hw1.continuous_fderiv one_ne_zero).clm_apply continuous_const
   have hX : Continuous fun z : ℝ × ℝ ↦
       ω.hamiltonianVectorField (H z.2) (loopInterpolation x₀ x₁ z) :=
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 0)
-      (hH.of_le (WithTop.coe_le_coe.2 le_top))).continuous.comp
-        (continuous_snd.prodMk hw.continuous)
+    (ω.continuous_uncurry_hamiltonianVectorField (hH.of_le (WithTop.coe_le_coe.2 le_top))).comp
+      (continuous_snd.prodMk hw.continuous)
   have hend (z : ℝ × ℝ) (hz : 1 < |z.1|) :
       fderiv ℝ (loopInterpolation x₀ x₁) z (1, 0) = 0 ∧
         fderiv ℝ (loopInterpolation x₀ x₁) z (0, 1) -
           ω.hamiltonianVectorField (H z.2) (loopInterpolation x₀ x₁ z) = 0 := by
     rcases lt_abs.1 hz with h | h
-    · rw [(fderiv_loopInterpolation hx₀ hx₁ z).2 h, loopInterpolation_of_one_le x₀ x₁ h.le z.2]
+    · rw [fderiv_loopInterpolation_of_one_lt_fst x₀ (hx₁ z.2) h,
+        loopInterpolation_of_one_le x₀ x₁ h.le z.2]
       simp
     · have h' : z.1 < 0 := by linarith
-      rw [(fderiv_loopInterpolation hx₀ hx₁ z).1 h', loopInterpolation_of_nonpos x₀ x₁ h'.le z.2]
+      rw [fderiv_loopInterpolation_of_fst_neg x₁ (hx₀ z.2) h',
+        loopInterpolation_of_nonpos x₀ x₁ h'.le z.2]
       simp
   exact ⟨.ofNormedAddCommGroup _ hw.continuous C hbd, rfl, hw,
     memLp_stripMeasure_of_continuous (hdw _) (fun z hz ↦ (hend z hz).1) p,
     memLp_stripMeasure_of_continuous ((hdw _).sub hX) (fun z hz ↦ (hend z hz).2) p⟩
-
-/-- **Connecting trajectories are `W^{1,p}` perturbations of the reference map**, since they
-converge exponentially to their ends. -/
-private theorem IsConnectingTrajectory.exists_eq_add_continuousValue {C : Set V}
-    (h : ω.IsConnectingTrajectory H J C x₀ x₁ u) (hH : ContDiff ℝ 3 (uncurry H))
-    (hHper : Periodic H 1)
-    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hJt : ∀ t x, ω.Tames (J t x))
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
-    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
-    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
-    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0))
-    {w : ℝ × ℝ →ᵇ V} (hw : ⇑w = loopInterpolation x₀ x₁) (hw2 : ContDiff ℝ 2 w)
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞) :
-    ∃ x : CylinderSobolev.W1p V p, ∀ z, u z = w z + continuousValue p x z := by
-  obtain ⟨r, hr⟩ := h.exists_closedBall
-  obtain ⟨κ, hκ, B, R, hdu⟩ := hr.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp hH hHper hJ hJper
-    (isCompact_closedBall 0 r) (fun t x _ ↦ hJt t x) hL hx₀ hnd₀ hx₁ hnd₁
-  -- The reference map is stationary for `|s| ≥ 2`.
-  have hdw (s : ℝ) : ∀ t ∈ Icc (0 : ℝ) 1,
-      (s ≤ -2 → ‖w (s, t) - x₀ t‖ + ‖fderiv ℝ w (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (H t) (x₀ t))‖ ≤ 0 * Real.exp (-(κ * |s|))) ∧
-      (2 ≤ s → ‖w (s, t) - x₁ t‖ + ‖fderiv ℝ w (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (H t) (x₁ t))‖ ≤ 0 * Real.exp (-(κ * |s|))) := fun t _ ↦ by
-    have hd := fderiv_loopInterpolation hx₀ hx₁ (s, t)
-    refine ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩
-    · rw [hw, hd.1 (show s < 0 by linarith), loopInterpolation_of_nonpos _ _ (by linarith)]
-      simp
-    · rw [hw, hd.2 (show 1 < s by linarith), loopInterpolation_of_one_le _ _ (by linarith)]
-      simp
-  obtain ⟨B', hB'⟩ := exists_forall_norm_jet_sub_le_exp (hw2.of_le one_le_two) (h.contDiff_nat 1)
-    hdw hdu
-  have hper (s t : ℝ) : w (s, t + 1) = w (s, t) := by
-    rw [hw]
-    exact periodic_loopInterpolation h.left_periodic h.right_periodic s t
-  have hper' (s t : ℝ) : (u - w) (s, t + 1) = (u - w) (s, t) :=
-    congrArg₂ (· - ·) (h.periodic s t) (hper s t)
-  rw [min_self] at hB'
-  obtain ⟨hj, hmem, -⟩ := exists_mem_W1p_norm_le hpt ((h.contDiff_nat 2).sub hw2) hper'
-    ((memLp_exp_neg_mul_abs hκ p (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').const_mul B') hB'
-  refine ⟨⟨_, hmem⟩, fun z ↦ ?_⟩
-  rw [coe_continuousValue_eq_of_ae_eq_jet hp hpt ((h.contDiff_nat 2).sub hw2).continuous hper'
-    ⟨_, hmem⟩ hj.coeFn_toLp]
-  simp
 
 end Reference
 
@@ -186,42 +120,11 @@ attribute [local instance] InnerProductSpace.complexToReal
 variable {ω : SymplecticForm F} {H : ℝ → F → ℝ} {J : ℝ → F → AlmostComplexStructure F} {L : ℝ≥0}
   {x₀ x₁ : ℝ → F} {K : Compacts (ℝ × F)}
 
-/-- The linearized operator of a connecting trajectory between nondegenerate orbits has essentially
-bounded coefficients and is Fredholm on `W^{1,p}`, `2 ≤ p < ∞`. -/
-private theorem IsConnectingTrajectory.memLp_and_isFredholm {C : Set F} {u : ℝ × ℝ → F}
-    (h : ω.IsConnectingTrajectory H J C x₀ x₁ u) (hω : ∀ v w, ω v w = (inner ℂ v w).im)
-    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
-    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
-    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
-    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
-    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0))
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞) :
-    MemLp (ω.floerJetCoeff (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun w ↦ H w.2) u) ∞ stripMeasure ∧
-      (ω.floerSobolevOperator p (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun w ↦ H w.2) u).IsFredholm := by
-  obtain ⟨r, hb⟩ := h.exists_closedBall
-  obtain ⟨hδ₀, hδ₁⟩ := hb.tendstoUniformlyOn_sliceDefect hH hHper hJ hJper
-    (isCompact_closedBall 0 r) (fun t x _ ↦ (hJc t x).tames) hL hx₀ hnd₀ hx₁ hnd₁
-  have hcyl := Floer.isCylindricalNearEnds_comp_snd (hJ.of_le one_le_two) (hH.of_le (by norm_num))
-    (R := 0) u
-  exact ⟨ω.memLp_floerJetCoeff (hH.of_le (by norm_num)) (hJ.of_le one_le_two) (h.contDiff_nat 1)
-      h.tendstoUniformly_atBot.tendstoUniformlyOn h.tendstoUniformly_atTop.tendstoUniformlyOn
-      hδ₀ hδ₁,
-    ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_two_le hω hcyl
-      (hJ.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)) (fun _ ↦ hJper)
-      (fun _ _ ↦ hJc _ _) (h.contDiff_nat 2) h.periodic hL hH hHper hx₀ h.left_periodic hnd₀
-      h.tendstoUniformly_atBot.tendstoUniformlyOn hδ₀ hL hH hHper hx₁ h.right_periodic hnd₁
-      h.tendstoUniformly_atTop.tendstoUniformlyOn hδ₁ hp hpt⟩
-
 /-- **Generic perturbations of the complex structure make connecting trajectories regular.** Let
 `ω = Im ⟪·, ·⟫`, let `H` be a smooth one-periodic Hamiltonian with globally Lipschitz suspended
 vector field, `J` a smooth family of structures compatible with `ω`, and `K` a compact subset of
 `(0, 1) × F`. For the perturbations `b` in a subset `𝒱` of the separable Banach carrier, let `J'_b`
-be a smooth one-periodic family of compatible structures with `(1 + C) J'_b = (1 - C) J`, where `C`
+be a `C²` one-periodic family of compatible structures with `(1 + C) J'_b = (1 - C) J`, where `C`
 is the Cayley coordinate of `b` and `1 + C` is invertible.
 
 Let `x₀` and `x₁` be nondegenerate one-periodic orbits of `H`. Then for all `b` in a residual subset
@@ -234,7 +137,7 @@ theorem mem_residual_setOf_forall_surjective_floerSobolevOperator
     (hJ : ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × F ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hJc : ∀ t y, ω.Compatible (J t y)) (hK₀ : (K : Set (ℝ × F)) ⊆ Ioo 0 1 ×ˢ univ)
     {𝒱 : Set (ω.CayleyCarrier K)} {J' : ω.CayleyCarrier K → ℝ → F → AlmostComplexStructure F}
-    (hJ' : ∀ b ∈ 𝒱, ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × F ↦
+    (hJ' : ∀ b ∈ 𝒱, ContDiff ℝ 2 fun q : ℝ × F ↦
       (J' b q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hJ'per : ∀ b ∈ 𝒱, Periodic (J' b) 1) (hJ'c : ∀ b ∈ 𝒱, ∀ t y, ω.Compatible (J' b t y))
     (hunit : ∀ b ∈ 𝒱, ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, IsUnit (1 + cayleyCoordinate J b (t, y)))
@@ -268,17 +171,19 @@ theorem mem_residual_setOf_forall_surjective_floerSobolevOperator
     (n := (⊤ : ℕ∞)) (fun _ _ _ ↦ (contDiff_cayleyFloerSection hJ hH w _ _).contDiffAt)
     (fun _ hr _ ↦ hr.2) (fun _ hr _ ↦ hr.1) fun _ _ _ ↦ by exact_mod_cast le_top)
     fun b hb hbV C u hu hns hKu ↦ ?_
-  have hJ'2 : ContDiff ℝ 2 fun q : ℝ × F ↦ (J' b q.1 q.2).toLinearMap.toContinuousLinearMap :=
-    (hJ' b hbV).of_le (WithTop.coe_le_coe.2 le_top)
-  obtain ⟨x, hx⟩ := hu.exists_eq_add_continuousValue hH3 hHper hJ'2 (hJ'per b hbV)
-    (fun t y ↦ (hJ'c b hbV t y).tames) hL hx₀ hnd₀ hx₁ hnd₁ hw hw2 h23 h3t
-  obtain ⟨hM, hD⟩ := hu.memLp_and_isFredholm hω hH3 hHper hJ'2 (hJ'per b hbV) (hJ'c b hbV) hL hx₀
+  have hJ'2 := hJ' b hbV
+  obtain ⟨x, hx⟩ := hu.exists_eq_loopInterpolation_add_continuousValue h23 h3t hH3 hHper hJ'2
+    (hJ'per b hbV) (fun t y ↦ (hJ'c b hbV t y).tames) hL hx₀ hnd₀ hx₁ hnd₁
+  rw [← hw] at hx
+  have hM := hu.memLp_floerJetCoeff hH3 hHper hJ'2 (hJ'per b hbV)
+    (fun t y ↦ (hJ'c b hbV t y).tames) hL hx₀ hnd₀ hx₁ hnd₁
+  have hD := hu.isFredholm_floerSobolevOperator hω hH3 hHper hJ'2 (hJ'per b hbV) (hJ'c b hbV) hL hx₀
     hnd₀ hx₁ hnd₁ h23.le h3t
   obtain ⟨M, hMi, -, hinl⟩ := exists_isInvertible_fderiv_cayleyFloerSection_comp_inl_eq hJ hH hK₀
-    (hunit b hbV) (hu.contDiff_nat 2) (hJ' b hbV) hu.floerOperator_eq_zero h23 h3t hw1
+    (hunit b hbV) (hu.contDiff_nat 1) (hJ'2.of_le one_le_two) hu.floerOperator_eq_zero h23 h3t hw1
     hS.coeFn_toLp hT.coeFn_toLp hx (hrel b hbV) hM
   have hreg := isRegularParameterOn_iff.1 hb x ⟨surjective_fderiv_cayleyFloerSection hJ hJc hH hK₀
-      (hunit b hbV) (hu.contDiff_nat 2) (hJ' b hbV) (fun t y ↦ (hJ'c b hbV t y).tames)
+      (hunit b hbV) (hu.contDiff_nat 2) hJ'2 (fun t y ↦ (hJ'c b hbV t y).tames)
       hu.floerOperator_eq_zero (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt)
       (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt) hu.tendstoUniformly_atBot
       hu.tendstoUniformly_atTop (hu.exists_fderiv_apply_one_zero_ne_zero hns) hKu h23 h3t hw1
