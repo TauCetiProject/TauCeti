@@ -185,7 +185,8 @@ theorem principalMinorProd_inv_maxCompact (k : maxCompact ε) (w : ι → ℤ) :
   principalMinorProd_inv_unitaryGroup ⟨k.val, maxCompact_le_unitaryGroup ε k.property⟩ w
 
 variable {ε} in
-/-- Conjugation of `z⁻¹` by `u ∈ K_ε` conjugates `m_w(u* z u)` for every `z ∈ U(ε)`. -/
+/-- For `u ∈ K_ε` and `z ∈ U(ε)`, replacing `z` by `z⁻¹` conjugates `m_w(u* z u)`:
+`m_w(u* z⁻¹ u) = conj (m_w(u* z u))`. -/
 theorem principalMinorProd_star_mul_inv_mul (u : maxCompact ε) (z : unitaryGroup ε) (w : ι → ℤ) :
     (star ((u : GL ι ℂ) : Matrix ι ι ℂ) * ((z : GL ι ℂ) : Matrix ι ι ℂ)⁻¹ *
       ((u : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd w =

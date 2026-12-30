@@ -388,10 +388,11 @@ theorem BlockTriangular.principalMinorProd_eq_prod_toSquareBlock {α : Type*} [L
     · exact hdet
     · simp
 
-/-- For singular `g` and a nonzero weight, the window of `Matrix.principalMinorProd` contains
-`t = 0`, whose factor has the denominator `det g = 0`; so the product is the junk value `0`. -/
+/-- If `g` is singular and the weight `w` has a nonzero entry, then `m_w(g) = 0`; this is a junk
+value, coming from division by `det g = 0`. -/
 theorem principalMinorProd_eq_zero_of_det_eq_zero {g : Matrix ι ι K} (hg : g.det = 0)
     {w : ι → ℤ} {a : ι} (ha : w a ≠ 0) : g.principalMinorProd w = 0 := by
+  -- The window contains `t = 0`, whose factor has denominator `det g = 0`.
   have := natAbs_le_sup_natAbs w a
   refine prod_eq_zero (i := 0) (mem_Ioc.mpr ⟨by omega, by omega⟩) ?_
   rw [ite_eq_left (le_refl (0 : ℤ)), hg, div_zero]
