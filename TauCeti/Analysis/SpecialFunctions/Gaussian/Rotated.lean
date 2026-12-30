@@ -14,6 +14,8 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
+import Mathlib.Topology.Algebra.Field
+import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
 # Complex Gaussian integrals on rotated rays
@@ -24,9 +26,9 @@ This file develops complex Gaussian integrals of finite exponential polynomials 
 
 ## Main definitions and results
 
-* `TauCeti.gaussianPrefactor_ne_zero`, `TauCeti.gaussianPrefactor_sq`, and
-  `TauCeti.differentiableOn_gaussianEval`: nonvanishing, squaring, and holomorphicity of
-  `(a, b) ↦ (π / a)^(1/2) * exp (b^2 / (4 * a))` on `Complex.slitPlane × ℂ`.
+* `TauCeti.gaussianPrefactor_ne_zero` and `TauCeti.differentiableOn_gaussianEval`:
+  nonvanishing and holomorphicity of `(a, b) ↦ (π / a)^(1/2) * exp (b^2 / (4 * a))` on
+  `Complex.slitPlane × ℂ`.
 * `TauCeti.integrable_cexp_neg_mul_sq_mul_sum` and `TauCeti.integral_cexp_neg_mul_sq_mul_sum`:
   linearity of complex Gaussian integrals over finite exponential polynomials.
 * `TauCeti.rotatedExpPolyGaussian`: the rotated-ray Gaussian integral
@@ -45,8 +47,8 @@ This file develops complex Gaussian integrals of finite exponential polynomials 
 ## References
 
 * A. Brini, B. Eynard, M. Mariño, *Torus knots and mirror symmetry*, Ann. Henri Poincaré 13
-  (2012), 1873–1910 (`arXiv:1105.2012`), Section 4, equations (4.1)–(4.2) (whose integer-level
-  value is `g_s = +2πi / (k + N)`, the negative of Conventions 2).
+  (2012), 1873–1910 (`arXiv:1105.2012`), Section 4, equations (4.1)–(4.2) (using the opposite
+  sign convention `g_s = +2πi / (k + N)` compared to `ChernSimonsMatrixModels`).
 -/
 
 public section
@@ -64,29 +66,7 @@ theorem gaussianPrefactor_ne_zero {a : ℂ} (ha : a ≠ 0) :
     ((Real.pi : ℂ) / a) ^ (1 / 2 : ℂ) ≠ 0 := by
   have hpi : (Real.pi : ℂ) / a ≠ 0 :=
     div_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero) ha
-  rw [Complex.cpow_def_of_ne_zero hpi]
-  exact Complex.exp_ne_zero _
-
-/-- Squaring the Gaussian prefactor `(π / a)^(1/2)` yields `π / a` whenever `a ≠ 0`. -/
-theorem gaussianPrefactor_sq {a : ℂ} (ha : a ≠ 0) :
-    (((Real.pi : ℂ) / a) ^ (1 / 2 : ℂ)) ^ 2 = (Real.pi : ℂ) / a := by
-  have hpi : (Real.pi : ℂ) / a ≠ 0 :=
-    div_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero) ha
-  rw [sq, ← Complex.cpow_add _ _ hpi]
-  norm_num
-
-private lemma pi_div_mem_slitPlane {a : ℂ} (ha : a ∈ Complex.slitPlane) :
-    (Real.pi : ℂ) / a ∈ Complex.slitPlane := by
-  have ha0 : a ≠ 0 := Complex.slitPlane_ne_zero ha
-  have hnorm : 0 < Complex.normSq a := Complex.normSq_pos.mpr ha0
-  rw [div_eq_mul_inv, Complex.mem_slitPlane_iff]
-  rcases Complex.mem_slitPlane_iff.mp ha with hre | him
-  · left
-    rw [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, Complex.inv_re]
-    exact mul_pos Real.pi_pos (div_pos hre hnorm)
-  · right
-    rw [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero, Complex.inv_im]
-    exact mul_ne_zero Real.pi_ne_zero (div_ne_zero (neg_ne_zero.mpr him) hnorm.ne')
+  exact Complex.cpow_ne_zero_iff.mpr (Or.inl hpi)
 
 /-- Holomorphicity of `(a, b) ↦ (π / a)^(1/2) * exp (b^2 / (4 * a))` on
 `Complex.slitPlane × ℂ` (in particular on `{a | 0 < a.re} × ℂ`). -/
@@ -102,7 +82,7 @@ theorem differentiableOn_gaussianEval :
       p differentiableAt_fst
   have hpref :
       DifferentiableAt ℂ (fun q : ℂ × ℂ => ((Real.pi : ℂ) / q.1) ^ (1 / 2 : ℂ)) p :=
-    hdiv.cpow_const (pi_div_mem_slitPlane hp)
+    hdiv.cpow_const (ofReal_div_mem_slitPlane Real.pi_pos hp)
   have hinv4a : DifferentiableAt ℂ (fun q : ℂ × ℂ => (4 * q.1)⁻¹) p :=
     (differentiableAt_inv (mul_ne_zero (by norm_num : (4 : ℂ) ≠ 0) ha)).comp p
       (((differentiableAt_const (4 : ℂ)).mul differentiableAt_id).comp p differentiableAt_fst)
@@ -116,20 +96,22 @@ theorem differentiableOn_gaussianEval :
 
 /-! ### Finite exponential polynomials and rotated-ray integrals -/
 
+private lemma cexp_neg_mul_sq_mul_sum_eq {ι : Type*} (s : Finset ι) (c b : ι → ℂ) (a : ℂ) :
+    (fun y : ℝ => Complex.exp (-a * (y : ℂ) ^ 2) *
+      ∑ j ∈ s, c j * Complex.exp (b j * (y : ℂ))) =
+    fun y : ℝ => ∑ j ∈ s, c j * Complex.exp ((-a) * (y : ℂ) ^ 2 + b j * (y : ℂ) + 0) := by
+  ext y
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [add_zero, Complex.exp_add]
+  ring
+
 /-- Integrability of `y ↦ exp (-a * y^2) * ∑ j ∈ s, c j * exp (b j * y)` for `0 < a.re`. -/
 theorem integrable_cexp_neg_mul_sq_mul_sum {ι : Type*} (s : Finset ι) (c b : ι → ℂ)
     {a : ℂ} (ha : 0 < a.re) :
     Integrable (fun y : ℝ => Complex.exp (-a * (y : ℂ) ^ 2) *
       ∑ j ∈ s, c j * Complex.exp (b j * (y : ℂ))) volume := by
-  have hrew : (fun y : ℝ => Complex.exp (-a * (y : ℂ) ^ 2) *
-      ∑ j ∈ s, c j * Complex.exp (b j * (y : ℂ))) =
-      fun y : ℝ => ∑ j ∈ s, c j * Complex.exp (-a * (y : ℂ) ^ 2 + b j * (y : ℂ) + 0) := by
-    ext y
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [add_zero, Complex.exp_add]
-    ring
-  rw [hrew]
+  rw [cexp_neg_mul_sq_mul_sum_eq]
   exact MeasureTheory.integrable_finsetSum s fun j _ =>
     (integrable_cexp_quadratic ha (b j) 0).const_mul (c j)
 
@@ -141,17 +123,8 @@ theorem integral_cexp_neg_mul_sq_mul_sum {ι : Type*} (s : Finset ι) (c b : ι 
         Complex.exp (-a * (y : ℂ) ^ 2) * ∑ j ∈ s, c j * Complex.exp (b j * (y : ℂ)) =
       ((Real.pi : ℂ) / a) ^ (1 / 2 : ℂ) *
         ∑ j ∈ s, c j * Complex.exp (b j ^ 2 / (4 * a)) := by
-  have hrew : (fun y : ℝ => Complex.exp (-a * (y : ℂ) ^ 2) *
-      ∑ j ∈ s, c j * Complex.exp (b j * (y : ℂ))) =
-      fun y : ℝ =>
-        ∑ j ∈ s, c j * Complex.exp ((-a) * (y : ℂ) ^ 2 + b j * (y : ℂ) + 0) := by
-    ext y
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [add_zero, Complex.exp_add]
-    ring
   have hneg : (-a).re < 0 := by simpa using ha
-  rw [hrew, MeasureTheory.integral_finsetSum s fun j _ =>
+  rw [cexp_neg_mul_sq_mul_sum_eq, MeasureTheory.integral_finsetSum s fun j _ =>
     (integrable_cexp_quadratic ha (b j) 0).const_mul (c j), Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [integral_const_mul, integral_cexp_quadratic hneg (b j) 0, neg_neg, zero_sub, mul_neg,
@@ -193,11 +166,8 @@ theorem rotatedExpPolyGaussian_eq {ι : Type*} (s : Finset ι) (c b : ι → ℂ
     ← mul_assoc]
   refine congrArg (_ * ·) (Finset.sum_congr rfl fun j _ => ?_)
   refine congrArg (c j * Complex.exp ·) ?_
-  have hexp2 :
-      (Complex.exp (Complex.I * (θ : ℂ))) ^ 2 = Complex.exp (2 * Complex.I * (θ : ℂ)) := by
-    rw [sq, ← Complex.exp_add]; congr 1; ring
   have hgne : g_s ≠ 0 := by intro h; simp [h] at hre
-  rw [mul_pow, hexp2]
+  rw [mul_pow, mul_assoc (2 : ℂ), Complex.exp_ofNat_mul]
   field_simp [Complex.exp_ne_zero _, hgne]
 
 /-- The rotated Gaussian prefactor is nonzero whenever `g_s ≠ 0`. -/
@@ -211,47 +181,36 @@ whenever `g_s ≠ 0`. -/
 theorem rotatedGaussianPrefactor_sq {g_s : ℂ} (hg : g_s ≠ 0) (θ : ℝ) :
     (rotatedGaussianPrefactor g_s θ) ^ 2 = (Real.pi : ℂ) * g_s := by
   unfold rotatedGaussianPrefactor
-  rw [mul_pow, gaussianPrefactor_sq (div_ne_zero (Complex.exp_ne_zero _) hg)]
-  have hexp2 :
-      (Complex.exp (Complex.I * (θ : ℂ))) ^ 2 = Complex.exp (2 * Complex.I * (θ : ℂ)) := by
-    rw [sq, ← Complex.exp_add]; congr 1; ring
-  rw [hexp2]
+  rw [mul_pow, one_div, Complex.cpow_ofNat_inv_pow, mul_assoc (2 : ℂ), Complex.exp_ofNat_mul]
   field_simp [Complex.exp_ne_zero _, hg]
+
+private lemma exp_I_mul_add_pi (θ : ℝ) :
+    Complex.exp (Complex.I * ((θ + Real.pi : ℝ) : ℂ)) =
+      -Complex.exp (Complex.I * (θ : ℂ)) := by
+  push_cast
+  rw [show Complex.I * ((θ : ℂ) + Real.pi) = Complex.I * θ + Real.pi * Complex.I by ring,
+    Complex.exp_add_pi_mul_I]
+
+private lemma exp_two_I_mul_add_pi (θ : ℝ) :
+    Complex.exp (2 * Complex.I * ((θ + Real.pi : ℝ) : ℂ)) =
+      Complex.exp (2 * Complex.I * (θ : ℂ)) := by
+  push_cast
+  rw [show 2 * Complex.I * ((θ : ℂ) + Real.pi) =
+        2 * Complex.I * θ + 2 * Real.pi * Complex.I by ring]
+  exact Complex.exp_periodic _
 
 /-- Shifting `θ ↦ θ + π` negates `rotatedGaussianPrefactor`. -/
 theorem rotatedGaussianPrefactor_add_pi (g_s : ℂ) (θ : ℝ) :
     rotatedGaussianPrefactor g_s (θ + Real.pi) = -rotatedGaussianPrefactor g_s θ := by
   unfold rotatedGaussianPrefactor
-  have h1 : Complex.exp (Complex.I * ((θ + Real.pi : ℝ) : ℂ)) =
-      -Complex.exp (Complex.I * (θ : ℂ)) := by
-    push_cast
-    rw [mul_add, Complex.exp_add, mul_comm Complex.I (Real.pi : ℂ), Complex.exp_pi_mul_I,
-      mul_neg_one]
-  have h2 : Complex.exp (2 * Complex.I * ((θ + Real.pi : ℝ) : ℂ)) =
-      Complex.exp (2 * Complex.I * (θ : ℂ)) := by
-    push_cast
-    have : 2 * Complex.I * ((θ : ℂ) + (Real.pi : ℂ)) =
-        2 * Complex.I * (θ : ℂ) + 2 * (Real.pi : ℂ) * Complex.I := by ring
-    rw [this, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
-  rw [h1, h2, neg_mul]
+  rw [exp_I_mul_add_pi, exp_two_I_mul_add_pi, neg_mul]
 
 /-- Shifting `θ ↦ θ + π` negates `rotatedExpPolyGaussian` unconditionally (via `y ↦ -y`). -/
 theorem rotatedExpPolyGaussian_add_pi {ι : Type*} (s : Finset ι) (c b : ι → ℂ)
     (g_s : ℂ) (θ : ℝ) :
     rotatedExpPolyGaussian s c b g_s (θ + Real.pi) = -rotatedExpPolyGaussian s c b g_s θ := by
   unfold rotatedExpPolyGaussian
-  have h1 : Complex.exp (Complex.I * ((θ + Real.pi : ℝ) : ℂ)) =
-      -Complex.exp (Complex.I * (θ : ℂ)) := by
-    push_cast
-    rw [mul_add, Complex.exp_add, mul_comm Complex.I (Real.pi : ℂ), Complex.exp_pi_mul_I,
-      mul_neg_one]
-  have h2 : Complex.exp (2 * Complex.I * ((θ + Real.pi : ℝ) : ℂ)) =
-      Complex.exp (2 * Complex.I * (θ : ℂ)) := by
-    push_cast
-    have : 2 * Complex.I * ((θ : ℂ) + (Real.pi : ℂ)) =
-        2 * Complex.I * (θ : ℂ) + 2 * (Real.pi : ℂ) * Complex.I := by ring
-    rw [this, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
-  rw [h1, h2, neg_mul]
+  rw [exp_I_mul_add_pi, exp_two_I_mul_add_pi, neg_mul]
   refine congrArg (-(Complex.exp (Complex.I * (θ : ℂ)) * ·)) ?_
   rw [← MeasureTheory.integral_neg_eq_self]
   refine MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
@@ -274,7 +233,7 @@ theorem continuousOn_rotatedGaussianPrefactor (g_s : ℂ) :
   have h3 : ContinuousAt
       (fun t : ℝ =>
         ((Real.pi : ℂ) / (Complex.exp (2 * Complex.I * (t : ℂ)) / g_s)) ^ (1 / 2 : ℂ)) θ :=
-    h2.cpow continuousAt_const (pi_div_mem_slitPlane hθ)
+    h2.cpow continuousAt_const (ofReal_div_mem_slitPlane Real.pi_pos hθ)
   exact (h1.mul h3).continuousWithinAt
 
 /-- **Single-integral contour-rotation invariance on connected components:** on any connected
@@ -290,28 +249,11 @@ theorem rotatedGaussianPrefactor_eq_on_isPreconnected {g_s : ℂ} {S : Set ℝ}
     have := Complex.slitPlane_ne_zero (hsub h₁)
     simp [h] at this
   have hne : rotatedGaussianPrefactor g_s θ₁ ≠ 0 := rotatedGaussianPrefactor_ne_zero hg θ₁
-  have hcont : ContinuousOn
-      (fun θ => rotatedGaussianPrefactor g_s θ / rotatedGaussianPrefactor g_s θ₁) S :=
-    ((continuousOn_rotatedGaussianPrefactor g_s).mono hsub).div_const _
-  set f : ℝ → ℂ :=
-    fun θ => rotatedGaussianPrefactor g_s θ / rotatedGaussianPrefactor g_s θ₁
-  have hsub12 : f '' S ⊆ ({(1 : ℂ)} : Set ℂ) ∪ {(-1 : ℂ)} := by
-    rintro _ ⟨θ, _, rfl⟩
-    have hsq : (f θ) ^ 2 = 1 := by
-      rw [div_pow, rotatedGaussianPrefactor_sq hg θ, rotatedGaussianPrefactor_sq hg θ₁,
-        div_self (by rw [← rotatedGaussianPrefactor_sq hg θ₁]; exact pow_ne_zero 2 hne)]
-    exact sq_eq_one_iff.mp hsq
-  have hcases := isPreconnected_iff_subset_of_disjoint_closed.mp (hS.image f hcont)
-    {(1 : ℂ)} {(-1 : ℂ)} isClosed_singleton isClosed_singleton hsub12 (by
-      rw [Set.eq_empty_iff_forall_notMem]
-      rintro z ⟨_, hz1, hz2⟩
-      have : (1 : ℂ) = -1 := hz1.symm.trans hz2
-      norm_num at this)
-  have hf1 : (1 : ℂ) ∈ f '' S := ⟨θ₁, h₁, div_self hne⟩
-  have hsub_one : f '' S ⊆ {(1 : ℂ)} := hcases.resolve_right fun h => by
-    have h1 : (1 : ℂ) = -1 := h hf1
-    norm_num at h1
-  exact ((div_eq_one_iff_eq hne).mp (hsub_one ⟨θ₂, h₂, rfl⟩)).symm
+  have heq := hS.eq_of_sq_eq ((continuousOn_rotatedGaussianPrefactor g_s).mono hsub)
+    continuousOn_const
+    (fun θ _ => by simp only [Pi.pow_apply, rotatedGaussianPrefactor_sq hg])
+    (fun _ => hne) h₁ rfl
+  exact (heq h₂).symm
 
 /-- **Single-integral contour-rotation invariance on connected components** for
 `rotatedExpPolyGaussian`. -/
@@ -348,9 +290,9 @@ theorem exp_two_I_mul_add_pi_div_two_div_neg (g_s : ℂ) (θ : ℝ) :
     Complex.exp (2 * Complex.I * ((θ + Real.pi / 2 : ℝ) : ℂ)) / (-g_s) =
       Complex.exp (2 * Complex.I * (θ : ℂ)) / g_s := by
   push_cast
-  have h : 2 * Complex.I * ((θ : ℂ) + (Real.pi : ℂ) / 2) =
-      2 * Complex.I * (θ : ℂ) + (Real.pi : ℂ) * Complex.I := by ring
-  rw [h, Complex.exp_add, Complex.exp_pi_mul_I, mul_neg_one, neg_div_neg_eq]
+  rw [show 2 * Complex.I * ((θ : ℂ) + Real.pi / 2) =
+        2 * Complex.I * θ + Real.pi * Complex.I by ring,
+    Complex.exp_add_pi_mul_I, neg_div_neg_eq]
 
 /-- Stokes-ray convergence check: for any `t > 0` and purely imaginary parameter `-t * i`, at
 `θ = -π/4` we have `exp (2iθ) / (-t * i) = 1 / t`, which has strictly positive real part. -/
@@ -359,8 +301,8 @@ theorem re_exp_two_I_mul_neg_pi_div_four_div_neg_mul_I_pos {t : ℝ} (ht : 0 < t
       (-(t : ℂ) * Complex.I)).re := by
   have hexp : Complex.exp (2 * Complex.I * ((-Real.pi / 4 : ℝ) : ℂ)) = -Complex.I := by
     push_cast
-    have h : 2 * Complex.I * (-(Real.pi : ℂ) / 4) = -((Real.pi : ℂ) / 2 * Complex.I) := by ring
-    rw [h, Complex.exp_neg, Complex.exp_pi_div_two_mul_I, inv_I]
+    rw [show 2 * Complex.I * (-(Real.pi : ℂ) / 4) = -(Real.pi : ℂ) / 2 * Complex.I by ring,
+      Complex.exp_neg_pi_div_two_mul_I]
   rw [hexp]
   have ht0 : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
   have hsimp : -Complex.I / (-(t : ℂ) * Complex.I) = ((t⁻¹ : ℝ) : ℂ) := by
