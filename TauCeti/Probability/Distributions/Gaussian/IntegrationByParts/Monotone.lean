@@ -34,8 +34,7 @@ value of `∫ φ dg` are `0` by convention, so that the identity holds for every
 ## References
 
 * H. Chernoff and I. R. Savage, *Asymptotic normality and efficiency of certain nonparametric test
-  statistics*, Ann. Math. Statist. 29 (1958), 972–994, where the identity is used with
-  `g = F⁻¹ ∘ Φ`.
+  statistics*, Ann. Math. Statist. 29 (1958), 972–994, for the Chernoff–Savage inequality.
 -/
 
 public section
@@ -133,7 +132,7 @@ theorem lintegral_gaussianPDF_stieltjesFunction_lt_top_iff (m : ℝ) (v : ℝ≥
     rw [← lintegral_ofReal_ne_top_iff_integrable (aestronglyMeasurable_sub_mul_sub S m _)
       (ae_of_all _ ((monotone_id.monovary S.mono).sub_mul_sub_nonneg m)),
       lintegral_sub_mul_sub_gaussianReal, lt_top_iff_ne_top]
-    exact (ENNReal.nnreal_smul_ne_top_iff hv).symm
+    rw [← smul_eq_mul, ← ENNReal.smul_def, ENNReal.nnreal_smul_ne_top_iff hv]
   -- The two integrands differ by a multiple of `x - m`, almost everywhere.
   have hlin := (integrable_sub_gaussianReal m v).mul_const (S m)
   rw [hF, ← integrable_add_iff_integrable_left' hlin]
