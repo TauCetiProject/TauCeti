@@ -16,11 +16,12 @@ over `E` gives the L-homomorphism `(f_{E'}, a_{E'})` over `E'`, where `f_{E'}` i
 `f` and `a_{E'}` is `a` followed by the map `G(E) → G(E')` on points, provided that `a_{E'}` is
 continuous. There are two main cases.
 
-* The map `E → E'` is continuous, for example for an extension of topological fields.
+* `E'` is a topological ring and the map `E → E'` is continuous, for example for an extension of
+  topological fields.
 * The crossed cocycle `a` is locally constant. Then the map `E → E'` need not be continuous. For
   example it can be an isomorphism of fields from `ℂ` to an algebraic closure of `ℚ_ℓ`, which is
   never continuous. Along it, L-homomorphisms with complex coefficients and locally constant
-  crossed cocycle give L-homomorphisms with `ℓ`-adic coefficients, and conversely.
+  crossed cocycle give L-homomorphisms with `ℓ`-adic coefficients.
 
 The point homomorphism of the base change extends that of `(f, a)`. Base change is compatible with
 identities, composition, conjugation and pull-back, and it preserves admissible L-homomorphisms if
@@ -40,7 +41,7 @@ isomorphism `E → E'` it also detects equivalence and admissibility.
 * `TauCeti.Langlands.LHom.baseChange_comp`, `TauCeti.Langlands.LHom.baseChange_smul` and
   `TauCeti.Langlands.LHom.baseChange_comap`: compatibility with composition, conjugation and
   pull-back.
-* `TauCeti.Langlands.LHom.baseChange_injective`: base change along an injective map is injective, if
+* `TauCeti.Langlands.LHom.baseChange_inj`: base change along an injective map is injective, if
   the source is flat.
 * `TauCeti.Langlands.LHom.baseChange_cocycle_apply_eq_one_iff` and
   `TauCeti.Langlands.LHom.isLocallyConstant_baseChange_cocycle_iff`: base change along an injective
@@ -75,8 +76,8 @@ variable {E : Type u} [CommRing E] [TopologicalSpace E] {A B C : _root_.CommHopf
   {W : Type*} [Group W] [TopologicalSpace W] {σ : W →* Aut A} {τ : W →* Aut B} {υ : W →* Aut C}
   (E' : Type u) [CommRing E'] [TopologicalSpace E'] [Algebra E E']
 
-/-- If the map `E → E'` is continuous, then the base change to `E'` of the crossed cocycle of an
-L-homomorphism is continuous. This is the default argument of
+/-- If `E'` is a topological semiring and the map `E → E'` is continuous, then the base change to
+`E'` of the crossed cocycle of an L-homomorphism is continuous. This is the default argument of
 `TauCeti.Langlands.LHom.baseChange`. -/
 @[simp]
 theorem continuous_pointsBaseChange_cocycle [ContinuousSMul E E'] [IsTopologicalSemiring E']
@@ -91,8 +92,8 @@ theorem continuous_pointsBaseChange_cocycle_of_isLocallyConstant {φ : LHom σ �
   (hφ.comp (AlgHom.pointsBaseChange E')).continuous
 
 /-- **The base change** `(f_{E'}, a_{E'})` of an L-homomorphism `(f, a)` to an algebra `E'` over `E`
-with a topology, provided that `a_{E'}` is continuous. This is automatic if `E → E'` is continuous.
-It also holds if `a` is locally constant, by
+with a topology, provided that `a_{E'}` is continuous. This is automatic if `E'` is a topological
+semiring and `E → E'` is continuous. It also holds if `a` is locally constant, by
 `TauCeti.Langlands.LHom.continuous_pointsBaseChange_cocycle_of_isLocallyConstant`. -/
 def baseChange (φ : LHom σ τ)
     (h : Continuous fun w ↦ AlgHom.pointsBaseChange E' (φ.cocycle w) := by
@@ -153,28 +154,29 @@ theorem baseChange_ofCocycle (a : CrossedCocycle (pointsAction τ E)) (ha : Cont
       refine (baseChange_cocycle_apply ..).trans ?_
       simp only [ofCocycle_cocycle, CrossedCocycle.map_apply]
 
-/-- An L-homomorphism is determined by its base change if the maps `E → E'` and `A → E' ⊗ A` are
-injective. -/
-private theorem eq_of_baseChange_eq [FaithfulSMul E E']
+/-- L-homomorphisms are equal exactly when their base changes are, if the maps `E → E'` and
+`A → E' ⊗ A` are injective. The second condition holds if `A` is flat, as in
+`TauCeti.Langlands.LHom.baseChange_inj`, and if `E → E'` is bijective. -/
+theorem baseChange_inj_of_injective_includeRight [FaithfulSMul E E']
     (hA : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[E] E' ⊗[E] A))
     {φ ψ : LHom σ τ} {hφ : Continuous fun w ↦ AlgHom.pointsBaseChange E' (φ.cocycle w)}
-    {hψ : Continuous fun w ↦ AlgHom.pointsBaseChange E' (ψ.cocycle w)}
-    (h : φ.baseChange E' hφ = ψ.baseChange E' hψ) : φ = ψ := by
-  refine LHom.ext (_root_.CommHopfAlgCat.hom_ext <| BialgHom.ext fun b ↦ hA ?_) <|
-    CrossedCocycle.ext fun w ↦ AlgHom.pointsBaseChange_injective E' ?_
-  · have hb := congrArg (fun χ ↦ χ.hom.hom (1 ⊗ₜ[E] b)) h
-    simp only [baseChange_hom] at hb
-    rwa [baseChangeMap_apply_tmul, baseChangeMap_apply_tmul] at hb
+    {hψ : Continuous fun w ↦ AlgHom.pointsBaseChange E' (ψ.cocycle w)} :
+    φ.baseChange E' hφ = ψ.baseChange E' hψ ↔ φ = ψ := by
+  refine ⟨fun h ↦ LHom.ext ?_ <| CrossedCocycle.ext fun w ↦
+    AlgHom.pointsBaseChange_injective E' ?_, by rintro rfl; rfl⟩
+  · refine baseChangeMap_injective_hom_of_injective_includeRight hA ?_
+    rw [← baseChange_hom E' φ (h := hφ), h, baseChange_hom]
   · rw [← baseChange_cocycle_apply E' φ (h := hφ), h, baseChange_cocycle_apply]
 
 /-- **Base change is injective** along an injective map `E → E'`, if the source is flat over `E`. So
 an L-homomorphism is determined by its base change along an extension of fields. -/
-theorem baseChange_injective [FaithfulSMul E E'] [Module.Flat E A] {φ ψ : LHom σ τ}
+@[simp]
+theorem baseChange_inj [FaithfulSMul E E'] [Module.Flat E A] {φ ψ : LHom σ τ}
     {hφ : Continuous fun w ↦ AlgHom.pointsBaseChange E' (φ.cocycle w)}
-    {hψ : Continuous fun w ↦ AlgHom.pointsBaseChange E' (ψ.cocycle w)}
-    (h : φ.baseChange E' hφ = ψ.baseChange E' hψ) : φ = ψ :=
-  eq_of_baseChange_eq E'
-    (Algebra.TensorProduct.includeRight_injective (FaithfulSMul.algebraMap_injective E E')) h
+    {hψ : Continuous fun w ↦ AlgHom.pointsBaseChange E' (ψ.cocycle w)} :
+    φ.baseChange E' hφ = ψ.baseChange E' hψ ↔ φ = ψ :=
+  baseChange_inj_of_injective_includeRight E'
+    (Algebra.TensorProduct.includeRight_injective (FaithfulSMul.algebraMap_injective E E'))
 
 /-- **Base change along an injective map does not change ramification.** The crossed cocycle of the
 base change is trivial at `w` exactly when the original one is. For `w` in the inertia group of a
@@ -185,6 +187,7 @@ theorem baseChange_cocycle_apply_eq_one_iff [FaithfulSMul E E'] {φ : LHom σ τ
   rw [baseChange_cocycle_apply, AlgHom.pointsBaseChange_eq_one_iff]
 
 /-- Base change along an injective map preserves and detects locally constant crossed cocycles. -/
+@[simp]
 theorem isLocallyConstant_baseChange_cocycle_iff [FaithfulSMul E E'] {φ : LHom σ τ}
     {h : Continuous fun w ↦ AlgHom.pointsBaseChange E' (φ.cocycle w)} :
     IsLocallyConstant (φ.baseChange E' h).cocycle ↔ IsLocallyConstant φ.cocycle := by
@@ -306,8 +309,9 @@ theorem baseChange_mem_orbit_iff (hE : Function.Bijective (algebraMap E E'))
   simp only [MulAction.mem_orbit_iff]
   refine ⟨fun ⟨g', hg'⟩ ↦ ?_, fun ⟨g, hg⟩ ↦ ⟨AlgHom.pointsBaseChange E' g, ?_⟩⟩
   · obtain ⟨g, rfl⟩ := (AlgHom.pointsBaseChange_bijective E' hE).2 g'
-    exact ⟨g, eq_of_baseChange_eq E' (Algebra.TensorProduct.includeRight_bijective hE).1
-      ((baseChange_smul E' g ψ hψ).trans hg')⟩
+    exact ⟨g, (baseChange_inj_of_injective_includeRight E'
+      (Algebra.TensorProduct.includeRight_bijective hE).1).mp
+        ((baseChange_smul E' g ψ hψ).trans hg')⟩
   · subst hg
     exact (baseChange_smul E' g ψ hψ).symm
 
