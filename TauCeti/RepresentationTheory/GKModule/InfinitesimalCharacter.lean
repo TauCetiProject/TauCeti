@@ -95,14 +95,8 @@ theorem isCenterFinite_apply {K : Type*} [Group K] {Ad : Representation k K 𝔤
     IsCenterFinite k 𝔤 (M.ρ a v) := by
   let e : 𝔤 ≃ₗ⁅k⁆ 𝔤 := LieEquiv.ofBijective (Ad.toLieHom a) <| by
     simpa only [funext (Ad.toLieHom_apply a)] using Ad.apply_bijective a
-  refine hv.map_of_intertwining (M.ρ a) (Subalgebra.centerCongr (mapEquiv k e)).surjective
-    fun z ↦ ?_
-  have he : e.toLieHom = Ad.toLieHom a := rfl
-  have hz : (Subalgebra.centerCongr (mapEquiv k e) z : UniversalEnvelopingAlgebra k 𝔤) =
-      map k (Ad.toLieHom a) z := by
-    rw [← he, ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
-    exact Subalgebra.centerCongr_apply_coe _ z
-  rw [centralAction_apply, centralAction_apply, map_representation, hz]
+  refine hv.map_of_map_lie e (M.ρ a) fun x w ↦ ?_
+  rw [LieEquiv.ofBijective_apply, toLieHom_apply, M.map_lie]
 
 /-- When the centre of `U(𝔤)` commutes with `K` on `M`, composing an intertwining map `j` into `M`
 with the action of a central element `z` gives an intertwining map, linearly in `z`. For the
