@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Fourier.FourierType.Mellin.Basic
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.Fourier
 import TauCeti.MeasureTheory.Function.Lp.Dilation
-import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Measure.Haar.MultHaar.Truncation
 
 /-!
@@ -42,6 +41,27 @@ open scoped ENNReal NNReal FourierTransform Real
 
 namespace TauCeti
 
+/-- A specified Fourier limit for logarithmic truncations gives the Mellin limit
+on the vertical line after rescaling frequency by `1 / (2π)`. -/
+theorem _root_.Filter.Tendsto.eLpNorm_mellin_indicator_Icc_of_fourier
+    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] {q : ℝ≥0∞}
+    {f v : ℝ → X} {σ : ℝ}
+    (hlim : Tendsto (fun ρ : ℝ ↦ eLpNorm
+      (𝓕 (fun u ↦ (Icc ρ⁻¹ ρ).indicator (fun t ↦ t ^ σ • f t) (Real.exp (-u))) - v)
+        q volume) atTop (𝓝 0)) :
+    Tendsto (fun ρ : ℝ ↦ eLpNorm (fun s : ℝ ↦
+      mellin ((Icc ρ⁻¹ ρ).indicator f) (σ + s * I) - v ((2 * π)⁻¹ • s)) q volume)
+        atTop (𝓝 0) := by
+  have h := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal ((2 * π) ^ (1 / q.toReal)))
+    hlim (.inr ENNReal.ofReal_ne_top)
+  rw [mul_zero] at h
+  refine h.congr fun ρ ↦ ?_
+  simpa only [mellin_eq_fourier_exp_neg, indicator_smul_apply, Module.finrank_self,
+    Nat.cast_one, abs_of_pos Real.two_pi_pos, Pi.sub_apply] using
+    (Measure.eLpNorm_comp_inv_smul volume
+      (𝓕 (fun u ↦ (Icc ρ⁻¹ ρ).indicator (fun t ↦ t ^ σ • f t) (Real.exp (-u))) - v)
+      Real.two_pi_pos.ne' q).symm
+
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {A : ℝ≥0}
 
@@ -59,19 +79,10 @@ theorem FourierBound.exists_tendsto_eLpNorm_mellin_indicator_Icc
         ((fun s : ℝ ↦ mellin ((Icc ρ⁻¹ ρ).indicator f) ((σ : ℂ) + s * I)) - g) q volume)
         atTop (𝓝 0) ∧
       (MellinConvergent f σ → g =ᵐ[volume] fun s : ℝ ↦ mellin f ((σ : ℂ) + s * I)) := by
-  -- In the variable `u = -log t` the weighted function is `w`, and its truncations are `W ρ`.
+  -- In the variable `u = -log t` the weighted function is `w`.
   let w : ℝ → X := fun u ↦ Real.exp (-u) ^ σ • f (Real.exp (-u))
-  let W : ℝ → ℝ → X := fun ρ u ↦ (Icc ρ⁻¹ ρ).indicator (fun t ↦ t ^ σ • f t) (Real.exp (-u))
   have hw : MemLp w p volume := hf.comp_measurePreserving measurePreserving_exp_neg
-  have hWi : ∀ᶠ ρ in atTop, Integrable (W ρ) := (eventually_gt_atTop 0).mono fun ρ hρ ↦
-    measurePreserving_exp_neg.integrable_comp_of_integrable <|
-      ((hf.restrict (Icc ρ⁻¹ ρ)).integrableOn_of_subset Fact.out subset_rfl
-        (multHaar_Icc_lt_top (inv_pos.2 hρ) ρ).ne).integrable_indicator measurableSet_Icc
-  have hWlim : Tendsto (fun ρ ↦ eLpNorm (W ρ - w) p volume) atTop (𝓝 0) :=
-    (tendsto_eLpNorm_indicator_Icc_inv_sub_multHaar hp hf).congr fun ρ ↦
-      (eLpNorm_comp_measurePreserving
-        ((hf.indicator measurableSet_Icc.nullMeasurableSet).sub hf).aestronglyMeasurable
-        measurePreserving_exp_neg).symm
+  obtain ⟨hWi, hWlim⟩ := hf.integrable_and_tendsto_indicator_Icc_exp_neg hp
   obtain ⟨v, hv, hlim, hae⟩ := h.exists_tendsto_eLpNorm_fourier hw hWi hWlim
   replace hv := hv.trans_eq (congrArg _
     (eLpNorm_comp_measurePreserving hf.aestronglyMeasurable measurePreserving_exp_neg))
@@ -88,21 +99,8 @@ theorem FourierBound.exists_tendsto_eLpNorm_mellin_indicator_Icc
   refine ⟨g, hg, ?_, ?_, fun hm ↦ ?_⟩
   · rw [hscale, mul_assoc]
     gcongr 1
-  · have hlim' := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal ((2 * π) ^ (1 / q.toReal)))
-      hlim (Or.inr ENNReal.ofReal_ne_top)
-    simp only [mul_zero] at hlim'
-    convert hlim' using 1
-    ext ρ
-    rw [← hscale]
-    congr 1; ext s
-    simp only [Pi.sub_apply, g]
-    congr 1
-    rw [mellin_eq_fourier_exp_neg]
-    simp only [W, indicator_smul_apply]
-  · have hi : Integrable w := by
-      refine ((mellinConvergent_ofReal_iff_integrable_exp_smul f σ).1 hm).congr
-        (.of_forall fun u ↦ ?_)
-      simp only [w, ← Real.exp_mul, neg_mul, mul_comm σ u]
+  · exact hlim.eLpNorm_mellin_indicator_Icc_of_fourier (f := f) (σ := σ)
+  · have hi : Integrable w := hm.integrable_exp_neg_rpow_smul
     have hmellin : (fun s : ℝ ↦ mellin f ((σ : ℂ) + s * I)) = 𝓕 w ∘ ((2 * π)⁻¹ • ·) :=
       funext fun s ↦ mellin_eq_fourier_exp_neg f σ s
     rw [hmellin]

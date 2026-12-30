@@ -5,13 +5,16 @@ Authors: Bastiaan J Braams
 -/
 module
 
+public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.MellinTransform.WeightedPlancherel
 import TauCeti.Analysis.Fourier.FourierType.Mellin.Truncation
+import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.MellinTransform.TruncatedInversion
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Measure.Haar.MultHaar.Truncation
 
 /-!
 # The Mellin transform and its inverse as limits in mean
@@ -27,6 +30,8 @@ space is not complete, every integral in these statements is `0` by convention.)
 * `TauCeti.exists_tendsto_eLpNorm_mellin_truncate`: for `f ∈ X²_c` the Mellin transforms on
   `Re s = c` of the truncations of `f` to `[1 / ρ, ρ]` converge in `L²(ℝ)` as `ρ → ∞`. If the
   Mellin transform of `f` converges absolutely on the line, it is the limit.
+* `MeasureTheory.MemLp.tendsto_eLpNorm_mellin_truncate_sub_fourier` identifies the limit
+  for Hilbert spaces as the rescaled Fourier transform in logarithmic coordinates.
 * `TauCeti.exists_tendsto_eLpNorm_mellinInv_truncate`: for `G ∈ L²(ℝ)` the truncated inverse
   integrals `(2π)⁻¹ ∫_{-T}^{T} x ^ (-(c + τ i)) G(τ) dτ` converge in `X²_c` as `T → ∞`.
 
@@ -43,7 +48,7 @@ The first limit is the case `p = q = 2` of
 public section
 
 open Complex Filter MeasureTheory Set Topology
-open scoped Real
+open scoped FourierTransform Real
 
 namespace TauCeti
 
@@ -69,6 +74,23 @@ theorem exists_tendsto_eLpNorm_mellin_truncate {f : ℝ → E} (hf₂ : MemLp f 
     (fourierBound_two_two (V := ℝ) (H := E)).exists_tendsto_eLpNorm_mellin_indicator_Icc
       ENNReal.ofNat_ne_top (memLp_mellinL2Measure_iff_multHaar.1 hf₂)
   exact ⟨F, hF, hlim, hae⟩
+
+/-- **The Mellin transform on `X²_c` is a rescaled `L²` Fourier transform.** Let `x ^ c f(x)` be
+square integrable for `dx / x`, that is, `u ↦ e^{-cu} f(e^{-u})` square integrable on `ℝ`. Then the
+Mellin transforms on `Re s = c` of the truncations of `f` to `[1 / ρ, ρ]` converge in `L²(ℝ)`, as
+`ρ → ∞`, to the `L²` Fourier transform of that function, at the frequency `τ / (2π)`. -/
+theorem _root_.MeasureTheory.MemLp.tendsto_eLpNorm_mellin_truncate_sub_fourier
+    [CompleteSpace E] {f : ℝ → E}
+    (hf : MemLp (fun u ↦ Real.exp (-u) ^ c • f (Real.exp (-u))) 2 volume) :
+    Tendsto (fun ρ : ℝ ↦ eLpNorm (fun τ : ℝ ↦ mellin ((Icc ρ⁻¹ ρ).indicator f) (c + τ * I) -
+      (𝓕 (hf.toLp _) : Lp E 2 (volume : Measure ℝ)) ((2 * π)⁻¹ • τ)) 2 volume) atTop (𝓝 0) := by
+  -- Adapt FourierBound.exists_tendsto_eLpNorm_mellin_indicator_Icc to the explicit L² limit.
+  have hf' : MemLp (fun t ↦ t ^ c • f t) 2 multHaar := by
+    rwa [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, ← eLpNorm_comp_exp_neg,
+      ← memLp_iff_eLpNorm_of_ne_zero two_ne_zero]
+  obtain ⟨hi, hlim⟩ := hf'.integrable_and_tendsto_indicator_Icc_exp_neg ENNReal.ofNat_ne_top
+  apply Tendsto.eLpNorm_mellin_indicator_Icc_of_fourier
+  exact hlim.congr' (hi.mono fun ρ hρ ↦ (hρ.eLpNorm_fourier_sub_fourier_toLp hf).symm)
 
 /-- **The inverse Mellin transform on `L²(ℝ)` as a limit in mean.** If `G` is square integrable on
 `ℝ`, then there is `g`, square integrable for `x ^ (2c - 1) dx` on `(0, ∞)`, to which the truncated
