@@ -108,7 +108,8 @@ theorem toAdd_torusValuation_groupLikeBaseChange (t : WithConv (H →ₐ[E] E)) 
     (torusValuation hsplit t : Multiplicative (CocharacterGroup E (Breve E) H)).toAdd
         (.ofMul (groupLikeBaseChange χ)) =
       (characterValuation E H E t χ).toAdd := by
-  rw [toAdd_torusValuation_apply_ofMul, characterValuation_apply, ← normalizedValuation_algebraMap]
+  rw [toAdd_torusValuation_apply_ofMul, characterValuation_apply,
+    ← Units.normalizedValuation_algebraMap_breve]
   congr 2
   ext
   simp
