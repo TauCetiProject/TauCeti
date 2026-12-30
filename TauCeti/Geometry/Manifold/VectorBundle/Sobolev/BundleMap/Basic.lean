@@ -55,6 +55,9 @@ the readings in a chart of the source with larger image acts continuously on the
   linear maps are such coefficient maps.
 * `TauCeti.SectionChartData.IsCoeffMap.chartValueL_mapL_ae_coord`: the image of an element with
   section `s` has section `f s`.
+* `TauCeti.SectionChartData.IsCoeffMap.lowerOrderL_mapL`,
+  `TauCeti.SectionChartData.IsCoeffMap.lowerOrderL_mapEquivL`: these actions commute with
+  forgetting the highest weak derivative.
 * `TauCeti.SobolevSection.Represents.mapL`,
   `TauCeti.SobolevSection.represents_mapEquivL_iff`: the same for sections of vector bundles, and
   the sections representing the image under an isomorphism.
@@ -218,6 +221,17 @@ theorem chartValueL_mapL_ae_coord {w : C.sobolevSections μ p k} {s : S}
     C'.chartValueL μ p k i (hf.mapL μ p k w) =ᵐ[μ.restrict (C'.image i)] C'.coord i (f s) :=
   hf.chartValueL_dataL_ae_coord μ p k hs i
 
+/-- The action of `f` on Sobolev sections commutes with forgetting the highest weak derivative. -/
+@[simp]
+theorem lowerOrderL_mapL (w : C.sobolevSections μ p (k + 1)) :
+    C'.lowerOrderL μ p k (hf.mapL μ p (k + 1) w) = hf.mapL μ p k (C.lowerOrderL μ p k w) := by
+  obtain ⟨s, hs⟩ := C.exists_section μ p (k + 1) w
+  refine eq_of_ae_eq_coord (s := f s) (fun i ↦ ?_) (chartValueL_mapL_ae_coord fun i ↦ ?_)
+  · rw [chartValueL_coe_lowerOrderL]
+    exact chartValueL_mapL_ae_coord hs i
+  · rw [chartValueL_coe_lowerOrderL]
+    exact hs i
+
 /-- If `f'` is a left inverse of `f`, then `hf'.mapL` is a left inverse of `hf.mapL`. -/
 theorem leftInverse_mapL {f' : S' → S} (hf' : C'.IsCoeffMap C f') (h : Function.LeftInverse f' f) :
     Function.LeftInverse (hf'.mapL μ p k) (hf.mapL μ p k) := fun w ↦ by
@@ -247,6 +261,16 @@ theorem coe_mapEquivL_symm {f' : S' → S} (hf' : C'.IsCoeffMap C f') (h : Funct
     ((hf.mapEquivL μ p k hf' h h').symm :
       C'.sobolevSections μ p k →L[ℝ] C.sobolevSections μ p k) = hf'.mapL μ p k :=
   (rfl)
+
+/-- The isomorphisms induced by mutually inverse coefficient maps commute with forgetting the
+highest weak derivative. -/
+@[simp]
+theorem lowerOrderL_mapEquivL {f' : S' → S} (hf' : C'.IsCoeffMap C f')
+    (h : Function.LeftInverse f' f) (h' : Function.RightInverse f' f)
+    (w : C.sobolevSections μ p (k + 1)) :
+    C'.lowerOrderL μ p k (hf.mapEquivL μ p (k + 1) hf' h h' w) =
+      hf.mapEquivL μ p k hf' h h' (C.lowerOrderL μ p k w) :=
+  hf.lowerOrderL_mapL μ p k w
 
 end IsCoeffMap
 
@@ -441,9 +465,7 @@ theorem chartValueL_bundleMapL_ae_coord {w : SobolevSection A μ p k} {s : ∀ x
     (i : Fin A.n) :
     (A.ofBaseSet h).sectionChartData.chartValueL μ p k i (bundleMapL A h hΦ μ p k w)
       =ᵐ[μ.restrict ((A.ofBaseSet h).image i)] (A.ofBaseSet h).coord i fun x ↦ Φ x (s x) :=
-  ((A.ofBaseSet h).ae_eq_sectionChartData_coord_iff μ).1 <|
-    SectionChartData.IsCoeffMap.chartValueL_mapL_ae_coord (hf := A.isCoeffMap_bundleMap h hΦ)
-      (fun i ↦ (A.ae_eq_sectionChartData_coord_iff μ).2 (hs i)) i
+  Represents.mapL (A.isCoeffMap_bundleMap h hΦ) hs i
 
 variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The image under `tangentHomMapL` of an element with one-form `θ` has one-form `Φ ∘ θ`. -/
@@ -454,10 +476,7 @@ theorem chartValueL_tangentHomMapL_ae_coord [IsManifold 𝓘(ℝ, E) 1 M]
     (A.ofBaseSet h).tangentHom.sectionChartData.chartValueL μ p k i (tangentHomMapL A h hΦ μ p k w)
       =ᵐ[μ.restrict ((A.ofBaseSet h).tangentHom.image i)]
         (A.ofBaseSet h).tangentHom.coord i fun x ↦ (Φ x).comp (θ x) :=
-  ((A.ofBaseSet h).tangentHom.ae_eq_sectionChartData_coord_iff μ).1 <|
-    SectionChartData.IsCoeffMap.chartValueL_mapL_ae_coord
-      (hf := A.isCoeffMap_tangentHomMap h hΦ)
-      (fun i ↦ (A.tangentHom.ae_eq_sectionChartData_coord_iff μ).2 (hθ i)) i
+  Represents.mapL (A.isCoeffMap_tangentHomMap h hΦ) hθ i
 
 /-- On a smooth section `s`, the map induced by `Φ` is the Sobolev section of the smooth section
 `Φ s`. -/
@@ -524,10 +543,7 @@ theorem chartValueL_bundleEquivL_symm_ae_coord {w : SobolevSection (A.ofBaseSet 
       =ᵐ[μ.restrict ((A.ofBaseSet h).image i)] (A.ofBaseSet h).coord i t) (i : Fin A.n) :
     A.sectionChartData.chartValueL μ p k i ((bundleEquivL A h μ p k hΦ).symm w)
       =ᵐ[μ.restrict (A.image i)] A.coord i fun x ↦ (Φ x).symm (t x) :=
-  (A.ae_eq_sectionChartData_coord_iff μ).1 <|
-    SectionChartData.IsCoeffMap.chartValueL_mapL_ae_coord
-      (hf := A.isCoeffMap_ofBaseSet_bundleMap h hΦ.clm_bundle_equiv_symm)
-      (fun i ↦ ((A.ofBaseSet h).ae_eq_sectionChartData_coord_iff μ).2 (ht i)) i
+  Represents.mapL (A.isCoeffMap_ofBaseSet_bundleMap h hΦ.clm_bundle_equiv_symm) ht i
 
 /-- **Smooth bundle isomorphisms act on Sobolev one-forms.** The isomorphism of Banach spaces
 between `W^{k,p}` `V`-valued and `W`-valued one-forms induced by a smooth bundle isomorphism `Φ`,
@@ -579,10 +595,7 @@ theorem chartValueL_tangentHomEquivL_symm_ae_coord [IsManifold 𝓘(ℝ, E) 1 M]
     A.tangentHom.sectionChartData.chartValueL μ p k i ((tangentHomEquivL A h μ p k hΦ).symm w)
       =ᵐ[μ.restrict (A.tangentHom.image i)]
         A.tangentHom.coord i fun x ↦ ((Φ x).symm : W x →L[ℝ] V x).comp (θ x) :=
-  (A.tangentHom.ae_eq_sectionChartData_coord_iff μ).1 <|
-    SectionChartData.IsCoeffMap.chartValueL_mapL_ae_coord
-      (hf := A.isCoeffMap_ofBaseSet_tangentHomMap h hΦ.clm_bundle_equiv_symm)
-      (fun i ↦ ((A.ofBaseSet h).tangentHom.ae_eq_sectionChartData_coord_iff μ).2 (hθ i)) i
+  Represents.mapL (A.isCoeffMap_ofBaseSet_tangentHomMap h hΦ.clm_bundle_equiv_symm) hθ i
 
 /-! ### Complex linear bundle isomorphisms -/
 

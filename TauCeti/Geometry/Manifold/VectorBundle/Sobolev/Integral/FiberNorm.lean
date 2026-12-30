@@ -87,7 +87,7 @@ is a constant `C` with `(∫ ‖s x‖ᵖ dν)^{1/p} ≤ C ‖w‖_{W^{k,p}}`, w
 theorem exists_eLpNorm_norm_le_mul_enorm (hν : IsPositiveDensityMeasure 𝓘(ℝ, E) ν) :
     ∃ C : ℝ≥0, ∀ (w : SobolevSection A μ p k) (s : ∀ x, V x), w.Represents s →
       eLpNorm (fun x ↦ ‖s x‖) p ν ≤ C * ‖w‖ₑ := by
-  obtain ⟨C₀, hC₀⟩ := A.exists_eLpNorm_le_mul_sum_eLpNorm (G := ℝ) hν μ (Fact.out : 1 ≤ p)
+  obtain ⟨C₀, hC₀⟩ := A.exists_eLpNorm_le_mul_sum_eLpNorm (ε := ℝ) hν μ (Fact.out : 1 ≤ p)
   obtain ⟨C₁, hC₁⟩ := A.exists_norm_coord_chart_le_and_norm_le
   set T := A.sectionChartData.chartValuesL μ p k
   refine ⟨C₀ * ∑ _i : Fin A.n, C₁ * ‖T‖₊, fun w s hs ↦ (hC₀ _).trans ?_⟩
@@ -122,7 +122,7 @@ theorem exists_enorm_le_mul_eLpNorm_norm (hν : IsPositiveDensityMeasure 𝓘(�
     ∃ C : ℝ≥0, ∀ (w : SobolevSection A μ p 0) (s : ∀ x, V x), w.Represents s →
       ‖w‖ₑ ≤ C * eLpNorm (fun x ↦ ‖s x‖) p ν := by
   obtain ⟨C₀, hC₀⟩ :=
-    A.exists_eLpNorm_comp_chart_symm_le_mul_eLpNorm (G := ℝ) hν μ p
+    A.exists_eLpNorm_comp_chart_symm_le_mul_eLpNorm (ε := ℝ) hν μ p
   obtain ⟨C₁, hC₁⟩ := A.exists_norm_coord_chart_le_and_norm_le
   let ℓ (j : Fin (finrank ℝ F)) : F →L[ℝ] ℝ :=
     LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord j)

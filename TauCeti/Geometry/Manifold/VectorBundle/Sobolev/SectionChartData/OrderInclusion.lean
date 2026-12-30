@@ -50,28 +50,22 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   (C : SectionChartData E F S) (μ : Measure E) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)]
   {k l m : ℕ}
 
-/-- The identity between the Sobolev sections of equal orders `m = n`. -/
-private def castL {n : ℕ} (h : m = n) : C.sobolevSections μ p m →L[ℝ] C.sobolevSections μ p n :=
-  h.rec (motive := fun n _ ↦ C.sobolevSections μ p m →L[ℝ] C.sobolevSections μ p n)
-    (ContinuousLinearMap.id ℝ _)
-
-private theorem chartValuesL_castL {n : ℕ} (h : m = n) (w : C.sobolevSections μ p m) :
-    C.chartValuesL μ p n (C.castL μ p h w) = C.chartValuesL μ p m w := by
-  subst h
-  rw [castL, ContinuousLinearMap.id_apply]
-
 /-- **The inclusion of Sobolev sections of higher order.** For `k ≤ m`, the bounded operator which
 regards a Sobolev section of order `m` as one of order `k`: an element and its image have the same
 chart data (`TauCeti.SectionChartData.chartValuesL_orderInclusionL`). -/
 def orderInclusionL (h : k ≤ m) : C.sobolevSections μ p m →L[ℝ] C.sobolevSections μ p k :=
-  (C.lowerOrdersL μ p k (m - k)).comp (C.castL μ p (Nat.add_sub_of_le h).symm)
+  Nat.leRec (motive := fun m _ ↦ C.sobolevSections μ p m →L[ℝ] C.sobolevSections μ p k)
+    (ContinuousLinearMap.id ℝ _) (fun m _ T ↦ T.comp (C.lowerOrderL μ p m)) h
 
 /-- The inclusion into the Sobolev sections of lower order does not change the chart data. -/
 @[simp]
 theorem chartValuesL_orderInclusionL (h : k ≤ m) (w : C.sobolevSections μ p m) :
     C.chartValuesL μ p k (C.orderInclusionL μ p h w) = C.chartValuesL μ p m w := by
-  rw [orderInclusionL, ContinuousLinearMap.comp_apply, chartValuesL_lowerOrdersL,
-    chartValuesL_castL]
+  induction m, h using Nat.le_induction with
+  | base => rw [orderInclusionL, Nat.leRec_self, ContinuousLinearMap.id_apply]
+  | succ m h ih =>
+    rw [orderInclusionL, Nat.leRec_succ _ _ h, ← orderInclusionL, ContinuousLinearMap.comp_apply,
+      ih, chartValuesL_lowerOrderL]
 
 /-- The inclusion into the Sobolev sections of lower order preserves the reading in each chart. -/
 @[simp]

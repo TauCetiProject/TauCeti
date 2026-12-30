@@ -56,6 +56,32 @@ namespace TauCeti
 
 namespace FiniteBundleAtlas
 
+section Topological
+
+variable {E : Type*} [TopologicalSpace E] [MeasurableSpace E] [BorelSpace E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [MeasurableSpace M] [OpensMeasurableSpace M]
+  {F : Type*} [TopologicalSpace F] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] {A : FiniteBundleAtlas E M F V}
+
+/-- The reading in chart `i` of a measure on the chart domain is the restriction to the chart image
+of its reading on the whole chart source. -/
+theorem map_restrict_dom_eq_restrict_map_restrict_source (ν : Measure M) (i : Fin A.n) :
+    (ν.restrict (A.dom i)).map (A.chart i) =
+      ((ν.restrict (A.chart i).source).map (A.chart i)).restrict (A.image i) := by
+  -- Chart `i` restricted to its domain is a smaller chart, whose target is the chart image.
+  let e := (A.chart i).restrOpen (A.dom i) (A.isOpen_dom i)
+  have hsource : e.source = A.dom i := by
+    rw [OpenPartialHomeomorph.restrOpen_source, inter_eq_right.2 (A.dom_subset_chart_source i)]
+  have htarget : e.target = A.image i := by
+    rw [← e.image_source_eq_target, hsource, OpenPartialHomeomorph.coe_restrOpen]
+    exact Set.ext fun _ ↦ A.mem_image.symm
+  have h := OpenPartialHomeomorph.map_restrict_source_eq_restrict_map_restrict_source (e := e)
+    (e₁ := A.chart i) (htarget ▸ fun _ hy ↦ (A.image_subset_target_inter_preimage_baseSet i hy).1)
+    (by rw [OpenPartialHomeomorph.coe_restrOpen_symm]; exact eqOn_refl _ _) ν
+  rwa [hsource, htarget, OpenPartialHomeomorph.coe_restrOpen] at h
+
+end Topological
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   [MeasurableSpace M] [BorelSpace M]
@@ -116,24 +142,6 @@ theorem aestronglyMeasurable_of_forall (hν : IsPositiveDensityMeasure 𝓘(ℝ,
   refine (((h i).mono_ac hac).comp_aemeasurable he).congr ?_
   filter_upwards [ae_restrict_mem hdom] with x hx
   simp only [Function.comp_apply, (A.chart i).left_inv (A.dom_subset_chart_source i hx)]
-
-omit [NormedSpace ℝ E] in
-/-- The reading in chart `i` of a measure on the chart domain is the restriction to the chart image
-of its reading on the whole chart source. -/
-theorem map_restrict_dom_eq_restrict_map_restrict_source (ν : Measure M) (i : Fin A.n) :
-    (ν.restrict (A.dom i)).map (A.chart i) =
-      ((ν.restrict (A.chart i).source).map (A.chart i)).restrict (A.image i) := by
-  -- Chart `i` restricted to its domain is a smaller chart, whose target is the chart image.
-  let e := (A.chart i).restrOpen (A.dom i) (A.isOpen_dom i)
-  have hsource : e.source = A.dom i := by
-    rw [OpenPartialHomeomorph.restrOpen_source, inter_eq_right.2 (A.dom_subset_chart_source i)]
-  have htarget : e.target = A.image i := by
-    rw [← e.image_source_eq_target, hsource, OpenPartialHomeomorph.coe_restrOpen]
-    exact Set.ext fun _ ↦ A.mem_image.symm
-  have h := OpenPartialHomeomorph.map_restrict_source_eq_restrict_map_restrict_source (e := e)
-    (e₁ := A.chart i) (htarget ▸ fun _ hy ↦ (A.image_subset_target_inter_preimage_baseSet i hy).1)
-    (by rw [OpenPartialHomeomorph.coe_restrOpen_symm]; exact eqOn_refl _ _) ν
-  rwa [hsource, htarget, OpenPartialHomeomorph.coe_restrOpen] at h
 
 /-- **A positive density measure and Haar measure bound each other in a chart.** On the domain of
 chart `i`, the reading of `ν` in the chart and the restriction of `μ` to the chart image are bounded

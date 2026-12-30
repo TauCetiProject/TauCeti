@@ -38,19 +38,18 @@ open scoped ENNReal NNReal Manifold
 
 namespace TauCeti.FiniteBundleAtlas
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
-  [MeasurableSpace M] [BorelSpace M]
+section Topological
+
+variable {E : Type*} [TopologicalSpace E] [MeasurableSpace E] [BorelSpace E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [MeasurableSpace M] [BorelSpace M]
   {F : Type*} [TopologicalSpace F] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
   {A : FiniteBundleAtlas E M F V} {ν : Measure M}
+  {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
 
-variable {G : Type*} [NormedAddCommGroup G]
-
-omit [NormedSpace ℝ E] in
 /-- On the domain of chart `i`, a function on `M` and its chart reading have the same `Lᵖ` norms,
 for `ν` and for the reading of `ν` in the chart. -/
-private theorem eLpNorm_restrict_dom_eq (g : M → G) (p : ℝ≥0∞) (i : Fin A.n) :
+private theorem eLpNorm_restrict_dom_eq (g : M → ε) (p : ℝ≥0∞) (i : Fin A.n) :
     eLpNorm g p (ν.restrict (A.dom i)) =
       eLpNorm (fun y ↦ g ((A.chart i).symm y)) p ((ν.restrict (A.dom i)).map (A.chart i)) := by
   have hdom : MeasurableSet (A.dom i) := (A.isOpen_dom i).measurableSet
@@ -72,12 +71,24 @@ private theorem eLpNorm_restrict_dom_eq (g : M → G) (p : ℝ≥0∞) (i : Fin 
     rw [hsource] at h
     exact h.2 hg
 
+end Topological
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  [MeasurableSpace M] [BorelSpace M]
+  {F : Type*} [TopologicalSpace F] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
+  {A : FiniteBundleAtlas E M F V} {ν : Measure M}
+
+variable {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+
 /-- **The `Lᵖ` norm is bounded by the chart readings.** For `1 ≤ p ≤ ∞` there is a constant `C` such
 that the `Lᵖ` norm for `ν` of every function on `M` is at most `C` times the sum over the charts of
 `A` of the `Lᵖ` norms of its chart readings over the chart images. -/
-theorem exists_eLpNorm_le_mul_sum_eLpNorm (hν : IsPositiveDensityMeasure 𝓘(ℝ, E) ν)
-    (μ : Measure E) [μ.IsAddHaarMeasure] {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    ∃ C : ℝ≥0, ∀ g : M → G, eLpNorm g p ν ≤
+theorem exists_eLpNorm_le_mul_sum_eLpNorm [TopologicalSpace.PseudoMetrizableSpace ε]
+    (hν : IsPositiveDensityMeasure 𝓘(ℝ, E) ν) (μ : Measure E) [μ.IsAddHaarMeasure] {p : ℝ≥0∞}
+    (hp : 1 ≤ p) :
+    ∃ C : ℝ≥0, ∀ g : M → ε, eLpNorm g p ν ≤
       C * ∑ i, eLpNorm (fun y ↦ g ((A.chart i).symm y)) p (μ.restrict (A.image i)) := by
   choose C hC using fun i ↦
     exists_map_restrict_dom_le_smul_and_restrict_image_le_smul (A := A) hν μ i
@@ -101,7 +112,7 @@ theorem exists_eLpNorm_le_mul_sum_eLpNorm (hν : IsPositiveDensityMeasure 𝓘(�
 image, is at most `C` times its `Lᵖ` norm for `ν`. -/
 theorem exists_eLpNorm_comp_chart_symm_le_mul_eLpNorm (hν : IsPositiveDensityMeasure 𝓘(ℝ, E) ν)
     (μ : Measure E) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) :
-    ∃ C : ℝ≥0, ∀ (g : M → G) (i : Fin A.n),
+    ∃ C : ℝ≥0, ∀ (g : M → ε) (i : Fin A.n),
       eLpNorm (fun y ↦ g ((A.chart i).symm y)) p (μ.restrict (A.image i)) ≤ C * eLpNorm g p ν := by
   choose C hC using fun i ↦
     exists_map_restrict_dom_le_smul_and_restrict_image_le_smul (A := A) hν μ i

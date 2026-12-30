@@ -203,12 +203,8 @@ theorem lowerOrderL_tangentMultilinearZeroEquivL (w : SobolevSection A μ p (k +
     (A.tangentMultilinear 0).sectionChartData.lowerOrderL μ p k
         (tangentMultilinearZeroEquivL A μ p (k + 1) w) =
       tangentMultilinearZeroEquivL A μ p k (A.sectionChartData.lowerOrderL μ p k w) := by
-  have hφ (x : M) (u : Fin 0 → TangentSpace 𝓘(ℝ, E) x) :
-      ContinuousMultilinearMap.constOfIsEmpty ℝ (fun _ : Fin 0 ↦ TangentSpace 𝓘(ℝ, E) x)
-        (w.representative x) u = w.representative x := by simp
-  exact eq_of_ae_eq_coord
-    (((represents_tangentMultilinearZeroEquivL_iff hφ).2 w.represents_representative).lowerOrderL)
-    ((represents_tangentMultilinearZeroEquivL_iff hφ).2 w.represents_representative.lowerOrderL)
+  rw [tangentMultilinearZeroEquivL, SectionChartData.IsCoeffMap.lowerOrderL_mapEquivL,
+    tangentMultilinearZeroEquivL]
 
 /-! ### Separating the first variable -/
 
@@ -248,14 +244,9 @@ theorem lowerOrderL_tangentMultilinearSuccEquivL
     (A.tangentMultilinear (j + 1)).sectionChartData.lowerOrderL μ p k
         (tangentMultilinearSuccEquivL A μ p j (k + 1) w) =
       tangentMultilinearSuccEquivL A μ p j k
-        ((A.tangentMultilinear j).tangentHom.sectionChartData.lowerOrderL μ p k w) :=
-  have hφ (x : M) (u : Fin (j + 1) → TangentSpace 𝓘(ℝ, E) x) :
-      (curryLeftEquivOfFiniteDimensional ℝ (fun _ : Fin (j + 1) ↦ TangentSpace 𝓘(ℝ, E) x)
-        (V x)).symm (w.representative x) u = w.representative x (u 0) (Fin.tail u) :=
-    curryLeftEquivOfFiniteDimensional_symm_apply _ u
-  eq_of_ae_eq_coord
-    (((represents_tangentMultilinearSuccEquivL_iff hφ).2 w.represents_representative).lowerOrderL)
-    ((represents_tangentMultilinearSuccEquivL_iff hφ).2 w.represents_representative.lowerOrderL)
+        ((A.tangentMultilinear j).tangentHom.sectionChartData.lowerOrderL μ p k w) := by
+  rw [tangentMultilinearSuccEquivL, SectionChartData.IsCoeffMap.lowerOrderL_mapEquivL,
+    tangentMultilinearSuccEquivL]
 
 end SobolevSection
 
