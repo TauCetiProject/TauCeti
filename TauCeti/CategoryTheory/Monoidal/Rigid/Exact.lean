@@ -7,24 +7,30 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
 public import Mathlib.CategoryTheory.Abelian.Basic
+public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.CategoryTheory.Adjunction.Limits
+import TauCeti.CategoryTheory.Monoidal.Preadditive.OfAdditive
 
 /-!
 # Exactness of the tensor product with an object that has a right dual
 
 If `Y` has a right dual `Y'`, then `Y ⊗ -` is right adjoint to `Y' ⊗ -`, so it preserves limits.
 Hence it is additive, and in an abelian category it is exact as soon as it preserves epimorphisms.
-The tensor product is not assumed to be additive.
+The tensor product is not assumed to be additive. Dually `- ⊗ Y` is left adjoint to `- ⊗ Y'`, hence
+additive. So in a preadditive category with binary products in which every object has a right dual,
+the tensor product is additive in both variables.
 
 ## Main results
 
 * `CategoryTheory.ExactPairing.additive_tensorLeft`: `Y ⊗ -` is additive.
 * `CategoryTheory.ExactPairing.preservesHomology_tensorLeft`: if `Y ⊗ -` preserves epimorphisms,
   then it is exact.
+* `TauCeti.monoidalPreadditive_of_rightRigidCategory`: a right rigid preadditive category with
+  binary products is monoidal preadditive.
 -/
 
 public section
@@ -54,3 +60,22 @@ theorem preservesHomology_tensorLeft [Abelian C] [(tensorLeft Y).Additive]
   (tensorLeft Y).preservesHomology_of_preservesEpis_and_kernels
 
 end CategoryTheory.ExactPairing
+
+namespace TauCeti
+
+open CategoryTheory
+
+/-- **The tensor product of a right rigid preadditive category with binary products is additive**:
+since every object has a right dual, `X ⊗ -` is a right adjoint and `- ⊗ X` is a left adjoint. Left
+duals are not needed. -/
+theorem monoidalPreadditive_of_rightRigidCategory (C : Type*) [Category* C] [Preadditive C]
+    [HasBinaryProducts C] [MonoidalCategory C] [RightRigidCategory C] : MonoidalPreadditive C := by
+  have : HasBinaryBiproducts C := .of_hasBinaryProducts
+  have (X : C) : (tensorLeft X).Additive := ExactPairing.additive_tensorLeft X Xᘁ
+  have (X : C) : (tensorRight X).Additive :=
+    have := (tensorRightAdjunction X Xᘁ).isLeftAdjoint
+    have := preservesBinaryBiproducts_of_preservesBinaryCoproducts (tensorRight X)
+    Functor.additive_of_preservesBinaryBiproducts _
+  exact monoidalPreadditive_of_additive C
+
+end TauCeti

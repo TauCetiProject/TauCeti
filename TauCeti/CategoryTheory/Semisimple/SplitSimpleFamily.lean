@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
 public import TauCeti.CategoryTheory.Semisimple.Basic
 public import TauCeti.CategoryTheory.Simple.Classes
+import TauCeti.CategoryTheory.Simple.Biproduct
 /-!
 # Split simple families over a field and finite semisimple categories
 
@@ -24,12 +25,13 @@ needs no abelian structure. Over a field `k`, this file compares it with the def
 semisimple abelian categories (`TauCeti.IsFiniteSemisimpleCategory`) and of their simple classes
 (`TauCeti.SimpleClasses`), and shows that a category with a split simple family is abelian.
 
-Over any nontrivial commutative semiring, every simple object is isomorphic to a member
-(`TauCeti.IsSplitSimpleFamily.exists_nonempty_iso`), since it is a nonzero biproduct of members
-and the inclusion of any summand is a nonzero monomorphism. Hence, over a commutative semiring with
-the strong rank condition, simple objects have one-dimensional endomorphism algebras
-(`TauCeti.IsSplitSimpleFamily.finrank_end_eq_one`). Over a field, every member of a split simple
-family is simple (`TauCeti.IsSplitSimpleFamily.simple`): a nonzero monomorphism `m` into `S i` is
+Over any commutative semiring, every simple object is isomorphic to a member
+(`TauCeti.IsSplitSimpleFamily.exists_nonempty_iso`), since it is a biproduct of members. Hence, over
+a commutative semiring with the strong rank condition, simple objects have one-dimensional
+endomorphism algebras (`TauCeti.IsSplitSimpleFamily.finrank_end_eq_one`).
+
+Over a field, every member of a split simple family is simple
+(`TauCeti.IsSplitSimpleFamily.simple`): a nonzero monomorphism `m` into `S i` is
 nonzero after precomposition with some morphism `f` out of a member, which must be `S i` itself, so
 `f ≫ m` is a nonzero scalar and `m` is a split epimorphism. The members are pairwise
 non-isomorphic, so they are indexed by the simple classes.
@@ -99,21 +101,12 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C] [HasFiniteBi
 variable {ι : Type*} {S : ι → C} (hS : IsSplitSimpleFamily R S)
 include hS
 
-/-- **Every simple object is isomorphic to a member of a split simple family.** It is a nonzero
-finite biproduct of members, and the inclusion of any summand is a nonzero monomorphism. -/
-theorem exists_nonempty_iso [Nontrivial R] (X : C) [Simple X] : ∃ i, Nonempty (S i ≅ X) := by
+/-- **Every simple object is isomorphic to a member of a split simple family**, being a finite
+biproduct of members. -/
+theorem exists_nonempty_iso (X : C) [Simple X] : ∃ i, Nonempty (S i ≅ X) := by
   obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
-  cases isEmpty_or_nonempty κ with
-  | inl _ =>
-    exact absurd ((isZero_biproduct_of_isEmpty _).of_iso e) (Simple.not_isZero X)
-  | inr h =>
-    obtain ⟨l⟩ := h
-    let m : S (f l) ⟶ X := biproduct.ι (fun l ↦ S (f l)) l ≫ e.inv
-    have hm : m ≫ e.hom ≫ biproduct.π (fun l ↦ S (f l)) l = 𝟙 _ := by simp [m]
-    have : IsSplitMono m := IsSplitMono.mk' ⟨_, hm⟩
-    have hm0 : m ≠ 0 := fun h ↦ hS.id_ne_zero (f l) (by rw [← hm, h, zero_comp])
-    have := isIso_of_mono_of_ne_zero hm0
-    exact ⟨f l, ⟨asIso m⟩⟩
+  obtain ⟨l, hl⟩ := e.exists_nonempty_iso_of_biproduct
+  exact ⟨f l, hl⟩
 
 /-- **Simple objects have one-dimensional endomorphism algebras** in a category with a split
 simple family over a commutative semiring with the strong rank condition, because each is
