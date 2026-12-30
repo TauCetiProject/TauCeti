@@ -170,7 +170,8 @@ theorem baseChangeEquiv_symm_ι (φ : Algebra.H1DualCotangentComplex R T) :
     simp
   obtain ⟨x, rfl⟩ := (H1DualCotangentComplex.equivBaseChange R S T).symm.surjective φ
   rw [AlgEquiv.symm_apply_eq, H1DualCotangentComplex.toBaseChange_equivBaseChange_symm]
-  exact (LinearMap.congr_fun h x).symm
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearMap_apply] using
+    (LinearMap.congr_fun h x).symm
 
 /-- For `T = S`, `baseChangeEquiv` is the canonical isomorphism. -/
 @[simp]

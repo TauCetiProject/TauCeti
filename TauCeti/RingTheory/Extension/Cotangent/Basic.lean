@@ -121,7 +121,8 @@ theorem Hom.finite_cotangentSpace {T : Type*} [CommRing T] [Algebra R T] [Algebr
   have : Module.Finite T (T ⊗[E.Ring] (E.Ring ⊗[P.Ring] Ω[P.Ring⁄R])) :=
     .equiv (AlgebraTensorModule.cancelBaseChange P.Ring S T T Ω[P.Ring⁄R] ≪≫ₗ
       (AlgebraTensorModule.cancelBaseChange P.Ring E.Ring T T Ω[P.Ring⁄R]).symm)
-  -- Tensor the exact sequence `E ⊗[P] Ω[P⁄R] → Ω[E⁄R] → Ω[E⁄P] → 0` with `T`.
+  -- Tensor the exact sequence `E ⊗[P] Ω[P⁄R] → Ω[E⁄R] → Ω[E⁄P] → 0` with `T`. As functions, the
+  -- maps of `AlgebraTensorModule` are those of `LinearMap.lTensor`.
   exact .of_exact
     (f := AlgebraTensorModule.lTensor T T (KaehlerDifferential.mapBaseChange R P.Ring E.Ring))
     (g := AlgebraTensorModule.lTensor T T (KaehlerDifferential.map R P.Ring E.Ring E.Ring))

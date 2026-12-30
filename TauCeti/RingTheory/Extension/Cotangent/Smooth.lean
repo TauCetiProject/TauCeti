@@ -75,8 +75,9 @@ theorem Cotangent.exists_comp_eq_id_of_formallySmooth (P : Extension.{w} R S)
   refine ⟨(a.symm.toLinearMap ∘ₗ Cotangent.map g ∘ₗ b.toLinearMap).prod Q.cotangentComplex,
     (b.symm.toLinearMap ∘ₗ Cotangent.map f ∘ₗ a.toLinearMap).coprod
       (b.symm.toLinearMap ∘ₗ h ∘ₗ c.toLinearMap), LinearMap.ext fun x ↦ b.injective ?_⟩
-  have hx : c (Q.cotangentComplex x) = Q.infinitesimal.cotangentComplex (b x) :=
-    CotangentSpace.map_cotangentComplex Q.toInfinitesimal x
+  have hx : c (Q.cotangentComplex x) = Q.infinitesimal.cotangentComplex (b x) := by
+    simpa only [b, c, LinearEquiv.ofBijective_apply] using
+      CotangentSpace.map_cotangentComplex Q.toInfinitesimal x
   have hh := LinearMap.congr_fun (Cotangent.map_sub_map (.id Q.infinitesimal) (f.comp g)) (b x)
   simp only [Cotangent.map_id, Cotangent.map_comp, LinearMap.sub_apply, LinearMap.id_apply,
     LinearMap.comp_apply] at hh

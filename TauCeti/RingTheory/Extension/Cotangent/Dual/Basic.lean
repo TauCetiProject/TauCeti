@@ -95,6 +95,7 @@ theorem map_mk (f : P.Hom P') (φ : Dual S P'.Cotangent) :
 theorem map_eq (f g : P.Hom P') :
     H1DualCotangentComplex.map f = H1DualCotangentComplex.map g := by
   refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply, map_mk, map_mk]
   refine (Submodule.Quotient.eq _).mpr ⟨φ ∘ₗ f.sub g, ?_⟩
   ext x
   simpa using congr(φ ($(Cotangent.map_sub_map f g) x)).symm

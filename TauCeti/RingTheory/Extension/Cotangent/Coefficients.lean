@@ -203,6 +203,7 @@ instance isLocalizedModule_mapCoeff (M : Submonoid T) (g : N →ₗ[T] N') [IsLo
   have : IsScalarTower T Tₘ N' := IsLocalizedModule.isScalarTower_module M g
   have : IsScalarTower S Tₘ N' := .to₁₃₄ S T Tₘ N'
   have := LinearMap.toKerLocalized_isLocalizedModule Tₘ M g₁ g₂ d
+  -- By definition, `P.coeffH1Cotangent T N'` is the kernel of the differential tensored with `N'`.
   let e : LinearMap.ker (IsLocalizedModule.map M g₁ g₂ d) ≃ₗ[T] P.coeffH1Cotangent T N' :=
     .ofEq _ _ congr(LinearMap.ker $(IsLocalizedModule.map_lTensor ..))
   -- Both maps are by definition the restriction of `g₁` to the kernel of `d`.
@@ -394,6 +395,7 @@ variable (T) (N : Type*) [AddCommGroup N] [Module S N] [Module T N] [IsScalarTow
 theorem map_toInfinitesimal_bijective (P : Extension.{w} R S) :
     Function.Bijective (coeffH1Cotangent.map T N P.toInfinitesimal) :=
   map_bijective_of_isBaseChange T N _
+    -- The linear map underlying `LinearEquiv.ofBijective f` is by definition `f`.
     (.ofEquiv (.ofBijective _ (Cotangent.map_toInfinitesimal_bijective P)))
     (by
       let e := LinearEquiv.ofBijective _ (CotangentSpace.map_toInfinitesimal_bijective P)

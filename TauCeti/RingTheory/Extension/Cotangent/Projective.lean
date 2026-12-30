@@ -152,8 +152,8 @@ theorem HasFiniteProjectiveConormal.finite_and_projective_cotangent
 
 variable {R S} in
 /-- An algebra with finite projective conormal module is of finite type. -/
-instance (priority := 100) HasFiniteProjectiveConormal.finiteType [h : HasFiniteProjectiveConormal R S] :
-    FiniteType R S :=
+instance (priority := 100) HasFiniteProjectiveConormal.finiteType
+    [h : HasFiniteProjectiveConormal R S] : FiniteType R S :=
   have ⟨P, _, _, _, _⟩ := h.exists_extension
   .of_surjective (IsScalarTower.toAlgHom R P.Ring S) P.algebraMap_surjective
 

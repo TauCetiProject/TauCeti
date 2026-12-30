@@ -400,13 +400,13 @@ theorem equivBaseChange_apply (x : Algebra.H1DualCotangentComplex R T) :
 
 @[simp]
 theorem equivBaseChange_symm_toBaseChange (x : Algebra.H1DualCotangentComplex R T) :
-    (equivBaseChange R S T).symm (toBaseChange R S T x) = x :=
-  (equivBaseChange R S T).symm_apply_apply x
+    (equivBaseChange R S T).symm (toBaseChange R S T x) = x := by
+  rw [← equivBaseChange_apply, LinearEquiv.symm_apply_apply]
 
 @[simp]
 theorem toBaseChange_equivBaseChange_symm (x : T ⊗[S] Algebra.H1DualCotangentComplex R S) :
-    toBaseChange R S T ((equivBaseChange R S T).symm x) = x :=
-  (equivBaseChange R S T).apply_symm_apply x
+    toBaseChange R S T ((equivBaseChange R S T).symm x) = x := by
+  rw [← equivBaseChange_apply, LinearEquiv.apply_symm_apply]
 
 end H1DualCotangentComplex
 
