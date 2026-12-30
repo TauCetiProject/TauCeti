@@ -56,7 +56,8 @@ defined, it agrees with Mathlib's multipliers.
   function bounded by `C` almost everywhere, with
   `MeasureTheory.Lp.norm_fourierMultiplierCLM_le_of_norm_le` for a function bounded by `C` away from
   the origin, and `MeasureTheory.Lp.norm_fourierMultiplierCLM`: the equality `‖T_m‖ = ‖m‖_∞` for
-  nonzero `F`.
+  nonzero `F`. A symbol of modulus one almost everywhere gives an isometry
+  (`MeasureTheory.Lp.norm_fourierMultiplierCLM_apply_of_ae_norm_eq_one`).
 * `MeasureTheory.Lp.exists_fourierMultiplierCLM_eq`: on data whose Fourier transform lives where
   `|m| > κ > 0`, the multiplier `T_m` has a right inverse of norm at most `κ⁻¹`.
 * `MeasureTheory.Lp.fourierMultiplierCLM_compL_fourierMultiplierCLM`: `T_{m₁} ∘ T_{m₂} =
@@ -193,6 +194,13 @@ theorem eq_fourierMultiplierCLM_iff
 theorem norm_fourierMultiplierCLM_apply_le : ‖fourierMultiplierCLM F m f‖ ≤ ‖m‖ * ‖f‖ := by
   rw [← norm_fourier_eq, fourier_fourierMultiplierCLM, ← norm_fourier_eq f]
   exact Lp.norm_smul_le m (𝓕 f)
+
+variable {m} in
+/-- A Fourier multiplier whose symbol has modulus one almost everywhere is an isometry of `L²`. -/
+theorem norm_fourierMultiplierCLM_apply_of_ae_norm_eq_one (hm : ∀ᵐ ξ, ‖m ξ‖ = 1) :
+    ‖fourierMultiplierCLM F m f‖ = ‖f‖ := by
+  rw [← norm_fourier_eq, fourier_fourierMultiplierCLM, ← multiplicationOperator_apply,
+    norm_multiplicationOperator_apply_of_ae_norm_eq_one hm, norm_fourier_eq]
 
 /-- **Plancherel bound** for Fourier multipliers: `‖T_m‖ ≤ ‖m‖_∞`. -/
 theorem norm_fourierMultiplierCLM_le : ‖fourierMultiplierCLM (E := E) F m‖ ≤ ‖m‖ :=

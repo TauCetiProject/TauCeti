@@ -18,7 +18,8 @@ point contains a closed ball about it of arbitrarily small positive radius
 mapped into a given neighbourhood of the image and meets the preimage of a given finite set only
 in points with the same image (`TauCeti.exists_pos_image_closedBall_subset`). Every punctured
 neighbourhood contains the spheres about it of all small enough positive radii
-(`TauCeti.eventually_sphere_subset`).
+(`TauCeti.eventually_sphere_subset`). A closed ball is a neighbourhood of every concentric closed
+ball of smaller radius (`TauCeti.closedBall_mem_nhdsSet_closedBall`).
 
 Every positive-radius ball about a point in the closure of the interior of a set contains
 a positive-radius ball lying in that set (`TauCeti.exists_ball_subset_inter_ball`).
@@ -54,6 +55,11 @@ variable {X : Type*} [PseudoMetricSpace X]
 /-- Open balls in a locally compact pseudometric space are locally compact. -/
 instance instLocallyCompactSpaceBall [LocallyCompactSpace X] (c : X) (r : ℝ) :
     LocallyCompactSpace (Metric.ball c r) := Metric.isOpen_ball.locallyCompactSpace
+
+/-- A closed ball is a neighbourhood of every concentric closed ball of smaller radius. -/
+theorem closedBall_mem_nhdsSet_closedBall (c : X) {r r' : ℝ} (h : r < r') :
+    closedBall c r' ∈ 𝓝ˢ (closedBall c r) :=
+  mem_of_superset (isOpen_ball.mem_nhdsSet.2 (closedBall_subset_ball h)) ball_subset_closedBall
 
 /-- Near a point in the closure of the interior of `s`, every ball of positive radius
 contains a ball of positive radius lying in `s`. -/

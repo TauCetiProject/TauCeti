@@ -25,6 +25,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Normed.Module.RCLike.Basic
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
@@ -138,6 +139,9 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
 * `TauCeti.exists_eq_wirtingerPartsCLM`: every real-linear map `ℂ →L[ℝ] W` is
   `v ↦ v • a + conj v • b`; `TauCeti.smulRight_id_eq_wirtingerPartsCLM` and
   `TauCeti.smulRight_conjCLE_eq_wirtingerPartsCLM` give `v ↦ v • c` and `v ↦ conj v • c`.
+* `TauCeti.wirtingerPartsCLM_pushforwardBeltramiCoeff`: the real-linear map with Wirtinger parts `w`
+  and `D w`, for the pushforward Beltrami coefficient `D` of a real-linear endomorphism `M` of `W`,
+  is `M` after a complex-linear map.
 * `TauCeti.fderiv_eq_wirtingerPartsCLM`, `TauCeti.wirtingerPartsCLM_inj`: in one variable the
   real derivative is `wirtingerPartsCLM` of its two Wirtinger parts, which it determines; the
   Wirtinger parts of `wirtingerPartsCLM a b` are `a` and `b`
@@ -1179,6 +1183,19 @@ theorem smulRight_conjCLE_eq_wirtingerPartsCLM (c : W) :
     conjCLE.toContinuousLinearMap.smulRight c = wirtingerPartsCLM 0 c := by
   ext v
   simp
+
+/-- Let `M` be a real-linear endomorphism whose complex-linear part `P` is a unit, with pushforward
+Beltrami coefficient `D`. The real-linear map of the plane with Wirtinger parts `w` and `D w` is the
+composition of `M` with the complex-linear map `v ↦ v • P⁻¹ w`. -/
+theorem wirtingerPartsCLM_pushforwardBeltramiCoeff {M : W →L[ℝ] W}
+    (hM : IsUnit M.complexLinearPart) (w : W) :
+    wirtingerPartsCLM w (M.pushforwardBeltramiCoeff w) =
+      M.comp (wirtingerPartsCLM (Ring.inverse M.complexLinearPart w) 0) := by
+  have hw := ContinuousLinearMap.apply_ringInverse_apply hM w
+  ext1 v
+  rw [ContinuousLinearMap.comp_apply, wirtingerPartsCLM_apply, wirtingerPartsCLM_apply, smul_zero,
+    add_zero, ← ContinuousLinearMap.complexLinearPart_add_complexAntilinearPart_apply M, map_smul,
+    hw, map_smulₛₗ, ← ContinuousLinearMap.pushforwardBeltramiCoeff_apply_complexLinearPart hM, hw]
 
 /-- In one variable the real derivative is controlled by its two Wirtinger parts:
 `‖Df(x)‖ ≤ ‖∂f(x)‖ + ‖bar∂f(x)‖`. -/
