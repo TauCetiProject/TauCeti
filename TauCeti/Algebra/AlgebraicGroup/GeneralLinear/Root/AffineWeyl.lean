@@ -305,6 +305,19 @@ theorem exists_affineSimpleReflection_eq_inclusion_simple
           ((diagonalRootBase n).componentAffineWeylCoxeterSystem.simple s) :=
   (mem_range_componentAffineWeylCoxeterSystem_simple_iff.1 ⟨s, rfl⟩).2.imp fun _ ↦ Subtype.ext
 
+/-- For `n ≠ 0`, every simple reflection `TauCeti.GeneralLinear.affineSimpleReflection` in
+coordinates is one of the simple reflections of the Coxeter system
+`RootPairing.Base.componentAffineWeylCoxeterSystem`. -/
+theorem exists_inclusion_simple_eq_affineSimpleReflection (hn : n ≠ 0) (t : Option (Fin n)) :
+    ∃ s : (diagonalRootBase.{u} n).AffineDynkinNode,
+      Subgroup.inclusion (diagonalRootDatum.{u} _).affineWeylGroup_le_extendedAffineWeylGroup
+          ((diagonalRootBase n).componentAffineWeylCoxeterSystem.simple s) =
+        diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (affineSimpleReflection n t) := by
+  obtain ⟨s, hs⟩ := (mem_range_componentAffineWeylCoxeterSystem_simple_iff (w := ⟨_,
+    (coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff _).2
+      (sum_toAdd_affineSimpleReflection_left t)⟩)).2 ⟨hn, t, rfl⟩
+  exact ⟨s, Subtype.ext (by rw [hs, Subgroup.coe_inclusion])⟩
+
 end Length
 
 end TauCeti.GeneralLinear

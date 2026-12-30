@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.GenericClass.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.GenericNewtonPoint
-import TauCeti.NumberTheory.HeckeStacks.ADLV.MinimalDisplacement
+import TauCeti.NumberTheory.HeckeStacks.ADLV.Terminal
 import TauCeti.NumberTheory.HeckeStacks.ADLV.TitsSystem.GeneralLinear
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
@@ -136,11 +136,8 @@ theorem mem_occurringClasses_iwahoriWeylLift_iff_exists_hasReductionPath :
       ((diagonalRootBase n).componentAffineWeylCoxeterSystem.simple s))
     (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w)
   · -- Only the class of the lift of `w` occurs for a terminal element `w`.
-    obtain ⟨g, hwg, hg⟩ :=
-      exists_twistedReduces_forall_affineDeligneLusztigPoints_nonempty_iff hσ hf hφ hπ hφπ hu w
-    obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective _ c
-    rw [← occurringClasses_iwahoriWeylLift_eq_of_twistedReduces hO hσs hv hvu hσu hwg
-      (MonoidHom.isTwistedTerminal_iff.1 hw _ hwg), mk_mem_occurringClasses_iff, hg] at hc
+    rw [occurringClasses_iwahoriWeylLift_eq_singleton_of_isTwistedTerminal hσ hf hφ hπ hφπ hu hw,
+      Set.mem_singleton_iff] at hc
     exact ⟨0, w, .refl _, hc.symm⟩
   · obtain ⟨m₁, y, hwy, hlt, hcy⟩ :=
       exists_hasReductionPath_mem_occurringClasses_of_not_isTwistedTerminal hO hσs hv hvu hσu hc hw
