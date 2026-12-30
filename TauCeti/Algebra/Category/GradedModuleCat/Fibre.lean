@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.GradedModuleCat.ExtendScalars
-public import TauCeti.RingTheory.GradedAlgebra.Trivial
+public import TauCeti.Algebra.Category.GradedModuleCat.ExtendScalars.Basic
 import TauCeti.Algebra.Category.GradedModuleCat.Reduction
 import TauCeti.Algebra.Category.GradedModuleCat.Projective
 import TauCeti.LinearAlgebra.Graded.Splitting

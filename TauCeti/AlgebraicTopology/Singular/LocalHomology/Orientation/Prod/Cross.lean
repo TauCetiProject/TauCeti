@@ -16,21 +16,21 @@ import TauCeti.Topology.Algebra.Module.Equiv.Basic
 
 The local cross product (`TauCeti.localHomologyCross`) and the ordered product of orientations
 (`Orientation.prod`, listing a basis of the first factor before one of the second) give two
-products of local orientations. They differ by the Koszul sign of the dimensions.
+products of local orientations. They agree.
 
 * **Vector spaces.** For real normed spaces `E` and `F` of dimensions `m + 1` and `n + 1` and local
   orientations `z` of `E` and `z'` of `F` at the origin, the local cross product of `z` and `z'`,
-  read in the local homology of `E × F` at the origin, is `(-1) ^ ((m + 1) (n + 1))` times their
+  read in the local homology of `E × F` at the origin, is their
   ordered product `TauCeti.LocalOrientation.prod`, the local orientation selected by the product
   of the orientations selecting `z` and `z'`
-  (`TauCeti.localHomologyRestriction_localHomologyCross_eq_neg_one_pow_smul_prod`). On the
+  (`TauCeti.localHomologyRestriction_localHomologyCross_eq_prod`). On the
   Euclidean models this is the cross product of the standard generators computed through cubes
   (`singularHomologyMap_euclideanULiftAppendEquiv_singularHomologyKunnethPair_stdULiftGenerator`);
   every other case is transported along continuous linear equivalences, under which the local
   cross product is natural (`TauCeti.localHomologyCross_comp_localHomologyMap`).
 * **Oriented charts.** For charts `φ` of `M` at `x` and `ψ` of `N` at `y`, with values in real
   inner product spaces oriented by `ν` and `ν'`, the local cross product of the local orientations
-  they select is `(-1) ^ ((m + 1) (n + 1))` times the local orientation selected by the product
+  they select is the local orientation selected by the product
   orientation of `ν` and `ν'` in the product chart
   (`TauCeti.localHomologyCross_localOrientationOfOrientedChart`). The two sides are compared
   after pulling back to the product of the chart sources and pushing forward along the centred
@@ -42,8 +42,8 @@ smooth oriented manifolds with the product of their homological orientations.
 
 ## Main results
 
-* `TauCeti.localHomologyRestriction_localHomologyCross_eq_neg_one_pow_smul_prod`: the local cross
-  product of local orientations of vector spaces is the Koszul sign times their ordered product.
+* `TauCeti.localHomologyRestriction_localHomologyCross_eq_prod`: the local cross
+  product of local orientations of vector spaces is their ordered product.
 * `TauCeti.localHomologyCross_localOrientationOfOrientedChart`: the same comparison for the local
   orientations selected by oriented charts.
 
@@ -87,7 +87,7 @@ private theorem prodPairIso_hom_comp_euclideanULiftAppendEquiv (a b : ℕ) :
     rfl)
 
 /-- The cross product of the standard local orientations of `ℝᵃ⁺¹` and `ℝᵇ⁺¹` is
-`(-1) ^ ((a + 1) (b + 1))` times their ordered product. -/
+their ordered product. -/
 private theorem localHomologyCross_stdULiftOrientation (a b : ℕ) :
     localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
         (singleton_prod_singleton.ge : ({0} : Set (EuclideanSpace ℝ (ULift.{0} (Fin (a + 1))) ×
@@ -97,19 +97,18 @@ private theorem localHomologyCross_stdULiftOrientation (a b : ℕ) :
               (finrank_euclideanSpace_ulift_fin (a + 1))).val ⊗ₜ
             ((stdULiftOrientation.{0} b).localOrientation
               (finrank_euclideanSpace_ulift_fin (b + 1))).val)) =
-      (-1 : ℤ) ^ ((a + 1) * (b + 1)) •
-        (LocalOrientation.prod (finrank_euclideanSpace_ulift_fin (a + 1))
-          (finrank_euclideanSpace_ulift_fin (b + 1)) rfl
-          ((stdULiftOrientation.{0} a).localOrientation (finrank_euclideanSpace_ulift_fin (a + 1)))
-          ((stdULiftOrientation.{0} b).localOrientation
-            (finrank_euclideanSpace_ulift_fin (b + 1)))).val := by
+      (LocalOrientation.prod (finrank_euclideanSpace_ulift_fin (a + 1))
+        (finrank_euclideanSpace_ulift_fin (b + 1)) rfl
+        ((stdULiftOrientation.{0} a).localOrientation (finrank_euclideanSpace_ulift_fin (a + 1)))
+        ((stdULiftOrientation.{0} b).localOrientation
+          (finrank_euclideanSpace_ulift_fin (b + 1)))).val := by
   -- Compare both sides after the isomorphism `A` induced by the concatenation of coordinates,
   -- read with coefficients `ℤ`.
   apply (TopPair.singularHomologyMapIso (ModuleCat.of ℤ (ULift.{0} ℤ))
       (euclideanULiftAppendEquiv.{0} (a + 1) (b + 1)).complZeroPairIso
       (a + 1 + (b + 1)) ≪≫ uliftIntSingularHomologyIso _ _).toLinearEquiv.injective
   simp only [Iso.toLinearEquiv_apply, Iso.trans_hom, TopPair.singularHomologyMapIso_hom,
-    ConcreteCategory.comp_apply, map_zsmul]
+    ConcreteCategory.comp_apply]
   -- The right side: `A` carries the ordered product of the standard orientations to the
   -- standard orientation.
   have hR : TopPair.singularHomologyMap
@@ -145,7 +144,7 @@ private theorem localHomologyCross_stdULiftOrientation (a b : ℕ) :
     singularHomologyMap_euclideanULiftAppendEquiv_singularHomologyKunnethPair_stdULiftGenerator
       ℤ a b
   simp only [ConcreteCategory.comp_apply] at hc
-  exact hc.trans (int_smul_eq_zsmul _ _ _)
+  exact hc
 
 end Model
 
@@ -186,16 +185,15 @@ private theorem localHomologyRestriction_localHomologyCross_map (f : E ≃L[ℝ]
 /-- **The local cross product of local orientations of vector spaces.** For real normed spaces `E`
 and `F` of dimensions `m + 1` and `n + 1`, the local cross product of local orientations `z` of
 `E` and `z'` of `F` at the origin, read in the local homology of `E × F` at the origin, is
-`(-1) ^ ((m + 1) (n + 1))` times their ordered product `z × z'`
-(`TauCeti.LocalOrientation.prod`), the local orientation selected by the product of the
-orientations selecting `z` and `z'`. -/
-theorem localHomologyRestriction_localHomologyCross_eq_neg_one_pow_smul_prod
+their ordered product `z × z'` (`TauCeti.LocalOrientation.prod`), the local orientation selected by
+the product of the orientations selecting `z` and `z'`. -/
+theorem localHomologyRestriction_localHomologyCross_eq_prod
     (hE : finrank ℝ E = m + 1) (hF : finrank ℝ F = n + 1) (z : LocalOrientation E 0 (m + 1))
     (z' : LocalOrientation F 0 (n + 1)) :
     localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
         (singleton_prod_singleton.ge : ({0} : Set (E × F)) ⊆ {0} ×ˢ {0})
         (m + 1 + (n + 1)) (localHomologyCross {0} {0} (m + 1) (n + 1) (z.val ⊗ₜ z'.val)) =
-      (-1 : ℤ) ^ ((m + 1) * (n + 1)) • (z.prod hE hF rfl z').val := by
+      (z.prod hE hF rfl z').val := by
   -- On the Euclidean models every local orientation is a sign times the standard one.
   have hmodel (z₀ : LocalOrientation (EuclideanSpace ℝ (ULift.{0} (Fin (m + 1)))) 0 (m + 1))
       (z₀' : LocalOrientation (EuclideanSpace ℝ (ULift.{0} (Fin (n + 1)))) 0 (n + 1)) :
@@ -203,9 +201,8 @@ theorem localHomologyRestriction_localHomologyCross_eq_neg_one_pow_smul_prod
         (singleton_prod_singleton.ge : ({0} : Set (EuclideanSpace ℝ (ULift.{0} (Fin (m + 1))) ×
           EuclideanSpace ℝ (ULift.{0} (Fin (n + 1))))) ⊆ {0} ×ˢ {0}) (m + 1 + (n + 1))
           (localHomologyCross {0} {0} (m + 1) (n + 1) (z₀.val ⊗ₜ z₀'.val)) =
-        (-1 : ℤ) ^ ((m + 1) * (n + 1)) •
-          (z₀.prod (finrank_euclideanSpace_ulift_fin (m + 1))
-            (finrank_euclideanSpace_ulift_fin (n + 1)) rfl z₀').val := by
+        (z₀.prod (finrank_euclideanSpace_ulift_fin (m + 1))
+          (finrank_euclideanSpace_ulift_fin (n + 1)) rfl z₀').val := by
     rcases LocalOrientation.eq_or_eq_neg
         (singularHomologyComplZeroIso (finrank_euclideanSpace_ulift_fin (m + 1))) z₀
         ((stdULiftOrientation.{0} m).localOrientation (finrank_euclideanSpace_ulift_fin (m + 1)))
@@ -215,7 +212,7 @@ theorem localHomologyRestriction_localHomologyCross_eq_neg_one_pow_smul_prod
         ((stdULiftOrientation.{0} n).localOrientation (finrank_euclideanSpace_ulift_fin (n + 1)))
       with rfl | rfl <;>
     simp only [LocalOrientation.prod_neg_left, LocalOrientation.prod_neg_right,
-      LocalOrientation.coe_neg, TensorProduct.neg_tmul, TensorProduct.tmul_neg, map_neg, zsmul_neg,
+      LocalOrientation.coe_neg, TensorProduct.neg_tmul, TensorProduct.tmul_neg, map_neg,
       neg_neg, localHomologyCross_stdULiftOrientation]
   -- Transport `z` and `z'` from the Euclidean models.
   have := FiniteDimensional.of_finrank_eq_succ hE
@@ -227,8 +224,7 @@ theorem localHomologyRestriction_localHomologyCross_eq_neg_one_pow_smul_prod
   rw [← LocalOrientation.map_map_symm z L₁.complZeroPairIso,
     ← LocalOrientation.map_map_symm z' L₂.complZeroPairIso,
     ← ContinuousLinearEquiv.complZeroPairIso_symm, ← ContinuousLinearEquiv.complZeroPairIso_symm,
-    localHomologyRestriction_localHomologyCross_map, hmodel, map_zsmul,
-    ← LocalOrientation.coe_map,
+    localHomologyRestriction_localHomologyCross_map, hmodel, ← LocalOrientation.coe_map,
     ← LocalOrientation.prod_map_complZeroPairIso (finrank_euclideanSpace_ulift_fin (m + 1))
       (finrank_euclideanSpace_ulift_fin (n + 1)) hE hF]
 
@@ -295,16 +291,16 @@ private theorem exists_localHomologyMap_eq_localOrientationOfOrientedChart {P V 
   exact ⟨a, ha₁, h⟩
 
 /-- **The product-chart side.** A class on the product of the chart sources whose image under the
-product of the centred charts is `s` times the ordered product of the model local orientations is
-carried by the inclusion to `s` times the local orientation of the product chart. -/
-private theorem localHomologyMap_prodMap_subtypeVal_eq_smul (φ : OpenPartialHomeomorph M X)
+product of the centred charts is the ordered product of the model local orientations is
+carried by the inclusion to the local orientation of the product chart. -/
+private theorem localHomologyMap_prodMap_subtypeVal_eq (φ : OpenPartialHomeomorph M X)
     (ψ : OpenPartialHomeomorph N Y) {x : M} {y : N} (hx : x ∈ φ.source) (hy : y ∈ ψ.source)
     (ν : Orientation ℝ X (Fin (m + 1))) (ν' : Orientation ℝ Y (Fin (n + 1)))
     (hX : finrank ℝ X = m + 1) (hY : finrank ℝ Y = n + 1) (L : (X × Y) ≃L[ℝ] Z)
     (hZ : finrank ℝ Z = m + 1 + n + 1)
     (hxy : (x, y) ∈ ((φ.prod ψ).transHomeomorph L.toHomeomorph).source)
     (X₁ : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
-      ({(⟨x, hx⟩, ⟨y, hy⟩)} : Set (φ.source × ψ.source)) (m + 1 + (n + 1))) (s : ℤ)
+      ({(⟨x, hx⟩, ⟨y, hy⟩)} : Set (φ.source × ψ.source)) (m + 1 + (n + 1)))
     (hG : (centredChart φ x (.refl ℝ X)).prodMap (centredChart ψ y (.refl ℝ Y)) ⁻¹' {0} ⊆
       {(⟨x, hx⟩, ⟨y, hy⟩)})
     (hJ : (ContinuousMap.subtypeVal φ.source).prodMap (ContinuousMap.subtypeVal ψ.source) ⁻¹'
@@ -312,11 +308,11 @@ private theorem localHomologyMap_prodMap_subtypeVal_eq_smul (φ : OpenPartialHom
     (h : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
         ((centredChart φ x (.refl ℝ X)).prodMap (centredChart ψ y (.refl ℝ Y)))
         (S := {(⟨x, hx⟩, ⟨y, hy⟩)}) (T := {0}) hG (m + 1 + (n + 1)) X₁ =
-      s • (LocalOrientation.prod hX hY rfl (ν.localOrientation hX) (ν'.localOrientation hY)).val) :
+      (LocalOrientation.prod hX hY rfl (ν.localOrientation hX) (ν'.localOrientation hY)).val) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
         ((ContinuousMap.subtypeVal φ.source).prodMap (ContinuousMap.subtypeVal ψ.source))
         (S := {(⟨x, hx⟩, ⟨y, hy⟩)}) (T := {(x, y)}) hJ (m + 1 + (n + 1)) X₁ =
-      s • (((φ.prod ψ).transHomeomorph L.toHomeomorph).localOrientationOfOrientedChart hxy
+      (((φ.prod ψ).transHomeomorph L.toHomeomorph).localOrientationOfOrientedChart hxy
         ((ν.prod ν' hX hY).map _ L.toLinearEquiv) hZ).val := by
   set Φ := (φ.prod ψ).transHomeomorph L.toHomeomorph
   have hXY : finrank ℝ (X × Y) = m + 1 + n + 1 := by rw [finrank_prod, hX, hY]; omega
@@ -352,19 +348,19 @@ private theorem localHomologyMap_prodMap_subtypeVal_eq_smul (φ : OpenPartialHom
   have hκι : (centredChart Φ (x, y) L.symm).comp ι =
       (centredChart φ x (.refl ℝ X)).prodMap (centredChart ψ y (.refl ℝ Y)) := by
     ext p <;> simp [ι, Φ, centredChart]
-  have key : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ι hι (m + 1 + (n + 1)) X₁ = s • c := by
+  have key : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ι hι (m + 1 + (n + 1)) X₁ = c := by
     have := isIso_localHomologyMap_singleton_of_isOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) _
       (isOpenEmbedding_centredChart Φ (x, y) L.symm) (by simp [centredChart])
       (centredChart_preimage_zero Φ hxy L.symm) (m + 1 + (n + 1))
     refine (ConcreteCategory.bijective_of_isIso (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
       (centredChart Φ (x, y) L.symm) (centredChart_preimage_zero Φ hxy L.symm)
       (m + 1 + (n + 1)))).1 ?_
-    rw [map_zsmul, hc₂, ← ConcreteCategory.comp_apply, localHomologyMap_comp,
+    rw [hc₂, ← ConcreteCategory.comp_apply, localHomologyMap_comp,
       localHomologyMap_congr _ hκι, h, LocalOrientation.prod_localOrientation, finCongr_refl,
       Orientation.reindex_refl, Equiv.refl_apply]
   have h₁ := congrArg (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
     (ContinuousMap.subtypeVal Φ.source) hjW (m + 1 + (n + 1))) key
-  rw [map_zsmul, hc₁] at h₁
+  rw [hc₁] at h₁
   rw [← h₁, ← ConcreteCategory.comp_apply, localHomologyMap_comp]
   -- The inclusion of the source of the product chart after `ι` is the product of the inclusions.
   rfl
@@ -372,7 +368,7 @@ private theorem localHomologyMap_prodMap_subtypeVal_eq_smul (φ : OpenPartialHom
 /-- **The local cross product of oriented-chart local orientations.** Let `φ` and `ψ` be charts of
 `M` at `x` and of `N` at `y` with values in real inner product spaces `X` and `Y` of dimensions
 `m + 1` and `n + 1`, oriented by `ν` and `ν'`. The local cross product of the local orientations
-they select, read in the local homology of `M × N` at `(x, y)`, is `(-1) ^ ((m + 1) (n + 1))` times
+they select, read in the local homology of `M × N` at `(x, y)`, is
 the local orientation selected by the product orientation of `X × Y` in the product chart, read in
 any real inner product space `Z` through a continuous linear equivalence `L`. -/
 theorem localHomologyCross_localOrientationOfOrientedChart (φ : OpenPartialHomeomorph M X)
@@ -387,9 +383,8 @@ theorem localHomologyCross_localOrientationOfOrientedChart (φ : OpenPartialHome
         (m + 1 + (n + 1)) (localHomologyCross {x} {y} (m + 1) (n + 1)
           ((φ.localOrientationOfOrientedChart hx ν hX).val ⊗ₜ
             (ψ.localOrientationOfOrientedChart hy ν' hY).val)) =
-      (-1 : ℤ) ^ ((m + 1) * (n + 1)) •
-        (((φ.prod ψ).transHomeomorph L.toHomeomorph).localOrientationOfOrientedChart hxy
-          ((ν.prod ν' hX hY).map _ L.toLinearEquiv) hZ).val := by
+      (((φ.prod ψ).transHomeomorph L.toHomeomorph).localOrientationOfOrientedChart hxy
+        ((ν.prod ν' hX hY).map _ L.toLinearEquiv) hZ).val := by
   -- The local orientations of the sources corresponding to the chart local orientations.
   obtain ⟨a, ha₁, ha₂⟩ := exists_localHomologyMap_eq_localOrientationOfOrientedChart φ hx ν hX
   obtain ⟨b, hb₁, hb₂⟩ := exists_localHomologyMap_eq_localOrientationOfOrientedChart ψ hy ν' hY
@@ -404,8 +399,8 @@ theorem localHomologyCross_localOrientationOfOrientedChart (φ : OpenPartialHome
   rw [← ha₁, ← hb₁]
   refine (localHomologyRestriction_localHomologyCross_localHomologyMap_tmul _ _ _ _
     singleton_prod_singleton.ge hJ a b).trans ?_
-  refine localHomologyMap_prodMap_subtypeVal_eq_smul φ ψ hx hy ν ν' hX hY L hZ hxy _ _ hG hJ ?_
-  rw [← localHomologyRestriction_localHomologyCross_eq_neg_one_pow_smul_prod hX hY, ← ha₂, ← hb₂]
+  refine localHomologyMap_prodMap_subtypeVal_eq φ ψ hx hy ν ν' hX hY L hZ hxy _ hG hJ ?_
+  rw [← localHomologyRestriction_localHomologyCross_eq_prod hX hY, ← ha₂, ← hb₂]
   exact (localHomologyRestriction_localHomologyCross_localHomologyMap_tmul _ _ _ _
     (singleton_prod_singleton.ge : ({0} : Set (X × Y)) ⊆ {0} ×ˢ {0}) hG a b).symm
 

@@ -5,10 +5,13 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.GroupCompletion
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
+public import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
 public import Mathlib.Topology.Algebra.SeparationQuotient.Basic
 public import Mathlib.Topology.UniformSpace.CompleteSeparated
+public import TauCeti.Topology.UniformSpace.AbstractCompletion
 public import TauCeti.Topology.UniformSpace.Completion.Basic
 
 /-!
@@ -40,6 +43,8 @@ to the completion of an open surjection.
 
 * `UniformSpace.Completion.isCountablyGenerated_nhds_zero`.
 * `UniformSpace.Completion.discreteTopology_iff_separationQuotient`.
+* `UniformSpace.Completion.piContinuousAddEquiv`: completion commutes with products of uniform
+  additive groups.
 * `AddMonoidHom.completion_comp`: completion of continuous additive homomorphisms is functorial.
 * `AddMonoidHom.isUniformEmbedding_completion`: the completion of an inducing homomorphism is a
   uniform embedding.
@@ -87,6 +92,25 @@ theorem discreteTopology_iff_separationQuotient {G : Type*} [AddGroup G] [Unifor
     rw [Set.mem_singleton_iff.mp hx]
     exact mem_of_superset hcl
       (closure_minimal (Set.image_preimage_subset _ _) isClosed_singleton)
+
+variable {ι : Type*} (α : ι → Type*) [∀ i, UniformSpace (α i)] [∀ i, AddGroup (α i)]
+  [∀ i, IsUniformAddGroup (α i)]
+
+/-- For uniform additive groups the product comparison is an additive homeomorphism. -/
+noncomputable def piContinuousAddEquiv : Completion (∀ i, α i) ≃ₜ+ ∀ i, Completion (α i) := by
+  let e := (piEquiv α).toHomeomorph
+  refine ContinuousAddEquiv.mk' e fun x y ↦ induction_on₂ x y ?_ ?_
+  · exact isClosed_eq (e.continuous.comp (continuous_fst.add continuous_snd))
+      ((e.continuous.comp continuous_fst).add (e.continuous.comp continuous_snd))
+  · intro x y
+    simp only [e, UniformEquiv.toHomeomorph_apply, ← coe_add, piEquiv_coe]
+    exact funext fun i ↦ coe_add (x i) (y i)
+
+/-- The additive comparison completes each coordinate of a family. -/
+@[simp]
+theorem piContinuousAddEquiv_coe (x : ∀ i, α i) :
+    piContinuousAddEquiv α x = fun i ↦ (x i : Completion (α i)) :=
+  piEquiv_coe x
 
 end UniformSpace.Completion
 

@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Algebra.Module.Submodule.Map
-import TauCeti.CategoryTheory.Aut.Basic
 
 /-!
 # Isomorphisms in full subcategories of modules
@@ -20,8 +19,9 @@ local lattices after restricting scalars.
 
 Isomorphisms in such a subcategory are the linear equivalences of the underlying modules: two
 objects are isomorphic exactly when they are linearly equivalent
-(`ModuleCat.nonempty_iso_fullSubcategory_iff`), and an object has as many automorphisms as its
-module has linear automorphisms (`ModuleCat.natCard_aut_fullSubcategory`).
+(`ModuleCat.nonempty_iso_fullSubcategory_iff`), and the automorphism group of an object is the group
+of linear automorphisms of its module (`ModuleCat.autMulEquivFullSubcategory`), so the two have the
+same number of elements (`ModuleCat.natCard_aut_fullSubcategory`).
 -/
 
 public section
@@ -37,13 +37,30 @@ are linearly equivalent. -/
 theorem nonempty_iso_fullSubcategory_iff : Nonempty (P ≅ Q) ↔ Nonempty (P.obj ≃ₗ[K] Q.obj) :=
   ⟨fun ⟨e⟩ ↦ ⟨(C.ι.mapIso e).toLinearEquiv⟩, fun ⟨e⟩ ↦ ⟨C.isoMk e.toModuleIso⟩⟩
 
+/-- The automorphism group of an object of a full subcategory of modules is the group of linear
+automorphisms of the underlying module. -/
+def autMulEquivFullSubcategory (P : C.FullSubcategory) : Aut P ≃* (P.obj ≃ₗ[K] P.obj) where
+  toFun e := (C.ι.mapIso e.asIso).toLinearEquiv
+  invFun e := .of (C.isoMk e.toModuleIso)
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+
+@[simp]
+theorem autMulEquivFullSubcategory_apply (e : Aut P) (x : P.obj) :
+    autMulEquivFullSubcategory P e x = e.asIso.hom.hom.hom x :=
+  (rfl)
+
+@[simp]
+theorem autMulEquivFullSubcategory_symm_apply_asIso (e : P.obj ≃ₗ[K] P.obj) :
+    ((autMulEquivFullSubcategory P).symm e).asIso = C.isoMk e.toModuleIso :=
+  (rfl)
+
 /-- An object of a full subcategory of modules has as many automorphisms as the underlying module
 has linear automorphisms. -/
 theorem natCard_aut_fullSubcategory (P : C.FullSubcategory) :
-    Nat.card (Aut P) = Nat.card (P.obj ≃ₗ[K] P.obj) := by
-  rw [← C.fullyFaithfulι.natCard_aut_obj]
-  exact Nat.card_congr <| Aut.isoEquiv.trans
-    ⟨Iso.toLinearEquiv, LinearEquiv.toModuleIso, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    Nat.card (Aut P) = Nat.card (P.obj ≃ₗ[K] P.obj) :=
+  Nat.card_congr (autMulEquivFullSubcategory P).toEquiv
 
 /-- The isomorphism induced by a linear equivalence has the same underlying linear map
 after restriction of scalars. -/

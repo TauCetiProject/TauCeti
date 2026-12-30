@@ -39,8 +39,8 @@ property of the derived completion at `S`.
 ## Main results
 
 * `TauCeti.derivedCompleteAt_restrictScalars_iff`: derived completeness can be tested after
-  restriction of scalars. In one direction it suffices that `T` is contained in the image of `S`
-  (`TauCeti.derivedCompleteAt.restrictScalars`).
+  restriction of scalars. In one direction it suffices that `T` is contained in the saturation
+  of the image of `S` (`TauCeti.derivedCompleteAt.restrictScalars`).
 * `TauCeti.derivedCompleteAt.bijective_restrictScalars_map_derivedCompletionAtUnit_app_comp`: the
   restriction of the unit of the derived completion at `T` has the universal property of the
   derived completion at `S`.
@@ -103,11 +103,12 @@ theorem derivedCompleteAt_restrictScalars_iff (M : DerivedCategory (ModuleCat.{u
 
 variable {f} in
 /-- Restriction of scalars along `f : A → B` sends derived `T`-complete objects of `D(B)` to derived
-`S`-complete objects of `D(A)` as soon as `T` is contained in the image of `S`. -/
+`S`-complete objects of `D(A)` as soon as `T` is contained in the saturation of the image of `S`,
+for instance in the image itself. -/
 theorem derivedCompleteAt.restrictScalars {M : DerivedCategory (ModuleCat.{u} B)}
-    (hM : derivedCompleteAt T M) (h : T ≤ S.map f) :
+    (hM : derivedCompleteAt T M) (h : T ≤ (S.map f).saturation.toSubmonoid) :
     derivedCompleteAt S ((ModuleCat.restrictScalars.{u} f).mapDerivedCategory.obj M) :=
-  (derivedCompleteAt_restrictScalars_iff f rfl M).2 (derivedCompleteAt_mono h M hM)
+  (derivedCompleteAt_restrictScalars_iff f rfl M).2 (derivedCompleteAt_mono_of_le_saturation h M hM)
 
 include h in
 /-- For a complex `K` of `B`-modules, the restriction of `Hom_B(T⁻¹B, K)` to `D(A)` has no nonzero

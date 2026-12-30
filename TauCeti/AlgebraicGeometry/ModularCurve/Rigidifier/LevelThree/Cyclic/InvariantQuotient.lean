@@ -51,6 +51,16 @@ noncomputable abbrev cyclicInvariantProjection :
 noncomputable abbrev cyclicInvariantStructureMap : cyclicInvariantQuotient B N ⟶ B :=
   desc _ _ (gammaOneLevelThreeBaseAction_structureMap B N)
 
+/-- The invariant quotient is a scheme over the base of the marked family. -/
+noncomputable instance cyclicInvariantQuotientOver : (cyclicInvariantQuotient B N).Over B :=
+  ⟨cyclicInvariantStructureMap B N⟩
+
+/-- The structure morphism over the base is the one descended from the marked family. -/
+@[simp]
+theorem cyclicInvariantQuotient_over :
+    cyclicInvariantQuotient B N ↘ B = cyclicInvariantStructureMap B N :=
+  (rfl)
+
 /-- Changing the generator and the level-three basis leaves the projection unchanged. -/
 @[reassoc (attr := simp)]
 lemma gammaOneLevelThreeAction_cyclicInvariantProjection (g : CyclicLevelThreeGroup N) :

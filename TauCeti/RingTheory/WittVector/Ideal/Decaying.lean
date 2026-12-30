@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WittVector.Ideal.Basic
+import TauCeti.Data.Nat.Pow
 import TauCeti.RingTheory.MvPolynomial.Ideal.Pow
 import TauCeti.RingTheory.WittVector.Isobaric
 
@@ -37,6 +38,14 @@ corresponding ideal of `R ⧸ 𝔞 ^ m`, in which `𝔞` becomes nilpotent
 (`WittVector.mem_decayingIdeal_iff_forall_map_mk`). For instance over `k[ε] ⧸ (ε ^ 2)`, a Witt
 vector whose coordinates are all `ε` lies in `W((ε))` but not in `W^((ε))`.
 
+For odd `p` and `p ∈ 𝔞`, the Witt vector `p - V 1` lies in `W^(𝔞)`
+(`WittVector.natCast_sub_verschiebung_one_mem_decayingIdeal`). Its ghost components are
+`(p, 0, 0, …)`. Over `ℤ`, where these determine the coordinates, the ghost equations show for
+`p ≥ 3` that the `n`-th coordinate is divisible by `p ^ (n + 1)`, and by functoriality along
+`ℤ → R` the same divisibility holds over every commutative ring `R`
+(`WittVector.pow_dvd_coeff_natCast_sub_verschiebung_one`). For `p = 2` it fails already over `ℤ`,
+where the coordinates of `2 - V 1` all have `2`-adic valuation one.
+
 ## Main definitions
 
 * `WittVector.decayingIdeal p 𝔞`: the ideal `W^(𝔞)` of Witt vectors with coordinates in `𝔞`
@@ -53,9 +62,14 @@ vector whose coordinates are all `ε` lies in `W((ε))` but not in `W^((ε))`.
   Witt vectors in `W(𝔞)` with finitely many nonzero coordinates.
 * `WittVector.mem_decayingIdeal_iff_forall_map_mk`: membership in `W^(𝔞)` is detected modulo the
   powers of `𝔞`.
+* `WittVector.natCast_sub_verschiebung_one_mem_decayingIdeal`: for odd `p` and `p ∈ 𝔞`, the Witt
+  vector `p - V 1` lies in `W^(𝔞)`.
 
 ## References
 
+* T. Zink, *A Dieudonné theory for p-divisible groups*, in: Class Field Theory – Its Centenary and
+  Prospect, Adv. Stud. Pure Math. 30 (2001), §2: the ideal `W^(𝔪)`, and the coordinates of
+  `p - V 1` in the proof of Lemma 2.
 * T. Zink, *The display of a formal p-divisible group*, Astérisque 278 (2002), §1.
 * E. Lau, *Relations between Dieudonné displays and crystalline Dieudonné theory*, Algebra Number
   Theory 8 (2014), §1B.
@@ -210,6 +224,11 @@ theorem map_mem_decayingIdeal (f : R →+* S) {𝔟 : Ideal S} (h : 𝔞 ≤ �
   exact mem_decayingIdeal_iff.2 ⟨fun n ↦ h (hx.1 n), fun m ↦ (hx.2 m).mono fun n hn ↦
     (Ideal.pow_right_mono h m).trans (Ideal.le_comap_pow f m) hn⟩
 
+/-- The coefficient map of a ring homomorphism `f` sends `W^(ker f)` to zero. -/
+theorem map_eq_zero_of_mem_decayingIdeal (f : R →+* S) (hx : x ∈ decayingIdeal p (RingHom.ker f)) :
+    map f x = 0 :=
+  RingHom.mem_ker.1 (ker_map (p := p) f ▸ decayingIdeal_le_ideal hx)
+
 /-- For a nilpotent ideal `𝔞`, `W^(𝔞)` consists of the Witt vectors with coordinates in `𝔞` of
 which only finitely many are nonzero. -/
 theorem mem_decayingIdeal_iff_of_isNilpotent (h𝔞 : IsNilpotent 𝔞) :
@@ -231,5 +250,62 @@ theorem mem_decayingIdeal_iff_forall_map_mk :
     rwa [map_coeff, pow_one, Ideal.mem_quotient_iff_mem le_rfl] at hn
   · refine ((mem_decayingIdeal_iff.1 (h m)).2 m).mono fun n hn ↦ ?_
     rwa [map_coeff, ← Ideal.map_pow, Ideal.mem_quotient_iff_mem le_rfl] at hn
+
+/-! ### The coordinates of `p - V(1)` for odd `p` -/
+
+/-- For odd `p`, the `n`-th Witt coordinate of `p - V 1 ∈ W(ℤ)` is divisible by `p ^ (n + 1)`. -/
+private theorem pow_dvd_coeff_natCast_sub_verschiebung_one_int (hp2 : p ≠ 2) (n : ℕ) :
+    (p : ℤ) ^ (n + 1) ∣ ((p : 𝕎 ℤ) - verschiebung 1).coeff n := by
+  -- The ghost components of `c = p - V 1` are `(p, 0, 0, …)`, so for `n ≥ 1`
+  -- `p ^ n c_n = - ∑_(i < n) p ^ i c_i ^ p ^ (n - i)`, and by strong induction each term on the
+  -- right is divisible by `p ^ (2 n + 1)` once `p ≥ 3`.
+  have hp3 : 3 ≤ p := by have := hp.out.two_le; omega
+  set c := (p : 𝕎 ℤ) - verschiebung 1
+  have hgh (n : ℕ) : ∑ i ∈ Finset.range (n + 1), (p : ℤ) ^ i * c.coeff i ^ p ^ (n - i) =
+      ghostComponent n c := by
+    rw [ghostComponent_apply, aeval_wittPolynomial]
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  rcases n with _ | m
+  · have h : c.coeff 0 = p := by simpa [c, ghostComponent_zero_verschiebung] using hgh 0
+    simp [h]
+  · have h0 : ghostComponent (m + 1) c = 0 := by simp [c, ghostComponent_verschiebung]
+    have h := hgh (m + 1)
+    simp only [h0, Finset.sum_range_succ _ (m + 1), Nat.sub_self, pow_zero, pow_one,
+      add_eq_zero_iff_eq_neg] at h
+    -- Every earlier term is divisible by `p ^ (m + 1) * p ^ (m + 2)`.
+    have hsum : (p : ℤ) ^ (m + 1) * (p : ℤ) ^ (m + 2) ∣
+        ∑ i ∈ Finset.range (m + 1), (p : ℤ) ^ i * c.coeff i ^ p ^ (m + 1 - i) := by
+      refine Finset.dvd_sum fun i hi ↦ ?_
+      have hi : i < m + 1 := Finset.mem_range.1 hi
+      have hd := mul_dvd_mul_left ((p : ℤ) ^ i) (pow_dvd_pow_of_dvd (ih i hi) (p ^ (m + 1 - i)))
+      rw [← pow_mul, ← pow_add] at hd
+      rw [← pow_add]
+      refine dvd_trans (pow_dvd_pow _ ?_) hd
+      have := Nat.two_mul_add_add_one_le_add_mul_pow hp3 i (m + 1 - i)
+      rw [Nat.add_sub_cancel' hi.le] at this
+      omega
+    rw [h, dvd_neg] at hsum
+    exact (mul_dvd_mul_iff_left (pow_ne_zero _ (Nat.cast_ne_zero.2 hp.out.ne_zero))).1 hsum
+
+/-- For odd `p` and every commutative ring `A`, the `n`-th Witt coordinate of `p - V 1 ∈ W(A)` is
+divisible by `p ^ (n + 1)`. For `p = 2` this fails: over `ℤ` the coordinates of `2 - V 1` are
+`2, -2, -6, -54, …`, each twice an odd number. -/
+theorem pow_dvd_coeff_natCast_sub_verschiebung_one {A : Type*} [CommRing A] (hp2 : p ≠ 2)
+    (n : ℕ) : (p : A) ^ (n + 1) ∣ ((p : 𝕎 A) - verschiebung 1).coeff n := by
+  have h := map_dvd (Int.castRingHom A) (pow_dvd_coeff_natCast_sub_verschiebung_one_int hp2 n)
+  rw [← map_coeff] at h
+  simpa [map_verschiebung] using h
+
+/-- For odd `p` and an ideal `𝔞` containing `p`, the Witt vector `p - V 1` lies in Zink's ideal
+`W^(𝔞)`: its `n`-th coordinate lies in `𝔞 ^ (n + 1)`. -/
+theorem natCast_sub_verschiebung_one_mem_decayingIdeal (hp2 : p ≠ 2) {𝔞 : Ideal R}
+    (hp𝔞 : (p : R) ∈ 𝔞) : (p : 𝕎 R) - verschiebung 1 ∈ decayingIdeal p 𝔞 := by
+  have hmem (n : ℕ) : ((p : 𝕎 R) - verschiebung 1).coeff n ∈ 𝔞 ^ (n + 1) := by
+    obtain ⟨a, ha⟩ := pow_dvd_coeff_natCast_sub_verschiebung_one (A := R) hp2 n
+    rw [ha]
+    exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hp𝔞 _)
+  refine mem_decayingIdeal_iff.2 ⟨fun n ↦ Ideal.pow_le_self n.succ_ne_zero (hmem n), fun m ↦ ?_⟩
+  exact Filter.eventually_atTop.2 ⟨m, fun n hn ↦ Ideal.pow_le_pow_right (by omega) (hmem n)⟩
 
 end WittVector

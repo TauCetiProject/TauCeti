@@ -32,6 +32,7 @@ on the real axis an estimate of `log P(e^{-t})` with an exponentially small erro
 * `TauCeti.partitionGenFun_modular`: the transformation displayed above.
 * `TauCeti.tendsto_partitionGenFun_exp_neg_div`: `P(e^{-z}) / (√(z / 2π) e^{π² / (6z)})` tends to
   `1` as `Re (1 / z) → ∞`, hence as `z → 0` in any closed cone in the half-plane `Re z > 0`.
+* `TauCeti.tendsto_partitionGenFun_exp_neg_pow_div`: the same for `P(e^{-kz})`, `k ≠ 0`.
 * `TauCeti.norm_partitionGenFun_exp_neg`, `TauCeti.log_norm_partitionGenFun_exp_neg`: the
   transformation on the real axis and its logarithmic form.
 * `TauCeti.norm_partitionGenFun_exp_neg_le_sqrt_mul_exp`:
@@ -166,6 +167,22 @@ theorem tendsto_partitionGenFun_exp_neg_div {l : Filter ℂ}
   rw [partitionGenFun_modular z, sub_eq_add_neg, Complex.exp_add]
   generalize Complex.sqrt (z / (2 * π)) = a at hs ⊢
   field_simp
+
+/-- The behaviour of `P(qᵏ)` at `q = 1`: for `k ≠ 0`, `P(e^{-kz})` divided by
+`√k √(z / 2π) e^{π² / (6kz)}` tends to `1` as `Re (1 / z) → ∞`. The factor `√k` is taken out of the
+square root `√(kz / 2π)`, so that the square roots of products of such functions can be
+combined. -/
+theorem tendsto_partitionGenFun_exp_neg_pow_div {l : Filter ℂ}
+    (hl : Tendsto (fun z ↦ (z⁻¹).re) l atTop) {k : ℕ} (hk : k ≠ 0) :
+    Tendsto (fun z ↦ partitionGenFun (cexp (-z) ^ k) /
+      (√k * Complex.sqrt (z / (2 * π)) * cexp (π ^ 2 / (6 * (k * z))))) l (𝓝 1) := by
+  have hl' : Tendsto (fun z ↦ (z⁻¹).re) (map (fun z : ℂ ↦ k * z) l) atTop := by
+    refine tendsto_map'_iff.2 ((hl.const_mul_atTop
+      (inv_pos.2 (Nat.cast_pos.2 hk.bot_lt : (0 : ℝ) < k))).congr fun z ↦ ?_)
+    rw [Function.comp_apply, mul_inv, ← ofReal_natCast, ← ofReal_inv, re_ofReal_mul]
+  refine ((tendsto_partitionGenFun_exp_neg_div hl').comp tendsto_map).congr fun z ↦ ?_
+  rw [Function.comp_apply, ← Complex.exp_natCast_mul, mul_neg, mul_div_assoc, ← ofReal_natCast,
+    sqrt_ofReal_mul k.cast_nonneg, sqrt_ofReal_of_nonneg k.cast_nonneg]
 
 /-! ### The real axis -/
 

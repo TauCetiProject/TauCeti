@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Preadditive.Comma
 public import TauCeti.Algebra.Homology.LinearHomComplex.ChainDual
 public import TauCeti.Algebra.Module.Involution.FormDual
+import TauCeti.Algebra.Homology.Single.Basic
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 
 /-!
@@ -56,9 +57,12 @@ chosen projective model of a complex.
   functor.
 * `TauCeti.ModuleWithInvolution.formDualArrowFunctor`: dualizing morphisms of complexes, as a
   contravariant additive functor.
+* `TauCeti.ModuleWithInvolution.formDualComplexSplitting`: the dual of a degreewise split sequence.
 * `TauCeti.ModuleWithInvolution.formDualComplexEval`: the bidual map `C ⟶ DDC`.
 * `Homotopy.formDualComplexMap`: the dual of a chain homotopy.
 * `HomotopyEquiv.formDualComplex`: the dual of a homotopy equivalence.
+* `TauCeti.ModuleWithInvolution.formDualComplexSingleIso`: the dual of a module in degree `0` is its
+  coefficient dual in degree `0`.
 * `TauCeti.ModuleWithInvolution.formDualComplexTrivialIso`: for the identity involution on `R`
   over a commutative ring, the dual complex is the ordinary dual `ChainComplex.linearDual`.
 
@@ -285,6 +289,39 @@ theorem isZero_formDualComplex (hK : IsZero K) : IsZero (J.formDualComplex K) :=
   simpa using J.formDualComplexFunctor.map_isZero hK.op
 
 variable (J) in
+/-- **The dual of a degreewise split sequence** `X₁ ⟶ X₂ ⟶ X₃` of chain complexes is the degreewise
+split sequence `DX₃ ⟶ DX₂ ⟶ DX₁`: in degree `i` its retraction is the dual of the section, and its
+section the dual of the retraction, of the given splitting in degree `-i`. -/
+def formDualComplexSplitting {S : ShortComplex (ChainComplex (ModuleCat.{v} R) ℤ)}
+    (σ : ∀ i, (S.map (eval _ _ i)).Splitting) (i : ℤ) :
+    ((S.op.map J.formDualComplexFunctor).map (eval _ _ i)).Splitting where
+  r := ModuleCat.ofHom (J.formDualMap (σ (-i)).s.hom)
+  s := ModuleCat.ofHom (J.formDualMap (σ (-i)).r.hom)
+  f_r := by
+    simpa [formDualComplexMap_f] using
+      congr(ModuleCat.ofHom (J.formDualMap ($((σ (-i)).s_g)).hom))
+  s_g := by
+    simpa [formDualComplexMap_f] using
+      congr(ModuleCat.ofHom (J.formDualMap ($((σ (-i)).f_r)).hom))
+  id := by
+    simpa [formDualComplexMap_f, add_comm] using
+      congr(ModuleCat.ofHom (J.formDualMap ($((σ (-i)).id)).hom))
+
+/-- The retraction of the dual splitting in degree `i` is the dual of the section in degree `-i`. -/
+@[simp]
+theorem formDualComplexSplitting_r {S : ShortComplex (ChainComplex (ModuleCat.{v} R) ℤ)}
+    (σ : ∀ i, (S.map (eval _ _ i)).Splitting) (i : ℤ) :
+    (J.formDualComplexSplitting σ i).r = ModuleCat.ofHom (J.formDualMap (σ (-i)).s.hom) :=
+  (rfl)
+
+/-- The section of the dual splitting in degree `i` is the dual of the retraction in degree `-i`. -/
+@[simp]
+theorem formDualComplexSplitting_s {S : ShortComplex (ChainComplex (ModuleCat.{v} R) ℤ)}
+    (σ : ∀ i, (S.map (eval _ _ i)).Splitting) (i : ℤ) :
+    (J.formDualComplexSplitting σ i).s = ModuleCat.ofHom (J.formDualMap (σ (-i)).r.hom) :=
+  (rfl)
+
+variable (J) in
 /-- The **dual of a binary bicone** `K ⇄ P ⇄ L` of chain complexes is the binary bicone
 `DK ⇄ DP ⇄ DL`, the image of the opposite bicone under `formDualComplexFunctor`. Dualizing
 exchanges the injections and the projections. -/
@@ -431,6 +468,59 @@ theorem inv_formDualComplexEval_f_apply [IsIso (J.formDualComplexEval K)] (p : �
   conv_rhs => rw [← Iso.inv_hom_id_apply (Hom.isoApp (asIso (J.formDualComplexEval K)) p) y]
   rw [Hom.isoApp_hom, Hom.isoApp_inv, asIso_hom, asIso_inv, formDualComplexEval_f_apply, smul_smul,
     Int.units_mul_self, one_smul]
+
+/-! ### Modules in degree zero -/
+
+section Single
+
+variable (J) (P : ModuleCat.{v} R) {P' : ModuleCat.{v} R}
+
+/-- **The dual of a module in degree `0`** is the coefficient dual `Hom_R(P, M)` in degree `0`. -/
+def formDualComplexSingleIso :
+    J.formDualComplex ((single (ModuleCat.{v} R) (down ℤ) 0).obj P) ≅
+      (single (ModuleCat.{v} R) (down ℤ) 0).obj (.of R (J.FormDual P)) :=
+  isoSingle _ 0 (fun i hi ↦ isZero_formDualComplex_X _
+      (isZero_single_obj_X (down ℤ) 0 P (-i) (neg_ne_zero.2 hi)))
+      ((J.formDualComplex _).shape _ _ (by simp)) ≪≫
+    (single (ModuleCat.{v} R) (down ℤ) 0).mapIso
+      { hom := ModuleCat.ofHom
+          (J.formDualMap (singleObjXIsoOfEq (down ℤ) 0 P (-0) neg_zero).inv.hom)
+        inv := ModuleCat.ofHom
+          (J.formDualMap (singleObjXIsoOfEq (down ℤ) 0 P (-0) neg_zero).hom.hom)
+        hom_inv_id := by
+          rw [← ModuleCat.ofHom_comp, ← formDualMap_comp, ← ModuleCat.hom_comp, Iso.hom_inv_id]
+          simp
+        inv_hom_id := by
+          rw [← ModuleCat.ofHom_comp, ← formDualMap_comp, ← ModuleCat.hom_comp, Iso.inv_hom_id]
+          simp }
+
+/-- The isomorphism `formDualComplexSingleIso` sends a functional on the term of degree `-0` of the
+complex with `P` in degree `0` to the corresponding functional on `P`. -/
+theorem formDualComplexSingleIso_hom_f_apply
+    (f : (J.formDualComplex ((single (ModuleCat.{v} R) (down ℤ) 0).obj P)).X 0) (x : P) :
+    (singleObjXSelf (down ℤ) 0 (ModuleCat.of R (J.FormDual P))).hom.hom
+        (((J.formDualComplexSingleIso P).hom.f 0).hom f) x =
+      f ((singleObjXIsoOfEq (down ℤ) 0 P (-0) neg_zero).inv.hom x) := by
+  simp [formDualComplexSingleIso, single_map_f_self]
+
+variable {P}
+
+/-- **Naturality of the dual of a module in degree `0`.** -/
+@[reassoc]
+theorem formDualComplexMap_single_map_comp_formDualComplexSingleIso_hom (g : P ⟶ P') :
+    J.formDualComplexMap ((single (ModuleCat.{v} R) (down ℤ) 0).map g) ≫
+        (J.formDualComplexSingleIso P).hom =
+      (J.formDualComplexSingleIso P').hom ≫
+        (single (ModuleCat.{v} R) (down ℤ) 0).map (ModuleCat.ofHom (J.formDualMap g.hom)) := by
+  refine to_single_hom_ext ((cancel_mono (singleObjXSelf (down ℤ) 0 _).hom).1 <|
+    ModuleCat.hom_ext <| LinearMap.ext fun f ↦ FormDual.ext (J := J) fun x ↦ ?_)
+  have h := congr($(singleObjXIsoOfEq_inv_comp_single_map_f (c := down ℤ) g (neg_zero (G := ℤ))) x)
+  simp only [comp_f, single_map_f_self, ModuleCat.hom_comp, LinearMap.comp_apply] at h ⊢
+  rw [formDualComplexSingleIso_hom_f_apply, formDualComplexMap_f_apply, h]
+  simp only [ModuleCat.hom_ofHom, Iso.inv_hom_id_apply, formDualMap_apply]
+  exact (J.formDualComplexSingleIso_hom_f_apply P' f (g.hom x)).symm
+
+end Single
 
 /-! ### The identity involution on a commutative ring -/
 

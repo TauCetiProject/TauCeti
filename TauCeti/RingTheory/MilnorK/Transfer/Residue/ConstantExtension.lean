@@ -8,8 +8,11 @@ module
 public import TauCeti.RingTheory.MilnorK.RatFunc
 public import TauCeti.RingTheory.MilnorK.Transfer.Residue.Place
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.RatFunc
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
+import TauCeti.FieldTheory.FunctionField.Place.RatFunc.CoefficientMap
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.FieldTheory.RatFunc.Map
 
 /-!
 # The residue formula for a constant extension of `F(t)`
@@ -34,6 +37,11 @@ and the transfers are taken along any generating lists.
 
 * `TauCeti.MilnorK.degreeMilnorResidue_towerTransfer_eq_sum_ratFunc_of_finrank_prime`: the formula
   at a place of `F(t)`.
+* `TauCeti.MilnorK.map_ratFuncResidue_towerTransfer_of_finrank_prime` and
+  `TauCeti.MilnorK.ratFuncResidue_towerTransfer_eq_zero_of_finrank_prime`: the formula at a monic
+  irreducible polynomial over `F`, for the residues `TauCeti.MilnorK.ratFuncResidue` with values in
+  the Milnor K-theory of `F[t]/(π)`, for a class whose residue is nonzero at no more than one,
+  respectively at none, of the monic irreducible factors of `π` over `E`.
 * `TauCeti.MilnorK.degreeRatFuncInftyResidue_towerTransfer_of_finrank_prime`: the formula at
   infinity, for the residue `TauCeti.MilnorK.degreeRatFuncInftyResidue` with values in the Milnor
   K-theory of the constants.
@@ -47,7 +55,7 @@ and the transfers are taken along any generating lists.
 
 public section
 
-open Module TauCeti.Place
+open Module Polynomial TauCeti.Place
 
 open scoped WithZero
 
@@ -82,6 +90,166 @@ theorem degreeMilnorResidue_towerTransfer_eq_sum_ratFunc_of_finrank_prime (P : P
   have := normal_ratFunc hX
   exact degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime (.ratFunc F)
     (by rwa [finrank_ratFunc_eq_finrank hX]) P t ht s hs h h' x
+
+/-! ### The residues at the finite places -/
+
+omit [Normal F E] hp in
+/-- Let `Q` be a place of `E(t)` over the place of `q`, so that `Q` is the place of an irreducible
+factor of `q` over `E`. If `∂_{q'} y = 0` for the monic irreducible factors `q'` of `q` with
+place `Q`, then the residue of `y` at `Q` vanishes. -/
+private theorem degreeMilnorResidue_eq_zero_of_ratFuncResidue_eq_zero {q : F[X]}
+    (hq : Irreducible q) {n : ℕ} {y : degree (RatFunc E) (n + 1)} (Q : Place E (RatFunc E))
+    (hQ : Q.restrict F (RatFunc F) = adicOfIrreducible hq)
+    (hy : ∀ q' : {q' : E[X] // q'.Monic ∧ Irreducible q'},
+      (q' : E[X]) ∣ q.map (algebraMap F E) → Q = adicOfIrreducible q'.property.2 →
+        ratFuncResidue E q'.property.2 y = 0)
+    (s : (RatFunc E)ˣ) (hs : Q.valuation.ord (s : RatFunc E) = 1) :
+    Q.valuation.degreeMilnorResidue s hs n y = 0 := by
+  classical
+  obtain ⟨q', hq', hdvd, rfl⟩ := (restrict_eq_adicOfIrreducible_iff hX hq Q).1 hQ
+  -- The monic associate of `q'` defines the same place.
+  have ha : Associated (normalize q') q' := normalize_associated q'
+  have hn : Irreducible (normalize q') := ha.symm.irreducible hq'
+  have hpl : adicOfIrreducible hq' = adicOfIrreducible hn :=
+    (adicOfIrreducible_eq_adicOfIrreducible_iff hq' hn).2 ha.symm
+  have h0 := hy ⟨_, monic_normalize hq'.ne_zero, hn⟩ (ha.dvd.trans hdvd) hpl
+  revert s
+  rw [hpl]
+  intro s hs
+  apply Subtype.ext
+  rw [Valuation.coe_degreeMilnorResidue_apply, ← map_ratFuncResidue hn s hs, h0, map_zero,
+    ZeroMemClass.coe_zero]
+
+/-- Let `E / F` be normal of prime degree. If the residues of `y ∈ K_{n+1}ᴹ(E(t))` vanish at every
+place over `P` other than `Q₀`, then `∂_P(N y) = N(∂_{Q₀} y)`, where the residue fields at `P` and
+`Q₀` are read in fields `K` and `K'` through isomorphisms `ε` and `ε'` and the transfer of `K' / K`
+is along any generating list. -/
+private theorem degreeMap_degreeMilnorResidue_towerTransfer_eq {P : Place F (RatFunc F)}
+    {t : (RatFunc F)ˣ} (ht : P.valuation.ord (t : RatFunc F) = 1)
+    (Q₀ : {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = P})
+    {s₀ : (RatFunc E)ˣ} (hs₀ : Q₀.val.valuation.ord (s₀ : RatFunc E) = 1)
+    {K K' : Type u} [Field K] [Field K'] [Algebra K K'] [FiniteDimensional K K']
+    (ε : IsLocalRing.ResidueField P.valuation.valuationSubring ≃+* K)
+    (ε' : IsLocalRing.ResidueField Q₀.val.valuation.valuationSubring ≃+* K')
+    (hε : (ε' : _ →+* K').comp
+      (algebraMap (IsLocalRing.ResidueField P.valuation.valuationSubring)
+        (IsLocalRing.ResidueField Q₀.val.valuation.valuationSubring)) =
+      (algebraMap K K').comp (ε : _ →+* K))
+    {l' : List K'} (h' : IntermediateField.adjoin K {b | b ∈ l'} = ⊤) {n : ℕ}
+    (y : degree (RatFunc E) (n + 1))
+    (hy : ∀ Q : Place E (RatFunc E), Q.restrict F (RatFunc F) = P → Q ≠ Q₀ →
+      ∀ (s : (RatFunc E)ˣ) (hs : Q.valuation.ord (s : RatFunc E) = 1),
+        Q.valuation.degreeMilnorResidue s hs n y = 0) :
+    degreeMap (ε : _ →+* K) n
+        (P.valuation.degreeMilnorResidue t ht n (towerTransfer h (n + 1) y)) =
+      towerTransfer h' n
+        (degreeMap (ε' : _ →+* K') n (Q₀.val.valuation.degreeMilnorResidue s₀ hs₀ n y)) := by
+  have := normal_ratFunc hX
+  choose s hs using fun Q : {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = P} ↦
+    Q.val.valuation.surjective_iff_exists_ord_eq_one.1 Q.val.valuation_surjective
+  -- The transfer of the residue fields along the list corresponding to `l'`.
+  have hl : IntermediateField.adjoin (IsLocalRing.ResidueField P.valuation.valuationSubring)
+      {b | b ∈ l'.map ε'.symm} = ⊤ := by
+    simpa [Set.image] using IntermediateField.adjoin_image_eq_top_of_ringEquiv
+      (ε.symm : K →+* IsLocalRing.ResidueField P.valuation.valuationSubring) ε'.symm (fun c ↦ by
+        obtain ⟨c, rfl⟩ := ε.surjective c
+        exact ε'.injective (by simpa using (congr($hε c)).symm)) h'
+  have h₀ : IntermediateField.adjoin K {b | b ∈ (l'.map ε'.symm).map (ε' : _ →+* K')} = ⊤ := by
+    simpa using h'
+  have hs' : Q₀.val.valuation.degreeMilnorResidue (s Q₀) (hs Q₀) n y =
+      Q₀.val.valuation.degreeMilnorResidue s₀ hs₀ n y := Subtype.ext (by
+    rw [Valuation.coe_degreeMilnorResidue_apply, Valuation.coe_degreeMilnorResidue_apply,
+      Valuation.milnorResidue_eq_milnorResidue _ s₀ hs₀])
+  rw [degreeMilnorResidue_towerTransfer_eq_of_forall_ne_of_finrank_prime (k := F) (k' := E)
+      (.ratFunc F) (by rwa [finrank_ratFunc_eq_finrank hX]) P t ht s hs h Q₀ hl y
+      (fun Q hQ ↦ hy Q.val Q.property (fun h ↦ hQ (Subtype.ext h)) _ (hs Q)),
+    degreeMap_towerTransfer_of_comp_algebraMap_eq hε hl h₀
+      (Algebra.finrank_eq_of_equiv_equiv ε ε' hε.symm).symm, hs']
+  -- The two lists are equal.
+  have hll : (l'.map ε'.symm).map (ε' : _ →+* K') = l' := by simp [Function.comp_def]
+  simp only [hll]
+
+/-- **The residue of a transfer at a finite place, with a single contribution.** Let `E / F` be
+normal of prime degree, `π` irreducible over `F` and `π'` an irreducible factor of `π` over `E`, and
+let `e : F[t]/(π) ≃ K` and `e' : E[t]/(π') ≃ K'` be isomorphisms with fields `K ⊆ K'`, compatible
+with the map `F[t]/(π) → E[t]/(π')`. If `y ∈ K_{n+1}ᴹ(E(t))` has residue `x ∈ K_nᴹ(K')` at `π'` and
+residue zero at every monic irreducible factor of `π` over `E` that is not associated to `π'`, then
+the residue of `N_{E(t)/F(t)} y` at `π` is `N_{K'/K} x`, the transfer being taken along any
+generating list. -/
+theorem map_ratFuncResidue_towerTransfer_of_finrank_prime
+    {K K' : Type u} [Field K] [Field K'] [Algebra K K'] [FiniteDimensional K K']
+    {π : F[X]} {π' : E[X]} (hπ : Irreducible π) (hπ' : Irreducible π')
+    (hdvd : π' ∣ π.map (algebraMap F E))
+    (e : (F[X] ⧸ Ideal.span {π}) ≃+* K) (e' : (E[X] ⧸ Ideal.span {π'}) ≃+* K')
+    (he : (e' : _ →+* K').comp
+      (Ideal.quotientMap (Ideal.span {π'}) (mapRingHom (algebraMap F E))
+        (Ideal.span_singleton_le_comap_span_singleton_iff.2 hdvd)) =
+      (algebraMap K K').comp (e : _ →+* K))
+    {l' : List K'} (h' : IntermediateField.adjoin K {b | b ∈ l'} = ⊤) {n : ℕ}
+    {y : degree (RatFunc E) (n + 1)} {x : degree K' n}
+    (hx : map (e' : _ →+* K') (ratFuncResidue E hπ' y) = x)
+    (hy : ∀ q' : {q' : E[X] // q'.Monic ∧ Irreducible q'},
+      (q' : E[X]) ∣ π.map (algebraMap F E) → ¬Associated (q' : E[X]) π' →
+        ratFuncResidue E q'.property.2 y = 0) :
+    map (e : _ →+* K) (ratFuncResidue F hπ (towerTransfer h (n + 1) y)) =
+      towerTransfer h' n x := by
+  have hQ₀ := (restrict_adicOfIrreducible_eq_iff hX hπ' hπ).2 hdvd
+  have : (adicOfIrreducible hπ).valuation.HasExtension (adicOfIrreducible hπ').valuation :=
+    hasExtension_valuation_of_restrict_eq _ ⟨_, hQ₀⟩
+  have hε := adicOfIrreducibleResidueFieldEquivQuotient_comp_algebraMap (algebraMap F E)
+    (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
+      (Polynomial.map_injective _ (algebraMap F E).injective))
+    (by
+      rw [← ratFuncMapRingHom_eq_mapRingHom]
+      exact RingHom.ext fun r ↦ (algebraMap_ratFuncMapRingHom (F := RatFunc F) (L := E)
+        (Q := RatFunc E) hX r).symm) hπ hπ' hdvd
+  have key := degreeMap_degreeMilnorResidue_towerTransfer_eq hX hp h
+    (ord_valuation_adicOfIrreducible_polyUnit_self hπ) ⟨_, hQ₀⟩
+    (ord_valuation_adicOfIrreducible_polyUnit_self hπ')
+    ((adicOfIrreducibleResidueFieldEquivQuotient hπ).trans e)
+    ((adicOfIrreducibleResidueFieldEquivQuotient hπ').trans e')
+    (RingHom.ext fun z ↦ congr(e' ($hε z)).trans
+      congr($he (adicOfIrreducibleResidueFieldEquivQuotient hπ z))) h' y
+    (fun Q hQ hne ↦ degreeMilnorResidue_eq_zero_of_ratFuncResidue_eq_zero hX hπ Q hQ
+      fun q' hdvd' hq' ↦ hy q' hdvd' fun ha ↦ hne
+        (hq'.trans ((adicOfIrreducible_eq_adicOfIrreducible_iff q'.property.2 hπ').2 ha)))
+  have hx' : degreeMap ((adicOfIrreducibleResidueFieldEquivQuotient hπ').trans e' : _ →+* K') n
+      ((adicOfIrreducible hπ').valuation.degreeMilnorResidue _
+        (ord_valuation_adicOfIrreducible_polyUnit_self hπ') n y) = x :=
+    Subtype.ext ((coe_degreeMap_degreeMilnorResidue_adicOfIrreducible hπ' _ e' y).trans hx)
+  rw [← coe_degreeMap_degreeMilnorResidue_adicOfIrreducible hπ
+    (ord_valuation_adicOfIrreducible_polyUnit_self hπ) e, key, hx']
+
+/-- **The residue of a transfer at a finite place without contributions.** Let `E / F` be normal of
+prime degree and `q` irreducible over `F`. If the residues of `y ∈ K_{n+1}ᴹ(E(t))` vanish at all
+the monic irreducible factors of `q` over `E`, then the residue of `N_{E(t)/F(t)} y` at `q`
+vanishes. -/
+theorem ratFuncResidue_towerTransfer_eq_zero_of_finrank_prime {q : F[X]} (hq : Irreducible q)
+    {n : ℕ} {y : degree (RatFunc E) (n + 1)}
+    (hy : ∀ q' : {q' : E[X] // q'.Monic ∧ Irreducible q'},
+      (q' : E[X]) ∣ q.map (algebraMap F E) → ratFuncResidue E q'.property.2 y = 0) :
+    ratFuncResidue F hq (towerTransfer h (n + 1) y) = 0 := by
+  have := finite_setOf_restrict_eq (k' := E) (F' := RatFunc E) F (RatFunc F) (adicOfIrreducible hq)
+  let := Fintype.ofFinite
+    {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = adicOfIrreducible hq}
+  choose s hs using
+    fun Q : {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = adicOfIrreducible hq} ↦
+      Q.val.valuation.surjective_iff_exists_ord_eq_one.1 Q.val.valuation_surjective
+  have hl (Q : {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = adicOfIrreducible hq}) :=
+    IntermediateField.fg_top
+      (IsLocalRing.ResidueField (adicOfIrreducible hq).valuation.valuationSubring)
+      (IsLocalRing.ResidueField Q.val.valuation.valuationSubring)
+  choose m hm using hl
+  have key := degreeMilnorResidue_towerTransfer_eq_sum_ratFunc_of_finrank_prime hX hp h
+    (adicOfIrreducible hq) _ (ord_valuation_adicOfIrreducible_polyUnit_self hq) s hs
+    (l' := fun Q ↦ (m Q).toList) (fun Q ↦ by simpa using hm Q) y
+  rw [Finset.sum_eq_zero fun Q _ ↦ by
+    rw [degreeMilnorResidue_eq_zero_of_ratFuncResidue_eq_zero hX hq Q.val Q.property
+      (fun q' hq' _ ↦ hy q' hq'), map_zero]] at key
+  rw [ratFuncResidue_eq_map_milnorResidue _ (ord_valuation_adicOfIrreducible_polyUnit_self hq),
+    ← Valuation.coe_degreeMilnorResidue_apply, key, ZeroMemClass.coe_zero, map_zero]
+
+/-! ### The residue at infinity -/
 
 /-- **The residue formula at infinity for a constant extension of prime degree** (Weibel, *K-book*,
 Exercise III.7.9 for the valuation at infinity; it is used in the proof of Proposition III.7.6.4

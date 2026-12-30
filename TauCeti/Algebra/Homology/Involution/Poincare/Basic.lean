@@ -13,8 +13,10 @@ import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homotopy
 import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
+import TauCeti.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Biprod
+import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
 import TauCeti.CategoryTheory.Preadditive.IsIso
 
 /-!
@@ -48,9 +50,17 @@ structures on `C` are the case `K = DC`.
 
 ## Main results
 
+* `TauCeti.ModuleWithInvolution.IsNonsingularPairing.exists_d_eq`: nonsingularity on elements. The
+  relative cycles of the duality map of a nonsingular class are relative boundaries.
 * `TauCeti.ModuleWithInvolution.isNonsingularPairing_homologyπ_iff_quasiIso_of_projective`: for
   bounded complexes of finitely generated projective modules, with projective coefficient module
   `M`, the duality map need only be a quasi-isomorphism.
+* `TauCeti.ModuleWithInvolution.isNonsingularPairing_homologyπ_iff_bijective_of_isZero_X`: for
+  complexes concentrated in degree zero, a class of pairings of degree zero is nonsingular if and
+  only if its component `K₀ → D(L₀)` is bijective.
+* `TauCeti.ModuleWithInvolution.isNonsingularPairing_of_splitting`: for compatible pairings
+  of degreewise split sequences, if those of the first terms and of the middle terms are
+  nonsingular, then so is that of the third terms.
 * `TauCeti.ModuleWithInvolution.isPoincare_homologyMap_iff`: homotopy invariance.
 * `TauCeti.ModuleWithInvolution.isPoincare_orthogonalSum_iff`: an orthogonal sum is Poincaré if and
   only if both summands are.
@@ -111,6 +121,63 @@ theorem isNonsingularPairing_homologyπ_iff (z : (J.pairingComplex K L).cycles n
   rw [isNonsingularPairing_iff, pairingHomologyEquiv_homologyπ,
     isIso_quotient_map_iff_homotopyEquivalences]
 
+/-- **Nonsingular pairings on elements.** Let `z` be a cycle of degree `n` of pairings of `K` with
+`L` whose class is nonsingular. If `x` is a cycle of `K` of degree `p` and `y` is a functional on
+`L_(q - 1)`, with `p + q + n = 0`, such that `z(x, v) = y(d v)` for all `v`, then there are an
+element `u` of `K` of degree `p + 1` and a functional `w` on `L_(q - 2)` with `d u = x` and
+`y(v) = (-1)ᵖ z(u, v) + w(d v)` for all `v`. -/
+theorem IsNonsingularPairing.exists_d_eq {z : (J.pairingComplex K L).cycles n}
+    (hz : IsNonsingularPairing (((J.pairingComplex K L).homologyπ n).hom z)) {p p' q q' q'' : ℤ}
+    (hp : p + 1 = p') (hq : q' + 1 = q) (hq' : q'' + 1 = q') (h : p + q + n = 0) {x : K.X p}
+    (hx : (K.d p (p - 1)).hom x = 0) {y : J.FormDual (L.X q')}
+    (hy : ∀ v, ((J.pairingComplex K L).iCycles n).hom z p q ⟨h⟩ x v = y ((L.d q q').hom v)) :
+    ∃ u : K.X p', (K.d p' p).hom u = x ∧ ∃ w : J.FormDual (L.X q''), ∀ v,
+      y v = p.negOnePow • ((J.pairingComplex K L).iCycles n).hom z p' q' ⟨by omega⟩ u v +
+        w ((L.d q' q'').hom v) := by
+  obtain ⟨e, he⟩ := (isNonsingularPairing_homologyπ_iff z).1 hz
+  let F := J.dualityMap K L n z
+  have : QuasiIso F := by rw [← show e.hom = F from he]; infer_instance
+  -- The duality map is a map of cochain complexes.
+  obtain ⟨a, rfl⟩ : ∃ a, p = -a := ⟨-p, by omega⟩
+  obtain rfl : p' = -(a - 1) := by omega
+  obtain rfl : q = -(-(a + -n)) := by omega
+  obtain rfl : q' = -(-(a - 1 + -n)) := by omega
+  obtain rfl : q'' = -(-(a - 1 - 1 + -n)) := by omega
+  -- By definition `embeddingUpIntDownInt.f b = -b`, so the term of `K.restriction _` in degree `b`
+  -- is `K_(-b)`, with the differential of `K`, and `D.X b` is `J.FormDual (L.X (-(-(b + -n))))`.
+  -- The ascriptions `show J.FormDual _ from _` below use this.
+  let D := ((J.formDualComplex L).restriction embeddingUpIntDownInt)⟦-n⟧
+  have hd (b c : ℤ) (f : J.FormDual (L.X (-(-(b + -n))))) (v : L.X (-(-(c + -n)))) :
+      (show J.FormDual (L.X (-(-(c + -n)))) from (D.d b c).hom f) v =
+        (b + 1).negOnePow • f ((L.d _ _).hom v) := by
+    have hs : (b + 1).negOnePow = (-n).negOnePow * (-(b + -n) + 1).negOnePow := by
+      rw [← Int.negOnePow_add, Int.negOnePow_eq_iff]
+      exact ⟨b, by ring⟩
+    simp [D, CochainComplex.shiftFunctor_obj_d', Units.smul_def, hs, smul_smul]
+  have hx' : ((K.restriction embeddingUpIntDownInt).d a (a + 1)).hom x = 0 := by
+    rw [show -a - 1 = -(a + 1) by ring] at hx
+    exact hx -- the differential of the restriction is that of `K`, by definition
+  have hF' (b : ℤ) (u : K.X (-b)) (v : L.X (-(-(b + -n)))) :
+      (show J.FormDual (L.X (-(-(b + -n)))) from (F.f b).hom u) v =
+        ((J.pairingComplex K L).iCycles n).hom z (-b) (-(-(b + -n))) ⟨by omega⟩ u v := by
+    simp [F]
+  -- The relative cycle `(x, (-1)ᵃ y)` is a relative boundary.
+  let Y : D.X (a - 1) := (show J.FormDual (L.X (-(-(a - 1 + -n)))) from (a.negOnePow : ℤ) • y)
+  obtain ⟨u, hu, (w : J.FormDual (L.X (-(-(a - 1 - 1 + -n))))), hw⟩ :=
+    moduleCat_exists_d_eq_of_quasiIsoAt F (h := a - 1 - 1) (i := a - 1) (j := a) (k := a + 1)
+      (by simp) (by simp) (by simp) hx' (y := Y) <|
+      FormDual.ext (J := J) fun v ↦ by
+        rw [hd, hF', hy, sub_add_cancel]
+        simp [Y, Units.smul_def, smul_smul, ← Units.val_mul]
+  refine ⟨u, hu, (a.negOnePow : ℤ) • ((a - 1 - 1 + 1).negOnePow : ℤ) • w, fun v ↦ ?_⟩
+  have hv : ((J.pairingComplex K L).iCycles n).hom z (-(a - 1)) (-(-(a - 1 + -n))) ⟨by omega⟩ u v +
+      (a - 1 - 1 + 1).negOnePow • w ((L.d _ _).hom v) = (a.negOnePow : ℤ) • y v := by
+    rw [← hF', ← hd]
+    exact congr((show J.FormDual (L.X (-(-(a - 1 + -n)))) from $hw) v)
+  have hs : ((a.negOnePow : ℤ) * a.negOnePow : ℤ) = 1 := by simp [← Units.val_mul]
+  simp only [Int.negOnePow_neg, Units.smul_def, _root_.smul_apply] at hv ⊢
+  linear_combination (norm := module) -(a.negOnePow : ℤ) • hv - hs • y v
+
 /-- A class of pairings is nonsingular if and only if its negative is. -/
 @[simp]
 theorem isNonsingularPairing_neg_iff (c : (J.pairingComplex K L).homology n) :
@@ -162,6 +229,39 @@ theorem isNonsingularPairing_orthogonalSum_iff {b : BinaryBicone K₁ K₂} (hb 
         (isBinaryBilimitOfPreserves F' (J.isBilimitFormDualComplexBicone hb'))
         (J.pairingHomologyEquiv K₁ L₁ n c₁) (J.pairingHomologyEquiv K₂ L₂ n c₂)
 
+/-- **Nonsingular pairings of degreewise split sequences.** Let `X₁ ⟶ X₂ ⟶ X₃` and `Y₁ ⟶ Y₂ ⟶ Y₃` be
+degreewise split sequences of chain complexes. Let `z₁`, `z₂` and `z₃` be cycles of pairings of `X₁`
+with `Y₃`, of `X₂` with `Y₂` and of `X₃` with `Y₁` which agree on `X₁` and `Y₂`, and on `X₂` and
+`Y₁`. If the classes of `z₁` and `z₂` are nonsingular, then so is that of `z₃`. -/
+theorem isNonsingularPairing_of_splitting {S S' : ShortComplex (ChainComplex (ModuleCat.{v} R) ℤ)}
+    (σ : ∀ i, (S.map (eval _ _ i)).Splitting) (σ' : ∀ i, (S'.map (eval _ _ i)).Splitting)
+    (z₁ : (J.pairingComplex S.X₁ S'.X₃).cycles n) (z₂ : (J.pairingComplex S.X₂ S'.X₂).cycles n)
+    (z₃ : (J.pairingComplex S.X₃ S'.X₁).cycles n)
+    (h₁₂ : (cyclesMap (J.pairingComplexMap (𝟙 S.X₁) S'.g) n).hom z₁ =
+      (cyclesMap (J.pairingComplexMap S.f (𝟙 S'.X₂)) n).hom z₂)
+    (h₂₃ : (cyclesMap (J.pairingComplexMap (𝟙 S.X₂) S'.f) n).hom z₂ =
+      (cyclesMap (J.pairingComplexMap S.g (𝟙 S'.X₁)) n).hom z₃)
+    (h₁ : IsNonsingularPairing (((J.pairingComplex S.X₁ S'.X₃).homologyπ n).hom z₁))
+    (h₂ : IsNonsingularPairing (((J.pairingComplex S.X₂ S'.X₂).homologyπ n).hom z₂)) :
+    IsNonsingularPairing (((J.pairingComplex S.X₃ S'.X₁).homologyπ n).hom z₃) := by
+  rw [isNonsingularPairing_homologyπ_iff] at *
+  let F := embeddingUpIntDownInt.restrictionFunctor (ModuleCat.{v} R)
+  have h₁₂' := congrArg (J.dualityMap S.X₁ S'.X₂ n) h₁₂
+  have h₂₃' := congrArg (J.dualityMap S.X₂ S'.X₁ n) h₂₃
+  simp only [dualityMap_cyclesMap, restrictionMap_id, formDualComplexMap_id, Category.id_comp,
+    CategoryTheory.Functor.map_id, Category.comp_id] at h₁₂' h₂₃'
+  exact CochainComplex.homotopyEquivalences_τ₃_of_splitting
+    (S₁ := S.map F) (S₂ := ((S'.op.map J.formDualComplexFunctor).map F).map (shiftFunctor _ (-n)))
+    { τ₁ := J.dualityMap S.X₁ S'.X₃ n z₁
+      τ₂ := J.dualityMap S.X₂ S'.X₂ n z₂
+      τ₃ := J.dualityMap S.X₃ S'.X₁ n z₃
+      comm₁₂ := by simpa [F] using h₁₂'
+      comm₂₃ := by simpa [F] using h₂₃' }
+    (embeddingUpIntDownInt.splittingRestriction σ)
+    (fun i ↦ (embeddingUpIntDownInt.splittingRestriction (J.formDualComplexSplitting σ')
+      (-n + i)).ofIso (ShortComplex.mapNatIso _ (CochainComplex.shiftEval _ (-n) i _ rfl).symm))
+    h₁ h₂
+
 /-- Every class of pairings of zero complexes is nonsingular. -/
 theorem isNonsingularPairing_of_isZero (hK : IsZero K) (hL : IsZero L)
     (c : (J.pairingComplex K L).homology n) : IsNonsingularPairing c := by
@@ -193,6 +293,29 @@ theorem isNonsingularPairing_homologyπ_iff_bijective_of_d_eq_zero (hK : ∀ i j
     subst ha hb
     exact h'
   exact key' (neg_neg p) (by omega) _ (h (-p))
+
+/-- For complexes concentrated in degree zero, a cycle of degree zero has nonsingular class if and
+only if its component `K₀ → D(L₀)` is bijective. -/
+theorem isNonsingularPairing_homologyπ_iff_bijective_of_isZero_X (hK : ∀ i, i ≠ 0 → IsZero (K.X i))
+    (hL : ∀ i, i ≠ 0 → IsZero (L.X i)) (z : (J.pairingComplex K L).cycles 0) :
+    IsNonsingularPairing (((J.pairingComplex K L).homologyπ 0).hom z) ↔
+      Function.Bijective (((J.pairingComplex K L).iCycles 0).hom z 0 0 ⟨by simp⟩) := by
+  have hd {N : ChainComplex (ModuleCat.{v} R) ℤ} (hN : ∀ i, i ≠ 0 → IsZero (N.X i)) (i j : ℤ) :
+      N.d i j = 0 := by
+    rcases eq_or_ne i 0 with rfl | hi
+    · rcases eq_or_ne j 0 with rfl | hj
+      · exact N.shape _ _ (by simp)
+      · exact (hN j hj).eq_of_tgt _ _
+    · exact (hN i hi).eq_of_src _ _
+  rw [isNonsingularPairing_homologyπ_iff_bijective_of_d_eq_zero (hd hK) (hd hL)]
+  refine ⟨fun h ↦ h 0 0 _, fun h p q hpq ↦ ?_⟩
+  rcases eq_or_ne p 0 with rfl | hp
+  · obtain rfl : q = 0 := by omega
+    exact h
+  · have := ModuleCat.subsingleton_of_isZero (hK p hp)
+    have := ModuleCat.subsingleton_of_isZero (hL q (by omega))
+    have : Subsingleton (J.FormDual (L.X q)) := .of_zeroHomClass
+    exact Function.bijective_of_subsingleton' _
 
 /-- **The Poincaré condition may be tested on homology.** If `K` and `L` consist of projective
 modules, `K` is bounded below, `L` is bounded above with finitely generated terms and the
@@ -300,21 +423,9 @@ theorem isPoincare_homologyπ_iff_bijective_of_isZero_X (hK : ∀ i, i ≠ 0 →
         ((((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
           (J.pairingTranspose_comp_pairingTranspose K K)).f 0).hom
             (((J.symmetricPairingComplex K).iCycles 0).hom z) 0 0 ⟨by simp⟩) := by
-  have hd (i j : ℤ) : K.d i j = 0 := by
-    rcases eq_or_ne i 0 with rfl | hi
-    · rcases eq_or_ne j 0 with rfl | hj
-      · exact K.shape _ _ (by simp)
-      · exact (hK j hj).eq_of_tgt _ _
-    · exact (hK i hi).eq_of_src _ _
-  rw [isPoincare_homologyπ_iff_bijective_of_d_eq_zero hd]
-  refine ⟨fun h ↦ h 0 0 _, fun h p q hpq ↦ ?_⟩
-  rcases eq_or_ne p 0 with rfl | hp
-  · obtain rfl : q = 0 := by omega
-    exact h
-  · have := ModuleCat.subsingleton_of_isZero (hK p hp)
-    have := ModuleCat.subsingleton_of_isZero (hK q (by omega))
-    have : Subsingleton (J.FormDual (K.X q)) := .of_zeroHomClass
-    exact Function.bijective_of_subsingleton' _
+  rw [isPoincare_iff, symmetricPairingHomologyForget_homologyπ,
+    isNonsingularPairing_homologyπ_iff_bijective_of_isZero_X hK hK,
+    addCommGrpCat_iCycles_cyclesMap_apply]
 
 /-! ### Symmetric Poincaré complexes -/
 

@@ -175,9 +175,6 @@ theorem finite_setOf_prime_exists_addSubgroup [NumberField K] [DecidableEq (Alge
   -- `E(K^alg)[p]` has `p²` points, so the proper nonzero subgroup `C` has `p` points
   have hcard : Nat.card (AddSubgroup.torsionBy (E⁄(AlgebraicClosure K)).toAffine.Point p) =
       p ^ 2 := by
-    -- the count is stated with the classical decidable equality, which equals the given one
-    obtain rfl : ‹DecidableEq (AlgebraicClosure K)› = fun _ _ ↦ Classical.propDecidable _ :=
-      Subsingleton.elim _ _
     rw [(E⁄(AlgebraicClosure K)).natCard_torsionBy (n := p) (by exact_mod_cast hp.ne_zero),
       Int.natAbs_natCast]
   have : Finite (AddSubgroup.torsionBy (E⁄(AlgebraicClosure K)).toAffine.Point p) :=

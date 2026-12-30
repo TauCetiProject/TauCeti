@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.AEStabilizer
-public import TauCeti.Geometry.Lie.Subgroup.Units
+public import TauCeti.Geometry.Lie.Subgroup.LinearTangent.Basic
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 import TauCeti.Geometry.Lie.Exponential.OneParameter
 import TauCeti.LinearAlgebra.Submodule.Selection
@@ -107,7 +107,6 @@ theorem exists_flow_forall_mem_normalCore_iff_aestabilizer_eq_top [ConnectedSpac
     ∃ u : ℝ → G, Continuous u ∧ u 0 = 1 ∧ (∀ s t, u (s + t) = u s * u t) ∧
       ((∀ t, u t = 1) → Subsingleton G) ∧ ∀ A : Set X, NullMeasurableSet A μ →
         ((∀ t, u t ∈ (aestabilizer G μ A).normalCore) ↔ aestabilizer G μ A = ⊤) := by
-  have hc : IsClosed (ρ.range : Set Rˣ) := hρ.isClosed_range
   let E := ρ.range.linearLieSubalgebra.toSubmodule
   obtain ⟨v, hv, hzero, htest⟩ := exists_direction_event_normalCore (μ := μ) hρ E
   have he : ∀ t : ℝ, expUnit (t • v) ∈ ρ.range :=
@@ -122,11 +121,16 @@ theorem exists_flow_forall_mem_normalCore_iff_aestabilizer_eq_top [ConnectedSpac
     hρ.injective (by rw [map_mul, hu, hu, hu, expUnit_add_smul])
   have hle (P : Subgroup G)
       (h : E ≤ (P.map ρ).linearLieSubalgebra.toSubmodule) : P = ⊤ := by
-    have hd : IsPreconnected (ρ.range : Set Rˣ) := (isConnected_range hρ.continuous).isPreconnected
+    have ht : IsConnected ((⊤ : Subgroup G) : Set G) := by
+      rw [Subgroup.coe_top]
+      exact isConnected_univ
+    have : ConnectedSpace (⊤ : Subgroup G) := isConnected_iff_connectedSpace.mp ht
     apply top_unique
-    apply (Subgroup.map_le_map_iff_of_injective hρ.injective).mp
-    rw [Subgroup.map_top]
-    exact le_of_linearLieSubalgebra_le hc hd (fun _ hx ↦ h hx)
+    refine hρ.le_of_linearTangent_le ?_ ?_
+    · rw [Subgroup.coe_top]
+      exact isClosed_univ
+    rw [linearTangent_def, linearTangent_def, Subgroup.map_top]
+    exact h
   refine ⟨u, hcont, h0, hm, ?_, ?_⟩
   · intro ht
     have hv0 : v = 0 := by

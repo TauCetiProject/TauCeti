@@ -23,6 +23,10 @@ yields a nonempty submultiset `S` and an element `q` with `q ::ₘ S ≤ D`, `S.
 `n < q * S.prod` (`Multiset.exists_cons_le_prod_le_and_lt_mul_prod`, and its additive counterpart
 `Multiset.exists_cons_le_sum_le_and_lt_add_sum`).
 
+If the elements of a nonempty multiset have weights `f` and are put in order of decreasing `g`, each
+`x` between `0` and the total weight lies in the interval of one element
+(`Multiset.exists_eq_add_cons_and_eq_sum_map_add`).
+
 ## Main results
 
 * `Multiset.abs_sum_le_card_nsmul`: `|s.sum| ≤ s.card • B` when `∀ x ∈ s, |x| ≤ B`.
@@ -33,6 +37,9 @@ yields a nonempty submultiset `S` and an element `q` with `q ::ₘ S ≤ D`, `S.
 * `Multiset.exists_cons_le_prod_le_and_lt_mul_prod`,
   `Multiset.exists_cons_le_sum_le_and_lt_add_sum`: maximal submultiset product/sum below a
   threshold `n`.
+* `Multiset.sum_map_nonneg`: a sum of nonnegative values is nonnegative.
+* `Multiset.exists_eq_add_cons_and_eq_sum_map_add`: in a nonempty multiset, the
+  element whose interval contains a given part of the total weight.
 -/
 
 public section
@@ -99,5 +106,37 @@ theorem exists_cons_le_prod_le_and_lt_mul_prod {M : Type*} [CommMonoid M] [Linea
     rw [Multiset.prod_cons, Multiset.prod_zero, mul_one] at hqS_prod
     exact absurd hqS_prod (hD_le q hqD).not_gt
   exact ⟨S, q, hqS_le, hS_ne, hS_prod, by simpa [Multiset.prod_cons] using hqS_prod⟩
+
+/-- If `f` is nonnegative on `s`, then the sum of its values is nonnegative. -/
+theorem sum_map_nonneg {α G : Type*} [AddCommMonoid G] [Preorder G] [AddLeftMono G]
+    {s : Multiset α} {f : α → G} (h : ∀ a ∈ s, 0 ≤ f a) : 0 ≤ (s.map f).sum :=
+  sum_nonneg (by simpa using h)
+
+/-- Give the elements of a nonempty multiset `M` weights `f`, and put them in order of decreasing
+`g`. Then each `x` between `0` and the total weight is reached inside one element `a`: it is the
+weight of the elements before `a` plus a part `c` of the weight of `a`. -/
+theorem exists_eq_add_cons_and_eq_sum_map_add {α β G : Type*} [LinearOrder β] [AddCommMonoid G]
+    [LinearOrder G] [IsOrderedCancelAddMonoid G] [ExistsAddOfLE G] (f : α → G) (g : α → β)
+    {M : Multiset α} (hM : M ≠ 0)
+    {x : G} (hx : 0 ≤ x) (hxM : x ≤ (M.map f).sum) :
+    ∃ (A B : Multiset α) (a : α) (c : G), M = A + a ::ₘ B ∧ (∀ b ∈ A, g a ≤ g b) ∧
+      (∀ b ∈ B, g b ≤ g a) ∧ 0 ≤ c ∧ c ≤ f a ∧ x = (A.map f).sum + c := by
+  induction M using Multiset.strongInductionOn generalizing x with
+  | ih M ih =>
+    obtain ⟨a, ha, hmax⟩ := exists_max_image g hM
+    obtain ⟨M', rfl⟩ := exists_cons_of_mem ha
+    rw [forall_mem_cons] at hmax
+    rcases le_or_gt x (f a) with h | h
+    · exact ⟨0, M', a, x, by simp, by simp, hmax.2, hx, h, by simp⟩
+    · rw [map_cons, sum_cons] at hxM
+      have hM' : M' ≠ 0 := by
+        rintro rfl
+        exact h.not_ge (by simpa using hxM)
+      obtain ⟨y, hy, rfl⟩ := exists_nonneg_add_of_le h.le
+      obtain ⟨A, B, b, c, rfl, hA, hB, hc, hcb, hxc⟩ := ih M' (lt_cons_self _ _) hM'
+        hy ((add_le_add_iff_left (f a)).mp hxM)
+      refine ⟨a ::ₘ A, B, b, c, (cons_add _ _ _).symm,
+        forall_mem_cons.2 ⟨hmax.2 b (by simp), hA⟩, hB, hc, hcb, ?_⟩
+      rw [map_cons, sum_cons, add_assoc, ← hxc]
 
 end Multiset

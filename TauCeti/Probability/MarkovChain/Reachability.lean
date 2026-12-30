@@ -23,6 +23,10 @@ reaching it.
 The initial measure can be arbitrary. The assertion also transfers to any realization
 with the same path law.
 
+In particular the sums along almost every path of a coboundary along the transitions,
+`h y = u y - u z` whenever `κ y {z} > 0`, telescope: `∑_{k < n} h (X_k) = u (X_0) - u (X_n)`
+(`ProbabilityTheory.Kernel.ae_forall_sum_range_eq_sub`).
+
 On any state space with measurable singletons, countable or not, the chain started at `x` almost
 surely never visits `y` exactly when `x` does not reach `y`
 (`ProbabilityTheory.Kernel.ae_forall_ne_iff_not_reaches`).
@@ -75,6 +79,16 @@ theorem ae_forall_reaches (κ : Kernel S S) [IsMarkovKernel κ]
   induction n, hmn using Nat.le_induction with
   | base => exact Reaches.refl _
   | succ n _ ih => exact ih.trans (reaches_of_pos (pos_iff_ne_zero.2 (hw n)))
+
+/-- If `h y = u y - u z` along every transition `y → z` of positive mass, then almost every chain
+path has `∑_{k < n} h (X_k) = u (X_0) - u (X_n)` for every `n`: the sums of `h` along the path
+telescope. No finiteness or normalization of the initial measure is required. -/
+theorem ae_forall_sum_range_eq_sub {G : Type*} [AddCommGroup G] (κ : Kernel S S) [IsMarkovKernel κ]
+    {h u : S → G} (hu : ∀ y z, 0 < κ y {z} → h y = u y - u z) (ν : Measure S) :
+    ∀ᵐ w ∂markovChainLaw ν κ, ∀ n, ∑ k ∈ Finset.range n, h (w k) = u (w 0) - u (w n) := by
+  filter_upwards [κ.ae_forall_apply_singleton_ne_zero ν] with w hw n
+  rw [← Finset.sum_range_sub' (fun k => u (w k))]
+  exact Finset.sum_congr rfl fun k _ => hu _ _ (pos_iff_ne_zero.2 (hw k))
 
 omit [Countable S] in
 /-- The chain started at `x` almost surely never visits `y` exactly when `x` does not reach `y`. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
-public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.SemilinearEquiv
+public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Semilinear.Equiv
 
 /-!
 # Invertible Frobenius operators

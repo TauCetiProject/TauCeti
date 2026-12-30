@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.StandardComodule
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Character
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Weight
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
 
 /-!
 # Torus weights and formal characters of binary forms
@@ -46,6 +48,8 @@ A character of `T` is written `TauCeti.SplitTorus.weightCharacter fun _ ↦ n`, 
   diagonal in the monomial basis.
 * `TauCeti.SpecialLinear.corestrict_polynomialComodule_two_diagonalTorusCoordinateMap_eq_ofWeights`:
   for `SL₂`, the monomial `xⁱ yʲ` has weight `j - i`.
+* `TauCeti.SpecialLinear.binaryFormsMonomialBasis_mem_cocharacterWeightSpace`: the monomial
+  `xⁱ yᵈ⁻ⁱ` has weight `d - 2i` for the cocharacter `t ↦ diag(t, t⁻¹)`.
 * `TauCeti.SpecialLinear.formalCharacter_binaryForms`: the formal character of the binary forms
   of degree `d` is `∑ i ≤ d, e(d - 2i)`.
 * `TauCeti.SpecialLinear.finrank_weightSpace_binaryForms`: each weight `d - 2i`, `i ≤ d`, has
@@ -128,6 +132,41 @@ theorem corestrict_polynomialComodule_two_diagonalTorusCoordinateMap_eq_ofWeight
         SplitTorus.weightCharacter fun _ : ULift.{u} (Fin 1) ↦ (m 1 : ℤ) - m 0 := by
   rw [corestrict_polynomialComodule_diagonalTorusCoordinateMap_eq_ofWeights]
   exact congrArg _ (funext monomialWeight_inv_weightCharacter_diagonalTorusWeight)
+
+attribute [local instance] polynomialComodule
+
+/-- **Weights of the monomial basis for the coroot.** The monomial `xⁱ yᵈ⁻ⁱ` of the binary forms of
+degree `d` has weight `d - 2i` for the cocharacter `t ↦ diag(t, t⁻¹)` of `SL₂`. -/
+theorem binaryFormsMonomialBasis_mem_cocharacterWeightSpace (d : ℕ) (i : Fin (d + 1)) :
+    binaryFormsMonomialBasis R d i ∈
+      (simpleCorootCocharacter 1 R 0).cocharacterWeightSpace (binaryForms R d) (d - 2 * i) := by
+  rw [BialgHom.cocharacterWeightSpace_eq_comap_of_injective _ (Subcomodule.subtype _)
+    (Subcomodule.subtype_injective _), Submodule.mem_comap]
+  let m : Fin 2 →₀ ℕ := Finsupp.single 0 (i : ℕ) + Finsupp.single 1 (d - i : ℕ)
+  have hb : (Subcomodule.subtype (binaryForms R d)).toLinearMap (binaryFormsMonomialBasis R d i) =
+      basisMonomials (Fin 2) R m := by
+    rw [Comodule.Hom.coe_toLinearMap, Subcomodule.subtype_apply, binaryFormsMonomialBasis_apply,
+      coe_binaryFormsMonomial, polynomialMonomial_eq_monomial (Nat.sub_le _ _),
+      Nat.sub_sub_self i.is_le, coe_basisMonomials]
+  have hw : basisMonomials (Fin 2) R m ∈ DiagonalizableGroup.weightSpace (MvPolynomial (Fin 2) R)
+      (diagonalTorusCoordinateMap 1 R).hom.toCoalgHom
+      (SplitTorus.weightCharacter fun _ ↦ (m 1 : ℤ) - m 0) := by
+    rw [DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace,
+      corestrict_polynomialComodule_two_diagonalTorusCoordinateMap_eq_ofWeights]
+    exact Comodule.basis_mem_weightSpace_ofWeights (basisMonomials (Fin 2) R)
+      (fun m ↦ SplitTorus.weightCharacter fun _ : ULift.{u} (Fin 1) ↦ (m 1 : ℤ) - m 0) m
+  rw [hb, simpleCorootCocharacter_def]
+  convert BialgHom.weightSpace_le_cocharacterWeightSpace_cocharacter _ _
+    (FunLike.evalAddMonoidHom (ULift.{u} (Fin 1) →₀ ℤ) (ULift.up 0)).toMultiplicative _ hw using 1
+  simp only [DiagonalizableGroup.pairing_def, AddMonoidHom.coe_toMultiplicative,
+    Function.comp_apply, SplitTorus.toAdd_weightCharacter, FunLike.evalAddMonoidHom_apply,
+    toAdd_ofAdd]
+  -- The weight `m 1 - m 0` is `(d - i) - i`.
+  have hm : (d : ℤ) - 2 * i = m 1 - m 0 := by
+    have h₀ : m 0 = i := by simp [m]
+    have h₁ : m 1 = d - i := by simp [m]
+    omega
+  rw [hm]
 
 end Monomial
 

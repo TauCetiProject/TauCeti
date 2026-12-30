@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder.Reflector
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder.ColumnReduction
 
 /-!
 # Householder reduction to Hessenberg form
@@ -56,74 +56,21 @@ open unitaryGroupOf
 
 variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
 
-/-- The step of the reduction at column `m`: a Householder reflector in a vector `w` vanishing at
-the coordinates `0, …, m` maps column `m` of `B` to a vector vanishing below the subdiagonal. -/
-private theorem exists_reflection_mulVec_col_apply_eq_zero (B : Matrix (Fin n) (Fin n) 𝕜)
-    (m : ℕ) :
-    ∃ w : Fin n → 𝕜, (∀ i : Fin n, i.val ≤ m → w i = 0) ∧
-      ∀ i j : Fin n, j.val = m → m + 1 < i.val →
-        (((reflection (isHermitian_one (α := 𝕜)) w : GL (Fin n) 𝕜) :
-          Matrix (Fin n) (Fin n) 𝕜) *ᵥ B.col j) i = 0 := by
-  by_cases hm : m + 1 < n
-  · obtain ⟨w, γ, hw, hHw, -⟩ := exists_reflection_mulVec_eq_add_single (B.col ⟨m, by omega⟩)
-      (s := Finset.univ.filter fun i : Fin n ↦ m < i.val) (i₀ := ⟨m + 1, hm⟩) (by simp)
-    refine ⟨w, fun i hi ↦ hw i (by simpa using hi), fun i j hj hi ↦ ?_⟩
-    have hj' : j = ⟨m, by omega⟩ := Fin.ext hj
-    have hii₀ : i ≠ ⟨m + 1, hm⟩ := fun h ↦ by simp [h] at hi
-    rw [hj', hHw]
-    simp [show m < i.val by omega, hii₀]
-  · -- There is no row below the subdiagonal of column `m`.
-    exact ⟨0, fun _ _ ↦ rfl, fun i _ _ hi ↦ absurd i.isLt (by omega)⟩
-
 /-- The reduction after `m` reflectors: for every `m` there are reflectors `H₀, …, H_{m-1}`, the
 `k`-th fixing the coordinates `0, …, k`, whose product `Q` makes the columns `j < m` of `Qᴴ A Q`
 vanish below the subdiagonal. -/
 private theorem exists_householder_apply_eq_zero (A : Matrix (Fin n) (Fin n) 𝕜) (m : ℕ) :
-    ∃ v : Fin m → Fin n → 𝕜, (∀ (k : Fin m) (i : Fin n), i.val ≤ k.val → v k i = 0) ∧
-      ∀ i j : Fin n, j.val < m → j.val + 1 < i.val →
-        ((List.ofFn fun k ↦ ((reflection (isHermitian_one (α := 𝕜)) (v k) : GL (Fin n) 𝕜) :
-          Matrix (Fin n) (Fin n) 𝕜)).prod ᴴ * A *
-          (List.ofFn fun k ↦ ((reflection (isHermitian_one (α := 𝕜)) (v k) : GL (Fin n) 𝕜) :
-            Matrix (Fin n) (Fin n) 𝕜)).prod) i j = 0 := by
+    ∃ Q : Matrix (Fin n) (Fin n) 𝕜, Q.IsReflectorProduct m 1 ∧
+      (Qᴴ * A * Q).ColumnsVanishBelow m 1 := by
   induction m with
-  | zero => exact ⟨Fin.elim0, fun k ↦ k.elim0, fun _ _ hj ↦ absurd hj (Nat.not_lt_zero _)⟩
+  | zero => exact ⟨1, isReflectorProduct_one, columnsVanishBelow_zero _⟩
   | succ m ih =>
-    obtain ⟨v, hv, hB⟩ := ih
-    set Q := (List.ofFn fun k ↦ ((reflection (isHermitian_one (α := 𝕜)) (v k) : GL (Fin n) 𝕜) :
-      Matrix (Fin n) (Fin n) 𝕜)).prod
-    set B := Qᴴ * A * Q
-    -- The next reflector clears column `m` of `B` below the subdiagonal.
-    obtain ⟨w, hw, hBw⟩ := exists_reflection_mulVec_col_apply_eq_zero B m
-    refine ⟨Fin.snoc v w, fun k i hik ↦ ?_, fun i j hj hij ↦ ?_⟩
-    · induction k using Fin.lastCases with
-      | last => simpa using hw i (by simpa using hik)
-      | cast k => simpa using hv k i (by simpa using hik)
-    · have hQ : (List.ofFn fun k ↦ ((reflection (isHermitian_one (α := 𝕜))
-          (Fin.snoc (α := fun _ ↦ Fin n → 𝕜) v w k) : GL (Fin n) 𝕜) :
-          Matrix (Fin n) (Fin n) 𝕜)).prod =
-          Q * ((reflection (isHermitian_one (α := 𝕜)) w : GL (Fin n) 𝕜) :
-            Matrix (Fin n) (Fin n) 𝕜) := by
-        simp only [Q, List.ofFn_succ', List.prod_concat, Fin.snoc_castSucc, Fin.snoc_last]
-      have hHBH : (Q * ((reflection (isHermitian_one (α := 𝕜)) w : GL (Fin n) 𝕜) :
-          Matrix (Fin n) (Fin n) 𝕜))ᴴ * A * (Q * ((reflection (isHermitian_one (α := 𝕜)) w :
-            GL (Fin n) 𝕜) : Matrix (Fin n) (Fin n) 𝕜)) =
-          ((reflection (isHermitian_one (α := 𝕜)) w : GL (Fin n) 𝕜) :
-            Matrix (Fin n) (Fin n) 𝕜) * B *
-          ((reflection (isHermitian_one (α := 𝕜)) w : GL (Fin n) 𝕜) :
-            Matrix (Fin n) (Fin n) 𝕜) := by
-        simp only [B, conjTranspose_mul, conjTranspose_val_reflection_one, Matrix.mul_assoc]
-      -- As the reflector fixes `e_j`, column `j` of the conjugate is the reflector applied to
-      -- column `j` of `B`.
-      rw [hQ, hHBH, ← col_apply (_ * B * _) j i, ← mulVec_single_one, ← mulVec_mulVec,
-        reflection_one_mulVec_single (hw j (by omega)), ← mulVec_mulVec, mulVec_single_one]
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
-      · -- Column `j < m` of `B` vanishes below row `j + 1 ≤ m`, where `w` vanishes.
-        rw [reflection_one_mulVec_eq_self fun l ↦ ?_]
-        · exact hB i j hj hij
-        · by_cases hl : l.val ≤ m
-          · exact Or.inl (hw l hl)
-          · exact Or.inr (hB l j hj (by omega))
-      · exact hBw i j hj (by omega)
+    obtain ⟨Q, hQ, hB⟩ := ih
+    obtain ⟨w, hw, hB'⟩ := hB.exists_reflection_mul
+    refine ⟨_, hQ.mul_reflection hw, ?_⟩
+    -- The same reflector on the right fixes columns through `m`.
+    simpa only [conjTranspose_mul, conjTranspose_val_reflection_one, Matrix.mul_assoc] using
+      hB'.mul_reflection hw
 
 /-- **Householder reduction to Hessenberg form.** Every square matrix `A` of order `n` over `ℝ` or
 `ℂ` is unitarily similar to an upper Hessenberg matrix `Qᴴ A Q` by the product
@@ -137,17 +84,12 @@ theorem exists_householder_isUpperHessenberg (A : Matrix (Fin n) (Fin n) 𝕜) :
         Matrix (Fin n) (Fin n) 𝕜)).prod ∧
       Q ∈ unitary (Matrix (Fin n) (Fin n) 𝕜) ∧ (Qᴴ * A * Q).IsUpperHessenberg ∧
       (A.IsHermitian → (Qᴴ * A * Q).IsHermitian ∧ (Qᴴ * A * Q).IsTridiagonal) := by
-  obtain ⟨v, hv, hB⟩ := exists_householder_apply_eq_zero A (n - 2)
-  set Q := (List.ofFn fun k ↦ ((reflection (isHermitian_one (α := 𝕜)) (v k) : GL (Fin n) 𝕜) :
-    Matrix (Fin n) (Fin n) 𝕜)).prod
-  have hQ : Q ∈ unitary (Matrix (Fin n) (Fin n) 𝕜) :=
-    Submonoid.list_prod_mem _ fun _ h ↦ by
-      obtain ⟨k, rfl⟩ := List.mem_ofFn.1 h
-      exact val_reflection_one_mem_unitary (v k)
+  obtain ⟨Q, hQ, hB⟩ := exists_householder_apply_eq_zero A (n - 2)
+  obtain ⟨hU, v, hv, hprod⟩ := isReflectorProduct_iff.mp hQ
   -- The columns `j ≥ n - 2` have no entries below the subdiagonal.
   have hH : (Qᴴ * A * Q).IsUpperHessenberg :=
-    isUpperHessenberg_fin_iff.2 fun i j hij ↦ hB i j (by omega) hij
-  refine ⟨v, Q, hv, rfl, hQ, hH, fun hA ↦ ?_⟩
+    isUpperHessenberg_fin_iff.2 fun i j hij ↦ columnsVanishBelow_iff.mp hB i j (by omega) hij
+  refine ⟨v, Q, fun k i hi ↦ hv k i (Nat.lt_succ_of_le hi), hprod, hU, hH, fun hA ↦ ?_⟩
   have hA' := isHermitian_conjTranspose_mul_mul Q hA
   exact ⟨hA', hA'.isTridiagonal_of_isUpperHessenberg hH⟩
 

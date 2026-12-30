@@ -49,7 +49,7 @@ theorem familyBound_range_le_tsum_of_hasSum {ι J : Type*} {L : SummationFilter 
     (hw : ∀ i x (y : StrongDual 𝕜 Y), HasSum (fun j ↦ y (F j i x)) (y (G i x)) L) :
     familyBound ν p q (range G) ≤ ∑' j, familyBound ν p q (range (F j)) := by
   classical
-  refine familyBound_range_le_of_tendsto (l := L.filter) hp
+  refine familyBound_range_le_of_tendsto (l := L.filter)
     (F := fun s i ↦ ∑ j ∈ s, F j i) (Eventually.of_forall fun s ↦ ?_) ?_
   · rw [familyBound_def]
     refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_

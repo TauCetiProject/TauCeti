@@ -33,11 +33,14 @@ longer windows linearly in their length, and so makes the measure locally finite
   of `(a, b]` lies in `(a, b)`.
 * `MeasureTheory.tendsto_measure_Ioo_atBot`, `MeasureTheory.tendsto_measure_Icc_atBot`:
   `μ (x, a) → μ (-∞, a)` and `μ [x, a] → μ (-∞, a]` as `x → -∞`.
+* `MeasureTheory.measureReal_Ioc_eq_sub`: the real mass of `(a, b]` is the increment of
+  `x ↦ μ.real (-∞, x]` from `a` to `b`, provided `μ (-∞, b]` is finite.
 * `MeasureTheory.tendsto_measure_Iio_nhdsGT`, `MeasureTheory.tendsto_measure_Iic_nhdsGT`:
   `μ (-∞, x) → μ (-∞, a]` and `μ (-∞, x] → μ (-∞, a]` as `x → a⁺`, provided some `μ (-∞, r)`,
   respectively `μ (-∞, r]`, with `r > a` is finite;
   `MeasureTheory.tendsto_measureReal_Iio_nhdsGT` is the real-valued form of the first for a finite
-  measure, and `MeasureTheory.tendsto_measureReal_Ioi_nhdsLT` is its order dual.
+  measure, and `MeasureTheory.tendsto_measureReal_Ioi_nhdsLT` is its order dual;
+  `MeasureTheory.tendsto_measureReal_Iic_nhdsGT` is the real-valued form of the second.
 * `MeasureTheory.tendsto_measure_Ioc_nhdsLT`: `μ (x, a] → μ {a}` as `x → a⁻`, provided some
   `μ (r, a]` with `r < a` is finite.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_measure_Iic`: the cumulative function of an
@@ -252,6 +255,13 @@ theorem Measure.tendsto_measureReal_Iic_atTop {α : Type*} [Preorder α] [Measur
 
 end Preorder
 
+/-- If `μ (-∞, b]` is finite, then the real mass of `(a, b]` is the increment of
+`x ↦ μ.real (-∞, x]` from `a` to `b`. -/
+theorem measureReal_Ioc_eq_sub [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α]
+    [OpensMeasurableSpace α] {a b : α} (hab : a ≤ b) (hb : μ (Iic b) ≠ ∞ := by finiteness) :
+    μ.real (Ioc a b) = μ.real (Iic b) - μ.real (Iic a) := by
+  rw [← Iic_sdiff_Iic, measureReal_sdiff (Iic_subset_Iic.2 hab) measurableSet_Iic hb]
+
 section LinearOrder
 
 variable [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
@@ -286,6 +296,14 @@ theorem tendsto_measure_Iic_nhdsGT (hf : ∃ r > a, μ (Iic r) ≠ ∞) :
   rw [← h]
   exact tendsto_measure_biInter_gt (fun _ _ => measurableSet_Iic.nullMeasurableSet)
     (fun _ _ _ hij => Iic_subset_Iic.2 hij) hf
+
+/-- If some `μ (-∞, r]` with `r > a` is finite, then the real mass of `(-∞, x]` is a
+right-continuous function of `x` at `a`. -/
+theorem tendsto_measureReal_Iic_nhdsGT (hf : ∃ r > a, μ (Iic r) ≠ ∞) :
+    Tendsto (fun x => μ.real (Iic x)) (𝓝[>] a) (𝓝 (μ.real (Iic a))) := by
+  obtain ⟨r, hr, hμr⟩ := hf
+  exact (ENNReal.tendsto_toReal (measure_ne_top_of_subset (Iic_subset_Iic.2 hr.le) hμr)).comp
+    (tendsto_measure_Iic_nhdsGT ⟨r, hr, hμr⟩)
 
 /-- For a finite measure, the real mass of `(-∞, x)` tends to the real mass of `(-∞, a]` as
 `x → a⁺`. -/

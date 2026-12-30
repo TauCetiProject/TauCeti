@@ -131,7 +131,7 @@ theorem den_dvd_natDegree_of_irreducible
     (hint : ∀ x, x ≠ 0 → ∃ n : ℤ, v x = ((n : ℝ) : WithTop ℝ)) (hb : 1 < b)
     (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀)) {f : K[X]} (hf : Irreducible f) {q : ℚ}
     (hq : (q : ℝ) ∈ f.newtonSlopes v) : q.den ∣ f.natDegree := by
-  have h := den_dvd_card_newtonSlopes hint
+  have h := den_dvd_card_newtonSlopes (fun _ hi ↦ hint _ (mt v.top_iff.mpr hi))
     (forall_mem_newtonSlopes_eq_of_irreducible_of_mem hb hv hf hq)
   rwa [newtonSlopes_eq_replicate_of_irreducible hb hv hf hq, Multiset.card_replicate] at h
 

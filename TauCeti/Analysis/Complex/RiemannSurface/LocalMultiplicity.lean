@@ -58,6 +58,8 @@ the degree is part of this file.
   (`TauCeti.RiemannSurface.localMultiplicity_const`).
 * `TauCeti.RiemannSurface.localMultiplicity_comp_of_eventually_mdifferentiableAt`: it multiplies
   under composition.
+* `TauCeti.RiemannSurface.localMultiplicity_comp_val`: it is unchanged by restriction to an open
+  subset.
 * `TauCeti.RiemannSurface.localMultiplicity_eq_one_iff`: it is `1` exactly when `f` is
   injective near `x`.
 * `TauCeti.RiemannSurface.localMultiplicity_eq_one_iff_isRegularPoint` and
@@ -116,6 +118,18 @@ theorem localMultiplicity_congr {g : X → Y} (h : f =ᶠ[𝓝 x] g) :
   refine analyticOrderAt_congr ?_
   filter_upwards [((chartAt ℂ x).tendsto_symm (mem_chart_source ℂ x)).eventually h] with z hz
   simp only [hz]
+
+/-- Restricting a map to an open subset does not change its local multiplicity at the points of that
+subset. -/
+@[simp]
+theorem localMultiplicity_comp_val (f : X → Y) {U : TopologicalSpace.Opens X} (x : U) :
+    localMultiplicity (fun y : U ↦ f y) x = localMultiplicity f x := by
+  have hx : chartAt ℂ x x = chartAt ℂ (x : X) x := rfl
+  simp only [localMultiplicity_def, analyticOrderNatAt, hx]
+  congr 1
+  refine analyticOrderAt_congr ?_
+  filter_upwards [U.chartAt_subtypeVal_symm_eventuallyEq (H := ℂ) (x := x)] with z hz
+  simp only [hz, comp_apply]
 
 /-- A map that is constant near `x` has local multiplicity `0` at `x`. -/
 theorem localMultiplicity_eq_zero_of_eventuallyConst (h : EventuallyConst f (𝓝 x)) :
