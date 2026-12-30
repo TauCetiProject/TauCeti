@@ -131,8 +131,8 @@ those indexed by `r` and those indexed by `s`, and let `τ = 1` on the latter. T
 companion of `T^{1/2} X`, `T = diagonal τ`, is that of the rows in `s` plus `X_rᴴ T_r⁺ X_r`, where
 `X_r` consists of the rows in `r` and `T_r⁺` is diagonal with entries `max τ 0`. -/
 theorem conjTranspose_mul_self_diagonal_sqrt_mul [Fintype p] [DecidableEq p] {r s : Type*}
-    [Fintype r] [DecidableEq r] [Fintype s] {τ : p → ℝ} (e : r ⊕ s ≃ p)
-    (hτ : ∀ k, τ (e (.inr k)) = 1) (X : Matrix p n 𝕜) :
+    [Fintype r] [DecidableEq r] [Fintype s] (X : Matrix p n 𝕜) {τ : p → ℝ} (e : r ⊕ s ≃ p)
+    (hτ : ∀ k, τ (e (.inr k)) = 1) :
     (diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X)ᴴ * (diagonal (fun i ↦ ((√(τ i) : ℝ) : 𝕜)) * X) =
       (X.submatrix (e ∘ Sum.inr) id)ᴴ * X.submatrix (e ∘ Sum.inr) id +
         (X.submatrix (e ∘ Sum.inl) id)ᴴ * diagonal (fun i ↦ ((max (τ (e (.inl i))) 0 : ℝ) : 𝕜)) *
@@ -160,7 +160,7 @@ theorem conjTranspose_mul_self_spikedData_zero {m : ℕ} (X : Matrix (Fin (m + 1
   let e : Unit ⊕ Fin m ≃ Fin (m + 1) :=
     ((Equiv.sumComm _ _).trans (Equiv.optionEquivSumPUnit _).symm).trans (finSuccEquiv m).symm
   have he (k : Fin m) : e (.inr k) = k.succ := by simp [e]
-  rw [spikedData_eq_diagonal_mul, conjTranspose_mul_self_diagonal_sqrt_mul e fun k ↦ by simp [he],
+  rw [spikedData_eq_diagonal_mul, conjTranspose_mul_self_diagonal_sqrt_mul X e fun k ↦ by simp [he],
     show e ∘ Sum.inr = Fin.succ from funext he]
   congr 1
   ext a b

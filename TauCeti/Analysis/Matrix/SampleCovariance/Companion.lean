@@ -28,6 +28,7 @@ companion of such a corner, whose size does not depend on the number of rows.
 
 * `TauCeti.sampleCovarianceCompanion`: the companion `Xᴴ X / n` of the top-left `r × n` corner `X`
   of an array.
+* `TauCeti.posSemidef_sampleCovarianceCompanion`: this companion is positive semidefinite.
 * `Matrix.cfc_indicator_sampleCovariance`: the spectral projector of the sample covariance on a set
   of nonzero reals in terms of the functional calculus of its companion.
 -/
@@ -62,6 +63,7 @@ end Matrix
 namespace TauCeti
 
 open Matrix
+open scoped ComplexOrder
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
@@ -84,10 +86,15 @@ theorem sampleCovarianceCompanion_apply (a : ℕ × ℕ → 𝕜) (r n : ℕ) (j
   simp only [sampleCovarianceCompanion_def, Matrix.smul_apply, Matrix.mul_apply,
     conjTranspose_apply, of_apply]
 
+/-- The companion of a corner of an array is positive semidefinite. -/
+theorem posSemidef_sampleCovarianceCompanion (a : ℕ × ℕ → 𝕜) (r n : ℕ) :
+    (sampleCovarianceCompanion a r n).PosSemidef := by
+  rw [sampleCovarianceCompanion_def]
+  exact (posSemidef_conjTranspose_mul_self _).smul (by positivity)
+
 /-- The companion of a corner of an array is Hermitian. -/
 theorem isHermitian_sampleCovarianceCompanion (a : ℕ × ℕ → 𝕜) (r n : ℕ) :
-    (sampleCovarianceCompanion a r n).IsHermitian := by
-  rw [sampleCovarianceCompanion_def]
-  exact (isHermitian_conjTranspose_mul_self _).smul (.all _)
+    (sampleCovarianceCompanion a r n).IsHermitian :=
+  (posSemidef_sampleCovarianceCompanion a r n).isHermitian
 
 end TauCeti

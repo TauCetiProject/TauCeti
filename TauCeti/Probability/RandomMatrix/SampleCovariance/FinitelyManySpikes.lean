@@ -36,8 +36,8 @@ eigenvalues of the sample covariance `Sₙ = T^{1/2} Xₙ Xₙᴴ T^{1/2} / n` a
 edge `(1 + √y)²` of the Marchenko–Pastur law `MP_y`; any other spike sends the `j`-th largest
 eigenvalue to the edge. The spectral projector at an outlier, compressed to finitely many
 coordinates, tends to a multiple of the projector on the coordinates of the spikes that create it.
-This covers repeated spikes; the overlaps of individual eigenvectors are computed for simple spikes
-only.
+This covers repeated spikes; the overlaps of individual eigenvectors are computed for simple
+supercritical spikes only, that is, for `τⱼ > 1 + √y` different from all the other `τᵢ`.
 
 ## Proof
 
@@ -55,7 +55,7 @@ companion.
 * `TauCeti.Probability.ae_tendsto_cfc_indicator_sampleCovariance_diagonal_sqrt_mul_apply`: the
   almost-sure limits of the entries of the spectral projectors at the outliers.
 * `TauCeti.Probability.ae_tendsto_norm_sq_apply_sampleCovariance_diagonal_sqrt_mul`: the almost-sure
-  limits of the squared overlaps of the eigenvectors of a simple spike.
+  limits of the squared overlaps of the eigenvectors of a simple supercritical spike.
 
 ## References
 
@@ -78,61 +78,10 @@ namespace TauCeti.Probability
 
 variable {y : ℝ≥0} {τ : ℕ → ℝ} {r : ℕ}
 
-/-! ### The limits of the sample eigenvalues -/
-
-/-- The limit of the sample eigenvalue of a population spike `ℓ`. -/
-private abbrev spikeLimit (y : ℝ≥0) (ℓ : ℝ) : ℝ :=
-  if 1 + √(y : ℝ) < ℓ then ℓ * (1 + y / (ℓ - 1)) else (1 + √(y : ℝ)) ^ 2
-
-private lemma edge_le_spikeLimit (y : ℝ≥0) (ℓ : ℝ) : (1 + √(y : ℝ)) ^ 2 ≤ spikeLimit y ℓ := by
-  unfold spikeLimit
-  split_ifs with h
-  exacts [(one_add_sqrt_sq_lt_mul_one_add_div_sub_one h).le, le_rfl]
-
-private lemma edge_lt_spikeLimit_iff {ℓ : ℝ} :
-    (1 + √(y : ℝ)) ^ 2 < spikeLimit y ℓ ↔ 1 + √(y : ℝ) < ℓ := by
-  unfold spikeLimit
-  split_ifs with h
-  exacts [iff_of_true (one_add_sqrt_sq_lt_mul_one_add_div_sub_one h) h, iff_of_false (by simp) h]
-
-private lemma monotone_spikeLimit (y : ℝ≥0) : Monotone (spikeLimit y) := by
-  intro ℓ ℓ' h
-  by_cases hℓ : 1 + √(y : ℝ) < ℓ
-  · have hℓ' := hℓ.trans_le h
-    simpa only [spikeLimit, hℓ, hℓ', ↓reduceIte] using
-      y.strictMonoOn_mul_one_add_div_sub_one.monotoneOn hℓ hℓ' h
-  · exact (ite_eq_right hℓ).trans_le (edge_le_spikeLimit y ℓ')
-
-private lemma spikeLimit_eq_iff {ℓ ℓ' : ℝ} (hℓ' : 1 + √(y : ℝ) < ℓ') :
-    spikeLimit y ℓ = spikeLimit y ℓ' ↔ ℓ = ℓ' := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
-  have hℓ : 1 + √(y : ℝ) < ℓ := edge_lt_spikeLimit_iff.1 (h ▸ edge_lt_spikeLimit_iff.2 hℓ')
-  simp only [spikeLimit, hℓ, hℓ', ↓reduceIte] at h
-  exact y.strictMonoOn_mul_one_add_div_sub_one.injOn hℓ hℓ' h
-
+/-- An index without a spike sends the sample eigenvalue to the edge. -/
 private lemma spikeLimit_eq_edge (hτ : ∀ i, r ≤ i → τ i = 1) {i : ℕ} (hi : r ≤ i) :
-    spikeLimit y (τ i) = (1 + √(y : ℝ)) ^ 2 := by
-  rw [hτ i hi]
-  exact ite_eq_right (by linarith [Real.sqrt_nonneg (y : ℝ)])
-
-/-- Between the edge and the limit of `ℓ`, the secular function of `max ℓ 0` is negative. -/
-private lemma secular_neg_of_lt_spikeLimit {ℓ t : ℝ} (ht : (1 + √(y : ℝ)) ^ 2 < t)
-    (h : t < spikeLimit y ℓ) : 1 + max ℓ 0 * marchenkoPasturCompanion y t < 0 := by
-  have hℓ : 1 + √(y : ℝ) < ℓ := edge_lt_spikeLimit_iff.1 (ht.trans h)
-  simp only [spikeLimit, hℓ, ↓reduceIte] at h
-  rw [max_eq_left (by linarith [Real.sqrt_nonneg (y : ℝ)])]
-  exact (one_add_mul_marchenkoPasturCompanion_neg_iff ht).2 ⟨hℓ, h⟩
-
-/-- Above the edge and the limit of `ℓ`, the secular function of `max ℓ 0` is positive. -/
-private lemma secular_pos_of_spikeLimit_lt {ℓ t : ℝ} (ht : (1 + √(y : ℝ)) ^ 2 < t)
-    (h : spikeLimit y ℓ < t) : 0 < 1 + max ℓ 0 * marchenkoPasturCompanion y t := by
-  have hr := Real.sqrt_nonneg (y : ℝ)
-  refine (one_add_mul_marchenkoPasturCompanion_pos_iff ht).2 ?_
-  by_cases hℓ : 1 + √(y : ℝ) < ℓ
-  · simp only [spikeLimit, hℓ, ↓reduceIte] at h
-    rw [max_eq_left (by linarith)]
-    exact Or.inr h
-  · exact Or.inl (max_le (not_lt.1 hℓ) (by linarith))
+    marchenkoPasturSpikeLimit y (τ i) = (1 + √(y : ℝ)) ^ 2 :=
+  marchenkoPasturSpikeLimit_of_le ((hτ i hi).trans_le (by simp))
 
 /-! ### The companion of a data matrix with finitely many spiked rows -/
 
@@ -190,9 +139,9 @@ private lemma companion_spikedCorner (hτ : ∀ i, r ≤ i → τ i = 1) (a : �
   let e : Fin r ⊕ Fin s ≃ Fin p := finSumFinEquiv.trans (finCongr (by omega))
   have hl (i : Fin r) : (e (.inl i) : ℕ) = i := by simp [e]
   have hr (i : Fin s) : (e (.inr i) : ℕ) = i + r := by simp [e, Nat.add_comm]
-  have h := conjTranspose_mul_self_diagonal_sqrt_mul (τ := fun i : Fin p ↦ τ i) e
-    (fun k ↦ hτ _ (by rw [hr]; exact Nat.le_add_left r k))
-    (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j))
+  have h := conjTranspose_mul_self_diagonal_sqrt_mul
+    (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)) (τ := fun i : Fin p ↦ τ i) e
+    fun k ↦ hτ _ (by rw [hr]; exact Nat.le_add_left r k)
   have hXl : (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)).submatrix (e ∘ Sum.inl) id =
       Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j) := by ext; simp [hl]
   have hXr : (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)).submatrix (e ∘ Sum.inr) id =
@@ -242,26 +191,29 @@ private lemma IsGoodArray.tendsto_eigenvalues₀_spikedCompanion (ha : IsGoodArr
     (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r)) (j : ℕ) {μ : ℕ → ℝ}
     (hμ : ∀ᶠ n in atTop, ∃ h : j < Fintype.card (Fin n),
       (isHermitian_spikedCompanion τ a r (max (p n - r) 1) n).eigenvalues₀ ⟨j, h⟩ = μ n) :
-    Tendsto μ atTop (𝓝 (spikeLimit y (τ j))) := by
+    Tendsto μ atTop (𝓝 (marchenkoPasturSpikeLimit y (τ j))) := by
   rcases lt_or_ge j r with hj | hj
-  · exact tendsto_eigenvalues₀_of_tendsto_resolvent_of_antitone _ _ (ha.edge r) (ha.iso r)
-      (fun _ _ ↦ secular_neg_of_lt_spikeLimit) (fun _ _ ↦ secular_pos_of_spikeLimit_lt)
-      (fun i i' h ↦ monotone_spikeLimit y (hanti i.isLt i'.isLt h)) (i := ⟨j, hj⟩)
-      (edge_le_spikeLimit y (τ j))
+  · exact tendsto_eigenvalues₀_of_tendsto_resolvent_of_antitone
+      (θ := fun i : Fin r ↦ max (τ i) 0) _ _ (ha.edge r) (ha.iso r)
+      (fun _ _ ht h ↦ (one_add_mul_marchenkoPasturCompanion_neg_iff_lt_spikeLimit ht).2
+        (h.trans_eq (marchenkoPasturSpikeLimit_max_zero y _).symm))
+      (fun _ _ ht h ↦ (one_add_mul_marchenkoPasturCompanion_pos_iff_spikeLimit_lt ht).2
+        ((marchenkoPasturSpikeLimit_max_zero y _).trans_lt h))
+      (fun i i' h ↦ monotone_marchenkoPasturSpikeLimit y (hanti i.isLt i'.isLt h)) (i := ⟨j, hj⟩)
+      (one_add_sqrt_sq_le_marchenkoPasturSpikeLimit y (τ j))
       (fun _ t ht ↦ (ha.bulk r t ht).eventually_gt_atTop _) hμ
   · rw [spikeLimit_eq_edge hτ hj]
-    refine tendsto_eigenvalues₀_of_rank_sub_le _ _ hμ (ha.edge r)
+    refine tendsto_eigenvalues₀_of_rank_sub_le _ _ hμ hj (ha.edge r)
       (fun t ht ↦ (ha.bulk r t ht).eventually_gt_atTop _) (.of_forall fun n ↦ ?_)
     rw [add_sub_cancel_left]
-    exact (rank_mul_le_left _ _).trans
-      ((rank_le_card_width _).trans ((Fintype.card_fin r).trans_le hj))
+    exact (rank_mul_le_left _ _).trans ((rank_le_card_width _).trans_eq (Fintype.card_fin r))
 
 /-- The eigenvalues of the spiked sample covariances converge. -/
 private lemma IsGoodArray.tendsto_eigenvalues₀ (ha : IsGoodArray y p a)
     (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r)) (j : ℕ) :
     Tendsto (fun n ↦ if h : j < Fintype.card (Fin (p n)) then
       (isHermitian_sampleCovariance (spikedCorner τ a (p n) n)).eigenvalues₀ ⟨j, h⟩ else 0)
-      atTop (𝓝 (spikeLimit y (τ j))) := by
+      atTop (𝓝 (marchenkoPasturSpikeLimit y (τ j))) := by
   refine ha.tendsto_eigenvalues₀_spikedCompanion hτ hanti j ?_
   filter_upwards [ha.size r, ha.size (j + 1), eventually_gt_atTop j] with n hpn hjn hn
   have hC := (companion_spikedCorner hτ a hpn n).symm ▸ isHermitian_spikedCompanion τ a r _ n
@@ -299,17 +251,19 @@ private lemma IsGoodArray.tendsto_cfc_indicator_apply (ha : IsGoodArray y p a)
   have hτR (k : ℕ) (hk : R ≤ k) : τ k = 1 := hτ k ((le_max_left _ _).trans hk)
   have hiR : i < R := by omega
   have hjR : j < R := by omega
-  have hlim (ℓ' : ℝ) : spikeLimit y ℓ' = ℓ * (1 + y / (ℓ - 1)) ↔ ℓ' = ℓ := by
-    rw [← spikeLimit_eq_iff hℓ]
-    simp only [spikeLimit, hℓ, ↓reduceIte]
-  have hOρ (i : Fin R) (hi : spikeLimit y (τ i) ∈ O) :
-      spikeLimit y (τ i) = ℓ * (1 + y / (ℓ - 1)) := by
-    have hτi : 1 + √(y : ℝ) < τ i := edge_lt_spikeLimit_iff.1 (hOb _ hi)
-    exact (hlim _).2 (hOτ i hτi (by simpa only [spikeLimit, hτi, ↓reduceIte] using hi))
+  have hlim (ℓ' : ℝ) : marchenkoPasturSpikeLimit y ℓ' = ℓ * (1 + y / (ℓ - 1)) ↔ ℓ' = ℓ := by
+    rw [← marchenkoPasturSpikeLimit_eq_iff hℓ, marchenkoPasturSpikeLimit_of_lt hℓ]
+  have hOρ (i : Fin R) (hi : marchenkoPasturSpikeLimit y (τ i) ∈ O) :
+      marchenkoPasturSpikeLimit y (τ i) = ℓ * (1 + y / (ℓ - 1)) := by
+    have hτi := one_add_sqrt_sq_lt_marchenkoPasturSpikeLimit_iff.1 (hOb _ hi)
+    exact (hlim _).2 (hOτ i hτi (marchenkoPasturSpikeLimit_of_lt hτi ▸ hi))
   have h := tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent
     (θ := fun i : Fin R ↦ max (τ i) 0) (fun n ↦ isHermitian_sampleCovarianceCompanion _ _ n)
-    (ha.norm R) (ha.edge R) (ha.iso R) (fun _ _ ↦ secular_neg_of_lt_spikeLimit)
-    (fun _ _ ↦ secular_pos_of_spikeLimit_lt)
+    (ha.norm R) (ha.edge R) (ha.iso R)
+    (fun _ _ ht h ↦ (one_add_mul_marchenkoPasturCompanion_neg_iff_lt_spikeLimit ht).2
+      (h.trans_eq (marchenkoPasturSpikeLimit_max_zero y _).symm))
+    (fun _ _ ht h ↦ (one_add_mul_marchenkoPasturCompanion_pos_iff_spikeLimit_lt ht).2
+      ((marchenkoPasturSpikeLimit_max_zero y _).trans_lt h))
     (hasDerivAt_marchenkoPasturCompanion_of_lt hψ).differentiableAt.hasDerivAt hO hOc hOb hOρ
     (continuousAt_inv₀ (pos_of_one_add_sqrt_sq_lt hψ).ne')
   have hent := (tendsto_iff_tendsto_apply.1 h ⟨i, hiR⟩ ⟨j, hjR⟩).const_mul
@@ -355,9 +309,9 @@ private lemma ae_isGoodArray {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
     ae_all_iff.2 fun r ↦
       ae_forall_tendsto_conjTranspose_mul_inv_sampleCovarianceCompanion_sub_smul_one_mul (r := r)
         hx hindep hvar hsub hy (hq r),
-    ae_forall_tendsto_sum_norm_inv_sqrt_smul_sq (fun i j ↦ hx (i, j))
-      (fun _ _ _ h ↦ hindep.indepFun (by simpa using h))
-      fun _ ↦ integrable_of_integral_eq_one hvar] with ω hedge hbulk hiso hnorm
+    ae_all_iff.2 fun i ↦ ae_tendsto_sum_norm_inv_sqrt_smul_sq (v := fun j ↦ x (i, j))
+      (fun j ↦ hx (i, j)) (fun _ _ h ↦ hindep.indepFun (by simpa using h))
+        (integrable_of_integral_eq_one hvar)] with ω hedge hbulk hiso hnorm
   have hptop (r : ℕ) : Tendsto (fun n ↦ Fintype.card (Fin (max (p n - r) 1))) atTop atTop := by
     simpa only [Fintype.card_fin] using (hq r).atTop_of_natCast_div hy' tendsto_id
   refine ⟨hp.eventually_max_sub_one_add_eq_of_natCast_div hy', fun r t ht ↦ ?_, fun r t ht ↦ ?_,
@@ -427,6 +381,7 @@ theorem ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_sqrt_mul (hx : ∀ i
         Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)).eigenvalues₀ ⟨j, h⟩ else 0) atTop
         (𝓝 (if 1 + √(y : ℝ) < τ j then τ j * (1 + y / (τ j - 1)) else (1 + √(y : ℝ)) ^ 2)) := by
   filter_upwards [ae_isGoodArray_toComplexStarAlgHom hx hindep hvar hsub hy hp] with ω hω j
+  rw [← marchenkoPasturSpikeLimit_def]
   refine (hω.tendsto_eigenvalues₀ hτ hanti j).congr fun n ↦ dite_congr rfl (fun h ↦ ?_) fun _ ↦ rfl
   have hS := sampleCovariance_spikedCorner_toComplexStarAlgHom τ (fun ij ↦ x ij ω) (p n) n
   have hS' := hS ▸ isHermitian_sampleCovariance _
@@ -496,12 +451,14 @@ theorem ae_tendsto_norm_sq_apply_sampleCovariance_diagonal_sqrt_mul
     ae_tendsto_cfc_indicator_sampleCovariance_diagonal_sqrt_mul_apply hx hindep hvar hsub hy hp hτ]
     with ω hlam hproj j hj hsimple e he he₁ k
   obtain ⟨O, hO, hOc, hOb, hOτ, hP⟩ := exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec
-    (lam := fun i ↦ spikeLimit y (τ i)) (fun n ↦ isHermitian_sampleCovariance _)
-    (fun i _ ↦ hlam i) (fun i hi ↦ (spikeLimit_eq_edge hτ hi).le) (edge_lt_spikeLimit_iff.2 hj)
-    (fun i h ↦ hsimple i ((spikeLimit_eq_iff hj).1 h))
+    (lam := fun i ↦ marchenkoPasturSpikeLimit y (τ i)) (fun n ↦ isHermitian_sampleCovariance _)
+    (fun i _ ↦ marchenkoPasturSpikeLimit_def y (τ i) ▸ hlam i)
+    (fun i hi ↦ (spikeLimit_eq_edge hτ hi).le)
+    (one_add_sqrt_sq_lt_marchenkoPasturSpikeLimit_iff.2 hj)
+    (fun i h ↦ hsimple i ((marchenkoPasturSpikeLimit_eq_iff hj).1 h))
   have h := (RCLike.continuous_re.tendsto _).comp (hproj (τ j) hj O
-    (by simpa only [spikeLimit, hj, ↓reduceIte] using hO) hOc hOb (fun i hi hiO ↦
-      congrArg τ (hOτ i (by simpa only [spikeLimit, hi, ↓reduceIte] using hiO))) k k)
+    (marchenkoPasturSpikeLimit_of_lt hj ▸ hO) hOc hOb (fun i hi hiO ↦
+      congrArg τ (hOτ i ((marchenkoPasturSpikeLimit_of_lt hi).symm ▸ hiO))) k k)
   refine (h.congr' ((hP e he he₁).mono fun n hn ↦ ?_)).trans_eq ?_
   · by_cases hk : k < p n
     · simp only [Function.comp_apply, hn, hk, and_self, ↓reduceDIte, vecMulVec_apply, Pi.star_apply,

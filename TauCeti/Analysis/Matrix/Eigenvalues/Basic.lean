@@ -107,8 +107,9 @@ interlacing `λ_{i+r}(A) ≤ λᵢ(B)`. Consequently the numbers of eigenvalues 
 `(-∞, t]`, counted with multiplicity, differ by at most `rank (A - B)` for every `t`. Divided by
 the size, this is the uniform bound on the difference of the distribution functions of the
 empirical spectral measures that drives truncation arguments for random matrices. Along a filter, if
-the eigenvalues of `B` eventually lie below every `y > b`, and if for every `y < b` eventually more
-than `2 r` of them lie above `y`, then `λ_r(A) → b` (`Matrix.tendsto_eigenvalues₀_of_rank_sub_le`).
+the eigenvalues of `B` eventually lie below every `y > b`, if eventually `rank (A - B) ≤ d` for some
+`d ≤ r`, and if for every `y < b` eventually more than `r + d` eigenvalues of `B` lie above `y`,
+then `λ_r(A) → b` (`Matrix.tendsto_eigenvalues₀_of_rank_sub_le`).
 
 ## References
 
@@ -951,20 +952,20 @@ theorem eventually_lt_eigenvalues₀_of_rank_sub_le {d : ℕ}
     (hH k).eigenvalues₀_antitone).1 hk).trans_le
       (((hH k).eigenvalues₀_le_of_rank_sub_le (hB k) hd le_rfl).trans_eq hμk)
 
-/-- **The eigenvalues beyond the rank of a perturbation.** Let the eigenvalues of the Hermitian
-matrices `H k` eventually lie below every `y > b`, and for every `y < b` let eventually more than
-`2 r` of them be greater than `y`. If the Hermitian matrices `B k` eventually differ from `H k` by a
-matrix of rank at most `r`, then the eigenvalue `μ k` with index `r` of `B k`, in decreasing order,
-tends to `b`. Here `μ k` need only be this eigenvalue eventually. -/
-theorem tendsto_eigenvalues₀_of_rank_sub_le {b : ℝ}
+/-- **The eigenvalues beyond the rank of a perturbation.** Let `d ≤ r`. Let the eigenvalues of the
+Hermitian matrices `H k` eventually lie below every `y > b`, and for every `y < b` let eventually
+more than `r + d` of them be greater than `y`. If the Hermitian matrices `B k` eventually differ
+from `H k` by a matrix of rank at most `d`, then the eigenvalue `μ k` with index `r` of `B k`, in
+decreasing order, tends to `b`. Here `μ k` need only be this eigenvalue eventually. -/
+theorem tendsto_eigenvalues₀_of_rank_sub_le {d : ℕ} (hdr : d ≤ r) {b : ℝ}
     (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y)
-    (hbulk : ∀ y, y < b → ∀ᶠ k in l, r + r < #{j | y < (hH k).eigenvalues₀ j})
-    (hrank : ∀ᶠ k in l, (B k - H k).rank ≤ r) : Tendsto μ l (𝓝 b) := by
+    (hbulk : ∀ y, y < b → ∀ᶠ k in l, r + d < #{j | y < (hH k).eigenvalues₀ j})
+    (hrank : ∀ᶠ k in l, (B k - H k).rank ≤ d) : Tendsto μ l (𝓝 b) := by
   refine tendsto_order.2 ⟨fun a ha ↦ eventually_lt_eigenvalues₀_of_rank_sub_le hH hB hμ hrank
     (hbulk a ha), fun a ha ↦ ?_⟩
   filter_upwards [hμ, hrank, hb a ha] with k ⟨hr, hμk⟩ hd hk
   refine hμk.symm.trans_lt (((hB k).eigenvalues₀_le_of_rank_sub_le (hH k) hd
-    (i := ⟨0, r.zero_le.trans_lt hr⟩) (Nat.zero_add r).le).trans_lt ?_)
+    (i := ⟨0, r.zero_le.trans_lt hr⟩) ((Nat.zero_add d).trans_le hdr)).trans_lt ?_)
   rw [← (hH k).eigenvalues_apply_equivOfCardEq]
   exact hk _
 

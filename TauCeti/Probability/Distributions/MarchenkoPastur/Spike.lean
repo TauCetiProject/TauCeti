@@ -26,6 +26,10 @@ is then `ψ(ℓ) = ℓ (1 + y / (ℓ - 1))`; the sign of `1 + ℓ s(x)` changes 
 of the leading sample eigenvector with the spike. At the threshold `ℓ = 1 + √y` the outlier location
 is the edge and, for `y > 0`, the overlap vanishes.
 
+`TauCeti.Probability.marchenkoPasturSpikeLimit y ℓ` is the limit of the sample eigenvalue that a
+spike `ℓ` creates: `ψ(ℓ)` for `ℓ > 1 + √y`, and the edge otherwise. It is monotone in `ℓ`, and at
+`x` above the edge the sign of `1 + ℓ s(x)` is that of `x - marchenkoPasturSpikeLimit y ℓ`.
+
 The last part applies this to Hermitian matrices `H` whose largest eigenvalue tends to the edge and
 whose isotropic resolvent `uᴴ (H - x)⁻¹ u` tends to `s(x)` at real `x` above the edge: it gives the
 limits of the largest eigenvalue of `H + ℓ u uᴴ` and of the overlap of its top eigenvectors with
@@ -41,6 +45,10 @@ limits of the largest eigenvalue of `H + ℓ u uᴴ` and of the overlap of its t
   `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_pos_iff`,
   `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_neg_iff`: the limiting secular
   equation of a spike and its sign.
+* `TauCeti.Probability.marchenkoPasturSpikeLimit`: the limit of the sample eigenvalue of a spike,
+  with its monotonicity `TauCeti.Probability.monotone_marchenkoPasturSpikeLimit` and the signs
+  `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_pos_iff_spikeLimit_lt` and
+  `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_neg_iff_lt_spikeLimit`.
 * `TauCeti.Probability.marchenkoPasturCompanion_mul_one_add_div_sub_one`: the value `-ℓ⁻¹` of the
   companion transform at the outlier location.
 * `TauCeti.Probability.deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one`,
@@ -218,6 +226,96 @@ theorem one_add_mul_marchenkoPasturCompanion_neg_iff {ℓ : ℝ} (hx : (1 + √(
     · exact absurd (heq.1 h).2 hlt.ne
     · rcases hpos.1 h with h' | h' <;> linarith
 
+/-! ### The limit of the sample eigenvalue of a spike -/
+
+/-- The limit of the sample eigenvalue of a population spike `ℓ`: the outlier location
+`ℓ (1 + y / (ℓ - 1))` if `ℓ > 1 + √y`, and the upper edge `(1 + √y)²` of `MP_y` otherwise. -/
+def marchenkoPasturSpikeLimit (y : ℝ≥0) (ℓ : ℝ) : ℝ :=
+  if 1 + √(y : ℝ) < ℓ then ℓ * (1 + y / (ℓ - 1)) else (1 + √(y : ℝ)) ^ 2
+
+/-- The defining formula of `marchenkoPasturSpikeLimit`. -/
+theorem marchenkoPasturSpikeLimit_def (y : ℝ≥0) (ℓ : ℝ) : marchenkoPasturSpikeLimit y ℓ =
+    if 1 + √(y : ℝ) < ℓ then ℓ * (1 + y / (ℓ - 1)) else (1 + √(y : ℝ)) ^ 2 :=
+  (rfl)
+
+/-- Above the threshold, the limit of the sample eigenvalue is the outlier location. -/
+theorem marchenkoPasturSpikeLimit_of_lt {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < ℓ) :
+    marchenkoPasturSpikeLimit y ℓ = ℓ * (1 + y / (ℓ - 1)) :=
+  ite_eq_left hℓ
+
+/-- At or below the threshold, the limit of the sample eigenvalue is the upper edge of `MP_y`. -/
+theorem marchenkoPasturSpikeLimit_of_le {ℓ : ℝ} (hℓ : ℓ ≤ 1 + √(y : ℝ)) :
+    marchenkoPasturSpikeLimit y ℓ = (1 + √(y : ℝ)) ^ 2 :=
+  ite_eq_right hℓ.not_gt
+
+/-- A negative spike has the same limit as the spike `0`. -/
+@[simp]
+theorem marchenkoPasturSpikeLimit_max_zero (y : ℝ≥0) (ℓ : ℝ) :
+    marchenkoPasturSpikeLimit y (max ℓ 0) = marchenkoPasturSpikeLimit y ℓ := by
+  rcases le_total 0 ℓ with h | h
+  · rw [max_eq_left h]
+  · have h0 : 0 ≤ 1 + √(y : ℝ) := by positivity
+    rw [max_eq_right h, marchenkoPasturSpikeLimit_of_le h0,
+      marchenkoPasturSpikeLimit_of_le (h.trans h0)]
+
+/-- The limit of the sample eigenvalue of a spike is at least the upper edge of `MP_y`. -/
+theorem one_add_sqrt_sq_le_marchenkoPasturSpikeLimit (y : ℝ≥0) (ℓ : ℝ) :
+    (1 + √(y : ℝ)) ^ 2 ≤ marchenkoPasturSpikeLimit y ℓ := by
+  rcases lt_or_ge (1 + √(y : ℝ)) ℓ with h | h
+  · exact (one_add_sqrt_sq_lt_mul_one_add_div_sub_one h).le.trans_eq
+      (marchenkoPasturSpikeLimit_of_lt h).symm
+  · exact (marchenkoPasturSpikeLimit_of_le h).ge
+
+/-- The limit of the sample eigenvalue of a spike `ℓ` lies above the upper edge of `MP_y` exactly
+when `ℓ > 1 + √y`. -/
+theorem one_add_sqrt_sq_lt_marchenkoPasturSpikeLimit_iff {ℓ : ℝ} :
+    (1 + √(y : ℝ)) ^ 2 < marchenkoPasturSpikeLimit y ℓ ↔ 1 + √(y : ℝ) < ℓ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · by_contra! hℓ
+    exact h.ne' (marchenkoPasturSpikeLimit_of_le hℓ)
+  · exact (one_add_sqrt_sq_lt_mul_one_add_div_sub_one h).trans_eq
+      (marchenkoPasturSpikeLimit_of_lt h).symm
+
+/-- The limit of the sample eigenvalue is monotone in the spike. -/
+theorem monotone_marchenkoPasturSpikeLimit (y : ℝ≥0) : Monotone (marchenkoPasturSpikeLimit y) := by
+  intro ℓ ℓ' h
+  rcases lt_or_ge (1 + √(y : ℝ)) ℓ with hℓ | hℓ
+  · rw [marchenkoPasturSpikeLimit_of_lt hℓ, marchenkoPasturSpikeLimit_of_lt (hℓ.trans_le h)]
+    exact y.strictMonoOn_mul_one_add_div_sub_one.monotoneOn hℓ (hℓ.trans_le h) h
+  · exact (marchenkoPasturSpikeLimit_of_le hℓ).trans_le
+      (one_add_sqrt_sq_le_marchenkoPasturSpikeLimit y ℓ')
+
+/-- Above the threshold, the limit of the sample eigenvalue determines the spike. -/
+theorem marchenkoPasturSpikeLimit_eq_iff {ℓ ℓ' : ℝ} (hℓ' : 1 + √(y : ℝ) < ℓ') :
+    marchenkoPasturSpikeLimit y ℓ = marchenkoPasturSpikeLimit y ℓ' ↔ ℓ = ℓ' := by
+  refine ⟨fun h ↦ ?_, congrArg _⟩
+  have hℓ : 1 + √(y : ℝ) < ℓ := one_add_sqrt_sq_lt_marchenkoPasturSpikeLimit_iff.1
+    ((one_add_sqrt_sq_lt_marchenkoPasturSpikeLimit_iff.2 hℓ').trans_eq h.symm)
+  rw [marchenkoPasturSpikeLimit_of_lt hℓ, marchenkoPasturSpikeLimit_of_lt hℓ'] at h
+  exact y.strictMonoOn_mul_one_add_div_sub_one.injOn hℓ hℓ' h
+
+/-- Above the upper edge of `MP_y`, `1 + ℓ s(x) > 0` for the companion transform `s` exactly when
+`x` lies above the limit of the sample eigenvalue of the spike `ℓ`. -/
+theorem one_add_mul_marchenkoPasturCompanion_pos_iff_spikeLimit_lt {ℓ : ℝ}
+    (hx : (1 + √(y : ℝ)) ^ 2 < x) :
+    0 < 1 + ℓ * marchenkoPasturCompanion y x ↔ marchenkoPasturSpikeLimit y ℓ < x := by
+  rw [one_add_mul_marchenkoPasturCompanion_pos_iff hx]
+  rcases lt_or_ge (1 + √(y : ℝ)) ℓ with h | h
+  · simp only [marchenkoPasturSpikeLimit_of_lt h, h.not_ge, false_or]
+  · simp only [marchenkoPasturSpikeLimit_of_le h, h, hx, true_or]
+
+/-- Above the upper edge of `MP_y`, `1 + ℓ s(x) < 0` for the companion transform `s` exactly when
+`x` lies below the limit of the sample eigenvalue of the spike `ℓ`. -/
+theorem one_add_mul_marchenkoPasturCompanion_neg_iff_lt_spikeLimit {ℓ : ℝ}
+    (hx : (1 + √(y : ℝ)) ^ 2 < x) :
+    1 + ℓ * marchenkoPasturCompanion y x < 0 ↔ x < marchenkoPasturSpikeLimit y ℓ := by
+  rw [one_add_mul_marchenkoPasturCompanion_neg_iff hx]
+  rcases lt_or_ge (1 + √(y : ℝ)) ℓ with h | h
+  · simp only [marchenkoPasturSpikeLimit_of_lt h, h, true_and]
+  · simp only [marchenkoPasturSpikeLimit_of_le h, h.not_gt, hx.not_gt, false_and]
+
+/-! ### Values at the outlier location -/
+
 /-- For `ℓ > 1 + √y`, the companion transform of `MP_y` takes the value `-ℓ⁻¹` at the outlier
 location `ℓ (1 + y / (ℓ - 1))`. -/
 theorem marchenkoPasturCompanion_mul_one_add_div_sub_one {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < ℓ) :
@@ -307,18 +405,12 @@ theorem tendsto_iSup_eigenvalues_add_smul_vecMulVec_marchenkoPastur
     (hℓ : 0 ≤ ℓ) (hB : ∀ k, (H k + (ℓ : 𝕜) • vecMulVec (u k) (star (u k))).IsHermitian) :
     Tendsto (fun k ↦ ⨆ j, (hB k).eigenvalues j) l
       (𝓝 (if 1 + √(y : ℝ) < ℓ then ℓ * (1 + y / (ℓ - 1)) else (1 + √(y : ℝ)) ^ 2)) := by
-  have hρ : (1 + √(y : ℝ)) ^ 2 ≤
-      if 1 + √(y : ℝ) < ℓ then ℓ * (1 + y / (ℓ - 1)) else (1 + √(y : ℝ)) ^ 2 := by
-    split_ifs with hℓ1
-    exacts [(one_add_sqrt_sq_lt_mul_one_add_div_sub_one hℓ1).le, le_rfl]
-  refine tendsto_iSup_eigenvalues_add_smul_vecMulVec_of_tendsto_resolvent hH hb hiso hℓ hρ
-    (fun x hx hxρ ↦ ?_) (fun x hx ↦ ?_) hB
-  · split_ifs at hxρ with hℓ1
-    · exact (one_add_mul_marchenkoPasturCompanion_neg_iff hx).2 ⟨hℓ1, hxρ⟩
-    · exact absurd hxρ hx.le.not_gt
-  · refine (one_add_mul_marchenkoPasturCompanion_pos_iff (hρ.trans_lt hx)).2 ?_
-    split_ifs at hx with hℓ1
-    exacts [.inr hx, .inl (not_lt.1 hℓ1)]
+  have hρ := one_add_sqrt_sq_le_marchenkoPasturSpikeLimit y ℓ
+  rw [← marchenkoPasturSpikeLimit_def]
+  exact tendsto_iSup_eigenvalues_add_smul_vecMulVec_of_tendsto_resolvent hH hb hiso hℓ hρ
+    (fun x hx ↦ (one_add_mul_marchenkoPasturCompanion_neg_iff_lt_spikeLimit hx).2)
+    (fun x hx ↦ (one_add_mul_marchenkoPasturCompanion_pos_iff_spikeLimit_lt (hρ.trans_lt hx)).2 hx)
+    hB
 
 include hH in
 /-- **The overlap of an outlier eigenvector with a Marchenko–Pastur isotropic resolvent.** Under the

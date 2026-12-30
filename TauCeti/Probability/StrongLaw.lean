@@ -63,8 +63,7 @@ law then controls the averages over these corners.
 * `TauCeti.tendsto_finiteMean_ae` — the sample means of a pairwise independent, identically
   distributed, integrable sequence converge almost surely to the common mean.
 * `TauCeti.ae_tendsto_sum_norm_inv_sqrt_smul_sq` — the squared Euclidean norms of the normalized
-  initial segments `(v 0, …, v (n - 1)) / √n` converge almost surely to the second moment;
-  `TauCeti.ae_forall_tendsto_sum_norm_inv_sqrt_smul_sq` covers all rows of an array at once.
+  initial segments `(v 0, …, v (n - 1)) / √n` converge almost surely to the second moment.
 * `TauCeti.tendsto_eLpNorm_inv_smul_sum_range` — for `0 < r < ∞`, the `L^r` norms of the sample
   means of a pairwise independent, identically distributed `L^{max r 1}` sequence converge to the
   norm of the mean.
@@ -256,9 +255,9 @@ theorem ae_tendsto_sampleMean_of_iid {G : Type*} [NormedAddCommGroup G] [NormedS
   ae_tendsto_sampleMean_of_hasLaw hiid.hasLaw (fun _ _ hij ↦ hiid.iIndepFun.indepFun hij) hint
 
 /-- **The norms of normalized initial segments.** For a pairwise independent sequence `v` with
-common law `ν` on a normed space and `∫ ‖z‖² dν < ∞`, almost surely the sums of the squared norms of
-`v j / √n` over `j < n` tend to `∫ ‖z‖² dν`. -/
-theorem ae_tendsto_sum_norm_inv_sqrt_smul_sq [NormedAddCommGroup E] [NormedSpace ℝ E]
+common law `ν` on a seminormed space and `∫ ‖z‖² dν < ∞`, almost surely the sums of the squared
+norms of `v j / √n` over `j < n` tend to `∫ ‖z‖² dν`. -/
+theorem ae_tendsto_sum_norm_inv_sqrt_smul_sq [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     {μ : Measure Ω} {v : ℕ → Ω → E} {ν : Measure E} (hv : ∀ j, HasLaw (v j) ν μ)
     (hindep : Pairwise fun i j ↦ v i ⟂ᵢ[μ] v j) (hint : Integrable (fun z ↦ ‖z‖ ^ 2) ν) :
     ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ ∑ j : Fin n, ‖(√n)⁻¹ • v j ω‖ ^ 2) atTop
@@ -266,20 +265,6 @@ theorem ae_tendsto_sum_norm_inv_sqrt_smul_sq [NormedAddCommGroup E] [NormedSpace
   filter_upwards [ae_tendsto_sampleMean_of_hasLaw hv hindep hint] with ω hω
   refine hω.congr fun n ↦ ?_
   simp [norm_smul, mul_pow, Finset.mul_sum, Finset.sum_range]
-
-/-- **The norms of normalized initial segments of all rows.** For an array `x` with countably many
-rows, pairwise independent within each row, where the entries of row `i` have a common law `ν i`
-with `∫ ‖z‖² dν i < ∞`, almost surely the sums of the squared norms of `x (i, j) / √n` over `j < n`
-tend to `∫ ‖z‖² dν i` for every row `i`. -/
-theorem ae_forall_tendsto_sum_norm_inv_sqrt_smul_sq {ι : Type*} [Countable ι]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure Ω} {x : ι × ℕ → Ω → E}
-    {ν : ι → Measure E} (hx : ∀ i j, HasLaw (x (i, j)) (ν i) μ)
-    (hindep : ∀ i, Pairwise fun j k ↦ x (i, j) ⟂ᵢ[μ] x (i, k))
-    (hint : ∀ i, Integrable (fun z ↦ ‖z‖ ^ 2) (ν i)) :
-    ∀ᵐ ω ∂μ, ∀ i, Tendsto (fun n : ℕ ↦ ∑ j : Fin n, ‖(√n)⁻¹ • x (i, j) ω‖ ^ 2) atTop
-      (𝓝 (∫ z, ‖z‖ ^ 2 ∂(ν i))) :=
-  ae_all_iff.2 fun i ↦
-    ae_tendsto_sum_norm_inv_sqrt_smul_sq (v := fun j ↦ x (i, j)) (hx i) (hindep i) (hint i)
 
 /-- **The weak law of large numbers**: the sample mean `n⁻¹ ∑_{i<n} s (X i)` of an integrable
 statistic `s` of an i.i.d. sequence converges in probability to `∫ s dP`. -/

@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Analysis.Matrix.SampleCovariance.Companion
 public import TauCeti.Analysis.Matrix.SampleSecondMoment
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 
@@ -15,7 +16,8 @@ import TauCeti.Analysis.Matrix.MeasurableSpace
 
 The sample covariance map and its empirical spectral measure are measurable for the
 entrywise measurable structure, including for an empty sample. The spectral probability
-measure requires a nonempty row index.
+measure requires a nonempty row index. The companion of a corner of an infinite array is a
+measurable function of the array.
 -/
 
 public section
@@ -46,3 +48,13 @@ theorem measurable_spectralMeasure_sampleCovariance [Fintype p] [DecidableEq p] 
     (measurable_sampleCovariance.subtype_mk (h := fun X ↦ isHermitian_sampleCovariance X))
 
 end Matrix
+
+/-- The companion of the top-left `r × n` corner of an array is a measurable function of the
+array. -/
+@[fun_prop]
+theorem TauCeti.measurable_sampleCovarianceCompanion {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
+    [BorelSpace 𝕜] (r n : ℕ) :
+    Measurable fun a : ℕ × ℕ → 𝕜 ↦ sampleCovarianceCompanion a r n := by
+  refine Measurable.of_eval_matrix _ fun i j ↦ ?_
+  simp only [sampleCovarianceCompanion_apply]
+  exact Continuous.measurable (by fun_prop)
