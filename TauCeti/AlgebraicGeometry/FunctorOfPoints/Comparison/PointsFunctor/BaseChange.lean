@@ -25,8 +25,8 @@ points functor of `Y_k` over `k`.
 
 ## Main results
 
-* `CategoryTheory.Over.Hom.exists_comp_pullback_map_eq_iff`: the points of the base change that
-  factor through the base change of a morphism.
+* `CategoryTheory.Over.Hom.exists_comp_pullback_map_eq_iff_exists_comp_eq`: the points of the base
+  change that factor through the base change of a morphism.
 * `CategoryTheory.Over.Hom.isIso_pullback_map_of_bijective`: a morphism over `Spec R` that is
   bijective on points with values in `k`-algebras becomes an isomorphism after base change to `k`.
 -/
@@ -131,8 +131,8 @@ variable {R k : Type u} [CommRing R] [CommRing k] [Algebra R k]
 
 /-- A point of the base change of `Z` factors through the base change of a morphism `f : Y ⟶ Z`
 exactly when the corresponding point of `Z` factors through `f`. -/
-theorem exists_comp_pullback_map_eq_iff {Y Z : Over (Spec (CommRingCat.of R))} (f : Y ⟶ Z)
-    {A : CommAlgCat.{u} k} (z : (algSpec (.of k)).obj (op A) ⟶
+theorem exists_comp_pullback_map_eq_iff_exists_comp_eq {Y Z : Over (Spec (CommRingCat.of R))}
+    (f : Y ⟶ Z) {A : CommAlgCat.{u} k} (z : (algSpec (.of k)).obj (op A) ⟶
         ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Z)) :
     (∃ g, g ≫ (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).map f = z) ↔
       ∃ g, g ≫ f = (algebraPointsFunctorBaseChangeIso k Z).hom.app A z := by

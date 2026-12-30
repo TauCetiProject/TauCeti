@@ -146,7 +146,6 @@ noncomputable abbrev algebraPointsFunctor :
 `algebraPointsFunctor` is fully faithful, since `CommAlgCat R` is equivalent to its double
 opposite. -/
 noncomputable def fullyFaithfulAlgebraPointsFunctor : (algebraPointsFunctor R).FullyFaithful :=
-  have : (opOp (CommAlgCat.{u} R)).IsEquivalence := (opOpEquivalence _).isEquivalence_inverse
   (fullyFaithfulPointsFunctor R).comp (.ofFullyFaithful _)
 
 section OfEquiv

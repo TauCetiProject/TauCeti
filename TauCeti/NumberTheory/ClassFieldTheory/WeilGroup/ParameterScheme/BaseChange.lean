@@ -99,7 +99,8 @@ theorem exists_comp_pullback_map_ι_eq_pullbackParameterSchemePointsIso_hom_app_
           (pullbackParameterSchemePointsIso R hp hρ).hom.app A c) ↔
       (N.ofDual : Subgroup (WeilDiscretization Δ)) ≤
         CrossedCocycle.ker (α := pointsAction (baseChangeAction R ρ) A) c.val := by
-  refine (((parameterFiltration ρ hp).ι N).exists_comp_pullback_map_eq_iff _).trans ?_
+  refine (((parameterFiltration ρ hp).ι N).exists_comp_pullback_map_eq_iff_exists_comp_eq
+    _).trans ?_
   rw [algebraPointsFunctorBaseChangeIso_hom_app_pullbackParameterSchemePointsIso_hom_app]
   refine (exists_comp_ι_eq_parameterSchemePointsIso_hom_app_iff hp hρ _ N).trans ?_
   refine forall₂_congr fun x _ ↦ CrossedCocycle.mem_ker.trans <| .trans ?_
