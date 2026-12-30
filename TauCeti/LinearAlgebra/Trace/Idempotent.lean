@@ -79,8 +79,9 @@ projection `diag(1, 0)` in a basis adapted to the two.
   matrix is the rank of its range cast into the domain.
 * `Matrix.IsIdempotentElem.trace_eq_zero_iff`: over a domain of characteristic zero, an
   idempotent matrix has trace zero if and only if it is zero.
-* `Matrix.eq_one_of_sub_smul_one_mul_sub_one_eq_zero`: over a field of characteristic zero with a
-  subfield `F`, if `(A - a • 1) * (A - 1) = 0`, `A.trace ∈ F`, and `a ∉ F`, then `A = 1`.
+* `Matrix.eq_smul_one_of_sub_smul_one_mul_sub_smul_one_eq_zero`: over a field of characteristic
+  zero with a subfield `F`, if `(A - a • 1) * (A - b • 1) = 0` with `a ∉ F`, `b ∈ F`, and
+  `A.trace ∈ F`, then `A = b • 1`.
 * `TauCeti.LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one`: for an involution `σ` of a finite
   free module, `2 rank ker (1 + σ) = rank M - tr σ` in `R`, applying the above to `f = 1 + σ`,
   whose square is `2 f`.
@@ -455,17 +456,17 @@ theorem IsIdempotentElem.trace_eq_zero_iff {ι R : Type*} [Fintype ι] [CommRing
   rw [h, mulVecLin_zero]
 
 /-- Over a field `L` of characteristic zero with a subfield `F`, if a matrix `A` satisfies
-`(A - a • 1) * (A - 1) = 0` with `A.trace ∈ F` and `a ∉ F`, then `A = 1`. In other words, a matrix
-annihilated by `(X - a)(X - 1)` whose trace lies in a subfield not containing `a` must be the
-identity, so the eigenvalue `a` cannot occur. -/
-theorem eq_one_of_sub_smul_one_mul_sub_one_eq_zero {L n : Type*} [Field L] [CharZero L]
-    [Fintype n] [DecidableEq n] (F : Subfield L) {A : Matrix n n L} {a : L}
-    (ha : a ∉ F) (htr : A.trace ∈ F) (h : (A - a • 1) * (A - 1) = 0) : A = 1 := by
-  have hlin : (A.mulVecLin - a • 1) * (A.mulVecLin - (1 : L) • 1) = 0 := by
-    rw [one_smul, Module.End.mul_eq_comp, Module.End.one_eq_id, ← mulVecLin_one, ← map_smul,
+`(A - a • 1) * (A - b • 1) = 0` with `a ∉ F`, `b ∈ F`, and `A.trace ∈ F`, then `A = b • 1`.
+This is the matrix form of `LinearMap.eq_smul_one_of_sub_smul_one_mul_sub_smul_one_eq_zero`. -/
+theorem eq_smul_one_of_sub_smul_one_mul_sub_smul_one_eq_zero {L n : Type*} [Field L] [CharZero L]
+    [Fintype n] [DecidableEq n] (F : Subfield L) {A : Matrix n n L} {a b : L}
+    (ha : a ∉ F) (hb : b ∈ F) (htr : A.trace ∈ F) (h : (A - a • 1) * (A - b • 1) = 0) :
+    A = b • 1 := by
+  have hlin : (A.mulVecLin - a • 1) * (A.mulVecLin - b • 1) = 0 := by
+    rw [Module.End.mul_eq_comp, Module.End.one_eq_id, ← mulVecLin_one, ← map_smul, ← map_smul,
       ← map_sub, ← map_sub, ← mulVecLin_mul, h, mulVecLin_zero]
-  have heq := LinearMap.eq_smul_one_of_sub_smul_one_mul_sub_smul_one_eq_zero F ha F.one_mem
+  have heq := LinearMap.eq_smul_one_of_sub_smul_one_mul_sub_smul_one_eq_zero F ha hb
     (by rwa [trace_mulVecLin_eq]) hlin
-  exact mulVecLin_injective (by simpa [one_smul, mulVecLin_one, Module.End.one_eq_id] using heq)
+  exact mulVecLin_injective (by simpa [mulVecLin_one, Module.End.one_eq_id] using heq)
 
 end Matrix
