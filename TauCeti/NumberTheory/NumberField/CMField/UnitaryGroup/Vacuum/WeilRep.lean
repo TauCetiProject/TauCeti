@@ -82,7 +82,7 @@ through the component of `g` on `S ∪ conj S`; here through the cut of `g_f` al
 `New.Space.finsum_finHeisenbergOp_unit_smul` in `src/Lib/Weil/DualPair/GaloisLaw.lean` of the
 community Riemann Hypothesis repository at the same commit.
 
-`exists_dataWeilRep_ofFinite_dataVacuum_eq_sum` is adapted from
+`dataWeilRep_ofFinite_dataVacuum_eq_sum` is adapted from
 `New.Seesaw.exists_omega_vacElem_eq_sum` in `src/New/UpperBound/Seesaw/EdgePairEvaluation.lean` of
 https://github.com/lsernau/grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0,
 Copyright 2026 Anthropic, PBC).
