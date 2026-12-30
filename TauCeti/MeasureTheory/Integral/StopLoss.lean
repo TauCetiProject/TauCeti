@@ -299,7 +299,7 @@ private theorem approx_spec (hφ : ConvexOn ℝ univ φ) {p : ℕ → ℝ} (hp :
         approx φ p K y + max (tangent φ (p (K + 1)) y - tangent φ (p K) y) 0 := by
       simp only [approx, Finset.sum_range_succ, add_assoc]
     by_cases hKy : p K ≤ y
-    · rw [hstep, ih₃ hKy, add_max_sub_zero_eq_max]
+    · rw [hstep, ih₃ hKy, add_sup_sub_zero_eq_sup]
       refine ⟨fun k hk ↦ ?_, max_le (hφ.tangent_le _ y) (hφ.tangent_le _ y), fun h ↦
         max_eq_right (hφ.tangent_le_tangent_of_le (hp K.le_succ) h)⟩
       rcases (Nat.le_succ_iff.1 hk) with hk | rfl

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Group.Multiset
 public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Topology.Algebra.Ring.Real
 import TauCeti.Algebra.Order.BigOperators.Group.List
+import TauCeti.Algebra.Order.Sub.Basic
 import TauCeti.Data.Multiset.Sort
 
 /-!
@@ -161,20 +162,14 @@ private theorem rampSum_append (l₁ l₂ : List ℤ) (x : ℝ) :
     rw [List.cons_append, rampSum_cons, rampSum_cons, ih, List.length_cons, Nat.cast_succ,
       sub_sub, add_comm (1 : ℝ), add_assoc]
 
-/-- The unit ramp `max 0 (min 1 y)` on `[0, 1]` plus the ramp from `0` to `d`, shifted by one, is
-the ramp from `0` to `d + 1`. -/
-private theorem ramp_add_clamp (d : ℕ) (y : ℝ) :
-    max 0 (min 1 y) + max 0 (min (d : ℝ) (y - 1)) = max 0 (min ((d : ℝ) + 1) y) := by
-  have hd : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  simp only [max_def, min_def]
-  split_ifs <;> linarith [hd]
-
 private theorem rampSum_replicate (d : ℕ) (a : ℤ) (y : ℝ) :
     rampSum (List.replicate d a) y = a * max 0 (min (d : ℝ) y) := by
   induction d generalizing y with
   | zero => simp [rampSum_nil]
   | succ d ih =>
-    rw [List.replicate_succ, rampSum_cons, ih, ← mul_add, ramp_add_clamp, Nat.cast_succ]
+    rw [List.replicate_succ, rampSum_cons, ih, ← mul_add, Nat.cast_succ, min_comm 1 y,
+      min_comm (d : ℝ), min_comm _ y, add_comm (d : ℝ) 1,
+      TauCeti.sup_zero_inf_add zero_le_one d.cast_nonneg]
 
 private theorem rampSum_flatMap_replicate (d : ℕ) (l : List ℤ) (x : ℝ) :
     rampSum (l.flatMap (List.replicate d)) (d * x) = d * rampSum l x := by

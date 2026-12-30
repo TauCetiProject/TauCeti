@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Order.Interval.Set.ProjIcc
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.Group.Lattice
 
 /-!
 # Rescaling before the projection to `[-1, 1]`
@@ -41,7 +42,7 @@ theorem abs_projIcc_sub_projIcc_mul_le (hc : 0 ≤ c) (hc1 : c ≤ 1) (a : R) :
   rcases le_total 0 a with ha | ha
   · exact h0 ha
   · have hodd (b : R) : max (-1) (min 1 (-b)) = -max (-1) (min 1 b) := by
-      rw [max_def, max_def, min_def, min_def]; split_ifs <;> linarith
+      simpa only [min_comm] using (TauCeti.neg_sup_neg_inf zero_le_one b).symm
     have := h0 (neg_nonneg.2 ha)
     rwa [mul_neg, hodd, hodd, neg_sub_neg, abs_sub_comm] at this
 

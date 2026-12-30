@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.JohnNirenberg.HigherOscillation
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
 public import TauCeti.MeasureTheory.Integral.SharpMaximalFunction
+import TauCeti.Data.Real.Truncation
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.DistRpow
@@ -748,8 +749,8 @@ private theorem eLpNorm_smul_sub_le_of_forall_max_min {F : Type*} [NormedAddComm
   have hbsm (k : ℕ) : AEStronglyMeasurable (bs k) volume :=
     (by fun_prop : Continuous fun t : ℝ => max (-(k : ℝ)) (min k t)).comp_aestronglyMeasurable hb
   have hbs_lim (y : ι → ℝ) : Tendsto (fun k => bs k y) atTop (𝓝 (b y)) :=
-    tendsto_const_nhds.congr' ((eventually_ge_atTop ⌈|b y|⌉₊).mono fun k hk =>
-      (sup_neg_inf_eq_self_of_abs_le (Nat.ceil_le.1 hk)).symm)
+    tendsto_const_nhds.congr' ((Real.eventually_max_neg_min_eq (b y)).mono fun k hk => by
+      simp only [bs, min_comm, hk])
   -- Truncate `f` to `Sₖ ∩ {‖f‖ ≤ k}`, where the `Sₖ` are spanning sets of finite measure.
   have hfm := Lp.stronglyMeasurable f
   set fs : ℕ → (ι → ℝ) → E := fun k => (spanningSets volume k ∩ {y | ‖f y‖ ≤ k}).indicator f
