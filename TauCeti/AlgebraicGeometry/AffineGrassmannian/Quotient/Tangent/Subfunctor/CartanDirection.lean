@@ -199,9 +199,9 @@ theorem cartanCurveTangentSpan_le_adTangentValuedIn :
 @[simp]
 theorem cartanCurveTangentSpan_self : T.cartanCurveTangentSpan b μ μ = ⊥ := by
   refine eq_bot_iff.mpr (cartanCurveTangentSpan_le_iff.mpr fun i hi n hn hn' ↦ ?_)
-  have hneg : P.reflectionPerm i i ∈ negRoots P.flip b.flip :=
-    (reflectionPerm_self_mem_negRoots_iff_mem_posRoots P.flip b.flip i).mpr
-      (support_subset_posRoots P.flip b.flip hi)
+  have hneg : P.reflectionPerm i i ∈ negRoots P.flip b.flip := by
+    rw [← flip_reflectionPerm, reflectionPerm_self_mem_negRoots_iff_mem_posRoots]
+    exact support_subset_posRoots P.flip b.flip (by rwa [Base.flip_support])
   rw [saturatedStringLength_self_of_mem_negRoots hneg] at hn'
   omega
 
@@ -211,7 +211,7 @@ theorem cartanCurveTangentSpan_eq_bot_of_notMem_saturatedSet
     (hy : y ∈ dominantChamber P.flip b.flip) (h : y ∉ P.flip.saturatedSet b.flip μ) :
     T.cartanCurveTangentSpan b μ y = ⊥ := by
   refine eq_bot_iff.mpr (cartanCurveTangentSpan_le_iff.mpr fun i hi n hn hn' ↦ absurd ?_ h)
-  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le ((mem_dominantChamber _ _ _).mp hy i hi)
+  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le ((mem_dominantChamber_flip_iff P b y).mp hy i hi)
   exact mem_saturatedSet_of_saturatedStringLength_ne_zero (i := P.reflectionPerm i i) (m := m)
     (by simpa using hm) (by omega)
 
@@ -228,8 +228,10 @@ theorem cartanCurveTangentSpan_zsmul_coroot {i : ι} (hb : b.support = {i}) (l :
   have hk {n : ℕ} (hn : 1 ≤ n) : n ≤ P.flip.saturatedStringLength b.flip (m • P.coroot i)
       (l • P.coroot i) (P.reflectionPerm i i) ↔ (n : ℤ) ≤ m - l := by
     have h : P.flip.saturatedStringLength b.flip (m • P.coroot i) (l • P.coroot i)
-        (P.reflectionPerm i i) = (m - l).toNat :=
-      saturatedStringLength_zsmul_root_reflectionPerm_self (P := P.flip) hb l hm
+        (P.reflectionPerm i i) = (m - l).toNat := by
+      simpa only [flip_root, flip_reflectionPerm] using
+        saturatedStringLength_zsmul_root_reflectionPerm_self (b := b.flip)
+          (by rwa [Base.flip_support]) l hm
     omega
   refine le_antisymm (cartanCurveTangentSpan_le_iff.mpr fun j hj n hn hn' ↦ ?_)
     (Submodule.span_le.mpr ?_)
@@ -262,11 +264,12 @@ theorem cartanCurveTangentSpan_le_loopGrassmannianCurveTangentSpan
       (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) := by
   by_cases hmem : y ∈ P.flip.saturatedSet b.flip μ
   · refine cartanCurveTangentSpan_le_iff.mpr fun i hi n _ hn ↦ ?_
-    have hy : 0 ≤ P.toLinearMap (P.root i) y := (mem_dominantChamber _ _ _).mp hy i hi
+    have hy : 0 ≤ P.toLinearMap (P.root i) y := (mem_dominantChamber_flip_iff P b y).mp hy i hi
     -- The two string lengths differ by `⟨α_i, y⟩`.
     have hk : (P.flip.saturatedStringLength b.flip μ y i : ℤ) = P.toLinearMap (P.root i) y +
-        P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i) :=
-      saturatedStringLength_eq_add_reflectionPerm_self hmem Int.cast_id.symm
+        P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i) := by
+      simpa only [flip_reflectionPerm] using
+        saturatedStringLength_eq_add_reflectionPerm_self hmem (by simp)
     exact D.single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_of_nonneg (hZ i hi) hy
       (hcurve i hi _ (by omega)) (hcurve' i hi _ (by omega)) 1
   · rw [cartanCurveTangentSpan_eq_bot_of_notMem_saturatedSet hy hmem]

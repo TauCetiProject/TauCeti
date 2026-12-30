@@ -192,8 +192,9 @@ theorem single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_schube
         (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) := by
   -- The two string lengths differ by `⟨α_i, y⟩`.
   have hk : (P.flip.saturatedStringLength b.flip μ y i : ℤ) = P.toLinearMap (P.root i) y +
-      P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i) :=
-    saturatedStringLength_eq_add_reflectionPerm_self hy Int.cast_id.symm
+      P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i) := by
+    simpa only [flip_reflectionPerm] using
+      saturatedStringLength_eq_add_reflectionPerm_self hy (by simp)
   exact D.single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan
     (T.isConstantLoopStable_schubertSubfunctor b μ _)
     (T.isConstantLoopStable_schubertSubfunctor b μ _)
