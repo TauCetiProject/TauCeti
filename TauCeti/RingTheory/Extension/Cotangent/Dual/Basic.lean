@@ -237,7 +237,8 @@ theorem toHom_bijective [Module.Finite S P.Cotangent] [Projective S P.Cotangent]
     [Projective S P.CotangentSpace] : Function.Bijective (toHom T N P) := by
   let e := equivKerLTensor T N P ≪≫ₗ LinearMap.kerEquivOfComp
     (g := P.cotangentComplex.rTensor N) (_root_.TensorProduct.comm S N P.Cotangent)
-    (_root_.TensorProduct.comm S N P.CotangentSpace) (by ext; simp)
+    (_root_.TensorProduct.comm S N P.CotangentSpace)
+    (LinearMap.rTensor_comp_comm P.cotangentComplex).symm
   have he (x : P.coeffH1Cotangent T N) :
       (e x : P.Cotangent ⊗[S] N) = _root_.TensorProduct.comm S N P.Cotangent x.val := by
     simp [e]

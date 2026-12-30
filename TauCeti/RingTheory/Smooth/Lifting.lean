@@ -261,10 +261,7 @@ theorem Extension.exists_hom_isStandardSmooth {R S T : Type*} [CommRing R] [Comm
   have hcomm (p : P.Ring) :
       e (g (algebraMap P.Ring A p)) = algebraMap S T (algebraMap P.Ring S p) := by
     rw [g.commutes, IsScalarTower.algebraMap_apply P.Ring S, e.commutes]
-  let φ : A →ₐ[R] T :=
-    { (e : S ⊗[P.Ring] A →+* T).comp (g : A →+* S ⊗[P.Ring] A) with
-      commutes' r := (hcomm _).trans <| by
-        rw [← IsScalarTower.algebraMap_apply R P.Ring S, ← IsScalarTower.algebraMap_apply R S T] }
+  let φ : A →ₐ[R] T := (e.toAlgHom.restrictScalars R).comp (g.restrictScalars R)
   let E : Extension.{w} R T := .ofSurjective φ (e.surjective.comp hg)
   let f : P.Hom E := .ofAlgHom (IsScalarTower.toAlgHom R P.Ring A) (AlgHom.ext hcomm)
   -- By definition, `E.Ring` is `A`, and the map of rings underlying `f` is `algebraMap P.Ring A`.

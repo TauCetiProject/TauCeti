@@ -363,7 +363,8 @@ theorem map_id (P : Extension.{w} R S) :
 /-- The first homology with coefficients in `S` is Mathlib's `Algebra.Extension.H1Cotangent`. -/
 def equivH1Cotangent (P : Extension.{w} R S) : P.coeffH1Cotangent S S ≃ₗ[S] P.H1Cotangent :=
   LinearMap.kerEquivOfComp (_root_.TensorProduct.lid S P.Cotangent)
-    (_root_.TensorProduct.lid S P.CotangentSpace) (by ext; simp)
+    (_root_.TensorProduct.lid S P.CotangentSpace)
+    (LinearMap.ext (LinearMap.lid_lTensor_apply P.cotangentComplex))
 
 @[simp]
 theorem val_equivH1Cotangent (P : Extension.{w} R S) (x : P.coeffH1Cotangent S S) :
