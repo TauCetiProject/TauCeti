@@ -32,6 +32,7 @@ and where a derivative does not exist, Mathlib's convention gives the value `0`.
 * `TauCeti.timeDeriv_comp_const_add`, `TauCeti.waveOp_comp_const_add`: both operators commute
   with translation in time, `u ↦ (t ↦ u (a + t))`.
 * `TauCeti.waveOp_comp_neg`: the wave operator commutes with time reversal, `u ↦ (t ↦ u (-t))`.
+* `TauCeti.dAlembertian_comp_neg_fst`: the d'Alembertian commutes with `(t, x) ↦ (-t, x)`.
 * `TauCeti.dAlembertian_eq_sub_sum`: for a function `φ` on `ℝ × E` of class `C²` at `p`, the
   d'Alembertian at `p` is `∂²φ((1, 0), (1, 0)) - ∑ᵢ ∂²φ((0, bᵢ), (0, bᵢ))` in any orthonormal basis
   `b` of `E`.
@@ -117,6 +118,15 @@ def dAlembertian (φ : ℝ × E → F) : ℝ × E → F :=
 theorem dAlembertian_apply (φ : ℝ × E → F) (p : ℝ × E) :
     dAlembertian φ p = waveOp (Function.curry φ) p.1 p.2 :=
   (rfl)
+
+/-- The d'Alembertian commutes with the time reversal `(t, x) ↦ (-t, x)`. -/
+@[simp]
+theorem dAlembertian_comp_neg_fst (φ : ℝ × E → F) (p : ℝ × E) :
+    dAlembertian (fun q ↦ φ (-q.1, q.2)) p = dAlembertian φ (-p.1, p.2) := by
+  have h : Function.curry (fun q : ℝ × E ↦ φ (-q.1, q.2)) = fun s ↦ Function.curry φ (-s) := by
+    funext s x
+    simp only [Function.curry_apply]
+  rw [dAlembertian_apply, dAlembertian_apply, h, waveOp_comp_neg]
 
 /-- For a function `φ` on `ℝ × E` of class `C²` at `p`, the d'Alembertian `□φ` at `p` is
 `∂²φ((1, 0), (1, 0)) - ∑ᵢ ∂²φ((0, bᵢ), (0, bᵢ))` for any orthonormal basis `b` of `E`, with `∂²φ`
