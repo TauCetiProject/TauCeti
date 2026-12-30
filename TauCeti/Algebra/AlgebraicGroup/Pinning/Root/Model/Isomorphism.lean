@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.TorusEmbedding
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.PinnedAction
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.TorusEmbedding
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
 public import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 

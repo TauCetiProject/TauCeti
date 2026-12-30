@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.LinearAlgebra.RootSystem.Positive
@@ -21,16 +22,27 @@ generates the root space of the root `α_i`.
 
 This file reads off the positive and the simple roots of `T` relative to `B` from the root vectors.
 The positive roots are the `α_i` with `X_i ∈ Lie B`. If these are the positive roots of a base `b`
-of `P`, then the simple roots are the members of `b`. So suppose that `G` is reductive, that `B` is
-a Borel subgroup containing `T`, and that `X_i ∈ Lie B` exactly when `α_i` is positive for `b`. Then
-`T`, `B` and the root vectors of the members of `b` form a pinning of `G`.
+of `P`, then the simple roots are the members of `b`.
+
+Suppose that `G` is smooth and reductive and that `B` is a Borel subgroup containing `T`. The simple
+roots of `(T, B)` are roots of `P`, and the differential of `x_i` trivializes the root space of
+`α_i`. So `T`, `B` and the root vectors of the simple roots form a pinning of `G`. If the positive
+roots are those of a base `b`, then its root vectors are the `X_i` for the members of `b`.
+
+This works over any connected base, for instance over `ℤ`, and it commutes with base change to every
+ring with connected spectrum: the base change of the pinning given by the root groups is the pinning
+given by the base-changed root groups. For a field of characteristic zero, where all root spaces are
+known to be lines, `TauCeti.SplitMaximalTorus.pinningOfRootVector` constructs pinnings from root
+vectors alone.
 
 ## Main definitions
 
 * `TauCeti.SplitMaximalTorus.RootGroups.simpleRootEquiv`: the members of the base `b` as the simple
   roots of `T` relative to `B`.
-* `TauCeti.SplitMaximalTorus.RootGroups.pinning`: the pinning of a system of root groups, a base and
-  a Borel subgroup.
+* `TauCeti.SplitMaximalTorus.RootGroups.pinning`: the pinning given by a system of root groups and a
+  Borel subgroup containing the torus.
+* `TauCeti.SplitMaximalTorus.RootGroups.pinningSimpleRootEquiv`: the members of the base `b` as the
+  simple roots of the pinning.
 
 ## Main results
 
@@ -40,14 +52,19 @@ a Borel subgroup containing `T`, and that `X_i ∈ Lie B` exactly when `α_i` is
   the simple root spaces in the pinning.
 * `TauCeti.SplitMaximalTorus.RootGroups.pinning_rootVector`: the root vectors of the pinning are
   those of the system of root groups.
+* `TauCeti.SplitMaximalTorus.RootGroups.baseChange_pinning`: the pinning commutes with base change.
 
 ## References
 
-* B. Conrad, *Reductive Group Schemes* (2014), §5.1.
+* M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXIII, Définition 1.1.
+* B. Conrad, *Reductive Group Schemes* (2014), §5.1 and Definition 6.1.1.
 * J. S. Milne, *Algebraic Groups* (2017), §21.1 (positive and simple roots).
 -/
 
 public section
+
+open CategoryTheory
+open scoped TensorProduct
 
 universe u v w
 
@@ -78,6 +95,13 @@ theorem exists_root_eq_of_isPositiveRoot {B} {α : ULift.{u} (Fin r) →₀ ℤ}
     (h : T.IsPositiveRoot B α) : ∃ i, P.root i = α := by
   obtain ⟨i, hi⟩ := D.nontrivialAdjointWeights_subset_range_root ((T.isPositiveRoot_iff B α).mp h).1
   exact ⟨i, Multiplicative.ofAdd.injective hi⟩
+
+include D in
+/-- If `T` has a system of root groups for the root datum `P`, then every simple root for a closed
+subgroup is a root of `P`. -/
+theorem exists_root_eq_of_isSimpleRoot {B} {α : ULift.{u} (Fin r) →₀ ℤ}
+    (hα : T.IsSimpleRoot B α) : ∃ i, P.root i = α :=
+  D.exists_root_eq_of_isPositiveRoot hα.isPositiveRoot
 
 /-- **The positive roots relative to `B`** are the roots `α_i` of `P` with `X_i ∈ Lie B`. -/
 theorem isPositiveRoot_iff_exists_root [Nontrivial R] (α : ULift.{u} (Fin r) →₀ ℤ) :
@@ -119,7 +143,7 @@ theorem isSimpleRoot_iff_exists_root (α : ULift.{u} (Fin r) →₀ ℤ) :
     T.IsSimpleRoot B α ↔ ∃ i ∈ b.support, P.root i = α := by
   constructor
   · intro h
-    obtain ⟨i, rfl⟩ := D.exists_root_eq_of_isPositiveRoot ((T.isSimpleRoot_iff B α).mp h).1
+    obtain ⟨i, rfl⟩ := D.exists_root_eq_of_isSimpleRoot h
     exact ⟨i, (D.isSimpleRoot_root_iff hB i).mp h, rfl⟩
   · rintro ⟨i, hi, rfl⟩
     exact (D.isSimpleRoot_root_iff hB i).mpr hi
@@ -149,81 +173,122 @@ end Positive
 
 section Pinning
 
-variable [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum R)]
-  (D : T.RootGroups P) {B : HopfIdeal R H} {b : P.Base}
+variable [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum R)] (D : T.RootGroups P)
   (hG : reductiveCommHopfAlgPropertyOver R (FiniteTypeCommHopfAlgCat.of R H))
-  (hBorel : B.IsBorelOver R H) (hT : B ≤ T.definingIdeal)
-  (hB : ∀ i, D.rootVector i ∈ B.lieSubalgebra ↔ b.IsPos i)
+  {B : HopfIdeal R H} (hB : B.IsBorelOver R H) (hBT : B ≤ T.definingIdeal)
 
-/-- **The pinning of a system of root groups.** Let `B` be a Borel subgroup of a reductive group `G`
-which contains the split maximal torus `T`, and let `x_i` be a system of root groups such that the
-`α_i` with `X_i ∈ Lie B` are the positive roots of a base `b`. The pinning consists of `T`, `B` and
-the root vectors `X_i` of the members of `b`. -/
+/-- **The pinning given by a system of root groups.** Let `T` be a split maximal torus of a smooth
+reductive group over a base with connected spectrum, with root groups `x_i`, and let `B` be a Borel
+subgroup containing `T`. The pinning has torus `T` and Borel subgroup `B`, and the root space of a
+simple root `α_i` is trivialized by the differential of `x_i`. -/
 noncomputable def pinning : Pinning R H r where
   reductive := hG
   torus := T
   borel := B
-  isBorel := hBorel
-  borel_le_torus := hT
+  isBorel := hB
+  borel_le_torus := hBT
   rootSpaceEquiv α :=
-    (D.rootSpaceEquiv ((D.simpleRootEquiv hB).symm α)).trans
-      (LinearEquiv.ofEq _ _ (by rw [D.root_simpleRootEquiv_symm hB]))
+    have h := D.exists_root_eq_of_isSimpleRoot α.property
+    D.rootSpaceEquiv h.choose ≪≫ₗ LinearEquiv.ofEq _ _
+      (congrArg (fun β ↦ Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd β))
+        h.choose_spec)
 
-/-- The torus of the pinning is the given one. -/
+/-- The torus of the pinning given by a system of root groups. -/
 @[simp]
-theorem pinning_torus : (D.pinning hG hBorel hT hB).torus = T :=
+theorem pinning_torus : (D.pinning hG hB hBT).torus = T :=
   (rfl)
 
-/-- The Borel subgroup of the pinning is the given one. -/
+/-- The Borel subgroup of the pinning given by a system of root groups. -/
 @[simp]
-theorem pinning_borel : (D.pinning hG hBorel hT hB).borel = B :=
+theorem pinning_borel : (D.pinning hG hB hBT).borel = B :=
   (rfl)
+
+/-- The trivialization of the root space of a simple root `α_i` is the differential of `x_i`. The
+attribute is `simp↓` so that `simp` applies it before it rewrites the torus of the pinning in the
+type of the left side. -/
+@[simp↓]
+theorem coe_pinning_rootSpaceEquiv_apply (i : ι)
+    (hi : (D.pinning hG hB hBT).torus.IsSimpleRoot (D.pinning hG hB hBT).borel (P.root i))
+    (c : R) :
+    ((D.pinning hG hB hBT).rootSpaceEquiv ⟨P.root i, hi⟩ c :
+        Module.Dual R (Bialgebra.CotangentSpace R H)) = D.rootSpaceEquiv i c := by
+  have h := D.exists_root_eq_of_isSimpleRoot hi
+  have hchoose : h.choose = i := P.root.injective h.choose_spec
+  -- By definition the left side is the trivialization by the root group of index `h.choose`, read
+  -- in the root space of `P.root i`.
+  calc _ = (D.rootSpaceEquiv h.choose c : Module.Dual R (Bialgebra.CotangentSpace R H)) :=
+        LinearEquiv.coe_ofEq_apply (congrArg (fun β ↦ Derivation.adjointWeightSpace
+          T.coordinateMap.hom (.ofAdd β)) h.choose_spec) _
+    _ = _ := by rw [hchoose]
+
+section Base
+
+variable {b : P.Base} (hb : ∀ i, D.rootVector i ∈ B.lieSubalgebra ↔ b.IsPos i)
 
 /-- The members of the base `b` as the simple roots of the pinning. This is `simpleRootEquiv`, with
 the torus and the Borel subgroup those of the pinning. -/
 noncomputable def pinningSimpleRootEquiv :
-    b.support ≃ {α // (D.pinning hG hBorel hT hB).torus.IsSimpleRoot
-      (D.pinning hG hBorel hT hB).borel α} :=
-  D.simpleRootEquiv hB
+    b.support ≃ {α // (D.pinning hG hB hBT).torus.IsSimpleRoot
+      (D.pinning hG hB hBT).borel α} :=
+  D.simpleRootEquiv hb
 
 /-- The simple root of the pinning for a member of the base is the root itself. -/
 @[simp]
 theorem coe_pinningSimpleRootEquiv_apply (i : b.support) :
-    (D.pinningSimpleRootEquiv hG hBorel hT hB i : ULift.{u} (Fin r) →₀ ℤ) = P.root i :=
+    (D.pinningSimpleRootEquiv hG hB hBT hb i : ULift.{u} (Fin r) →₀ ℤ) = P.root i :=
   (rfl)
 
 /-- The root of the member of the base which gives a simple root of the pinning is that simple
 root. -/
 @[simp]
 theorem root_pinningSimpleRootEquiv_symm
-    (α : {α // (D.pinning hG hBorel hT hB).torus.IsSimpleRoot
-      (D.pinning hG hBorel hT hB).borel α}) :
-    P.root ((D.pinningSimpleRootEquiv hG hBorel hT hB).symm α) = α :=
-  D.root_simpleRootEquiv_symm hB α
+    (α : {α // (D.pinning hG hB hBT).torus.IsSimpleRoot
+      (D.pinning hG hB hBT).borel α}) :
+    P.root ((D.pinningSimpleRootEquiv hG hB hBT hb).symm α) = α :=
+  D.root_simpleRootEquiv_symm hb α
 
-/-- The trivialization of the root space of a simple root in the pinning sends `c` to `c X_i`, where
-`α_i` is that simple root. The
-attribute is `simp↓` so that `simp` applies it before it rewrites the torus of the pinning in the
-type of the left side. -/
-@[simp↓]
-theorem coe_pinning_rootSpaceEquiv_apply
-    (α : {α // (D.pinning hG hBorel hT hB).torus.IsSimpleRoot
-      (D.pinning hG hBorel hT hB).borel α}) (c : R) :
-    ((D.pinning hG hBorel hT hB).rootSpaceEquiv α c :
+/-- If the positive roots are those of the base `b`, then the trivialization of the root space of a
+simple root in the pinning sends `c` to `c X_i`, where `α_i` is the member of `b` which gives that
+simple root. -/
+theorem coe_pinning_rootSpaceEquiv_apply_eq_smul
+    (α : {α // (D.pinning hG hB hBT).torus.IsSimpleRoot
+      (D.pinning hG hB hBT).borel α}) (c : R) :
+    ((D.pinning hG hB hBT).rootSpaceEquiv α c :
         Module.Dual R (Bialgebra.CotangentSpace R H)) =
       c • Derivation.cotangentLinearEquiv.symm
-        (D.rootVector ((D.pinningSimpleRootEquiv hG hBorel hT hB).symm α)) :=
-  -- The trivialization in the pinning is `rootSpaceEquiv`, followed by an equality of submodules.
-  (LinearEquiv.coe_ofEq_apply (congrArg
-    (fun γ ↦ Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd γ))
-    (D.root_simpleRootEquiv_symm hB α)) _).trans (D.coe_rootSpaceEquiv_apply _ c)
+        (D.rootVector ((D.pinningSimpleRootEquiv hG hB hBT hb).symm α)) := by
+  obtain ⟨i, rfl⟩ := (D.pinningSimpleRootEquiv hG hB hBT hb).surjective α
+  rw [Equiv.symm_apply_apply]
+  -- By definition `pinningSimpleRootEquiv` sends `i` to the simple root `P.root i`.
+  exact (D.coe_pinning_rootSpaceEquiv_apply hG hB hBT i _ c).trans (D.coe_rootSpaceEquiv_apply i c)
 
 /-- **The root vectors of the pinning are those of the root groups.** -/
 @[simp↓]
 theorem pinning_rootVector (i : b.support) :
-    (D.pinning hG hBorel hT hB).rootVector (D.pinningSimpleRootEquiv hG hBorel hT hB i) =
+    (D.pinning hG hB hBT).rootVector (D.pinningSimpleRootEquiv hG hB hBT hb i) =
       Derivation.cotangentLinearEquiv.symm (D.rootVector i) := by
-  rw [Pinning.rootVector_def, coe_pinning_rootSpaceEquiv_apply, one_smul, Equiv.symm_apply_apply]
+  rw [Pinning.rootVector_def, D.coe_pinning_rootSpaceEquiv_apply_eq_smul hG hB hBT hb,
+    one_smul, Equiv.symm_apply_apply]
+
+end Base
+
+/-- **The pinning given by root groups commutes with base change** along any map `R → S` to a ring
+with connected spectrum: the base change of the pinning given by the `x_i` is the pinning given by
+the base changes of the `x_i`. -/
+theorem baseChange_pinning (S : Type u) [CommRing S] [Algebra R S]
+    [ConnectedSpace (PrimeSpectrum S)] :
+    (D.pinning hG hB hBT).baseChange S =
+      (D.baseChange S).pinning (hG.baseChange S) (hB.baseChange S)
+        (by
+          rw [definingIdeal_baseChange]
+          exact CommHopfAlgCat.baseChangeHopfIdeal_mono hBT) := by
+  refine Pinning.ext_rootVector ?_ ?_ fun α hα hα' ↦ ?_
+  · rw [Pinning.baseChange_torus, pinning_torus, pinning_torus]
+  · rw [Pinning.baseChange_borel, pinning_borel, pinning_borel]
+  · obtain ⟨i, rfl⟩ := (D.baseChange S).exists_root_eq_of_isSimpleRoot hα'
+    rw [Pinning.baseChange_rootVector, Pinning.rootVector_def, Pinning.rootVector_def,
+      coe_pinning_rootSpaceEquiv_apply, coe_pinning_rootSpaceEquiv_apply,
+      coe_baseChange_rootSpaceEquiv_apply]
 
 end Pinning
 
