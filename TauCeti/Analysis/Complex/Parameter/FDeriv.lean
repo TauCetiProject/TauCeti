@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.Analysis.Calculus.FDeriv.LieDeriv
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import TauCeti.Analysis.Complex.Parameter.IteratedDeriv
-import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
 
 /-!
 # Derivatives of holomorphic maps along vector fields
@@ -17,16 +19,9 @@ import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
 Let `g : E → F` be a holomorphic map on an open subset of a complex normed space `E`, possibly of
 infinite dimension, with values in a complex normed space.
 
-## Main results
-
-* `TauCeti.norm_fderiv_le_div_of_forall_mem_ball_norm_le`: **Cauchy's estimate**
-  `‖fderiv ℂ g c‖ ≤ C / r` if `‖g‖ ≤ C` on the ball of radius `r` about `c`. The Schwarz lemma
-  (`Complex.norm_fderiv_le_div_of_mapsTo_ball`) bounds the derivative by the oscillation
-  `sup ‖g - g c‖ / r` instead, which gives `2 * C / r` under the present hypothesis.
-* `DifferentiableOn.lieDeriv`: the Lie derivative `y ↦ g' y (u y)` of `g` along a holomorphic vector
-  field `u` is holomorphic, if `F` is complete.
-
-Both follow from the case of one complex variable, on the lines `z ↦ y + z • v`.
+`DifferentiableOn.lieDeriv` shows the Lie derivative `y ↦ g' y (u y)` of `g` along a holomorphic
+vector field `u` is holomorphic if `F` is complete. The proof reduces to one complex variable
+along the lines `z ↦ y + z • u y`.
 -/
 
 public section
@@ -37,37 +32,6 @@ namespace TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F]
   [NormedSpace ℂ F]
-
-/-- **Cauchy's estimate for the Fréchet derivative.** If `g` is complex differentiable on the ball
-of radius `r > 0` about `c` and bounded by `C` there, then `‖fderiv ℂ g c‖ ≤ C / r`. -/
-theorem norm_fderiv_le_div_of_forall_mem_ball_norm_le {g : E → F} {c : E} {r C : ℝ} (hr : 0 < r)
-    (hg : DifferentiableOn ℂ g (ball c r)) (hC : ∀ y ∈ ball c r, ‖g y‖ ≤ C) :
-    ‖fderiv ℂ g c‖ ≤ C / r := by
-  have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC c (mem_ball_self hr))
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  have hv' : 0 < ‖v‖ := norm_pos_iff.2 hv
-  -- Cauchy's estimate on the disc of radius `r / ‖v‖` of the complex line through `c` along `v`.
-  have hmaps : MapsTo (fun z : ℂ ↦ c + z • v) (ball 0 (r / ‖v‖)) (ball c r) := fun z hz ↦ by
-    rw [mem_ball_zero_iff, lt_div_iff₀ hv'] at hz
-    simpa [norm_smul] using hz
-  have hline : HasDerivAt (fun z : ℂ ↦ c + z • v) v 0 := by
-    simpa using ((hasDerivAt_id (0 : ℂ)).smul_const v).const_add c
-  -- The values are taken in the completion of `F`, where Cauchy's integral formula holds.
-  let ι : F →L[ℂ] UniformSpace.Completion F := UniformSpace.Completion.toComplL
-  have hι (w : F) : ‖ι w‖ = ‖w‖ := UniformSpace.Completion.norm_coe w
-  have hderiv : HasDerivAt (fun z : ℂ ↦ ι (g (c + z • v))) (ι (fderiv ℂ g c v)) 0 := by
-    refine ι.hasFDerivAt.comp_hasDerivAt (0 : ℂ) (HasFDerivAt.comp_hasDerivAt (0 : ℂ) ?_ hline)
-    simpa using (hg.differentiableAt (ball_mem_nhds c hr)).hasFDerivAt
-  have hdiff := ι.differentiable.comp_differentiableOn (hg.comp (by fun_prop) hmaps)
-  have h := hdiff.norm_iteratedDeriv_le_of_forall_mem_ball_norm_le
-    (div_pos hr hv') (fun z hz ↦ (hι _).trans_le (hC _ (hmaps hz))) 1
-  rw [iteratedDeriv_one] at h
-  replace h := hderiv.deriv ▸ h
-  rw [hι] at h
-  refine h.trans_eq ?_
-  simp [field]
 
 /-- The derivative `y ↦ g' y (u y)` of a holomorphic map `g` along a holomorphic vector field `u` is
 holomorphic, for `g` with values in a Banach space. The domain may be infinite dimensional. -/

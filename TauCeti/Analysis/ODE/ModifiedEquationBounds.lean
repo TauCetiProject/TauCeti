@@ -9,6 +9,7 @@ public import TauCeti.Analysis.ODE.ModifiedEquation
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Complex.Parameter.FDeriv
+import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Combinatorics.Enumerative.Composition.ExpSum
 
 /-!
@@ -91,8 +92,8 @@ private theorem modMajorant_nonneg {a : ℕ → ℝ} {J : ℕ} (ha : ∀ j ∈ F
     refine fun j hj ↦ add_nonneg (ha j hj) (Finset.sum_nonneg fun c _ ↦
       mul_nonneg (by positivity) (List.prod_nonneg fun t ht ↦ ?_))
     obtain ⟨i, hi, rfl⟩ := List.mem_map.1 ht
-    exact ih i (Finset.mem_Icc.2 ⟨c.one_le_blocks hi, ((List.single_le_sum (by simp) i hi).trans_eq
-      c.blocks_sum).trans (Finset.mem_Icc.1 hj).2⟩)
+    exact ih i (Finset.mem_Icc.2
+      ⟨c.one_le_blocks hi, (c.blocks_le hi).trans (Finset.mem_Icc.1 hj).2⟩)
 
 /-- If `∑ a j x ^ j ≤ 2 log 2 - 1` then the partial sums of the majorants stay at most `log 2`,
 since `t = log 2` solves `t = (2 log 2 - 1) + (exp t - 1 - t)`. -/
@@ -165,8 +166,8 @@ theorem norm_lieWord_le {F : ℕ → E → E} {β : ℕ → ℝ} {y₀ : E} {R �
         exact ⟨mem_ball.2 (by nlinarith), mem_closedBall.2 (by nlinarith)⟩
       have hd' : ∀ i ∈ k' :: l, DifferentiableOn ℂ (F i) (ball y₀ R) :=
         fun i hi ↦ hd i (List.mem_cons_of_mem k hi)
-      have h₁ := norm_fderiv_le_div_of_forall_mem_ball_norm_le hδ
-        ((differentiableOn_lieWord isOpen_ball hd').mono fun z hz ↦ (hsub hz).1)
+      have h₁ := norm_fderiv_le_of_forall_mem_ball_norm_le
+        ((differentiableOn_lieWord isOpen_ball hd').mono fun z hz ↦ (hsub hz).1) hδ
         fun z hz ↦ ih (fun i hi ↦ hpos i (List.mem_cons_of_mem k hi)) hd'
           (fun i hi ↦ hF i (List.mem_cons_of_mem k hi)) z (hsub hz)
       rw [mul_div_cancel_left₀ _ hδ.ne'] at h₁
