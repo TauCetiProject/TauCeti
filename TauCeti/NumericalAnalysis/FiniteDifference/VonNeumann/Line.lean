@@ -15,7 +15,6 @@ import Mathlib.Analysis.CStarAlgebra.Spectrum
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.Analysis.Normed.Lp.Reindex
 
 /-!
 # Von Neumann's criterion on `ℓ²(ℤ)`
@@ -63,13 +62,6 @@ open MeasureTheory Real
 open scoped ENNReal
 
 namespace TauCeti
-
-/-- A finite stencil preserves `ℓᵖ` membership for every exponent. -/
-theorem memℓp_linearScheme {R : Type*} [NormedRing R] {p : ℝ≥0∞}
-    (c : ℤ →₀ R) {v : ℤ → R} (hv : Memℓp v p) : Memℓp (linearScheme c v) p := by
-  rw [show linearScheme c v = _ from funext (linearScheme_def c v)]
-  exact Memℓp.finsetSum c.support (f := fun k j => c k * v (j + k))
-    fun k _ => (hv.comp_injective (add_left_injective k)).const_mul (c k)
 
 /-! ### The symbol on the circle -/
 
