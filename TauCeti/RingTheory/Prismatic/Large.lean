@@ -101,15 +101,15 @@ theorem IsLarge.of_surjective_modP (h : IsLarge p R S) (g : ModP S p →ₐ[R] M
 /-- Every quotient of a large algebra is large. -/
 theorem IsLarge.of_surjective (h : IsLarge p R S) (f : S →ₐ[R] T) (hf : Function.Surjective f) :
     IsLarge p R T :=
-  h.of_surjective_modP (Ideal.quotientMapₐ _ f (Ideal.map_le_iff_le_comap.mp (by simp)))
-    (Ideal.quotientMap_surjective (H := Ideal.map_le_iff_le_comap.mp (by simp)) hf)
+  h.of_surjective_modP (Ideal.quotientMapₐ _ f (Ideal.span_natCast_le_comap (n := p)))
+    (Ideal.quotientMap_surjective (H := Ideal.span_natCast_le_comap (n := p)) hf)
 
 /-- The image of every element of a large algebra admits a polynomial expression
 in elements with compatible roots after reduction modulo `p`. -/
 private theorem IsLarge.mk_mem_adjoin (h : IsLarge p R S) (f : S →ₐ[R] T) (s : S) :
     Ideal.Quotient.mk (span {(p : T)}) (f s) ∈
       Algebra.adjoin R {x : ModP T p | HasCompatibleRoots p x} :=
-  h.range_le_adjoin (Ideal.quotientMapₐ _ f (Ideal.map_le_iff_le_comap.mp (by simp)))
+  h.range_le_adjoin (Ideal.quotientMapₐ _ f (Ideal.span_natCast_le_comap (n := p)))
     ((AlgHom.mem_range _).mpr ⟨Ideal.Quotient.mk _ s, by
       rw [Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk]⟩)
 
@@ -158,9 +158,9 @@ theorem isLarge_adicCompletion_iff :
     IsLarge p R (AdicCompletion (span {(p : S)}) S) ↔ IsLarge p R S := by
   let f := IsScalarTower.toAlgHom R S (AdicCompletion (span {(p : S)}) S)
   let g : ModP S p →ₐ[R] ModP (AdicCompletion (span {(p : S)}) S) p :=
-    Ideal.quotientMapₐ _ f (Ideal.map_le_iff_le_comap.mp (by simp))
+    Ideal.quotientMapₐ _ f (Ideal.span_natCast_le_comap (n := p))
   have hg : Function.Bijective g :=
-    Ideal.quotientMap_bijective_of_eq (h₂ := Ideal.map_le_iff_le_comap.mp (by simp))
+    Ideal.quotientMap_bijective_of_eq (h₂ := Ideal.span_natCast_le_comap (n := p))
       (Ideal.map_span_natCast _ p)
       (AdicCompletion.quotientMap_algebraMap_bijective_one (Submodule.fg_span_singleton _))
   let e := AlgEquiv.ofBijective g hg
@@ -248,7 +248,7 @@ theorem isLarge_iff_exists_surjective :
     simp only [AlgHom.coe_comp, g, Ideal.Quotient.mkₐ_eq_mk] at hf
     let e := (AdicCompletion.ofAlgEquiv (span {(p : S)})).symm.restrictScalars R
     have hm := AdicCompletion.mapₐ_surjective (I := span {(p : RootPolynomial R p ι)})
-      f (Ideal.map_le_iff_le_comap.mp (by simp)) hf (by simp)
+      f (Ideal.span_natCast_le_comap (n := p)) hf (by simp)
     exact ⟨ι, e.toAlgHom.comp _, e.surjective.comp hm⟩
   · rintro ⟨ι, f, hf⟩
     exact (isLarge_adicCompletion_iff.mpr (isLarge_rootPolynomial R p ι)).of_surjective f hf

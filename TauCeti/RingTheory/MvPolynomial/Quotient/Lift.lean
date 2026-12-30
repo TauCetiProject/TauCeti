@@ -25,13 +25,16 @@ public section
 
 namespace MvPolynomial
 
-variable {σ ι R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {p : ι → MvPolynomial σ R}
+variable {σ ι R A : Type*}
 
+variable [CommSemiring R] [CommSemiring A] [Algebra R A] {p : ι → MvPolynomial σ R} in
 /-- Evaluation at a point where every equation vanishes kills the ideal of the equations. -/
 theorem aeval_eq_zero_of_mem_span {x : σ → A} (hx : ∀ i, aeval x (p i) = 0)
     (f : MvPolynomial σ R) (hf : f ∈ Ideal.span (Set.range p)) : aeval x f = 0 :=
   RingHom.mem_ker.mp <|
     Ideal.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ RingHom.mem_ker.mpr (hx i)) hf
+
+variable [CommRing R] [CommSemiring A] [Algebra R A] {p : ι → MvPolynomial σ R}
 
 /-- Evaluation at a point where every equation vanishes, on the quotient by the equations. -/
 noncomputable def quotientLift (x : σ → A) (hx : ∀ i, aeval x (p i) = 0) :

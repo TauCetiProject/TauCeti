@@ -34,7 +34,7 @@ abbrev RootPolynomial (R : Type*) [CommRing R] (p : ℕ) (ι : Type*) :=
 
 namespace RootPolynomial
 
-variable {R S ι : Type*} [CommRing R] [CommRing S] [Algebra R S] {p : ℕ}
+variable {R S ι : Type*} [CommRing R] {p : ℕ}
 
 variable (R p) in
 /-- The `n`-th level of the root tower of variable `i`, starting with the variable at level zero. -/
@@ -57,6 +57,10 @@ theorem adjoin_range_X :
     Algebra.adjoin R (Set.range fun j : ι × ℕ ↦ X R p j.1 j.2) = ⊤ :=
   Ideal.adjoin_range_quotient_mk_X_eq_top _
 
+section
+
+variable [CommRing S] [Algebra R S]
+
 /-- Evaluate a root polynomial by specifying a compatible root system for each variable. -/
 noncomputable def aeval (x : ι → Perfection S p) : RootPolynomial R p ι →ₐ[R] S :=
   MvPolynomial.quotientLift (fun j : ι × ℕ ↦ coeffMonoidHom S p j.2 (x j.1)) (by
@@ -68,11 +72,15 @@ theorem aeval_X (x : ι → Perfection S p) (i : ι) (n : ℕ) :
     aeval (R := R) x (X R p i n) = coeffMonoidHom S p n (x i) := by
   rw [aeval, ← mk_X, MvPolynomial.quotientLift_mk, MvPolynomial.aeval_X]
 
+end
+
 /-- Maps out of the root polynomial algebra are determined by every level of each tower. -/
 @[ext]
-theorem algHom_ext {f g : RootPolynomial R p ι →ₐ[R] S}
+theorem algHom_ext [Semiring S] [Algebra R S] {f g : RootPolynomial R p ι →ₐ[R] S}
     (h : ∀ i n, f (X R p i n) = g (X R p i n)) : f = g :=
-  Ideal.Quotient.algHom_ext R (MvPolynomial.algHom_ext fun j ↦ h j.1 j.2)
+  AlgHom.ext_of_adjoin_eq_top adjoin_range_X <| by
+    rintro _ ⟨⟨i, n⟩, rfl⟩
+    exact h i n
 
 end RootPolynomial
 
