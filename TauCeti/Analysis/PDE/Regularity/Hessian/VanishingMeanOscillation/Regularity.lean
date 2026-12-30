@@ -59,11 +59,11 @@ conclusion holds on every `U` compactly contained in `Ω`.
 
 The coefficient may be changed outside `Ω` and on a null subset of `Ω` to be elliptic everywhere,
 which multiplies its VMO modulus by at most a constant depending only on `n`
-(`TauCeti.PDE.exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le`).
-Let `ζ` be a smooth cutoff equal to `1` on the closure of `U`, with compact support `K ⊆ Ω`. The
-cutoff `ζ u`, extended by zero (`TauCeti.Wkp.exists_value_ae_eq_indicator_mul`), is an element `w`
-of `W^{2,p}(ℝ^{n+1})` whose weak Hessian is `ζ D²u + T` on `Ω` and `0` off `Ω`, where
-`T = ∇ζ ⊗ ∇u + ∇u ⊗ ∇ζ + u D²ζ` is the Leibniz remainder. So `w` solves
+(`TauCeti.PDE.exists_forall_uniformlyEllipticOn_univ_and_ae_restrict_eq`). Let `ζ` be a smooth
+cutoff equal to `1` on the closure of `U`, with compact support `K ⊆ Ω`. The cutoff `ζ u`, extended
+by zero (`TauCeti.Wkp.exists_value_ae_eq_indicator_mul`), is an element `w` of `W^{2,p}(ℝ^{n+1})`
+whose weak Hessian is `ζ D²u + T` on `Ω` and `0` off `Ω`, where `T = ∇ζ ⊗ ∇u + ∇u ⊗ ∇ζ + u D²ζ` is
+the Leibniz remainder. So `w` solves
 
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼw = 1_{Ω ∩ K} (ζ f + ∑ᵢⱼ aᵢⱼ Tᵢⱼ)` almost everywhere on `ℝ^{n+1}`
 
@@ -106,32 +106,6 @@ private theorem exists_wkp_value_ae_eq_of_closure_subset_of_eq_empty {F : Type*}
           Wkp.iteratedGradient 1 u := by
   have : (U : Set F) = ∅ := subset_empty_iff.1 (hΩ ▸ subset_closure.trans hUΩ)
   exact ⟨0, by simp [this, EventuallyEq], by simp [this, EventuallyEq]⟩
-
-/-- A coefficient `a₀` of small VMO modulus agrees, where it is elliptic, with one elliptic
-everywhere, whose VMO modulus is larger by at most a factor depending only on `n`. -/
-private theorem exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le_ofReal (n : ℕ) :
-    ∃ c : ℝ, 0 < c ∧
-      ∀ {lam Lam : ℝ}
-        {a₀ : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {δ r : ℝ},
-        LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a₀ x)) volume →
-        ∀ {s : Set (EuclideanSpace ℝ (Fin (n + 1)))}, volume s ≠ 0 →
-        (∀ᵐ x ∂volume.restrict s, UniformlyEllipticOn {x} a₀ lam Lam) →
-        vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a₀ x)) volume r ≤
-          ENNReal.ofReal (lam * (c * δ)) →
-        ∃ a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-          LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume ∧
-          UniformlyEllipticOn univ a lam Lam ∧
-          vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r ≤
-            ENNReal.ofReal (lam * δ) ∧
-          ∀ x, UniformlyEllipticOn {x} a₀ lam Lam → a x = a₀ x := by
-  obtain ⟨L, hL, hretr⟩ := exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le (Fin (n + 1))
-  refine ⟨(L : ℝ)⁻¹, by positivity, fun {lam Lam a₀ δ r} hloc₀ {s} hs hell₀ hη₀ => ?_⟩
-  obtain ⟨hlam, hle⟩ := pos_and_le_of_ae_restrict_uniformlyEllipticOn hs hell₀
-  obtain ⟨a, hloc, hell, hηa, haa₀⟩ := hretr volume hlam hle hloc₀
-  refine ⟨a, hloc, hell, ((hηa r).trans (mul_le_mul_right hη₀ _)).trans_eq ?_, haa₀⟩
-  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul L.coe_nonneg]
-  congr 1
-  field_simp
 
 /-- **Interior `W^{2,q}` regularity for coefficients of small mean oscillation.** Let `1 < p, q < ∞`
 and `ratio ∈ ℝ`. There is `δ > 0`, depending only on `n`, `p`, `q` and `ratio`, with the following
@@ -180,18 +154,18 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_s
               Wkp.iteratedGradient 1 u := by
   obtain ⟨δ, hδ, H⟩ := exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_le_mul
     (n := n) hp hp_top hq hq_top ratio
-  obtain ⟨c, hc, hretr⟩ := exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le_ofReal n
+  obtain ⟨c, hc, hretr⟩ := exists_forall_uniformlyEllipticOn_univ_and_ae_restrict_eq (Fin (n + 1))
   refine ⟨c * δ, by positivity, fun {lam Lam a₀ r₀} hloc₀ hratio hr₀ hη₀ {Omega} hell₀ u
     {f} hf huq hgq heq₀ {U} hU hUΩ => ?_⟩
   obtain hΩ | hΩ := (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).eq_empty_or_nonempty
   · exact exists_wkp_value_ae_eq_of_closure_subset_of_eq_empty u hΩ hUΩ
   -- Replace the coefficient by one elliptic everywhere, equal to it almost everywhere on `Ω`.
-  obtain ⟨a, hloc, hell, hη, haa₀⟩ := hretr hloc₀ (Omega.isOpen.measure_pos _ hΩ).ne' hell₀ hη₀
+  obtain ⟨a, hloc, hell, hη, haa₀⟩ := hretr (Omega.isOpen.measure_pos _ hΩ).ne' hloc₀ hell₀
+    (by rwa [mul_left_comm] at hη₀)
   have heq : ∀ᵐ x ∂volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
       ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
         EuclideanSpace.single j 1⟫_ℝ = f x := by
-    filter_upwards [heq₀, hell₀] with x hx hax
-    rw [haa₀ x hax, hx]
+    filter_upwards [heq₀, haa₀] with x hx hax using by rw [hax, hx]
   -- A cutoff `ζ`, equal to `1` on the closure of `U`, with compact support `K ⊆ Ω`.
   obtain ⟨zeta, hzeta, -, hone, hcpt, hts⟩ := hU.exists_contDiff_cutoff Omega.isOpen hUΩ
   set K := tsupport zeta
