@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.DetKernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import Mathlib.FieldTheory.IsSepClosed
@@ -34,19 +35,17 @@ namespace TauCeti.ConstantForm
 
 universe u v
 
-/-- Let `K` be a field of characteristic different from two in which every element is a square.
-If a symmetric form over a commutative ring becomes nonsingular over `K`, the coordinate Hopf
-algebra of its determinant-one group becomes isomorphic to that of standard SO over `K`. -/
+/-- Let `K` be a field in which every element is a square. If the extended form over `K` is
+nonsingular, symmetric and either zero or nonalternating, the coordinate Hopf algebra of its
+determinant-one group becomes isomorphic to that of standard SO over `K`. -/
 theorem nonempty_detKernelCoordinateHopfAlgebraBaseChangeIsoSpecialOrthogonal
     {k : Type u} [CommRing k] {n : ℕ} {C : Matrix (Fin n) (Fin n) k}
-    (hC : C.IsSymm) (K : Type max u v) [Field K] [Algebra k K] [NeZero (2 : K)]
-    (hdet : (C.map (algebraMap k K)).det ≠ 0) (hsq : ∀ x : K, IsSquare x) :
+    (K : Type max u v) [Field K] [Algebra k K] (hs : (C.map (algebraMap k K)).IsSymm)
+    (hdet : (C.map (algebraMap k K)).det ≠ 0) (hsq : ∀ x : K, IsSquare x)
+    (hAlt : (C.map (algebraMap k K)).toBilin'.IsAlt → (C.map (algebraMap k K)).toBilin' = 0) :
     Nonempty (CommHopfAlgCat.baseChange (K := K) (detKernelCoordinateHopfAlgebra k n C) ≅
       SpecialOrthogonal.coordinateHopfAlgebra K n) := by
-  have hs := hC.map (algebraMap k K)
-  obtain ⟨P, hP⟩ := hs.exists_mul_mul_transpose_eq_one hdet hsq
-    (BilinForm.eq_zero_of_isSymm_of_isAlt (mul_right_injective₀ (NeZero.ne (2 : K)))
-      (isSymm_toBilin'_iff_isSymm.mpr hs))
+  obtain ⟨P, hP⟩ := hs.exists_mul_mul_transpose_eq_one hdet hsq hAlt
   exact ⟨detKernelCoordinateHopfAlgebraBaseChangeIso (K := K) (C := C) rfl ≪≫
     detKernelCoordinateHopfAlgebraCongr P hP ≪≫ eqToIso (detKernelCoordinateHopfAlgebra_one K n)⟩
 
@@ -58,9 +57,12 @@ theorem reductiveCommHopfAlgProperty_finiteTypeDetKernelCoordinateHopfAlgebra
     reductiveCommHopfAlgProperty k (finiteTypeDetKernelCoordinateHopfAlgebra k n C) := by
   let K := AlgebraicClosure k
   let _ : NeZero (2 : K) := NeZero.of_faithfulSMul k K 2
+  have hs := hC.map (algebraMap k K)
   obtain ⟨e⟩ := nonempty_detKernelCoordinateHopfAlgebraBaseChangeIsoSpecialOrthogonal
-    hC K (RingHom.det_map_ne_zero_of_isUnit_det (algebraMap k K) hdet.isUnit)
+    K hs (RingHom.det_map_ne_zero_of_isUnit_det (algebraMap k K) hdet.isUnit)
     (fun x ↦ IsSepClosed.isSquare x)
+    (BilinForm.eq_zero_of_isSymm_of_isAlt (mul_right_injective₀ (NeZero.ne (2 : K)))
+      (isSymm_toBilin'_iff_isSymm.mpr hs))
   let i := FiniteTypeCommHopfAlgCat.baseChangeIsoOfObjIso
     (finiteTypeDetKernelCoordinateHopfAlgebra_obj k n C)
     (SpecialOrthogonal.finiteTypeCoordinateHopfAlgebra_obj K n) e
