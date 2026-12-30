@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
 
 /-!
@@ -14,14 +15,18 @@ public import Mathlib.RingTheory.AdicCompletion.Functoriality
 For a commutative ring `R` and an ideal `I` of `R`, `M ↦ AdicCompletion I M` is a functor
 `ModuleCat.adicCompletion I : ModuleCat R ⥤ ModuleCat R`, acting on morphisms by
 `AdicCompletion.map`. Mathlib's `AdicCompletion.map I` is linear in the map, so the functor is
-additive and preserves finite biproducts, in particular binary products of modules.
+additive and preserves finite biproducts, in particular binary products of modules, and it is
+`R`-linear.
 
 ## Main definitions and results
 
 * `ModuleCat.adicCompletion`: the `I`-adic completion functor on `R`-modules, with
   `ModuleCat.adicCompletion_obj`, `ModuleCat.adicCompletion_map_hom` and
   `ModuleCat.adicCompletion_map_hom_of`.
-* `ModuleCat.adicCompletion_additive`: the functor is additive.
+* `ModuleCat.adicCompletionOf`: the natural map from a module to its completion.
+* `ModuleCat.adicCompletionCongr`: completions along equal ideals are isomorphic functors.
+* `ModuleCat.adicCompletion_additive`, `ModuleCat.adicCompletion_linear`: the functor is additive
+  and `R`-linear.
 -/
 
 public section
@@ -62,9 +67,40 @@ theorem adicCompletion_map_hom_of {M N : ModuleCat.{v} R} (f : M ⟶ N) (x : M) 
         AdicCompletion.of I N (f.hom x)) :=
   AdicCompletion.map_of I f.hom x
 
+/-- The canonical map `M → AdicCompletion I M`, natural in the module `M`. -/
+noncomputable def adicCompletionOf : 𝟭 (ModuleCat.{v} R) ⟶ adicCompletion.{u, v} I where
+  app M := ofHom (AdicCompletion.of I M)
+  naturality _ _ f := hom_ext <| LinearMap.ext fun x ↦ (AdicCompletion.map_of I f.hom x).symm
+
+/-- The components of `adicCompletionOf` are the maps `AdicCompletion.of`. -/
+@[simp]
+theorem adicCompletionOf_app_hom (M : ModuleCat.{v} R) :
+    ((adicCompletionOf I).app M).hom = AdicCompletion.of I M :=
+  (rfl)
+
+/-- The completion functors along equal ideals are isomorphic. -/
+noncomputable def adicCompletionCongr {I J : Ideal R} (h : I = J) :
+    adicCompletion.{u, v} I ≅ adicCompletion.{u, v} J :=
+  -- A definition of its own because its body is hidden from other modules: with `eqToIso` written
+  -- out in `CommAlgCat.periodAlgModuleIso`, the kernel times out on the values of that isomorphism.
+  eqToIso (congrArg adicCompletion h)
+
+/-- The comparison of completions along equal ideals sends the class of `x` to the class of `x`. -/
+@[simp]
+theorem adicCompletionCongr_hom_app_of {I J : Ideal R} (h : I = J) (M : ModuleCat.{v} R) (x : M) :
+    ((adicCompletionCongr h).hom.app M).hom (AdicCompletion.of I M x) =
+      AdicCompletion.of J M x := by
+  subst h
+  simp [adicCompletionCongr]
+
 /-- The completion functor is additive. -/
 instance adicCompletion_additive : (adicCompletion.{u, v} I).Additive where
   map_add {_ _ f g} := hom_ext (by
     simp only [hom_add, _root_.map_add, LinearMap.restrictScalars_add, hom_ofHom])
+
+/-- The completion functor is `R`-linear. -/
+instance adicCompletion_linear : (adicCompletion.{u, v} I).Linear R where
+  map_smul f r := hom_ext (by
+    simp only [hom_smul, _root_.map_smul, LinearMap.restrictScalars_smul, hom_ofHom])
 
 end ModuleCat
