@@ -17,6 +17,7 @@ import Mathlib.Tactic.NormNum
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.FiniteProduct
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
@@ -461,10 +462,9 @@ theorem integrable_max_ciSup_const {X ι : Type*} [MeasurableSpace X] {μ : Meas
       (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x ↦ le_max_right _ _)).2
         (lt_of_le_of_lt (lintegral_mono fun x ↦ ?_) hfin)⟩
     rw [ENNReal.ofReal_max, Pi.zero_apply, ENNReal.ofReal_zero, max_eq_left zero_le]
-    by_cases h : (⨆ i, ENNReal.ofReal (f i x)) = ⊤
-    · exact h ▸ le_top
-    refine ENNReal.ofReal_le_of_le_toReal (Real.iSup_le (fun i ↦ ?_) ENNReal.toReal_nonneg)
-    exact (ENNReal.ofReal_le_iff_le_toReal h).1 (le_iSup (fun i ↦ ENNReal.ofReal (f i x)) i)
+    by_cases hb : BddAbove (Set.range fun i ↦ f i x)
+    · exact (ENNReal.ofReal_iSup hb).le
+    · simp [ciSup_of_not_bddAbove hb]
   exact integrable_of_le_of_le (hm.max aemeasurable_const).aestronglyMeasurable
     (ae_of_all _ fun _ ↦ le_max_right _ _)
     (ae_of_all _ fun _ ↦ max_le_max (le_max_left _ _) le_rfl)

@@ -77,7 +77,6 @@ variable {X Θ : Type*} [MeasurableSpace X] {ν : Measure X} {p : Θ → X → �
 integral, namely the supremum over the ball truncated from below at `-1`. -/
 private theorem exists_ball_integral_lt_zero [MetricSpace Θ] [CompactSpace Θ]
     (hm : Measurable (p θ)) (hm₀ : Measurable (p θ₀)) (hpos : ∀ x, 0 < p θ x)
-    (hpos₀ : ∀ x, 0 < p θ₀ x)
     [IsProbabilityMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x))]
     (hnorm : ν.withDensity (fun x ↦ ENNReal.ofReal (p θ x)) univ ≤ 1)
     (hne : ν.withDensity (fun x ↦ ENNReal.ofReal (p θ x)) ≠
@@ -132,9 +131,9 @@ private theorem exists_ball_integral_lt_zero [MetricSpace Θ] [CompactSpace Θ]
     exact (UpperSemicontinuousAt.tendsto_ciSup_of_tendsto_smallSets hθ hshrink
       (Eventually.of_forall fun k ↦ Metric.mem_ball_self (hr0 k))).max tendsto_const_nhds
   have hgi := integrable_max_log_sub_withDensity hm.aemeasurable hm₀.aemeasurable
-    (ae_of_all _ hpos) (ae_of_all _ hpos₀) (hnorm.trans_lt ENNReal.one_lt_top) (-1)
+    (ae_of_all _ hpos) (hnorm.trans_lt ENNReal.one_lt_top) (-1)
   have hglt := integral_max_log_sub_neg_one_lt_zero_withDensity hm.aemeasurable hm₀.aemeasurable
-    (ae_of_all _ hpos) (ae_of_all _ hpos₀) (hnorm.trans_eq measure_univ.symm) hne
+    (ae_of_all _ hpos) (hnorm.trans_eq measure_univ.symm) hne
   obtain ⟨k, hk⟩ := ((integral_tendsto_of_tendsto_of_antitone hZi hgi hanti hlim).eventually
     (gt_mem_nhds hglt)).exists
   refine ⟨r k, hr0 k, Z k, hZi k, hk, ?_⟩
@@ -219,7 +218,7 @@ theorem tendstoInProbability_mle_of_isCompact [MetricSpace Θ] [CompactSpace Θ]
       ∫ x, W x ∂P₀ < 0 ∧ ∀ᵐ x ∂P₀, ∀ θ' ∈ Metric.ball θ r,
         Real.log (p θ' x) - Real.log (p θ₀ x) ≤ W x := by
     obtain ⟨r₀, hr₀, hb⟩ := hball θ hθ
-    exact exists_ball_integral_lt_zero (hp θ).1 (hp θ₀).1 (hp θ).2 (hp θ₀).2 (hnorm θ)
+    exact exists_ball_integral_lt_zero (hp θ).1 (hp θ₀).1 (hp θ).2 (hnorm θ)
       (fun h ↦ hθ (hident θ h)) husc hr₀ hb
   choose! ρ hρ W hWi hWlt hWle using hloc
   refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
