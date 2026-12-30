@@ -23,9 +23,28 @@ public section
 
 universe u
 
-open FirstOrder Language Ordinal ZFSet
+open FirstOrder Language Structure Ordinal ZFSet
 
 namespace TauCeti.Examples.Reflection
+
+/-- Sentence asserting the existence of a `∈`-maximal element. -/
+private def hasMaxMemSentence : Language.set.Sentence :=
+  ∃' ∀' ∼(Language.mem.boundedFormula₂ &0 &1)
+
+private theorem realize_hasMaxMemSentence {M : Type*} [Language.set.Structure M] :
+    M ⊨ hasMaxMemSentence ↔ ∃ x : M, ∀ y : M, ¬RelMap Language.mem ![x, y] := by
+  simp [hasMaxMemSentence, Sentence.Realize, Formula.Realize,
+    Matrix.empty_eq (default : Fin 0 → M)]
+
+/-- Sentence asserting the existence of an element containing every element of every element. -/
+private def hasTopSubsetSentence : Language.set.Sentence :=
+  ∃' ∀' ∀' (Language.mem.boundedFormula₂ &2 &1 ⟹ Language.mem.boundedFormula₂ &2 &0)
+
+private theorem realize_hasTopSubsetSentence {M : Type*} [Language.set.Structure M] :
+    M ⊨ hasTopSubsetSentence ↔
+      ∃ x : M, ∀ y z : M, RelMap Language.mem ![z, y] → RelMap Language.mem ![z, x] := by
+  simp [hasTopSubsetSentence, Sentence.Realize, Formula.Realize,
+    Matrix.empty_eq (default : Fin 0 → M)]
 
 /-- `0.toZFSet` is not an elementary substructure of the class of all ordinals: it is empty while
 the class contains `0.toZFSet`. -/
@@ -49,36 +68,27 @@ theorem add_one_not_elementary_ordUnion (α : Ordinal.{u}) :
       (⋃ γ : Ordinal.{u}, (γ.toZFSet : Set ZFSet.{u}) : ZFClass.{u}),
       ∀ x, (f x : ZFSet.{u}) = x := by
   rintro ⟨f, -⟩
-  let φ : Language.set.Sentence :=
-    ∃' ∀' ∼(Language.mem.boundedFormula₂ &0 &1)
-  have hsat : ((α + 1).toZFSet) ⊨ φ := by
-    simp only [φ, Sentence.Realize, Formula.Realize, BoundedFormula.realize_ex,
-      BoundedFormula.realize_all, BoundedFormula.realize_not, BoundedFormula.realize_rel₂,
-      ZFSet.relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one, Term.realize_var,
-      Function.comp_apply, Sum.elim_inr]
+  have hsat : ((α + 1).toZFSet) ⊨ hasMaxMemSentence := by
+    rw [realize_hasMaxMemSentence]
     refine ⟨⟨α.toZFSet, Ordinal.toZFSet_mem_toZFSet_iff.2 (lt_add_one α)⟩, fun y hy ↦ ?_⟩
+    simp only [ZFSet.relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one] at hy
     obtain ⟨β, hβ, hβeq⟩ := Ordinal.mem_toZFSet_iff.1 y.prop
-    have hy' : α.toZFSet ∈ y.val := by
-      simpa only [show (0 : Fin 2) = Fin.castSucc 0 from rfl,
-        show (1 : Fin 2) = Fin.last 1 from rfl, show (0 : Fin 1) = Fin.last 0 from rfl,
-        Fin.snoc_castSucc, Fin.snoc_last] using hy
     exact (Order.lt_succ_iff.1 hβ).not_gt
       (Ordinal.toZFSet_mem_toZFSet_iff.1 (by rwa [hβeq]))
-  have hnot : ¬((⋃ γ : Ordinal.{u}, (γ.toZFSet : Set ZFSet.{u}) : ZFClass.{u}) ⊨ φ) := by
-    simp only [φ, Sentence.Realize, Formula.Realize, BoundedFormula.realize_ex,
-      BoundedFormula.realize_all, BoundedFormula.realize_not, BoundedFormula.realize_rel₂,
-      ZFClass.relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one, Term.realize_var,
-      Function.comp_apply, Sum.elim_inr, not_exists, not_forall, not_not]
-    intro x
+  have hnot :
+      ¬((⋃ γ : Ordinal.{u}, (γ.toZFSet : Set ZFSet.{u}) : ZFClass.{u}) ⊨ hasMaxMemSentence) := by
+    rw [realize_hasMaxMemSentence]
+    rintro ⟨x, hx⟩
     obtain ⟨γ, hγ⟩ := Set.mem_iUnion.1 x.prop
     obtain ⟨β, -, hβeq⟩ := Ordinal.mem_toZFSet_iff.1 hγ
-    refine ⟨⟨(β + 1).toZFSet,
-      Set.mem_iUnion.2 ⟨(β + 1) + 1, Ordinal.toZFSet_mem_toZFSet_iff.2 (lt_add_one _)⟩⟩, ?_⟩
-    simpa only [show (0 : Fin 2) = Fin.castSucc 0 from rfl,
-      show (1 : Fin 2) = Fin.last 1 from rfl, show (0 : Fin 1) = Fin.last 0 from rfl,
-      Fin.snoc_castSucc, Fin.snoc_last, ← hβeq] using
-      Ordinal.toZFSet_mem_toZFSet_iff.2 (lt_add_one β)
-  exact hnot ((f.map_sentence φ).1 hsat)
+    refine hx ⟨(β + 1).toZFSet,
+      Set.mem_iUnion.2 ⟨(β + 1) + 1, Ordinal.toZFSet_mem_toZFSet_iff.2 (lt_add_one _)⟩⟩ ?_
+    simp only [ZFClass.relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one]
+    rw [← hβeq]
+    exact Ordinal.toZFSet_mem_toZFSet_iff.2 (lt_add_one β)
+  exact hnot ((f.map_sentence hasMaxMemSentence).1 hsat)
 
 /-- For the discontinuous family `W α = V_ (α + 1)`, no level is elementary in its union (which is
 the entire universe `ZFSet`): each `V_ (β + 1)` satisfies "some set includes every set", witnessed
@@ -90,25 +100,23 @@ theorem setOf_elementary_vonNeumann_add_one_eq_empty :
   ext β
   simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
   rintro ⟨f, -⟩
-  let φ : Language.set.Sentence :=
-    ∃' ∀' ∀' (Language.mem.boundedFormula₂ &2 &1 ⟹ Language.mem.boundedFormula₂ &2 &0)
-  have hsat : (V_ (β + 1)) ⊨ φ := by
-    simp only [φ, Sentence.Realize, Formula.Realize, BoundedFormula.realize_ex,
-      BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_rel₂,
-      ZFSet.relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one]
+  have hsat : (V_ (β + 1)) ⊨ hasTopSubsetSentence := by
+    rw [realize_hasTopSubsetSentence]
     refine ⟨⟨V_ β, vonNeumann_mem_vonNeumann_iff.2 (lt_add_one β)⟩, fun y z hz ↦ ?_⟩
-    have hz' : z.val ∈ y.val := hz
-    have hy : y.val ⊆ V_ β := mem_powerset.1 (by rw [← vonNeumann_add_one]; exact y.prop)
-    exact hy hz'
-  have hnot : ¬((⋃ a, (V_ (a + 1) : Set ZFSet.{u}) : ZFClass.{u}) ⊨ φ) := by
-    simp only [φ, Sentence.Realize, Formula.Realize, BoundedFormula.realize_ex,
-      BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_rel₂,
-      ZFClass.relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one, not_exists, not_forall]
-    intro x
+    simp only [ZFSet.relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one] at hz ⊢
+    exact mem_powerset.1 (by rw [← vonNeumann_add_one]; exact y.prop) hz
+  have hnot :
+      ¬((⋃ a, (V_ (a + 1) : Set ZFSet.{u}) : ZFClass.{u}) ⊨ hasTopSubsetSentence) := by
+    rw [realize_hasTopSubsetSentence]
+    rintro ⟨x, hx⟩
     have hmem : ∀ z : ZFSet.{u}, z ∈ (⋃ a, (V_ (a + 1) : Set ZFSet.{u})) :=
       fun z ↦ Set.mem_iUnion.2 ⟨z.rank, mem_vonNeumann.2 (lt_add_one _)⟩
-    exact ⟨⟨{x.val}, hmem _⟩, ⟨x.val, hmem _⟩, mem_singleton.2 rfl, mem_irrefl x.val⟩
-  exact hnot ((f.map_sentence φ).1 hsat)
+    have h := hx ⟨{x.val}, hmem _⟩ ⟨x.val, hmem _⟩
+    simp only [ZFClass.relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one] at h
+    exact mem_irrefl x.val (h (mem_singleton.2 rfl))
+  exact hnot ((f.map_sentence hasTopSubsetSentence).1 hsat)
 
 /-- Every level `V_ β` admitting an elementary embedding into `ZFSet` has `β` a limit ordinal
 above `ω` and satisfies ZFC. -/
