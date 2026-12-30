@@ -19,9 +19,10 @@ therefore counts these tableaux by descents: those with `k` descents number the 
 between `1` and `n` descents, so `∑_{k = 1}^{n} N(n, k)` is the number `f^(n, n)` of these
 tableaux.
 
-The major index of these tableaux has MacMahon's `q`-Catalan generating function: the hook lengths
-of the shape are `n + 1, …, 2` in the top row and `n, …, 1` in the bottom row, so the major-index
-formula gives `∑_T q^(maj T) · [n]_q! [n + 1]_q! = q^n [2n]_q!`.
+The generating function `∑_T q^(maj T)` of the major index of these tableaux is `q^n` times
+MacMahon's `q`-Catalan polynomial `[2n]_q! / ([n]_q! [n + 1]_q!)`: the hook lengths of the shape are
+`n + 1, …, 2` in the top row and `n, …, 1` in the bottom row, so the major-index formula gives
+`∑_T q^(maj T) · [n]_q! [n + 1]_q! = q^n [2n]_q!`.
 
 ## Main results
 
@@ -80,29 +81,26 @@ theorem mul_card_filter_card_descents_rect_two {k : ℕ} (hk : 1 ≤ k) :
       n.choose k * n.choose (k - 1) := by
   rw [card_filter_card_descents_rect_two, mul_narayana hk]
 
-/-- The number of descents of a tableau `T` is a value `k` for which `N(n, k) ≠ 0`. -/
-private theorem narayana_card_descents_ne_zero (T : StandardYoungTableau (YoungDiagram.rect 2 n)) :
-    narayana n #T.descents ≠ 0 := by
-  rw [← card_filter_card_descents_rect_two, ← pos_iff_ne_zero, card_pos]
-  exact ⟨T, mem_filter.mpr ⟨mem_univ T, rfl⟩⟩
-
 /-- A standard Young tableau of shape `(n, n)` has at most `n` descents. -/
 theorem card_descents_rect_two_le (T : StandardYoungTableau (YoungDiagram.rect 2 n)) :
-    #T.descents ≤ n :=
-  not_lt.mp fun h => T.narayana_card_descents_ne_zero (narayana_eq_zero_of_lt h)
+    #T.descents ≤ n := by
+  have h := T.card_descents_add_rowLen_zero_le
+  rw [YoungDiagram.rowLen_rect, ite_eq_left two_pos, YoungDiagram.card_rect] at h
+  omega
 
 /-- A standard Young tableau of shape `(n, n)` with `n ≥ 1` has at least one descent. -/
 theorem card_descents_rect_two_pos (T : StandardYoungTableau (YoungDiagram.rect 2 n))
-    (hn : n ≠ 0) : 0 < #T.descents :=
-  pos_iff_ne_zero.mpr fun h => T.narayana_card_descents_ne_zero <| by simp [h, hn]
+    (hn : n ≠ 0) : 0 < #T.descents := by
+  have h := T.colLen_zero_le_card_descents_add_one
+  rw [YoungDiagram.colLen_rect, ite_eq_left (pos_iff_ne_zero.mpr hn)] at h
+  omega
 
 end StandardYoungTableau
 
 open StandardYoungTableau in
 /-- **The Narayana numbers sum to the number of two-row tableaux.** For `n ≥ 1`, summing the
 Narayana numbers `N(n, k)` over `1 ≤ k ≤ n` gives the number `f^(n, n)` of standard Young tableaux
-of shape `(n, n)`, by counting these tableaux by their descents. For `n = 0` the sum is empty while
-there is one tableau. -/
+of shape `(n, n)`. For `n = 0` the sum is empty while there is one tableau. -/
 theorem sum_Icc_narayana_eq_standardCount_rect_two {n : ℕ} (hn : n ≠ 0) :
     ∑ k ∈ Icc 1 n, narayana n k = standardCount (YoungDiagram.rect 2 n) := by
   rw [standardCount_def, ← card_univ, card_eq_sum_card_fiberwise (f := fun T => #T.descents)
@@ -112,10 +110,11 @@ theorem sum_Icc_narayana_eq_standardCount_rect_two {n : ℕ} (hn : n ≠ 0) :
 
 namespace StandardYoungTableau
 
-/-- **MacMahon's `q`-Catalan polynomial as a major-index generating function.** Over every
+/-- **The major index of two-row tableaux and MacMahon's `q`-Catalan polynomial.** Over every
 commutative semiring, the generating function `∑_T q^(maj T)` of the major index over the standard
 Young tableaux of shape `(n, n)`, multiplied by `[n]_q! [n + 1]_q!`, is `q^n [2n]_q!`. Where the
-division is possible, `∑_T q^(maj T) = q^n [2n]_q! / ([n]_q! [n + 1]_q!)`. -/
+division is possible, `∑_T q^(maj T)` is `q^n` times MacMahon's `q`-Catalan polynomial
+`[2n]_q! / ([n]_q! [n + 1]_q!)`. -/
 theorem sum_pow_majorIndex_rect_two_mul_qFactorial {A : Type*} [CommSemiring A] (q : A) (n : ℕ) :
     (∑ T : StandardYoungTableau (YoungDiagram.rect 2 n), q ^ T.majorIndex) *
         (qFactorial q n * qFactorial q (n + 1)) =

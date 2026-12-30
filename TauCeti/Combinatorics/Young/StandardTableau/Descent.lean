@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Descent
 public import TauCeti.Combinatorics.Young.StandardTableau.Basic
+import TauCeti.Combinatorics.Young.StandardTableau.Order
 
 /-!
 # Descents and major index of a standard Young tableau
@@ -19,6 +20,10 @@ labelled `i`. The **major index** of `T` is the sum of `i + 1` over its descents
 
 The descents are those of the word of row indices, for the reversed order of the rows, and the two
 indices are the ones of `TauCeti.maj` and `TauCeti.comaj` at this descent set.
+
+The number of descents of a tableau of shape `μ` is at least the number of rows of `μ` minus one
+(`TauCeti.StandardYoungTableau.colLen_zero_le_card_descents_add_one`) and at most the number of
+cells outside the top row (`TauCeti.StandardYoungTableau.card_descents_add_rowLen_zero_le`).
 
 For example, the standard tableaux of shape `(2, 1)` are the one with rows `0 1 / 2`, with the
 single descent `1`, major index `2` and comajor index `1`, and the one with rows `0 2 / 1`, with the
@@ -94,6 +99,53 @@ theorem descents_subset_range (T : StandardYoungTableau μ) :
     T.descents ⊆ Finset.range (μ.card - 1) := by
   rw [descents]
   exact descentSet_subset_range _
+
+/-- A standard Young tableau of shape `μ` has at most as many descents as `μ` has cells outside its
+top row. -/
+theorem card_descents_add_rowLen_zero_le (T : StandardYoungTableau μ) :
+    #T.descents + μ.rowLen 0 ≤ μ.card := by
+  have h : T.descents ⊆
+      ({d | ¬d.val.1 = 0} : Finset ↥μ.cells).image fun d => (T d : ℕ) - 1 := fun i hi => by
+    obtain ⟨c, d, -, hd, hlt⟩ := mem_descents_iff_exists_cells.mp hi
+    exact mem_image.mpr ⟨d, by simp; omega, by omega⟩
+  have hrow : #({d | d.val.1 = 0} : Finset ↥μ.cells) = μ.rowLen 0 := by
+    rw [YoungDiagram.rowLen_eq_card, YoungDiagram.row, univ_eq_attach,
+      filter_attach (fun c : ℕ × ℕ => c.1 = 0), card_map, card_attach]
+  have hcard := card_filter_add_card_filter_not (s := (univ : Finset ↥μ.cells)) (·.val.1 = 0)
+  rw [hrow, card_univ, Fintype.card_coe] at hcard
+  have := (card_le_card h).trans card_image_le
+  rw [YoungDiagram.card]
+  omega
+
+/-- A standard Young tableau of shape `μ` has at least one descent for each row of `μ` below the
+top one. -/
+theorem colLen_zero_le_card_descents_add_one (T : StandardYoungTableau μ) :
+    μ.colLen 0 ≤ #T.descents + 1 := by
+  have hmem (r : Fin (μ.colLen 0 - 1)) : ((r : ℕ) + 1, 0) ∈ μ :=
+    YoungDiagram.mem_iff_lt_colLen.mpr (by omega)
+  have hpos (r : Fin (μ.colLen 0 - 1)) : 0 < (T ⟨(r + 1, 0), hmem r⟩ : ℕ) :=
+    Nat.zero_lt_of_lt (T.col_strict (Nat.succ_pos r) (hmem r))
+  have h : #(univ : Finset (Fin (μ.colLen 0 - 1))) ≤ #T.descents := by
+    refine card_le_card_of_injOn (fun r => (T ⟨(r + 1, 0), hmem r⟩ : ℕ) - 1) (fun r _ => ?_)
+      fun r _ s _ hrs => ?_
+    · -- The label before the first one of row `r + 1` lies in a higher row.
+      have hr := hpos r
+      obtain ⟨c, hc⟩ := T.surjective ⟨(T ⟨(r + 1, 0), hmem r⟩ : ℕ) - 1, by omega⟩
+      refine mem_descents_iff_exists_cells.mpr
+        ⟨c, ⟨(r + 1, 0), hmem r⟩, by rw [hc], by dsimp only; omega, ?_⟩
+      by_contra! hle
+      have := T.strictMono_toTableau.monotone (a := ⟨(r + 1, 0), hmem r⟩) (b := c)
+        ⟨hle, Nat.zero_le _⟩
+      rw [toTableau_apply, toTableau_apply, hc, Fin.le_def] at this
+      dsimp only at this
+      omega
+    · have hr := hpos r
+      have hs := hpos s
+      have := T.injective (Fin.ext (by dsimp only at hrs; omega) :
+        T ⟨(r + 1, 0), hmem r⟩ = T ⟨(s + 1, 0), hmem s⟩)
+      simpa [Fin.ext_iff] using this
+  rw [card_univ, Fintype.card_fin] at h
+  omega
 
 /-- The **major index** of a standard Young tableau `T`: the sum of `i + 1` over its descents `i`,
 counted from `0`. -/
