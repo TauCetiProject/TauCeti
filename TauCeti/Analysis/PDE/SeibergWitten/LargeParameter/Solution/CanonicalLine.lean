@@ -8,15 +8,13 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Symplectic
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.ZeroLocalization
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Summand
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
-import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
+import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line
 import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ProjectedDirac
-import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.DifferentiatedWeitzenbock
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.System
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
-import TauCeti.Geometry.Symplectic.Transport
-import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
 
 /-!
 # The canonical line of a solution on a closed symplectic four-manifold
@@ -79,165 +77,6 @@ attribute [local instance] finiteDimensional_of_finrank_four
 -- The Riemannian volume is defined for a continuous metric, which the smooth one is.
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
-/-! ### The canonical line in a fibre -/
-
-section Fibre
-
-variable {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [Fact (finrank ℝ U = 4)]
-  {Q : QuadraticForm ℝ U} (o : Orientation ℝ U (Fin 4))
-  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
-  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
-  {X Y : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
-  [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
-  {J : X →L[ℝ] X} {i : Y →L[ℝ] X} {q : X →L[ℝ] Y} {κ : X ≃ₗᵢ[ℝ] W} {Ω : ⋀[ℝ]^2 U}
-
-omit [FiniteDimensional ℂ W] [Fact (finrank ℝ U = 4)] [NormedAddCommGroup U]
-  [InnerProductSpace ℝ U] in
-/-- The inclusion of a direct summand by a map with adjoint left inverse is an isometry. -/
-private theorem norm_apply_eq_of_adjoint (hqi : ∀ a, q (i a) = a)
-    (hadj : ∀ a b, ⟪i a, b⟫_ℝ = ⟪a, q b⟫_ℝ) (a : Y) : ‖i a‖ = ‖a‖ := by
-  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
-    ← real_inner_self_eq_norm_sq, hadj, hqi]
-
-omit [FiniteDimensional ℂ W] [Fact (finrank ℝ U = 4)] [NormedAddCommGroup U]
-  [InnerProductSpace ℝ U] in
-/-- The projection `i q` to a direct summand is self-adjoint. -/
-private theorem inner_apply_apply_eq_of_adjoint (hadj : ∀ a b, ⟪i a, b⟫_ℝ = ⟪a, q b⟫_ℝ) (a b : X) :
-    ⟪i (q a), b⟫_ℝ = ⟪a, i (q b)⟫_ℝ :=
-  (hadj _ _).trans ((real_inner_comm _ _).trans ((hadj _ _).symm.trans (real_inner_comm _ _)))
-
-variable (hκJ : ∀ s, κ (J s) = Complex.I • κ s) (hqi : ∀ a, q (i a) = a)
-  (hadj : ∀ a b, ⟪i a, b⟫_ℝ = ⟪a, q b⟫_ℝ) (hiκ : ∀ a, κ (i a) ∈ positiveHalfSpinors o ρ)
-  (hPκ : ∀ (s : X) (ψ : positiveHalfSpinors o ρ), κ s = ψ →
-    κ (i (q s)) = cliffordProjection o ρ Ω ψ)
-
-include hqi hPκ in
-/-- The image of the line consists of eigenvectors of the Clifford projection. -/
-private theorem cliffordProjection_apply_eq_self (a : Y) :
-    cliffordProjection o ρ Ω ⟨κ (i a), hiκ a⟩ = ⟨κ (i a), hiκ a⟩ :=
-  Subtype.ext (by rw [← hPκ (i a) ⟨κ (i a), hiκ a⟩ rfl, hqi])
-
-include hκJ hqi hiκ hPκ in
-/-- The image of the line is a complex subspace of the spinors. -/
-private theorem apply_apply_apply_eq (a : Y) : i (q (J (i a))) = J (i a) := by
-  apply κ.injective
-  rw [hPκ (J (i a)) (Complex.I • ⟨κ (i a), hiκ a⟩) (hκJ _), map_smul,
-    cliffordProjection_apply_eq_self o hqi hiκ hPκ, hκJ]
-  rfl
-
-include hκJ hqi hadj hiκ hPκ in
-/-- The projection to the canonical line is complex linear. -/
-private theorem comp_comp_eq : (i.comp q).comp J = J.comp (i.comp q) := by
-  have hadj' := inner_apply_apply_eq_of_adjoint hadj
-  have hJ := inner_apply_eq_neg_inner_apply_of_isometry κ.toLinearIsometry hκJ
-  refine ContinuousLinearMap.ext fun s ↦ ext_inner_right ℝ fun t ↦ ?_
-  simp only [ContinuousLinearMap.comp_apply]
-  rw [hadj', hJ, ← apply_apply_apply_eq o hκJ hqi hiκ hPκ (q t), ← hadj' s, ← hJ,
-    ← hadj' (J (i (q s))) t, apply_apply_apply_eq o hκJ hqi hiκ hPκ (q s)]
-
-include hκJ hadj in
-omit [FiniteDimensional ℂ W] in
-/-- Multiplication by `i` on the canonical line is skew-adjoint. -/
-private theorem inner_apply_apply_apply (a b : Y) :
-    ⟪q (J (i a)), b⟫_ℝ = -⟪a, q (J (i b))⟫_ℝ := by
-  rw [← hadj a, ← inner_apply_eq_neg_inner_apply_of_isometry κ.toLinearIsometry hκJ,
-    real_inner_comm, ← hadj, real_inner_comm]
-
-include hκJ hqi hiκ hPκ in
-/-- Multiplication by `i` on the canonical line squares to `-1`. -/
-private theorem apply_apply_apply_apply (a : Y) : q (J (i (q (J (i a))))) = -a := by
-  rw [apply_apply_apply_eq o hκJ hqi hiκ hPκ,
-    apply_apply_eq_neg_of_isometry κ.toLinearIsometry hκJ, map_neg, hqi]
-
-include hqi hiκ hPκ in
-/-- **The canonical line has real rank two.** -/
-private theorem finrank_line_eq_two (hQ : ∀ v, Q v = -‖v‖ ^ 2)
-    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
-    (hΩ : o.hodgeStar (Fact.out : finrank ℝ U = 4).symm Ω = Ω) (hΩ₂ : ‖Ω‖ ^ 2 = 2) :
-    finrank ℝ Y = 2 := by
-  obtain ⟨ψ, hψ₀, hψ, hspan⟩ := exists_ne_zero_cliffordProjection_apply_eq_self_forall_eq_smul o ρ
-    hQ _ hΩ hΩ₂ h₂
-  -- The line is the preimage of the eigenline of the Clifford projection.
-  let f : ℂ →ₗ[ℝ] Y := q.toLinearMap ∘ₗ κ.symm.toLinearEquiv.toLinearMap ∘ₗ
-    (LinearMap.toSpanSingleton ℂ W (ψ : W)).restrictScalars ℝ
-  have hf (z : ℂ) : κ (i (f z)) = z • (ψ : W) :=
-    (hPκ _ (z • ψ) (κ.apply_symm_apply _)).trans (by rw [map_smul, hψ]; rfl)
-  have hinj : Function.Injective f := fun z w h ↦
-    smul_left_injective ℂ (fun h ↦ hψ₀ (Subtype.ext h) : (ψ : W) ≠ 0) (by
-      simpa only [hf] using congrArg (fun a ↦ κ (i a)) h)
-  have hsurj : Function.Surjective f := fun a ↦ by
-    obtain ⟨z, hz⟩ := hspan _ (cliffordProjection_apply_eq_self o hqi hiκ hPκ a)
-    have h : i (f z) = i a := κ.injective ((hf z).trans (congrArg Subtype.val hz).symm)
-    exact ⟨z, by rw [← hqi (f z), h, hqi]⟩
-  rw [← (LinearEquiv.ofBijective f ⟨hinj, hsurj⟩).finrank_eq, Complex.finrank_real_complex]
-
-include hκJ hqi hadj hiκ hPκ in
-/-- **The Dirac equation bounds `∂bar α` on the canonical line.** Let `τ` be an isometry of the
-tangent space `T` with `U` which reads the Clifford multiplication `c`, and let `Ω` represent the
-Kähler form of the orthogonal complex structure `j` of `T`. If `A : T → Y` satisfies
-`∑ₖ c(bₖ) (A bₖ + wₖ) = 0` in an orthonormal basis `b`, then the antilinear part `D` of `A`
-satisfies `‖D‖ ≤ √(∑ₖ ‖wₖ‖²)`. -/
-private theorem norm_le_sqrt_sum_norm_sq_of_sum_eq_zero (hQ : ∀ v, Q v = -‖v‖ ^ 2)
-    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) (hY : finrank ℝ Y = 2)
-    {T : Type*} [NormedAddCommGroup T] [InnerProductSpace ℝ T] (τ : T ≃ₗᵢ[ℝ] U)
-    {c : T →L[ℝ] X →L[ℝ] X} (hκc : ∀ v s, κ (c v s) = ρ (ι Q (τ v)) (κ s))
-    (j : AlmostComplexStructure T) (hj : ∀ v w, ⟪j v, j w⟫_ℝ = ⟪v, w⟫_ℝ)
-    (hΩj : ∀ u w, ⟪Ω, exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫_ℝ = ⟪j u, w⟫_ℝ)
-    {k : Type*} [Fintype k] (b : OrthonormalBasis k ℝ T) {A D : T →L[ℝ] Y}
-    (hD : ∀ v, D v = (2⁻¹ : ℝ) • (A v + q (J (i (A (j v)))))) {w : k → X}
-    (hdirac : ∑ l, c (b l) (i (A (b l)) + w l) = 0) : ‖D‖ ≤ √(∑ l, ‖w l‖ ^ 2) := by
-  have : Nontrivial Y := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨u, hu⟩ := exists_norm_eq Y zero_le_one
-  set JY : Y →L[ℝ] Y := q.comp (J.comp i)
-  have hs (a b : Y) : ⟪JY a, b⟫_ℝ = -⟪a, JY b⟫_ℝ := inner_apply_apply_apply hκJ hadj a b
-  have hsq (a : Y) : JY (JY a) = -a := apply_apply_apply_apply o hκJ hqi hiκ hPκ a
-  -- The coordinate of the line in the frame `u`, `i u` identifies it with the eigenline.
-  have hκi (a : Y) : κ (i a) = frameCoord JY u a • κ (i u) := by
-    have h := (orthonormal_self_apply_of_skew_of_sq_neg_id hs hsq hu).eq_inner_smul_add_inner_smul
-      hY a
-    have hJu : κ (i (JY u)) = Complex.I • κ (i u) := by
-      rw [← hκJ]
-      exact congrArg κ (apply_apply_apply_eq o hκJ hqi hiκ hPκ u)
-    conv_lhs => rw [h, map_add, map_add, map_smul, map_smul, map_smul, map_smul, hJu]
-    rw [frameCoord_def, add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
-  set J₀ := j.transport τ.toLinearEquiv
-  have hJ₀τ (v : T) : J₀ (τ v) = τ (j v) := by simp [J₀]
-  have hJ₀ (v w : U) : ⟪J₀ v, J₀ w⟫_ℝ = ⟪v, w⟫_ℝ := by
-    obtain ⟨v, rfl⟩ := τ.surjective v
-    obtain ⟨w, rfl⟩ := τ.surjective w
-    rw [hJ₀τ, hJ₀τ, τ.inner_map_map, τ.inner_map_map, hj]
-  have hΩ : Ω = J₀.kahlerForm := exteriorPower.ext_inner_ιMulti_two fun v w ↦ by
-    obtain ⟨v, rfl⟩ := τ.surjective v
-    obtain ⟨w, rfl⟩ := τ.surjective w
-    rw [hΩj, AlmostComplexStructure.inner_kahlerForm_ιMulti hJ₀, hJ₀τ, τ.inner_map_map]
-  let e : U →L[ℝ] T := τ.symm.toContinuousLinearEquiv
-  have he (v : T) : e (τ v) = v := τ.symm_apply_apply v
-  have h := norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero hQ hJ₀ (b.map τ) hρ
-    (ψ := ⟨κ (i u), hiκ u⟩) (D := (frameCoordCLM JY u).comp (D.comp e)) (w := fun l ↦ κ (w l))
-    (hΩ ▸ cliffordProjection_apply_eq_self o hqi hiκ hPκ u) ((frameCoordCLM JY u).comp (A.comp e))
-    (fun v ↦ by
-      obtain ⟨v, rfl⟩ := τ.surjective v
-      have hJY (a : Y) : q (J (i a)) = JY a := rfl
-      simp only [ContinuousLinearMap.comp_apply, hJ₀τ, he, frameCoordCLM_apply, hD, hJY,
-        frameCoord_smul_right, frameCoord_add_right, frameCoord_apply_right hs hsq]
-      push_cast
-      ring)
-    (by
-      have h := congrArg κ hdirac
-      simp only [map_sum, map_zero, hκc, map_add κ, hκi (A _)] at h
-      simpa only [OrthonormalBasis.map_apply, ContinuousLinearMap.comp_apply, he,
-        frameCoordCLM_apply] using h)
-  have hn : ‖(⟨κ (i u), hiκ u⟩ : positiveHalfSpinors o ρ)‖ = 1 := by
-    exact (Submodule.norm_coe _).symm.trans
-      ((κ.norm_map _).trans ((norm_apply_eq_of_adjoint hqi hadj u).trans hu))
-  simp only [hn, mul_one, κ.norm_map] at h
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun v ↦ ?_
-  have hv := ((frameCoordCLM JY u).comp (D.comp e)).le_of_opNorm_le h (τ v)
-  simpa only [ContinuousLinearMap.comp_apply, he, frameCoordCLM_apply,
-    norm_frameCoord hs hsq hY, hu, one_mul, τ.norm_map] using hv
-
-end Fibre
-
 variable {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [Fact (finrank ℝ U = 4)]
   {Q : QuadraticForm ℝ U} (o : Orientation ℝ U (Fin 4))
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
@@ -260,58 +99,6 @@ variable {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [Fact (fin
   {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x} {J : Π x : M, V x →L[ℝ] V x}
   {cov : _root_.CovariantDerivative I F V}
   {j : SmoothAlmostComplexStructure I M} {oM : Manifold.Orientation I M (Fin (2 + 2))}
-
-/-! ### The Weitzenböck inequality for the canonical component -/
-
-/-- **The Weitzenböck inequality for `|P χ|²`.** Let the vector equation
-`∇*∇χ + (r / 4) (|χ|² - 1) χ + (r / 2) (χ - P χ) = O(S |χ|)` hold for a metric connection `∇` and a
-field `P` of orthogonal projections with `|∇P| ≤ p` and `|∇*∇P| ≤ p`. Then `φ = P χ` and
-`β = χ - P χ` satisfy `-Δ|φ|² / 2 + |∇ᴾφ|² + (r / 4) (|φ|² + |β|² - 1) |φ|² ≥ -C |φ| (|∇ᴾβ| + |φ| +
-|β|)`, with `C = 2 n p + 2 n p² + p + S` and `n = dim M`. -/
-private theorem neg_mul_le_neg_laplaceBeltrami_norm_sq_div_two_add
-    [ContMDiffCovariantDerivative cov ∞] (hcov : cov.IsMetricCompatible)
-    {P : Π x : M, V x →L[ℝ] V x}
-    (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x)))
-    (hPadj : ∀ x u v, ⟪P x u, v⟫_ℝ = ⟪u, P x v⟫_ℝ) (hPP : ∀ x s, P x (P x s) = P x s)
-    {χ : Π y : M, V y} (hχ : CMDiff ∞ (T% χ)) {r p S : ℝ} (hS : 0 ≤ S)
-    (hP₁ : ∀ x, ‖cov.hom cov P x‖ ≤ p)
-    (hP₂ : ∀ x, ‖(cov.hom cov).roughLaplacian (leviCivitaConnection I M) P x‖ ≤ p)
-    (hW : ∀ x, ‖cov.roughLaplacian (leviCivitaConnection I M) χ x +
-      (r / 4 * (‖χ x‖ ^ 2 - 1)) • χ x + (r / 2) • (χ x - P x (χ x))‖ ≤ S * ‖χ x‖) (x : M) :
-    -((2 * finrank ℝ E * p + 2 * finrank ℝ E * p ^ 2 + p + S) * ‖P x (χ x)‖ *
-        (√((cov.projected P).innerCovariantDerivative (fun y ↦ χ y - P y (χ y))
-          (fun y ↦ χ y - P y (χ y)) x) + ‖P x (χ x)‖ + ‖χ x - P x (χ x)‖)) ≤
-      -laplaceBeltrami I (fun y ↦ ‖P y (χ y)‖ ^ 2) x / 2 +
-        (cov.projected P).innerCovariantDerivative (fun y ↦ P y (χ y)) (fun y ↦ P y (χ y)) x +
-        r / 4 * (‖P x (χ x)‖ ^ 2 + ‖χ x - P x (χ x)‖ ^ 2 - 1) * ‖P x (χ x)‖ ^ 2 := by
-  have : IsContMDiffRiemannianBundle I 1 F V := .of_le (n := ∞) (by simp)
-  have : ContMDiffVectorBundle 1 F V I := .of_le (n := ∞) (by simp)
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have := ContMDiffCovariantDerivative.projected cov hP
-  have hcov' := hcov.projected (fun x ↦ hP.mdifferentiable (by simp) x) hPadj hPP
-  set φ : Π y : M, V y := fun y ↦ P y (χ y)
-  set β : Π y : M, V y := fun y ↦ χ y - P y (χ y)
-  have hφ : CMDiff ∞ (T% φ) := hP.clm_bundle_apply hχ
-  have hβ : CMDiff ∞ (T% β) := hχ.sub_section hφ
-  have hsum : φ + β = χ := by
-    funext y
-    exact add_sub_cancel _ _
-  have hsum' (y : M) : φ y + β y = χ y := congrFun hsum y
-  -- The remainder of the vector equation, and that of its canonical component.
-  set R : Π y : M, V y := fun y ↦ -(cov.roughLaplacian (leviCivitaConnection I M) χ y +
-    (r / 4 * (‖χ y‖ ^ 2 - 1)) • χ y + (r / 2) • β y)
-  have hrem := norm_roughLaplacian_projected_sub_smul_le_canonical (ρ := R) (r := r)
-    (leviCivitaConnection I M) hP hPP hφ hβ (fun y ↦ hPP y _) (fun y ↦ by simp [β, hPP]) x
-    (hPadj x) (by rw [hsum, hsum' x]; exact add_neg_cancel _) (hP₁ x) (hP₂ x) hS
-    (by rw [norm_neg, hsum' x]; exact hW x)
-  have h := neg_laplaceBeltrami_norm_sq_div_two_add_eq_inner_of_roughLaplacian_eq (β := β) (r := r)
-    (𝔞 := fun y ↦ (cov.projected P).roughLaplacian (leviCivitaConnection I M) φ y -
-      (r / 4 * (1 - ‖φ y‖ ^ 2 - ‖β y‖ ^ 2)) • φ y) hcov' hφ (fun y ↦ by abel) x
-  rw [neg_div, h]
-  refine neg_le_of_abs_le ((abs_real_inner_le_norm _ _).trans ?_)
-  calc _ ≤ _ := mul_le_mul_of_nonneg_right hrem (norm_nonneg _)
-    _ = _ := by ring
 
 /-! ### The connection on the canonical line -/
 
@@ -339,8 +126,8 @@ private theorem projected_apply_eq {χ : Π y : M, V y} (hχ : CMDiff ∞ (T% χ
   have : ContMDiffVectorBundle 1 F V I := .of_le (n := ∞) (by simp)
   rw [cov.projected_apply_of_apply_eq_self (fun y ↦ by simp [hqi])
     ((hi.clm_bundle_comp hq).mdifferentiable (by simp) x)
-    ((hi.clm_bundle_apply (hq.clm_bundle_apply hχ)).mdifferentiable (by simp) x), summand_apply]
-  rfl
+    ((hi.clm_bundle_apply (hq.clm_bundle_apply hχ)).mdifferentiable (by simp) x), summand_apply,
+    ContinuousLinearMap.comp_apply]
 
 include hq hadj in
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
@@ -415,7 +202,7 @@ private theorem norm_covariantDBar_le_of_diracOperator_eq_zero
   have hβ : CMDiff ∞ (T% β) := hχ.sub_section hφ
   have hPP (y : M) (s : V y) : P y (P y s) = P y s := congrArg (i y) (hqi y _)
   have hPadj (u w : V x) : ⟪P x u, w⟫_ℝ = ⟪u, P x w⟫_ℝ :=
-    inner_apply_apply_eq_of_adjoint (hadj x) u w
+    ContinuousLinearMap.inner_apply_apply_eq_of_adjoint (hadj x) u w
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
   set G := √((cov.projected P).innerCovariantDerivative β β x)
   -- `∇χ = i ∇α + ((∇P) φ + ∇β)`.
@@ -430,12 +217,11 @@ private theorem norm_covariantDBar_le_of_diracOperator_eq_zero
     have hadd : cov χ x (b l) = cov φ x (b l) + cov β x (b l) := by
       have hsum : χ = φ + β := funext fun y ↦ (add_sub_cancel _ _).symm
       conv_lhs => rw [hsum, cov.isCovariantDerivativeOnUniv.add (hφ.mdifferentiable (by simp) x)
-        (hβ.mdifferentiable (by simp) x)]
-      rfl
+        (hβ.mdifferentiable (by simp) x), _root_.add_apply]
     rw [hadd, ← cov.projected_apply_add_hom_apply_of_apply_eq_self (P := P) (σ := φ) (hPP x _),
       projected_apply_eq hi hq hqi hχ, add_assoc]
-  refine (norm_le_sqrt_sum_norm_sq_of_sum_eq_zero o hκJ (hqi x) (hadj x) hiκ hPκ hQ hρ hL τ hκc
-    (j.almostComplexStructureAt x)
+  refine (norm_canonicalLine_le_sqrt_sum_norm_sq_of_sum_apply_eq_zero hκJ (hqi x) (hadj x) hiκ hPκ
+    hQ hρ hL τ hκc (j.almostComplexStructureAt x)
     (SmoothAlmostComplexStructure.inner_almostComplexStructureAt_almostComplexStructureAt hj x)
     (fun u w ↦ by rw [hΩω, j.kahlerTwoForm_apply_two, j.almostComplexStructureAt_apply]) b
     (fun v ↦ by simp) hdirac).trans ?_
@@ -572,7 +358,7 @@ private theorem exists_forall_projected_estimates {P : Π x : M, V x →L[ℝ] V
     fun x ↦ (hβ x).trans (by gcongr <;> linarith), fun x ↦ ?_, fun x ↦ (neg_le_neg ?_).trans
       (neg_mul_le_neg_laplaceBeltrami_norm_sq_div_two_add (hcov.addOneForm_smulRightOneForm θ
         fun x ↦ inner_apply_eq_neg_inner_apply_of_isometry (κ x).toLinearIsometry (hκJ x))
-          hP hPadj hPP h.contMDiff hS hhom₁ hhom₂ hW x)⟩
+          hP hPadj hPP h.contMDiff hS x (hhom₁ x) (hhom₂ x) (hW x))⟩
   · refine (abs_le_of_sq_le_sq' ((hχ x).trans ?_) (by positivity)).2.trans
       (by linarith : 1 + B ≤ K)
     nlinarith [div_le_self hB hr1]
@@ -616,11 +402,13 @@ theorem exists_forall_canonicalLine_estimates {Λ : ℝ} (hΛ : 0 ≤ Λ) :
         -laplaceBeltrami I (fun y ↦ ‖q y (χ y)‖ ^ 2) x / 2 +
           covL.innerCovariantDerivative (fun y ↦ q y (χ y)) (fun y ↦ q y (χ y)) x +
           r / 4 * (‖q x (χ x)‖ ^ 2 + ‖χ x - i x (q x (χ x))‖ ^ 2 - 1) * ‖q x (χ x)‖ ^ 2 := by
-  have hn (x : M) (a : L x) : ‖i x a‖ = ‖a‖ := norm_apply_eq_of_adjoint (hqi x) (hadj x) a
+  have hn (x : M) (a : L x) : ‖i x a‖ = ‖a‖ :=
+    ContinuousLinearMap.norm_apply_eq_of_adjoint (hqi x) (hadj x) a
   obtain ⟨K, hK, r₀, hr₀, hest⟩ := exists_forall_projected_estimates o hQ hρ h₂ hcov hcomp hcd hJs
     hJp hτo hκc hκJ hjo hω hΩω (hi.clm_bundle_comp hq)
-    (fun x ↦ inner_apply_apply_eq_of_adjoint (hadj x)) (fun x s ↦ congrArg (i x) (hqi x _))
-    (fun x ↦ comp_comp_eq o (hκJ x) (hqi x) (hadj x) (hiκ x) (hPκ x)) hPκ hΛ
+    (fun x ↦ ContinuousLinearMap.inner_apply_apply_eq_of_adjoint (hadj x))
+    (fun x s ↦ congrArg (i x) (hqi x _))
+    (fun x ↦ canonicalLine_projection_comp_comm (hκJ x) (hqi x) (hadj x) (hiκ x) (hPκ x)) hPκ hΛ
   have hd : 0 ≤ 2 * (K + 4 * K * K) := by positivity
   refine ⟨K + 2 * (K + 4 * K * K), by positivity, r₀, hr₀, fun r hr θ η χ h ↦ ?_⟩
   have hr0 : 0 < r := by linarith
@@ -632,7 +420,7 @@ theorem exists_forall_canonicalLine_estimates {Λ : ℝ} (hΛ : 0 ≤ Λ) :
     fun x ↦ (hg x).trans (by gcongr), fun x ↦ ?_, fun x ↦ (neg_le_neg (by gcongr)).trans (hW x)⟩
   refine (norm_covariantDBar_le_of_diracOperator_eq_zero o hi hq hqi hadj hQ hρ (hκc x) (hκJ x)
     hjo.inner_apply_apply (hΩω x) (hiκ x) (hPκ x)
-    (finrank_line_eq_two o (hqi x) (hiκ x) (hPκ x) hQ h₂
+    (finrank_canonicalLine_eq_two (hqi x) (hiκ x) (hPκ x) hQ h₂
       (hjo.hodgeStar_eq_self_of_inner_eq_kahlerTwoForm o (hτo x) (hΩω x))
       (SmoothAlmostComplexStructure.norm_sq_eq_two_of_inner_eq_kahlerTwoForm hjo.inner_apply_apply
         (hΩω x))) h.contMDiff (h.diracOperator_eq_zero x) (hhom x)).trans ?_
@@ -649,13 +437,13 @@ theorem isHermitianLine_canonicalLine [Nonempty M] {cov₁ : _root_.CovariantDer
     cov₁.IsHermitianLine fun x ↦ (q x).comp ((J x).comp (i x)) := by
   have x₀ : M := Classical.arbitrary M
   have hFL : finrank ℝ FL = 2 := (VectorBundle.finrank_eq ℝ FL L x₀).symm.trans <|
-    finrank_line_eq_two o (hqi x₀) (hiκ x₀) (hPκ x₀) hQ h₂
+    finrank_canonicalLine_eq_two (hqi x₀) (hiκ x₀) (hPκ x₀) hQ h₂
       (hjo.hodgeStar_eq_self_of_inner_eq_kahlerTwoForm o (hτo x₀) (hΩω x₀))
       (SmoothAlmostComplexStructure.norm_sq_eq_two_of_inner_eq_kahlerTwoForm hjo.inner_apply_apply
         (hΩω x₀))
   exact h.isHermitianLine hFL (hq.clm_bundle_comp (hJs.clm_bundle_comp hi))
-    (fun x ↦ inner_apply_apply_apply (hκJ x) (hadj x))
-    (fun x ↦ apply_apply_apply_apply o (hκJ x) (hqi x) (hiκ x) (hPκ x))
+    (fun x ↦ canonicalLine_inner_apply_eq_neg_inner_apply (hκJ x) (hadj x))
+    (fun x ↦ canonicalLine_apply_apply_eq_neg (hκJ x) (hqi x) (hiκ x) (hPκ x))
 
 /-- **The curvature of the canonical line satisfies Taubes's coarse estimates.** With one constant
 `K` for all solutions with `r ≥ r₀`, the curvature `F = i F_∇` of the connection that the solution
@@ -668,8 +456,10 @@ theorem exists_forall_isCoarselyBounded_canonicalLine [MeasurableSpace M] [Borel
     ∃ K ≥ 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r → ∀ {θ : SmoothForm I M ℝ 1} {η : SmoothForm I M ℝ 2}
       {χ : Π y : M, V y}, IsLargeParameterSolution o ρ oM cov c J κ
         (j.kahlerTwoForm hjo.inner_apply_apply) r Λ θ η χ →
-      ∀ [ContMDiffCovariantDerivative ((cov.addOneForm (smulRightOneForm θ J)).summand i q
-        (hi.mdifferentiable (by simp)) hqi) ∞],
+      haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+        (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
+      haveI := ContMDiffCovariantDerivative.summand (cov := cov.addOneForm (smulRightOneForm θ J))
+        (n := ∞) (by simpa using hi) hq hqi
       ∃ Φ : SmoothForm I M ℝ 2,
         (∀ y, Φ.val y = -((cov.addOneForm (smulRightOneForm θ J)).summand i q
           (hi.mdifferentiable (by simp)) hqi).lineCurvatureForm
@@ -678,7 +468,7 @@ theorem exists_forall_isCoarselyBounded_canonicalLine [MeasurableSpace M] [Borel
         defectMeasure (riemannianVolume I M) r (fun y ↦ ‖q y (χ y)‖)
           (fun y ↦ ‖χ y - i y (q y (χ y))‖) univ ≤ ENNReal.ofReal K := by
   rcases isEmpty_or_nonempty M with hM | hM
-  · exact ⟨0, le_rfl, 1, le_rfl, fun _ _ _ _ _ _ _ ↦ ⟨0, isEmptyElim, ⟨SmoothForm.isClosed_zero,
+  · exact ⟨0, le_rfl, 1, le_rfl, fun _ _ _ _ _ _ ↦ ⟨0, isEmptyElim, ⟨SmoothForm.isClosed_zero,
       continuous_of_discreteTopology, continuous_of_discreteTopology, isEmptyElim, isEmptyElim,
       isEmptyElim, isEmptyElim, isEmptyElim⟩, by simp [univ_eq_empty_iff.2 hM]⟩⟩
   have : IsContMDiffRiemannianBundle I 1 F V := .of_le (n := ∞) (by simp)
@@ -688,7 +478,8 @@ theorem exists_forall_isCoarselyBounded_canonicalLine [MeasurableSpace M] [Borel
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have hid := hi.mdifferentiable (by simp)
   have := ContMDiffCovariantDerivative.summand (cov := cov) (n := ∞) (by simpa using hi) hq hqi
-  have hn (x : M) (a : L x) : ‖i x a‖ = ‖a‖ := norm_apply_eq_of_adjoint (hqi x) (hadj x) a
+  have hn (x : M) (a : L x) : ‖i x a‖ = ‖a‖ :=
+    ContinuousLinearMap.norm_apply_eq_of_adjoint (hqi x) (hadj x) a
   -- The fixed part of the curvature of the canonical line.
   have hL₀ := isHermitianLine_canonicalLine o hQ h₂ hJs hτo hκJ hjo hΩω hi hq hqi hadj hiκ hPκ
     (hcov.summand hid hqi hadj)
@@ -699,10 +490,16 @@ theorem exists_forall_isCoarselyBounded_canonicalLine [MeasurableSpace M] [Borel
   obtain ⟨B, hB, hadd⟩ := exists_forall_isCoarselyBounded_add (G := ℝ) (G' := ℝ) hjo hΦ₀
   obtain ⟨K, hK, r₀, hr₀, hsol⟩ := exists_forall_isCoarselyBounded_of_isLargeParameterSolution o
     hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ (hi.clm_bundle_comp hq)
-    (fun x ↦ inner_apply_apply_eq_of_adjoint (hadj x)) (fun x s ↦ congrArg (i x) (hqi x _))
-    (fun x ↦ comp_comp_eq o (hκJ x) (hqi x) (hadj x) (hiκ x) (hPκ x)) hjo hω hΩω hPκ hΛ
-  refine ⟨K + B, by positivity, r₀, hr₀, fun r hr θ η χ h _ ↦ ⟨-mextDerivₗ I 1 θ + -Φ₀,
-    fun y ↦ ?_, ?_, ?_⟩⟩
+    (fun x ↦ ContinuousLinearMap.inner_apply_apply_eq_of_adjoint (hadj x))
+    (fun x s ↦ congrArg (i x) (hqi x _))
+    (fun x ↦ canonicalLine_projection_comp_comm (hκJ x) (hqi x) (hadj x) (hiκ x) (hPκ x))
+    hjo hω hΩω hPκ hΛ
+  refine ⟨K + B, by positivity, r₀, hr₀, fun r hr θ η χ h ↦ ?_⟩
+  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+    (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
+  have := ContMDiffCovariantDerivative.summand (cov := cov.addOneForm (smulRightOneForm θ J))
+    (n := ∞) (by simpa using hi) hq hqi
+  refine ⟨-mextDerivₗ I 1 θ + -Φ₀, fun y ↦ ?_, ?_, ?_⟩
   · have hcurv : ((cov.addOneForm (smulRightOneForm θ J)).summand i q hid hqi).lineCurvatureForm
           (fun x ↦ (q x).comp ((J x).comp (i x))) =
         (cov.summand i q hid hqi).lineCurvatureForm (fun x ↦ (q x).comp ((J x).comp (i x))) +
@@ -712,7 +509,7 @@ theorem exists_forall_isCoarselyBounded_canonicalLine [MeasurableSpace M] [Borel
       exact cov.summand_addOneForm_smulRightOneForm θ J hid hqi
     rw [hcurv, Pi.add_apply, neg_add, add_comm, Submodule.coe_add, Submodule.coe_neg,
       Submodule.coe_neg, mextDerivₗ_apply]
-    rfl
+    simp only [Φ₀, Pi.add_apply, Pi.neg_apply]
   · have h₁ := hadd (by linarith) (hsol r hr h).1
     simpa only [ContinuousLinearMap.comp_apply, hn] using h₁
   · have h₁ := (hsol r hr h).2.2
