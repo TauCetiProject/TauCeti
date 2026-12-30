@@ -64,8 +64,6 @@ continuous reference inner products on the fibres.
   `[RiemannianBundle]` is `RiemannianBundle.g.inner`.
 * `Bundle.RiemannianMetric.norm_eq_sqrt_inner`: the induced fiber norm equals the
   square root of the diagonal inner product.
-* `Bundle.RiemannianMetric.isCompact_setOf_sqrt_inner_le`: the closed balls of a Riemannian metric
-  in a finite-dimensional subspace of a fiber are compact.
 * `Bundle.RiemannianMetric.isSymm_toBilinForm_inner`: the inner product of a Riemannian metric
   on a fiber is a symmetric bilinear form.
 * `Bundle.RiemannianMetric.posDef_toQuadraticMap_toBilinForm_inner`: the quadratic form of a
@@ -323,18 +321,6 @@ theorem norm_eq_sqrt_inner
   let _ : RiemannianBundle E := ⟨g⟩
   rw [norm_eq_sqrt_real_inner, inner_riemannianBundle]
   rfl
-
-/-- The closed balls of a Riemannian metric in a finite-dimensional subspace of a fiber are
-compact. -/
-theorem isCompact_setOf_sqrt_inner_le
-    [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)]
-    (g : RiemannianMetric E) {b : B} (p : Submodule ℝ (E b)) [FiniteDimensional ℝ p] (r : ℝ) :
-    IsCompact {v : p | √(g.inner b v v) ≤ r} := by
-  let _ : RiemannianBundle E := ⟨g⟩
-  have : ProperSpace p := FiniteDimensional.proper_real p
-  convert isCompact_closedBall (0 : p) r using 1
-  ext v
-  rw [mem_closedBall_zero_iff, ← Submodule.norm_coe, norm_eq_sqrt_inner g, mem_ofPred_eq]
 
 /-- The inner product of a Riemannian metric on a fiber is a symmetric bilinear form. -/
 theorem isSymm_toBilinForm_inner (g : RiemannianMetric E) (b : B) :

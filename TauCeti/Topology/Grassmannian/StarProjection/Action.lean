@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
-import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.MapSubmodule
 
 /-!
 # The unitary action on the projection-form Grassmannian

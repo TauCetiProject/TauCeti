@@ -11,7 +11,7 @@ public import Mathlib.Topology.VectorBundle.Riemannian
 public import TauCeti.Dynamics.LocalProduct
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.Basic
-import TauCeti.Topology.VectorBundle.Riemannian.Basic
+import TauCeti.Topology.VectorBundle.Riemannian.FiniteDimensional
 
 /-!
 # Local stable manifolds of an invariant set

@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.GraphPlaque
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.TangentBundle
 import TauCeti.Topology.VectorBundle.Riemannian.FiniteDimensional
 
 /-!

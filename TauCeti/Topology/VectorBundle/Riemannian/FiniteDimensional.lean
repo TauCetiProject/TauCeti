@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import Mathlib.Topology.VectorBundle.Riemannian
-import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.MapSubmodule
 import TauCeti.Analysis.InnerProductSpace.Spectral.Relative
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
@@ -36,6 +36,10 @@ topology. For submodule fibres, which already carry their own topology instance,
 be installed directly through `InnerProductSpace.Core.toNormedAddCommGroupOfTopology`;
 `Bundle.RiemannianBundle` serves only fibres where its scoped norm instance applies.
 
+The closed balls of a Riemannian metric in a finite-dimensional subspace of a fibre are compact
+(`Bundle.RiemannianMetric.isCompact_setOf_sqrt_inner_le`); here the fibre itself may have infinite
+dimension.
+
 A finite-dimensional fibre, with the inner product of a Riemannian metric, is isometric to every
 inner product space of the same dimension, by a map which carries two given orthogonal complementary
 subspaces to a given subspace and its orthogonal complement
@@ -47,6 +51,20 @@ public section
 noncomputable section
 
 namespace Bundle.RiemannianMetric
+
+/-- The closed balls of a Riemannian metric in a finite-dimensional subspace of a fibre are
+compact. -/
+theorem isCompact_setOf_sqrt_inner_le {B : Type*} {E : B → Type*}
+    [∀ b, TopologicalSpace (E b)] [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)]
+    [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)]
+    (g : RiemannianMetric E) {b : B} (p : Submodule ℝ (E b)) [FiniteDimensional ℝ p] (r : ℝ) :
+    IsCompact {v : p | √(g.inner b v v) ≤ r} := by
+  let _ : RiemannianBundle E := ⟨g⟩
+  have : ProperSpace p := FiniteDimensional.proper_real p
+  convert isCompact_closedBall (0 : p) r using 1
+  ext v
+  rw [mem_closedBall_zero_iff, ← Submodule.norm_coe, norm_eq_sqrt_inner g,
+    Set.mem_ofPred_eq]
 
 /-- Let `P` and `Q` be complementary subspaces of a finite-dimensional fibre, orthogonal for a
 Riemannian metric `g`, and let `U` be a subspace of an inner product space `V` with

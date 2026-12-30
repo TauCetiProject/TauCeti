@@ -74,8 +74,6 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   `mfderiv` and applying the canonical tangent-space identification, with both sides of one type.
 * `mfderiv_comp_eq_mvfderiv_comp`: composing a continuous linear map with `mfderiv` is composing it
   with `mvfderiv`.
-* `TauCeti.tangentBundle_mk_eq_of_mvfderiv_eq`: two tangent vectors at equal points agree in the
-  tangent bundle if a map with injective derivative there sends them to the same vector.
 * `Submodule.map_mvfderiv`: the image of a tangent submodule under `mvfderiv` is the image under
   the canonical tangent-space identification of its image under `mfderiv`.
 * `TauCeti.mvfderiv_const_smul`: `mvfderiv` commutes with multiplication by a constant scalar.
@@ -201,15 +199,6 @@ theorem _root_.mfderiv_comp_eq_mvfderiv_comp {V : Type*} [TopologicalSpace V] [A
   ContinuousLinearMap.ext fun v ↦
     ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f x (A v)).trans
       (NormedSpace.fromTangentSpace_apply (f x) _)).symm
-
-/-- Two tangent vectors at equal points are equal in the tangent bundle if a map with injective
-derivative at this point sends them to the same vector. -/
-theorem tangentBundle_mk_eq_of_mvfderiv_eq {f : M → F} {x y : M} (h : y = x)
-    {w : TangentSpace I y} {v : TangentSpace I x} (hinj : Function.Injective (mvfderiv I f x))
-    (hwv : mvfderiv I f y w = mvfderiv I f x v) :
-    (⟨y, w⟩ : TangentBundle I M) = ⟨x, v⟩ := by
-  subst h
-  rw [hinj hwv]
 
 /-- The image of a tangent submodule under the vector-valued derivative is the image of its image
 under the manifold derivative, under the canonical identification of the target tangent space with
