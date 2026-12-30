@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
 public import TauCeti.Geometry.Manifold.Multivector.Bivector
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Contract
 import Mathlib.Data.Fin.Tuple.Reflection
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.Alternating.Basic
@@ -75,14 +74,6 @@ local notation "Ω¹" => Cₛ^∞⟮I; E →L[ℝ] ℝ, fun x : M ↦ TangentSpa
 local notation "𝔛" => Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯
 
 /-! ### Auxiliary operations on covector fields -/
-
-/-- `β(π♯α) = π(α, β)`. -/
-theorem contractSection_sharp (π : MultivectorField I M 2) (α β : Ω¹) :
-    contractSection β.contMDiff (π.sharp α) = π.evalAlternating ![α, β] := by
-  ext x
-  simp only [contractSection_apply, apply_sharp_apply, ContMDiffSection.evalAlternating_apply]
-  congr 1
-  exact (Matrix.comp_vec2 (fun s : Ω¹ ↦ s x) α β).symm
 
 /-- The differential `df` pairs with a vector field `X` to the derivative `X f`. -/
 private theorem contractSection_mvfderivDerivation (f : C^∞⟮I, M; ℝ⟯) (X : 𝔛) :

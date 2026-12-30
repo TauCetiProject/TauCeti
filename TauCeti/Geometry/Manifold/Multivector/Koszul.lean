@@ -7,10 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent.ChevalleyEilenberg
 public import TauCeti.Geometry.Manifold.Multivector.Schouten
-import Mathlib.Data.Fin.Tuple.Reflection
-import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.Alternating.Basic
-import TauCeti.LinearAlgebra.Alternating.RestrictScalars
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
 /-!
@@ -97,13 +94,6 @@ theorem koszulBracket_def (α β : Ω¹) :
         (toForm).symm ((LieAlgebroid.tangent I M).lieDeriv 1 (π.sharp β) (toForm α)) -
         mvfderivDerivation I M (π.evalAlternating ![α, β]) := by
   simp [koszulBracket]
-
-omit [T2Space M] in
-/-- Contracting a covector field `β`, as a cochain of degree one, with `π♯α` gives `π(α, β)`. -/
-theorem interior_ofSubsingletonEquiv_sharp (α β : Ω¹) :
-    (toForm β).interior (π.sharp α) = toForm₀ (π.evalAlternating ![α, β]) := by
-  ext x v
-  simp [← contractSection_sharp]
 
 /-- By Cartan's formula, `[α, β]_π = L_{π♯α} β - ι_{π♯β} dα`, as cochains of degree one. -/
 theorem ofSubsingletonEquiv_koszulBracket (α β : Ω¹) :

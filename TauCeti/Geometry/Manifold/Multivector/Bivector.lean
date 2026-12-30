@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Multivector.Multiderivation
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Contract
 public import TauCeti.Geometry.Manifold.VectorField.Derivation
 import Mathlib.Data.Fin.Tuple.Reflection
 import TauCeti.Data.Fin.VecNotation
@@ -34,8 +35,9 @@ On a finite-dimensional model,
 
 * the sharp map `π♯` takes smooth covector fields to smooth vector fields, characterised by
   `β(π♯α) = π(α, β)` for every covector `β` (`TauCeti.MultivectorField.sharp`,
-  `TauCeti.MultivectorField.apply_sharp_apply`), and `{f, ·}` is the derivative along the vector
-  field `π♯df` (`TauCeti.MultivectorField.poissonBracketDerivation_eq_vectorFieldDerivation`);
+  `TauCeti.MultivectorField.apply_sharp_apply`), for which `M` need only be a `C^1` manifold;
+* `{f, ·}` is the derivative along the vector field `π♯df`
+  (`TauCeti.MultivectorField.poissonBracketDerivation_eq_vectorFieldDerivation`);
 * on a Hausdorff base the bracket determines the bivector field: any two covectors at a point are
   the differentials there of smooth functions `f`, `g`, so `π(α, β) = {f, g}(x)`
   (`TauCeti.MultivectorField.exists_poissonBracket_apply_eq`), and bivector fields with the same
@@ -69,10 +71,57 @@ namespace TauCeti.MultivectorField
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M]
 
 local notation "Ω¹" => Cₛ^∞⟮I; E →L[ℝ] ℝ, fun x : M ↦ TangentSpace I x →L[ℝ] ℝ⟯
 local notation "𝔛" => Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯
+
+/-! ### The sharp map -/
+
+section Sharp
+
+variable [FiniteDimensional ℝ E] [IsManifold I 1 M] (π : MultivectorField I M 2)
+
+/-- The sharp map `π♯` of a bivector field `π`, from smooth covector fields to smooth vector
+fields: `π♯α` is the vector field with `β(π♯α) = π(α, β)` for every covector `β`. -/
+def sharp : Ω¹ →ₗ[C^∞⟮I, M; ℝ⟯] 𝔛 where
+  toFun α := degreeOneEquiv I M (π.interior α)
+  map_add' α β := by rw [ContMDiffSection.interior_add_right, map_add]
+  map_smul' u α := by rw [ContMDiffSection.interior_smul_right, map_smul, RingHom.id_apply]
+
+/-- A covector `β` takes `π♯α` to `π(α, β)`. -/
+@[simp]
+theorem apply_sharp_apply (α : Ω¹) (x : M) (β : TangentSpace I x →L[ℝ] ℝ) :
+    β (π.sharp α x) = π x ![α x, β] := by
+  rw [sharp, LinearMap.coe_mk, AddHom.coe_mk, apply_degreeOneEquiv_apply,
+    ContMDiffSection.interior_apply]
+
+/-- The sharp map of the zero bivector field vanishes. -/
+@[simp]
+theorem zero_sharp : (0 : MultivectorField I M 2).sharp = 0 := by
+  refine LinearMap.ext fun α ↦ ?_
+  simp [sharp]
+
+/-- Contracting a covector field `β` with `π♯α` gives `π(α, β)`. -/
+theorem contractSection_sharp (α β : Ω¹) :
+    contractSection β.contMDiff (π.sharp α) = π.evalAlternating ![α, β] := by
+  ext x
+  simp only [contractSection_apply, apply_sharp_apply, ContMDiffSection.evalAlternating_apply]
+  congr 1
+  exact (Matrix.comp_vec2 (fun s : Ω¹ ↦ s x) α β).symm
+
+/-- Contracting a covector field `β`, as an alternating form of degree one, with `π♯α` gives
+`π(α, β)`, as an alternating form of degree zero. -/
+theorem interior_ofSubsingletonEquiv_sharp (α β : Ω¹) :
+    (ContMDiffSection.ofSubsingletonEquiv I E ∞ (TangentSpace I : M → Type _) (Fin 1) 0 β).interior
+        (π.sharp α) =
+      ContMDiffSection.constOfIsEmptyEquiv I E ∞ (TangentSpace I : M → Type _) (Fin 0)
+        (π.evalAlternating ![α, β]) := by
+  ext x v
+  simp [← contractSection_sharp]
+
+end Sharp
+
+variable [IsManifold I ∞ M]
 
 /-! ### The bracket of functions -/
 
@@ -252,31 +301,11 @@ theorem poissonBracket_apply_eq_of_eventuallyEq {f f' g g' : C^∞⟮I, M; ℝ�
     π.poissonBracket f g x = π.poissonBracket f' g' x := by
   rw [poissonBracket_apply, poissonBracket_apply, hf.mvfderiv_eq, hg.mvfderiv_eq]
 
-/-! ### The sharp map -/
+/-! ### The bracket and the sharp map -/
 
 section Sharp
 
 variable [FiniteDimensional ℝ E]
-
-/-- The sharp map `π♯` of a bivector field `π`, from smooth covector fields to smooth vector
-fields: `π♯α` is the vector field with `β(π♯α) = π(α, β)` for every covector `β`. -/
-def sharp : Ω¹ →ₗ[C^∞⟮I, M; ℝ⟯] 𝔛 where
-  toFun α := degreeOneEquiv I M (π.interior α)
-  map_add' α β := by rw [ContMDiffSection.interior_add_right, map_add]
-  map_smul' u α := by rw [ContMDiffSection.interior_smul_right, map_smul, RingHom.id_apply]
-
-/-- A covector `β` takes `π♯α` to `π(α, β)`. -/
-@[simp]
-theorem apply_sharp_apply (α : Ω¹) (x : M) (β : TangentSpace I x →L[ℝ] ℝ) :
-    β (π.sharp α x) = π x ![α x, β] := by
-  rw [sharp, LinearMap.coe_mk, AddHom.coe_mk, apply_degreeOneEquiv_apply,
-    ContMDiffSection.interior_apply]
-
-/-- The sharp map of the zero bivector field vanishes. -/
-@[simp]
-theorem zero_sharp : (0 : MultivectorField I M 2).sharp = 0 := by
-  refine LinearMap.ext fun α ↦ ?_
-  simp [sharp]
 
 /-- The bracket `{f, g}` is the derivative of `g` along the vector field `π♯df`. -/
 theorem poissonBracket_apply_eq_mvfderiv_sharp (x : M) :

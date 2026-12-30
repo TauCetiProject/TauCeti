@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Multivector.Bivector
-import Mathlib.Data.Fin.Tuple.Reflection
 import TauCeti.Analysis.Normed.Module.Alternating.Curry
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Topology.VectorBundle.DoubleDual
-import TauCeti.Topology.VectorBundle.Dual
 
 /-!
 # The sharp map of a bivector field as a bundle map
@@ -21,7 +18,8 @@ A bivector field `π` on a finite-dimensional manifold `M` defines a smooth bund
 `π♯ : T*M → TM` with `β(π♯α) = π(α, β)`, the map `TauCeti.MultivectorField.sharpBundleMap`. On
 covector fields it is `TauCeti.MultivectorField.sharp`. It determines `π`
 (`TauCeti.MultivectorField.sharpBundleMap_injective`), and it is invertible at a point exactly
-when `π` is nondegenerate there (`TauCeti.MultivectorField.isInvertible_sharpBundleMap_iff`).
+when `π` is nondegenerate there (`TauCeti.MultivectorField.isInvertible_sharpBundleMap_iff`). As for
+multivector fields, `M` need only be a `C^1` manifold.
 
 ## References
 
@@ -41,7 +39,7 @@ namespace TauCeti
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
-  [ChartedSpace H M] [IsManifold I ∞ M]
+  [ChartedSpace H M] [IsManifold I 1 M]
 
 local notation "Ω¹" => Cₛ^∞⟮I; E →L[ℝ] ℝ, fun x : M ↦ TangentSpace I x →L[ℝ] ℝ⟯
 
