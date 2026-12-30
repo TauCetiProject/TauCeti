@@ -7,11 +7,15 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import TauCeti.GroupTheory.Coset.InvPreimage
 public import TauCeti.RepresentationTheory.Induction.Mackey.Basic
 import Mathlib.Tactic.Group
 import Mathlib.Topology.Algebra.Group.Basic
+import Mathlib.Topology.Algebra.ProperAction.Basic
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.GroupAction.LocallyClosedOrbit
+import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 
 /-!
 # Topology of Mackey subgroups
@@ -20,7 +24,9 @@ For subgroups `U` and `V` of a topological group `G` and `s : G`, the Mackey sub
 `TauCeti.mackeySubgroup s U V = V ⊓ sUs⁻¹`, read inside `V`, inherits openness and compactness
 from `U`. The conjugation `TauCeti.mackeyToH : V ⊓ sUs⁻¹ → U` is continuous, and so is the orbit map
 `TauCeti.mackeyCoset : V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` of the coset `sU`. For `V` open the orbit maps are
-open and closed embeddings, so the orbits of `V` on `G ⧸ U` are open and closed.
+open and closed embeddings, so the orbits of `V` on `G ⧸ U` are open and closed. For `V` σ-compact
+and `U` closed in a locally compact group `G`, the orbit map of a locally closed orbit is an
+embedding.
 
 ## Main definitions
 
@@ -36,6 +42,11 @@ open and closed embeddings, so the orbits of `V` on `G ⧸ U` are open and close
   orbit map `V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` is an open and a closed embedding.
 * `TauCeti.finite_setOf_inter_range_mackeyCoset_nonempty`: for `V` open, a compact subset of
   `G ⧸ U` meets only finitely many orbits of `V`.
+* `TauCeti.isEmbedding_mackeyCoset_of_isLocallyClosed_range`: for `V` σ-compact, the orbit map of a
+  locally closed orbit is an embedding.
+* `TauCeti.isOpenMap_mul_inv_mul`: if the orbit map is an embedding, `(u, v) ↦ u s⁻¹ v` is an open
+  map from `U × V` onto the double coset `U s⁻¹ V`.
+* `TauCeti.range_mackeyCoset_subset_closure`: the closure of an orbit is a union of orbits.
 -/
 
 public section
@@ -118,6 +129,23 @@ private theorem mackeyCoset_comp_mk (s : G) (U V : Subgroup G) :
     mackeyCoset s U V ∘ QuotientGroup.mk = fun x : V ↦ ((x * s : G) : G ⧸ U) :=
   funext (mackeyCoset_mk s U V)
 
+/-- The preimage under `g ↦ g⁻¹ U` of the orbit of `sU` under `V` is the double coset `U s⁻¹ V`. -/
+theorem mem_invCosetPreimage_range_mackeyCoset_iff {s : G} {U V : Subgroup G} {x : G} :
+    x ∈ U.invCosetPreimage (range (mackeyCoset s U V)) ↔ ∃ (u : U) (v : V), u * s⁻¹ * v = x := by
+  rw [Subgroup.mem_invCosetPreimage]
+  constructor
+  · rintro ⟨w, hw⟩
+    induction w using QuotientGroup.induction_on with | H w =>
+    rw [mackeyCoset_mk, QuotientGroup.eq] at hw
+    exact ⟨⟨_, hw⟩⁻¹, w⁻¹, by simp [mul_assoc]⟩
+  · rintro ⟨u, v, rfl⟩
+    exact ⟨((v⁻¹ : V) : V ⧸ _), by rw [mackeyCoset_mk, QuotientGroup.eq]; simp [mul_assoc]⟩
+
+/-- The preimage under `g ↦ g⁻¹ U` of the orbit of `sU` under `V` contains `s⁻¹ v` for `v ∈ V`. -/
+theorem inv_mul_mem_invCosetPreimage_range_mackeyCoset (s : G) (U : Subgroup G) {V : Subgroup G}
+    (v : V) : s⁻¹ * (v : G) ∈ U.invCosetPreimage (range (mackeyCoset s U V)) :=
+  mem_invCosetPreimage_range_mackeyCoset_iff.2 ⟨1, v, by simp⟩
+
 variable [TopologicalSpace G]
 
 /-- The orbit map `V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` is continuous. -/
@@ -173,5 +201,73 @@ theorem finite_setOf_inter_range_mackeyCoset_nonempty (hV : IsOpen (V : Set G)) 
   obtain rfl : D = D' := by
     simpa only [hr] using doubleCosetMk_eq_of_mem_range_mackeyCoset htD ht
   exact hD'
+
+/-- An orbit of `V` on `G ⧸ U` that meets the closure of another one is contained in it. -/
+theorem range_mackeyCoset_subset_closure {s s' : G} {U : Subgroup G}
+    (h : (range (mackeyCoset s U V) ∩ closure (range (mackeyCoset s' U V))).Nonempty) :
+    range (mackeyCoset s U V) ⊆ closure (range (mackeyCoset s' U V)) := by
+  rw [range_eq_orbit (mackeyCoset_smul s U V), range_eq_orbit (mackeyCoset_smul s' U V)] at *
+  obtain ⟨x, hx, hx'⟩ := h
+  rw [← MulAction.orbit_eq_iff.2 hx]
+  exact subset_closure.trans (MulAction.closure_orbit_subset_closure_orbit hx')
+
+section Embedding
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {s : G}
+  {U V : Subgroup G}
+
+/-- **Locally closed orbits are embedded.** Let `G` be locally compact, `U` closed and `V`
+σ-compact. If the orbit of `sU` under `V` is locally closed in `G ⧸ U`, the orbit map
+`V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` is an embedding. -/
+theorem isEmbedding_mackeyCoset_of_isLocallyClosed_range [LocallyCompactSpace G]
+    [SigmaCompactSpace V] (hU : IsClosed (U : Set G))
+    (h : IsLocallyClosed (range (mackeyCoset s U V))) : IsEmbedding (mackeyCoset s U V) :=
+  -- `G ⧸ U` is Hausdorff because `U` is closed.
+  have := hU
+  isEmbedding_of_isLocallyClosed_range (mackeyCoset_injective s U V) (mackeyCoset_smul s U V) h
+
+/-- If the orbit map `V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` is an embedding, then multiplication
+`(u, v) ↦ u s⁻¹ v` is an open map from `U × V` to the double coset `U s⁻¹ V`, which is the preimage
+of the orbit under `g ↦ g⁻¹ U`. -/
+theorem isOpenMap_mul_inv_mul (h : IsInducing (mackeyCoset s U V)) :
+    IsOpenMap fun p : U × V ↦ (⟨p.1 * s⁻¹ * p.2,
+      mem_invCosetPreimage_range_mackeyCoset_iff.2 ⟨p.1, p.2, rfl⟩⟩ :
+        U.invCosetPreimage (range (mackeyCoset s U V))) := by
+  refine isOpenMap_iff_nhds_le.2 fun ⟨u, v⟩ T hT ↦ ?_
+  obtain ⟨A, hA, B, hB, hAB⟩ := mem_nhds_prod_iff.1 (Filter.mem_map.1 hT)
+  obtain ⟨A', hA', hA'A⟩ := (mem_nhds_induced _ _ _).1 hA
+  have hq : Continuous fun x : G ↦ ((x⁻¹ : G) : G ⧸ U) :=
+    QuotientGroup.isOpenQuotientMap_mk_inv.continuous
+  -- If `x` is near `u s⁻¹ v` and `w` is near `v`, then `x (s⁻¹ w)⁻¹` is near `u`.
+  have hc : Continuous fun p : G × V ↦ p.1 * (s⁻¹ * (p.2 : G))⁻¹ := by fun_prop
+  obtain ⟨Y, hY, B', hB', hYB⟩ := mem_nhds_prod_iff.1 <|
+    hc.continuousAt.preimage_mem_nhds (x := (u * s⁻¹ * v, v)) (t := A') <| by
+      simpa [mul_assoc] using hA'
+  -- The points of the orbit near `(u s⁻¹ v)⁻¹ U` are the cosets of `(s⁻¹ w)⁻¹` with `w` near `v`.
+  have hB₂ : (fun w : V ↦ mackeyCoset s U V ((w⁻¹ : V) : V ⧸ _)) '' (B ∩ B') ∈
+      𝓝[range (mackeyCoset s U V)] (((u * s⁻¹ * v : G)⁻¹ : G) : G ⧸ U) := by
+    have e : (((u * s⁻¹ * v : G)⁻¹ : G) : G ⧸ U) = mackeyCoset s U V ((v⁻¹ : V) : V ⧸ _) := by
+      rw [mackeyCoset_mk, QuotientGroup.eq]
+      simp [mul_assoc]
+    rw [e, ← h.map_nhds_eq, ← image_image (mackeyCoset s U V)
+      (fun w : V ↦ ((w⁻¹ : V) : V ⧸ _))]
+    exact Filter.image_mem_map <|
+      QuotientGroup.isOpenQuotientMap_mk_inv.isOpenMap.image_mem_nhds (Filter.inter_mem hB hB')
+  have hx₀ : Filter.Tendsto (fun x : U.invCosetPreimage (range (mackeyCoset s U V)) ↦
+      (((x : G)⁻¹ : G) : G ⧸ U)) (𝓝 ⟨u * s⁻¹ * v, mem_invCosetPreimage_range_mackeyCoset_iff.2
+        ⟨u, v, rfl⟩⟩) (𝓝[range (mackeyCoset s U V)] (((u * s⁻¹ * v : G)⁻¹ : G) : G ⧸ U)) :=
+    tendsto_nhdsWithin_iff.2 ⟨(hq.comp continuous_subtypeVal).continuousAt.tendsto,
+      .of_forall fun x ↦ Subgroup.mem_invCosetPreimage.1 x.property⟩
+  filter_upwards [hx₀ hB₂, continuous_subtypeVal.continuousAt.preimage_mem_nhds hY] with x hx hxY
+  obtain ⟨w, ⟨hwB, hwB'⟩, hw⟩ := hx
+  have hw : (((s⁻¹ * w : G)⁻¹ : G) : G ⧸ U) = (((x : G)⁻¹ : G) : G ⧸ U) := by
+    rw [mul_inv_rev, inv_inv, ← Subgroup.coe_inv, ← mackeyCoset_mk s U V]
+    exact hw
+  have hm : (x : G) * (s⁻¹ * w)⁻¹ ∈ U := QuotientGroup.mk_inv_eq_mk_inv_iff.1 hw.symm
+  have hxw : x = ⟨(⟨_, hm⟩ : U) * s⁻¹ * w, mem_invCosetPreimage_range_mackeyCoset_iff.2
+      ⟨_, w, rfl⟩⟩ := Subtype.ext (by simp [mul_assoc])
+  exact hxw ▸ @hAB (⟨_, hm⟩, w) ⟨hA'A (hYB (mk_mem_prod hxY hwB')), hwB⟩
+
+end Embedding
 
 end TauCeti

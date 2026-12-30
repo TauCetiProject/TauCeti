@@ -439,6 +439,14 @@ theorem compactInductionIn_univ : σ.compactInductionIn (univ : Set (G ⧸ H)) =
 theorem compactInductionIn_empty : σ.compactInductionIn (∅ : Set (G ⧸ H)) = ⊥ :=
   eq_bot_iff.2 fun _ hf ↦ Subtype.ext (Subtype.ext (funext fun x ↦ hf x (by simp)))
 
+variable {σ} in
+/-- An intertwining map of inducing representations does not enlarge supports. -/
+theorem compactInductionMap_mem_compactInductionIn {V' : Type*} [AddCommMonoid V'] [Module A V']
+    {τ : Representation A H V'} (φ : σ.IntertwiningMap τ) {f : σ.compactInduction.toSubmodule}
+    (hf : f ∈ σ.compactInductionIn W) : compactInductionMap φ f ∈ τ.compactInductionIn W :=
+  mem_compactInductionIn_iff.2 fun x hx ↦ by
+    rw [compactInductionMap_apply_apply, mem_compactInductionIn_iff.1 hf x hx, map_zero]
+
 variable {Q : Subgroup G}
 
 /-- The vectors of `c-Ind_H^G σ` supported in a `Q`-stable subset `W` of `G ⧸ H` form a

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.FinitelyPresented.Exact
 import TauCeti.GroupTheory.DoubleCoset.Finite
-import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey
+import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.Basic
 import TauCeti.RingTheory.Artinian.FiniteLength
 
 /-!
