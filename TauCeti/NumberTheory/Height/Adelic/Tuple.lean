@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Height.Local.Tuple
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
