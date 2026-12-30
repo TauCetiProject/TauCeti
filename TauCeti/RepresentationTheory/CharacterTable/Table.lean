@@ -87,10 +87,12 @@ take their familiar Hermitian form, because inversion conjugates character value
 * `TauCeti.one_mem_irreducibleCharacters`: the trivial character is irreducible;
   `TauCeti.exists_irreducibleCharacter_eq_one`: it is a row of the table, of degree one
   (`TauCeti.characterDegree_eq_one_of_irreducibleCharacter_eq_one`), and every other row is
-  nonconstant (`TauCeti.exists_irreducibleCharacter_ne_characterDegree`).
+  nonconstant (`TauCeti.exists_irreducibleCharacter_ne_characterDegree`);
+  `TauCeti.sum_irreducibleCharacter_ne_one` splits its term off a sum over all rows.
 * `TauCeti.card_conjClass_mul_sum_characterTable_mul_characterTable_inv` and
   `TauCeti.sum_characterTable_mul_conj`: **second (column) orthogonality**, over `k` and in its
-  Hermitian form over `ℂ`; at the identity column it gives
+  Hermitian form over `ℂ`, whose diagonal case `ConjClasses.sum_norm_characterTable_sq` is the
+  squared norm of a column; at the identity column it gives
   `TauCeti.sum_characterDegree_mul_sum_sum_mul_irreducibleCharacter_mul_inv`, **Plancherel's
   identity** for functions on `G`.
 * `TauCeti.irreducibleCharacter_apply_mem_of_forall_pow_eq_one_mem`: the entries lie in every
@@ -342,6 +344,20 @@ representation. -/
 theorem exists_irreducibleCharacter_eq_one :
     ∃ i, irreducibleCharacter k i = fun _ : G => (1 : k) :=
   exists_irreducibleCharacter_eq k one_mem_irreducibleCharacters
+
+/-- A sum over the nontrivial irreducible characters is the sum over all of them, less the term of
+the trivial character. -/
+theorem sum_irreducibleCharacter_ne_one {M : Type*} [AddCommGroup M]
+    [DecidablePred fun i => irreducibleCharacter (G := G) k i ≠ 1] (F : (G → k) → M) :
+    ∑ i with irreducibleCharacter (G := G) k i ≠ 1, F (irreducibleCharacter k i) =
+      ∑ i, F (irreducibleCharacter (G := G) k i) - F 1 := by
+  classical
+  obtain ⟨i₀, hi₀⟩ := exists_irreducibleCharacter_eq_one k G
+  replace hi₀ : irreducibleCharacter k i₀ = 1 := hi₀
+  have h : ({i | irreducibleCharacter (G := G) k i ≠ 1} : Finset _) = Finset.univ.erase i₀ := by
+    ext i
+    simp [← hi₀, (irreducibleCharacter_injective (G := G) k).eq_iff]
+  rw [h, Finset.sum_erase_eq_sub (Finset.mem_univ i₀), hi₀]
 
 /-- **The degree of the `i`-th irreducible character**, the dimension of a representation affording
 it. -/
@@ -949,6 +965,18 @@ theorem sum_characterTable_mul_conj (C C' : ConjClasses G) :
   simp only [conj_characterTable_apply]
   rw [sum_characterTable_mul_characterTable_inv]
   exact if_congr ConjClasses.mk_eq_mk_iff_isConj.symm rfl rfl
+
+/-- **The squared norm of a column of the complex character table** is `|G| / |C|`, for every class
+`C`. -/
+theorem _root_.ConjClasses.sum_norm_characterTable_sq (C : ConjClasses G) :
+    ∑ i : Fin (Nat.card (ConjClasses G)), ‖characterTable ℂ G i C‖ ^ 2 =
+      (Nat.card G : ℝ) / Nat.card C.carrier := by
+  have h := sum_characterTable_mul_conj C C
+  rw [ite_eq_left rfl] at h
+  simp only [Complex.mul_conj, Complex.normSq_eq_norm_sq] at h
+  apply Complex.ofReal_injective
+  push_cast at h ⊢
+  exact h
 
 end Complex
 
