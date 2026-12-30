@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.FormalAdjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.RoughLaplacian
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
 import Mathlib.Analysis.Normed.Module.Complemented
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
@@ -65,6 +66,8 @@ and is two-dimensional.
 * `TauCeti.Manifold.exists_inclusion_eq_and_sobolevLaplacian_eq`: elliptic regularity.
 * `TauCeti.Manifold.exists_ofContMDiffSection_eq_and_forall_eq_of_sobolevLaplacian_eq_zero`: Sobolev
   solutions of `Δ⁺u = 0` on a connected manifold are constant.
+* `TauCeti.Manifold.ker_sobolevLaplacian`: on a connected manifold, the harmonic functions are the
+  constants.
 * `sobolevIntegralL_sobolevCovariantDerivativeCLM_eq_sobolevIntegralL_sobolevSMulL`, in the
   namespace `TauCeti.Manifold`: integration by parts, `∫ ⟪df, a⟫ dV = ∫ f d*a dV`, for `f` and a
   one-form `a` of class `H^(s + 1)`.
@@ -212,6 +215,20 @@ theorem exists_ofContMDiffSection_eq_and_forall_eq_of_sobolevLaplacian_eq_zero [
   rw [CovariantDerivative.smoothRoughLaplacian_apply,
     CovariantDerivative.roughLaplacian_trivial hv'] at hx
   simpa using hx
+
+variable (A) in
+/-- **Harmonic functions are constant** on a connected manifold: the kernel of `Δ⁺ : H^r → H^t` is
+the line of constant functions. -/
+theorem ker_sobolevLaplacian [PreconnectedSpace M] (h : t + 2 ≤ r) :
+    (sobolevLaplacian A h).ker =
+      ℝ ∙ A.ofContMDiffSection r (ContMDiffSection.trivialConst I₀ M ∞ 1) := by
+  refine le_antisymm (fun u hu ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).2 ?_)
+  · obtain ⟨v, rfl, hv⟩ :=
+      exists_ofContMDiffSection_eq_and_forall_eq_of_sobolevLaplacian_eq_zero h hu
+    exact ofContMDiffSection_mem_span_trivialConst hv
+  · rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sobolevLaplacian_ofContMDiffSection,
+      smoothRoughLaplacian_eq_smoothFormalAdjoint_comp, LinearMap.comp_apply,
+      smoothCovariantDerivative_trivial_trivialConst, map_zero, map_zero]
 
 /-! ### The Laplacian as `d* d` -/
 
