@@ -9,7 +9,9 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Away
 public import TauCeti.RingTheory.Huber.Pair
 import TauCeti.RingTheory.PowerSeries.Adic.Hom
+import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Evaluation
+import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
 # Evaluation of localized integer power series in Tate pairs
@@ -25,8 +27,7 @@ morphisms, even if the target plus ring is unbounded.
 * `RingHom.ext_powerSeries_of_isBounded` gives uniqueness for bounded maps to a Hausdorff
   ring agreeing on the constants and on `X`, with topologically nilpotent image of `X`.
 * `TauCeti.Huber.Pair.exists_hom_intPowerSeries` constructs evaluation at a
-  pseudouniformizer of a complete Hausdorff Huber pair when the source plus ring lies
-  in the image of the power series ring.
+  pseudouniformizer of a complete Hausdorff Huber pair for any source pair with this basis.
 * `TauCeti.Huber.Pair.hom_ext_intPowerSeries` shows that the image of `X` determines
   a morphism to a Hausdorff Huber pair.
 * `TauCeti.Huber.Pair.existsUnique_hom_intPowerSeries` combines these statements.
@@ -71,15 +72,14 @@ variable {L : Type*} [CommRing L] [Algebra ℤ⟦X⟧ L] [IsLocalization.Away (X
   [TopologicalSpace L] [IsTopologicalRing L] [IsHuberRing L]
   {A : Type*} [CommRing A]
 
-/-- If the plus ring lies in the image of `ℤ⟦X⟧` and the images of `Xⁿ ℤ⟦X⟧` form a basis
-at zero, evaluation at a pseudouniformizer of a complete Hausdorff Huber pair extends
-to a morphism of Huber pairs. -/
+/-- If the images of `Xⁿ ℤ⟦X⟧` form a basis at zero, evaluation at a pseudouniformizer
+of a complete Hausdorff Huber pair extends to a morphism of Huber pairs. -/
 theorem exists_hom_intPowerSeries [UniformSpace A] [IsTopologicalRing A]
     [IsUniformAddGroup A] [CompleteSpace A]
     [T2Space A] [IsHuberRing A] (S : Pair L) (T : Pair A)
     (h : (𝓝 (0 : L)).HasBasis (fun _ : ℕ ↦ True)
       fun n ↦ (awayNhd (X : ℤ⟦X⟧) L n : Set L))
-    (hplus : S.plus ≤ (algebraMap ℤ⟦X⟧ L).range) {w : A} (hw : IsPseudoUniformizer w) :
+    {w : A} (hw : IsPseudoUniformizer w) :
     ∃ f : S.Hom T, f.toRingHom (algebraMap ℤ⟦X⟧ L X) = w := by
   classical
   let v : T.plus := ⟨w, T.isRingOfIntegralElements.mem_of_isTopologicallyNilpotent
@@ -112,6 +112,22 @@ theorem exists_hom_intPowerSeries [UniformSpace A] [IsTopologicalRing A]
     rw [Set.mem_preimage, hf, map_mul, map_pow, he]
     exact hn (Set.mul_mem_mul (Set.mem_singleton _) (ev g).property)
   · intro x hx
+    -- The coefficient image modulo the image of X is ℤ, hence reduced.
+    have hplus : S.plus ≤ (algebraMap ℤ⟦X⟧ L).range := by
+      let i := algebraMap ℤ⟦X⟧ L
+      have hi : Function.Injective i := IsLocalization.injective L
+        (Submonoid.powers_le.mpr (PowerSeries.X_mem_nonZeroDivisors ℤ))
+      let j := RingEquiv.ofBijective i.rangeRestrict
+        ⟨fun _ _ hij ↦ hi (congrArg Subtype.val hij), i.rangeRestrict_surjective⟩
+      let q := Ideal.quotientEquiv (Ideal.span {(X : ℤ⟦X⟧)}) (Ideal.span {j X}) j
+        (by rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe])
+      let r := q.symm.trans (PowerSeries.quotientSpanXAlgEquiv ℤ ℤ).toRingEquiv
+      have hp := isPseudoUniformizer_algebraMap_of_hasBasis h
+      exact S.isRingOfIntegralElements.le_powerBoundedSubring.trans_eq
+        (powerBoundedSubring_eq_of_isReduced_quotient (ϖ := j X)
+          (isOpen_range_algebraMap_of_hasBasis h) (isBounded_range_algebraMap_of_hasBasis h)
+          hp.isTopologicallyNilpotent hp.isUnit.isRegular.left
+          (isReduced_of_injective r r.injective))
     obtain ⟨g, rfl⟩ := hplus hx
     rw [hf]
     exact hP (ev g).property
@@ -138,17 +154,16 @@ theorem hom_ext_intPowerSeries [TopologicalSpace A] [IsTopologicalRing A]
   exact p.ext_powerSeries_of_isBounded q (bounded f) (bounded g) (fun r ↦ by simp) hX
     (hp.map f.continuous_toRingHom).isTopologicallyNilpotent
 
-/-- If the source has the away neighborhood basis and its plus ring lies in the image of
-`ℤ⟦X⟧`, there is exactly one morphism to a complete Hausdorff Huber pair sending `X` to a
-specified pseudouniformizer. -/
+/-- If the source has the away neighborhood basis, there is exactly one morphism to a
+complete Hausdorff Huber pair sending `X` to a specified pseudouniformizer. -/
 theorem existsUnique_hom_intPowerSeries [UniformSpace A] [IsTopologicalRing A]
     [IsUniformAddGroup A] [CompleteSpace A]
     [T2Space A] [IsHuberRing A] (S : Pair L) (T : Pair A)
     (h : (𝓝 (0 : L)).HasBasis (fun _ : ℕ ↦ True)
       fun n ↦ (awayNhd (X : ℤ⟦X⟧) L n : Set L))
-    (hplus : S.plus ≤ (algebraMap ℤ⟦X⟧ L).range) {w : A} (hw : IsPseudoUniformizer w) :
+    {w : A} (hw : IsPseudoUniformizer w) :
     ∃! f : S.Hom T, f.toRingHom (algebraMap ℤ⟦X⟧ L X) = w := by
-  obtain ⟨f, hf⟩ := exists_hom_intPowerSeries S T h hplus hw
+  obtain ⟨f, hf⟩ := exists_hom_intPowerSeries S T h hw
   exact ⟨f, hf, fun _ hg ↦ S.hom_ext_intPowerSeries h (hg.trans hf.symm)⟩
 
 end TauCeti.Huber.Pair
