@@ -37,7 +37,8 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`, a
 * `TauCeti.integral_circleDensityMeasure`: for a nonnegative measurable density, integration
   against the weighted measure is a circle average.
 * `TauCeti.circleArcLength`: the arclength measure `dθ` on `Circle`, of total mass `2π`.
-* `TauCeti.normalizedCircleArcLength`: normalised arc length `dθ / 2π`, a probability measure.
+* `TauCeti.normalizedCircleArcLength`: normalised arc length `dθ / 2π`, a probability measure that
+  vanishes on singletons.
 * `TauCeti.circleDensityMeasure_eq_withDensity`: for a measurable density `φ` the measure
   `circleDensityMeasure φ` is `normalizedCircleArcLength` with density `φ`.
 * `TauCeti.measurePreserving_circleExp_restrict_Ioc`: the angular parametrization sends
@@ -233,6 +234,12 @@ theorem circleDensityMeasure_eq_withDensity {φ : ℂ → ℝ}
 @[simp]
 theorem circleDensityMeasure_one : circleDensityMeasure 1 = normalizedCircleArcLength := by
   simp [circleDensityMeasure_eq_withDensity (φ := 1) aemeasurable_const]
+
+/-- Normalised arc length assigns zero mass to every singleton. -/
+instance nullSingletonClass_normalizedCircleArcLength :
+    NullSingletonClass normalizedCircleArcLength := by
+  rw [← circleDensityMeasure_one]
+  infer_instance
 
 /-- **Rotations preserve arclength.** The arclength measure `TauCeti.circleArcLength` is invariant
 under every rotation `e ↦ u * e` of `Circle`. -/

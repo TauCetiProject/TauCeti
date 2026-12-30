@@ -45,6 +45,9 @@ and a cyclic group has at most one subgroup of each index.
   automorphism generates its Galois group.
 * `AlgEquiv.mem_zpowers_of_prime_finrank`: in a finite Galois extension of prime degree, every
   automorphism other than `1` generates the Galois group.
+* `AlgEquiv.orderOf_eq_pow_succ_of_pow_ne_one`: in an extension of degree `p ^ (n + 1)`, an
+  automorphism whose `p ^ n`-th power is not `1` has order the degree of the extension. By
+  `AlgEquiv.isGalois_and_isCyclic_of_pow_ne_one`, the extension is then Galois and cyclic.
 
 Conversely, let `σ` be an automorphism of an arbitrary extension `L/F` whose fixed field is `F`,
 and let `n ≠ 0`. The extension `L/F` need not be finite or Galois. Then the field `F_n` fixed by
@@ -225,6 +228,26 @@ theorem mem_zpowers_of_prime_finrank [FiniteDimensional F L] (hp : (finrank F L)
   mem_zpowers_of_prime_card (IsGalois.card_aut_eq_finrank F L) hσ
 
 end AlgEquiv
+
+/-- **Automorphisms of maximal order in degree `p ^ (n + 1)`.** Let `E / F` have degree
+`p ^ (n + 1)`, for a prime `p`. If the `p ^ n`-th power of an automorphism `τ` of `E / F` is not the
+identity, then `τ` has order `p ^ (n + 1) = [E : F]`. -/
+theorem AlgEquiv.orderOf_eq_pow_succ_of_pow_ne_one {F E : Type*} [Field F] [Field E] [Algebra F E]
+    {p n : ℕ} [Fact p.Prime] (h : finrank F E = p ^ (n + 1)) {τ : Gal(E/F)}
+    (hτ : τ ^ p ^ n ≠ 1) : orderOf τ = p ^ (n + 1) := by
+  have : FiniteDimensional F E := finite_of_finrank_pos (h ▸ pow_pos (Fact.out : p.Prime).pos _)
+  exact orderOf_eq_prime_pow hτ <| orderOf_dvd_iff_pow_eq_one.1 <| (orderOf_dvd_natCard τ).trans <|
+    h ▸ TauCeti.natCard_algEquiv_dvd_finrank F E
+
+/-- **A criterion for an extension of degree `p ^ (n + 1)` to be cyclic.** Let `E / F` have degree
+`p ^ (n + 1)`, for a prime `p`. If `E / F` has an automorphism whose `p ^ n`-th power is not the
+identity, then `E / F` is a cyclic Galois extension. -/
+theorem AlgEquiv.isGalois_and_isCyclic_of_pow_ne_one {F E : Type*} [Field F] [Field E]
+    [Algebra F E] {p n : ℕ} [Fact p.Prime] (h : finrank F E = p ^ (n + 1)) {τ : Gal(E/F)}
+    (hτ : τ ^ p ^ n ≠ 1) : IsGalois F E ∧ IsCyclic Gal(E/F) := by
+  have : FiniteDimensional F E := finite_of_finrank_pos (h ▸ pow_pos (Fact.out : p.Prime).pos _)
+  have hle := (h.trans (orderOf_eq_pow_succ_of_pow_ne_one h hτ).symm).le
+  exact ⟨.of_finrank_le_orderOf hle, ⟨τ, mem_zpowers_of_finrank_le_orderOf hle⟩⟩
 
 open Algebra.IsQuadraticExtension in
 /-- A nonidentity automorphism of a quadratic extension generates its Galois group. -/

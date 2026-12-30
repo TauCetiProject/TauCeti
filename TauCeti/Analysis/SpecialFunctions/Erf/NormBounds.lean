@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
+import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Erf.IntegralRepresentation
 import TauCeti.Analysis.SpecialFunctions.Gaussian.RepeatedIntegral
@@ -33,6 +34,8 @@ second comes from the half-line integral `√π e^{z²} erfc z = ∫₀^∞ e^{�
   `TauCeti.Complex.norm_erfc_le_exp_neg_sq_re_div`,
   `TauCeti.Complex.norm_erfc_le_two_add_exp_neg_sq_re`: the three bounds.
 * `TauCeti.Complex.tendsto_erfc_nhds_zero_of_tendsto_re_atTop`: the limit.
+* `TauCeti.Complex.tendsto_erfc_mul_add_div_atTop`: `erfc (at + b/t) → 0` as `t → ∞`, for
+  `a ≠ 0` with `|ph a| ≤ π/4`.
 
 ## References
 
@@ -121,5 +124,27 @@ theorem tendsto_erfc_nhds_zero_of_tendsto_re_atTop {ι : Type*} {l : Filter ι} 
   filter_upwards [hu.eventually_gt_atTop 0, hu2] with x hx hx2
   refine (norm_erfc_le_exp_neg_sq_re_div hx).trans ?_
   gcongr
+
+/-- For `a ≠ 0` with `|ph a| ≤ π/4`, written as `|Im a| ≤ Re a`, and every complex `b`,
+`erfc (at + b/t) → 0` as `t → ∞`. -/
+theorem tendsto_erfc_mul_add_div_atTop {a : ℂ} (ha : |a.im| ≤ a.re) (ha0 : a ≠ 0) (b : ℂ) :
+    Tendsto (fun t : ℝ ↦ erfc (a * t + b / t)) atTop (𝓝 0) := by
+  have hre : 0 < a.re := re_pos_of_abs_im_le_re ha ha0
+  refine tendsto_erfc_nhds_zero_of_tendsto_re_atTop (C := 2 * (a * b).re - |(b ^ 2).re|) ?_ ?_
+  · simp only [add_re, re_mul_ofReal, div_ofReal_re]
+    exact (tendsto_id.const_mul_atTop hre).atTop_add (tendsto_id.const_div_atTop b.re)
+  · filter_upwards [eventually_ge_atTop 1] with t ht
+    have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
+    have hsq : (a * t + b / t) ^ 2 =
+        a ^ 2 * ((t ^ 2 : ℝ) : ℂ) + (2 : ℝ) * (a * b) + b ^ 2 / ((t ^ 2 : ℝ) : ℂ) := by
+      push_cast
+      field_simp
+      ring
+    rw [hsq, add_re, add_re, re_mul_ofReal, re_ofReal_mul, div_ofReal_re]
+    have h1 : |(b ^ 2).re / t ^ 2| ≤ |(b ^ 2).re| := by
+      rw [abs_div, abs_of_nonneg (sq_nonneg t)]
+      exact div_le_self (abs_nonneg _) (one_le_pow₀ ht)
+    linarith [neg_abs_le ((b ^ 2).re / t ^ 2),
+      mul_nonneg ((sq_re_nonneg_iff hre.le).2 ha) (sq_nonneg t)]
 
 end TauCeti.Complex

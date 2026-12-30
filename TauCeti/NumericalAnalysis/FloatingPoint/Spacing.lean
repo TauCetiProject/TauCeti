@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import TauCeti.NumericalAnalysis.FloatingPoint.Format
+import Mathlib.Algebra.Group.Subgroup.Order
+import TauCeti.Algebra.Order.Group.ZMultiples
 
 /-!
 # Spacing of floating-point numbers
@@ -31,6 +34,9 @@ number above `x` is an integral multiple of `quantum x`.
 
 * `TauCeti.FloatingPointFormat.exists_int_mul_quantum`: a number whose exponent is at
   least that of `x` is an integral multiple of `quantum x`.
+* `TauCeti.FloatingPointFormat.mem_numbers_of_mem_zmultiples_value_one`: a multiple of the unit in
+  the last place `β ^ (e - p + 1)` at an exponent `e` of the format is a number when its magnitude
+  is below `β ^ (e + 1)`.
 * `TauCeti.FloatingPointFormat.succ_eq_add_quantum`: the successor of a positive number below
   `Ω` is `x + quantum x`; `TauCeti.FloatingPointFormat.eq_add_quantum_of_adjacent`: a positive
   number and the next number above it differ by its quantum.
@@ -74,14 +80,80 @@ namespace FloatingPointFormat
 
 variable {F : FloatingPointFormat}
 
+/-! ### Multiples of the unit in the last place
+
+`AddSubgroup.zmultiples (F.value 1 e)` is the group of integer multiples of the unit in the last
+place `β ^ (e - p + 1)` at the exponent `e`. -/
+
+/-- The integer multiples of the unit in the last place at `e` are the values at `e`. -/
+theorem mem_zmultiples_value_one_iff {e : ℤ} {x : ℝ} :
+    x ∈ AddSubgroup.zmultiples (F.value 1 e) ↔ ∃ M : ℤ, F.value M e = x := by
+  simp [AddSubgroup.mem_zmultiples_iff, value_def]
+
+/-- The multiples of the unit in the last place at `e` are among those at a smaller exponent. -/
+theorem zmultiples_value_one_anti {d e : ℤ} (hde : d ≤ e) :
+    AddSubgroup.zmultiples (F.value 1 e) ≤ AddSubgroup.zmultiples (F.value 1 d) := by
+  refine AddSubgroup.zmultiples_le_of_mem (mem_zmultiples_value_one_iff.2
+    ⟨1 * (F.radix : ℤ) ^ (e - d).toNat, ?_⟩)
+  rw [value_mul_radix_pow, Int.toNat_of_nonneg (by omega), add_sub_cancel]
+
+/-- A number is a multiple of the unit in the last place at every exponent that is at most its
+own. The condition is void for the number `0`. -/
+theorem mem_zmultiples_value_one_of_le_exponent {e : ℤ} {x : ℝ} (hx : x ∈ F.numbers)
+    (he : x ≠ 0 → e ≤ F.exponent x) : x ∈ AddSubgroup.zmultiples (F.value 1 e) := by
+  rcases eq_or_ne x 0 with rfl | h0
+  · exact zero_mem _
+  · exact zmultiples_value_one_anti (he h0)
+      (mem_zmultiples_value_one_iff.2 ⟨_, F.value_integralSignificand hx⟩)
+
 /-- A number whose canonical exponent is at least that of `x` is an integral multiple of
 `quantum x`. -/
 theorem exists_int_mul_quantum {x y : ℝ} (hy : y ∈ F.numbers)
     (h : F.exponent x ≤ F.exponent y) : ∃ N : ℤ, y = N * F.quantum x := by
-  obtain ⟨d, hd⟩ : ∃ d : ℕ, F.exponent y = F.exponent x + d :=
-    ⟨(F.exponent y - F.exponent x).toNat, by omega⟩
-  refine ⟨F.integralSignificand y * (F.radix : ℤ) ^ d, ?_⟩
-  rw [← value_exponent, value_mul_radix_pow, ← hd, F.value_integralSignificand hy]
+  obtain ⟨N, hN⟩ := mem_zmultiples_value_one_iff.1
+    (mem_zmultiples_value_one_of_le_exponent hy fun _ ↦ h)
+  exact ⟨N, by rw [← value_exponent, hN]⟩
+
+/-- A multiple of the unit in the last place at an exponent `e` of the format is a number when its
+magnitude is below `β ^ (e + 1)`. -/
+theorem mem_numbers_of_mem_zmultiples_value_one {e : ℤ} (hlo : F.emin ≤ e) (hhi : e ≤ F.emax)
+    {x : ℝ} (hx : x ∈ AddSubgroup.zmultiples (F.value 1 e)) (hlt : |x| < (F.radix : ℝ) ^ (e + 1)) :
+    x ∈ F.numbers := by
+  obtain ⟨M, rfl⟩ := mem_zmultiples_value_one_iff.1 hx
+  rw [abs_value, ← value_radix_pow_precision, value_lt_value] at hlt
+  exact F.value_mem_numbers (F.valid_iff.2 ⟨hlt, hlo, hhi⟩)
+
+/-- A multiple of the unit in the last place at `e ≥ emin` is an integral multiple of the quantum
+of every nonzero real of magnitude below `β ^ (e + 1)`. -/
+theorem exists_int_mul_quantum_of_mem_zmultiples_value_one {e : ℤ} (hlo : F.emin ≤ e) {x y : ℝ}
+    (hy : y ∈ AddSubgroup.zmultiples (F.value 1 e)) (h0 : x ≠ 0)
+    (hx : |x| < (F.radix : ℝ) ^ (e + 1)) : ∃ N : ℤ, y = N * F.quantum x := by
+  obtain ⟨m, hm⟩ := mem_zmultiples_value_one_iff.1
+    (zmultiples_value_one_anti (exponent_le_of_abs_lt_radix_zpow hlo h0 hx) hy)
+  exact ⟨m, by rw [← hm, value_exponent]⟩
+
+/-- A real `x` with `|x| ≤ Ω` that is an integral multiple of `β ^ (k - p + 1)` but not a number
+of the format has exponent at least `k`. -/
+theorem le_exponent_of_eq_intCast_mul_radix_zpow {x : ℝ} (hx : |x| ≤ F.maxFinite)
+    (hxn : x ∉ F.numbers) {M k : ℤ} (hxM : x = M * (F.radix : ℝ) ^ (k - F.precision + 1)) :
+    k ≤ F.exponent x := by
+  by_contra! hlt
+  have hx0 : x ≠ 0 := fun h0 ↦ hxn (h0 ▸ F.zero_mem_numbers)
+  exact hxn (mem_numbers_of_mem_zmultiples_value_one (F.emin_le_exponent x)
+    (exponent_le_emax_of_abs_le_maxFinite hx0 hx) (zmultiples_value_one_anti hlt.le
+      (mem_zmultiples_value_one_iff.2 ⟨M, (F.value_def M k).trans hxM.symm⟩))
+    (F.abs_lt_radix_zpow_exponent_add_one x))
+
+/-- A multiple of the unit in the last place at `e` of magnitude below `β ^ (e + 1)` is below it
+by at least that unit. -/
+theorem abs_add_value_one_le_of_mem_zmultiples {e : ℤ} {x : ℝ}
+    (hx : x ∈ AddSubgroup.zmultiples (F.value 1 e)) (hlt : |x| < (F.radix : ℝ) ^ (e + 1)) :
+    |x| + F.value 1 e ≤ (F.radix : ℝ) ^ (e + 1) :=
+  le_sub_iff_add_le'.1 (le_of_mem_zmultiples (F.value_pos.2 one_pos)
+    (sub_mem (mem_zmultiples_value_one_iff.2 ⟨_, value_radix_pow_precision e⟩) (abs_mem_iff.2 hx))
+    (sub_pos.2 hlt))
+
+/-! ### Adjacent numbers and the spacing in a binade -/
 
 /-- The quantum of a number of normal magnitude is at most `β ^ (1 - p) |x|`. -/
 theorem quantum_le_mul_abs {x : ℝ} (hx : F.minNormal ≤ |x|) :
@@ -117,24 +189,14 @@ theorem succ_eq_add_quantum {x : ℝ} (hx : x ∈ F.numbers) (h₀ : 0 < x) (hΩ
       refine lt_of_le_of_ne hemax fun h => hΩ.ne ?_
       rw [maxFinite_def, ← h, ← heq, add_sub_cancel_right]
       exact (F.value_integralSignificand hx).symm
-    have hpow : (F.radix : ℤ) ^ F.precision =
-        (F.radix : ℤ) ^ (F.precision - 1) * (F.radix : ℤ) ^ 1 := by
-      rw [← pow_add]
-      congr 1
-      have := F.two_le_precision
-      omega
-    rw [hsum, heq, hpow, F.value_mul_radix_pow, Nat.cast_one]
-    refine F.value_mem_numbers (F.valid_iff.2 ⟨?_, by omega, by omega⟩)
-    rw [abs_of_nonneg (pow_nonneg (by positivity) _)]
-    exact pow_lt_pow_right₀ (by exact_mod_cast F.one_lt_radix_nat)
-      (by have := F.two_le_precision; omega)
-  · obtain ⟨N, rfl⟩ := exists_int_mul_quantum hy
-      (exponent_mono h₀.ne' (by rw [abs_of_pos h₀, abs_of_pos (h₀.trans hxy)]; exact hxy.le))
-    have hlt : (M : ℝ) * F.quantum x < N * F.quantum x := by rw [← hxM]; exact hxy
-    have hMN : M < N := by exact_mod_cast (mul_lt_mul_iff_left₀ (F.quantum_pos x)).1 hlt
-    calc x + F.quantum x = ((M : ℝ) + 1) * F.quantum x := by rw [add_mul, one_mul, ← hxM]
-      _ ≤ N * F.quantum x := mul_le_mul_of_nonneg_right
-          (by exact_mod_cast Int.add_one_le_iff.2 hMN) (F.quantum_pos x).le
+    rw [hsum, heq, value_radix_pow_precision]
+    exact F.radix_zpow_mem_numbers_of_spacing_exponent_le
+      (by have := F.two_le_precision; omega) (by omega)
+  · have hle := le_of_mem_zmultiples (F.value_pos.2 one_pos)
+      (sub_mem (mem_zmultiples_value_one_of_le_exponent hy fun _ ↦
+          exponent_mono h₀.ne' (abs_le_abs_of_nonneg h₀.le hxy.le))
+        (mem_zmultiples_value_one_of_le_exponent hx fun _ ↦ le_rfl)) (sub_pos.2 hxy)
+    rwa [value_exponent, Int.cast_one, one_mul, le_sub_iff_add_le'] at hle
 
 /-- A positive number `x` and the next number `y` above it differ by the quantum of `x`. -/
 theorem eq_add_quantum_of_adjacent {x y : ℝ} (hx : x ∈ F.numbers) (hy : y ∈ F.numbers)
@@ -152,43 +214,27 @@ theorem mem_numbers_iff_of_abs_mem_Ico {e : ℤ} (he : F.emin ≤ e) (he' : e �
     x ∈ F.numbers ↔ ∃ M : ℤ, x = M * (F.radix : ℝ) ^ (e - (F.precision : ℤ) + 1) := by
   refine ⟨fun h => ⟨F.integralSignificand x, ?_⟩, fun ⟨M, hM⟩ => ?_⟩
   · rw [← quantum_eq_of_mem_Ico he hx, F.integralSignificand_mul_quantum h]
-  · have hv : F.value M e = x := by rw [value_def, hM]
-    refine F.mem_numbers_iff.2
-      ⟨M, e, F.valid_iff.2 ⟨(F.abs_value_lt_radix_zpow_iff M e F.precision).1 ?_, he, he'⟩, hv⟩
-    rw [hv]
-    convert hx.2 using 2
-    ring
+  · exact mem_numbers_of_mem_zmultiples_value_one he he'
+      (mem_zmultiples_value_one_iff.2 ⟨M, by rw [value_def, hM]⟩) hx.2
 
 /-- **Uniform spacing of the subnormal numbers.** The numbers of magnitude below `β ^ emin` are
 exactly the multiples of `spacing` there. -/
 theorem mem_numbers_iff_of_abs_lt_minNormal {x : ℝ} (hx : |x| < F.minNormal) :
     x ∈ F.numbers ↔ ∃ m : ℤ, x = m * F.spacing := by
   refine ⟨F.exists_int_mul_spacing, fun ⟨m, hm⟩ => ?_⟩
-  have hv : F.value m F.emin = x := by rw [value_def, hm, spacing_def]
-  refine F.mem_numbers_iff.2 ⟨m, F.emin, F.valid_iff.2
-    ⟨(F.abs_value_lt_radix_zpow_iff m F.emin F.precision).1 ?_, le_rfl, F.emin_lt_emax.le⟩, hv⟩
-  rw [hv]
-  refine hx.trans_le ?_
+  refine mem_numbers_of_mem_zmultiples_value_one le_rfl F.emin_lt_emax.le
+    (mem_zmultiples_value_one_iff.2 ⟨m, by rw [value_def, hm, spacing_def]⟩) (hx.trans_le ?_)
   rw [minNormal_def]
   exact zpow_le_zpow_right₀ F.one_le_radix (by omega)
 
 /-- At an exponent no higher than the format allows, representability is equivalent to
 being an integral multiple of the quantum. -/
 theorem mem_numbers_iff_exists_int_mul_quantum {x : ℝ} (hx : F.exponent x ≤ F.emax) :
-    x ∈ F.numbers ↔ ∃ m : ℤ, x = m * F.quantum x := by
-  refine ⟨fun h ↦ exists_int_mul_quantum h le_rfl, fun ⟨m, hm⟩ ↦ ?_⟩
-  obtain rfl | hx0 := eq_or_ne x 0
-  · exact F.zero_mem_numbers
-  rcases lt_or_ge |x| F.minNormal with hlt | hge
-  · rw [F.quantum_eq_spacing_of_abs_lt_minNormal hx0 hlt] at hm
-    exact (mem_numbers_iff_of_abs_lt_minNormal hlt).2 ⟨m, hm⟩
-  have he := (Int.zpow_le_iff_le_log F.one_lt_radix_nat (abs_pos.2 hx0)).1
-    (F.minNormal_def ▸ hge)
-  rw [quantum_def, exponent_def, max_eq_right he] at hm
-  exact (mem_numbers_iff_of_abs_mem_Ico he
-    ((F.log_le_exponent x).trans hx)
-    ⟨Int.zpow_log_le_self F.one_lt_radix_nat (abs_pos.2 hx0),
-      Int.lt_zpow_succ_log_self F.one_lt_radix_nat _⟩).2 ⟨m, hm⟩
+    x ∈ F.numbers ↔ ∃ m : ℤ, x = m * F.quantum x :=
+  ⟨fun h ↦ exists_int_mul_quantum h le_rfl, fun ⟨m, hm⟩ ↦
+    mem_numbers_of_mem_zmultiples_value_one (F.emin_le_exponent x) hx
+      (mem_zmultiples_value_one_iff.2 ⟨m, (F.value_exponent m x).trans hm.symm⟩)
+      (F.abs_lt_radix_zpow_exponent_add_one x)⟩
 
 /-- **Hauser's lemma.** The sum of two numbers of the format is a number of the format when its
 magnitude is less than the least positive normal number `β ^ emin`. -/
@@ -378,15 +424,9 @@ theorem integralSignificand_add_quantum_of_add_one_eq {l : ℝ} (hl : l ∈ F.nu
   have hlM : (F.integralSignificand l : ℝ) * F.quantum l = l :=
     F.integralSignificand_mul_quantum hl
   have hemin := F.emin_le_exponent l
-  have hpow : (F.radix : ℝ) ^ F.precision * F.quantum l =
-      (F.radix : ℝ) ^ (F.exponent l + 1) := by
-    rw [quantum_def, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
-    congr 1
-    ring
   have hsum : l + F.quantum l = (F.radix : ℝ) ^ (F.exponent l + 1) := by
-    have h1 : (F.integralSignificand l : ℝ) + 1 = (F.radix : ℝ) ^ F.precision := by
-      exact_mod_cast heq
-    rw [← hpow, ← h1, add_one_mul, hlM]
+    rw [← value_radix_pow_precision, ← heq, value_exponent, Int.cast_add, Int.cast_one,
+      add_one_mul, hlM]
   have hexp : F.exponent (l + F.quantum l) = F.exponent l + 1 := by
     rw [hsum, exponent_def, abs_of_pos (zpow_pos F.radix_pos _),
       Int.log_zpow F.one_lt_radix_nat, max_eq_right (by omega)]

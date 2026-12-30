@@ -41,6 +41,8 @@ and `q` that are not both zero, which holds because the product is the nonzero i
   `TauCeti.sqrt_one_sub_inv_goldenRatio`: `φ⁻¹ = φ - 1`, `φ⁻¹ ^ 2 = 1 - φ⁻¹` and
   `√(1 - φ⁻¹) = φ⁻¹`.
 * `TauCeti.inv_goldenRatio_mem_Ioo`: `φ⁻¹ ∈ (0, 1)`.
+* `TauCeti.goldenRatio_add_two`, `TauCeti.goldenRatio_div_goldenRatio_add_two`: `φ + 2 = √5 * φ`
+  and `φ / (φ + 2) = (√5)⁻¹`.
 * `TauCeti.inv_goldenRatio_pow_add_two_add_pow_add_one`,
   `TauCeti.goldenRatio_sq_mul_inv_goldenRatio_pow_add_two`:
   `φ⁻¹ ^ (n + 2) + φ⁻¹ ^ (n + 1) = φ⁻¹ ^ n` and `φ ^ 2 * φ⁻¹ ^ (n + 2) = φ⁻¹ ^ n`.
@@ -85,6 +87,15 @@ theorem inv_goldenRatio_sq : φ⁻¹ ^ 2 = 1 - φ⁻¹ := by
 /-- The inverse `φ⁻¹ = (√5 - 1) / 2` of the golden ratio lies in `(0, 1)`. -/
 theorem inv_goldenRatio_mem_Ioo : φ⁻¹ ∈ Set.Ioo 0 1 :=
   ⟨inv_pos.2 Real.goldenRatio_pos, inv_lt_one_of_one_lt₀ Real.one_lt_goldenRatio⟩
+
+/-- The golden ratio satisfies `φ + 2 = √5 * φ`. -/
+theorem goldenRatio_add_two : φ + 2 = √5 * φ := by
+  rw [← Real.goldenRatio_sub_goldenConj]
+  linear_combination -Real.goldenRatio_sq + Real.goldenRatio_mul_goldenConj
+
+/-- The golden ratio satisfies `φ / (φ + 2) = (√5)⁻¹`. -/
+theorem goldenRatio_div_goldenRatio_add_two : φ / (φ + 2) = (√5)⁻¹ := by
+  rw [goldenRatio_add_two, div_mul_cancel_right₀ Real.goldenRatio_ne_zero]
 
 /-- The square root of `1 - φ⁻¹` is the inverse `φ⁻¹` of the golden ratio. -/
 theorem sqrt_one_sub_inv_goldenRatio : √(1 - φ⁻¹) = φ⁻¹ := by

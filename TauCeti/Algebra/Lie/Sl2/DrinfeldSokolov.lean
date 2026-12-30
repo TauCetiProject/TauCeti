@@ -712,11 +712,8 @@ theorem ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical :
   refine le_antisymm (LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun j hj ↦
     le_iSup₂_of_le j (by omega) le_rfl) (iSup₂_le fun j hj ↦ ?_)
   obtain rfl | hj := (Int.add_one_le_of_lt hj).eq_or_lt
-  · rw [eigenspace_ad_twoWeylVector_flip_eq_bot b fun n hn ↦ ?_]
-    · exact bot_le
-    · have : ((1 : ℤ) : K) = ((2 * n : ℤ) : K) := by simpa using hn
-      have := Int.cast_injective this
-      omega
+  · rw [zero_add, Int.cast_one, b.eigenspace_ad_twoWeylVector_flip_one_eq_bot]
+    exact bot_le
   · exact LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer _ (by omega)
 
 /-- **The Drinfeld–Sokolov normal form.** Let `(2ρ^∨, e, f)` be a principal `sl₂` triple of a split

@@ -89,14 +89,9 @@ theorem bijective_domRestrict_maximalProPQuotient_mk (hP : IsProPSylow p P) :
       exact hxy
     exact mul_inv_eq_one.mp (Subgroup.disjoint_def.mp hP.isProP.disjoint_proPKernel
       (P.mul_mem x.property (P.inv_mem y.property)) hmem)
-  · -- Surjectivity: the image of `P` is a Sylow pro-`p` subgroup of the pro-`p` group `G(p)`.
-    have himage : P.map (maximalProPQuotient.mk p G) = ⊤ :=
-      (hP.map_of_surjective _ (maximalProPQuotient.continuous_mk p G)
-        (maximalProPQuotient.mk_surjective p G)).eq_top isProP_maximalProPQuotient
-    have hz : z ∈ P.map (maximalProPQuotient.mk p G) := by
-      rw [himage]
-      exact Subgroup.mem_top z
-    obtain ⟨x, hx, rfl⟩ := Subgroup.mem_map.mp hz
+  · -- Surjectivity: `P` maps onto `G(p)`.
+    obtain ⟨x, hx, rfl⟩ :=
+      Subgroup.mem_map.mp (hP.map_maximalProPQuotient_mk_eq_top ▸ Subgroup.mem_top z)
     exact ⟨⟨x, hx⟩, rfl⟩
 
 /-- **A Sylow pro-`p` subgroup of a commutative profinite group is its maximal pro-`p`

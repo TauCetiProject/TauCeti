@@ -46,8 +46,9 @@ the multiplicities of the class `0`.
   characterized by `sortedReps_eq_iff`.
 * `TauCeti.Hypergeometric.Parameters.height`: the height of the walk after `i` steps, with
   `height_zero`, `height_succ`, `height_two_mul_degree`,
-  `height_succ_eq_add_one_or_sub_one` and the discrete intermediate-value property
-  `exists_height_eq_of_le_of_lt`.
+  `height_succ_eq_add_one_or_sub_one`, the discrete intermediate-value property
+  `exists_height_eq_of_le_of_lt`, and `card_filter_up_eq_card_filter_down`: the walk steps up from
+  a height as often as it steps down to it.
 * `TauCeti.Hypergeometric.Parameters.countingFunction`: the counting function `Z`, with
   `height_card_filter_rep_le`, `height_succ_eq_countingFunction`, its behaviour
   `countingFunction_vadd_rep_add` under shifts and `countingFunction_neg_rep_neg` under negation.
@@ -229,6 +230,21 @@ theorem height_of_two_mul_degree_le (hi : 2 * P.degree ≤ i) : P.height i = 0 :
 
 theorem height_two_mul_degree : P.height (2 * P.degree) = 0 :=
   P.height_of_two_mul_degree_le le_rfl
+
+/-- The walk is closed, so it steps up from height `g` as often as it steps down to `g`. -/
+theorem card_filter_up_eq_card_filter_down (g : ℤ) :
+    ((Finset.range (2 * P.degree)).filter
+        fun i ↦ P.height i = g ∧ P.height (i + 1) = g + 1).card =
+      ((Finset.range (2 * P.degree)).filter
+        fun i ↦ P.height i = g + 1 ∧ P.height (i + 1) = g).card := by
+  -- The indicator of the heights above `g` telescopes to `0` along the walk.
+  have htel := Finset.sum_range_sub (fun i ↦ if g < P.height i then (1 : ℤ) else 0) (2 * P.degree)
+  rw [height_two_mul_degree, height_zero, sub_self] at htel
+  rw [← Nat.cast_inj (R := ℤ), ← sub_eq_zero, Finset.natCast_card_filter,
+    Finset.natCast_card_filter, ← Finset.sum_sub_distrib, ← htel]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have := P.height_succ_eq_add_one_or_sub_one (Finset.mem_range.1 hi)
+  grind
 
 /-- At the last entry of a block of equal entries the walk is at the counting function: if the
 `i`-th entry is followed by no entry or by a larger one, the height after it is `Z` of it. -/

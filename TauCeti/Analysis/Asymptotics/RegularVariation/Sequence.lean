@@ -9,11 +9,11 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 import Mathlib.Analysis.PSeries
 import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.MeasureTheory.Function.Floor
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Order.Filter.Ultrafilter
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Regularly varying sequences
@@ -30,6 +30,10 @@ identically distributed real random variables converge in distribution to a stab
 * `TauCeti.isRegularlyVarying_natCeil_of_tendsto_div`: an eventually positive sequence whose ratios
   converge in this way is regularly varying. `TauCeti.isRegularlyVarying_natCeil_rpow` is the case
   of the powers `n ^ ρ`.
+* `TauCeti.IsRegularlyVarying.natCeil_of_tendsto_div`: if `U` is a measurable regularly varying
+  function and `a n / U n → c > 0`, then `a` is regularly varying with the same index.
+* `TauCeti.IsRegularlyVarying.tendstoUniformlyOn_natFloor_of_natCeil`: for a regularly varying
+  sequence, `a ⌊x t⌋₊ / a ⌊x⌋₊ → t ^ ρ` as `x → ∞`, uniformly for `t ∈ [b, c]`, when `b > 0`.
 * `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`: the ratios of a regularly varying sequence
   converge in this way, along any filter. The ratio `r = 0` is allowed when the index is positive.
 * `TauCeti.IsRegularlyVarying.potter_bound_of_natCeil`: Potter's bounds,
@@ -41,6 +45,8 @@ identically distributed real random variables converge in distribution to a stab
   `(m / n) ^ σ a n ≤ C a m`, when `σ < ρ` and `C > 1`.
 * `TauCeti.IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul_of_natCeil`: for `b > 0`,
   some `C > 0` satisfies `a m ≤ C a n` for all large `n` and all `m` with `b ≤ m / n ≤ c`.
+  `TauCeti.IsRegularlyVarying.exists_pos_forall_mem_Icc_le_mul_of_natCeil` gives this for all `n`
+  when `a n > 0` for all `n ≠ 0`.
 * `TauCeti.IsRegularlyVarying.exists_forall_abs_div_le_of_natCeil`: Potter's bounds for
   `|a m / a n|` and all `m, n ≥ 1`, when `ε > 0`, with some constant `C > 0`.
 * `TauCeti.IsRegularlyVarying.eventually_rpow_le_and_le_rpow_of_natCeil`: `a n` lies between
@@ -95,10 +101,29 @@ theorem isRegularlyVarying_natCeil_of_tendsto_div (ha : ∀ᶠ n in atTop, 0 < a
 /-- The sequence of powers `n ^ ρ` is regularly varying with index `ρ`. -/
 theorem isRegularlyVarying_natCeil_rpow (ρ : ℝ) :
     IsRegularlyVarying ρ fun x ↦ (⌈x⌉₊ : ℝ) ^ ρ :=
-  isRegularlyVarying_natCeil_of_tendsto_div (a := fun n ↦ (n : ℝ) ^ ρ)
-    ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity) fun x hx m n _ hmn ↦
-      (hmn.rpow_const (.inl hx.ne')).congr fun j ↦
-        Real.div_rpow (m j).cast_nonneg (n j).cast_nonneg ρ
+  (isRegularlyVarying_rpow ρ).comp_of_tendsto_div (by fun_prop) one_pos
+    tendsto_nat_ceil_div_atTop
+
+/-- If `U` is a measurable function, regularly varying with index `ρ`, and `a n / U n` tends to a
+constant `c > 0` along the integers, then the sequence `a` is regularly varying with index `ρ`. -/
+theorem IsRegularlyVarying.natCeil_of_tendsto_div {U : ℝ → ℝ} {c : ℝ}
+    (h : IsRegularlyVarying ρ U) (hU : Measurable U)
+    (ha : Tendsto (fun n : ℕ ↦ a n / U n) atTop (𝓝 c)) (hc : 0 < c) :
+    IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊ :=
+  (h.comp_of_tendsto_div hU one_pos tendsto_nat_ceil_div_atTop).of_tendsto_div
+    (ha.comp tendsto_nat_ceil_atTop) hc
+
+/-- **Uniform convergence theorem for a regularly varying sequence.** If `a` is regularly varying
+with index `ρ`, then `a ⌊x t⌋₊ / a ⌊x⌋₊` tends to `t ^ ρ` as `x → ∞` through the reals, uniformly
+for `t` in the interval `[b, c]`, when `b > 0`. -/
+theorem IsRegularlyVarying.tendstoUniformlyOn_natFloor_of_natCeil
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {b c : ℝ} (hb : 0 < b) :
+    TendstoUniformlyOn (fun x t : ℝ ↦ a ⌊x * t⌋₊ / a ⌊x⌋₊) (fun t ↦ t ^ ρ) atTop
+      (Set.Icc b c) := by
+  have hfloor : IsRegularlyVarying ρ fun x ↦ a ⌊x⌋₊ := by
+    simpa using h.comp_of_tendsto_div (g := fun x ↦ (⌊x⌋₊ : ℝ))
+      (measurable_from_nat.comp Nat.measurable_ceil) one_pos tendsto_nat_floor_div_atTop
+  exact hfloor.tendstoUniformlyOn (measurable_from_nat.comp Nat.measurable_floor) hb
 
 /-- The case `r > 0` of `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, by the uniform
 convergence theorem. -/
@@ -106,14 +131,8 @@ private theorem IsRegularlyVarying.tendsto_div_of_natCeil_of_pos
     (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {r : ℝ} (hr : 0 < r) {ι : Type*} {l : Filter ι}
     {m n : ι → ℕ} (hn : Tendsto n l atTop) (hmn : Tendsto (fun i ↦ (m i : ℝ) / n i) l (𝓝 r)) :
     Tendsto (fun i ↦ a (m i) / a (n i)) l (𝓝 (r ^ ρ)) := by
-  have hunif := h.tendstoUniformlyOn (measurable_from_nat.comp Nat.measurable_ceil) (half_pos hr)
-    (b := 2 * r)
-  have hr' : Set.Icc (r / 2) (2 * r) ∈ 𝓝 r := Icc_mem_nhds (half_lt_self hr) (by linarith)
-  refine ((hunif.comp_tendsto (tendsto_natCast_atTop_atTop.comp hn)).tendsto_comp
-    (Real.continuousAt_rpow_const r ρ (Or.inl hr.ne')).continuousWithinAt
-    (by rwa [nhdsWithin_eq_nhds.2 hr'])).congr' ?_
-  filter_upwards [hn.eventually_gt_atTop 0] with i hni
-  simp [mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hni.ne' : (n i : ℝ) ≠ 0)]
+  simpa using h.tendsto_comp_div_of_tendsto_div (measurable_from_nat.comp Nat.measurable_ceil) hr
+    (tendsto_natCast_atTop_atTop.comp hn) hmn
 
 /-- **Potter's bounds for a regularly varying sequence.** If `a` is regularly varying with index
 `ρ`, then for `ε > 0` and `C > 1` there is `N ≥ 1` such that `a n > 0` for `n ≥ N` and
@@ -248,6 +267,32 @@ theorem IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul_of_natCei
   filter_upwards [tendsto_natCast_atTop_atTop.eventually hC, eventually_ne_atTop 0]
     with n hn hn0 m hm
   simpa [mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn0 : (n : ℝ) ≠ 0)] using hn _ hm
+
+/-- **A positive regularly varying sequence is comparable to itself on bounded ratios.** If `a` is
+regularly varying and `a n > 0` for `n ≠ 0`, then for `b > 0` there is `C > 0` such that
+`a m ≤ C a n` for all `m` and `n` with `b ≤ m / n ≤ c`. -/
+theorem IsRegularlyVarying.exists_pos_forall_mem_Icc_le_mul_of_natCeil
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (ha : ∀ n, n ≠ 0 → 0 < a n) {b c : ℝ}
+    (hb : 0 < b) : ∃ C > 0, ∀ m n : ℕ, (m : ℝ) / n ∈ Set.Icc b c → a m ≤ C * a n := by
+  obtain ⟨C, hC0, hC⟩ := h.exists_forall_abs_div_le_of_natCeil one_pos
+  have hne (r : ℝ) (hr : r ∈ Set.Icc b c) : r ≠ 0 ∨ 0 ≤ ρ + 1 := .inl (hb.trans_le hr.1).ne'
+  have hne' (r : ℝ) (hr : r ∈ Set.Icc b c) : r ≠ 0 ∨ 0 ≤ ρ - 1 := .inl (hb.trans_le hr.1).ne'
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (f := fun r : ℝ ↦ max (r ^ (ρ + 1)) (r ^ (ρ - 1)))
+    (ContinuousOn.sup (continuousOn_id.rpow_const hne) (continuousOn_id.rpow_const hne'))
+  refine ⟨max (C * M) 1, lt_max_of_lt_right one_pos, fun m n hmn ↦ ?_⟩
+  have hn : n ≠ 0 := by
+    rintro rfl
+    exact hb.not_ge (by simpa using hmn.1)
+  have hm : m ≠ 0 := by
+    rintro rfl
+    exact hb.not_ge (by simpa using hmn.1)
+  have hle := (hC m n hm hn).trans (mul_le_mul_of_nonneg_left
+    ((le_abs_self _).trans (by simpa [Real.norm_eq_abs] using hM _ hmn)) hC0.le)
+  have han : 0 < a n := ha n hn
+  calc a m = a m / a n * a n := (div_mul_cancel₀ _ han.ne').symm
+    _ ≤ |a m / a n| * a n := mul_le_mul_of_nonneg_right (le_abs_self _) han.le
+    _ ≤ max (C * M) 1 * a n := mul_le_mul_of_nonneg_right (hle.trans (le_max_left _ _)) han.le
 
 /-- If `n * a n * p n ≥ L > 0` for the large `n` in a residue class, where `a` is regularly varying,
 then `p k ≥ c / (n * a n)` for some `c > 0`, for all large `n` and all `k` in the class with
