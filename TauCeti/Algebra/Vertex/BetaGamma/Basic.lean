@@ -602,7 +602,7 @@ The nonnegative beta modes differentiate in the gamma variables, and on a state 
 variables of the pair `a` the zero mode of `:γ_a β_a:` is minus the Euler operator of the beta
 variables of `a`. -/
 theorem exists_eq_C_iff_forall_ncoeff_apply_eq_zero [HasUniqueDiv R]
-    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    {p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R} :
     (∃ c : R, p = C c) ↔
       (∀ (a : ι) (n : ℕ), ((betaField (R := R) a)[[(n : ℤ)]]) p = 0) ∧
         ∀ a : ι, ((VertexOperator.normalOrder (gammaField a) (betaField a))[[(0 : ℤ)]]) p = 0 := by
@@ -626,7 +626,7 @@ theorem exists_eq_C_iff_forall_ncoeff_apply_eq_zero [HasUniqueDiv R]
     rw [← Nat.cast_zero, ncoeff_natCast_normalOrder_gammaField_betaField_apply a a 0 p (P := 0)
       (fun i _ ↦ hβ a _) hQ'] at h
     refine (sum_X_mul_pderiv_eq_zero_iff (s := (Finset.range Q).map
-      ⟨fun i ↦ (a, Sum.inl i), (Prod.mk_right_injective a).comp Sum.inl_injective⟩)).mp ?_ _
+      (Function.Embedding.inl.trans (Function.Embedding.sectR a (ℕ ⊕ ℕ))))).mp ?_ _
         (by simpa using not_le.mp hk)
     rw [Finset.sum_map]
     simpa using h

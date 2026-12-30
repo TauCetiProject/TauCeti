@@ -681,7 +681,7 @@ theorem exists_eq_one_tmul_iff_ncoeff_field_slTwoWakimotoCurrent_apply_eq_zero (
     Pi.add_apply, Pi.smul_apply, hb, add_zero, ncoeff_rTensor, LinearMap.smul_apply]
   constructor
   · rintro ⟨b, rfl⟩
-    obtain ⟨hβ, hJ⟩ := (exists_eq_C_iff_forall_ncoeff_apply_eq_zero (1 : 𝔐)).mp ⟨1, C_1.symm⟩
+    obtain ⟨hβ, hJ⟩ := (exists_eq_C_iff_forall_ncoeff_apply_eq_zero (p := (1 : 𝔐))).mp ⟨1, C_1.symm⟩
     exact ⟨fun n ↦ by rw [LinearMap.rTensor_tmul, hβ () n, TensorProduct.zero_tmul],
       by rw [LinearMap.rTensor_tmul, hJ (), TensorProduct.zero_tmul, smul_zero]⟩
   · rintro ⟨he, hh⟩
@@ -696,7 +696,7 @@ theorem exists_eq_one_tmul_iff_ncoeff_field_slTwoWakimotoCurrent_apply_eq_zero (
       rw [Submodule.tensor_mem_range_iff_forall_tensorComponent_mem]
       intro φ
       obtain ⟨c, hc⟩ := (exists_eq_C_iff_forall_ncoeff_apply_eq_zero
-        (LinearMap.tensorComponent φ w)).mpr
+        (p := LinearMap.tensorComponent φ w)).mpr
           ⟨fun _ n ↦ by rw [← LinearMap.tensorComponent_rTensor, he, map_zero],
             fun _ ↦ by rw [← LinearMap.tensorComponent_rTensor, hJ, map_zero]⟩
       exact ⟨c, by rw [Algebra.linearMap_apply, MvPolynomial.algebraMap_eq, hc]⟩
@@ -717,13 +717,6 @@ omit [HasUniqueDiv R] in
 private theorem heisenbergComponent_one_tmul (b : HeisenbergFockSpace R R) :
     heisenbergComponent (1 ⊗ₜ[R] b) = b := by
   simp [heisenbergComponent]
-
-/-- At the critical level the Heisenberg factor is commutative: its `(-1)` product is the
-multiplication of the Fock space. -/
-private theorem ncoeff_neg_one_field_neg_two (x y : HeisenbergFockSpace R R) :
-    (((HeisenbergFockSpace.formalVertexAxioms (slTwoWakimotoForm (-2 : R))
-      (slTwoWakimotoForm_isSymm (-2))).field x)[[-1]]) y = x * y := by
-  simp
 
 variable {Φ : LinearMap.BilinForm R (LieAlgebra.SpecialLinear.sl (Fin 2) R)}
   {hΦ : Φ.lieInvariant (LieAlgebra.SpecialLinear.sl (Fin 2) R)} {hΦs : Φ.IsSymm} {a : R}
@@ -782,7 +775,8 @@ def slTwoWakimotoCenterHom
       rw [← one_tmul_heisenbergComponent_slTwoWakimotoHom hk u,
         ← one_tmul_heisenbergComponent_slTwoWakimotoHom hk v]
       simp only [slTwoWakimotoAlgebra_field_one_tmul, ncoeff_lTensor, LinearMap.lTensor_tmul,
-        heisenbergComponent_one_tmul, ncoeff_neg_one_field_neg_two])
+        heisenbergComponent_one_tmul, slTwoWakimotoForm_neg_two,
+        HeisenbergFockSpace.ncoeff_neg_one_formalVertexAxioms_zero_apply])
 
 private theorem slTwoWakimotoCenterHom_apply
     (hk : a • Φ = -((-2 : R) • LieAlgebra.SpecialLinear.traceForm R (Fin 2)))

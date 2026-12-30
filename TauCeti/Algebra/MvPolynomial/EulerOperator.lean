@@ -184,7 +184,5 @@ theorem MvPolynomial.sum_X_mul_pderiv_eq_zero_iff {R σ : Type*} [CommSemiring R
   have hsum : (∑ j ∈ s, m j) • p.coeff m = 0 := by
     simpa [coeff_sum, hcoeff, Finset.sum_smul] using
       congrArg (fun q : MvPolynomial σ R ↦ q.coeff m) h
-  have hzero : ∑ j ∈ s, m j = 0 := by
-    by_contra hne
-    exact mem_support_iff.mp hm ((nsmul_eq_zero_iff_right hne).mp hsum)
+  have hzero : ∑ j ∈ s, m j = 0 := (nsmul_eq_zero_iff_left (mem_support_iff.mp hm)).mp hsum
   exact Finsupp.mem_support_iff.mp hmi (Finset.sum_eq_zero_iff.mp hzero i hi)
