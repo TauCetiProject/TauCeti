@@ -100,6 +100,7 @@ variable (U : Opens E) (b : E → E →L[ℝ] E →L[ℝ] ℝ) (hb : ContDiffOn 
   (hL : ∀ x ∈ U, (b x).toBilinForm.IsLorentzian)
 
 /-- The underlying nondegenerate metric of `ofContDiffOn U b` is the one with components `b`. -/
+@[simp]
 theorem val_ofContDiffOn :
     (ofContDiffOn U b hb hL).val = .ofContDiffOn U b hb (fun x hx ↦ (hL x hx).isSymm)
       fun x hx ↦ (hL x hx).nondegenerate :=

@@ -220,19 +220,18 @@ private theorem kerrStarMetric_self_of_orthogonal (hΞ : knadsXi a Λ ≠ 0)
   field_simp
   ring
 
-/-- **The Kerr-star metric is Lorentzian** for `Ξ > 0` where `ρ² ≠ 0` and `sin θ ≠ 0`, with no
-condition on `Δ_r`: it extends across the horizons. -/
-theorem isLorentzian_toBilinForm_kerrStarMetric (hΞ : 0 < knadsXi a Λ)
-    (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0) (hθ : sin (x 2) ≠ 0) :
+/-- **The Kerr-star metric is Lorentzian** where `Ξ`, `ρ²` and `sin θ` do not vanish and `Δ_θ > 0`,
+with no condition on `Δ_r`: it extends across the horizons. If `Ξ > 0`, then `Δ_θ > 0` everywhere. -/
+theorem isLorentzian_toBilinForm_kerrStarMetric (hΞ : knadsXi a Λ ≠ 0)
+    (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0) (hΔ : 0 < knadsDeltaTheta a Λ (x 2)) (hθ : sin (x 2) ≠ 0) :
     (kerrStarMetric M a e Λ x).toBilinForm.IsLorentzian := by
   refine LinearMap.BilinForm.isLorentzian_iff_exists_apply_self_neg.mpr
     ⟨isSymm_toBilinForm_kerrStarMetric, _,
-      LinearMap.BilinForm.isTimelike_iff.mp (isTimelike_kerrStarTimeVector hΞ.ne' hρ),
+      LinearMap.BilinForm.isTimelike_iff.mp (isTimelike_kerrStarTimeVector hΞ hρ),
       fun w hw hw0 ↦ ?_⟩
   rw [ContinuousLinearMap.toBilinForm_apply] at hw ⊢
-  obtain ⟨h1, h⟩ := kerrStarMetric_self_of_orthogonal hΞ.ne' hρ hw
+  obtain ⟨h1, h⟩ := kerrStarMetric_self_of_orthogonal hΞ hρ hw
   have hρ' := (knadsRhoSq_nonneg a (x 1) (x 2)).lt_of_ne' hρ
-  have hΔ := knadsDeltaTheta_pos hΞ (x 2)
   have hD : 0 < knadsDeltaR M a e Λ (x 1) + 2 * (1 + knadsDeltaR M a e Λ (x 1) ^ 2) := by
     nlinarith [sq_nonneg (knadsDeltaR M a e Λ (x 1) + 1)]
   rw [h]
@@ -244,12 +243,6 @@ theorem isLorentzian_toBilinForm_kerrStarMetric (hΞ : 0 < knadsXi a Λ)
       positivity
     · positivity
   · positivity
-
-/-- The Kerr-star metric is invertible as a map to the dual space. -/
-theorem isInvertible_kerrStarMetric (hΞ : 0 < knadsXi a Λ) (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0)
-    (hθ : sin (x 2) ≠ 0) : (kerrStarMetric M a e Λ x).IsInvertible :=
-  ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm.mpr
-    (isLorentzian_toBilinForm_kerrStarMetric hΞ hρ hθ).nondegenerate
 
 /-- **The determinant of the Kerr-star metric** in the coordinates `(v, r, θ, φ_*)` is
 `-ρ⁴ sin² θ/Ξ⁴` where `Δ_θ ≠ 0`. -/
@@ -266,13 +259,24 @@ theorem det_toMatrix_kerrStarMetric (hθ : knadsDeltaTheta a Λ (x 2) ≠ 0) :
     rw [ContinuousLinearMap.toBilinForm_apply, kerrStarMetric_apply, zero_mul, add_zero]]
   field
 
+/-- The Kerr-star metric is invertible as a map to the dual space where `Ξ`, `ρ²`, `Δ_θ` and `sin θ`
+do not vanish. -/
+theorem isInvertible_kerrStarMetric (hΞ : knadsXi a Λ ≠ 0) (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0)
+    (hΔθ : knadsDeltaTheta a Λ (x 2) ≠ 0) (hθ : sin (x 2) ≠ 0) :
+    (kerrStarMetric M a e Λ x).IsInvertible := by
+  refine ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm.mpr <|
+    LinearMap.BilinForm.Nondegenerate.of_det_ne_zero _ (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis ?_
+  rw [det_toMatrix_kerrStarMetric hΔθ]
+  exact neg_ne_zero.mpr (by positivity)
+
 /-! ### The gradient of `r` -/
 
 /-- **The gradient of `r`** for the Kerr-star metric is
 `ρ⁻²(Ξ ((r² + a²) ∂_v + a ∂_{φ_*}) + Δ_r ∂_r)` where `ρ² ≠ 0`. At `ρ² = 0` the form is
 degenerate and there is no inverse metric; the identity still holds because both sides are `0` by
 convention. -/
-theorem kerrStarMetric_inverse_dr (hΞ : 0 < knadsXi a Λ) (hθ : sin (x 2) ≠ 0) :
+theorem kerrStarMetric_inverse_dr (hΞ : knadsXi a Λ ≠ 0) (hΔθ : knadsDeltaTheta a Λ (x 2) ≠ 0)
+    (hθ : sin (x 2) ≠ 0) :
     (kerrStarMetric M a e Λ x).inverse (EuclideanSpace.proj 1) =
       (knadsRhoSq a (x 1) (x 2))⁻¹ • (knadsXi a Λ • knadsCarterVector a x +
         knadsDeltaR M a e Λ (x 1) • EuclideanSpace.single 1 1) := by
@@ -285,9 +289,8 @@ theorem kerrStarMetric_inverse_dr (hΞ : 0 < knadsXi a Λ) (hθ : sin (x 2) ≠ 
       have h0 := congrArg (· 2) (h.injective (h2.trans (map_zero _).symm))
       simp at h0
     simp [ContinuousLinearMap.inverse_of_not_isInvertible hinv, hρ]
-  rw [(isInvertible_kerrStarMetric hΞ hρ hθ).inverse_apply_eq]
+  rw [(isInvertible_kerrStarMetric hΞ hρ hΔθ hθ).inverse_apply_eq]
   ext w
-  have := hΞ.ne'
   simp only [map_smul, map_add, smul_apply, add_apply, smul_eq_mul,
     kerrStarMetric_knadsCarterVector_apply hρ, kerrStarMetric_single_one_apply,
     PiLp.proj_apply]
@@ -297,10 +300,11 @@ theorem kerrStarMetric_inverse_dr (hΞ : 0 < knadsXi a Λ) (hθ : sin (x 2) ≠ 
 /-- **Horizons are null**: `g_*⁻¹(dr, dr) = Δ_r/ρ²`. So, where `ρ² ≠ 0`, the covector `dr` is null
 exactly at the zeros of `Δ_r`, simple or not. At `ρ² = 0` there is no inverse metric, and both sides
 are `0` by convention. -/
-theorem kerrStarMetric_inverse_dr_dr (hΞ : 0 < knadsXi a Λ) (hθ : sin (x 2) ≠ 0) :
+theorem kerrStarMetric_inverse_dr_dr (hΞ : knadsXi a Λ ≠ 0)
+    (hΔθ : knadsDeltaTheta a Λ (x 2) ≠ 0) (hθ : sin (x 2) ≠ 0) :
     EuclideanSpace.proj 1 ((kerrStarMetric M a e Λ x).inverse (EuclideanSpace.proj 1)) =
       knadsDeltaR M a e Λ (x 1) / knadsRhoSq a (x 1) (x 2) := by
-  rw [kerrStarMetric_inverse_dr hΞ hθ]
+  rw [kerrStarMetric_inverse_dr hΞ hΔθ hθ]
   simp
   ring
 
@@ -315,14 +319,14 @@ theorem contDiffOn_kerrStarMetric {k : ℕ∞ω} {s : Set (EuclideanSpace ℝ (F
   have hρ : ContDiffOn ℝ k (fun x : EuclideanSpace ℝ (Fin 4) ↦
       (knadsXi a Λ ^ 2 * knadsRhoSq a (x 1) (x 2))⁻¹) s := by
     simp only [mul_inv]
-    exact contDiffOn_const.mul (contDiff_knadsRhoSq.contDiffOn.inv h)
+    exact contDiffOn_const.mul (ContDiffOn.inv (by fun_prop) h)
   have h1 : ContDiffOn ℝ k (fun x : EuclideanSpace ℝ (Fin 4) ↦
       -(knadsDeltaR M a e Λ (x 1) / (knadsXi a Λ ^ 2 * knadsRhoSq a (x 1) (x 2)))) s := by
     simp only [div_eq_mul_inv]
-    exact ((contDiff_knadsDeltaR M e Λ).contDiffOn.mul hρ).neg
+    exact (ContDiffOn.mul (by fun_prop) hρ).neg
   have h2 : ContDiffOn ℝ k (fun x : EuclideanSpace ℝ (Fin 4) ↦
       knadsRhoSq a (x 1) (x 2) / knadsDeltaTheta a Λ (x 2)) s :=
-    contDiff_knadsRhoSq.contDiffOn.div (contDiff_knadsDeltaTheta Λ).contDiffOn h'
+    ContDiffOn.div (by fun_prop) (by fun_prop) h'
   have h3 : ContDiffOn ℝ k (fun x : EuclideanSpace ℝ (Fin 4) ↦ knadsDeltaTheta a Λ (x 2) *
       sin (x 2) ^ 2 / (knadsXi a Λ ^ 2 * knadsRhoSq a (x 1) (x 2))) s := by
     simp only [div_eq_mul_inv]
@@ -348,9 +352,18 @@ def kerrStarLorentzianMetric (M a e Λ : ℝ) (hΞ : 0 < knadsXi a Λ)
     LorentzianMetric 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) U k :=
   .ofContDiffOn U (kerrStarMetric M a e Λ)
     (contDiffOn_kerrStarMetric fun x hx ↦ ⟨(hU x hx).1, (knadsDeltaTheta_pos hΞ _).ne'⟩)
-    fun x hx ↦ isLorentzian_toBilinForm_kerrStarMetric hΞ (hU x hx).1 (hU x hx).2
+    fun x hx ↦ isLorentzian_toBilinForm_kerrStarMetric hΞ.ne' (hU x hx).1
+      (knadsDeltaTheta_pos hΞ _) (hU x hx).2
 
 variable {U} (hΞ : 0 < knadsXi a Λ) (hU : ∀ x ∈ U, knadsRhoSq a (x 1) (x 2) ≠ 0 ∧ sin (x 2) ≠ 0)
+
+/-- The defining formula of `kerrStarLorentzianMetric`. -/
+theorem kerrStarLorentzianMetric_def : kerrStarLorentzianMetric U M a e Λ hΞ hU k =
+    .ofContDiffOn U (kerrStarMetric M a e Λ)
+      (contDiffOn_kerrStarMetric fun x hx ↦ ⟨(hU x hx).1, (knadsDeltaTheta_pos hΞ _).ne'⟩)
+      fun x hx ↦ isLorentzian_toBilinForm_kerrStarMetric hΞ.ne' (hU x hx).1
+        (knadsDeltaTheta_pos hΞ _) (hU x hx).2 :=
+  (rfl)
 
 /-- The Lorentzian metric `kerrStarLorentzianMetric` pairs tangent vectors by `kerrStarMetric`. -/
 @[simp]
@@ -358,6 +371,14 @@ theorem kerrStarLorentzianMetric_apply (x : U)
     (v w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) x) :
     kerrStarLorentzianMetric U M a e Λ hΞ hU k x v w = kerrStarMetric M a e Λ x v w :=
   LorentzianMetric.ofContDiffOn_apply ..
+
+/-- At each point the Lorentzian metric `kerrStarLorentzianMetric` is the bilinear form
+`kerrStarMetric`. The two sides have the same type because the tangent space at a point of `U` is
+the model space `ℝ⁴` by definition; the proofs below cross from one to the other by this lemma. -/
+theorem kerrStarLorentzianMetric_eq_kerrStarMetric (x : U) :
+    kerrStarLorentzianMetric U M a e Λ hΞ hU k x = kerrStarMetric M a e Λ x := by
+  ext v w
+  exact kerrStarLorentzianMetric_apply hΞ hU x v w
 
 /-! ### Horizons -/
 
@@ -374,11 +395,8 @@ theorem gradient_kerrStarLorentzianMetric (x : U) :
     (kerrStarLorentzianMetric U M a e Λ hΞ hU k).val.gradient
         (fun y : U ↦ (y : EuclideanSpace ℝ (Fin 4)) 1) x =
       (kerrStarMetric M a e Λ x).inverse (EuclideanSpace.proj 1) := by
-  have hg : (kerrStarLorentzianMetric U M a e Λ hΞ hU k).val x = kerrStarMetric M a e Λ x := by
-    ext v w
-    rw [LorentzianMetric.val_apply]
-    exact kerrStarLorentzianMetric_apply hΞ hU x v w
-  rw [ContMDiffNondegenerateMetric.gradient_def, ← ContMDiffNondegenerateMetric.inverse_apply, hg]
+  rw [ContMDiffNondegenerateMetric.gradient_def, ← ContMDiffNondegenerateMetric.inverse_apply,
+    LorentzianMetric.val_apply, kerrStarLorentzianMetric_eq_kerrStarMetric]
   -- The tangent space at a point of `U` is the model space by definition.
   exact congrArg (kerrStarMetric M a e Λ x).inverse (mvfderiv_dr x)
 
@@ -401,11 +419,14 @@ theorem isNullHypersurface_kerrStarLorentzianMetric_iff [Nonempty S] {F : S → 
   have hΔ (y : S) : g (F y) (g.gradient u (F y)) (g.gradient u (F y)) = 0 ↔
       knadsDeltaR M a e Λ r₀ = 0 := by
     have hy := hU _ (F y).property
+    have h : EuclideanSpace.proj 1 ((kerrStarMetric M a e Λ (F y)).inverse
+        (EuclideanSpace.proj 1)) = 0 ↔ knadsDeltaR M a e Λ r₀ = 0 := by
+      rw [kerrStarMetric_inverse_dr_dr hΞ.ne' (knadsDeltaTheta_pos hΞ _).ne' hy.2,
+        div_eq_zero_iff, or_iff_left hy.1, hr]
     rw [ContMDiffNondegenerateMetric.apply_gradient_left, mvfderiv_dr,
       gradient_kerrStarLorentzianMetric]
-    refine (iff_of_eq <| congrArg (· = 0) <|
-      kerrStarMetric_inverse_dr_dr (M := M) (e := e) hΞ hy.2).trans ?_
-    rw [div_eq_zero_iff, or_iff_left hy.1, hr]
+    -- The tangent space at a point of `U` is the model space by definition.
+    exact h
   have key (y : S) := (g.not_restrict_range_mfderiv_nondegenerate_iff
     (hF.mfderiv_injective one_ne_zero y) hdim' (u := u)
     (.of_forall fun z ↦ (hr z).trans (hr y).symm) ((mvfderiv_dr (F y)).trans_ne hdr)).trans (hΔ y)
@@ -426,12 +447,12 @@ def kerrStarTimeField : (kerrStarLorentzianMetric U M a e Λ hΞ hU k).TimelikeV
       (contMDiff_vectorSpace_iff_contDiff.mpr h) U).continuous
   isTimelike_toFun x := by
     have hX := isTimelike_kerrStarTimeVector (M := M) (e := e) hΞ.ne' (hU x x.property).1
-    rw [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply] at hX ⊢
-    exact (kerrStarLorentzianMetric_apply hΞ hU x _ _).trans_lt <|
-      (congrArg (fun v ↦ kerrStarMetric M a e Λ x v v) (tangentSpaceOpenEquiv_symm_apply
-        (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))) x _)).trans_lt hX
+    rw [kerrStarLorentzianMetric_eq_kerrStarMetric, tangentSpaceOpenEquiv_symm_apply
+      (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))) x (kerrStarTimeVector M a e Λ x)]
+    exact hX
 
 /-- The field `kerrStarTimeField` has the components `kerrStarTimeVector`. -/
+@[simp]
 theorem kerrStarTimeField_apply (x : U) :
     kerrStarTimeField (M := M) (e := e) (k := k) hΞ hU x = kerrStarTimeVector M a e Λ x :=
   tangentSpaceOpenEquiv_symm_apply (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))) x _
@@ -452,13 +473,11 @@ theorem isFutureCausal_kerrStarTimeOrientation_iff {x : U} {v : EuclideanSpace �
       (kerrStarMetric M a e Λ x).toBilinForm.IsCausal v ∧
         kerrStarMetric M a e Λ x (kerrStarTimeVector M a e Λ x) v < 0 := by
   rw [kerrStarTimeOrientation_eq_mk]
-  refine LorentzianMetric.TimeOrientation.isFutureCausal_mk_iff.trans (and_congr ?_ ?_)
-  · exact LinearMap.BilinForm.isCausal_iff.trans <| (and_congr_left' <| iff_of_eq <|
-      congrArg (· ≤ 0) (kerrStarLorentzianMetric_apply (k := k) hΞ hU x v v)).trans
-        (LinearMap.BilinForm.isCausal_iff (b := (kerrStarMetric M a e Λ x).toBilinForm)).symm
-  · exact iff_of_eq <| congrArg (· < 0) <| (LorentzianMetric.apply_comm _ _ _ _).trans <|
-      (kerrStarLorentzianMetric_apply hΞ hU x _ v).trans <|
-        congrArg (kerrStarMetric M a e Λ x · v) (kerrStarTimeField_apply hΞ hU x)
+  refine LorentzianMetric.TimeOrientation.isFutureCausal_mk_iff.trans ?_
+  rw [(kerrStarLorentzianMetric U M a e Λ hΞ hU k).apply_comm x v (kerrStarTimeField hΞ hU x),
+    kerrStarTimeField_apply, kerrStarLorentzianMetric_eq_kerrStarMetric]
+  -- The tangent space at a point of `U` is the model space by definition.
+  exact Iff.rfl
 
 /-- The null vector `-∂_r` is future-directed: `r` decreases along the ingoing null curves. -/
 theorem isFutureCausal_kerrStarTimeOrientation_neg_single_one (x : U) :

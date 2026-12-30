@@ -232,21 +232,18 @@ theorem det_toMatrix_of_eq_knadsCoframe {b : LinearMap.BilinForm ℝ (EuclideanS
 variable {a} {k : ℕ∞ω}
 
 @[fun_prop]
-theorem contDiff_knadsRhoSq :
-    ContDiff ℝ k fun x : EuclideanSpace ℝ (Fin 4) ↦ knadsRhoSq a (x 1) (x 2) := by
+theorem contDiff_knadsRhoSq : ContDiff ℝ k fun p : ℝ × ℝ ↦ knadsRhoSq a p.1 p.2 := by
   simp only [knadsRhoSq]
   fun_prop
 
 @[fun_prop]
-theorem contDiff_knadsDeltaR (M e Λ : ℝ) :
-    ContDiff ℝ k fun x : EuclideanSpace ℝ (Fin 4) ↦ knadsDeltaR M a e Λ (x 1) := by
-  simp only [knadsDeltaR]
+theorem contDiff_knadsDeltaR (M e Λ : ℝ) : ContDiff ℝ k (knadsDeltaR M a e Λ) := by
+  unfold knadsDeltaR
   fun_prop
 
 @[fun_prop]
-theorem contDiff_knadsDeltaTheta (Λ : ℝ) :
-    ContDiff ℝ k fun x : EuclideanSpace ℝ (Fin 4) ↦ knadsDeltaTheta a Λ (x 2) := by
-  simp only [knadsDeltaTheta]
+theorem contDiff_knadsDeltaTheta (Λ : ℝ) : ContDiff ℝ k (knadsDeltaTheta a Λ) := by
+  unfold knadsDeltaTheta
   fun_prop
 
 @[fun_prop]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.KerrStar
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.LinearAlgebra.Transvection.Basic
 
 /-!
@@ -87,6 +88,19 @@ theorem knadsMetric_apply (v w : EuclideanSpace ℝ (Fin 4)) :
           (knadsBeta a x v * knadsBeta a x w) := by
   simp only [knadsMetric, add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
     PiLp.proj_apply, smul_eq_mul]
+  ring
+
+/-- The components of the Boyer–Lindquist metric depend only on `r` and `θ`: the metric is
+stationary and axisymmetric. -/
+theorem knadsMetric_congr {y : EuclideanSpace ℝ (Fin 4)} (h1 : x 1 = y 1) (h2 : x 2 = y 2) :
+    knadsMetric M a e Λ x = knadsMetric M a e Λ y := by
+  ext v w
+  simp only [knadsMetric_apply, knadsAlpha_apply, knadsBeta_apply, h1, h2]
+
+/-- The Boyer–Lindquist metric is symmetric. -/
+theorem isSymm_toBilinForm_knadsMetric : (knadsMetric M a e Λ x).toBilinForm.IsSymm := by
+  refine ⟨fun v w ↦ ?_⟩
+  simp only [ContinuousLinearMap.toBilinForm_apply, knadsMetric_apply]
   ring
 
 /-- **The Reissner–Nordström–(anti-)de Sitter metric.** Without rotation the Boyer–Lindquist metric
@@ -230,13 +244,14 @@ private def knadsIsometryEquiv (hΞ : knadsXi a Λ ≠ 0) (hρ : knadsRhoSq a (x
       ContinuousLinearMap.toBilinForm_apply]
     exact kerrStarMetric_add_smul_knadsCarterVector hΞ hρ hΔ v w
 
-/-- **The Boyer–Lindquist metric is Lorentzian** for `Ξ > 0` where `ρ²`, `Δ_r` and `sin θ` do not
-vanish, so on both sides of every zero of `Δ_r`. -/
-theorem isLorentzian_toBilinForm_knadsMetric (hΞ : 0 < knadsXi a Λ)
+/-- **The Boyer–Lindquist metric is Lorentzian** where `Ξ`, `ρ²`, `Δ_r` and `sin θ` do not vanish and
+`Δ_θ > 0`, so on both sides of every zero of `Δ_r`. If `Ξ > 0`, then `Δ_θ > 0` everywhere. -/
+theorem isLorentzian_toBilinForm_knadsMetric (hΞ : knadsXi a Λ ≠ 0)
     (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0) (hΔ : knadsDeltaR M a e Λ (x 1) ≠ 0)
-    (hθ : sin (x 2) ≠ 0) : (knadsMetric M a e Λ x).toBilinForm.IsLorentzian :=
-  (knadsIsometryEquiv hΞ.ne' hρ hΔ).isLorentzian_iff.mp
-    (isLorentzian_toBilinForm_kerrStarMetric hΞ hρ hθ)
+    (hΔθ : 0 < knadsDeltaTheta a Λ (x 2)) (hθ : sin (x 2) ≠ 0) :
+    (knadsMetric M a e Λ x).toBilinForm.IsLorentzian :=
+  (knadsIsometryEquiv hΞ hρ hΔ).isLorentzian_iff.mp
+    (isLorentzian_toBilinForm_kerrStarMetric hΞ hρ hΔθ hθ)
 
 /-- **The determinant of the Boyer–Lindquist metric** in the coordinates `(t, r, θ, φ)` is
 `-ρ⁴ sin² θ/Ξ⁴` where `Δ_r` and `Δ_θ` do not vanish, the same as for the Kerr-star metric. -/
@@ -268,8 +283,7 @@ theorem contDiffOn_knadsMetric {k : ℕ∞ω} {s : Set (EuclideanSpace ℝ (Fin 
     c • (EuclideanSpace.proj 1 : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ)) s := contDiffOn_const
   have h1 : ContDiffOn ℝ k (fun x ↦ (knadsRhoSq a (x 1) (x 2) / knadsDeltaR M a e Λ (x 1)) •
       (EuclideanSpace.proj 1 : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ)) s :=
-    (contDiff_knadsRhoSq.contDiffOn.div (contDiff_knadsDeltaR M e Λ).contDiffOn
-      fun x hx ↦ (hs x hx).2.1).smul contDiffOn_const
+    (ContDiffOn.div (by fun_prop) (by fun_prop) fun x hx ↦ (hs x hx).2.1).smul contDiffOn_const
   -- Only the terms in `dr` differ from the Kerr-star metric.
   refine (((contDiffOn_kerrStarMetric (M := M) (e := e) fun x hx ↦
     ⟨(hs x hx).1, (hs x hx).2.2⟩).sub ((hα.smulRight (hc 1)).add ((hc (1 / knadsXi a Λ)).smulRight
@@ -289,7 +303,19 @@ def knadsLorentzianMetric (U : Opens (EuclideanSpace ℝ (Fin 4))) (M a e Λ : �
   .ofContDiffOn U (knadsMetric M a e Λ)
     (contDiffOn_knadsMetric fun x hx ↦
       ⟨(hU x hx).1, (hU x hx).2.1, (knadsDeltaTheta_pos hΞ _).ne'⟩)
-    fun x hx ↦ isLorentzian_toBilinForm_knadsMetric hΞ (hU x hx).1 (hU x hx).2.1 (hU x hx).2.2
+    fun x hx ↦ isLorentzian_toBilinForm_knadsMetric hΞ.ne' (hU x hx).1 (hU x hx).2.1
+      (knadsDeltaTheta_pos hΞ _) (hU x hx).2.2
+
+/-- The defining formula of `knadsLorentzianMetric`. -/
+theorem knadsLorentzianMetric_def {U : Opens (EuclideanSpace ℝ (Fin 4))} {k : ℕ∞ω}
+    (hΞ : 0 < knadsXi a Λ)
+    (hU : ∀ x ∈ U, knadsRhoSq a (x 1) (x 2) ≠ 0 ∧ knadsDeltaR M a e Λ (x 1) ≠ 0 ∧ sin (x 2) ≠ 0) :
+    knadsLorentzianMetric U M a e Λ hΞ hU k = .ofContDiffOn U (knadsMetric M a e Λ)
+      (contDiffOn_knadsMetric fun x hx ↦
+        ⟨(hU x hx).1, (hU x hx).2.1, (knadsDeltaTheta_pos hΞ _).ne'⟩)
+      fun x hx ↦ isLorentzian_toBilinForm_knadsMetric hΞ.ne' (hU x hx).1 (hU x hx).2.1
+        (knadsDeltaTheta_pos hΞ _) (hU x hx).2.2 :=
+  (rfl)
 
 /-- The Lorentzian metric `knadsLorentzianMetric` pairs tangent vectors by `knadsMetric`. -/
 @[simp]
