@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.Surjectivity
@@ -19,9 +18,9 @@ import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Reflection
 import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent.Reverse
+import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.Topology.Maps.IsOpenMap.Ray
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
-import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 import Mathlib.Topology.Metrizable.ContinuousMap
 
 /-!
@@ -373,8 +372,9 @@ private noncomputable def reflectCylinders (hHper : ∀ s t, H (s, t + 1) = H (s
 private theorem reflectCylinders_symm_apply (hHper : ∀ s t, H (s, t + 1) = H (s, t))
     {x : ω.periodicOrbitsIn Hm B} {z : ω.periodicOrbitsIn Hp B}
     (v : ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z) (w : ℝ × ℝ) :
-    ((reflectCylinders hHper).symm v).val w = v.val (-w) :=
-  coe_reflectConnectingCylinderSpace_symm_apply (fun _ _ ↦ rfl) hHper v w
+    ((reflectCylinders hHper).symm v).val w = v.val (-w) := by
+  rw [reflectCylinders, Homeomorph.symm_trans_apply, Homeomorph.setCongr_symm_apply]
+  exact coe_reflectConnectingCylinderSpace_symm_apply (fun _ _ ↦ rfl) hHper v w
 
 /-- The linearized operator of the reflection `z ↦ v (-z)` of a map `v` of period one in `t`, for
 the reflected data `(J(-z), 0, -H(-z))`, is that of `v` for `(J, 0, H)` pulled back by
