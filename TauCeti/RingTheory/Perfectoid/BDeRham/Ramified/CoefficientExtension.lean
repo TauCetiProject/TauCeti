@@ -45,7 +45,8 @@ untilt to a unit times the `p`-th power of a generator.
   `W_π(R^(♭,Q))[1/π] → W_π'(R^(♭,Q'))[1/π']`.
 * `TauCeti.RamifiedWittVector.bDeRhamPlusCoefficientMap`,
   `TauCeti.RamifiedWittVector.bDeRhamPlusCoefficientEquiv`: the map of completed local period rings,
-  and the isomorphism that it is in the étale case.
+  and the isomorphism that it is if `O` is complete, `O'[1/π']` is formally étale over `O` and
+  Fontaine's map over `O` is surjective.
 * `TauCeti.RamifiedWittVector.bDeRhamCoefficientEquiv`: the isomorphism of the rings `B_dR`.
 
 ## Main results
@@ -55,8 +56,8 @@ untilt to a unit times the `p`-th power of a generator.
 * `TauCeti.RamifiedWittVector.bDeRhamPlusCoefficientMap_bDeRhamPlusMap`,
   `TauCeti.RamifiedWittVector.bDeRhamPlusCoefficientMap_bDeRhamPlusCoefficientMap`: naturality and
   transitivity.
-* `TauCeti.RamifiedWittVector.bDeRhamPlusCoefficientMap_bijective`: the map is bijective in the
-  étale case.
+* `TauCeti.RamifiedWittVector.bDeRhamPlusCoefficientMap_bijective`: the map is bijective under
+  the same hypotheses.
 * `TauCeti.RamifiedWittVector.map_bDeRhamPlusIdeal_bDeRhamPlusCoefficientMap`: it carries the ideal
   of the untilt onto the ideal of the untilt.
 

@@ -19,7 +19,7 @@ import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.WittVector.Ramified.StrictLift.CoefficientExtension
 
 /-!
-# Strict lifts under finite extensions of coefficients that are generically étale
+# Strict lifts under finite extensions of coefficients that are generically formally étale
 
 Let `O → O'` be a finite extension of local rings with maximal ideals `(π)` and `(π')`, where `O` is
 complete with finite residue field and `π'` is a nonzerodivisor. Let `S` be a strict lift over
@@ -215,11 +215,11 @@ private theorem formallyEtale_map_id [Algebra O' A] [IsScalarTower O O' A]
         RingHom.algebraMap_toAlgebra, RingHom.coe_coe])
   exact formallyEtale_of_isPushout (O := O) (U := U) π' E' L'
 
-/-- **The map of strict lifts over a generically étale extension of coefficients is generically
-étale.** Let `O → O'` be a finite extension with `E' = O'[1/π']` formally étale over `O`. Let `S`
-and `S'` be strict lifts of `A` over `O` and of `A'` over `O'`, and let `ψ : A → A'` be an
-isomorphism over `O`. Then `L' = S'[1/π']` is formally étale over `S`, along the map `S → S'` that
-lifts `ψ`. -/
+/-- **The map of strict lifts is formally étale after inverting `π'` if the extension of
+coefficients is.** Let `O` be complete and `O → O'` a finite extension with `E' = O'[1/π']` formally
+étale over `O`. Let `S` and `S'` be strict lifts of `A` over `O` and of `A'` over `O'`, and let
+`ψ : A → A'` be an isomorphism over `O`. Then `L' = S'[1/π']` is formally étale over `S`, along the
+map `S → S'` that lifts `ψ`. -/
 theorem formallyEtale_map {A' : Type*} [CommRing A'] [Algebra O A'] [Algebra O' A']
     [IsScalarTower O O' A'] {ρ' : S' →ₐ[O'] A'} (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π' ρ')
     {ψ : A →ₐ[O] A'} (hψ : Function.Bijective ψ)

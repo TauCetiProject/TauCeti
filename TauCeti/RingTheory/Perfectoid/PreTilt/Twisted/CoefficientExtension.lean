@@ -28,9 +28,10 @@ for any choice of the polynomials `Q` over `O` and `Q'` over `O'`
 (`TauCeti.RamifiedWittVector.fontaineTheta_coefficientMap`), it is natural in `R`, and it is
 transitive in `O'`.
 
-If `O'` is finite over `O` and étale after inverting `π'`, then the map is formally étale after
-inverting `π'` (`TauCeti.RamifiedWittVector.formallyEtale_algebraMap_comp_coefficientMap`). This is
-used to compare the completed period rings over `O` and `O'` in
+If `O` is complete and `O'` is finite over `O` and formally étale after inverting `π'`, then the map
+is formally étale after inverting `π'`
+(`TauCeti.RamifiedWittVector.formallyEtale_algebraMap_comp_coefficientMap`). This is used to
+compare the completed period rings over `O` and `O'` in
 `TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.CoefficientExtension`.
 
 ## Main definitions
@@ -46,7 +47,7 @@ used to compare the completed period rings over `O` and `O'` in
 * `TauCeti.RamifiedWittVector.coefficientMap_map_mapOfResidueField`,
   `TauCeti.RamifiedWittVector.coefficientMap_coefficientMap`: naturality and transitivity.
 * `TauCeti.RamifiedWittVector.formallyEtale_algebraMap_comp_coefficientMap`: the map is formally
-  étale after inverting `π'` if `O → O'` is.
+  étale after inverting `π'` if `O → O'` is, for `O` complete and `O'` finite over `O`.
 
 ## References
 
