@@ -28,9 +28,16 @@ are unbounded.
 * `ProbabilityTheory.IsGaussianProcess.sudakov_minoration`: if `n` points of `T` are pairwise at
   canonical distance at least `ε`, the expected maximum of the field over them is at least
   `ε √(log n) / 6`.
+* `ProbabilityTheory.IsGaussianProcess.card_le_of_integral_sup'_le` and
+  `ProbabilityTheory.IsGaussianProcess.canonicalDist_le_of_integral_max_le`: if the expected
+  maximum over a finite set is at most `S`, and its points are pairwise farther apart than
+  `a > 0`, it has at most `exp ((6 S / a)²)` points; if the expected maximum over `{x, y}` is
+  at most `S`, that is `E max(f x, f y) ≤ S`, then `d(x, y) ≤ 6 S / √(log 2)`.
 * `ProbabilityTheory.IsGaussianProcess.sudakov_minoration_coveringNumber`: the covering form
   `ε H(ε)^{1/2} / 6 ≤ sup_F E max_F f`, with values in `ℝ≥0∞`, for every real `ε`.
 * `TauCeti.sudakov_minoration_coveringNumber`: the same with an unspecified absolute constant.
+
+The results on finite sets need mean zero only at the points of the set.
 
 The proofs combine the finite-dimensional Sudakov minoration
 `Matrix.PosSemidef.sudakov_minoration` with the fact that a covering number at least `n` yields
@@ -56,11 +63,11 @@ open TauCeti
 
 variable {Ω T : Type*} [MeasurableSpace Ω] {P : Measure Ω} {f : T → Ω → ℝ}
 
-/-- **Sudakov's minoration** for a centred Gaussian field: if the points of a finite nonempty
-set `F ⊆ T` are pairwise at canonical distance at least `ε`, the expected maximum of the field
-over `F` is at least `ε √(log |F|) / 6`. -/
-theorem sudakov_minoration (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f t] = 0)
-    {F : Finset T} (hF : F.Nonempty) {ε : ℝ}
+/-- **Sudakov's minoration** for a Gaussian field: if the field has mean zero at the points of a
+finite nonempty set `F ⊆ T`, and these are pairwise at canonical distance at least `ε`, the expected
+maximum of the field over `F` is at least `ε √(log |F|) / 6`. -/
+theorem sudakov_minoration (hf : IsGaussianProcess f P) {F : Finset T}
+    (h0 : ∀ t ∈ F, P[f t] = 0) (hF : F.Nonempty) {ε : ℝ}
     (hsep : ∀ s ∈ F, ∀ t ∈ F, s ≠ t → ε ≤ canonicalDist f P s t) :
     ε * √(Real.log F.card) / 6 ≤ ∫ ω, F.sup' hF (fun t ↦ f t ω) ∂P := by
   classical
@@ -72,7 +79,8 @@ theorem sudakov_minoration (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f t] = 0)
   have hS : S.PosSemidef := posSemidef_covariance fun i : F ↦ h2.memLp i
   -- Apply the finite-dimensional minoration with the nonnegative separation `max ε 0`.
   have key := hS.sudakov_minoration (ε := max ε 0) fun i j hij ↦ by
-    have hd := h2.canonicalDist_sq_of_integral_eq (s := (i : T)) (t := j) (by rw [h0, h0])
+    have hd := h2.canonicalDist_sq_of_integral_eq (s := (i : T)) (t := j)
+      (by rw [h0 i i.property, h0 j j.property])
     have hle : max ε 0 ≤ canonicalDist f P i j :=
       max_le (hsep i i.property j j.property (Subtype.coe_injective.ne hij))
         (canonicalDist_nonneg ..)
@@ -92,6 +100,52 @@ theorem sudakov_minoration (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f t] = 0)
         gcongr
         exact le_max_left ε 0
     _ ≤ _ := key
+
+/-- Let a Gaussian field have mean zero at the points of a finite set `C`. If these points are
+pairwise at canonical distance greater than `a > 0`, and the expected maximum over `C` is at most
+`S`, then `C` has at most `exp ((6 S / a)²)` points. -/
+theorem card_le_of_integral_sup'_le (hf : IsGaussianProcess f P) {C : Finset T}
+    (h0 : ∀ t ∈ C, P[f t] = 0) {S a : ℝ} (ha : 0 < a)
+    (hS : ∀ hC : C.Nonempty, ∫ ω, C.sup' hC (fun t ↦ f t ω) ∂P ≤ S)
+    (hsep : ∀ s ∈ C, ∀ u ∈ C, s ≠ u → a < canonicalDist f P s u) :
+    C.card ≤ ⌊Real.exp ((6 * S / a) ^ 2)⌋₊ := by
+  rcases C.eq_empty_or_nonempty with rfl | hC
+  · simp
+  have h := (hf.sudakov_minoration h0 hC fun s hs u hu hsu ↦ (hsep s hs u hu hsu).le).trans
+    (hS hC)
+  have hsq : √(Real.log C.card) ≤ 6 * S / a := by
+    rw [le_div_iff₀ ha]
+    linarith
+  refine Nat.le_floor ?_
+  calc (C.card : ℝ) = Real.exp (Real.log C.card) :=
+        (Real.exp_log (by exact_mod_cast hC.card_pos)).symm
+    _ ≤ _ := Real.exp_le_exp.mpr (Real.sqrt_le_iff.mp hsq).2
+
+/-- For a Gaussian field with mean zero at `x` and `y`, and with `E max(f x, f y) ≤ S`, the
+canonical distance `d(x, y)` is at most `6 S / √(log 2)`. -/
+theorem canonicalDist_le_of_integral_max_le (hf : IsGaussianProcess f P)
+    {S : ℝ} {x y : T} (hx : P[f x] = 0) (hy : P[f y] = 0)
+    (hS : ∫ ω, max (f x ω) (f y ω) ∂P ≤ S) :
+    canonicalDist f P x y ≤ 6 * S / √(Real.log 2) := by
+  classical
+  rcases eq_or_ne x y with rfl | hxy
+  · rw [canonicalDist_self]
+    simp only [max_self, hx] at hS
+    positivity
+  -- Sudakov's minoration for the two points `x` and `y`.
+  have hS' : ∫ ω, ({x, y} : Finset T).sup' (insert_nonempty _ _) (fun t ↦ f t ω) ∂P ≤ S := by
+    simpa only [sup'_insert (H := singleton_nonempty y), sup'_singleton] using hS
+  have h2 := (hf.sudakov_minoration (F := {x, y}) (by simp [hx, hy]) (insert_nonempty _ _)
+    (ε := canonicalDist f P x y) fun a ha b hb hab ↦ by
+      simp only [mem_insert, mem_singleton] at ha hb
+      rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
+      · exact absurd rfl hab
+      · exact le_rfl
+      · exact (canonicalDist_comm f P _ _).le
+      · exact absurd rfl hab).trans hS'
+  rw [card_pair hxy, Nat.cast_ofNat] at h2
+  rw [le_div_iff₀ (Real.sqrt_pos.mpr (Real.log_pos one_lt_two))]
+  linarith
 
 /-- **Sudakov's minoration in covering form** for a centred Gaussian field: with `N(ε)` the
 covering number of `T` for the canonical pseudometric and `H(ε)^{1/2} = (log N(ε))^{1/2}`,
@@ -115,7 +169,7 @@ theorem sudakov_minoration_coveringNumber (hf : IsGaussianProcess f P) (h0 : ∀
     · simp
     refine le_iSup₂_of_le F hF (ENNReal.ofReal_le_ofReal ?_)
     calc ε / 6 * √(Real.log F.card) = ε * √(Real.log F.card) / 6 := by ring
-      _ ≤ _ := hf.sudakov_minoration h0 hF fun s hs t ht hst ↦ (hsep s hs t ht hst).le
+      _ ≤ _ := hf.sudakov_minoration (fun t _ ↦ h0 t) hF fun s hs t ht hst ↦ (hsep s hs t ht hst).le
   by_cases hN : canonicalCoveringNumber f P ε = ⊤
   · rw [sqrtEntropy_eq_top_iff.mpr hN, ENNReal.mul_top (by simpa using hε)]
     refine (ENNReal.eq_top_of_forall_nnreal_le fun r ↦ ?_).ge

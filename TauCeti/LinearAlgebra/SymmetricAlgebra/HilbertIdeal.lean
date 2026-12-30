@@ -44,6 +44,8 @@ is a homogeneous ideal: the zero fibre is a cone.
   contraction `A₊` of the irrelevant ideal to `A`.
 * `Subalgebra.symmetricAlgebraHilbertIdeal_le_irrelevant`: `A₊ · Sym M` lies in the irrelevant
   ideal, so the origin lies in the zero fibre.
+* `Subalgebra.map_mem_symmetricAlgebraHilbertIdeal`: an `A`-linear endomorphism of `Sym M`
+  preserves `A₊ · Sym M`.
 * `Subalgebra.symmetricAlgebraHilbertIdeal_top`: for `A` the whole symmetric algebra it is the
   augmentation ideal.
 * `Subalgebra.map_symmetricAlgebraHilbertIdeal`: the image of `A₊ · Sym M` under the map induced by
@@ -128,6 +130,16 @@ theorem symmetricAlgebraHilbertIdeal_le_irrelevant :
       (HomogeneousIdeal.irrelevant (homogeneousSubmodule R M)).toIdeal := by
   rw [toIdeal_irrelevant_eq_ker_algebraMapInv]
   exact symmetricAlgebraHilbertIdeal_le_iff.2 fun _ _ hp₀ ↦ hp₀
+
+/-- An `A`-linear endomorphism of `Sym M` maps `A₊ · Sym M` into itself. -/
+theorem map_mem_symmetricAlgebraHilbertIdeal
+    (T : SymmetricAlgebra R M →ₗ[A] SymmetricAlgebra R M) {p : SymmetricAlgebra R M}
+    (hp : p ∈ A.symmetricAlgebraHilbertIdeal) : T p ∈ A.symmetricAlgebraHilbertIdeal := by
+  rw [symmetricAlgebraHilbertIdeal_eq_map_under] at hp ⊢
+  rw [← Submodule.restrictScalars_mem A, ← Ideal.smul_top_eq_map] at hp ⊢
+  have h := Submodule.mem_map_of_mem (f := T) hp
+  rw [Submodule.map_smul''] at h
+  exact Submodule.smul_mono le_rfl le_top h
 
 variable (R M) in
 /-- For the whole symmetric algebra, `A₊ · Sym M` is the augmentation ideal: the zero fibre of the

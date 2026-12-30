@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Module.Shrink
 public import Mathlib.RingTheory.Finiteness.Small
 public import TauCeti.Algebra.Category.HopfModuleCat.Basic
+import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
 
 /-!
@@ -28,6 +29,8 @@ over a commutative `H`. In particular, no monoidal structure is installed here.
 
 The inclusion `toHopfModuleCat` into all modules is the identity on underlying modules. It is
 fully faithful; `ObjectProperty.fullyFaithfulι` gives the `Functor.FullyFaithful` structure.
+The comparison `toFGModuleCat` with finitely generated `H`-modules is fully faithful, and an
+equivalence when `H` is finite-dimensional over `k`.
 
 `ofShrink` places any finite-dimensional module, even one in a larger universe, in this category.
 `ofShrinkEquiv` is an `H`-linear comparison with the original module; `ofShrinkLinearEquiv` is
@@ -133,6 +136,15 @@ instance : (toFGModuleCat k H).Faithful :=
   ObjectProperty.faithful_ιOfLE (isFinite_le_isFG k H)
 
 instance : (toFGModuleCat k H).Additive where
+
+/-- Over a finite-dimensional algebra, the comparison with finitely generated modules
+is an equivalence. -/
+instance [Module.Finite k H] : (toFGModuleCat k H).IsEquivalence where
+  essSurj := by
+    rw [toFGModuleCat_eq_ιOfLE, ObjectProperty.essSurj_ιOfLE_iff]
+    rintro (M : HopfModuleCat k H) hM
+    let _ : Module.Finite H M := (ModuleCat.isFG_iff M).mp hM
+    exact (HopfModuleCat.isFinite k H).le_isoClosure M (Module.Finite.trans H M)
 
 /-- The comparison keeps the underlying algebra module. -/
 @[simp]

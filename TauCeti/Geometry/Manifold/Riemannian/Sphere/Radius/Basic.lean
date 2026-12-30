@@ -39,6 +39,8 @@ multiplies its sectional curvature by `c⁻¹`, so `Sⁿ(r)` has constant sectio
 * `TauCeti.scalarCurvature_sphereRoundMetricOfRadius`: the round `n`-sphere of radius `r` has
   scalar curvature `n (n - 1) / r²`.
 * `TauCeti.ricciTensor_sphereRoundMetricOfRadius`: it is Einstein with constant `(n - 1) / r²`.
+* `TauCeti.ricciTensor_sphereRoundMetricOfRadius_one_self_eq_one_of_norm_eq_one`: on the unit
+  two-sphere, a unit tangent vector has Ricci curvature `1`.
 * `TauCeti.hasPositiveScalarCurvature_sphereRoundMetricOfRadius_iff`: the round `n`-sphere of
   radius `r` has positive scalar curvature if and only if `2 ≤ n`.
 
@@ -147,14 +149,15 @@ theorem scalarCurvature_sphereRoundMetricOfRadius (hr : 0 < r) (p : sphere (0 : 
   exact pow_pos hr 2
 
 /-- The round `n`-sphere of radius `r` is Einstein with constant `(n - 1) / r²`. -/
+@[simp]
 theorem ricciTensor_sphereRoundMetricOfRadius (hr : 0 < r) (p : sphere (0 : E) 1)
     (u v : TangentSpace (𝓡 n) p) :
-    (letI : RiemannianBundle (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
-      ⟨(sphereRoundMetricOfRadius r hr).toRiemannianMetric⟩;
-      (CovariantDerivative.leviCivitaConnection (𝓡 n) (sphere (0 : E) 1)).ricciTensor p u v) =
-    (((n : ℝ) - 1) / r ^ 2) * (sphereRoundMetricOfRadius r hr).inner p u v := by
+    (sphereRoundMetricOfRadius (E := E) (n := n) r hr).ricciTensor p u v =
+      (((n : ℝ) - 1) / r ^ 2) *
+        (sphereRoundMetricOfRadius (E := E) (n := n) r hr).inner p u v := by
   let _ : RiemannianBundle (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
-    ⟨(sphereRoundMetricOfRadius r hr).toRiemannianMetric⟩
+    ⟨(sphereRoundMetricOfRadius (E := E) (n := n) r hr).toRiemannianMetric⟩
+  rw [ContMDiffRiemannianMetric.ricciTensor_def]
   have hdim : finrank ℝ (TangentSpace (𝓡 n) p) = n := by
     rw [TauCeti.finrank_tangentSpace, finrank_euclideanSpace_fin]
   rw [CovariantDerivative.ricciTensor_eq_of_curvatureTensor_eq_smul_inner_sub _ p (r ^ 2)⁻¹
@@ -163,6 +166,23 @@ theorem ricciTensor_sphereRoundMetricOfRadius (hr : 0 < r) (p : sphere (0 : E) 1
   simp only [LinearMap.smul_apply, innerₗ_apply_apply, smul_eq_mul,
     ContMDiffRiemannianMetric.inner_riemannianBundle]
   rw [div_eq_mul_inv]
+
+/-- On the unit two-sphere, a unit tangent vector has Ricci curvature `1`. -/
+theorem ricciTensor_sphereRoundMetricOfRadius_one_self_eq_one_of_norm_eq_one
+    [Fact (finrank ℝ E = 2 + 1)] (p : sphere (0 : E) 1)
+    (v : TangentSpace (𝓡 2) p) (hv : ‖v‖ = 1) :
+    (sphereRoundMetricOfRadius (E := E) (n := 2) (1 : ℝ) one_pos).ricciTensor p v v = 1 := by
+  have hv' : (sphereRoundMetricOfRadius (E := E) (n := 2) (1 : ℝ) one_pos).inner p v v = 1 := by
+    rw [sphereRoundMetricOfRadius_inner]
+    have hinner : inner ℝ v v = 1 := inner_self_eq_one_of_norm_eq_one hv
+    rw [hinner]
+    norm_num
+  calc
+    (sphereRoundMetricOfRadius (E := E) (n := 2) (1 : ℝ) one_pos).ricciTensor p v v
+        = (((2 : ℝ) - 1) / (1 : ℝ) ^ 2) *
+            (sphereRoundMetricOfRadius (E := E) (n := 2) (1 : ℝ) one_pos).inner p v v :=
+          ricciTensor_sphereRoundMetricOfRadius one_pos p v v
+    _ = 1 := by rw [hv']; norm_num
 
 /-- The round `n`-sphere of radius `r` has positive scalar curvature if and only if `2 ≤ n`. -/
 @[simp]

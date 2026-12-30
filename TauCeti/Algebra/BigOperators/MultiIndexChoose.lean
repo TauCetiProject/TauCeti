@@ -34,7 +34,8 @@ family, Pascal's rule reads
 (`TauCeti.sum_Iic_add_single_multiIndexChoose`), the inductive step of multi-index Leibniz rules.
 The binomial theorem is
 `∏ᵢ (aᵢ + bᵢ) ^ αᵢ = Σ_{β ≤ α} (α choose β) (∏ᵢ aᵢ ^ βᵢ) (∏ᵢ bᵢ ^ (αᵢ - βᵢ))`
-(`TauCeti.sum_Iic_multiIndexChoose_mul_prod_pow`).
+(`TauCeti.sum_Iic_multiIndexChoose_mul_prod_pow`); it expands `∏ᵢ xᵢ ^ mᵢ (1 - xᵢ) ^ nᵢ` as an
+alternating sum of the products `∏ᵢ xᵢ ^ (mᵢ + jᵢ)` (`TauCeti.prod_pow_mul_one_sub_pow`).
 
 The multi-indices of order `|α| = Σᵢ αᵢ ≤ r` form the finite set `TauCeti.multiIndicesLE ι r`
 (`TauCeti.mem_multiIndicesLE`); for `r = 0` it is `{0}` (`TauCeti.multiIndicesLE_zero`). For
@@ -171,6 +172,18 @@ theorem sum_Iic_multiIndexChoose_mul_prod_pow {R : Type*} [CommSemiring R] (α :
   rw [prod_univ_sum, hset]
   refine sum_congr rfl fun β _ ↦ ?_
   rw [multiIndexChoose_def, Nat.cast_prod, mul_comm, prod_mul_distrib, prod_mul_distrib]
+
+/-- The multi-index binomial expansion of `∏ᵢ xᵢ ^ mᵢ (1 - xᵢ) ^ nᵢ` in a commutative ring:
+`∏ᵢ xᵢ ^ mᵢ (1 - xᵢ) ^ nᵢ = Σ_{j ≤ n} (-1) ^ |j| (n choose j) ∏ᵢ xᵢ ^ (mᵢ + jᵢ)`. -/
+theorem prod_pow_mul_one_sub_pow {R : Type*} [CommRing R] (x : ι → R) (m n : ι → ℕ) :
+    ∏ i, x i ^ m i * (1 - x i) ^ n i =
+      ∑ j ∈ Iic n, ((-1) ^ (∑ i, j i) * multiIndexChoose n j : ℤ) • ∏ i, x i ^ (m + j) i := by
+  simp_rw [prod_mul_distrib, sub_eq_neg_add, ← sum_Iic_multiIndexChoose_mul_prod_pow, mul_sum]
+  refine sum_congr rfl fun j _ ↦ ?_
+  simp only [neg_pow (x _), one_pow, prod_const_one, mul_one, prod_mul_distrib,
+    prod_pow_eq_pow_sum, Pi.add_apply, pow_add, zsmul_eq_mul, Int.cast_mul, Int.cast_pow,
+    Int.cast_neg, Int.cast_one, Int.cast_natCast]
+  ring
 
 /-! ### Multi-indices of bounded order -/
 
