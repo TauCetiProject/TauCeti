@@ -185,7 +185,9 @@ def bigCellOpenCover : D.groupScheme.X.left.OpenCover :=
 plus the number of roots. -/
 instance smoothOfRelativeDimension_groupScheme_X_hom :
     SmoothOfRelativeDimension (t.rank + t.numRoots) D.groupScheme.X.hom := by
-  choose rep hrep using D.exists_weylSubgroupQuotientMulEquiv_mk_eq ℤ
+  let rep w := (D.weylQuotientLift ℤ w).out
+  have hrep w : D.weylSubgroupQuotientMulEquiv ℤ (QuotientGroup.mk (rep w)) = w := by
+    rw [QuotientGroup.out_eq', weylSubgroupQuotientMulEquiv_weylQuotientLift]
   -- Instance search does not find that this property is local on the source.
   have := HasRingHomProperty.instIsZariskiLocalAtSource
     (P := @SmoothOfRelativeDimension (t.rank + t.numRoots))

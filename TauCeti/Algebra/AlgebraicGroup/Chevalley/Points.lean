@@ -275,9 +275,8 @@ private theorem map_residueField_universalPoint_mem
 field in `ChevalleyDatum.extendedElementarySubgroup_eq_top`. -/
 private theorem mem_extendedElementarySubgroup_of_field {K : Type*} [Field K] (g : D.points K) :
     g ∈ D.extendedElementarySubgroup K := by
-  obtain ⟨φ, rfl, -⟩ := D.existsUnique_map_universalPoint_eq g
-  obtain ⟨p, l, rfl⟩ := φ.exists_comp_algebraMap_residueField_eq
-  rw [GeneralLinear.IntegralPointsPresentation.map_comp _
+  obtain ⟨p, l, h⟩ := (D.evalRingHom g).exists_comp_algebraMap_residueField_eq
+  rw [← D.map_evalRingHom_universalPoint g, ← h, GeneralLinear.IntegralPointsPresentation.map_comp _
     (D.pointsPresentation p.asIdeal.ResidueField), MonoidHom.comp_apply,
     D.map_mem_extendedElementarySubgroup_iff]
   exact D.map_residueField_universalPoint_mem p.asIdeal
@@ -323,10 +322,12 @@ theorem exists_inv_mul_mem_range_bigCellMul
 @[simp]
 theorem extendedElementarySubgroup_eq_top : D.extendedElementarySubgroup A = ⊤ := by
   refine eq_top_iff.mpr fun g _ => ?_
-  choose rep hrep using D.exists_weylSubgroupQuotientMulEquiv_mk_eq A
-  obtain ⟨w, x, hx⟩ := D.exists_inv_mul_mem_range_bigCellMul A rep hrep g
+  obtain ⟨w, x, hx⟩ := D.exists_inv_mul_mem_range_bigCellMul A
+    (fun w => (D.weylQuotientLift A w).out)
+    (fun w => by rw [QuotientGroup.out_eq', weylSubgroupQuotientMulEquiv_weylQuotientLift]) g
   rw [← eq_inv_mul_iff_mul_eq.mp hx]
-  exact mul_mem (D.weylSubgroup_le_extendedElementarySubgroup A (rep w).property)
+  exact mul_mem
+    (D.weylSubgroup_le_extendedElementarySubgroup A (D.weylQuotientLift A w).out.property)
     (D.bigCellMul_mem_extendedElementarySubgroup x)
 
 /-- If every torus parameter over a local ring extends to the full weight lattice, the points are

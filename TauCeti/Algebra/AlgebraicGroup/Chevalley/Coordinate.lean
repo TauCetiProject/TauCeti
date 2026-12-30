@@ -21,8 +21,9 @@ scheme by its field-valued points.
 Let `O` be the coordinate algebra. The identity of `O` corresponds to the *universal point*
 `ChevalleyDatum.universalPoint` with values in `O`, whose matrix is the universal matrix. Every
 point `g` over a commutative ring `A` is its image under a unique ring homomorphism `O → A`,
-evaluation at `g` (`ChevalleyDatum.evalRingHom`,
-`ChevalleyDatum.existsUnique_map_universalPoint_eq`).
+evaluation at `g` (`ChevalleyDatum.evalRingHom`): see
+`ChevalleyDatum.map_evalRingHom_universalPoint` and
+`ChevalleyDatum.coordinateHopfAlgebra_ringHom_ext`.
 
 The construction uses the quotient presentation of the Kostant toral closure and the
 matrix-point equivalence in
@@ -199,14 +200,8 @@ theorem evalRingHom_eq_mulEquiv_symm {A : Type*} [CommRing A] [Algebra ℤ A] (g
   apply D.coordinateHopfAlgebra_ringHom_ext
   rw [map_evalRingHom_universalPoint, map_universalPoint, toConv_ofConv, MulEquiv.apply_symm_apply]
 
-/-- **Every point is a unique specialization of the universal point.** -/
-theorem existsUnique_map_universalPoint_eq {A : Type*} [CommRing A] (g : D.points A) :
-    ∃! f : D.coordinateHopfAlgebra →+* A,
-      (D.pointsPresentation _).map (D.pointsPresentation A) f D.universalPoint = g :=
-  ⟨_, D.map_evalRingHom_universalPoint g, fun _ hf =>
-    D.coordinateHopfAlgebra_ringHom_ext (hf.trans (D.map_evalRingHom_universalPoint g).symm)⟩
-
 /-- Evaluation at a specialized point is evaluation at the point followed by the specialization. -/
+@[simp]
 theorem evalRingHom_map {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B) (g : D.points A) :
     D.evalRingHom ((D.pointsPresentation A).map (D.pointsPresentation B) f g) =
       f.comp (D.evalRingHom g) := by
