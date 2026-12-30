@@ -9,6 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.UnipotentRadical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
+import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
+import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
+import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
@@ -20,11 +23,17 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Solvable
 
 /-!
-# Borel subgroups as dynamic subgroups of regular cocharacters
+# Borel subgroups and dynamic subgroups of cocharacters
 
-Let `G` be a reductive group over an algebraically closed field of characteristic zero, with a
-split maximal torus `T`. A cocharacter `ψ` of `T` is *regular* when `⟨α, ψ⟩ ≠ 0` for every root `α`.
-This file proves that the Borel subgroups of `G` containing `T` are exactly the dynamic parabolic
+Let `λ` be a cocharacter of a smooth affine group `G` of finite type over an algebraically closed
+field of any characteristic. A smooth connected solvable subgroup of the dynamic parabolic `P(λ)`
+lies in a maximal one, which contains the normal unipotent subgroup `U(λ)` of `P(λ)`. So it lies in
+a Borel subgroup of `G` that contains `U(λ)`.
+
+The rest of this file treats Borel subgroups as dynamic subgroups of regular cocharacters. Let `G`
+be a reductive group over an algebraically closed field of characteristic zero, with a split maximal
+torus `T`. A cocharacter `ψ` of `T` is *regular* when `⟨α, ψ⟩ ≠ 0` for every root `α`.
+We prove that the Borel subgroups of `G` containing `T` are exactly the dynamic parabolic
 subgroups `P(ψ)` of the regular cocharacters `ψ` of `T`.
 
 Over any field of characteristic zero, the zero weight space of a regular `ψ` on `𝔤` is the Lie
@@ -46,6 +55,9 @@ contains `T`.
 
 ## Main declarations
 
+* `TauCeti.HopfIdeal.IsBorelCandidate.exists_isBorelOverAlgClosed_le_unipotentDefiningHopfIdeal`:
+  a smooth connected solvable subgroup of `P(λ)` lies in a Borel subgroup of `G` that contains
+  `U(λ)`, in any characteristic.
 * `TauCeti.SplitMaximalTorus.isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff`: the
   positive roots of `P(ψ)` are the roots `α` with `⟨α, ψ⟩ ≥ 0`.
 * `TauCeti.SplitMaximalTorus.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: `Z(ψ) = T` for
@@ -69,6 +81,41 @@ open CategoryTheory Module TauCeti.Cocharacter
 universe u
 
 namespace TauCeti
+
+namespace HopfIdeal
+
+variable {k : Type u} [Field k] [IsAlgClosed k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+
+/-- **A smooth connected solvable subgroup of the dynamic parabolic `P(λ)` lies in a Borel subgroup
+of `G` that contains `U(λ)`.** Here `G` is a smooth affine group over an algebraically closed field
+and `λ` is any cocharacter. In the order on Hopf ideals, `B ≤ I` says that the subgroup cut out by
+`B` contains the one cut out by `I`. -/
+theorem IsBorelCandidate.exists_isBorelOverAlgClosed_le_unipotentDefiningHopfIdeal
+    [Algebra.Smooth k H] (l : H →ₐc[k] LaurentPolynomial k) {I : HopfIdeal k H}
+    (hI : IsBorelCandidate k H I) (hl : parabolicDefiningHopfIdeal l ≤ I) :
+    ∃ B : HopfIdeal k H, IsBorelOverAlgClosed k H B ∧ B ≤ I ∧
+      B ≤ l.unipotentDefiningHopfIdeal := by
+  let P := parabolicDefiningHopfIdeal l
+  let q := FiniteTypeCommHopfAlgCat.mkQuotient H P
+  have hq : Function.Surjective (FiniteTypeCommHopfAlgCat.toBialgHom q) :=
+    CommHopfAlgCat.mkQuotient_surjective _ _
+  have hcomap {J : HopfIdeal k H} (hJ : P ≤ J) :
+      (J.map (Bialgebra.Quotient.mkBialgHom P.toIdeal)).comapOfSurjective
+        (FiniteTypeCommHopfAlgCat.toBialgHom q) hq = J := comapOfSurjective_map_mkBialgHom hJ
+  -- Choose a maximal smooth connected solvable subgroup of `P(λ)` containing the given one.
+  obtain ⟨J, hJI, hJ⟩ := exists_minimal_isBorelCandidate_le _
+    ((isBorelCandidate_comapOfSurjective_iff q hq _).mp ((hcomap hl).symm ▸ hI))
+  -- It contains the normal subgroup `U(λ)` of `P(λ)`.
+  have hJU := (BialgHom.isUnipotentRadicalCandidate_unipotentDefiningHopfIdeal_map_parabolic l
+    |>.isSolvableRadicalCandidate).le_of_minimal_isBorelCandidate hJ
+  obtain ⟨B, hBJ, hB⟩ := exists_minimal_isBorelCandidate_le H
+    ((isBorelCandidate_comapOfSurjective_iff q hq J).mpr hJ.prop)
+  refine ⟨B, (isBorelOverAlgClosed_iff k H B).mpr ⟨inferInstance, hB⟩, hBJ.trans ?_, hBJ.trans ?_⟩
+  · exact (comapOfSurjective_mono _ hq hJI).trans (hcomap hl).le
+  · refine (comapOfSurjective_mono _ hq hJU).trans (hcomap ?_).le
+    exact BialgHom.parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l
+
+end HopfIdeal
 
 namespace SplitMaximalTorus
 
