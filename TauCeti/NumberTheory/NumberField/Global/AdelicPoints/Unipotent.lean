@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Discrete
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Topology
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
@@ -40,8 +40,8 @@ compact set of adeles with `𝔸_K = K + D`. For `g ∈ Nₘ(𝔸_K)` write `x(g
 
 For a unipotent closed subgroup `N` of finite type of an affine group `G`, such as the unipotent
 radical of a parabolic subgroup, the statement is also given for the points `N(𝔸_K)` inside
-`G(𝔸_K)`, with `N(K)` the intersection of `N(𝔸_K)` with the rational points of `G`. The constant term
-`∫ f(n g) dn` of an automorphic form `f` along a parabolic subgroup is an integral over
+`G(𝔸_K)`, with `N(K)` the intersection of `N(𝔸_K)` with the rational points of `G`. The constant
+term `∫ f(n g) dn` of an automorphic form `f` along a parabolic subgroup is an integral over
 `N(K) \ N(𝔸_K)`.
 
 ## Main declarations
