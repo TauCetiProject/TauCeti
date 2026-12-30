@@ -37,6 +37,13 @@ open MeasureTheory Set TauCeti
 
 namespace Complex
 
+/-- `s⁻¹ e^{−cs}` is integrable on `(1, ∞)` for `Re c > 0`: the case `γ = −1`, `δ = 1` of
+`Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi_of_pos`, with `s⁻¹` in place of `s ^ (−1)`. -/
+private theorem integrableOn_inv_mul_exp_neg_mul_Ioi_one {c : ℂ} (hc : 0 < c.re) :
+    IntegrableOn (fun s : ℝ ↦ (s : ℂ)⁻¹ * exp (-(c * s))) (Ioi 1) :=
+  (integrableOn_cpow_mul_exp_neg_mul_Ioi_of_pos (-1) hc one_pos).congr_fun
+    (fun s _ ↦ by simp only [cpow_neg_one]) measurableSet_Ioi
+
 /-- The Frullani integrand of the complex exponential is integrable on `(0, ∞)`: for `Re a > 0`
 and `Re b > 0`, so is `s⁻¹ (e^{−as} − e^{−bs})`. -/
 theorem integrableOn_inv_mul_exp_neg_mul_sub {a b : ℂ} (ha : 0 < a.re) (hb : 0 < b.re) :
@@ -47,12 +54,9 @@ theorem integrableOn_inv_mul_exp_neg_mul_sub {a b : ℂ} (ha : 0 < a.re) (hb : 0
       (intervalIntegrable_one_sub_exp_neg_mul_div a)
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one] at h
     exact h.congr_fun (fun s _ ↦ by ring) measurableSet_Ioc
-  · have h (c : ℂ) (hc : 0 < c.re) :
-        IntegrableOn (fun s : ℝ ↦ (s : ℂ)⁻¹ * exp (-(c * s))) (Ioi 1) :=
-      (integrableOn_cpow_mul_exp_neg_mul_Ioi_of_pos (-1) hc one_pos).congr_fun
-        (fun s _ ↦ by simp only [cpow_neg_one]) measurableSet_Ioi
-    simp_rw [mul_sub]
-    exact (h a ha).sub (h b hb)
+  · simp_rw [mul_sub]
+    exact (integrableOn_inv_mul_exp_neg_mul_Ioi_one ha).sub
+      (integrableOn_inv_mul_exp_neg_mul_Ioi_one hb)
 
 /-- **Frullani's integral** for the complex exponential: for `Re a > 0` and `Re b > 0`,
 `∫₀^∞ s⁻¹ (e^{−as} − e^{−bs}) ds = log b − log a`, with the principal logarithm. This extends
@@ -66,23 +70,20 @@ theorem integral_Ioi_inv_mul_exp_neg_mul_sub {a b : ℂ} (ha : 0 < a.re) (hb : 0
   -- on `(0, 1]` the integrand is the difference of the `Ein` integrands at `b` and at `a`
   have h₁ : ∫ s in Ioc (0 : ℝ) 1, (s : ℂ)⁻¹ * (exp (-(a * s)) - exp (-(b * s))) =
       expIntegralEin b - expIntegralEin a := by
-    rw [← intervalIntegral.integral_of_le zero_le_one, expIntegralEin_def, expIntegralEin_def,
-      ← intervalIntegral.integral_sub (intervalIntegrable_one_sub_exp_neg_mul_div b)
-        (intervalIntegrable_one_sub_exp_neg_mul_div a)]
-    exact intervalIntegral.integral_congr fun s _ ↦ by ring
+    rw [← intervalIntegral.integral_of_le zero_le_one]
+    convert integral_add_expIntegralEin b a 1 (-1) using 1
+    · exact intervalIntegral.integral_congr fun s _ ↦ by ring
+    · ring
   -- on `(1, ∞)` it is the difference of the `E₁` integrands at `a` and at `b`
   have hE (c : ℂ) (hc : 0 < c.re) : expIntegralE 1 c =
       ∫ s in Ioi (1 : ℝ), (s : ℂ)⁻¹ * exp (-(c * s)) := by
     rw [expIntegralE_eq_integral 1 hc]
     exact setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ by rw [cpow_neg_one, mul_comm]
-  have hint (c : ℂ) (hc : 0 < c.re) :
-      IntegrableOn (fun s : ℝ ↦ (s : ℂ)⁻¹ * exp (-(c * s))) (Ioi 1) :=
-    (integrableOn_cpow_mul_exp_neg_mul_Ioi_of_pos (-1) hc one_pos).congr_fun
-      (fun s _ ↦ by simp only [cpow_neg_one]) measurableSet_Ioi
   have h₂ : ∫ s in Ioi (1 : ℝ), (s : ℂ)⁻¹ * (exp (-(a * s)) - exp (-(b * s))) =
       expIntegralE 1 a - expIntegralE 1 b := by
     simp_rw [mul_sub]
-    rw [integral_sub (hint a ha) (hint b hb), hE a ha, hE b hb]
+    rw [integral_sub (integrableOn_inv_mul_exp_neg_mul_Ioi_one ha)
+      (integrableOn_inv_mul_exp_neg_mul_Ioi_one hb), hE a ha, hE b hb]
   rw [h₁, h₂, expIntegralE_one (Or.inl ha), expIntegralE_one (Or.inl hb)]
   ring
 
