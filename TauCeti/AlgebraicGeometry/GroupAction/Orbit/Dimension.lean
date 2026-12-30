@@ -44,7 +44,8 @@ two different schemes. So an equivariant morphism does not increase the dimensio
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Proposition 1.58, (9.40) and Appendix A.99.
+* J. S. Milne, *Algebraic Groups* (2017), Proposition 1.79 (transporters), Proposition 5.23
+  (`dim G = dim H + dim G/H`) and A.72.
 * B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*, §2.7.
 -/
 
@@ -238,8 +239,8 @@ theorem topologicalKrullDim_orbit_comp_le (p : Y ⟶ X) [IsModHom G p]
   rintro c ⟨b, hb⟩
   exact ⟨b, by simp only [Over.comp_left, Scheme.Hom.comp_apply, hb]⟩
 
-/-- If each rational point of `G` that fixes `x` also fixes `y`, then the orbit of `y` has at most
-the dimension of the orbit of `x`. -/
+/-- Over an algebraically closed field, if each rational point of `G` that fixes `x` also fixes `y`,
+then the orbit of `y` has at most the dimension of the orbit of `x`. -/
 theorem topologicalKrullDim_orbit_le_of_forall_smul_eq [IsAlgClosed k]
     (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
     (h : ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = x → g • y = y) :
