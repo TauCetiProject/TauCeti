@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.SmallComplex
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.MinMax
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 /-!
@@ -76,30 +75,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceWittenExactRank :
     (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := CoordinateSpace n)
     (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
 
-/-- The quadratic form of `Δ_t` is at most `c` on the sums of eigenforms with eigenvalue at
-most `c`. -/
-private theorem inner_wittenLaplacian_le_of_mem_pointSpectralSubspace (hkl : k + l = m) {c : ℝ}
-    {α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k}
-    (hα : α ∈ Module.End.pointSpectralSubspace (wittenLaplacian o f t hkl) (Iic c)) :
-    ⟪toL2Form _ M k (ofCompactSpace _ M k (wittenLaplacian o f t hkl α)),
-        toL2Form _ M k (ofCompactSpace _ M k α)⟫_ℝ ≤
-      c * ‖toL2Form _ M k (ofCompactSpace _ M k α)‖ ^ 2 := by
-  obtain ⟨s, b, lam, -, hb, -, -, -⟩ :=
-    L2Form.exists_hilbertBasis_wittenLaplacian_eq_smul o f t hkl
-  have hmem : toL2Form _ M k (ofCompactSpace _ M k α) ∈
-      (L2Form.wittenLaplacian o f t hkl).pointSpectralSubspace (Iic c) := by
-    rw [L2Form.pointSpectralSubspace_wittenLaplacian_eq_map]
-    exact Submodule.mem_map_of_mem hα
-  have h := (L2Form.isSelfAdjoint_wittenLaplacian o f t hkl).isFormalAdjoint
-    |>.re_inner_le_of_mem_pointSpectralSubspace_Iic_of_hilbertBasis b hb
-      ⟨_, LinearPMap.pointSpectralSubspace_le_domain hmem⟩ hmem
-  rw [L2Form.wittenLaplacian_toL2Form] at h
-  have hΔ : ofCompactSpace _ M k (wittenLaplacian o f t hkl α) =
-      compactlySupportedForms.wittenLaplacian o f t hkl (ofCompactSpace _ M k α) :=
-    Subtype.ext (by simp)
-  rw [hΔ]
-  exact h
-
 /-- **The Witten differential on the low-lying eigenforms.** Let `E` be the span of the smooth
 eigenforms of `Δ_t` in degree `k` with eigenvalue at most `c`, for `c ≥ 0`. If `d_t α ∈ d_t E`, then
 `‖d_t α‖² ≤ c ‖α‖²` in `L²`. The form `α` itself need not lie in `E`. -/
@@ -114,7 +89,8 @@ theorem norm_sq_wittenExtDerivₗ_le_of_mem_map_pointSpectralSubspace (hkl : k +
   -- `w = d_t α` is itself a sum of eigenforms with eigenvalue at most `c`.
   have hw := wittenExtDerivₗ_mem_pointSpectralSubspace_wittenLaplacian o f t hkl hkl' hβ
   rw [hβα] at hw
-  have h1 := inner_wittenLaplacian_le_of_mem_pointSpectralSubspace o f t hkl hw
+  have h1 :=
+    L2Form.inner_toL2Form_wittenLaplacian_le_of_mem_pointSpectralSubspace_Iic o f t hkl hw
   rw [wittenLaplacian_eq_wittenExtDerivₗ_wittenCodifferential_of_wittenExtDerivₗ_eq_zero o f t hkl
       (by simp),
     inner_toL2Form_ofCompactSpace_wittenExtDerivₗ o f t hkl, real_inner_self_eq_norm_sq] at h1
@@ -229,7 +205,7 @@ theorem finrank_le_finrank_map_wittenExtDerivₗ_pointSpectralSubspace (hkl : k 
     intro α hα
     obtain ⟨u, hu, z, hz, rfl⟩ := Submodule.mem_sup.1 hα
     have h := inner_wittenLaplacian_add_le o f t hkl hkl' hu.1 hz.2 (hVc u hu.2)
-      (inner_wittenLaplacian_le_of_mem_pointSpectralSubspace o f t hkl' hz.1)
+      (L2Form.inner_toL2Form_wittenLaplacian_le_of_mem_pointSpectralSubspace_Iic o f t hkl' hz.1)
     rw [← integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o,
       ← integralTopForm_inner_self_smul_riemannianVolumeForm_eq_norm_toL2Form_sq o] at h
     simpa only [coe_ofCompactSpace] using h
