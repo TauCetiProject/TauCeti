@@ -15,7 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Diagonalizable
 import TauCeti.Algebra.Group.FreeAbelianCharacter
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
-import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
+import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
 
 /-!
 # The defect of a `σ`-conjugacy class in `GL_n`

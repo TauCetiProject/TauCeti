@@ -38,6 +38,8 @@ whose degrees and dynamical degrees are computed from their forms.
 
 ## Main results
 
+* `AlgebraicGeometry.Proj.exists_X_pow_mem_span_of_formsDomain_eq_top`: forms without a common zero
+  generate an ideal containing a power of each variable.
 * `AlgebraicGeometry.Proj.homOfForms_appLE_awayXRatio`: `homOfForms F` pulls `Xⱼ / Xᵢ` back to
   `Fⱼ / Fᵢ` on `D₊(Fᵢ)`.
 * `AlgebraicGeometry.Proj.homOfForms_appLE_awayToSection_mk` and
@@ -45,6 +47,8 @@ whose degrees and dynamical degrees are computed from their forms.
   `homOfForms F` pulls `P / Xᵢⁿ` back to `P(F) / Fᵢⁿ` and `D₊(P)` back to `D₊(P(F))`.
 * `AlgebraicGeometry.Proj.homOfLE_homOfForms_eq_of_appLE_awayXRatio`: conversely, a morphism from
   an open of `D₊(Fᵢ)` to the chart `D₊(Xᵢ)` with this pullback is a restriction of `homOfForms F`.
+* `AlgebraicGeometry.Proj.homOfForms_eq_ι_comp`: if `[F]` is the rational map of a morphism `φ`,
+  then `homOfForms F` is the restriction of `φ` to `D₊(F)`.
 * `AlgebraicGeometry.Proj.rationalMapOfForms_toPartialMap_restrict_hom`: on a reduced `ℙ^J_R`,
   `[F]` restricted to `D₊(F)` is `homOfForms F`.
 * `AlgebraicGeometry.Proj.rationalMapOfForms_eq_of_mul_eq_mul`: proportional families of forms
@@ -105,6 +109,20 @@ theorem dense_formsDomain [IsDomain R] (hF : F ≠ 0) : Dense (formsDomain F : S
   obtain ⟨i, hi⟩ : ∃ i, F i ≠ 0 := Function.ne_iff.mp hF
   exact (dense_basicOpen_of_isDomain 𝒜 fun h ↦ hi (Subtype.ext h)).mono
     (basicOpen_le_formsDomain F i)
+
+variable {F} in
+/-- If the forms `F` have no common zero, the ideal they generate contains a power of each
+variable. -/
+theorem exists_X_pow_mem_span_of_formsDomain_eq_top (hF : formsDomain F = ⊤) (j : J) :
+    ∃ N, (MvPolynomial.X j : MvPolynomial J R) ^ N ∈
+      Ideal.span (Set.range fun i ↦ (F i : MvPolynomial J R)) := by
+  refine ProjectiveSpectrum.mem_radical_of_zeroLocus_subset
+    (Ideal.homogeneous_span 𝒜 _ ?_) (HomogeneousIdeal.mem_irrelevant_of_mem 𝒜 one_pos
+      (MvPolynomial.X_mem_homogeneousSubmodule j)) fun x hx ↦ ?_
+  · rintro _ ⟨i, rfl⟩
+    exact ⟨a, (F i).property⟩
+  · obtain ⟨i, hi⟩ := (mem_formsDomain_iff _ x).mp (hF.ge (Set.mem_univ x))
+    exact absurd (hx (Ideal.subset_span ⟨i, rfl⟩)) hi
 
 /-- Multiplying the forms by a common form `h` cuts `D₊(F)` down to `D₊(h) ∩ D₊(F)`. -/
 theorem formsDomain_mul {b : ℕ} (h : MvPolynomial.homogeneousSubmodule J R b) :
@@ -434,6 +452,19 @@ instance isOver_rationalMapOfForms (hF : Dense (formsDomain F : Set (Proj 𝒜))
       (Proj 𝒜 ↘ Spec (.of R)) (Proj ℬ ↘ Spec (.of R)) :=
     ⟨by simp only [over_polynomial, homOfForms_toSpecCoeff]⟩
   Scheme.RationalMap.isOver_toRationalMap _ _ _
+
+/-- If the rational map `[F]` is the rational map of a morphism `φ` over a reduced `ℙ^J_R`, the
+morphism defined by the forms `F` is the restriction of `φ` to `D₊(F)`. -/
+theorem homOfForms_eq_ι_comp [IsReduced (Proj 𝒜)] {hF : Dense (formsDomain F : Set (Proj 𝒜))}
+    {φ : Proj 𝒜 ⟶ Proj ℬ} [φ.IsOver (Spec (.of R))]
+    (h : rationalMapOfForms F hF = φ.toRationalMap) :
+    homOfForms F = (formsDomain F).ι ≫ φ := by
+  have : Scheme.PartialMap.IsOver ⟨formsDomain F, hF, homOfForms F⟩
+      (Proj 𝒜 ↘ Spec (.of R)) (Proj ℬ ↘ Spec (.of R)) :=
+    ⟨by simp only [over_polynomial, homOfForms_toSpecCoeff]⟩
+  rw [rationalMapOfForms_def, Scheme.Hom.toRationalMap] at h
+  exact (Scheme.PartialMap.equiv_toPartialMap_iff_of_isSeparated (Proj 𝒜 ↘ Spec (.of R))
+    (Proj ℬ ↘ Spec (.of R)) (comp_over φ _)).mp (Scheme.PartialMap.toRationalMap_eq_iff.mp h)
 
 section Comparison
 

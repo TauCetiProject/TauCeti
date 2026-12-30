@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.Analysis.CStarAlgebra.Category.Basic
 public import TauCeti.CategoryTheory.Dagger.Biproduct
-public import TauCeti.CategoryTheory.Dagger.Monoidal
+public import TauCeti.CategoryTheory.Dagger.Monoidal.Basic
 
 /-!
 # Tensor products of orthogonal sums in C*-categories

@@ -725,6 +725,19 @@ end Characters
 
 section WenzlProjection
 
+/-- A represented generator and its rescaled translate belong to the same subalgebras.
+The translate is the native eigenprojection when `s = q + q⁻¹`. -/
+theorem _root_.AlgHom.eigenprojection_mem_iff {R A : Type*} [CommRing R] [Semiring A]
+    [Algebra R A]
+    {q : Rˣ} (π : InfiniteTypeAHeckeAlgebra R q →ₐ[R] A) (s : Rˣ) (i : ℕ) (S : Subalgebra R A) :
+    π ((↑s⁻¹ : R) • (InfiniteTypeAHeckeAlgebra.T q i + algebraMap R _ (↑q⁻¹ : R))) ∈ S ↔
+      π (InfiniteTypeAHeckeAlgebra.T q i) ∈ S := by
+  let : Ring A := Algebra.semiringToRing R
+  rw [map_smul, map_add, AlgHom.commutes]
+  simp only [← Subalgebra.mem_toSubmodule]
+  rw [S.toSubmodule.smul_mem_iff_of_isUnit (s⁻¹).isUnit,
+    S.toSubmodule.add_mem_iff_left (algebraMap_mem S _)]
+
 /-- **Comparison of Wenzl's projection with the native eigenprojection.** Let `u = 1 + q ^ 2`
 be a unit, so `q⁻¹ * u = q + q⁻¹`. Wenzl's projection `(1 + q ^ 2)⁻¹ • (q ^ 2 - q • T i)` equals
 `1 - P i`, where `P i = (q + q⁻¹)⁻¹ • (T i + q⁻¹)` is the `q`-eigenprojection of `T i`. -/

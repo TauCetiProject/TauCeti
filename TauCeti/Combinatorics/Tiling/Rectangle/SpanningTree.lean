@@ -20,9 +20,9 @@ rectangle of width `W` and height `H`, the voltages are the levels of the segmen
 are the widths of the tiles, both divided by `W`. So the spanning trees of the Smith network
 determine the sides of the tiles. Write `C` for the total weight of the spanning trees.
 
-* `TauCeti.RectTiling.level_mul_sum_prod_edgeCond`: `C` times the level of a segment `p` is `W`
-  times the weight of the forests with two trees, rooted at the top and the bottom edge, in which
-  `p` is joined to the top edge.
+* `TauCeti.RectTiling.level_mul_sum_forestWeight_edgeCond`: `C` times the level of a segment `p`
+  is `W` times the weight of the forests with two trees, rooted at the top and the bottom edge, in
+  which `p` is joined to the top edge.
 * `TauCeti.RectTiling.exists_nat_mul_eq_of_squares` is the **integrality theorem** of Brooks,
   Smith, Stone and Tutte. In a tiling by squares `C` is a positive integer, and once the rectangle
   is scaled to have width `C`, its height and the sides of all squares are integers.
@@ -68,17 +68,17 @@ variable {ι : Type*} (D : RectTiling ι) [Fintype ι]
 the spanning trees of the Smith network, is the width `W` of the rectangle times the total weight of
 the spanning forests rooted at the top and the bottom edge in which `p` is joined to the top edge.
 The weight of a forest is the product of the conductances of its edges. -/
-theorem level_mul_sum_prod_edgeCond [DecidableRel D.smithNetwork.graph.Adj] {i₀ j₀ : ι}
+theorem level_mul_sum_forestWeight_edgeCond [DecidableRel D.smithNetwork.graph.Adj] {i₀ j₀ : ι}
     (hi₀ : D.y i₀ + D.b i₀ = D.H) (hj₀ : D.y j₀ = 0) (p : D.SmithVertex) :
-    D.level p * ∑ T ∈ D.smithNetwork.graph.spanningTrees, ∏ e ∈ T, D.smithNetwork.edgeCond e =
+    D.level p * ∑ T ∈ D.smithNetwork.graph.spanningTrees, forestWeight D.smithNetwork.edgeCond T =
       D.W * ∑ F ∈ D.smithNetwork.graph.rootedForests {D.topOf i₀, D.bottomOf j₀} with
         (fromEdgeSet ((F : Finset (Sym2 D.SmithVertex)) : Set (Sym2 D.SmithVertex))).Reachable
-          p (D.topOf i₀), ∏ e ∈ F, D.smithNetwork.edgeCond e := by
+          p (D.topOf i₀), forestWeight D.smithNetwork.edgeCond F := by
   have hne : D.topOf i₀ ≠ D.bottomOf j₀ := by
     refine ne_of_apply_ne D.level ?_
     rw [level_topOf, level_bottomOf, hi₀, hj₀]
     exact D.H_pos.ne'
-  have hC := D.smithNetwork.sum_prod_edgeCond_pos_iff.2 D.smithNetwork_connected
+  have hC := D.smithNetwork.sum_forestWeight_edgeCond_pos_iff.2 D.smithNetwork_connected
   rw [D.level_eq_mul_voltage hi₀ hj₀, D.smithNetwork.voltage_eq_sum_rootedForests_div hne,
     mul_assoc, div_mul_cancel₀ _ hC.ne']
 
@@ -92,18 +92,18 @@ of all tiles are integers: `H C = n W`, `a i C = k W` and `b i C = m W` for natu
 theorem exists_nat_mul_eq_of_forall_exists_nat [DecidableRel D.smithNetwork.graph.Adj]
     (h : ∀ i, ∃ k : ℕ, D.a i / D.b i = k) :
     ∃ C : ℕ, 0 < C ∧
-      ∑ T ∈ D.smithNetwork.graph.spanningTrees, ∏ e ∈ T, D.smithNetwork.edgeCond e = C ∧
+      ∑ T ∈ D.smithNetwork.graph.spanningTrees, forestWeight D.smithNetwork.edgeCond T = C ∧
       (∃ n : ℕ, D.H * C = n * D.W) ∧
       ∀ i, (∃ k : ℕ, D.a i * C = k * D.W) ∧ ∃ m : ℕ, D.b i * C = m * D.W := by
   -- All weights of forests are natural numbers.
   have hw (s : Finset (Finset (Sym2 D.SmithVertex))) :
-      ∑ F ∈ s, ∏ e ∈ F, D.smithNetwork.edgeCond e ∈ (Nat.castRingHom ℝ).rangeS :=
-    sum_mem fun F _ => prod_mem fun e _ =>
+      ∑ F ∈ s, forestWeight D.smithNetwork.edgeCond F ∈ (Nat.castRingHom ℝ).rangeS :=
+    sum_mem fun F _ => forestWeight_mem fun e _ =>
       D.edgeCond_smithNetwork_mem (fun i => (h i).imp fun _ hk => hk.symm) e
   obtain ⟨C, hC⟩ := hw D.smithNetwork.graph.spanningTrees
   rw [Nat.coe_castRingHom] at hC
   have hC0 : (0 : ℝ) < C :=
-    hC ▸ D.smithNetwork.sum_prod_edgeCond_pos_iff.2 D.smithNetwork_connected
+    hC ▸ D.smithNetwork.sum_forestWeight_edgeCond_pos_iff.2 D.smithNetwork_connected
   obtain ⟨i₀, hi₀⟩ := D.exists_y_add_b_eq_H
   obtain ⟨j₀, hj₀⟩ := D.exists_y_eq_zero
   have hlevel (p : D.SmithVertex) : ∃ n : ℕ, D.level p * C = n * D.W := by
@@ -111,7 +111,7 @@ theorem exists_nat_mul_eq_of_forall_exists_nat [DecidableRel D.smithNetwork.grap
       (fromEdgeSet ((F : Finset (Sym2 D.SmithVertex)) : Set (Sym2 D.SmithVertex))).Reachable
         p (D.topOf i₀)}
     refine ⟨n, ?_⟩
-    rw [hC, D.level_mul_sum_prod_edgeCond hi₀ hj₀, ← hn, Nat.coe_castRingHom, mul_comm]
+    rw [hC, D.level_mul_sum_forestWeight_edgeCond hi₀ hj₀, ← hn, Nat.coe_castRingHom, mul_comm]
   -- The height of a tile is the difference of two levels.
   have hb (i : ι) : ∃ m : ℕ, D.b i * C = m * D.W := by
     obtain ⟨n, hn⟩ := hlevel (D.topOf i)
@@ -141,7 +141,7 @@ network of two segments joined by conductance `1 / 2`, whose spanning trees have
 theorem exists_nat_mul_eq_of_squares [DecidableRel D.smithNetwork.graph.Adj]
     (hsq : ∀ i, D.a i = D.b i) :
     ∃ C : ℕ, 0 < C ∧
-      ∑ T ∈ D.smithNetwork.graph.spanningTrees, ∏ e ∈ T, D.smithNetwork.edgeCond e = C ∧
+      ∑ T ∈ D.smithNetwork.graph.spanningTrees, forestWeight D.smithNetwork.edgeCond T = C ∧
       (∃ n : ℕ, D.H * C = n * D.W) ∧ ∀ i, ∃ m : ℕ, D.a i * C = m * D.W := by
   obtain ⟨C, hC0, hC, hH, hab⟩ := D.exists_nat_mul_eq_of_forall_exists_nat
     fun i => ⟨1, by rw [hsq, div_self (D.b_pos i).ne', Nat.cast_one]⟩
@@ -227,9 +227,10 @@ theorem a_mul_numSpanningTrees_eq_sum_pathCrossing_mul_W [DecidableRel D.smithNe
     Nat.cast_pos.2 (numSpanningTrees_pos_iff.2 D.smithNetwork_connected)
   rw [← div_eq_div_iff D.W_pos.ne' hC.ne', D.a_div_W_eq_integral_pathCrossing hD hinj hi₀ hj₀,
     ElectricalNetwork.integral_ust,
-    D.smithNetwork.sum_prod_edgeCond_eq_numSpanningTrees_of_cond_eq_one hc, Int.cast_sum, sum_div]
+    D.smithNetwork.sum_forestWeight_edgeCond_eq_numSpanningTrees_of_cond_eq_one hc, Int.cast_sum,
+    sum_div]
   refine sum_congr rfl fun T hT => ?_
-  rw [D.smithNetwork.prod_edgeCond_eq_one_of_cond_eq_one hc
+  rw [D.smithNetwork.forestWeight_edgeCond_eq_one_of_cond_eq_one hc
     (Set.subset_toFinset.1 (mem_spanningTrees.1 hT).1), smul_eq_mul, one_div_mul_eq_div]
 
 end RectTiling
