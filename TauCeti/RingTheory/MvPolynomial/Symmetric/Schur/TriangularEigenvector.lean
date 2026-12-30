@@ -21,15 +21,20 @@ on the monomial symmetric polynomials of degree `n`:
 with diagonal coefficients `d_μ`. Stanley's operator `D(α)` of the Jack polynomials and
 Macdonald's difference operators `D_N^r` are of this form, and their eigenfunctions, the Jack and
 Macdonald polynomials, are characterized as the eigenvectors of the form
-`m_λ + ∑_{ν ◁ λ} c_ν m_ν`. This file proves the linear algebra behind that characterization.
+`m_λ + ∑_{ν ◁ λ} c_ν m_ν`. This file proves the linear algebra behind that characterization. Except
+for the existence statement, the results are about eigenvectors `c_λ m_λ + ∑_{ν ◁ λ} c_ν m_ν` with
+any regular leading coefficient `c_λ`, such as the integral form of the Jack polynomials.
 
-* The eigenvalue of such an eigenvector is the diagonal coefficient `d_λ`, provided `λ` has at most
-  as many parts as the alphabet has letters. This holds over any commutative semiring.
+* The eigenvalue of an eigenvector `c_λ m_λ + ∑_{ν ◁ λ} c_ν m_ν` with `c_λ` regular is the diagonal
+  coefficient `d_λ`, provided `λ` has at most as many parts as the alphabet has letters. This holds
+  over any commutative semiring.
 * Every linear operator `g` that is also triangular and commutes with `f` at such an eigenvector has
   it as an eigenvector, if `d_λ - d_μ` is regular for every `μ` strictly dominated by `λ` (with at
   most as many parts as the alphabet has letters). This holds over any commutative ring.
+* Under the same condition on the `d_μ`, an eigenvector `c_λ m_λ + ∑_{ν ◁ λ} c_ν m_ν` with
+  eigenvalue `d_λ` is determined by `c_λ`.
 * Over a field, if `d_μ ≠ d_λ` for every `μ` strictly dominated by `λ` (with at most as many parts
-  as the alphabet has letters), then there is exactly one such eigenvector.
+  as the alphabet has letters), then there is exactly one eigenvector `m_λ + ∑_{ν ◁ λ} c_ν m_ν`.
 
 The monomial symmetric polynomials of partitions with more parts than the alphabet has letters
 vanish, so the family `m_ν` is not linearly independent and the coefficients `c_ν` are not
@@ -41,12 +46,16 @@ dominance (`Nat.Partition.lex_lt_of_strictlyDominates`), picks the term to compa
 ## Main results
 
 * `TauCeti.eq_of_apply_sum_smul_msymm_eq_smul`: the eigenvalue of an eigenvector
-  `m_λ + ∑_{ν ◁ λ} c_ν m_ν` of a triangular operator is the diagonal coefficient at `λ`.
+  `c_λ m_λ + ∑_{ν ◁ λ} c_ν m_ν` of a triangular operator, with `c_λ` regular, is the diagonal
+  coefficient at `λ`.
 * `TauCeti.apply_sum_smul_msymm_eq_smul_of_comm`: such an eigenvector is an eigenvector of every
   triangular operator commuting with the given one at it.
+* `TauCeti.sum_smul_msymm_eq_of_apply_eq_smul`: over a commutative ring, uniqueness of such an
+  eigenvector with a given leading coefficient, when the diagonal coefficient at `λ` differs by
+  regular elements from those strictly below it.
 * `TauCeti.existsUnique_eq_sum_smul_msymm_and_apply_eq_smul`: over a field, existence and
-  uniqueness of such an eigenvector when the diagonal coefficient at `λ` differs from those
-  strictly below it.
+  uniqueness of the eigenvector with leading coefficient `1`, when the diagonal coefficient at `λ`
+  differs from those strictly below it.
 
 ## References
 
@@ -67,19 +76,6 @@ section CommSemiring
 
 variable {R : Type*} [CommSemiring R]
 
-/-- The expansion `f (∑_μ c_μ m_μ) = ∑_ν (∑_μ c_μ a_{μν}) m_ν`, given expansions
-`f m_μ = ∑_ξ a_{μξ} m_ξ` for the `μ` with `c_μ ≠ 0`. -/
-private theorem apply_sum_smul_msymm {f : Module.End R (MvPolynomial σ R)}
-    {c : n.Partition → R} {a : n.Partition → n.Partition → R}
-    (ha : ∀ μ, c μ ≠ 0 → ∑ ξ, a μ ξ • msymm σ R ξ = f (msymm σ R μ)) :
-    f (∑ μ, c μ • msymm σ R μ) = ∑ ν, (∑ μ, c μ * a μ ν) • msymm σ R ν := by
-  simp only [map_sum, sum_smul]
-  rw [sum_comm]
-  refine sum_congr rfl fun μ _ ↦ ?_
-  by_cases hμ : c μ = 0
-  · simp [hμ]
-  · simp only [mul_smul, ← smul_sum, ha μ hμ, map_smul]
-
 /-- Comparing the coefficients at the sorted monomial of a partition `ν` that fits in the alphabet
 in `f (∑_μ c_μ m_μ) = e ∑_μ c_μ m_μ` gives `∑_μ c_μ a_{μν} = e c_ν`, given expansions
 `f m_μ = ∑_ξ a_{μξ} m_ξ` for the `μ` with `c_μ ≠ 0`. -/
@@ -91,8 +87,9 @@ private theorem sum_mul_eq_mul_of_apply_sum_smul_msymm_eq_smul
     {ν : n.Partition} (hν : ν.parts.card ≤ Fintype.card σ) :
     ∑ μ, c μ * a μ ν = e * c ν := by
   have h := congrArg (fun p ↦ p.coeff (partWeight σ ν)) he
-  rwa [apply_sum_smul_msymm ha, coeff_partWeight_sum_smul_msymm _ hν,
-    AddMonoidAlgebra.coeff_smul_apply, coeff_partWeight_sum_smul_msymm c hν, smul_eq_mul] at h
+  rwa [f.map_sum_smul_eq_sum_sum_mul_smul fun μ _ hμ ↦ (ha μ hμ).symm,
+    coeff_partWeight_sum_smul_msymm _ hν, AddMonoidAlgebra.coeff_smul_apply,
+    coeff_partWeight_sum_smul_msymm c hν, smul_eq_mul] at h
 
 /-- The coefficient at `λ` of the image of `∑_μ c_μ m_μ`, supported on partitions dominated by `λ`,
 under an operator with triangular coefficients `a_{μν}` is `c_λ a_{λλ}`: any other term
@@ -108,18 +105,20 @@ private theorem sum_mul_apply_self_eq {lam : n.Partition} {c : n.Partition → R
 /-- **The eigenvalue of a triangular eigenvector is the diagonal coefficient.** Over any
 commutative semiring, let `f` be triangular on the monomial symmetric polynomials `m_μ` with `μ`
 dominated by `λ`, with diagonal coefficients `d_μ`, and let `λ` have at most as many parts as the
-alphabet has letters. If `P = m_λ + ∑_{ν ◁ λ} c_ν m_ν` satisfies `f P = e P`, then `e = d_λ`. -/
+alphabet has letters. If `P = c_λ m_λ + ∑_{ν ◁ λ} c_ν m_ν`, with `c_λ` regular, satisfies
+`f P = e P`, then `e = d_λ`. -/
 theorem eq_of_apply_sum_smul_msymm_eq_smul {f : Module.End R (MvPolynomial σ R)}
     {d : n.Partition → R} {lam : n.Partition} (hlam : lam.parts.card ≤ Fintype.card σ)
     (htri : ∀ μ, lam.Dominates μ → ∃ a : n.Partition → R, (∀ ν, a ν ≠ 0 → μ.Dominates ν) ∧
       a μ = d μ ∧ ∑ ν, a ν • msymm σ R ν = f (msymm σ R μ))
-    {c : n.Partition → R} (hc₁ : c lam = 1) (hc : ∀ ν, c ν ≠ 0 → lam.Dominates ν) {e : R}
+    {c : n.Partition → R} (hclam : IsLeftRegular (c lam))
+    (hc : ∀ ν, c ν ≠ 0 → lam.Dominates ν) {e : R}
     (he : f (∑ ν, c ν • msymm σ R ν) = e • ∑ ν, c ν • msymm σ R ν) :
     e = d lam := by
   choose! a hadom hadiag ha using htri
   have h := sum_mul_eq_mul_of_apply_sum_smul_msymm_eq_smul (fun μ hμ ↦ ha μ (hc μ hμ)) he hlam
-  rw [sum_mul_apply_self_eq hc hadom, hc₁, one_mul, mul_one, hadiag lam lam.dominates_refl] at h
-  exact h.symm
+  rw [sum_mul_apply_self_eq hc hadom, hadiag lam lam.dominates_refl, mul_comm e] at h
+  exact (hclam h).symm
 
 end CommSemiring
 
@@ -146,14 +145,11 @@ private theorem sum_smul_msymm_eq_zero_of_apply_eq_smul {f : Module.End R (MvPol
   have hlb {μ : n.Partition} (hμ : b μ ≠ 0) : lam.Dominates μ :=
     (Nat.Partition.strictlyDominates_iff.1 (hb μ hμ)).1
   -- The terms that survive in `σ`: nonzero coefficient and at most `|σ|` parts.
-  set T := univ.filter fun ν : n.Partition ↦ b ν ≠ 0 ∧ ν.parts.card ≤ Fintype.card σ with hT
+  set T := univ.filter fun ν : n.Partition ↦ b ν ≠ 0 ∧ ν.parts.card ≤ Fintype.card σ
   rcases T.eq_empty_or_nonempty with hTe | hTne
-  · refine sum_eq_zero fun ν _ ↦ ?_
-    by_cases hbν : b ν = 0
-    · rw [hbν, zero_smul]
-    have hν : ¬ ν.parts.card ≤ Fintype.card σ := fun hν ↦
-      (eq_empty_iff_forall_notMem.1 hTe) ν (by simp [hT, hbν, hν])
-    rw [msymm_eq_zero_of_card_lt R ν (not_le.1 hν), smul_zero]
+  · rw [sum_smul_msymm_congr (c' := 0) fun ν hν ↦ by_contra fun hbν ↦
+      eq_empty_iff_forall_notMem.1 hTe ν (mem_filter.2 ⟨mem_univ ν, hbν, hν⟩)]
+    simp
   exfalso
   set ν := T.max' hTne
   obtain ⟨hbν, hν⟩ := (mem_filter.1 (T.max'_mem hTne)).2
@@ -161,30 +157,26 @@ private theorem sum_smul_msymm_eq_zero_of_apply_eq_smul {f : Module.End R (MvPol
   rw [sum_eq_single ν, hadiag ν (hlb hbν), mul_comm] at hc
   · exact hbν ((hreg ν (hb ν hbν) hν).mul_left_eq_zero_iff.1 (by linear_combination -hc))
   · -- Any other term `b_μ a_{μν}` with `a_{μν} ≠ 0` would come from a `μ` dominating `ν`, hence
-    -- lexicographically larger, and surviving in `σ`, contradicting the maximality of `ν`.
+    -- lexicographically larger, and surviving in `σ`, since it has at most as many parts as `ν`.
+    -- This contradicts the maximality of `ν`.
     intro μ _ hμν
     by_cases hbμ : b μ = 0
     · rw [hbμ, zero_mul]
     by_cases haμ : a μ ν = 0
     · rw [haμ, mul_zero]
     exfalso
-    have hlt : ν < μ := Nat.Partition.lex_lt_of_strictlyDominates
-      (Nat.Partition.strictlyDominates_iff.2 ⟨hadom μ (hlb hbμ) ν haμ, hμν⟩)
-    by_cases hμ : μ.parts.card ≤ Fintype.card σ
-    · exact not_le.2 hlt (T.le_max' μ (by simp [hT, hbμ, hμ]))
-    · -- With too many parts `m_μ = 0`, so every coefficient of `f m_μ` vanishes.
-      apply haμ
-      rw [← coeff_partWeight_sum_smul_msymm (a μ) hν, ha μ (hlb hbμ),
-        msymm_eq_zero_of_card_lt R μ (not_le.1 hμ), map_zero]
-      simp
+    have hdom := hadom μ (hlb hbμ) ν haμ
+    exact not_le.2 (Nat.Partition.lex_lt_of_strictlyDominates
+      (Nat.Partition.strictlyDominates_iff.2 ⟨hdom, hμν⟩))
+      (T.le_max' μ (mem_filter.2 ⟨mem_univ μ, hbμ, hdom.card_parts_le.trans hν⟩))
   · exact fun h ↦ absurd (mem_univ ν) h
 
 /-- **A triangular eigenvector is an eigenvector of every commuting triangular operator.** Let `f`
 and `g` be triangular on the monomial symmetric polynomials `m_μ` with `μ` dominated by `λ`, with
 diagonal coefficients `d_μ` and `d'_μ`. Suppose that `d_λ - d_μ` is regular for every `μ` strictly
 dominated by `λ` with at most as many parts as the alphabet has letters. If
-`P = m_λ + ∑_{ν ◁ λ} c_ν m_ν` is an eigenvector of `f`, and `f (g P) = g (f P)`, then
-`g P = d'_λ P`. -/
+`P = c_λ m_λ + ∑_{ν ◁ λ} c_ν m_ν`, with `c_λ` regular, is an eigenvector of `f`, and
+`f (g P) = g (f P)`, then `g P = d'_λ P`. -/
 theorem apply_sum_smul_msymm_eq_smul_of_comm {f g : Module.End R (MvPolynomial σ R)}
     {d d' : n.Partition → R} {lam : n.Partition}
     (hf : ∀ μ, lam.Dominates μ → ∃ a : n.Partition → R, (∀ ν, a ν ≠ 0 → μ.Dominates ν) ∧
@@ -193,20 +185,21 @@ theorem apply_sum_smul_msymm_eq_smul_of_comm {f g : Module.End R (MvPolynomial �
       a μ = d' μ ∧ ∑ ν, a ν • msymm σ R ν = g (msymm σ R μ))
     (hreg : ∀ μ, lam.StrictlyDominates μ → μ.parts.card ≤ Fintype.card σ →
       IsLeftRegular (d lam - d μ))
-    {c : n.Partition → R} (hc₁ : c lam = 1) (hc : ∀ ν, c ν ≠ 0 → lam.Dominates ν) {e : R}
+    {c : n.Partition → R} (hclam : IsLeftRegular (c lam))
+    (hc : ∀ ν, c ν ≠ 0 → lam.Dominates ν) {e : R}
     (he : f (∑ ν, c ν • msymm σ R ν) = e • ∑ ν, c ν • msymm σ R ν)
     (hcomm : f (g (∑ ν, c ν • msymm σ R ν)) = g (f (∑ ν, c ν • msymm σ R ν))) :
     g (∑ ν, c ν • msymm σ R ν) = d' lam • ∑ ν, c ν • msymm σ R ν := by
   -- If `λ` does not fit in the alphabet, then `P = 0`.
   obtain hlam | hlam := lt_or_ge (Fintype.card σ) lam.parts.card
   · rw [sum_smul_msymm_eq_zero_of_dominates hlam hc, map_zero, smul_zero]
-  obtain rfl := eq_of_apply_sum_smul_msymm_eq_smul hlam hf hc₁ hc he
+  obtain rfl := eq_of_apply_sum_smul_msymm_eq_smul hlam hf hclam hc he
   choose! a hadom hadiag ha using hg
   -- The coefficients of `g P - d'_λ P`, which are supported strictly below `λ`.
   have hsub : ∑ ν, (∑ μ, c μ * a μ ν - d' lam * c ν) • msymm σ R ν =
       g (∑ ν, c ν • msymm σ R ν) - d' lam • ∑ ν, c ν • msymm σ R ν := by
-    rw [apply_sum_smul_msymm fun μ hμ ↦ ha μ (hc μ hμ)]
-    simp only [sub_smul, sum_sub_distrib, mul_smul (d' lam), ← smul_sum]
+    rw [g.map_sum_smul_eq_sum_sum_mul_smul fun μ _ hμ ↦ (ha μ (hc μ hμ)).symm]
+    simp only [RingHom.id_apply, sub_smul, sum_sub_distrib, mul_smul (d' lam), ← smul_sum]
   rw [← sub_eq_zero, ← hsub]
   refine sum_smul_msymm_eq_zero_of_apply_eq_smul hf hreg (fun ν hν ↦ ?_) ?_
   · refine Nat.Partition.strictlyDominates_iff.2 ⟨by_contra fun hdom ↦ hν ?_, ?_⟩
@@ -216,30 +209,35 @@ theorem apply_sum_smul_msymm_eq_smul_of_comm {f g : Module.End R (MvPolynomial �
       exact hμ.trans (hadom μ hμ ν (right_ne_zero_of_mul h))
     · rintro rfl
       exact hν (by
-        rw [sum_mul_apply_self_eq hc hadom, hc₁, hadiag lam lam.dominates_refl, one_mul, mul_one,
-          sub_self])
+        rw [sum_mul_apply_self_eq hc hadom, hadiag lam lam.dominates_refl, mul_comm, sub_self])
   · rw [hsub, map_sub, hcomm, he, map_smul, map_smul, he, smul_sub, smul_comm]
 
-/-- Two eigenvectors `m_λ + ∑_{ν ◁ λ} c_ν m_ν` with eigenvalue `d_λ` agree: their difference is an
-eigenvector with eigenvalue `d_λ` supported strictly below `λ`. -/
-private theorem sum_smul_msymm_eq_of_apply_eq_smul {f : Module.End R (MvPolynomial σ R)}
+/-- **Uniqueness of triangular eigenvectors**, over any commutative ring. Let `f` be triangular on
+the monomial symmetric polynomials `m_μ` with `μ` dominated by `λ`, with diagonal coefficients
+`d_μ`. Suppose that `d_λ - d_μ` is regular for every `μ` strictly dominated by `λ` with at most as
+many parts as the alphabet has letters. Then two eigenvectors `c_λ m_λ + ∑_{ν ◁ λ} c_ν m_ν` of `f`
+with eigenvalue `d_λ` and the same leading coefficient `c_λ` agree. When `c_λ` is regular and `λ`
+has at most as many parts as the alphabet has letters, `d_λ` is the only possible eigenvalue
+(`TauCeti.eq_of_apply_sum_smul_msymm_eq_smul`). -/
+theorem sum_smul_msymm_eq_of_apply_eq_smul {f : Module.End R (MvPolynomial σ R)}
     {d : n.Partition → R} {lam : n.Partition}
     (htri : ∀ μ, lam.Dominates μ → ∃ a : n.Partition → R, (∀ ν, a ν ≠ 0 → μ.Dominates ν) ∧
       a μ = d μ ∧ ∑ ν, a ν • msymm σ R ν = f (msymm σ R μ))
     (hreg : ∀ μ, lam.StrictlyDominates μ → μ.parts.card ≤ Fintype.card σ →
       IsLeftRegular (d lam - d μ))
-    {c c' : n.Partition → R} (hc₁ : c lam = 1) (hc : ∀ ν, c ν ≠ 0 → lam.Dominates ν)
-    (hc₁' : c' lam = 1) (hc' : ∀ ν, c' ν ≠ 0 → lam.Dominates ν)
+    {c c' : n.Partition → R} (hclam : c lam = c' lam) (hc : ∀ ν, c ν ≠ 0 → lam.Dominates ν)
+    (hc' : ∀ ν, c' ν ≠ 0 → lam.Dominates ν)
     (he : f (∑ ν, c ν • msymm σ R ν) = d lam • ∑ ν, c ν • msymm σ R ν)
     (he' : f (∑ ν, c' ν • msymm σ R ν) = d lam • ∑ ν, c' ν • msymm σ R ν) :
     ∑ ν, c ν • msymm σ R ν = ∑ ν, c' ν • msymm σ R ν := by
   have hsub : ∑ ν, (c - c') ν • msymm σ R ν =
       ∑ ν, c ν • msymm σ R ν - ∑ ν, c' ν • msymm σ R ν := by
     simp only [Pi.sub_apply, sub_smul, sum_sub_distrib]
+  -- The difference is an eigenvector with eigenvalue `d_λ` supported strictly below `λ`.
   rw [← sub_eq_zero, ← hsub]
   refine sum_smul_msymm_eq_zero_of_apply_eq_smul htri hreg (fun ν hν ↦ ?_)
     (by rw [hsub, map_sub, he, he', smul_sub])
-  have hνl : ν ≠ lam := fun h ↦ hν (by rw [h, Pi.sub_apply, hc₁, hc₁', sub_self])
+  have hνl : ν ≠ lam := fun h ↦ hν (by rw [h, Pi.sub_apply, hclam, sub_self])
   have hdom : lam.Dominates ν := by
     by_cases hcν : c ν = 0
     · exact hc' ν fun h ↦ hν (by rw [Pi.sub_apply, hcν, h, sub_self])
@@ -349,8 +347,8 @@ theorem existsUnique_eq_sum_smul_msymm_and_apply_eq_smul {f : Module.End K (MvPo
   obtain ⟨c₀, hc₀₁, hc₀, heig⟩ := exists_sum_smul_msymm_apply_eq_smul htri hreg
   refine ⟨_, ⟨⟨c₀, hc₀₁, hc₀, rfl⟩, d lam, heig⟩, ?_⟩
   rintro P ⟨⟨c, hc₁, hc, rfl⟩, e, he⟩
-  obtain rfl := eq_of_apply_sum_smul_msymm_eq_smul hlam htri hc₁ hc he
-  exact sum_smul_msymm_eq_of_apply_eq_smul htri hreg hc₁ hc hc₀₁ hc₀ he heig
+  obtain rfl := eq_of_apply_sum_smul_msymm_eq_smul hlam htri (hc₁ ▸ isRegular_one.left) hc he
+  exact sum_smul_msymm_eq_of_apply_eq_smul htri hreg (hc₁.trans hc₀₁.symm) hc hc₀ he heig
 
 end Field
 

@@ -21,7 +21,7 @@ also commute there with Stanley's Laplace–Beltrami operator `D(α)`
 values of the parameters. They can fail for polynomials that are not symmetric, on which `S(u)` is
 extended by a choice.
 
-Commutation is what makes the monic dominance-triangular eigenvectors of `D(α)`, such as the Jack
+Commutation is what makes the dominance-triangular eigenvectors of `D(α)`, such as the Jack
 polynomials for generic `α`, eigenvectors of the whole family `S(u)`; see
 `TauCeti.Jack.sekiguchi_eq_smul_of_laplaceBeltrami_eq_smul` for the precise conditions.
 

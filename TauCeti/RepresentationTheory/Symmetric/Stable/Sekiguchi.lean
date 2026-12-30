@@ -31,12 +31,13 @@ The action on symmetric functions depends on `N`, so the results are stated for 
 `f`, `f'` such that `f'` in `N` variables is `S(u) f`.
 
 Suppose now that `R` is a domain in which `a α + b ≠ 0` for all positive integers `a` and `b`. Then
-the monic dominance-triangular eigenfunctions of the Laplace–Beltrami operator `D(α)`
-(`TauCeti.Jack.laplaceBeltrami`), such as the Jack symmetric functions, are eigenfunctions of every
-`S(u)`. If moreover `α ≠ 0`, then the eigenvalues of the family `S(u)` in `N ≥ n` variables separate
-all partitions of `n`, while those of `D(α)` can agree, as at `(4, 1, 1)` and `(3, 3)`. It follows
-that these eigenfunctions are orthogonal for different partitions. For `α = 0` they are
-orthogonal because the scalar product vanishes in positive degree.
+the dominance-triangular eigenfunctions `c_λ m_λ + ∑_{ν ◁ λ} c_ν m_ν`, with `c_λ ≠ 0`, of the
+Laplace–Beltrami operator `D(α)` (`TauCeti.Jack.laplaceBeltrami`), such as the Jack symmetric
+functions in any normalization, are eigenfunctions of every `S(u)`. If moreover `α ≠ 0`, then the
+eigenvalues of the family `S(u)` in `N ≥ n` variables separate all partitions of `n`, while those of
+`D(α)` can agree, as at `(4, 1, 1)` and `(3, 3)`. It follows that these eigenfunctions are
+orthogonal for different partitions. For `α = 0` they are orthogonal because the scalar product
+vanishes in positive degree.
 
 ## Main results
 
@@ -44,9 +45,12 @@ orthogonal because the scalar product vanishes in positive degree.
   `⟨S(u) f, g⟩_α = ⟨f, S(u) g⟩_α`, on symmetric functions of degree `n ≤ N`.
 * `TauCeti.Jack.jackHallInner_eq_zero_of_sekiguchi_eq_smul`: eigenfunctions of `S(u)` are
   orthogonal if the difference of their eigenvalues is not a zero divisor.
-* `TauCeti.Jack.jackHallInner_eq_zero_of_laplaceBeltrami_eq_smul`: over a domain, monic
-  dominance-triangular eigenfunctions of `D(α)` for two different partitions are orthogonal, if
-  `a α + b ≠ 0` for all positive integers `a` and `b`.
+* `TauCeti.Jack.sekiguchi_stableSymmetricProj_eq_smul_of_laplaceBeltrami_eq_smul`: over a domain,
+  dominance-triangular eigenfunctions of `D(α)` with nonzero leading coefficients are eigenfunctions
+  of every `S(u)`, if `a α + b ≠ 0` for all positive integers `a` and `b`.
+* `TauCeti.Jack.jackHallInner_eq_zero_of_laplaceBeltrami_eq_smul`: over a domain,
+  dominance-triangular eigenfunctions of `D(α)` with nonzero leading coefficients, for two different
+  partitions, are orthogonal if `a α + b ≠ 0` for all positive integers `a` and `b`.
 
 ## Proof
 
@@ -257,12 +261,15 @@ theorem jackHallInner_eq_zero_of_sekiguchi_eq_smul (hn : n ≤ N) {α u : R}
   exact hab (by linear_combination h)
 
 omit [Algebra ℚ R] in
-/-- Let `a α + b ≠ 0` for all positive integers `a` and `b`. A symmetric function that is monic and
-dominance-triangular at `λ`, and whose polynomial in `N` variables is an eigenvector of `D(α)`, is
-an eigenfunction of every `S(u)` in `N` variables. -/
-private theorem sekiguchi_stableSymmetricProj_eq_smul [IsDomain R] {α : R}
+/-- **The Jack symmetric functions are eigenfunctions of Sekiguchi's operators.** Over a domain, let
+`a α + b ≠ 0` for all positive integers `a` and `b`. Let `f = c_λ m_λ + ∑_{ν ◁ λ} c_ν m_ν`, with
+`c_λ ≠ 0`, be a symmetric function of degree `n` whose polynomial in `N` variables is an eigenvector
+of `D(α)`. Then that polynomial is an eigenvector of every `S(u)`, with eigenvalue
+`∏_{i < N} (u + N - 1 - i + α λᵢ)`, where `λᵢ` is the `i`-th largest part of `λ`. This is
+`TauCeti.Jack.sekiguchi_eq_smul_of_laplaceBeltrami_eq_smul` for symmetric functions. -/
+theorem sekiguchi_stableSymmetricProj_eq_smul_of_laplaceBeltrami_eq_smul [IsDomain R] {α : R}
     (hα : ∀ a b : ℕ, 0 < a → 0 < b → (a : R) * α + b ≠ 0) {lam : n.Partition}
-    {f : stableSymmetricSubmodule R n} (hf₁ : (stableMsymmBasis R n).repr f lam = 1)
+    {f : stableSymmetricSubmodule R n} (hflam : (stableMsymmBasis R n).repr f lam ≠ 0)
     (hf : ∀ ν, (stableMsymmBasis R n).repr f ν ≠ 0 → lam.Dominates ν) {a : R}
     (ha : laplaceBeltrami α (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) =
       a • (stableSymmetricProj R n N f : MvPolynomial (Fin N) R)) (u : R) :
@@ -271,19 +278,20 @@ private theorem sekiguchi_stableSymmetricProj_eq_smul [IsDomain R] {α : R}
           α * (YoungDiagram.ofPartition lam).rowLen i)) •
         (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) := by
   rw [coe_stableSymmetricProj_eq_sum_smul_msymm] at ha ⊢
-  exact sekiguchi_eq_smul_of_laplaceBeltrami_eq_smul hα hf₁ hf ha u
+  exact sekiguchi_eq_smul_of_laplaceBeltrami_eq_smul hα hflam hf ha u
 
 /-- **Orthogonality of the Jack symmetric functions for the `α`-scalar product**, for all pairs of
 different partitions. Over a domain, let `a α + b ≠ 0` for all positive integers `a` and `b`; for
 instance `α ≥ 0` in an ordered field, or `α` is transcendental over `ℚ`. Let
-`f = m_λ + ∑_{ν ◁ λ} c_ν m_ν` and `g = m_μ + ∑_{ν ◁ μ} d_ν m_ν` be symmetric functions of degree
-`n`, with `λ ≠ μ`, whose polynomials in `N ≥ n` variables are eigenvectors of the Laplace–Beltrami
-operator `D(α)`. Then `⟨f, g⟩_α = 0`, even if the two eigenvalues agree. -/
+`f = c_λ m_λ + ∑_{ν ◁ λ} c_ν m_ν` and `g = d_μ m_μ + ∑_{ν ◁ μ} d_ν m_ν`, with `c_λ ≠ 0` and
+`d_μ ≠ 0`, be symmetric functions of degree `n`, with `λ ≠ μ`, whose polynomials in `N ≥ n`
+variables are eigenvectors of the Laplace–Beltrami operator `D(α)`. Then `⟨f, g⟩_α = 0`, even if the
+two eigenvalues agree. -/
 theorem jackHallInner_eq_zero_of_laplaceBeltrami_eq_smul [IsDomain R] (hn : n ≤ N) {α : R}
     (hα : ∀ a b : ℕ, 0 < a → 0 < b → (a : R) * α + b ≠ 0) {lam μ : n.Partition} (hne : lam ≠ μ)
-    {f g : stableSymmetricSubmodule R n} (hf₁ : (stableMsymmBasis R n).repr f lam = 1)
+    {f g : stableSymmetricSubmodule R n} (hflam : (stableMsymmBasis R n).repr f lam ≠ 0)
     (hf : ∀ ν, (stableMsymmBasis R n).repr f ν ≠ 0 → lam.Dominates ν)
-    (hg₁ : (stableMsymmBasis R n).repr g μ = 1)
+    (hgμ : (stableMsymmBasis R n).repr g μ ≠ 0)
     (hg : ∀ ν, (stableMsymmBasis R n).repr g ν ≠ 0 → μ.Dominates ν) {a b : R}
     (hfa : laplaceBeltrami α (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) =
       a • (stableSymmetricProj R n N f : MvPolynomial (Fin N) R))
@@ -303,7 +311,7 @@ theorem jackHallInner_eq_zero_of_laplaceBeltrami_eq_smul [IsDomain R] (hn : n �
       (hcard μ)) hne)
     exact jackHallInner_eq_zero_of_sekiguchi_eq_smul hn
       (IsRegular.of_ne_zero (sub_ne_zero.2 hu)).left
-      (sekiguchi_stableSymmetricProj_eq_smul hα hf₁ hf hfa u)
-      (sekiguchi_stableSymmetricProj_eq_smul hα hg₁ hg hgb u)
+      (sekiguchi_stableSymmetricProj_eq_smul_of_laplaceBeltrami_eq_smul hα hflam hf hfa u)
+      (sekiguchi_stableSymmetricProj_eq_smul_of_laplaceBeltrami_eq_smul hα hgμ hg hgb u)
 
 end TauCeti.Jack
