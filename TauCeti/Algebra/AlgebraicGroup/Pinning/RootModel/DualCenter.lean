@@ -93,7 +93,6 @@ def coinvariantsPoints (A : Type*) [CommRing A] [Algebra k A] :
 
 /-- The point attached to a homomorphism on the coinvariants is the point of the dual torus given by
 its composite with the projection `RootPairing.hodgeSharp` from `Y` to `(π₁)_W`. -/
-@[simp]
 theorem coinvariantsPoints_apply {A : Type*} [CommRing A] [Algebra k A]
     (χ : Multiplicative (Representation.Coinvariants (P.fundamentalGroupRepresentation μ)) →* Aˣ) :
     N.coinvariantsPoints μ A χ =
@@ -311,6 +310,7 @@ theorem PinnedAction.coe_coinvariantsPointsMulEquiv_apply {A : Type*} [CommRing 
 
 /-- A fixed central point is the point `coinvariantsPoints` of the homomorphism `(π₁)_W → Aˣ`
 attached to it. -/
+@[simp]
 theorem PinnedAction.coinvariantsPoints_coinvariantsPointsMulEquiv_symm {A : Type*} [CommRing A]
     [Algebra k A] (g : ↥(HopfAlgebra.center k H A ⊓ ⨅ w, fixedSubgroup
       (pointsAction L.coordinate A w : WithConv (H →ₐ[k] A) →* WithConv (H →ₐ[k] A)))) :

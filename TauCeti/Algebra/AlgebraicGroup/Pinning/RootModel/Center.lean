@@ -246,25 +246,16 @@ theorem torusCommHopfAlgProperty_quotient_centerDefiningIdeal_iff :
   -- A copy of the character group of the centre in the universe of `k`.
   let N := M.centerCharacter.ker
   let G := FGCommGrpCat.of ((Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) ⧸ N)
-  let q : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* G := QuotientGroup.mk' N
-  let f : H ⟶ _root_.CommHopfAlgCat.of k (MonoidAlgebra k G) :=
-    _root_.CommHopfAlgCat.ofHom
-      ((MonoidAlgebra.mapDomainBialgHom k q).comp T.coordinateMap.hom)
-  have hf : Function.Surjective f.hom := by
-    rw [_root_.CommHopfAlgCat.hom_ofHom, BialgHom.coe_comp]
-    exact (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k
-      (QuotientGroup.mk'_surjective N)).comp T.surjective
-  have hI := T.coordinateMap.hom.kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal
-    T.surjective (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) (QuotientGroup.mk'_surjective N)
-    ((QuotientGroup.ker_mk' N).trans M.ker_centerCharacter) hf
+  let e : (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) ⧸ N ≃* Multiplicative (X ⧸ P.rootSpan ℤ) :=
+    QuotientGroup.quotientKerEquivOfSurjective _ M.centerCharacter_surjective
   let i : FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H)
       (CommHopfAlgCat.centerDefiningIdeal H) ≅ DiagonalizableGroup.coordinateRing k G :=
-    ObjectProperty.isoMk _ (CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq f hf hI)
+    ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk
+      ((M.centerCoordinateBialgEquiv hZ).trans (MonoidAlgebra.domCongrBialgEquiv k k e.symm)))
   rw [(torusCommHopfAlgProperty k).prop_iff_of_iso i,
     torus_iff_isMulTorsionFree_of_baseChange_iso_coordinateRing G
       (DiagonalizableGroup.baseChangeCoordinateRingIso k (AlgebraicClosure k) G).symm,
-    (QuotientGroup.quotientKerEquivOfSurjective _
-      M.centerCharacter_surjective).isMulTorsionFree_iff]
+    e.isMulTorsionFree_iff]
   exact ⟨fun _ ↦ (AddEquiv.additiveMultiplicative (X ⧸ P.rootSpan ℤ)).isAddTorsionFree_iff.mp
     inferInstance, fun _ ↦ inferInstance⟩
 

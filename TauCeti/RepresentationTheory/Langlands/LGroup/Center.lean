@@ -122,6 +122,7 @@ theorem PinnedAction.coe_comapInlCenterMulEquiv_apply {A : Type*} [CommRing A] [
 
 /-- An element of `G'(A)` that is central in the L-group is the point `coinvariantsPoints` of the
 homomorphism `(π₁)_W → Aˣ` attached to it. -/
+@[simp]
 theorem PinnedAction.coinvariantsPoints_comapInlCenterMulEquiv_symm {A : Type*} [CommRing A]
     [Algebra k A]
     (g : (Subgroup.center (LGroup L.coordinate A)).comap SemidirectProduct.inl) :
