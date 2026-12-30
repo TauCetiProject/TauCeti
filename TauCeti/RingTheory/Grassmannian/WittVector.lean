@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.CommAlgCat.WittVector
 public import TauCeti.RingTheory.Grassmannian.SMulTop
 import TauCeti.RingTheory.Grassmannian.BaseChange
+import TauCeti.RingTheory.WittVector.Quotient
 
 /-!
 # Grassmannians of the reduction of a Witt vector module
@@ -30,6 +31,11 @@ it goes to the kernel of the base change of `g`
   `W(S) ⧸ p` as points of the Grassmannian of `Q` over `S`.
 * `TauCeti.Grassmannian.rTensor_mem_wittReductionEquiv_iff`: its description by kernels.
 * `TauCeti.Grassmannian.mem_span_rTensor_wittVector_image_iff`: base change of the kernels.
+* `TauCeti.Grassmannian.wittReductionPiEquiv`: for a perfect ring `S` with `p = 0`, points of the
+  Grassmannian of `(W(S) ⧸ p)ᶥ` over `W(S) ⧸ p` as points of the Grassmannian of `Sᶥ` over `S`.
+* `TauCeti.Grassmannian.mem_wittReductionPiEquiv_iff`,
+  `TauCeti.Grassmannian.mem_wittReductionPiEquiv_symm_iff`: its description, and that of its
+  inverse, by the coordinatewise reduction `W(S) → S`.
 -/
 
 public section
@@ -135,5 +141,34 @@ theorem mem_span_rTensor_wittVector_image_iff {S T : PerfectFpAlgCat.{u} p R}
   rw [ker_constantCoeff_eq_map_span T.property, Ideal.map_span_natCast] at hy
   refine (Ideal.span_singleton_le_iff_mem _).2 ?_ hy
   exact map_natCast ((wittVector p R).map φ.hom).hom.toRingHom p ▸ Ideal.mem_map_of_mem _ hp
+
+section Pi
+
+variable {S : Type*} [CommRing S] [PerfectRing S p] (hS : (p : S) = 0) {ι : Type*} [Finite ι]
+
+/-- **The Grassmannian modulo `p` of a power of the Witt vectors.** For a perfect ring `S` with
+`p = 0`, the points over `W(S) ⧸ p` of the Grassmannian of `(W(S) ⧸ p)ᶥ` are the points over `S` of
+the Grassmannian of `Sᶥ`. -/
+noncomputable def wittReductionPiEquiv :
+    G(k, ι → 𝕎 S ⧸ Ideal.span {(p : 𝕎 S)}; 𝕎 S ⧸ Ideal.span {(p : 𝕎 S)}) ≃ G(k, ι → S; S) :=
+  piMapEquiv (WittVector.quotientPEquivOfNatCastEqZero hS)
+
+/-- `wittReductionPiEquiv` is given by the coordinatewise reduction `W(S) → S`. -/
+@[simp]
+theorem mem_wittReductionPiEquiv_iff
+    {N : G(k, ι → 𝕎 S ⧸ Ideal.span {(p : 𝕎 S)}; 𝕎 S ⧸ Ideal.span {(p : 𝕎 S)})} {x : ι → 𝕎 S} :
+    (fun i ↦ (x i).coeff 0) ∈ (wittReductionPiEquiv hS N).toSubmodule ↔
+      (fun i ↦ Ideal.Quotient.mk _ (x i)) ∈ N.toSubmodule := by
+  simp_rw [wittReductionPiEquiv, ← WittVector.quotientPEquivOfNatCastEqZero_mk hS,
+    apply_mem_piMapEquiv_iff]
+
+/-- The inverse of `wittReductionPiEquiv` is given by the coordinatewise reduction `W(S) → S`. -/
+@[simp]
+theorem mem_wittReductionPiEquiv_symm_iff {N : G(k, ι → S; S)} {x : ι → 𝕎 S} :
+    (fun i ↦ Ideal.Quotient.mk _ (x i)) ∈ ((wittReductionPiEquiv hS).symm N).toSubmodule ↔
+      (fun i ↦ (x i).coeff 0) ∈ N.toSubmodule := by
+  rw [← mem_wittReductionPiEquiv_iff hS, Equiv.apply_symm_apply]
+
+end Pi
 
 end TauCeti.Grassmannian

@@ -246,6 +246,21 @@ theorem max_le_log_b (D : AdmissibleData P vacuumBound x) :
 theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D.b : ℝ) :=
   (le_max_left _ _).trans D.max_le_log_b
 
+/-- The double logarithm of the large cutoff is at least `64 * 10 ^ 12`. -/
+theorem sixty_four_mul_ten_pow_twelve_le_log_log_b (D : AdmissibleData P vacuumBound x) :
+    64 * (10 : ℝ) ^ 12 ≤ log (log (D.b : ℝ)) := by
+  have h64 : (64 : ℝ) ≤ P.constantBound vacuumBound :=
+    (le_max_left _ _).trans (P.max_le_constantBound vacuumBound)
+  linarith [D.constant_le]
+
+/-- The logarithm of the large cutoff is at least `exp 200`. -/
+theorem exp_two_hundred_le_log_b (D : AdmissibleData P vacuumBound x) :
+    exp 200 ≤ log (D.b : ℝ) := by
+  have h200 : (200 : ℝ) ≤ log (log (D.b : ℝ)) := by
+    linarith [D.sixty_four_mul_ten_pow_twelve_le_log_log_b]
+  have hlog : (0 : ℝ) < log (D.b : ℝ) := by linarith [D.sixty_four_le_log_b]
+  exact (exp_le_exp.mpr h200).trans_eq (exp_log hlog)
+
 /-- The error scale `f * a` of the data, where `f` is the number of cyclotomic place
 labels and `a = x * b`. The unit of loss per dimension is `errorUnit = errorScale * (log b) ^ 3`. -/
 def errorScale (D : AdmissibleData P vacuumBound x) : ℝ :=
@@ -356,6 +371,10 @@ theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 �
     _ ≤ x := D.log_b_pow_le
   exact_mod_cast h
 
+/-- At admissible scales the short cutoff is at least `2`. -/
+theorem two_le_cutoff (D : AdmissibleData P vacuumBound x) : 2 ≤ x :=
+  (by decide : 2 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
+
 /-- The ninth power of the large cutoff is at least two. -/
 theorem two_le_b_pow_nine (D : AdmissibleData P vacuumBound x) : 2 ≤ D.b ^ 9 := by
   have hb : (2 : ℝ) ≤ D.b := by
@@ -449,9 +468,8 @@ theorem pow_eleven_le_towerDeg (D : AdmissibleData P vacuumBound x) :
 /-- The tower degree of admissible data is at most `x ^ 11 * (log b) ^ (1 / 5)`. -/
 theorem towerDeg_le_pow_mul_log_rpow (D : AdmissibleData P vacuumBound x) :
     (towerDeg (22 * D.e) : ℝ) ≤ (x : ℝ) ^ 11 * log (D.b : ℝ) ^ (1 / 5 : ℝ) := by
-  have hC : 64 ≤ P.constantBound vacuumBound :=
-    (le_max_left _ _).trans (P.max_le_constantBound vacuumBound)
-  have hlog : 10 ^ (7 : ℕ) ≤ log (log (D.b : ℝ)) := by linarith only [hC, D.constant_le]
+  have hlog : 10 ^ (7 : ℕ) ≤ log (log (D.b : ℝ)) := by
+    linarith only [D.sixty_four_mul_ten_pow_twelve_le_log_log_b]
   have hhi : (2 : ℝ) ^ (22 * D.e) ≤ (4 * (x : ℝ)) ^ 11 := by
     rw [mul_pow, show (4 : ℝ) ^ 11 = 2 ^ 22 by norm_num]
     exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).2

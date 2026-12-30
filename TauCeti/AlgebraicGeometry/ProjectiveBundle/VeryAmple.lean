@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
-public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 
 /-!

@@ -92,17 +92,7 @@ theorem universally_isHomeomorph_of_comp_eq_iterateFrobenius {f : X ⟶ Y} (g : 
     (hgf : g ≫ f = Y.iterateFrobenius p hY n) :
     (topologically @IsHomeomorph).universally f := by
   intro X' Y' i₁ i₂ f' h
-  have hY' : (p : Γ(Y', ⊤)) = 0 := natCast_eq_zero_of_hom i₂ hY
-  have hX' : (p : Γ(X', ⊤)) = 0 := natCast_eq_zero_of_hom f' hY'
-  -- the morphism `Y' ⟶ X'` with components `F^n_{Y'}` and `i₂ ≫ g` inverts `f'` up to Frobenius
-  let s : Y' ⟶ X' := h.lift (Y'.iterateFrobenius p hY' n) (i₂ ≫ g) <| by
-    rw [Category.assoc, hgf, iterateFrobenius_naturality hY' hY]
-  have hsf : s ≫ f' = Y'.iterateFrobenius p hY' n := h.lift_fst _ _ _
-  have hfs : f' ≫ s = X'.iterateFrobenius p hX' n := by
-    refine h.hom_ext ?_ ?_
-    · rw [Category.assoc, hsf, iterateFrobenius_naturality hX' hY']
-    · rw [Category.assoc, h.lift_snd, ← Category.assoc, h.w, Category.assoc, hfg,
-        iterateFrobenius_naturality hX' (natCast_eq_zero_of_hom f hY)]
+  obtain ⟨s, hfs, hsf⟩ := h.exists_comp_eq_iterateFrobenius hfg hgf
   refine isHomeomorph_iff_exists_inverse.2 ⟨f'.continuous, s, fun x ↦ ?_, fun y ↦ ?_,
     s.continuous⟩
   · rw [← Scheme.Hom.comp_apply, hfs, iterateFrobenius_apply]

@@ -26,6 +26,9 @@ criterion does not require the underlying ring map to be open or surjective.
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.isSpectralMap_spaComap_of_field`: a continuous map from a field
+  to a Huber ring respecting chosen subrings induces a spectral map.
+
 * `spaComap_preimage_mem_spaRationalFamily_of_isOpen_map_extendedIdealOfDefinition`: the
   rational-preimage result under the ideal-of-definition criterion.
 * `spaComap_preimage_mem_spaRationalFamily_of_isTateRing`: the rational-preimage result for a
@@ -48,6 +51,30 @@ The unbundled rational-preimage criterion is in `Spa/RationalSubset/Basis.lean`.
 -/
 
 public section
+
+namespace TauCeti.ValuationSpectrum
+
+open TauCeti.Huber
+
+variable {K : Type*} [Field K] [TopologicalSpace K]
+
+/-- Restriction to a field is spectral for a continuous ring map into a Huber ring
+sending the chosen subring into the chosen subring. -/
+theorem isSpectralMap_spaComap_of_field {B : Type*} [CommRing B] [TopologicalSpace B]
+    [IsTopologicalRing B] [IsHuberRing B] (φ : K →+* B) (hφ : Continuous φ)
+    (R : Subring K) (S : Subring B) (hplus : ∀ a ∈ R, φ a ∈ S) :
+    IsSpectralMap (spaComap φ hφ R S hplus) := by
+  apply TauCeti.isSpectralMap_of_isTopologicalBasis (isTopologicalBasis_spaBasicOpen_one R)
+    (continuous_spaComap φ hφ R S hplus)
+  rintro _ ⟨s, rfl⟩
+  have heq : (spaBasicOpen R s 1 : Set (spa R)) = Subtype.val ⁻¹' rationalSubset R s 1 :=
+    Set.ext fun _ ↦ mem_spaBasicOpen
+  dsimp only
+  rw [heq, spaComap_preimage_rationalSubset, map_one]
+  exact isCompact_of_mem_spaRationalFamily
+    (val_preimage_rationalSubset_mem_spaRationalFamily_of_isUnit S _ isUnit_one)
+
+end TauCeti.ValuationSpectrum
 
 namespace TauCeti.Huber.Pair.Hom
 

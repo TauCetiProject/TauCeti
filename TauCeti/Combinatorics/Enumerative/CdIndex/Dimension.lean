@@ -66,9 +66,7 @@ theorem flagPolynomial_mem_range_cdSubst_of_mem_eulerianFlagHVectors {n : ℕ}
     flagPolynomial ℚ n v ∈ (cdSubst ℚ).toLinearMap.range := by
   obtain ⟨P, _, _, _, _, _, _, hP, rfl, rfl⟩ := mem_eulerianFlagHVectors_iff.1 hv
   rw [flagPolynomial_ite_flagH]
-  obtain ⟨Φ, hΦ⟩ := exists_lift_eq_abIndex (R := ℚ)
-    (isUnit_iff_ne_zero.2 (by norm_num)) (isEulerian_def.1 hP)
-  exact ⟨Φ, by simpa only [cdSubst_def, AlgHom.toLinearMap_apply] using hΦ⟩
+  simpa using hP.exists_cdSubst_eq_abIndex ℚ
 
 /-- Encoding flag vectors as ab-polynomials preserves the dimension of the span of the Eulerian
 flag h-vectors: the encoding is injective on vectors extended by zero. -/

@@ -20,8 +20,8 @@ import TauCeti.RepresentationTheory.Induction.Permutation
 The representation `E` of `S₄ = Equiv.Perm (Fin 4)` is the standard representation `V₃` of `S₃`
 pulled back along the action `q : S₄ →* S₃` on the three perfect matchings `01|23`, `03|12`,
 `02|13` of `Fin 4`. Over a field in which `3 ≠ 0`, `E` is irreducible since `V₃` is irreducible
-and `q` is surjective. Over a nontrivial commutative ring, `V₃` is faithful, so the kernel of `E`
-is the kernel of `q`, the Klein four-group.
+and `q` is surjective. Over a nontrivial ring, `V₃` is faithful, so the kernel of `E` is the
+kernel of `q`, the Klein four-group.
 
 Over any commutative ring `k`, the five rows of `TauCeti.symmetricGroupFourCharacterTable` cast
 to `k` are the trace characters of the trivial representation, the sign representation, `E`, the
@@ -38,8 +38,8 @@ as do the rows of `V₄` and its sign twist.
 
 * `TauCeti.isIrreducible_symmetricGroupFourTwoDimensionalRepresentation`: `E` is irreducible over
   a field in which `3 ≠ 0`.
-* `TauCeti.ker_symmetricGroupFourTwoDimensionalRepresentation`: over a nontrivial commutative
-  ring the kernel of `E` is the kernel of `q`, the Klein four-group.
+* `TauCeti.ker_symmetricGroupFourTwoDimensionalRepresentation`: over a nontrivial ring the kernel
+  of `E` is the kernel of `q`, the Klein four-group.
 * `TauCeti.symmetricGroupFourCharacterTable_eq_character`: the five integral rows give the
   trace characters of the indicated representations over any commutative ring.
 
@@ -58,12 +58,13 @@ open Equiv
 
 section Defn
 
-variable (k : Type*) [CommRing k]
+variable (k : Type*)
 
-/-- **The two-dimensional representation `E` of `S₄`**: the standard representation of `S₃` on
+/-- **The matching representation `E` of `S₄`**: the standard representation of `S₃` on
 the sum-zero vectors of `k[Fin 3]`, pulled back along the action
-`TauCeti.symmetricGroupFourMatchingHom` of `S₄` on the three perfect matchings of `Fin 4`. -/
-noncomputable def symmetricGroupFourTwoDimensionalRepresentation :
+`TauCeti.symmetricGroupFourMatchingHom` of `S₄` on the three perfect matchings of `Fin 4`.
+Over a field, `E` has dimension two. -/
+noncomputable def symmetricGroupFourTwoDimensionalRepresentation [Semiring k] :
     Representation k (Perm (Fin 4))
       (augmentationSubrepresentation k (Perm (Fin 3)) (Fin 3)).toSubmodule :=
   (standardRepresentation k (Fin 3)).comp symmetricGroupFourMatchingHom
@@ -71,7 +72,7 @@ noncomputable def symmetricGroupFourTwoDimensionalRepresentation :
 /-- A permutation acts on `E` as its image under `q` acts on the standard representation of
 `S₃`. -/
 @[simp]
-theorem symmetricGroupFourTwoDimensionalRepresentation_apply (σ : Perm (Fin 4)) :
+theorem symmetricGroupFourTwoDimensionalRepresentation_apply [Semiring k] (σ : Perm (Fin 4)) :
     symmetricGroupFourTwoDimensionalRepresentation k σ =
       standardRepresentation k (Fin 3) (symmetricGroupFourMatchingHom σ) :=
   (rfl)
@@ -79,9 +80,9 @@ theorem symmetricGroupFourTwoDimensionalRepresentation_apply (σ : Perm (Fin 4))
 /-- **The kernel of `E` is the kernel of `q`**, the Klein four-group
 (`TauCeti.ker_symmetricGroupFourMatchingHom`), because the standard representation of `S₃` is
 faithful. -/
-theorem ker_symmetricGroupFourTwoDimensionalRepresentation [Nontrivial k] :
+theorem ker_symmetricGroupFourTwoDimensionalRepresentation [Ring k] [Nontrivial k] :
     (symmetricGroupFourTwoDimensionalRepresentation k).ker = symmetricGroupFourMatchingHom.ker :=
-  MonoidHom.ker_comp_of_injective _ _ (standardRepresentation_injective (by simp))
+  MonoidHom.ker_comp_of_injective _ _ (standardRepresentation_injective_iff.mpr (by simp))
 
 end Defn
 

@@ -36,6 +36,9 @@ is the summand split off by `e ⊗ₘ e'` (`Karoubi.tensorObj_p`).
   equivalence `C ≌ Karoubi C` is strong monoidal in both directions.
 * `CategoryTheory.Idempotents.Karoubi.instMonoidalPreadditive`: `Karoubi C` is monoidal
   preadditive when `C` is.
+* `CategoryTheory.Idempotents.Karoubi.additive_tensorLeft` and
+  `CategoryTheory.Idempotents.Karoubi.additive_tensorRight`: `(X, p) ⊗ -` is additive if `X ⊗ -`
+  is, and likewise on the other side.
 -/
 
 -- The data are exposed so that the projection lemmas below are `rfl` lemmas, usable by `dsimp`
@@ -155,6 +158,24 @@ instance instMonoidalPreadditive [Preadditive C] [MonoidalPreadditive C] :
   zero_whiskerRight := by intros; ext; simp
   whiskerLeft_add := by intros; ext; simp [tensorHom_def]
   add_whiskerRight := by intros; ext; simp [tensorHom_def]
+
+/-- For an object `P = (X, p)` of `Karoubi C`, if `X ⊗ -` is additive, then so is `P ⊗ -`. -/
+instance additive_tensorLeft [Preadditive C] (P : Karoubi C)
+    [(tensorLeft P.X).Additive] : (tensorLeft P).Additive where
+  map_add {Q R f g} := by
+    have h := (tensorLeft P.X).map_add (f := f.f) (g := g.f)
+    dsimp at h
+    ext
+    simp [tensorHom_def, h]
+
+/-- For an object `P = (X, p)` of `Karoubi C`, if `- ⊗ X` is additive, then so is `- ⊗ P`. -/
+instance additive_tensorRight [Preadditive C] (P : Karoubi C)
+    [(tensorRight P.X).Additive] : (tensorRight P).Additive where
+  map_add {Q R f g} := by
+    have h := (tensorRight P.X).map_add (f := f.f) (g := g.f)
+    dsimp at h
+    ext
+    simp [tensorHom_def, h]
 
 end Karoubi
 

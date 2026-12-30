@@ -52,7 +52,8 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
   when `M` and `g` have the same first column.
 * `TauCeti.coe_leftCornerGL_fin_three`, `TauCeti.coe_rightCornerGL_fin_three`: the corner matrices
   of size three, by their entries.
-* `TauCeti.leftCornerGL_zero`: `L(a, 0)` is the stabilization `a ⊕ 1`.
+* `TauCeti.leftCornerGL_zero`: `L(a, 0)` is the stabilization `a ⊕ 1`, and
+  `TauCeti.rightCornerGL_zero`: `R(b, 0)` is the extension `1 ⊕ b`.
 * `TauCeti.transvectionUnit_succ_eq_rightCornerGL`,
   `TauCeti.transvectionUnit_castSucc_last_eq_leftCornerGL`,
   `TauCeti.transvectionUnit_zero_succ_eq_rightCornerGL`: an elementary matrix whose two indices
@@ -333,6 +334,13 @@ theorem rightCornerGL_inj {a b : GL (Fin n) A} {p q : Fin n → A} :
     simpa using congr(($h : Matrix (Fin (n + 1)) (Fin (n + 1)) A) i.succ j.succ)
   · ext j
     simpa using congr(($h : Matrix (Fin (n + 1)) (Fin (n + 1)) A) 0 j.succ)
+
+/-- The right corner matrix `R(b, 0)` is the extension `1 ⊕ b` of `b` by the identity. -/
+theorem rightCornerGL_zero (b : GL (Fin n) A) :
+    rightCornerGL b 0 = (Fin.succEmb n).extendGL A b := by
+  refine (Function.Embedding.extendGL_apply_eq_iff.mpr ⟨fun i j ↦ by simp, fun i j h ↦ ?_⟩).symm
+  induction i using Fin.cases <;> induction j using Fin.cases <;>
+    simp_all [(Fin.succ_ne_zero _).symm]
 
 /-- A right corner matrix with an elementary block is elementary. -/
 theorem rightCornerGL_mem_elementarySubgroup {b : GL (Fin n) A}

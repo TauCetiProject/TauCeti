@@ -26,6 +26,12 @@ degree `n₀` by the maps on the first two vertices in degrees `n₀` and `n₁`
 
 For instance, with `F` the cohomology functor of a derived category, these compare the cohomology
 of the cones of two morphisms related by a commutative square.
+
+There is also a version for two homological functors and one distinguished triangle:
+
+* `CategoryTheory.NatTrans.isIso_app_obj₂_of_distTriang`: a natural transformation of homological
+  functors that is an isomorphism at the outer vertices of a distinguished triangle and at their
+  shifts is an isomorphism at the middle vertex. The transformation need not respect the shifts.
 -/
 
 public section
@@ -114,3 +120,26 @@ theorem epi_shift_map_hom₃ (h₁ : Epi ((F.shift n₀).map φ.hom₂))
     (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h) 1 2 3 4 rfl rfl rfl rfl h₁ h₃ h₄
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.NatTrans
+
+variable {C A : Type*} [Category* C] [Category* A] [HasZeroObject C] [HasShift C ℤ] [Preadditive C]
+  [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [Abelian A] {F G : C ⥤ A}
+  [F.IsHomological] [G.IsHomological]
+
+/-- **The five lemma for a transformation of homological functors.** Let `τ : F ⟶ G` be a natural
+transformation of homological functors and let `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` be a distinguished triangle. If
+`τ` is an isomorphism at `X` and `Z`, an epimorphism at `Z⟦-1⟧` and a monomorphism at `X⟦1⟧`, then
+it is an isomorphism at `Y`. No compatibility of `τ` with a shift is needed. -/
+theorem isIso_app_obj₂_of_distTriang (τ : F ⟶ G) {T : Triangle C} (hT : T ∈ distTriang C)
+    (h₀ : Epi (τ.app (T.obj₃⟦(-1 : ℤ)⟧))) (h₁ : IsIso (τ.app T.obj₁)) (h₃ : IsIso (τ.app T.obj₃))
+    (h₄ : Mono (τ.app (T.obj₁⟦(1 : ℤ)⟧))) : IsIso (τ.app T.obj₂) := by
+  let R : ComposableArrows C 4 := mk₄ T.invRotate.mor₁ T.mor₁ T.mor₂ T.mor₃
+  have hR (H : C ⥤ A) [H.IsHomological] : ComposableArrows.Exact (R ⋙ H) :=
+    exact_of_δ₀ (H.map_distinguished_exact _ (inv_rot_of_distTriang _ hT)).exact_toComposableArrows
+      (exact_of_δ₀ (H.map_distinguished_exact _ hT).exact_toComposableArrows
+        (exact₂_mk _ _ (H.map_distinguished_exact _ (rot_of_distTriang _ hT))))
+  exact Abelian.isIso_of_epi_of_isIso_of_isIso_of_mono (hR F) (hR G) (Functor.whiskerLeft R τ)
+    h₀ h₁ h₃ h₄
+
+end CategoryTheory.NatTrans

@@ -194,10 +194,7 @@ theorem ricciTensor_mfderiv (hf : IsLocalRiemannianIsometry I J f) (x : M)
 theorem scalarCurvature_map (hf : IsLocalRiemannianIsometry I J f) (x : M) :
     (leviCivitaConnection J N).scalarCurvature (f x) =
       (leviCivitaConnection I M).scalarCurvature x := by
-  rw [← scalarCurvature_eq_of_apply_eq_inner (ofRiemannianBundle J N) _
-      (ofRiemannianBundle_apply J N (f x)),
-    ← scalarCurvature_eq_of_apply_eq_inner (ofRiemannianBundle I M) _
-      (ofRiemannianBundle_apply I M x)]
+  rw [← scalarCurvature_ofRiemannianBundle, ← scalarCurvature_ofRiemannianBundle]
   exact (isLocalIsometry_ofRiemannianBundle_iff.mpr hf).scalarCurvature_map
     (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
     (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) x

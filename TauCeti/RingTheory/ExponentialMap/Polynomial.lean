@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.ExponentialMap.Basic
+public import TauCeti.RingTheory.ExponentialMap.Invariants
 public import TauCeti.Algebra.Polynomial.AdditivePolynomial
 import TauCeti.Algebra.Polynomial.AlgebraMap
 
@@ -43,7 +43,8 @@ instance `x ↦ x + 2 x t` on `(ℤ/4)[x]`. See `TauCeti.RingTheory.ExponentialM
 
 * `TauCeti.ExponentialMap.natDegree_apply`, `TauCeti.ExponentialMap.leadingCoeff_apply`: over a
   ring without zero divisors, the degree and the leading coefficient in `t` of `φ g`.
-* `TauCeti.ExponentialMap.apply_eq_C_iff_natDegree_eq_zero`: over a ring without zero divisors,
+* `TauCeti.ExponentialMap.apply_eq_C_iff_natDegree_eq_zero`,
+  `TauCeti.ExponentialMap.invariants_eq_bot_of_ne_trivial`: over a ring without zero divisors,
   a nontrivial exponential map on `R[x]` over `R` fixes only the constants.
 * `TauCeti.ExponentialMap.aeval_C_X_add_Y_eq_of_apply_X_eq`: over any commutative ring, if an
   exponential map sends `x` to `x + f(t)`, then `f` is additive.
@@ -124,30 +125,25 @@ theorem apply_eq_C_iff_natDegree_eq_zero [NoZeroDivisors R] {φ : ExponentialMap
   · rw [eq_C_of_natDegree_eq_zero h]
     exact AlgHomClass.commutes φ _
 
+/-- **The invariants of a nontrivial exponential map on `R[X]` over `R` are the constants**, if `R`
+has no zero divisors. -/
+theorem invariants_eq_bot_of_ne_trivial [NoZeroDivisors R] {φ : ExponentialMap R R[X]}
+    (hφ : φ ≠ trivial R R[X]) : φ.invariants = ⊥ := by
+  ext f
+  simp [mem_invariants_iff, apply_eq_C_iff_natDegree_eq_zero hφ, Polynomial.natDegree_eq_zero,
+    Algebra.mem_bot]
+
 /-- **The exponential map with a given image of the variable.** For `F(x, t)` in `R[X][Y]`, with
 `x = X` and `t = Y`, the substitution `x ↦ F(x, t)` is an exponential map on `R[X]` as soon as
 the two axioms hold at `x`: `F(x, 0) = x` and `F(F(x, s), t) = F(x, s + t)`. -/
 noncomputable def ofApplyX (F : R[X][Y]) (h₀ : F.coeff 0 = X)
     (h₁ : F.map (aeval F : R[X] →ₐ[R] R[X][Y]) = aeval (C X + Y : R[X][X][Y]) F) :
-    ExponentialMap R R[X] where
-  toAlgHom := aeval F
-  coeff_toAlgHom_zero' g := by
-    -- Both sides are algebra maps in `g`, so it is enough to compare them at `g = X`.
-    have h : ((aeval (0 : R[X])).restrictScalars R).comp (aeval F) = AlgHom.id R R[X] := by
-      ext1
-      simpa [coeff_zero_eq_eval_zero] using h₀
-    rw [coeff_zero_eq_eval_zero]
-    simpa using DFunLike.congr_fun h g
-  map_toAlgHom' g := by
-    have h : (mapAlgHom (aeval F)).comp (aeval F) =
-        ((aeval (C X + Y : R[X][X][Y])).restrictScalars R).comp (aeval F) := by
-      ext1
-      simpa using h₁
-    exact DFunLike.congr_fun h g
+    ExponentialMap R R[X] :=
+  ofAlgHom (aeval F) (by ext1; simpa [coeff_zero_eq_eval_zero] using h₀) (by ext1; simpa using h₁)
 
 @[simp]
-theorem ofApplyX_X (F : R[X][Y]) (h₀ h₁) : ofApplyX F h₀ h₁ X = F :=
-  aeval_X _
+theorem ofApplyX_X (F : R[X][Y]) (h₀ h₁) : ofApplyX F h₀ h₁ X = F := by
+  rw [ofApplyX, ofAlgHom_apply, aeval_X]
 
 /-! ### The exponential map of an additive polynomial -/
 

@@ -28,8 +28,10 @@ pointwise, `f ↦ (z ↦ M z (f z))`. For a measure `μ` on the plane, an expone
 nonzero operator is essentially bounded (`TauCeti.memLp_of_jetOperator_ne_zero`), as is one whose
 operator, restricted to a Sobolev space, has a right inverse into a nontrivial `Lᵖ` space
 (`TauCeti.memLp_of_jetOperator_comp_comp_eq_id`), or into any `Lᵖ` space of a `σ`-finite measure
-(`TauCeti.memLp_of_jetOperator_comp_comp_eq_id_of_sigmaFinite`). It is additive
-in `M` (`TauCeti.jetOperator_add`), negating `M` negates it (`TauCeti.jetOperator_neg`), and
+(`TauCeti.memLp_of_jetOperator_comp_comp_eq_id_of_sigmaFinite`). The operators of one field at two
+exponents agree on jets that agree almost everywhere (`TauCeti.jetOperator_ae_eq_of_ae_eq`). The
+operator is additive in `M` (`TauCeti.jetOperator_add`), negating `M` negates it
+(`TauCeti.jetOperator_neg`), and
 multiplying `M` by an essentially bounded scalar function multiplies its values pointwise
 (`TauCeti.coeFn_jetOperator_smul`). A coefficient field acting on values only and vanishing off a
 set `s` gives an operator controlled by the value on `s`
@@ -190,6 +192,18 @@ theorem jetOperator_congr_ae {μ : Measure (ℝ × ℝ)} {M M' : ℝ × ℝ → 
       MemLp.toLp_congr hM (hM.ae_eq h) h]
   · rw [jetOperator_of_not_memLp hM,
       jetOperator_of_not_memLp fun hM' ↦ hM ((memLp_congr_ae h).2 hM')]
+
+/-- The first-order operators of one coefficient field at two exponents agree almost everywhere on
+jets that agree almost everywhere. No bound on the field is needed: if it is not essentially
+bounded, both operators are `0`. -/
+theorem jetOperator_ae_eq_of_ae_eq {q : ℝ≥0∞} [Fact (1 ≤ q)] {μ : Measure (ℝ × ℝ)}
+    (M : ℝ × ℝ → V × V × V →L[ℝ] W) {f : Lp (V × V × V) p μ} {g : Lp (V × V × V) q μ}
+    (hfg : f =ᵐ[μ] g) : jetOperator p μ M f =ᵐ[μ] jetOperator q μ M g := by
+  by_cases hM : MemLp M ∞ μ
+  · filter_upwards [coeFn_jetOperator hM f, coeFn_jetOperator hM g, hfg] with z h₁ h₂ h₃
+    rw [h₁, h₂, h₃]
+  · rw [jetOperator_of_not_memLp hM, jetOperator_of_not_memLp hM]
+    exact (Lp.coeFn_zero W p μ).trans (Lp.coeFn_zero W q μ).symm
 
 /-- The first-order operator is additive in its coefficient field. -/
 theorem jetOperator_add {μ : Measure (ℝ × ℝ)} {M N : ℝ × ℝ → V × V × V →L[ℝ] W}
