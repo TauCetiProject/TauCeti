@@ -34,126 +34,15 @@ namespace TauCeti.LieFiltration
 
 variable {σ R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 
-section StrictUpperLayer
-
-variable {I : Type*} [Preorder I] [Add I] (F : LieFiltration I R L)
-
-/-- The sum of the layers strictly above `a`. -/
-def strictUpperLayer (a : I) : Submodule R L :=
-  ⨆ b > a, F.layer b
-
-/-- The strict upper layer as a supremum over all larger indices. -/
-theorem strictUpperLayer_eq_iSup (a : I) :
-    F.strictUpperLayer a = ⨆ b > a, F.layer b := (rfl)
-
-/-- Each layer strictly above the index contributes to its strict upper layer. -/
-theorem layer_le_strictUpperLayer {a b : I} (h : a < b) :
-    F.layer b ≤ F.strictUpperLayer a :=
-  le_iSup₂_of_le b h le_rfl
-
-/-- Membership amounts to belonging to every submodule containing all higher layers. -/
-theorem mem_strictUpperLayer_iff {a : I} {x : L} :
-    x ∈ F.strictUpperLayer a ↔ ∀ N : Submodule R L, (∀ b > a, F.layer b ≤ N) → x ∈ N := by
-  simp only [strictUpperLayer_eq_iSup, Submodule.mem_iSup, iSup_le_iff]
-
-/-- The strict upper layer is contained in the original layer. -/
-theorem strictUpperLayer_le (a : I) : F.strictUpperLayer a ≤ F.layer a := by
-  rw [strictUpperLayer_eq_iSup]
-  exact iSup₂_le fun _ h ↦ F.antitone h.le
-
-/-- The strict upper layer vanishes precisely when all strictly larger layers vanish. -/
-@[simp] theorem strictUpperLayer_eq_bot_iff {a : I} :
-    F.strictUpperLayer a = ⊥ ↔ ∀ b > a, F.layer b = ⊥ := by
-  simp only [strictUpperLayer_eq_iSup, iSup_eq_bot]
-
-/-- At a maximal index of any set supporting the filtration the strict upper layer vanishes. -/
-theorem strictUpperLayer_eq_bot_of_maximal {J : Set I}
-    (hJ : ∀ b ∉ J, F.layer b = ⊥) {a : I} (ha : Maximal (· ∈ J) a) :
-    F.strictUpperLayer a = ⊥ :=
-  F.strictUpperLayer_eq_bot_iff.mpr fun b hb ↦ hJ b (ha.not_prop_of_gt hb)
-
-variable {a b : I} {x y : L}
-
-/-- Bracketing with a layer translates the index of the strict upper layer. -/
-theorem lie_mem_strictUpperLayer_add [AddLeftStrictMono I]
-    (hx : x ∈ F.layer b) (hy : y ∈ F.strictUpperLayer a) :
-    ⁅x, y⁆ ∈ F.strictUpperLayer (b + a) := by
-  refine F.mem_strictUpperLayer_iff.mp hy
-    ((F.strictUpperLayer (b + a)).comap (LieAlgebra.ad R L x)) fun c hc z hz ↦ ?_
-  rw [Submodule.mem_comap, LieAlgebra.ad_apply]
-  exact F.layer_le_strictUpperLayer (add_lt_add_right hc b) (F.lie_mem hx hz)
-
-end StrictUpperLayer
-
-section Positive
-
-variable {I : Type*} [Preorder I] [AddZeroClass I] (F : LieFiltration I R L)
-  {a b : I} {x y : L}
-
-/-- A bracket with an element of positive degree raises the layer strictly. -/
-theorem lie_mem_strictUpperLayer [AddRightStrictMono I] (hb : 0 < b)
-    (hx : x ∈ F.layer b) (hy : y ∈ F.layer a) : ⁅x, y⁆ ∈ F.strictUpperLayer a :=
-  F.layer_le_strictUpperLayer (lt_add_of_pos_left a hb) (F.lie_mem hx hy)
-
-/-- A maximal layer is central if the positive layers span the whole algebra. -/
-theorem layer_le_center_of_strictUpperLayer_eq_bot [AddLeftStrictMono I]
-    (hpos : F.strictUpperLayer 0 = ⊤)
-    (ha : F.strictUpperLayer a = ⊥) :
-    F.layer a ≤ (LieAlgebra.center R L).toSubmodule := by
-  intro y hy
-  rw [LieSubmodule.mem_toSubmodule, LieModule.mem_maxTrivSubmodule]
-  intro x
-  have hx : x ∈ F.strictUpperLayer 0 := by
-    rw [hpos]
-    exact Submodule.mem_top
-  have hyx := F.lie_mem_strictUpperLayer_add hy hx
-  rw [add_zero, ha, Submodule.mem_bot] at hyx
-  rw [← lie_skew, hyx, neg_zero]
-
-end Positive
-
-/-- When zero is least, the strict upper layer at zero sums all nonzero layers. -/
-theorem strictUpperLayer_zero {I : Type*} [PartialOrder I] [Add I] [Zero I] [IsBotZeroClass I]
-    (F : LieFiltration I R L) :
-    F.strictUpperLayer 0 = ⨆ b : I, ⨆ _ : b ≠ 0, F.layer b := by
-  simp only [strictUpperLayer_eq_iSup, pos_iff_ne_zero]
-
-section Reindex
-
-variable {I J : Type*} [Preorder I] [Add I] [Preorder J] [Add J]
-
-/-- Pull a filtration back along a monotone additive map of indices. -/
-def comapIndex (ν : I →ₙ+ J) (hν : Monotone ν) (G : LieFiltration J R L) :
-    LieFiltration I R L where
-  layer i := G.layer (ν i)
-  antitone _ _ h := G.antitone (hν h)
-  lie_mem hx hy := by
-    rw [map_add]
-    exact G.lie_mem hx hy
-
-variable (ν : I →ₙ+ J) (hν : Monotone ν) (F : LieFiltration I R L) (G : LieFiltration J R L)
-
-/-- A pulled-back layer is the original layer at the image index. -/
-@[simp] theorem comapIndex_layer (i : I) :
-    (G.comapIndex ν hν).layer i = G.layer (ν i) := (rfl)
-
-/-- Layerwise comparison with a mapped filtration reduces to the image indices,
-even when the index map is not monotone. -/
-theorem mapIndex_le_iff [AddLeftMono J] [AddRightMono J] :
-    (∀ j, (F.mapIndex ν).layer j ≤ G.layer j) ↔ ∀ i, F.layer i ≤ G.layer (ν i) := by
-  simp only [mapIndex_layer, iSup_le_iff]
-  exact ⟨fun h i ↦ h _ i le_rfl, fun h _ i hi ↦ (h i).trans (G.antitone hi)⟩
-
-end Reindex
-
 variable (F : LieFiltration (σ → ℕ) R L)
 
 /-- To compute the strict upper layer it suffices to increment one coordinate by one. -/
 theorem strictUpperLayer_eq_iSup_single [DecidableEq σ] (a : σ → ℕ) :
     F.strictUpperLayer a = ⨆ i, F.layer (a + Pi.single i 1) := by
-  rw [strictUpperLayer_eq_iSup]
-  refine le_antisymm (iSup₂_le fun b hb ↦ ?_) (iSup_le fun i ↦ ?_)
-  · obtain ⟨hab, i, hi⟩ := Pi.lt_def.mp hb
+  refine le_antisymm ?_ (iSup_le fun i ↦ ?_)
+  · rw [strictUpperLayer_eq_iSup]
+    refine iSup₂_le fun b hb ↦ ?_
+    obtain ⟨hab, i, hi⟩ := Pi.lt_def.mp hb
     exact le_iSup_of_le i (F.antitone
       (add_le_of_le_tsub_left_of_le hab (Pi.single_le_iff.2 (Nat.sub_pos_of_lt hi))))
   · exact F.layer_le_strictUpperLayer (lt_add_of_pos_right a (Pi.single_pos.2 Nat.one_pos))
@@ -218,7 +107,9 @@ def ofWeightedDegree (c : σ → ℕ) : LieFiltration (σ → ℕ) R L :=
 
 /-- Layer formula for the pullback along a weighted sum. -/
 @[simp] theorem ofWeightedDegree_layer (c a : σ → ℕ) :
-    (G.ofWeightedDegree c).layer a = G.layer (∑ i, c i * a i) := (rfl)
+    (G.ofWeightedDegree c).layer a = G.layer (∑ i, c i * a i) :=
+  G.comapIndex_layer (dotProductBilin ℕ ℕ c).toAddHom
+    (fun _ _ h ↦ dotProduct_le_dotProduct_of_nonneg_left h zero_le) a
 
 /-- The pullback is supported on the downset of weighted degrees at most `s` if
 the original filtration vanishes at `s + 1`. -/
@@ -232,6 +123,7 @@ with both filtrations compared layer by layer. -/
 theorem weightedDegree_le_iff (c : σ → ℕ) :
     (∀ n, (F.weightedDegree c).layer n ≤ G.layer n) ↔
       ∀ a, F.layer a ≤ (G.ofWeightedDegree c).layer a := by
+  simp only [ofWeightedDegree_layer]
   exact F.mapIndex_le_iff (dotProductBilin ℕ ℕ c).toAddHom G
 
 end TauCeti.LieFiltration
