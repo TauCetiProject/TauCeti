@@ -14,6 +14,7 @@ public import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Topology of adelic vector spaces
@@ -36,7 +37,9 @@ space. This file collects topological facts about `V_𝔸 = 𝔸 ⊗[K] V` with 
   corresponding facts for `K ⊆ 𝔸` (`TauCeti.GlobalNumberFields.finite_setOf_comp_mem_of_isCompact`,
   `TauCeti.GlobalNumberFields.exists_isCompact_forall_exists_sub_algebraMap_mem`). The discreteness
   is proved for any `𝔸`-module that is a base change of `V`
-  (`TauCeti.GlobalNumberFields.finite_setOf_apply_mem_of_isCompact`).
+  (`TauCeti.GlobalNumberFields.finite_setOf_apply_mem_of_isCompact`);
+* if `V = D` is a `K`-algebra, then `Dˣ` is discrete in the units of its base change to `𝔸`
+  (`TauCeti.GlobalNumberFields.discreteTopology_range_unitsMap`).
 
 The topology on `V_𝔸` is any topology with `[IsModuleTopology 𝔸 (𝔸 ⊗[K] V)]`, as in
 `TauCeti.GlobalNumberFields.adeleBaseChangeEquiv`.
@@ -111,5 +114,21 @@ theorem exists_isCompact_forall_exists_sub_one_tmul_mem :
   choose ξ hξ using fun i ↦ hDK ((b.baseChange 𝔸[K]).equivFun y i)
   refine ⟨b.equivFun.symm ξ, fun i _ ↦ ?_⟩
   simpa [e, Basis.baseChange_repr_one_tmul, Finsupp.single_apply] using hξ i
+
+/-- If `A` is the base change to the adeles of a finite-dimensional `K`-algebra `D`, then the units
+of `D` form a discrete subgroup of `Aˣ`. -/
+theorem discreteTopology_range_unitsMap {D A : Type*} [Ring D] [Algebra K D] [FiniteDimensional K D]
+    [Ring A] [Algebra 𝔸[K] A] [Algebra K A] [IsScalarTower K 𝔸[K] A] [TopologicalSpace A]
+    [IsModuleTopology 𝔸[K] A] {f : D →ₐ[K] A} (hf : IsBaseChange 𝔸[K] f.toLinearMap) :
+    DiscreteTopology (Units.map (f : D →* A)).range := by
+  let b := hf.basis (Module.finBasis K D)
+  have : Module.Finite 𝔸[K] A := .of_basis b
+  have := IsModuleTopology.isTopologicalRing 𝔸[K] A
+  have := ModuleTopology.t2Space b
+  have := ModuleTopology.locallyCompactSpace b
+  obtain ⟨U, hU, hU1⟩ := exists_compact_mem_nhds (1 : Aˣ)
+  exact (Units.map (f : D →* A)).discreteTopology_range_of_finite_preimage hU1
+    (((finite_setOf_apply_mem_of_isCompact hf (hU.image Units.continuous_val)).preimage
+      Units.val_injective.injOn).subset fun ξ hξ ↦ ⟨_, hξ, rfl⟩)
 
 end TauCeti.GlobalNumberFields

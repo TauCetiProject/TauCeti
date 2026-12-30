@@ -9,12 +9,10 @@ public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.RingTheory.Norm.Units
-import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
 import TauCeti.RingTheory.NormTrace.Evaluation
 import TauCeti.Topology.Algebra.Algebra.Norm.Basic
-import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeftMulMatrix
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
@@ -30,7 +28,9 @@ positive reals.
 The algebras of interest are the adelic points `A = D(𝔸)` of a finite-dimensional `K`-algebra `D`.
 Rather than fixing the model `𝔸[K] ⊗[K] D`, the statements take a homomorphism `f : D → A` which
 makes `A` the base change of `D`. This includes a quaternion algebra over `𝔸[K]` with parameters
-in `K`. Then `Dˣ` is a discrete subgroup of `Aˣ`, and the product formula places it in `A¹`.
+in `K`. Then `Dˣ` is a discrete subgroup of `Aˣ`
+(`TauCeti.GlobalNumberFields.discreteTopology_range_unitsMap`), and the product formula places it in
+`A¹`.
 
 For a central simple algebra `D` of degree `d`, the algebra norm is the `d`-th power of the reduced
 norm, so `A¹` is also the group of units whose reduced norm has idele norm `1`.
@@ -48,7 +48,6 @@ norm, so `A¹` is also the group of units whose reduced norm has idele norm `1`.
 * `TauCeti.GlobalNumberFields.isCompact_setOf_mem_and_le_ideleNorm_normUnits`: the units in a
   compact subset of `A` whose norm is bounded below form a compact subset of `Aˣ`.
 * `TauCeti.GlobalNumberFields.unitsMap_mem_normOneUnits`: the product formula, `Dˣ ≤ A¹`.
-* `TauCeti.GlobalNumberFields.discreteTopology_range_unitsMap`: `Dˣ` is discrete in `Aˣ`.
 
 ## References
 
@@ -182,22 +181,6 @@ theorem unitsMap_mem_normOneUnits (hf : IsBaseChange 𝔸[K] f.toLinearMap) (ξ 
   exact (b.map_norm_eq_norm (hf.basis b) (algebraMap K 𝔸[K]) f.toRingHom
     (fun r ↦ (f.commutes r).trans (IsScalarTower.algebraMap_apply K 𝔸[K] A r))
     (hf.basis_apply b) (ξ : D)).symm
-
-variable [FiniteDimensional K D] [TopologicalSpace A] [IsModuleTopology 𝔸[K] A]
-
-/-- If `A` is the base change to the adeles of a finite-dimensional `K`-algebra `D`, then the units
-of `D` form a discrete subgroup of `Aˣ`. -/
-theorem discreteTopology_range_unitsMap (hf : IsBaseChange 𝔸[K] f.toLinearMap) :
-    DiscreteTopology (Units.map (f : D →* A)).range := by
-  let b := hf.basis (finBasis K D)
-  have : Module.Finite 𝔸[K] A := .of_basis b
-  have := IsModuleTopology.isTopologicalRing 𝔸[K] A
-  have := ModuleTopology.t2Space b
-  have := ModuleTopology.locallyCompactSpace b
-  obtain ⟨U, hU, hU1⟩ := exists_compact_mem_nhds (1 : Aˣ)
-  exact (Units.map (f : D →* A)).discreteTopology_range_of_finite_preimage hU1
-    (((finite_setOf_apply_mem_of_isCompact hf (hU.image Units.continuous_val)).preimage
-      Units.val_injective.injOn).subset fun ξ hξ ↦ ⟨_, hξ, rfl⟩)
 
 end RationalPoints
 

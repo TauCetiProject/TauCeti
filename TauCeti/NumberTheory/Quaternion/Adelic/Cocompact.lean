@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Quaternion.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Algebra
 public import TauCeti.NumberTheory.Quaternion.Adelic.Character
 import TauCeti.Algebra.Quaternion.MulMatrix
+import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Basic
 import TauCeti.NumberTheory.NumberField.Global.DivisionAlgebra.Cocompact
 
 /-!
