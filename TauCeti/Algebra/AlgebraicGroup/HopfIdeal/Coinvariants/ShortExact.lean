@@ -22,8 +22,9 @@ and `isShortExact_mkQuotient_kernelHopfIdeal`, without using fppf sheaves.
 The projection `G → G/N` is a torsor under `N`: the canonical map
 `H ⊗[H^{co H/I}] H → H ⊗ H/I`, the coordinate map of `G × N → G ×_{G/N} G`, `(g, n) ↦ (g, g n)`,
 is bijective (`TauCeti.HopfIdeal.IsNormal.canonicalMap_bijective`).
-When the subgroup is finite and central, the quotient projection is a central isogeny, over any
-base ring (`isCentralIsogeny_coinvariantsι_of_finite`).
+When the subgroup is finite and central, the quotient projection is a central isogeny. More
+generally, this holds over any commutative base ring if `G` is flat and the subgroup is central and
+finite locally free (`isCentralIsogeny_coinvariantsι_of_finite`).
 
 ## References
 

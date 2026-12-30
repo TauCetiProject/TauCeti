@@ -243,7 +243,7 @@ theorem kernelFppfQuotientIso_hom (f : H ⟶ K)
 kernel of `f`: if the comparison `kernelFppfQuotientHom f` is an isomorphism, then the fppf
 quotient of `Spec K` by the subgroup is represented by `Spec H`. -/
 noncomputable def _root_.CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq (f : H ⟶ K)
-    (hf : IsIso (kernelFppfQuotientHom f)) {I : HopfIdeal R K} (hI : I.IsNormal)
+    [IsIso (kernelFppfQuotientHom f)] {I : HopfIdeal R K} (hI : I.IsNormal)
     (h : kernelHopfIdeal f = I) :
     fppfQuotientSheaf K I hI ≅ pointsFppfGroupObject H :=
   eqToIso (by simp only [h]) ≪≫ asIso (kernelFppfQuotientHom f)
@@ -252,9 +252,9 @@ noncomputable def _root_.CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq (f : H ⟶
 of fppf points induced by `f`. -/
 @[reassoc (attr := simp)]
 theorem _root_.CommHopfAlgCat.Hom.fppfQuotientProjection_comp_fppfQuotientIsoOfKernelEq_hom
-    (f : H ⟶ K) (hf : IsIso (kernelFppfQuotientHom f)) {I : HopfIdeal R K} (hI : I.IsNormal)
+    (f : H ⟶ K) [IsIso (kernelFppfQuotientHom f)] {I : HopfIdeal R K} (hI : I.IsNormal)
     (h : kernelHopfIdeal f = I) :
-    fppfQuotientProjection K I hI ≫ (f.fppfQuotientIsoOfKernelEq hf hI h).hom =
+    fppfQuotientProjection K I hI ≫ (f.fppfQuotientIsoOfKernelEq hI h).hom =
       pointsFppfGroupObjectMap f := by
   subst h
   simp [_root_.CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq,

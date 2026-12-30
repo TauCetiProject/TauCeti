@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.Algebra.Coalgebra.Primitive.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Scalar extension of characters of a split bialgebra
@@ -116,9 +117,9 @@ theorem _root_.Bialgebra.IsPrimitiveElem.one_tmul_eq_zero_of_groupLikeSetSpan_eq
     (F : Type*) [Field F] [Algebra R F] : (1 : F) ⊗ₜ[R] a = 0 := by
   have hF : Subcoalgebra.groupLikeSetSpan (R := F) (C := F ⊗[R] A) Set.univ = ⊤ := by
     rw [Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top] at h ⊢
-    rw [eq_top_iff, ← Submodule.baseChange_top, ← h, Submodule.baseChange_span, Submodule.span_le]
-    rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩
-    exact Submodule.subset_span ⟨groupLikeBaseChange g, by simp⟩
+    rw [eq_top_iff, ← span_one_tmul_eq_top (A := F) h]
+    exact Submodule.span_mono (Set.range_subset_iff.mpr fun g ↦
+      ⟨groupLikeBaseChange g, val_groupLikeBaseChange g⟩)
   let := Module.addCommMonoidToAddCommGroup F (M := F ⊗[R] A)
   exact Subcoalgebra.eq_zero_of_groupLikeSetSpan_eq_top_of_comul_eq_tmul_add_tmul hF
     (g := 1) (by simp [Algebra.TensorProduct.one_def])

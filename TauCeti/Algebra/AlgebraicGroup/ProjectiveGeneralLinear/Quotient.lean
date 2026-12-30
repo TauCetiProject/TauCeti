@@ -143,7 +143,7 @@ variable (k : Type u) [Field k]
 def centerQuotientFppfIso :
     CommHopfAlgCat.centerQuotientFppfSheaf (GeneralLinear.coordinateHopfAlgebra k n) ≅
       CommHopfAlgCat.pointsFppfGroupObject (coordinateHopfAlgebra n k) :=
-  (conjugationMap n k).fppfQuotientIsoOfKernelEq inferInstance _
+  (conjugationMap n k).fppfQuotientIsoOfKernelEq _
     (kernelHopfIdeal_conjugationMap n k)
 
 /-- Under `centerQuotientFppfIso`, the projection `GLₙ → GLₙ / Z(GLₙ)` is the conjugation

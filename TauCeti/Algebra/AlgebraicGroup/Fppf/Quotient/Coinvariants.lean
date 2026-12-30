@@ -58,9 +58,9 @@ is represented by its coinvariant Hopf algebra. Neither the group nor the subgro
 reduced. -/
 def coinvariantsFppfQuotientIso (hI : I.IsNormal) :
     fppfQuotientSheaf H I hI ≅ pointsFppfGroupObject (coinvariants hI) :=
-  (coinvariantsι hI).fppfQuotientIsoOfKernelEq (isIso_kernelFppfQuotientHom _
-    (faithfullyFlat_coinvariantsι hI) (finitePresentation_coinvariantsι hI)) hI
-    (kernelHopfIdeal_coinvariantsι hI)
+  haveI := isIso_kernelFppfQuotientHom (coinvariantsι hI) (faithfullyFlat_coinvariantsι hI)
+    (finitePresentation_coinvariantsι hI)
+  (coinvariantsι hI).fppfQuotientIsoOfKernelEq hI (kernelHopfIdeal_coinvariantsι hI)
 
 /-- The representing isomorphism carries the fppf quotient projection to the affine
 group morphism defined by the inclusion of coinvariants. -/
@@ -81,17 +81,18 @@ variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R} [Module.Fla
 represented by its coinvariant Hopf algebra, over any commutative ring. -/
 def coinvariantsFppfQuotientIsoOfFinite (hI : I.IsNormal) :
     fppfQuotientSheaf H I hI ≅ pointsFppfGroupObject (coinvariants hI) :=
-  (coinvariantsι hI).fppfQuotientIsoOfKernelEq (isIso_kernelFppfQuotientHom _
-    (faithfullyFlat_coinvariantsι_of_finite hI) (finitePresentation_coinvariantsι_of_finite hI)) hI
-    (kernelHopfIdeal_coinvariantsι_of_finite hI)
+  haveI := isIso_kernelFppfQuotientHom (coinvariantsι hI)
+    (faithfullyFlat_coinvariantsι_of_finite hI) (finitePresentation_coinvariantsι_of_finite hI)
+  (coinvariantsι hI).fppfQuotientIsoOfKernelEq hI (kernelHopfIdeal_coinvariantsι_of_finite hI)
 
 /-- The representing isomorphism `coinvariantsFppfQuotientIsoOfFinite` carries the fppf quotient
 projection to the affine group morphism defined by the inclusion of coinvariants. -/
 @[reassoc (attr := simp)]
 theorem fppfQuotientProjection_comp_coinvariantsFppfQuotientIsoOfFinite_hom (hI : I.IsNormal) :
     fppfQuotientProjection H I hI ≫ (coinvariantsFppfQuotientIsoOfFinite hI).hom =
-      pointsFppfGroupObjectMap (coinvariantsι hI) :=
-  _root_.CommHopfAlgCat.Hom.fppfQuotientProjection_comp_fppfQuotientIsoOfKernelEq_hom ..
+      pointsFppfGroupObjectMap (coinvariantsι hI) := by
+  rw [coinvariantsFppfQuotientIsoOfFinite,
+    _root_.CommHopfAlgCat.Hom.fppfQuotientProjection_comp_fppfQuotientIsoOfKernelEq_hom]
 
 end Finite
 

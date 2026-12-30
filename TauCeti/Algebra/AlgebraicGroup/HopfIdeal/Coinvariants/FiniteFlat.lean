@@ -47,8 +47,8 @@ closed immersion.
 ## Main declarations
 
 * `TauCeti.HopfIdeal.faithfullyFlat_coinvariants_of_finite`,
-  `TauCeti.HopfIdeal.moduleFinite_coinvariants`,
-  `TauCeti.HopfIdeal.moduleProjective_coinvariants`: the module `H` over the invariants.
+  `TauCeti.HopfIdeal.moduleFinite_over_coinvariants`,
+  `TauCeti.HopfIdeal.moduleProjective_over_coinvariants`: the module `H` over the invariants.
 * `TauCeti.HopfIdeal.canonicalMap_bijective_of_finite`: `G → G ⧸ N` is a torsor under `N`.
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_of_finite`: the kernel of `G → G ⧸ N` is
   `N`.
@@ -105,7 +105,7 @@ theorem canonicalMap_bijective_of_finite : Function.Bijective I.canonicalMap := 
   exact h _ I.coinvariants_corestrict_regular.symm _
 
 /-- `G` is finite over `G ⧸ N` when `N` is finite locally free. -/
-instance moduleFinite_coinvariants : Module.Finite I.coinvariants H := by
+instance moduleFinite_over_coinvariants : Module.Finite I.coinvariants H := by
   let := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
   refine ComoduleAlgebra.finite_of_bijective_galoisMap I.algebraMap_mem_coinvariants_corestrict ?_
   rw [I.galoisMap_corestrict_eq_canonicalMap]
@@ -121,7 +121,7 @@ instance finitePresentation_over_coinvariants : Algebra.FinitePresentation I.coi
   exact I.canonicalMap_bijective_of_finite
 
 /-- `G` is finite locally free over `G ⧸ N` when `N` is finite locally free. -/
-instance moduleProjective_coinvariants : Module.Projective I.coinvariants H := by
+instance moduleProjective_over_coinvariants : Module.Projective I.coinvariants H := by
   have := Module.FinitePresentation.of_finite_of_finitePresentation I.coinvariants H
   exact Module.Flat.projective_of_finitePresentation
 

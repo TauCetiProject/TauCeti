@@ -113,8 +113,11 @@ theorem finite_quotient_of_weightCharacter_coordinateRoot_mem
     {S : Subgroup (Multiplicative (Fin t.rank →₀ ℤ))}
     (hS : ∀ i, SplitTorus.weightCharacter (D.coordinateRoot (t.simpleIndex ht i)) ∈ S) :
     Finite (Multiplicative (Fin t.rank →₀ ℤ) ⧸ S) := by
-  let N : Submodule ℤ (Fin t.rank →₀ ℤ) := AddSubgroup.toIntSubmodule (Subgroup.toAddSubgroup' S)
-  have hN {m : Fin t.rank →₀ ℤ} : m ∈ N ↔ Multiplicative.ofAdd m ∈ S := Iff.rfl
+  let A : AddSubgroup (Fin t.rank →₀ ℤ) := Subgroup.toAddSubgroup' S
+  let N : Submodule ℤ (Fin t.rank →₀ ℤ) := A.toIntSubmodule
+  have hN {m : Fin t.rank →₀ ℤ} : m ∈ N ↔ Multiplicative.ofAdd m ∈ S := by
+    rw [← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe,
+      Subgroup.mem_toAddSubgroup']
   let v (i : Fin t.rank) : N :=
     ⟨Finsupp.equivFunOnFinite.symm (D.coordinateRoot (t.simpleIndex ht i)), by
       simpa [hN, SplitTorus.weightCharacter_def] using hS i⟩
@@ -127,10 +130,13 @@ theorem finite_quotient_of_weightCharacter_coordinateRoot_mem
   have : Finite ((Fin t.rank →₀ ℤ) ⧸ N) :=
     Submodule.finiteQuotientOfFreeOfRankEq N <| le_antisymm N.finrank_le <| by
       simpa using hv.fintype_card_le_finrank
-  have : N.toAddSubgroup.FiniteIndex :=
+  have hA : A.FiniteIndex := by
+    -- The quotient by a submodule is defined as the quotient by its additive subgroup.
     have : Finite ((Fin t.rank →₀ ℤ) ⧸ N.toAddSubgroup) := ‹_›
-    AddSubgroup.finiteIndex_of_finite_quotient
-  have : S.FiniteIndex := (AddSubgroup.finiteIndex_toSubgroup_iff N.toAddSubgroup).mpr this
+    rw [← AddSubgroup.toIntSubmodule_toAddSubgroup A]
+    exact AddSubgroup.finiteIndex_of_finite_quotient
+  have : S.FiniteIndex := by
+    rwa [← AddSubgroup.finiteIndex_toSubgroup_iff, AddSubgroup.toSubgroup.apply_symm_apply] at hA
   infer_instance
 
 variable (A : Type*) [CommRing A]

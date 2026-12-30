@@ -129,7 +129,6 @@ theorem mem_range_of_isNormal_latticeKernel [Nontrivial R] {x : H →ₐc[R] Sym
   let y : Multiplicative A →* HopfAlgebra.points (R := R) (H := H) A :=
     x.mapDomain.comp AdditiveGroup.gaPointsMulEquiv.symm.toMonoidHom
   have hz : z ∈ N := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H _ A z).mpr fun g hg ↦ by
-    rw [mem_latticeKernel, latticeKernelMap_def] at hg
     simpa [z, mapDomain_apply] using hg
   have hzy : z * y (.ofAdd 1) = y (.ofAdd a) * z := by
     have := hx.mapDomain_mul_mapDomain
@@ -195,7 +194,7 @@ private theorem existsUnique_comp_mapDomainBialgHom_eq (hI : (π.latticeKernel h
     kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker R p (QuotientGroup.mk' p.range)
       (QuotientGroup.mk'_surjective _) (QuotientGroup.ker_mk' _).symm, HopfIdeal.map_le_iff]
   intro h hh
-  rw [mem_latticeKernel, latticeKernelMap_def] at hh
+  rw [mem_latticeKernel, latticeKernelMap_apply] at hh
   exact (HopfIdeal.mem_kerOfSurjective _ _).mpr hh
 
 /-- The coordinate map of the homomorphism `D(Y) → G ⧸ D(X ⧸ p(Y))` whose composite with

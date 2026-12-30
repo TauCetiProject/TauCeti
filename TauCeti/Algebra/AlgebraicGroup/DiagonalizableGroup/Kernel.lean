@@ -159,6 +159,12 @@ theorem latticeKernelMap_def :
       (MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range)).comp π :=
   (rfl)
 
+@[simp]
+theorem latticeKernelMap_apply (h : H) :
+    π.latticeKernelMap p h =
+      MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range) (π h) := by
+  rw [latticeKernelMap_def, BialgHom.comp_apply]
+
 include hπ in
 /-- `D(X ⧸ p(Y)) → G` is a closed immersion when `D(X) → G` is. -/
 theorem latticeKernelMap_surjective : Function.Surjective (π.latticeKernelMap p) :=
@@ -183,7 +189,7 @@ theorem mem_latticeKernel {h : H} : h ∈ π.latticeKernel hπ p ↔ π.latticeK
 theorem kerOfSurjective_le_latticeKernel :
     HopfIdeal.kerOfSurjective π hπ ≤ π.latticeKernel hπ p := fun h hh ↦ by
   rw [HopfIdeal.mem_kerOfSurjective] at hh
-  rw [mem_latticeKernel, latticeKernelMap_def, BialgHom.comp_apply, hh, map_zero]
+  rw [mem_latticeKernel, latticeKernelMap_apply, hh, map_zero]
 
 /-- The functions on `D(X ⧸ p(Y))` are spanned by its characters. -/
 theorem groupLikeSetSpan_quotient_latticeKernel_eq_top :
