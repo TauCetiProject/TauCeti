@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.Sphere.Basic
 import TauCeti.Analysis.ODE.Gronwall.Forcing
 import TauCeti.Analysis.RCLike.Involution
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
@@ -187,11 +188,9 @@ private theorem radial_deriv_le_of_max {a M t : ℝ} (ha : 0 ≤ a) (ht : 0 < t)
   have hs : 0 ≤ RCLike.re (conj (u σ) * ∑ i, ∑ j, (u σ - u (σ * swap i j))) := by
     simp only [Finset.mul_sum, map_sum]
     refine Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦ ?_
-    rw [mul_sub, map_sub, sub_nonneg, RCLike.conj_mul, ← RCLike.ofReal_pow,
-      RCLike.ofReal_re, sq]
-    refine (RCLike.re_le_norm _).trans ?_
-    rw [norm_mul, RCLike.norm_conj]
-    exact mul_le_mul_of_nonneg_left (hmax _) (norm_nonneg _)
+    have hout := inner_sub_self_nonneg_of_norm_le (hmax (σ * swap i j))
+    rw [real_inner_comm, real_inner_eq_re_inner 𝕜, RCLike.inner_apply'] at hout
+    exact hout
   have he : (t : 𝕜) * (2 * (conj (u σ) * v)) =
       (t : 𝕜) * (2 * (w * (conj (u σ) * u σ))) -
         (a : 𝕜) * (conj (u σ) * ∑ i, ∑ j, (u σ - u (σ * swap i j))) := by
@@ -207,11 +206,11 @@ private theorem radial_deriv_le_of_max {a M t : ℝ} (ha : 0 ≤ a) (ht : 0 < t)
 
 /-- For nonnegative real multiplicity, the growth bound for a joint Dunkl eigenfunction
 has constant one. Along each ray to a permutation of `x`, continuity suffices at the
-origin and the equations are required only at positive times. -/
+two endpoints. Differentiability and the equations are required only in the interior. -/
 theorem norm_le_exp_mul_of_dunklFun_eq {a M : ℝ} (ha : 0 ≤ a)
     (hcont : ∀ σ : Perm ι, ContinuousOn (fun s : ℝ ↦ f (s • (x ∘ σ))) (Icc 0 1))
-    (hf : ∀ t ∈ Ioc (0 : ℝ) 1, ∀ σ : Perm ι, DifferentiableAt 𝕜 f (t • (x ∘ σ)))
-    (h : ∀ t ∈ Ioc (0 : ℝ) 1, ∀ (σ : Perm ι) i,
+    (hf : ∀ t ∈ Ioo (0 : ℝ) 1, ∀ σ : Perm ι, DifferentiableAt 𝕜 f (t • (x ∘ σ)))
+    (h : ∀ t ∈ Ioo (0 : ℝ) 1, ∀ (σ : Perm ι) i,
       dunklFun (a : 𝕜) i f (t • (x ∘ σ)) = z i * f (t • (x ∘ σ)))
     (hM : ∀ σ : Perm ι, RCLike.re (∑ i, z i * x (σ i)) ≤ M) :
     ‖f x‖ ≤ Real.exp M * ‖f 0‖ := by
@@ -226,24 +225,29 @@ theorem norm_le_exp_mul_of_dunklFun_eq {a M : ℝ} (ha : 0 ≤ a)
   have hc (σ : Perm ι) : ContinuousOn (g σ) (Icc 0 1) :=
     (((hcont σ).norm.pow 2).div (by fun_prop) (fun _ _ ↦ (Real.exp_pos _).ne')).sub
       (by fun_prop)
-  choose r hr hmr using fun σ ↦ isCompact_Icc.exists_isMaxOn (nonempty_Icc.mpr zero_le_one) (hc σ)
+  have h01 : g 1 0 < g 1 1 := by
+    simp [g]
+    linarith
+  obtain ⟨y, hy, hy'⟩ := exists_between h01
+  obtain ⟨c, hc', rfl⟩ := intermediate_value_Ioo zero_le_one (hc 1) ⟨hy, hy'⟩
+  choose r hr hmr using fun σ ↦ isCompact_Icc.exists_isMaxOn (nonempty_Icc.mpr hc'.1.le)
+    ((hc σ).mono (Icc_subset_Icc_right hc'.2.le))
   obtain ⟨σ, hσ⟩ := Finite.exists_max fun τ ↦ g τ (r τ)
-  have hmax (τ) {s} (hs : s ∈ Icc (0 : ℝ) 1) : g τ s ≤ g σ (r σ) :=
+  have hmax (τ) {s} (hs : s ∈ Icc (0 : ℝ) c) : g τ s ≤ g σ (r σ) :=
     (hmr τ hs).trans (hσ τ)
   have ht : 0 < r σ := by
     refine (hr σ).1.lt_of_ne fun he ↦ ?_
-    have hb := hmax 1 (right_mem_Icc.mpr zero_le_one)
+    have hb := hy.trans_le (hmax 1 (right_mem_Icc.mpr hc'.1.le))
     simp [← he, g] at hb
-    linarith
   have hu (τ : Perm ι) : ‖f (r σ • (x ∘ τ))‖ ≤ ‖f (r σ • (x ∘ σ))‖ := by
     have hb := (sub_le_sub_iff_right _).mp (hmax τ (hr σ))
     exact le_of_sq_le_sq ((div_le_div_iff_of_pos_right (Real.exp_pos _)).mp hb) (norm_nonneg _)
-  have hr' : r σ ∈ Ioc (0 : ℝ) 1 := ⟨ht, (hr σ).2⟩
+  have hr' : r σ ∈ Ioo (0 : ℝ) 1 := ⟨ht, (hr σ).2.trans_lt hc'.2⟩
   obtain ⟨d, hd, hle⟩ := radial_deriv_le_of_max ha ht (hf _ hr' σ) (h _ hr' σ) (hM σ) hu
   have he := Real.hasDerivAt_exp_mul (2 * M) (r σ)
   have hg := (hd.div he (Real.exp_pos _).ne').sub (hasDerivAt_const_mul ε)
   have hleft : IsLocalMaxOn (g σ) (Iic (r σ)) (r σ) :=
-    Filter.mem_of_superset (Icc_mem_nhdsLE_of_mem hr') fun _ hs ↦ hmax σ hs
+    Filter.mem_of_superset (Icc_mem_nhdsLE_of_mem ⟨ht, (hr σ).2⟩) fun _ hs ↦ hmax σ hs
   have hn := hleft.hasDerivWithinAt_Iic_nonneg hg.hasDerivWithinAt
   exact (not_lt_of_ge hn) (sub_neg.mpr (lt_of_le_of_lt (div_nonpos_of_nonpos_of_nonneg
     (by nlinarith only [mul_le_mul_of_nonneg_right hle (Real.exp_pos (2 * M * r σ)).le])
