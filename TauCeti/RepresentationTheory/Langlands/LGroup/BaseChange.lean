@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.BaseChange
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
+import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
+import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.ScalarExtension
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.BaseChange
 
 /-!
@@ -39,10 +41,9 @@ Let `k` and `K` be fields, `K` perfect, and `G` of finite type.
 
 * `TauCeti.Langlands.LGroup.isSemisimple_baseChangeMulEquiv_iff`: semisimplicity of an element does
   not depend on whether it is considered in the L-group of `G` or of `G_K`.
-* `TauCeti.Langlands.LGroup.IsSemisimple.baseChange`: base change preserves semisimple elements, if
-  `k` is perfect too.
-* `TauCeti.Langlands.LGroup.isSemisimple_baseChange_iff`: base change along an isomorphism of fields
-  preserves and detects semisimple elements.
+* `TauCeti.Langlands.LGroup.IsSemisimple.baseChange` and
+  `TauCeti.Langlands.LGroup.isSemisimple_baseChange_iff`: base change preserves and detects
+  semisimple elements, if `k` is perfect too.
 -/
 
 public section
@@ -272,17 +273,19 @@ theorem IsSemisimple.baseChange [PerfectField k] {x : LGroup σ k} (hx : IsSemis
     IsSemisimple (LGroup.baseChange σ K x) :=
   isSemisimple_baseChangeMulEquiv_iff.mpr (hx.mapValue (Algebra.ofId k K))
 
-omit [PerfectField K] in
-/-- **Base change along an isomorphism of fields `k → K` preserves and detects semisimple elements**
-of the L-group, if `G` is of finite type and `k` is perfect. -/
-theorem isSemisimple_baseChange_iff [PerfectField k] (hK : Function.Bijective (algebraMap k K))
-    {x : LGroup σ k} : IsSemisimple (LGroup.baseChange σ K x) ↔ IsSemisimple x := by
-  have : PerfectField K := .of_ringEquiv (RingEquiv.ofBijective (algebraMap k K) hK)
+/-- **Base change preserves and detects semisimple elements** of the L-group, if `G` is of finite
+type and the fields `k` and `K` are perfect. -/
+@[simp]
+theorem isSemisimple_baseChange_iff [PerfectField k] {x : LGroup σ k} :
+    IsSemisimple (LGroup.baseChange σ K x) ↔ IsSemisimple x := by
   refine ⟨fun hx ↦ ?_, .baseChange⟩
-  rw [← (baseChangeMulEquivOfBijective σ K hK).symm_apply_apply x,
-    baseChangeMulEquivOfBijective_apply, baseChangeMulEquivOfBijective_symm_apply]
-  refine (isSemisimple_baseChangeMulEquiv_iff.mp ?_).mapValue _
-  rwa [MulEquiv.apply_symm_apply]
+  rw [baseChange_apply, isSemisimple_baseChangeMulEquiv_iff, isSemisimple_def, toFiniteForm_apply,
+    mapValue_left, mapValue_right,
+    ← ConstantGroup.mapValue_semidirectPoint σ.range.subtype _ ⟨x.left, _⟩,
+    ← toFiniteForm_apply σ.subtype_comp_rangeRestrict,
+    isSemisimplePoint_iff_semisimplePart_eq_self, Point.semisimplePart_mapValue] at hx
+  exact (isSemisimple_iff_semisimplePart_eq_self x).mpr
+    (AlgHom.mapValue_injective (algebraMap k K).injective hx)
 
 end Field
 
