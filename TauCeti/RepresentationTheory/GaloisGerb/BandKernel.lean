@@ -13,7 +13,7 @@ import Mathlib.Algebra.Module.Torsion.Free
 # The kernel of the band action
 
 The occurring weights detect whether a band element acts trivially.
-Consider representations over varying fields with a common multiset of weights.
+Suppose the set of occurring weights is constant outside finitely many places.
 If each occurring weight kills the given family of band elements outside its own
 finite exceptional set of places, one finite exceptional set suffices for all
 vectors and all elements of the family.
@@ -55,23 +55,22 @@ end
 
 variable {X : Type*} [AddCommGroup X] [DecidableEq X]
 
-/-- For representations with a common multiset of weights, eventual triviality of a
-family of band actions can be tested one weight at a time. -/
+/-- If the set of occurring weights eventually stabilizes, eventual triviality of a
+family of band actions can be tested one weight at a time. Multiplicities may vary. -/
 theorem eventually_forall_inl_smul_eq_self_iff {ι : Type*} {l : Filter ι} {A : ι → Type*}
     {F K E : ι → Type*} [∀ i, Field (F i)] [∀ i, Field (K i)] [∀ i, Algebra (F i) (K i)]
     [∀ i, Group (E i)]
     {S : ∀ i, GroupExtension (Multiplicative X →* (K i)ˣ) (E i) (K i ≃ₐ[F i] K i)}
     {rho : ∀ i, Representation ℤ (K i ≃ₐ[F i] K i) X}
-    (V : ∀ i, GerbRep (S i) (rho i)) {w : Multiset X} (hw : ∀ i, (V i).weights = w)
+    (V : ∀ i, GerbRep (S i) (rho i)) {w : Finset X} (hw : ∀ᶠ i in l, (V i).weights.toFinset = w)
     (d : ∀ i, A i → Multiplicative X →* (K i)ˣ) :
     (∀ᶠ i in l, ∀ a, ∀ v : (V i).toEquivariant, (S i).inl (d i a) • v = v) ↔
       ∀ x ∈ w, ∀ᶠ i in l, ∀ a, d i a (.ofAdd x) = 1 := by
-  simp only [forall_inl_smul_eq_self_iff, hw]
-  have h := eventually_all_finset (l := l) w.toFinset
-    (p := fun x i ↦ ∀ a, d i a (.ofAdd x) = 1)
-  simp only [Multiset.mem_toFinset] at h
-  rw [← h]
-  exact eventually_congr (Eventually.of_forall fun i ↦
-    ⟨fun f x hx a ↦ f a x hx, fun f a x hx ↦ f x hx a⟩)
+  rw [← eventually_all_finset w (p := fun x i ↦ ∀ a, d i a (.ofAdd x) = 1)]
+  apply eventually_congr
+  filter_upwards [hw] with i hi
+  rw [← hi]
+  simp only [forall_inl_smul_eq_self_iff, Multiset.mem_toFinset]
+  exact ⟨fun f x hx a ↦ f a x hx, fun f a x hx ↦ f x hx a⟩
 
 end GroupExtension.GerbRep
