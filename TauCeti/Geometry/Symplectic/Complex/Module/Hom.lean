@@ -52,8 +52,9 @@ real-linear equivalences from scalar-restricted complex modules.
   `ℂ`-linear map `V →ₗ[ℂ] W`.
 * `TauCeti.IsComplexLinearMap.even_finrank_quotient_range`: the cokernel of a complex-linear real
   map has even real dimension.
-* `TauCeti.IsComplexLinearMap.even_index`: a complex-linear real map has even index, twice the
-  index of its `ℂ`-linear packaging.
+* `TauCeti.IsComplexLinearMap.index_eq_two_mul`: the index of a complex-linear real map is twice
+  the index of its `ℂ`-linear packaging.
+* `TauCeti.IsComplexLinearMap.even_index`: a complex-linear real map has even index.
 * `TauCeti.IsComplexLinearMap.toComplexContinuousLinearMap`: a continuous complex-linear real map
   packaged as a continuous `ℂ`-linear map `V →L[ℂ] W`.
 * `TauCeti.AlmostComplexStructure.aeval_apply_comm`: polynomials in a continuous endomorphism
@@ -189,22 +190,31 @@ theorem IsComplexLinearMap.even_finrank_quotient_range {J : AlmostComplexStructu
   -- carries the restricted `Module ℝ W` instance.
   exact hF.toComplexLinearMap.even_finrank_quotient_range_restrictScalars
 
-/-- The index `dim ker - dim coker` of a real map intertwining almost complex structures is even:
-it is twice the index of the map as a `ℂ`-linear map for the structures induced by `J` and `J'`.
-No finiteness is assumed, since an infinite-dimensional kernel or cokernel has `finrank` zero. -/
-theorem IsComplexLinearMap.even_index {J : AlmostComplexStructure V}
+/-- The index `dim ker - dim coker` of a real map intertwining almost complex structures is twice
+the index of the map as a `ℂ`-linear map for the structures induced by `J` and `J'`. No finiteness
+is assumed, since an infinite-dimensional kernel or cokernel has `finrank` zero. -/
+theorem IsComplexLinearMap.index_eq_two_mul {J : AlmostComplexStructure V}
     {J' : AlmostComplexStructure W} {F : V →ₗ[ℝ] W} (hF : IsComplexLinearMap J J' F) :
-    Even F.index := by
+    letI := J.complexModule
+    letI := J'.complexModule
+    F.index = 2 * hF.toComplexLinearMap.index := by
   let := J.complexModule
   let := J'.complexModule
   let := J.complexModule_isScalarTower
   let := J'.complexModule_isScalarTower
   have h := hF.toComplexLinearMap.index_restrictScalars ℝ
-  rw [Complex.finrank_real_complex, Nat.cast_ofNat, two_mul] at h
+  rw [Complex.finrank_real_complex, Nat.cast_ofNat] at h
   -- As in `even_finrank_quotient_range`, `hF.toComplexLinearMap.restrictScalars ℝ` is `F` by
   -- definition, with the real module structures restricted from `J.complexModule` and
   -- `J'.complexModule` equal by definition to the original ones.
-  exact ⟨_, h⟩
+  exact h
+
+/-- The index `dim ker - dim coker` of a real map intertwining almost complex structures is even
+(`IsComplexLinearMap.index_eq_two_mul`). -/
+theorem IsComplexLinearMap.even_index {J : AlmostComplexStructure V}
+    {J' : AlmostComplexStructure W} {F : V →ₗ[ℝ] W} (hF : IsComplexLinearMap J J' F) :
+    Even F.index :=
+  ⟨_, hF.index_eq_two_mul.trans (two_mul _)⟩
 
 /-- Forgetting a `ℂ`-linear map down to the real scalars and repackaging recovers the original
 `ℂ`-linear map. -/
@@ -273,6 +283,24 @@ theorem IsComplexLinearMap.restrictScalars_toComplexContinuousLinearMap [Topolog
   let := J'.complexModule_isScalarTower
   ext
   rfl
+
+/-- The real-linear map underlying a continuous map `F` which intertwines `J` and `J'` is the real
+map underlying the `ℂ`-linear map underlying its packaging
+`IsComplexLinearMap.toComplexContinuousLinearMap`. This is
+`IsComplexLinearMap.restrictScalars_toComplexContinuousLinearMap` for the underlying linear maps. -/
+theorem IsComplexLinearMap.coe_eq_restrictScalars_toComplexContinuousLinearMap [TopologicalSpace V]
+    [TopologicalSpace W] {J : AlmostComplexStructure V} {J' : AlmostComplexStructure W}
+    {F : V →L[ℝ] W} (hF : IsComplexLinearMap J J' (F : V →ₗ[ℝ] W)) :
+    letI := J.complexModule
+    letI := J'.complexModule
+    letI := J.complexModule_isScalarTower
+    letI := J'.complexModule_isScalarTower
+    (F : V →ₗ[ℝ] W) = (hF.toComplexContinuousLinearMap : V →ₗ[ℂ] W).restrictScalars ℝ := by
+  let := J.complexModule
+  let := J'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  rw [← ContinuousLinearMap.coe_restrictScalars, hF.restrictScalars_toComplexContinuousLinearMap]
 
 /-- Forgetting a continuous `ℂ`-linear map down to the real scalars and repackaging recovers the
 original continuous `ℂ`-linear map. -/

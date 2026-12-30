@@ -25,9 +25,10 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 
 On a separated scheme locally of finite type over a field, nefness can be tested
 by asking whether every proper scheme on which the inverse class becomes ample is finite
-over the field. A curve of negative degree is itself a counterexample. This test behaves
-well under extension of the ground field even when a test curve becomes reducible or
-nonreduced.
+over the field. A curve of negative degree is itself a counterexample. In particular a proper
+scheme carrying a class that is both ample and numerically trivial is finite over the field
+(`NumericallyTrivial.isFinite_of_isAmple`). The test behaves well under extension of the
+ground field even when a test curve becomes reducible or nonreduced.
 
 For ascent, spread a proper test scheme, its map to the ambient scheme and ampleness of
 the inverse class out to a finitely generated subalgebra. A nonfinite proper morphism
@@ -87,6 +88,13 @@ theorem IsNef.isFinite_of_isAmple_pullback_inv [IsSeparated x] [LocallyOfFiniteT
   rw [intersectionNumber_pullback, intersectionNumber_inv_of_isIntegral] at hpos
   exact (not_lt_of_ge (ha.intersectionNumber_nonneg_of_isCurveOver (j ≫ g) rfl))
     (neg_pos.mp hpos)
+
+/-- A proper scheme over a field carrying a class that is both numerically trivial and ample is
+finite over the field: a curve in it would have positive degree. -/
+theorem NumericallyTrivial.isFinite_of_isAmple [IsProper x] (ha : NumericallyTrivial k x a)
+    (h : a.IsAmple) : IsFinite x := by
+  refine ha.inv.isNef.isFinite_of_isAmple_pullback_inv (𝟙 _) x (𝟙 X) (by simp) ?_
+  rwa [inv_inv, pullback_id]
 
 /-- A class is nef if all proper test schemes on which its inverse is ample are finite
 over the ground field. A negative degree integral curve would violate this condition. -/

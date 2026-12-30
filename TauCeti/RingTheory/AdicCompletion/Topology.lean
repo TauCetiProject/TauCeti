@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Topology
 public import TauCeti.RingTheory.AdicCompletion.Pow
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
@@ -21,6 +22,10 @@ the ring topology: no uniform structure on the ring and no topology on the modul
 In an `I`-adically complete ring carrying the `I`-adic topology, `I` is open and contained in the
 Jacobson radical, so the topological nilradical also lies in the Jacobson radical
 (`IsAdic.topologicalNilradical_le_jacobson`).
+
+An algebra `S` over a ring `R` with an ideal `I` is `I`-adically complete exactly when it is a
+complete Hausdorff space for the `I S`-adic topology
+(`IsAdic.isAdicComplete_iff_completeSpace_and_t2Space`).
 
 ## References
 
@@ -49,5 +54,14 @@ theorem topologicalNilradical_le_jacobson [IsLinearTopology R R] (hI : IsAdic I)
   _root_.topologicalNilradical_le_jacobson
     ((by simpa using hI.isOpen_pow 1 : IsOpen (I : Set R)).mem_nhds I.zero_mem)
     (IsAdicComplete.le_jacobson I)
+
+/-- An `R`-algebra `S` is `I`-adically complete, for an ideal `I` of `R`, exactly when it is a
+complete Hausdorff space for the `I S`-adic topology. For `S = R` this is
+`IsAdic.isAdicComplete_iff`. -/
+theorem isAdicComplete_iff_completeSpace_and_t2Space {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [UniformSpace S] [IsUniformAddGroup S] {I : Ideal R}
+    (hS : IsAdic (I.map (algebraMap R S))) :
+    IsAdicComplete I S ↔ CompleteSpace S ∧ T2Space S :=
+  (IsAdicComplete.map_algebraMap_iff I S).symm.trans hS.isAdicComplete_iff
 
 end IsAdic

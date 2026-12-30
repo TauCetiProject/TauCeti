@@ -180,8 +180,7 @@ theorem kazhdanLusztigPolynomial_freeOn {E : Set α} (hE : E.Finite) :
   induction E, hE using Set.Finite.induction_on with
   | empty => simp
   | @insert e E he hE ih =>
-    have : (freeOn E).Finite := ⟨hE⟩
-    have : (freeOn {e}).Finite := ⟨Set.finite_singleton e⟩
+    have := hE.to_subtype
     have hd : Disjoint (freeOn {e}).E (freeOn E).E := by simpa using he
     have h : freeOn (insert e E) = (freeOn {e}).disjointSum (freeOn E) hd :=
       ext_indep (by simp) fun I _ ↦ by simp

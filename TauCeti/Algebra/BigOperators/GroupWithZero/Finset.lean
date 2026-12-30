@@ -24,6 +24,8 @@ vanishing base: its exponent at `i` is zero whenever `f i = 0`.
 ## Main results
 
 * `NeZero.finsetProd`: `NeZero (∏ i ∈ s, f i)` whenever `NeZero (f i)` for every `i`.
+* `Finset.prod_range_div₀`: the telescoping product `∏ i < n, f (i + 1) / f i = f n / f 0` for
+  nonzero factors.
 * `Finset.prod_zero_pow_eq_zero_of_ne_zero`: `∏ i, 0 ^ ν i = 0` for a nonzero multi-index `ν`.
 * `Finset.eq_zero_of_prod_pow_ne_zero`: if `∏ i ∈ s, f i ^ d i ≠ 0` and `f i = 0`, then `d i = 0`.
 -/
@@ -41,6 +43,16 @@ instance finsetProd {ι M₀ : Type*} [CommMonoidWithZero M₀] [Nontrivial M₀
 end NeZero
 
 namespace Finset
+
+/-- **Telescoping product** in a commutative group with zero: if `f` does not vanish on `0, …, n`,
+then `∏ i < n, f (i + 1) / f i = f n / f 0`. This is `Finset.prod_range_div` for values in a group
+with zero. -/
+theorem prod_range_div₀ {G₀ : Type*} [CommGroupWithZero G₀] {f : ℕ → G₀} {n : ℕ}
+    (hf : ∀ i ≤ n, f i ≠ 0) : ∏ i ∈ range n, f (i + 1) / f i = f n / f 0 := by
+  induction n with
+  | zero => simp [hf 0 le_rfl]
+  | succ n ih =>
+    rw [prod_range_succ, ih fun i hi ↦ hf i (by lia), mul_comm, div_mul_div_cancel₀ (hf n (by lia))]
 
 /-- A product of powers of `0` over a finite type vanishes when the family of exponents `ν` is not
 identically zero. -/

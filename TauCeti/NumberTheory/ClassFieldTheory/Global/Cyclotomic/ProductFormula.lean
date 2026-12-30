@@ -146,8 +146,7 @@ private theorem abelianizedLocalCyclotomicCharacter_artinMap_adicCompletion_rat 
   let _ : Algebra ℚ (((primesEquiv (R := 𝓞 ℚ)).symm ℓ).adicCompletion ℚ) :=
     HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ _
   let e := (Padic.adicCompletionEquiv (𝓞 ℚ) ℓ).symm
-  rw [abelianizedLocalCyclotomicCharacter_artinMap_congr _ p e.toAlgEquiv.toRingEquiv
-    e.continuous]
+  rw [abelianizedLocalCyclotomicCharacter_artinMap_congr _ p e.toAlgEquiv.toRingEquiv]
   refine congrArg _ (congrArg _ (Units.ext ?_))
   simp [hx]
 

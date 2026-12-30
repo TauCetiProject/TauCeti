@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Weitzenbock
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Twist.CovariantDerivative
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Twist.Determinant
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Twist
 
 /-!
 # The Dirac operator of a twisted `Spinᶜ` structure
@@ -21,8 +23,10 @@ The central circle acts trivially on tangent vectors, so Clifford multiplication
 factor, `c(v) (φ ⊗ e) = c(v) φ ⊗ e`
 (`TauCeti.SpinCStructure.cliffordMul_twist_halfSpinorBundleTwistEquiv_symm_tmul`). If `A'` and `a`
 are connections on the determinant circle bundle of `s` and on `L`, the `Spinᶜ` connection of
-`A' + 2 a` on the twist is the tensor product of those of `A'` and `a`. Hence, in an orthonormal
-basis `eᵢ` of the tangent space,
+`A' + 2 a` on the twist is the tensor product of those of `A'` and `a`, so it satisfies the Leibniz
+rule `∇_{A' + 2 a} (φ ⊗ σ) = ∇_{A'} φ ⊗ σ + φ ⊗ ∇_a σ`, and the curvature term of the Weitzenböck
+formula acts on the spinor factor, `R_G (φ ⊗ σ) = R_G φ ⊗ σ`. Hence, in an orthonormal basis `eᵢ`
+of the tangent space,
 
 `D_{A' + 2 a} (φ ⊗ σ) = D_{A'} φ ⊗ σ + ∑ᵢ c(eᵢ) φ ⊗ ∇^a_{eᵢ} σ`.
 
@@ -30,6 +34,11 @@ In particular, if `D_{A'} φ = 0` then `D_{A' + 2 a} (φ ⊗ σ)` is the Dirac s
 
 ## Main results
 
+* `TauCeti.SpinCStructure.weitzenbockTerm_twist_halfSpinorBundleTwistEquiv_symm_tmul`: the curvature
+  term acts on the spinor factor.
+* `TauCeti.SpinCStructure.`
+  `covariantDerivative_connectionForm_twist_halfSpinorBundleTwistEquiv_symm_tmul`: the Leibniz rule
+  for the `Spinᶜ` connection.
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_twist_halfSpinorBundleTwistEquiv_symm_tmul`: the
   Leibniz rule for the Dirac operator.
 
@@ -70,6 +79,36 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
   {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)} {ε ε' : ℂ}
 
+/-! ### The curvature term of the twist -/
+
+section CurvatureTerm
+
+variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B] [T2Space B]
+  [RiemannianBundle (fun x : B ↦ TangentSpace IB x)]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
+  {L : B → Type} [TopologicalSpace (TotalSpace Circle L)] [∀ x, TopologicalSpace (L x)]
+  [FiberBundle Circle L] [∀ x, MulAction Circleᵐᵒᵖ (L x)] [PrincipalBundle Circle L]
+
+/-- **The curvature term of a twist acts on the spinor factor**: `R_G (φ ⊗ z) = (R_G φ) ⊗ z` for
+every two-vector `G`, as Clifford multiplication does. -/
+@[simp]
+theorem weitzenbockTerm_twist_halfSpinorBundleTwistEquiv_symm_tmul
+    (s : SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4) {x : B}
+    (G : ⋀[ℝ]^2 (TangentSpace IB x)) (φ : s.halfSpinorBundle o hQ b ρ hρ 1 x)
+    (z : AssociatedBundle Circle L ℂ x) :
+    (s.twist L).weitzenbockTerm o hQ b ρ hρ x G
+        ((s.halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 x).symm (φ ⊗ₜ[ℂ] z)) =
+      (s.halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 x).symm
+        (s.weitzenbockTerm o hQ b ρ hρ x G φ ⊗ₜ[ℂ] z) := by
+  rw [weitzenbockTerm_apply, weitzenbockTerm_apply,
+    cliffordRestriction_twist_halfSpinorBundleTwistEquiv_symm_tmul]
+  simp only [RCLike.real_smul_eq_coe_smul (K := ℂ), TensorProduct.add_tmul,
+    ← TensorProduct.smul_tmul', map_add, _root_.map_smul]
+
+end CurvatureTerm
+
 /-! ### The Dirac operator of the twist -/
 
 variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
@@ -102,6 +141,33 @@ local notation "fr" =>
 local notation "tw(" A' ", " a ")" => SpinCStructure.detConnectionForm
   (SpinCStructure.twist _ _)
   (SpinCStructure.twistConnectionForm _ (SpinCStructure.connectionForm _ hs fr A') a)
+
+/-- **The Leibniz rule for the `Spinᶜ` connection of a twist.** Let `A'` and `a` be connections on
+the determinant circle bundle of `s` and on `L`, with `E = L ×_{U(1)} ℂ`. For sections `φ` of
+`W^ε(s)` and `σ` of `E` differentiable at `x`,
+
+`∇_{A' + 2 a} (φ ⊗ σ) = ∇_{A'} φ ⊗ σ + φ ⊗ ∇_a σ`
+
+at `x`, where `φ ⊗ σ` is read as a section of `W^ε(s.twist L) ≃ W^ε(s) ⊗ E` and the `Spinᶜ`
+connections lie over `cov`. -/
+theorem covariantDerivative_connectionForm_twist_halfSpinorBundleTwistEquiv_symm_tmul
+    (hA' : IsConnectionForm A') (ha : IsConnectionForm a)
+    {φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {σ : ∀ y, AssociatedBundle Circle L ℂ y} {x : B}
+    (hφ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (φ y)) x)
+    (hσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, ℂ)) (fun y ↦ TotalSpace.mk' ℂ y (σ y)) x)
+    (v : TangentSpace IB x) :
+    AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ ε)
+        ((s.twist L).connectionForm (contMDiff_fiberwiseMap_frameFiber_twist L hs) fr tw(A', a))
+        (fun y ↦ (s.halfSpinorBundleTwistEquiv L o hQ b ρ hρ ε y).symm (φ y ⊗ₜ[ℂ] σ y)) x v =
+      (s.halfSpinorBundleTwistEquiv L o hQ b ρ hρ ε x).symm
+        (AssociatedBundle.covariantDerivative (s.connectionForm hs fr A') φ x v ⊗ₜ[ℂ] σ x +
+          φ x ⊗ₜ[ℂ] AssociatedBundle.covariantDerivative a σ x v) := by
+  have hfr := CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm
+    (V := EuclideanSpace ℝ (Fin 4)) (E := fun x : B ↦ TangentSpace IB x) cov hcov
+  rw [← twistConnectionForm_connectionForm ha hs hfr hA']
+  exact covariantDerivative_halfSpinorBundleTwistEquiv_symm_tmul o hQ b ρ hρ ε
+    (s.isConnectionForm_connectionForm hs _ A' hfr hA') ha hφ hσ v
 
 /-- **The Leibniz rule for the Dirac operator of a twist.** Let `A'` and `a` be connections on the
 determinant circle bundle of `s` and on `L`, with `E = L ×_{U(1)} ℂ`. For sections `φ` of `W^ε(s)`
