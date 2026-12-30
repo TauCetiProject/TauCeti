@@ -48,6 +48,8 @@ number of such tuples of matrices.
 * `TauCeti.TwoGridPath.edges_update`, `TauCeti.TwoGridPath.edges_of_half_eq_down_right_append`,
   `TauCeti.TwoGridPath.edges_update_right_down_append`, `TauCeti.TwoGridPath.edges_mk_down`,
   `TauCeti.TwoGridPath.edges_mk_right`: the edges before and after a turn.
+* `TauCeti.TwoGridPath.IsVerticalEdge`, `TauCeti.TwoGridPath.nodeEdges`,
+  `TauCeti.TwoGridPath.pairNodeEdges`: verticality and node-pair edge sets for two-grid paths.
 
 ## References
 
@@ -55,7 +57,8 @@ number of such tuples of matrices.
   (Apache 2.0, descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC),
   `src/New/Determinant/AuxiliaryForms/PathData.lean` (`New.GridPath.edges`,
   `New.GridPath.edges_append`, `New.GridPath.eq_and_le_of_mem_edges`, `New.GridPath.card_edges`,
-  `New.TwoGridPath.edges`, `New.TwoGridPath.card_edges`), with the edge sets of corners from
+  `New.TwoGridPath.edges`, `New.TwoGridPath.card_edges`, `New.Data.IsVerticalEdge`), with the edge
+  sets of corners from
   `src/New/Determinant/AuxiliaryForms/Turns.lean` (`New.Data.edges_eq_oldEdges_innerCorner`,
   `New.Data.edges_update_eq_newEdges_innerCorner`), and of diagonal turns from
   `src/New/Determinant/AuxiliaryForms/DiagonalTurns.lean` (`New.Data.edges_downPath`,
@@ -318,6 +321,48 @@ theorem edges_mk_right {j : ℕ} (q : Bool → GridPath 0 m j (j + 1)) :
       univ ×ˢ {((j, j + 1), (j + 1, j + 1))} ∪ univ.biUnion fun z ↦ {z} ×ˢ (q z).edges := by
   ext ⟨z, e⟩
   cases z <;> simp
+
+/-- An edge `(p, q)` of the two grids (with each node carrying its grid tag `Bool` and coordinates
+`ℕ × ℕ`) is *vertical* when its first coordinate changes in the transposed enlarged grid
+(`p.1 = true`) or stays fixed in the ordinary grid (`p.1 = false`). -/
+def IsVerticalEdge (e : (Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) : Prop :=
+  e.1.1 ↔ e.1.2.1 ≠ e.2.2.1
+
+/-- Characterization of `IsVerticalEdge`. -/
+@[simp]
+theorem isVerticalEdge_iff (e : (Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) :
+    IsVerticalEdge e ↔ (e.1.1 ↔ e.1.2.1 ≠ e.2.2.1) :=
+  Iff.rfl
+
+/-- The edge set of a path through the two grids, with each edge recorded as a pair of grid nodes
+`((z, u), (z, v))`. -/
+def nodeEdges (Γ : TwoGridPath m) : Finset ((Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) :=
+  Γ.edges.image fun e ↦ ((e.1, e.2.1), (e.1, e.2.2))
+
+/-- Membership in `nodeEdges`. -/
+@[simp]
+theorem mem_nodeEdges {Γ : TwoGridPath m} {z z' : Bool} {u v : ℕ × ℕ} :
+    ((z, u), (z', v)) ∈ Γ.nodeEdges ↔ z = z' ∧ (u, v) ∈ (Γ.half z).edges := by
+  simp only [nodeEdges, mem_image, Prod.mk.injEq]
+  constructor
+  · rintro ⟨⟨b, a₁, a₂⟩, hb, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+    exact ⟨rfl, mem_edges.mp hb⟩
+  · rintro ⟨rfl, huv⟩
+    exact ⟨(z, u, v), mem_edges.mpr huv, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+
+/-- The edges of a pair `q` of monotone paths, one in each grid, recorded as pairs of grid nodes
+`((z, u), (z, v))`. -/
+def pairNodeEdges {a₀ b₀ a b : ℕ} (q : Bool → GridPath a₀ b₀ a b) :
+    Finset ((Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) :=
+  ((q false).edges.image fun e ↦ ((false, e.1), (false, e.2))) ∪
+    ((q true).edges.image fun e ↦ ((true, e.1), (true, e.2)))
+
+/-- Membership in `pairNodeEdges`. -/
+@[simp]
+theorem mem_pairNodeEdges {a₀ b₀ a b : ℕ} {q : Bool → GridPath a₀ b₀ a b}
+    {z z' : Bool} {u v : ℕ × ℕ} :
+    ((z, u), (z', v)) ∈ pairNodeEdges q ↔ z = z' ∧ (u, v) ∈ (q z).edges := by
+  cases z <;> cases z' <;> simp [pairNodeEdges]
 
 end TwoGridPath
 

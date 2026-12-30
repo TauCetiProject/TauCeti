@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.GridPath.Edges
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.DiagonalLine
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.Diagonal.Line
 public import TauCeti.NumberTheory.ThetaLift.Path.Turn
 import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Rank
 
@@ -17,17 +17,17 @@ Let `D` be admissible data with host field `E = P.hostField (22 * D.e)` and `m =
 and let `ξ` be an `m`-fold twist at level `D.p₀ * D.p₁ * D.N`. On the two grids of hermitian
 spaces indexed by `Bool × ℕ × ℕ` (`false` for `Y^a_b` and `true` for `Y'^b_a`), this file
 instantiates the path-datum parameters of `TauCeti.ThetaLift.IsPathDatum` over the finite residue
-ring `R = 𝓞 E ⧸ D.twistModulus ξ D.b` (the residue ring of `D.gridRayModulus ξ`):
+ring `R = 𝓞 E ⧸ D.twistModulus ξ D.b` (the residue ring of `D.gridRayModulus ξ`), using the
+node-pair edge sets `TwoGridPath.nodeEdges`, `TwoGridPath.pairNodeEdges`, and vertical-edge
+predicate `TwoGridPath.IsVerticalEdge`:
 
 * the node ranks `gridNodeRank`, basis equivalences `gridNodeEquiv`, and diagonal basis
   equivalences `diagFinEquiv`,
-* the vertical edges `isVerticalGridEdge` (those whose character carries the twist `ξ`),
 * the edge characters `gridEdgeChar` modulo `D.twistModulus ξ D.b`,
 * the subgroup `gridAdmissibleGroup` of admissible families of invertible matrices (trivial at
   `(false, 0, m)`, reducing to `1` modulo `span {D.auxiliaryLevelFactor} ^ D.b` at `(true, 0, m)`,
   and acting as `g ⊕ 1` along `diagFinEquiv` at each diagonal node `(true, a, a)` for `a ≤ m`),
-* the edge sets `twoGridPathEdges` of paths through the two grids and the column count bound
-  `gridVectorCountBound`.
+* the column count bound `gridVectorCountBound`.
 
 At a diagonal step `j < m`, `diagonalCorner hj` is the `TauCeti.ThetaLift.Corner` replacing the
 nodes `(false, j, j)` and `(true, j, j)` by `(false, j + 1, j + 1)` and `(true, j + 1, j + 1)`
@@ -41,12 +41,11 @@ into a matrix-partnered path datum on the path through `(j + 1, j + 1)` with bou
 
 ## Attribution
 
-Adapted from `New.Data.IsVerticalEdge`, `New.Data.edgeChar`, `New.Data.vectorCountBound` and
-`New.Data.IsAdmissibleFamily` in `src/New/Determinant/AuxiliaryForms/PathData.lean`, and from
-`New.Data.diagonalCorner`, `New.Data.edges_downPath`, `New.Data.edges_rightPath`,
-`New.Data.isTurn_diagonalCorner`, `New.Data.char_diagonalCorner`,
-`New.Data.card_column_le_vectorCountBound`, and the path-datum turn step of
-`New.Data.exists_transfersPeriods_diagonal` in
+Adapted from `New.Data.edgeChar`, `New.Data.vectorCountBound`, and `New.Data.IsAdmissibleFamily`
+in `src/New/Determinant/AuxiliaryForms/PathData.lean`, and from `New.Data.diagonalCorner`,
+`New.Data.edges_downPath`, `New.Data.edges_rightPath`, `New.Data.isTurn_diagonalCorner`,
+`New.Data.char_diagonalCorner`, `New.Data.card_column_le_vectorCountBound`, and the path-datum
+turn step of `New.Data.exists_transfersPeriods_diagonal` in
 `src/New/Determinant/AuxiliaryForms/DiagonalTurns.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
@@ -90,46 +89,12 @@ def diagFinEquiv {a : ℕ} (ha : a ≤ 2 ^ D.e) :
   ((D.gridNodeEquiv (false, a, a)).symm.sumCongr (Equiv.refl Unit)).trans
     ((D.gridDiagEquiv ha).trans (D.gridNodeEquiv (true, a, a)))
 
-/-- An edge `(p, q)` of the two grids is *vertical* (carries the twist character) when its first
-coordinate changes in the enlarged grid (`p.1 = true`) or stays fixed in the ordinary grid
-(`p.1 = false`). -/
-def isVerticalGridEdge (e : (Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) : Prop :=
-  e.1.1 ↔ e.1.2.1 ≠ e.2.2.1
-
-/-- Characterization of `isVerticalGridEdge`. -/
-theorem isVerticalGridEdge_iff (e : (Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) :
-    isVerticalGridEdge e ↔ (e.1.1 ↔ e.1.2.1 ≠ e.2.2.1) :=
-  Iff.rfl
-
-/-- The edge set of a path through the two grids, with each edge recorded as a pair of grid nodes
-`((z, u), (z, v))`. -/
-def twoGridPathEdges (Γ : TwoGridPath (2 ^ D.e)) : Finset ((Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) :=
-  Γ.edges.image fun e ↦ ((e.1, e.2.1), (e.1, e.2.2))
-
-/-- Membership in `twoGridPathEdges`. -/
-@[simp]
-theorem mem_twoGridPathEdges {Γ : TwoGridPath (2 ^ D.e)} {z z' : Bool} {u v : ℕ × ℕ} :
-    ((z, u), (z', v)) ∈ D.twoGridPathEdges Γ ↔ z = z' ∧ (u, v) ∈ (Γ.half z).edges := by
-  simp only [twoGridPathEdges, mem_image, Prod.mk.injEq]
-  constructor
-  · rintro ⟨⟨b, a₁, a₂⟩, hb, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
-    exact ⟨rfl, TwoGridPath.mem_edges.mp hb⟩
-  · rintro ⟨rfl, huv⟩
-    exact ⟨(z, u, v), TwoGridPath.mem_edges.mpr huv, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
-
-/-- The kept edges of a pair `q` of monotone paths from `(0, m)` to `(j, j + 1)`, one in each
-grid, recorded as pairs of grid nodes. -/
-def pairPathEdges {j : ℕ} (q : Bool → GridPath 0 (2 ^ D.e) j (j + 1)) :
-    Finset ((Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) :=
-  ((q false).edges.image fun e ↦ ((false, e.1), (false, e.2))) ∪
-    ((q true).edges.image fun e ↦ ((true, e.1), (true, e.2)))
-
-/-- Membership in `pairPathEdges`. -/
-@[simp]
-theorem mem_pairPathEdges {j : ℕ} {q : Bool → GridPath 0 (2 ^ D.e) j (j + 1)}
-    {z z' : Bool} {u v : ℕ × ℕ} :
-    ((z, u), (z', v)) ∈ D.pairPathEdges q ↔ z = z' ∧ (u, v) ∈ (q z).edges := by
-  cases z <;> cases z' <;> simp [pairPathEdges]
+/-- Unfolding lemma for `diagFinEquiv`. -/
+theorem diagFinEquiv_def {a : ℕ} (ha : a ≤ 2 ^ D.e) :
+    D.diagFinEquiv ha =
+      ((D.gridNodeEquiv (false, a, a)).symm.sumCongr (Equiv.refl Unit)).trans
+        ((D.gridDiagEquiv ha).trans (D.gridNodeEquiv (true, a, a))) :=
+  (rfl)
 
 /-- The corner for a diagonal turn at `j < 2 ^ D.e`: it removes `(false, j, j)` and
 `(true, j, j)`, keeps `(false, j, j + 1)` and `(true, j, j + 1)` (identified with
@@ -149,20 +114,20 @@ abbrev diagonalCorner {j : ℕ} (hj : j < 2 ^ D.e) :
   highEquiv := D.diagFinEquiv hj
 
 /-- The edges of the two-grid path continuing both halves `q` down to `(j, j)` are the old edges
-of `diagonalCorner hj` together with `pairPathEdges q`. -/
-theorem twoGridPathEdges_mk_down {j : ℕ} (hj : j < 2 ^ D.e)
+of `diagonalCorner hj` together with `TwoGridPath.pairNodeEdges q`. -/
+theorem nodeEdges_mk_down {j : ℕ} (hj : j < 2 ^ D.e)
     (q : Bool → GridPath 0 (2 ^ D.e) j (j + 1)) :
-    D.twoGridPathEdges ⟨j, fun z ↦ (q z).down⟩ =
-      (D.diagonalCorner hj).oldEdges (D.pairPathEdges q) := by
+    (⟨j, fun z ↦ (q z).down⟩ : TwoGridPath (2 ^ D.e)).nodeEdges =
+      (D.diagonalCorner hj).oldEdges (TwoGridPath.pairNodeEdges q) := by
   ext ⟨⟨z, u⟩, ⟨z', v⟩⟩
   cases z <;> cases z' <;> simp [ThetaLift.Corner.oldEdges, GridPath.edges_down]
 
 /-- The edges of the two-grid path continuing both halves `q` right to `(j + 1, j + 1)` are the
-new edges of `diagonalCorner hj` together with `pairPathEdges q`. -/
-theorem twoGridPathEdges_mk_right {j : ℕ} (hj : j < 2 ^ D.e)
+new edges of `diagonalCorner hj` together with `TwoGridPath.pairNodeEdges q`. -/
+theorem nodeEdges_mk_right {j : ℕ} (hj : j < 2 ^ D.e)
     (q : Bool → GridPath 0 (2 ^ D.e) j (j + 1)) :
-    D.twoGridPathEdges ⟨j + 1, fun z ↦ (q z).right⟩ =
-      (D.diagonalCorner hj).newEdges (D.pairPathEdges q) := by
+    (⟨j + 1, fun z ↦ (q z).right⟩ : TwoGridPath (2 ^ D.e)).nodeEdges =
+      (D.diagonalCorner hj).newEdges (TwoGridPath.pairNodeEdges q) := by
   ext ⟨⟨z, u⟩, ⟨z', v⟩⟩
   cases z <;> cases z' <;> simp [ThetaLift.Corner.newEdges, GridPath.edges_right]
 
@@ -195,18 +160,18 @@ def gridEdgeChar (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
     Circle.toUnits.comp <|
       tamePartCharacter (D.twistModulus ξ D.b)
         (fun w hw ↦ (D.twistModulus_le_asIdeal_iff ξ D.b_pos.ne' w).mpr hw)
-        (D.gridTamePart ξ (decide (isVerticalGridEdge e))
+        (D.gridTamePart ξ (decide (TwoGridPath.IsVerticalEdge e))
           (if e.1.2.1 = e.2.2.1 then e.1.2.2 else e.1.2.1)
           (D.auxiliaryPrimePlaces ∪ ξ.modulus))
 
 /-- Value of `gridEdgeChar` on a unit of `𝓞 E ⧸ D.twistModulus ξ D.b`. -/
 theorem gridEdgeChar_apply_unit (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
     (e : (Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) [d₁ : DecidableEq (HeightOneSpectrum (𝓞 E))]
-    [d₂ : Decidable (isVerticalGridEdge e)] (u : ((𝓞 E) ⧸ D.twistModulus ξ D.b)ˣ) :
+    [d₂ : Decidable (TwoGridPath.IsVerticalEdge e)] (u : ((𝓞 E) ⧸ D.twistModulus ξ D.b)ˣ) :
     D.gridEdgeChar ξ e u =
       ((tamePartCharacter (D.twistModulus ξ D.b)
         (fun w hw ↦ (D.twistModulus_le_asIdeal_iff ξ D.b_pos.ne' w).mpr hw)
-        (D.gridTamePart ξ (decide (isVerticalGridEdge e))
+        (D.gridTamePart ξ (decide (TwoGridPath.IsVerticalEdge e))
           (if e.1.2.1 = e.2.2.1 then e.1.2.2 else e.1.2.1)
           (D.auxiliaryPrimePlaces ∪ ξ.modulus)) u : Circle) : ℂ) := by
   classical
@@ -220,12 +185,13 @@ theorem gridEdgeChar_apply_unit (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ 
 `gridEdgeChar`. -/
 theorem gridEdgeChar_congr (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
     {e₁ e₂ : (Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)}
-    (hv : isVerticalGridEdge e₁ ↔ isVerticalGridEdge e₂)
+    (hv : TwoGridPath.IsVerticalEdge e₁ ↔ TwoGridPath.IsVerticalEdge e₂)
     (hi : (if e₁.1.2.1 = e₁.2.2.1 then e₁.1.2.2 else e₁.1.2.1) =
       (if e₂.1.2.1 = e₂.2.2.1 then e₂.1.2.2 else e₂.1.2.1)) :
     D.gridEdgeChar ξ e₁ = D.gridEdgeChar ξ e₂ := by
   classical
-  have hdec : decide (isVerticalGridEdge e₁) = decide (isVerticalGridEdge e₂) :=
+  have hdec :
+      decide (TwoGridPath.IsVerticalEdge e₁) = decide (TwoGridPath.IsVerticalEdge e₂) :=
     decide_eq_decide.mpr hv
   simp only [gridEdgeChar, hdec, hi]
 
@@ -272,16 +238,16 @@ theorem mem_gridAdmissibleGroup_iff (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (
   Iff.rfl
 
 /-- The diagonal corner at `j < 2 ^ D.e` is a valid turn (`ThetaLift.Corner.IsTurn`) for the
-admissible group, edge characters, vertical edges, and kept edges `pairPathEdges q`. -/
+admissible group, edge characters, vertical edges, and kept edges `TwoGridPath.pairNodeEdges q`. -/
 theorem isTurn_diagonalCorner (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) {j : ℕ}
     (hj : j < 2 ^ D.e) (q : Bool → GridPath 0 (2 ^ D.e) j (j + 1)) :
     (D.diagonalCorner hj).IsTurn (D.gridAdmissibleGroup ξ) (D.gridEdgeChar ξ)
-      {e | isVerticalGridEdge e} (D.pairPathEdges q) where
+      {e | TwoGridPath.IsVerticalEdge e} (TwoGridPath.pairNodeEdges q) where
   fst_ne_snd := by simp
   ne_low_and_ne_lowExt := by simp
   endpoints_notMem := by
     rintro ⟨⟨z, u⟩, ⟨z', v⟩⟩ he
-    obtain ⟨rfl, huv⟩ := D.mem_pairPathEdges.mp he
+    obtain ⟨rfl, huv⟩ := TwoGridPath.mem_pairNodeEdges.mp he
     have h₁ := GridPath.bounds_of_mem_nodes (GridPath.mem_nodes_of_mem_edges huv).1
     have h₂ := GridPath.bounds_of_mem_nodes (GridPath.mem_nodes_of_mem_edges huv).2
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq, not_or]
@@ -289,9 +255,9 @@ theorem isTurn_diagonalCorner (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.
       · rintro ⟨_, rfl⟩
         dsimp only at h₁ h₂
         omega
-  vertical := Or.inl ⟨by simp [isVerticalGridEdge_iff], by simp [isVerticalGridEdge_iff]⟩
-  char_fst_high := D.gridEdgeChar_congr ξ (by simp [isVerticalGridEdge_iff]) (by simp)
-  char_snd_highExt := D.gridEdgeChar_congr ξ (by simp [isVerticalGridEdge_iff]) (by simp)
+  vertical := Or.inl ⟨by simp, by simp⟩
+  char_fst_high := D.gridEdgeChar_congr ξ (by simp) (by simp)
+  char_snd_highExt := D.gridEdgeChar_congr ξ (by simp) (by simp)
   apply_highExt g hg := hg.2.2 (j + 1) hj
   exists_apply_low_eq g hg k := by
     refine ⟨update (update g (false, j, j) k) (true, j, j) ((D.diagonalCorner hj).lowGL k),
@@ -319,7 +285,7 @@ theorem char_diagonalCorner (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)
         D.gridEdgeChar ξ ((false, j, j), (false, j + 1, j)))⁻¹ := by
   rw [ThetaLift.Corner.char_def]
   congr 2
-  exact D.gridEdgeChar_congr ξ (by simp [isVerticalGridEdge_iff]) (by simp)
+  exact D.gridEdgeChar_congr ξ (by simp) (by simp)
 
 /-- At `j < 2 ^ D.e`, the number of column vectors on the subdiagonal space `Y^(j+1)_j` modulo
 `D.twistModulus ξ D.b` is at most `D.gridVectorCountBound ξ`. -/
@@ -352,21 +318,22 @@ theorem exists_isPathDatum_diagonalTurn (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.
     (q : Bool → GridPath 0 (2 ^ D.e) j (j + 1)) {N : ℕ}
     {Ψ' : ThetaLift.PairTuple ((𝓞 E) ⧸ D.twistModulus ξ D.b) D.gridNodeRank → ℂ}
     (hΨ' : ThetaLift.IsPathDatum (D.gridAdmissibleGroup ξ) (D.gridEdgeChar ξ)
-      {e | isVerticalGridEdge e} N (D.twoGridPathEdges ⟨j, fun z ↦ (q z).down⟩) Ψ')
+      {e | TwoGridPath.IsVerticalEdge e} N
+      (⟨j, fun z ↦ (q z).down⟩ : TwoGridPath (2 ^ D.e)).nodeEdges Ψ')
     (ψ : AddChar ((𝓞 E) ⧸ D.twistModulus ξ D.b) ℂ)
     (ε : Fin (D.gridNodeRank (false, j, j)) ⊕ Fin (D.gridNodeRank (false, j + 1, j + 1)) ≃
       Fin (D.gridNodeRank (false, j, j + 1)) ⊕ Fin (D.gridNodeRank (false, j + 1, j))) :
     ∃ Ψ : ThetaLift.PairTuple ((𝓞 E) ⧸ D.twistModulus ξ D.b) D.gridNodeRank → ℂ,
       ThetaLift.IsPathDatum (D.gridAdmissibleGroup ξ) (D.gridEdgeChar ξ)
-        {e | isVerticalGridEdge e} (N * D.gridVectorCountBound ξ)
-        (D.twoGridPathEdges ⟨j + 1, fun z ↦ (q z).right⟩) Ψ ∧
+        {e | TwoGridPath.IsVerticalEdge e} (N * D.gridVectorCountBound ξ)
+        (⟨j + 1, fun z ↦ (q z).right⟩ : TwoGridPath (2 ^ D.e)).nodeEdges Ψ ∧
       ∀ S v', (⊤ : Subring ((𝓞 E) ⧸ D.twistModulus ξ D.b)).AreMatrixPartners
         (((D.diagonalCorner hj).char (D.gridEdgeChar ξ)).domRestrict ⊤)
         (fun x ↦ Ψ ((D.diagonalCorner hj).newTuple S (x.submatrix id ε.symm) v'))
         ((D.diagonalCorner hj).colDatum ψ Ψ' ε S v') := by
   have hc := D.isTurn_diagonalCorner ξ hj q
-  rw [D.twoGridPathEdges_mk_down hj q] at hΨ'
-  rw [D.twoGridPathEdges_mk_right hj q]
+  rw [D.nodeEdges_mk_down hj q] at hΨ'
+  rw [D.nodeEdges_mk_right hj q]
   refine ⟨(D.diagonalCorner hj).turned (D.gridEdgeChar ξ) ψ Ψ' ε, ?_,
     hc.areMatrixPartners_turned ψ hΨ' ε⟩
   refine (hc.isPathDatum_turned ψ hΨ' ε).mono (Nat.mul_le_mul_left N ?_)
