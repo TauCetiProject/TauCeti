@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.TensorProduct.Dual
 public import TauCeti.RingTheory.Extension.Cotangent.Coefficients
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # The first cohomology of the dual of the naive cotangent complex
@@ -71,12 +72,18 @@ section Map
 
 variable {P : Extension.{w} R S} {P' : Extension.{w'} R S}
 
+/-- The transposes of the maps induced by a homomorphism of presentations commute with the
+transposes of the differentials. -/
+private theorem dualMap_map_comp_dualMap_cotangentComplex (f : P.Hom P') :
+    (Cotangent.map f).dualMap ∘ₗ P'.cotangentComplex.dualMap =
+      P.cotangentComplex.dualMap ∘ₗ (CotangentSpace.map f).dualMap := by
+  rw [LinearMap.dualMap_comp_dualMap, LinearMap.dualMap_comp_dualMap,
+    CotangentSpace.map_comp_cotangentComplex, LinearMap.restrictScalars_self]
+
 /-- The map induced by a homomorphism of presentations of the same algebra. It is contravariant. -/
 protected def map (f : P.Hom P') : P'.H1DualCotangentComplex →ₗ[S] P.H1DualCotangentComplex :=
-  Submodule.mapQ _ _ (Cotangent.map f).dualMap <| by
-    rintro _ ⟨ψ, rfl⟩
-    exact ⟨(CotangentSpace.map f).dualMap ψ,
-      congr(($(CotangentSpace.map_comp_cotangentComplex f)).dualMap ψ)⟩
+  Submodule.mapQ _ _ (Cotangent.map f).dualMap <|
+    LinearMap.range_le_comap_range_of_comp_eq (dualMap_map_comp_dualMap_cotangentComplex f)
 
 @[simp]
 theorem map_mk (f : P.Hom P') (φ : Dual S P'.Cotangent) :
@@ -117,12 +124,11 @@ theorem map_toInfinitesimal_bijective (P : Extension.{w} R S) :
     Function.Bijective (H1DualCotangentComplex.map P.toInfinitesimal) := by
   let e₁ := LinearEquiv.ofBijective _ (Cotangent.map_toInfinitesimal_bijective P)
   let e₂ := LinearEquiv.ofBijective _ (CotangentSpace.map_toInfinitesimal_bijective P)
-  have h : P.infinitesimal.cotangentComplex ∘ₗ e₁.toLinearMap =
-      e₂.toLinearMap ∘ₗ P.cotangentComplex :=
-    (CotangentSpace.map_comp_cotangentComplex P.toInfinitesimal).symm
   have hd : e₁.dualMap.toLinearMap ∘ₗ P.infinitesimal.cotangentComplex.dualMap =
       P.cotangentComplex.dualMap ∘ₗ e₂.dualMap.toLinearMap :=
-    congrArg LinearMap.dualMap h
+    -- By definition, the linear maps underlying `e₁.dualMap` and `e₂.dualMap` are the transposes of
+    -- the maps induced by `P.toInfinitesimal`.
+    dualMap_map_comp_dualMap_cotangentComplex P.toInfinitesimal
   let e := LinearMap.cokerEquivOfComp e₂.dualMap e₁.dualMap hd
   have he : H1DualCotangentComplex.map P.toInfinitesimal = e.toLinearMap := by
     refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
@@ -185,6 +191,7 @@ def toHom : P.coeffH1Cotangent T N →ₗ[T] P.H1DualCotangentComplex →ₗ[S] 
     rintro _ ⟨ψ, rfl⟩
     have h := LinearMap.tensorComponent_lTensor ψ P.cotangentComplex x.val
     rw [mem_coeffH1Cotangent.mp x.property, map_zero] at h
+    rw [LinearMap.mem_ker, LinearMap.flip_apply, LinearMap.dualMap_apply']
     exact h.symm
   map_add' x y := by
     ext

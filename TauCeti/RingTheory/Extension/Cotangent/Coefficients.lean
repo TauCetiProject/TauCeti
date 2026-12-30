@@ -310,7 +310,8 @@ theorem map_bijective_of_isBaseChange (f : P.Hom P') (h₁ : IsBaseChange S' (Co
     LinearMap.ext fun x ↦ (lTensor_cotangentComplex_map N f x).symm
   let e := LinearMap.kerEquivOfRegular hcomm hb.1 h₂ fun x _ ↦ hb.2 x
   have he : ⇑e = coeffH1Cotangent.map T N f :=
-    funext fun x ↦ Subtype.ext (LinearMap.coe_kerEquivOfRegular_apply ..)
+    funext fun x ↦ Subtype.ext <|
+      (LinearMap.coe_kerEquivOfRegular_apply ..).trans (coe_map T N f x).symm
   exact he ▸ e.bijective
 
 variable {R'' S'' : Type*} [CommRing R''] [CommRing S''] [Algebra R'' S''] [Algebra R R'']

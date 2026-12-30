@@ -122,6 +122,7 @@ theorem map_pointsEquiv {P' : Extension.{w'} R S} [FormallySmooth R P'.Ring] (f 
     coeffH1CotangentEquivHom_pointsEquiv]
 
 /-- The points of the singularity algebra are natural in the algebra. -/
+@[simp]
 theorem coe_pointsEquiv_comp {A' : Type*} [CommRing A'] [Algebra S A'] (g : A →ₐ[S] A')
     (f : SingularityAlgebra R S →ₐ[S] A) :
     (pointsEquiv P A' (g.comp f) : A' ⊗[S] P.Cotangent) =

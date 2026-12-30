@@ -152,7 +152,7 @@ theorem HasFiniteProjectiveConormal.finite_and_projective_cotangent
 
 variable {R S} in
 /-- An algebra with finite projective conormal module is of finite type. -/
-theorem HasFiniteProjectiveConormal.finiteType [h : HasFiniteProjectiveConormal R S] :
+instance (priority := 100) HasFiniteProjectiveConormal.finiteType [h : HasFiniteProjectiveConormal R S] :
     FiniteType R S :=
   have ⟨P, _, _, _, _⟩ := h.exists_extension
   .of_surjective (IsScalarTower.toAlgHom R P.Ring S) P.algebraMap_surjective
@@ -178,7 +178,6 @@ theorem HasFiniteProjectiveConormal.of_smooth [h : HasFiniteProjectiveConormal R
     [CommRing T] [Algebra R T] [Algebra S T] [IsScalarTower R S T] [Smooth S T] :
     HasFiniteProjectiveConormal R T := by
   obtain ⟨P, _, _, _, _⟩ := h.exists_extension
-  have := h.finiteType
   have : FiniteType R T := .trans (S := S) inferInstance inferInstance
   obtain ⟨Q, _, _⟩ := FiniteType.exists_extension_formallySmooth R T
   exact ⟨Q, ‹_›, ‹_›, P.finite_and_projective_cotangent_of_smooth Q⟩
