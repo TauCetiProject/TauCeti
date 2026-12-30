@@ -37,7 +37,8 @@ translation by `x` is `Δ(x) • μ`.
 
 The product formula for `G(𝔸_{K,f})`, and its unimodularity for `G` reductive, are proved more
 generally when `K` is the fraction field of a Dedekind domain `R` with countably many primes and
-finite residue fields, in any characteristic.
+finite residue fields, in any characteristic. The formula for `G(K_v)` is proved for `G` smooth over
+the fraction field `K` of a Dedekind domain with finite quotients, also in any characteristic.
 
 Since `K` has characteristic zero, `G` is smooth, so the modular character of `G` over a completion
 of `K` is the normalized absolute value of `det Ad`. The group `G(K_∞)` is the product of the groups
@@ -88,11 +89,11 @@ universe u
 
 namespace TauCeti.AdelicPoints
 
-variable {K H : Type u} [Field K] [CommRing H] [HopfAlgebra K H] [Algebra.FiniteType K H]
+variable {K H : Type u} [Field K] [CommRing H] [HopfAlgebra K H]
 
 /-- **The modular character of the points at an infinite place** `w` is the normalized absolute
 value of the determinant of the adjoint action: `Δ(g) = |det Ad(g)|_w`. -/
-theorem coe_modularCharacter_infiniteLocalPoints (w : InfinitePlace K)
+theorem coe_modularCharacter_infiniteLocalPoints [Algebra.FiniteType K H] (w : InfinitePlace K)
     (g : InfiniteLocalPoints K H w) :
     (modularCharacter g : ℝ) = InfinitePlace.completionNormalizedAbsValue w
       (LinearMap.det (Derivation.adjointRepresentation K H w.Completion g)) := by
@@ -103,19 +104,18 @@ section DedekindDomain
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFractionRing R K]
 
-/-- **The modular character of the points at a finite place** `v` is the normalized absolute value
-of the determinant of the adjoint action: `Δ(g) = ‖det Ad(g)‖_v`. Here `K` is the fraction field, of
-characteristic `0`, of a Dedekind domain `R` with finite quotients, and `v` is a height-one prime
-of `R`. -/
-theorem modularCharacter_localPoints [CharZero K] [Ring.HasFiniteQuotients R]
+/-- **The modular character of the points at a finite place** `v` of a smooth affine group is the
+normalized absolute value of the determinant of the adjoint action: `Δ(g) = ‖det Ad(g)‖_v`. Here `K`
+is the fraction field, of any characteristic, of a Dedekind domain `R` with finite quotients, and
+`v` is a height-one prime of `R`. -/
+theorem modularCharacter_localPoints [Algebra.Smooth K H] [Ring.HasFiniteQuotients R]
     (v : HeightOneSpectrum R) (g : LocalPoints R K H v) :
     modularCharacter g =
       ‖LinearMap.det (Derivation.adjointRepresentation K H (v.adicCompletion K) g)‖₊ := by
-  -- `H` is smooth over `K` by Cartier's theorem.
-  have : Algebra.Smooth K H :=
-    (smoothCommHopfAlgProperty_iff _).1 (smoothCommHopfAlgProperty_of_charZero K (.of K H))
   rw [LocalIntegration.modularCharacter_eq_adjointModulus, LocalIntegration.adjointModulus_apply,
     v.normalizedAbsoluteValue_adicCompletion_eq_nnnorm]
+
+variable [Algebra.FiniteType K H]
 
 /-- **The modular character of the finite adelic points** is the finitary product of those of the
 groups `G(K_v)`, over the fraction field `K` of a Dedekind domain `R` with countably many primes and
@@ -132,7 +132,7 @@ theorem modularCharacter_finiteAdelicPoints [Countable (HeightOneSpectrum R)]
 
 end DedekindDomain
 
-variable [NumberField K]
+variable [Algebra.FiniteType K H] [NumberField K]
 
 /-- **The modular character of the infinite points** is the product of those of the groups
 `G(K_w)`. -/
@@ -154,6 +154,9 @@ theorem modularCharacter_eq_mul {R : Type*} [CommRing R] [IsDedekindDomain R] [A
 /-- **The modular character of an adelic group is its modulus**: `Δ(x) = ‖det Ad(x)‖`. -/
 theorem modularCharacter_eq_adjointModulus (x : AdelicPoints (𝓞 K) K H) :
     modularCharacter x = (adjointModulus K H x : ℝ≥0) := by
+  -- `H` is smooth over `K` by Cartier's theorem.
+  have : Algebra.Smooth K H :=
+    (smoothCommHopfAlgProperty_iff _).1 (smoothCommHopfAlgProperty_of_charZero K (.of K H))
   -- `det Ad` is the value of the rational character `χ = det Ad`, so it is computed coordinatewise.
   let χ : H := Derivation.adjointDeterminant K H
   have hχ {B : Type u} [CommRing B] [Algebra K B] (g : WithConv (H →ₐ[K] B)) :
