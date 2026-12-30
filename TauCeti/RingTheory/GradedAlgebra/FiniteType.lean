@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Data.Finset.Finsupp
 public import TauCeti.RingTheory.GradedAlgebra.Basic
@@ -15,7 +16,7 @@ import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
-# Finite generation of graded subalgebras with ideal contraction
+# Finite generation of graded algebras
 
 Let `S` be a Noetherian `ℕ`-graded `k`-algebra, and let `B` be a `k`-subalgebra of `S` whose
 elements of degree zero are scalars. Suppose `B` contains the homogeneous components of its
@@ -30,6 +31,9 @@ generate the algebra `B` (`TauCeti.GradedAlgebra.finiteType_of_fg_irrelevant_of_
 For the invariants of a linearly reductive group acting on a polynomial ring, ideal contraction is
 supplied by exactness of invariants, in place of the Reynolds operator of the classical argument.
 
+More generally, an `ℕ`-graded commutative semiring whose irrelevant ideal is finitely generated is
+of finite type over its degree-zero part.
+
 The file also compares finite generation over the coefficients `R` with finite generation over the
 degree-zero part `𝒜 0`, the form in which finiteness hypotheses enter the projective spectrum, and
 shows that every graded piece of a finite-type `ℕ`-graded algebra with finite degree-zero part is
@@ -37,6 +41,10 @@ itself a finite module over the base semiring.
 
 ## Main results
 
+* `TauCeti.GradedAlgebra.finiteType_of_fg_irrelevant` and
+  `TauCeti.GradedAlgebra.finiteType_of_fg_irrelevant_of_mem_bot`: if the irrelevant ideal is
+  finitely generated, the graded semiring is of finite type over its degree-zero part, and so over
+  `R` when the degree-zero part consists of scalars.
 * `Subalgebra.fg_of_decompose_mem_of_comap_map_le`: a subalgebra closed under homogeneous
   components, with ideal contraction and only scalars in degree zero, is finitely generated.
 * `TauCeti.GradedAlgebra.exists_finset_adjoin_eq_top_and_mem_grade_ne_zero`: a finite-type
@@ -61,6 +69,46 @@ itself a finite module over the base semiring.
 public section
 
 open DirectSum
+
+namespace TauCeti.GradedAlgebra
+
+section Irrelevant
+
+variable {A σ : Type*} [CommSemiring A] [SetLike σ A] [AddSubmonoidClass σ A]
+  (𝒜 : ℕ → σ) [GradedRing 𝒜]
+
+/-- If the irrelevant ideal of an `ℕ`-graded commutative semiring is finitely generated, then the
+semiring is of finite type over its degree-zero part. -/
+theorem finiteType_of_fg_irrelevant (h : (HomogeneousIdeal.irrelevant 𝒜).toIdeal.FG) :
+    Algebra.FiniteType (𝒜 0) A := by
+  rw [HomogeneousIdeal.irrelevant_eq_span] at h
+  -- Finitely many homogeneous elements of positive degree generate the irrelevant ideal.
+  obtain ⟨t, ht, hspan⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).1 h
+  refine ⟨⟨t, adjoin_eq_top_of_irrelevant_le 𝒜 (fun x hx ↦ ?_) ?_⟩⟩
+  · simpa using ht hx
+  · rw [HomogeneousIdeal.irrelevant_eq_span]
+    exact le_sup_of_le_left hspan.le
+
+end Irrelevant
+
+section IrrelevantAlgebra
+
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  (𝒜 : ℕ → Submodule R A) [GradedAlgebra 𝒜]
+
+/-- If the degree-zero part of `A` consists of scalars and the irrelevant ideal of `A` is finitely
+generated, then `A` is a finitely generated `R`-algebra. -/
+theorem finiteType_of_fg_irrelevant_of_mem_bot (h𝒜 : ∀ x ∈ 𝒜 0, x ∈ (⊥ : Subalgebra R A))
+    (h : (HomogeneousIdeal.irrelevant 𝒜).toIdeal.FG) : Algebra.FiniteType R A := by
+  have := finiteType_of_fg_irrelevant 𝒜 h
+  have : Algebra.FiniteType R (𝒜 0) := .of_surjective (Algebra.ofId R (𝒜 0)) fun x ↦ by
+    obtain ⟨r, hr⟩ := Algebra.mem_bot.1 (h𝒜 x x.property)
+    exact ⟨r, Subtype.ext hr⟩
+  exact .trans (S := 𝒜 0) this inferInstance
+
+end IrrelevantAlgebra
+
+end TauCeti.GradedAlgebra
 
 namespace Subalgebra
 

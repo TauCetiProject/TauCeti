@@ -15,8 +15,8 @@ import TauCeti.Algebra.Coalgebra.Comodule.Algebra.Grading
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 import TauCeti.RingTheory.FiniteType.AlgHom
+import TauCeti.RingTheory.GradedAlgebra.FiniteType
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
-import TauCeti.RingTheory.GradedAlgebra.Nakayama
 import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 
 /-!
