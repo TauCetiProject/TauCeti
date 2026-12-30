@@ -23,17 +23,17 @@ is the colimit of the graded `A`-modules `F n`. If `M` is bounded below, so is e
 ## Main definitions
 
 * `TauCeti.SingerModule.OddPrime.filtrationSubmodule`: the `A`-submodule `F n`.
-* `TauCeti.SingerModule.OddPrime.filtrationFunctor`: the diagram of the graded `A`-modules `F n`.
-* `TauCeti.SingerModule.OddPrime.filtrationCocone`: the cocone given by the inclusions
-  `F n ⟶ R₊(M)`.
-* `TauCeti.SingerModule.OddPrime.filtrationMap`: the map of filtrations induced by a graded map.
+* `TauCeti.SingerModule.OddPrime.filteredObj`: the graded module `R₊(M)`, filtered by the graded
+  `A`-modules `F n`.
+* `TauCeti.SingerModule.OddPrime.filteredFunctor`: the filtered Singer construction as a
+  functor in `M`.
 
 ## Main results
 
 * `TauCeti.SingerModule.OddPrime.smul_mem_filtration`: the filtration is stable under `A`.
-* `TauCeti.SingerModule.OddPrime.filtrationCoconeIsColimit`: `R₊(M)` is the colimit of the `F n`.
-* `TauCeti.SingerModule.OddPrime.filtrationFunctor_obj_piece_eq_bot`,
-  `TauCeti.SingerModule.OddPrime.finite_filtrationFunctor_obj_piece`: boundedness and finiteness.
+* `TauCeti.SingerModule.OddPrime.filteredObjIsColimit`: `R₊(M)` is the colimit of the `F n`.
+* `TauCeti.SingerModule.OddPrime.filteredObj_piece_eq_bot`,
+  `TauCeti.SingerModule.OddPrime.finite_filteredObj_piece`: boundedness and finiteness.
 
 ## References
 
@@ -170,82 +170,88 @@ theorem map_mem_filtrationSubmodule {N : GradedModuleCat.{v} (OddPrimeSteenrodAl
   rw [coe_map]
   exact mapAddHom_mem_filtration (fun _ _ ↦ GradedModuleCat.map_mem f) hv
 
-/-- The diagram of graded modules given by the submodules `filtrationSubmodule M n` and their
-inclusions. -/
-abbrev filtrationFunctor : ℤ ⥤ GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p) :=
-  (gradedObj M).submoduleFunctor (monotone_filtrationSubmodule M)
+/-- The Singer construction of a graded module, filtered by the graded modules
+`filtrationSubmodule M n`. -/
+abbrev filteredObj : FilteredObject (GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p)) ℤ :=
+  (gradedObj M).submoduleFilteredObj (monotone_filtrationSubmodule M)
     (isHomogeneous_filtrationSubmodule M)
 
 variable {M} in
 /-- An element of the step `n` has degree `d` if and only if it has degree `d` in the Singer
 construction. -/
-theorem mem_filtrationFunctor_obj_piece_iff {n d : ℤ} {v : filtrationSubmodule M n} :
-    v ∈ ((filtrationFunctor M).obj n).grading.piece d ↔
+theorem mem_filteredObj_piece_iff {n d : ℤ} {v : filtrationSubmodule M n} :
+    v ∈ ((filteredObj M).filtration.obj n).grading.piece d ↔
       v.val ∈ SingerModule.grading (fun d ↦ (M.grading.piece d).toAddSubgroup) d :=
   ((gradedObj M).grading.mem_submodule_piece (filtrationSubmodule M n)
     (isHomogeneous_filtrationSubmodule M n)).trans mem_gradedObj_piece_iff
 
-/-- The inclusions of the steps of the extended power filtration into the Singer construction, as a
-cocone. -/
-abbrev filtrationCocone : Cocone (filtrationFunctor M) :=
-  (gradedObj M).submoduleCocone (monotone_filtrationSubmodule M)
-    (isHomogeneous_filtrationSubmodule M)
-
 /-- **The Singer construction is the colimit of its extended power filtration**, as a graded module
 over the mod `p` Steenrod algebra. -/
-def filtrationCoconeIsColimit : IsColimit (filtrationCocone M) :=
-  (gradedObj M).submoduleCoconeIsColimit _ _ (iSup_filtrationSubmodule M)
+def filteredObjIsColimit : IsColimit (Cocone.mk (gradedObj M) (filteredObj M).filtration.ι) :=
+  (gradedObj M).submoduleFilteredObjIsColimit _ _ (iSup_filtrationSubmodule M)
+
+variable (p) in
+/-- The Singer construction with its extended power filtration, as a functor on graded modules over
+the mod `p` Steenrod algebra. -/
+@[expose, implicit_reducible]
+def filteredFunctor : GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p) ⥤
+    FilteredObject (GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p)) ℤ where
+  obj := filteredObj
+  map {M N} f := GradedModuleCat.submoduleFilteredHom (M := gradedObj M) (N := gradedObj N) _ _ _ _
+    ((gradedFunctor p).map f) fun _ _ hv ↦ map_mem_filtrationSubmodule f hv
+  map_id M := FilteredObject.hom_ext <|
+    (GradedModuleCat.submoduleFilteredHom_hom _ _ _ _ _ _).trans ((gradedFunctor p).map_id M)
+  map_comp f g := FilteredObject.hom_ext <|
+    (GradedModuleCat.submoduleFilteredHom_hom _ _ _ _ _ _).trans <|
+      ((gradedFunctor p).map_comp f g).trans <| .symm <| congrArg₂ (· ≫ ·)
+        (GradedModuleCat.submoduleFilteredHom_hom _ _ _ _ _ _)
+        (GradedModuleCat.submoduleFilteredHom_hom _ _ _ _ _ _)
+
+@[simp]
+theorem filteredFunctor_obj : (filteredFunctor p).obj M = filteredObj M :=
+  rfl
 
 variable {M}
 
-/-- The map between the extended power filtrations of the Singer constructions of `M` and `N`
-induced by a graded map `M ⟶ N`. -/
-abbrev filtrationMap {N : GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p)} (f : M ⟶ N) :
-    filtrationFunctor M ⟶ filtrationFunctor N :=
-  GradedModuleCat.submoduleFunctorMap (M := gradedObj M) (N := gradedObj N) _ _ _ _
-    ((gradedFunctor p).map f) fun _ _ hv ↦ map_mem_filtrationSubmodule f hv
+/-- The map underlying the filtered map induced by `f` is the map of Singer constructions induced
+by `f`. -/
+@[simp]
+theorem filteredFunctor_map_hom {N : GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p)}
+    (f : M ⟶ N) : ((filteredFunctor p).map f).hom = (gradedFunctor p).map f :=
+  GradedModuleCat.submoduleFilteredHom_hom _ _ _ _ _ _
 
-/-- The inclusions of the steps of the extended power filtration into the Singer construction are
-natural in the graded module. -/
-@[reassoc]
-theorem filtrationMap_app_comp_ι {N : GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p)}
-    (f : M ⟶ N) (n : ℤ) : (filtrationMap f).app n ≫ (filtrationCocone N).ι.app n =
-      (filtrationCocone M).ι.app n ≫ (gradedFunctor p).map f :=
-  GradedModuleCat.submoduleFunctorMap_app_comp_submoduleι _ _ _ _ _ _ n
-
-variable (M) in
-/-- The identity of `M` induces the identity of the extended power filtration. -/
-theorem filtrationMap_id : filtrationMap (𝟙 M) = 𝟙 (filtrationFunctor M) := by
-  simp only [filtrationMap, (gradedFunctor p).map_id]
-  exact GradedModuleCat.submoduleFunctorMap_id _ _ _
-
-/-- `filtrationMap` is compatible with composition. -/
-theorem filtrationMap_comp {N P : GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p)}
-    (f : M ⟶ N) (g : N ⟶ P) : filtrationMap (f ≫ g) = filtrationMap f ≫ filtrationMap g := by
-  simp only [filtrationMap, (gradedFunctor p).map_comp]
-  exact GradedModuleCat.submoduleFunctorMap_comp _ _ _ _ _ _ _ _ _ _ _
+/-- On every step of the filtration, the map induced by `f` has the same values as the map of Singer
+constructions induced by `f`. For the reason given at
+`TauCeti.GradedModuleCat.coe_submoduleFilteredHom_natTrans_app_hom_apply`, this is not a simp
+lemma. -/
+theorem coe_filteredFunctor_map_natTrans_app_hom_apply
+    {N : GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p)} (f : M ⟶ N) (n : ℤ)
+    (v : filtrationSubmodule M n) :
+    ((((filteredFunctor p).map f).natTrans.app n).hom v : filtrationSubmodule N n).val =
+      map f.hom v.val :=
+  GradedModuleCat.coe_submoduleFilteredHom_natTrans_app_hom_apply _ _ _ _ _ _ n v
 
 variable {b : ℤ} (hb : ∀ e < b, M.grading.piece e = ⊥)
 include hb
 
 /-- If `M` vanishes in degrees below `b`, then the step `n` of the extended power filtration
 vanishes in degrees below `1 + b + (p - 1) (b - n)`. -/
-theorem filtrationFunctor_obj_piece_eq_bot {n d : ℤ} (hd : d < 1 + b + (p - 1) * (b - n)) :
-    ((filtrationFunctor M).obj n).grading.piece d = ⊥ := by
+theorem filteredObj_piece_eq_bot {n d : ℤ} (hd : d < 1 + b + (p - 1) * (b - n)) :
+    ((filteredObj M).filtration.obj n).grading.piece d = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun v hv ↦ Subtype.ext ?_
   exact eq_zero_of_mem_filtration_of_mem_grading (prime_sub_one_pos p).le (b := b) (n := n) (d := d)
     (fun e he ↦ by simp [hb e he]) hd (mem_filtrationSubmodule_iff.1 v.property)
-    (mem_filtrationFunctor_obj_piece_iff.1 hv)
+    (mem_filteredObj_piece_iff.1 hv)
 
 /-- If `M` is bounded below and finite in each degree, then every step of the extended power
 filtration is finite in each degree. -/
-theorem finite_filtrationFunctor_obj_piece [∀ e, Module.Finite (ZMod p) (M.grading.piece e)]
-    (n d : ℤ) : Module.Finite (ZMod p) (((filtrationFunctor M).obj n).grading.piece d) := by
+theorem finite_filteredObj_piece [∀ e, Module.Finite (ZMod p) (M.grading.piece e)]
+    (n d : ℤ) : Module.Finite (ZMod p) (((filteredObj M).filtration.obj n).grading.piece d) := by
   have (e : ℤ) : Finite (M.grading.piece e) := Module.finite_of_finite (ZMod p)
   have h := finite_filtration_inter_grading (ℳ := fun e ↦ (M.grading.piece e).toAddSubgroup)
     (prime_sub_one_pos p).le (b := b) (fun e he ↦ by simp [hb e he])
     (fun e ↦ by simp [Set.toFinite]) n d
-  have : Finite (((filtrationFunctor M).obj n).grading.piece d) :=
+  have : Finite (((filteredObj M).filtration.obj n).grading.piece d) :=
     (gradedObj M).grading.finite_submodule_piece_of_finite_inter
       (isHomogeneous_filtrationSubmodule M n) <| h.subset fun _ hv ↦
         ⟨mem_filtrationSubmodule_iff.1 hv.1, mem_gradedObj_piece_iff.1 hv.2⟩

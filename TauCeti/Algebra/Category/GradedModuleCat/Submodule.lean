@@ -5,22 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.IsLimit
 public import TauCeti.Algebra.Category.GradedModuleCat.Basic
 public import TauCeti.Algebra.Module.GradedModule.Quotient
+public import TauCeti.CategoryTheory.Filtration.Basic
 import TauCeti.LinearAlgebra.Submodule.DirectedUnion
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
-# Homogeneous submodules of graded modules, and their directed unions
+# Homogeneous submodules of graded modules, and filtrations by them
 
 A homogeneous submodule `U` of a graded module `M` is a graded module, whose elements of degree `p`
 are those of `M` which lie in `U`. This file defines this graded module and its inclusion into `M`.
 A graded map to `M` whose range lies in `U` factors uniquely through this inclusion.
 
-An increasing family of homogeneous submodules is a diagram of graded modules. If the index set is
-directed and the submodules exhaust `M`, then `M` is the colimit of this diagram. This is the graded
-version of `TauCeti.ModuleCat.submoduleCoconeIsColimit`.
+An increasing family of homogeneous submodules of `M` makes `M` a filtered object in graded modules.
+This is the graded version of `CategoryTheory.FilteredObject.ofSubmodules`. If the index set is
+directed and the submodules exhaust `M`, then `M` is the colimit of the steps of the filtration, as
+in `TauCeti.ModuleCat.submoduleCoconeIsColimit`.
 
 ## Main definitions
 
@@ -28,15 +29,15 @@ version of `TauCeti.ModuleCat.submoduleCoconeIsColimit`.
   submodule as a graded module, with its inclusion.
 * `TauCeti.GradedModuleCat.submoduleLift`: the factorization through this inclusion of a graded map
   whose range lies in the submodule.
-* `TauCeti.GradedModuleCat.submoduleFunctor`, `TauCeti.GradedModuleCat.submoduleCocone`: the diagram
-  given by an increasing family of homogeneous submodules, and the cocone of inclusions.
-* `TauCeti.GradedModuleCat.submoduleFunctorMap`: the map of diagrams induced by a graded map which
-  is compatible with the families.
+* `TauCeti.GradedModuleCat.submoduleFilteredObj`: a graded module, filtered by an increasing family
+  of homogeneous submodules.
+* `TauCeti.GradedModuleCat.submoduleFilteredHom`: the filtered map given by a graded map which is
+  compatible with the families.
 
 ## Main results
 
-* `TauCeti.GradedModuleCat.submoduleCoconeIsColimit`: a graded module is the colimit of a directed
-  family of homogeneous submodules which exhausts it.
+* `TauCeti.GradedModuleCat.submoduleFilteredObjIsColimit`: a graded module is the colimit of a
+  directed family of homogeneous submodules which exhausts it.
 -/
 
 public section
@@ -99,136 +100,139 @@ theorem submoduleLift_comp_submoduleι : submoduleLift hU f hf ≫ M.submoduleι
 
 end Object
 
-section Diagram
+section Filtration
 
 variable {ι : Type*} [Preorder ι] {U : ι → Submodule A M} (hU : Monotone U)
   (hU' : ∀ i, SetLike.IsHomogeneous M.grading.piece (U i))
 
-/-- The diagram of graded modules given by an increasing family of homogeneous submodules, with the
-inclusions as transition maps. Its objects compute during type inference, agreeing with
-`submoduleObj` in morphism types. -/
-@[expose, implicit_reducible]
-def submoduleFunctor : ι ⥤ GradedModuleCat.{v} 𝒜 where
-  obj i := M.submoduleObj (U i) (hU' i)
-  map {i j} f := submoduleLift (hU' j) (M.submoduleι (U i) (hU' i)) (by simpa using hU f.le)
-  map_id i := (cancel_mono (M.submoduleι (U i) (hU' i))).1 (by simp)
-  map_comp {_ _ l} _ _ := (cancel_mono (M.submoduleι (U l) (hU' l))).1 (by simp)
+/-- A graded module, filtered by an increasing family of homogeneous submodules. -/
+abbrev submoduleFilteredObj : FilteredObject (GradedModuleCat.{v} 𝒜) ι where
+  X := M
+  filtration.toMonoOver :=
+    { obj i := MonoOver.mk (M.submoduleι (U i) (hU' i))
+      map {i j} f := MonoOver.homMk
+        (submoduleLift (X := M.submoduleObj (U i) (hU' i)) (hU' j) (M.submoduleι (U i) (hU' i))
+          (by simpa using hU f.le))
+        (submoduleLift_comp_submoduleι _ _ _) }
+
+/-- The inclusion of the step `i` of the filtration is the inclusion of `U i`. -/
+@[simp]
+theorem stepι_submoduleFilteredObj (i : ι) :
+    (M.submoduleFilteredObj hU hU').stepι i = M.submoduleι (U i) (hU' i) :=
+  ((M.submoduleFilteredObj hU hU').filtration_ι_app i).symm
+
+/-- The linear map underlying the inclusion of the step `i` in the step `j` is the inclusion of
+`U i` in `U j`. -/
+theorem hom_stepMap_submoduleFilteredObj {i j : ι} (f : i ⟶ j) :
+    ((M.submoduleFilteredObj hU hU').stepMap f).hom = Submodule.inclusion (hU f.le) := by
+  rw [← FilteredObject.filtrationDiagram_map]
+  -- The map of the diagram is a `submoduleLift` by definition of `submoduleFilteredObj`.
+  refine (hom_submoduleLift (hU' j) (M.submoduleι (U i) (hU' i)) (by simpa using hU f.le)).trans
+    (LinearMap.ext fun x ↦ Subtype.ext ?_)
+  rw [LinearMap.codRestrict_apply, hom_submoduleι, Submodule.subtype_apply,
+    Submodule.coe_inclusion]
+
+section Hom
+
+variable {M} {N : GradedModuleCat.{v} 𝒜} {V : ι → Submodule A N} (hV : Monotone V)
+  (hV' : ∀ i, SetLike.IsHomogeneous N.grading.piece (V i)) (f : M ⟶ N)
+  (hf : ∀ i, U i ≤ (V i).comap f.hom)
+
+private theorem range_submoduleι_comp_le {U : Submodule A M}
+    (hU : SetLike.IsHomogeneous M.grading.piece U) {V : Submodule A N} (f : M ⟶ N)
+    (hf : U ≤ V.comap f.hom) : LinearMap.range (M.submoduleι U hU ≫ f).hom ≤ V := by
+  simpa [LinearMap.range_comp, Submodule.map_le_iff_le_comap] using hf
+
+/-- A graded map `f : M ⟶ N` which sends `U i` into `V i` for every `i`, as a map of filtered
+objects. -/
+def submoduleFilteredHom : M.submoduleFilteredObj hU hU' ⟶ N.submoduleFilteredObj hV hV' :=
+  FilteredObject.homMk f
+    (fun i ↦ submoduleLift (X := M.submoduleObj (U i) (hU' i)) (hV' i)
+      (M.submoduleι (U i) (hU' i) ≫ f) (range_submoduleι_comp_le (hU' i) f (hf i)))
+    fun _ ↦ submoduleLift_comp_submoduleι _ _ _
 
 @[simp]
-theorem submoduleFunctor_obj (i : ι) :
-    (M.submoduleFunctor hU hU').obj i = M.submoduleObj (U i) (hU' i) :=
-  rfl
+theorem submoduleFilteredHom_hom : (submoduleFilteredHom hU hU' hV hV' f hf).hom = f :=
+  (rfl)
 
-/-- The transition maps of `submoduleFunctor` are the inclusions. -/
-@[simp]
-theorem hom_submoduleFunctor_map {i j : ι} (f : i ⟶ j) :
-    ((M.submoduleFunctor hU hU').map f).hom = Submodule.inclusion (hU f.le) := by
-  simp only [submoduleFunctor, hom_submoduleLift, hom_submoduleι]
-  exact LinearMap.ext fun x ↦ Subtype.ext <| by
-    rw [LinearMap.codRestrict_apply, Submodule.subtype_apply, Submodule.coe_inclusion]
+/-- On every step, `submoduleFilteredHom` has the same values as the given graded map. This is not
+a simp lemma, because simp unfolds the types on the left-hand side, which are projections of the
+reducible `submoduleFilteredObj`. -/
+theorem coe_submoduleFilteredHom_natTrans_app_hom_apply (i : ι) (x : U i) :
+    (((submoduleFilteredHom hU hU' hV hV' f hf).natTrans.app i).hom x : V i).val = f.hom x := by
+  -- The component at `i` is a `submoduleLift` by definition of `submoduleFilteredHom`.
+  refine (congrArg Subtype.val (LinearMap.congr_fun (hom_submoduleLift (hV' i)
+    (M.submoduleι (U i) (hU' i) ≫ f) (range_submoduleι_comp_le (hU' i) f (hf i))) x)).trans ?_
+  simp
 
-/-- The inclusions of an increasing family of homogeneous submodules of `M`, as a cocone with
-point `M`. Its point computes during type inference, agreeing with `M` in morphism types. -/
-@[expose, implicit_reducible, simps]
-def submoduleCocone : Cocone (M.submoduleFunctor hU hU') where
-  pt := M
-  ι := { app i := M.submoduleι (U i) (hU' i) }
+end Hom
 
-instance (i : ι) : Mono ((M.submoduleCocone hU hU').ι.app i) :=
-  inferInstanceAs (Mono (M.submoduleι (U i) (hU' i)))
+section Colimit
 
-instance {i j : ι} (f : i ⟶ j) : Mono ((M.submoduleFunctor hU hU').map f) :=
-  mono_of_mono_fac ((M.submoduleCocone hU hU').w f)
+variable (s : Cocone (M.submoduleFilteredObj hU hU').filtrationDiagram)
 
-section Map
+/-- The leg at `i` of a cocone over the steps of the filtration, as a map on `submoduleObj`, which
+is the step `i` by definition of `submoduleFilteredObj`. -/
+private def leg (i : ι) : M.submoduleObj (U i) (hU' i) ⟶ s.pt :=
+  s.ι.app i
 
-variable {M} {N P : GradedModuleCat.{v} 𝒜} {V : ι → Submodule A N} (hV : Monotone V)
-  (hV' : ∀ i, SetLike.IsHomogeneous N.grading.piece (V i)) {W : ι → Submodule A P}
-  (hW : Monotone W) (hW' : ∀ i, SetLike.IsHomogeneous P.grading.piece (W i))
+private theorem hom_leg_comp_inclusion (i j : ι) (hij : i ≤ j) :
+    (M.leg hU hU' s j).hom ∘ₗ Submodule.inclusion (hU hij) = (M.leg hU hU' s i).hom := by
+  rw [← M.hom_stepMap_submoduleFilteredObj hU hU' (homOfLE hij),
+    ← FilteredObject.filtrationDiagram_map]
+  exact congrArg Hom.hom (s.w (homOfLE hij))
 
-/-- The map of diagrams induced by a graded map `f : M ⟶ N` which sends `U i` into `V i` for
-every `i`. -/
-def submoduleFunctorMap (f : M ⟶ N) (hf : ∀ i, U i ≤ (V i).comap f.hom) :
-    M.submoduleFunctor hU hU' ⟶ N.submoduleFunctor hV hV' where
-  app i := submoduleLift (hV' i) (M.submoduleι (U i) (hU' i) ≫ f) <| by
-    simpa [LinearMap.range_comp, Submodule.map_le_iff_le_comap] using hf i
-  naturality i j g := (cancel_mono (N.submoduleι (V j) (hV' j))).1 <| by simp [submoduleFunctor]
+/-- A map on `M` is compatible with a cocone over the steps of the filtration if and only if its
+composites with the inclusions of the submodules `U i` are the legs. -/
+private theorem ι_app_comp_eq_iff (m : M ⟶ s.pt) (i : ι) :
+    (M.submoduleFilteredObj hU hU').filtration.ι.app i ≫ m = s.ι.app i ↔
+      m.hom ∘ₗ (U i).subtype = (M.leg hU hU' s i).hom := by
+  rw [FilteredObject.filtration_ι_app, stepι_submoduleFilteredObj,
+    ← hom_submoduleι _ _ (hU' i), ← hom_comp]
+  exact hom_injective.eq_iff.symm
 
-/-- The components of `submoduleFunctorMap` are restrictions of the given graded map. -/
-@[reassoc (attr := simp)]
-theorem submoduleFunctorMap_app_comp_submoduleι (f : M ⟶ N) (hf : ∀ i, U i ≤ (V i).comap f.hom)
-    (i : ι) : (submoduleFunctorMap hU hU' hV hV' f hf).app i ≫ N.submoduleι (V i) (hV' i) =
-      M.submoduleι (U i) (hU' i) ≫ f := by
-  simp only [submoduleFunctorMap, submoduleLift_comp_submoduleι]
+variable [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤)
 
-@[simp]
-theorem submoduleFunctorMap_id (h : ∀ i, U i ≤ (U i).comap (𝟙 M : M ⟶ M).hom) :
-    submoduleFunctorMap hU hU' hU hU' (𝟙 M) h = 𝟙 _ := by
-  ext i : 2
-  exact (cancel_mono (M.submoduleι (U i) (hU' i))).1 (by simp)
+/-- The linear map on `M` glued from the legs of a cocone over the steps of the filtration. -/
+private def glue : M →ₗ[A] s.pt :=
+  Submodule.iSupLift U hU.directed_le (fun i ↦ (M.leg hU hU' s i).hom)
+    (Submodule.eq_comp_inclusion_of_forall_le hU (M.hom_leg_comp_inclusion hU hU' s))
+    ⊤ h.ge ∘ₗ (Submodule.topEquiv (R := A) (M := M)).symm.toLinearMap
 
-/-- `submoduleFunctorMap` is compatible with composition. -/
-theorem submoduleFunctorMap_comp (f : M ⟶ N) (g : N ⟶ P) (hf : ∀ i, U i ≤ (V i).comap f.hom)
-    (hg : ∀ i, V i ≤ (W i).comap g.hom) (hfg : ∀ i, U i ≤ (W i).comap (f ≫ g).hom) :
-    submoduleFunctorMap hU hU' hW hW' (f ≫ g) hfg =
-      submoduleFunctorMap hU hU' hV hV' f hf ≫ submoduleFunctorMap hV hV' hW hW' g hg := by
-  ext i : 2
-  exact (cancel_mono (P.submoduleι (W i) (hW' i))).1 (by simp)
-
-end Map
-
-/-- The leg at `i` of a cocone over `submoduleFunctor`, as a linear map on `U i`. -/
-private def leg (s : Cocone (M.submoduleFunctor hU hU')) (i : ι) : U i →ₗ[A] s.pt :=
-  (s.ι.app i).hom
-
-private theorem leg_comp_inclusion (s : Cocone (M.submoduleFunctor hU hU')) (i j : ι)
-    (hij : i ≤ j) : M.leg hU hU' s j ∘ₗ Submodule.inclusion (hU hij) = M.leg hU hU' s i := by
-  simpa only [leg, hom_comp, hom_submoduleFunctor_map] using congrArg Hom.hom (s.w (homOfLE hij))
-
-/-- The linear map on `M` glued from the legs of a cocone over `submoduleFunctor`. -/
-private def glue [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤) (s : Cocone (M.submoduleFunctor hU hU')) :
-    M →ₗ[A] s.pt :=
-  Submodule.iSupLift U hU.directed_le (M.leg hU hU' s)
-    (Submodule.eq_comp_inclusion_of_forall_le hU (M.leg_comp_inclusion hU hU' s)) ⊤ h.ge ∘ₗ
-    (Submodule.topEquiv (R := A) (M := M)).symm.toLinearMap
-
-private theorem glue_comp_subtype [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤)
-    (s : Cocone (M.submoduleFunctor hU hU')) (i : ι) :
-    M.glue hU hU' h s ∘ₗ (U i).subtype = M.leg hU hU' s i := by
+private theorem glue_comp_subtype (i : ι) :
+    M.glue hU hU' s h ∘ₗ (U i).subtype = (M.leg hU hU' s i).hom := by
   ext x
   have hx : (Submodule.topEquiv (R := A)).symm (x : M) = Submodule.inclusion le_top x :=
     Subtype.ext (by simp)
   simp [glue, hx]
 
-private theorem isHomogeneous_glue [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤)
-    (s : Cocone (M.submoduleFunctor hU hU')) :
-    LinearMap.IsHomogeneous (M.glue hU hU' h s) M.grading.piece s.pt.grading.piece 0 :=
+private theorem isHomogeneous_glue :
+    LinearMap.IsHomogeneous (M.glue hU hU' s h) M.grading.piece s.pt.grading.piece 0 :=
   LinearMap.isHomogeneous_def.2 fun d x hx ↦ by
     have hx' : x ∈ ⨆ i, U i := h ▸ Submodule.mem_top
     obtain _ | _ := isEmpty_or_nonempty ι
     · obtain rfl : x = 0 := by simpa using hx'
       simp
     obtain ⟨i, hi⟩ := (Submodule.mem_iSup_of_directed U hU.directed_le).1 hx'
-    have hg := LinearMap.congr_fun (M.glue_comp_subtype hU hU' h s i) ⟨x, hi⟩
+    have hg := LinearMap.congr_fun (M.glue_comp_subtype hU hU' s h i) ⟨x, hi⟩
     rw [LinearMap.comp_apply, Submodule.subtype_apply] at hg
-    rw [hg, leg, add_zero]
-    exact map_mem (s.ι.app i) ((M.grading.mem_submodule_piece (U i) (hU' i)).2 hx)
+    rw [hg, add_zero]
+    exact map_mem (M.leg hU hU' s i) ((M.grading.mem_submodule_piece (U i) (hU' i)).2 hx)
 
 /-- A graded module is the colimit of a directed family of homogeneous submodules which exhausts
 it. -/
-def submoduleCoconeIsColimit [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤) :
-    IsColimit (M.submoduleCocone hU hU') where
-  desc s := ofHom (M.glue hU hU' h s) (M.isHomogeneous_glue hU hU' h s)
-  fac s i := hom_ext <| by
-    simpa only [hom_comp, submoduleCocone_ι_app, hom_submoduleι, leg] using
-      M.glue_comp_subtype hU hU' h s i
+def submoduleFilteredObjIsColimit :
+    IsColimit (Cocone.mk M (M.submoduleFilteredObj hU hU').filtration.ι) where
+  desc s := ofHom (M.glue hU hU' s h) (M.isHomogeneous_glue hU hU' s h)
+  fac s i := (M.ι_app_comp_eq_iff hU hU' s _ i).2 (M.glue_comp_subtype hU hU' s h i)
   uniq s m hm := hom_ext <| Submodule.hom_ext_of_iSup_eq_top h fun i x hx ↦ by
-    have hi : m.hom ∘ₗ (U i).subtype = M.glue hU hU' h s ∘ₗ (U i).subtype := by
-      rw [glue_comp_subtype]
-      simpa only [hom_comp, submoduleCocone_ι_app, hom_submoduleι, leg] using
-        congrArg Hom.hom (hm i)
-    simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using LinearMap.congr_fun hi ⟨x, hx⟩
+    have hi := ((M.ι_app_comp_eq_iff hU hU' s m i).1 (hm i)).trans
+      (M.glue_comp_subtype hU hU' s h i).symm
+    simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using
+      LinearMap.congr_fun hi ⟨x, hx⟩
 
-end Diagram
+end Colimit
+
+end Filtration
 
 end TauCeti.GradedModuleCat
