@@ -107,13 +107,13 @@ theorem hasNewtonSlopes_mk_iwahoriWeylLift_of_forall_eq (hu : (u : L) = π) (hπ
 
 /-- **Monomial matrices realize all Newton slopes.** Let `σ` fix the unit `π`. If each slope `λ` in
 the tuple `s`, occurring with multiplicity `m`, has `m λ ∈ ℤ`, then the lift of some element of
-`ℤ ^ ι ⋊ Perm ι` has the Newton slopes `s`. In the proof, the permutation of this element has one
-cycle for each slope. -/
+`ℤ ^ ι ⋊ Perm ι` has the Newton slopes `s`. -/
 theorem exists_hasNewtonSlopes_mk_iwahoriWeylLift (hu : (u : L) = π) (hπ : σ π = π) {s : ι → ℚ}
     (hs : ∀ i, ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z) :
     ∃ w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι,
       (mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u w)).HasNewtonSlopes π s := by
   obtain ⟨k, m, ε, hk, hs, hε⟩ := exists_equiv_sigma_fin_and_eq_div hs
+  -- the permutation has one cycle for each slope
   let ρ : Perm (Σ q, Fin (k q)) := Equiv.sigmaCongrRight fun q ↦ finRotate (k q)
   refine ⟨⟨fun i ↦ .ofAdd (if ((ε i).2 : ℕ) = 0 then -m (ε i).1 else 0),
     ε.trans (ρ.trans ε.symm)⟩, hasNewtonSlopes_mk_iwahoriWeylLift_of_forall_eq hu hπ
@@ -130,7 +130,8 @@ theorem exists_hasNewtonSlopes_mk_iwahoriWeylLift (hu : (u : L) = π) (hπ : σ 
     simp only [Equiv.trans_apply, h2, h4, Equiv.apply_symm_apply, h3, toAdd_ofAdd]
     split_ifs with h h' h'
     · have h' : (((ε i).2 : ℕ) : ℚ) + 1 = k (ε i).1 := by exact_mod_cast h
-      rw [h1, ← h'] at *
+      rw [← h'] at hk'
+      rw [h1, ← h']
       push_cast
       field_simp
       ring
@@ -141,7 +142,8 @@ theorem exists_hasNewtonSlopes_mk_iwahoriWeylLift (hu : (u : L) = π) (hπ : σ 
 
 /-- **The Kottwitz invariant of a lift.** The class of the lift of `w` for a uniformizer has the
 Kottwitz invariant `-∑ i, xᵢ`, where `x` is the translation part of `w`. -/
-theorem kottwitzInvariant_mk_iwahoriWeylLift {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x)
+theorem kottwitzInvariant_mk_iwahoriWeylLift {R : Type*} [CommRing R] {σ : R →+* R}
+    {v : Valuation R ℤᵐ⁰} {u : Rˣ} (hv : ∀ x, v (σ x) = v x)
     (hvu : v u = WithZero.exp (-1))
     (w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) :
     kottwitzInvariant hv (.mk _ (iwahoriWeylLift u w)) = -∑ i, (w.left i).toAdd := by

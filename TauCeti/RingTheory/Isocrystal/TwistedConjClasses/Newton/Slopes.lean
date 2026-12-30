@@ -263,11 +263,9 @@ theorem HasNewtonSlopes.isNewtonVector {v : Valuation L ℤᵐ⁰} (hv : ∀ x, 
     (hs : Antitone s) : TauCeti.IsNewtonVector s := by
   have hsurj := v.surjective_of_map_eq_exp_neg_one hvπ
   have := Valuation.IsRankOneDiscrete.of_surjective hsurj
-  have hπ : v.IsUniformizer π := by
-    rwa [Valuation.isUniformizer_iff_discreteNormalization_eq_exp_neg_one,
-      Valuation.discreteNormalization_eq_self_of_surjective hsurj]
   obtain ⟨b, rfl⟩ := mk_surjective _ c
-  exact (hasNewtonSlopes_mk.1 h).isNewtonVector hv hπ hs
+  exact (hasNewtonSlopes_mk.1 h).isNewtonVector hv
+    ((Valuation.isUniformizer_iff_eq_exp_neg_one_of_surjective hsurj).2 hvπ) hs
 
 /-! ### Basic classes -/
 

@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parity
 import Mathlib.Data.ZMod.Basic
 import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 import TauCeti.GroupTheory.Coxeter.StrongExchange
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.BaseChange
 
 /-!
 # The shift of the fundamental alcove along a root
@@ -201,10 +202,10 @@ theorem root'_baseChange_apply_mem_Ioo [Module.Free ℤ N] [Module.Finite ℤ N]
   set i := (P.weylGroupToPerm (P.extendedAffineWeylGroupToWeylGroup f)).symm j with hi
   have hf : (P.baseChange K).root' j (f.val.toAffineMap.baseChange K y) =
       (P.baseChange K).root' i y + P.root' j (f.val 0) := by
-    rw [AffineMap.baseChange_apply, map_add, baseChange_root'_tmul, one_mul, eq_intCast,
-      AffineEquiv.linear_toAffineMap, ← coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup,
-      Equiv.root'_baseChange_coweightEquiv_symm_apply]
-    simp [hi]
+    refine (P.root'_baseChange_apply_eq_add K (f := f.val.toAffineMap) (fun x ↦ ?_) y).trans
+      (by rw [eq_intCast])
+    rw [AffineEquiv.coe_toAffineMap, f.val.apply_eq_linear_add, map_add,
+      root'_linear_extendedAffineWeylGroup]
   rw [hf, alcoveShift_def, ← hi]
   by_cases h : b.IsPos i
   · obtain ⟨h0, h1⟩ := hy i h

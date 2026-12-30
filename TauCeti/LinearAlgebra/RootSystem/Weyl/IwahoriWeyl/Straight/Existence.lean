@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Classes
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Descent
-import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Frobenius
 
 /-!
@@ -206,7 +206,8 @@ private theorem exists_isStraight_mul_of_apply_eq (hδ : δ ∈ b.basedAut)
       (finite_separatingAffineRoots (fun _ ↦ exists_int_gt _) fun _ ↦ exists_int_lt _)
   obtain ⟨g, hg, hgf⟩ := P.exists_mem_affineWeylGroup_baseChange_eq ℚ hfW
   let u : P.extendedAffineWeylGroup := ⟨g, P.affineWeylGroup_le_extendedAffineWeylGroup hg⟩
-  have huf (y) : u.val.toAffineMap.baseChange ℚ y = f y := congr($hgf y)
+  have huf (y) : u.val.toAffineMap.baseChange ℚ y = f y := by
+    simpa using congr($hgf y)
   have huw (y) : (u * w).val.toAffineMap.baseChange ℚ y =
       f (w.val.toAffineMap.baseChange ℚ y) := by
     rw [Subgroup.coe_mul, AffineMap.baseChange_mul, AffineMap.comp_apply, huf]
@@ -242,11 +243,8 @@ theorem exists_isStraight_inclusion_affineWeylGroup_mul
     (Equiv.baseChangeHom P.flip ℚ (Equiv.autFlip P δ))).toAffineMap
   have hFδ (i y) : (P.baseChange ℚ).root' i (F y) =
       (P.baseChange ℚ).root' (δ.indexEquiv.symm i) y := by
-    rw [← Equiv.root'_baseChange_coweightEquiv_symm_apply]
-    congr 1
-    induction y using TensorProduct.inductionOn with
-    | tmul c x => simp [F]
-    | add x y hx hy => simp_all [F]
+    rw [← Equiv.root'_baseChange_baseChangeHom_autFlip_smul]
+    simp [F]
   obtain ⟨a, ha⟩ := (b.baseChange ℚ).exists_forall_isPos_root'_mem_Ioo
   replace ha i (hi : b.IsPos i) := ha i ((b.isPos_baseChange_iff ℚ i).mpr hi)
   -- Move a point `p` with `w F p = p + ν` into the closure of the fundamental alcove.
@@ -255,7 +253,7 @@ theorem exists_isStraight_inclusion_affineWeylGroup_mul
     (P.baseChange ℚ).exists_mem_affineWeylGroup_separatingAffineRoots_eq_empty a p
   obtain ⟨g₀, hg₀, hgf⟩ := P.exists_mem_affineWeylGroup_baseChange_eq ℚ hf
   let g : P.extendedAffineWeylGroup := ⟨g₀, P.affineWeylGroup_le_extendedAffineWeylGroup hg₀⟩
-  have hgp : g.val.toAffineMap.baseChange ℚ p = f p := congr($hgf p)
+  have hgp : g.val.toAffineMap.baseChange ℚ p = f p := by simpa using congr($hgf p)
   obtain ⟨u, hu, hs, hν⟩ := exists_isStraight_mul_of_apply_eq hδ hσ hF ha hFδ
     (hgp.symm ▸ hsep) (mul_mul_inv_apply_eq hF hp g)
   obtain ⟨u', hu'⟩ := exists_inclusion_affineWeylGroup_mul_eq hσ (g := g) hu hg₀ w

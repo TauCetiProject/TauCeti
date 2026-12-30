@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
+import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.IwahoriWeyl
 
 /-!
 # The Kottwitz obstruction for affine Deligne–Lusztig sets of `GL_n`
@@ -59,7 +60,7 @@ theorem kottwitzInvariant_eq_of_affineDeligneLusztigPoints_nonempty {O : Type*} 
     (hI.trans (GeneralLinearGroup.range_map_le_ker_kottwitzHom hvO)) h
   rw [twistedConjugate_apply, MonoidHom.id_apply, mul_right_comm, inv_mul_cancel, one_mul] at hx
   rw [TwistedConjClasses.kottwitzInvariant_mk, ← GeneralLinearGroup.toAdd_kottwitzHom_apply, hx,
-    GeneralLinearGroup.toAdd_kottwitzHom_apply, ord_det_iwahoriWeylLift, Valuation.ord_def, hvu]
-  simp
+    GeneralLinearGroup.toAdd_kottwitzHom_apply, ← TwistedConjClasses.kottwitzInvariant_mk hv,
+    TwistedConjClasses.kottwitzInvariant_mk_iwahoriWeylLift hv hvu]
 
 end TauCeti.ADLV

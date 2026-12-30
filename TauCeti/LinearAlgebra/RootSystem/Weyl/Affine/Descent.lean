@@ -30,8 +30,8 @@ integer at `y` (`RootPairing.finite_separatingAffineRoots`).
 * `RootPairing.exists_list_prod_affineCoreflection_apply_mem`
 * `RootPairing.exists_mem_forall_affineCoreflection_notMem`: the orbit of a point under a group `G`
   of affine automorphisms contains a point which no reflection in `G` brings closer to `x`.
-* `RootPairing.exists_mem_affineWeylGroup_separatingAffineRoots_eq_empty`: the affine Weyl group
-  carries every point into the closure of the alcove of `x`.
+* `RootPairing.exists_mem_affineWeylGroup_separatingAffineRoots_eq_empty`: no affine
+  root separates `x` from some image of a given point under the affine Weyl group.
 
 ## References
 
@@ -197,9 +197,9 @@ theorem exists_mem_forall_affineCoreflection_notMem (G : Subgroup (N ≃ᵃ[R] N
         finite_separatingAffineRoots_affineCoreflection h f.property⟩)
 
 variable (P) in
-/-- **The affine Weyl group carries every point into the closure of the alcove of `x`**: for all
-points `x` and `y`, no affine root separates `x` from some image of `y`. The pairing may be
-reducible. -/
+/-- **For all points `x` and `y`, no affine root separates `x` from some image of `y`** under the
+affine Weyl group. If `x` lies in an alcove, this image lies in the closure of the alcove. The
+pairing may be reducible. -/
 theorem exists_mem_affineWeylGroup_separatingAffineRoots_eq_empty [Finite ι] [Archimedean R]
     (x y : N) :
     ∃ f ∈ P.affineWeylGroup, P.separatingAffineRoots x (f y) = ∅ := by

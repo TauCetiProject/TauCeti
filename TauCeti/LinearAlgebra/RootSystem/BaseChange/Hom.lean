@@ -333,6 +333,15 @@ theorem dualBaseChange_aut (w : P.Aut) :
     dualBaseChange S w = baseChangeHom P.flip S (autFlip P w) := by
   rw [dualBaseChange_def, autFlip_apply, baseChangeHom_apply, flip_inv, inv_eq_symm]
 
+/-- The value of the root `αᵢ` at the image of `y` under the action of `g` on `S ⊗ N` is the value
+of `g⁻¹ αᵢ` at `y`. -/
+theorem root'_baseChange_baseChangeHom_autFlip_smul [Free R N] [Module.Finite R N] (g : P.Aut)
+    (i : ι) (y : S ⊗[R] N) :
+    (P.baseChange S).root' i (baseChangeHom P.flip S (autFlip P g) • y) =
+      (P.baseChange S).root' (g.indexEquiv.symm i) y := by
+  rw [← dualBaseChange_aut, ← weightHom_apply_eq_smul, weightHom_apply, weightEquiv_dualBaseChange,
+    root'_baseChange_coweightEquiv_symm_apply]
+
 /-- **Automorphisms which correspond up to the Weyl group still do so on the dual pairings over
 `S`**: if `g'` and the conjugate `e g e⁻¹` differ by the Weyl group of `Q`, then the extensions of
 `autFlip Q g'` and `autFlip P g` correspond under `e.dualBaseChange S` up to the Weyl group. -/

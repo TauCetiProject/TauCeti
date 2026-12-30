@@ -26,10 +26,14 @@ the classes which have a tuple of Newton slopes.
 
 For the completion `Breve E` of the maximal unramified extension of a nonarchimedean local field
 `E` and its Frobenius, every class has Newton slopes, by the Dieudonné–Manin classification. So the
-straight classes of the Iwahori–Weyl group are in bijection with Kottwitz's set `B(GL_n)`. The
-bijection is compatible with the Newton points
-(`TauCeti.GeneralLinear.hasNewtonSlopes_mk_iwahoriWeylLift`) and with the Kottwitz invariants
-(`MonoidHom.TwistedConjClasses.kottwitzInvariant_mk_iwahoriWeylLift`).
+straight classes of the Iwahori–Weyl group are in bijection with Kottwitz's set `B(GL_n)`.
+
+The bijection is compatible, up to a sign, with the Newton points and the Kottwitz classes: as the
+translation by `x` lifts to the diagonal matrix with entries `u ^ (-x i)`, the Newton slopes of the
+image are the negatives of the coordinates of the Newton point
+(`TauCeti.GeneralLinear.hasNewtonSlopes_mapIwahoriWeylLift`), and its Kottwitz invariant is minus
+the coordinate sum of the Kottwitz class
+(`TauCeti.GeneralLinear.kottwitzInvariant_mapIwahoriWeylLift`).
 
 ## Main results
 
@@ -73,18 +77,13 @@ theorem bijOn_mapIwahoriWeylLift_isStraight (hu : σ u = u)
   have hvu1 : v u ≠ 1 := hvu.val_lt_one.ne
   let e := diagonalExtendedAffineWeylGroupMulEquiv.{v} n
   refine ⟨?_, ?_, ?_⟩
-  · intro c _
-    obtain ⟨w, rfl⟩ := TwistedConjClasses.mk_surjective _ c
-    obtain ⟨w, rfl⟩ := e.surjective w
-    have := (diagonalRootDatum.{v} n).finite_weylGroup_of_base b
-    obtain ⟨m, x, hx⟩ := RootPairing.exists_isNormTranslation (σ := .id _) (w := e w) (by simp)
-    exact ⟨_, mapIwahoriWeylLift_mk hu w ▸ hasNewtonSlopes_mk_iwahoriWeylLift hu hx⟩
+  · exact fun c _ ↦ ⟨_, hasNewtonSlopes_mapIwahoriWeylLift hu b c⟩
   · intro c hc d hd h
     obtain ⟨w, rfl, hw⟩ := TwistedConjClasses.isStraight_iff.mp hc
     obtain ⟨w', rfl, hw'⟩ := TwistedConjClasses.isStraight_iff.mp hd
     obtain ⟨w, rfl⟩ := e.surjective w
     obtain ⟨w', rfl⟩ := e.surjective w'
-    rw [mapIwahoriWeylLift_mk, mapIwahoriWeylLift_mk] at h
+    simp only [mapIwahoriWeylLift_mk, e, MulEquiv.symm_apply_apply] at h
     exact (mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight b hv hu hvu1 hw hw').mp h
   · rintro c ⟨s, hs⟩
     obtain ⟨w, hw⟩ := TwistedConjClasses.exists_hasNewtonSlopes_mk_iwahoriWeylLift
@@ -97,7 +96,7 @@ theorem bijOn_mapIwahoriWeylLift_isStraight (hu : σ u = u)
       (diagonalRootDatum.{v} n).affineWeylGroup_le_extendedAffineWeylGroup g * e w)
     rw [← hw'] at hg hν
     refine ⟨_, IsStraight.mk hg, ?_⟩
-    rw [mapIwahoriWeylLift_mk,
+    rw [mapIwahoriWeylLift_mk, MulEquiv.symm_apply_apply,
       (mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff hu hper hv hvu1 b).mpr hν]
     exact hw.eq_of_hasNewtonSlopes hu hper hs
 
@@ -127,8 +126,7 @@ theorem bijOn_mapIwahoriWeylLift_isStraight {π : 𝒪[E]} (hπ : Irreducible π
     Set.eq_univ_of_forall fun c ↦ ⟨_, hu ▸ hasNewtonSlopes_newtonVectorEquiv hπ c⟩
   exact h ▸ GeneralLinear.bijOn_mapIwahoriWeylLift_isStraight (u := u) (by simp [hu])
     (fun _ ↦ exists_minimalPeriod_frobenius_eq E) (discreteNormalization_frobenius E)
-    (by rwa [Valuation.isUniformizer_iff_discreteNormalization_eq_exp_neg_one,
-      Valuation.discreteNormalization_eq_self_of_surjective hsurj]) b
+    ((Valuation.isUniformizer_iff_eq_exp_neg_one_of_surjective hsurj).2 hvu) b
 
 end MaxUnramifiedCompletion
 
