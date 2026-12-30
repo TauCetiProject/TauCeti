@@ -118,13 +118,8 @@ structure DoubleLiftData (X'' q : Type*) [Fintype X''] [DecidableEq X'']
   `diag(1, diag(g, embX k))`. -/
   intertwines_fst (g : adelicUnitaryGroup E (1 : X → ℤˣ))
       (k : adelicUnitaryGroup E (1 : X₀ → ℤˣ)) :
-    fromBlocks
-      ((V.frame.1 * (V.besselLeviSection Y g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 *
-        V.frame.1⁻¹ : GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E))
-      0 0
-      ((V''.frame.1 * (V''.besselLeviSection Y'' k :
-        GL ι'' (InfiniteAdeleRing E) × GL ι'' 𝔸ᶠ[E]).1 *
-        V''.frame.1⁻¹ : GL ι'' (InfiniteAdeleRing E)) : Matrix ι'' ι'' (InfiniteAdeleRing E)) *
+    fromBlocks (V.rationalCoords (V.besselLeviSection Y g)).1 0 0
+      (V''.rationalCoords (V''.besselLeviSection Y'' k)).1 *
       zeroPart.ι.map (algebraMap E (InfiniteAdeleRing E)) =
     zeroPart.ι.map (algebraMap E (InfiniteAdeleRing E)) *
       fromBlocks (1 : Matrix (q ⊕ q) (q ⊕ q) (InfiniteAdeleRing E)) 0 0
@@ -137,13 +132,8 @@ structure DoubleLiftData (X'' q : Type*) [Fintype X''] [DecidableEq X'']
   `diag(1, diag(g, embX k))`. -/
   intertwines_snd (g : adelicUnitaryGroup E (1 : X → ℤˣ))
       (k : adelicUnitaryGroup E (1 : X₀ → ℤˣ)) :
-    fromBlocks
-      ((V.frame.2 * (V.besselLeviSection Y g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 *
-        V.frame.2⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])
-      0 0
-      ((V''.frame.2 * (V''.besselLeviSection Y'' k :
-        GL ι'' (InfiniteAdeleRing E) × GL ι'' 𝔸ᶠ[E]).2 *
-        V''.frame.2⁻¹ : GL ι'' 𝔸ᶠ[E]) : Matrix ι'' ι'' 𝔸ᶠ[E]) *
+    fromBlocks (V.rationalCoords (V.besselLeviSection Y g)).2 0 0
+      (V''.rationalCoords (V''.besselLeviSection Y'' k)).2 *
       zeroPart.ι.map (algebraMap E 𝔸ᶠ[E]) =
     zeroPart.ι.map (algebraMap E 𝔸ᶠ[E]) *
       fromBlocks (1 : Matrix (q ⊕ q) (q ⊕ q) 𝔸ᶠ[E]) 0 0
@@ -512,11 +502,11 @@ def middleDoubleLift (Y : V.gram.Grading X s N c) (Y' : V'.gram.Grading X' s' N 
     embX := MonoidHom.id _
     det_embX := fun _ ↦ rfl
     intertwines_fst := fun g k ↦ by
-      rw [besselLeviSection_ratCoord_eq_fst, besselLeviSection_ratCoord_eq_fst,
+      rw [rationalCoords_besselLeviSection_fst, rationalCoords_besselLeviSection_fst,
         middleZeroPart_ι, MonoidHom.id_apply]
       exact middleInclMat_intertwines (algebraMap E (InfiniteAdeleRing E)) Y Y'' _ _ _ _
     intertwines_snd := fun g k ↦ by
-      rw [besselLeviSection_ratCoord_eq_snd, besselLeviSection_ratCoord_eq_snd,
+      rw [rationalCoords_besselLeviSection_snd, rationalCoords_besselLeviSection_snd,
         middleZeroPart_ι, MonoidHom.id_apply]
       exact middleInclMat_intertwines (algebraMap E 𝔸ᶠ[E]) Y Y'' _ _ _ _
     gradeOne := middleGradeOne Y' (hstring.div_two_sub_one_lt_length_middle hs)
@@ -724,11 +714,11 @@ def lastDoubleLift (Y : V.gram.Grading X s N c) (Y' : V'.gram.Grading X' s' N c)
       simp only [adelicUnitaryGroup.coe_det, coe_lastEmbX, GeneralLinearGroup.det_fromBlocksGL,
         map_one, mul_one]
     intertwines_fst := fun g k ↦ by
-      rw [besselLeviSection_ratCoord_eq_fst, besselLeviSection_ratCoord_eq_fst, coe_lastEmbX,
+      rw [rationalCoords_besselLeviSection_fst, rationalCoords_besselLeviSection_fst, coe_lastEmbX,
         coe_fromBlocksGL, lastZeroPart_ι]
       exact lastInclMat_intertwines (algebraMap E (InfiniteAdeleRing E)) Y Y'' _ p _ _
     intertwines_snd := fun g k ↦ by
-      rw [besselLeviSection_ratCoord_eq_snd, besselLeviSection_ratCoord_eq_snd, coe_lastEmbX,
+      rw [rationalCoords_besselLeviSection_snd, rationalCoords_besselLeviSection_snd, coe_lastEmbX,
         coe_fromBlocksGL, lastZeroPart_ι]
       exact lastInclMat_intertwines (algebraMap E 𝔸ᶠ[E]) Y Y'' _ p _ _
     gradeOne := Function.Embedding.ofIsEmpty

@@ -27,9 +27,9 @@ For `V = (J, x)` (Gram matrix `J`, adelic frame `x`, signs `s`) over a CM field 
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.besselLeviSection_ratCoord_eq_fst`,
-  `TauCeti.FramedHermitianSpace.besselLeviSection_ratCoord_eq_snd`: in rational coordinates, `σ(a)`
-  is `diag(a, 1)` read along the grading.
+* `TauCeti.FramedHermitianSpace.rationalCoords_besselLeviSection_fst`,
+  `TauCeti.FramedHermitianSpace.rationalCoords_besselLeviSection_snd`: in rational coordinates,
+  `σ(a)` is `diag(a, 1)` read along the grading.
 * `TauCeti.FramedHermitianSpace.besselLevi_besselLeviSection`: `p` retracts the section.
 * `TauCeti.FramedHermitianSpace.besselLeviSection_reindexEquivOfEq`: relabelling the block `X` of
   the grading and the argument along the same bijection does not change `σ`.
@@ -121,34 +121,36 @@ def besselLeviSection : adelicUnitaryGroup E (1 : X → ℤˣ) →* adelicUnitar
 
 /-- In rational coordinates the section at `a` is, at the infinite places, `diag(a_∞, 1)` read along
 the identification of the grading. -/
-theorem besselLeviSection_ratCoord_eq_fst (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
-    ((V.frame.1 * (V.besselLeviSection Y a : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 *
-      V.frame.1⁻¹ : GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E)) =
+theorem rationalCoords_besselLeviSection_fst (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
+    (V.rationalCoords (V.besselLeviSection Y a)).1 =
       (fromBlocks
         ((a : GL X (InfiniteAdeleRing E) × GL X 𝔸ᶠ[E]).1 : Matrix X X (InfiniteAdeleRing E))
         0 0 (1 : Matrix (Fin m) (Fin m) (InfiniteAdeleRing E))).submatrix
         Y.indexEquiv Y.indexEquiv := by
+  rw [rationalCoords_fst, ← coe_units_inv]
   refine Matrix.ext fun i j ↦ ?_
   have h := congrFun (congrFun (V.coe_infiniteGradedCoords Y (V.besselLeviSection Y a))
     (Y.indexEquiv i)) (Y.indexEquiv j)
   simp only [submatrix_apply, Equiv.symm_apply_apply, infiniteGradedCoords_besselLeviSection,
-    coe_gradedInclusion, coe_unitaryEquivOfEq, adelicUnitaryGroup.coe_infinitePart] at h
+    coe_gradedInclusion, coe_unitaryEquivOfEq, adelicUnitaryGroup.coe_infinitePart,
+    Units.val_mul] at h
   exact h.symm
 
 /-- In rational coordinates the section at `a` is, at the finite places, `diag(a_f, 1)` read along
 the identification of the grading. -/
-theorem besselLeviSection_ratCoord_eq_snd (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
-    ((V.frame.2 * (V.besselLeviSection Y a : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 *
-      V.frame.2⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) =
+theorem rationalCoords_besselLeviSection_snd (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
+    (V.rationalCoords (V.besselLeviSection Y a)).2 =
       (fromBlocks
         ((a : GL X (InfiniteAdeleRing E) × GL X 𝔸ᶠ[E]).2 : Matrix X X 𝔸ᶠ[E])
         0 0 (1 : Matrix (Fin m) (Fin m) 𝔸ᶠ[E])).submatrix
         Y.indexEquiv Y.indexEquiv := by
+  rw [rationalCoords_snd, ← coe_units_inv]
   refine Matrix.ext fun i j ↦ ?_
   have h := congrFun (congrFun (V.coe_finiteGradedCoords Y (V.besselLeviSection Y a))
     (Y.indexEquiv i)) (Y.indexEquiv j)
   simp only [submatrix_apply, Equiv.symm_apply_apply, finiteGradedCoords_besselLeviSection,
-    coe_gradedInclusion, coe_unitaryEquivOfEq, adelicUnitaryGroup.coe_finitePart] at h
+    coe_gradedInclusion, coe_unitaryEquivOfEq, adelicUnitaryGroup.coe_finitePart,
+    Units.val_mul] at h
   exact h.symm
 
 /-- **The section does not depend on the labelling of the definite block**, nor on the constant `c`:
