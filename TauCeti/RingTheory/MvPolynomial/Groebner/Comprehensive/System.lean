@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.Quotient.Fiber.BasicCondition
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import TauCeti.Order.Disjoint
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
+import TauCeti.RingTheory.Localization.Ideal
 
 /-!
 # Comprehensive Gröbner systems
@@ -56,6 +57,8 @@ Gröbner basis of the generic fibre spreads out to `(A ⧸ p)[1/s₀]` for some 
   `TauCeti.BasicCondition.IsChartNumerators.degree_map_residueField`: numerators of a reduced
   basis on the chart specialize to a Gröbner basis at every prime of the condition, with standard
   monomials and leading exponents that do not depend on the prime.
+* `MonomialOrder.IsReducedGroebnerBasis.exists_isChartNumerators`: a finite reduced basis over the
+  coordinate ring of a condition has numerators in `I`, after replacing the inequation by a power.
 * `MonomialOrder.exists_isChartNumerators`: every prime `p` lies on a condition `V(p) ∩ D(s)`
   carrying numerators of a reduced basis.
 * `MonomialOrder.GroebnerSystemBranch.exists_mem_carrier_condition_inf` and
@@ -167,6 +170,70 @@ theorem IsChartNumerators.isGroebnerBasis_fiberIdeal (hG : c.IsChartNumerators m
   · exact mul_ne_zero (C_ne_zero.2 hu.ne_zero) ((hH.monic h hh).map _).ne_zero
   · rwa [← smul_eq_C_mul, m.degree_smul_of_isRegular hu.isRegular]
 
+/-- A power of the inequation of `c` multiplies finitely many elements of the extension of `I` to
+the coordinate ring of `c` into the image of `I`. -/
+private theorem exists_map_eq_C_pow_mul {H : Set (MvPolynomial σ c.coordinateRing)}
+    (hfin : H.Finite) (hH : H ⊆ I.map (map c.coefficientMap)) :
+    ∃ N : ℕ, ∀ h ∈ H, ∃ g ∈ I,
+      map c.coefficientMap g = C (c.coefficientMap (c.inequation ^ N)) * h := by
+  have hI : I.map (map c.coefficientMap) =
+      (I.map (map (Ideal.Quotient.mk c.equations))).map
+        (map (algebraMap (A ⧸ c.equations) c.coordinateRing)) := by
+    rw [Ideal.map_map, coefficientMap_def]
+    exact congrArg (I.map ·) (RingHom.ext fun f ↦ (map_map _ _ f).symm)
+  obtain ⟨_, ⟨N, rfl⟩, hnum⟩ := exists_map_eq_C_mul_of_subset_map
+    (M := Submonoid.powers (Ideal.Quotient.mk c.equations c.inequation)) hfin (hI ▸ hH)
+  refine ⟨N, fun h hh ↦ ?_⟩
+  obtain ⟨f, hf, hfh⟩ := hnum h hh
+  obtain ⟨g, hg, rfl⟩ := (Ideal.mem_map_iff_of_surjective _
+    (map_surjective _ Ideal.Quotient.mk_surjective)).1 hf
+  exact ⟨g, hg, by simpa only [coefficientMap_def, map_map, RingHom.comp_apply, map_pow] using hfh⟩
+
+/-- **Clearing the denominators of a reduced basis on a chart.** Let `c = (a, s)` be a basic
+condition and `H` a finite reduced monic Gröbner basis of the extension of `I` to its coordinate
+ring. After replacing `s` by a positive power, which does not change the primes of the condition
+(`TauCeti.BasicCondition.carrier_pow_succ`), finitely many elements of `I` are numerators of a
+reduced basis on the chart. -/
+theorem _root_.MonomialOrder.IsReducedGroebnerBasis.exists_isChartNumerators
+    {H : Set (MvPolynomial σ c.coordinateRing)}
+    (hH : m.IsReducedGroebnerBasis H (I.map (map c.coefficientMap))) (hfin : H.Finite) :
+    ∃ (N : ℕ) (G : Finset (MvPolynomial σ A)), (G : Set (MvPolynomial σ A)) ⊆ I ∧
+      (⟨c.equations, c.inequation ^ (N + 1)⟩ : BasicCondition A).IsChartNumerators m I G := by
+  obtain ⟨N, hnum⟩ := exists_map_eq_C_pow_mul hfin hH.isGroebnerBasis.subset
+  choose! num hnumI hnumh using hnum
+  set c' : BasicCondition A := ⟨c.equations, c.inequation ^ (N + 1)⟩
+  refine ⟨N, (hfin.image fun h ↦ C c.inequation * num h).toFinset, ?_, ?_⟩
+  · intro g hg
+    obtain ⟨h, hh, rfl⟩ := (Set.Finite.mem_toFinset _).1 hg
+    exact I.mul_mem_left _ (hnumI h hh)
+  rw [Set.Finite.coe_toFinset]
+  rcases subsingleton_or_nontrivial c'.coordinateRing with _ | _
+  · -- On an empty condition the coordinate rings are zero and `H` is empty.
+    have : Subsingleton c.coordinateRing := by
+      rwa [subsingleton_coordinateRing_iff, ← c.carrier_pow_succ N,
+        ← subsingleton_coordinateRing_iff]
+    obtain rfl : H = ∅ := Set.eq_empty_of_forall_notMem fun h hh ↦
+      hH.ne_zero h hh (Subsingleton.elim _ _)
+    exact ⟨∅, Subsingleton.elim ⊥ (I.map (map c'.coefficientMap)) ▸
+      m.isReducedGroebnerBasis_empty, by simp⟩
+  -- The coordinate ring of `c` maps to that of `c'`.
+  have hs : c'.coefficientMap c'.inequation =
+      c'.coefficientMap c.inequation * c'.coefficientMap (c.inequation ^ N) := by
+    rw [← map_mul, ← pow_succ']
+  set ψ := c.lift c'.coefficientMap (fun _ hx ↦ c'.coefficientMap_eq_zero_of_mem hx)
+    (isUnit_of_mul_isUnit_left (hs ▸ c'.isUnit_coefficientMap_inequation))
+  have hψ (f : MvPolynomial σ A) : map ψ (map c.coefficientMap f) = map c'.coefficientMap f := by
+    rw [map_map, lift_comp_coefficientMap]
+  refine ⟨map ψ '' H, ?_, ?_⟩
+  · have hI : (I.map (map c.coefficientMap)).map (map ψ) = I.map (map c'.coefficientMap) := by
+      rw [Ideal.map_map]
+      exact congrArg (I.map ·) (RingHom.ext hψ)
+    exact hI ▸ hH.map ψ
+  · rw [Set.image_image, Set.image_image]
+    refine Set.image_congr fun h hh ↦ ?_
+    rw [map_mul, map_C, ← hψ (num h), hnumh h hh, map_mul (map ψ), map_C, lift_coefficientMap,
+      ← mul_assoc, ← C_mul, ← hs]
+
 end TauCeti.BasicCondition
 
 namespace MonomialOrder
@@ -180,7 +247,7 @@ theorem exists_isChartNumerators [Finite σ] (m : MonomialOrder σ) (I : Ideal (
     (p : Ideal A) [p.IsPrime] {t : A} (ht : t ∉ p) :
     ∃ s ∉ p, t ∣ s ∧ ∃ G : Finset (MvPolynomial σ A), (G : Set (MvPolynomial σ A)) ⊆ I ∧
       (⟨p, s⟩ : BasicCondition A).IsChartNumerators m I G := by
-  obtain ⟨s₀, hs₀, H₀, hH₀fin, hH₀, hnum⟩ :=
+  obtain ⟨s₀, hs₀, H₀, hH₀fin, hH₀, -⟩ :=
     m.exists_isReducedGroebnerBasis_away (I.map (map (Ideal.Quotient.mk p)))
   obtain ⟨s', rfl⟩ := Ideal.Quotient.mk_surjective s₀
   have hs' : s' ∉ p := fun h ↦ hs₀ (Ideal.Quotient.eq_zero_iff_mem.2 h)
@@ -197,39 +264,17 @@ theorem exists_isChartNumerators [Finite σ] (m : MonomialOrder σ) (I : Ideal (
     (Ideal.Quotient.mk p s') hunit
   have hψ : ψ.comp ((algebraMap (A ⧸ p) _).comp (Ideal.Quotient.mk p)) = c.coefficientMap := by
     rw [← RingHom.comp_assoc, IsLocalization.Away.lift_comp, BasicCondition.coefficientMap_def]
-  have hmap (f : MvPolynomial σ A) : map c.coefficientMap f =
-      map ψ (map (algebraMap (A ⧸ p) _) (map (Ideal.Quotient.mk p) f)) := by
-    rw [map_map, map_map, RingHom.comp_assoc, hψ]
-  -- Lift the numerators of the spread-out basis from `(A ⧸ p)[σ]` to `I`.
-  have hlift (h : MvPolynomial σ (Localization.Away (Ideal.Quotient.mk p s'))) (hh : h ∈ H₀) :
-      ∃ g ∈ I, map (algebraMap (A ⧸ p) _) (map (Ideal.Quotient.mk p) g) =
-        C (algebraMap (A ⧸ p) _ (Ideal.Quotient.mk p s')) * h := by
-    obtain ⟨f, hf, hfh⟩ := hnum h hh
-    obtain ⟨g, hg, rfl⟩ := (Ideal.mem_map_iff_of_surjective _
-      (map_surjective _ Ideal.Quotient.mk_surjective)).1 hf
-    exact ⟨g, hg, hfh⟩
-  choose! num hnumI hnumh using hlift
-  refine ⟨s' * t, hst, dvd_mul_left _ _, (hH₀fin.image fun h ↦ C t * num h).toFinset, ?_,
-    map ψ '' H₀, ?_, ?_⟩
-  · intro g hg
-    obtain ⟨h, hh, rfl⟩ := (Set.Finite.mem_toFinset _).1 hg
-    exact I.mul_mem_left _ (hnumI h hh)
-  · have hI : ((I.map (map (Ideal.Quotient.mk p))).map
-        (map (algebraMap (A ⧸ p) (Localization.Away (Ideal.Quotient.mk p s'))))).map (map ψ) =
-          I.map (map c.coefficientMap) := by
-      rw [Ideal.map_map, Ideal.map_map]
-      exact congrArg (I.map ·) (RingHom.ext fun f ↦ (hmap f).symm)
-    exact hI ▸ hH₀.map ψ
-  · rw [Set.Finite.coe_toFinset, Set.image_image, Set.image_image]
-    refine Set.image_congr fun h hh ↦ ?_
-    have hs : ψ (algebraMap (A ⧸ p) _ (Ideal.Quotient.mk p s')) = c.coefficientMap s' := by
-      rw [← hψ, RingHom.comp_apply, RingHom.comp_apply]
-    -- The numerator of `h` maps to `s' * h` on the chart; the goal has `c` unfolded.
-    have hnum : map c.coefficientMap (num h) = C (c.coefficientMap s') * map ψ h := by
-      rw [hmap, hnumh h hh, map_mul (map ψ), map_C, hs]
-    simp only [c] at hnum
-    simp only [map_mul, map_C, hnum]
-    ring
+  have hI : ((I.map (map (Ideal.Quotient.mk p))).map
+      (map (algebraMap (A ⧸ p) (Localization.Away (Ideal.Quotient.mk p s'))))).map (map ψ) =
+        I.map (map c.coefficientMap) := by
+    rw [Ideal.map_map, Ideal.map_map]
+    refine congrArg (I.map ·) (RingHom.ext fun f ↦ ?_)
+    rw [RingHom.comp_apply, RingHom.comp_apply, map_map, map_map, RingHom.comp_assoc, hψ]
+  -- Clear the denominators of the image of the spread-out basis.
+  obtain ⟨N, G, hGI, hG⟩ :=
+    (hI ▸ hH₀.map ψ).exists_isChartNumerators (c := c) (hH₀fin.image (map ψ))
+  exact ⟨(s' * t) ^ (N + 1), fun h ↦ hst (Ideal.IsPrime.mem_of_pow_mem inferInstance _ h),
+    (dvd_mul_left t s').trans (dvd_pow_self _ N.succ_ne_zero), G, hGI, hG⟩
 
 /-- A *branch* of a parametric Gröbner system for the ideal `I` of `A[σ]`: a basic condition
 `V(a) ∩ D(s)` on the parameters together with a finite subset of `I` that specializes to a

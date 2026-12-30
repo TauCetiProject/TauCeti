@@ -19,7 +19,8 @@ chains give:
 
 * `cap({0}, {4}) = 1/42`, while `cap({0, 1}, {3, 4}) = 1/40`: between these sets only the edges
   between `1` and `3` count;
-* the equilibrium potential `P_·(τ_0 < τ_4) = (1, 41/42, 1/2, 1/42, 0)`;
+* the equilibrium potential `P_·(τ_0 < τ_4) = (1, 41/42, 1/2, 1/42, 0)`, and in the other direction
+  `P_1(τ_4 < τ_0) = 1/42`, the resistance `1` between `0` and `1` over the total resistance `42`;
 * the mean times `E_0 τ_4 = 11 + 20 · 241/20 + 20 · 243/20 + 66/5 = 2541/5` to cross from one well
   to the other, against `E_4 τ_0 = 4641/5` back from the deeper well.
 
@@ -57,6 +58,13 @@ theorem hitBefore_twoWell :
   rw [hitBefore_eq_div_of_graph_eq_pathGraph graph_twoWell (by decide), Finset.sum_filter,
     Finset.sum_filter]
   fin_cases x <;> norm_num [Fin.sum_univ_four, twoWell_cond, Fin.lt_def, Fin.le_def]
+
+/-- From the vertex `1` next to the well `0`, the walk reaches the other well `4` before `0` with
+probability `1/42`. -/
+theorem hitBefore_twoWell_four_zero_one : twoWell.hitBefore {4} {0} 1 = 1 / 42 := by
+  rw [hitBefore_eq_div_of_graph_eq_pathGraph_of_ge graph_twoWell (by decide), Finset.sum_filter,
+    Finset.sum_filter]
+  norm_num [Fin.sum_univ_four, twoWell_cond, Fin.lt_def, Fin.le_def]
 
 /-- **The mean time to cross** from the well `0` to the well `4` is `2541/5`. -/
 theorem meanHittingTime_twoWell_zero_four :

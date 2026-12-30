@@ -1,0 +1,529 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.SpecialFunctions.Airy.Generalized.Basic
+public import Mathlib.Analysis.SpecialFunctions.Bessel
+import TauCeti.Analysis.Complex.RootsOfUnity.TwistedRoot
+import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Airy.Generalized.Connection
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Transformed
+
+/-!
+# Generalized Airy functions: the normalizations of Olver and Smirnov
+
+Let `m = n + 2 ≥ 2`, `p = 1/m` and `c = (m/2)^{2/m}`. Olver's variable is `t = z/c` (DLMF 9.13.14),
+and `z = c t` is the argument of `A_n` and `B_n`. Olver's solutions of
+`d²w/dt² = ±¼ m² t^{m−2} w` are
+`U_m(t) = √(2π) (m/2)^{(m−1)/m} csc(π/m) A_n(c t)`,
+`Vbar_m(t) = √π (m/2)^{(m−2)/(2m)} csc(π/m) B_n(c t)` and, with `s = c t`,
+`W_m(t) = 2^{(m+2)/(2m)} (2√π)⁻¹ (Γ(p) Γ(1 − p) 𝐅(1 − p; −s^m/m²)
+  + Γ(−p) Γ(1 + p) m^{−2p} s 𝐅(1 + p; −s^m/m²))`,
+where `𝐅(b; x)` is Mathlib's regularized series. It agrees with `₀F₁(; b; x)/Γ(b)` away from
+nonpositive integers `b` and gives its continuation there. Smirnov's solutions of
+`w′′ + x^α w = 0` on `x > 0` are
+`U₁(x, α) = (α + 2)^{−1/(α+2)} Γ((α + 1)/(α + 2)) x^{1/2} J_{−1/(α+2)}((2/(α + 2)) x^{(α+2)/2})`
+and `U₂(x, α) = (α + 2)^{1/(α+2)} Γ((α + 3)/(α + 2)) x^{1/2} J_{1/(α+2)}((2/(α + 2)) x^{(α+2)/2})`.
+
+## Main definitions
+
+* `TauCeti.olverAiryScale`: the scale `c = (m/2)^{2/m}` (DLMF 9.13.14, 9.13.22).
+* `TauCeti.olverAiryU`, `TauCeti.olverAiryVBar`, `TauCeti.olverAiryW`: Olver's `U_m`, `Vbar_m` and
+  `W_m` (DLMF 9.13.15–9.13.17, 9.13.23–9.13.24); for odd `m`, `U_m` is DLMF's `V_m`.
+* `TauCeti.smirnovAiryU1`, `TauCeti.smirnovAiryU2`: Smirnov's `U₁(x, α)` and `U₂(x, α)`
+  (DLMF 9.13.20–9.13.21).
+
+## Main results
+
+* `TauCeti.olverAiryU_ode`, `TauCeti.olverAiryVBar_ode`, `TauCeti.olverAiryU_neg_ode`:
+  `U_m(t)`, `Vbar_m(t)` and, for even `m`, `U_m(−t)` solve `w′′ = ¼ m² t^{m−2} w` (DLMF 9.13.13).
+* `TauCeti.olverAiryU_neg_of_even`: for even `m`, `U_m(−t) = Vbar_m(t)` (DLMF 9.13.16).
+* `TauCeti.olverAiryW_ode`, `TauCeti.olverAiryW_neg_ode`: `W_m(t)` and, for even `m`, `W_m(−t)`
+  solve `w′′ = −¼ m² t^{m−2} w` (DLMF 9.13.17).
+* `TauCeti.olverAiryU_rotation_ode`: for every `j ∈ ℤ`, `t ↦ U_m(t e^{−2jπi/m})` solves
+  `w′′ = ¼ m² t^{m−2} w`.
+* `TauCeti.smirnovAiryU1_eq_regularizedHGFun`, `TauCeti.smirnovAiryU2_eq_regularizedHGFun`: for
+  `α > −2`, `U₁(x, α) = Γ(1 − 1/(α + 2)) 𝐅(1 − 1/(α + 2); −x^{α+2}/(α + 2)²)` for `x > 0` and
+  `U₂(x, α) = Γ(1 + 1/(α + 2)) x 𝐅(1 + 1/(α + 2); −x^{α+2}/(α + 2)²)` for `x ≥ 0`.
+* `TauCeti.smirnovAiryU1_ode`, `TauCeti.smirnovAiryU2_ode`: `U₁` and `U₂` solve `w′′ + x^α w = 0`
+  on `x > 0`, for every real `α` (DLMF 9.13.19 assumes `α > −2`).
+  These solutions can vanish identically. Examples include both functions at `α = −2`
+  and `U₁` at `α = −1`.
+* `TauCeti.smirnovAiryU1_eq_olverAiryW_add`, `TauCeti.smirnovAiryU2_eq_olverAiryW_sub`: for even
+  `m`, `α = m − 2` and `x = c t`,
+  `U₁(x, α) = π^{1/2} (W_m(t) + W_m(−t)) / (2^{(m+2)/(2m)} Γ(1/m))` for `t > 0` and
+  `U₂(x, α) = π^{1/2} m^{2/m} (W_m(t) − W_m(−t)) / (2^{(m+2)/(2m)} Γ(−1/m))` for `t ≥ 0`
+  (DLMF 9.13.22–9.13.24).
+
+Olver's functions are indexed by `n = m − 2 : ℕ`, allowing `m = 2` in addition to DLMF's
+`m ≥ 3`, subject to the parity conditions above. We extend Olver's odd-`m` formula for
+`Vbar_m` to even `m` and his even-`m` formula for `W_m` to odd `m`.
+
+## References
+
+* F. W. J. Olver, Connection formulas for second-order differential equations with multiple
+  turning points, *SIAM J. Math. Anal.* 8 (1977), 127–154.
+* A. D. Smirnov, *Tables of Airy Functions and Special Confluent Hypergeometric Functions*,
+  Pergamon Press, 1960.
+* NIST Digital Library of Mathematical Functions, §9.13(i), <https://dlmf.nist.gov/9.13>.
+* B. Braams, `lean-DLMF`, file `DLMF/Airy/Generalized/OlverSmirnov.lean`,
+  <https://github.com/bjbraams/lean-DLMF>: the proofs here are adapted from `olverAiryU_ode`,
+  `olverAiry_even_second`, `olverAiryW_ode`, `olverAiry_rotated_solution`, `smirnovAiryU1_ode`,
+  `smirnovAiryU2_ode`, `smirnovAiryU1_olver` and `smirnovAiryU2_olver` there.
+-/
+
+public section
+
+noncomputable section
+
+open Complex
+open scoped Real
+
+namespace TauCeti
+
+/-! ### Olver's scale and functions -/
+
+/-- Olver's scale `c = (m/2)^{2/m}`, `m = n + 2`: the variable of `A_n` is `z = c t`
+(DLMF 9.13.14). -/
+def olverAiryScale (n : ℕ) : ℝ := (((n : ℝ) + 2) / 2) ^ (2 / ((n : ℝ) + 2))
+
+/-- The defining formula of `olverAiryScale`. -/
+theorem olverAiryScale_def (n : ℕ) :
+    olverAiryScale n = (((n : ℝ) + 2) / 2) ^ (2 / ((n : ℝ) + 2)) := (rfl)
+
+/-- Olver's scale is positive. -/
+theorem olverAiryScale_pos (n : ℕ) : 0 < olverAiryScale n := by
+  rw [olverAiryScale_def]
+  positivity
+
+/-- `c^m = m²/4` for Olver's scale `c = (m/2)^{2/m}`. -/
+theorem olverAiryScale_pow (n : ℕ) : olverAiryScale n ^ (n + 2) = ((n : ℝ) + 2) ^ 2 / 4 := by
+  have h : 2 / ((n : ℝ) + 2) * ((n + 2 : ℕ) : ℝ) = 2 := by
+    push_cast
+    field_simp
+  rw [olverAiryScale_def, ← Real.rpow_mul_natCast (by positivity), h,
+    Real.rpow_two, div_pow]
+  norm_num
+
+/-- Olver's `U_m(t) = √(2π) (m/2)^{(m−1)/m} csc(π/m) A_n((m/2)^{2/m} t)`, `m = n + 2`
+(DLMF 9.13.15); for odd `m` this is DLMF's `V_m`. -/
+def olverAiryU (n : ℕ) (t : ℂ) : ℂ :=
+  ((√(2 * π) * (((n : ℝ) + 2) / 2) ^ (((n : ℝ) + 1) / ((n : ℝ) + 2)) /
+    Real.sin (π / ((n : ℝ) + 2)) : ℝ) : ℂ) * generalizedAiryA n (olverAiryScale n * t)
+
+/-- The defining formula of `olverAiryU`. -/
+theorem olverAiryU_def (n : ℕ) (t : ℂ) :
+    olverAiryU n t =
+      ((√(2 * π) * (((n : ℝ) + 2) / 2) ^ (((n : ℝ) + 1) / ((n : ℝ) + 2)) /
+        Real.sin (π / ((n : ℝ) + 2)) : ℝ) : ℂ) * generalizedAiryA n (olverAiryScale n * t) :=
+  (rfl)
+
+/-- Olver's `Vbar_m(t) = √π (m/2)^{(m−2)/(2m)} csc(π/m) B_n((m/2)^{2/m} t)`, `m = n + 2`
+(DLMF 9.13.16 for odd `m`), extended to even `m`. The bar does not denote conjugation. -/
+def olverAiryVBar (n : ℕ) (t : ℂ) : ℂ :=
+  ((√π * (((n : ℝ) + 2) / 2) ^ ((n : ℝ) / (2 * ((n : ℝ) + 2))) /
+    Real.sin (π / ((n : ℝ) + 2)) : ℝ) : ℂ) * generalizedAiryB n (olverAiryScale n * t)
+
+/-- The defining formula of `olverAiryVBar`. -/
+theorem olverAiryVBar_def (n : ℕ) (t : ℂ) :
+    olverAiryVBar n t =
+      ((√π * (((n : ℝ) + 2) / 2) ^ ((n : ℝ) / (2 * ((n : ℝ) + 2))) /
+        Real.sin (π / ((n : ℝ) + 2)) : ℝ) : ℂ) * generalizedAiryB n (olverAiryScale n * t) :=
+  (rfl)
+
+/-- Olver's oscillatory solution: with `m = n + 2`, `p = 1/m` and `s = (m/2)^{2/m} t`,
+`W_m(t) = 2^{(m+2)/(2m)} (2√π)⁻¹ (Γ(p) Γ(1 − p) 𝐅(1 − p; −p² s^m)
+  + Γ(−p) Γ(1 + p) m^{−2p} s 𝐅(1 + p; −p² s^m))` (DLMF 9.13.17, 9.13.23–9.13.24
+for even `m`), extended to odd `m`. -/
+def olverAiryW (n : ℕ) (t : ℂ) : ℂ :=
+  ((2 ^ (((n : ℝ) + 4) / (2 * ((n : ℝ) + 2))) / (2 * √π) : ℝ) : ℂ) *
+    (((Real.Gamma (generalizedAiryOrder n) * Real.Gamma (1 - generalizedAiryOrder n) : ℝ) : ℂ) *
+        regularizedHGFun 0 {1 - (generalizedAiryOrder n : ℂ)}
+          (-((generalizedAiryOrder n : ℂ) ^ 2 * (olverAiryScale n * t) ^ (n + 2))) +
+      ((Real.Gamma (-generalizedAiryOrder n) * Real.Gamma (1 + generalizedAiryOrder n) *
+          ((n : ℝ) + 2) ^ (-2 * generalizedAiryOrder n) : ℝ) : ℂ) *
+        ((olverAiryScale n * t) * regularizedHGFun 0 {1 + (generalizedAiryOrder n : ℂ)}
+          (-((generalizedAiryOrder n : ℂ) ^ 2 * (olverAiryScale n * t) ^ (n + 2)))))
+
+/-- The defining formula of `olverAiryW`. -/
+theorem olverAiryW_def (n : ℕ) (t : ℂ) :
+    olverAiryW n t =
+      ((2 ^ (((n : ℝ) + 4) / (2 * ((n : ℝ) + 2))) / (2 * √π) : ℝ) : ℂ) *
+        (((Real.Gamma (generalizedAiryOrder n) * Real.Gamma (1 - generalizedAiryOrder n) : ℝ) :
+              ℂ) *
+            regularizedHGFun 0 {1 - (generalizedAiryOrder n : ℂ)}
+              (-((generalizedAiryOrder n : ℂ) ^ 2 * (olverAiryScale n * t) ^ (n + 2))) +
+          ((Real.Gamma (-generalizedAiryOrder n) * Real.Gamma (1 + generalizedAiryOrder n) *
+              ((n : ℝ) + 2) ^ (-2 * generalizedAiryOrder n) : ℝ) : ℂ) *
+            ((olverAiryScale n * t) * regularizedHGFun 0 {1 + (generalizedAiryOrder n : ℂ)}
+              (-((generalizedAiryOrder n : ℂ) ^ 2 * (olverAiryScale n * t) ^ (n + 2))))) :=
+  (rfl)
+
+/-- `c^m = m²/4` for Olver's scale `c`, as a complex identity. -/
+private theorem ofReal_olverAiryScale_pow (n : ℕ) :
+    (olverAiryScale n : ℂ) ^ (n + 2) = ((n : ℂ) + 2) ^ 2 / 4 := by
+  rw [← ofReal_pow, olverAiryScale_pow]
+  push_cast
+  ring
+
+/-- The normalized solution `olverAiryU` is entire. -/
+@[fun_prop]
+theorem differentiable_olverAiryU (n : ℕ) : Differentiable ℂ (olverAiryU n) := by
+  unfold olverAiryU
+  have h := differentiable_generalizedAiryA n
+  fun_prop
+
+/-- Second derivative of `olverAiryU` in Olver's variable. -/
+theorem hasDerivAt_deriv_olverAiryU (n : ℕ) (t : ℂ) :
+    HasDerivAt (deriv (olverAiryU n)) (((n : ℂ) + 2) ^ 2 / 4 * t ^ n * olverAiryU n t) t := by
+  refine ((differentiable_olverAiryU n).deriv t).hasDerivAt.congr_deriv ?_
+  suffices deriv^[2] (olverAiryU n) t = _ by
+    simpa only [Function.iterate_succ_apply' _ 1, Function.iterate_one] using this
+  rw [funext (olverAiryU_def n), generalizedAiry_ode_const_mul_comp_mul_left_scaled
+    (κ := 1) (n := n) _ _ t (by rw [one_mul, generalizedAiryA_ode]),
+    ofReal_olverAiryScale_pow, one_mul]
+
+/-- **DLMF 9.13.13**: Olver's `U_m` solves `w′′ = ¼ m² t^{m−2} w`, `m = n + 2`. -/
+theorem olverAiryU_ode (n : ℕ) (t : ℂ) :
+    deriv^[2] (olverAiryU n) t = ((n : ℂ) + 2) ^ 2 / 4 * t ^ n * olverAiryU n t :=
+  (hasDerivAt_deriv_olverAiryU n t).deriv
+
+/-- The normalized solution `olverAiryVBar` is entire. -/
+@[fun_prop]
+theorem differentiable_olverAiryVBar (n : ℕ) : Differentiable ℂ (olverAiryVBar n) := by
+  unfold olverAiryVBar
+  have h := differentiable_generalizedAiryB n
+  fun_prop
+
+/-- Second derivative of `olverAiryVBar` in Olver's variable. -/
+theorem hasDerivAt_deriv_olverAiryVBar (n : ℕ) (t : ℂ) :
+    HasDerivAt (deriv (olverAiryVBar n)) (((n : ℂ) + 2) ^ 2 / 4 * t ^ n * olverAiryVBar n t) t := by
+  refine ((differentiable_olverAiryVBar n).deriv t).hasDerivAt.congr_deriv ?_
+  suffices deriv^[2] (olverAiryVBar n) t = _ by
+    simpa only [Function.iterate_succ_apply' _ 1, Function.iterate_one] using this
+  rw [funext (olverAiryVBar_def n), generalizedAiry_ode_const_mul_comp_mul_left_scaled
+    (κ := 1) (n := n) _ _ t (by rw [one_mul, generalizedAiryB_ode]),
+    ofReal_olverAiryScale_pow, one_mul]
+
+/-- **DLMF 9.13.13**: Olver's `Vbar_m` solves `w′′ = ¼ m² t^{m−2} w`, `m = n + 2`. -/
+theorem olverAiryVBar_ode (n : ℕ) (t : ℂ) :
+    deriv^[2] (olverAiryVBar n) t = ((n : ℂ) + 2) ^ 2 / 4 * t ^ n * olverAiryVBar n t :=
+  (hasDerivAt_deriv_olverAiryVBar n t).deriv
+
+/-- **DLMF 9.13.13**: for even `m = n + 2`, `t ↦ U_m(−t)` solves `w′′ = ¼ m² t^{m−2} w`. -/
+theorem olverAiryU_neg_ode {n : ℕ} (hn : Even n) (t : ℂ) :
+    deriv^[2] (fun t => olverAiryU n (-t)) t =
+      ((n : ℂ) + 2) ^ 2 / 4 * t ^ n * olverAiryU n (-t) := by
+  have h := generalizedAiry_ode_comp_mul_left_scaled (-1) t (olverAiryU_ode n _)
+  simp only [neg_one_mul, (hn.add even_two).neg_one_pow, mul_one] at h
+  exact h
+
+/-- For every `j ∈ ℤ`, the rotated function `t ↦ U_m(t e^{−2jπi/m})`, `m = n + 2`, solves
+`w′′ = ¼ m² t^{m−2} w` (DLMF 9.13.13); every `m`-th root of unity is of this form. -/
+theorem olverAiryU_rotation_ode (n : ℕ) (j : ℤ) (t : ℂ) :
+    deriv^[2] (fun t => olverAiryU n (t * exp (-(2 * j * π * I) / ((n : ℂ) + 2)))) t =
+      ((n : ℂ) + 2) ^ 2 / 4 * t ^ n *
+        olverAiryU n (t * exp (-(2 * j * π * I) / ((n : ℂ) + 2))) := by
+  -- `e^{−2jπi/m} = ω^{−j}` with `ω = e^{2πip}`, an `m`-th root of unity.
+  have hω : exp (-(2 * j * π * I) / ((n : ℂ) + 2)) =
+      exp (2 * (generalizedAiryOrder n * π * I)) ^ (-j) := by
+    rw [← exp_intCast_mul, generalizedAiryOrder_def]
+    push_cast
+    field_simp
+  simp only [mul_comm _ (exp _)]
+  rw [generalizedAiry_ode_comp_mul_left_scaled _ t (olverAiryU_ode n _), hω,
+    exp_two_mul_generalizedAiryOrder_mul_pi_mul_I_zpow_pow, mul_one]
+
+/-- **DLMF 9.13.16**: for even `m = n + 2`, `U_m(−t) = Vbar_m(t)`. -/
+theorem olverAiryU_neg_of_even {n : ℕ} (hn : Even n) (t : ℂ) :
+    olverAiryU n (-t) = olverAiryVBar n t := by
+  have hp : 0 ≤ generalizedAiryOrder n := (generalizedAiryOrder_pos n).le
+  -- `√(2π) (m/2)^{(m−1)/m} √p = √π (m/2)^{(m−2)/(2m)}`, from `(m−1)/m = (m−2)/(2m) + 1/2`.
+  have key : √(2 * π) * (((n : ℝ) + 2) / 2) ^ (((n : ℝ) + 1) / ((n : ℝ) + 2)) *
+      √(generalizedAiryOrder n) =
+        √π * (((n : ℝ) + 2) / 2) ^ ((n : ℝ) / (2 * ((n : ℝ) + 2))) := by
+    have he : ((n : ℝ) + 1) / ((n : ℝ) + 2) = (n : ℝ) / (2 * ((n : ℝ) + 2)) + 1 / 2 := by
+      field_simp
+      ring
+    have hs : √(2 * π) * √(((n : ℝ) + 2) / 2) * √(generalizedAiryOrder n) = √π := by
+      rw [← Real.sqrt_mul (by positivity), ← Real.sqrt_mul (by positivity),
+        generalizedAiryOrder_def]
+      congr 1
+      field_simp
+    rw [he, Real.rpow_add (by positivity), ← Real.sqrt_eq_rpow]
+    linear_combination (((n : ℝ) + 2) / 2) ^ ((n : ℝ) / (2 * ((n : ℝ) + 2))) * hs
+  rw [olverAiryU_def, olverAiryVBar_def, mul_neg, generalizedAiryA_neg_of_even hn,
+    ← ofReal_sqrt_eq_cpow hp, ← mul_assoc, ← ofReal_mul]
+  congr 2
+  rw [div_mul_eq_mul_div, key]
+
+/-- The normalized solution `olverAiryW` is entire. -/
+@[fun_prop]
+theorem differentiable_olverAiryW (n : ℕ) : Differentiable ℂ (olverAiryW n) := by
+  unfold olverAiryW
+  have h (b : ℂ) : Differentiable ℂ (regularizedHGFun 0 {b}) :=
+    differentiable_regularizedHGFun_of_card_le (by simp)
+  apply Differentiable.const_mul
+  apply Differentiable.add
+  · exact ((h _).comp (by fun_prop)).const_mul _
+  · apply Differentiable.const_mul
+    exact Differentiable.mul (by fun_prop) ((h _).comp (by fun_prop))
+
+/-- Second derivative of `olverAiryW` in Olver's variable. -/
+theorem hasDerivAt_deriv_olverAiryW (n : ℕ) (t : ℂ) :
+    HasDerivAt (deriv (olverAiryW n)) (-(((n : ℂ) + 2) ^ 2 / 4) * t ^ n * olverAiryW n t) t := by
+  refine ((differentiable_olverAiryW n).deriv t).hasDerivAt.congr_deriv ?_
+  suffices deriv^[2] (olverAiryW n) t = _ by
+    simpa only [Function.iterate_succ_apply' _ 1, Function.iterate_one] using this
+  set p : ℂ := (generalizedAiryOrder n : ℂ)
+  set ζ : ℂ := exp (π * I * (1 : ℕ) / (n + 2 : ℕ))
+  have hζ : ζ ^ (n + 2) = -1 :=
+    (exp_pi_mul_I_mul_div_pow 1 (n := n + 2) (by omega)).trans (pow_one _)
+  set C : ℂ := ((2 ^ (((n : ℝ) + 4) / (2 * ((n : ℝ) + 2))) / (2 * √π) : ℝ) : ℂ)
+  set a : ℂ := ((Real.Gamma (generalizedAiryOrder n) *
+    Real.Gamma (1 - generalizedAiryOrder n) : ℝ) : ℂ)
+  set b : ℂ := ((Real.Gamma (-generalizedAiryOrder n) * Real.Gamma (1 + generalizedAiryOrder n) *
+    ((n : ℝ) + 2) ^ (-2 * generalizedAiryOrder n) : ℝ) : ℂ)
+  -- `W_m(t) = F(ζ c t)` for a combination `F` of the two series, since `ζ^m = −1`.
+  set F : ℂ → ℂ := fun z => (C * a) * regularizedHGFun 0 {1 - p} (p ^ 2 * z ^ (n + 2)) +
+    (C * b * ζ⁻¹) * (z * regularizedHGFun 0 {1 + p} (p ^ 2 * z ^ (n + 2))) with hF
+  have hW : olverAiryW n = fun t => F ((ζ * olverAiryScale n) * t) := by
+    funext t
+    have hζ0 : ζ ≠ 0 := exp_ne_zero _
+    rw [olverAiryW_def, hF]
+    beta_reduce
+    rw [mul_assoc ζ, mul_pow ζ, hζ, neg_one_mul, mul_neg]
+    simp only [C, a, b, p]
+    field_simp
+  have hode : ∀ z, deriv^[2] F z = 1 * z ^ n * F z := fun z => by
+    rw [one_mul]
+    exact generalizedAiry_combination_ode n (C * a) (C * b * ζ⁻¹) z
+  rw [hW, generalizedAiry_ode_comp_mul_left_scaled _ t (hode _), mul_pow, hζ,
+    ofReal_olverAiryScale_pow]
+  ring
+
+/-- **DLMF 9.13.17**: Olver's `W_m` solves `w′′ = −¼ m² t^{m−2} w`, `m = n + 2`. -/
+theorem olverAiryW_ode (n : ℕ) (t : ℂ) :
+    deriv^[2] (olverAiryW n) t = -(((n : ℂ) + 2) ^ 2 / 4) * t ^ n * olverAiryW n t :=
+  (hasDerivAt_deriv_olverAiryW n t).deriv
+
+/-- **DLMF 9.13.17**: for even `m = n + 2`, `t ↦ W_m(−t)` solves `w′′ = −¼ m² t^{m−2} w`. -/
+theorem olverAiryW_neg_ode {n : ℕ} (hn : Even n) (t : ℂ) :
+    deriv^[2] (fun t => olverAiryW n (-t)) t =
+      -(((n : ℂ) + 2) ^ 2 / 4) * t ^ n * olverAiryW n (-t) := by
+  have h := generalizedAiry_ode_comp_mul_left_scaled (-1) t (olverAiryW_ode n _)
+  simp only [neg_one_mul, (hn.add even_two).neg_one_pow, mul_one] at h
+  exact h
+
+/-! ### Smirnov's functions -/
+
+/-- Smirnov's
+`U₁(x, α) = (α + 2)^{−1/(α+2)} Γ((α + 1)/(α + 2)) x^{1/2} J_{−1/(α+2)}((2/(α + 2)) x^{(α+2)/2})`
+(DLMF 9.13.20), with real powers, for `x > 0`.
+When `α + 2 = 1/k` for an integer `k ≥ 1`, the Gamma argument is `1 − k`.
+At this pole `Real.Gamma` is zero, so `U₁` vanishes identically. -/
+def smirnovAiryU1 (α x : ℝ) : ℂ :=
+  (((α + 2) ^ (-(α + 2)⁻¹) * Real.Gamma ((α + 1) / (α + 2)) * √x : ℝ) : ℂ) *
+    besselJ ((-(α + 2)⁻¹ : ℝ) : ℂ) ((2 / (α + 2) * x ^ ((α + 2) / 2) : ℝ) : ℂ)
+
+/-- The defining formula of `smirnovAiryU1`. -/
+theorem smirnovAiryU1_def (α x : ℝ) :
+    smirnovAiryU1 α x =
+      (((α + 2) ^ (-(α + 2)⁻¹) * Real.Gamma ((α + 1) / (α + 2)) * √x : ℝ) : ℂ) *
+        besselJ ((-(α + 2)⁻¹ : ℝ) : ℂ) ((2 / (α + 2) * x ^ ((α + 2) / 2) : ℝ) : ℂ) :=
+  (rfl)
+
+/-- Smirnov's
+`U₂(x, α) = (α + 2)^{1/(α+2)} Γ((α + 3)/(α + 2)) x^{1/2} J_{1/(α+2)}((2/(α + 2)) x^{(α+2)/2})`
+(DLMF 9.13.21), with real powers, for `x > 0`.
+The prefactor can vanish only for `α ≤ −2`, for example at `α = −3` where `Real.Gamma 0 = 0`. -/
+def smirnovAiryU2 (α x : ℝ) : ℂ :=
+  (((α + 2) ^ (α + 2)⁻¹ * Real.Gamma ((α + 3) / (α + 2)) * √x : ℝ) : ℂ) *
+    besselJ (((α + 2)⁻¹ : ℝ) : ℂ) ((2 / (α + 2) * x ^ ((α + 2) / 2) : ℝ) : ℂ)
+
+/-- The defining formula of `smirnovAiryU2`. -/
+theorem smirnovAiryU2_def (α x : ℝ) :
+    smirnovAiryU2 α x =
+      (((α + 2) ^ (α + 2)⁻¹ * Real.Gamma ((α + 3) / (α + 2)) * √x : ℝ) : ℂ) *
+        besselJ (((α + 2)⁻¹ : ℝ) : ℂ) ((2 / (α + 2) * x ^ ((α + 2) / 2) : ℝ) : ℂ) :=
+  (rfl)
+
+/-- **Series form of Smirnov's `U₁`**: for `α > −2` and `x > 0`,
+`U₁(x, α) = Γ(1 − 1/(α + 2)) 𝐅(1 − 1/(α + 2); −x^{α+2}/(α + 2)²)`.
+Both sides vanish when `α + 2 = 1/k` for an integer `k ≥ 1` because `Real.Gamma (1 − k) = 0`. -/
+theorem smirnovAiryU1_eq_regularizedHGFun {α x : ℝ} (hα : -2 < α) (hx : 0 < x) :
+    smirnovAiryU1 α x = (Real.Gamma (1 - (α + 2)⁻¹) : ℂ) *
+      regularizedHGFun 0 {1 - (((α + 2)⁻¹ : ℝ) : ℂ)}
+        (-((x ^ (α + 2) / (α + 2) ^ 2 : ℝ) : ℂ)) := by
+  have hm : 0 < α + 2 := by linarith
+  rw [smirnovAiryU1_def, rpow_mul_mul_sqrt_mul_besselJ_two_div_mul_rpow hm hx,
+    show (1 + ((α + 2 : ℝ) : ℂ) * ((-(α + 2)⁻¹ : ℝ) : ℂ)) / 2 = 0 by
+      norm_cast
+      field_simp
+      ring, cpow_zero,
+    show ((-(α + 2)⁻¹ : ℝ) : ℂ) + 1 = 1 - (((α + 2)⁻¹ : ℝ) : ℂ) by push_cast; ring,
+    one_mul,
+    show (α + 1) / (α + 2) = 1 - (α + 2)⁻¹ by field_simp; ring]
+
+/-- **Series form of Smirnov's `U₂`**: for `α > −2` and `x ≥ 0`,
+`U₂(x, α) = Γ(1 + 1/(α + 2)) x 𝐅(1 + 1/(α + 2); −x^{α+2}/(α + 2)²)`. -/
+theorem smirnovAiryU2_eq_regularizedHGFun {α x : ℝ} (hα : -2 < α) (hx : 0 ≤ x) :
+    smirnovAiryU2 α x = (Real.Gamma (1 + (α + 2)⁻¹) : ℂ) *
+      ((x : ℂ) * regularizedHGFun 0 {1 + (((α + 2)⁻¹ : ℝ) : ℂ)}
+        (-((x ^ (α + 2) / (α + 2) ^ 2 : ℝ) : ℂ))) := by
+  have hm : 0 < α + 2 := by linarith
+  rcases hx.eq_or_lt with rfl | hx
+  · simp [smirnovAiryU2_def]
+  rw [smirnovAiryU2_def, rpow_mul_mul_sqrt_mul_besselJ_two_div_mul_rpow hm hx,
+    show (1 + ((α + 2 : ℝ) : ℂ) * (((α + 2)⁻¹ : ℝ) : ℂ)) / 2 = 1 by
+      norm_cast
+      field_simp
+      ring, cpow_one,
+    add_comm (((α + 2)⁻¹ : ℝ) : ℂ),
+    show (α + 3) / (α + 2) = 1 + (α + 2)⁻¹ by field_simp; ring]
+
+private theorem smirnovAiryU1_derivatives (α : ℝ) {x : ℝ} (hx : 0 < x) :
+    DifferentiableAt ℝ (smirnovAiryU1 α) x ∧
+      HasDerivAt (deriv (smirnovAiryU1 α)) (-((x ^ α : ℝ) : ℂ) * smirnovAiryU1 α x) x := by
+  refine differentiableAt_and_hasDerivAt_deriv_sqrt_mul_besselJ_two_div_mul_rpow
+    hx _ _ (neg_sq _) ?_ (Filter.Eventually.of_forall (smirnovAiryU1_def α))
+  intro h
+  simp [h]
+
+/-- Smirnov's `smirnovAiryU1` is differentiable on the positive real axis. -/
+theorem differentiableAt_smirnovAiryU1 (α : ℝ) {x : ℝ} (hx : 0 < x) :
+    DifferentiableAt ℝ (smirnovAiryU1 α) x :=
+  (smirnovAiryU1_derivatives α hx).1
+
+/-- Second derivative of `smirnovAiryU1` on the positive real axis. -/
+theorem hasDerivAt_deriv_smirnovAiryU1 (α : ℝ) {x : ℝ} (hx : 0 < x) :
+    HasDerivAt (deriv (smirnovAiryU1 α)) (-((x ^ α : ℝ) : ℂ) * smirnovAiryU1 α x) x :=
+  (smirnovAiryU1_derivatives α hx).2
+
+/-- **DLMF 9.13.19**: Smirnov's `U₁(x, α)` solves `w′′ + x^α w = 0` on `x > 0`, for every real
+`α` (DLMF takes `α > −2`). The solution vanishes identically for some parameters,
+including `α = −2` and `α = −1`. -/
+theorem smirnovAiryU1_ode (α : ℝ) {x : ℝ} (hx : 0 < x) :
+    deriv^[2] (smirnovAiryU1 α) x = -((x ^ α : ℝ) : ℂ) * smirnovAiryU1 α x :=
+  (hasDerivAt_deriv_smirnovAiryU1 α hx).deriv
+
+private theorem smirnovAiryU2_derivatives (α : ℝ) {x : ℝ} (hx : 0 < x) :
+    DifferentiableAt ℝ (smirnovAiryU2 α) x ∧
+      HasDerivAt (deriv (smirnovAiryU2 α)) (-((x ^ α : ℝ) : ℂ) * smirnovAiryU2 α x) x := by
+  refine differentiableAt_and_hasDerivAt_deriv_sqrt_mul_besselJ_two_div_mul_rpow
+    hx _ _ rfl ?_ (Filter.Eventually.of_forall (smirnovAiryU2_def α))
+  intro h
+  simp [h]
+
+/-- Smirnov's `smirnovAiryU2` is differentiable on the positive real axis. -/
+theorem differentiableAt_smirnovAiryU2 (α : ℝ) {x : ℝ} (hx : 0 < x) :
+    DifferentiableAt ℝ (smirnovAiryU2 α) x :=
+  (smirnovAiryU2_derivatives α hx).1
+
+/-- Second derivative of `smirnovAiryU2` on the positive real axis. -/
+theorem hasDerivAt_deriv_smirnovAiryU2 (α : ℝ) {x : ℝ} (hx : 0 < x) :
+    HasDerivAt (deriv (smirnovAiryU2 α)) (-((x ^ α : ℝ) : ℂ) * smirnovAiryU2 α x) x :=
+  (smirnovAiryU2_derivatives α hx).2
+
+/-- **DLMF 9.13.19**: Smirnov's `U₂(x, α)` solves `w′′ + x^α w = 0` on `x > 0`, for every real
+`α` (DLMF takes `α > −2`). The solution vanishes identically for some parameters,
+including `α = −2` and `α = −3`. -/
+theorem smirnovAiryU2_ode (α : ℝ) {x : ℝ} (hx : 0 < x) :
+    deriv^[2] (smirnovAiryU2 α) x = -((x ^ α : ℝ) : ℂ) * smirnovAiryU2 α x :=
+  (hasDerivAt_deriv_smirnovAiryU2 α hx).deriv
+
+/-! ### Smirnov's functions through Olver's `W_m` -/
+
+/-- For even `m = n + 2`, `W_m(t) + W_m(−t)` is twice the even part of `W_m`. -/
+private theorem olverAiryW_add_neg {n : ℕ} (hn : Even n) (t : ℂ) :
+    olverAiryW n t + olverAiryW n (-t) =
+      2 * ((2 ^ (((n : ℝ) + 4) / (2 * ((n : ℝ) + 2))) / (2 * √π) : ℝ) : ℂ) *
+        ((Real.Gamma (generalizedAiryOrder n) * Real.Gamma (1 - generalizedAiryOrder n) : ℝ) :
+          ℂ) * regularizedHGFun 0 {1 - (generalizedAiryOrder n : ℂ)}
+            (-((generalizedAiryOrder n : ℂ) ^ 2 * (olverAiryScale n * t) ^ (n + 2))) := by
+  rw [olverAiryW_def, olverAiryW_def, mul_neg, (hn.add even_two).neg_pow]
+  ring
+
+/-- For even `m = n + 2`, `W_m(t) − W_m(−t)` is twice the odd part of `W_m`. -/
+private theorem olverAiryW_sub_neg {n : ℕ} (hn : Even n) (t : ℂ) :
+    olverAiryW n t - olverAiryW n (-t) =
+      2 * ((2 ^ (((n : ℝ) + 4) / (2 * ((n : ℝ) + 2))) / (2 * √π) : ℝ) : ℂ) *
+        ((Real.Gamma (-generalizedAiryOrder n) * Real.Gamma (1 + generalizedAiryOrder n) *
+          ((n : ℝ) + 2) ^ (-2 * generalizedAiryOrder n) : ℝ) : ℂ) *
+        ((olverAiryScale n * t) * regularizedHGFun 0 {1 + (generalizedAiryOrder n : ℂ)}
+          (-((generalizedAiryOrder n : ℂ) ^ 2 * (olverAiryScale n * t) ^ (n + 2)))) := by
+  rw [olverAiryW_def, olverAiryW_def, mul_neg, (hn.add even_two).neg_pow]
+  ring
+
+/-- The parameter and the argument of Smirnov's series at `α = m − 2`, `x = c t`, are those of
+Olver's `W_m`. -/
+private theorem smirnov_olver_args (n : ℕ) (t : ℝ) :
+    ((((n : ℝ) + 2)⁻¹ : ℝ) : ℂ) = generalizedAiryOrder n ∧
+      ((((olverAiryScale n * t) ^ ((n : ℝ) + 2) / ((n : ℝ) + 2) ^ 2 : ℝ)) : ℂ) =
+        (generalizedAiryOrder n : ℂ) ^ 2 * (olverAiryScale n * t) ^ (n + 2) := by
+  have hn : (n : ℝ) + 2 = ((n + 2 : ℕ) : ℝ) := by push_cast; ring
+  refine ⟨by rw [generalizedAiryOrder_def, one_div], ?_⟩
+  rw [hn, Real.rpow_natCast, ← hn, generalizedAiryOrder_def]
+  push_cast
+  field_simp
+
+/-- **DLMF 9.13.23**: for even `m = n + 2`, `α = m − 2`, `x = (m/2)^{2/m} t` (DLMF 9.13.22) and
+`t > 0`, `U₁(x, α) = π^{1/2} (W_m(t) + W_m(−t)) / (2^{(m+2)/(2m)} Γ(1/m))`. -/
+theorem smirnovAiryU1_eq_olverAiryW_add {n : ℕ} (hn : Even n) {t : ℝ} (ht : 0 < t) :
+    smirnovAiryU1 n (olverAiryScale n * t) =
+      ((√π / (2 ^ (((n : ℝ) + 4) / (2 * ((n : ℝ) + 2))) * Real.Gamma (generalizedAiryOrder n)) :
+        ℝ) : ℂ) * (olverAiryW n t + olverAiryW n (-t)) := by
+  have hx : 0 < olverAiryScale n * t := mul_pos (olverAiryScale_pos n) ht
+  have hΓ := (Real.Gamma_pos_of_pos (generalizedAiryOrder_pos n)).ne'
+  have hπ := (Real.sqrt_pos.2 Real.pi_pos).ne'
+  obtain ⟨hp, harg⟩ := smirnov_olver_args n t
+  rw [smirnovAiryU1_eq_regularizedHGFun (by linarith [n.cast_nonneg (α := ℝ)]) hx, hp, harg,
+    olverAiryW_add_neg hn, ← one_div, ← generalizedAiryOrder_def]
+  have key : √π / (2 ^ (((n : ℝ) + 4) / (2 * ((n : ℝ) + 2))) *
+      Real.Gamma (generalizedAiryOrder n)) *
+      (2 * (2 ^ (((n : ℝ) + 4) / (2 * ((n : ℝ) + 2))) / (2 * √π)) *
+        (Real.Gamma (generalizedAiryOrder n) * Real.Gamma (1 - generalizedAiryOrder n))) =
+      Real.Gamma (1 - generalizedAiryOrder n) := by
+    field_simp
+  generalize regularizedHGFun 0 {1 - (generalizedAiryOrder n : ℂ)} _ = F
+  have key' := congrArg (fun r : ℝ => (r : ℂ)) key
+  push_cast at key' ⊢
+  linear_combination (-F) * key'
+
+/-- **DLMF 9.13.24**: for even `m = n + 2`, `α = m − 2`, `x = (m/2)^{2/m} t` (DLMF 9.13.22) and
+`t ≥ 0`, `U₂(x, α) = π^{1/2} m^{2/m} (W_m(t) − W_m(−t)) / (2^{(m+2)/(2m)} Γ(−1/m))`. -/
+theorem smirnovAiryU2_eq_olverAiryW_sub {n : ℕ} (hn : Even n) {t : ℝ} (ht : 0 ≤ t) :
+    smirnovAiryU2 n (olverAiryScale n * t) =
+      ((√π * ((n : ℝ) + 2) ^ (2 * generalizedAiryOrder n) /
+        (2 ^ (((n : ℝ) + 4) / (2 * ((n : ℝ) + 2))) * Real.Gamma (-generalizedAiryOrder n)) :
+          ℝ) : ℂ) * (olverAiryW n t - olverAiryW n (-t)) := by
+  have hx : 0 ≤ olverAiryScale n * t := mul_nonneg (olverAiryScale_pos n).le ht
+  have hp0 := generalizedAiryOrder_pos n
+  have hp1 := generalizedAiryOrder_lt_one n
+  have hΓ : Real.Gamma (-generalizedAiryOrder n) ≠ 0 :=
+    Real.Gamma_ne_zero (Real.ne_neg_natCast_of_neg_one_lt_of_ne_zero
+      (neg_lt_neg hp1) (neg_ne_zero.mpr hp0.ne'))
+  have hπ := (Real.sqrt_pos.2 Real.pi_pos).ne'
+  have hm := (Real.rpow_pos_of_pos (by positivity : (0 : ℝ) < (n : ℝ) + 2)
+    (2 * generalizedAiryOrder n)).ne'
+  obtain ⟨hp, harg⟩ := smirnov_olver_args n t
+  rw [smirnovAiryU2_eq_regularizedHGFun (by linarith [n.cast_nonneg (α := ℝ)]) hx, hp, harg,
+    olverAiryW_sub_neg hn, ← one_div, ← generalizedAiryOrder_def, neg_mul,
+    Real.rpow_neg (by positivity), ofReal_mul]
+  have key : √π * ((n : ℝ) + 2) ^ (2 * generalizedAiryOrder n) /
+      (2 ^ (((n : ℝ) + 4) / (2 * ((n : ℝ) + 2))) * Real.Gamma (-generalizedAiryOrder n)) *
+      (2 * (2 ^ (((n : ℝ) + 4) / (2 * ((n : ℝ) + 2))) / (2 * √π)) *
+        (Real.Gamma (-generalizedAiryOrder n) * Real.Gamma (1 + generalizedAiryOrder n) *
+          (((n : ℝ) + 2) ^ (2 * generalizedAiryOrder n))⁻¹)) =
+      Real.Gamma (1 + generalizedAiryOrder n) := by
+    field_simp
+  generalize regularizedHGFun 0 {1 + (generalizedAiryOrder n : ℂ)} _ = F
+  have key' := congrArg (fun r : ℝ => (r : ℂ)) key
+  push_cast at key' ⊢
+  linear_combination (-(olverAiryScale n : ℂ) * t * F) * key'
+
+end TauCeti
