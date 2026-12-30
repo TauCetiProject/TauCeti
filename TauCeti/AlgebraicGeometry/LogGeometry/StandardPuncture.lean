@@ -52,11 +52,11 @@ namespace standardPuncture
     exact ⟨x.1, (x.1 + x.2).toNat, rfl, by omega⟩
 
 /-- Every ordinary marking section survives the puncturing. -/
-@[simp] theorem mark_mem (a b : ℕ) : (a, (b : ℤ)) ∈ standardPuncture :=
+theorem mark_mem (a b : ℕ) : (a, (b : ℤ)) ∈ standardPuncture :=
   (mem_iff _).2 (by simp)
 
 /-- The new section has contact order minus one. -/
-@[simp] theorem pole_mem : (1, -1) ∈ standardPuncture :=
+theorem pole_mem : (1, -1) ∈ standardPuncture :=
   (mem_iff _).2 (by simp)
 
 /-- A homomorphism out of the puncture is determined by the pole and the marking. -/
