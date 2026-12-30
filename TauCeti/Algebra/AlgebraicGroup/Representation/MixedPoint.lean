@@ -57,6 +57,9 @@ finite type.
 * `TauCeti.HopfAlgebra.isMixedPoint_of_pow_eq_one`, `TauCeti.HopfAlgebra.isMixedPoint_inv_iff`,
   `TauCeti.HopfAlgebra.IsMixedPoint.zpow`, `TauCeti.HopfAlgebra.isMixedPoint_conj_iff`: points of
   finite order, inverses, powers and conjugates.
+* `TauCeti.HopfAlgebra.IsMixedPoint.mul_of_commute`: products of commuting points.
+* `TauCeti.Comodule.weightMultiset_endOfPoint_of_pow_eq_one`: all weights of a point of finite order
+  are zero.
 * `TauCeti.HopfAlgebra.isMixedPoint_pow_iff`: `g ^ n` is mixed relative to `q ^ n` exactly when `g`
   is mixed relative to `q`.
 * `TauCeti.HopfAlgebra.IsMixedPoint.of_pow_left`: a point that is mixed relative to `q ^ n`, for
@@ -242,6 +245,22 @@ theorem isMixed_basePointsRepresentation_iff [Algebra ℚ k] (g : WithConv (H �
     IsMixed q (basePointsRepresentation (H := H) M g) ↔ IsMixed q (endOfPoint M g.ofConv) := by
   rw [basePointsRepresentation_eq_conj_endOfPoint, isMixed_conj_iff]
 
+/-- A point of finite order acts on every comodule by an endomorphism pure of weight `0`, relative
+to every `q > 1`. -/
+theorem isPure_endOfPoint_of_pow_eq_one {g : WithConv (H →ₐ[k] K)} (hq : 1 < q) {n : ℕ} (hn : n ≠ 0)
+    (hg : g ^ n = 1) : IsPure q 0 (endOfPoint M g.ofConv) :=
+  isPure_zero_of_pow_eq_one hq hn (by
+    rw [← endOfPoint_pow, hg, endOfPoint_convOne, Module.End.one_eq_id])
+
+/-- All weights of a point of finite order are `0`, relative to every real number `q`. -/
+theorem weightMultiset_endOfPoint_of_pow_eq_one {g : WithConv (H →ₐ[k] K)} {n : ℕ} (hn : n ≠ 0)
+    (hg : g ^ n = 1) :
+    weightMultiset q (endOfPoint M g.ofConv) = Multiset.replicate (Module.finrank k M) 0 := by
+  rw [← Module.finrank_baseChange (R := K)]
+  obtain hq | hq := le_or_gt q 1
+  · exact weightMultiset_of_le_one hq
+  · exact (isPure_endOfPoint_of_pow_eq_one hq hn hg).weightMultiset_eq
+
 /-- The weights of the inverse of a point are the negatives of the weights of the point. -/
 @[simp]
 theorem weightMultiset_endOfPoint_inv (g : WithConv (H →ₐ[k] K)) :
@@ -321,11 +340,10 @@ theorem IsMixedPoint.one_lt (hg : IsMixedPoint q g) : 1 < q := by
   exact (hg k).one_lt
 
 /-- A point of finite order is mixed relative to every `q > 1`. All its weights are `0`, by
-`TauCeti.isPure_zero_of_pow_eq_one`. -/
+`TauCeti.Comodule.weightMultiset_endOfPoint_of_pow_eq_one`. -/
 theorem isMixedPoint_of_pow_eq_one (hq : 1 < q) {n : ℕ} (hn : n ≠ 0) (hg : g ^ n = 1) :
-    IsMixedPoint q g := fun M _ _ _ _ ↦
-  (isPure_zero_of_pow_eq_one hq hn (by
-    rw [← Comodule.endOfPoint_pow, hg, Comodule.endOfPoint_convOne, Module.End.one_eq_id])).isMixed
+    IsMixedPoint q g := fun _ _ _ _ _ ↦
+  (Comodule.isPure_endOfPoint_of_pow_eq_one hq hn hg).isMixed
 
 /-- The identity point is mixed exactly relative to the real numbers `q > 1`. -/
 @[simp]
@@ -354,6 +372,13 @@ theorem IsMixedPoint.zpow (hg : IsMixedPoint q g) (n : ℤ) : IsMixedPoint q (g 
   cases n with
   | ofNat n => simpa using hg.pow n
   | negSucc n => simpa using (hg.pow (n + 1)).inv
+
+/-- The product of two commuting mixed points is mixed. -/
+theorem IsMixedPoint.mul_of_commute {g' : WithConv (H →ₐ[k] K)} (hg : IsMixedPoint q g)
+    (hg' : IsMixedPoint q g') (h : Commute g g') : IsMixedPoint q (g * g') :=
+  fun M _ _ _ _ ↦ by
+    rw [Comodule.endOfPoint_convMul, ← Module.End.mul_eq_comp]
+    exact (hg M).mul_of_commute (hg' M) (by simpa using h.map (Comodule.pointsRepresentation M))
 
 /-- For `n ≠ 0` and `q ≥ 0`, the power `g ^ n` is mixed relative to `q ^ n` exactly when `g` is
 mixed relative to `q`. For a Frobenius element this is the passage to the extension of degree `n`
