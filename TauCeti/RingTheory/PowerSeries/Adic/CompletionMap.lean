@@ -85,11 +85,12 @@ variable {k : Type*} [CommRing k] [Algebra k H] [Algebra k R] {c : H →ₐ[k] P
 
 /-- The isomorphism of `k`-algebras `H / (t) ≃ R` induced by the constant coefficient of `c`. -/
 noncomputable def quotientSpanEquivOfMapEqX : (H ⧸ span {t}) ≃ₐ[k] R :=
-  .ofCommutes ((Ideal.quotEquivOfEq (ker_constantCoeff_comp_eq_span
-    (by rwa [RingHom.coe_coe]) (by simpa only [RingHom.coe_coe] using hdvd)).symm).trans <|
-      RingHom.quotientKerEquivOfSurjective hsurj) fun a ↦ by
-    rw [← Ideal.Quotient.mk_algebraMap]
-    simp [PowerSeries.algebraMap_apply, -Ideal.Quotient.mk_algebraMap]
+  (Ideal.quotientEquivAlgOfEq k (J := RingHom.ker (((constantCoeffAlgHom k).comp c : H →ₐ[k] R) :
+      H →+* R)) <| by
+    rw [AlgHom.comp_toRingHom, constantCoeffAlgHom_toRingHom, ker_constantCoeff_comp_eq_span
+      (by rwa [RingHom.coe_coe]) (by simpa only [RingHom.coe_coe] using hdvd)]).trans <|
+    Ideal.quotientKerAlgEquivOfSurjective (f := (constantCoeffAlgHom k).comp c)
+      (by simpa [Function.Surjective] using hsurj)
 
 @[simp]
 theorem quotientSpanEquivOfMapEqX_mk (f : H) :
@@ -103,34 +104,24 @@ theorem quotientSpanEquivOfMapEqX_symm_constantCoeff (f : H) :
       Ideal.Quotient.mk _ f := by
   rw [← quotientSpanEquivOfMapEqX_mk ht hdvd hsurj, AlgEquiv.symm_apply_apply]
 
-private theorem map_span_of_map_eq_X (ht : c t = X) :
-    (span {t}).map (c : H →+* PowerSeries R) = span {X} := by
-  rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe, ht]
-
 /-- **The completion of `H` at `t`.** The map `c` induces an isomorphism of `k`-algebras from the
 `(t)`-adic completion of `H` onto `R⟦X⟧`. -/
 noncomputable def completionEquivOfMapEqX :
     AdicCompletion (span {t}) H ≃ₐ[k] PowerSeries R :=
-  .ofCommutes (.ofBijective (AdicCompletion.liftOfComplete (c : H →+* PowerSeries R)
-    (map_span_of_map_eq_X ht).le) <| by
-      refine AdicCompletion.liftOfComplete_bijective_of_bijective_mod_regular _
-        (map_span_of_map_eq_X ht)
-        (by rw [RingHom.coe_coe, ht]; exact ⟨X_mul_injective, mul_X_injective⟩)
-        (fun f hf ↦ hdvd f (by rwa [RingHom.coe_coe, ht, X_dvd_iff] at hf)) fun y ↦ ?_
-      obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-      obtain ⟨f, hf⟩ := hsurj (constantCoeff y)
-      refine ⟨f, ?_⟩
-      rw [RingHom.comp_apply] at hf ⊢
-      rw [Ideal.Quotient.eq, mem_span_singleton, X_dvd_iff, map_sub, hf, sub_self]) fun a ↦ by
-    rw [IsScalarTower.algebraMap_apply k H, RingEquiv.ofBijective_apply,
-      AdicCompletion.liftOfComplete_algebraMap, RingHom.coe_coe, AlgHom.commutes]
+  have : IsAdicComplete (span {c t}) (PowerSeries R) := by rw [ht]; infer_instance
+  (AdicCompletion.mapEquivOfSpanSingleton c rfl
+    (fun y ↦ (hsurj (constantCoeff y)).imp fun f hf ↦ by
+      rw [RingHom.comp_apply, RingHom.coe_coe] at hf
+      rw [ht, X_dvd_iff, map_sub, hf, sub_self])
+    fun n f h ↦ (X_pow_dvd_apply_iff_pow_dvd ht hdvd).1 (by rwa [ht] at h)).trans
+      ((AdicCompletion.ofAlgEquiv (span {c t})).symm.restrictScalars k)
 
 /-- On `H` the isomorphism of completions is `c`. -/
 @[simp]
 theorem completionEquivOfMapEqX_algebraMap (f : H) :
     completionEquivOfMapEqX ht hdvd hsurj (algebraMap _ _ f) = c f := by
-  rw [completionEquivOfMapEqX, AlgEquiv.ofCommutes_apply, RingEquiv.ofBijective_apply,
-    AdicCompletion.liftOfComplete_algebraMap, RingHom.coe_coe]
+  have : IsAdicComplete (span {c t}) (PowerSeries R) := by rw [ht]; infer_instance
+  simp [completionEquivOfMapEqX, AdicCompletion.algebraMap_apply]
 
 /-- The map `c` followed by the inverse of the isomorphism of completions is the canonical map from
 `H` to its completion. -/
