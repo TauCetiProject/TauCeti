@@ -73,7 +73,7 @@ abbrev diagonalCorner {j : ℕ} (hj : j < 2 ^ D.e) :
 
 /-- The edges of the two-grid path continuing both halves `q` down to `(j, j)` are the old edges
 of `diagonalCorner hj` together with `TwoGridPath.pairNodeEdges q`. -/
-theorem edges_mk_down {j : ℕ} (hj : j < 2 ^ D.e)
+theorem edges_mk_down_eq_oldEdges_diagonalCorner {j : ℕ} (hj : j < 2 ^ D.e)
     (q : Bool → GridPath 0 (2 ^ D.e) j (j + 1)) :
     (⟨j, fun z ↦ (q z).down⟩ : TwoGridPath (2 ^ D.e)).edges =
       (D.diagonalCorner hj).oldEdges (TwoGridPath.pairNodeEdges q) :=
@@ -81,7 +81,7 @@ theorem edges_mk_down {j : ℕ} (hj : j < 2 ^ D.e)
 
 /-- The edges of the two-grid path continuing both halves `q` right to `(j + 1, j + 1)` are the
 new edges of `diagonalCorner hj` together with `TwoGridPath.pairNodeEdges q`. -/
-theorem edges_mk_right {j : ℕ} (hj : j < 2 ^ D.e)
+theorem edges_mk_right_eq_newEdges_diagonalCorner {j : ℕ} (hj : j < 2 ^ D.e)
     (q : Bool → GridPath 0 (2 ^ D.e) j (j + 1)) :
     (⟨j + 1, fun z ↦ (q z).right⟩ : TwoGridPath (2 ^ D.e)).edges =
       (D.diagonalCorner hj).newEdges (TwoGridPath.pairNodeEdges q) :=
@@ -165,8 +165,8 @@ theorem exists_isPathDatum_diagonalTurn {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D
         (fun x ↦ Ψ ((D.diagonalCorner hj).newTuple S (x.submatrix id ε.symm) v'))
         ((D.diagonalCorner hj).colDatum ψ Ψ' ε S v') := by
   have hc := D.isTurn_diagonalCorner ξ hj q
-  rw [D.edges_mk_down hj q] at hΨ'
-  rw [D.edges_mk_right hj q]
+  rw [D.edges_mk_down_eq_oldEdges_diagonalCorner hj q] at hΨ'
+  rw [D.edges_mk_right_eq_newEdges_diagonalCorner hj q]
   refine ⟨(D.diagonalCorner hj).turned (D.gridEdgeChar ξ) ψ Ψ' ε, ?_,
     hc.areMatrixPartners_turned ψ hΨ' ε⟩
   refine (hc.isPathDatum_turned ψ hΨ' ε).mono (Nat.mul_le_mul_left N ?_)
