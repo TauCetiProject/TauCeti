@@ -42,6 +42,8 @@ instead deduced over `ℚ` from connectedness of the pinned Dynkin diagram.
   to `ℚ`.
 * `TauCeti.DynkinType.rationalBase`: its Bourbaki-numbered base.
 * `TauCeti.DynkinType.simpleSupportEquiv`: the Bourbaki numbering of the support of that base.
+* `TauCeti.DynkinType.negRootList` and `TauCeti.DynkinType.posRootList`: the negative and the
+  positive roots, each listed without repetitions.
 
 ## Main results
 
@@ -135,11 +137,8 @@ theorem root_rationalRootSystem_eq_nsmul_add_nsmul_iff (a b d : Fin t.numRoots) 
         j • (t.rationalRootSystem ht).root a + k • (t.rationalRootSystem ht).root b ↔
       (t.simplyConnectedRootDatum ht).root d =
         j • (t.simplyConnectedRootDatum ht).root a +
-          k • (t.simplyConnectedRootDatum ht).root b := by
-  refine funext_iff.trans (Iff.trans (forall_congr' fun _ => ?_) funext_iff.symm)
-  simp only [Pi.add_apply, Pi.smul_apply, root_rationalRootSystem]
-  simp only [nsmul_eq_mul]
-  norm_cast
+          k • (t.simplyConnectedRootDatum ht).root b :=
+  root_rootPairingBaseChange_eq_nsmul_add_nsmul_iff ..
 
 @[simp] theorem coroot_rationalRootSystem (i : Fin t.numRoots) (k : Fin t.rank) :
     (t.rationalRootSystem ht).coroot i k = ((t.simplyConnectedRootDatum ht).coroot i k : ℚ) := by
@@ -173,14 +172,8 @@ theorem root_rationalRootSystem_eq_nsmul_add_nsmul_iff (a b d : Fin t.numRoots) 
 
 /-- Rational base change preserves the height of every root in the pinned base. -/
 @[simp] theorem height_rationalBase (i : Fin t.numRoots) :
-    (t.rationalBase ht).height i = (t.simplyConnectedBase ht).height i := by
-  obtain ⟨f, -, -, hf⟩ := (t.simplyConnectedBase ht).exists_root_eq_sum_int i
-  rw [RootPairing.Base.height_eq_sum hf, ← support_rationalBase t ht]
-  apply RootPairing.Base.height_eq_sum
-  rw [support_rationalBase]
-  ext k
-  have hk := congrFun hf k
-  simpa [root_rationalRootSystem, smul_eq_mul] using congrArg (fun z : ℤ => (z : ℚ)) hk
+    (t.rationalBase ht).height i = (t.simplyConnectedBase ht).height i :=
+  height_rootPairingBaseChangeBase ..
 
 /-- The rational and integral pinned bases define the same set of positive root indices. -/
 theorem posRoots_rationalRootSystem :
@@ -350,6 +343,40 @@ theorem exists_simpleIndex_eq_of_mem_support {k : Fin t.numRoots}
     (hk : k ∈ (t.rationalBase ht).support) : ∃ i, t.simpleIndex ht i = k := by
   obtain ⟨i, hi⟩ := (t.simpleSupportEquiv ht).surjective ⟨k, hk⟩
   exact ⟨i, by rw [← coe_simpleSupportEquiv, hi]⟩
+
+/-! ## Lists of the negative and of the positive roots -/
+
+/-- The negative roots, in some order without repetitions. -/
+def negRootList : List (Fin t.numRoots) :=
+  (negRootsFinset (t.rationalRootSystem ht) (t.rationalBase ht)).toList
+
+/-- The positive roots, in some order without repetitions. -/
+def posRootList : List (Fin t.numRoots) :=
+  (posRootsFinset (t.rationalRootSystem ht) (t.rationalBase ht)).toList
+
+variable {t ht} in
+/-- The list of the negative roots has no repetitions. -/
+theorem nodup_negRootList : (t.negRootList ht).Nodup :=
+  Finset.nodup_toList _
+
+variable {t ht} in
+/-- The list of the positive roots has no repetitions. -/
+theorem nodup_posRootList : (t.posRootList ht).Nodup :=
+  Finset.nodup_toList _
+
+variable {t ht} in
+/-- The members of `t.negRootList ht` are the negative roots. -/
+@[simp]
+theorem mem_negRootList {γ : Fin t.numRoots} :
+    γ ∈ t.negRootList ht ↔ γ ∈ negRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by
+  rw [negRootList, Finset.mem_toList, mem_negRootsFinset]
+
+variable {t ht} in
+/-- The members of `t.posRootList ht` are the positive roots. -/
+@[simp]
+theorem mem_posRootList {γ : Fin t.numRoots} :
+    γ ∈ t.posRootList ht ↔ γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by
+  rw [posRootList, Finset.mem_toList, mem_posRootsFinset]
 
 /-! ## Coroots in coordinates -/
 

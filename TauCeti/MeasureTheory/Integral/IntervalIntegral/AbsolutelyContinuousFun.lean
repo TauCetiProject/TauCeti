@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
@@ -403,6 +402,26 @@ theorem integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt
     ((hg.intervalIntegrable_of_ae_hasDerivAt hgg').continuousOn_mul hf.continuousOn)] at h
   exact eq_sub_of_add_eq' h
 
+/-- Integration by parts for an absolutely continuous real weight and a Banach-valued
+absolutely continuous function, with derivatives supplied almost everywhere. -/
+theorem integral_smul_deriv_eq_deriv_smul_of_ae_hasDerivAt
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {f f' : ℝ → ℝ} {g g' : ℝ → E}
+    (hf : AbsolutelyContinuousOnInterval f a b)
+    (hg : AbsolutelyContinuousOnInterval g a b)
+    (hff' : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt f (f' t) t)
+    (hgg' : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt g (g' t) t) :
+    ∫ t in a..b, f t • g' t = f b • g b - f a • g a - ∫ t in a..b, f' t • g t := by
+  have hder : ∀ᵐ t, t ∈ uIoc a b →
+      HasDerivAt (fun t ↦ f t • g t) (f t • g' t + f' t • g t) t := by
+    filter_upwards [hff', hgg'] with t ht hu hmem
+    exact (ht hmem).fun_smul (hu hmem)
+  have h := (hf.fun_smul hg).integral_eq_sub_of_ae_hasDerivAt hder
+  rw [intervalIntegral.integral_add
+    ((hg.intervalIntegrable_of_ae_hasDerivAt hgg').continuousOn_smul hf.continuousOn)
+    ((hf.intervalIntegrable_of_ae_hasDerivAt hff').smul_continuousOn hg.continuousOn)] at h
+  exact eq_sub_of_add_eq h
+
 end AbsolutelyContinuousOnInterval
 
 namespace TauCeti
@@ -557,21 +576,15 @@ theorem intervalIntegral_eq_rpow_neg_smul_sub_add {E : Type*} [NormedAddCommGrou
   let G := fun s ↦ ∫ u in c..s, u ^ β • f u
   have hG : AbsolutelyContinuousOnInterval G a T :=
     (hf.absolutelyContinuousOnInterval_intervalIntegral' left_mem_uIcc).mono hsub
-  have hderiv : ∀ᵐ x, x ∈ uIoc a T →
-      HasDerivAt (fun s ↦ s ^ (-β) • G s) (f x - β • x ^ (-β - 1) • G x) x := by
-    filter_upwards [hf.ae_hasDerivAt_integral] with x hx hxI
-    have hx0 := hpos x (uIoc_subset_uIcc hxI)
-    have h := (hasDerivAt_rpow_const (p := -β) (.inl hx0.ne')).fun_smul
-      (hx (hsub (uIoc_subset_uIcc hxI)) c left_mem_uIcc)
-    rw [rpow_neg hx0.le, inv_smul_smul₀ (rpow_pos_of_pos hx0 β).ne',
-      mul_smul, neg_smul, ← sub_eq_add_neg] at h
-    exact h
-  have h := (hφ.fun_smul hG).integral_eq_sub_of_ae_hasDerivAt hderiv
-  have hi : IntervalIntegrable (fun x ↦ x ^ (-β - 1) • G x) volume a T :=
-    ((continuousOn_rpow_const_uIcc ha hT (-β - 1)).smul hG.continuousOn).intervalIntegrable
-  rw [intervalIntegral.integral_sub ((hf.mono_set hsub).of_rpow_smul ha hT) (hi.fun_smul β),
-    intervalIntegral.integral_smul] at h
-  exact sub_eq_iff_eq_add.mp h
+  have h := hφ.integral_smul_deriv_eq_deriv_smul_of_ae_hasDerivAt hG
+    (f' := fun x ↦ -β * x ^ (-β - 1)) (g' := fun x ↦ x ^ β • f x)
+    (ae_of_all _ fun x hx ↦ hasDerivAt_rpow_const (.inl (hpos x (uIoc_subset_uIcc hx)).ne'))
+    (hf.ae_hasDerivAt_integral.mono fun _ hx hxI ↦
+      hx (hsub (uIoc_subset_uIcc hxI)) c left_mem_uIcc)
+  simp_rw [mul_smul, intervalIntegral.integral_smul, neg_smul, sub_neg_eq_add] at h
+  refine Eq.trans (intervalIntegral.integral_congr ?_) h
+  intro x hx
+  simp only [rpow_neg (hpos x hx).le, inv_smul_smul₀ (rpow_pos_of_pos (hpos x hx) β).ne']
 
 end TauCeti
 

@@ -412,7 +412,8 @@ theorem tendsto_average_of_tendsto_inv_smul_intervalIntegral_rpow_smul [Complete
       fun hi ↦ hT₀i (hi.mono_set hsub)
     have hF := intervalIntegral.eventually_integral_eq_zero_of_not_intervalIntegrable
       (f := f) hT₀' fun hi ↦ hT₀i ((hi.mono_set hsub).continuousOn_smul
-        (continuousOn_rpow_const_uIcc one_pos (one_pos.trans_le hT₀) β))
+        (continuousOn_rpow_const (p := β)
+          (.inl (notMem_uIcc_of_lt one_pos (one_pos.trans_le hT₀)))))
     have hA : A = 0 := tendsto_nhds_unique h <|
       tendsto_const_nhds.congr' (hG.mono fun t ht ↦ by simp only [ht, smul_zero])
     rw [hA, smul_zero]
@@ -423,7 +424,8 @@ theorem tendsto_average_of_tendsto_inv_smul_intervalIntegral_rpow_smul [Complete
     simp only [show -β - 1 = -(β + 1) by ring, rpow_neg hs.le]
   have hcont (T : ℝ) (hT : 1 ≤ T) : IntervalIntegrable
       (fun s ↦ s ^ (-β - 1) • ∫ u in (0 : ℝ)..s, u ^ β • f u) volume 1 T :=
-    ((continuousOn_rpow_const_uIcc one_pos (one_pos.trans_le hT) (-β - 1)).smul
+    ((continuousOn_rpow_const (p := -β - 1)
+      (.inl (notMem_uIcc_of_lt one_pos (one_pos.trans_le hT)))).smul
       ((intervalIntegral.continuousOn_primitive_interval' (h0T T hT)
       left_mem_uIcc).mono (uIcc_subset_uIcc_right (mem_uIcc_of_le zero_le_one hT))))
       |>.intervalIntegrable

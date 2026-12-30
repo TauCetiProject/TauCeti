@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.Order.Sub.Unbundled.Basic
 
 /-!
-# Subtracting and adding back a constant along a list
+# Mapping functions over lists
+
+Membership after mapping the second coordinate of a list of pairs can be witnessed by an
+original pair with the same first coordinate.
 
 If every entry is at least `c`, subtracting `c` and adding it back recovers the list for truncated
 subtraction, in any type where `tsub_add_cancel_of_le` holds (`List.map_add_map_tsub`).
@@ -19,6 +22,16 @@ On `ℕ`, it is the list counterpart of `Nat.Partition.map_add_map_sub_parts` in
 public section
 
 namespace List
+
+/-- Mapping the second coordinate preserves the first coordinate of each membership witness. -/
+theorem mem_map_prodMap_id_iff {α β γ : Type*} (f : β → γ) (q : α × γ) (L : List (α × β)) :
+    q ∈ L.map (Prod.map id f) ↔ ∃ b, (q.1, b) ∈ L ∧ f b = q.2 := by
+  rw [List.mem_map]
+  constructor
+  · rintro ⟨⟨a, b⟩, hb, rfl⟩
+    exact ⟨b, hb, rfl⟩
+  · rintro ⟨b, hb, h⟩
+    exact ⟨(q.1, b), hb, Prod.ext rfl h⟩
 
 /-- If every entry of a list is at least `c`, subtracting `c` from each entry and adding it back
 recovers the list (truncated subtraction, as in `tsub_add_cancel_of_le`). -/
