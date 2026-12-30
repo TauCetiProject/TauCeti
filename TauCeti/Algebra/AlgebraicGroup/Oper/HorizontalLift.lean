@@ -18,6 +18,10 @@ kernel of `∇_ad : (𝔤/𝔫) ⊗ B → (𝔤/𝔟) ⊗ B`, and its anchor `x 
 cokernel of `∇_ad : 𝔫 ⊗ B → 𝔟 ⊗ B`, the first-order deformations of the oper modulo `N`. A single
 fibre carries no bracket: the bracket of two sections involves their derivatives along the base.
 
+The fibre and its anchor are defined when no adjoint weight pairs to `-1` with `2ρ^∨`, so that
+`∇_ad` maps `𝔫 ⊗ B` into `𝔟 ⊗ B`. The statements on lifts below, which mention them, assume this;
+the reduction and the statements on its injectivity do not.
+
 This file compares the fibre with the isomonodromy algebroid of `D + A`
 (`Derivation.isomonodromyAlgebroid`), the Lie algebra of the pairs `(X, ∂)` of a derivation `∂` of
 `B` that commutes with `D` and an element `X ∈ 𝔤 ⊗ B` with `∂A = ∇_ad X`. The gauge label of
@@ -145,10 +149,11 @@ variable (hodd : ∀ χ : Multiplicative M,
   DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1 →
     Derivation.adjointWeightSpace π χ = ⊥)
 
-/-- **Which classes lift to the isomonodromy algebroid.** Let `A` have an oper symbol and let `d` be
-a derivation of `B` with `d A ∈ 𝔟 ⊗ B`. A pair of a class in `(𝔤/𝔫) ⊗ B` and `d` lifts to the
-isomonodromy algebroid exactly when `d` commutes with `D` and the class belongs to the algebroid
-fibre at `A`, with the class of `d A` as its anchor. -/
+/-- **Which classes lift to the isomonodromy algebroid.** Suppose that no adjoint weight pairs to
+`-1` with `2ρ^∨`. Let `A` have an oper symbol and let `d` be a derivation of `B` with
+`d A ∈ 𝔟 ⊗ B`. A pair of a class in `(𝔤/𝔫) ⊗ B` and `d` lifts to the isomonodromy algebroid exactly
+when `d` commutes with `D` and the class belongs to the algebroid fibre at `A`, with the class of
+`d A` as its anchor. -/
 theorem HasOperSymbol.mem_range_unipotentReduction_iff (h : HasOperSymbol e A ψ)
     {q : 𝔤 ⧸ 𝔫} {d : Derivation R B B} (hd : d.tangentDeriv A ∈ 𝔟) :
     (q, d) ∈ LinearMap.range (unipotentReduction π P b D A) ↔
@@ -174,11 +179,11 @@ theorem HasOperSymbol.mem_range_unipotentReduction_iff (h : HasOperSymbol e A ψ
     · simp [hn']
     · simp [Submodule.Quotient.mk_eq_zero]
 
-/-- **Unique horizontal lifts.** Let `A` have an oper symbol and suppose that no nonzero element of
-`𝔫 ⊗ B` is horizontal for `∇_ad`. Let `d` be a derivation of `B` that commutes with `D` and has
-`d A ∈ 𝔟 ⊗ B`, and let `q` be a class in the algebroid fibre at `A` whose anchor is the class of
-`d A`. Then there is exactly one element of the isomonodromy algebroid over `d` whose gauge label
-reduces to `q`. -/
+/-- **Unique horizontal lifts.** Let `A` have an oper symbol. Suppose that no adjoint weight pairs
+to `-1` with `2ρ^∨` and that no nonzero element of `𝔫 ⊗ B` is horizontal for `∇_ad`. Let `d` be a
+derivation of `B` that commutes with `D` and has `d A ∈ 𝔟 ⊗ B`, and let `q` be a class in the
+algebroid fibre at `A` whose anchor is the class of `d A`. Then there is exactly one element of the
+isomonodromy algebroid over `d` whose gauge label reduces to `q`. -/
 theorem HasOperSymbol.existsUnique_unipotentReduction_eq (h : HasOperSymbol e A ψ)
     (hdisj : Disjoint 𝔫 (LinearMap.ker (D.adConnection A))) {d : Derivation R B B}
     (hD : ⁅d, D⁆ = 0) (hd : d.tangentDeriv A ∈ 𝔟)
@@ -217,10 +222,10 @@ theorem _root_.IsSl2Triple.unipotentReduction_injective (hA : IsOper e A) :
   (unipotentReduction_injective_iff D).mpr (t.disjoint_ker_adConnection D hA)
 
 /-- **Unique horizontal lifts for opers.** Let `A` be an oper, with an `sl₂`-triple as in
-`IsSl2Triple.disjoint_ker_adConnection`, let `d` be a derivation of `B` that
-commutes with `D` and has `d A ∈ 𝔟 ⊗ B`, and let `q` be a class in the algebroid fibre at `A` whose
-anchor is the class of `d A`. Then there is exactly one element of the isomonodromy algebroid over
-`d` whose gauge label reduces to `q`. -/
+`IsSl2Triple.disjoint_ker_adConnection`, and suppose that no adjoint weight pairs to `-1` with
+`2ρ^∨`. Let `d` be a derivation of `B` that commutes with `D` and has `d A ∈ 𝔟 ⊗ B`, and let `q` be
+a class in the algebroid fibre at `A` whose anchor is the class of `d A`. Then there is exactly one
+element of the isomonodromy algebroid over `d` whose gauge label reduces to `q`. -/
 theorem _root_.IsSl2Triple.existsUnique_unipotentReduction_eq {ψ : b.support → Bˣ}
     (h : HasOperSymbol e A fun i ↦ ψ i) (hodd : ∀ χ : Multiplicative M,
       DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1 →
