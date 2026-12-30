@@ -226,6 +226,20 @@ theorem weightMultiset_endOfPoint_baseChangePointsMulEquiv {F : Type*} [Field F]
       weightMultiset q (endOfPoint M g.ofConv) := by
   rw [AlgHom.baseChangePointsMulEquiv_apply_ofConv, weightMultiset_endOfPoint_liftEquiv]
 
+/-- A point of finite order acts on every comodule by an endomorphism pure of weight `0`, relative
+to every `q > 1`. -/
+theorem isPure_endOfPoint_of_pow_eq_one {g : WithConv (H →ₐ[k] K)} (hq : 1 < q) {n : ℕ} (hn : n ≠ 0)
+    (hg : g ^ n = 1) : IsPure q 0 (endOfPoint M g.ofConv) :=
+  isPure_zero_of_pow_eq_one hq hn (by
+    rw [← pointsRepresentation_apply, ← map_pow, hg, map_one])
+
+/-- All weights of a point of finite order are `0`, relative to every real number `q`. -/
+theorem weightMultiset_endOfPoint_of_pow_eq_one {g : WithConv (H →ₐ[k] K)} {n : ℕ} (hn : n ≠ 0)
+    (hg : g ^ n = 1) :
+    weightMultiset q (endOfPoint M g.ofConv) = Multiset.replicate (Module.finrank k M) 0 := by
+  rw [weightMultiset_of_pow_eq_one hn (by
+    rw [← pointsRepresentation_apply, ← map_pow, hg, map_one]), Module.finrank_baseChange]
+
 end Bialgebra
 
 section Hopf
@@ -244,20 +258,6 @@ its action on the scalar extension of the comodule along the identity is mixed. 
 theorem isMixed_basePointsRepresentation_iff [Algebra ℚ k] (g : WithConv (H →ₐ[k] k)) :
     IsMixed q (basePointsRepresentation (H := H) M g) ↔ IsMixed q (endOfPoint M g.ofConv) := by
   rw [basePointsRepresentation_eq_conj_endOfPoint, isMixed_conj_iff]
-
-/-- A point of finite order acts on every comodule by an endomorphism pure of weight `0`, relative
-to every `q > 1`. -/
-theorem isPure_endOfPoint_of_pow_eq_one {g : WithConv (H →ₐ[k] K)} (hq : 1 < q) {n : ℕ} (hn : n ≠ 0)
-    (hg : g ^ n = 1) : IsPure q 0 (endOfPoint M g.ofConv) :=
-  isPure_zero_of_pow_eq_one hq hn (by
-    rw [← pointsRepresentation_apply, ← map_pow, hg, map_one])
-
-/-- All weights of a point of finite order are `0`, relative to every real number `q`. -/
-theorem weightMultiset_endOfPoint_of_pow_eq_one {g : WithConv (H →ₐ[k] K)} {n : ℕ} (hn : n ≠ 0)
-    (hg : g ^ n = 1) :
-    weightMultiset q (endOfPoint M g.ofConv) = Multiset.replicate (Module.finrank k M) 0 := by
-  rw [weightMultiset_of_pow_eq_one hn (by
-    rw [← pointsRepresentation_apply, ← map_pow, hg, map_one]), Module.finrank_baseChange]
 
 /-- The weights of the inverse of a point are the negatives of the weights of the point. -/
 @[simp]

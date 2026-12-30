@@ -47,6 +47,7 @@ degree `n`, whose residue field has `q ^ n` elements.
   `TauCeti.Langlands.LGroup.isMixed_map_iff_of_surjective`: homomorphisms of L-groups preserve mixed
   elements, and closed immersions detect them.
 * `TauCeti.Langlands.LGroup.isMixed_mapValue_iff`,
+  `TauCeti.Langlands.LGroup.weightMultiset_endOfPoint_toFiniteForm_mapValue`,
   `TauCeti.Langlands.LGroup.isMixed_baseChangeMulEquiv_iff` and
   `TauCeti.Langlands.LGroup.isMixed_baseChange_iff`: independence of the field of coefficients.
 
@@ -161,7 +162,7 @@ theorem isMixedPoint_toFiniteForm_iff_twistedNorm (h : ρ.comp η = σ) {n : ℕ
     toFiniteForm_of_map_right_eq_one h (by rw [pow_right, map_pow, hx]), pow_left,
     isMixedPoint_mapDomain_iff_of_surjective (ConstantGroup.action ρ).coordinateInl_surjective]
 
--- This lemma and `isMixedPoint_toFiniteForm_iff` are not `@[simp]`: `simp` rewrites the carrier of
+-- The lemmas on `toFiniteForm` in this section are not `@[simp]`: `simp` rewrites the carrier of
 -- `coordinateHopfAlgebra` to a tensor product, so their left sides are not in `simp` normal form.
 /-- All weights of the element `(1, w)` of the L-group on a representation of a finite form are
 zero. -/
@@ -172,6 +173,16 @@ theorem weightMultiset_endOfPoint_toFiniteForm_inr (h : ρ.comp η = σ) (w : W)
       Multiset.replicate (Module.finrank k M) 0 := by
   refine Comodule.weightMultiset_endOfPoint_of_pow_eq_one (orderOf_pos (η w)).ne' ?_
   rw [toFiniteForm_inr, ← map_pow, ← map_pow, pow_orderOf_eq_one, map_one, map_one]
+
+/-- The weights of an element of the L-group on a representation of a finite form do not depend on
+the field of values. -/
+theorem weightMultiset_endOfPoint_toFiniteForm_mapValue (h : ρ.comp η = σ) {L : Type u} [Field L]
+    [Algebra k L] [Algebra ℚ L] (f : K →ₐ[k] L) (x : LGroup σ K) (M : Type*) [AddCommGroup M]
+    [Module k M] [Comodule k (ConstantGroup.action ρ).coordinateHopfAlgebra M] [Module.Finite k M] :
+    weightMultiset q (Comodule.endOfPoint M (toFiniteForm h (mapValue σ f x)).ofConv) =
+      weightMultiset q (Comodule.endOfPoint M (toFiniteForm h x).ofConv) := by
+  rw [toFiniteForm_mapValue, AlgHom.mapValue_apply, ofConv_toConv,
+    Comodule.weightMultiset_endOfPoint_comp]
 
 variable [Finite σ.range]
 
@@ -250,9 +261,7 @@ private theorem isMixed_map_iff_twistedNorm {n : ℕ} (hn : n ≠ 0) (hq : 0 ≤
     (hx : σ' (f x.right) ^ n = 1) :
     IsMixed q (map φ f h K x) ↔ IsMixedPoint (q ^ n) (BialgHom.mapDomain φ.hom
       ((pointsAction σ K x.right).toMonoidHom.twistedNorm n x.left)) := by
-  rw [isMixed_iff_twistedNorm hn hq (by rwa [map_right]), map_left, map_right,
-    MonoidHom.map_twistedNorm _ fun g ↦ ?_]
-  rw [MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom, mapDomain_pointsAction φ (h x.right)]
+  rw [isMixed_iff_twistedNorm hn hq (by rwa [map_right]), ← pow_left, ← map_pow, map_left, pow_left]
 
 /-- **Homomorphisms of L-groups preserve mixed elements.** This applies to the homomorphism induced
 by an equivariant homomorphism of affine groups and to restriction along a homomorphism
@@ -276,10 +285,7 @@ theorem isMixed_map_iff_of_surjective (hφ : Function.Surjective φ.hom) {x : LG
   have hn := (σ'.orderOf_apply_pos_of_finite_range (f x.right)).ne'
   have hw := pow_orderOf_eq_one (σ' (f x.right))
   -- A power of `w` that acts trivially on `G'` acts trivially on its closed subgroup `G`.
-  have hσ : σ x.right ^ orderOf (σ' (f x.right)) = 1 := by
-    have : Epi φ := ConcreteCategory.epi_of_surjective φ hφ
-    rw [← map_pow]
-    exact map_eq_one_of_epi φ (h _) (by rw [map_pow, map_pow, hw])
+  have hσ := pow_apply_eq_one_of_surjective φ f h hφ hw
   rwa [isMixed_map_iff_twistedNorm h hn hq hw, isMixedPoint_mapDomain_iff_of_surjective hφ,
     ← isMixed_iff_twistedNorm hn hq hσ] at hx
 
@@ -292,9 +298,7 @@ automorphisms of the field `K` over `k`. -/
 @[simp]
 theorem isMixed_mapValue_iff {L : Type u} [Field L] [Algebra k L] [Algebra ℚ L] (f : K →ₐ[k] L)
     {x : LGroup σ K} : IsMixed q (mapValue σ f x) ↔ IsMixed q x := by
-  rw [isMixed_def, toFiniteForm_apply, mapValue_left, mapValue_right,
-    ← ConstantGroup.mapValue_semidirectPoint σ.range.subtype f ⟨x.left, _⟩, ← toFiniteForm_apply,
-    isMixedPoint_mapValue_iff, isMixed_def]
+  rw [isMixed_def, toFiniteForm_mapValue, isMixedPoint_mapValue_iff, isMixed_def]
 
 /-- An element of the L-group of `G` is mixed exactly when it is mixed in the L-group of the base
 change of `G`. -/
@@ -309,14 +313,8 @@ theorem isMixed_baseChangeMulEquiv_iff {L : Type u} [Field L] [Algebra k L] [Alg
     rw [isMixed_iff_twistedNorm hn hq0 hw, isMixed_iff_twistedNorm hn hq0 (by
         rw [baseChangeMulEquiv_right, ← orderOf_dvd_iff_pow_eq_one,
           orderOf_baseChangeAction (algebraMap k L).injective]),
-      baseChangeMulEquiv_left, baseChangeMulEquiv_right, ← isMixedPoint_baseChangePointsMulEquiv_iff
-        (K := L) (g := MonoidHom.twistedNorm _ _ x.left)]
-    refine iff_of_eq (congrArg _ ?_)
-    exact (MonoidHom.map_twistedNorm
-      (AlgHom.baseChangePointsMulEquiv (k := k) (K := L) (A := H)).toMonoidHom
-      (τ := (pointsAction σ K x.right).toMonoidHom)
-      (τ' := (pointsAction (baseChangeAction L σ) K x.right).toMonoidHom)
-      (fun g ↦ algHomBaseChangePointsMulEquiv_pointsAction (K := L) σ x.right g) _ _).symm
+      ← pow_left, ← pow_left, ← map_pow, baseChangeMulEquiv_left,
+      isMixedPoint_baseChangePointsMulEquiv_iff]
   · exact iff_of_false (fun hx ↦ hq hx.one_lt) fun hx ↦ hq hx.one_lt
 
 /-- **Mixedness is invariant under transport of the coefficients**: an element of the L-group of `G`

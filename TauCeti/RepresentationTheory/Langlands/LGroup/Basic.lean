@@ -159,6 +159,15 @@ theorem map_injective (hφ : Function.Surjective φ.hom) (hf : Function.Injectiv
       simpa using congrArg SemidirectProduct.left hxy)
     (hf <| by simpa using congrArg SemidirectProduct.right hxy)
 
+include h in
+/-- A power of `w` acts trivially on a closed subgroup `G` of `G'` if the same power of `f w` acts
+trivially on `G'`. -/
+theorem pow_apply_eq_one_of_surjective (hφ : Function.Surjective φ.hom) {w : W} {n : ℕ}
+    (hw : σ' (f w) ^ n = 1) : σ w ^ n = 1 := by
+  have : Epi φ := ConcreteCategory.epi_of_surjective φ hφ
+  rw [← map_pow]
+  exact map_eq_one_of_epi φ (h _) (by rw [map_pow, map_pow, hw])
+
 /-- The identities of `G` and `W` induce the identity of the L-group. -/
 @[simp]
 theorem map_id : map (𝟙 H) (.id W) (fun _ ↦ by simp) K = .id (LGroup σ K) := by
