@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Topology
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Algebraic
 public import TauCeti.RepresentationTheory.Langlands.Parameter.Basic
 
 /-!
 # Langlands parameters of `W × SL₂(K)` and of `W`
 
-A Langlands parameter `TauCeti.Langlands.Parameter ρ η S` is a homomorphism from `W × S(K)`, where
+A Langlands parameter `TauCeti.Langlands.Parameter σ S` is a homomorphism from `W × S(K)`, where
 `S` is an affine group over `K` given by its coordinate Hopf algebra. This file describes the
 parameters for the two groups `S` that occur for a local field with Weil group `W`.
 
@@ -49,8 +50,7 @@ namespace TauCeti.Langlands.Parameter
 universe u
 
 variable {K : Type u} [Field K] [TopologicalSpace K] {H : _root_.CommHopfAlgCat.{u} K}
-  {W Q : Type*} [Group W] [TopologicalSpace W] [Group Q] [TopologicalSpace Q]
-  {ρ : Q →* Aut H} [Finite ρ.range] {η : W →ₜ* Q}
+  {W : Type*} [Group W] [TopologicalSpace W] {σ : W →* Aut H} [Finite σ.range]
 
 section Points
 
@@ -60,8 +60,8 @@ variable {S : _root_.CommHopfAlgCat.{u} K} {P : Type*} [Group P] [TopologicalSpa
 /-- Let the topological group `S(K)` be identified with `P` by `e`. Then the parameters with
 auxiliary group `S` are the continuous homomorphisms `W × P → G(K) ⋊ W` over `W` with semisimple
 values on `W`, whose restriction to `P` is given by a homomorphism `S → G` of affine groups. -/
-def equivOfPoints : Parameter ρ η S ≃
-    {f : W × P →ₜ* LGroup (ρ.comp (η : W →* Q)) K // (∀ x, (f x).right = x.1) ∧
+def equivOfPoints : Parameter σ S ≃
+    {f : W × P →ₜ* LGroup σ K // (∀ x, (f x).right = x.1) ∧
       (∀ w, LGroup.IsSemisimple (f (w, 1))) ∧
       ∃ s : H ⟶ S, ∀ p, f (1, p) = inl (BialgHom.mapDomain s.hom (e.symm p))} where
   toFun φ := ⟨φ.toContinuousMonoidHom.comp ((ContinuousMonoidHom.id W).prodMap (.ofClass e.symm)),
@@ -76,37 +76,44 @@ def equivOfPoints : Parameter ρ η S ≃
   right_inv f := Subtype.ext <| ContinuousMonoidHom.ext fun x ↦ by simp
 
 @[simp]
-theorem coe_equivOfPoints_apply (φ : Parameter ρ η S) (x : W × P) :
+theorem coe_equivOfPoints_apply (φ : Parameter σ S) (x : W × P) :
     (equivOfPoints e φ).val x = φ (x.1, e.symm x.2) := (rfl)
 
 @[simp]
 theorem equivOfPoints_symm_apply (f) (x : W × WithConv (S →ₐ[K] K)) :
-    (equivOfPoints (ρ := ρ) (η := η) e).symm f x = f.val (x.1, e x.2) := (rfl)
+    (equivOfPoints (σ := σ) e).symm f x = f.val (x.1, e x.2) := (rfl)
 
 end Points
 
 /-- **Parameters of `W × SL₂(K)`.** The parameters with auxiliary group `SL₂` are the continuous
-homomorphisms `W × SL₂(K) → G(K) ⋊ W` over `W` with semisimple values on `W`, whose restriction to
-`SL₂(K)` is given by a homomorphism `SL₂ → G` of affine groups. -/
-def sl2Equiv [IsTopologicalRing K] : Parameter ρ η (SpecialLinear.coordinateHopfAlgebra K 2) ≃
-    {f : W × SL(2, K) →ₜ* LGroup (ρ.comp (η : W →* Q)) K // (∀ x, (f x).right = x.1) ∧
+homomorphisms `W × SL₂(K) → G(K) ⋊ W` over `W` with semisimple values on `W` and with algebraic
+restriction to `SL₂(K)`. -/
+def sl2Equiv [IsTopologicalRing K] : Parameter σ (SpecialLinear.coordinateHopfAlgebra K 2) ≃
+    {f : W × SL(2, K) →ₜ* LGroup σ K // (∀ x, (f x).right = x.1) ∧
       (∀ w, LGroup.IsSemisimple (f (w, 1))) ∧
-      ∃ s : H ⟶ SpecialLinear.coordinateHopfAlgebra K 2, ∀ g, f (1, g) =
-        inl (BialgHom.mapDomain s.hom ((SpecialLinear.pointsContinuousMulEquiv K K 2).symm g))} :=
-  equivOfPoints (SpecialLinear.pointsContinuousMulEquiv K K 2)
+      LGroup.IsAlgebraic (f.toMonoidHom.comp (MonoidHom.inr W SL(2, K)))} :=
+  (equivOfPoints (SpecialLinear.pointsContinuousMulEquiv K K 2)).trans <|
+    Equiv.subtypeEquivRight fun f ↦ and_congr_right' <| and_congr_right' <| by
+      -- Compare the values of the two homomorphisms at each matrix `g`.
+      rw [LGroup.isAlgebraic_iff]
+      refine exists_congr fun s ↦ .trans (forall_congr' fun g ↦ ?_) MonoidHom.ext_iff.symm
+      rw [eq_comm, SpecialLinear.pointsContinuousMulEquiv_symm_apply, LGroup.algebraicHom_apply]
+      rfl
 
 @[simp]
 theorem coe_sl2Equiv_apply [IsTopologicalRing K]
-    (φ : Parameter ρ η (SpecialLinear.coordinateHopfAlgebra K 2)) (x : W × SL(2, K)) :
+    (φ : Parameter σ (SpecialLinear.coordinateHopfAlgebra K 2)) (x : W × SL(2, K)) :
     (sl2Equiv φ).val x = φ (x.1, (SpecialLinear.pointsMulEquiv (R := K) (A := K) 2).symm x.2) := by
-  rw [sl2Equiv, coe_equivOfPoints_apply, SpecialLinear.pointsContinuousMulEquiv_symm_apply]
+  rw [sl2Equiv, Equiv.trans_apply, Equiv.subtypeEquivRight_apply_coe, coe_equivOfPoints_apply,
+    SpecialLinear.pointsContinuousMulEquiv_symm_apply]
 
 @[simp]
 theorem sl2Equiv_symm_apply [IsTopologicalRing K] (f)
     (x : W × WithConv (SpecialLinear.coordinateHopfAlgebra K 2 →ₐ[K] K)) :
-    (sl2Equiv (ρ := ρ) (η := η)).symm f x =
+    (sl2Equiv (σ := σ)).symm f x =
       f.val (x.1, SpecialLinear.pointsMulEquiv (R := K) (A := K) 2 x.2) := by
-  rw [sl2Equiv, equivOfPoints_symm_apply, SpecialLinear.pointsContinuousMulEquiv_apply]
+  rw [sl2Equiv, Equiv.symm_trans_apply, equivOfPoints_symm_apply,
+    Equiv.subtypeEquivRight_symm_apply_coe, SpecialLinear.pointsContinuousMulEquiv_apply]
 
 section Weil
 
@@ -114,7 +121,7 @@ variable {S : _root_.CommHopfAlgCat.{u} K} [Subsingleton (H ⟶ S)]
 
 /-- If every homomorphism `S → G` is trivial, then a parameter is trivial on `S(K)`. -/
 @[simp]
-theorem apply_one_left_of_subsingleton (φ : Parameter ρ η S) (g : WithConv (S →ₐ[K] K)) :
+theorem apply_one_left_of_subsingleton (φ : Parameter σ S) (g : WithConv (S →ₐ[K] K)) :
     φ (1, g) = 1 := by
   rw [apply_one_left, Subsingleton.elim φ.algebraicHom (_root_.CommHopfAlgCat.ofHom
     ((Bialgebra.unitBialgHom K S).comp (Bialgebra.counitBialgHom K H))),
@@ -123,15 +130,15 @@ theorem apply_one_left_of_subsingleton (φ : Parameter ρ η S) (g : WithConv (S
 
 /-- If every homomorphism `S → G` is trivial, then a parameter is determined by its restriction to
 `W`. -/
-theorem apply_eq_of_subsingleton (φ : Parameter ρ η S) (x : W × WithConv (S →ₐ[K] K)) :
+theorem apply_eq_of_subsingleton (φ : Parameter σ S) (x : W × WithConv (S →ₐ[K] K)) :
     φ x = φ (x.1, 1) := by
   rw [apply_eq_mul, ← apply_one_left, apply_one_left_of_subsingleton, mul_one]
 
 /-- **Parameters of `W`.** If every homomorphism `S → G` is trivial, for example if `S` is trivial,
 then the parameters are the continuous homomorphisms `W → G(K) ⋊ W` over `W` with semisimple
 values. -/
-def weilEquiv : Parameter ρ η S ≃
-    {r : W →ₜ* LGroup (ρ.comp (η : W →* Q)) K //
+def weilEquiv : Parameter σ S ≃
+    {r : W →ₜ* LGroup σ K //
       (∀ w, (r w).right = w) ∧ ∀ w, LGroup.IsSemisimple (r w)} where
   toFun φ := ⟨φ.toContinuousMonoidHom.comp (.inl W _), fun _ ↦ φ.right_apply _, φ.isSemisimple⟩
   invFun r :=
@@ -147,11 +154,11 @@ def weilEquiv : Parameter ρ η S ≃
   right_inv _ := rfl
 
 @[simp]
-theorem coe_weilEquiv_apply (φ : Parameter ρ η S) (w : W) : (weilEquiv φ).val w = φ (w, 1) := (rfl)
+theorem coe_weilEquiv_apply (φ : Parameter σ S) (w : W) : (weilEquiv φ).val w = φ (w, 1) := (rfl)
 
 @[simp]
 theorem weilEquiv_symm_apply (r) (x : W × WithConv (S →ₐ[K] K)) :
-    (weilEquiv (ρ := ρ) (η := η) (S := S)).symm r x = r.val x.1 := (rfl)
+    (weilEquiv (σ := σ) (S := S)).symm r x = r.val x.1 := (rfl)
 
 end Weil
 

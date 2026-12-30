@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 public import TauCeti.RepresentationTheory.Langlands.Parameter.Basic
+import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.GroupTheory.CrossedCocycle.Continuous
 import TauCeti.GroupTheory.CrossedCocycle.WildCutoff
@@ -45,13 +46,12 @@ namespace TauCeti.Langlands.Parameter
 
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
   {H S : _root_.CommHopfAlgCat.{0} ℂ} [Algebra.FiniteType ℂ H]
-  {Q : Type*} [Group Q] [TopologicalSpace Q]
-  {ρ : Q →* Aut H} [Finite ρ.range] {η : WeilGroup F →ₜ* Q}
+  {σ : WeilGroup F →* Aut H} [Finite σ.range]
 
 /-- **A parameter has finite image on inertia**: the `G(ℂ)`-coordinate of a complex Langlands
 parameter of a nonarchimedean local field takes finitely many values on the inertia group. -/
-theorem finite_range_inertia (φ : Parameter ρ η S) :
-    (Set.range fun σ : inertiaSubgroup F ↦ (φ (inertiaToWeil F σ, 1)).left).Finite := by
+theorem finite_range_inertia (φ : Parameter σ S) :
+    (Set.range fun τ : inertiaSubgroup F ↦ (φ (inertiaToWeil F τ, 1)).left).Finite := by
   have : CompactSpace (inertiaSubgroup F) :=
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup F).isCompact
   have : NonarchimedeanGroup (Field.absoluteGaloisGroup F) := krullTopology.instNonarchimedeanGroup
@@ -59,29 +59,28 @@ theorem finite_range_inertia (φ : Parameter ρ η S) :
   have hf : Continuous f :=
     (isOpenEmbedding_inertiaToWeil F).continuous.prodMk continuous_const
   -- The kernel of the action of inertia on `G(ℂ)` has finite index.
-  have : (((pointsAction (ρ.comp (η : WeilGroup F →* Q)) ℂ).comp
-      (MonoidHom.fst (WeilGroup F) (WithConv (S →ₐ[ℂ] ℂ)))).comp f).ker.FiniteIndex :=
+  have : (((pointsAction σ ℂ).comp (MonoidHom.fst (WeilGroup F) (WithConv (S →ₐ[ℂ] ℂ)))).comp
+      f).ker.FiniteIndex :=
     Subgroup.finiteIndex_of_le
-      (H := (ρ.comp ((η : WeilGroup F →* Q).comp (inertiaToWeil F))).ker) fun _ hσ ↦
-        ker_le_ker_pointsAction (ρ.comp (η : WeilGroup F →* Q)) ℂ hσ
+      (H := (σ.comp (inertiaToWeil F)).ker) fun _ hτ ↦ ker_le_ker_pointsAction σ ℂ hτ
   have h := CrossedCocycle.finite_image_of_hasNoSmallSubgroups (P := ⊤) (d := φ.cocycle.comap f)
     isCompact_univ
-    ((continuous_left.comp ((map_continuous φ).comp hf)).congr fun σ ↦ by simp).continuousOn
+    ((continuous_left.comp ((map_continuous φ).comp hf)).congr fun τ ↦ by simp).continuousOn
     PointTopology.hasNoSmallSubgroups
   simpa [f] using h
 
 /-- **A parameter is trivial on an open subgroup of inertia**: the `G(ℂ)`-coordinate of a complex
 Langlands parameter of a nonarchimedean local field has the value `1` on an open subgroup of the
 inertia group. -/
-theorem exists_openSubgroup_inertia (φ : Parameter ρ η S) :
-    ∃ U : OpenSubgroup (inertiaSubgroup F), ∀ σ ∈ U, (φ (inertiaToWeil F σ, 1)).left = 1 := by
+theorem exists_openSubgroup_inertia (φ : Parameter σ S) :
+    ∃ U : OpenSubgroup (inertiaSubgroup F), ∀ τ ∈ U, (φ (inertiaToWeil F τ, 1)).left = 1 := by
   let c := φ.cocycle.comap ((MonoidHom.inl _ _).comp (inertiaToWeil F))
-  have hc (σ : inertiaSubgroup F) : (φ (inertiaToWeil F σ, 1)).left = c σ := by simp [c]
+  have hc (τ : inertiaSubgroup F) : (φ (inertiaToWeil F τ, 1)).left = c τ := by simp [c]
   have hι : Continuous (inertiaToWeil F) := (isOpenEmbedding_inertiaToWeil F).continuous
   have hlc : IsLocallyConstant c := .of_continuous_of_finite_range
     ((continuous_left.comp ((map_continuous φ).comp (hι.prodMk continuous_const))).congr hc)
     (funext hc ▸ φ.finite_range_inertia)
-  exact ⟨⟨c.ker, CrossedCocycle.isLocallyConstant_iff_isOpen_ker.mp hlc⟩, fun σ hσ ↦
-    (hc σ).trans (CrossedCocycle.mem_ker.mp hσ)⟩
+  exact ⟨⟨c.ker, CrossedCocycle.isLocallyConstant_iff_isOpen_ker.mp hlc⟩, fun τ hτ ↦
+    (hc τ).trans (CrossedCocycle.mem_ker.mp hτ)⟩
 
 end TauCeti.Langlands.Parameter

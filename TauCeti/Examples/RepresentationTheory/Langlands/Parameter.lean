@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
+public import TauCeti.Algebra.Group.Subgroup.Finite
 public import TauCeti.RepresentationTheory.Langlands.Parameter.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Coproducts
@@ -37,58 +38,52 @@ namespace TauCeti.Langlands.ParameterChecks
 open CategoryTheory SemidirectProduct TauCeti.ClassFieldTheory Matrix.GeneralLinearGroup
 open scoped LaurentPolynomial
 
-variable {Q : Type*} [Group Q] [TopologicalSpace Q]
-
-section Discrete
-
-variable [DiscreteTopology Q]
-
 /-! ### Characters -/
 
 /-- Over a nonarchimedean local field `F` of characteristic zero, the classes of Langlands
 parameters of `GL₁` are the continuous characters of `Fˣ`. -/
 noncomputable example {F : Type} [Field F] [ValuativeRel F] [TopologicalSpace F]
-    [IsNonarchimedeanLocalField F] [CharZero F] {η : WeilGroup F →ₜ* Q}
-    {ρ : Q →* Aut (CommHopfAlgCat.of ℂ ℂ[T;T⁻¹])} [Finite ρ.range] (hρ : ∀ w, ρ (η w) = 1) :
-    ParameterClass ρ η (SpecialLinear.coordinateHopfAlgebra ℂ 2) ≃ (Fˣ →ₜ* ℂˣ) :=
-  ParameterClass.multiplicativeGroupEquivOfAbelianization (localWeilArtinEquiv F) hρ
+    [IsNonarchimedeanLocalField F] [CharZero F] :
+    letI σ : WeilGroup F →* Aut (CommHopfAlgCat.of ℂ ℂ[T;T⁻¹]) := 1
+    haveI : IsTopologicalGroup (LGroup σ ℂ) := LGroup.isTopologicalGroup_one ℂ
+    ParameterClass σ (SpecialLinear.coordinateHopfAlgebra ℂ 2) ≃ (Fˣ →ₜ* ℂˣ) :=
+  haveI := LGroup.isTopologicalGroup_one (H := .of ℂ ℂ[T;T⁻¹]) (W := WeilGroup F) ℂ
+  ParameterClass.multiplicativeGroupEquivOfAbelianization (localWeilArtinEquiv F) rfl
 
 /-- Over `ℝ`, the classes of Langlands parameters of `GL₁` are the continuous characters of `ℝˣ`,
 pulled back along the norm of the Weil group. -/
-noncomputable example {ρ : Q →* Aut (CommHopfAlgCat.of ℂ ℂ[T;T⁻¹])} [Finite ρ.range]
-    {η : WeilGroupReal →ₜ* Q} (hρ : ∀ w, ρ (η w) = 1) :
-    ParameterClass ρ η (.of ℂ ℂ) ≃ (ℝˣ →ₜ* ℂˣ) :=
+noncomputable example :
+    letI σ : WeilGroupReal →* Aut (CommHopfAlgCat.of ℂ ℂ[T;T⁻¹]) := 1
+    haveI : IsTopologicalGroup (LGroup σ ℂ) := LGroup.isTopologicalGroup_one ℂ
+    ParameterClass σ (.of ℂ ℂ) ≃ (ℝˣ →ₜ* ℂˣ) :=
+  haveI := LGroup.isTopologicalGroup_one (H := .of ℂ ℂ[T;T⁻¹]) (W := WeilGroupReal) ℂ
   ParameterClass.multiplicativeGroupEquivOfAbelianization
-    WeilGroupReal.topologicalAbelianizationEquiv.symm hρ
+    WeilGroupReal.topologicalAbelianizationEquiv.symm rfl
 
 /-! ### The principal parameter of `PGL₂` -/
 
 /-- Let `W` act trivially on `SL₂`, the dual group of `PGL₂`. Then `(w, g) ↦ (g, w)` is a Langlands
 parameter. Its homomorphism `SL₂ → SL₂` is the identity. -/
-example {W : Type*} [Group W] [TopologicalSpace W] [IsTopologicalGroup W] {η : W →ₜ* Q}
-    {ρ : Q →* Aut (SpecialLinear.coordinateHopfAlgebra ℂ 2)} [Finite ρ.range]
-    (hρ : ∀ w, ρ (η w) = 1) :
-    ∃ φ : Parameter ρ η (SpecialLinear.coordinateHopfAlgebra ℂ 2),
+example {W : Type*} [Group W] [TopologicalSpace W] [IsTopologicalGroup W] :
+    ∃ φ : Parameter (1 : W →* Aut (SpecialLinear.coordinateHopfAlgebra ℂ 2))
+        (SpecialLinear.coordinateHopfAlgebra ℂ 2),
       (∀ x, φ x = ⟨x.2, x.1⟩) ∧ φ.algebraicHom = 𝟙 _ := by
-  have h (w : W) : CommHopfAlgCat.pointsAction ρ ℂ (η w) = 1 :=
-    MonoidHom.mem_ker.mp (CommHopfAlgCat.ker_le_ker_pointsAction ρ ℂ (hρ w))
+  have : NeZero (Nat.card (1 : W →* Aut (SpecialLinear.coordinateHopfAlgebra ℂ 2)).range : ℂ) :=
+    ⟨by simp [MonoidHom.range_one]⟩
+  have := LGroup.isTopologicalGroup_one (H := SpecialLinear.coordinateHopfAlgebra ℂ 2) (W := W) ℂ
   refine ⟨.ofCommute ⟨inr, continuous_inr⟩ (fun _ ↦ right_inr _) (fun w ↦ ?_) (𝟙 _) fun w g ↦ ?_,
     fun x ↦ ?_, Parameter.algebraicHom_ofCommute ..⟩
   · exact LGroup.isSemisimple_inr w
-  · refine SemidirectProduct.ext ?_ (by simp)
-    simp [CommHopfAlgCat.pointsAction_comp, h]
-  · refine (Parameter.ofCommute_apply ..).trans (SemidirectProduct.ext ?_ (by simp))
-    simp [CommHopfAlgCat.pointsAction_comp, h]
-
-end Discrete
+  · exact SemidirectProduct.ext (by simp) (by simp)
+  · exact (Parameter.ofCommute_apply ..).trans (SemidirectProduct.ext (by simp) (by simp))
 
 /-! ### Semisimplicity -/
 
 /-- If `w` acts trivially on `GL₂` and a Langlands parameter sends `w` to `!![1, t; 0, 1]`, then
 `t = 0`. -/
 theorem eq_zero_of_apply_eq_upperRightHom {W : Type*} [Group W] [TopologicalSpace W]
-    {η : W →ₜ* Q} {ρ : Q →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ 2)} [Finite ρ.range]
-    {S : CommHopfAlgCat ℂ} (φ : Parameter ρ η S) {w : W} (hw : ρ (η w) = 1) {t : ℂ}
+    {σ : W →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ 2)} [Finite σ.range]
+    {S : CommHopfAlgCat ℂ} (φ : Parameter σ S) {w : W} (hw : σ w = 1) {t : ℂ}
     (h : GeneralLinear.pointToGeneralLinear 2 (φ (w, 1)).left = upperRightHom t) : t = 0 := by
   have hs := φ.isSemisimple w
   rw [LGroup.isSemisimple_iff_of_map_right_eq_one (by simpa using hw),
@@ -103,24 +98,24 @@ theorem eq_zero_of_apply_eq_upperRightHom {W : Type*} [Group W] [TopologicalSpac
 /-- The unramified homomorphism `w ↦ !![1, deg w; 0, 1]` is not the restriction to the Weil group of
 a Langlands parameter with values in `GL₂(ℂ)`. -/
 example {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
-    [IsNonarchimedeanLocalField F] {η : WeilGroup F →ₜ* Q}
-    {ρ : Q →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ 2)} [Finite ρ.range]
-    (hρ : ∀ w, ρ (η w) = 1) {S : CommHopfAlgCat ℂ} :
-    ¬ ∃ φ : Parameter ρ η S, ∀ w, GeneralLinear.pointToGeneralLinear 2 (φ (w, 1)).left =
+    [IsNonarchimedeanLocalField F]
+    {σ : WeilGroup F →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ 2)} [Finite σ.range]
+    (hσ : σ = 1) {S : CommHopfAlgCat ℂ} :
+    ¬ ∃ φ : Parameter σ S, ∀ w, GeneralLinear.pointToGeneralLinear 2 (φ (w, 1)).left =
       upperRightHom ((weilDegree F w).toAdd : ℂ) := by
   rintro ⟨φ, h⟩
   obtain ⟨w, hw⟩ := surjective_weilDegree F (.ofAdd 1)
-  simpa [hw] using eq_zero_of_apply_eq_upperRightHom φ (hρ w) (h w)
+  simpa [hw] using eq_zero_of_apply_eq_upperRightHom φ (by simp [hσ]) (h w)
 
 /-- The unipotent homomorphism `w ↦ !![1, log |N w|; 0, 1]` of the Weil group of `ℝ` is not the
 restriction of a Langlands parameter with values in `GL₂(ℂ)`. -/
-example {η : WeilGroupReal →ₜ* Q} {ρ : Q →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ 2)}
-    [Finite ρ.range] (hρ : ∀ w, ρ (η w) = 1) {S : CommHopfAlgCat ℂ} :
-    ¬ ∃ φ : Parameter ρ η S, ∀ w, GeneralLinear.pointToGeneralLinear 2 (φ (w, 1)).left =
+example {σ : WeilGroupReal →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ 2)}
+    [Finite σ.range] (hσ : σ = 1) {S : CommHopfAlgCat ℂ} :
+    ¬ ∃ φ : Parameter σ S, ∀ w, GeneralLinear.pointToGeneralLinear 2 (φ (w, 1)).left =
       WeilGroupReal.logNormUnipotent w := by
   rintro ⟨φ, h⟩
   obtain ⟨w, hw⟩ := WeilGroupReal.norm_surjective (Units.mk0 (Real.exp 1) (Real.exp_ne_zero 1))
-  have := eq_zero_of_apply_eq_upperRightHom φ (hρ w)
+  have := eq_zero_of_apply_eq_upperRightHom φ (by simp [hσ])
     ((h w).trans (WeilGroupReal.logNormUnipotent_apply w))
   simp [hw] at this
 

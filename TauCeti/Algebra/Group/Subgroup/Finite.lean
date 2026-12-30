@@ -52,6 +52,7 @@ group of automorphisms partitioned by subgroups.
   a finite subgroup `K` of the same order carries `H` onto `K`.
 * `MonoidHom.finite_range_comp`: a homomorphism which factors through a homomorphism with finite
   range, for example through a finite group, has finite range.
+* `MonoidHom.finite_range_one`: the trivial homomorphism has finite range.
 -/
 
 public section
@@ -162,5 +163,10 @@ instance finite_range_comp {K : Type*} [Group K] (f : G →* H) (g : H →* K) [
     Finite (g.comp f).range := by
   rw [range_comp]
   exact Finite.Set.subset (g.range : Set K) (Subgroup.map_le_range g _)
+
+/-- The trivial homomorphism has finite range. -/
+instance finite_range_one {K : Type*} [Group K] : Finite (1 : G →* K).range := by
+  rw [range_one]
+  infer_instance
 
 end MonoidHom

@@ -62,28 +62,27 @@ namespace TauCeti.Langlands
 universe u
 
 variable {K : Type u} [Field K] [TopologicalSpace K] {H S : _root_.CommHopfAlgCat.{u} K}
-  {W Q : Type*} [Group W] [TopologicalSpace W] [Group Q] [TopologicalSpace Q]
-  {ρ : Q →* Aut H} [Finite ρ.range] {η : W →ₜ* Q}
+  {W : Type*} [Group W] [TopologicalSpace W] {σ : W →* Aut H} [Finite σ.range]
 
 namespace Parameter
 
 section Cocycle
 
 /-- A continuous homomorphism `W → G(K) ⋊ W` over `W` is a splitting of the L-group. -/
-private abbrev splittingOfRight (r : W →ₜ* LGroup (ρ.comp (η : W →* Q)) K)
+private abbrev splittingOfRight (r : W →ₜ* LGroup σ K)
     (hr : ∀ w, (r w).right = w) :
-    (toGroupExtension (pointsAction (ρ.comp (η : W →* Q)) K)).Splitting :=
+    (toGroupExtension (pointsAction σ K)).Splitting :=
   ⟨r.toMonoidHom, hr⟩
 
-variable [Subsingleton (H ⟶ S)] [NeZero (Nat.card (ρ.comp (η : W →* Q)).range : K)]
+variable [Subsingleton (H ⟶ S)] [NeZero (Nat.card σ.range : K)]
 
 /-- **Parameters with values in a torus are crossed cocycles of `W`.** Let `G` be an affine group
 all of whose `K`-points are semisimple, for example a torus, and let every homomorphism `S → G` be
 trivial. Let the order of the group of automorphisms by which `W` acts on `G` be nonzero in `K`,
 which holds in characteristic zero. The restriction to `W` identifies Langlands parameters with the
 continuous crossed cocycles `W → G(K)`. -/
-def weilCocycleEquiv (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) : Parameter ρ η S ≃
-    {c : CrossedCocycle (pointsAction (ρ.comp (η : W →* Q)) K) // Continuous c} :=
+def weilCocycleEquiv (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) : Parameter σ S ≃
+    {c : CrossedCocycle (pointsAction σ K) // Continuous c} :=
   weilEquiv.trans
     { toFun r := ⟨(splittingOfRight r.val r.property.1).toCrossedCocycle,
         (continuous_left.comp r.val.continuous).congr fun w ↦
@@ -100,22 +99,22 @@ def weilCocycleEquiv (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g
 
 @[simp]
 theorem coe_weilCocycleEquiv_apply (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g)
-    (φ : Parameter ρ η S) (w : W) : (weilCocycleEquiv hs φ).val w = (φ (w, 1)).left := by
+    (φ : Parameter σ S) (w : W) : (weilCocycleEquiv hs φ).val w = (φ (w, 1)).left := by
   rw [weilCocycleEquiv, Equiv.trans_apply, ← coe_weilEquiv_apply]
   exact GroupExtension.Splitting.toCrossedCocycle_apply _ w
 
 @[simp]
 theorem weilCocycleEquiv_symm_apply (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) (c)
     (x : W × WithConv (S →ₐ[K] K)) :
-    (weilCocycleEquiv (ρ := ρ) (η := η) hs).symm c x = ⟨c.val x.1, x.1⟩ := by
+    (weilCocycleEquiv (σ := σ) hs).symm c x = ⟨c.val x.1, x.1⟩ := by
   rw [weilCocycleEquiv, Equiv.symm_trans_apply, weilEquiv_symm_apply]
   exact c.val.toSplitting_apply x.1
 
 /-- Conjugation of parameters is gauge of crossed cocycles of `W`. -/
 @[simp]
-theorem coe_weilCocycleEquiv_smul [DiscreteTopology Q] [IsTopologicalGroup W]
-    [IsTopologicalSemiring K] (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g)
-    (h : WithConv (H →ₐ[K] K)) (φ : Parameter ρ η S) :
+theorem coe_weilCocycleEquiv_smul [SeparatelyContinuousMul (LGroup σ K)]
+    (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) (h : WithConv (H →ₐ[K] K))
+    (φ : Parameter σ S) :
     (weilCocycleEquiv hs (h • φ)).val = h • (weilCocycleEquiv hs φ).val :=
   CrossedCocycle.ext fun w ↦ by simp [mul_assoc]
 
@@ -123,25 +122,20 @@ end Cocycle
 
 section TrivialAction
 
-variable (hρ : ∀ w, ρ (η w) = 1)
+variable (hσ : σ = 1)
 
-include hρ in
-omit [TopologicalSpace K] [Finite ρ.range] in
-private theorem comp_eq_one : ρ.comp (η : W →* Q) = 1 := MonoidHom.ext hρ
+include hσ in
+omit [TopologicalSpace K] [TopologicalSpace W] [Finite σ.range] in
+private theorem neZero_card_range : NeZero (Nat.card σ.range : K) :=
+  ⟨by simp [hσ, MonoidHom.range_one]⟩
 
-include hρ in
-omit [TopologicalSpace K] [Finite ρ.range] in
-private theorem neZero_card_range : NeZero (Nat.card (ρ.comp (η : W →* Q)).range : K) := ⟨by
-  rw [comp_eq_one hρ, MonoidHom.range_one, Subgroup.card_bot, Nat.cast_one]
-  exact one_ne_zero⟩
-
-include hρ in
+include hσ in
 /-- If `G` is commutative and `W` acts trivially on it, then `G(K)` acts trivially on parameters by
 conjugation. -/
-theorem smul_eq_self [Coalgebra.IsCocomm K H] [DiscreteTopology Q] [IsTopologicalGroup W]
-    [IsTopologicalSemiring K] (h : WithConv (H →ₐ[K] K)) (φ : Parameter ρ η S) : h • φ = φ :=
+theorem smul_eq_self [Coalgebra.IsCocomm K H] [SeparatelyContinuousMul (LGroup σ K)]
+    (h : WithConv (H →ₐ[K] K)) (φ : Parameter σ S) : h • φ = φ :=
   ext fun x ↦ SemidirectProduct.ext
-    (by simp [comp_eq_one hρ, mul_comm h]) (by simp)
+    (by simp [hσ, mul_comm h]) (by simp)
 
 variable [Subsingleton (H ⟶ S)]
 
@@ -150,30 +144,32 @@ trivially on an affine group `G` all of whose `K`-points are semisimple, for exa
 let every homomorphism `S → G` be trivial. The `G(K)`-coordinate on `W` identifies Langlands
 parameters with the continuous homomorphisms `W → G(K)`. -/
 def continuousMonoidHomEquiv (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) :
-    Parameter ρ η S ≃ (W →ₜ* WithConv (H →ₐ[K] K)) :=
-  haveI := neZero_card_range (K := K) hρ
+    Parameter σ S ≃ (W →ₜ* WithConv (H →ₐ[K] K)) :=
+  haveI := neZero_card_range (K := K) hσ
   (weilCocycleEquiv hs).trans
     { toFun c :=
         { toFun := c.val
           map_one' := c.val.apply_one
-          map_mul' v w := by simp [c.val.apply_mul, comp_eq_one hρ]
+          map_mul' v w := by simp [c.val.apply_mul, hσ]
           continuous_toFun := c.property }
-      invFun χ := ⟨⟨χ, fun v w ↦ by simp [comp_eq_one hρ]⟩, χ.continuous⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
+      invFun χ := ⟨.ofMonoidHom χ.toMonoidHom fun v w ↦ by simp [hσ],
+        χ.continuous.congr fun w ↦ (CrossedCocycle.ofMonoidHom_apply _ _ w).symm⟩
+      left_inv c := Subtype.ext <| CrossedCocycle.ext <| CrossedCocycle.ofMonoidHom_apply _ _
+      right_inv _ := ContinuousMonoidHom.ext <| CrossedCocycle.ofMonoidHom_apply _ _ }
 
 @[simp]
 theorem continuousMonoidHomEquiv_apply (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g)
-    (φ : Parameter ρ η S) (w : W) : continuousMonoidHomEquiv hρ hs φ w = (φ (w, 1)).left :=
-  haveI := neZero_card_range (K := K) hρ
+    (φ : Parameter σ S) (w : W) : continuousMonoidHomEquiv hσ hs φ w = (φ (w, 1)).left :=
+  haveI := neZero_card_range (K := K) hσ
   coe_weilCocycleEquiv_apply hs φ w
 
 @[simp]
 theorem continuousMonoidHomEquiv_symm_apply (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g)
     (χ : W →ₜ* WithConv (H →ₐ[K] K)) (x : W × WithConv (S →ₐ[K] K)) :
-    (continuousMonoidHomEquiv (ρ := ρ) (η := η) hρ hs).symm χ x = ⟨χ x.1, x.1⟩ :=
-  haveI := neZero_card_range (K := K) hρ
-  weilCocycleEquiv_symm_apply hs _ x
+    (continuousMonoidHomEquiv (σ := σ) hσ hs).symm χ x = ⟨χ x.1, x.1⟩ :=
+  haveI := neZero_card_range (K := K) hσ
+  (weilCocycleEquiv_symm_apply hs _ x).trans <|
+    SemidirectProduct.ext (CrossedCocycle.ofMonoidHom_apply _ _ x.1) rfl
 
 end TrivialAction
 
@@ -181,8 +177,7 @@ end Parameter
 
 namespace ParameterClass
 
-variable [DiscreteTopology Q] [IsTopologicalGroup W] [IsTopologicalSemiring K]
-  [Subsingleton (H ⟶ S)] (hρ : ∀ w, ρ (η w) = 1)
+variable [SeparatelyContinuousMul (LGroup σ K)] [Subsingleton (H ⟶ S)] (hσ : σ = 1)
 
 /-- **Classes of parameters with values in a torus with trivial action are homomorphisms.** If `W`
 acts trivially on a commutative affine group `G` all of whose `K`-points are semisimple, and every
@@ -190,47 +185,46 @@ homomorphism `S → G` is trivial, then the classes of Langlands parameters are 
 homomorphisms `W → G(K)`. -/
 def continuousMonoidHomEquiv [Coalgebra.IsCocomm K H]
     (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) :
-    ParameterClass ρ η S ≃ (W →ₜ* WithConv (H →ₐ[K] K)) where
-  toFun := Quotient.lift (Parameter.continuousMonoidHomEquiv hρ hs) <| by
-    rintro _ φ ⟨h, rfl⟩
-    exact congrArg _ (φ.smul_eq_self hρ h)
-  invFun χ := Quotient.mk _ ((Parameter.continuousMonoidHomEquiv hρ hs).symm χ)
+    ParameterClass σ S ≃ (W →ₜ* WithConv (H →ₐ[K] K)) where
+  toFun := MulAction.orbitRelQuotientLift (Parameter.continuousMonoidHomEquiv hσ hs) fun h φ ↦
+    congrArg _ (φ.smul_eq_self hσ h)
+  invFun χ := Quotient.mk _ ((Parameter.continuousMonoidHomEquiv hσ hs).symm χ)
   left_inv c := by
     induction c using Quotient.inductionOn with
-    | h φ => exact congrArg _ ((Parameter.continuousMonoidHomEquiv hρ hs).symm_apply_apply φ)
-  right_inv χ := (Parameter.continuousMonoidHomEquiv hρ hs).apply_symm_apply χ
+    | h φ => simp only [MulAction.orbitRelQuotientLift_mk, Equiv.symm_apply_apply]
+  right_inv χ := by rw [MulAction.orbitRelQuotientLift_mk, Equiv.apply_symm_apply]
 
 @[simp]
 theorem continuousMonoidHomEquiv_mk [Coalgebra.IsCocomm K H]
-    (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) (φ : Parameter ρ η S) :
-    continuousMonoidHomEquiv hρ hs (Quotient.mk _ φ) =
-      Parameter.continuousMonoidHomEquiv hρ hs φ := (rfl)
+    (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) (φ : Parameter σ S) :
+    continuousMonoidHomEquiv hσ hs (Quotient.mk _ φ) =
+      Parameter.continuousMonoidHomEquiv hσ hs φ :=
+  MulAction.orbitRelQuotientLift_mk φ
 
 @[simp]
 theorem continuousMonoidHomEquiv_symm_apply [Coalgebra.IsCocomm K H]
     (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) (χ : W →ₜ* WithConv (H →ₐ[K] K)) :
-    (continuousMonoidHomEquiv (ρ := ρ) (η := η) (S := S) hρ hs).symm χ =
-      Quotient.mk _ ((Parameter.continuousMonoidHomEquiv hρ hs).symm χ) := (rfl)
+    (continuousMonoidHomEquiv (σ := σ) (S := S) hσ hs).symm χ =
+      Quotient.mk _ ((Parameter.continuousMonoidHomEquiv hσ hs).symm χ) := (rfl)
 
 end ParameterClass
 
 section MultiplicativeGroup
 
-variable [DiscreteTopology Q] [IsTopologicalGroup W] [IsTopologicalSemiring K]
-  [Subsingleton (_root_.CommHopfAlgCat.of K K[T;T⁻¹] ⟶ S)]
-  {ρ : Q →* Aut (_root_.CommHopfAlgCat.of K K[T;T⁻¹])} [Finite ρ.range]
+variable [IsTopologicalSemiring K] [Subsingleton (_root_.CommHopfAlgCat.of K K[T;T⁻¹] ⟶ S)]
+  {σ : W →* Aut (_root_.CommHopfAlgCat.of K K[T;T⁻¹])} [Finite σ.range]
+  [SeparatelyContinuousMul (LGroup σ K)]
 
 /-- **Langlands parameters of `GL₁`.** If `W` acts trivially on `𝔾ₘ` and `S` has no nontrivial
 character, then the classes of Langlands parameters with values in `𝔾ₘ` are the continuous
 characters `W → Kˣ`. -/
-def ParameterClass.multiplicativeGroupEquiv (hρ : ∀ w, ρ (η w) = 1) :
-    ParameterClass ρ η S ≃ (W →ₜ* Kˣ) :=
-  (ParameterClass.continuousMonoidHomEquiv hρ MultiplicativeGroup.isSemisimplePoint).trans
+def ParameterClass.multiplicativeGroupEquiv (hσ : σ = 1) : ParameterClass σ S ≃ (W →ₜ* Kˣ) :=
+  (ParameterClass.continuousMonoidHomEquiv hσ MultiplicativeGroup.isSemisimplePoint).trans
     (MultiplicativeGroup.pointsContinuousMulEquiv K K).continuousMonoidHomCongrRightEquiv
 
 @[simp]
-theorem ParameterClass.multiplicativeGroupEquiv_mk (hρ : ∀ w, ρ (η w) = 1) (φ : Parameter ρ η S)
-    (w : W) : ParameterClass.multiplicativeGroupEquiv hρ (Quotient.mk _ φ) w =
+theorem ParameterClass.multiplicativeGroupEquiv_mk (hσ : σ = 1) (φ : Parameter σ S)
+    (w : W) : ParameterClass.multiplicativeGroupEquiv hσ (Quotient.mk _ φ) w =
       MultiplicativeGroup.pointsMulEquiv (φ (w, 1)).left := by
   rw [multiplicativeGroupEquiv, Equiv.trans_apply, continuousMonoidHomEquiv_mk,
     ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_apply_apply,
@@ -239,10 +233,9 @@ theorem ParameterClass.multiplicativeGroupEquiv_mk (hρ : ∀ w, ρ (η w) = 1) 
 /-- The class of parameters attached to a character `χ : W → Kˣ` is that of
 `(w, g) ↦ (χ w, w)`. -/
 @[simp]
-theorem ParameterClass.multiplicativeGroupEquiv_symm_apply (hρ : ∀ w, ρ (η w) = 1)
-    (χ : W →ₜ* Kˣ) :
-    (ParameterClass.multiplicativeGroupEquiv (ρ := ρ) (η := η) (S := S) hρ).symm χ =
-      Quotient.mk _ ((Parameter.continuousMonoidHomEquiv hρ
+theorem ParameterClass.multiplicativeGroupEquiv_symm_apply (hσ : σ = 1) (χ : W →ₜ* Kˣ) :
+    (ParameterClass.multiplicativeGroupEquiv (σ := σ) (S := S) hσ).symm χ =
+      Quotient.mk _ ((Parameter.continuousMonoidHomEquiv hσ
         MultiplicativeGroup.isSemisimplePoint).symm
         ((MultiplicativeGroup.pointsContinuousMulEquiv K K).symm.continuousMonoidHomCongrRightEquiv
           χ)) := by
@@ -254,19 +247,19 @@ identified with a group `A` by `e`. For the Weil group of a local field `F` of c
 `A` is `Fˣ` and `e` is the reciprocity isomorphism. If `W` acts trivially on `𝔾ₘ` and `S` has no
 nontrivial character, then the classes of Langlands parameters with values in `𝔾ₘ` are the
 continuous characters `A → Kˣ`. -/
-def ParameterClass.multiplicativeGroupEquivOfAbelianization [T1Space Kˣ] {A : Type*} [Group A]
-    [TopologicalSpace A] (e : A ≃ₜ* TopologicalAbelianization W) (hρ : ∀ w, ρ (η w) = 1) :
-    ParameterClass ρ η S ≃ (A →ₜ* Kˣ) :=
-  ((ParameterClass.multiplicativeGroupEquiv hρ).trans TopologicalAbelianization.lift).trans
+def ParameterClass.multiplicativeGroupEquivOfAbelianization [IsTopologicalGroup W] [T1Space Kˣ]
+    {A : Type*} [Group A] [TopologicalSpace A] (e : A ≃ₜ* TopologicalAbelianization W)
+    (hσ : σ = 1) : ParameterClass σ S ≃ (A →ₜ* Kˣ) :=
+  ((ParameterClass.multiplicativeGroupEquiv hσ).trans TopologicalAbelianization.lift).trans
     e.symm.continuousMonoidHomCongrLeftEquiv
 
 /-- The character of `A` attached to a parameter `φ` takes at `x` the value of `φ` at any element of
 `W` whose class corresponds to `x`. -/
-theorem ParameterClass.multiplicativeGroupEquivOfAbelianization_mk [T1Space Kˣ] {A : Type*}
-    [Group A] [TopologicalSpace A] (e : A ≃ₜ* TopologicalAbelianization W)
-    (hρ : ∀ w, ρ (η w) = 1) (φ : Parameter ρ η S) {x : A} {w : W}
+theorem ParameterClass.multiplicativeGroupEquivOfAbelianization_mk [IsTopologicalGroup W]
+    [T1Space Kˣ] {A : Type*} [Group A] [TopologicalSpace A] (e : A ≃ₜ* TopologicalAbelianization W)
+    (hσ : σ = 1) (φ : Parameter σ S) {x : A} {w : W}
     (h : e x = (w : TopologicalAbelianization W)) :
-    ParameterClass.multiplicativeGroupEquivOfAbelianization e hρ (Quotient.mk _ φ) x =
+    ParameterClass.multiplicativeGroupEquivOfAbelianization e hσ (Quotient.mk _ φ) x =
       MultiplicativeGroup.pointsMulEquiv (φ (w, 1)).left := by
   rw [multiplicativeGroupEquivOfAbelianization, Equiv.trans_apply, Equiv.trans_apply,
     ContinuousMulEquiv.continuousMonoidHomCongrLeftEquiv_apply_apply, ContinuousMulEquiv.symm_symm,
@@ -275,12 +268,11 @@ theorem ParameterClass.multiplicativeGroupEquivOfAbelianization_mk [T1Space Kˣ]
 /-- The class of parameters attached to a character `χ` of `A` is the one attached to the character
 of `W` that `χ` induces by the projection of `W` to its abelianization `A`. -/
 @[simp]
-theorem ParameterClass.multiplicativeGroupEquivOfAbelianization_symm_apply [T1Space Kˣ] {A : Type*}
-    [Group A] [TopologicalSpace A] (e : A ≃ₜ* TopologicalAbelianization W)
-    (hρ : ∀ w, ρ (η w) = 1) (χ : A →ₜ* Kˣ) :
-    (ParameterClass.multiplicativeGroupEquivOfAbelianization (ρ := ρ) (η := η) (S := S) e hρ).symm
-        χ =
-      (ParameterClass.multiplicativeGroupEquiv hρ).symm
+theorem ParameterClass.multiplicativeGroupEquivOfAbelianization_symm_apply [IsTopologicalGroup W]
+    [T1Space Kˣ] {A : Type*} [Group A] [TopologicalSpace A] (e : A ≃ₜ* TopologicalAbelianization W)
+    (hσ : σ = 1) (χ : A →ₜ* Kˣ) :
+    (ParameterClass.multiplicativeGroupEquivOfAbelianization (σ := σ) (S := S) e hσ).symm χ =
+      (ParameterClass.multiplicativeGroupEquiv hσ).symm
         (TopologicalAbelianization.lift.symm (e.continuousMonoidHomCongrLeftEquiv χ)) := by
   rw [multiplicativeGroupEquivOfAbelianization, Equiv.symm_trans_apply, Equiv.symm_trans_apply,
     ContinuousMulEquiv.continuousMonoidHomCongrLeftEquiv_symm, ContinuousMulEquiv.symm_symm]
