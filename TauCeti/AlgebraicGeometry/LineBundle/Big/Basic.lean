@@ -50,7 +50,7 @@ curve is semiample but not big.
   `LineBundleClass.IsBig.mul_of_isSemiample`, `LineBundleClass.isBig_pow_iff`: closure properties.
 * `LineBundleClass.isBig_prod_pow`: on an irreducible scheme, a product of positive powers of
   classes with sections not vanishing at a common point is big if some product of powers of the same
-  classes is ample.
+  classes is big.
 * `LineBundleClass.IsBig.exists_nonvanishingLocus_le`: Kodaira's lemma.
 * `LineBundleClass.IsAmple.isBig_iff`: bigness tested with an ample class.
 
@@ -149,13 +149,13 @@ theorem IsBig.mul_of_isSemiample [IrreducibleSpace X] (ha : a.IsBig) (hb : b.IsS
 
 /-- **Bigness of an unweighted product.** Let `d i` be finitely many classes on an irreducible
 scheme that are semiample at a common point, for instance because each has a global section that
-does not vanish there. If one product of powers of the `d i` is ample, then every product of
-positive powers of the `d i` is big. -/
+does not vanish there. If one product of powers of the `d i` is big, for instance ample, then every
+product of positive powers of the `d i` is big. -/
 theorem isBig_prod_pow [IrreducibleSpace X] {ι : Type*} {s : Finset ι} {d : ι → LineBundleClass X}
-    {v w : ι → ℕ} (hv : ∀ i ∈ s, 0 < v i) (hw : (∏ i ∈ s, d i ^ w i).IsAmple) {x : X}
+    {v w : ι → ℕ} (hv : ∀ i ∈ s, 0 < v i) (hw : (∏ i ∈ s, d i ^ w i).IsBig) {x : X}
     (hx : ∀ i ∈ s, d i ∈ semiampleClassesAt x) : (∏ i ∈ s, d i ^ v i).IsBig := by
   obtain ⟨n, hn, b, hb, h⟩ := exists_mem_semiampleClassesAt_prod_pow_pow_eq_mul w hv hx
-  exact .of_pow hn (h ▸ hw.isBig.mul_of_mem_semiampleClassesAt hb)
+  exact .of_pow hn (h ▸ hw.mul_of_mem_semiampleClassesAt hb)
 
 /-- Let `s` be a section of a line bundle of class `aⁿ`, with `n > 0`. If the preimage of its
 nonvanishing locus under a morphism `f` is dense and affine, then the pullback of `a` along `f` is

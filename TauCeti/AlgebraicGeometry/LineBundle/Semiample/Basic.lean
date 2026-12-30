@@ -271,6 +271,18 @@ theorem pullback_mem_semiampleClassesAt {f : X ⟶ Y} {a : LineBundleClass Y} {x
   exact ⟨n, hn, (InvertibleSheaf.pullback f).obj L, by rw [← pullback_mk, hL, pullback_pow],
     f.pullbackSections L.obj ⊤ s, (Scheme.Hom.nonvanishingLocus_pullbackSections f s).ge hs⟩
 
+/-- Along an isomorphism of schemes `f`, the pullback of a class is semiample at `x` exactly when
+the class is semiample at `f x`. -/
+@[simp]
+theorem pullback_mem_semiampleClassesAt_iff_of_isIso (f : X ⟶ Y) [IsIso f] {a : LineBundleClass Y}
+    {x : X} : LineBundleClass.pullback f a ∈ semiampleClassesAt x ↔
+      a ∈ semiampleClassesAt (f x) := by
+  refine ⟨fun h ↦ ?_, pullback_mem_semiampleClassesAt⟩
+  have h' : LineBundleClass.pullback f a ∈ semiampleClassesAt (inv f (f x)) := by
+    simpa [← Scheme.Hom.comp_apply] using h
+  simpa only [pullback_comp, IsIso.inv_hom_id, pullback_id] using
+    pullback_mem_semiampleClassesAt h'
+
 /-- A semiample class is semiample at every point. -/
 theorem IsSemiample.mem_semiampleClassesAt {a : LineBundleClass X} (h : a.IsSemiample) (x : X) :
     a ∈ semiampleClassesAt x := by

@@ -197,6 +197,7 @@ theorem isSemiample_prod_pow_iff_pullback_subschemeι {ι : Type*} {s : Finset �
     (∏ i ∈ s, d i ^ v i).IsSemiample ↔
       (pullback J.subschemeι (∏ i ∈ s, d i ^ v i)).IsSemiample :=
   isSemiample_iff_pullback_subschemeι_of_exceptionalLocus_le hX f hw fun x hx ↦
-    by_contra fun hxJ ↦ notMem_exceptionalLocus_prod_pow hv hw (hJ x hxJ) hx
+    by_contra fun hxJ ↦ notMem_exceptionalLocus_prod_pow hv
+      (hw.notMem_exceptionalLocus x) (hJ x hxJ) hx
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

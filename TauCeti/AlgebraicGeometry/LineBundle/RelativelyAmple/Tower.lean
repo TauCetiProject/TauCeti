@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
+import TauCeti.Algebra.Order.Ring.MulGrowth
 
 /-!
 # Ample line bundles on towers of schemes
@@ -48,18 +49,6 @@ open CategoryTheory Limits Opposite AlgebraicGeometry
 universe u
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
-
-/-- If consecutive exponents have ratio at least `C`, and the last ratio is at least `c`, then
-`w i` is at least `c * C ^ (m - i) * w (m + 1)`. -/
-private theorem mul_pow_mul_le {C c m : ℕ} {w : ℕ → ℕ} (hc : c * w (m + 1) ≤ w m)
-    (hC : ∀ i < m, C * w (i + 1) ≤ w i) {i : ℕ} (hi : i ≤ m) :
-    c * C ^ (m - i) * w (m + 1) ≤ w i := by
-  induction hi using Nat.decreasingInduction with
-  | self => simpa using hc
-  | of_succ i hi ih =>
-    calc c * C ^ (m - i) * w (m + 1) = C * (c * C ^ (m - (i + 1)) * w (m + 1)) := by
-          rw [show m - i = m - (i + 1) + 1 by omega]; ring
-      _ ≤ w i := (Nat.mul_le_mul_left C ih).trans (hC i hi)
 
 variable (F : ℕᵒᵖ ⥤ Scheme.{u}) {b : LineBundleClass (F.obj (op 0))} {m : ℕ}
   {a : ∀ i : Fin m, LineBundleClass (F.obj (op (i + 1)))}
@@ -132,10 +121,12 @@ theorem exists_forall_isRelativelyAmple_pullback_pow_mul_prod {T : Scheme.{u}} [
     have hwv : weightedClass F b a₀ w =
         weightedClass F b a₀ (fun i ↦ C ^ (m - i)) ^ (c * w (m + 1)) * weightedClass F b a₀ v :=
       weightedClass_eq_pow_mul F fun i hi ↦ by
-        have := mul_pow_mul_le ((Nat.mul_le_mul_right _ c.le_succ).trans hwc) hwC' hi
+        have h := (Nat.mul_le_mul_left (C ^ (m - i))
+          ((Nat.mul_le_mul_right _ c.le_succ).trans hwc)).trans
+            (pow_sub_mul_le_of_mul_succ_le C.zero_le hwC' hi)
         simp only [v]
-        rw [show C ^ (m - i) * (c * w (m + 1)) = c * C ^ (m - i) * w (m + 1) by ring]
-        omega
+        rw [← mul_assoc, mul_comm _ c] at h ⊢
+        exact (Nat.add_sub_cancel' h).symm
     have hprod : weightedClass F b a w =
         (aₘ * pullback (F.map (homOfLE m.le_succ).op)
           (weightedClass F b a₀ fun i ↦ C ^ (m - i)) ^ c) ^ w (m + 1) *
