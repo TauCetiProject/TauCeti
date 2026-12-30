@@ -96,6 +96,8 @@ noncomputable def outerAutEquivPinnedAut : Aut H ⧸ H.innerAut.range ≃* P.pin
 @[simp]
 theorem outerAutEquivPinnedAut_symm_apply (σ : P.pinnedAut) :
     P.outerAutEquivPinnedAut.symm σ = QuotientGroup.mk (σ : Aut H) := by
+  -- `Subgroup.IsComplement'.QuotientMulEquiv_symm_apply` gives a value of
+  -- `Subgroup.IsComplement.leftQuotientEquiv.symm`, not the class, so evaluate the inverse.
   rw [MulEquiv.symm_apply_eq, outerAutEquivPinnedAut, Subgroup.IsComplement'.quotientMulEquiv_mk,
     Subgroup.IsComplement.equiv_fst_eq_self_of_mem_of_one_mem _ (one_mem _) σ.property,
     Subtype.coe_eta]

@@ -138,7 +138,7 @@ theorem comapOfIso_innerConjugationIso_eq_reindex_iff {R : Type u} [CommRing R] 
   obtain rfl : φ = AddEquiv.refl _ := by
     refine (P.baseChange K).eq_refl_of_comapOfIso_innerConjugationIso_eq_reindex_of_isAlgClosed
       (g := AlgHom.pointsBaseChange K g) ?_
-    rw [← CommHopfAlgCat.mapIso_baseChangeFunctor_innerConjugationIso, ← baseChange_comapOfIso, h,
+    rw [← CommHopfAlgCat.baseChangeFunctor_mapIso_innerConjugationIso, ← baseChange_comapOfIso, h,
       baseChange_reindex]
   rw [reindex_refl, comapOfIso_eq_self_iff] at h
   exact ⟨h, rfl⟩
