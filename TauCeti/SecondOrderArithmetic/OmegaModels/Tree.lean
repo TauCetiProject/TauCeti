@@ -574,13 +574,9 @@ theorem isSigma_one_finite_tree {ι : Type*} [Primcodable ι] {X : Set ℕ}
   have hall := (hT.preimage hidx.computableIn).forall_lt hbound
   have hiff : ∀ p : ι × ℕ,
       (∀ i < (List.allBoolLists p.2).length, (List.allBoolLists p.2).getD i [] ∉ T p.1) ↔
-      (∀ w : List Bool, w.length = p.2 → w ∉ T p.1) := by
-    rintro ⟨a, m⟩
-    refine ⟨fun h w hw => ?_, fun h i hi => ?_⟩
-    · obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem (List.mem_allBoolLists.2 hw)
-      simpa [List.getD_eq_getElem?_getD, hi] using h i hi
-    · simpa [List.getD_eq_getElem?_getD, hi] using
-        h _ (List.mem_allBoolLists.1 (List.getElem_mem hi))
+      (∀ w : List Bool, w.length = p.2 → w ∉ T p.1) := fun p => by
+    simp_rw [← List.mem_allBoolLists, List.forall_mem_iff_getElem]
+    exact forall₂_congr fun i hi => by rw [List.getD_eq_getElem _ [] hi]
   exact TauCeti.ArithmeticalHierarchy.isSigma_succ_iff.2
     ⟨fun p => ∀ w : List Bool, w.length = p.2 → w ∉ T p.1,
      (TauCeti.ArithmeticalHierarchy.isPi_zero_iff (Z := X) (α := ι × ℕ)).2 (hall.of_eq hiff),

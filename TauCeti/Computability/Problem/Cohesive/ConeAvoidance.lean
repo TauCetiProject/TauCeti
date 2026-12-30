@@ -64,40 +64,19 @@ open TauCeti.Oracle.Single TauCeti.ArithmeticalHierarchy TauCeti.SecondOrderArit
 private def cohReservoir (R : ℕ → Set ℕ) (σ : List Bool) : Set ℕ :=
   {x | ({i | x ∈ R i} : Set ℕ).ExtendsBits σ}
 
-private theorem mem_cohReservoir {R : ℕ → Set ℕ} {σ : List Bool} {x : ℕ} :
-    x ∈ cohReservoir R σ ↔ ∀ (i : ℕ) (hi : i < σ.length), x ∈ R i ↔ σ[i] = true :=
-  Set.extendsBits_iff_getElem
-
-private theorem cohReservoir_nil (R : ℕ → Set ℕ) : cohReservoir R [] = Set.univ := by
-  ext x; exact iff_true_intro (Set.extendsBits_nil _)
-
-private theorem cohReservoir_append_singleton (R : ℕ → Set ℕ) (σ : List Bool) (b : Bool) :
-    cohReservoir R (σ ++ [b]) = {x ∈ cohReservoir R σ | x ∈ R σ.length ↔ b = true} := by
-  ext x; exact Set.extendsBits_concat
-
-private theorem cohReservoir_anti_prefix {R : ℕ → Set ℕ} {σ τ : List Bool} (h : σ <+: τ) :
-    cohReservoir R τ ⊆ cohReservoir R σ := fun _ hx => hx.of_prefix h
-
 private theorem isSigma_zero_cohReservoir {A : Set ℕ} {R : ℕ → Set ℕ}
     (hR : IsSigma A 0 fun p : ℕ × ℕ => p.2 ∈ R p.1) (σ : List Bool) :
     IsSigma A 0 (· ∈ cohReservoir R σ) := by
-  induction σ using List.reverseRecOn with
-  | nil =>
-    have htrue : IsSigma A 0 (fun _ : ℕ => True) :=
-      isSigma_zero_iff.2 ⟨fun _ => true, ComputableIn.const true, fun _ => by simp⟩
-    exact htrue.of_eq fun _ => by simp [cohReservoir_nil]
-  | append_singleton σ b ih =>
-    have hbit : IsSigma A 0 (fun x : ℕ => x ∈ R σ.length ↔ b = true) := by
-      cases b with
-      | true =>
-        exact (hR.preimage ((ComputableIn.const σ.length).pair ComputableIn.id)).of_eq
-          fun _ => by simp
-      | false =>
-        exact (isPi_zero_iff.1 (isPi_not_iff.2
-          (hR.preimage ((ComputableIn.const σ.length).pair ComputableIn.id)))).of_eq
-          fun _ => by simp
-    exact (ih.and hbit).of_eq fun _ => by
-      simp [cohReservoir_append_singleton]
+  have hcoord : ∀ i : Fin σ.length, IsSigma A 0 fun x : ℕ => x ∈ R i.val ↔ σ[i.val] = true := by
+    intro i
+    have hRi : IsSigma A 0 fun x : ℕ => x ∈ R i.val :=
+      hR.preimage ((ComputableIn.const i.val).pair ComputableIn.id)
+    cases h : σ[i.val] with
+    | true => exact hRi.of_eq fun _ => by simp
+    | false => exact (isPi_zero_iff.1 (isPi_not_iff.2 hRi)).of_eq fun _ => by simp
+  refine (IsSigma.forall_mem_finset (s := (Finset.univ : Finset (Fin σ.length)))
+    fun i _ => hcoord i).of_eq fun x => ?_
+  simp [cohReservoir, Set.extendsBits_iff_getElem, Fin.forall_iff]
 
 private theorem exists_bool_infinite_cohReservoir_append {R : ℕ → Set ℕ} {σ : List Bool}
     (hinf : (cohReservoir R σ).Infinite) :
@@ -106,8 +85,8 @@ private theorem exists_bool_infinite_cohReservoir_append {R : ℕ → Set ℕ} {
   obtain ⟨b, -, hb⟩ := hinf.exists_infinite_fiber_of_mapsTo
     (f := fun x => decide (x ∈ R σ.length)) (Set.mapsTo_univ _ _) Set.finite_univ
   refine ⟨b, hb.mono fun x hx => ?_⟩
-  rw [cohReservoir_append_singleton]
-  exact ⟨hx.1, by simpa [decide_eq_true_iff] using congrArg (· = true) hx.2⟩
+  exact Set.extendsBits_concat.2
+    ⟨hx.1, by simpa [decide_eq_true_iff] using congrArg (· = true) hx.2⟩
 
 private theorem exists_prefix_infinite_cohReservoir {R : ℕ → Set ℕ} {σ : List Bool}
     (hinf : (cohReservoir R σ).Infinite) (i : ℕ) :
@@ -149,7 +128,7 @@ private instance {R : ℕ → Set ℕ} : Preorder (CohCond R) where
       by_cases hx₂ : x ∈ c₂.F
       · exact h₁₂.2.2.2 x hx₂ hnx₁
       · obtain ⟨hm₂, hres₂⟩ := h₂₃.2.2.2 x hx₃ hx₂
-        exact ⟨h₁₂.2.1.trans hm₂, cohReservoir_anti_prefix h₁₂.2.2.1 hres₂⟩⟩
+        exact ⟨h₁₂.2.1.trans hm₂, hres₂.of_prefix h₁₂.2.2.1⟩⟩
 
 private theorem CohCond.consistent_iUnion {R : ℕ → Set ℕ} {seq : ℕ → CohCond R}
     (hmono : Monotone seq) (s : ℕ) :
@@ -173,7 +152,6 @@ private def ForcesVal {R : ℕ → Set ℕ} (A : Set ℕ) (c : CohCond R) (e : C
 private theorem isSigma_one_forcesVal {A : Set ℕ} {R : ℕ → Set ℕ}
     (hR : IsSigma A 0 fun p : ℕ × ℕ => p.2 ∈ R p.1) (c : CohCond R) (e : Code) (v : ℕ) :
     IsSigma A 1 fun k => ForcesVal A c e k v := by
-  let cF := Finset.equivBitIndices.symm c.F
   have hge : IsSigma A 0 fun p : (ℕ × ℕ) × ℕ => c.m ≤ p.1.2 :=
     (isSigma_zero_empty_iff_computablePred.2
       (Primrec.nat_le.comp (Primrec.const c.m)
@@ -197,18 +175,7 @@ private theorem isSigma_one_forcesVal {A : Set ℕ} {R : ℕ → Set ℕ}
       ∀ x < p.2, x ∈ Finset.equivBitIndices p.2 →
         c.m ≤ x ∧ x < p.1.2 ∧ x ∈ cohReservoir R c.σ :=
     (IsSigma.imp (isPi_zero_iff.2 hmemD) hbounds).forall_lt ComputableIn.snd
-  have hbits : ComputableIn {A.oracle} fun p : (ℕ × ℕ) × ℕ =>
-      (codeBits (cF ||| p.2) p.1.2, p.1.2, p.1.1, v) := by
-    have hlor : Primrec fun p : (ℕ × ℕ) × ℕ => cF ||| p.2 :=
-      (Primrec.nat_lor.comp (Primrec.const cF) Primrec.snd).of_eq fun _ => by rw [Nat.lor_eq]
-    have hcb : Primrec fun p : (ℕ × ℕ) × ℕ => codeBits (cF ||| p.2) p.1.2 :=
-      primrec₂_codeBits.comp hlor (Primrec.snd.comp Primrec.fst)
-    exact (hcb.pair ((Primrec.snd.comp Primrec.fst).pair
-      ((Primrec.fst.comp Primrec.fst).pair (Primrec.const v)))).computableIn
-  have hag : IsSigma A 0 fun p : (ℕ × ℕ) × ℕ =>
-      Code.AgreesAt (Code.bitAnswers (A.joinBits (codeBits (cF ||| p.2) p.1.2)))
-        p.1.2 e (fun _ => v) p.1.1 :=
-    (isSigma_zero_agreesAt_joinBits A e).preimage hbits
+  have hag := isSigma_zero_agreesAt_joinBits_codeBits_lor A (Finset.equivBitIndices.symm c.F) e v
   have hbody := ((hge.and hvalid).and hag).succ
   refine (hbody.exists_nat.exists_nat).of_eq fun k => exists_congr fun M => ?_
   constructor
@@ -237,11 +204,10 @@ private theorem not_mem_eval_of_forcesVal_compl {R : ℕ → Set ℕ} {A C : Set
   · have hD : x ∈ D := (Finset.mem_union.1 hx).resolve_left hnx
     exact ⟨(hd x hD).1, (hd x hD).2.2⟩
   · intro G hG hmem
-    have heq : Finset.equivBitIndices.symm c'.F = Finset.equivBitIndices.symm c.F ||| d :=
-      Finset.equivBitIndices.injective (by
-        rw [Equiv.apply_symm_apply, Finset.equivBitIndices_lor, Equiv.apply_symm_apply])
-    have hbits : G.ExtendsBits (codeBits (Finset.equivBitIndices.symm c.F ||| d) M) :=
-      heq ▸ CohCond.extendsBits_of_consistent hG
+    have hbits : G.ExtendsBits (codeBits (Finset.equivBitIndices.symm c.F ||| d) M) := by
+      have h := CohCond.extendsBits_of_consistent hG
+      rwa [show c'.F = c.F ∪ D from rfl, Finset.equivBitIndices_symm_union,
+        Equiv.symm_apply_apply] at h
     exact not_mem_eval_indicator_of_agreesAt_compl hbits hag hmem
 
 private theorem forcesVal_of_mem_eval {R : ℕ → Set ℕ} {A : Set ℕ} {c : CohCond R} {G : Set ℕ}
@@ -272,8 +238,8 @@ private theorem exists_cohCond_avoiding_code {R : ℕ → Set ℕ} {A C : Set �
 
 private theorem exists_cohCond_grow {R : ℕ → Set ℕ} (c : CohCond R) (n : ℕ) :
     ∃ c' : CohCond R, c ≤ c' ∧ ∃ x ∈ c'.F, n ≤ x := by
-  obtain ⟨x, hxres, hxmax⟩ := (c.hinf.sdiff (Set.finite_Iio (max c.m n))).nonempty
-  have hle : max c.m n ≤ x := Nat.le_of_not_lt hxmax
+  obtain ⟨x, hxres, hxmax⟩ := c.hinf.exists_gt (max c.m n)
+  have hle : max c.m n ≤ x := hxmax.le
   let c' : CohCond R :=
     { F := insert x c.F
       m := x + 1
@@ -315,7 +281,8 @@ theorem Set.exists_isCohesive_forall_not_turingReducible_join {ι : Type*} [Coun
     {R : ℕ → Set ℕ} (hR : IsSigma A 0 fun p : ℕ × ℕ => p.2 ∈ R p.1) :
     ∃ G : Set ℕ, G.IsCohesive R ∧ ∀ i : ι, ¬ TuringReducible (C i).oracle (G.join A).oracle := by
   let c₀ : CohCond R :=
-    ⟨∅, 0, [], fun _ h => by simp at h, by simpa [cohReservoir_nil] using Set.infinite_univ⟩
+    ⟨∅, 0, [], fun _ h => by simp at h, by
+      simpa [cohReservoir, Set.extendsBits_nil] using Set.infinite_univ⟩
   let _ : Encodable ((ℕ ⊕ ℕ) ⊕ (ι × Code)) := Encodable.ofCountable _
   let 𝒟 : (ℕ ⊕ ℕ) ⊕ (ι × Code) → Order.Cofinal (CohCond R) := fun idx =>
     match idx with

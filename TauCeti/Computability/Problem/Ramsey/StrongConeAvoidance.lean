@@ -74,12 +74,9 @@ private theorem computableIn_count_mem {S : Set ℕ} [DecidablePred (· ∈ S)] 
       (ComputableIn.id.pair ComputableIn.id))
   refine hsum.of_eq fun n => congrArg Part.some ?_
   dsimp only
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [List.range_succ, List.map_append, List.map_singleton, List.sum_append, List.sum_singleton,
-      ih, Nat.count_succ]
-    by_cases hn : n ∈ S <;> simp [hn]
+  rw [← List.sum_toFinset _ List.nodup_range, List.toFinset_range, Nat.count_eq_card_filter_range,
+    Finset.card_filter]
+  simp [Set.indicator_apply]
 
 private theorem turingReducible_image_nth_join {S A H : Set ℕ} (hS : S.Infinite)
     (hSA : TuringReducible S.oracle A.oracle) :
@@ -147,7 +144,6 @@ private theorem isSigma_zero_sideWitnesses {P A L : Set ℕ}
     (hAP : TuringReducible A.oracle P.oracle) (hLP : TuringReducible L.oracle P.oracle)
     (F : Finset ℕ) (e : Code) (v : ℕ) (b : Bool) :
     IsSigma P 0 fun p : ℕ × List Bool => SideWitnesses A L F e p.1 v b p.2 := by
-  let cF := Finset.equivBitIndices.symm F
   have hmemD : IsSigma P 0 fun r : ((ℕ × List Bool) × ℕ) × ℕ =>
       r.2 ∈ Finset.equivBitIndices r.1.2 :=
     (isSigma_zero_empty_iff_computablePred.2
@@ -167,18 +163,12 @@ private theorem isSigma_zero_sideWitnesses {P A L : Set ℕ}
         x ∈ L ∧ q.1.2.getD x (!b) = b :=
     (IsSigma.imp (isPi_zero_iff.2 hmemD) (hmemL.and hbit)).forall_lt
       (Primrec.list_length.comp (Primrec.snd.comp Primrec.fst)).computableIn
-  have hbits : Primrec fun q : (ℕ × List Bool) × ℕ =>
-      (codeBits (cF ||| q.2) q.1.2.length, q.1.2.length, q.1.1, v) := by
-    have hlor : Primrec fun q : (ℕ × List Bool) × ℕ => cF ||| q.2 :=
-      (Primrec.nat_lor.comp (Primrec.const cF) Primrec.snd).of_eq fun _ => by rw [Nat.lor_eq]
-    have hlist : Primrec fun q : (ℕ × List Bool) × ℕ => codeBits (cF ||| q.2) q.1.2.length :=
-      primrec₂_codeBits.comp hlor (Primrec.list_length.comp (Primrec.snd.comp Primrec.fst))
-    exact hlist.pair ((Primrec.list_length.comp (Primrec.snd.comp Primrec.fst)).pair
-      ((Primrec.fst.comp Primrec.fst).pair (Primrec.const v)))
-  have hag : IsSigma P 0 fun q : (ℕ × List Bool) × ℕ =>
-      Code.AgreesAt (Code.bitAnswers (A.joinBits (codeBits (cF ||| q.2) q.1.2.length)))
-        q.1.2.length e (fun _ => v) q.1.1 :=
-    ((isSigma_zero_agreesAt_joinBits A e).mono_oracle hAP).preimage hbits.computableIn
+  have hproj : Primrec fun q : (ℕ × List Bool) × ℕ => ((q.1.1, q.1.2.length), q.2) :=
+    ((Primrec.fst.comp Primrec.fst).pair
+      (Primrec.list_length.comp (Primrec.snd.comp Primrec.fst))).pair Primrec.snd
+  have hag :=
+    ((isSigma_zero_agreesAt_joinBits_codeBits_lor A (Finset.equivBitIndices.symm F) e v).mono_oracle
+      hAP).preimage hproj.computableIn
   have hbound : ComputableIn {P.oracle} fun p : ℕ × List Bool => 2 ^ p.2.length :=
     (Primrec.nat_pow.comp (Primrec.const 2)
       (Primrec.list_length.comp Primrec.snd)).computableIn
@@ -327,12 +317,11 @@ private theorem exists_rt1Cond_extend_F₀ {A C B₀ B₁ : Set ℕ} (c : RT1Con
     Set.inter_subset_left, TuringReducible.refl _,
     fun x hx hnx => (hD x ((Finset.mem_union.1 hx).resolve_left hnx)).2.1,
     fun _ h hn => absurd h hn⟩, fun H₀ h1 h2 => ?_⟩
-  have heq : Finset.equivBitIndices.symm (c.F₀ ∪ D) = Finset.equivBitIndices.symm c.F₀ ||| d :=
-    Finset.equivBitIndices.injective (by
-      rw [Equiv.apply_symm_apply, Finset.equivBitIndices_lor, Equiv.apply_symm_apply])
-  have hbits : H₀.ExtendsBits (codeBits (Finset.equivBitIndices.symm c.F₀ ||| d) M) :=
-    heq ▸ extendsBits_codeBits_of_subset_union_Ici h1
+  have hbits : H₀.ExtendsBits (codeBits (Finset.equivBitIndices.symm c.F₀ ||| d) M) := by
+    have h := extendsBits_codeBits_of_subset_union_Ici h1
       (h2.trans (Set.union_subset_union_right _ Set.inter_subset_right))
+    rwa [show c'.F₀ = c.F₀ ∪ D from rfl, Finset.equivBitIndices_symm_union,
+      Equiv.symm_apply_apply] at h
   exact not_mem_eval_indicator_of_agreesAt_compl hbits hag
 
 private theorem exists_rt1Cond_of_finite_tree {A C B₀ B₁ : Set ℕ} (hcov : B₀ ∪ B₁ = Set.univ)
@@ -441,7 +430,7 @@ private theorem exists_rt1Cond_grow_F₀ {A C B₀ B₁ : Set ℕ} (hcov : B₀ 
     (c : RT1Cond A C B₀ B₁) (n : ℕ) :
     ∃ c' : RT1Cond A C B₀ B₁, (∃ x ∈ c'.F₀, n ≤ x) ∧ c ≤ c' := by
   have hinf0 := infinite_inter_left_of_no_cone_avoiding hcov hnone c
-  obtain ⟨x, ⟨hxL, hxB0⟩, hxn⟩ := (hinf0.sdiff (Set.finite_Iio n)).nonempty
+  obtain ⟨x, ⟨hxL, hxB0⟩, hxn⟩ := hinf0.exists_gt n
   refine ⟨⟨insert x c.F₀, c.F₁, max c.m (x + 1), c.L ∩ Set.Ici (max c.m (x + 1)), c.P,
     fun y hy => (Finset.mem_insert.1 hy).elim (fun h => h ▸ hxB0) (fun h => c.hF₀_sub h),
     c.hF₁_sub,
@@ -451,7 +440,7 @@ private theorem exists_rt1Cond_grow_F₀ {A C B₀ B₁ : Set ℕ} (hcov : B₀ 
     fun y hy => (c.hF₁_lt y hy).trans_le (le_max_left _ _),
     infinite_inter_Ici c.hL_inf _, fun _ h => h.2, c.hAP, c.hCP,
     turingReducible_inter_Ici c.hLP _⟩,
-    ⟨x, Finset.mem_insert_self _ _, Nat.le_of_not_lt hxn⟩,
+    ⟨x, Finset.mem_insert_self _ _, hxn.le⟩,
     ⟨Finset.subset_insert _ _, Finset.Subset.rfl, le_max_left _ _, Set.inter_subset_left,
      TuringReducible.refl _,
      fun y hy hny => ((Finset.mem_insert.1 hy).resolve_right hny) ▸ hxL,

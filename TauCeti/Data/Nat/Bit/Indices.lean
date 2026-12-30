@@ -56,6 +56,11 @@ theorem equivBitIndices_lor (m n : ℕ) :
   ext x
   simp
 
+/-- Finite-set union encodes as bitwise OR of binary codes. -/
+theorem equivBitIndices_symm_union (s t : Finset ℕ) :
+    equivBitIndices.symm (s ∪ t) = equivBitIndices.symm s ||| equivBitIndices.symm t := by
+  rw [Equiv.symm_apply_eq, equivBitIndices_lor, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
 /-- Binary intersection decodes to finite-set intersection. -/
 theorem equivBitIndices_land (m n : ℕ) :
     equivBitIndices (m &&& n) = equivBitIndices m ∩ equivBitIndices n := by

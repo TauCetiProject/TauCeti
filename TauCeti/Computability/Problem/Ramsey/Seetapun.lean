@@ -135,11 +135,7 @@ private theorem infinite_bitLimit_thinPrefix {H₀ : Set ℕ} {p : ℕ × ℕ �
   have hBfin : B.Finite :=
     Set.Finite.biUnion F.finite_toSet fun x hx =>
       hlim x (bitLimit_thinPrefix_subset H₀ p (Finset.mem_filter.1 hx).2)
-  have hex : ∃ y, y ∈ H₀ ∧ b < y ∧ y ∉ B := by
-    obtain ⟨y, hyH, hyNot⟩ := (hH₀.sdiff (hBfin.union (Set.finite_Iic_nat b))).nonempty
-    exact ⟨y, hyH, Nat.lt_of_not_ge fun h => hyNot (Or.inr h), fun h => hyNot (Or.inl h)⟩
-  let y₀ := Nat.find hex
-  obtain ⟨hy₀H, hby₀, hy₀B⟩ := Nat.find_spec hex
+  obtain ⟨y₀, ⟨hy₀H, hy₀B⟩, hby₀⟩ := (hH₀.sdiff hBfin).exists_gt b
   by_cases hmid : ∃ z ∈ TauCeti.bitLimit (thinPrefix H₀ p), b < z ∧ z < y₀
   · obtain ⟨z, hz, hbz, -⟩ := hmid
     exact ⟨z, hz, hbz⟩

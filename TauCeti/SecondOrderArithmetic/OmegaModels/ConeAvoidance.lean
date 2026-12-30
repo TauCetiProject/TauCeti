@@ -149,6 +149,20 @@ theorem not_mem_eval_indicator_of_agreesAt_compl {A C G : Set ℕ} {w : List Boo
   have heq := Part.mem_unique hwrong hmem
   by_cases hk : k ∈ C <;> simp [hk] at heq
 
+/-- Bounded agreement of `e` against `A.joinBits (codeBits (c₀ ||| d) M)` with fuel `M` and
+constant target `v` on input `k` is `Σ⁰₀` relative to `A` in `((k, M), d)`. -/
+theorem isSigma_zero_agreesAt_joinBits_codeBits_lor (A : Set ℕ) (c₀ : ℕ) (e : Code) (v : ℕ) :
+    IsSigma A 0 fun p : (ℕ × ℕ) × ℕ =>
+      Code.AgreesAt (Code.bitAnswers (A.joinBits (codeBits (c₀ ||| p.2) p.1.2)))
+        p.1.2 e (fun _ => v) p.1.1 := by
+  have hlor : Primrec fun p : (ℕ × ℕ) × ℕ => c₀ ||| p.2 :=
+    (Primrec.nat_lor.comp (Primrec.const c₀) Primrec.snd).of_eq fun _ => by rw [Nat.lor_eq]
+  have hbits : Primrec fun p : (ℕ × ℕ) × ℕ =>
+      (codeBits (c₀ ||| p.2) p.1.2, p.1.2, p.1.1, v) :=
+    (primrec₂_codeBits.comp hlor (Primrec.snd.comp Primrec.fst)).pair
+      ((Primrec.snd.comp Primrec.fst).pair ((Primrec.fst.comp Primrec.fst).pair (Primrec.const v)))
+  exact (isSigma_zero_agreesAt_joinBits A e).preimage hbits.computableIn
+
 /-- Union of a monotone sequence of stems stays inside `F s ∪ R s` when new elements added after
 stage `s` lie in `R s`. -/
 theorem subset_iUnion_and_iUnion_subset_union {α : Type*} {F R : ℕ → Set α}
