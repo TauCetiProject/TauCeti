@@ -35,7 +35,7 @@ exponents `p₀` and `∞` has martingale cotype `p₀ / (1 - θ)` with constant
 whatever `X₁` is (`TauCeti.martingaleCotypeBound_meanSpace_top_right`), and symmetrically
 (`TauCeti.martingaleCotypeBound_meanSpace_top_left`). When both exponents are infinite, so is
 `p`, and the cotype `∞` bound holds in every Banach space
-(`MeasureTheory.Martingale.eLpNorm_jumpMax_top_le`).
+(`TauCeti.MartingaleOnCover.eLpNorm_jumpMax_top_le`).
 
 The second mean space is isomorphic to the real interpolation space `(X₀, X₁)_{θ,p}` of the
 `K`-method (`TauCeti.CompatibleCouple.MeanSpace.equivKMethodSpace`), so all four statements hold for

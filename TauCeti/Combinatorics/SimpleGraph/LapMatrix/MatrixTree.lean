@@ -77,8 +77,8 @@ private theorem plucker_sq_mul_prod_eq_ite (O : DoubledQuiver.Orientation G)
     plucker ((G.orientedIncMatrix O K).submatrix (fun i => (e i).val) id).row T ^ 2 *
         ∏ d ∈ (T : Finset O.carrier), w d.val.edge =
       if (T.val.image fun d => d.val.edge) ∈ G.rootedForests R then
-        ∏ e ∈ T.val.image (fun d => d.val.edge), w e else 0 := by
-  rw [prod_image fun d _ d' _ h => O.edge_injective h]
+        forestWeight w (T.val.image fun d => d.val.edge) else 0 := by
+  rw [forestWeight_image _ fun d _ d' _ h => O.edge_injective h]
   set c := Set.powersetCard.ofFinEmbEquiv.symm T
   -- The darts `c a` enumerate `T`.
   have himage : (univ.image fun i => (c i).val.edge) = T.val.image fun d => d.val.edge := by
@@ -133,7 +133,7 @@ private theorem det_submatrix_eq_sum_rootedForests (w : Sym2 V → K) (R : Finse
       G.orientedIncMatrix O K * diagonal (fun d : O.carrier => w d.val.edge) *
         (G.orientedIncMatrix O K)ᵀ = L) :
     (L.submatrix (fun x : {x // x ∉ R} => x.val) fun x => x.val).det =
-      ∑ F ∈ G.rootedForests R, ∏ e ∈ F, w e := by
+      ∑ F ∈ G.rootedForests R, forestWeight w F := by
   classical
   -- Orient `G` along a linear order of the vertices, and order the chosen darts.
   let := LinearOrder.lift' (Fintype.equivFin V) (Fintype.equivFin V).injective
@@ -153,16 +153,17 @@ private theorem det_submatrix_eq_sum_rootedForests (w : Sym2 V → K) (R : Finse
   -- `convert` reconciles the decidable-equality instance on the darts used by `diagonal`.
   convert (det_mul_diagonal_mul_transpose_eq_sum_plucker_sq B _).trans
     ((sum_congr rfl fun T _ => plucker_sq_mul_prod_eq_ite O w e T).trans
-      (sum_powersetCard_ite_mem_rootedForests O (fun F => ∏ e ∈ F, w e) hk))
+      (sum_powersetCard_ite_mem_rootedForests O (forestWeight w) hk))
 
 variable (G)
 
 /-- **The rooted-forest theorem.** For real edge weights `w` and every set `R` of vertices, the
 principal minor of the weighted Laplacian `L_w` on the vertices off `R` is the total weight
-`∑_F ∏_{e ∈ F} w e` of the spanning forests `F` of `G` rooted at `R`. -/
+`∑_F forestWeight w F` of the spanning forests `F` of `G` rooted at `R`, the weight of a forest
+being the product `∏_{e ∈ F} w e` of the weights of its edges. -/
 theorem det_submatrix_laplacian_weightMatrix (w : Sym2 V → ℝ) (R : Finset V) :
     ((laplacian (G.weightMatrix w)).submatrix (fun x : {x // x ∉ R} => x.val)
-        fun x => x.val).det = ∑ F ∈ G.rootedForests R, ∏ e ∈ F, w e :=
+        fun x => x.val).det = ∑ F ∈ G.rootedForests R, forestWeight w F :=
   det_submatrix_eq_sum_rootedForests w R fun O _ =>
     orientedIncMatrix_mul_diagonal_mul_transpose O w
 

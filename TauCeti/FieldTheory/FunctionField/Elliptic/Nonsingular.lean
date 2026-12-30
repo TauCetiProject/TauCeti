@@ -15,7 +15,8 @@ public import TauCeti.FieldTheory.FunctionField.Elliptic.NormalForm
 Let `x` and `y` be Weierstrass coordinates at a place `P` of degree one of a function field
 `F / k`: they have pole divisors `2P` and `3P` and satisfy the equation of a Weierstrass curve
 `W` over `k`.  This file shows that `W` has no singular point over `k` unless `F` has genus
-zero; over a perfect field this makes `W` an elliptic curve.
+zero; over a perfect field, or if `2` and `3` are invertible in `k`, this makes `W` an elliptic
+curve.
 
 The argument is the classical one.  If `(x₀, y₀) ∈ k²` is a singular point of `W`, then the
 Taylor expansion of the Weierstrass equation at it reads `Y² + a₁XY = X³ + (3x₀ + a₂)X²` for
@@ -25,7 +26,8 @@ generate `F`, so does `z`, and `F` has genus zero.
 
 Over a perfect field a singular Weierstrass curve always has a rational singular point
 (`WeierstrassCurve.Affine.exists_isSingular_of_Δ_eq_zero`), so the Weierstrass curve of a
-genus-one function field is elliptic.  Over an imperfect field a singular point need not be
+genus-one function field is elliptic.  The same holds over every field in which `2` and `3` are
+invertible.  Over an imperfect field of characteristic two or three a singular point need not be
 rational (for `y² = x³ + t` over `𝔽₂(t)` it is `(0, √t)`), and the argument gives no information
 there.  For two of the normal forms, nonsingularity has a form that needs no perfectness: the
 cubic of `Y² = X³ + a₂X² + a₄X + a₆` is squarefree, because a double root of it is a rational
@@ -42,6 +44,8 @@ singular.
 * `TauCeti.Place.IsWeierstrassCoordinates.genus_eq_zero_of_isSingular`: so `F` has genus zero.
 * `TauCeti.Place.IsWeierstrassCoordinates.isElliptic`: over a perfect field, the Weierstrass
   curve of a function field of nonzero genus is elliptic.
+* `TauCeti.Place.IsWeierstrassCoordinates.isElliptic_of_two_ne_zero_of_three_ne_zero`: the same
+  over a field in which `2` and `3` are invertible.
 * `TauCeti.Place.IsWeierstrassCoordinates.squarefree_of_isCharNeTwoNF` and
   `TauCeti.Place.IsWeierstrassCoordinates.a₆_ne_zero_of_isCharTwoJNeZeroNF`: the
   nonsingularity conditions of the normal forms `Y² = X³ + a₂X² + a₄X + a₆` and
@@ -146,6 +150,16 @@ theorem isElliptic [PerfectField k] (hF : IsFunctionField k F) (hP : P.degree = 
   -- Over a perfect field a vanishing discriminant produces a rational singular point.
   intro hΔ
   obtain ⟨x₀, y₀, hs⟩ := Affine.exists_isSingular_of_Δ_eq_zero W.toAffine hΔ
+  exact hg (h.genus_eq_zero_of_isSingular hF hP hs)
+
+/-- **The Weierstrass curve of a function field of nonzero genus is elliptic**, over a field in
+which `2` and `3` are invertible. The field need not be perfect. -/
+theorem isElliptic_of_two_ne_zero_of_three_ne_zero (hF : IsFunctionField k F) (hP : P.degree = 1)
+    (hg : genus k F ≠ 0) (h2 : (2 : k) ≠ 0) (h3 : (3 : k) ≠ 0) : W.IsElliptic := by
+  rw [isElliptic_iff, isUnit_iff_ne_zero]
+  intro hΔ
+  obtain ⟨x₀, y₀, hs⟩ :=
+    Affine.exists_isSingular_of_Δ_eq_zero_of_two_ne_zero_of_three_ne_zero W.toAffine h2 h3 hΔ
   exact hg (h.genus_eq_zero_of_isSingular hF hP hs)
 
 /-- **The nonsingularity condition of the normal form `Y² = X³ + a₂X² + a₄X + a₆`**: for a

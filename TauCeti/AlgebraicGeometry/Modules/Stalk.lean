@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Stalk
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteType
 
 /-!
 # Module structures on scheme-module stalks
@@ -20,6 +21,10 @@ import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 The stalk of an `𝒪_X`-module carries the action of the original commutative local ring
 `𝒪_{X,x}`. This exposes Mathlib's presheaf stalk action through the scheme-module presentation.
 For the unit module, `unitStalkLinearEquiv` identifies this module with the local ring.
+For a finite-type module, its stalk is finite over the local ring.
+If the germ of a section `m` at `x` is a multiple of the germ of a section `s`, then `m` is a
+multiple of `s` on some neighbourhood of `x`
+(`AlgebraicGeometry.Scheme.Modules.exists_smul_map_eq_map_of_smul_germ_eq`).
 
 For a point `x` of an open `U`, the stalk `M_x` is also a `Γ(X, U)`-module through the germ map
 `Γ(X, U) ⟶ 𝒪_{X,x}` (`AlgebraicGeometry.Scheme.Modules.moduleSectionStalk`), and the germ map
@@ -83,11 +88,35 @@ instance stalkModule : Module (X.presheaf.stalk x) (M.presheaf.stalk x) :=
   inferInstanceAs (Module (X.presheaf.stalk x)
     (TopCat.Presheaf.stalk (C := AddCommGrpCat.{u}) (X := X.toTopCat) Q.presheaf x))
 
+/-- Every stalk of a finite-type `𝒪_X`-module is finite over `𝒪_{X,x}`. -/
+instance finite_stalk [M.IsFiniteType] : Module.Finite (X.presheaf.stalk x) (M.presheaf.stalk x) :=
+  SheafOfModules.finite_stalk (R := X.sheaf) M x
+
 /-- The module germ of a scalar multiple is the local-ring germ acting on the module germ. -/
 theorem germ_smul (U : X.Opens) (hx : x ∈ U) (r : Γ(X, U)) (m : Γ(M, U)) :
     M.presheaf.germ U x hx (r • m) =
       X.presheaf.germ U x hx r • M.presheaf.germ U x hx m :=
   M.val.germ_smul (R := X.presheaf) x U hx r m
+
+variable {x} in
+/-- Let `s` and `m` be sections of `M` over neighbourhoods `U` and `U'` of a point `x`. If the germ
+of `m` at `x` is a multiple of the germ of `s`, then on some open neighbourhood `V` of `x` inside
+`U` and `U'` the restriction of `m` is a multiple of the restriction of `s`. -/
+theorem exists_smul_map_eq_map_of_smul_germ_eq {U U' : X.Opens} (hx : x ∈ U) (hx' : x ∈ U')
+    {s : Γ(M, U)} {m : Γ(M, U')} {a : X.presheaf.stalk x}
+    (h : a • M.presheaf.germ U x hx s = M.presheaf.germ U' x hx' m) :
+    ∃ (V : X.Opens) (hU : V ≤ U) (hU' : V ≤ U') (_ : x ∈ V) (r : Γ(X, V)),
+      r • M.presheaf.map (homOfLE hU).op s = M.presheaf.map (homOfLE hU').op m := by
+  obtain ⟨V, hU, hU', hxV, r, hr⟩ := PresheafOfModules.exists_forall_germ_eq_linearCombination
+    (S := X.presheaf) x M.val hx hx' (fun _ : Unit ↦ s) (fun _ : Unit ↦ m) fun _ ↦ by
+      rw [Set.range_const]
+      exact Submodule.mem_span_singleton.mpr ⟨a, h⟩
+  refine ⟨V, hU, hU', hxV, r () (), TopCat.Presheaf.section_ext
+    ⟨M.presheaf, M.isSheaf⟩ V _ _ fun y hy ↦ ?_⟩
+  have h' := hr y hy ()
+  rw [Fintype.linearCombination_apply, Fintype.sum_unique] at h'
+  exact (M.germ_smul y V hy _ _).trans ((congrArg _ (M.presheaf.germ_res_apply _ y hy s)).trans
+    (h'.symm.trans (M.presheaf.germ_res_apply _ y hy m).symm))
 
 /-- The stalk of the structure sheaf as a module is the local ring of the scheme.
 

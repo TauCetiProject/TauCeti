@@ -84,6 +84,13 @@ def of : GroupLieAlgebra I G ≃L[ℝ] AdjointModule I G :=
   -- The adjoint module is a type synonym of the Lie algebra, with the same linear structure.
   ContinuousLinearEquiv.refl ℝ E
 
+/-- The norm of the adjoint module, read through `TauCeti.Lie.AdjointModule.of`, is the norm of the
+model space of `G`. -/
+@[simp]
+theorem norm_of (X : E) : ‖of (I := I) (G := G) X‖ = ‖X‖ :=
+  -- Both norms are that of `E`, read through the type synonym.
+  (rfl)
+
 /-- The inner product of the adjoint module, read through `TauCeti.Lie.AdjointModule.of`, is the
 inner product of the model space of `G`. -/
 @[simp]

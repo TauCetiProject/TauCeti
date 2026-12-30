@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Perfectoid.FontaineTheta
 public import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
 /-!
 # Maps through Fontaine's `θ` into quotients by `factorialDvdPowIdeal`
@@ -35,6 +35,8 @@ For example, `D = A_max` with the Frobenius-twisted structure map
   homomorphism with this property.
 * `TauCeti.toQuotFactorialDvdPowIdealOfFontaineTheta_untilt`: it sends `t♯` to the
   class of `f [t]`.
+* `TauCeti.toQuotFactorialDvdPowIdealOfFontaineTheta_natural`: it commutes with maps of source
+  and target rings when their induced square of Witt-vector maps commutes.
 
 ## Provenance
 
@@ -100,5 +102,22 @@ theorem toQuotFactorialDvdPowIdealOfFontaineTheta_untilt (t : PreTilt A p) :
     toQuotFactorialDvdPowIdealOfFontaineTheta p f hθ hf t.untilt =
       Ideal.Quotient.mk (factorialDvdPowIdeal D) (f (teichmuller p t)) := by
   rw [← fontaineTheta_teichmuller, toQuotFactorialDvdPowIdealOfFontaineTheta_fontaineTheta]
+
+/-- The maps descending through Fontaine's `θ` commute with a square of Witt-vector maps and
+the induced map of factorial-divisibility quotients. -/
+theorem toQuotFactorialDvdPowIdealOfFontaineTheta_natural {B E : Type*}
+    [CommRing B] [Fact ¬IsUnit (p : B)] [IsAdicComplete (Ideal.span {(p : B)}) B] [CommRing E]
+    (g : A →+* B) (h : D →+* E) (f' : WittVector p (PreTilt B p) →+* E)
+    (hθ' : Function.Surjective (fontaineTheta B p))
+    (hf' : RingHom.ker (fontaineTheta B p) ≤ (factorialDvdPowIdeal E).comap f')
+    (hcomm : h.comp f = f'.comp (WittVector.map (PreTilt.map p g))) :
+    (Ideal.quotientMap _ h (factorialDvdPowIdeal_le_comap h)).comp
+        (toQuotFactorialDvdPowIdealOfFontaineTheta p f hθ hf) =
+      (toQuotFactorialDvdPowIdealOfFontaineTheta p f' hθ' hf').comp g := by
+  apply (RingHom.cancel_right (f := fontaineTheta A p) hθ).mp
+  refine RingHom.ext fun w ↦ ?_
+  simp only [RingHom.comp_apply, ← theta_natural g w,
+    toQuotFactorialDvdPowIdealOfFontaineTheta_fontaineTheta, Ideal.quotientMap_mk]
+  exact congrArg (Ideal.Quotient.mk _) (DFunLike.congr_fun hcomm w)
 
 end TauCeti

@@ -11,6 +11,9 @@ public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 
 import Mathlib.FieldTheory.Finite.Extension
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Charpoly.ExteriorPower
+import TauCeti.LinearAlgebra.ExteriorPower.GeneralLinearGroup
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Frobenius
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Parabolic.Induction
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Induction
 import TauCeti.RepresentationTheory.Induction.VirtualCharacter
@@ -39,6 +42,11 @@ For a finite field `k`, the elements `F : TauCeti.HallAlgebra k` whose restricti
   `MulChar.detChar_mem_virtualCharSubring`,
   `MulChar.detTwist_mem_virtualCharSubring`,
   `MulChar.labelChar_mem_virtualCharSubring_of_greenTau_mem`: generators and closure properties.
+* `TauCeti.HallAlgebra.characterPairing_toClassFunction_eq_rankInner`: the character pairing with
+  a virtual character `F|_{GL n k}` is the inner product `rankInner`.
+* `TauCeti.HallAlgebra.rankInner_self_of_mem_irreducibleCharacters`,
+  `TauCeti.HallAlgebra.toClassFunction_eq_of_rankInner_ne_zero`: orthonormality of irreducible
+  characters, in terms of `rankInner`.
 * `MulChar.toClassFunction_greenCuspidal_fun_mul_moebius_mem_virtualCharacters`,
   `MulChar.greenCuspidal_fun_mul_moebius_mem_virtualCharSubring`: virtual-character membership for
   the pointwise product `C_θ · μ`.
@@ -47,6 +55,8 @@ For a finite field `k`, the elements `F : TauCeti.HallAlgebra k` whose restricti
   `MulChar.greenTau_mem_virtualCharSubring`,
   `MulChar.labelChar_mem_virtualCharSubring`: unconditional virtual-character membership of
   `C_θ`, `β_θ`, `τ_P`, and `Ξ_c` over an algebraically closed extension `K / k`.
+* `MulChar.sum_map_powersetCard_aroots_mem_virtualCharacters`: the sum of `θ` over the eigenvalues
+  of `⋀ᵐ g`, that is over the products of `m` eigenvalues of `g`, is a virtual character.
 
 ## References
 
@@ -150,6 +160,44 @@ theorem toClassFunction_mem_virtualCharacters {F : HallAlgebra k} (hF : F ∈ vi
     (F.toClassFunction n).val ∈ virtualCharacters ℂ (GL n k) :=
   toClassFunction_mem_virtualCharacters_of_equiv (Fintype.equivFin n)
     (mem_virtualCharSubring_iff.mp hF _)
+
+/-- If `F` restricts to a virtual character on `GL n k`, the character pairing of the restrictions
+of `G` and `F` is the inner product `⟨F, G⟩` in rank `|n|`, because the value of a virtual character
+at `g⁻¹` is the conjugate of its value at `g`. -/
+theorem characterPairing_toClassFunction_eq_rankInner [Fintype k] [DecidableEq k]
+    {n : Type*} [Fintype n] [DecidableEq n] {F : HallAlgebra k}
+    (hF : (F.toClassFunction n).val ∈ virtualCharacters ℂ (GL n k)) (G : HallAlgebra k) :
+    ClassFunction.characterPairing (G.toClassFunction n) (F.toClassFunction n) =
+      rankInner (Fintype.card n) F G := by
+  rw [ClassFunction.characterPairing_apply, ← expect_toClassFunction_eq_rankInner n,
+    Finset.expect_eq_sum_div_card, div_eq_inv_mul, Finset.card_univ, Fintype.card_eq_nat_card]
+  congr 1
+  refine Finset.sum_congr rfl fun g _ ↦ ?_
+  rw [← conj_apply_of_mem_virtualCharacters hF g, mul_comm]
+
+/-- If `F` restricts to an irreducible character of `GL n k`, then `F` has norm `1` for the inner
+product in rank `|n|`. -/
+theorem rankInner_self_of_mem_irreducibleCharacters [Fintype k] [DecidableEq k]
+    {n : Type*} [Fintype n] [DecidableEq n] {F : HallAlgebra k}
+    (hF : (F.toClassFunction n).val ∈ irreducibleCharacters ℂ (GL n k)) :
+    rankInner (Fintype.card n) F F = 1 := by
+  rw [← characterPairing_toClassFunction_eq_rankInner
+    (irreducibleCharacters_subset_virtualCharacters hF)]
+  exact characterPairing_self_of_mem_irreducibleCharacters hF (Nat.cast_ne_zero.2 Nat.card_pos.ne')
+
+/-- If `F` and `G` restrict to irreducible characters of `GL n k` that are not orthogonal for the
+inner product in rank `|n|`, then the two restrictions are equal. -/
+theorem toClassFunction_eq_of_rankInner_ne_zero [Fintype k] [DecidableEq k]
+    {n : Type*} [Fintype n] [DecidableEq n] {F G : HallAlgebra k}
+    (hF : (F.toClassFunction n).val ∈ irreducibleCharacters ℂ (GL n k))
+    (hG : (G.toClassFunction n).val ∈ irreducibleCharacters ℂ (GL n k))
+    (h : rankInner (Fintype.card n) F G ≠ 0) : F.toClassFunction n = G.toClassFunction n := by
+  classical
+  contrapose! h
+  rw [← characterPairing_toClassFunction_eq_rankInner
+      (irreducibleCharacters_subset_virtualCharacters hF),
+    ClassFunction.characterPairing_apply, sum_mul_inv_of_mem_irreducibleCharacters hG hF,
+    ite_eq_right fun h' ↦ h (Subtype.ext h'.symm), mul_zero]
 
 /-- The rank projection `rankPart d` preserves `virtualCharSubring k`. -/
 theorem rankPart_mem_virtualCharSubring {F : HallAlgebra k} (hF : F ∈ virtualCharSubring k)
@@ -312,6 +360,39 @@ theorem eigenvalueSum_mem_virtualCharSubring (θ : MulChar K ℂ) :
     rw [greenCuspidal_mul_constOne, neg_neg]
   rw [h]
   exact neg_mem (mul_mem θ.greenCuspidal_mem_virtualCharSubring constOne_mem_virtualCharSubring)
+
+/-- **Eigenvalue sums on exterior powers are virtual characters**: for a multiplicative character
+`θ : MulChar K ℂ`, the function sending `g ∈ GL_n(k)` to the sum of `θ` over the eigenvalues of
+`⋀ᵐ g`, which are the products of `m` eigenvalues of `g`, is a virtual character. It is the
+pullback of the eigenvalue sum of `θ` along `GL(k^n) → GL(⋀ᵐ k^n)`. -/
+theorem sum_map_powersetCard_aroots_mem_virtualCharacters (θ : MulChar K ℂ) (m : ℕ)
+    (n : Type*) [Fintype n] [DecidableEq n] :
+    (fun g : GL n k ↦ ((((g : Matrix n n k).charpoly.aroots K).powersetCard m).map
+      fun s ↦ θ s.prod).sum) ∈ virtualCharacters ℂ (GL n k) := by
+  let b := finBasis k (⋀[k]^m (n → k))
+  let ψ : GL n k →* GL (Fin (finrank k (⋀[k]^m (n → k)))) k :=
+    (Matrix.GeneralLinearGroup.toLin' b).symm.toMonoidHom.comp
+      ((LinearMap.GeneralLinearGroup.exteriorPowerHom k (n → k) m).comp
+        Matrix.GeneralLinearGroup.toLin.toMonoidHom)
+  -- In the coordinates of the basis `b`, the matrix `ψ g` acts as `⋀ᵐ g`.
+  have hψ (g : GL n k) : ofEnd (Matrix.toLin' (ψ g).val) =
+      ofEnd (exteriorPower.map m (g : Matrix n n k).mulVecLin) := by
+    refine ofEnd_eq_of_apply_eq b.equivFun.symm fun v ↦ ?_
+    have h := Matrix.GeneralLinearGroup.toLin'_apply b (ψ g) (b.equivFun.symm v)
+    have hv : (b.repr (b.equivFun.symm v) : _ → k) = v := by
+      rw [← b.equivFun_apply, LinearEquiv.apply_symm_apply]
+    rw [hv, Fintype.linearCombination_apply, ← b.equivFun_symm_apply] at h
+    rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, ← h]
+    simp only [ψ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply]
+    rw [LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
+      LinearMap.GeneralLinearGroup.coe_exteriorPowerHom, Matrix.GeneralLinearGroup.coe_toLin]
+  convert comp_mem_virtualCharacters ψ (toClassFunction_mem_virtualCharacters
+    (θ.eigenvalueSum_mem_virtualCharSubring (k := k)) (Fin _)) using 1
+  funext g
+  rw [Function.comp_apply, toClassFunction_apply, hψ, eigenvalueSum_ofEnd,
+    LinearMap.aroots_charpoly_exteriorPower_map (IsAlgClosed.splits _), Matrix.charpoly_mulVecLin,
+    Multiset.map_map]
+  simp only [Function.comp_apply]
 
 /-- Green's cuspidal function `τ_P = greenTau T P` of an irreducible polynomial `P` lies in
 `virtualCharSubring k`. -/

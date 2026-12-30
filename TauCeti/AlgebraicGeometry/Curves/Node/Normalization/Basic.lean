@@ -9,11 +9,14 @@ public import TauCeti.AlgebraicGeometry.Blowup.Modification
 public import TauCeti.AlgebraicGeometry.Curves.Node.Blowup
 public import TauCeti.AlgebraicGeometry.Curves.Prestable
 public import TauCeti.AlgebraicGeometry.Curves.SingularLocus.Blowup
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Smooth
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.Unramified
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.ClosedSubscheme
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
 import TauCeti.AlgebraicGeometry.Normalization.Normal
@@ -52,6 +55,11 @@ incidence data of the dual graph of the curve.
 * `AlgebraicGeometry.Scheme.smoothOfRelativeDimension_blowupToBase_singularLocus_comp`: the blowup
   of a nodal curve, proper or not, is smooth of relative dimension one over the field, perfect or
   not.
+* `AlgebraicGeometry.Scheme.unramified_blowupToBase_singularLocus`: it is unramified, since its
+  base change to the singular subscheme is the étale branch scheme.
+* `AlgebraicGeometry.Scheme.epi_cotangentMap_blowupToBase_singularLocus`: for a nodal curve `X`
+  over `K` and its blowup `ν : X^ν ⟶ X`, the cotangent map `ν^* Ω_{X/K} ⟶ Ω_{X^ν/K}` is an
+  epimorphism.
 * `AlgebraicGeometry.Scheme.natCard_preimage_blowupToBase_singularLocus_eq_two_of_mem_support`:
   over a separably closed field, two points of the blowup lie over each node.
 * `AlgebraicGeometry.Scheme.normalizationIsoBlowupSingularLocus` identifies the normalization
@@ -64,6 +72,9 @@ incidence data of the dual graph of the curve.
 * The Stacks Project, Lemma 31.32.4, Tag 02OG (the exceptional divisor of a blowup).
 * The Stacks Project, Lemma 10.106.7, Tag 00NU (lifting regularity from a Cartier divisor,
   used over an algebraic closure of the field for the smoothness of the blowup).
+* Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Section 7.5 (the normalization of a curve
+  at an ordinary double point: two geometric points lie over it and the normalization is
+  unramified there).
 -/
 
 public section
@@ -176,6 +187,23 @@ theorem isModification_blowupToBase_singularLocus
     (fun U ↦ have := IsLocallyNoetherian.component_noetherian U; IsNoetherian.noetherian _)
     (X.interior_support_singularLocus_eq_empty hnodal)
 
+/-- **The blowup separating the branches of a nodal curve is unramified**, over any field: it is
+an isomorphism over the complement of the nodes, and its base change to the singular subscheme
+is the branch scheme, which is étale over the singular subscheme. -/
+theorem unramified_blowupToBase_singularLocus
+    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) :
+    letI := hnodal.syntomic
+    Unramified (X.singularLocus K).blowupToBase := by
+  have : SyntomicOfRelativeDimension 1 (X ↘ Spec (.of K)) := hnodal.syntomic
+  have : IsFinite (X.singularLocus K).blowupToBase := X.isFinite_blowupToBase_singularLocus hnodal
+  have : Etale (X.branchSchemeToSingularLocus K) := X.etale_branchSchemeToSingularLocus hnodal
+  refine { toLocallyOfFiniteType := inferInstance, toFormallyUnramified :=
+    FormallyUnramified.of_subschemeι_of_support_compl _ (X.singularLocus K) ?_ inferInstance }
+  -- The base change of the blowup to the singular subscheme is the branch scheme.
+  rw [← (X.isPullback_branchScheme K).flip.isoPullback_inv_snd,
+    MorphismProperty.cancel_left_of_respectsIso (P := @FormallyUnramified)]
+  infer_instance
+
 section Blowup
 
 variable [Flat (X ↘ Spec (.of K))] [LocallyOfFinitePresentation (X ↘ Spec (.of K))]
@@ -205,6 +233,17 @@ theorem isProper_blowup_singularLocus [IsProper (X ↘ Spec (.of K))]
   have : IsFinite (X.singularLocus K).blowupToBase := X.isFinite_blowupToBase_singularLocus hnodal
   rw [← comp_over (X.singularLocus K).blowupToBase (Spec (.of K))]
   infer_instance
+
+/-- **The differentials of the blowup separating the branches come from the curve.** For a nodal
+curve `X` over a field `K` and the blowup `ν : X^ν ⟶ X` along its singular subscheme, a scheme
+over `K` through `ν`, the cotangent map `ν^* Ω_{X/K} ⟶ Ω_{X^ν/K}` is an epimorphism. -/
+theorem epi_cotangentMap_blowupToBase_singularLocus
+    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K)))
+    [(X.singularLocus K).blowup.Over (Spec (.of K))]
+    [(X.singularLocus K).blowupToBase.IsOver (Spec (.of K))] :
+    Epi (cotangentMap K (X.singularLocus K).blowupToBase) :=
+  have := (X.unramified_blowupToBase_singularLocus hnodal).toFormallyUnramified
+  epi_cotangentMap_of_formallyUnramified K _
 
 end Blowup
 
@@ -250,6 +289,25 @@ theorem isRegular_blowup_singularLocus
 instance isRegular_blowup_singularLocus_of_prestableFamily
     [PrestableFamily (X ↘ Spec (.of K))] : IsRegular (X.singularLocus K).blowup :=
   X.isRegular_blowup_singularLocus PrestableFamily.atWorstNodalOfRelativeDimensionOne
+
+/-- The blowup of a prestable curve along its singular subscheme, a scheme over the field through
+the blowup morphism, is smooth of relative dimension one over the field. -/
+instance smoothOfRelativeDimension_blowup_singularLocus_of_prestableFamily
+    [PrestableFamily (X ↘ Spec (.of K))] [(X.singularLocus K).blowup.Over (Spec (.of K))]
+    [(X.singularLocus K).blowupToBase.IsOver (Spec (.of K))] :
+    SmoothOfRelativeDimension 1 ((X.singularLocus K).blowup ↘ Spec (.of K)) := by
+  rw [← comp_over (X.singularLocus K).blowupToBase (Spec (.of K))]
+  exact X.smoothOfRelativeDimension_blowupToBase_singularLocus_comp
+    PrestableFamily.atWorstNodalOfRelativeDimensionOne
+
+/-- For a prestable curve `X` over a field `K` and the blowup `ν : X^ν ⟶ X` along its singular
+subscheme, a scheme over `K` through `ν`, the cotangent map `ν^* Ω_{X/K} ⟶ Ω_{X^ν/K}` is an
+epimorphism. -/
+instance epi_cotangentMap_blowupToBase_singularLocus_of_prestableFamily
+    [PrestableFamily (X ↘ Spec (.of K))] [(X.singularLocus K).blowup.Over (Spec (.of K))]
+    [(X.singularLocus K).blowupToBase.IsOver (Spec (.of K))] :
+    Epi (cotangentMap K (X.singularLocus K).blowupToBase) :=
+  X.epi_cotangentMap_blowupToBase_singularLocus PrestableFamily.atWorstNodalOfRelativeDimensionOne
 
 /-- **Two points of the blowup lie over each node.** Over a separably closed field, the
 points of the blowup of a nodal curve along its singular subscheme lying over a node are the two
