@@ -7,20 +7,18 @@ module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
-import TauCeti.Topology.Algebra.RestrictedProduct.ContinuousRng
+import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 
 /-!
 # A finite adele is the sum of its components
 
 Let `K` be the fraction field of a Dedekind domain `R`. A finite adele `a` of `K` is the
 unconditional sum of the finite adeles `single K v (a v)` supported at one place, in the restricted
-product topology (`IsDedekindDomain.FiniteAdeleRing.hasSum_single`): a finite partial sum has the
-components of `a` at finitely many places and `0` elsewhere, so it is integral wherever `a` is.
+product topology (`IsDedekindDomain.FiniteAdeleRing.hasSum_single`). This is the case of the finite
+adele ring of `RestrictedProduct.hasSum_single`.
 -/
 
 public section
-
-open Filter Topology
 
 namespace IsDedekindDomain.FiniteAdeleRing
 
@@ -32,17 +30,14 @@ one place. -/
 theorem hasSum_single (a : FiniteAdeleRing R K) :
     HasSum (fun v ↦ single K v (a v)) a := by
   classical
-  have hsum (S : Finset (HeightOneSpectrum R)) (v : HeightOneSpectrum R) :=
-    sum_single_apply (fun v ↦ a v) S v
-  refine (TauCeti.tendsto_restrictedProduct_iff_of_eventually_mem
-    (le_principal_iff.mpr a.eventually) (.of_forall fun S v hv ↦ ?_)).mpr fun v ↦ ?_
-  · refine hsum S v ▸ ?_
-    split_ifs
-    exacts [hv, zero_mem _]
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop ({v} : Finset _)] with S hS
-    have := hsum S v
-    rw [ite_eq_left (hS (Finset.mem_singleton_self v))] at this
-    exact this.symm
+  have h (v : HeightOneSpectrum R) :
+      single K v (a v) = RestrictedProduct.single (fun w ↦ w.adicCompletionIntegers K) v (a v) := by
+    refine FiniteAdeleRing.ext K fun w ↦ ?_
+    rcases eq_or_ne w v with rfl | hw
+    · exact (single_apply_self w _).trans (RestrictedProduct.single_eq_same _ w _).symm
+    · exact (single_apply_of_ne hw _).trans (RestrictedProduct.single_eq_of_ne _ _ hw).symm
+  rw [funext h]
+  -- By definition `FiniteAdeleRing` has the addition and topology of the restricted product.
+  exact RestrictedProduct.hasSum_single a
 
 end IsDedekindDomain.FiniteAdeleRing

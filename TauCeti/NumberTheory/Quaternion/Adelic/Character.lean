@@ -48,7 +48,8 @@ The proof has three parts.
 
 ## Main definitions and results
 
-* `TauCeti.QuaternionAlgebra.adelicUnitEmbedding`: the diagonal map `Dˣ → ℍ[𝔸_F,a,b]ˣ`.
+* `TauCeti.QuaternionAlgebra.adelicUnitEmbedding`: the diagonal map `Dˣ → ℍ[𝔸_F,a,b]ˣ`, injective by
+  `TauCeti.QuaternionAlgebra.adelicUnitEmbedding_injective`.
 * `TauCeti.QuaternionAlgebra.normIdeleClass`: the reduced norm `ℍ[𝔸_F,a,b]ˣ → C_F`.
 * `TauCeti.QuaternionAlgebra.isOpenQuotientMap_normIdeleClass`: it is an open quotient map.
 * `TauCeti.QuaternionAlgebra.normIdeleClass_eq_one_iff`: its kernel is the product of `Dˣ` and the
@@ -90,6 +91,11 @@ theorem coe_adelicUnitEmbedding (γ : ℍ[F,(a : F),(b : F)]ˣ) :
     (adelicUnitEmbedding a b γ : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) =
       map (a : F) 0 (b : F) (algebraMap F 𝔸[F]) rfl (map_zero _) rfl γ := (rfl)
 
+/-- The diagonal map `ℍ[F,a,b]ˣ → ℍ[𝔸_F,a,b]ˣ` is injective. -/
+theorem adelicUnitEmbedding_injective : Function.Injective (adelicUnitEmbedding a b) :=
+  Units.map_injective <|
+    (map_injective_iff ..).mpr (NumberField.AdeleRing.algebraMap_injective (𝓞 F) F)
+
 /-- The reduced norm of a rational quaternion unit, computed adelically, is the principal idele of
 its reduced norm. -/
 theorem units_map_normFormMonoidHom_adelicUnitEmbedding (γ : ℍ[F,(a : F),(b : F)]ˣ) :
@@ -98,8 +104,7 @@ theorem units_map_normFormMonoidHom_adelicUnitEmbedding (γ : ℍ[F,(a : F),(b :
       IdeleGroup.unitEmbedding (𝓞 F) F (Units.map (normFormMonoidHom (a : F) 0 (b : F)) γ) := by
   refine Units.ext ?_
   rw [Units.coe_map, normFormMonoidHom_apply, coe_adelicUnitEmbedding, normForm_map,
-    ← normFormMonoidHom_apply]
-  rfl
+    IdeleGroup.val_unitEmbedding_apply, Units.coe_map, normFormMonoidHom_apply]
 
 variable [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
   [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
@@ -178,9 +183,8 @@ theorem exists_eq_adelicUnitEmbedding_mul_of_normIdeleClass_eq_one
       rw [← Completion.extensionEmbeddingOfIsReal_algebraMap w.property]
       exact hpos w hw
   refine ⟨γ, (adelicUnitEmbedding a b γ)⁻¹ * x, ?_, (mul_inv_cancel_left _ _).symm⟩
-  rw [← normFormMonoidHom_apply]
-  refine congrArg Units.val (a₂ := (1 : 𝔸[F]ˣ)) (?_ : Units.map _ _ = 1)
-  rw [map_mul, map_inv, units_map_normFormMonoidHom_adelicUnitEmbedding, hγ, hc, inv_mul_cancel]
+  rw [← mem_ker_units_map_normFormMonoidHom_iff, MonoidHom.mem_ker, map_mul, map_inv,
+    units_map_normFormMonoidHom_adelicUnitEmbedding, hγ, hc, inv_mul_cancel]
 
 /-- **The kernel of the reduced norm to the idele class group** is the product of the group of
 rational units and the closure of the commutator subgroup. -/
@@ -188,12 +192,13 @@ theorem normIdeleClass_eq_one_iff {x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebr
     normIdeleClass a b x = 1 ↔ ∃ γ : ℍ[F,(a : F),(b : F)]ˣ,
       ∃ y ∈ closure (commutator ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ : Set _),
         x = adelicUnitEmbedding a b γ * y := by
-  simp only [← coe_ker_units_map_normFormMonoidHom_adeleRing, SetLike.mem_coe, MonoidHom.mem_ker]
+  simp only [← coe_ker_units_map_normFormMonoidHom_adeleRing, SetLike.mem_coe]
   refine ⟨fun hx ↦ ?_, ?_⟩
   · obtain ⟨γ, y, hy, rfl⟩ := exists_eq_adelicUnitEmbedding_mul_of_normIdeleClass_eq_one a b hx
-    exact ⟨γ, y, Units.ext ((normFormMonoidHom_apply ..).trans hy), rfl⟩
+    exact ⟨γ, y, (mem_ker_units_map_normFormMonoidHom_iff _ _ _).mpr hy, rfl⟩
   · rintro ⟨γ, y, hy, rfl⟩
-    have hy' : normIdeleClass a b y = 1 := congrArg QuotientGroup.mk hy
+    have hy' : normIdeleClass a b y = 1 := by
+      rw [normIdeleClass_apply, MonoidHom.mem_ker.mp hy, QuotientGroup.mk_one]
     exact (normIdeleClass a b).toMonoidHom.ker.mul_mem
       (normIdeleClass_adelicUnitEmbedding a b γ) hy'
 

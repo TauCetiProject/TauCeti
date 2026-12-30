@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Idempotents
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place
 import Mathlib.Topology.Algebra.InfiniteSum.Constructions
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place.HasSum
 
 /-!
@@ -23,6 +24,8 @@ kills exactly the adeles whose component at `v` vanishes. The places are indexed
 ## Main definitions and results
 
 * `NumberField.AdeleRing.placeIdempotent`: the idempotent of the adele ring at a place.
+* `NumberField.AdeleRing.placeIdempotent_fst_apply` and
+  `NumberField.AdeleRing.placeIdempotent_snd_apply`: its components.
 * `NumberField.AdeleRing.orthogonalIdempotents_placeIdempotent`: they are orthogonal idempotents.
 * `NumberField.AdeleRing.hasSum_placeIdempotent`: they sum to `1`.
 * `NumberField.AdeleRing.placeIdempotent_inl_mul_eq_zero_iff` and
@@ -58,66 +61,86 @@ theorem placeIdempotent_inl [DecidableEq (InfinitePlace K)] (w : InfinitePlace K
 theorem placeIdempotent_inr (v : HeightOneSpectrum (𝓞 K)) :
     placeIdempotent K (.inr v) = (0, FiniteAdeleRing.single K v 1) := (rfl)
 
+open scoped Classical in
+/-- The component of `placeIdempotent K i` at an infinite place `w` is `1` if `i` is `w` and `0`
+otherwise. -/
+@[simp]
+theorem placeIdempotent_fst_apply (i : InfinitePlace K ⊕ HeightOneSpectrum (𝓞 K))
+    (w : InfinitePlace K) : (placeIdempotent K i).1 w = if i = .inl w then 1 else 0 := by
+  -- The infinite adele ring is by definition the product of the completions, so the `Pi` lemmas
+  -- compute its components.
+  rcases i with w' | v
+  · rw [placeIdempotent_inl]
+    split_ifs with h
+    · obtain rfl := Sum.inl_injective h
+      exact Pi.single_eq_same _ _
+    · exact Pi.single_eq_of_ne (fun hw ↦ h (congrArg Sum.inl hw.symm)) _
+  · rw [placeIdempotent_inr, ite_eq_right Sum.inr_ne_inl]
+    exact InfiniteAdeleRing.zero_apply K w
+
+open scoped Classical in
+/-- The component of `placeIdempotent K i` at a finite place `v` is `1` if `i` is `v` and `0`
+otherwise. -/
+@[simp]
+theorem placeIdempotent_snd_apply (i : InfinitePlace K ⊕ HeightOneSpectrum (𝓞 K))
+    (v : HeightOneSpectrum (𝓞 K)) :
+    (placeIdempotent K i).2 v = if i = .inr v then 1 else 0 := by
+  rcases i with w | v'
+  · rw [placeIdempotent_inl]
+    simp
+  · rw [placeIdempotent_inr]
+    split_ifs with h
+    · obtain rfl := Sum.inr_injective h
+      exact FiniteAdeleRing.single_apply_self _ _
+    · exact FiniteAdeleRing.single_apply_of_ne (fun hv ↦ h (congrArg Sum.inr hv.symm)) _
+
 /-- The idempotent at the infinite place `w` kills exactly the adeles vanishing at `w`. -/
 theorem placeIdempotent_inl_mul_eq_zero_iff {w : InfinitePlace K} {a : 𝔸[K]} :
     placeIdempotent K (.inl w) * a = 0 ↔ infiniteProj K w a = 0 := by
-  classical
-  have hmul (w' : InfinitePlace K) : (placeIdempotent K (.inl w) * a).1 w' =
-      (Pi.single w 1 : InfiniteAdeleRing K) w' * a.1 w' := by
-    rw [placeIdempotent_inl]
-    rfl
-  rw [infiniteProj_apply]
-  refine ⟨fun h ↦ ?_, fun h ↦ Prod.ext (funext fun w' ↦ (hmul w').trans ?_) ?_⟩
-  · have := hmul w
-    rw [h, Pi.single_eq_same, one_mul] at this
-    exact this.symm
-  · rcases eq_or_ne w' w with rfl | hw
-    · rw [h, mul_zero]
-      rfl
-    · rw [Pi.single_eq_of_ne hw, zero_mul]
-      rfl
-  · rw [placeIdempotent_inl]
-    exact zero_mul a.2
+  refine ⟨fun h ↦ by simpa using congrArg (infiniteProj K w) h,
+    fun h ↦ ext (fun w' ↦ ?_) fun v ↦ ?_⟩
+  · rw [fst_mul, InfiniteAdeleRing.mul_apply, placeIdempotent_fst_apply, ite_mul, one_mul, zero_mul,
+      ← infiniteProj_apply w' 0, map_zero]
+    split_ifs with hw
+    · rwa [← Sum.inl_injective hw, ← infiniteProj_apply]
+    · rfl
+  · rw [snd_mul, FiniteAdeleRing.mul_apply, placeIdempotent_snd_apply, ite_eq_right Sum.inl_ne_inr,
+      zero_mul, ← proj_apply v 0, map_zero]
 
 /-- The idempotent at the finite place `v` kills exactly the adeles vanishing at `v`. -/
 theorem placeIdempotent_inr_mul_eq_zero_iff {v : HeightOneSpectrum (𝓞 K)} {a : 𝔸[K]} :
     placeIdempotent K (.inr v) * a = 0 ↔ proj K v a = 0 := by
-  have h : placeIdempotent K (.inr v) * a = (0, FiniteAdeleRing.single K v (a.2 v)) := by
-    rw [placeIdempotent_inr, ← one_mul (a.2 v), FiniteAdeleRing.single_mul]
-    exact Prod.ext (zero_mul _) rfl
-  rw [h, proj_apply, Prod.mk_eq_zero, eq_self_iff_true, true_and]
-  exact map_eq_zero_iff _ (FiniteAdeleRing.leftInverse_proj_single v).injective
+  refine ⟨fun h ↦ by simpa using congrArg (proj K v) h, fun h ↦ ext (fun w ↦ ?_) fun v' ↦ ?_⟩
+  · rw [fst_mul, InfiniteAdeleRing.mul_apply, placeIdempotent_fst_apply,
+      ite_eq_right Sum.inr_ne_inl, zero_mul, ← infiniteProj_apply w 0, map_zero]
+  · rw [snd_mul, FiniteAdeleRing.mul_apply, placeIdempotent_snd_apply, ite_mul, one_mul, zero_mul,
+      ← proj_apply v' 0, map_zero]
+    split_ifs with hv
+    · rwa [← Sum.inr_injective hv, ← proj_apply]
+    · rfl
 
 variable (K)
 
 /-- The idempotents of the adele ring at the places are pairwise orthogonal. -/
 theorem orthogonalIdempotents_placeIdempotent : OrthogonalIdempotents (placeIdempotent K) := by
-  classical
   refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
   · rw [IsIdempotentElem, ← sub_eq_zero, ← mul_sub_one]
     rcases i with w | v
     · rw [placeIdempotent_inl_mul_eq_zero_iff, map_sub, map_one, infiniteProj_apply,
-        placeIdempotent_inl]
-      simp
-    · rw [placeIdempotent_inr_mul_eq_zero_iff, map_sub, map_one, proj_apply, placeIdempotent_inr]
-      simp
+        placeIdempotent_fst_apply, ite_eq_left rfl, sub_self]
+    · rw [placeIdempotent_inr_mul_eq_zero_iff, map_sub, map_one, proj_apply,
+        placeIdempotent_snd_apply, ite_eq_left rfl, sub_self]
   · rcases i with w | v
-    · rw [placeIdempotent_inl_mul_eq_zero_iff, infiniteProj_apply]
-      rcases j with w' | v'
-      · rw [placeIdempotent_inl]
-        exact Pi.single_eq_of_ne (fun h ↦ hij (congrArg Sum.inl h)) _
-      · rw [placeIdempotent_inr]
-        rfl
-    · rw [placeIdempotent_inr_mul_eq_zero_iff, proj_apply]
-      rcases j with w' | v'
-      · rw [placeIdempotent_inl]
-        rfl
-      · rw [placeIdempotent_inr]
-        exact FiniteAdeleRing.single_apply_of_ne (fun h ↦ hij (congrArg Sum.inr h)) _
+    · rw [placeIdempotent_inl_mul_eq_zero_iff, infiniteProj_apply, placeIdempotent_fst_apply,
+        ite_eq_right hij.symm]
+    · rw [placeIdempotent_inr_mul_eq_zero_iff, proj_apply, placeIdempotent_snd_apply,
+        ite_eq_right hij.symm]
 
 /-- **The idempotents of the adele ring at the places sum to `1`.** -/
 theorem hasSum_placeIdempotent : HasSum (placeIdempotent K) 1 := by
   classical
+  -- The adele ring is by definition the product of its infinite and finite parts, and the infinite
+  -- part the product of the completions, so sums are computed with the `Prod` and `Pi` lemmas.
   have hinf : HasSum (fun w ↦ placeIdempotent K (.inl w)) ((1, 0) : 𝔸[K]) := by
     simp only [placeIdempotent_inl]
     refine HasSum.prodMk ?_ hasSum_zero

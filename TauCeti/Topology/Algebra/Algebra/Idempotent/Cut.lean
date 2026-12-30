@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.MulAction
 public import TauCeti.Algebra.Algebra.IdempotentCut
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Module
 import Mathlib.Topology.Algebra.ConstMulAction
 import Mathlib.Topology.Algebra.Module.Basic
 
@@ -24,17 +21,11 @@ finite products of its cuts `e i • x + (1 - e i) • 1` (`IsIdempotentElem.cut
 subgroup of `Aˣ` containing every cut of `x` contains `x`
 (`OrthogonalIdempotents.mem_of_forall_unitsMap_cut_mem`).
 
-The cuts themselves are controlled one factor at a time. If `f : A →+* B` is surjective and `e`
-kills its kernel, then the cut of `x` along `e` is a product of commutators in `Aˣ` as soon as
-`f x` is one in `Bˣ` (`IsIdempotentElem.unitsMap_cut_mem_commutator`). Together, for a restricted
-product of rings, they place a unit whose components are products of commutators in the closure of
-the commutator subgroup.
+To show that such a subgroup contains the cuts of `x`, one can work one factor at a time: if it is
+the closure of the commutator subgroup, `IsIdempotentElem.unitsMap_cut_mem_commutator` applies.
 
 ## Main results
 
-* `IsIdempotentElem.unitsMap_cut_mem_commutator`: commutators lift along a surjection to cuts.
-* `IsIdempotentElem.cut_mul_cut_of_mul_eq_zero`: cuts along orthogonal idempotents multiply to the
-  cut along the sum.
 * `OrthogonalIdempotents.mem_of_forall_unitsMap_cut_mem`: a closed subgroup of units containing
   all the cuts of a unit contains that unit.
 -/
@@ -42,45 +33,6 @@ the commutator subgroup.
 public section
 
 open Filter Topology
-
-namespace IsIdempotentElem
-
-variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] {e : R}
-
-/-- **Lifting commutators to a cut.** Let `f : A →+* B` be a surjective ring homomorphism whose
-kernel is killed by the idempotent `e`. If the image of a unit `x` lies in the commutator subgroup
-of `Bˣ`, then the cut of `x` along `e` lies in the commutator subgroup of `Aˣ`. -/
-theorem unitsMap_cut_mem_commutator (he : IsIdempotentElem e) (f : A →+* B)
-    (hf : Function.Surjective f) (hker : ∀ x, f x = 0 → e • x = 0) {x : Aˣ}
-    (hx : Units.map (f : A →* B) x ∈ commutator Bˣ) :
-    Units.map he.cut x ∈ commutator Aˣ := by
-  have hcut {y z : A} (h : f y = f z) : he.cut y = he.cut z :=
-    he.cut_eq_cut_iff.mpr <| sub_eq_zero.mp <| by
-      rw [← smul_sub]
-      exact hker _ (by rw [map_sub, h, sub_self])
-  -- Since the cut only depends on the image under `f`, it factors through a homomorphism `B →* A`.
-  let g : B →* A :=
-    { toFun := fun b ↦ he.cut (Function.surjInv hf b)
-      map_one' := (hcut (by simp [Function.surjInv_eq])).trans (map_one he.cut)
-      map_mul' := fun b c ↦ (hcut (by simp [Function.surjInv_eq])).trans (map_mul he.cut _ _) }
-  have hg : Units.map g (Units.map (f : A →* B) x) = Units.map he.cut x :=
-    Units.ext (hcut (Function.surjInv_eq hf _))
-  rw [← hg]
-  have := Subgroup.mem_map_of_mem (Units.map g) hx
-  rw [map_commutator_eq] at this
-  exact Subgroup.commutator_mono le_top le_top this
-
-/-- The product of the cuts along two orthogonal idempotents is the cut along their sum. -/
-theorem cut_mul_cut_of_mul_eq_zero {e' : R} (he : IsIdempotentElem e) (he' : IsIdempotentElem e')
-    (h : e * e' = 0) (x : A) :
-    he.cut x * he'.cut x = (he.add he' (by rw [mul_comm e' e, h, add_zero])).cut x := by
-  simp only [cut_apply, mul_add, add_mul, smul_mul_smul_comm, mul_one, one_mul, h, zero_smul]
-  rw [show e * (1 - e') = e by linear_combination -h,
-    show (1 - e) * e' = e' by linear_combination -h,
-    show (1 - e) * (1 - e') = 1 - (e + e') by linear_combination h]
-  module
-
-end IsIdempotentElem
 
 namespace OrthogonalIdempotents
 

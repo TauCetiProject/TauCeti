@@ -29,8 +29,9 @@ conjugate to `y`. If `D` is split, the statement is that `SL₂(K)` is the commu
 
 ## Main results
 
-* `TauCeti.QuaternionAlgebra.mem_commutatorSet_of_normForm_eq_one`: in a quaternion algebra without
-  zero divisors, every unit of reduced norm one is a commutator.
+* `TauCeti.QuaternionAlgebra.mem_commutatorSet_of_normForm_eq_one`: in a quaternion algebra in
+  which every nonzero element is invertible (for example a division algebra), every unit of reduced
+  norm one is a commutator.
 * `TauCeti.QuaternionAlgebra.ker_units_map_normFormMonoidHom`: the units of reduced norm one of
   `ℍ[K,a,b]` form the commutator subgroup, for `2`, `a` and `b` invertible in the field `K`.
 * `TauCeti.QuaternionAlgebra.isAbelianization_units_map_normFormMonoidHom`: if every element of
@@ -56,22 +57,6 @@ section Division
 
 variable {K : Type*} [CommRing K] {c₁ c₂ c₃ : K}
 
-/-- **Hilbert's Theorem 90** for a quaternion `x` of reduced norm one: there is a nonzero `y` with
-`star y * x = y`. For `x = -1` take `y = i - star i`, and `y = 1 + x` otherwise. -/
-private theorem exists_star_mul_eq {x : ℍ[K,c₁,c₂,c₃]} (hx : normForm c₁ c₂ c₃ x = 1)
-    (hx1 : x ≠ 1) : ∃ y, y ≠ 0 ∧ star y * x = y := by
-  by_cases h : 1 + x = 0
-  · obtain rfl : x = -1 := (neg_eq_of_add_eq_zero_right h).symm
-    refine ⟨⟨-c₂, 2, 0, 0⟩, fun h0 ↦ hx1 ?_, ?_⟩
-    · have h2 : (2 : K) = 0 := congrArg imI h0
-      ext <;> simp
-      linear_combination -h2
-    · ext <;> simp
-      ring
-  · refine ⟨1 + x, h, ?_⟩
-    rw [star_add, star_one, add_mul, star_mul_self, hx]
-    simp [add_comm]
-
 /-- **Norm-one quaternions are commutators.** In a quaternion algebra in which every nonzero element
 is invertible, a unit of reduced norm one is a commutator. -/
 theorem mem_commutatorSet_of_normForm_eq_one (hD : ∀ x : ℍ[K,c₁,c₂,c₃], x ≠ 0 → IsUnit x)
@@ -81,7 +66,8 @@ theorem mem_commutatorSet_of_normForm_eq_one (hD : ∀ x : ℍ[K,c₁,c₂,c₃]
     (hD y hy).mul_right_eq_zero.mp hyz⟩
   rcases eq_or_ne x 1 with rfl | hx1
   · exact one_mem_commutatorSet _
-  obtain ⟨y, hy, hyx⟩ := exists_star_mul_eq hx (by simpa using hx1)
+  have : Nontrivial K := not_subsingleton_iff_nontrivial.mp fun _ ↦ hx1 (Subsingleton.elim _ _)
+  obtain ⟨y, hy, hyx⟩ := exists_star_mul_eq hx
   -- `star y` is not central, since otherwise it would be `y` and `x` would be `1`.
   have hc : star y ∉ Subring.center ℍ[K,c₁,c₂,c₃] := fun hc ↦ hx1 <| Units.ext <| by
     rw [← star_eq_self_of_mem_center hc, star_star] at hyx
@@ -109,8 +95,7 @@ quaternion algebra is split or not. -/
 theorem ker_units_map_normFormMonoidHom :
     (Units.map (normFormMonoidHom (a : K) 0 (b : K))).ker = commutator ℍ[K,(a : K),(b : K)]ˣ := by
   refine le_antisymm (fun x hx ↦ ?_) (Group.Abelianization.commutator_le_ker _)
-  have hx1 : normForm (a : K) 0 (b : K) (x : ℍ[K,(a : K),(b : K)]) = 1 := by
-    simpa [Units.ext_iff] using hx
+  have hx1 := (mem_ker_units_map_normFormMonoidHom_iff _ _ _).mp hx
   rcases forall_isUnit_or_nonempty_algEquiv_matrix a b with hD | ⟨⟨e⟩⟩
   · exact commutator_eq_closure ℍ[K,(a : K),(b : K)]ˣ ▸
       Subgroup.subset_closure (mem_commutatorSet_of_normForm_eq_one hD hx1)

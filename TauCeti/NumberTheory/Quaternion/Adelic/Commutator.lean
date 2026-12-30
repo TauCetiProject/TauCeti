@@ -15,7 +15,7 @@ import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Quaternion.Commutator
 import TauCeti.NumberTheory.NumberField.Global.Adeles.PlaceIdempotent
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
-import TauCeti.Topology.Algebra.Algebra.IdempotentCut
+import TauCeti.Topology.Algebra.Algebra.Idempotent.Cut
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -56,13 +56,11 @@ private theorem unitsMap_cut_mem_commutator {L : Type*} [Field L] [Algebra F L] 
   let f := map (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b) (g : 𝔸[F] →+* L)
     (a' := (a' : L)) (b' := 0) (c' := (b' : L)) (g.commutes a) (map_zero g) (g.commutes b)
   refine he.unitsMap_cut_mem_commutator f ((map_surjective_iff ..).mpr hg) (fun y hy ↦ ?_) ?_
-  · exact QuaternionAlgebra.ext (hker _ ((re_map ..).symm.trans (congrArg re hy)))
-      (hker _ ((imI_map ..).symm.trans (congrArg imI hy)))
-      (hker _ ((imJ_map ..).symm.trans (congrArg imJ hy)))
-      (hker _ ((imK_map ..).symm.trans (congrArg imK hy)))
-  · rw [← ker_units_map_normFormMonoidHom a' b', MonoidHom.mem_ker]
-    refine Units.ext ?_
-    rw [Units.coe_map, normFormMonoidHom_apply]
+  · simp only [QuaternionAlgebra.ext_iff, re_zero, imI_zero, imJ_zero, imK_zero, re_smul, imI_smul,
+      imJ_smul, imK_smul, smul_eq_mul] at hy ⊢
+    exact ⟨hker _ ((re_map ..).symm.trans hy.1), hker _ ((imI_map ..).symm.trans hy.2.1),
+      hker _ ((imJ_map ..).symm.trans hy.2.2.1), hker _ ((imK_map ..).symm.trans hy.2.2.2)⟩
+  · rw [← ker_units_map_normFormMonoidHom a' b', mem_ker_units_map_normFormMonoidHom_iff]
     exact (normForm_map ..).trans ((congrArg g hx).trans (map_one g))
 
 variable (a b : Fˣ)
@@ -78,9 +76,7 @@ theorem coe_ker_units_map_normFormMonoidHom_adeleRing :
   have := IsModuleTopology.isTopologicalRing 𝔸[F]
     ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]
   refine subset_antisymm (fun x hx ↦ ?_) (closure_minimal ?_ ?_)
-  · have hx1 : normForm _ 0 _ (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) = 1 := by
-      rw [← normFormMonoidHom_apply]
-      exact congrArg Units.val (MonoidHom.mem_ker.mp hx)
+  · have hx1 := (mem_ker_units_map_normFormMonoidHom_iff _ _ _).mp hx
     rw [← Subgroup.topologicalClosure_coe, SetLike.mem_coe]
     refine (AdeleRing.orthogonalIdempotents_placeIdempotent F).mem_of_forall_unitsMap_cut_mem
       (AdeleRing.hasSum_placeIdempotent F) (Subgroup.isClosed_topologicalClosure _)
@@ -111,7 +107,7 @@ theorem map_eq_one_of_normForm_eq_one_adeleRing {M : Type*} [CommMonoid M] [Topo
     exact Group.Abelianization.commutator_le_ker _
   have hx' : x ∈
       (Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b))).ker :=
-    MonoidHom.mem_ker.mpr (Units.ext ((normFormMonoidHom_apply ..).trans hx))
+    (mem_ker_units_map_normFormMonoidHom_iff _ _ _).mpr hx
   rw [← SetLike.mem_coe, coe_ker_units_map_normFormMonoidHom_adeleRing] at hx'
   exact closure_minimal hle π.isClosed_ker hx'
 

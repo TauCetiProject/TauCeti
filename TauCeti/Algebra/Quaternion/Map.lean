@@ -26,6 +26,8 @@ A ring homomorphism `f : R →+* S` acts on quaternions coordinatewise.
   its four coordinates lie in the range of `f`.
 * `TauCeti.QuaternionAlgebra.normForm_map`: the coefficientwise map carries the reduced norm to
   the image of the reduced norm.
+* `TauCeti.QuaternionAlgebra.comap_range_units_map_normFormMonoidHom`: an isomorphism of the
+  coefficients identifies the groups of reduced norms.
 -/
 
 public section
@@ -123,6 +125,21 @@ theorem normForm_map (q : ℍ[R,a,b,c]) :
       f (_root_.QuaternionAlgebra.normForm a b c q) := by
   subst ha hb hc
   simp [_root_.QuaternionAlgebra.normForm_apply_coordinates]
+
+/-- **Reduced norms along an isomorphism of the coefficients.** For a ring isomorphism `e`, a unit
+`u` of `R` is the reduced norm of a unit of `ℍ[R,a,b,c]` exactly when `e u` is the reduced norm of a
+unit of `ℍ[S,e a,e b,e c]`. -/
+theorem comap_range_units_map_normFormMonoidHom (e : R ≃+* S) (ha : e a = a') (hb : e b = b')
+    (hc : e c = c') :
+    (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom a' b' c')).range.comap
+        (Units.map (e : R →* S)) =
+      (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom a b c)).range := by
+  ext u
+  have hs := (map_surjective_iff a b c (e : R →+* S) (by simpa using ha) (by simpa using hb)
+    (by simpa using hc)).mpr e.surjective
+  rw [Subgroup.mem_comap, mem_range_units_map_normFormMonoidHom_iff,
+    mem_range_units_map_normFormMonoidHom_iff, Set.mem_range, hs.exists]
+  simp
 
 @[simp]
 theorem map_id : map a b c (RingHom.id R) rfl rfl rfl = RingHom.id ℍ[R,a,b,c] := (rfl)

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
 import TauCeti.Algebra.Quaternion.Definite
 import TauCeti.Algebra.Quaternion.Map
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.NumberTheory.Quaternion.NormImage
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
@@ -45,17 +46,6 @@ namespace TauCeti.QuaternionAlgebra
 
 variable {F : Type*} [Field F]
 
-/-- A reduced norm equation can be solved after transport along an isomorphism of the
-coefficients. -/
-private theorem exists_normForm_eq_of_ringEquiv {K L : Type*} [CommRing K] [CommRing L]
-    (e : K ≃+* L) {a b : K} {u : Kˣ}
-    (h : Units.map (e : K →* L) u ∈ (Units.map (normFormMonoidHom (e a) 0 (e b))).range) :
-    ∃ q, normForm a 0 b q = u := by
-  obtain ⟨q, hq⟩ := (mem_range_units_map_normFormMonoidHom_iff _ _ _).mp h
-  refine ⟨map _ _ _ (e.symm : L →+* K) (by simp) (map_zero _) (by simp) q, ?_⟩
-  rw [normForm_map, hq]
-  exact e.symm_apply_apply _
-
 /-- At an infinite place, a unit that is positive if the place is real and ramified is a reduced
 norm. -/
 private theorem exists_normForm_eq_atInfinitePlace {a b : Fˣ} {w : InfinitePlace F}
@@ -63,20 +53,21 @@ private theorem exists_normForm_eq_atInfinitePlace {a b : Fˣ} {w : InfinitePlac
       0 < Completion.extensionEmbeddingOfIsReal hw (u : w.Completion)) :
     ∃ q, normForm (algebraMap F w.Completion (a : F)) 0 (algebraMap F w.Completion (b : F)) q =
       u := by
+  refine (mem_range_units_map_normFormMonoidHom_iff _ _ _).mp ?_
   rcases w.isReal_or_isComplex with hw | hw
-  · refine exists_normForm_eq_of_ringEquiv (Completion.ringEquivRealOfIsReal hw) ?_
-    have he (c : F) : Completion.ringEquivRealOfIsReal hw (algebraMap F w.Completion c) =
+  · have he (c : F) : Completion.ringEquivRealOfIsReal hw (algebraMap F w.Completion c) =
         embedding_of_isReal hw c :=
       (Completion.ringEquivRealOfIsReal_apply ..).trans
         (Completion.extensionEmbeddingOfIsReal_algebraMap hw c)
-    rw [he, he]
+    rw [← comap_range_units_map_normFormMonoidHom _ _ _ (Completion.ringEquivRealOfIsReal hw)
+      (he _) (map_zero _) (he _), Subgroup.mem_comap]
     by_cases hr : IsRamifiedAtReal a b ⟨w, hw⟩
     · rw [range_units_map_normFormMonoidHom_atRealPlace_eq_posSubgroup hr, Units.mem_posSubgroup]
       exact hu hw hr
     · rw [range_units_map_normFormMonoidHom_atRealPlace_eq_top hr]
       exact Subgroup.mem_top _
-  · refine exists_normForm_eq_of_ringEquiv (Completion.ringEquivComplexOfIsComplex hw) ?_
-    rw [range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed]
+  · rw [← comap_range_units_map_normFormMonoidHom _ _ _ (Completion.ringEquivComplexOfIsComplex hw)
+      rfl (map_zero _) rfl, range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed]
     exact Subgroup.mem_top _
 
 variable [NumberField F]
@@ -105,9 +96,11 @@ private theorem exists_normForm_eq_atFinitePlace (a b : Fˣ) (v : HeightOneSpect
     obtain ⟨x, y, hxy⟩ := exists_mul_sq_add_mul_sq_eq_of_isUnit (R := v.adicCompletionIntegers F)
       (h2' ▸ hunit _ h2) isUnit_one (hunit _ ha).neg (hunit _ hu)
     refine ⟨⟨x, y, 0, 0⟩, ?_, fun _ _ _ ↦ ⟨x.property, y.property, zero_mem _, zero_mem _⟩⟩
-    have := congrArg Subtype.val hxy
-    simp [normForm_apply_coordinates] at this ⊢
-    linear_combination this
+    have h : (x : v.adicCompletion F) ^ 2 -
+        algebraMap F (v.adicCompletion F) (a : F) * (y : v.adicCompletion F) ^ 2 = u := by
+      simpa [sub_eq_add_neg] using congrArg Subtype.val hxy
+    rw [normForm_apply_coordinates]
+    linear_combination h
   · obtain ⟨q, hq⟩ := (mem_range_units_map_normFormMonoidHom_iff _ _ _).mp
       (range_units_map_normFormMonoidHom_atFinitePlace_eq_top a b v ▸ Subgroup.mem_top u)
     exact ⟨q, hq, fun h2 ha hu ↦ (h ⟨h2, ha, hu⟩).elim⟩
@@ -171,17 +164,21 @@ theorem mem_range_units_map_normFormMonoidHom_adeleRing_iff {a b : Fˣ} {u : �
       (Units.map (f w : 𝔸[F] →* w.Completion) u) fun hw hr ↦ by
         rw [Units.coe_map, MonoidHom.coe_ofClass, hfa]
         exact h ⟨w, hw⟩ hr
-    let s : 𝔸[F] →+* FiniteAdeleRing (𝓞 F) F := RingHom.snd _ _
-    have hs (t : 𝔸[F]) : s t = t.2 := rfl
+    let s' : 𝔸[F] →A[F] FiniteAdeleRing (𝓞 F) F := ContinuousAlgHom.snd F (InfiniteAdeleRing F) _
+    let s : 𝔸[F] →+* FiniteAdeleRing (𝓞 F) F := s'
+    have hsF (c : F) : s (algebraMap F 𝔸[F] c) = algebraMap F _ c := AlgHomClass.commutes s' c
+    have hs (t : 𝔸[F]) : s t = t.2 :=
+      congrFun (ContinuousAlgHom.coe_snd' (R := F)) t
     obtain ⟨r, hr⟩ := (mem_range_units_map_normFormMonoidHom_iff _ _ _).mp
       (range_units_map_normFormMonoidHom_finiteAdeleRing_eq_top a b ▸ Subgroup.mem_top
         (Units.map (s : 𝔸[F] →* FiniteAdeleRing (𝓞 F) F) u))
     refine ⟨⟨(fun w ↦ (q w).re, r.re), (fun w ↦ (q w).imI, r.imI), (fun w ↦ (q w).imJ, r.imJ),
-      (fun w ↦ (q w).imK, r.imK)⟩, Prod.ext (funext fun w ↦ ?_) ?_⟩
+      (fun w ↦ (q w).imK, r.imK)⟩, AdeleRing.ext (fun w ↦ ?_) (DFunLike.congr_fun ?_)⟩
     · rw [← hfa, ← hfa]
       exact (normForm_map _ _ _ (f w) (hf w a) (map_zero _) (hf w b) _).symm.trans <|
         (congrArg _ (by ext1 <;> simp [hfa])).trans (hq w)
-    · exact (normForm_map _ _ _ s rfl (map_zero _) rfl _).symm.trans <|
+    · rw [← hs, ← hs]
+      exact (normForm_map _ _ _ s (hsF a) (map_zero _) (hsF b) _).symm.trans <|
         (congrArg _ (by ext1 <;> simp [hs])).trans hr
 
 end TauCeti.QuaternionAlgebra
