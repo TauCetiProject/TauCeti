@@ -71,6 +71,9 @@ space is continuous exactly when its restriction to every fixed-support space is
   maps out of the LF topology.
 * `TauCeti.LieTestFunction.instContinuousSMul`: test functions form a complex topological vector
   space.
+* `TauCeti.LieTestFunction.continuous_toBoundedContinuousFunction`: the LF topology is finer than
+  that of uniform convergence.
+* `TauCeti.LieTestFunction.instT2Space`: the LF topology is Hausdorff.
 
 ## References
 
@@ -427,6 +430,12 @@ the generating family of the LF topology. -/
 def inclusionFamily (C : Compacts G) : FixedSupport I G (C : Set G) →ₗ[ℝ] LieTestFunction I G :=
   (FixedSupport.inclusion I G (C : Set G)).restrictScalars ℝ
 
+omit [Group G] [LieGroup I ∞ G] in
+@[simp]
+theorem coe_inclusionFamily (C : Compacts G) :
+    ⇑(inclusionFamily I G C) = FixedSupport.inclusion I G (C : Set G) :=
+  (rfl)
+
 /-- The **LF topology** on test functions: the locally convex final topology of the inclusions of
 the fixed-support spaces of the compact subsets of `G`. -/
 instance instTopologicalSpace : TopologicalSpace (LieTestFunction I G) :=
@@ -440,9 +449,9 @@ theorem FixedSupport.continuous_inclusion (C : Compacts G) :
 /-- **The continuity criterion.** A linear map from test functions to a locally convex space is
 continuous for the LF topology exactly when its restriction to the fixed-support space of every
 compact set is continuous. -/
-theorem continuous_iff_continuous_comp {F : Type*} [AddCommGroup F] [Module ℂ F]
-    [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F] [LocallyConvexSpace ℝ F]
-    (T : LieTestFunction I G →ₗ[ℂ] F) :
+theorem continuous_iff_continuous_comp {F : Type*} [AddCommGroup F] [Module ℂ F] [Module ℝ F]
+    [IsScalarTower ℝ ℂ F] [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
+    [LocallyConvexSpace ℝ F] (T : LieTestFunction I G →ₗ[ℂ] F) :
     Continuous T ↔ ∀ C : Compacts G, Continuous (T ∘ₗ FixedSupport.inclusion I G (C : Set G)) :=
   FinalLocallyConvexTopology.continuous_iff_continuous_comp (inclusionFamily I G) T
 
@@ -450,6 +459,20 @@ theorem continuous_iff_continuous_comp {F : Type*} [AddCommGroup F] [Module ℂ 
 instance instContinuousSMul : ContinuousSMul ℂ (LieTestFunction I G) :=
   FinalLocallyConvexTopology.continuousSMul (inclusionFamily I G) fun C c a ↦
     (FixedSupport.inclusion I G (C : Set G)).map_smul c a
+
+variable (I G) in
+/-- The inclusion of the test functions into the bounded continuous functions is continuous for the
+LF topology. -/
+theorem continuous_toBoundedContinuousFunction : Continuous (toBoundedContinuousFunction I G) :=
+  (continuous_iff_continuous_comp _).2 fun C ↦
+    (FixedSupport.withSeminorms I G C).continuous_of_isBounded (norm_withSeminorms ℂ (G →ᵇ ℂ)) _
+      (.of_real fun _ ↦ ⟨{[]}, 1, fun a ↦ by simp [fixedSupportSeminorm_apply]⟩)
+
+/-- **The LF topology is Hausdorff**, since it is finer than that of uniform convergence. -/
+instance instT2Space : T2Space (LieTestFunction I G) :=
+  .of_injective_continuous (f := toBoundedContinuousFunction I G)
+    (fun _ _ h ↦ LieTestFunction.ext fun g ↦ DFunLike.congr_fun h g)
+    (continuous_toBoundedContinuousFunction I G)
 
 end LieTestFunction
 
