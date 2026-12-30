@@ -284,31 +284,22 @@ theorem contDiffOn_halfSpaceReflection_univ_prod {n K : ℕ} (hn : n < K) {A : S
     exact fun x hx ↦ ⟨mem_upperHalfSpace.1
       (timeScale_higherReflectionNode_mem_upperHalfSpace j hx.1), hx.2⟩
   -- The dilations fix the hyperplane, so by the moment identities the two series agree there.
-  have hmatch (x : ℝ × E) (hx : x.1 = 0) (m : ℕ) (hm : m ≤ n) : p x m = q x m := by
+  have hmatch : ∀ x ∈ Ici 0 ×ˢ A ∩ Iic 0 ×ˢ A, ∀ m : ℕ, m ≤ (n : ℕ∞ω) → p x m = q x m := by
+    intro x hx m hm
+    have htime : x.1 = 0 := le_antisymm hx.2.1 hx.1.1
     have hscale (j : Fin K) : timeScale (higherReflectionNode j) x = x := by
-      ext <;> simp [hx]
+      ext <;> simp [htime]
     dsimp only [q]
     simp_rw [hscale]
     exact (sum_higherReflectionCoeff_smul_compContinuousLinearMap_timeScale (p x m)
-      (hm.trans_lt hn)).symm
-  -- So the piecewise series is a Taylor series of the reflection on both closed pieces.
-  let r : (ℝ × E) → FormalMultilinearSeries ℝ (ℝ × E) F := fun x ↦ if 0 ≤ x.1 then p x else q x
-  have hup : HasFTaylorSeriesUpToOn n (halfSpaceReflection K f) r (Ici 0 ×ˢ A) :=
-    (hp.congr fun x hx ↦ halfSpaceReflection_of_nonneg K f hx.1).congr_series
-      fun m _ x hx ↦ by simp only [r, ite_eq_left (mem_Ici.1 hx.1)]
-  have hlow : HasFTaylorSeriesUpToOn n (halfSpaceReflection K f) r (Iic 0 ×ˢ A) := by
-    refine (hq.congr fun x hx ↦ ?_).congr_series fun m hm x hx ↦ ?_
-    · rcases (mem_Iic.1 hx.1).lt_or_eq with h | h
-      · exact halfSpaceReflection_of_neg K f h
-      · rw [halfSpaceReflection_of_nonneg K f h.ge, ← hp.zero_eq x ⟨h.ge, hx.2⟩,
-          ← hq.zero_eq x hx, hmatch x h 0 n.zero_le]
-    · by_cases h : 0 ≤ x.1
-      · simp only [r, ite_eq_left h]
-        exact (hmatch x (le_antisymm hx.1 h) m (by exact_mod_cast hm)).symm
-      · simp only [r, ite_eq_right h]
-  have h := hup.union_of_isClosed hlow (isClosed_Ici.prod hA) (isClosed_Iic.prod hA)
-  rw [← union_prod, union_comm, Iic_union_Ici] at h
-  exact h.contDiffOn
+      (lt_of_le_of_lt (by exact_mod_cast hm) hn)).symm
+  have hglue := (hp.piecewise hq (isClosed_Ici.prod hA) (isClosed_Iic.prod hA) hmatch).contDiffOn
+  rw [← union_prod, union_comm, Iic_union_Ici] at hglue
+  refine hglue.congr fun x hx ↦ ?_
+  by_cases h : 0 ≤ x.1
+  · rw [halfSpaceReflection_of_nonneg K f h, piecewise_eq_of_mem (Ici (0 : ℝ) ×ˢ A) _ _ ⟨h, hx.2⟩]
+  · rw [halfSpaceReflection_of_neg K f (lt_of_not_ge h),
+      piecewise_eq_of_notMem (Ici (0 : ℝ) ×ˢ A) _ _ fun h' ↦ h h'.1]
 
 /-- The `K`-term reflection of a Cⁿ map on the closed upper half-space is globally Cⁿ
 whenever `n < K`. -/
