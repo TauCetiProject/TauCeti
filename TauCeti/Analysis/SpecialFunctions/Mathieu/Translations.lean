@@ -43,6 +43,8 @@ DLMF 28.2.7 and 28.2.8, and the identities DLMF 28.2.9 to 28.2.13, which express
   `TauCeti.mathieuWI_pi_eq_deriv_mathieuWII_pi`, `TauCeti.mathieuWI_pi_sub_one`,
   `TauCeti.mathieuWI_pi_add_one`, `TauCeti.deriv_mathieuWI_pi`, `TauCeti.mathieuWII_pi`: the
   half-period identities DLMF 28.2.9 to 28.2.13.
+* `TauCeti.mathieuWI_pi_eq_one_iff`, `TauCeti.mathieuWI_pi_eq_neg_one_iff`: `w_I(π) = ±1` in terms
+  of the zeros of the four boundary values at `π / 2`.
 * `TauCeti.mathieuWI_pi_neg`: `w_I(π; a, -q) = w_I(π; a, q)` (DLMF 28.2.16, second equality).
 * `TauCeti.exists_analyticOnNhd_mathieuWI_pi_eq_comp_sq`: `w_I(π; a, q)` is an entire function of
   `(a, q²)`.
@@ -238,6 +240,24 @@ theorem mathieuWI_pi_sub_one :
 theorem mathieuWI_pi_add_one :
     mathieuWI a q π + 1 = 2 * mathieuWI a q (π / 2) * deriv (mathieuWII a q) (π / 2) := by
   linear_combination mathieuWI_pi a q - wronskian_mathieuWI_mathieuWII a q (π / 2)
+
+variable {a q} in
+/-- `w_I(π; a, q) = 1` if and only if `w_I'(π/2; a, q) = 0` or `w_II(π/2; a, q) = 0`: the
+eigenvalues `a` of the problem of period `π` are those of the boundary conditions
+`w'(0) = w'(π/2) = 0` and `w(0) = w(π/2) = 0`. -/
+theorem mathieuWI_pi_eq_one_iff : mathieuWI a q π = 1 ↔
+    deriv (mathieuWI a q) (π / 2) = 0 ∨ mathieuWII a q (π / 2) = 0 := by
+  rw [← sub_eq_zero, mathieuWI_pi_sub_one, mul_eq_zero, mul_eq_zero,
+    or_iff_right (two_ne_zero (α := ℂ))]
+
+variable {a q} in
+/-- `w_I(π; a, q) = -1` if and only if `w_I(π/2; a, q) = 0` or `w_II'(π/2; a, q) = 0`: the
+eigenvalues `a` of the problem of antiperiod `π` are those of the boundary conditions
+`w'(0) = w(π/2) = 0` and `w(0) = w'(π/2) = 0`. -/
+theorem mathieuWI_pi_eq_neg_one_iff : mathieuWI a q π = -1 ↔
+    mathieuWI a q (π / 2) = 0 ∨ deriv (mathieuWII a q) (π / 2) = 0 := by
+  rw [← sub_eq_zero, sub_neg_eq_add, mathieuWI_pi_add_one, mul_eq_zero, mul_eq_zero,
+    or_iff_right (two_ne_zero (α := ℂ))]
 
 /-- **DLMF 28.2.12**: `w_I'(π) = 2 w_I(π/2) w_I'(π/2)`. -/
 theorem deriv_mathieuWI_pi :

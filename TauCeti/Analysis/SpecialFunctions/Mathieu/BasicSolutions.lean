@@ -36,6 +36,8 @@ values and the Mathieu functions are all built from them.
 * `TauCeti.IsMathieuSolution.eq_add`: every solution is `w(0) w_I + w'(0) w_II`, and
   `TauCeti.IsMathieuSolution.deriv_eq_add` is the same for its derivative.
 * `TauCeti.mathieuWI_neg`, `TauCeti.mathieuWII_neg`: `w_I` is even and `w_II` is odd.
+* `TauCeti.mathieuWI_sq_zero`, `TauCeti.mathieuWII_sq_zero`, `TauCeti.mathieuWII_zero_zero`: for
+  `q = 0` they are `cos (s z)` and `sin (s z) / s`, where `a = s ^ 2`, and `w_II = z` for `a = 0`.
 * `TauCeti.wronskian_mathieuWI_mathieuWII`: their Wronskian is `1` (DLMF 28.2.6).
 * `TauCeti.IsMathieuSolution.hasFPowerSeriesOnBall`: every solution is the sum on all of `ℂ` of
   its Taylor series at any point `z₀`, whose coefficients are the formal solution
@@ -141,6 +143,35 @@ theorem eq_mathieuWII (hw : IsMathieuSolution a q w) (h₀ : w 0 = 0) (h₁ : de
     w = mathieuWII a q :=
   hw.eq_of_eq_of_deriv_eq (z₀ := 0) (isMathieuSolution_mathieuWII a q) (by simp [h₀])
     (by simp [h₁])
+
+/-- For `q = 0` and `a = s ^ 2`, the solution `w_I` of `w'' + s² w = 0` is `cos (s z)`. -/
+theorem mathieuWI_sq_zero (s z : ℂ) : mathieuWI (s ^ 2) 0 z = Complex.cos (s * z) := by
+  have h (z : ℂ) : HasDerivAt (fun z ↦ s * z) s z := by simpa using (hasDerivAt_id z).const_mul s
+  have h1 : deriv (fun z ↦ Complex.cos (s * z)) = fun z ↦ -Complex.sin (s * z) * s :=
+    funext fun z ↦ (h z).ccos.deriv
+  have hw : IsMathieuSolution (s ^ 2) 0 fun z ↦ Complex.cos (s * z) := by
+    refine .mk (by fun_prop) fun z ↦ ?_
+    rw [h1, ((h z).csin.fun_neg.mul_const s).deriv]
+    ring
+  exact (congrFun (eq_mathieuWI hw (by simp) (by simp [h1])) z).symm
+
+/-- For `q = 0` and `a = s ^ 2 ≠ 0`, the solution `w_II` of `w'' + s² w = 0` is `sin (s z) / s`. -/
+theorem mathieuWII_sq_zero {s : ℂ} (hs : s ≠ 0) (z : ℂ) :
+    mathieuWII (s ^ 2) 0 z = Complex.sin (s * z) / s := by
+  have h (z : ℂ) : HasDerivAt (fun z ↦ s * z) s z := by simpa using (hasDerivAt_id z).const_mul s
+  have h1 : deriv (fun z ↦ Complex.sin (s * z) / s) = fun z ↦ Complex.cos (s * z) :=
+    funext fun z ↦ by rw [((h z).csin.div_const s).deriv, mul_div_cancel_right₀ _ hs]
+  have hw : IsMathieuSolution (s ^ 2) 0 fun z ↦ Complex.sin (s * z) / s := by
+    refine .mk (by fun_prop) fun z ↦ ?_
+    rw [h1, (h z).ccos.deriv]
+    field_simp
+    ring
+  exact (congrFun (eq_mathieuWII hw (by simp) (by rw [h1]; simp)) z).symm
+
+/-- For `a = q = 0`, the solution `w_II` of `w'' = 0` is `z`. -/
+theorem mathieuWII_zero_zero (z : ℂ) : mathieuWII 0 0 z = z := by
+  have hw : IsMathieuSolution 0 0 fun z ↦ z := .mk differentiable_fun_id fun z ↦ by simp
+  exact (congrFun (eq_mathieuWII hw rfl (by simp)) z).symm
 
 /-- **Basis expansion.** Every solution of Mathieu's equation is `w(0) w_I + w'(0) w_II`. -/
 theorem IsMathieuSolution.eq_add (hw : IsMathieuSolution a q w) (z : ℂ) :
