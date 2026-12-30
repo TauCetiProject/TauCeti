@@ -74,6 +74,10 @@ theorem isQuotientOfCoind_iff_exists_hom
   constructor
   · rintro ⟨q, hq, hq'⟩
     let r := q.comp e.toIntertwiningMap
+    have hr : ⇑r = q ∘ e := by
+      funext u
+      simp only [r, IntertwiningMap.comp_apply, Representation.Equiv.coe_toIntertwiningMap,
+        Function.comp_apply]
     have hz : lieAnnihilator R 𝔤 r.toLinearMap = ⊤ := by
       apply top_unique
       rw [← hgen, lieSpan_le_lieAnnihilator_iff]
@@ -82,16 +86,25 @@ theorem isQuotientOfCoind_iff_exists_hom
       rw [LieHom.lie_apply, LinearMap.zero_apply, sub_eq_zero]
       obtain ⟨g, hg, he⟩ := hq' X (e u)
       rw [← (hd X u).unique hg] at he
-      exact he.symm
+      simpa only [IntertwiningMap.coe_toLinearMap, hr, Function.comp_apply] using he.symm
     let f : U →ₗ⁅R,𝔤⁆ W :=
       LieModule.maxTrivLinearMapEquivLieModuleHom
         ⟨r.toLinearMap, (lieAnnihilator_eq_top_iff R 𝔤).mp hz⟩
-    exact ⟨{ toLieModuleHom := f, map_ρ := r.isIntertwining }, hq.comp e.surjective⟩
+    have hf : ⇑f = r := by
+      simp only [f, LieModule.coe_maxTrivLinearMapEquivLieModuleHom,
+        IntertwiningMap.coe_toLinearMap]
+    have hρ : ∀ g u, f (N.ρ g u) = M.ρ g (f u) := by
+      rw [hf]
+      exact r.isIntertwining
+    refine ⟨⟨f, hρ⟩, ?_⟩
+    rw [Hom.coe_mk, hf, hr]
+    simpa only [Function.Surjective, Function.comp_apply, Representation.Equiv.toLinearEquiv_apply,
+      Representation.Equiv.coe_toIntertwiningMap] using hq.comp e.surjective
   · rintro ⟨r, hr⟩
     refine ⟨r.toIntertwiningMap.comp e.symm.toIntertwiningMap, ?_, ?_⟩
-    · intro w
-      obtain ⟨u, rfl⟩ := hr w
-      exact ⟨e u, by simp⟩
+    · simpa only [Function.Surjective, Function.comp_apply, IntertwiningMap.comp_apply,
+        Hom.coe_toIntertwiningMap, Representation.Equiv.toLinearEquiv_apply,
+        Representation.Equiv.coe_toIntertwiningMap] using hr.comp e.symm.surjective
     intro X f
     refine ⟨e ⁅ι X, e.symm f⁆, ?_, ?_⟩
     · simpa using hd X (e.symm f)

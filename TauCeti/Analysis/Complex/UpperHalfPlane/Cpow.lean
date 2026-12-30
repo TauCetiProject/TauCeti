@@ -20,8 +20,8 @@ Negating the base, replacing `z - x` by `x - z`, multiplies the power by the con
 `exp (π r i)` -- unimodular when `r` is real -- because the two bases lie on opposite sides of the
 real axis.
 
-Principal powers also commute with division of two upper-half-plane points: their arguments
-differ by less than `π`, so their quotient introduces no branch jump.
+Principal powers also commute with division of two points on the same side of the real axis: their
+arguments differ by less than `π`, so their quotient introduces no branch jump.
 
 These are the basic branch facts for a factor of a product of principal powers with real base
 points, such as the Schwarz--Christoffel integrand.
@@ -32,7 +32,7 @@ points, such as the Schwarz--Christoffel integrand.
 * `TauCeti.differentiableAt_sub_cpow_of_im_pos`
 * `TauCeti.sub_cpow_ne_zero_of_im_pos`
 * `TauCeti.sub_cpow_eq_exp_mul_sub_cpow_of_im_pos`
-* `TauCeti.div_cpow_of_im_pos`
+* `TauCeti.div_cpow_of_im_pos`, `TauCeti.div_cpow_of_im_neg`
 -/
 
 public section
@@ -95,6 +95,16 @@ lemma sub_cpow_eq_exp_mul_sub_cpow_of_im_pos {z : ℂ} (hz : 0 < z.im) (x : ℝ)
     Complex.cpow_def_of_ne_zero hne, hlog _ him, ← Complex.exp_add]
   congr 1
   ring
+
+/-- Principal complex powers commute with division when both bases have negative imaginary
+part. -/
+lemma div_cpow_of_im_neg {x y : ℂ} (hx : x.im < 0) (hy : y.im < 0) (r : ℂ) :
+    (x / y) ^ r = x ^ r / y ^ r := by
+  -- negating both bases multiplies both powers by the same constant
+  have hneg {z : ℂ} (hz : z.im < 0) : (-z) ^ r = Complex.exp ((Real.pi : ℂ) * r * I) * z ^ r := by
+    simpa using sub_cpow_eq_exp_mul_sub_cpow_of_im_pos (z := -z) (by simpa using hz) 0 r
+  rw [← neg_div_neg_eq, div_cpow_of_im_pos (by simpa using hx) (by simpa using hy), hneg hx,
+    hneg hy, mul_div_mul_left _ _ (Complex.exp_ne_zero _)]
 
 end TauCeti
 

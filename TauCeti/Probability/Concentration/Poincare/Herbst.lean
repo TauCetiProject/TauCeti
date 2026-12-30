@@ -82,46 +82,28 @@ private lemma LogSobolevInequality.mul_integral_mul_exp_sub_mgf_mul_log_le
     (hGK : ∀ x, ‖fderiv ℝ G x‖ ≤ K) (t : ℝ) :
     t * ∫ x, G x * exp (t * G x) ∂μ - mgf G μ t * log (mgf G μ t) ≤
       C * K ^ 2 * t ^ 2 / 2 * mgf G μ t := by
-  let u : E → ℝ := fun y ↦ exp (t / 2 * G y)
-  have hu : ContDiff ℝ ∞ u := (contDiff_const.mul hG).exp
-  have hu2 (y : E) : u y ^ 2 = exp (t * G y) := by
-    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
-  have hdu (y : E) : ‖fderiv ℝ u y‖ = exp (t / 2 * G y) * (|t / 2| * ‖fderiv ℝ G y‖) := by
-    rw [(((hG.differentiable (by simp) y).hasFDerivAt.const_mul (t / 2)).exp).fderiv, norm_smul,
-      norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (exp_pos _)]
-  have hdu_sq (y : E) : ‖fderiv ℝ u y‖ ^ 2 ≤ K ^ 2 * t ^ 2 / 4 * exp (t * G y) := by
-    have hK : ‖fderiv ℝ G y‖ ^ 2 ≤ (K : ℝ) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hGK y) 2
-    calc ‖fderiv ℝ u y‖ ^ 2 = t ^ 2 / 4 * ‖fderiv ℝ G y‖ ^ 2 * u y ^ 2 := by
-          rw [hdu, mul_pow, mul_pow, sq_abs]; ring
-      _ ≤ t ^ 2 / 4 * K ^ 2 * u y ^ 2 := by gcongr
-      _ = K ^ 2 * t ^ 2 / 4 * exp (t * G y) := by rw [hu2]; ring
   have hint : Integrable (fun x ↦ exp (t * G x)) μ :=
     integrable_exp_mul_of_mem_Icc hG.continuous.aemeasurable (.of_forall fun x ↦ abs_le.1 (hGM x))
   have hGexp : Integrable (fun x ↦ G x * exp (t * G x)) μ :=
     hint.bdd_mul hG.continuous.aestronglyMeasurable (.of_forall fun x ↦ by
       rw [Real.norm_eq_abs]; exact hGM x)
-  have hdf : MemLp (fun x ↦ ‖fderiv ℝ u x‖) 2 μ :=
-    .of_bound (hu.continuous_fderiv (by simp)).norm.aestronglyMeasurable
-      (exp (|t / 2| * M) * (|t / 2| * K)) (.of_forall fun y ↦ by
-        have he : exp (t / 2 * G y) ≤ exp (|t / 2| * M) := exp_le_exp.2 <|
-          (le_abs_self _).trans (by rw [abs_mul]; gcongr; exact hGM y)
-        rw [norm_norm, hdu]
-        exact mul_le_mul he (mul_le_mul_of_nonneg_left (hGK y) (abs_nonneg _)) (by positivity)
-          (by positivity))
-  have hf2log : Integrable (fun x ↦ u x ^ 2 * log (u x ^ 2)) μ := by
-    simp_rw [hu2, log_exp]
-    exact (hGexp.const_mul t).congr (.of_forall fun x ↦ by ring)
-  have hent : entropy μ (fun x ↦ u x ^ 2) =
-      t * ∫ x, G x * exp (t * G x) ∂μ - mgf G μ t * log (mgf G μ t) := by
-    simp_rw [hu2]
-    exact TauCeti.entropy_exp_mul_eq t
-  have hgrad : ∫ x, ‖fderiv ℝ u x‖ ^ 2 ∂μ ≤ K ^ 2 * t ^ 2 / 4 * mgf G μ t := by
-    rw [mgf, ← integral_const_mul]
-    exact integral_mono hdf.integrable_sq (hint.const_mul _) hdu_sq
-  calc _ = entropy μ (fun x ↦ u x ^ 2) := hent.symm
-    _ ≤ 2 * C * ∫ x, ‖fderiv ℝ u x‖ ^ 2 ∂μ :=
-        h.apply u hu hdf (by simpa only [hu2] using hint) hf2log
-    _ ≤ 2 * C * (K ^ 2 * t ^ 2 / 4 * mgf G μ t) := by gcongr
+  have htG : ContDiff ℝ ∞ fun y ↦ t * G y := contDiff_const.mul hG
+  have hdG (x : E) : ‖fderiv ℝ (fun y ↦ t * G y) x‖ ^ 2 ≤ K ^ 2 * t ^ 2 := by
+    rw [fderiv_const_mul (hG.differentiable (by simp) x), norm_smul, mul_pow, Real.norm_eq_abs,
+      sq_abs, mul_comm]
+    gcongr
+    exact hGK x
+  have hdGexp : Integrable (fun x ↦ ‖fderiv ℝ (fun y ↦ t * G y) x‖ ^ 2 * exp (t * G x)) μ :=
+    hint.bdd_mul ((htG.continuous_fderiv (by simp)).norm.pow 2).aestronglyMeasurable
+      (.of_forall fun x ↦ by rw [norm_pow, norm_norm]; exact hdG x)
+  rw [← TauCeti.entropy_exp_mul_eq]
+  calc _ ≤ C / 2 * ∫ x, ‖fderiv ℝ (fun y ↦ t * G y) x‖ ^ 2 * exp (t * G x) ∂μ :=
+        h.entropy_exp_le htG hint (by simpa only [mul_assoc] using hGexp.const_mul t) hdGexp
+    _ ≤ C / 2 * (K ^ 2 * t ^ 2 * mgf G μ t) := by
+        refine mul_le_mul_of_nonneg_left ?_ (div_nonneg C.coe_nonneg zero_le_two)
+        rw [mgf, ← integral_const_mul]
+        exact integral_mono hdGexp (hint.const_mul _) fun x ↦
+          mul_le_mul_of_nonneg_right (hdG x) (exp_pos _).le
     _ = C * K ^ 2 * t ^ 2 / 2 * mgf G μ t := by ring
 
 /-- **Herbst's argument** at positive parameters, for a smooth `G` with values in `[-M, M]` and
