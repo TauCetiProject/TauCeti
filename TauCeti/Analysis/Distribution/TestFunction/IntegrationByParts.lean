@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 
@@ -55,9 +56,8 @@ theorem integral_iterate_lineDerivOp_smul_comp_clm {n : ℕ} (hh : ContDiff ℝ 
   induction n generalizing g with
   | zero => simp
   | succ n ih =>
-    have h1 : ContDiff ℝ 1 (iteratedDeriv n h) := by
-      rw [iteratedDeriv_eq_iterate]
-      exact_mod_cast ContDiff.iterate_deriv' 1 n (by rwa [Nat.add_comm 1 n])
+    have h1 : ContDiff ℝ 1 (iteratedDeriv n h) :=
+      hh.iteratedDeriv_right (by exact_mod_cast (Nat.add_comm 1 n).le)
     rw [Function.iterate_succ_apply, ih (hh.of_le (by exact_mod_cast n.le_succ)),
       integral_lineDerivOp_smul_comp_clm h1, ← iteratedDeriv_succ, pow_succ,
       mul_smul, neg_smul]

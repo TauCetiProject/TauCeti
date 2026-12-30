@@ -21,7 +21,7 @@ import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 ## Main results
 
 * `TauCeti.noHomogeneousVanishingOn_iff`: the defining property.
-* `OrthonormalBasis.noHomogeneousVanishingOn_iff`: independence of the basis.
+* `OrthonormalBasis.noHomogeneousVanishingOn_basis_indep`: independence of the basis.
 * `TauCeti.noHomogeneousVanishingOn_iff_eval_eq_zero`: the equivalent condition testing all
   polynomials on the union of the lines through the directions.
 
@@ -106,14 +106,16 @@ theorem noHomogeneousVanishingOn_iff_eval_eq_zero :
   -- The degree-m component is the coefficient of t^m in the restriction to t • a.
   let x := fun i => ⟪u i, a⟫
   have he : aeval (fun i => Polynomial.C (x i) * Polynomial.X) q = 0 := by
-    refine Polynomial.funext fun t => ?_
-    rw [eval_aeval_C_mul_X, Polynomial.eval_zero]
+    suffices ∀ t : ℝ, eval (0 + t • x) q = 0 by
+      simpa only [Pi.zero_apply, map_zero, zero_add] using
+        (aeval_C_add_C_mul_X_eq_zero_iff q 0 x).mpr this
+    intro t
     simpa [x, Pi.smul_def, smul_eq_mul, real_inner_smul_right] using
       hz (t • a) ⟨t, Set.mem_univ _, a, ha, rfl⟩
   rw [← coeff_aeval_C_mul_X, he, Polynomial.coeff_zero]
 
 /-- Expressing the new coordinates as linear forms preserves the vanishing condition. -/
-theorem NoHomogeneousVanishingOn.changeBasis (h : NoHomogeneousVanishingOn u Ω)
+theorem NoHomogeneousVanishingOn.basis_change (h : NoHomogeneousVanishingOn u Ω)
     (v : OrthonormalBasis κ ℝ E) : NoHomogeneousVanishingOn v Ω := by
   rw [noHomogeneousVanishingOn_iff_eval_eq_zero] at h ⊢
   intro q hz
@@ -128,10 +130,11 @@ theorem NoHomogeneousVanishingOn.changeBasis (h : NoHomogeneousVanishingOn u Ω)
   simpa only [hy, hq, map_zero] using (he (∑ i, y i • v i)).symm
 
 /-- The vanishing condition is independent of the orthonormal basis. -/
-theorem _root_.OrthonormalBasis.noHomogeneousVanishingOn_iff (u : OrthonormalBasis ι ℝ E)
+theorem _root_.OrthonormalBasis.noHomogeneousVanishingOn_basis_indep
+    (u : OrthonormalBasis ι ℝ E)
     (v : OrthonormalBasis κ ℝ E) :
     NoHomogeneousVanishingOn u Ω ↔ NoHomogeneousVanishingOn v Ω :=
-  ⟨(·.changeBasis v), (·.changeBasis u)⟩
+  ⟨(·.basis_change v), (·.basis_change u)⟩
 
 end Vanishing
 
