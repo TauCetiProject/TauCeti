@@ -28,6 +28,10 @@ extensions of scalars of an `R`-module `M` to `C` through `A` and through `B` ag
 * `TensorProduct.AlgebraTensorModule.baseChangeBaseChangeComm_tmul`: it sends `c ⊗ (a ⊗ m)` to
   `(a • c) ⊗ (1 ⊗ m)`, and `TensorProduct.AlgebraTensorModule.baseChangeBaseChangeComm_symm`: its
   inverse is the same isomorphism with `A` and `B` exchanged.
+
+The associator can be linear over an algebra acting on the first factor.
+
+* `TensorProduct.AlgebraTensorModule.assoc_apply`: as a function, it is the usual associator.
 -/
 
 public section
@@ -68,6 +72,20 @@ theorem rearrangeOfSurjective_symm_tmul (l : L) (m : M) (a : A) :
   (LinearEquiv.symm_apply_eq _).2 (rearrangeOfSurjective_tmul hs L M A l m a).symm
 
 namespace AlgebraTensorModule
+
+/-- The associator which is linear over an algebra `B` acting on the first factor is, as a function,
+the usual associator. The case `B = R` is Mathlib's
+`TensorProduct.AlgebraTensorModule.assoc_eq`. -/
+theorem assoc_apply {R B M P Q : Type*} [CommSemiring R] [Semiring B]
+    [Algebra R B] [AddCommMonoid M] [Module R M] [Module B M] [IsScalarTower R B M]
+    [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q] (x : (M ⊗[R] P) ⊗[R] Q) :
+    AlgebraTensorModule.assoc R R B M P Q x = TensorProduct.assoc R M P Q x := by
+  induction x with
+  | tmul x q =>
+    induction x with
+    | tmul m p => simp
+    | add x y hx hy => rw [add_tmul, map_add, map_add, hx, hy]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 variable (R A B C M : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] [CommSemiring B]
   [Algebra R B] [Semiring C] [Algebra R C] [Algebra A C] [IsScalarTower R A C] [Algebra B C]

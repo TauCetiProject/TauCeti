@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import TauCeti.RingTheory.TensorProduct.Maps
 
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Rearrange
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Flat.Amitsur.Basic
 import TauCeti.RingTheory.TensorProduct.Assoc

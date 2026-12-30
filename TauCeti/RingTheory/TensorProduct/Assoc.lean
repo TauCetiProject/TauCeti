@@ -30,8 +30,6 @@ identities compare a coaction `S ⊗ M → S ⊗ (S ⊗ M)` with a descent datum
   `1 ⊗ (1 ⊗ c)`.
 * `Algebra.TensorProduct.map_map_includeLeft`: a map on the third factor does not see an inserted
   unit.
-* `TensorProduct.AlgebraTensorModule.assoc_apply`: the associator which is linear over an algebra
-  acting on the first factor is the usual associator as a function.
 * `TensorProduct.assoc_rTensor_includeRight`: the associator sends the image of `x ∈ B ⊗ M` along
   `b ↦ 1 ⊗ b` to `1 ⊗ x`.
 * `TensorProduct.liftBaseChange_id_assoc`: the associator followed by the action map
@@ -81,20 +79,6 @@ theorem map_map_includeLeft {R A B C D E : Type*} [CommSemiring R] [Semiring A] 
 end Algebra.TensorProduct
 
 namespace TensorProduct
-
-/-- The associator which is linear over an algebra `B` acting on the first factor is, as a function,
-the usual associator. The case `B = R` is Mathlib's
-`TensorProduct.AlgebraTensorModule.assoc_eq`. -/
-theorem AlgebraTensorModule.assoc_apply {R B M P Q : Type*} [CommSemiring R] [Semiring B]
-    [Algebra R B] [AddCommMonoid M] [Module R M] [Module B M] [IsScalarTower R B M]
-    [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q] (x : (M ⊗[R] P) ⊗[R] Q) :
-    AlgebraTensorModule.assoc R R B M P Q x = TensorProduct.assoc R M P Q x := by
-  induction x with
-  | tmul x q =>
-    induction x with
-    | tmul m p => simp
-    | add x y hx hy => rw [add_tmul, map_add, map_add, hx, hy]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 variable {R : Type*} (A : Type*) {B S M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
   [Semiring B] [Algebra R B] [CommSemiring S] [Algebra R S] [AddCommMonoid M] [Module R M]

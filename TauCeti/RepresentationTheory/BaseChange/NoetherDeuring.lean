@@ -48,7 +48,6 @@ finite over `K`.
 public section
 
 open Module TensorProduct
-open scoped MonoidAlgebra
 
 namespace Representation
 
@@ -73,9 +72,6 @@ private theorem nonempty_equiv_of_equiv_baseChange_of_finite [FiniteDimensional 
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, eV, eW,
         ← equivFinsuppOfBasisLeft_baseChange, LinearEquiv.symm_apply_apply]
       exact congrArg eW h
-  have : Module.Finite K ρ.asModule := inferInstanceAs (Module.Finite K V)
-  have : IsNoetherian K[G] ρ.asModule := isNoetherian_of_tower K inferInstance
-  have : IsArtinian K[G] ρ.asModule := isArtinian_of_tower K inferInstance
   exact ((Finsupp.linearEquivFunOnFinite ..).symm ≪≫ₗ (ρ.finsuppAsModuleEquiv _).symm ≪≫ₗ
     TauCeti.Representation.asModuleLinearEquivOfEquiv f ≪≫ₗ σ.finsuppAsModuleEquiv _ ≪≫ₗ
       Finsupp.linearEquivFunOnFinite ..).nonempty_linearEquiv_of_fun_linearEquiv.map
