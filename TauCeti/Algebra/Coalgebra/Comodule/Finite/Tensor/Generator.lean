@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.RightRigid
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FiniteType
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Tensor.Generator
+import TauCeti.Algebra.Coalgebra.Subcoalgebra.Finite
 
 /-!
 # Finite generation and tensor generators
