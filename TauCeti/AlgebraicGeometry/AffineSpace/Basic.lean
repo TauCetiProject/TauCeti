@@ -43,12 +43,16 @@ sections as polynomial variables, also after evaluation along an algebra map.
   `Spec R` for a variable type lifted into the scheme universe.
 * `AlgebraicGeometry.AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord`:
   the coordinate formula for the lifted spectrum comparison.
+* `AlgebraicGeometry.AffineSpace.comp_toSpecMvPolyIntEquiv_symm`: precomposition of the morphism
+  to the integral affine space given by a family of functions.
 * `AlgebraicGeometry.AffineSpace.homOfVector_appLE_coord`: the coordinate equation for
   `homOfVector` on restrictions to arbitrary opens.
 * `AlgebraicGeometry.AffineSpace.homOfVector_inj` and
   `AlgebraicGeometry.AffineSpace.specMap_comp_homOfVector`: a morphism `homOfVector f v` determines
   `f` and `v`, and `Spec.map ψ` acts on ring-valued points of affine space through `ψ` on the
   coordinates.
+* `AlgebraicGeometry.AffineSpace.infinite_rationalPoints`: affine space in a nonempty family of
+  coordinates over an infinite commutative ring `R` has infinitely many `R`-points over `Spec R`.
 * `AlgebraicGeometry.AffineSpace.homOfAlgebra`: the evaluation morphism
   `Spec (.of A) ⟶ 𝔸(n; Spec (.of R))` attached to a coordinate tuple `x : n → A`.
 * `AlgebraicGeometry.AffineSpace.isLocallyNoetherian`: affine space in finitely many coordinates
@@ -91,6 +95,16 @@ instance isSeparated_of_isOver {ι : Type u} {S Y : Scheme.{u}} [Y.Over S] (f : 
     infer_instance
   .of_comp f (Y ↘ S)
 
+/-- The morphism to the integral affine space given by functions `v` on `Y`, composed with
+`f : X ⟶ Y`, is the morphism given by the pullbacks of `v` along `f`. -/
+@[reassoc]
+lemma comp_toSpecMvPolyIntEquiv_symm {X Y : Scheme.{u}} {n : Type u} (f : X ⟶ Y)
+    (v : n → Γ(Y, ⊤)) :
+    f ≫ (toSpecMvPolyIntEquiv n).symm v = (toSpecMvPolyIntEquiv n).symm (f.appTop ∘ v) := by
+  refine (toSpecMvPolyIntEquiv n).injective (funext fun i ↦ ?_)
+  rw [toSpecMvPolyIntEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+    Function.comp_apply]
+
 /-- Restricting the coordinates before pulling them back along `homOfVector` gives the
 corresponding restricted entries of the coordinate family. -/
 @[simp]
@@ -114,6 +128,15 @@ lemma homOfVector_inj {X S : Scheme.{u}} {ι : Type u} {f g : X ⟶ S}
   · simpa using congr(($h).appTop (coord S i))
   · rintro ⟨rfl, rfl⟩
     rfl
+
+/-- Affine space in a nonempty family of coordinates over an infinite commutative ring `R` has
+infinitely many `R`-points over `Spec R`. For an infinite field these are its rational points. -/
+theorem infinite_rationalPoints (n : Type u) [Nonempty n] (R : Type u) [CommRing R] [Infinite R] :
+    Infinite {p : Spec (.of R) ⟶ 𝔸(n; Spec (.of R)) //
+      p ≫ 𝔸(n; Spec (.of R)) ↘ Spec (.of R) = 𝟙 _} :=
+  let e : R ≃+* Γ(Spec (.of R), ⊤) := (Scheme.ΓSpecIso (.of R)).symm.commRingCatIsoToRingEquiv
+  .of_injective (fun a : R ↦ ⟨homOfVector (𝟙 _) fun _ ↦ e a, homOfVector_over _ _⟩) fun _ _ hab ↦
+    e.injective (congrFun (homOfVector_inj.mp (congrArg Subtype.val hab)).2 (Classical.arbitrary n))
 
 /-- The image under `Spec.map ψ` of the ring-valued point of affine space over `t` with
 coordinates `c` is the point over `Spec.map ψ ≫ t` with coordinates `ψ ∘ c`. -/

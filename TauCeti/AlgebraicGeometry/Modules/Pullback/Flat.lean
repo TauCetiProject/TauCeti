@@ -63,16 +63,6 @@ universe u
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
-/-- The stalk maps of a morphism of schemes, viewed as a morphism of ringed spaces through
-`Scheme.Hom.toRingCatSheafHom`, are its stalk maps `Scheme.Hom.stalkMap`. -/
-@[simp]
-lemma Scheme.Hom.ringStalkMap_toRingCatSheafHom (x : X) :
-    TauCeti.SheafOfModules.ringStalkMap f.toRingCatSheafHom x = f.stalkMap x := by
-  refine TopCat.Presheaf.stalk_hom_ext _ fun U hx ↦ ?_
-  ext r
-  rw [CommRingCat.comp_apply, CommRingCat.comp_apply, TauCeti.SheafOfModules.ringStalkMap_germ]
-  exact (f.germ_stalkMap_apply U x hx r).symm
-
 namespace Scheme.Modules
 
 section Flat
@@ -80,13 +70,13 @@ section Flat
 variable [Flat f]
 
 /-- The stalk maps of a flat morphism of schemes, as a morphism of ringed spaces, are flat. -/
-private lemma flat_ringStalkMap (x : X) :
+lemma _root_.AlgebraicGeometry.Scheme.Hom.flat_ringStalkMap (x : X) :
     (TauCeti.SheafOfModules.ringStalkMap f.toRingCatSheafHom x).hom.Flat := by
   simpa using Flat.stalkMap f x
 
 /-- Pullback along a flat morphism of schemes preserves monomorphisms of sheaves of modules. -/
 instance preservesMonomorphisms_pullback_of_flat : (pullback f).PreservesMonomorphisms :=
-  TauCeti.SheafOfModules.preservesMonomorphisms_pullback_of_flat _ (flat_ringStalkMap f)
+  TauCeti.SheafOfModules.preservesMonomorphisms_pullback_of_flat _ f.flat_ringStalkMap
 
 /-- Direct image along a flat morphism preserves injective module sheaves. -/
 instance pushforwardPreservesInjectiveObjects : (pushforward f).PreservesInjectiveObjects :=
@@ -96,11 +86,11 @@ instance pushforwardPreservesInjectiveObjects : (pushforward f).PreservesInjecti
 /-- Pullback along a flat morphism of schemes preserves homology: it is an exact functor on
 sheaves of modules. -/
 instance preservesHomology_pullback_of_flat : (pullback f).PreservesHomology :=
-  TauCeti.SheafOfModules.preservesHomology_pullback_of_flat _ (flat_ringStalkMap f)
+  TauCeti.SheafOfModules.preservesHomology_pullback_of_flat _ f.flat_ringStalkMap
 
 /-- Pullback along a flat morphism of schemes preserves finite limits of sheaves of modules. -/
 instance preservesFiniteLimits_pullback_of_flat : PreservesFiniteLimits (pullback f) :=
-  TauCeti.SheafOfModules.preservesFiniteLimits_pullback_of_flat _ (flat_ringStalkMap f)
+  TauCeti.SheafOfModules.preservesFiniteLimits_pullback_of_flat _ f.flat_ringStalkMap
 
 end Flat
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.BesselPotential
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.InnerProduct.Integral
 
@@ -15,7 +16,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.InnerProduct.Integr
 Let `M` be a compact Riemannian manifold of dimension `n` without boundary, `W → M` a vector bundle
 and `∇` a smooth connection on `W`. The rough Laplacian `∇*∇`, built with the Levi-Civita
 connection, is a differential operator of order two, so it maps `H^r(W)` to `H^t(W)` for all real
-orders with `t + 2 ≤ r` (`CovariantDerivative.sobolevRoughLaplacian`).
+orders with `t + 2 ≤ r` (`CovariantDerivative.sobolevRoughLaplacian`). It is the composite
+`∇* ∘ ∇ : H^r(W) → H^s(T*M ⊗ W) → H^t(W)` of the connection and its formal adjoint on Sobolev
+spaces.
 
 If `W` carries a smooth fibre metric and `∇` is a metric connection, then for `n < 2 s` its energy
 form
@@ -34,6 +37,9 @@ vector of a positive semidefinite symmetric form lies in its kernel, `∇*∇ u 
   `t + 2 ≤ r`.
 
 ## Main results
+
+* `sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM_eq_sobolevRoughLaplacian`, in the
+  namespace `CovariantDerivative`: `∇* ∘ ∇ = ∇*∇` on Sobolev spaces.
 
 In the namespace `CovariantDerivative.IsMetricCompatible`:
 
@@ -124,6 +130,19 @@ theorem inclusion_sobolevRoughLaplacian (h : t + 2 ≤ r) (hqt : q ≤ t) (u : B
     B.inclusion hqt (cov.sobolevRoughLaplacian B h u) =
       cov.sobolevRoughLaplacian B (by linarith) u :=
   B.inclusion_sobolevDifferentialOperatorCLM B _ _ hqt u
+
+/-- **The rough Laplacian is `∇* ∘ ∇`** on Sobolev spaces: the composite
+`H^r(V) → H^s(T*M ⊗ V) → H^t(V)` of the connection and its formal adjoint, built with the
+Levi-Civita connection, is `CovariantDerivative.sobolevRoughLaplacian`. -/
+theorem sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM_eq_sobolevRoughLaplacian
+    (D : SquareChartPartition ι 𝓘(ℝ, E) ((E →L[ℝ] F) →L[ℝ] ℝ)
+      fun x : M ↦ (TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x) →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)
+    (h₁ : t + 1 ≤ s) (h₂ : s + 1 ≤ r) :
+    (cov.sobolevFormalAdjointCLM B D (leviCivitaConnection 𝓘(ℝ, E) M) h₁).comp
+        (cov.sobolevCovariantDerivativeCLM B D h₂) =
+      cov.sobolevRoughLaplacian B (by linarith) := by
+  rw [sobolevRoughLaplacian_def]
+  exact cov.sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM B D _ h₁ h₂
 
 end Operator
 

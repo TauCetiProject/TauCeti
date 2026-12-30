@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Module.Basic
 public import TauCeti.Analysis.QuantumMetric.ExtendedLipschitzSeminorm
 public import Mathlib.Topology.Semicontinuity.Basic
 import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
@@ -37,6 +38,8 @@ continuous functionals, so that it applies to any set of states.
   `|φ a - ψ a| ≤ L a * L.stateEDist φ ψ` for functionals agreeing at `e`.
 * `stateEDist_antitone`, `stateEDist_smul`: a larger seminorm gives a smaller distance, and
   rescaling `L` by `t` divides the distance by `t`.
+* `stateEDist_of_sub_eq_smul_sub`: the state distance depends only on the difference of the two
+  functionals, and is absolutely homogeneous in it.
 * `stateEDist_comap_le` and `stateEDist_comap`: pulling `L` back along a linear map does not
   increase the distance of the pulled-back functionals, and preserves it for surjective maps;
   `stateEDist_comapEquiv` is the case of a continuous linear equivalence.
@@ -206,6 +209,13 @@ theorem stateEDist_smul (t : ℝ≥0) (ht : t ≠ 0) (φ ψ : WeakDual ℝ E) :
     gcongr
     refine edist_apply_le_stateEDist ?_
     simpa [L.map_smul_eq_mul, ← mul_assoc, ENNReal.mul_inv_cancel, ht] using ha
+
+/-- The state distance depends only on the difference of the two functionals, and is absolutely
+homogeneous in it. -/
+theorem stateEDist_of_sub_eq_smul_sub {φ' ψ' : WeakDual ℝ E} {c : ℝ}
+    (h : φ - ψ = c • (φ' - ψ')) :
+    L.stateEDist φ ψ = ‖c‖ₑ * L.stateEDist φ' ψ' := by
+  simp only [stateEDist_def, WeakDual.edist_apply_of_sub_eq_smul_sub h, ENNReal.mul_iSup]
 
 variable [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] {f : F}
 

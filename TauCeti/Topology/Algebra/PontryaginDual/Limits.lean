@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.PontryaginDual
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Directed
+import TauCeti.Topology.Algebra.Group.Quotient.Limit
 
 /-!
-# Pontryagin duality for directed unions of open subgroups
+# Pontryagin duality for directed unions and projective limits
 
 If a group is the directed union of open subgroups, its dual identifies with the projective
 limit of the duals of those subgroups. The restriction map is a closed embedding, with range
@@ -16,6 +19,23 @@ exactly the compatible families of local characters. The compact-open topology a
 the inverse limit topology because every compact set lies in one member of the directed open
 cover. The proof works also for noncommutative groups, without any assumption of local
 compactness or Hausdorffness.
+
+Directed unions of open subgroups and projective limits by compact subgroups are dual to each other
+through annihilators.
+
+* If `G` is the directed union of open subgroups `H i`, their annihilators are compact subgroups
+  of the dual, directed downwards and with trivial intersection. So the dual is the projective limit
+  of its quotients by them
+  (`Subgroup.isClosedEmbedding_pi_mk_pontryaginAnnihilator_of_directed`).
+* If the `K i` are compact subgroups of a Hausdorff group `G`, directed downwards, their
+  annihilators are open subgroups of the dual, directed upwards, and their union is the annihilator
+  of the intersection of the `K i` (`Subgroup.pontryaginAnnihilator_iInf_of_directed`). If the
+  intersection is trivial, this is the whole dual (`Subgroup.iSup_pontryaginAnnihilator_eq_top`).
+  The reason is that the circle has no small subgroups, while the `K i` become arbitrarily close to
+  their intersection.
+
+Trivial intersection cannot be omitted for the union to be the whole dual: for the circle and the
+constant family `{1, -1}`, the annihilator is the group of even characters.
 -/
 
 public section
@@ -150,3 +170,58 @@ theorem isClosedEmbedding_restrictPi_of_directed (hdir : Directed (· ≤ ·) H)
       (continuous_apply j)) (continuous_apply i)
 
 end PontryaginDual
+
+namespace Subgroup
+
+variable {ι G : Type*} [Group G] [TopologicalSpace G] {H K : ι → Subgroup G} {i₀ : ι}
+
+/-- **The dual of a directed union of open subgroups is a projective limit by compact subgroups.**
+Let `G` be the directed union of open subgroups `H i`. Their annihilators are compact subgroups of
+the dual of `G`, directed downwards and with trivial intersection, so the dual is the projective
+limit of its quotients by them. -/
+theorem isClosedEmbedding_pi_mk_pontryaginAnnihilator_of_directed [SeparatelyContinuousMul G]
+    (hdir : Directed (· ≤ ·) H) (hopen : ∀ i, IsOpen (H i : Set G)) (hSup : ⨆ i, H i = ⊤) :
+    IsClosedEmbedding
+        (fun (χ : PontryaginDual G) i ↦ (χ : PontryaginDual G ⧸ (H i).pontryaginAnnihilator)) ∧
+      range (fun (χ : PontryaginDual G) i ↦
+          (χ : PontryaginDual G ⧸ (H i).pontryaginAnnihilator)) =
+        {ψ | ∀ i j (h : (H j).pontryaginAnnihilator ≤ (H i).pontryaginAnnihilator),
+          quotientMapOfLE h (ψ j) = ψ i} :=
+  QuotientGroup.isClosedEmbedding_pi_mk_of_directed
+    (.mono_comp _ (fun _ _ h ↦ pontryaginAnnihilator_anti h) hdir)
+    (fun i ↦ isCompact_pontryaginAnnihilator_of_isOpen (hopen i))
+    (iInf_pontryaginAnnihilator_eq_bot hSup)
+
+/-- **A character trivial on the intersection is trivial on some member of the family.** Let `K` be
+a family of closed subgroups, directed downwards and at least one of them compact. Then every
+character in the annihilator of the intersection lies in the annihilator of some `K i`. -/
+theorem exists_mem_pontryaginAnnihilator_of_directed (hdir : Directed (· ≥ ·) K)
+    (hclosed : ∀ i, IsClosed (K i : Set G)) (hcomp : IsCompact (K i₀ : Set G))
+    {χ : PontryaginDual G} (hχ : χ ∈ (⨅ i, K i).pontryaginAnnihilator) :
+    ∃ i, χ ∈ (K i).pontryaginAnnihilator := by
+  simp only [mem_pontryaginAnnihilator_iff_le_ker] at hχ ⊢
+  exact ContinuousMonoidHom.exists_le_ker_of_directed_of_hasNoSmallSubgroups (χ : G →ₜ* Circle)
+    Circle.hasNoSmallSubgroups hdir hclosed hcomp hχ
+
+/-- **The annihilator of a directed intersection.** Let `K` be a family of closed subgroups,
+directed downwards and at least one of them compact. Then the annihilator of their intersection is
+the supremum of their annihilators. See `Subgroup.pontryaginAnnihilator_iSup` for suprema. -/
+theorem pontryaginAnnihilator_iInf_of_directed (hdir : Directed (· ≥ ·) K)
+    (hclosed : ∀ i, IsClosed (K i : Set G)) (hcomp : IsCompact (K i₀ : Set G)) :
+    (⨅ i, K i).pontryaginAnnihilator = ⨆ i, (K i).pontryaginAnnihilator := by
+  refine le_antisymm (fun χ hχ ↦ ?_)
+    (iSup_le fun i ↦ pontryaginAnnihilator_anti (iInf_le K i))
+  obtain ⟨i, hi⟩ := exists_mem_pontryaginAnnihilator_of_directed hdir hclosed hcomp hχ
+  exact mem_iSup_of_mem i hi
+
+/-- **The dual of a projective limit by compact subgroups is a directed union.** Let `K` be a family
+of closed subgroups, directed downwards, with trivial intersection and at least one of them compact.
+Then the annihilators of the `K i` generate the dual of `G`. They are directed upwards, by
+`Subgroup.pontryaginAnnihilator_anti`, so the dual is their union; and they are open if the `K i`
+are compact, by `Subgroup.isOpen_pontryaginAnnihilator`. -/
+theorem iSup_pontryaginAnnihilator_eq_top (hdir : Directed (· ≥ ·) K)
+    (hclosed : ∀ i, IsClosed (K i : Set G)) (hcomp : IsCompact (K i₀ : Set G))
+    (hinf : ⨅ i, K i = ⊥) : ⨆ i, (K i).pontryaginAnnihilator = ⊤ := by
+  rw [← pontryaginAnnihilator_iInf_of_directed hdir hclosed hcomp, hinf, pontryaginAnnihilator_bot]
+
+end Subgroup

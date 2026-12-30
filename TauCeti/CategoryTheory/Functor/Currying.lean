@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.EqToHom
 public import Mathlib.CategoryTheory.Functor.Currying
+import Mathlib.CategoryTheory.Category.ULift
+import Mathlib.CategoryTheory.ComposableArrows.Basic
 
 /-!
 # Uncurrying and composition
@@ -15,6 +18,8 @@ restricted along a functor `J ⥤ B × C` whose first coordinate is constant at 
 restriction of `H.obj b` along the second coordinate
 (`CategoryTheory.Functor.const_obj_prod'_comp_uncurry_obj`). Uncurrying also commutes with
 postcomposition (`CategoryTheory.Functor.uncurryObjCompIso`), with identity components.
+Every natural transformation is the whiskering of the one given by an arrow of a category `W`, by a
+functor out of `W × C` (`CategoryTheory.NatTrans.exists_eq_whiskerRight_prod'`).
 `bifunctorCompIsoOfIsoId` transports any bifunctor through a functor isomorphic to the identity.
 The identity transport follows the whiskering construction in
 [Tau Ceti PR #47483](https://github.com/TauCetiProject/TauCeti/pull/47483).
@@ -77,3 +82,38 @@ lemma bifunctorCompIsoOfIsoId_inv_app_app (X Y : A) :
   simp [bifunctorCompIsoOfIsoId]
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.NatTrans
+
+universe v v₁ v₂ u u₁ u₂
+
+/-- Every transformation between functors out of `C` is obtained from the transformation given by an
+arrow of a category `W`, by a functor out of `W × C`. Such a `W` exists in any given universes. -/
+lemma exists_eq_whiskerRight_prod' {C : Type u₁} [Category.{v₁} C] {D : Type u₂}
+    [Category.{v₂} D] {F G : C ⥤ D} (η : F ⟶ G) :
+    ∃ (W : Type u) (_ : Category.{v} W) (w w' : W) (h : w ⟶ w') (H : W × C ⥤ D)
+      (hF : ((Functor.const C).obj w).prod' (𝟭 C) ⋙ H = F)
+      (hG : ((Functor.const C).obj w').prod' (𝟭 C) ⋙ H = G),
+      η = eqToHom hF.symm ≫
+        Functor.whiskerRight (NatTrans.prod' ((Functor.const C).map h) (𝟙 (𝟭 C))) H ≫
+          eqToHom hG := by
+  -- Take for `W` the ordered category `0 < 1`, lifted to the given universes.
+  let _ : Category (ULift.{u} (Fin 2)) := uliftCategory (Fin 2)
+  let R : ULiftHom.{v} (ULift.{u} (Fin 2)) ⥤ Fin 2 := ULiftHom.down ⋙ ULift.downFunctor
+  let H : ULiftHom.{v} (ULift.{u} (Fin 2)) × C ⥤ D :=
+    Functor.uncurry.obj (R ⋙ ComposableArrows.mk₁ η)
+  let w (i : Fin 2) : ULiftHom.{v} (ULift.{u} (Fin 2)) := ULiftHom.objUp ⟨i⟩
+  let h : w 0 ⟶ w 1 := ULiftHom.up.map (ULift.upFunctor.map (homOfLE (by simp)))
+  -- By definition `R ⋙ mk₁ η` sends `w 0` to `F` and `w 1` to `G`.
+  have hF : ((Functor.const C).obj (w 0)).prod' (𝟭 C) ⋙ H = F :=
+    Functor.const_obj_prod'_comp_uncurry_obj _ (w 0) (𝟭 C)
+  have hG : ((Functor.const C).obj (w 1)).prod' (𝟭 C) ⋙ H = G :=
+    Functor.const_obj_prod'_comp_uncurry_obj _ (w 1) (𝟭 C)
+  refine ⟨_, inferInstance, w 0, w 1, h, H, hF, hG, ?_⟩
+  ext c
+  rw [NatTrans.comp_app, eqToHom_app]
+  -- This `eqToHom` is the identity: `H` sends `(w 0, c)` to `F.obj c` by definition.
+  refine .trans ?_ (Category.id_comp _).symm
+  simp [H, R, h, w]
+
+end CategoryTheory.NatTrans

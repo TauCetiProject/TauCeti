@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
-
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
-
+import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -29,7 +29,13 @@ in terms of `Sheaf.H'`, so the comparison is what lets a covering of the whole s
 as characterized by `Limits.IsTerminal.freeYonedaSheafSectionsEquiv_inv_comp`. This makes the
 terminal-object comparison compatible with inverse image on sheaf cohomology.
 
+Over any ring, the constant regular module sheaf corepresents sections over a terminal object.
+It is the free module sheaf on that object.
+
 ## Main declarations
+
+* `CategoryTheory.Limits.IsTerminal.constantModuleCorepresentableBy`: the corepresentation.
+* `CategoryTheory.Limits.IsTerminal.freeModuleYonedaSheafIsoConstant`: the resulting isomorphism.
 
 * `TauCeti.CategoryTheory.extFunctorObjIsoFunctorH`: Mathlib's sheaf cohomology functor
   `Sheaf.functorH` as the functor `Extⁿ(ℤ, -)` out of the constant integral sheaf;
@@ -97,7 +103,63 @@ end TauCeti
 
 namespace CategoryTheory.Limits.IsTerminal
 
+section
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
+  (R : Type w) [Ring R] [HasWeakSheafify J (ModuleCat.{w} R)] {T : C}
+
+/-- The constant sheaf of the regular module corepresents sections over a terminal object. -/
+noncomputable def constantModuleCorepresentableBy (hT : IsTerminal T) :
+    ((sheafSections J (ModuleCat.{w} R)).obj (Opposite.op T) ⋙
+      forget (ModuleCat.{w} R)).CorepresentableBy
+        ((constantSheaf J (ModuleCat.{w} R)).obj (ModuleCat.of R R)) :=
+  ((constantSheafAdj J (ModuleCat.{w} R) hT).corepresentableBy _).ofIso
+    (Functor.isoWhiskerLeft _ (coyoneda.mapIso (Shrink.linearEquiv R R).toModuleIso.op ≪≫
+      ModuleCat.coyonedaObjIsoForget R))
+
+/-- A morphism from the constant regular module gives the image of one under its adjoint. -/
+-- No simp attribute: the simplifier normalizes the codomain of the equivalence first.
+lemma constantModuleCorepresentableBy_homEquiv (hT : IsTerminal T) {F : Sheaf J (ModuleCat.{w} R)}
+    (f : (constantSheaf J (ModuleCat.{w} R)).obj (ModuleCat.of R R) ⟶ F) :
+    (hT.constantModuleCorepresentableBy J R).homEquiv f =
+      ((constantSheafAdj J (ModuleCat.{w} R) hT).homEquiv _ _ f).hom (1 : R) := by
+  rw [constantModuleCorepresentableBy, Functor.CorepresentableBy.ofIso_homEquiv_apply]
+  let q := (constantSheafAdj J (ModuleCat.{w} R) hT).homEquiv _ _ f
+  -- The coyoneda map precomposes the adjoint with the shrink isomorphism.
+  refine (ModuleCat.coyonedaObjIsoForget_hom_app R _
+    ((Shrink.linearEquiv R R).toModuleIso.hom ≫ q)).trans ?_
+  simp [q]
+
+end
+
 open TauCeti.CategoryTheory
+
+section
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
+  (R : Type v) [Ring R] [HasWeakSheafify J (ModuleCat.{v} R)] {T : C}
+
+/-- The free module sheaf on a terminal object is the constant regular module sheaf. -/
+noncomputable def freeModuleYonedaSheafIsoConstant (hT : IsTerminal T) :
+    (freeModuleYonedaSheafFunctor J R).obj T ≅
+      (constantSheaf J (ModuleCat.{v} R)).obj (ModuleCat.of R R) :=
+  (freeModuleYonedaSheafCorepresentableBy J R T).uniqueUpToIso
+    (hT.constantModuleCorepresentableBy J R)
+
+/-- Under the terminal comparison, the global section is the adjoint evaluated at one. -/
+-- No simp attribute: the simplifier first evaluates composites by naturality.
+lemma freeModuleYonedaSheafSectionsEquivOfRing_freeModuleYonedaSheafIsoConstant_hom_comp
+    (hT : IsTerminal T)
+    {F : Sheaf J (ModuleCat.{v} R)}
+    (g : (constantSheaf J (ModuleCat.{v} R)).obj (ModuleCat.of R R) ⟶ F) :
+    freeModuleYonedaSheafSectionsEquivOfRing J R T F
+      ((hT.freeModuleYonedaSheafIsoConstant J R).hom ≫ g) =
+      ((constantSheafAdj J (ModuleCat.{v} R) hT).homEquiv _ _ g).hom (1 : R) := by
+  rw [← freeModuleYonedaSheafCorepresentableBy_homEquiv, ← constantModuleCorepresentableBy_homEquiv]
+  exact (freeModuleYonedaSheafCorepresentableBy J R T).homEquiv_uniqueUpToIso_hom_comp
+    (hT.constantModuleCorepresentableBy J R) g
+
+end
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   [HasSheafify J AddCommGrpCat.{v}]

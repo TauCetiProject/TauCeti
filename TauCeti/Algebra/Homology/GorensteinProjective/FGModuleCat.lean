@@ -19,14 +19,12 @@ of the abelian category `FGModuleCat A` (`FGModuleCat.isGorensteinProjective_iff
 that objectwise identification to an exact equivalence of Frobenius categories
 `GorensteinProjectiveModuleCat A ≌ CategoryTheory.GorensteinProjective (FGModuleCat A)`.
 
-Since both directions preserve conflations, they preserve projective-injective objects and induce
-a triangulated equivalence between the two projective stable categories for Happel's
-triangulations (`GorensteinProjectiveModuleCat.stableEquivalenceFGModuleCat`). Composing with
-Chen's fully faithful triangle functor
-`CategoryTheory.GorensteinProjective.toSingularityCategory (FGModuleCat A)` yields a fully
-faithful triangle functor
-`GorensteinProjectiveModuleCat.toSingularityCategory A` from the stable category of finitely
-generated Gorenstein-projective `A`-modules to the singularity category
+Since both directions preserve conflations, they preserve projective-injective objects and induce a
+triangulated equivalence between the two projective stable categories for their triangulations
+(`GorensteinProjectiveModuleCat.stableEquivalenceFGModuleCat`). Composing with Chen's fully faithful
+triangle functor `CategoryTheory.GorensteinProjective.toSingularityCategory (FGModuleCat A)` yields
+a fully faithful triangle functor `GorensteinProjectiveModuleCat.toSingularityCategory A` from the
+stable category of finitely generated Gorenstein-projective `A`-modules to the singularity category
 `SingularityCategory (FGModuleCat A)`.
 
 ## Main definitions
@@ -337,7 +335,7 @@ def stableEquivalenceFGModuleCatInverseCommShift :
     stableConflationExact_toFGModuleCat stableConflationExact_ofFGModuleCat
     exactStructure_isFrobenius CategoryTheory.GorensteinProjective.exactStructure_isFrobenius
 
-/-- **The stable comparison equivalence is triangulated** for Happel's triangulations on
+/-- **The stable comparison equivalence is triangulated** for the triangulations on
 `GorensteinProjectiveModuleCat A` and `CategoryTheory.GorensteinProjective (FGModuleCat A)`. -/
 theorem stableEquivalenceFGModuleCat_isTriangulated :
     letI := (exactStructure_isFrobenius.{v, u} (A := A)).stableHasShift
@@ -453,7 +451,7 @@ def toSingularityCategoryCommShift :
   unfold toSingularityCategory
   infer_instance
 
-/-- **Chen's functor on `GorensteinProjectiveModuleCat` is a triangle functor** for Happel's
+/-- **Chen's functor on `GorensteinProjectiveModuleCat` is a triangle functor** for the
 triangulation of the stable category and the Verdier-quotient triangulation of the singularity
 category. -/
 theorem toSingularityCategory_isTriangulated :

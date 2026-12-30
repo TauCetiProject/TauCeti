@@ -10,7 +10,6 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Configuration
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.RadialContraction
 
 /-!
@@ -61,13 +60,9 @@ theorem exists_isLocalDiffeomorph_subset_image_ball_of_isPreconnected {n : ℕ�
   have : IsManifold 𝓘(ℝ, E) m M := .of_le (le_self_add.trans hmn)
   -- An embedding `ψ` of the model space in `U`, sending `0` to some point of `U`.
   obtain ⟨x₀, hx₀⟩ := hU₀
-  obtain ⟨W, -, Θ, hWU, -⟩ := exists_diffeomorph_modelSpace (I := 𝓘(ℝ, E)) (n := m)
-    (mod_cast le_top) x₀ (hU.mem_nhds hx₀)
-  let ψ : E → M := Subtype.val ∘ Θ.symm
-  have hψ : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) m ψ :=
-    fun z ↦ (Θ.symm.isLocalDiffeomorph z).comp (hg := isLocalDiffeomorph_subtype_val _)
-  have hψi : Injective ψ := Subtype.val_injective.comp Θ.symm.injective
-  have hψU (z : E) : ψ z ∈ U := hWU (Θ.symm z).property
+  obtain ⟨ψ, hψ, hψi, hψr, -⟩ := exists_isLocalDiffeomorph_injective_apply_zero_eq
+    (I := 𝓘(ℝ, E)) (n := m) (F := E) (mod_cast le_top) rfl x₀ (hU.mem_nhds hx₀)
+  have hψU (z : E) : ψ z ∈ U := hψr (mem_range_self z)
   -- Distinct points `τ x` of the open unit ball for the points `x` of `S`.
   have : Finite S := hS.to_subtype
   have : Infinite (ball (0 : E) 1) := (infinite_of_mem_nhds 0 (ball_mem_nhds 0 one_pos)).to_subtype

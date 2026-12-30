@@ -136,7 +136,7 @@ theorem denseRange_normalizedTraceToLevelKerToCompletion (n : ℕ) :
     DenseRange (normalizedTraceToLevelKerToCompletion p n) :=
   (K n).denseRange_normalizedTraceKerToCompletion F
     ⟨_, fun x ↦ norm_normalizedTrace_le_of_mem_cyclotomicTower p n x.property⟩
-    (fun _ hx ↦ (mem_cyclotomicTower_iff_exists_mem p Ω).mpr ⟨n, hx⟩)
+    (le_cyclotomicTower p Ω n)
 
 /-- The completed restriction of a `ℚ_p`-automorphism of `Ω` fixing the root at
 level `n` preserves the completed normalized trace to that level. -/
