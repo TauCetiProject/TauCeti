@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 
+import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
+
 /-!
 # The extension of a monoidal functor along a functor with a representing point
 
@@ -417,6 +419,58 @@ theorem extend_whiskerRight [BraidedCategory A] [F.LaxMonoidal] (hd : K.IsCentra
   have h := hd.tensorPoint_map_whiskerRight (hr.lift a) Z
   rw [hr.tensorPoint_map_lift] at h
   rw [← h, δ_μ_assoc, extend_tensorPoint_map, hc.tensorPoint_map_whiskerRight, extend_def]
+
+/-- For central points, extension preserves the tensor product of two morphisms. -/
+@[reassoc]
+theorem extend_tensorHom [BraidedCategory A] [F.LaxMonoidal]
+    (hd : K.IsCentralPoint e Δ d) (hc : F.IsCentralPoint e Δ c) {W Z : A}
+    (a : K.obj V ⟶ K.obj U) (b : K.obj W ⟶ K.obj Z) :
+    μ F V W ≫ hr.extend F c (δ K V W ≫ (a ⊗ₘ b) ≫ μ K U Z) =
+      (hr.extend F c a ⊗ₘ hr.extend F c b) ≫ μ F U Z := by
+  have he : δ K V W ≫ (a ⊗ₘ b) ≫ μ K U Z =
+      (δ K V W ≫ a ▷ _ ≫ μ K U W) ≫ (δ K U W ≫ _ ◁ b ≫ μ K U Z) := by
+    simp only [tensorHom_def, Category.assoc, μ_δ_assoc]
+  rw [he, hr.extend_comp hd.toIsGroupLikePoint hc.toIsGroupLikePoint, ← Category.assoc,
+    hr.extend_whiskerRight hd hc]
+  rw [Category.assoc, hr.extend_whiskerLeft, tensorHom_def, Category.assoc]
+
+/-- For group-like points, extension preserves tensor products of maps from the unit. -/
+theorem extend_fromUnit_tensor [F.LaxMonoidal]
+    (hd : K.IsGroupLikePoint e Δ d) (hc : F.IsGroupLikePoint e Δ c) {W : A}
+    (a : 𝟙_ _ ⟶ K.obj V) (b : 𝟙_ _ ⟶ K.obj W) :
+    ε F ≫ hr.extend F c (η K ≫ (λ_ _).inv ≫ (a ⊗ₘ b) ≫ μ K V W) =
+      (λ_ _).inv ≫ ((ε F ≫ hr.extend F c (η K ≫ a)) ⊗ₘ
+        (ε F ≫ hr.extend F c (η K ≫ b))) ≫ μ F V W := by
+  have he : η K ≫ (λ_ _).inv ≫ (a ⊗ₘ b) ≫ μ K V W =
+      (η K ≫ a) ≫ K.map (ρ_ V).inv ≫ (δ K V _ ≫ K.obj V ◁ (η K ≫ b) ≫ μ K V W) := by
+    rw [← tensorPoint_eq K V b, tensorPoint_def, unitors_inv_equal,
+      rightUnitor_inv_comp_tensorHom_assoc, Category.assoc]
+  rw [he, hr.extend_comp hd hc, hr.extend_comp hd hc, hr.extend_map hd hc]
+  rw [← right_unitality_inv, Category.assoc, Category.assoc, hr.extend_whiskerLeft]
+  rw [unitors_inv_equal, rightUnitor_inv_comp_tensorHom_assoc]
+  simp only [Category.assoc, MonoidalCategory.whiskerLeft_comp]
+
+/-- For group-like points and monoidal functors, extension preserves tensor products of maps
+to the unit. -/
+theorem extend_toUnit_tensor [F.Monoidal]
+    (hd : K.IsGroupLikePoint e Δ d) (hc : F.IsGroupLikePoint e Δ c) {W : A}
+    (a : K.obj V ⟶ 𝟙_ _) (b : K.obj W ⟶ 𝟙_ _) :
+    hr.extend F c (δ K V W ≫ (a ⊗ₘ b) ≫ (λ_ _).hom ≫ ε K) ≫ η F =
+      δ F V W ≫ ((hr.extend F c (a ≫ ε K) ≫ η F) ⊗ₘ
+        (hr.extend F c (b ≫ ε K) ≫ η F)) ≫ (λ_ _).hom := by
+  have he : δ K V W ≫ (a ⊗ₘ b) ≫ (λ_ _).hom ≫ ε K =
+      (δ K V W ≫ K.obj V ◁ (b ≫ ε K) ≫ μ K V _) ≫ K.map (ρ_ V).hom ≫ (a ≫ ε K) := by
+    rw [← right_unitality_hom, tensorHom_def', unitors_equal, Category.assoc (_ ◁ _),
+      rightUnitor_naturality_assoc]
+    simp only [Category.assoc, μ_δ_assoc, MonoidalCategory.whiskerLeft_comp,
+      whiskerLeft_ε_η_assoc]
+  rw [he, hr.extend_comp hd hc, hr.extend_comp hd hc, hr.extend_map hd hc]
+  rw [← right_unitality_hom, tensorHom_def', unitors_equal, Category.assoc (_ ◁ _),
+    rightUnitor_naturality]
+  rw [← cancel_epi (μ F V W), μ_δ_assoc]
+  simp only [Category.assoc]
+  rw [← Category.assoc, hr.extend_whiskerLeft, Category.assoc, μ_δ_assoc,
+    MonoidalCategory.whiskerLeft_comp, Category.assoc]
 
 end Strong
 
