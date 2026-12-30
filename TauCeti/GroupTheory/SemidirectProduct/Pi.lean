@@ -91,12 +91,12 @@ theorem coe_piEquiv_apply (x : (∀ i, N i) ⋊[MonoidHom.piMulAut φ] G) :
   (rfl)
 
 @[simp]
-theorem piEquiv_symm_apply_left (y : piFiberProduct φ) (i : ι) :
+theorem piEquiv_symm_left (y : piFiberProduct φ) (i : ι) :
     ((piEquiv φ).symm y).left i = (y.val.1 i).left :=
   (rfl)
 
 @[simp]
-theorem piEquiv_symm_apply_right (y : piFiberProduct φ) : ((piEquiv φ).symm y).right = y.val.2 :=
+theorem piEquiv_symm_right (y : piFiberProduct φ) : ((piEquiv φ).symm y).right = y.val.2 :=
   (rfl)
 
 @[simp]
@@ -108,7 +108,7 @@ theorem piProj_piEquiv_symm (y : piFiberProduct φ) (i : ι) :
 variable {φ}
 
 /-- An element of `(∀ i, N i) ⋊ G` is determined by its projections to the groups `N i ⋊ G` and to
-`G`. For a nonempty family the projections to the groups `N i ⋊ G` suffice. -/
+`G`. The hypothesis on the projections to `G` adds something only if the family is empty. -/
 theorem pi_ext {x y : (∀ i, N i) ⋊[MonoidHom.piMulAut φ] G} (h : ∀ i, piProj φ i x = piProj φ i y)
     (hr : x.right = y.right) : x = y :=
   (piEquiv φ).injective <| Subtype.ext <| by simp [h, hr]
@@ -127,11 +127,11 @@ section
 variable (p : Γ →* G) (f : ∀ i, Γ →* N i ⋊[φ i] G) (hf : ∀ i, rightHom.comp (f i) = p)
 
 @[simp]
-theorem piLift_apply_left (γ : Γ) (i : ι) : (piLift p f hf γ).left i = (f i γ).left :=
+theorem piLift_left (γ : Γ) (i : ι) : (piLift p f hf γ).left i = (f i γ).left :=
   (rfl)
 
 @[simp]
-theorem piLift_apply_right (γ : Γ) : (piLift p f hf γ).right = p γ :=
+theorem piLift_right (γ : Γ) : (piLift p f hf γ).right = p γ :=
   (rfl)
 
 @[simp]

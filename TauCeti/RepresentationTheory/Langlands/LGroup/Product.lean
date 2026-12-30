@@ -24,10 +24,9 @@ the usual description of the L-group of a product of reductive groups. For two g
 The fibre product has the usual consequences: a homomorphism to the L-group of the product is a
 family of homomorphisms to the L-groups of the factors over the same homomorphism to `W`. If `K` is
 a topological semiring, it is continuous exactly when these homomorphisms, including the one to `W`,
-are; for a nonempty family the one to `W` need not be checked. Let `k` be a field, let `K` be a
-perfect field and let `W` act on every factor through a finite quotient. Then an element whose
-`W`-coordinate acts on the factors by automorphisms of orders nonzero in `K` is semisimple exactly
-when its images in the L-groups of the factors are.
+are. Let `k` be a field, let `K` be a perfect field and let `W` act on every factor through a finite
+quotient. Then an element whose `W`-coordinate acts on the factors by automorphisms of orders
+nonzero in `K` is semisimple exactly when its images in the L-groups of the factors are.
 
 ## Main definitions
 
@@ -207,8 +206,8 @@ theorem piEquiv_symm_right (y : piFiberProduct fun i ↦ pointsAction (σ i) K) 
 variable {σ K}
 
 /-- An element of the L-group of a product is determined by its projections to the L-groups of the
-factors and to `W`. For a nonempty product the projections to the L-groups of the factors
-suffice. -/
+factors and to `W`. The hypothesis on the projections to `W` adds something only if the product is
+empty. -/
 theorem pi_ext {x y : LGroup (piAction.{u, u} σ) K} (h : ∀ i, piProj σ K i x = piProj σ K i y)
     (hr : x.right = y.right) : x = y :=
   (piPointsEquiv σ K).injective <| SemidirectProduct.pi_ext
@@ -235,7 +234,7 @@ theorem piProj_piLift (i : ι) (γ : Γ) : piProj σ K i (piLift p f hf γ) = f 
 
 @[simp]
 theorem piLift_right (γ : Γ) : (piLift p f hf γ).right = p γ := by
-  rw [← piPointsEquiv_right, piPointsEquiv_piLift, piLift_apply_right]
+  rw [← piPointsEquiv_right, piPointsEquiv_piLift, SemidirectProduct.piLift_right]
 
 @[simp]
 theorem piProj_comp_piLift (i : ι) : (piProj σ K i).comp (piLift p f hf) = f i :=
@@ -283,8 +282,8 @@ theorem continuous_piIncl (i : ι) : Continuous (piIncl σ K i) :=
 variable [IsTopologicalSemiring K]
 
 /-- A map to the L-group of a product is continuous exactly when its projections to the L-groups of
-the factors and to `W` are. For a nonempty product the projections to the L-groups of the factors
-suffice. -/
+the factors and to `W` are. The condition on the projection to `W` adds something only if the
+product is empty. -/
 theorem continuous_iff_forall_piProj {X : Type*} [TopologicalSpace X]
     {f : X → LGroup (piAction.{u, u} σ) K} :
     Continuous f ↔ (∀ i, Continuous fun x ↦ piProj σ K i (f x)) ∧
@@ -334,8 +333,8 @@ variable {k K : Type u} [Field k] [Field K] [Algebra k K] [PerfectField K] {ι :
   [∀ i, Finite (σ i).range]
 
 /-- **Semisimplicity in the L-group of a product** is tested on the projections to the L-groups of
-the factors. The orders of the automorphisms by which `w` acts on the factors are assumed to be
-nonzero in `K`, which is automatic in characteristic zero. -/
+the factors. The orders of the automorphisms by which the `W`-coordinate `x.right` acts on the
+factors are assumed to be nonzero in `K`, which is automatic in characteristic zero. -/
 theorem isSemisimple_iff_forall_piProj {x : LGroup (piAction.{u, u} σ) K}
     (hx : ∀ i, (orderOf (σ i x.right) : K) ≠ 0) :
     IsSemisimple x ↔ ∀ i, IsSemisimple (piProj σ K i x) := by

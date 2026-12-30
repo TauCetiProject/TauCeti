@@ -52,9 +52,8 @@ theorem iteratedTensorProduct_algHom_ext {A : Type v} [CommRing A] [Algebra R A]
     (h : ∀ i x, f ((includeFactor R H i).hom x) = g ((includeFactor R H i).hom x)) : f = g := by
   refine toConv_injective
     ((iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) H).injective (funext fun i ↦ ?_))
-  rw [iteratedTensorProductPointsMulEquiv_apply, iteratedTensorProductPointsMulEquiv_apply,
-    ← TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map,
-    ← TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map]
+  rw [iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain,
+    iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain]
   refine WithConv.ext (AlgHom.ext fun x ↦ ?_)
   rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply]
   exact h i x
@@ -109,8 +108,7 @@ theorem iteratedTensorProductPointsMulEquiv_mapDomain_projectFactor [DecidableEq
     iteratedTensorProductPointsMulEquiv R A H (BialgHom.mapDomain (projectFactor R H i).hom g) =
       Pi.mulSingle i g := by
   funext j
-  rw [iteratedTensorProductPointsMulEquiv_apply,
-    ← TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map]
+  rw [iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain]
   refine WithConv.ext (AlgHom.ext fun x ↦ ?_)
   rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply]
   by_cases h : j = i

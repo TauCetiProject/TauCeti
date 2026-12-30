@@ -422,8 +422,7 @@ theorem iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductDesc
     iteratedTensorProductPointsMulEquiv R A H
         (BialgHom.mapDomain (iteratedTensorProductDesc R H f).hom p) i =
       BialgHom.mapDomain (f i).hom p := by
-  rw [iteratedTensorProductPointsMulEquiv_apply,
-    ← TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map,
+  rw [iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain,
     ← includeFactor_iteratedTensorProductDesc R H f i, _root_.CommHopfAlgCat.hom_comp,
     BialgHom.mapDomain_comp, MonoidHom.comp_apply]
 
