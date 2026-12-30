@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Kummer.Cyclic
-public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.CyclicClass
+public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.SymbolAlgebra
 import TauCeti.RingTheory.Norm.Complex
 import TauCeti.RingTheory.Norm.Equiv
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
 # Cup products of Kummer classes and norms
@@ -23,8 +21,8 @@ along `kummerCupPairing ζ` lies in `H²(G_K, μₙ)`, which injects into the Br
 Let `L = K(s)` with `sⁿ = b`. The image of `(a) ∪ (b)` in `Br K` is minus the class of the cyclic
 `K`-algebra `(L/K, g, a)`, where `g` is the generator of `Gal(L/K)` with
 `g s = ζ ^ (n / [L : K]) s`. This algebra is split exactly when `a` is a norm from `L`
-(`kummerBrauerClass_eq_zero_iff_mem_normGroup`). So the cup product `(a) ∪ (b)`, and with it the
-local symbol `(a, b)`, vanishes exactly when `a` is a norm from `K(ⁿ√b)`
+(`IsPrimitiveRoot.kummerBrauerClass_eq_zero_iff_mem_normGroup`). So the cup product `(a) ∪ (b)`,
+and with it the local symbol `(a, b)`, vanishes exactly when `a` is a norm from `K(ⁿ√b)`
 (`cup_kummerClass_eq_zero_iff_mem_normGroup`, `localSymbol_eq_zero_iff_mem_normGroup`). Nothing here
 uses local class field theory, and `K` need not be a local field. For a field isomorphic to `ℝ`,
 such as the completion of a field at a real place, `K(√b)` is `ℂ` when `b < 0`, whose norms are the
@@ -73,7 +71,7 @@ theorem cup_kummerClass_eq_zero_iff_mem_normGroup (a b : Kˣ) {s : L}
     (kummerCupPairing ζ hζ).cup 1 1 (kummerClass K hn a) (kummerClass K hn b) = 0 ↔
       a ∈ normGroup K L := by
   rw [← map_eq_zero_iff _ (h2MuToBr_injective n K hn), ← kummerBrauerClass_def ζ hζ,
-    kummerBrauerClass_eq_zero_iff_mem_normGroup hζ a b hs hgen]
+    hζ.kummerBrauerClass_eq_zero_iff_mem_normGroup a b hs hgen]
 
 /-- **The symbol–norm criterion.** Let `ζ ∈ K` be a primitive `n`-th root of unity, with `n`
 invertible in `K`, and let `L = K(s)` with `sⁿ = b`. Then the local symbol `(a, b)` along
@@ -106,9 +104,6 @@ theorem cup_kummerClass_eq_zero_iff_of_ringEquiv_real (a b : Kˣ) (e : K ≃+* �
     let : Algebra K ℂ := (Complex.ofRealHom.comp (e : K →+* ℝ)).toAlgebra
     have he : (algebraMap ℝ ℂ).comp (e : K →+* ℝ) =
         ((RingEquiv.refl ℂ : ℂ ≃+* ℂ) : ℂ →+* ℂ).comp (algebraMap K ℂ) := rfl
-    have : Module.Finite K ℂ := .of_equiv_equiv e.symm (RingEquiv.refl ℂ) <| by
-      ext x
-      simp [RingHom.algebraMap_toAlgebra]
     have hr : √(-e b) ≠ 0 := (Real.sqrt_pos.2 (neg_pos.2 hb')).ne'
     set s : ℂ := √(-e b) * Complex.I
     have hs : s ^ 2 = algebraMap K ℂ b := by

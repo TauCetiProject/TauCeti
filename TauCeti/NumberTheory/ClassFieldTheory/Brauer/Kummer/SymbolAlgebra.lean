@@ -29,7 +29,7 @@ by an automorphism `g` with `g α = ζ ^ (n / d) α`. Let `z` be the cyclic cocy
 `TauCeti.TwoCocycle.cyclic` of `b` at `g`, with the carry values `z(gⁱ, gʲ) = b` if `i + j ≥ d`,
 and `1` otherwise, for `0 ≤ i, j < d`. On the algebra side, `(a, b)_ζ` is a matrix algebra over the
 crossed product of `z`, classically the cyclic algebra `(E/K, g, b)`, so the two have the same
-Brauer class (`TauCeti.SymbolAlgebra.brauerClass_eq_crossedProductClass_cyclic`). Its image in
+Brauer class (`IsPrimitiveRoot.brauerClass_eq_crossedProductClass_cyclic`). Its image in
 `Br K` is the class of the inflation of `z` to `G_K`
 (`TauCeti.brauerExplicitH2Equiv_crossedProductClass`), which has the carry values of `b` along
 restriction to `E` (`TauCeti.TwoCocycle.inflateZ2_apply_of_carry`). On the cohomology side,
@@ -38,15 +38,15 @@ inflation, by an explicit coboundary in continuous cohomology, and `β_ζ` is an
 (`kummerBrauerClass_antisymm`).
 
 Since `(b, a)_ζ` is split exactly when `a` is a norm from `K(ⁿ√b)`
-(`TauCeti.SymbolAlgebra.brauerClass_eq_one_iff_mem_normGroup`), so is the vanishing of `β_ζ(a, b)`
-(`kummerBrauerClass_eq_zero_iff_mem_normGroup`).
+(`IsPrimitiveRoot.brauerClass_eq_one_iff_mem_normGroup`), so is the vanishing of `β_ζ(a, b)`
+(`IsPrimitiveRoot.kummerBrauerClass_eq_zero_iff_mem_normGroup`).
 
 ## Main results
 
 * `TauCeti.ClassFieldTheory.brauerGroupEquivBr_brauerClass`: the class of `(a, b)_ζ` is
   `β_ζ(a, b)`.
-* `TauCeti.ClassFieldTheory.kummerBrauerClass_eq_zero_iff_mem_normGroup`: `β_ζ(a, b) = 0` exactly
-  when `a` is a norm from `K(ⁿ√b)`.
+* `IsPrimitiveRoot.kummerBrauerClass_eq_zero_iff_mem_normGroup`: `β_ζ(a, b) = 0` exactly when
+  `a` is a norm from `K(ⁿ√b)`.
 
 ## References
 
@@ -96,19 +96,19 @@ theorem brauerGroupEquivBr_brauerClass {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPr
   rw [kummerBrauerClass_antisymm, kummerBrauerClass_eq_neg_unitsRepH2Equiv hζ b a hroot hdvd hgs
     E.val _ fun σ τ p q hp hq hpσ hqτ ↦ TwoCocycle.inflateZ2_apply_of_carry E hz hp hq
       (by rwa [restrictNormalHom_val] at hpσ) (by rwa [restrictNormalHom_val] at hqτ), neg_neg]
-  rw [SymbolAlgebra.brauerClass_eq_crossedProductClass_cyclic hζ a.ne_zero hroot hgen hg hgs,
+  rw [hζ.brauerClass_eq_crossedProductClass_cyclic a.ne_zero hroot hgen hg hgs,
     brauerGroupEquivBr_apply, brauerExplicitH2Equiv_crossedProductClass, TwoCocycle.inflateH2_def]
 
 /-- **The norm criterion for the Brauer class of a cup product.** Let `ζ ∈ K` be a primitive `n`-th
 root of unity, and let `L = K(s)` with `sⁿ = b`. The image `kummerBrauerClass ζ hζ a b` in `Br K` of
 the cup product `(a) ∪ (b)` of Kummer classes vanishes exactly when `a` is a norm from `L`.
 The fields `K` and `L` may lie in different universes. -/
-theorem kummerBrauerClass_eq_zero_iff_mem_normGroup {n : ℕ} [NeZero n] {ζ : K}
-    (hζ : IsPrimitiveRoot ζ n) (a b : Kˣ) {L : Type*} [Field L] [Algebra K L] {s : L}
+theorem _root_.IsPrimitiveRoot.kummerBrauerClass_eq_zero_iff_mem_normGroup {n : ℕ} [NeZero n]
+    {ζ : K} (hζ : IsPrimitiveRoot ζ n) (a b : Kˣ) {L : Type*} [Field L] [Algebra K L] {s : L}
     (hs : s ^ n = algebraMap K L b) (hgen : K⟮s⟯ = ⊤) :
     kummerBrauerClass ζ hζ a b = 0 ↔ a ∈ normGroup K L := by
   rw [kummerBrauerClass_antisymm, neg_eq_zero, ← brauerGroupEquivBr_brauerClass,
     EmbeddingLike.map_eq_zero_iff, ofMul_eq_zero,
-    SymbolAlgebra.brauerClass_eq_one_iff_mem_normGroup hζ b.ne_zero hs hgen]
+    hζ.brauerClass_eq_one_iff_mem_normGroup b.ne_zero hs hgen]
 
 end TauCeti.ClassFieldTheory

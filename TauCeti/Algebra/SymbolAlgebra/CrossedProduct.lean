@@ -11,7 +11,6 @@ public import TauCeti.Algebra.SymbolAlgebra.CentralSimple
 import TauCeti.Algebra.CrossedProduct.Cyclic.Norm
 import TauCeti.Algebra.SymbolAlgebra.MatrixCorner
 import TauCeti.Algebra.SymbolAlgebra.Split
-import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.RingTheory.Norm.Equiv
 
@@ -62,9 +61,9 @@ exactly when `b` is a norm from `L = K(ⁿ√a)`. This last statement does not m
 * `TauCeti.SymbolAlgebra.bijective_toCrossedProduct`: the map is bijective.
 * `TauCeti.SymbolAlgebra.brauerClass_eq_crossedProductClass`: the Brauer class of `(c, b)_ζ` is
   the class of the crossed product of the carry cocycle of `b` at `g`.
-* `TauCeti.SymbolAlgebra.brauerClass_eq_crossedProductClass_cyclic`: the Brauer class of `(a, b)_ζ`
-  is the class of the cyclic cocycle of `b`, for `L = K(ⁿ√a)` of any degree.
-* `TauCeti.SymbolAlgebra.brauerClass_eq_one_iff_mem_normGroup`: `(a, b)_ζ` is split exactly when
+* `IsPrimitiveRoot.brauerClass_eq_crossedProductClass_cyclic`: the Brauer class of `(a, b)_ζ` is
+  the class of the cyclic cocycle of `b`, for `L = K(ⁿ√a)` of any degree.
+* `IsPrimitiveRoot.brauerClass_eq_one_iff_mem_normGroup`: `(a, b)_ζ` is split exactly when
   `b` is a norm from `K(ⁿ√a)`.
 
 ## References
@@ -187,7 +186,11 @@ theorem brauerClass_eq_crossedProductClass {K L : Type u} [Field K] [Field L] [A
     (B := CSA.of K (CrossedProduct z))
     (algEquivCrossedProduct hs hgs (basis_pow_eq_algebraMap hz hd hgd) hζ hc hL)
 
-section Radical
+end TauCeti.SymbolAlgebra
+
+namespace IsPrimitiveRoot
+
+open TauCeti TauCeti.SymbolAlgebra
 
 variable {K L : Type u} [Field K] [Field L] [Algebra K L] {n : ℕ} [NeZero n] {ζ a : K} {b : Kˣ}
   {s : L} (hζ : IsPrimitiveRoot ζ n) (ha : a ≠ 0)
@@ -235,9 +238,7 @@ theorem brauerClass_eq_one_iff_mem_normGroup {L : Type v} [Field L] [Algebra K L
   have := Polynomial.IsSplittingField.finiteDimensional M (.X ^ n - .C a)
   have := isGalois_of_pow_eq_of_adjoin_eq_top hζ hs' hgen'
   obtain ⟨g, hg, -, hgs⟩ := exists_forall_mem_zpowers_apply_eq hζ hs' hgen'
-  rw [e.normGroup_eq, brauerClass_eq_crossedProductClass_cyclic hζ ha hs' hgen' hg hgs,
+  rw [e.normGroup_eq, hζ.brauerClass_eq_crossedProductClass_cyclic ha hs' hgen' hg hgs,
     BrauerGroup.crossedProductClass_cyclic_eq_one_iff]
 
-end Radical
-
-end TauCeti.SymbolAlgebra
+end IsPrimitiveRoot

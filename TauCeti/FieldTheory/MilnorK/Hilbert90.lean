@@ -12,6 +12,7 @@ import TauCeti.Algebra.Ring.SubOnePow
 import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.Hilbert90
+import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.IntermediateField.Adjoin.PrimitiveElement
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.RingTheory.Hilbert90.AdjoinRoot
@@ -19,6 +20,7 @@ import TauCeti.RingTheory.MilnorK.Divisible
 import TauCeti.RingTheory.MilnorK.Galois
 import TauCeti.RingTheory.MilnorK.Homogeneous
 import TauCeti.RingTheory.Norm.Basic
+import TauCeti.RingTheory.Norm.Equiv
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 
 /-!
@@ -68,8 +70,8 @@ the norm of a multiple `p • z`, so the exact sequence gives `K = p K + (σ - 1
   a list of generators of `E' / E`, then `x` lies in the image of `σ - 1`.
 * `TauCeti.MilnorK.exact_degreeMap_sub_transfer`: the exact sequence
   `K_nᴹ(E) → K_nᴹ(E) → K_nᴹ(F)` with maps `σ - 1` and `N`, when the norm is onto.
-* `TauCeti.MilnorK.surjective_finrank_nsmul_degree_of_normUnits_surjective`: under the same
-  hypotheses, `K_nᴹ(E)` is `p`-divisible if `K_nᴹ(F)` is.
+* `Nat.Prime.surjective_finrank_nsmul_degree_of_normUnits_surjective`: under the same hypotheses,
+  `K_nᴹ(E)` is `p`-divisible if `K_nᴹ(F)` is.
 
 ## References
 
@@ -496,19 +498,15 @@ private theorem exists_degreeMap_sub_one_pow_eq (σ : E ≃ₐ[F] E) (hp : (finr
   simpa only [hS, pow_one, dvd_def, ← nsmul_eq_mul] using h
 
 omit [FiniteDimensional F E] in
-/-- **Divisibility of Milnor K-theory passes to an extension whose norm is onto.** Let `E / F` be a
-Galois extension of prime degree `p`. Suppose that every polynomial over `F` of degree less than `p`
-splits and that every unit of `F` is a norm from `E`. If `K_nᴹ(F)` is `p`-divisible, then so is
-`K_nᴹ(E)`. -/
-theorem surjective_finrank_nsmul_degree_of_normUnits_surjective [IsGalois F E]
+/-- `Nat.Prime.surjective_finrank_nsmul_degree_of_normUnits_surjective` for `F` and `E` in the same
+universe, as the transfer requires. -/
+private theorem surjective_finrank_nsmul_degree_aux [IsGalois F E]
     (hp : (finrank F E).Prime)
     (hF : ∀ f : F[X], f.natDegree < finrank F E → f.Splits)
     (hN : Function.Surjective (Algebra.normUnits F : Eˣ → Fˣ)) {n : ℕ}
     (h : Function.Surjective fun x : degree F n ↦ finrank F E • x) :
     Function.Surjective fun x : degree E n ↦ finrank F E • x := by
-  have := Module.finite_of_finrank_pos hp.pos
-  have := Fact.mk hp
-  have : IsCyclic Gal(E/F) := isCyclic_of_prime_card (IsGalois.card_aut_eq_finrank F E)
+  have : IsCyclic Gal(E/F) := isCyclic_aut_of_prime_finrank hp
   obtain ⟨σ, hσ⟩ := IsCyclic.exists_generator (α := Gal(E/F))
   cases n with
   | zero =>
@@ -519,14 +517,12 @@ theorem surjective_finrank_nsmul_degree_of_normUnits_surjective [IsGalois F E]
       dsimp only at hy ⊢
       rw [← map_nsmul, hy, degreeMap_degreeZeroEquiv]⟩
   | succ n =>
-    obtain ⟨s, hs⟩ := fg_top F E
-    have hs' : adjoin F {b | b ∈ s.toList} = ⊤ := by simpa using hs
     set S : Module.End ℤ (degree E (n + 1)) := degreeMap (σ : E →+* E) (n + 1)
     -- every class is a multiple of `p` up to the image of `σ - 1`
     have hstep (x : degree E (n + 1)) : ∃ z w, x = finrank F E • z + (S - 1) w := by
-      obtain ⟨y, hy⟩ := h (towerTransfer hs' (n + 1) x)
-      obtain ⟨z, rfl⟩ := towerTransfer_succ_surjective hN hs' n y
-      obtain ⟨w, hw⟩ := (exact_degreeMap_sub_towerTransfer hσ hp hF hN hs' (n + 1)
+      obtain ⟨y, hy⟩ := h (transfer F E (n + 1) x)
+      obtain ⟨z, rfl⟩ := transfer_succ_surjective hN n y
+      obtain ⟨w, hw⟩ := (exact_degreeMap_sub_transfer hσ hp hF hN (n + 1)
         (x - finrank F E • z)).1 (by rw [map_sub, map_nsmul, ← hy, sub_self])
       exact ⟨z, w, eq_add_of_sub_eq' hw.symm⟩
     -- hence also up to the image of `(σ - 1) ^ k` for every `k`
@@ -546,3 +542,26 @@ theorem surjective_finrank_nsmul_degree_of_normUnits_surjective [IsGalois F E]
     exact ⟨z + r w, by simp [S, hr]⟩
 
 end TauCeti.MilnorK
+
+open TauCeti TauCeti.MilnorK in
+/-- **Divisibility of Milnor K-theory passes to an extension whose norm is onto.** Let `E / F` be a
+Galois extension of prime degree `p`. Suppose that every polynomial over `F` of degree less than `p`
+splits and that every unit of `F` is a norm from `E`. If `K_nᴹ(F)` is `p`-divisible, then so is
+`K_nᴹ(E)`. The fields `F` and `E` may lie in different universes. -/
+theorem Nat.Prime.surjective_finrank_nsmul_degree_of_normUnits_surjective {F E : Type*} [Field F]
+    [Field E] [Algebra F E] [IsGalois F E] (hp : (finrank F E).Prime)
+    (hF : ∀ f : F[X], f.natDegree < finrank F E → f.Splits)
+    (hN : Function.Surjective (Algebra.normUnits F : Eˣ → Fˣ)) {n : ℕ}
+    (h : Function.Surjective fun x : degree F n ↦ finrank F E • x) :
+    Function.Surjective fun x : degree E n ↦ finrank F E • x := by
+  have := Module.finite_of_finrank_pos hp.pos
+  -- `E` is isomorphic to a subextension of the algebraic closure, in the universe of `F`
+  let φ : E →ₐ[F] AlgebraicClosure F := IsAlgClosed.lift
+  let e : E ≃ₐ[F] φ.fieldRange := AlgEquiv.ofInjectiveField φ
+  have he : finrank F E = finrank F φ.fieldRange := e.toLinearEquiv.finrank_eq
+  have : IsGalois F φ.fieldRange := .of_algEquiv e
+  have hN' : Function.Surjective (Algebra.normUnits F : (φ.fieldRange)ˣ → Fˣ) := by
+    rwa [← normGroup_eq_top_iff, ← e.normGroup_eq, normGroup_eq_top_iff]
+  refine surjective_nsmul_degree_of_comp_eq_id (RingEquiv.symm_comp e.toRingEquiv) ?_
+  rw [he] at hp hF h ⊢
+  exact surjective_finrank_nsmul_degree_aux hp hF hN' h

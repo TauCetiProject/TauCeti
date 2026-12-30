@@ -108,10 +108,13 @@ private theorem one_cohomologous_cyclic_of_mem_normGroup {b : Kˣ} (h : b ∈ no
   obtain ⟨x, hx⟩ := mem_normGroup_iff.1 h
   -- `L` acts on itself by multiplication and `Π` by `y ↦ x · g y`
   let u : Module.End K L := LinearMap.mulLeft K (x : L) ∘ₗ g.toLinearMap
+  have hcoe : ⇑u = fun y ↦ (x : L) * (g : L →* L) y := by
+    funext y
+    simp [u]
   have hu (k : ℕ) (y : L) : (u ^ k) y = (∏ i ∈ Finset.range k, (g ^ i) (x : L)) * (g ^ k) y := by
-    simp only [FunLike.coe_pow_eq_iterate, AlgEquiv.coe_pow]
-    exact (MonoidHom.iterate_mul_map_eq_twistedNorm_mul (g : L →* L) (x : L) k y).trans
-      (by rw [MonoidHom.twistedNorm_eq_prod_iterate]; rfl)
+    simpa only [FunLike.coe_pow_eq_iterate, AlgEquiv.coe_pow, hcoe,
+      MonoidHom.twistedNorm_eq_prod_iterate, MonoidHom.coe_ofClass] using
+      MonoidHom.iterate_mul_map_eq_twistedNorm_mul (g : L →* L) (x : L) k y
   refine one_cohomologous_of_algHom_end _ (CrossedProduct.cyclicLift hg ho (Algebra.lmul K L) u
     (fun y ↦ LinearMap.ext fun z ↦ ?_) (LinearMap.ext fun y ↦ ?_)) rfl
   · simp [u, mul_left_comm]
