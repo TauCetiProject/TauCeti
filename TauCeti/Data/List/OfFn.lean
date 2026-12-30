@@ -47,6 +47,9 @@ A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly
 the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
 (`List.ofFn_eq_iff_prefix_ofFn`). In particular the words of the first `m` and of the first `n ≥ m`
 terms of `ω` are comparable (`List.ofFn_prefix_ofFn`).
+
+A predicate holds of some list of length `m` exactly when it holds of `List.ofFn y` for some tuple
+`y : Fin m → α` (`List.exists_length_eq_iff_exists_ofFn`).
 -/
 
 public section
@@ -272,5 +275,13 @@ theorem eraseIdx_ofFn {α : Type*} {n : ℕ} (f : Fin (n + 1) → α) (i : Fin (
   rw [getElem_eraseIdx]
   simp only [List.getElem_ofFn, Fin.succAbove, Fin.lt_def]
   split_ifs <;> simp_all
+
+/-- A predicate holds of some list of length `m` if and only if it holds of `List.ofFn y` for
+some tuple `y : Fin m → α`. -/
+theorem exists_length_eq_iff_exists_ofFn {P : List α → Prop} :
+    (∃ l : List α, l.length = m ∧ P l) ↔ ∃ y : Fin m → α, P (ofFn y) := by
+  rw [List.exists_iff_exists_tuple]
+  simp only [List.length_ofFn]
+  exact ⟨fun ⟨_, y, rfl, hy⟩ => ⟨y, hy⟩, fun ⟨y, hy⟩ => ⟨m, y, rfl, hy⟩⟩
 
 end List

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.NumberTheory.Dioph.Coding
 
 /-!

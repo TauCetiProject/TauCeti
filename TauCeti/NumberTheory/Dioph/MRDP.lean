@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Computability.PartrecCode
+public import Mathlib.Computability.RE
+public import Mathlib.NumberTheory.Dioph
 public import TauCeti.NumberTheory.Dioph.Coding
 import TauCeti.Computability.Primrec.Int
 import TauCeti.Computability.Primrec.List
@@ -12,6 +15,7 @@ import TauCeti.Computability.RE
 import TauCeti.NumberTheory.Dioph.Beta
 import TauCeti.NumberTheory.Dioph.BoundedForall
 import TauCeti.NumberTheory.Dioph.NormalForm
+import TauCeti.NumberTheory.Dioph.RE
 
 /-!
 # Diophantine computation graphs and the MRDP theorem
@@ -31,7 +35,7 @@ every earlier index, so divergence at an earlier index is never skipped.
 Combining `Nat.Partrec.dioph_graph` with the Diophantineness of the standard encoding of finite
 tuples (`Dioph.encode_fin_dioph` from `TauCeti.NumberTheory.Dioph.Beta`) gives
 `Partrec.diophPFun`, `Partrec.dioph_dom`, and `REPred.dioph`. Together with `Dioph.rePred` from
-`TauCeti.NumberTheory.Dioph.Coding`, this establishes `TauCeti.rePred_iff_dioph`, the normal-form
+`TauCeti.NumberTheory.Dioph.RE`, this establishes `TauCeti.rePred_iff_dioph`, the normal-form
 characterization `TauCeti.rePred_iff_exists_fin_mvPolynomial`, the uniform section
 parametrization `REPred.exists_primrec_polyCode_cons`, and the primitive-recursive forward
 translations `TauCeti.exists_primrec_codeToPolyCode` and
@@ -258,8 +262,8 @@ theorem rePred_iff_exists_fin_mvPolynomial {n : ℕ} {S : Set (Fin n → ℕ)} :
 
 /-- **Uniform forward MRDP translation.** There are a fixed witness arity `m` and a
 primitive-recursive map sending each `Nat.Partrec.Code` to a `PolyCode` representing its domain
-on `Fin n → ℕ`. Here `Encodable.encode (List.ofFn x)` is the encoding of `Fin n → ℕ` induced by
-`Primcodable.finArrow`. -/
+on `Fin n → ℕ`. Here `Encodable.encode (List.ofFn x)` is the encoding of `Fin n → ℕ` induced
+by `Primcodable.finArrow`. -/
 theorem exists_primrec_codeToPolyCode (n : ℕ) :
     ∃ (m : ℕ) (f : Nat.Partrec.Code → PolyCode), Primrec f ∧
       ∀ (c : Nat.Partrec.Code) (x : Fin n → ℕ),

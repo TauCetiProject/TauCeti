@@ -117,10 +117,8 @@ theorem int_mul : Primrec₂ ((· * ·) : ℤ → ℤ → ℤ) :=
 
 /-- Raising an integer to a natural-number power is primitive recursive. -/
 theorem int_pow : Primrec₂ ((· ^ ·) : ℤ → ℕ → ℤ) :=
-  (nat_rec' snd (const 1)
-    (int_mul.comp (snd.comp snd) (fst.comp fst)).to₂).to₂.of_eq fun a n => by
-      induction n with
-      | zero => simp
-      | succ n ih => simp [pow_succ, ih]
+  (nat_iterate snd (const 1)
+    (int_mul.comp snd (fst.comp fst)).to₂).to₂.of_eq fun a _ =>
+    mul_right_iterate_apply_one a
 
 end Primrec

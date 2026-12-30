@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
-public import Mathlib.Computability.RE
-public import Mathlib.NumberTheory.Dioph
+public import Mathlib.Computability.Primrec.List
 import Mathlib.Data.List.GetD
+import Mathlib.Data.List.ProdSigma
+import Mathlib.Data.Option.NAry
+import Mathlib.Tactic.Ring
 import TauCeti.Computability.Primrec.Int
 import TauCeti.Computability.Primrec.List
-import TauCeti.Computability.RE
-import TauCeti.NumberTheory.Dioph.NormalForm
 
 /-!
-# Effective coding of integer polynomials and witness search
+# Effective coding of integer polynomials
 
 Mathlib's `Poly α` is a subtype of functions `(α → ℕ) → ℤ` carrying only a propositional
 polynomiality proof, so a bare `Poly` provides no computable syntax tree. For effective
@@ -34,10 +34,9 @@ provides:
   primitive-recursiveness of evaluation;
 * recursive normalization `PolyCode.normalize` (expanding into a sum of monomial products,
   satisfying `PolyCode.IsNormalForm`) and substitution of an integer constant for the first free
-  variable `PolyCode.substFree0`, both primitive recursive and preserving semantics;
-* uniform witness search showing that existential natural and integer-system solvability of
-  coded polynomials is recursively enumerable, yielding `Dioph.rePred` and the effective reverse
-  translation `TauCeti.exists_primrec_polyCodeToCode`.
+  variable `PolyCode.substFree0`, both primitive recursive and preserving semantics.
+
+Uniform witness search and `Dioph.rePred` live in `TauCeti.NumberTheory.Dioph.RE`.
 
 ## References
 
@@ -112,6 +111,11 @@ theorem evalInt_sub (p q : PolyCode) (x y : List ℤ) :
 /-- Evaluates a coded polynomial on lists of natural assignments cast to integers. -/
 def evalNat (e : PolyCode) (x y : List ℕ) : ℤ :=
   e.evalInt (x.map Nat.cast) (y.map Nat.cast)
+
+/-- `PolyCode.evalNat` evaluates the coded polynomial via `PolyCode.evalInt` on integer-cast
+lists. -/
+theorem evalNat_def (e : PolyCode) (x y : List ℕ) :
+    e.evalNat x y = e.evalInt (x.map Nat.cast) (y.map Nat.cast) := (rfl)
 
 @[simp]
 theorem evalNat_const (c : ℤ) (x y : List ℕ) : (const c).evalNat x y = c := (rfl)
@@ -306,7 +310,8 @@ theorem ofNatCode_encodeCode (e : PolyCode) : ofNatCode (encodeCode e) = e := by
   | witness j =>
     have ⟨hd, hm⟩ := div_mod_five_tag j 2 (by decide)
     rw [ofNatCode, encodeCode]
-    simp only [hm, hd, show (2 : ℕ) ≠ 0 by decide, show (2 : ℕ) ≠ 1 by decide, ↓reduceDIte]
+    simp only [hm, hd, show (2 : ℕ) ≠ 0 by decide, show (2 : ℕ) ≠ 1 by decide,
+      ↓reduceDIte]
   | add p q hp hq =>
     have ⟨hd, hm⟩ := div_mod_five_tag (Nat.pair (encodeCode p) (encodeCode q)) 3 (by decide)
     rw [ofNatCode, encodeCode]
@@ -316,7 +321,8 @@ theorem ofNatCode_encodeCode (e : PolyCode) : ofNatCode (encodeCode e) = e := by
     have ⟨hd, hm⟩ := div_mod_five_tag (Nat.pair (encodeCode p) (encodeCode q)) 4 (by decide)
     rw [ofNatCode, encodeCode]
     simp only [hm, hd, show (4 : ℕ) ≠ 0 by decide, show (4 : ℕ) ≠ 1 by decide,
-      show (4 : ℕ) ≠ 2 by decide, show (4 : ℕ) ≠ 3 by decide, ↓reduceDIte, Nat.unpair_pair, hp, hq]
+      show (4 : ℕ) ≠ 2 by decide, show (4 : ℕ) ≠ 3 by decide, ↓reduceDIte,
+      Nat.unpair_pair, hp, hq]
 
 instance instDenumerable : Denumerable PolyCode :=
   Denumerable.mk'
@@ -375,19 +381,17 @@ theorem primrec_witness : Primrec witness :=
 theorem primrec_add : Primrec₂ add :=
   Primrec₂.encode_iff.1 <|
     (Primrec.nat_add.comp
-      (Primrec.nat_mul.comp (Primrec.const 5)
-        (Primrec₂.natPair.comp (Primrec.encode.comp Primrec.fst)
-          (Primrec.encode.comp Primrec.snd)))
-      (Primrec.const 3)).to₂.of_eq fun p q => (encode_add p q).symm
+      (Primrec.nat_mul.comp (Primrec.const 5) (Primrec.encode (α := PolyCode × PolyCode)))
+      (Primrec.const 3)).to₂.of_eq fun p q => by
+        rw [encode_add, Encodable.encode_prod_val]
 
 /-- The constructor `PolyCode.mul` is primitive recursive. -/
 theorem primrec_mul : Primrec₂ mul :=
   Primrec₂.encode_iff.1 <|
     (Primrec.nat_add.comp
-      (Primrec.nat_mul.comp (Primrec.const 5)
-        (Primrec₂.natPair.comp (Primrec.encode.comp Primrec.fst)
-          (Primrec.encode.comp Primrec.snd)))
-      (Primrec.const 4)).to₂.of_eq fun p q => (encode_mul p q).symm
+      (Primrec.nat_mul.comp (Primrec.const 5) (Primrec.encode (α := PolyCode × PolyCode)))
+      (Primrec.const 4)).to₂.of_eq fun p q => by
+        rw [encode_mul, Encodable.encode_prod_val]
 
 /-- Negation `PolyCode.neg` is primitive recursive. -/
 theorem primrec_neg : Primrec neg :=
@@ -405,8 +409,8 @@ private def recStep {α σ : Type*} (fc : α → ℤ → σ) (ff fw : α → ℕ
   | 0 => some (fc a (Denumerable.ofNat ℤ q))
   | 1 => some (ff a q)
   | 2 => some (fw a q)
-  | 3 => (L[q.unpair.1]?).bind fun r₁ => (L[q.unpair.2]?).map fun r₂ => fa a r₁ r₂
-  | _ => (L[q.unpair.1]?).bind fun r₁ => (L[q.unpair.2]?).map fun r₂ => fm a r₁ r₂
+  | 3 => Option.map₂ (fa a) L[q.unpair.1]? L[q.unpair.2]?
+  | _ => Option.map₂ (fm a) L[q.unpair.1]? L[q.unpair.2]?
 
 /-- The step function `recStep` is primitive recursive. -/
 private theorem primrec_recStep {α σ : Type*} [Primcodable α] [Primcodable σ]
@@ -415,12 +419,12 @@ private theorem primrec_recStep {α σ : Type*} [Primcodable α] [Primcodable σ
     (ha : Primrec fun p : α × σ × σ => fa p.1 p.2.1 p.2.2)
     (hm : Primrec fun p : α × σ × σ => fm p.1 p.2.1 p.2.2) :
     Primrec₂ (recStep fc ff fw fa fm) := by
-  let combine (op : α → σ → σ → σ) (a : α) (L : List σ) (q : ℕ) : Option σ :=
-    (L[q.unpair.1]?).bind fun r₁ => (L[q.unpair.2]?).map fun r₂ => op a r₁ r₂
   have hcomb {op : α → σ → σ → σ}
       (hop : Primrec fun p : α × σ × σ => op p.1 p.2.1 p.2.2) :
-      Primrec fun p : (α × List σ) × ℕ => combine op p.1.1 p.1.2 p.2 :=
-    Primrec.option_bind
+      Primrec fun p : (α × List σ) × ℕ =>
+        Option.map₂ (op p.1.1) p.1.2[p.2.unpair.1]? p.1.2[p.2.unpair.2]? := by
+    unfold Option.map₂
+    exact Primrec.option_bind
       (Primrec.list_getElem?.comp (Primrec.snd.comp Primrec.fst)
         (Primrec.fst.comp (Primrec.unpair.comp Primrec.snd)))
       (Primrec.option_map
@@ -441,7 +445,7 @@ private theorem primrec_recStep {α σ : Type*} [Primcodable α] [Primcodable σ
         (Primrec.ite (Primrec.eq.comp hr (Primrec.const 3))
           ((hcomb ha).comp (.id |>.pair hq))
           ((hcomb hm).comp (.id |>.pair hq)))))).to₂.of_eq fun a L => by
-    dsimp only [recStep, combine]
+    dsimp only [recStep]
     have hmod : L.length % 5 = 0 ∨ L.length % 5 = 1 ∨ L.length % 5 = 2 ∨
         L.length % 5 = 3 ∨ L.length % 5 = 4 := by omega
     rcases hmod with h | h | h | h | h <;> simp [h]
@@ -511,21 +515,17 @@ theorem primrec_evalNat :
 
 /-! ### Recursive normalization and constant substitution -/
 
-/-- A right-associated product of free variables terminated by `const 1`. -/
-inductive IsFreeProd : PolyCode → Prop
-  | one : IsFreeProd (.const 1)
-  | mul_free (i : ℕ) {p : PolyCode} : IsFreeProd p → IsFreeProd (.mul (.free i) p)
-
-/-- A right-associated product of witness variables terminated by `const 1`. -/
-inductive IsWitnessProd : PolyCode → Prop
-  | one : IsWitnessProd (.const 1)
-  | mul_witness (j : ℕ) {p : PolyCode} : IsWitnessProd p → IsWitnessProd (.mul (.witness j) p)
+/-- A right-associated product of variables built with `f : ℕ → PolyCode` and terminated by
+`const 1`. -/
+inductive IsVarProd (f : ℕ → PolyCode) : PolyCode → Prop
+  | one : IsVarProd f (.const 1)
+  | mul (i : ℕ) {p : PolyCode} : IsVarProd f p → IsVarProd f (.mul (f i) p)
 
 /-- A monomial term `const c * (fs * ws)` with free-variable block `fs` and witness-variable
 block `ws`. -/
 inductive IsMonomial : PolyCode → Prop
   | mk (c : ℤ) {fs ws : PolyCode} :
-      IsFreeProd fs → IsWitnessProd ws → IsMonomial (.mul (.const c) (.mul fs ws))
+      IsVarProd free fs → IsVarProd witness ws → IsMonomial (.mul (.const c) (.mul fs ws))
 
 /-- A right-associated sum of monomial terms terminated by `const 0`. -/
 inductive IsNormalForm : PolyCode → Prop
@@ -534,14 +534,18 @@ inductive IsNormalForm : PolyCode → Prop
 
 private abbrev Monom := ℤ × List ℕ × List ℕ
 
+private def mulMonom (m₁ m₂ : Monom) : Monom :=
+  (m₁.1 * m₂.1, m₁.2.1 ++ m₂.2.1, m₁.2.2 ++ m₂.2.2)
+
+private def mulMonomList (l₁ l₂ : List Monom) : List Monom :=
+  (l₁ ×ˢ l₂).map fun p => mulMonom p.1 p.2
+
 private def toMonomialList : PolyCode → List Monom
   | .const c => if c = 0 then [] else [(c, [], [])]
   | .free i => [(1, [i], [])]
   | .witness j => [(1, [], [j])]
   | .add p q => p.toMonomialList ++ q.toMonomialList
-  | .mul p q =>
-    p.toMonomialList.flatMap fun m₁ =>
-      q.toMonomialList.map fun m₂ => (m₁.1 * m₂.1, m₁.2.1 ++ m₂.2.1, m₁.2.2 ++ m₂.2.2)
+  | .mul p q => mulMonomList p.toMonomialList q.toMonomialList
 
 private def monomToCode (m : Monom) : PolyCode :=
   let fs := m.2.1.foldr (fun i acc => .mul (.free i) acc) (.const 1)
@@ -557,18 +561,14 @@ factors before witness factors in each monomial), not across blocks. -/
 def normalize (e : PolyCode) : PolyCode :=
   ofMonomialList e.toMonomialList
 
-private theorem isMonomial_monomToCode (m : Monom) : (monomToCode m).IsMonomial := by
-  have hfree (l : List ℕ) :
-      IsFreeProd (l.foldr (fun i acc => .mul (.free i) acc) (.const 1)) := by
-    induction l with
-    | nil => exact .one
-    | cons i _ ih => exact .mul_free i ih
-  have hwit (l : List ℕ) :
-      IsWitnessProd (l.foldr (fun j acc => .mul (.witness j) acc) (.const 1)) := by
-    induction l with
-    | nil => exact .one
-    | cons j _ ih => exact .mul_witness j ih
-  exact .mk m.1 (hfree m.2.1) (hwit m.2.2)
+private theorem isVarProd_foldr (f : ℕ → PolyCode) (l : List ℕ) :
+    IsVarProd f (l.foldr (fun i acc => .mul (f i) acc) (.const 1)) := by
+  induction l with
+  | nil => exact .one
+  | cons i _ ih => exact .mul i ih
+
+private theorem isMonomial_monomToCode (m : Monom) : (monomToCode m).IsMonomial :=
+  .mk m.1 (isVarProd_foldr free m.2.1) (isVarProd_foldr witness m.2.2)
 
 private theorem isNormalForm_ofMonomialList (l : List Monom) :
     (ofMonomialList l).IsNormalForm := by
@@ -577,18 +577,183 @@ private theorem isNormalForm_ofMonomialList (l : List Monom) :
   | cons m _ ih => exact .add (isMonomial_monomToCode m) ih
 
 /-- Every normalized polynomial satisfies `PolyCode.IsNormalForm`. -/
+@[simp]
 theorem isNormalForm_normalize (e : PolyCode) : e.normalize.IsNormalForm :=
   isNormalForm_ofMonomialList e.toMonomialList
 
-private theorem sum_flatMap_monom_mul {R : Type*} [NonUnitalNonAssocSemiring R] (f : Monom → R)
-    (hf : ∀ m₁ m₂ : Monom,
-      f (m₁.1 * m₂.1, m₁.2.1 ++ m₂.2.1, m₁.2.2 ++ m₂.2.2) = f m₁ * f m₂)
+private theorem coeff_ne_zero_of_mem_toMonomialList {e : PolyCode} {t : Monom}
+    (ht : t ∈ e.toMonomialList) : t.1 ≠ 0 := by
+  induction e generalizing t with
+  | const c =>
+    by_cases hc : c = 0 <;> simp [toMonomialList, hc] at ht
+    simpa [ht] using hc
+  | free i => simp [toMonomialList] at ht; simp [ht]
+  | witness j => simp [toMonomialList] at ht; simp [ht]
+  | add p q hp hq =>
+    simp only [toMonomialList, List.mem_append] at ht
+    exact ht.elim (hp ·) (hq ·)
+  | mul p q hp hq =>
+    simp only [toMonomialList, mulMonomList, List.mem_map] at ht
+    obtain ⟨⟨m₁, m₂⟩, hm, rfl⟩ := ht
+    obtain ⟨h₁, h₂⟩ := List.mem_product.mp hm
+    exact mul_ne_zero (hp h₁) (hq h₂)
+
+private theorem ofMonomialList_cons (t : Monom) (l : List Monom) :
+    ofMonomialList (t :: l) = add (monomToCode t) (ofMonomialList l) :=
+  (rfl)
+
+private theorem toMonomialList_foldr_mul (f : ℕ → PolyCode) (g : ℕ → List ℕ × List ℕ)
+    (hfg : ∀ i, (f i).toMonomialList = [(1, g i)]) (l : List ℕ) :
+    (l.foldr (fun (i : ℕ) (acc : PolyCode) => .mul (f i) acc) (.const 1)).toMonomialList =
+      [(1, l.flatMap fun i => (g i).1, l.flatMap fun i => (g i).2)] := by
+  induction l with
+  | nil => simp [toMonomialList]
+  | cons i l ih =>
+    simp [toMonomialList, mulMonomList, mulMonom, hfg, ih, SProd.sprod, List.product]
+
+private theorem toMonomialList_monomToCode {t : Monom} (ht : t.1 ≠ 0) :
+    (monomToCode t).toMonomialList = [t] := by
+  have hfs := toMonomialList_foldr_mul free (fun i => ([i], [])) (fun _ => rfl) t.2.1
+  have hws := toMonomialList_foldr_mul witness (fun j => ([], [j])) (fun _ => rfl) t.2.2
+  simp only [monomToCode, toMonomialList, mulMonomList, mulMonom, ht, ↓reduceIte, hfs, hws,
+    List.flatMap_singleton', SProd.sprod, List.product, List.flatMap_cons, List.flatMap_nil,
+    List.map_cons, List.map_nil, List.append_nil, List.nil_append, mul_one]
+  cases t with | mk c p => cases p; simp
+
+private theorem toMonomialList_ofMonomialList {l : List Monom} (hl : ∀ t ∈ l, t.1 ≠ 0) :
+    (ofMonomialList l).toMonomialList = l := by
+  induction l with
+  | nil => simp [ofMonomialList, toMonomialList]
+  | cons t l ih =>
+    have ht : t.1 ≠ 0 := hl t (List.mem_cons_self ..)
+    have hl' : ∀ s ∈ l, s.1 ≠ 0 := fun s hs => hl s (List.mem_cons_of_mem _ hs)
+    rw [ofMonomialList_cons, toMonomialList, toMonomialList_monomToCode ht, ih hl',
+      List.singleton_append]
+
+private theorem toMonomialList_eq_nil_of_normalize {p : PolyCode} (hp : p.normalize = const 0) :
+    p.toMonomialList = [] := by
+  cases h : p.toMonomialList with
+  | nil => rfl
+  | cons _ _ => simp [normalize, ofMonomialList, h] at hp
+
+private theorem toMonomialList_eq_cons_of_normalize {p m p' : PolyCode}
+    (hp : p.normalize = add m p') :
+    ∃ t l, p.toMonomialList = t :: l ∧ m = monomToCode t ∧ p' = ofMonomialList l ∧
+      t.1 ≠ 0 ∧ p'.toMonomialList = l := by
+  cases h : p.toMonomialList with
+  | nil => simp [normalize, ofMonomialList, h] at hp
+  | cons t l =>
+    have hEq : add (monomToCode t) (ofMonomialList l) = add m p' := by
+      simpa [normalize, ofMonomialList_cons, h] using hp
+    obtain ⟨hm, hp'⟩ := add.inj hEq
+    refine ⟨t, l, rfl, hm.symm, hp'.symm,
+      coeff_ne_zero_of_mem_toMonomialList (h ▸ List.mem_cons_self ..), ?_⟩
+    rw [← hp']
+    exact toMonomialList_ofMonomialList fun s hs =>
+      coeff_ne_zero_of_mem_toMonomialList (h ▸ List.mem_cons_of_mem t hs)
+
+/-- Normalizing `const 0` yields `const 0`. -/
+@[simp]
+theorem normalize_const_zero : (const 0).normalize = const 0 := (rfl)
+
+/-- Normalizing a nonzero constant produces a single monomial with empty variable blocks. -/
+theorem normalize_const_of_ne_zero {c : ℤ} (hc : c ≠ 0) :
+    (const c).normalize = add (mul (const c) (mul (const 1) (const 1))) (const 0) := by
+  simp [normalize, toMonomialList, ofMonomialList, monomToCode, hc]
+
+/-- Normalizing a free variable produces a single monomial with that free variable. -/
+theorem normalize_free (i : ℕ) :
+    (free i).normalize = add (mul (const 1) (mul (mul (free i) (const 1)) (const 1))) (const 0) :=
+  (rfl)
+
+/-- Normalizing a witness variable produces a single monomial with that witness variable. -/
+theorem normalize_witness (j : ℕ) :
+    (witness j).normalize =
+      add (mul (const 1) (mul (const 1) (mul (witness j) (const 1)))) (const 0) :=
+  (rfl)
+
+/-- Normalization is idempotent. -/
+@[simp]
+theorem normalize_normalize (e : PolyCode) : e.normalize.normalize = e.normalize := by
+  simp only [normalize]
+  rw [toMonomialList_ofMonomialList fun _ => coeff_ne_zero_of_mem_toMonomialList]
+
+/-- A zero left summand drops out under normalization. -/
+theorem normalize_add_of_normalize_eq_const_zero {p q : PolyCode}
+    (hp : p.normalize = const 0) : (add p q).normalize = q.normalize := by
+  simp [normalize, toMonomialList, toMonomialList_eq_nil_of_normalize hp]
+
+/-- Addition appends normalized summands from left to right. -/
+theorem normalize_add_of_normalize_eq_add {p q m p' : PolyCode}
+    (hp : p.normalize = add m p') : (add p q).normalize = add m (add p' q).normalize := by
+  obtain ⟨t, l, hp', rfl, rfl, _, hl⟩ := toMonomialList_eq_cons_of_normalize hp
+  simp only [normalize, toMonomialList, hp', hl, List.cons_append, ofMonomialList_cons]
+
+/-- Multiplying on the left by a polynomial that normalizes to `const 0` yields `const 0`. -/
+theorem normalize_mul_of_normalize_left_eq_const_zero {p q : PolyCode}
+    (hp : p.normalize = const 0) : (mul p q).normalize = const 0 := by
+  simp [normalize, toMonomialList, mulMonomList, toMonomialList_eq_nil_of_normalize hp,
+    ofMonomialList]
+
+/-- Multiplying on the right by a polynomial that normalizes to `const 0` yields `const 0`. -/
+theorem normalize_mul_of_normalize_right_eq_const_zero {p q : PolyCode}
+    (hq : q.normalize = const 0) : (mul p q).normalize = const 0 := by
+  simp [normalize, toMonomialList, mulMonomList, toMonomialList_eq_nil_of_normalize hq,
+    ofMonomialList]
+
+/-- Multiplication distributes on the left over normalized summands in order. -/
+theorem normalize_mul_of_normalize_left_eq_add {p q m p' : PolyCode}
+    (hp : p.normalize = add m p') :
+    (mul p q).normalize = (add (mul m q) (mul p' q)).normalize := by
+  obtain ⟨t, l, hp', rfl, rfl, ht, hl⟩ := toMonomialList_eq_cons_of_normalize hp
+  simp [normalize, toMonomialList, mulMonomList, hp', toMonomialList_monomToCode ht, hl,
+    SProd.sprod, List.product]
+
+/-- Multiplication by a single normalized monomial distributes on the right in order. -/
+theorem normalize_mul_of_normalize_right_eq_add {p q m n q' : PolyCode}
+    (hp : p.normalize = add m (const 0)) (hq : q.normalize = add n q') :
+    (mul p q).normalize = (add (mul m n) (mul m q')).normalize := by
+  obtain ⟨t, rest, hp₁, rfl, hrest_eq, ht, _⟩ := toMonomialList_eq_cons_of_normalize hp
+  have hrest : rest = [] := by
+    cases rest with
+    | nil => rfl
+    | cons _ _ => simp [ofMonomialList_cons] at hrest_eq
+  subst hrest
+  obtain ⟨s, l, hq₂, rfl, rfl, hs, hl⟩ := toMonomialList_eq_cons_of_normalize hq
+  simp [normalize, toMonomialList, mulMonomList, hp₁, hq₂, toMonomialList_monomToCode ht,
+    toMonomialList_monomToCode hs, hl, SProd.sprod, List.product]
+
+/-- Normalizing the product of two nonzero monomials multiplies their coefficients and concatenates
+their free and witness variable blocks in order. -/
+theorem normalize_mul_monomial {c₁ c₂ : ℤ} (hc₁ : c₁ ≠ 0) (hc₂ : c₂ ≠ 0)
+    (fs₁ ws₁ fs₂ ws₂ : List ℕ) :
+    (mul
+      (mul (const c₁)
+        (mul (fs₁.foldr (fun i acc => mul (free i) acc) (const 1))
+             (ws₁.foldr (fun j acc => mul (witness j) acc) (const 1))))
+      (mul (const c₂)
+        (mul (fs₂.foldr (fun i acc => mul (free i) acc) (const 1))
+             (ws₂.foldr (fun j acc => mul (witness j) acc) (const 1))))).normalize =
+    add
+      (mul (const (c₁ * c₂))
+        (mul ((fs₁ ++ fs₂).foldr (fun i acc => mul (free i) acc) (const 1))
+             ((ws₁ ++ ws₂).foldr (fun j acc => mul (witness j) acc) (const 1))))
+      (const 0) := by
+  have h₁ := toMonomialList_monomToCode (t := (c₁, fs₁, ws₁)) hc₁
+  have h₂ := toMonomialList_monomToCode (t := (c₂, fs₂, ws₂)) hc₂
+  dsimp only [monomToCode] at h₁ h₂
+  rw [normalize, toMonomialList, h₁, h₂]
+  simp only [mulMonomList, mulMonom, ofMonomialList, monomToCode, SProd.sprod, List.product,
+    List.flatMap_cons, List.flatMap_nil, List.map_cons, List.map_nil, List.append_nil,
+    List.foldr_cons, List.foldr_nil]
+
+private theorem sum_mulMonomList {R : Type*} [NonUnitalNonAssocSemiring R] (f : Monom → R)
+    (hf : ∀ m₁ m₂ : Monom, f (mulMonom m₁ m₂) = f m₁ * f m₂)
     (l₁ l₂ : List Monom) :
-    ((l₁.flatMap fun m₁ =>
-        l₂.map fun m₂ => (m₁.1 * m₂.1, m₁.2.1 ++ m₂.2.1, m₁.2.2 ++ m₂.2.2)).map f).sum =
-      (l₁.map f).sum * (l₂.map f).sum := by
-  simp only [List.flatMap_def, List.map_flatten, List.sum_flatten, List.map_map,
-    Function.comp_def, hf, List.sum_map_mul_left, List.sum_map_mul_right]
+    ((mulMonomList l₁ l₂).map f).sum = (l₁.map f).sum * (l₂.map f).sum := by
+  simp only [mulMonomList, SProd.sprod, List.product, List.map_map, List.flatMap_def,
+    List.map_flatten, List.sum_flatten, Function.comp_def, hf, List.sum_map_mul_left,
+    List.sum_map_mul_right]
 
 private theorem toMvPolynomial_monomToCode (n m : ℕ) (t : Monom) :
     (monomToCode t).toMvPolynomial n m =
@@ -597,30 +762,26 @@ private theorem toMvPolynomial_monomToCode (n m : ℕ) (t : Monom) :
   have hfold (f : ℕ → PolyCode) (l : List ℕ) :
       (l.foldr (fun (i : ℕ) (acc : PolyCode) => .mul (f i) acc) (.const 1)).toMvPolynomial n m =
         (l.map fun i => (f i).toMvPolynomial n m).prod := by
-    induction l with
-    | nil => simp
-    | cons i l ih => simp [ih]
+    rw [← List.foldr_hom (fun e : PolyCode => e.toMvPolynomial n m)
+      (fun i acc => (toMvPolynomial_mul n m (f i) acc).symm)]
+    simp only [toMvPolynomial_const, map_one, ← List.foldr_map, ← List.prod_eq_foldr]
   simp [monomToCode, hfold]
 
 private theorem toMvPolynomial_ofMonomialList (n m : ℕ) (l : List Monom) :
     (ofMonomialList l).toMvPolynomial n m =
       (l.map fun t => (monomToCode t).toMvPolynomial n m).sum := by
-  induction l with
-  | nil => simp [ofMonomialList]
-  | cons t l ih =>
-    simp only [ofMonomialList, List.foldr_cons, toMvPolynomial_add, List.map_cons, List.sum_cons]
-    simp only [ofMonomialList] at ih
-    rw [ih]
+  rw [ofMonomialList, ← List.foldr_hom (fun e : PolyCode => e.toMvPolynomial n m)
+    (fun t acc => (toMvPolynomial_add n m (monomToCode t) acc).symm)]
+  simp only [toMvPolynomial_const, map_zero, ← List.foldr_map, ← List.sum_eq_foldr]
 
 @[simp]
 theorem toMvPolynomial_normalize (n m : ℕ) (e : PolyCode) :
     e.normalize.toMvPolynomial n m = e.toMvPolynomial n m := by
   let evalM (t : Monom) : MvPolynomial (Fin n ⊕ Fin m) ℤ := (monomToCode t).toMvPolynomial n m
-  have hmul : ∀ m₁ m₂ : Monom,
-      evalM (m₁.1 * m₂.1, m₁.2.1 ++ m₂.2.1, m₁.2.2 ++ m₂.2.2) =
-        evalM m₁ * evalM m₂ :=
+  have hmul : ∀ m₁ m₂ : Monom, evalM (mulMonom m₁ m₂) = evalM m₁ * evalM m₂ :=
     fun m₁ m₂ => by
-      simp only [evalM, toMvPolynomial_monomToCode, List.map_append, List.prod_append, map_mul]
+      simp only [evalM, mulMonom, toMvPolynomial_monomToCode, List.map_append, List.prod_append,
+        map_mul]
       ring
   have hmain : (e.toMonomialList.map evalM).sum = e.toMvPolynomial n m := by
     induction e with
@@ -630,7 +791,7 @@ theorem toMvPolynomial_normalize (n m : ℕ) (e : PolyCode) :
     | witness j => simp [toMonomialList, evalM, toMvPolynomial_monomToCode]
     | add p q hp hq => simp [toMonomialList, List.map_append, List.sum_append, hp, hq]
     | mul p q hp hq =>
-      simp only [toMonomialList, sum_flatMap_monom_mul evalM hmul, hp, hq, toMvPolynomial_mul]
+      simp only [toMonomialList, sum_mulMonomList evalM hmul, hp, hq, toMvPolynomial_mul]
   rw [normalize, toMvPolynomial_ofMonomialList]
   exact hmain
 
@@ -646,26 +807,14 @@ theorem evalNat_normalize (e : PolyCode) (x y : List ℕ) :
   evalInt_normalize e (x.map Nat.cast) (y.map Nat.cast)
 
 /-- Primitive-recursiveness of multiplying two expanded monomial lists. -/
-private theorem primrec_mulMonomList :
-    Primrec fun p : Unit × List Monom × List Monom =>
-      p.2.1.flatMap fun m₁ =>
-        p.2.2.map fun m₂ => (m₁.1 * m₂.1, m₁.2.1 ++ m₂.2.1, m₁.2.2 ++ m₂.2.2) := by
-  have hm1 : Primrec fun q : ((Unit × List Monom × List Monom) × Monom) × Monom => q.1.2 :=
-    Primrec.snd.comp Primrec.fst
-  have hm2 : Primrec fun q : ((Unit × List Monom × List Monom) × Monom) × Monom => q.2 :=
-    Primrec.snd
-  have hcomb :
-      Primrec₂ fun (p : (Unit × List Monom × List Monom) × Monom) (m₂ : Monom) =>
-        (p.2.1 * m₂.1, p.2.2.1 ++ m₂.2.1, p.2.2.2 ++ m₂.2.2) :=
-    ((Primrec.int_mul.comp (Primrec.fst.comp hm1) (Primrec.fst.comp hm2)).pair
-      ((Primrec.list_append.comp (Primrec.fst.comp (Primrec.snd.comp hm1))
-          (Primrec.fst.comp (Primrec.snd.comp hm2))).pair
-        (Primrec.list_append.comp (Primrec.snd.comp (Primrec.snd.comp hm1))
-          (Primrec.snd.comp (Primrec.snd.comp hm2))))).to₂
-  have hinner : Primrec₂ fun (a : Unit × List Monom × List Monom) (m₁ : Monom) =>
-      a.2.2.map fun m₂ => (m₁.1 * m₂.1, m₁.2.1 ++ m₂.2.1, m₁.2.2 ++ m₂.2.2) :=
-    (Primrec.list_map (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)) hcomb).to₂
-  exact Primrec.list_flatMap (Primrec.fst.comp Primrec.snd) hinner
+private theorem primrec_mulMonomList : Primrec₂ mulMonomList := by
+  have hmul : Primrec fun p : Monom × Monom => mulMonom p.1 p.2 :=
+    (Primrec.int_mul.comp (Primrec.fst.comp Primrec.fst) (Primrec.fst.comp Primrec.snd)).pair
+      ((Primrec.list_append.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))
+          (Primrec.fst.comp (Primrec.snd.comp Primrec.snd))).pair
+        (Primrec.list_append.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))
+          (Primrec.snd.comp (Primrec.snd.comp Primrec.snd))))
+  exact (Primrec.list_map Primrec.list_product (hmul.comp Primrec.snd).to₂).to₂
 
 private theorem primrec_toMonomialList : Primrec toMonomialList := by
   have h := primrec_rec (α := Unit) (σ := List Monom)
@@ -673,8 +822,7 @@ private theorem primrec_toMonomialList : Primrec toMonomialList := by
     (ff := fun _ i => [(1, [i], [])])
     (fw := fun _ j => [(1, [], [j])])
     (fa := fun _ l₁ l₂ => l₁ ++ l₂)
-    (fm := fun _ l₁ l₂ => l₁.flatMap fun m₁ =>
-      l₂.map fun m₂ => (m₁.1 * m₂.1, m₁.2.1 ++ m₂.2.1, m₁.2.2 ++ m₂.2.2))
+    (fm := fun _ l₁ l₂ => mulMonomList l₁ l₂)
     (Primrec.ite (Primrec.eq.comp Primrec.snd (Primrec.const (0 : ℤ)))
       (Primrec.const [])
       (Primrec.list_cons.comp
@@ -689,18 +837,14 @@ private theorem primrec_toMonomialList : Primrec toMonomialList := by
         ((Primrec.const []).pair (Primrec.list_cons.comp Primrec.snd (Primrec.const []))))
       (Primrec.const [])).to₂
     (Primrec.list_append.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
-    primrec_mulMonomList
+    (primrec_mulMonomList.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
   exact (h.comp (Primrec.const ()) .id).of_eq fun e => by
     induction e with
     | const c => rfl
     | free i => rfl
     | witness j => rfl
     | add p q hp hq => exact congrArg₂ (· ++ ·) hp hq
-    | mul p q hp hq =>
-      simp only [toMonomialList]
-      exact congrArg₂
-        (fun a b => a.flatMap fun m₁ =>
-          b.map fun m₂ => (m₁.1 * m₂.1, m₁.2.1 ++ m₂.2.1, m₁.2.2 ++ m₂.2.2)) hp hq
+    | mul p q hp hq => exact congrArg₂ mulMonomList hp hq
 
 /-- Recursive normalization of coded polynomials is primitive recursive. -/
 theorem primrec_normalize : Primrec normalize := by
@@ -747,6 +891,16 @@ theorem substFree0_add (c : ℤ) (p q : PolyCode) :
 @[simp]
 theorem substFree0_mul (c : ℤ) (p q : PolyCode) :
     (mul p q).substFree0 c = mul (p.substFree0 c) (q.substFree0 c) := (rfl)
+
+/-- Substituting for the first free variable commutes with `PolyCode.neg`. -/
+@[simp]
+theorem substFree0_neg (c : ℤ) (p : PolyCode) :
+    p.neg.substFree0 c = (p.substFree0 c).neg := (rfl)
+
+/-- Substituting for the first free variable commutes with `PolyCode.sub`. -/
+@[simp]
+theorem substFree0_sub (c : ℤ) (p q : PolyCode) :
+    (p.sub q).substFree0 c = (p.substFree0 c).sub (q.substFree0 c) := (rfl)
 
 /-- Constant substitution for the first free variable is primitive recursive. -/
 theorem primrec_substFree0 : Primrec₂ substFree0 := by
@@ -801,128 +955,4 @@ theorem eval_toMvPolynomial_nat_substFree0 {n m : ℕ} (c : ℕ) (e : PolyCode)
       eval (Nat.cast ∘ Sum.elim (Fin.cons c x) y) (e.toMvPolynomial (n + 1) m) := by
   rw [Sum.comp_elim, Sum.comp_elim, Fin.comp_cons, eval_toMvPolynomial_substFree0]
 
-/-! ### Uniform witness search -/
-
-private theorem exists_length_eq_iff_exists_ofFn {α : Type*} {m : ℕ} {P : List α → Prop} :
-    (∃ l : List α, l.length = m ∧ P l) ↔ ∃ y : Fin m → α, P (List.ofFn y) := by
-  rw [List.exists_iff_exists_tuple]
-  simp only [List.length_ofFn]
-  exact ⟨fun ⟨_, y, rfl, hy⟩ => ⟨y, hy⟩, fun ⟨y, hy⟩ => ⟨m, y, rfl, hy⟩⟩
-
-/-- Natural witness search for a coded polynomial with an explicit witness arity `m` is
-recursively enumerable, uniformly in `(e, m)` and the free assignment list. -/
-theorem rePred_exists_nat :
-    REPred fun p : (PolyCode × ℕ) × List ℕ =>
-      ∃ y : List ℕ, y.length = p.1.2 ∧ p.1.1.evalNat p.2 y = 0 := by
-  have hpred : PrimrecPred fun q : ((PolyCode × ℕ) × List ℕ) × List ℕ =>
-      q.2.length = q.1.1.2 ∧ q.1.1.1.evalNat q.1.2 q.2 = 0 :=
-    (Primrec.eq.comp (Primrec.list_length.comp Primrec.snd)
-        (Primrec.snd.comp (Primrec.fst.comp Primrec.fst))).and
-      (Primrec.eq.comp
-        (primrec_evalNat.comp
-          ((Primrec.fst.comp (Primrec.fst.comp Primrec.fst)).pair
-            ((Primrec.snd.comp Primrec.fst).pair Primrec.snd)))
-        (Primrec.const (0 : ℤ)))
-  exact REPred.exists hpred.computablePred.to_re
-
-/-- Natural witness search for a coded polynomial in `n` free variables and `m` witness variables
-is recursively enumerable, uniformly in `(e, m)` and the free tuple. -/
-theorem rePred_exists_fin_nat (n : ℕ) :
-    REPred fun p : (PolyCode × ℕ) × (Fin n → ℕ) =>
-      ∃ y : Fin p.1.2 → ℕ,
-        eval (Nat.cast ∘ Sum.elim p.2 y) (p.1.1.toMvPolynomial n p.1.2) = 0 := by
-  have hofFn : Primrec (List.ofFn : (Fin n → ℕ) → List ℕ) :=
-    Primrec.list_ofFn fun i => Primrec.fin_app.comp .id (Primrec.const i)
-  have hre : REPred fun p : (PolyCode × ℕ) × (Fin n → ℕ) =>
-      ∃ y : List ℕ, y.length = p.1.2 ∧ p.1.1.evalNat (List.ofFn p.2) y = 0 :=
-    rePred_exists_nat.comp (Primrec.fst.pair (hofFn.comp Primrec.snd)).to_comp
-  exact REPred.of_eq hre fun ⟨⟨e, m⟩, x⟩ =>
-    exists_length_eq_iff_exists_ofFn.trans <|
-      exists_congr fun y => iff_of_eq (congrArg (· = 0) (eval_toMvPolynomial_nat e x y).symm)
-
-/-- Integer witness search for a finite system of coded polynomials in `n` free variables and `m`
-witness variables is recursively enumerable, uniformly in `(es, m)` and the free tuple. -/
-theorem rePred_exists_fin_int_system (n : ℕ) :
-    REPred fun p : (List PolyCode × ℕ) × (Fin n → ℤ) =>
-      ∃ y : Fin p.1.2 → ℤ,
-        ∀ e ∈ p.1.1, eval (Sum.elim p.2 y) (e.toMvPolynomial n p.1.2) = 0 := by
-  have hofFn : Primrec (List.ofFn : (Fin n → ℤ) → List ℤ) :=
-    Primrec.list_ofFn fun i => Primrec.fin_app.comp .id (Primrec.const i)
-  have heq0 : PrimrecRel fun (e : PolyCode) (env : List ℤ × List ℤ) =>
-      e.evalInt env.1 env.2 = 0 :=
-    Primrec.eq.comp (primrec_evalInt.comp (Primrec.fst.pair Primrec.snd)) (Primrec.const (0 : ℤ))
-  have hpred : PrimrecPred fun q : ((List PolyCode × ℕ) × List ℤ) × List ℤ =>
-      q.2.length = q.1.1.2 ∧ ∀ e ∈ q.1.1.1, e.evalInt q.1.2 q.2 = 0 :=
-    (Primrec.eq.comp (Primrec.list_length.comp Primrec.snd)
-        (Primrec.snd.comp (Primrec.fst.comp Primrec.fst))).and
-      ((PrimrecRel.forall_mem_list heq0).comp
-        (Primrec.fst.comp (Primrec.fst.comp Primrec.fst))
-        ((Primrec.snd.comp Primrec.fst).pair Primrec.snd))
-  have hre : REPred fun p : (List PolyCode × ℕ) × (Fin n → ℤ) =>
-      ∃ y : List ℤ, y.length = p.1.2 ∧ ∀ e ∈ p.1.1, e.evalInt (List.ofFn p.2) y = 0 :=
-    (REPred.exists hpred.computablePred.to_re).comp
-      (Primrec.fst.pair (hofFn.comp Primrec.snd)).to_comp
-  exact REPred.of_eq hre fun ⟨⟨es, m⟩, x⟩ =>
-    exists_length_eq_iff_exists_ofFn.trans <|
-      exists_congr fun y => forall₂_congr fun e _ =>
-        iff_of_eq (congrArg (· = 0) (eval_toMvPolynomial e x y).symm)
-
-end PolyCode
-
-/-- Integer solvability of any finite system of multivariate integer polynomials is recursively
-enumerable. -/
-theorem rePred_exists_fin_mvPolynomial_int {n m : ℕ} {ι : Type*} [Finite ι]
-    (p : ι → MvPolynomial (Fin n ⊕ Fin m) ℤ) :
-    REPred fun x : Fin n → ℤ =>
-      ∃ y : Fin m → ℤ, ∀ j, eval (Sum.elim x y) (p j) = 0 := by
-  obtain ⟨s, ⟨σ⟩⟩ := Finite.exists_equiv_fin ι
-  choose e he using fun k : Fin s => (p (σ.symm k)).exists_polyCode
-  have hre : REPred fun x : Fin n → ℤ =>
-      ∃ y : Fin m → ℤ,
-        ∀ c ∈ List.ofFn e, eval (Sum.elim x y) (c.toMvPolynomial n m) = 0 :=
-    (PolyCode.rePred_exists_fin_int_system n).comp
-      ((Computable.const (List.ofFn e, m)).pair Computable.id)
-  refine REPred.of_eq hre fun x => exists_congr fun y => ?_
-  simp only [List.mem_ofFn, forall_exists_index, forall_apply_eq_imp_iff, he]
-  exact σ.symm.forall_congr_right (q := fun j => eval (Sum.elim x y) (p j) = 0)
-
-/-- The reverse translation of the theorem of Matiyasevich, Robinson, Davis and Putnam is
-primitive recursive in the polynomial code and witness arity. Here `Encodable.encode (List.ofFn x)`
-is the encoding of `Fin n → ℕ` induced by `Primcodable.finArrow`. -/
-theorem exists_primrec_polyCodeToCode (n : ℕ) :
-    ∃ g : PolyCode × ℕ → Nat.Partrec.Code, Primrec g ∧
-      ∀ (e : PolyCode) (m : ℕ) (x : Fin n → ℕ),
-        ((g (e, m)).eval (Encodable.encode (List.ofFn x))).Dom ↔
-          ∃ y : Fin m → ℕ,
-            eval (Nat.cast ∘ Sum.elim x y) (e.toMvPolynomial n m) = 0 := by
-  have hp : Partrec fun p : (PolyCode × ℕ) × (Fin n → ℕ) =>
-      Part.assert (∃ y : Fin p.1.2 → ℕ,
-        eval (Nat.cast ∘ Sum.elim p.2 y) (p.1.1.toMvPolynomial n p.1.2) = 0)
-        fun _ => Part.some 0 :=
-    (PolyCode.rePred_exists_fin_nat n).map (Computable.const 0).to₂
-  obtain ⟨c, hc⟩ := Nat.Partrec.Code.exists_code.1 hp
-  refine ⟨fun em => Nat.Partrec.Code.curry c (Encodable.encode em),
-    Nat.Partrec.Code.primrec₂_curry.comp (Primrec.const c) Primrec.encode,
-    fun e m x => ?_⟩
-  rw [Nat.Partrec.Code.eval_curry, hc]
-  dsimp only
-  let : Encodable (Fin n → ℕ) := Primcodable.finArrow.toEncodable
-  rw [← Primcodable.encode_finArrow x, ← Encodable.encode_prod_val]
-  simp [Part.dom_iff_mem, Encodable.encodek]
-
-end TauCeti
-
-namespace Dioph
-
-/-- **Diophantine sets are recursively enumerable.** Every Diophantine subset of `Fin n → ℕ` is
-semidecidable, by searching for a natural witness tuple of the finite normal form. -/
-theorem rePred {n : ℕ} {S : Set (Fin n → ℕ)} (d : Dioph S) : REPred fun x => x ∈ S := by
-  obtain ⟨m, p, hp⟩ := d.exists_fin_mvPolynomial
-  obtain ⟨e, rfl⟩ := p.exists_polyCode
-  have hre : REPred fun x : Fin n → ℕ =>
-      ∃ y : Fin m → ℕ, eval (Nat.cast ∘ Sum.elim x y) (e.toMvPolynomial n m) = 0 :=
-    (TauCeti.PolyCode.rePred_exists_fin_nat n).comp
-      ((Computable.const (e, m)).pair Computable.id)
-  exact REPred.of_eq hre fun x => (hp x).symm
-
-end Dioph
+end TauCeti.PolyCode
