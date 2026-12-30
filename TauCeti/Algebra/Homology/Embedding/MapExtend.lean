@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Additive
-public import Mathlib.Algebra.Homology.Embedding.Extend
 public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 
@@ -36,9 +35,12 @@ sets, remains a colimit after extension to `ℤ`.
   (`HomologicalComplex.mapExtendIso_hom_naturality`) and in `F`
   (`HomologicalComplex.mapExtendIso_hom_natTrans`), with components given by
   `HomologicalComplex.mapExtendIso_hom_f` and `HomologicalComplex.mapExtendIso_inv_f`.
-* `HomologicalComplex.mapStupidTruncIso`: the comparison for brutal truncation, with
+* `CategoryTheory.Functor.mapStupidTruncIso`: the comparison for brutal truncation, with
   naturality in the complex and the coefficient functor. It commutes with the inclusion
   of the upper truncation and projection to the lower truncation.
+
+Adapted from the HodgeConjecture contributors' [PR #184](https://github.com/Paul-Lez/HodgeConjecture/pull/184),
+including its extension comparison and form-degree filtration.
 
 ## Main results
 
@@ -155,6 +157,17 @@ lemma mapExtendIso_hom_natTrans (τ : F ⟶ G) :
   · exact (((G.mapHomologicalComplex c).obj K).isZero_extend_X e i'
       fun i hi ↦ hi' ⟨i, hi⟩).eq_of_tgt _ _
 
+end HomologicalComplex
+
+namespace CategoryTheory.Functor
+
+open HomologicalComplex
+
+variable {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
+  {C D : Type*} [Category* C] [Category* D] [HasZeroObject C] [HasZeroObject D]
+  [HasZeroMorphisms C] [HasZeroMorphisms D] (F : C ⥤ D) [F.PreservesZeroMorphisms]
+  (e : c.Embedding c')
+
 section StupidTrunc
 
 variable (A : HomologicalComplex C c')
@@ -180,6 +193,13 @@ lemma mapStupidTruncIso_hom_f (i : ι) :
         ((((F.mapHomologicalComplex c').obj A).restriction e).extendXIso e rfl).inv :=
   mapExtendIso_hom_f F _ e rfl
 
+/-- In a retained degree the inverse comparison is the inverse of the forward identification. -/
+lemma mapStupidTruncIso_inv_f (i : ι) :
+    (mapStupidTruncIso F e A).inv.f (e.f i) =
+      ((((F.mapHomologicalComplex c').obj A).restriction e).extendXIso e rfl).hom ≫
+        F.map ((A.restriction e).extendXIso e rfl).inv :=
+  mapExtendIso_inv_f F _ e rfl
+
 variable {A} {B : HomologicalComplex C c'}
 
 /-- The truncation comparison commutes with the map induced by a morphism of complexes. -/
@@ -189,7 +209,7 @@ lemma mapStupidTruncIso_hom_naturality (φ : A ⟶ B) :
       (mapStupidTruncIso F e A).hom ≫ stupidTruncMap ((F.mapHomologicalComplex c').map φ) e :=
   mapExtendIso_hom_naturality F e (restrictionMap φ e)
 
-variable (A)
+variable (A) {G : C ⥤ D} [G.PreservesZeroMorphisms]
 
 /-- Changing the coefficient functor commutes with the truncation comparison. -/
 @[reassoc]
@@ -203,7 +223,7 @@ lemma mapStupidTruncIso_hom_natTrans (τ : F ⟶ G) :
 end
 
 /-- The comparison respects the inclusion into the original complex. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma mapStupidTruncIso_hom_ιStupidTrunc [e.IsTruncGE] :
     (mapStupidTruncIso F e A).hom ≫ ((F.mapHomologicalComplex c').obj A).ιStupidTrunc e =
       (F.mapHomologicalComplex c').map (A.ιStupidTrunc e) := by
@@ -215,7 +235,7 @@ lemma mapStupidTruncIso_hom_ιStupidTrunc [e.IsTruncGE] :
   · exact (F.map_isZero (A.isZero_stupidTrunc_X e i' (by simpa using h))).eq_of_src _ _
 
 /-- The comparison respects the projection from the original complex. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma map_πStupidTrunc_comp_mapStupidTruncIso_hom [e.IsTruncLE] :
     (F.mapHomologicalComplex c').map (A.πStupidTrunc e) ≫ (mapStupidTruncIso F e A).hom =
       ((F.mapHomologicalComplex c').obj A).πStupidTrunc e := by
@@ -230,7 +250,8 @@ lemma map_πStupidTrunc_comp_mapStupidTruncIso_hom [e.IsTruncLE] :
 
 end StupidTrunc
 
-end HomologicalComplex
+end CategoryTheory.Functor
+
 
 namespace ComplexShape.Embedding
 
