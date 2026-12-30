@@ -11,9 +11,9 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Modulus.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import TauCeti.Topology.Algebra.PointTopology.Separation
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AdjointDeterminant
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Unimodular
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Group.ModularCharacter.Prod
 import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Basic
@@ -66,8 +66,6 @@ Haar measure on any of them is right invariant.
   are products of the local ones.
 * `TauCeti.AdelicPoints.modularCharacter_eq_adjointModulus`: the modular character of `G(𝔸_K)` is
   the modulus of `G`.
-* `TauCeti.AdelicPoints.adjointModulus_eq_one_of_reductive`: the modulus of a connected reductive
-  group is trivial.
 * `TauCeti.AdelicPoints.modularCharacter_infinitePoints_eq_one`,
   `TauCeti.AdelicPoints.modularCharacter_finiteAdelicPoints_eq_one`,
   `TauCeti.AdelicPoints.modularCharacter_adelicPoints_eq_one`: for `G` connected reductive these
@@ -138,7 +136,7 @@ variable [Algebra.FiniteType K H] [NumberField K]
 `G(K_w)`. -/
 theorem modularCharacter_infinitePoints (x : InfinitePoints K H) :
     modularCharacter x = ∏ w, modularCharacter (infiniteLocalProjection K H w x) := by
-  rw [← (infinitePointsContinuousMulEquiv K H).modularCharacter_apply, Measure.modularCharacter_pi]
+  rw [← (infinitePointsContinuousMulEquiv K H).modularCharacter_apply, modularCharacter_pi]
   simp_rw [infinitePointsContinuousMulEquiv_apply]
 
 /-- The modular character of the adelic points is the product of those of the infinite and of the
@@ -155,8 +153,7 @@ theorem modularCharacter_eq_mul {R : Type*} [CommRing R] [IsDedekindDomain R] [A
 theorem modularCharacter_eq_adjointModulus (x : AdelicPoints (𝓞 K) K H) :
     modularCharacter x = (adjointModulus K H x : ℝ≥0) := by
   -- `H` is smooth over `K` by Cartier's theorem.
-  have : Algebra.Smooth K H :=
-    (smoothCommHopfAlgProperty_iff _).1 (smoothCommHopfAlgProperty_of_charZero K (.of K H))
+  have := HopfAlgebra.smooth_of_charZero K H
   -- `det Ad` is the value of the rational character `χ = det Ad`, so it is computed coordinatewise.
   let χ : H := Derivation.adjointDeterminant K H
   have hχ {B : Type u} [CommRing B] [Algebra K B] (g : WithConv (H →ₐ[K] B)) :
@@ -184,14 +181,6 @@ section Reductive
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFractionRing R K]
   (hH : reductiveCommHopfAlgProperty K (.of K H))
 include hH
-
-/-- **The modulus of a connected reductive group is trivial.** -/
-theorem adjointModulus_eq_one_of_reductive : adjointModulus K H = 1 := by
-  ext1 x
-  have h : (Derivation.adjointRepresentation K H (AdeleRing (𝓞 K) K)).detChar x = 1 :=
-    Units.ext <| (Representation.coe_detChar_apply _ _).trans <|
-      hH.det_adjointRepresentation_eq_one x
-  rw [adjointModulus_eq_ideleNorm_detChar, h, map_one, one_apply]
 
 /-- **The group `G(K_∞)` is unimodular** for `G` connected reductive over a number field `K`. -/
 theorem modularCharacter_infinitePoints_eq_one :

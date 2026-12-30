@@ -68,8 +68,7 @@ private theorem coe_modularCharacter_eq_norm_det_adjointRepresentation_pow_self 
   -- By Cartier's theorem `H` is smooth. The structure morphism of `Spec H` is `Spec.algebraMap E H`
   -- by definition.
   have hs : Smooth ((Spec (.of H)).asOver (Spec (.of E))).hom :=
-    smooth_Spec_algebraMap_iff.2 <|
-      (smoothCommHopfAlgProperty_iff _).1 (smoothCommHopfAlgProperty_of_charZero E (.of E H))
+    smooth_Spec_algebraMap_iff.2 (HopfAlgebra.smooth_of_charZero E H)
   obtain ⟨n, hn, -⟩ := GroupScheme.exists_smoothOfRelativeDimension
     ((Spec (.of H)).asOver (Spec (.of E)))
   let e := SchemePointTopology.affineContinuousMulEquiv (k := E) (R := E) H
