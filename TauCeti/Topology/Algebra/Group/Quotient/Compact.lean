@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
 import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.LocallyConstant.Compact
 
@@ -23,6 +24,11 @@ relatively compact image in `G ⧸ H` (`QuotientGroup.isCompact_closure_image_mk
 These results have additive versions. If `K` is a compact open subgroup, a set has relatively
 compact image in `G ⧸ H` exactly when it meets only finitely many double cosets `K g H`
 (`QuotientGroup.isCompact_closure_image_mk_iff_finite`).
+
+For subgroups `M ≤ H` with `H ⧸ M` compact, the projection `G ⧸ M → G ⧸ H` is proper
+(`Subgroup.isProperMap_quotientMapOfLE`). So if `H` is compact modulo `H ⊓ N`, the preimage in `G`
+of a compact subset of `G ⧸ H` has compact image in `G ⧸ N`
+(`Subgroup.isCompact_image_mk_preimage_mk`).
 
 In a compact group the projection to the quotient by a closed normal subgroup is a closed map, so
 the image of a closed subgroup is closed (`QuotientGroup.isClosed_map_mk'`).
@@ -142,7 +148,46 @@ end QuotientTopGroup
 
 namespace Subgroup
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G : Type*} [Group G] [TopologicalSpace G]
+
+section ContinuousMul
+
+variable [ContinuousMul G]
+
+/-- **The projection between coset spaces with compact fibres is proper.** If `M ≤ H` and `H ⧸ M` is
+compact, then `G ⧸ M → G ⧸ H` is proper. -/
+theorem isProperMap_quotientMapOfLE {M H : Subgroup G} (h : M ≤ H)
+    [CompactSpace (H ⧸ M.subgroupOf H)] : IsProperMap (quotientMapOfLE h) := by
+  have hι := continuous_quotientSubgroupOfToQuotient M H
+  refine isProperMap_iff_isClosedMap_and_compact_fibers.2 ⟨continuous_quotientMapOfLE h,
+    fun C hC ↦ ?_, QuotientGroup.mk_surjective.forall.2 fun k ↦ ?_⟩
+  · -- The preimage in `G` of the image of `C` is a projection along the compact space `H ⧸ M`.
+    have hC' : IsClosed ((fun p : G × (H ⧸ M.subgroupOf H) ↦
+        p.1 • quotientSubgroupOfToQuotient M H p.2) ⁻¹' C) :=
+      hC.preimage (continuous_fst.smul (hι.comp continuous_snd))
+    rw [← (QuotientGroup.isQuotientMap_mk H).isClosed_preimage, preimage_mk_image_quotientMapOfLE]
+    convert isClosedMap_fst_of_compactSpace _ hC'
+    ext k
+    simp
+  · convert isCompact_range (hι.const_smul k)
+    ext c
+    exact quotientMapOfLE_eq_mk_iff h
+
+/-- Let `H` be a subgroup of `G` that is compact modulo its intersection with a subgroup `N`. The
+preimage in `G` of a compact subset of `G ⧸ H` has compact image in `G ⧸ N`. -/
+theorem isCompact_image_mk_preimage_mk (N : Subgroup G) {H : Subgroup G}
+    [CompactSpace (H ⧸ N.subgroupOf H)] {S : Set (G ⧸ H)} (hS : IsCompact S) :
+    IsCompact ((QuotientGroup.mk : G → G ⧸ N) '' ((QuotientGroup.mk : G → G ⧸ H) ⁻¹' S)) := by
+  have : CompactSpace (H ⧸ (N ⊓ H).subgroupOf H) := by rwa [inf_subgroupOf_right]
+  convert ((isProperMap_quotientMapOfLE (inf_le_right : N ⊓ H ≤ H)).isCompact_preimage hS).image
+    (continuous_quotientMapOfLE (inf_le_left : N ⊓ H ≤ N))
+  rw [← Set.image_preimage_eq (quotientMapOfLE _ ⁻¹' S) QuotientGroup.mk_surjective,
+    Set.image_image]
+  simp only [← Set.preimage_comp, Function.comp_def, quotientMapOfLE_apply_mk]
+
+end ContinuousMul
+
+variable [IsTopologicalGroup G]
 
 /-- For a closed normal subgroup `V` and a compact subgroup `W` of a topological group `G`, the
 quotient `W ⧸ V.subgroupOf W` is isomorphic, as a topological group, to the image `W.map (mk' V)`
