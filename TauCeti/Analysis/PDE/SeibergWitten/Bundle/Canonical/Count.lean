@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Orientation
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Count
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Sign
@@ -221,10 +222,12 @@ variable {hs}
 include hJV hu in
 /-- **The canonical `Spinᶜ` structure of a closed symplectic four-manifold counts `+1`.** Let
 `(X, g, j)` be a closed Riemannian four-manifold with an orthogonal almost complex structure whose
-Kähler form `ω` is closed, with its canonical `Spinᶜ` structure `s_ω`, oriented by `j`, and
-Taubes's canonical connection `A₀`. There is `r₀` such that for every `r ≥ r₀` the signed count of
-the gauge classes of solutions of the Seiberg–Witten equations of `s_ω` with perturbation the
-two-form `F_{A₀} - (r / 4) ω` is `1`.
+Kähler form `ω` is closed, with its canonical `Spinᶜ` structure `s_ω` and Taubes's canonical
+connection `A₀`. Orient `X` by `s_ω`; this is the orientation of `j`
+(`TauCeti.OrthonormalFrameBundle.`
+`isCompatibleOrientation_of_fiberOrientation_canonicalSpinCStructure`). There is `r₀` such that for
+every `r ≥ r₀` the signed count of the gauge classes of solutions of the Seiberg–Witten equations of
+`s_ω` with perturbation the two-form `F_{A₀} - (r / 4) ω` is `1`.
 
 The principal bundle of `s_ω` and its frame map `hs` are assumed smooth, which the library does not
 yet prove; see the module docstring. -/
@@ -234,9 +237,13 @@ theorem IsCanonicalConnection.exists_forall_ge_canonicalMonopoleCount_eq_one
     (he : (e.map b.repr.symm).toBasis.orientation = o)
     (hoX : ∀ x, OrthonormalFrameLift.fiberOrientation (𝔰 : SpinCStructure _ _ 4)
       (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = oX.orientationAt x)
-    (hjo : j.IsCompatibleOrientation oX) (hω : (j.kahlerTwoForm hj).IsClosed) :
-    ∃ r₀ : ℝ, ∀ r ≥ r₀, SpinCStructure.canonicalMonopoleCount o hQ b ρ hρ hs hoX hjo
+    (hω : (j.kahlerTwoForm hj).IsClosed) :
+    ∃ r₀ : ℝ, ∀ r ≥ r₀, SpinCStructure.canonicalMonopoleCount o hQ b ρ hρ hs hoX
+      (isCompatibleOrientation_of_fiberOrientation_canonicalSpinCStructure hj hJ₀ hF[n] e h₀ h₂ o b
+        hJV he hoX)
       (hA.isConnectionForm.circleCurvature - (r / 4) • j.kahlerTwoForm hj) = 1 := by
+  have hjo := isCompatibleOrientation_of_fiberOrientation_canonicalSpinCStructure hj hJ₀ hF[n] e h₀
+    h₂ o b hJV he hoX
   obtain ⟨_, ⟨P⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n))
     (F := (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ) × o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] ℝ)
     (V := fun x : X ↦ ((TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x) ×

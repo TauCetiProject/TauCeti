@@ -29,8 +29,7 @@ partitions, `ε(c)` is the sign of the canonical orientation of the determinant 
 `detLineSign_gaugeFixedLinearizationCanonicalOrientation`).
 
 **Gauge invariance.** A gauge transformation `u` conjugates `ℒ` at `c` to `ℒ` at `u • c`, by
-isomorphisms of variations and values which are complex linear and also conjugate the operators
-`T_1 ⊕ D⁺` at the two connections
+isomorphisms of variations and values which are complex linear
 (`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Linearization`). So
 `ε(u • c) = ε(c)` (`TauCeti.SpinCStructure.MonopoleConfiguration.canonicalSign_smul`), and the sign
 descends to the quotient `TauCeti.SpinCStructure.MonopoleModuli`.
@@ -187,14 +186,12 @@ theorem canonicalSign_eq_zero_iff (c : s.MonopoleConfiguration o hQ b ρ hρ I�
 @[simp]
 theorem canonicalSign_smul (u : C^∞⟮I₀, X; 𝓡 1, Circle⟯)
     (c : s.MonopoleConfiguration o hQ b ρ hρ I₀) :
-    (u • c).canonicalSign hs hso hjo = c.canonicalSign hs hso hjo := by
-  refine IsSectionElliptic.canonicalSign_eq_of_conj _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    (u • c).canonicalSign hs hso hjo = c.canonicalSign hs hso hjo :=
+  IsSectionElliptic.canonicalSign_eq_of_conj _ _ _ _ _ _ _ _ _ _ _ _ _ _
     (s.variationGaugeEquiv o hQ b ρ hρ u) (s.gaugeFixedTargetGaugeEquiv o hQ b ρ hρ u)
     (variationGaugeEquiv_variationComplexStructure u)
-    (gaugeFixedTargetGaugeEquiv_gaugeFixedTargetComplexStructure hs hso hjo u) (fun σ ↦ ?_)
+    (gaugeFixedTargetGaugeEquiv_gaugeFixedTargetComplexStructure hs hso hjo u)
     (gaugeFixedLinearizationSection_smul hs u c)
-  have h := gaugeFixedLinearizationHomotopySection_smul hs hso hjo u c 1 0 σ
-  rwa [map_zero] at h
 
 end MonopoleConfiguration
 

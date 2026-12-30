@@ -27,9 +27,10 @@ together with `J` and `J'`, the *canonical sign* of `D`
 (`TauCeti.IsSectionElliptic.canonicalSign`). Other almost complex structures may give another sign.
 
 * *Naturality.* Isomorphisms of bundles which commute with the almost complex structures and
-  conjugate `D₁` to `D₁'` and `D` to `D'` extend to isomorphisms of Sobolev spaces for any
-  partitions, along which canonical orientations correspond. For the identity isomorphisms this is
-  independence of the partitions.
+  conjugate `D` to `D'` extend to isomorphisms of Sobolev spaces for any partitions. Canonical
+  orientations correspond along them, since the isomorphisms carry some complex-linear reference
+  operator for `D` to the given one for `D'`. For the identity isomorphisms this is independence of
+  the partitions.
 * *Independence of the order.* For `t ≤ t'` the inclusions `H^(t' + m) ⊆ H^(t + m)` and
   `H^t' ⊆ H^t` identify the kernels and cokernels of every operator `D₁ + r (D - D₁)` by elliptic
   regularity, and so identify the canonical orientations.
@@ -193,19 +194,75 @@ private theorem detLineSign_sobolevCanonicalDetLineOrientation_eq_of_conj
       he₁ u
   · exact A.sobolevDifferentialOperatorCLM_sobolevSpaceMapEquiv A' e B B' e' hD hD' h.le h.le he u
 
+omit [CompactSpace M] [FiniteDimensional ℝ G]
+  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℝ F']
+  [ContMDiffVectorBundle ∞ F' V' 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℝ G']
+  [ContMDiffVectorBundle ∞ G' W' 𝓘(ℝ, CoordinateSpace n)] in
+include hD₁e hD hsub hk hD₁'K hsub' hk' in
+/-- If `e` and `e'` intertwine the almost complex structures and conjugate `D` to `D'`, then the
+operator `D₂` which they conjugate to `D₁'` is a complex-linear reference operator for `D`. It is
+elliptic because it differs from `D₁` in lower order. -/
+private theorem exists_isSectionElliptic_conj
+    (e : Cₛ^∞⟮I₀; F, V⟯ ≃ₗ[C^∞⟮I₀, M; ℝ⟯] Cₛ^∞⟮I₀; F', V'⟯)
+    (e' : Cₛ^∞⟮I₀; G, W⟯ ≃ₗ[C^∞⟮I₀, M; ℝ⟯] Cₛ^∞⟮I₀; G', W'⟯)
+    (heJ : ∀ u, e (J u) = K (e u)) (heJ' : ∀ w, e' (J' w) = K' (e' w))
+    (he : ∀ u, D' (e u) = e' (D u)) :
+    ∃ (D₂ : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; G, W⟯)
+      (hD₂ : D₂ ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m),
+      IsSectionElliptic ⟨D₂, hD₂⟩ ∧ IsComplexLinearMap J J' D₂ ∧
+        D - D₂ ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k' ∧
+        ∀ u, D₁' (e u) = e' (D₂ u) := by
+  obtain ⟨D₂, hD₂⟩ : ∃ D₂ : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; G, W⟯,
+      D₂ = e'.symm.toLinearMap.restrictScalars ℝ ∘ₗ D₁' ∘ₗ e.toLinearMap.restrictScalars ℝ :=
+    ⟨_, rfl⟩
+  have he₂ (u : Cₛ^∞⟮I₀; F, V⟯) : D₁' (e u) = e' (D₂ u) := by
+    rw [hD₂]
+    exact (e'.apply_symm_apply _).symm
+  have hsub₂ : D - D₂ ∈
+      differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k' := by
+    have hconj : D - D₂ =
+        e'.symm.toLinearMap.restrictScalars ℝ ∘ₗ (D' - D₁') ∘ₗ
+          e.toLinearMap.restrictScalars ℝ := by
+      refine LinearMap.ext fun u ↦ e'.injective ?_
+      rw [LinearMap.sub_apply, map_sub, ← he, ← he₂]
+      exact (e'.apply_symm_apply _).symm
+    have h := comp_mem_differentialOperators
+      e'.symm.toLinearMap.restrictScalars_mem_differentialOperators_zero
+      (comp_mem_differentialOperators hsub'
+        e.toLinearMap.restrictScalars_mem_differentialOperators_zero)
+    rwa [← hconj, zero_add, add_zero] at h
+  have hsub₁ : D₂ - D₁ ∈
+      differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ (max k k') := by
+    rw [← sub_sub_sub_cancel_left D₁ D₂ D]
+    exact sub_mem (differentialOperators_mono (le_max_left ..) hsub)
+      (differentialOperators_mono (le_max_right ..) hsub₂)
+  have hD₂m : D₂ ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m := by
+    rw [← sub_sub_cancel D D₂]
+    exact sub_mem hD (differentialOperators_mono hk'.le hsub₂)
+  refine ⟨D₂, hD₂m, ?_, (isComplexLinearMap_iff_apply _ _ _).2 fun u ↦ e'.injective ?_, hsub₂, he₂⟩
+  · obtain ⟨_, h₂⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hD₂m hsub₁ (max_lt hk hk') 1
+    convert h₂ using 2
+    rw [one_smul, add_sub_cancel]
+  · rw [← he₂, heJ, (isComplexLinearMap_iff_apply _ _ _).1 hD₁'K, he₂, heJ']
+
 /-- **Naturality of the canonical sign.** If isomorphisms of bundles `e : Γ(V) ≃ Γ(V')` and
-`e' : Γ(W) ≃ Γ(W')` intertwine the almost complex structures and conjugate `D₁` to `D₁'` and `D` to
-`D'`, then `D` and `D'` have the same canonical sign. -/
+`e' : Γ(W) ≃ Γ(W')` intertwine the almost complex structures and conjugate `D` to `D'`, then `D` and
+`D'` have the same canonical sign. The complex-linear reference operators `D₁` and `D₁'` need not
+correspond. -/
 theorem canonicalSign_eq_of_conj
     (e : Cₛ^∞⟮I₀; F, V⟯ ≃ₗ[C^∞⟮I₀, M; ℝ⟯] Cₛ^∞⟮I₀; F', V'⟯)
     (e' : Cₛ^∞⟮I₀; G, W⟯ ≃ₗ[C^∞⟮I₀, M; ℝ⟯] Cₛ^∞⟮I₀; G', W'⟯)
     (heJ : ∀ u, e (J u) = K (e u)) (heJ' : ∀ w, e' (J' w) = K' (e' w))
-    (he₁ : ∀ u, D₁' (e u) = e' (D₁ u)) (he : ∀ u, D' (e u) = e' (D u)) :
+    (he : ∀ u, D' (e u) = e' (D u)) :
     hD₁'e.canonicalSign hK hK' hD₁'K hD' hsub' hk' =
       hD₁e.canonicalSign hJ hJ' hD₁J hD hsub hk := by
+  obtain ⟨D₂, hD₂, hD₂e, hD₂J, hsub₂, he₂⟩ :=
+    hD₁e.exists_isSectionElliptic_conj hD hsub hk hD₁'K hsub' hk' e e' heJ heJ' he
   rw [canonicalSign, canonicalSign]
-  exact hD₁e.detLineSign_sobolevCanonicalDetLineOrientation_eq_of_conj _ _ hJ hJ' hD₁J hD hsub hk _
-    _ _ hD₁'e hK hK' hD₁'K hD' hsub' hk' e e' heJ heJ' he₁ he
+  exact (hD₂e.detLineSign_sobolevCanonicalDetLineOrientation_eq_of_conj _ _ hJ hJ' hD₂J hD hsub₂ hk'
+    _ _ _ hD₁'e hK hK' hD₁'K hD' hsub' hk' e e' heJ heJ' he₂ he).trans
+    (congrArg Module.Ray.detLineSign (hD₁e.sobolevCanonicalDetLineOrientation_congr _ _ hJ hJ' hD₁J
+      hD hsub hk _ hD₂e hD₂J hsub₂ hk')).symm
 
 end Naturality
 

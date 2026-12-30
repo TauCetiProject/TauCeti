@@ -33,7 +33,7 @@ namespace TauCeti.OrthonormalFrameBundle
 
 variable {EB HB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
   [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
-  {B : Type} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
   [RiemannianBundle (fun x : B ↦ TangentSpace IB x)]
   [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
   {j : SmoothAlmostComplexStructure IB B}

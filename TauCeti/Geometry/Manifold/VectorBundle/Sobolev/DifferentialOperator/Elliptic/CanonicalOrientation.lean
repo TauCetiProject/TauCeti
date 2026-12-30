@@ -139,19 +139,6 @@ theorem sobolevCanonicalDetLineOrientation_congr
     (E := A.sobolevSpace s) (F := B.sobolevSpace t)
     (A.continuous_sobolevSpaceComplexStructure hJ s) _ _ _ _ _ _
 
-omit [CompactSpace M] [FiniteDimensional ℝ G]
-  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)] in
-include hD₁e hD hsub hk in
-/-- The operators on the segment from `D₁` to `D` are elliptic of order at most `m`. -/
-theorem exists_isSectionElliptic_add_smul_sub (r : ℝ) :
-    ∃ hr : D₁ + r • (D - D₁) ∈
-      differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m,
-      IsSectionElliptic ⟨D₁ + r • (D - D₁), hr⟩ := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt hk)
-  have hr := Submodule.smul_mem _ r (sub_mem hD hD₁)
-  exact ⟨add_mem hD₁ hr, hD₁e.add (Q := ⟨r • (D - D₁), hr⟩)
-    (Submodule.smul_mem _ r (differentialOperators_mono (Nat.le_of_lt_succ hk) hsub))⟩
-
 /-- **The canonical orientation along an invertible segment.** If every operator `D₁ + r (D - D₁)`,
 `0 ≤ r ≤ 1`, is bijective on smooth sections, the canonical orientation of the determinant line of
 `D : H^(t + m)(V) → H^t(W)` is the one given by bijectivity: its sign is `1`. -/
