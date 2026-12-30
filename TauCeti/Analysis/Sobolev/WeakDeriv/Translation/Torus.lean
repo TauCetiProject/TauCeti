@@ -38,8 +38,9 @@ namespace TauCeti.UnitAddTorus
 variable {d F : Type*} [Fintype d] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {p : ℝ≥0∞} {r : ℕ} {f g : UnitAddTorus d → F}
 
-/-- The order `r` difference with step `t • v` reduced modulo one has `Lᵖ` seminorm for Haar
-probability at most `|t|^r ‖g‖ₚ` if the lift of `g` is the repeated weak derivative along `v`. -/
+/-- For `1 ≤ p ≤ ∞`, if the lift of `g` is the order `r` weak derivative of the lift of `f`
+along `v`, the order `r` difference with step `t • v` reduced modulo one has `Lᵖ` seminorm
+for Haar probability at most `|t|^r ‖g‖ₚ`. -/
 theorem eLpNorm_fwdDiff_iter_smul_le_of_hasWeakIteratedLineDerivOn {v : d → ℝ}
     (hfg : HasWeakIteratedLineDerivOn volume ⊤
       (fun x : d → ℝ ↦ f fun i ↦ (x i : UnitAddCircle))
@@ -58,16 +59,16 @@ theorem eLpNorm_fwdDiff_iter_smul_le_of_hasWeakIteratedLineDerivOn {v : d → �
   refine hfg.eLpNorm_fwdDiff_iter_smul_restrict_le_of_forall t hp (V := ⊤)
     (fun _ _ ↦ TopologicalSpace.Opens.mem_top _)
     (fun _ _ _ _ ↦ TopologicalSpace.Opens.mem_top _) fun s _ ↦ ?_
-  simp_rw [map_add]
-  rw [hπ]
-  exact (eLpNorm_comp_coe_pi_restrict (fun x ↦ g (x + π (s • t • v))) p 0).trans_le
+  simp_rw [map_add, hπ]
+  exact (eLpNorm_comp_coe_pi_restrict
+    (fun x ↦ g (x + fun i ↦ ((s • t • v) i : UnitAddCircle))) p 0).trans_le
     (eLpNorm_comp_add_right g _).le
 
 variable {D : UnitAddTorus d → (d → ℝ) [×r]→L[ℝ] F}
 
-/-- If the diagonal of `D` at `v` lifts to the order `r` weak derivative along `v`, the
-difference with step `v` modulo one has `Lᵖ` seminorm for Haar probability at most
-`‖v‖^r ‖D‖ₚ`. Only this direction is needed. -/
+/-- For `1 ≤ p ≤ ∞`, if the diagonal of `D` at `v` lifts to the order `r` weak derivative
+along `v`, the difference with step `v` modulo one has `Lᵖ` seminorm for Haar probability
+at most `‖v‖^r ‖D‖ₚ`. Only this direction is needed. -/
 theorem eLpNorm_fwdDiff_iter_le_of_hasWeakIteratedLineDerivOn {v : d → ℝ}
     (hD : HasWeakIteratedLineDerivOn volume ⊤
       (fun x : d → ℝ ↦ f fun i ↦ (x i : UnitAddCircle))

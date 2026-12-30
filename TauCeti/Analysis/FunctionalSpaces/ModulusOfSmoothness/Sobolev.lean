@@ -47,8 +47,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {f : E → F} {D : E → E [×r]→L[ℝ] F}
 
 /-- **Sobolev bound for the modulus of smoothness.** If the diagonal of `D` gives the
-repeated weak directional derivatives of `f`, then `ωᵣ(f, t)ₚ ≤ t^r ‖D‖ₚ` for `t ≥ 0`.
-For negative radii the supremum is empty. -/
+repeated weak directional derivatives of `f`, then `ωᵣ(f, t)ₚ ≤ t^r ‖D‖ₚ` for `1 ≤ p ≤ ∞`
+and `t ≥ 0`. For negative radii the supremum is empty. -/
 theorem _root_.MeasureTheory.Measure.modulusOfSmoothness_le_of_hasWeakIteratedLineDerivOn
     (hp : 1 ≤ p)
     (hD : ∀ h : E, HasWeakIteratedLineDerivOn μ ⊤ f (fun x => D x (fun _ => h))

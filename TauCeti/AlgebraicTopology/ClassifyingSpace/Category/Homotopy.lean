@@ -12,6 +12,7 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.NatTrans
 public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Homotopies of classifying spaces induced by natural transformations
@@ -33,6 +34,8 @@ classifying spaces (`CategoryTheory.Functor.classifyingSpaceMap_homotopic_of_zig
 * an adjunction `L ⊣ R` makes `BL` and `BR` mutually inverse homotopy equivalences, through its
   unit and counit (`CategoryTheory.Adjunction.classifyingSpaceHomotopyEquiv`), and so does an
   equivalence of categories (`CategoryTheory.Equivalence.classifyingSpaceHomotopyEquiv`);
+* if `F ⋙ G` is joined by a zigzag to `H`, and `BG` and `BH` are homotopy equivalences, then so is
+  `BF` (`CategoryTheory.Functor.classifyingSpaceHomotopyEquivOfZigzag`);
 * a category in which the identity functor is joined by a zigzag to a constant functor has a
   contractible classifying space
   (`TauCeti.CategoryTheory.contractibleSpace_classifyingSpace_of_zigzag`), as the classifying space
@@ -138,6 +141,30 @@ theorem classifyingSpaceMap_homotopic_of_zigzag {F G : C ⥤ D} (h : Zigzag F G)
   | tail _ hzag ih =>
     obtain ⟨⟨η⟩⟩ | ⟨⟨η⟩⟩ := hzag
     exacts [ih.trans ⟨η.classifyingSpaceHomotopy⟩, ih.trans ⟨η.classifyingSpaceHomotopy.symm⟩]
+
+/-- **Two out of three.** Let `F : C ⥤ D`, `G : D ⥤ E` and `H : C ⥤ E` be functors such that `F ⋙ G`
+is joined to `H` by a zigzag of natural transformations. If `BG` and `BH` are homotopy equivalences,
+then so is `BF`. -/
+noncomputable def classifyingSpaceHomotopyEquivOfZigzag {E : Type u} [Category.{v} E] (F : C ⥤ D)
+    {G : D ⥤ E} {H : C ⥤ E} {h : ContinuousMap.HomotopyEquiv (classifyingSpace C)
+      (classifyingSpace E)} (hh : h.toFun = H.classifyingSpaceMap.hom)
+    {g : ContinuousMap.HomotopyEquiv (classifyingSpace D) (classifyingSpace E)}
+    (hg : g.toFun = G.classifyingSpaceMap.hom) (z : Zigzag (F ⋙ G) H) :
+    ContinuousMap.HomotopyEquiv (classifyingSpace C) (classifyingSpace D) :=
+  (h.trans g.symm).ofHomotopic F.classifyingSpaceMap.hom <| g.comp_homotopic_comp_iff.1 <| by
+    have hz := classifyingSpaceMap_homotopic_of_zigzag z
+    rw [classifyingSpaceMap_comp, TopCat.hom_comp, ← hg, ← hh] at hz
+    exact hz.trans (g.right_inv.comp (.refl h.toFun)).symm
+
+/-- The homotopy equivalence `classifyingSpaceHomotopyEquivOfZigzag` is `BF`. -/
+@[simp]
+theorem classifyingSpaceHomotopyEquivOfZigzag_toFun {E : Type u} [Category.{v} E] (F : C ⥤ D)
+    {G : D ⥤ E} {H : C ⥤ E} {h : ContinuousMap.HomotopyEquiv (classifyingSpace C)
+      (classifyingSpace E)} (hh : h.toFun = H.classifyingSpaceMap.hom)
+    {g : ContinuousMap.HomotopyEquiv (classifyingSpace D) (classifyingSpace E)}
+    (hg : g.toFun = G.classifyingSpaceMap.hom) (z : Zigzag (F ⋙ G) H) :
+    (F.classifyingSpaceHomotopyEquivOfZigzag hh hg z).toFun = F.classifyingSpaceMap.hom :=
+  ContinuousMap.HomotopyEquiv.ofHomotopic_toFun _ _ _
 
 /-- The classifying space of the constant functor at `d` is the constant map at the vertex
 `[d]`. -/

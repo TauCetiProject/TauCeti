@@ -24,6 +24,9 @@ For a continuous multilinear map `B` and functions `w l : α → F l`,
 `x ↦ B (w₀ x, …, w_{r-1} x)` by `‖B‖ ‖w_{l₀}‖_{L^p} ∏_{l ≠ l₀} ‖w_l‖_{L^∞}`: one argument is taken
 in `Lᵖ` and the others in `L^∞`.
 
+`MeasureTheory.eLpNorm_continuousMultilinearMap_apply_const_le` bounds the `Lᵖ` seminorm of
+a field evaluated at a fixed tuple by the field's seminorm times the product of the entry norms.
+
 For a field `H : α → ContinuousMultilinearMap 𝕜 E G` on finite-dimensional spaces `E j` with bases
 `b j`, `ContinuousMultilinearMap.eLpNorm_le_prod_mul_sum_eLpNorm_apply_basis` bounds the `Lᵖ`
 seminorm of `H` by the `Lᵖ` seminorms of its values `x ↦ H x (b j (r j))_j` on tuples of basis
@@ -46,8 +49,8 @@ variable {α 𝕜 ι : Type*} [MeasurableSpace α] {μ : Measure α} [Nontrivial
   [∀ l, NormedSpace 𝕜 (F l)] {G : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
 
 omit [DecidableEq ι] in
-/-- Evaluating a field of continuous multilinear maps at a fixed tuple costs at most
-the product of the norms of the entries in the tuple. -/
+/-- For a field `H` of continuous multilinear maps and a fixed tuple `v`, the `Lᵖ` seminorms
+satisfy `‖x ↦ H x v‖ₚ ≤ (∏ i, ‖v i‖) ‖H‖ₚ` for every `p`, without measurability of `H`. -/
 theorem _root_.MeasureTheory.eLpNorm_continuousMultilinearMap_apply_const_le
     {H : α → ContinuousMultilinearMap 𝕜 F G}
     {p : ℝ≥0∞} (v : ∀ i, F i) :

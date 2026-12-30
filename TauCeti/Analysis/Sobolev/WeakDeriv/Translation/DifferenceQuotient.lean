@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.ForwardDiff
 import TauCeti.MeasureTheory.Function.Lp.Translation
-import TauCeti.MeasureTheory.Integral.SegmentTranslation
+import TauCeti.MeasureTheory.Group.Integral
 
 /-!
 # Increments and difference quotients of weakly differentiable functions
@@ -185,13 +185,11 @@ theorem integral_smul_inv_smul_sub_eq [μ.IsAddRightInvariant] {φ : E → ℝ}
     (v : E) (t : ℝ) :
     ∫ x, φ x • (t⁻¹ • (f (x + t • v) - f x)) ∂μ =
       ∫ y, (t⁻¹ * (φ (y - t • v) - φ y)) • f y ∂μ := by
-  have h₀ : Integrable (fun y => φ y • f y) μ :=
-    hf.integrable_smul_left_of_hasCompactSupport hφ hφc
   have h₁ : Integrable (fun y => φ (y - t • v) • f y) μ :=
     hf.integrable_smul_left_of_hasCompactSupport (hφ.comp (continuous_sub_right _))
       (hφc.comp_homeomorph (Homeomorph.subRight (t • v)))
   simp_rw [smul_comm (φ _) t⁻¹, mul_smul, integral_smul,
-    Integrable.integral_smul_comp_add_sub_eq h₀ h₁]
+    Integrable.integral_smul_comp_add_sub_eq h₁]
 
 omit [μ.IsAddHaarMeasure] in
 /-- **Difference quotients converge to the distributional derivative.** If `f` is locally

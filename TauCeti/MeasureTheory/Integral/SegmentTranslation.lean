@@ -49,21 +49,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {g : E → F} {h : E}
 
-/-- Pairing an increment with a scalar function transfers the translation to the scalar
-function with the opposite step. Only the two endpoint pairings need to be integrable. -/
-theorem MeasureTheory.Integrable.integral_smul_comp_add_sub_eq {G : Type*}
-    [AddCommGroup G] [MeasurableSpace G]
-    [MeasurableAdd G] {ν : Measure G} [ν.IsAddRightInvariant] {f : G → F} {φ : G → ℝ} {v : G}
-    (h₀ : Integrable (fun y => φ y • f y) ν)
-    (h₁ : Integrable (fun y => φ (y - v) • f y) ν) :
-    ∫ x, φ x • (f (x + v) - f x) ∂ν = ∫ y, (φ (y - v) - φ y) • f y ∂ν := by
-  have h₂ : Integrable (fun x => φ x • f (x + v)) ν := by
-    simpa using h₁.comp_add_right v
-  simp only [smul_sub, sub_smul]
-  rw [integral_sub h₂ h₀, integral_sub h₁ h₀]
-  congr 1
-  simpa using integral_add_right_eq_self (μ := ν) (fun y => φ (y - v) • f y) v
-
 namespace TauCeti
 
 /-- Moving the points of `s` along the segment `[0, 1] h` lands in `t` without charging null

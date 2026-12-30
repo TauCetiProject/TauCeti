@@ -39,8 +39,8 @@ variable {d F : Type*} [Fintype d] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {D : UnitAddTorus d → (d → ℝ) [×r]→L[ℝ] F}
 
 /-- **Sobolev bound on the torus.** If the diagonal of `D` gives the order `r` weak directional
-derivatives of the periodic lift of `f`, its `Lᵖ` seminorm controls the modulus with constant one.
-For negative radii the supremum is empty. -/
+derivatives of the periodic lift of `f`, then `ωᵣ(f, t)ₚ ≤ t^r ‖D‖ₚ` for `1 ≤ p ≤ ∞`
+and `t ≥ 0`. For negative radii the supremum is empty. -/
 theorem modulusOfSmoothness_le_of_hasWeakIteratedLineDerivOn (hp : 1 ≤ p)
     (hD : ∀ v : d → ℝ, HasWeakIteratedLineDerivOn volume ⊤
       (fun x : d → ℝ ↦ f fun i ↦ (x i : UnitAddCircle))

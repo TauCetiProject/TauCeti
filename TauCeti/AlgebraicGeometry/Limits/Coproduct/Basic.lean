@@ -33,6 +33,8 @@ used to work one summand at a time:
   fibres are the summands (`TauCeti.AlgebraicGeometry.sigmaIndex_fiber`);
 * `TauCeti.AlgebraicGeometry.exists_range_subset_range_sigmaι`: a morphism from a connected scheme
   to `∐ X` lands in a single summand;
+* `TauCeti.AlgebraicGeometry.connectedComponentsSigmaEquiv`: if the summands are connected, they
+  are the connected components of `∐ X`;
 * `TauCeti.AlgebraicGeometry.locallyFinite_range_sigmaι`: the summands form a locally finite
   family;
 * `AlgebraicGeometry.isClosedImmersion_sigmaDesc`: a locally finite disjoint family of closed
@@ -150,6 +152,20 @@ theorem exists_range_subset_range_sigmaι {W : Scheme.{u}} [ConnectedSpace W] (f
   obtain ⟨i, y, hy⟩ := sigmaι_jointly_surjective X (f w)
   have huniv := ((isClopen_range_sigmaι X i).preimage f.continuous).eq_univ ⟨w, y, hy⟩
   exact ⟨i, Set.range_subset_iff.mpr (Set.eq_univ_iff_forall.mp huniv)⟩
+
+/-- The connected components of a coproduct of connected schemes are its summands. -/
+noncomputable def connectedComponentsSigmaEquiv [∀ i, ConnectedSpace (X i)] :
+    ConnectedComponents ↑(∐ X) ≃ σ :=
+  ConnectedComponents.equivOfIsClopenOfIsConnected (isClopen_range_sigmaι X)
+    (fun i j hij ↦ TopologicalSpace.Opens.coe_disjoint.mpr (disjoint_opensRange_sigmaι X i j hij))
+    (Set.iUnion_eq_univ_iff.mpr (sigmaι_jointly_surjective X))
+    fun i ↦ isConnected_range (Sigma.ι X i).continuous
+
+/-- The connected component of a point of the summand `X i` corresponds to `i`. -/
+@[simp]
+theorem connectedComponentsSigmaEquiv_mk_ι [∀ i, ConnectedSpace (X i)] (i : σ) (x : X i) :
+    connectedComponentsSigmaEquiv X (.mk (Sigma.ι X i x)) = i :=
+  ConnectedComponents.equivOfIsClopenOfIsConnected_mk _ _ _ _ _ ⟨x, rfl⟩
 
 /-- A coproduct of locally Noetherian schemes is locally Noetherian: the summands form an open
 cover of it. -/

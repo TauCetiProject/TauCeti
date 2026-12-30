@@ -12,6 +12,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Translation
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Multilinear
+import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Integral.SegmentTranslation
 
@@ -26,7 +27,9 @@ Taking a difference replaces one weak differentiation by a segment average.
 If the segments from an open set `V` through `r` steps stay inside the derivative domain,
 a uniform bound on the derivative seminorms on the corresponding translates of `S ⊆ V`
 controls the difference seminorm on `S`. For periodic functions one can take a single
-period cell. The order-lowering identity generalizes the test function argument of
+period cell. Testing against segment averages and applying Fubini and translation invariance
+gives `TauCeti.HasWeakIteratedLineDerivOn.fwdDiff_smul`. Its order-one case yields the
+fundamental theorem of calculus along lines,
 `TauCeti.HasWeakLineDerivOn.ae_restrict_comp_add_sub_eq_intervalIntegral`.
 
 ## References
@@ -102,14 +105,15 @@ theorem HasWeakIteratedLineDerivOn.fwdDiff_smul {w : Fin r → E}
   have hi : Integrable (fun y => (∂^{w} φ) (y - t • v) • f y) μ := by
     simpa using (translateTestFunction hshift (∂^{w} φ)).integrable_smul hf
   simp only [fwdDiff, Pi.smul_apply, smul_comm (_ : ℝ) t (_ : F), integral_smul]
-  rw [Integrable.integral_smul_comp_add_sub_eq ((∂^{w} φ).integrable_smul (hf.mono_set hsub)) hi]
+  rw [Integrable.integral_smul_comp_add_sub_eq hi]
   simp only [pow_succ, mul_neg_one, neg_smul, smul_neg] at hweak
   simpa only [neg_neg, ← integral_neg, ← neg_smul, neg_sub, smul_assoc] using
     congrArg Neg.neg hweak
 
-/-- The order `r` difference has `Lᵖ(μ.restrict S)` seminorm at most `|t|^r C` if the
-order `r` weak derivative along `v` has `Lᵖ` seminorm at most `C` on each translate of `S`
-by `s • (t • v)`, `0 ≤ s ≤ r`. The corresponding translates of `V` must lie in `Ω`. -/
+/-- For `1 ≤ p ≤ ∞`, suppose `S` lies in an open set `V` whose translates by `s • (t • v)`,
+`0 ≤ s ≤ r`, lie in `Ω`. If the order `r` weak derivative along `v` has `Lᵖ` seminorm at most
+`C` on each such translate of `S`, the order `r` difference with step `t • v` has
+`Lᵖ(μ.restrict S)` seminorm at most `|t|^r C`. -/
 theorem HasWeakIteratedLineDerivOn.eLpNorm_fwdDiff_iter_smul_restrict_le_of_forall
     (hfg : HasWeakIteratedLineDerivOn μ Ω f g (fun _ : Fin r => v))
     (t : ℝ) (hp : 1 ≤ p) {S : Set E} {C : ℝ≥0∞} (hS : S ⊆ V)
@@ -158,8 +162,9 @@ theorem HasWeakIteratedLineDerivOn.eLpNorm_fwdDiff_iter_smul_restrict_le_of_fora
         exact hg (a + s) ⟨add_nonneg ha.1 hs.1.le, by push_cast; exact add_le_add ha.2 hs.2⟩)
     simpa using hbound
 
-/-- The order `r` difference along `v` is controlled by the order `r` weak derivative
-alone, without global integrability of `f` or existence of intermediate weak derivatives. -/
+/-- For `1 ≤ p ≤ ∞`, if `g` is the order `r` weak derivative of `f` along `v`, then
+`‖Δ_{t v}^r f‖ₚ ≤ |t|^r ‖g‖ₚ`. This `Lᵖ` seminorm bound requires neither global integrability
+of `f` nor intermediate weak derivatives. -/
 theorem HasWeakIteratedLineDerivOn.eLpNorm_fwdDiff_iter_smul_le
     (hfg : HasWeakIteratedLineDerivOn μ ⊤ f g (fun _ : Fin r => v)) (t : ℝ) (hp : 1 ≤ p) :
     eLpNorm (Δ_[t • v]^[r] f) p μ ≤ ‖t‖ₑ ^ r * eLpNorm g p μ := by
@@ -167,8 +172,8 @@ theorem HasWeakIteratedLineDerivOn.eLpNorm_fwdDiff_iter_smul_le
     (V := ⊤) (S := univ) (C := eLpNorm g p μ) (fun _ _ => Opens.mem_top _)
     (fun _ _ _ _ => Opens.mem_top _) (fun _ _ => by simp [eLpNorm_comp_add_right])
 
-/-- If the diagonal evaluation of `D` at `h` gives the order `r` weak derivative of `f`
-along `h`, the order `r` difference with step `h` has `Lᵖ` seminorm at most `‖h‖^r ‖D‖ₚ`.
+/-- For `1 ≤ p ≤ ∞`, if the diagonal evaluation of `D` at `h` gives the order `r` weak derivative
+of `f` along `h`, the order `r` difference with step `h` has `Lᵖ` seminorm at most `‖h‖^r ‖D‖ₚ`.
 Neither global integrability of `f` nor intermediate derivatives are required. -/
 theorem HasWeakIteratedLineDerivOn.eLpNorm_fwdDiff_iter_le
     {D : E → E [×r]→L[ℝ] F} {h : E}

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Int.Cast.Basic
 import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Tactic.Abel
 
 /-!
 # Natural and integer casts
@@ -20,6 +21,8 @@ Basic identities for casts of natural numbers and integers into an additive grou
   have equal casts of their absolute values.
 * `Int.toNat_natCast_mul`: multiplying an integer by a natural number multiplies its positive part
   by that number.
+* `TauCeti.forall_sub_ne_intCast_or_exists_nat_eq_sub_one_sub`: if `y` is not of the form `x - l`
+  with `l` a natural number, then `y - x` is not an integer or `x` is a natural step below `y - 1`.
 -/
 
 public section
@@ -61,3 +64,22 @@ theorem toNat_natCast_mul (c : ℕ) (a : ℤ) : ((c : ℤ) * a).toNat = c * a.to
       (Int.natCast_nonneg c) h), mul_zero]
 
 end Int
+
+namespace TauCeti
+
+/-- If `y` differs from every `x - l`, `l ∈ ℕ`, then either `y - x` is not an integer, or it is a
+positive integer, so that `x` is a natural step below `y - 1`. -/
+theorem forall_sub_ne_intCast_or_exists_nat_eq_sub_one_sub {R : Type*} [AddCommGroupWithOne R]
+    {x y : R} (h : ∀ l : ℕ, y ≠ x - l) :
+    (∀ k : ℤ, y - x ≠ k) ∨ ∃ l : ℕ, x = y - 1 - l := by
+  refine or_iff_not_imp_left.2 fun hy ↦ ?_
+  push Not at hy
+  obtain ⟨k, hk⟩ := hy
+  rw [sub_eq_iff_eq_add] at hk
+  obtain ⟨l, rfl | rfl⟩ := k.eq_nat_or_neg
+  · obtain _ | l := l
+    · exact (h 0 (by simpa using hk)).elim
+    · exact ⟨l, by rw [hk]; push_cast; abel⟩
+  · exact (h l (by rw [hk]; push_cast; abel)).elim
+
+end TauCeti

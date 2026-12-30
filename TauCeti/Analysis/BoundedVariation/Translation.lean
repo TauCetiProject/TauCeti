@@ -9,7 +9,7 @@ public import TauCeti.Analysis.BoundedVariation.Perimeter
 public import TauCeti.Analysis.Distribution.TestFunction.Translation
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.MeasureTheory.Group.Integral
-import TauCeti.MeasureTheory.Integral.SegmentTranslation
+import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.Analysis.Distribution.AELeOfIntegral.Basic
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.NormDuality
@@ -189,17 +189,14 @@ private theorem exists_integral_comp_add_sub_mul_eq (hu : LocallyIntegrableOn u 
     (hVΩ : ∀ t ∈ Icc (0 : ℝ) 1, MapsTo (· + t • h) V Ω) (g : 𝓓(V, ℝ)) :
     ∃ Φ : 𝓓(Ω, ℝ), ((∀ x, ‖g x‖ ≤ 1) → ∀ y, ‖Φ y‖ ≤ 1) ∧ ((∀ x, 0 ≤ g x) → ∀ y, 0 ≤ Φ y) ∧
       ∫ x, (u (x + h) - u x) * g x ∂μ = -∫ y, lineDeriv ℝ (Φ : E → ℝ) y h * u y ∂μ := by
-  have hV0 : (V : Set E) ⊆ Ω := fun x hx => by simpa using hVΩ 0 (by simp) hx
   have hV1 : MapsTo (· + h) V Ω := by simpa using hVΩ 1 (by simp)
   obtain ⟨Φ, hΦ1, hΦ0, hΦ⟩ := exists_lineDeriv_eq_sub hVΩ g
   refine ⟨Φ, hΦ1, hΦ0, ?_⟩
   -- By translation invariance of `μ`, `∫ g u (· + h) = ∫ g (· - h) u`.
-  have hg₀ : Integrable (fun x => g x * u x) μ := by
-    simpa using g.integrable_smul (hu.mono_set hV0)
   have hgh : Integrable (fun y => g (y - h) * u y) μ := by
     simpa using TestFunction.integrable_smul (translateTestFunction hV1 g) hu
   simp only [hΦ]
-  have hpair := Integrable.integral_smul_comp_add_sub_eq (φ := g) (f := u) (v := h) hg₀ hgh
+  have hpair := Integrable.integral_smul_comp_add_sub_eq (φ := g) (f := u) (v := h) hgh
   simpa only [smul_eq_mul, mul_comm (g _), ← integral_neg, ← neg_mul, neg_sub] using hpair
 
 /-- **The translation estimate for functions of bounded variation.** If the segments

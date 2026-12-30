@@ -34,6 +34,12 @@ those results can be read for `volume`.
   measure on it, pushed forward, is `n`, or `nᵈ`, times the Haar probability measure.
 * `TauCeti.UnitAddTorus.measurePreserving_coe_pi_Ioc`: the covering map of the torus carries
   Lebesgue measure on any half-open unit cube to the volume.
+* `TauCeti.UnitAddTorus.measurableEmbedding_coe_measurableEquivPiIoc` gives a measurable
+  embedding of the torus into the covering space by choosing half-open unit cube representatives.
+* `TauCeti.UnitAddTorus.measurePreserving_coe_measurableEquivPiIoc` transports Haar probability
+  to Lebesgue measure restricted to the corresponding closed cube.
+* `TauCeti.UnitAddTorus.eLpNorm_comp_coe_pi_restrict` identifies the `Lᵖ` seminorm of a periodic
+  lift on any closed unit cube with the seminorm on the torus.
 * `TauCeti.UnitAddCircle.measurePreserving_coe_Icc` and
   `TauCeti.UnitAddCircle.measurePreserving_equivIoc`: the covering map restricted to the
   fundamental domain `[0, 1]`, and its inverse reading a point of the circle in `(0, 1]`,
@@ -169,6 +175,8 @@ theorem measurePreserving_coe_measurableEquivPiIoc (a : d → ℝ) :
   have hae : (univ.pi fun i ↦ Ioc (a i) (a i + 1)) =ᵐ[volume]
       univ.pi fun i ↦ Icc (a i) (a i + 1) := Measure.pi_Ioc_ae_eq_pi_Icc
   rw [← Measure.restrict_congr_set hae, ← heq]
+  -- In Mathlib's `measurePreserving_equivPiIoc`, the file-local volume on each
+  -- `UnitAddCircle` is `haarAddCircle`, so the product is definitionally the measure above.
   exact (measurePreserving_subtypeVal (measurableSet_setOf_forall_mem_Ioc a)).comp
     (measurePreserving_equivPiIoc a)
 
