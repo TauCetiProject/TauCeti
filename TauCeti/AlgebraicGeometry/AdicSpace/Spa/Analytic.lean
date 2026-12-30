@@ -24,7 +24,7 @@ public import TauCeti.RingTheory.Valuation.Microbial
 # Analytic points and the analytic locus of `Spa(A, A⁺)`
 
 **Wedhorn, *Adic Spaces* (arXiv:1910.05934v1), Definition 7.39, Remark 7.40(1), (2), (3), (5),
-Remark 7.42(2), Lemma 7.46(1), and Proposition 7.49.**
+Remark 7.42(2), and Lemma 7.46(1).**
 
 This file formalizes the analytic locus of the adic spectrum `Spa(A, A⁺)`.
 
@@ -92,7 +92,7 @@ This file formalizes the analytic locus of the adic spectrum `Spa(A, A⁺)`.
 ## References
 
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, Definition 7.39, Remark 7.40(1), (2), (3), (5),
-  Remark 7.42(2), Lemma 7.46(1), and Proposition 7.49.
+  Remark 7.42(2), and Lemma 7.46(1).
 -/
 
 public section
@@ -194,7 +194,8 @@ section TopologicalRing
 variable [IsTopologicalRing A]
 
 /-- A point is analytic exactly when some element of the extended ideal of definition is outside
-its support. This is Wedhorn Proposition 7.49(2)(i), expressed using Lemma 6.6. -/
+its support. This is Wedhorn Remark 7.40(1) with the extended ideal of definition in place of the
+topologically nilpotent elements, by Lemma 6.6. -/
 theorem isAnalyticPoint_iff_exists_mem_extendedIdealOfDefinition_notMem_supp
     (P : PairOfDefinition A) (v : Spv A) :
     IsAnalyticPoint v ↔ ∃ a ∈ P.extendedIdealOfDefinition, a ∉ v.supp := by
@@ -388,6 +389,21 @@ theorem eq_of_specializes_of_isRankLeOne_of_isAnalyticPoint [IsHuberRing A] {Apl
     exact (trivialSection_mem_spa_iff Aplus p).mp (hp ▸ y.property)
   exact Subtype.ext (eq_of_specializes_of_isRankLeOne h' hsupp hx htriv)
 
+/-- An analytic point of the adic spectrum of a Huber ring has exactly one generization
+of rank at most one. -/
+theorem existsUnique_specializes_isRankLeOne [IsHuberRing A] {Aplus : Subring A}
+    (x : spa Aplus) (hx : IsAnalyticPoint x.val) :
+    ∃! y : spa Aplus, y ⤳ x ∧ @ValuativeRel.IsRankLeOne A _ y.val.toValuativeRel := by
+  obtain ⟨y, hy, hs, hr⟩ := exists_specializes_isRankLeOne x
+  refine ⟨y, ⟨hy, hr⟩, fun z hz ↦ ?_⟩
+  have hzx := (subtype_specializes_iff _ _).mp hz.1
+  have hzs := IsContinuous.supp_eq_of_specializes
+    ((mem_spa_iff Aplus z.val).mp z.property).1 hx hzx
+  exact Subtype.ext (hzx.eq_of_specializes_of_isRankLeOne_of_supp_eq
+    ((subtype_specializes_iff _ _).mp hy) hzs hs hz.2 hr
+    (notMem_range_trivialSection_of_supp_eq ((mem_spa_iff Aplus z.val).mp z.property).1 hx hzs)
+    (notMem_range_trivialSection_of_supp_eq ((mem_spa_iff Aplus y.val).mp y.property).1 hx hs))
+
 /-- **The maximal points of `Spa(A, A⁺)`.** An analytic point of the adic spectrum of a Huber ring
 has rank at most one exactly when it has no generization in `Spa(A, A⁺)` other than itself. Over a
 Tate ring every point is analytic (`TauCeti.ValuationSpectrum.isAnalyticPoint_of_isTateRing`). -/
@@ -448,7 +464,7 @@ theorem spaAnalytic_subset_biUnion_rationalSubset (Aplus : Subring A) (T : Finse
 open scoped Classical in
 /-- **A finite rational cover of the analytic locus.** If `T` generates the extended ideal of
 definition, then the rational subsets `R(T/t)`, for `t ∈ T`, cover exactly the analytic locus.
-This is the cover in Wedhorn Proposition 7.49(2). -/
+This is the cover in the proof of Wedhorn Remark 7.40(2). -/
 theorem spaAnalytic_eq_biUnion_rationalSubset_of_span_eq_extendedIdealOfDefinition
     (P : PairOfDefinition A) (Aplus : Subring A) (T : Finset A)
     (hspan : Ideal.span (T : Set A) = P.extendedIdealOfDefinition) :
@@ -465,7 +481,7 @@ theorem spaAnalytic_eq_biUnion_rationalSubset_of_span_eq_extendedIdealOfDefiniti
 open scoped Classical in
 /-- **The finite standard rational cover of the analytic locus.** If `G` generates an ideal of
 definition, then the rational subsets `R(G/g)`, for `g ∈ G`, cover exactly the analytic locus.
-This is the cover in Wedhorn Proposition 7.49(2). -/
+This is the cover in the proof of Wedhorn Remark 7.40(2). -/
 theorem spaAnalytic_eq_biUnion_rationalSubset (P : PairOfDefinition A) (Aplus : Subring A)
     (G : Finset P.ringOfDefinition)
     (hG : Ideal.span (G : Set P.ringOfDefinition) = P.idealOfDefinition) :

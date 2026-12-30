@@ -33,6 +33,8 @@ derivative is constant.
   of `u` is the translate of the derivative of `u`.
 * `HasMFDerivWithinAt.comp_const_add_subtypeL`: the derivative of `v ↦ u (c + v)`, for `v` in a
   subspace, is the restriction to the subspace of the derivative of `u`.
+* `MDifferentiableOn.comp_add_right`: a translate of a map differentiable on a set is
+  differentiable on the translated set.
 * `HasMFDerivAt.comp_const_sub`: the derivative of the reflection `w ↦ u (c - w)` at `z` is minus
   the derivative of `u` at `c - z`.
 * `ContinuousLinearEquiv.comp_right_mfderiv`: the derivative of `u ∘ L` for a continuous linear
@@ -229,6 +231,20 @@ theorem HasMFDerivWithinAt.comp_const_add_subtypeL {𝕜 E F H M : Type*}
     HasMFDerivWithinAt 𝓘(𝕜, V) I (fun v : V ↦ u (c + (v : E))) t v (f'.comp V.subtypeL) :=
   HasMFDerivWithinAt.comp (f := fun v : V ↦ c + (v : E)) v h
     (V.subtypeL.hasFDerivAt.const_add c).hasMFDerivAt.hasMFDerivWithinAt ht.subset_preimage
+
+namespace MDifferentiableOn
+
+variable {𝕜 E F H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace H] {I : ModelWithCorners 𝕜 F H}
+  [TopologicalSpace M] [ChartedSpace H M]
+
+/-- A translate `w ↦ u (w + c)` of a map differentiable on `U` is differentiable on the translate
+`(· + c) ⁻¹' U` of `U`. -/
+theorem comp_add_right {u : E → M} {U : Set E} (hu : MDifferentiableOn 𝓘(𝕜, E) I u U) (c : E) :
+    MDifferentiableOn 𝓘(𝕜, E) I (fun w ↦ u (w + c)) ((· + c) ⁻¹' U) :=
+  hu.comp (differentiable_id.add_const c).mdifferentiable.mdifferentiableOn fun _ hz ↦ hz
+
+end MDifferentiableOn
 
 namespace MDifferentiableAt
 

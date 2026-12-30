@@ -240,7 +240,7 @@ theorem isIso_app_of_isPullback_of_isIso_appTop {P : Scheme.{u}} {f : X ⟶ Spec
 constants is geometrically connected. -/
 theorem _root_.AlgebraicGeometry.GeometricallyConnected.of_isIso_appTop (f : X ⟶ Spec (.of K))
     [QuasiCompact f] [QuasiSeparated f] [IsIso f.appTop] : GeometricallyConnected f :=
-  .of_forall_isIso_appTop_pullback_snd fun _ _ y ↦
+  .of_forall_isIso_appTop_pullback_snd fun _ _ _ y ↦
     isIso_app_of_isPullback_of_isIso_appTop (IsPullback.of_hasPullback f y) ⊤
 
 /-- **`f_* 𝒪_X = 𝒪` universally for a proper integral scheme with a rational point.** If `X` is
@@ -309,13 +309,7 @@ theorem isIso_app_pullback_fst_of_geometricallyReduced_of_geometricallyConnected
     [GeometricallyReduced f] [GeometricallyConnected f]
     (g : T ⟶ Spec (.of K)) (U : T.Opens) :
     IsIso ((pullback.fst g f).app U) := by
-  let _ : X.Over (Spec (.of K)) := ⟨f⟩
-  have : UniversallyClosed (X ↘ Spec (.of K)) := inferInstanceAs (UniversallyClosed f)
-  have : QuasiSeparated (X ↘ Spec (.of K)) := inferInstanceAs (QuasiSeparated f)
-  have : GeometricallyReduced (X ↘ Spec (.of K)) := inferInstanceAs (GeometricallyReduced f)
-  have : GeometricallyConnected (X ↘ Spec (.of K)) := inferInstanceAs (GeometricallyConnected f)
-  have : IsIso f.appTop := (ConcreteCategory.isIso_iff_bijective _).mpr
-    (X.appTop_bijective_of_geometricallyReduced_of_geometricallyConnected K)
+  have := f.isIso_appTop_of_geometricallyReduced_of_geometricallyConnected
   exact TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_isIso_appTop f g U
 
 /-- Let `X` be universally closed, quasi-separated, geometrically reduced and geometrically

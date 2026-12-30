@@ -7,9 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Stalk
 import TauCeti.Algebra.Module.Projective.Lift
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Iso
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 

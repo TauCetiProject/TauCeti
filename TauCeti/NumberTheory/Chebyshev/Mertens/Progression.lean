@@ -9,6 +9,8 @@ public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import TauCeti.NumberTheory.Chebyshev.LogPsiAP
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Tail
 import TauCeti.Data.ZMod.Count
+import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.Chebyshev.Mertens.Basic
 import TauCeti.NumberTheory.Chebyshev.Mertens.WeightedTail
 import TauCeti.NumberTheory.Chebyshev.PrimeNumberTheorem
 
@@ -31,6 +33,9 @@ The existence of the limit uses the prime number theorem in a fixed progression 
 `O(t / log² t)` (`Chebyshev.exists_abs_psiAP_sub_div_totient_le_div_log_pow`), which makes `E`
 absolutely integrable against `dt / t²`.
 
+Partial summation gives Mertens' second theorem in the progression: the sum of `1 / p` over the
+primes `p ≤ x` with `p ≡ a (q)` is `log log x / φ(q) + B + O(1 / log x)`.
+
 ## Main definitions
 
 * `Chebyshev.mertensProgressionConstant q a`: the constant `C(q, a)`, the limit of
@@ -46,6 +51,10 @@ absolutely integrable against `dt / t²`.
   `|E(t)| ≤ ε(t) t / φ(q)` for `t > x`, then the remainder is at most
   `|E(x)| / x + φ(q)⁻¹ ∫_x^∞ ε(t) / t dt`.
 * `Chebyshev.sum_mertensProgressionConstant`: the sum of `C(q, a)` over the reduced classes.
+* `Chebyshev.exists_abs_sum_primesLE_filter_log_div_sub_le`: Mertens' first theorem for the primes
+  of the class, `∑_{p ≤ x, p ≡ a (q)} log p / p = log x / φ(q) + O(1)`.
+* `Chebyshev.exists_abs_sum_primesLE_filter_inv_sub_log_log_le`: Mertens' second theorem for the
+  primes of the class.
 
 ## References
 
@@ -207,5 +216,105 @@ theorem mertensProgressionConstant_two_one :
   rw [sum_eq_single_of_mem 1 (by simp) fun b hb hb1 ↦ (hb1 (by simpa using hb)).elim] at h
   norm_num [Nat.prime_two.primeFactors] at h
   exact h
+
+/-! ### Sums over the primes of the progression -/
+
+/-- The prime part of `logPsiAP q a x` differs from it by at most `2 log 4`. -/
+private theorem abs_sum_primesLE_filter_log_div_sub_logPsiAP_le (q : ℕ) (a : ZMod q) (x : ℝ) :
+    |∑ p ∈ Nat.primesLE ⌊x⌋₊ with ((p : ℕ) : ZMod q) = a, Real.log p / p - logPsiAP q a x| ≤
+      2 * Real.log 4 := by
+  have hsplit : logPsiAP q a x -
+      ∑ p ∈ Nat.primesLE ⌊x⌋₊ with ((p : ℕ) : ZMod q) = a, Real.log p / p =
+        ∑ n ∈ Ioc 0 ⌊x⌋₊ with ((n : ℕ) : ZMod q) = a, (if n.Prime then 0 else Λ n) / n := by
+    rw [logPsiAP_def, Nat.primesLE_eq_filter_Ioc_zero, filter_comm,
+      sum_filter Nat.Prime,
+      ← sum_sub_distrib]
+    refine sum_congr rfl fun n _ ↦ ?_
+    by_cases hn : n.Prime <;> simp [hn, vonMangoldt_apply_prime]
+  have hnonneg (n : ℕ) : 0 ≤ (if n.Prime then 0 else Λ n) / n :=
+    div_nonneg (by split_ifs <;> simp [vonMangoldt_nonneg]) n.cast_nonneg
+  rw [abs_sub_comm, hsplit, abs_of_nonneg (sum_nonneg fun n _ ↦ hnonneg n)]
+  refine (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun n _ _ ↦ hnonneg n).trans ?_
+  have h := sum_vonMangoldt_div_sub_sum_primesLE_log_div_le ⌊x⌋₊
+  rwa [sum_Ioc_vonMangoldt_div_eq_sum_primesLE_add, add_sub_cancel_left] at h
+
+/-- **Mertens' first theorem for the primes of an arithmetic progression.** For a unit `a` modulo
+`q`, the sum `∑_{p ≤ x, p ≡ a (q)} log p / p` over primes differs from `log x / φ(q)` by a bounded
+amount for `x ≥ 1`. -/
+theorem exists_abs_sum_primesLE_filter_log_div_sub_le (ha : IsUnit a) :
+    ∃ C : ℝ, ∀ x : ℝ, 1 ≤ x →
+      |∑ p ∈ Nat.primesLE ⌊x⌋₊ with ((p : ℕ) : ZMod q) = a, Real.log p / p -
+        Real.log x / q.totient| ≤ C := by
+  -- Beyond some `X` the difference is close to its limit; below `X` both terms are monotone.
+  have hlim := (tendsto_logPsiAP_sub_log_div_totient ha).abs.eventually_le_const
+    (lt_add_one |mertensProgressionConstant q a|)
+  obtain ⟨X, hX⟩ := eventually_atTop.1 hlim
+  set K := max (|mertensProgressionConstant q a| + 1) (logPsiAP q a X + Real.log X / q.totient)
+  refine ⟨2 * Real.log 4 + K, fun x hx ↦ ?_⟩
+  have hK : |logPsiAP q a x - Real.log x / q.totient| ≤ K := by
+    rcases le_or_gt X x with h | h
+    · exact (hX x h).trans (le_max_left _ _)
+    · refine le_trans ?_ (le_max_right _ _)
+      have h₁ := logPsiAP_nonneg q a x
+      have h₂ : 0 ≤ Real.log x / q.totient :=
+        div_nonneg (Real.log_nonneg hx) (Nat.cast_nonneg _)
+      have h₃ := logPsiAP_mono q a h.le
+      have h₄ : Real.log x / q.totient ≤ Real.log X / q.totient := by gcongr
+      rw [abs_le]
+      constructor <;> linarith
+  exact (abs_sub_le _ (logPsiAP q a x) _).trans
+    (add_le_add (abs_sum_primesLE_filter_log_div_sub_logPsiAP_le q a x) hK)
+
+/-- **Mertens' second theorem in an arithmetic progression.** For a unit `a` modulo `q`, there are
+constants `B` and `C` with `|∑_{p ≤ x, p ≡ a (q)} 1 / p - log log x / φ(q) - B| ≤ C / log x`, the
+sum running over primes, for every `x ≥ 2`. -/
+theorem exists_abs_sum_primesLE_filter_inv_sub_log_log_le (ha : IsUnit a) :
+    ∃ B C : ℝ, ∀ x : ℝ, 2 ≤ x →
+      |∑ p ∈ Nat.primesLE ⌊x⌋₊ with ((p : ℕ) : ZMod q) = a, (p : ℝ)⁻¹ -
+        Real.log (Real.log x) / q.totient - B| ≤ C / Real.log x := by
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · -- A prime congruent to a unit modulo `0` would be coprime to `0`, hence equal to `1`.
+    refine ⟨0, 0, fun x _ ↦ ?_⟩
+    rw [filter_eq_empty_iff.2 fun p hp h ↦ ?_]
+    · simp
+    · exact (Nat.prime_of_mem_primesLE hp).ne_one
+        ((Nat.coprime_zero_right p).1 ((ZMod.isUnit_iff_coprime p 0).1 (h ▸ ha)))
+  have hφ : (0 : ℝ) < q.totient := by exact_mod_cast Nat.totient_pos.2 hq
+  obtain ⟨C, hC⟩ := exists_abs_sum_primesLE_filter_log_div_sub_le ha
+  -- Partial summation applies to the coefficients `φ(q) log p / p` on the primes of the class.
+  let c (n : ℕ) : ℝ := if n.Prime ∧ (n : ZMod q) = a then q.totient * (Real.log n / n) else 0
+  have hsum (g : ℕ → ℝ) (y : ℝ) : ∑ n ∈ Finset.Icc 2 ⌊y⌋₊,
+      (if n.Prime ∧ (n : ZMod q) = a then g n else 0) =
+        ∑ p ∈ Nat.primesLE ⌊y⌋₊ with ((p : ℕ) : ZMod q) = a, g p := by
+    rw [← sum_filter, Nat.primesLE_eq_filter_Icc_two, filter_filter]
+  have hc (t : ℝ) (ht : 2 ≤ t) : |∑ n ∈ Finset.Icc 2 ⌊t⌋₊, c n - Real.log t| ≤ q.totient * C := by
+    have hlog : Real.log t = q.totient * (Real.log t / q.totient) := by field_simp
+    rw [hsum fun n ↦ q.totient * (Real.log n / n), ← mul_sum, hlog, ← mul_sub, abs_mul,
+      abs_of_pos hφ]
+    exact mul_le_mul_of_nonneg_left (hC t (one_le_two.trans ht)) hφ.le
+  obtain ⟨B, hB⟩ := TauCeti.exists_abs_sum_Icc_div_log_sub_log_log_sub_le hc
+  refine ⟨B / q.totient, 2 * C, fun x hx ↦ ?_⟩
+  have hweight : ∑ n ∈ Finset.Icc 2 ⌊x⌋₊, c n / Real.log n =
+      q.totient * ∑ p ∈ Nat.primesLE ⌊x⌋₊ with ((p : ℕ) : ZMod q) = a, (p : ℝ)⁻¹ := by
+    rw [mul_sum, ← hsum fun n ↦ q.totient * (n : ℝ)⁻¹]
+    refine sum_congr rfl fun n hn ↦ ?_
+    have hlog : Real.log n ≠ 0 :=
+      (Real.log_pos (by exact_mod_cast (Finset.mem_Icc.1 hn).1)).ne'
+    simp only [c]
+    split_ifs
+    · field_simp
+    · simp
+  have h := hB x hx
+  rw [hweight] at h
+  set S := ∑ p ∈ Nat.primesLE ⌊x⌋₊ with ((p : ℕ) : ZMod q) = a, (p : ℝ)⁻¹
+  -- `h` is `φ(q)` times the bound to prove.
+  have hscaled : |q.totient * (S - Real.log (Real.log x) / q.totient - B / q.totient)| ≤
+      q.totient * (2 * C / Real.log x) := by
+    calc |q.totient * (S - Real.log (Real.log x) / q.totient - B / q.totient)|
+        = |q.totient * S - Real.log (Real.log x) - B| := by field_simp
+      _ ≤ 2 * (q.totient * C) / Real.log x := h
+      _ = q.totient * (2 * C / Real.log x) := by ring
+  rw [abs_mul, abs_of_pos hφ] at hscaled
+  exact le_of_mul_le_mul_left hscaled hφ
 
 end Chebyshev

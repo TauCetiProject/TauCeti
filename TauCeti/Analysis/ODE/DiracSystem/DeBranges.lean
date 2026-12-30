@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Analysis.Complex.DeBranges.PaleyWiener
 public import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Multiplier
 import TauCeti.Analysis.ODE.DiracSystem.ChristoffelDarboux
 import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Bounds
+import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Reflection
 import TauCeti.Analysis.ODE.DiracSystem.Symmetry
 import TauCeti.Analysis.ODE.DiracSystem.ZeroFree
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -29,7 +32,9 @@ norm of `L²(ℝ)`: for `F ∈ PW_t`,
 follow from the bounds `e^{-∫₀ᵗ|q|} ≤ |E(t, z) / e^{-itz}| ≤ e^{∫₀ᵗ|q|}` on the closed upper
 half-plane (`TauCeti.norm_diracHermiteBiehler_div_exp_bounds`) and the same bounds for `E~`
 (`TauCeti.norm_diracHermiteBiehlerDirichlet_div_exp_bounds`), which make `E(t, ·)` and
-`E~(t, ·)` comparable to the denominator `e^{-itz}` of `PW_t`.
+`E~(t, ·)` comparable to the denominator `e^{-itz}` of `PW_t`. Changing the sign of the potential
+exchanges the two norms: `‖F‖_{B(E_{-q}(t,·))} = ‖F‖_{B(E~_q(t,·))}`
+(`TauCeti.deBrangesNorm_diracHermiteBiehler_neg_potential`).
 
 The reproducing kernels are the integrals of the solutions,
 `K_t(w, z) = (1/π) ∫₀ᵗ Θ(s, w)* Θ(s, z) ds` and `K~_t(w, z) = (1/π) ∫₀ᵗ Φ(s, w)* Φ(s, z) ds`
@@ -172,6 +177,24 @@ theorem deBrangesNorm_diracHermiteBiehlerDirichlet_le_exp_mul_toReal_eLpNorm
   deBrangesNorm_le_mul_toReal_eLpNorm ht hF
     (norm_cexp_div_le_of_bounds
       fun _ hz ↦ norm_diracHermiteBiehlerDirichlet_div_exp_bounds hq ht hz.le)
+
+/-- **The sign of the potential.** `‖F‖_{B(E_{-q}(t,·))} = ‖F‖_{B(E~_q(t,·))}` for every `F`,
+because `E_{-q}(t, ·) = i E~_q(t, ·)`. -/
+theorem deBrangesNorm_diracHermiteBiehler_neg_potential (F : ℂ → ℂ) :
+    deBrangesNorm (diracHermiteBiehler (-q) t) F =
+      deBrangesNorm (diracHermiteBiehlerDirichlet q t) F := by
+  have hE (z : ℂ) : diracHermiteBiehler (-q) t z = I * diracHermiteBiehlerDirichlet q t z := by
+    -- Cutting `q` off outside `[0, t]` changes neither side.
+    rw [← diracHermiteBiehler_indicator ht, indicator_neg', diracHermiteBiehler_neg_potential
+      (hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet) ht,
+      diracHermiteBiehlerDirichlet_indicator ht]
+  have h : (fun z ↦ F z / diracHermiteBiehler (-q) t z) =
+      (-I) • fun z ↦ F z / diracHermiteBiehlerDirichlet q t z := by
+    ext z
+    rw [hE, Pi.smul_apply, smul_eq_mul, mul_comm I, ← div_div, div_I]
+    ring
+  rw [deBrangesNorm_def, deBrangesNorm_def, h, upperHalfPlaneHardyNorm_const_smul]
+  simp
 
 end Dirichlet
 

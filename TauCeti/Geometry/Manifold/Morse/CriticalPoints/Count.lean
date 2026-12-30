@@ -295,8 +295,6 @@ theorem two_mul_card_connectedComponents_le_totalCriticalCount [I.Boundaryless] 
   have : Nonempty (ConnectedComponents.mk x).opens := ⟨⟨x, ConnectedComponents.mem_opens.2 rfl⟩⟩
   have := ChartedSpace.perfectSpace (H := H) (X := (ConnectedComponents.mk x).opens)
   have := PerfectSpace.nontrivial (ConnectedComponents.mk x).opens
-  have : CompactSpace (ConnectedComponents.mk x).opens :=
-    isCompact_iff_compactSpace.1 (ConnectedComponents.isClopen_opens _).isClosed.isCompact
   exact two_le_totalCriticalCount (hf.comp continuous_subtypeVal)
 
 /-- A compact boundaryless manifold of positive dimension carrying a continuous function with fewer

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import Mathlib.CategoryTheory.Retract
 public import TauCeti.CategoryTheory.Preadditive.Indecomposable
@@ -20,7 +21,8 @@ idempotent on `X` is `e` (respectively `𝟙 X - e`). Since these two idempotent
 `X` is the biproduct of the two kernels.
 
 Unlike `CategoryTheory.IsIdempotentComplete.idempotents_split`, which only asserts that some
-splitting exists, these are explicit choices, so lemmas about them can name the summands.
+splitting exists, these are explicit choices, so lemmas about them can name the summands. In an
+idempotent complete category the kernels exist (`TauCeti.hasKernel_id_sub_of_isIdempotentComplete`).
 
 ## Main definitions
 
@@ -36,6 +38,13 @@ namespace TauCeti
 open CategoryTheory Limits
 
 variable {C : Type*} [Category* C] [Preadditive C] {X : C} {e : X ⟶ X}
+
+/-- In an idempotent complete preadditive category, `𝟙 X - e` has a kernel for every idempotent
+`e`. -/
+theorem hasKernel_id_sub_of_isIdempotentComplete [IsIdempotentComplete C] (he : e ≫ e = e) :
+    HasKernel (𝟙 X - e) :=
+  (Idempotents.isIdempotentComplete_iff_idempotents_have_kernels C).1 ‹_› X _
+    (Idempotents.idem_of_id_sub_idem e he)
 
 /-- The kernel of `𝟙 X - e`, the part of `X` fixed by an idempotent `e`, is a retract of `X`: the
 inclusion is the kernel inclusion and the retraction is the corestriction of `e`. -/

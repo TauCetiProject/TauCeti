@@ -60,6 +60,9 @@ extend sections of `M~` across `V(I)` (Stacks, Lemma 31.5.11 (0E9I)).
 * `RingTheory.Sequence.IsWeaklyRegular.of_comap_map_eq`: weak regularity on an algebra descends to
   the base ring along a map under which every ideal of the base ring is contracted, for instance
   a pure one.
+* `RingTheory.Sequence.isWeaklyRegular_cons_of_isUnit`: a unit in the first position suffices
+  for weak regularity. A finite family containing a unit can be reordered this way
+  (`RingTheory.Sequence.exists_perm_isWeaklyRegular_of_exists_isUnit`).
 * `RingTheory.Sequence.isWeaklyRegular_of_forall_isUnit`: any finite list of units of `R` is
   weakly regular on every `R`-module `M`.
 * `RingTheory.Sequence.IsRegular.map_of_bijective`: a bijective ring homomorphism maps regular
@@ -178,16 +181,37 @@ theorem RingTheory.Sequence.IsWeaklyRegular.of_subsingleton [Subsingleton M] (rs
 
 end Subsingleton
 
+namespace RingTheory.Sequence
+
+variable {R : Type u} [CommRing R] (M : Type v) [AddCommGroup M] [Module R M]
+
+/-- A sequence starting with a unit is weakly regular on every module. -/
+theorem isWeaklyRegular_cons_of_isUnit {r : R} (hr : IsUnit r) (rs : List R) :
+    IsWeaklyRegular M (r :: rs) := by
+  have := QuotSMulTop.subsingleton_of_isUnit (M := M) hr
+  exact IsWeaklyRegular.cons (hr.isSMulRegular M) (IsWeaklyRegular.of_subsingleton rs)
+
+/-- A finite family containing a unit can be reordered into a weakly regular sequence. -/
+theorem exists_perm_isWeaklyRegular_of_exists_isUnit {d : ℕ} {f : Fin d → R}
+    (hf : ∃ i, IsUnit (f i)) :
+    ∃ e : Equiv.Perm (Fin d), IsWeaklyRegular M (List.ofFn (f ∘ e)) := by
+  obtain ⟨i, hi⟩ := hf
+  cases d with
+  | zero => exact Fin.elim0 i
+  | succ d =>
+    refine ⟨Equiv.swap 0 i, ?_⟩
+    rw [List.ofFn_succ]
+    simp only [Function.comp_apply, Equiv.swap_apply_left]
+    exact isWeaklyRegular_cons_of_isUnit M hi _
+
+end RingTheory.Sequence
+
 /-- Any finite list of units of `R` is weakly regular on every `R`-module `M`. -/
 theorem RingTheory.Sequence.isWeaklyRegular_of_forall_isUnit {R : Type u} [CommRing R]
     (M : Type v) [AddCommGroup M] [Module R M] :
     ∀ {rs : List R}, (∀ r ∈ rs, IsUnit r) → IsWeaklyRegular M rs
   | [], _ => IsWeaklyRegular.nil R M
-  | r :: rs, h => by
-    rw [isWeaklyRegular_cons_iff]
-    exact ⟨(h r List.mem_cons_self).isSMulRegular M,
-      isWeaklyRegular_of_forall_isUnit (QuotSMulTop r M)
-        fun s hs ↦ h s (List.mem_cons_of_mem r hs)⟩
+  | r :: rs, h => isWeaklyRegular_cons_of_isUnit M (h r List.mem_cons_self) rs
 
 /-- A sequence is regular on the ring itself exactly when it is weakly regular and
 generates a proper ideal. -/

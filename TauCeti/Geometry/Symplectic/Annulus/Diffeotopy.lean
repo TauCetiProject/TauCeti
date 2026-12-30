@@ -1,0 +1,155 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Diffeomorphism.MappingClassGroup.Annulus
+public import TauCeti.Geometry.Manifold.Orientation.Preserving
+import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Orientation
+import TauCeti.Geometry.Diffeomorphism.MappingClassGroup.Annulus.Boundary
+import TauCeti.Geometry.Manifold.Orientation.AddCircle
+import TauCeti.Geometry.Manifold.Orientation.Interval
+import TauCeti.Geometry.Manifold.Orientation.Prod
+import TauCeti.Geometry.Manifold.Orientation.Sign
+import TauCeti.Geometry.Symplectic.Annulus.FixedPoints
+import TauCeti.Geometry.Symplectic.Annulus.Strip.Projection
+
+/-!
+# Diffeomorphisms of the closed annulus isotopic to the identity
+
+A smooth diffeomorphism of the closed annulus `A = [0, 1] × ℝ/ℤ` (`TauCeti.Annulus`) is smoothly
+isotopic to the identity exactly when it preserves orientation and maps each boundary circle to
+itself (`TauCeti.exists_diffeotopy_annulus_final_eq_iff`). The isotopy may rotate the boundary
+circles: the Dehn twist `(t, θ) ↦ (t, θ + t)` is isotopic to the identity here, though not relative
+to `∂A`.
+
+If orientation is not assumed, a diffeomorphism `f` mapping each boundary circle to itself is
+isotopic to the identity, or `f ∘ ρ` is, where `ρ (t, θ) = (t, -θ)` is the reflection
+(`TauCeti.exists_diffeotopy_annulus_final_eq_or_final_eq_comp_neg`). To see this, lift `f` to the
+strip `ℝ × [0, 1]` (`TauCeti.exists_strip_lift`). The lift carries the deck translation to itself or
+to its inverse, and composing with `ρ` exchanges the two cases. A lift commuting with the deck
+translation is isotopic to the identity through such lifts (`TauCeti.exists_isotopy_strip_eqOn`, a
+consequence of Smale's theorem), and the isotopy descends to `A`.
+
+Conversely, every stage of a diffeotopy of `A` preserves every orientation
+(`TauCeti.Diffeotopy.isOrientationPreservingAt_timeSlice`) and each boundary circle
+(`TauCeti.Diffeotopy.fst_apply_annulus_zero`, `TauCeti.Diffeotopy.fst_apply_annulus_one`). So the
+isotopies above run through orientation-preserving diffeomorphisms which map each boundary circle to
+itself.
+
+## References
+
+* D. B. A. Epstein, *Curves on 2-manifolds and isotopies*, Acta Math. 115 (1966), 83–107,
+  Theorem 6.4.
+* A. Gramain, *Le type d'homotopie du groupe des difféomorphismes d'une surface compacte*, Ann. Sci.
+  École Norm. Sup. 6 (1973), 53–66, Théorème 1.
+* S. Smale, *Diffeomorphisms of the 2-sphere*, Proc. Amer. Math. Soc. 10 (1959), 621–626.
+-/
+
+public section
+
+open Function Set unitInterval
+open scoped Manifold ContDiff
+
+namespace TauCeti
+
+/-- A diffeomorphism of the annulus with a lift commuting with the deck translation is isotopic to
+the identity. -/
+private theorem exists_diffeotopy_of_lift {f : Annulus → Annulus} (h₀ : ∀ θ, (f (0, θ)).1 = 0)
+    (h₁ : ∀ θ, (f (1, θ)).1 = 1) {F : ℝ × ℝ → ℝ × ℝ} (hF : ContDiffOn ℝ ∞ F (univ ×ˢ Icc 0 1))
+    (hFS : MapsTo F (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1)) (hinj : InjOn F (univ ×ˢ Icc 0 1))
+    (hinv : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderivWithin ℝ F (univ ×ˢ Icc 0 1) p).IsInvertible)
+    (hFf : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, stripToAnnulus (F p) = f (stripToAnnulus p))
+    (hdeck : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, F (p + (1, 0)) = F p + (1, 0)) :
+    ∃ Φ : Diffeotopy ((𝓡∂ 1).prod 𝓘(ℝ)) ∞ Annulus, ⇑Φ.final = f := by
+  obtain ⟨H, hH, hH0, hH1, hHS⟩ := exists_isotopy_strip_eqOn hF hdeck hFS hinj hinv
+    (fun x ↦ by simpa using snd_apply_mk_coe_of_lift hFS hFf h₀ x)
+    (fun x ↦ by simpa using snd_apply_mk_coe_of_lift hFS hFf h₁ x)
+  obtain ⟨Φ, hΦ, -⟩ := exists_diffeotopy_final_eq_of_isStripDiffeomorph (n := ⊤) le_top hFf
+    (by simpa using hH) hHS (hH0 ▸ eqOn_refl _ _) hH1
+  exact ⟨Φ, hΦ⟩
+
+/-- **Isotopy classes of annulus diffeomorphisms, up to reflection.** Let `f` be a smooth
+diffeomorphism of the closed annulus `[0, 1] × ℝ/ℤ` which maps the boundary circle `{0} × ℝ/ℤ` into
+itself, hence also the other one
+(`TauCeti.fst_apply_annulus_one_of_forall_fst_apply_annulus_zero`). Then `f` is the final map of a
+diffeotopy starting at the identity, or its composite `(t, θ) ↦ f (t, -θ)` with the reflection
+is. -/
+theorem exists_diffeotopy_annulus_final_eq_or_final_eq_comp_neg
+    {f : Diff ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus ∞} (h₀ : ∀ θ, (f (0, θ)).1 = 0) :
+    ∃ Φ : Diffeotopy ((𝓡∂ 1).prod 𝓘(ℝ)) ∞ Annulus,
+      ⇑Φ.final = f ∨ ⇑Φ.final = f ∘ Prod.map id Neg.neg := by
+  have h₁ : ∀ θ, (f (1, θ)).1 = 1 := by
+    rw [← Diffeomorph.coe_toHomeomorph] at h₀ ⊢
+    exact fst_apply_annulus_one_of_forall_fst_apply_annulus_zero h₀
+  obtain ⟨F, hF, hFS, hinj, hinv, hFf, d, rfl | rfl, hd⟩ := exists_strip_lift (by simp) f
+  · obtain ⟨Φ, hΦ⟩ := exists_diffeotopy_of_lift h₀ h₁ hF hFS hinj hinv hFf (by simpa using hd)
+    exact ⟨Φ, .inl hΦ⟩
+  -- The composite of `F` with the reflection `R (x, y) = (-x, y)` commutes with the deck
+  -- translation, and lifts the composite of `f` with the reflection.
+  let R := stripReflection ℝ
+  have hRm : MapsTo R (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) := mapsTo_stripReflection
+  suffices h : ∃ Φ : Diffeotopy ((𝓡∂ 1).prod 𝓘(ℝ)) ∞ Annulus,
+      ⇑Φ.final = f ∘ Prod.map id Neg.neg from h.imp fun _ ↦ .inr
+  refine exists_diffeotopy_of_lift (F := F ∘ R) (fun θ ↦ h₀ _) (fun θ ↦ h₁ _)
+    (hF.comp (coe_stripReflectionCLE ▸ stripReflectionCLE.contDiff.contDiffOn) hRm) (hFS.comp hRm)
+    (hinj.comp R.injective.injOn hRm) (fun p hp ↦ ?_) (fun p hp ↦ ?_) fun p hp ↦ ?_
+  · rw [fderivWithin_comp_stripReflection]
+    exact (hinv _ (hRm hp)).comp ContinuousLinearMap.isInvertible_equiv
+  · rw [comp_apply, hFf _ (hRm hp)]
+    exact congrArg f (by ext1 <;> simp [R])
+  · -- Apply the deck relation at the point `R (p + (1, 0)) = R p - (1, 0)`.
+    have h := hd (R (p + (1, 0))) (hRm (by simpa using hp))
+    have hRp : R (p + (1, 0)) + (1, 0) = R p := by ext <;> simp [R]
+    rw [hRp] at h
+    rw [comp_apply, comp_apply, h, add_assoc]
+    simp
+
+/-- The reflection `(t, θ) ↦ (t, -θ)` reverses every orientation of the annulus. -/
+private theorem isOrientationReversingAt_prodMap_neg {ι : Type*} [Fintype ι]
+    (o : Manifold.Orientation ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus ι) (p : Annulus) :
+    Manifold.Orientation.IsOrientationReversingAt o o (Prod.map id Neg.neg) p := by
+  -- The reflection reverses the product orientation, hence every orientation indexed by `Fin 2`.
+  let o₀ := (Manifold.Orientation.interval 0 1).prod (AddCircle.orientation 1)
+  have h₀ : Manifold.Orientation.IsOrientationReversingAt o₀ o₀ (Prod.map id Neg.neg) p := by
+    have h := (Manifold.Orientation.isOrientationPreservingAt_id
+      (Manifold.Orientation.interval 0 1) p.1).prodMap
+        ((Manifold.Orientation.isOrientationPreservingAt_neg_right _ _ _ _).2
+          (AddCircle.isOrientationReversingAt_neg 1 p.2))
+    rwa [Manifold.Orientation.prod_neg_right,
+      Manifold.Orientation.isOrientationPreservingAt_neg_right] at h
+  let r : Fin (1 + 1) ≃ ι := Fintype.equivOfCardEq (o₀.card_eq.trans o.card_eq.symm)
+  rw [← Manifold.Orientation.orientationSign_eq_neg_one_iff,
+    Manifold.Orientation.orientationSign_self_eq o (o₀.reindex r),
+    Manifold.Orientation.orientationSign_eq_neg_one_iff]
+  exact h₀.reindex r
+
+/-- **Diffeomorphisms of the closed annulus isotopic to the identity.** For any orientation `o` of
+the closed annulus `[0, 1] × ℝ/ℤ`, a smooth diffeomorphism `f` is the final map of a diffeotopy
+starting at the identity exactly when it maps the boundary circle `{0} × ℝ/ℤ` into itself, hence
+also the other one (`TauCeti.fst_apply_annulus_one_of_forall_fst_apply_annulus_zero`), and
+preserves `o`. The statement only concerns the final map, but every stage of any diffeotopy of the
+annulus has the same two properties, by `TauCeti.Diffeotopy.fst_apply_annulus_zero` and
+`TauCeti.Diffeotopy.isOrientationPreservingAt_timeSlice`. -/
+theorem exists_diffeotopy_annulus_final_eq_iff {ι : Type*} [Fintype ι]
+    (o : Manifold.Orientation ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus ι)
+    {f : Diff ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus ∞} :
+    (∃ Φ : Diffeotopy ((𝓡∂ 1).prod 𝓘(ℝ)) ∞ Annulus, Φ.final = f) ↔
+      (∀ θ, (f (0, θ)).1 = 0) ∧ f ∈ Diffeomorph.orientationPreservingSubgroup (by simp) o := by
+  have h1 : (1 : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
+  refine ⟨?_, fun ⟨h₀, hf⟩ ↦ ?_⟩
+  · rintro ⟨Φ, rfl⟩
+    exact ⟨fun θ ↦ by simpa only [Φ.final_apply] using Φ.fst_apply_annulus_zero 1 θ,
+      Diffeomorph.mem_orientationPreservingSubgroup_iff.2 (Φ.isOrientationPreservingAt_final h1 o)⟩
+  obtain ⟨Φ, hΦ | hΦ⟩ := exists_diffeotopy_annulus_final_eq_or_final_eq_comp_neg h₀
+  · exact ⟨Φ, DFunLike.coe_injective hΦ⟩
+  · -- Otherwise the reflection would preserve orientation.
+    refine (Manifold.Orientation.not_isOrientationPreservingAt_and_isOrientationReversingAt o o
+      Φ.final (0, 0) ⟨Φ.isOrientationPreservingAt_final h1 o _, ?_⟩).elim
+    rw [hΦ]
+    exact (Diffeomorph.mem_orientationPreservingSubgroup_iff.1 hf _).comp_reversing
+      (isOrientationReversingAt_prodMap_neg o _)
+
+end TauCeti

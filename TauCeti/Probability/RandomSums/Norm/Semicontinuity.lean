@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.LocallyConvex.WeakSpace.Liminf
+public import Mathlib.Analysis.Convex.Basic
 public import TauCeti.Probability.RandomSums.Norm
-import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
-import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Semicontinuity of random norms
@@ -22,13 +20,12 @@ finite moments and `s = ∞`: this is Fatou's lemma for the pointwise convergent
 values of strongly measurable functions depend measurably on the point
 (`MeasureTheory.Measure.measurable_lawNorm_apply`).
 
-For `1 ≤ s` the random norm is moreover weakly lower semicontinuous. If every coordinate of a
-net of tuples converges weakly, then the random norm of the limit is at most the lower limit of
-the random norms (`MeasureTheory.Measure.lawNorm_le_liminf_of_tendsto_dual`). By the triangle
-inequality the sublevel sets of the random norm are convex
-(`MeasureTheory.Measure.convex_setOf_lawNorm_le`), so Mazur's lemma applies
-(`QuasiconvexOn.le_liminf_of_tendsto_weak`). This is the step that passes bounds for random sums
-of operators to weak operator limits.
+For `1 ≤ s` the sublevel sets of the random norm are moreover convex, by the triangle inequality
+(`MeasureTheory.Measure.convex_setOf_lawNorm_le`).
+
+Lower semicontinuity under weak convergence of the vectors, again for every exponent, is
+`MeasureTheory.Measure.lawNorm_le_liminf_of_tendsto_dual` in
+`TauCeti.Probability.RandomSums.Norm.Dual`.
 
 ## References
 
@@ -101,24 +98,5 @@ theorem convex_setOf_lawNorm_le (hs : 1 ≤ s) (b : ℝ≥0∞) :
         simp only [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg hα, abs_of_nonneg hβ,
           ← ENNReal.ofReal_add hα hβ, hαβ]
         simp
-
-/-- At exponents `s ≥ 1` the random norm is weakly lower semicontinuous: if every coordinate of
-a net of tuples converges weakly, then the random norm of the limit tuple is at most the lower
-limit of the random norms. The coefficient law is arbitrary. -/
-theorem lawNorm_le_liminf_of_tendsto_dual {α : Type*} {l : Filter α} (hs : 1 ≤ s)
-    {x : α → ι → E} {y : ι → E}
-    (hx : ∀ i (f : StrongDual 𝕜 E), Tendsto (fun a ↦ f (x a i)) l (𝓝 (f (y i)))) :
-    ν.lawNorm s y ≤ l.liminf fun a ↦ ν.lawNorm s (x a) := by
-  classical
-  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
-  have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
-  -- The sublevel sets of the random norm are convex, by the triangle inequality.
-  have hq : QuasiconvexOn ℝ univ (fun w : ι → E ↦ ν.lawNorm s w) := fun b ↦ by
-    simpa only [sep_univ] using convex_RCLike_iff_convex_real.1 (convex_setOf_lawNorm_le hs b)
-  refine hq.le_liminf_of_tendsto_weak (𝕜 := 𝕜)
-    ((lowerSemicontinuous_lawNorm ν s).lowerSemicontinuousWithinAt _ _)
-    (.of_forall fun _ ↦ mem_univ _) ?_
-  exact TauCeti.tendsto_toWeakSpace_pi_of_forall fun i ↦
-    TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.2 (hx i)
 
 end MeasureTheory.Measure

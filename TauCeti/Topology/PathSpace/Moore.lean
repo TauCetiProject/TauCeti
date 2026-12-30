@@ -65,6 +65,8 @@ parametrized by the unit interval: when `X` is a point, the Moore loops at it fo
 * `TauCeti.MoorePath.symm_symm`, `TauCeti.MoorePath.symm_trans`: reversal is an involution that
   reverses concatenations.
 * `TauCeti.MoorePath.continuous_iff`: the characterization of continuous families of Moore paths.
+* `TauCeti.MoorePath.isClosedEmbedding_length_toContinuousMap`: for a Hausdorff target, the Moore
+  paths form a closed subspace of `[0, ∞) × C([0, ∞), X)`.
 * `TauCeti.MoorePath.joinedIn_source_apply`: the points of a Moore path in a set `F` are joined to
   its source in `F`.
 * `Continuous.moorePath_trans`: concatenation is continuous.
@@ -135,11 +137,16 @@ theorem target_def (γ : MoorePath X) : γ.target = γ γ.length :=
 theorem apply_of_length_le (γ : MoorePath X) {t : ℝ≥0} (ht : γ.length ≤ t) : γ t = γ.target :=
   γ.apply_of_length_le' t ht
 
-/-- A Moore path only depends on times up to its length. -/
-theorem apply_min_length (γ : MoorePath X) (t : ℝ≥0) : γ (min t γ.length) = γ t := by
-  rcases le_total t γ.length with ht | ht
+/-- A Moore path of length at most `T` is constant from time `T` on. -/
+theorem apply_min_of_length_le (γ : MoorePath X) {T : ℝ≥0} (hT : γ.length ≤ T) (t : ℝ≥0) :
+    γ (min t T) = γ t := by
+  rcases le_total t T with ht | ht
   · rw [min_eq_left ht]
-  · rw [min_eq_right ht, γ.apply_of_length_le ht, target_def]
+  · rw [min_eq_right ht, γ.apply_of_length_le hT, γ.apply_of_length_le (hT.trans ht)]
+
+/-- A Moore path only depends on times up to its length. -/
+theorem apply_min_length (γ : MoorePath X) (t : ℝ≥0) : γ (min t γ.length) = γ t :=
+  γ.apply_min_of_length_le le_rfl t
 
 /-! ### The topology of Moore paths -/
 
@@ -193,6 +200,34 @@ theorem continuous_source : Continuous (source : MoorePath X → X) :=
 @[fun_prop]
 theorem continuous_target : Continuous (target : MoorePath X → X) :=
   continuous_eval.comp (continuous_id.prodMk continuous_length)
+
+/-- The range of a Moore path is the image of the compact interval up to its length. -/
+theorem image_Icc_length (γ : MoorePath X) : γ '' Set.Icc 0 γ.length = Set.range γ :=
+  (Set.image_subset_range _ _).antisymm <| Set.range_subset_iff.2 fun t ↦
+    ⟨min t γ.length, ⟨zero_le, min_le_right _ _⟩, γ.apply_min_length t⟩
+
+/-- A Moore path has compact range, since it is stopped at its length. -/
+theorem isCompact_range (γ : MoorePath X) : IsCompact (Set.range γ) :=
+  γ.image_Icc_length ▸ isCompact_Icc.image γ.continuous
+
+/-- The pairs of a length and a path on `[0, ∞)` that come from Moore paths are those whose path
+is stopped at the length. -/
+theorem range_length_toContinuousMap :
+    Set.range (fun γ : MoorePath X ↦ (γ.length, γ.toContinuousMap)) =
+      {p : ℝ≥0 × C(ℝ≥0, X) | ∀ t, p.2 t = p.2 (min t p.1)} := by
+  ext ⟨L, f⟩
+  refine ⟨?_, fun h ↦ ⟨⟨f, L, fun t ht ↦ by simpa [min_eq_right ht] using h t⟩, rfl⟩⟩
+  rintro ⟨γ, hγ⟩ t
+  obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hγ
+  exact (γ.apply_min_length t).symm
+
+/-- For a Hausdorff target, the Moore paths form a closed subspace of the product of the length
+and the compact-open space of paths on `[0, ∞)`. -/
+theorem isClosedEmbedding_length_toContinuousMap [T2Space X] :
+    Topology.IsClosedEmbedding fun γ : MoorePath X ↦ (γ.length, γ.toContinuousMap) := by
+  refine ⟨isEmbedding_length_toContinuousMap, ?_⟩
+  rw [range_length_toContinuousMap, Set.ofPred_forall]
+  exact isClosed_iInter fun t ↦ isClosed_eq (by fun_prop) (by fun_prop)
 
 /-! ### Points joined along a Moore path -/
 

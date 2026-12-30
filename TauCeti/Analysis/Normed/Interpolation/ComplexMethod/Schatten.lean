@@ -307,15 +307,6 @@ theorem norm_ofMatrix_apply_le (hθ : θ ∈ Icc 0 1)
     obtain rfl : q = q₁ := by simpa using hq
     simpa using h₁ x
   replace hθ : θ ∈ Ioo 0 1 := ⟨hθ₀, hθ₁⟩
-  -- A negative constant forces every matrix to vanish.
-  rcases lt_or_ge M₀ 0 with hM₀ | hM₀
-  · obtain rfl : x = 0 := by
-      simpa using nonpos_of_mul_nonneg_right ((norm_nonneg _).trans (h₀ x)) hM₀
-    simp
-  rcases lt_or_ge M₁ 0 with hM₁ | hM₁
-  · obtain rfl : x = 0 := by
-      simpa using nonpos_of_mul_nonneg_right ((norm_nonneg _).trans (h₁ x)) hM₁
-    simp
   let T₀ : SchattenMatrix ℂ n p₀ →L[ℂ] SchattenMatrix ℂ m q₀ := LinearMap.toContinuousLinearMap
     ((ofMatrix ℂ m q₀).toLinearMap ∘ₗ T ∘ₗ (ofMatrix ℂ n p₀).symm.toLinearMap)
   let T₁ : SchattenMatrix ℂ n p₁ →L[ℂ] SchattenMatrix ℂ m q₁ := LinearMap.toContinuousLinearMap
@@ -330,8 +321,7 @@ theorem norm_ofMatrix_apply_le (hθ : θ ∈ Icc 0 1)
     rw [schattenMatrixEquiv_apply, sumSpaceEmbed_toSum_map T₀ T₁ hT T hT₀ hT₁,
       sumSpaceEmbed_toSum_schattenMatrixEquiv_symm, LinearEquiv.symm_apply_apply]
   rw [← hu, LinearIsometryEquiv.norm_map]
-  refine (norm_map_le T₀ T₁ hT (Ioo_subset_Icc_self hθ) hM₀ hM₁ (fun y => ?_) (fun y => ?_)
-    u).trans_eq ?_
+  refine (norm_map_le T₀ T₁ hT (M₀ := M₀) (M₁ := M₁) (fun y => ?_) (fun y => ?_) u).trans_eq ?_
   · simpa [T₀] using h₀ ((ofMatrix ℂ n p₀).symm y)
   · simpa [T₁] using h₁ ((ofMatrix ℂ n p₁).symm y)
   · rw [LinearIsometryEquiv.norm_map]

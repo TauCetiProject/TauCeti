@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.Specification
 public import TauCeti.RepresentationTheory.Symmetric.ClassSize
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
+import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
 
 /-!
 # The character table of `Sₙ` is a character table, and its orthogonality relations
@@ -144,6 +145,17 @@ theorem irreducibleCharacter_partitionEquivIrreducibleIndex (μ : n.Partition)
     (σ : Equiv.Perm (Fin n)) :
     irreducibleCharacter ℂ (partitionEquivIrreducibleIndex n μ) σ = (spechtChar μ σ : ℂ) :=
   irreducibleCharacter_spechtCharIndex μ σ
+
+/-- The degree of the irreducible character indexed by `μ` is the number of standard
+Young tableaux of shape `μ`. -/
+@[simp]
+theorem characterDegree_partitionEquivIrreducibleIndex (μ : n.Partition) :
+    characterDegree ℂ (partitionEquivIrreducibleIndex n μ) =
+      standardCount (YoungDiagram.ofPartition μ) := by
+  have h := irreducibleCharacter_one ℂ (partitionEquivIrreducibleIndex n μ)
+  rw [irreducibleCharacter_partitionEquivIrreducibleIndex, spechtChar_one,
+    finrank_spechtModule] at h
+  exact_mod_cast h.symm
 
 /-! ### The integer table is the complex character table -/
 

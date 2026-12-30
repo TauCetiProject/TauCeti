@@ -41,6 +41,14 @@ two DG Morse complexes under the Morse–Smale condition
 from which it is built exist for every twisting chain system
 (`TauCeti.IsAdaptedPseudoGradient.nonempty_regionChainSystem_markedHomotopy`).
 
+Let the saturated region `W` be open as well. Every continuous map `W → Y` whose values at the
+finitely many critical points in `W` are joined to `y₀` is homotopic to an evaluation map
+(`IsOpen.exists_homotopic_apply_eq_of_joined`), and under the Morse–Smale condition homotopic
+evaluation maps have quasi-isomorphic complexes
+(`TauCeti.IsAdaptedPseudoGradient.exists_quasiIso_dgMorseRegionComplex_of_homotopic`). So, under
+the Morse–Smale condition, the DG Morse homology of `W` with coefficients pulled back along any such
+map is defined up to isomorphism.
+
 Such coefficients occur for the finite-dimensional approximations of a free loop space `𝓛M`: the
 broken geodesic through a tuple of points of `M` is defined on an energy sublevel of a power of `M`,
 not on the whole power. The part of this sublevel over a union of path components of `𝓛M` is again a
@@ -67,8 +75,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `map_loopChainMap_regionBarraudCorneaCocycle`: the cocycle is natural in the target `Y`.
 * `quasiIso_dgMorseRegionComplexFunctor_map`: a quasi-isomorphism of DG local systems induces a
   quasi-isomorphism.
-* `quasiIso_dgMorseRegionComplexCollapseHom`: homotopic evaluation maps give quasi-isomorphic
-  complexes.
+* `quasiIso_dgMorseRegionComplexCollapseHom`, `exists_quasiIso_dgMorseRegionComplex_of_homotopic`:
+  homotopic evaluation maps give quasi-isomorphic complexes.
 
 ## References
 
@@ -148,6 +156,14 @@ theorem regionBarraudCorneaCocycle_m (x y : criticalPointsIn 𝓘(ℝ, E) f W) :
         (hX.target_regionLevelPath hf hdense hW) hθ x y) (S.chain x y) := by
   rw [regionBarraudCorneaCocycle, TwistingChainSystem.mooreTwistingCocycle_m,
     regionChainSystem_chain]
+
+/-- The Barraud–Cornea cocycle of a saturated region lowers the value of the Morse function. -/
+theorem regionBarraudCorneaCocycle_m_eq_zero_of_le {x y : criticalPointsIn 𝓘(ℝ, E) f W}
+    (hxy : f x ≤ f y) : (hX.regionBarraudCorneaCocycle hf hdense hW hc hθ S).m x y = 0 := by
+  have : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
+    rw [hX.morseBrokenTrajectorySpace_eq_empty_of_value_le hxy]
+    infer_instance
+  rw [regionBarraudCorneaCocycle_m, Subsingleton.elim (S.chain x y) 0, map_zero]
 
 /-- **Compatibility with restriction**: when the evaluation map `θ` of `W` is the restriction of a
 map `θ'` of the whole manifold sending every critical point to `y₀`, the Barraud–Cornea cocycle of
@@ -295,6 +311,15 @@ def regionCollapseCocycle :
     (hX.target_regionLevelPath hf hdense hW)
     (hX.regionLevelPath_morseBrokenTrajectorySpaceComp hf hdense hW hc) hθ₀ hθ₁ H
 
+/-- The continuation cocycle of a homotopy of evaluation maps of a saturated region is that of the
+marked homotopy of the chain system of the region. -/
+theorem regionCollapseCocycle_def :
+    hX.regionCollapseCocycle hf hdense hW hc hθ₀ hθ₁ H T =
+      T.mooreHomotopyCocycle (hX.source_regionLevelPath hf hdense hW)
+        (hX.target_regionLevelPath hf hdense hW)
+        (hX.regionLevelPath_morseBrokenTrajectorySpaceComp hf hdense hW hc) hθ₀ hθ₁ H :=
+  (rfl)
+
 /-- The entries of the continuation cocycle of a homotopy of evaluation maps of a saturated region:
 the point chain of the track of `H` at `x` on the diagonal, plus the push-forward of the chain of
 the marked homotopy along the evaluation of the marked trajectory space into Moore loops. -/
@@ -386,6 +411,21 @@ theorem dgMorseRegionHomologyCollapseIso_hom (hMS : hX.IsMorseSmale)
       HomologicalComplex.homologyMap
         (hX.dgMorseRegionComplexCollapseHom hf hdense hW hc hθ₀ hθ₁ H T 𝓕) n :=
   (rfl)
+
+omit [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] in
+/-- **Homotopic evaluation maps give quasi-isomorphic DG Morse complexes of a saturated region**,
+under the Morse–Smale condition: if two maps `θ₀`, `θ₁ : W → Y` sending the critical points in `W`
+to `y₀` are homotopic, by a homotopy which need not fix the critical points, then some morphism from
+the DG Morse complex of `W` for `θ₀` to the one for `θ₁` is a quasi-isomorphism, for every DG local
+system. -/
+theorem exists_quasiIso_dgMorseRegionComplex_of_homotopic (hMS : hX.IsMorseSmale)
+    (hθ : θ₀.Homotopic θ₁) (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    ∃ φ : hX.dgMorseRegionComplex hf hdense hW hc hθ₀ S 𝓕 ⟶
+        hX.dgMorseRegionComplex hf hdense hW hc hθ₁ S 𝓕, QuasiIso φ :=
+  have ⟨H⟩ := hθ
+  have ⟨T⟩ := hX.nonempty_regionChainSystem_markedHomotopy hf hdense hW hc (S := S)
+  by classical exact
+    ⟨_, hX.quasiIso_dgMorseRegionComplexCollapseHom hf hdense hW hc hθ₀ hθ₁ H T hMS 𝓕⟩
 
 end Invariance
 

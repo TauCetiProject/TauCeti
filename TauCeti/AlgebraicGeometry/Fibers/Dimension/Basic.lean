@@ -39,6 +39,8 @@ algebraic cycles, `TauCeti.AlgebraicGeometry.Chow.cyclesPullback`.
   `Spec A` inside `V(I)` is the height of its image in `A ⧸ I`.
 * `TauCeti.AlgebraicGeometry.coheight_fiber_eq_height_map`: the codimension of a point in its
   fibre over `Spec R` is the height of its image in `S ⧸ q S`.
+* `AlgebraicGeometry.Scheme.Hom.coheight_preimage_eq_zero_iff_isFiberGenericPoint`: a point has
+  codimension zero in its fibre exactly when it is a generic point of its fibre.
 * `Scheme.Hom.topologicalKrullDim_closure_singleton_asFiber_of_isFiberGenericPoint`:
   if the fibre of `f` over `f x` is pure-dimensional of dimension `n`, the closure in that fibre
   of a generic point `x` of the fibre has dimension `n`.
@@ -130,6 +132,14 @@ theorem coheight_fiber_asFiber {X S : Scheme.{u}} (f : X ⟶ S) (x : X) :
     Subtype.ext (f.fiberι_asFiber x)
   rwa [hx] at he
 
+/-- A point has codimension zero in its fibre exactly when it is the generic point of an irreducible
+component of its fibre. -/
+theorem coheight_preimage_eq_zero_iff_isFiberGenericPoint (f : X ⟶ Y) {x : X} :
+    coheight (⟨x, rfl⟩ : f ⁻¹' {f x}) = 0 ↔ f.IsFiberGenericPoint x := by
+  have : QuasiSober (f ⁻¹' {f x}) := (f.fiberHomeo (f x)).symm.isOpenEmbedding.quasiSober
+  rw [coheight_eq_zero, f.isFiberGenericPoint_iff, ← specializationPreorder_subtype,
+    isMax_iff_mem_genericPoints]
+
 /-- If the scheme-theoretic fibre of `f` over `f x` is pure-dimensional of dimension `n`, the
 closure of a generic point `x` of its fibre, taken in that fibre, has dimension `n`: it is an
 irreducible component of the fibre. -/
@@ -191,7 +201,7 @@ theorem height_le_height_add_of_relativeDimensionLE {X Y : Scheme.{u}} [IsLocall
     infer_instance
   have h := (height_le_topologicalKrullDim z).trans
     (topologicalKrullDim_le_add_of_relativeDimensionLE (d := n) (pullback.snd f i))
-  rw [← topologicalKrullDim_range_of_isPreimmersion i, Scheme.IdealSheafData.range_subschemeι,
+  rw [Scheme.IdealSheafData.topologicalKrullDim_subscheme,
     Scheme.IdealSheafData.coe_support_vanishingIdeal, Closeds.coe_mk,
     ← height_eq_topologicalKrullDim_closure_singleton] at h
   rw [(congrArg height hz).symm.trans ((pullback.fst f i).height_apply_eq_height z)]
