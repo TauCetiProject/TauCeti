@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.ModifiedEquation
+public import TauCeti.Analysis.ODE.ModifiedEquation.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Algebra.BigOperators.Multiset.PowSum
+import TauCeti.Algebra.Order.Field.GeomSum
 import TauCeti.Analysis.Complex.Parameter.FDeriv
 import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Combinatorics.Enumerative.Composition.ExpSum
@@ -36,6 +38,7 @@ optimal index gives exponentially small errors.
 * `TauCeti.differentiableOn_lieWord`, `TauCeti.norm_lieWord_le`: iterated Lie derivatives of
   holomorphic fields are holomorphic, with Cauchy estimates that lose the radius `δ` for each
   derivative.
+* `TauCeti.differentiableOn_modifiedCoeff`: holomorphy of the modified coefficients.
 * `TauCeti.norm_modifiedCoeff_le`: the Benettin–Giorgilli bounds.
 
 ## Implementation notes
@@ -68,14 +71,6 @@ open scoped Nat
 namespace TauCeti
 
 noncomputable section
-
-/-- Weights that are multiplied by `x ^ i` contribute the power of the total size of a word. -/
-private theorem prod_map_mul_pow (β : ℕ → ℝ) (x : ℝ) (l : List ℕ) :
-    (l.map fun i ↦ β i * x ^ i).prod = (l.map β).prod * x ^ l.sum := by
-  induction l with
-  | nil => simp
-  | cons k l ih => rw [List.map_cons, List.prod_cons, ih, List.map_cons, List.prod_cons,
-      List.sum_cons, pow_add, mul_mul_mul_comm]
 
 /-- The real recursion that majorizes `TauCeti.modAux`: the Lie derivatives of words are replaced by
 products and the sign of the sum is reversed. -/
@@ -120,7 +115,9 @@ private theorem sum_modMajorant_mul_pow_le {a : ℕ → ℝ} {J : ℕ} {x : ℝ}
           (c.blocks.map fun i ↦ modMajorant a n i * x ^ i).prod := fun j _ ↦ by
       rw [modMajorant, add_mul, Finset.sum_mul]
       refine congrArg _ (Finset.sum_congr rfl fun c _ ↦ ?_)
-      rw [prod_map_mul_pow, c.blocks_sum, mul_assoc]
+      have hp : (c.blocks.map fun i ↦ x ^ i).prod = x ^ j := by
+        simpa [c.blocks_sum] using Multiset.prod_map_pow_eq_pow_sum (c.blocks : Multiset ℕ) id x
+      rw [List.prod_map_mul, hp, mul_assoc]
     rw [Finset.sum_congr rfl hstep, Finset.sum_add_distrib]
     linarith
 
@@ -189,6 +186,16 @@ private theorem differentiableOn_modAux {d : ℕ → E → E} {U : Set E} (hU : 
     exact (hd j hj).sub (DifferentiableOn.sum fun c _ ↦
       (differentiableOn_lieWord hU fun k hk ↦ ih k (c.one_le_blocks hk)).const_smul _)
 
+/-- The modified coefficients are holomorphic wherever the method coefficients are holomorphic
+on an open set. -/
+theorem differentiableOn_modifiedCoeff {d : ℕ → E → E} {U : Set E} (hU : IsOpen U)
+    (hd : ∀ j, 1 ≤ j → DifferentiableOn ℂ (d j) U) (j : ℕ) :
+    DifferentiableOn ℂ (modifiedCoeff ℂ d j) U := by
+  rcases j.eq_zero_or_pos with rfl | hj
+  · simp
+  rw [modifiedCoeff_def]
+  exact differentiableOn_modAux hU hd j j hj
+
 /-- The approximation `modAux ℂ d n j` is bounded by `δ` times its majorant on the ball of radius
 `R - (j - 1) δ`. -/
 private theorem norm_modAux_le {d : ℕ → E → E} {a : ℕ → ℝ} {y₀ : E} {R δ : ℝ} (hδ : 0 < δ)
@@ -208,42 +215,53 @@ private theorem norm_modAux_le {d : ℕ → E → E} {a : ℕ → ℝ} {y₀ : E
     rw [Pi.smul_apply, norm_smul, norm_inv, Complex.norm_natCast, mul_left_comm]
     exact mul_le_mul_of_nonneg_left h (by positivity)
 
+private theorem two_mul_log_two_sub_one_pos : 0 < 2 * Real.log 2 - 1 := by
+  linarith [Real.log_two_gt_d9]
+
 /-- The bounds of the coefficients of the method, at the radius `x = R / (2 τ J)` and in units of
 `δ = R / (2 (J - 1))`, have sum at most `2 log 2 - 1`. -/
-private theorem sum_bound_mul_pow_le {R A K τ : ℝ} {J : ℕ} (hR : 0 < R) (hτ : 0 < τ) (hA₀ : 0 ≤ A)
-    (hK₀ : 0 ≤ K) (hK : K ≤ τ) (hA : A ≤ (2 * Real.log 2 - 1) * τ) (hJ : 2 ≤ J) :
+private theorem sum_bound_mul_pow_le {R A K τ : ℝ} {J : ℕ}
+    (hK₀ : 0 ≤ K) (hK : K ≤ τ) (hA : A ≤ (2 * Real.log 2 - 1) * τ) :
     ∑ j ∈ Finset.Icc 1 J, A * (2 * K / R) ^ (j - 1) / (R / (2 * (J - 1))) *
       (R / (2 * τ * J)) ^ j ≤ 2 * Real.log 2 - 1 := by
+  have hc := two_mul_log_two_sub_one_pos.le
+  by_cases hR : R = 0
+  · simpa [hR] using hc
+  rcases (hK₀.trans hK).eq_or_lt with hτ | hτ
+  · refine le_trans (Finset.sum_nonpos fun i hi ↦ ?_) hc
+    simp [← hτ, zero_pow (Nat.ne_of_gt (Finset.mem_Icc.mp hi).1)]
+  by_cases hJ : 2 ≤ J
+  case neg =>
+    obtain rfl | rfl : J = 0 ∨ J = 1 := by omega
+    · simp [hc]
+    · simp [hc]
   have hJ' : (2 : ℝ) ≤ J := mod_cast hJ
   have hJ₁ : (0 : ℝ) < J - 1 := by linarith
-  have hJ₀ : (0 : ℝ) < J := by linarith
-  have hterm : ∀ i ∈ Finset.range J, A * (2 * K / R) ^ (1 + i - 1) / (R / (2 * (J - 1))) *
-      (R / (2 * τ * J)) ^ (1 + i) ≤ A / τ * ((J - 1) / J) * ((J : ℝ)⁻¹) ^ i := fun i _ ↦ by
-    have h : A * (2 * K / R) ^ (1 + i - 1) / (R / (2 * (J - 1))) * (R / (2 * τ * J)) ^ (1 + i) =
-        A / τ * ((J - 1) / J) * (K / τ * (J : ℝ)⁻¹) ^ i := by
+  rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel]
+  have heq : ∀ i ∈ Finset.range J, A * (2 * K / R) ^ (1 + i - 1) / (R / (2 * (J - 1))) *
+      (R / (2 * τ * J)) ^ (1 + i) = A / τ * ((J - 1) / J) * (K / τ * (J : ℝ)⁻¹) ^ i :=
+    fun i _ ↦ by
       have hx : K / τ * (J : ℝ)⁻¹ = 2 * K / R * (R / (2 * τ * J)) := by field_simp
       rw [hx, mul_pow, Nat.add_sub_cancel_left, pow_add, pow_one]
       field_simp
-    rw [h]
-    gcongr
+  rw [Finset.sum_congr rfl heq]
+  rcases le_total A 0 with hA₀ | hA₀
+  · exact (Finset.sum_nonpos fun i _ ↦ mul_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonpos_of_nonneg (div_nonpos_of_nonpos_of_nonneg hA₀ hτ.le)
+        (by positivity)) (by positivity)).trans hc
+  have hq : (J : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by linarith)
+  refine le_trans ?_ ((sum_range_mul_pow_le_div_one_sub
+    (A := A / τ * ((J - 1) / J)) (by positivity) (by positivity) hq J).trans ?_)
+  · gcongr
     exact mul_le_of_le_one_left (by positivity) ((div_le_one hτ).2 hK)
-  rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel]
-  refine (Finset.sum_le_sum hterm).trans ?_
-  rw [← Finset.mul_sum]
-  have hgeom : ∑ i ∈ Finset.range J, ((J : ℝ)⁻¹) ^ i ≤ J / (J - 1) := by
-    have h := mul_neg_geom_sum (J : ℝ)⁻¹ J
-    have h' : (1 : ℝ) - (J : ℝ)⁻¹ = (J - 1) / J := by field_simp
-    rw [h', div_mul_eq_mul_div, div_eq_iff hJ₀.ne'] at h
-    rw [le_div_iff₀' hJ₁, h]
-    exact mul_le_of_le_one_left hJ₀.le (sub_le_self _ (by positivity))
-  calc _ ≤ A / τ * ((J - 1) / J) * (J / (J - 1)) := by gcongr
-    _ = A / τ := by field_simp
-    _ ≤ _ := (div_le_iff₀ hτ).2 hA
+  have h' : (1 : ℝ) - (J : ℝ)⁻¹ = (J - 1) / J := by field_simp
+  rw [h', mul_div_cancel_right₀ _ (by positivity)]
+  exact (div_le_iff₀ hτ).2 hA
 
-/-- The bound of the coefficients of the modified equation, for two nonnegative constants `A` and
+/-- The bound of the coefficients of the modified equation, for constants `A` and
 `K` in the bounds of the method and a positive parameter `τ`. -/
 private theorem norm_modifiedCoeff_le_of_pos {d : ℕ → E → E} {y₀ : E} {R A K τ : ℝ} (hR : 0 < R)
-    (hτ : 0 < τ) (hA₀ : 0 ≤ A) (hK₀ : 0 ≤ K) (hK : K ≤ τ) (hA : A ≤ (2 * Real.log 2 - 1) * τ)
+    (hτ : 0 < τ) (hK : K ≤ τ) (hA : A ≤ (2 * Real.log 2 - 1) * τ)
     (hd : ∀ j, 1 ≤ j → DifferentiableOn ℂ (d j) (ball y₀ R))
     (hdM : ∀ j, 1 ≤ j → ∀ y ∈ ball y₀ R, ‖d j y‖ ≤ A * (2 * K / R) ^ (j - 1)) (j : ℕ)
     {y : E} (hy : y ∈ closedBall y₀ (R / 2)) :
@@ -263,7 +281,16 @@ private theorem norm_modifiedCoeff_le_of_pos {d : ℕ → E → E} {y₀ : E} {R
   set x : ℝ := R / (2 * τ * j) with hx
   have hx₀ : 0 < x := by positivity
   set a : ℕ → ℝ := fun i ↦ A * (2 * K / R) ^ (i - 1) / δ
-  have ha : ∀ i ∈ Finset.Icc 1 j, 0 ≤ a i := fun i _ ↦ by positivity
+  have ha : ∀ i ∈ Finset.Icc 1 j, 0 ≤ a i := fun i hi ↦
+    div_nonneg ((norm_nonneg _).trans (hdM i (Finset.mem_Icc.mp hi).1 y hyR)) hδ₀.le
+  have hsum : ∑ i ∈ Finset.Icc 1 j, a i * x ^ i ≤ 2 * Real.log 2 - 1 := by
+    have hA₀ : 0 ≤ A := by simpa using (norm_nonneg _).trans (hdM 1 le_rfl y hyR)
+    rcases hA₀.eq_or_lt with h | h
+    · simpa [a, ← h] using two_mul_log_two_sub_one_pos.le
+    have h₂ := (norm_nonneg _).trans (hdM 2 one_le_two y hyR)
+    rw [pow_one] at h₂
+    have := (le_div_iff₀ hR).1 (nonneg_of_mul_nonneg_right h₂ h)
+    exact sum_bound_mul_pow_le (K := K) (by linarith) hK hA
   have h₁ := norm_modAux_le hδ₀ hd (a := a)
     (fun i hi z hz ↦ (hdM i hi z hz).trans_eq (mul_div_cancel₀ _ hδ₀.ne').symm) j j hj y
     ⟨hyR, by
@@ -273,8 +300,7 @@ private theorem norm_modifiedCoeff_le_of_pos {d : ℕ → E → E} {y₀ : E} {R
     (Finset.single_le_sum (f := fun i ↦ modMajorant a j i * x ^ i)
       (fun i hi ↦ mul_nonneg (modMajorant_nonneg ha j i hi) (by positivity))
       (Finset.mem_Icc.2 ⟨hj, le_rfl⟩)).trans
-      (sum_modMajorant_mul_pow_le hx₀.le ha
-        (sum_bound_mul_pow_le hR hτ hA₀ hK₀ hK hA hj₂) j)
+      (sum_modMajorant_mul_pow_le hx₀.le ha hsum j)
   rw [modifiedCoeff_def]
   refine h₁.trans ?_
   calc δ * modMajorant a j j ≤ δ * (Real.log 2 / x ^ j) := by
@@ -295,6 +321,20 @@ def bwdEta (κ μ : ℝ) : ℝ := 2 * max κ (μ / (2 * Real.log 2 - 1))
 /-- The constant `η`, unfolded. -/
 theorem bwdEta_def (κ μ : ℝ) : bwdEta κ μ = 2 * max κ (μ / (2 * Real.log 2 - 1)) := (rfl)
 
+/-- The method's growth parameter gives a lower bound for `bwdEta`. -/
+theorem two_mul_le_bwdEta (κ μ : ℝ) : 2 * κ ≤ bwdEta κ μ :=
+  mul_le_mul_of_nonneg_left (le_max_left _ _) zero_le_two
+
+/-- The coefficient prefactor gives a lower bound for `bwdEta`. -/
+theorem two_mul_div_le_bwdEta (κ μ : ℝ) :
+    2 * (μ / (2 * Real.log 2 - 1)) ≤ bwdEta κ μ :=
+  mul_le_mul_of_nonneg_left (le_max_right _ _) zero_le_two
+
+/-- A positive coefficient prefactor gives a positive backward error constant. -/
+theorem bwdEta_pos {κ μ : ℝ} (hμ : 0 < μ) : 0 < bwdEta κ μ :=
+  (mul_pos two_pos (div_pos hμ two_mul_log_two_sub_one_pos)).trans_le
+    (two_mul_div_le_bwdEta κ μ)
+
 /-- **Benettin–Giorgilli bounds of the coefficients of the modified equation.** Let the coefficients
 `d j` of a one-step method be holomorphic on the ball of radius `R` about `y₀`, with
 `‖d j y‖ ≤ μ M (2 κ M / R) ^ (j - 1)` there. Then the coefficients `f j` of the modified equation
@@ -307,36 +347,22 @@ theorem norm_modifiedCoeff_le {d : ℕ → E → E} {y₀ : E} {R M κ μ : ℝ}
     ‖modifiedCoeff ℂ d j y‖ ≤
       Real.log 2 * bwdEta κ μ * M * (bwdEta κ μ * M * j / R) ^ (j - 1) := by
   have hy₀ : y₀ ∈ ball y₀ R := mem_ball_self hR
-  have hc : 0 < 2 * Real.log 2 - 1 := by linarith [Real.log_two_gt_d9]
+  have hc := two_mul_log_two_sub_one_pos
   have hA₀ : 0 ≤ μ * M := by simpa using (norm_nonneg _).trans (hdM 1 le_rfl y₀ hy₀)
-  -- The bound for `j = 2` shows that `κ M ≥ 0` unless `μ M = 0`.
-  have hK : μ * M = 0 ∨ 0 ≤ κ * M := by
-    refine hA₀.eq_or_lt.imp Eq.symm fun h ↦ ?_
-    have h₂ := (norm_nonneg _).trans (hdM 2 one_le_two y₀ hy₀)
-    rw [pow_one] at h₂
-    have := (le_div_iff₀ hR).1 (nonneg_of_mul_nonneg_right h₂ h)
-    linarith
-  have hdM' : ∀ j, 1 ≤ j → ∀ y ∈ ball y₀ R,
-      ‖d j y‖ ≤ μ * M * (2 * max (κ * M) 0 / R) ^ (j - 1) := fun j hj y hy ↦ by
-    refine (hdM j hj y hy).trans_eq ?_
-    rcases hK with h | h
-    · rw [h, zero_mul, zero_mul]
-    · rw [max_eq_left h, mul_assoc 2]
-  set τ₀ : ℝ := max κ (μ / (2 * Real.log 2 - 1)) * M with hτ₀
+  set τ₀ : ℝ := bwdEta κ μ / 2 * M with hτ₀
   have hAτ : μ * M / (2 * Real.log 2 - 1) ≤ τ₀ := by
     rw [mul_div_right_comm]
-    exact mul_le_mul_of_nonneg_right (le_max_right _ _) hM
-  have hKτ : κ * M ≤ τ₀ := mul_le_mul_of_nonneg_right (le_max_left _ _) hM
+    exact mul_le_mul_of_nonneg_right (by linarith [two_mul_div_le_bwdEta κ μ]) hM
+  have hKτ : κ * M ≤ τ₀ := mul_le_mul_of_nonneg_right (by linarith [two_mul_le_bwdEta κ μ]) hM
   have hτ₀' : 0 ≤ τ₀ := (div_nonneg hA₀ hc.le).trans hAτ
   -- The case `τ₀ = 0` is included by a limit `τ → τ₀` from above.
   have hlim : ContinuousWithinAt
       (fun τ : ℝ ↦ Real.log 2 * (2 * τ) * (2 * τ * j / R) ^ (j - 1)) (Ioi τ₀) τ₀ := by
     fun_prop
   have h := ge_of_tendsto hlim <| eventually_mem_nhdsWithin.mono fun τ (hτ : τ₀ < τ) ↦
-    norm_modifiedCoeff_le_of_pos hR (hτ₀'.trans_lt hτ) hA₀ (le_max_right _ _)
-      (max_le (hKτ.trans hτ.le) (hτ₀'.trans hτ.le))
-      ((div_le_iff₀' hc).1 (hAτ.trans hτ.le)) hd hdM' j hy
-  have hη : 2 * τ₀ = bwdEta κ μ * M := by rw [bwdEta_def, hτ₀, mul_assoc]
+    norm_modifiedCoeff_le_of_pos hR (hτ₀'.trans_lt hτ) (hKτ.trans hτ.le)
+      ((div_le_iff₀' hc).1 (hAτ.trans hτ.le)) hd (by simpa only [mul_assoc] using hdM) j hy
+  have hη : 2 * τ₀ = bwdEta κ μ * M := by rw [hτ₀]; ring
   simpa only [hη, ← mul_assoc] using h
 
 end

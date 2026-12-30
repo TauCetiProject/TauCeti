@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Combinatorics.Enumerative.Composition
-import Mathlib.Analysis.Analytic.Composition
+import TauCeti.Analysis.Analytic.Composition
 
 /-!
 # Compositions and the exponential series
@@ -59,16 +59,10 @@ theorem sum_composition_two_le_length_le_exp {w : ℕ → ℝ} {J : ℕ}
           exact mul_nonneg (by positivity) (prod_nonneg fun i _ ↦ hw _ (mem_Icc.2
             ⟨c.one_le_blocksFun i, Nat.le_of_lt_succ ((mem_compPartialSumTarget_iff.1 hc).2.2 i)⟩))
     _ = ∑ k ∈ Ico 2 (J + 1), S ^ k / k ! := by
-        symm
         have hI : Icc 1 J = Ico 1 (J + 1) := by ext; simp
-        simp_rw [S, hI, div_eq_inv_mul, sum_pow', mul_sum]
-        rw [sum_sigma']
-        refine compChangeOfVariables_sum 2 (J + 1) (J + 1) _ _ ?_
-        rintro ⟨k, b⟩ hb
-        rw [compChangeOfVariables_length]
-        change _ = _ * ((List.ofFn b).map w).prod
-        rw [List.map_ofFn, List.prod_ofFn]
-        rfl
+        simp_rw [S, hI, div_eq_inv_mul, ← Composition.ofFn_blocksFun, List.map_ofFn,
+          List.prod_ofFn]
+        exact sum_compPartialSumTarget_mul_prod 2 (J + 1) (J + 1) (fun k ↦ (k ! : ℝ)⁻¹) w
     _ ≤ ∑ k ∈ Ico 2 (J + 1 + 1), S ^ k / k ! :=
         sum_le_sum_of_subset_of_nonneg (Ico_subset_Ico_right (by lia)) fun _ _ _ ↦ by positivity
     _ ≤ Real.exp S - 1 - S := by
