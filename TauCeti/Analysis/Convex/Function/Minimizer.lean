@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Topology.Semicontinuity.Defs
+public import TauCeti.Analysis.Variational.BoundedSublevels
 
 import Mathlib.Topology.Semicontinuity.Basic
 
@@ -24,8 +25,8 @@ A lower semicontinuous strongly convex function with positive modulus attains it
 minimum uniquely on a nonempty complete set. When the set is a sublevel set
 `{y | f y ≤ a}`, this minimizer is the unique global minimizer. If a uniformly convex function
 is bounded below and its modulus tends to infinity, its sublevel sets within the domain
-are bounded (`UniformConvexOn.isBounded_sublevel`). This includes strong convexity with
-positive modulus (`StrongConvexOn.isBounded_sublevel`).
+are bounded (`UniformConvexOn.hasBoundedSublevelsOn`). This includes strong convexity with
+positive modulus (`StrongConvexOn.hasBoundedSublevelsOn`).
 
 At a minimizer `z` on `s`, a uniformly convex function whose modulus is positive at every
 positive radius grows away from `z` (`UniformConvexOn.div_four_le_max_sub`), so every sequence in
@@ -145,9 +146,10 @@ theorem StrongConvexOn.existsUnique_isMinOn_univ [CompleteSpace E] {a : ℝ}
 
 /-- A bounded-below uniformly convex function on `s` has bounded sublevel sets within
 `s` if its modulus tends to infinity. -/
-theorem UniformConvexOn.isBounded_sublevel {φ : ℝ → ℝ} (hf : UniformConvexOn s φ f)
-    (hφ : Tendsto φ atTop atTop) (hb : BddBelow (f '' s)) (a : ℝ) :
-    Bornology.IsBounded {y ∈ s | f y ≤ a} := by
+theorem UniformConvexOn.hasBoundedSublevelsOn {φ : ℝ → ℝ} (hf : UniformConvexOn s φ f)
+    (hφ : Tendsto φ atTop atTop) (hb : BddBelow (f '' s)) :
+    TauCeti.HasBoundedSublevelsOn f s := by
+  refine TauCeti.hasBoundedSublevelsOn_iff.2 fun a ↦ ?_
   obtain ⟨b, hb⟩ := hb
   obtain ⟨R, hR⟩ := eventually_atTop.1 (hφ.eventually (eventually_gt_atTop (4 * (a - b))))
   refine Metric.isBounded_iff.2 ⟨R, ?_⟩
@@ -160,7 +162,7 @@ theorem UniformConvexOn.isBounded_sublevel {φ : ℝ → ℝ} (hf : UniformConve
 
 /-- A bounded-below strongly convex function with positive modulus on `s` has bounded
 sublevel sets within `s`. -/
-theorem StrongConvexOn.isBounded_sublevel (hf : StrongConvexOn s μ f) (hμ : 0 < μ)
-    (hb : BddBelow (f '' s)) (a : ℝ) : Bornology.IsBounded {y ∈ s | f y ≤ a} := by
-  exact UniformConvexOn.isBounded_sublevel hf
-    (tendsto_const_mul_pow_atTop two_ne_zero (half_pos hμ)) hb a
+theorem StrongConvexOn.hasBoundedSublevelsOn (hf : StrongConvexOn s μ f) (hμ : 0 < μ)
+    (hb : BddBelow (f '' s)) : TauCeti.HasBoundedSublevelsOn f s := by
+  exact UniformConvexOn.hasBoundedSublevelsOn hf
+    (tendsto_const_mul_pow_atTop two_ne_zero (half_pos hμ)) hb

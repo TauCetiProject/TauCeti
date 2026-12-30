@@ -77,7 +77,7 @@ theorem tendsto_isMin_of_strongConvexOn (hrun : IsBFGSRun f c₁ c₂ x B α)
   have hcpt : IsCompact S := Metric.isCompact_of_isClosed_isBounded
     (isClosed_le hdf.continuous continuous_const)
     (by simpa only [S, Set.mem_ofPred_eq, and_self] using
-      hsc.isBounded_sublevel hm hminS.bddBelow (f (x 0)))
+      (hsc.hasBoundedSublevelsOn hm hminS.bddBelow).isBounded_sublevel (f (x 0)))
   obtain ⟨C, hlip⟩ := hg.exists_lipschitzOnWith_of_compact hcpt
   have hmk (k : ℕ) :
       m * ‖x (k + 1) - x k‖ ^ 2 ≤ ⟪x (k + 1) - x k, ∇ f (x (k + 1)) - ∇ f (x k)⟫_ℝ := by
