@@ -42,8 +42,8 @@ coroots.
 ## Main definitions
 
 * `RootPairing.Base.IsHighestWeightFamily`: a family of sets of weights, indexed by highest weights;
-  the set at a dominant `μ` is bounded above by `μ` in the dominance order, and the set at a dominant
-  integral `μ` contains `μ - αᵢ` when `⟨μ, αᵢ^∨⟩ ≠ 0`.
+  the set at a dominant `μ` is bounded above by `μ` in the dominance order, and the set at a
+  dominant integral `μ` contains `μ - αᵢ` when `⟨μ, αᵢ^∨⟩ ≠ 0`.
 
 ## Main results
 

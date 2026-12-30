@@ -27,8 +27,8 @@ generating the submonoid.
   its coefficients are nonnegative.
 * `LinearIndependent.eq_zero_or_eq_zero_of_add_eq`: for a family independent over `ℕ`, two elements
   of the submonoid whose sum is a member of the family are not both nonzero.
-* `LinearIndependent.range_subset_of_closure_eq`: the members of a family independent over `ℕ` lie in
-  every set generating the same additive submonoid.
+* `LinearIndependent.range_subset_of_closure_eq`: the members of a family independent over `ℕ`
+  lie in every set generating the same additive submonoid.
 -/
 
 public section
