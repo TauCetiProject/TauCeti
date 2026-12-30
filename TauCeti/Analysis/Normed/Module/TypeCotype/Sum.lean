@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Basic
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.Analysis.Normed.Module.RademacherSum.PiLp
 public import TauCeti.Probability.Distributions.Rademacher.Moment
@@ -13,6 +14,7 @@ public import TauCeti.MeasureTheory.Function.Lp.PiLp
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Transport
 public import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Sharp type constants of finite scalar ℓ¹ spaces
@@ -230,5 +232,40 @@ theorem ofReal_rpow_le_tau_piLp_one {κ 𝕜 𝕜' : Type*} [Fintype κ] [Nonemp
     ENNReal.ofReal ((Fintype.card κ : ℝ) ^ (1 - 1 / p)) ≤
       tau (PiLp 1 (fun _ : κ ↦ 𝕜)) ν (.ofReal p) (.ofReal s) :=
   (ofReal_rpow_le_typeAt_piLp_one hν hp hs).trans (typeAt_le_tau (Fintype.card κ))
+
+/-- A nontrivial type bound excludes finite representability of all the finite scalar
+ℓ¹ spaces. An almost isometry of just one sufficiently large block would contradict the
+type test on its coordinate vectors. -/
+theorem exists_not_finitelyRepresentable_piLp_one_of_tau_lt_top
+    {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {u : Measure 𝕜} [IsProbabilityMeasure u] (hu : ∀ᵐ z ∂u, ‖z‖ = 1)
+    {p s : ℝ} (hp : 1 < p) (hs : 0 < s)
+    (ht : tau E u (.ofReal p) (.ofReal s) < ∞) :
+    ∃ n : ℕ, ¬ FinitelyRepresentable 𝕜 (PiLp 1 (fun _ : Fin n ↦ 𝕜)) E := by
+  by_contra! h
+  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp.le⟩
+  have hpos : 0 < 1 - 1 / p :=
+    sub_pos.mpr (by simpa using one_div_lt_one_div_of_lt zero_lt_one hp)
+  have hfin : 2 * tau E u (.ofReal p) (.ofReal s) * 2 ≠ ∞ := by finiteness
+  refine hfin (ENNReal.eq_top_of_forall_mul_natCast_rpow_le hpos one_ne_zero fun n hn ↦ ?_)
+  have : NeZero n := ⟨hn⟩
+  let X := PiLp 1 (fun _ : Fin n ↦ 𝕜)
+  obtain ⟨T, hT⟩ := (h n).exists_continuousLinearMap ⊤ (show (0 : ℝ) < 1 / 2 by norm_num)
+  let e := (LinearIsometryEquiv.ofTop X (⊤ : Submodule 𝕜 X) rfl).symm
+  have hbound : tau X u (.ofReal p) (.ofReal s) ≤
+      (2 : ℝ≥0) * tau E u (.ofReal p) (.ofReal s) * (2 : ℝ≥0) := by
+    rw [e.tau_eq]
+    refine T.toLinearMap.tau_le (fun x ↦ ?_) (fun x ↦ ?_)
+    · change ‖x‖ ≤ ((2 : ℝ≥0) : ℝ) * ‖T x‖
+      rw [NNReal.coe_ofNat]
+      linarith [(hT x).1]
+    · change ‖T x‖ ≤ ((2 : ℝ≥0) : ℝ) * ‖x‖
+      rw [NNReal.coe_ofNat]
+      linarith [(hT x).2, norm_nonneg x]
+  have hlow := ofReal_rpow_le_tau_piLp_one (κ := Fin n) (𝕜 := 𝕜) hu
+    (zero_lt_one.trans hp) hs
+  simpa only [one_mul, ENNReal.coe_ofNat, Fintype.card_fin,
+    ← ENNReal.ofReal_rpow_of_nonneg (Nat.cast_nonneg _) hpos.le, ENNReal.ofReal_natCast] using
+    hlow.trans hbound
 
 end TauCeti.TypeCotype

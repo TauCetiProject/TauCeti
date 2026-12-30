@@ -417,6 +417,25 @@ theorem maskConst_full_le_alphaPlus_mul_alphaMinus (hν : IsUnitLaw ν) (hs : 1 
         exact lawNorm_le_alphaPlus_mul hν.ae_norm_eq_one x
     _ = alphaPlus E ν s * alphaMinus E ν s * doubleNorm ν s x := by ring
 
+/-- Two-sided comparison between independent entries and products of row and column
+coefficients implies the full mask bound for any symmetric probability law, including
+unbounded laws. -/
+theorem maskConst_full_lt_top_of_alphaPlus_lt_top_of_alphaMinus_lt_top
+    (hν : SymmetricLaw 𝕜 id ν) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hplus : alphaPlus E ν p < ∞) (hminus : alphaMinus E ν p < ∞) :
+    maskConst E .full ν p < ∞ := by
+  -- Positive finite majorants make the ratio tests admissible even for infinite moments.
+  obtain ⟨A, hA, hAt⟩ := exists_between hplus
+  obtain ⟨B, hB, hBt⟩ := exists_between hminus
+  refine lt_of_le_of_lt (maskConst_le_of_forall fun k x a ha ↦ ?_) (ENNReal.mul_lt_top hBt hAt)
+  rw [mul_assoc]
+  refine ((ENNReal.div_le_iff_le_mul (.inr hBt.ne) (.inr hB.bot_lt.ne')).mp
+    ((div_le_alphaMinus (a • x)).trans hB.le)).trans (mul_le_mul' le_rfl ?_)
+  have hc : lawNorm ν p (a • x) ≤ lawNorm ν p x := by
+    simpa using lawNorm_smul_le_of_forall_norm_le hν hp (M := 1) ha x
+  exact hc.trans ((ENNReal.div_le_iff_le_mul (.inr hAt.ne) (.inr hA.bot_lt.ne')).mp
+    ((div_le_alphaPlus x).trans hA.le))
+
 end UnitLaw
 
 section Transport

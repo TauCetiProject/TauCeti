@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Analysis.Normed.Module.TypeCotype.Comparison
+import TauCeti.Analysis.Normed.Module.TypeCotype.Sixfold
 import TauCeti.Probability.RandomSums.Gaussian.Moments
 
 /-!
@@ -126,5 +127,33 @@ theorem cot_le_sqrt_log_mul_of_isStandardGaussianLaw (hg : IsStandardGaussianLaw
   have hlog := zero_lt_one.trans_le (one_le_log_of_cot_gaussian_le hg hq hC)
   exact cot_le_mul_of_lawNorm_le (by positivity) ENNReal.ofReal_ne_top fun _ ↦
     lawNorm_le_sqrt_log_mul_of_isStandardGaussianLaw hg hu hq hC
+
+/-- At finite unit cotype `q ≥ 2`, a moment multiplier from two to `q` suffices to compare
+Gaussian and unit sums at moment two, uniformly in the length. -/
+theorem exists_lawNorm_two_le_mul_of_cot_lt_top (hu : IsUnitLaw u)
+    (hg : IsStandardGaussianLaw g) {q : ℝ≥0∞} (hq : 2 ≤ q) (hqt : q < ∞)
+    (hc : cot E u q q < ∞) {K : ℝ≥0} (hK : MomentBound u E q 2 K) :
+    ∃ A : ℝ≥0∞, A < ∞ ∧ ∀ (n : ℕ) (x : Fin n → E), lawNorm g 2 x ≤ A * lawNorm u 2 x := by
+  have := hg.isProbabilityMeasure
+  have hqr : 2 ≤ q.toReal := by
+    simpa using (ENNReal.toReal_le_toReal ENNReal.ofNat_ne_top hqt.ne).mpr hq
+  have hq' := ENNReal.ofReal_toReal hqt.ne
+  have h6 : eLpNorm id (.ofReal (6 * q.toReal)) g ≠ 0 := by
+    have h := eLpNorm_le_eLpNorm_of_exponent_le (f := id) (μ := g)
+      (show 2 ≤ ENNReal.ofReal (6 * q.toReal) by
+        simpa using ENNReal.ofReal_le_ofReal (by linarith : 2 ≤ 6 * q.toReal))
+    rw [hg.eLpNorm_id_two] at h
+    exact (one_pos.trans_le h).ne'
+  have hc' := (cot_lt_top_iff_of_sixfold (E := E) hg.symmetricLaw hu (by linarith : 1 ≤ q.toReal)
+    (hg.memLp_id ENNReal.ofReal_ne_top) h6).mpr (by rwa [hq'])
+  lift cot E g (.ofReal q.toReal) (.ofReal q.toReal) to ℝ≥0 using hc'.ne with C hC
+  refine ⟨ENNReal.ofReal (12 * Real.sqrt (q.toReal * Real.log (80 * Real.sqrt q.toReal * C))) *
+    K, by finiteness, fun n x ↦ ?_⟩
+  have h := lawNorm_le_sqrt_log_mul_of_isStandardGaussianLaw hg hu
+    (by linarith : 1 ≤ q.toReal) hC.ge x
+  rw [hq'] at h
+  rw [mul_assoc]
+  exact (lawNorm_mono_exponent hq x).trans (h.trans
+    (mul_le_mul' le_rfl (by simpa only [lawNorm_def] using hK.eLpNorm_sum_smul_le x)))
 
 end TauCeti.TypeCotype
