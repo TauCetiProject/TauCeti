@@ -9,8 +9,8 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
-import Mathlib.Algebra.DirectSum.Decomposition
 import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.RingTheory.Idempotents.Module
 
 /-!
 # The bidegree of an alternating form on a product
@@ -120,7 +120,11 @@ private theorem map_piecewise_prod_smul_smul (φ : (E₁ × E₂) [⋀^ι]→L[R
     (u : Finset ι) (v : ι → E₁) (w : ι → E₂) :
     φ (u.piecewise (fun i ↦ (s • v i, 0)) fun i ↦ (0, t • w i)) =
       (s ^ #u * t ^ #uᶜ) • φ (u.piecewise (fun i ↦ (v i, 0)) fun i ↦ (0, w i)) := by
-  simpa using φ.map_piecewise_smul_smul s t u (fun i ↦ (v i, 0)) fun i ↦ (0, w i)
+  have h := φ.map_smul_univ (u.piecewise (fun _ ↦ s) fun _ ↦ t)
+    (u.piecewise (fun i ↦ (v i, 0)) fun i ↦ (0, w i))
+  rw [prod_piecewise, prod_const, prod_const, univ_inter, ← compl_eq_univ_sdiff] at h
+  rw [← h]
+  congr 1 with i <;> by_cases hi : i ∈ u <;> simp [hi]
 
 /-- A form of bidegree `(p, q)` is multiplied by `s ^ p * t ^ q` when the first factor is scaled by
 `s` and the second by `t`. -/
@@ -283,25 +287,16 @@ direct sum of the forms of bidegree `(p, n - p)`, for `0 ≤ p ≤ n`. -/
 theorem isInternal_bidegree :
     DirectSum.IsInternal fun p : Fin (Fintype.card ι + 1) ↦
       bidegree R E₁ E₂ F ι p (Fintype.card ι - p) := by
-  -- The inverse of the sum map sends a form to the family of its components.
-  let d (p : Fin (Fintype.card ι + 1)) : ((E₁ × E₂) [⋀^ι]→L[R] F) →ₗ[R]
-      bidegree R E₁ E₂ F ι p (Fintype.card ι - p) :=
-    (bidegreeComponent (p : ℕ)).codRestrict _ (bidegreeComponent_mem_bidegree (by omega))
-  refine (DirectSum.Decomposition.ofLinearMap _
-    (∑ p, DirectSum.lof R _ (fun p : Fin (Fintype.card ι + 1) ↦
-      bidegree R E₁ E₂ F ι p (Fintype.card ι - p)) p ∘ₗ d p) ?_ ?_).isInternal
-  · ext1 φ
-    simp only [d, LinearMap.comp_apply, LinearMap.sum_apply, _root_.map_sum,
-      DirectSum.coeLinearMap_lof, LinearMap.codRestrict_apply, LinearMap.id_apply]
-    rw [Fin.sum_univ_eq_sum_range (bidegreeComponent · φ), sum_bidegreeComponent]
-  · ext p φ : 2
-    simp only [LinearMap.comp_apply, LinearMap.sum_apply, DirectSum.coeLinearMap_lof,
-      LinearMap.id_apply]
-    rw [sum_eq_single_of_mem p (mem_univ p) fun p' _ hp' ↦ ?_]
-    · congr 1
-      exact Subtype.ext (bidegreeComponent_of_mem_bidegree φ.property)
-    · rw [show d p' φ = 0 from Subtype.ext <|
-        bidegreeComponent_of_mem_bidegree_of_ne φ.property (Fin.val_ne_of_ne hp'), _root_.map_zero]
+  -- The components are orthogonal projections onto these submodules, with sum the identity.
+  have hr (p : Fin (Fintype.card ι + 1)) : bidegree R E₁ E₂ F ι p (Fintype.card ι - p) =
+      LinearMap.range (bidegreeComponent (R := R) (E₁ := E₁) (E₂ := E₂) (F := F) (ι := ι) p) := by
+    refine le_antisymm (fun φ hφ ↦ ⟨φ, bidegreeComponent_of_mem_bidegree hφ⟩) ?_
+    rintro _ ⟨φ, rfl⟩
+    exact bidegreeComponent_mem_bidegree (by omega) φ
+  simp_rw [hr]
+  refine TauCeti.isInternal_range_of_sum_eq univ (fun p p' h φ ↦ ?_) fun φ ↦ ?_
+  · simp [Fin.val_ne_of_ne h]
+  · rw [Fin.sum_univ_eq_sum_range (bidegreeComponent · φ), sum_bidegreeComponent]
 
 end Semiring
 

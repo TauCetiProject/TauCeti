@@ -42,7 +42,9 @@ the determinant, that is through the Haar measure of the basis.
 * `Module.Basis.superformIntegral_add`, `Module.Basis.superformIntegral_smul`: linearity on
   superforms with integrable coefficients. The coefficient of a continuous superform with compact
   support is integrable (`Module.Basis.integrable_apply_interleave`).
-* `Module.Basis.superformIntegral_superformPullback`: the change of variables along an affine map.
+* `Module.Basis.superformIntegral_superformPullback`: the change of variables along an affine map
+  between two spaces, and `Module.Basis.superformIntegral_superformPullback_self` for a map from a
+  space to itself.
 * `Module.Basis.superformIntegral_eq_abs_det_smul`: the dependence on the basis.
 * `Module.Basis.superformIntegral_extDerivAlong_eq_zero`: Stokes' theorem, `∫ d'β = 0` and
   `∫ d''β = 0` for a `C¹` superform `β` with compact support.
@@ -65,18 +67,27 @@ open ContinuousAlternatingMap MeasureTheory TauCeti
 
 namespace Module.Basis
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {r n : ℕ}
+variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedAddCommGroup F] [NormedSpace ℝ F] {r n : ℕ}
 
-/-- The coefficient of the pullback of a superform of top degree along an affine map `f` is the
-square of the determinant of `f` times the coefficient of the superform. -/
+/-- The coefficient, for a basis `b'` of `E'`, of the pullback of a superform of top degree along an
+affine map `f : E' → E` is the square of the determinant of `f` in the bases `b'` and `b` times the
+coefficient of the superform for the basis `b` of `E`. -/
 theorem superformPullback_apply_interleave (b : Basis (Fin r) ℝ E) (h : r * 2 = n)
-    (f : E →ᴬ[ℝ] E) (α : E → (E × E) [⋀^Fin n]→L[ℝ] F) (x : E) :
-    f.superformPullback α x (b.interleave h) =
-      (f.contLinear : E →ₗ[ℝ] E).det ^ 2 • α (f x) (b.interleave h) := by
+    (b' : Basis (Fin r) ℝ E') (f : E' →ᴬ[ℝ] E) (α : E → (E × E) [⋀^Fin n]→L[ℝ] F) (x : E') :
+    f.superformPullback α x (b'.interleave h) =
+      b.det (f.contLinear ∘ b') ^ 2 • α (f x) (b.interleave h) := by
   have : FiniteDimensional ℝ E := b.finiteDimensional_of_finite
-  rw [f.superformPullback_def, compContinuousLinearMap_eq_det_smul (b.interleave h), smul_apply,
-    ContinuousLinearMap.coe_prodMap, LinearMap.det_prodMap, sq]
+  -- In terms of the map `e : E → E'` with `e ∘ b = b'`, this is a pullback along `f' ∘ e`.
+  let e : E ≃ₗ[ℝ] E' := b.equiv b' (Equiv.refl _)
+  have he : b.map e = b' := by simp [e]
+  let A : E →L[ℝ] E := f.contLinear ∘L (e.toContinuousLinearEquiv : E →L[ℝ] E')
+  have hdet : (A : E →ₗ[ℝ] E).det = b.det (f.contLinear ∘ b') :=
+    (b'.det_comp_basis b (f.contLinear : E' →ₗ[ℝ] E)).symm
+  have key := congrArg (· (b.interleave h))
+    (compContinuousLinearMap_eq_det_smul (b.interleave h) (α (f x)) (A.prodMap A))
+  rw [← hdet, ← he, interleave_map]
+  simpa [A, Function.comp_def, Prod.map, sq, LinearMap.det_prodMap] using key
 
 variable [MeasurableSpace E] [BorelSpace E]
 
@@ -124,41 +135,57 @@ theorem superformIntegral_smul_continuousDet (f : E → ℝ) :
       ∫ x, f x ∂b.addHaar := by
   simp [superformIntegral_def, det_self]
 
-/-- **Change of variables for superforms.** The integral of the pullback of a superform along an
-affine map `f` is `|det f|` times the integral of the superform. The map need not be invertible: if
-`det f = 0`, then both sides vanish. -/
-theorem superformIntegral_superformPullback (f : E →ᴬ[ℝ] E) (α : E → (E × E) [⋀^Fin n]→L[ℝ] F) :
+/-- **Change of variables for superforms.** Let `b` and `b'` be bases of `E` and `E'` with the same
+number of elements. The integral for `b'` of the pullback of a superform along an affine map
+`f : E' → E` is `|det f|` times the integral of the superform for `b`, where `det f` is the
+determinant of `f` in the bases `b'` and `b`. The map need not be invertible: if `det f = 0`, then
+both sides vanish. -/
+theorem superformIntegral_superformPullback [MeasurableSpace E'] [BorelSpace E']
+    (b' : Basis (Fin r) ℝ E') (f : E' →ᴬ[ℝ] E) (α : E → (E × E) [⋀^Fin n]→L[ℝ] F) :
+    b'.superformIntegral h (f.superformPullback α) =
+      |b.det (f.contLinear ∘ b')| • b.superformIntegral h α := by
+  have : FiniteDimensional ℝ E := b.finiteDimensional_of_finite
+  have : FiniteDimensional ℝ E' := b'.finiteDimensional_of_finite
+  -- Substitute `x = e y` for the map `e : E → E'` with `e ∘ b = b'`.
+  let e : E ≃L[ℝ] E' := (b.equiv b' (Equiv.refl _)).toContinuousLinearEquiv
+  have he : b'.addHaar = b.addHaar.map e := by
+    rw [b.map_addHaar, show b.map e.toLinearEquiv = b' by simp [e]]
+  have hdet : ((f.contLinear : E' →ₗ[ℝ] E) ∘ₗ (e : E →ₗ[ℝ] E')).det = b.det (f.contLinear ∘ b') :=
+    (b'.det_comp_basis b (f.contLinear : E' →ₗ[ℝ] E)).symm
+  have hf (y : E) : f 0 + f.contLinear (e y) = f (e y) :=
+    (add_comm _ _).trans (congrFun f.decomp (e y)).symm
+  have hcv := ((f.contLinear : E' →ₗ[ℝ] E) ∘ₗ (e : E →ₗ[ℝ] E')).integral_preimage_affine (f 0)
+    (fun x ↦ α x (b.interleave h)) .univ b.addHaar
+  simp only [Set.preimage_univ, Measure.restrict_univ, LinearMap.comp_apply,
+    ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, hf,
+    hdet] at hcv
+  have hmap := e.toHomeomorph.measurableEmbedding.integral_map (μ := b.addHaar)
+    fun x ↦ α (f x) (b.interleave h)
+  rw [ContinuousLinearEquiv.coe_toHomeomorph, ← he] at hmap
+  simp only [superformIntegral_def, b.superformPullback_apply_interleave h b']
+  rw [integral_smul, hmap, hcv, smul_smul, ← sq_abs, sq, mul_self_mul_inv]
+
+/-- The integral of the pullback of a superform along an affine map `f` from a space to itself is
+`|det f|` times the integral of the superform. -/
+theorem superformIntegral_superformPullback_self (f : E →ᴬ[ℝ] E)
+    (α : E → (E × E) [⋀^Fin n]→L[ℝ] F) :
     b.superformIntegral h (f.superformPullback α) =
       |(f.contLinear : E →ₗ[ℝ] E).det| • b.superformIntegral h α := by
-  have : FiniteDimensional ℝ E := b.finiteDimensional_of_finite
-  have hf (x : E) : f 0 + f.contLinear x = f x :=
-    (add_comm _ _).trans (congrFun f.decomp x).symm
-  have hcv := (f.contLinear : E →ₗ[ℝ] E).integral_preimage_affine (f 0)
-    (fun x ↦ α x (b.interleave h)) .univ b.addHaar
-  simp only [Set.preimage_univ, Measure.restrict_univ, ContinuousLinearMap.coe_coe, hf] at hcv
-  simp only [superformIntegral_def, superformPullback_apply_interleave]
-  rw [integral_smul, hcv, smul_smul, ← sq_abs, sq, mul_self_mul_inv]
+  rw [b.superformIntegral_superformPullback h, ← ContinuousLinearMap.coe_coe, det_comp, det_self,
+    mul_one]
 
 /-- The integral of a superform depends on the basis only through its Haar measure: for another
 basis `b'` it is multiplied by the absolute value of the determinant of `b'` in the basis `b`. -/
 theorem superformIntegral_eq_abs_det_smul (b' : Basis (Fin r) ℝ E)
     (α : E → (E × E) [⋀^Fin n]→L[ℝ] F) :
     b'.superformIntegral h α = |b.det b'| • b.superformIntegral h α := by
-  have : FiniteDimensional ℝ E := b.finiteDimensional_of_finite
-  let e : E ≃ₗ[ℝ] E := b.equiv b' (Equiv.refl _)
-  have he : b.map e = b' := by simp [e]
-  have hdet : (e : E →ₗ[ℝ] E).det = b.det b' := by simpa only [e] using det_basis b' b
-  have hcoeff (φ : (E × E) [⋀^Fin n]→L[ℝ] F) :
-      φ (b'.interleave h) = b.det b' ^ 2 • φ (b.interleave h) := by
-    -- The interleaved basis of `b'` is the image of that of `b` under `e × e`.
-    have key := b.superformPullback_apply_interleave h
-      (e.toContinuousLinearEquiv : E →L[ℝ] E).toContinuousAffineMap (fun _ ↦ φ) 0
-    rw [← hdet, ← he, interleave_map, coe_map]
-    simpa [Function.comp_def, Prod.map] using key
-  simp only [superformIntegral_def, hcoeff]
-  rw [integral_smul, addHaar_eq_smul_of_basis b b', integral_smul_measure,
-    ENNReal.toReal_ofReal (abs_nonneg _), smul_smul, abs_inv, ← sq_abs, sq,
-    mul_self_mul_inv]
+  have hα : (ContinuousLinearMap.id ℝ E).toContinuousAffineMap.superformPullback α = α := by
+    ext x v
+    simp
+  have key := b.superformIntegral_superformPullback h b'
+    (ContinuousLinearMap.id ℝ E).toContinuousAffineMap α
+  rwa [hα, ContinuousLinearMap.toContinuousAffineMap_contLinear, ContinuousLinearMap.coe_id',
+    Function.id_comp] at key
 
 /-- **Stokes' theorem for superforms.** The integral of the exterior derivative along any linear map
 `P : E × E → E`, in particular of `d'β` and of `d''β`, vanishes for a `C¹` superform `β` with

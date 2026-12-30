@@ -73,8 +73,6 @@ This file collects general API lemmas for `ContinuousAlternatingMap` (and relate
   four-dimensional space.
 * `ContinuousAlternatingMap.map_linearDependent`: an alternating map vanishes on linearly
   dependent families.
-* `ContinuousAlternatingMap.map_piecewise_smul_smul`: scaling the vectors indexed by a finite set
-  `u` by `s` and the others by `t` multiplies the value by `s ^ #u * t ^ #uᶜ`.
 * `ContinuousAlternatingMap.inv_factorial_smul_alternatization`: when the arity factorial is
   nonzero in a division semiring acting on the codomain, dividing the alternatization of the
   underlying multilinear map by the arity factorial recovers an alternating map.
@@ -349,20 +347,6 @@ theorem map_linearDependent {R M N ι : Type*} [Ring R] [IsCancelMulZero R] [Add
   let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
   exact f.toAlternatingMap.map_linearDependent_of_smul_left_injective
     (fun _ ↦ smul_left_injective R) h
-
-/-- Scaling the vectors indexed by `u` by `s` and the other vectors by `t` multiplies the value of a
-continuous alternating map by `s ^ #u * t ^ #uᶜ`. -/
-theorem map_piecewise_smul_smul {R M N ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-    [TopologicalSpace M] [AddCommMonoid N] [Module R N] [TopologicalSpace N] [Fintype ι]
-    [DecidableEq ι] (f : M [⋀^ι]→L[R] N) (s t : R) (u : Finset ι) (v w : ι → M) :
-    f (u.piecewise (fun i ↦ s • v i) fun i ↦ t • w i) =
-      (s ^ u.card * t ^ uᶜ.card) • f (u.piecewise v w) := by
-  have h := f.map_smul_univ (u.piecewise (fun _ ↦ s) fun _ ↦ t) (u.piecewise v w)
-  rw [Finset.prod_piecewise] at h
-  simp only [Finset.univ_inter, ← Finset.compl_eq_univ_sdiff, Finset.prod_const] at h
-  rw [← h]
-  congr 1 with i
-  by_cases hi : i ∈ u <;> simp [hi]
 
 /-- Normalized alternatization recovers an alternating map when the arity factorial
 is nonzero in a division semiring `𝕜` acting on the codomain. -/
