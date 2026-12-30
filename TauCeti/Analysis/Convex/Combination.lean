@@ -62,9 +62,11 @@ hull of a set carries that hull onto the convex hull of the image (`Set.EqOn.ima
 These are what make the image of a simplex under a map affine on it, and injective on it, again a
 simplex. A convex set contains every convex combination whose points of nonzero weight lie in the
 set (`Convex.sum_mem_of_ne_zero`), over any linearly ordered division semiring, such as `ℝ≥0`, and
-for modules that need not have subtraction. Over a field it also contains the average of finitely
-many of its points (`Convex.inv_card_smul_sum_mem`; `Convex.inv_smul_sum_range_mem` for points
-indexed by `t < T`).
+for modules that need not have subtraction. In the same setting, a combination of points of a
+nonempty set `s` with nonnegative weights of any total `c` lies in the dilate `c • convexHull 𝕜 s`
+(`Finset.sum_smul_mem_smul_convexHull`). Over a field, a convex set also contains the average of
+finitely many of its points (`Convex.inv_card_smul_sum_mem`; `Convex.inv_smul_sum_range_mem` for
+points indexed by `t < T`).
 
 The closed interior of a simplex is the convex hull of its vertices
 (`Affine.Simplex.convexHull_eq_closedInterior`), so it is convex
@@ -152,28 +154,6 @@ theorem Affine.Simplex.convex_closedInterior {𝕜 V : Type*} [Field 𝕜] [Line
 variable {𝕜 E ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
   [Module 𝕜 E]
 
-/-- A convex set over a linearly ordered division semiring contains every convex combination whose
-points of nonzero weight lie in the set. Mathlib's `Convex.sum_mem` asks for a field and for all the
-points to lie in the set. For weights given as a point of the standard simplex, see
-`Convex.sum_weights_smul_mem`. -/
-theorem Convex.sum_mem_of_ne_zero {𝕜 E ι : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [AddCommMonoid E] [Module 𝕜 E] {s : Set E} (hs : Convex 𝕜 s)
-    {t : Finset ι} {w : ι → 𝕜} {z : ι → E} (hw₀ : ∀ i ∈ t, 0 ≤ w i) (hw₁ : ∑ i ∈ t, w i = 1)
-    (hz : ∀ i ∈ t, w i ≠ 0 → z i ∈ s) : ∑ i ∈ t, w i • z i ∈ s := by
-  -- Restrict the weights to `t`.
-  let W : Convexity.StdSimplex 𝕜 t :=
-    { weights := Finsupp.equivFunOnFinite.symm fun i ↦ w i
-      nonneg := fun i ↦ hw₀ i i.property
-      total := by
-        rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl, Finsupp.coe_equivFunOnFinite_symm,
-          t.sum_coe_sort w, hw₁] }
-  have hW (i : t) : W.weights i = w i := congrFun (Finsupp.coe_equivFunOnFinite_symm _) i
-  have h := hs.sum_weights_smul_mem (w := W) (x := fun i : t ↦ z i) fun i hi ↦
-    hz i i.property (hW i ▸ hi)
-  rw [Finsupp.sum_fintype _ (fun (i : t) c ↦ c • z i) fun _ ↦ zero_smul _ _] at h
-  rw [← t.sum_coe_sort]
-  simpa only [hW] using h
-
 namespace Convex
 
 variable {s : Set E}
@@ -239,6 +219,43 @@ theorem weighted_crosspolytope_subset [Fintype ι] (hs : Convex 𝕜 s) (h₀ : 
   simpa [abs_mul, abs_of_pos (ha _)] using hx
 
 end Convex
+
+/-- A combination of points of a nonempty set `s` with nonnegative weights lies in the dilate of the
+convex hull of `s` by the total weight. Points of weight zero need not lie in `s`. -/
+theorem Finset.sum_smul_mem_smul_convexHull {𝕜 E ι : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommMonoid E] [Module 𝕜 E] (t : Finset ι) {x : ι → 𝕜} {z : ι → E}
+    {s : Set E} (hs : s.Nonempty) (hx : ∀ i ∈ t, 0 ≤ x i)
+    (hxs : ∀ i ∈ t, x i ≠ 0 → z i ∈ s) :
+    ∑ i ∈ t, x i • z i ∈ (∑ i ∈ t, x i) • convexHull 𝕜 s := by
+  obtain h | h := (sum_nonneg hx).eq_or_lt'
+  · rw [h, Set.zero_smul_set (convexHull_nonempty_iff.2 hs), Set.mem_zero]
+    exact sum_eq_zero fun i hi ↦ by rw [(sum_eq_zero_iff_of_nonneg hx).1 h i hi, zero_smul]
+  · -- The weights divided by their total are a point of the standard simplex on `t`.
+    let μ : Convexity.StdSimplex 𝕜 t :=
+      { weights := Finsupp.equivFunOnFinite.symm fun i ↦ (∑ i ∈ t, x i)⁻¹ * x i
+        nonneg := fun i ↦ mul_nonneg (inv_nonneg.2 h.le) (hx i i.property)
+        total := by
+          rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl]
+          simp only [Finsupp.equivFunOnFinite_symm_apply_apply]
+          rw [← mul_sum, sum_coe_sort t x, inv_mul_cancel₀ h.ne'] }
+    have hμ (i : t) : μ.weights i = (∑ i ∈ t, x i)⁻¹ * x i := rfl
+    have hmem := (convex_convexHull 𝕜 s).sum_weights_smul_mem (w := μ) (x := fun i : t ↦ z i)
+      fun i hi ↦ subset_convexHull 𝕜 s (hxs i i.property (right_ne_zero_of_mul (hμ i ▸ hi)))
+    simp only [Finsupp.sum_fintype, zero_smul, implies_true, hμ, mul_smul] at hmem
+    rwa [← smul_sum, sum_coe_sort t fun i ↦ x i • z i,
+      ← Set.mem_smul_set_iff_inv_smul_mem₀ h.ne'] at hmem
+
+/-- A convex set over a linearly ordered division semiring contains every convex combination whose
+points of nonzero weight lie in the set. Mathlib's `Convex.sum_mem` asks for a field and for all the
+points to lie in the set. For weights given as a point of the standard simplex, see
+`Convex.sum_weights_smul_mem`. -/
+theorem Convex.sum_mem_of_ne_zero {𝕜 E ι : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommMonoid E] [Module 𝕜 E] {s : Set E} (hs : Convex 𝕜 s)
+    {t : Finset ι} {w : ι → 𝕜} {z : ι → E} (hw₀ : ∀ i ∈ t, 0 ≤ w i) (hw₁ : ∑ i ∈ t, w i = 1)
+    (hz : ∀ i ∈ t, w i ≠ 0 → z i ∈ s) : ∑ i ∈ t, w i • z i ∈ s := by
+  obtain ⟨i, hi, hi0⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hw₁ ▸ one_ne_zero)
+  have h := t.sum_smul_mem_smul_convexHull ⟨z i, hz i hi hi0⟩ hw₀ hz
+  rwa [hw₁, one_smul, hs.convexHull_eq] at h
 
 namespace AffineBasis
 

@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RepresentationTheory.CentralCharacter
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.RepresentationTheory.Smooth.Character
 import TauCeti.RepresentationTheory.Smooth.Schur
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
@@ -66,10 +67,8 @@ theorem isSmoothCharacter_centralCharacterOfBijectiveAlgebraMap
     rw [not_nontrivial_iff_subsingleton] at hV
     exact one_ne_zero (h.injective (IntertwiningMap.ext (LinearMap.ext fun v ↦
       Subsingleton.elim _ _) : algebraMap k (IntertwiningMap ρ ρ) 1 = algebraMap k _ 0))
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  rw [isSmoothCharacter_iff,
-    ker_centralCharacterOfBijectiveAlgebraMap_eq_subgroupOf_stabilizer h hv]
-  exact (IsSmooth.isOpen_stabilizer v).preimage continuous_subtypeVal
+  exact isSmoothCharacter_of_forall_apply_eq_smul
+    (comp_subtype_apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h)
 
 variable [IsAlgClosed k] [Uncountable k] [ρ.IsIrreducible]
 
