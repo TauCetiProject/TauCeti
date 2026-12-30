@@ -119,7 +119,7 @@ end Patched
 operator of order `d` on `M` whose principal symbol is positive at every nonzero covector, and let
 `φᵢ` be finitely many cutoffs in charts `eᵢ` whose readings `φᵢ ∘ eᵢ` on `M` add up to `1`, which
 forces `M` to be compact. Let `R` be an open set of reciprocal spectral parameters in a sector
-`Re r ≤ c ‖r‖` with `c < 1`, such as the open left half-plane. For every `K ≥ 1` there is a weakly
+`Re r ≤ c ‖r‖` with `c < 1`, such as the open left half-plane. For every `K` there is a weakly
 parametric pseudodifferential operator `G` on `R` of frequency order `0` and anisotropy `d`, with
 `r G(r)` of frequency order `-d`, such that for every real `s` there is `C` with
 
@@ -137,30 +137,24 @@ theorem exists_mem_weakParameterPseudodifferentialOperators_sub_smul_sub_le_of_p
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     {φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
     (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
-    {c : ℝ} (hc : c < 1) {R : Opens ℂ} (hR : ∀ r ∈ R, r.re ≤ c * ‖r‖) {K : ℕ} (hK : K ≠ 0) :
+    {c : ℝ} (hc : c < 1) {R : Opens ℂ} (hR : ∀ r ∈ R, r.re ≤ c * ‖r‖) (K : ℕ) :
     ∃ G ∈ weakParameterPseudodifferentialOperators (n := n) (M := M) R d 0,
       (fun r : R ↦ (r : ℂ) • G r) ∈ weakParameterPseudodifferentialOperators R d (-d) ∧
       ∀ s : ℝ, ∃ C, ∀ (r : R) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
         ‖chartReading he φ (s + K) (G r u - (r : ℂ) • P (G r u) - u)‖ ≤
           C * ‖chartReading he φ s u‖ := by
-  -- Nested cutoffs `ψᵢ`, `ψ₁ᵢ`, `θᵢ`, each equal to `1` near the support of the previous one.
-  have hcut (f : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) :
-      ∃ g : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ),
-        ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (f i)), g i y = 1 := by
-    choose g hg _ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-      (Ω := ⟨(e i).target, (e i).open_target⟩) (f i).hasCompactSupport.isCompact
-      (f i).tsupport_subset
-    exact ⟨g, hg⟩
-  obtain ⟨ψ, hφψ⟩ := hcut φ
-  obtain ⟨ψ₁, hψψ₁⟩ := hcut ψ
-  obtain ⟨θ, hψ₁θ⟩ := hcut ψ₁
+  -- Nested cutoffs `ψᵢ`, `ψ₁ᵢ`, `θᵢ`, each equal to `1` on the support of the previous one.
+  obtain ⟨ψ, ψ₁, θ, hφψ, hψψ₁, hψ₁θ⟩ := TestFunction.exists_nested_cutoffs (n := ⊤) φ
   obtain ⟨p, hp, b, -, -, -, hG⟩ :=
     exists_patchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le_of_pos hP hpos he hφ
-      hφψ hψψ₁ (fun i ↦ (hψ₁θ i).self_of_nhdsSet) hc hR
+      hφψ hψψ₁ hψ₁θ hc hR
+  -- The parametrix with a remainder gaining `K + 1` orders.
   exact ⟨_,
     patchedExpansionRightNormalizedResolventParametrix_mem_weakParameterPseudodifferentialOperators
-      he φ ψ₁ θ (fun _ ↦ le_rfl) hp b K,
-    smul_patchedExpansionRightNormalizedResolventParametrix_mem he φ ψ₁ θ (fun _ ↦ le_rfl) hp b K,
-    fun s ↦ (hG K hK s).imp fun _ hC r u ↦ hC r r.property u⟩
+      he φ ψ₁ θ (fun _ ↦ le_rfl) hp b (K + 1),
+    smul_patchedExpansionRightNormalizedResolventParametrix_mem he φ ψ₁ θ (fun _ ↦ le_rfl) hp b
+      (K + 1),
+    fun s ↦ (hG (K + 1) K.succ_ne_zero s).imp fun _ hC r u ↦
+      (norm_chartReading_le_of_le he φ (by push_cast; linarith) _).trans (hC r r.property u)⟩
 
 end TauCeti

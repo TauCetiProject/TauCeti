@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.WeakParameter.Basic
-import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.CoordinateChange
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Restrict
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -238,16 +237,13 @@ theorem mem_weakParameterPseudodifferentialOperators_of_atlas
   refine mem_weakParameterPseudodifferentialOperators_of_forall_mulLeft_comp_mem hP fun K hK ↦ ?_
   -- Finitely many cutoffs `ρᵢ` in the targets of charts `eᵢ ∈ A` whose pullbacks add up to `1` on
   -- `K`, cutoffs `χᵢ` equal to `1` near the supports of the `ρᵢ`, and `χ'ᵢ` near those of the `χᵢ`.
-  choose c hcA hc using hAM
-  obtain ⟨N, p, ρ, -, hρ⟩ := hK.exists_sum_cutoffPullback_eq_one_of_mem_source c
-    (fun x ↦ hA (hcA x)) (fun x _ ↦ hc x) (U := fun _ ↦ univ) fun _ _ ↦ univ_mem
-  set e := fun i ↦ c (p i)
-  have he (i : Fin N) : e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M := hA (hcA _)
-  choose χ hχ _ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (ρ i).hasCompactSupport.isCompact (ρ i).tsupport_subset
-  choose χ' hχ' _ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (χ i).hasCompactSupport.isCompact (χ i).tsupport_subset
-  choose a ha using fun i ↦ hchart (e i) (hcA _) (ρ i) (χ i)
+  obtain ⟨N, p, ρ, χ, χ', hρ, hχ, hχ'⟩ :=
+    hK.exists_sum_cutoffPullback_eq_one_and_nested_cutoffs (e := ((↑) : A → _))
+      (fun e ↦ hA e.property) fun x _ ↦ let ⟨e, he, hx⟩ := hAM x; ⟨⟨e, he⟩, hx⟩
+  set e := fun i ↦ (p i : OpenPartialHomeomorph M (CoordinateSpace n))
+  have he (i : Fin N) : e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
+    hA (p i).property
+  choose a ha using fun i ↦ hchart (e i) (p i).property (ρ i) (χ i)
   set g := fun i ↦ (e i).complexCutoffPullback (he i) (ρ i) 1
   set h := fun i ↦ (e i).complexCutoffPullback (he i) (χ i) 1
   refine ⟨∑ i, g i, fun x hx ↦ ?_, ?_⟩

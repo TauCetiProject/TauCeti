@@ -343,6 +343,7 @@ theorem IsUniformlyProperlySupported.conj (hP : IsUniformlyProperlySupported P) 
     exact hP₂ i _ hf' (Φ x) (mem_image_of_mem Φ hx)
 
 end Uniform
+
 variable {P Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
   C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
 
@@ -454,6 +455,7 @@ theorem mulLeft_comp_comp_mulLeft_mul_of_mulLeft_comp_comp_mulLeft_eq
   have h' := congrArg (fun T ↦ T (g * u) x) h
   simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply] at h' ⊢
   rw [← h', mul_assoc]
+
 /-- **Composition.** The composition of two properly supported operators is properly
 supported. -/
 theorem IsProperlySupported.comp (hP : IsProperlySupported P) (hQ : IsProperlySupported Q) :
@@ -737,13 +739,7 @@ theorem mem_classicalPseudodifferentialOperators_of_forall_mulLeft_comp_mem {m :
   refine mem_classicalPseudodifferentialOperators_iff.2 ⟨hP, fun e he φ ψ ↦ ?_⟩
   obtain ⟨g, hg1, hgP⟩ := h _ (e.isCompact_symm_image_tsupport φ)
   obtain ⟨a, ha⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hgP).2 e he φ ψ
-  refine ⟨a, fun u x ↦ ?_⟩
-  rw [ha, OpenPartialHomeomorph.complexChartCompression_apply,
-    OpenPartialHomeomorph.complexChartCompression_apply, LinearMap.comp_apply,
-    LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
-  by_cases hx : x ∈ tsupport φ
-  · rw [hg1 (mem_image_of_mem _ hx), Pi.one_apply, one_mul]
-  · rw [image_eq_zero_of_notMem_tsupport hx, zero_smul, zero_smul]
+  exact ⟨a, fun u x ↦ by rw [ha, e.complexChartCompression_mulLeft_comp_of_eqOn_one he hg1]⟩
 
 /-- **Dimension zero.** On a manifold modelled on `ℝ⁰`, every properly supported operator is a
 classical pseudodifferential operator of every order: each chart compression is multiplication by

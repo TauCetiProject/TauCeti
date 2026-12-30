@@ -45,6 +45,8 @@ The leading term is `φ(x) ψ(x) a(κ x, (Dκ(x)*)⁻¹ ξ, r)`, a cutoff of the
 * `TauCeti.WeakParameterSymbol.isAsymptoticSum_coordinateChange`: the complete expansion.
 * `TauCeti.WeakParameterSymbol.exists_coefficient_eq_coordinateChange_of_disjoint`: between cutoffs
   with disjoint supports, the change of coordinates has every frequency order.
+* `TauCeti.WeakParameterSymbol.exists_quantizeSchwartzValue_eq_smul_of_disjoint`: for cutoffs `φ`,
+  `ψ` with disjoint supports, `φ Op(a(r)) ψ` is a quantization of every frequency order.
 * `TauCeti.WeakParameterSymbol.IsAsymptoticSum.coordinateChange`: asymptotic sums are preserved.
 * `TauCeti.WeakParameterSymbol.coordinateChange_coordinateChange`: changes of coordinates compose.
 
@@ -259,6 +261,33 @@ theorem exists_coefficient_eq_coordinateChange_of_disjoint
   refine ⟨inclusion (by linarith) le_rfl c, ?_⟩
   rw [coefficient_inclusion, ← hc]
   simp [hterm]
+
+/-- **Pseudolocality of the quantization.** If the supports of the cutoffs `φ` and `ψ` are disjoint,
+the operators `u ↦ φ · Op(a(r)) (ψ u)` are the quantizations of a weakly parameter-dependent symbol
+of every frequency order `m'`, with the same anisotropy: the change of coordinates of `a` by the
+identity of `ℝⁿ`. -/
+theorem exists_quantizeSchwartzValue_eq_smul_of_disjoint
+    {Ω : TopologicalSpace.Opens (CoordinateSpace n)} {φ ψ : 𝓓(Ω, ℝ)}
+    (hφψ : Disjoint (tsupport φ) (tsupport ψ)) (a : WeakParameterSymbol n R V W d m) (m' : ℝ) :
+    ∃ b : WeakParameterSymbol n R V W d m',
+      ∀ (r : ℂ) {u v : 𝓢(CoordinateSpace n, V)}, (∀ y, v y = ψ y • u y) →
+        ∀ x, quantizeSchwartzValue (b.eval r).coefficient u x =
+          φ x • quantizeSchwartzValue (a.eval r).coefficient v x := by
+  -- Read `φ` and `ψ` as cutoffs in the source `ℝⁿ` of the identity.
+  set κ := OpenPartialHomeomorph.refl (CoordinateSpace n)
+  have hκ : ContDiffOn ℝ ∞ κ κ.source := contDiff_id.contDiffOn
+  have hκ' : ContDiffOn ℝ ∞ κ.symm κ.target := contDiff_id.contDiffOn
+  let φ' : 𝓓(⟨κ.source, κ.open_source⟩, ℝ) :=
+    ⟨φ, φ.contDiff, φ.hasCompactSupport, subset_univ _⟩
+  let ψ' : 𝓓(⟨κ.source, κ.open_source⟩, ℝ) :=
+    ⟨ψ, ψ.contDiff, ψ.hasCompactSupport, subset_univ _⟩
+  obtain ⟨b, hb⟩ := exists_coefficient_eq_coordinateChange_of_disjoint hκ hκ' φ' ψ' hφψ a m'
+  refine ⟨b, fun r u v hv x ↦ ?_⟩
+  have hbr : (b.eval r).coefficient = ((coordinateChange hκ hκ' φ' ψ' a).eval r).coefficient :=
+    funext fun p ↦ by rw [coefficient_eval, coefficient_eval, hb]
+  rw [hbr]
+  exact quantizeSchwartzValue_coordinateChange hκ hκ' φ' ψ' a r (fun y _ ↦ hv y)
+    (fun z hz ↦ absurd (mem_univ z) hz) x
 
 end WeakParameterSymbol
 

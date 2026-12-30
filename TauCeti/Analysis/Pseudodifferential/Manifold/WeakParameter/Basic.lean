@@ -118,15 +118,13 @@ def weakParameterPseudodifferentialOperators (R : Opens ℂ) (d m : ℝ) :
     let ⟨a, ha⟩ := hP.2 e he φ ψ
     let ⟨b, hb⟩ := hQ.2 e he φ ψ
     ⟨a + b, fun r u x ↦ by
-      rw [WeakParameterSymbol.toSymbol_add, Symbol.coefficient_add,
-        Symbol.quantizeSchwartzValue_coefficient_add, ha, hb, Pi.add_apply, map_add,
+      rw [WeakParameterSymbol.quantizeSchwartzValue_toSymbol_add, ha, hb, Pi.add_apply, map_add,
         LinearMap.add_apply, ContMDiffMap.coe_add, Pi.add_apply]⟩⟩
   smul_mem' c P hP := ⟨hP.1.smul c, fun e he φ ψ ↦
     let ⟨a, ha⟩ := hP.2 e he φ ψ
     ⟨c • a, fun r u x ↦ by
-      rw [WeakParameterSymbol.toSymbol_smul, Symbol.coefficient_smul,
-        quantizeSchwartzValue_smul_left, ha, Pi.smul_apply, map_smul, LinearMap.smul_apply,
-        ContMDiffMap.complex_smul_apply, smul_eq_mul]⟩⟩
+      rw [WeakParameterSymbol.quantizeSchwartzValue_toSymbol_smul, ha, Pi.smul_apply, map_smul,
+        LinearMap.smul_apply, ContMDiffMap.complex_smul_apply, smul_eq_mul]⟩⟩
 
 variable {R : Opens ℂ} {d d' m m' : ℝ}
   {P : R → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
@@ -188,13 +186,7 @@ theorem mem_weakParameterPseudodifferentialOperators_of_forall_mulLeft_comp_mem
   refine mem_weakParameterPseudodifferentialOperators_iff.2 ⟨hP, fun e he φ ψ ↦ ?_⟩
   obtain ⟨g, hg1, hgP⟩ := h _ (e.isCompact_symm_image_tsupport φ)
   obtain ⟨a, ha⟩ := (mem_weakParameterPseudodifferentialOperators_iff.1 hgP).2 e he φ ψ
-  refine ⟨a, fun r u x ↦ ?_⟩
-  rw [ha, OpenPartialHomeomorph.complexChartCompression_apply,
-    OpenPartialHomeomorph.complexChartCompression_apply, LinearMap.comp_apply,
-    LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
-  by_cases hx : x ∈ tsupport φ
-  · rw [hg1 (mem_image_of_mem _ hx), Pi.one_apply, one_mul]
-  · rw [image_eq_zero_of_notMem_tsupport hx, zero_smul, zero_smul]
+  exact ⟨a, fun r u x ↦ by rw [ha, e.complexChartCompression_mulLeft_comp_of_eqOn_one he hg1]⟩
 
 /-! ### Invariance under diffeomorphisms -/
 
@@ -283,21 +275,13 @@ private theorem exists_quantizeSchwartzValue_eq_complexChartCompression_of_disjo
   have hχ1 (y : CoordinateSpace n) (hy : y ∈ tsupport φ ∪ tsupport ψ) : χ y = 1 :=
     hχ.self_of_nhdsSet y hy
   obtain ⟨a, ha⟩ := hP.2 e he χ χ
-  -- The change of coordinates by the identity of the chart target is `φ Op(a(r)) ψ`.
-  set κ := OpenPartialHomeomorph.ofSet e.target e.open_target
-  have hκ : ContDiffOn ℝ ∞ κ κ.source := contDiffOn_id
-  have hκ' : ContDiffOn ℝ ∞ κ.symm κ.target := contDiffOn_id
-  obtain ⟨b, hb⟩ := WeakParameterSymbol.exists_coefficient_eq_coordinateChange_of_disjoint hκ hκ'
-    φ ψ hφψ a m'
+  -- The symbol of `φ Op(a(r)) ψ` has every frequency order.
+  obtain ⟨b, hb⟩ := WeakParameterSymbol.exists_quantizeSchwartzValue_eq_smul_of_disjoint hφψ a m'
   refine ⟨b, fun r u x ↦ ?_⟩
-  obtain ⟨v, hv, hv0⟩ := exists_schwartzMap_apply_eq_smul hκ' ψ.contDiff ψ.hasCompactSupport
-    ψ.tsupport_subset u
-  have hvu (y : CoordinateSpace n) (hy : y ∈ e.target) : v y = ψ y • u y := hv y hy
-  have hbr : (b.toSymbol r.property).coefficient =
-      ((WeakParameterSymbol.coordinateChange hκ hκ' φ ψ a).eval r).coefficient :=
-    funext fun p ↦ by
-      rw [WeakParameterSymbol.coefficient_toSymbol, WeakParameterSymbol.coefficient_eval, hb]
-  rw [hbr, WeakParameterSymbol.quantizeSchwartzValue_coordinateChange hκ hκ' φ ψ a r hv hv0,
+  set v : 𝓢(CoordinateSpace n, ℂ) := (ψ.hasCompactSupport.smul_right (f' := u)).toSchwartzMap
+    (ψ.contDiff.smul (u.smooth ⊤))
+  have hv (y : CoordinateSpace n) : v y = ψ y • u y := rfl
+  rw [← WeakParameterSymbol.eval_eq_toSymbol b r.property, hb r hv,
     WeakParameterSymbol.eval_eq_toSymbol a r.property]
   have hpull : e.complexCutoffPullback he χ (ContMDiffMap.ofContDiff v (v.smooth ⊤)) =
       e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff u (u.smooth ⊤)) := by
@@ -305,20 +289,15 @@ private theorem exists_quantizeSchwartzValue_eq_complexChartCompression_of_disjo
     by_cases hp : p ∈ e.source
     · rw [e.complexCutoffPullback_apply_of_mem he _ _ hp,
         e.complexCutoffPullback_apply_of_mem he _ _ hp, ContMDiffMap.coe_ofContDiff,
-        ContMDiffMap.coe_ofContDiff, hvu _ (e.map_source hp)]
+        ContMDiffMap.coe_ofContDiff, hv]
       by_cases hψ : ψ (e p) = 0
       · simp [hψ]
       · rw [hχ1 _ (Or.inr (subset_tsupport _ hψ)), one_smul]
     · rw [e.complexCutoffPullback_apply_of_notMem he _ _ hp,
         e.complexCutoffPullback_apply_of_notMem he _ _ hp]
-  rw [OpenPartialHomeomorph.ofSet_apply, id, ha, e.complexChartCompression_apply,
-    e.complexChartCompression_apply, hpull]
-  -- `φ χ = φ`. The cutoff `φ` lives on `κ.source`, which is `e.target` only up to unfolding, so
-  -- the identity is given as a term.
-  have hφχ (z : ℂ) : φ x • χ x • z = φ x • z := by
-    rw [smul_smul, mul_comm, mul_eq_right_of_ne_zero_imp_eq_one fun hφ ↦
-      hχ1 x (Or.inl (subset_tsupport _ hφ))]
-  exact hφχ _
+  -- `φ χ = φ`.
+  rw [ha, e.complexChartCompression_apply, e.complexChartCompression_apply, hpull, smul_smul,
+    mul_comm, mul_eq_right_of_ne_zero_imp_eq_one fun hφ ↦ hχ1 x (Or.inl (subset_tsupport _ hφ))]
 
 /-- **Uniform pseudolocality.** If `P` is a weakly parametric pseudodifferential operator and `f`,
 `g` are smooth functions with disjoint supports, then the family `u ↦ f · P(r) (g u)` is a weakly
