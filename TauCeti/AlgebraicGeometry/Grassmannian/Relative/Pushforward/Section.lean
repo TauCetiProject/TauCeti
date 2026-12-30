@@ -86,24 +86,18 @@ theorem comap_grassmannianUniversalIdeal_grassmannianSection [IsAffineHom f] {k 
   refine ext_of_comap_iSup_opensRange_eq_top
     (fun U : X.affineOpens ↦ pullback.fst f U.property.fromSpec) hcov fun U ↦ ?_
   let H := Γ(Limits.pullback f U.property.fromSpec, ⊤)
-  let ψ : Γ(X, U.val) ⊗[Γ(X, U.val)] H ≃ₐ[Γ(X, U.val)] H := Algebra.TensorProduct.lid _ _
-  have hψ : CommRingCat.ofHom (Algebra.TensorProduct.includeRight :
-      H →ₐ[Γ(X, U.val)] Γ(X, U.val) ⊗[Γ(X, U.val)] H).toRingHom =
-      ψ.toRingEquiv.symm.toCommRingCatIso.hom := by
-    ext h
-    simp [ψ]
-  have : IsIso (Spec.map (CommRingCat.ofHom (Algebra.TensorProduct.includeRight :
-      H →ₐ[Γ(X, U.val)] Γ(X, U.val) ⊗[Γ(X, U.val)] H).toRingHom)) := by
-    rw [hψ]
-    infer_instance
+  have : IsIso (CommRingCat.ofHom (Algebra.TensorProduct.includeRight :
+      H →ₐ[Γ(X, U.val)] Γ(X, U.val) ⊗[Γ(X, U.val)] H).toRingHom) :=
+    (ConcreteCategory.isIso_iff_bijective _).2
+      (Algebra.TensorProduct.includeRight_bijective Function.bijective_id)
   refine comap_injective_of_isIso (Spec.map (CommRingCat.ofHom (Algebra.TensorProduct.includeRight :
       H →ₐ[Γ(X, U.val)] Γ(X, U.val) ⊗[Γ(X, U.val)] H).toRingHom) ≫
     (Limits.pullback f U.property.fromSpec).isoSpec.inv) ?_
   dsimp only
   rw [← comap_comp, ← comap_comp]
   refine (Scheme.Hom.comap_grassmannianUniversalIdeal_eq_ofIdealTop U
-    ((I.restrictFunctions f).grassmannianQuotientPoint (I.rank_subschemeFunctions f hk) U
-      |>.baseChange Γ(X, U.val)) _ ?_ (by simp)).trans ?_
+    ((I.restrictFunctions f).grassmannianQuotientPoint (Q := I.subschemeFunctions f)
+      (I.rank_subschemeFunctions f hk) U |>.baseChange Γ(X, U.val)) _ ?_ (by simp)).trans ?_
   · -- the chart maps to the Grassmannian through the point classified over `U`
     simp only [Category.assoc, pullback.lift_fst]
     rw [pullback.condition_assoc, Scheme.Hom.isoSpec_inv_pullbackSnd_assoc f U.property,
