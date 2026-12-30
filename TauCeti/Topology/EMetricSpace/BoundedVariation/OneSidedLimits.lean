@@ -16,6 +16,8 @@ If `s` is a one-sided neighbourhood of `x`, this limit is the one-sided limit
 near `x` matters, so bounded variation on a neighbourhood of `x`, such as `[x - δ, x + δ]`, is
 enough.
 
+Short windows `(x, η]` to the right of `x` carry arbitrarily small variation.
+
 Conversely, giving a function its right limit as value at the left endpoint `a` of `[a, b]` adds
 nothing to its variation on `(a, b]`.
 
@@ -23,6 +25,8 @@ nothing to its variation on `(a, b]`.
 
 * `BoundedVariationOn.tendsto_leftLim_of_mem_nhdsLT` and
   `BoundedVariationOn.tendsto_rightLim_of_mem_nhdsGT`: convergence to the one-sided limits.
+* `BoundedVariationOn.exists_eVariationOn_Ioc_lt`: some window `(x, η]` has variation below any
+  given positive bound.
 * `eVariationOn.update_Icc_eq_Ioc`: filling in the right limit at the left endpoint does not
   change the variation.
 -/
@@ -30,7 +34,7 @@ nothing to its variation on `(a, b]`.
 public section
 
 open Filter Set
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace BoundedVariationOn
 
@@ -54,6 +58,20 @@ theorem tendsto_rightLim_of_mem_nhdsGT (hf : BoundedVariationOn f s) (hs : s ∈
   exact tendsto_rightLim_of_tendsto ⟨l, hl⟩
 
 end BoundedVariationOn
+
+/-- For a function of bounded variation on `[x, b]`, some short window `(x, η]` with `η ≤ b`
+carries variation below any given positive bound. -/
+theorem BoundedVariationOn.exists_eVariationOn_Ioc_lt {α E : Type*} [LinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [PseudoEMetricSpace E] {f : α → E} {x b : α}
+    [(𝓝[>] x).NeBot] (hxb : x < b) (hf : BoundedVariationOn f (Icc x b)) {ε : ℝ≥0∞}
+    (hε : 0 < ε) : ∃ η ∈ Ioc x b, eVariationOn f (Ioc x η) < ε := by
+  have h := (hf.tendsto_eVariationOn_Ioc_zero x).mono_left
+    (nhdsWithin_mono _ (Ioc_subset_Icc_self : Ioc x b ⊆ Icc x b))
+  rw [nhdsWithin_Ioc_eq_nhdsGT hxb] at h
+  obtain ⟨η, hη, hlt⟩ := ((show ∀ᶠ y in 𝓝[>] x, y ∈ Ioc x b from Ioc_mem_nhdsGT hxb).and
+    (h.eventually_lt_const hε)).exists
+  refine ⟨η, hη, ?_⟩
+  rwa [inter_eq_right.2 (Ioc_subset_Icc_self.trans (Icc_subset_Icc_right hη.2))] at hlt
 
 /-- If `f` tends to `l` at `a` from the right, then giving `f` the value `l` at `a` yields a
 function whose variation on `[a, b]` is the variation of `f` on `(a, b]`. -/

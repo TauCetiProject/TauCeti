@@ -101,22 +101,6 @@ theorem norm_integral_sin_mul_div_smul_sub_le [CompleteSpace E] {η : ℝ} (hη 
   have := sineIntegral_pi_nonneg
   nlinarith [ENNReal.toReal_nonneg (a := eVariationOn f (Ioc 0 η))]
 
-omit [NormedSpace ℝ E] in
-/-- For a function of bounded variation on `[0, δ]`, arbitrarily short windows `(0, η]` carry
-arbitrarily small variation. -/
-private theorem exists_eVariationOn_Ioc_lt {δ : ℝ} (hδ : 0 < δ)
-    (hf : BoundedVariationOn f (Icc 0 δ)) {r : ℝ} (hr : 0 < r) :
-    ∃ η ∈ Ioc 0 δ, (eVariationOn f (Ioc 0 η)).toReal < r := by
-  have h := (hf.tendsto_eVariationOn_Ioc_zero 0).mono_left
-    (nhdsWithin_mono _ (Ioc_subset_Icc_self : Ioc (0 : ℝ) δ ⊆ Icc 0 δ))
-  rw [nhdsWithin_Ioc_eq_nhdsGT hδ] at h
-  obtain ⟨η, hη, hlt⟩ := ((show ∀ᶠ x in 𝓝[>] (0 : ℝ), x ∈ Ioc 0 δ from Ioc_mem_nhdsGT hδ).and
-    (h.eventually_lt_const (ENNReal.ofReal_pos.2 hr))).exists
-  refine ⟨η, hη, ENNReal.toReal_lt_of_lt_ofReal ?_⟩
-  rwa [show Icc 0 δ ∩ Ioc 0 η = Ioc 0 η by
-    ext x; simp only [mem_inter_iff, mem_Icc, mem_Ioc]
-    exact ⟨fun h ↦ h.2, fun h ↦ ⟨⟨h.1.le, h.2.trans hη.2⟩, h⟩⟩] at hlt
-
 /-- **Jordan's theorem for the Dirichlet integral.** If `f` has bounded variation on `[0, δ]` and
 tends to `l` at `0` from the right, then `∫_0^δ (sin (T v) / v) f(v) dv → (π / 2) l` as
 `T → ∞`. The value `f 0` does not matter. -/
@@ -127,8 +111,9 @@ theorem tendsto_integral_sin_mul_div_smul [CompleteSpace E] {δ : ℝ} (hδ : 0 
   have hC : 0 < 4 * sineIntegral π := by linarith [pi_div_two_lt_sineIntegral_pi, pi_pos]
   refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
   -- On a short window `(0, η]` the integral is close to `Si(T η) l`, and `Si(T η) → π / 2`.
-  obtain ⟨η, ⟨hη0, hηδ⟩, hvar⟩ := exists_eVariationOn_Ioc_lt hδ hf
-    (show 0 < ε / (2 * (4 * sineIntegral π)) by positivity)
+  obtain ⟨η, ⟨hη0, hηδ⟩, hvar⟩ := hf.exists_eVariationOn_Ioc_lt hδ
+    (ENNReal.ofReal_pos.2 (show 0 < ε / (2 * (4 * sineIntegral π)) by positivity))
+  replace hvar := ENNReal.toReal_lt_of_lt_ofReal hvar
   have hfη : BoundedVariationOn f (Ioc 0 η) :=
     hf.mono (Ioc_subset_Icc_self.trans (Icc_subset_Icc_right hηδ))
   have hwin (T : ℝ) : ‖(∫ v in 0..η, (sin (T * v) / v) • f v) - sineIntegral (T * η) • l‖ <
@@ -268,8 +253,7 @@ theorem MeasureTheory.Integrable.tendsto_intervalIntegral_fourierInv_fourier_of_
   have hreal (u : ℝ) : (2 * T * sinc (2 * π * T * u) : ℂ) • f (x - u) =
       (2 * T * sinc (2 * π * T * u)) • f (x - u) := by
     rw [← Complex.coe_smul]
-    push_cast
-    rfl
+    norm_cast
   rw [hf.intervalIntegral_fourierInv_fourier_eq_integral_sinc]
   simp_rw [hreal]
   rw [← integral_add_compl (s := Ioc (-δ) δ) measurableSet_Ioc

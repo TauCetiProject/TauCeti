@@ -12,6 +12,7 @@ import TauCeti.Analysis.Fourier.RiemannLebesgue
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.Analysis.SpecialFunctions.SineIntegral
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
@@ -213,7 +214,7 @@ theorem MeasureTheory.Integrable.intervalIntegral_fourierInv_fourier_eq_integral
 from `u = 0`. -/
 theorem Real.two_mul_mul_sinc_two_pi_mul {u : ℝ} (hu : u ≠ 0) (T : ℝ) :
     2 * T * Real.sinc (2 * π * T * u) = Real.sin (2 * π * T * u) / (π * u) := by
-  rw [mul_comm π u, ← div_div, Real.sin_mul_div_eq_mul_sinc _ hu]
+  rw [mul_comm π u, ← div_div, mul_comm _ u, ← Real.mul_sinc_mul_of_ne_zero hu]
   field_simp
 
 section RealScalars
