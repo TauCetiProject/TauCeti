@@ -89,7 +89,8 @@ theorem ColumnsVanishBelow.mul_reflection {B : Matrix (Fin m) (Fin n) 𝕜}
     (B * ((reflection (isHermitian_one (α := 𝕜)) w :
       GL (Fin n) 𝕜) : Matrix (Fin n) (Fin n) 𝕜)).ColumnsVanishBelow k d := by
   intro i j hj hij
-  rw [mul_reflection_one_apply_of_eq_zero B (hw j hj)]
+  rw [← col_apply (_ * _) j i, col_mul_eq_mulVec_col, ← mulVec_single_one,
+    reflection_one_mulVec_single (hw j hj), mulVec_single_one, col_apply]
   exact hc i j hj hij
 
 end Products
@@ -101,11 +102,12 @@ theorem ColumnsVanishBelow.exists_reflection_mul {𝕜 : Type*} [RCLike 𝕜]
     ∃ w : Fin m → 𝕜, (∀ i, i.val < k + d → w i = 0) ∧
       (((reflection (isHermitian_one (α := 𝕜)) w : GL (Fin m) 𝕜) :
         Matrix (Fin m) (Fin m) 𝕜) * B).ColumnsVanishBelow (k + 1) d := by
-  obtain ⟨w, hw, -, hcol⟩ := exists_reflection_mul_apply_eq_zero B (k + d) k
+  obtain ⟨w, hw, -, hcol⟩ := B.exists_reflection_mul_apply_eq_zero (k + d) k
   refine ⟨w, hw, fun i j hj hij ↦ ?_⟩
   rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
   · -- Earlier columns have disjoint support from the new direction.
-    rw [reflection_one_mul_apply_of_disjoint B (v := w) (j := j) (fun l ↦ ?_)]
+    rw [← col_apply (_ * B) j i, col_mul_eq_mulVec_col,
+      reflection_one_mulVec_eq_self fun l ↦ ?_, col_apply]
     · exact hc i j hj hij
     · by_cases hl : l.val < k + d
       · exact Or.inl (hw l hl)

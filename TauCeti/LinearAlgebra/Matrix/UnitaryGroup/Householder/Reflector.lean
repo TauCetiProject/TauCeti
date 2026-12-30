@@ -40,7 +40,7 @@ Householder reduction to Hessenberg form repeats column by column.
 * `Matrix.unitaryGroupOf.exists_reflection_mulVec_eq_single`: the case of all indices, in which
   some reflector maps `x` to a multiple `γ` of the `i₀`-th coordinate vector, with
   `|γ|² = ‖x‖₂²`, and its direction agrees with `x` off `i₀`.
-* `Matrix.unitaryGroupOf.exists_reflection_mul_apply_eq_zero`: some reflector in a vector
+* `Matrix.exists_reflection_mul_apply_eq_zero`: some reflector in a vector
   vanishing at the coordinates before a row `r` clears a column of a matrix below row `r`.
 
 ## References
@@ -157,7 +157,7 @@ theorem exists_reflection_mulVec_eq_single (x : n → 𝕜) (i₀ : n) :
 index `r` and a column index `c`, some reflector in a vector `w` vanishing at the coordinates
 `< r` maps column `c` of `B` to a vector vanishing below row `r`. When no row lies below `r` or
 `B` has no column `c`, the vector is `w = 0`, whose reflector is the identity. -/
-theorem exists_reflection_mul_apply_eq_zero {p q : ℕ} (B : Matrix (Fin p) (Fin q) 𝕜)
+theorem _root_.Matrix.exists_reflection_mul_apply_eq_zero {p q : ℕ} (B : Matrix (Fin p) (Fin q) 𝕜)
     (r c : ℕ) :
     ∃ w : Fin p → 𝕜, (∀ i : Fin p, i.val < r → w i = 0) ∧ (p ≤ r + 1 ∨ q ≤ c → w = 0) ∧
       ∀ (i : Fin p) (j : Fin q), j.val = c → r < i.val →

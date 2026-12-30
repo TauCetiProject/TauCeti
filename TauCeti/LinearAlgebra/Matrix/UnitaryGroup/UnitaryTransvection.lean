@@ -320,23 +320,6 @@ theorem reflection_mulVec (hA : A.IsHermitian) (v : n → K) (x : n → K) :
   rw [reflection, unitaryTransvection_mulVec]
   simp [sub_eq_add_neg]
 
-/-- Reflection in `v` preserves each coordinate where `v` vanishes. -/
-theorem reflection_mulVec_apply_of_eq_zero (hA : A.IsHermitian) {v : n → K} {i : n}
-    (hv : v i = 0) (x : n → K) :
-    (((reflection hA v : GL n K) : Matrix n n K) *ᵥ x) i = x i := by
-  rw [reflection_mulVec]
-  simp [hv]
-
-/-- Right multiplication by the reflection in `v` fixes each row whose support is
-disjoint from that of `v`, for any Hermitian Gram matrix. -/
-theorem mul_reflection_apply_of_disjoint {m : Type*} (hA : A.IsHermitian) (B : Matrix m n K)
-    {v : n → K} {i : m} (h : ∀ l, v l = 0 ∨ B i l = 0) (j : n) :
-    (B * ((reflection hA v : GL n K) : Matrix n n K)) i j = B i j := by
-  have hv : (B *ᵥ v) i = 0 :=
-    Finset.sum_eq_zero fun l _ ↦ by rcases h l with hl | hl <;> simp [hl]
-  rw [val_reflection, Matrix.mul_sub, Matrix.mul_one, Matrix.mul_smul, mul_vecMulVec]
-  simp [vecMulVec_apply, hv]
-
 /-- If `⟨v, v⟩ = 2 ⟨v, x⟩` is nonzero, reflection in `v` sends `x` to `x - v`. -/
 theorem reflection_mulVec_eq_sub (hA : A.IsHermitian) {v x : n → K}
     (hv : star v ⬝ᵥ A *ᵥ v ≠ 0)
@@ -436,27 +419,6 @@ theorem reflection_one_mulVec_single {v : n → K} {j : n} (hvj : v j = 0) (c : 
     by_cases hl : l = j
     · exact Or.inl (hl ▸ hvj)
     · exact Or.inr (by simp [hl])
-
-/-- Right multiplication by the standard reflection in `v` preserves column `j` if `v j = 0`. -/
-theorem mul_reflection_one_apply_of_eq_zero {m : Type*} (B : Matrix m n K) {v : n → K}
-    {j : n} (hv : v j = 0) (i : m) :
-    (B * ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K)) i j = B i j := by
-  apply star_injective
-  rw [← conjTranspose_apply, ← conjTranspose_apply B, conjTranspose_mul,
-    conjTranspose_val_reflection_one]
-  rw [← col_apply (_ * _) i j, col_mul_eq_mulVec_col, reflection_mulVec_apply_of_eq_zero _ hv,
-    col_apply]
-
-/-- The standard reflection in `v` fixes a column whose support is disjoint from that of `v`. -/
-theorem reflection_one_mul_apply_of_disjoint {m : Type*} (B : Matrix n m K) {v : n → K}
-    {j : m} (h : ∀ l, v l = 0 ∨ B l j = 0) (i : n) :
-    (((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) * B) i j = B i j := by
-  have hc : ∀ l, v l = 0 ∨ Bᴴ j l = 0 := fun l ↦
-    (h l).imp_right fun hl ↦ by simp [hl]
-  apply star_injective
-  rw [← conjTranspose_apply, ← conjTranspose_apply B, conjTranspose_mul,
-    conjTranspose_val_reflection_one]
-  exact mul_reflection_apply_of_disjoint isHermitian_one Bᴴ hc i
 
 /-- In characteristic two every bundled reflection is the identity. -/
 @[simp]
