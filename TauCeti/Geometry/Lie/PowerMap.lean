@@ -225,9 +225,10 @@ theorem eventually_commutatorElement_mem_extChartAt_symm_closedBall
   filter_upwards [eventually_closedBall_subset
     (eventually_norm_extChartAt_commutatorElement_sub_le I G hn hc)] with r hr
   rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
-  obtain ⟨hsource, hle⟩ := hr (x := (a, b)) (by
+  have hab : (a, b) ∈ closedBall (e 1, e 1) r := by
     rw [← closedBall_prod_same]
-    exact mk_mem_prod ha hb)
+    exact mk_mem_prod ha hb
+  obtain ⟨hsource, hle⟩ := hr hab
   exact ⟨_, mem_closedBall_iff_norm.2 (hle.trans (mul_le_mul_of_nonneg_left
     (mem_closedBall_iff_norm.1 hb) hc.le)), (e).left_inv hsource⟩
 

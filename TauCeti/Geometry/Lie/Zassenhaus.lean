@@ -101,6 +101,6 @@ theorem exists_mem_nhds_one_isNilpotent_closure_of_lieGroup [Group G] {n : ℕ�
     exact h.2.trans_lt (mul_lt_mul_of_pos_left hvk one_half_pos)
   · rintro v ⟨hv, hve, hvK⟩
     have hvN : v ∈ N := hεN v hve (hvK.trans ((lt_div_iff₀ hr).1 hK))
-    exact congrArg Subtype.val (hNΓ (a := ⟨v, hv⟩) hvN)
+    simpa using show (⟨v, hv⟩ : Γ) ∈ ({1} : Set Γ) from hNΓ hvN
 
 end ModelWithCorners

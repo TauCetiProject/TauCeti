@@ -35,7 +35,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 theorem minSmoothness_of_not_isRCLikeNormedField (h : ¬ IsRCLikeNormedField 𝕜) (n : ℕ∞ω) :
     minSmoothness 𝕜 n = ω := by
   suffices h₀ : minSmoothness 𝕜 0 = ω from
-    top_le_iff.1 (h₀ ▸ minSmoothness_monotone (zero_le (a := n)))
+    top_le_iff.1 (h₀.symm.trans_le (minSmoothness_monotone bot_le))
   by_contra h₀
   obtain ⟨a, ha⟩ := WithTop.ne_top_iff_exists.1 h₀
   -- A finite or infinite, but not analytic, value at `0` would give the value `∞` at `∞`.
