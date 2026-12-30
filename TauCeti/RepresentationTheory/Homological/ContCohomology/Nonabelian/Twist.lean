@@ -54,6 +54,8 @@ an isomorphism of topological groups, which is not `G`-equivariant.
 
 ## Main results
 
+* `TauCeti.NonabelianH1.Twist.smul_eq_self_of_mem_center`: `g` acts trivially on `₍c₎A` if it acts
+  trivially on `A` and `c g` is central.
 * `TauCeti.NonabelianH1.Twist.toOriginal_smul`: the twisted action is `c g * g • x * (c g)⁻¹`.
 * `TauCeti.NonabelianH1.Twist.mem_fixedPoints_iff`: the invariants of `₍c₎A` are the elements
   `x` with `c g * g • x = x * c g` for all `g`.
@@ -196,6 +198,13 @@ theorem toOriginal_smul_of_commute {g : G} {x : Twist c} (h : Commute (c g) (g �
 theorem smul_eq_self_iff {g : G} {x : Twist c} :
     g • x = x ↔ c g * g • x.toOriginal = x.toOriginal * c g := by
   rw [Twist.ext_iff, toOriginal_smul, mul_inv_eq_iff_eq_mul]
+
+/-- An element `g` that acts trivially on `A` acts trivially on the twist `₍c₎A` if `c g` is
+central. -/
+theorem smul_eq_self_of_mem_center {g : G} (hg : ∀ a : A, g • a = a)
+    (hc : c g ∈ Subgroup.center A) (x : Twist c) : g • x = x := by
+  rw [smul_eq_self_iff, hg]
+  exact (Subgroup.mem_center_iff.1 hc _).symm
 
 /-- The **invariants of the twist**: `x` is fixed by the twisted action exactly when
 `c g * g • x = x * c g` for all `g`. -/

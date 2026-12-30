@@ -42,7 +42,7 @@ theorem tendsto_diracScattering_firstOrder_cocompact {q : ℝ → ℂ} {t : ℝ}
     have hre : (c * z).re = 2 * z.im := by simp [c, mul_re, mul_im]
     simpa only [mem_ofPred_eq, hre] using mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hz'
   have h := tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact ht
-    (hq.mono_set Ioc_subset_Icc_self)
+    (hq.mono_set Ioc_subset_Icc_self) 0
   refine (h.comp hmap).congr ?_
   intro z
   simp only [Function.comp_apply]

@@ -37,6 +37,9 @@ product as a sum of products with one iterate of each factor, of orders at most 
 contributes one factor from `J` per factor of the product. No factorial is cancelled and the
 order bound `K` is unrestricted.
 
+If the first `N + 1` iterates of `D` on `y * f` lie in an ideal saturated with respect to `y`, so
+do those on `f`; this lets vanishing conditions pass to the saturation of an ideal.
+
 ## Main results
 
 * `Derivation.apply_mem_pow_smul_top_of_mem_pow_succ`: a derivation maps `I ^ (n + 1)` into
@@ -56,6 +59,8 @@ order bound `K` is unrestricted.
 * `Derivation.iterate_mul_mem_ideal_mul`, `Derivation.iterate_mul_prod_mem_ideal_pow`: iterates
   of a derivation followed by a ring homomorphism at a product with a cofactor lie in the product
   of the ideals containing those at the factors.
+* `Derivation.iterate_mem_of_forall_iterate_mul_mem`: if the first `N + 1` iterates of `D` on
+  `y * f` lie in an ideal saturated with respect to `y`, so do those on `f`.
 -/
 
 public section
@@ -225,5 +230,40 @@ theorem iterate_mul_prod_mem_ideal_pow [Fintype ι] (D : Derivation R A A) (φ :
     (fun _ _ _ => Submodule.mem_top) (D.iterate_mul_mem_ideal_mul φ) hf g
 
 end Iterate
+
+section IterateRing
+
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+
+/-- **Removing a factor that is a non-zero-divisor modulo an ideal.** Let the ideal `P` be
+saturated with respect to `y`: `y * g ∈ P` implies `g ∈ P`. If the first `N + 1` iterates of `D` on
+`y * f` lie in `P`, so do those on `f`. -/
+theorem iterate_mem_of_forall_iterate_mul_mem (D : Derivation R A A) {y : A} {P : Ideal A}
+    (hP : ∀ g, y * g ∈ P → g ∈ P) {N : ℕ} {f : A} (h : ∀ k ≤ N, D^[k] (y * f) ∈ P) :
+    ∀ k ≤ N, D^[k] f ∈ P := by
+  induction N generalizing f with
+  | zero =>
+    intro k hk
+    obtain rfl := Nat.le_zero.mp hk
+    exact hP f (by simpa using h 0 le_rfl)
+  | succ N ih =>
+    have hf := ih fun k hk ↦ h k (hk.trans N.le_succ)
+    -- `y D f = D (y f) - D y · f`, and the first `N + 1` iterates of both terms lie in `P`.
+    have hDf := ih (f := D f) fun k hk ↦ by
+      have hyf : y * D f = D (y * f) - D y * f := by
+        rw [D.leibniz, smul_eq_mul, smul_eq_mul]
+        ring
+      rw [hyf, iterate_map_sub, ← Function.iterate_succ_apply]
+      have hmul := D.iterate_mul_mem_ideal_mul (RingHom.id A) (I := ⊤) (x := D y)
+        (fun _ _ ↦ Submodule.mem_top) (by simpa using hf) k hk
+      rw [Ideal.top_mul, RingHom.id_apply] at hmul
+      exact P.sub_mem (h (k + 1) (by omega)) hmul
+    intro k hk
+    rcases k with _ | k
+    · exact hf 0 (Nat.zero_le _)
+    · rw [Function.iterate_succ_apply]
+      exact hDf k (by omega)
+
+end IterateRing
 
 end Derivation

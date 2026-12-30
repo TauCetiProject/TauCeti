@@ -18,6 +18,11 @@ import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Corestrict
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Injective
 import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Injective
 
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Cointegral
+import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Splitting
+import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
+
 /-!
 # The coordinate ring is injective over a normal subgroup
 
@@ -145,5 +150,61 @@ theorem IsNormal.preservesInjectiveObjects_corestrict (hI : I.IsNormal) :
     (hI.canonicalMap_bijective (H := .of k H)).1
 
 end Normal
+
+open TauCeti.Comodule TauCeti.ComoduleCat
+
+section Restriction
+
+attribute [local instance] Comodule.cofree
+
+variable {k : Type u} [Field k]
+
+/-- An injective trivial comodule gives a normalized invariant integral. -/
+theorem isLinearlyReductive_of_injective_trivial {Q : Type u} [CommRing Q] [HopfAlgebra k Q]
+    [Comodule k Q k] (hV : CategoryTheory.Injective (ComoduleCat.of k Q k))
+    (htriv : ∀ x : k, coact (R := k) (C := Q) x = x ⊗ₜ[k] (1 : Q)) :
+    Coalgebra.IsLinearlyReductive.{u, u, u} k Q := by
+  obtain ⟨p, hp⟩ := ComoduleCat.exists_retraction_of_injective (ComoduleCat.of k Q k)
+  let r : Comodule.Hom k Q Q k := p.comp
+    (Comodule.Hom.cofreeLift (C := Q) (Coalgebra.counit (R := k) (A := Q)))
+  have hr1 : r 1 = 1 := by
+    -- Expose the cofree lift inside the composite.
+    change p (Comodule.Hom.cofreeLift (C := Q) (Coalgebra.counit (R := k) (A := Q)) 1) = 1
+    rw [Comodule.Hom.cofreeLift_apply, instSelf_coact, Coalgebra.rTensor_counit_comul,
+      ← htriv, hp]
+  have hright : r.toLinearMap.IsRightInvariantIntegral := by
+    apply LinearMap.isRightInvariantIntegral_iff.mpr
+    intro x
+    have eq := r.map_coact_apply x
+    rw [instSelf_coact, htriv] at eq
+    simpa [LinearMap.rTensor] using congrArg (TensorProduct.lid k Q) eq
+  exact Coalgebra.isLinearlyReductive_iff_exists_isLeftCointegral_apply_one_eq_one.mpr
+    ⟨r.toLinearMap, LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp
+      (hright.isLeftInvariantIntegral hr1), hr1⟩
+
+/-- Restriction to a closed subgroup preserves linear reductivity when the ambient group
+is faithfully flat over the coinvariants and the canonical map is injective. -/
+theorem isLinearlyReductive_quotient_of_faithfullyFlat
+    {H : Type u} [CommRing H] [HopfAlgebra k H] (I : HopfIdeal k H)
+    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+    (hflat : I.coinvariants.val.toRingHom.FaithfullyFlat)
+    (hcan : Function.Injective I.canonicalMap) :
+    Coalgebra.IsLinearlyReductive.{u, u, u} k (H ⧸ I.toIdeal) := by
+  let Q := H ⧸ I.toIdeal
+  let π := (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal).toCoalgHom
+  let : Comodule k H k := Comodule.trivial
+  let V := ComoduleCat.of k H k
+  let : CategoryTheory.Injective V := injective_of_isLinearlyReductive hH V
+  let : (corestrict.{u, u, u, u} π).PreservesInjectiveObjects :=
+    I.preservesInjectiveObjects_corestrict hflat hcan
+  let : Comodule k Q k := Comodule.Corestrict π
+  have hV : CategoryTheory.Injective (ComoduleCat.of k Q k) := by
+    simpa only [corestrict_obj] using
+      (inferInstance : CategoryTheory.Injective ((corestrict π).obj V))
+  have htriv (x : k) : coact (R := k) (C := Q) x = x ⊗ₜ[k] (1 : Q) := by
+    simp [π]
+  exact isLinearlyReductive_of_injective_trivial hV htriv
+
+end Restriction
 
 end TauCeti.HopfIdeal

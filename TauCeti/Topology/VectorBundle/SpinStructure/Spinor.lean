@@ -779,6 +779,22 @@ theorem cliffordMul_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε
   rw [cliffordMul_mk, cliffordMul_mk, Orientation.HalfSpinModel.cliffordMul_cliffordMul,
     LinearIsometryEquiv.norm_map, AssociatedBundle.mk_smul_scalar]
 
+/-- **The polarized Clifford relation** on the half-spinor bundles:
+`c(v) c(w) + c(w) c(v) = -2 ⟪v, w⟫`. -/
+theorem cliffordMul_cliffordMul_add_swap (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) {x : X}
+    (v w : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    s.cliffordMul o hQ b ρ hρ (neg_eq_iff_eq_neg.mp hε.symm) x v
+          (s.cliffordMul o hQ b ρ hρ hε x w ψ) +
+        s.cliffordMul o hQ b ρ hρ (neg_eq_iff_eq_neg.mp hε.symm) x w
+          (s.cliffordMul o hQ b ρ hρ hε x v ψ) =
+      ((-2 * ⟪v, w⟫_ℝ : ℝ) : ℂ) • ψ := by
+  have h := s.cliffordMul_cliffordMul (o := o) (hQ := hQ) (b := b) (hρ := hρ) hε (v + w) ψ
+  simp only [map_add, LinearMap.add_apply, cliffordMul_cliffordMul] at h
+  rw [← sub_eq_zero] at h ⊢
+  rw [← h, norm_add_sq_real]
+  push_cast
+  module
+
 /-- **Clifford multiplication is skew-adjoint**: `⟪c(v) ψ, φ⟫ = -⟪ψ, c(v) φ⟫` for `ψ ∈ W^ε_x` and
 `φ ∈ W^{ε'}_x`. -/
 theorem inner_cliffordMul_left (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) {x : X}

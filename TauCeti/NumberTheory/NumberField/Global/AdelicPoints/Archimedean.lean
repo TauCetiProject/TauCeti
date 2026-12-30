@@ -41,6 +41,13 @@ def complexMatrix :
     WithConv (H →ₐ[K] w.Completion) →* GL (Fin e.dim) ℂ :=
   (GeneralLinearGroup.map (extensionEmbedding w)).comp (e.onPoints w.Completion)
 
+/-- The complex matrix is obtained by applying the chosen embedding to the entries
+of the matrix over the completion. -/
+theorem complexMatrix_eq_map_onPoints (x : WithConv (H →ₐ[K] w.Completion)) :
+    e.complexMatrix w x =
+      GeneralLinearGroup.map (extensionEmbedding w) (e.onPoints w.Completion x) :=
+  (rfl)
+
 @[simp]
 theorem complexMatrix_apply (x : WithConv (H →ₐ[K] w.Completion)) (i j : Fin e.dim) :
     (e.complexMatrix w x).val i j = extensionEmbedding w ((e.onPoints w.Completion x).val i j) :=

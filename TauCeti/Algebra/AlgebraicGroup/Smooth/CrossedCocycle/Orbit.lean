@@ -272,6 +272,35 @@ theorem exists_completeOrthogonalIdempotents_crossedCocycle
   · rw [basicOpen_isIdempotentElemEquivClopens_symm]
     exact (range_comap_crossedCocycleOrbitHom_out e c).symm
 
+omit hΓ in
+/-- Over an algebraically closed field the orbit map of a smooth affine group
+is faithfully flat onto its image when the acting group has invertible order. -/
+theorem faithfullyFlat_range_crossedCocycleOrbitHom
+    (h : IsUnit (Nat.card Γ : k)) (c : CrossedCocycle (pointsAction ρ k)) :
+    (crossedCocycleOrbitHom e c).range.val.toRingHom.FaithfullyFlat := by
+  let f := crossedCocycleOrbitHom e c
+  obtain ⟨a, ha₀, ha⟩ := PrimeSpectrum.exists_idempotent_basicOpen_eq_of_isClopen
+    (e.isClopen_range_comap_crossedCocycleOrbitHom h.ne_zero c)
+  let B := Localization.Away a
+  let l : B →+* H := IsLocalization.Away.lift a
+    ((range_comap_subset_basicOpen_iff _ a).mp ha.subset)
+  have hl : l.FaithfullyFlat := e.faithfullyFlat_lift_crossedCocycleOrbitHom h c ha B
+  have hl' (x : A) : l (algebraMap A B x) = f x := IsLocalization.Away.lift_eq _ _ _
+  let p : B →+* f.range := l.codRestrict f.range fun b ↦ by
+    obtain ⟨x, rfl⟩ := IsLocalization.Away.algebraMap_surjective_of_isIdempotentElem
+      (S := B) a ha₀ b
+    exact ⟨x, (hl' x).symm⟩
+  have hp : Function.Bijective p := by
+    refine ⟨RingHom.injective_codRestrict.mpr hl.injective, ?_⟩
+    rintro ⟨_, x, rfl⟩
+    exact ⟨algebraMap A B x, Subtype.ext (hl' x)⟩
+  let i := RingEquiv.ofBijective p hp
+  have he : f.range.val.toRingHom = l.comp i.symm.toRingHom := by
+    ext x
+    exact congrArg Subtype.val (i.apply_symm_apply x).symm
+  rw [he]
+  exact RingHom.FaithfullyFlat.respectsIso.2 l i.symm hl
+
 end IsAlgClosed
 
 end CategoryTheory.Functor.CorepresentableBy

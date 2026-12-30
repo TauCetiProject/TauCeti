@@ -88,6 +88,8 @@ to the row filtration of a bicomplex.
   `HomologicalComplex₂.columnFiltrationSpectralSequenceFirstPageXIso_inv_columnFiltrationEdge` and
   its variant `..._homologyMap_totalAugmentation` after an augmentation: the edge maps on the
   first page.
+* `HomologicalComplex₂.flipRowIso_inv_rowZeroι_totalFlipIso_hom`: the inclusion of the column `0`
+  into the total complex as the inclusion of the row `0` of the flipped bicomplex.
 * `HomologicalComplex₂.homologyπ_iso_hom_rowFiltrationEdge`,
   `HomologicalComplex₂.homologyπ_iso_hom_columnFiltrationEdge`: compatibility of the edge maps of
   consecutive pages.
@@ -385,23 +387,30 @@ lemma homologyπ_iso_hom_columnFiltrationEdge (r r' : ℤ) (hrr' : r + 1 = r') (
   simp only [columnFiltrationEdge_def,
     K.flip.homologyπ_iso_hom_rowFiltrationEdge_assoc r r' hrr' hr]
 
+/-- The inclusion `HomologicalComplex₂.columnZeroι` of the column `0` into the total complex is the
+inclusion of the row `0` of `K.flip`, under the identification `HomologicalComplex₂.flipRowIso` of
+that row with the column and the comparison `HomologicalComplex₂.totalFlipIso` of the total
+complexes of `K.flip` and `K`. -/
+@[reassoc]
+lemma flipRowIso_inv_rowZeroι_totalFlipIso_hom :
+    (K.flipRowIso 0).inv ≫ K.flip.rowZeroι ≫ (K.totalFlipIso (down ℕ)).hom = K.columnZeroι := by
+  ext n
+  simp [ιTotal_totalFlipIso_f_hom]
+
 /-- **The edge map of the column filtration on the first page.** On the first page, whose object at
 `(-k, 0)` is the homology of the column `K.X 0` in degree `k`, the edge map is the map induced on
-homology by the inclusion of the column `0` into the total complex: the identification
-`HomologicalComplex₂.flipRowIso` of the column with the row `0` of `K.flip`, its inclusion
-`HomologicalComplex₂.rowZeroι` into the total complex of `K.flip`, and the comparison
-`HomologicalComplex₂.totalFlipIso` of the total complexes of `K.flip` and `K`. -/
+homology by the inclusion `HomologicalComplex₂.columnZeroι` of the column `0` into the total
+complex. -/
 @[reassoc]
 theorem columnFiltrationSpectralSequenceFirstPageXIso_inv_columnFiltrationEdge (k : ℕ) :
     (K.columnFiltrationSpectralSequenceFirstPageXIso 0 k).inv ≫
       K.columnFiltrationEdge 2 le_rfl (-(k : ℤ) - 2 * ((0 : ℕ) : ℤ), ((0 : ℕ) : ℤ)) k
         (Prod.ext (by simp) (by simp)) =
-    HomologicalComplex.homologyMap
-      ((K.flipRowIso 0).inv ≫ K.flip.rowZeroι ≫ (K.totalFlipIso (down ℕ)).hom) k := by
+    HomologicalComplex.homologyMap K.columnZeroι k := by
   rw [columnFiltrationSpectralSequenceFirstPageXIso_eq, Iso.trans_inv,
     HomologicalComplex.homologyMapIso_inv, Category.assoc, columnFiltrationEdge_def,
     K.flip.rowFiltrationSpectralSequenceFirstPageXIso_inv_rowFiltrationEdge_assoc]
-  simp only [← HomologicalComplex.homologyMap_comp]
+  simp only [← HomologicalComplex.homologyMap_comp, flipRowIso_inv_rowZeroι_totalFlipIso_hom]
 
 /-- **The edge map of the column filtration on the first page, after an augmentation.** Let
 `ε : K.X 0 ⟶ E` be an augmentation of the column `0` with `K.d 1 0 ≫ ε = 0`. On the first page,
@@ -416,12 +425,8 @@ columnFiltrationSpectralSequenceFirstPageXIso_inv_columnFiltrationEdge_homologyM
         (Prod.ext (by simp) (by simp)) ≫
       HomologicalComplex.homologyMap (K.totalAugmentation ε hε) k =
     HomologicalComplex.homologyMap ε k := by
-  have h : (K.flipRowIso 0).inv ≫ K.flip.rowZeroι ≫ (K.totalFlipIso (down ℕ)).hom ≫
-      K.totalAugmentation ε hε = ε := by
-    ext n
-    simp [ιTotal_totalFlipIso_f_hom_assoc]
-  rw [K.columnFiltrationSpectralSequenceFirstPageXIso_inv_columnFiltrationEdge_assoc]
-  simp only [← HomologicalComplex.homologyMap_comp, Category.assoc, h]
+  rw [K.columnFiltrationSpectralSequenceFirstPageXIso_inv_columnFiltrationEdge_assoc,
+    ← HomologicalComplex.homologyMap_comp, columnZeroι_totalAugmentation]
 
 /-- **Collapse onto the column `0`.** If the page `r ≥ 2` of the spectral sequence of the column
 filtration vanishes in the columns `≥ 1`, the edge map from the page `r` is an isomorphism. -/

@@ -25,6 +25,9 @@ action is strong monoidal.
   action.
 * `CategoryTheory.Pseudofunctor.Representation.monoidalForget`: the functor forgetting the action is
   strong monoidal.
+* `CategoryTheory.Pseudofunctor.Representation.pullHom_δ_comp_tensorHom_comp_μ_comp_action_hom`: if
+  a section carries one pair of morphisms to another, then it carries the tensor product of the
+  first pair to that of the second.
 
 The diagonal action is adapted from Richard Eager's unpublished Lean formalization of
 Grassmannians. The equivariance proofs use the monoidal structure on categorical pullbacks,
@@ -41,6 +44,7 @@ universe v v' u u'
 
 open CategoryTheory Bicategory Opposite MonoidalCategory
 open Functor.LaxMonoidal Functor.OplaxMonoidal Functor.Monoidal
+open Pseudofunctor.LocallyDiscreteOpToCat
 
 namespace CategoryTheory.Pseudofunctor.Representation
 
@@ -140,6 +144,27 @@ actions on the pullbacks of `V` and `W`, transported along the pullback tensor c
     (𝟙_ (F.Representation G)).action q g = Iso.refl _ :=
   ofAction_action _ _ _ _ q g
 
+/-- **Tensor products of equivariant identifications.** Let `a₁` and `a₂` be morphisms from the
+pullbacks of `M` along `r₁` and `r₂` to those of `V` along `p₁` and `p₂`, and similarly `b₁` and
+`b₂` from `N` to `W`. If the action of `g` on `V` takes the restriction of `a₁` along `f₁` to that
+of `a₂` along `f₂`, and its action on `W` does the same for `b₁` and `b₂`, then its action on
+`V ⊗ W` takes the restriction of `a₁ ⊗ b₁` to that of `a₂ ⊗ b₂`. -/
+lemma pullHom_δ_comp_tensorHom_comp_μ_comp_action_hom {T Y X₁ X₂ : C} {r₁ : X₁ ⟶ T} {r₂ : X₂ ⟶ T}
+    {p₁ : X₁ ⟶ S} {p₂ : X₂ ⟶ S} (t : Y ⟶ T) (q : Y ⟶ S) (f₁ : Y ⟶ X₁) (f₂ : Y ⟶ X₂)
+    (hr₁ : f₁ ≫ r₁ = t) (hr₂ : f₂ ≫ r₂ = t) (hp₁ : f₁ ≫ p₁ = q) (hp₂ : f₂ ≫ p₂ = q)
+    (g : G.obj (op (Over.mk q))) {V W : F.Representation G} {M N : F.obj (.mk (op T))}
+    {a₁ : (F.map r₁.op.toLoc).toFunctor.obj M ⟶ (F.map p₁.op.toLoc).toFunctor.obj V.obj}
+    {a₂ : (F.map r₂.op.toLoc).toFunctor.obj M ⟶ (F.map p₂.op.toLoc).toFunctor.obj V.obj}
+    {b₁ : (F.map r₁.op.toLoc).toFunctor.obj N ⟶ (F.map p₁.op.toLoc).toFunctor.obj W.obj}
+    {b₂ : (F.map r₂.op.toLoc).toFunctor.obj N ⟶ (F.map p₂.op.toLoc).toFunctor.obj W.obj}
+    (ha : pullHom a₁ f₁ t q hr₁ hp₁ ≫ (V.action q g).hom = pullHom a₂ f₂ t q hr₂ hp₂)
+    (hb : pullHom b₁ f₁ t q hr₁ hp₁ ≫ (W.action q g).hom = pullHom b₂ f₂ t q hr₂ hp₂) :
+    pullHom (δ (F.map r₁.op.toLoc).toFunctor M N ≫ (a₁ ⊗ₘ b₁) ≫
+        μ (F.map p₁.op.toLoc).toFunctor V.obj W.obj) f₁ t q hr₁ hp₁ ≫ ((V ⊗ W).action q g).hom =
+      pullHom (δ (F.map r₂.op.toLoc).toFunctor M N ≫ (a₂ ⊗ₘ b₂) ≫
+        μ (F.map p₂.op.toLoc).toFunctor V.obj W.obj) f₂ t q hr₂ hp₂ := by
+  simp [tensorHom_comp_tensorHom_assoc, ha, hb]
+
 /-- The tensor product of morphisms is that of the underlying morphisms. -/
 @[simp] lemma tensorHom_hom {V V' W W' : F.Representation G} (φ : V ⟶ V') (ψ : W ⟶ W') :
     (φ ⊗ₘ ψ).hom = φ.hom ⊗ₘ ψ.hom := rfl
@@ -211,5 +236,39 @@ instance monoidalForget : (forget F G).Monoidal :=
 
 /-- The inverse tensor comparison of the functor forgetting the action is the identity. -/
 @[simp] lemma forget_δ (V W : F.Representation G) : δ (forget F G) V W = 𝟙 _ := (rfl)
+
+section ForgetComp
+
+variable {D : Type*} [Category* D] [MonoidalCategory D] (H : F.obj (.mk (op S)) ⥤ D)
+
+-- `simp` has to try the four lemmas below before `Functor.LaxMonoidal.comp_ε` and its analogues,
+-- which also rewrite their left-hand sides. In each proof the source and target of the comparison
+-- of `forget F G` agree by definition, so its image under `H` is an identity morphism.
+
+/-- The unit comparison of the functor forgetting the action, followed by `H`, is that of `H`. -/
+@[simp high] lemma forget_comp_ε [H.LaxMonoidal] : ε (forget F G ⋙ H) = ε H := by
+  rw [Functor.LaxMonoidal.comp_ε, forget_ε]
+  exact (congrArg (_ ≫ ·) (H.map_id _)).trans (Category.comp_id _)
+
+/-- The tensor comparison of the functor forgetting the action, followed by `H`, is that of `H`. -/
+@[simp high] lemma forget_comp_μ [H.LaxMonoidal] (V W : F.Representation G) :
+    μ (forget F G ⋙ H) V W = μ H V.obj W.obj := by
+  rw [Functor.LaxMonoidal.comp_μ, forget_μ]
+  exact (congrArg (_ ≫ ·) (H.map_id _)).trans (Category.comp_id _)
+
+/-- The oplax unit comparison of the functor forgetting the action, followed by `H`, is that of
+`H`. -/
+@[simp high] lemma forget_comp_η [H.OplaxMonoidal] : η (forget F G ⋙ H) = η H := by
+  rw [Functor.OplaxMonoidal.comp_η, forget_η]
+  exact (congrArg (· ≫ _) (H.map_id _)).trans (Category.id_comp _)
+
+/-- The oplax tensor comparison of the functor forgetting the action, followed by `H`, is that of
+`H`. -/
+@[simp high] lemma forget_comp_δ [H.OplaxMonoidal] (V W : F.Representation G) :
+    δ (forget F G ⋙ H) V W = δ H V.obj W.obj := by
+  rw [Functor.OplaxMonoidal.comp_δ, forget_δ]
+  exact (congrArg (· ≫ _) (H.map_id _)).trans (Category.id_comp _)
+
+end ForgetComp
 
 end CategoryTheory.Pseudofunctor.Representation

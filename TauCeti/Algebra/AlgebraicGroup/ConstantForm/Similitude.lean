@@ -12,7 +12,9 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
+import TauCeti.Algebra.Polynomial.Laurent.Adjoin
 import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
@@ -77,6 +79,9 @@ None of these identities uses a property of `C`.
 * `TauCeti.ConstantFormSimilitude.coordinateMap`: the quotient coordinate morphism, with
   `coordinateMap_relationMatrix`: the relations `X C Xᵀ = r C` hold in the quotient, also written
   with the generic matrix of `GLₙ` in `coordinateMap_inl_genericMatrix_mul_mul_transpose_apply`.
+* `TauCeti.ConstantFormSimilitude.inl_comp_coordinateMap_surjective`: when the entries of `C`
+  generate the unit ideal, the matrix projection `GSim(C) → GLₙ`, `(h, r) ↦ h`, is a closed
+  immersion.
 * `TauCeti.ConstantFormSimilitude.groupScheme` and `TauCeti.ConstantFormSimilitude.inclusion`:
   the similitude group scheme and its closed immersion into `GLₙ × 𝔾_m`.
 * `TauCeti.ConstantFormSimilitude.multiplier` and
@@ -215,6 +220,22 @@ theorem relationMatrix_def :
         multiplierCoord R n • C.map (algebraMap R (ambientHopfAlgebra R n)) := by
   rw [relationMatrix]
 
+/-- The entries of the relation matrix, with `X C Xᵀ` computed in the coordinate Hopf algebra of
+`GLₙ`. -/
+theorem relationMatrix_apply (i j : Fin n) :
+    relationMatrix R n C i j =
+      (inl R n).hom ((GeneralLinear.genericMatrix R n *
+        C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n)) *
+          (GeneralLinear.genericMatrix R n)ᵀ) i j) -
+        multiplierCoord R n * algebraMap R (ambientHopfAlgebra R n) (C i j) := by
+  have hC : (C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n))).map (inl R n).hom =
+      C.map (algebraMap R (ambientHopfAlgebra R n)) := by
+    ext a b
+    simp only [Matrix.map_apply, AlgHomClass.commutes]
+  rw [relationMatrix_def, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.map_apply,
+    ← Matrix.map_apply (f := (inl R n).hom), Matrix.map_mul, Matrix.map_mul, hC,
+    Matrix.transpose_map, ← matrixCoord_def]
+
 /-- The set of defining relations: the entries of the relation matrix. -/
 noncomputable def relationSet : Set (ambientHopfAlgebra R n) :=
   Set.range fun ij : Fin n × Fin n => relationMatrix R n C ij.1 ij.2
@@ -223,6 +244,12 @@ noncomputable def relationSet : Set (ambientHopfAlgebra R n) :=
 theorem relationMatrix_mem_relationSet (i j : Fin n) :
     relationMatrix R n C i j ∈ relationSet R n C :=
   ⟨(i, j), rfl⟩
+
+/-- An element is a defining relation exactly when it is an entry of the relation matrix. -/
+@[simp]
+theorem mem_relationSet_iff {x : ambientHopfAlgebra R n} :
+    x ∈ relationSet R n C ↔ ∃ i j, relationMatrix R n C i j = x :=
+  Set.mem_range.trans Prod.exists
 
 /-- Mapping the relation matrix through an algebra morphism gives the relation of the images of
 the generic matrix and the multiplier coordinate. -/
@@ -467,18 +494,60 @@ theorem coordinateMap_inl_genericMatrix_mul_mul_transpose_apply (i j : Fin n) :
           (GeneralLinear.genericMatrix R n)ᵀ) i j)) =
       (coordinateMap R n C).hom (multiplierCoord R n) * algebraMap R _ (C i j) := by
   have h := coordinateMap_relationMatrix R n C i j
-  rw [relationMatrix_def, Matrix.sub_apply, map_sub, sub_eq_zero, Matrix.smul_apply, smul_eq_mul,
-    map_mul] at h
-  have hC : (C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n))).map (inl R n).hom =
-      C.map (algebraMap R (ambientHopfAlgebra R n)) := by
-    ext a b
-    simp only [Matrix.map_apply, AlgHomClass.commutes]
-  have hX : (GeneralLinear.genericMatrix R n *
-        C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n)) *
-          (GeneralLinear.genericMatrix R n)ᵀ).map (inl R n).hom =
-      matrixCoord R n * C.map (algebraMap R _) * (matrixCoord R n)ᵀ := by
-    rw [matrixCoord_def, Matrix.map_mul, Matrix.map_mul, Matrix.transpose_map, hC]
-  rw [← Matrix.map_apply (f := (inl R n).hom), hX, h, Matrix.map_apply, AlgHomClass.commutes]
+  rwa [relationMatrix_apply, map_sub, sub_eq_zero, map_mul, AlgHomClass.commutes] at h
+
+/-- **The matrix projection `GSim(C) → GLₙ`, `(h, r) ↦ h`, is a closed immersion** when the
+entries of `C` generate the unit ideal: its coordinate morphism `O(GLₙ) → O(GSim(C))` is
+surjective. Indeed, if `∑ c_{ij} C_{ij} = 1`, then the multiplier `r` is `∑ c_{ij} (h C hᵀ)_{ij}`,
+a function of `h`, and `r⁻¹` is the antipode of `r`. The hypothesis cannot be dropped: modulo a
+maximal ideal containing the entries, `C` vanishes and the multiplier is unconstrained. -/
+theorem inl_comp_coordinateMap_surjective (hC : Ideal.span (Set.range (Function.uncurry C)) = ⊤) :
+    Function.Surjective (inl R n ≫ coordinateMap R n C).hom := by
+  let f := (inl R n ≫ coordinateMap R n C).hom
+  let q := (coordinateMap R n C).hom
+  have hf (x : GeneralLinear.coordinateHopfAlgebra R n) : f x = q ((inl R n).hom x) := by
+    simp only [f, q, CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
+  -- The multiplier coordinate is `∑ c_{ij} (X C Xᵀ)_{ij}`.
+  have hE (a b : Fin n) : f ((GeneralLinear.genericMatrix R n *
+      C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n)) *
+        (GeneralLinear.genericMatrix R n)ᵀ) a b) =
+      q ((inr R n).hom (LaurentPolynomial.T 1)) * algebraMap R _ (C a b) := by
+    have h := coordinateMap_inl_genericMatrix_mul_mul_transpose_apply R n C a b
+    rwa [← hf, multiplierCoord_def] at h
+  obtain ⟨c, hc⟩ := (Ideal.mem_span_range_iff_exists_fun).1 (hC ▸ Submodule.mem_top (x := 1))
+  obtain ⟨y, hy⟩ : ∃ y, f y = q ((inr R n).hom (LaurentPolynomial.T 1)) := by
+    refine ⟨∑ p : Fin n × Fin n, algebraMap R _ (c p) * (GeneralLinear.genericMatrix R n *
+      C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n)) *
+        (GeneralLinear.genericMatrix R n)ᵀ) p.1 p.2, ?_⟩
+    rw [map_sum]
+    calc _ = ∑ p, q ((inr R n).hom (LaurentPolynomial.T 1)) *
+          algebraMap R _ (c p * Function.uncurry C p) :=
+          Finset.sum_congr rfl fun p _ ↦ by
+            rw [map_mul, AlgHomClass.commutes, hE, mul_left_comm, ← map_mul]
+            rfl
+      _ = _ := by rw [← Finset.mul_sum, ← map_sum, hc, map_one, _root_.mul_one]
+  -- Its inverse is its antipode.
+  have hy' : f (HopfAlgebra.antipode R y) = q ((inr R n).hom (LaurentPolynomial.T (-1))) := by
+    rw [BialgHomClass.map_antipode, hy, ← BialgHomClass.map_antipode,
+      ← BialgHomClass.map_antipode, LaurentPolynomial.antipode_T]
+  have hinr : ((inr R n).hom.toAlgHom.range).map q.toAlgHom ≤ f.toAlgHom.range := by
+    rw [← AlgHom.range_comp, ← Algebra.adjoin_image_eq_range _
+      (LaurentPolynomial.adjoin_T_one_T_neg_one R), Algebra.adjoin_le_iff]
+    rintro _ ⟨_, rfl | rfl, rfl⟩
+    exacts [⟨y, hy⟩, ⟨HopfAlgebra.antipode R y, hy'⟩]
+  -- `O(GLₙ × 𝔾_m)` is generated by its two factors, and both land in the range.
+  have hle : ((inl R n).hom.toAlgHom.range ⊔ (inr R n).hom.toAlgHom.range).map q.toAlgHom ≤
+      f.toAlgHom.range := by
+    rw [Algebra.map_sup]
+    refine sup_le ?_ hinr
+    rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
+    exact ⟨x, hf x⟩
+  have hq : Function.Surjective q := by
+    simp only [q, coordinateMap_def]
+    exact CommHopfAlgCat.mkQuotient_surjective _ _
+  refine (AlgHom.range_eq_top f.toAlgHom).mp (eq_top_iff.mpr fun z _ ↦ ?_)
+  obtain ⟨w, rfl⟩ := hq z
+  exact hle ⟨w, by rw [range_inl_sup_range_inr]; trivial, rfl⟩
 
 /-! ### The group scheme, its closed immersion and the multiplier -/
 

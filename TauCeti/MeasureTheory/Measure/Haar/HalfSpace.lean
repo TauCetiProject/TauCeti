@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Integral.Average.Comparison
@@ -48,6 +49,7 @@ almost-everywhere representative of a half-space.
 
 * `TauCeti.eq_setOf_inner_lt_or_le_of_forall_inner_nonpos`: the exact classification.
 * `TauCeti.ae_eq_setOf_inner_lt_of_forall_inner_nonpos`: the almost-everywhere classification.
+* `TauCeti.measure_ne_zero_of_halfSpace`: a half-space with nonzero normal is not null.
 * `MeasureTheory.Measure.addHaar_setOf_inner_lt_inter_closedBall`,
   `MeasureTheory.Measure.addHaar_setOf_lt_inner_inter_closedBall`,
   `MeasureTheory.Measure.addHaar_setOf_inner_lt_inter_ball`,
@@ -125,6 +127,15 @@ theorem eq_setOf_inner_lt_or_le_of_forall_inner_nonpos {S : Set E}
   · refine Or.inr (Or.inl (eq_univ_of_forall fun y => (hmem y).2 ?_))
     obtain ⟨t, ht, hlt⟩ := not_bddAbove_iff.1 hbdd ⟪y, ν⟫
     exact hlow hlt.le ht
+
+/-- A half-space `{y | c < ⟪y, ν⟫}` with `ν ≠ 0` is not a null set, for any measure positive on
+nonempty open sets. -/
+theorem measure_ne_zero_of_halfSpace [MeasurableSpace E] (μ : Measure E) [μ.IsOpenPosMeasure]
+    (hν : ν ≠ 0) {s : Set E} {c : ℝ} (hs : ∀ y, y ∈ s ↔ c < ⟪y, ν⟫) : μ s ≠ 0 := by
+  obtain rfl : s = {y | c < ⟪y, ν⟫} := Set.ext hs
+  obtain ⟨z, hz, -⟩ := exists_inner_eq_and_dist_eq hν 0 (c + 1)
+  exact ((isOpen_lt continuous_const (continuous_id.inner continuous_const)).measure_pos μ
+    ⟨z, (hs z).2 (by linarith)⟩).ne'
 
 /-- **A half-space through the origin determines its unit normal.** For unit vectors `ν` and
 `ν'` and a measure charging every nonempty open set, the half-spaces `{y | ⟪y, ν⟫ < 0}` and

@@ -254,11 +254,7 @@ theorem firstChernClass_restrict (s : SpinCStructure F' E' (n + 1)) :
   rw [firstChernClass_eq_characterFirstChernClass, firstChernClass_eq_characterFirstChernClass]
   -- `[p, 1] ↤ p ↦ p` compare the principal bundle `P ×_ρ Spinᶜ(n)` of the restriction, the adapted
   -- points `P` and the principal bundle of `s`, equivariantly along `ρ` and `ι'`.
-  exact (PrincipalBundle.characterFirstChernClass_comp_of_equivariant L.P
-      (PrincipalBundle.Extend L.P (σH n) ρ.continuous) ρ _
-      (fun _ ↦ PrincipalBundle.Extend.inl (σH n) ρ.continuous)
-      (fun _ _ _ ↦ PrincipalBundle.Extend.inl_smul _ _ _ _)
-      (PrincipalBundle.Extend.continuous_inl _ _ _)).symm.trans
+  exact (PrincipalBundle.characterFirstChernClass_extend L.P (σH n) ρ.continuous _).trans
     (hdet ▸ PrincipalBundle.characterFirstChernClass_comp_of_equivariant L.P s.P ι' _
       (fun _ p ↦ p.val) (fun _ _ g ↦
         PrincipalBundle.coe_reductionFiberMulAction_smul smul_mem_sectionPoints (op g) _)

@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative
 public import TauCeti.Topology.Sheaves.Flasque.Basic
 public import TauCeti.Topology.Sheaves.Stalks.Support
 import Mathlib.Algebra.Category.Grp.FilteredColimits
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # Sheaf cohomology with closed supports
@@ -94,8 +95,13 @@ over `W'` supported in `S` glues with zero on `W ∖ S` to a unique section over
   `CategoryTheory.Sheaf.exact_supportedHMap_supportedHRestrict`,
   `CategoryTheory.Sheaf.exact_supportedHRestrict_supportedHδ` and
   `CategoryTheory.Sheaf.exact_supportedHδ_supportedHMap`.
+* `CategoryTheory.Sheaf.subsingleton_supportedH_of_finite_filtration`: vanishing on the layers
+  and at the endpoint implies vanishing for each stage of a finite closed filtration.
 
 ## References
+
+* S. Bloch and A. Ogus, *Gersten’s conjecture and the homology of schemes*, Lemma (2.1.2).
+* [Finite filtration vanishing](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Support/FiniteFiltrationVanishing.lean).
 
 * A. Grothendieck, *Local cohomology*, Lecture Notes in Mathematics 41, §1.
 * R. Hartshorne, *Algebraic Geometry*, Exercises III.2.3–2.4.
@@ -499,6 +505,30 @@ lemma supportedHRestrictEquiv_apply (hZS : Z ≤ S) (W : Opens X) (n : ℕ)
     (x : F.supportedH S W n) :
     F.supportedHRestrictEquiv hZS W n x = F.supportedHRestrict S inf_le_left n x :=
   (rfl)
+
+/-- Vanishing for the smaller support and on its complement implies vanishing for the larger
+support. -/
+theorem subsingleton_supportedH_of_le (hZS : Z ≤ S) (W : Opens X) (n : ℕ)
+    [Subsingleton (F.supportedH Z W n)]
+    [Subsingleton (F.supportedH S (W ⊓ Z.compl) n)] :
+    Subsingleton (F.supportedH S W n) :=
+  TauCeti.subsingleton_of_exact (F.exact_supportedHMap_supportedHRestrict hZS W n)
+
+/-- Let S 0 ≥ ⋯ ≥ S N be a finite decreasing filtration by closed subsets. If the supported
+cohomology in degree n vanishes at the endpoint and on every successive open layer, it vanishes
+with each support S k on W for k ≤ N. Compare Bloch–Ogus, Lemma (2.1.2). -/
+theorem subsingleton_supportedH_of_finite_filtration
+    (S : ℕ → Closeds X) (N : ℕ) (hS : ∀ k < N, S (k + 1) ≤ S k)
+    (W : Opens X) (n : ℕ) (hN : Subsingleton (F.supportedH (S N) W n))
+    (hlayer : ∀ k < N, Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) n))
+    (k : ℕ) (hk : k ≤ N) : Subsingleton (F.supportedH (S k) W n) := by
+  induction hk using Nat.decreasingInduction with
+  | self => exact hN
+  | of_succ k hk ih =>
+      have : Subsingleton (F.supportedH (S (k + 1)) W n) := ih
+      have : Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) n) := hlayer k hk
+      exact F.subsingleton_supportedH_of_le (hS k hk) W n
+
 
 end supportSequence
 

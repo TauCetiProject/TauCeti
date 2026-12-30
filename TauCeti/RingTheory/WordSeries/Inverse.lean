@@ -25,6 +25,8 @@ Inverses are written with Mathlib's `Ring.inverse`, which is `0` on non-units.
 * `TauCeti.WordSeries.inverse_one_sub`: the geometric series.
 * `TauCeti.WordSeries.isUnit_iff_isUnit_constantCoeff`: the criterion for units, also
   available as the instance `IsLocalHom constantCoeff`.
+* `TauCeti.WordSeries.isLocalHom_map`: changing the coefficients along a homomorphism that reflects
+  units reflects units, so it commutes with inverses by Mathlib's `map_ringInverse`.
 * `TauCeti.WordSeries.constantCoeff_inverse`: the constant coefficient of an inverse.
 * `TauCeti.WordSeries.inverse_eq_inverse_one_sub_mul_C` and `TauCeti.WordSeries.coeff_inverse`: the
   inverse of a general series.
@@ -141,6 +143,12 @@ instance isLocalHom_constantCoeff : IsLocalHom (constantCoeff : WordSeries ι R 
 /-- A word series is a unit exactly when its constant coefficient is a unit. -/
 theorem isUnit_iff_isUnit_constantCoeff : IsUnit f ↔ IsUnit (constantCoeff f) :=
   (isUnit_map_iff constantCoeff f).symm
+
+/-- Changing the coefficients along a homomorphism that reflects units reflects units. -/
+instance isLocalHom_map {S : Type*} [Semiring S] (φ : R →+* S) [IsLocalHom φ] :
+    IsLocalHom (map φ : WordSeries ι R →+* WordSeries ι S) where
+  map_nonunit f hf := isUnit_iff_isUnit_constantCoeff.mpr <| .of_map φ _ <| by
+    simpa only [constantCoeff_map] using hf.map constantCoeff
 
 /-- The constant coefficient of the inverse is the inverse of the constant coefficient. -/
 @[simp] theorem constantCoeff_inverse (f : WordSeries ι R) :
