@@ -1,0 +1,262 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Normed.Module.TypeCotype.Lattice.RandomSum
+public import TauCeti.Analysis.Normed.Operator.RBounded.SquareFunction
+import TauCeti.Probability.RandomSums.Norm.Orthogonal
+
+/-!
+# Square bounds between Banach lattices
+
+For operators between Banach lattices, `TauCeti.RBounded.latticeSquareBound` is the least constant
+`C` with
+`‖(∑ i, |Tᵢ xᵢ| ^ 2) ^ (1 / 2)‖ ≤ C ‖(∑ i, |xᵢ| ^ 2) ^ (1 / 2)‖`
+for all finite families of operators `Tᵢ` in the given set, repetitions allowed, and of vectors
+`xᵢ`. The absolute values are taken with respect to two given maps into real normed lattices: the
+absolute value itself for real Banach lattices, and the modulus of a
+`TauCeti.LatticeComplexification` for complex ones.
+
+The square bound is compared with the bound `TauCeti.RBounded.familyBound` of random sums with
+independent coefficients: real signs over `ℝ` and uniform phases over `ℂ`. Let `C(q, X)` denote the
+cotype `q` constant of `X`, for `1 ≤ q < ∞` and any probability law on the closed unit ball of the
+scalars, and let `K = 5 √q * bestSignConstant 2 1`.
+
+* The square bound is at most `K C(q, X)` times the random bound with input moment at most `2q` and
+  output moment at least one, where `X` is the input lattice.
+* The random bound with output moment at most `2q` and input moment at least one is at most
+  `K C(q, Y)` times the square bound, where `Y` is the output lattice.
+
+Each estimate needs finite cotype of one lattice only. If both lattices have finite cotype, then
+square boundedness is equivalent to boundedness of the family for signs or phases and for standard
+Gaussian coefficients, for all finite nonzero moments. For operators on the real line and second
+moments, the square bound and the random bound are equal.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, 8.1.3–8.1.4, pp. 166–168.
+-/
+
+public noncomputable section
+
+open MeasureTheory MeasureTheory.Measure TauCeti.TypeCotype
+open scoped ENNReal NNReal
+
+namespace TauCeti.RBounded
+
+section Definition
+
+variable {𝕜 X Y E F : Type*} [NormedField 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [PartialOrder E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [PartialOrder F]
+  {mX : X → E} {mY : Y → F} {S S' : Set (X →L[𝕜] Y)}
+
+/-- The least constant in the simultaneous lattice square function estimates for a family of
+operators, for absolute values `mX : X → E` on the input space and `mY : Y → F` on the output space.
+Take `abs` for real Banach lattices and `TauCeti.LatticeComplexification.modulus` for complex ones.
+Tuples may be empty and may repeat operators. -/
+def latticeSquareBound (mX : X → E) (mY : Y → F) (S : Set (X →L[𝕜] Y)) : ℝ≥0∞ :=
+  squareBound (fun {_} x ↦ latticePowerENorm 2 fun i ↦ mX (x i))
+    (fun {_} y ↦ latticePowerENorm 2 fun i ↦ mY (y i)) S
+
+/-- The supremum formula for the lattice square bound. -/
+theorem latticeSquareBound_def : latticeSquareBound mX mY S =
+    ⨆ (k : ℕ) (T : Fin k → X →L[𝕜] Y) (_ : ∀ i, T i ∈ S) (x : Fin k → X),
+      latticePowerENorm 2 (fun i ↦ mY (T i (x i))) / latticePowerENorm 2 fun i ↦ mX (x i) := by
+  rw [latticeSquareBound, squareBound_def]
+
+/-- A constant passing every finite test bounds the lattice square bound. -/
+theorem latticeSquareBound_le_of_forall {C : ℝ≥0∞}
+    (h : ∀ (k : ℕ) (T : Fin k → X →L[𝕜] Y), (∀ i, T i ∈ S) → ∀ x : Fin k → X,
+      latticePowerENorm 2 (fun i ↦ mY (T i (x i))) ≤ C * latticePowerENorm 2 fun i ↦ mX (x i)) :
+    latticeSquareBound mX mY S ≤ C :=
+  squareBound_le_of_forall h
+
+/-- The lattice square bound passes every finite test in which a vanishing input square function
+forces a vanishing output square function. The bound may be infinite. -/
+theorem latticePowerENorm_le_latticeSquareBound_mul {k : ℕ} {T : Fin k → X →L[𝕜] Y}
+    (hT : ∀ i, T i ∈ S) (x : Fin k → X)
+    (hzero : latticePowerENorm 2 (fun i ↦ mX (x i)) = 0 →
+      latticePowerENorm 2 (fun i ↦ mY (T i (x i))) = 0) :
+    latticePowerENorm 2 (fun i ↦ mY (T i (x i))) ≤
+      latticeSquareBound mX mY S * latticePowerENorm 2 fun i ↦ mX (x i) :=
+  le_squareBound_mul (QX := fun {_} x ↦ latticePowerENorm 2 fun i ↦ mX (x i))
+    (QY := fun {_} y ↦ latticePowerENorm 2 fun i ↦ mY (y i)) hT x (latticePowerENorm_ne_top _) hzero
+
+/-- Enlarging the operator family increases the lattice square bound. -/
+@[gcongr]
+theorem latticeSquareBound_mono (h : S ⊆ S') :
+    latticeSquareBound mX mY S ≤ latticeSquareBound mX mY S' :=
+  squareBound_mono h
+
+/-- The empty family has lattice square bound zero. -/
+@[simp]
+theorem latticeSquareBound_empty :
+    latticeSquareBound mX mY (∅ : Set (X →L[𝕜] Y)) = 0 :=
+  squareBound_empty <| by
+    rw [show (fun i ↦ mY ((![] : Fin 0 → Y) i)) = 0 from Subsingleton.elim _ _,
+      latticePowerENorm_zero]
+
+end Definition
+
+variable {E F : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [HasSolidNorm E]
+  [NormedSpace ℝ E] [IsOrderedModule ℝ E] [CompleteSpace E] [NormedAddCommGroup F] [Lattice F]
+  [IsOrderedAddMonoid F] [HasSolidNorm F] [NormedSpace ℝ F] [IsOrderedModule ℝ F] [CompleteSpace F]
+  {q q' : ℝ} {p s : ℝ≥0∞}
+
+section Real
+
+variable {μ ν : Measure ℝ} [IsProbabilityMeasure ν] {S : Set (E →L[ℝ] F)}
+
+private theorem latticePowerENorm_abs_eq_zero {n : ℕ} {x : Fin n → E}
+    (h : latticePowerENorm 2 (fun i ↦ |x i|) = 0) : x = 0 := by
+  simpa only [latticePowerENorm_abs, latticePowerENorm_eq_zero_iff] using h
+
+section Cotype
+
+variable [IsProbabilityMeasure μ]
+
+/-- **Square bounds from sign bounds in real Banach lattices.** Let the input lattice have cotype
+`q`, for some probability law on `[-1, 1]` and `1 ≤ q < ∞`. Then the lattice square bound of a
+family is at most `5 √q * bestSignConstant 2 1` times the cotype constant times its bound for real
+signs with output moment `s ≥ 1` and input moment `p ≤ 2q`. The output lattice need not have finite
+cotype. -/
+theorem latticeSquareBound_abs_le_mul_cot_mul_familyBound (hν : ν.IsUnitLaw)
+    (hμ : ∀ᵐ z ∂μ, ‖z‖ ≤ 1) (hq : 1 ≤ q) (hs : 1 ≤ s) (hpq : p ≤ .ofReal (2 * q)) :
+    latticeSquareBound (abs : E → E) (abs : F → F) S ≤
+      ENNReal.ofReal (5 * √q) * bestSignConstant 2 1 * cot E μ (.ofReal q) (.ofReal q) *
+        familyBound ν s p S := by
+  have hp : ENNReal.ofReal (2 * q) ≠ 0 := (ENNReal.ofReal_pos.2 (by linarith)).ne'
+  grw [← familyBound_mono_exponent hs hpq]
+  refine (squareBound_le_mul_familyBound_mul (q := 1) (a := bestSignConstant 2 1)
+    (b := ENNReal.ofReal (5 * √q) * cot E μ (.ofReal q) (.ofReal q)) (hν.memLp_id _) hp
+    (fun x ↦ ?_) fun y ↦ ?_).trans_eq (by ring) <;> rw [latticePowerENorm_abs]
+  · exact lawNorm_le_five_mul_sqrt_mul_cot_mul_latticePowerENorm_two hν hμ hq le_rfl x
+  · exact latticePowerENorm_two_le_bestSignConstant_mul_lawNorm_one hν y
+
+/-- **Sign bounds from square bounds in real Banach lattices.** Let the output lattice have cotype
+`q`, for some probability law on `[-1, 1]` and `1 ≤ q < ∞`. Then the bound of a family for real
+signs with output moment `s ≤ 2q` and input moment `p ≥ 1` is at most `5 √q * bestSignConstant 2 1`
+times the cotype constant times its lattice square bound. The input lattice need not have finite
+cotype. -/
+theorem familyBound_le_mul_cot_mul_latticeSquareBound_abs (hν : ν.IsUnitLaw)
+    (hμ : ∀ᵐ z ∂μ, ‖z‖ ≤ 1) (hq : 1 ≤ q) (hsq : s ≤ .ofReal (2 * q)) (hp : 1 ≤ p) :
+    familyBound ν s p S ≤
+      ENNReal.ofReal (5 * √q) * bestSignConstant 2 1 * cot F μ (.ofReal q) (.ofReal q) *
+        latticeSquareBound (abs : E → E) (abs : F → F) S := by
+  grw [familyBound_mono_exponent hsq hp]
+  refine (familyBound_le_mul_squareBound_mul
+    (QX := fun {_} x ↦ latticePowerENorm 2 fun i ↦ |x i|)
+    (QY := fun {_} y ↦ latticePowerENorm 2 fun i ↦ |y i|)
+    (a := ENNReal.ofReal (5 * √q) * cot F μ (.ofReal q) (.ofReal q)) (b := bestSignConstant 2 1)
+    latticePowerENorm_abs_eq_zero (fun x ↦ ?_) fun y ↦ ?_).trans_eq
+      (by rw [latticeSquareBound]; ring) <;> rw [latticePowerENorm_abs]
+  · exact latticePowerENorm_two_le_bestSignConstant_mul_lawNorm_one hν x
+  · exact lawNorm_le_five_mul_sqrt_mul_cot_mul_latticePowerENorm_two hν hμ hq le_rfl y
+
+/-- **Square boundedness and random boundedness in real Banach lattices of finite cotype.** If the
+input lattice has finite cotype `q` and the output lattice finite cotype `q'`, with
+`1 ≤ q, q' < ∞` and some probability law on `[-1, 1]`, then the lattice square bound of a family is
+finite if and only if its bound for real signs is finite, and likewise for standard real Gaussian
+coefficients. The output and input moments of the random sums are arbitrary in `(0, ∞)`. -/
+theorem latticeSquareBound_abs_lt_top_iff_familyBound_lt_top
+    (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) (hμ : ∀ᵐ z ∂μ, ‖z‖ ≤ 1) (hq : 1 ≤ q)
+    (hq' : 1 ≤ q') (hE : cot E μ (.ofReal q) (.ofReal q) ≠ ∞)
+    (hF : cot F μ (.ofReal q') (.ofReal q') ≠ ∞) (hs : s ≠ 0) (hs' : s ≠ ∞) (hp : p ≠ 0)
+    (hp' : p ≠ ∞) :
+    latticeSquareBound (abs : E → E) (abs : F → F) S < ∞ ↔ familyBound ν s p S < ∞ := by
+  obtain ⟨a, ha⟩ := exists_latticePowerENorm_two_le_mul_lawNorm (E := F) hν hs
+  obtain ⟨b, hb⟩ := exists_lawNorm_le_mul_latticePowerENorm_two (E := E) hν hμ hq hE hp'
+  obtain ⟨c, hc⟩ := exists_lawNorm_le_mul_latticePowerENorm_two (E := F) hν hμ hq' hF hs'
+  obtain ⟨d, hd⟩ := exists_latticePowerENorm_two_le_mul_lawNorm (E := E) hν hp
+  refine squareBound_lt_top_iff_familyBound_lt_top (a := a) (b := b) (c := c) (d := d)
+    (hν.elim (·.memLp_id p) (·.memLp_id hp')) hp latticePowerENorm_abs_eq_zero
+    (fun x ↦ ?_) (fun y ↦ ?_) (fun x ↦ ?_) (fun y ↦ ?_) <;> rw [latticePowerENorm_abs]
+  exacts [hb _ x, ha _ y, hd _ x, hc _ y]
+
+end Cotype
+
+/-- For operators on the real line, the lattice square bound equals the random bound at second
+moments, for every centred coefficient law of second absolute moment one. -/
+theorem latticeSquareBound_abs_eq_familyBound_two (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
+    (S : Set (ℝ →L[ℝ] ℝ)) :
+    latticeSquareBound (abs : ℝ → ℝ) (abs : ℝ → ℝ) S = familyBound ν 2 2 S := by
+  have h {n : ℕ} (x : Fin n → ℝ) : latticePowerENorm 2 (fun i ↦ |x i|) = lawNorm ν 2 x := by
+    rw [latticePowerENorm_abs, latticePowerENorm_eq_ofReal_norm_toLp one_le_two,
+      lawNorm_two_eq_ofReal_sqrt h0 h2, PiLp.norm_eq_of_L2]
+  rw [latticeSquareBound_def, familyBound_def]
+  simp only [h]
+
+end Real
+
+section Complex
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
+  [NormedSpace ℂ W] (L : LatticeComplexification E V) (M : LatticeComplexification F W)
+  {μ ν : Measure ℂ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {S : Set (V →L[ℂ] W)}
+
+/-- **Square bounds from phase bounds in complex Banach lattices.** Let the input lattice have
+cotype `q`, for some probability law on the closed unit disc and `1 ≤ q < ∞`. Then the lattice
+square bound of a family is at most `5 √q * bestSignConstant 2 1` times the cotype constant times
+its bound for uniform phases with output moment `s ≥ 1` and input moment `p ≤ 2q`. The constants
+are those of the real case, and the output lattice need not have finite cotype. -/
+theorem latticeSquareBound_modulus_le_mul_cot_mul_familyBound (hν : ν.IsUnitLaw)
+    (hμ : ∀ᵐ z ∂μ, ‖z‖ ≤ 1) (hq : 1 ≤ q) (hs : 1 ≤ s) (hpq : p ≤ .ofReal (2 * q)) :
+    latticeSquareBound L.modulus M.modulus S ≤
+      ENNReal.ofReal (5 * √q) * bestSignConstant 2 1 * cot V μ (.ofReal q) (.ofReal q) *
+        familyBound ν s p S := by
+  have hp : ENNReal.ofReal (2 * q) ≠ 0 := (ENNReal.ofReal_pos.2 (by linarith)).ne'
+  grw [← familyBound_mono_exponent hs hpq]
+  refine (squareBound_le_mul_familyBound_mul (q := 1) (a := bestSignConstant 2 1)
+    (b := ENNReal.ofReal (5 * √q) * cot V μ (.ofReal q) (.ofReal q)) (hν.memLp_id _) hp
+    (L.lawNorm_le_five_mul_sqrt_mul_cot_mul_latticePowerENorm_two_modulus hν hμ hq le_rfl)
+    (M.latticePowerENorm_two_modulus_le_bestSignConstant_mul_lawNorm_one hν)).trans_eq (by ring)
+
+/-- **Phase bounds from square bounds in complex Banach lattices.** Let the output lattice have
+cotype `q`, for some probability law on the closed unit disc and `1 ≤ q < ∞`. Then the bound of a
+family for uniform phases with output moment `s ≤ 2q` and input moment `p ≥ 1` is at most
+`5 √q * bestSignConstant 2 1` times the cotype constant times its lattice square bound. The
+constants are those of the real case, and the input lattice need not have finite cotype. -/
+theorem familyBound_le_mul_cot_mul_latticeSquareBound_modulus (hν : ν.IsUnitLaw)
+    (hμ : ∀ᵐ z ∂μ, ‖z‖ ≤ 1) (hq : 1 ≤ q) (hsq : s ≤ .ofReal (2 * q)) (hp : 1 ≤ p) :
+    familyBound ν s p S ≤
+      ENNReal.ofReal (5 * √q) * bestSignConstant 2 1 * cot W μ (.ofReal q) (.ofReal q) *
+        latticeSquareBound L.modulus M.modulus S := by
+  grw [familyBound_mono_exponent hsq hp]
+  exact (familyBound_le_mul_squareBound_mul
+    (QX := fun {_} x ↦ latticePowerENorm 2 fun i ↦ L.modulus (x i))
+    (QY := fun {_} y ↦ latticePowerENorm 2 fun i ↦ M.modulus (y i))
+    (a := ENNReal.ofReal (5 * √q) * cot W μ (.ofReal q) (.ofReal q)) (b := bestSignConstant 2 1)
+    L.latticePowerENorm_modulus_eq_zero_iff.1
+    (L.latticePowerENorm_two_modulus_le_bestSignConstant_mul_lawNorm_one hν)
+    (M.lawNorm_le_five_mul_sqrt_mul_cot_mul_latticePowerENorm_two_modulus hν hμ hq
+      le_rfl)).trans_eq (by rw [latticeSquareBound]; ring)
+
+/-- **Square boundedness and random boundedness in complex Banach lattices of finite cotype.** If
+the input lattice has finite cotype `q` and the output lattice finite cotype `q'`, with
+`1 ≤ q, q' < ∞` and some probability law on the closed unit disc, then the lattice square bound of a
+family is finite if and only if its bound for uniform phases is finite, and likewise for standard
+complex Gaussian coefficients. The output and input moments of the random sums are arbitrary in
+`(0, ∞)`. -/
+theorem latticeSquareBound_modulus_lt_top_iff_familyBound_lt_top
+    (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) (hμ : ∀ᵐ z ∂μ, ‖z‖ ≤ 1) (hq : 1 ≤ q)
+    (hq' : 1 ≤ q') (hV : cot V μ (.ofReal q) (.ofReal q) ≠ ∞)
+    (hW : cot W μ (.ofReal q') (.ofReal q') ≠ ∞) (hs : s ≠ 0) (hs' : s ≠ ∞) (hp : p ≠ 0)
+    (hp' : p ≠ ∞) :
+    latticeSquareBound L.modulus M.modulus S < ∞ ↔ familyBound ν s p S < ∞ := by
+  obtain ⟨a, ha⟩ := M.exists_latticePowerENorm_two_modulus_le_mul_lawNorm hν hs
+  obtain ⟨b, hb⟩ := L.exists_lawNorm_le_mul_latticePowerENorm_two_modulus hν hμ hq hV hp'
+  obtain ⟨c, hc⟩ := M.exists_lawNorm_le_mul_latticePowerENorm_two_modulus hν hμ hq' hW hs'
+  obtain ⟨d, hd⟩ := L.exists_latticePowerENorm_two_modulus_le_mul_lawNorm hν hp
+  exact squareBound_lt_top_iff_familyBound_lt_top (a := a) (b := b) (c := c) (d := d)
+    (hν.elim (·.memLp_id p) (·.memLp_id hp')) hp L.latticePowerENorm_modulus_eq_zero_iff.1
+    (fun x ↦ hb _ x) (fun y ↦ ha _ y) (fun x ↦ hd _ x) (fun y ↦ hc _ y)
+
+end Complex
+
+end TauCeti.RBounded

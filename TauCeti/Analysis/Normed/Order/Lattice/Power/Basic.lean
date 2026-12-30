@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Order.Lattice
 public import Mathlib.Topology.ContinuousMap.Lattice
 public import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Topology.ContinuousMap.Algebra
+import TauCeti.Algebra.Order.BigOperators.Group.Abs
 import TauCeti.Algebra.Order.Module.Lattice
 import TauCeti.Basic.Real.ConjExponents
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
@@ -33,6 +34,10 @@ unit ball of `ℓ^q`. In `ℝ`, or pointwise in a space of functions, this least
   lattice `ℓᵖ` sum, for every exponent `p`. Finite nets in the compact coefficient ball give finite
   suprema that differ by at most the mesh times `∑ i, |xᵢ|`, and these converge.
 * `TauCeti.LatticePower.le_add`: Minkowski's inequality in the order of the lattice.
+* `TauCeti.latticePower_abs_iff`: the lattice `ℓᵖ` sum depends only on the absolute values `|xᵢ|`,
+  and it is monotone in them (`TauCeti.LatticePower.le_of_forall_abs_le`).
+* `TauCeti.latticePower_norm_toLp`: for `1 ≤ p` the lattice `ℓᵖ` sum of real numbers is their
+  `ℓᵖ` norm.
 * `TauCeti.continuousMap_latticePower`: for `1 ≤ p`, a linear lattice homomorphism `J` from
   `C(S, ℝ)` sends the pointwise `ℓᵖ` norm `t ↦ ‖(fᵢ t)ᵢ‖ₚ` to the lattice `ℓᵖ` sum of the images
   `J fᵢ`.
@@ -121,6 +126,82 @@ theorem latticePower_neg_iff [AddCommGroup E] [Module ℝ E] [PartialOrder E] {p
       ∀ b : ι → ℝ, ‖WithLp.toLp p.conjExponent b‖ ≤ 1 → ∑ i, b i • x i ≤ u :=
     (Equiv.neg _).forall_congr fun {b} ↦ by simp
   simp only [latticePower_iff, h]
+
+section Abs
+
+variable [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [Module ℝ E] [PosSMulMono ℝ E]
+  {p : ℝ≥0∞} {x x' : ι → E} {y y' : E}
+
+/-- A combination of vectors is at most the combination of their absolute values with the absolute
+values of the coefficients. -/
+private theorem sum_smul_le_sum_abs_smul_abs (b : ι → ℝ) (x : ι → E) :
+    ∑ i, b i • x i ≤ ∑ i, |b i| • |x i| :=
+  Finset.sum_le_sum fun _ _ ↦ (le_abs_self _).trans_eq (TauCeti.abs_smul _ _)
+
+/-- Taking absolute values does not change the lattice `ℓᵖ` sum of a finite family. -/
+@[simp]
+theorem latticePower_abs_iff : LatticePower p (fun i ↦ |x i|) y ↔ LatticePower p x y := by
+  have h (u : E) : (∀ b : ι → ℝ, ‖WithLp.toLp p.conjExponent b‖ ≤ 1 → ∑ i, b i • |x i| ≤ u) ↔
+      ∀ b : ι → ℝ, ‖WithLp.toLp p.conjExponent b‖ ≤ 1 → ∑ i, b i • x i ≤ u := by
+    refine ⟨fun hu b hb ↦ (sum_smul_le_sum_abs_smul_abs b x).trans (hu _ ?_), fun hu b hb ↦ ?_⟩
+    · rwa [PiLp.norm_eq_of_forall_norm_eq (y := WithLp.toLp p.conjExponent b) fun i ↦ by simp]
+    · -- The sum of the `|b i • x i|` is a supremum of combinations with changed signs.
+      refine (sum_smul_le_sum_abs_smul_abs b _).trans ?_
+      simp only [abs_abs, ← TauCeti.abs_smul]
+      refine Finset.sum_abs_le_iff_forall_sum_units_smul_le.2 fun ε ↦ ?_
+      have hε : ‖WithLp.toLp p.conjExponent fun i ↦ ε i • b i‖ ≤ 1 := by
+        rwa [PiLp.norm_eq_of_forall_norm_eq (y := WithLp.toLp p.conjExponent b) fun i ↦ by
+          rcases Int.units_eq_one_or (ε i) with hi | hi <;> simp [hi]]
+      simpa only [smul_assoc] using hu _ hε
+  simp only [latticePower_iff, h]
+
+/-- The lattice `ℓᵖ` sum is monotone in the absolute values of the vectors. -/
+theorem LatticePower.le_of_forall_abs_le (h : LatticePower p x y) (h' : LatticePower p x' y')
+    (hx : ∀ i, |x i| ≤ |x' i|) : y ≤ y' :=
+  h.le_of_forall_sum_smul_le fun b hb ↦ by
+    calc ∑ i, b i • x i ≤ ∑ i, |b i| • |x i| := sum_smul_le_sum_abs_smul_abs b x
+      _ ≤ ∑ i, |b i| • |x' i| :=
+        Finset.sum_le_sum fun i _ ↦ smul_le_smul_of_nonneg_left (hx i) (abs_nonneg _)
+      _ ≤ y' := (latticePower_abs_iff.2 h').sum_smul_le <| by
+        rwa [PiLp.norm_eq_of_forall_norm_eq (y := WithLp.toLp p.conjExponent b) fun i ↦ by simp]
+
+/-- Scaling a finite family by a real number scales its lattice `ℓᵖ` sum by the absolute value. -/
+theorem LatticePower.const_smul (h : LatticePower p x y) (c : ℝ) :
+    LatticePower p (c • x) (|c| • y) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · exact latticePower_iff.2 ⟨fun b _ ↦ by simp, fun u hu ↦ by simpa using hu 0 (by simp)⟩
+  have hc' : 0 < |c| := abs_pos.2 hc
+  have habs : (fun i ↦ |(c • x) i|) = fun i ↦ |(|c| • x) i| := by
+    ext i
+    simp [TauCeti.abs_smul]
+  rw [← latticePower_abs_iff, habs, latticePower_abs_iff]
+  have hsum (b : ι → ℝ) : ∑ i, b i • (|c| • x) i = |c| • ∑ i, b i • x i := by
+    simp only [Pi.smul_apply, smul_comm _ |c|, Finset.smul_sum]
+  refine latticePower_iff.2 ⟨fun b hb ↦ ?_, fun u hu ↦ ?_⟩
+  · rw [hsum]
+    exact smul_le_smul_of_nonneg_left (h.sum_smul_le hb) hc'.le
+  · have hy : y ≤ |c|⁻¹ • u := h.le_of_forall_sum_smul_le fun b hb ↦ by
+      have hb' := smul_le_smul_of_nonneg_left (hu b hb) (inv_nonneg.2 hc'.le)
+      rwa [hsum, inv_smul_smul₀ hc'.ne'] at hb'
+    simpa only [smul_inv_smul₀ hc'.ne'] using smul_le_smul_of_nonneg_left hy hc'.le
+
+end Abs
+
+/-- For `1 ≤ p`, the lattice `ℓᵖ` sum of finitely many real numbers is their `ℓᵖ` norm. -/
+theorem latticePower_norm_toLp {p : ℝ≥0∞} (hp : 1 ≤ p) (x : ι → ℝ) :
+    LatticePower p x ‖WithLp.toLp p x‖ := by
+  have : Fact (1 ≤ p) := ⟨hp⟩
+  refine latticePower_iff.2 ⟨fun b hb ↦ ?_, fun u hu ↦ ?_⟩
+  · have h := PiLp.norm_sum_mul_le (WithLp.toLp p x) (WithLp.toLp p.conjExponent b)
+    simp only [Real.norm_eq_abs] at h
+    calc ∑ i, b i * x i ≤ |∑ i, x i * b i| := by
+          simp_rw [mul_comm (b _)]
+          exact le_abs_self _
+      _ ≤ _ := h.trans (mul_le_of_le_one_right (norm_nonneg _) hb)
+  · obtain ⟨y, hy, hyx⟩ := PiLp.exists_sum_mul_eq_norm (q := p.conjExponent) (WithLp.toLp p x)
+    simp only [RCLike.ofReal_real_eq_id, id] at hyx
+    rw [← hyx]
+    simpa only [smul_eq_mul, mul_comm (y _)] using hu (WithLp.ofLp y) (by simpa using hy)
 
 /-- The absolute value of each coordinate is at most the lattice `ℓᵖ` sum. In particular, the
 coordinates belong to its principal order ideal. -/

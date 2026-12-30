@@ -322,7 +322,7 @@ theorem typeAt_le_mul_of_momentBound (hK : MomentBound ν E t s K) :
     typeAt E ν p t n ≤ K * typeAt E ν p s n := by
   apply typeAt_le_mul_of_lawNorm_le
   intro x
-  simpa only [lawNorm_def] using momentBound_iff.mp hK n x
+  exact momentBound_iff_forall_lawNorm_le.1 hK n x
 
 /-- A positive admissible moment multiplier transports a fixed-length cotype constant
 in the reverse direction, without changing the sequence exponent. -/
@@ -330,7 +330,7 @@ theorem cotypeAt_le_mul_of_momentBound (hK₀ : K ≠ 0) (hK : MomentBound ν E 
     cotypeAt E ν q s n ≤ K * cotypeAt E ν q t n := by
   apply cotypeAt_le_mul_of_lawNorm_le (by exact_mod_cast hK₀) ENNReal.coe_ne_top
   intro x
-  simpa only [lawNorm_def] using momentBound_iff.mp hK n x
+  exact momentBound_iff_forall_lawNorm_le.1 hK n x
 
 /-- An admissible moment multiplier transports the uniform type constant with the
 same multiplier, at arbitrary extended random moments. -/
@@ -338,7 +338,7 @@ theorem tau_le_mul_of_momentBound (hK : MomentBound ν E t s K) :
     tau E ν p t ≤ K * tau E ν p s := by
   apply tau_le_mul_of_lawNorm_le
   intro n x
-  simpa only [lawNorm_def] using momentBound_iff.mp hK n x
+  exact momentBound_iff_forall_lawNorm_le.1 hK n x
 
 /-- A positive admissible moment multiplier transports the uniform cotype constant
 in the reverse direction, at arbitrary extended random moments. -/
@@ -346,7 +346,7 @@ theorem cot_le_mul_of_momentBound (hK₀ : K ≠ 0) (hK : MomentBound ν E t s K
     cot E ν q s ≤ K * cot E ν q t := by
   apply cot_le_mul_of_lawNorm_le (by exact_mod_cast hK₀) ENNReal.coe_ne_top
   intro n x
-  simpa only [lawNorm_def] using momentBound_iff.mp hK n x
+  exact momentBound_iff_forall_lawNorm_le.1 hK n x
 
 end MomentBound
 

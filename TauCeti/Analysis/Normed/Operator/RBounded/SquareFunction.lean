@@ -10,6 +10,7 @@ public import TauCeti.Probability.RandomSums.SquareFunction.MomentBound
 public import TauCeti.Probability.RandomSums.SquareFunction.Lp
 import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 import TauCeti.Probability.RandomSums.MomentBound.Complex
+import TauCeti.Probability.RandomSums.MomentBound.SecondMoment
 
 /-!
 # Square bounds and families between Lᵖ spaces
@@ -19,6 +20,11 @@ to lattice square norms. Its specialization `squareFunctionBound` for operators 
 `Lᵖ(μ; H)` to `L^q(ν; K)` is the optimal constant in the simultaneous square function inequality.
 Finite tests allow repeated operators, just as the random tests defining
 `TauCeti.RBounded.familyBound` do.
+
+One-sided comparisons of the two functionals with random norms pass to the bounds of a family:
+`squareBound_le_mul_familyBound_mul` and `familyBound_le_mul_squareBound_mul` bound the square bound
+and the family bound by each other. Each direction uses one comparison on the input tuples and one
+on the output tuples.
 
 For inner product spaces at finite spatial exponents at least one, moment comparisons give both
 inequalities between the square bound and the family bound with output random moment `q` and
@@ -119,6 +125,96 @@ theorem squareBound_empty (hzero : QY (![] : Fin 0 → Y) = 0) :
 
 end TupleBounds
 
+section Transfer
+
+variable {𝕜 X Y : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜]
+  [NormedAddCommGroup X] [NormedAddCommGroup Y] [NormedSpace 𝕜 X] [NormedSpace 𝕜 Y]
+  {QX : ∀ {k : ℕ}, (Fin k → X) → ℝ≥0∞} {QY : ∀ {k : ℕ}, (Fin k → Y) → ℝ≥0∞}
+  {S : Set (X →L[𝕜] Y)} {ν : Measure 𝕜} {p q : ℝ≥0∞}
+
+/-- **Square bounds from random bounds.** Suppose that the random norm of order `p ≠ 0` is at most
+`b` times the input functional and that the output functional is at most `a` times the random norm
+of order `q`. Then the square bound is at most `a` times the family bound with output moment `q` and
+input moment `p`, times `b`. The probability law must have a finite scalar moment of order `p`. The
+factors `a` and `b` may be infinite. -/
+theorem squareBound_le_mul_familyBound_mul [IsProbabilityMeasure ν] (hν : MemLp id p ν)
+    (hp : p ≠ 0) {a b : ℝ≥0∞} (hX : ∀ {k : ℕ} (x : Fin k → X), lawNorm ν p x ≤ b * QX x)
+    (hY : ∀ {k : ℕ} (y : Fin k → Y), QY y ≤ a * lawNorm ν q y) :
+    squareBound QX QY S ≤ a * familyBound ν q p S * b := by
+  rw [squareBound_def]
+  refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
+  have hzero (h : a * lawNorm ν q (fun i ↦ T i (x i)) = 0) :
+      QY (fun i ↦ T i (x i)) / QX x ≤ a * familyBound ν q p S * b := by
+    rw [nonpos_iff_eq_zero.1 ((hY _).trans_eq h), ENNReal.zero_div]
+    exact zero_le
+  rcases eq_or_ne a 0 with rfl | ha
+  · exact hzero (zero_mul _)
+  by_cases h0 : eLpNorm id p ν = 0
+  · -- The law is a point mass at zero, so every random sum vanishes.
+    have hm : max q p ≠ 0 := ((pos_iff_ne_zero.2 hp).trans_le (le_max_right q p)).ne'
+    have hz : eLpNorm id (max q p) ν = 0 :=
+      eLpNorm_eq_zero_of_ae_zero ((eLpNorm_eq_zero_iff hp).1 h0)
+    have hT0 : lawNorm ν q (fun i ↦ T i (x i)) = 0 := nonpos_iff_eq_zero.1 <|
+      (lawNorm_mono_exponent (le_max_left q p) _).trans_eq
+        (lawNorm_eq_zero_of_eLpNorm_eq_zero hm hz _)
+    exact hzero (by rw [hT0, mul_zero])
+  rcases eq_or_ne b 0 with rfl | hb
+  · -- A vanishing input factor forces the input space to be zero.
+    have hx (v : X) : v = 0 := by
+      have hv := hX fun _ : Fin 1 ↦ v
+      rw [hν.aestronglyMeasurable.lawNorm_of_subsingleton 0, zero_mul] at hv
+      exact eNorm_eq_zero.1 ((mul_eq_zero.1 (nonpos_iff_eq_zero.1 hv)).resolve_left h0)
+    refine hzero ?_
+    rw [show (fun i ↦ T i (x i)) = 0 from funext fun i ↦ by simp [hx (x i)], lawNorm_zero, mul_zero]
+  rcases eq_or_ne (familyBound ν q p S) ∞ with hS | hS
+  · simp [hS, ha, hb]
+  refine ENNReal.div_le_of_le_mul ((hY _).trans ?_)
+  calc a * lawNorm ν q (fun i ↦ T i (x i))
+      ≤ a * (familyBound ν q p S * (b * QX x)) := by
+        gcongr
+        exact (lawNorm_le_familyBound_mul hS hT (hν.lawNorm_ne_top x)).trans (by gcongr; exact hX x)
+    _ = a * familyBound ν q p S * b * QX x := by ring
+
+/-- **Random bounds from square bounds.** Suppose that the input functional is at most `b` times the
+random norm of order `p`, for a finite factor `b`, and that the random norm of order `q` is at most
+`a` times the output functional. Then the family bound with output moment `q` and input moment `p`
+is at most `a` times the square bound, times `b`. The input functional must vanish only at zero
+tuples. The coefficient law is arbitrary, and the factor `a` may be infinite. -/
+theorem familyBound_le_mul_squareBound_mul (hQX : ∀ {k : ℕ} {x : Fin k → X}, QX x = 0 → x = 0)
+    {a : ℝ≥0∞} {b : ℝ≥0} (hX : ∀ {k : ℕ} (x : Fin k → X), QX x ≤ b * lawNorm ν p x)
+    (hY : ∀ {k : ℕ} (y : Fin k → Y), lawNorm ν q y ≤ a * QY y) :
+    familyBound ν q p S ≤ a * squareBound QX QY S * b := by
+  refine familyBound_le_of_forall_of_ne_top fun k T hT x hx ↦ ?_
+  by_cases hx0 : QX x = 0
+  · obtain rfl := hQX hx0
+    rw [show (fun i ↦ T i ((0 : Fin k → X) i)) = 0 from funext fun i ↦ map_zero (T i), lawNorm_zero]
+    exact zero_le
+  have hfinite : QX x ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top hx) (hX x)
+  calc lawNorm ν q (fun i ↦ T i (x i))
+      ≤ a * (squareBound QX QY S * (b * lawNorm ν p x)) := by
+        refine (hY _).trans ?_
+        gcongr
+        exact (le_squareBound_mul (QX := QX) (QY := QY) hT x hfinite
+          fun h ↦ absurd h hx0).trans (by gcongr; exact hX x)
+    _ = a * squareBound QX QY S * b * lawNorm ν p x := by ring
+
+/-- If the input and output functionals are comparable, up to finite constants, with the random
+norms of orders `p ≠ 0` and `q`, then the square bound is finite exactly when the family bound with
+output moment `q` and input moment `p` is. The probability law must have a finite scalar moment of
+order `p`, and the input functional must vanish only at zero tuples. -/
+theorem squareBound_lt_top_iff_familyBound_lt_top [IsProbabilityMeasure ν] (hν : MemLp id p ν)
+    (hp : p ≠ 0) (hQX : ∀ {k : ℕ} {x : Fin k → X}, QX x = 0 → x = 0) {a b c d : ℝ≥0}
+    (hX : ∀ {k : ℕ} (x : Fin k → X), lawNorm ν p x ≤ b * QX x)
+    (hY : ∀ {k : ℕ} (y : Fin k → Y), QY y ≤ a * lawNorm ν q y)
+    (hX' : ∀ {k : ℕ} (x : Fin k → X), QX x ≤ d * lawNorm ν p x)
+    (hY' : ∀ {k : ℕ} (y : Fin k → Y), lawNorm ν q y ≤ c * QY y) :
+    squareBound QX QY S < ∞ ↔ familyBound ν q p S < ∞ :=
+  ⟨fun h ↦ (familyBound_le_mul_squareBound_mul hQX hX' hY').trans_lt (by finiteness),
+    fun h ↦ (squareBound_le_mul_familyBound_mul hν hp hX hY).trans_lt (by finiteness)⟩
+
+end Transfer
+
 variable {𝕜 A B H K : Type*} [RCLike 𝕜] [MeasurableSpace A] [MeasurableSpace B]
   [NormedAddCommGroup H] [NormedAddCommGroup K]
   {μ : Measure A} {ν : Measure B} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
@@ -212,49 +308,17 @@ theorem squareFunctionBound_le_mul_familyBound_mul (h0 : ∫ z, z ∂ρ = 0)
     (h2 : ∫ z, ‖z‖ ^ 2 ∂ρ = 1) (hp : p ≠ ∞) (hq : q ≠ ∞)
     {a b : ℝ≥0} (ha : MomentBound ρ K 2 q a) (hb : MomentBound ρ H p 2 b) :
     squareFunctionBound μ ν p q S ≤ a * familyBound ρ q p S * b := by
-  have htriv (h : ∀ (T : Lp H p μ →L[𝕜] Lp K q ν) (x : Lp H p μ), T x = 0) :
-      squareFunctionBound μ ν p q S ≤ a * familyBound ρ q p S * b := by
-    refine (squareFunctionBound_le_of_forall fun k T _ x ↦ ?_).trans zero_le
-    rw [(squareFunctionNorm_eq_zero_iff (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne' _).2
-      (funext fun i ↦ h (T i) (x i))]
-    exact bot_le
   rcases subsingleton_or_nontrivial H with hH | hH
-  · exact htriv fun T x ↦ by
-      rw [Lp.eq_zero_iff_ae_eq_zero.2 (.of_forall fun _ ↦ Subsingleton.elim (x _) _), map_zero]
-  rcases subsingleton_or_nontrivial K with hK | hK
-  · exact htriv fun T x ↦ Lp.eq_zero_iff_ae_eq_zero.2 (.of_forall fun _ ↦ Subsingleton.elim _ _)
-  have hL2 : MemLp id 2 ρ :=
-    (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2
-      (Integrable.of_integral_ne_zero (h2.trans_ne one_ne_zero))
-  have hmem : MemLp id p ρ := (memLp_iff_eLpNorm_of_pos
-    (zero_lt_one.trans_le (Fact.out : 1 ≤ p))).2 (hb.eLpNorm_id_le.trans_lt
-      (ENNReal.mul_lt_top ENNReal.coe_lt_top hL2.eLpNorm_lt_top))
-  have hnonzero {r : ℝ≥0∞} (hr : r ≠ 0) : eLpNorm id r ρ ≠ 0 := by
-    intro hz
-    have hz2 : ∫ z, ‖z‖ ^ 2 ∂ρ = 0 := integral_eq_zero_of_ae (f := fun z : 𝕜 ↦ ‖z‖ ^ 2)
-      (((eLpNorm_eq_zero_iff hr).1 hz).mono fun z hz ↦ by simp [show z = 0 from hz])
-    exact one_ne_zero (h2.symm.trans hz2)
-  rcases eq_or_ne (familyBound ρ q p S) ∞ with hS | hS
-  · have ha0 : a ≠ 0 := by
-      rintro rfl
-      exact hnonzero two_ne_zero (by simpa using ha.eLpNorm_id_le)
-    have hb0 : b ≠ 0 := by
-      rintro rfl
-      exact hnonzero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' (by simpa using hb.eLpNorm_id_le)
-    simp [hS, ha0, hb0]
-  refine squareFunctionBound_le_of_forall fun k T hT x ↦ ?_
-  have hout := squareFunctionNorm_le_mul_lawNorm (p := q) hq h0 h2
-    (by simpa only [min_self] using ha) (fun i ↦ T i (x i))
-  have hin := lawNorm_le_mul_squareFunctionNorm (p := p) hp h0 h2
-    (by simpa only [max_self] using hb) x
-  calc
-    _ ≤ a * lawNorm ρ q (fun i ↦ T i (x i)) := hout
-    _ ≤ a * (familyBound ρ q p S * lawNorm ρ p x) := by
-      gcongr
-      exact lawNorm_le_familyBound_mul hS hT (hmem.lawNorm_ne_top x)
-    _ ≤ a * (familyBound ρ q p S * (b * squareFunctionNorm μ p (fun i ↦ x i))) := by
-      gcongr
-    _ = _ := by ring
+  · refine (squareFunctionBound_le_of_forall fun k T _ x ↦ ?_).trans zero_le
+    rw [(squareFunctionNorm_eq_zero_iff (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne' _).2
+      (funext fun i ↦ by
+        rw [Lp.eq_zero_iff_ae_eq_zero.2 (.of_forall fun _ ↦ Subsingleton.elim (x i _) _), map_zero,
+          Pi.zero_apply])]
+    exact bot_le
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  exact squareBound_le_mul_familyBound_mul (hb.memLp_id_of_integral_norm_sq_eq_one h2 hp0) hp0
+    (fun x ↦ lawNorm_le_mul_squareFunctionNorm hp h0 h2 (by simpa only [max_self] using hb) x)
+    (fun y ↦ squareFunctionNorm_le_mul_lawNorm hq h0 h2 (by simpa only [min_self] using ha) y)
 
 /-- **Random family bound from a square bound.** The two moment multipliers are from two to
 `q` on the output and from `p` to two on the input. The coefficient law only needs to be
@@ -263,18 +327,11 @@ theorem familyBound_le_mul_squareFunctionBound_mul (h0 : ∫ z, z ∂ρ = 0)
     (h2 : ∫ z, ‖z‖ ^ 2 ∂ρ = 1) (hp : p ≠ ∞) (hq : q ≠ ∞)
     {a b : ℝ≥0} (ha : MomentBound ρ K q 2 a) (hb : MomentBound ρ H 2 p b) :
     familyBound ρ q p S ≤ a * squareFunctionBound μ ν p q S * b := by
-  refine familyBound_le_of_forall fun k T hT x ↦ ?_
-  have hout := lawNorm_le_mul_squareFunctionNorm (p := q) hq h0 h2
-    (by simpa only [max_self] using ha) (fun i ↦ T i (x i))
-  have hin := squareFunctionNorm_le_mul_lawNorm (p := p) hp h0 h2
-    (by simpa only [min_self] using hb) x
-  calc
-    _ ≤ a * squareFunctionNorm ν q (fun i ↦ T i (x i)) := hout
-    _ ≤ a * (squareFunctionBound μ ν p q S * squareFunctionNorm μ p (fun i ↦ x i)) := by
-      gcongr
-      exact squareFunctionNorm_le_squareFunctionBound_mul hT x
-    _ ≤ a * (squareFunctionBound μ ν p q S * (b * lawNorm ρ p x)) := by gcongr
-    _ = _ := by ring
+  exact familyBound_le_mul_squareBound_mul
+    (fun {_ x} ↦ (squareFunctionNorm_eq_zero_iff
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' x).1)
+    (fun x ↦ squareFunctionNorm_le_mul_lawNorm hp h0 h2 (by simpa only [min_self] using hb) x)
+    (fun y ↦ lawNorm_le_mul_squareFunctionNorm hq h0 h2 (by simpa only [max_self] using ha) y)
 
 /-- Moment comparisons in both directions identify finiteness of the square and
 random family bounds. -/

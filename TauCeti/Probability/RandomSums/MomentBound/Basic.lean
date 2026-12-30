@@ -9,10 +9,10 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-import TauCeti.Probability.RandomSums.Norm
 
 /-!
 # Moment multipliers for random sums
@@ -76,6 +76,13 @@ theorem momentBound_iff {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜
         K * eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • x i) p (Measure.pi fun _ ↦ ν) :=
   Iff.rfl
 
+/-- A moment multiplier compares the random norms `MeasureTheory.Measure.lawNorm` of all families
+indexed by `Fin n`. -/
+theorem momentBound_iff_forall_lawNorm_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {q p : ℝ≥0∞} {K : ℝ≥0} :
+    MomentBound ν E q p K ↔ ∀ (n : ℕ) (x : Fin n → E), ν.lawNorm q x ≤ K * ν.lawNorm p x := by
+  simp only [momentBound_iff, Measure.lawNorm_def]
+
 /-- Pushing a real coefficient law into `ℂ` does not change its moment multipliers in a complex
 seminormed space. -/
 @[simp]
@@ -138,6 +145,13 @@ theorem MomentBound.eLpNorm_sum_smul_le [SigmaFinite ν] {E : Type*} [Seminormed
     exact (e.symm.sum_comp fun i ↦ z i • x i).symm
   rw [heq, heq]
   exact h _ _
+
+/-- An admissible multiplier compares the random norms of any finite family, for a σ-finite
+measure `ν`. -/
+theorem MomentBound.lawNorm_le [SigmaFinite ν] {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) {ι : Type*}
+    [Fintype ι] (x : ι → E) : ν.lawNorm q x ≤ K * ν.lawNorm p x := by
+  simpa only [Measure.lawNorm_def] using h.eLpNorm_sum_smul_le x
 
 /-- A moment multiplier admissible on a nonzero normed space is admissible for scalar-valued
 sums: replacing the fixed vectors by scalars, with the same coefficient measure `ν`, amounts to
