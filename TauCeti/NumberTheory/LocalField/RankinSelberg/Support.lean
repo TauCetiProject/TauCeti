@@ -15,17 +15,18 @@ import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Order.Fin.Antitone
 import TauCeti.RepresentationTheory.Whittaker.Growth
 import TauCeti.RepresentationTheory.Whittaker.LocalField
-import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # The support of Whittaker functions on the block matrices of the Rankin–Selberg integrals
 
-Let `F` be a nonarchimedean local field and `W_v(g) = ℓ (ρ g v)` a Whittaker function on `GLₙ(F)`
-for a nontrivial additive character. The local Rankin–Selberg integrals of `GLₙ × GLₘ`, for `m < n`,
-involve the values of `W_v` at the block matrices `[[g, 0, 0], [x, I_j, 0], [0, 0, I]]` with
-`g ∈ GLₘ(F)`. This file shows that such a value vanishes unless `x` lies in a compact set that does
-not depend on `g`, and bounds it for `g = diag(t₁, …, t_m) k` with `k ∈ GLₘ(𝒪[F])`.
+Let `F` be a nonarchimedean local field and `W_v(g) = ℓ (ρ g v)` the Whittaker function of a vector
+`v` of a smooth representation of `GLₙ(F)`, for a nontrivial additive character. The local
+Rankin–Selberg integrals of `GLₙ × GLₘ`, for `m < n`, involve the values of `W_v` at the block
+matrices `[[g, 0, 0], [x, I_j, 0], [0, 0, I]]` with `g ∈ GLₘ(F)`. This file shows that such a value
+vanishes unless `x` lies in a compact set that does not depend on `g`, and bounds it for
+`g = diag(t₁, …, t_m) k` with `k ∈ GLₘ(𝒪[F])`.
 
 The entries of `x` are bounded one row after the other, from below. If only the rows of `x` up to
 `r` are nonzero, a transvection by `y`, on the right of the block matrix, multiplies the value by
@@ -38,8 +39,6 @@ removed: the rows that occur form a compact set, so they move `v` to finitely ma
   support in `x`, uniformly in `g`.
 * `TauCeti.RankinSelberg.exists_forall_norm_whittakerMap_blockEmbedding_le`: a bound for `W_v` on
   the block matrices, with the conditions on `x` and `t` for a nonzero value.
-* `TauCeti.RankinSelberg.exists_forall_le_toAdd_normalizedValuation_of_row_last_mem`: the last row
-  of `diag(t) k` lies in a compact set only if the order of the last entry of `t` is bounded below.
 
 ## References
 
@@ -128,11 +127,9 @@ theorem exists_forall_valuation_le_of_whittakerMap_blockEmbedding_ne_zero (h : m
     choose γ₂ hγ₂ using ih
     obtain ⟨γ₃, hγ₃⟩ : ∃ γ₃, ∀ c : Fin m → F, (∀ a, valuation F (c a) ≤ γ₁) →
         γ₂ (ρ (E c) v) ≤ γ₃ := by
-      have := isCompact_iff_compactSpace.1 hD
-      obtain ⟨γ₃, hγ₃⟩ := (((ρ.isLocallyConstant_orbit v).comp_continuous (hE.comp
-        (continuous_subtypeVal (p := fun c ↦ ∀ a, valuation F (c a) ≤ γ₁)))).comp
-          γ₂).range_finite.bddAbove
-      exact ⟨γ₃, fun c hc ↦ hγ₃ ⟨⟨c, hc⟩, rfl⟩⟩
+      obtain ⟨γ₃, hγ₃⟩ := ((((ρ.isLocallyConstant_orbit v).comp_continuous hE).comp
+        γ₂).finite_image_of_isCompact hD).bddAbove
+      exact ⟨γ₃, fun c hc ↦ hγ₃ ⟨c, hc, rfl⟩⟩
     refine ⟨max γ₁ γ₃, fun ℓ g x hx hW i a ↦ ?_⟩
     have hrow := hγ₁ ℓ g x (fun i hi ↦ hx i hi) hW
     rcases eq_or_ne i ⟨k, hk⟩ with rfl | hi
@@ -159,16 +156,16 @@ end Support
 section Estimates
 
 variable [Module ℂ V] {ρ : Representation ℂ (GL (Fin (n + 1)) F) V} [IsSmooth ρ]
-  {ψ : AddChar F Circle}
+  {ψ : AddChar F ℂˣ}
 
 /-- **The Whittaker function on the block matrices.** Let `ℓ` be a Whittaker functional of
-a smooth representation, for a nontrivial unitary character, whose Whittaker functions satisfy a
+a smooth representation, for a nontrivial additive character, whose Whittaker functions satisfy a
 bound on the torus with a common base `B`. For
 `g = diag(t₁, …, t_m) k` with `k ∈ GL_m(𝒪[F])`, the value `W_v([[g, 0, 0], [x, I_j, 0], [0, 0, I]])`
 vanishes unless `x` lies in a compact set and the orders of the `tᵢ` are bounded below, and it
 satisfies the same bound. -/
 theorem exists_forall_norm_whittakerMap_blockEmbedding_le (h : m + j < n + 1) (hψ : ψ ≠ 1)
-    {ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ)} {B : ℝ≥0}
+    {ℓ : ρ.whittakerFunctionals ψ} {B : ℝ≥0}
     (hℓ : ∀ v, ∃ A : ℝ≥0, ∀ t : Fin (n + 1) → Fˣ,
       ‖(whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t)‖ ≤
         A * B ^ ∑ i, (normalizedValuation F (t i)).toAdd.natAbs) (v : V) :
@@ -178,7 +175,6 @@ theorem exists_forall_norm_whittakerMap_blockEmbedding_le (h : m + j < n + 1) (h
           x ∈ D ∧ (∀ i, c ≤ (normalizedValuation F (t i)).toAdd) ∧
           ‖(whittakerMap ℓ v).val (blockEmbedding h.le (GeneralLinearGroup.diagonal t * k) x)‖ ≤
             A * B ^ ∑ i, (normalizedValuation F (t i)).toAdd.natAbs := by
-  replace hψ := mt AddChar.toUnits_compAddChar_eq_one_iff.1 hψ
   obtain ⟨γ, hγ⟩ :=
     exists_forall_valuation_le_of_whittakerMap_blockEmbedding_ne_zero ρ h hψ v
   have hD : IsCompact {x : Matrix (Fin j) (Fin m) F | ∀ i a, valuation F (x i a) ≤ γ} :=
@@ -209,31 +205,6 @@ theorem exists_forall_norm_whittakerMap_blockEmbedding_le (h : m + j < n + 1) (h
       (hc ℓ t' _ ⟨(k, x), ⟨hk, hx⟩, rfl⟩ hW i))
     (i := i.castLE (by omega)) (l := ⟨m, by omega⟩) (Fin.le_def.2 i.isLt.le)
   simpa [hcast, show t' ⟨m, by omega⟩ = 1 by simp [t']] using this
-
-/-- For a compact set `E` of vectors, the order of the last entry of `t` is bounded below if the
-last row of `diag(t) k` lies in `E`, for `k ∈ GL_{n+1}(𝒪[F])`. -/
-theorem exists_forall_le_toAdd_normalizedValuation_of_row_last_mem
-    {E : Set (Fin (n + 1) → F)} (hE : IsCompact E) :
-    ∃ c : ℤ, ∀ (t : Fin (n + 1) → Fˣ), ∀ k ∈ integralGL 𝒪[F] F (Fin (n + 1)),
-      ((GeneralLinearGroup.diagonal t * k : GL (Fin (n + 1)) F) :
-        Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n) ∈ E →
-        c ≤ (normalizedValuation F (t (Fin.last n))).toAdd := by
-  -- The last entry of `t` is the last coordinate of `x k⁻¹`, for `x` the last row of `diag(t) k`.
-  have hcont : Continuous fun p : (Fin (n + 1) → F) × GL (Fin (n + 1)) F ↦
-      (p.1 ᵥ* ((p.2⁻¹ : GL (Fin (n + 1)) F) : Matrix (Fin (n + 1)) (Fin (n + 1)) F)) (Fin.last n) :=
-    (_root_.continuous_apply _).comp
-      (continuous_fst.matrix_vecMul (Units.continuous_val.comp continuous_snd.inv))
-  obtain ⟨c, hc⟩ := ((hE.prod (isCompact_integralGL_integer F (Fin (n + 1)))).image
-      hcont).exists_subset_setOf_valuation_le_uniformizer_zpow
-  refine ⟨c, fun t k hk hmem ↦
-    (valuation_le_uniformizer_zpow_iff _ _).1 (hc ⟨(_, k), ⟨hmem, hk⟩, ?_⟩)⟩
-  have h : ((GeneralLinearGroup.diagonal t * k : GL (Fin (n + 1)) F) :
-      Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n) ᵥ* (k⁻¹ : GL (Fin (n + 1)) F) =
-        ((GeneralLinearGroup.diagonal t * k * k⁻¹ : GL (Fin (n + 1)) F) :
-          Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n) := by
-    rw [Units.val_mul (_ * k), Matrix.row_mul_eq_vecMul_row]
-  rw [mul_inv_cancel_right] at h
-  exact (congr_fun h _).trans (by simp [GeneralLinearGroup.coe_diagonal_apply])
 
 end Estimates
 

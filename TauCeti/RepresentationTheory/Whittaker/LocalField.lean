@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.RepresentationTheory.Whittaker.Model
 import TauCeti.NumberTheory.LocalField.AddChar.PontryaginDual
 import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # Whittaker functionals of `GLₙ` over a nonarchimedean local field
@@ -21,9 +22,9 @@ facts about the Whittaker functionals and Whittaker functions of `ρ`.
   continuous additive character of `F` is `x ↦ ψ (c x)` for a fixed one `ψ` and some `c ≠ 0`. So the
   dimension of the space of Whittaker functionals, and whether `ρ` is generic, are the same for all
   of them.
-* If `ρ` is smooth, a Whittaker function `W` vanishes at `diag(t₀, …, tₙ)` as soon as one of the
-  ratios `tᵢ / tᵢ₊₁` is large. The reason is that `W` is invariant on the right under
-  `1 + x Eᵢ,ᵢ₊₁` for small `x`, and moving this matrix to the left multiplies `W` by
+* If `ρ` is smooth and `ψ` is nontrivial, a Whittaker function `W` vanishes at `diag(t₀, …, tₙ)` as
+  soon as one of the ratios `tᵢ / tᵢ₊₁` is large. The reason is that `W` is invariant on the right
+  under `1 + x Eᵢ,ᵢ₊₁` for small `x`, and moving this matrix to the left multiplies `W` by
   `ψ (x tᵢ / tᵢ₊₁)`. For topological rings this is
   `Representation.exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero`. In terms of the normalized
   valuation, `c + ord tᵢ₊₁ ≤ ord tᵢ` on the support of `W`, for a constant `c`. The bound is used
@@ -37,8 +38,8 @@ facts about the Whittaker functionals and Whittaker functions of `ρ`.
 * `Representation.exists_valuation_div_le_of_whittakerMap_diagonal_ne_zero`: the bound for the
   ratios `tᵢ / tᵢ₊₁` over a field with a valuative topology.
 * `Representation.exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_mul_ne_zero`:
-  over a nonarchimedean local field, the orders of the `tᵢ` decrease up to a constant on the support
-  of `t ↦ W_v(t g)`, uniformly for `g` in a compact set.
+  over a nonarchimedean local field, for `ρ` smooth and `ψ` nontrivial, the orders of the `tᵢ`
+  decrease up to a constant on the support of `t ↦ W_v(t g)`, uniformly for `g` in a compact set.
 
 ## References
 
@@ -172,12 +173,11 @@ theorem exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_mul_ne_
         c + (normalizedValuation F (t i.succ)).toAdd ≤
           (normalizedValuation F (t i.castSucc)).toAdd := by
   choose c hc using exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_ne_zero ρ hψ
-  have := isCompact_iff_compactSpace.1 hΩ
-  obtain ⟨c₀, hc₀⟩ := (((ρ.isLocallyConstant_orbit v).comp_continuous
-    (continuous_subtypeVal (p := (· ∈ Ω)))).comp c).range_finite.bddBelow
+  obtain ⟨c₀, hc₀⟩ :=
+    (((ρ.isLocallyConstant_orbit v).comp c).finite_image_of_isCompact hΩ).bddBelow
   refine ⟨c₀, fun ℓ t g hg hW i ↦ ?_⟩
   rw [whittakerMap_apply_mul_right] at hW
-  exact (add_le_add_left (hc₀ ⟨⟨g, hg⟩, rfl⟩) _).trans (hc _ ℓ t hW i)
+  exact (add_le_add_left (hc₀ ⟨g, hg, rfl⟩) _).trans (hc _ ℓ t hW i)
 
 end Support
 

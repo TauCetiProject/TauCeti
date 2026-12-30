@@ -7,10 +7,13 @@ module
 
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
+import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.NumberTheory.LocalField.Uniformizer
 
 /-!
 # `GL_n` over the ring of integers of a nonarchimedean local field
@@ -31,6 +34,8 @@ valuation ring with finite residue field, `GL_n(𝒪[F])` is commensurated by `G
   `GL_n(𝒪[F])` is compact.
 * `HeckeRing.GLn.mem_integralGL_integer_iff`, `HeckeRing.GLn.diagGL_mem_integralGL_integer_iff`:
   membership in `GL_n(𝒪[F])` in terms of the entries.
+* `HeckeRing.GLn.exists_forall_le_toAdd_normalizedValuation_of_row_mem`: a row of `diag(t) k`, for
+  `k ∈ GL_n(𝒪[F])`, lies in a compact set only if the order of the entry of `t` is bounded below.
 * `HeckeRing.GLn.exists_eq_mul_diagGL_mul_mem_integralGL`: the Iwasawa decomposition.
 -/
 
@@ -81,6 +86,31 @@ theorem diagGL_mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq
   refine forall_congr' fun i ↦ ?_
   rw [Pi.inv_apply, Units.val_inv_eq_inv_val, map_inv₀,
     inv_le_one₀ (pos_iff_ne_zero.2 ((valuation F).ne_zero_iff.2 (t i).ne_zero)), ← le_antisymm_iff]
+
+variable {F n} in
+/-- Let `F` be a nonarchimedean local field, `i` an index and `E` a compact set of vectors. For
+`k ∈ GL_n(𝒪[F])`, the row `i` of `diag(t) k` lies in `E` only if the order of `tᵢ` is bounded below
+by a constant that does not depend on `t` and `k`. -/
+theorem exists_forall_le_toAdd_normalizedValuation_of_row_mem (i : n) {E : Set (n → F)}
+    (hE : IsCompact E) :
+    ∃ c : ℤ, ∀ (t : n → Fˣ), ∀ k ∈ integralGL 𝒪[F] F n,
+      ((GeneralLinearGroup.diagonal t * k : GL n F) : Matrix n n F).row i ∈ E →
+        c ≤ (normalizedValuation F (t i)).toAdd := by
+  -- The entry `tᵢ` is the coordinate `i` of `x k⁻¹`, for `x` the row `i` of `diag(t) k`.
+  have hcont : Continuous fun p : (n → F) × GL n F ↦
+      (p.1 ᵥ* ((p.2⁻¹ : GL n F) : Matrix n n F)) i :=
+    (continuous_apply i).comp
+      (continuous_fst.matrix_vecMul (Units.continuous_coe_inv.comp continuous_snd))
+  obtain ⟨c, hc⟩ := ((hE.prod (isCompact_integralGL_integer F n)).image
+    hcont).exists_subset_setOf_valuation_le_uniformizer_zpow
+  refine ⟨c, fun t k hk hmem ↦
+    (valuation_le_uniformizer_zpow_iff _ _).1 (hc ⟨(_, k), ⟨hmem, hk⟩, ?_⟩)⟩
+  have h : ((GeneralLinearGroup.diagonal t * k : GL n F) : Matrix n n F).row i ᵥ*
+      (k⁻¹ : GL n F) =
+        ((GeneralLinearGroup.diagonal t * k * k⁻¹ : GL n F) : Matrix n n F).row i := by
+    rw [Units.val_mul (_ * k), Matrix.row_mul_eq_vecMul_row]
+  rw [mul_inv_cancel_right] at h
+  exact (congr_fun h i).trans (by simp [GeneralLinearGroup.coe_diagonal_apply])
 
 /-- **The Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪[F])` over a field with a valuative relation:
 every `g` is `u * t * k` with `u` upper unitriangular, `t` diagonal and `k ∈ GL_m(𝒪[F])`. -/

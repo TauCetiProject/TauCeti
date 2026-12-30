@@ -21,6 +21,7 @@ import TauCeti.RepresentationTheory.Whittaker.Function
 import TauCeti.RepresentationTheory.Whittaker.LocalField
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # The growth of Whittaker functions on the diagonal torus
@@ -78,9 +79,10 @@ section Dominant
 
 variable {ψ : AddChar F ℂˣ}
 
-/-- Let `C` be a congruence subgroup, `w` a vector fixed by `C`, `t` a dominant diagonal matrix, and
-`b` a diagonal matrix such that `ψ` is trivial on the superdiagonal entries of `b u b⁻¹` for
-`u ∈ C`. Then `W_w(b t)` is the value at `b` of the Whittaker function of `e_C ρ(t) w`. -/
+/-- Let `ρ` be smooth, `C` the congruence subgroup of level `a⁻¹` for `a ≠ 0` in the maximal ideal,
+`w` a vector fixed by `C`, `t` a dominant diagonal matrix, and `b` a diagonal matrix such that `ψ`
+is trivial on the superdiagonal entries of `b u b⁻¹` for `u ∈ C`. Then `W_w(b t)` is the value at
+`b` of the Whittaker function of `e_C ρ(t) w`. -/
 theorem whittakerFunctionals_apply_smoothAverage_diagonal {k V : Type*} [CommRing k]
     [AddCommGroup V] [Module k V] {ρ : Representation k (GL (Fin (n + 1)) F) V} [IsSmooth ρ]
     {ψ : AddChar F kˣ} (ℓ : ρ.whittakerFunctionals ψ) {a : F} (ha : a ≠ 0) (ha1 : valuation F a < 1)
@@ -338,8 +340,8 @@ theorem exists_forall_exists_norm_whittakerMap_diagonal_le [IsAdmissible ρ]
   obtain ⟨T, hT⟩ := Module.Finite.fg_top (R := MonoidAlgebra ℂ (GL (Fin (n + 1)) F))
     (M := ρ.asModule)
   -- The translates of the generators by the maximal compact subgroup form a finite set.
-  have hfin (v : V) : (Set.range fun k : integralGL 𝒪[F] F (Fin (n + 1)) ↦ ρ k v).Finite :=
-    ((ρ.isLocallyConstant_orbit v).comp_continuous continuous_subtypeVal).range_finite
+  have hfin (v : V) : ((ρ · v) '' (integralGL 𝒪[F] F (Fin (n + 1)) : Set _)).Finite :=
+    (ρ.isLocallyConstant_orbit v).finite_image_of_isCompact (isCompact_integralGL_integer F _)
   classical
   let S : Finset V := T.biUnion fun v ↦ (hfin (ρ.asModuleEquiv v)).toFinset
   let B₀ : ℝ≥0 := 1 + ∑ w ∈ S, B w
@@ -351,7 +353,7 @@ theorem exists_forall_exists_norm_whittakerMap_diagonal_le [IsAdmissible ρ]
     obtain ⟨v₀, hv₀, g, rfl⟩ : ∃ v₀ ∈ T, ∃ g, ρ g (ρ.asModuleEquiv v₀) = w := by simpa using hw
     obtain ⟨u, hu, s, k, hk, rfl⟩ := exists_eq_mul_diagGL_mul_mem_integralGL g
     set w := ρ k (ρ.asModuleEquiv v₀)
-    have hwS : w ∈ S := Finset.mem_biUnion.2 ⟨v₀, hv₀, (hfin _).mem_toFinset.2 ⟨⟨k, hk⟩, rfl⟩⟩
+    have hwS : w ∈ S := Finset.mem_biUnion.2 ⟨v₀, hv₀, (hfin _).mem_toFinset.2 ⟨k, hk, rfl⟩⟩
     refine ⟨A w * B₀ ^ ∑ i, (normalizedValuation F (s i)).toAdd.natAbs, fun t ↦ ?_⟩
     rw [norm_whittakerMap_mul_diagonal_mul_apply_diagonal ℓ _ hu]
     have hBw : B w ≤ B₀ :=
@@ -379,11 +381,10 @@ theorem exists_forall_exists_norm_whittakerMap_diagonal_le [IsAdmissible ρ]
     rw [map_smul, NNReal.coe_mul, coe_nnNorm, mul_assoc]
     exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left (h₁ t) (norm_nonneg c))
 
-/-- For a smooth representation and a Whittaker functional for a unitary character, a bound for all
-Whittaker functions on the torus gives a bound for `W_v(t k)` that is uniform for `k` in a compact
-set. -/
+/-- For a smooth representation and a Whittaker functional, a bound for all Whittaker functions on
+the torus gives a bound for `W_v(t k)` that is uniform for `k` in a compact set. -/
 theorem exists_forall_mem_norm_whittakerMap_diagonal_mul_le [IsSmooth ρ]
-    {ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ)} {B : ℝ≥0}
+    {ψ : AddChar F ℂˣ} {ℓ : ρ.whittakerFunctionals ψ} {B : ℝ≥0}
     (h : ∀ v, ∃ A : ℝ≥0, ∀ t : Fin (n + 1) → Fˣ,
       ‖(whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t)‖ ≤
         A * B ^ ∑ i, (normalizedValuation F (t i)).toAdd.natAbs)

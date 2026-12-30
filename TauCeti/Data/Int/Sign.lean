@@ -81,8 +81,8 @@ theorem sub_sign_monotone : Monotone fun i : ℤ ↦ i - i.sign := fun i j hij �
     simp only [h, h', Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, Int.sign_zero] <;> lia
 
 /-- **Growth along steps towards `0`.** Let `p` be a set of integer vectors that is stable under
-`a ↦ a - sign a`, and suppose that `G a ≤ B * G (a - sign a)` on `p`. Then `G a ≤ B ^ N * G 0` for
-every `a ∈ p` with coordinates of absolute value at most `N`. -/
+`a ↦ a - sign a`, let `0 ≤ B`, and suppose that `G a ≤ B * G (a - sign a)` on `p`. Then
+`G a ≤ B ^ N * G 0` for every `a ∈ p` with coordinates of absolute value at most `N`. -/
 theorem le_pow_mul_apply_zero_of_forall_sub_sign {ι M : Type*} [MonoidWithZero M] [Preorder M]
     [PosMulMono M] {p : (ι → ℤ) → Prop} (hp : ∀ a, p a → p fun i ↦ a i - (a i).sign)
     {G : (ι → ℤ) → M} {B : M} (hB : 0 ≤ B) (h : ∀ a, p a → G a ≤ B * G fun i ↦ a i - (a i).sign)

@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.RankinSelberg.UnequalRank
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 import TauCeti.MeasureTheory.Integral.Lebesgue.Support
+import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.Haar.AbsDet
 import TauCeti.NumberTheory.LocalField.Haar.UpperUnitriangularQuotient
 import TauCeti.NumberTheory.LocalField.RankinSelberg.Support
@@ -28,10 +29,11 @@ import TauCeti.Topology.Instances.Matrix
 
 Let `F` be a nonarchimedean local field, `ψ` a nontrivial unitary additive character of `F`, and `ρ`
 and `ρ'` finitely generated admissible representations of `GLₙ(F)` and `GLₘ(F)`, for instance
-irreducible ones. Let `W` and `W'` be functions `g ↦ ℓ (ρ g v)` and `g ↦ ℓ' (ρ' g v')` for
-Whittaker functionals `ℓ` for `ψ` and `ℓ'` for `ψ⁻¹`. This file proves that the local integrals
-`Ψ_j(s, W, W')` for `m < n` and `Ψ(s, W, W', Φ)` for `m = n` converge absolutely, and are
-holomorphic in `s`, on a right half-plane that does not depend on `v`, `v'`, `j` and `Φ`.
+irreducible ones. Let `W` and `W'` be functions `g ↦ ℓ (ρ g v)` and `g ↦ ℓ' (ρ' g v')` for Whittaker
+functionals `ℓ` for `ψ` and `ℓ'` for `ψ⁻¹`. This file proves that the local integrals
+`Ψ_j(s, W, W')` for `m < n`, and `Ψ(s, W, W', Φ)` for `m = n` and every continuous function `Φ` with
+compact support, converge absolutely, and are holomorphic in `s`, on a right half-plane that does
+not depend on `v`, `v'`, `j` and `Φ`.
 
 In the Iwasawa decomposition `g = u t k` the integrand is bounded on the diagonal torus by a
 constant times `B ^ (∑ᵢ |ord tᵢ|) |det t| ^ s`, with `B` independent of `v` and `v'`. It vanishes
@@ -147,7 +149,8 @@ theorem exists_forall_integrable_unequalRankIntegrand (hψ : ψ ≠ 1)
   have hmeas := (continuous_unequalRankIntegrand_out h hWv hWv'
     (isLocallyConstant_whittakerMap ℓ v).continuous
       (isLocallyConstant_whittakerMap ℓ' v').continuous s).aestronglyMeasurable (μ := ν.prod μ)
-  obtain ⟨D, c, A, hD, hA⟩ := exists_forall_norm_whittakerMap_blockEmbedding_le h hψ hℓ v
+  obtain ⟨D, c, A, hD, hA⟩ := exists_forall_norm_whittakerMap_blockEmbedding_le h
+    (mt AddChar.toUnits_compAddChar_eq_one_iff.1 hψ) hℓ v
   obtain ⟨A', hA'⟩ := exists_forall_mem_norm_whittakerMap_diagonal_mul_le hℓ'
     (isCompact_integralGL_integer F (Fin (m + 1))) v'
   refine ⟨hmeas, ?_⟩
@@ -237,7 +240,7 @@ theorem exists_forall_integrable_equalRankIntegrand (hψ : ψ ≠ 1)
   obtain ⟨A', hA'⟩ := exists_forall_mem_norm_whittakerMap_diagonal_mul_le hℓ' hK v'
   obtain ⟨c, hc⟩ := exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_mul_ne_zero ρ
     (mt AddChar.toUnits_compAddChar_eq_one_iff.1 hψ) hK v
-  obtain ⟨c', hc'⟩ := exists_forall_le_toAdd_normalizedValuation_of_row_last_mem hΦc
+  obtain ⟨c', hc'⟩ := exists_forall_le_toAdd_normalizedValuation_of_row_mem (Fin.last n) hΦc
   obtain ⟨C, hC⟩ := hΦc.exists_bound_of_continuous hΦ
   lift C to ℝ≥0 using (norm_nonneg _).trans (hC 0)
   refine ⟨hmeas, hasFiniteIntegral_iff_eNorm.2 <| hα s.re hs _

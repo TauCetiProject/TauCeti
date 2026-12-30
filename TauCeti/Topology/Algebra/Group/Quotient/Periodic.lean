@@ -84,7 +84,8 @@ as a function on `(H \ G) × Y`. -/
 @[to_additive /-- A continuous function on `G × Y` that is left `H`-invariant in the first variable
 is continuous as a function on `(H \ G) × Y`. -/]
 theorem continuous_uncurry_apply_out_of_forall_mul_eq {G X Y : Type*} [Group G] [TopologicalSpace G]
-    [ContinuousMul G] [TopologicalSpace X] [TopologicalSpace Y] (H : Subgroup G) {f : G → Y → X}
+    [SeparatelyContinuousMul G] [TopologicalSpace X] [TopologicalSpace Y] (H : Subgroup G)
+    {f : G → Y → X}
     (hf : ∀ (h : H) (g : G), f (h * g) = f g) (hc : Continuous fun p : G × Y ↦ f p.1 p.2) :
     Continuous fun p : orbitRel.Quotient H G × Y ↦ f p.1.out p.2 := by
   have hq : IsOpenQuotientMap (Quotient.mk (orbitRel H G)) := isOpenQuotientMap_quotientMk
@@ -95,10 +96,10 @@ theorem continuous_uncurry_apply_out_of_forall_mul_eq {G X Y : Type*} [Group G] 
 @[to_additive /-- A continuous left `H`-invariant function on `G` is continuous as a function on
 `H \ G`. -/]
 theorem continuous_apply_out_of_forall_mul_eq {G X : Type*} [Group G] [TopologicalSpace G]
-    [ContinuousMul G] [TopologicalSpace X] (H : Subgroup G) {f : G → X}
+    [TopologicalSpace X] (H : Subgroup G) {f : G → X}
     (hf : ∀ (h : H) (g : G), f (h * g) = f g) (hc : Continuous f) :
     Continuous fun q : orbitRel.Quotient H G ↦ f q.out :=
-  isOpenQuotientMap_quotientMk.isQuotientMap.continuous_iff.2
+  isQuotientMap_quotient_mk'.continuous_iff.2
     (hc.congr fun g ↦ (QuotientGroup.apply_out_mk_rightRel (fun h hh ↦ hf ⟨h, hh⟩) g).symm)
 
 end Subgroup

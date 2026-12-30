@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Quotient
-public import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.AbsDet
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 public import TauCeti.NumberTheory.LocalField.Uniformizer
@@ -109,24 +108,24 @@ theorem pairwise_disjoint_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
       (hb : q ∈ iwasawaCell π b) : b ≤ a := fun i ↦ by
     obtain ⟨k, hk, rfl⟩ := mem_iwasawaCell.1 ha
     obtain ⟨k', hk', h⟩ := mem_iwasawaCell.1 hb
-    obtain ⟨u, hu⟩ := Quotient.exact h
+    obtain ⟨u, hu⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 (Quotient.exact h))
+    rw [Subgroup.smul_def, smul_eq_mul] at hu
     -- The matrix `π^(-b) u π^a` lies in `GL_m(𝒪[F])` and has the diagonal entries `π^(aᵢ - bᵢ)`.
-    have hmem : (GeneralLinearGroup.diagonal fun i ↦ π ^ b i)⁻¹ * (u : GL m F) *
+    have hmem : GeneralLinearGroup.diagonal (fun i ↦ π ^ b i)⁻¹ * (u : GL m F) *
         GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) ∈ integralGL 𝒪[F] F m := by
       convert mul_mem hk' (inv_mem hk) using 1
-      rw [eq_mul_inv_iff_mul_eq, mul_assoc, mul_assoc, inv_mul_eq_iff_eq_mul]
-      exact hu
-    have hent := (mem_integralGL_integer_iff.1 hmem).1 i i
+      rw [map_inv, eq_mul_inv_iff_mul_eq, mul_assoc, mul_assoc, inv_mul_eq_iff_eq_mul, hu]
     have hui : (u : GL m F) i i = 1 :=
       ((isUpperUnitriangular_iff _).1 (UpperUnitriangularGroup.mem_iff.1 u.property)).2 i
-    rw [← map_inv, Units.val_mul, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply,
-      GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul, hui, mul_one,
-      Pi.inv_apply, ← Units.val_mul, Valuation.mem_integer_iff,
-      ← zpow_zero (uniformizer F), valuation_le_uniformizer_zpow_iff, map_mul, map_inv, toAdd_mul,
-      toAdd_inv, normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ),
-      normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ), toAdd_ofAdd,
-      toAdd_ofAdd] at hent
-    lia
+    have hent : (GeneralLinearGroup.diagonal (fun i ↦ π ^ b i)⁻¹ * (u : GL m F) *
+        GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) : GL m F) i i = (π ^ (a i - b i) : Fˣ) := by
+      rw [Units.val_mul, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply,
+        GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul, hui]
+      simp [zpow_sub₀ π.ne_zero, div_eq_inv_mul]
+    have hle := (Valuation.mem_integer_iff ..).1 ((mem_integralGL_integer_iff.1 hmem).1 i i)
+    rw [hent, ← zpow_zero (uniformizer F), valuation_le_uniformizer_zpow_iff,
+      normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ), toAdd_ofAdd] at hle
+    exact sub_nonneg.1 hle
   exact fun a b hab ↦ Set.disjoint_left.2 fun q ha hb ↦ hab (le_antisymm (key hb ha) (key ha hb))
 
 variable [MeasurableSpace (GL m F)]
