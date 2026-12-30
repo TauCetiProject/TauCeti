@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Module.BigOperators
-public import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Tactic.Ring
 public import TauCeti.LowDimTopology.SeifertFibration.Presentation
 

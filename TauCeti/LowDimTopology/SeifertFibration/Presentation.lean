@@ -124,15 +124,6 @@ theorem global_generatorClass_relation (g : ℕ) (c : Coefficients n) :
   rw [← List.map_ofFn, ← map_list_sum, ← map_smul, ← map_sub, Submodule.mkQ_apply]
   exact (Submodule.Quotient.mk_eq_zero _).2 (globalVector_mem_relationSpan g c)
 
-private theorem toAdd_prod {A : Type*} [AddCommGroup A] (xs : List (Multiplicative A)) :
-    Multiplicative.toAdd xs.prod = (xs.map Multiplicative.toAdd).sum := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih =>
-    change Multiplicative.toAdd x + Multiplicative.toAdd xs.prod = _
-    rw [ih]
-    rfl
-
 private theorem lift_exceptionalRelator {A : Type*} [AddCommGroup A] (c : Coefficients n)
     (f : GeneratorModule g n →ₗ[ℤ] A) (i : Fin n) :
     Multiplicative.toAdd
@@ -161,7 +152,7 @@ private theorem lift_globalRelator {A : Type*} [AddCommGroup A] (c : Coefficient
       (List.ofFn fun i : Fin n =>
         Multiplicative.ofAdd (f (generatorVector (.exceptional i)))).prod +
     (-c.obstruction) • f (generatorVector .fibre) = f (globalVector g c)
-  rw [toAdd_prod, List.map_ofFn]
+  rw [toAdd_list_sum, List.map_ofFn]
   simp only [Function.comp_def, neg_smul, ← sub_eq_add_neg]
   change (List.ofFn (f ∘ (fun i : Fin n => generatorVector (.exceptional i)))).sum -
     c.obstruction • f (generatorVector .fibre) = f (globalVector g c)
@@ -186,12 +177,12 @@ theorem generatorClass_relators (c : Coefficients n) :
     exact (Submodule.Quotient.mk_eq_zero _).2 (globalVector_mem_relationSpan g c)
 
 /-- The homomorphism from the abelianization that sends every marked generator to its class. -/
-noncomputable def abelianizationToQuotient (g : ℕ) (c : Coefficients n) :
+private noncomputable def abelianizationToQuotient (g : ℕ) (c : Coefficients n) :
     Group.Abelianization (Presented g c) →* Multiplicative (RelationQuotient g c) :=
   Group.Abelianization.lift (PresentedGroup.toGroup (generatorClass_relators c))
 
 @[simp]
-theorem abelianizationToQuotient_of (x : Generator g n) (c : Coefficients n) :
+private theorem abelianizationToQuotient_of (x : Generator g n) (c : Coefficients n) :
     abelianizationToQuotient g c (Group.Abelianization.of (PresentedGroup.of x)) =
       Multiplicative.ofAdd (generatorClass c x) := by
   simp [abelianizationToQuotient]
@@ -239,12 +230,12 @@ private theorem generatorLinearMap_relations (g : ℕ) (c : Coefficients n) :
     exact lift_zero _ (Or.inr rfl)
 
 /-- The reverse map from the integral relation quotient to the additive abelianization. -/
-@[no_expose] noncomputable def quotientToAbelianization (g : ℕ) (c : Coefficients n) :
+private noncomputable def quotientToAbelianization (g : ℕ) (c : Coefficients n) :
     RelationQuotient g c →ₗ[ℤ] Additive (Group.Abelianization (Presented g c)) :=
   (relationSpan g c).liftQ (generatorLinearMap g c) (generatorLinearMap_relations g c)
 
 @[simp]
-theorem quotientToAbelianization_generatorClass (c : Coefficients n) (x : Generator g n) :
+private theorem quotientToAbelianization_generatorClass (c : Coefficients n) (x : Generator g n) :
     quotientToAbelianization g c (generatorClass c x) = Additive.ofMul (abelianGenerator c x) := by
   simp [quotientToAbelianization, generatorClass, Submodule.mkQ_apply, Submodule.liftQ_apply]
 

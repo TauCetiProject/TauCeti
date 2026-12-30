@@ -5,15 +5,12 @@ Authors: Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Algebra.Field.Rat
-public import Mathlib.Data.Fintype.Option
-public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Dimension.Localization
-public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LowDimTopology.SeifertFibration.Presentation
+import TauCeti.LinearAlgebra.Dimension.Prod
+import TauCeti.LinearAlgebra.FreeModule.CardQuotient
+import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
 # The integral relation matrix of the oriented Seifert presentation
@@ -233,28 +230,20 @@ theorem det_relationLinearMap (c : Coefficients n) :
   rw [← LinearMap.det_toMatrix (genusZeroBasis n), relationLinearMap, LinearMap.toMatrix_toLin,
     Matrix.det_transpose, det_relationMatrix]
 
-/-- For a nonzero integral determinant, the relation quotient has cardinality its absolute value. -/
-private theorem natCard_relationQuotient_of_det_ne_zero (c : Coefficients n)
-    (h : determinantPolynomial c ≠ 0) :
+/-- The cardinality of the relation quotient is the absolute integral determinant.
+The singular case is infinite, so both sides are zero in that case. -/
+theorem natCard_relationQuotient (c : Coefficients n) :
     Nat.card (RelationQuotient 0 c) = (determinantPolynomial c).natAbs := by
   let _ := Module.Finite.of_basis (genusZeroBasis n)
-  have hinj : Function.Injective (relationLinearMap c) := by
-    rw [← LinearMap.ker_eq_bot, ← not_ne_iff, ← LinearMap.det_eq_zero_iff_ker_ne_bot,
-      det_relationLinearMap]
-    exact h
-  let e := LinearEquiv.ofInjective (relationLinearMap c) hinj
-  have hcard := Submodule.natAbs_det_equiv (relationLinearMap c).range e.toAddEquiv
-  change (LinearMap.det (relationLinearMap c)).natAbs =
-    Nat.card (GeneratorModule 0 n ⧸ (relationLinearMap c).range) at hcard
-  rw [det_relationLinearMap, range_relationLinearMap] at hcard
-  exact hcard.symm
+  rw [← det_relationLinearMap, ← LinearMap.index_range_eq_natAbs_det, range_relationLinearMap]
+  exact (AddSubgroup.index_eq_card _).symm
 
 /-- A nonzero integral determinant gives a finite quotient, with no assumption on individual
 multiplicities. -/
 theorem finite_relationQuotient (c : Coefficients n) (h : determinantPolynomial c ≠ 0) :
     Finite (RelationQuotient 0 c) := by
   apply Nat.finite_of_card_ne_zero
-  rwa [natCard_relationQuotient_of_det_ne_zero c h, Int.natAbs_ne_zero]
+  rwa [natCard_relationQuotient c, Int.natAbs_ne_zero]
 
 private noncomputable def exceptionalLinearMap (c : Coefficients n) :
     (Fin n →₀ ℤ) →ₗ[ℤ] GeneratorModule 0 n :=
@@ -346,27 +335,8 @@ theorem finrank_relationQuotient_zero (c : Coefficients n) (h : ∀ i, c.alpha i
 /-- A singular integral relation matrix has an infinite quotient. -/
 theorem infinite_relationQuotient (c : Coefficients n) (h : determinantPolynomial c = 0) :
     Infinite (RelationQuotient 0 c) := by
-  let _ := Module.Finite.of_basis (genusZeroBasis n)
-  have hk : (relationLinearMap c).ker ≠ ⊥ := by
-    rw [← LinearMap.det_eq_zero_iff_ker_ne_bot, det_relationLinearMap]
-    exact h
-  have hp : 0 < Module.finrank ℤ (relationLinearMap c).ker :=
-    Module.finrank_pos_iff.mpr (Submodule.nontrivial_iff_ne_bot.mpr hk)
-  apply not_finite_iff_infinite.mp
-  intro hf
-  have heq := (Submodule.finiteQuotient_iff (relationSpan 0 c)).mp hf
-  have hr := finrank_range_add_finrank_kernel c
-  rw [finrank_generatorModule_zero] at heq
-  omega
-
-/-- The cardinality of the relation quotient is the absolute integral determinant.
-The singular case is infinite, so both sides are zero in that case. -/
-theorem natCard_relationQuotient (c : Coefficients n) :
-    Nat.card (RelationQuotient 0 c) = (determinantPolynomial c).natAbs := by
-  by_cases h : determinantPolynomial c = 0
-  · have := infinite_relationQuotient c h
-    rw [Nat.card_eq_zero_of_infinite, h, Int.natAbs_zero]
-  · exact natCard_relationQuotient_of_det_ne_zero c h
+  rw [RelationQuotient, ← range_relationLinearMap]
+  exact LinearMap.infinite_quotient_range_of_det_eq_zero (by rwa [det_relationLinearMap])
 
 /-- The full abelianization has the handle rank and the genus-zero contribution. -/
 theorem finrank_abelianization_eq_add (g : ℕ) (c : Coefficients n) :
@@ -377,13 +347,8 @@ theorem finrank_abelianization_eq_add (g : ℕ) (c : Coefficients n) :
   let e : Additive (Group.Abelianization (Presented g c)) ≃ₗ[ℤ]
       HandleModule g × RelationQuotient 0 c :=
     (MulEquiv.toAdditive (abelianizationEquivProd g c)).toIntLinearEquiv
-  rw [e.finrank_eq]
-  have hfst : (LinearMap.fst ℤ (HandleModule g) (RelationQuotient 0 c)).range = ⊤ :=
-    LinearMap.range_eq_top.mpr fun x => ⟨(x, 0), rfl⟩
-  have hp := (LinearMap.fst ℤ (HandleModule g) (RelationQuotient 0 c)).finrank_range_add_finrank_ker
-  rw [hfst, finrank_top, LinearMap.ker_fst, ← LinearMap.range_inr,
-    LinearMap.finrank_range_of_inj (LinearMap.inr_injective ..), finrank_handleModule] at hp
-  exact hp.symm
+  rw [e.finrank_eq, Module.finrank_prod_of_hasRankNullity (Module.rank_lt_aleph0 ..)
+    (Module.rank_lt_aleph0 ..), finrank_handleModule]
 
 /-- If the multiplicities are nonzero, the genus-zero rank is one precisely at zero Euler
 number. -/
