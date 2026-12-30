@@ -152,14 +152,16 @@ theorem exists_functor_vanKampenComponentHom :
 theorem vanKampenComponentHom_comp_vanKampenLift :
     (vanKampenComponentHom hxA hxB hCover).comp (vanKampenLift A B x hxA hxB) = 1 := by
   apply Monoid.Coprod.hom_ext
+  -- Both subtype inclusions send their chosen basepoints to x by definition.
   · ext g
     erw [MonoidHom.comp_apply, MonoidHom.comp_apply, vanKampenLift_apply_inl,
-      vanKampenComponentHom_apply]
-    exact (read_left hxA hxB hCover g.asHom).trans (mul_inv_cancel (weight hxA hxB (pt hxA)))
+      vanKampenComponentHom_apply, FundamentalGroup.map_apply_asHom]
+    simpa only [leg, FundamentalGroupoid.map_map, mul_inv_cancel] using!
+      read_left hxA hxB hCover g.asHom
   · ext g
     erw [MonoidHom.comp_apply, MonoidHom.comp_apply, vanKampenLift_apply_inr,
-      vanKampenComponentHom_apply]
-    exact read_right hxA hxB hCover g.asHom
+      vanKampenComponentHom_apply, FundamentalGroup.map_apply_asHom]
+    simpa only [leg, FundamentalGroupoid.map_map] using! read_right hxA hxB hCover g.asHom
 
 /-- A product of loops from the two pieces has trivial component word. -/
 @[simp]
@@ -245,59 +247,45 @@ theorem vanKampenLift_surjective_iff :
 
 namespace VanKampen
 
-variable {K : Type*} [Group K]
-
--- Choose the reference path to a point in B whenever possible, and in A otherwise.
-include hCover hA hB in
-private lemma exists_paths :
-    ∃ τ : ∀ y : FundamentalGroupoid X, mk x ⟶ y,
-      (∀ y : B, ∃ p : pt hxB ⟶ mk y, τ (mk y.val) = (leg B).map p) ∧
-      (∀ y : A, y.val ∉ B → ∃ p : pt hxA ⟶ mk y, τ (mk y.val) = (leg A).map p) := by
-  classical
-  let : PathConnectedSpace A := isPathConnected_iff_pathConnectedSpace.mp hA
-  let : PathConnectedSpace B := isPathConnected_iff_pathConnectedSpace.mp hB
-  have ha (y : X) (hy : y ∉ B) : y ∈ A := by
-    have h : y ∈ interior A ∪ interior B := hCover ▸ mem_univ y
-    exact interior_subset (h.resolve_right fun hb ↦ hy (interior_subset hb))
-  let p (y : A) := (FundamentalGroupoid.nonempty_hom (pt hxA) (mk y)).some
-  let q (y : B) := (FundamentalGroupoid.nonempty_hom (pt hxB) (mk y)).some
-  refine ⟨fun y ↦ if h : y.as ∈ B then (leg B).map (q ⟨y.as, h⟩)
-    else (leg A).map (p ⟨y.as, ha y.as h⟩), ?_, ?_⟩
-  · exact fun y ↦ ⟨q y, dite_eq_left y.property⟩
-  · exact fun y hy ↦ ⟨p y, dite_eq_right hy⟩
-
--- Extend a homomorphism killing the piece groups to the groupoid, normalized on B.
-include hCover hA hB in
-private lemma exists_normalized (φ : FundamentalGroup X x →* K)
-    (hφ : ∀ w, φ (vanKampenLift A B x hxA hxB w) = 1) :
-    ∃ F : FundamentalGroupoid X ⥤ SingleObj K,
-      (∀ g : FundamentalGroup X x, F.map g.asHom = φ g) ∧
-      (∀ y : B, ∀ p : pt hxB ⟶ mk y, F.map ((leg B).map p) = (1 : K)) ∧
-      (∀ y : A, y.val ∉ B → ∀ p : pt hxA ⟶ mk y, F.map ((leg A).map p) = (1 : K)) := by
-  obtain ⟨τ, hτB, hτA⟩ := exists_paths hxA hxB hCover hA hB
-  have hright (g : FundamentalGroup B ⟨x, hxB⟩) :
-      φ (FundamentalGroup.map (ContinuousMap.subtypeVal B) ⟨x, hxB⟩ g) = 1 := by
-    simpa only [vanKampenLift_apply_inr] using hφ (Monoid.Coprod.inr g)
+-- Normalize the extension of a homomorphism killing the piece groups along the chosen paths.
+private lemma normalized {K : Type*} [Monoid K] (φ : FundamentalGroup X x →* K)
+    (hφ : ∀ w, φ (vanKampenLift A B x hxA hxB w) = 1)
+    (τ : ∀ y : FundamentalGroupoid X, mk x ⟶ y)
+    (hτB : ∀ y : B, ∃ p : pt hxB ⟶ mk y, τ (mk y.val) = (leg B).map p)
+    (hτA : ∀ y : A, y.val ∉ B → ∃ p : pt hxA ⟶ mk y, τ (mk y.val) = (leg A).map p) :
+    let F := Groupoid.functorOfEndHom (mk x) τ φ
+    (∀ g : FundamentalGroup X x, F.map g.asHom = φ g) ∧
+    (∀ y : B, ∀ p : pt hxB ⟶ mk y, F.map ((leg B).map p) = (1 : K)) ∧
+    (∀ y : A, y.val ∉ B → ∀ p : pt hxA ⟶ mk y, F.map ((leg A).map p) = (1 : K)) := by
+  have map_of {S : Set X} (hx : x ∈ S) (p : pt hx ⟶ pt hx) :
+      FundamentalGroup.map (ContinuousMap.subtypeVal S) ⟨x, hx⟩ (.of p) =
+        End.of ((leg S).map p) :=
+    End.ext ((FundamentalGroup.map_apply_asHom _ _ _).trans
+      (FundamentalGroupoid.map_map _ p).symm)
+  have hright (p : pt hxB ⟶ pt hxB) : φ (.of ((leg B).map p)) = 1 := by
+    simpa only [vanKampenLift_apply_inr, map_of] using! hφ (Monoid.Coprod.inr (.of p))
   have hbase : φ (.of (τ (mk x))) = 1 := by
     obtain ⟨p, hp⟩ := hτB ⟨x, hxB⟩
-    exact (congrArg (fun f ↦ φ (.of f)) hp).trans (hright (.of p))
-  let F := Groupoid.functorOfEndHom (mk x) τ φ
+    exact (congrArg (fun f ↦ φ (.of f)) hp).trans (hright p)
+  intro F
   have hf {y : FundamentalGroupoid X} (p : mk x ⟶ y) :
       F.map p = φ (.of (p ≫ inv (τ y))) := by
     rw [Groupoid.functorOfEndHom_map]
     -- Multiplication of endomorphisms reverses composition.
     exact (map_mul φ (.of (p ≫ inv (τ y))) (.of (τ (mk x)))).trans (by rw [hbase, mul_one])
-  refine ⟨F, fun g ↦ ?_, fun y p ↦ ?_, fun y hy p ↦ ?_⟩
+  refine ⟨fun g ↦ ?_, fun y p ↦ ?_, fun y hy p ↦ ?_⟩
   · rw [hf, ← Groupoid.inv_eq_inv]
-    exact (map_mul φ (.of (τ (mk x)))⁻¹ g).trans (by rw [map_inv, hbase, inv_one, one_mul])
+    have hi := MonoidHom.mem_ker.mp (φ.ker.inv_mem (MonoidHom.mem_ker.mpr hbase))
+    exact (map_mul φ (.of (τ (mk x)))⁻¹ g).trans (by rw [hi, one_mul])
   · obtain ⟨q, hq⟩ := hτB y
     erw [hf, hq, ← Functor.map_inv, ← Functor.map_comp]
-    exact hright (.of (p ≫ inv q))
+    exact hright (p ≫ inv q)
   · obtain ⟨q, hq⟩ := hτA y hy
     erw [hf, hq, ← Functor.map_inv, ← Functor.map_comp]
     have hg := hφ (Monoid.Coprod.inl (.of (p ≫ inv q)))
-    rw [vanKampenLift_apply_inl] at hg
-    exact hg
+    simpa only [vanKampenLift_apply_inl, map_of] using! hg
+
+variable {K : Type*} [Group K]
 
 -- Values of paths in A starting at x depend only on the endpoint, since loops die.
 -- On the overlap they are constant on each path component, since B has value one.
@@ -358,11 +346,15 @@ theorem existsUnique_comp_vanKampenComponentHom {K : Type*} [Monoid K]
   let : PathConnectedSpace B := isPathConnected_iff_pathConnectedSpace.mp hB
   have hu (w) : φ.toHomUnits (vanKampenLift A B x hxA hxB w) = 1 :=
     Units.ext (by rw [MonoidHom.coe_toHomUnits, hφ, Units.val_one])
-  obtain ⟨F, he, hr, hl⟩ := exists_normalized hxA hxB hCover hA hB φ.toHomUnits hu
+  obtain ⟨τ, hτB, hτA⟩ := FundamentalGroupoid.exists_hom_of_union_eq_univ hxA hxB
+    (eq_univ_of_subset (union_subset_union interior_subset interior_subset) hCover) hA hB
+  let F := Groupoid.functorOfEndHom (mk x) τ φ.toHomUnits
+  obtain ⟨he, hr, hl⟩ := normalized hxA hxB φ.toHomUnits hu τ hτB hτA
   have hloop (g : pt hxA ⟶ pt hxA) : F.map ((leg A).map g) = (1 : Kˣ) := by
     have hg := hu (Monoid.Coprod.inl (.of g))
     rw [vanKampenLift_apply_inl] at hg
-    exact (he _).trans hg
+    simpa only [FundamentalGroup.map_apply_asHom, leg, FundamentalGroupoid.map_map] using!
+      (he _).trans hg
   obtain ⟨f, hf⟩ := exists_labels hxA hxB hA F hloop hr hl
     (fun y ↦ (FundamentalGroupoid.nonempty_hom _ _).some)
   let G := readComponents hxA hxB hCover ⋙ SingleObj.mapHom _ _ f
@@ -384,6 +376,7 @@ theorem existsUnique_comp_vanKampenComponentHom {K : Type*} [Monoid K]
       ContinuousMap.subtypeVal_comp_inclusion]
   have hFG := (FundamentalGroupoid.eq_glueTwo hCover _ _ hc hleft hright).trans
     (FundamentalGroupoid.eq_glueTwo hCover _ _ hc (G := G) rfl rfl).symm
+  dsimp only [F] at hFG
   have hfac : ((Units.coeHom K).comp f).comp (vanKampenComponentHom hxA hxB hCover) = φ := by
     ext g
     rw [MonoidHom.comp_apply, MonoidHom.comp_apply, Units.coeHom_apply,
