@@ -35,10 +35,15 @@ own continuous dual. The currents are separated for instance if `V` is finitely 
 finitely generated projective `V` this holds over every `S`, by
 `LinearMap.bijective_baseChangePairing`.
 
-For `S = R` the functional of `A` is also given by the duality `HahnModule.residueDual` between
-`V((t))` and `V*((t))`: the two are compared in
-`TauCeti.CurrentAlgebra.residueDual_tensorProductToHahnModule_baseChange`, which needs no
-hypothesis on `Φ`.
+There is also the duality `HahnModule.residueDual` between the Laurent series with coefficients in
+`V` and those with coefficients in `V*`, the elements of `HahnModule ℤ R V` and
+`HahnModule ℤ R (Dual R V)`. The map `HahnModule.tensorProductToHahnModule` from the currents to
+such series is bijective if `V` is finitely presented, but in general it is neither injective nor
+surjective. For `S = R` the pairing `Res Φ(A, u) dt` is the pullback of that duality along the two
+maps from currents, with coefficients in `V*` and in `V`, to series: it is the value of the duality
+at the images of `Φ(A, ·)` and `u`
+(`TauCeti.CurrentAlgebra.residueDual_tensorProductToHahnModule_baseChange`). This needs no
+hypothesis on `Φ` or `V`.
 
 ## References
 
@@ -92,11 +97,11 @@ theorem bijective_baseChange_of_bijective [Module.Finite R V] [T0Space (currentA
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := V)
   obtain ⟨N, hN⟩ := (s.finite_toSet.image fun v ↦ (g (1 ⊗ₜ v)).order).bddBelow
   obtain ⟨A, hA⟩ := exists_forall_coeff_eq R V (fun n ↦ e.symm (c n)) (a := N) fun n hn ↦
-    (map_eq_zero_iff _ e.symm.injective).2 <| LinearMap.ext_on hs fun v hv ↦
-      HahnSeries.coeff_eq_zero_of_lt_order (hn.trans_le (hN ⟨v, hv, rfl⟩))
+    (map_eq_zero_iff _ e.symm.injective).2 <| LinearMap.ext_on hs fun v hv ↦ by
+      simpa [c] using HahnSeries.coeff_eq_zero_of_lt_order (hn.trans_le (hN ⟨v, hv, rfl⟩))
   refine ⟨A, LinearMap.ext_one_tmul fun x ↦ HahnSeries.ext (funext fun n ↦ ?_)⟩
-  rw [coeff_baseChange_one_tmul, hA]
-  exact LinearMap.congr_fun (e.apply_symm_apply (c n)) x
+  rw [coeff_baseChange_one_tmul, hA, LinearEquiv.apply_ofBijective_symm_apply]
+  simp [c]
 
 end BaseChange
 
@@ -137,9 +142,11 @@ theorem residueFunctional_injective
 
 end Functional
 
-/-- **The residue product pairing and the duality of `V((t))` with `V*((t))`.** The pairing
-`Res Φ(A, u) dt` of two currents is the contraction-residue pairing of the series `Φ(A, ·)`, with
-coefficients in the dual module, with `u`. -/
+/-- **The residue product pairing and the duality of Laurent series with coefficients in `V` and
+`V*`.** The pairing `Res Φ(A, u) dt` of two currents is the contraction-residue pairing
+`HahnModule.residueDual` of two series: the image of the current `Φ(A, ·)` with coefficients in the
+dual module `V*`, and the image of `u`, under the maps from currents to Laurent series with
+coefficients in these modules. -/
 theorem residueDual_tensorProductToHahnModule_baseChange (Φ : LinearMap.BilinForm R V)
     [TopologicalSpace R] [DiscreteTopology R] (A u : currentAlgebra R V) :
     HahnModule.residueDual (_root_.HahnModule.tensorProductToHahnModule ℤ R (Dual R V)
@@ -198,20 +205,20 @@ def residueFunctionalEquiv : S⸨X⸩ ⊗[R] V ≃ₗ[S] (currentAlgebra R V →
 functional. -/
 @[simp]
 theorem residueFunctionalEquiv_apply (A : S⸨X⸩ ⊗[R] V) :
-    residueFunctionalEquiv hΦ A = residueFunctional Φ S A :=
-  (rfl)
+    residueFunctionalEquiv hΦ A = residueFunctional Φ S A := by
+  rw [residueFunctionalEquiv, LinearEquiv.ofBijective_apply]
 
 /-- The current representing a continuous functional represents it. -/
 @[simp]
 theorem residueFunctional_residueFunctionalEquiv_symm (ℓ : currentAlgebra R V →L[R] S) :
-    residueFunctional Φ S ((residueFunctionalEquiv hΦ).symm ℓ) = ℓ :=
-  (residueFunctionalEquiv hΦ).apply_symm_apply ℓ
+    residueFunctional Φ S ((residueFunctionalEquiv hΦ).symm ℓ) = ℓ := by
+  rw [← residueFunctionalEquiv_apply hΦ, LinearEquiv.apply_symm_apply]
 
 /-- The current representing the functional of `A` is `A`. -/
 @[simp]
 theorem residueFunctionalEquiv_symm_residueFunctional (A : S⸨X⸩ ⊗[R] V) :
-    (residueFunctionalEquiv hΦ).symm (residueFunctional Φ S A) = A :=
-  (residueFunctionalEquiv hΦ).symm_apply_apply A
+    (residueFunctionalEquiv hΦ).symm (residueFunctional Φ S A) = A := by
+  rw [← residueFunctionalEquiv_apply hΦ, LinearEquiv.symm_apply_apply]
 
 /-- **The current representing a continuous functional** `ℓ` is the `A` for which the coefficient of
 order `n` of `Φ(A, x)` is the value of `ℓ` at the mode `t^(-1-n) ⊗ x`. -/
@@ -220,8 +227,10 @@ theorem coeff_baseChange_residueFunctionalEquiv_symm (ℓ : currentAlgebra R V �
     (x : V) :
     (LinearMap.BilinForm.baseChange S⸨X⸩ Φ ((residueFunctionalEquiv hΦ).symm ℓ)
       (1 ⊗ₜ x)).coeff n = ℓ (HahnSeries.single (-1 - n) 1 ⊗ₜ x) := by
-  conv_rhs => rw [← residueFunctional_residueFunctionalEquiv_symm hΦ ℓ, residueFunctional_apply,
-    relativeResidueProductPairing_single_tmul_right, map_one, one_mul, sub_sub_cancel]
+  have h := relativeResidueProductPairing_single_tmul_right Φ ((residueFunctionalEquiv hΦ).symm ℓ)
+    (-1 - n) 1 x
+  rw [← residueFunctional_apply, residueFunctional_residueFunctionalEquiv_symm] at h
+  simpa using h.symm
 
 end Dual
 

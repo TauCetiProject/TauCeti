@@ -211,20 +211,20 @@ def affineFunctionalEquiv : ((S⸨X⸩ ⊗[k] L) × S) ≃ₗ[S] (ĝ →L[k] S) 
 /-- The description of the continuous functionals sends a pair to its functional. -/
 @[simp]
 theorem affineFunctionalEquiv_apply (p : (S⸨X⸩ ⊗[k] L) × S) :
-    affineFunctionalEquiv hκ hκs hκb p = affineFunctional hκ hκs p :=
-  (rfl)
+    affineFunctionalEquiv hκ hκs hκb p = affineFunctional hκ hκs p := by
+  rw [affineFunctionalEquiv, LinearEquiv.ofBijective_apply]
 
 /-- The pair of a continuous functional represents it. -/
 @[simp]
 theorem affineFunctional_affineFunctionalEquiv_symm (ℓ : ĝ →L[k] S) :
-    affineFunctional hκ hκs ((affineFunctionalEquiv hκ hκs hκb).symm ℓ) = ℓ :=
-  (affineFunctionalEquiv hκ hκs hκb).apply_symm_apply ℓ
+    affineFunctional hκ hκs ((affineFunctionalEquiv hκ hκs hκb).symm ℓ) = ℓ := by
+  rw [← affineFunctionalEquiv_apply hκ hκs hκb, LinearEquiv.apply_symm_apply]
 
 /-- The pair representing the functional of `(A, c)` is `(A, c)`. -/
 @[simp]
 theorem affineFunctionalEquiv_symm_affineFunctional (p : (S⸨X⸩ ⊗[k] L) × S) :
-    (affineFunctionalEquiv hκ hκs hκb).symm (affineFunctional hκ hκs p) = p :=
-  (affineFunctionalEquiv hκ hκs hκb).symm_apply_apply p
+    (affineFunctionalEquiv hκ hκs hκb).symm (affineFunctional hκ hκs p) = p := by
+  rw [← affineFunctionalEquiv_apply hκ hκs hκb, LinearEquiv.symm_apply_apply]
 
 /-- The scalar of a continuous functional is its level, the value at the central element. -/
 @[simp]

@@ -330,10 +330,12 @@ theorem relativeResidueProductPairing_rTensor_mapAlgHom {T : Type*} [CommRing T]
     (g : S →ₐ[R] T) (u : currentAlgebra R L) :
     relativeResidueProductPairing Φ T ((HahnSeries.mapAlgHom g).toLinearMap.rTensor L A) u =
       g (relativeResidueProductPairing Φ S A u) := by
-  have h : Algebra.ofId R T = g.comp (Algebra.ofId R S) := (Algebra.comp_ofId S T g).symm
-  rw [relativeResidueProductPairing_apply, relativeResidueProductPairing_apply, h,
-    HahnSeries.mapAlgHom_comp, AlgHom.comp_toLinearMap, LinearMap.rTensor_comp_apply,
-    LinearMap.BilinForm.baseChange_rTensor_rTensor, HahnSeries.coeff_mapAlgHom]
+  have h : (HahnSeries.mapAlgHom (Γ := ℤ) (Algebra.ofId R T)).toLinearMap =
+      (HahnSeries.mapAlgHom g).toLinearMap ∘ₗ
+        (HahnSeries.mapAlgHom (Algebra.ofId R S)).toLinearMap := by
+    rw [← AlgHom.comp_toLinearMap, ← HahnSeries.mapAlgHom_comp, Algebra.comp_ofId]
+  simp [relativeResidueProductPairing_apply, h, LinearMap.rTensor_comp_apply,
+    LinearMap.BilinForm.baseChange_rTensor_rTensor]
 
 end Relative
 

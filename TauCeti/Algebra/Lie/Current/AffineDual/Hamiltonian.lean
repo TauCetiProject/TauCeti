@@ -149,7 +149,7 @@ theorem hamiltonianLift_comp_inl_affineHamiltonian {ℓ : ĝ →L[k] S}
     ext : 1
     · exact LinearMap.ext fun x ↦ by simp
     · simp [hℓ]
-  exact LinearMap.congr_fun h v
+  simpa using LinearMap.congr_fun h v
 
 /-- **The universal property of the functions on connections.** The continuous linear maps of level
 one from the central extension to a complete Hausdorff linearly topologized commutative `k`-algebra

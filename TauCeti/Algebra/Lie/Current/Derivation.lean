@@ -259,11 +259,12 @@ theorem residueProductPairing_vectorFieldDerivation_one_left (Φ : LinearMap.Bil
     induction v using TensorProduct.inductionOn with
     | add v₁ v₂ hv₁ hv₂ => simp only [map_add, hv₁, hv₂, neg_add]
     | tmul g y =>
-      rw [vectorFieldDerivation_tmul, one_mul, residuePairing_tmul, residueProductPairing_tmul,
-        LaurentSeries.residuePairing_eq_neg_swap, neg_mul, neg_neg,
-        LaurentSeries.residuePairing_eq_residueProductPairing,
-        LaurentSeries.residueProductPairing_apply, LaurentSeries.residueProductPairing_apply,
-        mul_comm g]
+      -- The case of two Laurent series, from the skew-symmetry of `Res(f dg)`.
+      have h : LaurentSeries.residueProductPairing R (LaurentSeries.derivative R f) g =
+          -LaurentSeries.residuePairing R f g := by
+        rw [LaurentSeries.residuePairing_eq_neg_swap, neg_neg, LaurentSeries.residuePairing_apply,
+          LaurentSeries.residueProductPairing_apply, mul_comm]
+      simpa using congr($h * Φ x y)
 
 /-- **The covariant derivative and the residue pairings.** For an invariant form `Φ`, a scalar `c`
 and currents `A`, `u` and `v`,
@@ -272,10 +273,10 @@ theorem residueProductPairing_smul_vectorFieldDerivation_add_lie_left
     {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L) (c : R) (A u v : C) :
     residueProductPairing R L Φ (c • vectorFieldDerivation R L 1 u + ⁅A, u⁆) v =
       residueProductPairing R L Φ A ⁅u, v⁆ - c * residuePairing R L Φ u v := by
-  have h := lieInvariant_residueProductPairing R L hΦ u A v
-  rw [← lie_skew, map_neg, LinearMap.neg_apply, neg_inj] at h
-  rw [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, h,
-    residueProductPairing_vectorFieldDerivation_one_left, smul_neg, smul_eq_mul, neg_add_eq_sub]
+  have h : residueProductPairing R L Φ ⁅A, u⁆ v = residueProductPairing R L Φ A ⁅u, v⁆ := by
+    rw [← lie_skew, map_neg, LinearMap.neg_apply, lieInvariant_residueProductPairing R L hΦ,
+      neg_neg]
+  simp [h, residueProductPairing_vectorFieldDerivation_one_left, neg_add_eq_sub]
 
 /-- **Monomial vector fields on modes**: `tᵐ d/dt` sends `x_n = r tⁿ ⊗ x` to `n x_{m + n - 1}`. -/
 theorem vectorFieldDerivation_single_single_tmul (m n : ℤ) (r : R) (x : L) :
