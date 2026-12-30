@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Topology.MetricSpace.HausdorffDistance
-import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!
 # Points on circles in the complex plane
@@ -15,9 +13,6 @@ import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 A circle of positive radius in the complex plane has infinitely many points whose real part lies in
 a given open interval, as soon as the interval contains the real part of a point inside the circle
 (`TauCeti.infinite_sphere_re_mem_Ioo`).
-
-The distance of a point `z` to the circle of radius `r ≥ 0` around `c` is `|dist z c - r|`
-(`Complex.infEDist_sphere`), and it is attained (`Complex.exists_mem_sphere_dist_eq`).
 -/
 
 public section
@@ -44,28 +39,3 @@ theorem infinite_sphere_re_mem_Ioo {c : ℂ} {r s t : ℝ} (hr : 0 < r) (hst : s
   ring
 
 end TauCeti
-
-namespace Complex
-
-/-- Every point `z` of the complex plane has a nearest point on the circle of radius `r ≥ 0` around
-`c`, at distance `|dist z c - r|`. -/
-theorem exists_mem_sphere_dist_eq (z c : ℂ) {r : ℝ} (hr : 0 ≤ r) :
-    ∃ p ∈ sphere c r, dist z p = |dist z c - r| := by
-  -- Take the point of the circle in the direction of `z - c`.
-  refine ⟨circleMap c r (z - c).arg, circleMap_mem_sphere c hr _, ?_⟩
-  have hz : z - circleMap c r (z - c).arg = ((‖z - c‖ - r : ℝ) : ℂ) * exp ((z - c).arg * I) := by
-    rw [ofReal_sub, sub_mul, norm_mul_exp_arg_mul_I, circleMap]
-    ring
-  rw [dist_eq_norm, hz, norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real, Real.norm_eq_abs,
-    dist_eq_norm]
-
-/-- The distance of `z` to the circle of radius `r ≥ 0` around `c` is `|dist z c - r|`. -/
-theorem infEDist_sphere (z c : ℂ) {r : ℝ} (hr : 0 ≤ r) :
-    infEDist z (sphere c r) = ENNReal.ofReal |dist z c - r| := by
-  refine le_antisymm ?_ (le_infEDist.mpr fun a ha ↦ ?_)
-  · obtain ⟨p, hp, hzp⟩ := exists_mem_sphere_dist_eq z c hr
-    exact (infEDist_le_edist_of_mem hp).trans_eq (by rw [edist_dist, hzp])
-  · rw [edist_dist, ← mem_sphere.mp ha]
-    exact ENNReal.ofReal_le_ofReal (abs_dist_sub_le z a c)
-
-end Complex

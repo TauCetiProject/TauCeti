@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import TauCeti.Dynamics.LyapunovStableSet
 import Mathlib.MeasureTheory.Integral.CircleIntegral
-import TauCeti.Analysis.Complex.Sphere
+import TauCeti.Analysis.Normed.Module.InfDist
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -93,7 +93,7 @@ theorem IsTwistSolution.norm_eq {I : Set ℝ} {u : ℝ → ℂ} (hu : IsTwistSol
 theorem IsTwistSolution.infEDist_sphere_eq {I : Set ℝ} {u : ℝ → ℂ} (hu : IsTwistSolution I u)
     {t : ℝ} (ht : t ∈ I) (r : ℝ≥0) :
     infEDist (u t) (sphere 0 r) = infEDist (u 0) (sphere 0 r) := by
-  simp only [Complex.infEDist_sphere _ _ r.coe_nonneg, dist_zero_right, hu.norm_eq ht]
+  simp only [infEDist_sphere _ _ r.coe_nonneg, dist_zero_right, hu.norm_eq ht]
 
 /-- Each circle `‖z‖ = r` is Lipschitz stable for the twist, for every time range, with
 constant `1`: the distance of a solution to the circle does not change
@@ -141,7 +141,7 @@ theorem not_isComparisonStableSet_twist {T : Set ℝ} (hT : Ici 0 ⊆ T) {r : �
   set x : ℂ := ((r + η : ℝ) : ℂ)
   have hx : ‖x‖ = r + η := by rw [norm_real, Real.norm_of_nonneg (by positivity)]
   have hxA : (⨅ a ∈ sphere (0 : ℂ) r, edist x a) = ENNReal.ofReal η := by
-    simpa [infEDist, hx, abs_of_pos hη] using Complex.infEDist_sphere x 0 r.coe_nonneg
+    simpa [infEDist, hx, abs_of_pos hη] using infEDist_sphere x 0 r.coe_nonneg
   obtain ⟨-, U, hU, hUA, hle⟩ := H x (mem_univ x) (hxA ▸ hηδ)
   have hU0 : ‖U 0‖ = r := mem_sphere_zero_iff_norm.mp (hUA 0 (hT self_mem_Ici))
   obtain ⟨t, ht, hdist⟩ := exists_pos_norm_twist_sub_eq hr' hη hU0
@@ -170,11 +170,11 @@ theorem exists_isRotationSolution_edist_eq (z : ℂ) (r : ℝ≥0) :
     ∃ U, IsRotationSolution univ U ∧ (∀ t, U t ∈ sphere 0 r) ∧
       ∀ I u, IsRotationSolution I u → u 0 = z → ∀ t ∈ I,
         edist (u t) (U t) = infEDist z (sphere 0 r) := by
-  obtain ⟨p, hp, hzp⟩ := Complex.exists_mem_sphere_dist_eq z 0 r.coe_nonneg
+  obtain ⟨p, hp, hzp⟩ := exists_mem_sphere_dist_eq z 0 r.coe_nonneg
   refine ⟨_, isRotationSolution_rotation univ p, fun t ↦ ?_, fun I u hu hu0 t ht ↦ ?_⟩
   · simpa only [mem_sphere_zero_iff_norm, norm_mul_exp_ofReal_mul_I] using hp
   · rw [hu.edist_eq (isRotationSolution_rotation univ p) ht (mem_univ t), hu0,
-      Complex.infEDist_sphere _ _ r.coe_nonneg, ← hzp, ← edist_dist]
+      infEDist_sphere _ _ r.coe_nonneg, ← hzp, ← edist_dist]
     simp
 
 /-- Each circle `‖z‖ = r` is stable for the rotation with comparison solutions in itself, for

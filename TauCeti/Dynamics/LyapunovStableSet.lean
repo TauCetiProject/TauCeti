@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import Mathlib.Topology.MetricSpace.IsometricSMul
 import TauCeti.GroupTheory.GroupAction.Orbit.Infimum
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Stability of sets for evolution equations
@@ -50,6 +52,8 @@ typically `Set.Ici 0` (stability forward in time) or `Set.univ`, and data are ta
   equation, it suffices to perturb `φ` itself.
 * `TauCeti.isLyapunovStableSet_edist_iff`: in a pseudometric space with `d₀ = d = edist`,
   stability of a nonempty set is the usual `ε`–`δ` condition with `Metric.infDist`.
+  `TauCeti.isLipschitzStableSet_edist_iff` and `TauCeti.isLyapunovStableSet_orbit_edist_iff` are
+  the corresponding forms of Lipschitz stability and of the criterion for orbits.
 
 ## References
 
@@ -271,27 +275,89 @@ theorem isLyapunovStableSet_orbit_iff {G : Type*} [Group G] [MulAction G X]
 
 /-! ### Pseudometric spaces -/
 
-/-- In a pseudometric space, with `edist` as both distances, stability of a nonempty set is the
-usual `ε`–`δ` condition with real `ε`, `δ` and `Metric.infDist`. -/
-theorem isLyapunovStableSet_edist_iff [PseudoMetricSpace X] (hA : A.Nonempty) :
-    IsLyapunovStableSet sol T X₀ edist edist A ↔
-      ∀ ε > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ x ∈ X₀, Metric.infDist x A < δ →
+section PseudoMetricSpace
+
+variable [PseudoMetricSpace X]
+
+/-- The `ε`–`δ` condition of stability with extended distances agrees with the one with real
+distances. The initial distance is `e x` in the first and `r x` in the second. -/
+private theorem forall_exists_iInf_edist_lt_iff (hA : A.Nonempty) {e : X → ℝ≥0∞} {r : X → ℝ}
+    (her : ∀ x s, e x < ENNReal.ofReal s ↔ r x < s) :
+    (∀ ε > (0 : ℝ≥0∞), ∃ δ > (0 : ℝ≥0∞), ∀ x ∈ X₀, e x < δ →
+        (∃ u, sol T u ∧ u 0 = x) ∧
+          ∀ I ⊆ T, ∀ u, sol I u → u 0 = x → ∀ t ∈ I, (⨅ a ∈ A, edist (u t) a) < ε) ↔
+      ∀ ε > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ x ∈ X₀, r x < δ →
         (∃ u, sol T u ∧ u 0 = x) ∧
           ∀ I ⊆ T, ∀ u, sol I u → u 0 = x → ∀ t ∈ I, Metric.infDist (u t) A < ε := by
-  have key (y : X) (r : ℝ) : (⨅ a ∈ A, edist y a) < ENNReal.ofReal r ↔ Metric.infDist y A < r := by
-    simpa only [Metric.infDist, Metric.infEDist] using
-      ENNReal.lt_ofReal_iff_toReal_lt (Metric.infEDist_ne_top (x := y) hA)
-  rw [isLyapunovStableSet_iff]
+  have key (y : X) (s : ℝ) : (⨅ a ∈ A, edist y a) < ENNReal.ofReal s ↔ Metric.infDist y A < s := by
+    simpa only [Metric.infEDist] using Metric.infEDist_lt_ofReal_iff (x := y) hA
   refine ⟨fun h ε hε ↦ ?_, fun h ε hε ↦ ?_⟩
   · obtain ⟨δ, hδ, H⟩ := h (ENNReal.ofReal ε) (ENNReal.ofReal_pos.mpr hε)
     obtain ⟨δ', -, hδ', hδ'δ⟩ := ENNReal.lt_iff_exists_real_btwn.mp hδ
     refine ⟨δ', ENNReal.ofReal_pos.mp hδ', fun x hx hxA ↦ ?_⟩
-    obtain ⟨hex, hlt⟩ := H x hx (((key x δ').mpr hxA).trans hδ'δ)
+    obtain ⟨hex, hlt⟩ := H x hx (((her x δ').mpr hxA).trans hδ'δ)
     exact ⟨hex, fun I hI u hu hu0 t ht ↦ (key _ _).mp (hlt I hI u hu hu0 t ht)⟩
   · obtain ⟨ε', -, hε', hε'ε⟩ := ENNReal.lt_iff_exists_real_btwn.mp hε
     obtain ⟨δ, hδ, H⟩ := h ε' (ENNReal.ofReal_pos.mp hε')
     refine ⟨ENNReal.ofReal δ, ENNReal.ofReal_pos.mpr hδ, fun x hx hxA ↦ ?_⟩
-    obtain ⟨hex, hlt⟩ := H x hx ((key x δ).mp hxA)
+    obtain ⟨hex, hlt⟩ := H x hx ((her x δ).mp hxA)
     exact ⟨hex, fun I hI u hu hu0 t ht ↦ ((key _ _).mpr (hlt I hI u hu hu0 t ht)).trans hε'ε⟩
+
+/-- In a pseudometric space, with `edist` as both distances, stability of a nonempty set is the
+usual `ε`–`δ` condition with real `ε`, `δ` and `Metric.infDist`. -/
+theorem isLyapunovStableSet_edist_iff (hA : A.Nonempty) :
+    IsLyapunovStableSet sol T X₀ edist edist A ↔
+      ∀ ε > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ x ∈ X₀, Metric.infDist x A < δ →
+        (∃ u, sol T u ∧ u 0 = x) ∧
+          ∀ I ⊆ T, ∀ u, sol I u → u 0 = x → ∀ t ∈ I, Metric.infDist (u t) A < ε := by
+  rw [isLyapunovStableSet_iff]
+  exact forall_exists_iInf_edist_lt_iff hA fun x s ↦ by
+    simpa only [Metric.infEDist] using Metric.infEDist_lt_ofReal_iff (x := x) hA
+
+/-- In a pseudometric space, with `edist` as both distances, Lipschitz stability of a nonempty set
+is the bound `infDist (u t) A ≤ C * infDist (u 0) A` with real `C`, for solutions that start at
+admissible points within a real distance `δ` of `A`. -/
+theorem isLipschitzStableSet_edist_iff (hA : A.Nonempty) :
+    IsLipschitzStableSet sol T X₀ edist edist A ↔
+      ∃ C > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ x ∈ X₀, Metric.infDist x A < δ →
+        (∃ u, sol T u ∧ u 0 = x) ∧
+          ∀ I ⊆ T, ∀ u, sol I u → u 0 = x → ∀ t ∈ I,
+            Metric.infDist (u t) A ≤ C * Metric.infDist x A := by
+  have hdist (y : X) : (⨅ a ∈ A, edist y a) = Metric.infEDist y A := by rw [Metric.infEDist]
+  have key (y x : X) (C : ℝ≥0) :
+      Metric.infEDist y A ≤ C * Metric.infEDist x A ↔
+        Metric.infDist y A ≤ C * Metric.infDist x A := by
+    rw [← ENNReal.toReal_le_toReal (Metric.infEDist_ne_top hA)
+      (ENNReal.mul_ne_top ENNReal.coe_ne_top (Metric.infEDist_ne_top hA)), ENNReal.toReal_mul,
+      ENNReal.coe_toReal, Metric.infDist, Metric.infDist]
+  simp only [isLipschitzStableSet_iff, hdist]
+  refine ⟨fun ⟨C, hC, δ, hδ, H⟩ ↦ ?_, fun ⟨C, hC, δ, hδ, H⟩ ↦ ?_⟩
+  · obtain ⟨δ', -, hδ', hδ'δ⟩ := ENNReal.lt_iff_exists_real_btwn.mp hδ
+    refine ⟨C, NNReal.coe_pos.mpr hC, δ', ENNReal.ofReal_pos.mp hδ', fun x hx hxA ↦ ?_⟩
+    obtain ⟨hex, hle⟩ := H x hx (((Metric.infEDist_lt_ofReal_iff hA).mpr hxA).trans hδ'δ)
+    exact ⟨hex, fun I hI u hu hu0 t ht ↦ (key _ _ C).mp (hle I hI u hu hu0 t ht)⟩
+  · lift C to ℝ≥0 using hC.le
+    refine ⟨C, NNReal.coe_pos.mp hC, ENNReal.ofReal δ, ENNReal.ofReal_pos.mpr hδ,
+      fun x hx hxA ↦ ?_⟩
+    obtain ⟨hex, hle⟩ := H x hx ((Metric.infEDist_lt_ofReal_iff hA).mp hxA)
+    exact ⟨hex, fun I hI u hu hu0 t ht ↦ (key _ _ C).mpr (hle I hI u hu hu0 t ht)⟩
+
+/-- **Orbital stability in a pseudometric space.** Let a group act on `X` by isometries that
+preserve `X₀` and map solutions on each time set `I ⊆ T` to solutions on `I`. With `edist` as both
+distances, the orbit of `φ` is stable exactly when, for every real `ε > 0`, there is `δ > 0` such
+that every `x ∈ X₀` with `dist x φ < δ` is the initial value of some solution on `T`, and every
+solution on a time set `I ⊆ T` that starts at `x` stays within `ε` of the orbit. -/
+theorem isLyapunovStableSet_orbit_edist_iff {G : Type*} [Group G] [MulAction G X]
+    [IsIsometricSMul G X] (hX₀ : ∀ g : G, ∀ x ∈ X₀, g • x ∈ X₀)
+    (hsol : ∀ g : G, ∀ I ⊆ T, ∀ u, sol I u → sol I fun t ↦ g • u t) (φ : X) :
+    IsLyapunovStableSet sol T X₀ edist edist (MulAction.orbit G φ) ↔
+      ∀ ε > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ x ∈ X₀, dist x φ < δ →
+        (∃ u, sol T u ∧ u 0 = x) ∧
+          ∀ I ⊆ T, ∀ u, sol I u → u 0 = x → ∀ t ∈ I,
+            Metric.infDist (u t) (MulAction.orbit G φ) < ε := by
+  rw [isLyapunovStableSet_orbit_iff hX₀ edist_smul_left edist_smul_left hsol]
+  exact forall_exists_iInf_edist_lt_iff (MulAction.nonempty_orbit φ) fun _ _ ↦ edist_lt_ofReal
+
+end PseudoMetricSpace
 
 end TauCeti
