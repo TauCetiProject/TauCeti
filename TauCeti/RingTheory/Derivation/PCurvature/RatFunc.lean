@@ -46,6 +46,18 @@ theorem pCurvature_eq (a : RatFunc K) (p : ℕ) [CharP K p] :
     a.pCurvature = a ^ p + (ratFuncD K)^[p - 1] a := by
   rw [pCurvature_def, ringChar.eq K p]
 
+/-- In positive characteristic, the rank-one p-curvature of `0` is `0`. -/
+theorem pCurvature_zero (p : ℕ) [CharP K p] (hp : p ≠ 0) :
+    (0 : RatFunc K).pCurvature = 0 := by
+  rw [pCurvature_eq _ p, zero_pow hp, Function.iterate_fixed (map_zero (ratFuncD K)), add_zero]
+
+/-- In characteristic `p > 1`, the rank-one p-curvature of a constant `C c` is `C (c ^ p)`. -/
+theorem pCurvature_C (c : K) (p : ℕ) [CharP K p] (hp : 1 < p) :
+    (C c).pCurvature = C (c ^ p) := by
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le' (Nat.sub_pos_of_lt hp)
+  rw [pCurvature_eq _ p, hk, Function.iterate_succ_apply, ← algebraMap_eq_C,
+    Derivation.map_algebraMap, Function.iterate_fixed (map_zero (ratFuncD K)), add_zero, map_pow]
+
 /-- Extending the coefficient domain commutes with rank-one p-curvature. -/
 @[simp]
 theorem pCurvature_ratFuncMapRingHom (L : Type*) [CommRing L] [IsDomain L]
