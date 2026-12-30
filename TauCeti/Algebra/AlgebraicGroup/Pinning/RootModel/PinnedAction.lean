@@ -103,8 +103,8 @@ theorem PinnedAction.pointsAction_torusPoints {a : Q →* b.basedAut}
 
 variable {M} in
 /-- **The automorphism by which `q` acts restricts to the torus as the based action.** The action on
-points is composition with the coordinate automorphism of `q⁻¹`, and this acts on the characters of
-the torus through the inverse of `a q`. -/
+points is composition with the inverse of the coordinate automorphism of `q`, and this acts on the
+characters of the torus through the inverse of `a q`. -/
 theorem PinnedAction.coordinateMap_comp_coordinate_inv {a : Q →* b.basedAut}
     (L : M.PinnedAction a) (q : Q) :
     p.torus.coordinateMap.hom.comp ((L.coordinate q)⁻¹).asIso.hom.hom =
@@ -126,7 +126,7 @@ theorem PinnedAction.coordinateMap_comp_coordinate_inv {a : Q →* b.basedAut}
     have h := M.pointsMulEquiv_torusPointsMulEquiv
       ((P.weightRepresentation b.basedAut.subtype).toMulAut.dualAction _ (a q) t) x
     rw [MonoidHom.dualAction_apply, Units.ext_iff] at h
-    simpa [-map_inv, M.characterAut_apply, ht] using h
+    simpa [ht] using h
   refine BialgHom.ext fun h ↦ ?_
   have := congr(($(L.pointsAction_torusPoints _ q t)).ofConv h)
   rw [CommHopfAlgCat.pointsAction_apply_apply, M.torusPoints_apply, M.torusPoints_apply, hs,

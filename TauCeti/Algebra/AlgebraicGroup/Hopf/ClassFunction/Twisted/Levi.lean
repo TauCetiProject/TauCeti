@@ -7,11 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Restriction
-import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 
 /-!
 # Twisted class functions and the Levi subgroup of a cocharacter
@@ -61,21 +56,28 @@ open TauCeti TauCeti.Cocharacter WithConv
 
 namespace BialgHom
 
+section Limit
+
+variable {R H A : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] [CommSemiring A]
+  [Algebra R A] {σ : H →ₐc[R] H} {l : H →ₐc[R] LaurentPolynomial R} {f : H}
+
+/-- **A twisted class function is constant along limits.** If `σ` fixes the cocharacter `l`, then a
+twisted class function takes the same value at a point of `P(l)` and at its limit in `Z(l)`. -/
+theorem limit_ofConv_of_mem_twistedClassFunctions (hl : l.comp σ = l)
+    (hf : f ∈ twistedClassFunctions σ) (g : parabolic A l) :
+    (limit A l g).ofConv f = g.val.ofConv f := by
+  have h := apply_mul_mul_inv_of_mem_twistedClassFunctions hf (genericPoint A l)
+    (constPoint A g.val)
+  rw [mapDomain_genericPoint, hl, ← conjugate_apply, constPoint_ofConv_apply] at h
+  rw [limit_apply_eq_coeff_conjugate, h, LaurentPolynomial.C_apply, ite_eq_left rfl]
+
+end Limit
+
 variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] {σ : H →ₐc[R] H}
 
 section Cocharacter
 
 variable {l : H →ₐc[R] LaurentPolynomial R} {f : H}
-
-/-- **A twisted class function is constant along limits.** If `σ` fixes the cocharacter `l`, then a
-twisted class function takes the same value at a point of `P(l)` and at its limit in `Z(l)`. -/
-theorem limit_ofConv_of_mem_twistedClassFunctions (hl : l.comp σ = l)
-    (hf : f ∈ twistedClassFunctions σ) {A : Type*} [CommRing A] [Algebra R A]
-    (g : parabolic A l) : (limit A l g).ofConv f = g.val.ofConv f := by
-  have h := apply_mul_mul_inv_of_mem_twistedClassFunctions hf (genericPoint A l)
-    (constPoint A g.val)
-  rw [mapDomain_genericPoint, hl, ← conjugate_apply, constPoint_ofConv_apply] at h
-  rw [limit_apply_eq_coeff_conjugate, h, LaurentPolynomial.C_apply, ite_eq_left rfl]
 
 /-- If `σ` fixes the cocharacter `l`, then a twisted class function that vanishes on `Z(l)` vanishes
 on `P(l)`. -/

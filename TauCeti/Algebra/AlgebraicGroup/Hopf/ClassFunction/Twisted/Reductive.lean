@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Restriction
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Restriction
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.PinnedAction
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Levi
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
@@ -109,6 +108,8 @@ theorem twistedClassFunctionsRestrict_injective {T : SplitMaximalTorus k H r} {B
         T.coordinateMap.hom) :
     Function.Injective (twistedClassFunctionsRestrict T.coordinateMap.hom hσ) := by
   have := M.finite_index
+  have := hH.smooth
+  have := hH.geometricallyConnected.connectedSpace
   -- The cocharacter `2ρ^∨` of `T`.
   let ψ := (M.cocharacterEquiv (twoWeylVector P.flip b.flip)).toAddMonoidHom.toMultiplicative
   have hψ (x : X) : pairing (.ofAdd (M.characterEquiv x)) ψ =
@@ -122,15 +123,13 @@ theorem twistedClassFunctionsRestrict_injective {T : SplitMaximalTorus k H r} {B
     have h := P.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut b hg y
     rw [← hψ, ← hψ] at h
     simpa [pairing_def] using h
-  refine (injective_iff_map_eq_zero _).mpr fun p hp ↦ Subtype.ext ?_
-  refine T.eq_zero_of_mem_twistedClassFunctions hH (ψ := ψ)
-    ((BialgHom.cocharacter_comp_of_comp_eq _ hσ ψ).trans (by rw [hψg])) (fun α hα ↦ ?_)
-    p.property ?_
+  refine BialgHom.twistedClassFunctionsRestrict_injective_of_cocharacter _ hσ hψg
+    (BialgHom.bigCellCoordinateMap_injective _) ?_
+  rw [T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH fun α hα ↦ ?_]
+  · exact fun f hf ↦ (T.mem_definingIdeal f).mpr hf
   · obtain ⟨i, rfl⟩ := (M.mem_nontrivialAdjointWeights_iff α).mp hα
     rw [hψ]
     exact P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i
-  · rw [← mapDomain_twistedClassFunctionsRestrictFixed _ hσ p,
-      ← coe_twistedClassFunctionsRestrict, hp, ZeroMemClass.coe_zero, MonoidAlgebra.mapDomain_zero]
 
 /-- **Injectivity for an action that preserves a pinning.** Let a monoid `Q` act on a pinned
 reductive group over a field of characteristic zero, by a lift of an action on the based root datum.
@@ -138,11 +137,11 @@ Then a twisted class function for the automorphism by which `q` acts on points i
 restriction to the torus of the pinning. -/
 theorem PinnedAction.twistedClassFunctionsRestrict_injective [Algebra.Smooth k H]
     {p : Pinning k H r} {M : p.torus.RootModel p.borel b} {Q : Type*} [Monoid Q]
-    {a : Q →* b.basedAut} (L : M.PinnedAction a)
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) (q : Q) :
+    {a : Q →* b.basedAut} (L : M.PinnedAction a) (q : Q) :
     Function.Injective (twistedClassFunctionsRestrict p.torus.coordinateMap.hom
       (L.coordinateMap_comp_coordinate_inv q)) :=
-  M.twistedClassFunctionsRestrict_injective hH (inv_mem (a q).property) _
+  M.twistedClassFunctionsRestrict_injective p.reductive.reductiveCommHopfAlgProperty
+    (inv_mem (a q).property) _
 
 end RootModel
 

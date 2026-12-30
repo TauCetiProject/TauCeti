@@ -190,6 +190,13 @@ datum. -/
     M.characterAut g (.ofAdd (M.characterEquiv x)) = .ofAdd (M.characterEquiv (g • x)) := by
   rw [characterAut_apply, LinearEquiv.symm_apply_apply]
 
+/-- The inverse of the action of an automorphism of the root datum on the characters is the action
+of the inverse automorphism. -/
+@[simp] theorem characterAut_symm_apply (g : P.Aut) (x : ULift.{u} (Fin r) →₀ ℤ) :
+    (M.characterAut g).symm (.ofAdd x) =
+      .ofAdd (M.characterEquiv (g⁻¹ • M.characterEquiv.symm x)) := by
+  rw [← MulAut.inv_apply, ← map_inv, characterAut_apply]
+
 section Map
 
 variable {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] {Q : RootDatum ι' X' Y'}
