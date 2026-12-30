@@ -40,8 +40,8 @@ Agreement and unfolding are proved for a countable group acting on a measurable 
 counting measure and an invariant measure on `X`, and then specialized to `Γ` acting on `G`. These
 results have additive versions; for example they apply to `ℤ ≤ ℝ`.
 
-If `Γ \ G` is compact, then `G` is unimodular, and every nonzero finite right invariant measure on
-`Γ \ G` is the quotient measure of a Haar measure of `G`.
+If `Γ \ G` has a nonzero finite right invariant measure, then `G` is unimodular, and every such
+measure is the quotient measure of a Haar measure of `G`. The quotient need not be compact.
 
 ## Main results
 
@@ -51,8 +51,8 @@ If `Γ \ G` is compact, then `G` is unimodular, and every nonzero finite right i
   `Subgroup.integral_quotientMeasure_count_tsum`: the unfolding formula on `H \ X` and on `Γ \ G`.
 * `Subgroup.quotientMeasure_count_count_singleton`: for a subgroup of a countable group, both with
   counting measure, every right coset has mass `1`.
-* `Subgroup.exists_isHaarMeasure_quotientMeasureEqMeasurePreimage`: if `Γ \ G` is compact, every
-  nonzero finite right invariant measure on it is the quotient measure of a Haar measure of `G`.
+* `Subgroup.exists_isHaarMeasure_quotientMeasureEqMeasurePreimage`: every nonzero finite right
+  invariant measure on `Γ \ G` is the quotient measure of a Haar measure of `G`.
 * `Subgroup.quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientLeftRel`:
   inversion carries the quotient measure on `Γ \ G` to that on `G ⧸ Γ`.
 * `Subgroup.integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel`: inversion carries
@@ -214,12 +214,9 @@ theorem integral_quotientMeasure_count_tsum [SFinite μ]
 
 end Invariant
 
-section Compact
-
-variable [CompactSpace (orbitRel.Quotient Γ G)]
-
-/-- Let `Γ` be a discrete subgroup of `G` with `Γ \ G` compact. Every nonzero finite right invariant
-measure on `Γ \ G` is the quotient measure of a Haar measure of `G`. -/
+/-- Let `Γ` be a discrete subgroup of `G`. Every nonzero finite right invariant measure on `Γ \ G`
+is the quotient measure of a Haar measure of `G`. If there is such a measure, then `G` is
+unimodular. -/
 theorem exists_isHaarMeasure_quotientMeasureEqMeasurePreimage
     (ν : Measure (orbitRel.Quotient Γ G)) [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) ν]
     [IsFiniteMeasure ν] [NeZero ν] :
@@ -227,8 +224,11 @@ theorem exists_isHaarMeasure_quotientMeasureEqMeasurePreimage
   have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
   have : Countable Γ := Γ.countable_of_discreteTopology
   have : (Measure.haar : Measure G).IsMulRightInvariant :=
-    Measure.isMulRightInvariant_of_modularCharacter_eq_one _ fun g ↦ by
-      rw [Γ.modularCharacter_eq_one_of_compactSpace, one_apply]
+    Measure.isMulRightInvariant_of_modularCharacter_eq_one _ <| DFunLike.congr_fun <|
+      MonoidHom.eq_one_of_le_ker_of_isFiniteMeasure
+        TauCeti.continuous_modularCharacter.measurable (Λ := Γ) (fun γ hγ ↦ by
+          rw [MonoidHom.mem_ker, Γ.modularCharacter_coe_eq_of_smulInvariantMeasure (ρ := ν) ⟨γ, hγ⟩,
+            TauCeti.modularCharacter_eq_one_of_discreteTopology]) ν
   obtain ⟨c, hc⟩ := Γ.exists_eq_smul_quotientMeasure (μ := (Measure.haar : Measure G))
     (ν := (Measure.count : Measure Γ)) (ρ := ν)
   have hc0 : c ≠ 0 := by
@@ -238,8 +238,6 @@ theorem exists_isHaarMeasure_quotientMeasureEqMeasurePreimage
   refine ⟨c • Measure.haar, .smul _ (by simpa using hc0) (by simp), ?_⟩
   rw [hc]
   exact Γ.quotientMeasureEqMeasurePreimage_quotientMeasure_count _
-
-end Compact
 
 variable [SMulInvariantMeasure Γ G μ] [μ.IsInvInvariant]
 

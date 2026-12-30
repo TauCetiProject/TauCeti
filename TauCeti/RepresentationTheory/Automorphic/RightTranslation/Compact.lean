@@ -106,14 +106,18 @@ private theorem exists_integral_smul_lpRightTranslation_eq_featureToLp {f : G �
       ext x
       simp [φ]
     simp only [F, smul_apply, lpRightTranslation_toLp, map_smul, hcomp]
+  -- On `Γ \ G` the action of `op g` is right multiplication by `g`.
+  have hFx (x g : G) : F g ⟦x⟧ = f g * u ⟦x * g⟧ := by
+    simp [F, φ, orbitRel.Quotient.smul_mk]
   simp only [Function.comp_apply, orbitIntegralCLM_apply, h1, ContinuousMap.featureToLp_apply]
   rw [ContinuousLinearMap.integral_comp_comm _ hF]
   congr 1
   ext x
   rw [ContinuousMap.integral_apply hF, ContinuousMap.featureToContinuousMap_apply, L2.inner_def]
   induction x using Quotient.inductionOn with | _ x
-  refine (Γ.integral_mul_eq_integral_automorphicKernel ν hf hc u.continuous x).trans
-    (integral_congr_ae ?_)
+  simp only [hFx]
+  rw [Γ.integral_mul_eq_integral_automorphicKernel ν hf hc u.continuous x]
+  refine integral_congr_ae ?_
   filter_upwards [hΦ ⟦x⟧, ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) ν u] with y h2 h3
   rw [h2, h3]
   simp [mul_comm]

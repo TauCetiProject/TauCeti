@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # The right translation representation on `Lᵖ(Γ \ G)`
@@ -56,25 +55,31 @@ variable {𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {ν : Measure (orbitRel.Quotient Γ G)}
   [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) ν]
 
+/-- Right translation by `g` is the pullback along the action of `op g`: the representation is that
+of `Gᵐᵒᵖᵐᵒᵖ`, restricted along `g ↦ op (op g)`. -/
+theorem lpRightTranslation_apply_eq_lpPullback (g : G) :
+    Γ.lpRightTranslation 𝕜 E p ν g =
+      lpPullback 𝕜 E p ν (fun g : Gᵐᵒᵖ ↦ measurePreserving_smul g ν)
+        (MulOpposite.op (MulOpposite.op g)) :=
+  ContRepresentation.restrict_apply _ _ g
+
 /-- Right translation, unfolded to `Lp.compMeasurePreserving`. -/
 theorem lpRightTranslation_apply (g : G) (u : Lp E p ν) :
     Γ.lpRightTranslation 𝕜 E p ν g u =
       Lp.compMeasurePreserving (MulOpposite.op g • ·) (measurePreserving_smul _ ν) u := by
-  rw [lpRightTranslation, ContRepresentation.restrict_apply, lpPullback_apply]
-  -- `MulEquiv.opOp G g` is `op (op g)`, so its `unop` is `op g` by definition.
-  rfl
+  rw [lpRightTranslation_apply_eq_lpPullback, lpPullback_apply, MulOpposite.unop_op]
 
 /-- Right translation by `g` is represented by `x ↦ u (x g)`. -/
 theorem coeFn_lpRightTranslation (g : G) (u : Lp E p ν) :
     Γ.lpRightTranslation 𝕜 E p ν g u =ᵐ[ν] fun x ↦ u (MulOpposite.op g • x) := by
-  rw [lpRightTranslation_apply]
-  exact Lp.coeFn_compMeasurePreserving u (measurePreserving_smul (MulOpposite.op g) ν)
+  simpa only [lpRightTranslation_apply_eq_lpPullback, MulOpposite.unop_op] using
+    coeFn_lpPullback (MulOpposite.op (MulOpposite.op g)) u
 
 /-- Right translation preserves the `Lᵖ` norm. -/
 @[simp]
 theorem norm_lpRightTranslation_apply (g : G) (u : Lp E p ν) :
     ‖Γ.lpRightTranslation 𝕜 E p ν g u‖ = ‖u‖ := by
-  rw [lpRightTranslation_apply, Lp.norm_compMeasurePreserving]
+  rw [lpRightTranslation_apply_eq_lpPullback, norm_lpPullback_apply]
 
 /-- The right translation representation on `L²(Γ \ G, E)` is unitary. -/
 theorem isUnitary_lpRightTranslation {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
@@ -83,27 +88,22 @@ theorem isUnitary_lpRightTranslation {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCo
 
 /-- The right translation representation is strongly continuous for `p < ∞`: every orbit map is
 continuous. -/
-theorem continuous_lpRightTranslation_apply [TopologicalSpace G] [IsTopologicalGroup G]
+theorem continuous_lpRightTranslation_apply [TopologicalSpace G] [ContinuousMul G]
     [BorelSpace (orbitRel.Quotient Γ G)] [R1Space (orbitRel.Quotient Γ G)]
     [ν.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure ν] (hp : p ≠ ∞) (u : Lp E p ν) :
     Continuous fun g ↦ Γ.lpRightTranslation 𝕜 E p ν g u := by
-  let φ : C(G × orbitRel.Quotient Γ G, orbitRel.Quotient Γ G) :=
-    ⟨fun q ↦ MulOpposite.op q.1 • q.2, by fun_prop⟩
-  simp only [lpRightTranslation_apply]
-  exact (continuous_const (y := u)).compMeasurePreservingLp φ.curry.continuous
-    (fun g ↦ measurePreserving_smul (MulOpposite.op g) ν) hp
+  simpa only [lpRightTranslation_apply_eq_lpPullback, Function.comp_def] using
+    (continuous_lpPullback_op_apply hp u).comp MulOpposite.continuous_op
 
 /-- If `Γ \ G` is compact, right translation by `g` sends the class of a continuous function `u` to
 the class of `x ↦ u (x g)`. -/
 @[simp]
-theorem lpRightTranslation_toLp [TopologicalSpace G] [IsTopologicalGroup G]
+theorem lpRightTranslation_toLp [TopologicalSpace G] [ContinuousMul G]
     [CompactSpace (orbitRel.Quotient Γ G)] [BorelSpace (orbitRel.Quotient Γ G)]
     [SecondCountableTopologyEither (orbitRel.Quotient Γ G) E] [IsFiniteMeasure ν]
     (u : C(orbitRel.Quotient Γ G, E)) (g : G) :
     Γ.lpRightTranslation 𝕜 E p ν g (ContinuousMap.toLp p ν 𝕜 u) =
       ContinuousMap.toLp p ν 𝕜 (u.comp ⟨(MulOpposite.op g • ·), continuous_const_smul _⟩) := by
-  rw [lpRightTranslation_apply]
-  exact Lp.compMeasurePreserving_toLp 𝕜 u ⟨_, continuous_const_smul (MulOpposite.op g)⟩
-    (measurePreserving_smul (MulOpposite.op g) ν)
+  simp only [lpRightTranslation_apply_eq_lpPullback, lpPullback_toLp, MulOpposite.unop_op]
 
 end Subgroup
