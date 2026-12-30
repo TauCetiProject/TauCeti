@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.Algebra.LinearRecurrence.NatShift
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Trunc
 
@@ -34,6 +36,15 @@ the coefficient of `X ^ (n + d)` in this product. No condition on the coefficien
   `Q₀ f(n) + ∑_{1 ≤ i ≤ min(n, d)} Qᵢ f(n - i)`.
 * `PowerSeries.coe_mul_mk_eq_iff`: over a ring, if `Q` has constant coefficient `1`, then
   `Q * ∑ f(m) Xᵐ = P` if and only if `f(n) = Pₙ - ∑_{1 ≤ i ≤ min(n, d)} Qᵢ f(n - i)` for all `n`.
+* `PowerSeries.coeff_add_coe_reflect_mul_mk`: for a polynomial `g` of degree at most `d`, the
+  coefficient of `X ^ (n + d)` in `g.reflect d * ∑ f(n) Xⁿ` is the value at `n` of the sequence
+  that `g`, evaluated at the shift of sequences, makes of `f`.
+* `PowerSeries.aeval_funLeft_succ_tail_eq_zero_iff_exists_degree_lt`: `g`, evaluated at the shift,
+  annihilates the tail `n ↦ f(n + k)` if and only if `g.reflect d * ∑ f(n) Xⁿ` is a polynomial of
+  degree less than `d + k`.
+* `PowerSeries.aeval_funLeft_succ_reflect_tail_eq_zero_iff`: if `(∑ f(n) Xⁿ) * Q = P`, then the
+  recurrence read off from `Q` holds from index `k` on if and only if `P` has degree less than
+  `d + k`.
 * `PowerSeries.coeff_one_sub_C_mul_X_add_C_mul_X_sq_of_three_le`: over a ring, the coefficients of
   `1 - a X + b X²` vanish from `X ^ 3` on.
 * `PowerSeries.coeff_add_two_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq`: over a commutative ring,
@@ -45,16 +56,17 @@ the coefficient of `X ^ (n + d)` in this product. No condition on the coefficien
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Theorem 4.1.1, pp. 464–465;
-  Proposition 4.2.2 (ii) (the last failure of the recurrence) and equation (4.8), pp. 539–540 of
-  the author's version.
+  Proposition 4.2.2 (the last failure of the recurrence is in part (ii)) and equation (4.8),
+  pp. 539–540 of the author's version.
 * The statements are adapted from AxiomMath/EnumerativeCombinatorics (Colin Defant,
   Apache 2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, directory
   `EnumerativeCombinatorics/RationalSeries`: `coeff_mk_mul_coe_of_natDegree_le` and
   `exists_degree_lt_mk_mul_eq_iff_satisfiesRecurrence` in `Basic.lean`, and
   `exists_degree_lt_mk_mul_eq_iff` in `MinimalRecurrence.lean`. From `ExceptionalSet.lean` in the
   same directory, `isGreatest_not_recurrence_max'_support_exceptionalCorrection` is adapted as
-  `isGreatest_sum_coeff_mul_ne_zero`, and `apply_eq_neg_sum_add_coeff_of_mk_mul_eq` as
-  `coe_mul_mk_eq_iff`.
+  `isGreatest_sum_coeff_mul_ne_zero` and, for polynomials in the shift, as
+  `aeval_funLeft_succ_reflect_tail_eq_zero_iff`; and `apply_eq_neg_sum_add_coeff_of_mk_mul_eq` is
+  adapted as `coe_mul_mk_eq_iff`.
 -/
 
 public section
@@ -156,6 +168,53 @@ theorem coe_mul_mk_eq_iff {Q : R[X]} {d : ℕ} (hQ : Q.natDegree ≤ d) (hQ₀ :
   simp_rw [PowerSeries.ext_iff, coeff_coe_mul_mk_eq_add_sum hQ, hQ₀, one_mul, eq_sub_iff_add_eq]
 
 end Ring
+
+/-! ### Polynomials in the shift of sequences -/
+
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R]
+
+/-- For a polynomial `g` of degree at most `d`, the coefficient of `X ^ (n + d)` in
+`g.reflect d * ∑ f(n) Xⁿ` is the value at `n` of `g`, evaluated at the shift of sequences and
+applied to `f`. -/
+theorem coeff_add_coe_reflect_mul_mk {g : R[X]} {d : ℕ} (hg : g.natDegree ≤ d) (f : ℕ → R)
+    (n : ℕ) : coeff (n + d) ((g.reflect d : R⟦X⟧) * mk f) =
+      Polynomial.aeval (LinearMap.funLeft R R Nat.succ) g f n := by
+  rw [coeff_add_coe_mul_mk (Polynomial.natDegree_reflect_le_of_natDegree_le hg),
+    Polynomial.aeval_funLeft_succ_apply_of_natDegree_le hg, ← sum_range_reflect]
+  refine sum_congr rfl fun i hi ↦ ?_
+  have hi : i ≤ d := by simpa [Nat.lt_succ_iff] using hi
+  rw [Polynomial.coeff_reflect, Polynomial.revAt_le (by omega), smul_eq_mul]
+  congr <;> omega
+
+/-- A polynomial `g` of degree at most `d`, evaluated at the shift of sequences, annihilates the
+tail `n ↦ f (n + k)` if and only if `g.reflect d * ∑ f(n) Xⁿ` is a polynomial of degree less than
+`d + k`. -/
+theorem aeval_funLeft_succ_tail_eq_zero_iff_exists_degree_lt {g : R[X]} {d : ℕ}
+    (hg : g.natDegree ≤ d) (f : ℕ → R) (k : ℕ) :
+    Polynomial.aeval (LinearMap.funLeft R R Nat.succ) g (fun n ↦ f (n + k)) = 0 ↔
+      ∃ P : R[X], P.degree < (d + k : ℕ) ∧ (g.reflect d : R⟦X⟧) * mk f = P := by
+  have key (n : ℕ) : Polynomial.aeval (LinearMap.funLeft R R Nat.succ) g (fun n ↦ f (n + k)) n =
+      coeff (n + (d + k)) ((g.reflect d : R⟦X⟧) * mk f) := by
+    rw [add_comm d, ← add_assoc, coeff_add_coe_reflect_mul_mk hg]
+    simp only [Polynomial.aeval_funLeft_succ_apply, add_right_comm]
+  have hd := (Polynomial.natDegree_reflect_le_of_natDegree_le hg).trans (Nat.le_add_right d k)
+  rw [exists_coe_mul_mk_eq_iff hd]
+  simp only [funext_iff, key, Pi.zero_apply, coeff_add_coe_mul_mk hd]
+
+/-- Let `(∑ f(n) Xⁿ) * Q = P` with `Q` of degree at most `d`. The recurrence
+`∑_{i ≤ d} Qᵢ f(n + d - i) = 0` read off from `Q` holds for all `n ≥ k` if and only if `P` has
+degree less than `d + k`. Here `P` and `Q` need not be coprime. -/
+theorem aeval_funLeft_succ_reflect_tail_eq_zero_iff {P Q : R[X]} {d : ℕ} (hQ : Q.natDegree ≤ d)
+    {f : ℕ → R} (hf : mk f * (Q : R⟦X⟧) = P) (k : ℕ) :
+    Polynomial.aeval (LinearMap.funLeft R R Nat.succ) (Q.reflect d) (fun n ↦ f (n + k)) = 0 ↔
+      P.degree < (d + k : ℕ) := by
+  rw [aeval_funLeft_succ_tail_eq_zero_iff_exists_degree_lt
+    (Polynomial.natDegree_reflect_le_of_natDegree_le hQ), Polynomial.reflect_reflect, mul_comm, hf]
+  simp
+
+end CommSemiring
 
 /-! ### Recurrences of order two -/
 

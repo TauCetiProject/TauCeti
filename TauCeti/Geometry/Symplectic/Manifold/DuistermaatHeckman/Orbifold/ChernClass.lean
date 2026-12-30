@@ -24,12 +24,12 @@ them, and `T [i₁^* σ] - [i₀^* σ]` is the class of `⟨c₁ - c₀, dA⟩` 
 level (`TauCeti.SmoothTwoForm.IsMomentMap.gaussManinTransport_basicClass_of_connection`).
 
 This file expresses that difference through first Chern classes, without assuming the action on the
-level free. The principal bundle `P₀ → P₀ ⧸ G` exists only in the orbifold sense. To give its Chern
-classes a meaning in integral cohomology, let `N` be a Hausdorff manifold on which `G` acts freely,
-and so properly, with `(N × P₀) ⧸ G` compact. Then `N × P₀ → (N × P₀) ⧸ G` is an honest principal
-bundle over a compact manifold, a finite-dimensional model of the Borel construction of `P₀`, and a
-basic class on `P₀` has integrals over the classes `z ∈ H₂((N × P₀) ⧸ G; ℤ)`
-(`TauCeti.basicCohomology.borelAreaHom`). If
+level free. The principal bundle `P₀ → P₀ ⧸ G` exists only in the orbifold sense, and its Chern
+classes live in the rational cohomology of `P₀ ⧸ G`. To work with integral cohomology, let `N` be a
+Hausdorff manifold on which `G` acts freely, and so properly, with `(N × P₀) ⧸ G` compact. Then
+`N × P₀ → (N × P₀) ⧸ G` is an honest principal bundle over a compact manifold, a finite-dimensional
+model of the Borel construction of `P₀`, and a basic class on `P₀` has integrals over the classes
+`z ∈ H₂((N × P₀) ⧸ G; ℤ)` (`TauCeti.basicCohomology.borelAreaHom`). If
 `c₁ - c₀ = ∑ᵢ tᵢ L_{χᵢ}` is a real combination of the real weights `L_χ = Im (dχ)` of characters
 `χᵢ : G → U(1)`, as every covector is for a torus, then
 
@@ -42,7 +42,9 @@ lost by reading it on the Borel model. For the circle one may take for `N` an od
 of dimension at least three. The rational images of the Chern classes on the Borel model are
 pulled back from rational first Chern classes of the reduced orbifold `P₀ ⧸ G`. The formula in terms
 of those is `borelAreaHom_gaussManinTransport_basicClass_eq_sub_rationalFirstChernClass`, in the
-namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
+namespace `TauCeti.SmoothTwoForm.IsMomentMap`. It is in the module
+`TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Orbifold.RationalChernClass`, together with
+its versions over connected sets of values and contractible chambers.
 
 The connection form does not appear in the statements. It exists because the action on a level of
 regular values is locally free

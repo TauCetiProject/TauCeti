@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Ring.Lemmas
 public import Mathlib.Analysis.SpecialFunctions.Log.Summable
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Tactic.NoncommRing
+import Mathlib.Topology.Algebra.InfiniteSum.Field
 
 /-!
 # Sharp and exponential bounds for products in normed rings
@@ -62,8 +63,10 @@ and Siegel functions on the upper half-plane, the exact zero-set characterizatio
   `‖f i‖ ≤ exp (b i)` and finite-sum bounds `∑ i ∈ s, b i ≤ B`.
 * `TauCeti.norm_tprod_one_add_le_exp_tsum`, `TauCeti.norm_tprod_one_add_sub_one_le`: exponential
   upper bounds in terms of `exp (∑' i, ‖f i‖)`.
-* `TauCeti.tprod_one_add_eq_zero_iff`, `TauCeti.tprod_one_sub_eq_zero_iff`: an absolutely
-  convergent product `∏' i, (1 ± f i)` vanishes if and only if one factor vanishes.
+* `TauCeti.tprod_norm_one_add_ne_zero_of_summable`: if the norms of the terms are summable
+  and no factor vanishes, the product of the factor norms is nonzero.
+* `TauCeti.tprod_one_add_eq_zero_iff`, `TauCeti.tprod_one_sub_eq_zero_iff`: for summable
+  `‖f i‖` and multiplicative norm, `∏' i, (1 ± f i)` vanishes exactly when a factor vanishes.
 * `TauCeti.hasProd_one_sub_zero_iff`: for `u i ∈ [0, 1]`, the partial products of the `1 - u i`
   tend to `0` if and only if one factor vanishes or `∑ i, u i` diverges.
 * `TauCeti.prod_mul_tprod_compl_one_add`: finite-head times cofinite-tail factorization of an
@@ -141,7 +144,7 @@ theorem HasProd.norm_le_exp_of_sum_le {ι R : Type*} [SeminormedCommRing R] [Nor
     (hb : ∀ i, ‖f i‖ ≤ Real.exp (b i))
     (hB : ∀ s : Finset ι, ∑ i ∈ s, b i ≤ B) : ‖a‖ ≤ Real.exp B := by
   refine le_of_tendsto' (Filter.Tendsto.norm hf) fun s ↦ ?_
-  exact (Finset.le_prod_of_submultiplicative_of_nonneg (norm : R → ℝ) norm_nonneg
+  exact (Finset.le_prod_of_submultiplicative_of_nonneg (Norm.norm : R → ℝ) norm_nonneg
     norm_one.le norm_mul_le s f).trans <|
     (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ hb i).trans <|
       (Real.exp_sum s b).symm.trans_le (Real.exp_le_exp.mpr (hB s))
@@ -263,18 +266,31 @@ theorem norm_tprod_one_add_sub_one_le {f : ι → R} (hf : Summable fun i ↦ �
   · rw [tprod_eq_one_of_not_multipliable h, sub_self, norm_zero, sub_nonneg]
     exact Real.one_le_exp (tsum_nonneg fun _ ↦ norm_nonneg _)
 
-/-- In a complete normed commutative ring with multiplicative norm, an absolutely convergent
-product `∏' i, (1 + f i)` vanishes if and only if one of its factors vanishes. -/
-theorem tprod_one_add_eq_zero_iff [CompleteSpace R] [NormMulClass R] {f : ι → R}
+/-- If the norms of the terms are summable and every `1 + f i` is nonzero, the product
+of their norms is nonzero. -/
+theorem tprod_norm_one_add_ne_zero_of_summable {f : ι → R} (hf : Summable fun i ↦ ‖f i‖)
+    (h : ∀ i, 1 + f i ≠ 0) : ∏' i, ‖1 + f i‖ ≠ 0 := by
+  have hp (i : ι) := norm_pos_iff.mpr (h i)
+  rw [← Real.rexp_tsum_eq_tprod hp hf.summable_log_norm_one_add]
+  exact Real.exp_ne_zero _
+
+/-- With multiplicative norm and summable `‖f i‖`, the product of the `1 + f i` vanishes
+exactly when a factor vanishes. In an incomplete ring a nonmultipliable family has product
+one by convention. -/
+theorem tprod_one_add_eq_zero_iff [NormMulClass R] {f : ι → R}
     (hf : Summable fun i ↦ ‖f i‖) :
     (∏' i, (1 + f i)) = 0 ↔ ∃ i, 1 + f i = 0 := by
   refine ⟨fun h ↦ ?_, tprod_of_exists_eq_zero⟩
   by_contra! hne
-  exact tprod_one_add_ne_zero_of_summable hne hf h
+  by_cases hm : Multipliable fun i ↦ 1 + f i
+  · apply tprod_norm_one_add_ne_zero_of_summable hf hne
+    rw [← Multipliable.norm_tprod hm, h, norm_zero]
+  · have : Nontrivial R := NormOneClass.nontrivial
+    exact one_ne_zero ((tprod_eq_one_of_not_multipliable hm).symm.trans h)
 
-/-- Subtracted-term form of `TauCeti.tprod_one_add_eq_zero_iff`: an absolutely convergent product
+/-- Subtracted-term form of `TauCeti.tprod_one_add_eq_zero_iff`: for summable `‖f i‖`,
 `∏' i, (1 - f i)` vanishes if and only if `f i = 1` for some `i`. -/
-theorem tprod_one_sub_eq_zero_iff [CompleteSpace R] [NormMulClass R] {f : ι → R}
+theorem tprod_one_sub_eq_zero_iff [NormMulClass R] {f : ι → R}
     (hf : Summable fun i ↦ ‖f i‖) :
     (∏' i, (1 - f i)) = 0 ↔ ∃ i, f i = 1 := by
   have h := tprod_one_add_eq_zero_iff (f := fun i ↦ -f i) (by simpa using hf)
