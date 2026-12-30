@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+public import Mathlib.Data.Fintype.Prod
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import Mathlib.Tactic.Ring
 
 /-!
@@ -32,6 +33,16 @@ variable {R ι κ : Type*} [CommRing R] [Fintype ι] [Fintype κ]
 def splitDenom (a : ι → R) (b : κ → R) (X : R) : R :=
   ∏ i, ∏ j, (1 - a i * b j * X)
 
+/-- The split denominator as a product over both spectra. -/
+theorem splitDenom_def (a : ι → R) (b : κ → R) (X : R) :
+    splitDenom a b X = ∏ i, ∏ j, (1 - a i * b j * X) := (rfl)
+
+/-- Exchanging the two places above a split place preserves the denominator. -/
+theorem splitDenom_comm (a : ι → R) (b : κ → R) (X : R) :
+    splitDenom a b X = splitDenom b a X := by
+  rw [splitDenom_def, splitDenom_def, Finset.prod_comm]
+  simp only [mul_comm (a _) (b _)]
+
 /-- Twisting the two spectra by reciprocal scalars preserves the split factor. -/
 theorem splitDenom_twist (a : ι → R) (b : κ → R) (X : R) {u v : R} (h : u * v = 1) :
     splitDenom (fun i => u * a i) (fun j => v * b j) X = splitDenom a b X := by
@@ -41,11 +52,17 @@ variable [LinearOrder ι]
 
 /-- Inert Asai plus denominator. The order selects each unordered pair once. -/
 def inertDenom (a : ι → R) (X : R) : R :=
-  ∏ i, (1 - a i * X) * ∏ j, if i < j then 1 - a i * a j * X ^ 2 else 1
+  (∏ i, (1 - a i * X)) *
+    ∏ p : {p : ι × ι // p.1 < p.2}, (1 - a p.val.1 * a p.val.2 * X ^ 2)
+
+/-- The inert denominator separates the linear factors from the increasing pairs. -/
+theorem inertDenom_def (a : ι → R) (X : R) :
+    inertDenom a X = (∏ i, (1 - a i * X)) *
+      ∏ p : {p : ι × ι // p.1 < p.2}, (1 - a p.val.1 * a p.val.2 * X ^ 2) := (rfl)
 
 /-- At an inert place the unramified twist taking the uniformizer to -1
 interchanges the two Asai signs. -/
-theorem inertDenom_neg (a : ι → R) (X : R) :
+@[simp] theorem inertDenom_neg (a : ι → R) (X : R) :
     inertDenom (-a) X = inertDenom a (-X) := by
   simp [inertDenom]
 
@@ -53,23 +70,15 @@ theorem inertDenom_neg (a : ι → R) (X : R) :
 over the quadratic extension. Repeated eigenvalues retain their multiplicities. -/
 theorem inertDenom_mul_neg (a : ι → R) (X : R) :
     inertDenom a X * inertDenom a (-X) = splitDenom a a (X ^ 2) := by
-  simp only [inertDenom, neg_sq, Finset.prod_mul_distrib, splitDenom]
-  rw [mul_mul_mul_comm]
-  conv_lhs =>
-    rhs
-    rhs
-    rw [Finset.prod_comm]
-  simp only [← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun i _ => ?_
-  have diag : (1 - a i * X) * (1 - a i * -X) =
-      ∏ j, if i = j then 1 - a i * a j * X ^ 2 else 1 := by
-    rw [Fintype.prod_ite_eq]
-    ring
-  rw [diag, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun j _ => ?_
-  rcases lt_trichotomy i j with h | h | h
-  · simp [h, h.ne, h.not_gt]
-  · simp [h]
-  · simp [h, h.ne', h.not_gt, mul_comm (a j) (a i)]
+  have pairs := congrArg Additive.toMul (TauCeti.sum_symmetric_pairs
+    (fun i j => Additive.ofMul (1 - a i * a j * X ^ 2))
+    (fun i j => by rw [mul_comm (a i) (a j)]))
+  simp only [toMul_sum, toMul_add, toMul_nsmul, toMul_ofMul] at pairs
+  rw [splitDenom_def, pairs, inertDenom_def, inertDenom_def, mul_mul_mul_comm]
+  simp only [neg_sq]
+  rw [pow_two (∏ p : {p : ι × ι // p.1 < p.2}, (1 - a p.val.1 * a p.val.2 * X ^ 2))]
+  congr 1
+  rw [← Finset.prod_mul_distrib]
+  exact Finset.prod_congr rfl fun i _ => by ring
 
 end TauCeti.Asai
