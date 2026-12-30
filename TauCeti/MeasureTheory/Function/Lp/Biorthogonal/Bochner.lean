@@ -7,19 +7,21 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Projection
 public import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Operator.Postcomposition
 
 /-!
-# Finite biorthogonal projections with Bochner coefficients
+# Finite coordinate operators with Bochner coefficients
 
-At a matching finite exponent, the first-order projection on random sums with values in
-`Lᵖ(ν; E)` has the same norm as the projection with values in `E` whenever scalar `Lᵖ(ν)` is
-nonzero. The equality holds separately at each length and for every choice of coordinates
-and tests, even without biorthogonality. Under the isometry `TauCeti.lpLpComm`, the projection
-acts pointwise in the extra variable. The coordinates and tests may lie on different
-measure spaces.
+For scalar coordinates `aᵢ ∈ Lᵖ(μ')` and tests `bᵢ ∈ L^q(μ)` at conjugate exponents, the operator
+`TauCeti.finiteCoordinateOperator` sends `F ∈ Lᵖ(μ; E)` to `∑ᵢ aᵢ ∫ conj(bᵢ) • F ∈ Lᵖ(μ'; E)`.
+For finite `p`, replacing `E` by `Lᵖ(ν; E)` does not change its norm whenever scalar `Lᵖ(ν)` is
+nonzero (`TauCeti.norm_finiteCoordinateOperator_Lp`). The reason is that, under the isometry
+`TauCeti.lpLpComm`, the operator acts pointwise in the extra variable
+(`TauCeti.finiteCoordinateOperator_comp_lpLpComm`).
+
+The two measure spaces may differ and the families need not be biorthogonal. When `μ = μ'` and
+the families are biorthogonal, the operator is the projection onto the finite sums `∑ᵢ aᵢ xᵢ`, so
+the norm of this projection is the same for `E` and for `Lᵖ(ν; E)`.
 
 ## References
 
@@ -49,18 +51,15 @@ theorem finiteCoordinateOperator_comp_lpLpComm (hp : p ≠ ∞) :
         (finiteCoordinateOperator a b).compLpL p ν := by
   refine ext_indicatorConstLp hp fun A hA hνA f ↦ ?_
   let J : E →L[𝕜] Lp E p ν := indicatorConstLpL 𝕜 p hA hνA
-  have hint (i : ι) : (∫ ω, conj (b i ω) • J.compLp f ω ∂μ) =
-      J (∫ ω, conj (b i ω) • f ω ∂μ) := by
-    have hi : Integrable (fun ω ↦ conj (b i ω) • f ω) μ :=
-      (Lp.memLp (b i)).star.integrable_smul (Lp.memLp f)
-    rw [← J.integral_comp_comm hi]
-    exact integral_congr_ae ((J.coeFn_compLp f).mono fun ω hω ↦ by simp only [hω, map_smul])
-  dsimp only [J] at hint
-  simp only [comp_apply, LinearIsometryEquiv.coe_coe'', compLpL_apply, compLp_indicatorConstLp,
-    lpLpComm_apply, minkowskiContraction_indicatorConstLp_eq_compLp le_rfl hp,
-    finiteCoordinateOperator_apply, hint]
-  rw [← compLpL_apply, map_sum]
-  simp only [compLpL_apply, compLp_compLp, comp_toSpanSingleton]
+  have hJ : finiteCoordinateOperator a b (J.compLp f) =
+      J.compLp (finiteCoordinateOperator a b f) := by
+    refine Lp.ext ?_
+    filter_upwards [ae_map_finiteCoordinateOperator_eq (a := a) (b := b) (fun _ ↦ .rfl)
+      (fun _ ↦ .rfl) (.id 𝕜 _) J (J.coeFn_compLp f),
+      J.coeFn_compLp (finiteCoordinateOperator a b f)] with ω h₁ h₂
+    exact h₁.trans h₂.symm
+  simpa only [comp_apply, LinearIsometryEquiv.coe_coe'', compLpL_apply, compLp_indicatorConstLp,
+    lpLpComm_apply, minkowskiContraction_indicatorConstLp_eq_compLp le_rfl hp] using hJ
 
 /-- Passing to Bochner coefficients at the same finite exponent does not increase the norm of
 a finite coordinate operator. -/
