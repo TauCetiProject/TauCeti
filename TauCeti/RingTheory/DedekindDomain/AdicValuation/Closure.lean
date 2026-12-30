@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import Mathlib.GroupTheory.ArchimedeanDensely
 import Mathlib.Topology.UniformSpace.CompleteSeparated
-import TauCeti.RingTheory.Valuation.ValuationRing.Basic
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.Topology.Algebra.Valued.WithVal
 
 /-!
@@ -39,30 +39,12 @@ local notation "w" => valuation K (maximalIdeal R)
 
 include h
 
-/-- The target valuation restricts to a valuation equivalent to the completed valuation.
-In particular the inverse image of the target valuation ring is the valuation ring of the
-completion, even for a ramified embedding. -/
-theorem isEquiv_comap_of_isLocalHom :
-    ((w).comap f).IsEquiv (Valued.v : Valuation (v.adicCompletion E) ℤᵐ⁰) := by
-  let : Algebra (v.adicCompletion E) K := f.toAlgebra
-  let : Algebra (v.adicCompletionIntegers E) R := g.toAlgebra
-  have : IsLocalHom (algebraMap (v.adicCompletionIntegers E) R) := ‹IsLocalHom g›
-  refine Valuation.isEquiv_of_val_le_one fun x ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-  · obtain ⟨a, rfl⟩ := TauCeti.ValuationRing.isInteger_of_isInteger_algebraMap
-      (R := v.adicCompletionIntegers E) (K := v.adicCompletion E)
-      (IsFractionRing.injective R K) h (exists_lift_of_le_one hx)
-    exact a.property
-  · let a : v.adicCompletionIntegers E := ⟨x, hx⟩
-    have ha := DFunLike.congr_fun h a
-    rw [RingHom.comp_apply, RingHom.comp_apply, ValuationSubring.algebraMap_apply] at ha
-    rw [Valuation.comap_apply, ← ha]
-    exact valuation_le_one _ _
-
 /-- A field embedding compatible with a local map on the valuation rings is a uniform
 embedding for the valuation topologies. -/
 theorem isUniformEmbedding_of_isLocalHom :
     IsUniformEmbedding (WithVal.toVal w ∘ f) := by
-  have he := v.isEquiv_comap_of_isLocalHom h
+  have he :=
+    (adicCompletionIntegers.integers E v).isEquiv_comap_valuation_maximalIdeal_of_isLocalHom h
   have hu := Valuation.isUniformInducing_withValMap Valued.v w f he
   have hc : ∀ r : K, r ≠ 0 → ∃ a, a ≠ 0 ∧ (w) (f a) ≤ (w) r := by
     intro r hr
@@ -73,6 +55,10 @@ theorem isUniformEmbedding_of_isLocalHom :
     have hlt : (w) (f a) < 1 := he.lt_one_iff_lt_one.mpr (by rw [ha]; simp)
     obtain ⟨n, hn⟩ := exists_pow_lt₀ hlt (Units.mk0 ((w) r) ((w).ne_zero_iff.mpr hr))
     exact ⟨a ^ n, pow_ne_zero _ ha0, by rw [map_pow, map_pow]; exact hn.le⟩
+  -- Transport through WithVal leaves the underlying field map unchanged.
+  have hcomp : WithVal.map Valued.v w f ∘ (WithVal.uniformEquiv rfl Valuation.IsEquiv.refl).symm =
+      WithVal.toVal w ∘ f := funext fun _ ↦ rfl
+  rw [← hcomp]
   exact IsUniformInducing.isUniformEmbedding <| (hu hc).comp
     (WithVal.uniformEquiv rfl Valuation.IsEquiv.refl).symm.isUniformInducing
 
@@ -97,7 +83,9 @@ theorem preimage_closure_range_eq_range_adicCompletionIntegers :
     (WithVal.toVal_injective w).eq_iff]
   constructor
   · rintro ⟨x, hx⟩
-    have hx' : Valued.v x ≤ 1 := (v.isEquiv_comap_of_isLocalHom h).le_one_iff_le_one.mp
+    have he :=
+      (adicCompletionIntegers.integers E v).isEquiv_comap_valuation_maximalIdeal_of_isLocalHom h
+    have hx' : Valued.v x ≤ 1 := he.le_one_iff_le_one.mp
       (by rw [Valuation.comap_apply, hx]; exact valuation_le_one _ _)
     let a : v.adicCompletionIntegers E := ⟨x, hx'⟩
     refine ⟨a, IsFractionRing.injective R K ?_⟩
