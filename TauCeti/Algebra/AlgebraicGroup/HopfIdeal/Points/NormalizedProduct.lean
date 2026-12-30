@@ -20,12 +20,12 @@ scheme `T = Spec K`, with coordinate map `φ : H → K`. Multiplication `N × T 
 is the spectrum of the algebra map
 
 ```text
-sectionProductAlgHom (mkQuotient H I) φ : H → (H ⧸ I) ⊗ K
+(mkQuotient H I).sectionProductAlgHom φ : H → (H ⧸ I) ⊗ K
 ```
 
-of `TauCeti.CommHopfAlgCat.sectionProductAlgHom`. Suppose that multiplication is a closed immersion,
+of `CommHopfAlgCat.Hom.sectionProductAlgHom`. Suppose that multiplication is a closed immersion,
 that is, this map is surjective. For this it is enough that the functions on `T` lie in its image
-(`TauCeti.CommHopfAlgCat.sectionProductAlgHom_surjective`): over the image `S`, the universal point
+(`CommHopfAlgCat.Hom.sectionProductAlgHom_surjective`): over the image `S`, the universal point
 `u f(s)` and the point `f(s)` are both defined, hence so is `u`. If `T` moreover normalizes `N` on
 points, then the image of multiplication is a closed subgroup scheme `N T` of `G`
 (`TauCeti.HopfIdeal.normalizedProduct`), with coordinate ring `(H ⧸ I) ⊗ K`. As a group scheme it is
@@ -68,11 +68,10 @@ point of `T`. -/
 theorem exists_comp_sectionProductAlgHom_mkQuotient_eq_iff {A : Type w} [CommRing A] [Algebra R A]
     (g : WithConv (H →ₐ[R] A)) :
     (∃ f : CommHopfAlgCat.quotient H I ⊗[R] K →ₐ[R] A,
-      f.comp (CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient H I) φ.toAlgHom) =
-        g.ofConv) ↔
+      f.comp ((CommHopfAlgCat.mkQuotient H I).sectionProductAlgHom φ.toAlgHom) = g.ofConv) ↔
       ∃ u ∈ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R A),
         ∃ s : WithConv (K →ₐ[R] A), u * φ.mapDomain s = g := by
-  rw [CommHopfAlgCat.exists_comp_sectionProductAlgHom_eq_iff]
+  rw [CommHopfAlgCat.Hom.exists_comp_sectionProductAlgHom_eq_iff]
   have hu (u : WithConv (CommHopfAlgCat.quotient H I →ₐ[R] A)) :
       CommHopfAlgCat.quotientPointsHom H I (CommAlgCat.of R A) u =
         (CommHopfAlgCat.mkQuotient H I).hom.mapDomain u :=
@@ -88,11 +87,11 @@ theorem exists_comp_sectionProductAlgHom_mkQuotient_eq_iff {A : Type w} [CommRin
 lie in the image of the pullback along `N × T → G`, and `T` normalizes `N` on points, then the
 products `u f(s)` form a closed subgroup scheme `N T` of `G`. -/
 noncomputable def normalizedProduct (h : ∀ y : K, 1 ⊗ₜ[R] y ∈
-      (CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient H I) φ.toAlgHom).range)
+      ((CommHopfAlgCat.mkQuotient H I).sectionProductAlgHom φ.toAlgHom).range)
     (hnorm : ∀ A : CommAlgCat.{v} R, (φ.mapDomain (A := A)).range ≤ Subgroup.normalizer
       (CommHopfAlgCat.quotientPointsSubgroup H I A : Set (WithConv (H →ₐ[R] A)))) :
     HopfIdeal R H :=
-  AlgHom.kerOfPointsSubgroup _ (CommHopfAlgCat.sectionProductAlgHom_surjective _
+  AlgHom.kerOfPointsSubgroup _ ((CommHopfAlgCat.mkQuotient H I).sectionProductAlgHom_surjective
       (CommHopfAlgCat.mkQuotient_surjective H I) _ h)
     (fun A ↦ CommHopfAlgCat.quotientPointsSubgroup H I A ⊔ (φ.mapDomain (A := A)).range)
     fun A g ↦ by
@@ -103,15 +102,14 @@ noncomputable def normalizedProduct (h : ∀ y : K, 1 ⊗ₜ[R] y ∈
       exact Iff.rfl
 
 variable (h : ∀ y : K, 1 ⊗ₜ[R] y ∈
-    (CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient H I) φ.toAlgHom).range)
+    ((CommHopfAlgCat.mkQuotient H I).sectionProductAlgHom φ.toAlgHom).range)
   (hnorm : ∀ A : CommAlgCat.{v} R, (φ.mapDomain (A := A)).range ≤ Subgroup.normalizer
     (CommHopfAlgCat.quotientPointsSubgroup H I A : Set (WithConv (H →ₐ[R] A))))
 
 /-- The Hopf ideal of `N T` consists of the functions on `G` whose pullback to `N × T` vanishes. -/
 @[simp]
 theorem normalizedProduct_toIdeal : (I.normalizedProduct φ h hnorm).toIdeal =
-    RingHom.ker (CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient H I)
-      φ.toAlgHom).toRingHom :=
+    RingHom.ker ((CommHopfAlgCat.mkQuotient H I).sectionProductAlgHom φ.toAlgHom).toRingHom :=
   AlgHom.kerOfPointsSubgroup_toIdeal _ _ _ _
 
 /-- The points of `N T` are the products of a point of `N` and a point of `T`, over value algebras
@@ -130,15 +128,16 @@ theorem mem_quotientPointsSubgroup_normalizedProduct_iff {A : CommAlgCat.{w} R}
 noncomputable def quotientNormalizedProductEquiv :
     CommHopfAlgCat.quotient H (I.normalizedProduct φ h hnorm) ≃ₐ[R]
       CommHopfAlgCat.quotient H I ⊗[R] K :=
-  TauCeti.Ideal.quotientAlgEquivOfKerEq (CommHopfAlgCat.sectionProductAlgHom_surjective _
-    (CommHopfAlgCat.mkQuotient_surjective H I) _ h)
+  TauCeti.Ideal.quotientAlgEquivOfKerEq
+    ((CommHopfAlgCat.mkQuotient H I).sectionProductAlgHom_surjective
+      (CommHopfAlgCat.mkQuotient_surjective H I) _ h)
     (I.normalizedProduct_toIdeal φ h hnorm).symm
 
 /-- The identification of the coordinate ring of `N T` is pullback along multiplication. -/
 @[simp]
 theorem quotientNormalizedProductEquiv_mk (x : H) :
     I.quotientNormalizedProductEquiv φ h hnorm (Ideal.Quotient.mk _ x) =
-      CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient H I) φ.toAlgHom x :=
+      (CommHopfAlgCat.mkQuotient H I).sectionProductAlgHom φ.toAlgHom x :=
   TauCeti.Ideal.quotientAlgEquivOfKerEq_mk _ _ x
 
 /-- Restriction of functions from `G` to `N T`, followed by the identification of the coordinate
@@ -146,7 +145,7 @@ ring of `N T`, is pullback along multiplication. -/
 @[simp]
 theorem quotientNormalizedProductEquiv_comp_mkₐ :
     (I.quotientNormalizedProductEquiv φ h hnorm).toAlgHom.comp (Ideal.Quotient.mkₐ R _) =
-      CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient H I) φ.toAlgHom :=
+      (CommHopfAlgCat.mkQuotient H I).sectionProductAlgHom φ.toAlgHom :=
   AlgHom.ext (I.quotientNormalizedProductEquiv_mk φ h hnorm)
 
 /-- The closed subgroup `N` is contained in `N T`. -/

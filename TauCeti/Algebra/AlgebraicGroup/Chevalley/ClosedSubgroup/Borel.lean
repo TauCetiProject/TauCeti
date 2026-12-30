@@ -128,15 +128,15 @@ private theorem mulEquiv_comp_sectionProductAlgHom {A : Type*} [CommRing A] [Alg
     (f : CommHopfAlgCat.quotient D.coordinateHopfAlgebra (D.unipotentIdeal degree) ⊗[ℤ]
       MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ)) →ₐ[ℤ] A) :
     (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
-        (toConv (f.comp (CommHopfAlgCat.sectionProductAlgHom
-          (CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree))
+        (toConv (f.comp
+          ((CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree)).sectionProductAlgHom
             D.torusCoordinateMap.hom.toAlgHom))) =
       (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
         (toConv ((f.comp Algebra.TensorProduct.includeLeft).comp (Ideal.Quotient.mkₐ ℤ _))) *
           D.torusPoints A (SplitTorus.pointsMulEquiv
             (toConv (f.comp Algebra.TensorProduct.includeRight))) := by
-  have h := CommHopfAlgCat.toConv_comp_sectionProductAlgHom
-    (CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree)) D.torusCoordinateMap.hom.toAlgHom f
+  have h := (CommHopfAlgCat.mkQuotient _
+    (D.unipotentIdeal degree)).toConv_comp_sectionProductAlgHom D.torusCoordinateMap.hom.toAlgHom f
   rw [BialgHom.mapDomain_apply, CommHopfAlgCat.hom_mkQuotient,
     Bialgebra.Quotient.mkBialgHom_toAlgHom, ofConv_toConv] at h
   rw [← mulEquiv_mul_torusCoordinateMap, BialgHom.mapDomain_apply, ofConv_toConv]
@@ -146,13 +146,11 @@ private theorem mulEquiv_comp_sectionProductAlgHom {A : Type*} [CommRing A] [Alg
 /-! ### The closed subgroup scheme -/
 
 /-- **The torus coordinates are functions on the image of `U_degree × T → G_D`.** So this
-multiplication is a closed immersion, by
-`TauCeti.CommHopfAlgCat.sectionProductAlgHom_surjective`. -/
+multiplication is a closed immersion, by `CommHopfAlgCat.Hom.sectionProductAlgHom_surjective`. -/
 theorem one_tmul_mem_range_sectionProductAlgHom
     (y : MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ))) :
-    1 ⊗ₜ[ℤ] y ∈ (CommHopfAlgCat.sectionProductAlgHom
-      (CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree))
-        D.torusCoordinateMap.hom.toAlgHom).range := by
+    1 ⊗ₜ[ℤ] y ∈ ((CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree)).sectionProductAlgHom
+      D.torusCoordinateMap.hom.toAlgHom).range := by
   refine D.apply_mem_range_of_mulEquiv_eq degree
     (A := (D.coordinateHopfAlgebra ⧸ (D.unipotentIdeal degree).toIdeal) ⊗[ℤ]
       MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ)))
@@ -304,7 +302,7 @@ by the coordinates on `U_degree × T`. -/
 theorem unipotentTorusCoordinateEquiv_mk (x : D.coordinateHopfAlgebra) :
     D.unipotentTorusCoordinateEquiv degree hl hmem (Ideal.Quotient.mk _ x) =
       D.unipotentTensorTorusEquiv degree hl hmem
-        (CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree))
+        ((CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree)).sectionProductAlgHom
           D.torusCoordinateMap.hom.toAlgHom x) := by
   rw [unipotentTorusCoordinateEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
     Ideal.quotientEquivAlgOfEq_mk, HopfIdeal.quotientNormalizedProductEquiv_mk]
@@ -315,7 +313,7 @@ along multiplication `U_degree × T → G_D`, followed by the coordinates on `U_
 theorem unipotentTorusCoordinateEquiv_comp_mkₐ :
     (D.unipotentTorusCoordinateEquiv degree hl hmem).toAlgHom.comp (Ideal.Quotient.mkₐ ℤ _) =
       (D.unipotentTensorTorusEquiv degree hl hmem).toAlgHom.comp
-        (CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree))
+        ((CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree)).sectionProductAlgHom
           D.torusCoordinateMap.hom.toAlgHom) :=
   AlgHom.ext (D.unipotentTorusCoordinateEquiv_mk degree hl hmem)
 
