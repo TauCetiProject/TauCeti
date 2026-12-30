@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.SemilinearGroup.OneDimensional
 
 /-!
 # The normalizer of `Eˣ` in `GL_F(E)`
@@ -22,9 +23,9 @@ multiplication, giving a subgroup `TauCeti.lmulUnitsRange F E` of the general li
 `c ∈ Eˣ` and `τ` an `F`-algebra automorphism of `E` (`TauCeti.mulGalois`), and the pair `(c, τ)`
 is unique, so the normalizer is in bijection with `Eˣ × Gal(E/F)`.
 
-An automorphism `φ` normalizing `Eˣ` satisfies `φ ∘ (x ·) = (τ x ·) ∘ φ` for a map `τ`, and
-evaluating at `1` gives `φ x = τ(x) φ(1)`, so `τ = φ(1)⁻¹ φ` is multiplicative
-(`LinearMap.GeneralLinearGroup.algEquivOfMulLmul`).
+Forgetting `F`-linearity identifies the multiplications with `TauCeti.scalarInt E E`.
+By `TauCeti.normalizer_scalarInt` the normalizer acts semilinearly, and `F`-linearity
+forces the companion automorphism to fix `F`.
 
 ## Main declarations
 
@@ -122,54 +123,6 @@ theorem mulGalois_conj_mem_lmulUnitsRange (c : Eˣ) (τ : E ≃ₐ[F] E)
   simp only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass]
   rw [mulGalois_mul_lmul, mul_assoc, Units.mul_inv, mul_one]
 
-/-- A linear map `φ` with `φ ∘ (x ·) = (τ x ·) ∘ φ` for some `τ` and every `x` satisfies
-`φ v = τ(v) φ(1)`. -/
-theorem apply_eq_of_mul_lmul {φ : E →ₗ[F] E} {τ : E → E}
-    (h : ∀ x, φ * Algebra.lmul F E x = Algebra.lmul F E (τ x) * φ) (v : E) :
-    φ v = τ v * φ 1 := by
-  simpa [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply'] using
-    congrArg (fun ψ : E →ₗ[F] E ↦ ψ 1) (h v)
-
-end TauCeti
-
-namespace LinearMap.GeneralLinearGroup
-
-variable {F : Type*} [Field F] {E : Type*} [Field E] [Algebra F E]
-
-private theorem apply_one_ne_zero (φ : LinearMap.GeneralLinearGroup F E) :
-    (φ : E →ₗ[F] E) 1 ≠ 0 :=
-  (LinearMap.GeneralLinearGroup.toLinearEquiv φ).map_ne_zero_iff.2 one_ne_zero
-
-/-- A linear automorphism `φ` with `φ ∘ (x ·) = (τ x ·) ∘ φ` for some `τ` and every `x` makes `τ`
-an `F`-algebra automorphism of `E`, namely `v ↦ φ(v) φ(1)⁻¹`. -/
-noncomputable def algEquivOfMulLmul (φ : LinearMap.GeneralLinearGroup F E) {τ : E → E}
-    (h : ∀ x, (φ : E →ₗ[F] E) * Algebra.lmul F E x = Algebra.lmul F E (τ x) * φ) :
-    E ≃ₐ[F] E :=
-  AlgEquiv.ofBijective
-    (AlgHom.ofLinearMap (LinearMap.mulRight F ((φ : E →ₗ[F] E) 1)⁻¹ ∘ₗ (φ : E →ₗ[F] E))
-      (mul_inv_cancel₀ (apply_one_ne_zero φ)) fun x y ↦ by
-        have hxy := congrArg (fun ψ : E →ₗ[F] E ↦ ψ y) (h x)
-        simp only [mul_apply_eq_comp, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply'] at hxy
-        simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.mulRight_apply, hxy,
-          TauCeti.apply_eq_of_mul_lmul h x, mul_inv_cancel_right₀ (apply_one_ne_zero φ)]
-        ring)
-    ((Units.mk0 _ (inv_ne_zero (apply_one_ne_zero φ))).mulRight_bijective.comp
-      (LinearMap.GeneralLinearGroup.toLinearEquiv φ).bijective)
-
-/-- `LinearMap.GeneralLinearGroup.algEquivOfMulLmul` is `τ`. -/
-@[simp]
-theorem algEquivOfMulLmul_apply (φ : LinearMap.GeneralLinearGroup F E) {τ : E → E}
-    (h : ∀ x, (φ : E →ₗ[F] E) * Algebra.lmul F E x = Algebra.lmul F E (τ x) * φ) (v : E) :
-    algEquivOfMulLmul φ h v = τ v :=
-  (congrArg (· * ((φ : E →ₗ[F] E) 1)⁻¹) (TauCeti.apply_eq_of_mul_lmul h v)).trans
-    (mul_inv_cancel_right₀ (apply_one_ne_zero φ) _)
-
-end LinearMap.GeneralLinearGroup
-
-namespace TauCeti
-
-variable {F : Type*} [Field F] {E : Type*} [Field E] [Algebra F E]
-
 /-- **The normalizer of `Eˣ` in `GL_F(E)`** consists of the maps `v ↦ c τ(v)` with `c ∈ Eˣ` and
 `τ ∈ Gal(E/F)`. -/
 theorem mem_normalizer_lmulUnitsRange_iff {φ : LinearMap.GeneralLinearGroup F E} :
@@ -177,25 +130,23 @@ theorem mem_normalizer_lmulUnitsRange_iff {φ : LinearMap.GeneralLinearGroup F E
       ∃ c : Eˣ, ∃ τ : E ≃ₐ[F] E, φ = mulGalois c τ := by
   constructor
   · intro hφ
-    -- conjugation by `φ` carries multiplication by `x` to multiplication by some `τ x`
-    have hconj (x : E) : ∃ y : E, (φ : E →ₗ[F] E) * Algebra.lmul F E x =
-        Algebra.lmul F E y * (φ : E →ₗ[F] E) := by
-      obtain rfl | hx := eq_or_ne x 0
-      · exact ⟨0, by simp⟩
-      obtain ⟨y, hy⟩ := mem_lmulUnitsRange_iff.1 ((Subgroup.mem_normalizer_iff.1 hφ
-        (Units.map (Algebra.lmul F E : E →* Module.End F E) (Units.mk0 x hx))).1
-        (units_map_lmul_mem_lmulUnitsRange _))
-      refine ⟨y, ?_⟩
-      have := congrArg (fun u : LinearMap.GeneralLinearGroup F E ↦ (u : E →ₗ[F] E) *
-        (φ : E →ₗ[F] E)) hy
-      simp only [Units.val_mul, Units.coe_map, mul_assoc, Units.inv_mul, mul_one] at this
-      exact this.symm
-    choose τ hτ using hconj
-    refine ⟨Units.mk0 _ (LinearMap.GeneralLinearGroup.apply_one_ne_zero φ),
-      φ.algEquivOfMulLmul hτ, ?_⟩
-    ext v
-    rw [mulGalois_apply, Units.val_mk0, LinearMap.GeneralLinearGroup.algEquivOfMulLmul_apply,
-      apply_eq_of_mul_lmul hτ v, mul_comm]
+    let ρ := (linearToInt F E).comp
+      (LinearMap.GeneralLinearGroup.generalLinearEquiv F E).toMonoidHom
+    have hmap : (lmulUnitsRange F E).map ρ = scalarInt E E := by
+      rw [lmulUnitsRange, MonoidHom.map_range, ← range_toModuleAut_eq_scalarInt]
+      congr 1
+      ext u v
+      simp [ρ, Algebra.coe_lmul_eq_mul, Units.smul_def]
+    have h := Subgroup.le_normalizer_map (H := lmulUnitsRange F E) ρ
+      (Subgroup.mem_map_of_mem ρ hφ)
+    rw [hmap, normalizer_scalarInt, mem_semilinearGroup_self_iff] at h
+    obtain ⟨c, σ, hσ⟩ := h
+    simp only [ρ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, linearToInt_apply,
+      LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv] at hσ
+    have hsmul (r : F) (v : E) : σ (r • v) = r • σ v := by
+      apply mul_left_cancel₀ c.ne_zero
+      simpa only [hσ, mul_smul_comm] using (φ : E →ₗ[F] E).map_smul r v
+    exact ⟨c, { σ with map_smul' := hsmul }, Units.ext (LinearMap.ext hσ)⟩
   · rintro ⟨c, τ, rfl⟩
     refine Subgroup.mem_normalizer_iff.2 fun u ↦ ?_
     refine ⟨mulGalois_conj_mem_lmulUnitsRange c τ, fun hu ↦ ?_⟩

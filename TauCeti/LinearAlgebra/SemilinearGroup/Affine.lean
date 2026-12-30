@@ -28,9 +28,9 @@ open AffineEquiv DistribMulAction MulAction
 
 namespace TauCeti
 
-/-- The affine semilinear group of a division ring consists of the maps
+/-- The affine semilinear group of a ring consists of the maps
 `x ↦ a * σ x + b` with `a` a unit and `σ` a ring automorphism. -/
-theorem mem_comap_linearHom_semilinearGroup_self_iff (K : Type*) [DivisionRing K]
+theorem mem_comap_linearHom_semilinearGroup_self_iff (K : Type*) [Ring K]
     {f : K ≃ᵃ[ℤ] K} :
     f ∈ (semilinearGroup K K).comap linearHom ↔
       ∃ (a : Kˣ) (σ : RingAut K) (b : K), ∀ x : K, f x = a * σ x + b := by
@@ -48,7 +48,7 @@ of the affine semilinear group. -/
 theorem comap_linearHom_range_toModuleAut_le_comap_linearHom_semilinearGroup (K : Type*) [Ring K] :
     (toModuleAut ℤ K : Kˣ →* (K ≃ₗ[ℤ] K)).range.comap
       (linearHom : (K ≃ᵃ[ℤ] K) →* K ≃ₗ[ℤ] K) ≤ (semilinearGroup K K).comap linearHom :=
-  Subgroup.comap_mono (range_toModuleAut_le_semilinearGroup K K)
+  Subgroup.comap_mono (range_toModuleAut_eq_scalarInt K K ▸ scalarInt_le_semilinearGroup K K)
 
 /-- The affine semilinear group acts doubly transitively on any affine space
 over a division ring. -/
@@ -68,13 +68,8 @@ theorem natCard_comap_linearHom_semilinearGroup_of_finrank_eq_one (K V P : Type*
     {p e : ℕ} (hp : p.Prime) (hK : Nat.card K = p ^ e) :
     Nat.card ((semilinearGroup K V).comap (linearHom : (P ≃ᵃ[ℤ] P) →* V ≃ₗ[ℤ] V)) =
       p ^ e * (p ^ e - 1) * e := by
-  obtain ⟨a⟩ := AddTorsor.nonempty (G := V) (P := P)
   have := Module.finite_of_finrank_eq_succ hV
-  let G := (semilinearGroup K V).comap (linearHom : (P ≃ᵃ[ℤ] P) →* V ≃ₗ[ℤ] V)
-  rw [← (stabilizer G a).index_mul_card, index_stabilizer_of_transitive,
-    Nat.card_congr ((semilinearGroup K V).stabilizerComapLinearHomMulEquiv a).toEquiv,
-    natCard_semilinearGroup_of_finrank_eq_one K V hV hp hK,
-    Nat.card_congr (Equiv.vaddConst a).symm, Module.natCard_eq_pow_finrank (K := K),
-    hV, pow_one, hK, mul_assoc]
+  rw [Subgroup.natCard_comap_linearHom, natCard_semilinearGroup_of_finrank_eq_one K V hV hp hK,
+    Module.natCard_eq_pow_finrank (K := K), hV, pow_one, hK, mul_assoc]
 
 end TauCeti

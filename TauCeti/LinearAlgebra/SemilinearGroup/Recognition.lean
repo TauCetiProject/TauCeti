@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SemilinearGroup.OneDimensional
+import Mathlib.RingTheory.IntegralDomain
 import Mathlib.RingTheory.SimpleModule.Rank
 
 /-!
@@ -83,14 +84,14 @@ theorem exists_finrank_eq_one_le_semilinearGroup_iff [Finite V] (H : Subgroup (V
   · rintro ⟨K, _, _, hV, hH⟩
     obtain ⟨x, hx⟩ := exists_ne (0 : V)
     have : Finite K := Finite.of_injective _ (smul_left_injective K hx)
-    refine ⟨(DistribMulAction.toModuleAut ℤ V : Kˣ →* (V ≃ₗ[ℤ] V)).range,
-      inferInstance, hH.trans (semilinearGroup_le_normalizer_range_toModuleAut K V), ?_⟩
+    refine ⟨scalarInt K V,
+      inferInstance, hH.trans (semilinearGroup_le_normalizer_scalarInt K V), ?_⟩
     intro W hW
     refine or_iff_not_imp_left.mpr fun h ↦ top_unique fun v _ ↦ ?_
     obtain ⟨w, hw⟩ := AddSubgroup.ne_bot_iff_exists_ne_zero.mp h
     by_cases hv : v = 0
     · exact hv.symm ▸ W.zero_mem
-    obtain ⟨f, hf, -⟩ := existsUnique_mem_range_toModuleAut_apply_eq hV
+    obtain ⟨f, hf, -⟩ := existsUnique_mem_scalarInt_apply_eq hV
       (Subtype.coe_ne_coe.mpr hw) hv
     exact hf ▸ hW f f.property w.property
   · rintro ⟨C, _, hH, hirr⟩

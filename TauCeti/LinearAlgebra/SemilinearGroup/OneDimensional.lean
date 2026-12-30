@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SemilinearGroup.Card
-public import TauCeti.LinearAlgebra.SemilinearGroup.Scalars
+public import TauCeti.LinearAlgebra.SemilinearGroup.Scalar
 import TauCeti.Algebra.Ring.Action.ConjAct
 import TauCeti.LinearAlgebra.Dimension.FinrankOne
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
@@ -24,20 +24,26 @@ public section
 
 namespace TauCeti
 
-open DistribMulAction Module
+open Module
 
-/-- Over a division ring, the semilinear maps of a line in coordinates are left
-scalar multiples of ring automorphisms. -/
-theorem mem_semilinearGroup_self_iff (K : Type*) [DivisionRing K] {f : K ≃ₗ[ℤ] K} :
+/-- The semilinear automorphisms of a ring as a left module over itself are
+ring automorphisms followed by left multiplication by a unit. -/
+theorem mem_semilinearGroup_self_iff (K : Type*) [Ring K] {f : K ≃ₗ[ℤ] K} :
     f ∈ semilinearGroup K K ↔ ∃ a : Kˣ, ∃ σ : RingAut K, ∀ x : K, f x = a * σ x := by
   rw [mem_semilinearGroup_iff]
   constructor
   · rintro ⟨σ, hσ⟩
-    let a := Units.mk0 (f 1) (f.map_ne_zero_iff.mpr one_ne_zero)
+    have h (x : K) : f x = σ x * f 1 := by simpa using hσ x 1
+    have ha : IsUnit (f 1) := by
+      rw [IsUnit.isUnit_iff_mulRight_bijective]
+      convert f.bijective.comp σ.symm.bijective using 1
+      ext x
+      simp [h (σ.symm x)]
+    let a := ha.unit
     refine ⟨a, σ.trans (Units.conjRingEquiv a⁻¹), fun x ↦ ?_⟩
     rw [RingEquiv.trans_apply, Units.conjRingEquiv_apply, inv_inv, ← mul_assoc,
       ← mul_assoc, Units.mul_inv, one_mul]
-    simpa [a] using hσ x 1
+    exact h x
   · rintro ⟨a, σ, ha⟩
     refine ⟨σ.trans (Units.conjRingEquiv a), fun c x ↦ ?_⟩
     simp [ha, mul_assoc]
@@ -48,9 +54,10 @@ variable {K : Type*} [DivisionRing K] {V : Type*} [AddCommGroup V] [Module K V]
 
 /-- On a line there is a unique scalar automorphism taking one nonzero vector
 to another. -/
-theorem existsUnique_mem_range_toModuleAut_apply_eq (hV : finrank K V = 1)
+theorem existsUnique_mem_scalarInt_apply_eq (hV : finrank K V = 1)
     {v w : V} (hv : v ≠ 0) (hw : w ≠ 0) :
-    ∃! f : (toModuleAut ℤ V : Kˣ →* (V ≃ₗ[ℤ] V)).range, f.val v = w := by
+    ∃! f : scalarInt K V, f.val v = w := by
+  rw [← range_toModuleAut_eq_scalarInt]
   obtain ⟨a, ha⟩ := exists_units_smul_eq_of_finrank_eq_one hV hw hv
   refine ⟨⟨_, a, rfl⟩, ha, ?_⟩
   rintro ⟨_, b, rfl⟩ hb
@@ -60,10 +67,10 @@ theorem existsUnique_mem_range_toModuleAut_apply_eq (hV : finrank K V = 1)
 
 /-- Every additive automorphism group containing the scalars of a line
 is transitive on its nonzero vectors. -/
-theorem exists_mem_apply_eq_of_range_toModuleAut_le (hV : finrank K V = 1)
-    {H : Subgroup (V ≃ₗ[ℤ] V)} (hH : (toModuleAut ℤ V : Kˣ →* (V ≃ₗ[ℤ] V)).range ≤ H)
+theorem exists_mem_apply_eq_of_scalarInt_le (hV : finrank K V = 1)
+    {H : Subgroup (V ≃ₗ[ℤ] V)} (hH : scalarInt K V ≤ H)
     {v w : V} (hv : v ≠ 0) (hw : w ≠ 0) : ∃ f ∈ H, f v = w := by
-  obtain ⟨f, hf, -⟩ := existsUnique_mem_range_toModuleAut_apply_eq hV hv hw
+  obtain ⟨f, hf, -⟩ := existsUnique_mem_scalarInt_apply_eq hV hv hw
   exact ⟨f, hH f.property, hf⟩
 
 end
