@@ -14,21 +14,23 @@ import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Gap
 /-!
 # The target forms of the theta chain
 
-For admissible data `D` with Weil data `W`, this file defines the **target forms**
-`𝒯 = e₀ · 𝒜(Y₀)`: the good forms of `D` on the first lower space `Y₀` of the theta chain,
-reindexed to `Fin r` (`r = 3 ^ D.e'`) with the alternating signs `(-1) ^ (i + 1 - k)` of the
-node `(0, 0)` of the grid `Y` (`TauCeti.OneSidedBound.AdmissibleData.targetSpace`), for the
-discrete-series kernel of the doubled target row `2 ς`
-(`TauCeti.OneSidedBound.AdmissibleData.targetKernel`) and the product of the compact-dual
-measures (`TauCeti.CMType.compactDualMeasure`). These are the target of the chains of theta lifts
-and the target side of the seesaw identity.
+For admissible data `D` with Weil data `W`, set `r = 3 ^ D.e'`, `k = 3 ^ D.e' + 1 - 2 ^ D.e`,
+and let `ς` be `D.targetRow`. This file defines the **target forms** `𝒯 = e₀ · 𝒜(Y₀)`: the good
+forms of `D` on the first lower space `Y₀` of the theta chain, reindexed to `Fin r` with signs
+`+1` on the stem `i + 1 ≤ k` and alternating `(-1) ^ (i + 1 - k)` (truncated subtraction) after
+that, matching the node `(0, 0)` of the grid `Y`
+(`TauCeti.OneSidedBound.AdmissibleData.targetSpace`), for the discrete-series kernel of the
+doubled target row `2 ς` (`TauCeti.OneSidedBound.AdmissibleData.targetKernel`) and the product of
+the compact-dual measures (`TauCeti.CMType.compactDualMeasure`). The normalised Poincaré
+translates carry the source forms on `X₀` to these forms, and the chains of theta lifts
+`Y₀ → ⋯ → Y_m` start from them.
 
 ## Main definitions
 
 * `TauCeti.OneSidedBound.AdmissibleData.targetIndexEquiv`: the canonical identification
   `D.GridIndex false 0 0 ≃ Fin (3 ^ D.e')`.
-* `TauCeti.OneSidedBound.AdmissibleData.targetSign`: the alternating signs
-  `i ↦ (-1) ^ (i + 1 - k)` on `Fin (3 ^ D.e')`.
+* `TauCeti.OneSidedBound.AdmissibleData.targetSign`: the signs on `Fin (3 ^ D.e')` that are `+1`
+  for `i + 1 ≤ k` and `(-1) ^ (i + 1 - k)` (truncated subtraction) for `i + 1 > k`.
 * `TauCeti.OneSidedBound.AdmissibleData.targetSpace`: the first lower space `Y₀` reindexed to
   `Fin (3 ^ D.e')` with signs `targetSign`, obtained from `D.gridSpace W 0 false 0 0`.
 * `TauCeti.OneSidedBound.AdmissibleData.targetKernel`: the discrete-series kernel of `2 ς`
@@ -37,6 +39,8 @@ and the target side of the seesaw identity.
 
 ## Main results
 
+* `TauCeti.OneSidedBound.AdmissibleData.gridSign_comp_targetIndexEquiv_symm`: `targetIndexEquiv`
+  carries the signs of the node `(0, 0)` of `Y` to `targetSign`.
 * `TauCeti.OneSidedBound.AdmissibleData.gridParam_targetIndexEquiv_symm`: `targetIndexEquiv`
   identifies the parameter of the node `(0, 0)` of `Y` with `paramW`.
 * `TauCeti.OneSidedBound.AdmissibleData.hasGap_targetSign_paramW`: `paramW` has gap `2 r ^ 8` for
@@ -78,7 +82,7 @@ def targetIndexEquiv : D.GridIndex false 0 0 ≃ Fin (3 ^ D.e') :=
 
 /-- On a base index, `targetIndexEquiv` is `finCongr`. -/
 @[simp]
-theorem targetIndexEquiv_inl
+theorem targetIndexEquiv_apply_inl
     (i : Fin (3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e + Bool.toNat false)) :
     D.targetIndexEquiv (.inl i) =
       finCongr D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow i :=
@@ -87,13 +91,14 @@ theorem targetIndexEquiv_inl
 /-- The inverse of `targetIndexEquiv` sends `i : Fin (3 ^ D.e')` to the corresponding base index
 of `D.GridIndex false 0 0`. -/
 @[simp]
-theorem targetIndexEquiv_symm (i : Fin (3 ^ D.e')) :
+theorem targetIndexEquiv_symm_apply (i : Fin (3 ^ D.e')) :
     D.targetIndexEquiv.symm i =
       .inl ((finCongr D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow).symm i) :=
   (rfl)
 
-/-- The signs of the target space `Y₀` in the numbering of `2 ς`: `+1` on the stem `i + 1 ≤ k`
-and alternating `(-1) ^ (i + 1 - k)` on the tail. -/
+/-- The signs of the target space `Y₀` in the numbering of `2 ς` (`ς = D.targetRow`), with
+`k = 3 ^ D.e' + 1 - 2 ^ D.e`: `+1` on the stem `i + 1 ≤ k` and alternating `(-1) ^ (i + 1 - k)`
+(truncated subtraction) on the tail. -/
 def targetSign (i : Fin (3 ^ D.e')) : ℤˣ :=
   (-1 : ℤˣ) ^ (i.val + 1 - (3 ^ D.e' + 1 - 2 ^ D.e))
 
@@ -103,10 +108,10 @@ theorem targetSign_apply (i : Fin (3 ^ D.e')) :
   (rfl)
 
 /-- `targetIndexEquiv` carries the signs of the node `(0, 0)` of `Y` to `targetSign`. -/
-theorem gridSign_comp_symm_targetIndexEquiv :
+theorem gridSign_comp_targetIndexEquiv_symm :
     D.gridSign false 0 0 0 ∘ D.targetIndexEquiv.symm = D.targetSign := by
   funext i
-  simp only [Function.comp_apply, targetIndexEquiv_symm, ThetaLift.gridSign_inl,
+  simp only [Function.comp_apply, targetIndexEquiv_symm_apply, ThetaLift.gridSign_inl,
     finCongr_symm_apply, Fin.val_cast, zero_add, Nat.sub_zero, Nat.min_zero, add_zero,
     targetSign_apply]
   rcases Nat.even_or_odd (i.val + 1 - (3 ^ D.e' + 1 - 2 ^ D.e)) with h | h
@@ -114,17 +119,23 @@ theorem gridSign_comp_symm_targetIndexEquiv :
   · simp [h, h.neg_one_pow]
 
 /-- The first lower space `Y₀` of the theta chain, reindexed to `Fin (3 ^ D.e')` with the
-alternating signs `D.targetSign` of the node `(0, 0)` of the grid `Y`. -/
+signs `D.targetSign` of the node `(0, 0)` of the grid `Y`. -/
 def targetSpace (W : WeilData (P.hostCMType (22 * D.e))) :
     FramedHermitianSpace E D.targetSign :=
   ((D.gridSpace W 0 false 0 0).reindex D.targetIndexEquiv).castSigns
-    D.gridSign_comp_symm_targetIndexEquiv
+    D.gridSign_comp_targetIndexEquiv_symm
+
+/-- Unfolding lemma for `targetSpace`. -/
+theorem targetSpace_def (W : WeilData (P.hostCMType (22 * D.e))) :
+    D.targetSpace W = ((D.gridSpace W 0 false 0 0).reindex D.targetIndexEquiv).castSigns
+      D.gridSign_comp_targetIndexEquiv_symm :=
+  (rfl)
 
 /-- `targetIndexEquiv` carries the parameter of the node `(0, 0)` of `Y` to `paramW`. -/
 theorem gridParam_targetIndexEquiv_symm (τ : InfinitePlace E) (i : Fin (3 ^ D.e')) :
     D.gridParam false 0 0 0 τ (D.targetIndexEquiv.symm i) = D.paramW τ i := by
-  rw [gridParam_def, ThetaLift.gridParam_apply, targetIndexEquiv_symm, ThetaLift.gridEntry_inl,
-    paramW_def, targetRow_def]
+  rw [gridParam_def, ThetaLift.gridParam_apply, targetIndexEquiv_symm_apply,
+    ThetaLift.gridEntry_inl, paramW_def, targetRow_def]
   simp
 
 /-- For the alternating signs `targetSign`, the doubled target row `paramW` has gap `2 r ^ 8`. -/

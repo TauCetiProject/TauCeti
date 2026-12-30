@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FockUnitary
 public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen
-import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
 import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Analytic
 
 /-!
@@ -139,8 +138,12 @@ theorem measurePreserving_fockUnitaryEquiv_compactDualMeasure
     [BorelSpace (Fock.unitaryGroup s)] :
     MeasurePreserving (fockUnitaryEquiv Φ s) (Φ.compactDualMeasure s)
       (Measure.pi fun _ : InfinitePlace E ↦
-        Matrix.unitaryGroupOf.compactDualMeasure (Fock.signMatrix s)) :=
-  (fockUnitaryEquiv Φ s).symm.toHomeomorph.toMeasurableEquiv.measurePreserving_symm _
+        Matrix.unitaryGroupOf.compactDualMeasure (Fock.signMatrix s)) := by
+  set e := fockUnitaryEquiv Φ s
+  refine ⟨(map_continuous e).measurable, ?_⟩
+  rw [compactDualMeasure_def,
+    Measure.map_map (map_continuous e).measurable (map_continuous e.symm).measurable,
+    show e ∘ e.symm = id from funext e.apply_symm_apply, Measure.map_id]
 
 omit l in
 /-- The compact-dual measure on `G_∞(s)` is a Haar measure. -/
