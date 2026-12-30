@@ -71,10 +71,14 @@ policy gradient.
 * `TauCeti.MDP.softmaxPolicy_npgStep`: **natural policy gradient is multiplicative weights**: for
   `γ < 1`, `μ ≥ 0` and a state `s` with `d^{π_θ}_μ s > 0`, the softmax policy of
   `npgStep γ μ η θ` at `s` is `mwStep γ η π_θ` at `s`.
-* `TauCeti.MDP.softmaxPolicy_npgIterate_eq_iterate_mwStep`: for `γ < 1`, `ρ ≥ 0` and a state `s`
-  charged by the visitation vector `d^σ_ρ` of some weight table `σ`, the softmax policy of
-  `npgIterate γ ρ η t` at `s` is the `t`-th multiplicative-weights iterate of the uniform policy
-  at `s`; `TauCeti.MDP.objective_softmaxPolicy_npgIterate`: the two have the same `V(ρ)`.
+* `TauCeti.MDP.softmaxPolicy_iterate_npgStep_eq_iterate_mwStep`: for `γ < 1`, `ρ ≥ 0`, an initial
+  table `θ₀` and a state `s` charged by the visitation vector `d^σ_ρ` of some weight table `σ`, the
+  softmax policy of `(npgStep γ ρ η)^[t] θ₀` at `s` is the `t`-th multiplicative-weights iterate of
+  `π_{θ₀}` at `s`; `TauCeti.MDP.objective_softmaxPolicy_iterate_npgStep`: the two have the same
+  `V(ρ)`.
+* `TauCeti.MDP.softmaxPolicy_npgIterate_eq_iterate_mwStep`,
+  `TauCeti.MDP.objective_softmaxPolicy_npgIterate`: the same for `npgIterate γ ρ η t`, started at
+  the zero table, and the multiplicative-weights iterates of the uniform policy.
 * `TauCeti.MDP.objective_sub_objective_softmaxPolicy_npgIterate_le`: **the convergence rate of
   natural policy gradient**: for `γ < 1`, `0 < η`, rewards in `[lo, hi]`, a policy `π'`, `ρ ≥ 0`
   and `T ≠ 0`, the softmax policy `π_T` of `npgIterate γ ρ η T` satisfies
@@ -309,23 +313,21 @@ theorem npgIterate_succ (ρ : S → ℝ) (η : ℝ) (t : ℕ) :
     M.npgIterate γ ρ η (t + 1) = M.npgStep γ ρ η (M.npgIterate γ ρ η t) :=
   Function.iterate_succ_apply' _ _ _
 
-/-- **The natural policy gradient iterates are the multiplicative-weights iterates** at the states
-that matter: for `γ < 1`, `ρ ≥ 0`, every step size `η` and every state `s` charged by the visitation
-vector `d^σ_ρ` of some weight table `σ`, the softmax policy of the natural policy gradient iterate
-`θ_t` is, at `s`, the `t`-th iterate of the multiplicative-weights step from the uniform policy. -/
-theorem softmaxPolicy_npgIterate_eq_iterate_mwStep (hγ : γ < 1) {ρ : S → ℝ} (hρ : 0 ≤ ρ) (η : ℝ)
-    {σ : S → A → ℝ} {s : S} (hs : M.visitation γ ρ σ s ≠ 0) (t : ℕ) :
-    softmaxPolicy (M.npgIterate γ ρ η t) s =
-      (M.mwStep γ η)^[t] (fun _ _ ↦ (Fintype.card A : ℝ)⁻¹) s := by
+/-- **Natural policy gradient is multiplicative weights along the iterates**, at the states that
+matter: for `γ < 1`, `ρ ≥ 0`, every step size `η`, every initial table `θ₀` and every state `s`
+charged by the visitation vector `d^σ_ρ` of some weight table `σ`, the softmax policy of the
+`t`-th natural policy gradient iterate from `θ₀` is, at `s`, the `t`-th iterate of the
+multiplicative-weights step from the softmax policy of `θ₀`. -/
+theorem softmaxPolicy_iterate_npgStep_eq_iterate_mwStep (hγ : γ < 1) {ρ : S → ℝ} (hρ : 0 ≤ ρ)
+    (η : ℝ) (θ₀ : S → A → ℝ) {σ : S → A → ℝ} {s : S} (hs : M.visitation γ ρ σ s ≠ 0) (t : ℕ) :
+    softmaxPolicy ((M.npgStep γ ρ η)^[t] θ₀) s = (M.mwStep γ η)^[t] (softmaxPolicy θ₀) s := by
   cases isEmpty_or_nonempty A
   · exact funext isEmptyElim
-  set u : S → A → ℝ := fun _ _ ↦ (Fintype.card A : ℝ)⁻¹
-  have hu₀ : softmaxPolicy 0 = u := softmaxPolicy_zero
-  have hu : IsChannel u := hu₀ ▸ isChannel_softmaxPolicy 0
-  have hupos : ∀ s a, 0 < u s a := hu₀ ▸ softmaxPolicy_pos 0
-  -- The states charged by the visitation vector of the uniform policy form a set `R` that no
-  -- action leaves after discounting (for `γ = 0` this is no condition), and every softmax policy
-  -- charges each of them.
+  set u := softmaxPolicy θ₀
+  have hu : IsChannel u := isChannel_softmaxPolicy θ₀
+  have hupos : ∀ s a, 0 < u s a := softmaxPolicy_pos θ₀
+  -- The states charged by the visitation vector of `u` form a set `R` that no action leaves after
+  -- discounting (for `γ = 0` this is no condition), and every softmax policy charges each of them.
   set R := Function.support (M.visitation γ ρ u)
   have hR : ∀ s ∈ R, ∀ a, ∀ s' ∉ R, (γ : ℝ) * (M.trans s a s').toReal = 0 :=
     fun s hs a s' hs' ↦ mul_trans_eq_zero_of_visitation_eq_zero hγ hu hρ hs
@@ -335,16 +337,41 @@ theorem softmaxPolicy_npgIterate_eq_iterate_mwStep (hγ : γ < 1) {ρ : S → �
       support_visitation_subset_support_visitation hγ (isChannel_softmaxPolicy θ)
         (fun s a ↦ softmaxPolicy_pos θ s a) hρ u hs
   -- By induction, the two sequences of policies agree on `R`.
-  have key (t : ℕ) : Set.EqOn (softmaxPolicy (M.npgIterate γ ρ η t)) ((M.mwStep γ η)^[t] u) R := by
+  have key (t : ℕ) :
+      Set.EqOn (softmaxPolicy ((M.npgStep γ ρ η)^[t] θ₀)) ((M.mwStep γ η)^[t] u) R := by
     induction t with
-    | zero => intro s _; rw [npgIterate_zero, Function.iterate_zero_apply, hu₀]
+    | zero => intro s _; rw [Function.iterate_zero_apply, Function.iterate_zero_apply]
     | succ t ih =>
       intro s hs
-      rw [npgIterate_succ, softmaxPolicy_npgStep hγ hρ η _ (hpos _ hs),
+      rw [Function.iterate_succ_apply', softmaxPolicy_npgStep hγ hρ η _ (hpos _ hs),
         Function.iterate_succ_apply', mwStep_def, mwStep_def, ih hs,
         advantage_eq_of_eqOn hγ (isChannel_softmaxPolicy _) (isChannel_iterate_mwStep hu γ η t)
           hR ih hs]
   exact key t (support_visitation_subset_support_visitation hγ hu hupos hρ σ hs)
+
+/-- For `γ < 1`, `ρ ≥ 0` and every initial table `θ₀`, the softmax policy of the `t`-th natural
+policy gradient iterate from `θ₀` has the averaged value `V(ρ)` of the `t`-th iterate of the
+multiplicative-weights step from the softmax policy of `θ₀`. -/
+theorem objective_softmaxPolicy_iterate_npgStep (hγ : γ < 1) {ρ : S → ℝ} (hρ : 0 ≤ ρ) (η : ℝ)
+    (θ₀ : S → A → ℝ) (t : ℕ) :
+    M.objective γ ρ (softmaxPolicy ((M.npgStep γ ρ η)^[t] θ₀)) =
+      M.objective γ ρ ((M.mwStep γ η)^[t] (softmaxPolicy θ₀)) := by
+  cases isEmpty_or_nonempty A
+  · exact congrArg _ (funext fun _ ↦ funext isEmptyElim)
+  exact objective_eq_of_eqOn hγ (isChannel_softmaxPolicy _)
+    (isChannel_iterate_mwStep (isChannel_softmaxPolicy θ₀) γ η t) ρ
+    fun _ hs ↦ softmaxPolicy_iterate_npgStep_eq_iterate_mwStep hγ hρ η θ₀ hs t
+
+/-- **The natural policy gradient iterates are the multiplicative-weights iterates** at the states
+that matter: for `γ < 1`, `ρ ≥ 0`, every step size `η` and every state `s` charged by the visitation
+vector `d^σ_ρ` of some weight table `σ`, the softmax policy of the natural policy gradient iterate
+`θ_t` is, at `s`, the `t`-th iterate of the multiplicative-weights step from the uniform policy. -/
+theorem softmaxPolicy_npgIterate_eq_iterate_mwStep (hγ : γ < 1) {ρ : S → ℝ} (hρ : 0 ≤ ρ) (η : ℝ)
+    {σ : S → A → ℝ} {s : S} (hs : M.visitation γ ρ σ s ≠ 0) (t : ℕ) :
+    softmaxPolicy (M.npgIterate γ ρ η t) s =
+      (M.mwStep γ η)^[t] (fun _ _ ↦ (Fintype.card A : ℝ)⁻¹) s := by
+  rw [← softmaxPolicy_zero]
+  exact softmaxPolicy_iterate_npgStep_eq_iterate_mwStep hγ hρ η 0 hs t
 
 /-- For `γ < 1` and `ρ ≥ 0`, the softmax policy of the natural policy gradient iterate `θ_t` has the
 averaged value `V(ρ)` of the `t`-th iterate of the multiplicative-weights step from the uniform
@@ -353,12 +380,8 @@ theorem objective_softmaxPolicy_npgIterate (hγ : γ < 1) {ρ : S → ℝ} (hρ 
     (t : ℕ) :
     M.objective γ ρ (softmaxPolicy (M.npgIterate γ ρ η t)) =
       M.objective γ ρ ((M.mwStep γ η)^[t] fun _ _ ↦ (Fintype.card A : ℝ)⁻¹) := by
-  cases isEmpty_or_nonempty A
-  · exact congrArg _ (funext fun _ ↦ funext isEmptyElim)
-  have hu : IsChannel (fun _ _ ↦ (Fintype.card A : ℝ)⁻¹ : S → A → ℝ) :=
-    softmaxPolicy_zero (S := S) (A := A) ▸ isChannel_softmaxPolicy 0
-  exact objective_eq_of_eqOn hγ (isChannel_softmaxPolicy _) (isChannel_iterate_mwStep hu γ η t) ρ
-    fun _ hs ↦ softmaxPolicy_npgIterate_eq_iterate_mwStep hγ hρ η hs t
+  rw [← softmaxPolicy_zero]
+  exact objective_softmaxPolicy_iterate_npgStep hγ hρ η 0 t
 
 /-- The **convergence rate of natural policy gradient**: let `π_t` be the softmax policies of the
 natural policy gradient iterates started at the zero table. For `γ < 1`, a step size `0 < η`,

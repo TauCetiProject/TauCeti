@@ -77,8 +77,8 @@ theorem support_visitation_subset {μ : S → ℝ} {R : Set S} (hμ : Function.s
     rw [B.twoBlockTriangular_det' (· ∈ R) hB] at h
     exact (isUnit_of_mul_isUnit_right h).ne_zero
   -- The visitation vector solves `d B = (1 - γ) μ`; off `R` this reads `d_c B_cc = 0`.
-  have heq : M.visitation γ μ π ᵥ* B = (1 - (γ : ℝ)) • μ := by
-    rw [visitation_def, smul_vecMul, vecMul_vecMul, Ring.inverse_mul_cancel _ hu, vecMul_one]
+  have heq : M.visitation γ μ π ᵥ* B = (1 - (γ : ℝ)) • μ :=
+    visitation_vecMul_one_sub_smul_transMatrix hu μ
   have hzero := eq_zero_of_vecMul_eq_zero hdet <|
     (vecMul_toBlock_of_apply_eq_zero _ B _ _ fun s s' hs hs' ↦ hB s (not_not.1 hs) s' hs').trans
       (funext fun s' ↦ by
@@ -164,12 +164,9 @@ theorem policyValue_eqOn_of_eqOn (hγ : γ < 1) (hπ : IsChannel π) (hσ : IsCh
     (hR : ∀ s ∈ R, ∀ s' ∉ R, (γ : ℝ) * M.transMatrix π s s' = 0) (h : Set.EqOn π σ R) :
     Set.EqOn (M.policyValue γ π) (M.policyValue γ σ) R := by
   intro s hs
-  have hsupp : Function.support (Pi.single s 1 : S → ℝ) ⊆ R := by
-    intro t ht
-    by_contra htR
-    exact ht (Pi.single_eq_of_ne (fun h ↦ htR (by rw [h]; exact hs)) 1)
   have key := objective_eq_of_eqOn hγ hπ hσ (Pi.single s 1)
-    (h.mono (support_visitation_subset hsupp hR))
+    (h.mono (support_visitation_subset (Pi.support_single_subset.trans
+      (Set.singleton_subset_iff.2 hs)) hR))
   simpa [objective_def, Pi.single_apply] using key
 
 /-- Two policies that agree on a set `R` of states that no action leaves after discounting have
