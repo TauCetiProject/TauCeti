@@ -102,8 +102,16 @@ def lastCoeffCoalgebra (hg : g.Monic) : Coalgebra R (AdjoinRoot g) :=
   letI := hg.finite_adjoinRoot
   (lastCoeff hg).frobeniusCoalgebra
 
-/-- The counit of the last-coefficient coalgebra is the last coefficient. -/
-theorem lastCoeffCoalgebra_counit (hg : g.Monic) :
+/-- The last-coefficient coalgebra is the Frobenius coalgebra of the trace `lastCoeff hg`. -/
+theorem lastCoeffCoalgebra_def (hg : g.Monic) :
+    lastCoeffCoalgebra hg =
+      letI := hg.free_adjoinRoot
+      letI := hg.finite_adjoinRoot
+      (lastCoeff hg).frobeniusCoalgebra := (rfl)
+
+/-- The counit of the last-coefficient coalgebra is the last coefficient. The priority puts this
+rule before the general `LinearMap.frobeniusCoalgebra_counit`. -/
+@[simp high] theorem lastCoeffCoalgebra_counit (hg : g.Monic) :
     (lastCoeffCoalgebra hg).counit = lastCoeff hg :=
   letI := hg.free_adjoinRoot
   letI := hg.finite_adjoinRoot

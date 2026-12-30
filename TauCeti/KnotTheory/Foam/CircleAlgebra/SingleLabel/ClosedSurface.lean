@@ -55,10 +55,10 @@ types; no statement about embedded surfaces or about link cobordisms is made her
 * `TauCeti.SurfaceType.adjoinRootEval_orientable_succ_mk_of_eq_prod`: the formula at the roots.
 * `TauCeti.CircleAlgebra.barNatanEval_singleLabel`: comparison with the Chern presentation of the
   universal one-labelled circle, for every normalization `σ` of the sphere.
-* `TauCeti.CircleAlgebra.aeval_esymm_adjoinRootEval_singleLabelPolynomial`: the universal value of
-  a surface of positive genus in terms of `N` independent roots.
-* `TauCeti.CircleAlgebra.adjoinRootEval_singleLabelPolynomial_two_of_odd`,
-  `TauCeti.SurfaceType.adjoinRootEval_X_sq_sub_C_of_odd`: the rank-two values.
+* `TauCeti.CircleAlgebra.aeval_esymm_adjoinRootEval_singleLabelPolynomial_one`: the universal
+  value of a surface of positive genus in terms of `N` independent roots.
+* `TauCeti.CircleAlgebra.adjoinRootEval_singleLabelPolynomial_two_one_of_odd`,
+  `TauCeti.SurfaceType.adjoinRootEval_X_sq_sub_C_one_of_odd`: the rank-two values.
 
 ## References
 
@@ -187,7 +187,7 @@ theorem adjoinRootEval_quadratic_add_two_mul (n k : ℕ) (hg : g.Monic) {b d : R
   ring
 
 /-- In a quadratic circle algebra the undecorated surfaces of even genus evaluate to zero. -/
-theorem adjoinRootEval_quadratic_of_even {n : ℕ} (hn : Even n) (hg : g.Monic) {b d : R}
+theorem adjoinRootEval_quadratic_one_of_even {n : ℕ} (hn : Even n) (hg : g.Monic) {b d : R}
     (h : g = X ^ 2 + C b * X + C d) : (orientable n).adjoinRootEval hg 1 = 0 := by
   nontriviality R
   have hd : g.natDegree = 2 := by rw [h]; compute_degree!
@@ -197,7 +197,7 @@ theorem adjoinRootEval_quadratic_of_even {n : ℕ} (hn : Even n) (hg : g.Monic) 
 
 /-- In a quadratic circle algebra `x² + bx + d` the undecorated surface of odd genus `n` evaluates
 to `2 (b² - 4d)^((n-1)/2)`. For odd `n` the exponent is the natural-number quotient `n / 2`. -/
-theorem adjoinRootEval_quadratic_of_odd {n : ℕ} (hn : Odd n) (hg : g.Monic) {b d : R}
+theorem adjoinRootEval_quadratic_one_of_odd {n : ℕ} (hn : Odd n) (hg : g.Monic) {b d : R}
     (h : g = X ^ 2 + C b * X + C d) :
     (orientable n).adjoinRootEval hg 1 = 2 * (b ^ 2 - 4 * d) ^ (n / 2) := by
   nontriviality R
@@ -208,17 +208,17 @@ theorem adjoinRootEval_quadratic_of_odd {n : ℕ} (hn : Odd n) (hg : g.Monic) {b
     Nat.cast_ofNat, mul_comm]
 
 /-- In the circle algebra `x² - t` the undecorated surfaces of even genus evaluate to zero. -/
-theorem adjoinRootEval_X_sq_sub_C_of_even {n : ℕ} (hn : Even n) (t : R) :
+theorem adjoinRootEval_X_sq_sub_C_one_of_even {n : ℕ} (hn : Even n) (t : R) :
     (orientable n).adjoinRootEval (monic_X_pow_sub_C t two_ne_zero) 1 = 0 :=
-  adjoinRootEval_quadratic_of_even hn _ (b := 0) (d := -t) (by simp [sub_eq_add_neg])
+  adjoinRootEval_quadratic_one_of_even hn _ (b := 0) (d := -t) (by simp [sub_eq_add_neg])
 
 /-- **The genus values of `x² - t`**: the undecorated surface of odd genus `n` evaluates to
 `2^n t^((n-1)/2)`. In the `T`-family, where `t` is the variable `T` of `R[T]`, the torus evaluates
 to `2` and the surface of genus three to `8T`; at `t = 0` every surface of odd genus at least three
 evaluates to zero. -/
-theorem adjoinRootEval_X_sq_sub_C_of_odd {n : ℕ} (hn : Odd n) (t : R) :
+theorem adjoinRootEval_X_sq_sub_C_one_of_odd {n : ℕ} (hn : Odd n) (t : R) :
     (orientable n).adjoinRootEval (monic_X_pow_sub_C t two_ne_zero) 1 = 2 ^ n * t ^ (n / 2) := by
-  rw [adjoinRootEval_quadratic_of_odd hn _ (b := 0) (d := -t) (by simp [sub_eq_add_neg])]
+  rw [adjoinRootEval_quadratic_one_of_odd hn _ (b := 0) (d := -t) (by simp [sub_eq_add_neg])]
   obtain ⟨k, rfl⟩ := hn
   rw [show (2 * k + 1) / 2 = k by omega, show (0 : R) ^ 2 - 4 * -t = 2 ^ 2 * t by ring,
     mul_pow, ← pow_mul]
@@ -235,13 +235,13 @@ variable (R) (N : ℕ)
 /-! ### The universal one-labelled circle -/
 
 /-- The undecorated one-labelled sphere evaluates to zero at every rank other than one. -/
-theorem adjoinRootEval_singleLabelPolynomial_orientable_zero (hN : N ≠ 1) :
+theorem adjoinRootEval_singleLabelPolynomial_orientable_zero_one (hN : N ≠ 1) :
     (orientable 0).adjoinRootEval (singleLabelPolynomial_monic R N) 1 = 0 := by
   nontriviality R
   exact adjoinRootEval_orientable_zero_one _ (by rwa [singleLabelPolynomial_natDegree])
 
 /-- The undecorated one-labelled torus evaluates to the rank `N`. -/
-theorem adjoinRootEval_singleLabelPolynomial_orientable_one :
+theorem adjoinRootEval_singleLabelPolynomial_orientable_one_one :
     (orientable 1).adjoinRootEval (singleLabelPolynomial_monic R N) 1 = N := by
   nontriviality R
   rw [adjoinRootEval_orientable_one_one, singleLabelPolynomial_natDegree]
@@ -249,7 +249,7 @@ theorem adjoinRootEval_singleLabelPolynomial_orientable_one :
 /-- **Surfaces of positive genus in independent roots.** Under `e_k ↦ e_k(X₁, …, X_N)` the
 universal value of the undecorated one-labelled surface of genus `n + 1` becomes
 `∑ᵢ (∏_{j ≠ i} (Xᵢ - Xⱼ))^n`. -/
-theorem aeval_esymm_adjoinRootEval_singleLabelPolynomial (n : ℕ) :
+theorem aeval_esymm_adjoinRootEval_singleLabelPolynomial_one (n : ℕ) :
     MvPolynomial.aeval (fun i : Fin N ↦ MvPolynomial.esymm (Fin N) R (i.val + 1))
         ((orientable (n + 1)).adjoinRootEval (singleLabelPolynomial_monic R N) 1) =
       ∑ i : Fin N, (∏ j ∈ Finset.univ.erase i,
@@ -286,16 +286,16 @@ private theorem singleLabelPolynomial_two_eq_add :
   ring
 
 /-- At rank two the undecorated one-labelled surfaces of even genus evaluate to zero. -/
-theorem adjoinRootEval_singleLabelPolynomial_two_of_even {n : ℕ} (hn : Even n) :
+theorem adjoinRootEval_singleLabelPolynomial_two_one_of_even {n : ℕ} (hn : Even n) :
     (orientable n).adjoinRootEval (singleLabelPolynomial_monic R 2) 1 = 0 :=
-  adjoinRootEval_quadratic_of_even hn _ (singleLabelPolynomial_two_eq_add R)
+  adjoinRootEval_quadratic_one_of_even hn _ (singleLabelPolynomial_two_eq_add R)
 
 /-- At rank two the undecorated one-labelled surface of odd genus `n` evaluates to
 `2 (e₁² - 4e₂)^((n-1)/2)`. -/
-theorem adjoinRootEval_singleLabelPolynomial_two_of_odd {n : ℕ} (hn : Odd n) :
+theorem adjoinRootEval_singleLabelPolynomial_two_one_of_odd {n : ℕ} (hn : Odd n) :
     (orientable n).adjoinRootEval (singleLabelPolynomial_monic R 2) 1 =
       2 * (MvPolynomial.X 0 ^ 2 - 4 * MvPolynomial.X 1) ^ (n / 2) := by
-  rw [adjoinRootEval_quadratic_of_odd hn _ (singleLabelPolynomial_two_eq_add R), neg_sq]
+  rw [adjoinRootEval_quadratic_one_of_odd hn _ (singleLabelPolynomial_two_eq_add R), neg_sq]
 
 end CircleAlgebra
 
