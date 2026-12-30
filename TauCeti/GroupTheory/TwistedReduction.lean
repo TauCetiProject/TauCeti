@@ -44,6 +44,9 @@ and Yu, which record the reduction method of Deligne and Lusztig. The number `n`
 
 * `MonoidHom.TwistedReduces.length_le` and `MonoidHom.TwistedReduces.mk_eq_mk`: a reduction does not
   increase the length and stays in the `τ`-conjugacy class.
+* `MonoidHom.TwistedReduces.symm_of_length_le` and
+  `MonoidHom.IsTwistedTerminal.twistedReduces_symm`: a reduction which preserves the length, such as
+  a reduction of a terminal element, can be reversed if the `s k` are closed under inverses.
 * `MonoidHom.IsStraight.length_eq_of_twistedReduces` and
   `MonoidHom.IsStraight.of_twistedReduces`: **a reduction of a straight element preserves the
   length, and its result is straight.**
@@ -152,6 +155,19 @@ theorem mk_eq_mk (hfg : τ.TwistedReduces ℓ s f g) :
   have ⟨x, _, hx⟩ := hfg.exists_mem_closure
   TwistedConjClasses.mk_eq_mk_iff.mpr ⟨x, hx⟩
 
+/-- **A reduction which preserves the length can be reversed**, if the inverse of every `s k` is
+some `s k'`, for instance if the `s k` are involutions. -/
+theorem symm_of_length_le (hs : ∀ k, ∃ k', s k' = (s k)⁻¹) (hfg : τ.TwistedReduces ℓ s f g)
+    (hle : ℓ f ≤ ℓ g) : τ.TwistedReduces ℓ s g f := by
+  induction hfg using Relation.ReflTransGen.head_induction_on with
+  | refl => rfl
+  | @head f h hstep hhg ih =>
+    obtain ⟨k, rfl, hk⟩ := hstep
+    obtain ⟨k', hk'⟩ := hs k
+    have hhg : ℓ g ≤ ℓ (s k * f * (τ (s k))⁻¹) := length_le hhg
+    have hf : s k' * (s k * f * (τ (s k))⁻¹) * (τ (s k'))⁻¹ = f := by simp [hk', mul_assoc]
+    simpa only [hf] using (ih (hk.trans hle)).conj k' (by rw [hf]; exact hle.trans hhg)
+
 end TwistedReduces
 
 /-! ### Terminal elements -/
@@ -181,6 +197,12 @@ theorem length_eq (hf : τ.IsTwistedTerminal ℓ s f) (hfg : τ.TwistedReduces �
 theorem of_twistedReduces (hf : τ.IsTwistedTerminal ℓ s f) (hfg : τ.TwistedReduces ℓ s f g) :
     τ.IsTwistedTerminal ℓ s g :=
   fun h hgh ↦ hfg.length_le.trans (hf h (hfg.trans hgh))
+
+/-- A reduction of a terminal element can be reversed, if the inverse of every `s k` is some
+`s k'`. -/
+theorem twistedReduces_symm (hf : τ.IsTwistedTerminal ℓ s f) (hs : ∀ k, ∃ k', s k' = (s k)⁻¹)
+    (hfg : τ.TwistedReduces ℓ s f g) : τ.TwistedReduces ℓ s g f :=
+  hfg.symm_of_length_le hs (hf g hfg)
 
 /-- A terminal element that reduces to an element of minimal length in its `τ`-conjugacy class has
 minimal length itself. -/
