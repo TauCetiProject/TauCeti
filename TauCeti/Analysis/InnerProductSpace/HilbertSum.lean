@@ -27,9 +27,10 @@ every summand is. For the ampliation `lp.ampliation ι 2 T` of a single operator
 
 ## Main results
 
-* `lp.orthogonalFamily_single`, `lp.isHilbertSum_single`,
-  `lp.isHilbertSum_single_linearIsometryEquiv`: `lp E 2` is a Hilbert sum of the summands `E i`
-  along the coordinate isometries `lp.singleLI 𝕜 E 2 i`, with identity equivalence.
+* `lp.orthogonalFamily_single`, `lp.orthogonalFamily_single_linearIsometry`,
+  `lp.isHilbertSum_single`, `lp.isHilbertSum_single_linearIsometryEquiv`: `lp E 2` is a Hilbert sum
+  of the summands `E i` along the coordinate isometries `lp.singleLI 𝕜 E 2 i`, with identity
+  synthesis map and equivalence.
 * `lp.adjoint_mapCLM`: `(⊕ T i)† = ⊕ (T i)†`.
 * `lp.star_mapCLM`: the same identity for families of endomorphisms, stated with `star`.
 * `lp.isSelfAdjoint_mapCLM_iff`: `⊕ T i` is self-adjoint iff every `T i` is.
@@ -67,15 +68,21 @@ theorem orthogonalFamily_single [DecidableEq ι] :
   intro i j hij x y
   simp [lp.inner_single_left, lp.single_apply_ne 2 j y hij]
 
+/-- The synthesis isometry associated with `lp.orthogonalFamily_single` is the identity on
+`lp E 2`. -/
+@[simp]
+theorem orthogonalFamily_single_linearIsometry [∀ i, CompleteSpace (E i)] [DecidableEq ι] :
+    (orthogonalFamily_single (𝕜 := 𝕜) (E := E)).linearIsometry = LinearIsometry.id :=
+  LinearIsometry.ext fun x ↦
+    ((orthogonalFamily_single (𝕜 := 𝕜) (E := E)).hasSum_linearIsometry x).unique
+      (by simpa [lp.singleLI_apply] using lp.hasSum_single (by norm_num) x)
+
 /-- `lp E 2` is a Hilbert sum of the family `E` along the coordinate isometries
 `lp.singleLI 𝕜 E 2 i`. -/
 theorem isHilbertSum_single [∀ i, CompleteSpace (E i)] [DecidableEq ι] :
-    IsHilbertSum 𝕜 E (fun i ↦ lp.singleLI 𝕜 E 2 i) := by
-  have hortho := orthogonalFamily_single (𝕜 := 𝕜) (E := E)
-  have hlin : hortho.linearIsometry = LinearIsometry.id :=
-    LinearIsometry.ext fun x ↦ (hortho.hasSum_linearIsometry x).unique
-      (by simpa [lp.singleLI_apply] using lp.hasSum_single (by norm_num) x)
-  exact IsHilbertSum.ofSurjective hortho fun x ↦ ⟨x, by simp [hlin]⟩
+    IsHilbertSum 𝕜 E (fun i ↦ lp.singleLI 𝕜 E 2 i) :=
+  IsHilbertSum.ofSurjective orthogonalFamily_single fun x ↦
+    ⟨x, by simp [orthogonalFamily_single_linearIsometry]⟩
 
 /-- The canonical equivalence associated with `lp.isHilbertSum_single` is the identity on
 `lp E 2`. -/
@@ -85,8 +92,10 @@ theorem isHilbertSum_single_linearIsometryEquiv [∀ i, CompleteSpace (E i)] [De
       LinearIsometryEquiv.refl 𝕜 (lp E 2) := by
   refine LinearIsometryEquiv.ext fun x ↦ ?_
   rw [LinearIsometryEquiv.coe_refl, id_eq, eq_comm, ← LinearIsometryEquiv.symm_apply_eq]
-  exact ((isHilbertSum_single (𝕜 := 𝕜) (E := E)).hasSum_linearIsometryEquiv_symm x).unique
-    (by convert lp.hasSum_single (by norm_num) x using 1; funext i; exact lp.singleLI_apply i (x i))
+  change (LinearIsometryEquiv.ofSurjective
+    (isHilbertSum_single (𝕜 := 𝕜) (E := E)).OrthogonalFamily.linearIsometry
+    (isHilbertSum_single (𝕜 := 𝕜) (E := E)).surjective_isometry) x = x
+  simp [LinearIsometryEquiv.coe_ofSurjective, orthogonalFamily_single_linearIsometry]
 
 end HilbertSum
 

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.QiuIterate.Basic
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Bochner
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
 public import Mathlib.Analysis.Normed.Lp.lpSpace
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.DirectSum
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.Lp.PiLp
@@ -169,21 +170,17 @@ theorem hasCotype_lp {r : ℝ≥0∞} [Fact (1 ≤ r)]
 with the same constant at every depth. -/
 theorem hasType (hp : p ≠ ∞) (hq : q ≠ ∞) (n : ℕ) :
     HasType (QiuIterate p q H n) (min 2 (min p q))
-      (kahaneConst 2 (max 2 (max p q)).toReal) := by
-  let L : QiuIterate p q H n →ₗᵢ[ℝ] lp (fun k : ℕ ↦ QiuIterate p q H k) p :=
-    { toLinearMap := lp.lsingle p n
-      norm_map' := lp.norm_single (zero_lt_one.trans_le (Fact.out : 1 ≤ p)) n }
-  exact (hasType_lp hp hq (by order) (by order)).of_linearIsometry L
+      (kahaneConst 2 (max 2 (max p q)).toReal) :=
+  (hasType_lp hp hq (by order) (by order)).of_linearIsometry
+    (lp.singleLI ℝ (fun k : ℕ ↦ QiuIterate p q H k) p n)
 
 /-- Every binary mixed-norm iterate of an inner-product space has cotype `max 2 (max p q)`,
 with the same constant at every depth. Infinite spatial exponents are allowed. -/
 theorem hasCotype (n : ℕ) :
     HasCotype (QiuIterate p q H n) (max 2 (max p q))
-      (kahaneConst (min 2 (min p q)).toReal 2) := by
-  let L : QiuIterate p q H n →ₗᵢ[ℝ] lp (fun k : ℕ ↦ QiuIterate p q H k) p :=
-    { toLinearMap := lp.lsingle p n
-      norm_map' := lp.norm_single (zero_lt_one.trans_le (Fact.out : 1 ≤ p)) n }
-  exact (hasCotype_lp (by order) (by order)).of_linearIsometry L
+      (kahaneConst (min 2 (min p q)).toReal 2) :=
+  (hasCotype_lp (by order) (by order)).of_linearIsometry
+    (lp.singleLI ℝ (fun k : ℕ ↦ QiuIterate p q H k) p n)
 
 end InnerProduct
 

@@ -291,35 +291,18 @@ section RestrictSubsingleton
 variable {ι : Type*} {M : ι → Type*}
   [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, TopologicalSpace (M i)]
 
-/-- Discard coordinates where `p i` fails, when all such fibres are subsingletons. -/
+/-- Discard coordinates where `p i` fails, when all such fibres are subsingletons. This is the
+topological counterpart of `LinearEquiv.piRestrictOfSubsingleton` in `TauCeti.LinearAlgebra.Pi`. -/
 noncomputable def piRestrictOfSubsingleton (p : ι → Prop)
     (hp : ∀ i, ¬ p i → Subsingleton (M i)) :
-    ((i : ι) → M i) ≃L[R] ((i : {i // p i}) → M i.val) where
-  toFun x i := x i.val
-  invFun y i := by
-    classical
-    exact if hi : p i then y ⟨i, hi⟩ else 0
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv x := by
-    classical
-    funext i
-    by_cases hi : p i
-    · simp [hi]
-    · simp only [dite_eq_right hi]
-      exact (hp i hi).elim _ _
-  right_inv y := by
-    classical
-    funext ⟨i, hi⟩
-    simp [hi]
-  continuous_toFun := continuous_pi fun i ↦ continuous_apply i.val
-  continuous_invFun := by
-    classical
-    refine continuous_pi fun i ↦ ?_
-    by_cases hi : p i
-    · simpa [dite_eq_left hi] using continuous_apply (⟨i, hi⟩ : {i // p i})
-    · simpa [dite_eq_right hi] using (continuous_const : Continuous fun _ : (i : {i // p i}) →
-        M i.val ↦ (0 : M i))
+    ((i : ι) → M i) ≃L[R] ((i : {i // p i}) → M i.val) := by
+  classical
+  haveI (i : {i // ¬ p i}) : Subsingleton (M i.val) := hp i.val i.property
+  letI : Unique ((i : {i // ¬ p i}) → M i.val) := uniqueOfSubsingleton 0
+  exact
+    { __ := (Homeomorph.piEquivPiSubtypeProd p M).trans (Homeomorph.prodUnique _ _)
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
 
 /-- Applying `piRestrictOfSubsingleton` evaluates at the underlying index. -/
 @[simp]

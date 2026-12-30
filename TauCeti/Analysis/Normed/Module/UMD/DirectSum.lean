@@ -91,10 +91,7 @@ theorem cubeBound_lp_iff (hp : p ≠ ∞) {C : ℝ≥0} :
   classical
   constructor
   · intro h i
-    let T : E i →ₗᵢ[𝕜] lp E p :=
-      { toLinearMap := lp.lsingle p i
-        norm_map' := lp.norm_single (zero_lt_one.trans_le (Fact.out : 1 ≤ p)) i }
-    exact h.of_linearIsometry T
+    exact h.of_linearIsometry (lp.singleLI 𝕜 E p i)
   · intro h
     rw [cubeBound_iff]
     intro n v c hc

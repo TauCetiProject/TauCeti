@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.LocallyConvex.Normable
-import Mathlib.Analysis.LocallyConvex.Bounded
-import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Algebra.Group.Ext
+import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import TauCeti.Topology.Algebra.Module.Equiv.Pi
+import TauCeti.Topology.Algebra.Module.Quotient
 
 /-!
 # Hilbertizable topological vector spaces and Tychonoff products
@@ -38,15 +38,17 @@ many factors are nontrivial and every factor is Hilbertizable
 ## Main declarations
 
 * `TauCeti.IsHilbertizable`: a TVS is continuously linearly equivalent to a complete
-  inner-product space.
+  inner-product space (`TauCeti.isHilbertizable_def`).
 * `TauCeti.isHilbertizable_iff_exists_innerProductSpace`: intrinsic characterization as an
   admissible complete inner-product norm on `E`.
+* `ContinuousLinearEquiv.isHilbertizable`: a TVS continuously linearly equivalent to a complete
+  inner-product space in any universe is Hilbertizable.
 * `TauCeti.IsHilbertizable.of_finiteDimensional`: every finite-dimensional Hausdorff TVS over
   `ℝ` or `ℂ` admits an equivalent complete inner-product norm.
 * `TauCeti.IsHilbertizable.submodule`, `TauCeti.IsHilbertizable.quotient`,
   `TauCeti.IsHilbertizable.of_leftInverse`: stability under closed subspaces, quotients, and
   retracts.
-* `TauCeti.isHilbertizable_pi_iff`, `TauCeti.isHilbertizable_pi_iff_nontrivial`,
+* `TauCeti.isHilbertizable_pi_iff`, `TauCeti.isHilbertizable_pi_iff_finite_and_forall_nontrivial`,
   `TauCeti.isHilbertizable_pi_iff_of_finiteDimensional`: characterizations for Tychonoff products.
 * `TauCeti.isHilbertizable_fun_iff`, `TauCeti.not_isHilbertizable_fun_of_infinite`: the
   constant-fibre specialization.
@@ -67,27 +69,13 @@ def IsHilbertizable (𝕜 : Type*) (E : Type u) [RCLike 𝕜] [AddCommGroup E] [
   ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace 𝕜 H) (_ : CompleteSpace H),
     Nonempty (E ≃L[𝕜] H)
 
-/-- The sublevel set `{x | re ⟪e x, e x⟫ < 1}` is the image of the unit ball under `e.symm`,
-hence von Neumann bounded. -/
-private theorem isVonNBounded_inner_lt_one
-    {𝕜 : Type*} {E : Type u} {H : Type v} [RCLike 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
-    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] (e : E ≃L[𝕜] H) :
-    Bornology.IsVonNBounded 𝕜 {x : E | RCLike.re ⟪e x, e x⟫_𝕜 < 1} := by
-  have hset : {x : E | RCLike.re ⟪e x, e x⟫_𝕜 < 1} = e.symm '' Metric.ball (0 : H) 1 := by
-    ext x
-    constructor
-    · intro hx
-      refine ⟨e x, ?_, e.symm_apply_apply x⟩
-      rw [Metric.mem_ball, dist_zero_right]
-      simp only [Set.mem_ofPred_eq, inner_self_eq_norm_sq] at hx
-      nlinarith [norm_nonneg (e x)]
-    · rintro ⟨y, hy, rfl⟩
-      rw [Metric.mem_ball, dist_zero_right] at hy
-      simp only [Set.mem_ofPred_eq, e.apply_symm_apply, inner_self_eq_norm_sq]
-      nlinarith [norm_nonneg y]
-  rw [hset]
-  exact (NormedSpace.isVonNBounded_ball 𝕜 (E := H) 1).image e.symm.toContinuousLinearMap
+/-- Unfolding lemma for `TauCeti.IsHilbertizable`. -/
+theorem isHilbertizable_def (𝕜 : Type*) (E : Type u) [RCLike 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] :
+    IsHilbertizable 𝕜 E ↔
+      ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace 𝕜 H)
+        (_ : CompleteSpace H), Nonempty (E ≃L[𝕜] H) :=
+  Iff.rfl
 
 /-- Pull back a complete inner-product structure along a continuous linear equivalence `E ≃L[𝕜] H`,
 preserving the existing `AddCommGroup`, `Module`, and `TopologicalSpace` structures while allowing
@@ -100,64 +88,13 @@ private theorem exists_innerProductSpace_of_continuousLinearEquiv
       (i₂ : @InnerProductSpace 𝕜 E _ i₁.toSeminormedAddCommGroup),
       (∀ x y, i₁.add x y = ha.add x y) ∧ (∀ c x, i₂.smul c x = hm.smul c x) ∧
       i₁.toUniformSpace.toTopologicalSpace = t ∧ @CompleteSpace E i₁.toUniformSpace := by
-  have : IsTopologicalAddGroup E :=
-    { continuous_add := e.symm.continuous.comp
-        ((continuous_add (M := H)).comp
-          ((e.continuous.comp continuous_fst).prodMk (e.continuous.comp continuous_snd)))
-        |>.congr fun p ↦ by simp
-      continuous_neg := e.symm.continuous.comp (continuous_neg.comp e.continuous)
-        |>.congr fun x ↦ by simp }
-  have : ContinuousSMul 𝕜 E :=
-    ⟨e.symm.continuous.comp
-        ((continuous_smul (M := 𝕜) (X := H)).comp
-          (continuous_fst.prodMk (e.continuous.comp continuous_snd)))
-        |>.congr fun p ↦ by simp⟩
-  let cd : InnerProductSpace.Core 𝕜 E :=
-    { inner x y := ⟪e x, e y⟫_𝕜
-      conj_inner_symm x y := inner_conj_symm (e x) (e y)
-      re_inner_nonneg x := inner_self_nonneg (x := e x)
-      add_left x y z := by simp [inner_add_left]
-      smul_left x y r := by simp [inner_smul_left]
-      definite x hx := e.injective (by simpa using inner_self_eq_zero.mp hx) }
-  have hcont : ContinuousAt (fun x : E ↦ cd.inner x x) 0 :=
-    (continuous_inner.comp (e.continuous.prodMk e.continuous)).continuousAt
-  have hbnd : Bornology.IsVonNBounded 𝕜 {x : E | RCLike.re (cd.inner x x) < 1} :=
-    isVonNBounded_inner_lt_one e
-  let i₁ : NormedAddCommGroup E := cd.toNormedAddCommGroupOfTopology hcont hbnd
-  let i₂ : @InnerProductSpace 𝕜 E _ i₁.toSeminormedAddCommGroup :=
-    InnerProductSpace.ofCoreOfTopology cd hcont hbnd
+  let i₁ : NormedAddCommGroup E := NormedAddCommGroup.induced E H e e.injective
+  let i₂ : @InnerProductSpace 𝕜 E _ i₁.toSeminormedAddCommGroup := InnerProductSpace.induced e
   have hcomp : @CompleteSpace E i₁.toUniformSpace := by
     let : NormedAddCommGroup E := i₁
-    let : InnerProductSpace 𝕜 E := i₂
-    have hiso : Isometry e :=
-      AddMonoidHomClass.isometry_of_norm e fun x ↦ by
-        rw [norm_eq_sqrt_re_inner (𝕜 := 𝕜) x]
-        -- `cd.inner x x` is definitionally `⟪e x, e x⟫_𝕜` by construction of `i₂`.
-        change ‖e x‖ = √(RCLike.re ⟪e x, e x⟫_𝕜)
-        rw [inner_self_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
-    have heq : E ≃ᵢ H := ⟨e.toEquiv, hiso⟩
-    exact heq.completeSpace_iff.mpr inferInstance
-  exact ⟨i₁, i₂, fun _ _ ↦ rfl, fun _ _ ↦ rfl, rfl, hcomp⟩
-
-/-- The identity map viewed as a continuous linear equivalence between two compatible vector-space
-topologies on the same carrier. -/
-private def continuousLinearEquivOfEq {𝕜 : Type*} {E : Type u} [Semiring 𝕜]
-    (ha₁ ha₂ : AddCommGroup E) (hm₁ : @Module 𝕜 E _ ha₁.toAddCommMonoid)
-    (hm₂ : @Module 𝕜 E _ ha₂.toAddCommMonoid) (t₁ t₂ : TopologicalSpace E)
-    (hadd : ∀ x y, ha₂.add x y = ha₁.add x y) (hsmul : ∀ c x, hm₂.smul c x = hm₁.smul c x)
-    (htop : t₂ = t₁) :
-    @ContinuousLinearEquiv 𝕜 𝕜 _ _ (RingHom.id 𝕜) (RingHom.id 𝕜) _ _
-      E t₁ ha₁.toAddCommMonoid E t₂ ha₂.toAddCommMonoid hm₁ hm₂ :=
-  @ContinuousLinearEquiv.mk 𝕜 𝕜 _ _ (RingHom.id 𝕜) (RingHom.id 𝕜) _ _
-    E t₁ ha₁.toAddCommMonoid E t₂ ha₂.toAddCommMonoid hm₁ hm₂
-    (@LinearEquiv.mk 𝕜 𝕜 _ _ (RingHom.id 𝕜) (RingHom.id 𝕜) _ _
-      E E ha₁.toAddCommMonoid ha₂.toAddCommMonoid hm₁ hm₂
-      (@LinearMap.mk 𝕜 𝕜 _ _ (RingHom.id 𝕜) E E ha₁.toAddCommMonoid ha₂.toAddCommMonoid hm₁ hm₂
-        (@AddHom.mk E E ha₁.toAdd ha₂.toAdd id fun x y ↦ (hadd x y).symm)
-        fun c x ↦ (hsmul c x).symm)
-      id (fun _ ↦ rfl) (fun _ ↦ rfl))
-    (by rw [htop]; exact @continuous_id E t₁)
-    (by rw [htop]; exact @continuous_id E t₁)
+    exact ((MetricSpace.isometry_induced e e.injective).isUniformInducing.completeSpace_congr
+      e.surjective).mpr inferInstance
+  exact ⟨i₁, i₂, fun _ _ ↦ rfl, fun _ _ ↦ rfl, e.toHomeomorph.isInducing.eq_induced.symm, hcomp⟩
 
 /-- A topological vector space is Hilbertizable if and only if it admits a complete inner-product
 norm inducing its given topology and compatible with its vector-space operations. -/
@@ -170,43 +107,23 @@ theorem isHilbertizable_iff_exists_innerProductSpace (𝕜 : Type*) (E : Type u)
         i₁.toUniformSpace.toTopologicalSpace = t ∧ @CompleteSpace E i₁.toUniformSpace := by
   refine ⟨fun ⟨_, _, _, _, ⟨e⟩⟩ ↦ exists_innerProductSpace_of_continuousLinearEquiv e, ?_⟩
   rintro ⟨i₁, i₂, hadd, hsmul, htop, hcomp⟩
-  exact ⟨E, i₁, i₂, hcomp,
-    ⟨continuousLinearEquivOfEq ha i₁.toAddCommGroup hm i₂.toModule
-      t i₁.toUniformSpace.toTopologicalSpace hadd hsmul htop⟩⟩
-
-/-- Any topological vector space continuously linearly equivalent to a complete inner-product space
-(in any universe) is Hilbertizable. -/
-theorem IsHilbertizable.of_continuousLinearEquiv {𝕜 : Type*} {E : Type u} {H : Type v}
-    [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
-    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
-    (e : E ≃L[𝕜] H) : IsHilbertizable 𝕜 E :=
-  (isHilbertizable_iff_exists_innerProductSpace 𝕜 E).mpr
-    (exists_innerProductSpace_of_continuousLinearEquiv e)
-
-/-- Every complete inner-product space is Hilbertizable. -/
-theorem IsHilbertizable.of_innerProductSpace (𝕜 : Type*) (H : Type u) [RCLike 𝕜]
-    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] :
-    IsHilbertizable 𝕜 H :=
-  IsHilbertizable.of_continuousLinearEquiv (ContinuousLinearEquiv.refl 𝕜 H)
-
-/-- Every subsingleton topological vector space is Hilbertizable. -/
-theorem IsHilbertizable.of_subsingleton (𝕜 : Type*) (E : Type u) [RCLike 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [Subsingleton E] :
-    IsHilbertizable 𝕜 E := by
-  let e : E ≃L[𝕜] PUnit.{1} :=
-    { toFun := fun _ ↦ PUnit.unit
-      invFun := fun _ ↦ 0
-      left_inv := fun _ ↦ Subsingleton.elim _ _
-      right_inv := fun _ ↦ Subsingleton.elim _ _
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl
-      continuous_toFun := continuous_const
-      continuous_invFun := continuous_const }
-  exact IsHilbertizable.of_continuousLinearEquiv e
+  obtain rfl : ha = i₁.toAddCommGroup := (AddCommGroup.ext (funext₂ hadd)).symm
+  obtain rfl : hm = i₂.toModule := (Module.ext' _ _ hsmul).symm
+  obtain rfl : t = i₁.toUniformSpace.toTopologicalSpace := htop.symm
+  exact ⟨E, i₁, i₂, hcomp, ⟨ContinuousLinearEquiv.refl 𝕜 E⟩⟩
 
 end TauCeti
 
 namespace ContinuousLinearEquiv
+
+/-- Any topological vector space continuously linearly equivalent to a complete inner-product space
+(in any universe) is Hilbertizable. -/
+theorem isHilbertizable {𝕜 : Type*} {E : Type u} {H : Type v}
+    [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+    (e : E ≃L[𝕜] H) : TauCeti.IsHilbertizable 𝕜 E :=
+  (TauCeti.isHilbertizable_iff_exists_innerProductSpace 𝕜 E).mpr
+    (TauCeti.exists_innerProductSpace_of_continuousLinearEquiv e)
 
 /-- Hilbertizability is invariant under continuous linear equivalences across universes. -/
 theorem isHilbertizable_iff {𝕜 : Type*} {E : Type u} {F : Type v} [RCLike 𝕜]
@@ -216,13 +133,29 @@ theorem isHilbertizable_iff {𝕜 : Type*} {E : Type u} {F : Type v} [RCLike �
     TauCeti.IsHilbertizable 𝕜 E ↔ TauCeti.IsHilbertizable 𝕜 F := by
   constructor
   · rintro ⟨_, _, _, _, ⟨f⟩⟩
-    exact TauCeti.IsHilbertizable.of_continuousLinearEquiv (e.symm.trans f)
+    exact (e.symm.trans f).isHilbertizable
   · rintro ⟨_, _, _, _, ⟨g⟩⟩
-    exact TauCeti.IsHilbertizable.of_continuousLinearEquiv (e.trans g)
+    exact (e.trans g).isHilbertizable
 
 end ContinuousLinearEquiv
 
 namespace TauCeti
+
+/-- Every complete inner-product space is Hilbertizable. -/
+theorem IsHilbertizable.of_innerProductSpace (𝕜 : Type*) (H : Type u) [RCLike 𝕜]
+    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] :
+    IsHilbertizable 𝕜 H :=
+  (ContinuousLinearEquiv.refl 𝕜 H).isHilbertizable
+
+/-- Every subsingleton topological vector space is Hilbertizable. -/
+theorem IsHilbertizable.of_subsingleton (𝕜 : Type*) (E : Type u) [RCLike 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [Subsingleton E] :
+    IsHilbertizable 𝕜 E := by
+  let e : E ≃L[𝕜] PUnit.{1} :=
+    { toLinearEquiv := LinearEquiv.ofSubsingleton E PUnit.{1}
+      continuous_toFun := continuous_const
+      continuous_invFun := continuous_const }
+  exact e.isHilbertizable
 
 section Properties
 
@@ -250,65 +183,31 @@ theorem IsHilbertizable.continuousSMul (h : IsHilbertizable 𝕜 E) : Continuous
 /-- A Hilbertizable uniform additive group is complete. -/
 theorem IsHilbertizable.completeSpace {E : Type u} [AddCommGroup E] [Module 𝕜 E]
     [UniformSpace E] [IsUniformAddGroup E] (h : IsHilbertizable 𝕜 E) : CompleteSpace E := by
-  have : IsTopologicalAddGroup E := h.isTopologicalAddGroup
   obtain ⟨H, _, _, _, ⟨e⟩⟩ := h
-  let ue : E ≃ᵤ H :=
-    { toEquiv := e.toEquiv
-      uniformContinuous_toFun :=
-        uniformContinuous_of_continuousAt_zero e.toAddMonoidHom e.continuous.continuousAt
-      uniformContinuous_invFun :=
-        uniformContinuous_of_continuousAt_zero e.symm.toAddMonoidHom
-          e.symm.continuous.continuousAt }
-  exact ue.completeSpace_iff.mpr inferInstance
+  exact (e.isUniformEmbedding.isUniformInducing.completeSpace_congr e.surjective).mpr inferInstance
+
+private theorem completeSpace_map {H : Type v} [NormedAddCommGroup H]
+    [InnerProductSpace 𝕜 H] [CompleteSpace H] (e : E ≃L[𝕜] H)
+    (K : Submodule 𝕜 E) (hK : IsClosed (K : Set E)) :
+    CompleteSpace (K.map e.toLinearMap) :=
+  (Submodule.map_coe e.toLinearMap K ▸ e.toHomeomorph.isClosed_image.mpr hK).completeSpace_coe
 
 /-- A closed submodule of a Hilbertizable space is Hilbertizable. -/
 theorem IsHilbertizable.submodule (h : IsHilbertizable 𝕜 E) (K : Submodule 𝕜 E)
     (hK : IsClosed (K : Set E)) : IsHilbertizable 𝕜 K := by
   obtain ⟨H, _, _, _, ⟨e⟩⟩ := h
-  let K' : Submodule 𝕜 H := K.map e.toLinearMap
-  have hK'_closed : IsClosed (K' : Set H) := by
-    have : (K' : Set H) = e '' (K : Set E) := rfl
-    rw [this]
-    exact e.toHomeomorph.isClosed_image.mpr hK
-  have : CompleteSpace K' := hK'_closed.completeSpace_coe
-  let eK : K ≃L[𝕜] K' :=
-    { toFun := fun x ↦ ⟨e x.val, x.val, x.property, rfl⟩
-      invFun := fun y ↦ ⟨e.symm y.val, by
-        rcases y.property with ⟨x, hx, hxy⟩
-        rw [← hxy]
-        simpa using hx⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
-      map_add' := fun x y ↦ Subtype.ext (map_add e x.val y.val)
-      map_smul' := fun c x ↦ Subtype.ext (map_smul e c x.val)
-      continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
-      continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk fun y ↦ by
-        rcases y.property with ⟨x, hx, hxy⟩
-        rw [Function.comp_apply, ← hxy]
-        simpa using hx }
-  exact IsHilbertizable.of_continuousLinearEquiv eK
+  have : CompleteSpace (K.map e.toLinearMap) := completeSpace_map e K hK
+  exact (e.submoduleMap K).isHilbertizable
 
 /-- The quotient of a Hilbertizable space by a closed submodule is Hilbertizable. -/
 theorem IsHilbertizable.quotient (h : IsHilbertizable 𝕜 E) (K : Submodule 𝕜 E)
     (hK : IsClosed (K : Set E)) : IsHilbertizable 𝕜 (E ⧸ K) := by
-  have : IsTopologicalAddGroup E := h.isTopologicalAddGroup
   obtain ⟨H, _, _, _, ⟨e⟩⟩ := h
   let K' : Submodule 𝕜 H := K.map e.toLinearMap
-  have hK'_closed : IsClosed (K' : Set H) := by
-    have : (K' : Set H) = e '' (K : Set E) := rfl
-    rw [this]
-    exact e.toHomeomorph.isClosed_image.mpr hK
-  have : CompleteSpace K' := hK'_closed.completeSpace_coe
-  let eQ_lin : (E ⧸ K) ≃ₗ[𝕜] (H ⧸ K') := Submodule.Quotient.equiv K K' e.toLinearEquiv rfl
-  let eQ : (E ⧸ K) ≃L[𝕜] (H ⧸ K') :=
-    { toLinearEquiv := eQ_lin
-      continuous_toFun := K.isQuotientMap_mkQ.continuous_iff.mpr <|
-        (K'.continuous_mkQ.comp e.continuous).congr fun x ↦ rfl
-      continuous_invFun := K'.isQuotientMap_mkQ.continuous_iff.mpr <|
-        (K.continuous_mkQ.comp e.symm.continuous).congr fun y ↦ rfl }
+  have : CompleteSpace K' := completeSpace_map e K hK
   have : CompleteSpace ↥K'ᗮ := (Submodule.isClosed_orthogonal K').completeSpace_coe
-  exact IsHilbertizable.of_continuousLinearEquiv
-    (eQ.trans K'.quotientEquivOrthogonal.toContinuousLinearEquiv)
+  exact ((e.quotientEquiv K K' rfl).trans
+    K'.quotientEquivOrthogonal.toContinuousLinearEquiv).isHilbertizable
 
 /-- A topological vector space admitting a continuous linear left-invertible embedding into a
 Hilbertizable space (a topological direct summand / retract) is Hilbertizable. -/
@@ -316,38 +215,19 @@ theorem IsHilbertizable.of_leftInverse {F : Type v} [AddCommGroup F] [Module �
     [TopologicalSpace F] (h : IsHilbertizable 𝕜 E) (i : F →L[𝕜] E) (p : E →L[𝕜] F)
     (hpi : ∀ x, p (i x) = x) : IsHilbertizable 𝕜 F := by
   have : T2Space E := h.t2Space
-  let K : Submodule 𝕜 E := LinearMap.range i.toLinearMap
-  have hK_eq : (K : Set E) = {y : E | i (p y) = y} := by
-    ext y
-    constructor
-    · rintro ⟨x, rfl⟩
-      simp [hpi]
-    · intro hy
-      exact ⟨p y, hy⟩
-  have hK_closed : IsClosed (K : Set E) := by
-    rw [hK_eq]
-    exact isClosed_eq (i.continuous.comp p.continuous) continuous_id
-  let eF : F ≃L[𝕜] K :=
-    { toFun := fun x ↦ ⟨i x, x, rfl⟩
-      invFun := fun y ↦ p y.val
-      left_inv := hpi
-      right_inv := fun y ↦ Subtype.ext <| by
-        rcases y.property with ⟨x, hxy⟩
-        dsimp only
-        rw [← hxy]
-        exact congrArg i (hpi x)
-      map_add' := fun x y ↦ Subtype.ext (map_add i x y)
-      map_smul' := fun c x ↦ Subtype.ext (map_smul i c x)
+  have hl : Function.LeftInverse p i := hpi
+  let eF : F ≃L[𝕜] LinearMap.range i.toLinearMap :=
+    { toLinearEquiv := LinearEquiv.ofLeftInverse (f := i.toLinearMap) hl
       continuous_toFun := i.continuous.subtype_mk _
       continuous_invFun := p.continuous.comp continuous_subtypeVal }
-  exact eF.isHilbertizable_iff.mpr (h.submodule K hK_closed)
+  exact eF.isHilbertizable_iff.mpr
+    (h.submodule (LinearMap.range i.toLinearMap) (hl.isClosed_range p.continuous i.continuous))
 
 /-- Every finite-dimensional Hausdorff topological vector space over `ℝ` or `ℂ` admits an
 equivalent complete inner-product norm. -/
 theorem IsHilbertizable.of_finiteDimensional [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E]
     [T2Space E] [FiniteDimensional 𝕜 E] : IsHilbertizable 𝕜 E :=
-  IsHilbertizable.of_continuousLinearEquiv
-    (ContinuousLinearEquiv.ofFinrankEq (finrank_euclideanSpace_fin (𝕜 := 𝕜)).symm)
+  (ContinuousLinearEquiv.ofFinrankEq (finrank_euclideanSpace_fin (𝕜 := 𝕜)).symm).isHilbertizable
 
 end Properties
 
@@ -360,16 +240,8 @@ variable (𝕜 : Type*) {ι : Type*} {E : ι → Type*} [RCLike 𝕜]
 theorem IsHilbertizable.of_pi (h : IsHilbertizable 𝕜 (∀ i, E i)) (i : ι) :
     IsHilbertizable 𝕜 (E i) := by
   classical
-  let inc : E i →L[𝕜] ∀ j, E j :=
-    { toLinearMap := LinearMap.single 𝕜 E i
-      cont := by
-        refine continuous_pi fun j ↦ ?_
-        by_cases hji : j = i
-        · subst hji
-          simpa using continuous_id'
-        · simpa [Pi.single_eq_of_ne hji] using (continuous_const : Continuous fun _ : E i ↦
-            (0 : E j)) }
-  exact h.of_leftInverse inc (ContinuousLinearMap.proj i) fun x ↦ by simp [inc]
+  exact h.of_leftInverse (ContinuousLinearMap.single 𝕜 E i) (ContinuousLinearMap.proj i)
+    fun x ↦ by simp
 
 /-- If a Tychonoff product is Hilbertizable, only finitely many factors are nontrivial. -/
 theorem IsHilbertizable.finite_nontrivial_of_pi (h : IsHilbertizable 𝕜 (∀ i, E i)) :
@@ -399,12 +271,12 @@ theorem isHilbertizable_pi_of_finite_nontrivial (hfin : {i | Nontrivial (E i)}.F
     ContinuousLinearEquiv.piCongrRight fun i ↦ (he i).some
   let e₃ : (∀ i : S, H i) ≃L[𝕜] PiLp 2 H :=
     (PiLp.continuousLinearEquiv 2 𝕜 H).symm
-  exact IsHilbertizable.of_continuousLinearEquiv ((e₁.trans e₂).trans e₃)
+  exact ((e₁.trans e₂).trans e₃).isHilbertizable
 
 /-- **Hilbertizability of a Tychonoff product.** A Tychonoff product of topological vector spaces
 over `ℝ` or `ℂ` is Hilbertizable if and only if only finitely many factors are nontrivial and every
 nontrivial factor is Hilbertizable. -/
-theorem isHilbertizable_pi_iff_nontrivial :
+theorem isHilbertizable_pi_iff_finite_and_forall_nontrivial :
     IsHilbertizable 𝕜 (∀ i, E i) ↔
       {i | Nontrivial (E i)}.Finite ∧ ∀ i, Nontrivial (E i) → IsHilbertizable 𝕜 (E i) :=
   ⟨fun h ↦ ⟨h.finite_nontrivial_of_pi 𝕜, fun i _ ↦ h.of_pi 𝕜 i⟩,
@@ -434,7 +306,7 @@ Hilbertizable. -/
 theorem isHilbertizable_fun_iff (ι E : Type*) [Nonempty ι] [AddCommGroup E] [Module 𝕜 E]
     [TopologicalSpace E] [Nontrivial E] :
     IsHilbertizable 𝕜 (ι → E) ↔ Finite ι ∧ IsHilbertizable 𝕜 E := by
-  rw [isHilbertizable_pi_iff_nontrivial 𝕜]
+  rw [isHilbertizable_pi_iff_finite_and_forall_nontrivial 𝕜]
   have huniv : {(_ : ι) | Nontrivial E} = Set.univ := Set.eq_univ_of_forall fun _ ↦ inferInstance
   rw [huniv, Set.finite_univ_iff]
   exact ⟨fun ⟨hfin, hE⟩ ↦ ⟨hfin, hE (Classical.arbitrary ι) inferInstance⟩,
@@ -446,9 +318,7 @@ theorem not_isHilbertizable_fun_of_infinite (ι E : Type*) [Infinite ι] [AddCom
     [Module 𝕜 E] [TopologicalSpace E] [Nontrivial E] :
     ¬ IsHilbertizable 𝕜 (ι → E) := by
   intro h
-  have hfin := h.finite_nontrivial_of_pi 𝕜
-  have huniv : {(_ : ι) | Nontrivial E} = Set.univ := Set.eq_univ_of_forall fun _ ↦ inferInstance
-  rw [huniv, Set.finite_univ_iff] at hfin
+  have : Finite ι := ((isHilbertizable_fun_iff 𝕜 ι E).mp h).1
   exact not_finite ι
 
 end Products

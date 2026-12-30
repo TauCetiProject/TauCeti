@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Constants
 public import TauCeti.Probability.Martingale.Difference.Bochner
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.CountableFamily
 import TauCeti.MeasureTheory.Function.Lp.DisjointIndicator
 
@@ -81,11 +82,7 @@ theorem randomBound_bochner_iff (hp : p ≠ ∞) {s : Set T}
     RandomBound (Lp E p ν) upper p C ↔ RandomBound E upper p C := by
   refine ⟨?_, fun h ↦ h.lp hp⟩
   intro h
-  let I : E →ₗᵢ[ℝ] lp (fun _ : Unit ↦ E) p :=
-    { toLinearMap := lp.lsingle (𝕜 := ℝ) (E := fun _ : Unit ↦ E) p ()
-      norm_map' := fun x ↦ by
-        simpa only [lp.lsingle_apply] using
-          lp.norm_single (E := fun _ : Unit ↦ E) (zero_lt_one.trans_le Fact.out) () x }
+  let I : E →ₗᵢ[ℝ] lp (fun _ : Unit ↦ E) p := lp.singleLI ℝ (fun _ : Unit ↦ E) p ()
   let J : lp (fun _ : Unit ↦ E) p →ₗᵢ[ℝ] Lp E p ν :=
     disjointIndicatorₗᵢ ℝ hp (s := fun _ : Unit ↦ s)
       (fun _ ↦ hs) (fun _ ↦ hs_top) (fun _ ↦ hs0)

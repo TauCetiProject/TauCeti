@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
-import Mathlib.Analysis.Normed.Module.Basic
 import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 /-!
@@ -36,7 +35,7 @@ factors are nontrivial and every factor is normable (`TauCeti.isNormableSpace_pi
 * `IsNormableSpace.toNormedAddCommGroup`: a `T₀` normable space carries a `NormedAddCommGroup`
   structure inducing its topology.
 * `ContinuousLinearEquiv.isNormableSpace_iff`: normability is invariant under continuous
-  semilinear equivalences.
+  semilinear equivalences over an isometric isomorphism of normed fields.
 * `TauCeti.isNormableSpace_iff_exists_continuousLinearEquiv`: a `T₀` space is normable iff it is
   continuously linearly equivalent to a normed space in the same universe.
 * `TauCeti.isNormableSpace_pi_iff`, `TauCeti.isNormableSpace_pi_iff_finite_nontrivial`:
@@ -71,14 +70,16 @@ end IsNormableSpace
 
 namespace ContinuousLinearEquiv
 
-/-- Normability is invariant under continuous semilinear equivalences. -/
+/-- Normability is invariant under continuous semilinear equivalences over an isometric isomorphism
+of normed fields. -/
 theorem isNormableSpace_iff {𝕜 𝕜₂ E F : Type*} [NormedField 𝕜] [NormedField 𝕜₂]
     {σ₁₂ : 𝕜 →+* 𝕜₂} {σ₂₁ : 𝕜₂ →+* 𝕜} [RingHomInvPair σ₁₂ σ₂₁] [RingHomInvPair σ₂₁ σ₁₂]
-    [RingHomIsometric σ₁₂] [RingHomIsometric σ₂₁]
+    [RingHomIsometric σ₁₂]
     [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
     [AddCommGroup F] [Module 𝕜₂ F] [TopologicalSpace F]
-    (e : E ≃SL[σ₁₂] F) : IsNormableSpace 𝕜 E ↔ IsNormableSpace 𝕜₂ F :=
-  ⟨fun _ ↦ e.symm.isNormableSpace, fun _ ↦ e.isNormableSpace⟩
+    (e : E ≃SL[σ₁₂] F) : IsNormableSpace 𝕜 E ↔ IsNormableSpace 𝕜₂ F := by
+  have : RingHomIsometric σ₂₁ := .inv σ₁₂
+  exact ⟨fun _ ↦ e.symm.isNormableSpace, fun _ ↦ e.isNormableSpace⟩
 
 end ContinuousLinearEquiv
 
@@ -101,20 +102,11 @@ theorem isNormableSpace_of_pi (𝕜 : Type*) {ι : Type*} {E : ι → Type*}
     [∀ i, TopologicalSpace (E i)] [IsNormableSpace 𝕜 (∀ i, E i)] (i : ι) :
     IsNormableSpace 𝕜 (E i) := by
   classical
-  let f : E i →ₗ[𝕜] ∀ j, E j := LinearMap.single 𝕜 E i
-  have hf_cont : Continuous f := by
-    refine continuous_pi fun j ↦ ?_
-    by_cases hji : j = i
-    · subst hji
-      simpa [f] using continuous_id'
-    · simpa [f, Pi.single_eq_of_ne hji] using (continuous_const : Continuous fun _ : E i ↦
-        (0 : E j))
-  have hf_ind : Topology.IsInducing f :=
-    Topology.IsInducing.of_comp hf_cont (continuous_apply i) (by
-      have hcomp : (fun x : ∀ j, E j ↦ x i) ∘ f = id := funext fun x ↦ by simp [f]
-      rw [hcomp]
-      exact .id)
-  exact hf_ind.isNormableSpace
+  have hl : Function.LeftInverse (fun x : ∀ j, E j ↦ x i)
+      (ContinuousLinearMap.single 𝕜 E i) := fun x ↦ by simp
+  exact (hl.isEmbedding (continuous_apply i)
+    (ContinuousLinearMap.single 𝕜 E i).continuous).isInducing.isNormableSpace
+    (f := (ContinuousLinearMap.single 𝕜 E i).toLinearMap)
 
 /-- A product of normable spaces with only finitely many nontrivial factors is normable. -/
 theorem isNormableSpace_pi_of_finite_nontrivial (𝕜 : Type*) {ι : Type*} {E : ι → Type*}
@@ -200,9 +192,9 @@ theorem not_isNormableSpace_fun_of_infinite (𝕜 ι E : Type*) [NontriviallyNor
     [Infinite ι] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [T0Space E]
     [Nontrivial E] : ¬ IsNormableSpace 𝕜 (ι → E) := by
   intro _
-  have hfin := finite_nontrivial_of_isNormableSpace_pi (E := fun _ : ι ↦ E) 𝕜
-  have huniv : {(_ : ι) | Nontrivial E} = Set.univ := Set.eq_univ_of_forall fun _ ↦ inferInstance
-  rw [huniv, Set.finite_univ_iff] at hfin
+  have : IsNormableSpace 𝕜 E :=
+    isNormableSpace_of_pi (E := fun _ : ι ↦ E) 𝕜 (Classical.arbitrary ι)
+  have : Finite ι := (isNormableSpace_fun_iff 𝕜 ι E).mp ‹_›
   exact not_finite ι
 
 end TauCeti

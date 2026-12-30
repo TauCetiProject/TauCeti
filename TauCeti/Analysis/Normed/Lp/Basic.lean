@@ -456,7 +456,8 @@ theorem not_finite [Infinite ι] [StrongRankCondition 𝕜] :
 
 end Single
 
-/-- The single-coordinate inclusion `lp.single p i` as a linear isometry (`1 ≤ p ≤ ∞`). -/
+/-- The single-coordinate inclusion `lp.single p i` as a linear isometry (`1 ≤ p ≤ ∞`). This is
+the `lp` counterpart of `PiLp.singleLI` in `TauCeti.Analysis.Normed.Lp.PiLp.Basic`. -/
 noncomputable def singleLI (𝕜 : Type*) (E : ι → Type*) [∀ i, NormedAddCommGroup (E i)]
     [NormedRing 𝕜] [∀ i, Module 𝕜 (E i)] [∀ i, IsBoundedSMul 𝕜 (E i)]
     (p : ℝ≥0∞) [Fact (1 ≤ p)] [DecidableEq ι] (i : ι) : E i →ₗᵢ[𝕜] lp E p where
