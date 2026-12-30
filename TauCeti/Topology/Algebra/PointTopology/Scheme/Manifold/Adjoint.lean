@@ -72,7 +72,7 @@ theorem groupLieAlgebraEquiv_adjointContinuousLinearMap (g : WithConv (H →ₐ[
     have hx : e g * e x * (e g)⁻¹ = e (BialgHom.mapDomain φ x) := by
       rw [HopfAlgebra.mapDomain_pointConjugationBialgEquiv_self, map_mul, map_mul, map_inv]
     rw [mapMonoidHom_apply, map_affineContinuousMulEquiv φ f hf, ← hx]
-    exact ContinuousAut.conj_apply (e g) (e x)
+    simp
   rw [← groupLieAlgebraEquiv_groupLieAlgebraMap (n := n) (m := n) φ f hf, ← hconj,
     groupLieAlgebraMap_continuousAutConj]
 

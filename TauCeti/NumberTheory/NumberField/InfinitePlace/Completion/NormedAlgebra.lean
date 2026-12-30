@@ -63,13 +63,10 @@ real place and `2` at a complex place. -/
 @[simp]
 theorem finrank_real : Module.finrank ℝ w.Completion = w.mult := by
   rcases w.isReal_or_isComplex with hw | hw
-  · -- The composite `ℝ → K_w ≃ ℝ` is the identity, the only ring endomorphism of `ℝ`.
-    let e : w.Completion ≃ₐ[ℝ] ℝ := .ofCommutes (ringEquivRealOfIsReal hw) fun r ↦
-      RingHom.congr_fun (Subsingleton.elim ((ringEquivRealOfIsReal hw : w.Completion →+* ℝ).comp
-        (algebraMap ℝ w.Completion)) (.id ℝ)) r
-    rw [e.toLinearEquiv.finrank_eq, Module.finrank_self, hw.mult_eq_one]
-  · let e : w.Completion ≃ₗ[ℝ] ℂ :=
-      { ringEquivComplexOfIsComplex hw with map_smul' := extensionEmbedding_real_smul w }
-    rw [e.finrank_eq, Complex.finrank_real_complex, hw.mult_eq_two]
+  · -- The two ring homomorphisms `ℝ → ℝ` to compare agree, since `ℝ` has only one endomorphism.
+    rw [Algebra.finrank_eq_of_equiv_equiv (.refl ℝ) (ringEquivRealOfIsReal hw)
+      (Subsingleton.elim _ _), Module.finrank_self, hw.mult_eq_one]
+  · rw [Algebra.finrank_eq_of_equiv_equiv (.refl ℝ) (ringEquivComplexOfIsComplex hw)
+      (by ext; simp), Complex.finrank_real_complex, hw.mult_eq_two]
 
 end NumberField.InfinitePlace.Completion

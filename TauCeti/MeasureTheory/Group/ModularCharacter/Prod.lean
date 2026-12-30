@@ -72,7 +72,7 @@ private theorem modularCharacter_section {G H : Type*} [Group G] [TopologicalSpa
   have hint' (ψ : H → ℝ) (hψ : Continuous ψ) :
       ∫ y, ψ y ∂ν = ∫ x, C.indicator (ψ ∘ f) x ∂μ := by
     rw [integral_map hf.aemeasurable hψ.aestronglyMeasurable, integral_indicator hC.measurableSet]
-    rfl
+    simp only [Function.comp_apply]
   have h := TauCeti.integral_mul_right_eq_modularCharacter_smul (μ := ν) φ.continuous hφc a
   have h' := TauCeti.integral_mul_right_eq_modularCharacter_smul_of_regular (μ := μ)
     (C.indicator (φ ∘ f)) (s a)
@@ -94,11 +94,11 @@ variable {G H : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 private theorem modularCharacter_inl (g : G) :
     modularCharacter (g, (1 : H)) = modularCharacter g := by
   obtain ⟨D, hD1, hDc, hD⟩ := exists_mem_nhds_isCompact_isClosed (1 : H)
-  refine modularCharacter_section (f := .fst G H) (s := .inl G H) continuous_fst (fun _ ↦ rfl)
+  refine modularCharacter_section (f := .fst G H) (s := .inl G H) continuous_fst (by simp)
     (hD.preimage continuous_snd) (by simp) (by simp)
     ⟨1, mem_interior_iff_mem_nhds.2 (continuous_snd.continuousAt.preimage_mem_nhds hD1)⟩
     (fun K hK _ ↦ ?_) g
-  exact hK.prod hDc
+  simpa [Set.prod_eq] using hK.prod hDc
 
 /-- **The modular character of a product of two groups** is `Δ (g, h) = Δ g * Δ h`. -/
 @[simp]
