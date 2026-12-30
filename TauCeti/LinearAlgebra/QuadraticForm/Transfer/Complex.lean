@@ -118,10 +118,12 @@ theorem toMatrix'_realTraceTransfer_mulVec (Q : QuadraticForm ℂ (ι → ℂ)) 
       polar (Q.traceTransfer ℝ) z y :=
     (isometryEquivOfCompLinearEquiv (Q.traceTransfer ℝ)
       (complexToRealPi ι).symm.toLinearEquiv).polar_apply z y
-  rw [dotProduct_comm, ← polar_eq_dotProduct_toMatrix'_mulVec, h, smul_dotProduct,
-    complexToRealPi_dotProduct, star_star, dotProduct_comm _ z,
-    ← polar_eq_dotProduct_toMatrix'_mulVec, traceTransfer_eq_scharlauTransfer,
-    polar_scharlauTransfer, Algebra.trace_complex_apply, smul_eq_mul]
+  have hQ : polar (Q.traceTransfer ℝ) z y =
+      2 * (z ⬝ᵥ LinearMap.BilinForm.toMatrix' (polarBilin Q) *ᵥ y).re := by
+    rw [← polar_eq_dotProduct_toMatrix'_mulVec]
+    simp [traceTransfer_eq_scharlauTransfer, polar_scharlauTransfer, Algebra.trace_complex_apply]
+  rw [dotProduct_comm, ← polar_eq_dotProduct_toMatrix'_mulVec, h, hQ]
+  simp [dotProduct_comm z]
 
 /-- The Gram matrix of the polar form of the trace transfer in real coordinates is twice the
 realification of that of `Q`, with the signs of the imaginary rows reversed. -/
@@ -143,13 +145,12 @@ theorem sqrt_abs_det_toMatrix'_realTraceTransfer (Q : QuadraticForm ℂ (ι → 
       2 ^ Fintype.card ι * ‖(LinearMap.BilinForm.toMatrix' (polarBilin Q)).det‖ := by
   have hJ : |(realifyReflection ι).det| = 1 := by
     simp [realifyReflection, det_fromBlocks_zero₂₁, det_neg]
-  rw [toMatrix'_realTraceTransfer, det_smul, det_mul, det_realify, abs_mul, abs_mul, hJ, one_mul,
-    Fintype.card_sum]
-  rw [show |(2 : ℝ) ^ (Fintype.card ι + Fintype.card ι)| *
-      |RCLike.normSq (LinearMap.BilinForm.toMatrix' (polarBilin Q)).det| =
-      (2 ^ Fintype.card ι * ‖(LinearMap.BilinForm.toMatrix' (polarBilin Q)).det‖) ^ 2 by
-    rw [RCLike.normSq_eq_def', abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
-    ring]
-  exact Real.sqrt_sq (by positivity)
+  have hsq : |(LinearMap.BilinForm.toMatrix' (polarBilin Q.realTraceTransfer)).det| =
+      (2 ^ Fintype.card ι * ‖(LinearMap.BilinForm.toMatrix' (polarBilin Q)).det‖) ^ 2 := by
+    rw [toMatrix'_realTraceTransfer, det_smul, det_mul, det_realify]
+    simp only [abs_mul, hJ, one_mul, Fintype.card_sum, RCLike.normSq_eq_def', abs_pow, abs_norm,
+      Nat.abs_ofNat]
+    ring
+  rw [hsq, Real.sqrt_sq (by positivity)]
 
 end QuadraticMap
