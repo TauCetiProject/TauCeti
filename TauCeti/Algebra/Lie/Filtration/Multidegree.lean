@@ -70,7 +70,7 @@ theorem strictUpperLayer_le (a : I) : F.strictUpperLayer a ≤ F.layer a := by
 theorem strictUpperLayer_eq_bot_of_maximal {J : Set I}
     (hJ : ∀ b ∉ J, F.layer b = ⊥) {a : I} (ha : Maximal (· ∈ J) a) :
     F.strictUpperLayer a = ⊥ :=
-  F.strictUpperLayer_eq_bot_iff.mpr fun b hb ↦ hJ b fun h ↦ hb.not_ge (ha.2 h hb.le)
+  F.strictUpperLayer_eq_bot_iff.mpr fun b hb ↦ hJ b (ha.not_prop_of_gt hb)
 
 variable {a b : I} {x y : L}
 
@@ -78,13 +78,10 @@ variable {a b : I} {x y : L}
 theorem lie_mem_strictUpperLayer_add [AddLeftStrictMono I]
     (hx : x ∈ F.layer b) (hy : y ∈ F.strictUpperLayer a) :
     ⁅x, y⁆ ∈ F.strictUpperLayer (b + a) := by
-  have h : F.strictUpperLayer a ≤
-      (F.strictUpperLayer (b + a)).comap (LieAlgebra.ad R L x) := by
-    rw [strictUpperLayer_eq_iSup]
-    refine iSup₂_le fun c hc z hz ↦ ?_
-    rw [Submodule.mem_comap, LieAlgebra.ad_apply]
-    exact F.layer_le_strictUpperLayer (add_lt_add_right hc b) (F.lie_mem hx hz)
-  simpa only [Submodule.mem_comap, LieAlgebra.ad_apply] using h hy
+  refine F.mem_strictUpperLayer_iff.mp hy
+    ((F.strictUpperLayer (b + a)).comap (LieAlgebra.ad R L x)) fun c hc z hz ↦ ?_
+  rw [Submodule.mem_comap, LieAlgebra.ad_apply]
+  exact F.layer_le_strictUpperLayer (add_lt_add_right hc b) (F.lie_mem hx hz)
 
 end StrictUpperLayer
 
