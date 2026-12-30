@@ -151,32 +151,6 @@ theorem locallyFinite_convexHull_glue [TopologicalSpace E] (hfin : ∀ i, (K i).
   obtain ⟨i, hi⟩ := (mem_glue_faces h).1 σ.property
   exact mem_biUnion (x := i) ⟨y, convexHull_subset_space hi hyσ, hyU⟩ hi
 
-/-- Complexes with pairwise disjoint underlying spaces can be glued: a face of `K i` and a face of
-`K j` meet only when `i = j`. -/
-theorem inter_subset_convexHull_of_pairwise_disjoint
-    (hK : Pairwise fun i j => Disjoint (K i).space (K j).space) :
-    ∀ i j, ∀ ⦃s t : Finset E⦄, s ∈ (K i).faces → t ∈ (K j).faces →
-      convexHull 𝕜 ↑s ∩ convexHull 𝕜 ↑t ⊆ convexHull 𝕜 (s ∩ t : Set E) := by
-  intro i j s t hs ht
-  rcases eq_or_ne i j with rfl | hij
-  · exact (K i).inter_subset_convexHull hs ht
-  · rintro x ⟨hxs, hxt⟩
-    exact ((hK hij).ne_of_mem (convexHull_subset_space hs hxs)
-      (convexHull_subset_space ht hxt) rfl).elim
-
-/-- Gluing complexes with pairwise disjoint underlying spaces retains each of them: its
-restriction to the underlying space of `K i` is `K i`. -/
-theorem restrict_space_glue_of_pairwise_disjoint
-    (hK : Pairwise fun i j => Disjoint (K i).space (K j).space) (i : ι) :
-    (glue K (inter_subset_convexHull_of_pairwise_disjoint hK)).restrict (K i).space = K i := by
-  ext s
-  simp only [mem_restrict_faces, mem_glue_faces]
-  refine ⟨fun ⟨⟨j, hs⟩, hsi⟩ => ?_, fun hs => ⟨⟨i, hs⟩, (K i).subset_space hs⟩⟩
-  rcases eq_or_ne j i with rfl | hji
-  · exact hs
-  obtain ⟨v, hv⟩ := (K j).nonempty_of_mem_faces hs
-  exact ((hK hji).ne_of_mem ((K j).subset_space hs hv) (hsi hv) rfl).elim
-
 /-- The faces of the pieces `L` and `T j` of a glued family meet compatibly, provided distinct
 pieces `T j`, `T k` meet inside `|L|` and a point of `|L|` carried by a face of a piece is carried
 by a subface which is a face of `L`. -/
@@ -327,6 +301,27 @@ theorem inter_subset_convexHull_of_isExtreme
   rcases eq_or_ne i j with rfl | hij
   · exact (K i).inter_subset_convexHull hs ht
   · exact convexHull_inter_convexHull_subset_of_isExtreme (hK hij) hs ht
+
+/-- Complexes with pairwise disjoint underlying spaces can be glued: a face of `K i` and a face of
+`K j` meet only when `i = j`. -/
+theorem inter_subset_convexHull_of_pairwise_disjoint
+    (hK : Pairwise fun i j => Disjoint (K i).space (K j).space) :
+    ∀ i j, ∀ ⦃s t : Finset E⦄, s ∈ (K i).faces → t ∈ (K j).faces →
+      convexHull 𝕜 ↑s ∩ convexHull 𝕜 ↑t ⊆ convexHull 𝕜 (s ∩ t : Set E) :=
+  inter_subset_convexHull_of_isExtreme fun _ _ hij _ hx => ((hK hij).ne_of_mem hx.1 hx.2 rfl).elim
+
+/-- Gluing complexes with pairwise disjoint underlying spaces retains each of them: its
+restriction to the underlying space of `K i` is `K i`. -/
+theorem restrict_space_glue_of_pairwise_disjoint
+    (hK : Pairwise fun i j => Disjoint (K i).space (K j).space) (i : ι) :
+    (glue K (inter_subset_convexHull_of_pairwise_disjoint hK)).restrict (K i).space = K i := by
+  ext s
+  simp only [mem_restrict_faces, mem_glue_faces]
+  refine ⟨fun ⟨⟨j, hs⟩, hsi⟩ => ?_, fun hs => ⟨⟨i, hs⟩, (K i).subset_space hs⟩⟩
+  rcases eq_or_ne j i with rfl | hji
+  · exact hs
+  obtain ⟨v, hv⟩ := (K j).nonempty_of_mem_faces hs
+  exact ((hK hji).ne_of_mem ((K j).subset_space hs hv) (hsi hv) rfl).elim
 
 end Extreme
 

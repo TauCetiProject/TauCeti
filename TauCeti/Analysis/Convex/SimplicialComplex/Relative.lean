@@ -26,9 +26,10 @@ an arbitrary ordered field, without topological or finite-dimensional assumption
 Consequently the prescribed triangulation meets each remaining simplex in a subcomplex
 of its boundary, and the cell-extension theorem applies to the remaining simplices.
 
-Finite subdivisions of finitely many subcomplexes of a finite complex with pairwise disjoint
-underlying spaces extend together (`exists_finite_extension_of_pairwise_disjoint`): the prescribed
-subdivisions glue to a subdivision of the union of the subcomplexes, which is extended. Taking the
+Finite subdivisions of any family of subcomplexes of a finite complex with pairwise disjoint
+underlying spaces extend together (`exists_finite_extension_of_pairwise_disjoint`; only finitely
+many of the subcomplexes can be nonvoid): the prescribed subdivisions glue to a subdivision of the
+union of the subcomplexes, which is extended. Taking the
 trivial subdivision of one of them refines the complex elsewhere without changing that one.
 
 Reference: Rourke--Sanderson, *Introduction to Piecewise-Linear Topology*, Chapter 2,
@@ -221,17 +222,13 @@ private lemma finite_faces_glue_of_pairwise_disjoint {κ : Type*} {L A : κ → 
     (hGL : ∀ i j, ∀ ⦃s t : Finset E⦄, s ∈ (L i).faces → t ∈ (L j).faces →
       convexHull ℝ ↑s ∩ convexHull ℝ ↑t ⊆ convexHull ℝ (s ∩ t : Set E)) :
     (glue L hGL).faces.Finite := by
-  -- A nonvoid `A i` has a face, a face of `K`, and distinct indices give distinct faces.
-  have hS : {i | (A i).faces.Nonempty}.Finite := by
-    have := hK.to_subtype
-    choose t ht using fun i : {i | (A i).faces.Nonempty} => i.property
-    refine Set.finite_coe_iff.mp (Finite.of_injective (fun i => (⟨t i, hAK i (ht i)⟩ : K.faces))
-      fun i j hij => Subtype.ext (by_contra fun hne => ?_))
-    have htij : t i = t j := congrArg Subtype.val hij
-    obtain ⟨x, hx⟩ := (convexHull_nonempty_iff (𝕜 := ℝ)).mpr
-      (Finset.coe_nonempty.mpr ((A i).nonempty_of_mem_faces (ht i)))
-    exact (hA hne).ne_of_mem (convexHull_subset_space (ht i) hx)
-      (convexHull_subset_space (ht j) (htij ▸ hx)) rfl
+  -- Distinct `A i` share no face, since a face is nonempty and lies in both spaces.
+  have hdisj : Pairwise fun i j => Disjoint (A i).faces (A j).faces := fun i j hij =>
+    Set.disjoint_left.2 fun s hsi hsj => by
+      obtain ⟨v, hv⟩ := (A i).nonempty_of_mem_faces hsi
+      exact (hA hij).ne_of_mem ((A i).subset_space hsi hv) ((A j).subset_space hsj hv) rfl
+  have hS : {i | (A i).faces.Nonempty}.Finite :=
+    ((Set.finite_iUnion_iff hdisj).1 (hK.subset (Set.iUnion_subset fun i => hAK i))).2
   refine (hS.biUnion fun i _ => hL i).subset fun s hs => ?_
   obtain ⟨i, hs⟩ := (mem_glue_faces hGL).1 hs
   obtain ⟨v, hv⟩ := (L i).nonempty_of_mem_faces hs
