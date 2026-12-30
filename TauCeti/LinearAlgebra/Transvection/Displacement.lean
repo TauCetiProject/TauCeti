@@ -15,7 +15,9 @@ A chart change fixing this lattice pointwise and preserving the conormal is dete
 by the displacement of any lift of one. For transports indexed by ordered pairs of
 vertices the loop composition law becomes an additive cocycle law in the tangent lattice.
 
-The argument works for a split linear form over any ring.
+The geometric model is the vertex monodromy formula of Gross–Siebert,
+*From real affine geometry to complex geometry*, equation (1.2). Here we treat
+its linear algebra for a split linear form over any ring.
 -/
 
 public section
@@ -38,20 +40,20 @@ variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
 /-- Fixing the tangent lattice pointwise and preserving the conormal characterize
 transvections with a unique tangent displacement. -/
 theorem existsUnique_transvection_iff (hf : Function.Surjective f) (T : V →ₗ[R] V) :
-    (∃! a : ker f, T = transvection f a.val) ↔
+    (∃! a : ker f, T = transvection f ↑a) ↔
       (∀ x, f x = 0 → T x = x) ∧ f.comp T = f := by
   constructor
   · rintro ⟨a, rfl, -⟩
-    have ha : f a.val = 0 := a.property
+    have ha : f ↑a = 0 := map_coe_ker f a
     constructor
     · intro x hx
-      simp [transvection.apply, hx]
+      exact LinearEquiv.ker_le_fixedSubmodule_transvection ha hx
     · ext x
       simp [transvection.apply, ha]
   · rintro ⟨hfix, hpres⟩
     obtain ⟨u, hu⟩ := hf 1
-    have ht : T u - u ∈ ker f := by
-      rw [mem_ker, map_sub, ← comp_apply, hpres, sub_self]
+    have ht : T u - u ∈ ker f :=
+      sub_mem_ker_iff.mpr (LinearMap.congr_fun hpres u)
     have he : T = transvection f (T u - u) := by
       ext x
       have h := hfix (x - f x • u) (by simp [hu])
@@ -63,7 +65,7 @@ theorem existsUnique_transvection_iff (hf : Function.Surjective f) (T : V →ₗ
 exactly when it comes from a unique additive family of tangent displacements. -/
 theorem existsUnique_transvection_cocycle_iff {ι : Type*} (hf : Function.Surjective f)
     (T : ι → ι → V →ₗ[R] V) :
-    (∃! a : ι → ι → ker f, (∀ i j, T i j = transvection f (a i j).val) ∧
+    (∃! a : ι → ι → ker f, (∀ i j, T i j = transvection f ↑(a i j)) ∧
       ∀ i j k, a i k = a i j + a j k) ↔
     (∀ i j, (∀ x, f x = 0 → T i j x = x) ∧ f.comp (T i j) = f) ∧
       ∀ i j k, T i k = (T j k).comp (T i j) := by
@@ -75,18 +77,18 @@ theorem existsUnique_transvection_cocycle_iff {ι : Type*} (hf : Function.Surjec
         ⟨a i j, ha i j, fun _ hb =>
           Subtype.ext (transvection_injective hf (hb.symm.trans (ha i j)))⟩
     · intro i j k
-      rw [ha, ha, ha, transvection.comp_of_left_eq (a i j).property, hadd, add_comm]
-      rfl
+      rw [ha, ha, ha, hadd, Submodule.coe_add,
+        transvection.comp_of_left_eq (map_coe_ker f (a i j)), add_comm]
   · rintro ⟨ht, hcomp⟩
-    choose a ha using fun i j => ((existsUnique_transvection_iff hf _).mpr (ht i j)).exists
+    choose a ha hu using fun i j => (existsUnique_transvection_iff hf _).mpr (ht i j)
     refine ⟨a, ⟨ha, ?_⟩, ?_⟩
     · intro i j k
-      apply Subtype.ext
-      apply transvection_injective hf
-      rw [← ha, hcomp i j k, ha, ha, transvection.comp_of_left_eq (a i j).property, add_comm]
-      rfl
+      symm
+      apply hu i k
+      rw [hcomp i j k, ha, ha, Submodule.coe_add,
+        transvection.comp_of_left_eq (map_coe_ker f (a i j)), add_comm]
     · rintro b ⟨hb, -⟩
       funext i j
-      exact Subtype.ext (transvection_injective hf ((hb i j).symm.trans (ha i j)))
+      exact hu i j _ (hb i j)
 
 end LinearMap
