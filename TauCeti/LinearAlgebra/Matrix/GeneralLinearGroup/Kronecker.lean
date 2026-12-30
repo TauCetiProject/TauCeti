@@ -28,7 +28,10 @@ coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistrib
 of the columns, the factors act through their reindexings
 (`Matrix.GeneralLinearGroup.kroneckerHom_smul_equiv`).
 For nonempty index types its kernel consists of the pairs of scalars `(z, z⁻¹)`
-(`Matrix.GeneralLinearGroup.kroneckerHom_eq_one_iff`, `Matrix.GeneralLinearGroup.ker_kroneckerHom`).
+(`Matrix.GeneralLinearGroup.kroneckerHom_eq_one_iff`, `Matrix.GeneralLinearGroup.ker_kroneckerHom`),
+since already for square matrices `A ⊗ₖ B = 1` forces `A` and `B` to be inverse scalars
+(`Matrix.kronecker_eq_one_iff`). The kernel consists of the pairs acting trivially by `y ↦ g y hᵀ`
+(`Matrix.GeneralLinearGroup.kroneckerHom_eq_one_iff_forall`).
 It expresses the action on a tensor product in product-basis coordinates: under
 `Matrix.GeneralLinearGroup.toLin`, `kroneckerHom` is the tensor product of automorphisms
 (`Matrix.GeneralLinearGroup.toLin_kroneckerHom`).
@@ -66,6 +69,47 @@ theorem kronecker_transpose_mul_map_kronecker_one_mul_inv_transpose
 
 end
 
+section
+
+variable {R m n : Type*} [CommSemiring R] [DecidableEq m] [DecidableEq n] [Nonempty m]
+  [Nonempty n]
+
+/-- **Kronecker factorisations of the identity**: for nonempty `m` and `n`, the Kronecker product
+`A ⊗ₖ B` of square matrices is the identity exactly when `A` is a scalar `z` and `B` is the
+scalar `z⁻¹`, for a unit `z`. -/
+theorem _root_.Matrix.kronecker_eq_one_iff {A : Matrix m m R} {B : Matrix n n R} :
+    A ⊗ₖ B = 1 ↔ ∃ z : Rˣ, A = (z : R) • 1 ∧ B = ((z⁻¹ : Rˣ) : R) • 1 := by
+  refine ⟨fun h1 ↦ ?_, ?_⟩
+  · -- the entries of `A ⊗ₖ B = 1` are the products `A k i * B l j = δ_{(k, l), (i, j)}`
+    have H (k i : m) (l j : n) : A k i * B l j = if k = i ∧ l = j then 1 else 0 := by
+      simpa [Matrix.one_apply, Prod.mk.injEq] using congrFun (congrFun h1 (k, l)) (i, j)
+    obtain ⟨i₀⟩ := ‹Nonempty m›
+    obtain ⟨j₀⟩ := ‹Nonempty n›
+    -- the entry `w = B j₀ j₀` is a unit, inverse to every diagonal entry of `A`
+    have hw (i : m) : A i i * B j₀ j₀ = 1 := by simpa using H i i j₀ j₀
+    set u : Rˣ := (IsUnit.of_mul_eq_one_right _ (hw i₀)).unit
+    have hu : (u : R) = B j₀ j₀ := IsUnit.unit_spec _
+    have hA (k i : m) : A k i = if k = i then ((u⁻¹ : Rˣ) : R) else 0 := by
+      have hki : A k i = A k i * u * (u⁻¹ : Rˣ) := by rw [mul_assoc, Units.mul_inv, mul_one]
+      rw [hki, hu, H k i j₀ j₀]
+      split_ifs <;> simp_all
+    have hB (l j : n) : B l j = if l = j then (u : R) else 0 := by
+      have hlj : B l j = u * (A i₀ i₀ * B l j) := by
+        rw [hA, ite_eq_left rfl, ← mul_assoc, Units.mul_inv, one_mul]
+      rw [hlj, H i₀ i₀ l j]
+      split_ifs <;> simp_all
+    refine ⟨u⁻¹, ?_, ?_⟩
+    · ext k i
+      rw [hA, smul_one_eq_diagonal, diagonal_apply]
+    · ext l j
+      rw [hB, smul_one_eq_diagonal, diagonal_apply, inv_inv]
+  · rintro ⟨z, rfl, rfl⟩
+    ext ⟨k, l⟩ ⟨i, j⟩
+    simp only [kroneckerMap_apply, Matrix.one_apply, Prod.mk.injEq]
+    by_cases hki : k = i <;> by_cases hlj : l = j <;> simp [hki, hlj]
+
+end
+
 variable {R m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
   [DecidableEq m] [DecidableEq n]
 
@@ -95,46 +139,31 @@ theorem of_curry_kroneckerHom_smul (g : GL m R) (h : GL n R) (y : m × n → R) 
     (kronecker_mulVec_uncurry (g : Matrix m m R) (of (Function.curry y)) (h : Matrix n n R))
 
 /-- **The kernel of the Kronecker product**: for nonempty `m` and `n`, the Kronecker product
-`g ⊗ₖ h` is the identity exactly when `g` is a scalar `z` and `h` is the scalar `z⁻¹`. Thus the
-pairs acting trivially on the `m × n` matrices by `y ↦ g y hᵀ`
-(`Matrix.GeneralLinearGroup.of_curry_kroneckerHom_smul`) are the pairs `(z, z⁻¹)`. -/
+`g ⊗ₖ h` is the identity exactly when `g` is a scalar `z` and `h` is the scalar `z⁻¹`
+(`Matrix.kronecker_eq_one_iff`). Thus the pairs acting trivially on the `m × n` matrices by
+`y ↦ g y hᵀ` (`Matrix.GeneralLinearGroup.of_curry_kroneckerHom_smul`) are the pairs `(z, z⁻¹)`. -/
 theorem kroneckerHom_eq_one_iff [Nonempty m] [Nonempty n] {g : GL m R × GL n R} :
     kroneckerHom g = 1 ↔ ∃ z : Rˣ, g = (scalar m z, scalar n z⁻¹) := by
-  refine ⟨fun h1 ↦ ?_, ?_⟩
-  · -- the entries of `g.1 ⊗ₖ g.2 = 1` are the products `g.1 k i * g.2 l j = δ_{(k, l), (i, j)}`
-    have H (k i : m) (l j : n) : (g.1 : Matrix m m R) k i * (g.2 : Matrix n n R) l j =
-        if k = i ∧ l = j then 1 else 0 := by
-      have := congrArg (fun M : GL (m × n) R ↦ (M : Matrix (m × n) (m × n) R) (k, l) (i, j)) h1
-      simpa [Matrix.one_apply, Prod.mk.injEq] using this
-    obtain ⟨i₀⟩ := ‹Nonempty m›
-    obtain ⟨j₀⟩ := ‹Nonempty n›
-    -- the entry `w = g.2 j₀ j₀` is a unit, inverse to every diagonal entry of `g.1`
-    have hw (i : m) : (g.1 : Matrix m m R) i i * (g.2 : Matrix n n R) j₀ j₀ = 1 := by
-      simpa using H i i j₀ j₀
-    set u : Rˣ := (IsUnit.of_mul_eq_one_right _ (hw i₀)).unit
-    have hu : (u : R) = (g.2 : Matrix n n R) j₀ j₀ := IsUnit.unit_spec _
-    have hg₁ (k i : m) : (g.1 : Matrix m m R) k i = if k = i then ((u⁻¹ : Rˣ) : R) else 0 := by
-      have hki : (g.1 : Matrix m m R) k i = (g.1 : Matrix m m R) k i * u * (u⁻¹ : Rˣ) := by
-        rw [mul_assoc, Units.mul_inv, mul_one]
-      rw [hki, hu, H k i j₀ j₀]
-      split_ifs <;> simp_all
-    have hg₂ (l j : n) : (g.2 : Matrix n n R) l j = if l = j then (u : R) else 0 := by
-      have hlj : (g.2 : Matrix n n R) l j =
-          u * ((g.1 : Matrix m m R) i₀ i₀ * (g.2 : Matrix n n R) l j) := by
-        rw [hg₁, ite_eq_left rfl, ← mul_assoc, Units.mul_inv, one_mul]
-      rw [hlj, H i₀ i₀ l j]
-      split_ifs <;> simp_all
-    refine ⟨u⁻¹, Prod.ext (Units.ext ?_) (Units.ext ?_)⟩
-    · ext k i
-      rw [hg₁, coe_scalar, scalar_apply, diagonal_apply]
-    · ext l j
-      rw [hg₂, coe_scalar, scalar_apply, diagonal_apply, inv_inv]
-  · rintro ⟨z, rfl⟩
-    refine Units.ext ?_
-    ext ⟨k, l⟩ ⟨i, j⟩
-    simp only [coe_kroneckerHom, coe_scalar, kroneckerMap_apply, scalar_apply, diagonal_apply,
-      Units.val_one, Matrix.one_apply, Prod.mk.injEq]
-    by_cases hki : k = i <;> by_cases hlj : l = j <;> simp [hki, hlj]
+  rw [← Units.val_eq_one, coe_kroneckerHom, kronecker_eq_one_iff]
+  refine exists_congr fun z ↦ ?_
+  rw [Prod.ext_iff, ← Units.val_inj, ← Units.val_inj, coe_scalar, coe_scalar, scalar_apply,
+    scalar_apply, smul_one_eq_diagonal, smul_one_eq_diagonal]
+
+/-- The Kronecker product `g ⊗ₖ h` is the identity exactly when `(g, h)` acts trivially on the
+`m × n` matrices by `X ↦ g X hᵀ` (`Matrix.GeneralLinearGroup.of_curry_kroneckerHom_smul`). -/
+theorem kroneckerHom_eq_one_iff_forall {g : GL m R × GL n R} :
+    kroneckerHom g = 1 ↔
+      ∀ X : Matrix m n R, (g.1 : Matrix m m R) * X * (g.2 : Matrix n n R)ᵀ = X := by
+  obtain ⟨g₁, g₂⟩ := g
+  rw [← Units.val_eq_one, ext_iff_mulVec]
+  refine ⟨fun h X ↦ ?_, fun h y ↦ ?_⟩
+  · have := of_curry_kroneckerHom_smul g₁ g₂ (Function.uncurry X)
+    rw [Units.smul_def, smul_eq_mulVec, h, one_mulVec] at this
+    exact this.symm
+  · have := of_curry_kroneckerHom_smul g₁ g₂ y
+    rw [Units.smul_def, smul_eq_mulVec, h] at this
+    rw [one_mulVec]
+    exact congrArg Function.uncurry this
 
 /-- **The kernel of the Kronecker product** is the group of pairs `(z, z⁻¹)` of scalars, for
 nonempty `m` and `n`. -/

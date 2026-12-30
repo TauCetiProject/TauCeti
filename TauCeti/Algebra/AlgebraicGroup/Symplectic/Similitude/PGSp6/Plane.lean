@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.PGSp6.Siegel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Antidiagonal
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
@@ -59,8 +60,11 @@ modulo the central pairs with `(GL₂ × GL₂) / {(z, z⁻¹)}`, acting on the 
 * `TauCeti.PGSp6.jordanRep_planeVector`: the Levi subgroup acts on the matrix module by
   `X ↦ α X βᵀ`.
 * `TauCeti.PGSp6.jordanRep_siegelVector_zero`: the parabolic acts on `x₁₂` by `det α det β`.
-* `TauCeti.PGSp6.ker_kroneckerHom_comp_planeLeviCoord`: the elements of `M₂` acting trivially on
-  the matrix module are the central pairs `(z, z²)`.
+* `TauCeti.PGSp6.forall_jordanRep_planeVector_eq_iff`: the elements of `M₂` acting trivially on
+  the matrix module are the central pairs `(z, z²)`; as a subgroup, this is
+  `TauCeti.PGSp6.ker_kroneckerHom_comp_planeLeviCoord`.
+* `TauCeti.PGSp6.coe_planeCoord_fst_mul_mul_transpose_submatrix`: the block `δ` of an element of
+  `P₂` on `⟨e₅, e₆⟩` is determined by `α` and the multiplier.
 
 ## References
 
@@ -103,31 +107,35 @@ theorem mem_oppositeIsotropicPlane_iff {v : Fin 6 → R} :
     v ∈ oppositeIsotropicPlane R ↔ ∀ i : Fin 6, (i : ℕ) < 4 → v i = 0 := by
   simp [oppositeIsotropicPlane, Submodule.mem_pi]
 
-/-- **The standard isotropic plane is isotropic** for the symplectic form `e`. -/
+/-- The standard isotropic plane `⟨e₁, e₂⟩` lies in the standard Lagrangian `⟨e₁, e₂, e₃⟩`. -/
+theorem standardIsotropicPlane_le_standardLagrangian :
+    standardIsotropicPlane R ≤ standardLagrangian R := fun _ hv ↦
+  mem_standardLagrangian_iff.mpr fun i ↦
+    mem_standardIsotropicPlane_iff.mp hv (i.addNat 3) (by simp)
+
+/-- The opposite isotropic plane `⟨e₅, e₆⟩` lies in the opposite Lagrangian `⟨e₄, e₅, e₆⟩`. -/
+theorem oppositeIsotropicPlane_le_oppositeLagrangian :
+    oppositeIsotropicPlane R ≤ oppositeLagrangian R := fun _ hv ↦
+  mem_oppositeLagrangian_iff.mpr fun i ↦
+    mem_oppositeIsotropicPlane_iff.mp hv (i.castAdd 3) (by simp; omega)
+
+/-- **The standard isotropic plane is isotropic** for the symplectic form `e`, as it lies in the
+standard Lagrangian. -/
 theorem dotProduct_JAntidiag_mulVec_eq_zero_of_mem_standardIsotropicPlane {v w : Fin 6 → R}
     (hv : v ∈ standardIsotropicPlane R) (hw : w ∈ standardIsotropicPlane R) :
-    v ⬝ᵥ (JAntidiag 3 R *ᵥ w) = 0 := by
-  rw [mem_standardIsotropicPlane_iff] at hv hw
-  obtain ⟨hv₂, hv₃, hv₄, hv₅⟩ : v 2 = 0 ∧ v 3 = 0 ∧ v 4 = 0 ∧ v 5 = 0 :=
-    ⟨hv 2 (by decide), hv 3 (by decide), hv 4 (by decide), hv 5 (by decide)⟩
-  obtain ⟨hw₂, hw₃, hw₄, hw₅⟩ : w 2 = 0 ∧ w 3 = 0 ∧ w 4 = 0 ∧ w 5 = 0 :=
-    ⟨hw 2 (by decide), hw 3 (by decide), hw 4 (by decide), hw 5 (by decide)⟩
-  rw [← jordanDiagonal_one_one_one]
-  simp [jordanDiagonal_def, dotProduct, mulVec, Fin.sum_univ_succ, hv₂, hv₃, hv₄, hv₅, hw₂, hw₃,
-    hw₄, hw₅]
+    v ⬝ᵥ (JAntidiag 3 R *ᵥ w) = 0 :=
+  dotProduct_JAntidiag_mulVec_eq_zero_of_mem_standardLagrangian
+    (standardIsotropicPlane_le_standardLagrangian hv)
+    (standardIsotropicPlane_le_standardLagrangian hw)
 
-/-- **The opposite isotropic plane is isotropic** for the symplectic form `e`. -/
+/-- **The opposite isotropic plane is isotropic** for the symplectic form `e`, as it lies in the
+opposite Lagrangian. -/
 theorem dotProduct_JAntidiag_mulVec_eq_zero_of_mem_oppositeIsotropicPlane {v w : Fin 6 → R}
     (hv : v ∈ oppositeIsotropicPlane R) (hw : w ∈ oppositeIsotropicPlane R) :
-    v ⬝ᵥ (JAntidiag 3 R *ᵥ w) = 0 := by
-  rw [mem_oppositeIsotropicPlane_iff] at hv hw
-  obtain ⟨hv₀, hv₁, hv₂, hv₃⟩ : v 0 = 0 ∧ v 1 = 0 ∧ v 2 = 0 ∧ v 3 = 0 :=
-    ⟨hv 0 (by decide), hv 1 (by decide), hv 2 (by decide), hv 3 (by decide)⟩
-  obtain ⟨hw₀, hw₁, hw₂, hw₃⟩ : w 0 = 0 ∧ w 1 = 0 ∧ w 2 = 0 ∧ w 3 = 0 :=
-    ⟨hw 0 (by decide), hw 1 (by decide), hw 2 (by decide), hw 3 (by decide)⟩
-  rw [← jordanDiagonal_one_one_one]
-  simp [jordanDiagonal_def, dotProduct, mulVec, Fin.sum_univ_succ, hv₀, hv₁, hv₂, hv₃, hw₀, hw₁,
-    hw₂, hw₃]
+    v ⬝ᵥ (JAntidiag 3 R *ᵥ w) = 0 :=
+  dotProduct_JAntidiag_mulVec_eq_zero_of_mem_oppositeLagrangian
+    (oppositeIsotropicPlane_le_oppositeLagrangian hv)
+    (oppositeIsotropicPlane_le_oppositeLagrangian hw)
 
 /-- An invertible matrix stabilizes the standard isotropic plane exactly when its first two columns
 vanish below the second row. -/
@@ -187,34 +195,14 @@ theorem planeLevi_le_planeParabolic : planeLevi R ≤ planeParabolic R :=
 
 /-! ### Rows of the elements of `P₂` and `M₂` -/
 
-/-- For a similitude `(h, r)` of `e`, the entry `h_{b c}` vanishes when the entry of `h⁻¹` at
-`(c.rev, b.rev)` does: `e hᵀ = r h⁻¹ e`, and `e` pairs the index `k` with `k.rev`. -/
-private theorem apply_eq_zero_of_inv_apply_rev_eq_zero {p : GL (Fin 6) R × Rˣ}
-    (hp : p ∈ ConstantFormSimilitude.pointsSubgroup R 6 (JAntidiag 3 R) R) {b c : Fin 6}
-    (h : ((p.1⁻¹ : GL (Fin 6) R) : Matrix (Fin 6) (Fin 6) R) c.rev b.rev = 0) :
-    (p.1 : Matrix (Fin 6) (Fin 6) R) b c = 0 := by
-  have H := mem_pointsSubgroup_JAntidiag_three_iff.mp hp
-  have H' : JAntidiag 3 R * (p.1 : Matrix (Fin 6) (Fin 6) R)ᵀ =
-      (p.2 : R) • (((p.1⁻¹ : GL (Fin 6) R) : Matrix (Fin 6) (Fin 6) R) * JAntidiag 3 R) := by
-    calc JAntidiag 3 R * (p.1 : Matrix (Fin 6) (Fin 6) R)ᵀ =
-        ((p.1⁻¹ : GL (Fin 6) R) : Matrix (Fin 6) (Fin 6) R) *
-          ((p.1 : Matrix (Fin 6) (Fin 6) R) * JAntidiag 3 R * (p.1 : Matrix _ _ R)ᵀ) := by
-          rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel,
-            Units.val_one, Matrix.one_mul]
-      _ = _ := by rw [H, Matrix.mul_smul]
-  have E := congrFun (congrFun H' c.rev) b
-  rw [← jordanDiagonal_one_one_one] at E
-  fin_cases b <;> fin_cases c <;>
-    simp_all [jordanDiagonal_def, Matrix.mul_apply, Fin.sum_univ_succ, Fin.rev]
-
 /-- **The parabolic `P₂` stabilizes `⟨e₁, …, e₄⟩`**, the orthogonal of `⟨e₁, e₂⟩` for `e`: the
 last two rows of an element of `P₂` vanish before the fifth column. -/
 theorem apply_eq_zero_of_mem_planeParabolic {p : GL (Fin 6) R × Rˣ} (hp : p ∈ planeParabolic R)
     {i j : Fin 6} (hi : 4 ≤ (i : ℕ)) (hj : (j : ℕ) < 4) :
     (p.1 : Matrix (Fin 6) (Fin 6) R) i j = 0 := by
   have hinv := (mem_planeParabolic_iff.mp (inv_mem hp)).2
-  refine apply_eq_zero_of_inv_apply_rev_eq_zero (mem_planeParabolic_iff.mp hp).1
-    (hinv _ ?_ _ ?_) <;> simp only [Fin.val_rev] <;> omega
+  refine (ConstantFormSimilitude.apply_eq_zero_iff_inv_apply_rev_eq_zero (m := 3)
+    (mem_planeParabolic_iff.mp hp).1).mpr (hinv _ ?_ _ ?_) <;> simp only [Fin.val_rev] <;> omega
 
 /-- **The Levi subgroup `M₂` stabilizes `⟨e₃, …, e₆⟩`**, the orthogonal of `⟨e₅, e₆⟩` for `e`: the
 first two rows of an element of `M₂` vanish after the second column. -/
@@ -222,8 +210,8 @@ theorem apply_eq_zero_of_mem_planeLevi {p : GL (Fin 6) R × Rˣ} (hp : p ∈ pla
     {i j : Fin 6} (hi : (i : ℕ) < 2) (hj : 2 ≤ (j : ℕ)) :
     (p.1 : Matrix (Fin 6) (Fin 6) R) i j = 0 := by
   have hinv := (mem_planeLevi_iff.mp (inv_mem hp)).2.2
-  refine apply_eq_zero_of_inv_apply_rev_eq_zero (mem_planeLevi_iff.mp hp).1
-    (hinv _ ?_ _ ?_) <;> simp only [Fin.val_rev] <;> omega
+  refine (ConstantFormSimilitude.apply_eq_zero_iff_inv_apply_rev_eq_zero (m := 3)
+    (mem_planeLevi_iff.mp hp).1).mpr (hinv _ ?_ _ ?_) <;> simp only [Fin.val_rev] <;> omega
 
 /-! ### The Levi coordinate -/
 
@@ -314,6 +302,27 @@ theorem det_coe_planeCoord_snd (p : planeParabolic R) :
     ((planeCoord R p).2 : Matrix (Fin 2) (Fin 2) R).det = ((p.val.2⁻¹ : Rˣ) : R) := by
   rw [coe_planeCoord_snd, det_smul, det_submatrix_two_three, Fintype.card_fin, pow_two,
     mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, mul_one]
+
+/-- **The block `δ` of an element of `P₂` on `⟨e₅, e₆⟩`** is determined by its first Levi
+coordinate `α` and its multiplier `r`: the form `e` pairs `⟨e₁, e₂⟩` with `⟨e₅, e₆⟩` by the matrix
+`w = !![0, 1; 1, 0]`, and the similitude condition there reads `α w δᵀ = r w`. -/
+theorem coe_planeCoord_fst_mul_mul_transpose_submatrix (p : planeParabolic R) :
+    ((planeCoord R p).1 : Matrix (Fin 2) (Fin 2) R) * !![0, 1; 1, 0] *
+        ((p.val.1 : Matrix (Fin 6) (Fin 6) R).submatrix ![4, 5] ![4, 5])ᵀ =
+      (p.val.2 : R) • !![0, 1; 1, 0] := by
+  obtain ⟨hsim, hcol⟩ := mem_planeParabolic_iff.mp p.property
+  have hrow (i j : Fin 6) (hi : 4 ≤ (i : ℕ)) (hj : (j : ℕ) < 4) :=
+    apply_eq_zero_of_mem_planeParabolic p.property hi hj
+  have H := mem_pointsSubgroup_JAntidiag_three_iff.mp hsim
+  rw [← jordanDiagonal_one_one_one] at H
+  ext a b
+  have E := congrFun (congrFun H (![0, 1] a)) (![4, 5] b)
+  simp only [Matrix.mul_apply, Fin.sum_univ_two, transpose_apply, submatrix_apply,
+    planeCoord_fst_apply, Matrix.smul_apply, smul_eq_mul]
+  fin_cases a <;> fin_cases b <;>
+    simp (disch := decide) [jordanDiagonal_def, Matrix.mul_apply, Fin.sum_univ_succ, hcol,
+      hrow] at E ⊢ <;>
+    linear_combination E
 
 /-! ### The matrix module `⟨e₁, e₂⟩ ∧ ⟨e₃, e₄⟩` -/
 
@@ -467,7 +476,7 @@ theorem planeLeviCoord_injective : Function.Injective (planeLeviCoord R) := by
   refine (injective_iff_map_eq_one _).mpr fun p hp ↦ ?_
   set q : planeParabolic R := Subgroup.inclusion planeLevi_le_planeParabolic p
   have hq : planeCoord R q = 1 := hp
-  obtain ⟨hsim, hcol, hcol'⟩ := mem_planeLevi_iff.mp p.property
+  obtain ⟨-, hcol, hcol'⟩ := mem_planeLevi_iff.mp p.property
   have hrow (i j : Fin 6) (hi : 4 ≤ (i : ℕ)) (hj : (j : ℕ) < 4) :=
     apply_eq_zero_of_mem_planeParabolic (planeLevi_le_planeParabolic p.property) hi hj
   have hrow' (i j : Fin 6) (hi : (i : ℕ) < 2) (hj : 2 ≤ (j : ℕ)) :=
@@ -498,16 +507,16 @@ theorem planeLeviCoord_injective : Function.Injective (planeLeviCoord R) := by
   have h33 := hγ 1 1
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, ite_true, ite_false, zero_ne_one,
     one_ne_zero] at h00 h01 h10 h11 h22 h23 h32 h33
-  -- the block `δ` on `⟨e₅, e₆⟩` is then `1`, by the similitude condition
-  have H := mem_pointsSubgroup_JAntidiag_three_iff.mp hsim
-  rw [hr, Units.val_one, one_smul, ← jordanDiagonal_one_one_one] at H
-  have E (a b : Fin 6) := congrFun (congrFun H a) b
-  have h44 := E 1 4
-  have h45 := E 0 4
-  have h54 := E 1 5
-  have h55 := E 0 5
-  simp (disch := decide) [jordanDiagonal_def, Matrix.mul_apply, Fin.sum_univ_succ, hcol, hcol',
-    hrow, hrow', h00, h01, h10, h11] at h44 h45 h54 h55
+  -- the block `δ` on `⟨e₅, e₆⟩` is then `1`, since `α w δᵀ = r w`
+  have hδ := coe_planeCoord_fst_mul_mul_transpose_submatrix q
+  rw [hq, Prod.fst_one, Units.val_one, Matrix.one_mul] at hδ
+  have E (a b : Fin 2) := congrFun (congrFun hδ a) b
+  simp only [Matrix.mul_apply, Fin.sum_univ_two, transpose_apply, submatrix_apply] at E
+  have h44 := E 1 0
+  have h45 := E 0 0
+  have h54 := E 1 1
+  have h55 := E 0 1
+  simp [q, hr] at h44 h45 h54 h55
   refine Subtype.ext (Prod.ext (Units.ext ?_) hr)
   ext i j
   fin_cases i <;> fin_cases j <;>
@@ -627,22 +636,39 @@ theorem planeLeviCoord_scalar (z : Rˣ) :
   · simp only [planeLeviCoord_apply, planeCoord_snd_apply, Subgroup.coe_inclusion]
     fin_cases i <;> fin_cases j <;> simp [-map_inv, ← Units.val_mul, sq]
 
-/-- **The kernel of the Levi coordinate modulo `{(z, z⁻¹)}`**: an element of `M₂` acts trivially on
-the matrix module `⟨e₁, e₂⟩ ∧ ⟨e₃, e₄⟩` (its Levi coordinate `(α, β)` has `α ⊗ β = 1`, that is,
-lies in `{(z, z⁻¹)}`, by `Matrix.GeneralLinearGroup.kroneckerHom_eq_one_iff`) exactly when it is a
-central pair `(z, z²)`. -/
+/-- **The central pairs are the elements of `M₂` with Levi coordinate in `{(z, z⁻¹)}`**: the Levi
+coordinate `(α, β)` of an element of `M₂` has `α ⊗ β = 1` exactly when the element is a central
+pair `(z, z²)`. -/
+theorem kroneckerHom_planeLeviCoord_eq_one_iff {p : planeLevi R} :
+    GeneralLinearGroup.kroneckerHom (planeLeviCoord R p) = 1 ↔
+      ∃ z : Rˣ, p.val = (GeneralLinearGroup.scalar (Fin 6) z, z ^ 2) := by
+  rw [GeneralLinearGroup.kroneckerHom_eq_one_iff]
+  refine exists_congr fun z ↦ ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
+  · rw [← planeLeviCoord_scalar] at hz
+    exact congrArg Subtype.val (planeLeviCoord_injective hz)
+  · obtain rfl : p = ⟨_, mk_scalar_mem_planeLevi z⟩ := Subtype.ext hz
+    exact planeLeviCoord_scalar z
+
+/-- **The elements of `M₂` acting trivially on the matrix module** `⟨e₁, e₂⟩ ∧ ⟨e₃, e₄⟩` of the
+Jordan model are the central pairs `(z, z²)`. -/
+theorem forall_jordanRep_planeVector_eq_iff {p : planeLevi R} :
+    (∀ X, jordanRep p.val (planeVector R X) = planeVector R X) ↔
+      ∃ z : Rˣ, p.val = (GeneralLinearGroup.scalar (Fin 6) z, z ^ 2) := by
+  simp only [jordanRep_planeVector, planeVector_injective.eq_iff]
+  rw [← GeneralLinearGroup.kroneckerHom_eq_one_iff_forall, kroneckerHom_planeLeviCoord_eq_one_iff]
+
+/-- **The kernel of the Levi coordinate modulo `{(z, z⁻¹)}`**: the elements of `M₂` whose Levi
+coordinate `(α, β)` has `α ⊗ β = 1`, that is, which act trivially on the matrix module
+(`TauCeti.PGSp6.forall_jordanRep_planeVector_eq_iff`), form the subgroup of central pairs
+`(z, z²)`. -/
 theorem ker_kroneckerHom_comp_planeLeviCoord :
     (GeneralLinearGroup.kroneckerHom.comp (planeLeviCoord R)).ker =
       ((GeneralLinearGroup.scalar (Fin 6)).prod (powMonoidHom 2)).range.subgroupOf
         (planeLevi R) := by
   ext p
-  rw [MonoidHom.mem_ker, MonoidHom.comp_apply, GeneralLinearGroup.kroneckerHom_eq_one_iff,
+  rw [MonoidHom.mem_ker, MonoidHom.comp_apply, kroneckerHom_planeLeviCoord_eq_one_iff,
     Subgroup.mem_subgroupOf, MonoidHom.mem_range]
-  refine exists_congr fun z ↦ ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
-  · rw [← planeLeviCoord_scalar] at hz
-    exact congrArg Subtype.val (planeLeviCoord_injective hz).symm
-  · obtain rfl : p = ⟨_, mk_scalar_mem_planeLevi z⟩ := Subtype.ext hz.symm
-    exact planeLeviCoord_scalar z
+  exact exists_congr fun z ↦ eq_comm
 
 variable (R) in
 /-- **The Levi subgroup modulo the central pairs is `(GL₂ × GL₂) / {(z, z⁻¹)}`**: the Levi
