@@ -194,10 +194,8 @@ theorem IsAmple.eventually_exists_isAffineOpen_nonvanishingLocus_le {a : LineBun
   obtain ⟨n₀, hn₀⟩ := A.exists_isGloballyGenerated_tensorPow ha
   filter_upwards [Filter.eventually_ge_atTop (m + n₀)] with n hn L hL
   obtain ⟨t, hxt⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp (hn₀ (n - m) (by omega)) x
-  obtain ⟨e⟩ := mk_eq_mk_iff.mp (show LineBundleClass.mk (K.tensorProduct
-      (TauCeti.tensorPow A (n - m))) = LineBundleClass.mk L by
-    rw [mk_tensorProduct, hK, mk_tensorPow, hL, ← pow_add, Nat.add_sub_cancel' (by omega)])
-  let φ := (InvertibleSheaf.tensorProductObjIso K (TauCeti.tensorPow A (n - m))).symm ≪≫ e
+  obtain ⟨φ⟩ := (mk_eq_mul_iff (L := L) (M := K) (N := TauCeti.tensorPow A (n - m))).mp
+    (by rw [hK, mk_tensorPow, hL, ← pow_add, Nat.add_sub_cancel' (by omega)])
   have hφ : L.obj.nonvanishingLocus (φ.hom.app ⊤ (tmulRight K.obj t s)) =
       K.obj.nonvanishingLocus s ⊓ (TauCeti.tensorPow A (n - m)).obj.nonvanishingLocus t := by
     rw [nonvanishingLocus_hom_app, nonvanishingLocus_tmulRight]

@@ -71,14 +71,14 @@ theorem LineBundleClass.IsAmple.surjective_pullbackSections_perfection
   -- `Z` is the perfection of a closed subscheme of `X`, and `L` is pulled back from a line bundle
   -- `K` on the `n`-th stage, which is ample because some power of it is.
   obtain ⟨Z, j, _, e, rfl⟩ := i.exists_isClosedImmersion_comp_perfection_eq p
-  obtain ⟨n, K, ⟨φ⟩⟩ := exists_pullback_fromPerfectionStage_iso L
+  obtain ⟨n, b, hb⟩ := exists_lineBundleClass_pullback_fromPerfectionStage_eq (.mk L)
+  obtain ⟨K, rfl⟩ := LineBundleClass.mk_surjective b
   have hK : (LineBundleClass.mk K).IsAmple := by
-    obtain ⟨m, hm⟩ := isAmple_pullback_fromPerfectionStage_iff.mp
-      (show (LineBundleClass.pullback (X.fromPerfectionStage p hX n) (.mk K)).IsAmple by
-        rwa [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff.mpr
-          ⟨(SheafOfModules.isInvertible _).ι.mapIso φ⟩])
+    obtain ⟨m, hm⟩ := isAmple_pullback_fromPerfectionStage_iff.mp (hb ▸ hL)
     rw [LineBundleClass.pullback_iterateFrobenius] at hm
     exact hm.of_pow (pow_pos (Fact.out : p.Prime).pos m)
+  rw [LineBundleClass.pullback_mk] at hb
+  obtain ⟨φ⟩ := LineBundleClass.mk_eq_mk_iff.mp hb
   have : CompactSpace Z := QuasiCompact.compactSpace_of_compactSpace (j ≫ f)
   have : QuasiSeparatedSpace Z := quasiSeparatedSpace_of_quasiSeparated (j ≫ f)
   have hsurj := j.surjective_pullbackSections_perfection_of_frequently (p := p) (hX := hX)
@@ -91,7 +91,6 @@ theorem LineBundleClass.IsAmple.surjective_pullbackSections_perfection
   refine Scheme.Hom.surjective_pullbackSections_of_comp_eq _ _ ⊤ e.hom rfl ?_
     (e.hom.bijective_pullbackSections_of_le_opensRange _ ⊤ e.hom.opensRange_of_isIso.ge).2
   exact (Scheme.Hom.surjective_pullbackSections_iff_of_iso _ _ _
-    (eqToIso (InvertibleSheaf.pullback_obj_obj _ K).symm ≪≫
-      (SheafOfModules.isInvertible _).ι.mapIso φ)).mp hsurj
+    (eqToIso (InvertibleSheaf.pullback_obj_obj _ K).symm ≪≫ φ)).mp hsurj
 
 end TauCeti.AlgebraicGeometry
