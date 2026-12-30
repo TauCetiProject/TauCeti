@@ -106,23 +106,17 @@ theorem gaugeVariation_snd (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y) (f
 /-- The variation along the gauge action is additive in the gauge function. -/
 theorem gaugeVariation_add (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y) (f g : C^∞⟮IB, B; ℝ⟯) :
     s.gaugeVariation ψ (f + g) = s.gaugeVariation ψ f + s.gaugeVariation ψ g := by
-  have h : SmoothForm.ofFunction (I := IB) (f + g) =
-      SmoothForm.ofFunction f + SmoothForm.ofFunction g :=
-    Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
-      simp [ContMDiffMap.coe_add]
   refine Prod.ext ?_ (funext fun y ↦ ?_)
-  · rw [Prod.fst_add, gaugeVariation_fst, gaugeVariation_fst, gaugeVariation_fst, h, map_add,
-      smul_add]
+  · rw [Prod.fst_add, gaugeVariation_fst, gaugeVariation_fst, gaugeVariation_fst,
+      SmoothForm.ofFunction_add, map_add, smul_add]
   · simp only [Prod.snd_add, Pi.add_apply, gaugeVariation_snd, ContMDiffMap.coe_add, add_smul]
 
 /-- The variation along the gauge action is homogeneous in the gauge function. -/
 theorem gaugeVariation_smul (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y) (c : ℝ)
     (f : C^∞⟮IB, B; ℝ⟯) : s.gaugeVariation ψ (c • f) = c • s.gaugeVariation ψ f := by
-  have h : SmoothForm.ofFunction (I := IB) (c • f) = c • SmoothForm.ofFunction f :=
-    Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
-      simp [ContMDiffMap.coe_smul]
   refine Prod.ext ?_ (funext fun y ↦ ?_)
-  · rw [Prod.smul_fst, gaugeVariation_fst, gaugeVariation_fst, h, _root_.map_smul, smul_comm]
+  · rw [Prod.smul_fst, gaugeVariation_fst, gaugeVariation_fst, SmoothForm.ofFunction_smul,
+      _root_.map_smul, smul_comm]
   · simp only [Prod.smul_snd, Pi.smul_apply, gaugeVariation_snd, ContMDiffMap.coe_smul,
       smul_eq_mul, mul_smul]
 
