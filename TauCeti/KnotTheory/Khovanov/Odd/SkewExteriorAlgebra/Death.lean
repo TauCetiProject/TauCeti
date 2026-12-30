@@ -236,7 +236,6 @@ theorem death_gen_some (hp : p ^ 2 = 1) (s : S) : death hp (gen R p (some s)) = 
   rw [← map_gen, death_map_some]
 
 /-- The death of `gen R p none * gen R p (some s)` is `gen R p s`. -/
-@[simp]
 theorem death_gen_none_mul_gen_some (hp : p ^ 2 = 1) (s : S) :
     death hp (gen R p none * gen R p (some s)) = gen R p s := by
   rw [← map_gen, death_gen_none_mul_map_some]
@@ -255,6 +254,18 @@ theorem death_mul_mul_map_some (hp : p ^ 2 = 1) (x x' : SkewExteriorAlgebra R p 
     (y : SkewExteriorAlgebra R p S) :
     death hp (x * (x' * map R p some y)) = death hp (x * x') * y := by
   rw [← mul_assoc, death_mul_map_some]
+
+/-- The death is linear for right multiplication by the generator of a surviving circle. -/
+@[simp]
+theorem death_mul_gen_some (hp : p ^ 2 = 1) (x : SkewExteriorAlgebra R p (Option S)) (s : S) :
+    death hp (x * gen R p (some s)) = death hp x * gen R p s := by
+  rw [← map_gen, death_mul_map_some]
+
+/-- The right-nested form of `death_mul_gen_some`. -/
+@[simp]
+theorem death_mul_mul_gen_some (hp : p ^ 2 = 1) (x x' : SkewExteriorAlgebra R p (Option S))
+    (s : S) : death hp (x * (x' * gen R p (some s))) = death hp (x * x') * gen R p s := by
+  rw [← mul_assoc, death_mul_gen_some]
 
 /-- **The right contraction.** For `z` of superdegree `k`, the death of
 `map R p some z * gen R p none` is `p ^ k.val • z`. -/
