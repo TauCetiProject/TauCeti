@@ -41,6 +41,8 @@ For commutative coefficients, Mathlib has the group `ContinuousCohomology.tateSh
 
 * `MulEquiv.subsingleton_nonabelianH1_galoisPoints`: triviality follows from an
   equivariant group isomorphism to a group whose locally constant cocycles are coboundaries.
+* `TauCeti.GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue`: triviality
+  follows if all cocycles in the convolution group of points are coboundaries.
 
 ## References
 
@@ -234,5 +236,19 @@ theorem MulEquiv.subsingleton_nonabelianH1_galoisPoints {A B : Type*} [Semiring 
     fun σ τ ↦ by rw [f.apply_mul, map_mul, he']
   refine NonabelianH1.mk_eq_one_iff.2 ⟨e'.symm X⁻¹, fun σ ↦ e'.injective ?_⟩
   simpa [he'] using (eq_mul_inv_iff_mul_eq.mpr (hX σ))
+
+/-- If every `1`-cocycle of `L ≃ₐ[k] L` in the convolution group of `L`-valued points of `A` is a
+coboundary, whether it is continuous or not, then the first cohomology of the Galois points is
+trivial. -/
+theorem TauCeti.GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue
+    {A : Type*} [Semiring A] [_root_.HopfAlgebra k A]
+    (h : ∀ c : (L ≃ₐ[k] L) → WithConv (A →ₐ[k] L),
+      (∀ σ τ, c (σ * τ) = c σ * AlgHom.mapValue (σ : L →ₐ[k] L) (c τ)) →
+        ∃ b, ∀ σ, c σ = b⁻¹ * AlgHom.mapValue (σ : L →ₐ[k] L) b) :
+    Subsingleton (NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k A L)) := by
+  refine (MulEquiv.refl _).subsingleton_nonabelianH1_galoisPoints
+    (fun σ ↦ AlgHom.mapValue (σ : L →ₐ[k] L)) (fun _ _ ↦ rfl) fun c _ hc ↦ ?_
+  obtain ⟨b, hb⟩ := h c hc
+  exact ⟨b⁻¹, fun σ ↦ by rw [hb, map_inv, mul_inv_cancel_right]⟩
 
 end Transport

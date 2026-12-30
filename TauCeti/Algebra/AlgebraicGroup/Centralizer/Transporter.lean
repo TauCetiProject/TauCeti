@@ -11,7 +11,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.Invariant.Defs
 import Mathlib.RingTheory.Etale.Descent
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
-import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ConjClasses
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
@@ -261,11 +261,8 @@ theorem isConj_of_forall_exists_eq_inv_mul_mapValue {R : Type u} {H : Type v} [C
         (GaloisPoints.equiv _ _ L).toMonoidHom = (GaloisPoints.equiv R H L).toMonoidHom.comp
           (BialgHom.mapDomain (HopfIdeal.mkPointCentralizer {g})) :=
     MonoidHom.ext (GaloisPoints.map_equiv _)
-  have hi : Function.Injective i := by
-    have h := (GaloisPoints.equiv R H L).injective.comp
-      (HopfIdeal.mapDomain_mkPointCentralizer_injective {g} L)
-    rw [← MulEquiv.coe_toMonoidHom, ← MonoidHom.coe_comp, ← hc, MonoidHom.coe_comp] at h
-    exact h.of_comp_right (GaloisPoints.equiv _ _ L).surjective
+  have hi : Function.Injective i :=
+    GaloisPoints.map_injective_iff.2 (HopfIdeal.mapDomain_mkPointCentralizer_injective {g} L)
   have hrange : (i : GaloisPoints R (CommHopfAlgCat.quotient (.of R H)
       (HopfIdeal.pointCentralizer {g})) L →* GaloisPoints R H L).range =
       Subgroup.centralizer {GaloisPoints.ofRational R H L g} := by
@@ -274,13 +271,7 @@ theorem isConj_of_forall_exists_eq_inv_mul_mapValue {R : Type u} {H : Type v} [C
       MonoidHom.range_comp, HopfIdeal.range_mapDomain_mkPointCentralizer_singleton,
       MulEquiv.toMonoidHom_eq_coe, MulEquiv.map_centralizer, Set.image_singleton,
       GaloisPoints.ofRational_apply]
-  have hone (z : NonabelianH1 Gal(L/R) (GaloisPoints R
-      (CommHopfAlgCat.quotient (.of R H) (HopfIdeal.pointCentralizer {g})) L)) : z = 1 := by
-    induction z using NonabelianH1.induction_on with | mk c =>
-    obtain ⟨b, hb⟩ := hH (fun γ ↦ (GaloisPoints.equiv _ _ L).symm (c γ)) fun γ δ ↦ by
-      rw [c.apply_mul, map_mul, GaloisPoints.equiv_symm_smul]
-    refine NonabelianH1.mk_eq_one_iff.2 ⟨GaloisPoints.equiv _ _ L b, fun γ ↦ ?_⟩
-    rw [GaloisPoints.smul_equiv, ← map_inv, ← map_mul, ← hb, MulEquiv.apply_symm_apply]
+  have := GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue hH
   have hg' : GaloisPoints.ofRational R H L g' ∈
       fixedConjClass Gal(L/R) (GaloisPoints.ofRational R H L g) := by
     refine mem_fixedConjClass_iff.2 ⟨?_, fun γ ↦ GaloisPoints.smul_ofRational γ g'⟩
@@ -290,7 +281,7 @@ theorem isConj_of_forall_exists_eq_inv_mul_mapValue {R : Type u} {H : Type v} [C
     (fun γ ↦ GaloisPoints.smul_ofRational γ g) hrange (fun γ ↦ GaloisPoints.map_smul _ γ)
     (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
       continuous_of_discreteTopology hi fun _ _ ↦ isOpen_discrete _).isEmbedding
-    (δ' := ⟨_, hg'⟩)).1 (hone _)
+    (δ' := ⟨_, hg'⟩)).1 (Subsingleton.elim _ _)
   refine isConj_iff.2 ⟨(GaloisPoints.fixedPointsEquiv R H L).symm t,
     GaloisPoints.ofRational_injective R H L ?_⟩
   have ht := congrArg Subtype.val ht

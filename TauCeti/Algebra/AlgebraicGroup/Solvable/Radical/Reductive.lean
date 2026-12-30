@@ -57,7 +57,6 @@ theorem torus_solvableRadical (hH : reductiveCommHopfAlgProperty k H) :
 in every characteristic. The defining Hopf ideal represents the radical as a closed subgroup. -/
 theorem isCentral_solvableRadicalDefiningIdeal (hH : reductiveCommHopfAlgProperty k H) :
     (FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal H).IsCentral := by
-  let _ : Algebra.Smooth k H := hH.smooth
   exact HopfIdeal.IsNormal.isCentral_of_multiplicativeType
     (FiniteTypeCommHopfAlgCat.isNormal_solvableRadicalDefiningIdeal H)
     hH.geometricallyConnected (hH.torus_solvableRadical.multiplicativeType k _)

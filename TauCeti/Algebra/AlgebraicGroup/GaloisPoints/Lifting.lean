@@ -9,8 +9,9 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
-import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.InvariantCosets
 import TauCeti.RingTheory.Smooth.SeparablePoint
 
 /-!
@@ -97,44 +98,38 @@ theorem _root_.CommHopfAlgCat.Hom.exists_mapDomain_eq_of_forall_exists_eq_inv_mu
     {x : WithConv (H →ₐ[R] R)} {y : WithConv (K →ₐ[R] L)}
     (hy : BialgHom.mapDomain f.hom y = AlgHom.mapValue (Algebra.ofId R L) x) :
     ∃ z : WithConv (K →ₐ[R] R), BialgHom.mapDomain f.hom z = x := by
-  let i := BialgHom.mapDomain (A := L)
-    (_root_.CommHopfAlgCat.mkQuotient K (kernelHopfIdeal f)).hom
-  have hi : Function.Injective i := BialgHom.mapDomain_injective_of_surjective _
-    (_root_.CommHopfAlgCat.mkQuotient_surjective K (kernelHopfIdeal f))
-  have hiq (c) : i c = quotientPointsHom K (kernelHopfIdeal f) (.of R L) c :=
-    (BialgHom.mapDomain_apply _ _).trans (quotientPointsHom_apply K _ (.of R L) c).symm
-  -- The points `y⁻¹ * γ(y)` are killed by `f`, so they form a cocycle in the kernel.
-  have hc (γ : Gal(L/R)) : ∃ c, i c = y⁻¹ * AlgHom.mapValue (γ : L →ₐ[R] L) y := by
-    simp only [hiq]
-    refine (mapPointsFunctor_app_eq_one_iff f (.of R L) _).1 ?_
-    rw [← BialgHom.mapDomain_apply]
-    simp only [map_mul, map_inv, BialgHom.mapDomain_mapValue_apply, hy,
-      AlgHom.mapValue_mapValue_ofId, inv_mul_cancel]
-  choose c hc using hc
-  have hcoc (γ δ : Gal(L/R)) : c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[R] L) (c δ) := by
-    have h : AlgHom.mapValue ((γ * δ : Gal(L/R)) : L →ₐ[R] L) y =
-        AlgHom.mapValue (γ : L →ₐ[R] L) (AlgHom.mapValue (δ : L →ₐ[R] L) y) := by
-      ext a
-      simp
-    apply hi
-    simp only [map_mul, i, BialgHom.mapDomain_mapValue_apply] at hc ⊢
-    simp only [hc, h, map_mul, map_inv]
-    group
-  obtain ⟨b, hb⟩ := hH c hcoc
-  have hfix (γ : Gal(L/R)) : AlgHom.mapValue (γ : L →ₐ[R] L) (y * (i b)⁻¹) = y * (i b)⁻¹ := by
-    have h : y⁻¹ * AlgHom.mapValue (γ : L →ₐ[R] L) y =
-        (i b)⁻¹ * AlgHom.mapValue (γ : L →ₐ[R] L) (i b) := by
-      rw [← hc, hb, map_mul, map_inv, BialgHom.mapDomain_mapValue_apply]
-    rw [map_mul, map_inv, eq_mul_of_inv_mul_eq h]
-    group
-  obtain ⟨z, hz⟩ := GaloisPoints.mem_range_ofRational_iff.2 fun γ ↦
-    (GaloisPoints.smul_equiv γ _).trans (congrArg (GaloisPoints.equiv R K L) (hfix γ))
-  have hib : BialgHom.mapDomain f.hom (i b) = 1 := by
-    rw [hiq]
-    exact mapDomain_quotientPointsHom_eq_one f le_rfl (.of R L) b
-  refine ⟨z, GaloisPoints.ofRational_injective R H L ?_⟩
-  rw [← GaloisPoints.map_ofRational, hz]
-  simp only [GaloisPoints.map_equiv, map_mul, map_inv, hib, map_one, inv_one, mul_one,
-    hy, GaloisPoints.ofRational_apply]
+  -- For the discrete topology on `Gal(L/R)` every cocycle is continuous.
+  let : TopologicalSpace Gal(L/R) := ⊥
+  have : DiscreteTopology Gal(L/R) := ⟨rfl⟩
+  have : ContinuousSMul Gal(L/R) (GaloisPoints R K L) := ⟨continuous_of_discreteTopology⟩
+  have := GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue hH
+  let q := (_root_.CommHopfAlgCat.mkQuotient K (kernelHopfIdeal f)).hom
+  have hq : ⇑(BialgHom.mapDomain (A := L) q) = quotientPointsHom K (kernelHopfIdeal f) (.of R L) :=
+    (coe_quotientPointsHom K _ (.of R L)).symm
+  have hi : Function.Injective (GaloisPoints.map L q) :=
+    GaloisPoints.map_injective_iff.2 <| BialgHom.mapDomain_injective_of_surjective _
+      (_root_.CommHopfAlgCat.mkQuotient_surjective K (kernelHopfIdeal f))
+  -- The points `y⁻¹ * γ(y)` are killed by `f`, so they lie in the kernel.
+  have hc (γ : Gal(L/R)) : (GaloisPoints.equiv R K L y)⁻¹ * γ • GaloisPoints.equiv R K L y ∈
+      Set.range (GaloisPoints.map L q) := by
+    obtain ⟨c, hc⟩ := (mapPointsFunctor_app_eq_one_iff f (.of R L)
+      (y⁻¹ * AlgHom.mapValue (γ : L →ₐ[R] L) y)).1 <| by
+        rw [← BialgHom.mapDomain_apply]
+        simp only [map_mul, map_inv, BialgHom.mapDomain_mapValue_apply, hy,
+          AlgHom.mapValue_mapValue_ofId, inv_mul_cancel]
+    exact ⟨GaloisPoints.equiv _ _ L c, by
+      rw [GaloisPoints.map_equiv, hq, hc, map_mul, map_inv, GaloisPoints.smul_equiv]⟩
+  -- The connecting class of `y` is trivial, so `y` can be changed to a fixed point.
+  obtain ⟨b, hb⟩ := (NonabelianH1.mk_connecting_eq_one_iff (fun γ ↦ GaloisPoints.map_smul q γ)
+    (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
+      continuous_of_discreteTopology hi fun _ _ ↦ isOpen_discrete _).isEmbedding hc).1
+    (Subsingleton.elim _ _)
+  obtain ⟨b, rfl⟩ := (GaloisPoints.equiv _ _ L).surjective b
+  refine ⟨(GaloisPoints.fixedPointsEquiv R K L).symm ⟨_, hb⟩,
+    GaloisPoints.ofRational_injective R H L ?_⟩
+  rw [← GaloisPoints.map_ofRational, GaloisPoints.ofRational_fixedPointsEquiv_symm, map_mul,
+    GaloisPoints.map_equiv, GaloisPoints.map_equiv, GaloisPoints.map_equiv, hq,
+    mapDomain_quotientPointsHom_eq_one f le_rfl (.of R L) b, map_one, mul_one, hy,
+    GaloisPoints.ofRational_apply]
 
 end TauCeti.CommHopfAlgCat

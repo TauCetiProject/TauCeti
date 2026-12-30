@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.NewtonKernel
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Normal
 import TauCeti.Algebra.AlgebraicGroup.Torus.Lifting
 import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 
@@ -22,8 +23,9 @@ quotient `G / Z(G)`, which is the adjoint group if `G` is reductive.
 *Quotients by tori.* Let `f : G → G'` be a surjective (that is, faithfully flat) homomorphism whose
 scheme-theoretic kernel is a torus. The first Galois cohomology of a torus over `Breve E` vanishes,
 by a theorem of Steinberg in characteristic `0`, and of Borel and Springer in general. Therefore
-`G(Breve E) → G'(Breve E)` is surjective, and so is `B(G) → B(G')`. If the torus is central and `G`
-is geometrically connected, then the image of the basic classes is the set of basic classes.
+`G(Breve E) → G'(Breve E)` is surjective, and so is `B(G) → B(G')`. Here `G` need not be of finite
+type. If `G` is of finite type and geometrically connected, then the torus is central, because it is
+normal, and the image of the basic classes is the set of basic classes.
 
 *The adjoint class.* A class in `B(G)` is basic exactly when its image in `B(G / Z(G))` has trivial
 Newton morphism. If `G / Z(G)` is smooth, for instance if `G` is smooth, then such an image comes
@@ -82,26 +84,27 @@ namespace TauCeti
 universe u
 
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
-  [IsNonarchimedeanLocalField E] {G : FiniteTypeCommHopfAlgCat.{u, u} E}
+  [IsNonarchimedeanLocalField E]
 
 /-! ### Quotients by tori -/
 
 section Torus
 
-variable {G' : _root_.CommHopfAlgCat.{u} E} {f : G' ⟶ G.obj}
-  (hT : torusCommHopfAlgProperty E (.quotient G (kernelHopfIdeal f)))
+variable {G G' : _root_.CommHopfAlgCat.{u} E} {f : G' ⟶ G}
+  [Algebra.FiniteType E (CommHopfAlgCat.quotient G (kernelHopfIdeal f))]
+  (hT : torusCommHopfAlgProperty E (.of E (CommHopfAlgCat.quotient G (kernelHopfIdeal f))))
   (hf : Function.Injective f.hom)
 
 include hT hf
 
-/-- If `G → G'` is a surjective homomorphism of affine groups of finite type over `E` whose kernel
-is a torus, then `G(Breve E) → G'(Breve E)` is surjective. -/
+/-- If `G → G'` is a surjective homomorphism of affine groups over `E` whose kernel is a torus, then
+`G(Breve E) → G'(Breve E)` is surjective. -/
 theorem torusCommHopfAlgProperty.mapDomain_breve_surjective :
     Function.Surjective (BialgHom.mapDomain (A := Breve E) f.hom) :=
   hT.mapDomain_surjective_of_isAlgClosed_residueField 𝒪[Breve E] hf
 
 /-- **`B(G) → B(G')` is surjective for a quotient by a torus.** Here `G → G'` is a surjective
-homomorphism of affine groups of finite type over `E` whose kernel is a torus. -/
+homomorphism of affine groups over `E` whose kernel is a torus. -/
 theorem torusCommHopfAlgProperty.kottwitzSet_mapDomain_surjective :
     Function.Surjective
       (TwistedConjClasses.mapDomain _ f.hom : KottwitzSet E G → KottwitzSet E G') :=
@@ -117,18 +120,25 @@ theorem torusCommHopfAlgProperty.kottwitzSet_mapDomain_mk_eq_iff
         (.mk _ b : KottwitzSet E G) = .mk _ (z * c) :=
   TwistedConjClasses.mapDomain_mk_eq_mapDomain_mk_iff (hT.mapDomain_breve_surjective hf)
 
-/-- **Basic classes lift along a quotient by a central torus.** Let `G` be geometrically connected,
-and let `G → G'` be a surjective homomorphism whose kernel is a central torus. The image in `B(G')`
-of the set of basic classes of `G` is the set of basic classes of `G'`. -/
+end Torus
+
+variable {G : FiniteTypeCommHopfAlgCat.{u, u} E}
+
+/-- **Basic classes lift along a quotient by a torus.** Let `G` be geometrically connected and of
+finite type, and let `G → G'` be a surjective homomorphism whose kernel is a torus. The image in
+`B(G')` of the set of basic classes of `G` is the set of basic classes of `G'`. The torus is
+central, because it is normal and `G` is connected. -/
 theorem torusCommHopfAlgProperty.image_mapDomain_setOf_isBasic
-    (hG : geometricallyConnectedCommHopfAlgProperty E G.obj) (hc : (kernelHopfIdeal f).IsCentral) :
+    {G' : _root_.CommHopfAlgCat.{u} E} {f : G' ⟶ G.obj}
+    (hT : torusCommHopfAlgProperty E (.quotient G (kernelHopfIdeal f)))
+    (hf : Function.Injective f.hom) (hG : geometricallyConnectedCommHopfAlgProperty E G.obj) :
     TwistedConjClasses.mapDomain _ f.hom '' {x : KottwitzSet E G | x.IsBasic} =
       {x : KottwitzSet E G' | x.IsBasic} := by
   refine Eq.trans (congrArg _ (Set.ext fun x ↦ ?_)) <|
     Set.image_preimage_eq _ (hT.kottwitzSet_mapDomain_surjective hf)
+  have hc := (isNormal_kernelHopfIdeal f).isCentral_of_multiplicativeType hG
+    (hT.multiplicativeType E _)
   exact (KottwitzSet.isBasic_mapDomain_iff hG hf hc).symm
-
-end Torus
 
 /-! ### The adjoint class of a basic class -/
 

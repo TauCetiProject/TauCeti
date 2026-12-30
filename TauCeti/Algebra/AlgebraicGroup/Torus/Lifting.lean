@@ -21,13 +21,14 @@ import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 
 Let `K` be the fraction field of a complete discrete valuation ring with algebraically closed
 residue field, for instance the completion of the maximal unramified extension of a nonarchimedean
-local field. Let `f : G → G'` be a surjective homomorphism of affine groups of finite type over `K`,
-or over a subfield of `K`, whose scheme-theoretic kernel is a torus. Then `G(K) → G'(K)` is
+local field. Let `f : G → G'` be a surjective homomorphism of affine groups over `K`, or over a
+subfield of `K`, whose scheme-theoretic kernel is a torus. Then `G(K) → G'(K)` is
 surjective. The torus is smooth, so a point of `G'(K)` lifts over a finite Galois extension of `K`,
 and the obstruction to a lift over `K` is a class in the first Galois cohomology of the torus, which
 vanishes by a theorem of Steinberg, for perfect `K`, and of Borel and Springer in general. The case
 of tori is `TauCeti.torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective`.
-Neither group has to be smooth, connected or reductive, and the torus need not be central or split.
+Neither group has to be of finite type, smooth, connected or reductive, and the torus need not be
+central or split.
 The only property of `K` that is used is the surjectivity of norms, which is the hypothesis of the
 first theorem.
 
@@ -58,28 +59,35 @@ namespace TauCeti
 
 universe u
 
-open _root_.TauCeti.CommHopfAlgCat IsLocalRing
+open _root_.TauCeti.CommHopfAlgCat CategoryTheory IsLocalRing
 
 variable {k K : Type u} [Field k] [Field K] [Algebra k K]
-  {G : FiniteTypeCommHopfAlgCat.{u, u} k} {G' : _root_.CommHopfAlgCat.{u} k} {f : G' ⟶ G.obj}
+  {G G' : _root_.CommHopfAlgCat.{u} k} {f : G' ⟶ G}
+  [Algebra.FiniteType k (CommHopfAlgCat.quotient G (kernelHopfIdeal f))]
 
 /-- **Points lift along a quotient by a torus if norms are surjective.** Let `K` be a field such
 that, for every finite Galois extension `M/K`, the norm from `M` to every intermediate field is
 surjective, and `k` a field with a map to `K`, for instance `K` itself. If `f : G → G'` is a
-surjective homomorphism of affine groups of finite type over `k` whose kernel is a torus, then
+surjective homomorphism of affine groups over `k` whose kernel is a torus, then
 `G(K) → G'(K)` is surjective. -/
 theorem torusCommHopfAlgProperty.mapDomain_surjective_of_norm_surjective
-    (hT : torusCommHopfAlgProperty k (.quotient G (kernelHopfIdeal f)))
+    (hT : torusCommHopfAlgProperty k (.of k (CommHopfAlgCat.quotient G (kernelHopfIdeal f))))
     (hf : Function.Injective f.hom)
     (hN : ∀ (M : Type u) [Field M] [Algebra K M] [FiniteDimensional K M] [IsGalois K M]
       (F : IntermediateField K M), Function.Surjective (Algebra.norm F : M → F)) :
     Function.Surjective (BialgHom.mapDomain (A := K) f.hom) := fun x ↦ by
   -- Points over `K` are points of the scalar extensions to `K`, whose kernel is again a torus.
   let fK := baseChangeMap (K := K) f
-  have hTK := hT.quotient_baseChangeHopfIdeal K
-  rw [baseChangeHopfIdeal_kernelHopfIdeal] at hTK
-  have : Algebra.Smooth K
-      (CommHopfAlgCat.baseChange (K := K) G.obj ⧸ (kernelHopfIdeal fK).toIdeal) :=
+  let N := CommHopfAlgCat.quotient (CommHopfAlgCat.baseChange (K := K) G) (kernelHopfIdeal fK)
+  let e : CommHopfAlgCat.baseChange (K := K) (CommHopfAlgCat.quotient G (kernelHopfIdeal f)) ≅ N :=
+    quotientBaseChangeIsoOfMapEq (kernelHopfIdeal f) (kernelHopfIdeal fK) (Iso.refl _) <| by
+      rw [Iso.refl_hom, hom_id_eq_bialgHom_id, HopfIdeal.map_id,
+        baseChangeHopfIdeal_kernelHopfIdeal]
+  have : Algebra.FiniteType K N :=
+    .of_surjective e.hom.hom.toAlgHom (ConcreteCategory.bijective_of_isIso e.hom).2
+  have hTK : torusCommHopfAlgProperty K (.of K N) :=
+    (torusCommHopfAlgProperty K).prop_of_iso (ObjectProperty.isoMk _ e) (hT.baseChange K)
+  have : Algebra.Smooth K (CommHopfAlgCat.baseChange (K := K) G ⧸ (kernelHopfIdeal fK).toIdeal) :=
     (smoothCommHopfAlgProperty_iff _).1 hTK.smooth
   obtain ⟨L, _, _, _, _, y, hy⟩ := fK.exists_isGalois_mapDomain_eq_mapValue
     (fK.faithfullyFlat_of_injective (baseChangeMap_injective f hf))
@@ -92,12 +100,13 @@ theorem torusCommHopfAlgProperty.mapDomain_surjective_of_norm_surjective
 
 /-- **Points lift along a quotient by a torus.** Let `K` be the fraction field of a complete
 discrete valuation ring `R` with algebraically closed residue field, and `k` a field with a map to
-`K`, for instance `K` itself. If `f : G → G'` is a surjective homomorphism of affine groups of
-finite type over `k` whose kernel is a torus, then `G(K) → G'(K)` is surjective. -/
+`K`, for instance `K` itself. If `f : G → G'` is a surjective homomorphism of affine groups over `k`
+whose kernel is a torus, then `G(K) → G'(K)` is surjective. -/
 theorem torusCommHopfAlgProperty.mapDomain_surjective_of_isAlgClosed_residueField
     (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     [IsAdicComplete (maximalIdeal R) R] [IsAlgClosed (ResidueField R)] [Algebra R K]
-    [IsFractionRing R K] (hT : torusCommHopfAlgProperty k (.quotient G (kernelHopfIdeal f)))
+    [IsFractionRing R K]
+    (hT : torusCommHopfAlgProperty k (.of k (CommHopfAlgCat.quotient G (kernelHopfIdeal f))))
     (hf : Function.Injective f.hom) :
     Function.Surjective (BialgHom.mapDomain (A := K) f.hom) :=
   hT.mapDomain_surjective_of_norm_surjective hf fun M _ _ _ _ F ↦

@@ -26,8 +26,8 @@ The finite character action from `BialgHom.finite_range_normalizerCharacterHom` 
 conjugation coefficients constant on the connected source. Their values at the identity
 then force the restricted conjugation to be trivial.
 
-The coefficient argument also gives centrality of normal diagonalizable subgroups,
-as recorded in `TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normal`.
+For the whole group, `TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normal` proves that normal
+diagonalizable subgroups are central, over any base ring and without a reducedness hypothesis.
 The final results identify the normalizer and centralizer tangent Lie algebras when
 the normalizer is reduced; no reducedness of the diagonalizable subgroup is required.
 
