@@ -93,6 +93,27 @@ theorem pairSum_mono (μ : Measure X) {f g : X → X → ℝ≥0∞} (h : f ≤ 
     pairSum μ f ≤ pairSum μ g :=
   lintegral_mono fun x ↦ lintegral_mono fun y ↦ h x y
 
+/-- A finite constant factors out of a pair sum, even for nonmeasurable functions. -/
+theorem pairSum_const_mul (μ : Measure X) {c : ℝ≥0∞} (hc : c ≠ ∞) (f : X → X → ℝ≥0∞) :
+    pairSum μ (fun x y ↦ c * f x y) = c * pairSum μ f := by
+  simp_rw [pairSum_def, lintegral_const_mul' c _ hc]
+
+/-- Restricting the measure to a measurable window keeps exactly the pairs in that window. -/
+theorem pairSum_restrict (μ : Measure X) {W : Set X} (hW : MeasurableSet W)
+    (f : X → X → ℝ≥0∞) :
+    pairSum (μ.restrict W) f =
+      pairSum μ fun x y ↦ W.indicator 1 x * W.indicator 1 y * f x y := by
+  classical
+  rw [pairSum_def, pairSum_def, ← lintegral_indicator hW]
+  refine lintegral_congr fun x ↦ ?_
+  by_cases hx : x ∈ W
+  · have he : (μ - dirac x).restrict W = μ.restrict W - dirac x := by
+      rw [restrict_sub_eq_restrict_sub_restrict hW, restrict_dirac' hW, ite_eq_left hx]
+    rw [indicator_of_mem hx, ← he, ← lintegral_indicator hW]
+    refine lintegral_congr fun y ↦ ?_
+    by_cases hy : y ∈ W <;> simp [hx, hy]
+  · simp [hx]
+
 open scoped Classical in
 /-- With measurable singletons, the pair sum of a sum of point masses `∑ᵢ δ_{xᵢ}` is the sum of
 `f(xᵢ, xⱼ)` over ordered pairs of distinct indices `i ≠ j`. Repeated points count separately. -/

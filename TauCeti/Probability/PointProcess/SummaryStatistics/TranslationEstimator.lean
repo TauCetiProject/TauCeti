@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.SummaryStatistics.ReducedSecondMoment
-import TauCeti.MeasureTheory.Constructions.Polish.Graph
+public import TauCeti.MeasureTheory.Group.StandardBorel
 
 /-!
 # The translation-corrected estimator of the reduced second moment measure
@@ -77,6 +77,31 @@ theorem translationWeight_of_eq_zero [Add G] {W : Set G} {μ : Measure G} {h : G
     (hW : μ (W ∩ (· + h) '' W) = 0) : translationWeight W μ h = 0 := by
   simp [translationWeight_def, hW]
 
+/-- The translation weight is finite even when the overlap has measure zero. -/
+@[simp]
+theorem translationWeight_ne_top [Add G] (W : Set G) (μ : Measure G) (h : G) :
+    translationWeight W μ h ≠ ∞ := by
+  rw [translationWeight_def]
+  split
+  · exact ENNReal.zero_ne_top
+  · exact ENNReal.inv_ne_top.mpr ‹_›
+
+/-- Translating the starting points of pairs at offset `h` by `h` preserves their measure
+and gives the overlap of the window with its right translate. -/
+theorem measure_preimage_add_right_inter [AddGroup G] [MeasurableAdd G] (W : Set G)
+    (μ : Measure G) [μ.IsAddRightInvariant] (h : G) :
+    μ ((· + h) ⁻¹' W ∩ W) = μ (W ∩ (· + h) '' W) := by
+  rw [← measure_preimage_add_right μ h (W ∩ (· + h) '' W), preimage_inter,
+    preimage_image_eq _ (add_left_injective h)]
+
+/-- Reversing the offset preserves the weight for a right-invariant reference measure. -/
+@[simp]
+theorem translationWeight_neg [AddGroup G] [MeasurableAdd G] (W : Set G)
+    (μ : Measure G) [μ.IsAddRightInvariant] (h : G) :
+    translationWeight W μ (-h) = translationWeight W μ h := by
+  rw [translationWeight_def, translationWeight_def, ← measure_preimage_add_right_inter W μ h,
+    image_add_right, neg_neg, inter_comm W]
+
 /-- The translation weight of a measurable window on which `μ` is s-finite, for example one of
 finite measure, is a measurable function of the offset. -/
 theorem measurable_translationWeight [AddGroup G] [MeasurableSub₂ G] {W : Set G}
@@ -104,6 +129,16 @@ theorem translationEstimator_def (W : Set G) (μ : Measure G) (ρ : G → ℝ≥
     translationEstimator W μ ρ B ν = pairSum ν fun x y ↦ W.indicator 1 x * W.indicator 1 y *
       B.indicator 1 (y - x) * pairWeight ρ x y * translationWeight W μ (y - x) :=
   (rfl)
+
+/-- The estimator depends only on the observations inside the measurable window. -/
+@[simp]
+theorem translationEstimator_restrict {W : Set G} (hW : MeasurableSet W) (μ : Measure G)
+    (ρ : G → ℝ≥0) (B : Set G) (ν : Measure G) :
+    translationEstimator W μ ρ B (ν.restrict W) = translationEstimator W μ ρ B ν := by
+  rw [translationEstimator_def, translationEstimator_def, pairSum_restrict ν hW]
+  congr 1
+  funext x y
+  by_cases hx : x ∈ W <;> by_cases hy : y ∈ W <;> simp [hx, hy]
 
 /-- Enlarging the offset set increases the translation-corrected estimator. -/
 @[gcongr]
@@ -154,11 +189,7 @@ theorem lintegral_translationEstimator {μ : Measure G} [μ.IsAddLeftInvariant]
     (hB : MeasurableSet B) (hWB : ∀ h ∈ B, 0 < μ (W ∩ (· + h) '' W)) {A : Set G}
     (hA : MeasurableSet A) (hA0 : 0 < μ A) (hAf : μ A < ∞) :
     ∫⁻ ω, translationEstimator W μ ρ B (N ω : Measure G) ∂P = reducedSecondMoment P N μ ρ A B := by
-  have : MeasurableNeg G := by
-    refine ⟨measurableSet_graph_iff_measurable.mp ?_⟩
-    convert measurable_add (measurableSet_singleton (0 : G)) using 1
-    ext ⟨x, y⟩
-    simp [add_eq_zero_iff_neg_eq, eq_comm]
+  have : MeasurableNeg G := measurableNeg_of_measurableAdd₂
   obtain ⟨𝒦, h𝒦σ, h𝒦⟩ := isReweightedStationary_iff.1 hrs
   rw [h𝒦 A hA hA0 hAf B hB]
   rcases eq_or_ne (μ W) 0 with hW0 | hW0
@@ -189,13 +220,9 @@ theorem lintegral_translationEstimator {μ : Measure G} [μ.IsAddLeftInvariant]
   have hWh : MeasurableSet ((· + h) ⁻¹' W) := measurable_add_const h hW
   have hind (x : G) : W.indicator (1 : G → ℝ≥0∞) (x + h) = ((· + h) ⁻¹' W).indicator 1 x :=
     (indicator_comp_right (g := 1) (· + h)).symm
-  -- The points `x ∈ W` with `x + h ∈ W` are the translate by `-h` of `W ∩ (W + h)`.
-  have hov : μ ((· + h) ⁻¹' W ∩ W) = μ (W ∩ (· + h) '' W) := by
-    rw [← measure_preimage_add_right μ h (W ∩ (· + h) '' W), preimage_inter,
-      preimage_image_eq _ (add_left_injective h)]
   simp only [F, hind]
   rw [lintegral_mul_const _ (measurable_one.indicator hWh), lintegral_indicator_one hWh,
-    Measure.restrict_apply hWh, hov]
+    Measure.restrict_apply hWh, measure_preimage_add_right_inter]
   by_cases hh : h ∈ B
   · have h0 := hWB h hh
     have hf : μ (W ∩ (· + h) '' W) ≠ ∞ := measure_ne_top_of_subset inter_subset_left hWf.ne

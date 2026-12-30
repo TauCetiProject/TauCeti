@@ -80,6 +80,18 @@ theorem pairWeight_of_eq_zero {ρ : G → ℝ≥0} {x y : G} (h : ρ x * ρ y = 
     pairWeight ρ x y = 0 := by
   simp [pairWeight_def, h]
 
+/-- Exchanging the points preserves their pair weight. -/
+theorem pairWeight_comm (ρ : G → ℝ≥0) (x y : G) : pairWeight ρ x y = pairWeight ρ y x := by
+  rw [pairWeight_def, pairWeight_def, mul_comm]
+
+/-- The zero-denominator convention makes every pair weight finite. -/
+@[simp]
+theorem pairWeight_ne_top (ρ : G → ℝ≥0) (x y : G) : pairWeight ρ x y ≠ ∞ := by
+  rw [pairWeight_def]
+  split
+  · exact ENNReal.zero_ne_top
+  · exact ENNReal.inv_ne_top.mpr (ENNReal.coe_ne_zero.mpr ‹_›)
+
 /-- The pair weight of a measurable `ρ` is jointly measurable. -/
 theorem measurable_pairWeight [MeasurableSpace G] {ρ : G → ℝ≥0} (hρ : Measurable ρ) :
     Measurable (uncurry (pairWeight ρ)) := by
@@ -134,6 +146,16 @@ theorem isReweightedStationary_iff {N : Ω → PointMeasure G} {μ : Measure G} 
       ∃ 𝒦 : Measure G, SigmaFinite 𝒦 ∧ ∀ A, MeasurableSet A → 0 < μ A → μ A < ∞ →
         ∀ B, MeasurableSet B → reducedSecondMoment P N μ ρ A B = 𝒦 B :=
   Iff.rfl
+
+/-- Under reweighted stationarity the reduced second moment of a measurable offset set
+is independent of the measurable window of positive finite measure. -/
+theorem IsReweightedStationary.reducedSecondMoment_eq {N : Ω → PointMeasure G}
+    {μ : Measure G} {ρ : G → ℝ≥0} (hrs : IsReweightedStationary P N μ ρ)
+    {A A' B : Set G} (hA : MeasurableSet A) (hA0 : 0 < μ A) (hAf : μ A < ∞)
+    (hA' : MeasurableSet A') (hA'0 : 0 < μ A') (hA'f : μ A' < ∞) (hB : MeasurableSet B) :
+    reducedSecondMoment P N μ ρ A B = reducedSecondMoment P N μ ρ A' B := by
+  obtain ⟨_, _, h⟩ := isReweightedStationary_iff.mp hrs
+  exact (h A hA hA0 hAf B hB).trans (h A' hA' hA'0 hA'f B hB).symm
 
 end MeasureTheory.Measure
 
