@@ -32,6 +32,8 @@ algebraic spaces.
 * `StackInGroupoids.representableProperty_locallyOfFiniteTypeSpace_ofSheafMap_yoneda_map_iff`:
   a morphism of schemes is locally of finite type exactly when it is so as a morphism of stacks.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.comp`: stability under composition.
+* `TauCeti.AlgebraicGeometry.RepresentableProperty.of_comp_ofSheafMap`: cancellation over algebraic
+  spaces.
 
 ## References
 
@@ -40,7 +42,7 @@ algebraic spaces.
 
 public section
 
-open CategoryTheory Bicategory
+open CategoryTheory Bicategory MorphismProperty
 open scoped Pseudofunctor.StrongTrans
 
 namespace TauCeti.AlgebraicGeometry
@@ -148,5 +150,35 @@ theorem RepresentableProperty.comp {f : X ⟶ Y} {g : Y ⟶ Z} (hf : Representab
       (hg.baseChange_snd z))
 
 end Comp
+
+/-- **Cancellation over algebraic spaces.** Let `P` respect isomorphisms, be tested on schemes over
+the target and have the property that, for morphisms of algebraic spaces, `f` has `P` whenever
+`f ≫ g` does; for instance `P` is being unramified or locally of finite type. Let `f : X ⟶ G` be a
+morphism to an algebraic space that is representable by algebraic spaces and `g : G ⟶ H` a morphism
+of algebraic spaces. If `f ≫ g` has the representable property `P`, so does `f`. -/
+theorem RepresentableProperty.of_comp_ofSheafMap [P.RespectsIso] [Spaces.IsTestedOnSchemes P]
+    [(P.inverseImage Spaces.AlgSpace.toPresheaf.{u}).HasOfPostcompProperty ⊤]
+    {G H : Sheaf Scheme.fppfTopology.{u} (Type u)} (hG : Spaces.IsAlgebraicSpace G.obj)
+    (hH : Spaces.IsAlgebraicSpace H.obj) {f : X ⟶ (StackInGroupoids.ofSheaf G).toSchPseudofunctor}
+    (hf : IsRepresentableBySpaces f) (g : G ⟶ H)
+    (h : RepresentableProperty P (f ≫ StackInGroupoids.ofSheafMap g)) :
+    RepresentableProperty P f := by
+  have hG' : IsRepresentableBySpace (StackInGroupoids.ofSheaf G).toSchPseudofunctor := by
+    rwa [StackInGroupoids.ofSheaf_toSchPseudofunctor, isRepresentableBySpace_ofPresheaf_iff]
+  -- In a presentation `F` of `X`, the morphism `f` is a morphism `α` of sheaves.
+  obtain ⟨F, φ, hF, hφ⟩ := (isRepresentableBySpace_iff _).1 (hf.isRepresentableBySpace hG')
+  obtain ⟨α, hα⟩ := StackInGroupoids.exists_ofSheafMap_eq (φ ≫ f)
+  -- `rfl` identifies `vcomp` with the composition `≫` of strong transformations.
+  have h' : RepresentableProperty P (StackInGroupoids.ofSheafMap (α ≫ g)) :=
+    (representableProperty_iff_of_sourceEquiv φ (StackInGroupoids.ofSheafMapComp α g ≪≫
+      eqToIso (by rw [← hα]; rfl) ≪≫ α_ φ f (StackInGroupoids.ofSheafMap g))).2 h
+  rw [StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace hF hH] at h'
+  refine (representableProperty_iff_of_sourceEquiv φ (eqToIso hα.symm)).1
+    ((StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace hF hG α).2 ?_)
+  let F' : Spaces.AlgSpace.{u} := ⟨F.obj, hF⟩
+  let G' : Spaces.AlgSpace.{u} := ⟨G.obj, hG⟩
+  let H' : Spaces.AlgSpace.{u} := ⟨H.obj, hH⟩
+  exact of_postcomp (P.inverseImage Spaces.AlgSpace.toPresheaf) (W' := ⊤)
+    (ObjectProperty.homMk α.hom : F' ⟶ G') (ObjectProperty.homMk g.hom : G' ⟶ H') trivial h'
 
 end TauCeti.AlgebraicGeometry
