@@ -19,7 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.Dynamics.Entropy.Pressure.Perturbation
 import TauCeti.Dynamics.Expansive.Flow.Pressure
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Partition
+import TauCeti.MeasureTheory.Integral.Bochner.BoundedOverlap
 
 /-!
 # Uniform bounds for flow pressure sums under specification
@@ -164,43 +164,53 @@ private theorem prod_ofReal_exp_le_of_flow_shadow [CompactSpace X] (g : Flow ℝ
         ENNReal.ofReal (Real.exp (∫ u in (0 : ℝ)..(((n + τ) * k : ℕ) : ℝ), F (g u y))) := by
   have hle : ∑ i : Fin k, ∫ u in (0 : ℝ)..n, F (g (start i + u) y) ≤
       (∫ u in (0 : ℝ)..(((n + τ) * k : ℕ) : ℝ), F (g u y)) + k * (τ * ‖F‖) := by
-    have hsum := TauCeti.intervalIntegral.sum_integral_le_add_mul_of_neg_le
-      (f := fun u : ℝ ↦ F (g u y)) (c := 0) (T := ((n + τ) * k : ℕ)) (M := ‖F‖)
-      (Nat.cast_nonneg _)
-      (Filter.Eventually.of_forall fun u ↦ F.neg_norm_le_apply (g u y))
-      (intervalIntegrable_comp_flow g F y _ _)
-      (a := start) (b := fun i ↦ start i + n)
-      (fun i hi ↦ (hzero i hi).ge)
-      (fun _ ↦ by linarith [Nat.cast_nonneg (α := ℝ) n])
-      (fun i hi ↦ (hstep i ⟨i.val + 1, hi⟩ rfl).1)
-      (fun i _ ↦ by
+    rcases k with _ | m
+    · simp
+    have hmono : Monotone start := Fin.monotone_iff_le_succ.2 fun j ↦ by
+      linarith [(hstep j.castSucc j.succ rfl).1, Nat.cast_nonneg (α := ℝ) n]
+    have hsep {i j : Fin (m + 1)} (hij : i < j) : (n : ℝ) ≤ |start j - start i| :=
+      (by linarith [(hstep i ⟨i.val + 1, by omega⟩ rfl).1,
+        hmono (show (⟨i.val + 1, by omega⟩ : Fin (m + 1)) ≤ j from hij)] :
+        (n : ℝ) ≤ start j - start i).trans (le_abs_self _)
+    have hsum := Finset.univ.sum_integral_Ioc_add_le_of_nonneg start
+      (a := (0 : ℝ)) (b := (((n + τ) * (m + 1) : ℕ) : ℝ) - n) (δ := n)
+      (g := fun u ↦ F (g u y) + ‖F‖) (μ := MeasureTheory.volume)
+      (fun i _ ↦ ⟨hzero 0 rfl ▸ hmono (Fin.zero_le i), by
         have hhi := Fin.apply_add_le_zero_add_nsmul_of_le_add (m := start) (a := (n : ℝ))
           (b := (τ : ℝ)) (Nat.cast_nonneg τ) (by positivity)
           (fun j hj ↦ by linarith [(hstep j ⟨j.val + 1, hj⟩ rfl).2]) i
-        rw [hzero ⟨0, Nat.zero_lt_of_lt i.isLt⟩ rfl, zero_add, nsmul_eq_mul] at hhi
-        simpa [mul_comm] using hhi)
-    have hshift (i : Fin k) : ∫ u in start i..(start i + n), F (g u y) =
-        ∫ u in (0 : ℝ)..n, F (g (start i + u) y) := by
-      simpa [add_comm] using (intervalIntegral.integral_comp_add_right
+        rw [hzero ⟨0, Nat.zero_lt_succ m⟩ rfl, zero_add, nsmul_eq_mul] at hhi
+        push_cast at hhi ⊢; linarith⟩)
+      (fun i _ j _ hij ↦ (lt_or_gt_of_ne hij).elim
+        (fun h ↦ by rw [abs_sub_comm]; exact hsep h) hsep)
+      (((F.continuous.comp' (g.continuous_eval_const y)).add continuous_const).integrableOn_Icc)
+      (Filter.Eventually.of_forall fun u ↦ neg_le_iff_add_nonneg.1 (F.neg_norm_le_apply (g u y)))
+    have hIoc {a b : ℝ} (hab : a ≤ b) :
+        ∫ u in Ioc a b, (F (g u y) + ‖F‖) = (∫ u in a..b, F (g u y)) + (b - a) * ‖F‖ := by
+      rw [← intervalIntegral.integral_of_le hab,
+        intervalIntegral.integral_add (intervalIntegrable_comp_flow g F y _ _)
+          intervalIntegrable_const, intervalIntegral.integral_const, smul_eq_mul]
+    rw [sub_add_cancel, MeasureTheory.integral_Icc_eq_integral_Ioc, hIoc (Nat.cast_nonneg _),
+      sub_zero] at hsum
+    have hterm (i : Fin (m + 1)) : ∫ u in Ioc (start i) (start i + n), (F (g u y) + ‖F‖) =
+        (∫ u in (0 : ℝ)..n, F (g (start i + u) y)) + n * ‖F‖ := by
+      rw [hIoc (le_add_of_nonneg_right (Nat.cast_nonneg n)), add_sub_cancel_left]
+      congr 1; simpa [add_comm] using (intervalIntegral.integral_comp_add_right
         (fun u ↦ F (g u y)) (start i) (a := (0 : ℝ)) (b := n)).symm
-    simp only [hshift, add_sub_cancel_left, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul, sub_zero] at hsum
-    push_cast at hsum ⊢
-    linarith
+    simp only [hterm, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
+      Fintype.card_fin, nsmul_eq_mul] at hsum
+    push_cast at hsum ⊢; linarith
   have hdist : ∑ i, ∫ u in (0 : ℝ)..n, F (g u (x i)) ≤
       ∑ i, ((∫ u in (0 : ℝ)..n, F (g (start i + u) y)) + K) :=
     Finset.sum_le_sum fun i _ ↦ by
-      have h := hK (x i) (g (start i) y) fun u hu ↦ by
+      simpa only [← g.map_add, add_comm _ (start i)] using hK (x i) (g (start i) y) fun u hu ↦ by
         rw [← g.map_add, add_comm u, dist_comm]; exact (hsh i u hu).le
-      simpa only [← g.map_add, add_comm (start i)] using h
   simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     nsmul_eq_mul] at hdist
   simpa only [Finset.card_univ, Fintype.card_fin] using ENNReal.prod_ofReal_exp_le_pow_mul_of_sum_le
     (s := Finset.univ) (a := fun i ↦ ∫ u in (0 : ℝ)..n, F (g u (x i)))
     (c := K + τ * ‖F‖) (b := ∫ u in (0 : ℝ)..(((n + τ) * k : ℕ) : ℝ), F (g u y))
-    (by
-      simp only [Finset.card_univ, Fintype.card_fin]
-      linarith)
+    (by simp only [Finset.card_univ, Fintype.card_fin]; linarith)
 
 /-- Gluing `k` segments of length `n` from a flow `(n, ε)`-net bounds the `k`-th power of its
 weighted sum by `((⌊τ / σ⌋₊ + 2) * exp (K + τ * ‖F‖)) ^ k` times the flow pressure sum at time
