@@ -8,6 +8,8 @@ module
 public import Mathlib.Probability.Process.Stopping
 public import TauCeti.Probability.PointProcess.OccurrenceTime.Basic
 public import TauCeti.Probability.PointProcess.Temporal.Basic
+import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.ZeroOne
 import TauCeti.Probability.PointProcess.OccurrenceTime.Count
 import TauCeti.Probability.PointProcess.OccurrenceTime.Stopping
@@ -131,9 +133,7 @@ theorem monotone_eventTime (N : TemporalPointMeasure E) : Monotone N.eventTime :
 theorem eventTime_pos (N : TemporalPointMeasure E) (n : ℕ) : 0 < N.eventTime n := by
   by_contra! h
   have h0 := eventTime_le_iff.1 (h.trans_eq ENNReal.coe_zero.symm)
-  have hIic : Iic (0 : ℝ≥0) = {0} := by
-    ext t
-    simp
+  have hIic : Iic (0 : ℝ≥0) = {0} := Iic_bot
   rw [hIic, N.measure_zero_prod_univ] at h0
   simp at h0
 
@@ -324,35 +324,29 @@ end IsTimeSimple
 
 /-- The ground measure `A ↦ N (A ×ˢ B)` of the events with marks in `B`. -/
 private def markGround (B : Set E) (N : TemporalPointMeasure E) : Measure ℝ≥0 :=
-  ((N : Measure (ℝ≥0 × E)).restrict (univ ×ˢ B)).fst
-
-private theorem markGround_apply {B : Set E} (N : TemporalPointMeasure E) {A : Set ℝ≥0}
-    (hA : MeasurableSet A) : markGround B N A = (N : Measure (ℝ≥0 × E)) (A ×ˢ B) := by
-  rw [markGround, Measure.fst_apply hA, Measure.restrict_apply (measurable_fst hA), ← prod_univ,
-    prod_inter_prod, inter_univ, univ_inter]
+  ((N : Measure (ℝ≥0 × E)).restrict (univ ×ˢ B)).map Prod.fst
 
 private theorem measurable_markGround {B : Set E} (hB : MeasurableSet B) :
     Measurable (markGround (E := E) B) :=
-  Measure.measurable_of_measurable_coe _ fun A hA ↦ by
-    simp_rw [markGround_apply _ hA]
-    exact (Measure.measurable_coe (hA.prod hB)).comp measurable_toMeasure
+  (Measure.measurable_map _ measurable_fst).comp
+    ((Measure.measurable_restrict (MeasurableSet.univ.prod hB)).comp measurable_toMeasure)
 
 /-- The marked ground measure is a locally finite counting measure, below the ground measure. -/
 private theorem isIntegerValued_markGround (B : Set E) (N : TemporalPointMeasure E) :
     (markGround B N).IsIntegerValued ∧ IsLocallyFiniteMeasure (markGround B N) := by
   refine ⟨N.isIntegerValued.restrict.map, Measure.isLocallyFiniteMeasure_of_le
-    (μ := (N.toMarkedPointMeasure.ground : Measure ℝ≥0)) (Measure.le_iff.2 fun A hA ↦ ?_)⟩
-  rw [markGround_apply _ hA, MarkedPointMeasure.ground_apply _ hA, toMeasure_toMarkedPointMeasure]
-  exact measure_mono (prod_mono subset_rfl (subset_univ _))
+    (μ := (N.toMarkedPointMeasure.ground : Measure ℝ≥0)) ?_⟩
+  rw [MarkedPointMeasure.toMeasure_ground, toMeasure_toMarkedPointMeasure]
+  exact Measure.map_mono Measure.restrict_le_self measurable_fst
 
 variable [MeasurableSpace.CountablySeparated E] [Nonempty E]
 
-/-- A measurable set of paths testing mark membership on all time-simple paths.
-At finite times we test for an occurrence among the events marked in `B`.
-At infinity we test the fixed default mark. -/
+/-- For measurable `B`, some measurable set of paths agrees with `{N | N.eventMark n ∈ B}`
+on all time-simple paths, including those with `N.eventTime n = ∞`. -/
 theorem exists_measurableSet_eventMark_mem (n : ℕ) {B : Set E} (hB : MeasurableSet B) :
     ∃ M : Set (TemporalPointMeasure E), MeasurableSet M ∧ ∀ N : TemporalPointMeasure E,
       N.IsTimeSimple → (N.eventMark n ∈ B ↔ N ∈ M) := by
+  -- Test the default mark at infinity and look for an occurrence marked in B at finite times.
   let A := {N : TemporalPointMeasure E | N.eventTime n = ∞}
   have hA : MeasurableSet A := measurableSet_eq_fun (measurable_eventTime n) measurable_const
   let z := Classical.epsilon fun _ : E ↦ False
@@ -366,9 +360,10 @@ theorem exists_measurableSet_eventMark_mem (n : ℕ) {B : Set E} (hB : Measurabl
   obtain ⟨hint, hloc⟩ := isIntegerValued_markGround B N
   have ht := hint.apply_singleton_ne_zero_iff_exists_occurrenceTime
     (s := (N.eventTime n).toNNReal)
-  rw [markGround_apply _ (measurableSet_singleton _), hN.apply_eventTime_prod hn B,
+  rw [markGround, Measure.map_fst_restrict_prod_apply _ _ _ (measurableSet_singleton _),
+    inter_univ, hN.apply_eventTime_prod hn B,
     ENNReal.coe_toNNReal hn] at ht
-  simpa [A, hn] using ht
+  simpa [A, hn, markGround] using ht
 
 /-- Each mark is measurable on the subtype of time-simple paths. -/
 @[fun_prop]
