@@ -28,6 +28,7 @@ namespace TauCeti.Probability
 variable {P : Measure ℝ} {b : ℝ} {L : Kernel ℝ ℝ}
 
 /-- A walk with centered Laplace increments releases a Laplace law centered at its input. -/
+@[simp 1100]
 theorem additiveWalk_laplaceMeasure_zero_apply (b x : ℝ) :
     (laplaceMeasure 0 b).additiveWalk x = laplaceMeasure x b := by
   rw [Measure.additiveWalk_apply]
