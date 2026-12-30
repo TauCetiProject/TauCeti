@@ -334,7 +334,8 @@ open embedding for the weak Whitney topology. -/
 theorem isOpenEmbedding_inclusion_isotopyStabilizer (hσ : σ.IsSymplectic) :
     Topology.IsOpenEmbedding
       (Subgroup.inclusion (SmoothForm.isotopyStabilizer_le_diffeomorphStabilizer (σ := σ))) :=
-  -- The open subset of `Symp(M, σ)` is the subgroup `G_σ` read in `Symp(M, σ)`.
+  -- Mathlib's lemma is about subsets. By definition `Subgroup.inclusion` is `Set.inclusion` on the
+  -- underlying sets, and the set of `K.subgroupOf L` is the preimage of `K` under `L → G`.
   Topology.IsOpenEmbedding.inclusion SmoothForm.isotopyStabilizer_le_diffeomorphStabilizer
     (((SmoothForm.isotopyStabilizer σ).subgroupOf
       (SmoothForm.diffeomorphStabilizer σ)).isOpen_of_mem_nhds

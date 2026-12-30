@@ -46,6 +46,8 @@ theorem exists_mem_nhds_forall_mk_mem {W : Set (UniversalCover x₀)}
     rw [← BasedPath.ofPath_refl, ofBasedPath_ofPath, Path.Homotopic.Quotient.mk_refl]
   have hcomap := (continuous_ofBasedPath x₀).continuousAt (x := BasedPath.refl x₀)
     |>.preimage_mem_nhds (hrefl ▸ hW)
+  -- By definition `BasedPath x₀` is a subtype of `C(I, X)`, and its topology is the subspace
+  -- topology, that is, the topology induced by `γ ↦ γ.val`.
   have hind : IsInducing fun γ : BasedPath x₀ ↦ γ.val := ⟨rfl⟩
   obtain ⟨O, hO, hOW⟩ := hind.nhds_eq_comap _ ▸ hcomap
   -- The maps near the constant map contain those with values in a neighbourhood of `x₀`.
