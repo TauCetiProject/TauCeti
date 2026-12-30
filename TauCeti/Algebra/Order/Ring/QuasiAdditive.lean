@@ -30,9 +30,9 @@ tree of depth `⌊log₂ N⌋ + 1` (`TauCeti.map_sum_le_pow_mul_of_card_le_two_p
 
 ## Main results
 
-* `TauCeti.pow_map_add_map_le`: the lower bound for `f (x + y) ^ N`, with values in any ordered
+* `TauCeti.map_add_map_pow_le`: the lower bound for `f (x + y) ^ N`, with values in any ordered
   semiring.
-* `TauCeti.pow_map_add_le`: the upper bound for `f (x + y) ^ N`, with values in any linearly ordered
+* `TauCeti.map_add_pow_le`: the upper bound for `f (x + y) ^ N`, with values in any linearly ordered
   semiring.
 * `TauCeti.map_add_of_map_add_le_mul_max`: for real values, additivity up to a constant factor
   implies additivity on nonnegative elements.
@@ -56,7 +56,7 @@ variable {S T : Type*} [CommSemiring S] [Semiring T]
 /-- **The binomial lower bound.** For a multiplicative `f` from an ordered commutative semiring
 to an ordered semiring that is monotone on nonnegative elements, with `f n = n` on natural numbers,
 and for `x, y ≥ 0`, `(f x + f y) ^ N ≤ (N + 1) * f (x + y) ^ N`. -/
-theorem pow_map_add_map_le [PartialOrder S] [IsOrderedRing S] [PartialOrder T] [IsOrderedRing T]
+theorem map_add_map_pow_le [PartialOrder S] [IsOrderedRing S] [PartialOrder T] [IsOrderedRing T]
     {f : S →* T} (hmono : MonotoneOn f (Set.Ici 0)) (hnat : ∀ n : ℕ, f n = n) {x y : S}
     (hx : 0 ≤ x) (hy : 0 ≤ y) (N : ℕ) : (f x + f y) ^ N ≤ (N + 1) * f (x + y) ^ N := by
   have hterm (m : ℕ) : 0 ≤ x ^ m * y ^ (N - m) * (N.choose m : S) := by positivity
@@ -72,7 +72,7 @@ theorem pow_map_add_map_le [PartialOrder S] [IsOrderedRing S] [PartialOrder T] [
 ordered semiring with `f n = n` on natural numbers and `f (x + y) ≤ κ * max (f x) (f y)`, and for
 `x` and `y` at which `f` is nonnegative,
 `f (x + y) ^ N ≤ κ ^ (⌊log₂ N⌋ + 1) * (f x + f y) ^ N`. -/
-theorem pow_map_add_le [LinearOrder T] [IsOrderedRing T] {f : S →* T} (hnat : ∀ n : ℕ, f n = n)
+theorem map_add_pow_le [LinearOrder T] [IsOrderedRing T] {f : S →* T} (hnat : ∀ n : ℕ, f n = n)
     {κ : T} (hadd : ∀ x y, f (x + y) ≤ κ * max (f x) (f y)) {x y : S} (hx : 0 ≤ f x)
     (hy : 0 ≤ f y) (N : ℕ) : f (x + y) ^ N ≤ κ ^ (Nat.log 2 N + 1) * (f x + f y) ^ N := by
   have hf0 : f 0 = 0 := by simpa using hnat 0
@@ -106,7 +106,7 @@ theorem map_add_of_map_add_le_mul_max [PartialOrder S] [IsOrderedRing S] {f : S 
   · refine Real.le_of_eventually_pow_le_mul_pow_mul_pow (C := κ) (k := k)
       (add_nonneg (hf hx) (hf hy)) ?_
     filter_upwards [Filter.eventually_ne_atTop 0] with N hN
-    have key := pow_map_add_le (f := g) (κ := κ) (x := ⟨x, hx⟩) (y := ⟨y, hy⟩)
+    have key := map_add_pow_le (f := g) (κ := κ) (x := ⟨x, hx⟩) (y := ⟨y, hy⟩)
       (fun n => by rw [hg, Nonneg.coe_natCast, hnat])
       (fun a b => by simpa only [hg, Nonneg.coe_add] using hadd a b a.val_nonneg b.val_nonneg)
       (by simpa only [hg] using hf hx) (by simpa only [hg] using hf hy) N
@@ -121,7 +121,7 @@ theorem map_add_of_map_add_le_mul_max [PartialOrder S] [IsOrderedRing S] {f : S 
       _ ≤ (N : ℝ) ^ k := by gcongr
   · refine Real.le_of_eventually_pow_le_mul_pow_mul_pow (C := 2) (k := 1) (hf (add_nonneg hx hy)) ?_
     filter_upwards [Filter.eventually_ge_atTop 1] with N hN
-    refine (pow_map_add_map_le hmono hnat hx hy N).trans ?_
+    refine (map_add_map_pow_le hmono hnat hx hy N).trans ?_
     have : (1 : ℝ) ≤ N := by exact_mod_cast hN
     gcongr
     · exact pow_nonneg (hf (add_nonneg hx hy)) N

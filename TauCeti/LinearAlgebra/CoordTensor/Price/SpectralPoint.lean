@@ -28,8 +28,8 @@ at every party and both diagonal entries `1`. This file proves the normalisation
   (`TauCeti.exists_eq_mul_log_of_logarithmic`). For this statement `K` may be any nontrivial
   commutative semiring.
 * *Scale zero.* With at least one party, if `δ = 0`, `H` vanishes on nonzero tensors
-  (`TauCeti.IsPrice.apply_eq_zero_of_apply_diagonal_eq_zero`): a nonzero tensor `T` of tensor rank
-  `r` is a restriction of `⟨r⟩`, so `0 ≤ H T ≤ δ · log₂ r = 0`.
+  (`TauCeti.IsPrice.apply_eq_zero_of_apply_diagonal_one_two_eq_zero`): a nonzero tensor `T` of
+  tensor rank `r` is a restriction of `⟨r⟩`, so `0 ≤ H T ≤ δ · log₂ r = 0`.
 * *Spectral points.* With at least two parties, `H = δ · log₂ F` on nonzero tensors for a point `F`
   of the asymptotic spectrum of restriction (`TauCeti.IsPrice.exists_mem_asymptoticSpectrum`). If
   `δ = 0`, every spectral point will do. If `δ > 0`, take `F T = 2 ^ (H T / δ)` on nonzero tensors
@@ -47,8 +47,8 @@ here: its sum constant needs ordinary sums as restrictions of direct sums.
 
 * `TauCeti.IsPrice.apply_diagonal_one`: with at least one party, the value of a price at the label
   `Δ(q)` for `q ≠ 0`.
-* `TauCeti.IsPrice.apply_eq_zero_of_apply_diagonal_eq_zero`: with at least one party, a price
-  vanishing at `Δ(2)` vanishes on nonzero tensors.
+* `TauCeti.IsPrice.apply_eq_zero_of_apply_diagonal_one_two_eq_zero`: with at least one party, a
+  price vanishing at `Δ(2)` vanishes on nonzero tensors.
 * `TauCeti.IsPrice.exists_mem_asymptoticSpectrum`: with at least two parties, a price with
   value `δ` at `Δ(2)` is `δ · log₂` of a spectral point on nonzero tensors.
 
@@ -111,7 +111,7 @@ variable [Semifield K] {H : CoordTensor K ι → ℝ}
 
 /-- **A price of scale zero vanishes.** With at least one party, a price over a semifield whose
 value at the label `Δ(2)` is `0` vanishes on nonzero tensors. -/
-theorem apply_eq_zero_of_apply_diagonal_eq_zero [Nonempty ι] (hH : IsPrice H)
+theorem apply_eq_zero_of_apply_diagonal_one_two_eq_zero [Nonempty ι] (hH : IsPrice H)
     (h : H (diagonal (fun _ => 2) (1 : Fin 2 → K)) = 0) {T : CoordTensor K ι} (hT : T.coeff ≠ 0) :
     H T = 0 := by
   rw [diagonal_one_eq_unaryCast] at h
@@ -203,7 +203,7 @@ theorem exists_mem_asymptoticSpectrum [Nontrivial ι] (hH : IsPrice H) :
   · obtain ⟨F, hF⟩ :=
       isStrassenPreorder_restrictLE.asymptoticSpectrum_nonempty (R := CoordTensor K ι)
     refine ⟨F, hF, fun T hT => ?_⟩
-    rw [← hδ, zero_mul, hH.apply_eq_zero_of_apply_diagonal_eq_zero
+    rw [← hδ, zero_mul, hH.apply_eq_zero_of_apply_diagonal_one_two_eq_zero
       (by rw [diagonal_one_eq_unaryCast, ← hδ]) hT]
   obtain ⟨κ, hκ⟩ := hH.exists_expDiv_add_le hδ
   refine ⟨expDiv H (H (Nat.unaryCast 2)),

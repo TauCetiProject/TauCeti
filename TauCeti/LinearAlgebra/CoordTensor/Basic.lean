@@ -128,7 +128,7 @@ parties, even with no party, where a tensor is a scalar.
   type is one with as many terms as the cardinality of that type.
 * `TauCeti.CoordTensor.coeff_unaryCast`: the coordinates of `Nat.unaryCast r`.
 * `TauCeti.CoordTensor.coeff_unaryCast_eq_zero_iff`: with at least one party over a nontrivial
-  semiring, the coordinates of `Nat.unaryCast n` vanish exactly when `n = 0`.
+  commutative semiring, the coordinates of `Nat.unaryCast n` vanish exactly when `n = 0`.
 * `TauCeti.CoordTensor.restrictLE_unaryCast_iff`: `t` is a restriction of `Nat.unaryCast r`
   exactly when it has a decomposition with `r` terms.
 * `TauCeti.CoordTensor.tensorRank_eq_sInf_restrictLE_unaryCast`: the tensor rank is the infimum
@@ -930,8 +930,8 @@ theorem unaryCast_restrictLE_unaryCast [Nonempty ι] {m n : ℕ} (h : m ≤ n) :
   exact (restrictLE_self_add _ _).trans (antisymmRel_restrictLE_unaryCast_add m k).2
 
 omit [DecidableEq ι] in
-/-- With at least one party over a nontrivial semiring, the unit tensor `⟨n⟩` has all its
-coordinates zero exactly when `n = 0`. -/
+/-- With at least one party over a nontrivial commutative semiring, the unit tensor `⟨n⟩` has all
+its coordinates zero exactly when `n = 0`. -/
 @[simp]
 theorem coeff_unaryCast_eq_zero_iff [Nonempty ι] [Nontrivial F] {n : ℕ} :
     (Nat.unaryCast n : CoordTensor F ι).coeff = 0 ↔ n = 0 := by
@@ -945,8 +945,8 @@ theorem coeff_unaryCast_eq_zero_iff [Nonempty ι] [Nontrivial F] {n : ℕ} :
     simp [coeff_unaryCast]
 
 omit [DecidableEq ι] in
-/-- With at least one party over a nontrivial semiring, the unit tensor `⟨n⟩` has a nonzero
-coordinate for `n ≠ 0`. -/
+/-- With at least one party over a nontrivial commutative semiring, the unit tensor `⟨n⟩` has a
+nonzero coordinate for `n ≠ 0`. -/
 theorem coeff_unaryCast_ne_zero [Nonempty ι] [Nontrivial F] {n : ℕ} (hn : n ≠ 0) :
     (Nat.unaryCast n : CoordTensor F ι).coeff ≠ 0 :=
   coeff_unaryCast_eq_zero_iff.not.2 hn
