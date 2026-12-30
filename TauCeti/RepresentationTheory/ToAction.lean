@@ -27,7 +27,7 @@ universe u
 
 namespace Representation
 
-variable {G : Type u} [Monoid G] {Λ : Type*} [CommSemiring Λ] {M : Type u} [AddCommMonoid M]
+variable {G : Type*} [Monoid G] {Λ : Type*} [Semiring Λ] {M : Type u} [AddCommMonoid M]
   [Module Λ M] (ρ : Representation Λ G M)
 
 /-- The `G`-set underlying a representation `ρ` of `G`: `g` acts on `M` by `ρ g`. -/

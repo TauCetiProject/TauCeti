@@ -129,6 +129,23 @@ theorem operGaugeGenerator_apply_one_one (q a : B) :
 theorem trace_operGaugeGenerator (q a : B) : (operGaugeGenerator D q a).trace = 0 := by
   simp [operGaugeGenerator_def, Matrix.trace_fin_two]
 
+@[simp]
+theorem operGaugeGenerator_zero (q : B) : operGaugeGenerator D q 0 = 0 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- `x_a` is additive in `a`. -/
+@[simp]
+theorem operGaugeGenerator_add (q a b : B) :
+    operGaugeGenerator D q (a + b) = operGaugeGenerator D q a + operGaugeGenerator D q b := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp <;> ring
+
+@[simp]
+theorem operGaugeGenerator_neg (q a : B) :
+    operGaugeGenerator D q (-a) = -operGaugeGenerator D q a := by
+  rw [eq_neg_iff_add_eq_zero, ← operGaugeGenerator_add, neg_add_cancel, operGaugeGenerator_zero]
+
 /-- **The Hamiltonian operator**: `∇x_a = D x_a + [A_q, x_a]` has only the upper right entry
 `P_q(a) = 2 q a' + q' a - (1/2) a'''`. -/
 theorem matrixAdConnection_operMatrix_operGaugeGenerator (q a : B) :

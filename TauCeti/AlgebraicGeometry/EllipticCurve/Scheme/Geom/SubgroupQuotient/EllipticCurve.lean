@@ -147,9 +147,8 @@ change of `E` along `f : S' ⟶ S`, then `f` pulls back the `j`-invariant of the
 subgroup to that of the quotient of `E'` by the pulled-back subgroup. -/
 theorem appTop_j_toEllipticCurveGeom :
     f.appTop Q.toEllipticCurveGeom.j = Q'.toEllipticCurveGeom.j :=
-  have hz : Q'.zero ≫ (Q.baseChangeIso hg h₀ Q').hom ≫ pullback.fst _ _ = f ≫ Q.zero := by simp
   appTop_j_of_isPullback (E := Q.toEllipticCurveGeom) (E' := Q'.toEllipticCurveGeom)
-    (Q.isPullback_baseChangeIso_hom_fst hg h₀ Q') hz
+    (Q.isPullback_baseChangeHom hg h₀ rfl Q') (Q.zero_baseChangeHom hg h₀ rfl Q')
 
 end BaseChange
 

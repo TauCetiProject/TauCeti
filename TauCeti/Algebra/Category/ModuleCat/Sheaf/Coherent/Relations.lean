@@ -105,12 +105,6 @@ theorem IsFinitelySpannedNear.of_eq_map [Fintype J] {N' : ∀ y ∈ V,
   refine (germ_sum_mul_map R.obj (homOfLE hWV) hy (q l) fun j ↦ r j i).trans ?_
   simp [Fintype.linearCombination_apply, hρ y (hWV hy)]
 
-/-- The germs of the coordinates of a standard basis vector of `R(U)ᴵ`. -/
-private theorem germ_pi_single [DecidableEq I] (hx : x ∈ U) (i k : I) :
-    germ R.obj U x hx ((Pi.single i 1 : I → R.obj.obj (op U)) k) =
-      (Pi.single i 1 : I → ↑(TopCat.Presheaf.stalk R.obj x)) k := by
-  obtain rfl | h := eq_or_ne k i <;> simp [*]
-
 /-- If `N` consists, over `V`, of the first components of a family `N'` of submodules of the stalks
 of `Rᴵ ⊕ Rᴶ` which is finitely spanned near `x`, then `N` is finitely spanned near `x`. -/
 theorem IsFinitelySpannedNear.of_eq_map_fst [Fintype I] [DecidableEq I] [Fintype J]
@@ -122,7 +116,7 @@ theorem IsFinitelySpannedNear.of_eq_map_fst [Fintype I] [DecidableEq I] [Fintype
     IsFinitelySpannedNear N x := by
   refine h'.of_eq_map hVU (Sum.elim (fun i ↦ Pi.single i 1) fun _ ↦ 0) _ ?_ h
   rintro y hy (j | _) i
-  · exact germ_pi_single hy j i
+  · exact germ_pi_single R.obj hy j i
   · exact map_zero _
 
 end FinitelySpanned
@@ -220,7 +214,8 @@ theorem IsFinitelySpannedNear.of_comp_equiv [Fintype J] (e : J ≃ I) {s : I →
     (h : IsFinitelySpannedNear (germRelations (s ∘ e)) x) :
     IsFinitelySpannedNear (germRelations s) x := by
   classical
-  exact h.of_eq_map le_rfl (fun j ↦ Pi.single (e j) 1) _ (fun y hy j ↦ germ_pi_single hy (e j))
+  exact h.of_eq_map le_rfl (fun j ↦ Pi.single (e j) 1) _
+    (fun y hy j ↦ germ_pi_single R.obj hy (e j))
     fun y hy ↦ Fintype.ker_linearCombination_eq_map_comp_equiv e _
 
 end Relations
