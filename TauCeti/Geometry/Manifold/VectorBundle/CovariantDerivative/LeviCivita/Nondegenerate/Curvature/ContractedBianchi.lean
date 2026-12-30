@@ -48,7 +48,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   `IsMetricCompatible.eq_of_ricciTensor_eq_smul`: constancy of the Einstein factor, at a point and
   on a preconnected manifold.
 * `IsMetricCompatible.isVacuumEinstein_of_ricciTensor_eq_smul`: `Ric = a g` implies the vacuum
-  Einstein equations with a cosmological constant, on a preconnected manifold of dimension `d ≠ 2`.
+  Einstein equations with a cosmological constant, on a preconnected manifold.
 
 ## References
 
@@ -256,16 +256,20 @@ theorem IsMetricCompatible.eq_of_ricciTensor_eq_smul [PreconnectedSpace M]
     (fun z ↦ (h z).mfderiv) x y
 
 /-- Let a torsion-free connection compatible with a nondegenerate metric `g`, on a preconnected
-manifold of dimension `d ≠ 2`, have Ricci tensor `Ric = a g` for a function `a`. Then it satisfies
-the vacuum Einstein equations with cosmological constant `(d - 2) a(x₀) / 2`, for every point
-`x₀`. -/
+manifold of dimension `d`, have Ricci tensor `Ric = a g` for a function `a`. Then it satisfies the
+vacuum Einstein equations with cosmological constant `(d - 2) a(x₀) / 2`, for every point `x₀`. In
+dimension two this constant is `0`, although `a` need not be constant. -/
 theorem IsMetricCompatible.isVacuumEinstein_of_ricciTensor_eq_smul [PreconnectedSpace M]
     (hcov : g.IsMetricCompatible cov) (hk : 2 ≤ k) (ht : cov.torsion = 0)
-    (hd : finrank ℝ E ≠ 2) (ha : ∀ y, cov.ricciTensor y = a y • (g y).toBilinForm) (x₀ : M) :
+    (ha : ∀ y, cov.ricciTensor y = a y • (g y).toBilinForm) (x₀ : M) :
     g.IsVacuumEinstein cov ((finrank ℝ E - 2) * a x₀ / 2) := by
-  have hd' : (finrank ℝ E : ℝ) - 2 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hd)
-  refine (g.isVacuumEinstein_iff_ricciTensor_eq_smul cov hd _).2 fun x ↦ ?_
-  rw [ha x, hcov.eq_of_ricciTensor_eq_smul hk ht hd ha x x₀, mul_div_cancel₀ _ two_ne_zero,
-    mul_div_cancel_left₀ _ hd']
+  refine (g.isVacuumEinstein_def cov _).2 fun x ↦ ?_
+  have h : ((finrank ℝ E : ℝ) - 2) * a x₀ = (finrank ℝ E - 2) * a x := by
+    by_cases hd : finrank ℝ E = 2
+    · simp [hd]
+    · rw [hcov.eq_of_ricciTensor_eq_smul hk ht hd ha x₀ x]
+  ext u v
+  simp [h, ha x, g.scalarCurvature_eq_of_ricciTensor_eq_smul cov (ha x)]
+  ring
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
