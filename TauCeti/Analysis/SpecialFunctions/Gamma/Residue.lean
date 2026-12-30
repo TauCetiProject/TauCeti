@@ -39,6 +39,10 @@ Equivalently `(z + n) ψ(z) → -1` as `z → -n`.
   `-n`, is analytic at `-n`.
 * `Complex.tendsto_sub_mul_Gamma_sub_two_mul`: `(t - (A + n) / 2) Γ(A - 2t) → (-1)^(n+1) / (2 n!)`
   as `t → (A + n) / 2`.
+* `Complex.tendsto_Gamma_mul_of_hasDerivAt`: if `h (-n) = 0`, then `Γ(b) h(b)` tends to
+  `(-1)^n h'(-n) / n!` as `b → -n`.
+* `Complex.eq_of_eq_Gamma_mul`: this is the value at `-n` of a function `F` that is continuous there
+  and equal to `Γ h` off the poles of `Γ`.
 * `Complex.meromorphicOrderAt_digamma_neg_nat`: `ψ` has a simple pole at `-n`.
 * `Complex.residue_digamma_neg_nat`, `Complex.tendsto_add_natCast_mul_digamma`: the residue of `ψ`
   at `-n` is `-1`, that is, `(z + n) ψ(z) → -1` as `z → -n`.
@@ -68,6 +72,47 @@ theorem residue_Gamma_neg_nat (n : ℕ) :
     TauCeti.Contour.residue Gamma (-(n : ℂ)) = (-1) ^ n / (n.factorial : ℂ) :=
   TauCeti.Contour.residue_eq_of_tendsto_sub_mul (Meromorphic.Gamma _)
     (by simpa only [sub_neg_eq_add] using tendsto_add_natCast_mul_Gamma n)
+
+/-- At a zero `-n` of `h`, `Γ(b) h(b) → (-1)ⁿ h′(-n) / n!` as `b → -n`. -/
+theorem tendsto_Gamma_mul_of_hasDerivAt {n : ℕ} {h : ℂ → ℂ} {h' : ℂ}
+    (hd : HasDerivAt h h' (-n)) (h0 : h (-n) = 0) :
+    Tendsto (fun b ↦ Gamma b * h b) (𝓝[≠] (-n)) (𝓝 ((-1) ^ n / n.factorial * h')) := by
+  refine ((tendsto_add_natCast_mul_Gamma n).mul hd.tendsto_slope).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with b hb
+  have hb' : b + n ≠ 0 := fun h ↦ hb (eq_neg_of_add_eq_zero_left h)
+  rw [slope_def_field, h0, sub_zero, sub_neg_eq_add]
+  field_simp
+
+/-- If `F` is continuous at `-n` and `F b = Γ(b) h(b)` off the poles of `Γ`, then
+`F (-n) = (-1)ⁿ h′(-n) / n!`. -/
+theorem eq_of_eq_Gamma_mul {n : ℕ} {F h : ℂ → ℂ} {h' : ℂ} (hF : ContinuousAt F (-n))
+    (hFh : ∀ b : ℂ, (∀ m : ℕ, b ≠ -m) → F b = Gamma b * h b) (hd : HasDerivAt h h' (-n)) :
+    F (-n) = (-1) ^ n / n.factorial * h' := by
+  have hF' := hF.tendsto.mono_left (nhdsWithin_le_nhds (s := {-(n : ℂ)}ᶜ))
+  have hev : ∀ᶠ b in 𝓝[≠] (-(n : ℂ)), F b = Gamma b * h b := by
+    have hball : ∀ᶠ b in 𝓝[≠] (-(n : ℂ)), dist b (-(n : ℂ)) < 1 :=
+      nhdsWithin_le_nhds (Metric.ball_mem_nhds _ one_pos)
+    filter_upwards [self_mem_nhdsWithin, hball] with b hb hb1
+    refine hFh b fun m hm ↦ hb ?_
+    subst hm
+    rw [dist_neg_neg] at hb1
+    by_contra hne
+    have hdist : dist (m : ℂ) n = dist m n := by
+      rw [Complex.dist_eq, ← ofReal_natCast m, ← ofReal_natCast n, ← ofReal_sub, Complex.norm_real,
+        Real.norm_eq_abs, ← Nat.dist_eq]
+    exact (hdist ▸ hb1).not_ge (Nat.pairwise_one_le_dist fun h ↦ hne (by rw [h]; rfl))
+  -- `h` vanishes at `-n`, since `(b + n) Γ(b) h(b) = (b + n) F(b) → 0`
+  have h0 : h (-n) = 0 := by
+    have h₁ := (tendsto_add_natCast_mul_Gamma n).mul
+      (hd.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := {-(n : ℂ)}ᶜ)))
+    have h₂ : Tendsto (fun b : ℂ ↦ b + n) (𝓝[≠] (-(n : ℂ))) (𝓝 0) := by
+      simpa using ((continuous_add_const (n : ℂ)).tendsto (-(n : ℂ))).mono_left nhdsWithin_le_nhds
+    have h₃ := tendsto_nhds_unique (h₁.congr' (hev.mono fun b hb ↦ by rw [hb, mul_assoc]))
+      (h₂.mul hF')
+    rw [zero_mul, mul_eq_zero] at h₃
+    exact h₃.resolve_left (div_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero))
+      (Nat.cast_ne_zero.2 n.factorial_ne_zero))
+  exact tendsto_nhds_unique (hF'.congr' hev) (tendsto_Gamma_mul_of_hasDerivAt hd h0)
 
 /-- Multiplying `Complex.Gamma` by a function `w` analytic at `-n` scales the residue at `-n` by
 `w (-n)`. -/
