@@ -37,7 +37,9 @@ disjoint union of the topological simplices of its simplices
 nondegenerate simplices (`SSet.compactSpace_toTop_of_finite`).
 
 The image of a realized map only depends on the range of the map, also after applying a functor
-preserving epimorphisms (`CategoryTheory.Functor.range_map_range_ι`).
+preserving epimorphisms (`CategoryTheory.Functor.range_map_range_ι`). Realization is compatible with
+preimages: a pullback square of simplicial sets gives the preimage of the image of a realized map
+(`SSet.range_toTop_map_of_isPullback`).
 
 ## References
 
@@ -377,6 +379,27 @@ lemma exists_toTopObjMk_weights_ne_zero {X : SSet.{u}} (p : |X|) :
   exact ⟨c.dim, c.simplex.val, c.point.val.down, c.simplex.property,
     fun j ↦ (SimplexCategory.mem_toTopInterior_iff.1 c.point.property j).ne',
     toTopCellEquiv_symm_apply c⟩
+
+/-- Geometric realization is compatible with preimages: if `P` is the pullback of `q : X ⟶ Y` along
+`i : K ⟶ Y`, then the image of `|P|` in `|X|` is the preimage under `|q|` of the image of `|K|` in
+`|Y|`. -/
+theorem range_toTop_map_of_isPullback {P X Y K : SSet.{u}} {a : P ⟶ X} {c : P ⟶ K} {q : X ⟶ Y}
+    {i : K ⟶ Y} (sq : IsPullback a c q i) :
+    Set.range (toTop.map a) = toTop.map q ⁻¹' Set.range (toTop.map i) := by
+  ext y
+  refine ⟨?_, fun ⟨z, hz⟩ ↦ ?_⟩
+  · rintro ⟨z, rfl⟩
+    exact ⟨toTop.map c z, by simp only [← ConcreteCategory.comp_apply, ← Functor.map_comp, sq.w]⟩
+  · obtain ⟨n, x, w, -, hw, rfl⟩ := exists_toTopObjMk_weights_ne_zero y
+    obtain ⟨m, x', w', -, hw', rfl⟩ := exists_toTopObjMk_weights_ne_zero z
+    rw [toTop_map_toTopObjMk, toTop_map_toTopObjMk] at hz
+    obtain ⟨k, x₀, π', π, _, -, hx', hx, -⟩ := exists_map_eq_of_toTopObjMk_eq hw' hw hz
+    have := isSplitEpi_of_epi π'
+    have h : q.app _ x = i.app _ (K.map (π ≫ section_ π').op x') := by
+      rw [NatTrans.naturality_apply, ← hx', ← hx, ← ConcreteCategory.comp_apply,
+        ← Functor.map_comp, ← op_comp, Category.assoc, IsSplitEpi.id, Category.comp_id]
+    obtain ⟨p, hp, -⟩ := Types.exists_of_isPullback (sq.map ((evaluation _ _).obj _)) _ _ h
+    exact ⟨toTopObjMk p w, by rw [toTop_map_toTopObjMk]; exact congrArg (toTopObjMk · w) hp⟩
 
 end Cells
 

@@ -15,7 +15,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 The product of sections of tensor powers of a line bundle
 (`AlgebraicGeometry.Scheme.Modules.mulTensorPowSections`) vanishes nowhere exactly where both
 factors vanish nowhere, and on a reduced irreducible scheme a product of nonzero sections is
-nonzero.
+nonzero. Likewise, sections of line bundles of classes `aⁿ` and `bᵐ` have a product in a line bundle
+of class `(a * b) ^ (n * m)`
+(`InvertibleSheaf.exists_nonvanishingLocus_eq_inf_of_mk_eq_pow`).
 
 Let `f : X ⟶ Y` be a morphism of schemes over `Spec R`, and let `e : f^* L ≅ M` identify the
 pullback of a line bundle `L` on `Y` with a line bundle `M` on `X`. A global section of `L^{⊗m}`
@@ -36,6 +38,9 @@ a morphism with invertible cotangent map, and their restriction to a smooth fibe
   locus of a product is the intersection of those of the factors.
 * `AlgebraicGeometry.Scheme.Modules.mulTensorPowSections_ne_zero`: a product of nonzero sections
   on a reduced irreducible scheme is nonzero.
+* `InvertibleSheaf.exists_nonvanishingLocus_eq_inf_of_mk_eq_pow`: sections of line bundles of
+  classes `aⁿ` and `bᵐ`, with `n, m > 0`, give a section of a line bundle of class
+  `(a * b) ^ (n * m)` whose nonvanishing locus is the intersection of theirs.
 * `TauCeti.AlgebraicGeometry.pullbackTensorPowSectionsOfIso`: pullback of sections of tensor
   powers along an identification `f^* L ≅ M` of line bundles.
 * `TauCeti.AlgebraicGeometry.nonvanishingLocus_pullbackTensorPowSectionsOfIso`: its nonvanishing
@@ -49,6 +54,8 @@ a morphism with invertible cotangent map, and their restriction to a smooth fibe
 * `AlgebraicGeometry.Scheme.Modules.smulTensorPowSectionEquiv`: a section `e` of `M` over
   an open `U` which vanishes nowhere on `U` identifies the sections of `M^{⊗n}` over `U` with the
   functions on `U`, through `r ↦ r • eⁿ`.
+* `InvertibleSheaf.mapTensorPowIso_succ_hom_hom_app_pullbackSections_tmulRight`: the comparison
+  `g^* (L^{⊗(n + 1)}) ≅ (g^* L)^{⊗(n + 1)}` on the pullback of a product of sections.
 -/
 
 public section
@@ -204,3 +211,54 @@ theorem pullbackTensorPowSectionsOfIso_comp (f : X ⟶ Y) (g : Y ⟶ Z)
 end
 
 end TauCeti.AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+open MonoidalCategory
+
+/-- **Products of sections of powers of two classes.** Sections `s` and `t` of line bundles of
+classes `aⁿ` and `bᵐ`, with `n, m > 0`, give a section of a line bundle of class `(a * b) ^ (n * m)`
+which vanishes nowhere exactly where both `s` and `t` vanish nowhere: the product of `sᵐ` and
+`tⁿ`. -/
+theorem exists_nonvanishingLocus_eq_inf_of_mk_eq_pow {X : Scheme.{u}} {a b : LineBundleClass X}
+    {n m : ℕ} (hn : 0 < n) (hm : 0 < m) {L M : InvertibleSheaf X}
+    (hL : LineBundleClass.mk L = a ^ n) (hM : LineBundleClass.mk M = b ^ m) {U : X.Opens}
+    (s : Γ(L.obj, U)) (t : Γ(M.obj, U)) :
+    ∃ (K : InvertibleSheaf X) (_ : LineBundleClass.mk K = (a * b) ^ (n * m)) (u : Γ(K.obj, U)),
+      K.obj.nonvanishingLocus u = L.obj.nonvanishingLocus s ⊓ M.obj.nonvanishingLocus t := by
+  obtain ⟨L', hL'⟩ := LineBundleClass.mk_surjective (LineBundleClass.mk L ^ m)
+  obtain ⟨s', hs'⟩ := exists_nonvanishingLocus_eq_of_mk_eq_pow hm hL' s
+  obtain ⟨M', hM'⟩ := LineBundleClass.mk_surjective (LineBundleClass.mk M ^ n)
+  obtain ⟨t', ht'⟩ := exists_nonvanishingLocus_eq_of_mk_eq_pow hn hM' t
+  refine ⟨L' ⊗ M', ?_, Scheme.Modules.tmulRight L'.obj t' s',
+    (Scheme.Modules.nonvanishingLocus_tmulRight s' t').trans (by rw [hs', ht'])⟩
+  rw [LineBundleClass.mk_tensorObj, hL', hM', hL, hM, ← pow_mul, ← pow_mul, mul_comm m n, mul_pow]
+
+/-- **Pullback of a product of sections of tensor powers.** For `g : T ⟶ S` and a line bundle `L`
+on `S`, the comparison `g^* (L^{⊗(n + 1)}) ≅ (g^* L)^{⊗(n + 1)}` sends the pullback of the product
+`e ⊗ x` of sections of `L` and `L^{⊗ n}`, a section of `L ⊗ L^{⊗ n} = L^{⊗(n + 1)}`, to the product
+`g^* e ⊗ y`, where `y` is the comparison `g^* (L^{⊗ n}) ≅ (g^* L)^{⊗ n}` applied to `g^* x`. -/
+theorem mapTensorPowIso_succ_hom_hom_app_pullbackSections_tmulRight {S T : Scheme.{u}}
+    (g : T ⟶ S) (L : InvertibleSheaf S) (n : ℕ) (U : S.Opens) (e : Γ(L.obj, U))
+    (x : Γ((TauCeti.tensorPow L n).obj, U)) :
+    ((pullback g).mapTensorPowIso L (n + 1)).hom.hom.app (g ⁻¹ᵁ U)
+        (g.pullbackSections _ U (Scheme.Modules.tmulRight L.obj x e)) =
+      Scheme.Modules.tmulRight ((Scheme.Modules.pullback g).obj L.obj)
+        (((pullback g).mapTensorPowIso L n).hom.hom.app (g ⁻¹ᵁ U) (g.pullbackSections _ U x))
+        (g.pullbackSections _ U e) := by
+  rw [Functor.mapTensorPowIso_succ_hom]
+  have h := g.δ_app_pullbackSectionsLE_tmulRight L.obj (TauCeti.tensorPow L n).obj (g ⁻¹ᵁ U)
+    le_rfl x e
+  rw [Scheme.Hom.pullbackSectionsLE_self, Scheme.Hom.pullbackSectionsLE_self,
+    Scheme.Hom.pullbackSectionsLE_self] at h
+  have hδ : (Functor.OplaxMonoidal.δ (pullback g) L (TauCeti.tensorPow L n)).hom.app (g ⁻¹ᵁ U)
+        (g.pullbackSections _ U (Scheme.Modules.tmulRight L.obj x e)) =
+      Scheme.Modules.tmulRight ((Scheme.Modules.pullback g).obj L.obj)
+        (g.pullbackSections _ U x) (g.pullbackSections _ U e) := by
+    rw [pullback_δ_hom, TauCeti.eqToHom_tensorHom_eqToHom]
+    exact h
+  exact (congrArg (fun y ↦ (((pullback g).obj L).obj ◁
+    ((pullback g).mapTensorPowIso L n).hom.hom).app (g ⁻¹ᵁ U) y) hδ).trans
+      (Scheme.Modules.whiskerLeft_app_tmulRight _ _ _ _)
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf

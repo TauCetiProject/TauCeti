@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Cech
-public import TauCeti.AlgebraicTopology.CechNerve
+public import TauCeti.AlgebraicTopology.CechNerve.Basic
 public import TauCeti.AlgebraicTopology.CosimplicialObject.Homotopy
 public import TauCeti.CategoryTheory.Limits.FormalCoproducts.Cech
 public import TauCeti.CategoryTheory.Sites.IsSheafFor

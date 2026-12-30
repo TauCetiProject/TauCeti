@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism

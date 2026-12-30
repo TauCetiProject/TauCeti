@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.LinearAlgebra.Charpoly.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Along
+public import TauCeti.RepresentationTheory.BaseChange.Along
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 public import TauCeti.RepresentationTheory.Continuous.Reduction
 public import TauCeti.Topology.Algebra.Ring.Frobenius
@@ -138,6 +139,15 @@ def baseChangeAlong (f : A →+* B) (hf : Continuous f) (ρ : ContinuousRep Γ A
   exact ρ.baseChange B
 
 variable (f : A →+* B) (hf : Continuous f) (ρ : ContinuousRep Γ A M)
+
+/-- The underlying representation of the extension of scalars along `f` is
+`Representation.baseChangeAlong` of the underlying representation. -/
+@[simp]
+theorem toRepresentation_baseChangeAlong :
+    (ρ.baseChangeAlong f hf).toRepresentation = ρ.toRepresentation.baseChangeAlong f := by
+  along_instances f hf A B M
+  rw [Representation.baseChangeAlong_def]
+  exact ρ.toRepresentation_baseChange B
 
 /-- The operators of the extension of scalars along `f` are the base changes of the operators
 of `ρ`. -/
@@ -322,22 +332,19 @@ variable {Γ A B M : Type*} [Monoid Γ] [TopologicalSpace Γ] [CommSemiring A] [
 
 /-- **Extension of scalars along `algebraMap A B` is `ContinuousRep.baseChange`**: an
 isomorphism `B ⊗[A] M ≅ B ⊗[A, algebraMap A B] M` that is the identity on pure tensors, by
-`TensorAlong.algebraMapEquiv`. -/
+`Representation.baseChangeEquivBaseChangeAlongAlgebraMap`. -/
 def baseChangeIsoBaseChangeAlongAlgebraMap :
     Iso (ρ.baseChange B) (ρ.baseChangeAlong (algebraMap A B) (continuous_algebraMap A B)) :=
-  .ofEquiv (.mk (TensorAlong.algebraMapEquiv A B M) fun g => LinearMap.ext fun x => by
-    induction x using TensorProduct.inductionOn with
-    | tmul b m =>
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toRepresentation,
-        baseChange_apply, LinearMap.baseChange_tmul, TensorAlong.algebraMapEquiv_tmul,
-        baseChangeAlong_apply_tmul]
-    | add x y hx hy => rw [map_add, map_add, hx, hy])
+  .ofEquiv (.mk ρ.toRepresentation.baseChangeEquivBaseChangeAlongAlgebraMap.toLinearEquiv
+    fun g => by
+      rw [toRepresentation_baseChange, toRepresentation_baseChangeAlong]
+      exact ρ.toRepresentation.baseChangeEquivBaseChangeAlongAlgebraMap.isIntertwining' g)
 
 @[simp]
 theorem baseChangeIsoBaseChangeAlongAlgebraMap_tmul (b : B) (m : M) :
     ρ.baseChangeIsoBaseChangeAlongAlgebraMap (b ⊗ₜ[A] m) = TensorAlong.tmul b m := by
   rw [baseChangeIsoBaseChangeAlongAlgebraMap, Iso.ofEquiv_apply]
-  exact TensorAlong.algebraMapEquiv_tmul b m
+  exact ρ.toRepresentation.baseChangeEquivBaseChangeAlongAlgebraMap_tmul b m
 
 @[simp]
 theorem baseChangeIsoBaseChangeAlongAlgebraMap_symm_tmul (b : B) (m : M) :

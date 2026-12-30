@@ -42,9 +42,9 @@ factors of a symbol by their ramification index identifies the symbols with thes
 families of partitions of the `m e`, that is, with the conjugacy classes of
 `∏_{e ∈ S} Sym(m e)`. Under this identification `#Aut(σ)` is the order of the centralizer,
 `∏_e z_{μ_e}`, so the sum factors into the normalisations `∑_μ 1 / z_μ = 1`
-(`TauCeti.sum_inv_zPart`). For a ramification partition `π` the indices are `1, …, k + 1`, the
-index `t + 1` carrying the parts of `π` equal to `t` and the index `1` the remaining degree
-`n - k - #π`.
+(`IsUnit.sum_inverse_zPart` over `ℝ≥0`). For a ramification partition `π` the indices are
+`1, …, k + 1`, the index `t + 1` carrying the parts of `π` equal to `t` and the index `1` the
+remaining degree `n - k - #π`.
 
 The sums are taken in `ℝ≥0∞`, the convention of the mass formulas, although only finitely many
 symbols occur.
@@ -419,7 +419,9 @@ theorem tsum_one_div_splittingSymbolAut_eq_one (S : Finset ℕ) (m : ℕ → ℕ
       ENNReal.coe_inv hne, one_div, Nat.cast_prod, ENNReal.ofNNReal_finsetProd]
     simp
   have hprod : ∏ e : S, ∑ μ : (m e).Partition, ((zPart μ : ℝ≥0))⁻¹ = 1 := by
-    simp [sum_inv_zPart]
+    refine Finset.prod_eq_one fun e _ => ?_
+    have hu : IsUnit ((m e)! : ℝ≥0) := (Nat.cast_ne_zero.mpr (m e).factorial_ne_zero).isUnit
+    simpa only [Ring.inverse_eq_inv] using hu.sum_inverse_zPart
   rw [Fintype.prod_sum] at hprod
   simp_rw [key]
   rw [← ENNReal.ofNNReal_finsetSum, hprod, ENNReal.coe_one]

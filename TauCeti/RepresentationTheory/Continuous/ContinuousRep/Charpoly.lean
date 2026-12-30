@@ -164,6 +164,7 @@ theorem charpoly_baseChange_apply (ρ : ContinuousRep Γ A M) (g : Γ) :
 
 /-- **The determinant of a base change.** The element `g` acts on `ρ.baseChange B` with
 determinant the image in `B` of that of `ρ g`. -/
+@[simp↓]
 theorem linearMap_det_baseChange_apply (ρ : ContinuousRep Γ A M) (g : Γ) :
     LinearMap.det (ρ.baseChange B g) = algebraMap A B (LinearMap.det (ρ g)) := by
   rw [baseChange_apply, LinearMap.det_baseChange]

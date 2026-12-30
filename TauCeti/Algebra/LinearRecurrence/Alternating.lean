@@ -21,24 +21,31 @@ sequence with initial values `x₀`, `x₁` satisfying
 
 `d (n + 2) = (if Even n then b else c) * d (n + 1) - d n`,
 
-which alternates the multipliers `b` and `c`. Over `ℤ`, along alternating mutations in two
-directions of a cluster seed whose exchange matrix has entries `b` and `-c` (up to sign), the two
-coordinates of the denominator vectors follow this recurrence. Stepping by four gives the
-constant-coefficient recurrence `d (n + 4) = (b * c - 2) * d (n + 2) - d n`, so for integers with
-`4 ≤ b * c` the results of `TauCeti.Algebra.LinearRecurrence.Monotone` apply to the even and odd
-subsequences.
+which alternates the multipliers `b` and `c`. Let `b` and `c` be positive integers, and mutate a
+cluster seed alternately in two directions `i, j, i, …`, where its exchange matrix `B` has
+`|B j i| = b` and `|B i j| = c`. If `4 ≤ b * c`, the two coordinates of the denominator vectors of
+the new variables, the `i`-coordinate first and the `j`-coordinate second, follow this recurrence,
+starting from `(1, c)` and from `(0, 1)`. For `b * c ≤ 3` they do not: the cluster variables
+obtained by these alternating mutations then repeat periodically. For instance, when `b = c = 1`
+the fifth new variable is an initial variable, with denominator vector `(0, -1)`, whereas the
+recurrence gives `(-1, -1)`. Stepping by four gives the constant-coefficient recurrence
+`d (n + 4) = (b * c - 2) * d (n + 2) - d n`, so for integers with `4 ≤ b * c` the results of
+`TauCeti.Algebra.LinearRecurrence.Monotone` apply to the even and odd subsequences.
 
 ## Main results
 
 * `TauCeti.rankTwoDenom_add_four`: the four-step constant-coefficient recurrence.
 * `TauCeti.eq_rankTwoDenom`: every solution of the alternating recurrence is `rankTwoDenom`.
-* `TauCeti.rankTwoDenom_first_pos` and `TauCeti.rankTwoDenom_second_nonneg`: positivity of the
-  integer solutions starting from `(1, c)` and from `(0, 1)` when `4 ≤ b * c`.
+* `TauCeti.rankTwoDenom_first_pos` and `TauCeti.rankTwoDenom_second_nonneg`: the integer
+  solution starting from `(1, c)` is positive when `1 ≤ c` and `4 ≤ b * c`, and the one starting
+  from `(0, 1)` is nonnegative when `1 ≤ b` and `4 ≤ b * c`.
 * `TauCeti.strictMono_rankTwoDenom_second_odd`: the odd terms of the integer solution starting
   from `(0, 1)` are strictly increasing when `4 ≤ b * c`.
 
 ## References
 
+* S. Fomin and A. Zelevinsky, *Cluster algebras I: Foundations*, Journal of the American
+  Mathematical Society 15 (2002), Theorem 6.1, for the periodicity when `b * c ≤ 3`.
 * S. Fomin and A. Zelevinsky, *Cluster algebras II: Finite type classification*,
   Inventiones Mathematicae 154 (2003), §5.
 -/
@@ -52,8 +59,10 @@ section CommRing
 variable {R : Type*} [CommRing R]
 
 /-- The recurrence `d_{n+2} = (if Even n then b else c) * d_{n+1} - d_n` with initial values `x₀`
-and `x₁`. Over `ℤ` it governs the denominator vectors along alternating mutations in two
-directions. -/
+and `x₁`. Let `b` and `c` be positive integers with `4 ≤ b * c`, and mutate a cluster seed
+alternately in two directions `i, j, i, …`, where its exchange matrix `B` has `|B j i| = b` and
+`|B i j| = c`. Then the `i`- and `j`-coordinates of the denominator vectors of the new variables are
+the solutions of this recurrence starting from `(1, c)` and from `(0, 1)`. -/
 def rankTwoDenom (b c x₀ x₁ : R) : ℕ → R
   | 0 => x₀
   | 1 => x₁
@@ -99,7 +108,7 @@ theorem eq_rankTwoDenom {b c x₀ x₁ : R} {f : ℕ → R} (h0 : f 0 = x₀) (h
 end CommRing
 
 /-- For integers with `1 ≤ c` and `4 ≤ b * c`, the first coordinate of the rank-two denominator
-recurrence stays strictly positive. -/
+recurrence, the solution starting from `(1, c)`, stays strictly positive. -/
 theorem rankTwoDenom_first_pos {b c : ℤ} (hc : 1 ≤ c) (hbc : 4 ≤ b * c) (n : ℕ) :
     0 < rankTwoDenom b c 1 c n := by
   have _hb : 1 ≤ b := by nlinarith
@@ -120,8 +129,8 @@ theorem rankTwoDenom_first_pos {b c : ℤ} (hc : 1 ≤ c) (hbc : 4 ≤ b * c) (n
   · exact (show (0 : ℤ) < c by omega).trans_le
       ((monotone_nat_of_le_succ fun m ↦ (hodd m).2) (Nat.zero_le m))
 
-/-- For integers with `4 ≤ b * c`, the odd subsequence of the second denominator coordinate is
-strictly increasing. -/
+/-- For integers with `4 ≤ b * c`, the odd subsequence of the second denominator coordinate, the
+solution starting from `(0, 1)`, is strictly increasing. -/
 theorem strictMono_rankTwoDenom_second_odd {b c : ℤ} (hbc : 4 ≤ b * c) :
     StrictMono fun m ↦ rankTwoDenom b c 0 1 (2 * m + 1) := by
   have h3 : rankTwoDenom b c 0 1 3 = c * b - 1 := by
@@ -134,7 +143,7 @@ theorem strictMono_rankTwoDenom_second_odd {b c : ℤ} (hbc : 4 ≤ b * c) :
   exact strictMono_nat_of_lt_succ fun m ↦ (hstep m).2
 
 /-- For integers with `1 ≤ b` and `4 ≤ b * c`, the second coordinate of the rank-two denominator
-recurrence stays nonnegative. -/
+recurrence, the solution starting from `(0, 1)`, stays nonnegative. -/
 theorem rankTwoDenom_second_nonneg {b c : ℤ} (hb : 1 ≤ b) (hbc : 4 ≤ b * c)
     (n : ℕ) : 0 ≤ rankTwoDenom b c 0 1 n := by
   have h2 : rankTwoDenom b c 0 1 2 = b := by

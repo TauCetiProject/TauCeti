@@ -58,6 +58,8 @@ homogeneous elements of a supercommutative algebra changes when its factors are 
 * `Equiv.Perm.reindexKoszulSign_update_add_one_mul`: raising the degree of one factor by one
   changes the reindexing sign by the signs of the factors it is moved past; this is what makes
   the signed permutation of tensor factors commute with the Koszul-signed tensor differential.
+* `Equiv.Perm.reindexKoszulSign_const`: for factors of the same degree `s`, the reindexing sign of
+  `σ` is `sign σ ^ s`.
 * `Equiv.Perm.reindexKoszulSign_eq_koszulSign`: on `Fin n`, the reindexing sign is the Koszul sign
   of the letters relabelled along `σ`. The product form, the cocycle law, the triviality on even
   letters and the independence of the degree ring are proved for the reindexing sign and carried
@@ -259,6 +261,40 @@ theorem koszulSign_eq_sign (σ : Perm (Fin n)) {d : Fin n → ι}
     (hd : ∀ i, (-1 : ℤˣ) ^ d i = -1) : σ.koszulSign d = sign σ := by
   rw [koszulSign_def, TauCeti.sign_eq_neg_one_pow_card_inversion, ← prod_const]
   exact prod_congr rfl fun p _ => by rw [uzpow_mul, hd, hd]
+
+section Reindex
+
+variable {α β : Type*} [LinearOrder α] [Fintype α] [LinearOrder β] [Fintype β]
+
+/-- The reindexing sign only depends on the order of the slots. -/
+theorem reindexKoszulSign_permCongr (e : α ≃o β) (σ : Perm α) (d : β → ι) :
+    (e.toEquiv.permCongr σ).reindexKoszulSign d = σ.reindexKoszulSign (d ∘ e) := by
+  simp only [reindexKoszulSign_eq_prod_prod]
+  exact (Fintype.prod_equiv e.toEquiv _ _ fun i ↦
+    Fintype.prod_equiv e.toEquiv _ _ fun j ↦ by simp).symm
+
+/-- When every factor is odd, the reindexing sign of `σ` is its sign. -/
+theorem reindexKoszulSign_eq_sign (σ : Perm α) {d : α → ι}
+    (hd : ∀ i, (-1 : ℤˣ) ^ d i = -1) : σ.reindexKoszulSign d = sign σ := by
+  let e : Fin (Fintype.card α) ≃o α := Fintype.orderIsoFinOfCardEq α rfl
+  obtain ⟨τ, rfl⟩ := e.toEquiv.permCongr.surjective σ
+  rw [reindexKoszulSign_permCongr, reindexKoszulSign_eq_koszulSign, sign_permCongr]
+  exact koszulSign_eq_sign τ fun i ↦ hd _
+
+/-- When all factors have the same degree `s`, the reindexing sign of `σ` is `sign σ ^ s`: the
+sign of `σ` for odd `s`, and trivial for even `s`. -/
+@[simp]
+theorem reindexKoszulSign_const (σ : Perm α) (s : ι) :
+    σ.reindexKoszulSign (fun _ ↦ s) = sign σ ^ s := by
+  rcases Int.units_eq_one_or ((-1 : ℤˣ) ^ s) with hs | hs
+  · rw [σ.reindexKoszulSign_eq_one fun _ ↦ hs]
+    rcases Int.units_eq_one_or (sign σ) with h | h <;> rw [h]
+    exacts [(one_uzpow s).symm, hs.symm]
+  · rw [σ.reindexKoszulSign_eq_sign fun _ ↦ hs]
+    rcases Int.units_eq_one_or (sign σ) with h | h <;> rw [h]
+    exacts [(one_uzpow s).symm, hs.symm]
+
+end Reindex
 
 /-- When every letter is even, the Koszul sign is trivial. -/
 theorem koszulSign_eq_one (σ : Perm (Fin n)) {d : Fin n → ι}

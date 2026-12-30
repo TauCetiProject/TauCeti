@@ -139,6 +139,19 @@ theorem mem_baseSet_iff {i y : M} :
       y ∈ (trivializationAt F V i).baseSet ∧ y ∈ (chartAt H i).source :=
   (Iff.rfl)
 
+variable {F V} in
+/-- A point `y` lies in the first-jet chart domain at `i` of a pullback `f*V` when the preferred
+trivialization of `V` at `f i` is defined at `f y` and the preferred chart at `i` is defined at
+`y`. -/
+theorem mem_baseSet_pullback_iff {H' : Type*} [TopologicalSpace H'] {N : Type*}
+    [TopologicalSpace N] [ChartedSpace H' N] [∀ y, Nonempty (V y)] {K : Type*} [FunLike K N M]
+    [ContinuousMapClass K N M] {f : K} {i y : N} :
+    y ∈ baseSet (H := H') F ((f : N → M) *ᵖ V) i ↔
+      f y ∈ (trivializationAt F V (f i)).baseSet ∧ y ∈ (chartAt H' i).source := by
+  rw [mem_baseSet_iff]
+  simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
+    Trivialization.pullback_baseSet, mem_preimage]
+
 /-- The first-jet chart domains are open. -/
 theorem isOpen_baseSet (i : M) : IsOpen (baseSet (H := H) F V i) :=
   (trivializationAt F V i).open_baseSet.inter (chartAt H i).open_source
@@ -627,6 +640,22 @@ value of the section. -/
 theorem localRep_extChartAt (s : ∀ x, V x) {i y : M} (hy : y ∈ (chartAt H i).source) :
     localRep I F s i (extChartAt I i y) = (trivializationAt F V i ⟨y, s y⟩).2 := by
   rw [localRep_apply, (extChartAt I i).left_inv (by rwa [extChartAt_source])]
+
+variable {I F} in
+/-- Near the image of `y`, the local representative of a pulled-back section `s ∘ f` is the local
+representative of `s` after `f` written in charts. -/
+theorem localRep_pullback_eventuallyEq {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'} {N : Type*}
+    [TopologicalSpace N] [ChartedSpace H' N] [∀ y, Nonempty (V y)] {K : Type*} [FunLike K N M]
+    [ContinuousMapClass K N M] (f : K) (s : ∀ y, V y) {i y : N}
+    (hy : y ∈ (chartAt H' i).source) (hfy : f y ∈ (chartAt H (f i)).source) :
+    localRep J F (V := (f : N → M) *ᵖ V) (fun y ↦ s (f y)) i =ᶠ[𝓝 (extChartAt J i y)]
+      fun z ↦ localRep I F s (f i) (writtenInExtChartAt J I i f z) := by
+  have hy' : y ∈ (extChartAt J i).source := by rwa [extChartAt_source]
+  filter_upwards [extChartAt_preimage_mem_nhds' hy' ((map_continuous f).continuousAt
+    ((chartAt H (f i)).open_source.mem_nhds hfy))] with z hz
+  rw [localRep_pullback]
+  exact (localRep_extChartAt I F s hz).symm
 
 /-- **Transformation law for local representatives** in an arbitrary fibre bundle. Near the image
 of a point `y` of the first-jet chart domains at `i` and `j`, the local representative at `j` is the

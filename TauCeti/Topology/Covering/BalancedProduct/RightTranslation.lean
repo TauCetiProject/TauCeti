@@ -100,6 +100,9 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
 * `TauCeti.BalancedProduct.isOpen_setOf_exists_mk_toRightTranslation_mem`,
   `TauCeti.BalancedProduct.exists_mk_toRightTranslation_smul_mem_iff`: the points `z` with some
   class `[g, z]` in a set of classes form a `K`-invariant subset of `Z`, open when the set is.
+* `TauCeti.BalancedProduct.slice_of_openPartialHomeomorph`: a `G`-equivariant local homeomorphism
+  from a neighbourhood of `p` to `G ×_K Z` sending `p` to `[1, 0]` gives the slice
+  `z ↦ Ψ⁻¹ [1, z]` through `p`.
 * `TauCeti.BalancedProduct.instContinuousSMulRightTranslation`,
   `TauCeti.BalancedProduct.instProperSMulRightTranslation`: `G` acts continuously on `G ×_K Z`,
   and properly when `K` acts properly on `Z`.
@@ -724,6 +727,34 @@ theorem isOpen_setOf_exists_mk_toRightTranslation_mem
   simp only [Set.ofPred_exists]
   exact isOpen_iUnion fun g ↦ hO.preimage (continuous_mk.comp (continuous_const.prodMk
     continuous_id))
+
+/-- **An equivariant chart onto `G ×_K Z` gives a slice.** An equivariant local homeomorphism `Ψ`
+from a neighbourhood of `p` in a `G`-space `X` to `G ×_K Z`, with `Ψ p = [1, 0]`, gives the slice
+`s z = Ψ⁻¹ [1, z]` through `p`: every point near `p` is moved by `G` to `s z` with `z` near `0`. -/
+theorem slice_of_openPartialHomeomorph [ContinuousConstSMul K Z] [Zero Z] {X : Type*}
+    [TopologicalSpace X] [MulAction G X]
+    (Ψ : OpenPartialHomeomorph X (BalancedProduct K K.RightTranslation Z)) {p : X}
+    (hp : p ∈ Ψ.source) (hΨp : Ψ p = mk K (K.toRightTranslation 1) 0)
+    (hΨ : ∀ g : G, ∀ x ∈ Ψ.source, g • x ∈ Ψ.source ∧ Ψ (g • x) = g • Ψ x) :
+    ContinuousAt (fun z ↦ Ψ.symm (mk K (K.toRightTranslation 1) z)) 0 ∧
+      Ψ.symm (mk K (K.toRightTranslation 1) 0) = p ∧
+      (∀ᶠ z in 𝓝 0, mk K (K.toRightTranslation 1) z ∈ Ψ.target) ∧
+      ∀ W ∈ 𝓝 (0 : Z), ∀ᶠ y in 𝓝 p, ∃ g : G, ∃ z ∈ W,
+        g • y = Ψ.symm (mk K (K.toRightTranslation 1) z) := by
+  have hc : Continuous (mk K (K.toRightTranslation 1) : Z → _) :=
+    continuous_mk.comp (continuous_const.prodMk continuous_id)
+  have h0 : mk K (K.toRightTranslation 1) (0 : Z) ∈ Ψ.target :=
+    hΨp ▸ Ψ.map_source hp
+  refine ⟨(Ψ.continuousAt_symm h0).comp hc.continuousAt, hΨp ▸ Ψ.left_inv hp,
+    hc.continuousAt.eventually_mem (Ψ.open_target.mem_nhds h0), fun W hW ↦ ?_⟩
+  have h1 := (isOpenQuotientMap_mk_toRightTranslation (K := K)
+    (Z := Z)).isOpenMap.image_mem_nhds (x := (1, 0)) (continuous_snd.continuousAt hW)
+  rw [← hΨp] at h1
+  filter_upwards [(Ψ.continuousAt hp).eventually_mem h1, Ψ.open_source.mem_nhds hp]
+    with y ⟨⟨g, z⟩, hzW, hy⟩ hyΨ
+  have hgy : Ψ (g⁻¹ • y) = mk K (K.toRightTranslation 1) z := by
+    rw [(hΨ g⁻¹ y hyΨ).2, ← hy, smul_mk_toRightTranslation, inv_mul_cancel]
+  exact ⟨g⁻¹, z, hzW, hgy ▸ (Ψ.left_inv (hΨ g⁻¹ y hyΨ).1).symm⟩
 
 /-- **`G` acts continuously on `G ×_K Z`** when `K` acts on `Z` by homeomorphisms. -/
 instance instContinuousSMulRightTranslation [ContinuousConstSMul K Z] :

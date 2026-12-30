@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import TauCeti.Algebra.Homology.Homotopy
+import TauCeti.Algebra.Homology.Single.Homology
 
 /-!
 # Chain maps from a projective object placed in one degree
@@ -46,8 +47,7 @@ lemma exists_homologyMap_eq_of_projective (α : P ⟶ L.homology n) :
   refine ⟨mkHomFromSingle (β ≫ L.iCycles n) (by rintro k rfl; simp), ?_⟩
   have hc : cyclesMap (mkHomFromSingle (β ≫ L.iCycles n) (by rintro k rfl; simp)) n =
       (singleObjCyclesSelfIso _ n P).hom ≫ β := by
-    rw [← cancel_mono (L.iCycles n), cyclesMap_i, mkHomFromSingle_f, singleObjCyclesSelfIso_hom]
-    simp
+    exact (Iso.inv_comp_eq ..).mp (singleObjCyclesSelfIso_inv_comp_cyclesMap_mkHomFromSingle L β)
   rw [← cancel_epi (((single C _ n).obj P).homologyπ n), homologyπ_naturality, hc,
     homologyπ_singleObjHomologySelfIso_hom_assoc, Category.assoc, hβ]
 
@@ -63,8 +63,7 @@ lemma nonempty_homotopy_zero_of_homologyMap_eq_zero
     have h := homologyπ_naturality g n
     rw [hg, comp_zero] at h
     have hc : cyclesMap g n = (singleObjCyclesSelfIso _ n P).hom ≫ γ := by
-      rw [← cancel_mono (L.iCycles n), cyclesMap_i, singleObjCyclesSelfIso_hom]
-      simp [γ]
+      exact (Iso.inv_comp_eq ..).mp (singleObjCyclesSelfIso_inv_comp_cyclesMap g (n + 1) (by simp))
     rw [hc, Category.assoc] at h
     rw [← cancel_epi (singleObjCyclesSelfIso _ n P).hom, comp_zero]
     exact h.symm
