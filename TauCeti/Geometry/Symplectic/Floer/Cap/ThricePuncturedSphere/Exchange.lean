@@ -21,7 +21,7 @@ map `z ↦ u (1 - z)`, whose inputs are exchanged. This file proves that the two
 
 The exchange `z ↦ 1 - z` turns the output end by half a period, and moves its centre from `a` to
 `1 - a`. So the output orbit of the exchanged map is the output orbit `x_∞` of `u` rotated by half a
-period, and a cap of `x_∞` has to be rotated with it (`TauCeti.Floer.rotationHomotopy`). For
+period, and a cap of `x_∞` has to be rotated with it (`TauCeti.rotationHomotopy`). For
 `0 ≤ a ≤ 1` the ends centred at `a` and `1 - a` are read through the diffeomorphisms `Φ_a` and
 `Φ_(1 - a)` of `S` (`TauCeti.Floer.exchangeMap`), as for the input-exchange family of Floer data.
 
@@ -45,6 +45,10 @@ placing them side by side at `1/2`, and moving the result along the output sweep
 
 * `TauCeti.Floer.SphericalCapClass.pairOfPantsGlue_comp_const_sub_comp_exchangeMap`: the exchange
   preserves the cap class glued along a map, up to the rotation by half a period.
+* `TauCeti.Floer.OrbitCapClass.exchange_bijective`: the exchange is a bijection of cap classes. It
+  preserves their differences and commutes with recapping, end by end, with the inputs exchanged
+  (`TauCeti.Floer.OrbitCapClass.exchange_zero_vsub_exchange_zero`,
+  `TauCeti.Floer.OrbitCapClass.exchange_vadd_zero`, and likewise at the other ends).
 * `TauCeti.Floer.pairOfPantsClass_exchange`: the exchange preserves the class of a map relative to
   caps of its orbits.
 
@@ -174,7 +178,7 @@ by half a period.** Let `0 ≤ a ≤ 1`, and let `u` be a map continuous on the 
 `Φ_a = TauCeti.Floer.exchangeMap a` recentres the output end at `a`. The exchanged map
 `z ↦ u (1 - z)`, recentred at `1 - a`, has asymptotic loops `γ₁`, `γ₀` and the loop `γ'` obtained
 from `γ` by a rotation by half a period. Gluing `κ₁` and `κ₀` along it gives the cap class glued
-from `κ₀` and `κ₁` along `u ∘ Φ_a`, rotated by half a period (`TauCeti.Floer.rotationHomotopy`).
+from `κ₀` and `κ₁` along `u ∘ Φ_a`, rotated by half a period (`TauCeti.rotationHomotopy`).
 The continuity and convergence of the two maps, which follow from those of `u`, are arguments
 because the statement involves them. -/
 theorem pairOfPantsGlue_comp_const_sub_comp_exchangeMap
@@ -238,24 +242,6 @@ theorem pairOfPantsGlue_comp_const_sub_comp_exchangeMap
     rw [← pairOfPantsOutputSweep_mk_of_le_one zero_le_one]
     rfl
 
-/-- Gluing cap classes along a map does not see the identification of the cap classes of equal
-loops. -/
-private theorem pairOfPantsGlue_congrLoop {y₀' y₁' : X} (hy₀ : y₀ = y₀') (hy₁ : y₁ = y₁')
-    {γ₀' : Path y₀' y₀'} {γ₁' : Path y₁' y₁'} (h₀ : ∀ t, γ₀ t = γ₀' t) (h₁ : ∀ t, γ₁ t = γ₁' t)
-    (hu : ContinuousOn u thricePuncturedSphereReal)
-    (hγ₀ : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
-    (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
-    (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (hγ₀' : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀' t)))
-    (hγ₁' : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁' t)))
-    (κ₀ : SphericalCapClass ω c γ₀) (κ₁ : SphericalCapClass ω c γ₁) :
-    pairOfPantsGlue hu hγ₀' hγ₁' hγ (congrLoop hy₀ h₀ κ₀) (congrLoop hy₁ h₁ κ₁) =
-      pairOfPantsGlue hu hγ₀ hγ₁ hγ κ₀ κ₁ := by
-  subst hy₀ hy₁
-  obtain rfl : γ₀ = γ₀' := Path.ext (funext h₀)
-  obtain rfl : γ₁ = γ₁' := Path.ext (funext h₁)
-  rw [congrLoop_refl, congrLoop_refl]
-
 end SphericalCapClass
 
 /-! ### The class relative to caps of the orbits -/
@@ -318,6 +304,81 @@ period. -/
 theorem exchange_inf :
     exchange hx κ .inf = rotate (θ := 1 / 2) (fun t ↦ by rw [hx, exchangeEndData_inf]) (κ .inf) :=
   (rfl)
+
+/-- The exchanged cap classes at the input `0` differ as the cap classes at the input `1`. -/
+@[simp]
+theorem exchange_zero_vsub_exchange_zero (κ' : ∀ q, OrbitCapClass ω c (x q)) :
+    exchange hx κ' .zero -ᵥ exchange hx κ .zero = κ' .one -ᵥ κ .one := by
+  rw [vsub_def, vsub_def, toSphericalCapClass_exchange_zero, toSphericalCapClass_exchange_zero,
+    SphericalCapClass.congrLoop_vsub_congrLoop]
+
+/-- The exchanged cap classes at the input `1` differ as the cap classes at the input `0`. -/
+@[simp]
+theorem exchange_one_vsub_exchange_one (κ' : ∀ q, OrbitCapClass ω c (x q)) :
+    exchange hx κ' .one -ᵥ exchange hx κ .one = κ' .zero -ᵥ κ .zero := by
+  rw [vsub_def, vsub_def, toSphericalCapClass_exchange_one, toSphericalCapClass_exchange_one,
+    SphericalCapClass.congrLoop_vsub_congrLoop]
+
+/-- The exchanged cap classes at the output differ as the cap classes at the output. It is not
+tagged `simp`, which proves it through `TauCeti.Floer.OrbitCapClass.exchange_inf`. -/
+theorem exchange_inf_vsub_exchange_inf (κ' : ∀ q, OrbitCapClass ω c (x q)) :
+    exchange hx κ' .inf -ᵥ exchange hx κ .inf = κ' .inf -ᵥ κ .inf := by
+  rw [exchange_inf, exchange_inf, rotate_vsub_rotate]
+
+/-- The exchange is a bijection from the cap classes of the orbits to those of the exchanged
+orbits. -/
+theorem exchange_bijective : Bijective (exchange (ω := ω) (c := c) hx) := by
+  refine ⟨fun κ κ' h ↦ funext fun q ↦ ?_, fun κ' ↦ ?_⟩
+  · cases q
+    · have h := congrArg toSphericalCapClass (congrFun h .one)
+      rw [toSphericalCapClass_exchange_one, toSphericalCapClass_exchange_one] at h
+      exact toSphericalCapClass.injective ((SphericalCapClass.congrLoop _ _).injective h)
+    · have h := congrArg toSphericalCapClass (congrFun h .zero)
+      rw [toSphericalCapClass_exchange_zero, toSphericalCapClass_exchange_zero] at h
+      exact toSphericalCapClass.injective ((SphericalCapClass.congrLoop _ _).injective h)
+    · exact (rotate_bijective _).1 (congrFun h .inf)
+  · have h₀ (t : ℝ) : (x' .one).val t = (x .zero).val t := by rw [hx, exchangeEndData_one]
+    have h₁ (t : ℝ) : (x' .zero).val t = (x .one).val t := by rw [hx, exchangeEndData_zero]
+    obtain ⟨κ, hκ⟩ := (rotate_bijective (θ := 1 / 2)
+      fun t ↦ by rw [hx, exchangeEndData_inf]).2 (κ' .inf)
+    refine ⟨fun
+      | .zero => toSphericalCapClass.symm (SphericalCapClass.congrLoop (h₀ 0)
+          (fun t ↦ by rw [orbitLoop_apply, orbitLoop_apply, h₀]) (toSphericalCapClass (κ' .one)))
+      | .one => toSphericalCapClass.symm (SphericalCapClass.congrLoop (h₁ 0)
+          (fun t ↦ by rw [orbitLoop_apply, orbitLoop_apply, h₁]) (toSphericalCapClass (κ' .zero)))
+      | .inf => κ, funext fun q ↦ ?_⟩
+    cases q
+    · exact toSphericalCapClass.injective (by simp)
+    · exact toSphericalCapClass.injective (by simp)
+    · exact hκ
+
+section Recapping
+
+variable [PathConnectedSpace M] (B : Puncture → SphericalPeriodGroup ω c)
+
+/-- Recapping the orbits by `B` recaps the exchanged cap class at the input `0` by `B_1`. -/
+@[simp]
+theorem exchange_vadd_zero :
+    exchange hx (fun q ↦ B q +ᵥ κ q) .zero = B .one +ᵥ exchange hx κ .zero :=
+  toSphericalCapClass.injective (by
+    simp only [toSphericalCapClass_exchange_zero, toSphericalCapClass_vadd,
+      SphericalCapClass.congrLoop_vadd])
+
+/-- Recapping the orbits by `B` recaps the exchanged cap class at the input `1` by `B_0`. -/
+@[simp]
+theorem exchange_vadd_one :
+    exchange hx (fun q ↦ B q +ᵥ κ q) .one = B .zero +ᵥ exchange hx κ .one :=
+  toSphericalCapClass.injective (by
+    simp only [toSphericalCapClass_exchange_one, toSphericalCapClass_vadd,
+      SphericalCapClass.congrLoop_vadd])
+
+/-- Recapping the orbits by `B` recaps the exchanged cap class at the output by `B_∞`. It is not
+tagged `simp`, which proves it through `TauCeti.Floer.OrbitCapClass.exchange_inf`. -/
+theorem exchange_vadd_inf :
+    exchange hx (fun q ↦ B q +ᵥ κ q) .inf = B .inf +ᵥ exchange hx κ .inf := by
+  rw [exchange_inf, exchange_inf, rotate_vadd]
+
+end Recapping
 
 end OrbitCapClass
 

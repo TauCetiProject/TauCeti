@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
@@ -236,22 +237,6 @@ theorem pairOfPantsOutputCylinder_mk_one (t : ℝ) :
 
 /-! ### The input exchange along the output cylinder -/
 
-private theorem abs_log_im_le_of_norm_sub_two_le {w : ℂ} (hw : ‖w - 2‖ ≤ 1 / 2) :
-    |(Complex.log w).im| ≤ π / 6 := by
-  have him : |w.im| ≤ 1 / 2 := by simpa using (Complex.abs_im_le_norm (w - 2)).trans hw
-  have hre : 3 / 2 ≤ w.re := by
-    have h := (abs_le.1 ((Complex.abs_re_le_norm (w - 2)).trans hw)).1
-    simp only [Complex.sub_re, Complex.re_ofNat] at h
-    linarith
-  have hn : 3 / 2 ≤ ‖w‖ := hre.trans (Complex.re_le_norm w)
-  have hq : |w.im / ‖w‖| ≤ 1 / 2 := by
-    rw [abs_div, abs_norm, div_le_iff₀ (by linarith)]
-    linarith
-  have h₆ : Real.arcsin (1 / 2) = π / 6 := by
-    rw [← Real.sin_pi_div_six, Real.arcsin_sin] <;> linarith [Real.pi_pos]
-  rw [Complex.log_im, Complex.arg_of_re_nonneg (by linarith), abs_le, ← h₆, ← Real.arcsin_neg]
-  exact ⟨Real.monotone_arcsin (abs_le.1 hq).1, Real.monotone_arcsin (abs_le.1 hq).2⟩
-
 private theorem coreOutputAngle_add_half (t : ℝ) :
     coreOutputAngle (t + 1 / 2) = coreOutputAngle t - π := by
   rw [coreOutputAngle, coreOutputAngle, pairOfPantsCoreLoopParam_add_half]
@@ -262,9 +247,16 @@ an angle of at most `π / 3`. -/
 private theorem abs_endOutputAngle_add_half_sub_le (t : ℝ) :
     |endOutputAngle (t + 1 / 2) - (endOutputAngle t - π)| ≤ π / 3 := by
   have h (t : ℝ) : |(Complex.log (endOutputOffset t)).im| ≤ π / 6 := by
-    refine abs_log_im_le_of_norm_sub_two_le (le_of_eq ?_)
-    rw [endOutputOffset, sub_sub_cancel_left, norm_neg, norm_div, Complex.norm_exp_ofReal_mul_I]
-    norm_num
+    -- The offset lies in the unit disc about `2`, which is seen from `0` under the angle `π / 6`.
+    have h2 : (2 : ℂ).arg = 0 := Complex.ofNat_arg
+    have h := Complex.abs_arg_sub_arg_lt_of_mem_ball (c := 2) (z := endOutputOffset t) (r := 1)
+      (δ := π / 6) (by positivity) (by rw [h2]; linarith [Real.pi_pos])
+      (by rw [h2]; linarith [Real.pi_pos]) (by rw [Real.sin_pi_div_six]; norm_num) (by
+        rw [mem_ball_iff_norm, endOutputOffset, sub_sub_cancel_left, norm_neg, norm_div,
+          Complex.norm_exp_ofReal_mul_I]
+        norm_num)
+    rw [h2, sub_zero] at h
+    exact (Complex.log_im _).symm ▸ h.le
   rw [show endOutputAngle (t + 1 / 2) - (endOutputAngle t - π) =
     (Complex.log (endOutputOffset (t + 1 / 2))).im - (Complex.log (endOutputOffset t)).im by
       rw [endOutputAngle, endOutputAngle]; ring]

@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Topology.Algebra.Order.Floor
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Analysis.Calculus.DifferentialForm.Stokes
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
@@ -750,12 +751,10 @@ theorem loopwiseTrans_apply_add_half {u₁ u₂ : ℝ × ℝ → M} (h₁ : ∀ 
     loopwiseTrans u₁ u₂ (s, t + 1 / 2) = loopwiseTrans u₂ u₁ (s, t) := by
   have hper (v₁ v₂ : ℝ × ℝ → M) : Function.Periodic (fun t ↦ loopwiseTrans v₁ v₂ (s, t)) 1 :=
     loopwiseTrans_apply_add_one v₁ v₂ s
-  wlog ht : t ∈ Ico (0 : ℝ) 1 generalizing t
-  · have h := this (t - ⌊t⌋) ⟨sub_nonneg.2 (Int.floor_le t), by linarith [Int.lt_floor_add_one t]⟩
-    have h₃ := (hper u₁ u₂).sub_int_mul_eq (x := t + 1 / 2) ⌊t⌋
-    have h₄ := (hper u₂ u₁).sub_int_mul_eq (x := t) ⌊t⌋
-    rw [mul_one] at h₃ h₄
-    rwa [sub_add_eq_add_sub, h₃, h₄] at h
+  refine congrFun (((hper u₁ u₂).add_const (1 / 2)).eq_of_eqOn_Ico (hper u₂ u₁) one_pos 0
+    fun t ht ↦ ?_) t
+  rw [zero_add] at ht
+  simp only
   rcases le_or_gt t (1 / 2) with ht' | ht'
   · rw [loopwiseTrans_eq_right h₁ h₂ ⟨by linarith [ht.1], by linarith⟩,
       loopwiseTrans_of_le _ _ ht.1 ht']

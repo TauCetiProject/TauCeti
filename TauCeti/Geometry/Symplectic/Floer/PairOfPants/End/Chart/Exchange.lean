@@ -28,7 +28,8 @@ output end, which is centred at `0`: it carries the chart `c + φ'_∞` centred 
   the exchange permutes the positive end charts of the inputs, and likewise the end charts
   (`TauCeti.Floer.const_sub_endChart_zero`, `TauCeti.Floer.const_sub_endChart_one`).
 * `TauCeti.Floer.const_sub_recenteredEndChart_inf`: the exchange carries the output end chart
-  centred at `c` to the one centred at `1 - c`, rotated by half a period.
+  centred at `c` to the one centred at `1 - c`, rotated by half a period, and likewise for the
+  output end chart `φ_∞` (`TauCeti.Floer.const_sub_endChart_inf_add`).
 -/
 
 public section
@@ -114,6 +115,16 @@ centred at `1 - c`, rotated by half a period. -/
 theorem const_sub_recenteredEndChart_inf (c s t : ℝ) :
     (1, 0) - recenteredEndChart c inf (s, t) = recenteredEndChart (1 - c) inf (s, t + 1 / 2) := by
   rw [recenteredEndChart_apply_inf, recenteredEndChart_apply_inf, positiveEndChart_inf_add_half]
+  ext
+  · simp only [Prod.fst_sub, Prod.fst_add, Prod.fst_neg]
+    ring
+  · simp only [Prod.snd_sub, Prod.snd_add, add_zero, zero_sub, Prod.snd_neg]
+
+/-- The exchange `w ↦ 1 - w` carries the output end chart `φ_∞` moved to the centre `1 - c` to the
+one moved to the centre `c`, rotated by half a period. -/
+theorem const_sub_endChart_inf_add (c s t : ℝ) :
+    (1, 0) - (endChart inf (s, t) + (1 - c, 0)) = endChart inf (s, t + 1 / 2) + (c, 0) := by
+  rw [endChart_inf_add_half]
   ext
   · simp only [Prod.fst_sub, Prod.fst_add, Prod.fst_neg]
     ring

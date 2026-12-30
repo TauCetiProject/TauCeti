@@ -28,8 +28,6 @@ sweep to itself, turned by half a period.
 
 ## Main results
 
-* `TauCeti.Floer.pairOfPantsCoreChart_add_half_of_nonpos`: the exchange carries the two input
-  circles side by side to themselves, turned by half a period.
 * `TauCeti.Floer.const_sub_exchangeMap_pairOfPantsOutputSweep_of_nonpos`,
   `TauCeti.Floer.const_sub_exchangeMap_pairOfPantsOutputSweep_of_three_le`: the two cylinders agree
   at the ends.
@@ -50,19 +48,6 @@ namespace TauCeti.Floer
 
 variable {c s : ℝ}
 
-/-- At `s ≤ 0`, where the core chart runs through the two input circles side by side, the exchange
-`w ↦ 1 - w` carries it to itself, turned by half a period. -/
-theorem pairOfPantsCoreChart_add_half_of_nonpos (hs : s ≤ 0) (t : ℝ) :
-    pairOfPantsCoreChart (s, t + 1 / 2) = (1, 0) - pairOfPantsCoreChart (s, t) := by
-  rw [pairOfPantsCoreChart_mk_of_nonpos hs, pairOfPantsCoreChart_mk_of_nonpos hs]
-  have h (s : ℝ) {p q : Puncture} (hp : p ≠ inf) (hq : q ≠ inf) :
-      endChart p (0, (s, 1).2) = endChart q (0, (s, 0).2) := by
-    rw [endChart_mk_zero_zero hq, ← endChart_mk_zero_zero hp, ← endChart_add_one p 0 0, zero_add]
-  rw [pairOfPantsCoreChart_mk_zero, pairOfPantsCoreChart_mk_zero,
-    loopwiseTrans_apply_add_half (fun s ↦ h s (by decide) (by decide))
-      (fun s ↦ h s (by decide) (by decide)), apply_loopwiseTrans (fun w ↦ (1, 0) - w)]
-  simp only [Function.comp_def, const_sub_endChart_zero, const_sub_endChart_one]
-
 /-- For `s ≤ 0` the exchange carries the output sweep, read through `Φ_(1 - c)`, to the output
 sweep turned by half a period, read through `Φ_c`. -/
 theorem const_sub_exchangeMap_pairOfPantsOutputSweep_of_nonpos (hs : s ≤ 0) (t : ℝ) :
@@ -81,11 +66,7 @@ theorem const_sub_exchangeMap_pairOfPantsOutputSweep_of_three_le (hs : 3 ≤ s) 
       exchangeMap c (pairOfPantsOutputSweep (s, t + 1 / 2)) := by
   rw [pairOfPantsOutputSweep_mk_of_two_lt (by linarith),
     pairOfPantsOutputSweep_mk_of_two_lt (by linarith), exchangeMap_endChart_inf _ (by linarith),
-    exchangeMap_endChart_inf _ (by linarith), endChart_inf_add_half]
-  ext
-  · simp
-    ring
-  · simp
+    exchangeMap_endChart_inf _ (by linarith), const_sub_endChart_inf_add]
 
 /-- **The exchange carries the output sweep to itself, turned by half a period, up to a
 deformation.** For `0 ≤ c ≤ 1`, the segment from the image under `w ↦ 1 - w` of the point of the

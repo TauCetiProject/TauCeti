@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.ModuliSpace
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Exchange
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.OutputSweep
 
 /-!
 # The exchange of the inputs of a recentred Floer pair of pants
@@ -21,8 +20,11 @@ of the output end from `c` to `1 - c`, and turns this end by half a period. This
 carries the Floer pairs of pants in a manifold whose output end is recentred at `c`
 (`TauCeti.SmoothTwoForm.IsRecenteredFloerPairOfPants`) to those recentred at `1 - c`, for the
 exchanged perturbation and almost complex structure, and that it preserves their classes relative to
-caps of the asymptotic orbits. So it matches the solutions which the two products count, class by
-class. The output orbit and its cap are rotated by half a period.
+caps of the asymptotic orbits. The output orbit and its cap are rotated by half a period. So the
+exchange matches, class by class, the solutions recentred at `c` with those recentred at `1 - c` for
+the exchanged data. For `c = 1` the former are the solutions for the last member of the
+input-exchange family, and the latter those which the product with exchanged inputs counts. The
+comparison of the members `c = 0` and `c = 1` of the family is not treated here.
 
 The exchanged perturbation is the pullback `K'(w) = -K(1 - w)`, since the exchange has derivative
 `-1`, and the exchanged almost complex structure is `J'(z) = J(1 - z)`. The input-exchange family is
@@ -105,11 +107,7 @@ private theorem IsRecenteredFloerPairOfPants.comp_const_sub (hc : c + c' = 1)
     refine ((hu.tendsto_output (t + 1 / 2)).comp (tendsto_id.prodMap
       ((continuous_add_const (1 / 2)).tendsto t))).congr fun z ↦ congrArg u ?_
     obtain rfl : c' = 1 - c := by linarith
-    rw [Prod.map, id_eq, endChart_inf_add_half]
-    ext
-    · simp
-      ring
-    · simp
+    exact (const_sub_endChart_inf_add c z.1 z.2).symm
 
 /-- **The exchange of the inputs is a bijection on recentred Floer pairs of pants.** Let `K'` and
 `J'` be the pullbacks of `K` and `J` under the exchange `z ↦ 1 - z`, that is `K'(w) = -K(1 - w)` and

@@ -323,10 +323,9 @@ theorem floerEnergyDensity_comp_const_sub (ω : SmoothTwoForm I M) (u : ℝ × �
 
 /-- **Point reflections preserve the energy.** The energy of `w ↦ u (e - w)` for `K'`, over the
 preimage of `S` under the point reflection, is the energy of `u` for `K` over `S`, if
-`K'_s w = -K_s (e - w)` and `K'_t w = -K_t (e - w)` for almost every `w` in that preimage. The point
-reflection is the reflection `w ↦ -w`
-(`TauCeti.SmoothTwoForm.lintegral_floerEnergyDensity_comp_neg`) followed by the translation by `e`
-(`TauCeti.SmoothTwoForm.lintegral_floerEnergyDensity_comp_add_right`). -/
+`K'_s w = -K_s (e - w)` and `K'_t w = -K_t (e - w)` for almost every `w` in that preimage. At these
+points the energy densities agree (`TauCeti.SmoothTwoForm.floerEnergyDensity_comp_const_sub`), and
+the point reflection preserves the measure. -/
 theorem setLIntegral_floerEnergyDensity_comp_const_sub (ω : SmoothTwoForm I M) (u : ℝ × ℝ → M)
     (e : ℝ × ℝ) (S : Set (ℝ × ℝ))
     (hs : ∀ᵐ w ∂volume.restrict ((fun w ↦ e - w) ⁻¹' S), Ks' w = -Ks (e - w))
@@ -336,14 +335,11 @@ theorem setLIntegral_floerEnergyDensity_comp_const_sub (ω : SmoothTwoForm I M) 
       ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) := by
   rw [lintegral_congr_ae (by
     filter_upwards [hs, ht] with w hsw htw
-    exact congrArg ENNReal.ofReal (ω.floerEnergyDensity_congr_perturbation
-      (Ks' := fun w ↦ -Ks (e - w)) (Kt' := fun w ↦ -Kt (e - w)) _ hsw htw))]
-  have h := ω.lintegral_floerEnergyDensity_comp_neg (fun w ↦ u (w + e))
-    ((· + e) ⁻¹' S) (Ks' := fun w ↦ -Ks (e - w)) (Kt' := fun w ↦ -Kt (e - w))
-    (Ks := fun w ↦ Ks (w + e)) (Kt := fun w ↦ Kt (w + e))
-    (fun w x ↦ by rw [neg_add_eq_sub]; rfl) (fun w x ↦ by rw [neg_add_eq_sub]; rfl)
-  rw [ω.lintegral_floerEnergyDensity_comp_add_right, preimage_preimage] at h
-  simpa only [neg_add_eq_sub] using h
+    exact congrArg ENNReal.ofReal (ω.floerEnergyDensity_comp_const_sub u e w hsw htw))]
+  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
+  exact (Measure.measurePreserving_sub_left volume e).setLIntegral_comp_preimage_emb
+    (MeasurableEquiv.subLeft e).measurableEmbedding
+    (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z)) S
 
 end TauCeti.SmoothTwoForm
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Exchange
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
 import TauCeti.Analysis.Complex.EquivRealProd
@@ -68,8 +69,10 @@ boundary to the output end loop.
 
 The exchange `w ↦ 1 - w` of the two inputs carries the core chart to the core chart turned by half
 a period, up to the straight-line homotopy, which stays in `S`
-(`TauCeti.Floer.segment_const_sub_pairOfPantsCoreChart_subset`); the angle about `1/2` along the
-core boundary is compatible with this turn (`TauCeti.Floer.pairOfPantsCoreLoopParam_add_half`).
+(`TauCeti.Floer.segment_const_sub_pairOfPantsCoreChart_subset`). For `s ≤ 0`, on the two input
+circles side by side, the two agree (`TauCeti.Floer.pairOfPantsCoreChart_add_half_of_nonpos`). The
+angle about `1/2` along the core boundary is compatible with this turn
+(`TauCeti.Floer.pairOfPantsCoreLoopParam_add_half`).
 
 For a map `u` of the pair of pants into a manifold `M`:
 
@@ -702,6 +705,19 @@ theorem pairOfPantsCoreChart_mk_of_one_le {s : ℝ} (hs : 1 ≤ s) (t : ℝ) :
 
 /-! ### The input exchange along the core chart -/
 
+/-- At `s ≤ 0`, where the core chart runs through the two input circles side by side, the exchange
+`w ↦ 1 - w` carries it to itself, turned by half a period. -/
+theorem pairOfPantsCoreChart_add_half_of_nonpos {s : ℝ} (hs : s ≤ 0) (t : ℝ) :
+    pairOfPantsCoreChart (s, t + 1 / 2) = (1, 0) - pairOfPantsCoreChart (s, t) := by
+  rw [pairOfPantsCoreChart_mk_of_nonpos hs, pairOfPantsCoreChart_mk_of_nonpos hs]
+  have h (s : ℝ) {p q : Puncture} (hp : p ≠ .inf) (hq : q ≠ .inf) :
+      endChart p (0, (s, 1).2) = endChart q (0, (s, 0).2) := by
+    rw [endChart_mk_zero_zero hq, ← endChart_mk_zero_zero hp, ← endChart_add_one p 0 0, zero_add]
+  rw [pairOfPantsCoreChart_mk_zero, pairOfPantsCoreChart_mk_zero,
+    loopwiseTrans_apply_add_half (fun s ↦ h s (by decide) (by decide))
+      (fun s ↦ h s (by decide) (by decide)), apply_loopwiseTrans (fun w ↦ (1, 0) - w)]
+  simp only [Function.comp_def, const_sub_endChart_zero, const_sub_endChart_one]
+
 /-- Over the first half of a period the core chart runs through the lobe of the input end `0`, and
 half a period later through the lobe of the input end `1` at the same parameter. -/
 private theorem exists_coreLobe_eq (s : ℝ) {t : ℝ} (ht : t ∈ Icc 0 (1 / 2)) :
@@ -768,19 +784,22 @@ private theorem segment_const_sub_coreLobe_subset (s : ℝ) {r : ℝ} (hr : r �
 /-- **The input exchange along the core chart.** The exchange `w ↦ 1 - w` carries the core chart to
 the core chart turned by half a period, up to a deformation in the pair of pants: the segment from
 `1 - w` to `w'`, for the points `w` and `w'` of the core chart at `(s, t)` and `(s, t + 1/2)`, lies
-in the pair of pants. The two agree for `s ≤ 0`, but not in general, since the output circle
-`‖w‖ = 2` is not invariant under the exchange. -/
+in the pair of pants. The two agree for `s ≤ 0`
+(`TauCeti.Floer.pairOfPantsCoreChart_add_half_of_nonpos`), but not in general, since the output
+circle `‖w‖ = 2` is not invariant under the exchange. -/
 theorem segment_const_sub_pairOfPantsCoreChart_subset (s t : ℝ) :
     segment ℝ ((1, 0) - pairOfPantsCoreChart (s, t)) (pairOfPantsCoreChart (s, t + 1 / 2)) ⊆
       thricePuncturedSphereReal := by
   have hper : Periodic (fun t ↦ pairOfPantsCoreChart (s, t)) 1 :=
     pairOfPantsCoreChart_apply_add_one s
+  -- Both points are `1`-periodic in `t`, so it suffices to consider `t ∈ [0, 1)`.
   wlog ht : t ∈ Ico (0 : ℝ) 1 generalizing t
-  · have h := this (t - ⌊t⌋) ⟨sub_nonneg.2 (Int.floor_le t), by linarith [Int.lt_floor_add_one t]⟩
-    have h₁ := hper.sub_int_mul_eq (x := t) ⌊t⌋
-    have h₂ := hper.sub_int_mul_eq (x := t + 1 / 2) ⌊t⌋
-    rw [mul_one] at h₁ h₂
-    rwa [h₁, sub_add_eq_add_sub, h₂] at h
+  · have hper₂ : Periodic
+        (fun t ↦ (pairOfPantsCoreChart (s, t), pairOfPantsCoreChart (s, t + 1 / 2))) 1 :=
+      fun t ↦ Prod.ext (hper t) (hper.add_const (1 / 2) t)
+    obtain ⟨t', ht', h⟩ := hper₂.exists_mem_Ico₀ one_pos t
+    rw [(Prod.mk.inj h).1, (Prod.mk.inj h).2]
+    exact this t' ht'
   rcases le_or_gt t (1 / 2) with ht' | ht'
   · obtain ⟨r, hr, h₁, h₂⟩ := exists_coreLobe_eq s ⟨ht.1, ht'⟩
     rw [h₁, h₂]
