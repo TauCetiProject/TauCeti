@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Basic
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ComoduleAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ComoduleAlgebra
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
@@ -60,13 +60,6 @@ open TauCeti.Bialgebra.TensorProduct
 namespace TauCeti.DiagonalizableGroup.CentralPushout
 
 universe u v w x
-
-/-- Constant functions have weight `p (j z)` if `p ∘ j = 1`. -/
-theorem one_mem_weightSpace_of_comp_eq_one {R H X Y Z : Type*} [CommSemiring R] [Semiring H]
-    [Bialgebra R H] [Monoid X] [Monoid Y] [Monoid Z] {ε : H →ₐc[R] MonoidAlgebra R X} {p : Y →* X}
-    {j : Z →* Y} (hj : p.comp j = 1) (z : Z) : 1 ∈ weightSpace H ε.toCoalgHom (p (j z)) := by
-  rw [← MonoidHom.comp_apply, hj]
-  exact one_mem_weightSpace ε
 
 variable {R : Type u} {Y : Type w} {X : Type x} [CommRing R] [CommGroup X] [CommGroup Y]
   {p : Y →* X}
@@ -154,7 +147,7 @@ theorem ι_toDiagonalizable (a : MonoidAlgebra R Z) :
 @[simp]
 theorem toDiagonalizable_single (z : Z) :
     toDiagonalizable hε hp hj (MonoidAlgebra.single z 1) =
-      ofWeight hε hp (j z) ⟨1, one_mem_weightSpace_of_comp_eq_one hj z⟩ :=
+      ofWeight hε hp (j z) ⟨1, one_mem_weightSpace_of_comp_eq_one ε hj z⟩ :=
   ι_injective hε hp <| by simp
 
 /-- The homomorphism to `D(Z)` is trivial on `G`. -/
@@ -245,6 +238,13 @@ variable {H : CommHopfAlgCat.{v} R} [Module.Flat R H] {ε : H →ₐc[R] MonoidA
   (hε : HopfAlgebra.IsCentralPoint (toConv ε.toAlgHom)) (hp : Function.Surjective p)
   {W : Type*} [Group W] (σ : W →* Aut H) (hσ : ∀ w, ε.comp (σ w).asIso.hom.hom = ε)
 
+/-- Two automorphisms of the coordinate ring of `(G × D(Y)) / D(X)` are equal if they agree on the
+functions `h ⊗ y`. -/
+private theorem aut_ext {a b : Aut (centralPushout hε hp)}
+    (hab : ∀ y h, a.asIso.hom.hom (ofWeight hε hp y h) = b.asIso.hom.hom (ofWeight hε hp y h)) :
+    a = b :=
+  Aut.ext <| Iso.ext <| CommHopfAlgCat.hom_ext <| bialgHom_ext hε hp hab
+
 /-- The action of a group `W` on the coordinate ring of `(G × D(Y)) / D(X)` given by an action `σ`
 on the coordinate ring of `G` that fixes the homomorphism `D(X) → G`. -/
 noncomputable def mapAut : W →* Aut (centralPushout hε hp) where
@@ -257,16 +257,8 @@ noncomputable def mapAut : W →* Aut (centralPushout hε hp) where
       inv_hom_id := by
         ext1
         exact bialgHom_ext hε hp fun y h ↦ by simp }
-  map_one' := by
-    ext1
-    ext1
-    ext1
-    exact bialgHom_ext hε hp fun y h ↦ by simp
-  map_mul' s t := by
-    ext1
-    ext1
-    ext1
-    exact bialgHom_ext hε hp fun y h ↦ by simp
+  map_one' := aut_ext hε hp fun y h ↦ by simp
+  map_mul' s t := aut_ext hε hp fun y h ↦ by simp
 
 @[simp]
 theorem mapAut_apply_asIso_hom_hom (w : W) :
@@ -276,10 +268,7 @@ theorem mapAut_apply_asIso_hom_hom (w : W) :
 /-- An element that acts trivially on `G` acts trivially on `(G × D(Y)) / D(X)`. -/
 theorem ker_le_ker_mapAut : σ.ker ≤ (mapAut hε hp σ hσ).ker := fun w hw ↦ by
   rw [MonoidHom.mem_ker] at hw ⊢
-  ext1
-  ext1
-  ext1
-  exact bialgHom_ext hε hp fun y h ↦ by simp [hw]
+  exact aut_ext hε hp fun y h ↦ by simp [hw]
 
 end MapAut
 

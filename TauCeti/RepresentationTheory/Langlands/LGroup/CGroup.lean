@@ -156,16 +156,18 @@ def d : CGroup hε σ hσ K →* Kˣ :=
       (CentralPushout.mapDomain_toDiagonalizable_pointsAction_mapAut ..)).trans ?_
     simp
 
+@[simp]
+theorem d_inr (w : W) : d hε σ hσ K (inr w) = 1 := by
+  simp [d]
+
 /-- The homomorphism `d` is the homomorphism `(G × 𝔾ₘ) / μ₂ → 𝔾ₘ` on the first component. -/
 theorem d_apply (x : CGroup hε σ hσ K) :
     d hε σ hσ K x = DiagonalizableGroup.pointsMulEquiv (BialgHom.mapDomain
       (CentralPushout.toDiagonalizable hε (toMultiplicativeZMod_surjective 2)
         (toMultiplicativeZMod_comp_powMonoidHom 2)) x.left) (Multiplicative.ofAdd (1 : ℤ)) := by
-  simp [d, SemidirectProduct.lift, -DiagonalizableGroup.pointsMulEquiv_apply]
-
-@[simp]
-theorem d_inr (w : W) : d hε σ hσ K (inr w) = 1 := by
-  simp [d]
+  conv_lhs => rw [← inl_left_mul_inr_right x, map_mul, d_inr, mul_one, d, lift_inl]
+  simp only [MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    MonoidHom.eval_apply_apply]
 
 /-- The homomorphism `d` sends `[(g, z)]` to `z²`. -/
 @[simp]

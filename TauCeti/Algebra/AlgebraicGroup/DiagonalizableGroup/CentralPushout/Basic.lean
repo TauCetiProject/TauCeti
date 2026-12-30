@@ -297,8 +297,7 @@ theorem ι_ofWeight (y : Y) (h : weightSpace H ε.toCoalgHom (p y)) :
 
 @[simp]
 theorem ofWeight_one (h1 : 1 ∈ weightSpace H ε.toCoalgHom (p 1)) : ofWeight hε hp 1 ⟨1, h1⟩ = 1 :=
-  ι_injective hε hp <|
-    (ι_ofWeight ..).trans (Algebra.TensorProduct.one_def.symm.trans (map_one _).symm)
+  ι_injective hε hp <| by simp [MonoidAlgebra.one_def, Algebra.TensorProduct.one_def]
 
 /-- The value of the function `h ⊗ y` at the identity is the value of `h` at the identity. -/
 @[simp]

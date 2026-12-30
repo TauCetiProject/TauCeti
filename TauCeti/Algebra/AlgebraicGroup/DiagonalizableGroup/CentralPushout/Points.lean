@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Hom
+public import TauCeti.Algebra.AlgebraicGroup.Product
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ComoduleAlgebra
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
-import TauCeti.Algebra.AlgebraicGroup.Product
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
@@ -81,6 +81,26 @@ noncomputable def mk :
     (AffineGroup.Product.pointsMulEquiv (R := R) (H₁ := H) (H₂ := MonoidAlgebra R Y)
       (A := A)).symm.toMonoidHom.comp <|
         (MonoidHom.id _).prodMap (pointsMulEquiv (R := R) (A := A) (G := Y)).symm.toMonoidHom
+
+-- The lemmas below on images of classes under `BialgHom.mapDomain` and `pointsMulEquiv` are not
+-- `@[simp]`: the simp lemmas `BialgHom.mapDomain_apply` and `pointsMulEquiv_apply` rewrite their
+-- left sides.
+/-- The class of `(g, χ)` is the image of the point `(g, χ)` of `G × D(Y)` under the projection. -/
+theorem mk_apply (x : WithConv (H →ₐ[R] A) × (Y →* Aˣ)) :
+    mk hε hp x = BialgHom.mapDomain (ι hε hp)
+      (AffineGroup.Product.pointsMulEquiv.symm (x.1, pointsMulEquiv.symm x.2)) :=
+  (rfl)
+
+/-- The homomorphism out of `(G × D(Y)) / D(X)` given by a homomorphism out of `G × D(Y)` has the
+same value at the class of `(g, χ)` as the latter at `(g, χ)`. -/
+theorem mapDomain_lift_mk {B : Type*} [Semiring B] [Bialgebra R B]
+    (f : B →ₐc[R] H ⊗[R] MonoidAlgebra R Y)
+    (hf : (antidiagonal ε p).comp f =
+      (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R B))
+    (x : WithConv (H →ₐ[R] A) × (Y →* Aˣ)) :
+    BialgHom.mapDomain (lift hε hp f hf) (mk hε hp x) = BialgHom.mapDomain f
+      (AffineGroup.Product.pointsMulEquiv.symm (x.1, pointsMulEquiv.symm x.2)) := by
+  rw [mk_apply, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ι_comp_lift]
 
 /-- The value of the function `h ⊗ y` at the class of `(g, χ)` is `h(g) * χ(y)`. -/
 @[simp]
@@ -234,7 +254,6 @@ variable {H H' : Type*} [CommRing H] [HopfAlgebra R H] [Module.Flat R H]
 
 /-- The homomorphism `(G' × D(Y)) / D(X) → (G × D(Y)) / D(X)` given by a homomorphism `G' → G` under
 `D(X)` acts on the class of `(g, χ)` through `g`. -/
-@[simp]
 theorem mapDomain_map_mk (f : H →ₐc[R] H') (hf : ε'.comp f = ε)
     (x : WithConv (H' →ₐ[R] A) × (Y →* Aˣ)) :
     BialgHom.mapDomain (map hε hε' hp f hf) (mk hε' hp x) =
