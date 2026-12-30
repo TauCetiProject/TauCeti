@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Order.Filter.AtTopBot.Basic
-public import Mathlib.RingTheory.Valuation.Integers
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Dominant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
@@ -57,8 +56,6 @@ transvection membership properties:
   (in particular each entry `t i` of `GeneralLinearGroup.diagonal t ∈ I₁`) has valuation `1`.
 * `TauCeti.diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne`: every diagonal matrix in `I₁`
   lies in `A.valuation.dominantDiagSubmonoid m`.
-* `Valuation.Integers.map_algebraMap_iwahori_valuationSubring`: inside `GL_m` of a valued field, the
-  Iwahori subgroup of a ring of integers is the one of the valuation subring.
 * `TauCeti.mem_map_iwahori_iff`: membership in the Iwahori subgroup via entrywise valuation bounds.
 * `TauCeti.transvectionUnit_mem_map_iwahori_iff`: membership of a transvection in the Iwahori
   subgroup.
@@ -181,18 +178,6 @@ theorem _root_.Valuation.monomial_pivot_le {K Γ : Type*} [Field K]
       (w.mem_maximalIdeal_iff.mp (mem_upperTriangularCongruenceSubgroup_iff.mp hb hlt))
 
 variable {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [Fintype m] [LinearOrder m]
-
-/-- Let `R` be a ring of integers of a valuation `v` on a field `K`. The Iwahori subgroups of
-`GL_m(R)` and of `GL_m` of the valuation subring of `v` are the same subgroup of `GL_m(K)`. -/
-theorem _root_.Valuation.Integers.map_algebraMap_iwahori_valuationSubring {R Γ₀ : Type*}
-    [CommRing R] [IsLocalRing R] [Algebra R K] [LinearOrderedCommGroupWithZero Γ₀]
-    {v : Valuation K Γ₀} (hv : v.Integers R) :
-    (iwahori m v.valuationSubring).map (GeneralLinearGroup.map (algebraMap v.valuationSubring K)) =
-      (iwahori m R).map (GeneralLinearGroup.map (algebraMap R K)) := by
-  simpa using (map_map_algebraMap_iwahori_of_surjective (m := m) (K := K) (L := K)
-    (f := ((hv.equivInteger : R ≃+* v.valuationSubring) : R →+* v.valuationSubring))
-    (g := RingHom.id K) (fun x ↦ (hv.coe_equivInteger_apply x).symm)
-    hv.equivInteger.surjective).symm
 
 /-- **Membership in the Iwahori subgroup of `GL_m(K)`.** An invertible matrix over `K` comes from
 the Iwahori subgroup of `GL_m(𝒪)` exactly when all its entries are integral, its entries below the

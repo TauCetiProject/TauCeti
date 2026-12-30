@@ -37,8 +37,6 @@ negative only (`TauCeti.GeneralLinear.alcoveShift_affineSimpleReflection`).
 
 * `TauCeti.GeneralLinear.coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff`: the
   affine Weyl group consists of the pairs `(a, w)` with `∑ i, a i = 0`.
-* `TauCeti.GeneralLinear.exists_eq_mul_and_iwahoriWeylLength_eq_zero`: every element of the
-  Iwahori–Weyl group is the product of an element of the affine Weyl group and one of length zero.
 * `TauCeti.GeneralLinear.iwahoriWeylLength_affineSimpleReflection`: the simple reflections have
   length one.
 * `TauCeti.GeneralLinear.mem_range_componentAffineWeylCoxeterSystem_simple_iff`: these are the
@@ -71,30 +69,6 @@ theorem coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff
       (diagonalExtendedAffineWeylGroupMulEquiv.{u} n g).property).1,
     mem_corootSpan_diagonalRootDatum_iff, ← Equiv.ulift.{u}.symm.sum_comp]
   simp
-
-/-- An element `w` of the Iwahori–Weyl group of `GL_(n+1)` is a product `y ω` with `y` in the
-affine Weyl group and `ω` of length zero. -/
-theorem exists_eq_mul_and_iwahoriWeylLength_eq_zero
-    [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
-    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) :
-    ∃ y ω, w = y * ω ∧ ∑ i, (y.left i).toAdd = 0 ∧
-      (diagonalRootBase n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ ω) = 0 := by
-  let e := diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)
-  obtain ⟨x, hx⟩ := ((diagonalRootDatum.{u} (n + 1)).componentAlcoveStabilizerMulEquiv
-    (diagonalRootBase n)).surjective (e w)
-  obtain ⟨y, hy⟩ := e.surjective (Subgroup.inclusion
-    (diagonalRootDatum.{u} (n + 1)).affineWeylGroup_le_extendedAffineWeylGroup x.left)
-  obtain ⟨ω, hω⟩ := e.surjective (Subgroup.inclusion
-    (RootPairing.componentAlcoveStabilizer_le_extendedAffineWeylGroup (diagonalRootBase n)) x.right)
-  refine ⟨y, ω, e.injective ?_, ?_, ?_⟩
-  · rw [map_mul, hy, hω, ← hx]
-    exact Subtype.ext (by simp)
-  · rw [← coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff.{u}]
-    rw [hy, Subgroup.coe_inclusion]
-    exact x.left.property
-  · exact (congrArg _ hω).trans
-      (RootPairing.Base.iwahoriWeylLength_inclusion_componentAlcoveStabilizer _ _)
 
 /-! ### The simple reflections -/
 

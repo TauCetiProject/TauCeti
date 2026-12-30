@@ -47,9 +47,6 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.iwahoriWeylLength_inclusion_simple_mul` and
   `RootPairing.Base.iwahoriWeylLength_mul_inclusion_simple`: multiplication by a simple reflection
   of the affine Weyl group changes the length by one.
-* `RootPairing.Base.iwahoriWeylLength_mul_of_iwahoriWeylLength_eq_zero_right` and
-  `RootPairing.Base.iwahoriWeylLength_mul_of_iwahoriWeylLength_eq_zero_left`: multiplication by an
-  element of length zero preserves the length.
 * `RootPairing.Base.exists_iwahoriWeylLength_inclusion_simple_mul_add_one`: an element of positive
   length is shortened by some simple reflection.
 * `RootPairing.Base.iwahoriWeylLength_eq_sum_toNat` and
@@ -242,24 +239,6 @@ theorem iwahoriWeylLength_inclusion_componentAlcoveStabilizer_mul
       b.iwahoriWeylLength f := by
   rw [← iwahoriWeylLength_inv, mul_inv_rev, ← map_inv,
     iwahoriWeylLength_mul_inclusion_componentAlcoveStabilizer, iwahoriWeylLength_inv]
-
-variable {b} in
-/-- Right multiplication by an element of length zero preserves the length. -/
-theorem iwahoriWeylLength_mul_of_iwahoriWeylLength_eq_zero_right (f : P.extendedAffineWeylGroup)
-    {g : P.extendedAffineWeylGroup} (hg : b.iwahoriWeylLength g = 0) :
-    b.iwahoriWeylLength (f * g) = b.iwahoriWeylLength f := by
-  obtain ⟨ω, rfl⟩ : ∃ ω, Subgroup.inclusion
-      (componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω = g :=
-    ⟨⟨g, (b.iwahoriWeylLength_eq_zero_iff g).mp hg⟩, Subtype.ext (Subgroup.coe_inclusion _ _)⟩
-  exact b.iwahoriWeylLength_mul_inclusion_componentAlcoveStabilizer f ω
-
-variable {b} in
-/-- Left multiplication by an element of length zero preserves the length. -/
-theorem iwahoriWeylLength_mul_of_iwahoriWeylLength_eq_zero_left {f : P.extendedAffineWeylGroup}
-    (hf : b.iwahoriWeylLength f = 0) (g : P.extendedAffineWeylGroup) :
-    b.iwahoriWeylLength (f * g) = b.iwahoriWeylLength g := by
-  rw [← iwahoriWeylLength_inv, mul_inv_rev, iwahoriWeylLength_mul_of_iwahoriWeylLength_eq_zero_right
-    _ ((b.iwahoriWeylLength_inv f).trans hf), iwahoriWeylLength_inv]
 
 /-- A simple reflection of the affine Weyl group is its own inverse in the Iwahori–Weyl group. -/
 @[simp]

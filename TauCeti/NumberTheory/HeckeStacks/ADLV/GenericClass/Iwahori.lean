@@ -11,9 +11,8 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.GenericClass.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.GenericNewtonPoint
+import TauCeti.NumberTheory.HeckeStacks.ADLV.DeligneLusztigReduction
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Terminal
-import TauCeti.NumberTheory.HeckeStacks.ADLV.TitsSystem.GeneralLinear
-import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.IwahoriWeyl
 import TauCeti.RingTheory.LocalRing.DifferenceEquation
@@ -100,18 +99,13 @@ local notation "I" =>
 
 include hσ hf hφ hπ hφπ hu
 
-omit hf in
-/-- The normalized valuation of `L` and its behaviour under `σ`. -/
-private theorem exists_valuation : ∃ v : Valuation L ℤᵐ⁰, v.Integers O ∧ Surjective σ ∧
-    (∀ x, v (σ x) = v x) ∧ v.ord (u : L) = 1 ∧ v u ≠ 1 ∧ σ u = u := by
+omit [IsAlgClosed (ResidueField O)] [IsAdicComplete (maximalIdeal O) O] hf hφ in
+/-- The valuation of `L` is preserved by `σ`, and `u` is not a unit for it. -/
+private theorem exists_valuation : ∃ v : Valuation L ℤᵐ⁰, (∀ x, v (σ x) = v x) ∧ v u ≠ 1 := by
   have hv := IsDiscreteValuationRing.valuation_map_eq_of_irreducible hσ
     (hφπ.symm ▸ hπ : Irreducible (φ π))
   have hvπ := IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ
-  refine ⟨_, IsDiscreteValuationRing.integers_valuation_maximalIdeal L,
-    (IsDiscreteValuationRing.bijective_of_residue_eq_pow hσ hφ hπ hφπ).surjective, hv, ?_, ?_,
-    by rw [hu, hσ, hφπ]⟩
-  · rw [Valuation.ord_def, hu, hvπ, WithZero.log_exp, neg_neg]
-  · simp [hu, hvπ]
+  exact ⟨_, hv, by simp [hu, hvπ]⟩
 
 /-- **The occurring classes are the ends of the reduction paths.** A `σ`-conjugacy class occurs for
 `w` if and only if it is the class of the lift of an element `x` for which there is a reduction path
@@ -124,12 +118,11 @@ theorem mem_occurringClasses_iwahoriWeylLift_iff_exists_hasReductionPath :
           (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w)
           (diagonalExtendedAffineWeylGroupMulEquiv _ x) ∧
         TwistedConjClasses.mk _ (iwahoriWeylLift u x) = c := by
-  obtain ⟨v, hO, hσs, hv, hvu, -, hσu⟩ := exists_valuation hσ hφ hπ hφπ hu
+  have hσu : σ u = u := by rw [hu, hσ, hφπ]
+  have hI : (I).map (GeneralLinearGroup.map σ) = I := map_map_algebraMap_iwahori_of_surjective hσ
+    (IsLocalRing.surjective_of_residue_eq_pow hφ hπ.maximalIdeal_eq hφπ)
   refine ⟨fun hc ↦ ?_, fun ⟨m, x, h, hx⟩ ↦ hx ▸
-    occurringClasses_iwahoriWeylLift_subset_of_hasReductionPath
-      (map_map_algebraMap_iwahori_of_surjective hσ
-        (IsLocalRing.surjective_of_residue_eq_pow hφ hπ.maximalIdeal_eq hφπ))
-      hπ.maximalIdeal_eq hu hσu h
+    occurringClasses_iwahoriWeylLift_subset_of_hasReductionPath hI hπ.maximalIdeal_eq hu hσu h
       (mk_self_mem_occurringClasses _ _ _)⟩
   induction hm : (diagonalRootBase n).iwahoriWeylLength
     (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w) using Nat.strong_induction_on
@@ -144,7 +137,8 @@ theorem mem_occurringClasses_iwahoriWeylLift_iff_exists_hasReductionPath :
       Set.mem_singleton_iff] at hc
     exact ⟨0, w, .refl _, hc.symm⟩
   · obtain ⟨m₁, y, hwy, hlt, hcy⟩ :=
-      exists_hasReductionPath_mem_occurringClasses_of_not_isTwistedTerminal hO hσs hv hvu hσu hc hw
+      exists_hasReductionPath_mem_occurringClasses_of_not_isTwistedTerminal hI
+        hπ.maximalIdeal_eq hu hσu hc hw
     obtain ⟨m₂, x, hyx, hx⟩ := ih _ (hm ▸ hlt) hcy rfl
     exact ⟨_, x, hwy.trans hyx, hx⟩
 
@@ -177,7 +171,8 @@ theorem exists_isGenericClass_iwahoriWeylLift
           (diagonalExtendedAffineWeylGroupMulEquiv _ w) →
         (TwistedConjClasses.mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u y)).NewtonLE (u : L)
           (.mk _ (iwahoriWeylLift u x)) := by
-  obtain ⟨v, -, -, hv, -, hvu, hσu⟩ := exists_valuation hσ hφ hπ hφπ hu
+  have hσu : σ u = u := by rw [hu, hσ, hφπ]
+  obtain ⟨v, hv, hvu⟩ := exists_valuation hσ hπ hφπ hu
   obtain ⟨m, y, hwy, -, hy⟩ :=
     (diagonalRootBase n).exists_hasReductionPath_forall_rootConeLE_dominantNewtonPoint
       (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w)
@@ -207,7 +202,7 @@ theorem IsGenericClass.newtonLE_of_iwahoriWeylBruhatLE
     (hc : IsGenericClass σ (u : L) I (iwahoriWeylLift u w) c)
     (hd : d ∈ occurringClasses (GeneralLinearGroup.map σ) I (iwahoriWeylLift u x)) :
     d.NewtonLE (u : L) c := by
-  obtain ⟨v, -, -, hv, -, hvu, -⟩ := exists_valuation hσ hφ hπ hφπ hu
+  obtain ⟨v, hv, hvu⟩ := exists_valuation hσ hπ hφπ hu
   obtain ⟨y, hyx, rfl⟩ :=
     exists_iwahoriWeylBruhatLE_mk_eq_of_mem_occurringClasses.{v} hσ hf hφ hπ hφπ hu hd
   obtain ⟨z, -, hz, hle⟩ := exists_isGenericClass_iwahoriWeylLift.{v} hσ hf hφ hπ hφπ hu w
@@ -229,7 +224,8 @@ theorem isGenericClass_mk_iwahoriWeylLift_iff
           ((diagonalRootBase n).dominantNewtonPoint (.id _) y)
           ((diagonalRootBase n).dominantNewtonPoint (.id _)
             (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) x)) := by
-  obtain ⟨v, -, -, hv, -, hvu, hσu⟩ := exists_valuation hσ hφ hπ hφπ hu
+  have hσu : σ u = u := by rw [hu, hσ, hφπ]
+  obtain ⟨v, hv, hvu⟩ := exists_valuation hσ hπ hφπ hu
   refine ⟨fun h y hy ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨y, rfl⟩ := (diagonalExtendedAffineWeylGroupMulEquiv _).surjective y
     exact (newtonLE_mk_iwahoriWeylLift_iff hσu hv hvu).1
