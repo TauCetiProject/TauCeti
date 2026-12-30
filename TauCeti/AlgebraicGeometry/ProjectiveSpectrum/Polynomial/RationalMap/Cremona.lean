@@ -144,15 +144,10 @@ instance Proj.isDominant_rationalMapOfForms_cremonaForm [Nonempty I]
   cases subsingleton_or_nontrivial I
   · rw [rationalMapOfForms_cremonaForm_of_subsingleton I R h]
     infer_instance
-  refine (isDominant_rationalMapOfForms_iff_aeval_ne_zero _ h).mpr fun n P hP hP0 h0 ↦ hP0 ?_
-  -- Substituting the forms `F` of the Cremona map in `P(F) = 0` gives a multiple of `P`.
-  have h1 := congrArg (MvPolynomial.aeval fun i ↦ (cremonaForm I R i : MvPolynomial I R)) h0
-  rw [map_zero, MvPolynomial.comp_aeval_apply] at h1
-  simp only [← coe_compForms, coe_compForms_cremonaForm] at h1
-  rw [MvPolynomial.aeval_def, MvPolynomial.IsHomogeneous.eval₂_const_mul hP,
-    ← MvPolynomial.aeval_def, MvPolynomial.aeval_X_left_apply] at h1
-  exact (mul_eq_zero.mp h1).resolve_left (pow_ne_zero _ (pow_ne_zero _
-    (Finset.prod_ne_zero_iff.mpr fun j _ ↦ MvPolynomial.X_ne_zero j)))
+  -- Substituting the forms of the Cremona map in themselves gives a multiple of the coordinates.
+  exact isDominant_rationalMapOfForms_of_aeval_eq_mul_X _ h (fun i ↦ cremonaForm I R i)
+    (pow_ne_zero _ (Finset.prod_ne_zero_iff.mpr fun j _ ↦ MvPolynomial.X_ne_zero j))
+    fun i ↦ by rw [← coe_compForms, coe_compForms_cremonaForm]
 
 omit [UniqueFactorizationMonoid R] in
 /-- **The standard Cremona map is an involution**: `σ ∘ σ = id`. -/
