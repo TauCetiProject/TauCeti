@@ -68,8 +68,8 @@ abbrev RigidCover (X : GeometricallyPointedScheme.{u}) : Type (u + 1) :=
 namespace RigidCover
 
 /-- The category of rigid covers is a preorder. -/
-instance : Quiver.IsThin (RigidCover X) := fun _ _ ↦
-  ⟨fun _ _ ↦ funext fun _ ↦ Subsingleton.elim _ _⟩
+instance : Quiver.IsThin (RigidCover X) := fun U V ↦
+  inferInstanceAs (Subsingleton (∀ i, U i ⟶ V i))
 
 /-! ### Maps over a morphism of the bases -/
 
@@ -174,7 +174,7 @@ instance isSeparated_totalHom : IsSeparated U.totalHom :=
 cover `X`. -/
 theorem iUnion_range_hom (hX : X.PointsSurjective) : ⋃ i, Set.range (U i).hom = Set.univ := by
   refine Set.iUnion_eq_univ_iff.mpr fun x ↦ ?_
-  obtain ⟨i, hi⟩ := hX x
+  obtain ⟨i, hi⟩ := GeometricallyPointedScheme.pointsSurjective_iff.mp hX x
   exact ⟨i, (U i).lift default, (congr($((U i).lift_hom) default)).trans hi⟩
 
 /-- **A rigid cover is a covering.** If the geometric points of `X` meet every point, the pieces of
@@ -238,6 +238,7 @@ theorem total_comp (a : HomOver F U V) (b : HomOver G V W) :
 
 /-- On connected components of the total spaces, a map of rigid covers is the map of indices of
 geometric points. -/
+@[simp]
 theorem connectedComponentsTotalEquiv_mk_total (a : HomOver F U V) (x : U.total) :
     V.connectedComponentsTotalEquiv (.mk (a.total x)) =
       F.index (U.connectedComponentsTotalEquiv (.mk x)) := by
@@ -345,16 +346,17 @@ end Pullback
 /-- **Rigid covers do not depend on the fields of the geometric points.** Replacing each geometric
 point by its extension to a larger separably closed field gives an equivalent category of rigid
 covers. -/
+@[expose]
 noncomputable def extendEquivalence (x : X.ι → Scheme.GeometricPoint X.scheme)
     (φ : ∀ i, x i ⟶ X.point i) :
     RigidCover X ≌ RigidCover { scheme := X.scheme, ι := X.ι, point := x } :=
   Equivalence.pi fun i ↦ RigidNeighborhood.extendEquivalence (φ i)
 
 @[simp]
-theorem extendEquivalence_functor_obj (x : X.ι → Scheme.GeometricPoint X.scheme)
-    (φ : ∀ i, x i ⟶ X.point i) (U : RigidCover X) (i : X.ι) :
-    (extendEquivalence x φ).functor.obj U i = (RigidNeighborhood.extend (φ i)).obj (U i) :=
-  congr(($(RigidNeighborhood.extendEquivalence_functor (φ i))).obj (U i))
+theorem extendEquivalence_functor (x : X.ι → Scheme.GeometricPoint X.scheme)
+    (φ : ∀ i, x i ⟶ X.point i) :
+    (extendEquivalence x φ).functor = Functor.pi fun i ↦ RigidNeighborhood.extend (φ i) :=
+  rfl
 
 end RigidCover
 

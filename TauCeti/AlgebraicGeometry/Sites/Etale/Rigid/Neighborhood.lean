@@ -331,7 +331,7 @@ section Pullback
 variable (f : S ⟶ T) (φ : Spec (.of s.Ω) ⟶ Spec (.of t.Ω))
   (hφ : φ ≫ t.hom = s.hom ≫ f)
 
-/-- The base change of a separated étale scheme to a locally Noetherian scheme is locally
+/-- The base change of a rigid neighbourhood to a locally Noetherian scheme is locally
 connected. -/
 instance locallyConnectedSpace_pullback [IsLocallyNoetherian S] (U : RigidNeighborhood t) :
     LocallyConnectedSpace (Limits.pullback U.hom f : Scheme.{u}) :=
@@ -391,15 +391,13 @@ variable {g : R ⟶ S} {ψ : Spec (.of r.Ω) ⟶ Spec (.of s.Ω)} {V : RigidNeig
 /-- **Universal property of the rigid pullback.** Maps of rigid neighbourhoods `V ⟶ U` over the
 composite `R ⟶ S ⟶ T` are the maps from `V` to the rigid pullback of `U` over `R ⟶ S`. -/
 noncomputable def pullbackHomEquiv (hψ : ψ ≫ s.hom = r.hom ≫ g) :
-    HomOver g ψ V (U.pullback f φ hφ) ≃ HomOver (g ≫ f) (ψ ≫ φ) V U where
-  toFun a := a.comp (U.pullbackProj f φ hφ)
-  invFun b := componentLift _ _ _ (pullback.lift b.left (V.hom ≫ g) (by simp))
-    (pullback.lift_snd _ _ _) (by
-      ext1
-      · simp
-      · simp [hψ])
-  left_inv _ := Subsingleton.elim _ _
-  right_inv _ := Subsingleton.elim _ _
+    HomOver g ψ V (U.pullback f φ hφ) ≃ HomOver (g ≫ f) (ψ ≫ φ) V U :=
+  equivOfSubsingletonOfSubsingleton (fun a ↦ a.comp (U.pullbackProj f φ hφ)) fun b ↦
+    componentLift _ _ _ (pullback.lift b.left (V.hom ≫ g) (by simp))
+      (pullback.lift_snd _ _ _) (by
+        ext1
+        · simp
+        · simp [hψ])
 
 @[simp]
 theorem pullbackHomEquiv_apply (hψ : ψ ≫ s.hom = r.hom ≫ g)
@@ -531,7 +529,6 @@ theorem extend_map_left {U V : RigidNeighborhood s} (a : U ⟶ V) :
 field of a geometric point induces an equivalence of categories of rigid neighbourhoods: a lift
 over the larger field is already defined over the smaller one. -/
 instance isEquivalence_extend : (extend φ).IsEquivalence where
-  faithful.map_injective _ := Subsingleton.elim _ _
   full.map_surjective {U V} a := by
     let b : U.left ⟶ V.left := a.left
     have hb : b ≫ V.hom = U.hom := a.left_hom.trans (Category.comp_id _)
@@ -553,12 +550,13 @@ instance isEquivalence_extend : (extend φ).IsEquivalence where
 
 /-- The equivalence between the rigid neighbourhoods of a geometric point and those of its
 extension to a larger separably closed field. -/
+@[expose]
 noncomputable def extendEquivalence : RigidNeighborhood s ≌ RigidNeighborhood s' :=
   (extend φ).asEquivalence
 
 @[simp]
 theorem extendEquivalence_functor : (extendEquivalence φ).functor = extend φ :=
-  (rfl)
+  rfl
 
 end Extend
 

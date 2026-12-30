@@ -123,9 +123,14 @@ theorem hom_ext {F G : X ⟶ Y} (hb : F.base = G.base) (hi : ∀ i, F.index i = 
   rfl
 
 /-- The family of geometric points meets every point of the scheme. -/
-@[expose]
 def PointsSurjective (X : GeometricallyPointedScheme.{u}) : Prop :=
   ∀ x : X.scheme, ∃ i, (X.point i).hom default = x
+
+/-- A family of geometric points meets every point of the scheme exactly when each point is the
+image of some member of the family. -/
+theorem pointsSurjective_iff {X : GeometricallyPointedScheme.{u}} :
+    X.PointsSurjective ↔ ∀ x : X.scheme, ∃ i, (X.point i).hom default = x :=
+  Iff.rfl
 
 /-! ### One geometric point for each point -/
 
@@ -137,8 +142,8 @@ noncomputable def residue (S : Scheme.{u}) : GeometricallyPointedScheme.{u} wher
   ι := S
   point := GeometricPoint.ofPoint
 
-theorem pointsSurjective_residue (S : Scheme.{u}) : (residue S).PointsSurjective := fun x ↦
-  ⟨x, GeometricPoint.ofPoint_hom_apply x default⟩
+theorem pointsSurjective_residue (S : Scheme.{u}) : (residue S).PointsSurjective :=
+  pointsSurjective_iff.mpr fun x ↦ ⟨x, GeometricPoint.ofPoint_hom_apply x default⟩
 
 /-- Every morphism of schemes underlies a morphism to the family of separable closures of the
 residue fields, for every family of geometric points of the source. With the identity morphism
@@ -175,7 +180,7 @@ residue field of `S` embeds into some member of `K`. -/
 theorem pointsSurjective_valued_iff (S : Scheme.{u}) :
     ((valued K).obj S).PointsSurjective ↔
       ∀ x : S, ∃ j, Nonempty (S.residueField x →+* K j) := by
-  refine forall_congr' fun x ↦ ⟨?_, ?_⟩
+  refine pointsSurjective_iff.trans (forall_congr' fun x ↦ ⟨?_, ?_⟩)
   · rintro ⟨⟨j, p⟩, hp⟩
     obtain rfl := (congrArg p (Subsingleton.elim (IsLocalRing.closedPoint (K j)) _)).trans hp
     exact ⟨j, ⟨(S.descResidueField (Scheme.stalkClosedPointTo p)).hom⟩⟩
