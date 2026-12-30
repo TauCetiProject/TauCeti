@@ -141,12 +141,14 @@ theorem whittakerCoefficient_map_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] 
     Circle.coe_one, one_mul]
 
 /-- **Right translation**: the Whittaker coefficient of `x ↦ φ(x h)` at `g` is `W_φ(g h)`. -/
+@[simp]
 theorem whittakerCoefficient_comp_mul_right (ψ : AddChar 𝔸[K] Circle)
     (φ : GL (Fin (n + 1)) 𝔸[K] → ℂ) (h g : GL (Fin (n + 1)) 𝔸[K]) :
     whittakerCoefficient ψ (fun x ↦ φ (x * h)) g = whittakerCoefficient ψ φ (g * h) := by
   simp only [whittakerCoefficient, mul_assoc]
 
 /-- The Whittaker coefficient is homogeneous in `φ`. -/
+@[simp]
 theorem whittakerCoefficient_smul (ψ : AddChar 𝔸[K] Circle) (c : ℂ)
     (φ : GL (Fin (n + 1)) 𝔸[K] → ℂ) :
     whittakerCoefficient ψ (c • φ) = c • whittakerCoefficient ψ φ := by
@@ -245,7 +247,7 @@ theorem apply_leftCornerGL_add_mul {X : Type*} {φ : GL (Fin (n + 1)) 𝔸[K] �
     (a : GL (Fin n) 𝔸[K]) (x : Fin n → 𝔸[K]) {y : Fin n → 𝔸[K]}
     (hy : y ∈ principalVectorSubgroup K (Fin n)) (g : GL (Fin (n + 1)) 𝔸[K]) :
     φ (leftCornerGL a (x + y) * g) = φ (leftCornerGL a x * g) := by
-  obtain ⟨ξ, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hy
+  obtain ⟨ξ, rfl⟩ := (mem_principalVectorSubgroup K).1 hy
   rw [← hφ ξ (leftCornerGL a x * g), ← mul_assoc]
   simp
 
@@ -275,6 +277,7 @@ private theorem continuous_lastColumnIntegrand (hψ : Continuous ψ) (hc : Conti
   (continuous_uncurry_lastColumnIntegrand hψ hc).comp (.prodMk_right g)
 
 /-- **Right translation**: the last column coefficient of `x ↦ φ(x h)` at `g` is `c_φ(g h)`. -/
+@[simp]
 theorem lastColumnCoefficient_comp_mul_right (ψ : AddChar 𝔸[K] Circle)
     (φ : GL (Fin (n + 2)) 𝔸[K] → ℂ) (h g : GL (Fin (n + 2)) 𝔸[K]) :
     lastColumnCoefficient ψ (fun x ↦ φ (x * h)) g = lastColumnCoefficient ψ φ (g * h) := by
@@ -297,6 +300,7 @@ theorem lastColumnCoefficient_leftCornerGL_one_mul (hK : ∀ ξ : K, ψ (algebra
   field_simp [Circle.coe_ne_zero]
 
 /-- The last column coefficient is homogeneous in `φ`. -/
+@[simp]
 theorem lastColumnCoefficient_smul (ψ : AddChar 𝔸[K] Circle) (c : ℂ)
     (φ : GL (Fin (n + 2)) 𝔸[K] → ℂ) :
     lastColumnCoefficient ψ (c • φ) = c • lastColumnCoefficient ψ φ := by

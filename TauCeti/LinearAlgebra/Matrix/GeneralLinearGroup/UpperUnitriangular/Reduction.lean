@@ -37,17 +37,6 @@ namespace TauCeti.UpperUnitriangularGroup
 
 variable {R m : Type*} [Ring R] [Fintype m] [LinearOrder m]
 
-private theorem upperUnitriangularEntries_one (p : {p : m × m // p.1 < p.2}) :
-    upperUnitriangularEntries (1 : upperUnitriangularGroup m R) p = 0 := by
-  rw [upperUnitriangularEntries_apply, Subgroup.coe_one, Units.val_one, one_apply_ne p.property.ne]
-
-private theorem upperUnitriangularEntries_transvection_of_ne (p : {p : m × m // p.1 < p.2}) (l : R)
-    {q : {p : m × m // p.1 < p.2}} (hq : q ≠ p) :
-    upperUnitriangularEntries (transvection p.property l) q = upperUnitriangularEntries 1 q := by
-  rw [upperUnitriangularEntries_apply, upperUnitriangularEntries_apply,
-    coe_transvection_apply_of_ne _ _ fun h ↦ hq (Subtype.ext (Prod.ext h.1.symm h.2.symm)),
-    Subgroup.coe_one, Units.val_one]
-
 /-- If each additive translate by `L` has exactly one representative in `D`, each
 upper-unitriangular matrix has a unique right multiplier in `Γ` whose product has every strict
 upper entry in `D`. The subgroup `Γ` must have strict upper entries in `L` and contain every
@@ -73,7 +62,7 @@ theorem existsUnique_forall_upperUnitriangularEntries_mul_mem
     intro k hk
     obtain ⟨hik, hkj⟩ := Finset.mem_Ioo.1 hk
     have h := h_low ⟨(k, p.val.2), hkj⟩ (OrderDual.toDual_lt_toDual.2 hik)
-    rw [upperUnitriangularEntries_one, upperUnitriangularEntries_apply] at h
+    rw [upperUnitriangularEntries_one, upperUnitriangularEntries_apply, Pi.zero_apply] at h
     rw [h, mul_zero]
   simpa only [Set.mem_univ_pi] using Subgroup.existsUnique_mul_mem_pi
     (fun p : {p : m × m // p.1 < p.2} ↦ OrderDual.toDual p.val.1)
@@ -82,8 +71,8 @@ theorem existsUnique_forall_upperUnitriangularEntries_mul_mem
       simpa only [upperUnitriangularEntries_apply] using congrFun hγ ⟨(i, j), hij⟩)
     (fun _ ↦ L) (fun _ ↦ D) (fun _ r ↦ by simpa only [add_comm] using hD r)
     (fun p l hl ↦ ⟨transvection p.property l, htrans p.property hl,
-      by rw [upperUnitriangularEntries_apply, coe_transvection_apply_same],
-      fun q hq _ ↦ upperUnitriangularEntries_transvection_of_ne p l hq⟩)
+      by rw [upperUnitriangularEntries_transvection, Pi.single_eq_same],
+      fun q hq _ ↦ by simp [hq]⟩)
     (fun γ hγ p _ ↦ hΓ ⟨γ, hγ⟩ p) (fun γ _ p h_low y ↦ h_transl γ p h_low y) x
 
 /-- If each additive translate by `L` has exactly one representative in `D`, each
@@ -110,7 +99,7 @@ theorem existsUnique_forall_upperUnitriangularEntries_coe_mul_mem
     intro k hk
     obtain ⟨hik, hkj⟩ := Finset.mem_Ioo.1 hk
     have h := h_low ⟨(p.val.1, k), hik⟩ hkj
-    rw [upperUnitriangularEntries_one, upperUnitriangularEntries_apply] at h
+    rw [upperUnitriangularEntries_one, upperUnitriangularEntries_apply, Pi.zero_apply] at h
     rw [h, zero_mul]
   obtain ⟨g, hg, hgu⟩ := Subgroup.existsUnique_mul_mem_pi
     (fun p : {p : m × m // p.1 < p.2} ↦ p.val.2)
@@ -119,8 +108,8 @@ theorem existsUnique_forall_upperUnitriangularEntries_coe_mul_mem
       simpa only [upperUnitriangularEntries_apply] using congrFun hγ ⟨(i, j), hij⟩)
     (fun _ ↦ L) (fun _ ↦ D) (fun _ r ↦ by simpa only [add_comm] using hD r)
     (fun p l hl ↦ ⟨.op (transvection p.property l), htrans p.property hl,
-      by rw [MulOpposite.unop_op, upperUnitriangularEntries_apply, coe_transvection_apply_same],
-      fun q hq _ ↦ upperUnitriangularEntries_transvection_of_ne p l hq⟩)
+      by rw [MulOpposite.unop_op, upperUnitriangularEntries_transvection, Pi.single_eq_same],
+      fun q hq _ ↦ by simp [hq]⟩)
     (fun γ hγ p _ ↦ hΓ ⟨γ.unop, hγ⟩ p) (fun γ _ p h_low y ↦ h_transl γ.unop p h_low y.unop) (.op x)
   refine ⟨⟨g.val.unop, Subgroup.mem_op.1 g.property⟩, fun p ↦ ?_, fun g' hg' ↦ Subtype.ext ?_⟩
   · simpa only [MulOpposite.unop_mul, MulOpposite.unop_op] using hg p (Set.mem_univ p)

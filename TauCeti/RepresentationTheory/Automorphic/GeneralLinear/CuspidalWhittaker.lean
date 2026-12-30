@@ -296,9 +296,9 @@ private theorem map_lastBlockEquiv_principalMatrixSubgroup :
   refine le_antisymm ?_ fun x hx ↦ ?_
   · rintro _ ⟨X, hX, rfl⟩
     obtain ⟨T, rfl⟩ := (mem_principalMatrixSubgroup K).1 hX
-    exact (mem_pi_principalSubgroup_iff K).2 ⟨fun i ↦ T ⟨i.castSucc, castSucc_le_last i⟩
+    exact (mem_principalVectorSubgroup K).2 ⟨fun i ↦ T ⟨i.castSucc, castSucc_le_last i⟩
       ⟨Fin.last (n + 1), not_last_le _⟩, funext fun i ↦ by simp [lastBlockEquiv_apply]⟩
-  · obtain ⟨ξ, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hx
+  · obtain ⟨ξ, rfl⟩ := (mem_principalVectorSubgroup K).1 hx
     refine ⟨_, (mem_principalMatrixSubgroup K).2
       ⟨.of fun i _ ↦ ξ (i.val.castPred (val_ne_last i)), rfl⟩, funext fun i ↦ ?_⟩
     simp [lastBlockEquiv_apply]
@@ -454,7 +454,7 @@ private theorem lastColumnCoefficient_blockGL (hψ : Continuous ψ)
       = (principalVectorSubgroup K (Fin (n + 1))).quotientMean F := by
         rw [lastColumnCoefficient_def]
         congr with x
-        rw [← mul_assoc, ← leftCornerGL_eq_leftCornerGL_one_mul]
+        simp [F, ← mul_assoc]
     _ = H.quotientMean fun z ↦ (principalVectorSubgroup K (Fin (n + 1))).quotientMean fun x ↦
           F (x + zeroExtend p z) := by
         simp only [AddSubgroup.quotientMean_comp_add_right _ hF, AddSubgroup.quotientMean_const]
@@ -501,7 +501,7 @@ private theorem blockSplit_mem
       (principalVectorSubgroup K {i // i ≤ k.castSucc}) := by
   obtain ⟨T, rfl⟩ := (mem_principalMatrixSubgroup K).1 hY
   exact ⟨(mem_principalMatrixSubgroup K).2 ⟨(blockSplit k T).1, by ext; simp [blockSplit_apply]⟩,
-    (mem_pi_principalSubgroup_iff K).2 ⟨(blockSplit k T).2, by ext; simp [blockSplit_apply]⟩⟩
+    (mem_principalVectorSubgroup K).2 ⟨(blockSplit k T).2, by ext; simp [blockSplit_apply]⟩⟩
 
 private theorem continuous_blockSplit [TopologicalSpace A] :
     Continuous (blockSplit (A := A) k) := by

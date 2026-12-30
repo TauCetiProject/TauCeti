@@ -122,6 +122,7 @@ theorem lastColumnEquiv_mul (p q : upperUnitriangularGroup (Fin n) R × (Fin n �
 
 /-- Splitting off the last column is compatible with base change: applying a ring homomorphism `f`
 to the entries of `L(v, y)` gives `L(f v, f y)`. -/
+@[simp]
 theorem map_lastColumnEquiv {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
     (p : upperUnitriangularGroup (Fin n) R × (Fin n → R)) :
     map f (lastColumnEquiv p) = lastColumnEquiv (map f p.1, f ∘ p.2) :=

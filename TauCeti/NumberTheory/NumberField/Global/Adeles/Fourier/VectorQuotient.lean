@@ -49,7 +49,7 @@ variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι]
 private theorem addChar_dotProduct_eq_one {ψ : AddChar 𝔸[K] Circle}
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (ξ : ι → K) {x : ι → 𝔸[K]}
     (hx : x ∈ principalVectorSubgroup K ι) : ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) = 1 := by
-  obtain ⟨η, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hx
+  obtain ⟨η, rfl⟩ := (mem_principalVectorSubgroup K).1 hx
   rw [← RingHom.map_dotProduct, hK]
 
 /-- The characters `x ↦ ψ (ξ ⬝ᵥ x)` of the compact group `𝔸^ι / K^ι`, indexed by the vectors `ξ`
@@ -101,11 +101,13 @@ theorem eq_zero_of_forall_quotientMean_addChar_dotProduct_smul_eq_zero {E : Type
     (continuous_vectorQuotientChar hψ hK) (fun q hq ↦ ?_) hF hper fun ξ ↦ ?_
   · classical
     induction q using QuotientAddGroup.induction_on with | H x => ?_
-    refine (QuotientAddGroup.eq_zero_iff x).mpr fun i _ ↦
-      (forall_algebraMap_mul_eq_one_iff_of_forall_algebraMap_eq_one hψ h1 hK (x i)).1 fun ξ ↦ ?_
-    have h := hq (Pi.single i ξ)
-    rwa [hχ, Function.comp_def, funext (Pi.apply_single (fun _ ↦ algebraMap K 𝔸[K])
-      (fun _ ↦ map_zero _) i ξ), single_dotProduct] at h
+    have hx (i : ι) : x i ∈ Set.range (algebraMap K 𝔸[K]) := by
+      refine (forall_algebraMap_mul_eq_one_iff_of_forall_algebraMap_eq_one hψ h1 hK _).1 fun ξ ↦ ?_
+      have h := hq (Pi.single i ξ)
+      rwa [hχ, Function.comp_def, funext (Pi.apply_single (fun _ ↦ algebraMap K 𝔸[K])
+        (fun _ ↦ map_zero _) i ξ), single_dotProduct] at h
+    choose η hη using hx
+    exact (QuotientAddGroup.eq_zero_iff x).2 ((mem_principalVectorSubgroup K).2 ⟨η, funext hη⟩)
   · rw [← hmean (-ξ)]
     congr with x
     rw [hχ]

@@ -54,9 +54,6 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
   of size three, by their entries.
 * `TauCeti.leftCornerGL_zero`: `L(a, 0)` is the stabilization `a ⊕ 1`, and
   `TauCeti.rightCornerGL_zero`: `R(b, 0)` is the extension `1 ⊕ b`.
-* `TauCeti.leftCornerGL_eq_leftCornerGL_one_mul`,
-  `TauCeti.rightCornerGL_eq_rightCornerGL_zero_mul`: the factorizations
-  `L(a, y) = L(1, y) L(a, 0)` and `R(b, p) = R(b, 0) R(1, p)`.
 * `TauCeti.transvectionUnit_succ_eq_rightCornerGL`,
   `TauCeti.transvectionUnit_castSucc_last_eq_leftCornerGL`,
   `TauCeti.transvectionUnit_zero_succ_eq_rightCornerGL`: an elementary matrix whose two indices
@@ -75,8 +72,7 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
   elementary matrices of the last column, respectively the first row, contains the unipotent corner
   matrices `L(1, y)`, respectively `R(1, p)`.
 * `TauCeti.leftCornerGL_map`, `TauCeti.rightCornerGL_map`,
-  `TauCeti.generalLinearGroupMap_leftCornerGL`, `TauCeti.generalLinearGroupMap_rightCornerGL`:
-  compatibility with ring homomorphisms, and
+  `TauCeti.generalLinearGroupMap_leftCornerGL`: compatibility with ring homomorphisms, and
   `TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`,
   `TauCeti.unitsMap_mapMatrix_rightCornerGL_eq_one_iff`,
   `TauCeti.unitsMap_mapMatrix_leftCornerGL_mul_transvectionUnit_eq_one_iff`: the congruence
@@ -187,11 +183,6 @@ theorem leftCornerGL_mul_leftCornerGL (a b : GL (Fin n) A) (y z : Fin n → A) :
   congr 1
   ext : 1
   simp [fromBlocks_multiply, replicateCol_mulVec, replicateCol_add, add_comm]
-
-/-- `L(a, y)` is the product of the unipotent matrix `L(1, y)` and of `L(a, 0) = a ⊕ 1`. -/
-theorem leftCornerGL_eq_leftCornerGL_one_mul (a : GL (Fin n) A) (y : Fin n → A) :
-    leftCornerGL a y = leftCornerGL 1 y * leftCornerGL a 0 := by
-  simp
 
 /-- **Inverse of a left corner matrix:** `L(a, y)⁻¹ = L(a⁻¹, -a⁻¹ y)`. -/
 @[simp]
@@ -326,11 +317,6 @@ theorem rightCornerGL_mul_rightCornerGL (a b : GL (Fin n) A) (p q : Fin n → A)
   congr 1
   ext : 1
   simp [fromBlocks_multiply, replicateRow_vecMul, replicateRow_add, add_comm]
-
-/-- `R(b, p)` is the product of `R(b, 0) = 1 ⊕ b` and of the unipotent matrix `R(1, p)`. -/
-theorem rightCornerGL_eq_rightCornerGL_zero_mul (b : GL (Fin n) A) (p : Fin n → A) :
-    rightCornerGL b p = rightCornerGL b 0 * rightCornerGL 1 p := by
-  simp
 
 /-- **Inverse of a right corner matrix:** `R(b, p)⁻¹ = R(b⁻¹, -p b⁻¹)`. -/
 @[simp]
@@ -580,16 +566,6 @@ theorem rightCornerGL_map (f : A →+* B) (b : GL (Fin n) A) (p : Fin n → A) :
       Units.map (f.mapMatrix (m := Fin (n + 1))).toMonoidHom (rightCornerGL b p) := by
   ext i j
   induction i using Fin.cases <;> induction j using Fin.cases <;> simp
-
-/-- Over commutative rings, `R(f b, f p)` is the image of `R(b, p)` under
-`Matrix.GeneralLinearGroup.map f`: this is `rightCornerGL_map`, stated with
-`Matrix.GeneralLinearGroup.map`. -/
-@[simp]
-theorem generalLinearGroupMap_rightCornerGL {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (b : GL (Fin n) R) (p : Fin n → R) :
-    GeneralLinearGroup.map f (rightCornerGL b p) =
-      rightCornerGL (GeneralLinearGroup.map f b) (f ∘ p) :=
-  (rightCornerGL_map f b p).symm
 
 /-- `L(a, y)` is sent to the identity by a ring homomorphism `f` exactly when `a` is and `f`
 kills the entries of `y`. For the quotient map by an ideal `I`, this says that `L(a, y)` is
