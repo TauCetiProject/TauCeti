@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
+import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
+import TauCeti.RingTheory.Flat.NonZeroDivisors
+import TauCeti.RingTheory.MvPowerSeries.InitialSegment
 
 /-!
 # Equivalences and coefficient formulas for power series
@@ -77,6 +80,26 @@ carries no elliptic content so it is recorded on its own.
 
 public section
 
+/-- At a power of one variable, convolution uses only powers of that variable. -/
+theorem MvPowerSeries.coeff_single_mul {σ R : Type*} [Semiring R]
+    (G H : MvPowerSeries σ R) (i : σ) (n : ℕ) :
+    coeff (Finsupp.single i n) (G * H) =
+      ∑ p ∈ Finset.antidiagonal n,
+        coeff (Finsupp.single i p.1) G * coeff (Finsupp.single i p.2) H := by
+  classical
+  rw [coeff_mul, Finsupp.antidiagonal_single, Finset.sum_map]
+  rfl
+
+/-- Embedding a polynomial in variable `i` commutes with passing to power series. -/
+@[simp]
+theorem Polynomial.coe_toMvPolynomial {σ R : Type*} [CommSemiring R] (p : Polynomial R) (i : σ) :
+    ((p.toMvPolynomial i : MvPolynomial σ R) : MvPowerSeries σ R) =
+      (p : PowerSeries R).toMvPowerSeries i := by
+  rw [Polynomial.toMvPolynomial_eq_rename_comp, AlgHom.comp_apply,
+    PowerSeries.toMvPowerSeries_apply, ← MvPowerSeries.rename_coe]
+  exact congrArg (MvPowerSeries.rename (fun _ : Unit ↦ i))
+    Polynomial.pUnitAlgEquiv_symm_toPowerSeries.symm
+
 namespace PowerSeries
 
 variable {σ R : Type*} [CommSemiring R] [DecidableEq σ]
@@ -142,34 +165,8 @@ theorem coeff_single_mul_toMvPowerSeries (f : PowerSeries R) (G : MvPowerSeries 
       coeff b f := by
     rw [coeff_toMvPowerSeries, Finsupp.single_eq_same]
     exact ite_eq_left rfl
-  rw [MvPowerSeries.coeff_mul]
-  symm
-  refine Finset.sum_of_injOn (fun p ↦ (Finsupp.single i p.1, Finsupp.single i p.2))
-    (fun p _ q _ hpq ↦ ?_) (fun p hp ↦ ?_) (fun q hq hq' ↦ ?_) fun p _ ↦ by rw [hcoeff]
-  · simp only [Prod.mk.injEq] at hpq
-    exact Prod.ext (Finsupp.single_injective i hpq.1) (Finsupp.single_injective i hpq.2)
-  · rw [Finset.mem_coe, Finset.mem_antidiagonal] at hp ⊢
-    rw [← Finsupp.single_add, hp]
-  · -- a contributing exponent of `f(X i)` is `b eᵢ`, and then the pair lies in the image
-    refine mul_eq_zero_of_right _ (by_contra fun hne ↦ hq' ?_)
-    obtain ⟨y, hy⟩ : q.2 ∈ Set.range (Finsupp.mapDomain fun _ : Unit ↦ i) :=
-      by_contra fun hr ↦ hne (MvPowerSeries.coeff_rename_eq_zero _ _ hr)
-    rw [Finsupp.unique_single y, Finsupp.mapDomain_single] at hy
-    rw [Finset.mem_antidiagonal, ← hy] at hq
-    have key (j : σ) : q.1 j + Finsupp.single i (y default) j = Finsupp.single i n j :=
-      by rw [← add_apply, hq]
-    have hb : y default ≤ n := by
-      have := key i
-      simp only [Finsupp.single_eq_same] at this
-      omega
-    refine ⟨(n - y default, y default), by simp [hb], Prod.ext (Finsupp.ext fun j ↦ ?_) hy⟩
-    have := key j
-    by_cases hj : j = i
-    · subst hj
-      simp only [Finsupp.single_eq_same] at this ⊢
-      omega
-    · simp only [Finsupp.single_eq_of_ne hj] at this ⊢
-      omega
+  rw [MvPowerSeries.coeff_single_mul]
+  simp only [hcoeff]
 
 omit [DecidableEq σ] in
 /-- A one-variable power series viewed in the single variable `i` keeps its constant
@@ -363,5 +360,32 @@ theorem sub_mul_truncTotal_mem_pow_idealOfVars {F : MvPowerSeries σ R} {P Q : M
   rw [← Ideal.Quotient.eq, map_mul, h']
 
 end AdicCompletion
+
+/-- Over a noetherian ring, a regular polynomial remains regular as a power series.
+Restrict to finite sets containing its variables, where the adic completion is flat. -/
+theorem _root_.MvPolynomial.coe_mem_nonZeroDivisors {σ R : Type*} [CommRing R]
+    [IsNoetherianRing R] {Q : MvPolynomial σ R} (hQ : Q ∈ nonZeroDivisors (MvPolynomial σ R)) :
+    (Q : MvPowerSeries σ R) ∈ nonZeroDivisors (MvPowerSeries σ R) := by
+  classical
+  refine mem_nonZeroDivisors_iff_left.mpr fun F h ↦ ?_
+  let e (s : Finset σ) := Function.Embedding.subtype (· ∈ Q.vars ∪ s)
+  refine ext_killCompl e (fun s ↦ ⟨s, fun i hi ↦ ⟨⟨i, Finset.mem_union_right _ hi⟩, rfl⟩⟩)
+    fun s ↦ ?_
+  obtain ⟨q, hq⟩ := Q.exists_rename_eq_of_vars_subset_range (e s) (e s).injective
+    (fun i hi ↦ ⟨⟨i, Finset.mem_union_left _ hi⟩, rfl⟩)
+  have hreg := mem_nonZeroDivisors_of_injective (MvPolynomial.rename_injective _ (e s).injective)
+    (hq.symm ▸ hQ : MvPolynomial.rename (e s) q ∈ nonZeroDivisors _)
+  let τ := ↥(Q.vars ∪ s)
+  have : Module.Flat (MvPolynomial τ R) (MvPowerSeries τ R) :=
+    Module.Flat.of_linearEquiv (toAdicCompletionAlgEquiv τ R).toLinearEquiv
+  have hc : (q : MvPowerSeries τ R) ∈ nonZeroDivisors (MvPowerSeries τ R) := by
+    have he : algebraMap (MvPolynomial τ R) (MvPowerSeries τ R) q = ↑q := by
+      rw [algebraMap_apply', Algebra.algebraMap_self, map_id, RingHom.id_apply]
+    rw [← he]
+    exact Module.Flat.algebraMap_mem_nonZeroDivisors hreg
+  rw [← hq, ← rename_coe] at h
+  rw [map_zero]
+  apply (mul_left_mem_nonZeroDivisors_eq_zero_iff hc).mp
+  simpa only [map_mul, killCompl_rename_app, map_zero] using congrArg (killCompl (e s)) h
 
 end MvPowerSeries
