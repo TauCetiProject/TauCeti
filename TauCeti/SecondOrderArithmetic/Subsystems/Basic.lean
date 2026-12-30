@@ -534,6 +534,9 @@ theorem univ_mem_sets (hCA : M ⊨ sigma0kCA 0) : (Set.univ : Set N) ∈ M.sets 
 def codedUniv (hCA : M ⊨ sigma0kCA 0) : CodedSet M :=
   ⟨Set.univ, univ_mem_sets hCA⟩
 
+@[simp] theorem coe_codedUniv (hCA : M ⊨ sigma0kCA 0) : (codedUniv hCA : Set N) = Set.univ :=
+  (rfl)
+
 @[simp] theorem mem_codedUniv (hCA : M ⊨ sigma0kCA 0) (x : N) : x ∈ codedUniv hCA := by
   rw [codedUniv, CodedSet.mem_mk]
   exact Set.mem_univ x

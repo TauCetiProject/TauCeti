@@ -523,18 +523,13 @@ theorem exists_minimization (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
           BoundedFormula.realize_not, FirstOrder.Language.Term.realize_var,
           Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc,
           Matrix.cons_val_zero]
-        rw [hf.pair_mem_graph_iff hB hI (hU m) hn]
-        have hmem_all : ∀ i : N, L2.pair (L2.pair i n) c ∈ hf.graph ↔ c = f i n :=
-          fun i => hf.pair_mem_graph_iff hB hI (hU i) hn
-        constructor
-        · rintro ⟨hfm, hlt⟩
-          rcases L2.lt_trichotomy hB hI m (g n) with h | h | h
-          · exact absurd hfm.symm ((hg_spec n hn).2 m h)
-          · exact h
-          · exact absurd ((hmem_all (g n)).mpr (hg_spec n hn).1.symm) (hlt (g n) h)
-        · rintro rfl
-          exact ⟨(hg_spec n hn).1.symm, fun i hi he =>
-            (hg_spec n hn).2 i hi ((hmem_all i).mp he).symm⟩
+        let := L2.linearOrder hB hI
+        have hmem_all : ∀ i : N, L2.pair (L2.pair i n) c ∈ hf.graph ↔ f i n = c :=
+          fun i => (hf.pair_mem_graph_iff hB hI (hU i) hn).trans eq_comm
+        simp only [Fin.last_zero, Matrix.cons_val_zero, hmem_all]
+        exact minimal_iff_forall_lt.symm.trans
+          (minimal_iff_eq (P := fun i => f i n = c) (hg_spec n hn).1
+            fun i hi => le_of_not_gt fun h => (hg_spec n hn).2 i h hi)
   exact ⟨g, hg, hg_spec⟩
 
 end Minimization
