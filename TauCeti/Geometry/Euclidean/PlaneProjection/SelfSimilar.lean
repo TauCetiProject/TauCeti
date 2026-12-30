@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Euclidean.PlaneProjection.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSub
 import TauCeti.MeasureTheory.Covering.Besicovitch
-import TauCeti.MeasureTheory.Group.DisjointTranslates
+import TauCeti.MeasureTheory.Group.Action.Overlap
 import TauCeti.MeasureTheory.Measure.Haar.SmulAdd
 import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
@@ -287,10 +287,13 @@ theorem _root_.IsCompact.ae_volume_image_planeLineProj_eq_zero_of_iUnion_image_e
     ∀ z ∈ Z, 1 / ((k : ℝ) + 1) ≤ |planeLineProj θ z|}
   refine measure_mono_null (t := ⋃ k, S k) (fun θ hθ ↦ ?_) (measure_iUnion_null fun k ↦ ?_)
   · obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1
-      ((hT θ).eventually_not_aedisjoint_vadd (hT θ).isClosed hθ)
+      (eventually_measure_inter_preimage_vadd_ne_zero ℝ (hT θ).isClosed.nullMeasurableSet hθ
+        (hT θ).measure_lt_top.ne)
     obtain ⟨k, hk⟩ := exists_nat_one_div_lt hδ
     refine mem_iUnion.2 ⟨k, hθ, fun z hz ↦ hk.le.trans (not_lt.1 fun hlt ↦ ?_)⟩
-    exact h (by simpa using hlt) (hz θ hθ)
+    refine h (y := -planeLineProj θ z) (by rwa [dist_zero_right, norm_neg, Real.norm_eq_abs]) ?_
+    rw [preimage_vadd_neg]
+    exact (hz θ hθ).symm
   refine volume_eq_zero_of_forall_exists_lt_norm (R := R + R) (by positivity)
     (fun θ hθ ↦ hθ.2) fun θ hθ M ↦ ?_
   -- Two points of `K` with the same projection.
