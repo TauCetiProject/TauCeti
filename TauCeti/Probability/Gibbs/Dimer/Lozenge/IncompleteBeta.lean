@@ -164,16 +164,20 @@ theorem incompleteBetaProcess_real_setOf_forall_row (hξ : 0 < ξ.im) {ι : Type
         ((discreteSineKernel (arg ξ / π) (a - b) : ℝ) : ℂ) * ((‖ξ‖ ^ (-b) : ℝ) : ℂ)⁻¹).submatrix
           x x := by
     ext i j
-    rw [Matrix.of_apply, Matrix.submatrix_apply, Matrix.of_apply,
-      incompleteBetaKernel_row_eq_discreteSineKernel (mem_slitPlane_iff.2 (.inr hξ.ne')),
-      ← discreteSineKernel_neg, neg_sub, ← ofReal_inv, ← ofReal_mul, ← ofReal_mul, ← zpow_neg,
-      neg_neg, sub_eq_add_neg, zpow_add₀ hξ₀]
-    congr 1
-    ring
+    simp only [Matrix.of_apply, Matrix.submatrix_apply,
+      incompleteBetaKernel_row_eq_discreteSineKernel (mem_slitPlane_iff.2 (.inr hξ.ne'))]
+    rw [← neg_sub (x i) (x j), discreteSineKernel_neg]
+    push_cast
+    simp only [zpow_neg, inv_inv, zpow_sub₀ (ofReal_ne_zero.2 hξ₀)]
+    field_simp
   have h := incompleteBetaProcess_real_setOf_forall_eq hξ
     (v := fun i => (x i, y)) fun i j h => hx (congrArg Prod.fst h)
   rw [hK, det_submatrix_gauge _ fun a => ofReal_ne_zero.2 (zpow_ne_zero _ hξ₀)] at h
-  exact ofReal_injective (h.trans (ofRealHom.map_det _).symm)
+  -- Transport the determinant identity from `ℂ` back to `ℝ` along `Complex.ofRealHom`.
+  have hS : (Matrix.of fun a b : ℤ => ((discreteSineKernel (arg ξ / π) (a - b) : ℝ) : ℂ)).submatrix
+      x x = ofRealHom.mapMatrix (Matrix.of fun i j => discreteSineKernel (arg ξ / π) (x i - x j)) :=
+    Matrix.ext fun i j => by simp
+  rw [← ofReal_inj, h, hS, ← RingHom.map_det, ofRealHom_eq_coe]
 
 /-! ### Gibbs property, ergodicity and slope -/
 

@@ -348,25 +348,30 @@ for `m ≠ 0` (`discreteSineKernel_of_ne_zero`) and `S_s(0) = s` (`discreteSineK
 noncomputable def discreteSineKernel (s : ℝ) (m : ℤ) : ℝ :=
   s * Real.sinc (π * s * m)
 
+/-- The defining formula `S_s(m) = s sinc(πsm)` of the discrete sine kernel. -/
+theorem discreteSineKernel_def (s : ℝ) (m : ℤ) :
+    discreteSineKernel s m = s * Real.sinc (π * s * m) :=
+  (rfl)
+
 /-- The diagonal value `S_s(0) = s` of the discrete sine kernel. -/
 @[simp]
 theorem discreteSineKernel_zero (s : ℝ) : discreteSineKernel s 0 = s := by
-  simp [discreteSineKernel]
+  simp [discreteSineKernel_def]
 
 /-- Off the diagonal the discrete sine kernel is `S_s(m) = sin(πsm) / (πm)`. -/
 theorem discreteSineKernel_of_ne_zero (s : ℝ) {m : ℤ} (hm : m ≠ 0) :
     discreteSineKernel s m = Real.sin (π * s * m) / (π * m) := by
   rcases eq_or_ne s 0 with rfl | hs
-  · simp [discreteSineKernel]
+  · simp [discreteSineKernel_def]
   have hm' : (m : ℝ) ≠ 0 := Int.cast_ne_zero.2 hm
-  rw [discreteSineKernel, Real.sinc_of_ne_zero (by positivity)]
+  rw [discreteSineKernel_def, Real.sinc_of_ne_zero (by positivity)]
   field_simp
 
 /-- The discrete sine kernel is even: `S_s(-m) = S_s(m)`. -/
 @[simp]
 theorem discreteSineKernel_neg (s : ℝ) (m : ℤ) :
     discreteSineKernel s (-m) = discreteSineKernel s m := by
-  rw [discreteSineKernel, discreteSineKernel, Int.cast_neg, mul_neg, Real.sinc_neg]
+  rw [discreteSineKernel_def, discreteSineKernel_def, Int.cast_neg, mul_neg, Real.sinc_neg]
 
 /-- **The incomplete beta kernel along a row is a twisted discrete sine kernel**: for `ξ` in the
 slit plane `ℂ \ (-∞, 0]`, `K_ξ((x₁, y); (x₂, y)) = |ξ|^m S_s(m)` for `m = x₂ - x₁`, where `S_s` is
