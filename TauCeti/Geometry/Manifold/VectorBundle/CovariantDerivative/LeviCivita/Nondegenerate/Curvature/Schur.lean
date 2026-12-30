@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Sectional
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.ContractedBianchi
 
 /-!
@@ -66,13 +67,12 @@ theorem IsMetricCompatible.hasMFDerivAt_zero_of_hasSectionalCurvatureAt
     have : (3 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hd
     linarith
   have h := hcov.hasMFDerivAt_zero_of_ricciTensor_eq_smul hk ht (by omega)
-    (a := fun y ↦ ((finrank ℝ E : ℝ) - 1) * κ y) (hκ.mono fun y hy ↦ hy.ricciTensor_eq hcov hk ht)
-  have hκ' : ((finrank ℝ E : ℝ) - 1)⁻¹ • (fun y ↦ ((finrank ℝ E : ℝ) - 1) * κ y) = κ := by
-    funext y
-    simp [hd']
-  have h' := h.const_smul ((finrank ℝ E : ℝ) - 1)⁻¹
-  rw [hκ'] at h'
-  exact h'.congr_mfderiv (smul_zero (A := TangentSpace I x →L[ℝ] ℝ) _)
+    (a := ((finrank ℝ E : ℝ) - 1) • κ) (hκ.mono fun y hy ↦ hy.ricciTensor_eq hcov hk ht)
+  have hzero : ((finrank ℝ E : ℝ) - 1) • mvfderiv I κ x = 0 := by
+    rw [← mvfderiv_const_smul_field, mvfderiv_eq_zero_iff.2 h.mfderiv]
+  have h0 : mfderiv I 𝓘(ℝ) κ x = 0 :=
+    mvfderiv_eq_zero_iff.1 ((smul_eq_zero.1 hzero).resolve_left hd')
+  simpa [h0] using ((mdifferentiableAt_const_smul_iff₀ hd').1 h.mdifferentiableAt).hasMFDerivAt
 
 /-- **Schur's theorem.** Let a torsion-free connection compatible with a nondegenerate metric, on a
 preconnected manifold of dimension at least three, have at every point `x` the same sectional
