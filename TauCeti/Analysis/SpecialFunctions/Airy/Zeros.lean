@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Order
 public import TauCeti.Analysis.SpecialFunctions.Airy.Equation
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.SpecialFunctions.Airy.LargeArgument
@@ -40,7 +41,8 @@ The positivity of `Bi` and `Bi′` on `[0, ∞)`, which places their real zeros 
   negative.
 * `TauCeti.airyAi_eq_zero_iff`, `TauCeti.deriv_airyAi_eq_zero_iff`: they are the negative zeros of
   the real functions.
-* `TauCeti.analyticOrderAt_eq_one_of_airy_ode`, `TauCeti.analyticOrderAt_deriv_eq_one_of_airy_ode`:
+* `Differentiable.analyticOrderAt_eq_one_of_airy_ode`,
+  `Differentiable.analyticOrderAt_deriv_eq_one_of_airy_ode`:
   the zeros of a solution `w ≠ 0` of Airy's equation, and the zeros of `w′` other than the origin,
   are simple.
 * `TauCeti.analyticOrderAt_airyAi_eq_one`, `TauCeti.analyticOrderAt_deriv_airyAi_eq_one`,
@@ -50,6 +52,8 @@ The positivity of `Bi` and `Bi′` on `[0, ∞)`, which places their real zeros 
 ## References
 
 * *NIST Digital Library of Mathematical Functions*, §9.9(i), <https://dlmf.nist.gov/9.9>.
+* The location proof adapts the monotone boundary term argument along horizontal rays from
+  B. Braams, `lean-DLMF`, `DLMF/Airy/Zeros/RealAndAi.lean`.
 -/
 
 public section
@@ -89,10 +93,12 @@ private theorem tendsto_airyAi_mul_deriv_airyAi_add_ofReal (z₀ : ℂ) :
       ((-(4 / 3) : ℝ) : ℂ) * z ^ (3 / 2 : ℂ) := by
     push_cast
     ring
-  rw [← norm_mul, div_mul_eq_mul_div, mul_left_comm, mul_div_cancel_left₀ _ hq, ← Complex.exp_add,
-    norm_exp, he, re_ofReal_mul, neg_mul, Function.comp_apply]
+  have cancel (a : ℂ) : a / z ^ (1 / 4 : ℂ) * (z ^ (1 / 4 : ℂ) * a) = a * a := by
+    rw [← mul_assoc, div_mul_cancel₀ _ hq]
+  rw [← norm_mul, cancel, ← Complex.exp_add, he]
+  rw [norm_exp, re_ofReal_mul, neg_mul, Function.comp_apply]
 
-/-- `Ai` does not vanish on a ray `z₀ + t`, `t > 0`. -/
+/-- `Ai` does not vanish identically on any ray `z₀ + t`, `t > 0`. -/
 private theorem exists_airyAi_add_ofReal_ne_zero (z₀ : ℂ) :
     ∃ t : ℝ, 0 < t ∧ airyAi (z₀ + t) ≠ 0 := by
   by_contra! h
@@ -138,9 +144,8 @@ private theorem airyAi_mul_deriv_airyAi_ne_zero {z₀ c : ℂ}
     exact (abs_re_le_norm _).trans_eq (by simp only [norm_mul, norm_conj])
   have hψ (t : ℝ) (ht : 0 < t) : 0 ≤ ψ t :=
     add_nonneg (mul_nonneg hc (normSq_nonneg _)) (mul_nonneg (hcz t ht).le (normSq_nonneg _))
-  have hmono : MonotoneOn φ (Ici 0) := monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
-    (fun t _ ↦ (hφ t).continuousAt.continuousWithinAt) (fun t _ ↦ (hφ t).hasDerivWithinAt)
-    (fun t ht ↦ hψ t (by simpa using ht))
+  have hmono : MonotoneOn φ (Ici 0) := monotoneOn_of_hasDerivAt_nonneg (convex_Ici 0)
+    (fun t _ ↦ hφ t) (fun t ht ↦ hψ t (by simpa using ht))
   have hzero (s : ℝ) (hs : 0 < s) : φ s = 0 :=
     le_antisymm (ge_of_tendsto hlim ((eventually_ge_atTop s).mono fun r hr ↦
       hmono hs.le (hs.le.trans hr) hr)) (hφ0 ▸ hmono self_mem_Ici hs.le hs.le)
@@ -178,7 +183,7 @@ theorem airyAi_eq_zero_iff {z : ℂ} :
   constructor
   · intro hz
     obtain ⟨him, hre⟩ := im_eq_zero_and_re_neg_of_airyAi_eq_zero hz
-    have h : (z.re : ℂ) = z := Complex.ext rfl him.symm
+    have h : (z.re : ℂ) = z := by simpa [him] using Complex.re_add_im z
     exact ⟨z.re, hre, by rw [Real.airyAi_def, h, hz, zero_re], h⟩
   · rintro ⟨x, -, hx, rfl⟩
     rw [← Real.ofReal_real_airyAi, hx, ofReal_zero]
@@ -189,7 +194,7 @@ theorem deriv_airyAi_eq_zero_iff {z : ℂ} :
   constructor
   · intro hz
     obtain ⟨him, hre⟩ := im_eq_zero_and_re_neg_of_deriv_airyAi_eq_zero hz
-    have h : (z.re : ℂ) = z := Complex.ext rfl him.symm
+    have h : (z.re : ℂ) = z := by simpa [him] using Complex.re_add_im z
     exact ⟨z.re, hre, ofReal_injective (by rw [Real.ofReal_deriv_real_airyAi, h, hz, ofReal_zero]),
       h⟩
   · rintro ⟨x, -, hx, rfl⟩
@@ -197,62 +202,54 @@ theorem deriv_airyAi_eq_zero_iff {z : ℂ} :
 
 /-! ### Simplicity of the zeros -/
 
-/-- A solution `w ≠ 0` of Airy's equation and its derivative have no common zero. -/
-theorem deriv_ne_zero_of_airy_ode {w : ℂ → ℂ} (hw : Differentiable ℂ w)
-    (hode : ∀ z, deriv^[2] w z = z * w z) (h0 : w ≠ 0) {z : ℂ} (hz : w z = 0) :
-    deriv w z ≠ 0 := fun hz' ↦ by
-  refine h0 (eq_of_airy_ode hw (differentiable_const 0) hode (fun u ↦ ?_) hz (w := z) ?_)
-  · simp
-  · simpa using hz'
-
 /-- The zeros of a solution `w ≠ 0` of Airy's equation are simple. -/
-theorem analyticOrderAt_eq_one_of_airy_ode {w : ℂ → ℂ} (hw : Differentiable ℂ w)
+theorem _root_.Differentiable.analyticOrderAt_eq_one_of_airy_ode {w : ℂ → ℂ}
+    (hw : Differentiable ℂ w)
     (hode : ∀ z, deriv^[2] w z = z * w z) (h0 : w ≠ 0) {z : ℂ} (hz : w z = 0) :
     analyticOrderAt w z = 1 :=
   (hw.analyticAt z).analyticOrderAt_eq_one_of_zero_deriv_ne_zero hz
-    (deriv_ne_zero_of_airy_ode hw hode h0 hz)
+    (hw.deriv_ne_zero_of_airy_ode hode h0 hz)
 
 /-- The zeros other than the origin of the derivative of a solution `w ≠ 0` of Airy's equation are
 simple. -/
-theorem analyticOrderAt_deriv_eq_one_of_airy_ode {w : ℂ → ℂ} (hw : Differentiable ℂ w)
+theorem _root_.Differentiable.analyticOrderAt_deriv_eq_one_of_airy_ode {w : ℂ → ℂ}
+    (hw : Differentiable ℂ w)
     (hode : ∀ z, deriv^[2] w z = z * w z) (h0 : w ≠ 0) {z : ℂ} (hz0 : z ≠ 0)
     (hz : deriv w z = 0) : analyticOrderAt (deriv w) z = 1 := by
   refine (hw.deriv.analyticAt z).analyticOrderAt_eq_one_of_zero_deriv_ne_zero hz ?_
   rw [(hasDerivAt_deriv_of_airy_ode hw hode z).deriv]
-  exact mul_ne_zero hz0 fun h ↦ deriv_ne_zero_of_airy_ode hw hode h0 h hz
+  exact mul_ne_zero hz0 fun h ↦ hw.deriv_ne_zero_of_airy_ode hode h0 h hz
 
 private theorem airyAi_ne_zero_fun : airyAi ≠ 0 := fun h ↦
-  realAiryAi_zero_pos.ne' (by simp [Real.airyAi_def, h])
+  lt_irrefl (0 : ℝ) (im_eq_zero_and_re_neg_of_airyAi_eq_zero (congrFun h 0)).2
 
 private theorem airyBi_ne_zero_fun : airyBi ≠ 0 := fun h ↦
-  (Real.airyBi_pos le_rfl).ne' (by simp [Real.airyBi_def, h])
+  airyBi_zero_ne_zero (congrFun h 0)
 
 /-- Every zero of `Ai` is simple (DLMF §9.9(i)). -/
 theorem analyticOrderAt_airyAi_eq_one {z : ℂ} (hz : airyAi z = 0) :
     analyticOrderAt airyAi z = 1 :=
-  analyticOrderAt_eq_one_of_airy_ode differentiable_airyAi airyAi_ode airyAi_ne_zero_fun hz
+  differentiable_airyAi.analyticOrderAt_eq_one_of_airy_ode airyAi_ode airyAi_ne_zero_fun hz
 
 /-- Every zero of `Ai′` is simple (DLMF §9.9(i)). -/
 theorem analyticOrderAt_deriv_airyAi_eq_one {z : ℂ} (hz : deriv airyAi z = 0) :
     analyticOrderAt (deriv airyAi) z = 1 := by
-  refine analyticOrderAt_deriv_eq_one_of_airy_ode differentiable_airyAi airyAi_ode
+  refine differentiable_airyAi.analyticOrderAt_deriv_eq_one_of_airy_ode airyAi_ode
     airyAi_ne_zero_fun ?_ hz
   rintro rfl
-  exact deriv_realAiryAi_zero_neg.ne
-    (ofReal_injective (by rw [Real.ofReal_deriv_real_airyAi, ofReal_zero, hz]))
+  exact lt_irrefl (0 : ℝ) (im_eq_zero_and_re_neg_of_deriv_airyAi_eq_zero hz).2
 
 /-- Every zero of `Bi` is simple (DLMF §9.9(i)). -/
 theorem analyticOrderAt_airyBi_eq_one {z : ℂ} (hz : airyBi z = 0) :
     analyticOrderAt airyBi z = 1 :=
-  analyticOrderAt_eq_one_of_airy_ode differentiable_airyBi airyBi_ode airyBi_ne_zero_fun hz
+  differentiable_airyBi.analyticOrderAt_eq_one_of_airy_ode airyBi_ode airyBi_ne_zero_fun hz
 
 /-- Every zero of `Bi′` is simple (DLMF §9.9(i)). -/
 theorem analyticOrderAt_deriv_airyBi_eq_one {z : ℂ} (hz : deriv airyBi z = 0) :
     analyticOrderAt (deriv airyBi) z = 1 := by
-  refine analyticOrderAt_deriv_eq_one_of_airy_ode differentiable_airyBi airyBi_ode
+  refine differentiable_airyBi.analyticOrderAt_deriv_eq_one_of_airy_ode airyBi_ode
     airyBi_ne_zero_fun ?_ hz
   rintro rfl
-  exact (Real.deriv_airyBi_pos le_rfl).ne'
-    (ofReal_injective (by rw [Real.ofReal_deriv_real_airyBi, ofReal_zero, hz]))
+  exact deriv_airyBi_zero_ne_zero hz
 
 end TauCeti
