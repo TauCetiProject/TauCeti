@@ -36,9 +36,9 @@ separated decreasing filtration `F`, for example `D = M_K` for a `(φ, N, G_K)`-
 given by semilinear Galois descent for a discrete action of `G_K`. Extending `ε` to `B_dR`
 (`LinearEquiv.baseChangeOfTower`) and transporting the de Rham lattice
 `Fil⁰ (B_dR ⊗[K] D) = ∑ᵢ t⁻ⁱ B_dR⁺ ⊗ F i` gives the object
-`TauCeti.DeRhamPhiNModule.ofFilteredDescent`. The lattice does not depend on the uniformizer `t`
-of `B_dR⁺` (`TauCeti.filtrationLattice_eq_of_associated`), for instance on the choice of the
-system of `p`-power roots of unity defining Fontaine's `t = log [ε]`
+`TauCeti.DeRhamPhiNModule.ofFilteredDescent`. The object does not depend on the uniformizer `t`
+of `B_dR⁺` (`TauCeti.DeRhamPhiNModule.ofFilteredDescent_eq_of_irreducible`), for instance on the
+choice of the system of `p`-power roots of unity defining Fontaine's `t = log [ε]`
 (`TauCeti.PadicComplexInt.irreducible_bDeRhamLogarithm`), and it recovers the filtration:
 `t⁻ⁱ ⊗ x` lies in it exactly when `x ∈ F i`. Maps of isocrystals compatible with filtered maps
 over `PadicAlgCl p` give morphisms, and these are isomorphisms exactly when the filtered maps are
@@ -53,6 +53,8 @@ bijective and identify the filtrations.
 
 ## Main results
 
+* `TauCeti.DeRhamPhiNModule.ofFilteredDescent_eq_of_irreducible`: the object does not depend on the
+  uniformizer of `B_dR⁺` used to build it.
 * `TauCeti.DeRhamPhiNModule.lattice_ofFilteredDescent`: the lattice is the image of
   `Fil⁰ (B_dR ⊗[K] D)`, for every uniformizer `t` of `B_dR⁺`.
 * `TauCeti.DeRhamPhiNModule.zpow_neg_tmul_mem_lattice_ofFilteredDescent_iff`: the lattice
@@ -97,42 +99,50 @@ variable {K : IntermediateField ℚ_[p] (PadicAlgCl p)} {D D' : Type*} [AddCommG
     (p : maximalUnramifiedExtension ℚ_[p] (PadicAlgCl p)) • M.frobenius (N x))
   (ε : PadicAlgCl p ⊗[K] D ≃ₗ[PadicAlgCl p]
     PadicAlgCl p ⊗[maximalUnramifiedExtension ℚ_[p] (PadicAlgCl p)] M)
+  {t : BDeRhamPlus 𝓞_ℂ_[p] p} (ht : Irreducible t)
   {F : ℤ → Submodule K D} (hF : Antitone F) (hex : ⨆ i, F i = ⊤) (hsep : ⨅ i, F i = ⊥)
 
 /-- **The filtered `(φ, N)`-module over `ℂ_p` of a filtered module with descent.** For a filtered
 vector space `D` over `K` and a descent isomorphism
 `ε : PadicAlgCl p ⊗[K] D ≃ PadicAlgCl p ⊗[ℚ_p^{ur}] M`, equip `M` with the monodromy `N` and the
-image of the de Rham lattice `Fil⁰ (B_dR ⊗[K] D)` under the extension of `ε` to `B_dR`. The lattice
-is built from a chosen uniformizer of `B_dR⁺`, but it does not depend on that choice
-(`TauCeti.DeRhamPhiNModule.lattice_ofFilteredDescent`). -/
+image of the de Rham lattice `Fil⁰ (B_dR ⊗[K] D) = ∑ᵢ t⁻ⁱ B_dR⁺ ⊗ F i` under the extension of `ε`
+to `B_dR`. Here `t` is any uniformizer of `B_dR⁺`, such as Fontaine's `t = log [ε]`
+(`TauCeti.PadicComplexInt.irreducible_bDeRhamLogarithm`), and the object does not depend on it
+(`TauCeti.DeRhamPhiNModule.ofFilteredDescent_eq_of_irreducible`). -/
 noncomputable abbrev ofFilteredDescent : DeRhamPhiNModule.{u} p :=
-  PhiNLatticeModule.ofFiltration N hN (ε.baseChangeOfTower (BDeRham 𝓞_ℂ_[p] p))
-    (IsDiscreteValuationRing.exists_irreducible (BDeRhamPlus 𝓞_ℂ_[p] p)).choose_spec.ne_zero
+  PhiNLatticeModule.ofFiltration N hN (ε.baseChangeOfTower (BDeRham 𝓞_ℂ_[p] p)) ht.ne_zero
     hF hex hsep
 
+/-- `ofFilteredDescent` does not depend on the uniformizer of `B_dR⁺`. -/
+theorem ofFilteredDescent_eq_of_irreducible {t' : BDeRhamPlus 𝓞_ℂ_[p] p} (ht' : Irreducible t') :
+    ofFilteredDescent N hN ε ht hF hex hsep = ofFilteredDescent N hN ε ht' hF hex hsep := by
+  unfold ofFilteredDescent PhiNLatticeModule.ofFiltration
+  congr 2
+  exact filtrationLattice_eq_of_associated
+    (IsDiscreteValuationRing.associated_of_irreducible _ ht' ht)
+
 /-- The lattice of `ofFilteredDescent` is the image of the de Rham lattice
-`Fil⁰ (B_dR ⊗[K] D) = ∑ᵢ t⁻ⁱ B_dR⁺ ⊗ F i`, for any uniformizer `t` of `B_dR⁺`, such as Fontaine's
-`t = log [ε]` (`TauCeti.PadicComplexInt.irreducible_bDeRhamLogarithm`). -/
-theorem lattice_ofFilteredDescent {t : BDeRhamPlus 𝓞_ℂ_[p] p} (ht : Irreducible t) :
-    (ofFilteredDescent N hN ε hF hex hsep).lattice =
-      (filtrationLattice (BDeRham 𝓞_ℂ_[p] p) t F).map
+`Fil⁰ (B_dR ⊗[K] D) = ∑ᵢ t'⁻ⁱ B_dR⁺ ⊗ F i`, for any uniformizer `t'` of `B_dR⁺`, not only for the
+one used to build the object. -/
+theorem lattice_ofFilteredDescent {t' : BDeRhamPlus 𝓞_ℂ_[p] p} (ht' : Irreducible t') :
+    (ofFilteredDescent N hN ε ht hF hex hsep).lattice =
+      (filtrationLattice (BDeRham 𝓞_ℂ_[p] p) t' F).map
         ((ε.baseChangeOfTower (BDeRham 𝓞_ℂ_[p] p)).restrictScalars
           (BDeRhamPlus 𝓞_ℂ_[p] p)).toLinearMap := by
   rw [PhiNLatticeModule.lattice_ofFiltration, filtrationLattice_eq_of_associated
-    (IsDiscreteValuationRing.associated_of_irreducible _ ht
-      (IsDiscreteValuationRing.exists_irreducible (BDeRhamPlus 𝓞_ℂ_[p] p)).choose_spec)]
+    (IsDiscreteValuationRing.associated_of_irreducible _ ht' ht)]
 
-/-- **The lattice recovers the filtration**: for a uniformizer `t` of `B_dR⁺`, the image of
-`t⁻ⁱ ⊗ x` lies in the lattice of `ofFilteredDescent` exactly when `x ∈ F i`. -/
-theorem zpow_neg_tmul_mem_lattice_ofFilteredDescent_iff {t : BDeRhamPlus 𝓞_ℂ_[p] p}
-    (ht : Irreducible t) {i : ℤ} {x : D} :
+/-- **The lattice recovers the filtration**: for any uniformizer `t'` of `B_dR⁺`, the image of
+`t'⁻ⁱ ⊗ x` lies in the lattice of `ofFilteredDescent` exactly when `x ∈ F i`. -/
+theorem zpow_neg_tmul_mem_lattice_ofFilteredDescent_iff {t' : BDeRhamPlus 𝓞_ℂ_[p] p}
+    (ht' : Irreducible t') {i : ℤ} {x : D} :
     ε.baseChangeOfTower (BDeRham 𝓞_ℂ_[p] p)
-        ((algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p) t ^ (-i)) ⊗ₜ[K] x) ∈
-        (ofFilteredDescent N hN ε hF hex hsep).lattice ↔
+        ((algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p) t' ^ (-i)) ⊗ₜ[K] x) ∈
+        (ofFilteredDescent N hN ε ht hF hex hsep).lattice ↔
       x ∈ F i := by
-  rw [lattice_ofFilteredDescent N hN ε hF hex hsep ht, Submodule.mem_map_equiv]
+  rw [lattice_ofFilteredDescent N hN ε ht hF hex hsep ht', Submodule.mem_map_equiv]
   simp only [LinearEquiv.restrictScalars_symm_apply, LinearEquiv.symm_apply_apply]
-  exact zpow_neg_tmul_mem_filtrationLattice_iff ht.ne_zero ht.not_isUnit hF
+  exact zpow_neg_tmul_mem_filtrationLattice_iff ht'.ne_zero ht'.not_isUnit hF
 
 variable (N' : Module.End (maximalUnramifiedExtension ℚ_[p] (PadicAlgCl p)) M')
   (hN' : ∀ x, N' (M'.frobenius x) =
@@ -148,7 +158,7 @@ noncomputable def ofFilteredDescentHom (f : M ⟶ M') (g : D →ₗ[K] D')
     (hn : ∀ x, f.hom (N x) = N' (f.hom x))
     (he : ∀ z, f.hom.baseChange (PadicAlgCl p) (ε z) = ε' (g.baseChange (PadicAlgCl p) z))
     (hg : ∀ i, F i ≤ (G i).comap g) :
-    ofFilteredDescent N hN ε hF hex hsep ⟶ ofFilteredDescent N' hN' ε' hG hex' hsep' :=
+    ofFilteredDescent N hN ε ht hF hex hsep ⟶ ofFilteredDescent N' hN' ε' ht hG hex' hsep' :=
   PhiNLatticeModule.ofFiltrationHom N hN _ _ hF hex hsep N' hN' _ hG hex' hsep' f g hn
     (LinearEquiv.baseChange_baseChangeOfTower_apply he) hg
 
@@ -157,22 +167,22 @@ theorem hom_ofFilteredDescentHom (f : M ⟶ M') (g : D →ₗ[K] D')
     (hn : ∀ x, f.hom (N x) = N' (f.hom x))
     (he : ∀ z, f.hom.baseChange (PadicAlgCl p) (ε z) = ε' (g.baseChange (PadicAlgCl p) z))
     (hg : ∀ i, F i ≤ (G i).comap g) :
-    (ofFilteredDescentHom N hN ε hF hex hsep N' hN' ε' hG hex' hsep' f g hn he hg).hom = f.hom :=
+    (ofFilteredDescentHom N hN ε ht hF hex hsep N' hN' ε' hG hex' hsep' f g hn he hg).hom =
+      f.hom :=
   PhiNLatticeModule.hom_ofFiltrationHom ..
 
-variable {N hN ε hF hex hsep N' hN' ε' hG hex' hsep'}
+variable {N hN ε ht hF hex hsep N' hN' ε' hG hex' hsep'}
 
 /-- **Isomorphisms.** A morphism of filtered `(φ, N)`-modules over `ℂ_p` built from filtered
 modules with descent is an isomorphism exactly when a map `g : D → D'` corresponding to it over
 `PadicAlgCl p` is bijective and identifies every filtration step. -/
 theorem isIso_ofFilteredDescent_iff
-    (f : ofFilteredDescent N hN ε hF hex hsep ⟶ ofFilteredDescent N' hN' ε' hG hex' hsep')
+    (f : ofFilteredDescent N hN ε ht hF hex hsep ⟶ ofFilteredDescent N' hN' ε' ht hG hex' hsep')
     (g : D →ₗ[K] D')
     (he : ∀ z, f.hom.baseChange (PadicAlgCl p) (ε z) = ε' (g.baseChange (PadicAlgCl p) z)) :
     IsIso f ↔ Function.Bijective g ∧ ∀ i, F i = (G i).comap g :=
-  PhiNLatticeModule.isIso_ofFiltration_iff
-    (IsDiscreteValuationRing.exists_irreducible (BDeRhamPlus 𝓞_ℂ_[p] p)).choose_spec.not_isUnit
-    f g (LinearEquiv.baseChange_baseChangeOfTower_apply he)
+  PhiNLatticeModule.isIso_ofFiltration_iff ht.not_isUnit f g
+    (LinearEquiv.baseChange_baseChangeOfTower_apply he)
 
 end DeRhamPhiNModule
 

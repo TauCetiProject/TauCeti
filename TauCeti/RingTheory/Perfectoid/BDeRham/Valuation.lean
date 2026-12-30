@@ -715,14 +715,8 @@ noncomputable instance instFieldBDeRham : Field (BDeRham R p) :=
   (bDeRham_isField p C R).toField
 
 /-- The native de Rham localization of an algebraically closed characteristic-zero field
-with `p`-adically complete valuation ring is a domain. -/
-theorem bDeRham_isDomain : IsDomain (BDeRham R p) :=
-  (bDeRham_isField p C R).isDomain
-
-/-- The native de Rham localization of an algebraically closed characteristic-zero field
 with `p`-adically complete valuation ring has characteristic zero. -/
 theorem bDeRham_charZero : CharZero (BDeRham R p) :=
-  have := bDeRham_isDomain p C R
   charZero_of_injective_algebraMap (algebraMap ℚ_[p] (BDeRham R p)).injective
 
 /-- The native residue map onto the algebraically closed ambient field is surjective. -/
