@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.FormalGroup.LubinTate.FormalModule
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Perfection
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Reduction
 public import TauCeti.SetTheory.Cardinal.Finite
-import TauCeti.Analysis.Normed.Ring.UnitBall
+import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Topology
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Ring.UnitBall
+public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Topology
 public import TauCeti.RingTheory.FormalGroup.LubinTate.UniversalCover
 public import TauCeti.RingTheory.FormalGroup.LubinTate.RamifiedHondaLogarithm.Lift
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.Eigenspace
