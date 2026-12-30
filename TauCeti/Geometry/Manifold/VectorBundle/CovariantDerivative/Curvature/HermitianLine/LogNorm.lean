@@ -37,8 +37,9 @@ leaves
 `2 ⟪∇*∇α, α⟫ / |α|² - 8 n |∇α| |∂bar α| / |α|² ≤ -Δ log |α|²`
 
 (`CovariantDerivative.IsHermitianLine.sub_le_laplaceBeltrami_neg_log_norm_sq`), where
-`∇*∇` is the rough Laplacian. For `∂bar α = 0` the left side is the curvature term of the
-Poincaré–Lelong formula. No integrability of `j` and no closed Kähler form are used.
+`∇*∇` is the rough Laplacian. When `M` is Kähler and `∂bar α = 0`, the left side is, up to
+normalization, the trace of the curvature term in the Poincaré–Lelong formula. The bound itself
+uses neither integrability of `j` nor a closed Kähler form.
 
 For complex-valued functions on a flat space the corresponding gradient bound, with `|∂bar α|²` in
 the error term, is `TauCeti.SeibergWitten.two_mul_norm_sq_mul_sub_le_norm_gradient_norm_sq`.
