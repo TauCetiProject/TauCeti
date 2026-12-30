@@ -182,21 +182,56 @@ private theorem CubeBound.le_of_opposite_slopes (hC : CubeBound ℝ (ι → ℝ)
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- A family of lower bounds for the UMD constant of a finite supremum space with at
-least four coordinates. The parameter trades the threshold for the total hitting
+/-- A family of lower bounds for the UMD constant of a finite supremum space of
+positive dimension. The parameter trades the threshold for the total hitting
 probability against the expected shortfall of the final common-sign split. -/
-theorem sub_mul_exp_neg_add_log_le_beta_pi (hι : 4 ≤ Fintype.card ι)
+theorem sub_mul_exp_neg_add_log_le_beta_pi [Nonempty ι]
     (hp : 1 ≤ p) {t : ℝ} (ht : t ≤ 1) :
     ENNReal.ofReal (2 - t ^ 2 * exp (-t) +
       log (Fintype.card ι / (4 * (1 + (1 - t) * exp (-t) / 2)))) ≤
         beta 𝕜 (ι → 𝕜) (.ofReal p) := by
-  have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
+  have hp₀ := zero_lt_one.trans_le hp
+  rcases lt_or_ge (Fintype.card ι) 4 with hι | hι
+  · -- In small dimensions either the threshold or the shortfall costs at least 1/11.
+    let M := 1 + (1 - t) * exp (-t) / 2
+    have hM : 1 ≤ M := le_add_of_nonneg_right (by have := sub_nonneg.mpr ht; positivity)
+    have hloss : 1 / 11 ≤ log M + t ^ 2 * exp (-t) := by
+      rcases le_or_gt t (1 / 2) with h | h
+      · have hm : 9 / 8 ≤ M := by
+          unfold M
+          nlinarith [one_sub_le_exp_neg t]
+        have hl := (one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 9 / 8)).trans
+          (Real.log_le_log (by norm_num) hm)
+        linarith [mul_nonneg (sq_nonneg t) (exp_pos (-t)).le]
+      have he : 4 / 11 ≤ exp (-t) :=
+        le_trans (by linarith [exp_neg_one_gt_d9]) (exp_le_exp.mpr (neg_le_neg ht))
+      refine le_add_of_nonneg_of_le (log_nonneg hM) ?_
+      exact le_trans (by norm_num) (mul_le_mul (by nlinarith : 1 / 4 ≤ t ^ 2) he
+        (by norm_num) (sq_nonneg _))
+    have hcard := Fintype.card_pos (α := ι)
+    have hN : 0 < (Fintype.card ι : ℝ) / 4 := by positivity
+    rw [div_mul_eq_div_div, log_div hN.ne' (zero_lt_one.trans_le hM).ne']
+    by_cases h₁ : Fintype.card ι = 1
+    · refine le_trans ?_ (one_le_beta (ENNReal.ofReal_pos.mpr hp₀).ne')
+      rw [ENNReal.ofReal_le_one, h₁, Nat.cast_one, log_div one_ne_zero (by norm_num),
+        log_one, log_four_eq]
+      linarith [log_two_gt_d9]
+    have hl := log_le_sub_one_of_pos hN
+    by_cases h₂ : Fintype.card ι = 2
+    · refine le_trans (ENNReal.ofReal_le_ofReal ?_) (sqrt_two_le_beta_pi h₂.ge hp₀)
+      rw [h₂, Nat.cast_ofNat] at hl ⊢
+      refine le_trans (b := 2 - 1 / 11 + (2 / 4 - 1)) (by linarith) ?_
+      rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num
+    have h₃ : Fintype.card ι = 3 := by omega
+    refine le_trans (ENNReal.ofReal_le_ofReal ?_) (abs_three_sub_four_div_card_le_beta_pi hp₀)
+    norm_num [h₃] at hl ⊢
+    linarith
   refine le_trans ?_ (((piOfRealLI 𝕜 ι).beta_le _).trans beta_real_le)
   refine le_beta_iff.mpr fun C hC ↦ ENNReal.ofReal_le_coe.mpr ?_
   have h₂ : 2 ≤ (C : ℝ) := by
     have hcard : (4 : ℝ) ≤ Fintype.card ι := by exact_mod_cast hι
     have h := ENNReal.ofReal_le_coe.mp
-      ((abs_three_sub_four_div_card_le_beta_pi (zero_lt_one.trans_le hp)).trans hC.beta_le)
+      ((abs_three_sub_four_div_card_le_beta_pi hp₀).trans hC.beta_le)
     have hdiv := (div_le_one (by linarith : 0 < (Fintype.card ι : ℝ))).mpr hcard
     linarith [le_abs_self (3 - 4 / (Fintype.card ι : ℝ))]
   by_contra! hlt
@@ -211,39 +246,19 @@ Here `log` is the natural logarithm. -/
 theorem two_add_log_div_le_beta_pi [Nonempty ι] (hp : 1 ≤ p) :
     ENNReal.ofReal (2 + log (Fintype.card ι / (27 / 5))) ≤
       beta 𝕜 (ι → 𝕜) (.ofReal p) := by
-  have hp₀ := zero_lt_one.trans_le hp
   have hN : 0 < (Fintype.card ι : ℝ) := by exact_mod_cast Fintype.card_pos
-  by_cases hι : 4 ≤ Fintype.card ι
-  · -- Take the tangent at 2/5 and round the resulting denominator upwards.
-    refine le_trans (ENNReal.ofReal_le_ofReal ?_)
-      (sub_mul_exp_neg_add_log_le_beta_pi hι hp (by norm_num : (2 : ℝ) / 5 ≤ 1))
-    let D := 4 * (1 + (1 - 2 / 5) * exp (-(2 / 5)) / 2)
-    have hD : 0 < D := by unfold D; norm_num; positivity
-    have he : exp (-(2 / 5)) ≤ 25 / 37 := by
-      rw [exp_neg, inv_le_iff_one_le_mul₀ (exp_pos _)]
-      linarith [quadratic_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 2 / 5)]
-    have hlog := log_le_sub_one_of_pos (by positivity : 0 < D / (27 / 5))
-    rw [log_div hD.ne' (by norm_num), div_div_eq_mul_div] at hlog
-    rw [log_div hN.ne' (by norm_num), log_div hN.ne' hD.ne']
-    unfold D at hlog ⊢
-    linarith only [hlog, he]
-  have hcard := Fintype.card_pos (α := ι)
-  have hl := log_le_sub_one_of_pos (by positivity : 0 < (Fintype.card ι : ℝ) / (27 / 5))
-  by_cases h₁ : Fintype.card ι = 1
-  · refine le_trans ?_ (one_le_beta (ENNReal.ofReal_pos.mpr hp₀).ne')
-    rw [ENNReal.ofReal_le_one, h₁, Nat.cast_one]
-    have h : log ((1 : ℝ) / (27 / 5)) ≤ -1 := by
-      rw [log_le_iff_le_exp (by norm_num), exp_neg, ← one_div, le_div_iff₀ (exp_pos _)]
-      linarith [exp_one_lt_three]
-    linarith
-  by_cases h₂ : Fintype.card ι = 2
-  · refine le_trans (ENNReal.ofReal_le_ofReal ?_) (sqrt_two_le_beta_pi h₂.ge hp₀)
-    refine le_trans (add_le_add_right hl _) ?_
-    rw [h₂, Real.le_sqrt (by norm_num) (by norm_num)]
-    norm_num
-  have h₃ : Fintype.card ι = 3 := by omega
-  refine le_trans (ENNReal.ofReal_le_ofReal ?_) (abs_three_sub_four_div_card_le_beta_pi hp₀)
-  refine le_trans (add_le_add_right hl _) ?_
-  norm_num [h₃]
+  -- Take the tangent at 2/5 and round the resulting denominator upwards.
+  refine le_trans (ENNReal.ofReal_le_ofReal ?_)
+    (sub_mul_exp_neg_add_log_le_beta_pi hp (by norm_num : (2 : ℝ) / 5 ≤ 1))
+  let D := 4 * (1 + (1 - 2 / 5) * exp (-(2 / 5)) / 2)
+  have hD : 0 < D := by unfold D; norm_num; positivity
+  have he : exp (-(2 / 5)) ≤ 25 / 37 := by
+    rw [exp_neg, inv_le_iff_one_le_mul₀ (exp_pos _)]
+    linarith [quadratic_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 2 / 5)]
+  have hlog := log_le_sub_one_of_pos (by positivity : 0 < D / (27 / 5))
+  rw [log_div hD.ne' (by norm_num), div_div_eq_mul_div] at hlog
+  rw [log_div hN.ne' (by norm_num), log_div hN.ne' hD.ne']
+  unfold D at hlog ⊢
+  linarith only [hlog, he]
 
 end TauCeti.UMD
