@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.Variance
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.Moments.Variance
 
@@ -178,16 +179,13 @@ private theorem one_le_and_memLp_sub_sq_and_integral [IsProbabilityMeasure μ] {
     1 ≤ B ∧ MemLp (fun ω ↦ (X ω - v) ^ 2) 2 μ ∧
       ∫ ω, (X ω - v) ^ 2 ∂μ = ∫ ω, X ω ^ 2 ∂μ + v ^ 2 ∧
       ∫ ω, ((X ω - v) ^ 2) ^ 2 ∂μ ≤ 8 * (B + v ^ 4) := by
-  have hpow (Y : Ω → ℝ) (hY : MemLp Y 4 μ) : Integrable (fun ω ↦ Y ω ^ 4) μ := by
-    simpa [Real.norm_eq_abs, Even.pow_abs ⟨2, rfl⟩] using
-      hY.integrable_norm_pow (p := 4) (by norm_num)
-  have hX4 := hpow X hX
+  have hX4 := hX.integrable_pow_four
   have hX2 : MemLp X 2 μ := hX.mono_exponent (by norm_num)
   have hXi : Integrable X μ := hX.integrable (by norm_num)
   have hXv : MemLp (fun ω ↦ X ω - v) 4 μ := hX.sub (memLp_const v)
   have hm2 : AEStronglyMeasurable (fun ω ↦ (X ω - v) ^ 2) μ := hXv.aestronglyMeasurable.pow 2
   have hZ : MemLp (fun ω ↦ (X ω - v) ^ 2) 2 μ :=
-    (memLp_two_iff_integrable_sq hm2).2 (by simpa only [← pow_mul] using hpow _ hXv)
+    (memLp_two_iff_integrable_sq hm2).2 (by simpa only [← pow_mul] using hXv.integrable_pow_four)
   refine ⟨?_, hZ, ?_, ?_⟩
   · -- The fourth moment is at least the square of the second moment.
     have hX4' : Integrable (fun ω ↦ (X ω ^ 2) ^ 2) μ := by simpa only [← pow_mul] using hX4

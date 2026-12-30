@@ -11,6 +11,7 @@ import TauCeti.Algebra.BigOperators.Finset.SumComm
 import TauCeti.Algebra.Order.BigOperators.Sum.Neighbourhood
 import TauCeti.Algebra.Order.Chebyshev
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Moments.Covariance.Sum
 
 /-!
@@ -163,8 +164,8 @@ theorem variance_sum_mul_sum_le [Fintype ι] [IsProbabilityMeasure P] (hN : IsDe
     rw [Finset.sum_finset_product E Finset.univ N (by simp [hE])]
     simp [Finset.mul_sum]
   -- `Var (Xᵢ Xⱼ) ≤ E[Xᵢ² Xⱼ²] ≤ (E Xᵢ⁴ + E Xⱼ⁴) / 2`
-  have h4 (i : ι) : Integrable (fun ω ↦ X i ω ^ 4) P := by
-    simpa [(by decide : Even 4).pow_abs] using (hX i).integrable_norm_pow' (p := 4)
+  have h4 (i : ι) : Integrable (fun ω ↦ X i ω ^ 4) P :=
+    (hX i).integrable_pow_four
   have hY (q : ι × ι) : MemLp (fun ω ↦ X q.1 ω * X q.2 ω) 2 P := (hX q.1).mul (hX q.2) (r := 2)
   have hvar (q : ι × ι) : variance (fun ω ↦ X q.1 ω * X q.2 ω) P ≤
       ((∫ ω, X q.1 ω ^ 4 ∂P) + ∫ ω, X q.2 ω ^ 4 ∂P) / 2 := by
