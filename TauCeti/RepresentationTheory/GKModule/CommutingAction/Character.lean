@@ -35,8 +35,8 @@ field these modules are then all the irreducible subquotients.
 ## Main definitions
 
 * `TauCeti.GKModule.CommutingAction.ofCharacter χ ω`: the one-dimensional joint module.
-* `TauCeti.GKModule.jointEigenspace σ ρ χ ω`: the vectors of a Lie module with actions `σ` of `K` and
-  `ρ` of `G` on which `𝔤` and `K` act through `χ` and `G` acts through `ω`.
+* `TauCeti.GKModule.jointEigenspace σ ρ χ ω`: the vectors of a Lie module with actions `σ` of `K`
+  and `ρ` of `G` on which `𝔤` and `K` act through `χ` and `G` acts through `ω`.
 * `TauCeti.GKModule.CommutingAction.jointHomOfCharacterEquiv`: the joint intertwiners from the
   one-dimensional module to `A` are the vectors of the joint eigenspace.
 
@@ -176,12 +176,14 @@ theorem ofCharacter_ρ_apply (g : G)
 
 /-- The joint eigenspace of the trivial characters is the space of joint invariants. -/
 @[simp]
-theorem jointEigenspace_one : jointEigenspace M.ρ A.ρ (1 : PairCharacter Ad) 1 = A.jointInvariants :=
+theorem jointEigenspace_one :
+    jointEigenspace M.ρ A.ρ (1 : PairCharacter Ad) 1 = A.jointInvariants :=
   Submodule.ext fun v ↦ by simp
 
 /-- Every vector of the one-dimensional module of `χ` and `ω` is a joint eigenvector. -/
 @[simp]
-theorem jointEigenspace_ofCharacter : jointEigenspace ((GKModule.trivial Ad k).twist χ).ρ (ofCharacter χ ω).ρ χ ω = ⊤ :=
+theorem jointEigenspace_ofCharacter :
+    jointEigenspace ((GKModule.trivial Ad k).twist χ).ρ (ofCharacter χ ω).ρ χ ω = ⊤ :=
   eq_top_iff.2 fun w _ ↦ mem_jointEigenspace.2
     ⟨fun x ↦ lie_trivial_twist x w, fun a ↦ trivial_twist_ρ_apply a w,
       fun g ↦ ofCharacter_ρ_apply g w⟩
@@ -252,7 +254,8 @@ theorem exists_bijective_ofCharacter_iff (h : finrank k V = 1) :
   · rintro ⟨q, hq, hb⟩
     refine eq_top_iff.2 fun v _ ↦ ?_
     obtain ⟨w, rfl⟩ := hb.2 v
-    exact apply_mem_jointEigenspace ⟨q.map_ρ⟩ hq (by simp only [jointEigenspace_ofCharacter, Submodule.mem_top])
+    exact apply_mem_jointEigenspace ⟨q.map_ρ⟩ hq
+      (by simp only [jointEigenspace_ofCharacter, Submodule.mem_top])
   · intro htop
     have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ h
     have : FiniteDimensional k V := Module.finite_of_finrank_eq_succ h

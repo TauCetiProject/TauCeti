@@ -283,7 +283,8 @@ theorem multiplicity_ofCharacter_eq_one (χ : smoothCharacters I G D)
     A.multiplicity (ofCharacter (pairCharacter j χ) (finitePart χ)) = 1 := by
   obtain ⟨v, hv⟩ := (LieModuleHom.mem_range _ _).1 hχ
   have hv0 : v ≠ 0 := fun h ↦ (characterUnit χ).ne_zero (by rw [← hv, h, map_zero])
-  have h : GKModule.jointEigenspace M.ρ A.ρ (pairCharacter j χ) (finitePart χ) = Submodule.span ℂ {v} := by
+  have h : GKModule.jointEigenspace M.ρ A.ρ (pairCharacter j χ) (finitePart χ) =
+      Submodule.span ℂ {v} := by
     rw [jointEigenspace_eq_comap_eigenfunctions hr hK hD, eigenfunctions_eq_span hj, ← hv,
       ← LieModuleHom.coe_toLinearMap, ← Set.image_singleton, ← Submodule.map_span,
       Submodule.comap_map_eq_of_injective hr]

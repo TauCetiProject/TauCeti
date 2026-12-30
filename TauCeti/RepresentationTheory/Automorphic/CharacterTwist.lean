@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 import TauCeti.Geometry.Lie.AutomaticSmoothness
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
@@ -408,16 +407,9 @@ theorem isSmoothCharacter_finitePart [SeparatelyContinuousMul D] (χ : smoothCha
 
 /-- A character of `G × D` that is smooth of finite level is continuous. -/
 theorem continuous_of_mem_smoothCharacters [SeparatelyContinuousMul D] {χ : G × D →* ℂˣ}
-    (h : χ ∈ smoothCharacters I G D) : Continuous χ := by
-  have h₁ : Continuous fun x : G ↦ χ (x, 1) := by
-    refine Units.isEmbedding_val₀.continuous_iff.2 ?_
-    obtain ⟨J, hJ⟩ := mem_iff.1 (mem_smoothCharacters.1 h)
-    exact ((mem_level_iff.1 hJ).1 1).continuous
-  have h₂ : Continuous (finitePart ⟨χ, h⟩) :=
-    (finitePart ⟨χ, h⟩).continuous_of_isOpen_ker
-      (isSmoothCharacter_iff.1 (isSmoothCharacter_finitePart ⟨χ, h⟩))
-  refine ((h₁.comp continuous_fst).mul (h₂.comp continuous_snd)).congr fun p ↦ ?_
-  simp [← map_mul]
+    (h : χ ∈ smoothCharacters I G D) : Continuous χ :=
+  Units.isEmbedding_val₀.continuous_iff.2
+    (adelicSmoothFunctions.continuous ⟨_, mem_smoothCharacters.1 h⟩)
 
 /-- **A character of `G × D` is smooth of finite level exactly when it is continuous.** Here `G` is
 a finite-dimensional real Lie group and `D` a nonarchimedean group. -/
