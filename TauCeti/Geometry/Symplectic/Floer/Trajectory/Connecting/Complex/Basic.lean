@@ -205,6 +205,13 @@ theorem floerTwistingCocycle_m (x y : ω.periodicOrbitsIn H K) :
       algebraMap (ZMod 2) A (ω.floerMatrix J K hH x y) :=
   TwistingCocycle.ofMatrix_m ..
 
+/-- The entries of the Floer twisting cocycle act on every module by the entries of the Floer
+matrix. -/
+theorem op_floerTwistingCocycle_m_smul {M : Type*} [AddCommGroup M] [Module (ZMod 2) M]
+    [Module Aᵐᵒᵖ M] [IsScalarTower (ZMod 2) Aᵐᵒᵖ M] (x y : ω.periodicOrbitsIn H K) (α : M) :
+    op ((floerTwistingCocycle J K hH h hsq).m x y) • α = ω.floerMatrix J K hH x y • α :=
+  TwistingCocycle.op_ofMatrix_m_smul ..
+
 end Cocycle
 
 /-! ### The tensor product description -/
@@ -222,12 +229,6 @@ variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensiona
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
   {dM : M →ₗ[ZMod 2] M} (hM : IsDGRightModule h ℳ dM)
 
-/-- The entries of the Floer twisting cocycle act on every module by the entries of the Floer
-matrix. -/
-theorem op_floerTwistingCocycle_m_smul (x y : ω.periodicOrbitsIn H K) (α : M) :
-    op ((floerTwistingCocycle J K hH h hsq).m x y) • α = ω.floerMatrix J K hH x y • α :=
-  TwistingCocycle.op_ofMatrix_m_smul ..
-
 /-- **The Floer complex with coefficients is a tensor product.** For a differential graded right
 module `M` over `𝒜`, the twisted complex of the Floer twisting cocycle with coefficients in `M` is
 the tensor product of the underlying complex of `M` with the Floer complex over `ZMod 2`. It sends
@@ -244,7 +245,7 @@ def tensorFloerComplexIso :
       (fun _ ↦ by rw [Equiv.refl_apply, neg_neg]) (by rw [Equiv.coe_refl, submatrix_id_id])) ≪≫
     TwistingCocycle.twistedCochainComplexMatrixTensorIso hM (floerTwistingCocycle J K hH h hsq)
       (ω.floerMatrix J K hH) (neg_neg_floerDegree_eq_add_one J K hH) hsq
-      (op_floerTwistingCocycle_m_smul J K hH hsq)
+      (op_floerTwistingCocycle_m_smul J K hH h hsq)
 
 /-- The isomorphism `TauCeti.SymplecticForm.tensorFloerComplexIso` sends `α ⊗ x`, for an element `α`
 of degree `p` of the coefficients and an orbit `x` of degree `q`, to `α ⊗ x`. -/
