@@ -27,7 +27,8 @@ those for the resolvent of a self-adjoint operator.
   inverts `z - A`.
 * `TauCeti.ProjValMeasure.integral_sq_diag_integral_resolventSymbol_le`: the bound
   `∫ s² dμ ≤ (1 + ‖z‖ / |Im z|)² ‖x‖²` for the diagonal measure `μ` at `∫ (z - s)⁻¹ dP(s) x`.
-* `TauCeti.ProjValMeasure.inner_resolvent_spectralIntegral_ofReal`: the resolvent formula.
+* `TauCeti.ProjValMeasure.inner_resolvent_spectralIntegral_ofReal`: the resolvent formula, at every
+  point of the resolvent set.
 
 ## References
 
@@ -65,13 +66,17 @@ theorem isResolventAt_integral_resolventSymbol {z : ℂ} (hz : z.im ≠ 0) :
     ((P.isSelfAdjoint_spectralIntegral_ofReal (f := fun s : ℝ ↦ s)
       measurable_id).mem_continuousResolventSet_of_im_ne_zero hz)
 
-/-- **The resolvent formula for the coordinate integral**: for nonreal `z`,
-`⟪x, (z - ∫ s dP(s))⁻¹ x⟫ = ∫ (z - s)⁻¹ dμ(s)` for the diagonal measure `μ` of `P` at `x`. -/
-theorem inner_resolvent_spectralIntegral_ofReal {z : ℂ} (hz : z.im ≠ 0) (x : H) :
+/-- **The resolvent formula for the coordinate integral**: for `z` in the resolvent set of
+`∫ s dP(s)`, `⟪x, (z - ∫ s dP(s))⁻¹ x⟫ = ∫ (z - s)⁻¹ dμ(s)` for the diagonal measure `μ` of `P` at
+`x`. Every nonreal `z` is in the resolvent set, by
+`IsSelfAdjoint.mem_continuousResolventSet_of_im_ne_zero`. -/
+theorem inner_resolvent_spectralIntegral_ofReal {z : ℂ}
+    (hz : z ∈ (P.spectralIntegral (fun s : ℝ ↦ (s : ℂ))
+      continuous_ofReal.measurable).continuousResolventSet) (x : H) :
     ⟪x, (P.spectralIntegral (fun s : ℝ ↦ (s : ℂ)) continuous_ofReal.measurable).resolvent z x⟫_ℂ =
       ∫ s : ℝ, (z - s)⁻¹ ∂P.diag x := by
-  simp only [P.resolvent_spectralIntegral_ofReal hz, ← P.integral_diag_eq_inner_integral,
-    BoundedBorelFunction.resolventSymbol_apply]
+  have hA := P.isSelfAdjoint_spectralIntegral_ofReal (f := fun s : ℝ ↦ s) measurable_id
+  rw [hA.inner_resolvent_apply_eq_integral hz, spectralPVM_spectralIntegral_ofReal]
 
 /-- For nonreal `z`, the diagonal measure of `P` at `∫ (z - s)⁻¹ dP(s) x` has second moment at most
 `(1 + ‖z‖ / |Im z|)² ‖x‖²`. That this second moment is finite is the first field of
