@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Charpoly.Basic
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.RingTheory.AlgebraTower
 import TauCeti.FieldTheory.Minpoly.SumAlgHom
@@ -32,6 +34,10 @@ of `K(x)` send `x` to the roots of its minimal polynomial, each once, and each o
 
 * `TauCeti.Algebra.map_charpoly_lmul_eq_prod_embeddings`: the characteristic polynomial of
   multiplication by `x` is `∏_{σ : L → E} (X - σ x)`.
+* `TauCeti.Algebra.map_charpoly_lmul_eq_prod_galois`: if `L / K` is Galois, it is
+  `∏_{σ ∈ Gal(L/K)} (X - σ x)`.
+* `TauCeti.Algebra.aroots_charpoly_lmul_eq_map_galois`: if `L / K` is Galois, its roots in a domain
+  containing `L` are the Galois conjugates of `x`, with multiplicity.
 
 ## References
 
@@ -65,5 +71,31 @@ theorem map_charpoly_lmul_eq_prod_embeddings {L : Type*} [Field L] [Algebra K L]
     (fun e ↦ X - C e) (AdjoinSimple.gen K x)
   rw [AdjoinSimple.coe_gen] at hprod
   rw [hprod, hmin, ← Polynomial.map_pow, charpoly_lmul_eq_minpoly_pow]
+
+/-- For a finite Galois extension `L / K` and `x ∈ L`, the characteristic polynomial of
+multiplication by `x` is `∏_σ (X - σ x)` over `σ ∈ Gal(L/K)`. -/
+theorem map_charpoly_lmul_eq_prod_galois {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [FiniteDimensional K L] [IsGalois K L] (x : L) :
+    (Algebra.lmul K L x).charpoly.map (algebraMap K L) = ∏ σ : Gal(L/K), (X - C (σ x)) := by
+  refine map_injective _ (algebraMap L (AlgebraicClosure L)).injective ?_
+  rw [Polynomial.map_map, ← IsScalarTower.algebraMap_eq, map_charpoly_lmul_eq_prod_embeddings,
+    Polynomial.map_prod]
+  refine (Fintype.prod_equiv (Normal.algHomEquivAut K (AlgebraicClosure L) L).symm _ _
+    fun σ ↦ ?_).symm
+  simp [Normal.algHomEquivAut]
+
+/-- For a finite Galois extension `L / K` with `L` contained in a domain `E`, and `x ∈ L`, the roots
+in `E` of the characteristic polynomial of multiplication by `x`, counted with multiplicity, are the
+Galois conjugates `σ x` for `σ ∈ Gal(L/K)`. -/
+theorem aroots_charpoly_lmul_eq_map_galois {K L E : Type*} [Field K] [Field L] [Algebra K L]
+    [FiniteDimensional K L] [IsGalois K L] [CommRing E] [IsDomain E] [Algebra K E] [Algebra L E]
+    [IsScalarTower K L E] (x : L) :
+    (Algebra.lmul K L x).charpoly.aroots E =
+      (Finset.univ : Finset Gal(L/K)).val.map fun σ ↦ algebraMap L E (σ x) := by
+  rw [aroots_def, IsScalarTower.algebraMap_eq K L E, ← Polynomial.map_map,
+    map_charpoly_lmul_eq_prod_galois, Polynomial.map_prod]
+  simpa only [Polynomial.map_sub, map_X, map_C, Finset.prod_eq_multiset_prod, Multiset.map_map,
+    Function.comp_def] using roots_multiset_prod_X_sub_C
+      ((Finset.univ : Finset Gal(L/K)).val.map fun σ ↦ algebraMap L E (σ x))
 
 end TauCeti.Algebra

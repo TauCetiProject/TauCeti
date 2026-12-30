@@ -157,6 +157,10 @@ faithfully and transitively, normality of that pullback is equivalent to freenes
   conjugation by `g` is the bijection.
 * `MulAction.normal_stabilizer_iff_isCancelSMul`: for a faithful transitive action, a point
   stabiliser is normal if and only if the action is free.
+* `MulAction.stabilizer_filter_mem`: a subgroup `H` of a finite group, as a finset, has stabilizer
+  `H` under left translation.
+* `MulAction.mem_orbit_filter_mem`: in a finite commutative group, a finset of `|H|` elements stable
+  under translation by a subgroup `H` is a translate of `H`.
 * `MonoidHom.comap_stabilizer_rangeRestrict`, `MonoidHom.comap_stabilizer_eq_ker_iff`, and
   `MonoidHom.normal_comap_stabilizer_iff_isCancelSMul`: the pullback of a point stabiliser along
   `ρ : G →* H` agrees with pulling back the stabiliser in `ρ.range` along `ρ.rangeRestrict`,
@@ -506,6 +510,38 @@ theorem normal_stabilizer_iff_isCancelSMul [FaithfulSMul G α] [IsPretransitive 
     exact hx
   · rw [IsCancelSMul.stabilizer_eq_bot]
     infer_instance
+
+section Finset
+
+variable [Fintype G] [DecidableEq G]
+
+open scoped Pointwise
+
+/-- A subgroup `H` of a finite group, as a finset, has stabilizer `H` under left translation. This
+is `MulAction.stabilizer_subgroup` for finsets. -/
+@[to_additive (attr := simp) /-- An additive subgroup `H` of a finite additive group, as a finset,
+has stabilizer `H` under left translation. This is `AddAction.stabilizer_addSubgroup` for
+finsets. -/]
+theorem stabilizer_filter_mem (H : Subgroup G) [DecidablePred (· ∈ H)] :
+    stabilizer G (Finset.univ.filter (· ∈ H)) = H := by
+  rw [← stabilizer_coe_finset, Finset.coe_filter_univ]
+  exact stabilizer_subgroup H
+
+/-- In a finite commutative group, a finset of `|H|` elements stable under translation by a subgroup
+`H` is a translate of `H`. -/
+@[to_additive /-- In a finite commutative additive group, a finset of `|H|` elements stable under
+translation by an additive subgroup `H` is a translate of `H`. -/]
+theorem mem_orbit_filter_mem [IsMulCommutative G] {H : Subgroup G} [DecidablePred (· ∈ H)]
+    {S : Finset G} (hS : ∀ h ∈ H, h • S = S) (hcard : S.card = Nat.card H) :
+    S ∈ orbit G (Finset.univ.filter (· ∈ H)) := by
+  obtain ⟨r, hr⟩ := Finset.card_pos.1 (hcard ▸ Nat.card_pos)
+  refine ⟨r, Finset.eq_of_subset_of_card_le (fun c hc ↦ ?_) ?_⟩
+  · obtain ⟨h, hh, rfl⟩ := Finset.mem_smul_finset.1 hc
+    rw [← hS h (Finset.mem_filter.1 hh).2, smul_eq_mul, mul_comm' r h]
+    exact Finset.smul_mem_smul_finset hr
+  · rw [Finset.card_smul_finset, hcard, Nat.card_eq_fintype_card, Fintype.card_subtype]
+
+end Finset
 
 end MulAction
 

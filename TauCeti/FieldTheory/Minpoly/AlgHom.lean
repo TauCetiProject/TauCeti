@@ -28,6 +28,11 @@ Conversely, values of algebra homomorphisms count roots of the minimal polynomia
 least `dim A` algebra homomorphisms to a domain, its minimal polynomial has degree at least
 `dim A`, so `x` generates `A` (`TauCeti.aeval_surjective_of_injective_algHom_apply`).
 
+Algebra homomorphisms and automorphisms preserve minimal polynomials, so a function on an algebra
+which only depends on the minimal polynomial of its argument is invariant, along an injective
+algebra homomorphism, under the automorphisms of the source
+(`TauCeti.apply_algHom_algEquiv_eq_of_forall_minpoly_eq`).
+
 ## References
 
 * The Stacks Project, [Tag 09GU](https://stacks.math.columbia.edu/tag/09GU), for embeddings of
@@ -60,6 +65,15 @@ theorem isRoot_minpoly_iff_exists_algHom {y : B} {r : K} :
   · rintro ⟨χ, rfl⟩
     simpa only [IsRoot.def, coe_aeval_eq_eval] using
       minpoly.aeval_algHom K χ y
+
+/-- A function `η` constant on the elements with the same minimal polynomial over `R` is invariant
+under the `R`-algebra automorphisms `σ` of `A`, along any injective `R`-algebra homomorphism `φ` out
+of `A`: for instance under a Galois group, along an embedding of fields. -/
+theorem apply_algHom_algEquiv_eq_of_forall_minpoly_eq {R A A' β : Type*} [CommRing R] [Ring A]
+    [Algebra R A] [Ring A'] [Algebra R A'] {η : A' → β}
+    (hη : ∀ x y : A', minpoly R x = minpoly R y → η x = η y) {φ : A →ₐ[R] A'}
+    (hφ : Function.Injective φ) (σ : A ≃ₐ[R] A) (a : A) : η (φ (σ a)) = η (φ a) :=
+  hη _ _ (by rw [minpoly.algHom_eq φ hφ, minpoly.algHom_eq φ hφ, minpoly.algEquiv_eq])
 
 section Generator
 
