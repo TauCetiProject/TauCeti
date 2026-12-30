@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Defs
+public import Mathlib.Order.Compare
 import Mathlib.Algebra.Order.Group.Basic
 import Mathlib.Algebra.Order.Group.Int
 
@@ -21,6 +22,9 @@ turns finitely many inequalities in one unknown `b` into bounds for a single pow
 * `TauCeti.mul_zpow_le_one_iff_of_pos` and `TauCeti.mul_zpow_le_one_iff_of_neg`: in any ordered
   abelian group, `x * b ^ k ≤ 1` is equivalent to a bound of `b ^ (k * m)` by `x ^ (-m)`, from
   above for `m > 0` and from below for `m < 0`.
+* `TauCeti.mul_zpow_le_one_iff_of_cmp_zpow_eq`: if `k ∣ n` for a nonzero integer `n`, matching
+  comparisons of `x ^ (-(n / k))` with `b ^ n` and `y ^ (-(n / k))` with `c ^ n` imply
+  `x * b ^ k ≤ 1 ↔ y * c ^ k ≤ 1`.
 -/
 
 public section
@@ -44,5 +48,26 @@ theorem mul_zpow_le_one_iff_of_neg {Γ : Type*} [CommGroup Γ] [LinearOrder Γ] 
     (x b : Γ) (k : ℤ) {m : ℤ} (hm : m < 0) : x * b ^ k ≤ 1 ↔ x ^ (-m) ≤ b ^ (k * m) := by
   rw [mul_zpow_le_one_iff_of_pos x b k (neg_pos.2 hm), Int.mul_neg, zpow_neg, zpow_neg x (-m),
     inv_le_inv_iff]
+
+/-- If `k ∣ n` for a nonzero integer `n`, and the cut point `x ^ (-(n / k))` compares to `b ^ n`
+in the same way as `y ^ (-(n / k))` compares to `c ^ n`, then `x * b ^ k ≤ 1 ↔ y * c ^ k ≤ 1`. -/
+@[to_additive /-- If `k ∣ n` for a nonzero integer `n`, and the cut point `-(n / k) • x` compares
+to `n • b` in the same way as `-(n / k) • y` compares to `n • c`, then
+`x + k • b ≤ 0 ↔ y + k • c ≤ 0`. -/]
+theorem mul_zpow_le_one_iff_of_cmp_zpow_eq {M N : Type*}
+    [CommGroup M] [LinearOrder M] [IsOrderedMonoid M]
+    [CommGroup N] [LinearOrder N] [IsOrderedMonoid N]
+    {x b : M} {y c : N} {k n : ℤ} (hn : n ≠ 0) (hk : k ∣ n)
+    (hcmp : cmp (x ^ (-(n / k))) (b ^ n) = cmp (y ^ (-(n / k))) (c ^ n)) :
+    x * b ^ k ≤ 1 ↔ y * c ^ k ≤ 1 := by
+  have hmul : k * (n / k) = n := Int.mul_ediv_cancel' hk
+  have hm : n / k ≠ 0 := fun h => hn (by simpa [h] using hmul.symm)
+  rw [show b ^ n = b ^ (k * (n / k)) by rw [hmul],
+    show c ^ n = c ^ (k * (n / k)) by rw [hmul]] at hcmp
+  rcases hm.lt_or_gt with hm | hm
+  · rw [mul_zpow_le_one_iff_of_neg x b k hm, mul_zpow_le_one_iff_of_neg y c k hm]
+    exact le_iff_le_of_cmp_eq_cmp hcmp
+  · rw [mul_zpow_le_one_iff_of_pos x b k hm, mul_zpow_le_one_iff_of_pos y c k hm]
+    exact le_iff_le_of_cmp_eq_cmp (cmp_eq_cmp_symm.1 hcmp)
 
 end TauCeti

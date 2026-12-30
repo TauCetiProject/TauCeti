@@ -61,49 +61,19 @@ section Terms
 
 variable {α : Type*}
 
-/-- A term of the language of ordered groups in the variables `α` and one further variable has, in
-every commutative group, the value `g(v) * c ^ k` at `(v, c)`, for a word `g` in the variables `α`
-and an integer `k` that depend only on the term. -/
-private theorem exists_realize_eq_lift_mul_zpow (t : orderedGroup.Term ((α ⊕ Fin 1) ⊕ Fin 0)) :
-    ∃ s : FreeGroup α × ℤ, ∀ (Γ : Type u) [CommGroup Γ] [LE Γ] (v : α → Γ) (c : Γ),
-      t.realize (Sum.elim (Sum.elim v (Fin.snoc default c)) default) =
-        FreeGroup.lift v s.1 * c ^ s.2 := by
-  induction t with
-  | var x =>
-    rcases x with (a | i) | i
-    · exact ⟨(FreeGroup.of a, 0), fun Γ _ _ v c => by simp⟩
-    · exact ⟨(1, 1), fun Γ _ _ v c => by simp [Fin.snoc, Subsingleton.elim i 0]⟩
-    · exact i.elim0
-  | func f ts ih =>
-    rcases f with f | f
-    · -- Evaluate `f` before `cases f`, which unfolds the type of `f` and so blocks the rewriting.
-      simp only [orderedGroupStructure_realize_func]
-      cases f with
-      | one => exact ⟨(1, 0), fun Γ _ _ v c => by simp⟩
-      | inv =>
-        obtain ⟨s, hs⟩ := ih 0
-        exact ⟨(s.1⁻¹, -s.2), fun Γ _ _ v c => by simp [hs, mul_comm]⟩
-      | mul =>
-        obtain ⟨s, hs⟩ := ih 0
-        obtain ⟨s', hs'⟩ := ih 1
-        exact ⟨(s.1 * s'.1, s.2 + s'.2), fun Γ _ _ v c => by
-          simp [hs, hs', zpow_add, mul_mul_mul_comm]⟩
-    · exact isEmptyElim f
-
-/-- An inequality between two terms in the variables `α` and one further variable is, in every
-ordered abelian group, an inequality `g(v) * c ^ k ≤ 1`, for a word `g` and an integer `k` that
-depend only on the terms. -/
-private theorem exists_realize_le_iff (t t' : orderedGroup.Term ((α ⊕ Fin 1) ⊕ Fin 0)) :
-    ∃ s : FreeGroup α × ℤ, ∀ (Γ : Type u) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
-      (v : α → Γ) (c : Γ),
-      t.realize (Sum.elim (Sum.elim v (Fin.snoc default c)) default) ≤
-          t'.realize (Sum.elim (Sum.elim v (Fin.snoc default c)) default) ↔
-        FreeGroup.lift v s.1 * c ^ s.2 ≤ 1 := by
-  obtain ⟨s, hs⟩ := exists_realize_eq_lift_mul_zpow.{u} t
-  obtain ⟨s', hs'⟩ := exists_realize_eq_lift_mul_zpow.{u} t'
-  refine ⟨(s.1 * s'.1⁻¹, s.2 - s'.2), fun Γ _ _ _ v c => ?_⟩
-  rw [hs, hs', ← div_le_one']
-  simp only [map_mul, map_inv, zpow_sub, div_eq_mul_inv, mul_inv, mul_mul_mul_comm]
+/-- Relabelling a term in `(α ⊕ Fin 1) ⊕ Fin 0` to `Option α` (sending the `Fin 1` variable to
+`none`) preserves realization at `(v, c)`. -/
+private theorem realize_relabel_option {Γ : Type u} [One Γ] [Inv Γ] [Mul Γ] [LE Γ]
+    (v : α → Γ) (c : Γ) (t : orderedGroup.Term ((α ⊕ Fin 1) ⊕ Fin 0)) :
+    (t.relabel (Sum.elim (Sum.elim some fun _ => none) Fin.elim0)).realize (Option.elim' c v) =
+      t.realize (Sum.elim (Sum.elim v (Fin.snoc default c)) default) := by
+  rw [Term.realize_relabel]
+  congr 1
+  ext x
+  rcases x with (a | i) | i
+  · rfl
+  · simp [Fin.snoc, Subsingleton.elim i 0]
+  · exact i.elim0
 
 /-- The truth of a quantifier-free formula in the variables `α` and one further variable is
 determined, uniformly in all ordered abelian groups, by finitely many inequalities
@@ -119,10 +89,13 @@ private theorem exists_finset_realize_iff {φ : orderedGroup.Formula (α ⊕ Fin
   induction hφ with
   | falsum => exact ⟨∅, fun _ _ _ _ _ => Iff.rfl⟩
   | of_isAtomic h =>
+    let relabel : orderedGroup.Term ((α ⊕ Fin 1) ⊕ Fin 0) → orderedGroup.Term (Option α) :=
+      Term.relabel (Sum.elim (Sum.elim some fun _ => none) Fin.elim0)
     cases h with
     | equal t t' =>
-      obtain ⟨s, hs⟩ := exists_realize_le_iff.{u} t t'
-      obtain ⟨s', hs'⟩ := exists_realize_le_iff.{u} t' t
+      obtain ⟨s, hs⟩ := OrderedGroup.exists_realize_le_iff.{u} (relabel t) (relabel t')
+      obtain ⟨s', hs'⟩ := OrderedGroup.exists_realize_le_iff.{u} (relabel t') (relabel t)
+      simp only [relabel, realize_relabel_option] at hs hs'
       refine ⟨{s, s'}, fun x b y c h => ?_⟩
       simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq] at h
       simp only [Formula.Realize, realize_bdEqual, le_antisymm_iff, hs, hs', h.1, h.2]
@@ -130,7 +103,8 @@ private theorem exists_finset_realize_iff {φ : orderedGroup.Formula (α ⊕ Fin
       rcases R with R | R
       · exact isEmptyElim R
       · cases R
-        obtain ⟨s, hs⟩ := exists_realize_le_iff.{u} (ts 0) (ts 1)
+        obtain ⟨s, hs⟩ := OrderedGroup.exists_realize_le_iff.{u} (relabel (ts 0)) (relabel (ts 1))
+        simp only [relabel, realize_relabel_option] at hs
         have hs' (Γ : Type u) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ] (v : α → Γ)
             (c : Γ) : BoundedFormula.Realize ((leSymb : orderedGroup.Relations 2).boundedFormula ts)
               (Sum.elim v (Fin.snoc default c)) default ↔

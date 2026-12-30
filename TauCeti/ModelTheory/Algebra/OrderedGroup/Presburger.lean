@@ -60,7 +60,9 @@ and one variable `b` evaluates to `g(ϖ, x) * b ^ k` for a word `g` in `Option �
 `g(ϖ, x) * b ^ k ≤ 1` and power conditions `∃ y, y ^ m = g(ϖ, x) * b ^ k`. By
 `TauCeti.IsPresburgerGroup.exists_forall_mul_zpow_le_one_and_pow_eq_iff`, the witness-transfer
 criterion `FirstOrder.Language.Theory.hasQuantifierElimination_of_exists_realize_of_embeddings`
-gives quantifier elimination.
+gives quantifier elimination. The elimination and completeness proofs adapt
+`FirstOrder.Language.Theory.hasQuantifierElimination_doag` from
+`TauCeti.ModelTheory.Algebra.OrderedGroup.Divisible`.
 
 ## References
 
@@ -100,6 +102,9 @@ abbrev piConst : zGroupLang.Constants := .inr .pi
 /-- The unary divisibility predicate `Dₙ` of `zGroupLang`. -/
 abbrev dvdRel (n : ℕ) : zGroupLang.Relations 1 := .inr (.dvd n)
 
+/-- `zGroupLang` has a constant symbol (`piConst`). -/
+instance : Nonempty zGroupLang.Constants := ⟨piConst⟩
+
 /-- `zGroupLang` inherits its order symbol `≤` from `orderedGroup`. -/
 instance : zGroupLang.IsOrdered := ⟨LHom.sumInl.onRelation leSymb⟩
 
@@ -135,25 +140,6 @@ theorem zGroupStructure_funMap_inl {n : ℕ} (f : orderedGroup.Functions n) :
 theorem zGroupStructure_funMap_pi (xs : Fin 0 → Γ) :
     @Structure.funMap zGroupLang Γ (zGroupStructure Γ ϖ) 0 piConst xs = ϖ :=
   (rfl)
-
-/-- The term `piConst` evaluates to `ϖ` in `zGroupStructure Γ ϖ`. -/
-theorem zGroupStructure_realize_piConst {α : Type*} (v : α → Γ) :
-    @Term.realize zGroupLang Γ (zGroupStructure Γ ϖ) α v (Term.func piConst ![]) = ϖ :=
-  let := zGroupStructure Γ ϖ
-  (Term.realize_func v piConst ![]).trans (zGroupStructure_funMap_pi ϖ _)
-
-/-- A term headed by a group symbol `f` is evaluated in `zGroupStructure Γ ϖ` by applying the
-group operation `f` to the values of its arguments. -/
-@[simp]
-theorem zGroupStructure_realize_func_group {α : Type*} {n : ℕ} (f : Language.group.Functions n)
-    (ts : Fin n → zGroupLang.Term α) (v : α → Γ) :
-    @Term.realize zGroupLang Γ (zGroupStructure Γ ϖ) α v (.func (.inl (.inl f)) ts) =
-      @Structure.funMap Language.group Γ (Group.structureOfGroup Γ) n f fun i =>
-        @Term.realize zGroupLang Γ (zGroupStructure Γ ϖ) α v (ts i) :=
-  let := zGroupStructure Γ ϖ
-  (Term.realize_func v _ ts).trans <|
-    (congrFun (zGroupStructure_funMap_inl ϖ (.inl f)) _).trans <|
-      congrFun (orderedGroupStructure_funMap f) _
 
 /-- The `orderedGroup` relation symbols in `zGroupStructure Γ ϖ` are those of
 `orderedGroupStructure Γ`. -/
@@ -229,17 +215,13 @@ attribute [local instance] Group.structureOfGroup orderedGroupStructure
 `ofAdd m ↦ ϖ ^ m`, for any least element `ϖ > 1` of an ordered abelian group `Γ`. -/
 def orderedGroupIntEmbedding (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
     {ϖ : Γ} (hϖ : IsLeast {γ : Γ | 1 < γ} ϖ) : Multiplicative ℤ ↪[orderedGroup] Γ where
-  toFun x := ϖ ^ Multiplicative.toAdd x
-  inj' x y h := by
-    have hxy := zpow_right_strictMono hϖ.1 |>.injective h
-    exact Multiplicative.toAdd.injective hxy
+  toFun := zpowersHom Γ ϖ
+  inj' x y h := Multiplicative.toAdd.injective ((zpow_right_strictMono hϖ.1).injective h)
   map_fun' {n} f xs := by
     rcases f with f | f
     · rw [orderedGroupStructure_funMap, orderedGroupStructure_funMap]
-      cases f with
-      | one => simp
-      | inv => simp [zpow_neg]
-      | mul => simp [zpow_add]
+      simpa only [MonoidHom.coe_groupLanguageHom] using
+        (zpowersHom Γ ϖ).groupLanguageHom.map_fun f xs
     · exact isEmptyElim f
   map_rel' {n} r xs := by
     rcases r with r | r
@@ -254,7 +236,7 @@ def orderedGroupIntEmbedding (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOrd
 theorem orderedGroupIntEmbedding_apply (Γ : Type*) [CommGroup Γ] [LinearOrder Γ]
     [IsOrderedMonoid Γ] {ϖ : Γ} (hϖ : IsLeast {γ : Γ | 1 < γ} ϖ) (x : Multiplicative ℤ) :
     orderedGroupIntEmbedding Γ hϖ x = ϖ ^ Multiplicative.toAdd x :=
-  (rfl)
+  zpowersHom_apply Γ ϖ x
 
 /-- In a `ℤ`-group with least element `ϖ > 1`, `ϖ ^ m` is a `k`-th power exactly when
 `Multiplicative.ofAdd m` is a `k`-th power in `Multiplicative ℤ`. -/
@@ -279,12 +261,8 @@ private theorem zGroupIntEmbedding_map_dvd {Γ : Type*} [CommGroup Γ] [LinearOr
       have hr0 : r = 0 := eq_zero_of_pow_eq_pow_of_isLeast hϖ hr hpow
       exact ⟨Multiplicative.ofAdd q,
         Multiplicative.toAdd.injective (by simp [m, hm, hr0, mul_comm])⟩
-  · rintro ⟨y, hy⟩
-    refine ⟨ϖ ^ Multiplicative.toAdd y, ?_⟩
-    have hm : (k : ℤ) * Multiplicative.toAdd y = m := by
-      have := congrArg Multiplicative.toAdd hy
-      simpa [toAdd_pow, nsmul_eq_mul, m] using this
-    rw [← zpow_natCast, ← zpow_mul, mul_comm, hm]
+  · rintro ⟨y, rfl⟩
+    exact ⟨zpowersHom Γ ϖ y, (map_pow (zpowersHom Γ ϖ) y k).symm⟩
 
 /-- The prime `zGroupLang`-embedding `Multiplicative ℤ ↪[zGroupLang] Γ` sending
 `ofAdd m ↦ ϖ ^ m`, for any least element `ϖ > 1` of an ordered abelian group `Γ`. -/
@@ -293,7 +271,7 @@ def zGroupIntEmbedding (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMo
     @Embedding zGroupLang (Multiplicative ℤ) Γ intZGroupStructure (zGroupStructure Γ ϖ) :=
   letI := intZGroupStructure
   letI := zGroupStructure Γ ϖ
-  { toFun := fun x => ϖ ^ Multiplicative.toAdd x
+  { toFun := orderedGroupIntEmbedding Γ hϖ
     inj' := (orderedGroupIntEmbedding Γ hϖ).injective
     map_fun' := fun {n} f xs => by
       rcases f with f | f
@@ -301,7 +279,8 @@ def zGroupIntEmbedding (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMo
         exact (orderedGroupIntEmbedding Γ hϖ).map_fun' f xs
       · cases f
         dsimp only [intZGroupStructure]
-        rw [zGroupStructure_funMap_pi, zGroupStructure_funMap_pi, toAdd_ofAdd, zpow_one]
+        rw [zGroupStructure_funMap_pi, zGroupStructure_funMap_pi,
+          orderedGroupIntEmbedding_apply, toAdd_ofAdd, zpow_one]
     map_rel' := fun {n} r xs => by
       rcases r with r | r
       · rw [zGroupStructure_relMap_inl, zGroupStructure_relMap_inl]
@@ -437,13 +416,8 @@ theorem model_presburgerGroup {Γ : Type*} [CommGroup Γ] [LinearOrder Γ] [IsOr
 
 /-- `Multiplicative ℤ` models `Theory.presburgerGroup` in `intZGroupStructure`. -/
 theorem model_presburgerGroup_multiplicative_int :
-    @Theory.Model zGroupLang (Multiplicative ℤ) intZGroupStructure Theory.presburgerGroup := by
-  refine model_presburgerGroup isPresburgerGroup_multiplicative_int
-    ⟨by simp [← ofAdd_zero], fun γ hγ => ?_⟩
-  obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective γ
-  simp only [Set.mem_ofPred_eq, ← ofAdd_zero, Multiplicative.ofAdd_lt] at hγ
-  rw [Multiplicative.ofAdd_le]
-  omega
+    @Theory.Model zGroupLang (Multiplicative ℤ) intZGroupStructure Theory.presburgerGroup :=
+  model_presburgerGroup isPresburgerGroup_multiplicative_int isLeast_one_lt_multiplicative_int
 
 end Models
 
@@ -570,61 +544,37 @@ section Terms
 
 variable {α : Type*}
 
-/-- A term of `zGroupLang` in the variables `α` and one further variable evaluates, in every
-`zGroupStructure Γ ϖ` on a commutative group, to `g(ϖ, v) * c ^ k` for a word `g` in `Option α`
-(with `none` standing for `ϖ`) and an integer `k` depending only on the term. -/
-private theorem exists_realize_eq_lift_mul_zpow (t : zGroupLang.Term ((α ⊕ Fin 1) ⊕ Fin 0)) :
-    ∃ s : FreeGroup (Option α) × ℤ,
-      ∀ (Γ : Type u) [CommGroup Γ] [LE Γ] (ϖ : Γ) (v : α → Γ) (c : Γ),
-        @Term.realize zGroupLang Γ (zGroupStructure Γ ϖ) _
-            (Sum.elim (Sum.elim v (Fin.snoc default c)) default) t =
-          FreeGroup.lift (Option.elim' ϖ v) s.1 * c ^ s.2 := by
+/-- Translate a term of `zGroupLang` in parameters `α` and one further variable to an
+`orderedGroup` term with parameter `none` for `piConst` and `some a` for `a : α`, putting the
+bound variable at the outer `none : Option (Option α)`. -/
+private def termToOrderedGroup :
+    zGroupLang.Term ((α ⊕ Fin 1) ⊕ Fin 0) → orderedGroup.Term (Option (Option α))
+  | .var (.inl (.inl a)) => .var (some (some a))
+  | .var (.inl (.inr _)) => .var none
+  | .var (.inr i) => i.elim0
+  | .func (.inl f) ts => .func f fun i => termToOrderedGroup (ts i)
+  | .func (.inr .pi) _ => .var (some none)
+
+/-- `termToOrderedGroup` preserves realization when `piConst` is assigned to `some none`. -/
+private theorem realize_termToOrderedGroup {Γ : Type u} [One Γ] [Inv Γ] [Mul Γ] [LE Γ] [Pow Γ ℕ]
+    (ϖ : Γ) (v : α → Γ) (c : Γ) (t : zGroupLang.Term ((α ⊕ Fin 1) ⊕ Fin 0)) :
+    @Term.realize orderedGroup Γ (orderedGroupStructure Γ) _
+        (Option.elim' c (Option.elim' ϖ v)) (termToOrderedGroup t) =
+      @Term.realize zGroupLang Γ (zGroupStructure Γ ϖ) _
+        (Sum.elim (Sum.elim v (Fin.snoc default c)) default) t := by
+  let := orderedGroupStructure Γ
+  let := zGroupStructure Γ ϖ
   induction t with
   | var x =>
     rcases x with (a | i) | i
-    · exact ⟨(FreeGroup.of (some a), 0), fun Γ _ _ ϖ v c => by simp⟩
-    · exact ⟨(1, 1), fun Γ _ _ ϖ v c => by simp [Fin.snoc, Subsingleton.elim i 0]⟩
+    · rfl
+    · simp [termToOrderedGroup, Fin.snoc, Subsingleton.elim i 0]
     · exact i.elim0
   | func f ts ih =>
     rcases f with f | f
-    · rcases f with f | f
-      · cases f with
-        | one => exact ⟨(1, 0), fun Γ _ _ ϖ v c =>
-            (zGroupStructure_realize_func_group ϖ Group.oneFunc ts _).trans (by simp)⟩
-        | inv =>
-          obtain ⟨s, hs⟩ := ih 0
-          exact ⟨(s.1⁻¹, -s.2), fun Γ _ _ ϖ v c =>
-            (zGroupStructure_realize_func_group ϖ Group.invFunc ts _).trans
-              (by simp [hs, mul_comm])⟩
-        | mul =>
-          obtain ⟨s, hs⟩ := ih 0
-          obtain ⟨s', hs'⟩ := ih 1
-          exact ⟨(s.1 * s'.1, s.2 + s'.2), fun Γ _ _ ϖ v c =>
-            (zGroupStructure_realize_func_group ϖ Group.mulFunc ts _).trans
-              (by simp [hs, hs', zpow_add, mul_mul_mul_comm])⟩
-      · exact isEmptyElim f
+    · exact (congrArg _ (funext ih)).trans (congrFun (zGroupStructure_funMap_inl ϖ f) _).symm
     · cases f
-      exact ⟨(FreeGroup.of none, 0), fun Γ _ _ ϖ v c => by
-        have hts : ts = ![] := Subsingleton.elim _ _
-        rw [hts]
-        exact (zGroupStructure_realize_piConst ϖ _).trans (by simp)⟩
-
-/-- An inequality between two terms of `zGroupLang` in `α` and one further variable reduces, in
-every `zGroupStructure Γ ϖ` on an ordered abelian group, to `g(ϖ, v) * c ^ k ≤ 1`. -/
-private theorem exists_realize_le_iff (t t' : zGroupLang.Term ((α ⊕ Fin 1) ⊕ Fin 0)) :
-    ∃ s : FreeGroup (Option α) × ℤ,
-      ∀ (Γ : Type u) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ] (ϖ : Γ) (v : α → Γ)
-        (c : Γ),
-        @Term.realize zGroupLang Γ (zGroupStructure Γ ϖ) _
-            (Sum.elim (Sum.elim v (Fin.snoc default c)) default) t ≤
-          @Term.realize zGroupLang Γ (zGroupStructure Γ ϖ) _
-            (Sum.elim (Sum.elim v (Fin.snoc default c)) default) t' ↔
-          FreeGroup.lift (Option.elim' ϖ v) s.1 * c ^ s.2 ≤ 1 := by
-  obtain ⟨s, hs⟩ := exists_realize_eq_lift_mul_zpow.{u} t
-  obtain ⟨s', hs'⟩ := exists_realize_eq_lift_mul_zpow.{u} t'
-  refine ⟨(s.1 * s'.1⁻¹, s.2 - s'.2), fun Γ _ _ _ ϖ v c => ?_⟩
-  rw [hs, hs', ← div_le_one']
-  simp only [map_mul, map_inv, zpow_sub, div_eq_mul_inv, mul_inv, mul_mul_mul_comm]
+      exact (zGroupStructure_funMap_pi ϖ _).symm
 
 /-- Atomic case of `exists_finset_realize_iff`: every atomic `zGroupLang`-formula in `α` and one
 further variable is determined by finitely many inequalities and power conditions. -/
@@ -646,41 +596,49 @@ private theorem exists_finset_realize_iff_of_isAtomic {φ : zGroupLang.Formula (
   classical
   cases h with
   | equal t t' =>
-    obtain ⟨s, hs⟩ := exists_realize_le_iff.{u} t t'
-    obtain ⟨s', hs'⟩ := exists_realize_le_iff.{u} t' t
+    obtain ⟨s, hs⟩ := OrderedGroup.exists_realize_le_iff.{u}
+      (termToOrderedGroup t) (termToOrderedGroup t')
+    obtain ⟨s', hs'⟩ := OrderedGroup.exists_realize_le_iff.{u}
+      (termToOrderedGroup t') (termToOrderedGroup t)
     refine ⟨{s, s'}, ∅, fun {M N} _ _ _ _ _ _ ϖM ϖN x b y c hS _ => ?_⟩
     simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq] at hS
     let := zGroupStructure M ϖM; let := zGroupStructure N ϖN
-    simp only [Formula.Realize, realize_bdEqual, le_antisymm_iff, hs, hs', hS.1, hS.2]
+    simp only [Formula.Realize, realize_bdEqual, le_antisymm_iff]
+    rw [← realize_termToOrderedGroup ϖM x b t, ← realize_termToOrderedGroup ϖM x b t',
+      ← realize_termToOrderedGroup ϖN y c t, ← realize_termToOrderedGroup ϖN y c t',
+      hs M (Option.elim' ϖM x) b, hs' M (Option.elim' ϖM x) b,
+      hs N (Option.elim' ϖN y) c, hs' N (Option.elim' ϖN y) c, hS.1, hS.2]
   | rel R ts =>
     rcases R with (R | R) | R
     · exact isEmptyElim R
     · cases R
-      obtain ⟨s, hs⟩ := exists_realize_le_iff.{u} (ts 0) (ts 1)
-      have hrel (Γ : Type u) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
-          (ϖ : Γ) (v : α → Γ) (d : Γ) :
-          @BoundedFormula.Realize zGroupLang Γ (zGroupStructure Γ ϖ) _ _
-            (Relations.boundedFormula (leSymb : zGroupLang.Relations 2) ts)
-            (Sum.elim v (Fin.snoc default d)) default ↔
-            FreeGroup.lift (Option.elim' ϖ v) s.1 * d ^ s.2 ≤ 1 := by
-        let := zGroupStructure Γ ϖ; rw [realize_rel, relMap_leSymb, hs]
+      obtain ⟨s, hs⟩ := OrderedGroup.exists_realize_le_iff.{u}
+        (termToOrderedGroup (ts 0)) (termToOrderedGroup (ts 1))
       refine ⟨{s}, ∅, fun {M N} _ _ _ _ _ _ ϖM ϖN x b y c hS _ => ?_⟩
       simp only [Finset.mem_singleton, forall_eq] at hS
-      exact (hrel M ϖM x b).trans (hS.trans (hrel N ϖN y c).symm)
+      let := zGroupStructure M ϖM; let := zGroupStructure N ϖN
+      change @BoundedFormula.Realize zGroupLang M (zGroupStructure M ϖM) _ _
+          (Relations.boundedFormula (leSymb : zGroupLang.Relations 2) ts) _ _ ↔
+        @BoundedFormula.Realize zGroupLang N (zGroupStructure N ϖN) _ _
+          (Relations.boundedFormula (leSymb : zGroupLang.Relations 2) ts) _ _
+      rw [realize_rel, relMap_leSymb, realize_rel, relMap_leSymb,
+        ← realize_termToOrderedGroup ϖM x b, ← realize_termToOrderedGroup ϖM x b,
+        ← realize_termToOrderedGroup ϖN y c, ← realize_termToOrderedGroup ϖN y c,
+        hs M (Option.elim' ϖM x) b, hs N (Option.elim' ϖN y) c, hS]
     · cases R with
       | dvd k =>
-        obtain ⟨s, hs⟩ := exists_realize_eq_lift_mul_zpow.{u} (ts 0)
-        have hrel (Γ : Type u) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
-            (ϖ : Γ) (v : α → Γ) (d : Γ) :
-            @Formula.Realize zGroupLang Γ (zGroupStructure Γ ϖ) _
-              (Relations.boundedFormula (dvdRel k : zGroupLang.Relations 1) ts)
-              (Sum.elim v (Fin.snoc default d)) ↔
-              ∃ z : Γ, z ^ k = FreeGroup.lift (Option.elim' ϖ v) s.1 * d ^ s.2 := by
-          let := zGroupStructure Γ ϖ
-          simp only [Formula.Realize, realize_rel, zGroupStructure_relMap_dvd, hs]
+        obtain ⟨s, hs⟩ := OrderedGroup.exists_realize_eq_lift_mul_zpow.{u}
+          (termToOrderedGroup (ts 0))
         refine ⟨∅, {(k, s)}, fun {M N} _ _ _ _ _ _ ϖM ϖN x b y c _ hT => ?_⟩
         simp only [Finset.mem_singleton, forall_eq] at hT
-        exact (hrel M ϖM x b).trans (hT.trans (hrel N ϖN y c).symm)
+        let := zGroupStructure M ϖM; let := zGroupStructure N ϖN
+        change @BoundedFormula.Realize zGroupLang M (zGroupStructure M ϖM) _ _
+            (Relations.boundedFormula (dvdRel k : zGroupLang.Relations 1) ts) _ _ ↔
+          @BoundedFormula.Realize zGroupLang N (zGroupStructure N ϖN) _ _
+            (Relations.boundedFormula (dvdRel k : zGroupLang.Relations 1) ts) _ _
+        rw [realize_rel, zGroupStructure_relMap_dvd, realize_rel, zGroupStructure_relMap_dvd,
+          ← realize_termToOrderedGroup ϖM x b, ← realize_termToOrderedGroup ϖN y c,
+          hs M (Option.elim' ϖM x) b, hs N (Option.elim' ϖN y) c, hT]
 
 /-- The truth of a quantifier-free `zGroupLang`-formula in `α` and one further variable is
 determined, uniformly in all `zGroupStructure Γ ϖ` on ordered abelian groups, by finitely many
@@ -861,8 +819,6 @@ theorem isComplete_zGroup : Theory.zGroup.IsComplete := by
       let := zGroupStructure N ϖN
       have := model_presburgerGroup hM hϖM
       have := model_presburgerGroup hN hϖN
-      have : Nonempty M := ⟨ϖM⟩
-      have : Nonempty N := ⟨ϖN⟩
       exact isComplete_presburgerGroup.models_elementarily_equivalent M N
     refine elementarilyEquivalent_iff.2 fun φ => ?_
     have h := (@elementarilyEquivalent_iff zGroupLang M N
@@ -888,15 +844,14 @@ theorem not_isModelComplete_zGroup : ¬ Theory.zGroup.IsModelComplete := by
   let := orderedGroupStructure (Multiplicative ℤ)
   have := model_zGroup_multiplicative_int
   let dbl : Multiplicative ℤ ↪[orderedGroup] Multiplicative ℤ :=
-    { toFun := fun x => x ^ 2
-      inj' := fun x y h => Multiplicative.toAdd.injective (by
-        have := congrArg Multiplicative.toAdd h
-        simp only [toAdd_pow, nsmul_eq_mul] at this
-        omega)
+    { toFun := powMonoidHom 2
+      inj' := pow_left_injective (two_ne_zero (α := ℕ))
       map_fun' := fun {n} f xs => by
         rcases f with f | f
         · rw [orderedGroupStructure_funMap]
-          cases f <;> simp [mul_pow, inv_pow]
+          simpa only [MonoidHom.coe_groupLanguageHom] using
+            (powMonoidHom 2 : Multiplicative ℤ →* Multiplicative ℤ).groupLanguageHom.map_fun
+              f xs
         · exact isEmptyElim f
       map_rel' := fun {n} r xs => by
         rcases r with r | r
@@ -908,19 +863,14 @@ theorem not_isModelComplete_zGroup : ¬ Theory.zGroup.IsModelComplete := by
   have h1 : isLeastOneLtFormula.toFormula.Realize
       (Sum.elim Empty.elim ![Multiplicative.ofAdd (1 : ℤ)]) := by
     rw [BoundedFormula.realize_toFormula, realize_isLeastOneLtFormula]
-    refine ⟨by simp [← ofAdd_zero], fun γ hγ => ?_⟩
-    obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective γ
-    simp only [Set.mem_ofPred_eq, ← ofAdd_zero, Multiplicative.ofAdd_lt] at hγ
-    simp only [Function.comp_def, Sum.elim_inr, Matrix.cons_val_zero, Multiplicative.ofAdd_le]
-    omega
+    exact isLeast_one_lt_multiplicative_int
   have h2 := (hmc.realize_embedding dbl isLeastOneLtFormula.toFormula
     (Sum.elim Empty.elim ![Multiplicative.ofAdd (1 : ℤ)])).2 h1
   rw [BoundedFormula.realize_toFormula, realize_isLeastOneLtFormula] at h2
-  have hle := h2.2 (show (1 : Multiplicative ℤ) < Multiplicative.ofAdd 1 by
-    simp [← ofAdd_zero])
+  have hle := h2.2 isLeast_one_lt_multiplicative_int.1
   have hdbl : dbl (Multiplicative.ofAdd 1) = Multiplicative.ofAdd 2 := by
-    have : dbl (Multiplicative.ofAdd 1) = (Multiplicative.ofAdd (1 : ℤ)) ^ 2 := rfl
-    rw [this, ← ofAdd_nsmul]
+    change (Multiplicative.ofAdd (1 : ℤ)) ^ 2 = Multiplicative.ofAdd 2
+    rw [← ofAdd_nsmul]
     norm_num
   simp [hdbl] at hle
 
@@ -935,24 +885,18 @@ equivalent in `zGroupLang`. -/
 theorem elementarilyEquivalent_of_presburgerGroup (M N : Type*) [zGroupLang.Structure M]
     [zGroupLang.Structure N] [M ⊨ Theory.presburgerGroup] [N ⊨ Theory.presburgerGroup] :
     M ≅[zGroupLang] N :=
-  let : Nonempty M := ⟨piOfModel M⟩
-  let : Nonempty N := ⟨piOfModel N⟩
+  let : Nonempty M := zGroupLang.nonempty_of_nonempty_constants M
+  let : Nonempty N := zGroupLang.nonempty_of_nonempty_constants N
   Theory.isComplete_presburgerGroup.models_elementarily_equivalent M N
 
 /-- Any two models of `Theory.zGroup`, possibly in different universes, are elementarily
 equivalent in `orderedGroup`. -/
 theorem elementarilyEquivalent_of_zGroup (M N : Type*) [orderedGroup.Structure M]
     [orderedGroup.Structure N] [M ⊨ Theory.zGroup] [N ⊨ Theory.zGroup] :
-    M ≅[orderedGroup] N := by
-  let := commGroupOfModel M
-  let := linearOrderOfModel M
-  obtain ⟨ϖM, -⟩ := (isPresburgerGroup_of_zGroup M).exists_isLeast
-  let := commGroupOfModel N
-  let := linearOrderOfModel N
-  obtain ⟨ϖN, -⟩ := (isPresburgerGroup_of_zGroup N).exists_isLeast
-  have : Nonempty M := ⟨ϖM⟩
-  have : Nonempty N := ⟨ϖN⟩
-  exact Theory.isComplete_zGroup.models_elementarily_equivalent M N
+    M ≅[orderedGroup] N :=
+  let : Nonempty M := orderedGroup.nonempty_of_nonempty_constants M
+  let : Nonempty N := orderedGroup.nonempty_of_nonempty_constants N
+  Theory.isComplete_zGroup.models_elementarily_equivalent M N
 
 attribute [local instance] Group.structureOfGroup orderedGroupStructure
 

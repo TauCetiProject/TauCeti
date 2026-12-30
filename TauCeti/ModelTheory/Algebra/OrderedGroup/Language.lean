@@ -8,19 +8,25 @@ module
 public import TauCeti.ModelTheory.Algebra.Group.Basic
 public import TauCeti.ModelTheory.Order
 public import Mathlib.Algebra.Group.PUnit
+public import Mathlib.Algebra.Order.Monoid.Defs
+import Mathlib.Algebra.Order.Group.Basic
 import Mathlib.Tactic.FinCases
 
 /-!
 # The language of ordered groups
 
 `TauCeti.orderedGroup` is the language of groups, written multiplicatively, together with a binary
-relation symbol `≤`. A type with group operations and an order is a structure in this language
+relation symbol `≤`, and it has a constant symbol for the identity (`Nonempty
+orderedGroup.Constants`). A type with group operations and an order is a structure in this language
 through `TauCeti.orderedGroupStructure`: the group symbols denote the operations and `≤` denotes
 the order. Conversely, a structure whose symbols are interpreted by the operations and the order is
 `TauCeti.orderedGroupStructure` (`TauCeti.orderedGroupStructure_eq`). The trivial group embeds into
-every group with a preorder (`TauCeti.orderedGroupPUnitEmbedding`). This is the language in which
-ordered abelian groups, and in particular the value groups of valued fields, are compared up to
-elementary equivalence.
+every group with a preorder (`TauCeti.orderedGroupPUnitEmbedding`). Terms and inequalities in
+parameters `α` and one distinguished variable `none : Option α` normalize uniformly to
+`g(v) * c ^ k` (`TauCeti.OrderedGroup.exists_realize_eq_lift_mul_zpow`,
+`TauCeti.OrderedGroup.exists_realize_le_iff`). This is the language in which ordered abelian
+groups, and in particular the value groups of valued fields, are compared up to elementary
+equivalence.
 -/
 
 public section
@@ -32,6 +38,9 @@ open FirstOrder FirstOrder.Language
 /-- The language of ordered groups, written multiplicatively: the language of groups with a binary
 relation symbol `≤`. -/
 abbrev orderedGroup : Language := Language.group.sum Language.order
+
+/-- `orderedGroup` has a constant symbol (the group identity). -/
+instance : Nonempty orderedGroup.Constants := ⟨.inl Group.oneFunc⟩
 
 /-- The `orderedGroup`-structure of a type with group operations and an order: the group symbols
 denote the operations and the symbol `≤` denotes the order. -/
@@ -126,5 +135,60 @@ theorem orderedGroupPUnitEmbedding_apply (Γ : Type*) [Group Γ] [Preorder Γ] (
   (rfl)
 
 end PUnit
+
+namespace OrderedGroup
+
+universe u
+
+section Terms
+
+attribute [local instance] Group.structureOfGroup orderedGroupStructure
+
+variable {α : Type*}
+
+/-- A term of `orderedGroup` in parameters `some a` and one distinguished variable `none` has, in
+every commutative group, the value `g(v) * c ^ k` at `Option.elim' c v`, for a word `g` in `α` and
+an integer `k` depending only on the term. -/
+theorem exists_realize_eq_lift_mul_zpow (t : orderedGroup.Term (Option α)) :
+    ∃ s : FreeGroup α × ℤ, ∀ (Γ : Type u) [CommGroup Γ] [LE Γ] (v : α → Γ) (c : Γ),
+      t.realize (Option.elim' c v) = FreeGroup.lift v s.1 * c ^ s.2 := by
+  induction t with
+  | var x =>
+    cases x with
+    | none => exact ⟨(1, 1), fun Γ _ _ v c => by simp⟩
+    | some a => exact ⟨(FreeGroup.of a, 0), fun Γ _ _ v c => by simp⟩
+  | func f ts ih =>
+    rcases f with f | f
+    · -- Evaluate `f` before `cases f`, which unfolds the type of `f` and so blocks the rewriting.
+      simp only [orderedGroupStructure_realize_func]
+      cases f with
+      | one => exact ⟨(1, 0), fun Γ _ _ v c => by simp⟩
+      | inv =>
+        obtain ⟨s, hs⟩ := ih 0
+        exact ⟨(s.1⁻¹, -s.2), fun Γ _ _ v c => by simp [hs, mul_comm]⟩
+      | mul =>
+        obtain ⟨s, hs⟩ := ih 0
+        obtain ⟨s', hs'⟩ := ih 1
+        exact ⟨(s.1 * s'.1, s.2 + s'.2), fun Γ _ _ v c => by
+          simp [hs, hs', zpow_add, mul_mul_mul_comm]⟩
+    · exact isEmptyElim f
+
+/-- An inequality between two terms of `orderedGroup` in parameters `some a` and one distinguished
+variable `none` is, in every ordered abelian group, an inequality `g(v) * c ^ k ≤ 1` for a word `g`
+and an integer `k` depending only on the terms. -/
+theorem exists_realize_le_iff (t t' : orderedGroup.Term (Option α)) :
+    ∃ s : FreeGroup α × ℤ, ∀ (Γ : Type u) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
+      (v : α → Γ) (c : Γ),
+      t.realize (Option.elim' c v) ≤ t'.realize (Option.elim' c v) ↔
+        FreeGroup.lift v s.1 * c ^ s.2 ≤ 1 := by
+  obtain ⟨s, hs⟩ := exists_realize_eq_lift_mul_zpow.{u} t
+  obtain ⟨s', hs'⟩ := exists_realize_eq_lift_mul_zpow.{u} t'
+  refine ⟨(s.1 * s'.1⁻¹, s.2 - s'.2), fun Γ _ _ _ v c => ?_⟩
+  rw [hs, hs', ← div_le_one']
+  simp only [map_mul, map_inv, zpow_sub, div_eq_mul_inv, mul_inv, mul_mul_mul_comm]
+
+end Terms
+
+end OrderedGroup
 
 end TauCeti

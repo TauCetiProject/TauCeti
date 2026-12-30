@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Algebra.Order.Group.Unbundled.Int
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
 # Integer divisibility
 
 `Int.eq_zero_of_infinite_dvd` shows that an integer with infinitely many natural divisors
-is zero.
+is zero, and `Finset.exists_pos_forall_dvd` gives a positive natural common multiple of the
+nonzero elements of a finite set of integers.
 -/
 
 public section
@@ -29,3 +31,16 @@ theorem eq_zero_of_infinite_dvd (z : ℤ) {s : Set ℕ} (hs : s.Infinite)
   exact Int.eq_zero_of_abs_lt_dvd (hdvd n hn) habs
 
 end Int
+
+namespace Finset
+
+/-- Every finite set of integers has a positive natural common multiple of its nonzero elements. -/
+theorem exists_pos_forall_dvd (s : Finset ℤ) :
+    ∃ n : ℕ, 0 < n ∧ ∀ k ∈ s, k ≠ 0 → k ∣ (n : ℤ) := by
+  classical
+  exact ⟨∏ k ∈ s with k ≠ 0, k.natAbs,
+    Finset.prod_pos fun _ hk => Int.natAbs_pos.2 (Finset.mem_filter.1 hk).2,
+    fun k hk h0 => Int.natAbs_dvd_natAbs.1 <|
+      Finset.dvd_prod_of_mem Int.natAbs (Finset.mem_filter.2 ⟨hk, h0⟩)⟩
+
+end Finset

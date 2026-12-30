@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.GroupTheory.Divisible
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Order.CountableDenseLinearOrder
 import TauCeti.Algebra.Order.Group.Basic
 import TauCeti.Algebra.Order.Monoid.Unbundled.Pow
+import TauCeti.Data.Int.Divisibility
 import TauCeti.Order.Compare
 
 /-!
@@ -56,11 +56,7 @@ theorem exists_forall_mul_zpow_le_one_iff_mul_zpow_le_one {G M N : Type*} [Group
     (isSquare_iff_exists_sq x).2 <|
       (IsRootableBy.exists_root x two_ne_zero).imp fun _ h => h.symm
   -- A common multiple `n` of the nonzero exponents.
-  let n : ℕ := ∏ s ∈ S with s.2 ≠ 0, s.2.natAbs
-  have hn : 0 < n := Finset.prod_pos fun s hs => Int.natAbs_pos.2 (Finset.mem_filter.1 hs).2
-  have hdvd (s) (hs : s ∈ S) (h0 : s.2 ≠ 0) : (n : ℤ) = s.2 * (n / s.2) :=
-    (Int.mul_ediv_cancel' (Int.natAbs_dvd_natAbs.1 (Finset.dvd_prod_of_mem
-      (fun s : G × ℤ => s.2.natAbs) (Finset.mem_filter.2 ⟨hs, h0⟩)))).symm
+  obtain ⟨n, hn, hdvd⟩ := (S.image Prod.snd).exists_pos_forall_dvd
   -- The values of `p` and `q` at the cut points `s.1 ^ (-(n / s.2))` are ordered in the same way.
   let cut : G × ℤ → G := fun s => s.1 ^ (-((n : ℤ) / s.2))
   have hle (g h : G) : p g ≤ p h ↔ q g ≤ q h := by
@@ -76,16 +72,8 @@ theorem exists_forall_mul_zpow_le_one_iff_mul_zpow_le_one {G M N : Type*} [Group
   by_cases h0 : s.2 = 0
   · simpa [h0] using hpq s.1
   have hcut := hγ _ (Finset.mem_image_of_mem _ hs)
-  -- Raise both inequalities to the power `n / s.2`, whose sign decides the side of the cut.
-  have hn' := hdvd s hs h0
-  have hm : (n : ℤ) / s.2 ≠ 0 := right_ne_zero_of_mul (hn' ▸ Int.natCast_ne_zero.2 hn.ne')
-  rw [← zpow_natCast b, ← zpow_natCast c, hn'] at hcut
-  rcases hm.lt_or_gt with hm | hm
-  · rw [mul_zpow_le_one_iff_of_neg _ b _ hm, mul_zpow_le_one_iff_of_neg _ c _ hm,
-      ← map_zpow, ← map_zpow]
-    exact le_iff_le_of_cmp_eq_cmp hcut
-  · rw [mul_zpow_le_one_iff_of_pos _ b _ hm, mul_zpow_le_one_iff_of_pos _ c _ hm,
-      ← map_zpow, ← map_zpow]
-    exact le_iff_le_of_cmp_eq_cmp (cmp_eq_cmp_symm.1 hcut)
+  rw [map_zpow, map_zpow, ← zpow_natCast b, ← zpow_natCast c] at hcut
+  exact mul_zpow_le_one_iff_of_cmp_zpow_eq (Int.natCast_ne_zero.2 hn.ne')
+    (hdvd s.2 (Finset.mem_image_of_mem _ hs) h0) hcut
 
 end TauCeti
