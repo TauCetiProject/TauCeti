@@ -687,7 +687,7 @@ theorem gradedMatrixComplexIsoOfEquiv_inv_f_basis (a : A) (k : {k // e' k = a}) 
 /-- **Maps out of the relabelled complex**: relabelling the generators along `σ`, followed by the
 map given by a family of elements `z'`, is the map given by the family `z' ∘ σ`. -/
 @[reassoc]
-theorem gradedMatrixComplexIsoOfEquiv_hom_comp_desc
+theorem gradedMatrixComplexIsoOfEquiv_hom_comp_gradedMatrixComplexDesc
     {C : HomologicalComplex (ModuleCat.{max u v} R) (ComplexShape.up A)}
     {z : ∀ a, {i // e i = a} → C.X a}
     (hz : ∀ a a' i, (C.d a a').hom (z a i) = ∑ k : {k // e k = a'}, D i k • z a' k)

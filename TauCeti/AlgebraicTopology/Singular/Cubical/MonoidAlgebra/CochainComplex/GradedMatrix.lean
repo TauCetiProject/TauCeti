@@ -138,7 +138,8 @@ theorem gradedMatrixComplexIsoOfEquiv_hom_comp_gradedMatrixComplexToCubicalChain
         hσD).hom ≫ gradedMatrixComplexToCubicalChains D' hD' hDD' hdeg' hc' =
       gradedMatrixComplexToCubicalChains D hD hDD hdeg hc := by
   rw [gradedMatrixComplexToCubicalChains, gradedMatrixComplexToCubicalChains,
-    gradedMatrixComplexIsoOfEquiv_hom_comp_desc_assoc σ he hσD (d_cubicalChainTerm D hD hdeg hc)]
+    gradedMatrixComplexIsoOfEquiv_hom_comp_gradedMatrixComplexDesc_assoc σ he hσD
+      (d_cubicalChainTerm D hD hdeg hc)]
   intro a x
   refine (gradedCochainComplexXEquiv a).injective (Subtype.ext ?_)
   rw [gradedCochainComplexXEquiv_cubicalChainTerm, gradedCochainComplexXEquiv_cubicalChainTerm, hcσ]
