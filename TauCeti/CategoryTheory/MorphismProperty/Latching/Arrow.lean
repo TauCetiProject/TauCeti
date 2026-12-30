@@ -101,7 +101,7 @@ lemma inr_arrowLatchingMap_legArrow {K : Type*} [Category* K] {i j : K} (f : i �
 
 /-- The pushout square and the two triangles of a relative latching square, in terms of the
 components of `φ`. -/
-private lemma ArrowLatchingData.exists_isPushout {f g : Arrow C} {φ : f ⟶ g}
+lemma ArrowLatchingData.exists_isPushout {f g : Arrow C} {φ : f ⟶ g}
     (d : ArrowLatchingData φ) :
     ∃ (inl : f.right ⟶ d.pt) (inr : g.left ⟶ d.pt), IsPushout f.hom φ.left inl inr ∧
       inl ≫ d.ι = φ.right ∧ inr ≫ d.ι = g.hom :=
@@ -150,6 +150,15 @@ lemma arrowLatching_iff_data (I : MorphismProperty C) [I.RespectsIso]
       d' d (Iso.refl _))).1 hd'⟩
   · rintro ⟨hl, hd⟩
     exact ⟨hl, d, hd⟩
+
+/-- The latching condition can be tested on any pushout square of `f.hom` and `φ.left` in `C`, with
+the map `ι` that it induces to `g.right`. -/
+lemma arrowLatching_iff_of_isPushout (I : MorphismProperty C) [I.RespectsIso]
+    {f g : CategoryTheory.Arrow C} {φ : f ⟶ g} {pt : C} {inl : f.right ⟶ pt} {inr : g.left ⟶ pt}
+    (h : IsPushout f.hom φ.left inl inr) (ι : pt ⟶ g.right) (h₁ : inl ≫ ι = φ.right)
+    (h₂ : inr ≫ ι = g.hom) : I.arrowLatching φ ↔ I φ.left ∧ I ι :=
+  -- `ι` is the induced map of `ArrowLatchingData.ofIsPushout` by definition.
+  arrowLatching_iff_data I (.ofIsPushout h ι h₁ h₂)
 
 /-- The latching condition can be tested on the chosen pushout. -/
 lemma arrowLatching_iff (I : MorphismProperty C) [I.RespectsIso]

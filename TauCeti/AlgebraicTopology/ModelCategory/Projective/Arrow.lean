@@ -81,6 +81,24 @@ lemma fibration_arrow_iff {f g : Arrow C} (φ : f ⟶ g) :
   -- Membership in `MorphismProperty.arrow` is by definition the condition on both components.
   exact Iff.rfl
 
+/-- If fibrations in `C` are closed under isomorphisms, an arrow is projectively fibrant exactly
+when its source and target are fibrant. -/
+@[simp high]
+lemma isFibrant_arrow_iff [HasTerminal C] [(fibrations C).RespectsIso] (f : Arrow C) :
+    IsFibrant f ↔ IsFibrant f.left ∧ IsFibrant f.right := by
+  have : (fibrations (Arrow C)).RespectsIso := by
+    rw [fibrations_arrow_def]
+    infer_instance
+  have h : IsTerminal (CategoryTheory.Arrow.mk (𝟙 (⊤_ C))) :=
+    IsTerminal.ofUniqueHom
+      (fun _ ↦ CategoryTheory.Arrow.homMk (terminal.from _) (terminal.from _)
+        (terminalIsTerminal.hom_ext _ _))
+      fun _ _ ↦ CategoryTheory.Arrow.hom_ext _ _ (terminalIsTerminal.hom_ext _ _)
+        (terminalIsTerminal.hom_ext _ _)
+  rw [isFibrant_iff_of_isTerminal (h.from f) h, fibration_arrow_iff,
+    ← isFibrant_iff_of_isTerminal _ terminalIsTerminal,
+    ← isFibrant_iff_of_isTerminal _ terminalIsTerminal]
+
 end Fibrations
 
 section TrivialFibrations
@@ -180,20 +198,6 @@ lemma isCofibrant_arrow_iff (f : Arrow C) :
     exact ⟨(cofibration_iff _).1
       ((isCofibrant_iff_of_isInitial ((initial.to f).left) h0).1 hleft),
       (cofibration_iff _).1 hhom⟩
-
-/-- An arrow is projectively fibrant exactly when its source and target are fibrant. -/
-@[simp high]
-lemma isFibrant_arrow_iff (f : Arrow C) :
-    IsFibrant f ↔ IsFibrant f.left ∧ IsFibrant f.right := by
-  have h : IsTerminal (CategoryTheory.Arrow.mk (𝟙 (⊤_ C))) :=
-    IsTerminal.ofUniqueHom
-      (fun _ ↦ CategoryTheory.Arrow.homMk (terminal.from _) (terminal.from _)
-        (terminalIsTerminal.hom_ext _ _))
-      fun _ _ ↦ CategoryTheory.Arrow.hom_ext _ _ (terminalIsTerminal.hom_ext _ _)
-        (terminalIsTerminal.hom_ext _ _)
-  rw [isFibrant_iff_of_isTerminal (h.from f) h, fibration_arrow_iff,
-    ← isFibrant_iff_of_isTerminal _ terminalIsTerminal,
-    ← isFibrant_iff_of_isTerminal _ terminalIsTerminal]
 
 end Model
 
