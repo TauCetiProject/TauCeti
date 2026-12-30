@@ -111,4 +111,27 @@ theorem coe_curvature_project_of_flat (c₁ : RightConnection (E := E) D₁)
         derivativeEnd c₂ p (derivativeEnd c₁ p x)) := by
   rw [coe_curvature_project, hflat, LinearMap.zero_apply, LinearMap.map_zero, zero_add]
 
+omit [IsScalarTower k Aᵐᵒᵖ E] in
+/-- For an idempotent `p`, `p (dp) p = 0`. -/
+theorem apply_derivativeEnd_apply_eq_zero (c : RightConnection (E := E) D)
+    {p : E →ₗ[Aᵐᵒᵖ] E} (hp : IsIdempotentElem p) (z : E) :
+    p (derivativeEnd c p (p z)) = 0 :=
+  apply_derivativeEnd_self_apply_eq_zero c hp ⟨p z, LinearMap.mem_range_self p z⟩
+
+omit [IsScalarTower k Aᵐᵒᵖ E] in
+/-- Differentiating `p² = p` gives `p (dp) + (dp) p = dp`. -/
+theorem apply_derivativeEnd_add_derivativeEnd_apply (c : RightConnection (E := E) D)
+    {p : E →ₗ[Aᵐᵒᵖ] E} (hp : IsIdempotentElem p) (z : E) :
+    p (derivativeEnd c p z) + derivativeEnd c p (p z) = derivativeEnd c p z := by
+  have hpp (y : E) : p (p y) = p y := LinearMap.congr_fun hp y
+  rw [derivativeEnd_apply, derivativeEnd_apply, LinearMap.map_sub, hpp, hpp]
+  abel
+
+/-- The difference of two projected connections is the projection of their difference. -/
+theorem coe_difference_project (c₁ c₂ : RightConnection (E := E) D)
+    (p : E →ₗ[Aᵐᵒᵖ] E) (hp : IsIdempotentElem p) (x : LinearMap.range p) :
+    (difference (project c₁ p hp) (project c₂ p hp) x : E) = p (difference c₁ c₂ x) := by
+  rw [difference_apply, Submodule.coe_sub, coe_project_apply, coe_project_apply,
+    difference_apply, LinearMap.map_sub]
+
 end TauCeti.RightConnection
