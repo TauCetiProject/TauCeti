@@ -7,7 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.MeasureTheory.Integral.Pettis.VectorMeasure
-import Mathlib.Analysis.Complex.OperatorNorm
+import Mathlib.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.SpecialFunctions.Integrals.AbsSin.Basic
 
 /-!
@@ -26,7 +27,7 @@ the complex functionals of norm at most one, and the constant `π / 2` in
 public section
 
 open MeasureTheory Set
-open Real (cos sin pi_pos)
+open Real (cos sin)
 open scoped ENNReal Real
 
 namespace TauCeti.Examples
@@ -42,17 +43,9 @@ theorem pettisIntegrable_exp_mul_I :
 private theorem lintegral_eNorm_strongDual_exp_mul_I (ℓ : StrongDual ℝ ℂ) :
     ∫⁻ θ in Ioc 0 π, ‖ℓ (Complex.exp (θ * Complex.I))‖ₑ =
       ENNReal.ofReal (2 * √(ℓ 1 ^ 2 + ℓ Complex.I ^ 2)) := by
-  have hℓ (θ : ℝ) : ℓ (Complex.exp (θ * Complex.I)) = ℓ 1 * cos θ + ℓ Complex.I * sin θ := by
-    have : Complex.exp (θ * Complex.I) = cos θ • (1 : ℂ) + sin θ • Complex.I := by
-      simp [Complex.exp_mul_I]
-    rw [this, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul, mul_comm, mul_comm (sin θ)]
-  have hint : IntegrableOn (fun θ ↦ ℓ 1 * cos θ + ℓ Complex.I * sin θ) (Ioc 0 π) :=
-    ((by fun_prop : Continuous fun θ ↦ ℓ 1 * cos θ + ℓ Complex.I * sin θ)
-      |>.integrableOn_Icc).mono_set Ioc_subset_Icc_self
-  simp_rw [hℓ]
-  rw [← ofReal_integral_norm_eq_lintegral_eNorm hint, ← intervalIntegral.integral_of_le pi_pos.le]
-  simp_rw [Real.norm_eq_abs]
-  rw [integral_abs_mul_cos_add_mul_sin]
+  simp_rw [ℓ.apply_eq_re_smul_one_add_im_smul_I (Complex.exp _), Complex.exp_ofReal_mul_I_re,
+    Complex.exp_ofReal_mul_I_im, smul_eq_mul, mul_comm (cos _), mul_comm (sin _)]
+  exact lintegral_eNorm_mul_cos_add_mul_sin _ _
 
 /-- The semivariation of the Pettis vector measure of `θ ↦ e^{iθ}` on `(0, π]` is `2`. -/
 theorem semivariation_pettisVectorMeasure_exp_mul_I :
@@ -61,17 +54,10 @@ theorem semivariation_pettisVectorMeasure_exp_mul_I :
   simp_rw [Measure.restrict_univ, lintegral_eNorm_strongDual_exp_mul_I]
   refine le_antisymm (iSup₂_le fun ℓ hℓ ↦ ?_)
     (le_iSup₂_of_le Complex.reCLM Complex.reCLM_norm.le (by simp))
-  -- Testing `ℓ` on `w = ℓ(1) + ℓ(i) i` gives `‖w‖² = ℓ(w) ≤ ‖w‖`.
-  set t := √(ℓ 1 ^ 2 + ℓ Complex.I ^ 2) with ht
-  have hw : ℓ (ℓ 1 • 1 + ℓ Complex.I • Complex.I) = t ^ 2 := by
-    rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul, ht, Real.sq_sqrt (by positivity),
-      sq, sq]
-  have hwn : ‖(ℓ 1 • 1 + ℓ Complex.I • Complex.I : ℂ)‖ = t := by
-    simpa [ht] using Complex.norm_add_mul_I (ℓ 1) (ℓ Complex.I)
-  have hle := (le_abs_self _).trans (ℓ.le_of_opNorm_le hℓ (ℓ 1 • 1 + ℓ Complex.I • Complex.I))
-  rw [hw, hwn, one_mul] at hle
-  have : t ≤ 1 := by nlinarith [Real.sqrt_nonneg (ℓ 1 ^ 2 + ℓ Complex.I ^ 2)]
-  exact ENNReal.ofReal_le_of_le_toReal (by simpa using this)
+  -- By the Riesz isometry `ℓ` is the inner product with some `a : ℂ`, so `√(ℓ(1)² + ℓ(i)²) = ‖ℓ‖`.
+  obtain ⟨a, rfl⟩ := (InnerProductSpace.toDual ℝ ℂ).surjective ℓ
+  rw [LinearIsometryEquiv.norm_map, Complex.norm_eq_sqrt_sq_add_sq] at hℓ
+  exact ENNReal.ofReal_le_of_le_toReal (by simpa [Complex.inner] using hℓ)
 
 /-- **The constant `π / 2` is attained.** For `θ ↦ e^{iθ}` on `(0, π]` there is a complex functional
 of norm at most one whose integral is `π / 2` times the semivariation. -/

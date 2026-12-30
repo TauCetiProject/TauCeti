@@ -57,15 +57,10 @@ private theorem lintegral_eNorm_re_cos_add_sin_mul (z : 𝕜) :
     simp only [map_add, RCLike.ofReal_re, RCLike.ofReal_im, RCLike.re_ofReal_mul,
       RCLike.im_ofReal_mul, RCLike.I_re, mul_zero, add_zero, zero_add, mul_assoc, RCLike.I_im']
     ring
-  have hint : IntegrableOn (fun θ ↦ RCLike.re z * cos θ + -RCLike.im z * sin θ) (Ioc 0 π) :=
-    ((by fun_prop : Continuous fun θ ↦ RCLike.re z * cos θ + -RCLike.im z * sin θ)
-      |>.integrableOn_Icc).mono_set Ioc_subset_Icc_self
   have hnorm : √(RCLike.re z ^ 2 + (-RCLike.im z) ^ 2) = ‖z‖ := by
     rw [neg_sq, sq, sq, ← RCLike.norm_sq_eq_def, Real.sqrt_sq (norm_nonneg z)]
   simp_rw [hre]
-  rw [← ofReal_integral_norm_eq_lintegral_eNorm hint, ← intervalIntegral.integral_of_le pi_pos.le]
-  simp_rw [Real.norm_eq_abs]
-  rw [integral_abs_mul_cos_add_mul_sin, hnorm, ENNReal.ofReal_mul two_pos.le, ofReal_norm,
+  rw [lintegral_eNorm_mul_cos_add_mul_sin, hnorm, ENNReal.ofReal_mul two_pos.le, ofReal_norm,
     ENNReal.ofReal_ofNat]
 
 /-- **The integral of `|g|` from the real parts of the multiples of `g`.** If `∫ |Re (c g)| dμ` is

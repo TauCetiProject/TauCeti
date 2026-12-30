@@ -37,7 +37,8 @@ from below by `(2 - π² / n) n / π`.
 * `TauCeti.integral_abs_sin_add_two_pi`: `∫_a^{a + 2π} |sin θ| dθ = 4`;
 * `TauCeti.integral_abs_cos`, `TauCeti.integral_abs_cos_natCast_mul`: `∫_0^π |cos θ| dθ = 2` and
   `∫_0^π |cos (kθ)| dθ = 2` for `k ≠ 0`;
-* `TauCeti.integral_abs_mul_cos_add_mul_sin`: `∫_0^π |a cos θ + b sin θ| dθ = 2 √(a² + b²)`;
+* `TauCeti.integral_abs_mul_cos_add_mul_sin`, `TauCeti.lintegral_eNorm_mul_cos_add_mul_sin`:
+  `∫_0^π |a cos θ + b sin θ| dθ = 2 √(a² + b²)`, as an interval integral and as a lower integral;
 * `TauCeti.integral_cos_mul_abs_cos_of_odd`, `TauCeti.integral_cos_two_mul_mul_abs_cos`: the
   cosine moments `∫_0^π cos(kθ) |cos θ| dθ` for odd and even `k`;
 * `TauCeti.abs_riemannSum_abs_sin_sub_integral_le`: the absolute error of the left Riemann sum
@@ -91,6 +92,17 @@ theorem integral_abs_mul_cos_add_mul_sin (a b : ℝ) :
   rw [intervalIntegral.integral_const_mul,
     intervalIntegral.integral_comp_add_right (fun θ ↦ |sin θ|), zero_add, add_comm π,
     integral_abs_sin_add_pi, mul_comm]
+
+/-- `∫₀^π |a cos θ + b sin θ| dθ = 2 √(a² + b²)` as a lower integral over `(0, π]`: the
+extended nonnegative form of `TauCeti.integral_abs_mul_cos_add_mul_sin`. -/
+theorem lintegral_eNorm_mul_cos_add_mul_sin (a b : ℝ) :
+    ∫⁻ θ in Ioc 0 π, ‖a * cos θ + b * sin θ‖ₑ = ENNReal.ofReal (2 * √(a ^ 2 + b ^ 2)) := by
+  have hint : MeasureTheory.IntegrableOn (fun θ ↦ a * cos θ + b * sin θ) (Ioc 0 π) :=
+    ((by fun_prop : Continuous fun θ ↦ a * cos θ + b * sin θ)
+      |>.integrableOn_Icc).mono_set Ioc_subset_Icc_self
+  rw [← MeasureTheory.ofReal_integral_norm_eq_lintegral_eNorm hint,
+    ← intervalIntegral.integral_of_le pi_pos.le]
+  simp_rw [norm_eq_abs, integral_abs_mul_cos_add_mul_sin]
 
 /-- `∫₀^π |cos(kθ)| dθ = 2` for every natural number `k ≠ 0`, by periodicity of `|cos|`. -/
 theorem integral_abs_cos_natCast_mul {k : ℕ} (hk : k ≠ 0) :
