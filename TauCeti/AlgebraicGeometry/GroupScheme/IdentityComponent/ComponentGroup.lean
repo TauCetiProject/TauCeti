@@ -21,6 +21,7 @@ import TauCeti.AlgebraicGeometry.AffineGroupScheme.Etale
 import TauCeti.AlgebraicGeometry.GroupScheme.Cokernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Separated
 import TauCeti.AlgebraicGeometry.GroupScheme.Unramified
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # The component group of an affine algebraic group
@@ -158,12 +159,6 @@ instance isFinite_componentGroup : IsFinite G.componentGroup.X.hom := by
       G.coordinateHopfAlgebra _ le_rfl
   rw [componentGroup]
   exact (moduleFinite_iff_isFinite_hopfSpec k _).1 inferInstance
-
--- The composite of the two forgetful functors sends a homomorphism `f` to `f.hom.hom.left` by
--- definition.
-private instance : IsIso G.hopfSpecCoordinateHopfAlgebraIso.inv.hom.hom.left :=
-  inferInstanceAs (IsIso ((Over.forget _).map ((Grp.forget _).map
-    G.hopfSpecCoordinateHopfAlgebraIso.inv)))
 
 private theorem flat_and_surjective_invariantsι :
     Flat (Spec.map (CommRingCat.ofHom

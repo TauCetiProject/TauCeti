@@ -291,6 +291,8 @@ noncomputable def uliftYonedaGrpMap (G : Grp C) :
       (F.sheafPushforwardContinuous GrpCat.{max w v v'} J K).obj
         (K.uliftYonedaGrp.{max w v}.obj (F.mapGrp.obj G)) :=
   ObjectProperty.homMk
+    -- By definition of `Functor.mapGrp`, the group object `(F.mapGrp.obj G).X` is `F.obj G.X` with
+    -- the group structure used by `F.homMonoidHom`, so the two homomorphisms compose.
     { app T := GrpCat.ofHom (((uliftYonedaGrpObjEquiv (J := K) (F.mapGrp.obj G)
           (op (F.obj T.unop))).symm.toMonoidHom.comp F.homMonoidHom).comp
         (uliftYonedaGrpObjEquiv G T).toMonoidHom)

@@ -147,6 +147,9 @@ theorem isOpenSubgroup_identityComponentAtOpens :
   have hF := isOpenSubgroup_of_coe_eq_connectedComponent (k := S.residueField s)
     ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G)
     (U := ⟨G.fiberIdentitySet s, G.isOpen_fiberIdentitySet s⟩) rfl
+  -- By definition of `Functor.mapGrp`, the group object `((Over.pullback _).mapGrp.obj G).X` is
+  -- `(Over.pullback _).obj G.X` with the group structure for which `(Over.pullback _).map` is
+  -- multiplicative on points. So `hF` applies to the restrictions of points of `G` to the fibre.
   refine ⟨?_, fun {T a b} ha hb ↦ ?_, fun {T a} ha ↦ ?_⟩
   · rw [MonObj.one_eq_one, ← G.range_pullback_map_left_subset_connectedComponent_iff hs,
       Functor.map_one, Hom.one_def, Over.comp_left]
