@@ -18,7 +18,9 @@ import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 `TauCeti.differentialEntropy` is the negative of `TauCeti.boltzmannEntropy` relative to `volume`,
 which is Lebesgue measure on finite-dimensional real Euclidean spaces. The codomain `EReal`
 retains both infinite values; a measure without a density has entropy `⊥`
-(`TauCeti.differentialEntropy_of_not_absolutelyContinuous`).
+(`TauCeti.differentialEntropy_of_not_absolutelyContinuous`). When `volume` is σ-finite, a measure
+with an almost everywhere measurable, almost everywhere nonnegative density `f` such that
+`f log f` is integrable has entropy `-∫ f log f` (`TauCeti.differentialEntropy_withDensity_ofReal`).
 `TauCeti.differentialEntropy_map_of_measurePreserving` gives
 invariance under volume-preserving measurable equivalences via internal energy.
 `TauCeti.differentialEntropy_map_add_right` specializes this to right translation.
@@ -77,10 +79,26 @@ theorem differentialEntropy_of_not_absolutelyContinuous {X : Type*} [MeasureSpac
   rw [differentialEntropy_eq_neg_boltzmannEntropy,
     boltzmannEntropy_of_not_absolutelyContinuous h, EReal.neg_top]
 
-/-- A measurable equivalence preserving σ-finite `volume` preserves differential entropy,
-including infinite values. -/
+/-- **The differential entropy of a density.** Let `volume` be σ-finite. If `f` is almost
+everywhere measurable and almost everywhere nonnegative, and `f log f` is integrable, then the
+measure with density `f` has differential entropy `-∫ f log f` (Polyanskiy–Wu, (2.16)). -/
+theorem differentialEntropy_withDensity_ofReal {X : Type*} [MeasureSpace X]
+    [SigmaFinite (volume : Measure X)] {f : X → ℝ} (hf : AEMeasurable f) (hf0 : 0 ≤ᵐ[volume] f)
+    (hint : Integrable fun x ↦ f x * Real.log (f x)) :
+    differentialEntropy (volume.withDensity fun x ↦ ENNReal.ofReal (f x)) =
+      ((-∫ x, f x * Real.log (f x) : ℝ) : EReal) := by
+  have h : (fun x ↦ ((f x).toNNReal : ℝ) * Real.log (f x).toNNReal) =ᵐ[volume]
+      fun x ↦ f x * Real.log (f x) := by
+    filter_upwards [hf0] with x hx
+    rw [Real.coe_toNNReal _ hx]
+  simp_rw [← ENNReal.ofNNReal_toNNReal]
+  rw [differentialEntropy_eq_neg_boltzmannEntropy, boltzmannEntropy_withDensity hf.real_toNNReal,
+    potentialEnergy_congr_ae h, potentialEnergy_of_integrable hint, EReal.coe_neg]
+
+/-- A volume-preserving measurable equivalence between two measure spaces, the source being
+σ-finite, preserves differential entropy, including infinite values. -/
 theorem differentialEntropy_map_of_measurePreserving {X : Type*} [MeasureSpace X]
-    [SigmaFinite (volume : Measure X)] (e : X ≃ᵐ X)
+    [SigmaFinite (volume : Measure X)] {Y : Type*} [MeasureSpace Y] (e : X ≃ᵐ Y)
     (he : MeasurePreserving e volume volume) (μ : Measure X) :
     differentialEntropy (μ.map e) = differentialEntropy μ := by
   have h : internalEnergy (fun r ↦ r * Real.log r) (volume.map e) (μ.map e) =

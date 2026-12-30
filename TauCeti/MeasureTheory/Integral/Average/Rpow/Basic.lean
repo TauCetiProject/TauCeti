@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Averages of real powers
@@ -119,11 +120,7 @@ theorem average_rpow_le_average_add_const_rpow {α : Type*} [MeasurableSpace α]
   refine (average_undef fun hint => hint' ?_).le
   rcases hp.eq_or_lt with rfl | hp
   · simp
-  have hf : AEMeasurable f m :=
-    (hint.aemeasurable.pow_const p⁻¹).congr <| hf0.mono fun _ hy => Real.rpow_rpow_inv hy hp.ne'
-  have hfp : MemLp f (ENNReal.ofReal p) m :=
-    (memLp_ofReal_iff_integrable_norm_rpow hp hf.aestronglyMeasurable).2 <|
-      hint.congr <| hf0.mono fun _ hy => by simp only [Real.norm_of_nonneg hy]
-  exact (hfp.add (memLp_const δ)).integrable_rpow hp
+  exact integrableOn_univ.1 <| (integrableOn_univ.2 hint).add_const_rpow hp hδ
+    (measure_ne_top m _) (by rwa [Measure.restrict_univ])
 
 end TauCeti

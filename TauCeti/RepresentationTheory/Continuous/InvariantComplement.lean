@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.RepresentationTheory.Semisimple
 public import Mathlib.RepresentationTheory.Submodule
 public import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
+public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.Analysis.InnerProductSpace.Adjoint.Contraction
@@ -70,6 +71,9 @@ complemented.
   admitting an orthogonal projection is complemented by its orthogonal complement.
 * `ContRepresentation.IsUnitary.sup_orthogonalSubrepresentation_inf`: a subrepresentation
   together with its orthogonal complement inside a larger one recovers the larger one.
+* `ContRepresentation.IsUnitary.isTopologicallyIrreducible_topologicalClosure_span`: the closed
+  span of the orbit of `w ≠ 0` is topologically irreducible if each of its closed invariant
+  subspaces contains `w` or is orthogonal to `w`.
 * `ContRepresentation.IsUnitary.starProjection_apply_comm`: the orthogonal projection onto
   an invariant subspace commutes with the action.
 * `ContRepresentation.IsUnitary.isSemisimpleRepresentation` and
@@ -308,6 +312,38 @@ theorem isUnitary_quotient (hπ : IsUnitary π) (hW : ∀ g, ∀ v ∈ W, π g v
     (hπ.quotientEquivOrthogonal hW).symm.toContIntertwiningMap.isIntertwining g v
 
 end Quotient
+
+section Irreducible
+
+/-- Let `w ≠ 0`. If every closed invariant subspace `U` of the closed span `V` of the orbit of `w`
+contains `w` or is orthogonal to `w`, then `V` is topologically irreducible. -/
+theorem isTopologicallyIrreducible_topologicalClosure_span (hπ : IsUnitary π) {w : V} (hw : w ≠ 0)
+    (h : ∀ U : Submodule 𝕜 V, IsClosed (U : Set V) → (∀ g, ∀ v ∈ U, π g v ∈ U) →
+      U ≤ (Submodule.span 𝕜 (Set.range fun g ↦ π g w)).topologicalClosure → w ∈ U ∨ w ∈ Uᗮ) :
+    (π.subrepresentation (Submodule.span 𝕜 (Set.range fun g ↦ π g w)).topologicalClosure
+      (π.apply_mem_topologicalClosure_span_range w)).IsTopologicallyIrreducible := by
+  set S := (Submodule.span 𝕜 (Set.range fun g ↦ π g w)).topologicalClosure
+  have hwS : w ∈ S := Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨1, by simp⟩)
+  have hSc : IsClosed (S : Set V) := Submodule.isClosed_topologicalClosure _
+  refine (isTopologicallyIrreducible_iff_forall_closed_invariant _).2
+    ⟨⟨⟨w, hwS⟩, 0, by simpa [Subtype.ext_iff] using hw⟩, fun U' hU'c hU' ↦ ?_⟩
+  let U : Submodule 𝕜 V := U'.map S.subtype
+  have hUc : IsClosed (U : Set V) := hSc.isClosedEmbedding_subtypeVal.isClosedMap _ hU'c
+  have hU : ∀ g, ∀ v ∈ U, π g v ∈ U := by
+    rintro g _ ⟨v, hv, rfl⟩
+    exact ⟨_, hU' g v hv, by simp⟩
+  have hUS : U ≤ S := Submodule.map_subtype_le _ _
+  rcases h U hUc hU hUS with hwU | hwU
+  · refine .inr (eq_top_iff.2 fun v _ ↦ ?_)
+    obtain ⟨v', hv', hvv'⟩ := topologicalClosure_span_range_le hUc hU hwU v.property
+    rwa [← Subtype.ext hvv']
+  · -- The orthogonal complement of `U` contains `w`, hence `S`, hence `U` itself.
+    have hle : U ≤ Uᗮ := hUS.trans
+      (topologicalClosure_span_range_le U.isClosed_orthogonal (hπ.apply_mem_orthogonal hU) hwU)
+    exact .inl ((Submodule.map_injective_of_injective S.injective_subtype).eq_iff.1
+      ((Submodule.isOrtho_self.1 hle).trans (Submodule.map_bot _).symm))
+
+end Irreducible
 
 section Projection
 
