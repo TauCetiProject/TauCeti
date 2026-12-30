@@ -30,8 +30,6 @@ isomorphism combine to `A ⧸ I ≃ₐ[R] B`, again sending the class of `a` to 
 * `TauCeti.Ideal.quotientKerEquivRange_apply_mk`: the isomorphism sends the class of `a` to `f a`.
 * `TauCeti.Ideal.quotientAlgEquivOfKerEq_mk`: so does the isomorphism for a surjective `f`.
 * `TauCeti.Ideal.quotientAlgEquivOfKerEq_symm_apply`: its inverse sends `f a` to the class of `a`.
-* `AlgHom.surjective_of_surjective_algebraMap`: if `R → B` is surjective, so is every `R`-algebra
-  homomorphism `A →ₐ[R] B`.
 -/
 
 public section
@@ -71,11 +69,3 @@ theorem quotientAlgEquivOfKerEq_symm_apply {f : A →ₐ[R] B} (hf : Function.Su
   (AlgEquiv.symm_apply_eq _).2 (quotientAlgEquivOfKerEq_mk hf hI a).symm
 
 end TauCeti.Ideal
-
-/-- If the structure map `R → B` is surjective, then so is every `R`-algebra homomorphism into `B`.
-For instance, every `R`-algebra homomorphism into a quotient of `R` is surjective. -/
-theorem AlgHom.surjective_of_surjective_algebraMap {R A B : Type*} [CommSemiring R] [Semiring A]
-    [Semiring B] [Algebra R A] [Algebra R B] (h : Function.Surjective (algebraMap R B))
-    (f : A →ₐ[R] B) : Function.Surjective f :=
-  .of_comp (g := algebraMap R A) (by
-    rwa [← AlgHom.coe_toRingHom, ← RingHom.coe_comp, f.comp_algebraMap])

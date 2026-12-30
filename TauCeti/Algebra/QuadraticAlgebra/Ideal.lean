@@ -248,8 +248,9 @@ noncomputable def quotientAlgEquivOfEqMapKerSup {B : Type*} [Ring B] [Algebra R 
       Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r}) :
     (QuadraticAlgebra R a b ⧸ J) ≃ₐ[R] B :=
   TauCeti.Ideal.quotientAlgEquivOfKerEq
-    (AlgHom.surjective_of_surjective_algebraMap hB
-      (lift ⟨algebraMap R B r, algebraMap_mul_self_eq_iff.mpr hr⟩))
+    (f := lift ⟨algebraMap R B r, algebraMap_mul_self_eq_iff.mpr hr⟩)
+    (.of_comp (g := algebraMap R (QuadraticAlgebra R a b)) (by
+      rwa [← AlgHom.coe_toRingHom, ← RingHom.coe_comp, AlgHom.comp_algebraMap]))
     ((ker_lift_algebraMap_eq (algebraMap_mul_self_eq_iff.mpr hr)).trans hJ.symm)
 
 /-- `quotientAlgEquivOfEqMapKerSup` sends the class of `x` to the image of `x.re + x.im * r`. -/
