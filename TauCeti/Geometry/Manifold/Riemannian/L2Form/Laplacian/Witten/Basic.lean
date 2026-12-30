@@ -258,6 +258,20 @@ theorem inner_toL2Form_wittenExtDerivₗ (o : Manifold.Orientation I M (Fin m))
   exact integralTopForm_inner_wittenExtDerivₗ_eq_inner_wittenCodifferential o f t hkl α β
     (.inl α.property)
 
+/-- **The Witten codifferential is formally adjoint in `L²` to the Witten differential on a closed
+manifold**: `⟪d_t α, β⟫ = ⟪α, d_t^* β⟫` in `L²` for all smooth forms `α` of degree `k` and `β` of
+degree `k + 1`. -/
+theorem inner_toL2Form_ofCompactSpace_wittenExtDerivₗ [CompactSpace M]
+    (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m)
+    (α : SmoothForm I M ℝ k) (β : SmoothForm I M ℝ (k + 1)) :
+    ⟪toL2Form I M (k + 1) (ofCompactSpace I M (k + 1) (TauCeti.wittenExtDerivₗ f t k α)),
+        toL2Form I M (k + 1) (ofCompactSpace I M (k + 1) β)⟫_ℝ =
+      ⟪toL2Form I M k (ofCompactSpace I M k α),
+        toL2Form I M k (ofCompactSpace I M k (TauCeti.wittenCodifferential o f t hkl β))⟫_ℝ := by
+  have h := inner_toL2Form_wittenExtDerivₗ o f t hkl (ofCompactSpace I M k α)
+    (ofCompactSpace I M (k + 1) β)
+  convert h using 4 <;> exact Subtype.ext (by simp)
+
 /-- On an oriented boundaryless manifold, the Witten codifferential of compactly supported smooth
 forms is formally adjoint in `L²` to their Witten differential. -/
 theorem isFormalAdjoint_toL2Operator_wittenExtDerivₗ (o : Manifold.Orientation I M (Fin m))
