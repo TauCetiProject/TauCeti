@@ -117,8 +117,7 @@ theorem isFinitelyPresented_compactInduction {U : OpenSubgroup G} (hU : IsCompac
   let φ : IntertwiningMap W'.obj.ρ σ := σ.smoothVectors.subtype.comp e.toIntertwiningMap
   have hφ (w) : φ w = e w := by
     rw [IntertwiningMap.comp_apply, Subrepresentation.coe_subtype, Equiv.coe_toIntertwiningMap]
-  have hφi : Function.Injective φ := fun v w h ↦
-    e.injective (Subtype.ext ((hφ v).symm.trans (h.trans (hφ w))))
+  have hφi : Function.Injective φ := σ.smoothVectors.subtype_injective.comp e.injective
   have hW' : IsFiniteLength A W'.obj.V := hW.of_injective (f := φ.toLinearMap) hφi
   let F := compactInductionMap (G := G) φ
   -- A compactly induced vector is a sum of translates of identity-coset vectors of smooth vectors,
