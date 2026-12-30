@@ -75,6 +75,10 @@ theorem isCodedFun2_def (dom₁ dom₂ : CodedSet M) (f : N → N → N) :
 def IsCodedFun.graph {dom : CodedSet M} {f : N → N} (hf : M.IsCodedFun dom f) : CodedSet M :=
   ⟨(fun x => L2.pair x (f x)) '' (dom : Set N), (isCodedFun_def dom f).mp hf⟩
 
+@[simp] theorem IsCodedFun.coe_graph {dom : CodedSet M} {f : N → N} (hf : M.IsCodedFun dom f) :
+    (hf.graph : Set N) = (fun x => L2.pair x (f x)) '' (dom : Set N) :=
+  (rfl)
+
 @[simp] theorem IsCodedFun.mem_graph {dom : CodedSet M} {f : N → N} (hf : M.IsCodedFun dom f)
     {p : N} : p ∈ hf.graph ↔ ∃ x ∈ dom, p = L2.pair x (f x) := by
   rw [IsCodedFun.graph, CodedSet.mem_mk, Set.mem_image]
@@ -100,6 +104,12 @@ def IsCodedFun2.graph {dom₁ dom₂ : CodedSet M} {f : N → N → N}
     (hf : M.IsCodedFun2 dom₁ dom₂ f) : CodedSet M :=
   ⟨Set.image2 (fun x y => L2.pair (L2.pair x y) (f x y)) (dom₁ : Set N) (dom₂ : Set N),
     (isCodedFun2_def dom₁ dom₂ f).mp hf⟩
+
+@[simp] theorem IsCodedFun2.coe_graph {dom₁ dom₂ : CodedSet M} {f : N → N → N}
+    (hf : M.IsCodedFun2 dom₁ dom₂ f) :
+    (hf.graph : Set N) =
+      Set.image2 (fun x y => L2.pair (L2.pair x y) (f x y)) (dom₁ : Set N) (dom₂ : Set N) :=
+  (rfl)
 
 @[simp] theorem IsCodedFun2.mem_graph {dom₁ dom₂ : CodedSet M} {f : N → N → N}
     (hf : M.IsCodedFun2 dom₁ dom₂ f) {p : N} :
