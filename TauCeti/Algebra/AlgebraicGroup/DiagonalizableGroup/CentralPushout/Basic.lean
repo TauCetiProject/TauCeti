@@ -179,14 +179,6 @@ private theorem isNormal_antidiagonalHopfIdeal
 
 variable [Module.Flat R H]
 
-private instance (hp : Function.Surjective p) :
-    Module.Flat R (antidiagonalHopfIdeal ε hp).coinvariants :=
-  HopfIdeal.flat_coinvariants_kerOfSurjective ..
-
-private instance (hp : Function.Surjective p) : Module.Flat R
-    (H ⊗[R] MonoidAlgebra R Y ⧸ Subalgebra.toSubmodule (antidiagonalHopfIdeal ε hp).coinvariants) :=
-  HopfIdeal.flat_quotient_coinvariants_kerOfSurjective ..
-
 /-- The coordinate Hopf algebra of the affine group `(G × D(Y)) / D(X)`, for a central homomorphism
 `D(X) → G` with coordinate map `ε` and a closed immersion `D(X) → D(Y)` given by a surjective
 homomorphism `p : Y → X`. Here `D(X)` is embedded in `G × D(Y)` by `t ↦ (t, t⁻¹)`. -/

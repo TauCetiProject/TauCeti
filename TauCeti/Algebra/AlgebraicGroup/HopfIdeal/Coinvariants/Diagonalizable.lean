@@ -57,14 +57,14 @@ variable [Module.Flat R H]
 
 /-- The functions invariant under a closed diagonalizable subgroup of a flat affine group are
 flat. -/
-theorem flat_coinvariants_kerOfSurjective :
+instance flat_coinvariants_kerOfSurjective :
     Module.Flat R (kerOfSurjective π hπ).coinvariants := by
   have h := flat_weightSpace (V := H) π.toCoalgHom 1
   rwa [← toSubmodule_coinvariants_kerOfSurjective π hπ] at h
 
 /-- The functions on a flat affine group modulo the functions invariant under a closed
 diagonalizable subgroup are flat. -/
-theorem flat_quotient_coinvariants_kerOfSurjective :
+instance flat_quotient_coinvariants_kerOfSurjective :
     Module.Flat R (H ⧸ Subalgebra.toSubmodule (kerOfSurjective π hπ).coinvariants) := by
   rw [toSubmodule_coinvariants_kerOfSurjective π hπ]
   exact flat_quotient_weightSpace _ 1
