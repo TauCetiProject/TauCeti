@@ -1,0 +1,136 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Group.Action.Sum
+public import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
+public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Tower
+public import TauCeti.NumberTheory.NumberField.PlacesOver.Ramification
+
+/-!
+# Restriction and local degrees of places
+
+For the weighted pullback of a divisor, each place upstairs contributes its local degree
+to the coefficient above the place below it. Restriction commutes with the Galois action
+and the weight is constant on orbits, including at the infinite places.
+
+In a tower of fields, restriction is transitive (`under_under`). For number fields at the
+top and middle, local degrees multiply (`localDegree_tower`). At an infinite place,
+`mult_mul_localDegree_inr` relates the weight to the multiplicities of the two places.
+-/
+
+public section
+
+open NumberField IsDedekindDomain
+open scoped Pointwise
+
+namespace TauCeti.GlobalNumberFields.Place
+
+variable {F K L : Type*} [Field F] [Field K] [Field L]
+  [Algebra K L]
+
+variable (K) in
+/-- The place of the subfield below a given place. -/
+noncomputable def under : Place L → Place K :=
+  Sum.map (fun p ↦ p.under (𝓞 K)) (fun w ↦ w.comap (algebraMap K L))
+
+variable (K) in
+/-- Restriction of a finite place is the prime below it. -/
+@[simp] theorem under_inl (p : HeightOneSpectrum (𝓞 L)) :
+    under K (.inl p) = .inl (p.under (𝓞 K)) := (rfl)
+
+variable (K) in
+/-- Restriction of an infinite place is composition with the field map. -/
+@[simp] theorem under_inr (w : InfinitePlace L) :
+    under K (.inr w) = .inr (w.comap (algebraMap K L)) := (rfl)
+
+variable [NumberField L]
+
+variable (K) in
+/-- The local degree over the place below, at finite and infinite places alike. -/
+noncomputable def localDegree : Place L → ℕ
+  | .inl p => (FinitePlace.mk p).localDegree K
+  | .inr w => (w.comap (algebraMap K L)).inertiaDeg w
+
+variable (K) in
+/-- At a finite place the weight is the finite local degree. -/
+@[simp] theorem localDegree_inl (p : HeightOneSpectrum (𝓞 L)) :
+    localDegree K (.inl p) = (FinitePlace.mk p).localDegree K := (rfl)
+
+variable (K) in
+/-- At an infinite place the weight is the inertia degree over its restriction. -/
+@[simp] theorem localDegree_inr (w : InfinitePlace L) :
+    localDegree K (.inr w) = (w.comap (algebraMap K L)).inertiaDeg w := (rfl)
+
+variable (K) in
+/-- At an infinite place of a number field, the multiplicity below times the local degree
+equals the multiplicity above. -/
+theorem mult_mul_localDegree_inr (w : InfinitePlace L) :
+    (w.comap (algebraMap K L)).mult * localDegree K (.inr w) = w.mult := by
+  let := AbsoluteValue.Completion.algebraOfLiesOver (w.comap (algebraMap K L)).val w.val
+  rw [localDegree_inr, InfinitePlace.inertiaDeg_eq_finrank, InfinitePlace.mult_mul_finrank]
+
+section Tower
+
+variable (F K)
+variable [Algebra F K] [Algebra F L] [IsScalarTower F K L]
+
+omit [NumberField L] in
+/-- Restricting a place through an intermediate field agrees with direct restriction. -/
+@[simp] theorem under_under (v : Place L) : under F (under K v) = under F v := by
+  cases v with
+  | inl p => rw [under_inl, under_inl, under_inl, HeightOneSpectrum.under_under]
+  | inr w =>
+    rw [under_inr, under_inr, under_inr, IsScalarTower.algebraMap_eq F K L,
+      InfinitePlace.comap_comp]
+
+/-- In a tower with number fields at the top and middle, the local degree at any place
+is the product of the two successive local degrees. -/
+theorem localDegree_tower [NumberField K] (v : Place L) :
+    localDegree F v = localDegree F (under K v) * localDegree K v := by
+  cases v with
+  | inl p =>
+    simp only [under_inl, localDegree_inl, FinitePlace.localDegree_def,
+      FinitePlace.maximalIdeal_mk]
+    rw [Ideal.ramificationIdx_tower (p.under (𝓞 K)).asIdeal p.asIdeal,
+      Ideal.inertiaDeg_tower (p.under (𝓞 K)).asIdeal p.asIdeal, mul_mul_mul_comm]
+  | inr w =>
+    rw [under_inr]
+    apply Nat.eq_of_mul_eq_mul_left
+      (InfinitePlace.mult_pos (w := w.comap (algebraMap F L)))
+    rw [mult_mul_localDegree_inr, ← mul_assoc]
+    rw [IsScalarTower.algebraMap_eq F K L, InfinitePlace.comap_comp, mult_mul_localDegree_inr,
+      mult_mul_localDegree_inr]
+
+end Tower
+
+variable [Algebra F K] [Algebra F L] [IsScalarTower F K L] [Normal F K]
+
+omit [NumberField L] in
+/-- Restriction of places commutes with restriction of automorphisms. -/
+@[simp] theorem _root_.AlgEquiv.restrictNormal_smul_placeUnder (σ : L ≃ₐ[F] L) (v : Place L) :
+    σ.restrictNormal K • under K v = under K (σ • v) := by
+  cases v with
+  | inl p => simp only [under_inl, Sum.smul_inl, AlgEquiv.restrictNormal_smul_under]
+  | inr w => simp only [under_inr, Sum.smul_inr, AlgEquiv.restrictNormal_smul_comap]
+
+variable (K) in
+/-- Conjugate places have the same local degree over a normal intermediate field. -/
+@[simp] theorem localDegree_smul (σ : L ≃ₐ[F] L) (v : Place L) :
+    localDegree K (σ • v) = localDegree K v := by
+  cases v with
+  | inl p =>
+    have : CharZero K := (algebraMap K L).charZero
+    have : NumberField K := NumberField.of_tower ℚ L K
+    simp only [Sum.smul_inl, localDegree_inl, FinitePlace.localDegree_def,
+      FinitePlace.maximalIdeal_mk,
+      HeightOneSpectrum.asIdeal_smul, AlgEquiv.ramificationIdx_smul, AlgEquiv.inertiaDeg_smul]
+  | inr w =>
+    rw [Sum.smul_inr, localDegree_inr, localDegree_inr, ← AlgEquiv.restrictNormal_smul_comap,
+      AlgEquiv.infinitePlace_inertiaDeg_smul]
+
+end TauCeti.GlobalNumberFields.Place

@@ -12,6 +12,8 @@ import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Power-law asymptotics
@@ -126,12 +128,15 @@ natural numbers, if `log (n + 1) ^ 2 * K n` tends to zero, so does
 (`Real.tendsto_natCeil_mul_log_add_one_mul_sqrt_atTop_nhds_zero`). For every `s < 1`, the
 rounded-up powers `⌈x ^ s⌉₊` are `o(x / log x)`
 (`Real.tendsto_natCeil_rpow_div_mul_log_atTop_nhds_zero`); this is how a polynomial number of
-exceptional singular values is shown to carry a vanishing logarithmic mass.
+exceptional singular values is shown to carry a vanishing logarithmic mass. For `β > 0`, rounding
+up `x ^ β⁻¹` does not change its power `β` to first order: `⌈x ^ β⁻¹⌉₊ ^ β ∼ x`
+(`Real.tendsto_natCeil_rpow_inv_rpow_div_atTop_nhds_one`).
 
 ## Powers of a fixed base tending to one
 
 For `q > 1` and a nonzero real base `b`, the powers `b ^ (a / q ^ n)` tend to one.
-For `B ≠ 0`, the power `B ^ q⁻¹` tends to `1` as the real number `q` tends to `∞`.
+For `B ≠ 0`, the power `B ^ q⁻¹` tends to `1` as the real number `q` tends to `∞`. Along the natural
+numbers, `B ^ (1 / n)` tends to `1`, and `(c ^ n * B) ^ (1 / n)` tends to `c` for `c ≥ 0`.
 
 ## Comparing exponents
 
@@ -145,12 +150,13 @@ exponent dominates every constant multiple of a larger one.
 At positive infinity, `(1 + r) log (2 + r)` is `o(r ^ p)` for every `p > 1`, and any negative real
 power `x ^ r` (`r < 0`) is `o((log x)⁻¹)`.
 
-Any fixed multiple of a power of `log x` is eventually at most any positive power of `x`
-(`TauCeti.eventually_mul_log_pow_le_rpow`), the inequality form of Mathlib's
-`isLittleO_log_rpow_rpow_atTop`. Consequently, for `0 < δ` and `β < δ`, an exponential
-`exp (x ^ δ)` eventually dominates `x ^ κ * (A * log x + B * exp (D * x ^ β))` for all real
-coefficients (`TauCeti.eventually_rpow_mul_log_add_exp_le_exp_rpow`); in particular every real
-power `x ^ a` is eventually at most `exp (x ^ δ)` (`TauCeti.eventually_rpow_le_exp_rpow`).
+Any fixed multiple of a real power of `log x` is eventually less than any positive power of `x`
+(`TauCeti.eventually_mul_log_rpow_lt_rpow`, and `TauCeti.eventually_mul_log_pow_le_rpow` for natural
+powers), the inequality form of Mathlib's `isLittleO_log_rpow_rpow_atTop`. Consequently, for `0 < δ`
+and `β < δ`, an exponential `exp (x ^ δ)` eventually dominates
+`x ^ κ * (A * log x + B * exp (D * x ^ β))` for all real coefficients
+(`TauCeti.eventually_rpow_mul_log_add_exp_le_exp_rpow`); in particular every real power `x ^ a` is
+eventually at most `exp (x ^ δ)` (`TauCeti.eventually_rpow_le_exp_rpow`).
 Similarly a factor `1 + (log x) ^ 2` costs an arbitrarily small power
 (`TauCeti.eventually_rpow_mul_one_add_log_sq_le_rpow`), and a natural number whose logarithm is
 at least `x ^ a`, `a > 0`, eventually exceeds every `K * x ^ r + C`, uniformly in the number
@@ -694,14 +700,20 @@ theorem le_of_forall_mem_Ioc_rpow_le_mul_rpow {a b C T : ℝ} (hT : 0 < T)
   rw [hsplit] at hle
   nlinarith [Real.rpow_pos_of_pos ht.1 a]
 
+/-- A fixed multiple of a real power of `log x` is eventually less than any positive power of
+`x`. -/
+theorem eventually_mul_log_rpow_lt_rpow (c r : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ x : ℝ in atTop, c * log x ^ r < x ^ δ := by
+  filter_upwards [eventually_gt_atTop (0 : ℝ),
+    ((isLittleO_log_rpow_rpow_atTop r hδ).const_mul_left c).bound one_half_pos] with x hx₀ hx
+  have hpos := rpow_pos_of_pos hx₀ δ
+  rw [norm_of_nonneg hpos.le] at hx
+  linarith [le_norm_self (c * log x ^ r)]
+
 /-- A fixed multiple of `(log x) ^ k` is eventually at most any positive power of `x`. -/
 theorem eventually_mul_log_pow_le_rpow (c : ℝ) (k : ℕ) {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᶠ x : ℝ in atTop, c * log x ^ k ≤ x ^ δ := by
-  filter_upwards [eventually_ge_atTop (0 : ℝ),
-    ((isLittleO_log_rpow_rpow_atTop (k : ℝ) hδ).const_mul_left c).bound zero_lt_one]
-    with x hx₀ hx
-  rw [one_mul, norm_of_nonneg (rpow_nonneg hx₀ δ), rpow_natCast] at hx
-  exact (le_norm_self _).trans hx
+    ∀ᶠ x : ℝ in atTop, c * log x ^ k ≤ x ^ δ :=
+  (eventually_mul_log_rpow_lt_rpow c k hδ).mono fun x hx ↦ by simpa only [rpow_natCast] using hx.le
 
 /-- A power prefactor and a logarithmic summand are absorbed by an exponential of a larger
 positive power: for `0 < δ` and `β < δ`, eventually
@@ -1162,11 +1174,39 @@ theorem tendsto_natCeil_rpow_div_mul_log_atTop_nhds_zero {s : ℝ} (hs : s < 1) 
         rw [rpow_one, add_div, add_mul, hpow]
         ring
 
+/-- For `β > 0`, rounding up `x ^ β⁻¹` does not change its power `β` to first order:
+`⌈x ^ β⁻¹⌉₊ ^ β / x` tends to `1` as `x → ∞`. -/
+theorem tendsto_natCeil_rpow_inv_rpow_div_atTop_nhds_one {β : ℝ} (hβ : 0 < β) :
+    Tendsto (fun x : ℝ ↦ (⌈x ^ β⁻¹⌉₊ : ℝ) ^ β / x) atTop (𝓝 1) := by
+  have h := ((tendsto_nat_ceil_div_atTop (R := ℝ)).comp
+    (tendsto_rpow_atTop (inv_pos.2 hβ))).rpow_const (p := β) (.inr hβ.le)
+  rw [one_rpow] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with x hx
+  rw [Function.comp_apply, div_rpow (Nat.cast_nonneg _) (rpow_nonneg hx _),
+    rpow_inv_rpow hx hβ.ne']
+
 /-- For `B ≠ 0`, the power `B ^ q⁻¹` tends to `1` as the real number `q` tends to `∞`. -/
 theorem tendsto_const_rpow_inv_atTop {B : ℝ} (hB : B ≠ 0) :
     Tendsto (fun q : ℝ => B ^ q⁻¹) atTop (𝓝 1) := by
   simpa only [Function.comp_def, rpow_zero] using
     (continuousAt_const_rpow hB).tendsto.comp tendsto_inv_atTop_zero
+
+/-- For `B ≠ 0`, the powers `B ^ (1 / n)` tend to `1` as the natural number `n` tends to `∞`. -/
+theorem tendsto_const_rpow_one_div_natCast_atTop {B : ℝ} (hB : B ≠ 0) :
+    Tendsto (fun n : ℕ ↦ B ^ (1 / n : ℝ)) atTop (𝓝 1) := by
+  simpa only [Function.comp_def, one_div] using
+    (tendsto_const_rpow_inv_atTop hB).comp tendsto_natCast_atTop_atTop
+
+/-- For `c ≥ 0` and `B ≠ 0`, the powers `(c ^ n * B) ^ (1 / n)` tend to `c` as the natural number
+`n` tends to `∞`. -/
+theorem tendsto_pow_mul_const_rpow_one_div_natCast_atTop {c B : ℝ} (hc : 0 ≤ c) (hB : B ≠ 0) :
+    Tendsto (fun n : ℕ ↦ (c ^ n * B) ^ (1 / n : ℝ)) atTop (𝓝 c) := by
+  have h := (tendsto_const_rpow_one_div_natCast_atTop hB).const_mul c
+  rw [mul_one] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  rw [mul_rpow_of_nonneg_left (pow_nonneg hc n), one_div, pow_rpow_inv_natCast hc hn]
 
 /-- For any real numbers `a` and `b`, `(1 + a / x) ^ (b * x)` converges to `exp (a * b)` as the
 real number `x` tends to infinity. -/
@@ -1195,11 +1235,12 @@ theorem _root_.Filter.Tendsto.one_sub_mul_exp_pow {ι : Type*} {l : Filter ι} {
     · simp [h0]
     have hsq : t i ^ 2 < 1 := (le_mul_of_one_le_left (sq_nonneg _) (mod_cast h0)).trans_lt hi
     have ht := (abs_lt.1 ((sq_lt_one_iff_abs_lt_one _).1 hsq)).2
-    have hbase : 1 + -t i ^ 2 ≤ (1 - t i) * exp (t i) := by nlinarith [add_one_le_exp (t i)]
-    have hlow := (one_add_mul_le_pow (a := -t i ^ 2) (by linarith) (N i)).trans
-      (pow_le_pow_left₀ (by linarith) hbase (N i))
-    refine ⟨by linarith, pow_le_one₀ (mul_nonneg (by linarith) (exp_pos _).le) ?_⟩
-    simpa [← exp_add] using mul_le_mul_of_nonneg_right (one_sub_le_exp_neg (t i)) (exp_pos (t i)).le
+    constructor
+    · rw [mul_pow, ← exp_natCast_mul, ← div_le_iff₀ (exp_pos _), div_eq_mul_inv, ← exp_neg]
+      exact one_sub_mul_sq_mul_exp_neg_le_one_sub_pow ht.le (N i)
+    · refine pow_le_one₀ (mul_nonneg (by linarith) (exp_pos _).le) ?_
+      simpa [← exp_add] using
+        mul_le_mul_of_nonneg_right (one_sub_le_exp_neg (t i)) (exp_pos (t i)).le
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' (by simpa using h.const_sub 1)
     tendsto_const_nhds (hbd.mono fun _ h ↦ h.1) (hbd.mono fun _ h ↦ h.2)
 

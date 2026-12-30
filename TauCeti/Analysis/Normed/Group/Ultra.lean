@@ -220,6 +220,16 @@ theorem norm_iterate_sub_le {E : Type*} [SeminormedAddCommGroup E] [IsUltrametri
 
 end IsUltrametricDist
 
+/-- An additive endomorphism of an ultrametric normed group preserves the norm if its
+displacement at every nonzero element has strictly smaller norm than that element. -/
+theorem AddMonoidHomClass.norm_apply_of_norm_sub_lt {M : Type*} [NormedAddCommGroup M]
+    [IsUltrametricDist M] {F : Type*} [FunLike F M M] [AddMonoidHomClass F M M]
+    (f : F) (h : ∀ x, x ≠ 0 → ‖f x - x‖ < ‖x‖) (x : M) : ‖f x‖ = ‖x‖ := by
+  by_cases hx : x = 0
+  · rw [hx, map_zero]
+  exact (IsUltrametricDist.norm_eq_of_norm_sub_lt_left
+    ((norm_sub_rev x (f x)).trans_lt (h x hx))).symm
+
 /-- In an ultrametric group, if a convergent series starts with `0` and `z`, and its
 remaining terms have norms bounded by `‖z‖ * q ^ (n + 1)` for `q < 1`, its sum has norm `‖z‖`. -/
 theorem HasSum.norm_eq_of_geometric_tail {E : Type*} [SeminormedAddCommGroup E]

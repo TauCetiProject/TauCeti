@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.InvariantGraph
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # The invariance equation of a singularly perturbed system
@@ -24,6 +26,9 @@ exactly when `k` solves the invariance equation.
 ## Main results
 
 * `LocallyLipschitz.slowFastField`: the field of locally Lipschitz data is locally Lipschitz.
+* `IsIntegralCurveOn.hasDerivWithinAt_fst_slowFastField`,
+  `IsIntegralCurveOn.hasDerivWithinAt_snd_slowFastField`: the equations `x' = f (x, y, ε)` and
+  `y' = ε⁻¹ g (x, y, ε)` for the components of an integral curve.
 * `LocallyLipschitz.isInvariantGraph_slowFastField_iff`: the invariance equation for `ε ≠ 0`.
 
 ## References
@@ -77,6 +82,24 @@ theorem _root_.LocallyLipschitz.slowFastField {f : E × F × ℝ → E} {g : E �
     LocallyLipschitz.prodMk (LipschitzWith.prod_fst.locallyLipschitz)
       ((LipschitzWith.prod_snd.locallyLipschitz).prodMk (LocallyLipschitz.const ε))
   exact (hf.comp hι).prodMk ((lipschitzWith_smul ε⁻¹).locallyLipschitz.comp (hg.comp hι))
+
+/-- The slow component of an integral curve of `slowFastField f g ε` solves
+`x' = f (x, y, ε)`. -/
+theorem _root_.IsIntegralCurveOn.hasDerivWithinAt_fst_slowFastField {f : E × F × ℝ → E}
+    {g : E × F × ℝ → F} {ε : ℝ} {γ : ℝ → E × F} {s : Set ℝ} {t : ℝ}
+    (hγ : IsIntegralCurveOn γ (fun _ ↦ slowFastField f g ε) s) (ht : t ∈ s) :
+    HasDerivWithinAt (fun t ↦ (γ t).1) (f ((γ t).1, (γ t).2, ε)) s t := by
+  simpa only [ContinuousLinearMap.coe_fst', slowFastField_fst, Function.comp_def] using
+    (hasFDerivAt_fst (𝕜 := ℝ) (p := γ t)).comp_hasDerivWithinAt t (hγ t ht)
+
+/-- The fast component of an integral curve of `slowFastField f g ε` solves
+`y' = ε⁻¹ g (x, y, ε)`. -/
+theorem _root_.IsIntegralCurveOn.hasDerivWithinAt_snd_slowFastField {f : E × F × ℝ → E}
+    {g : E × F × ℝ → F} {ε : ℝ} {γ : ℝ → E × F} {s : Set ℝ} {t : ℝ}
+    (hγ : IsIntegralCurveOn γ (fun _ ↦ slowFastField f g ε) s) (ht : t ∈ s) :
+    HasDerivWithinAt (fun t ↦ (γ t).2) (ε⁻¹ • g ((γ t).1, (γ t).2, ε)) s t := by
+  simpa only [ContinuousLinearMap.coe_snd', slowFastField_snd, Function.comp_def] using
+    (hasFDerivAt_snd (𝕜 := ℝ) (p := γ t)).comp_hasDerivWithinAt t (hγ t ht)
 
 /-- **The invariance equation.** For complete spaces `E` and `F`, locally Lipschitz `f` and `g`, a
 `C¹` map `k` and `ε ≠ 0`, the graph `y = k x` is invariant under the singularly perturbed system

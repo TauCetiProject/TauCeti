@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Projectivization.Action
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 public import TauCeti.LinearAlgebra.Projectivization.AffineChart
 public import TauCeti.LinearAlgebra.Projectivization.Projector
 
@@ -62,6 +63,8 @@ imaginary parts of the entries. Its topological and semialgebraic properties are
 * `TauCeti.rankOneHermitianProjector_unitary_mulVec` and
   `Projectivization.hermitianProjector_unitary_smul`: moving a vector or a line by a unitary
   matrix `U` conjugates its Hermitian projector by `U`.
+* `Projectivization.hermitianProjector_equivProjectivization_infty`: the Hermitian projector of the
+  point at infinity of the projective line is `diag(1, 0)`.
 * `Projectivization.hermitianProjector_injective` and `Projectivization.range_hermitianProjector`:
   over `ℝ` or `ℂ` the Hermitian projector map is a bijection from `ℙ 𝕜 (ι → 𝕜)` onto the locus.
 * `Projectivization.image_hermitianProjector_affineOpen`: the image of a standard affine open.
@@ -268,6 +271,15 @@ def hermitianProjector (p : ℙ K (ι → K)) : Matrix ι ι K :=
 theorem hermitianProjector_mk (x : ι → K) (hx : x ≠ 0) :
     hermitianProjector (mk K x hx) = rankOneHermitianProjector x :=
   Projectivization.lift_mk _ _ x hx
+
+/-- The Hermitian projector of the point at infinity `[1 : 0]` of the projective line is
+`diag(1, 0)`. -/
+theorem hermitianProjector_equivProjectivization_infty [DecidableEq K] :
+    hermitianProjector (OnePoint.equivProjectivization K OnePoint.infty) = !![1, 0; 0, 0] := by
+  rw [OnePoint.equivProjectivization_apply_infinity, hermitianProjector_mk]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [rankOneHermitianProjector_apply, dotProduct, Fin.sum_univ_two]
 
 /-- For a field with trivial involution, such as `ℝ`, the Hermitian projector of a line is its
 rank-one projector. -/

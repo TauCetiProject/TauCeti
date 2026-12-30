@@ -40,9 +40,10 @@ product of two abelian schemes of positive dimension is not Hodge generic. An ab
 uniformised by `ℂ` with periods `ω₁, ω₂`, an elliptic curve, is Hodge generic exactly when
 `ω₂ / ω₁` satisfies no rational quadratic equation, that is, when it has no complex multiplication.
 
-A polarization here is a polarization of the Hodge structure, equivalently a Riemann form. That the
-Hodge structure of every abelian scheme over `Spec ℂ` has one, as follows from the projectivity of
-`A`, is not proved here in relative dimension greater than one; the definition asks for one.
+A polarization here is a polarization of the Hodge structure, equivalently a Riemann form. The Hodge
+structure of every abelian scheme over `Spec ℂ` has one, defined by an ample line bundle; this is
+`TauCeti.AlgebraicGeometry.AbelianScheme.isPolarizable_cohomologicalHodgeStructure`, in
+`TauCeti.Geometry.Hodge.WeightOne.AbelianScheme.Polarization`.
 
 ## Main definitions
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.GenusOne
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.CongruenceLevel.SL2Z
 
 /-!
 # The `p`-adic level groups of `GL₂(ℤ_p)` on `SL(2, ℤ)`

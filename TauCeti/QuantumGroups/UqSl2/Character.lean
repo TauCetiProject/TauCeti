@@ -180,12 +180,12 @@ theorem formalCharacter_tensor_of_isWeightModule [Fact (q ≠ 0)] {S T : Set ℂ
   obtain ⟨b, wt, hb⟩ := hV.exists_basis_mem_weightSpace
   obtain ⟨c, wt', hc⟩ := hW.exists_basis_mem_weightSpace
   -- The pure tensors of the two weight bases form a weight basis of the tensor product.
-  let bc := (b.tensorProduct c).map (BialgebraModule.tensorEquiv ℂ (UqSl2 q) V W).symm
+  let bc := BialgebraModule.tensorBasis ℂ (UqSl2 q) b c
   have hbc (p : Fin (finrank ℂ V) × Fin (finrank ℂ W)) :
       bc p ∈ weightSpace q _ (wt p.1 * wt' p.2) := by
     obtain ⟨i, j⟩ := p
-    simp only [bc, mem_weightSpace_iff, Basis.map_apply, Basis.tensorProduct_apply,
-      BialgebraModule.tensorEquiv_symm_tmul, k_smul_tmul, mem_weightSpace_iff.mp (hb i),
+    simp only [bc, mem_weightSpace_iff, BialgebraModule.tensorBasis_apply,
+      k_smul_tmul, mem_weightSpace_iff.mp (hb i),
       mem_weightSpace_iff.mp (hc j), BialgebraModule.tmul_smul, ← BialgebraModule.smul_tmul']
     rw [mul_comm, mul_smul]
   rw [bc.uqSl2FormalCharacter_eq_sum _ hbc, b.uqSl2FormalCharacter_eq_sum wt hb,

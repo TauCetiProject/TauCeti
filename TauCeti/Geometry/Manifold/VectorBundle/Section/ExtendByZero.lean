@@ -257,7 +257,7 @@ theorem extendByZero_smul_function (f : C^n⟮I, M; 𝕜⟯)
     (s : compactlySupported I F n
       ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V)) :
     extendByZero
-      ⟨f.comp (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯) • s.val,
+      ⟨f.comp (ContMDiffMap.subtypeVal U : C^n⟮I, U; I, M⟯) • s.val,
         smul_function_mem_compactlySupported _ s.property⟩ = f • extendByZero s := by
   ext x
   by_cases hx : x ∈ U

@@ -35,6 +35,8 @@ coordinate ring `A ⊗[R] C` is not by definition that of a semidirect product.
 * `TauCeti.ConstantGroup.IsSplitExtension.baseChange`: stability under base change.
 * `TauCeti.ConstantGroup.isSplitExtension_semidirectProduct`: the semidirect product of an affine
   group scheme with a finite constant group is a split extension.
+* `TauCeti.ConstantGroup.isSplitExtension_counitBialgHom`: a finite constant group is a split
+  extension of itself by the trivial group.
 
 ## References
 
@@ -84,6 +86,17 @@ include h in
 theorem free [Finite Γ] [Module.Free R D] : Module.Free R C :=
   .of_equiv h.isRightTransversal.algEquiv.toLinearEquiv.symm
 
+/-- Split extensions do not change under an isomorphism `e` of the coordinate ring of `L`. -/
+theorem comp_of_bijective (h : IsSplitExtension f s ρ) {C' : Type*} [CommSemiring C']
+    [HopfAlgebra R C'] {e : C' →ₐc[R] C} (he : Function.Bijective e) :
+    IsSplitExtension (f.comp e) ((BialgHom.mapDomain e).comp s) ρ where
+  bijective := by
+    simp only [MonoidHom.comp_apply, BialgHom.restrictMulRight_comp]
+    exact h.bijective.comp he
+  restrictMulRight_eq γ x := by
+    rw [MonoidHom.comp_apply, BialgHom.restrictMulRight_comp, BialgHom.restrictMulLeft_comp,
+      h.restrictMulRight_eq]
+
 end Basic
 
 section BaseChange
@@ -126,6 +139,35 @@ theorem baseChange [Finite Γ] (h : IsSplitExtension f s ρ) (e : A ⊗[R] D ≃
 end BaseChange
 
 end IsSplitExtension
+
+section TrivialGroup
+
+variable {R Γ : Type*} [CommRing R] [Finite Γ] [Group Γ]
+
+/-- The restriction of a function on the constant group to the translate of the trivial group by an
+element is the value at this element. -/
+theorem restrictMulRight_counitBialgHom (γ : Γ) (x : coordinateRing R Γ) :
+    (Bialgebra.counitBialgHom R (coordinateRing R Γ)).restrictMulRight (toPoints R Γ γ) x =
+      eval R Γ γ x :=
+  (CommSemiring.counit_apply R _).symm.trans
+    ((BialgHom.counit_restrictMulRight (Bialgebra.counitBialgHom R _) (toPoints R Γ γ) x).trans
+      (DFunLike.congr_fun (toPoints_apply R Γ γ) x))
+
+variable (R Γ) in
+/-- A finite constant group is a split extension of itself by the trivial group. -/
+theorem isSplitExtension_counitBialgHom :
+    IsSplitExtension (Bialgebra.counitBialgHom R (coordinateRing R Γ)) (toPoints R Γ)
+      (Representation.trivial R Γ R) where
+  bijective := by
+    convert (functionAlgEquiv R Γ).bijective using 1
+    ext x y
+    exact (restrictMulRight_counitBialgHom y x).trans (eval_apply R Γ y x)
+  restrictMulRight_eq y x := by
+    rw [Representation.trivial_apply, restrictMulRight_counitBialgHom, ← toPoints_apply,
+      ← BialgHom.counit_restrictMulLeft (Bialgebra.counitBialgHom R _)]
+    exact CommSemiring.counit_apply R _
+
+end TrivialGroup
 
 section SemidirectProduct
 

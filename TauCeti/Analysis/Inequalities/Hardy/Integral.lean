@@ -36,7 +36,10 @@ for functions valued in a finite-dimensional real normed space.
 * `TauCeti.hardy_deriv_tail_le`: the companion inequality for a function vanishing at `∞`.
 * `TauCeti.hardy_deriv_Ioi_le`, `TauCeti.hardy_eLpNorm_Ioi_inv_smul_sub_le`: Hardy's inequality
   on a half-line `(b, ∞)` with `b ≥ 0` for the increment `F(x) - F(b)`, in `ℝ≥0∞` and in `Lᵖ`
-  form, the limit of `TauCeti.hardy_deriv_Ioc_sub_le` on `(b, b + n]`.
+  form.
+* `TauCeti.hardy_deriv_Ioi_sub_left_le`: the inequality on `(b, ∞)`, for any real `b`, with the
+  distance `x - b` to the end in place of `x`; it is the limit of
+  `TauCeti.hardy_deriv_Ioc_sub_left_le` on `(b, b + n]`, and implies the previous one.
 * `TauCeti.hardy_eLpNorm_Ioi_inv_smul_le`: the `Lᵖ` form for `F` itself, with the boundary value
   `F(b)`.
 
@@ -102,6 +105,24 @@ theorem hardy_deriv_tail_le {p : ℝ} (hp : 1 ≤ p) {G : ℝ → E}
     rw [eNorm_smul, Real.eNorm_of_nonneg hx.le, ENNReal.mul_rpow_of_nonneg _ _ hp0.le,
       ENNReal.ofReal_rpow_of_nonneg hx.le hp0.le, mul_comm]
 
+/-- **Hardy's inequality for the distance to the end of a half-line**: for `p > 1`, `b ∈ ℝ` and
+`F` absolutely continuous on every interval `[b, x]`,
+`∫_b^∞ (‖F(x) - F(b)‖ / (x - b))^p dx ≤ (p / (p - 1))^p ∫_b^∞ ‖F'(x)‖^p dx`. -/
+theorem hardy_deriv_Ioi_sub_left_le {p : ℝ} (hp : 1 < p) {b : ℝ} {F : ℝ → E}
+    (hF : ∀ x, b ≤ x → AbsolutelyContinuousOnInterval F b x) :
+    ∫⁻ x in Ioi b, (‖F x - F b‖ₑ / ENNReal.ofReal (x - b)) ^ p ≤
+      ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in Ioi b, ‖deriv F x‖ₑ ^ p := by
+  -- Monotone convergence over the intervals `(b, b + n]`, on each of which
+  -- `TauCeti.hardy_deriv_Ioc_sub_left_le` applies.
+  have hU : ⋃ n : ℕ, Ioc b (b + n) = Ioi b :=
+    iUnion_Ioc_eq_Ioi_self_iff.2 fun x _ ↦ let ⟨n, hn⟩ := exists_nat_ge (x - b); ⟨n, by linarith⟩
+  have hd : Directed (· ⊆ ·) fun n : ℕ ↦ Ioc b (b + n) :=
+    Monotone.directed_le fun m n hmn ↦ Ioc_subset_Ioc_right (by gcongr)
+  rw [← hU, setLIntegral_iUnion_of_directed _ hd]
+  refine iSup_le fun n ↦ (hardy_deriv_Ioc_sub_left_le hp (hF _ (by simp))).trans ?_
+  gcongr
+  exact subset_iUnion (fun n : ℕ ↦ Ioc b (b + n)) n
+
 /-- **Hardy's inequality on a half-line** (Hardy–Littlewood–Pólya, Theorem 327): for `p > 1`,
 `b ≥ 0` and `F` absolutely continuous on every interval `[b, x]`,
 `∫_b^∞ (‖F(x) - F(b)‖ / x)^p dx ≤ (p / (p - 1))^p ∫_b^∞ ‖F'(x)‖^p dx`. -/
@@ -109,16 +130,9 @@ theorem hardy_deriv_Ioi_le {p : ℝ} (hp : 1 < p) {b : ℝ} (hb : 0 ≤ b) {F : 
     (hF : ∀ x, b ≤ x → AbsolutelyContinuousOnInterval F b x) :
     ∫⁻ x in Ioi b, (‖F x - F b‖ₑ / ENNReal.ofReal x) ^ p ≤
       ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in Ioi b, ‖deriv F x‖ₑ ^ p := by
-  -- Monotone convergence over the intervals `(b, b + n]`, on each of which
-  -- `TauCeti.hardy_deriv_Ioc_sub_le` applies.
-  have hU : ⋃ n : ℕ, Ioc b (b + n) = Ioi b :=
-    iUnion_Ioc_eq_Ioi_self_iff.2 fun x _ ↦ let ⟨n, hn⟩ := exists_nat_ge (x - b); ⟨n, by linarith⟩
-  have hd : Directed (· ⊆ ·) fun n : ℕ ↦ Ioc b (b + n) :=
-    Monotone.directed_le fun m n hmn ↦ Ioc_subset_Ioc_right (by gcongr)
-  rw [← hU, setLIntegral_iUnion_of_directed _ hd]
-  refine iSup_le fun n ↦ (hardy_deriv_Ioc_sub_le hp hb (hF _ (by simp))).trans ?_
+  refine le_trans (lintegral_mono fun x ↦ ?_) (hardy_deriv_Ioi_sub_left_le hp hF)
   gcongr
-  exact subset_iUnion (fun n : ℕ ↦ Ioc b (b + n)) n
+  exact sub_le_self x hb
 
 /-- **Hardy's inequality on a half-line, in `Lᵖ` form**: for `1 < p < ∞`, `b ≥ 0` and `F`
 absolutely continuous on every interval `[b, x]`,

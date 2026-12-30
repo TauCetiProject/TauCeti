@@ -60,8 +60,7 @@ homomorphism. -/
 def pushforwardSpecMap (f : R ⟶ S) :
     QuasicoherentSheaf (Spec S) ⥤ QuasicoherentSheaf (Spec R) :=
   (_root_.SheafOfModules.isQuasicoherent (Spec R).ringCatSheaf).lift
-    ((_root_.SheafOfModules.isQuasicoherent (Spec S).ringCatSheaf).ι ⋙
-      Scheme.Modules.pushforward (Spec.map f))
+    (toModules (Spec S) ⋙ Scheme.Modules.pushforward (Spec.map f))
     fun M ↦ Scheme.Modules.isQuasicoherent_pushforward M.obj (Spec.map f)
 
 /-- The underlying module of affine quasicoherent pushforward is ordinary module pushforward. -/

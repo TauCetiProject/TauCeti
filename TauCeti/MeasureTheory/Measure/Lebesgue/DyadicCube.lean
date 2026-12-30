@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Covering.DensityTheorem
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.MeasureTheory.Measure.Lebesgue.Lattice
 import TauCeti.MeasureTheory.PiSystem
 
 /-!
@@ -66,7 +67,8 @@ Mathlib's differentiation theorem along closed balls with moving centres.
   volume `(2ᵏ)ⁿ`, so its parent is `2ⁿ` times larger.
 * `TauCeti.map_volume_floor_div`: more generally, the cells `∏ᵢ [mᵢ r, (mᵢ + 1) r)` of side `r`
   all have volume `rⁿ`: the map `x ↦ (⌊xᵢ / r⌋)ᵢ` carries Lebesgue measure to `rⁿ` times counting
-  measure.
+  measure. This is a case of `TauCeti.map_volume_floor_sub_div`, which allows a lattice whose
+  spans depend on the coordinate.
 * `TauCeti.volume_closedBall_dyadicCube_le`, `TauCeti.volume_ball_dyadicCube_le`: the concentric
   cube of `c` times the side, a sup-norm ball, has at most `cⁿ` times the volume.
 * `TauCeti.exists_forall_lt_of_mul_volume_dyadicCube_lt`: in positive dimension, the dyadic cubes
@@ -470,17 +472,7 @@ Lebesgue measure on `ι → ℝ` to `rⁿ` times counting measure on `ι → ℤ
 theorem map_volume_floor_div {r : ℝ} (hr : 0 < r) :
     (volume : Measure (ι → ℝ)).map (fun x i ↦ ⌊x i / r⌋) =
       ENNReal.ofReal (r ^ Fintype.card ι) • Measure.count := by
-  have hmeas : Measurable fun (x : ι → ℝ) (i : ι) ↦ ⌊x i / r⌋ :=
-    .of_eval fun i ↦ Int.measurable_floor.comp (by fun_prop)
-  refine Measure.ext_of_singleton fun m ↦ ?_
-  have hpre : (fun (x : ι → ℝ) (i : ι) ↦ ⌊x i / r⌋) ⁻¹' {m} =
-      univ.pi fun i ↦ Ico ((m i : ℝ) * r) ((m i + 1) * r) := by
-    ext x
-    simp only [mem_preimage, mem_singleton_iff, funext_iff, mem_univ_pi, mem_Ico,
-      Int.floor_eq_iff, le_div_iff₀ hr, div_lt_iff₀ hr]
-  rw [Measure.map_apply hmeas (measurableSet_singleton m), smul_apply, Measure.count_singleton,
-    smul_eq_mul, mul_one, hpre, Real.volume_pi_Ico]
-  simp [add_one_mul, ENNReal.ofReal_pow hr.le]
+  simpa [abs_of_pos hr] using map_volume_floor_sub_div (0 : ι → ℝ) fun _ ↦ hr.ne'
 
 /-- The closed sup-norm ball about the centre of a dyadic cube of level `k` whose radius is `c`
 times half the side of the cube, the concentric cube of `c` times its side, has at most `cⁿ` times

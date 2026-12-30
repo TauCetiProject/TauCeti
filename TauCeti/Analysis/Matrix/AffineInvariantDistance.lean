@@ -52,6 +52,9 @@ with the characteristic polynomial of `A⁻¹ * B`
   `δ(B, A) = δ(A, B)` (`Matrix.riemDist_comm`): both `A * B⁻¹` and `B⁻¹ * A` have the eigenvalues
   of the inverse of `A^(-1/2) B A^(-1/2)`, and `log C⁻¹ = -log C`.
 
+For a positive definite `A`, the distance `B ↦ δ(A, B)` is continuous on the positive definite
+matrices (`Matrix.PosDef.continuousOn_riemDist`).
+
 The infinitesimal form of the comparison between `δ` and the Frobenius distance of logarithms is
 `Matrix.IsHermitian.frobenius_norm_le_frobenius_norm_cfc_mul_deriv_cfc_exp_mul`: for Hermitian
 `H` and `K`,
@@ -138,6 +141,21 @@ def riemDist (A B : Matrix n n 𝕜) : ℝ :=
 theorem riemDist_def (A B : Matrix n n 𝕜) :
     riemDist A B = ‖cfc Real.log ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)‖ :=
   (rfl)
+
+/-- For a positive definite `A`, the affine-invariant distance `B ↦ δ(A, B)` is continuous on the
+positive definite matrices. -/
+theorem PosDef.continuousOn_riemDist {A : Matrix n n 𝕜} (hA : A.PosDef) :
+    ContinuousOn (riemDist A) {B | B.PosDef} := by
+  -- Smoothness of the logarithm is stated for the operator norm, which has the same topology.
+  have hlog : ContinuousOn (cfc Real.log : Matrix n n 𝕜 → Matrix n n 𝕜) {P | P.PosDef} := by
+    open scoped Matrix.Norms.L2Operator in
+    exact (contDiffOn_cfc_log (k := 0)).continuousOn
+  have hconj : Continuous fun B : Matrix n n 𝕜 ↦ (CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹ := by
+    fun_prop
+  have hmaps : MapsTo (fun B ↦ (CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) {B | B.PosDef}
+      {P : Matrix n n 𝕜 | P.PosDef} :=
+    fun _ hB ↦ hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB
+  exact (hlog.comp hconj.continuousOn hmaps).norm.congr fun B _ ↦ riemDist_def A B
 
 theorem riemDist_nonneg (A B : Matrix n n 𝕜) : 0 ≤ riemDist A B :=
   norm_nonneg _

@@ -46,6 +46,8 @@ noncomputable def sixthThird : Parameters where
     exact (AddCircle.coe_eq_coe_iff_of_mem_Ioc (a := 0) (by norm_num) (by norm_num)).not.2
         (by norm_num)
 
+theorem sixthThird_β : sixthThird.β = {((1 / 3 : ℚ) : AddCircle (1 : ℚ))} := (rfl)
+
 -- A datum whose `α` is `{1/6}` would have `6 ∈ A`, hence at least `φ(6) = 2` classes in `α`.
 example : ¬ sixthThird.IsGaloisStable := by
   intro h

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.PerfectPairing.Prod
-import TauCeti.Data.Fin.VecNotation
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
 /-!
 # Extending a root datum by a central rank-one torus
@@ -320,17 +320,15 @@ theorem extendRoot_pairing (i j : ι) : (P.extendRoot δ' d hd').pairing i j = P
   rw [← RootPairing.root_coroot_eq_pairing, ← RootPairing.root_coroot_eq_pairing,
     extendRoot_toLinearMap_apply, extendRoot_root, extendRoot_coroot, mul_zero, add_zero]
 
-/-- **The extension on the roots of a reduced root datum is reduced**: proportional roots of the
-extension project to proportional roots `αᵢ`, `αⱼ` of `P`, so `αᵢ = ± αⱼ`, and the reflections of
-the extension permute its roots as those of `P` do. -/
-instance instIsReducedExtendRoot [P.IsReduced] : (P.extendRoot δ' d hd').IsReduced := by
-  refine ⟨fun i j h ↦ ?_⟩
-  have hP : ¬LinearIndependent ℤ ![P.root i, P.root j] := fun hli ↦ h <|
-    LinearIndependent.of_comp (LinearMap.fst ℤ _ ℤ) (by
-      simpa only [Matrix.comp_vec2, extendRoot_root, LinearMap.fst_apply] using hli)
-  rcases IsReduced.eq_or_eq_neg i j hP with h' | h'
-  · exact Or.inl (by rw [P.root.injective h'])
-  · exact Or.inr (by simpa only [root_eq_neg_iff, extendRoot_reflectionPerm] using h')
+/-- **The extension on the roots of a reduced root datum is reduced.** -/
+instance instIsReducedExtendRoot [P.IsReduced] : (P.extendRoot δ' d hd').IsReduced :=
+  Hom.isReduced_source (P₂ := P)
+    { weightMap := .fst ℤ M ℤ
+      coweightMap := .inl ℤ N ℤ
+      indexEquiv := .refl ι
+      weight_coweight_transpose := by ext <;> simp
+      root_weightMap := by ext; simp
+      coroot_coweightMap := by ext <;> simp }
 
 variable {P} in
 /-- A base of `P` is a base of the extension on the roots, on the same support. -/

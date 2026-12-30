@@ -22,6 +22,15 @@ kernels, this gives stationary independent product chains. Stationarity here doe
 convergence to equilibrium. No countability, irreducibility, aperiodicity, or probability
 normalization is required.
 
+Since every coordinate of the stationary chain has the law of the initial measure, a function of
+the state at a fixed time has the same integral as the function itself, and is in `Lᵖ` whenever
+the function is in `Lᵖ` of the initial measure
+(`Invariant.integral_comp_eval_markovChainLaw`, `Invariant.memLp_comp_eval_markovChainLaw`).
+
+For a reversible measure, `IsReversible.markovChainLaw_restrict_map_eval_one` gives the
+time-one marginal after restricting the initial state to a measurable set. Its density
+is the transition probability into that set.
+
 ## References
 
 * J. R. Norris, *Markov Chains*, Cambridge University Press (1997), §1.7.
@@ -43,6 +52,41 @@ theorem Invariant.markovChainLaw_map_eval_of_stationary (hν : κ.Invariant ν) 
   induction n with
   | zero => exact markovChainLaw_map_eval_zero _ _
   | succ n ih => rw [markovChainLaw_map_eval_succ, ih, hν.def]
+
+omit [IsFiniteMeasure ν] in
+/-- Started from an invariant measure `ν`, a function of the state at time `n` has the integral of
+the function against `ν`. -/
+theorem Invariant.integral_comp_eval_markovChainLaw {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (hν : κ.Invariant ν) {h : α → E} (hh : AEStronglyMeasurable h ν) (n : ℕ) :
+    ∫ ω, h (ω n) ∂markovChainLaw ν κ = ∫ y, h y ∂ν := by
+  rw [← hν.markovChainLaw_map_eval_of_stationary n] at hh
+  conv_rhs => rw [← hν.markovChainLaw_map_eval_of_stationary n]
+  exact (integral_map (measurable_pi_apply n).aemeasurable hh).symm
+
+omit [IsFiniteMeasure ν] in
+/-- Started from an invariant measure `ν`, a function of the state at time `n` is in `Lᵖ` when the
+function is in `Lᵖ(ν)`. -/
+theorem Invariant.memLp_comp_eval_markovChainLaw {E : Type*} [NormedAddCommGroup E]
+    (hν : κ.Invariant ν) {h : α → E} {p : ENNReal} (hh : MemLp h p ν) (n : ℕ) :
+    MemLp (fun ω : ℕ → α ↦ h (ω n)) p (markovChainLaw ν κ) := by
+  rw [← hν.markovChainLaw_map_eval_of_stationary n] at hh
+  exact hh.comp_of_map (measurable_pi_apply n).aemeasurable
+
+omit [IsFiniteMeasure ν] in
+/-- For a reversible chain, restricting the initial state to `A` gives a time-one law
+with density `x ↦ κ x A` with respect to the initial measure. -/
+theorem IsReversible.markovChainLaw_restrict_map_eval_one (hrev : κ.IsReversible ν)
+    {A : Set α} (hA : MeasurableSet A) :
+    ((markovChainLaw ν κ).restrict ((fun ω ↦ ω 0) ⁻¹' A)).map (fun ω ↦ ω 1) =
+      ν.withDensity (fun x ↦ κ x A) := by
+  ext B hB
+  have h₀ : MeasurableSet[Filtration.piLE 0] ((fun ω : ℕ → α ↦ ω 0) ⁻¹' A) :=
+    hA.preimage (Filtration.adapted_piLE 0)
+  rw [Measure.map_apply (measurable_pi_apply 1) hB,
+    Measure.restrict_apply (hB.preimage (measurable_pi_apply 1)), Set.inter_comm]
+  rw [Measure.markovChainLaw_inter_preimage_eval_add ν κ 0 1 h₀ hB, pow_one]
+  rw [← setLIntegral_map hA (κ.measurable_coe hB) (measurable_pi_apply 0),
+    markovChainLaw_map_eval_zero, withDensity_apply _ hB, hrev hA hB]
 
 /-- Starting a homogeneous chain from an invariant finite measure makes the one-sided
 path shift measure preserving. -/

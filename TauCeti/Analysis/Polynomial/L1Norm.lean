@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Polynomial.Norm
 public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Polynomial.Homogenize
+public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.Algebra.Polynomial.Homogenize.Basic
@@ -34,6 +35,8 @@ coefficients.
   triangle and product bounds.
 * `Polynomial.norm_eval_le_l1Norm_mul`: the evaluation bound, and
   `Polynomial.norm_eval_le_add_one_mul_supNorm_mul`: its form in terms of the sup norm.
+* `Polynomial.norm_eval_le_l1Norm_mul_pow_of_X_pow_dvd`: the evaluation bound with a factor
+  `‖z‖ ^ N` for a polynomial divisible by `X ^ N`.
 * `Polynomial.norm_eval_le_add_one_mul_mul_pow`: the evaluation bound `(n + 1) c Aⁿ` on the disc
   of radius `A` under the homogeneous coefficient bounds `‖cᵢ‖ ≤ c Aⁿ⁻ⁱ`.
 * `Polynomial.l1Norm_comp_le` and `Polynomial.l1Norm_comp_X_add_C_le`: the composition and
@@ -53,6 +56,8 @@ coefficients.
   `g` and `h` into the homogenization of degree `n` of `p`.
 * `Polynomial.l1Norm_toMvPolynomial`: embedding a polynomial as a polynomial in one variable of
   a multivariate polynomial ring preserves its coefficient l¹-norm.
+* `PowerSeries.l1Norm_trunc_le`: the bound `N M` for the truncation below degree `N` of a power
+  series whose coefficients below degree `N` have norm at most `M`.
 
 ## References
 
@@ -276,6 +281,25 @@ theorem norm_eval_le_l1Norm_mul (P : R[X]) (z : R) :
       P.sum_support_norm_coeff_mul_le _ fun i hi ↦
         (pow_le_pow_left₀ (norm_nonneg z) (le_max_right 1 ‖z‖) i).trans
           (pow_le_pow_right₀ (le_max_left 1 ‖z‖) (le_natDegree_of_mem_supp i hi))
+
+/-- If `X ^ N` divides `P`, then the value of `P` at `z` has at least the order `‖z‖ ^ N`:
+`‖P(z)‖ ≤ ‖P‖₁ ‖z‖ ^ N max(1, ‖z‖) ^ deg P`. -/
+theorem norm_eval_le_l1Norm_mul_pow_of_X_pow_dvd {P : R[X]} {N : ℕ} (hP : X ^ N ∣ P) (z : R) :
+    ‖P.eval z‖ ≤ P.l1Norm * ‖z‖ ^ N * max 1 ‖z‖ ^ P.natDegree := by
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simpa using P.norm_eval_le_l1Norm_mul z
+  rcases subsingleton_or_nontrivial R with _ | _
+  · simp [Subsingleton.elim P 0]
+  obtain ⟨Q, rfl⟩ := hP
+  rcases eq_or_ne Q 0 with rfl | hQ
+  · simp
+  rw [X_pow_mul, l1Norm_mul_X_pow, eval_mul_X_pow, natDegree_mul_X_pow _ hQ]
+  calc _ ≤ ‖Q.eval z‖ * ‖z‖ ^ N := (norm_mul_le _ _).trans (by gcongr; exact norm_pow_le' z hN)
+    _ ≤ Q.l1Norm * max 1 ‖z‖ ^ (Q.natDegree + N) * ‖z‖ ^ N := by
+      gcongr
+      refine (Q.norm_eval_le_l1Norm_mul z).trans (mul_le_mul_of_nonneg_left
+        (pow_le_pow_right₀ (le_max_left _ _) (Nat.le_add_right _ _)) Q.l1Norm_nonneg)
+    _ = _ := by ring
 
 /-- The coefficient l¹-norm of `P.divX` is the sum of the norms of the coefficients of `P` of
 positive index. -/
@@ -526,3 +550,15 @@ theorem l1Norm_toMvPolynomial {σ : Type*} (i : σ) (p : A[X]) :
 end CommRing
 
 end Polynomial
+
+/-- If the coefficients of `f` below degree `N` have norm at most `M`, then the truncation of `f`
+below degree `N` has coefficient l¹-norm at most `N M`. -/
+theorem PowerSeries.l1Norm_trunc_le {R : Type*} [SeminormedRing R] {f : PowerSeries R} {N : ℕ}
+    {M : ℝ} (hM : ∀ p < N, ‖coeff p f‖ ≤ M) : (trunc N f).l1Norm ≤ N * M := by
+  rw [Polynomial.l1Norm_eq_sum_of_support_subset (s := Finset.range N)]
+  · refine (Finset.sum_le_card_nsmul _ _ M fun p hp ↦ ?_).trans_eq (by simp)
+    rw [coeff_trunc, ite_eq_left (Finset.mem_range.1 hp)]
+    exact hM p (Finset.mem_range.1 hp)
+  · intro p hp
+    by_contra h
+    simp [coeff_trunc, Finset.mem_range.not.1 h] at hp

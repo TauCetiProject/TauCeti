@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import TauCeti.Algebra.Coalgebra.Comodule.Hom
+import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 
 /-!
 # Inverses of comodule morphisms
@@ -59,22 +60,16 @@ variable [AddCommMonoid M] [Module R M] [Comodule R C M]
 
 variable {N : Type*} [AddCommMonoid N] [Module R N] [Comodule R C N]
 
-/-- A two-sided linear inverse `V` of a comodule morphism `f` again commutes with the coactions:
-`ρ ∘ V = (V ⊗ 1) ∘ ρ ∘ f ∘ V = (V ⊗ 1) ∘ (f ⊗ 1) ∘ ρ ∘ V = ρ ∘ V`. -/
+/-- A two-sided linear inverse `V` of a comodule morphism `f` again commutes with the coactions,
+since `f ∘ V` is the identity and `f ⊗ C` is injective. -/
 theorem map_coact_of_comp_eq_id (f : Hom R C M N) {V : N →ₗ[R] M}
     (hVf : V ∘ₗ f.toLinearMap = LinearMap.id) (hfV : f.toLinearMap ∘ₗ V = LinearMap.id) :
     TensorProduct.map V LinearMap.id ∘ₗ coact (R := R) (C := C) (M := N) =
-      coact (R := R) (C := C) (M := M) ∘ₗ V := by
-  set ρ := coact (R := R) (C := C) (M := N)
-  rw [← LinearMap.rTensor_def]
-  have h : ρ ∘ₗ f.toLinearMap = f.toLinearMap.rTensor C ∘ₗ coact := f.map_coact_eq.symm
-  calc V.rTensor C ∘ₗ ρ = V.rTensor C ∘ₗ (ρ ∘ₗ f.toLinearMap) ∘ₗ V := by
-        rw [LinearMap.comp_assoc, hfV, LinearMap.comp_id]
-    _ = (V ∘ₗ f.toLinearMap).rTensor C ∘ₗ coact ∘ₗ V := by
-        rw [h, LinearMap.rTensor_comp]
-        simp only [LinearMap.comp_assoc]
-    _ = coact ∘ₗ V := by
-        rw [hVf, LinearMap.rTensor_id, LinearMap.id_comp]
+      coact (R := R) (C := C) (M := M) ∘ₗ V :=
+  map_coact_of_comp_eq (.id R C N) f
+    (LinearMap.injective_of_comp_eq_id _ (V.rTensor C) <| by
+      rw [← LinearMap.rTensor_comp, hVf, LinearMap.rTensor_id])
+    (hfV.trans (id_toLinearMap ..).symm)
 
 /-- The **inverse of a comodule endomorphism**: `Ring.inverse` of the underlying linear map is
 again a comodule morphism.  It is the two-sided inverse of `f` when the underlying linear map of

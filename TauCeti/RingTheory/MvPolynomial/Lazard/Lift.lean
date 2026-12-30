@@ -34,6 +34,10 @@ root, and in a sector between root sections it is the removed base exponent vect
 makes the Lazard valuation of a nonzero `f` constant on each section and sector above it. This is
 how Lazard's lifting theorem passes valuation-invariance from the base to the cylinder.
 
+## Main definitions
+
+* `MvPolynomial.lazardFiber`: the Lazard evaluation `q` of `f` over `α`.
+
 ## Main results
 
 * `MvPolynomial.lazardExponent_snoc`, `MvPolynomial.lazardValuation_snoc`: at `(α, β)` the
@@ -64,6 +68,13 @@ open Finsupp
 namespace MvPolynomial
 
 variable {R : Type*} [CommRing R] {n : ℕ} {f : MvPolynomial (Fin (n + 1)) R}
+
+/-- The *Lazard fibre* of `f` over a base point `α`: the univariate polynomial in the last variable
+left by Lazard evaluation of the base variables at `α`. It is the ordinary fibre
+`t ↦ f (Fin.snoc α t)` where that is nonzero, but it is nonzero for every `f ≠ 0`. -/
+noncomputable abbrev lazardFiber (f : MvPolynomial (Fin (n + 1)) R) (α : Fin n → R) :
+    Polynomial R :=
+  (optionEquivRight R (Fin n) (rename finSuccEquivLast f)).lazardEval (Polynomial.C ∘ α)
 
 /-- The exponent obtained by appending the root multiplicity at `β` of the Lazard evaluation over
 `α` to the base exponents removed there characterizes the Lazard invariants of `f` at

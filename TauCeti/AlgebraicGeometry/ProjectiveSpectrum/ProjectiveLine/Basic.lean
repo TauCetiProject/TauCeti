@@ -449,6 +449,13 @@ theorem polynomialChartι_over (i : Fin 2) :
   intro c
   exact (awayEquivPolynomial R i).commutes c
 
+/-- The standard polynomial charts of the projective line are affine morphisms. -/
+instance isAffineHom_polynomialChartι (i : Fin 2) : IsAffineHom (polynomialChartι R i) := by
+  have : IsAffineHom (polynomialChartι R i ≫ (projectiveLine R ↘ Spec (.of R))) := by
+    rw [polynomialChartι_over]
+    infer_instance
+  exact .of_comp _ (projectiveLine R ↘ Spec (.of R))
+
 /-- The image of the polynomial chart is the standard projective basic open. -/
 theorem opensRange_polynomialChartι (i : Fin 2) :
     (polynomialChartι R i).opensRange = Proj.basicOpen 𝒜 (coord R i) := by

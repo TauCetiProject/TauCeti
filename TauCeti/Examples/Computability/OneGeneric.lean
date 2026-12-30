@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
+import TauCeti.Computability.OneGeneric.Embedding
 import TauCeti.Computability.OneGeneric.Existence
 import TauCeti.Computability.OneGeneric.Independence
 import TauCeti.Computability.OneGeneric.Jump
@@ -18,6 +19,8 @@ import TauCeti.Data.List.Infix
   even numbers but extends each of them.
 * There is a noncomputable low set, namely a `1`-generic one, and its parts in the even and in the
   odd numbers are Turing incomparable.
+* Embedding a four-element Boolean algebra into the degrees below `0′` gives incomparable degrees
+  there, and embedding the ordinal `ω + 1` gives a degree there with infinitely many below it.
 -/
 
 open TauCeti
@@ -63,3 +66,13 @@ example : ∃ d : SetDegree, ⊥ < d ∧ d.jump = SetDegree.zeroJump := by
     ?_⟩
   rw [hG.jump_setDegreeOf_eq_sup, sup_eq_right, ← SetDegree.of_jump_empty]
   exact SetDegree.of_le_of.2 hG'
+
+-- There are incomparable degrees below `0′`: the images of two incomparable sets of Booleans.
+example : ∃ d e : SetDegree, d ≤ .zeroJump ∧ e ≤ .zeroJump ∧ ¬d ≤ e ∧ ¬e ≤ d := by
+  obtain ⟨f, hf⟩ := SetDegree.exists_orderEmbedding_le_zeroJump (Set Bool)
+  exact ⟨f {true}, f {false}, hf _, hf _, by simp, by simp⟩
+
+-- Some degree below `0′` lies above a strictly increasing sequence of degrees.
+example : ∃ (d : SetDegree) (a : ℕ → SetDegree), d ≤ .zeroJump ∧ StrictMono a ∧ ∀ n, a n < d := by
+  obtain ⟨f, hf⟩ := SetDegree.exists_orderEmbedding_le_zeroJump (WithTop ℕ)
+  exact ⟨f ⊤, fun n => f n, hf _, f.strictMono.comp WithTop.coe_strictMono, fun n => by simp⟩
