@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.ModEq
+import Mathlib.Data.Nat.Prime.Basic
 
 /-!
 # Class T weights of cyclic surface quotients
@@ -16,7 +17,7 @@ A class T presentation expresses the order as `r = d * n ^ 2` and the second wei
 We characterize the weights admitting a class T presentation by a divisibility test
 and show that they are automatically coprime to the order. This is an arithmetic
 criterion for the presentation, without any assertion about smoothability.
-For a fixed ordered pair of weights we also recover `d`, `n` and the residue of `a`.
+For the scalar action with weights `(1, 1)`, the possible orders are exactly 1, 2 and 4.
 
 ## References
 
@@ -64,31 +65,24 @@ theorem coprime_classT_weight {d n a : ℕ} (hp : 0 < d * n * a) :
   rw [Nat.sub_add_cancel hp]
   exact order_dvd_sq d n a
 
-/-- The gcd of the weight sum and the order recovers the product `d * n`. -/
-theorem gcd_classT_weight_sum {d n a s : ℕ} (hc : n.Coprime a)
-    (hs : s ≡ d * n * a [MOD d * n ^ 2]) :
-    Nat.gcd s (d * n ^ 2) = d * n := by
-  rw [hs.gcd_eq, sq, ← mul_assoc d n n, Nat.gcd_mul_left, hc.symm.gcd_eq_one, mul_one]
-
-/-- Two class T presentations have the same order and congruent weight sums precisely
-when they agree in `d`, `n` and the residue of `a` modulo `n`. For weights `(1, w)`,
-the sum `w + 1` represents `d * n * a` modulo the order. -/
-theorem classT_parameters_iff {d n a d' n' a' : ℕ}
-    (hdn : 0 < d * n) (hc : n.Coprime a) (hc' : n'.Coprime a') :
-    (d * n ^ 2 = d' * n' ^ 2 ∧ d * n * a ≡ d' * n' * a' [MOD d * n ^ 2]) ↔
-      d = d' ∧ n = n' ∧ a ≡ a' [MOD n] := by
+/-- The scalar cyclic quotient admits a class T presentation of the same order
+exactly in orders one, two and four. Order one includes the trivial action. -/
+theorem exists_classT_scalar_iff {r : ℕ} :
+    (∃ d n a : ℕ, 0 < d * n * a ∧ n.Coprime a ∧
+      r = d * n ^ 2 ∧ 1 ≡ d * n * a - 1 [MOD r]) ↔ r = 1 ∨ r = 2 ∨ r = 4 := by
+  rw [← dvd_sq_iff_exists_classT]
   constructor
-  · rintro ⟨hr, hs⟩
-    have hg := gcd_classT_weight_sum hc hs.symm
-    rw [hr, gcd_classT_weight_sum hc' (Nat.ModEq.refl _)] at hg
-    rw [sq, sq, ← mul_assoc, ← mul_assoc, hg] at hr
-    obtain rfl := Nat.eq_of_mul_eq_mul_left hdn hr
-    obtain rfl := Nat.eq_of_mul_eq_mul_right (Nat.pos_of_mul_pos_left hdn) hg
-    rw [sq, ← mul_assoc] at hs
-    exact ⟨rfl, rfl, Nat.ModEq.mul_left_cancel' hdn.ne' hs⟩
-  · rintro ⟨rfl, rfl, ha⟩
-    refine ⟨rfl, ?_⟩
-    rw [sq, ← mul_assoc]
-    exact ha.mul_left' _
+  · intro h
+    obtain ⟨k, hk, rfl⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp h
+    have : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+    rcases this with rfl | rfl | rfl <;> decide
+  · rintro (rfl | rfl | rfl) <;> decide
+
+/-- The scalar quotient of order three has no class T presentation of that order. -/
+theorem not_exists_classT_scalar_three :
+    ¬ ∃ d n a : ℕ, 0 < d * n * a ∧ n.Coprime a ∧
+      3 = d * n ^ 2 ∧ 1 ≡ d * n * a - 1 [MOD 3] := by
+  rw [exists_classT_scalar_iff]
+  decide
 
 end TauCeti.CyclicQuotient
