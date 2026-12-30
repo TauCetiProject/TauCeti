@@ -50,6 +50,9 @@ ordered-semiring and canonical-addition API (`L2.isStrictOrderedRing`,
   local Mathlib ordered-semiring and canonical-addition structures on `N`.
 * `TauCeti.SecondOrderArithmetic.exists_least_of_models_sigma0kInd_zero`: `Σ⁰₀` minimization
   (least-number principle) in models of `basicAxioms` and `Σ⁰₀` induction.
+* `TauCeti.SecondOrder.BoundedFormula.realize_boundExN_mono` and `realize_iff_exists_boundExN`:
+  monotonicity and semantic equivalence of single-witness bounded truncation (`boundExN`) for
+  arbitrary formulas in models of `basicAxioms` and `Σ⁰₀` induction.
 
 ## References
 
@@ -59,7 +62,7 @@ ordered-semiring and canonical-addition API (`L2.isStrictOrderedRing`,
 
 public section
 
-universe w
+universe u' v' w
 
 namespace TauCeti.SecondOrderArithmetic.L2
 
@@ -710,3 +713,56 @@ theorem exists_least_of_models_sigma0kInd_zero {N : Type w} [L2.Structure N]
   exact hall (L2.add x L2.one) x (L2.lt_add_one hB x) hx
 
 end TauCeti.SecondOrderArithmetic
+
+namespace TauCeti.SecondOrder.BoundedFormula
+
+open TauCeti.SecondOrderArithmetic
+
+variable {α : Type u'} {β : Type v'} {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+
+/-- Realization of `boundExN φ` is monotone in the witness bound `u` for every formula `φ` in
+any model of `basicAxioms` and `Σ⁰₀` induction. -/
+theorem realize_boundExN_mono (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0) {n s : ℕ}
+    {φ : BoundedFormula L2 α β n s} {v : α → N} {xs : Fin n → N}
+    {V : β → CodedSet M} {Xs : Fin s → CodedSet M} {u u' : N} (hu : L2.le u u') :
+    (boundExN φ).Realize M v (Fin.snoc xs u) V Xs →
+      (boundExN φ).Realize M v (Fin.snoc xs u') V Xs := by
+  induction φ using wrapQInduction true with
+  | sigma00 h0 => simp [h0]
+  | wrap h0 ih =>
+    rw [wrapQ_true] at h0 ⊢
+    simp only [realize_boundExN_exN_of_not_isSigma00 h0]
+    rintro ⟨y, hy, hsat⟩
+    exact ⟨y, L2.lt_of_lt_of_le hB hI0 hy hu, ih hsat⟩
+  | other _ hne =>
+    rw [boundExN_of_ne_exN (by simpa using hne)]
+    simp
+
+/-- In any model of `basicAxioms` and `Σ⁰₀` induction, a formula `φ` holds iff its bounded
+truncation `boundExN φ` holds for some witness bound `u`. -/
+theorem realize_iff_exists_boundExN (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0) {n s : ℕ}
+    {φ : BoundedFormula L2 α β n s} {v : α → N} {xs : Fin n → N}
+    {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
+    φ.Realize M v xs V Xs ↔ ∃ u : N, (boundExN φ).Realize M v (Fin.snoc xs u) V Xs := by
+  have : Nonempty N := M.nonempty_carrier
+  induction φ using wrapQInduction true with
+  | sigma00 h0 => simp [h0]
+  | wrap h0 ih =>
+    rw [wrapQ_true] at h0 ⊢
+    simp only [realize_exN, realize_boundExN_exN_of_not_isSigma00 h0]
+    constructor
+    · rintro ⟨y, hy⟩
+      obtain ⟨u₁, hu₁⟩ := ih.mp hy
+      let u := L2.add (L2.add y u₁) L2.one
+      have hyu : L2.lt y u := (L2.lt_add_one_iff hB).mpr (L2.le_add_right hB hI0 y u₁)
+      have hu₁u : L2.le u₁ u :=
+        L2.le_trans hB hI0 (L2.le_add_left hB hI0 y u₁) (L2.le_of_lt (L2.lt_add_one hB _))
+      exact ⟨u, y, hyu, realize_boundExN_mono hB hI0 hu₁u hu₁⟩
+    · rintro ⟨u, y, -, hsat⟩
+      exact ⟨y, ih.mpr ⟨u, hsat⟩⟩
+  | other _ hne =>
+    rw [boundExN_of_ne_exN (by simpa using hne)]
+    simp only [realize_liftN, Fin.snoc_castSucc]
+    exact ⟨fun h => ⟨L2.zero, h⟩, fun ⟨_, h⟩ => h⟩
+
+end TauCeti.SecondOrder.BoundedFormula
