@@ -137,8 +137,10 @@ private theorem mk_add_mk_add_mk {t : Fin 3 → 𝓜(ℂ, J)} (ht : IsCuntzFamil
   rw [← h]
   exact (hs.cons hs).busbyStronglyEquivalent_busbySum ht fun _ ↦ .refl _
 
-@[no_expose] instance : AddCommSemigroup (BusbyClass A J) where
-  add_comm := add_comm_aux
+-- The body is exposed so that, in other modules, the addition of this structure is the instance
+-- above, for which `TauCeti.BusbyClass.mk_add_mk` is stated.
+instance : AddCommSemigroup (BusbyClass A J) where
+  add_comm := by exact add_comm_aux
   add_assoc x y z := by
     obtain ⟨t, ht⟩ := exists_isCuntzFamily (Fin 3) 𝓜(ℂ, J)
     induction x with | mk τ₀
@@ -241,12 +243,9 @@ theorem _root_.TauCeti.BusbyStronglyEquivalent.cstarExt_mk_eq (h : BusbyStrongly
   congrArg ofBusbyClass (BusbyClass.mk_eq_mk_iff.2 h)
 
 /-- Split Busby invariants have class zero. -/
-theorem _root_.TauCeti.BusbySplit.cstarExt_mk_eq_zero (hτ : BusbySplit τ) : mk τ = 0 := by
-  obtain ⟨s, hs⟩ := exists_isCuntzFamily_fin_two 𝓜(ℂ, J)
-  refine AddSubsemigroup.coe_quotientAddCon_eq_zero_iff.2
-    ⟨.mk τ, BusbyClass.mk_mem_splitSubsemigroup_iff.2 hτ, ?_⟩
-  rw [BusbyClass.mk_add_mk hs, BusbyClass.mk_mem_splitSubsemigroup_iff]
-  exact hs.busbySplit_busbySum (Fin.forall_fin_two.2 ⟨hτ, hτ⟩)
+theorem _root_.TauCeti.BusbySplit.cstarExt_mk_eq_zero (hτ : BusbySplit τ) : mk τ = 0 :=
+  have h := BusbyClass.mk_mem_splitSubsemigroup_iff.2 hτ
+  AddSubsemigroup.coe_quotientAddCon_eq_zero_iff.2 ⟨_, h, add_mem h h⟩
 
 @[simp]
 theorem mk_zero : mk (0 : A →⋆ₙₐ[ℂ] CoronaAlgebra J) = 0 :=

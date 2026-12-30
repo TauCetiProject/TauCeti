@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 public import TauCeti.Analysis.CStarAlgebra.Extension.Ext.Basic
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Contraction
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Invertible classes in the Ext monoid have completely positive lifts
@@ -53,13 +54,8 @@ theorem BusbySplit.exists_completelyPositiveMap_of_busbySum {ι : Type*} [Fintyp
   refine ⟨(CompletelyPositiveMap.conj (s i)).comp (.ofClass Φ), fun a ↦ ?_, fun a ↦ ?_⟩
   · have hs1 : ‖s i‖ ≤ 1 :=
       CStarAlgebra.one_sub_star_mul_self_nonneg_iff.1 (by simp [hs.star_mul_self i])
-    calc ‖_‖ = ‖star (s i) * Φ a * s i‖ := by simp
-      _ ≤ ‖star (s i)‖ * ‖Φ a‖ * ‖s i‖ := norm_mul₃_le
-      _ ≤ 1 * ‖a‖ * 1 := by
-        rw [norm_star]
-        gcongr
-        exact NonUnitalStarAlgHom.norm_apply_le Φ a
-      _ = ‖a‖ := by ring
+    simpa using (norm_mul_mul_le_of_norm_le_one ((norm_star _).trans_le hs1) hs1 (Φ a)).trans
+      (NonUnitalStarAlgHom.norm_apply_le Φ a)
   · rw [← hs.star_mk_mul_busbySum_apply_mul_mk τ a i, ← hΦ]
     simp
 
