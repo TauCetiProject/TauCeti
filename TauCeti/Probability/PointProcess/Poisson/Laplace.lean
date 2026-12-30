@@ -178,8 +178,7 @@ theorem IsPoissonRandomMeasure.laplaceFunctional_eq_expNeg
 
 /-- **Void probabilities of a Poisson random measure**: a measurable set `A` receives no point
 with probability `exp (-Λ A)`. A set of infinite intensity is almost surely occupied, which
-matches `ENNReal.expNeg ∞ = 0`. The complementary occupation probability
-is `1 - exp (-Λ A)` (`IsPoissonRandomMeasure.measure_apply_ne_zero_eq`). -/
+matches `ENNReal.expNeg ∞ = 0`. -/
 theorem IsPoissonRandomMeasure.measure_apply_eq_zero_eq_expNeg
     (h : IsPoissonRandomMeasure P N Λ) {A : Set X} (hA : MeasurableSet A) :
     P {ω | N ω A = 0} = ENNReal.expNeg (Λ A) := by
@@ -189,26 +188,27 @@ theorem IsPoissonRandomMeasure.measure_apply_eq_zero_eq_expNeg
   funext x
   by_cases hx : x ∈ A <;> simp [hx]
 
-/-- A Poisson random measure charges a measurable set `A` with probability `1 - expNeg (Λ A)`. -/
-theorem IsPoissonRandomMeasure.measure_apply_ne_zero_eq
-    (h : IsPoissonRandomMeasure P N Λ) {A : Set X}
-    (hA : MeasurableSet A) : P {ω | N ω A ≠ 0} = 1 - ENNReal.expNeg (Λ A) := by
+/-- **Occupation probabilities of a Poisson random measure**: a measurable set `A` receives a point
+with probability `1 - exp (-Λ A)`, which is `1` when `A` has infinite intensity. -/
+theorem IsPoissonRandomMeasure.measure_apply_ne_zero_eq_one_sub_expNeg
+    (h : IsPoissonRandomMeasure P N Λ) {A : Set X} (hA : MeasurableSet A) :
+    P {ω | N ω A ≠ 0} = 1 - ENNReal.expNeg (Λ A) := by
   have := h.isProbabilityMeasure
   rw [← h.measure_apply_eq_zero_eq_expNeg hA]
   exact prob_compl_eq_one_sub
-    ((Measure.measurable_coe hA).comp h.measurable (measurableSet_singleton 0))
+    (((Measure.measurable_coe hA).comp h.measurable) (measurableSet_singleton 0))
 
 /-- A Poisson random measure charges a set `A` with probability at most `Λ A`. The set need not be
 measurable. -/
 theorem IsPoissonRandomMeasure.measure_apply_ne_zero_le
     (h : IsPoissonRandomMeasure P N Λ) (A : Set X) : P {ω | N ω A ≠ 0} ≤ Λ A := by
   let B := toMeasurable Λ A
-  have hB : MeasurableSet B := measurableSet_toMeasurable Λ A
   calc P {ω | N ω A ≠ 0}
       ≤ P {ω | N ω B ≠ 0} :=
         measure_mono fun _ hω h0 ↦ hω (measure_mono_null (subset_toMeasurable Λ A) h0)
-    _ = 1 - ENNReal.expNeg (Λ B) := h.measure_apply_ne_zero_eq hB
-    _ ≤ Λ B := (ENNReal.one_sub_expNeg_le_min _).trans (min_le_left _ _)
+    _ = 1 - ENNReal.expNeg (Λ B) :=
+        h.measure_apply_ne_zero_eq_one_sub_expNeg (measurableSet_toMeasurable Λ A)
+    _ ≤ Λ B := ENNReal.one_sub_expNeg_le _
     _ = Λ A := measure_toMeasurable A
 
 /-- A measurable set `A` of finite intensity receives no point of a Poisson random measure with

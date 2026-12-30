@@ -370,6 +370,13 @@ theorem finite_of_isFiniteRelIndex [(ConjAct.toConjAct g • K).IsFiniteRelIndex
     (h : IsCosetSystem H K g reps) : Finite ι :=
   Nat.finite_of_card_ne_zero (h.natCard_eq_relIndex ▸ relIndex_ne_zero)
 
+/-- A finite coset system in `HgK` gives finite index of `H ∩ gKg⁻¹` in `H`. -/
+theorem isFiniteRelIndex [Finite ι] (h : IsCosetSystem H K g reps) :
+    (ConjAct.toConjAct g • K).IsFiniteRelIndex H := by
+  obtain ⟨e, _⟩ := h.exists_equiv (isCosetSystem_out_mul H K g)
+  rw [isFiniteRelIndex_iff_finiteIndex, finiteIndex_iff_finite_quotient]
+  exact e.finite_iff.mp inferInstance
+
 /-- A coset system is finite exactly when `HgK` contains finitely many left cosets of `K`. -/
 theorem finite_iff (h : IsCosetSystem H K g reps) :
     Finite ι ↔ (QuotientGroup.mk '' doubleCoset g H K : Set (G ⧸ K)).Finite := by

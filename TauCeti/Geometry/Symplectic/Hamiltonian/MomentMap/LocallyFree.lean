@@ -44,6 +44,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   on `𝔤*`, `σ(ξ_M, ·) = d(ψ ∘ μ)` with `ξ = dψ(μ x)`.
 * `surjective_mfderiv_toContinuousLinearMap_iff`: where `σ` is nondegenerate, a moment map is a
   submersion exactly at the locally free points.
+* `isotropy_fundamental_eq_bot_of_differential_surjective`: the action is locally free at a point
+  mapped equivariantly to a regular point of a moment map.
 * `range_mfderiv_eq_ker_mfderiv_toContinuousLinearMap`: at a locally free point, the tangent space
   of a level is the kernel of the differential of the moment map.
 * `exists_isConvexChart_subset_of_isotropy_eq_bot`: a moment map has arbitrarily small convexity
@@ -153,6 +155,35 @@ theorem exists_forall_fderiv_eq_and_val_fundamentalVectorField_eq
   exact hd.symm
 
 end Regular
+
+section RegularMap
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace K M] [IsManifold J ∞ M]
+  [MulAction G M] [ContMDiffSMul I J ∞ G M]
+  {σ : SmoothTwoForm J M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {P : Type*} [TopologicalSpace P] [ChartedSpace H' P] [IsManifold I' ∞ P] [MulAction G P]
+  [ContMDiffSMul I I' ∞ G P]
+
+/-- **The action is locally free over regular points of a moment map.** Let `i : P → M` be a map,
+for instance the inclusion of a level, which is differentiable at `p` and equivariant at `p`, and
+such that the differential of the moment map is surjective at `i p`. Then the isotropy algebra of
+`P` at `p` is trivial. -/
+theorem isotropy_fundamental_eq_bot_of_differential_surjective
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ) {i : P → M} {p : P}
+    (hi : MDifferentiableAt I' J i p) (hiG : ∀ g : G, i (g • p) = g • i p)
+    (hreg : Surjective (h.differential (i p))) :
+    (InfinitesimalAction.fundamental I G I' P).isotropy p = ⊥ :=
+  le_bot_iff.1 <| (isotropy_fundamental_le_of_map_smul hi hiG).trans
+    (h.isotropy_eq_bot_of_differential_surjective hreg).le
+
+end RegularMap
 
 section RegularChart
 

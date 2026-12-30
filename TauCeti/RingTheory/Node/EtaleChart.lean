@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Kaehler.FormallyEtale
 public import TauCeti.RingTheory.Node.Basic
 public import TauCeti.RingTheory.RingHom.Quotient
 public import TauCeti.RingTheory.Spectrum.Prime.Point
+import TauCeti.RingTheory.RingHom.Etale
 
 /-!
 # Étale charts of a node from a split quadratic equation
@@ -93,7 +94,7 @@ theorem quotient_mk_mul_mk {T : Type*} [CommRing T] [Algebra R T] (x y : T) :
 /-- If `R[X, Y] → T` given by `X ↦ x` and `Y ↦ y` is étale, then so is the map
 `R[u, v] ⧸ (uv - a) → T ⧸ (xy - a)` given by `u ↦ x` and `v ↦ y`: it is the base change of the
 former along `R[X, Y] → R[X, Y] ⧸ (XY - a)`. -/
-theorem etale_lift_of_etale_aeval {T : Type u} [CommRing T] [Algebra R T] (x y : T)
+theorem etale_lift_of_etale_aeval {T : Type*} [CommRing T] [Algebra R T] (x y : T)
     (H : (aeval (R := R) ![x, y]).toRingHom.Etale) :
     (lift a _ _ (quotient_mk_mul_mk a x y)).toRingHom.Etale := by
   let I : Ideal (MvPolynomial (Fin 2) R) :=
@@ -104,14 +105,12 @@ theorem etale_lift_of_etale_aeval {T : Type u} [CommRing T] [Algebra R T] (x y :
     simp
   let e₀ := Ideal.quotientKerAlgEquivOfSurjective (mk_surjective a)
   have heq : lift a _ _ (quotient_mk_mul_mk a x y) =
-      ((Ideal.quotientEquivAlgOfEq R hI).toAlgHom.comp
-        (Ideal.quotientMapₐ _ (aeval (R := R) ![x, y]) Ideal.le_comap_map)).comp
+      (Ideal.quotientMapₐ _ (aeval (R := R) ![x, y]) (Ideal.map_le_iff_le_comap.1 hI.le)).comp
         e₀.symm.toAlgHom := by
     ext <;> simp [e₀, I, ← mk_X]
   rw [heq]
-  exact RingHom.Etale.respectsIso.2 _ e₀.symm.toRingEquiv <|
-    RingHom.Etale.respectsIso.1 _ (Ideal.quotientEquivAlgOfEq R hI).toRingEquiv <|
-      RingHom.Etale.isStableUnderBaseChange.quotientMap _ I H
+  exact .comp (RingHom.Etale.quotientMap (h := Ideal.map_le_iff_le_comap.1 hI.le) H hI.symm)
+    (.of_bijective e₀.symm.bijective)
 
 end NodeAlgebra
 

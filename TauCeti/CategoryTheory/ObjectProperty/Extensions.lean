@@ -232,13 +232,8 @@ a preadditive category with a zero object and binary biproducts, a binary coprod
 is isomorphic to the biproduct `X ⊞ Y`, an extension of `Y` by `X`. -/
 theorem isClosedUnderBinaryCoproducts_of_isClosedUnderExtensions (P : ObjectProperty C)
     [HasBinaryBiproducts C] [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderExtensions] :
-    P.IsClosedUnderBinaryCoproducts where
-  colimitsOfShape_le := by
-    rintro X ⟨p⟩
-    refine P.prop_of_iso ?_
-      (P.prop_biprod (p.prop_diag_obj (.mk .left)) (p.prop_diag_obj (.mk .right)))
-    exact IsColimit.coconePointUniqueUpToIso (BinaryBiproduct.isColimit _ _)
-      ((IsColimit.precomposeHomEquiv (diagramIsoPair p.diag).symm _).invFun p.isColimit)
+    P.IsClosedUnderBinaryCoproducts :=
+  P.isClosedUnderBinaryCoproducts_of_prop_biprod fun _ _ hX hY ↦ P.prop_biprod hX hY
 
 /-- **A property containing zero and closed under isomorphisms and extensions is closed under
 finite coproducts**, for instance a Serre class: a finite coproduct is an iterated extension of its

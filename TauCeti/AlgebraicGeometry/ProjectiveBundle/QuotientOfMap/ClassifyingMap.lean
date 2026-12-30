@@ -66,18 +66,18 @@ theorem classifyingMapTwistIso_hom :
   pullbackObjIsoOfEqComp_hom ..
 
 private theorem quotientOfMap_comp_classifyingMapTwistIso :
-    let hf := sectionOfQuotient_projection_assoc L q f
-    let hc := (Category.assoc (sectionOfQuotient L q) (pullbackHom f E)
-      (projection S E.obj)).trans
-        (congrArg (sectionOfQuotient L q ≫ ·) (pullbackHom_projection f E))
+    let hc := ((Category.assoc _ _ _).trans
+        (congrArg (sectionOfQuotient L q ≫ ·) (pullbackHom_projection f E))).trans
+          (((Category.assoc _ _ _).symm.trans
+            (congrArg (· ≫ f) (sectionOfQuotient_projection L q))))
     quotientOfMap E (classifyingMap_projection f E L q) ≫
       (classifyingMapTwistIso f E L q).hom =
-    (pullbackCongr hf).inv.app E.obj ≫ quotientOfMap E hc ≫
+    (pullbackCongr (Category.id_comp f)).inv.app E.obj ≫ quotientOfMap E hc ≫
       (pullbackComp (sectionOfQuotient L q) (pullbackHom f E)).inv.app
         (twistingSheaf S E.obj 1).obj ≫
       (pullback (sectionOfQuotient L q)).map (pullbackHomTwistingSheafHom f E 1) ≫
       (sectionOfQuotientTwistIso L q).hom := by
-  intro hf hc
+  intro hc
   rw [classifyingMapTwistIso_hom, pullbackHomTwistingSheafIso_hom]
   rw [quotientOfMap_congr_assoc E (classifyingMap_def f E L q)
     (classifyingMap_projection f E L q) hc]
@@ -88,42 +88,28 @@ theorem quotientOfMap_classifyingMap :
     quotientOfMap E (classifyingMap_projection f E L q) ≫
       (classifyingMapTwistIso f E L q).hom =
     (QuasicoherentSheaf.pullbackCompιIso f).inv.app E ≫ q := by
-  -- Factor the classifying map through the base change, then restrict along the quotient section.
-  let a := sectionOfQuotient L q
-  let b := pullbackHom f E
-  let t := projection T ((QuasicoherentSheaf.pullback f).obj E).obj
-  let φ := (QuasicoherentSheaf.pullbackCompιIso f).inv.app E
-  have hb : b ≫ projection S E.obj = t ≫ f := pullbackHom_projection f E
-  have ha : a ≫ t = 𝟙 T := sectionOfQuotient_projection L q
-  have hc : (a ≫ b) ≫ projection S E.obj = a ≫ t ≫ f := by rw [Category.assoc, hb]
-  have hbase : quotientOfMap E hb ≫ pullbackHomTwistingSheafHom f E 1 =
-      (pullbackComp t f).inv.app E.obj ≫ (pullback t).map φ ≫
-        universalQuotient T ((QuasicoherentSheaf.pullback f).obj E).obj :=
-    pullbackHom_pullback_universalQuotient f E
-  have hφ : φ ≫ (pullbackCompIsoId ha).inv.app ((QuasicoherentSheaf.pullback f).obj E).obj =
-      (pullbackCompIsoId ha).inv.app ((pullback f).obj E.obj) ≫
-        (pullback a).map ((pullback t).map φ) :=
-    (pullbackCompIsoId ha).inv.naturality φ
-  rw [quotientOfMap_comp_classifyingMapTwistIso f E L q]
-  have hcomp : quotientOfMap E hc ≫ (pullbackComp a b).inv.app (twistingSheaf S E.obj 1).obj =
-      (pullbackComp a (t ≫ f)).inv.app E.obj ≫ (pullback a).map (quotientOfMap E hb) :=
-    quotientOfMap_comp E a hb
-  have he : quotientOfMap E hc ≫ (pullbackComp a b).inv.app (twistingSheaf S E.obj 1).obj ≫
-      (pullback a).map (pullbackHomTwistingSheafHom f E 1) ≫
-      (sectionOfQuotientTwistIso L q).hom =
-      (pullbackComp a (t ≫ f)).inv.app E.obj ≫
-        (pullback a).map (quotientOfMap E hb ≫ pullbackHomTwistingSheafHom f E 1) ≫
-        (sectionOfQuotientTwistIso L q).hom := by
-    rw [reassoc_of% hcomp, Functor.map_comp_assoc]
-  rw [he, hbase]
-  simp only [Functor.map_comp, Category.assoc]
-  rw [pullbackCongr_inv_app_comp_pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc
-    ha E.obj]
+  -- The classifying map is the quotient section followed by the base change `P(f^* E) ⟶ P(E)`,
+  -- whose effect on the attached quotients is `quotientOfMap_comp_pullbackHom`.
+  rw [quotientOfMap_comp_classifyingMapTwistIso, quotientOfMap_comp_pullbackHom_assoc f E
+      (sectionOfQuotient L q) (sectionOfQuotient_projection L q),
+    pullbackCongr_inv_app_comp_pullbackComp_inv_app_id_assoc (f₁ := f) E.obj]
+  -- What is left is the restriction of the tautological quotient along the quotient section.
+  have hs : (pullbackId T).inv.app ((QuasicoherentSheaf.pullback f).obj E).obj ≫
+      quotientOfMap _ (sectionOfQuotient_projection L q) ≫ (sectionOfQuotientTwistIso L q).hom =
+        q := by
+    conv_rhs => rw [← pullback_universalQuotient_sectionOfQuotient L q]
+    rw [quotientOfMap_def, pullbackCompIsoId_inv_app (sectionOfQuotient_projection L q)
+      ((QuasicoherentSheaf.pullback f).obj E).obj]
+    simp only [Category.assoc]
+  -- `rw [hs]` cannot be used in the last step: the first factor is a morphism of
+  -- `SheafOfModules T.ringCatSheaf` and the others of `T.Modules`, so `rw` does not match `hs`.
   calc
-    _ = φ ≫ (pullbackCompIsoId ha).inv.app _ ≫
-        (pullback a).map (universalQuotient T ((QuasicoherentSheaf.pullback f).obj E).obj) ≫
-        (sectionOfQuotientTwistIso L q).hom := (reassoc_of% hφ.symm) _
-    _ = _ := congrArg (φ ≫ ·) (pullback_universalQuotient_sectionOfQuotient L q)
+    _ = (QuasicoherentSheaf.pullbackCompιIso f).inv.app E ≫
+        (pullbackId T).inv.app ((QuasicoherentSheaf.pullback f).obj E).obj ≫
+          quotientOfMap _ (sectionOfQuotient_projection L q) ≫
+            (sectionOfQuotientTwistIso L q).hom :=
+      ((pullbackId T).inv.naturality_assoc _ _).symm
+    _ = _ := congrArg (_ ≫ ·) hs
 
 /-- Under the canonical source and twist identifications, the tautological quotient pulls
 back to the chosen quotient. -/

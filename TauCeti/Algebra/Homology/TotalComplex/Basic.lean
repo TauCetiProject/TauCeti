@@ -44,6 +44,11 @@ compares the homology sequences of these short exact sequences.
 * `HomologicalComplex₂.verticalHomology`: the complex of vertical homology objects.
 * `HomologicalComplex₂.mono_ιTotal`: the inclusion of a summand into a total complex is a
   monomorphism.
+* `HomologicalComplex₂.ιTotal_total_d_of_rel`: the differential of a total complex on a summand,
+  for bicomplexes of any shape, and `HomologicalComplex₂.ιTotal_total_d_down` for those of chain
+  complexes indexed by `ℤ`.
+* `HomologicalComplex₂.total.hom_ext_of_isZero`: morphisms out of a total complex are determined on
+  the summands in a family of columns outside which the bicomplex vanishes.
 * `HomologicalComplex₂.hasTotal_down_nat`: first-quadrant bicomplexes have total complexes.
 * `HomologicalComplex₂.totalAugmentation`: the chain map from the total complex induced by an
   augmentation of the column `0`.
@@ -60,6 +65,11 @@ compares the homology sequences of these short exact sequences.
   are natural (`HomologicalComplex₂.rowZeroι_naturality`,
   `HomologicalComplex₂.dropRowZero_naturality`) along the morphisms
   `HomologicalComplex₂.rowsSuccMap` of the bicomplexes of rows `≥ 1`.
+* `HomologicalComplex₂.columnZeroι`: the inclusion of the column `0` into the total complex;
+  followed by the augmentation induced by `ε` it is `ε`
+  (`HomologicalComplex₂.columnZeroι_totalAugmentation`).
+* `HomologicalComplex₂.ιTotal_total_d_succ_succ`: the differential of the total complex on a
+  summand of positive bidegree.
 * `HomologicalComplex₂.total_map_flip_totalFlipIso_hom`,
   `HomologicalComplex₂.total_map_totalFlipIso_inv`: naturality of the signed isomorphism
   between the total complexes of a bicomplex and of its flip, for any total complex shape with a
@@ -125,6 +135,50 @@ instance mono_ιTotal {I₁ I₂ I₁₂ : Type*} {c₁ : ComplexShape I₁} {c�
   exact SplitMono.mono ⟨Sigma.π (K.toGradedObject.mapObjFun (ComplexShape.π c₁ c₂ c₁₂) i₁₂)
     ⟨(i₁, i₂), h⟩, Sigma.ι_π_eq_id _ _⟩
 
+/-- If all columns of a bicomplex outside the family `e` vanish, then morphisms out of a term of its
+total complex agree as soon as they agree on the summands in the columns `e i`. -/
+lemma total.hom_ext_of_isZero {ι I₁ I₂ I₁₂ : Type*} {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂}
+    {K : HomologicalComplex₂ C c₁ c₂} {c₁₂ : ComplexShape I₁₂} [TotalComplexShape c₁ c₂ c₁₂]
+    [DecidableEq I₁₂] [K.HasTotal c₁₂] (e : ι → I₁)
+    (hK : ∀ i₁, (∀ i, e i ≠ i₁) → IsZero (K.X i₁)) {A : C} {i₁₂ : I₁₂}
+    {f g : (K.total c₁₂).X i₁₂ ⟶ A}
+    (h : ∀ (i : ι) (i₂ : I₂) (hi : ComplexShape.π c₁ c₂ c₁₂ (e i, i₂) = i₁₂),
+      K.ιTotal c₁₂ (e i) i₂ i₁₂ hi ≫ f = K.ιTotal c₁₂ (e i) i₂ i₁₂ hi ≫ g) : f = g := by
+  refine total.hom_ext _ fun i₁ i₂ hi ↦ ?_
+  by_cases he : ∃ i, e i = i₁
+  · obtain ⟨i, rfl⟩ := he
+    exact h i i₂ hi
+  · exact ((HomologicalComplex.eval C _ i₂).map_isZero (hK i₁ (not_exists.1 he))).eq_of_src _ _
+
+/-- The differential of the total complex on the summand of bidegree `(i₁, i₂)`, for bidegrees out
+of which both the horizontal and the vertical differential go. -/
+@[reassoc]
+lemma ιTotal_total_d_of_rel {I₁ I₂ I₁₂ : Type*} {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂}
+    (K : HomologicalComplex₂ C c₁ c₂) (c₁₂ : ComplexShape I₁₂) [TotalComplexShape c₁ c₂ c₁₂]
+    [DecidableEq I₁₂] [K.HasTotal c₁₂] {i₁ i₁' : I₁} (h₁ : c₁.Rel i₁ i₁') {i₂ i₂' : I₂}
+    (h₂ : c₂.Rel i₂ i₂') {i₁₂ i₁₂' : I₁₂} (h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = i₁₂)
+    (h' : ComplexShape.π c₁ c₂ c₁₂ (i₁', i₂) = i₁₂') :
+    K.ιTotal c₁₂ i₁ i₂ i₁₂ h ≫ (K.total c₁₂).d i₁₂ i₁₂' =
+      ComplexShape.ε₁ c₁ c₂ c₁₂ (i₁, i₂) • ((K.d i₁ i₁').f i₂ ≫ K.ιTotal c₁₂ i₁' i₂ i₁₂' h') +
+        ComplexShape.ε₂ c₁ c₂ c₁₂ (i₁, i₂) • ((K.X i₁).d i₂ i₂' ≫
+          K.ιTotal c₁₂ i₁ i₂' i₁₂' ((c₁₂.π_eq_of_rel h₁ h₂).symm.trans h')) := by
+  rw [total_d, Preadditive.comp_add, ι_D₁, ι_D₂, d₁_eq K c₁₂ h₁ i₂ i₁₂' h',
+    d₂_eq K c₁₂ i₁ h₂ i₁₂' ((c₁₂.π_eq_of_rel h₁ h₂).symm.trans h')]
+
+/-- For a bicomplex of chain complexes indexed by `ℤ`, the differential of the total complex is
+`d₁ + (-1)^p d₂` on the summand of bidegree `(p, q)`. -/
+@[reassoc]
+lemma ιTotal_total_d_down (K : HomologicalComplex₂ C (ComplexShape.down ℤ) (ComplexShape.down ℤ))
+    [K.HasTotal (ComplexShape.down ℤ)] (p q n p' q' n' : ℤ) (h : p + q = n) (hp : p' + 1 = p)
+    (hq : q' + 1 = q) (hn : n' + 1 = n) :
+    K.ιTotal (ComplexShape.down ℤ) p q n h ≫ (K.total (ComplexShape.down ℤ)).d n n' =
+      (K.d p p').f q ≫ K.ιTotal (ComplexShape.down ℤ) p' q n' (by simp; omega) +
+        p.negOnePow • ((K.X p).d q q' ≫
+          K.ιTotal (ComplexShape.down ℤ) p q' n' (by simp; omega)) := by
+  rw [K.ιTotal_total_d_of_rel _ (ComplexShape.down_mk p p' hp) (ComplexShape.down_mk q q' hq) h
+    (by simp; omega)]
+  simp
+
 /-- A first-quadrant bicomplex has a total complex as soon as finite coproducts exist. -/
 instance hasTotal_down_nat [HasFiniteCoproducts C]
     (K : HomologicalComplex₂ C (ComplexShape.down ℕ) (ComplexShape.down ℕ)) :
@@ -136,6 +190,44 @@ instance hasTotal_down_nat [HasFiniteCoproducts C]
 
 variable (K : HomologicalComplex₂ C (ComplexShape.down ℕ) (ComplexShape.down ℕ))
   [K.HasTotal (ComplexShape.down ℕ)] {E : ChainComplex C ℕ} (ε : K.X 0 ⟶ E) (hε : K.d 1 0 ≫ ε = 0)
+
+/-- The inclusion of column `0` into the total complex. -/
+def columnZeroι : K.X 0 ⟶ K.total (ComplexShape.down ℕ) where
+  f n := K.ιTotal (ComplexShape.down ℕ) 0 n n (by simp)
+  comm' := by
+    rintro _ n rfl
+    rw [total_d, Preadditive.comp_add, ι_D₁, ι_D₂, d₁_eq_zero _ _ _ _ _ (by simp), zero_add,
+      d₂_eq K _ 0 (ComplexShape.down_mk _ _ rfl) n (by simp)]
+    simp
+
+/-- The inclusion of column `0` sends `(K.X 0).X n` into the total complex in degree `n`. -/
+@[simp]
+lemma columnZeroι_f (n : ℕ) :
+    (columnZeroι K).f n = K.ιTotal (ComplexShape.down ℕ) 0 n n (by simp) :=
+  (rfl)
+
+/-- The inclusion of column `0` in the total complex is natural. -/
+@[reassoc]
+lemma columnZeroι_naturality
+    {L : HomologicalComplex₂ C (ComplexShape.down ℕ) (ComplexShape.down ℕ)}
+    [L.HasTotal (ComplexShape.down ℕ)] (φ : K ⟶ L) :
+    φ.f 0 ≫ columnZeroι L = columnZeroι K ≫ total.map φ (ComplexShape.down ℕ) := by
+  ext n
+  simp
+
+/-- The differential of the total complex on the summand of bidegree `(p + 1, q + 1)`: the
+horizontal differential plus `(-1)ᵖ⁺¹` times the vertical one. -/
+@[reassoc]
+lemma ιTotal_total_d_succ_succ (p q n : ℕ) (h : p + q = n) :
+    K.ιTotal (ComplexShape.down ℕ) (p + 1) (q + 1) (n + 2) (by simp; omega) ≫
+        (K.total (ComplexShape.down ℕ)).d (n + 2) (n + 1) =
+      (K.d (p + 1) p).f (q + 1) ≫
+          K.ιTotal (ComplexShape.down ℕ) p (q + 1) (n + 1) (by simp; omega) +
+        (-1 : ℤ) ^ (p + 1) • (K.X (p + 1)).d (q + 1) q ≫
+          K.ιTotal (ComplexShape.down ℕ) (p + 1) q (n + 1) (by simp; omega) := by
+  rw [K.ιTotal_total_d_of_rel _ (ComplexShape.down_mk _ _ rfl) (ComplexShape.down_mk _ _ rfl) _
+    (by simp; omega)]
+  simp [Units.smul_def]
 
 /-- The components of `totalAugmentation`: `ε` on the column `0` and zero on the other columns. -/
 private def totalAugmentationAux (n p q : ℕ)
@@ -196,6 +288,12 @@ lemma ιTotal_totalAugmentation_f_succ (p q n : ℕ)
     K.ιTotal (ComplexShape.down ℕ) (p + 1) q n h ≫ (K.totalAugmentation ε hε).f n = 0 := by
   simp [totalAugmentation, totalAugmentationAux]
 
+/-- On column `0`, the augmentation of the total complex induced by `ε` is `ε`. -/
+@[reassoc (attr := simp)]
+lemma columnZeroι_totalAugmentation : columnZeroι K ≫ K.totalAugmentation ε hε = ε := by
+  ext n
+  simp
+
 /-- Composing the augmentation of the total complex with a chain map `g` gives the augmentation
 induced by `ε ≫ g`. -/
 lemma totalAugmentation_comp {E' : ChainComplex C ℕ} (g : E ⟶ E') :
@@ -227,19 +325,13 @@ column `p + 1` of `K` vanishes, the augmentation of the total complex by an isom
 `ε : K.X 0 ≅ E` is an isomorphism. -/
 lemma isIso_totalAugmentation_of_isZero (hK : ∀ p q, IsZero ((K.X (p + 1)).X q)) [IsIso ε] :
     IsIso (K.totalAugmentation ε hε) := by
-  -- The inverse in degree `n` is `ε⁻¹` followed by the inclusion of the summand `(K.X 0).X n`.
-  have (n : ℕ) : IsIso ((K.totalAugmentation ε hε).f n) := by
-    refine ⟨(inv ε).f n ≫ K.ιTotal (ComplexShape.down ℕ) 0 n n (by simp), ?_, ?_⟩
-    · refine total.hom_ext _ fun p q h ↦ ?_
-      rcases p with _ | p
-      · obtain rfl : q = n := by simpa using h
-        rw [ιTotal_totalAugmentation_f_zero_assoc, Category.comp_id,
-          ← HomologicalComplex.comp_f_assoc, IsIso.hom_inv_id, HomologicalComplex.id_f,
-          Category.id_comp]
-      · exact (hK p q).eq_of_src _ _
-    · rw [Category.assoc, ιTotal_totalAugmentation_f_zero, ← HomologicalComplex.comp_f,
-        IsIso.inv_hom_id, HomologicalComplex.id_f]
-  exact HomologicalComplex.Hom.isIso_of_components _
+  -- The inverse is `ε⁻¹` followed by the inclusion of the column `0`.
+  refine ⟨inv ε ≫ columnZeroι K, ?_, by simp⟩
+  ext n p q h
+  rcases p with _ | p
+  · obtain rfl : q = n := by simpa using h
+    simp
+  · exact (hK p q).eq_of_src _ _
 
 section Single
 
