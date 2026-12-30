@@ -213,6 +213,13 @@ theorem mem_tupleInvariantsAlong_iff {f : ⨂[O] _ : ι, C} :
   refine (AlgHom.mem_equalizer _ _ _).mpr ((h _ _ _).trans ?_)
   rw [← map_tupleEval, tupleEval_univTuple, AlgHom.id_apply]
 
+/-- If `H` is commutative, each function on `H^ι` is invariant under conjugation by `N`. -/
+@[simp]
+theorem _root_.BialgHom.tupleInvariantsAlong_eq_top [Coalgebra.IsCocomm O C] (r : C →ₐc[O] N)
+    (ι : Type w) [Fintype ι] [DecidableEq ι] : r.tupleInvariantsAlong ι = ⊤ :=
+  Algebra.eq_top_iff.mpr fun _ ↦ mem_tupleInvariantsAlong_iff.mpr fun _ _ _ g x ↦ by
+    simp only [mul_comm (BialgHom.mapDomain r g), mul_inv_cancel_right]
+
 /-- A function that is invariant under conjugation by `N` is invariant under conjugation by each
 group `N'` that maps to `N`. -/
 theorem _root_.BialgHom.tupleInvariantsAlong_le_comp {N' : Type*} [CommSemiring N'] [Bialgebra O N']

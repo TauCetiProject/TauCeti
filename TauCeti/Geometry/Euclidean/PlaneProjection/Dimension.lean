@@ -6,20 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Euclidean.PlaneProjection.Basic
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Geometry.Euclidean.PlaneProjection.Capacity
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Arctan
 import TauCeti.MeasureTheory.Measure.Hausdorff.Capacity
 
 /-!
 # Marstrand's projection theorem
 
-A compact set `K` in the Euclidean plane projects, in almost every direction `θ`, onto a set
-`planeLineProj θ '' K ⊆ ℝ` of Hausdorff dimension `min (dimH K) 1`
+A σ-compact set `K` in the Euclidean plane, for instance a closed one, projects, in almost every
+direction `θ`, onto a set `planeLineProj θ '' K ⊆ ℝ` of Hausdorff dimension `min (dimH K) 1`
 (`TauCeti.ae_dimH_image_planeLineProj_eq`).
 
 The upper bound holds in every direction, a projection being `1`-Lipschitz with values in a line
 (`TauCeti.dimH_image_planeLineProj_le`). For the lower bound, every rational `q` with
 `q < min (dimH K) 1` is an exponent of nonzero capacity of `K`
-(`TauCeti.capacity_ne_zero_of_lt_dimH`). Since `q < 1`, Kaufman's theorem
+(`IsSigmaCompact.capacity_ne_zero_of_lt_dimH`). Since `q < 1`, Kaufman's theorem
 `TauCeti.ae_capacity_image_planeLineProj_ne_zero` gives nonzero `q`-capacity of the projections in
 almost every direction, hence dimension at least `q` (`TauCeti.le_dimH_of_capacity_ne_zero`). The
 countably many exceptional sets of directions are null together.
@@ -29,7 +31,10 @@ is a point.
 
 ## Main results
 
-* `TauCeti.ae_dimH_image_planeLineProj_eq`: Marstrand's projection theorem for compact sets.
+* `TauCeti.ae_dimH_image_planeLineProj_eq`: Marstrand's projection theorem for σ-compact sets.
+* `TauCeti.ae_dimH_image_mul_add_eq`: the same for the projections `q ↦ q 0 * x + q 1`, almost
+  every `x : ℝ`. This is the form used in point–line duality, where `q` stands for the line
+  `y = q 0 * x + q 1`.
 
 ## References
 
@@ -43,14 +48,14 @@ is a point.
 public section
 
 open MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal Real
 
 namespace TauCeti
 
-/-- **Marstrand's projection theorem.** A compact set `K` in the plane projects, in almost every
-direction `θ`, onto a set of Hausdorff dimension `min (dimH K) 1`. -/
-theorem ae_dimH_image_planeLineProj_eq {K : Set (EuclideanSpace ℝ (Fin 2))} (hK : IsCompact K) :
-    ∀ᵐ θ, dimH (planeLineProj θ '' K) = min (dimH K) 1 := by
+/-- **Marstrand's projection theorem.** A σ-compact set `K` in the plane, for instance a closed one,
+projects, in almost every direction `θ`, onto a set of Hausdorff dimension `min (dimH K) 1`. -/
+theorem ae_dimH_image_planeLineProj_eq {K : Set (EuclideanSpace ℝ (Fin 2))}
+    (hK : IsSigmaCompact K) : ∀ᵐ θ, dimH (planeLineProj θ '' K) = min (dimH K) 1 := by
   -- for each rational `q` below `min (dimH K) 1`, almost every projection has dimension `≥ q`
   have h : ∀ᵐ θ, ∀ q : ℚ, ENNReal.ofReal q < min (dimH K) 1 →
       ENNReal.ofReal q ≤ dimH (planeLineProj θ '' K) := by
@@ -58,12 +63,37 @@ theorem ae_dimH_image_planeLineProj_eq {K : Set (EuclideanSpace ℝ (Fin 2))} (h
     by_cases hq : ENNReal.ofReal q < min (dimH K) 1
     · have hq1 : (q : ℝ) < 1 := ENNReal.ofReal_lt_one.1 (hq.trans_le (min_le_right _ _))
       filter_upwards [ae_capacity_image_planeLineProj_ne_zero hq1
-        (capacity_ne_zero_of_lt_dimH hK (hq.trans_le (min_le_left _ _)))] with θ hθ
+        (hK.capacity_ne_zero_of_lt_dimH (hq.trans_le (min_le_left _ _)))] with θ hθ
       exact fun _ => le_dimH_of_capacity_ne_zero hθ
     · exact Filter.Eventually.of_forall fun _ h => absurd h hq
   filter_upwards [h] with θ hθ
   refine le_antisymm (dimH_image_planeLineProj_le θ K) (le_of_forall_lt fun c hc => ?_)
   obtain ⟨q, -, hcq, hqK⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hc
   exact hcq.trans_le (hθ q hqK)
+
+/-- **Marstrand's projection theorem**, with the directions parametrized by a slope: a σ-compact set
+`K` in the plane has, for almost every real `x`, an image of Hausdorff dimension `min (dimH K) 1`
+under `q ↦ q 0 * x + q 1`. If `q` stands for the line `y = q 0 * x + q 1`, the image consists of
+the heights at which the lines in `K` cross the vertical line of abscissa `x`. -/
+theorem ae_dimH_image_mul_add_eq {K : Set (EuclideanSpace ℝ (Fin 2))} (hK : IsSigmaCompact K) :
+    ∀ᵐ x : ℝ, dimH ((fun q : EuclideanSpace ℝ (Fin 2) => q 0 * x + q 1) '' K) =
+      min (dimH K) 1 := by
+  -- the map is a nonzero multiple of the projection in the direction `π / 2 - arctan x`
+  have hθ : ∀ᵐ θ, dimH (planeLineProj (π / 2 - θ) '' K) = min (dimH K) 1 :=
+    (Measure.measurePreserving_sub_left volume (π / 2)).quasiMeasurePreserving.ae
+      (ae_dimH_image_planeLineProj_eq hK)
+  filter_upwards [Real.quasiMeasurePreserving_arctan.ae hθ] with x hx
+  have hc : Real.cos (Real.arctan x) ≠ 0 := (Real.cos_arctan_pos x).ne'
+  have hsin : Real.sin (Real.arctan x) = x * Real.cos (Real.arctan x) := by
+    rw [← Real.tan_mul_cos hc, Real.tan_arctan]
+  let e : ℝ ≃L[ℝ] ℝ := ContinuousLinearEquiv.unitsEquivAut ℝ (Units.mk0 _ hc)
+  have h : planeLineProj (π / 2 - Real.arctan x) '' K =
+      e '' ((fun q : EuclideanSpace ℝ (Fin 2) => q 0 * x + q 1) '' K) := by
+    rw [image_image]
+    refine image_congr fun q _ => ?_
+    simp only [e, planeLineProj_apply, Real.cos_pi_div_two_sub, Real.sin_pi_div_two_sub, hsin,
+      ContinuousLinearEquiv.unitsEquivAut_apply, Units.val_mk0]
+    ring
+  rw [← hx, h, e.dimH_image]
 
 end TauCeti

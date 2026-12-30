@@ -38,7 +38,8 @@ representatives in `R` and `D` as divisibility conditions
 
 A map into a finite product is flat iff each of its components is (`TauCeti.flat_pi_iff`,
 with `RingHom.Flat.of_pi` for any index type); the underlying identification with flatness of
-the product module is `TauCeti.flat_pi_iff_module`.
+the product module is `TauCeti.flat_pi_iff_module`. The projections of a product of two rings are
+flat (`RingHom.Flat.fst`, `RingHom.Flat.snd`).
 
 A flat module over `A` on which `S` acts through a flat ring map `S →+* A` is flat over `S`
 (`Module.Flat.of_flat_of_smul_eq`), again without an `Algebra S A` instance.
@@ -167,14 +168,24 @@ namespace RingHom
 /-- Each component of a flat map into a product is flat. No finiteness of `ι` is needed. -/
 theorem Flat.of_pi {ι : Type*} {A : Type*} {B : ι → Type*} [CommRing A] [∀ i, CommRing (B i)]
     {f : ∀ i, A →+* B i} (h : (RingHom.pi f).Flat) (i : ι) : (f i).Flat := by
-  classical
   let _ (i : ι) : Algebra A (B i) := (f i).toAlgebra
   have := (TauCeti.flat_pi_iff_module f).mp h
   rw [← RingHom.algebraMap_toAlgebra (f i), RingHom.flat_algebraMap_iff]
-  -- The factor `B i` is a retract of the product.
-  refine .of_retract (LinearMap.single A B i) (LinearMap.proj i) ?_
-  ext
-  simp
+  exact Module.Flat.of_pi i
+
+/-- The first projection of a product of two commutative rings is flat. -/
+theorem Flat.fst (A B : Type*) [CommRing A] [CommRing B] : (RingHom.fst A B).Flat := by
+  -- The projection is the localization of `A × B` at the idempotent `(1, 0)`.
+  let _ : Algebra (A × B) A := (RingHom.fst A B).toAlgebra
+  have : IsLocalization.Away ((1, 0) : A × B) A := IsLocalization.away_fst
+  exact IsLocalization.flat A (Submonoid.powers ((1, 0) : A × B))
+
+/-- The second projection of a product of two commutative rings is flat. -/
+theorem Flat.snd (A B : Type*) [CommRing A] [CommRing B] : (RingHom.snd A B).Flat := by
+  -- The projection is the localization of `A × B` at the idempotent `(0, 1)`.
+  let _ : Algebra (A × B) B := (RingHom.snd A B).toAlgebra
+  have : IsLocalization.Away ((0, 1) : A × B) B := IsLocalization.away_snd
+  exact IsLocalization.flat B (Submonoid.powers ((0, 1) : A × B))
 
 end RingHom
 

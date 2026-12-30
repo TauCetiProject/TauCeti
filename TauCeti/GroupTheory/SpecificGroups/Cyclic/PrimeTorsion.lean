@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.Data.Nat.Factorization.Induction
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
 # Cyclicity from the elements of prime order
@@ -31,6 +32,10 @@ subgroups are cyclic: such a group is cyclic or generalized quaternion.
 Commutativity is needed: the quaternion group of order eight has a unique involution and is not
 cyclic. So is the restriction to `2`-groups in the last two statements: the group `C₃ × C₃` has
 no involution and is not cyclic.
+
+Conversely a cyclic group has at most one involution, so the product of two of its elements of
+square one is trivial exactly when both or neither are trivial
+(`IsCyclic.mul_eq_one_iff_of_sq_eq_one`).
 
 ## References
 
@@ -91,6 +96,36 @@ theorem isCyclic_of_card_ker_powMonoidHom_le [Finite α]
     (key n hn)
 
 end TauCeti
+
+namespace IsCyclic
+
+/-- A cyclic group has at most one element of order two, so the product of two elements of square
+one is trivial exactly when both or neither are trivial. -/
+theorem mul_eq_one_iff_of_sq_eq_one {G : Type*} [Group G] [IsCyclic G] {g h : G}
+    (hg : g ^ 2 = 1) (hh : h ^ 2 = 1) : g * h = 1 ↔ (g = 1 ↔ h = 1) := by
+  classical
+  rcases finite_or_infinite G with _ | _
+  swap
+  · -- An infinite cyclic group is torsion-free.
+    simp [(pow_eq_one_iff_left two_ne_zero).mp hg, (pow_eq_one_iff_left two_ne_zero).mp hh]
+  have := Fintype.ofFinite G
+  refine ⟨fun hgh ↦ by rw [eq_inv_of_mul_eq_one_left hgh, inv_eq_one], fun hiff ↦ ?_⟩
+  by_cases hg1 : g = 1
+  · rw [hg1, hiff.mp hg1, one_mul]
+  have hh1 := hiff.not.mp hg1
+  suffices g = h by rw [this, ← sq, hh]
+  by_contra hne
+  have hcard := IsCyclic.card_pow_eq_one_le (α := G) two_pos
+  have hsub : ({1, g, h} : Finset G) ⊆ Finset.univ.filter fun a ↦ a ^ 2 = 1 := by
+    intro a ha
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ha
+    rcases ha with rfl | rfl | rfl <;> simp [hg, hh]
+  have h3 : ({1, g, h} : Finset G).card = 3 := Finset.card_eq_three.mpr
+    ⟨1, g, h, Ne.symm hg1, Ne.symm hh1, hne, rfl⟩
+  have := Finset.card_le_card hsub
+  omega
+
+end IsCyclic
 
 namespace IsPGroup
 

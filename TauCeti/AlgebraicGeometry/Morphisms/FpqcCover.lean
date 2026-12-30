@@ -7,9 +7,11 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Cover.Sigma
 import TauCeti.AlgebraicGeometry.Scheme.Basic
-import TauCeti.CategoryTheory.Sites.Precoverage
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
 import TauCeti.CategoryTheory.Sites.Subcanonical
 
@@ -39,6 +41,11 @@ families of flat quasi-compact morphisms are examples.
   morphisms which by themselves are coverings for Mathlib's fpqc precoverage.
 * `TauCeti.AlgebraicGeometry.isFpqcCover_iff_flat_and_generate_singleton_mem_fpqcTopology`: fpqc
   covers are the flat morphisms which generate a covering sieve of the fpqc topology.
+* `TauCeti.AlgebraicGeometry.IsFpqcCover.sigmaDesc_of_mem_fpqcTopology`: the coproduct map of a
+  small flat family generating an fpqc covering sieve is an fpqc cover.
+* `CategoryTheory.MorphismProperty.iff_of_isPullback_of_mem_fpqcTopology`: a property
+  Zariski local on the target, stable under base change and satisfying fpqc descent can be checked
+  on the members of any family generating a covering sieve for the fpqc topology.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_isFpqcCover_sigmaDesc_of_mem_fpqcTopology`: an fpqc
   covering sieve of `X` contains a small family `Yᵢ ⟶ X` such that `∐ Yᵢ ⟶ X` is an fpqc cover.
 * `AlgebraicGeometry.Scheme.Hom.generate_singleton_mem_fpqcTopology_iff`: a morphism generates an
@@ -71,7 +78,7 @@ public section
 
 open CategoryTheory Limits MorphismProperty TopologicalSpace AlgebraicGeometry
 
-universe u
+universe v u
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -168,23 +175,25 @@ theorem
   obtain ⟨k, z, rfl⟩ := 𝒰.exists_eq y
   exact ⟨l k z, by rw [← Scheme.Hom.comp_apply, hl]⟩
 
+/-- If a small family of flat morphisms `fᵢ : Yᵢ ⟶ X` generates an fpqc covering sieve, then
+`∐ Yᵢ ⟶ X` is an fpqc cover. -/
+theorem sigmaDesc_of_mem_fpqcTopology {ι : Type v} [Small.{u} ι] {Y : ι → Scheme.{u}}
+    {f : ∀ i, Y i ⟶ X} [∀ i, Flat (f i)] (hf : Sieve.ofArrows Y f ∈ Scheme.fpqcTopology X) :
+    IsFpqcCover (Sigma.desc f) := by
+  refine (isFpqcCover_iff_flat_and_generate_singleton_mem_fpqcTopology _).2 ⟨inferInstance, ?_⟩
+  rw [Sieve.generateSingleton_eq]
+  exact GrothendieckTopology.superset_covering _
+    (Sieve.ofArrows_le_iff.2 fun i ↦ ⟨Sigma.ι Y i, Sigma.ι_comp_desc _ _⟩) hf
+
 /-- Every covering sieve of the fpqc topology on `X` contains a family of morphisms `fᵢ : Yᵢ ⟶ X`,
 indexed by a type in the universe of `X`, such that the morphism `∐ Yᵢ ⟶ X` is an fpqc cover. -/
 theorem _root_.TauCeti.AlgebraicGeometry.Scheme.exists_isFpqcCover_sigmaDesc_of_mem_fpqcTopology
     {R : Sieve X} (hR : R ∈ Scheme.fpqcTopology X) :
     ∃ (ι : Type u) (Y : ι → Scheme.{u}) (f : ∀ i, Y i ⟶ X),
       (∀ i, R (f i)) ∧ IsFpqcCover (Sigma.desc f) := by
-  rw [Scheme.fpqcTopology_eq_propQCTopology] at hR
-  -- Instance search finds the smallness of the precoverage once the type of `@Flat` is written out.
-  obtain ⟨ι, Y, f, hf, hle, _⟩ :=
-    Precoverage.exists_ofArrows_le_of_mem_toGrothendieck_of_le.{u}
-      (Scheme.propQCPrecoverage (show MorphismProperty Scheme.{u} from @Flat)) @Flat
-      (Scheme.propQCPrecoverage_le_precoverage.trans inf_le_right) hR
-  refine ⟨ι, Y, f, fun i ↦ hle _ (Sieve.ofArrows_mk _ _ i),
-    (isFpqcCover_iff_flat_and_generate_singleton_mem_fpqcTopology _).2 ⟨inferInstance, ?_⟩⟩
-  rw [Scheme.fpqcTopology_eq_propQCTopology, Sieve.generateSingleton_eq]
-  exact GrothendieckTopology.superset_covering _
-    (Sieve.ofArrows_le_iff.2 fun i ↦ ⟨Sigma.ι Y i, Sigma.ι_comp_desc _ _⟩) hf
+  obtain ⟨ι, Y, f, hf, hmem, hcover⟩ := Scheme.exists_flat_ofArrows_mem_fpqcPrecoverage hR
+  exact ⟨ι, Y, f, hmem, sigmaDesc_of_mem_fpqcTopology
+    (Precoverage.generate_mem_toGrothendieck hcover)⟩
 
 /-- A morphism `f` generates a covering sieve of the fpqc topology if and only if some fpqc cover
 factors through `f`. The morphism `f` need not be flat. -/
@@ -252,12 +261,9 @@ theorem isQuotientMap (f : X ⟶ Y) [IsFpqcCover f] : Topology.IsQuotientMap f :
   refine ⟨.of_isOpen_preimage_iff_isOpen fun s ↦
     ⟨fun hs ↦ ?_, fun hs ↦ hs.preimage f.continuous⟩, f.surjective⟩
   -- Over an affine open of `Y`, compose with a surjective, flat, quasi-compact restriction.
-  rw [Y.affineCover.isOpenCover_opensRange.isOpen_iff_inter]
-  intro i
+  refine Y.affineCover.isOpen_iff.2 fun i ↦ ?_
   let g := pullback.fst (Y.affineCover.f i) f
   obtain ⟨V, _, _, _⟩ := exists_opens_quasiCompact g
-  rw [Scheme.Hom.coe_opensRange, ← Set.image_preimage_eq_inter_range]
-  refine (Y.affineCover.f i).isOpenEmbedding.isOpenMap _ ?_
   -- The preimage of `s` in `V` through `g` is its preimage through `f`, by `pullback.condition`.
   have hV : (V.ι ≫ g) ⁻¹' (Y.affineCover.f i ⁻¹' s) = (V.ι ≫ pullback.snd _ f) ⁻¹' (f ⁻¹' s) :=
     Scheme.Hom.preimage_preimage_eq_of_comp_eq (by simp [g, pullback.condition]) s
@@ -277,3 +283,27 @@ instance descendsAlong (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget
 end IsFpqcCover
 
 end TauCeti.AlgebraicGeometry
+
+namespace CategoryTheory.MorphismProperty
+
+open TauCeti.AlgebraicGeometry
+
+/-- **Descent along fpqc covering families.** Let `P` be a property of morphisms of schemes that is
+stable under base change, Zariski local on the target and descends along fpqc covers. If the
+morphisms `hᵢ : Yᵢ ⟶ S` generate an fpqc covering sieve, the base changes of `f : X ⟶ S` along all
+`hᵢ` have `P` if and only if `f` has `P`. The `hᵢ` need not be flat. -/
+theorem iff_of_isPullback_of_mem_fpqcTopology {P : MorphismProperty Scheme.{u}}
+    [P.IsStableUnderBaseChange] [IsZariskiLocalAtTarget P]
+    [P.DescendsAlong @IsFpqcCover]
+    {ι : Type v} {X S : Scheme.{u}} {X' Y : ι → Scheme.{u}} {g' : ∀ i, X' i ⟶ X}
+    {f' : ∀ i, X' i ⟶ Y i} {f : X ⟶ S} {h : ∀ i, Y i ⟶ S}
+    (hh : Sieve.ofArrows Y h ∈ Scheme.fpqcTopology S) (H : ∀ i, IsPullback (g' i) (f' i) f (h i)) :
+    (∀ i, P (f' i)) ↔ P f := by
+  refine ⟨fun hP ↦ ?_, fun hf i ↦ P.of_isPullback (H i) hf⟩
+  obtain ⟨κ, Z, q, i, l, hq, hcover, _, H'⟩ :=
+    Scheme.exists_flat_isPullback_of_mem_fpqcTopology hh H
+  exact of_isPullback_of_sigmaDesc (Q := @IsFpqcCover)
+    (IsFpqcCover.sigmaDesc_of_mem_fpqcTopology (Precoverage.generate_mem_toGrothendieck hcover))
+    H' fun k ↦ P.pullback_snd _ _ (hP (i k))
+
+end CategoryTheory.MorphismProperty

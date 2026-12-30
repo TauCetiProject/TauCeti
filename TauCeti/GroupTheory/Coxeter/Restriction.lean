@@ -50,6 +50,9 @@ even when `B` is infinite. They form the finset `CoxeterSystem.leftDescents`.
 * `CoxeterSystem.parabolic_inf_parabolic`: the intersection of two standard parabolic subgroups is
   the one of the intersection of the sets of indices.
 * `CoxeterSystem.isReduced_of_nodup`: a word without repeated letters is reduced.
+* `CoxeterSystem.map_parabolic_parabolicHom`, `CoxeterSystem.parabolicHom_mem_parabolic_image_iff`:
+  `CoxeterSystem.parabolicHom` carries the standard parabolic subgroup of `J` onto that of `f '' J`,
+  and only the elements of the former are sent into the latter.
 * `CoxeterSystem.range_parabolicHom`: the image of `CoxeterSystem.parabolicHom` is the standard
   parabolic subgroup of `Set.range f`.
 * `CoxeterSystem.length_parabolicHom`: **it preserves lengths.**
@@ -167,21 +170,22 @@ variable (cs : CoxeterSystem M W) (cs' : CoxeterSystem M' W') {f : B → B'}
 
 variable {cs'} (hf : ∀ i j, M i j = M' (f i) (f j))
 
+/-- **The homomorphism `CoxeterSystem.parabolicHom` carries the standard parabolic subgroup of `J`
+onto the standard parabolic subgroup of `f '' J`.** -/
+theorem map_parabolic_parabolicHom (J : Set B) :
+    (cs.parabolic J).map (cs.parabolicHom cs' hf) = cs'.parabolic (f '' J) := by
+  refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr (cs.parabolic_le_iff.mpr fun i hi ↦ ?_))
+    (cs'.parabolic_le_iff.mpr ?_)
+  · rw [Subgroup.mem_comap, parabolicHom_simple]
+    exact cs'.simple_mem_parabolic (Set.mem_image_of_mem f hi)
+  · rintro _ ⟨i, hi, rfl⟩
+    exact ⟨cs.simple i, cs.simple_mem_parabolic hi, cs.parabolicHom_simple hf i⟩
+
 /-- The image of `CoxeterSystem.parabolicHom` is the standard parabolic subgroup of
 `Set.range f`. -/
 theorem range_parabolicHom :
     (cs.parabolicHom cs' hf).range = cs'.parabolic (Set.range f) := by
-  ext w
-  refine ⟨?_, fun hw ↦ ?_⟩
-  · rintro ⟨v, rfl⟩
-    obtain ⟨ω, rfl⟩ := cs.wordProd_surjective v
-    rw [parabolicHom_wordProd]
-    exact cs'.wordProd_mem_parabolic fun i hi ↦ by
-      obtain ⟨j, -, rfl⟩ := List.mem_map.mp hi
-      exact Set.mem_range_self j
-  · obtain ⟨ω, hω, rfl⟩ := cs'.exists_wordProd_eq_of_mem_parabolic hw
-    obtain ⟨τ, rfl⟩ : ω ∈ Set.range (List.map f) := by rwa [Set.range_list_map]
-    exact ⟨cs.wordProd τ, parabolicHom_wordProd cs hf τ⟩
+  rw [MonoidHom.range_eq_map, ← cs.parabolic_univ, map_parabolic_parabolicHom, Set.image_univ]
 
 /-- The length in `W'` of the image of `w` is the least length of a word in `B` spelling it: a
 reduced word for it in `W'` has all of its letters in `Set.range f`. -/
@@ -251,6 +255,14 @@ theorem parabolicHom_injective : Function.Injective (cs.parabolicHom cs' hf) :=
   injective_of_exchange (cs := cs) _ cs'.length
     (fun i j ↦ by rw [parabolicHom_simple, parabolicHom_simple, orderOf_simple_mul_simple, hf])
     (isLeast_length_parabolicHom cs hf) (exchange_parabolicHom cs hf)
+
+/-- The image of `w` under `CoxeterSystem.parabolicHom` lies in the standard parabolic subgroup of
+`f '' J` exactly when `w` lies in that of `J`. -/
+@[simp]
+theorem parabolicHom_mem_parabolic_image_iff {J : Set B} {w : W} :
+    cs.parabolicHom cs' hf w ∈ cs'.parabolic (f '' J) ↔ w ∈ cs.parabolic J := by
+  rw [← map_parabolic_parabolicHom cs hf]
+  exact Subgroup.mem_map_iff_mem (parabolicHom_injective cs hf)
 
 include cs hf in
 /-- **The standard parabolic subgroup of `Set.range f` has the order of `W`**: it is the injective

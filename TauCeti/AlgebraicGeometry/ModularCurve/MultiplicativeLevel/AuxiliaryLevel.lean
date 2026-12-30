@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Restrict
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.ArithmeticForm.Basic
 import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Universal.Marking
+import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
-# Descent of weak arithmetic modular forms from an auxiliary level
+# Descent of arithmetic modular forms from an auxiliary level
 
 Let `f` be a weak arithmetic modular form of weight `k` on `Γ₁(N)` over a ring `K`. For `M ≥ 1` it
 gives a form of level `N * M`, whose value at a curve marked by `μ_{NM}` is the value of `f` at the
@@ -31,7 +32,13 @@ element is the value at `(E, α)` of the descended form.
 
 Over an algebraically closed field `K` in which `N` is invertible too, the descent condition need
 only be checked for marked curves over `K` itself
-(`IsWeakArithmeticForm.apply_eq_of_forall_apply_eq`).
+(`IsWeakArithmeticForm.apply_eq_of_forall_apply_eq`). For the same reason a form over a field is
+determined by its values over an algebraically closed extension: marked curves come from reduced
+finitely generated algebras, whose elements are determined by their values at points.
+
+Over a field, a form of level `N` satisfies the conditions at the cusps exactly when the form of
+level `N * M` which it gives does. So arithmetic modular forms and cusp forms descend by the same
+criterion.
 
 ## Main results
 
@@ -41,6 +48,12 @@ only be checked for marked curves over `K` itself
 * `TauCeti.weakArithmeticFormsRestrict_injective` and
   `TauCeti.mem_range_weakArithmeticFormsRestrict_iff`: the forms of level `N` are the forms of level
   `N * M` which satisfy the descent condition.
+* `TauCeti.mem_range_arithmeticFormsRestrict_iff` and
+  `TauCeti.mem_range_arithmeticCuspFormsRestrict_iff`: the same for arithmetic modular forms and
+  for arithmetic cusp forms over a field.
+* `TauCeti.IsWeakArithmeticForm.eq_of_forall_apply_eq`,
+  `TauCeti.IsWeakArithmeticForm.eq_of_forall_ofPoint_eq`: a form over a field `K` in which `N` is
+  nonzero is determined by its values over one algebraically closed field `L ⊇ K`.
 * `TauCeti.IsWeakArithmeticForm.apply_eq_of_forall_apply_eq`: over an algebraically closed field in
   which `N` and `M` are nonzero the descent condition may be checked at points.
 
@@ -53,8 +66,9 @@ only be checked for marked curves over `K` itself
 
 public section
 
-open WeierstrassCurve TauCeti.WeierstrassCurve TauCeti.MuMarkedWeierstrassCurve
-open scoped TensorProduct
+open CategoryTheory AlgebraicGeometry WeierstrassCurve TauCeti.WeierstrassCurve
+open TauCeti.GroupScheme TauCeti.MuMarkedWeierstrassCurve
+open scoped MonoidalCategory TensorProduct
 
 universe u
 
@@ -196,7 +210,78 @@ theorem mem_range_weakArithmeticFormsRestrict_iff (h : N.Coprime M) (hM : IsUnit
     rw [coe_weakArithmeticFormsRestrict]
     exact funext₂ hfg
 
-/-! ### Checking the descent condition at points -/
+/-! ### Descent of the conditions at the cusps -/
+
+section Cusps
+
+variable {K : Type u} [Field K] [NeZero (N : K)] [NeZero ((N * M : ℕ) : K)]
+
+/-- Restriction of arithmetic modular forms from level `N` to level `N * M` is injective, for `M`
+prime to `N`. -/
+theorem arithmeticFormsRestrict_injective (h : N.Coprime M) (k : ℤ) :
+    Function.Injective (arithmeticFormsRestrict K (dvd_mul_right N M) k) := fun f f' hff' ↦
+  Subtype.ext <|
+    (mem_arithmeticForms.mp f.property).toIsWeakArithmeticForm.eq_of_apply_restrict_eq h
+      ((NeZero.ne ((N * M : ℕ) : K)).isUnit.natCast_of_dvd (Nat.dvd_mul_left M N))
+      (mem_arithmeticForms.mp f'.property).toIsWeakArithmeticForm fun A Y ↦ by
+      simpa only [coe_arithmeticFormsRestrict] using congrArg (fun F ↦ F.val A Y) hff'
+
+/-- Restriction of arithmetic cusp forms from level `N` to level `N * M` is injective, for `M` prime
+to `N`. -/
+theorem arithmeticCuspFormsRestrict_injective (h : N.Coprime M) (k : ℤ) :
+    Function.Injective (arithmeticCuspFormsRestrict K (dvd_mul_right N M) k) := fun f f' hff' ↦
+  Subtype.ext <|
+    (mem_arithmeticCuspForms.mp f.property).toIsWeakArithmeticForm.eq_of_apply_restrict_eq h
+      ((NeZero.ne ((N * M : ℕ) : K)).isUnit.natCast_of_dvd (Nat.dvd_mul_left M N))
+      (mem_arithmeticCuspForms.mp f'.property).toIsWeakArithmeticForm fun A Y ↦ by
+      simpa only [coe_arithmeticCuspFormsRestrict] using congrArg (fun F ↦ F.val A Y) hff'
+
+/-- **The arithmetic modular forms of level `N` inside those of level `N * M`**, for `M` prime to
+`N`: an arithmetic modular form of level `N * M` is the restriction of one of level `N` exactly when
+its value at a marked curve depends only on the restriction of the marking to `μ_N`. There is no
+further condition at the cusps. -/
+theorem mem_range_arithmeticFormsRestrict_iff (h : N.Coprime M)
+    {g : arithmeticForms K (N * M) k} :
+    g ∈ LinearMap.range (arithmeticFormsRestrict K (dvd_mul_right N M) k) ↔
+      ∀ (A : CommAlgCat.{u} K) (Y Y' : MuMarkedWeierstrassCurve A (N * M)),
+        Y.restrict (dvd_mul_right N M) = Y'.restrict (dvd_mul_right N M) →
+          g.val A Y = g.val A Y' := by
+  constructor
+  · rintro ⟨f, rfl⟩ A Y Y' hY
+    simp only [coe_arithmeticFormsRestrict, hY]
+  · intro hinv
+    have hg := mem_arithmeticForms.mp g.property
+    obtain ⟨f, hf, hfg⟩ := hg.toIsWeakArithmeticForm.exists_apply_restrict_eq h
+      ((NeZero.ne ((N * M : ℕ) : K)).isUnit.natCast_of_dvd (Nat.dvd_mul_left M N)) hinv
+    have hfg := funext₂ hfg
+    exact ⟨⟨f, mem_arithmeticForms.mpr <|
+      (hf.isArithmeticForm_comp_restrict_iff (dvd_mul_right N M)).mp (hfg ▸ hg)⟩,
+      Subtype.ext ((coe_arithmeticFormsRestrict _ _).trans hfg)⟩
+
+/-- **The arithmetic cusp forms of level `N` inside those of level `N * M`**, for `M` prime to `N`:
+an arithmetic cusp form of level `N * M` is the restriction of one of level `N` exactly when its
+value at a marked curve depends only on the restriction of the marking to `μ_N`. -/
+theorem mem_range_arithmeticCuspFormsRestrict_iff (h : N.Coprime M)
+    {g : arithmeticCuspForms K (N * M) k} :
+    g ∈ LinearMap.range (arithmeticCuspFormsRestrict K (dvd_mul_right N M) k) ↔
+      ∀ (A : CommAlgCat.{u} K) (Y Y' : MuMarkedWeierstrassCurve A (N * M)),
+        Y.restrict (dvd_mul_right N M) = Y'.restrict (dvd_mul_right N M) →
+          g.val A Y = g.val A Y' := by
+  constructor
+  · rintro ⟨f, rfl⟩ A Y Y' hY
+    simp only [coe_arithmeticCuspFormsRestrict, hY]
+  · intro hinv
+    have hg := mem_arithmeticCuspForms.mp g.property
+    obtain ⟨f, hf, hfg⟩ := hg.toIsWeakArithmeticForm.exists_apply_restrict_eq h
+      ((NeZero.ne ((N * M : ℕ) : K)).isUnit.natCast_of_dvd (Nat.dvd_mul_left M N)) hinv
+    have hfg := funext₂ hfg
+    exact ⟨⟨f, mem_arithmeticCuspForms.mpr <|
+      (hf.isArithmeticCuspForm_comp_restrict_iff (dvd_mul_right N M)).mp (hfg ▸ hg)⟩,
+      Subtype.ext ((coe_arithmeticCuspFormsRestrict _ _).trans hfg)⟩
+
+end Cusps
+
+/-! ### Values at points -/
 
 section Points
 
@@ -254,6 +339,38 @@ theorem IsWeakArithmeticForm.apply_eq_of_forall_apply_eq [IsAlgClosed K] (h : N.
     · rw [restrict_map, hZM, hχ₂]
   rw [← hZ', hg.apply_map χ₂ Z, ← hZ, ← hg.apply_map χ₂, MuMarkedWeierstrassCurve.map_map,
     AlgHom.comp_toRingHom]
+
+/-- **Weak arithmetic modular forms are determined by their values at points.** Let `N` be nonzero
+in the field `K`, and `L ⊇ K` algebraically closed. Two forms over `K` which agree at the marked
+curves over `L` are equal. -/
+theorem IsWeakArithmeticForm.eq_of_forall_apply_eq {L : Type u} [Field L] [Algebra K L]
+    [IsAlgClosed L] (hN : (N : K) ≠ 0)
+    {f g : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A}
+    (hf : IsWeakArithmeticForm k f) (hg : IsWeakArithmeticForm k g)
+    (h : ∀ X : MuMarkedWeierstrassCurve L N, f (.of K L) X = g (.of K L) X) : f = g := by
+  funext A X
+  -- `X` comes from a marked curve over a reduced finitely generated `K`-algebra `R₁`
+  obtain ⟨R, _, _, _, _, V, _, φ, hφ, hφK⟩ := X.curve.exists_isReduced_map_eq (algebraMap K A)
+  obtain ⟨R₁, _, Z, _, _, -, huniv⟩ := exists_universal_marking_isReduced hN (.of K R) V
+  obtain ⟨χ, -, rfl⟩ := huniv A { φ with commutes' := RingHom.congr_fun hφK } X hφ.symm
+  rw [hf.apply_map, hg.apply_map]
+  refine congrArg χ (eq_of_forall_algHom_apply_eq (k := K) (K := L) fun ψ ↦ ?_)
+  rw [← hf.apply_map (B := .of K L) ψ, ← hg.apply_map (B := .of K L) ψ, h]
+
+/-- **Weak arithmetic modular forms are determined by their values at pointed curves.** Let `L ⊇ K`
+be algebraically closed, and fix a primitive section `ζ` of `μ_N` over `L`. Two forms over `K` are
+equal if they agree at the marked curves given by the elliptic curves over `L` with a point of exact
+order `N`. -/
+theorem IsWeakArithmeticForm.eq_of_forall_ofPoint_eq {L : Type u} [Field L] [Algebra K L]
+    [IsAlgClosed L] [DecidableEq L] {ζ : 𝟙_ (Over (Spec (.of L))) ⟶ (mu (Spec (.of L)) N).X}
+    (hζ : IsPrimitiveSection ζ)
+    {f g : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A}
+    (hf : IsWeakArithmeticForm k f) (hg : IsWeakArithmeticForm k g)
+    (h : ∀ X : PointedWeierstrassCurve.exactOrder L N,
+      f (.of K L) (ofPoint hζ X) = g (.of K L) (ofPoint hζ X)) : f = g := by
+  have hN : (N : K) ≠ 0 := fun h0 ↦
+    hζ.isUnit_natCast.ne_zero (by rw [← map_natCast (algebraMap K L), h0, map_zero])
+  exact hf.eq_of_forall_apply_eq hN hg ((ofPoint_bijective hζ).surjective.forall.mpr h)
 
 end Points
 

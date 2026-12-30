@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 
+import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Diagonal.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Four-term Stirling expansion of the real Gamma function
@@ -28,6 +30,9 @@ companion four-term expansion of `(a^{1/2 - a} e^a Γ(a))⁻¹` with remainder `
 * `TauCeti.isBigO_inv_mul_Gamma_sub_stirling`: four-term reciprocal Stirling expansion
   `(a^{1/2 - a} e^a Γ(a))⁻¹ = (√(2π))⁻¹ (1 - 1/(12 a) + 1/(288 a²) + 139/(51840 a³)) + O(a^{-4})`
   as `a → +∞`.
+* `TauCeti.isBigO_mul_Gamma_sub_sqrt_two_pi` and `TauCeti.isBigO_inv_mul_Gamma_sub_inv_sqrt_two_pi`:
+  the leading terms `a^{1/2 - a} e^a Γ(a) = √(2π) + O(a⁻¹)` and
+  `(a^{1/2 - a} e^a Γ(a))⁻¹ = (√(2π))⁻¹ + O(a⁻¹)`.
 
 ## References
 
@@ -161,6 +166,31 @@ theorem isBigO_inv_mul_Gamma_sub_stirling :
         (1 - 1 / (12 * a) + 1 / (288 * a ^ 2) + 139 / (51840 * a ^ 3)) * inv_mul_cancel₀ hS0 +
       (a ^ (1 / 2 - a) * Real.exp a * Real.Gamma a)⁻¹ * A a *
         (1 - 1 / (12 * a) + 1 / (288 * a ^ 2) + 139 / (51840 * a ^ 3)) * inv_mul_cancel₀ hpi0
+
+/-- Stirling's formula with its leading term: `a^{1/2 - a} e^a Γ(a) = √(2π) + O(a⁻¹)` as
+`a → +∞`. -/
+theorem isBigO_mul_Gamma_sub_sqrt_two_pi :
+    (fun a : ℝ => a ^ (1 / 2 - a) * Real.exp a * Real.Gamma a - Real.sqrt (2 * Real.pi))
+      =O[atTop] fun a : ℝ => a⁻¹ :=
+  ((isBigO_mul_Gamma_sub_stirling.trans ((isBigO_rpow_rpow_atTop_of_le (by norm_num)).congr_right
+    Real.rpow_neg_one)).add ((tendsto_inv_atTop_zero.isBigO_mul_add_mul_sq_add_mul_cube
+      (1 / 12) (1 / 288) (-139 / 51840)).const_mul_left (Real.sqrt (2 * Real.pi)))).congr_left
+    fun a => by
+    simp only [div_eq_mul_inv, mul_inv, inv_pow]
+    ring
+
+/-- The reciprocal of Stirling's formula with its leading term:
+`(a^{1/2 - a} e^a Γ(a))⁻¹ = (√(2π))⁻¹ + O(a⁻¹)` as `a → +∞`. -/
+theorem isBigO_inv_mul_Gamma_sub_inv_sqrt_two_pi :
+    (fun a : ℝ => (a ^ (1 / 2 - a) * Real.exp a * Real.Gamma a)⁻¹ - (Real.sqrt (2 * Real.pi))⁻¹)
+      =O[atTop] fun a : ℝ => a⁻¹ :=
+  ((isBigO_inv_mul_Gamma_sub_stirling.trans
+    ((isBigO_rpow_rpow_atTop_of_le (by norm_num)).congr_right Real.rpow_neg_one)).add
+    ((tendsto_inv_atTop_zero.isBigO_mul_add_mul_sq_add_mul_cube
+      (-1 / 12) (1 / 288) (139 / 51840)).const_mul_left (Real.sqrt (2 * Real.pi))⁻¹)).congr_left
+    fun a => by
+    simp only [div_eq_mul_inv, mul_inv, inv_pow]
+    ring
 
 end TauCeti
 
