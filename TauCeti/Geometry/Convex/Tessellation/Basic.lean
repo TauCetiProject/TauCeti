@@ -470,4 +470,51 @@ end Normed
 
 end IsTessellation
 
+section ZeroCell
+
+variable {E : Type*} [Zero E] [TopologicalSpace E]
+
+open Classical in
+/-- The **zero cell** of a set of cells `T`: a cell having the origin in its interior, and the
+singleton `{0}` if there is none. For a tessellation there is at most one such cell
+(`TauCeti.IsTessellation.zeroCell_eq`). -/
+def zeroCell (T : Set (NonemptyCompacts E)) : NonemptyCompacts E :=
+  if h : ∃ K ∈ T, (0 : E) ∈ interior (K : Set E) then h.choose else {0}
+
+open Classical in
+/-- The defining choice of the zero cell, including the fallback when no cell qualifies. -/
+theorem zeroCell_def (T : Set (NonemptyCompacts E)) :
+    zeroCell T = if h : ∃ K ∈ T, (0 : E) ∈ interior (K : Set E) then h.choose else {0} :=
+  (rfl)
+
+/-- If some cell of `T` has the origin in its interior, the zero cell is a cell of `T`. -/
+theorem zeroCell_mem {T : Set (NonemptyCompacts E)}
+    (h : ∃ K ∈ T, (0 : E) ∈ interior (K : Set E)) : zeroCell T ∈ T := by
+  rw [zeroCell_def, dite_eq_left h]
+  exact h.choose_spec.1
+
+/-- If some cell of `T` has the origin in its interior, the zero cell does. -/
+theorem zero_mem_interior_zeroCell {T : Set (NonemptyCompacts E)}
+    (h : ∃ K ∈ T, (0 : E) ∈ interior (K : Set E)) :
+    (0 : E) ∈ interior (zeroCell T : Set E) := by
+  rw [zeroCell_def, dite_eq_left h]
+  exact h.choose_spec.2
+
+/-- If no cell of `T` has the origin in its interior, the zero cell is `{0}` by convention. -/
+theorem zeroCell_eq_singleton {T : Set (NonemptyCompacts E)}
+    (h : ¬∃ K ∈ T, (0 : E) ∈ interior (K : Set E)) : zeroCell T = {0} := by
+  rw [zeroCell_def, dite_eq_right h]
+
+end ZeroCell
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] in
+/-- If a cell of a tessellation contains the origin in its interior, it equals the zero cell. -/
+theorem IsTessellation.zeroCell_eq {T : Set (NonemptyCompacts E)} (hT : IsTessellation T)
+    {K : NonemptyCompacts E} (hK : K ∈ T) (h0 : (0 : E) ∈ interior (K : Set E)) :
+    zeroCell T = K := by
+  have h : ∃ K ∈ T, (0 : E) ∈ interior (K : Set E) := ⟨K, hK, h0⟩
+  by_contra hne
+  exact disjoint_left.1 (hT.pairwise_disjoint_interior (zeroCell_mem h) hK hne)
+    (zero_mem_interior_zeroCell h) h0
+
 end TauCeti

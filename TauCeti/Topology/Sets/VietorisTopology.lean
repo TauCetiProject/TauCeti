@@ -46,3 +46,15 @@ theorem isClosed_setOf_smul_inter_nonempty [SMul M α] [ContinuousSMul M α] {F 
   exact (NonemptyCompacts.isClosed_inter_nonempty_of_isClosed hF).preimage hc
 
 end TauCeti
+
+open scoped Topology
+
+/-- A compact set has `x` in its interior exactly when it contains a member of the given
+neighbourhood basis at `x`. -/
+theorem TopologicalSpace.NonemptyCompacts.setOf_mem_interior_eq_biUnion
+    {X ι : Type*} [TopologicalSpace X] (x : X) {p : ι → Prop} {s : ι → Set X}
+    (h : (𝓝 x).HasBasis p s) :
+    {K : NonemptyCompacts X | x ∈ interior (K : Set X)} =
+      ⋃ i ∈ {i | p i}, {K : NonemptyCompacts X | s i ⊆ K} := by
+  ext K
+  simp only [mem_ofPred_eq, mem_iUnion, exists_prop, mem_interior_iff_mem_nhds, h.mem_iff]

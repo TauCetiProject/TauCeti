@@ -13,6 +13,7 @@ public import TauCeti.Probability.RandomTessellation.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.Probability.RandomMeasure.SFinite
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Typical faces of a stationary random tessellation
@@ -433,8 +434,8 @@ theorem IsStationaryTessellation.sigmaFinite_of_centredFaceMeasure_ne_top
   · -- Window independence compares the window `closedBall 0 n` with `U`.
     have h' := congr($(hs.measure_smul_centredFaceMeasure hX hc Measure.addHaar hUo.measurableSet
       hU hfin (measurableSet_closedBall (x := (0 : E)) (ε := (n : ℝ)))) univ)
-    rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
-      centredFaceMeasure_apply_eq_lintegral (hX.measurable_faceMeasure _) hc.measurable
+    simp only [smul_apply, smul_eq_mul] at h'
+    rw [centredFaceMeasure_apply_eq_lintegral (hX.measurable_faceMeasure _) hc.measurable
         measurableSet_closedBall .univ, preimage_univ, inter_univ, h,
       ENNReal.mul_top (Measure.measure_pos_of_nonempty_interior _ hU).ne'] at h'
     exact ENNReal.mul_ne_top measure_closedBall_lt_top.ne hfin h'.symm
@@ -456,7 +457,7 @@ theorem IsRandomTessellation.sFinite_intensity_faceMeasure [SFinite P]
   have hA (n : ℕ) : MeasurableSet
       {F : NonemptyCompacts E | ((F : Set E) ∩ Metric.closedBall 0 n).Nonempty} :=
     (NonemptyCompacts.isClosed_inter_nonempty_of_isClosed Metric.isClosed_closedBall).measurableSet
-  refine Measure.sFinite_intensity (hX.measurable_faceMeasure k).aemeasurable
+  refine (hX.measurable_faceMeasure k).aemeasurable.sFinite_intensity
     ⟨_, fun n ↦ ⟨hA n, ?_⟩, ?_⟩
   · filter_upwards [hX.ae_isTessellation] with ω hω
     rw [faceMeasure_apply k _ (hA n), Ne, ENat.toENNReal_eq_top, encard_eq_top_iff, not_infinite,
@@ -543,9 +544,17 @@ theorem isProbabilityMeasure_typicalFace (h0 : faceIntensity P X c k ≠ 0)
 `γ^(k)` times the law of the typical `k`-face. -/
 theorem faceIntensity_smul_typicalFace (hfin : faceIntensity P X c k ≠ ∞) :
     faceIntensity P X c k • typicalFace P X c k = centredFaceMeasure P X c k (unitCube d) := by
-  rcases eq_or_ne (faceIntensity P X c k) 0 with h0 | h0
-  · rw [h0, zero_smul, eq_comm, ← Measure.measure_univ_eq_zero, ← faceIntensity_def, h0]
-  · rw [typicalFace_def, smul_smul, ENNReal.mul_inv_cancel h0 hfin, one_smul]
+  rw [faceIntensity_def] at hfin
+  simpa only [typicalFace_def, faceIntensity_def, ProbabilityTheory.cond, Measure.restrict_univ]
+    using ProbabilityTheory.measure_smul_cond hfin
+
+/-- A stationary random tessellation of `ℝ^d` with finite cell intensity lives on a σ-finite measure
+space. -/
+theorem IsStationaryTessellation.sigmaFinite_of_faceIntensity_ne_top
+    (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (hc : IsCentreFunction c)
+    (hfin : faceIntensity P X c d ≠ ∞) : SigmaFinite P :=
+  hs.sigmaFinite_of_centredFaceMeasure_ne_top hX hc (interior_unitCube_nonempty d)
+    (by rwa [finrank_euclideanSpace_fin, ← faceIntensity_def])
 
 end Euclidean
 

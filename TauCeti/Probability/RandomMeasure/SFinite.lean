@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomMeasure.Intensity
 
 import Mathlib.Probability.Kernel.Composition.MeasureComp
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # S-finiteness of the intensity of a random measure
@@ -18,7 +19,7 @@ nevertheless s-finite in that case, so that Tonelli's theorem applies to it.
 
 ## Main results
 
-* `MeasureTheory.Measure.sFinite_intensity`: the intensity of a random measure on an s-finite
+* `AEMeasurable.sFinite_intensity`: the intensity of a random measure on an s-finite
   space is s-finite when the random measure is almost surely finite on each set of some countable
   measurable cover.
 -/
@@ -40,14 +41,11 @@ private theorem sFinite_restrict_intensity [SFinite P] (hN : Measurable N) {D : 
   -- Normalize `N ω` on `D` and move its mass there into a density of `P`.
   have hm : Measurable fun ω ↦ N ω D := (measurable_coe hD).comp hN
   let η : Kernel Ω X :=
-    { toFun := fun ω ↦ (N ω D)⁻¹ • (N ω).restrict D
-      measurable' := measurable_of_measurable_coe _ fun B hB ↦ by
-        simp only [smul_apply, smul_eq_mul, restrict_apply hB]
-        exact hm.inv.mul ((measurable_coe (hB.inter hD)).comp hN) }
-  have hη (ω : Ω) : η ω = (N ω D)⁻¹ • (N ω).restrict D := rfl
+    { toFun := fun ω ↦ ProbabilityTheory.cond (N ω) D
+      measurable' := hN.cond_const hD }
   have : IsFiniteKernel η := ⟨1, ENNReal.one_lt_top, fun ω ↦ by
-    rw [hη, smul_apply, restrict_apply_univ, smul_eq_mul]
-    exact ENNReal.inv_mul_le_one _⟩
+    change ProbabilityTheory.cond (N ω) D univ ≤ 1
+    exact prob_le_one⟩
   suffices h : (intensity P N).restrict D = (P.withDensity fun ω ↦ N ω D).bind η by
     rw [h]
     infer_instance
@@ -56,15 +54,14 @@ private theorem sFinite_restrict_intensity [SFinite P] (hN : Measurable N) {D : 
     bind_apply hB η.measurable.aemeasurable,
     lintegral_withDensity_eq_lintegral_mul _ hm (η.measurable_coe hB)]
   refine lintegral_congr_ae (hfin.mono fun ω hω ↦ ?_)
-  simp only [Pi.mul_apply, hη, smul_apply, smul_eq_mul, restrict_apply hB]
-  rcases eq_or_ne (N ω D) 0 with h0 | h0
-  · rw [h0, zero_mul, measure_mono_null inter_subset_right h0]
-  · rw [← mul_assoc, ENNReal.mul_inv_cancel h0 hω, one_mul]
+  change N ω (B ∩ D) = N ω D * ProbabilityTheory.cond (N ω) D B
+  simpa only [smul_apply, smul_eq_mul, restrict_apply hB] using
+    congrArg (fun ν : Measure X ↦ ν B) (measure_smul_cond hω).symm
 
 /-- **S-finiteness of the intensity.** If countably many measurable sets, on each of which a random
 measure `N` on an s-finite space `(Ω, P)` is almost surely finite, cover `X`, then the intensity
 measure of `N` is s-finite. The mean masses of these sets may be infinite. -/
-theorem sFinite_intensity [SFinite P] (hN : AEMeasurable N P)
+theorem _root_.AEMeasurable.sFinite_intensity [SFinite P] (hN : AEMeasurable N P)
     (h : IsCountablySpanning {D | MeasurableSet D ∧ ∀ᵐ ω ∂P, N ω D ≠ ∞}) :
     SFinite (intensity P N) := by
   obtain ⟨A, hA, hAu⟩ := h

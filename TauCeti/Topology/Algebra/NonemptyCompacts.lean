@@ -82,11 +82,13 @@ theorem shift_eq_map_constVAdd (k : Type*) {E : Type*} [Ring k] [AddCommGroup E]
   simp [← ContinuousAffineEquiv.coe_coe, ContinuousAffineEquiv.constVAdd_coe, add_comm]
 
 /-- A point `z` lies in the translate `K + x` exactly when `z - x` lies in `K`. -/
+@[simp]
 theorem mem_shift {E : Type*} [AddGroup E] [TopologicalSpace E] [ContinuousAdd E]
     {x z : E} {K : NonemptyCompacts E} : z ∈ shift (x, K) ↔ z - x ∈ K := by
   rw [← SetLike.mem_coe, coe_shift, image_add_right, mem_preimage, SetLike.mem_coe, sub_eq_add_neg]
 
 /-- A point `z` is interior to the translate `K + x` exactly when `z - x` is interior to `K`. -/
+@[simp↓]
 theorem mem_interior_shift {E : Type*} [AddGroup E] [TopologicalSpace E] [ContinuousAdd E]
     {x z : E} {K : NonemptyCompacts E} :
     z ∈ interior (shift (x, K) : Set E) ↔ z - x ∈ interior (K : Set E) := by

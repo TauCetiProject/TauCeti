@@ -62,11 +62,7 @@ omit [FiniteDimensional ℝ E] in
 measure: they lie on the countably many boundaries of the convex cells. -/
 theorem measure_setOf_forall_notMem_interior (hT : IsTessellation T) :
     μ {x | ∀ K ∈ T, x ∉ interior (K : Set E)} = 0 := by
-  -- A cell is a compact neighbourhood of its interior points, so `E` is finite-dimensional (Riesz).
-  obtain ⟨L, hL, -⟩ := hT.exists_mem 0
-  obtain ⟨y, hy⟩ := hT.interior_nonempty L hL
-  have := L.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hy)
-  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
+  have := hT.finiteDimensional
   refine measure_mono_null (fun x hx ↦ ?_) ((measure_biUnion_null_iff hT.countable).2
     fun K hK ↦ (hT.convex K hK).addHaar_frontier μ)
   obtain ⟨K, hK, hxK⟩ := hT.exists_mem x

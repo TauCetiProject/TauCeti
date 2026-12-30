@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Consequences of Markov's inequality
@@ -69,18 +71,10 @@ integrals and almost everywhere at least one of them is nonzero, then the measur
 theorem MeasureTheory.sigmaFinite_of_ae_exists_ne_zero {X ι : Type*} [MeasurableSpace X]
     {μ : Measure X} [Countable ι] {f : ι → X → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) μ)
     (hfin : ∀ i, ∫⁻ x, f i x ∂μ ≠ ∞) (h : ∀ᵐ x ∂μ, ∃ i, f i x ≠ 0) : SigmaFinite μ := by
-  refine Measure.sigmaFinite_of_countable (S := insert {x | ¬∃ i, f i x ≠ 0}
-    (Set.range fun p : ι × ℕ ↦ {x | ((p.2 + 1 : ℕ) : ℝ≥0∞)⁻¹ ≤ f p.1 x}))
-    ((Set.countable_range _).insert _) ?_ ?_
-  · rintro _ (rfl | ⟨p, rfl⟩)
-    · exact (ae_iff.1 h).trans_lt ENNReal.zero_lt_top
-    · have h0 : ((p.2 + 1 : ℕ) : ℝ≥0∞)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top _)
-      exact (meas_ge_le_lintegral_div (hf p.1) h0 (ENNReal.inv_ne_top.2 (by simp))).trans_lt
-        (ENNReal.div_lt_top (hfin p.1) h0)
-  · refine Set.eq_univ_of_forall fun x ↦ ?_
-    by_cases hx : ∃ i, f i x ≠ 0
-    · obtain ⟨i, hi⟩ := hx
-      obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt hi
-      refine ⟨_, Set.mem_insert_of_mem _ (Set.mem_range_self (i, n)), le_trans ?_ hn.le⟩
-      exact ENNReal.inv_le_inv.2 (by exact_mod_cast n.le_succ)
-    · exact ⟨_, Set.mem_insert _ _, hx⟩
+  have hμ : ∀ᵐ x ∂μ, x ∈ ⋃ i, {x | 0 < f i x} := by
+    simpa only [Set.mem_iUnion, Set.mem_ofPred_eq, pos_iff_ne_zero] using h
+  have hi (i : ι) : SigmaFinite (μ.restrict {x | 0 < f i x}) :=
+    TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (hf i) zero_lt_one
+      (by simpa using hfin i)
+  rw [← Measure.restrict_eq_self_of_ae_mem hμ]
+  exact Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite

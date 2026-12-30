@@ -252,11 +252,7 @@ theorem IsRandomTessellation.eq_zero_or_finiteDimensional [IsTopologicalAddGroup
   refine (eq_zero_or_neZero P).imp_right fun h ↦ ?_
   have := ae_neBot.2 h.ne
   obtain ⟨ω, hω⟩ := hX.ae_isTessellation.exists
-  -- A cell is a compact neighbourhood of its interior points, so `E` is finite-dimensional (Riesz).
-  obtain ⟨L, hL, -⟩ := hω.exists_mem 0
-  obtain ⟨y, hy⟩ := hω.interior_nonempty L hL
-  have := L.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hy)
-  exact .of_locallyCompactSpace ℝ
+  exact hω.finiteDimensional
 
 /-- The joint face counting measure `k ↦ faceMeasure k (X ω)` of a random tessellation is
 measurable. -/

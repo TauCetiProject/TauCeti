@@ -47,7 +47,7 @@ counted by a random measure evaluated at that set.
   `measurableSet_setOf_vadd_inter_nonempty`: this set is measurable for the product σ-algebra
   when the acting space has measurable open sets and either product factor is second countable.
 * `TauCeti.measurableSet_setOf_mem_interior`, `TauCeti.measurableSet_setOf_interior_nonempty` and
-  `TauCeti.measurableSet_setOf_measure_mem_interior_eq_zero`: in a second-countable T₁ space, the
+  `Measurable.measurableSet_setOf_measure_mem_interior_eq_zero`: in a second-countable T₁ space, the
   nonempty compact sets with `x` in their interior form a measurable set, and so do those with
   nonempty interior and, for a measurable family `N` of measures, the pairs `(x, ω)` for which
   `N ω` gives mass zero to the sets with `x` in their interior.
@@ -182,7 +182,7 @@ theorem coe_center (c : NonemptyCompacts E → E) (K : NonemptyCompacts E) :
   rw [center_def, coe_map]
 
 /-- The centring `K - c K` is the translate of `K` by `-c K`. -/
-theorem center_eq_shift {E : Type*} [SubtractionMonoid E] [TopologicalSpace E] [ContinuousAdd E]
+theorem center_eq_shift {E : Type*} [SubNegMonoid E] [TopologicalSpace E] [ContinuousAdd E]
     [ContinuousSub E] (c : NonemptyCompacts E → E) (K : NonemptyCompacts E) :
     center c K = shift (-c K, K) := by
   refine NonemptyCompacts.ext ?_
@@ -279,32 +279,22 @@ open TopologicalSpace
 
 namespace TauCeti
 
-variable {X : Type*} [TopologicalSpace X] [SecondCountableTopology X]
+variable {X : Type*} [TopologicalSpace X]
 
-/-- Countably many members of the countable basis contain a given point. -/
-private theorem countable_setOf_mem_countableBasis (x : X) :
-    {V ∈ countableBasis X | x ∈ V}.Countable :=
-  (countable_countableBasis X).mono (sep_subset _ _)
-
-/-- The nonempty compact sets having `x` in their interior are those containing one of the
-countably many basic open sets around `x`. -/
-private theorem setOf_mem_interior_eq_biUnion (x : X) :
-    {K : NonemptyCompacts X | x ∈ interior (K : Set X)} =
-      ⋃ V ∈ {V ∈ countableBasis X | x ∈ V}, {K : NonemptyCompacts X | V ⊆ K} := by
-  ext K
-  simp only [mem_ofPred_eq, mem_iUnion₂, exists_prop, mem_interior_iff_mem_nhds,
-    (isBasis_countableBasis X).mem_nhds_iff, and_assoc]
+open scoped Topology
 
 /-- The nonempty compact sets having a given point in their interior form a measurable set. -/
-theorem measurableSet_setOf_mem_interior [T1Space X] (x : X) :
+theorem measurableSet_setOf_mem_interior [T1Space X] [FirstCountableTopology X]
+    (x : X) :
     MeasurableSet {K : NonemptyCompacts X | x ∈ interior (K : Set X)} := by
   have := borelSpace_nonemptyCompacts X
-  rw [setOf_mem_interior_eq_biUnion]
-  exact .biUnion (countable_setOf_mem_countableBasis x) fun V _ ↦
-    (NonemptyCompacts.isClosed_supersets V).measurableSet
+  obtain ⟨s, hs⟩ := (𝓝 x).exists_antitone_basis
+  rw [NonemptyCompacts.setOf_mem_interior_eq_biUnion x hs.toHasBasis]
+  exact .iUnion fun i ↦ .iUnion fun _ ↦ (NonemptyCompacts.isClosed_supersets (s i)).measurableSet
 
 /-- The nonempty compact sets with nonempty interior form a measurable set. -/
-theorem measurableSet_setOf_interior_nonempty [T1Space X] :
+theorem measurableSet_setOf_interior_nonempty [T1Space X] [FirstCountableTopology X]
+    [SeparableSpace X] :
     MeasurableSet {K : NonemptyCompacts X | (interior (K : Set X)).Nonempty} := by
   obtain ⟨D, hD, hDd⟩ := exists_countable_dense X
   have h : {K : NonemptyCompacts X | (interior (K : Set X)).Nonempty} =
@@ -320,7 +310,8 @@ theorem measurableSet_setOf_interior_nonempty [T1Space X] :
 /-- For a measurable family `N` of measures on the nonempty compact sets, the pairs `(x, ω)` for
 which `N ω`-almost no set has `x` in its interior form a measurable set for the product
 σ-algebra. The measures `N ω` need not be s-finite. -/
-theorem measurableSet_setOf_measure_mem_interior_eq_zero [T1Space X] [MeasurableSpace X]
+theorem _root_.Measurable.measurableSet_setOf_measure_mem_interior_eq_zero
+    [T1Space X] [SecondCountableTopology X] [MeasurableSpace X]
     [OpensMeasurableSpace X] {Ω : Type*} [MeasurableSpace Ω] {N : Ω → Measure (NonemptyCompacts X)}
     (hN : Measurable N) :
     MeasurableSet {p : X × Ω | N p.2 {K | p.1 ∈ interior (K : Set X)} = 0} := by
@@ -328,8 +319,10 @@ theorem measurableSet_setOf_measure_mem_interior_eq_zero [T1Space X] [Measurable
   have h : {p : X × Ω | N p.2 {K | p.1 ∈ interior (K : Set X)} = 0} =
       ⋂ V ∈ countableBasis X, (V ×ˢ {ω | N ω {K | V ⊆ K} ≠ 0})ᶜ := by
     ext ⟨x, ω⟩
-    rw [mem_ofPred_eq, setOf_mem_interior_eq_biUnion,
-      measure_biUnion_null_iff (countable_setOf_mem_countableBasis x)]
+    have hc : {V ∈ countableBasis X | x ∈ V}.Countable :=
+      (countable_countableBasis X).mono (sep_subset _ _)
+    rw [mem_ofPred_eq, NonemptyCompacts.setOf_mem_interior_eq_biUnion x
+      (isBasis_countableBasis X).nhds_hasBasis, measure_biUnion_null_iff hc]
     simp only [mem_ofPred_eq, mem_iInter₂, mem_compl_iff, mem_prod, not_and, not_not, and_imp]
   rw [h]
   exact .biInter (countable_countableBasis X) fun V hV ↦

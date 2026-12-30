@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Algebra.Order.Ring.Int
+public import Mathlib.Algebra.Order.Monovary
 import Mathlib.Algebra.Order.Rearrangement
 
 /-!
@@ -67,3 +68,15 @@ theorem dotProduct_add_abs_sub_le_comp_perm (o b : ι → ℤ)
   grind
 
 end TauCeti
+
+/-- The rearrangement inequality `f x g y + g x f y ≤ f x g x + f y g y` for functions with values
+in a linearly and canonically ordered commutative semiring that monovary. -/
+theorem Monovary.mul_add_mul_le {α R : Type*} [NonUnitalNonAssocCommSemiring R]
+    [LinearOrder R] [CanonicallyOrderedAdd R] {f g : α → R} (h : Monovary f g) (x y : α) :
+    f x * g y + g x * f y ≤ f x * g x + f y * g y := by
+  rw [mul_comm (g x)]
+  rcases lt_trichotomy (g x) (g y) with hxy | hxy | hxy
+  · exact TauCeti.mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd (h hxy) hxy.le
+  · rw [hxy]
+  · rw [add_comm, add_comm (f x * g x)]
+    exact TauCeti.mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd (h hxy) hxy.le

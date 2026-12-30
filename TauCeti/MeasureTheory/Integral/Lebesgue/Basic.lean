@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
@@ -345,5 +346,17 @@ theorem antitoneOn_lintegral_setLIntegral_Ioo_div {ν : Measure ℝ} {f : α →
   refine lintegral_mono fun u ↦ ?_
   simpa only [ENNReal.div_eq_inv_mul] using
     antitoneOn_setLIntegral_Ioo_div hg hg₀ hg_top (hm u) hG₀ hG_top hs ht hst
+
+/-- A function whose lower integral is nonzero is bounded below by a positive constant on a
+measurable set of positive measure. -/
+theorem exists_measurableSet_le_of_lintegral_ne_zero {f : α → ℝ≥0∞} (hf : ∫⁻ x, f x ∂μ ≠ 0) :
+    ∃ c ≠ 0, ∃ A, MeasurableSet A ∧ μ A ≠ 0 ∧ ∀ x ∈ A, c ≤ f x := by
+  obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq μ f
+  rw [hfg, Ne, lintegral_eq_zero_iff hg] at hf
+  have hn : ¬∀ᵐ x ∂μ, g x ≤ 0 := fun h ↦ hf (h.mono fun _ hx ↦ nonpos_iff_eq_zero.1 hx)
+  rw [ae_le_const_iff_forall_gt_measure_zero] at hn
+  push Not at hn
+  obtain ⟨c, hc, hμ⟩ := hn
+  exact ⟨c, hc.ne', _, measurableSet_le measurable_const hg, hμ, fun x hx ↦ le_trans hx (hgf x)⟩
 
 end TauCeti

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Monovary
 public import Mathlib.MeasureTheory.Integral.Prod
 
 import TauCeti.Algebra.Order.Rearrangement
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
 # Chebyshev's association inequality
@@ -52,35 +53,6 @@ theorem Monovary.integral_mul_integral_le {α : Type*} [MeasurableSpace α] {μ 
     integral_fun_fst (fun x ↦ f x * g x), integral_fun_snd (fun x ↦ f x * g x), smul_eq_mul] at hle
   linarith
 
-/-- The rearrangement inequality `f x g y + g x f y ≤ f x g x + f y g y` for functions with values
-in `[0, ∞]` that monovary. -/
-private theorem Monovary.mul_add_mul_le {α : Type*} {f g : α → ℝ≥0∞} (h : Monovary f g) (x y : α) :
-    f x * g y + g x * f y ≤ f x * g x + f y * g y := by
-  rw [mul_comm (g x)]
-  rcases lt_trichotomy (g x) (g y) with hxy | hxy | hxy
-  · exact TauCeti.mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd (h hxy) hxy.le
-  · rw [hxy]
-  · rw [add_comm, add_comm (f x * g x)]
-    exact TauCeti.mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd (h hxy) hxy.le
-
-/-- A function whose lower integral is nonzero is bounded below by a positive constant on a
-measurable set of positive measure. -/
-private theorem exists_measurableSet_le_of_lintegral_ne_zero {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {f : α → ℝ≥0∞} (hf : ∫⁻ x, f x ∂μ ≠ 0) :
-    ∃ c ≠ 0, ∃ A, MeasurableSet A ∧ μ A ≠ 0 ∧ ∀ x ∈ A, c ≤ f x := by
-  obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq μ f
-  rw [hfg, Ne, lintegral_eq_zero_iff hg] at hf
-  by_contra! h
-  refine hf (ae_iff.2 ?_)
-  have hU : {x | ¬g x = 0} ⊆ ⋃ n : ℕ, {x | (n : ℝ≥0∞)⁻¹ ≤ g x} := fun x hx ↦ by
-    obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt hx
-    exact mem_iUnion.2 ⟨n, hn.le⟩
-  refine measure_mono_null hU (measure_iUnion_null fun n ↦ ?_)
-  by_contra hn
-  obtain ⟨x, hx, hlt⟩ := h _ (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top n)) _
-    (measurableSet_le measurable_const hg) hn
-  exact hlt.not_ge ((mem_ofPred_eq ▸ hx).trans (hgf x))
-
 /-- **Chebyshev's association inequality for lower integrals.** If two functions `f` and `g` with
 values in `[0, ∞]` monovary, then `(∫⁻ f) * ∫⁻ g ≤ μ(α) * ∫⁻ f * g` for every measure `μ`; neither
 function need be measurable. -/
@@ -97,8 +69,8 @@ theorem Monovary.lintegral_mul_lintegral_le {α : Type*} [MeasurableSpace α] (�
     rcases eq_or_ne G 0 with hG | hG
     · simp [hG]
     suffices hI : I ≠ 0 by rw [hμ, ENNReal.top_mul hI]; exact le_top
-    obtain ⟨a, ha, A, hA, hμA, hfA⟩ := exists_measurableSet_le_of_lintegral_ne_zero hF
-    obtain ⟨b, hb, B, hB, hμB, hgB⟩ := exists_measurableSet_le_of_lintegral_ne_zero hG
+    obtain ⟨a, ha, A, hA, hμA, hfA⟩ := TauCeti.exists_measurableSet_le_of_lintegral_ne_zero hF
+    obtain ⟨b, hb, B, hB, hμB, hgB⟩ := TauCeti.exists_measurableSet_le_of_lintegral_ne_zero hG
     have key {C : Set α} (hC : MeasurableSet C) (hμC : μ C ≠ 0)
         (hle : ∀ x ∈ C, a ≤ f x ∧ b ≤ g x) : I ≠ 0 := by
       refine ((pos_iff_ne_zero.2 (mul_ne_zero (mul_ne_zero ha hb) hμC)).trans_le ?_).ne'
