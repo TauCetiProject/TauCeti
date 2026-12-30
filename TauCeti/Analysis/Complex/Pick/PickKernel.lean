@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import TauCeti.Analysis.Complex.Pick.Interpolation
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 
 /-!
 # Positive Pick kernels
@@ -21,6 +23,10 @@ applied to `f` itself. For the converse, Pick's theorem gives on every finite su
 Schur function agreeing with `f` there, and a compactness argument with Montel's theorem
 (`TauCeti.montel`) assembles these into one Schur function equal to `f` on the whole disc.
 
+On the upper half-plane the kernel is `(F z - conj (F w)) / (z - conj w)`. It is positive for `F`
+holomorphic with nonnegative imaginary part: in Cayley coordinates such an `F` is a Schur function,
+and the two kernels differ by a diagonal congruence.
+
 ## Main statements
 
 * `TauCeti.isSchurFunction_of_forall_finset_exists_eqOn`: a function that agrees with some Schur
@@ -29,6 +35,9 @@ Schur function agreeing with `f` there, and a compactness argument with Montel's
   many points of the open unit disc is positive semidefinite.
 * `TauCeti.isSchurFunction_iff_forall_posSemidef_pickMatrix`: a function is a Schur function if
   and only if all its Pick matrices at points of the open unit disc are positive semidefinite.
+* `TauCeti.posSemidef_sub_conj_div_sub_conj`: for `F` holomorphic on the open upper half-plane with
+  nonnegative imaginary part there, the matrices `[(F (z i) - conj (F (z j))) / (z i - conj (z j))]`
+  at points of it are positive semidefinite.
 
 ## Implementation notes
 
@@ -48,8 +57,8 @@ on the disc, and each takes the value of `f` at its own point.
 
 public section
 
-open Metric Set Filter
-open scoped ComplexOrder
+open Complex Metric Set Filter
+open scoped ComplexConjugate ComplexOrder
 
 namespace TauCeti
 
@@ -118,5 +127,59 @@ theorem isSchurFunction_iff_forall_posSemidef_pickMatrix (f : ℂ → ℂ) :
   obtain ⟨g, hg, hgz⟩ := (exists_isSchurFunction_interpolating_iff hz _).mpr (h _ z hz)
   refine ⟨g, hg, fun x hx ↦ ?_⟩
   simpa [z] using hgz (s.equivFin ⟨x, hx⟩)
+
+/-- **Positivity of the Pick kernel of the upper half-plane.** If `F` is holomorphic on the open
+upper half-plane with nonnegative imaginary part there, then for any family of points `z i` of it,
+finite or infinite and not necessarily distinct, the matrix
+`[(F (z i) - conj (F (z j))) / (z i - conj (z j))]` is positive semidefinite. -/
+theorem posSemidef_sub_conj_div_sub_conj {ι : Type*} {F : ℂ → ℂ}
+    (hF : DifferentiableOn ℂ F UpperHalfPlane.upperHalfPlaneSet)
+    (him : ∀ z ∈ UpperHalfPlane.upperHalfPlaneSet, 0 ≤ (F z).im) {z : ι → ℂ}
+    (hz : ∀ i, z i ∈ UpperHalfPlane.upperHalfPlaneSet) :
+    (Matrix.of fun i j ↦ (F (z i) - conj (F (z j))) / (z i - conj (z j))).PosSemidef := by
+  -- Positivity only concerns finitely many of the points.
+  wlog hι : Finite ι generalizing ι
+  · exact Matrix.posSemidef_iff_submatrix_finset.2 fun s ↦
+      this (z := fun i : s ↦ z i) (fun i ↦ hz i) inferInstance
+  classical
+  have := Fintype.ofFinite ι
+  -- In Cayley coordinates `F` becomes a Schur function `g`.
+  set C : ℂ → ℂ := fun w ↦ (w - I) / (w + I) with hC
+  set g : ℂ → ℂ := fun w ↦ C (F (I * (1 + w) / (1 - w)))
+  have hmaps := bijOn_I_mul_one_add_div_one_sub_ball.mapsTo
+  have hg : IsSchurFunction g :=
+    ⟨differentiableOn_sub_I_div_add_I_im_nonneg.comp hF.comp_I_mul_one_add_div_one_sub
+        fun w hw ↦ him _ (hmaps hw),
+      fun w hw ↦ (bijOn_sub_I_div_add_I_im_nonneg.mapsTo (him _ (hmaps hw))).1⟩
+  have hzI (i : ι) : z i + I ≠ 0 := add_I_ne_zero_of_im_nonneg (hz i).le
+  have hFI (i : ι) : F (z i) + I ≠ 0 := add_I_ne_zero_of_im_nonneg (him _ (hz i))
+  have hgz (i : ι) : g (C (z i)) = C (F (z i)) := by
+    simp only [g, hC, I_mul_one_add_sub_I_div_add_I_div_one_sub (hzI i)]
+  have hker {u v : ℂ} (hu : u + I ≠ 0) (hv : v + I ≠ 0) :
+      1 - C u * conj (C v) =
+        -2 * I * (u - conj v) / ((u + I) * conj (v + I)) := by
+    have hv' : conj (v + I) ≠ 0 := (map_ne_zero _).2 hv
+    simp only [hC, map_div₀]
+    rw [div_mul_div_comm, one_sub_div (mul_ne_zero hu hv')]
+    simp only [map_add, map_sub, conj_I]
+    ring
+  have hCz (i : ι) : ‖C (z i)‖ < 1 :=
+    mem_ball_zero_iff.1 (bijOn_sub_I_div_add_I_upperHalfPlaneSet.mapsTo (hz i))
+  -- The two kernels differ by the congruence with `diag ((F z + i) / (z + i))`.
+  convert (hg.posSemidef_pickMatrix hCz).mul_mul_conjTranspose_same
+    (Matrix.diagonal fun i ↦ (F (z i) + I) / (z i + I)) using 1
+  ext i j
+  have hzj : conj (z j + I) ≠ 0 := (map_ne_zero _).2 (hzI j)
+  have hFj : conj (F (z j) + I) ≠ 0 := (map_ne_zero _).2 (hFI j)
+  have hzij : z i - conj (z j) ≠ 0 := fun h ↦ by
+    have h1 : 0 < (z i).im := hz i
+    have h2 : 0 < (z j).im := hz j
+    have h3 := congrArg im h
+    simp only [sub_im, conj_im, zero_im] at h3
+    linarith
+  rw [Matrix.diagonal_conjTranspose, Matrix.mul_diagonal, Matrix.diagonal_mul, pickMatrix_apply,
+    Matrix.of_apply, Function.comp_apply, Function.comp_apply, hgz, hgz, hker (hFI i) (hFI j),
+    hker (hzI i) (hzI j), Pi.star_apply, ← starRingEnd_apply, map_div₀]
+  field_simp [hzI i, hFI i, I_ne_zero]
 
 end TauCeti
