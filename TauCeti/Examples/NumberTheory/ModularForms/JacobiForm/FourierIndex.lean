@@ -21,9 +21,9 @@ Worked values of `TauCeti.JacobiForm.fourierShift` and `TauCeti.JacobiForm.fouri
 * The discriminant form is not positive in general: `Δ_{1,8}(0, e₀)(e₀) = -8`.
 * The hypothesis that `2a` is regular in the classification of orbits cannot be dropped. Over `ℤ`
   with `a = 0` and `c = 1`, the indices `(x₀², 0)` and `(0, 0)` are distinct but have the same
-  vector and discriminant form, and every shift fixes `(0, 0)`. Over `ZMod 2` with `a = 1` and
-  `c = 0`, the same two indices have the same vector and discriminant form, and every shift is the
-  identity because `2a = 0` and `c = 0`.
+  vector and discriminant form, but every shift fixes `(0, 0)`, so neither is a shift of the
+  other. Over `ZMod 2` with `a = 1` and `c = 0`, the same two indices have the same vector and
+  discriminant form, but every shift is the identity because `2a = 0` and `c = 0`.
 -/
 
 public section
@@ -96,5 +96,32 @@ theorem proj_zero_zero_ne_zero {R : Type*} [CommSemiring R] [Nontrivial R] :
     ((proj (R := R) (0 : Fin 2) 0, 0) : QuadraticForm R (Fin 2 → R) × (Fin 2 → R)) ≠ 0 := by
   intro h
   simpa using DFunLike.congr_fun (congrArg Prod.fst h) (Pi.single 0 1)
+
+/-- At `a = 0` and `c = 1`, every shift fixes the zero index. -/
+theorem fourierShift_zero_one_zero (ℓ : Fin 2 → ℤ) :
+    fourierShift (0 : ℤ) 1 ℓ (0 : QuadraticForm ℤ (Fin 2 → ℤ) × (Fin 2 → ℤ)) = 0 :=
+  Prod.ext (QuadraticMap.ext fun x ↦ by simp) (by simp)
+
+/-- At `a = 0` and `c = 1`, no shift takes the zero index to `(x₀², 0)`, although the two indices
+have the same vector and discriminant form: the classification of orbits needs `2a` regular. -/
+theorem not_exists_fourierShift_zero_one_eq_proj :
+    ¬ ∃ ℓ : Fin 2 → ℤ, fourierShift (0 : ℤ) 1 ℓ 0 = (proj (R := ℤ) (0 : Fin 2) 0, 0) := by
+  rintro ⟨ℓ, h⟩
+  exact proj_zero_zero_ne_zero (h ▸ fourierShift_zero_one_zero ℓ)
+
+/-- Over `ZMod 2`, with `a = 1` and `c = 0`, every shift is the identity. -/
+theorem fourierShift_zmod_two (ℓ : Fin 2 → ZMod 2)
+    (p : QuadraticForm (ZMod 2) (Fin 2 → ZMod 2) × (Fin 2 → ZMod 2)) :
+    fourierShift (1 : ZMod 2) 0 ℓ p = p := by
+  refine Prod.ext (QuadraticMap.ext fun x ↦ by simp) ?_
+  rw [fourierShift_snd, show (2 : ZMod 2) * 1 = 0 by decide, zero_smul, sub_zero]
+
+/-- Over `ZMod 2`, with `a = 1` and `c = 0`, no shift takes the zero index to `(x₀², 0)`,
+although the two indices have the same vector and discriminant form. -/
+theorem not_exists_fourierShift_zmod_two_eq_proj :
+    ¬ ∃ ℓ : Fin 2 → ZMod 2,
+      fourierShift (1 : ZMod 2) 0 ℓ 0 = (proj (R := ZMod 2) (0 : Fin 2) 0, 0) := by
+  rintro ⟨ℓ, h⟩
+  exact proj_zero_zero_ne_zero (h ▸ fourierShift_zmod_two ℓ 0)
 
 end TauCeti.JacobiFormFourierIndexExamples
