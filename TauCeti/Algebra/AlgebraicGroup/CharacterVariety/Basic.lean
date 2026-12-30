@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CharacterVariety.ReductiveHom
 public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct.ToConjugacyClass
 
 /-!
 # Character varieties
@@ -138,37 +139,24 @@ end Lift
 /-! ### The inclusion in the set of conjugacy classes -/
 
 /-- The character variety is a subset of the set of all conjugacy classes of homomorphisms
-`Γ →* G`. -/
+`Γ →* G`: the map `SubMulAction.toConjugacyClass` of the reductive homomorphisms. -/
 def toConjugacyClass : CharacterVariety Γ G → MonoidHom.ConjugacyClass Γ G :=
-  lift (fun ρ ↦ (ρ : Γ →* G).conjugacyClass) fun g ρ ↦
-    MonoidHom.conjugacyClass_eq_iff.2 ⟨ConjAct.ofConjAct g, by
-      rw [SubMulAction.val_smul, MonoidHom.conjAct_smul_def]⟩
+  (reductiveHoms Γ G).toConjugacyClass
 
 @[simp]
 theorem toConjugacyClass_mk (ρ : reductiveHoms Γ G) :
     toConjugacyClass (mk ρ) = (ρ : Γ →* G).conjugacyClass :=
-  (rfl)
+  (reductiveHoms Γ G).toConjugacyClass_mk ρ
 
 theorem toConjugacyClass_injective :
-    Function.Injective (toConjugacyClass : CharacterVariety Γ G → _) := by
-  intro x y h
-  induction x with | _ ρ
-  induction y with | _ σ
-  rwa [toConjugacyClass_mk, toConjugacyClass_mk, MonoidHom.conjugacyClass_eq_iff,
-    ← mk_eq_mk_iff] at h
+    Function.Injective (toConjugacyClass : CharacterVariety Γ G → _) :=
+  (reductiveHoms Γ G).toConjugacyClass_injective
 
 /-- A conjugacy class lies in the character variety exactly when its members are reductive. -/
 theorem conjugacyClass_mem_range_toConjugacyClass {ρ : Γ →* G} :
     ρ.conjugacyClass ∈ Set.range (toConjugacyClass : CharacterVariety Γ G → _) ↔
-      IsReductiveRep G ρ := by
-  refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun hρ ↦ ⟨mk ⟨ρ, mem_reductiveHoms.2 hρ⟩, toConjugacyClass_mk _⟩⟩
-  induction x with | _ σ
-  rw [toConjugacyClass_mk, MonoidHom.conjugacyClass_eq_iff] at hx
-  obtain ⟨g, hg⟩ := hx
-  have h : (σ : Γ →* G) = ConjAct.toConjAct g • ρ := by
-    rw [hg, MonoidHom.conjAct_smul_def, ConjAct.ofConjAct_toConjAct]
-  rw [← isReductiveRep_conjAct_smul_iff (ConjAct.toConjAct g), ← h]
-  exact mem_reductiveHoms.1 σ.property
+      IsReductiveRep G ρ :=
+  SubMulAction.conjugacyClass_mem_range_toConjugacyClass_iff.trans mem_reductiveHoms
 
 /-! ### Functoriality in the source group -/
 
