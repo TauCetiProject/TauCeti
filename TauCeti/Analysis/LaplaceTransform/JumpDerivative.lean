@@ -12,16 +12,18 @@ import TauCeti.MeasureTheory.Integral.Exp.Complex
 /-!
 # The Laplace transform of the derivative of a function with jumps
 
-Let `f` be, on `(0, ∞)`, a primitive of `g` plus finitely many jumps: `j i` at the point `a i ≥ 0`.
+Suppose `f` agrees almost everywhere on `(0, ∞)` with a primitive of `g` plus finitely many
+jumps `j i` at points `a i ≥ 0`.
 If the Laplace integrals of `f` and `g` converge absolutely at `s`, then
 
 `∫₀^∞ e^(-s t) g(t) dt = s ∫₀^∞ e^(-s t) f(t) dt - c - ∑ᵢ e^(-s aᵢ) jᵢ`,
 
 where `c` is the value of the primitive at `0`. The sum includes all jumps at `0`. There is no
-condition on the sign of `Re s` and no growth condition on `f`. The second form of the rule is for a
-function that agrees with a primitive of `g` on each interval of a partition
-`0 = t₀ ≤ t₁ ≤ ⋯ ≤ t_m < ∞`; the jump at an interior point of the partition is the difference of the
-one-sided limits.
+condition on the sign of `Re s` and no growth condition on `f`. In the second rule, `f` agrees
+almost everywhere on each open piece of `0 = t₀ ≤ t₁ ≤ ⋯ ≤ t_m < ∞` with a primitive of `g`.
+At each finite boundary between pieces, the jump contribution is the value of the next primitive
+minus that of the preceding primitive at the shared endpoint. Contributions at coincident points
+are added.
 
 ## Main results
 
@@ -51,34 +53,6 @@ private theorem hasLaplace_indicator_Ici_cexp_smul {a : ℝ} (ha : 0 ≤ a) (s :
     ⟨.inr (by simp), by simp⟩ : HasLaplace (fun t : ℝ ↦ Complex.exp ((s - 1) * t) • j) s j)
     |>.indicator_Ici_comp_sub_right ha
 
-/-- The step at `a ≥ 0` multiplied by `e^(w (t - a))` is the step plus `w` times the primitive of
-that product. -/
-private theorem indicator_Ici_cexp_smul_eq {a : ℝ} (ha : 0 ≤ a) (w : ℂ) (j : E) (t : ℝ) :
-    (Ici a).indicator (fun t ↦ Complex.exp (w * (t - a : ℝ)) • j) t =
-      (Ici a).indicator (fun _ ↦ j) t +
-        ∫ u in (0 : ℝ)..t, w • (Ici a).indicator (fun t ↦ Complex.exp (w * (t - a : ℝ)) • j) u := by
-  rcases lt_or_ge t a with hta | hat
-  · have h0 : ∫ u in (0 : ℝ)..t,
-        w • (Ici a).indicator (fun t ↦ Complex.exp (w * (t - a : ℝ)) • j) u = 0 :=
-      (intervalIntegral.integral_congr_uIoo fun u hu ↦ by
-        rw [indicator_of_notMem (notMem_Ici.2 (hu.2.trans_le (sup_le ha hta.le))), smul_zero]).trans
-        intervalIntegral.integral_zero
-    rw [h0, indicator_of_notMem (notMem_Ici.2 hta), indicator_of_notMem (notMem_Ici.2 hta),
-      add_zero]
-  · have hset : (Ioc 0 t ∩ Ici a : Set ℝ) =ᵐ[volume] Ioc a t := by
-      simpa only [Ioc_inter_Ioi, max_eq_right ha] using
-        (Filter.EventuallyEqSet.refl _ (Ioc 0 t)).inter (Ioi_ae_eq_Ici (a := a)).symm
-    have hexp : w * ∫ u in a..t, Complex.exp (w * (u - a : ℝ)) =
-        Complex.exp (w * (t - a : ℝ)) - 1 := by
-      rw [intervalIntegral.integral_comp_sub_right (fun u : ℝ ↦ Complex.exp (w * u)),
-        ← intervalIntegral.integral_const_mul]
-      simpa [neg_eq_iff_eq_neg] using intervalIntegral_const_mul_cexp_neg_mul (-w) (a - a) (t - a)
-    rw [intervalIntegral.integral_smul, intervalIntegral.integral_of_le (ha.trans hat),
-      setIntegral_indicator measurableSet_Ici, setIntegral_congr_set hset,
-      ← intervalIntegral.integral_of_le hat, intervalIntegral.integral_smul_const, smul_smul,
-      hexp, indicator_of_mem (mem_Ici.2 hat), indicator_of_mem (mem_Ici.2 hat)]
-    module
-
 /-- **The Laplace transform of the derivative of a function with jumps.** Let
 `f(t) = c + ∫₀ᵗ g(x) dx + ∑_{i ∈ u, a i ≤ t} j i` for almost every `t > 0`, with `a i ≥ 0`. If the
 Laplace integral of `f` converges absolutely at `s`, with value `z`, and that of `g` converges
@@ -92,10 +66,10 @@ theorem hasLaplace_deriv_of_primitive_add_jumps {ι : Type*} {u : Finset ι} {a 
     HasLaplace g s (s • z - c - ∑ i ∈ u, Complex.exp (-s * a i) • j i) := by
   -- `e i` is the `i`th step times an exponential chosen so that its transform is `e^(-s a i) j i`
   set e : ι → ℝ → E := fun i ↦
-    (Ici (a i)).indicator fun t ↦ Complex.exp ((s - 1) * (t - a i : ℝ)) • j i with he
+    (Ici (a i)).indicator fun t ↦ Complex.exp ((s - 1) * (t - a i : ℝ)) • j i
   have hsum : HasLaplace (fun t ↦ ∑ i ∈ u, e i t) s (∑ i ∈ u, Complex.exp (-s * a i) • j i) :=
     hasLaplace_sum fun i hi ↦ hasLaplace_indicator_Ici_cexp_smul (ha i hi) s (j i)
-  -- `f - ∑ i, e i` has no jumps: it is a primitive of `h`
+  -- `f - ∑ i, e i` agrees almost everywhere on `(0, ∞)` with a primitive of `h`
   set h : ℝ → E := fun t ↦ g t - (s - 1) • ∑ i ∈ u, e i t with hh
   have hint : Integrable (fun t : ℝ ↦ Complex.exp (-s * t) • h t) (volume.restrict (Ioi 0)) :=
     (hg.hasLaplace.fun_sub (hsum.fun_const_smul (s - 1))).integrable
@@ -110,11 +84,12 @@ theorem hasLaplace_deriv_of_primitive_add_jumps {ι : Type*} {u : Finset ι} {a 
     have hes : IntervalIntegrable (fun x ↦ ∑ i ∈ u, (s - 1) • e i x) volume 0 t := by
       simpa only [Finset.sum_fn] using IntervalIntegrable.sum u hei
     simp only [hh, Finset.smul_sum]
+    have hsteps : ∑ i ∈ u, e i t = ∑ i ∈ u, ((Ici (a i)).indicator (fun _ ↦ j i) t +
+        ∫ x in (0 : ℝ)..t, (s - 1) • e i x) :=
+      Finset.sum_congr rfl fun i hi ↦ indicator_Ici_cexp_smul_eq (ha i hi) (s - 1) (j i) t
     rw [intervalIntegral.integral_sub hge hes, intervalIntegral.integral_finsetSum hei,
-      add_sub_assoc, ← Finset.sum_sub_distrib, sub_eq_add_neg, ← Finset.sum_neg_distrib]
-    refine congrArg _ (Finset.sum_congr rfl fun i hi ↦ ?_)
-    simp only [he]
-    rw [indicator_Ici_cexp_smul_eq (ha i hi), sub_add_cancel_left]
+      hsteps, Finset.sum_add_distrib]
+    abel
   have hG : HasLaplace (fun t ↦ c + ∫ x in (0 : ℝ)..t, h x) s
       (z - ∑ i ∈ u, Complex.exp (-s * a i) • j i) := by
     refine (hf.fun_sub hsum).congr_ae ?_

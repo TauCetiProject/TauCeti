@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.ExpDecay
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 
 /-!
 # Integrability, interval and half-line integrals with a complex exponential kernel
@@ -189,6 +190,25 @@ theorem intervalIntegral_const_mul_cexp_neg_mul (s : ℂ) (a b : ℝ) :
   · rw [intervalIntegral.integral_const_mul, integral_exp_mul_complex (neg_ne_zero.mpr hs)]
     field_simp [hs]
     ring
+
+/-- The step at `a ≥ 0` multiplied by `e^(w (t - a))` is the step plus `w` times the primitive of
+that product. -/
+theorem indicator_Ici_cexp_smul_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {a : ℝ} (ha : 0 ≤ a) (w : ℂ) (j : E) (t : ℝ) :
+    (Ici a).indicator (fun t ↦ Complex.exp (w * (t - a : ℝ)) • j) t =
+      (Ici a).indicator (fun _ ↦ j) t +
+        ∫ u in (0 : ℝ)..t, w • (Ici a).indicator (fun t ↦ Complex.exp (w * (t - a : ℝ)) • j) u := by
+  rw [intervalIntegral.integral_smul,
+    intervalIntegral.integral_indicator_Ici_of_le (μ := volume) ha (measure_singleton _) t]
+  by_cases hat : t ∈ Ici a
+  · have hexp : w * ∫ u in a..t, Complex.exp (w * (u - a : ℝ)) =
+        Complex.exp (w * (t - a : ℝ)) - 1 := by
+      rw [intervalIntegral.integral_comp_sub_right (fun u : ℝ ↦ Complex.exp (w * u)),
+        ← intervalIntegral.integral_const_mul]
+      simpa [neg_eq_iff_eq_neg] using intervalIntegral_const_mul_cexp_neg_mul (-w) (a - a) (t - a)
+    simp only [indicator_of_mem hat, intervalIntegral.integral_smul_const, smul_smul, hexp]
+    module
+  · simp [indicator_of_notMem hat]
 
 /-- **Substitution `x = exp t`.** For `0 < u` and `0 < v`, the integral of `x ^ (-z - 1)` over
 `[u, v]` is the truncated Laplace transform `∫ t in log u..log v, exp (-z t)` of the constant
