@@ -490,15 +490,11 @@ theorem ZMod.castHom_unit_val {m n : ℕ} (h : n ∣ m) (u : (ZMod m)ˣ) :
     ZMod.castHom h (ZMod n) (u : ZMod m) = (ZMod.unitsMap h u : ZMod n) := by
   rw [ZMod.castHom_apply, ZMod.unitsMap_val]
 
-/-- Units modulo sign are cyclic whenever the unit group is cyclic. -/
-instance ZMod.isCyclic_units_quotient_zpowers_neg_one (N : ℕ) [IsCyclic (ZMod N)ˣ] :
-    IsCyclic ((ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ)) :=
-  isCyclic_of_surjective (QuotientGroup.mk' _) (QuotientGroup.mk'_surjective _)
-
-/-- At odd prime level, identifying units up to sign halves their number. -/
-theorem ZMod.two_mul_card_units_quotient_zpowers_neg_one {N : ℕ} [Fact N.Prime] (hN : 2 < N) :
-    2 * Nat.card ((ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ)) = N - 1 := by
+/-- At levels greater than two, identifying units up to sign halves their number. -/
+theorem ZMod.two_mul_card_units_quotient_zpowers_neg_one {N : ℕ} (hN : 2 < N) :
+    2 * Nat.card ((ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ)) = N.totient := by
+  have : NeZero N := ⟨by omega⟩
   have : Fact (2 < N) := ⟨hN⟩
   have hne : (-1 : (ZMod N)ˣ) ≠ 1 := fun h ↦ ZMod.neg_one_ne_one (congrArg Units.val h)
   rw [← Subgroup.index, ← Subgroup.card_zpowers_neg_one_of_neg_one_ne_one hne,
-    Subgroup.card_mul_index, Nat.card_eq_fintype_card, ZMod.card_units]
+    Subgroup.card_mul_index, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]

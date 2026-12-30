@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.Basic
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.Data.ZMod.Units
+public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Quotient.Basic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 
 /-!
@@ -47,10 +48,9 @@ theorem mem_shimuraCoveringSubgroup {a : Δ N} :
     a ∈ shimuraCoveringSubgroup N ↔ a ^ 6 = 1 := by
   rw [shimuraCoveringSubgroup, MonoidHom.mem_ker, powMonoidHom_apply]
 
-/-- The residual diamond group acting on the intermediate curve inherits cyclicity. -/
-instance isCyclic_quotient_shimuraCoveringSubgroup (N : ℕ) [IsCyclic (Δ N)] :
-    IsCyclic ((Δ N) ⧸ shimuraCoveringSubgroup N) :=
-  isCyclic_of_surjective (QuotientGroup.mk' _) (QuotientGroup.mk'_surjective _)
+/-- The Shimura covering subgroup is normal at every level as a power-map kernel. -/
+instance (N : ℕ) : (shimuraCoveringSubgroup N).Normal :=
+  (powMonoidHom (α := Δ N) 6).normal_ker
 
 /-- The subgroup acting on the marked point before passing to diamonds modulo sign. -/
 theorem comap_shimuraCoveringSubgroup (N : ℕ) [Fact N.Prime] :
@@ -69,6 +69,7 @@ variable [Fact N.Prime]
 theorem card_shimuraCoveringSubgroup (hN : 2 < N) :
     Nat.card (shimuraCoveringSubgroup N) = (N - 1).gcd 12 / 2 := by
   rw [shimuraCoveringSubgroup, IsCyclic.card_powMonoidHom_ker,
+    ← Nat.totient_prime (Fact.out : N.Prime),
     ← ZMod.two_mul_card_units_quotient_zpowers_neg_one hN,
     show 12 = 2 * 6 by decide, Nat.gcd_mul_left, Nat.mul_div_cancel_left _ (by decide)]
 
@@ -86,18 +87,16 @@ theorem card_quotient_shimuraCoveringSubgroup (N : ℕ) [Fact N.Prime] :
 
 end
 
-variable [IsCyclic (Δ N)]
-
-/-- A subgroup of effective diamonds is killed exactly when its order divides six. -/
-theorem le_shimuraCoveringSubgroup_iff {H : Subgroup (Δ N)} :
+/-- A cyclic subgroup of effective diamonds is killed exactly when its order divides six. -/
+theorem le_shimuraCoveringSubgroup_iff {H : Subgroup (Δ N)} [IsCyclic H] :
     H ≤ shimuraCoveringSubgroup N ↔ Nat.card H ∣ 6 := by
-  rw [IsCyclic.subgroup_le_iff_card_dvd, shimuraCoveringSubgroup,
-    IsCyclic.card_powMonoidHom_ker, Nat.dvd_gcd_iff, and_iff_right H.card_subgroup_dvd_card]
+  rw [← IsCyclic.exponent_eq_card, Monoid.exponent_dvd_iff_forall_pow_eq_one]
+  simp [IsMemLE.le_iff_mem_imp_mem, Subtype.forall, ← Subtype.val_inj]
 
 /-- On the intermediate quotient the residual stabilizer is trivial exactly when the
-original stabilizer has order dividing six. This applies pointwise, including at free orbits. -/
+original cyclic stabilizer has order dividing six. -/
 theorem stabilizer_quotient_shimuraCoveringSubgroup_eq_bot_iff
-    {X : Type*} [MulAction (Δ N) X] (x : X) :
+    {X : Type*} [MulAction (Δ N) X] (x : X) [IsCyclic (stabilizer (Δ N) x)] :
     stabilizer ((Δ N) ⧸ shimuraCoveringSubgroup N)
       (Quotient.mk'' x : orbitRel.Quotient (shimuraCoveringSubgroup N) X) = ⊥ ↔
         Nat.card (stabilizer (Δ N) x) ∣ 6 := by
