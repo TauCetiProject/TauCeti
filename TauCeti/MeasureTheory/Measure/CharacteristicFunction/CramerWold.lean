@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Constructions.Projective
 import Mathlib.Analysis.InnerProductSpace.Completion
 import Mathlib.Analysis.RCLike.Extend
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
@@ -96,17 +97,14 @@ theorem ext_of_map_inner {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpa
 
 /-- Two finite measures on a second-countable real semi-inner-product space with the same
 characteristic function are equal. Unlike Mathlib's `MeasureTheory.Measure.ext_of_charFun`, the
-space need not be normed or complete. -/
+space need not be normed or complete. On a weakly locally compact space, second countability is
+supplied by `SecondCountableTopology.of_locallyCompact_module ℝ E`. -/
 theorem ext_of_charFun_of_secondCountable {E : Type*} [SeminormedAddCommGroup E]
     [InnerProductSpace ℝ E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
     {μ ν : Measure E} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (h : charFun μ = charFun ν) : μ = ν := by
   refine ext_of_map_inner fun t ↦ ext_of_charFun (funext fun r ↦ ?_)
-  have hproj (ρ : Measure E) : charFun (ρ.map (⟪·, t⟫)) r = charFun ρ (r • t) := by
-    rw [charFun_apply_real, charFun_apply,
-      integral_map (by fun_prop) (Continuous.aestronglyMeasurable (by fun_prop))]
-    simp_rw [inner_smul_right, Complex.ofReal_mul]
-  rw [hproj, hproj, h]
+  rw [charFun_map_inner, charFun_map_inner, h]
 
 /-- **Cramér–Wold device on `ℝ` or `ℂ`.** Two finite measures on an `RCLike` field `𝕜` are equal
 if, for every `w : 𝕜`, their images under the real projection `z ↦ re (w * z)` agree. -/

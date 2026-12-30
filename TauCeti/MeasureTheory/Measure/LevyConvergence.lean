@@ -10,10 +10,8 @@ import Mathlib.Analysis.InnerProductSpace.Completion
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.Topology.Algebra.SeparationQuotient.Section
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.Comap
-import TauCeti.Topology.Algebra.Module.SecondCountable
 
 /-!
 # Existence of a law from convergent characteristic functions
@@ -26,10 +24,9 @@ which the original family converges weakly. In particular, constructing approxim
 computing their characteristic-function limit suffices to construct a limiting law; a candidate
 measure need not be supplied in advance.
 
-`MeasureTheory.Measure.ext_of_charFun_of_weaklyLocallyCompact` supplies uniqueness of a finite
-measure from its characteristic function alone under these same weakly locally compact seminormed
-hypotheses (deriving second-countability from local compactness and applying
-`MeasureTheory.Measure.ext_of_charFun_of_secondCountable`).
+A finite measure on such a space is also determined by its characteristic function alone: this is
+`MeasureTheory.Measure.ext_of_charFun_of_secondCountable`, whose second-countability assumption is
+supplied by `SecondCountableTopology.of_locallyCompact_module ℝ E`.
 
 `exists_probabilityMeasure_of_tendsto_charFun` supplies this existence form of Lévy's continuity
 theorem. It complements Mathlib's `ProbabilityMeasure.tendsto_of_tendsto_charFun`, whose input
@@ -89,24 +86,14 @@ private theorem exists_probabilityMeasure_of_tendsto_charFun_separationQuotient 
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-/-- Two finite measures on a weakly locally compact real semi-inner-product space with the same
-characteristic function are equal. This supplies characteristic-function uniqueness under the
-hypotheses of `exists_probabilityMeasure_of_tendsto_charFun` and
-`exists_finiteMeasure_of_tendsto_charFun`, where `[SecondCountableTopology E]` is not an automatic
-instance. -/
-theorem _root_.MeasureTheory.Measure.ext_of_charFun_of_weaklyLocallyCompact
-    {μ ν : Measure E} [IsFiniteMeasure μ] [IsFiniteMeasure ν] (h : charFun μ = charFun ν) :
-    μ = ν :=
-  have := SecondCountableTopology.of_locallyCompact_module ℝ E
-  Measure.ext_of_charFun_of_secondCountable h
-
 /-- **Lévy's continuity theorem, including existence.** If the characteristic functions of a
 family of probability measures on a weakly locally compact real semi-inner-product space converge
 pointwise along a nontrivial countably generated filter to a function continuous at zero, there is
 a unique probability measure with that characteristic function to which the family converges
-weakly (uniqueness from the characteristic function alone is given by
-`MeasureTheory.Measure.ext_of_charFun_of_weaklyLocallyCompact`). Continuity is required only at
-zero; normalization of the limit follows from the probability measures in the family. -/
+weakly. Uniqueness from the characteristic function alone is
+`MeasureTheory.Measure.ext_of_charFun_of_secondCountable`, with second countability supplied by
+`SecondCountableTopology.of_locallyCompact_module ℝ E`. Continuity is required only at zero;
+normalization of the limit follows from the probability measures in the family. -/
 theorem exists_probabilityMeasure_of_tendsto_charFun {ι : Type*} {l : Filter ι}
     [l.IsCountablyGenerated] [l.NeBot] {μ : ι → ProbabilityMeasure E} {f : E → ℂ}
     (hf : ContinuousAt f 0) (h : ∀ t, Tendsto (fun i ↦ charFun (μ i) t) l (𝓝 (f t))) :
@@ -148,8 +135,9 @@ theorem exists_probabilityMeasure_of_tendsto_charFun {ι : Type*} {l : Filter ι
 characteristic functions of a family of finite measures on a weakly locally compact real
 semi-inner-product space converge pointwise along a nontrivial countably generated filter to a
 function continuous at zero, there is a unique finite measure with that characteristic function to
-which the family converges weakly (uniqueness from the characteristic function alone is given by
-`MeasureTheory.Measure.ext_of_charFun_of_weaklyLocallyCompact`). -/
+which the family converges weakly. Uniqueness from the characteristic function alone is
+`MeasureTheory.Measure.ext_of_charFun_of_secondCountable`, with second countability supplied by
+`SecondCountableTopology.of_locallyCompact_module ℝ E`. -/
 theorem exists_finiteMeasure_of_tendsto_charFun {ι : Type*} {l : Filter ι}
     [l.IsCountablyGenerated] [l.NeBot] {μ : ι → FiniteMeasure E} {f : E → ℂ}
     (hf : ContinuousAt f 0) (h : ∀ t, Tendsto (fun i ↦ charFun (μ i) t) l (𝓝 (f t))) :
