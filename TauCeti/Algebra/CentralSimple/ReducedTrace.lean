@@ -19,12 +19,13 @@ public import TauCeti.Algebra.CentralSimple.ReducedCharpoly
 -- `TauCeti.Algebra.reducedTrace_quaternionAlgebra`.
 public import TauCeti.Algebra.Quaternion.ReducedTrace
 -- Used only in proofs: the coefficients of the characteristic polynomial, the trace of left
--- multiplication on matrices, and the identifications `S ⊗ Mₙ(A) ≃ Mₙ(S ⊗ A)` and
--- `Mₙ(M_d(S)) ≃ M_{n × d}(S)`.
+-- multiplication on matrices, the conjugation of left multiplication by a splitting, and the
+-- identifications `S ⊗ Mₙ(A) ≃ Mₙ(S ⊗ A)` and `Mₙ(M_d(S)) ≃ M_{n × d}(S)`.
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Matrix.BaseChange
 import Mathlib.Data.Matrix.Composition
 import TauCeti.LinearAlgebra.Matrix.Trace.LinearMap
+import TauCeti.RingTheory.TensorProduct.MulRight
 -- Used only by the worked examples: the real numbers and the real quaternions, with their
 -- centrality.
 import Mathlib.Basic.Real.Basic
@@ -228,7 +229,7 @@ theorem trace_mulLeft_eq_deg_mul_reducedTrace (a : A) :
   let e := sepClosureSplitting K A
   apply (algebraMap K (SeparableClosure K)).injective
   rw [map_mul, map_natCast, algebraMap_reducedTrace e, ← LinearMap.trace_baseChange,
-    ← LinearMap.trace_conj' _ e.toLinearEquiv, splitting_conj_baseChange_mulLeft e,
+    ← LinearMap.trace_conj' _ e.toLinearEquiv, e.linearEquivConj_baseChange_mulLeft,
     Matrix.trace_mulLeft, Fintype.card_fin]
 
 end Def

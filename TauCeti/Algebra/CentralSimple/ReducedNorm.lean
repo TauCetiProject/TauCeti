@@ -14,12 +14,13 @@ public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.Algebra.CentralSimple.ReducedCharpoly
 public import TauCeti.Algebra.CentralSimple.ReducedTrace
 -- Used only in proofs: the coefficients of the characteristic polynomial, the determinant of a
--- base-changed map and of left multiplication on matrices, and the value of an algebra map out of
--- `L ⊗[K] A` on scalars.
+-- base-changed map and of left multiplication on matrices, the value of an algebra map out of
+-- `L ⊗[K] A` on scalars, and the conjugation of left multiplication by a splitting.
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.TensorProduct.MulRight
 -- Used only by the worked examples: the real numbers and the centrality of the real quaternions.
 import Mathlib.Basic.Real.Basic
 import TauCeti.Algebra.Central.Quaternion
@@ -213,7 +214,7 @@ theorem det_mulLeft_eq_reducedNorm_pow (a : A) :
   let e := sepClosureSplitting K A
   apply (algebraMap K (SeparableClosure K)).injective
   rw [← LinearMap.det_baseChange, ← LinearMap.det_conj _ e.toLinearEquiv, ← LinearMap.comp_assoc,
-    ← LinearEquiv.conj_apply, splitting_conj_baseChange_mulLeft, Matrix.det_mulLeft,
+    ← LinearEquiv.conj_apply, e.linearEquivConj_baseChange_mulLeft, Matrix.det_mulLeft,
     Fintype.card_fin, map_pow, algebraMap_reducedNorm e]
 
 /-- **The algebra norm is a power of the reduced norm**: `Algebra.norm K a = Nrd a ^ deg K A`. -/

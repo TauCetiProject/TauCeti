@@ -59,9 +59,6 @@ unfolding the definition.
 ## Main results
 
 * `TauCeti.Algebra.sepClosureSplitting`: a chosen splitting of `A` over the separable closure.
-* `TauCeti.Algebra.splitting_conj_baseChange_mulLeft`: an isomorphism `L ⊗[K] A ≃ₐ[L] B`, such as a
-  splitting, turns the base change of left multiplication by `a` into left multiplication by the
-  image of `1 ⊗ a`.
 * `TauCeti.Algebra.reducedCharpoly`: the reduced characteristic polynomial.
 * `TauCeti.Algebra.map_reducedCharpoly`: for every field extension `L / K` and every splitting
   `e : L ⊗[K] A ≃ₐ[L] Matrix m m L`, the reduced characteristic polynomial of `a` maps to the
@@ -76,9 +73,8 @@ unfolding the definition.
   `TauCeti.Algebra.reducedCharpoly_star`: invariance under algebra isomorphisms, passage to the
   opposite algebra, and invariance under a `K`-linear involution.
 * `TauCeti.Algebra.reducedCharpoly_one_tmul`: compatibility with base change to a field extension.
-* `TauCeti.Algebra.deg_quaternionAlgebra`, `TauCeti.Algebra.reducedCharpoly_quaternionAlgebra`: a
-  quaternion algebra has degree `2`, and on a central simple quaternion algebra the reduced
-  characteristic polynomial is the quaternion one, `QuaternionAlgebra.reducedCharpoly`.
+* `TauCeti.Algebra.reducedCharpoly_quaternionAlgebra`: on a central simple quaternion algebra the
+  reduced characteristic polynomial is the quaternion one, `QuaternionAlgebra.reducedCharpoly`.
 
 ## References
 
@@ -96,25 +92,6 @@ open Polynomial
 open scoped TensorProduct
 
 namespace Algebra
-
-section AlgEquiv
-
-variable {K A L B : Type*} [CommSemiring K] [Semiring A] [Algebra K A] [CommSemiring L]
-  [Algebra K L] [Semiring B] [Algebra L B]
-
-/-- An `L`-algebra isomorphism `e : L ⊗[K] A ≃ₐ[L] B`, such as a splitting of `A` over `L`,
-conjugates the base change of left multiplication by `a : A` to left multiplication by
-`e (1 ⊗ a)`. -/
-theorem splitting_conj_baseChange_mulLeft (e : L ⊗[K] A ≃ₐ[L] B) (a : A) :
-    e.toLinearEquiv.conj ((LinearMap.mulLeft K a).baseChange L) =
-      LinearMap.mulLeft L (e (1 ⊗ₜ a)) := by
-  -- `Algebra.baseChange_lmul` is stated with `Algebra.lmul R B f`, whose underlying map is
-  -- `LinearMap.mulLeft R f` by definition.
-  rw [show (LinearMap.mulLeft K a).baseChange L = LinearMap.mulLeft L (1 ⊗ₜ a) from
-    Algebra.baseChange_lmul a]
-  exact AlgEquiv.linearEquivConj_mulLeft e _
-
-end AlgEquiv
 
 section Splitting
 
@@ -332,11 +309,6 @@ section Quaternion
 open scoped _root_.Quaternion
 
 variable {K : Type*} [Field K] {c₁ c₂ c₃ : K}
-
-/-- A quaternion algebra has degree `2`. -/
-@[simp]
-theorem deg_quaternionAlgebra : deg K ℍ[K,c₁,c₂,c₃] = 2 :=
-  deg_eq_of_finrank_eq_sq (by rw [QuaternionAlgebra.finrank_eq_four]; norm_num)
 
 /-- On a central simple quaternion algebra the reduced characteristic polynomial is the quaternion
 one, `X² - (x + star x) X + x * star x`. -/
