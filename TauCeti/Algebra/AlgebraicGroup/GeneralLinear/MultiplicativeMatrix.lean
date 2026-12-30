@@ -53,7 +53,7 @@ algebra.
   `TauCeti.GeneralLinear.map_counit_map_genericMatrix`: the image of the generic matrix under a
   morphism of commutative bialgebras is multiplicative.
 * `TauCeti.GeneralLinear.isUnit_det_map_mk_genericMatrix`,
-  `TauCeti.GeneralLinear.algHom_ext_map_mk_genericMatrix`,
+  `TauCeti.GeneralLinear.algHom_ext_of_map_mk_genericMatrix`,
   `TauCeti.GeneralLinear.map_counit_map_mk_genericMatrix`,
   `TauCeti.GeneralLinear.map_comul_map_mk_genericMatrix` and
   `TauCeti.GeneralLinear.map_antipode_map_mk_genericMatrix`: the generic matrix modulo a Hopf ideal
@@ -125,7 +125,7 @@ theorem isUnit_det_map_mk_genericMatrix :
 variable {I} in
 /-- Algebra maps out of the quotient of `O(GLₙ)` by a Hopf ideal agree if they agree on the generic
 matrix. -/
-theorem algHom_ext_map_mk_genericMatrix {S : Type*} [Semiring S] [Algebra R S]
+theorem algHom_ext_of_map_mk_genericMatrix {S : Type*} [Semiring S] [Algebra R S]
     {f g : CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I →ₐ[R] S}
     (h : ((genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal)).map f =
       ((genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal)).map g) : f = g := by

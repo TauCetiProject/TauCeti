@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.RingTheory.Flat.TensorProduct
-import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
 # A pointwise criterion for an ideal to be a Hopf ideal
@@ -27,10 +26,6 @@ of an algebra map `p : H → A`: if `A ⊗ A` embeds in an algebra `C` by `ι₁
 `H ⧸ ker p` are flat, then `Δ x ∈ ker p ⊗ H + H ⊗ ker p` as soon as the convolution product of
 `ι₁ ∘ p` and `ι₂ ∘ p` kills `x` (`TauCeti.HopfIdeal.comul_mem_of_convMul_comp_eq_zero`). When `p`
 is evaluation at a generic point, the product of two independent copies of it is the test.
-
-Similarly, whether a function vanishes on the products of the specializations of two independent
-points can be tested after an injective extension of the values of the first point
-(`TauCeti.HopfIdeal.convMul_comp_apply_eq_zero_of_injective`).
 
 ## References
 
@@ -132,25 +127,6 @@ theorem comul_mem_of_convMul_comp_eq_zero {A : Type*} [CommRing A] [Algebra R A]
     exact hx
   simpa only [Algebra.TensorProduct.map_ker_of_flat_flat, Ideal.leftTensorIdeal_def,
     Ideal.rightTensorIdeal_def, AlgHom.toRingHom_eq_coe] using hmem
-
-/-- **Vanishing on products of two independent points is detected after an injective extension.**
-Let `φ : B → B'` be an injective algebra map and `Λ` a flat algebra. If a function `x` on `H`
-vanishes at the convolution product of the points `φ ∘ c` and `d` over `B' ⊗ Λ`, then it vanishes at
-the product of every specialization of `c : H → B` and every specialization of `d : H → Λ`. -/
-theorem convMul_comp_apply_eq_zero_of_injective {B B' Λ C : Type*} [CommRing B] [CommRing B']
-    [CommRing Λ] [CommRing C] [Algebra R B] [Algebra R B'] [Algebra R Λ] [Algebra R C]
-    [Module.Flat R Λ] {φ : B →ₐ[R] B'} (hφ : Function.Injective φ) {c : H →ₐ[R] B}
-    {d : H →ₐ[R] Λ} {x : H}
-    (hx : (toConv ((Algebra.TensorProduct.includeLeft : B' →ₐ[R] B' ⊗[R] Λ).comp (φ.comp c)) *
-      toConv ((Algebra.TensorProduct.includeRight : Λ →ₐ[R] B' ⊗[R] Λ).comp d)) x = 0)
-    (f : B →ₐ[R] C) (g : Λ →ₐ[R] C) :
-    (toConv (f.comp c) * toConv (g.comp d)) x = 0 := by
-  have h : Algebra.TensorProduct.map c d (Coalgebra.comul (R := R) x) = 0 := by
-    refine (map_eq_zero_iff _ (Algebra.TensorProduct.map_id_injective (H := Λ) φ hφ)).mp ?_
-    rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp]
-    simpa only [AlgHom.toConv_comp_convMul_toConv_comp_apply,
-      Algebra.TensorProduct.lift_includeLeft_includeRight, AlgHom.id_apply] using hx
-  rw [AlgHom.toConv_comp_convMul_toConv_comp_apply, h, map_zero]
 
 end Bialgebra
 

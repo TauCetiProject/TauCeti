@@ -77,7 +77,7 @@ theorem bigCellMul_injective (A : Type v) [CommRing A] : Function.Injective (E.b
   rintro ⟨v, s, u⟩ ⟨v', s', u'⟩ h
   have h := congrArg (fun g : E.points A => ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
     Matrix (Fin D.dim) (Fin D.dim) A)) h
-  simp only [bigCellMul_apply, Subgroup.coe_mul, coe_ofDatum, coe_torusPoints] at h
+  simp only [bigCellMul_apply, Subgroup.coe_mul, coe_pointsInclusion, coe_torusPoints] at h
   obtain ⟨hv, hs, hu⟩ := D.eq_of_negativePoints_mul_diagonal_mul_positivePoints_eq
     v.property u.property _
     (D.blockUnitriangular_toDual_of_mem_negativePoints _ v'.property)
@@ -110,8 +110,8 @@ theorem isUnit_det_toBlock_of_mem_range_bigCellMul {A : Type v} [CommRing A] {g 
     IsUnit (((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
       Matrix (Fin D.dim) (Fin D.dim) A).toBlock (fun j => β j ≤ β i) (fun j => β j ≤ β i)).det := by
   obtain ⟨⟨v, s, u⟩, rfl⟩ := hg
-  rw [bigCellMul_apply, Subgroup.coe_mul, Subgroup.coe_mul, coe_ofDatum, coe_ofDatum,
-    coe_torusPoints]
+  rw [bigCellMul_apply, Subgroup.coe_mul, Subgroup.coe_mul, coe_pointsInclusion,
+    coe_pointsInclusion, coe_torusPoints]
   exact D.isUnit_det_toBlock_negativePoints_mul_diagonal_mul_positivePoints v.property u.property
     _ _
 
@@ -166,8 +166,8 @@ theorem isLocalizationAway_bigCellEval :
     · rw [Matrix.leadingBlockMinorProduct_map, ← bigCellDenominator_def]
       exact IsLocalization.Away.algebraMap_isUnit _
     · rw [Matrix.map_map, funext hφ (f := φ ∘ algebraMap _ _), map_coordinateMatrix_bigCellEval,
-        genericBigCellPoint_def, Subgroup.coe_mul, Subgroup.coe_mul, coe_ofDatum, coe_ofDatum,
-        coe_torusPoints]
+        genericBigCellPoint_def, Subgroup.coe_mul, Subgroup.coe_mul, coe_pointsInclusion,
+        coe_pointsInclusion, coe_torusPoints]
   let ψ : Localization.Away E.bigCellDenominator →ₐ[E.coordinateHopfAlgebra]
     t.BigCellCoordinateRing κ := { φ with
       commutes' := fun x => (hφ x).trans (by

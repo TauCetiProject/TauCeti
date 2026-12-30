@@ -66,7 +66,7 @@ theorem coordinateHopfAlgebra_algHom_ext {S : Type*} [Semiring S] [Algebra ℤ S
     {f g : D.coordinateHopfAlgebra →ₐ[ℤ] S}
     (h : D.coordinateMatrix.map f = D.coordinateMatrix.map g) : f = g := by
   rw [coordinateMatrix_def] at h
-  exact GeneralLinear.algHom_ext_map_mk_genericMatrix h
+  exact GeneralLinear.algHom_ext_of_map_mk_genericMatrix h
 
 /-- The counit sends the universal Chevalley matrix to the identity. -/
 @[simp↓]

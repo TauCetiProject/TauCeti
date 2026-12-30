@@ -43,7 +43,7 @@ simple roots. It follows that `t x_γ(u) t⁻¹ = x_γ(γ(t) u)` on points over 
 * `ToralExtension.root`: the character of the larger torus on each root vector.
 * `ToralExtension.groupScheme` and `ToralExtension.points`: the group scheme over `ℤ` and its
   matrix-valued points.
-* `ToralExtension.ofDatum`: the inclusion `G_D(A) → G(A)`.
+* `ToralExtension.pointsInclusion`: the inclusion `G_D(A) → G(A)`.
 * `ToralExtension.torusPoints`: the inclusion `T(A) → G(A)`.
 
 ## Main results
@@ -53,9 +53,9 @@ simple roots. It follows that `t x_γ(u) t⁻¹ = x_γ(γ(t) u)` on points over 
   divided powers are eigenvectors of the larger torus.
 * `ToralExtension.ext`: a toral extension is determined by its weights.
 * `ToralExtension.restrict_root`: the roots of the larger torus restrict to the roots of `D`.
-* `ToralExtension.ofDatum_torusPoints`: the larger torus contains the torus of `D`.
-* `ToralExtension.torusPoints_mul_ofDatum_rootSubgroupPoints`: the action of the larger torus on the
-  root subgroups.
+* `ToralExtension.pointsInclusion_torusPoints`: the larger torus contains the torus of `D`.
+* `ToralExtension.torusPoints_mul_pointsInclusion_rootSubgroupPoints`: the action of the
+  larger torus on the root subgroups.
 
 ## References
 
@@ -386,7 +386,7 @@ theorem coordinateHopfAlgebra_algHom_ext {S : Type*} [Semiring S] [Algebra ℤ S
     {f g : E.coordinateHopfAlgebra →ₐ[ℤ] S}
     (h : E.coordinateMatrix.map f = E.coordinateMatrix.map g) : f = g := by
   rw [coordinateMatrix_def] at h
-  exact GeneralLinear.algHom_ext_map_mk_genericMatrix h
+  exact GeneralLinear.algHom_ext_of_map_mk_genericMatrix h
 
 /-- The counit sends the universal matrix of a toral extension to the identity. -/
 @[simp↓]
@@ -442,27 +442,28 @@ theorem le_points (A : Type v) [CommRing A] : D.points A ≤ E.points A := by
   exact GeneralLinear.hopfIdealPointsSubgroup_le_of_le _ E.definingIdeal_le A
 
 /-- The inclusion of the points of `D` in the points of a toral extension. -/
-noncomputable def ofDatum (A : Type v) [CommRing A] : D.points A →* E.points A :=
+noncomputable def pointsInclusion (A : Type v) [CommRing A] : D.points A →* E.points A :=
   Subgroup.inclusion (E.le_points A)
 
 /-- The inclusion does not change matrices. -/
 @[simp]
-theorem coe_ofDatum (A : Type v) [CommRing A] (g : D.points A) :
-    (E.ofDatum A g : Matrix.GeneralLinearGroup (Fin D.dim) A) = g :=
+theorem coe_pointsInclusion (A : Type v) [CommRing A] (g : D.points A) :
+    (E.pointsInclusion A g : Matrix.GeneralLinearGroup (Fin D.dim) A) = g :=
   (rfl)
 
 /-- The inclusion of the points of `D` is injective. -/
-theorem ofDatum_injective (A : Type v) [CommRing A] : Function.Injective (E.ofDatum A) :=
+theorem pointsInclusion_injective (A : Type v) [CommRing A] :
+    Function.Injective (E.pointsInclusion A) :=
   Subgroup.inclusion_injective _
 
 /-- The inclusion is natural in the ring. -/
 @[simp]
-theorem map_ofDatum {A : Type v} {B : Type w} [CommRing A] [CommRing B] (f : A →+* B)
+theorem map_pointsInclusion {A : Type v} {B : Type w} [CommRing A] [CommRing B] (f : A →+* B)
     (g : D.points A) :
-    (E.pointsPresentation A).map (E.pointsPresentation B) f (E.ofDatum A g) =
-      E.ofDatum B ((D.pointsPresentation A).map (D.pointsPresentation B) f g) :=
+    (E.pointsPresentation A).map (E.pointsPresentation B) f (E.pointsInclusion A g) =
+      E.pointsInclusion B ((D.pointsPresentation A).map (D.pointsPresentation B) f g) :=
   Subtype.ext <| by
-    rw [GeneralLinear.IntegralPointsPresentation.coe_map, coe_ofDatum, coe_ofDatum,
+    rw [GeneralLinear.IntegralPointsPresentation.coe_map, coe_pointsInclusion, coe_pointsInclusion,
       GeneralLinear.IntegralPointsPresentation.coe_map]
 
 end GroupScheme
@@ -501,10 +502,11 @@ theorem map_torusPoints {A : Type v} {B : Type w} [CommRing A] [CommRing B] (f :
 
 /-- **The torus of `D` lies in the larger torus**, through the map of split tori dual to the
 restriction of characters. -/
-theorem ofDatum_torusPoints [DecidableEq κ] (A : Type v) [CommRing A] (s : Fin t.rank → Aˣ) :
-    E.ofDatum A (D.torusPoints A s) = E.torusPoints A (torusPointMap E.restrict s) := by
+theorem pointsInclusion_torusPoints [DecidableEq κ] (A : Type v) [CommRing A]
+    (s : Fin t.rank → Aˣ) :
+    E.pointsInclusion A (D.torusPoints A s) = E.torusPoints A (torusPointMap E.restrict s) := by
   refine Subtype.ext ?_
-  rw [coe_ofDatum, D.coe_torusPoints, kostantTorusMatrix_apply, coe_torusPoints]
+  rw [coe_pointsInclusion, D.coe_torusPoints, kostantTorusMatrix_apply, coe_torusPoints]
   simp only [torusCharacter_torusPointMap, restrict_weight]
 
 /-- The larger torus acts faithfully on points over every commutative ring, because its weights
@@ -518,13 +520,13 @@ theorem torusPoints_injective (A : Type v) [CommRing A] : Function.Injective (E.
     Matrix.diagonal_apply_eq, Units.val_inj] using h
 
 /-- **The larger torus acts on the root subgroup of `γ` through the root `E.root γ`.** -/
-theorem torusPoints_mul_ofDatum_rootSubgroupPoints (A : Type v) [CommRing A] (s : κ → Aˣ)
+theorem torusPoints_mul_pointsInclusion_rootSubgroupPoints (A : Type v) [CommRing A] (s : κ → Aˣ)
     (γ : Fin t.numRoots) (u : A) :
-    E.torusPoints A s * E.ofDatum A (D.rootSubgroupPoints γ A (Multiplicative.ofAdd u)) =
-      E.ofDatum A (D.rootSubgroupPoints γ A
+    E.torusPoints A s * E.pointsInclusion A (D.rootSubgroupPoints γ A (Multiplicative.ofAdd u)) =
+      E.pointsInclusion A (D.rootSubgroupPoints γ A
         (Multiplicative.ofAdd ((torusCharacter s (E.root γ) : A) * u))) * E.torusPoints A s := by
   refine Subtype.ext ?_
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, coe_ofDatum, coe_ofDatum,
+  rw [Subgroup.coe_mul, Subgroup.coe_mul, coe_pointsInclusion, coe_pointsInclusion,
     coe_torusPoints_eq_kostantTorusMatrix, coe_rootSubgroupPoints, coe_rootSubgroupPoints,
     ← basisMatrix_kostantTorusPoints, ← map_mul, ← map_mul,
     D.kostantTorusPoints_mul_chevalleyRootSubgroup E.weight γ
@@ -533,12 +535,13 @@ theorem torusPoints_mul_ofDatum_rootSubgroupPoints (A : Type v) [CommRing A] (s 
 /-- The larger torus normalizes the elementary subgroup of `D`. -/
 theorem range_torusPoints_le_normalizer_map_elementarySubgroup (A : Type v) [CommRing A] :
     (E.torusPoints A).range ≤
-      Subgroup.normalizer ((D.elementarySubgroup A).map (E.ofDatum A) : Set (E.points A)) := by
+      Subgroup.normalizer
+        ((D.elementarySubgroup A).map (E.pointsInclusion A) : Set (E.points A)) := by
   rw [D.elementarySubgroup_def, MonoidHom.map_closure]
   apply Subgroup.le_normalizer_closure_iff.mpr
   rintro _ ⟨s, rfl⟩ _ ⟨_, hg, rfl⟩
   obtain ⟨γ, u, rfl⟩ := Set.mem_iUnion.1 hg
-  rw [← ofAdd_toAdd u, torusPoints_mul_ofDatum_rootSubgroupPoints, mul_inv_cancel_right]
+  rw [← ofAdd_toAdd u, torusPoints_mul_pointsInclusion_rootSubgroupPoints, mul_inv_cancel_right]
   exact Subgroup.subset_closure ⟨_, Set.mem_iUnion.2 ⟨γ, _, rfl⟩, rfl⟩
 
 end Torus
