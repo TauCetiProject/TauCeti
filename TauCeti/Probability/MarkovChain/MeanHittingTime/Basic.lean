@@ -64,6 +64,8 @@ series `∑' y, κ x {y} * h y`, the familiar form of the equations
   for any function of the first entrance time after time one, and of the first entrance time from
   a state outside `A`; `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_le_add_one_of_notMem`
   is the form for the probability of entering `A` by a given time.
+* `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_ne_top_le`: a function that is at least `1`
+  on `A` and superharmonic off `A` dominates the probability of ever entering `A`.
 * `ProbabilityTheory.Kernel.add_one_mul_markovChainLaw_lt_hittingAfter_le_meanHittingTime`:
   Markov's inequality, `(m + 1) * ℙ_ν(m < τ_A) ≤ E_ν τ_A`.
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_of_notMem`: first-step analysis,
@@ -87,7 +89,8 @@ series `∑' y, κ x {y} * h y`, the familiar form of the equations
 
 ## References
 
-* J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, §1.3, Theorem 1.3.5.
+* J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, §1.3, Theorems 1.3.2
+  and 1.3.5.
 * D. A. Levin and Y. Peres, *Markov chains and mixing times*, second edition, American
   Mathematical Society, 2017, §10.2.
 -/
@@ -146,6 +149,42 @@ theorem markovChainLaw_dirac_hittingAfter_le_add_one_of_notMem (hA : MeasurableS
     simp only [Set.indicator_apply, Set.mem_Iic, WithTop.add_le_add_iff_right WithTop.one_ne_top]
   simpa only [hF, lintegral_indicator_const_comp (measurable_hittingAfter_coord hA 0)
     measurableSet_Iic, one_mul, Set.preimage, Set.mem_Iic] using h
+
+/-- **Hitting probabilities are dominated by supersolutions.** Let `h : S → ℝ≥0∞` be at least `1`
+on `A` and satisfy `∫⁻ y, h y ∂κ x ≤ h x` at every state `x ∉ A`. Then the chain started at `x`
+ever enters `A` with probability at most `h x`. -/
+theorem markovChainLaw_dirac_hittingAfter_ne_top_le (hA : MeasurableSet A) {h : S → ℝ≥0∞}
+    (h1 : ∀ a ∈ A, 1 ≤ h a) (hh : ∀ x ∉ A, ∫⁻ y, h y ∂κ x ≤ h x) (x : S) :
+    markovChainLaw (Measure.dirac x) κ {ω | Function.hittingAfter ω A 0 ≠ ⊤} ≤ h x := by
+  have hmem {x : S} (hx : x ∈ A) (E : Set (ℕ → S)) :
+      markovChainLaw (Measure.dirac x) κ E ≤ h x := prob_le_one.trans (h1 x hx)
+  have hle (m : ℕ) (x : S) :
+      markovChainLaw (Measure.dirac x) κ {ω | Function.hittingAfter ω A 0 ≤ m} ≤ h x := by
+    induction m generalizing x with
+    | zero =>
+      by_cases hx : x ∈ A
+      · exact hmem hx _
+      · refine (measure_eq_zero_iff_ae_notMem.2 ?_).trans_le zero_le
+        filter_upwards [markovChainLaw_dirac_ae_apply_zero_mem_iff κ hA x] with ω hω hle
+        obtain ⟨j, hj, hjA⟩ := Function.hittingAfter_le_iff.1 hle
+        obtain rfl : j = 0 := by simpa using hj
+        exact hx (hω.1 hjA)
+    | succ m ih =>
+      by_cases hx : x ∈ A
+      · exact hmem hx _
+      · rw [Nat.cast_succ, markovChainLaw_dirac_hittingAfter_le_add_one_of_notMem hA hx]
+        exact (lintegral_mono fun y => ih y).trans (hh x hx)
+  have hUnion : {ω : ℕ → S | Function.hittingAfter ω A 0 ≠ ⊤} =
+      ⋃ m : ℕ, {ω | Function.hittingAfter ω A 0 ≤ m} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
+    refine ⟨fun hω => ?_, fun ⟨m, hm⟩ => ne_top_of_le_ne_top (WithTop.natCast_ne_top m) hm⟩
+    obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1 hω
+    exact ⟨m, hm.ge⟩
+  have hmono : Monotone fun m : ℕ => {ω : ℕ → S | Function.hittingAfter ω A 0 ≤ m} :=
+    fun m k hmk => Set.ofPred_subset_ofPred.2 fun ω hω => hω.trans (Nat.cast_le.2 hmk)
+  rw [hUnion, hmono.measure_iUnion]
+  exact iSup_le fun m => hle m x
 
 end TauCeti.Probability
 

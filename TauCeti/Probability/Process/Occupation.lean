@@ -13,7 +13,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 /-!
 # Occupation counts and finite shifts
 
-The expected occupation count is the sum of the individual visit probabilities.
+A visit count is the sum of the indicator of the visited value along the path, and the expected
+occupation count is the sum of the individual visit probabilities.
 Deleting finitely many initial observations does not change a limiting visit frequency.
 This pathwise fact allows occupation limits to pass through a finite entrance time.
 The count `visitCount x y n` includes times zero through `n - 1`; shifting once gives the
@@ -28,6 +29,14 @@ open scoped Topology
 namespace TauCeti.Probability
 
 variable {α : Type*}
+
+/-- A visit count is the sum of the indicator of the visited value along the sequence. -/
+theorem cast_visitCount_eq_sum_indicator {R : Type*} [AddCommMonoidWithOne R] (x : ℕ → α) (y : α)
+    (n : ℕ) :
+    (visitCount x y n : R) = ∑ k ∈ Finset.range n, ({y} : Set α).indicator 1 (x k) := by
+  classical
+  rw [visitCount_eq_count, Nat.count_eq_card_filter_range, Finset.card_filter]
+  simp [Set.indicator_apply]
 
 /-- Deleting any finite prefix preserves and reflects convergence of the visit frequency. -/
 theorem tendsto_visitCount_shift_iterate_div_iff (x : ℕ → α) (y : α) (k : ℕ) (r : ℝ) :
@@ -72,12 +81,9 @@ theorem integral_visitCount {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace �
     (X : ℕ → Ω → α) (hX : ∀ i, Measurable (X i)) (y : α) (n : ℕ) :
     ∫ ω, (visitCount (fun k => X k ω) y n : ℝ) ∂μ =
       ∑ i ∈ Finset.range n, μ.real {ω | X i ω = y} := by
-  classical
   have heq (ω : Ω) : (visitCount (fun k => X k ω) y n : ℝ) =
-      ∑ i ∈ Finset.range n, {ω | X i ω = y}.indicator (fun _ => (1 : ℝ)) ω := by
-    rw [visitCount_eq_count, Nat.count_eq_card_filter_range, Finset.card_filter]
-    simp only [Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
-      Set.indicator_apply, Set.mem_ofPred_eq]
+      ∑ i ∈ Finset.range n, {ω | X i ω = y}.indicator (fun _ => (1 : ℝ)) ω :=
+    cast_visitCount_eq_sum_indicator _ y n
   simp_rw [heq]
   have hs (i : ℕ) : MeasurableSet {ω | X i ω = y} :=
     (measurableSet_singleton y).preimage (hX i)
