@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
-public import TauCeti.Geometry.Manifold.Sobolev.Path.Constant
+public import TauCeti.Geometry.Manifold.Sobolev.Path.Constant.Basic
 public import TauCeti.Geometry.Manifold.Sobolev.Path.TrajectorySection
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Analysis.ODE.ExponentialDichotomy.Hyperbolic
 import TauCeti.Analysis.ODE.TrajectoryOperator.Hyperbolic
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ExponentialDichotomy
 
@@ -150,7 +150,7 @@ private theorem bijective_fderiv_trajectorySection_constPathTube :
     B.exists_projection_exponential_bounds_of_charpoly fun z hz ↦ hhyp z (hchar ▸ hz)
   have hAL := (memLp_top_const (μ := volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) (-B)).coeFn_toLp
   have hmem : (0 : SobolevPath p E) ∈ (h.sobolevChart hp).target :=
-    h.mem_sobolevChart_target.2 fun s ↦ by simpa using h.mk_zero_mem s
+    h.mem_sobolevChart_target.2 fun _ ↦ by simp
   rw [(h.hasStrictFDerivAt_trajectorySection_comp_symm (.of_forall fun _ ↦ rfl)
     (.of_forall fun _ ↦ rfl) hx hx hX hmem (hAL.trans (.of_forall fun s ↦ by
       simp [hB]))).hasFDerivAt.fderiv]
@@ -209,19 +209,16 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 /-- **The constant path is the only negative gradient trajectory from a critical point to itself**,
 among the Sobolev paths. Here `f` only needs to be differentiable, and the critical point may be
-degenerate: `f` is nonincreasing along a trajectory, and constant along it only if the trajectory is
-constant, so no nonconstant trajectory has the same limit at both ends. -/
+degenerate: no nonconstant trajectory has the same limit at both ends
+(`IsMIntegralCurve.apply_eq_of_tendsto_atTop_of_tendsto_atBot_neg_mgradient`). -/
 theorem SobolevPathSpace.isMIntegralCurve_neg_mgradient_iff_eq_const
     (hf : MDifferentiable J 𝓘(ℝ) f) (hx : x ∈ criticalPoints J f)
     {β : SobolevPathSpace J hp x x} :
     IsMIntegralCurve β (-mgradient J f) ↔ β = SobolevPathSpace.const J hp x := by
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
   refine ⟨fun hβ ↦ (eq_const_iff J hp x).2 fun s ↦ ?_, ?_⟩
-  · refine hβ.apply_eq_of_tendsto_atTop_of_tendsto_atBot (f := -f) (fun t ↦ (hf _).neg)
-      (fun t ht ↦ ?_) (hf x).neg.continuousAt β.tendsto_atTop β.tendsto_atBot s
-    rw [Pi.neg_apply, neg_ne_zero] at ht
-    rw [mvfderiv_neg, Pi.neg_apply, neg_apply, map_neg, neg_neg]
-    exact mvfderiv_apply_mgradient_pos_iff.2 (mgradient_eq_zero_iff.not.1 ht)
+  · exact hβ.apply_eq_of_tendsto_atTop_of_tendsto_atBot_neg_mgradient (fun _ ↦ hf _)
+      (hf x).continuousAt β.tendsto_atTop β.tendsto_atBot s
   · rintro rfl
     simpa using hx
 
