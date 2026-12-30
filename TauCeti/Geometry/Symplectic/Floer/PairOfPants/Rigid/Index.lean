@@ -177,7 +177,7 @@ theorem finite_floerPairOfPantsSpace_of_sum_orbitConleyZehnderIndex_eq
     (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) (hB : IsCompact B)
+    (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
     (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
     {L : Puncture → ℝ≥0}
     (hL : ∀ r, LipschitzWith (L r)
@@ -208,9 +208,13 @@ theorem finite_floerPairOfPantsSpace_of_sum_orbitConleyZehnderIndex_eq
     {x : Puncture → ℝ → F}
     (hx : ∀ r t, HasDerivAt (x r)
       (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (x r t)) t)
-    (hindex : ∑ r, ω.orbitConleyZehnderIndex (contDiff_uncurry_positiveEndHamiltonian (hHs r))
+    (hindex : ∑ r, ω.orbitConleyZehnderIndex
+      ((contDiff_uncurry_positiveEndHamiltonian_of_forall_eq_smul_endAngularForm
+        (hKH r) (hH r) hKs hKt).of_le (by simp))
       (continuous_iff_continuousAt.2 fun t ↦ (hx r t).continuousAt) = Module.finrank ℂ F) :
     Finite (ω.floerPairOfPantsSpace K J H B x) := by
+  have hHs (q : Puncture) : ContDiff ℝ 2 (uncurry (H q)) :=
+    (contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH q) (hH q) hKs hKt).of_le (by simp)
   obtain ⟨E, -, hE⟩ := exists_forall_mem_floerPairsOfPants_of_mem_floerPairOfPantsSpace hKH hH hB
     (fun z hz x _ ↦ (hJc z hz x).tames) (hKs.of_le (by simp)) (hKt.of_le (by simp))
     (hJ.of_le (by simp)) x

@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Cokernel
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 
 /-!
 # The input-exchange family pre-glued at an input end
@@ -585,7 +584,7 @@ theorem isClosed_range_floerConformalSobolevOperator_exchangePerturbation_preglu
   -- The orbits at the ends of `w_R` are those of `u` on the ends other than `q`, and `y` on `q`.
   have hx' : ∀ p t, HasDerivAt (update x q y p)
       (ω.hamiltonianVectorField (positiveEndHamiltonian H p t) (update x q y p t)) t :=
-    ω.hasDerivAt_update_positiveEndHamiltonian (fun p _ ↦ hx p) hy
+    ω.hasDerivAt_update_hamiltonianVectorField (fun p _ ↦ hx p) hy
   have hnd' : ∀ p, IsNondegenerateFixedPt 𝓘(ℝ, V)
       (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H p) (hX p) 0 1)
       (update x q y p 0) :=

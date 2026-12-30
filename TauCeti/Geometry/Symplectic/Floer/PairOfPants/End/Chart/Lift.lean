@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Flow.Translation
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Congr
 
 /-!
@@ -39,13 +39,17 @@ noncomputable def positiveEndLift (q : Puncture) : C(ℝ × ℝ, thricePunctured
   continuous_toFun := ((contDiff_endClampChart q (n := 0)).continuous.comp
     (continuous_const_smul q.endSign)).subtype_mk _
 
+/-- The lift is the clamped end chart, read with the sign of the end, on the whole plane. -/
+@[simp]
+theorem coe_positiveEndLift_apply (q : Puncture) (ζ : ℝ × ℝ) :
+    (positiveEndLift q ζ : ℝ × ℝ) = endClampChart q (q.endSign • ζ) := (rfl)
+
 /-- On the end, the lift is the positive end chart. -/
 theorem coe_positiveEndLift_apply_of_nonneg (q : Puncture) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
     (positiveEndLift q ζ : ℝ × ℝ) = positiveEndChart q ζ := by
   have h : 0 ≤ q.endSign * (q.endSign • ζ).1 := by
     rwa [Prod.smul_fst, smul_eq_mul, Puncture.endSign_mul_endSign_mul]
-  rw [positiveEndChart_apply, ← endClampChart_of_nonneg h]
-  rfl
+  rw [coe_positiveEndLift_apply, endClampChart_of_nonneg h, positiveEndChart_apply]
 
 variable {X : Type*} [UniformSpace X]
 

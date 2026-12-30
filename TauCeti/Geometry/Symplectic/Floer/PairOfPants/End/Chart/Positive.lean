@@ -1147,6 +1147,23 @@ theorem contDiff_uncurry_of_forall_eq_smul_endAngularForm {X : Type*} [NormedAdd
   -- Passing to the positive end chart twice gives back `H_q`.
   simpa using contDiff_uncurry_positiveEndHamiltonian (H := positiveEndHamiltonian H) hH'
 
+/-- **Positive end Hamiltonians read off a perturbation regular on `S` are as regular.** If `K` is
+`H_q(t) dt` beyond `T₀` on the end `q`, with `H_q` of period one in `t`, and the two components of
+`K` are `Cⁿ` jointly on `S × X`, then `H'_q` is `Cⁿ` jointly in `(t, x)`. -/
+theorem contDiff_uncurry_positiveEndHamiltonian_of_forall_eq_smul_endAngularForm {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] {K : ℂ → X → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → X → ℝ}
+    {T₀ : ℝ} {q : Puncture} {n : WithTop ℕ∞}
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1)
+    (hKs : ContDiffOn ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ)) :
+    ContDiff ℝ n (uncurry (positiveEndHamiltonian H q)) :=
+  contDiff_uncurry_positiveEndHamiltonian
+    (contDiff_uncurry_of_forall_eq_smul_endAngularForm hKH hH hKs hKt)
+
 /-- **End Hamiltonians read off data that are the pair-of-pants perturbation on an end.** If the
 components `K_s` and `K_t` are `Cⁿ` jointly on `S × X`, and beyond the height `R₁` of the end `q`
 they are those of the pair-of-pants perturbation of `H`, with `H_q` of period one in `t`, then `H_q`

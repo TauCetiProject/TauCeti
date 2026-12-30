@@ -136,7 +136,7 @@ theorem mem_cylinderBreakingFilter_inl_iff {y : {y : ω.periodicOrbitsIn Hm B //
       ∃ U ∈ 𝓝 v.val, ∃ W ∈ 𝓝 g.val, ∃ ρ, ∀ w : ω.connectingCylinderSpace J Ks Kt B x z,
         w.val ∈ U → ∀ σ ≤ ρ, translationFlow ((1, 0) : ℝ × ℝ) σ w.val ∈ W → w ∈ S := by
   rw [cylinderBreakingFilter_inl, comap_inf,
-    Flow.mem_comap_nhds_inf_comap_passingFilter_iff atBot_basis]
+    Flow.mem_comap_inf_comap_passingFilter_iff atBot_basis]
   simp only [true_and, mem_Iic]
 
 /-- **The cylinders close to breaking at `+∞`.** A set of Floer cylinders from `x` to `z` belongs to
@@ -152,7 +152,7 @@ theorem mem_cylinderBreakingFilter_inr_iff {y : {y : ω.periodicOrbitsIn Hp B //
       ∃ U ∈ 𝓝 v.val, ∃ W ∈ 𝓝 g.val, ∃ ρ, ∀ w : ω.connectingCylinderSpace J Ks Kt B x z,
         w.val ∈ U → ∀ σ ≥ ρ, translationFlow ((1, 0) : ℝ × ℝ) σ w.val ∈ W → w ∈ S := by
   rw [cylinderBreakingFilter_inr, comap_inf,
-    Flow.mem_comap_nhds_inf_comap_passingFilter_iff atTop_basis]
+    Flow.mem_comap_inf_comap_passingFilter_iff atTop_basis]
   simp only [true_and, mem_Ici, ge_iff_le]
 
 /-- **Convergence to a cylinder broken at `-∞`.** Let `y ≠ x` be an orbit of `H₋`, let `g` be a

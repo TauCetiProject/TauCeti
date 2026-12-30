@@ -62,6 +62,8 @@ the autonomous Hamiltonian vector field.
   particular (`..._self`) the energy changes at the rate `∂_t H`.
 * `TauCeti.SymplecticForm.forall_apply_timeDependentHamiltonianFlow_eq_iff`: a differentiable
   `F` is conserved by the evolution exactly when `∂_t F + {F_t, H_t} = 0`.
+* `TauCeti.SymplecticForm.hasDerivAt_update_hamiltonianVectorField`: a family of solutions for a
+  family of Hamiltonians remains one when one of its members is replaced by another solution.
 * `TauCeti.SymplecticForm.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_neg`: reversing
   time turns a solution of `y' = X_{-G}(y)` into a solution of `x' = X_G(x)`; for instance a
   solution for the reversed Hamiltonian `-H_{-t}` into a solution for `H_t`
@@ -458,6 +460,17 @@ theorem forall_apply_timeDependentHamiltonianFlow_eq_iff (omega : SymplecticForm
       fun u ↦ (h u _) ▸ hderiv s u x
     rw [is_const_of_deriv_eq_zero (fun u ↦ (hzero u).differentiableAt)
       (fun u ↦ (hzero u).deriv) t s, timeDependentHamiltonianFlow_self]
+
+/-- **Replacing one member of a family of solutions.** If `x_j` solves `x' = X_{H_j(t)}(x)` for
+every `j ≠ i`, and `y` solves the equation of `H_i`, then every member of the family `x` with `y` in
+place of `x_i` solves its equation. -/
+theorem hasDerivAt_update_hamiltonianVectorField (omega : SymplecticForm V) {ι : Type*}
+    [DecidableEq ι] {H : ι → ℝ → V → ℝ} {x : ι → ℝ → V} {i : ι} {y : ℝ → V}
+    (hx : ∀ j, j ≠ i → ∀ t, HasDerivAt (x j) (omega.hamiltonianVectorField (H j t) (x j t)) t)
+    (hy : ∀ t, HasDerivAt y (omega.hamiltonianVectorField (H i t) (y t)) t) (j : ι) (t : ℝ) :
+    HasDerivAt (update x i y j) (omega.hamiltonianVectorField (H j t) (update x i y j t)) t :=
+  (forall_update_iff x fun j z ↦ ∀ t, HasDerivAt z
+    (omega.hamiltonianVectorField (H j t) (z t)) t).2 ⟨hy, hx⟩ j t
 
 /-! ### Periodic orbits and fixed points of the return map -/
 
