@@ -54,8 +54,8 @@ theorem add_sub_mul_smoothTransition_mem_uIcc (a b x : ℝ) :
 `s ↦ max s a`. For `a < b` it is the constant `a` on `(-∞, a]`
 (`TauCeti.smoothLowerTruncation_of_le_left`), the identity on `[b, ∞)`
 (`TauCeti.smoothLowerTruncation_of_right_le`) and below `b` on `(-∞, b)`
-(`TauCeti.smoothLowerTruncation_lt_of_lt`). It is at least `a` everywhere
-(`TauCeti.le_smoothLowerTruncation`) and at most `s` on `[a, ∞)`
+(`TauCeti.smoothLowerTruncation_lt_of_lt`). For `a ≤ b` it is at least `a` everywhere
+(`TauCeti.le_smoothLowerTruncation`); for every `b` it is at most `s` on `[a, ∞)`
 (`TauCeti.smoothLowerTruncation_le_self`). -/
 def smoothLowerTruncation (a b s : ℝ) : ℝ :=
   a + Real.smoothTransition ((s - a) / (b - a)) * (s - a)
@@ -78,8 +78,8 @@ theorem smoothLowerTruncation_of_div_nonpos {a b s : ℝ} (h : (s - a) / (b - a)
     smoothLowerTruncation a b s = a := by
   rw [smoothLowerTruncation_def, Real.smoothTransition.zero_of_nonpos h, zero_mul, add_zero]
 
-/-- The smooth lower truncation is the identity where `1 ≤ (s - a) / (b - a)`, that is beyond `b`
-on the side away from `a`. -/
+/-- The smooth lower truncation is the identity where `1 ≤ (s - a) / (b - a)`, that is, for
+`a ≠ b`, from `b` on, on the side away from `a`. For `a = b` the condition never holds. -/
 theorem smoothLowerTruncation_of_one_le_div {a b s : ℝ} (h : 1 ≤ (s - a) / (b - a)) :
     smoothLowerTruncation a b s = s := by
   rw [smoothLowerTruncation_def, Real.smoothTransition.one_of_one_le h, one_mul, add_sub_cancel]
