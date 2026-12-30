@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
+public import TauCeti.AlgebraicGeometry.Geometrically.Reduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
 
 /-!
 # A finite closed filtration with smooth strata
@@ -17,8 +19,8 @@ If the ambient space is Noetherian and the structure morphism is locally of fini
 the filtration reaches the empty set after finitely many steps. Each difference is the
 range of a smooth locally closed subscheme of the ambient scheme.
 
-Over a perfect field even the closed points of each stratum recover the current support by
-Zariski closure. The kernel of its immersion is the vanishing ideal of this support.
+For a geometrically reduced support over a field, the closed points of its smooth stratum recover
+the support by Zariski closure. The kernel of its immersion is the vanishing ideal of this support.
 
 This supplies the finite algebraic filtration used to extend classes across singular supports.
 It does not assert that a smooth stratum is pure dimensional.
@@ -148,23 +150,28 @@ omit [IsLocallyNoetherian X]
 
 variable {K : Type u} [Field K] (g : X ⟶ Spec (.of K)) [LocallyOfFiniteType g]
 
-/-- The smooth stratum of a reduced support over a perfect field is dense in that support.
+/-- The smooth stratum of a geometrically reduced support is dense in that support.
 In particular, the closure recovers the support even when it is reducible. -/
-theorem closure_range_smoothStratumι [PerfectField K] (S : Closeds X) :
+@[simp↓] theorem closure_range_smoothStratumι (S : Closeds X)
+    [GeometricallyReduced ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ g)] :
     letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
     closure (Set.range (g.smoothStratumι S)) = (S : Set X) := by
   let : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
   let I := Scheme.IdealSheafData.vanishingIdeal S
   let U := (I.subschemeι ≫ g).smoothLocus
-  have hU : Dense (U : Set I.subscheme) := (I.subschemeι ≫ g).dense_smoothLocus_of_perfectField
-  change closure (Set.range (I.subschemeι ∘ U.ι)) = _
-  rw [Set.range_comp, Scheme.Opens.range_ι, I.subschemeι.isClosedEmbedding.closure_image_eq,
-    hU.closure_eq, Set.image_univ, Scheme.IdealSheafData.range_subschemeι,
+  have hU : Dense (U : Set I.subscheme) :=
+    (I.subschemeι ≫ g).dense_smoothLocus_of_geometricallyReduced
+  have hr : Set.range (g.smoothStratumι S) = I.subschemeι '' (U : Set I.subscheme) := by
+    -- The underlying map of the stratum immersion is the composite of the two inclusions.
+    change Set.range (I.subschemeι ∘ U.ι) = _
+    simp only [Set.range_comp, Scheme.Opens.range_ι]
+  rw [hr, I.subschemeι.isClosedEmbedding.closure_image_eq]
+  rw [hU.closure_eq, Set.image_univ, Scheme.IdealSheafData.range_subschemeι,
     Scheme.IdealSheafData.coe_support_vanishingIdeal]
 
-/-- The closed points in the smooth stratum already determine the entire support.
-Over an algebraically closed field these are the points used for analytification. -/
-theorem closure_range_smoothStratumι_inter_closedPoints [PerfectField K] (S : Closeds X) :
+/-- The closed points in the smooth stratum already determine the entire support. -/
+@[simp↓] theorem closure_range_smoothStratumι_inter_closedPoints (S : Closeds X)
+    [GeometricallyReduced ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ g)] :
     letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
     closure (Set.range (g.smoothStratumι S) ∩ closedPoints X) = (S : Set X) := by
   let : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
@@ -175,7 +182,8 @@ theorem closure_range_smoothStratumι_inter_closedPoints [PerfectField K] (S : C
 
 /-- The scheme-theoretic image of the smooth stratum has the reduced induced structure
 on the original support. -/
-theorem ker_smoothStratumι [PerfectField K] (S : Closeds X) :
+@[simp] theorem ker_smoothStratumι (S : Closeds X)
+    [GeometricallyReduced ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ g)] :
     letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
     (g.smoothStratumι S).ker = Scheme.IdealSheafData.vanishingIdeal S := by
   let : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
@@ -186,8 +194,10 @@ theorem ker_smoothStratumι [PerfectField K] (S : Closeds X) :
   congr 1
   exact SetLike.coe_injective (g.closure_range_smoothStratumι S)
 
-/-- Over a perfect field removing the smooth stratum strictly shrinks a nonempty support. -/
-theorem reducedNonsmoothRemainder_lt [PerfectField K] (S : Closeds X) (hS : S ≠ ⊥) :
+/-- Removing the smooth stratum strictly shrinks a nonempty geometrically reduced support. -/
+theorem reducedNonsmoothRemainder_lt (S : Closeds X)
+    [GeometricallyReduced ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ g)]
+    (hS : S ≠ ⊥) :
     letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
     g.reducedNonsmoothRemainder S < S := by
   let : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
@@ -208,7 +218,9 @@ theorem exists_smoothClosedFiltration_eq_bot [PerfectField K] [NoetherianSpace X
   | h S ih =>
     by_cases hS : S = ⊥
     · exact ⟨0, hS⟩
-    · obtain ⟨n, hn⟩ := ih _ (g.reducedNonsmoothRemainder_lt S hS)
+    · have : GeometricallyReduced ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ g) :=
+        inferInstance
+      obtain ⟨n, hn⟩ := ih _ (g.reducedNonsmoothRemainder_lt S hS)
       exact ⟨n + 1, (g.smoothClosedFiltration_succ S n).trans hn⟩
 
 end AlgebraicGeometry.Scheme.Hom
