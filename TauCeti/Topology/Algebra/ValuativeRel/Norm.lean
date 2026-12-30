@@ -62,10 +62,10 @@ theorem valuation_lt_one_iff_norm_lt_one {R : Type*} [NormedCommRing R] [NormMul
 variable {K : Type*} [NormedField K] [ValuativeRel K] [IsValuativeTopology K]
 
 /-- **The valuation ring lies in the closed unit ball of the norm** when the norm topology is the
-valuative topology, for a valuation of any rank: the inverse of an element of norm greater than `1`
-is topologically nilpotent. -/
+valuative topology, for a valuation of any rank. -/
 theorem norm_le_one_of_valuation_le_one {x : K} (hx : valuation K x ≤ 1) : ‖x‖ ≤ 1 := by
   by_contra! h
+  -- The inverse of an element of norm greater than `1` is topologically nilpotent.
   have hinv : IsTopologicallyNilpotent x⁻¹ :=
     tendsto_pow_atTop_nhds_zero_iff_norm_lt_one.2 (norm_inv x ▸ inv_lt_one_of_one_lt₀ h)
   have hx₀ : x ≠ 0 := norm_pos_iff.1 (one_pos.trans h)

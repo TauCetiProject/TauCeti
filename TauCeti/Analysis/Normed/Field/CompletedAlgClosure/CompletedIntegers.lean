@@ -108,7 +108,8 @@ theorem mem_range_val {x : CompletedAlgClosure K} : x ∈ (val K).range ↔ ‖x
   (SetLike.ext_iff.1 (normedIntegers K (CompletedAlgClosure K)).range_val x).trans
     mem_normedIntegers
 
-/-- The nonunits of the valuation ring of `K` are topologically nilpotent in `𝒪_C`. -/
+/-- If the value group of `K` is archimedean, the nonunits of the valuation ring of `K` are
+topologically nilpotent in `𝒪_C`. -/
 theorem isTopologicallyNilpotent_algebraMap [MulArchimedean (ValueGroupWithZero K)] {a : 𝒪[K]}
     (ha : ¬IsUnit a) : IsTopologicallyNilpotent (algebraMap 𝒪[K] (CompletedIntegers K) a) :=
   isTopologicallyNilpotent_algebraMap_normedIntegers ha
@@ -142,17 +143,18 @@ theorem val_toCompletedIntegersEquiv (σ : Field.absoluteGaloisGroup K) (x : Com
 
 /-- The identity acts as the identity. -/
 @[simp]
-theorem toCompletedIntegersEquiv_one_apply (x : CompletedIntegers K) :
-    (1 : Field.absoluteGaloisGroup K).toCompletedIntegersEquiv x = x :=
-  val_injective K <| by simp
+theorem toCompletedIntegersEquiv_one :
+    (1 : Field.absoluteGaloisGroup K).toCompletedIntegersEquiv = .refl 𝒪[K] (CompletedIntegers K) :=
+  (congrArg ContinuousAlgEquiv.normedIntegersCongr toContinuousAlgEquiv_one).trans
+    ContinuousAlgEquiv.normedIntegersCongr_refl
 
 /-- A product acts as the composite. -/
 @[simp]
-theorem toCompletedIntegersEquiv_mul_apply (σ τ : Field.absoluteGaloisGroup K)
-    (x : CompletedIntegers K) :
-    (σ * τ).toCompletedIntegersEquiv x =
-      σ.toCompletedIntegersEquiv (τ.toCompletedIntegersEquiv x) :=
-  val_injective K <| by simp
+theorem toCompletedIntegersEquiv_mul (σ τ : Field.absoluteGaloisGroup K) :
+    (σ * τ).toCompletedIntegersEquiv =
+      τ.toCompletedIntegersEquiv.trans σ.toCompletedIntegersEquiv :=
+  (congrArg ContinuousAlgEquiv.normedIntegersCongr (toContinuousAlgEquiv_mul σ τ)).trans
+    (ContinuousAlgEquiv.normedIntegersCongr_trans _ _)
 
 /-- The inverse of the action of `σ` is the action of `σ⁻¹`. -/
 @[simp]

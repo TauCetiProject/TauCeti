@@ -113,7 +113,8 @@ theorem finrank_rationalTateModule (hS : IsTopologicallyNilpotent (algebraMap O 
   let _ := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
   let _ := (hf.isLubinTateSeries.formalModule hπ).universalCoverModule π S K
   -- Lift a nonzero point killed by `π` to a point `z` of the rational Tate module.
-  obtain ⟨y, hy, hy'⟩ := hf.exists_pow_succ_smul_topNilpotentPoint_eq_zero hπ hS (hsplit 1)
+  obtain ⟨y, hy, hy'⟩ :=
+    hf.exists_pow_succ_smul_topNilpotentPoint_eq_zero_and_ne_zero hπ hS (hsplit 1)
   rw [pow_zero, one_smul] at hy'
   obtain ⟨z, -, hzy⟩ := FormalModule.exists_mem_rationalTateModule_coe_zero_eq (E := K)
     (fun k _ h ↦ hf.exists_uniformizer_smul_topNilpotentPoint_eq hπ (hsplit (k + 1)) h) hy

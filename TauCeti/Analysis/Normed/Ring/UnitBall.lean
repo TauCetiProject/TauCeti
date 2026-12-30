@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Ring.Ultra
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+import TauCeti.Algebra.Order.Ring.IsPowMul
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
@@ -48,7 +49,6 @@ the valuation ring of a nonarchimedean field.
 
 * `TauCeti.exists_norm_lt_one_forall_norm_le_of_fg`: if the open-ball ideal is finitely
   generated, some element has the largest norm less than one.
-* `TauCeti.isPowMul_norm_of_normMulClass`: a multiplicative norm is power-multiplicative.
 * `TauCeti.isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul`: for a power-multiplicative
   norm, topological nilpotence is equivalent to norm less than one.
 * `TauCeti.norm_map_lt_one_of_continuousAt_zero`: a zero-preserving monoid homomorphism continuous
@@ -189,14 +189,6 @@ theorem exists_norm_lt_one_forall_norm_le_of_fg (h : (unitBallIdeal R).FG) :
 
 end UnitBallIdeal
 
-/-- A multiplicative norm is power-multiplicative. This does not assume `‖1‖ = 1`, in contrast to
-`norm_pow`. -/
-theorem isPowMul_norm_of_normMulClass {R : Type*} [SeminormedRing R] [NormMulClass R] :
-    IsPowMul (‖·‖ : R → ℝ) := fun x n hn ↦ by
-  induction n, hn using Nat.le_induction with
-  | base => simp
-  | succ n _ ih => simp only [pow_succ, norm_mul, ih]
-
 /-- **Topological nilpotence for power-multiplicative norms.** If `‖x ^ n‖ = ‖x‖ ^ n` for all
 `n ≥ 1`, then `x` is topologically nilpotent exactly when `‖x‖ < 1`. The implication from right
 to left holds for every seminormed ring (`tendsto_pow_atTop_nhds_zero_of_norm_lt_one`). -/
@@ -235,7 +227,8 @@ theorem _root_.ContinuousAlgEquiv.norm_apply_lt_one_iff_of_isPowMul [SeminormedR
 theorem _root_.ContinuousAlgEquiv.norm_apply_lt_one_iff [SeminormedRing L] [NormMulClass L]
     [SeminormedRing L'] [NormMulClass L'] [Algebra R L] [Algebra R L'] (σ : L ≃A[R] L') {x : L} :
     ‖σ x‖ < 1 ↔ ‖x‖ < 1 :=
-  σ.norm_apply_lt_one_iff_of_isPowMul isPowMul_norm_of_normMulClass isPowMul_norm_of_normMulClass
+  σ.norm_apply_lt_one_iff_of_isPowMul (MulHomClass.isPowMul (⟨norm, norm_mul⟩ : L →ₙ* ℝ))
+    (MulHomClass.isPowMul (⟨norm, norm_mul⟩ : L' →ₙ* ℝ))
 
 /-- A continuous isomorphism of normed division rings preserves the closed unit ball. -/
 @[simp]

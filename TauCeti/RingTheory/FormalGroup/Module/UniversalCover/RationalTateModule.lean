@@ -36,6 +36,8 @@ every element of the rational Tate module is carried to one of them by a power o
 * `TauCeti.FormalModule.rationalTateModule_eq_span`: generators of the Tate module over `A` generate
   the rational Tate module over `A[1/a]`.
 * `TauCeti.FormalModule.mapUniversalCover_mem_rationalTateModule`: functoriality in `S`.
+* `TauCeti.FormalModule.universalCoverContinuousLinearEquiv_mem_rationalTateModule_iff`: isomorphic
+  formal modules have the same rational Tate module.
 
 ## References
 
@@ -92,6 +94,7 @@ theorem mem_rationalTateModule_iff_exists_pow_smul {x : ρ.universalCover a S} :
 
 /-- A point of the universal cover lies in the rational Tate module exactly when its zeroth
 coordinate is killed by a power of `a`. -/
+@[simp]
 theorem mem_rationalTateModule {x : ρ.universalCover a S} :
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule S
@@ -189,5 +192,29 @@ theorem mapUniversalCover_mem_rationalTateModule (φ : S →A[R] T) {x : ρ.univ
   rw [coe_mapUniversalCover, ← ρ.mapTopNilpotentPoint_apply, ← map_smul, hk, map_zero]
 
 end Map
+
+/-- The equivalence of universal covers induced by an isomorphism of formal modules identifies the
+rational Tate modules. -/
+@[simp]
+theorem universalCoverContinuousLinearEquiv_mem_rationalTateModule_iff {G : FormalGroup R}
+    {τ : FormalModule A G} (e : FormalGroupIso F G)
+    (he : ∀ b, e.toHom.comp (ρ.act b) = (τ.act b).comp e.toHom) {x : ρ.universalCover a S} :
+    letI := ρ.isComm
+    letI := τ.isComm
+    letI := ρ.topNilpotentPointModule S
+    letI := τ.topNilpotentPointModule S
+    letI := ρ.universalCoverModule a S E
+    letI := τ.universalCoverModule a S E
+    universalCoverContinuousLinearEquiv a S e he x ∈ τ.rationalTateModule a S E ↔
+      x ∈ ρ.rationalTateModule a S E := by
+  let _ := ρ.isComm
+  let _ := τ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  let _ := τ.topNilpotentPointModule S
+  have hinj : Function.Injective (e.toHom.toTopNilpotentPointHom S) :=
+    Function.LeftInverse.injective (g := e.invHom.toTopNilpotentPointHom S) fun y ↦ by
+      simp [← AddMonoidHom.comp_apply, ← FormalGroupHom.toTopNilpotentPointHom_comp]
+  simp only [mem_rationalTateModule_iff_exists_pow_smul, ← map_smul,
+    coe_universalCoverContinuousLinearEquiv, map_eq_zero_iff _ hinj]
 
 end TauCeti.FormalModule

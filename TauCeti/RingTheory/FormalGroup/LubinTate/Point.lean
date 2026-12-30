@@ -16,9 +16,10 @@ import TauCeti.Algebra.Module.Torsion.Basic
 Let `O` be a discrete valuation ring with uniformizer `π` and residue field of cardinality `q`, let
 `f` be a Lubin–Tate polynomial for `π`, and let `S` be a complete Hausdorff linearly topologised
 algebra over `O`. The points of the Lubin–Tate formal module of `f` over `S` killed by `π ^ m` are
-the roots in `S` of the `m`-th iterate of `f`. Over a domain in which the iterates split they form a
-cyclic `O`-module, and multiplication by `π` maps the points killed by `π ^ (m + 1)` onto those
-killed by `π ^ m`.
+the topologically nilpotent roots in `S` of the `m`-th iterate of `f`; these are all its roots if
+`π` is topologically nilpotent in `S`. Over a domain in which the iterates split they form a cyclic
+`O`-module, and multiplication by `π` maps the points killed by `π ^ (m + 1)` onto those killed by
+`π ^ m`.
 
 The theory of the division fields evaluates `[a]_f` at a root of an iterate algebraically, by
 Weierstrass division (`Polynomial.IsDistinguishedAt.aevalRoot`), while the points of the formal
@@ -29,12 +30,14 @@ module over `S` evaluate it as a convergent series. `val_smul_eq_aevalRoot` iden
 All names are in the namespace `TauCeti.IsLubinTatePolynomial`.
 
 * `isTopologicallyNilpotent_of_aeval_iterate_eq_zero`: roots of the iterates are topologically
-  nilpotent.
+  nilpotent if `π` is.
 * `pow_smul_topNilpotentPoint_eq_zero_iff`: torsion points are roots of the iterates.
 * `val_smul_eq_aevalRoot`: the two evaluations of `[a]_f` at a torsion point agree.
 * `exists_smul_topNilpotentPoint_eq`: a point of exact level `m` generates the points killed by
   `π ^ m`.
-* `exists_pow_succ_smul_topNilpotentPoint_eq_zero`: points of exact level `m + 1` exist.
+* `exists_pow_succ_smul_topNilpotentPoint_eq_zero_and_ne_zero`:
+  points of exact level `m + 1` exist if `S` contains `O`, `π` is topologically nilpotent in `S` and
+  the iterate of index `m + 1` splits.
 * `exists_uniformizer_smul_topNilpotentPoint_eq`: torsion points are divisible by `π`.
 
 ## References
@@ -146,9 +149,9 @@ theorem exists_smul_topNilpotentPoint_eq [IsDomain S] {m : ℕ}
   obtain rfl : (z : _) = y := congrArg Subtype.val hz
   exact Submodule.mem_span_singleton.1 z.property
 
-/-- If the iterate of index `m + 1` splits over `S`, then there is a point killed by `π ^ (m + 1)`
-but not by `π ^ m`. -/
-theorem exists_pow_succ_smul_topNilpotentPoint_eq_zero [FaithfulSMul O S]
+/-- If `S` contains `O`, `π` is topologically nilpotent in `S` and the iterate of index `m + 1`
+splits over `S`, then there is a point killed by `π ^ (m + 1)` but not by `π ^ m`. -/
+theorem exists_pow_succ_smul_topNilpotentPoint_eq_zero_and_ne_zero [FaithfulSMul O S]
     (hS : IsTopologicallyNilpotent (algebraMap O S π)) {m : ℕ}
     (hsplit : ((f.comp^[m + 1] X).map (algebraMap O S)).Splits) :
     letI := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
@@ -184,7 +187,8 @@ theorem exists_uniformizer_smul_topNilpotentPoint_eq [IsDomain S] {m : ℕ}
     rw [← X_mul_divX_add g, hg₀, map_add, map_mul, aeval_X, aeval_C] at hg
     rw [eq_neg_of_add_eq_zero_right hg, ← mul_neg]
     exact ((PowerSeries.hasEval_def _).1 y.hasEval).mul_right _
-  obtain ⟨t, ht, ht'⟩ := hf.exists_pow_succ_smul_topNilpotentPoint_eq_zero hπ hS hsplit
+  obtain ⟨t, ht, ht'⟩ :=
+    hf.exists_pow_succ_smul_topNilpotentPoint_eq_zero_and_ne_zero hπ hS hsplit
   obtain ⟨a, ha⟩ := hf.exists_smul_topNilpotentPoint_eq hπ ht ht' (y := y)
     (pow_smul_eq_zero_of_le m.le_succ hy)
   -- The scalar `a` is not a unit, since otherwise `t` would be killed by `π ^ m`.

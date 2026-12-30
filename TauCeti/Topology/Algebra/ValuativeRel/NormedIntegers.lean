@@ -38,8 +38,8 @@ subalgebra here refers only to the norm.
 ## Main results
 
 * `IsIntegral.mem_normedIntegers`: elements integral over `𝒪[K]` have norm at most `1`.
-* `TauCeti.isTopologicallyNilpotent_algebraMap_normedIntegers`: nonunits of `𝒪[K]` are topologically
-  nilpotent in the ring of integers.
+* `TauCeti.isTopologicallyNilpotent_algebraMap_normedIntegers`: if the value group of `K` is
+  archimedean, nonunits of `𝒪[K]` are topologically nilpotent in the ring of integers.
 
 The ring of integers of an algebraically closed `L` is absolutely integrally closed, as an instance.
 -/
@@ -97,7 +97,8 @@ theorem _root_.IsIntegral.mem_normedIntegers {x : L} (hx : IsIntegral 𝒪[K] x)
   have h : IsIntegral (normedIntegers K L) x := hx.tower_top
   exact (Valuation.integer.integers (Valued.v (R := L))).mem_of_integral h
 
-/-- The nonunits of the valuation ring of `K` are topologically nilpotent in the integers of `L`. -/
+/-- If the value group of `K` is archimedean, the nonunits of the valuation ring of `K` are
+topologically nilpotent in the integers of `L`. -/
 theorem isTopologicallyNilpotent_algebraMap_normedIntegers
     [MulArchimedean (ValueGroupWithZero K)] {a : 𝒪[K]} (ha : ¬IsUnit a) :
     IsTopologicallyNilpotent (algebraMap 𝒪[K] (normedIntegers K L) a) := by
@@ -130,6 +131,19 @@ def normedIntegersCongr (σ : L ≃A[K] L') : normedIntegers K L ≃A[𝒪[K]] n
 theorem coe_normedIntegersCongr (σ : L ≃A[K] L') (x : normedIntegers K L) :
     (σ.normedIntegersCongr x : L') = σ x :=
   (rfl)
+
+/-- The identity restricts to the identity. -/
+@[simp]
+theorem normedIntegersCongr_refl :
+    (ContinuousAlgEquiv.refl K L).normedIntegersCongr = .refl 𝒪[K] (normedIntegers K L) :=
+  ContinuousAlgEquiv.ext <| funext fun x ↦ Subtype.ext <| by simp
+
+/-- Restriction to the rings of integers is compatible with composition. -/
+@[simp]
+theorem normedIntegersCongr_trans {L'' : Type*} [NormedField L''] [NormedAlgebra K L'']
+    [IsUltrametricDist L''] (σ : L ≃A[K] L') (τ : L' ≃A[K] L'') :
+    (σ.trans τ).normedIntegersCongr = σ.normedIntegersCongr.trans τ.normedIntegersCongr :=
+  ContinuousAlgEquiv.ext <| funext fun x ↦ Subtype.ext <| by simp
 
 /-- The inverse of the restriction of `σ` is the restriction of the inverse. -/
 @[simp]
