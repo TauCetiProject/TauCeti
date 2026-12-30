@@ -30,6 +30,10 @@ left to right. Replacing each rank `k` by the `k`-th smallest letter of `w` reco
   `0, 1, …, n - 1`.
 * `List.stdWord_map_of_strictMono`, `List.stdWord_stdWord`: the standardization is unchanged by a
   strictly monotone relabelling of the letters, and by standardizing first.
+* `List.stdWord_map_eq_stdWord_map_iff`: two relabellings of a list have the same standardization
+  exactly when they compare every entry with the later ones alike.
+* `List.stdWord_eq_self_iff`: a word is its own standardization exactly when it is a permutation of
+  `0, 1, …, n - 1`.
 
 ## References
 
@@ -110,11 +114,15 @@ theorem stdWord_map_of_strictMono {f : α → β} (hf : StrictMono f) (w : List 
   conv_lhs => rw [← ofFn_get w, map_ofFn, stdWord_ofFn, Tuple.standardize_comp_of_strictMono hf]
   rw [stdWord_def]
 
-/-- A standardization is its own standardization. -/
-@[simp]
-theorem stdWord_stdWord (w : List α) : w.stdWord.stdWord = w.stdWord := by
-  rw [stdWord_eq_map_val w, stdWord_map_of_strictMono Fin.val_strictMono]
-  simp [map_ofFn, Function.comp_def]
+/-- **Two relabellings of a list have the same standardization exactly when they compare alike**:
+for every entry `x` of `l` and every later entry `y`, the letters `f x` and `f y` weakly increase
+exactly when `g x` and `g y` do. The two relabellings may be over different alphabets. -/
+theorem stdWord_map_eq_stdWord_map_iff {ι : Type*} {l : List ι} {f : ι → α} {g : ι → β} :
+    (l.map f).stdWord = (l.map g).stdWord ↔ l.Pairwise fun x y => f x ≤ f y ↔ g x ≤ g y := by
+  obtain ⟨n, v, rfl⟩ : ∃ n, ∃ v : Fin n → ι, l = ofFn v := ⟨_, _, (ofFn_get l).symm⟩
+  rw [map_ofFn, map_ofFn, stdWord_ofFn, stdWord_ofFn, ofFn_inj, pairwise_ofFn]
+  simp only [funext_iff, Fin.val_inj, ← Equiv.ext_iff, Tuple.standardize_eq_standardize_iff,
+    Function.comp_apply]
 
 /-- **Destandardization**: replacing each letter `k` of the standardization of `w` by the `k`-th
 smallest letter of `w`, counting from `0`, gives `w` back. The replacement is stated in `Option α`,
@@ -123,5 +131,21 @@ theorem map_getElem?_mergeSort_stdWord (w : List α) :
     w.stdWord.map (fun k => (w.mergeSort (· ≤ ·))[k]?) = w.map some := by
   refine ext_getElem (by simp) fun k _ _ => ?_
   simp [getElem_mergeSort, Tuple.standardize_def]
+
+/-- A word of length `n` is its own standardization exactly when its letters are `0, 1, …, n - 1`,
+each occurring once. -/
+theorem stdWord_eq_self_iff {w : List ℕ} : w.stdWord = w ↔ w.Perm (range w.length) := by
+  refine ⟨fun h => by simpa only [h] using w.stdWord_perm, fun h => ?_⟩
+  -- The `k`-th smallest letter of `w` is `k`, so destandardization changes nothing.
+  have hsort : w.mergeSort (· ≤ ·) = range w.length :=
+    ((mergeSort_perm w _).trans h).eq_of_pairwise' (pairwise_mergeSort' _ w) pairwise_le_range
+  refine map_injective_iff.mpr (Option.some_injective ℕ) ?_
+  rw [← map_getElem?_mergeSort_stdWord w, hsort]
+  exact map_congr_left fun k hk => (getElem?_range (mem_stdWord.mp hk)).symm
+
+/-- A standardization is its own standardization. -/
+@[simp]
+theorem stdWord_stdWord (w : List α) : w.stdWord.stdWord = w.stdWord :=
+  stdWord_eq_self_iff.mpr (by simpa using w.stdWord_perm)
 
 end List
