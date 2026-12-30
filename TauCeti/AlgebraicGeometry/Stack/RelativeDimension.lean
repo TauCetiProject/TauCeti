@@ -32,14 +32,15 @@ preserves local fibre dimension. Given two schemes `T₁` and `T₂` over `Y`, s
 both base changes of `X`, compatibly with the maps to `X`. As local fibre dimension is stable under
 base change of schemes, this gives two sections of base changes of `f` to `B` with isomorphic
 composites to `X`, which an equivalence of the base changes identifies
-(`TauCeti.Stack.twoFiberProduct.exists_nonempty_comp_mapLeftIso_iso`).
+(`TauCeti.Stack.twoFiberProduct.exists_nonempty_comp_mapLeft_iso`).
 
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.relDimAt`: the relative dimension at a point.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.fiberDimAt_eq_relDimAt`: its computation on any étale
   chart of any base change to a scheme, with `relDimAt_ofSheafMap_yoneda_map` the case of a morphism
-  of schemes.
+  of schemes, and `relDimAt_of_smoothOfRelativeDimension` that of a morphism of schemes smooth of
+  relative dimension `n`.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.relDimAt_fst`,
   `TauCeti.AlgebraicGeometry.SchPseudofunctor.relDimAt_snd`: stability under base change.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.relDimAt_comp`: additivity for the composite of a
@@ -90,20 +91,6 @@ private def IsRelDimAt {y : (ofScheme T).toSchPseudofunctor ⟶ Y}
       ψ ≫ twoFiberProduct.fst.{u + 1, u} y f = ofSheafMap (Scheme.fppfTopology.yoneda.map h) ∧
         pointSetOfHom ψ w = r ∧ h.fiberDimAt w = n
 
-private theorem exists_isRelDimAt (hf : IsRepresentableBySpaces f)
-    {y : (ofScheme T).toSchPseudofunctor ⟶ Y}
-    (r : pointSet (twoFiberProduct.{u + 1, u} y f)) : ∃ n, IsRelDimAt r n := by
-  obtain ⟨W, ψ, hψ, hs⟩ := ((isRepresentableBySpaces_iff f).1 hf y).exists_isEtaleSpace
-  obtain ⟨h, e⟩ := exists_ofSheafMap_yoneda_map_eq (ψ ≫ twoFiberProduct.fst.{u + 1, u} y f)
-  obtain ⟨w, hw⟩ := hs r
-  exact ⟨_, W, h, ψ, w, hψ, e, hw, rfl⟩
-
-/-- Points of `W` and of its image under a map of schemes, through the map of stacks. -/
-private theorem apply_eq_of_pointSetOfHom_eq {a : W ⟶ T} {w : W} {t : T}
-    (h : pointSetOfHom (X := (ofScheme T).toSchPseudofunctor) (U := W)
-      (ofSheafMap (Scheme.fppfTopology.yoneda.map a)) w = schemeEquivPointSet T t) : a w = t :=
-  (schemeEquivPointSet T).injective ((pointSetOfHom_ofSheafMap_yoneda_map a w).symm.trans h)
-
 /-- Two étale charts of the same base change `T ×_Y X` give the same local fibre dimension at points
 with the same image: compare them on an étale chart of their fibre product over `T ×_Y X`. -/
 private theorem IsRelDimAt.unique {y : (ofScheme T).toSchPseudofunctor ⟶ Y}
@@ -111,14 +98,9 @@ private theorem IsRelDimAt.unique {y : (ofScheme T).toSchPseudofunctor ⟶ Y}
     {n m : WithBot ℕ∞} (hn : IsRelDimAt r n) (hm : IsRelDimAt r m) : n = m := by
   obtain ⟨W₁, h₁, ψ₁, w₁, hψ₁, e₁, hw₁, rfl⟩ := hn
   obtain ⟨W₂, h₂, ψ₂, w₂, hψ₂, e₂, hw₂, rfl⟩ := hm
-  obtain ⟨z, hz₁, hz₂⟩ := exists_pointSetMap_fst_eq_pointSetMap_snd_eq ψ₁ ψ₂
-    (p := schemeEquivPointSet W₁ w₁) (q := schemeEquivPointSet W₂ w₂)
-    (by rw [pointSetMap_schemeEquivPointSet, pointSetMap_schemeEquivPointSet, hw₁, hw₂])
-  obtain ⟨W, ψ, hψ, hs⟩ :=
-    ((isRepresentableBySpaces_iff ψ₂).1 hψ₂.isRepresentableBySpaces ψ₁).exists_isEtaleSpace
-  obtain ⟨w, rfl⟩ := hs z
-  obtain ⟨a₁, ha₁⟩ := exists_ofSheafMap_yoneda_map_eq (ψ ≫ twoFiberProduct.fst.{u + 1, u} ψ₁ ψ₂)
-  obtain ⟨a₂, ha₂⟩ := exists_ofSheafMap_yoneda_map_eq (ψ ≫ twoFiberProduct.snd.{u + 1, u} ψ₁ ψ₂)
+  obtain ⟨W, ψ, a₁, a₂, hψ, ha₁, ha₂, hW⟩ :=
+    hψ₂.isRepresentableBySpaces.exists_chart_twoFiberProduct_ofScheme ψ₁
+  obtain ⟨w, rfl, rfl⟩ := hW w₁ w₂ (hw₁.trans hw₂.symm)
   have : Etale a₁ := Spaces.IsEtaleSpace.yoneda_map_iff.1 <|
     (representableProperty_ofSheafMap_yoneda_map_iff a₁).1 <|
       ha₁ ▸ hψ.comp (hψ₂.baseChange ψ₁)
@@ -135,11 +117,7 @@ private theorem IsRelDimAt.unique {y : (ofScheme T).toSchPseudofunctor ⟶ Y}
       whiskerLeftIso ψ ((α_ _ _ _).symm ≪≫
         whiskerRightIso (twoFiberProduct.iso.{u + 1, u} ψ₁ ψ₂) _ ≪≫ α_ _ _ _) ≪≫
           (α_ _ _ _).symm ≪≫ eqToIso (congrArg₂ (· ≫ ·) ha₂ e₂)
-  have hw₁ : a₁ w = w₁ := apply_eq_of_pointSetOfHom_eq (by
-    rw [← hz₁, pointSetMap_pointSetOfHom]; exact congrArg (pointSetOfHom · w) ha₁.symm)
-  have hw₂ : a₂ w = w₂ := apply_eq_of_pointSetOfHom_eq (by
-    rw [← hz₂, pointSetMap_pointSetOfHom]; exact congrArg (pointSetOfHom · w) ha₂.symm)
-  rw [← hw₁, ← hw₂, ← a₁.fiberDimAt_comp_of_etale h₁, ← a₂.fiberDimAt_comp_of_etale h₂, hcomp]
+  rw [← a₁.fiberDimAt_comp_of_etale h₁, ← a₂.fiberDimAt_comp_of_etale h₂, hcomp]
 
 /-- Étale charts are transported along equivalences of 2-fibre products over `T`. -/
 private theorem IsRelDimAt.map {y y' : (ofScheme T).toSchPseudofunctor ⟶ Y}
@@ -236,7 +214,7 @@ private theorem IsRelDimAt.baseChange
     ((pointSetMap_schemeEquivPointSet ψ w).trans hw)
   obtain ⟨w', rfl⟩ := pointSetOfHom_surjective_iff.2
     (pointSetMap_bijective_of_isEquivalence K).surjective z
-  have hw' : a w' = w := apply_eq_of_pointSetOfHom_eq (by
+  have hw' : a w' = w := pointSetOfHom_ofSheafMap_yoneda_map_eq_iff.1 (by
     rw [← hz₁, pointSetMap_pointSetOfHom]; exact congrArg (pointSetOfHom · w') hKfst.symm)
   have hétale : RepresentableProperty Spaces.IsEtaleSpace
       (K ≫ twoFiberProduct.snd.{u + 1, u} ψ (twoFiberProduct.fst.{u + 1, u} π γ)) :=
@@ -298,11 +276,11 @@ private theorem IsRelDimAt.eq_of_snd_eq
   obtain ⟨z₁, s₁, ⟨a₁⟩, ⟨c₁⟩, hs₁⟩ := h₁.exists_section hf
   obtain ⟨z₂, s₂, ⟨a₂⟩, ⟨c₂⟩, hs₂⟩ := h₂.exists_section hf
   -- An equivalence `B ×_Y X ≃ B ×_Y X` over `B` moves the first section to the second.
-  obtain ⟨ε, ⟨eε⟩⟩ := twoFiberProduct.exists_nonempty_comp_mapLeftIso_iso.{u + 1, u} s₁ s₂ a₁ a₂
+  obtain ⟨ε, ⟨eε⟩⟩ := twoFiberProduct.exists_nonempty_comp_mapLeft_iso.{u + 1, u} s₁ s₂ a₁ a₂
     (c₁ ≪≫ α_ _ _ _ ≪≫ whiskerLeftIso σ (twoFiberProduct.iso.{u + 1, u} _ _) ≪≫
       (α_ _ _ _).symm ≪≫ c₂.symm)
-  have hs := hs₁.map (twoFiberProduct.mapLeftIso.{u + 1, u} ε f)
-    (twoFiberProduct.mapLeftIsoCompFst.{u + 1, u} ε f)
+  have hs := hs₁.map (twoFiberProduct.mapLeft.{u + 1, u} ε f)
+    (twoFiberProduct.mapLeftCompFst.{u + 1, u} ε f)
   rw [pointSetMap_pointSetOfHom, pointSetOfHom_eq_of_iso eε] at hs
   exact hs.unique hs₂
 
@@ -359,10 +337,9 @@ theorem exists_isEtaleSpace_twoFiberProduct (hf : IsRepresentableBySpaces f) (p 
         ψ ≫ twoFiberProduct.fst.{u + 1, u} y f = ofSheafMap (Scheme.fppfTopology.yoneda.map h) ∧
           pointSetOfHom (ψ ≫ twoFiberProduct.snd.{u + 1, u} y f) w = p := by
   obtain ⟨T, y, t, ht⟩ := exists_pointSetOfHom_eq (pointSetMap f p)
-  obtain ⟨r, -, hr⟩ := exists_pointSetMap_fst_eq_pointSetMap_snd_eq y f
-    (p := schemeEquivPointSet T t) (q := p) (by rw [pointSetMap_schemeEquivPointSet, ht])
-  obtain ⟨-, W, h, ψ, w, hψ, e, hw, -⟩ := exists_isRelDimAt hf r
-  exact ⟨T, y, W, h, ψ, w, hψ, e, by rw [← pointSetMap_pointSetOfHom, hw, hr]⟩
+  obtain ⟨W, ψ, h, hψ, e, hW⟩ := hf.exists_chart_twoFiberProduct y
+  obtain ⟨w, -, hw⟩ := hW t p ht
+  exact ⟨T, y, W, h, ψ, w, hψ, e, hw⟩
 
 /-- 2-isomorphic morphisms have the same relative dimension. -/
 theorem relDimAt_eq_of_iso {f f' : X ⟶ Y} (e : f ≅ f') : relDimAt f = relDimAt f' := by
@@ -412,6 +389,7 @@ theorem fiberDimAt_eq_relDimAt_of_comp_eq {f : X ⟶ (ofScheme T).toSchPseudofun
 /-- **Relative dimension of a morphism of schemes.** For `h : W ⟶ T` locally of finite type, the
 relative dimension of the morphism of stacks induced by `h` at the point `w : W` is the dimension at
 `w` of the fibre of `h` through `w`. -/
+@[simp]
 theorem relDimAt_ofSheafMap_yoneda_map (h : W ⟶ T) [LocallyOfFiniteType h] (w : W) :
     (relDimAt (X := (ofScheme W).toSchPseudofunctor) (Y := (ofScheme T).toSchPseudofunctor)
       (ofSheafMap (Scheme.fppfTopology.yoneda.map h)) (schemeEquivPointSet W w) : WithBot ℕ∞) =
@@ -424,6 +402,17 @@ theorem relDimAt_ofSheafMap_yoneda_map (h : W ⟶ T) [LocallyOfFiniteType h] (w 
     ((representableProperty_ofSheafMap_yoneda_map_iff h).2
       (Spaces.LocallyOfFiniteTypeSpace.yoneda_map_iff.2 ‹_›)) hid
     (Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (λ_ _)) w).symm
+
+/-- A morphism of schemes smooth of relative dimension `n` has relative dimension `n` at every point
+as a morphism of stacks. -/
+theorem relDimAt_of_smoothOfRelativeDimension (n : ℕ) (h : W ⟶ T) [SmoothOfRelativeDimension n h]
+    (w : W) :
+    relDimAt (X := (ofScheme W).toSchPseudofunctor) (Y := (ofScheme T).toSchPseudofunctor)
+      (ofSheafMap (Scheme.fppfTopology.yoneda.map h)) (schemeEquivPointSet W w) = n := by
+  have : Smooth h := SmoothOfRelativeDimension.smooth n h
+  have hw := relDimAt_ofSheafMap_yoneda_map h w
+  rw [h.fiberDimAt_eq_of_smoothOfRelativeDimension n] at hw
+  exact_mod_cast hw
 
 /-- **Relative dimension of a base change.** The relative dimension of `Y' ×_Y X ⟶ Y'` at a point is
 that of `f : X ⟶ Y` at its image in `X`. -/
@@ -575,22 +564,17 @@ theorem relDimAt_comp (hf : RepresentableProperty Spaces.SmoothSpace f) {g : Y �
   let q := twoFiberProduct.fst.{u + 1, u} g z
   let eq : ψ₁ ≫ q ≅ ψ ≫ twoFiberProduct.snd.{u + 1, u} z g :=
     α_ _ _ _ ≪≫ whiskerLeftIso ψ (twoFiberProduct.swapCompFst.{u + 1, u} z g)
-  obtain ⟨r, hr₁, hr₂⟩ := exists_pointSetMap_fst_eq_pointSetMap_snd_eq (ψ₁ ≫ q) f
-    (p := schemeEquivPointSet V v) (q := p)
-    (by rw [pointSetMap_schemeEquivPointSet, pointSetOfHom_eq_of_iso eq, hv])
-  obtain ⟨-, W, h', ψ', w, hψ', e', hw, -⟩ := exists_isRelDimAt hf.isRepresentableBySpaces r
+  obtain ⟨W, ψ', h', hψ', e', hW⟩ :=
+    hf.isRepresentableBySpaces.exists_chart_twoFiberProduct (ψ₁ ≫ q)
+  obtain ⟨w, hwv, hsnd'⟩ := hW v p (by rw [pointSetOfHom_eq_of_iso eq, hv])
   have : Smooth h' := Spaces.SmoothSpace.yoneda_map_iff.1 <|
     hf.prop_of_isEtaleSpace (fun _ _ _ h ↦ h.smoothSpace) hψ' e'
   have := locallyOfFiniteType_of_chart hg hψ e
-  have hwv : h' w = v := apply_eq_of_pointSetOfHom_eq (by
-    rw [← hr₁, ← hw, pointSetMap_pointSetOfHom]; exact congrArg (pointSetOfHom · w) e'.symm)
   -- `W` is also a chart of `T ×_Z X`.
   obtain ⟨Ψ, hΨ, hfst, ⟨eΨ⟩⟩ := exists_chart_comp hψ₁ (h := h) (by
     rw [← e]
     exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
       whiskerLeftIso ψ (twoFiberProduct.swapCompSnd.{u + 1, u} z g))) hψ' e'
-  have hsnd' : pointSetOfHom (ψ' ≫ twoFiberProduct.snd.{u + 1, u} (ψ₁ ≫ q) f) w = p := by
-    rw [← hr₂, ← hw, pointSetMap_pointSetOfHom]
   have hsnd : pointSetOfHom (Ψ ≫ twoFiberProduct.snd.{u + 1, u} z (f ≫ g)) w = p := by
     rw [pointSetOfHom_eq_of_iso eΨ, hsnd']
   have h₁ := fiberDimAt_eq_relDimAt (hf'.comp hg) hΨ hfst w
@@ -622,20 +606,14 @@ theorem isLocallyConstant_relDimAt (hf : RepresentableProperty Spaces.SmoothSpac
   obtain ⟨h, e⟩ := exists_ofSheafMap_yoneda_map_eq (ψ ≫ twoFiberProduct.fst.{u + 1, u} (a ≫ f) f)
   have : Smooth h := Spaces.SmoothSpace.yoneda_map_iff.1 <|
     hf.prop_of_isEtaleSpace (fun _ _ _ h ↦ h.smoothSpace) hψ e
-  obtain ⟨V, χ, hχ, hχs⟩ := ((isRepresentableBySpaces_iff ψ).1 hψ.isRepresentableBySpaces
-    δ).exists_isEtaleSpace
-  obtain ⟨c, hc⟩ := exists_ofSheafMap_yoneda_map_eq (χ ≫ twoFiberProduct.fst.{u + 1, u} δ ψ)
-  obtain ⟨d, hd⟩ := exists_ofSheafMap_yoneda_map_eq (χ ≫ twoFiberProduct.snd.{u + 1, u} δ ψ)
+  obtain ⟨V, χ, c, d, hχ, hc, hd, hV⟩ :=
+    hψ.isRepresentableBySpaces.exists_chart_twoFiberProduct_ofScheme δ
   have : Etale c := Spaces.IsEtaleSpace.yoneda_map_iff.1 <|
     (representableProperty_ofSheafMap_yoneda_map_iff c).1 <| hc ▸ hχ.comp (hψ.baseChange δ)
   have hcs : Function.Surjective c := fun t ↦ by
     obtain ⟨w, hw⟩ := hψs (pointSetOfHom δ t)
-    obtain ⟨r, hr, -⟩ := exists_pointSetMap_fst_eq_pointSetMap_snd_eq δ ψ
-      (p := schemeEquivPointSet U t) (q := schemeEquivPointSet W w)
-      (by rw [pointSetMap_schemeEquivPointSet, pointSetMap_schemeEquivPointSet, hw])
-    obtain ⟨v, rfl⟩ := hχs r
-    exact ⟨v, apply_eq_of_pointSetOfHom_eq (by
-      rw [← hr, pointSetMap_pointSetOfHom]; exact congrArg (pointSetOfHom · v) hc.symm)⟩
+    obtain ⟨v, hv, -⟩ := hV t w hw.symm
+    exact ⟨v, hv⟩
   -- On `V` the relative dimension is the local fibre dimension of `h`.
   have key (v : V) : (relDimAt f (pointSetOfHom a (c v)) : WithBot ℕ∞) = h.fiberDimAt (d v) := by
     rw [fiberDimAt_eq_relDimAt hf' hψ e, ← pointSetOfHom_ofSheafMap_yoneda_map_comp,

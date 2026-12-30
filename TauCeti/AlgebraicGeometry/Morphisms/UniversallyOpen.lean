@@ -20,6 +20,10 @@ change along an extension of ground fields. Without surjectivity, such a project
 dense opens back to dense opens
 (`AlgebraicGeometry.Scheme.dense_preimage_of_isPullback_of_universallyOpen`).
 
+The image of an open `U` under a universally open morphism `f` is open, and the restriction of `f`
+from `U` to its image is surjective
+(`AlgebraicGeometry.Scheme.Hom.surjective_resLE_of_subset_image`).
+
 A universally open and universally closed morphism from a nonempty scheme to a connected one is
 surjective (`AlgebraicGeometry.Scheme.Hom.surjective_of_universallyOpen_of_universallyClosed`).
 -/
@@ -44,6 +48,14 @@ theorem surjective_of_universallyOpen_of_universallyClosed {X Y : Scheme.{u}} (f
     [UniversallyOpen f] [UniversallyClosed f] [Nonempty X] [PreconnectedSpace Y] : Surjective f :=
   ⟨Set.range_eq_univ.mp <| IsClopen.eq_univ
     ⟨f.isClosedMap.isClosed_range, f.isOpenMap.isOpen_range⟩ (Set.range_nonempty f)⟩
+
+/-- The restriction of `f` from an open `U` of the source to an open `V` of the target contained in
+the image of `U` is surjective. For `f` universally open, `V` can be the image of `U`. -/
+theorem surjective_resLE_of_subset_image {X Y : Scheme.{u}} (f : X ⟶ Y) {U : X.Opens} {V : Y.Opens}
+    (h : U ≤ f ⁻¹ᵁ V) (hV : (V : Set Y) ⊆ f '' U) : Surjective (f.resLE V U h) := by
+  refine ⟨fun y ↦ ?_⟩
+  obtain ⟨u, hu, huy⟩ := hV y.property
+  exact ⟨⟨u, hu⟩, Subtype.ext ((f.coe_resLE_apply h ⟨u, hu⟩).trans huy)⟩
 
 end AlgebraicGeometry.Scheme.Hom
 

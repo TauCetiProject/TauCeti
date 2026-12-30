@@ -8,8 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.RelativeDimension
 public import TauCeti.Data.ENat.EInt
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.FiberDimension
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
+import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
 import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
 
@@ -43,7 +42,10 @@ pseudofunctors on schemes, and an atlas is assumed only where it is needed.
   the dimension at a point.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim`: the dimension.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.dimAt_ofScheme`,
-  `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_ofScheme`: agreement with schemes.
+  `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_ofScheme`: agreement with schemes, with
+  `dimAt_of_smoothOfRelativeDimension` the case of a smooth scheme over a field.
+* `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_eq_neg_of_smoothAtlas`: a stack with a smooth
+  atlas `Spec K ⟶ X` of relative dimension `g` has dimension `-g`.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_eq_of_isEquivalence`,
   `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_le_of_isEtaleSpace`: equivalences preserve
   dimension, and étale morphisms do not increase it.
@@ -81,6 +83,13 @@ private theorem add_intCast_right_cancel {d d' : WithTop ℤ} {n : ℤ}
     (h : d + (n : WithTop ℤ) = d' + (n : WithTop ℤ)) : d = d' :=
   WithTop.add_right_cancel WithTop.coe_ne_top h
 
+/-- Adding a natural number in `ℤ ∪ {∞}` and in the extended integers. -/
+private theorem coe_add_natCast (d : WithTop ℤ) (n : ℕ) :
+    ((d + ((n : ℤ) : WithTop ℤ) : WithTop ℤ) : EInt) = (d : EInt) + toEInt n := by
+  rw [toEInt_natCast]
+  -- `WithBotTop.coe` is the composite of the coercions to `WithTop ℤ` and `EInt` by definition.
+  exact WithBot.coe_add d _
+
 /-- The local dimension of a scheme is an extended natural number, so subtracting an integer from it
 makes sense in `ℤ ∪ {∞}`. -/
 private theorem exists_eq_add (u : U) (n : ℕ) : ∃ d : WithTop ℤ,
@@ -93,8 +102,10 @@ private theorem exists_eq_add (u : U) (n : ℕ) : ∃ d : WithTop ℤ,
     induction e using ENat.recTopCoe with
     | top => exact ⟨⊤, by rw [top_add]; exact toEInt_top⟩
     | coe m =>
-      refine ⟨((m - n : ℤ) : WithTop ℤ), (toEInt_natCast m).trans ?_⟩
-      exact congrArg WithBotTop.coe (sub_add_cancel (m : ℤ) n).symm
+      refine ⟨((m - n : ℤ) : WithTop ℤ), ?_⟩
+      -- As in `coe_add_natCast`, `WithBotTop.coe` is a composite of coercions.
+      rw [← WithTop.coe_add, sub_add_cancel]
+      exact toEInt_natCast m
 
 /-- **Independence of the smooth chart** (Stacks, Lemma 100.12.1 (0AFM)): on an étale chart `W` of
 `U ×_X V`, both corrected dimensions become the dimension of `W` minus the sum of the two relative
@@ -105,14 +116,9 @@ private theorem IsDimAt.unique {p : X.pointSet} {d d' : WithTop ℤ} (hd : IsDim
   obtain ⟨V, b, v, hb, _, hab, hv⟩ := hd'
   have ha' := ha.of_le fun _ _ _ h ↦ h.locallyOfFiniteTypeSpace
   have hb' := hb.of_le fun _ _ _ h ↦ h.locallyOfFiniteTypeSpace
-  obtain ⟨r, hr₁, hr₂⟩ := exists_pointSetMap_fst_eq_pointSetMap_snd_eq a b
-    (p := schemeEquivPointSet U u) (q := schemeEquivPointSet V v)
-    (by rw [pointSetMap_schemeEquivPointSet, pointSetMap_schemeEquivPointSet, hab])
-  obtain ⟨W, ψ, hψ, hψs⟩ :=
-    ((isRepresentableBySpaces_iff b).1 hb.isRepresentableBySpaces a).exists_isEtaleSpace
-  obtain ⟨w, rfl⟩ := hψs r
-  obtain ⟨s, hs⟩ := exists_ofSheafMap_yoneda_map_eq (ψ ≫ twoFiberProduct.fst.{u + 1, u} a b)
-  obtain ⟨t, ht⟩ := exists_ofSheafMap_yoneda_map_eq (ψ ≫ twoFiberProduct.snd.{u + 1, u} a b)
+  obtain ⟨W, ψ, s, t, hψ, hs, ht, hW⟩ :=
+    hb.isRepresentableBySpaces.exists_chart_twoFiberProduct_ofScheme a
+  obtain ⟨w, hsw, htw⟩ := hW u v hab.symm
   let σ := twoFiberProduct.swap.{u + 1, u} a b
   have hσ : RepresentableProperty Spaces.IsEtaleSpace (ψ ≫ σ) := hψ.comp_of_isEquivalence σ
   have ht' : (ψ ≫ σ) ≫ twoFiberProduct.fst.{u + 1, u} b a =
@@ -124,23 +130,15 @@ private theorem IsDimAt.unique {p : X.pointSet} {d d' : WithTop ℤ} (hd : IsDim
     (hb.prop_of_isEtaleSpace (fun _ _ _ h ↦ h.smoothSpace) hψ hs)
   have : Smooth t := Spaces.SmoothSpace.yoneda_map_iff.1
     (ha.prop_of_isEtaleSpace (fun _ _ _ h ↦ h.smoothSpace) hσ ht')
-  have hsw : s w = u := (schemeEquivPointSet U).injective <| by
-    rw [← hr₁, pointSetMap_pointSetOfHom, hs, pointSetOfHom_ofSheafMap_yoneda_map]
-  have htw : t w = v := (schemeEquivPointSet V).injective <| by
-    rw [← hr₂, pointSetMap_pointSetOfHom, ht, pointSetOfHom_ofSheafMap_yoneda_map]
   have h₁ := s.topologicalKrullDimAt_eq_add_fiberDimAt w
-  rw [fiberDimAt_eq_relDimAt hb' hψ hs, ← pointSetMap_pointSetOfHom, hr₂, hsw] at h₁
+  rw [fiberDimAt_eq_relDimAt hb' hψ hs, ht, pointSetOfHom_ofSheafMap_yoneda_map, htw, hsw] at h₁
   have h₂ := t.topologicalKrullDimAt_eq_add_fiberDimAt w
   rw [fiberDimAt_eq_relDimAt ha' hσ ht', pointSetOfHom_eq_of_iso (α_ _ _ _ ≪≫
-    whiskerLeftIso ψ (twoFiberProduct.swapCompSnd.{u + 1, u} a b)),
-    ← pointSetMap_pointSetOfHom, hr₁, htw] at h₂
+    whiskerLeftIso ψ (twoFiberProduct.swapCompSnd.{u + 1, u} a b)), hs,
+    pointSetOfHom_ofSheafMap_yoneda_map, hsw, htw] at h₂
   have h := congrArg toEInt (h₁.symm.trans h₂)
-  rw [toEInt_add, toEInt_add, hu, hv, toEInt_natCast, toEInt_natCast] at h
-  replace h : d + ((relDimAt a (schemeEquivPointSet U u) : ℤ) : WithTop ℤ) +
-      ((relDimAt b (schemeEquivPointSet V v) : ℤ) : WithTop ℤ) =
-        d' + ((relDimAt b (schemeEquivPointSet V v) : ℤ) : WithTop ℤ) +
-          ((relDimAt a (schemeEquivPointSet U u) : ℤ) : WithTop ℤ) := WithBot.coe_injective h
-  rw [add_right_comm] at h
+  rw [toEInt_add, toEInt_add, hu, hv, ← coe_add_natCast, ← coe_add_natCast, WithBot.coe_inj,
+    add_right_comm] at h
   exact add_intCast_right_cancel (add_intCast_right_cancel h)
 
 open Classical in
@@ -179,7 +177,7 @@ theorem dimAt_eq_sub [IsLocallyNoetherian U] {a : (ofScheme U).toSchPseudofuncto
     (hn : topologicalKrullDimAt U u = n) :
     dimAt X (pointSetOfHom a u) = ((n - relDimAt a (schemeEquivPointSet U u) : ℤ) : WithTop ℤ) :=
   IsDimAt.dimAt_eq ⟨U, a, u, ha, ‹_›, rfl, by
-    rw [hn, toEInt_natCast]; exact congrArg WithBotTop.coe (sub_add_cancel _ _).symm⟩
+    rw [hn, ← WithTop.coe_add, sub_add_cancel]; exact toEInt_natCast n⟩
 
 /-- If `U` has infinite dimension at `u`, then `X` has infinite dimension at the image of `u` under
 a smooth morphism `h_U ⟶ X`. -/
@@ -190,6 +188,7 @@ theorem dimAt_eq_top [IsLocallyNoetherian U] {a : (ofScheme U).toSchPseudofuncto
 
 /-- **Agreement with schemes.** The dimension at a point of the stack of a locally Noetherian scheme
 is that of the scheme. -/
+@[simp]
 theorem dimAt_ofScheme [IsLocallyNoetherian U] (u : U) :
     (dimAt (ofScheme U).toSchPseudofunctor (schemeEquivPointSet U u) : EInt) =
       toEInt (topologicalKrullDimAt U u) := by
@@ -197,6 +196,16 @@ theorem dimAt_ofScheme [IsLocallyNoetherian U] (u : U) :
     representableProperty_isEtaleSpace_of_isEquivalence _
   rw [← dimAt_add_relDimAt (h.of_le fun _ _ _ h ↦ h.smoothSpace) u,
     relDimAt_eq_zero_of_isEtaleSpace h, pointSetOfHom_id, Nat.cast_zero, WithTop.coe_zero, add_zero]
+
+/-- A scheme smooth of relative dimension `n` over a field has dimension `n` at every point of its
+stack. -/
+theorem dimAt_of_smoothOfRelativeDimension {K : Type u} [Field K] (n : ℕ) (h : U ⟶ Spec (.of K))
+    [SmoothOfRelativeDimension n h] (u : U) :
+    (dimAt (ofScheme U).toSchPseudofunctor (schemeEquivPointSet U u) : EInt) = (n : ℤ) := by
+  have : Smooth h := SmoothOfRelativeDimension.smooth n h
+  have : IsLocallyNoetherian U := LocallyOfFiniteType.isLocallyNoetherian h
+  rw [dimAt_ofScheme, h.topologicalKrullDimAt_eq_add_fiberDimAt, topologicalKrullDimAt_spec_field,
+    h.fiberDimAt_eq_of_smoothOfRelativeDimension n, zero_add, toEInt_natCast]
 
 /-- **Dimension along a smooth morphism.** Let `f : X ⟶ Y` be smooth and representable by algebraic
 spaces, let `b : h_V ⟶ Y` be smooth with `V` locally Noetherian, and let `v : V` and `p ∈ |X|` have
@@ -209,34 +218,24 @@ theorem dimAt_eq_add_relDimAt_of_pointSetOfHom_eq [IsLocallyNoetherian V]
     dimAt X p = dimAt Y (pointSetMap f p) + ((relDimAt f p : ℤ) : WithTop ℤ) := by
   have hb' := hb.of_le fun _ _ _ h ↦ h.locallyOfFiniteTypeSpace
   have hf' := hf.of_le fun _ _ _ h ↦ h.locallyOfFiniteTypeSpace
-  obtain ⟨r, hr₁, hr₂⟩ := exists_pointSetMap_fst_eq_pointSetMap_snd_eq b f
-    (p := schemeEquivPointSet V v) (q := p) (by rw [pointSetMap_schemeEquivPointSet, hv])
   -- An étale chart `W` of `V ×_Y X` is smooth over `V` and over `X`.
-  obtain ⟨W, ψ, hψ, hψs⟩ :=
-    ((isRepresentableBySpaces_iff f).1 hf.isRepresentableBySpaces b).exists_isEtaleSpace
-  obtain ⟨w, rfl⟩ := hψs r
-  obtain ⟨h, hh⟩ := exists_ofSheafMap_yoneda_map_eq (ψ ≫ twoFiberProduct.fst.{u + 1, u} b f)
+  obtain ⟨W, ψ, h, hψ, hh, hW⟩ := hf.isRepresentableBySpaces.exists_chart_twoFiberProduct b
+  obtain ⟨w, hhw, hw⟩ := hW v p hv
   have : Smooth h := Spaces.SmoothSpace.yoneda_map_iff.1
     (hf.prop_of_isEtaleSpace (fun _ _ _ h ↦ h.smoothSpace) hψ hh)
   have : IsLocallyNoetherian W := LocallyOfFiniteType.isLocallyNoetherian h
-  have hhw : h w = v := (schemeEquivPointSet V).injective <| by
-    rw [← hr₁, pointSetMap_pointSetOfHom, hh, pointSetOfHom_ofSheafMap_yoneda_map]
   have hc : RepresentableProperty Spaces.SmoothSpace
       (ψ ≫ twoFiberProduct.snd.{u + 1, u} b f) :=
     (hψ.of_le fun _ _ _ h ↦ h.smoothSpace).comp (hb.baseChange_snd f)
   have hrel : relDimAt (ψ ≫ twoFiberProduct.snd.{u + 1, u} b f) (schemeEquivPointSet W w) =
       relDimAt b (schemeEquivPointSet V v) := by
     rw [relDimAt_comp_of_isEtaleSpace hψ (hb'.baseChange_snd f), pointSetMap_schemeEquivPointSet,
-      relDimAt_snd hb', hr₁]
-  rw [pointSetMap_pointSetOfHom] at hr₂
+      relDimAt_snd hb', pointSetMap_pointSetOfHom, hh, pointSetOfHom_ofSheafMap_yoneda_map, hhw]
   have h₁ := dimAt_add_relDimAt hc w
   rw [h.topologicalKrullDimAt_eq_add_fiberDimAt, hhw, toEInt_add, ← dimAt_add_relDimAt hb v, hv,
-    fiberDimAt_eq_relDimAt hf' hψ hh, hrel, hr₂, toEInt_natCast] at h₁
-  have h₂ : dimAt X p + ((relDimAt b (schemeEquivPointSet V v) : ℤ) : WithTop ℤ) =
-      dimAt Y (pointSetMap f p) + ((relDimAt b (schemeEquivPointSet V v) : ℤ) : WithTop ℤ) +
-        ((relDimAt f p : ℤ) : WithTop ℤ) := WithBot.coe_injective h₁
-  rw [add_right_comm] at h₂
-  exact add_intCast_right_cancel h₂
+    fiberDimAt_eq_relDimAt hf' hψ hh, hrel, hw, ← coe_add_natCast, WithBot.coe_inj,
+    add_right_comm] at h₁
+  exact add_intCast_right_cancel h₁
 
 /-- **Dimension along a smooth morphism** to a stack with a smooth atlas by a locally Noetherian
 scheme: the dimension of `X` at `p` is that of `Y` at the image of `p` plus the relative dimension
@@ -315,6 +314,24 @@ theorem dim_ofScheme (U : Scheme.{u}) [IsLocallyNoetherian U] :
     dim (ofScheme U).toSchPseudofunctor = toEInt (topologicalKrullDim U) := by
   rw [iSup_topologicalKrullDimAt, toEInt_iSup, dim_def, ← (schemeEquivPointSet U).iSup_comp]
   simp_rw [dimAt_ofScheme]
+
+/-- **Agreement with schemes**, in simp normal form: `simp` rewrites the pseudofunctor of
+`ofScheme U` to the discrete pseudofunctor of the presheaf represented by `U`. -/
+@[simp]
+theorem dim_ofPresheaf_yoneda_obj (U : Scheme.{u}) [IsLocallyNoetherian U] :
+    dim (Pseudofunctor.ofPresheaf.{u + 1} (yoneda.obj U)) = toEInt (topologicalKrullDim U) := by
+  rw [← ofScheme_toSchPseudofunctor, dim_ofScheme]
+
+/-- A stack with a smooth atlas `Spec K ⟶ X` of relative dimension `g`, for a field `K`, has
+dimension `-g`. This applies to the classifying stack of a smooth group of dimension `g` over
+`K`. -/
+theorem dim_eq_neg_of_smoothAtlas {K : Type u} [Field K]
+    {a : (ofScheme (Spec (.of K))).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) {g : ℕ}
+    (hg : ∀ p, relDimAt a p = g) : dim X = ((-g : ℤ) : EInt) := by
+  rw [dim_eq_iSup_of_surjective ha.pointSetOfHom_surjective]
+  simp_rw [dimAt_eq_sub (n := 0) (Spaces.smoothSpace_def ▸ ha.smooth)
+    (topologicalKrullDimAt_spec_field K _), hg, Nat.cast_zero, zero_sub]
+  exact ciSup_const
 
 /-- **Invariance under equivalence.** Fibrewise equivalent stacks have the same dimension. -/
 theorem dim_eq_of_isEquivalence (f : X ⟶ Y)

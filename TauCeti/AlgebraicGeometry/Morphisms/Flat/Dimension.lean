@@ -8,8 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.Topology.KrullDimension.Local
-import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
+import TauCeti.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.KrullDimension.Local.OpenMap
 
@@ -90,9 +90,7 @@ theorem Scheme.Hom.topologicalKrullDimAt_eq_of_flat_of_locallyQuasiFinite (f : X
       rw [Scheme.Hom.resLE_comp_ι]
       infer_instance
     exact .of_comp _ W.ι
-  have : Surjective (f.resLE W U' hUW) := ⟨by
-    rintro ⟨_, u, hu, rfl⟩
-    exact ⟨⟨u, hu⟩, Subtype.ext (f.coe_resLE_apply hUW ⟨u, hu⟩)⟩⟩
+  have : Surjective (f.resLE W U' hUW) := f.surjective_resLE_of_subset_image hUW subset_rfl
   rw [add_zero]
   exact (f.resLE W U' hUW).topologicalKrullDim_eq_of_flat_of_surjective_of_locallyQuasiFinite
 

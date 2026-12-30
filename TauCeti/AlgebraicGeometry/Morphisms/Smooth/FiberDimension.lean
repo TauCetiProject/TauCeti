@@ -15,9 +15,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+import TauCeti.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
-import TauCeti.Data.ENat.Lattice
 import TauCeti.Topology.KrullDimension.Local.OpenMap
 
 /-!
@@ -112,9 +111,7 @@ theorem topologicalKrullDimAt_eq_add_fiberDimAt [IsLocallyNoetherian Y] (f : X �
     (smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension _).mpr ⟨inferInstance,
       (pureRelativeDimension_comp_iff_of_injective _ W.ι W.ι.isOpenEmbedding.injective).mp
         (by rw [resLE_comp_ι]; infer_instance)⟩
-  have : Surjective (f.resLE W U' hUW) := ⟨by
-    rintro ⟨_, u, hu, rfl⟩
-    exact ⟨⟨u, hu⟩, Subtype.ext (f.coe_resLE_apply hUW ⟨u, hu⟩)⟩⟩
+  have : Surjective (f.resLE W U' hUW) := f.surjective_resLE_of_subset_image hUW subset_rfl
   exact (f.resLE W U' hUW).topologicalKrullDim_eq_add_of_smoothOfRelativeDimension n
 
 /-- Étale morphisms preserve local dimension. -/

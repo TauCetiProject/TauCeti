@@ -198,16 +198,13 @@ theorem exists_fiberDimAt_eq_natCast (f : X ⟶ Y) [LocallyOfFiniteType f] (x : 
   have hle : f.fiberDimAt x ≤ topologicalKrullDim U := by
     rw [fiberDimAt_def]
     exact topologicalKrullDimAt_le_of_isOpen U.isOpen hxU
-  have h0 := f.fiberDimAt_nonneg x
-  revert hle h0
-  generalize f.fiberDimAt x = d
-  intro hle h0
-  have hd : d ≠ ⊤ := ne_top_of_le_ne_top hfin hle
-  induction d using WithBot.recBotCoe with
-  | bot => simp at h0
-  | coe d =>
-    lift d to ℕ using fun h ↦ hd (h ▸ rfl)
-    exact ⟨d, rfl⟩
+  obtain ⟨d, hd⟩ := WithBot.ne_bot_iff_exists.1
+    (WithBot.bot_lt_coe (0 : ℕ∞) |>.trans_le (f.fiberDimAt_nonneg x)).ne'
+  have hd' : d ≠ ⊤ := by
+    rintro rfl
+    exact ne_top_of_le_ne_top hfin hle hd.symm
+  lift d to ℕ using hd'
+  exact ⟨d, hd.symm⟩
 
 end AlgebraicGeometry.Scheme.Hom
 

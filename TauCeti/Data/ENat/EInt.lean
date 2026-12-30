@@ -44,6 +44,20 @@ theorem toEInt_top : toEInt ⊤ = ⊤ := (rfl)
 @[simp]
 theorem toEInt_natCast (n : ℕ) : toEInt n = ((n : ℤ) : EInt) := (rfl)
 
+/-- On extended natural numbers the embedding is the map `ℕ∞ → ℤ ∪ {∞}`. -/
+@[simp]
+theorem toEInt_coe_enat (n : ℕ∞) :
+    toEInt n = ((WithTop.map ((↑) : ℕ → ℤ) n : WithTop ℤ) : EInt) := (rfl)
+
+@[simp]
+theorem toEInt_zero : toEInt 0 = 0 := (rfl)
+
+@[simp]
+theorem toEInt_one : toEInt 1 = 1 := (rfl)
+
+@[simp]
+theorem toEInt_ofNat (n : ℕ) [n.AtLeastTwo] : toEInt ofNat(n) = ofNat(n) := (rfl)
+
 @[simp]
 theorem toEInt_add (d e : WithBot ℕ∞) : toEInt (d + e) = toEInt d + toEInt e := by
   induction d using WithBot.recBotCoe with
@@ -57,7 +71,11 @@ theorem toEInt_add (d e : WithBot ℕ∞) : toEInt (d + e) = toEInt d + toEInt e
       | coe d =>
         induction e using ENat.recTopCoe with
         | top => rfl
-        | coe e => exact congrArg WithBotTop.coe (Nat.cast_add d e)
+        | coe e =>
+          have h : toEInt ((d + e : ℕ) : WithBot ℕ∞) = toEInt d + toEInt e := by
+            rw [toEInt_natCast, toEInt_natCast, toEInt_natCast, Nat.cast_add]
+            norm_cast
+          exact_mod_cast h
 
 @[simp]
 theorem toEInt_le_toEInt {d e : WithBot ℕ∞} : toEInt d ≤ toEInt e ↔ d ≤ e :=
@@ -66,8 +84,24 @@ theorem toEInt_le_toEInt {d e : WithBot ℕ∞} : toEInt d ≤ toEInt e ↔ d �
 theorem toEInt_strictMono : StrictMono toEInt :=
   strictMono_of_le_iff_le fun _ _ ↦ toEInt_le_toEInt.symm
 
+@[simp]
+theorem toEInt_lt_toEInt {d e : WithBot ℕ∞} : toEInt d < toEInt e ↔ d < e :=
+  toEInt_strictMono.lt_iff_lt
+
 theorem toEInt_injective : Function.Injective toEInt :=
   toEInt_strictMono.injective
+
+@[simp]
+theorem toEInt_inj {d e : WithBot ℕ∞} : toEInt d = toEInt e ↔ d = e :=
+  toEInt_injective.eq_iff
+
+@[simp]
+theorem toEInt_eq_bot_iff {d : WithBot ℕ∞} : toEInt d = ⊥ ↔ d = ⊥ :=
+  toEInt_inj (e := ⊥)
+
+@[simp]
+theorem toEInt_eq_top_iff {d : WithBot ℕ∞} : toEInt d = ⊤ ↔ d = ⊤ :=
+  toEInt_inj (e := ⊤)
 
 /-- The embedding has an upper adjoint, sending negative integers to bottom. -/
 private theorem exists_forall_toEInt_le_iff (e : EInt) :

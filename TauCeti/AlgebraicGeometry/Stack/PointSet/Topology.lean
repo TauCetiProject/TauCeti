@@ -56,6 +56,9 @@ quotient maps `V → |X|`, `U → |Y|` transfers the topological properties of `
   morphisms are open on points.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpace.exists_isEtaleSpace`: a pseudofunctor
   representable by an algebraic space has an étale chart surjective on points.
+* `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.exists_chart_twoFiberProduct`,
+  `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.exists_chart_twoFiberProduct_ofScheme`: étale
+  charts of base changes to schemes, with points over given points of the two factors.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.isOpenQuotientMap`: a smooth atlas induces an open
   quotient map on points.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.topologicalSpace_eq_coinduced`: the topology of `|X|` is
@@ -348,6 +351,55 @@ theorem _root_.TauCeti.AlgebraicGeometry.IsRepresentableBySpace.exists_isEtaleSp
   rw [representableProperty_inf_iff] at h
   exact ⟨W, _, h.1, pointSetOfHom_surjective_iff.2
     ((pointSetMap_surjective_iff h.2.isRepresentableBySpaces).2 h.2)⟩
+
+/-- **Étale charts of a base change.** Let `f : X ⟶ Y` be representable by algebraic spaces and let
+`y : h_T ⟶ Y` be a morphism from a scheme. Some étale chart `W` of `T ×_Y X` has a point over every
+pair of points of `T` and `X` with the same image in `Y`. -/
+theorem _root_.TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.exists_chart_twoFiberProduct
+    {f : X ⟶ Y} (hf : IsRepresentableBySpaces f) {T : Scheme.{u}}
+    (y : (ofScheme T).toSchPseudofunctor ⟶ Y) :
+    ∃ (W : Scheme.{u})
+      (ψ : (ofScheme W).toSchPseudofunctor ⟶ TauCeti.Stack.twoFiberProduct.{u + 1, u} y f)
+      (h : W ⟶ T), RepresentableProperty Spaces.IsEtaleSpace ψ ∧
+        ψ ≫ TauCeti.Stack.twoFiberProduct.fst.{u + 1, u} y f =
+          ofSheafMap (Scheme.fppfTopology.yoneda.map h) ∧
+        ∀ (t : T) (p : X.pointSet), pointSetOfHom y t = pointSetMap f p →
+          ∃ w : W, h w = t ∧
+            pointSetOfHom (ψ ≫ TauCeti.Stack.twoFiberProduct.snd.{u + 1, u} y f) w = p := by
+  obtain ⟨W, ψ, hψ, hψs⟩ := ((isRepresentableBySpaces_iff f).1 hf y).exists_isEtaleSpace
+  obtain ⟨h, e⟩ := exists_ofSheafMap_yoneda_map_eq
+    (ψ ≫ TauCeti.Stack.twoFiberProduct.fst.{u + 1, u} y f)
+  refine ⟨W, ψ, h, hψ, e, fun t p htp ↦ ?_⟩
+  obtain ⟨r, hr₁, hr₂⟩ := exists_pointSetMap_fst_eq_pointSetMap_snd_eq y f
+    (p := schemeEquivPointSet T t) (q := p) (by rw [pointSetMap_schemeEquivPointSet, htp])
+  obtain ⟨w, rfl⟩ := hψs r
+  rw [pointSetMap_pointSetOfHom] at hr₁ hr₂
+  exact ⟨w, pointSetOfHom_ofSheafMap_yoneda_map_eq_iff.1
+    ((congrArg (pointSetOfHom · w) e.symm).trans hr₁), hr₂⟩
+
+/-- **Étale charts of a fibre product of schemes over a stack.** Let `a : h_U ⟶ Y` and `b : h_V ⟶ Y`
+be morphisms from schemes, with `b` representable by algebraic spaces. Some étale chart `W` of
+`U ×_Y V` has a point over every pair of points of `U` and `V` with the same image in `Y`. -/
+theorem
+    _root_.TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.exists_chart_twoFiberProduct_ofScheme
+    {V : Scheme.{u}} {b : (ofScheme V).toSchPseudofunctor ⟶ Y} (hb : IsRepresentableBySpaces b)
+    (a : (ofScheme U).toSchPseudofunctor ⟶ Y) :
+    ∃ (W : Scheme.{u})
+      (ψ : (ofScheme W).toSchPseudofunctor ⟶ TauCeti.Stack.twoFiberProduct.{u + 1, u} a b)
+      (s : W ⟶ U) (t : W ⟶ V), RepresentableProperty Spaces.IsEtaleSpace ψ ∧
+        ψ ≫ TauCeti.Stack.twoFiberProduct.fst.{u + 1, u} a b =
+          ofSheafMap (Scheme.fppfTopology.yoneda.map s) ∧
+        ψ ≫ TauCeti.Stack.twoFiberProduct.snd.{u + 1, u} a b =
+          ofSheafMap (Scheme.fppfTopology.yoneda.map t) ∧
+        ∀ (x : U) (v : V), pointSetOfHom a x = pointSetOfHom b v → ∃ w : W, s w = x ∧ t w = v := by
+  obtain ⟨W, ψ, s, hψ, hs, hW⟩ := hb.exists_chart_twoFiberProduct a
+  obtain ⟨t, ht⟩ := exists_ofSheafMap_yoneda_map_eq
+    (ψ ≫ TauCeti.Stack.twoFiberProduct.snd.{u + 1, u} a b)
+  refine ⟨W, ψ, s, t, hψ, hs, ht, fun x v hxv ↦ ?_⟩
+  obtain ⟨w, hsw, hw⟩ := hW x (schemeEquivPointSet V v)
+    (hxv.trans (pointSetMap_schemeEquivPointSet b v).symm)
+  exact ⟨w, hsw, pointSetOfHom_ofSheafMap_yoneda_map_eq_iff.1
+    ((congrArg (pointSetOfHom · w) ht.symm).trans hw)⟩
 
 /-- A smooth morphism representable by algebraic spaces is open on points. -/
 theorem isOpenMap_pointSetMap_of_smooth {f : X ⟶ Y}

@@ -36,15 +36,18 @@ def mapRightSquareIso : fst α β' ≫ α ≅ (snd α β' ≫ κ) ≫ β :=
   iso α β' ≪≫ whiskerLeftIso (snd α β') e ≪≫ (α_ _ _ _).symm
 
 /-- Change the right factor of the 2-fibre product using an invertible triangle. -/
+@[expose]
 def mapRight : twoFiberProduct α β' ⟶ twoFiberProduct α β :=
   lift α β (fst α β') (snd α β' ≫ κ) (mapRightSquareIso α κ e)
 
 /-- The left projection is preserved by the comparison. -/
+@[expose]
 def mapRightCompFst : mapRight α κ e ≫ fst α β ≅ fst α β' :=
   liftCompFst α β (fst α β') (snd α β' ≫ κ) (mapRightSquareIso α κ e)
 
 /-- The right projection of the comparison is the original right projection followed by
 the chosen map of right-hand factors. -/
+@[expose]
 def mapRightCompSnd : mapRight α κ e ≫ snd α β ≅ snd α β' ≫ κ :=
   liftCompSnd α β (fst α β') (snd α β' ≫ κ) (mapRightSquareIso α κ e)
 

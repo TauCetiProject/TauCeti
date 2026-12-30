@@ -153,6 +153,12 @@ theorem pointSetOfHom_ofSheafMap_yoneda_map (g : V ⟶ U) (v : V) :
   exact (Spaces.pointSet.ofStackEquiv_pointSetOfHom _ v).trans <|
     (Spaces.pointSet.ofHom_yoneda_map g v).trans (ofStackEquiv_schemeEquivPointSet (g v)).symm
 
+/-- The image of `v` in the points of the stack of `U` is the point `u` exactly when `g v = u`. -/
+theorem pointSetOfHom_ofSheafMap_yoneda_map_eq_iff {g : V ⟶ U} {v : V} {u : U} :
+    pointSetOfHom (X := (ofScheme U).toSchPseudofunctor) (U := V)
+      (ofSheafMap (Scheme.fppfTopology.yoneda.map g)) v = schemeEquivPointSet U u ↔ g v = u := by
+  rw [pointSetOfHom_ofSheafMap_yoneda_map, (schemeEquivPointSet U).apply_eq_iff_eq]
+
 /-- The map on points of a morphism of schemes `g`, followed by a morphism to `X`. -/
 @[simp]
 theorem pointSetOfHom_ofSheafMap_yoneda_map_comp (g : V ⟶ U)

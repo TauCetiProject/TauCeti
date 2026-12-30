@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct
+public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.RightEquiv
 
 /-!
 # Isomorphic left legs of a 2-fibre product
@@ -22,8 +22,8 @@ induced map carries `s₁` to `s₂`.
 
 ## Main declarations
 
-* `TauCeti.Stack.twoFiberProduct.mapLeftIso`: the map induced by an isomorphism of left legs.
-* `TauCeti.Stack.twoFiberProduct.exists_nonempty_comp_mapLeftIso_iso`: moving one section to
+* `TauCeti.Stack.twoFiberProduct.mapLeft`: the map induced by an isomorphism of left legs.
+* `TauCeti.Stack.twoFiberProduct.exists_nonempty_comp_mapLeft_iso`: moving one section to
   another.
 -/
 
@@ -39,73 +39,77 @@ namespace TauCeti.Stack.twoFiberProduct
 variable {C : Type u} [Category.{v} C]
   {F G H : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}}
 
-section mapLeftIso
+section mapLeft
 
-/-- The computation behind the fullness of `mapLeftIso`, in one fibre. -/
-private lemma comp_eq_comp_of_naturality {D : Type*} [Category* D] {a a' b b' c c' : D}
-    {m : a ⟶ a'} {i' : a' ⟶ b'} {y : b' ⟶ c'} {i : a ⟶ b} {x : b ⟶ c} {s : c ⟶ c'}
-    (hw : m ≫ i' ≫ y = (i ≫ x) ≫ s) {m' : b ⟶ b'} (hn : m ≫ i' = i ≫ m') {j : b ⟶ a}
-    (hj : j ≫ i = 𝟙 b) : m' ≫ y = x ≫ s := by
-  have h : i ≫ m' ≫ y = i ≫ x ≫ s := by
-    rw [← Category.assoc, ← hn, Category.assoc, hw, Category.assoc]
-  simpa [reassoc_of% hj] using congrArg (j ≫ ·) h
+/-- The computation behind `mapLeft_app_obj_iso_hom`, in one fibre. -/
+private lemma eq_comp_of_comp_eq_id {D : Type*} [Category* D] {a b c : D} {l : a ⟶ b} {i : b ⟶ c}
+    {p : c ⟶ a} (hl : l ≫ i ≫ p = 𝟙 a) {q : a ⟶ c} (hp : p ≫ q = 𝟙 c) {j : c ⟶ b}
+    (hi : i ≫ j = 𝟙 b) : l = q ≫ j := by
+  have h : l ≫ i = q := by
+    simpa [hp] using congrArg (· ≫ q) hl
+  rw [← h, Category.assoc, hi, Category.comp_id]
 
 variable {α α' : F ⟶ H} (ε : α ≅ α') (β : G ⟶ H)
 
 /-- The map of 2-fibre products induced by an isomorphism `ε : α ≅ α'` of left legs. It is the
 identity on both factors, and composes the structure isomorphism with the inverse of `ε`
-(`mapLeftIso_app_obj_iso_hom`). -/
+(`mapLeft_app_obj_iso_hom`). It is `mapRight` for the 2-fibre products with interchanged factors. -/
 @[expose]
-def mapLeftIso : twoFiberProduct α β ⟶ twoFiberProduct α' β :=
-  lift α' β (fst α β) (snd α β) (whiskerLeftIso (fst α β) ε.symm ≪≫ iso α β)
+def mapLeft : twoFiberProduct α β ⟶ twoFiberProduct α' β :=
+  swap α β ≫ mapRight β (𝟙 F) (ε ≪≫ (λ_ α').symm) ≫ swap β α'
 
-/-- The map `mapLeftIso ε β` is compatible with the first projections. -/
-def mapLeftIsoCompFst : mapLeftIso ε β ≫ fst α' β ≅ fst α β :=
-  liftCompFst _ _ _ _ _
+/-- The map `mapLeft ε β` is compatible with the first projections. -/
+def mapLeftCompFst : mapLeft ε β ≫ fst α' β ≅ fst α β :=
+  α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫ whiskerLeftIso _ (swapCompFst β α') ≪≫
+    mapRightCompSnd β (𝟙 F) _ ≪≫ ρ_ _) ≪≫ swapCompSnd α β
 
-/-- The map `mapLeftIso ε β` is compatible with the second projections. -/
-def mapLeftIsoCompSnd : mapLeftIso ε β ≫ snd α' β ≅ snd α β :=
-  liftCompSnd _ _ _ _ _
+/-- The map `mapLeft ε β` is compatible with the second projections. -/
+def mapLeftCompSnd : mapLeft ε β ≫ snd α' β ≅ snd α β :=
+  α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫ whiskerLeftIso _ (swapCompSnd β α') ≪≫
+    mapRightCompFst β (𝟙 F) _) ≪≫ swapCompFst α β
 
-/-- The structure isomorphism of the image of `x` under `mapLeftIso ε β` is that of `x` composed
+/-- The structure isomorphism of the image of `x` under `mapLeft ε β` is that of `x` composed
 with the inverse of `ε`. -/
-lemma mapLeftIso_app_obj_iso_hom (X : LocallyDiscrete Cᵒᵖ) (x : (twoFiberProduct α β).obj X) :
-    (((mapLeftIso ε β).app X).toFunctor.obj x).iso.hom =
-      (ε.inv.as.app X).toNatTrans.app x.fst ≫ x.iso.hom :=
-  (rfl)
+lemma mapLeft_app_obj_iso_hom (X : LocallyDiscrete Cᵒᵖ) (x : (twoFiberProduct α β).obj X) :
+    (((mapLeft ε β).app X).toFunctor.obj x).iso.hom =
+      (ε.inv.as.app X).toNatTrans.app x.fst ≫ x.iso.hom := by
+  -- The comparison 2-cell `μ` of `mapRight` at the image of `x` under the first `swap`.
+  let μ := mapRightSquareIso β (𝟙 F) (ε ≪≫ (λ_ α').symm)
+  let y := ((swap α β).app X).toFunctor.obj x
+  have hμ : (μ.hom.as.app X).toNatTrans.app y =
+      x.iso.inv ≫ (ε.hom.as.app X).toNatTrans.app x.fst :=
+    (mapRightSquareIso_hom_app β (𝟙 F) (ε ≪≫ (λ_ α').symm) X y).trans
+      (congrArg (x.iso.inv ≫ ·) (Category.comp_id ((ε.hom.as.app X).toNatTrans.app x.fst)))
+  have hμ' : (μ.inv.as.app X).toNatTrans.app y ≫ (μ.hom.as.app X).toNatTrans.app y = 𝟙 _ :=
+    congrArg (fun m ↦ (m.as.app X).toNatTrans.app y) μ.inv_hom_id
+  have hε : (ε.hom.as.app X).toNatTrans.app x.fst ≫ (ε.inv.as.app X).toNatTrans.app x.fst = 𝟙 _ :=
+    congrArg (fun m ↦ (m.as.app X).toNatTrans.app x.fst) ε.hom_inv_id
+  -- The second `swap` replaces `μ` by its inverse, by definition.
+  change (μ.inv.as.app X).toNatTrans.app y = _
+  exact eq_comp_of_comp_eq_id (hμ ▸ hμ') hε x.iso.inv_hom_id
 
-instance isEquivalence_mapLeftIso_app (X : LocallyDiscrete Cᵒᵖ) :
-    ((mapLeftIso ε β).app X).toFunctor.IsEquivalence := by
-  have h₁ (x : F.obj X) :
-      (ε.hom.as.app X).toNatTrans.app x ≫ (ε.inv.as.app X).toNatTrans.app x = 𝟙 _ :=
-    congrArg (fun m ↦ (m.as.app X).toNatTrans.app x) ε.hom_inv_id
-  have h₂ (x : F.obj X) :
-      (ε.inv.as.app X).toNatTrans.app x ≫ (ε.hom.as.app X).toNatTrans.app x = 𝟙 _ :=
-    congrArg (fun m ↦ (m.as.app X).toNatTrans.app x) ε.inv_hom_id
-  refine { faithful := ⟨fun h ↦ ?_⟩, full := ⟨fun {x y} g ↦ ?_⟩, essSurj := ⟨fun y ↦ ?_⟩ }
-  · exact CategoricalPullback.hom_ext (congrArg (fun m ↦ m.fst) h) (congrArg (fun m ↦ m.snd) h)
-  · -- A morphism between the images of `x` and `y` is compatible with the structure isomorphisms
-    -- of `x` and `y`, because the components of `ε` are natural and invertible.
-    refine ⟨⟨g.fst, g.snd, ?_⟩, rfl⟩
-    have hw : (α'.app X).toFunctor.map g.fst ≫ (ε.inv.as.app X).toNatTrans.app y.fst ≫ y.iso.hom =
-        ((ε.inv.as.app X).toNatTrans.app x.fst ≫ x.iso.hom) ≫ (β.app X).toFunctor.map g.snd := g.w
-    have hn : (α'.app X).toFunctor.map g.fst ≫ (ε.inv.as.app X).toNatTrans.app y.fst =
-        (ε.inv.as.app X).toNatTrans.app x.fst ≫ (α.app X).toFunctor.map g.fst :=
-      (ε.inv.as.app X).toNatTrans.naturality g.fst
-    exact comp_eq_comp_of_naturality hw hn (h₁ x.fst)
-  · refine ⟨⟨y.fst, y.snd, ⟨(ε.hom.as.app X).toNatTrans.app y.fst ≫ y.iso.hom,
-      y.iso.inv ≫ (ε.inv.as.app X).toNatTrans.app y.fst, ?_, ?_⟩⟩,
-      ⟨CategoricalPullback.mkIso (Iso.refl _) (Iso.refl _) ?_⟩⟩
-    · rw [Category.assoc, Iso.hom_inv_id_assoc, h₁]
-    · rw [Category.assoc, reassoc_of% (h₂ y.fst), Iso.inv_hom_id]
-    · -- The image of the chosen object has the structure isomorphism of `y`.
-      change (α'.app X).toFunctor.map (𝟙 _) ≫ y.iso.hom =
-        ((ε.inv.as.app X).toNatTrans.app y.fst ≫ (ε.hom.as.app X).toNatTrans.app y.fst ≫
-          y.iso.hom) ≫ (β.app X).toFunctor.map (𝟙 _)
-      rw [reassoc_of% (h₂ y.fst)]
-      simp
+/-- The components of `mapLeftCompFst` are identities. -/
+private lemma mapLeftCompFst_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
+    (x : (twoFiberProduct α β).obj X) :
+    ((mapLeftCompFst ε β).hom.as.app X).toNatTrans.app x = 𝟙 x.fst := by
+  -- All the 2-isomorphisms composed in `mapLeftCompFst` have identity components, by definition.
+  change 𝟙 x.fst ≫ (𝟙 x.fst ≫ 𝟙 x.fst ≫ 𝟙 x.fst ≫ 𝟙 x.fst) ≫ 𝟙 x.fst = 𝟙 x.fst
+  simp only [Category.comp_id]
 
-end mapLeftIso
+/-- The components of `mapLeftCompSnd` are identities. -/
+private lemma mapLeftCompSnd_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
+    (x : (twoFiberProduct α β).obj X) :
+    ((mapLeftCompSnd ε β).hom.as.app X).toNatTrans.app x = 𝟙 x.snd := by
+  -- As for `mapLeftCompFst_hom_as_app_toNatTrans_app`.
+  change 𝟙 x.snd ≫ (𝟙 x.snd ≫ 𝟙 x.snd ≫ 𝟙 x.snd) ≫ 𝟙 x.snd = 𝟙 x.snd
+  simp only [Category.comp_id]
+
+instance isEquivalence_mapLeft_app (X : LocallyDiscrete Cᵒᵖ) :
+    ((mapLeft ε β).app X).toFunctor.IsEquivalence := by
+  rw [mapLeft]
+  infer_instance
+
+end mapLeft
 
 section Section
 
@@ -140,7 +144,7 @@ lemma sectionIso_inv_as_app_toNatTrans_app {z : B ⟶ H} (s : B ⟶ twoFiberProd
   rw [Category.comp_id]
   exact congrArg (· ≫ _) ((Category.comp_id _).trans (Category.id_comp _))
 
-/-- The computation behind `exists_nonempty_comp_mapLeftIso_iso`, in one fibre. -/
+/-- The computation behind `exists_nonempty_comp_mapLeft_iso`, in one fibre. -/
 private lemma comp_eq_of_naturality {D : Type*} [Category* D] {a a' b b' c c' d : D}
     {E : a ⟶ b} {p : b ⟶ b'} {q : a ⟶ a'} {E' : a' ⟶ b'} (hE : E ≫ p = q ≫ E')
     {q₂ : a' ⟶ c} {φ₂ : c ⟶ c'} {m : c' ⟶ d} {φ : d ⟶ b}
@@ -156,25 +160,29 @@ private lemma comp_eq_of_naturality {D : Type*} [Category* D] {a a' b b' c c' d 
 /-- Let `s₁` and `s₂` be sections of the first projections of `twoFiberProduct z₁ β` and
 `twoFiberProduct z₂ β`, with isomorphic composites to `G`. Then `z₁` and `z₂` are isomorphic, by an
 isomorphism whose induced map of 2-fibre products sends `s₁` to `s₂`. -/
-theorem exists_nonempty_comp_mapLeftIso_iso {z₁ z₂ : B ⟶ H} (s₁ : B ⟶ twoFiberProduct z₁ β)
+theorem exists_nonempty_comp_mapLeft_iso {z₁ z₂ : B ⟶ H} (s₁ : B ⟶ twoFiberProduct z₁ β)
     (s₂ : B ⟶ twoFiberProduct z₂ β) (a₁ : s₁ ≫ fst z₁ β ≅ 𝟙 B) (a₂ : s₂ ≫ fst z₂ β ≅ 𝟙 B)
     (c : s₁ ≫ snd z₁ β ≅ s₂ ≫ snd z₂ β) :
-    ∃ ε : z₁ ≅ z₂, Nonempty (s₁ ≫ mapLeftIso ε β ≅ s₂) := by
+    ∃ ε : z₁ ≅ z₂, Nonempty (s₁ ≫ mapLeft ε β ≅ s₂) := by
   let ε : z₁ ≅ z₂ := sectionIso s₁ a₁ ≪≫ whiskerRightIso c β ≪≫ (sectionIso s₂ a₂).symm
-  let e₁ : (s₁ ≫ mapLeftIso ε β) ≫ fst z₂ β ≅ s₂ ≫ fst z₂ β :=
-    (α_ _ _ _ ≪≫ whiskerLeftIso s₁ (mapLeftIsoCompFst ε β) ≪≫ a₁) ≪≫ a₂.symm
-  let e₂ : (s₁ ≫ mapLeftIso ε β) ≫ snd z₂ β ≅ s₂ ≫ snd z₂ β :=
-    (α_ _ _ _ ≪≫ whiskerLeftIso s₁ (mapLeftIsoCompSnd ε β)) ≪≫ c
+  let e₁ : (s₁ ≫ mapLeft ε β) ≫ fst z₂ β ≅ s₂ ≫ fst z₂ β :=
+    (α_ _ _ _ ≪≫ whiskerLeftIso s₁ (mapLeftCompFst ε β) ≪≫ a₁) ≪≫ a₂.symm
+  let e₂ : (s₁ ≫ mapLeft ε β) ≫ snd z₂ β ≅ s₂ ≫ snd z₂ β :=
+    (α_ _ _ _ ≪≫ whiskerLeftIso s₁ (mapLeftCompSnd ε β)) ≪≫ c
   refine ⟨ε, ⟨isoMk z₂ β e₁ e₂ ?_⟩⟩
   refine (Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff _ _ _).mpr fun X k ↦ ?_
   have h₁ : (e₁.hom.as.app X).toNatTrans.app k =
       (a₁.hom.as.app X).toNatTrans.app k ≫ (a₂.inv.as.app X).toNatTrans.app k := by
-    -- The associator and `mapLeftIsoCompFst` have identity components.
-    change (𝟙 _ ≫ 𝟙 _ ≫ _) ≫ _ = _
+    -- The associator has identity components, by definition.
+    change (𝟙 _ ≫ ((mapLeftCompFst ε β).hom.as.app X).toNatTrans.app ((s₁.app X).toFunctor.obj k) ≫
+      _) ≫ _ = _
+    rw [mapLeftCompFst_hom_as_app_toNatTrans_app]
     exact congrArg (· ≫ _) ((Category.id_comp _).trans (Category.id_comp _))
   have h₂ : (e₂.hom.as.app X).toNatTrans.app k = (c.hom.as.app X).toNatTrans.app k := by
-    -- The associator and `mapLeftIsoCompSnd` have identity components.
-    change (𝟙 _ ≫ 𝟙 _) ≫ _ = _
+    -- The associator has identity components, by definition.
+    change (𝟙 _ ≫ ((mapLeftCompSnd ε β).hom.as.app X).toNatTrans.app ((s₁.app X).toFunctor.obj k)) ≫
+      _ = _
+    rw [mapLeftCompSnd_hom_as_app_toNatTrans_app]
     exact (congrArg (· ≫ _) (Category.id_comp _)).trans (Category.id_comp _)
   have hε : (ε.inv.as.app X).toNatTrans.app k =
       ((z₂.app X).toFunctor.map ((a₂.inv.as.app X).toNatTrans.app k) ≫
@@ -198,10 +206,11 @@ theorem exists_nonempty_comp_mapLeftIso_iso {z₁ z₂ : B ⟶ H} (s₁ : B ⟶ 
   have key := comp_eq_of_naturality
     ((ε.inv.as.app X).toNatTrans.naturality ((a₁.hom.as.app X).toNatTrans.app k)).symm hε ha
     (Iso.inv_hom_id ((s₁.app X).toFunctor.obj k).iso) hc
-  -- The structure isomorphism of the image of `s₁ k` is given by `mapLeftIso_app_obj_iso_hom`.
+  -- The structure isomorphism of the image of `s₁ k` is given by `mapLeft_app_obj_iso_hom`.
   exact (congrArg (· ≫ _) ((congrArg (z₂.app X).toFunctor.map h₁).trans
-    (Functor.map_comp _ _ _))).trans <| key.trans <| (Category.assoc _ _ _).symm.trans
-      (congrArg (_ ≫ (β.app X).toFunctor.map ·) h₂.symm)
+    (Functor.map_comp _ _ _))).trans <| key.trans <| (Category.assoc _ _ _).symm.trans <|
+      congrArg₂ (· ≫ ·) (mapLeft_app_obj_iso_hom ε β X ((s₁.app X).toFunctor.obj k)).symm
+        (congrArg (β.app X).toFunctor.map h₂.symm)
 
 end Section
 
