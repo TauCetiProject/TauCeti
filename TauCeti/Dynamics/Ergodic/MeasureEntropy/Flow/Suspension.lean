@@ -16,7 +16,7 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.CircleExtension
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Factor
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Flow.Basic
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.InducedMap
-import TauCeti.Dynamics.Ergodic.SkewProduct
+import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
@@ -104,11 +104,8 @@ private theorem IsVisit.lt_iff_lt (h : IsSuspensionRoof T r) {x : X} {s : ℝ} {
 
 /-- The visits along the flow. -/
 private theorem toProd_proj_of_isVisit {x : X} {s : ℝ} {m k : ℕ} (hv : IsVisit T r x s m k) :
-    (proj h (x, s + k)).toProd = (T^[m] x, s + k - birkhoffSum T r m x) := by
-  rw [proj_eq_mk (n := m) (by
-    rw [birkhoffSumInt_natCast_apply, T.toEquiv_zpow_natCast_apply]
-    exact ⟨hv.nonneg, hv.lt_roof⟩), toProd_mk, birkhoffSumInt_natCast_apply,
-    T.toEquiv_zpow_natCast_apply, MeasurableEquiv.coe_toEquiv]
+    (proj h (x, s + k)).toProd = (T^[m] x, s + k - birkhoffSum T r m x) :=
+  toProd_proj_eq_of_natCast hv.nonneg hv.lt_roof
 
 /-- The points of the suspension space at height less than `1`. -/
 private def lowSection (h : IsSuspensionRoof T r) : Set (SuspensionSpace h) :=
@@ -178,7 +175,7 @@ private theorem iterate_circleExt (m : ℕ) (x : X) (s : ℝ) :
   have hsum : birkhoffSum T (fun x ↦ ((-r x : ℝ) : UnitAddCircle)) m x =
       ((-birkhoffSum T r m x : ℝ) : UnitAddCircle) := by
     simp only [← birkhoffSum_neg_apply, AddCircle.coe_birkhoffSum, Pi.neg_apply]
-  rw [circleExt_eq, iterate_skewProduct T fun x ↦ ((-r x : ℝ) : UnitAddCircle), hsum,
+  rw [circleExt_eq, iterate_skew_add_left T fun x ↦ ((-r x : ℝ) : UnitAddCircle), hsum,
     ← AddCircle.coe_add, neg_add_eq_sub]
 
 /-- An integer may be added to the height, since the fibres are circles of length `1`. -/
@@ -379,7 +376,7 @@ private theorem measureEntropy_inducedMap_lowSection [IsProbabilityMeasure μ]
   have hG : MeasurePreserving (circleExt T r) (μ.prod AddCircle.haarAddCircle)
       (μ.prod AddCircle.haarAddCircle) :=
     circleExt_eq T r ▸
-      measurePreserving_skewProduct hT (AddCircle.measurable_mk'.comp h.measurable.neg)
+      measurePreserving_skew_add_left hT (AddCircle.measurable_mk'.comp h.measurable.neg)
   have hUB := measurePreserving_inducedMap_smul hG hB
   have hj := measurePreserving_toCircle_cond h hr
   have hAae := ae_cond_mem (μ := suspensionProbability h μ) hA
@@ -424,7 +421,7 @@ theorem measureEntropy_one_vadd_suspensionProbability [IsProbabilityMeasure μ]
   have hf : Measurable fun x ↦ ((-r x : ℝ) : UnitAddCircle) :=
     AddCircle.measurable_mk'.comp h.measurable.neg
   have hG : MeasurePreserving (circleExt T r) ν ν :=
-    circleExt_eq T r ▸ measurePreserving_skewProduct hT hf
+    circleExt_eq T r ▸ measurePreserving_skew_add_left hT hf
   have hGT : measureEntropy ν (circleExt T r) = measureEntropy μ T :=
     circleExt_eq T r ▸ measureEntropy_circleExtension_prod hT hf
   -- Abramov's formula for induced maps, on both sides.

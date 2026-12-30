@@ -18,9 +18,9 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.Congr
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Factor
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.IncreasingSigmaAlgebras
-import TauCeti.Dynamics.Ergodic.SkewProduct
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.InformationTheory.PartitionEntropy.Mismatch
+import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Measure.AddCircle
 
 /-!
@@ -229,7 +229,7 @@ private theorem iteratedPartitionLabel_circleExtension (a : X → ι) (N L : ℕ
       fun i ↦ (iteratedPartitionLabel T a L q.1 i,
         arcIndex N (circlePos q.2 + circlePos (birkhoffSum T f i q.1))) := by
   funext i
-  rw [iteratedPartitionLabel_apply, iterate_skewProduct, circlePos_add, arcIndex_fract,
+  rw [iteratedPartitionLabel_apply, iterate_skew_add_left, circlePos_add, arcIndex_fract,
     iteratedPartitionLabel_apply]
 
 /-- The finite label of the base recording the itinerary of `a` and the approximations from above,
@@ -410,13 +410,15 @@ private theorem le_iSup_arcSigma :
   refine sup_le ((measurable_fst_arcSigma 0).comap_le.trans (hle 0)) ?_
   refine (MeasurableSpace.comap_mono le_comap_circlePos).trans ?_
   rw [MeasurableSpace.comap_comp]
-  refine Measurable.comap_le ?_
-  refine @measurable_of_tendsto_metrizable _ _ (⨆ k, arcSigma X p k) _ _ _ _
-    (fun (k : ℕ) (q : X × AddCircle p) ↦
-      ((arcIndex (2 ^ k) (circlePos q.2)).val : ℝ) / (2 ^ k : ℕ)) _ (fun k ↦ ?_)
-    (tendsto_pi_nhds.2 fun q ↦ tendsto_val_arcIndex (circlePos_mem q.2))
-  exact ((measurable_of_countable fun i : ZMod (2 ^ k) ↦ (i.val : ℝ) / (2 ^ k : ℕ)).comp
-    (measurable_arcIndex_arcSigma k)).mono (hle k) le_rfl
+  have hk (k : ℕ) : Measurable[⨆ k, arcSigma X p k] fun q : X × AddCircle p ↦
+      ((arcIndex (2 ^ k) (circlePos q.2)).val : ℝ) / (2 ^ k : ℕ) :=
+    ((measurable_of_countable fun i : ZMod (2 ^ k) ↦ (i.val : ℝ) / (2 ^ k : ℕ)).comp
+      (measurable_arcIndex_arcSigma k)).mono (hle k) le_rfl
+  have hm : Measurable[⨆ k, arcSigma X p k] fun q : X × AddCircle p ↦ circlePos q.2 := by
+    let _ : MeasurableSpace (X × AddCircle p) := ⨆ k, arcSigma X p k
+    exact measurable_of_tendsto_metrizable hk
+      (tendsto_pi_nhds.2 fun q ↦ tendsto_val_arcIndex (circlePos_mem q.2))
+  exact hm.comap_le
 
 /-- **Entropy of circle extensions.** Let the map `(x, z) ↦ (T x, f x + z)` of `X × AddCircle p`
 preserve the probability measure `ρ` (or the zero measure). Its entropy is the entropy of `T` for
@@ -457,7 +459,7 @@ theorem measureEntropy_circleExtension_prod {μ : Measure X} [IsZeroOrProbabilit
       (fun q : X × AddCircle p ↦ (T q.1, f q.1 + q.2)) = measureEntropy μ T := by
   rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
   · simp
-  rw [measureEntropy_circleExtension (measurePreserving_skewProduct hT hf),
+  rw [measureEntropy_circleExtension (measurePreserving_skew_add_left hT hf),
     Measure.map_fst_prod, measure_univ, one_smul]
 
 end TauCeti

@@ -15,7 +15,7 @@ translations, translate the fibres by the Birkhoff sums of `f`.
 
 ## Main results
 
-* `TauCeti.iterate_skewProduct`: the formula for the iterates.
+* `TauCeti.iterate_skew_add_left`: the formula for the iterates.
 -/
 
 public section
@@ -28,7 +28,7 @@ variable {X M : Type*} [AddCommMonoid M]
 
 /-- The iterates of the skew product `(x, z) ↦ (T x, f x + z)` translate the fibres by the Birkhoff
 sums of `f`. -/
-theorem iterate_skewProduct (T : X → X) (f : X → M) (n : ℕ) (q : X × M) :
+theorem iterate_skew_add_left (T : X → X) (f : X → M) (n : ℕ) (q : X × M) :
     (fun q : X × M ↦ (T q.1, f q.1 + q.2))^[n] q = (T^[n] q.1, birkhoffSum T f n q.1 + q.2) := by
   induction n with
   | zero => simp
