@@ -132,6 +132,19 @@ theorem dgRestrictedRepresentableIso_hom (X : C) [∀ Y : C, IsIso (F.map Y X)] 
     (F.dgRestrictedRepresentableIso X).hom = F.dgRestrictedRepresentableHom X :=
   (rfl)
 
+/-- The representable comparison is invertible when the functor is an isomorphism on
+Hom complexes into the source object. -/
+instance isIso_dgRestrictedRepresentableHom (X : C) [∀ Y : C, IsIso (F.map Y X)] :
+    IsIso (F.dgRestrictedRepresentableHom X) := by
+  simpa only [dgRestrictedRepresentableIso_hom] using (F.dgRestrictedRepresentableIso X).isIso_hom
+
+/-- The inverse of the representable isomorphism is the categorical inverse of the comparison. -/
+@[simp]
+theorem dgRestrictedRepresentableIso_inv (X : C) [∀ Y : C, IsIso (F.map Y X)] :
+    (F.dgRestrictedRepresentableIso X).inv = inv (F.dgRestrictedRepresentableHom X) := by
+  apply IsIso.eq_inv_of_hom_inv_id
+  simpa only [dgRestrictedRepresentableIso_hom] using (F.dgRestrictedRepresentableIso X).hom_inv_id
+
 end Representable
 
 variable {R : Type v} [CommRing R] {C : Type v} {D : Type u₂}
