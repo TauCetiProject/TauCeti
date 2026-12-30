@@ -11,20 +11,27 @@ public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
-# Reindexing the archimedean unitary group
+# Reindexing the archimedean and finite adelic unitary groups
 
 The archimedean unitary group `G_∞(s)` of a sign vector `s` on `ι` is reindexed along any bijection
 `e : ι ≃ κ` (`TauCeti.infiniteAdelicUnitaryGroup.reindexEquiv`), as a topological group, and
-reindexing commutes with reading the components through a CM type.
+reindexing commutes with reading the components through a CM type. Likewise, the finite adelic
+unitary group `G_f(ι)` is reindexed along `e : ι ≃ κ`
+(`TauCeti.finiteAdelicUnitaryGroup.reindexEquiv`) as a topological group, preserving the integral
+subgroup `K₀`.
 
 ## Main definitions
 
 * `TauCeti.infiniteAdelicUnitaryGroup.reindexEquiv`: `G_∞(s) ≃ₜ* G_∞(t)` reindexing the matrices
   along `e : ι ≃ κ` with `s ∘ e.symm = t`.
+* `TauCeti.finiteAdelicUnitaryGroup.reindexEquiv`: `G_f(ι) ≃ₜ* G_f(κ)` reindexing the matrices
+  along `e : ι ≃ κ`.
 
 ## Main results
 
 * `TauCeti.CMType.unitaryAt_reindexEquiv`: reindexing commutes with reading components.
+* `TauCeti.finiteAdelicUnitaryGroup.reindexEquiv_mem_integralAdelicUnitaryGroup_iff`: reindexing
+  preserves the integral subgroup `K₀`.
 
 ## Attribution
 
@@ -44,6 +51,7 @@ group, as a topological group.
 public section
 
 open Matrix NumberField
+open scoped NumberField.AdeleRing
 
 namespace TauCeti
 
@@ -85,6 +93,58 @@ theorem coe_reindexEquiv_symm (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤ
     GeneralLinearGroup.coe_reindexContinuousMulEquiv]
 
 end infiniteAdelicUnitaryGroup
+
+namespace finiteAdelicUnitaryGroup
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+  {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+
+variable (E) in
+/-- The isomorphism of topological groups `G_f(ι) ≃ₜ* G_f(κ)` reindexing the matrices along
+`e : ι ≃ κ`: the restriction of `Matrix.GeneralLinearGroup.reindexContinuousMulEquiv`. -/
+noncomputable def reindexEquiv (e : ι ≃ κ) :
+    finiteAdelicUnitaryGroup E ι ≃ₜ* finiteAdelicUnitaryGroup E κ :=
+  (GeneralLinearGroup.reindexContinuousMulEquiv 𝔸ᶠ[E] e).ofSubgroups _ _ <| by
+    ext g
+    have hsymm : (GeneralLinearGroup.reindexContinuousMulEquiv 𝔸ᶠ[E] e).toMulEquiv.symm g =
+        e.symm.reindexGL 𝔸ᶠ[E] g := by
+      rw [MulEquiv.symm_apply_eq, ContinuousMulEquiv.toMulEquiv_eq_coe, MulEquiv.coe_toMulEquiv,
+        GeneralLinearGroup.coe_reindexContinuousMulEquiv, Equiv.reindexGL_apply_symm_reindexGL]
+    rw [Subgroup.mem_map_equiv, hsymm, finiteAdelicUnitaryGroup, finiteAdelicUnitaryGroup,
+      ← Equiv.map_reindexGL_unitarySubgroup e, Equiv.mem_map_reindexGL_iff]
+
+/-- `reindexEquiv E e` reindexes the matrix along `e`. -/
+@[simp]
+theorem coe_reindexEquiv (e : ι ≃ κ) (g : finiteAdelicUnitaryGroup E ι) :
+    (reindexEquiv E e g : GL κ 𝔸ᶠ[E]) = e.reindexGL 𝔸ᶠ[E] g := by
+  rw [reindexEquiv, ContinuousMulEquiv.coe_ofSubgroups_apply,
+    GeneralLinearGroup.coe_reindexContinuousMulEquiv]
+
+/-- The inverse of `reindexEquiv E e` reindexes the matrix along `e.symm`. -/
+@[simp]
+theorem coe_reindexEquiv_symm (e : ι ≃ κ) (g : finiteAdelicUnitaryGroup E κ) :
+    ((reindexEquiv E e).symm g : GL ι 𝔸ᶠ[E]) = e.symm.reindexGL 𝔸ᶠ[E] g := by
+  rw [reindexEquiv, ContinuousMulEquiv.coe_ofSubgroups_symm_apply,
+    GeneralLinearGroup.symm_reindexContinuousMulEquiv,
+    GeneralLinearGroup.coe_reindexContinuousMulEquiv]
+
+/-- The inverse of `reindexEquiv E e` is `reindexEquiv E e.symm`. -/
+theorem reindexEquiv_symm (e : ι ≃ κ) :
+    (reindexEquiv E e).symm = reindexEquiv E e.symm := by
+  ext g : 2
+  simp
+
+/-- Reindexing preserves the integral subgroup `K₀`. -/
+@[simp]
+theorem reindexEquiv_mem_integralAdelicUnitaryGroup_iff (e : ι ≃ κ)
+    {g : finiteAdelicUnitaryGroup E ι} :
+    reindexEquiv E e g ∈ integralAdelicUnitaryGroup E κ ↔
+      g ∈ integralAdelicUnitaryGroup E ι := by
+  simp only [mem_integralAdelicUnitaryGroup_iff, coe_reindexEquiv, Equiv.coe_reindexGL,
+    Matrix.submatrix_apply]
+  exact ⟨fun h i j ↦ by simpa using h (e i) (e j), fun h i j ↦ h (e.symm i) (e.symm j)⟩
+
+end finiteAdelicUnitaryGroup
 
 /-- Reindexing a point of `G_∞(s)` along `e` reindexes each of its components read through the
 CM type. -/

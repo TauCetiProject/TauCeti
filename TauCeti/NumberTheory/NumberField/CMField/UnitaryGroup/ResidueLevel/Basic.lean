@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Reindex
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
@@ -123,6 +124,20 @@ theorem residueProj_apply (w : HeightOneSpectrum (𝓞 E)) (g : integralAdelicUn
     residueProj E ι w g =
       GeneralLinearGroup.map (residue (w.adicCompletionIntegers E)) (integralProj E ι w g) :=
   (rfl)
+
+/-- Reindexing commutes with reduction at a finite place `w`. -/
+theorem residueProj_reindexEquiv {κ : Type*} [Fintype κ] [DecidableEq κ] (e : ι ≃ κ)
+    (w : HeightOneSpectrum (𝓞 E)) (h : integralAdelicUnitaryGroup E ι) :
+    residueProj E κ w ⟨finiteAdelicUnitaryGroup.reindexEquiv E e h.val,
+        (finiteAdelicUnitaryGroup.reindexEquiv_mem_integralAdelicUnitaryGroup_iff e).2 h.prop⟩ =
+      e.reindexGL _ (residueProj E ι w h) := by
+  apply Units.ext
+  ext i j
+  simp only [residueProj_apply, GeneralLinearGroup.map_apply, Equiv.coe_reindexGL,
+    Matrix.submatrix_apply]
+  congr 1
+  apply Subtype.ext
+  simp [Equiv.coe_reindexGL]
 
 /-- At a place `w` dividing `N`, the reduction at `w` factors through the reduction modulo `NÔ`:
 it is the reduction modulo `NÔ` followed by the residue map `Ô ⧸ NÔ → k_w`. -/

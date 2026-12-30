@@ -55,6 +55,10 @@ The Weil data `W` (through the lower spaces) is a parameter, not a canonical cho
   space of the signs.
 * `TauCeti.OneSidedBound.AdmissibleData.gridSpace_succ_zero_zero`: at the corner, the space at
   offset `o + 1` is the negative of the space at offset `o`.
+* `TauCeti.OneSidedBound.AdmissibleData.gridSign_lowerChain_end`,
+  `TauCeti.OneSidedBound.AdmissibleData.frame_gridSpace_lowerChain_end`,
+  `TauCeti.OneSidedBound.AdmissibleData.gram_gridSpace_lowerChain_end`: at `j = 2 ^ D.e`, the
+  lower space `Y_m` has signs `1`, adelic frame `1`, and Gram matrix `1`.
 
 ## Provenance
 
@@ -103,15 +107,18 @@ theorem lowerChainSign_comp_symm_lowerChainGridEquiv (j : ℕ) :
   ext i
   simp [lowerChainGridEquiv]
 
+/-- At the end `j = 2 ^ D.e` of the lower chain, all signs of `Y_m` are `+1`. -/
+@[simp]
+theorem gridSign_lowerChain_end : D.gridSign false 0 0 (2 ^ D.e) = 1 :=
+  ThetaLift.gridSign_eq_one_iff.2 (by
+    have := D.chainLength_le_rank
+    simp only [Bool.toNat_false, add_zero]
+    omega)
+
 /-- At the final stage `j = 2 ^ D.e`, the archimedean unitary group of `Y_m` is compact. -/
 instance compactSpace_infiniteAdelicUnitaryGroup_last [IsCMField (P.hostField (22 * D.e))] :
     CompactSpace (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))) := by
-  have hs : D.gridSign false 0 0 (2 ^ D.e) = 1 :=
-    ThetaLift.gridSign_eq_one_iff.2 (by
-      have := D.chainLength_le_rank
-      simp only [Bool.toNat_false, add_zero]
-      omega)
-  rw [hs]
+  rw [D.gridSign_lowerChain_end]
   infer_instance
 
 /-- The lower space `Y_0` plus one positive line and the corner `(0, 0)` of the enlarged grid
@@ -212,6 +219,23 @@ theorem gridSpace_eq_signed (W : WeilData (P.hostCMType (22 * D.e))) {o : ℕ} {
         (D.gridSign z o i j) := by
   rcases o with _ | o <;> rcases z with _ | _ <;> rcases i with _ | i <;> rcases j with _ | j <;>
     first | rfl | simp at h
+
+/-- At the end `j = 2 ^ D.e` of the lower chain, the adelic frame of `Y_m` is `1`. -/
+@[simp]
+theorem frame_gridSpace_lowerChain_end (W : WeilData (P.hostCMType (22 * D.e))) :
+    (D.gridSpace W 0 false 0 (2 ^ D.e)).frame = 1 := by
+  rw [D.gridSpace_zero_false_zero W (2 ^ D.e), FramedHermitianSpace.frame_castSigns,
+    FramedHermitianSpace.frame_reindex, D.frame_lowerChainSpace_of_le W (Nat.sub_le _ _)]
+  simp
+
+/-- At the end `j = 2 ^ D.e` of the lower chain, the Gram matrix of `Y_m` is `1`. -/
+@[simp]
+theorem gram_gridSpace_lowerChain_end (W : WeilData (P.hostCMType (22 * D.e))) :
+    (D.gridSpace W 0 false 0 (2 ^ D.e)).gram = 1 :=
+  (FramedHermitianSpace.gram_eq_of_frame_snd_eq
+    (V' := FramedHermitianSpace.standard E (D.GridIndex false 0 (2 ^ D.e)))
+    (by rw [D.frame_gridSpace_lowerChain_end W, FramedHermitianSpace.frame_standard])).trans
+    FramedHermitianSpace.gram_standard
 
 end OneSidedBound.AdmissibleData
 

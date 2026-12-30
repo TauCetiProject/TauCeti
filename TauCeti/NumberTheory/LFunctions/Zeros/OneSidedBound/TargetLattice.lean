@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ResidueCharacter
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.LastLevel.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.WeylTwistedLattice
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Reindex
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Twist
 
 /-!
@@ -42,6 +43,9 @@ forms of those levels, not the lattice of the chains of lifts of the target form
 
 * `TauCeti.OneSidedBound.AdmissibleData.chainLevelChar_one`: at the trivial twist the character
   of the level is trivial.
+* `TauCeti.OneSidedBound.AdmissibleData.mem_chainLevel_comp_symm`,
+  `TauCeti.OneSidedBound.AdmissibleData.chainLevelChar_comp_symm`: reindexing commutes with the
+  chain level and its character.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_integralVectors_chainTargetLattice_iff`: a source
   vector is integral at a pair exactly when, for every twist allowed at its prime, the Weyl
   coordinates of the values of its lift at the class representatives are integral.
@@ -151,6 +155,69 @@ def chainLevelChar {ι : Type*} [Fintype ι] [DecidableEq ι] (blocks : ι → �
 @[simp] theorem chainLevelChar_one {ι : Type*} [Fintype ι] [DecidableEq ι] (blocks : ι → ℕ) :
     D.chainLevelChar blocks 1 = 1 :=
   ThetaLift.lastLevelChar_empty_twist _ _
+
+/-- Reindexing along `e.symm` carries the chain level for `blocks ∘ e.symm` into the chain level
+for `blocks`. -/
+theorem mem_chainLevel_comp_symm {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype κ] [DecidableEq κ] (e : ι ≃ κ) (blocks : ι → ℕ) (ξ : Twists)
+    {k : finiteAdelicUnitaryGroup E κ} (hk : k ∈ D.chainLevel (blocks ∘ e.symm) ξ) :
+    (finiteAdelicUnitaryGroup.reindexEquiv E e).symm k ∈ D.chainLevel blocks ξ := by
+  obtain ⟨h, hh, hC, hQ⟩ := D.mem_chainLevel_iff.1 hk
+  have hmem : finiteAdelicUnitaryGroup.reindexEquiv E e.symm h.val ∈
+      integralAdelicUnitaryGroup E ι :=
+    (finiteAdelicUnitaryGroup.reindexEquiv_mem_integralAdelicUnitaryGroup_iff e.symm).2 h.prop
+  refine D.mem_chainLevel_iff.2 ⟨⟨_, hmem⟩,
+    by simp [hh, finiteAdelicUnitaryGroup.reindexEquiv_symm], fun w hw ↦ ?_, fun w hw ↦ ?_⟩
+  · rw [integralAdelicUnitaryGroup.residueProj_reindexEquiv, hC w hw, map_one]
+  · rw [integralAdelicUnitaryGroup.residueProj_reindexEquiv]
+    have hsub : ((residueProj E κ w h).val.submatrix e e).BlockTriangular
+        ((blocks ∘ e.symm) ∘ e) := (hQ w hw).submatrix
+    simpa [Equiv.coe_reindexGL, Function.comp_assoc] using hsub
+
+/-- Reindexing along `e.symm` preserves the chain level character. -/
+theorem chainLevelChar_comp_symm {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype κ] [DecidableEq κ] (e : ι ≃ κ) (blocks : ι → ℕ) (ξ : Twists)
+    (k : D.chainLevel (blocks ∘ e.symm) ξ) :
+    D.chainLevelChar blocks ξ ⟨(finiteAdelicUnitaryGroup.reindexEquiv E e).symm k.val,
+        D.mem_chainLevel_comp_symm e blocks ξ k.prop⟩ =
+      D.chainLevelChar (blocks ∘ e.symm) ξ k := by
+  simp only [chainLevelChar_apply]
+  refine Finset.prod_congr rfl fun w _ ↦ Finset.prod_congr rfl fun a _ ↦ ?_
+  congr 2
+  apply Units.ext
+  simp only [GeneralLinearGroup.val_det_apply, BlockTriangularGroup.coe_diagBlock]
+  set k' : D.chainLevel blocks ξ :=
+    ⟨(finiteAdelicUnitaryGroup.reindexEquiv E e).symm k.val,
+      D.mem_chainLevel_comp_symm e blocks ξ k.prop⟩
+  have hres : ((ThetaLift.lastLevelResidue w k').val.val : Matrix ι ι _) =
+      ((ThetaLift.lastLevelResidue w k).val.val : Matrix κ κ _).submatrix e e := by
+    obtain ⟨h, hh, -, -⟩ := D.mem_chainLevel_iff.1 k.prop
+    have hmem : finiteAdelicUnitaryGroup.reindexEquiv E e.symm h.val ∈
+        integralAdelicUnitaryGroup E ι :=
+      (finiteAdelicUnitaryGroup.reindexEquiv_mem_integralAdelicUnitaryGroup_iff e.symm).2 h.prop
+    have h1 : (ThetaLift.lastLevelResidue w k' : GL ι _) =
+        residueProj E ι w.val ⟨finiteAdelicUnitaryGroup.reindexEquiv E e.symm h.val, hmem⟩ := by
+      refine (ThetaLift.coe_lastLevelResidue_apply (C := D.auxiliaryPrimePlaces) (Q := ξ.modulus)
+        (b := blocks) w k').trans ?_
+      congr 1
+      apply Subtype.ext
+      change (k' : finiteAdelicUnitaryGroup E ι) = _
+      simp [k', hh, finiteAdelicUnitaryGroup.reindexEquiv_symm]
+    have h2 : (ThetaLift.lastLevelResidue w k : GL κ _) = residueProj E κ w.val h := by
+      refine (ThetaLift.coe_lastLevelResidue_apply (C := D.auxiliaryPrimePlaces) (Q := ξ.modulus)
+        (b := blocks ∘ e.symm) w k).trans ?_
+      congr 1
+      exact Subtype.ext hh.symm
+    have h12 := congrArg Units.val
+      (h1.trans (by rw [integralAdelicUnitaryGroup.residueProj_reindexEquiv, ← h2]))
+    simpa [Equiv.coe_reindexGL] using h12
+  rw [hres]
+  have hdet := Matrix.det_reindex_self
+    (Equiv.subtypeEquivOfSubtype' (p := fun i ↦ blocks i = a.val) e).symm
+    (((ThetaLift.lastLevelResidue w k).val.val : Matrix κ κ _).toSquareBlock
+      (blocks ∘ e.symm) a.val)
+  rw [Matrix.reindex_apply] at hdet
+  exact hdet
 
 /-! ### The twisted lattice of a family of lifts -/
 

@@ -9,11 +9,15 @@ public import TauCeti.NumberTheory.AlgebraicWeight.Representation
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
+public import TauCeti.RepresentationTheory.Continuous.Intertwining
+public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurOrthogonality
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Rep
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.Topology.Algebra.Star.Unitary
 
@@ -48,9 +52,10 @@ with a rational Gram matrix and integral structure.
   `z ↦ ∏_τ det (conj (Φ_τ z)) ^ e τ`.
 * `TauCeti.CMType.coords_schurWeightRep_apply`: `z` acts on coordinates by the matrix of
   `TauCeti.DualWeylModule.prodSchurRep` at the entrywise conjugates of its components.
-* `TauCeti.CMType.isIrreducible_schurWeightRep` and
+* `TauCeti.CMType.isIrreducible_schurWeightRep`, `TauCeti.CMType.isUnitary_schurWeightRep`,
+  `TauCeti.CMType.norm_schurWeightRep_apply`, and
   `TauCeti.CMType.continuous_schurWeightRep_apply`: `schurWeightRep` is irreducible if the diagrams
-  have at most `n` rows, and it is strongly continuous.
+  have at most `n` rows, unitary, and strongly continuous.
 * `TauCeti.CMType.span_range_prodSchurRep_unitaryAt_mulVec_eq_top`: the translates of a nonzero
   coordinate vector under `z ↦ ρ_{μ,e}(z)` span.
 
@@ -189,6 +194,42 @@ theorem isIrreducible_schurWeightRep (Φ : CMType E) {n : ℕ} {μ : InfinitePla
           DualWeylModule.WeylCoord.toCoords_symm_apply])
       (DualWeylModule.isIrreducible_kroneckerPiConjSchurRep (N := fun _ ↦ n) hμ e)
   exact Representation.IsIrreducible.of_comp f
+
+/-- The representation `TauCeti.CMType.schurWeightRep` of weight `(μ, e)` is unitary on
+`U(n)^Φ`. -/
+theorem isUnitary_schurWeightRep (Φ : CMType E) (n : ℕ) (μ : InfinitePlace E → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] (e : InfinitePlace E → ℤ) :
+    (Representation.toContRepresentation (Φ.schurWeightRep n μ e)).IsUnitary := by
+  have hU : unitaryGroupOf (diagonal fun i ↦ (((1 : Fin n → ℤˣ) i : ℤ) : ℂ)) =
+      unitarySubgroup (GL (Fin n) ℂ) := by
+    simpa using unitaryGroupOf_one (n := Fin n) (R := ℂ)
+  refine (ContRepresentation.isUnitary_iff_norm_map _).2 fun z x ↦ ?_
+  let u : ∀ _ : InfinitePlace E, unitaryGroup (Fin n) ℂ := fun τ ↦
+    Matrix.UnitaryGroup.conj (unitaryEquivOfEq hU (Φ.unitaryAt τ 1 z))
+  have hact : Representation.toContRepresentation (Φ.schurWeightRep n μ e) z x =
+      DualWeylModule.WeylCoord.unitaryRep (fun _ : InfinitePlace E ↦ n) μ e u x := by
+    apply (DualWeylModule.WeylCoord.toCoords _ μ).injective
+    rw [DualWeylModule.WeylCoord.toCoords_apply, DualWeylModule.WeylCoord.toCoords_apply,
+      DualWeylModule.WeylCoord.coords_unitaryRep, Representation.toContRepresentation_apply,
+      coords_schurWeightRep_apply]
+    refine congrArg (fun f ↦ (DualWeylModule.prodSchurRep (N := fun _ ↦ n) μ e f).val *ᵥ
+        x.coords) (funext fun τ ↦ ?_)
+    rw [show u τ = Matrix.UnitaryGroup.conj (unitaryEquivOfEq hU (Φ.unitaryAt τ 1 z)) from rfl,
+      Matrix.UnitaryGroup.toUnits_conj]
+    exact congrArg _ (Units.ext (by simp))
+  rw [hact]
+  exact (ContRepresentation.isUnitary_iff_norm_map _).1
+    (DualWeylModule.WeylCoord.isUnitary_unitaryRep (N := fun _ ↦ n) (μ := μ) e) u x
+
+/-- `TauCeti.CMType.schurWeightRep` preserves the norm of every vector. -/
+@[simp]
+theorem norm_schurWeightRep_apply (Φ : CMType E) (n : ℕ) (μ : InfinitePlace E → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] (e : InfinitePlace E → ℤ)
+    (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ))
+    (x : DualWeylModule.WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :
+    ‖Φ.schurWeightRep n μ e z x‖ = ‖x‖ := by
+  simpa [Representation.toContRepresentation_apply] using
+    (ContRepresentation.isUnitary_iff_norm_map _).1 (Φ.isUnitary_schurWeightRep n μ e) z x
 
 /-- The representation `ρ = TauCeti.CMType.schurWeightRep` of weight `(μ, e)` is strongly
 continuous: for every vector `v`, the orbit map `z ↦ ρ(z) v` is continuous on `U(n)^Φ`. -/
