@@ -249,15 +249,15 @@ normalized Hecke relation on `x`. -/
 theorem smul_quadratic_iff (x : A) :
     (v • x - algebraMap R A ((v : R) ^ 2)) * (v • x + 1) = 0 ↔
       x * x = ((v : R) - ↑v⁻¹) • x + 1 := by
-  have hv (r : R) : v • algebraMap R A r = algebraMap R A ((v : R) * r) := by
-    rw [Units.smul_def, Algebra.smul_def, map_mul]
+  have hv (r : R) : v • algebraMap R A r = algebraMap R A ((v : R) * r) :=
+    (algebraMap.smul v r A).symm
   have h₁ : v • (x - algebraMap R A (v : R)) = v • x - algebraMap R A ((v : R) ^ 2) := by
     rw [smul_sub, hv, pow_two]
   have h₂ : v • (x + algebraMap R A (↑v⁻¹ : R)) = v • x + 1 := by
     rw [smul_add, hv, Units.mul_inv, map_one]
   rw [← h₁, ← h₂, smul_mul_smul_comm, smul_eq_zero_iff_eq]
-  have hinv : algebraMap R A (v : R) * algebraMap R A (↑v⁻¹ : R) = 1 := by
-    simp [← map_mul]
+  have hinv : algebraMap R A (v : R) * algebraMap R A (↑v⁻¹ : R) = 1 :=
+    map_mul_eq_one (algebraMap R A) (Units.mul_inv v)
   rw [← sub_eq_zero (a := x * x)]
   simp only [sub_mul, mul_add, ← Algebra.commutes _ x, hinv, Algebra.smul_def, map_sub]
   abel
