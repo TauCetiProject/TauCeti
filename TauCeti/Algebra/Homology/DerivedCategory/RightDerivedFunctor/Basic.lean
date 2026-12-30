@@ -90,6 +90,18 @@ lemma rightDerivedFunctorUnith_app (K : HomotopyCategory C (.up ℤ)) :
         F.rightDerivedFunctorIsoKInjectiveReplacement.inv.app (Qh.obj K) :=
   (Adjunction.whiskerRightUnit_app _ _ _).trans (Category.comp_id _).symm
 
+/-- The identification of `RF L` with `F(I(L))`, read backwards, is the comparison
+`F(I(L)) ⟶ RF(I(L))` followed by `RF` of the counit `I(L) ⟶ L`. -/
+lemma rightDerivedFunctorIsoKInjectiveReplacement_inv_app (L : DerivedCategory C) :
+    F.rightDerivedFunctorIsoKInjectiveReplacement.inv.app L =
+      F.rightDerivedFunctorUnith.app ((kInjectiveReplacement C).obj L) ≫
+        F.rightDerivedFunctor.map ((kInjectiveReplacementAdjunction C).counit.app L) := by
+  rw [rightDerivedFunctorUnith_app, Category.assoc,
+    ← F.rightDerivedFunctorIsoKInjectiveReplacement.inv.naturality, Functor.comp_map,
+    Functor.comp_map, ← Qh.map_comp_assoc, ← Functor.map_comp,
+    (kInjectiveReplacementAdjunction C).right_triangle_components]
+  simp only [CategoryTheory.Functor.map_id, Category.id_comp, Functor.id_obj]
+
 /-- Let `P` be a cochain complex such that `F` sends every quasi-isomorphism from `P` to a
 K-injective complex to a quasi-isomorphism. Then the comparison `F(P) ⟶ RF(P)` is an isomorphism
 at `P`. -/

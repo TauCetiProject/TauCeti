@@ -157,11 +157,7 @@ complementing subspace `H` only at `0`, so it embeds in `E ⧸ H`. -/
 theorem IsComplementedOfRank.subspaceRank_le (h : IsComplementedOfRank 𝕜 C k) :
     subspaceRank 𝕜 C ≤ k := by
   obtain ⟨H, -, hk, hHC⟩ := h
-  refine subspaceRank_le_iff.2 fun W hWC ↦ hk ▸ ?_
-  refine LinearMap.rank_le_of_injective (H.mkQ.domRestrict W) <|
-    LinearMap.injective_domRestrict_iff.2 ?_
-  rw [ker_mkQ]
-  exact disjoint_def.2 fun _ hvW hvH ↦ hHC ⟨hvH, hWC hvW⟩
+  exact hk ▸ subspaceRank_le_rank_quotient hHC
 
 omit [TopologicalSpace E] in
 /-- If a subspace `W` lies in `C`, a subspace `H` meets `C` only at `0`, and the dimension of

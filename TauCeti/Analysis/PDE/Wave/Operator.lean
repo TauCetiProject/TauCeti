@@ -31,6 +31,7 @@ and where a derivative does not exist, Mathlib's convention gives the value `0`.
 * `TauCeti.timeDeriv_def`, `TauCeti.waveOp_def`: the unfolding lemmas.
 * `TauCeti.timeDeriv_comp_const_add`, `TauCeti.waveOp_comp_const_add`: both operators commute
   with translation in time, `u ↦ (t ↦ u (a + t))`.
+* `TauCeti.waveOp_comp_neg`: the wave operator commutes with time reversal, `u ↦ (t ↦ u (-t))`.
 * `TauCeti.dAlembertian_eq_sub_sum`: for a function `φ` on `ℝ × E` of class `C²` at `p`, the
   d'Alembertian at `p` is `∂²φ((1, 0), (1, 0)) - ∑ᵢ ∂²φ((0, bᵢ), (0, bᵢ))` in any orthonormal basis
   `b` of `E`.
@@ -97,6 +98,14 @@ theorem waveOp_comp_const_add (u : ℝ → E → F) (a t : ℝ) (x : E) :
   have h : (deriv fun s ↦ u (a + s) x) = fun r ↦ deriv (fun s ↦ u s x) (a + r) :=
     funext (deriv_comp_const_add (fun s ↦ u s x) a)
   rw [waveOp_def, waveOp_def, h, deriv_comp_const_add]
+
+/-- The wave operator commutes with time reversal: the two sign changes of `∂ₜ²` cancel. -/
+@[simp]
+theorem waveOp_comp_neg (u : ℝ → E → F) (t : ℝ) (x : E) :
+    waveOp (fun s ↦ u (-s)) t x = waveOp u (-t) x := by
+  have h := iteratedDeriv_comp_neg 2 (fun s ↦ u s x) t
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero, neg_one_sq, one_smul] at h
+  rw [waveOp_def, waveOp_def, h]
 
 /-- The *d'Alembertian* `□φ = ∂ₜ²φ - Δφ` of a function `φ` on Minkowski space `ℝ × E`: the wave
 operator `TauCeti.waveOp` of `φ` read as a function of `t` and `x`, read back as a function on

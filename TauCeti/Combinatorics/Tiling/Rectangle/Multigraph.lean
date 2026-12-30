@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.SpanningTree
 public import TauCeti.Combinatorics.Graph.Serre.MergeParallel
 public import TauCeti.Combinatorics.Tiling.Rectangle.SmithNetwork
 import TauCeti.Combinatorics.Tiling.Rectangle.Connected
+import TauCeti.Combinatorics.Tiling.Rectangle.SpanningTree
 
 /-!
 # The Smith multigraph of a rectangle tiling
@@ -22,7 +23,9 @@ The number `C` of spanning trees of the Smith multigraph is the scale of Brooks,
 Tutte: a squared rectangle of width `C` has sides that are integers. This file identifies `C` with
 the total weight of the spanning trees of the Smith network, which is what the theory of electrical
 networks computes. A spanning tree of the network of weight `w` lies below exactly `w` spanning
-trees of the multigraph, one for each choice of a square over each of its edges.
+trees of the multigraph, one for each choice of a square over each of its edges. The integrality
+theorem for squared rectangles is then a statement about the number of spanning trees of the
+multigraph.
 
 ## Main definitions
 
@@ -38,6 +41,10 @@ trees of the multigraph, one for each choice of a square over each of its edges.
 * `TauCeti.RectTiling.card_spanningTree_smithMultigraph_image_eq`: for a tiling by squares, the
   weight of a single spanning tree of the network is the number of spanning trees of the multigraph
   over it.
+* `TauCeti.RectTiling.exists_nat_mul_card_spanningTree_smithMultigraph_eq`: the **integrality
+  theorem** of Brooks, Smith, Stone and Tutte. A squared rectangle, scaled so that its width is the
+  number of spanning trees of its Smith multigraph, has an integer height and squares of integer
+  sides.
 * `TauCeti.RectTiling.smithMultigraph_connected`: the Smith multigraph is connected.
 
 ## References
@@ -97,6 +104,23 @@ theorem card_spanningTree_smithMultigraph (hsq : ∀ i, D.a i = D.b i) :
   have := Fintype.ofFinite D.smithMultigraph.SpanningTree
   rw [← sum_prod_ofEndsEdges_smithMultigraph]
   simp [hsq, (D.b_pos _).ne']
+
+omit [Fintype ι] [Fintype D.smithNetwork.graph.edgeSet] in
+/-- **Integrality** (Brooks, Smith, Stone and Tutte). For a tiling by finitely many squares, let `C`
+be the number of spanning trees of the Smith multigraph, which has one edge for each square. Then
+`C` is positive, and once the rectangle is scaled to have width `C`, its height and the sides of all
+squares are integers: `H C = n W` and `a i C = m W` for natural numbers `n` and `m`. -/
+theorem exists_nat_mul_card_spanningTree_smithMultigraph_eq [Finite ι]
+    (hsq : ∀ i, D.a i = D.b i) :
+    0 < Nat.card D.smithMultigraph.SpanningTree ∧
+      (∃ n : ℕ, D.H * Nat.card D.smithMultigraph.SpanningTree = n * D.W) ∧
+      ∀ i, ∃ m : ℕ, D.a i * Nat.card D.smithMultigraph.SpanningTree = m * D.W := by
+  classical
+  have := Fintype.ofFinite ι
+  obtain ⟨C, hC0, hC, hH, ha⟩ := D.exists_nat_mul_eq_of_squares hsq
+  rw [← D.card_spanningTree_smithMultigraph hsq, Nat.cast_inj] at hC
+  subst hC
+  exact ⟨hC0, hH, ha⟩
 
 omit [Fintype ι] [Fintype D.smithNetwork.graph.edgeSet] in
 /-- The Smith multigraph of a finite tiling is connected. -/

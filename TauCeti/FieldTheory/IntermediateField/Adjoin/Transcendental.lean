@@ -39,6 +39,8 @@ The statements below assert linear independence; the valuation estimates are sep
   `F`, multiplied by the powers of a transcendental `x`, is `k`-linearly independent.
 * `Transcendental.linearIndependent_mul_pow_fin`: the finite-power restriction used in
   dimension estimates.
+* `Transcendental.linearIndependent_aeval_mul_iff`: multiplying a family by a nonzero polynomial
+  in a transcendental `x` does not affect its linear independence over `k⟮x⟯`.
 * `TauCeti.transcendental_of_isAlgebraic_adjoin`: if a transcendental extension `F / k` is
   algebraic over `k⟮x⟯`, then `x` is transcendental over `k`.
 * `TauCeti.transcendental_of_adjoin_simple_eq_top`: in particular, a single generator of a
@@ -102,6 +104,20 @@ theorem _root_.Transcendental.linearIndependent_mul_pow_fin (hx : _root_.Transce
       simp only [Prod.mk.injEq, Fin.val_inj] at hpq
       exact Prod.ext hpq.1 hpq.2)
   simpa [Function.comp_def] using h
+
+/-- Multiplying a family by `q(x)`, where `q` is a nonzero polynomial over a ring `R` that maps to
+`k` and `x` is transcendental over `R`, does not affect its linear independence over `k⟮x⟯`. -/
+theorem _root_.Transcendental.linearIndependent_aeval_mul_iff {R ι : Type*} [CommRing R]
+    [Algebra R k] [Algebra R F] [IsScalarTower R k F] (hx : _root_.Transcendental R x)
+    {q : Polynomial R} (hq : q ≠ 0) {v : ι → F} :
+    LinearIndependent k⟮x⟯ (fun i ↦ Polynomial.aeval x q * v i) ↔ LinearIndependent k⟮x⟯ v := by
+  have hmem : Polynomial.aeval x q ∈ k⟮x⟯ := by
+    rw [← Polynomial.aeval_map_algebraMap k]
+    exact IntermediateField.algebra_adjoin_le_adjoin k _ (Polynomial.aeval_mem_adjoin_singleton k x)
+  have h0 : (⟨_, hmem⟩ : k⟮x⟯) ≠ 0 := fun h ↦
+    transcendental_iff.1 hx q |>.mt hq (congrArg Subtype.val h)
+  simpa [Pi.smul_def', Units.smul_def, IntermediateField.smul_def] using
+    LinearIndependent.units_smul_iff v fun _ ↦ Units.mk0 _ h0
 
 /-- **A transcendental extension is algebraic over `k⟮x⟯` only for `x` transcendental over `k`**:
 for `x` algebraic, `k⟮x⟯` is algebraic over `k`, and then so would be `F`. -/
