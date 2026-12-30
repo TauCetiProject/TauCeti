@@ -11,7 +11,6 @@ import Mathlib.Order.Disjointed
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.Measure.DisjointUnion
-import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Sign
 
 /-!
@@ -28,9 +27,11 @@ at which the threshold is exceeded. For the maximal partial sum, flipping the si
 from that index `k` on keeps the joint law and the first-passage event and turns `S N` into
 `2 S k - S N`. For the maximal summand, flipping all signs except that of `X i` turns `S N` into
 `2 X i - S N`. Since `‖2 v‖ = 2 ‖v‖`, one of the two sums exceeds `t` whenever `‖v‖` does.
-The same reflection, flipping the signs of the summands in `u \ s` for finite sets of indices
-`s ⊆ u`, gives `P(t < ‖∑ i ∈ s, X i‖) ≤ 2 P(t < ‖∑ i ∈ u, X i‖)`. No first-passage decomposition is
-needed there, and only the summands in `u \ s` have to be symmetric.
+Without a first-passage decomposition, the same reflection gives `P(t < ‖U‖) ≤ 2 P(t < ‖U + V‖)`
+for independent random vectors `U` and `V` with `V` symmetric: `(U, -V)` has the law of `(U, V)`,
+and `(U + V) + (U - V) = 2 U`. Taking `U = ∑ i ∈ s, X i` and `V = ∑ i ∈ u \ s, X i` for finite sets
+of indices `s ⊆ u` gives `P(t < ‖∑ i ∈ s, X i‖) ≤ 2 P(t < ‖∑ i ∈ u, X i‖)`, where only the
+summands in `u \ s` have to be symmetric.
 The abstract steps are `MeasureTheory.MeasurePreserving.measure_le_two_mul_measure_inter`, the
 first-passage summation `MeasureTheory.measure_biUnion_range_le_of_disjointed` and the norm step
 `TauCeti.lt_norm_or_lt_norm_of_add_eq`.
@@ -45,6 +46,8 @@ since `-1/2 = 1/2` there), `N = 2` and `t = 1/4`, both left sides are `1` and bo
   maximal partial sum.
 * `ProbabilityTheory.iIndepFun.measure_exists_lt_norm_le`: Lévy's inequality for the maximal
   summand.
+* `ProbabilityTheory.IndepFun.measure_lt_norm_le_two_mul`: Lévy's inequality for two independent
+  summands, the second of them symmetric.
 * `ProbabilityTheory.iIndepFun.measure_lt_norm_sum_le`: the same bound for the sums over
   finite sets of indices `s ⊆ u`, in particular for an increment `S N - S j`.
 
@@ -186,13 +189,34 @@ private theorem measure_exists_lt_norm_le_of_forall (hind : iIndepFun X μ)
 
 end TauCeti.Probability
 
-namespace ProbabilityTheory.iIndepFun
+namespace ProbabilityTheory
 
 open TauCeti.Probability
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [SeminormedAddCommGroup E]
   [NormedSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableNeg E]
   [MeasurableAdd₂ E]
+
+/-- **Lévy's inequality** for two summands. Let `U` and `V` be independent random vectors in a
+real normed space, defined on a finite measure space, with `U` almost everywhere measurable and `V`
+symmetric. Then `P(t < ‖U‖) ≤ 2 P(t < ‖U + V‖)` for every real `t`. -/
+theorem IndepFun.measure_lt_norm_le_two_mul [IsFiniteMeasure μ] {U V : Ω → E}
+    (h : U ⟂ᵢ[μ] V) (hU : AEMeasurable U μ) (hV : IdentDistrib (fun ω ↦ -V ω) V μ μ) (t : ℝ) :
+    μ {ω | t < ‖U ω‖} ≤ 2 * μ {ω | t < ‖U ω + V ω‖} := by
+  -- Flipping the sign of `V` keeps the joint law of `(U, V)`,
+  have hid : IdentDistrib (fun ω ↦ (U ω, -V ω)) (fun ω ↦ (U ω, V ω)) μ μ :=
+    (IdentDistrib.refl hU).prodMk hV h.neg_right h
+  have hflip : μ {ω | t < ‖U ω - V ω‖} = μ {ω | t < ‖U ω + V ω‖} := by
+    simpa only [sub_eq_add_neg, Function.comp_def, Set.preimage, Set.mem_Ioi] using
+      (hid.comp (u := fun p : E × E ↦ ‖p.1 + p.2‖) (by fun_prop)).measure_mem_eq
+        measurableSet_Ioi
+  -- and `(U + V) + (U - V) = U + U`.
+  calc μ {ω | t < ‖U ω‖}
+      ≤ μ ({ω | t < ‖U ω + V ω‖} ∪ {ω | t < ‖U ω - V ω‖}) :=
+        measure_mono fun ω hω ↦ TauCeti.lt_norm_or_lt_norm_of_add_eq (by abel) hω
+    _ ≤ _ := (measure_union_le _ _).trans_eq (by rw [hflip, two_mul])
+
+namespace iIndepFun
 
 /-- **Lévy's inequality** for a sum over a subset of the indices. Let `X` be an independent family
 of random vectors in a real normed space and let `s ⊆ u` be finite sets of indices. If `X i` is
@@ -204,27 +228,29 @@ theorem measure_lt_norm_sum_le {ι : Type*} {X : ι → Ω → E} (hind : iIndep
     (hsymm : ∀ i ∈ u, i ∉ s → IdentDistrib (fun ω ↦ -X i ω) (X i) μ μ) (t : ℝ) :
     μ {ω | t < ‖∑ i ∈ s, X i ω‖} ≤ 2 * μ {ω | t < ‖∑ i ∈ u, X i ω‖} := by
   classical
-  have hXu (i : u) : AEMeasurable (X i) μ :=
-    if h : ↑i ∈ s then hX i h else (hsymm i i.property h).aemeasurable_snd
-  -- Flipping the signs of the summands outside `s` keeps the joint law of the family on `u`,
-  let ε : u → ℤˣ := fun i ↦ if ↑i ∈ s then 1 else -1
-  have hε (i : u) (ω : Ω) : ε i • X i ω = reflect (· ∉ s) (X · ω) i := by
-    by_cases h : ↑i ∈ s <;> simp [ε, reflect, h]
-  have hid : IdentDistrib (fun ω (i : u) ↦ ε i • X i ω) (fun ω (i : u) ↦ X i ω) μ μ :=
-    ⟨.of_eval fun i ↦ (hXu i).const_smul (ε i), .of_eval hXu,
-      (hind.precomp (ι' := u) Subtype.val_injective).map_units_smul_eq hXu fun i hi ↦
-        (hsymm i i.property fun h ↦ hi (by simp [ε, h])).isNegInvariant_map⟩
-  have hflip : μ {ω | t < ‖∑ i ∈ u, reflect (· ∉ s) (X · ω) i‖} =
-      μ {ω | t < ‖∑ i ∈ u, X i ω‖} := by
-    simp only [← sum_coe_sort u, ← hε]
-    exact (hid.comp (u := fun z : u → E ↦ ‖∑ i, z i‖) (by fun_prop)).measure_mem_eq
-      measurableSet_Ioi
-  -- and turns the sum over `u` into `2 ∑ i ∈ s, X i - ∑ i ∈ u, X i`.
-  calc μ {ω | t < ‖∑ i ∈ s, X i ω‖}
-      ≤ μ ({ω | t < ‖∑ i ∈ u, X i ω‖} ∪ {ω | t < ‖∑ i ∈ u, reflect (· ∉ s) (X · ω) i‖}) :=
-        measure_mono fun ω hω ↦
-          TauCeti.lt_norm_or_lt_norm_of_add_eq (sum_add_sum_reflect hs (by simp) (X · ω)) hω
-    _ ≤ _ := (measure_union_le _ _).trans_eq (by rw [hflip, two_mul])
+  have := hind.isProbabilityMeasure
+  -- Replace the summands outside `u` by `0`, so that every summand is a.e. measurable.
+  let Y (i : ι) (ω : Ω) : E := if i ∈ u then X i ω else 0
+  have hindY : iIndepFun Y μ :=
+    hind.comp (fun i (x : E) ↦ if i ∈ u then x else 0) fun i ↦ by
+      by_cases hi : i ∈ u <;> simp [hi, measurable_id', measurable_const]
+  have hY (i : ι) : AEMeasurable (Y i) μ := by
+    by_cases hi : i ∈ u
+    · simpa [Y, hi] using if h : i ∈ s then hX i h else (hsymm i hi h).aemeasurable_snd
+    · simp [Y, hi]
+  have hYX {v : Finset ι} (hv : v ⊆ u) (ω : Ω) : ∑ i ∈ v, Y i ω = ∑ i ∈ v, X i ω :=
+    sum_congr rfl fun i hi ↦ by simp [Y, hv hi]
+  -- The sums over `s` and over `u \ s` are independent, and the second one is symmetric.
+  have hind₂ : (fun ω ↦ ∑ i ∈ s, X i ω) ⟂ᵢ[μ] fun ω ↦ ∑ i ∈ u \ s, X i ω := by
+    simpa only [Function.comp_def, ← hYX hs, ← hYX sdiff_subset, ← sum_coe_sort s,
+      ← sum_coe_sort (u \ s)] using
+      (hindY.indepFun_finset₀ s (u \ s) disjoint_sdiff hY).comp
+        (by fun_prop : Measurable fun z : s → E ↦ ∑ i, z i)
+        (by fun_prop : Measurable fun z : (u \ s : Finset ι) → E ↦ ∑ i, z i)
+  have hsymm₂ := hind.identDistrib_neg_finsetSum (u \ s) fun i hi ↦
+    hsymm i (mem_sdiff.1 hi).1 (mem_sdiff.1 hi).2
+  simpa only [← sum_sdiff hs, add_comm (∑ i ∈ u \ s, X i _)] using
+    hind₂.measure_lt_norm_le_two_mul (s.aemeasurable_fun_sum hX) hsymm₂ t
 
 variable {X : ℕ → Ω → E} {N : ℕ}
 
@@ -264,4 +290,6 @@ theorem measure_exists_lt_norm_le (hind : iIndepFun X μ)
   rw [hev, ← hS]
   exact measure_exists_lt_norm_le_of_forall hindY hsymmY N t
 
-end ProbabilityTheory.iIndepFun
+end iIndepFun
+
+end ProbabilityTheory
