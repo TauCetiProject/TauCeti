@@ -64,8 +64,6 @@ Related files:
 
 ## Main results
 
-* `TauCeti.CrossedCocycle.action_apply_eq_self_of_apply_conj_eq_one`: the values of a crossed
-  cocycle that is trivial on a normal subgroup are fixed by this subgroup.
 * `TauCeti.CrossedCocycle.action_apply_eq_pow_of_mul_eq_pow_mul`: the tame relation, for commutative
   values.
 * `TauCeti.CrossedCocycle.map_smul`: change of coefficients commutes with gauge.
@@ -164,14 +162,6 @@ def ker {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α) 
 theorem mem_ker {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} {c : CrossedCocycle α}
     {γ : Γ} : γ ∈ c.ker ↔ c γ = 1 :=
   Iff.rfl
-
-/-- If `c` is trivial at `σ` and at the conjugate `γ⁻¹ * σ * γ`, then `σ` fixes the value of `c` at
-`γ`. So a crossed cocycle that is trivial on a normal subgroup has values fixed by this subgroup. -/
-theorem action_apply_eq_self_of_apply_conj_eq_one {Γ : Type*} [Group Γ] {α : Γ →* MulAut H}
-    (c : CrossedCocycle α) {σ γ : Γ} (hσ : c σ = 1) (h : c (γ⁻¹ * σ * γ) = 1) :
-    α σ (c γ) = c γ := by
-  have h' : c (γ * (γ⁻¹ * σ * γ)) = c (σ * γ) := congrArg c (by simp [mul_assoc])
-  simpa [c.apply_mul γ, c.apply_mul σ, hσ, h] using h'.symm
 
 /-- **The tame relation for commutative values.** Let `F * τ = τ ^ q * F` and let `τ` act
 trivially. Then the action of `F` on the value at `τ` is the `q`-th power. For the trivial action

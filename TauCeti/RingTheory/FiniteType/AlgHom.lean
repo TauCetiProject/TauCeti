@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.FinitePresentation
+public import Mathlib.Topology.Defs.Basic
 import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
+import Mathlib.Topology.Basic
 
 /-!
 # Algebra homomorphisms and finite-type algebras
@@ -17,7 +19,9 @@ on a finite generating set. So when the target `B` is finite there are only fini
 them, and at most `|B| ^ n` of them for a generating set with `n` elements. Applied to the
 coordinate algebra of an affine scheme of finite type over a finite field `𝔽_q`, this says that
 the scheme has finitely many `𝔽_q`-points, and more generally finitely many points over any
-finite `𝔽_q`-algebra.
+finite `𝔽_q`-algebra. For a family of homomorphisms out of `A` indexed by a topological space, it
+also says that equality with a given homomorphism is an open condition if equality at each element
+of `A` is one.
 
 An algebra homomorphism from a Noetherian algebra to an algebra of finite type over the base ring
 is of finite presentation, since its target is of finite type over its source.
@@ -29,6 +33,8 @@ invariants.
 
 ## Main declarations
 
+* `AlgHom.isOpen_setOf_eq_of_finiteType`: in a family `f γ : A →ₐ[R] B` with `A` of finite type, the
+  condition `f γ = φ` is open if `f γ a = φ a` is an open condition for each `a`.
 * `AlgHom.finitePresentation_of_isNoetherianRing`: an algebra homomorphism from a Noetherian
   algebra to an algebra of finite type over the base ring is of finite presentation.
 * `Set.exists_finset_subset_forall_eqOn`: homomorphisms from an algebra of finite type over a
@@ -60,6 +66,20 @@ theorem Algebra.natCard_algHom_le {R A B : Type*} [CommSemiring R] [Semiring A] 
   have := Nat.card_le_card_of_injective (fun φ : A →ₐ[R] B => fun x : (s : Set A) => φ x)
     fun φ ψ h => AlgHom.ext_of_adjoin_eq_top hs fun x hx => congrFun h ⟨x, hx⟩
   simpa [Nat.card_fun] using this
+
+/-- **Equality with a point of an algebra of finite type is an open condition.** Let `f γ` be a
+family of points `A →ₐ[R] B` of an algebra `A` of finite type, indexed by a topological space, and
+let `φ` be a point. If for each `a` the condition `f γ a = φ a` is open, then so is `f γ = φ`,
+because a point is determined by its values at finitely many generators of `A`. -/
+theorem AlgHom.isOpen_setOf_eq_of_finiteType {R A B Γ : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Algebra.FiniteType R A] [Semiring B] [Algebra R B] [TopologicalSpace Γ]
+    (φ : A →ₐ[R] B) {f : Γ → A →ₐ[R] B} (h : ∀ a, IsOpen {γ | f γ a = φ a}) :
+    IsOpen {γ | f γ = φ} := by
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := R) (A := A)
+  convert isOpen_biInter_finset (s := s) fun a _ ↦ h a using 1
+  ext γ
+  simp only [Set.mem_iInter, Set.mem_ofPred_eq]
+  exact ⟨fun hγ a _ ↦ DFunLike.congr_fun hγ a, fun hγ ↦ AlgHom.ext_of_adjoin_eq_top hs hγ⟩
 
 /-- An algebra homomorphism from a Noetherian algebra to an algebra of finite type over the base
 ring is of finite presentation. -/

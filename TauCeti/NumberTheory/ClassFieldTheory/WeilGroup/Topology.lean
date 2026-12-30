@@ -56,6 +56,7 @@ topologies; the description used here needs no choice.
 * `TauCeti.ClassFieldTheory.continuous_weilToAbsolute`,
   `TauCeti.ClassFieldTheory.denseRange_weilToAbsolute`: the inclusion `W_K → G_K` is a continuous
   injection with dense image.
+* `TauCeti.ClassFieldTheory.continuousWeilDegree`: the degree as a continuous homomorphism.
 * `TauCeti.ClassFieldTheory.continuous_weilDegree`: the degree `W_K → ℤ` is continuous, so the exact
   sequence `1 → I_K → W_K → ℤ → 1` is one of topological groups.
 * `TauCeti.ClassFieldTheory.exists_normal_isOpen_le_ker_weilDegree`: the open normal subgroups of
@@ -125,6 +126,22 @@ theorem continuous_weilToAbsolute : Continuous (weilToAbsolute K) :=
 @[fun_prop]
 theorem continuous_weilDegree : Continuous (weilDegree K) :=
   continuous_snd.comp (isEmbedding_weilToAbsolute_prod_weilDegree K).continuous
+
+/-- The degree `W_K → ℤ` as a continuous homomorphism, for the discrete topology on `ℤ`. -/
+def continuousWeilDegree : WeilGroup K →ₜ* Multiplicative ℤ :=
+  ⟨weilDegree K, continuous_weilDegree K⟩
+
+/-- The homomorphism underlying `continuousWeilDegree K` is the degree. -/
+@[simp]
+theorem coe_continuousWeilDegree :
+    (continuousWeilDegree K : WeilGroup K →* Multiplicative ℤ) = weilDegree K :=
+  (rfl)
+
+/-- The value of `continuousWeilDegree K` is the degree. -/
+@[simp]
+theorem continuousWeilDegree_apply (w : WeilGroup K) :
+    continuousWeilDegree K w = weilDegree K w :=
+  (rfl)
 
 /-- **The inclusion `W_K → G_K` has dense image**, since `W_K` is dense in `G_K`. -/
 theorem denseRange_weilToAbsolute : DenseRange (weilToAbsolute K) := by

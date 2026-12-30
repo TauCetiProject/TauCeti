@@ -18,6 +18,7 @@ import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.GroupTheory.GroupAction.Effective
+import TauCeti.RingTheory.FiniteType.AlgHom
 
 /-!
 # Openness, local constancy and conjugation for the Krull topology
@@ -158,14 +159,11 @@ the images of finitely many generators of `A`. The extension `L/K` may be transc
 theorem AlgHom.stabilizer_isOpen_of_finiteType {A : Type*} [Semiring A] [Algebra K A]
     [Algebra.FiniteType K A] (φ : A →ₐ[K] L) (hφ : ∀ a, IsIntegral K (φ a)) :
     IsOpen (MulAction.stabilizer Gal(L/K) φ : Set Gal(L/K)) := by
-  classical
-  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := K) (A := A)
-  have h : IsLocallyConstant fun σ : Gal(L/K) ↦ σ • φ := by
-    refine IsLocallyConstant.of_mul_eq_of_fixes (s.image φ)
-      (Finset.forall_mem_image.2 fun a _ ↦ hφ a) fun σ τ hτ ↦ ?_
-    rw [mul_smul, AlgHom.ext_of_adjoin_eq_top hs (φ₁ := τ • φ) (φ₂ := φ) fun a ha ↦
-      (AlgEquiv.smul_algHom_apply τ φ a).trans (hτ _ (Finset.mem_image_of_mem _ ha))]
-  exact h.isOpen_fiber φ
+  convert φ.isOpen_setOf_eq_of_finiteType (f := fun σ : Gal(L/K) ↦ σ • φ) fun a ↦ by
+    simpa only [AlgEquiv.smul_algHom_apply] using
+      (hφ a).isLocallyConstant_apply.isOpen_fiber (φ a) using 1
+  ext σ
+  simp [MulAction.mem_stabilizer_iff]
 
 /-- **The stabilizer of a point of a finite algebra is open.** For a finite-dimensional algebra
 `A` over `K`, the subgroup of `Gal(L/K)` fixing a point `φ : A →ₐ[K] L` is open in the Krull

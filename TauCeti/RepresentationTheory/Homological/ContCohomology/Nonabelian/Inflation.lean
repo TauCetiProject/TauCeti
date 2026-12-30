@@ -124,9 +124,9 @@ theorem smul_apply_of_mem (hf : ∀ n ∈ N, f n = 1) (g : G) {n : G} (hn : n �
     n • f g = f g := by
   have hconj : g⁻¹ * n * g ∈ N := by
     simpa using ‹N.Normal›.conj_mem n hn g⁻¹
-  simpa using (f.toCrossedCocycle (α := MulDistribMulAction.toMulAut G A)
-    (by simp)).action_apply_eq_self_of_apply_conj_eq_one (by simpa using hf n hn)
-      (by simpa using hf _ hconj)
+  calc n • f g = f (n * g) := by rw [f.apply_mul, hf n hn, one_mul]
+    _ = f (g * (g⁻¹ * n * g)) := by group
+    _ = f g := apply_mul_of_mem hf g hconj
 
 variable (N)
 
