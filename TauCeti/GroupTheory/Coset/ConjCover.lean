@@ -25,8 +25,6 @@ level `U` (`TauCeti.heckeOperator_comp_map_of_le`). This file shows that they co
 
 ## Main results
 
-* `Subgroup.subset_mul_of_relIndex_eq`: if `J ≤ K` and `[K : L ∩ K] = [J : L ∩ J]` is finite, then
-  `K ⊆ J L`. This is the converse of `Subgroup.relIndex_eq_relIndex_of_subset_mul`.
 * `Subgroup.subset_mul_conjAct_inv_smul`: the covering condition for `g⁻¹` from the conditions for
   `g` and the intersection condition for `g⁻¹`.
 * `Subgroup.subset_mul_conjAct_smul_trans`, `Subgroup.inf_conjAct_smul_le_trans`: the two conditions
@@ -40,20 +38,6 @@ open scoped Pointwise
 namespace Subgroup
 
 variable {G : Type*} [Group G]
-
-/-- **A subgroup meeting every coset.** If `J ≤ K` and `[K : L ∩ K] = [J : L ∩ J]` is finite, then
-`K ⊆ J L`. -/
-@[to_additive /-- If `J ≤ K` and `[K : L ∩ K] = [J : L ∩ J]` is finite, then `K ⊆ J + L`. -/]
-theorem subset_mul_of_relIndex_eq {J K L : Subgroup G} [L.IsFiniteRelIndex K] (hJK : J ≤ K)
-    (h : L.relIndex K = L.relIndex J) : (K : Set G) ⊆ (J : Set G) * L := by
-  -- the cosets of `L ∩ J` in `J` inject into the equally many cosets of `L ∩ K` in `K`
-  have hsurj := ((quotientSubgroupOfEmbeddingOfLE L hJK).injective.bijective_of_nat_card_le
-    h.le).surjective
-  intro k hk
-  obtain ⟨c, hc⟩ := hsurj (QuotientGroup.mk ⟨k, hk⟩)
-  induction c using QuotientGroup.induction_on with | H j => ?_
-  rw [quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, mem_subgroupOf] at hc
-  exact ⟨j, j.property, (j : G)⁻¹ * k, by simpa using hc, mul_inv_cancel_left _ _⟩
 
 /-- **The covering condition for `g⁻¹`.** Let `V ≤ U` be of finite index. If `U ⊆ V (gUg⁻¹)`,
 `V ∩ gUg⁻¹ ≤ gVg⁻¹` and `V ∩ g⁻¹Ug ≤ g⁻¹Vg`, then `U ⊆ V (g⁻¹Ug)`. -/
