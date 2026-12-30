@@ -301,22 +301,28 @@ theorem isMPCRowMonoBound_iff_mpcRowMonoNumber_le [Finite κ] (hc : 1 ≤ c) :
       fun _ _ hnM hb ↦ hb.mono hnM
   simpa only [Set.mem_ofPred_eq, Set.mem_Ici] using Set.ext_iff.mp h n
 
+/-- For `c ≥ 1`, the single row of the generator `1` is `{c}`, so `c` is a row-monochromatic
+`(1, p, c)` bound. -/
+theorem isMPCRowMonoBound_one (hc : 1 ≤ c) (p : ℕ) (κ : Type*) :
+    IsMPCRowMonoBound 1 p c κ c := by
+  -- Each row of the single generator `1` is `{c}`.
+  have hrow (j : Fin 1) (z : ℤ) (hz : z ∈ mpcRow p c (fun _ ↦ (1 : ℤ)) j) : z = c := by
+    obtain rfl : j = Fin.last 0 := Subsingleton.elim _ _
+    rwa [mpcRow_last, Set.mem_singleton_iff, mul_one] at hz
+  exact isMPCRowMonoBound_iff.2 fun _ ↦
+    ⟨fun _ ↦ 1, fun z hz ↦ by
+      obtain ⟨j, hj⟩ := mem_mpcSet.1 hz
+      rw [hrow j z hj]
+      exact ⟨by exact_mod_cast hc, le_rfl⟩,
+      fun j z hz z' hz' ↦ by rw [hrow j z hz, hrow j z' hz']⟩
+
 /-- For nonempty `κ`, the row-monochromatic `(1, p, c)` number is `c`: the set is `{c x₀}`, and
 `x₀ = 1` is optimal. -/
 @[simp]
 theorem mpcRowMonoNumber_one [Nonempty κ] (p c : ℕ) : mpcRowMonoNumber 1 p c κ = c := by
   rcases Nat.eq_zero_or_pos c with rfl | hc
   · exact mpcRowMonoNumber_succ_zero 0 p κ
-  -- Each row of the single generator `1` is `{c}`.
-  have hrow (j : Fin 1) (z : ℤ) (hz : z ∈ mpcRow p c (fun _ ↦ (1 : ℤ)) j) : z = c := by
-    obtain rfl : j = Fin.last 0 := Subsingleton.elim _ _
-    rwa [mpcRow_last, Set.mem_singleton_iff, mul_one] at hz
-  have hb : IsMPCRowMonoBound 1 p c κ c := isMPCRowMonoBound_iff.2 fun _ ↦
-    ⟨fun _ ↦ 1, fun z hz ↦ by
-      obtain ⟨j, hj⟩ := mem_mpcSet.1 hz
-      rw [hrow j z hj]
-      exact ⟨by exact_mod_cast hc, le_rfl⟩,
-      fun j z hz z' hz' ↦ by rw [hrow j z hz, hrow j z' hz']⟩
+  have hb := isMPCRowMonoBound_one hc p κ
   refine le_antisymm hb.mpcRowMonoNumber_le ?_
   rw [mpcRowMonoNumber_eq_sInf]
   exact le_csInf ⟨c, hb⟩ fun n hn ↦ (IsMPCRowMonoBound.mem_Icc hn).2
@@ -396,50 +402,9 @@ theorem IsMPCRowMonoBound.isVdWBound (h : IsMPCRowMonoBound (m + 2) p c κ n) :
 der Waerden bounds for progressions of length `2 * p + 1`: the first row is the progression
 `x 0 + l * x 1`, `-p ≤ l ≤ p`, and the second row is the single number `x 1`. -/
 theorem isMPCRowMonoBound_two_one_iff :
-    IsMPCRowMonoBound 2 p 1 κ n ↔ IsVdWBound (2 * p + 1) κ n := by
-  refine ⟨IsMPCRowMonoBound.isVdWBound (m := 0), fun h ↦ isMPCRowMonoBound_iff.2 fun χ ↦ ?_⟩
-  obtain ⟨a, d, hd, hmem, hχ⟩ := isVdWBound_iff.1 h χ
-  have ha := Finset.mem_Icc.1 (hmem 0 (by omega))
-  have h2p := Finset.mem_Icc.1 (hmem (2 * p) (by omega))
-  -- The generators are the middle term `a + p * d` and the difference `d`; for `p = 0` the
-  -- difference plays no role and is replaced by `a`, which lies in `[1, n]`.
-  set e : ℕ := if p = 0 then a else d with he
-  have he1 : 1 ≤ e ∧ e ≤ n := by
-    rcases Nat.eq_zero_or_pos p with hp | hp
-    · rw [he, ite_eq_left hp]
-      omega
-    · rw [he, ite_eq_right hp.ne']
-      exact ⟨hd, by nlinarith⟩
-  -- Every element of the first row is a term of the progression.
-  have hrow (l : ℤ) (hl : |l| ≤ p) :
-      ((a + p * d : ℕ) : ℤ) + l * e = ((a + (l + p).toNat * d : ℕ) : ℤ) := by
-    rw [abs_le] at hl
-    rcases Nat.eq_zero_or_pos p with hp | hp
-    · obtain rfl : l = 0 := by omega
-      simp [hp]
-    · rw [he, ite_eq_right hp.ne']
-      push_cast
-      rw [Int.toNat_of_nonneg (by omega)]
-      ring
-  have hj (l : ℤ) (hl : |l| ≤ p) : (l + p).toNat < 2 * p + 1 := by
-    rw [abs_le] at hl
-    omega
-  refine ⟨![((a + p * d : ℕ) : ℤ), e], fun z hz ↦ ?_, Fin.forall_fin_two.2 ⟨?_, ?_⟩⟩
-  · rcases mem_mpcSet_fin_two.1 hz with ⟨l, hl, rfl⟩ | rfl
-    · have := Finset.mem_Icc.1 (hmem _ (hj l hl))
-      simp only [Nat.cast_one, one_mul, Matrix.cons_val_zero, Matrix.cons_val_one]
-      rw [hrow l hl]
-      exact ⟨by exact_mod_cast this.1, by exact_mod_cast this.2⟩
-    · simp only [Nat.cast_one, one_mul, Matrix.cons_val_one, Matrix.cons_val_zero]
-      exact ⟨by exact_mod_cast he1.1, by exact_mod_cast he1.2⟩
-  · rintro z hz z' hz'
-    obtain ⟨l, hl, rfl⟩ := mem_mpcRow_fin_two_zero.1 hz
-    obtain ⟨l', hl', rfl⟩ := mem_mpcRow_fin_two_zero.1 hz'
-    simp only [Nat.cast_one, one_mul, Matrix.cons_val_zero, Matrix.cons_val_one]
-    rw [hrow l hl, hrow l' hl', Int.toNat_natCast, Int.toNat_natCast]
-    exact hχ _ (hj l hl) _ (hj l' hl')
-  · rintro z hz z' hz'
-    rw [mem_mpcRow_fin_two_one.1 hz, mem_mpcRow_fin_two_one.1 hz']
+    IsMPCRowMonoBound 2 p 1 κ n ↔ IsVdWBound (2 * p + 1) κ n :=
+  ⟨IsMPCRowMonoBound.isVdWBound (m := 0), fun h ↦ by
+    simpa using (isMPCRowMonoBound_one le_rfl p κ).succ le_rfl (by simpa using h)⟩
 
 /-- The row-monochromatic `(2, p, 1)` number is the van der Waerden number for progressions of
 length `2 * p + 1`, for every `κ`. In particular `TauCeti.mpcRowMonoNumber_succ_le` holds with
@@ -535,17 +500,29 @@ positive integers `y < x` with `x + y ≤ n` such that `x - y`, `x`, `x + y` and
 These four numbers form the `(2, 1, 1)`-set with generators `x, y`. -/
 theorem isMPCBound_two_one_one_iff : IsMPCBound 2 1 1 κ n ↔ ∀ χ : ℕ → κ, ∃ x y : ℕ,
     0 < y ∧ y < x ∧ x + y ≤ n ∧ χ (x - y) = χ x ∧ χ (x + y) = χ x ∧ χ y = χ x := by
-  simp only [isMPCBound_iff, mpcSet_one_one_fin_two, Set.mem_insert_iff, Set.mem_singleton_iff,
-    forall_eq_or_imp, forall_eq]
-  refine forall_congr' fun χ ↦ ⟨fun ⟨x, hx, hχ⟩ ↦ ?_, fun ⟨x, y, hy, hyx, hxy, h₁, h₂, h₃⟩ ↦ ?_⟩
-  · -- The generators `x 0 > x 1` are positive integers.
+  refine isMPCBound_iff.trans <| forall_congr' fun χ ↦
+    ⟨fun ⟨x, hx, hχ⟩ ↦ ?_, fun ⟨x, y, hy, hyx, hxy, h₁, h₂, h₃⟩ ↦ ?_⟩
+  · -- The four elements of the `(2, 1, 1)`-set; the generators `x 0 > x 1` are positive integers.
+    have hmem (z : ℤ) (hz : z = x 0 - x 1 ∨ z = x 0 ∨ z = x 0 + x 1 ∨ z = x 1) :
+        z ∈ mpcSet 1 1 x := by
+      rw [mpcSet_one_one_fin_two]
+      simpa only [Set.mem_insert_iff, Set.mem_singleton_iff] using hz
+    have hsub := hmem _ (.inl rfl)
+    have hmid := hmem _ (.inr (.inl rfl))
+    have hadd := hmem _ (.inr (.inr (.inl rfl)))
+    have hgen := hmem _ (.inr (.inr (.inr rfl)))
+    have := hx _ hsub
+    have := hx _ hadd
+    have := hx _ hgen
     refine ⟨(x 0).toNat, (x 1).toNat, by omega, by omega, by omega, ?_, ?_, ?_⟩
     · rw [show (x 0).toNat - (x 1).toNat = (x 0 - x 1).toNat by omega]
-      exact hχ.1.2.1
+      exact hχ _ hsub _ hmid
     · rw [show (x 0).toNat + (x 1).toNat = (x 0 + x 1).toNat by omega]
-      exact hχ.2.2.1.2.1
-    · exact hχ.2.2.2.2.1
-  · refine ⟨![(x : ℤ), y], by simp; omega, ?_⟩
+      exact hχ _ hadd _ hmid
+    · exact hχ _ hgen _ hmid
+  · simp only [mpcSet_one_one_fin_two, Set.mem_insert_iff, Set.mem_singleton_iff,
+      forall_eq_or_imp, forall_eq]
+    refine ⟨![(x : ℤ), y], by simp; omega, ?_⟩
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Int.toNat_natCast,
       show ((x : ℤ) - y).toNat = x - y by omega, show ((x : ℤ) + y).toNat = x + y by omega]
     grind
