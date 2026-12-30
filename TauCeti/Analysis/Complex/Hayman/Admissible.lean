@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Complex.Hayman.Basic
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Laurent.Darboux
 import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
@@ -41,6 +42,8 @@ admissibility.
 
 ## Main results
 
+* `TauCeti.IsHaymanAdmissible.analyticAt_ofReal`, `TauCeti.IsHaymanAdmissible.ne_zero`: an
+  admissible function is analytic and nonzero at the real points of `(R₀, ρ)`.
 * `TauCeti.IsHaymanAdmissible.boltzmann_gaussian`: the local Gaussian law
   `aₙ rⁿ/G(r) = (2π b(r))^(-1/2) (exp(-(a(r) - n)²/(2 b(r))) + o(1))` as `r → ρ⁻`, uniformly in the
   integers `n`, with `aₙ = 0` for `n < 0`.
@@ -292,6 +295,17 @@ theorem radius_pos (hG : IsHaymanAdmissible G R₀ ρ) : 0 < ρ :=
 theorem re_eq_self (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
     (hrρ : ENNReal.ofReal r < ρ) : ((G r).re : ℂ) = G r :=
   Complex.ext (ofReal_re _) (by simp [(hG.pos r hr hrρ).1])
+
+/-- An admissible function is analytic at the real points of `(R₀, ρ)`. -/
+theorem analyticAt_ofReal (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
+    (hrρ : ENNReal.ofReal r < ρ) : AnalyticAt ℂ G r :=
+  hG.differentiableOn.analyticAt (isOpen_eball.mem_nhds
+    ((ofReal_mem_eball_zero_iff (hG.nonneg.trans hr.le)).2 hrρ))
+
+/-- An admissible function does not vanish at the real points of `(R₀, ρ)`. -/
+theorem ne_zero (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
+    (hrρ : ENNReal.ofReal r < ρ) : G r ≠ 0 := fun h ↦ by
+  simpa [h] using (hG.pos r hr hrρ).2
 
 /-- As `r → ρ⁻`, `r` eventually lies in the interval `(R₀, ρ)`. -/
 theorem eventually_lt (hG : IsHaymanAdmissible G R₀ ρ) :
