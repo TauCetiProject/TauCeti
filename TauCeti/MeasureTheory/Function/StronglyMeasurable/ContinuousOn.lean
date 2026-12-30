@@ -35,7 +35,7 @@ public section
 
 open Filter MeasureTheory Set Topology TopologicalSpace
 
-variable {α β γ : Type*} [MeasurableSpace α]
+variable {α β γ : Type*} {mα : MeasurableSpace α}
 
 /-- A continuous map on a supporting subset preserves strong measurability. The supporting
 subset need not be measurable or closed. -/

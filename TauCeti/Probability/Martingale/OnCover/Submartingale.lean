@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.OnCover
-import TauCeti.Analysis.Normed.Order.Lattice.Basic
-import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 
@@ -54,11 +52,13 @@ maximal inequalities for processes with values in `[0, ∞]`
   positive parts summed over almost everywhere disjoint events, each known at its own time before
   `n`.
 * `TauCeti.SubmartingaleOnCover.sum_setIntegral_le_integral`: the same for the integrals of the
-  levels over finitely many events, when the level at time `n` is integrable and nonnegative.
+  levels over finitely many events, for values in an ordered Banach space whose positive cone is
+  closed, when the level at time `n` is integrable and nonnegative.
 * `MeasureTheory.StronglyAdapted.submartingaleOnCover_iff_setIntegral_le`,
   `MeasureTheory.StronglyAdapted.submartingaleOnCover_iff_setLIntegral_ofReal_le`: the
   characterizations by set integrals.
-* `TauCeti.SubmartingaleOnCover.pos`: the positive part of a real submartingale on a cover.
+* `TauCeti.SubmartingaleOnCover.sup`, `TauCeti.SubmartingaleOnCover.pos`: the supremum of two
+  submartingales on a cover with values in a Banach lattice, and the positive part of one.
 
 ## References
 
@@ -163,6 +163,62 @@ theorem setIntegral_le [PartialOrder E] [IsOrderedAddMonoid E] [IsOrderedModule 
   rw [← hg.setIntegral_eq_of_integrableOn hs hj]
   exact setIntegral_mono_ae hi (hg.integrableOn hs hj) hug
 
+/-- **Submartingale inequality on finitely many disjoint adapted events.** Let `u` be a
+submartingale on a cover with values in an ordered Banach space whose positive cone is closed, and
+let the level `u n` be integrable and almost everywhere nonnegative. If the events `C k`, `k ∈ s`,
+are pairwise almost everywhere disjoint and each `C k` is known at a time `τ k ≤ n`, then
+`∑_{k ∈ s} ∫_{C k} u (τ k) ≤ ∫ u n`. The earlier levels need not be integrable: an integral over an
+event on which `u (τ k)` is not integrable is zero by convention. -/
+theorem sum_setIntegral_le_integral [PartialOrder E] [IsOrderedAddMonoid E] [IsOrderedModule ℝ E]
+    [ClosedIciTopology E] {κ : Type*} {u : ι → Ω → E} (hu : SubmartingaleOnCover u ℱ μ) {n : ι}
+    (hn : Integrable (u n) μ) (h0 : 0 ≤ᵐ[μ] u n) (s : Finset κ) (τ : κ → ι)
+    (hτ : ∀ k ∈ s, τ k ≤ n) {C : κ → Set Ω} (hC : ∀ k ∈ s, MeasurableSet[ℱ (τ k)] (C k))
+    (hdisj : (s : Set κ).Pairwise (Function.onFun (AEDisjoint μ) C)) :
+    ∑ k ∈ s, ∫ ω in C k, u (τ k) ω ∂μ ≤ ∫ ω, u n ω ∂μ := by
+  have hCm (k : s) : MeasurableSet (C k) := ℱ.le _ _ (hC k k.property)
+  have hU : MeasurableSet (⋃ k : s, C k) := .iUnion hCm
+  calc ∑ k ∈ s, ∫ ω in C k, u (τ k) ω ∂μ
+      ≤ ∑ k ∈ s, ∫ ω in C k, u n ω ∂μ := Finset.sum_le_sum fun k hk ↦ by
+        by_cases hi : IntegrableOn (u (τ k)) (C k) μ
+        · exact hu.setIntegral_le (hτ k hk) (hC k hk) hi hn.integrableOn
+        · rw [integral_undef hi]
+          exact integral_nonneg_of_ae (ae_restrict_of_ae h0)
+    _ = ∫ ω in ⋃ k : s, C k, u n ω ∂μ := by
+        rw [integral_iUnion_ae (fun k ↦ (hCm k).nullMeasurableSet)
+          ((Finset.pairwise_subtype_iff_pairwise_finset' (AEDisjoint μ) C).2 hdisj)
+          hn.integrableOn, tsum_fintype, Finset.sum_coe_sort s fun k ↦ ∫ ω in C k, u n ω ∂μ]
+    _ = ∫ ω, (⋃ k : s, C k).indicator (u n) ω ∂μ := (integral_indicator hU).symm
+    _ ≤ ∫ ω, u n ω ∂μ := integral_mono_ae (hn.indicator hU) hn <|
+        h0.mono fun _ h ↦ indicator_apply_le' (fun _ ↦ le_rfl) fun _ ↦ h
+
+/-- On a σ-finite filtration, the pointwise supremum of two submartingales on a cover with values in
+a Banach lattice is a submartingale on a cover. -/
+protected theorem sup [Lattice E] [HasSolidNorm E] [IsOrderedAddMonoid E] [IsOrderedModule ℝ E]
+    [SigmaFiniteFiltration μ ℱ] {u v : ι → Ω → E} (hu : SubmartingaleOnCover u ℱ μ)
+    (hv : SubmartingaleOnCover v ℱ μ) : SubmartingaleOnCover (u ⊔ v) ℱ μ := by
+  have hσ ⦃i j : ι⦄ (hij : i ≤ j) : SigmaIntegrable (ℱ i) (u j ⊔ v j) μ := by
+    obtain ⟨C, hC, -, hCU, hint⟩ :=
+      (hu.sigmaIntegrable hij).exists_pairwise_disjoint_integrableOn (hv.sigmaIntegrable hij)
+    exact sigmaIntegrable_def.2 ⟨C, hC, hCU, fun n ↦ (hint n).1.sup (hint n).2⟩
+  refine ⟨fun i ↦ continuous_sup.comp_stronglyMeasurable
+    ((hu.stronglyAdapted i).prodMk (hv.stronglyAdapted i)), hσ, fun i j hij ↦ ?_⟩
+  obtain ⟨k, hk⟩ := (hσ hij).exists_isRelativeCondExp (ℱ.le i)
+  obtain ⟨g, hg, hug⟩ := hu.exists_isRelativeCondExp_ae_ge hij
+  obtain ⟨h, hh, hvh⟩ := hv.exists_isRelativeCondExp_ae_ge hij
+  exact ⟨k, hk, (hug.trans (hg.ae_le hk (hu.sigmaIntegrable hij) (hσ hij)
+    (ae_of_all _ fun _ ↦ le_sup_left))).sup_le (hvh.trans (hh.ae_le hk (hv.sigmaIntegrable hij)
+      (hσ hij) (ae_of_all _ fun _ ↦ le_sup_right)))⟩
+
+/-- On a σ-finite filtration, the positive part of a submartingale on a cover with values in a
+Banach lattice is a submartingale on a cover. The filtration must be σ-finite: if an integrable real
+`f` that is not almost everywhere zero has integral zero on a space of infinite measure, then `0, f`
+is a martingale on a cover for the trivial σ-algebra followed by the full one, but `f⁺` has no
+relative conditional expectation for the trivial σ-algebra. -/
+protected theorem pos [Lattice E] [HasSolidNorm E] [IsOrderedAddMonoid E] [IsOrderedModule ℝ E]
+    [SigmaFiniteFiltration μ ℱ] {u : ι → Ω → E} (hu : SubmartingaleOnCover u ℱ μ) :
+    SubmartingaleOnCover (u⁺) ℱ μ :=
+  hu.sup (martingaleOnCover_zero E ℱ μ).submartingaleOnCover
+
 end SubmartingaleOnCover
 
 section Integrable
@@ -255,30 +311,6 @@ theorem tsum_setLIntegral_ofReal_le {κ : Type*} (hu : SubmartingaleOnCover u �
         (fun k ↦ (ℱ.le _ _ (hC k)).nullMeasurableSet) hdisj _
     _ ≤ ∫⁻ ω, ENNReal.ofReal (u n ω) ∂μ := setLIntegral_le_lintegral _ _
 
-/-- **Submartingale inequality on finitely many disjoint adapted events.** Let `u` be a real
-submartingale on a cover whose level `u n` is integrable and almost everywhere nonnegative. If the
-events `C k`, `k ∈ s`, are pairwise almost everywhere disjoint and each `C k` is known at a time
-`τ k ≤ n`, then `∑_{k ∈ s} ∫_{C k} u (τ k) ≤ ∫ u n`. The earlier levels need not be integrable: an
-integral over an event on which `u (τ k)` is not integrable is zero by convention. -/
-theorem sum_setIntegral_le_integral {κ : Type*} (hu : SubmartingaleOnCover u ℱ μ) {n : ι}
-    (hn : Integrable (u n) μ) (h0 : 0 ≤ᵐ[μ] u n) (s : Finset κ) (τ : κ → ι)
-    (hτ : ∀ k ∈ s, τ k ≤ n) {C : κ → Set Ω} (hC : ∀ k ∈ s, MeasurableSet[ℱ (τ k)] (C k))
-    (hdisj : (s : Set κ).Pairwise (Function.onFun (AEDisjoint μ) C)) :
-    ∑ k ∈ s, ∫ ω in C k, u (τ k) ω ∂μ ≤ ∫ ω, u n ω ∂μ := by
-  rw [← ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae h0),
-    ofReal_integral_eq_lintegral_ofReal hn h0]
-  calc ENNReal.ofReal (∑ k ∈ s, ∫ ω in C k, u (τ k) ω ∂μ)
-      ≤ ∑ k ∈ s, ENNReal.ofReal (∫ ω in C k, u (τ k) ω ∂μ) :=
-        Finset.le_sum_of_subadditive _ ENNReal.ofReal_zero.le (fun _ _ ↦ ENNReal.ofReal_add_le) _ _
-    _ ≤ ∑ k ∈ s, ∫⁻ ω in C k, ENNReal.ofReal (u (τ k) ω) ∂μ :=
-        Finset.sum_le_sum fun _ _ ↦ TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal
-    _ = ∑' k : s, ∫⁻ ω in C k, ENNReal.ofReal (u (τ k) ω) ∂μ :=
-        (Finset.tsum_subtype s fun k ↦ ∫⁻ ω in C k, ENNReal.ofReal (u (τ k) ω) ∂μ).symm
-    _ ≤ ∫⁻ ω, ENNReal.ofReal (u n ω) ∂μ :=
-        hu.tsum_setLIntegral_ofReal_le (C := fun k : s ↦ C k) (fun k : s ↦ τ k)
-          (fun k ↦ hτ k k.property) (fun k ↦ hC k k.property)
-          ((Finset.pairwise_subtype_iff_pairwise_finset' (AEDisjoint μ) C).2 hdisj)
-
 /-- **Norms of a submartingale in set integrals.** For `i ≤ j`, the nonnegative integral of the norm
 of a real submartingale on a cover over an `ℱ i`-measurable set does not decrease from time `i` to
 time `j`, provided that `u i` is nonnegative almost everywhere on the set when `i < j`. -/
@@ -329,19 +361,6 @@ theorem _root_.MeasureTheory.StronglyAdapted.submartingaleOnCover_iff_setLIntegr
     ofReal_integral_eq_lintegral_ofReal hi (ae_restrict_of_ae (h0 i)),
     ofReal_integral_eq_lintegral_ofReal hj (ae_restrict_of_ae (h0 j))]
   exact h i j hij s hs
-
-/-- On a σ-finite filtration, the positive part of a real submartingale on a cover is a
-submartingale on a cover. -/
-theorem SubmartingaleOnCover.pos (hu : SubmartingaleOnCover u ℱ μ) :
-    SubmartingaleOnCover (u⁺) ℱ μ := by
-  have hm : StronglyAdapted ℱ (u⁺) := fun i ↦
-    continuous_posPart.comp_stronglyMeasurable (hu.stronglyAdapted i)
-  have hσ (i j : ι) (hij : i ≤ j) : SigmaIntegrable (ℱ i) (u⁺ j) μ :=
-    (hu.sigmaIntegrable hij).norm.mono' hm.stronglyMeasurable.aestronglyMeasurable <|
-      ae_of_all _ fun ω ↦ norm_posPart_le (u j ω)
-  refine (hm.submartingaleOnCover_iff_setLIntegral_ofReal_le hσ
-    fun i ↦ ae_of_all _ fun ω ↦ posPart_nonneg (u i ω)).2 fun i j hij s hs ↦ ?_
-  simpa only [Pi.posPart_apply, ENNReal.ofReal_posPart] using hu.setLIntegral_ofReal_le hij hs
 
 end Real
 

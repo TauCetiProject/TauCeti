@@ -16,21 +16,23 @@ import TauCeti.MeasureTheory.MeasurableSpace.Maximizer
 /-!
 # Nonnegative conditional expectations and changes of measure
 
-This file supplies the tower and measurable-multiplier laws for native `condLExp`, and
-Bayes' formula for a measure given by a nonnegative density. The multiplication form does
-not require the density to be strictly positive. The quotient form holds almost everywhere
-for the new measure when its restriction to the conditioning sigma-algebra is sigma-finite.
-Observables may have infinite expectation.
-On a sigma-finite sub-sigma-algebra, an `m`-measurable function is dominated by another in set
-integrals over the `m`-measurable sets exactly when it lies almost everywhere below the
+This file supplies the tower and measurable-multiplier laws for native `condLExp`, and Bayes'
+formula for a measure given by a nonnegative density. The multiplication form does not require the
+density to be strictly positive. The quotient form holds almost everywhere for the new measure when
+its restriction to the conditioning sigma-algebra is sigma-finite. Observables may have infinite
+expectation. On a sigma-finite sub-sigma-algebra, an `m`-measurable function is dominated by another
+in set integrals over the `m`-measurable sets exactly when it lies almost everywhere below the
 conditional expectation of the other
-(`TauCeti.MeasureTheory.ae_le_condLExp_iff_forall_setLIntegral_le`). This domination is preserved
-by truncating both functions at a constant level, and by countable suprema
-(`TauCeti.MeasureTheory.setLIntegral_iSup_le_of_forall_setLIntegral_le`).
-The real conditional probability of a set of finite measure agrees almost everywhere with
-the nonnegative conditional expectation of its indicator. On a sigma-finite sub-sigma-algebra, the
-lower integral of a measurable multiplier over a null-measurable set of finite measure is its lower
-integral against that conditional probability.
+(`TauCeti.MeasureTheory.ae_le_condLExp_iff_forall_setLIntegral_le`). This domination is preserved by
+truncating both functions at a constant level, and by countable suprema
+(`TauCeti.MeasureTheory.setLIntegral_iSup_le_of_forall_setLIntegral_le`). It bounds the `L∞`
+seminorm of the first function by that of the second also when the sub-sigma-algebra is not
+sigma-finite, if the first function is finitely strongly measurable for the trimmed measure
+(`TauCeti.MeasureTheory.eLpNorm_top_le_of_forall_setLIntegral_le`). The real conditional probability
+of a set of finite measure agrees almost everywhere with the nonnegative conditional expectation of
+its indicator. On a sigma-finite sub-sigma-algebra, the lower integral of a measurable multiplier
+over a null-measurable set of finite measure is its lower integral against that conditional
+probability.
 
 The density-restriction identity identifies the conditional density on a sub-sigma-algebra.
 It allows weighted integral identities to be used before any integrability or cancellation
@@ -341,6 +343,33 @@ theorem setLIntegral_tsub_le_of_forall_setLIntegral_le (hm : m ≤ m₀) [SigmaF
         rw [h₃] at h₂
         exact tsub_le_iff_right.2 (h₁.trans h₂)
     _ = ∫⁻ ω in s, (Y ω - c) ∂P := setLIntegral_condLExp hm P _ hs
+
+/-- **An `L∞` bound from set integrals.** If `∫_s X ≤ ∫_s Y` for every `m`-measurable set `s` of
+finite measure, then the `L∞` seminorm of `X` is at most that of `Y`. Instead of sigma-finiteness of
+the trimmed measure `P.trim hm`, it suffices that `X` be finitely strongly measurable for it, that
+is, `m`-measurable with sigma-finite support. No measurability of `Y` is needed. -/
+theorem eLpNorm_top_le_of_forall_setLIntegral_le (hm : m ≤ m₀) {Y : Ω → ℝ≥0∞}
+    (hX : FinStronglyMeasurable X (P.trim hm))
+    (hXY : ∀ s, MeasurableSet[m] s → P s < ∞ → ∫⁻ ω in s, X ω ∂P ≤ ∫⁻ ω in s, Y ω ∂P) :
+    eLpNorm X ∞ P ≤ eLpNorm Y ∞ P := by
+  have hXm : Measurable[m] X := hX.measurable
+  obtain ⟨t, ht, hXt, hσ⟩ := hX.exists_set_sigmaFinite
+  -- On the support `t`, compare `X` with the constant `essSup Y` for the trimmed measure.
+  have hle : X ≤ᵐ[(P.trim hm).restrict t] fun _ ↦ eLpNormEssSup Y P := by
+    refine ae_le_of_forall_setLIntegral_le_of_sigmaFinite hXm fun s hs hst ↦ ?_
+    have hs' := hs.inter ht
+    rw [Measure.restrict_apply hs, trim_measurableSet_eq hm hs'] at hst
+    rw [Measure.restrict_restrict hs, setLIntegral_trim hm hXm hs',
+      setLIntegral_trim hm measurable_const hs']
+    exact (hXY _ hs' hst).trans <| lintegral_mono_ae <| ae_restrict_of_ae <|
+      ae_le_eLpNormEssSup (f := Y)
+  rw [eLpNorm_exponent_top (hXm.mono hm le_rfl).aestronglyMeasurable]
+  refine (eLpNormEssSup_le_of_ae_eNorm_bound ?_).trans eLpNormEssSup_le_eLpNorm_top
+  filter_upwards [ae_of_ae_trim hm (ae_imp_of_ae_restrict hle)] with ω hω
+  by_cases hωt : ω ∈ t
+  · exact hω hωt
+  · rw [hXt ω hωt, eNorm_zero]
+    exact zero_le
 
 /-- **A localized conditional bound from set integrals.** On a conditioning set `S`, a bound
 `∫_A X ≤ b P(A)` on the sets `A ⊆ S` of the conditioning sigma-algebra of finite measure bounds

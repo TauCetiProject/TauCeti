@@ -18,12 +18,13 @@ the norms of the differences `f (j + 1) - f j` for `j < N`, by the terminal valu
 Banach space has martingale cotype `∞`, with constant `2` for the outer exponent `∞` and
 `2 p / (p - 1)` for the outer exponents `1 < p < ∞`.
 
-The bounds hold for martingales on a cover (`TauCeti.MartingaleOnCover`) on every filtration whose
-initial level is σ-finite, with constants independent of the space, the filtration and the time
-`N`. The measure may be infinite and the levels need not be integrable. This matters for the outer
-exponent `∞`: on an infinite measure space a bounded martingale, such as a nonzero constant, need
-not have integrable levels. A martingale in the sense of Mathlib on a σ-finite filtration is a
-martingale on a cover (`MeasureTheory.Martingale.martingaleOnCover`).
+The bounds hold for martingales on a cover (`TauCeti.MartingaleOnCover`), for `1 < p < ∞` on every
+filtration whose initial level is σ-finite and for the outer exponent `∞` on every filtration, with
+constants independent of the space, the filtration and the time `N`. The measure may be infinite and
+the levels need not be integrable. This matters for the outer exponent `∞`: on an infinite measure
+space a bounded martingale, such as a nonzero constant, need not have integrable levels. A
+martingale in the sense of Mathlib on a σ-finite filtration is a martingale on a cover
+(`MeasureTheory.Martingale.martingaleOnCover`).
 
 Both bounds rest on the estimate `TauCeti.eLpNorm_jumpMax_le_two_mul_eLpNorm_biSup_eNorm`: each
 difference is at most twice the running maximum of the norms. The running maximum is bounded by the
@@ -60,16 +61,13 @@ namespace TauCeti.MartingaleOnCover
 
 variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {ℱ : Filtration ℕ m}
-  [SigmaFinite (μ.trim (ℱ.le 0))] {f : ℕ → Ω → E}
+  {f : ℕ → Ω → E}
 
-/-- **Every Banach space has martingale cotype `∞`, outer exponent `∞`.** On a filtration whose
-initial level is σ-finite, the maximal jump up to time `N` of a martingale on a cover has essential
-supremum at most twice that of the terminal value `f N`. The measure may be infinite and the levels
-need not be integrable. -/
+/-- **Every Banach space has martingale cotype `∞`, outer exponent `∞`.** The maximal jump up to
+time `N` of a martingale on a cover has essential supremum at most twice that of the terminal value
+`f N`. The filtration need not be σ-finite and the levels need not be integrable. -/
 theorem eLpNorm_jumpMax_top_le (hf : MartingaleOnCover f ℱ μ) (N : ℕ) :
     eLpNorm (jumpMax f N) ∞ μ ≤ 2 * eLpNorm (f N) ∞ μ := by
-  have : SigmaFiniteFiltration μ ℱ :=
-    ⟨fun j ↦ sigmaFiniteTrim_mono (ℱ.le j) (ℱ.mono (Nat.zero_le j))⟩
   have hm (j : ℕ) : AEStronglyMeasurable (f j) μ :=
     hf.stronglyAdapted.stronglyMeasurable.aestronglyMeasurable
   -- Doob's `L∞` inequality for families, applied to the single martingale `f`.
@@ -84,8 +82,8 @@ theorem eLpNorm_jumpMax_top_le (hf : MartingaleOnCover f ℱ μ) (N : ℕ) :
 whose initial level is σ-finite, the maximal jump up to time `N` of a martingale on a cover has
 `Lᵖ` norm at most `2 p / (p - 1)` times that of the terminal value `f N`. The measure may be
 infinite. -/
-theorem eLpNorm_jumpMax_le (hf : MartingaleOnCover f ℱ μ) (N : ℕ) {p : ℝ≥0∞} (hp : 1 < p)
-    (hp_top : p ≠ ∞) :
+theorem eLpNorm_jumpMax_le [SigmaFinite (μ.trim (ℱ.le 0))] (hf : MartingaleOnCover f ℱ μ) (N : ℕ)
+    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
     eLpNorm (jumpMax f N) p μ ≤ 2 * (p / (p - 1)) * eLpNorm (f N) p μ := by
   have : SigmaFiniteFiltration μ ℱ :=
     ⟨fun j ↦ sigmaFiniteTrim_mono (ℱ.le j) (ℱ.mono (Nat.zero_le j))⟩

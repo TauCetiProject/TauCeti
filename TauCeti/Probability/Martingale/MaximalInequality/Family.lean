@@ -9,6 +9,8 @@ public import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 public import TauCeti.Probability.Martingale.OnCover.Submartingale
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.Probability.Process.Filtration.Comp
 
 /-!
@@ -21,11 +23,12 @@ values at `n`, with Doob's constant:
 
 `‖⨆ i, ⨆ j ∈ S, (u i j)⁺‖ₚ ≤ p / (p - 1) ‖⨆ i, (u i n)⁺‖ₚ` for `1 < p < ∞`,
 
-and with constant one for `p = ∞`, where the times need only form a preorder. This is the endpoint
-`q = ∞` of the sequence-valued Doob inequality for the mixed norms `Lᵖ(ℓ^q)`: the constant does not
-depend on the size of the family. The measure may be infinite, the levels need not be integrable,
-and there may be uncountably many times before `n`, as for a process in continuous time sampled at
-the times of `S`. If there are countably many times `j ≤ n`, then `S` may be the set of all of them.
+and with constant one for `p = ∞`, where the times need only form a preorder and the filtration need
+not be σ-finite. This is the endpoint `q = ∞` of the sequence-valued Doob inequality for the mixed
+norms `Lᵖ(ℓ^q)`: the constant does not depend on the size of the family. The measure may be
+infinite, the levels need not be integrable, and there may be uncountably many times before `n`, as
+for a process in continuous time sampled at the times of `S`. If there are countably many times
+`j ≤ n`, then `S` may be the set of all of them.
 
 No sign condition is imposed: positive parts appear through `ENNReal.ofReal`, which agrees with
 `‖·‖ₑ` on nonnegative submartingales.
@@ -44,7 +47,9 @@ of Banach-valued martingales on a cover are the examples.
   the supremum of a countable family of nonnegative processes, measurable for `ℱ j` at each time
   `j ∈ S` and at `n`, and dominated by their values at `n` in set integrals, on a σ-finite
   filtration.
-* `TauCeti.eLpNorm_top_iSup_biSup_le`: the same estimate with constant one at `p = ∞`.
+* `TauCeti.eLpNorm_top_iSup_biSup_le`: the same estimate with constant one at `p = ∞`, on an
+  arbitrary filtration, for processes that are finitely strongly measurable for the trimmed measure
+  at each time `j ∈ S`.
 * `TauCeti.eLpNorm_iSup_biSup_ofReal_le`, `TauCeti.eLpNorm_top_iSup_biSup_ofReal_le`: the same for
   the positive parts of a countable family of real submartingales on a cover.
 * `TauCeti.eLpNorm_iSup_biSup_eNorm_le`, `TauCeti.eLpNorm_top_iSup_biSup_eNorm_le`: the same for
@@ -55,13 +60,17 @@ of Banach-valued martingales on a cover are the examples.
 
 ## Implementation notes
 
-The family is compared with its own supremum: at each time `j ∈ S`, `⨆ i, X i j` is dominated by
-`⨆ i, X i n` in set integrals
-(`TauCeti.MeasureTheory.setLIntegral_iSup_le_of_forall_setLIntegral_le`). So Doob's inequality
-for one dominated process (`TauCeti.eLpNorm_biSup_withDensity_le` and
-`TauCeti.eLpNorm_top_biSup_withDensity_le`, with unit weights) applies to the supremum process
-`j ↦ ⨆ i, X i j`. That inequality asks for countably many times up to `n`, so the supremum process
-and the filtration are sampled at the times of the countable set `insert n S`.
+For `p < ∞` the family is compared with its own supremum: at each time `j ∈ S`, `⨆ i, X i j` is
+dominated by `⨆ i, X i n` in set integrals
+(`TauCeti.MeasureTheory.setLIntegral_iSup_le_of_forall_setLIntegral_le`). So Doob's inequality for
+one dominated process (`TauCeti.eLpNorm_biSup_withDensity_le`, with unit weights) applies to the
+supremum process `j ↦ ⨆ i, X i j`. That inequality asks for countably many times up to `n`, so the
+supremum process and the filtration are sampled at the times of the countable set `insert n S`.
+
+For `p = ∞` each `X i j` is compared with `⨆ i, X i n` separately
+(`TauCeti.MeasureTheory.eLpNorm_top_le_of_forall_setLIntegral_le`). The levels of a submartingale or
+martingale on a cover have σ-finite support in the σ-algebra of their time, which replaces the
+σ-finiteness of the filtration.
 
 ## References
 
@@ -98,15 +107,69 @@ theorem ae_iSup_biSup_ofReal_le_biSup_condExp [Preorder ι] {ℱ : Filtration ι
   exact iSup_le fun i ↦ iSup₂_le fun t ht ↦ (ENNReal.ofReal_le_ofReal (hω i ⟨t, ht⟩)).trans
     (le_iSup₂ (f := fun t (_ : t ∈ S) ↦ ENNReal.ofReal (μ[g|ℱ t] ω)) t ht)
 
-/-! ### Doob's inequalities on a σ-finite filtration -/
+/-! ### Doob's inequalities -/
 
-section SigmaFinite
+section Doob
 
 variable [Countable κ] {n : ι}
 
 section Preorder
 
-variable [Preorder ι] {ℱ : Filtration ι m0} [SigmaFiniteFiltration μ ℱ] {X : κ → ι → Ω → ℝ≥0∞}
+variable [Preorder ι] {ℱ : Filtration ι m0} {X : κ → ι → Ω → ℝ≥0∞}
+
+/-- **Doob's `L∞` inequality for a countable family of dominated processes.** For a filtration
+indexed by a preorder, let `S` be a countable set of times and let `X i` be a countable family of
+nonnegative processes, dominated by their values at `n` in set integrals over the `ℱ j`-measurable
+sets for `j ∈ S`. Let each `X i j`, `j ∈ S`, be finitely strongly measurable for the restriction of
+the measure to `ℱ j`; on a σ-finite filtration this means `ℱ j`-measurable. The supremum over the
+family of the running maxima over `S` has essential bound at most that of the supremum of the values
+at `n`. -/
+theorem eLpNorm_top_iSup_biSup_le
+    (hX : ∀ i, ∀ j ∈ S, FinStronglyMeasurable (X i j) (μ.trim (ℱ.le j)))
+    (hsub : ∀ i, ∀ j ∈ S, ∀ s, MeasurableSet[ℱ j] s →
+      ∫⁻ ω in s, X i j ω ∂μ ≤ ∫⁻ ω in s, X i n ω ∂μ) (hS : S.Countable) :
+    eLpNorm (fun ω ↦ ⨆ i, ⨆ j ∈ S, X i j ω) ∞ μ ≤ eLpNorm (fun ω ↦ ⨆ i, X i n ω) ∞ μ := by
+  have := hS.to_subtype
+  have hm (i : κ) (j : S) : AEMeasurable (X i j) μ :=
+    ((hX i j j.property).measurable.mono (ℱ.le j) le_rfl).aemeasurable
+  simp_rw [← iSup_subtype'']
+  rw [eLpNorm_top_iSup_eq_iSup_eLpNorm_top fun i ↦ .iSup (hm i)]
+  refine iSup_le fun i ↦ ?_
+  rw [eLpNorm_top_iSup_eq_iSup_eLpNorm_top (hm i)]
+  exact iSup_le fun j ↦ MeasureTheory.eLpNorm_top_le_of_forall_setLIntegral_le (ℱ.le j)
+    (hX i j j.property) fun s hs _ ↦ (hsub i j j.property s hs).trans <|
+      lintegral_mono fun ω ↦ le_iSup (fun i ↦ X i n ω) i
+
+/-- **Doob's `L∞` inequality for a countable family of submartingales on a cover.** For a filtration
+indexed by a preorder, the supremum over a countable family of real submartingales on a cover of the
+running maxima of their positive parts over a countable set `S` of times bounded by `n` has
+essential bound at most that of the supremum of the positive parts at `n`. The filtration need not
+be σ-finite. -/
+theorem eLpNorm_top_iSup_biSup_ofReal_le (hu : ∀ i, SubmartingaleOnCover (u i) ℱ μ)
+    (hS : S.Countable) (hSn : ∀ j ∈ S, j ≤ n) :
+    eLpNorm (fun ω ↦ ⨆ i, ⨆ j ∈ S, ENNReal.ofReal (u i j ω)) ∞ μ ≤
+      eLpNorm (fun ω ↦ ⨆ i, ENNReal.ofReal (u i n ω)) ∞ μ :=
+  eLpNorm_top_iSup_biSup_le (X := fun i j ω ↦ ENNReal.ofReal (u i j ω))
+    (fun i j _ ↦ ENNReal.continuous_ofReal.comp_finStronglyMeasurable
+      (((hu i).sigmaIntegrable le_rfl).finStronglyMeasurable_trim (ℱ.le j)
+        ((hu i).stronglyAdapted j)) ENNReal.ofReal_zero)
+    (fun i j hj _ hs ↦ (hu i).setLIntegral_ofReal_le (hSn j hj) hs) hS
+
+/-- **Doob's `L∞` inequality for a countable family of Banach-valued martingales on a cover.** For a
+filtration indexed by a preorder, the supremum over a countable family of martingales on a cover of
+the running maxima of their norms over a countable set `S` of times bounded by `n` has essential
+bound at most that of the supremum of the norms at `n`. The filtration need not be σ-finite. -/
+theorem eLpNorm_top_iSup_biSup_eNorm_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {f : κ → ι → Ω → E} (hf : ∀ i, MartingaleOnCover (f i) ℱ μ)
+    (hS : S.Countable) (hSn : ∀ j ∈ S, j ≤ n) :
+    eLpNorm (fun ω ↦ ⨆ i, ⨆ j ∈ S, ‖f i j ω‖ₑ) ∞ μ ≤ eLpNorm (fun ω ↦ ⨆ i, ‖f i n ω‖ₑ) ∞ μ :=
+  eLpNorm_top_iSup_biSup_le (X := fun i j ω ↦ ‖f i j ω‖ₑ)
+    (fun i j _ ↦ continuous_eNorm.comp_finStronglyMeasurable
+      (((hf i).sigmaIntegrable le_rfl).finStronglyMeasurable_trim (ℱ.le j)
+        ((hf i).stronglyAdapted j)) eNorm_zero)
+    (fun i j hj _ hs ↦ (hf i).setLIntegral_eNorm_le (hSn j hj) hs) hS
+
+variable [SigmaFiniteFiltration μ ℱ]
 
 /-- With unit weights, the weighted measures of `TauCeti.eLpNorm_biSup_withDensity_le` are `μ`. -/
 private theorem withDensity_biSup_one : μ.withDensity (fun _ ↦ ⨆ j ≤ n, (1 : ℝ≥0∞)) = μ := by
@@ -142,53 +205,6 @@ private theorem eLpNorm_iSup_biSup_le_sampled (hX : ∀ i, ∀ j ∈ S, Measurab
   exact iSup_le fun i ↦ iSup₂_le fun j hj ↦ (le_iSup (fun i ↦ X i j ω) i).trans <|
     le_iSup₂ (f := fun (j : ↥(insert n S)) (_ : j ≤ ⟨n, mem_insert n S⟩) ↦ ⨆ i, X i j ω)
       ⟨j, mem_insert_of_mem n hj⟩ (hSn j hj)
-
-/-- **Doob's `L∞` inequality for a countable family of dominated processes.** On a σ-finite
-filtration indexed by a preorder, let `S` be a countable set of times bounded by `n` and let `X i`
-be a countable family of nonnegative processes, each measurable for `ℱ j` at every time `j ∈ S` and
-at `j = n`, and dominated by its value at `n` in set integrals over the `ℱ j`-measurable sets for
-`j ∈ S`. The supremum over the family of the running maxima over `S` has essential bound at most
-that of the supremum of the values at `n`. -/
-theorem eLpNorm_top_iSup_biSup_le (hn : ∀ i, Measurable[ℱ n] (X i n))
-    (hX : ∀ i, ∀ j ∈ S, Measurable[ℱ j] (X i j))
-    (hsub : ∀ i, ∀ j ∈ S, ∀ s, MeasurableSet[ℱ j] s →
-      ∫⁻ ω in s, X i j ω ∂μ ≤ ∫⁻ ω in s, X i n ω ∂μ)
-    (hS : S.Countable) (hSn : ∀ j ∈ S, j ≤ n) :
-    eLpNorm (fun ω ↦ ⨆ i, ⨆ j ∈ S, X i j ω) ∞ μ ≤ eLpNorm (fun ω ↦ ⨆ i, X i n ω) ∞ μ := by
-  have := (hS.insert n).to_subtype
-  have hY := measurable_iSup_and_setLIntegral_iSup_le hn hX hsub
-  have h := eLpNorm_top_biSup_withDensity_le (n := ⟨n, mem_insert n S⟩)
-    (u := fun (j : ↥(insert n S)) ω ↦ ⨆ i, X i j ω) (v := fun _ _ ↦ 1) (w := 1)
-    (fun j _ ↦ (hY j).1) (fun j _ ↦ (hY j).2)
-    (fun _ _ ↦ measurable_const) (fun _ _ _ _ ↦ le_rfl)
-  rw [withDensity_one, withDensity_biSup_one] at h
-  exact (eLpNorm_iSup_biSup_le_sampled (fun i j hj ↦ (hX i j hj).mono (ℱ.le j) le_rfl) hS hSn
-    ∞).trans h
-
-/-- **Doob's `L∞` inequality for a countable family of submartingales on a cover.** On a σ-finite
-filtration indexed by a preorder, the supremum over a countable family of real submartingales on a
-cover of the running maxima of their positive parts over a countable set `S` of times bounded by `n`
-has essential bound at most that of the supremum of the positive parts at `n`. -/
-theorem eLpNorm_top_iSup_biSup_ofReal_le (hu : ∀ i, SubmartingaleOnCover (u i) ℱ μ)
-    (hS : S.Countable) (hSn : ∀ j ∈ S, j ≤ n) :
-    eLpNorm (fun ω ↦ ⨆ i, ⨆ j ∈ S, ENNReal.ofReal (u i j ω)) ∞ μ ≤
-      eLpNorm (fun ω ↦ ⨆ i, ENNReal.ofReal (u i n ω)) ∞ μ :=
-  eLpNorm_top_iSup_biSup_le (X := fun i j ω ↦ ENNReal.ofReal (u i j ω))
-    (fun i ↦ ((hu i).stronglyAdapted n).measurable.ennreal_ofReal)
-    (fun i j _ ↦ ((hu i).stronglyAdapted j).measurable.ennreal_ofReal)
-    (fun i j hj _ hs ↦ (hu i).setLIntegral_ofReal_le (hSn j hj) hs) hS hSn
-
-/-- **Doob's `L∞` inequality for a countable family of Banach-valued martingales on a cover.** On a
-σ-finite filtration indexed by a preorder, the supremum over a countable family of martingales on a
-cover of the running maxima of their norms over a countable set `S` of times bounded by `n` has
-essential bound at most that of the supremum of the norms at `n`. -/
-theorem eLpNorm_top_iSup_biSup_eNorm_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] {f : κ → ι → Ω → E} (hf : ∀ i, MartingaleOnCover (f i) ℱ μ)
-    (hS : S.Countable) (hSn : ∀ j ∈ S, j ≤ n) :
-    eLpNorm (fun ω ↦ ⨆ i, ⨆ j ∈ S, ‖f i j ω‖ₑ) ∞ μ ≤ eLpNorm (fun ω ↦ ⨆ i, ‖f i n ω‖ₑ) ∞ μ :=
-  eLpNorm_top_iSup_biSup_le (X := fun i j ω ↦ ‖f i j ω‖ₑ)
-    (fun i ↦ ((hf i).stronglyAdapted n).eNorm) (fun i j _ ↦ ((hf i).stronglyAdapted j).eNorm)
-    (fun i j hj _ hs ↦ (hf i).setLIntegral_eNorm_le (hSn j hj) hs) hS hSn
 
 end Preorder
 
@@ -248,7 +264,7 @@ theorem eLpNorm_iSup_biSup_eNorm_le {E : Type*} [NormedAddCommGroup E] [NormedSp
     (fun i ↦ ((hf i).stronglyAdapted n).eNorm) (fun i j _ ↦ ((hf i).stronglyAdapted j).eNorm)
     (fun i j hj _ hs ↦ (hf i).setLIntegral_eNorm_le (hSn j hj) hs) hS hSn hp
 
-end SigmaFinite
+end Doob
 
 /-- **Doob's `Lᵖ` inequality for the increments of a countable family of martingales on a cover.**
 Let the filtration `𝒢` be σ-finite and indexed by a linear order. If `n ↦ M n t` is a martingale on
