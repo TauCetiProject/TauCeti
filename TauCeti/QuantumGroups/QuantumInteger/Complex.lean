@@ -47,7 +47,9 @@ theorem quantumNat_two_exp_neg_div_two_ne_zero_iff {g : ℂ} (hg : exp g ≠ 1) 
 theorem quantumNat_exp_neg_ofReal_div_two_ne_zero {n : ℕ} (hn : 0 < n) (g : ℝ) :
     quantumNat n (exp (-(g : ℂ) / 2)) ≠ 0 := by
   have h := quantumNat_pos (Real.exp_pos (-g / 2)) hn
-  simpa [quantumNat_def] using (ofReal_ne_zero.mpr h.ne')
+  rw [← ofReal_neg, ← ofReal_ofNat 2, ← ofReal_div, ← ofReal_exp, ← ofRealHom_eq_coe,
+    ← map_quantumNat, ofRealHom_eq_coe]
+  exact ofReal_ne_zero.mpr h.ne'
 
 /-- At shifted level ℓ greater than one the vanishing colors are the multiples of ℓ. -/
 theorem quantumNat_exp_pi_mul_I_div_eq_zero_iff (n : ℕ) {ℓ : ℕ} (hℓ : 1 < ℓ) :

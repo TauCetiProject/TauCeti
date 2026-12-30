@@ -36,6 +36,12 @@ theorem quantumNat_def (n : ℕ) (v : R) :
     quantumNat n v = ∑ j ∈ Finset.range n, v ^ (2 * (j : ℤ) + 1 - n) := by
   rfl
 
+/-- Ring homomorphisms preserve the quantum dimension, including at the zero parameter. -/
+@[simp]
+theorem map_quantumNat {S F : Type*} [DivisionSemiring S] [FunLike F R S] [RingHomClass F R S]
+    (f : F) (n : ℕ) (v : R) : f (quantumNat n v) = quantumNat n (f v) := by
+  simp only [quantumNat_def, map_sum, map_zpow₀]
+
 @[simp] theorem quantumNat_zero (v : R) : quantumNat 0 v = 0 := by
   simp [quantumNat]
 
