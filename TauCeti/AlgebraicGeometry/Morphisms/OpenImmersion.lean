@@ -5,7 +5,6 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import Mathlib.AlgebraicGeometry.Pullbacks
