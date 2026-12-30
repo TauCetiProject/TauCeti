@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
@@ -84,6 +85,8 @@ and `r ≥ max 1 (8 C₀)`, the solutions satisfy
 
 * `TauCeti.SeibergWitten.integral_inner_eq_zero_of_codifferential_eq_zero`: the `Ω`-component of
   the curvature of the twist integrates to zero.
+* `TauCeti.SeibergWitten.alternatingFormInner_selfDualPart_mextDerivₗ`: the pointwise norm of the
+  self-dual part of the curvature of the twist, read in oriented isometric frames.
 * `TauCeti.SeibergWitten.`
   `integral_norm_smul_sub_hodgeStar_sq_eq_integral_norm_smul_add_hodgeStar_sq`,
   `TauCeti.SeibergWitten.integral_norm_sq_eq_two_mul_integral_norm_smul_add_hodgeStar_sq`: the
@@ -226,7 +229,7 @@ include hkl hτo hG
 omit [T2Space M] [MeasurableSpace M] [BorelSpace M] in
 /-- In frames `τ x` carrying the orientation of `T_x M` to `o`, the self-dual part of `dθ` has
 pointwise norm `|G⁺|` for `G⁺ = (G + ⋆G) / 2`. -/
-private theorem alternatingFormInner_selfDualPart_mextDerivₗ (x : M) :
+theorem alternatingFormInner_selfDualPart_mextDerivₗ (x : M) :
     alternatingFormInner (TangentSpace I x) 2
         ((SmoothForm.selfDualPart oM (mextDerivₗ I (F := ℝ) 1 θ)).val x)
         ((SmoothForm.selfDualPart oM (mextDerivₗ I (F := ℝ) 1 θ)).val x) =
