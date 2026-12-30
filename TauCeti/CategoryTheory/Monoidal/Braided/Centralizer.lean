@@ -11,12 +11,13 @@ public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
-public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 public import TauCeti.CategoryTheory.Monoidal.Epi
 public import TauCeti.CategoryTheory.Monoidal.Mono
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts.IdentityDecomposition
+import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 
 /-!
 # Centralizers in braided monoidal categories
@@ -157,28 +158,16 @@ variable [Preadditive C] [MonoidalPreadditive C]
 objects `Y j` centralizing `A`, then `X` centralizes `A`. -/
 theorem braidedCentralizer_of_sum_comp_eq_id {A X : C} {ι : Type*} [Fintype ι] {Y : ι → C}
     (p : ∀ j, X ⟶ Y j) (i : ∀ j, Y j ⟶ X) (hpi : ∑ j, p j ≫ i j = 𝟙 X)
-    (h : ∀ j, braidedCentralizer A (Y j)) : braidedCentralizer A X := by
-  rw [braidedCentralizer_iff]
-  calc (β_ X A).hom ≫ (β_ A X).hom
-        = (∑ j, p j ≫ i j) ▷ A ≫ (β_ X A).hom ≫ (β_ A X).hom := by
-        rw [hpi, id_whiskerRight, Category.id_comp]
-    _ = (∑ j, p j ≫ i j) ▷ A := by
-        rw [sum_whiskerRight, Preadditive.sum_comp]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [comp_whiskerRight, Category.assoc, braiding_comp_braiding_naturality_left,
-          reassoc_of% (braidedCentralizer_iff.1 (h j))]
-    _ = 𝟙 (X ⊗ A) := by rw [hpi, id_whiskerRight]
+    (h : ∀ j, braidedCentralizer A (Y j)) : braidedCentralizer A X :=
+  braidedCentralizer_iff.mpr <| (tensorRight A).hom_ext_of_sum_comp_eq_id hpi fun j ↦ by
+    rw [Functor.flip_obj_map, curriedTensor_map_app, braiding_comp_braiding_naturality_left,
+      reassoc_of% (braidedCentralizer_iff.1 (h j))]
+    exact (Category.comp_id _).symm
 
 /-- In a preadditive category, a finite product of objects centralizing `A` centralizes `A`. -/
-instance (A : C) : (braidedCentralizer A).IsClosedUnderFiniteProducts where
-  isClosedUnderLimitsOfShape J _ := ⟨by
-    rintro X ⟨p⟩
-    have := Fintype.ofFinite J
-    -- a finite limit cone in a preadditive category is a biproduct bicone
-    let hc := (IsLimit.postcomposeHomEquiv Discrete.natIsoFunctor _).symm p.isLimit
-    exact braidedCentralizer_of_sum_comp_eq_id _ _
-      (IsBilimit.total (biconeIsBilimitOfLimitConeOfIsLimit hc))
-      fun j ↦ p.prop_diag_obj ⟨j⟩⟩
+instance (A : C) : (braidedCentralizer A).IsClosedUnderFiniteProducts :=
+  ObjectProperty.isClosedUnderFiniteProducts_of_sum_comp_eq_id _ fun _ _ _ _ p i ↦
+    braidedCentralizer_of_sum_comp_eq_id p i
 
 end Preadditive
 

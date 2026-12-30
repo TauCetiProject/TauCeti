@@ -5,22 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Free.Basic
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
 import TauCeti.CategoryTheory.Monoidal.Braided.TensorClosure
 import TauCeti.CategoryTheory.Monoidal.Ext
 import TauCeti.CategoryTheory.Monoidal.Free.ObjectProperty
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts.IdentityDecomposition
+import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 
 /-!
 # Braidings are determined on generators
 
 Let `F` be a strong monoidal functor between braided monoidal categories, not assumed to be braided.
-For a fixed object `X`, the objects `Y` for which `F` sends the braiding of `X` with `Y` to a
-braiding contain the unit and are closed under tensor products and retracts, and, if `F` is
-additive, under finite products. The same holds in the first variable. So if `F` respects the
-braidings of the generating objects with each other, then it respects the braiding of any two
-retracts of tensor words in the generators.
+We say that `F` respects the braiding of `X` with `Y` if the tensorators `μ` of `F` intertwine the
+braiding of `F.obj X` with `F.obj Y` and the image under `F` of the braiding of `X` with `Y`. For a
+fixed object `X`, the objects `Y` with this property contain the unit and are closed under tensor
+products and retracts, and, if `F` and the tensor product of the target are additive, under finite
+products. The same holds in the first variable. So if `F` respects the braidings of the generating
+objects with each other, then it respects the braiding of any two retracts of tensor words in the
+generators, and in the additive case of any two retracts of finite biproducts of tensor words.
 
 For the identity functor and two braidings on the same category this says that a braiding is
 determined by its values on pairs of generators.
@@ -30,20 +33,27 @@ determined by its values on pairs of generators.
 * `CategoryTheory.Functor.respectsBraidingRight` and
   `CategoryTheory.Functor.respectsBraidingLeft`: the objects whose braiding with a fixed object is
   respected by `F`.
-* `CategoryTheory.Functor.Braided.ofGenerators`: a strong monoidal functor is braided if it respects
-  the braidings of generators.
+* `CategoryTheory.Functor.Braided.ofGenerators` and
+  `CategoryTheory.Functor.Braided.ofBiproductGenerators`: a strong monoidal functor is braided if it
+  respects the braidings of generators. In the first one every object is a retract of a tensor word
+  in the generators, in the second one of a finite biproduct of tensor words.
 
 ## Main results
 
 * `CategoryTheory.Functor.Monoidal.μ_comp_map_braiding_hom_of_retract_projectObj`: the statement for
   retracts of tensor words.
+* `CategoryTheory.Functor.Monoidal.μ_comp_map_braiding_hom_of_retract_biproduct_projectObj`: the
+  statement for retracts of finite biproducts of tensor words, in the additive case.
 * `CategoryTheory.Functor.Monoidal.μ_comp_map_braiding_hom_of_tensorPowRetractHull`: the statement
-  for retracts of finite biproducts of tensor powers of one object.
-* `CategoryTheory.BraidedCategory.braiding_eq_of_retract_projectObj` and
+  for a retract of a finite biproduct of tensor powers of `V` and a retract of a finite biproduct of
+  tensor powers of `W`.
+* `CategoryTheory.BraidedCategory.braiding_eq_of_retract_projectObj`,
+  `CategoryTheory.BraidedCategory.braiding_eq_of_retract_biproduct_projectObj` and
   `CategoryTheory.BraidedCategory.braiding_eq_of_tensorPowRetractHull`: the same for two braidings
   on one category.
-* `CategoryTheory.BraidedCategory.ext_of_generators`: two braidings are equal if they agree on
-  generators.
+* `CategoryTheory.BraidedCategory.ext_of_generators` and
+  `CategoryTheory.BraidedCategory.ext_of_biproduct_generators`: two braidings are equal if they
+  agree on generators.
 -/
 
 public section
@@ -62,11 +72,15 @@ section LaxMonoidal
 
 variable [F.LaxMonoidal]
 
-/-- The objects `Y` for which `F` sends the braiding of `X` with `Y` to a braiding. -/
+/-- The objects `Y` for which `F` respects the braiding of `X` with `Y`: the tensorators `μ` of `F`
+intertwine the braiding of `F.obj X` with `F.obj Y` and the image under `F` of the braiding of `X`
+with `Y`. -/
 def respectsBraidingRight (X : C) : ObjectProperty C :=
   fun Y ↦ μ F X Y ≫ F.map (β_ X Y).hom = (β_ (F.obj X) (F.obj Y)).hom ≫ μ F Y X
 
-/-- The objects `X` for which `F` sends the braiding of `X` with `Y` to a braiding. -/
+/-- The objects `X` for which `F` respects the braiding of `X` with `Y`: the tensorators `μ` of `F`
+intertwine the braiding of `F.obj X` with `F.obj Y` and the image under `F` of the braiding of `X`
+with `Y`. -/
 def respectsBraidingLeft (Y : C) : ObjectProperty C :=
   fun X ↦ F.respectsBraidingRight X Y
 
@@ -117,49 +131,33 @@ section Preadditive
 
 variable [Preadditive C] [Preadditive D] [MonoidalPreadditive D] [F.Additive]
 
-/-- If the identity of `Y` is a finite sum `∑ j, p j ≫ i j` of morphisms factoring through objects
-`Z j` whose braidings with `X` are respected by `F`, then so is the braiding of `X` with `Y`. -/
+/-- Let `F` and the tensor product of its target be additive. If the identity of `Y` is a finite sum
+`∑ j, p j ≫ i j` of morphisms factoring through objects `Z j` whose braidings with `X` are respected
+by `F`, then so is the braiding of `X` with `Y`. -/
 theorem respectsBraidingRight_of_sum_comp_eq_id {J : Type*} [Fintype J] {Z : J → C}
     (p : ∀ j, Y ⟶ Z j) (i : ∀ j, Z j ⟶ Y) (hpi : ∑ j, p j ≫ i j = 𝟙 Y)
-    (h : ∀ j, F.respectsBraidingRight X (Z j)) : F.respectsBraidingRight X Y := by
-  have hs : ∑ j, F.obj X ◁ F.map (p j) ≫ F.obj X ◁ F.map (i j) = 𝟙 _ := by
-    simp only [← MonoidalCategory.whiskerLeft_comp, ← F.map_comp, ← whiskerLeft_sum, ← F.map_sum,
-      hpi, F.map_id, MonoidalCategory.whiskerLeft_id]
-  rw [respectsBraidingRight_iff, ← Category.id_comp (μ F X Y ≫ _),
-    ← Category.id_comp (_ ≫ μ F Y X), ← hs, Preadditive.sum_comp, Preadditive.sum_comp]
-  exact Finset.sum_congr rfl fun j _ ↦ by
-    rw [Category.assoc, Category.assoc, (h j).whiskerLeft_comp]
+    (h : ∀ j, F.respectsBraidingRight X (Z j)) : F.respectsBraidingRight X Y :=
+  respectsBraidingRight_iff.mpr <| (F ⋙ tensorLeft (F.obj X)).hom_ext_of_sum_comp_eq_id hpi
+    fun j ↦ by simpa only [Functor.comp_map, curriedTensor_obj_map] using
+      (h j).whiskerLeft_comp (i j)
 
-/-- If the identity of `X` is a finite sum `∑ j, p j ≫ i j` of morphisms factoring through objects
-`Z j` whose braidings with `Y` are respected by `F`, then so is the braiding of `X` with `Y`. -/
+/-- Let `F` and the tensor product of its target be additive. If the identity of `X` is a finite sum
+`∑ j, p j ≫ i j` of morphisms factoring through objects `Z j` whose braidings with `Y` are respected
+by `F`, then so is the braiding of `X` with `Y`. -/
 theorem respectsBraidingLeft_of_sum_comp_eq_id {J : Type*} [Fintype J] {Z : J → C}
     (p : ∀ j, X ⟶ Z j) (i : ∀ j, Z j ⟶ X) (hpi : ∑ j, p j ≫ i j = 𝟙 X)
-    (h : ∀ j, F.respectsBraidingLeft Y (Z j)) : F.respectsBraidingLeft Y X := by
-  have hs : ∑ j, F.map (p j) ▷ F.obj Y ≫ F.map (i j) ▷ F.obj Y = 𝟙 _ := by
-    simp only [← comp_whiskerRight, ← F.map_comp, ← sum_whiskerRight, ← F.map_sum,
-      hpi, F.map_id, id_whiskerRight]
-  rw [respectsBraidingLeft_iff, ← Category.id_comp (μ F X Y ≫ _),
-    ← Category.id_comp (_ ≫ μ F Y X), ← hs, Preadditive.sum_comp, Preadditive.sum_comp]
-  exact Finset.sum_congr rfl fun j _ ↦ by
-    rw [Category.assoc, Category.assoc, (h j).whiskerRight_comp]
+    (h : ∀ j, F.respectsBraidingLeft Y (Z j)) : F.respectsBraidingLeft Y X :=
+  respectsBraidingLeft_iff.mpr <| (F ⋙ tensorRight (F.obj Y)).hom_ext_of_sum_comp_eq_id hpi
+    fun j ↦ by simpa only [Functor.comp_map, Functor.flip_obj_map, curriedTensor_map_app] using
+      (h j).whiskerRight_comp (i j)
 
-instance : (F.respectsBraidingRight X).IsClosedUnderFiniteProducts where
-  isClosedUnderLimitsOfShape J _ := ⟨by
-    rintro Z ⟨p⟩
-    have := Fintype.ofFinite J
-    -- a finite limit cone in a preadditive category is a biproduct bicone
-    let hc := (IsLimit.postcomposeHomEquiv Discrete.natIsoFunctor _).symm p.isLimit
-    exact respectsBraidingRight_of_sum_comp_eq_id _ _ _ _ _
-      (IsBilimit.total (biconeIsBilimitOfLimitConeOfIsLimit hc)) fun j ↦ p.prop_diag_obj ⟨j⟩⟩
+instance : (F.respectsBraidingRight X).IsClosedUnderFiniteProducts :=
+  ObjectProperty.isClosedUnderFiniteProducts_of_sum_comp_eq_id _ fun _ _ _ _ ↦
+    respectsBraidingRight_of_sum_comp_eq_id F X _
 
-instance : (F.respectsBraidingLeft Y).IsClosedUnderFiniteProducts where
-  isClosedUnderLimitsOfShape J _ := ⟨by
-    rintro Z ⟨p⟩
-    have := Fintype.ofFinite J
-    -- a finite limit cone in a preadditive category is a biproduct bicone
-    let hc := (IsLimit.postcomposeHomEquiv Discrete.natIsoFunctor _).symm p.isLimit
-    exact respectsBraidingLeft_of_sum_comp_eq_id _ _ _ _ _
-      (IsBilimit.total (biconeIsBilimitOfLimitConeOfIsLimit hc)) fun j ↦ p.prop_diag_obj ⟨j⟩⟩
+instance : (F.respectsBraidingLeft Y).IsClosedUnderFiniteProducts :=
+  ObjectProperty.isClosedUnderFiniteProducts_of_sum_comp_eq_id _ fun _ _ _ _ ↦
+    respectsBraidingLeft_of_sum_comp_eq_id F _ Y
 
 end Preadditive
 
@@ -207,18 +205,62 @@ theorem μ_comp_map_braiding_hom_of_retract_projectObj
     ObjectProperty.prop_projectObj _ (fun b ↦ ?_) T
   exact respectsBraidingRight_iff.mpr (h a b)
 
-/-- **An additive strong monoidal functor which respects the braiding of `V` with `W`** respects the
-braiding of `X` with `Y` if `X` is a retract of a finite biproduct of tensor powers of `V` and `Y`
-is a retract of a finite biproduct of tensor powers of `W`. -/
+/-- **The version with finite biproducts.** Let `F` and the tensor product of its target be
+additive, and let `F` respect the braidings of `V a` with `W b` for all `a` and `b`. Then `F`
+respects the braiding of `X` with `Y` if `X` is a retract of a finite biproduct of tensor words in
+the objects `V a` and `Y` is a retract of a finite biproduct of tensor words in the objects `W b`.
+
+`μ_comp_map_braiding_hom_of_retract_projectObj` is not a special case, since it needs no preadditive
+structures. -/
+theorem μ_comp_map_braiding_hom_of_retract_biproduct_projectObj [Preadditive C] [Preadditive D]
+    [MonoidalPreadditive D] [F.Additive]
+    (h : ∀ a b, μ F (V a) (W b) ≫ F.map (β_ (V a) (W b)).hom =
+      (β_ (F.obj (V a)) (F.obj (W b))).hom ≫ μ F (W b) (V a))
+    {J K : Type*} [Finite J] [Finite K] {S : J → FreeMonoidalCategory A}
+    {T : K → FreeMonoidalCategory B}
+    [HasBiproduct fun j ↦ FreeMonoidalCategory.projectObj V (S j)]
+    [HasBiproduct fun k ↦ FreeMonoidalCategory.projectObj W (T k)]
+    (r : Retract X (⨁ fun j ↦ FreeMonoidalCategory.projectObj V (S j)))
+    (s : Retract Y (⨁ fun k ↦ FreeMonoidalCategory.projectObj W (T k))) :
+    μ F X Y ≫ F.map (β_ X Y).hom = (β_ (F.obj X) (F.obj Y)).hom ≫ μ F Y X := by
+  refine respectsBraidingLeft_iff.mp <| ObjectProperty.prop_of_retract _ r <|
+    ObjectProperty.prop_of_isLimit_fan _ (biproduct.isLimit _) fun j ↦
+      ObjectProperty.prop_projectObj _ (fun a ↦ ?_) (S j)
+  refine respectsBraidingLeft_iff_respectsBraidingRight.mpr <| ObjectProperty.prop_of_retract _ s <|
+    ObjectProperty.prop_of_isLimit_fan _ (biproduct.isLimit _) fun k ↦
+      ObjectProperty.prop_projectObj _ (fun b ↦ ?_) (T k)
+  exact respectsBraidingRight_iff.mpr (h a b)
+
+omit [BraidedCategory C] in
+/-- The tensor powers of `V` are tensor words in the one generator `V`. -/
+private theorem exists_projectObj_eq_tensorPow (V : C) (n : ℕ) :
+    ∃ S : FreeMonoidalCategory Unit,
+      FreeMonoidalCategory.projectObj (fun _ ↦ V) S = TauCeti.tensorPow V n := by
+  induction n with
+  | zero => exact ⟨.unit, (TauCeti.tensorPow_zero V).symm⟩
+  | succ n ih =>
+    obtain ⟨S, hS⟩ := ih
+    exact ⟨.tensor (.of ()) S, by
+      rw [TauCeti.tensorPow_succ, ← hS, FreeMonoidalCategory.projectObj,
+        FreeMonoidalCategory.projectObj]⟩
+
+/-- Let `F` and the tensor product of its target be additive. If `F` respects the braiding of `V`
+with `W`, then it respects the braiding of `X` with `Y` for every retract `X` of a finite biproduct
+of tensor powers of `V` and every retract `Y` of a finite biproduct of tensor powers of `W`. This is
+the case of one generator in each variable of
+`μ_comp_map_braiding_hom_of_retract_biproduct_projectObj`. -/
 theorem μ_comp_map_braiding_hom_of_tensorPowRetractHull [Preadditive C] [HasFiniteBiproducts C]
     [Preadditive D] [MonoidalPreadditive D] [F.Additive] {V W : C}
     (h : μ F V W ≫ F.map (β_ V W).hom = (β_ (F.obj V) (F.obj W)).hom ≫ μ F W V)
     (hX : TauCeti.tensorPowRetractHull V X) (hY : TauCeti.tensorPowRetractHull W Y) :
     μ F X Y ≫ F.map (β_ X Y).hom = (β_ (F.obj X) (F.obj Y)).hom ≫ μ F Y X := by
-  refine respectsBraidingLeft_iff.mp <| TauCeti.tensorPowRetractHull_le_iff.mpr ?_ _ hX
-  refine respectsBraidingLeft_iff_respectsBraidingRight.mpr <|
-    TauCeti.tensorPowRetractHull_le_iff.mpr ?_ _ hY
-  exact respectsBraidingRight_iff.mpr h
+  obtain ⟨J, _, m, ⟨r⟩⟩ := (TauCeti.tensorPowRetractHull_iff V X).mp hX
+  obtain ⟨K, _, n, ⟨s⟩⟩ := (TauCeti.tensorPowRetractHull_iff W Y).mp hY
+  choose S hS using exists_projectObj_eq_tensorPow V
+  choose T hT using exists_projectObj_eq_tensorPow W
+  simp only [← hS] at r
+  simp only [← hT] at s
+  exact μ_comp_map_braiding_hom_of_retract_biproduct_projectObj (fun _ _ ↦ h) r s
 
 end Monoidal
 
@@ -241,6 +283,34 @@ def Braided.ofGenerators [F.Monoidal] {A : Type w} {B : Type w'} (V : A → C) (
 @[simp]
 theorem Braided.ofGenerators_toMonoidal [F.Monoidal] {A : Type w} {B : Type w'} (V : A → C)
     (W : B → C) (hV hW h) : (Braided.ofGenerators F V W hV hW h).toMonoidal = ‹F.Monoidal› :=
+  (rfl)
+
+/-- Let `C` have finite biproducts, and let `F` and the tensor product of its target be additive.
+The strong monoidal functor `F` is braided if it respects the braidings of `V a` with `W b` for all
+`a` and `b`, and every object is a retract of a finite biproduct of tensor words in the objects `V
+a` and a retract of a finite biproduct of tensor words in the objects `W b`. -/
+@[expose, instance_reducible]
+def Braided.ofBiproductGenerators [F.Monoidal] [Preadditive C] [HasFiniteBiproducts C]
+    [Preadditive D] [MonoidalPreadditive D] [F.Additive] {A : Type w} {B : Type w'} (V : A → C)
+    (W : B → C)
+    (hV : ∀ X, ∃ (n : ℕ) (S : Fin n → FreeMonoidalCategory A),
+      Nonempty (Retract X (⨁ fun j ↦ FreeMonoidalCategory.projectObj V (S j))))
+    (hW : ∀ Y, ∃ (n : ℕ) (T : Fin n → FreeMonoidalCategory B),
+      Nonempty (Retract Y (⨁ fun k ↦ FreeMonoidalCategory.projectObj W (T k))))
+    (h : ∀ a b, μ F (V a) (W b) ≫ F.map (β_ (V a) (W b)).hom =
+      (β_ (F.obj (V a)) (F.obj (W b))).hom ≫ μ F (W b) (V a)) : F.Braided where
+  toMonoidal := inferInstance
+  braided X Y :=
+    let ⟨_, _, ⟨r⟩⟩ := hV X
+    let ⟨_, _, ⟨s⟩⟩ := hW Y
+    Monoidal.μ_comp_map_braiding_hom_of_retract_biproduct_projectObj h r s
+
+/-- The monoidal structure of `ofBiproductGenerators` is the given one. -/
+@[simp]
+theorem Braided.ofBiproductGenerators_toMonoidal [F.Monoidal] [Preadditive C]
+    [HasFiniteBiproducts C] [Preadditive D] [MonoidalPreadditive D] [F.Additive] {A : Type w}
+    {B : Type w'} (V : A → C) (W : B → C) (hV hW h) :
+    (Braided.ofBiproductGenerators F V W hV hW h).toMonoidal = ‹F.Monoidal› :=
   (rfl)
 
 end CategoryTheory.Functor
@@ -284,9 +354,29 @@ theorem braiding_eq_of_retract_projectObj
       A B V W X Y (fun a b ↦ (@Functor.respectsBraidingRight_iff C _ _ β C _ _ β' (𝟭 C) _ _ _).mp <|
         respectsBraidingRight_id_iff.mpr (h a b)) S T r s
 
-/-- If two braidings agree at `V` and `W`, then they agree at `X` and `Y` for every retract `X` of a
-finite biproduct of tensor powers of `V` and every retract `Y` of a finite biproduct of tensor
-powers of `W`. -/
+/-- **The version with finite biproducts.** Let the tensor product be additive. If two braidings
+agree at `V a` and `W b` for all `a` and `b`, then they agree at `X` and `Y` for every retract `X`
+of a finite biproduct of tensor words in the objects `V a` and every retract `Y` of a finite
+biproduct of tensor words in the objects `W b`. -/
+theorem braiding_eq_of_retract_biproduct_projectObj [Preadditive C] [MonoidalPreadditive C]
+    (h : ∀ a b, β.braiding (V a) (W b) = β'.braiding (V a) (W b))
+    {J K : Type*} [Finite J] [Finite K] {S : J → FreeMonoidalCategory A}
+    {T : K → FreeMonoidalCategory B}
+    [HasBiproduct fun j ↦ FreeMonoidalCategory.projectObj V (S j)]
+    [HasBiproduct fun k ↦ FreeMonoidalCategory.projectObj W (T k)]
+    (r : Retract X (⨁ fun j ↦ FreeMonoidalCategory.projectObj V (S j)))
+    (s : Retract Y (⨁ fun k ↦ FreeMonoidalCategory.projectObj W (T k))) :
+    β.braiding X Y = β'.braiding X Y :=
+  respectsBraidingRight_id_iff.mp <|
+    (@Functor.respectsBraidingRight_iff C _ _ β C _ _ β' (𝟭 C) _ _ _).mpr <|
+    @Functor.Monoidal.μ_comp_map_braiding_hom_of_retract_biproduct_projectObj C _ _ β C _ _ β' (𝟭 C)
+      _ A B V W X Y _ _ _ _
+      (fun a b ↦ (@Functor.respectsBraidingRight_iff C _ _ β C _ _ β' (𝟭 C) _ _ _).mp <|
+        respectsBraidingRight_id_iff.mpr (h a b)) J K _ _ S T _ _ r s
+
+/-- Let the tensor product be additive. If two braidings agree at `V` and `W`, then they agree at
+`X` and `Y` for every retract `X` of a finite biproduct of tensor powers of `V` and every retract
+`Y` of a finite biproduct of tensor powers of `W`. -/
 theorem braiding_eq_of_tensorPowRetractHull [Preadditive C] [HasFiniteBiproducts C]
     [MonoidalPreadditive C] {V W : C} (h : β.braiding V W = β'.braiding V W)
     (hX : TauCeti.tensorPowRetractHull V X) (hY : TauCeti.tensorPowRetractHull W Y) :
@@ -308,5 +398,20 @@ theorem ext_of_generators
     let ⟨_, ⟨r⟩⟩ := hV X
     let ⟨_, ⟨s⟩⟩ := hW Y
     congrArg Iso.hom (braiding_eq_of_retract_projectObj h r s)
+
+/-- Let `C` have finite biproducts and an additive tensor product. Two braidings are equal if they
+agree at `V a` and `W b` for all `a` and `b`, and every object is a retract of a finite biproduct of
+tensor words in the objects `V a` and a retract of a finite biproduct of tensor words in the objects
+`W b`. -/
+theorem ext_of_biproduct_generators [Preadditive C] [HasFiniteBiproducts C] [MonoidalPreadditive C]
+    (hV : ∀ X, ∃ (n : ℕ) (S : Fin n → FreeMonoidalCategory A),
+      Nonempty (Retract X (⨁ fun j ↦ FreeMonoidalCategory.projectObj V (S j))))
+    (hW : ∀ Y, ∃ (n : ℕ) (T : Fin n → FreeMonoidalCategory B),
+      Nonempty (Retract Y (⨁ fun k ↦ FreeMonoidalCategory.projectObj W (T k))))
+    (h : ∀ a b, β.braiding (V a) (W b) = β'.braiding (V a) (W b)) : β = β' :=
+  BraidedCategory.ext fun X Y ↦
+    let ⟨_, _, ⟨r⟩⟩ := hV X
+    let ⟨_, _, ⟨s⟩⟩ := hW Y
+    congrArg Iso.hom (braiding_eq_of_retract_biproduct_projectObj h r s)
 
 end CategoryTheory.BraidedCategory
