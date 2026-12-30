@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.HasZeroIdeal.Pullback
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Restriction
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Vanishing
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
 import TauCeti.CategoryTheory.Adjunction.EpiMono
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
@@ -93,21 +94,6 @@ theorem hasPolesBoundedBy_top_iff :
   rintro ⟨g, rfl⟩
   exact ⟨(⊤ : X.IdealSheafData).tensorSheafι M ≫ g, by simp⟩
 
-/-- Let `φ : j^* M ⟶ j^* N`, and suppose that `φ` after the restriction of `u : A ⟶ M` is the
-restriction of `a : A ⟶ N`. For a commutative square with bottom side `g : X' ⟶ X`, the same holds
-for the pullbacks of `φ`, `u` and `a` to `X'`. -/
-theorem pullback_map_pullback_map_eq {A : X.Modules} {a : A ⟶ N} {u : A ⟶ M}
-    (h : (pullback j).map a = (pullback j).map u ≫ φ) {X' U' : Scheme.{u}} {j' : U' ⟶ X'}
-    {g : X' ⟶ X} {g' : U' ⟶ U} (sq : CommSq g' j' j g) :
-    (pullback j').map ((pullback g).map a) = (pullback j').map ((pullback g).map u) ≫
-      (pullbackCompIsoOfCommSq sq).inv.app M ≫
-        (pullback g').map φ ≫ (pullbackCompIsoOfCommSq sq).hom.app N := by
-  have h₁ := (pullbackCompIsoOfCommSq sq).inv.naturality a
-  have h₂ := (pullbackCompIsoOfCommSq sq).inv.naturality u
-  dsimp only [Functor.comp_map, Functor.comp_obj] at h₁ h₂
-  rw [reassoc_of% h₂, ← Functor.map_comp_assoc, ← h, ← reassoc_of% h₁]
-  simp
-
 namespace HasPolesBoundedBy
 
 /-- A bound on the poles is weaker for a smaller ideal. -/
@@ -165,7 +151,7 @@ protected theorem pullback (h : φ.HasPolesBoundedBy I) {X' U' : Scheme.{u}} {j'
   refine ⟨e.inv ≫ (pullback g).map a, ?_⟩
   rw [← cancel_epi ((pullback j').map e.hom), ← Functor.map_comp, Iso.hom_inv_id_assoc,
     ← Functor.map_comp_assoc, he]
-  exact pullback_map_pullback_map_eq ha sq
+  exact pullback_map_pullback_map_eq sq ha
 
 /-- Restriction along `k : V ⟶ U` keeps a bound on the poles. -/
 theorem restrict (h : φ.HasPolesBoundedBy I) {V : Scheme.{u}} {k : V ⟶ U} {j' : V ⟶ X}
@@ -206,10 +192,10 @@ theorem hasPolesBoundedBy_comp_map_iff {N' : X.Modules} (b : N ⟶ N') [IsIso b]
 
 /-- **Base change of extensions.** Let `a : M ⊗ I ⟶ N` be an extension of the product of
 `φ : j^* M ⟶ j^* N` with functions in `I`. In a commutative square with bottom side `g : X' ⟶ X`
-such that `g^* N ⟶ j'_* j'^* g^* N` is a monomorphism, the pullback of `a` factors through the
-epimorphism `g^* (M ⊗ I) ⟶ g^* M ⊗ I.comap g`, and gives an extension of the product of the pullback
-of `φ` with functions in the inverse image ideal of `I`. The comparison `g^* I ⟶ I.comap g` need not
-be an isomorphism. -/
+such that `g^* N ⟶ j'_* j'^* g^* N` is a monomorphism, the pullback of `a` is the composite of an
+epimorphism `q : g^* (M ⊗ I) ⟶ g^* M ⊗ I.comap g`, which is not specified further, and an extension
+`a' : g^* M ⊗ I.comap g ⟶ g^* N` of the product of the pullback of `φ` with functions in the inverse
+image ideal of `I`. Here `g^* I` need not be isomorphic to `I.comap g`. -/
 theorem exists_epi_comp_eq_pullback_map {a : M ⊗ I.sheaf ⟶ N}
     (ha : (pullback j).map a = (pullback j).map (I.tensorSheafι M) ≫ φ) {X' U' : Scheme.{u}}
     {j' : U' ⟶ X'} {g : X' ⟶ X} {g' : U' ⟶ U} (sq : CommSq g' j' j g)
@@ -220,7 +206,7 @@ theorem exists_epi_comp_eq_pullback_map {a : M ⊗ I.sheaf ⟶ N}
           (pullback j').map ((I.comap g).tensorSheafι ((pullback g).obj M)) ≫
             (pullbackCompIsoOfCommSq sq).inv.app M ≫
               (pullback g').map φ ≫ (pullbackCompIsoOfCommSq sq).hom.app N := by
-  have h := pullback_map_pullback_map_eq ha sq
+  have h := pullback_map_pullback_map_eq sq ha
   set ψ := (pullbackCompIsoOfCommSq sq).inv.app M ≫
     (pullback g').map φ ≫ (pullbackCompIsoOfCommSq sq).hom.app N
   let q : (pullback g).obj (M ⊗ I.sheaf) ⟶ (pullback g).obj M ⊗ (I.comap g).sheaf :=

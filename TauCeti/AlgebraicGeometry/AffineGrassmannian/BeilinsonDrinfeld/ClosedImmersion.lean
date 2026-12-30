@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.BeilinsonDrinfeld.Pol
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Over
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.FinitePresentation
 import TauCeti.CategoryTheory.Subfunctor.Image
+import TauCeti.CategoryTheory.Subfunctor.Representable
 
 /-!
 # Pole bounds on the Beilinson–Drinfeld Grassmannian are closed conditions
@@ -109,10 +110,10 @@ private lemma map_mem_preimage_bdGrassmannianBounded_iff
     (bdGrassmannianBounded f p n a' b').toFunctor.map φ.op c ∈
         ((bdGrassmannianBounded f p n a b).preimage (Subfunctor.ι _)).obj (.op T') ↔
       Point.IsPoleBounded a b (Point.map φ c.val) := by
-  rw [Subfunctor.preimage_obj, Set.mem_preimage, NatTrans.naturality_apply,
+  rw [Subfunctor.mem_preimage_ι_obj_iff, Subfunctor.toFunctor_map_val,
     mem_bdGrassmannianBounded_obj_iff]
-  -- By definition, the Grassmannian acts on `φ.op` by `Point.map φ`, and `Subfunctor.ι` sends `c`
-  -- to its underlying point.
+  -- By definition, the Grassmannian acts on `φ.op` by `Point.map φ`. After rewriting with
+  -- `bdGrassmannian_map`, `TypeCat.ofHom_apply` does not apply: the body of `Point` is not exposed.
   exact Iff.rfl
 
 /-- Regard the points with poles bounded by `a'` and `b'` as a functor `G'`. A monomorphism to `G'`
@@ -167,6 +168,6 @@ theorem BDGrassmannian.Point.IsPoleBounded.map_iff {c : Point f p n T}
       (b := b) (b' := b + b') (le_add_of_nonneg_right zero_le) (le_add_of_nonneg_right zero_le))
     φ ⟨c, hc'⟩
   rwa [Subfunctor.range_homOfLe, map_mem_preimage_bdGrassmannianBounded_iff,
-    Subfunctor.preimage_obj, Set.mem_preimage, mem_bdGrassmannianBounded_obj_iff] at h
+    Subfunctor.mem_preimage_ι_obj_iff, mem_bdGrassmannianBounded_obj_iff] at h
 
 end TauCeti.AlgebraicGeometry

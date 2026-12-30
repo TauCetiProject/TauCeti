@@ -108,6 +108,12 @@ instance isIso_fromPreimage (G : Subfunctor F) (p : F' ⟶ F) [IsIso p] :
     exact Set.restrictPreimage_bijective (G.obj X) (asIso (p.app X)).toEquiv.bijective
   exact NatIso.isIso_of_isIso_app _
 
+/-- A point of `B` lies in the preimage of `A` in `B` if and only if its underlying point of `F`
+lies in `A`. -/
+theorem mem_preimage_ι_obj_iff {A B : Subfunctor F} {X : C} (x : B.toFunctor.obj X) :
+    x ∈ (A.preimage B.ι).obj X ↔ x.val ∈ A.obj X := by
+  rw [preimage_obj, Set.mem_preimage, ι_app, TypeCat.ofHom_apply]
+
 /-- The range of the inclusion `A ⟶ B` of two subfunctors of `F` is the preimage of `A` in `B`. -/
 @[simp]
 theorem range_homOfLe {A B : Subfunctor F} (h : A ≤ B) : range (homOfLe h) = A.preimage B.ι := by
