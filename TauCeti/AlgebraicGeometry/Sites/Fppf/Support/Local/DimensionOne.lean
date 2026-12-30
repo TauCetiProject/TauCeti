@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support.Local
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support.Units
 import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Cohomology
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
-import TauCeti.RingTheory.Localization.Away.FractionRing
+import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Sections
 
 /-!
 # Local fppf cohomology of the multiplicative group in dimension one
@@ -54,21 +54,18 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] (hR : ringKrullDim R ≤ 1)
 
 include hR h in
 /-- The functions on the complement of the closed point of a local ring of dimension at most one,
-whose maximal ideal contains a non-zero-divisor, form its total ring of fractions. -/
+whose maximal ideal contains a non-zero-divisor, form its total ring of fractions, through
+`specRestrict`. This is `TauCeti.IsLocalRing.isFractionRing_of_eq_puncturedSpectrum` for the
+complement of `closedPointCloseds R`. -/
 theorem isFractionRing_specRestrict :
     letI := (fppfCohomologyWithSupport.specRestrict (𝟙 (Spec (.of R)))
       (IsLocalRing.closedPointCloseds R)).toAlgebra
     IsFractionRing R Γ((overOpens (Over.mk (𝟙 (Spec (.of R))))
       (IsLocalRing.closedPointCloseds R).compl).left, ⊤) := by
-  let := (fppfCohomologyWithSupport.specRestrict (𝟙 (Spec (.of R)))
-    (IsLocalRing.closedPointCloseds R)).toAlgebra
-  obtain ⟨t, htm, ht⟩ := h
-  have hU := IsLocalRing.puncturedSpectrum_eq_basicOpen R
-    (radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hR htm ht)
-  have := fppfCohomologyWithSupport.isLocalization_away_specRestrict (𝟙 (Spec (.of R)))
-    (IsLocalRing.closedPointCloseds R) ((IsLocalRing.compl_closedPointCloseds R).trans hU)
-  exact IsLocalization.Away.isFractionRing_of_forall_dvd_pow ht fun _ ha ↦
-    IsLocalRing.exists_dvd_pow_of_ringKrullDim_le_one hR ha htm
+  rw [fppfCohomologyWithSupport.specRestrict_def]
+  -- `(overOpensι (Over.mk (𝟙 _)) Z.compl).left` is by definition the inclusion `Z.compl.ι`
+  exact IsLocalRing.isFractionRing_of_eq_puncturedSpectrum hR h
+    (IsLocalRing.compl_closedPointCloseds R)
 
 variable (K : Type v) [CommRing K] [Algebra R K] [IsFractionRing R K]
 
