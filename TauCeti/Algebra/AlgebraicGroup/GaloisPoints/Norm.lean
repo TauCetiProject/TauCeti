@@ -35,11 +35,11 @@ multiplicative group and an extension of fields it is the norm `Lˣ → Kˣ`.
 * `TauCeti.mapValue_galoisNorm`: in `T(L)`, the norm of `t` is the product of the conjugates of `t`.
 * `WithConv.galoisNorm_mapValue_toAlgHom`,
   `WithConv.galoisNorm_mapValue_toAlgHom_eq_pow_finrank`: the norm of a point `b` of `T(K)` is the
-  power of `b` whose exponent is the order of `Gal(L/K)`, which is `[L : K]` for fields.
+  power of `b` whose exponent is the order of `Gal(L/K)`, which is `[L : K]` if `L` is a domain.
 * `WithConv.galoisNorm_self`: the norm of the extension `K / K` is the identity.
 * `AlgEquiv.galoisNorm_mapValue_algEquiv`, `AlgEquiv.galoisNorm_mapValue_gal`: compatibility with
   isomorphisms of extensions, and invariance under `Gal(L/K)`.
-* `WithConv.galoisNorm_galoisNorm`: transitivity in a tower of fields.
+* `WithConv.galoisNorm_galoisNorm`: transitivity in a tower of domains.
 * `BialgHom.galoisNorm_mapDomain`: naturality in `T`.
 -/
 
@@ -172,43 +172,51 @@ theorem _root_.BialgHom.galoisNorm_toConv_comp {H' : Type*} [Semiring H'] [Bialg
   simpa only [BialgHom.mapDomain_apply, ofConv_toConv] using
     BialgHom.galoisNorm_mapDomain (K := K) φ (toConv f)
 
-section Field
+section Domain
 
-variable {K L : Type*} [Field K] [Field L] [Algebra R K] [Algebra R L] [Algebra K L]
-  [IsScalarTower R K L] [FiniteDimensional K L] [IsGalois K L]
+variable {K L : Type*} [CommRing K] [CommRing L] [Algebra R K] [Algebra R L] [Algebra K L]
+  [IsScalarTower R K L] [FaithfulSMul K L] [Fintype Gal(L/K)] [IsGaloisGroup Gal(L/K) K L]
 
-/-- For a finite Galois extension of fields, the norm of a point `b` with values in `K` is the power
-`b ^ [L : K]`. -/
-theorem _root_.WithConv.galoisNorm_mapValue_toAlgHom_eq_pow_finrank (b : WithConv (H →ₐ[R] K)) :
+/-- If `L` is a domain, for instance for a finite Galois extension of fields or for the extension of
+rings of integers of such an extension of local fields, the norm of a point `b` with values in `K`
+is the power `b ^ [L : K]`. -/
+theorem _root_.WithConv.galoisNorm_mapValue_toAlgHom_eq_pow_finrank [IsDomain L]
+    (b : WithConv (H →ₐ[R] K)) :
     galoisNorm K (mapValue (IsScalarTower.toAlgHom R K L) b) = b ^ Module.finrank K L := by
-  rw [WithConv.galoisNorm_mapValue_toAlgHom, ← IsGalois.card_aut_eq_finrank,
+  rw [WithConv.galoisNorm_mapValue_toAlgHom, ← IsGaloisGroup.card_eq_finrank' Gal(L/K) K L,
     Nat.card_eq_fintype_card]
 
-/-- **Transitivity of the norm** in a tower `M / L / K` of finite Galois extensions. -/
+/-- **Transitivity of the norm** in a tower `M / L / K` of domains, for instance of finite Galois
+extensions of fields. -/
 @[simp]
-theorem _root_.WithConv.galoisNorm_galoisNorm {M : Type*} [Field M] [Algebra R M] [Algebra K M]
-    [Algebra L M] [IsScalarTower R K M] [IsScalarTower R L M] [IsScalarTower K L M]
-    [FiniteDimensional K M] [FiniteDimensional L M] [IsGalois K M] [IsGalois L M]
-    (t : WithConv (H →ₐ[R] M)) :
+theorem _root_.WithConv.galoisNorm_galoisNorm {M : Type*} [CommRing M] [IsDomain M] [Algebra R M]
+    [Algebra K M] [Algebra L M] [IsScalarTower R K M] [IsScalarTower R L M] [IsScalarTower K L M]
+    [FaithfulSMul K M] [FaithfulSMul L M] [Fintype Gal(M/K)] [Fintype Gal(M/L)]
+    [IsGaloisGroup Gal(M/K) K M] [Algebra.IsInvariant L M Gal(M/L)] (t : WithConv (H →ₐ[R] M)) :
     galoisNorm K (galoisNorm L t) = galoisNorm K t := by
   classical
-  refine mapValue_injective (φ := IsScalarTower.toAlgHom R K M) (algebraMap K M).injective ?_
+  refine mapValue_injective (φ := IsScalarTower.toAlgHom R K M)
+    (FaithfulSMul.algebraMap_injective K M) ?_
   have h : IsScalarTower.toAlgHom R K M =
     (IsScalarTower.toAlgHom R L M).comp (IsScalarTower.toAlgHom R K L) :=
     AlgHom.ext fun x ↦ IsScalarTower.algebraMap_apply K L M x
+  -- the restriction `Gal(M/K) → Gal(L/K)`
+  let f := IsGaloisGroup.restrictHom Gal(M/K) Gal(L/K) K L M
+  have hf (g : Gal(M/K)) (x : L) : algebraMap L M (f g x) = g (algebraMap L M x) :=
+    IsGaloisGroup.algebraMap_restrictHom_smul Gal(M/K) Gal(L/K) K L M g x
   rw [mapValue_galoisNorm, h, ← mapValue_mapValue, mapValue_galoisNorm, map_prod,
-    ← Finset.prod_fiberwise _ (AlgEquiv.restrictNormalHom (F := K) (K₁ := M) L)]
+    ← Finset.prod_fiberwise _ f]
   refine Finset.prod_congr rfl fun γ _ ↦ ?_
+  obtain ⟨g, hg⟩ := IsGaloisGroup.restrictHom_surjective Gal(M/K) Gal(L/K) K L M γ
   have h' : (IsScalarTower.toAlgHom R L M).comp ((γ : L →ₐ[K] L).restrictScalars R) =
-      ((γ.liftNormal M : M →ₐ[K] M).restrictScalars R).comp (IsScalarTower.toAlgHom R L M) :=
-    AlgHom.ext fun x ↦ (γ.liftNormal_commutes M x).symm
-  rw [mapValue_mapValue, h', ← mapValue_mapValue, mapValue_galoisNorm, map_prod]
-  refine .trans (Finset.prod_congr rfl fun τ _ ↦ ?_)
-    (MonoidHom.prod_fiber_eq_prod_liftNormal_mul (AlgEquiv.restrictNormalHom L)
-      (fun g x ↦ AlgEquiv.restrictNormal_commutes g L x) γ _).symm
+      ((g : M →ₐ[K] M).restrictScalars R).comp (IsScalarTower.toAlgHom R L M) :=
+    AlgHom.ext fun x ↦ hg ▸ hf g x
+  rw [mapValue_mapValue, h', ← mapValue_mapValue, mapValue_galoisNorm, map_prod,
+    MonoidHom.prod_fiber_eq_prod_mul_restrictScalars f hf hg]
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
   rw [mapValue_mapValue]
   exact congrArg (mapValue · t) (AlgHom.ext fun x ↦ by simp)
 
-end Field
+end Domain
 
 end TauCeti

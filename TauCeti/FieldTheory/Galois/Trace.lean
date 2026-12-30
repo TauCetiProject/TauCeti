@@ -48,6 +48,9 @@ a tower `K ⊆ L ⊆ M`.
   trace of `b` (or multiplies it by the norm).
 * `Algebra.trace_eq_zero_of_apply_eq_neg`: an element negated by an automorphism of order two has
   trace zero.
+* `MonoidHom.prod_fiber_eq_prod_mul_restrictScalars`: for a tower `M / L / K` of commutative
+  semirings and `f : Gal(M/K) → Gal(L/K)` compatible with the inclusion `L ⊆ M`, the fibre of `f`
+  over `f g₀` is the coset `g₀ · Gal(M/L)`, so a product over it is a product over `Gal(M/L)`.
 * `MonoidHom.prod_fiber_eq_prod_liftNormal_mul` (and `MonoidHom.sum_fiber_eq_sum_liftNormal_mul`):
   for `f : Gal(M/K) → Gal(L/K)` compatible with the inclusion `L ⊆ M`, the fibre of `f` over `σ`
   is the coset `σ.liftNormal M · Gal(M/L)`, so a product over it is a product over `Gal(M/L)`.
@@ -232,26 +235,23 @@ end AlgEquiv
 
 namespace MonoidHom
 
-variable {K L M : Type*} [Field K] [Field L] [Field M] [Algebra K L] [Algebra K M] [Algebra L M]
-  [IsScalarTower K L M]
-
-/-- **The fibre of restriction is a coset of `Gal(M/L)`**, in product form: for
-`f : Gal(M/K) → Gal(L/K)` compatible with the inclusion `L ⊆ M`, the product of `φ` over the
-fibre of `f` above `σ` is the product of `φ (σ.liftNormal M * τ)` over `τ ∈ Gal(M/L)`. -/
-theorem prod_fiber_eq_prod_liftNormal_mul {R : Type*} [CommMonoid R] [FiniteDimensional K M]
-    [FiniteDimensional L M] [Normal K M] [DecidableEq Gal(L/K)] (f : Gal(M/K) →* Gal(L/K))
-    (hf : ∀ g x, algebraMap L M (f g x) = g (algebraMap L M x)) (σ : Gal(L/K))
-    (φ : Gal(M/K) → R) :
+/-- **The fibre of restriction is a coset of `Gal(M/L)`**: let `K`, `L`, `M` be a tower of
+commutative semirings with `L ⊆ M`, and let `f : Gal(M/K) → Gal(L/K)` be compatible with the
+inclusion. If `f g₀ = σ`, the product of `φ` over the fibre of `f` above `σ` is the product of
+`φ (g₀ * τ)` over `τ ∈ Gal(M/L)`. -/
+theorem prod_fiber_eq_prod_mul_restrictScalars {K L M R : Type*} [CommSemiring K]
+    [CommSemiring L] [Semiring M] [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
+    [FaithfulSMul L M] [CommMonoid R] [Fintype Gal(M/K)] [Fintype Gal(M/L)]
+    [DecidableEq Gal(L/K)] (f : Gal(M/K) →* Gal(L/K))
+    (hf : ∀ g x, algebraMap L M (f g x) = g (algebraMap L M x)) {g₀ : Gal(M/K)} {σ : Gal(L/K)}
+    (hg₀ : f g₀ = σ) (φ : Gal(M/K) → R) :
     ∏ g ∈ Finset.univ.filter (fun g ↦ f g = σ), φ g =
-      ∏ τ : Gal(M/L), φ (σ.liftNormal M * τ.restrictScalars K) := by
+      ∏ τ : Gal(M/L), φ (g₀ * τ.restrictScalars K) := by
   classical
-  have hg₀ : f (σ.liftNormal M) = σ := AlgEquiv.ext fun x ↦
-    (algebraMap L M).injective ((hf _ x).trans (σ.liftNormal_commutes M x))
   -- `f` is trivial exactly on the automorphisms fixing `L`
   have hker (g : Gal(M/K)) : f g = 1 ↔ ∀ x, g (algebraMap L M x) = algebraMap L M x := by
-    refine ⟨fun h x ↦ by rw [← hf, h, AlgEquiv.one_apply], fun h ↦ AlgEquiv.ext fun x ↦
-      (algebraMap L M).injective ?_⟩
-    rw [hf, h, AlgEquiv.one_apply]
+    simp_rw [← hf, (FaithfulSMul.algebraMap_injective L M).eq_iff, AlgEquiv.ext_iff,
+      AlgEquiv.one_apply]
   -- the kernel of `f` is `Gal(M/L)`, viewed inside `Gal(M/K)`
   let e : f.ker ≃ Gal(M/L) :=
     { toFun t := AlgEquiv.ofCommutes (t : Gal(M/K)).toRingEquiv ((hker _).1 t.property)
@@ -261,6 +261,21 @@ theorem prod_fiber_eq_prod_liftNormal_mul {R : Type*} [CommMonoid R] [FiniteDime
   rw [Finset.prod_subtype (p := fun g ↦ f g = σ) _ (fun _ ↦ by simp),
     f.prod_fiber_eq_prod_ker_mul_left hg₀]
   exact Fintype.prod_equiv e _ _ fun _ ↦ rfl
+
+variable {K L M : Type*} [Field K] [Field L] [Field M] [Algebra K L] [Algebra K M] [Algebra L M]
+  [IsScalarTower K L M]
+
+/-- **The fibre of restriction is a coset of `Gal(M/L)`**, in product form for fields: for
+`f : Gal(M/K) → Gal(L/K)` compatible with the inclusion `L ⊆ M`, the product of `φ` over the
+fibre of `f` above `σ` is the product of `φ (σ.liftNormal M * τ)` over `τ ∈ Gal(M/L)`. -/
+theorem prod_fiber_eq_prod_liftNormal_mul {R : Type*} [CommMonoid R] [FiniteDimensional K M]
+    [FiniteDimensional L M] [Normal K M] [DecidableEq Gal(L/K)] (f : Gal(M/K) →* Gal(L/K))
+    (hf : ∀ g x, algebraMap L M (f g x) = g (algebraMap L M x)) (σ : Gal(L/K))
+    (φ : Gal(M/K) → R) :
+    ∏ g ∈ Finset.univ.filter (fun g ↦ f g = σ), φ g =
+      ∏ τ : Gal(M/L), φ (σ.liftNormal M * τ.restrictScalars K) :=
+  prod_fiber_eq_prod_mul_restrictScalars f hf (AlgEquiv.ext fun x ↦
+    (algebraMap L M).injective ((hf _ x).trans (σ.liftNormal_commutes M x))) φ
 
 /-- **The fibre of restriction is a coset of `Gal(M/L)`**, in sum form: for
 `f : Gal(M/K) → Gal(L/K)` compatible with the inclusion `L ⊆ M`, the sum of `φ` over the fibre

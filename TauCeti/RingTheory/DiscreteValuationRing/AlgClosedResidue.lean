@@ -419,6 +419,7 @@ theorem exists_units_div_map_eq_of_norm_eq {p f : ℕ} [CharP (ResidueField R) p
     (hφ : ∀ r, φ (algebraMap R L r) = algebraMap R L (σ r)) {x : L}
     (hx : ∃ u : Rˣ, Algebra.norm K x = algebraMap R K u) : ∃ z : Lˣ, z / φ z = x := by
   obtain ⟨_, _, _, _⟩ := integralClosure_aux R K L
+  have : FaithfulSMul R L := .trans R K L
   have : IsSepClosed (ResidueField (integralClosure R L)) :=
     Algebra.IsAlgebraic.isSepClosed (F := ResidueField R)
   -- `x` and `x⁻¹` are integral, so `x` is a unit `y` of the integral closure.

@@ -8,21 +8,17 @@ module
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.IsSepClosed
+public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.GroupTheory.FixedPointFree
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.AdicCompletion.Basic
-public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
-import Mathlib.FieldTheory.PurelyInseparable.Basic
-import Mathlib.RingTheory.Ideal.GoingUp
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.AdicCompletion.SemilinearFixedPoints
-import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
-import TauCeti.RingTheory.LocalRing.ResidueField.Instances
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 import TauCeti.RingTheory.Teichmuller
@@ -54,8 +50,8 @@ semilinear map `u⁻¹ φ` (`LinearMap.exists_basis_isFixedPt_of_residue_eq_pow`
   `x ↦ x / φ x` of `GLₙ(O)` is surjective.
 * `TauCeti.IsLocalRing.exists_units_map_eq_mul`: if the maximal ideal is finitely generated, every
   unit is of the form `φ x / x` for a unit `x`.
-* `TauCeti.IsLocalRing.residue_eq_pow_of_algebraMap`: if the residue field is separably closed,
-  every extension of a lift of Frobenius to an integral local algebra is again a lift of Frobenius.
+* `TauCeti.IsLocalRing.residue_eq_pow_of_algebraMap`: every extension of a lift of Frobenius to a
+  local algebra with purely inseparable residue field extension is again a lift of Frobenius.
 
 ## References
 
@@ -203,44 +199,44 @@ theorem exists_units_map_eq_mul (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
   exact ⟨GeneralLinearGroup.det x,
     by simpa using congrArg (fun y ↦ (GeneralLinearGroup.det y : O)) hx⟩
 
-/-- **Extensions of Frobenius lifts are Frobenius lifts.** Let `S` be an integral local algebra over
-a local ring `R` with separably closed residue field. If an endomorphism `σ` of `R` lifts the
-`p ^ f`-power map of the residue field, so does every endomorphism `φ'` of `S` that extends `σ`: the
-residue field of `S` is purely inseparable over that of `R`. -/
-theorem residue_eq_pow_of_algebraMap {R S : Type*} [CommRing R] [IsLocalRing R]
-    [IsSepClosed (ResidueField R)] [CommRing S] [IsLocalRing S] [Algebra R S]
-    [Algebra.IsIntegral R S] {p f : ℕ} {σ : R →+* R}
+/-- **Extensions of Frobenius lifts are Frobenius lifts.** Let `S` be a local algebra over a local
+ring `R`, such that `R → S` is a local homomorphism and the extension of residue fields is purely
+inseparable. If an endomorphism `σ` of `R` lifts the `p ^ f`-power map of the residue field, so does
+every endomorphism `φ'` of `S` that extends `σ`. This applies to every integral local algebra over a
+local ring with separably closed residue field. -/
+theorem residue_eq_pow_of_algebraMap {R S : Type*} [CommRing R] [IsLocalRing R] [CommRing S]
+    [IsLocalRing S] [Algebra R S] [IsLocalHom (algebraMap R S)]
+    [IsPurelyInseparable (ResidueField R) (ResidueField S)] {p f : ℕ} {σ : R →+* R}
     (hσ : ∀ r, residue R (σ r) = residue R r ^ p ^ f) {φ' : S →+* S}
     (hφ' : ∀ r, φ' (algebraMap R S r) = algebraMap R S (σ r)) (s : S) :
     residue S (φ' s) = residue S s ^ p ^ f := by
-  have : IsLocalHom (algebraMap R S) := ((local_hom_tfae _).out 3 1).1
-    (IsLocalRing.map_maximalIdeal_le_of_isMaximal (maximalIdeal.isMaximal _))
-  -- `σ` maps the maximal ideal of `R` to itself, because it lifts a power map.
-  have hσ𝔪 : maximalIdeal R ≤ (maximalIdeal R).comap σ := fun r hr ↦ by
-    rw [Ideal.mem_comap, ← residue_eq_zero_iff, hσ, (residue_eq_zero_iff r).2 hr,
-      ← map_zero (residue R), ← hσ, map_zero]
-  -- So the preimage of the maximal ideal of `S` under `φ'` lies over that of `R`.
-  have hcomap : ((maximalIdeal S).comap φ').comap (algebraMap R S) = maximalIdeal R := by
-    rw [Ideal.comap_comap, show φ'.comp (algebraMap R S) = (algebraMap R S).comp σ from
-      RingHom.ext hφ', ← Ideal.comap_comap, maximalIdeal_comap]
-    exact ((local_hom_tfae σ).out 4 5).1 hσ𝔪
-  have hφ𝔪 : (maximalIdeal S).comap φ' = maximalIdeal S := eq_maximalIdeal <|
-    Ideal.isMaximal_of_isIntegral_of_isMaximal_comap _ (algebraMap_isIntegral_iff.2 inferInstance) _
-      (hcomap ▸ maximalIdeal.isMaximal R)
-  have : IsLocalHom φ' := ((local_hom_tfae φ').out 5 1).1 hφ𝔪
-  have : Algebra.IsIntegral R (ResidueField S) := .trans S
-  have : Algebra.IsIntegral (ResidueField R) (ResidueField S) := .tower_top R
-  -- Some `q ^ n`-th power of the residue class of `s` comes from `R`, and `q ^ n`-th roots are
-  -- unique.
   let q := ringExpChar (ResidueField R)
   have := expChar_of_injective_algebraMap (algebraMap (ResidueField R) (ResidueField S)).injective q
-  obtain ⟨n, r, hr⟩ := IsPurelyInseparable.pow_mem (ResidueField R) q (residue S s)
-  obtain ⟨r, rfl⟩ := residue_surjective r
-  rw [ResidueField.algebraMap_residue] at hr
+  -- Some `q ^ n`-th power of the residue class of an element of `S` comes from `R`.
+  have hpow (s : S) : ∃ (n : ℕ) (r : R), residue S (algebraMap R S r) = residue S s ^ q ^ n := by
+    obtain ⟨n, r, hr⟩ := IsPurelyInseparable.pow_mem (ResidueField R) q (residue S s)
+    obtain ⟨r, rfl⟩ := residue_surjective r
+    exact ⟨n, r, by rw [← ResidueField.algebraMap_residue, hr]⟩
+  have hres (r : R) : residue S (φ' (algebraMap R S r)) = residue S (algebraMap R S r) ^ p ^ f := by
+    rw [hφ', ← ResidueField.algebraMap_residue, hσ, map_pow, ResidueField.algebraMap_residue]
+  have hpf : p ^ f ≠ 0 := fun h ↦ by simpa [h] using hσ 0
+  -- `φ'` is local: suppose that `φ' x` is a unit and `x` is not. Let `r` have the residue class of
+  -- `φ' x ^ q ^ n`. Then `x ^ (q ^ n * p ^ f) - r` is a unit, and its image under `φ'` is not.
+  have : IsLocalHom φ' := ⟨fun x hx ↦ by
+    by_contra hx'
+    rw [← residue_ne_zero_iff_isUnit, not_not] at hx'
+    obtain ⟨n, r, hr⟩ := hpow (φ' x)
+    have hy : IsUnit (x ^ (q ^ n * p ^ f) - algebraMap R S r) := by
+      rw [← residue_ne_zero_iff_isUnit, map_sub, map_pow, hx', hr,
+        zero_pow (mul_ne_zero (pow_ne_zero n (expChar_pos (ResidueField S) q).ne') hpf), zero_sub]
+      exact neg_ne_zero.2 (pow_ne_zero _ ((residue_ne_zero_iff_isUnit _).2 hx))
+    refine (residue_ne_zero_iff_isUnit _).2 (hy.map φ') ?_
+    rw [map_sub, map_sub, hres, hr, map_pow, map_pow, pow_mul, sub_self]⟩
+  -- `q ^ n`-th roots are unique.
+  obtain ⟨n, r, hr⟩ := hpow s
   have hs := congrArg (ResidueField.map φ') hr
-  rw [map_pow, ResidueField.map_residue, ResidueField.map_residue, hφ'] at hs
+  rw [map_pow, ResidueField.map_residue, ResidueField.map_residue, hres, hr] at hs
   refine iterateFrobenius_inj (ResidueField S) q n ?_
-  rw [iterateFrobenius_def, iterateFrobenius_def, ← hs, ← ResidueField.algebraMap_residue, hσ,
-    map_pow, ResidueField.algebraMap_residue, hr, pow_right_comm]
+  rw [iterateFrobenius_def, iterateFrobenius_def, ← hs, pow_right_comm]
 
 end TauCeti.IsLocalRing
