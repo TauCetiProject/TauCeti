@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.Mass.Basic
 public import TauCeti.Analysis.Distribution.SmulLeft
+public import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 public import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 
 /-!
@@ -61,8 +62,7 @@ theorem localMassWithComass_le_mul [NormedSpace ℝ V]
   have hψq (x : E) (hx : x ∈ U) : q x (ψ x) ≤ 1 := by
     by_cases hxΩ : x ∈ Ω
     swap
-    · have hz : ψ x = 0 := image_eq_zero_of_notMem_tsupport (fun h ↦ hxΩ (ψ.tsupport_subset h))
-      simp [hz]
+    · simp [ψ.zero_on_compl hxΩ]
     simp only [ψ, smul_apply]
     rw [map_smul_eq_mul, Real.norm_of_nonneg (inv_nonneg.mpr hc'.le), inv_mul_le_iff₀ hc',
       mul_one]
@@ -78,45 +78,55 @@ theorem localMassWithComass_le_mul [NormedSpace ℝ V]
       gcongr
       exact enorm_le_localMassWithComass hψ hψq
 
-/-- The comass on `F` obtained by pulling back the norm of `G` along a continuous linear
-map, `v ↦ ‖B v‖`. -/
-def _root_.ContinuousLinearMap.comass (B : F →L[ℝ] G) : Seminorm ℝ F :=
-  (normSeminorm ℝ G).comp B.toLinearMap
+/-- Precomposing with the inverse field bounds the resulting local mass by the local mass with
+pulled-back comass. -/
+theorem localMass_comp_applyFieldCLM_symm_le (B : E → F ≃L[ℝ] G)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    (T : Test → V) (U : Set E) :
+    localMass (T ∘ applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB') U ≤
+      localMassWithComass (fun x ↦ (B x : F →L[ℝ] G).comass) T U := by
+  refine localMass_le_iff.2 fun φ hφ hn ↦ ?_
+  exact enorm_le_localMassWithComass ((tsupport_applyFieldCLM_subset _ _ φ).trans hφ)
+    fun x _ ↦ by simpa using hn x
 
-@[simp] theorem _root_.ContinuousLinearMap.comass_apply (B : F →L[ℝ] G) (v : F) :
-    B.comass v = ‖B v‖ := (rfl)
+/-- Precomposing with the inverse field transforms local mass for the pulled-back comass into
+local mass for the reference norm. -/
+theorem localMass_comp_applyFieldCLM_symm [CompleteSpace G] (B : E → F ≃L[ℝ] G)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    (T : Test → V) (U : Set E) :
+    localMass (T ∘ applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB') U =
+      localMassWithComass (fun x ↦ (B x : F →L[ℝ] G).comass) T U := by
+  let L := applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap)
+    (TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB')
+  refine le_antisymm (localMass_comp_applyFieldCLM_symm_le B hB' T U)
+    (localMassWithComass_le_iff.2 fun φ hφ hn ↦ ?_)
+  have hL : tsupport (L φ) ⊆ tsupport φ := tsupport_applyFieldCLM_subset _ _ _
+  have h := enorm_le_localMassWithComass (p := fun _ ↦ normSeminorm ℝ G)
+    (T := T ∘ applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB') (hL.trans hφ)
+    (fun x hx ↦ by simpa [L] using hn x hx)
+  rw [localMassWithComass_normSeminorm] at h
+  simpa only [Function.comp_apply, L, applyFieldCLM_symm_applyFieldCLM] using h
 
-/-- The local mass of the transported distribution is bounded above by the local mass with
-the pulled-back comass. Only smoothness of the inverse field is needed for this direction. -/
+/-- The local mass of the transported distribution is bounded above by the local mass with the
+pulled-back comass. -/
 theorem localMass_mapLinearEquivField_le [NormedSpace ℝ V] (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : Test →L[ℝ] V) (U : Set E) :
     localMass (mapLinearEquivField B hB' T) U ≤
       localMassWithComass (fun x ↦ (B x : F →L[ℝ] G).comass) T U := by
-  refine localMass_le_iff.2 fun φ hφ hn ↦ ?_
-  rw [mapLinearEquivField_apply]
-  exact enorm_le_localMassWithComass ((tsupport_applyFieldCLM_subset _ _ φ).trans hφ)
-    fun x _ ↦ by simpa using hn x
+  simpa only [Function.comp_def, ← mapLinearEquivField_apply B hB' T] using
+    localMass_comp_applyFieldCLM_symm_le B hB' T U
 
-/-- The transported distribution's local mass in the reference norm of `G` agrees with the
-original distribution's local mass in the comass `v ↦ ‖B x v‖`. -/
+/-- The transported distribution's local mass in the reference norm agrees with its local mass
+in the pulled-back comass. -/
 theorem localMass_mapLinearEquivField [NormedSpace ℝ V] [CompleteSpace G]
     (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : Test →L[ℝ] V) (U : Set E) :
     localMass (mapLinearEquivField B hB' T) U =
       localMassWithComass (fun x ↦ (B x : F →L[ℝ] G).comass) T U := by
-  let L := applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap)
-    (TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB')
-  have hL (φ : Test) : tsupport (L φ) ⊆ tsupport φ := tsupport_applyFieldCLM_subset _ _ _
-  refine le_antisymm (localMass_mapLinearEquivField_le B hB' T U)
-    (localMassWithComass_le_iff.2 fun φ hφ hn ↦ ?_)
-  have h := enorm_le_localMassWithComass (p := fun _ ↦ normSeminorm ℝ G)
-    (T := mapLinearEquivField B hB' T) ((hL φ).trans hφ)
-    (fun x hx ↦ by simpa [L] using hn x hx)
-  rw [localMassWithComass_normSeminorm] at h
-  rw [mapLinearEquivField_apply] at h
-  simpa only [L, applyFieldCLM_symm_applyFieldCLM] using h
+  simpa only [Function.comp_def, ← mapLinearEquivField_apply B hB' T] using
+    localMass_comp_applyFieldCLM_symm B hB' T U
 
 /-- A uniform operator-norm bound on the inverse comass transformation gives a uniform
 upper bound on the local mass by the reference mass. -/
@@ -131,14 +141,12 @@ theorem exists_localMassWithComass_le_mul_localMass [NormedSpace ℝ V]
   let c : ℝ≥0 := C.toNNReal + 1
   have hc : 0 < c := by positivity
   have hcomp (x : E) (hx : x ∈ U ∩ (Ω : Set E)) (v : F) : ‖v‖ ≤ (c : ℝ) * ‖B x v‖ := by
-    calc
-      ‖v‖ = ‖(B x).symm (B x v)‖ := by rw [ContinuousLinearEquiv.symm_apply_apply]
-      _ ≤ ‖(B x).symm.toContinuousLinearMap‖ * ‖B x v‖ :=
-        (B x).symm.toContinuousLinearMap.le_opNorm _
-      _ ≤ _ := mul_le_mul_of_nonneg_right ((hC x hx).trans (by
+    have hbound : ‖(B x).symm.toContinuousLinearMap‖ ≤ (c : ℝ) :=
+      (hC x hx).trans (by
         dsimp only [c]
         push_cast
-        exact (Real.le_coe_toNNReal C).trans (le_add_of_nonneg_right zero_le_one))) (norm_nonneg _)
+        exact (Real.le_coe_toNNReal C).trans (le_add_of_nonneg_right zero_le_one))
+    simpa using (B x).symm.toContinuousLinearMap.le_of_opNorm_le hbound (B x v)
   refine ⟨c, hc, fun T ↦ ?_⟩
   rw [← localMassWithComass_normSeminorm]
   exact localMassWithComass_le_mul hc T fun x hx v ↦ by simpa using hcomp x hx v

@@ -247,18 +247,19 @@ namespace Distribution
 
 variable {E F G V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
-  [NormedAddCommGroup V] {Ω : Opens E} {n : ℕ∞}
+  [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+  [ContinuousConstSMul ℝ V] {Ω : Opens E} {n : ℕ∞}
 
 /-- Precompose a distribution on `F`-valued test functions with a smooth field of inverse
 linear equivalences, giving a distribution on `G`-valued test functions. -/
-def mapLinearEquivField [NormedSpace ℝ V] (B : E → F ≃L[ℝ] G)
+def mapLinearEquivField (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω) :
     (𝓓^{n}(Ω, F) →L[ℝ] V) →L[ℝ] (𝓓^{n}(Ω, G) →L[ℝ] V) :=
   ContinuousLinearMap.precomp V
     (TestFunction.applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB')
 
 /-- Evaluation of the transported distribution on a test function. -/
-@[simp] theorem mapLinearEquivField_apply [NormedSpace ℝ V] (B : E → F ≃L[ℝ] G)
+@[simp] theorem mapLinearEquivField_apply (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : 𝓓^{n}(Ω, F) →L[ℝ] V) (φ : 𝓓^{n}(Ω, G)) :
     mapLinearEquivField B hB' T φ =
@@ -266,7 +267,7 @@ def mapLinearEquivField [NormedSpace ℝ V] (B : E → F ≃L[ℝ] G)
 
 /-- Transporting by a field and then its inverse recovers the original distribution. The hypothesis
 `hB` follows from smoothness of `B`, by `ContinuousLinearEquiv.symm_symm`. -/
-@[simp] theorem mapLinearEquivField_symm_mapLinearEquivField [NormedSpace ℝ V]
+@[simp] theorem mapLinearEquivField_symm_mapLinearEquivField
     (B : E → F ≃L[ℝ] G)
     (hB : ContDiffOn ℝ n (fun x ↦ (B x).symm.symm.toContinuousLinearMap) Ω)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)

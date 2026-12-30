@@ -400,7 +400,7 @@ theorem applyFieldCLM_congr {A A' : E → F →L[𝕜] G}
   ext φ x
   by_cases hx : x ∈ (Ω : Set E)
   · simp [h hx]
-  · simp [image_eq_zero_of_notMem_tsupport fun hx' ↦ hx (φ.tsupport_subset hx')]
+  · simp [φ.zero_on_compl hx]
 
 /-- Pointwise action by a smooth field commutes with extension of test functions. -/
 @[simp] theorem applyFieldCLM_monoCLM {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [Algebra ℝ 𝕜']
