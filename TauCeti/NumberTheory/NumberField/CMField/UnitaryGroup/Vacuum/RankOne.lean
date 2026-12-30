@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.LatticeIndex
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Coefficient
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar.Membership
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.CosetSum.RankOne
 
 /-!
@@ -139,8 +140,8 @@ theorem hasSum_vacuumCoeff_cosetRep_of_conjPlace_ne [Unique ι] (hw : w.conjPlac
   have hint : ∀ i j,
       (GeneralLinearGroup.scalar ι ϖ : Matrix ι ι (w.adicCompletion E)) i j ∈
         w.adicCompletionIntegers E := by
-    simpa only [pow_one] using scalar_pow_mem_adicCompletionIntegers (ι := ι)
-      (hϖ.le.trans (WithZero.exp_le_one_iff.mpr (by decide))) 1
+    refine GeneralLinearGroup.coe_scalar_apply_mem ((mem_adicCompletionIntegers _ _ _).mpr ?_)
+    exact hϖ.le.trans (WithZero.exp_le_one_iff.mpr (by decide))
   have hΔ (k : ℕ) : W.finMultiplier ((g : GL ι 𝔸ᶠ[E]) ^ k) =
       W.finMultiplier (g : GL ι 𝔸ᶠ[E]) ^ k :=
     W.finMultiplier_pow_ofSplitPlace hw hint k

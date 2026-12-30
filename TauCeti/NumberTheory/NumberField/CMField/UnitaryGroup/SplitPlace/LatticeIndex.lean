@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.B
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FiniteMultiplier
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar.Membership
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
@@ -41,8 +42,6 @@ the power rule `Δ_f(ι_w(g)^k) = Δ_f(ι_w(g))^k` for integral `g` and natural 
 * `TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_ofSplitPlace` and
   `TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_ofSplitPlace_inv`: the lattice indices of
   `ι_w(g)` and `ι_w(g)⁻¹`.
-* `TauCeti.finiteAdelicUnitaryGroup.scalar_pow_mem_adicCompletionIntegers`: scalar
-  matrices of natural powers of an integral scalar have integral entries.
 * `TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_ofSplitPlace_scalar_zpow`: for a uniformizer `ϖ`
   at `w`, the lattice index of `ι_w(ϖ ^ z)` is `q_w ^ (n |z|)`.
 * `TauCeti.WeilData.finMultiplier_pow_ofSplitPlace`: the multiplier on the split embedding of a
@@ -142,20 +141,6 @@ theorem relIndexLattice_ofSplitPlace_inv (hw : w.conjPlace ≠ w) {g : GL ι (w.
   rw [hy, genIndex_det_ofAdicCompletionGL_eq_pow hk, ← Subgroup.coe_inv, ← relIndexLattice_def] at h
   exact_mod_cast h.symm
 
-omit [IsCMField E] in
-/-- The scalar matrix of a natural power of an integral local scalar has integral entries. -/
-theorem scalar_pow_mem_adicCompletionIntegers
-    {a : (w.adicCompletion E)ˣ} (ha : Valued.v (a : w.adicCompletion E) ≤ 1)
-    (n : ℕ) (i j : ι) :
-    (GeneralLinearGroup.scalar ι (a ^ n) : Matrix ι ι (w.adicCompletion E)) i j ∈
-      w.adicCompletionIntegers E := by
-  have ha_mem : (a : w.adicCompletion E) ∈ w.adicCompletionIntegers E :=
-    (mem_adicCompletionIntegers _ _ _).mpr ha
-  rw [coe_scalar, Matrix.scalar_apply, Units.val_pow_eq_pow_val]
-  exact Set.mem_matrix.1
-    ((Matrix.diagonal_mem_matrix_iff (zero_mem (w.adicCompletionIntegers E))).2
-      fun _ ↦ pow_mem ha_mem n) i j
-
 /-- **The lattice index of `ι_w(ϖ ^ z)`**, where `ϖ ^ z` is a scalar matrix of size `n` and `ϖ`
 a uniformizer at a place `w` with `conj w ≠ w`, is `q_w ^ (n |z|)`. -/
 theorem relIndexLattice_ofSplitPlace_scalar_zpow (hw : w.conjPlace ≠ w)
@@ -163,11 +148,16 @@ theorem relIndexLattice_ofSplitPlace_scalar_zpow (hw : w.conjPlace ≠ w)
     (z : ℤ) :
     relIndexLattice (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (ϖ ^ z))) =
       w.asIdeal.absNorm ^ (Fintype.card ι * z.natAbs) := by
+  have hϖ_mem : (ϖ : w.adicCompletion E) ∈ w.adicCompletionIntegers E :=
+    (mem_adicCompletionIntegers _ _ _).mpr
+      (hϖ.le.trans (WithZero.exp_le_one_iff.mpr (by decide)))
   have hint (n : ℕ) : ∀ i j,
       (GeneralLinearGroup.scalar ι (ϖ ^ (n : ℤ)) : Matrix ι ι (w.adicCompletion E)) i j ∈
         w.adicCompletionIntegers E := by
-    simpa only [zpow_natCast] using scalar_pow_mem_adicCompletionIntegers (ι := ι)
-      (hϖ.le.trans (WithZero.exp_le_one_iff.mpr (by decide))) n
+    rw [zpow_natCast]
+    refine coe_scalar_apply_mem ?_
+    rw [Units.val_pow_eq_pow_val]
+    exact pow_mem hϖ_mem n
   have hdet (n : ℕ) :
       Valued.v (GeneralLinearGroup.det (GeneralLinearGroup.scalar ι (ϖ ^ (n : ℤ))) :
         w.adicCompletion E) = WithZero.exp (-((Fintype.card ι * n : ℕ) : ℤ)) := by
