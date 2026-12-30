@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.LocalizedModule.Basic
-public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Constant
 public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Period.Basic
 
@@ -104,16 +102,14 @@ theorem heightFunctor_smul_def {W : SympatheticVectorSpace.{u, v} p C}
     b • g = g ≫ (bDeRhamLocalizedAction p C b).asHom :=
   (rfl)
 
-instance : (heightFunctor.{u, v} p C).Additive where
-  map_add {_ _ f f'} := by
-    ext g
-    exact Preadditive.add_comp _ _ _ f.unop f'.unop g
+instance : (heightFunctor.{u, v} p C).Additive := by
+  dsimp only [heightFunctor]
+  infer_instance
 
 /-- `h(W) = 0` for zero `W`. -/
 theorem isZero_heightFunctor_obj {W : SympatheticVectorSpace.{u, v} p C} (hW : Limits.IsZero W) :
     Limits.IsZero ((heightFunctor p C).obj (op W)) :=
-  have : Subsingleton ((heightFunctor p C).obj (op W)) := ⟨fun f g ↦ hW.eq_of_src f g⟩
-  ModuleCat.isZero_of_subsingleton _
+  (heightFunctor p C).map_isZero hW.op
 
 end Height
 
@@ -139,6 +135,10 @@ theorem heightPlusFunctor_smul_def {W : SympatheticVectorSpace.{u, v} p C}
     (b : BDeRhamPlus (powerBoundedSubring C) p) (g : (heightPlusFunctor p C).obj (op W)) :
     b • g = g ≫ (bDeRhamPlusAction p C b).asHom :=
   (rfl)
+
+instance : (heightPlusFunctor.{u, v} p C).Additive := by
+  dsimp only [heightPlusFunctor]
+  infer_instance
 
 variable (p C) in
 /-- **The positive-target comparison** `Hom_VS(W, B_dR⁺) → h(W)`: composition with the inclusion
@@ -197,14 +197,9 @@ theorem isLocalizedModule_heightPlusToHeight_app_iff {W : SympatheticVectorSpace
       ((heightPlusToHeight p C).app (op W)).hom f
     exact ⟨s, s.property, g, hs.symm.trans (hsmul s f)⟩
   · rw [Module.End.isUnit_iff]
-    have hu : IsUnit (algebraMap (BDeRham (powerBoundedSubring C) p)
-        (Module.End (BDeRham (powerBoundedSubring C) p) ((heightFunctor p C).obj (op W)))
-        (algebraMap (BDeRhamPlus (powerBoundedSubring C) p) (BDeRham (powerBoundedSubring C) p)
-          s)) :=
-      (IsLocalization.map_units (BDeRham (powerBoundedSubring C) p) s).map _
     -- `s` acts on `h(W)` through its image in `B_dR(C)`, which is a unit.
-    have hb := (Module.End.isUnit_iff _).mp hu
-    exact hb
+    exact (IsLocalization.map_units (BDeRham (powerBoundedSubring C) p) s).smul_bijective
+      (β := (heightFunctor p C).obj (op W))
   · obtain ⟨s, hs, g, hg⟩ := h f
     exact ⟨(g, ⟨s, hs⟩), (hsmul s f).trans hg.symm⟩
 
@@ -298,6 +293,21 @@ theorem heightConstUnitLinearEquiv_apply
         (G := bDeRham p C) f (point p C)).hom (ULift.up 1) := by
   rw [heightConstUnitLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     heightConstLinearEquiv_apply]
+  simp
+
+/-- The inverse of `TauCeti.SympatheticVectorSpace.heightConstUnitLinearEquiv` sends `b : B_dR(C)`
+to the map whose component over `Λ` sends `r` to `r` times the image of `b` in `B_dR(Λ)`. -/
+@[simp]
+theorem heightConstUnitLinearEquiv_symm_apply_app_hom_apply
+    (b : BDeRham (powerBoundedSubring C) p) (Λ : SympatheticAlgebra.{u, u} p C)
+    (r : ULift.{u} ℚ_[p]) :
+    dsimp% (NatTrans.app (F := (Functor.const _).obj (ModuleCat.of ℚ_[p] (ULift.{u} ℚ_[p])))
+        (G := bDeRham p C) ((heightConstUnitLinearEquiv p C).symm b) Λ).hom r =
+      r.down • bDeRhamMap p (powerBoundedAlgebraMap Λ)
+        (map_ker_fontaineThetaInvertP_powerBoundedAlgebraMap Λ) b := by
+  rw [heightConstUnitLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_symm,
+    LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    heightConstLinearEquiv_symm_apply_app_hom_apply]
   simp
 
 /-- **For a finite-dimensional constant Vector Space `V`, `h(V)` is the localization of
