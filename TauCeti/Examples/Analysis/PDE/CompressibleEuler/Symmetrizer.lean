@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Acoustical.Form
+import TauCeti.Analysis.InnerProductSpace.Dual.InnerSL
 
 /-!
 # Examples for the symmetric hyperbolic compressible Euler system
@@ -122,8 +123,7 @@ theorem det_symbol_ζ :
 
 /-- The spatial part of the covector `(-3, 1)` has norm `1`. -/
 private theorem norm_ζ : ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin 1)))‖ = 1 := by
-  rw [show ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin 1))) = innerSL ℝ e₀ from
-    ContinuousLinearMap.ext fun x ↦ by simp, innerSL_apply_norm]
+  rw [InnerProductSpace.norm_comp_inr_eq (g := e₀) fun x ↦ by simp]
   simp
 
 /-- The covector `(-3, 1)` is not on the sound sheet `|ζ (1, v)| = c |ζ'|`. -/

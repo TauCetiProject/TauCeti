@@ -9,17 +9,20 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.RingTheory.Binomial
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.Basic.Complex.Basic
+import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -85,6 +88,8 @@ These bounds control the growth of hypergeometric coefficients.
 * `Nat.Gamma_natCast_succ_add_one_add_mul_I` — the Gamma recurrence on positive
   natural vertical lines.
 * `Complex.Gamma_add_natCast_eq_ascPochhammer_eval_mul` — `Γ(c + k) = (c)ₖ Γ(c)` off the poles.
+* `Complex.inv_Gamma_mul_Gamma_add_natCast_mul_choose` —
+  `Γ(a)⁻¹ Γ(a + k) (c choose k) = (a)ₖ (-c)ₖ / k! (-1)ᵏ` off the poles.
 * `Complex.ne_neg_natCast_of_le_norm` — a positive lower bound on `‖b + n‖` for all natural
   `n` excludes the poles of `Γ`.
 * `Complex.ne_neg_natCast_of_re_pos`, `Complex.Gamma_ne_zero_of_im_ne_zero` — parameters with
@@ -397,6 +402,19 @@ theorem Gamma_natCast_add_one_add_half (k : ℕ) :
 theorem Gamma_add_natCast_eq_ascPochhammer_eval_mul {c : ℂ} (hc : ∀ m : ℕ, c ≠ -m) (k : ℕ) :
     Gamma (c + k) = (ascPochhammer ℂ k).eval c * Gamma c := by
   rw [← Gamma_add_nat_div_Gamma_eq c hc, div_mul_cancel₀ _ (Gamma_ne_zero hc)]
+
+/-- For `a` off the poles of `Γ` and every `c`, the product of the Gamma ratio `Γ(a + k) / Γ(a)`
+and the generalized binomial coefficient `(c choose k)` is `(a)ₖ (-c)ₖ / k! (-1)ᵏ`. -/
+theorem inv_Gamma_mul_Gamma_add_natCast_mul_choose {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (c : ℂ)
+    (k : ℕ) :
+    (Gamma a)⁻¹ * (Gamma (a + k) * Ring.choose c k) =
+      (ascPochhammer ℂ k).eval a * (ascPochhammer ℂ k).eval (-c) / k ! * (-1) ^ k := by
+  have hk : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+  have h1 := TauCeti.neg_one_pow_mul_neg_one_pow (α := ℂ) k
+  rw [Gamma_add_natCast_eq_ascPochhammer_eval_mul ha,
+    ← TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow c k]
+  field_simp [Gamma_ne_zero ha]
+  linear_combination -((ascPochhammer ℂ k).eval a * Ring.choose c k) * h1
 
 /-- A positive uniform lower bound on `‖b + n‖` excludes the nonpositive integers. -/
 theorem ne_neg_natCast_of_le_norm {b : ℂ} {δ : ℝ} (hδ : 0 < δ)
