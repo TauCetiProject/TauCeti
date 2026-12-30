@@ -73,20 +73,36 @@ noncomputable def iteratedTensorProductPointsContinuousMulEquiv :
     (continuous_apply i).congr fun p ↦
       (mapDomain_iteratedTensorProductPointsMulEquiv_symm R (CommAlgCat.of R A) H p i).symm
 
+/-- As a function, `iteratedTensorProductPointsContinuousMulEquiv` is
+`iteratedTensorProductPointsMulEquiv`. -/
+theorem coe_iteratedTensorProductPointsContinuousMulEquiv :
+    ⇑(iteratedTensorProductPointsContinuousMulEquiv R H A) =
+      ⇑(iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) H) :=
+  (rfl)
+
+/-- The inverse of `iteratedTensorProductPointsContinuousMulEquiv` is, as a function, the inverse of
+`iteratedTensorProductPointsMulEquiv`. -/
+theorem coe_iteratedTensorProductPointsContinuousMulEquiv_symm :
+    ⇑(iteratedTensorProductPointsContinuousMulEquiv R H A).symm =
+      ⇑(iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) H).symm :=
+  (rfl)
+
 /-- The coordinate `i` of a point of the product is its image in the factor `i`. -/
 @[simp]
 theorem iteratedTensorProductPointsContinuousMulEquiv_apply
     (p : WithConv (iteratedTensorProduct R H →ₐ[R] A)) (i : ι) :
     iteratedTensorProductPointsContinuousMulEquiv R H A p i =
-      BialgHom.mapDomain (includeFactor R H i).hom p :=
-  iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain R (CommAlgCat.of R A) H p i
+      BialgHom.mapDomain (includeFactor R H i).hom p := by
+  rw [coe_iteratedTensorProductPointsContinuousMulEquiv]
+  exact iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain R (CommAlgCat.of R A) H p i
 
 /-- The point with the coordinates `p` has the image `p i` in the factor `i`. -/
 @[simp↓]
 theorem mapDomain_iteratedTensorProductPointsContinuousMulEquiv_symm
     (p : ∀ i, WithConv (H i →ₐ[R] A)) (i : ι) :
     BialgHom.mapDomain (includeFactor R H i).hom
-      ((iteratedTensorProductPointsContinuousMulEquiv R H A).symm p) = p i :=
-  mapDomain_iteratedTensorProductPointsMulEquiv_symm R (CommAlgCat.of R A) H p i
+      ((iteratedTensorProductPointsContinuousMulEquiv R H A).symm p) = p i := by
+  rw [coe_iteratedTensorProductPointsContinuousMulEquiv_symm]
+  exact mapDomain_iteratedTensorProductPointsMulEquiv_symm R (CommAlgCat.of R A) H p i
 
 end CommHopfAlgCat

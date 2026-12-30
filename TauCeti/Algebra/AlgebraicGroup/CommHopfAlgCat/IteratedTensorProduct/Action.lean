@@ -132,6 +132,7 @@ variable {R : Type u} [CommRing R] {ι : Type*} [Finite ι]
   {A : Type v} [CommRing A] [Algebra R A]
 
 /-- The projection to the factor `i` is equivariant on points. -/
+@[simp]
 theorem mapDomain_includeFactor_pointsAction_piAction (w : W)
     (p : WithConv (iteratedTensorProduct R H →ₐ[R] A)) (i : ι) :
     BialgHom.mapDomain (includeFactor R H i).hom (pointsAction (piAction σ) A w p) =

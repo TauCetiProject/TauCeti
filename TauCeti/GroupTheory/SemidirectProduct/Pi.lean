@@ -101,7 +101,15 @@ theorem piEquiv_symm_apply_left (y : piFiberProduct φ) (i : ι) :
 theorem piEquiv_symm_apply_right (y : piFiberProduct φ) : ((piEquiv φ).symm y).right = y.val.2 :=
   (rfl)
 
-variable {φ} {Γ : Type*} [MulOneClass Γ]
+variable {φ}
+
+/-- An element of `(∀ i, N i) ⋊ G` is determined by its projections to the groups `N i ⋊ G` and to
+`G`. For a nonempty family the projections to the groups `N i ⋊ G` suffice. -/
+theorem pi_ext {x y : (∀ i, N i) ⋊[MonoidHom.piMulAut φ] G} (h : ∀ i, piProj φ i x = piProj φ i y)
+    (hr : x.right = y.right) : x = y :=
+  (piEquiv φ).injective <| Subtype.ext <| by simp [h, hr]
+
+variable {Γ : Type*} [MulOneClass Γ]
 
 /-- **The universal property of the fibre product.** Homomorphisms `f i` to the groups `N i ⋊ G`
 with the same projection `p` to `G` give a homomorphism to `(∀ i, N i) ⋊ G`. -/
@@ -131,13 +139,5 @@ theorem rightHom_comp_piLift : rightHom.comp (piLift p f hf) = p :=
   MonoidHom.ext fun γ ↦ by simp
 
 end
-
-/-- Two homomorphisms to `(∀ i, N i) ⋊ G` agree if their projections to the groups `N i ⋊ G` and to
-`G` do. For a nonempty family the projections to the groups `N i ⋊ G` suffice. -/
-theorem pi_hom_ext {f g : Γ →* (∀ i, N i) ⋊[MonoidHom.piMulAut φ] G}
-    (h : ∀ i, (piProj φ i).comp f = (piProj φ i).comp g)
-    (hr : rightHom.comp f = rightHom.comp g) : f = g :=
-  MonoidHom.ext fun γ ↦ SemidirectProduct.ext
-    (funext fun i ↦ by simpa using congr(($(h i) γ).left)) (DFunLike.congr_fun hr γ)
 
 end SemidirectProduct

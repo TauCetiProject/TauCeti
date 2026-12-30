@@ -124,6 +124,9 @@ theorem toLinearMap_pi_single_right (k : κ) (x : ∀ k, M k) (y : N k) :
 
 /-- **The dual of an orthogonal sum** of root pairings is the orthogonal sum of the duals. -/
 theorem flip_pi : (pi P).flip = pi fun k ↦ (P k).flip := by
+  -- By definition `flip` exchanges the roots and the coroots and keeps `reflectionPerm`, and `pi`
+  -- treats roots and coroots alike. So these fields agree on the nose, and only the pairings, which
+  -- are sums of bilinear maps, have to be compared.
   simp only [pi, RootPairing.flip, RootPairing.mk.injEq, and_true]
   exact LinearMap.ext₂ fun y x ↦ by simp
 
