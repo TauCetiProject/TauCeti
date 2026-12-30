@@ -74,6 +74,7 @@ theorem sl2_eq_toConnected :
 
 /-- The class of the datum `sl2` is the class of the composite `S → GL₂ → GL₂/Z(GL₂)` of the
 standard homomorphism with the projection, read in the adjoint group of `SL₂`. -/
+@[simp]
 theorem sl2_X :
     sl2.X = ShimuraData.ConnectedConjugacyClass.ofHom
       (CommHopfAlgCat.baseChangeMap (specialLinearGeneralLinearCenterQuotientIso 2 ℚ).hom ≫
