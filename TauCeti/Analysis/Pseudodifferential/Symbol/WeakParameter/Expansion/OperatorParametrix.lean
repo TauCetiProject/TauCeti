@@ -165,8 +165,9 @@ theorem exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParam
   obtain ⟨σ, -, hσ⟩ :=
     exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParametrix_eq_add
       (hp := hp) (a := a) hN hK e
-  obtain ⟨τ, hτ, hid⟩ := exists_smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq hψ₁ _ hK
-    (sub_le_sub_left (by simp) d) σ hσ hψ hψ₁c hψψ₁
+  obtain ⟨τ, hτ, hid⟩ := exists_smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq hψ₁
+    (p := p.expansionSum a K e) _ hK (sub_le_sub_left (by simp) d) σ
+    (fun hr _ hc ↦ hσ hr (by simpa using hc)) hψ hψ₁c hψψ₁
   simp only [Symbol.coefficient_expansionSum] at hid
   exact ⟨τ, hτ, hid⟩
 
@@ -209,8 +210,8 @@ exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParametrix_eq
       (hp := hp) (a := a) hN hK e
   obtain ⟨τ, hτ, hid⟩ := exists_smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq_unscaled hψ₁
     _ (hasParameterDecay_expansionRightNormalizedResolventParametrix N) hK
-    (sub_le_sub_left (by simp) d) σ hσd hσ
-    hψ hψ₁c hψψ₁
+    (p := p.expansionSum a K e) (sub_le_sub_left (by simp) d) σ hσd
+    (fun hr _ hc ↦ hσ hr (by simpa using hc)) hψ hψ₁c hψψ₁
   -- `τ(r)` has order `d - min N K - d = -min N K`.
   have hord : d - ((min N K : ℕ) : ℝ) - d ≤ -((min N K : ℕ) : ℝ) := by linarith
   refine ⟨fun r ↦ Symbol.inclusion hord (τ r), fun L α β ↦ (hτ L α β).imp fun _ hC r ↦
@@ -261,8 +262,9 @@ theorem exists_norm_quantizeSobolev_le_and_expansionRightNormalizedResolventPara
   obtain ⟨σ, -, hσ⟩ :=
     exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParametrix_eq_add
       (hp := hp) (a := a) hN hK e
-  obtain ⟨τ, hτ, hid⟩ := exists_norm_quantizeSobolev_le_and_eq_add_of_sum_sharpTerm_eq _ hK
-    (sub_le_sub_left (by simp) d) σ hσ hψ hψc hψ₁ hψ₁c hψψ₁
+  obtain ⟨τ, hτ, hid⟩ := exists_norm_quantizeSobolev_le_and_eq_add_of_sum_sharpTerm_eq
+    (p := p.expansionSum a K e) _ hK (sub_le_sub_left (by simp) d) σ
+    (fun hr _ hc ↦ hσ hr (by simpa using hc)) hψ hψc hψ₁ hψ₁c hψψ₁
   simp only [Symbol.coefficient_expansionSum] at hid
   exact ⟨τ, hτ, hid⟩
 

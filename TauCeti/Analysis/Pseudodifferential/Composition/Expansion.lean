@@ -665,9 +665,16 @@ theorem coefficient_sharpRemainder_eq_smul_right {μ : ℝ} {b' : Symbol n V W �
 
 /-- The remainder of the composition expansion vanishes if the left symbol is zero. -/
 @[simp]
-theorem zero_sharpRemainder (hb : b.HasCompactSpatialSupport) (N : ℕ) :
+theorem sharpRemainder_zero_left (hb : b.HasCompactSpatialSupport) (N : ℕ) :
     (0 : Symbol n W U m').sharpRemainder b hb N = 0 := by
   simpa using smul_sharpRemainder (0 : ℂ) (0 : Symbol n W U m') hb N
+
+/-- The remainder of the composition expansion vanishes if the right symbol is zero. -/
+@[simp]
+theorem sharpRemainder_zero_right (a : Symbol n W U m')
+    (hb : (0 : Symbol n V W m).HasCompactSpatialSupport) (N : ℕ) :
+    a.sharpRemainder (0 : Symbol n V W m) hb N = 0 := by
+  simpa using sharpRemainder_smul a hb (0 : ℂ) N
 
 /-- The remainder of the composition expansion is subtractive in the left symbol. -/
 theorem sub_sharpRemainder (a₁ a₂ : Symbol n W U m') (hb : b.HasCompactSpatialSupport) (N : ℕ) :

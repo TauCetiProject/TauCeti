@@ -37,8 +37,7 @@ they are parametrices of the symbol `1 - r (p + a₀ + a₁ + ⋯)`.
   most `d - min N K`. In the right parametrix these symbols are composition terms of the
   expansion with the decaying `qⱼ`, so `σ` decays in the parameter: `r σ(r)` is a weakly
   parameter-dependent symbol of frequency order `-min N K`, bounded for large `r` too.
-  The identity of the right parametrix is stated through the symbol `p + a₀ + ⋯ + a_{K-2} + e`
-  (`TauCeti.Symbol.expansionSum`).
+  The symbol `p + a₀ + ⋯ + a_{K-2} + e` itself is `TauCeti.Symbol.expansionSum`.
 * **The full parametrices.** An asymptotic sum `b ∼ ∑ⱼ qⱼ` satisfies
   `∑_{k < K} sharpTerm c b(r) k = 1 + ρ(r) + r σ(r)` with `ρ` of frequency order `-K` and `σ` of
   frequency order `d - K`; this is
@@ -352,9 +351,9 @@ private theorem expansionRight_remainder_order_le {M : ℝ} (j k : ℕ) :
 `aₗ` be symbols of orders `d - (l + 1)`, and `N, K ≥ 1`. For every symbol `e` of order
 `d - min N K`, there is a weakly parameter-dependent symbol `σ` of frequency order `d - min N K`
 such that at every parameter `r ∈ R` the first `K` composition terms of any symbol `c` with
-coefficient `1 - r (p + a₀ + ⋯ + a_{K-2} + e)` (`TauCeti.Symbol.expansionSum`) with the value
-`Bₙ(r)` of the sum `Bₙ = ∑_{j < N} qⱼ` of the first `N` terms of the formal right parametrix of the
-expansion add up to the identity plus `r σ(r)`:
+coefficient `1 - r (p + a₀ + ⋯ + a_{K-2} + e)` with the value `Bₙ(r)` of the sum
+`Bₙ = ∑_{j < N} qⱼ` of the first `N` terms of the formal right parametrix of the expansion add up
+to the identity plus `r σ(r)`:
 
 `∑_{k < K} sharpTerm c Bₙ(r) k = 1 + r σ(r)`.
 
@@ -367,7 +366,8 @@ theorem exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParame
     {N K : ℕ} (hN : N ≠ 0) (hK : K ≠ 0) (e : Symbol n V V (d - ((min N K : ℕ) : ℝ))) :
     ∃ σ : WeakParameterSymbol n R V V d (d - ((min N K : ℕ) : ℝ)), σ.HasParameterDecay ∧
       ∀ {μ : ℝ} {r : ℂ} (hr : r ∈ R) {c : Symbol n V V μ},
-        c.coefficient = (fun q ↦ 1 - r • (p.expansionSum a K e).coefficient q) →
+        c.coefficient = (fun q ↦ 1 - r • (p.coefficient q +
+          ∑ l ∈ range (K - 1), (a l).coefficient q + e.coefficient q)) →
         ∀ q : CoordinateSpace n × CoordinateSpace n,
           ∑ k ∈ range K, (c.sharpTerm
               ((expansionRightNormalizedResolventParametrix p hp a N).toSymbol hr)
@@ -392,7 +392,7 @@ theorem exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParame
         HasParameterDecay.sum _ fun i _ ↦ ((hq j).sharpTerm_right _ _).inclusion _)).sub
       (HasParameterDecay.sum _ fun j _ ↦ HasParameterDecay.sum _ fun k _ ↦
         ((hq j).sharpTerm_right _ _).inclusion _)
-  simp only [Symbol.coefficient_expansionSum, Nat.succ_sub_one] at hc
+  rw [Nat.succ_sub_one] at hc
   -- Abbreviations for the composition terms with `qⱼ(r)`.
   set Q := fun j ↦ (expansionRightNormalizedResolventTerms p hp a j).toSymbol hr
   set C := fun j k ↦ ((Symbol.const (1 : V →L[ℂ] V)).sharpTerm (Q j) k).coefficient q
@@ -462,8 +462,9 @@ theorem
       inclusion (hle k hle') le_rfl
         ((ofSymbol e : WeakParameterSymbol n R V V d _).sharpTerm w k)
   refine ⟨w, σ', fun {μ} {r} hr {c} hc q ↦ ?_⟩
-  have hc' : c.coefficient = fun q ↦ 1 - r • (p.expansionSum a K
-      (Symbol.inclusion (by simp) e : Symbol n V V (d - ((min K K : ℕ) : ℝ)))).coefficient q := by
+  have hc' : c.coefficient = fun q ↦ 1 - r • (p.coefficient q +
+      ∑ l ∈ range (K - 1), (a l).coefficient q +
+        (Symbol.inclusion (by simp) e : Symbol n V V (d - ((min K K : ℕ) : ℝ))).coefficient q) := by
     simpa using hc
   have hbw : (b.toSymbol hr).coefficient =
       ((expansionRightNormalizedResolventParametrix p hp a K).toSymbol hr).coefficient +

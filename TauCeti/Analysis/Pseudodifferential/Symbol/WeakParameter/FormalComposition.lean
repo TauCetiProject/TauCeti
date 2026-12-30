@@ -143,7 +143,7 @@ theorem eval_sharpTerm (b : WeakParameterSymbol n R W U d m') (a : WeakParameter
     (k : ℕ) (r : ℂ) : (b.sharpTerm a k).eval r = (b.eval r).sharpTerm (a.eval r) k := by
   by_cases hr : r ∈ R
   · simp only [eval_eq_toSymbol _ hr, toSymbol_sharpTerm]
-  · simp only [eval_of_notMem _ hr, Symbol.zero_sharpTerm]
+  · simp only [eval_of_notMem _ hr, Symbol.sharpTerm_zero_left]
 
 /-- At a parameter `r ∈ R`, the composition terms of a parameter-independent symbol `b` with a
 weakly parameter-dependent symbol `a` are those of `b` with the value `a(r)`. -/

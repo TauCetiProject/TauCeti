@@ -152,8 +152,8 @@ theorem exists_smul_coefficient_sharp_expansionRightNormalizedResolventParametri
     exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParametrix_eq_add
       (hp := hp) (a := a) hN hK e
   obtain ⟨E, hE, hE0, h⟩ := exists_smul_coefficient_sharp_eq_smul_add_of_sum_sharpTerm_eq
-    (hasParameterDecay_expansionRightNormalizedResolventParametrix N) hK
-    (sub_le_sub_left (by simp) d) hσd hσ hψ hψ₁ hψ₁c hψψ₁
+    (p := p.expansionSum a K e) (hasParameterDecay_expansionRightNormalizedResolventParametrix N) hK
+    (sub_le_sub_left (by simp) d) hσd (fun hr _ hc ↦ hσ hr (by simpa using hc)) hψ hψ₁ hψ₁c hψψ₁
   simp only [Symbol.coefficient_expansionSum] at h
   exact ⟨inclusion (by simp) le_rfl E, by simpa using hE, by simpa using hE0,
     fun hr _ _ hc hcs x ξ ↦ by rw [h hr hc hcs, coefficient_inclusion]⟩
