@@ -101,8 +101,9 @@ theorem cohK0EquivCohSupported_cohK0TorPairing (h : ker k ≤ ker i ⊔ ker j) (
     (cohK0EquivCohSupported k rfl (cohK0TorPairing hX i j k h x y : CohK0 W) :
         AbelianK0.{u + 1} (ker k).cohSupported.FullSubcategory) =
       torPairing.{w, u + 1, u + 1, u + 1} hX h (cohK0EquivCohSupported i rfl x)
-        (cohK0EquivCohSupported j rfl y) :=
-  AddEquiv.apply_symm_apply _ _
+        (cohK0EquivCohSupported j rfl y) := by
+  simp only [cohK0TorPairing, AddMonoidHom.comp_apply, AddMonoidHom.compr₂_apply,
+    AddMonoidHom.compl₂_apply, AddEquiv.coe_toAddMonoidHom, AddEquiv.apply_symm_apply]
 
 /-- `[F] · [G] = ∑ n ∈ s, (-1)ⁿ [Tor_n(i_* F, j_* G)]`, for any finite set `s` of degrees outside
 which `Tor_n(i_* F, j_* G)` vanishes. These sheaves are read on `W` by restriction. -/

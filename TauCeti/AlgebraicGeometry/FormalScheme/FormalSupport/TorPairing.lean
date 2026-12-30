@@ -100,8 +100,8 @@ theorem torPairing_of_of_eq_homologyClass (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 �
     (F : 𝒥.cohSupported.FullSubcategory) (G : 𝒦.cohSupported.FullSubcategory) :
     torPairing hX h (.of F) (.of G) =
       (DerivedCategory.homologyClass (bounded_inf_homologyIn_derivedTensor_single_single hX h
-        F.obj G.obj F.property G.property) : AbelianK0 ℒ.cohSupported.FullSubcategory) :=
-  AbelianK0.map₂OfTriangulated_of_of _ _ F G
+        F.obj G.obj F.property G.property) : AbelianK0 ℒ.cohSupported.FullSubcategory) := by
+  rw [torPairing, AbelianK0.map₂OfTriangulated_of_of]
 
 /-- `[F] · [G] = ∑ n ∈ s, (-1)ⁿ [Tor_n(F, G)]`, for any finite set `s` of degrees outside which
 `Tor_n(F, G)` vanishes. -/
@@ -113,12 +113,12 @@ theorem torPairing_of_of (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
         cohSupported_anti h _ (cohSupported_sup_derivedTor F.property G.property n)⟩ :
           AbelianK0 ℒ.cohSupported.FullSubcategory) := by
   let e : ℕ ↪ ℤ := ⟨fun n ↦ -n, fun _ _ h ↦ by simpa using h⟩
+  have he (n : ℕ) : e n = -(n : ℤ) := rfl
   rw [torPairing_of_of_eq_homologyClass, DerivedCategory.homologyClass_eq_sum _ (s := s.map e)
     fun n hn ↦ ?_, Finset.sum_map]
   · refine Finset.sum_congr rfl fun n _ ↦ ?_
-    have hsign : ((-(n : ℤ)).negOnePow : ℤ) = (-1) ^ n := by
-      rw [Int.negOnePow_neg, Int.coe_negOnePow_natCast]
-    exact congrArg₂ (· • AbelianK0.of ·) hsign
+    simp only [he, Int.negOnePow_neg, Int.coe_negOnePow_natCast]
+    exact congrArg (_ • AbelianK0.of ·)
       (ObjectProperty.FullSubcategory.ext (derivedTor_obj_obj n F.obj G.obj).symm)
   · obtain h₀ | h₀ := lt_or_ge 0 n
     · exact isZero_homology_derivedTensor_single_single_of_pos F.obj G.obj h₀
@@ -145,17 +145,16 @@ theorem torPairing_homologyClass_homologyClass (hX : X.dim < ⊤) (h : ℒ ≤ �
     (hKL : (TStructure.t.bounded ⊓ homologyIn ℒ.cohSupported)
       (((derivedTensor X.Modules).obj K).obj L)) :
     torPairing hX h (DerivedCategory.homologyClass hK) (DerivedCategory.homologyClass hL) =
-      (DerivedCategory.homologyClass hKL : AbelianK0 ℒ.cohSupported.FullSubcategory) :=
-  AbelianK0.map₂OfTriangulated_homologyClass_homologyClass _ _ hK hL hKL
+      (DerivedCategory.homologyClass hKL : AbelianK0 ℒ.cohSupported.FullSubcategory) := by
+  rw [torPairing, AbelianK0.map₂OfTriangulated_homologyClass_homologyClass _ _ hK hL hKL]
 
 /-- The Tor pairing is symmetric. -/
 theorem torPairing_comm (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
     (x : AbelianK0 𝒥.cohSupported.FullSubcategory) (y : AbelianK0 𝒦.cohSupported.FullSubcategory) :
     (torPairing hX h x y : AbelianK0 ℒ.cohSupported.FullSubcategory) =
       torPairing hX (h.trans_eq (sup_comm _ _)) y x := by
-  have := AbelianK0.map₂OfTriangulated_eq_flip (derivedTensorBraiding X.Modules)
-    (bounded_inf_homologyIn_derivedTensor_single_single hX h)
-  exact DFunLike.congr_fun (DFunLike.congr_fun this x) y
+  rw [torPairing, AbelianK0.map₂OfTriangulated_eq_flip (derivedTensorBraiding X.Modules),
+    AddMonoidHom.flip_apply, torPairing]
 
 /-- The Tor pairing is associative, for any choice of the supports in which the products are
 taken. -/
@@ -195,6 +194,8 @@ theorem torPairing_assoc [EssentiallySmall.{w₄} 𝒜.cohSupported.FullSubcateg
       (bounded_inf_homologyIn_derivedTensor hX h₁₂₃ hFG hH),
     torPairing_homologyClass_homologyClass hX h₁₂₃' hF hGH
       (bounded_inf_homologyIn_derivedTensor hX h₁₂₃' hF hGH)]
+  -- the values of `bifunctorComp₁₂` and `bifunctorComp₂₃`, between which the associator is an
+  -- isomorphism, are by definition the two iterated derived tensor products
   exact DerivedCategory.homologyClass_congr
     ((((derivedTensorAssociator X.Modules).app _).app _).app _) _ _
 

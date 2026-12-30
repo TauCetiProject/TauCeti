@@ -52,10 +52,8 @@ object does not change the alternating class of its cohomology. -/
 theorem sum_negOnePow_of_shift_obj_eq_of_isZero [EssentiallySmall.{w} A] (X : C) {s t : Finset ℤ}
     (hs : ∀ n ∉ s, IsZero ((F.shift n).obj X)) (ht : ∀ n ∉ t, IsZero ((F.shift n).obj X)) :
     ∑ n ∈ s, (n.negOnePow : ℤ) • of ((F.shift n).obj X) =
-      ∑ n ∈ t, (n.negOnePow : ℤ) • of ((F.shift n).obj X) := by
-  simpa only [finiteEulerSum_def] using
-    finiteEulerSum_eq_of_eq_zero (fun n ↦ (of ((F.shift n).obj X) : AbelianK0 A))
-      (fun n _ hn ↦ of_eq_zero_of_isZero (hs n hn)) (fun n _ hn ↦ of_eq_zero_of_isZero (ht n hn))
+      ∑ n ∈ t, (n.negOnePow : ℤ) • of ((F.shift n).obj X) :=
+  sum_negOnePow_of_eq_of_isZero hs ht
 
 variable [HasZeroObject C] [Preadditive C] [∀ n : ℤ, (shiftFunctor C n).Additive]
   [Pretriangulated C] [F.IsHomological]

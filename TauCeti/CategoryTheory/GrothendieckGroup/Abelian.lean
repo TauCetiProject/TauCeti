@@ -272,23 +272,30 @@ theorem exists_isAdditiveOn_of {A : Type*} [Category* A] [Abelian A] (P : Object
   rw [P.essImage_ι, P.isoClosure_eq_self] at hv
   exact ⟨v, hv, fun X h ↦ hvP ⟨X, h⟩⟩
 
+/-- The alternating sum of the classes in `K₀` of a family of objects does not depend on the finite
+set of degrees over which it is taken, as long as the objects are zero outside it. -/
+theorem sum_negOnePow_of_eq_of_isZero {X : ℤ → C} {s t : Finset ℤ} (hs : ∀ n ∉ s, IsZero (X n))
+    (ht : ∀ n ∉ t, IsZero (X n)) :
+    ∑ n ∈ s, (n.negOnePow : ℤ) • (of (X n) : AbelianK0 C) =
+      ∑ n ∈ t, (n.negOnePow : ℤ) • of (X n) := by
+  simpa only [finiteEulerSum_def] using finiteEulerSum_eq_of_eq_zero
+    (fun n ↦ (of (X n) : AbelianK0 C)) (fun n _ hn ↦ of_eq_zero_of_isZero (hs n hn))
+    (fun n _ hn ↦ of_eq_zero_of_isZero (ht n hn))
+
 omit [EssentiallySmall.{w} C] in
 /-- The alternating sum of the classes in `K₀` of the full subcategory of `P` of a family of objects
 satisfying `P` does not depend on the finite set of degrees over which it is taken, as long as the
 objects are zero outside it. -/
-theorem sum_negOnePow_of_eq_of_isZero {A : Type*} [Category* A] [Abelian A] {P : ObjectProperty A}
+theorem sum_negOnePow_of_eq_of_isZero_of_prop {A : Type*} [Category* A] [Abelian A] {P : ObjectProperty A}
     [P.ContainsZero] [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels]
     [P.IsClosedUnderFiniteProducts] [EssentiallySmall.{w} P.FullSubcategory] {X : ℤ → A}
     (hX : ∀ n, P (X n)) {s t : Finset ℤ} (hs : ∀ n ∉ s, IsZero (X n))
     (ht : ∀ n ∉ t, IsZero (X n)) :
     ∑ n ∈ s, (n.negOnePow : ℤ) • (of ⟨X n, hX n⟩ : AbelianK0 P.FullSubcategory) =
-      ∑ n ∈ t, (n.negOnePow : ℤ) • of ⟨X n, hX n⟩ := by
-  have hzero (n : ℤ) (hn : IsZero (X n)) :
-      (of ⟨X n, hX n⟩ : AbelianK0 P.FullSubcategory) = 0 :=
-    of_eq_zero_of_isZero (.of_full_of_faithful_of_isZero P.ι ⟨X n, hX n⟩ hn)
-  simpa only [finiteEulerSum_def] using finiteEulerSum_eq_of_eq_zero
-    (fun n ↦ (of ⟨X n, hX n⟩ : AbelianK0 P.FullSubcategory))
-    (fun n _ hn ↦ hzero n (hs n hn)) (fun n _ hn ↦ hzero n (ht n hn))
+      ∑ n ∈ t, (n.negOnePow : ℤ) • of ⟨X n, hX n⟩ :=
+  sum_negOnePow_of_eq_of_isZero
+    (fun n hn ↦ .of_full_of_faithful_of_isZero P.ι ⟨X n, hX n⟩ (hs n hn))
+    (fun n hn ↦ .of_full_of_faithful_of_isZero P.ι ⟨X n, hX n⟩ (ht n hn))
 
 omit [EssentiallySmall.{w} C] in
 /-- An additive invariant for abelian `K₀` vanishes on zero objects. -/

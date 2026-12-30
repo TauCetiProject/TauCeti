@@ -100,7 +100,7 @@ theorem homologyClass_eq_sum (hK : (TStructure.t.bounded ⊓ homologyIn P) K) {s
     homologyClass hK = ∑ n ∈ s, (n.negOnePow : ℤ) •
       (.of ⟨(homologyFunctor A n).obj K, (homologyIn_iff _).1 hK.2 n⟩ :
         AbelianK0 P.FullSubcategory) :=
-  AbelianK0.sum_negOnePow_of_eq_of_isZero _
+  AbelianK0.sum_negOnePow_of_eq_of_isZero_of_prop _
     (bounded_iff_exists_finset_isZero_homology.1 hK.1).choose_spec hs
 
 /-- **The homology class is additive on distinguished triangles.** -/
@@ -272,6 +272,11 @@ theorem mapOfTriangulated_homologyClass
     have hK := ObjectProperty.prop_of_iso _ e.symm hL
     have hF' := ObjectProperty.prop_of_iso _ (F.mapIso e).symm hF
     rw [← homologyClass_congr e hK hL, hW hK hF', homologyClass_congr (F.mapIso e) hF' hF]⟩
+  have : W.ContainsZero := ⟨_, isZero_zero _, fun hK hF ↦ by
+    rw [homologyClass_eq_sum hK (s := ∅) fun n _ ↦ Functor.map_isZero _ (isZero_zero _),
+      homologyClass_eq_sum hF (s := ∅) fun n _ ↦
+        Functor.map_isZero _ (F.map_isZero (isZero_zero _)),
+      Finset.sum_empty, Finset.sum_empty, map_zero]⟩
   have hadd {T : Triangle (DerivedCategory A)} (hT : T ∈ distTriang _)
       (h₁ : (TStructure.t.bounded ⊓ homologyIn P) T.obj₁)
       (h₃ : (TStructure.t.bounded ⊓ homologyIn P) T.obj₃) (hW₁ : W T.obj₁) (hW₃ : W T.obj₃) :
@@ -284,7 +289,7 @@ theorem mapOfTriangulated_homologyClass
   have hgr (i : ℤ) : W ((TStructure.t.truncGELT i (i + 1)).obj K) :=
     W.prop_of_iso (truncGETruncLTIsoSingleFunctor K i).symm
       (mapOfTriangulated_homologyClass_singleFunctor_obj F h ((homologyIn_iff _).1 hK.2 i) i)
-  refine TStructure.t.prop_of_bounded_of_truncGELT_of_truncLT W hK.1 hgr (fun n hn ↦ ?_) hK hF
+  refine TStructure.t.prop_of_bounded_of_truncLT W hK.1 (fun n hn ↦ ?_) hK hF
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by lia⟩
   obtain ⟨⟨a, _⟩, -⟩ := hK.1
   -- the truncations of `K` have homology in `P`; `truncLE m` is by definition `truncLT (m + 1)`
