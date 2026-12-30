@@ -141,7 +141,7 @@ theorem _root_.HolderOnWith.coveringNumber_image_le {X Y : Type*} [PseudoEMetric
     (ε : ℝ≥0) :
     coveringNumber (C * ε ^ (r : ℝ)) (f '' A) ≤ coveringNumber ε A := by
   refine le_iInf₂ fun N hNA ↦ le_iInf fun hN ↦ ?_
-  exact ((hf.isCover_image hNA hN).coveringNumber_le_encard (image_mono hNA)).trans
+  exact ((hf.isCover_image subset_rfl hNA hN).coveringNumber_le_encard (image_mono hNA)).trans
     (encard_image_le f N)
 
 /-- A `HolderWith C r` map bounds the covering number of `f '' A` at radius `C * ε ^ r` by the
