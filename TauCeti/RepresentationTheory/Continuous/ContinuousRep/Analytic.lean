@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage.PolydiscA
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.NumberTheory.Padics.FractionField
+import TauCeti.NumberTheory.Padics.Module
 
 /-!
 # Analytic continuous representations in a chart
@@ -30,8 +31,10 @@ Boxer–Pilloni, is a continuous representation on a finite projective `A`-modul
 topology, that is analytic in the chart. Present a finite projective `V` as a direct summand of
 a finite free module `Aⁿ`: the coordinates of an orbit map `z ↦ ρ (φ z) v` in `Aⁿ` are matrix
 coefficients, and every matrix coefficient is an `A`-linear combination of them. So the condition
-says that the orbit maps are analytic on the polydiscs of level `h`, for the canonical Banach
-structure of `V`. It is enough to check finitely many matrix coefficients: those of a dual basis
+says that the orbit maps are analytic on the polydiscs of level `h`, for any complete ultrametric
+norm on `V` inducing its module topology
+(`TauCeti.ContinuousRep.isAnalytic_iff_isPolydiscAnalytic_orbit`). It is enough to check finitely
+many matrix coefficients: those of a dual basis
 (`TauCeti.ContinuousRep.isAnalytic_iff_of_sum_dual_smul_eq`), or the matrix entries in a basis of
 a free module (`TauCeti.ContinuousRep.isAnalytic_iff_toMatrix`).
 
@@ -58,6 +61,8 @@ but is not given by a power series on those of level `h - 1`.
 
 * `TauCeti.ContinuousRep.isAnalytic_iff_of_sum_dual_smul_eq`: the criterion on a dual basis.
 * `TauCeti.ContinuousRep.isAnalytic_iff_toMatrix`: the criterion on the matrix entries in a basis.
+* `TauCeti.ContinuousRep.isAnalytic_iff_isPolydiscAnalytic_orbit`,
+  `TauCeti.ContinuousRep.isAnalytic_of_isPolydiscAnalytic_orbit`: the criterion on orbit maps.
 * `TauCeti.ContinuousRep.IsAnalytic.mono`: restriction to the smaller polydiscs of a finer level.
 * `TauCeti.ContinuousRep.isAnalytic_trivial`,
   `TauCeti.ContinuousRep.isAnalytic_ofCharacter_iff`: the trivial representation and the lines of
@@ -138,6 +143,43 @@ theorem isAnalytic_iff_toMatrix {κ : Type*} [Fintype κ] [DecidableEq κ]
       ∀ i j, IsPolydiscAnalytic h fun z ↦ LinearMap.toMatrix b b (ρ (φ z)) i j := by
   simpa only [LinearMap.toMatrix_apply, Module.Basis.coord_apply] using
     isAnalytic_iff_of_sum_dual_smul_eq (ρ := ρ) (φ := φ) (h := h) (ψ := b.coord) b.sum_repr
+
+section OrbitMap
+
+variable {V : Type*} [NormedAddCommGroup V] [Module A V] [Module ℤ_[p] V] [IsBoundedSMul ℤ_[p] V]
+  [IsUltrametricDist V] [CompleteSpace V] [IsModuleTopology A V] {ρ : ContinuousRep G A V}
+
+/-- Let `V` carry a complete ultrametric norm that induces its module topology. If the orbit maps
+`z ↦ ρ (φ z) v` are analytic of level `h` as `V`-valued functions, then `ρ` is analytic of level
+`h`: every `A`-linear functional on `V` is continuous. -/
+theorem isAnalytic_of_isPolydiscAnalytic_orbit
+    (hρ : ∀ v, IsPolydiscAnalytic h fun z ↦ ρ (φ z) v) : ρ.IsAnalytic φ h := by
+  intro ℓ v
+  -- The functional `ℓ` is continuous and additive, hence a continuous `ℤ_p`-linear map.
+  let u : V →L[ℤ_[p]] A := ℓ.toAddMonoidHom.toPadicIntLinearMap p
+    (by simpa using IsModuleTopology.continuous_of_linearMap ℓ)
+  simpa [u, Function.comp_def] using (hρ v).continuousLinearMap_comp u
+
+/-- **The orbit map criterion.** Let `V` be a finite projective `A`-module with a complete
+ultrametric norm that induces its module topology. Then `ρ` is analytic of level `h` exactly when
+its orbit maps `z ↦ ρ (φ z) v` are analytic of level `h` as `V`-valued functions. -/
+theorem isAnalytic_iff_isPolydiscAnalytic_orbit [Module.Finite A V] [Module.Projective A V] :
+    ρ.IsAnalytic φ h ↔ ∀ v, IsPolydiscAnalytic h fun z ↦ ρ (φ z) v := by
+  refine ⟨fun hρ v ↦ ?_, isAnalytic_of_isPolydiscAnalytic_orbit⟩
+  obtain ⟨n, b, ψ, hb⟩ := exists_sum_dual_smul_eq (R := A) (M := V)
+  -- The map `a ↦ a • b j` is continuous and additive, hence a continuous `ℤ_p`-linear map.
+  let u (j : Fin n) : A →L[ℤ_[p]] V :=
+    (LinearMap.toSpanSingleton A V (b j)).toAddMonoidHom.toPadicIntLinearMap p <| by
+      simpa using IsModuleTopology.continuous_of_linearMap (LinearMap.toSpanSingleton A V (b j))
+  -- Expand the orbit map in the dual basis.
+  have key : (fun z ↦ ρ (φ z) v) = ∑ j, u j ∘ fun z ↦ ψ j (ρ (φ z) v) := by
+    funext z
+    conv_lhs => rw [← hb (ρ (φ z) v)]
+    simp [u]
+  rw [key]
+  exact IsPolydiscAnalytic.sum fun j _ ↦ (hρ (ψ j) v).continuousLinearMap_comp (u j)
+
+end OrbitMap
 
 /-- **Restriction to smaller polydiscs.** A representation analytic of level `h` is analytic of
 every level `k ≥ h`. -/
