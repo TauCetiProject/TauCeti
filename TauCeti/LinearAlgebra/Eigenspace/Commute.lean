@@ -37,7 +37,8 @@ respects multiplication, and also the unit, of the family it is attached to.
   `Module.End.map_one_of_iInf_genEigenspace_ne_bot`: an eigenvalue function with a nonzero
   simultaneous generalized eigenspace is multiplicative and unital.
 * `Module.End.HasEigenvalue.exists_mul_eq_of_commute`: over an algebraically closed field, every
-  eigenvalue of `f * g` is the product of an eigenvalue of `f` and one of `g`.
+  eigenvalue of the product `f * g` of two commuting endomorphisms of a finite-dimensional space is
+  the product of an eigenvalue of `f` and one of `g`.
 -/
 
 public section
