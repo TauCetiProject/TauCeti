@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Index
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.LinearAlgebra.Span.FiniteRange
 public import TauCeti.RepresentationTheory.Subrepresentation
@@ -37,6 +38,8 @@ representation of a compact group, this is the space of `K`-finite vectors of ha
   family spanning a finite-dimensional subspace is `G`-finite.
 * `Representation.IsGFinite.of_forall_apply_mem`: a vector whose orbit lies in a
   finite-dimensional submodule is `G`-finite.
+* `Representation.isGFinite_comp_subtype_iff`: finiteness under a group is finiteness under a
+  subgroup of finite index.
 * `Representation.isGFinite_iff_exists_subrepresentation`: a vector is `G`-finite exactly when it
   lies in a finite-dimensional subrepresentation.
 * `Representation.exists_finiteDimensional_subrepresentation_of_finset`: finitely many `G`-finite
@@ -108,6 +111,21 @@ theorem IsGFinite.comp {H : Type*} [Monoid H] (p : H →* G) {v : V} (hv : ρ.Is
   intro h
   rw [MonoidHom.comp_apply]
   exact Submodule.subset_span (Set.mem_range_self (p h))
+
+/-- For a group, finiteness of a vector can be tested on a subgroup of finite index. -/
+@[simp]
+theorem isGFinite_comp_subtype_iff {G : Type*} [Group G] {ρ : Representation k G V}
+    {H : Subgroup G} [H.FiniteIndex] {v : V} :
+    IsGFinite (ρ.comp H.subtype) v ↔ ρ.IsGFinite v := by
+  refine ⟨fun hv ↦ ?_, .comp H.subtype⟩
+  have := (isGFinite_iff _ v).1 hv
+  -- The orbit lies in the sum of the translates of the span of the `H`-orbit by representatives.
+  refine .of_forall_apply_mem (W := ⨆ q : G ⧸ H,
+    (Submodule.span k (Set.range fun h ↦ ρ.comp H.subtype h v)).map (ρ q.out)) fun g ↦ ?_
+  obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul H g
+  refine Submodule.mem_iSup_of_mem (g : G ⧸ H)
+    ⟨ρ ↑h⁻¹ v, Submodule.subset_span ⟨h⁻¹, by simp⟩, ?_⟩
+  rw [← mul_apply_eq_comp, ← map_mul, hh, Subgroup.coe_inv, mul_inv_cancel_right]
 
 /-- A vector is `G`-finite exactly when it lies in a finite-dimensional subrepresentation: the
 span of its orbit is one. -/

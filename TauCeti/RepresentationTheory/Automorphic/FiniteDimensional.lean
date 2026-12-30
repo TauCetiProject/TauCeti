@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.GFinite
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Analysis.Matrix.Exponential.Kolmogorov
 import TauCeti.Geometry.Lie.Exponential.Generation
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.ToMatrix
 
 /-!
 # Finite-dimensional spaces of adelic functions
@@ -69,14 +71,11 @@ theorem rightTranslate_mulInvariantExp_mem [CompleteSpace E] {X : GroupLieAlgebr
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   have : Module.Free ℂ S := Module.Free.of_divisionRing ℂ S
   let b := Module.finBasis ℂ S
+  let T := (derivedAction I G D (1 ⊗ₜ[ℝ] X)).restrict hS
   -- The matrix of right differentiation in the basis `b`, with the basis elements as rows.
-  let Q := (LinearMap.toMatrix b b ((derivedAction I G D (1 ⊗ₜ[ℝ] X)).restrict hS)).transpose
+  let Q := (b.toMatrix fun i ↦ T (b i)).transpose
   have hQ (i) : derivedAction I G D (1 ⊗ₜ[ℝ] X) (b i) = ∑ k, Q i k • (b k).val := by
-    have h := congrArg S.subtype
-      (b.sum_repr ((derivedAction I G D (1 ⊗ₜ[ℝ] X)).restrict hS (b i)))
-    rw [map_sum] at h
-    simpa only [Q, map_smul, Submodule.subtype_apply, LinearMap.coe_restrict_apply,
-      Matrix.transpose_apply, LinearMap.toMatrix_apply] using h.symm
+    simpa [Q, T] using (b.sum_toMatrix_smul_map S.subtype (fun i ↦ T (b i)) i).symm
   have hexp (i) : rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) (b i).val =
       ∑ k, NormedSpace.exp Q i k • (b k).val := by
     refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
@@ -90,10 +89,7 @@ theorem rightTranslate_mulInvariantExp_mem [CompleteSpace E] {X : GroupLieAlgebr
         (by simp [hQ, Matrix.mul_apply])).hasDerivWithinAt) zero_le_one
     simpa [Matrix.mul_apply, mulInvariantExp_zero] using congrFun (congrFun h i) i
   suffices S ≤ S.comap (rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1)) from this hf
-  have hb : Submodule.span ℂ (Set.range fun i ↦ (b i).val) = S := by
-    rw [Set.range_comp' Subtype.val b, ← Submodule.coe_subtype, Submodule.span_image, b.span_eq,
-      Submodule.map_top, Submodule.range_subtype]
-  conv_lhs => rw [← hb]
+  conv_lhs => rw [← b.span_range_coe]
   refine Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ ?_)
   rw [SetLike.mem_coe, Submodule.mem_comap, hexp]
   exact Submodule.sum_mem _ fun k _ ↦ S.smul_mem _ (b k).property
@@ -158,13 +154,6 @@ theorem isGFinite_finiteRightTranslate_of_mem_leftInvariant [IsMulCommutative G]
       _ = (finiteRightTranslate I G D u f).val (p.1 * γ.1⁻¹, p.2) :=
           (mem_leftInvariant_iff.1 hfΓ γ hγ _).trans (finiteRightTranslate_apply u f (_, _)).symm
       _ = (rightTranslate I G D (γ.1⁻¹, 1) f).val p := by simp [hu']
-  -- So the orbit lies in the sum of the translates of `S` by representatives of `D / Γ_f J`.
-  refine Representation.IsGFinite.of_forall_apply_mem
-    (W := ⨆ q : D ⧸ Γ.map (MonoidHom.snd G D) ⊔ J, S.map (finiteRightTranslate I G D q.out))
-    fun t ↦ ?_
-  obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul (Γ.map (MonoidHom.snd G D) ⊔ J) t
-  refine Submodule.mem_iSup_of_mem (t : D ⧸ Γ.map (MonoidHom.snd G D) ⊔ J)
-    ⟨finiteRightTranslate I G D h⁻¹ f, hmem (inv_mem h.property), ?_⟩
-  rw [← mul_apply_eq_comp, ← map_mul, hh, mul_inv_cancel_right]
+  exact Representation.isGFinite_comp_subtype_iff.1 (.of_forall_apply_mem fun t ↦ hmem t.property)
 
 end TauCeti.adelicSmoothFunctions

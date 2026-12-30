@@ -49,7 +49,8 @@ automorphic.
 
 ## Main results
 
-* `TauCeti.adelicSmoothFunctions.mem_smoothCharacters_iff_continuous`: a character of `G × D` is
+* `TauCeti.adelicSmoothFunctions.continuous_of_mem_smoothCharacters`,
+  `TauCeti.adelicSmoothFunctions.mem_smoothCharacters_iff_continuous`: a character of `G × D` is
   smooth of finite level exactly when it is continuous.
 * `TauCeti.adelicSmoothFunctions.rightTranslate_mulCharacter`,
   `TauCeti.adelicSmoothFunctions.derivedAction_mulCharacter`: the two formulas above.
@@ -405,36 +406,37 @@ theorem isSmoothCharacter_finitePart [SeparatelyContinuousMul D] (χ : smoothCha
   refine MonoidHom.mem_ker.mpr (Units.ext ?_)
   simpa [← Prod.one_eq_mk] using h'
 
+/-- A character of `G × D` that is smooth of finite level is continuous. -/
+theorem continuous_of_mem_smoothCharacters [SeparatelyContinuousMul D] {χ : G × D →* ℂˣ}
+    (h : χ ∈ smoothCharacters I G D) : Continuous χ := by
+  have h₁ : Continuous fun x : G ↦ χ (x, 1) := by
+    refine Units.isEmbedding_val₀.continuous_iff.2 ?_
+    obtain ⟨J, hJ⟩ := mem_iff.1 (mem_smoothCharacters.1 h)
+    exact ((mem_level_iff.1 hJ).1 1).continuous
+  have h₂ : Continuous (finitePart ⟨χ, h⟩) :=
+    (finitePart ⟨χ, h⟩).continuous_of_isOpen_ker
+      (isSmoothCharacter_iff.1 (isSmoothCharacter_finitePart ⟨χ, h⟩))
+  refine ((h₁.comp continuous_fst).mul (h₂.comp continuous_snd)).congr fun p ↦ ?_
+  simp [← map_mul]
+
 /-- **A character of `G × D` is smooth of finite level exactly when it is continuous.** Here `G` is
 a finite-dimensional real Lie group and `D` a nonarchimedean group. -/
 theorem mem_smoothCharacters_iff_continuous [FiniteDimensional ℝ E] [LieGroup I ∞ G]
     [NonarchimedeanGroup D] {χ : G × D →* ℂˣ} :
     χ ∈ smoothCharacters I G D ↔ Continuous χ := by
-  have hχ (p : G × D) : χ p = χ (p.1, 1) * χ (1, p.2) := by simp [← map_mul]
-  constructor
-  · intro h
-    have h₁ : Continuous fun x : G ↦ χ (x, 1) := by
-      refine Units.isEmbedding_val₀.continuous_iff.2 ?_
-      obtain ⟨J, hJ⟩ := mem_iff.1 (mem_smoothCharacters.1 h)
-      exact ((mem_level_iff.1 hJ).1 1).continuous
-    have h₂ : Continuous (finitePart ⟨χ, h⟩) :=
-      (finitePart ⟨χ, h⟩).continuous_of_isOpen_ker
-        (isSmoothCharacter_iff.1 (isSmoothCharacter_finitePart ⟨χ, h⟩))
-    rw [show ⇑χ = fun p ↦ χ (p.1, 1) * χ (1, p.2) from funext hχ]
-    exact (h₁.comp continuous_fst).mul (h₂.comp continuous_snd)
-  · intro h
-    have h₁ : ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x : G ↦ χ (x, 1) :=
-      Lie.contMDiff_of_continuous_monoidHom (χ.comp (MonoidHom.inl G D))
-        (h.comp (.prodMk_left 1))
-    let f : D →ₜ* ℂˣ := ⟨χ.comp (MonoidHom.inr G D), h.comp (.prodMk_right 1)⟩
-    let J : OpenSubgroup D := ⟨f.ker, isSmoothCharacter_iff.1 f.isSmoothCharacter⟩
-    refine mem_smoothCharacters.2 (mem_iff.2 ⟨J, mem_level_iff.2 ⟨fun t ↦ ?_, fun x t ht ↦ ?_⟩⟩)
-    · rw [funext fun x ↦ congrArg Units.val (hχ (x, t))]
-      simp only [Units.val_mul]
-      exact (Units.contMDiff_val.comp h₁).mul contMDiff_const
-    · have h1 : χ (1, t) = 1 := MonoidHom.mem_ker.1 ht
-      refine mem_rightTranslationStabilizer.2 fun s ↦ ?_
-      rw [show (x, s * t) = (x, s) * (1, t) by simp, map_mul, h1, mul_one]
+  refine ⟨continuous_of_mem_smoothCharacters, fun h ↦ ?_⟩
+  have h₁ : ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x : G ↦ χ (x, 1) :=
+    Lie.contMDiff_of_continuous_monoidHom (χ.comp (MonoidHom.inl G D))
+      (h.comp (.prodMk_left 1))
+  let f : D →ₜ* ℂˣ := ⟨χ.comp (MonoidHom.inr G D), h.comp (.prodMk_right 1)⟩
+  let J : OpenSubgroup D := ⟨f.ker, isSmoothCharacter_iff.1 f.isSmoothCharacter⟩
+  refine mem_smoothCharacters.2 (mem_iff.2 ⟨J, mem_level_iff.2 ⟨fun t ↦ ?_, fun x t ht ↦ ?_⟩⟩)
+  · refine ((Units.contMDiff_val.comp h₁).mul (contMDiff_const (c := (χ (1, t) : ℂ)))).congr
+      fun x ↦ ?_
+    simp [← Units.val_mul, ← map_mul]
+  · have h1 : χ (1, t) = 1 := MonoidHom.mem_ker.1 ht
+    refine mem_rightTranslationStabilizer.2 fun s ↦ ?_
+    rw [show (x, s * t) = (x, s) * (1, t) by simp, map_mul, h1, mul_one]
 
 section Twist
 

@@ -82,28 +82,11 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 attribute [local instance] isLieAbelian_of_commRing
 attribute [local instance] instLieGroupOne ContMDiffMul.boundarylessManifold
 
-variable {K : Type*} [Group K] [ContinuousConstSMul (ConjAct D) D]
+variable {K : Type*} [ContinuousConstSMul (ConjAct D) D]
 
-/-- If `K` meets every connected component of `G`, then a joint eigenfunction of right
-differentiation and of right translation by `K` and by `D` is an eigenfunction of right translation
-by all of `G × D`. -/
-theorem exists_rightTranslate_eq_smul [IsTopologicalGroup G] [FiniteDimensional ℝ E]
-    {j : K →* G} (hj : Subgroup.connectedComponentOfOne G ⊔ j.range = ⊤)
-    {f : adelicSmoothFunctions I G D}
-    (h𝔤 : ∀ X : GroupLieAlgebra I G, ∃ c : ℂ, derivedAction I G D (1 ⊗ₜ[ℝ] X) f = c • f)
-    (hK : ∀ a, ∃ c : ℂ, rightTranslate I G D (j a, 1) f = c • f)
-    (hD : ∀ t, ∃ c : ℂ, finiteRightTranslate I G D t f = c • f) (y : G × D) :
-    ∃ c : ℂ, rightTranslate I G D y f = c • f := by
-  -- The line of `f` is stable under every operator that has `f` as an eigenvector.
-  have hS {T : Module.End ℂ (adelicSmoothFunctions I G D)} (hT : ∃ c : ℂ, T f = c • f) :
-      ∀ g ∈ Submodule.span ℂ {f}, T g ∈ Submodule.span ℂ {f} := fun g hg ↦ by
-    obtain ⟨⟨a, rfl⟩, c, hc⟩ := Submodule.mem_span_singleton.1 hg, hT
-    rw [map_smul, hc]
-    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self f))
-  have hy := rightTranslate_mem_of_derivedAction_mem hj (fun X ↦ hS (h𝔤 X)) (fun a ↦ hS (hK a)) y.1
-    _ (hS (hD y.2) f (Submodule.mem_span_singleton_self f))
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hy
-  exact ⟨c, by rw [hc, ← rightTranslate_one_mk, ← mul_apply_eq_comp, ← map_mul]; simp⟩
+section Monoid
+
+variable [Monoid K]
 
 /-! ### Joint eigenfunctions -/
 
@@ -149,6 +132,79 @@ theorem characterUnit_mem_eigenfunctions (χ : smoothCharacters I G D) :
   · rw [derivedAction_characterUnit_eq_smul, pairCharacter_toLieCharacter]
   · rw [rightTranslate_characterUnit, pairCharacter_toMonoidHom_apply]
   · rw [finiteRightTranslate_characterUnit, finitePart_apply]
+
+/-! ### Characters in a space of functions -/
+
+section Realization
+
+open GKModule.CommutingAction
+
+variable {V : Type*} [AddCommGroup V] [Module ℂ V] [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) V]
+  [LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) V]
+  {W : Type*} [AddCommGroup W] [Module ℂ W] [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) W]
+  [LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) W]
+  {M : GKModule ((Lie.complexAd I G).comp j) V} {N : GKModule ((Lie.complexAd I G).comp j) W}
+  {A : M.CommutingAction D} {B : N.CommutingAction D}
+  {r : V →ₗ⁅ℂ,ℂ ⊗[ℝ] GroupLieAlgebra I G⁆ adelicSmoothFunctions I G D}
+  (hr : Function.Injective r)
+  (hK : ∀ a v, r (M.ρ a v) = rightTranslate I G D (j a, 1) (r v))
+  (hD : ∀ t v, r (A.ρ t v) = finiteRightTranslate I G D t (r v))
+include hr hK hD
+
+/-- The joint eigenvectors in a space of functions are the joint eigenfunctions it contains. -/
+theorem jointEigenspace_eq_comap_eigenfunctions :
+    A.jointEigenspace ψ η = (eigenfunctions j ψ η).comap r.toLinearMap := by
+  ext v
+  simp only [mem_jointEigenspace, Submodule.mem_comap, mem_eigenfunctions,
+    LieModuleHom.coe_toLinearMap, ← lie_eq_derivedAction, ← hK, ← hD, ← LieModuleHom.map_lie,
+    ← map_smul, hr.eq_iff]
+
+/-- **A smooth character defines an irreducible admissible subquotient** of every space of functions
+containing it. -/
+theorem isIrreducibleAdmissibleSubquotientOf_ofCharacter [SeparatelyContinuousMul D]
+    (χ : smoothCharacters I G D)
+    (hχ : (characterUnit χ : adelicSmoothFunctions I G D) ∈ r.range) :
+    (ofCharacter (pairCharacter j χ) (finitePart χ)).IsIrreducibleAdmissibleSubquotientOf A := by
+  refine ⟨isIrreducible_ofCharacter,
+    isAdmissible_ofCharacter_iff.2 (isSmoothCharacter_finitePart χ),
+    isSubquotientOf_ofCharacter ((Submodule.ne_bot_iff _).2 ?_)⟩
+  obtain ⟨v, hv⟩ := (LieModuleHom.mem_range _ _).1 hχ
+  refine ⟨v, ?_, fun h ↦ (characterUnit χ).ne_zero (by rw [← hv, h, map_zero])⟩
+  rw [jointEigenspace_eq_comap_eigenfunctions hr hK hD, Submodule.mem_comap,
+    LieModuleHom.coe_toLinearMap, hv]
+  exact characterUnit_mem_eigenfunctions χ
+
+end Realization
+
+end Monoid
+
+/-! ### Groups `K` that meet every component -/
+
+section Group
+
+variable [Group K] {j : K →* G}
+  {ψ : GKModule.PairCharacter ((Lie.complexAd I G).comp j)} {η : D →* ℂˣ}
+
+/-- If `K` meets every connected component of `G`, then a joint eigenfunction of right
+differentiation and of right translation by `K` and by `D` is an eigenfunction of right translation
+by all of `G × D`. -/
+theorem exists_rightTranslate_eq_smul [IsTopologicalGroup G] [FiniteDimensional ℝ E]
+    (hj : Subgroup.connectedComponentOfOne G ⊔ j.range = ⊤)
+    {f : adelicSmoothFunctions I G D}
+    (h𝔤 : ∀ X : GroupLieAlgebra I G, ∃ c : ℂ, derivedAction I G D (1 ⊗ₜ[ℝ] X) f = c • f)
+    (hK : ∀ a, ∃ c : ℂ, rightTranslate I G D (j a, 1) f = c • f)
+    (hD : ∀ t, ∃ c : ℂ, finiteRightTranslate I G D t f = c • f) (y : G × D) :
+    ∃ c : ℂ, rightTranslate I G D y f = c • f := by
+  -- The line of `f` is stable under every operator that has `f` as an eigenvector.
+  have hS {T : Module.End ℂ (adelicSmoothFunctions I G D)} (hT : ∃ c : ℂ, T f = c • f) :
+      ∀ g ∈ Submodule.span ℂ {f}, T g ∈ Submodule.span ℂ {f} := fun g hg ↦ by
+    obtain ⟨⟨a, rfl⟩, c, hc⟩ := Submodule.mem_span_singleton.1 hg, hT
+    rw [map_smul, hc]
+    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self f))
+  have hy := rightTranslate_mem_of_derivedAction_mem hj (fun X ↦ hS (h𝔤 X)) (fun a ↦ hS (hK a)) y.1
+    _ (hS (hD y.2) f (Submodule.mem_span_singleton_self f))
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hy
+  exact ⟨c, by rw [hc, ← rightTranslate_one_mk, ← mul_apply_eq_comp, ← map_mul]; simp⟩
 
 section Connected
 
@@ -217,8 +273,6 @@ theorem pairCharacter_prod_finitePart_injective : Function.Injective
 
 end Connected
 
-/-! ### Characters in a space of functions -/
-
 section Realization
 
 open GKModule.CommutingAction
@@ -234,29 +288,6 @@ variable {V : Type*} [AddCommGroup V] [Module ℂ V] [LieRingModule (ℂ ⊗[ℝ
   (hK : ∀ a v, r (M.ρ a v) = rightTranslate I G D (j a, 1) (r v))
   (hD : ∀ t v, r (A.ρ t v) = finiteRightTranslate I G D t (r v))
 include hr hK hD
-
-/-- The joint eigenvectors in a space of functions are the joint eigenfunctions it contains. -/
-theorem jointEigenspace_eq_comap_eigenfunctions :
-    A.jointEigenspace ψ η = (eigenfunctions j ψ η).comap r.toLinearMap := by
-  ext v
-  simp only [mem_jointEigenspace, Submodule.mem_comap, mem_eigenfunctions,
-    LieModuleHom.coe_toLinearMap, ← lie_eq_derivedAction, ← hK, ← hD, ← LieModuleHom.map_lie,
-    ← map_smul, hr.eq_iff]
-
-/-- **A smooth character defines an irreducible admissible subquotient** of every space of functions
-containing it. -/
-theorem isIrreducibleAdmissibleSubquotientOf_ofCharacter [SeparatelyContinuousMul D]
-    (χ : smoothCharacters I G D)
-    (hχ : (characterUnit χ : adelicSmoothFunctions I G D) ∈ r.range) :
-    (ofCharacter (pairCharacter j χ) (finitePart χ)).IsIrreducibleAdmissibleSubquotientOf A := by
-  refine ⟨isIrreducible_ofCharacter,
-    isAdmissible_ofCharacter_iff.2 (isSmoothCharacter_finitePart χ),
-    isSubquotientOf_ofCharacter ((Submodule.ne_bot_iff _).2 ?_)⟩
-  obtain ⟨v, hv⟩ := (LieModuleHom.mem_range _ _).1 hχ
-  refine ⟨v, ?_, fun h ↦ (characterUnit χ).ne_zero (by rw [← hv, h, map_zero])⟩
-  rw [jointEigenspace_eq_comap_eigenfunctions hr hK hD, Submodule.mem_comap,
-    LieModuleHom.coe_toLinearMap, hv]
-  exact characterUnit_mem_eigenfunctions χ
 
 variable [IsTopologicalGroup G] [FiniteDimensional ℝ E]
   (hj : Subgroup.connectedComponentOfOne G ⊔ j.range = ⊤)
@@ -349,5 +380,7 @@ theorem isIrreducibleAdmissibleSubquotientOf_iff_existsUnique_smoothCharacter
       (isIrreducibleAdmissibleSubquotientOf_ofCharacter hr hK hD χ hχ)
 
 end Realization
+
+end Group
 
 end TauCeti.adelicSmoothFunctions

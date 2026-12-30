@@ -91,16 +91,28 @@ def trivial (U : Type*) [AddCommGroup U] [Module k U] :
   map_lie _ x v := by simp
   map_ρ _ a v := by simp
 
+theorem trivial_ρ (U : Type*) [AddCommGroup U] [Module k U] :
+    (trivial Ad G U).ρ = Representation.trivial k G (TrivialLieModule k 𝔤 U) :=
+  (rfl)
+
 @[simp]
 theorem trivial_ρ_apply (U : Type*) [AddCommGroup U] [Module k U] (g : G)
     (u : TrivialLieModule k 𝔤 U) : (trivial Ad G U).ρ g u = u := by
-  simp [trivial]
+  rw [trivial_ρ, Representation.trivial_apply]
+
+instance (U : Type*) [AddCommGroup U] [Module k U] : (trivial Ad G U).ρ.IsTrivial := by
+  rw [trivial_ρ]
+  infer_instance
 
 /-- **The one-dimensional joint module** of a character `χ` of the pair `(𝔤, K)` and a character
 `ω` of `G`: the twist of the trivial line by `χ` and `ω`. -/
 def ofCharacter (χ : PairCharacter Ad) (ω : G →* kˣ) :
     ((GKModule.trivial Ad k).twist χ).CommutingAction G :=
   (trivial Ad G k).twist χ ω
+
+theorem ofCharacter_def (χ : PairCharacter Ad) (ω : G →* kˣ) :
+    ofCharacter χ ω = (trivial Ad G k).twist χ ω :=
+  (rfl)
 
 /-- The vectors on which `𝔤` and `K` act through the character `χ` of the pair and `G` acts through
 the character `ω`. -/
@@ -122,7 +134,7 @@ variable {A : CommutingAction M G} {B : CommutingAction N G} {χ ψ : PairCharac
 theorem ofCharacter_ρ_apply (g : G)
     (w : LieCharacterTwist χ.toLieCharacter (TrivialLieModule k 𝔤 k)) :
     (ofCharacter χ ω).ρ g w = (ω g : k) • w :=
-  ofTwist_injective (by rw [ofCharacter, ofTwist_twist_ρ]; simp)
+  ofTwist_injective (by rw [ofCharacter_def, ofTwist_twist_ρ]; simp)
 
 @[simp]
 theorem mem_jointEigenspace {v : V} : v ∈ A.jointEigenspace χ ω ↔
@@ -142,9 +154,7 @@ theorem map_mem_jointEigenspace {f : M.Hom N}
   refine ⟨fun x ↦ ?_, fun a ↦ ?_, fun g ↦ ?_⟩
   · rw [← Hom.map_lie, hv.1, map_smul]
   · rw [← Hom.map_ρ_apply, hv.2.1, map_smul]
-  · have h := hf.isIntertwining g v
-    simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom] at h
-    rw [← h, hv.2.2, map_smul]
+  · rw [← hf.isIntertwining_gkModuleHom, hv.2.2, map_smul]
 
 /-- A nonzero joint eigenvector determines the characters. -/
 theorem eq_and_eq_of_mem_jointEigenspace {v : V} (hv0 : v ≠ 0) (hv : v ∈ A.jointEigenspace χ ω)

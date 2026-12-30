@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 public import Mathlib.Topology.Algebra.Group.Units
-public import TauCeti.Topology.Algebra.Group.Connected
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import TauCeti.Analysis.Normed.Algebra.Exponential.IdentityComponent
 

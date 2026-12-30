@@ -101,12 +101,20 @@ theorem toSmoothCharacter_mk_one (χ : HeckeCharacter K) (u : (mixedEmbedding.mi
   rw [toSmoothCharacter_apply, ideleEquivMixedUnitsProd_symm_apply, map_one, mul_one]
 
 open scoped Classical in
+/-- The finite part of the smooth character is the character on the finite ideles. -/
+@[simp]
+theorem toSmoothCharacter_one_mk (χ : HeckeCharacter K) (t : (FiniteAdeleRing (𝓞 K) K)ˣ) :
+    (toSmoothCharacter χ).val (1, t) =
+      χ (QuotientGroup.mk (IdeleGroup.ofFiniteIdele (𝓞 K) K t)) := by
+  rw [← ideleEquivMixedUnitsProd_ofFiniteIdele, toSmoothCharacter_ideleEquivMixedUnitsProd]
+
+open scoped Classical in
 /-- The two notions of finite part of a Hecke character agree. -/
 @[simp]
 theorem finitePart_toSmoothCharacter (χ : HeckeCharacter K) :
     adelicSmoothFunctions.finitePart (toSmoothCharacter χ) = χ.finitePart := by
   ext t
-  simp [← ideleEquivMixedUnitsProd_ofFiniteIdele]
+  simp
 
 open scoped Classical in
 /-- A Hecke character is determined by the smooth character it defines. -/
