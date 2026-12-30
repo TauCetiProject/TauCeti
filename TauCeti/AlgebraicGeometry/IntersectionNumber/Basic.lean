@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.PicZero
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Space
 import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 import TauCeti.AlgebraicGeometry.Curves.Normalization
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.Rank
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
@@ -90,6 +91,8 @@ off-diagonal entries of the intersection matrix.
   `ι ≫ g`, so does every pullback along a morphism `g` contracting the curve;
 * `LineBundleClass.intersectionNumber_eq_zero_of_isEmpty`: every class has intersection number
   zero with an empty scheme;
+* `LineBundleClass.intersectionNumber_mk_toInvertibleSheaf_eq_zero_of_comap_eq_top`: an effective
+  Cartier divisor whose inverse image on `C` is empty has intersection number zero with `C`;
 * `LineBundleClass.intersectionNumber_mk_toInvertibleSheaf`: `(-D · C) = -dim_k Γ(D ∩ C)` for an
   effective Cartier divisor `D` meeting a proper curve `C` properly;
 * `LineBundleClass.intersectionNumber_mk_toInvertibleSheaf_eq_neg_natCard_of_etale`: over a
@@ -250,6 +253,15 @@ theorem intersectionNumber_mk_toInvertibleSheaf_eq_neg_natCard_of_etale [IsSepCl
   rw [intersectionNumber_def, hI.pullback_mk_toInvertibleSheaf hI', eulerDegree_mk,
     hI'.eulerDegree_toInvertibleSheaf k _ default,
     ← Scheme.Hom.natCard_source_eq_finrank_of_etale, hcard]
+
+/-- **Divisors missing the curve.** If the inverse image on `C` of an effective Cartier ideal `I`
+is the unit ideal, then `I` has intersection number zero with `C`. -/
+theorem intersectionNumber_mk_toInvertibleSheaf_eq_zero_of_comap_eq_top {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) (hι : I.comap ι = ⊤) :
+    intersectionNumber k ι (mk hI.toInvertibleSheaf) = 0 := by
+  have htop := Scheme.IdealSheafData.isEffectiveCartier_top C
+  rw [intersectionNumber_def, hI.pullback_mk_toInvertibleSheaf (hι ▸ htop),
+    mk_toInvertibleSheaf_congr _ htop hι, mk_toInvertibleSheaf_top, eulerDegree_one]
 
 section Effective
 

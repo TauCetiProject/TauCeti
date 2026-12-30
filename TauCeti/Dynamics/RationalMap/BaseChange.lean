@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+public import TauCeti.Dynamics.PeriodicPts.Preperiodic
 public import TauCeti.Dynamics.RationalMap.Action
 public import TauCeti.LinearAlgebra.Projectivization.BaseChange
 
@@ -15,7 +16,8 @@ public import TauCeti.LinearAlgebra.Projectivization.BaseChange
 Applying a field embedding to the coefficients of a homogeneous lift induces an injective
 monoid homomorphism on rational maps. The degree is preserved, and evaluation commutes with
 the coordinate map on projective points. Thus the original dynamics agree with the extended
-dynamics on points coming from the smaller field.
+dynamics on points coming from the smaller field. In particular such a point is preperiodic for the
+extended map exactly when it is preperiodic for the original one.
 
 Over an algebraic extension, each rational map descends to some finite intermediate extension.
 Over an algebraic extension of `ℚ` this gives a number field of definition, as used in the
@@ -125,6 +127,15 @@ theorem toEnd_map_mapProjective (σ : K →+* L) (f : RationalMap K) (P : ℙ K 
 theorem semiconj_mapProjective (σ : K →+* L) (f : RationalMap K) :
     Function.Semiconj σ.mapProjective (toEnd f) (toEnd (map σ f)) :=
   fun P ↦ (toEnd_map_mapProjective σ f P).symm
+
+/-- Extending the field of coefficients neither creates nor destroys preperiodicity: `σ P` is
+preperiodic for the base change of `f` along `σ` if and only if `P` is preperiodic for `f`. -/
+@[simp]
+theorem isPreperiodicPt_map_mapProjective_iff (σ : K →+* L) {f : RationalMap K}
+    {P : ℙ K (Fin 2 → K)} :
+    Function.IsPreperiodicPt (toEnd (map σ f)) (σ.mapProjective P) ↔
+      Function.IsPreperiodicPt (toEnd f) P :=
+  (semiconj_mapProjective σ f).isPreperiodicPt_iff σ.mapProjective_injective
 
 /-- A rational map over an algebraic extension is the base change of a rational map over some
 finite intermediate extension. -/

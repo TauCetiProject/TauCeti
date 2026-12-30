@@ -12,12 +12,13 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
-# Coproducts of internally graded modules
+# Coproducts and small colimits of internally graded modules
 
 The existing degreewise direct sum is a coproduct in `GradedModuleCat`. Its injections
 and universal map have internal degree zero, so the underlying direct-sum universal
 property lifts from modules to graded modules. The forgetful functor to modules preserves
-these coproducts.
+these coproducts. Together with coequalizers they give all small colimits of graded modules, and the
+forgetful functor to modules preserves these colimits too.
 
 The universal property follows `ModuleCat.coproductCoconeIsColimit` in
 `Mathlib.Algebra.Category.ModuleCat.Products`. The grading argument is
@@ -132,6 +133,17 @@ instance : PreservesColimit (Discrete.functor M) toModuleCat := by
 assumption on the index type. -/
 instance projective_directSumObj [∀ j, Projective (M j)] : Projective (directSumObj M) :=
   Projective.of_isColimit_cofan (coproductCofanIsColimit M)
+
+/-- The category of graded modules has all small colimits. -/
+instance : HasColimitsOfSize.{w, w} (GradedModuleCat.{max w v} 𝒜) :=
+  has_colimits_of_hasCoequalizers_and_coproducts
+
+/-- The underlying module of a small colimit of graded modules is the colimit of the underlying
+modules. -/
+instance : PreservesColimitsOfSize.{w, w} (toModuleCat.{max w v} (𝒜 := 𝒜)) :=
+  have (J : Type w) : PreservesColimitsOfShape (Discrete J) (toModuleCat.{max w v} (𝒜 := 𝒜)) :=
+    preservesColimitsOfShape_of_discrete _
+  preservesColimits_of_preservesCoequalizers_and_coproducts _
 
 /-- The degreewise direct sum of a family of internally graded modules is canonically isomorphic
 to their categorical biproduct whenever the biproduct exists. -/

@@ -308,8 +308,8 @@ theorem isClosed_inverseTopology_iff {s : Set X} :
   refine ⟨fun h ↦ ⟨hpc.1 (@IsClosed.isProConstructible X (inverseTopology X) _ s h),
     hsp.1 (@IsClosed.stableUnderSpecialization X (inverseTopology X) s h)⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
   exact (@IsProConstructible.isClosed_iff_stableUnderSpecialization X (inverseTopology X)
-    (compactSpace_inverseTopology X) (quasiSober_inverseTopology X) _
-    (quasiSeparatedSpace_inverseTopology X) s (hpc.2 h₁)).2 (hsp.2 h₂)
+    (quasiSober_inverseTopology X) _ (quasiSeparatedSpace_inverseTopology X) s
+    (hpc.2 h₁)).2 (hsp.2 h₂)
 
 /-- On a compact, quasi-sober, quasi-separated prespectral space (for instance a spectral space),
 the open subsets of the inverse topology are exactly the subsets stable under specialization whose

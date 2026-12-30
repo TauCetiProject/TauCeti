@@ -75,9 +75,7 @@ theorem doubleSuspensionEquiv_symm_apply
 theorem doubleSuspensionEquiv_map (φ : A →⋆ₙₐ[ℂ] B) (x : UnitizationKZero ℂ A) :
     doubleSuspensionEquiv B (map φ x) =
       map (CStarSuspension.map (CStarSuspension.map φ)) (doubleSuspensionEquiv A x) := by
-  have h := DFunLike.congr_fun (bott_comp_map φ) x
-  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply] at h
-  rw [doubleSuspensionEquiv_apply, h, UnitizationKOne.suspensionEquiv_map, ofMul_toMul,
+  rw [doubleSuspensionEquiv_apply, bott_map, UnitizationKOne.suspensionEquiv_map,
     doubleSuspensionEquiv_apply]
 
 end UnitizationKZero
@@ -111,10 +109,10 @@ theorem doubleSuspensionEquiv_map (φ : A →⋆ₙₐ[ℂ] B) (x : UnitizationK
     doubleSuspensionEquiv B (.ofMul (map φ x)) =
       .ofMul (map (CStarSuspension.map (CStarSuspension.map φ))
         (doubleSuspensionEquiv A (.ofMul x)).toMul) := by
-  have h := DFunLike.congr_fun (UnitizationKZero.bott_comp_map (CStarSuspension.map φ))
-    (suspensionEquiv A (.ofMul x))
-  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply] at h
-  rw [doubleSuspensionEquiv_apply, suspensionEquiv_map, h, doubleSuspensionEquiv_apply]
+  have h := suspensionEquiv_map φ (.ofMul x)
+  rw [MonoidHom.toAdditive_apply_apply, toMul_ofMul] at h
+  rw [doubleSuspensionEquiv_apply, h, UnitizationKZero.bott_map, MonoidHom.toAdditive_apply_apply,
+    doubleSuspensionEquiv_apply]
 
 end UnitizationKOne
 

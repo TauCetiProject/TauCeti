@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Quaternion
 public import TauCeti.Algebra.Quaternion.NormForm
+import TauCeti.Logic.Function.Basic
 
 /-!
 # Coefficientwise maps of quaternion algebras
@@ -85,6 +86,36 @@ theorem map_star (q : ℍ[R,a,b,c]) :
 theorem map_coe (r : R) : map a b c f ha hb hc (r : ℍ[R,a,b,c]) = (f r : ℍ[S,a',b',c']) := by
   ext <;> simp
 
+/-- Coefficient change is semilinear over the given ring homomorphism. -/
+@[simp]
+theorem map_smulₛₗ (r : R) (q : ℍ[R,a,b,c]) :
+    map a b c f ha hb hc (r • q) = f r • map a b c f ha hb hc q := by
+  rw [← QuaternionAlgebra.coe_mul_eq_smul, map_mul, map_coe, QuaternionAlgebra.coe_mul_eq_smul]
+
+/-- In tuple coordinates, coefficient change acts by applying `f` at each index. -/
+theorem map_eq_comp_piMap :
+    ⇑(map a b c f ha hb hc) =
+      (QuaternionAlgebra.equivTuple a' b' c').symm ∘ Pi.map (fun _ : Fin 4 ↦ ⇑f) ∘
+        QuaternionAlgebra.equivTuple a b c := (rfl)
+
+/-- Coefficient change reflects and preserves injectivity. -/
+@[simp]
+theorem map_injective_iff : Function.Injective (map a b c f ha hb hc) ↔ Function.Injective f := by
+  rw [map_eq_comp_piMap, Equiv.comp_injective, Equiv.injective_comp, Pi.map_injective,
+    forall_const]
+
+/-- Coefficient change reflects and preserves surjectivity. -/
+@[simp]
+theorem map_surjective_iff : Function.Surjective (map a b c f ha hb hc) ↔
+    Function.Surjective f := by
+  rw [map_eq_comp_piMap, Equiv.comp_surjective, Equiv.surjective_comp, Pi.map_surjective,
+    forall_const]
+
+/-- Coefficient change is bijective exactly when the coefficient map is. -/
+@[simp]
+theorem map_bijective_iff : Function.Bijective (map a b c f ha hb hc) ↔ Function.Bijective f := by
+  simp only [Function.Bijective, map_injective_iff, map_surjective_iff]
+
 /-- Coefficientwise maps carry the reduced norm to the image of the reduced norm. -/
 @[simp]
 theorem normForm_map (q : ℍ[R,a,b,c]) :
@@ -138,6 +169,23 @@ theorem map_star (f : R →+* S) (q : ℍ[R]) : map f (star q) = star (map f q) 
 @[simp]
 theorem map_coe (f : R →+* S) (r : R) : map f (r : ℍ[R]) = (f r : ℍ[S]) :=
   TauCeti.QuaternionAlgebra.map_coe _ _ _ f _ _ _ r
+
+@[simp]
+theorem map_smulₛₗ (f : R →+* S) (r : R) (q : ℍ[R]) :
+    map f (r • q) = f r • map f q :=
+  TauCeti.QuaternionAlgebra.map_smulₛₗ _ _ _ f _ _ _ r q
+
+@[simp]
+theorem map_injective_iff (f : R →+* S) : Function.Injective (map f) ↔ Function.Injective f :=
+  TauCeti.QuaternionAlgebra.map_injective_iff _ _ _ f _ _ _
+
+@[simp]
+theorem map_surjective_iff (f : R →+* S) : Function.Surjective (map f) ↔ Function.Surjective f :=
+  TauCeti.QuaternionAlgebra.map_surjective_iff _ _ _ f _ _ _
+
+@[simp]
+theorem map_bijective_iff (f : R →+* S) : Function.Bijective (map f) ↔ Function.Bijective f :=
+  TauCeti.QuaternionAlgebra.map_bijective_iff _ _ _ f _ _ _
 
 @[simp]
 theorem map_id : map (RingHom.id R) = RingHom.id ℍ[R] := (rfl)
