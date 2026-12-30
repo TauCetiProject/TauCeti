@@ -58,6 +58,8 @@ quasi-isomorphically to the singular cochain complex of `E` (`TopCat.Hom.simplex
 * `TopCat.Hom.simplexLiftsTotalπ`: the quasi-isomorphism from its total complex to the singular
   cochains of `E`. It vanishes outside the bidegrees `(n, 0)`, where it evaluates a cochain at the
   singular `0`-simplices `TopCat.Hom.constLift p σ` (`TopCat.Hom.ιTotal_simplexLiftsTotalπ_f_zero`).
+* `TopCat.Hom.simplexLiftsTotalHomologyEquiv`: the isomorphism it induces from the cohomology of
+  the total complex to that of `E`.
 
 ## References
 
@@ -329,6 +331,21 @@ instance quasiIso_simplexLiftsTotalπ : QuasiIso (p.simplexLiftsTotalπ R k M) :
       (p.simplexLiftsTotalι R k M ≫
         total.map (p.simplexLiftsDoubleComplexIsoOp R k M).hom (down ℕ)).op)
   exact quasiIso_comp _ _
+
+/-- The isomorphism from the cohomology of the total complex of the bicomplex of cochains to the
+cohomology of `E` induced by `TopCat.Hom.simplexLiftsTotalπ`. -/
+def simplexLiftsTotalHomologyEquiv (n : ℕ) :
+    ((p.simplexLiftsBicomplex R k M).total (up ℕ)).homology n ≃ₗ[k]
+      E.singularCohomology R k M n :=
+  (isoOfQuasiIsoAt (p.simplexLiftsTotalπ R k M) n).toLinearEquiv
+
+/-- The isomorphism with the cohomology of `E` is the map induced by
+`TopCat.Hom.simplexLiftsTotalπ`. -/
+lemma simplexLiftsTotalHomologyEquiv_apply (n : ℕ)
+    (x : ((p.simplexLiftsBicomplex R k M).total (up ℕ)).homology n) :
+    p.simplexLiftsTotalHomologyEquiv R k M n x =
+      HomologicalComplex.homologyMap (p.simplexLiftsTotalπ R k M) n x :=
+  (rfl)
 
 /-- The map `C⁰(simplexLifts p n; M) ⟶ Cⁿ(E; M)` which evaluates a cochain at the singular
 `0`-simplices `TopCat.Hom.constLift p σ`, for the singular `n`-simplices `σ` of `E`. -/

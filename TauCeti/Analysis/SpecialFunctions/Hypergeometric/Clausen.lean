@@ -11,6 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.EvalAt
+import TauCeti.Data.Nat.Cast.Field
 
 /-!
 # Clausen's formula
@@ -120,12 +121,6 @@ theorem sq_hypergeometricEquation_of_gaussEquation {a b c : K} (habc : a + b + 1
   simp only [map_mul, map_sub, map_add, map_pow, map_ofNat, map_one, hc] at hu hu' ⊢
   linear_combination (2 * u) * hu' + (6 * v + 4 * (C a + C b + C (1 / 2) - 1) * u) * hu +
     (X * ((C a + C b) * u * v + u * w + C a * C b * u ^ 2)) * hhalf
-
-/-- If `2a + 2b` is not a nonpositive integer, neither is `a + b + 1/2`: an equation
-`k = -(a + b + 1/2)` would give `2k + 1 = -(2a + 2b)`. -/
-private theorem natCast_ne_neg_add_add_half [CharZero K] {a b : K}
-    (hab : ∀ k : ℕ, (k : K) ≠ -(2 * a + 2 * b)) (k : ℕ) : (k : K) ≠ -(a + b + 1 / 2) := fun h ↦
-  hab (2 * k + 1) (by push_cast; linear_combination 2 * h)
 
 /-- **Clausen's formula**, as an identity of formal power series: if `2a + 2b` is not a nonpositive
 integer, the square of the Gauss series `∑ (a)ₙ (b)ₙ / ((a + b + 1/2)ₙ n!) Xⁿ` is the series

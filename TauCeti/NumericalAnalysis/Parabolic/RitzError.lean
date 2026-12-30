@@ -41,7 +41,8 @@ approximated at order `2`. No bound on `Ω` is needed, because only seminorms ap
   `‖∇(R w - w)‖ ≤ ‖∇(w - χ)‖` for every `χ ∈ S`.
 * `TauCeti.exists_ritz_error_le`: the Ritz projection error estimate.
 * `TauCeti.exists_continuousLinearMap_isRitzProjection_eNorm_sub_le`: Ritz projections onto
-  finite-dimensional `S h` exist as a continuous linear map, with `L²` error of order `h^r`.
+  finite-dimensional `S h` exist as a continuous linear map, with `L²` error of order `h^s` on
+  `H^s(Ω)`, `1 ≤ s ≤ r`.
 
 ## References
 
@@ -157,13 +158,14 @@ theorem IsRitzProjection.norm_gradient_sub_le {S : Submodule ℝ (W1p0 volume Ω
   simpa only [div_one, one_mul, Submodule.coe_sub] using h
 
 /-- **Ritz projection error.** Under `H²` regularity of the Dirichlet problem and approximation
-order `r ≥ 2`, there is `C'` such that for `0 < h < 1` and `1 ≤ s ≤ r` the Ritz projection `R w`
-onto `S h` of every `w ∈ H¹₀(Ω)` whose value is that of some `ws ∈ H^s(Ω)` satisfies
-`‖R w - w‖ + h ‖∇(R w - w)‖ ≤ C' h^s |ws|_{H^s}`. Thomée, Theorem 1.1 and Lemma 1.1. -/
-theorem exists_ritz_error_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
-    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg)
-    {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω r C S) :
-    ∃ C' : ℝ, 0 ≤ C' ∧ ∀ h ∈ Ioo (0 : ℝ) 1, ∀ s, 1 ≤ s → s ≤ r →
+order `r ≥ 2` with constant `C`, there is `C'` such that for `0 < h < 1` and `1 ≤ s ≤ r` the Ritz
+projection `R w` onto `S h` of every `w ∈ H¹₀(Ω)` whose value is that of some `ws ∈ H^s(Ω)`
+satisfies `‖R w - w‖ + h ‖∇(R w - w)‖ ≤ C' h^s |ws|_{H^s}`. One constant `C'` serves all families
+`S` of approximation order `r` with constant `C`. Thomée, Theorem 1.1 and Lemma 1.1. -/
+theorem exists_ritz_error_le {r : ℕ} (hr : 2 ≤ r) (C : ℝ) {Creg : ℝ}
+    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg) :
+    ∃ C' : ℝ, 0 ≤ C' ∧ ∀ S : ℝ → Submodule ℝ (W1p0 volume Ω 2), HasApproximationOrder Ω r C S →
+      ∀ h ∈ Ioo (0 : ℝ) 1, ∀ s, 1 ≤ s → s ≤ r →
       ∀ (w : W1p0 volume Ω 2) (ws : Wkp volume Ω 2 s),
         Wkp.value s ws = W1p.value (w : W1p volume Ω 2) → ∀ Rw : W1p0 volume Ω 2,
         IsRitzProjection (dirichletFormH1L0 Ω) (S h) w Rw →
@@ -172,7 +174,7 @@ theorem exists_ritz_error_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
           C' * h ^ s * Wkp.seminorm s s le_rfl ws := by
   set Cp := max C 0
   set K := max Creg 0
-  refine ⟨(Cp * K + 1) * Cp, by positivity, fun h hh s hs1 hsr w ws hws Rw hR => ?_⟩
+  refine ⟨(Cp * K + 1) * Cp, by positivity, fun S hS h hh s hs1 hsr w ws hws Rw hR => ?_⟩
   have hh0 : 0 < h := hh.1
   have happrox := (hS.mono_const (le_max_left C 0)).exists_mul_norm_gradient_sub_le hh
   set e : W1p volume Ω 2 := (Rw : W1p volume Ω 2) - (w : W1p volume Ω 2) with he_def
@@ -198,29 +200,31 @@ theorem exists_ritz_error_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
     _ ≤ (Cp * K + 1) * (Cp * h ^ s * Wkp.seminorm s s le_rfl ws) := by gcongr
     _ = (Cp * K + 1) * Cp * h ^ s * Wkp.seminorm s s le_rfl ws := by ring
 
-/-- **Ritz projections of order `h^r`.** Under `H²` regularity of the Dirichlet problem and
-approximation order `r ≥ 2` there is `C'` such that, for `0 < h < 1` and `S h` finite-dimensional,
-the Ritz projections onto `S h` form a continuous linear map `R` on `H¹₀(Ω)`, and
-`‖R w - w‖ ≤ C' h^r |ws|_{H^r}` whenever the value of `w` is that of `ws ∈ H^r(Ω)`. -/
-theorem exists_continuousLinearMap_isRitzProjection_eNorm_sub_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
-    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg)
-    {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω r C S) :
-    ∃ C' : ℝ, 0 ≤ C' ∧ ∀ h ∈ Ioo (0 : ℝ) 1, FiniteDimensional ℝ (S h) →
+/-- **Ritz projections of order `h^s`.** Under `H²` regularity of the Dirichlet problem and
+approximation order `r ≥ 2` with constant `C` there is `C'`, the same for all such families `S`,
+such that, for `0 < h < 1` and `S h` finite-dimensional, the Ritz projections onto `S h` form a
+continuous linear map `R` on `H¹₀(Ω)`, and `‖R w - w‖ ≤ C' h^s |ws|_{H^s}` whenever `1 ≤ s ≤ r`
+and the value of `w` is that of `ws ∈ H^s(Ω)`. -/
+theorem exists_continuousLinearMap_isRitzProjection_eNorm_sub_le {r : ℕ} (hr : 2 ≤ r) (C : ℝ)
+    {Creg : ℝ}
+    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg) :
+    ∃ C' : ℝ, 0 ≤ C' ∧ ∀ S : ℝ → Submodule ℝ (W1p0 volume Ω 2), HasApproximationOrder Ω r C S →
+      ∀ h ∈ Ioo (0 : ℝ) 1, FiniteDimensional ℝ (S h) →
       ∃ R : W1p0 volume Ω 2 →L[ℝ] W1p0 volume Ω 2,
         (∀ w, IsRitzProjection (dirichletFormH1L0 Ω) (S h) w (R w)) ∧
-        ∀ (w : W1p0 volume Ω 2) (ws : Wkp volume Ω 2 r),
-          Wkp.value r ws = W1p.value (w : W1p volume Ω 2) →
+        ∀ s, 1 ≤ s → s ≤ r → ∀ (w : W1p0 volume Ω 2) (ws : Wkp volume Ω 2 s),
+          Wkp.value s ws = W1p.value (w : W1p volume Ω 2) →
           ‖W1p0.valueL (R w - w)‖ₑ ≤
-            ENNReal.ofReal (C' * h ^ r) * ENNReal.ofReal (Wkp.seminorm r r le_rfl ws) := by
-  obtain ⟨C', hC', hC⟩ := exists_ritz_error_le hr hreg hS
-  refine ⟨C', hC', fun h hh _ ↦ ?_⟩
+            ENNReal.ofReal (C' * h ^ s) * ENNReal.ofReal (Wkp.seminorm s s le_rfl ws) := by
+  obtain ⟨C', hC', hC⟩ := exists_ritz_error_le hr C hreg
+  refine ⟨C', hC', fun S hS h hh _ ↦ ?_⟩
   obtain ⟨R, hR⟩ := exists_continuousLinearMap_isRitzProjection (dirichletFormH1L0 Ω) (S h)
     fun v hv h0 ↦ (dirichletFormH1L0_self_eq_zero_iff_of_hasAdjointH2Regularity hreg v).1 (h0 v hv)
-  refine ⟨R, hR, fun w ws hws ↦ ?_⟩
-  rw [← ENNReal.ofReal_mul (mul_nonneg hC' (pow_nonneg hh.1.le r)), ← ofReal_norm,
+  refine ⟨R, hR, fun s hs1 hsr w ws hws ↦ ?_⟩
+  rw [← ENNReal.ofReal_mul (mul_nonneg hC' (pow_nonneg hh.1.le s)), ← ofReal_norm,
     W1p0.valueL_apply, Submodule.coe_sub]
   exact ENNReal.ofReal_le_ofReal ((le_add_of_nonneg_right
     (mul_nonneg hh.1.le (norm_nonneg _))).trans
-      (hC h hh r (one_le_two.trans hr) le_rfl w ws hws (R w) (hR w)))
+      (hC S hS h hh s hs1 hsr w ws hws (R w) (hR w)))
 
 end TauCeti

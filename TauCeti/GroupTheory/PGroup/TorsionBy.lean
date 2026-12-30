@@ -22,6 +22,8 @@ cyclic; this is the additive form of `IsPGroup.isCyclic_of_card_ker_powMonoidHom
 * `IsAddPGroup.eq_bot_of_disjoint_torsionBy`: a subgroup meeting `G[p]` trivially is zero.
 * `IsAddPGroup.isAddCyclic_of_natCard_torsionBy_le`: a finite `p`-group with at most `p`
   elements killed by `p` is cyclic.
+* `IsAddPGroup.iSup_torsionBy_pow_eq_top`: the subgroups killed by powers of `p` exhaust
+  an abelian `p`-group.
 -/
 
 public section
@@ -56,5 +58,14 @@ theorem isAddCyclic_of_natCard_torsionBy_le [Fact p.Prime] [Finite G] (hG : IsAd
   refine (Nat.card_congr (Multiplicative.toAdd.subtypeEquiv fun x ↦ ?_)).trans_le h
   rw [MonoidHom.mem_ker, powMonoidHom_apply, torsionBy.nsmul_iff, ← toAdd_pow, ← toAdd_one,
     Multiplicative.toAdd.apply_eq_iff_eq]
+
+/-- The subgroups killed by powers of `p` exhaust an abelian `p`-group. -/
+theorem iSup_torsionBy_pow_eq_top (hG : IsAddPGroup p G) :
+    ⨆ n : ℕ, AddSubgroup.torsionBy G ((p : ℤ) ^ n) = ⊤ := by
+  apply top_unique
+  intro x _
+  obtain ⟨n, hn⟩ := hG x
+  apply AddSubgroup.mem_iSup_of_mem n
+  rwa [← Int.natCast_pow, AddSubgroup.torsionBy.nsmul_iff]
 
 end IsAddPGroup

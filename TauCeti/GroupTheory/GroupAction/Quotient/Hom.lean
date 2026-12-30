@@ -44,6 +44,8 @@ computes the effect of a change of base point between two coset spaces.
 * `Subgroup.quotientHomEquivFixedPoints_comp_quotientLift`: if `K` fixes the coset of `g` in
   `G ⧸ H`, then precomposing with the map `x K ↦ x g H` and evaluating at `K` is the same as
   evaluating at `H` and applying `g`.
+* `Subgroup.quotientMapOfLE_smul`: for `H ≤ K`, the projection `G ⧸ H → G ⧸ K` is equivariant for
+  every action on `G` that descends to both quotients.
 
 ## References
 
@@ -188,5 +190,14 @@ theorem quotientHomEquivFixedPoints_comp_quotientLift (g : G)
     one_smul]
   rw [← f.map_smul]
   exact congrArg f (congrFun QuotientGroup.smul_mk_one_eq_mk g).symm
+
+/-- For `L ≤ L'`, the projection `G ⧸ L → G ⧸ L'` is equivariant for every action on `G` that
+descends to both quotients. -/
+@[simp]
+theorem quotientMapOfLE_smul {M : Type*} [Monoid M] [MulAction M G] {L L' : Subgroup G}
+    [MulAction.QuotientAction M L] [MulAction.QuotientAction M L'] (h : L ≤ L') (m : M)
+    (q : G ⧸ L) : quotientMapOfLE h (m • q) = m • quotientMapOfLE h q := by
+  induction q using QuotientGroup.induction_on
+  simp only [MulAction.Quotient.smul_mk, quotientMapOfLE_apply_mk]
 
 end Subgroup

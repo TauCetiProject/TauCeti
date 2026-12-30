@@ -23,6 +23,11 @@ In the namespace `AlgebraicGeometry.Scheme.Hom`:
 * `rightUnitor_inv_whiskerLeft_unitToPushforwardObjUnit_tensorPushforwardHom`: the projection
   morphism for `N = 𝒪_Y`, preceded by `𝒪_X ⟶ f_* 𝒪_Y`, is the adjunction unit `M ⟶ f_* f^* M`, up to
   unitors.
+* `tensorPushforwardNatTrans`: the projection morphism as a natural transformation in `M`.
+* `epi_pullbackPushforwardAdjunction_unit_app_of_epi_tensorPushforwardHom` and
+  `isIso_pullbackPushforwardAdjunction_unit_app_of_isIso_tensorPushforwardHom`: the unit
+  `M ⟶ f_* f^* M` is an epimorphism, or an isomorphism, if `𝒪_X ⟶ f_* 𝒪_Y` and the projection
+  morphism are.
 * `tensorToPushforward`: the map `M ⊗ A ⟶ f_* (E ⊗ N)` of `c : f^* M ⟶ E` and `u : A ⟶ f_* N`.
 * `tensorShortComplexToPushforward`: the morphism of short complexes `M ⊗ S ⟶ f_* (E ⊗ T)` of
   `c : f^* M ⟶ E` and `φ : S ⟶ f_* T`.
@@ -68,6 +73,50 @@ lemma rightUnitor_inv_whiskerLeft_unitToPushforwardObjUnit_tensorPushforwardHom 
     ← rightUnitor_inv_naturality_assoc]
   dsimp only [Functor.comp_obj, Functor.id_obj]
   rw [right_unitality_inv]
+
+/-- The projection morphism `M ⊗ f_* N ⟶ f_* (f^* M ⊗ N)`, as a natural transformation of functors
+of `M`. -/
+def tensorPushforwardNatTrans (N : Y.Modules) :
+    tensorRight ((Modules.pushforward f).obj N) ⟶
+      (Modules.pullback f ⋙ tensorRight N) ⋙ Modules.pushforward f where
+  app M := f.tensorPushforwardHom M N
+  naturality _ _ a := f.tensorPushforwardHom_naturality_left a N
+
+@[simp]
+lemma tensorPushforwardNatTrans_app (N : Y.Modules) (M : X.Modules) :
+    (f.tensorPushforwardNatTrans N).app M = f.tensorPushforwardHom M N := (rfl)
+
+/-- The adjunction unit `M ⟶ f_* f^* M` has a property `P` of morphisms, stable under composition
+and isomorphisms, if `M ⊗ 𝒪_X ⟶ M ⊗ f_* 𝒪_Y` and the projection morphism
+`M ⊗ f_* 𝒪_Y ⟶ f_* (f^* M ⊗ 𝒪_Y)` have it. -/
+private theorem prop_pullbackPushforwardAdjunction_unit_app (P : MorphismProperty X.Modules)
+    [P.IsStableUnderComposition] [P.RespectsIso] (M : X.Modules)
+    (h : P (whiskerLeft M (Y₁ := 𝟙_ X.Modules) (Y₂ := (Modules.pushforward f).obj (𝟙_ Y.Modules))
+      (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom)))
+    (h' : P (f.tensorPushforwardHom M (𝟙_ Y.Modules))) :
+    P ((Modules.pullbackPushforwardAdjunction f).unit.app M) := by
+  have h₂ := (P.cancel_left_of_respectsIso (ρ_ M).inv _).2 (P.comp_mem _ _ h h')
+  rw [rightUnitor_inv_whiskerLeft_unitToPushforwardObjUnit_tensorPushforwardHom] at h₂
+  exact (P.cancel_right_of_respectsIso _ _).1 h₂
+
+/-- If `𝒪_X ⟶ f_* 𝒪_Y` and the projection morphism `M ⊗ f_* 𝒪_Y ⟶ f_* (f^* M ⊗ 𝒪_Y)` are
+epimorphisms, then so is the adjunction unit `M ⟶ f_* f^* M`. -/
+theorem epi_pullbackPushforwardAdjunction_unit_app_of_epi_tensorPushforwardHom (M : X.Modules)
+    (h : @Epi X.Modules _ (𝟙_ X.Modules) ((Modules.pushforward f).obj (𝟙_ Y.Modules))
+      (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom))
+    [Epi (f.tensorPushforwardHom M (𝟙_ Y.Modules))] :
+    Epi ((Modules.pullbackPushforwardAdjunction f).unit.app M) :=
+  f.prop_pullbackPushforwardAdjunction_unit_app (.epimorphisms _) M ((tensorLeft M).map_epi _) ‹_›
+
+/-- If `𝒪_X ⟶ f_* 𝒪_Y` and the projection morphism `M ⊗ f_* 𝒪_Y ⟶ f_* (f^* M ⊗ 𝒪_Y)` are
+isomorphisms, then so is the adjunction unit `M ⟶ f_* f^* M`. -/
+theorem isIso_pullbackPushforwardAdjunction_unit_app_of_isIso_tensorPushforwardHom (M : X.Modules)
+    (h : @IsIso X.Modules _ (𝟙_ X.Modules) ((Modules.pushforward f).obj (𝟙_ Y.Modules))
+      (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom))
+    [IsIso (f.tensorPushforwardHom M (𝟙_ Y.Modules))] :
+    IsIso ((Modules.pullbackPushforwardAdjunction f).unit.app M) :=
+  f.prop_pullbackPushforwardAdjunction_unit_app (.isomorphisms _) M ((tensorLeft M).map_isIso _)
+    ‹_›
 
 variable {M : X.Modules} {E : Y.Modules} (c : (Modules.pullback f).obj M ⟶ E)
 
