@@ -15,7 +15,9 @@ import TauCeti.Algebra.Group.Action.MulDistribMulAction
 
 This file relates the two natural descriptions of the fraction field of a discrete valuation
 ring. Besides being the localization at all non-zero elements, it is the localization away from
-any uniformizer. This is what makes the induced map of spectra a principal open immersion.
+any uniformizer. This is what makes the induced map of spectra a principal open immersion. Its
+nonzero elements are the products of a unit of the ring and an integral power of a given uniformizer
+(`Irreducible.exists_eq_algebraMap_mul_zpow`).
 
 If `R'` is an algebra over a discrete valuation ring `R` that is not a field, but becomes one after
 inverting the image of a submonoid of `R`, then a uniformizer of `R` is not a unit of `R'`
@@ -49,6 +51,23 @@ lemma Irreducible.isLocalizationAway_fractionRing {R K : Type*} [CommRing R] [Is
     [IsDiscreteValuationRing R] [CommSemiring K] [Algebra R K] [IsFractionRing R K]
     {ϖ : R} (hϖ : Irreducible ϖ) : IsLocalization.Away ϖ K :=
   hϖ.isLocalizationAway_iff_isFractionRing.mpr inferInstance
+
+/-- Every nonzero element of the fraction field of a discrete valuation ring `R` is a unit of `R`
+times an integral power of a given uniformizer `ϖ`. -/
+theorem Irreducible.exists_eq_algebraMap_mul_zpow {R K : Type*} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K] {ϖ : R}
+    (hϖ : Irreducible ϖ) {x : K} (hx : x ≠ 0) :
+    ∃ (u : Rˣ) (m : ℤ), x = algebraMap R K u * algebraMap R K ϖ ^ m := by
+  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective R x
+  have ha : a ≠ 0 := by rintro rfl; simp at hx
+  obtain ⟨i, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible ha hϖ
+  obtain ⟨j, w, rfl⟩ :=
+    IsDiscreteValuationRing.eq_unit_mul_pow_irreducible (nonZeroDivisors.ne_zero hb) hϖ
+  have hϖ' : algebraMap R K ϖ ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hϖ.ne_zero
+  refine ⟨u * w⁻¹, i - j, ?_⟩
+  rw [zpow_sub₀ hϖ', Units.val_mul, map_mul, map_mul, map_mul, map_pow, map_pow, zpow_natCast,
+    zpow_natCast, map_units_inv, mul_div_mul_comm, div_eq_mul_inv (algebraMap R K u)]
 
 /-- Let `R'` be an algebra over a discrete valuation ring `R`. If `R'` is not a field, but its
 localization at the image of a submonoid of `R` is one, then a uniformizer of `R` is not a unit of

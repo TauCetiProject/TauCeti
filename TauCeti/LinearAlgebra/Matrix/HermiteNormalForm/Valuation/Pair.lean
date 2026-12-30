@@ -53,6 +53,8 @@ decomposition of `GL_ι(A)` into block triangular matrices times `GL_ι(R)`.
 * `Subring.IsValuationPair.exists_blockTriangular_mul`,
   `Subring.IsValuationPair.exists_mul_blockTriangular`: some `W : GL ι R` makes `W * M`, and
   some `k : GL ι R` makes `M * k`, block triangular for a given weight.
+* `ValuationRing.exists_mul_map_blockTriangular`: the same for a valuation ring `R` and matrices `M`
+  over its fraction field.
 * `Subring.IsValuationPair.exists_mul_apply_mem_and_mul_mul_eq_one`: a matrix `P` with a left
   inverse over `A` has `P * U` primitive (entries in `R` and a left inverse over `R`) for some
   `U : GL κ A`.
@@ -289,3 +291,36 @@ theorem IsValuationPair.exists_mul_apply_mem_and_mul_mul_eq_one (hR : R.IsValuat
     exact mul_eq_one_comm.1 hSU
 
 end Subring
+
+namespace ValuationRing
+
+variable {R K ι : Type*} [CommRing R] [IsDomain R] [ValuationRing R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [Fintype ι] [DecidableEq ι]
+
+variable (R) in
+/-- **Iwasawa decomposition over the fraction field of a valuation ring.** For a valuation ring `R`
+with fraction field `K`, every square matrix `M` over `K` and every `b : ι → α` into a preorder,
+some `k : GL ι R` makes `M * k` block triangular for `b`. -/
+theorem exists_mul_map_blockTriangular {α : Type*} [Preorder α] (b : ι → α) (M : Matrix ι ι K) :
+    ∃ k : GL ι R, (M * (GeneralLinearGroup.map (algebraMap R K) k).val).BlockTriangular b := by
+  have hR : (algebraMap R K).range.IsValuationPair := by
+    refine Subring.isValuationPair_of_mem_or_mem fun x y ↦ ?_
+    rcases eq_or_ne x 0 with rfl | hx
+    · exact .inl (zero_mem _)
+    rcases eq_or_ne y 0 with rfl | hy
+    · exact .inr (zero_mem _)
+    refine (isInteger_or_isInteger R (x / y)).imp (fun ⟨r, hr⟩ ↦ ?_) fun ⟨r, hr⟩ ↦ ?_
+    · exact mem_span_singleton.2 ⟨⟨_, r, rfl⟩, by simp [Subring.smul_def, hr, hy]⟩
+    · exact mem_span_singleton.2 ⟨⟨_, r, rfl⟩, by simp [Subring.smul_def, hr, hx]⟩
+  obtain ⟨k, hk⟩ := hR.exists_mul_blockTriangular b M
+  -- transport `k` along the isomorphism of `R` with its image in `K`
+  let e : R ≃+* (algebraMap R K).range :=
+    RingEquiv.ofBijective (algebraMap R K).rangeRestrict
+      ⟨fun _ _ h ↦ IsFractionRing.injective R K (congrArg Subtype.val h),
+        (algebraMap R K).rangeRestrict_surjective⟩
+  refine ⟨GeneralLinearGroup.map (e.symm : (algebraMap R K).range →+* R) k, ?_⟩
+  convert hk using 3
+  ext i j
+  exact congrArg Subtype.val (e.apply_symm_apply (k i j))
+
+end ValuationRing

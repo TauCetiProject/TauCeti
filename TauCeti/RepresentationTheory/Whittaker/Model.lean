@@ -57,7 +57,8 @@ character `ψ`.
 ## Main results
 
 * `Representation.whittakerMap_apply_mul_left`, `Representation.whittakerMap_apply_mul_right`: the
-  two transformation laws of Whittaker functions.
+  two transformation laws of Whittaker functions;
+  `Representation.whittakerMap_apply_diagonal_mul_mul`: the first one behind a diagonal matrix.
 * `Representation.whittakerMap_injective`: for `ρ` irreducible and `ℓ ≠ 0`, the vector `v` is
   determined by `W_v`.
 * `Representation.whittakerModel_eq_of_rank_le_one`: if the Whittaker functionals form a space of
@@ -277,6 +278,19 @@ theorem whittakerMap_apply_eq_zero [NoZeroDivisors k] (ℓ : ρ.whittakerFunctio
     (whittakerMap ℓ v).val g = 0 := by
   rw [whittakerMap_apply_apply]
   exact whittakerFunctionals_apply_eq_zero ℓ hu hψ (by simp [hv])
+
+/-- **Moving a unitriangular matrix past the torus.** For `t` diagonal and `u` unitriangular,
+`W_v(t u g) = ψ (∑ᵢ tᵢ uᵢ,ᵢ₊₁ tᵢ₊₁⁻¹) W_v(t g)`. -/
+theorem whittakerMap_apply_diagonal_mul_mul (ℓ : ρ.whittakerFunctionals ψ) (v : V)
+    (t : Fin (n + 1) → Rˣ) {u : GL (Fin (n + 1)) R}
+    (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) R) (g : GL (Fin (n + 1)) R) :
+    (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t * u * g) =
+      ψ (∑ i : Fin n, t i.castSucc * u i.castSucc i.succ * ((t i.succ)⁻¹ : Rˣ)) *
+        (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t * g) := by
+  have h := whittakerMap_apply_mul_left ℓ v (diagGLConj t ⟨u, hu⟩).property
+    (GeneralLinearGroup.diagonal t * g)
+  simp only [coe_diagGLConj_apply_apply] at h
+  rwa [coe_diagGLConj_apply, ← mul_assoc, inv_mul_cancel_right] at h
 
 /-- The Whittaker realization vanishes exactly when the functional does. -/
 @[simp]
