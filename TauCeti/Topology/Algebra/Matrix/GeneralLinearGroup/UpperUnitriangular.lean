@@ -15,10 +15,12 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 Over a ring whose points are closed, upper-unitriangular matrices are a closed subset of the
 general linear group. Their diagonal entries equal one and their entries below the diagonal
 vanish. Continuity of ring operations is not required.
+In particular they form a locally compact group if the general linear group is locally compact.
 
 ## Main results
 
 * `TauCeti.isClosed_upperUnitriangularGroup`: the closedness instance.
+* `OrderIso.continuous_reindexUpperUnitriangularGroup`: order-preserving reindexing is continuous.
 
 ## References
 
@@ -50,4 +52,17 @@ instance isClosed_upperUnitriangularGroup :
     exact isClosed_iInter fun i ↦
       isClosed_singleton.preimage (continuous_id.matrix_elem i i)
 
+/-- The upper-unitriangular matrices are locally compact if the general linear group is. -/
+instance [LocallyCompactSpace (GL ι R)] : LocallyCompactSpace (upperUnitriangularGroup ι R) :=
+  (isClosed_upperUnitriangularGroup ι R).isClosedEmbedding_subtypeVal.locallyCompactSpace
+
 end TauCeti
+
+/-- Order-preserving reindexing of upper-unitriangular matrices is continuous. -/
+theorem OrderIso.continuous_reindexUpperUnitriangularGroup {m m' R : Type*} [Fintype m]
+    [Fintype m'] [LinearOrder m] [LinearOrder m'] [Ring R] [TopologicalSpace R] (e : m ≃o m') :
+    Continuous (e.reindexUpperUnitriangularGroup R) := by
+  have h : Continuous (Units.map (reindexRingEquiv R e.toEquiv : Matrix m m R →* Matrix m' m' R)) :=
+    Continuous.units_map _ (continuous_id.matrix_reindex _ _)
+  exact continuous_induced_rng.2 <| (h.comp continuous_subtypeVal).congr fun g ↦
+    Units.ext (by simp)

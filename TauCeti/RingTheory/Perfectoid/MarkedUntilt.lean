@@ -349,6 +349,14 @@ private theorem primitiveIdeal_eq_comap (X : MarkedUntilt p P) :
   exact congrArg (fun f ↦ (RingHom.ker (X.pair.tiltTheta p)).comap (WittVector.map f))
     (HuberPairCat.plusEquiv_toRingHom X.marking.symm).symm
 
+/-- A marked untilt has characteristic `p` exactly when its primitive ideal is `(p)`,
+independently of the marking. -/
+@[simp]
+theorem primitiveIdeal_eq_span_p_iff_charP (X : MarkedUntilt p P) :
+    X.primitiveIdeal = Ideal.span {(p : WittVector p P.plus)} ↔ CharP X p := by
+  rw [primitiveIdeal_eq_comap, RingHom.comap_ker, RingHom.ker_comp_ringEquiv_eq_iff]
+  simp [Ideal.map_span]
+
 /-- A morphism `g` of tilts which respects the markings carries `ker θ` onto `ker θ` exactly when
 the two primitive ideals agree. -/
 private theorem map_ker_tiltTheta_eq_iff
