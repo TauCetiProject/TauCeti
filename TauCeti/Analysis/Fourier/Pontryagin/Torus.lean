@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.PontryaginDual
 import Mathlib.Algebra.BigOperators.Pi
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Module.Submodule.Union
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Integer characters of finite-dimensional tori
@@ -218,12 +219,8 @@ these are the continuous homomorphisms `𝕋ⁿ → 𝕋^m`. -/
 theorem existsUnique_apply_apply_eq_prod_zpow (φ : (κ → Circle) →ₜ* (ι → Circle)) :
     ∃! A : Matrix ι κ ℤ, ∀ z i, φ z i = ∏ j, z j ^ A i j := by
   -- The `i`-th coordinate of `φ`, as a character of the torus `κ → Circle`.
-  let χ (i : ι) : PontryaginDual (κ → Circle) :=
-    { toFun z := φ z i
-      map_one' := by simp
-      map_mul' z w := by simp
-      continuous_toFun := (continuous_apply i).comp φ.continuous }
-  have hχ (i : ι) (z : κ → Circle) : χ i z = φ z i := (rfl)
+  let χ (i : ι) : PontryaginDual (κ → Circle) := (proj i).comp φ
+  have hχ (i : ι) (z : κ → Circle) : χ i z = φ z i := proj_apply i (φ z)
   -- Its weight vector is the `i`-th row of the matrix.
   have hrow (m : κ → ℤ) (i : ι) :
       TauCeti.circleProductCharacter m = χ i ↔ ∀ z, φ z i = ∏ j, z j ^ m j := by

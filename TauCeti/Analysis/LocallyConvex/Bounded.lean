@@ -36,13 +36,12 @@ map from a finitely generated `R`-module into a seminormed `K`-vector space has 
 range over `K` whenever `‖algebraMap R K r‖ ≤ 1` for all `r : R`
 (`LinearMap.isVonNBounded_range_of_finite`).
 
-Over `ℝ`, a von Neumann bounded set contains no ray `{n • v | n : ℕ}` with `v ≠ 0`, since
-`(1 / n) • (n • v) = v` would have to tend to `0`
-(`Bornology.IsVonNBounded.eq_zero_of_forall_nsmul_mem`). Hence a real topological vector space
-with closed points has no nontrivial von Neumann bounded subgroup
-(`AddSubgroup.eq_bot_of_isVonNBounded`), in particular no nontrivial compact subgroup, and every
-continuous homomorphism from a compact monoid to it is trivial
-(`AddMonoidHom.eq_zero_of_continuous_of_compactSpace`,
+In a real topological vector space with closed points, a von Neumann bounded set contains no ray
+`{n • v | n : ℕ}` with `v ≠ 0`, since `(1 / n) • (n • v) = v` would have to tend to `0`
+(`Bornology.IsVonNBounded.eq_zero_of_forall_nsmul_mem`). Hence such a space has no nontrivial
+von Neumann bounded subgroup (`AddSubgroup.eq_bot_of_isVonNBounded`), in particular no
+nontrivial compact subgroup, and every continuous homomorphism from a compact monoid to it is
+trivial (`AddMonoidHom.eq_zero_of_continuous_of_compactSpace`,
 `MonoidHom.eq_one_of_continuous_of_compactSpace`). For `E = ℝⁿ` this is the fact that a compact
 group has no nontrivial continuous homomorphism to a vector group.
 -/
