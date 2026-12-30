@@ -10,6 +10,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.NumberTheory.ThetaLift.StandardData.Basic
 public import TauCeti.Topology.LocallyConstant.CompactSupport
 import TauCeti.Topology.Algebra.Support.Extend
+import TauCeti.Topology.Instances.Matrix.Reading
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.Instances.Matrix.LocallyConstant
 
@@ -125,9 +126,7 @@ matrix `x`, for a splitting `σ : b ⊕ a ≃ n`: it sends `x` to `χ(det (s; x)
 integral, and to `0` otherwise. The columns of the square matrix `(s; x)` are ordered by `σ`. -/
 noncomputable def standardRowSchwartzBruhat :
     LocallyConstant.compactlySupported C (a × n → A) C :=
-  LocallyConstant.compactlySupported.congrLeftₗ C C
-    ((Homeomorph.piCurry.symm : Matrix a (b ⊕ a) A ≃ₜ (a × (b ⊕ a) → A)).trans
-      (Homeomorph.piCongrLeft (Y := fun _ ↦ A) ((Equiv.refl a).prodCongr σ)))
+  LocallyConstant.compactlySupported.congrLeftₗ C C (TauCeti.matrixReadingHomeomorph (.refl a) σ)
     ⟨⟨O.standardRowDatum χ (s.submatrix id σ),
         O.isLocallyConstant_standardRowDatum χ _ hO hχ⟩,
       LocallyConstant.mem_compactlySupported.2 (O.hasCompactSupport_standardRowDatum χ _ hOc)⟩
@@ -136,9 +135,8 @@ noncomputable def standardRowSchwartzBruhat :
 theorem standardRowSchwartzBruhat_apply (x : a × n → A) :
     (O.standardRowSchwartzBruhat hO hOc χ hχ σ s : LocallyConstant (a × n → A) C) x =
       O.standardRowDatum χ (s.submatrix id σ) (Matrix.of fun i j ↦ x (i, σ j)) := by
-  rw [standardRowSchwartzBruhat, LocallyConstant.compactlySupported.congrLeftₗ_apply]
-  -- `Homeomorph.piCurry` curries `x`, and `Homeomorph.piCongrLeft` reindexes its columns by `σ`
-  rfl
+  simp only [standardRowSchwartzBruhat, LocallyConstant.compactlySupported.congrLeftₗ_apply,
+    TauCeti.matrixReadingHomeomorph_symm_apply, Equiv.refl_apply, LocallyConstant.coe_mk]
 
 /-- At an integral matrix `x` the standard row datum is `χ(det (s; x))⁻¹`, with the columns
 ordered by `σ`. -/
