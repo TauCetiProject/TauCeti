@@ -61,7 +61,7 @@ The isomorphism is continuous in both directions for the inverse-limit topology 
 and the product topology on the coefficients, with discrete `A_m(R)`. Indeed `ι` is continuous
 (`TauCeti.CycloCompletion.continuous_iota`), the `H_{R,N}` form a neighborhood basis of zero
 (`TauCeti.CycloCompletion.hasBasis_nhds_zero_factorialIdeal`), and the `P_{R,N}` are open
-(`TauCeti.TaylorProduct.isOpen_weightIdeal`).
+(`TauCeti.PowerSeries.isOpen_weightIdeal`).
 
 ## Main definitions
 
@@ -436,7 +436,8 @@ theorem continuous_iotaEquiv_symm
   rw [ContinuousAt, map_zero, (hasBasis_nhds_zero_factorialIdeal R).tendsto_right_iff]
   intro N _
   -- The inverse sends the open ideal `P_{R,N}` into `H_{R,N}`.
-  filter_upwards [(isOpen_weightIdeal N).mem_nhds (zero_mem (weightIdeal R N))] with z hz
+  filter_upwards [(PowerSeries.isOpen_weightIdeal N).mem_nhds (zero_mem (weightIdeal R N))]
+    with z hz
   refine (iota_mem_weightIdeal_iff (h (N - 1)).isRegular.left).1 ?_
   rwa [iota_iotaEquiv_symm_apply]
 

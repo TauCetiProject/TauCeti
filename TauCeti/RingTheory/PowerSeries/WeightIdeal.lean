@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 
 /-!
@@ -16,7 +17,13 @@ coefficient of `X ^ k` in order `m` the weight `m (k + 1)`. The families whose c
 weight less than `N` vanish form an ideal `TauCeti.PowerSeries.weightIdeal A N`, the product of the
 ideals `(X ^ ⌊(N - 1) / m⌋)`. These ideals form a complete and separated filtration: in a sequence
 whose consecutive terms agree modulo deeper and deeper ideals, each coefficient is eventually
-constant.
+constant. Two families have the same class modulo `weightIdeal A N` exactly when their coefficients
+of weight less than `N` agree.
+
+A topology on each `A_m` gives the product topology on the coefficients: the product over `m` of
+Mathlib's coefficientwise topologies on `A_m⟦X⟧`, which are in the scope
+`PowerSeries.WithPiTopology`. When the `A_m` are discrete, the ideals are open, as only finitely
+many coefficients have weight less than `N`.
 
 This is the filtration of the Taylor expansions at the roots of unity of all orders `m`. The
 coefficient ring may depend on `m`, as it does for the Habiro ring of an algebra over a `Λ`-ring.
@@ -34,6 +41,10 @@ coefficient ring may depend on `m`, as it does for the Habiro ring of an algebra
   `TauCeti.PowerSeries.iInf_weightIdeal`: the filtration is principal, decreasing, starts at the
   whole product and meets in zero.
 * `TauCeti.PowerSeries.isCompleteFiltration_weightIdeal`: the filtration is complete and separated.
+* `TauCeti.PowerSeries.mk_eq_mk_iff_coeff_eq`: the class modulo `weightIdeal A N` records exactly
+  the coefficients of weight less than `N`.
+* `TauCeti.PowerSeries.isOpen_weightIdeal`: for discrete `A_m`, the ideals are open in the product
+  topology on the coefficients.
 
 ## References
 
@@ -83,6 +94,14 @@ theorem weightIdeal_eq_span (N : ℕ) :
     weightIdeal A N = Ideal.span {fun m : ℕ+ ↦ X ^ ((N - 1) / (m : ℕ))} := by
   rw [weightIdeal, Ideal.pi_span]
 
+/-- **The finite quotients.** Two families have the same class modulo `weightIdeal A N` exactly when
+their coefficients of weight `m (k + 1) < N` agree. -/
+theorem mk_eq_mk_iff_coeff_eq {N : ℕ} {x x' : ∀ m, PowerSeries (A m)} :
+    Ideal.Quotient.mk (weightIdeal A N) x = Ideal.Quotient.mk _ x' ↔
+      ∀ (m : ℕ+) (k : ℕ), (m : ℕ) * (k + 1) < N → coeff k (x m) = coeff k (x' m) := by
+  simp only [Ideal.Quotient.eq, mem_weightIdeal_iff_coeff_eq_zero, Pi.sub_apply, map_sub,
+    sub_eq_zero]
+
 /-- The weighted filtration decreases. -/
 theorem weightIdeal_antitone : Antitone (weightIdeal A) := fun _ _ h _ hx ↦
   mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦
@@ -123,5 +142,24 @@ theorem isCompleteFiltration_weightIdeal : IsCompleteFiltration (weightIdeal A) 
 theorem iInf_weightIdeal : ⨅ N, weightIdeal A N = ⊥ :=
   eq_bot_iff.2 fun x hx ↦
     isCompleteFiltration_weightIdeal.eq_zero_of_forall_mem x (Ideal.mem_iInf.1 hx)
+
+open scoped PowerSeries.WithPiTopology in
+/-- When the `A_m` are discrete, `weightIdeal A N` is open in the product topology on the
+coefficients. -/
+theorem isOpen_weightIdeal [∀ m, TopologicalSpace (A m)] [∀ m, DiscreteTopology (A m)] (N : ℕ) :
+    IsOpen (weightIdeal A N : Set (∀ m, PowerSeries (A m))) := by
+  -- Finitely many coefficients have weight less than `N`, and the ideal is where they vanish.
+  have hfin : {i : ℕ+ × ℕ | (i.1 : ℕ) * (i.2 + 1) < N}.Finite :=
+    (((Set.finite_Iio N).preimage PNat.coe_injective.injOn).prod (Set.finite_Iio N)).subset
+      fun i hi ↦ ⟨(Nat.le_mul_of_pos_right _ i.2.succ_pos).trans_lt hi,
+        Nat.lt_of_succ_lt ((Nat.le_mul_of_pos_left _ i.1.pos).trans_lt hi)⟩
+  have h : (weightIdeal A N : Set (∀ m, PowerSeries (A m))) =
+      ⋂ i ∈ {i : ℕ+ × ℕ | (i.1 : ℕ) * (i.2 + 1) < N},
+        (fun x : ∀ m, PowerSeries (A m) ↦ coeff i.2 (x i.1)) ⁻¹' {0} := by
+    ext x
+    simp [mem_weightIdeal_iff_coeff_eq_zero]
+  rw [h]
+  exact hfin.isOpen_biInter fun i _ ↦ (isOpen_discrete _).preimage
+    ((WithPiTopology.continuous_coeff _ i.2).comp (continuous_apply i.1))
 
 end TauCeti.PowerSeries

@@ -35,9 +35,9 @@ is the completion of `H_{R/A}` at the ideal `(q - 1)`:
 * the map `H_{R/A} → R`, `f ↦ f_1(0)`, is surjective.
 
 So `H_{R/A} / (q - 1) ≃ R`, and `c` induces an isomorphism of `A`-algebras from the `(q - 1)`-adic
-completion of `H_{R/A}` onto `R⟦X⟧`. The map `c` itself is not injective in general: for the pair
-`(ℤ, R)` it is the completion map of the arithmetic Habiro ring of `R`, which is not injective if a
-prime is invertible in `R ≠ 0`.
+completion of `H_{R/A}` onto `R⟦X⟧`. The map `c` itself is not injective in general: it is not if a
+prime `ℓ` is invertible in `R ≠ 0`, as then no equation relates the orders divisible by `ℓ` to the
+others. For the pair `(ℤ, R)` it is the completion map of the arithmetic Habiro ring of `R`.
 
 For the kernel, let `f_1(0) = 0`, let `p` be a prime and `d` an order prime to `p`. The components
 of orders `p ^ v d` of `f` come from one element `x` of the completion of `(R^(d))^_p[q]` at all
@@ -70,8 +70,8 @@ this.
 * `TauCeti.EtaleLambdaPair.taylorEqualizer.quotientSpanQSubOneEquiv_quotientMap`,
   `TauCeti.EtaleLambdaPair.taylorEqualizer.completionQSubOneEquiv_mapₐ`: the two isomorphisms are
   natural in the pair.
-* `TauCeti.EtaleLambdaPair.taylorEqualizer.not_injective_taylorOne_of_int`: for the pair `(ℤ, R)`
-  the map `c` is not injective if a prime is invertible in `R ≠ 0`.
+* `TauCeti.EtaleLambdaPair.taylorEqualizer.not_injective_taylorOne`: the map `c` is not injective if
+  a prime is invertible in `R ≠ 0`.
 
 ## References
 
@@ -203,6 +203,35 @@ theorem taylorOne_map (φ : P ⟶ Q) (f : P.taylorEqualizer) :
   ext k
   rw [coeff_taylorOne, taylor_map, taylorFactorMap_apply, PowerSeries.coeff_map,
     adjoinRootOneEquiv_map, PowerSeries.coeff_map, coeff_taylorOne]
+
+/-- If a prime `ℓ` is invertible in the nonzero ring `R`, the completion map is not injective. -/
+theorem not_injective_taylorOne [Nontrivial P.alg] {ℓ : ℕ} [hℓ : Fact ℓ.Prime]
+    (h : IsUnit (ℓ : P.alg)) : ¬Function.Injective (taylorOne P) := by
+  -- The map kills the idempotent which is `1` in the orders divisible by `ℓ` and `0` in the others.
+  let e (n : ℕ+) : P.TaylorFactor n := if ℓ ∣ n then 1 else 0
+  have he : e ∈ P.taylorEqualizer := mem_taylorEqualizer_iff.2 fun p hp m n hn ↦ by
+    obtain rfl | hne := eq_or_ne ℓ p
+    · -- The equations at `ℓ` are empty, since `ℓ` is invertible in the twists of `R`.
+      have := subsingleton_powerSeries_adjoinRoot_cyclotomic_adicCompletion
+        (R := P.Twist m) (by simpa using h.map (TensorAlong.includeRightRingHom _ P.alg)) n
+      exact Subsingleton.elim _ _
+    · have hdvd : ℓ ∣ (n : ℕ) ↔ ℓ ∣ (m : ℕ) := by
+        rw [hn, ((Nat.coprime_primes hℓ.out hp.out).2 hne).dvd_mul_left]
+      simp only [e, hdvd]
+      split_ifs <;> simp
+  intro hinj
+  have h0 : (⟨e, he⟩ : P.taylorEqualizer) = 0 := hinj <| by
+    have h1 : taylor 1 (⟨e, he⟩ : P.taylorEqualizer) = 0 :=
+      (taylor_apply _ _).trans (ite_eq_right (by simpa using hℓ.out.ne_one))
+    ext k
+    rw [coeff_taylorOne, h1, map_zero, map_zero, map_zero, map_zero]
+  obtain ⟨m, hm⟩ : ∃ m : ℕ+, (m : ℕ) = ℓ := ⟨⟨ℓ, hℓ.out.pos⟩, PNat.mk_coe _ _⟩
+  have := (AdjoinRoot.nontrivial_iff_of_monic (cyclotomic.monic (m : ℕ) (P.Twist m))).2
+    (degree_cyclotomic_pos _ _ m.pos)
+  have h1 : taylor m (⟨e, he⟩ : P.taylorEqualizer) = 1 :=
+    (taylor_apply _ _).trans (ite_eq_left hm.symm.dvd)
+  rw [h0, map_zero] at h1
+  exact zero_ne_one h1
 
 /-! ### Elements which vanish at `q = 1` -/
 
@@ -411,14 +440,5 @@ theorem taylorOne_arithmeticHabiroRingEquiv (R : Type) [CommRing R] [Algebra.Eta
   -- The base of the pair is `ℤ` by definition.
   exact (twistOneEquiv_tmul (of ArithmeticLambdaStructure.isPerfectlyCovered_int R) 1 _).trans
     (one_smul _ _)
-
-/-- If a prime `ℓ` is invertible in the nonzero étale `ℤ`-algebra `R`, the completion map of the
-pair `(ℤ, R)` is not injective. -/
-theorem not_injective_taylorOne_of_int (R : Type) [CommRing R] [Algebra.Etale ℤ R] [Nontrivial R]
-    {ℓ : ℕ} [Fact ℓ.Prime] (h : IsUnit (ℓ : R)) : ¬Function.Injective
-      (taylorOne (of ArithmeticLambdaStructure.isPerfectlyCovered_int R)) := fun hinj ↦
-  arithmeticHabiroRing.not_injective_taylorOne h fun f g hfg ↦
-    (arithmeticHabiroRingEquiv R).injective <| hinj <| by
-      rw [taylorOne_arithmeticHabiroRingEquiv, taylorOne_arithmeticHabiroRingEquiv, hfg]
 
 end TauCeti.EtaleLambdaPair.taylorEqualizer

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.IsAdjoinRoot
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
-public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import TauCeti.RingTheory.PowerSeries.WeightIdeal
 import Mathlib.Algebra.Regular.Pi
 import TauCeti.RingTheory.AdjoinRoot.Basic
@@ -44,10 +43,10 @@ the reduced coordinates of weight less than `N`; it is surjective, and its kerne
 
 The product is the inverse limit of its finite Taylor quotients `TaylorProduct R ⧸ P_{R,N}`: two
 collections have the same class modulo `P_{R,N}` exactly when their coefficients of weight less
-than `N` agree, so the coefficient of weight `m (k + 1)` is retained from precision
-`m (k + 1) + 1` on. The filtration is therefore complete and separated: in a sequence whose
-consecutive terms agree modulo deeper and deeper `P_{R,N}`, each coefficient is eventually
-constant, and these eventual coefficients form the limit
+than `N` agree (`TauCeti.PowerSeries.mk_eq_mk_iff_coeff_eq`), so the coefficient of weight
+`m (k + 1)` is retained from precision `m (k + 1) + 1` on. The filtration is therefore complete and
+separated: in a sequence whose consecutive terms agree modulo deeper and deeper `P_{R,N}`, each
+coefficient is eventually constant, and these eventual coefficients form the limit
 (`TauCeti.PowerSeries.isCompleteFiltration_weightIdeal`). By
 `TauCeti.IsCompleteFiltration.toLimQuotients_bijective`, a family of classes compatible under the
 reductions comes from a unique collection.
@@ -61,7 +60,7 @@ order `m` by the unit `(-z_m) ^ k`, so it preserves the weighted filtration.
 A topology on each `A_m(R)` gives the product topology on the coefficients: the product over `m` of
 Mathlib's coefficientwise topologies on `A_m(R)⟦u⟧`, which are in the scope
 `PowerSeries.WithPiTopology`. When the `A_m(R)` are discrete, every `P_{R,N}` is open, as only
-finitely many coefficients have weight less than `N`.
+finitely many coefficients have weight less than `N` (`TauCeti.PowerSeries.isOpen_weightIdeal`).
 
 ## Main definitions
 
@@ -120,10 +119,6 @@ finitely many coefficients have weight less than `N`.
   `TauCeti.TaylorProduct.isRegular_pi_X_add_C_root_pow_sub_one`: over torsion-free rings, which may
   depend on the order, `q ^ n - 1` is a nonzerodivisor for `n ≠ 0`, in each order and in the
   product.
-* `TauCeti.TaylorProduct.mk_eq_mk_iff_coeff_eq`: the class modulo `P_{R,N}` records exactly the
-  coefficients of weight less than `N`.
-* `TauCeti.TaylorProduct.isOpen_weightIdeal`: for discrete `A_m(R)`, the ideal `P_{R,N}` is open in
-  the product topology on the coefficients.
 
 ## References
 
@@ -540,42 +535,6 @@ theorem isRegular_pi_X_add_C_root_pow_sub_one (B : ℕ+ → Type*) [∀ m, CommR
     (Polynomial.root_adjoinRoot_cyclotomic_pow_eq_one (B m) m) hn
 
 end Regular
-
-section Reconstruction
-
-/-- **The finite Taylor quotients.** Two collections have the same class modulo `P_{R,N}` exactly
-when their coefficients of weight `m (k + 1) < N` agree. -/
-theorem mk_eq_mk_iff_coeff_eq {N : ℕ} {x x' : TaylorProduct R} :
-    Ideal.Quotient.mk (weightIdeal R N) x = Ideal.Quotient.mk _ x' ↔
-      ∀ (m : ℕ+) (k : ℕ), (m : ℕ) * (k + 1) < N →
-        PowerSeries.coeff k (x m) = PowerSeries.coeff k (x' m) := by
-  simp only [Ideal.Quotient.eq, PowerSeries.mem_weightIdeal_iff_coeff_eq_zero, Pi.sub_apply,
-    map_sub, sub_eq_zero]
-
-end Reconstruction
-
-section Topology
-
-open scoped PowerSeries.WithPiTopology in
-/-- When the `A_m(R)` are discrete, `P_{R,N}` is open in the product topology on the
-coefficients. -/
-theorem isOpen_weightIdeal [∀ m : ℕ+, TopologicalSpace (AdjoinRoot (cyclotomic (m : ℕ) R))]
-    [∀ m : ℕ+, DiscreteTopology (AdjoinRoot (cyclotomic (m : ℕ) R))] (N : ℕ) :
-    IsOpen (weightIdeal R N : Set (TaylorProduct R)) := by
-  -- Finitely many coefficients have weight less than `N`, and `P_{R,N}` is where they vanish.
-  have hfin : {p : ℕ+ × ℕ | (p.1 : ℕ) * (p.2 + 1) < N}.Finite :=
-    ((finite_jetIndex N).image fun i ↦ (i.1, i.2.1)).subset fun p hp ↦
-      ⟨(p.1, p.2, 0), mem_jetIndex.2 ⟨hp, Nat.totient_pos.2 p.1.pos⟩, rfl⟩
-  have h : (weightIdeal R N : Set (TaylorProduct R)) =
-      ⋂ p ∈ {p : ℕ+ × ℕ | (p.1 : ℕ) * (p.2 + 1) < N},
-        (fun x : TaylorProduct R ↦ PowerSeries.coeff p.2 (x p.1)) ⁻¹' {0} := by
-    ext x
-    simp [PowerSeries.mem_weightIdeal_iff_coeff_eq_zero]
-  rw [h]
-  exact hfin.isOpen_biInter fun p _ ↦ (isOpen_discrete _).preimage
-    ((PowerSeries.WithPiTopology.continuous_coeff _ p.2).comp (continuous_apply p.1))
-
-end Topology
 
 end TaylorProduct
 

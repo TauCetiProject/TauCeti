@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Basic
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.RingTheory.TensorProduct.Twist
 
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -22,7 +23,8 @@ is not installed as an instance, so that `B = A` with `f` an endomorphism is all
 `B ⊗[A, f] S` is the twist `TauCeti.AlgebraTwist f S`
 (`TauCeti.TensorAlong.algebraTwistEquiv`).
 
-If `S` is formally étale or étale over `A`, then so is `B ⊗[A, f] S` over `B`.
+If `S` is formally étale or étale over `A`, then so is `B ⊗[A, f] S` over `B`. If `f` is faithfully
+flat and `S` is nonzero, then `B ⊗[A, f] S` is nonzero (`TauCeti.TensorAlong.nontrivial`).
 
 ## Main definitions
 
@@ -198,6 +200,14 @@ instance instFormallyEtale [Algebra.FormallyEtale A S] :
 instance instEtale [Algebra.Etale A S] : Algebra.Etale B (TensorAlong f S) :=
   letI := f.toAlgebra
   (inferInstance : Algebra.Etale B (B ⊗[A] S))
+
+variable {f} in
+/-- The extension of scalars of a nonzero algebra along a faithfully flat ring homomorphism is
+nonzero. -/
+theorem nontrivial (hf : f.FaithfullyFlat) [Nontrivial S] : Nontrivial (TensorAlong f S) :=
+  letI := f.toAlgebra
+  have : Module.FaithfullyFlat A B := hf
+  (inferInstance : Nontrivial (B ⊗[A] S))
 
 end Ring
 

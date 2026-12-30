@@ -287,6 +287,13 @@ instance isTorsionFree_int_twist (P : EtaleLambdaPair.{u, u}) (n : ℕ+) :
     Module.IsTorsionFree ℤ (P.Twist n) :=
   .trans P.base
 
+/-- The twists `R^(n)` of a nonzero algebra `R` are nonzero, as `ψ_n` is faithfully flat. -/
+instance nontrivial_twist (P : EtaleLambdaPair.{u, u}) [Nontrivial P.alg] (n : ℕ+) :
+    Nontrivial (P.Twist n) :=
+  TensorAlong.nontrivial _ <| by
+    rw [ArithmeticLambdaRingCat.hom_adams, ArithmeticLambdaStructure.toRingHom_adamsHom]
+    exact P.isPerfectlyCovered.faithfullyFlat n
+
 /-- The ring homomorphism `R^(n) → R'^(n)` induced by a morphism of pairs `(A, R) ⟶ (A', R')`: the
 map of étale algebras of `(TauCeti.EtaleLambdaPair.adamsTwist n).map φ`. -/
 def twistMap (φ : P ⟶ Q) (n : ℕ+) : P.Twist n →+* Q.Twist n :=
