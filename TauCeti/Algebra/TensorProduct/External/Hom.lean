@@ -47,7 +47,7 @@ local notation "ιA" => LinearMap.restrictScalarsₗ k A M P k
 local notation "ιB" => LinearMap.restrictScalarsₗ k B N Q k
 
 /-- Tensor products of module maps intertwine the external actions even for arbitrary sources. -/
-theorem _root_.TensorProduct.homTensorHomMap_map_restrictScalars_apply_smul
+private theorem homTensorHomMap_map_restrictScalars_apply_smul
     (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) (c : C) (x : M ⊗[k] N) :
     homTensorHomMap (.id k) M N P Q (TensorProduct.map ιA ιB t) (c • x) =
       c • homTensorHomMap (.id k) M N P Q (TensorProduct.map ιA ιB t) x := by
