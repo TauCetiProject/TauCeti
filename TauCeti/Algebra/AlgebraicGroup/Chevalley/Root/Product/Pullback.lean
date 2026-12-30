@@ -58,6 +58,8 @@ def rootProductPullback (l : List (Fin t.numRoots)) :
 
 /-- The specializations of the pullback along an ordered product are the ordered products with the
 specialized parameters. -/
+-- With plain `simp` this lemma never applies.
+@[simp↓]
 theorem mulEquiv_comp_rootProductPullback (l : List (Fin t.numRoots)) {A : Type*} [CommRing A]
     [Algebra ℤ A] (f : MvPolynomial {γ // γ ∈ l} ℤ →ₐ[ℤ] A) :
     (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)

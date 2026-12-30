@@ -129,6 +129,8 @@ theorem _root_.AlgHom.kerOfPointsSubgroup_toIdeal {P : Type*} [CommRing P] [Alge
 
 /-- The points of the Hopf ideal of a surjective point family are the specializations of the family,
 over value algebras in every universe. -/
+-- Rewrite first: plain `simp` unfolds the membership before this lemma can apply.
+@[simp↓]
 theorem _root_.AlgHom.mem_quotientPointsSubgroup_kerOfPointsSubgroup_iff
     {H : _root_.CommHopfAlgCat.{v} R} {P : Type*} [CommRing P] [Algebra R P] (p : H →ₐ[R] P)
     (hp : Function.Surjective p) (S hS) (A : CommAlgCat.{w} R) (g : WithConv (H →ₐ[R] A)) :

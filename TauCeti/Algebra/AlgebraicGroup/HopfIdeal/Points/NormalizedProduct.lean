@@ -116,6 +116,8 @@ theorem normalizedProduct_toIdeal : (I.normalizedProduct φ h hnorm).toIdeal =
 
 /-- The points of `N T` are the products of a point of `N` and a point of `T`, over value algebras
 in every universe. -/
+-- Rewrite first: plain `simp` unfolds the membership before this lemma can apply.
+@[simp↓]
 theorem mem_quotientPointsSubgroup_normalizedProduct_iff {A : CommAlgCat.{w} R}
     {g : WithConv (H →ₐ[R] A)} :
     g ∈ CommHopfAlgCat.quotientPointsSubgroup H (I.normalizedProduct φ h hnorm) A ↔
