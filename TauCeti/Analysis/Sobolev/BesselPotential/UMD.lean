@@ -5,19 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.FunctionalSpaces.BesselPotentialSpace
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Cpow
 import Mathlib.Analysis.Complex.LocallyUniformLimit
-import TauCeti.Analysis.Fourier.Haar.UMDBound
-import TauCeti.Analysis.Fourier.Multiplier.LinearChangeOfVariables
-import TauCeti.Analysis.Fourier.Multiplier.Mihlin.ImaginaryPower
-import TauCeti.Analysis.Fourier.Multiplier.Mihlin.Isotropic
-import TauCeti.Analysis.Fourier.Multiplier.TemperedDistribution
+import TauCeti.Analysis.Fourier.Multiplier.ImaginaryPower
 import TauCeti.Analysis.Normed.Group.UniformConvergence
 import TauCeti.Analysis.Sobolev.BesselPotential.AnalyticFamily
+import TauCeti.Analysis.Sobolev.BesselPotential.BoundedImaginaryPowers
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Indicator
@@ -53,101 +48,7 @@ namespace TauCeti
 
 variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
-  {p : ℝ≥0∞}
-
-/-- The symbols `(a + ‖ξ‖²) ^ (t * I / 2)` are Fourier multipliers on
-UMD-valued `Lᵖ`, with polynomial growth of degree at most the dimension, uniformly
-in the shift `a ≥ 0`. Taking `a = 0` gives homogeneous powers and `a = 1` the Japanese bracket. -/
-theorem exists_fourierMultiplierBound_add_norm_sq_cpow_mul_I (hp : 1 < p) (ht : p ≠ ∞)
-    (hX : UMD.beta ℝ X p ≠ ∞) :
-    ∃ C : ℝ≥0, ∀ a : ℝ, 0 ≤ a → ∀ t : ℝ, FourierMultiplierBound p
-      (fun ξ : E ↦ ((a + ‖ξ‖ ^ 2 : ℝ) : ℂ) ^ (t * Complex.I / 2) • ContinuousLinearMap.id ℂ X)
-      (C * (1 + ‖t‖₊) ^ finrank ℝ E) := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · refine ⟨1, fun a ha t ↦ ?_⟩
-    have h (ξ : E) : ‖ξ‖ = 0 := by rw [Subsingleton.elim ξ 0, norm_zero]
-    simp only [h, zero_pow two_ne_zero, add_zero, finrank_zero_of_subsingleton, pow_zero, mul_one]
-    apply (fourierMultiplierBound_id.smul ((a : ℂ) ^ (t * Complex.I / 2))).mono
-    rw [mul_one, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]
-    simpa [Complex.arg_ofReal_of_nonneg ha] using Complex.norm_cpow_le (a : ℂ) (t * Complex.I / 2)
-  let d := finrank ℝ E
-  have : NeZero d := ⟨(finrank_pos (R := ℝ) (M := E)).ne'⟩
-  have hp' : 1 < p.toReal := by
-    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top ht).mpr hp
-  obtain ⟨hβ, -, hH, -⟩ := cubeBound_and_fourierMultiplierBound_hilbert_of_beta_ne_top hp.le ht hX
-  let H := fourierMultiplierNorm p (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X)
-  let B := UMD.beta ℂ X p
-  let K : ℝ≥0 := (2 ^ d * (2 ^ d - 1) : ℕ) * (81 * H.toNNReal ^ d * B.toNNReal * B.toNNReal)
-  refine ⟨K * (1 + d) ^ d, fun a ha t ↦ ?_⟩
-  have hm := mihlinBound_add_norm_sq_cpow_mul_I (ι := Fin d) X ha hp'.le t
-  have hX' : UMD.beta ℝ X (.ofReal p.toReal) ≠ ∞ := by rwa [ENNReal.ofReal_toReal ht]
-  have hb := hm.fourierMultiplierNorm_le hp' hX' hX'
-  simp only [Fintype.card_fin, ENNReal.ofReal_toReal ht, min_self] at hb
-  have hmul : FourierMultiplierBound p (fun ξ : EuclideanSpace ℝ (Fin d) ↦
-      ((a + ‖ξ‖ ^ 2 : ℝ) : ℂ) ^ (t * Complex.I / 2) • ContinuousLinearMap.id ℂ X)
-      (K * (‖t‖₊ + d) ^ d) := by
-    rw [fourierMultiplierBound_iff_norm_le]
-    refine hb.trans_eq ?_
-    simp only [K, H, B, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_natCast,
-      ENNReal.coe_ofNat, ENNReal.coe_toNNReal hH, ENNReal.coe_toNNReal hβ]
-    ring
-  have h := hmul.comp_linearIsometryEquiv (stdOrthonormalBasis ℝ E).repr
-  simp only [Function.comp_def, LinearIsometryEquiv.norm_map] at h
-  apply h.mono
-  rw [mul_assoc K, ← mul_pow]
-  gcongr K * ?_ ^ d
-  rw [add_mul, one_mul]
-  exact add_le_add (le_add_of_nonneg_left zero_le_one)
-    (le_mul_of_one_le_right (by positivity) (le_add_of_nonneg_right (by positivity)))
-
-variable [Fact (1 ≤ p)]
-
-/-- A multiplier bound for the imaginary order gives the same operator norm bound for
-`J^w` from `H^{s,p}` to `H^{s - re w,p}`, for every real Sobolev order `s`. -/
-theorem FourierMultiplierBound.exists_besselPotentialCLM (ht : p ≠ ∞) {w : ℂ} {A : ℝ≥0}
-    (h : FourierMultiplierBound p (fun ξ : E ↦
-      japaneseBracketCpow (w.im * Complex.I) ξ • ContinuousLinearMap.id ℂ X) A) (s : ℝ) :
-    ∃ S : H^{s, p}(E, X) →L[ℂ] H^{s - w.re, p}(E, X),
-      (∀ u, (S u).toDistr = fourierMultiplierCLM X (japaneseBracketCpow w) u.toDistr) ∧
-        ‖S‖ ≤ A := by
-  let M := fourierMultiplierCLM X (japaneseBracketCpow (E := E) w)
-  have hM (u : H^{s, p}(E, X)) :
-      ∃ g : Lp X p (volume : Measure E),
-        besselPotential E X (s - w.re) (M u.toDistr) = g ∧ ‖g‖ ≤ A * ‖u‖ := by
-    dsimp only [M]
-    rw [besselPotential_fourierMultiplierCLM_japaneseBracketCpow, u.bessel_toDistr_eq_toLp,
-      ← norm_toLp_eq u]
-    exact h.exists_fourierMultiplierCLM_eq_and_norm_le ht u.toLp
-  have hmem (u : H^{s, p}(E, X)) : MemSobolev (s - w.re) p (M u.toDistr) :=
-    (hM u).imp fun _ hg ↦ hg.1
-  let S := mapCLM M hmem
-  have hact (u : H^{s, p}(E, X)) : (S u).toDistr = M u.toDistr := toDistr_mapCLM M hmem u
-  refine ⟨S, hact, ContinuousLinearMap.opNorm_le_bound _ A.coe_nonneg fun u ↦ ?_⟩
-  obtain ⟨g, hg, hgu⟩ := hM u
-  have he : (S u).toLp = g := by
-    apply Lp.toTemperedDistribution_injective
-    beta_reduce
-    rw [← (S u).bessel_toDistr_eq_toLp, hact, hg]
-  rw [← norm_toLp_eq, he]
-  exact hgu
-
-/-- Factoring off the real order costs no additional norm. -/
-private theorem exists_besselPotential_of_imaginary_bound (ht : p ≠ ∞)
-    {w : ℂ} (hw : w.re ≤ 0) {A : ℝ≥0}
-    (h : FourierMultiplierBound p (fun ξ : E ↦
-      japaneseBracketCpow (w.im * Complex.I) ξ • ContinuousLinearMap.id ℂ X) A) :
-    ∃ T : Lp X p (volume : Measure E) →L[ℂ] Lp X p (volume : Measure E),
-      (∀ f, (T f : 𝓢'(E, X)) = fourierMultiplierCLM X (japaneseBracketCpow w) (f : 𝓢'(E, X))) ∧
-        ‖T‖ ≤ A := by
-  obtain ⟨S, hact, hS⟩ := h.exists_besselPotentialCLM ht (w := w) 0
-  let e := (toLpₗᵢ E X 0 p).symm
-  have hr : 0 ≤ 0 - w.re := sub_nonneg.mpr hw
-  refine ⟨inclusionLp hr ∘L S ∘L e.toContinuousLinearEquiv.toContinuousLinearMap, fun f ↦ ?_,
-    ContinuousLinearMap.opNorm_le_bound _ A.coe_nonneg fun f ↦ ?_⟩
-  · exact (toTemperedDistribution_inclusionLp hr (S (e f))).trans
-      ((hact (e f)).trans (congrArg _ (toDistr_toLpₗᵢ_zero_symm_apply f)))
-  · exact (norm_inclusionLp_apply_le hr (S (e f))).trans
-      ((S.le_of_opNorm_le hS (e f)).trans_eq (by rw [e.norm_map]))
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- On one-dimensional ranges the scalar analytic family suffices, without UMD. -/
 private theorem continuousOn_and_differentiableOn_besselPotential_compLp
@@ -193,7 +94,7 @@ theorem exists_besselPotential_analyticFamily_of_beta_ne_top (hp : 1 < p) (ht : 
   specialize hC 1 zero_le_one
   simp only [← japaneseBracketCpow_def] at hC
   choose! J hJ hnorm using fun (w : ℂ) (hw : w.re ≤ 0) ↦
-    exists_besselPotential_of_imaginary_bound ht hw (hC w.im)
+    (hC w.im).exists_besselPotentialLpCLM ht hw
   let B (w : ℂ) := (C : ℝ) * (1 + |w.im|) ^ finrank ℝ E
   have hb (w : ℂ) (hw : w.re ≤ 0) : ‖J w‖ ≤ B w := by
     simpa only [B, NNReal.coe_mul, NNReal.coe_pow, NNReal.coe_add, NNReal.coe_one, coe_nnNorm,
