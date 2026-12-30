@@ -8,10 +8,10 @@ module
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.ResidueNorm
 public import TauCeti.FieldTheory.FunctionField.TameKernel.Extension
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
-import TauCeti.FieldTheory.FunctionField.Different.Tame
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified.SeparableAlgebraic
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Inertia
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Norm
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Tower
 import TauCeti.FieldTheory.FunctionField.SymbolCandidate.Reciprocity
 
@@ -44,6 +44,8 @@ of tame symbols of a class `w` of `K₂ᴹ(F)`. Then `v - w` is unramified.
 
 ## Main results
 
+* `TauCeti.degreeMap_sub_mem_tameKernel_of_forall_tameHom_eq`: if the tame symbols of `v` come from
+  `F`, then `σ v - v` is tame for every `σ`, for any algebraic extension `F' / F`.
 * `TauCeti.exists_forall_tameHom_eq_iff`: the tame symbols of `v` come from `F` exactly when
   `σ v - v` is tame for every `σ`.
 * `TauCeti.finite_setOf_ne_one_of_forall_tameHom_eq`: a family with the tame symbols of a class over
@@ -84,9 +86,8 @@ private theorem HasTameResidue.map {v : MilnorK.degree K 2} {P : Place k K} {z :
     HasTameResidue (MilnorK.degreeMap (e : K →+* K) 2 v) (P.map e) (e z) := by
   obtain ⟨hz, h⟩ := h
   refine ⟨(Place.mem_integers_map_iff e P).2 (by simpa using hz), ?_⟩
-  rw [P.tameHom_map_degreeMap e v]
-  refine .trans ?_ (congrArg (P.residueFieldEquivMap e) h)
-  rw [Place.residueFieldEquivMap_residue]
+  rw [P.tameHom_map_degreeMap e v, MonoidHom.toAdditive_apply_apply, toMul_ofMul, Units.coe_map,
+    MonoidHom.coe_ofClass, ← h, Place.residueFieldEquivMap_residue]
   exact congrArg _ (Subtype.ext (Place.coe_integersEquivMap e P ⟨z, hz⟩).symm)
 
 private theorem HasTameResidue.of_sub_mem {v w : MilnorK.degree K 2} {P : Place k K} {z : K}
@@ -118,8 +119,7 @@ private theorem tameHom_eq_iff_hasTameResidue [Algebra.IsIntegral F F'] {v : Mil
     (Place.mem_integers_restrict_iff k F P' _).1 f.property
   have hres : IsLocalRing.residue P'.integers ⟨_, hmem⟩ =
       algebraMap (P'.restrict k F).ResidueField P'.ResidueField (t (P'.restrict k F)) := by
-    rw [← hf, IsLocalRing.ResidueField.algebraMap_residue]
-    exact congrArg _ (Subtype.ext (Place.coe_algebraMap_integers k F P' f).symm)
+    rw [← hf, Place.algebraMap_residueField_residue k F P' f hmem]
   rw [HasTameResidue, exists_prop_of_true hmem, hres]
   exact ⟨fun h ↦ congrArg (fun a ↦ (a.toMul : P'.ResidueField)) h.symm,
     fun h ↦ Additive.toMul.injective (Units.ext h.symm)⟩
@@ -134,23 +134,47 @@ private theorem hasTameResidue_restrict_iff {v : MilnorK.degree F' 2} {P' : Plac
   rw [Algebra.algebraMap_self, RingHom.id_apply] at hmem
   have hres (hz : z ∈ (P'.restrict k F').integers) (hz' : z ∈ P'.integers) :
       algebraMap (P'.restrict k F').ResidueField P'.ResidueField
-        (IsLocalRing.residue _ ⟨z, hz⟩) = IsLocalRing.residue _ ⟨z, hz'⟩ := by
-    rw [IsLocalRing.ResidueField.algebraMap_residue]
-    exact congrArg _ (Subtype.ext (Place.coe_algebraMap_integers k F' P' ⟨z, hz⟩))
+        (IsLocalRing.residue _ ⟨z, hz⟩) = IsLocalRing.residue _ ⟨z, hz'⟩ :=
+    Place.algebraMap_residueField_residue k F' P' ⟨z, hz⟩ hz'
   have hiff (hz : z ∈ (P'.restrict k F').integers) (hz' : z ∈ P'.integers) :
       IsLocalRing.residue _ ⟨z, hz⟩ =
           (((P'.restrict k F').tameHom v).toMul : (P'.restrict k F').ResidueField) ↔
         IsLocalRing.residue _ ⟨z, hz'⟩ = ((P'.tameHom v).toMul : P'.ResidueField) := by
-    rw [htame, ← hres hz hz']
-    exact (algebraMap (P'.restrict k F').ResidueField P'.ResidueField).injective.eq_iff.symm
+    rw [htame, ← hres hz hz', MonoidHom.toAdditive_apply_apply, toMul_ofMul, Units.coe_map,
+      MonoidHom.coe_ofClass,
+      (algebraMap (P'.restrict k F').ResidueField P'.ResidueField).injective.eq_iff]
   exact ⟨fun ⟨hz, h⟩ ↦ ⟨hmem.1 hz, (hiff hz _).1 h⟩, fun ⟨hz, h⟩ ↦ ⟨hmem.2 hz, (hiff _ hz).2 h⟩⟩
 
-omit [Algebra k F] [Algebra F F'] [IsScalarTower k F F'] in
-/-- For an integral extension of the constants, every place of `F' / k` is a place of `F' / k'`. -/
-private theorem exists_restrict_eq [Algebra.IsIntegral k k'] (Q : Place k F') :
-    ∃ P' : Place k' F', P'.restrict k F' = Q :=
-  ⟨Place.constantsEquiv k k' F' Q, (Place.restrict_eq_iff_integers_le k F' _ Q).2 fun f hf ↦ by
-    rwa [Place.integers_constantsEquiv]⟩
+/-- **A class with tame symbols from `F` is fixed modulo the tame kernel**: let `F' / k'` be an
+extension of `F / k` with `F' / F` and `k' / k` algebraic. If the tame symbols of a class `v` of
+`K₂ᴹ(F')` are the images of a family of units `t P` of the residue fields at the places `P` of
+`F / k`, then `σ v - v` lies in the tame kernel for every automorphism `σ` of `F' / F`. -/
+theorem degreeMap_sub_mem_tameKernel_of_forall_tameHom_eq [Algebra.IsIntegral F F']
+    [Algebra.IsIntegral k k'] {v : MilnorK.degree F' 2} {t : ∀ P : Place k F, P.ResidueFieldˣ}
+    (ht : ∀ P' : Place k' F', P'.tameHom v =
+      .ofMul (Units.map (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
+        (P'.restrict k F).ResidueField →* P'.ResidueField) (t (P'.restrict k F))))
+    (σ : F' ≃ₐ[F] F') :
+    MilnorK.degreeMap (σ : F' →+* F') 2 v - v ∈ tameKernel k' F' := by
+  rw [← tameKernel_eq_of_isIntegral k k' F']
+  -- One function of `F` has the tame symbols of `v` as residues at all places over `P`.
+  have key (Q : Place k F') : ∃ f : F, ∀ Q' : Place k F', Q'.restrict k F = Q.restrict k F →
+      HasTameResidue v Q' (algebraMap F F' f) := by
+    obtain ⟨f, hf⟩ := IsLocalRing.residue_surjective
+      (t (Q.restrict k F) : (Q.restrict k F).ResidueField)
+    refine ⟨f, fun Q' hQ' ↦ ?_⟩
+    obtain ⟨P', rfl⟩ : ∃ P' : Place k' F', P'.restrict k F' = Q' :=
+      ⟨_, Place.restrict_constantsEquiv Q'⟩
+    rw [hasTameResidue_restrict_iff]
+    exact (tameHom_eq_iff_hasTameResidue hf ((Place.restrict_restrict P').symm.trans hQ')).1 (ht P')
+  refine mem_tameKernel_iff.2 fun Q ↦ ?_
+  obtain ⟨f, hf⟩ := key Q
+  have h : HasTameResidue (MilnorK.degreeMap (σ : F' →+* F') 2 v) (σ • σ⁻¹ • Q)
+      (σ (algebraMap F F' f)) :=
+    (hf (σ⁻¹ • Q) (Place.restrict_smul _ _)).map (σ.restrictScalars k)
+  rw [smul_inv_smul, AlgEquiv.commutes] at h
+  rw [map_sub, sub_eq_zero]
+  exact h.tameHom_eq (hf Q rfl)
 
 /-! ### Descent along a Galois extension -/
 
@@ -189,12 +213,11 @@ private theorem exists_hasTameResidue_algebraMap
       exact g.property
     obtain ⟨_, h⟩ := hg ▸ hzQ.smul (hv g)
     rw [Place.residueAut_residue, hres, ← h]
-    rfl
+    exact congrArg _ (Subtype.ext (ValuationSubring.coe_decompositionSubgroup_smul _ g ⟨z, hz⟩))
   obtain ⟨b, hb⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 hfix
   obtain ⟨f, rfl⟩ := IsLocalRing.residue_surjective b
-  rw [IsLocalRing.ResidueField.algebraMap_residue, hres] at hb
-  exact ⟨f, (Place.mem_integers_restrict_iff k F Q _).1 f.property, hb ▸ congrArg _
-    (Subtype.ext (Place.coe_algebraMap_integers k F Q f).symm)⟩
+  have hf := (Place.mem_integers_restrict_iff k F Q _).1 f.property
+  exact ⟨f, hf, by rw [← Place.algebraMap_residueField_residue k F Q f hf, hb, hres]⟩
 
 /-- **Galois descent for families of tame symbols.** Let `F' / k'` be an extension of `F / k` with
 `F' / F` finite Galois, `k' / k` algebraic and separable residue extensions, and let `v` be a class
@@ -208,55 +231,33 @@ theorem exists_forall_tameHom_eq_iff [Algebra.IsIntegral k k']
         .ofMul (Units.map (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
           (P'.restrict k F).ResidueField →* P'.ResidueField) (t (P'.restrict k F)))) ↔
       ∀ σ : F' ≃ₐ[F] F', MilnorK.degreeMap (σ : F' →+* F') 2 v - v ∈ tameKernel k' F' := by
-  rw [← tameKernel_eq_of_isIntegral k k' F']
-  have hrestrict (P' : Place k' F') : (P'.restrict k F').restrict k F = P'.restrict k F :=
-    Place.restrict_restrict P'
-  constructor
-  · rintro ⟨t, ht⟩ σ
-    -- One function of `F` has the tame symbols of `v` as residues at all places over `P`.
-    have key (Q : Place k F') : ∃ f : F, ∀ Q' : Place k F', Q'.restrict k F = Q.restrict k F →
-        HasTameResidue v Q' (algebraMap F F' f) := by
-      obtain ⟨f, hf⟩ := IsLocalRing.residue_surjective
-        (t (Q.restrict k F) : (Q.restrict k F).ResidueField)
-      refine ⟨f, fun Q' hQ' ↦ ?_⟩
-      obtain ⟨P', rfl⟩ := exists_restrict_eq (k' := k') Q'
-      rw [hasTameResidue_restrict_iff]
-      exact (tameHom_eq_iff_hasTameResidue hf ((hrestrict P').symm.trans hQ')).1 (ht P')
-    refine mem_tameKernel_iff.2 fun Q ↦ ?_
-    obtain ⟨f, hf⟩ := key Q
-    have h : HasTameResidue (MilnorK.degreeMap (σ : F' →+* F') 2 v) (σ • σ⁻¹ • Q)
-        (σ (algebraMap F F' f)) :=
-      (hf (σ⁻¹ • Q) (Place.restrict_smul _ _)).map (σ.restrictScalars k)
-    rw [smul_inv_smul, AlgEquiv.commutes] at h
-    rw [map_sub, sub_eq_zero]
-    exact h.tameHom_eq (hf Q rfl)
-  · intro hv
-    have key (P : Place k F) : ∃ (a : P.ResidueFieldˣ) (f : P.integers),
-        IsLocalRing.residue P.integers f = a ∧
-          ∀ Q : Place k F', Q.restrict k F = P → HasTameResidue v Q (algebraMap F F' f) := by
-      -- There is no condition on `t P` if no place lies over `P`.
-      by_cases hP : ¬∃ Q : Place k F', Q.restrict k F = P
-      · exact ⟨1, 1, by simp, fun Q hQ ↦ (hP ⟨Q, hQ⟩).elim⟩
-      obtain ⟨Q, rfl⟩ := not_not.1 hP
-      obtain ⟨P', rfl⟩ := exists_restrict_eq (k' := k') Q
-      have := hsep P'
-      have := Place.isSeparable_residueField_restrict_bot (k₀ := k) (F₀ := F) (k₁ := k)
-        (F₁ := F') P'
-      obtain ⟨f, hf⟩ := exists_hasTameResidue_algebraMap hv (P'.restrict k F')
-      have hne : IsLocalRing.residue _ f ≠ 0 := by
-        intro h0
-        obtain ⟨hz, h⟩ := hf
-        refine ((P'.restrict k F').tameHom v).toMul.ne_zero ?_
-        rw [← h, ← map_zero (algebraMap ((P'.restrict k F').restrict k F).ResidueField _), ← h0,
-          IsLocalRing.ResidueField.algebraMap_residue]
-        exact congrArg _ (Subtype.ext (Place.coe_algebraMap_integers k F _ f).symm)
-      refine ⟨Units.mk0 _ hne, f, rfl, fun Q hQ ↦ ?_⟩
-      -- The Galois group permutes the places over `P` transitively and fixes `f`.
-      obtain ⟨σ, rfl⟩ := Place.exists_smul_eq_of_restrict_eq hQ.symm
-      simpa using hf.smul (hv σ)
-    choose t f hft hf using key
-    exact ⟨t, fun P' ↦ (tameHom_eq_iff_hasTameResidue (hft _) rfl).2 <|
-      hasTameResidue_restrict_iff.1 (hf _ _ (hrestrict P'))⟩
+  refine ⟨fun ⟨_, ht⟩ ↦ degreeMap_sub_mem_tameKernel_of_forall_tameHom_eq ht, fun hv ↦ ?_⟩
+  rw [← tameKernel_eq_of_isIntegral k k' F'] at hv
+  have key (P : Place k F) : ∃ (a : P.ResidueFieldˣ) (f : P.integers),
+      IsLocalRing.residue P.integers f = a ∧
+        ∀ Q : Place k F', Q.restrict k F = P → HasTameResidue v Q (algebraMap F F' f) := by
+    -- There is no condition on `t P` if no place lies over `P`.
+    by_cases hP : ¬∃ Q : Place k F', Q.restrict k F = P
+    · exact ⟨1, 1, by simp, fun Q hQ ↦ (hP ⟨Q, hQ⟩).elim⟩
+    obtain ⟨Q, rfl⟩ := not_not.1 hP
+    obtain ⟨P', rfl⟩ : ∃ P' : Place k' F', P'.restrict k F' = Q :=
+      ⟨_, Place.restrict_constantsEquiv Q⟩
+    have := hsep P'
+    have := Place.isSeparable_residueField_restrict_bot (k₀ := k) (F₀ := F) (k₁ := k)
+      (F₁ := F') P'
+    obtain ⟨f, hf⟩ := exists_hasTameResidue_algebraMap hv (P'.restrict k F')
+    have hne : IsLocalRing.residue _ f ≠ 0 := by
+      intro h0
+      obtain ⟨hz, h⟩ := hf
+      refine ((P'.restrict k F').tameHom v).toMul.ne_zero ?_
+      rw [← h, ← Place.algebraMap_residueField_residue k F _ f hz, h0, map_zero]
+    refine ⟨Units.mk0 _ hne, f, rfl, fun Q hQ ↦ ?_⟩
+    -- The Galois group permutes the places over `P` transitively and fixes `f`.
+    obtain ⟨σ, rfl⟩ := Place.exists_smul_eq_of_restrict_eq hQ.symm
+    simpa using hf.smul (hv σ)
+  choose t f hft hf using key
+  exact ⟨t, fun P' ↦ (tameHom_eq_iff_hasTameResidue (hft _) rfl).2 <|
+    hasTameResidue_restrict_iff.1 (hf _ _ (Place.restrict_restrict P'))⟩
 
 end Galois
 
@@ -313,31 +314,6 @@ private theorem finprod_normUnits_eq_one_of_isIntegrallyClosedIn [Algebra.IsSepa
       obtain ⟨α, rfl⟩ := SymbolCandidate.toK2_surjective v
       simpa using SymbolCandidate.finprod_normUnits_tame_eq_one hF' α
 
-/-- Enlarging the constants inside `F` by a finite extension `k₀ / k` does not change the residue
-fields, so the norm to `k` of a residue is the norm from `k₀` of its norm to `k₀`. -/
-private theorem normUnits_normUnits_map_algebraMap_restrict {k₀ : Type*} [Field k₀] [Algebra k k₀]
-    [Algebra k₀ F] [IsScalarTower k k₀ F] [FiniteDimensional k k₀] (hF : IsFunctionField k₀ F)
-    (Q : Place k₀ F) (a : (Q.restrict k F).ResidueFieldˣ) :
-    Algebra.normUnits k (Algebra.normUnits k₀ (Units.map (algebraMap (Q.restrict k F).ResidueField
-      Q.ResidueField : (Q.restrict k F).ResidueField →* Q.ResidueField) a)) =
-        Algebra.normUnits k a := by
-  let := ((algebraMap k₀ Q.ResidueField).comp (algebraMap k k₀)).toAlgebra
-  have : IsScalarTower k k₀ Q.ResidueField := .of_algebraMap_eq fun _ ↦ rfl
-  have := Q.finiteDimensional_residueField hF
-  have hsurj : Function.Surjective
-      (algebraMap (Q.restrict k F).ResidueField Q.ResidueField) := fun y ↦ by
-    obtain ⟨f, rfl⟩ := IsLocalRing.residue_surjective y
-    refine ⟨IsLocalRing.residue _ ⟨f, (Place.mem_integers_restrict_iff k F Q _).2 f.property⟩, ?_⟩
-    rw [IsLocalRing.ResidueField.algebraMap_residue]
-    exact congrArg _ (Subtype.ext (Place.coe_algebraMap_integers k F Q _))
-  let e : (Q.restrict k F).ResidueField ≃ₐ[k] Q.ResidueField := AlgEquiv.ofBijective
-    { algebraMap (Q.restrict k F).ResidueField Q.ResidueField with
-      commutes' := Place.algebraMap_residueField_algebraMap (F := F) Q }
-    ⟨(algebraMap (Q.restrict k F).ResidueField Q.ResidueField).injective, hsurj⟩
-  ext
-  rw [Algebra.coe_normUnits, Algebra.coe_normUnits, Algebra.coe_normUnits, Algebra.norm_norm]
-  exact Algebra.norm_eq_of_algEquiv e (a : (Q.restrict k F).ResidueField)
-
 /-- If the tame symbols of `v` come from a family `t` on the places of `F / k`, they also come from
 the family induced by `t` on the places of `F / k₀`, for larger constants `k₀` and `L` of `F` and
 `F'`. -/
@@ -365,8 +341,8 @@ private theorem forall_tameHom_eq_of_constants {k₀ L : Type*} [Field k₀] [Fi
       (Q.restrict k F).ResidueField →* Q.ResidueField) (t (Q.restrict k F)))
     (f := ⟨f, hf₀⟩) ?_ rfl).2 <|
       hasTameResidue_restrict_iff.1 ((tameHom_eq_iff_hasTameResidue hf hP).1 (ht _))
-  rw [Units.coe_map, MonoidHom.coe_ofClass, ← hf, IsLocalRing.ResidueField.algebraMap_residue]
-  exact congrArg _ (Subtype.ext (Place.coe_algebraMap_integers k F _ f).symm)
+  rw [Units.coe_map, MonoidHom.coe_ofClass, ← hf, Place.algebraMap_residueField_residue k F _ f hf₀]
+  simp only [Algebra.algebraMap_self, RingHom.id_apply]
 
 /-- **Weil reciprocity for a descended family**: let `F / k` be a function field and let
 `F' = F · k'` for a separable algebraic extension `k' / k`, finite or not. If the image of the
@@ -404,12 +380,11 @@ theorem finprod_normUnits_eq_one_of_forall_tameHom_eq [Algebra.IsSeparable k k']
   have hfin := finite_setOf_ne_one_of_forall_tameHom_eq (t := t₀)
     (hF₀.of_constantCompositum_eq_top hL) ht₀
   have hbij : Function.Bijective fun Q : Place k₀ F ↦ Q.restrict k F := by
-    convert (Place.constantsEquiv k k₀ F).symm.bijective using 2 with Q
-    rw [Place.restrict_eq_iff_integers_le, Place.integers_constantsEquiv_symm]
-    exact fun x hx ↦ hx
+    simpa only [← Place.constantsEquiv_symm_apply] using
+      (Place.constantsEquiv k k₀ F).symm.bijective
   rw [← finprod_comp _ hbij, ← map_one (Algebra.normUnits k (S := k₀)), ← hprod,
     MonoidHom.map_finprod]
-  · exact finprod_congr fun Q ↦ (normUnits_normUnits_map_algebraMap_restrict hF₀ Q _).symm
+  · exact finprod_congr fun Q ↦ (Place.normUnits_normUnits_map_algebraMap_restrict Q _).symm
   · exact hfin.subset fun Q hQ h0 ↦ hQ (by simp only [h0, map_one])
 
 /-- **Galois descent of tame symbols along an extension of the constants.** Let `F / k` be a
@@ -431,8 +406,7 @@ theorem exists_forall_tameHom_eq_and_finprod_normUnits_eq_one [FiniteDimensional
   have := finiteDimensional_of_constantCompositum_eq_top (k := k) (k' := k') h
   have := isGalois_of_constantCompositum_eq_top (k := k) (k' := k') h
   obtain ⟨t, ht⟩ := (exists_forall_tameHom_eq_iff (k := k) fun P' ↦
-    ((Place.ramificationIdx_eq_one_and_isSeparable_iff_isUnramifiedAt k F P').2
-      (Place.isUnramifiedAt_of_constantCompositum_eq_top (k := k) h P')).2).2 hv
+    Place.isSeparable_residueField_of_constantCompositum_eq_top P' h).2 hv
   exact ⟨t, ht, finite_setOf_ne_one_of_forall_tameHom_eq hF' ht,
     finprod_normUnits_eq_one_of_forall_tameHom_eq hF h ht⟩
 

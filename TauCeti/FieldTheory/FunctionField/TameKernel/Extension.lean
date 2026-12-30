@@ -46,8 +46,7 @@ torsion and the image of `K₂ᴹ` of the constants, the action if `k' / k` is n
 
 ## Main results
 
-* `TauCeti.Place.tameHom_degreeMap_algebraMap`: the ramification formula for tame symbols, with
-  `TauCeti.Place.tameValue_map_algebraMap_restrict` its form for a symbol `{f, g}`.
+* `TauCeti.Place.tameHom_degreeMap_algebraMap`: the ramification formula for tame symbols.
 * `TauCeti.tameKernel_eq_of_isIntegral`: `tameKernel k F' = tameKernel k' F'` for `k' / k` integral.
 * `TauCeti.degreeMap_mem_tameKernel_iff_of_isIntegral`: an automorphism of `F' / k` preserves the
   tame kernel of `F' / k'` for `k' / k` integral, although it can move `k'`.
@@ -108,37 +107,6 @@ section Integral
 
 variable [Algebra.IsIntegral F F']
 
-/-- The tame value at a place `P'` of `F'` of two functions of `F` is the `e(P' ∣ P)`-th power of
-their tame value at the place `P` below `P'`. -/
-theorem Place.tameValue_map_algebraMap_restrict (P' : Place k' F') (f g : Fˣ) :
-    P'.tameValue (Units.map (algebraMap F F' : F →* F') f)
-        (Units.map (algebraMap F F' : F →* F') g) =
-      Units.map (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
-        (P'.restrict k F).ResidueField →* P'.ResidueField)
-          ((P'.restrict k F).tameValue f g) ^ P'.ramificationIdx F := by
-  set P := P'.restrict k F
-  set e := P'.ramificationIdx F
-  have hord (u : Fˣ) : P'.ord (Units.map (algebraMap F F' : F →* F') u : F') = e * P.ord (u : F) :=
-    Place.ord_algebraMap_restrict k F P' u
-  -- The function defining the tame value over `F'` is the `e`-th power of the one over `F`.
-  have hfun : Units.map (algebraMap F F' : F →* F') f ^ (e * P.ord (g : F)) /
-      Units.map (algebraMap F F' : F →* F') g ^ (e * P.ord (f : F)) =
-        Units.map (algebraMap F F' : F →* F') ((f ^ P.ord (g : F) / g ^ P.ord (f : F)) ^ (e : ℤ)) :=
-    by simp only [map_zpow, map_div, div_zpow, ← zpow_mul, mul_comm]
-  have hsign : (-1 : P'.ResidueFieldˣ) ^ (e * P.ord (f : F) * (e * P.ord (g : F))) =
-      ((-1) ^ (P.ord (f : F) * P.ord (g : F))) ^ e := by
-    rw [← zpow_natCast, ← zpow_mul, show e * P.ord (f : F) * (e * P.ord (g : F)) =
-      P.ord (f : F) * P.ord (g : F) * e * e by ring]
-    obtain h | h := Int.even_or_odd (P.ord (f : F) * P.ord (g : F) * e)
-    · rw [h.neg_one_zpow, (h.mul_right _).neg_one_zpow]
-    · rw [h.neg_one_zpow, (h.mul (Int.odd_mul.1 h).2).neg_one_zpow]
-  rw [P'.tameValue_eq_residueUnit, P.tameValue_eq_residueUnit]
-  simp only [hord, hfun, hsign]
-  rw [Place.residueUnit_map_algebraMap_restrict P'
-    (Place.ord_zpow_eq_zero (P.ord_zpow_div_zpow_eq_zero f g) _), Place.residueUnit_zpow
-      (P.ord_zpow_div_zpow_eq_zero f g)]
-  simp [mul_pow]
-
 /-- **The ramification formula for the tame symbol**: at a place `P'` of `F'`, the tame symbol of
 the restriction to `F'` of a class `x` of `K₂ᴹ(F)` is the `e(P' ∣ P)`-th power of the image of the
 tame symbol of `x` at the place `P` below `P'`. -/
@@ -155,8 +123,7 @@ theorem Place.tameHom_degreeMap_algebraMap (P' : Place k' F') (x : MilnorK.degre
   | single fg n =>
     rw [degreeMap_toK2_single, Place.tameHom_toK2, Place.tameHom_toK2, tame_single, tame_single,
       P'.tameValue_map_algebraMap_restrict (k := k), ← zpow_natCast, zpow_comm, zpow_natCast,
-      ← map_zpow]
-    rfl
+      ← map_zpow, ofMul_pow, MonoidHom.toAdditive_apply_apply, toMul_ofMul]
 
 /-- **Restriction preserves tame kernels.** -/
 theorem degreeMap_algebraMap_mem_tameKernel_of_mem {x : MilnorK.degree F 2}

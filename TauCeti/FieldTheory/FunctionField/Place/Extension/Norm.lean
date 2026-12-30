@@ -66,6 +66,9 @@ is the local step of Weil reciprocity
   above `P` is its residue at `P`.
 * `TauCeti.Place.normResidueOrOne_map_algebraMap_restrict`: hence its norm is raised to the relative
   degree.
+* `TauCeti.Place.tameValue_map_algebraMap_restrict`: the ramification formula for tame values.
+* `TauCeti.Place.normUnits_normUnits_map_algebraMap_restrict`: norms of residues are compatible
+  with an enlargement of the constants inside `F`.
 * `TauCeti.Place.normUnits_tameValue_normUnits`: the projection formula for tame values.
 
 ## References
@@ -351,9 +354,27 @@ theorem residueUnit_map_algebraMap_restrict [Algebra.IsIntegral F F'] (P' : Plac
         (P'.restrict k F).ResidueField →* P'.ResidueField)
           ((P'.restrict k F).residueUnit u hu) := by
   ext
-  simp only [coe_residueUnit, Units.coe_map, MonoidHom.coe_ofClass,
-    IsLocalRing.ResidueField.algebraMap_residue]
-  exact congrArg (residue P'.integers) (Subtype.ext (coe_algebraMap_integers k F P' ⟨u, _⟩).symm)
+  simp only [coe_residueUnit, Units.coe_map, MonoidHom.coe_ofClass]
+  exact (algebraMap_residueField_residue k F P' ⟨u, _⟩ _).symm
+
+omit [FiniteDimensional F F'] [Algebra.IsIntegral k k'] in
+/-- **The ramification formula for tame values**: the tame value at a place `P'` of `F'` of two
+functions of `F` is the `e(P' ∣ P)`-th power of their tame value at the place `P` below `P'`. -/
+theorem tameValue_map_algebraMap_restrict [Algebra.IsIntegral F F'] (P' : Place k' F')
+    (f g : Fˣ) :
+    P'.tameValue (Units.map (algebraMap F F' : F →* F') f)
+        (Units.map (algebraMap F F' : F →* F') g) =
+      Units.map (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
+        (P'.restrict k F).ResidueField →* P'.ResidueField)
+          ((P'.restrict k F).tameValue f g) ^ P'.ramificationIdx F := by
+  rw [tameValue_def, tameValue_def, (P'.restrict k F).valuation.tameSymbol_map_algebraMap
+    P'.valuation (e := P'.ramificationIdx F)
+      (fun r ↦ by simpa only [ord_valuation] using ord_algebraMap_restrict k F P' r),
+    zpow_natCast, map_pow]
+  congr 1
+  ext
+  simp only [Units.coe_map, MonoidHom.coe_ofClass]
+  exact residueFieldEquivValuationSubring_symm_algebraMap k F P' _
 
 /-- **The residue of a function of `F` at a place above `P`** is its residue at `P`, seen in the
 larger residue field, so its norm to `k` is raised to the relative degree: for `u ∈ Fˣ` and a
@@ -427,6 +448,29 @@ theorem normUnits_tameValue_normUnits (hF : IsFunctionField k F) (P : Place k F)
       normUnits_residueUnit_eq_normResidueOrOne, hord P' hP', ← zpow_natCast, ← zpow_mul]
 
 end Residue
+
+section Self
+
+variable {k k₀ F : Type*} [Field k] [Field k₀] [Field F] [Algebra k k₀] [Algebra k F]
+  [Algebra k₀ F] [IsScalarTower k k₀ F]
+
+/-- **Norms of residues and enlarged constants**: enlarging the constants inside `F` from `k` to
+`k₀` does not change the residue fields, so the norm to `k` of a residue is the norm to `k` of its
+norm to `k₀`. No finiteness is needed, since the norm of an infinite extension is `1`. -/
+theorem normUnits_normUnits_map_algebraMap_restrict (Q : Place k₀ F)
+    (a : (Q.restrict k F).ResidueFieldˣ) :
+    Algebra.normUnits k (Algebra.normUnits k₀ (Units.map (algebraMap (Q.restrict k F).ResidueField
+      Q.ResidueField : (Q.restrict k F).ResidueField →* Q.ResidueField) a)) =
+        Algebra.normUnits k a := by
+  let := integersAlgebraBase k Q
+  have := isScalarTower_integersAlgebraBase k Q
+  have := isScalarTower_integers_restrict k F Q
+  rw [← MonoidHom.comp_apply, Algebra.normUnits_comp_normUnits,
+    ← Algebra.normUnits_comp_normUnits (R := k) (A := (Q.restrict k F).ResidueField),
+    MonoidHom.comp_apply, Algebra.normUnits_unitsMap_algebraMap, ← relativeDegree_def,
+    relativeDegree_self, pow_one]
+
+end Self
 
 end Place
 

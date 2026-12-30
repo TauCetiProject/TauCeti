@@ -7,7 +7,6 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Map
 public import TauCeti.FieldTheory.FunctionField.SymbolCandidate.Certificate
-import TauCeti.FieldTheory.FunctionField.Place.Zeros
 import TauCeti.RingTheory.MilnorK.Ramification
 import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 
@@ -127,11 +126,8 @@ field. -/
 theorem finite_setOf_tameHom_ne_zero (hK : IsFunctionField k K) (x : MilnorK.degree K 2) :
     {P : Place k K | P.tameHom x ≠ 0}.Finite := by
   obtain ⟨α, rfl⟩ := toK2_surjective x
-  refine (α.support.finite_toSet.biUnion fun fg _ ↦ (finite_setOf_ord_ne_zero hK (fg.1 : K)).union
-    (finite_setOf_ord_ne_zero hK (fg.2 : K))).subset fun P hP ↦ ?_
-  by_contra h
-  simp only [Set.mem_iUnion, Set.mem_union, Set.mem_ofPred_eq, not_exists, not_or, not_not] at h
-  exact hP (by rw [tameHom_toK2, tame_of_forall_ord_eq_zero P h, ofMul_one])
+  refine (divisorSupport hK α).finite_toSet.subset fun P hP ↦ by_contra fun h ↦ hP ?_
+  rw [tameHom_toK2, tame_of_forall_ord_eq_zero P ((notMem_divisorSupport_iff hK).1 h), ofMul_one]
 
 end Place
 
@@ -190,7 +186,7 @@ theorem Place.tameHom_map_degreeMap (P : Place k K) (e : K ≃ₐ[k] K') (x : Mi
       (Units.map (P.residueFieldEquivMap e : P.ResidueField →* (P.map e).ResidueField)).toAdditive
         (P.tameHom x) := by
   obtain ⟨α, rfl⟩ := toK2_surjective x
-  rw [← toK2_map, tameHom_toK2, tameHom_toK2]
+  rw [← toK2_map, tameHom_toK2, tameHom_toK2, MonoidHom.toAdditive_apply_apply, toMul_ofMul]
   exact congrArg Additive.ofMul (tame_map P e α)
 
 /-- **An isomorphism over `k` carries tame kernels to tame kernels.** -/
@@ -198,10 +194,11 @@ theorem degreeMap_mem_tameKernel_iff (e : K ≃ₐ[k] K') {x : MilnorK.degree K 
     MilnorK.degreeMap (e : K →+* K') 2 x ∈ tameKernel k K' ↔ x ∈ tameKernel k K := by
   rw [mem_tameKernel_iff, mem_tameKernel_iff, ← (Place.mapEquiv e).forall_congr_right]
   refine forall_congr' fun P ↦ ?_
-  have hinj : Function.Injective (Units.map
-      (P.residueFieldEquivMap e : P.ResidueField →* (P.map e).ResidueField)).toAdditive :=
+  have hinj : Function.Injective
+      (Units.map (P.residueFieldEquivMap e : P.ResidueField →* (P.map e).ResidueField)) :=
     Units.map_injective (P.residueFieldEquivMap e).injective
-  rw [Place.mapEquiv_apply, P.tameHom_map_degreeMap, map_eq_zero_iff _ hinj]
+  rw [Place.mapEquiv_apply, P.tameHom_map_degreeMap, MonoidHom.toAdditive_apply_apply,
+    ofMul_eq_zero, map_eq_one_iff _ hinj, toMul_eq_one]
 
 end Map
 

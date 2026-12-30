@@ -86,6 +86,9 @@ a place together with the single-place bound `e(P' ∣ P) · f(P' ∣ P) ≤ [F'
 * `TauCeti.Place.restrict_self` and `TauCeti.Place.ramificationIdx_self`: along the identity
   extension, a place restricts to itself with ramification index `1`;
   `TauCeti.Place.valuation_restrict_self` keeps the valuation when the constant field shrinks.
+* `TauCeti.Place.constantsEquiv_symm_apply` and `TauCeti.Place.restrict_constantsEquiv`: along the
+  identity extension with an integral extension of the constants, restriction is the inverse of
+  `TauCeti.Place.constantsEquiv`.
 * `TauCeti.Place.isFractionRing_integralClosure`,
   `TauCeti.Place.isLocalization_integralClosure`,
   `TauCeti.Place.isDedekindDomain_integralClosure`,
@@ -645,6 +648,25 @@ theorem valuation_restrict_self {k k' F : Type*} [Field k] [Field k'] [Field F] 
     (P.restrict k F).valuation = P.valuation := by
   rw [valuation_restrict, Algebra.algebraMap_self, Valuation.comap_id,
     Valuation.normalization_eq_self_of_surjective _ P.valuation_surjective]
+
+section ConstantsEquiv
+
+variable {k k' F : Type*} [Field k] [Field k'] [Field F] [Algebra k k'] [Algebra k F]
+  [Algebra k' F] [IsScalarTower k k' F] [Algebra.IsIntegral k k']
+
+/-- **Shrinking an algebraic constant field is restriction along the identity extension**: the
+inverse of `TauCeti.Place.constantsEquiv` is `P ↦ P.restrict k F`. -/
+theorem constantsEquiv_symm_apply (P : Place k' F) :
+    (constantsEquiv k k' F).symm P = P.restrict k F :=
+  Place.ext ((valuation_constantsEquiv_symm P).trans (valuation_restrict_self P).symm)
+
+/-- A place of `F / k`, regarded as a place of `F / k'` for `k' / k` integral, restricts to
+itself. -/
+@[simp]
+theorem restrict_constantsEquiv (Q : Place k F) : (constantsEquiv k k' F Q).restrict k F = Q := by
+  rw [← constantsEquiv_symm_apply, Equiv.symm_apply_apply]
+
+end ConstantsEquiv
 
 variable {k F : Type*} [Field k] [Field F] [Algebra k F] (P : Place k F)
 

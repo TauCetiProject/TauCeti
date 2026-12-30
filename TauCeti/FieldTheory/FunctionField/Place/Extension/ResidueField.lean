@@ -53,10 +53,16 @@ for finite `F' / F` are proved in
 
 * `TauCeti.Place.hasExtension_valuation_of_restrict_eq`: the valuation of a place over `P` extends
   that of `P`.
+* `TauCeti.Place.algebraMap_residueField_residue`: the residue extension sends the residue of a
+  function of `F` to its residue at `P'`, and
+  `TauCeti.Place.residueFieldEquivValuationSubring_symm_algebraMap` identifies it with the residue
+  extension of the valuations.
 * `TauCeti.Place.isAlgebraic_residueField_restrict`: the residue extension of an integral
   extension of places is algebraic.
 * `TauCeti.Place.one_le_relativeDegree`: `1 ≤ f(P' ∣ P)` when the residue extension `F'_{P'} / F_P`
   is finite-dimensional.
+* `TauCeti.Place.bijective_algebraMap_residueField_restrict_self`: enlarging the constants inside
+  `F` does not change the residue fields.
 * `TauCeti.Place.relativeDegree_self`: along the identity extension, `f(P ∣ P) = 1`.
 * `TauCeti.Place.degree_restrict_self`: along the identity extension, shrinking the constant field
   from `k'` to `k` multiplies the degree of a place by `[k' : k]`.
@@ -156,6 +162,31 @@ instance instIsLocalHomIntegers :
     rw [(P'.restrict k F).isUnit_iff_valuation_eq_one]
     rw [P'.isUnit_iff_valuation_eq_one, coe_algebraMap_integers] at ha
     exact (Valuation.HasExtension.val_map_eq_one_iff _ _ _).mp ha
+
+/-- **The residue of a function of `F` at a place `P'` above `P`** is its residue at `P`, seen in
+the larger residue field. -/
+theorem algebraMap_residueField_residue (f : (P'.restrict k F).integers)
+    (hf : algebraMap F F' f ∈ P'.integers) :
+    algebraMap (P'.restrict k F).ResidueField P'.ResidueField (IsLocalRing.residue _ f) =
+      IsLocalRing.residue P'.integers ⟨algebraMap F F' f, hf⟩ := by
+  rw [IsLocalRing.ResidueField.algebraMap_residue]
+  exact congrArg _ (Subtype.ext (coe_algebraMap_integers k F P' f))
+
+/-- The residue extension of a place `P'` over the place below it is the residue extension of
+their valuations, through `TauCeti.Place.residueFieldEquivValuationSubring`. -/
+theorem residueFieldEquivValuationSubring_symm_algebraMap
+    (x : IsLocalRing.ResidueField (P'.restrict k F).valuation.valuationSubring) :
+    P'.residueFieldEquivValuationSubring.symm
+        (algebraMap _ (IsLocalRing.ResidueField P'.valuation.valuationSubring) x) =
+      algebraMap (P'.restrict k F).ResidueField P'.ResidueField
+        ((P'.restrict k F).residueFieldEquivValuationSubring.symm x) := by
+  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective x
+  have hx : (x : F) ∈ (P'.restrict k F).integers := (P'.restrict k F).integers_def.symm ▸ x.property
+  rw [IsLocalRing.ResidueField.algebraMap_residue, residueFieldEquivValuationSubring_symm_residue,
+    residueFieldEquivValuationSubring_symm_residue, algebraMap_residueField_residue k F P' ⟨x, hx⟩
+      ((mem_integers_restrict_iff k F P' _).1 hx)]
+  exact congrArg _ (Subtype.ext (Valuation.HasExtension.coe_algebraMap_valuationSubring_eq
+    (P'.restrict k F).valuation P'.valuation x))
 
 open Polynomial in
 /-- The residue field of a place is algebraic over the residue field of the place below it, for
@@ -453,19 +484,21 @@ section Self
 variable {k k' F : Type*} [Field k] [Field k'] [Field F]
 variable [Algebra k k'] [Algebra k F] [Algebra k' F] [IsScalarTower k k' F]
 
+/-- **Enlarging the constants inside `F` does not change the residue fields**: for a place `P` of
+`F / k'`, the residue field of `P` as a place of `F / k` maps isomorphically to that of `P`. -/
+theorem bijective_algebraMap_residueField_restrict_self (P : Place k' F) :
+    Function.Bijective (algebraMap (P.restrict k F).ResidueField P.ResidueField) := by
+  refine ⟨(algebraMap (P.restrict k F).ResidueField P.ResidueField).injective, fun x ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := IsLocalRing.residue_surjective x
+  exact ⟨IsLocalRing.residue _ ⟨y, (mem_integers_restrict_iff k F P y).2 y.property⟩,
+    algebraMap_residueField_residue k F P _ y.property⟩
+
 /-- **The identity extension has relative degree one**, even when the constant field changes:
 `f(P ∣ P|_F) = 1` for `P : Place k' F`. -/
 @[simp]
 theorem relativeDegree_self (P : Place k' F) : relativeDegree k F P = 1 := by
   rw [relativeDegree_def, Algebra.finrank_eq_one_iff_bijective_algebraMap]
-  refine ⟨(algebraMap (P.restrict k F).ResidueField P.ResidueField).injective, fun x ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := IsLocalRing.residue_surjective x
-  have hmem : y.val ∈ (P.restrict k F).integers :=
-    (mem_integers_restrict_iff k F P y.val).mpr y.property
-  have hmap : algebraMap (P.restrict k F).integers P.integers ⟨y.val, hmem⟩ = y :=
-    Subtype.ext (by simp [coe_algebraMap_integers])
-  exact ⟨IsLocalRing.residue _ ⟨y.val, hmem⟩,
-    (IsLocalRing.ResidueField.algebraMap_residue _).trans (congrArg _ hmap)⟩
+  exact bijective_algebraMap_residueField_restrict_self P
 
 /-- **Along the identity extension, shrinking the constant field from `k'` to `k` multiplies the
 degree by `[k' : k]`**: `deg (P|_F) = [k' : k] · deg P` for `P : Place k' F`. -/
