@@ -6,12 +6,18 @@ Authors: Bryan Ehrlich
 module
 
 public import Mathlib.Data.Sym.Sym2
+public import Mathlib.FieldTheory.IsRealClosed.Basic
+public import TauCeti.Algebra.Jordan.Frame.Basic
 public import TauCeti.Algebra.Jordan.Peirce
 public import TauCeti.Algebra.Jordan.Quadratic
 public import TauCeti.Algebra.Jordan.Spectral
+public import TauCeti.Algebra.Jordan.TraceForm
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Group.Action.Basic
+import TauCeti.Algebra.Jordan.Euclidean
+import TauCeti.Algebra.Jordan.Primitive
+import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 
 /-!
 # Peirce decomposition of a complete system of idempotents
@@ -31,6 +37,10 @@ We establish the complete Faraut-Koranyi multiplication table for these blocks, 
 `L_x` and `2 L_x² - L_(x²)` for `x = ∑ i, a i • c i`, orthogonality of distinct blocks for every
 associative bilinear form, and the identification of the Peirce spaces of any partial sum
 `∑ i ∈ S, c i`.
+
+For a Jordan frame of a finite-dimensional formally real algebra over a real closed field, the
+product of two elements of an off-diagonal block is a combination of the two frame members, with
+coefficients given by the trace form (`TauCeti.Jordan.mul_eq_smul_add_smul_of_mem_peirceBlock`).
 
 The block decomposition and block multiplication rules are adapted from Bryan Ehrlich's
 `euclidean-jordan` (`EuclideanJordan/Block.lean`, `FramePeirce.lean`, `FramePeirceMul.lean`).
@@ -597,5 +607,46 @@ end Subsum
 end Complete
 
 end Blocks
+
+/-! ## Products in an off-diagonal block of a Jordan frame -/
+
+section JordanFrame
+
+variable {K : Type*} [Field K] [IsRealClosed K] [Invertible (2 : K)] {ι J : Type*} [Fintype ι]
+  [DecidableEq ι] [NonAssocCommRing J] [Module K J] [SMulCommClass K J J] [IsCommJordan J]
+  [Module.Finite K J] [IsFormallyReal J] {c : ι → J}
+
+attribute [local instance] IsScalarTower.of_commMagma
+
+/-- For a Jordan frame `c` and `i ≠ j`, the product of two elements `u` and `v` of the Peirce block
+`J_ij` is a combination of `c i` and `c j`. The coefficient of `c i` is
+`(⅟2 / mulTrace K (c i)) * traceForm K u v`, and likewise for `c j`. -/
+theorem mul_eq_smul_add_smul_of_mem_peirceBlock (hc : IsJordanFrame c) {i j : ι} (hij : i ≠ j)
+    {u v : J} (hu : u ∈ peirceBlock K c s(i, j)) (hv : v ∈ peirceBlock K c s(i, j)) :
+    u * v = ((⅟(2 : K) / mulTrace K (c i)) * traceForm K u v) • c i +
+      ((⅟(2 : K) / mulTrace K (c j)) * traceForm K u v) • c j := by
+  obtain ⟨_, _⟩ := IsSemireal.exists_linearOrder (K := K)
+  have h := mul_mem_peirceBlock_self_sup hc.toIsCompleteSystem hij hu hv
+  rw [peirceBlock_diag, peirceBlock_diag, (hc.isPrimitive i).peirceSpace_one_eq_span K,
+    (hc.isPrimitive j).peirceSpace_one_eq_span K] at h
+  obtain ⟨_, hx, _, hy, huv⟩ := Submodule.mem_sup.mp h
+  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hx
+  obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.mp hy
+  -- Pairing the product with `c k` for `k = i, j` reads off the coefficient of `c k`.
+  have key {k : ι} {t : K} (hk : c k * u = ⅟(2 : K) • u)
+      (ht : traceForm K (c k) (u * v) = t * mulTrace K (c k)) :
+      (⅟(2 : K) / mulTrace K (c k)) * traceForm K u v = t := by
+    have h0 : mulTrace K (c k) ≠ 0 := (one_pos.trans_le
+      (one_le_mulTrace_of_isIdempotentElem K (hc.isIdempotentElem k) (hc.nonzero k))).ne'
+    rw [div_mul_eq_mul_div, div_eq_iff h0, ← ht, ← traceForm_assoc K u (c k) v, mul_comm u (c k),
+      hk, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  obtain ⟨hi, hj⟩ := (mem_peirceBlock_offDiag hij).mp hu
+  rw [key hi (t := a) ?_, key hj (t := b) ?_, huv]
+  · rw [← huv, traceForm_apply, mul_add, mul_smul_comm, mul_smul_comm, hc.orthogonal hij.symm,
+      (hc.isIdempotentElem j).eq, smul_zero, zero_add, map_smul, smul_eq_mul]
+  · rw [← huv, traceForm_apply, mul_add, mul_smul_comm, mul_smul_comm, hc.orthogonal hij,
+      (hc.isIdempotentElem i).eq, smul_zero, add_zero, map_smul, smul_eq_mul]
+
+end JordanFrame
 
 end TauCeti.Jordan

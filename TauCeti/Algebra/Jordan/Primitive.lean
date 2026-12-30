@@ -28,6 +28,9 @@ finite-dimensional formally real Jordan algebra, with unit `c`
 idempotents. By the spectral theorem every one of its elements is then a multiple of `c`
 (`TauCeti.Jordan.span_singleton_one_eq_top_of_forall_isIdempotentElem`).
 
+The coefficient along that line of the projection to the Peirce `1`-space is a linear functional
+`TauCeti.Jordan.primitiveCoord`, with `primitiveCoord K hp x • p = peirceOne K p x`.
+
 Together, `TauCeti.Jordan.isPrimitiveIdempotent_iff_peirceSpace_one_eq_span` characterizes the
 primitive idempotents of such an algebra as the nonzero elements `c` with `J_1(c) = K c`. The
 ambient algebra need not have a unit.
@@ -97,6 +100,59 @@ theorem isPrimitiveIdempotent_iff_peirceSpace_one_eq_span (K : Type*) [Field K] 
     IsPrimitiveIdempotent c ↔ c ≠ 0 ∧ peirceSpace K c 1 = K ∙ c :=
   ⟨fun hc ↦ ⟨hc.ne_zero, hc.peirceSpace_one_eq_span K⟩,
     fun ⟨hc0, h⟩ ↦ isPrimitiveIdempotent_of_peirceSpace_one_eq_span hc0 h⟩
+
+/-! ### The coordinate along a primitive idempotent -/
+
+section PrimitiveCoord
+
+variable (K : Type*) [Field K] [IsRealClosed K] {J : Type*} [NonUnitalNonAssocCommRing J]
+  [Module K J] [SMulCommClass K J J] [IsCommJordan J] [Module.Finite K J] [IsFormallyReal J]
+  {p x : J}
+
+private theorem peirceOne_mem_span_singleton (hp : IsPrimitiveIdempotent p) (x : J) :
+    peirceOne K p x ∈ K ∙ p := by
+  let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  rw [← hp.peirceSpace_one_eq_span K]
+  exact peirceOne_mem_peirceSpace hp.isIdempotentElem.eq x
+
+/-- The coordinate functional along a primitive idempotent `p` of a finite-dimensional formally
+real Jordan algebra over a real closed field. Its value at `x` is the scalar `t` such that the
+projection of `x` to the Peirce `1`-space of `p` is `t • p`. -/
+noncomputable def primitiveCoord (hp : IsPrimitiveIdempotent p) : J →ₗ[K] K :=
+  (LinearEquiv.coord K J p hp.ne_zero).toLinearMap ∘ₗ
+    (peirceOne K p).codRestrict (K ∙ p) (peirceOne_mem_span_singleton K hp)
+
+/-- The coordinate along `p` is characterized by `primitiveCoord K hp x • p = peirceOne K p x`. -/
+theorem primitiveCoord_smul_eq_peirceOne (hp : IsPrimitiveIdempotent p) (x : J) :
+    primitiveCoord K hp x • p = peirceOne K p x := by
+  rw [primitiveCoord, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coord_apply_smul,
+    LinearMap.codRestrict_apply]
+
+/-- The coordinate of `p` along itself is `1`. -/
+@[simp]
+theorem primitiveCoord_self (hp : IsPrimitiveIdempotent p) : primitiveCoord K hp p = 1 := by
+  apply smul_left_injective K hp.ne_zero
+  dsimp only
+  rw [primitiveCoord_smul_eq_peirceOne, one_smul]
+  exact peirceOne_of_mem_peirceSpace_one
+    (mem_peirceSpace.mpr (by rw [one_smul, hp.isIdempotentElem.eq]))
+
+/-- The coordinate along `p` vanishes on the Peirce `0`-space of `p`. -/
+theorem primitiveCoord_of_mem_peirceSpace_zero (hp : IsPrimitiveIdempotent p)
+    (hx : x ∈ peirceSpace K p 0) : primitiveCoord K hp x = 0 := by
+  apply smul_left_injective K hp.ne_zero
+  dsimp only
+  rw [primitiveCoord_smul_eq_peirceOne, zero_smul, peirceOne_of_mem_peirceSpace_zero hx]
+
+/-- The coordinate along `p` vanishes on the Peirce half-space of `p`. -/
+theorem primitiveCoord_of_mem_peirceSpace_invOf_two [Invertible (2 : K)]
+    (hp : IsPrimitiveIdempotent p) (hx : x ∈ peirceSpace K p ⅟(2 : K)) :
+    primitiveCoord K hp x = 0 := by
+  apply smul_left_injective K hp.ne_zero
+  dsimp only
+  rw [primitiveCoord_smul_eq_peirceOne, zero_smul, peirceOne_of_mem_peirceSpace_invOf_two hx]
+
+end PrimitiveCoord
 
 end Jordan
 
