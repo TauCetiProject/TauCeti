@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Character
-public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ClosedOrbit
 public import TauCeti.AlgebraicGeometry.Quotient.Character
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
 
@@ -22,21 +21,18 @@ crossed cocycle `Γ → G(k)` from `χ`.
 
 ## Main definitions
 
-* `TauCeti.InvariantWordAlgebra.tupleCharacter`: the character on the coinvariants at a tuple.
 * `TauCeti.InvariantWordAlgebra.IsClosedRepresentative`: a tuple of rational points has a closed
   orbit, and the invariant functions have the values of `χ` at it.
 
 ## Main results
 
-The formula `tupleCharacter_apply` and the criterion `tupleEval_comp_val_eq_iff` compare the
-character with invariant evaluations before imposing any closedness condition.
-
-Let `k` be an algebraically closed field, and let `G` be geometrically reductive of finite type.
+Let `G` be geometrically reductive over a field `k`. The results below assume that
+`k` is algebraically closed and that `G` is of finite type.
 
 * `AlgHom.exists_isClosedRepresentative`: each tuple `δ` in `Γ` has a closed
   representative.
-* `TauCeti.InvariantWordAlgebra.IsClosedRepresentative.exists_eq_mul_mul_inv`: it is unique up to
-  conjugation by a rational point of `G`.
+* `TauCeti.InvariantWordAlgebra.IsClosedRepresentative.exists_eq_mul_mul_inv`: over this field, two
+  closed representatives of the same character at a tuple are conjugate by a rational point of `G`.
 * `AlgHom.exists_forall_existsUnique_isClosedRepresentative_append`: some
   tuple `δ` has a closed representative `x` that extends in exactly one way to a closed
   representative of `(δ, ε)`, for each tuple `ε`.

@@ -634,9 +634,11 @@ theorem _root_.IsMaxOn.eq_of_le_of_two_criticalPoints {x₀ x₁ y : M} (hx₁ :
   rintro rfl
   exact hy.not_gt hlt
 
+omit [I.Boundaryless] in
 /-- A function on a nonempty compact boundaryless manifold has a critical point: a point where it
 attains its minimum if it is continuous, and otherwise a point where it is not differentiable. -/
-theorem criticalPoints_nonempty [CompactSpace M] [Nonempty M] : (criticalPoints I f).Nonempty := by
+theorem criticalPoints_nonempty [BoundarylessManifold I M] [CompactSpace M] [Nonempty M] :
+    (criticalPoints I f).Nonempty := by
   by_cases hf : Continuous f
   · obtain ⟨x, -, hx⟩ := isCompact_univ.exists_isMinOn univ_nonempty hf.continuousOn
     exact ⟨x, hx.mem_criticalPoints BoundarylessManifold.isInteriorPoint⟩

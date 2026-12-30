@@ -13,7 +13,8 @@ import TauCeti.GroupTheory.FreeGroup.Basic
 /-!
 # Characters of invariant functions on tuples
 
-A character of the invariant word algebra restricts to the coinvariants of each tuple action.
+The construction `tupleCharacter` restricts a character of the invariant word algebra to the
+coinvariants of each tuple action.
 The evaluation criterion compares this restriction with the values of the invariant functions.
 Restriction along a map of coordinates agrees with reindexing the tuple.
 -/
@@ -50,6 +51,20 @@ def tupleCharacter {n : ℕ} (δ : Fin n → Γ) :
     (cocycleInvariantsEquiv 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) _
       (cocycleCorepresentableBy φ hφ (η.comp (FreeGroup.lift δ)))).symm.toAlgHom
 
+-- Unfold the two algebra homomorphism composites once and cancel the inverse equivalence.
+private theorem tupleCharacter_cocycleInvariants {n : ℕ} (δ : Fin n → Γ)
+    (F : cocycleInvariants 𝐏[k, H] φ hφ (η.comp (FreeGroup.lift δ))) :
+    letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
+    tupleCharacter φ hφ χ δ
+      (cocycleInvariantsEquiv 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) _
+        (cocycleCorepresentableBy φ hφ (η.comp (FreeGroup.lift δ))) F) =
+      χ (ιCocycle 𝐏[k, H] φ hφ η (FreeGroup.lift δ) F) := by
+  -- Evaluate the composite at the image of F and cancel the inverse equivalence.
+  let e := cocycleInvariantsEquiv 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) _
+    (cocycleCorepresentableBy φ hφ (η.comp (FreeGroup.lift δ)))
+  exact congrArg (fun G ↦ χ (ιCocycle 𝐏[k, H] φ hφ η (FreeGroup.lift δ) G))
+    (e.symm_apply_apply F)
+
 /-- The character on the quotient sends an invariant to its value under `χ` at `δ`. -/
 @[simp]
 theorem tupleCharacter_apply {n : ℕ} (δ : Fin n → Γ) (f : invariants 𝐏[k, H] φ hφ n) :
@@ -59,13 +74,8 @@ theorem tupleCharacter_apply {n : ℕ} (δ : Fin n → Γ) (f : invariants 𝐏[
         (cocycleCorepresentableBy φ hφ (η.comp (FreeGroup.lift δ)))
         (toCocycleInvariants 𝐏[k, H] φ hφ (η.comp (FreeGroup.lift δ)) f)) =
       χ (ι 𝐏[k, H] φ hφ η δ f) := by
-  let θ := η.comp (FreeGroup.lift δ)
-  let := (tupleAction φ hφ θ).toComoduleAlgebra
-  let e : cocycleInvariants 𝐏[k, H] φ hφ θ ≃ₐ[k] coinvariants k H (⨂[k] _ : Fin n, H) :=
-    cocycleInvariantsEquiv 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) θ
-      (cocycleCorepresentableBy φ hφ θ)
-  refine (congrArg (fun F ↦ χ (ιCocycle 𝐏[k, H] φ hφ η (FreeGroup.lift δ) F))
-    (e.symm_apply_apply _)).trans (congrArg χ ?_)
+  rw [tupleCharacter_cocycleInvariants]
+  apply congrArg χ
   rw [ιCocycle_toCocycleInvariants, FreeGroup.lift_comp_of]
 
 /-- The evaluation at `x` agrees with the character of `χ` at `δ` exactly when the invariant
@@ -138,11 +148,12 @@ theorem tupleCharacter_comp_fiberwiseMul {n m : ℕ} (δ : Fin n → Γ) (ε : F
     refine (AlgHom.congr_fun (fiberwiseMul_eq_comapHom φ hφ g he) (e F).val).trans ?_
     exact (cocycleInvariantsEquiv_map 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id)
       E E' (FreeGroup.map g) he F).symm
-  -- Unfold both characters to expose the inverse equivalences needed for cancellation.
-  change χ (ιCocycle 𝐏[k, H] φ hφ η (FreeGroup.lift ε)
-    (e'.symm (coinvariantsMap (H := H) f hco (e F)))) =
-      χ (ιCocycle 𝐏[k, H] φ hφ η (FreeGroup.lift δ) (e.symm (e F)))
-  rw [hm, e'.symm_apply_apply, e.symm_apply_apply]
+  -- Expose the argument of the outer character before rewriting the coinvariant map.
+  change tupleCharacter φ hφ χ ε (coinvariantsMap (H := H) f hco (e F)) =
+    tupleCharacter φ hφ χ δ (e F)
+  rw [hm]
+  -- The local equivalences e and e′ abbreviate the two cocycleInvariantsEquiv maps.
+  erw [tupleCharacter_cocycleInvariants, tupleCharacter_cocycleInvariants]
   exact congrArg χ (ιCocycle_cocycleInvariantsMap 𝐏[k, H] φ hφ η (FreeGroup.map g) hl F)
 
 end

@@ -12,13 +12,10 @@ public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
-import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Flat
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Orbits of sections for an affine group scheme
@@ -208,12 +205,21 @@ theorem orbit_subset_orbitClosure_of_nonempty_inter
   have hJ := fun (b : A) (hb : b ∈ J) ↦
     coact_mem_map_includeLeft_ker (orbitAlgHom H r) (coact_orbitAlgHom r) hb
   -- The intersection may have no rational point. Undo its translation over H/P.
+  -- By the definition of hopfSpec the underlying scheme is Spec H, so P is a prime of H.
   let I : Ideal H := (P : PrimeSpectrum H).asIdeal
   let _ : I.IsPrime := (P : PrimeSpectrum H).isPrime
   let g := (Ideal.Quotient.mkₐ k I).comp (HopfAlgebra.antipodeAlgHom k H)
   have hg : J ≤ RingHom.ker (g.comp (orbitAlgHom H q) : A →+* H ⧸ I) := by
     intro b hb
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (hpy hb)
+    let ψ := (HopfAlgebra.antipodeAlgHom k H).comp (orbitAlgHom H q)
+    let p : Spec (CommRingCat.of H) := P
+    have hmem : (Spec.map (CommRingCat.ofHom (ψ : A →+* H)) p : PrimeSpectrum A) ∈
+        PrimeSpectrum.zeroLocus (J : Set A) := hpy
+    have heq := (congrArg PrimeSpectrum.asIdeal
+      (Spec.map_apply (CommRingCat.ofHom (ψ : A →+* H)) p)).trans
+        (PrimeSpectrum.comap_asIdeal (ψ : A →+* H) p)
+    have hbp := (PrimeSpectrum.mem_zeroLocus _ _).mp hmem hb
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_comap.mp (heq.le hbp))
   rw [comp_orbitAlgHom] at hg
   have hq := le_ker_pointAct (H := H) (R := k) (J := J) hJ _ (WithConv.toConv g)⁻¹ hg
   rw [← AlgHom.pointAct_mul, mul_inv_cancel, AlgHom.pointAct_one] at hq

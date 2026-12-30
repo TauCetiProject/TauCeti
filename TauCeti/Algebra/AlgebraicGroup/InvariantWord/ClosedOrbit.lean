@@ -43,8 +43,9 @@ with a closed orbit
 
 ## Main results
 
-* `TauCeti.InvariantWordAlgebra.exists_smul_eq_of_forall_val_eq`: invariant functions separate the
-  closed gauge orbits.
+* `TauCeti.InvariantWordAlgebra.exists_smul_eq_of_forall_val_eq`: over an algebraically
+  closed field, invariant functions separate closed gauge orbits for finite type groups under
+  the stated surjectivity and reductivity assumptions.
 * `TauCeti.InvariantWordAlgebra.exists_finset_forall_toSemidirectHom_eq_one`: finitely many
   invariants detect the kernel of the lift.
 
@@ -94,7 +95,8 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgeb
   {ν : 𝐏[k, H] ⟶ N}
 
 /-- **Invariant functions separate closed gauge orbits.** Let `Spec H` be geometrically reductive
-and of finite type, and let each gauge transformation come from a point of `Spec H`. If two crossed
+and of finite type over an algebraically closed field. Let each gauge transformation come from
+a point of `Spec H`. If two crossed
 cocycles have closed gauge orbits, and if each invariant function has the same value at both, then
 they are gauge equivalent. -/
 theorem exists_smul_eq_of_forall_val_eq (hH : Bialgebra.IsGeometricallyReductive k H)
@@ -208,5 +210,37 @@ theorem exists_finset_forall_toSemidirectHom_eq_one
   exact hσ _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem E hF))
 
 end Kernel
+
+end TauCeti.InvariantWordAlgebra
+
+namespace TauCeti.InvariantWordAlgebra
+
+local notation "𝐏[" K ", " C "]" => HopfAlgebra.pointsFunctor (R := K) (H := C)
+
+section Gauge
+
+open TauCeti.HopfAlgebra TauCeti.ComoduleAlgebra
+
+variable {k H : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H]
+variable {Q : Type v} [Monoid Q] (φ : ∀ R : CommAlgCat.{u} k, Q →* MulAut (𝐏[k, H].obj R))
+  (hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (x : 𝐏[k, H].obj R),
+    𝐏[k, H].map f (φ R q x) = φ T q (𝐏[k, H].map f x))
+
+/-- The orbit of a tuple is closed precisely when its free cocycle has closed gauge orbit. -/
+theorem hasClosedOrbit_tupleEval_iff {ι : Type} [Fintype ι] [DecidableEq ι]
+    (θ : FreeGroup ι →* Q) (x : ι → 𝐏[k, H].obj (.of k k)) :
+    letI := (tupleAction φ hφ θ).toComoduleAlgebra
+    HasClosedOrbit H (tupleEval x) ↔
+      crossedCocycleFunctor.HasClosedGaugeOrbit 𝐏[k, H] φ hφ (𝟙 _)
+        (CrossedCocycle.ofFreeGroup (α := (φ (.of k k)).comp θ) x) := by
+  let := (tupleAction φ hφ θ).toComoduleAlgebra
+  rw [hasClosedOrbit_iff]
+  symm
+  apply crossedCocycleFunctor.hasClosedGaugeOrbit_iff 𝐏[k, H] φ hφ (𝟙 _)
+    (cocycleCorepresentableBy φ hφ θ)
+  rw [cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup]
+  exact (tupleEval x).toUnit_comp_toSection
+
+end Gauge
 
 end TauCeti.InvariantWordAlgebra

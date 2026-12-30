@@ -8,14 +8,11 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.DeterminesStabilizer
-public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple.Semidirect
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Coaction
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
 import TauCeti.CategoryTheory.Yoneda.Cofan
 import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
@@ -548,35 +545,3 @@ theorem HasClosedGaugeOrbit.comapOfEq_lift {m n : ℕ} {δ : Fin n → Γ}
 end Tuples
 
 end TauCeti.crossedCocycleFunctor
-
-namespace TauCeti.InvariantWordAlgebra
-
-local notation "𝐏[" K ", " C "]" => HopfAlgebra.pointsFunctor (R := K) (H := C)
-
-section Gauge
-
-open TauCeti.HopfAlgebra TauCeti.ComoduleAlgebra
-
-variable {k H : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H]
-variable {Q : Type v} [Monoid Q] (φ : ∀ R : CommAlgCat.{u} k, Q →* MulAut (𝐏[k, H].obj R))
-  (hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (x : 𝐏[k, H].obj R),
-    𝐏[k, H].map f (φ R q x) = φ T q (𝐏[k, H].map f x))
-
-/-- The orbit of a tuple is closed precisely when its free cocycle has closed gauge orbit. -/
-theorem hasClosedOrbit_tupleEval_iff {ι : Type} [Fintype ι] [DecidableEq ι]
-    (θ : FreeGroup ι →* Q) (x : ι → 𝐏[k, H].obj (.of k k)) :
-    letI := (tupleAction φ hφ θ).toComoduleAlgebra
-    HasClosedOrbit H (tupleEval x) ↔
-      crossedCocycleFunctor.HasClosedGaugeOrbit 𝐏[k, H] φ hφ (𝟙 _)
-        (CrossedCocycle.ofFreeGroup (α := (φ (.of k k)).comp θ) x) := by
-  let := (tupleAction φ hφ θ).toComoduleAlgebra
-  rw [hasClosedOrbit_iff]
-  symm
-  apply crossedCocycleFunctor.hasClosedGaugeOrbit_iff 𝐏[k, H] φ hφ (𝟙 _)
-    (cocycleCorepresentableBy φ hφ θ)
-  rw [cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup]
-  exact (tupleEval x).toUnit_comp_toSection
-
-end Gauge
-
-end TauCeti.InvariantWordAlgebra

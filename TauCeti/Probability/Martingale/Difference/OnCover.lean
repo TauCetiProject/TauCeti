@@ -17,6 +17,9 @@ every finite Lᵖ difference sequence, for `p ≥ 1`, as the increments of a zer
 martingale on a cover. The realization is constant after the last difference and belongs
 to Lᵖ at every time. This permits estimates for martingales on general filtrations to be
 applied directly to the finite difference tests.
+
+Adding a constant path allows an arbitrary initially measurable value, as in
+`TauCeti.UMD.CubeBound.eLpNorm_smul_add_sum_smul_le_of_lpDifferences`.
 -/
 
 public section
@@ -116,5 +119,24 @@ theorem LpDifferences.exists_martingaleOnCover (hd : LpDifferences μ F p d) (hp
   · have hsum := eventuallyEq_sum (s := univ) fun i _ ↦ heq i
     rw [Fin.sum_univ_eq_sum_range e] at hsum
     simpa only [f, Finset.sum_fn] using hsum
+
+/-- Finite Lᵖ differences with an initially measurable value are realized by a martingale
+on a cover. The initial value, increments and terminal sum agree almost everywhere,
+even when the initial value does not belong to Lᵖ. -/
+theorem LpDifferences.exists_martingaleOnCover_with_initial_value (hd : LpDifferences μ F p d)
+    (hp : 1 ≤ p) {x : Ω → E} (hx : AEStronglyMeasurable[F 0] x μ) :
+    ∃ f : ℕ → Ω → E, MartingaleOnCover f F μ ∧ f 0 =ᵐ[μ] x ∧
+      (∀ i : Fin n, f (i + 1) - f i =ᵐ[μ] d i) ∧
+      f n =ᵐ[μ] fun ω ↦ x ω + ∑ i, d i ω := by
+  let := hd.sigmaFiniteFiltration
+  obtain ⟨f, hf, hf₀, -, -, hdf, hsum⟩ := hd.exists_martingaleOnCover hp
+  obtain ⟨g, hg, hxg⟩ := hx
+  have hgm (j : ℕ) := hg.mono (F.mono j.zero_le)
+  have hg' : MartingaleOnCover (fun _ ↦ g) F μ :=
+    martingaleOnCover_const_fun hgm (fun j ↦
+      (hgm j).aestronglyMeasurable.sigmaIntegrable (F.le j))
+  refine ⟨_, hg'.add hf, ?_, fun i ↦ ?_, hxg.symm.add hsum⟩
+  · simpa only [Pi.add_apply, hf₀, add_zero] using hxg.symm
+  · simpa only [Pi.add_apply, add_sub_add_left_eq_sub] using hdf i
 
 end TauCeti

@@ -138,7 +138,8 @@ theorem mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff
     let y : specialOrthogonalGroup (Fin 2) ℝ := ⟨_, mem_specialOrthogonalGroup_iff.2
       ⟨mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property, hg⟩⟩
     exact (Submonoid.commute_coe_coe.1 (Commute.units_val_iff.1
-      (congrArg Subtype.val (SpecialOrthogonalGroup.mul_comm_of_le_two le_rfl x y)))).eq
+      (congrArg Subtype.val
+        (SpecialOrthogonalGroup.mul_comm_of_le_two (Fintype.card_fin 2).le x y)))).eq
 
 /-- **The centralizer of `SO(2)` in `O(2)` has index two.** -/
 theorem index_centralizer_connectedComponent_one_unitarySubgroup_fin_two :

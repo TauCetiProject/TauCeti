@@ -78,6 +78,31 @@ theorem groupSectionMulEquiv_apply (g : WithConv (H →ₐ[R] R)) :
     groupSectionMulEquiv g = g.toGroupSection :=
   (rfl)
 
+/-- The inverse equivalence recovers the original point from its section. -/
+@[simp↓] theorem groupSectionMulEquiv_symm_toGroupSection (g : WithConv (H →ₐ[R] R)) :
+    groupSectionMulEquiv.symm g.toGroupSection = g :=
+  groupSectionMulEquiv.symm_apply_apply g
+
+/-- The point corresponding to a section gives that section back. -/
+@[simp↓] theorem toGroupSection_groupSectionMulEquiv_symm
+    (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      Grp.X ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H)))) :
+    (groupSectionMulEquiv.symm x).toGroupSection = x :=
+  groupSectionMulEquiv.apply_symm_apply x
+
+/-- Cancel the outer inverse before the forward rule rewrites its argument. -/
+@[simp↓ high] theorem groupSectionMulEquiv_symm_apply_apply (g : WithConv (H →ₐ[R] R)) :
+    groupSectionMulEquiv.symm (groupSectionMulEquiv g) = g :=
+  groupSectionMulEquiv.symm_apply_apply g
+
+-- Check cancellation with the ordinary simp set, including the forward simp↓ rule.
+example (g : WithConv (H →ₐ[R] R)) :
+    groupSectionMulEquiv.symm (groupSectionMulEquiv g) = g := by simp
+
+example (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+    Grp.X ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H)))) :
+    groupSectionMulEquiv (groupSectionMulEquiv.symm x) = x := by simp
+
 /-- The group section is the section of the underlying algebra homomorphism. -/
 theorem toGroupSection_eq_ofConv_toSection (g : WithConv (H →ₐ[R] R)) :
     g.toGroupSection = g.ofConv.toSection := by

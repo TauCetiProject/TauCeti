@@ -18,9 +18,10 @@ import Mathlib.Tactic.Abel
 /-!
 # Multiplicative maps, ring homomorphisms, and ring equivalences
 
-The element `-1` squares to `1`. A multiplicative map into a ring without zero divisors
-therefore sends it to `1` or `-1`. This applies to ordinary ring-valued maps as well as to
-unit-valued characters after composing with the coercion homomorphism.
+The element `-1` squares to `1`, so its image under any multiplicative map does too. A
+multiplicative map into a ring without zero divisors therefore sends it to `1` or `-1`. This
+applies to ordinary ring-valued maps as well as to unit-valued characters after composing with
+the coercion homomorphism.
 Similarly, a ring homomorphism sends a square root of an integer `D` to a square root of `D`, and
 a square root of `-1` to a square root of `-1`.
 
@@ -57,6 +58,7 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
   addition is a cancellative commutative monoid and doubling is injective. In particular, a
   real-linear map between real Jordan algebras preserves the Jordan product if it preserves
   squares.
+* `TauCeti.map_neg_one_mul_self`: the image of `-1` under a multiplicative map squares to `1`.
 * `TauCeti.map_neg_one_eq_one_or_eq_neg_one`: the image of `-1` is `1` or `-1`.
 * `TauCeti.sq_map_of_sq_eq_intCast`: the image of a square root of an integer `D` is a square
   root of `D`.
@@ -87,6 +89,8 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
 * `RingHomSurjective.pow`: the powers of a surjective ring endomorphism are surjective.
 * `RingEquiv.exists_eq_sq_sub_mul_sq_map_iff`: a ring equivalence preserves solvability of
   `b = x² - a y²`.
+* `RingEquiv.instSubsingleton`: when there is at most one ring homomorphism `R →+* S`, there is at
+  most one ring equivalence `R ≃+* S`.
 * `RingHom.toMonoidHom_comp`: converting a composite ring homomorphism to a monoid homomorphism
   gives the composite of the converted monoid homomorphisms.
 * `RingHom.comp_symm_eq_symm_comp`: if ring homomorphisms `f` and `g` intertwine ring
@@ -154,13 +158,19 @@ end AddHomClass
 
 namespace TauCeti
 
+/-- A multiplicative map sends `-1` to an element squaring to `1`, as `(-1) * (-1) = 1`. Only
+distributive negation and a multiplicative identity are required in the source. -/
+theorem map_neg_one_mul_self {F M N : Type*} [MulOneClass M] [HasDistribNeg M]
+    [MulOneClass N] [FunLike F M N] [MonoidHomClass F M N] (f : F) : f (-1) * f (-1) = 1 := by
+  rw [← map_mul, neg_one_mul, neg_neg, map_one]
+
 /-- A multiplicative map into a ring without zero divisors sends `-1` to `1` or `-1`.
 Only distributive negation and a multiplicative identity are required in the source; the target
 ring need not be associative. -/
 theorem map_neg_one_eq_one_or_eq_neg_one {F M R : Type*} [MulOneClass M] [HasDistribNeg M]
     [NonAssocRing R] [NoZeroDivisors R] [FunLike F M R] [MonoidHomClass F M R] (f : F) :
     f (-1) = 1 ∨ f (-1) = -1 :=
-  mul_self_eq_one_iff.mp (by rw [← map_mul]; simp)
+  mul_self_eq_one_iff.mp (map_neg_one_mul_self f)
 
 /-- A ring homomorphism sends a square root of an integer `D` to a square root of `D`. -/
 theorem sq_map_of_sq_eq_intCast {R S F : Type*} [Ring R] [Ring S] [FunLike F R S]
@@ -374,6 +384,12 @@ end Ring
 end NonUnitalRingHom
 
 namespace RingEquiv
+
+/-- If there is at most one ring homomorphism from `R` to `S`, there is at most one ring
+isomorphism from `R` to `S`. -/
+instance instSubsingleton {R S : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [Subsingleton (R →+* S)] : Subsingleton (R ≃+* S) :=
+  toRingHom_injective.subsingleton
 
 -- Not `@[simp]`: the left-hand side is headed by `Exists`, which would index under a wildcard key.
 /-- A ring isomorphism preserves solvability of the binary quadratic norm equation
