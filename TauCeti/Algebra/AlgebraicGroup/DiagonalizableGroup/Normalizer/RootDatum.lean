@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weyl
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 public import TauCeti.Algebra.GroupAction.TypeTags
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.TwoWeylCocharacter
+import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
@@ -38,6 +39,8 @@ trivial.
 
 ## Main results
 
+* `BialgHom.exists_mem_posRoots_eq_ofAdd_root`: the nontrivial adjoint weights on which a
+  cocharacter is nonnegative are positive roots, if it is positive on the simple roots.
 * `BialgHom.weylGroup_le_range_toMulAut`: the Weyl group of `T` acts by automorphisms of `P`.
 * `BialgHom.eq_one_of_mem_weylGroup_of_twoWeylCocharacter_comp_eq`: an element of the Weyl group of
   `T` fixing `2ρ^∨` is trivial.
@@ -73,6 +76,22 @@ theorem finite_index_of_range_root_subset_nontrivialAdjointWeights
       Derivation.nontrivialAdjointWeights π) : Finite ι :=
   Set.finite_range_iff (Multiplicative.ofAdd.injective.comp P.root.injective) |>.mp
     ((Derivation.finite_nontrivialAdjointWeights π).subset hroots)
+
+/-- Let the nontrivial adjoint weights of `D(M)` be roots of a root datum with base `b`, and let the
+cocharacter `ψ` be positive on the simple roots. Then the nontrivial adjoint weights on which `ψ` is
+nonnegative are positive roots. -/
+theorem exists_mem_posRoots_eq_ofAdd_root [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] {b : P.Base}
+    {ψ : Multiplicative M →* Multiplicative ℤ}
+    (hroot : ∀ α ∈ Derivation.nontrivialAdjointWeights π, ∃ i, α = .ofAdd (P.root i))
+    (hψ : ∀ i ∈ b.support, 0 < DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ)
+    {α : Multiplicative M} (hα : α ∈ Derivation.nontrivialAdjointWeights π)
+    (h : 0 ≤ DiagonalizableGroup.pairing α ψ) :
+    ∃ i ∈ posRoots P b, α = .ofAdd (P.root i) := by
+  obtain ⟨i, rfl⟩ := hroot α hα
+  exact ⟨i, P.mem_posRoots_of_map_root_nonneg b (f := AddMonoidHom.toMultiplicative.symm ψ)
+    (by simpa [DiagonalizableGroup.pairing_def] using hψ)
+    (by simpa [DiagonalizableGroup.pairing_def] using h), rfl⟩
 
 /-- If the reflections of `P` are induced by points of `G` normalizing `T`, then so are all elements
 of the Weyl group of `P`. -/

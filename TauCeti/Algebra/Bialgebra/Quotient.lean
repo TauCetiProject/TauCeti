@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Quotient
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Bialgebra.Hom.Descend
 
 /-!
@@ -58,6 +59,14 @@ variable [(J.restrictScalars R).IsCoideal]
 @[simp]
 theorem mkBialgHom_toAlgHom :
     (mkBialgHom (R := R) J).toAlgHom = Ideal.Quotient.mkₐ R J := rfl
+
+/-- The linear map underlying the quotient bialgebra morphism is the quotient map. -/
+@[simp]
+theorem mkBialgHom_toCoalgHom_toLinearMap :
+    ((mkBialgHom (R := R) J).toCoalgHom : H →ₗ[R] H ⧸ J) =
+      (Ideal.Quotient.mkₐ R J).toLinearMap := by
+  rw [← CoalgHom.toLinearMap_eq_ofClass, BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
+    mkBialgHom_toAlgHom]
 
 /-- The quotient bialgebra morphism is surjective. -/
 theorem mkBialgHom_surjective : Function.Surjective (mkBialgHom (R := R) J) := by
