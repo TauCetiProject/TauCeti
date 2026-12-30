@@ -37,6 +37,9 @@ hierarchy `V_ α`.
 * `ZFSet.rank_omega`: the rank of `ZFSet.omega` is `ω`.
 * `Ordinal.iioToZFSetOrderIso`: the elements of a von Neumann ordinal, ordered by inclusion, are
   order-isomorphic to the ordinals below it.
+* `Ordinal.toZFSetEquivSdiffAdd`, `Ordinal.card_sdiff_toZFSet_add`: the elements of
+  `(a + b).toZFSet \ a.toZFSet` are in bijection with `b.toZFSet`, so they have cardinality
+  `b.card`.
 -/
 
 public section
@@ -65,6 +68,63 @@ theorem iioToZFSetOrderIso_apply_val (o : Ordinal.{u}) (a : Set.Iio o) :
 @[simp]
 theorem iioToZFSetOrderIso_symm_apply_val (o : Ordinal.{u}) (x : o.toZFSet) :
     (o.iioToZFSetOrderIso.symm x).val = ZFSet.rank x.val := (rfl)
+
+/-- Translation by `a` gives a bijection between `b.toZFSet` and `(a + b).toZFSet \ a.toZFSet`. -/
+noncomputable def toZFSetEquivSdiffAdd (a b : Ordinal.{u}) :
+    b.toZFSet ≃ ((a + b).toZFSet \ a.toZFSet : ZFSet.{u}) :=
+  (iioToZFSetOrderIso b).symm.toEquiv.trans
+    { toFun := fun c ↦ ⟨(a + c.val).toZFSet, ZFSet.mem_sdiff.2
+        ⟨toZFSet_mem_toZFSet_iff.2 (add_lt_add_right c.prop a),
+          fun h ↦ (not_lt_of_ge le_self_add) (toZFSet_mem_toZFSet_iff.1 h)⟩⟩
+      invFun := fun z ↦
+        let β := (iioToZFSetOrderIso (a + b)).symm ⟨z.val, (ZFSet.mem_sdiff.1 z.prop).1⟩
+        have haβ : a ≤ β.val := by
+          by_contra! hlt
+          have hmem : β.val.toZFSet ∈ a.toZFSet := toZFSet_mem_toZFSet_iff.2 hlt
+          have hval : β.val.toZFSet = z.val :=
+            congrArg Subtype.val ((iioToZFSetOrderIso (a + b)).apply_symm_apply
+              ⟨z.val, (ZFSet.mem_sdiff.1 z.prop).1⟩)
+          exact (ZFSet.mem_sdiff.1 z.prop).2 (hval ▸ hmem)
+        ⟨β.val - a, (Ordinal.sub_lt_of_le haβ).2 β.prop⟩
+      left_inv := fun c ↦ by
+        apply Subtype.ext
+        simp only [iioToZFSetOrderIso_symm_apply_val, rank_toZFSet, Ordinal.add_sub_cancel]
+      right_inv := fun z ↦ by
+        apply Subtype.ext
+        dsimp only
+        have haβ : a ≤ ((iioToZFSetOrderIso (a + b)).symm
+            ⟨z.val, (ZFSet.mem_sdiff.1 z.prop).1⟩).val := by
+          by_contra! hlt
+          have hmem : ((iioToZFSetOrderIso (a + b)).symm
+              ⟨z.val, (ZFSet.mem_sdiff.1 z.prop).1⟩).val.toZFSet ∈ a.toZFSet :=
+            toZFSet_mem_toZFSet_iff.2 hlt
+          have hval : ((iioToZFSetOrderIso (a + b)).symm
+              ⟨z.val, (ZFSet.mem_sdiff.1 z.prop).1⟩).val.toZFSet = z.val :=
+            congrArg Subtype.val ((iioToZFSetOrderIso (a + b)).apply_symm_apply
+              ⟨z.val, (ZFSet.mem_sdiff.1 z.prop).1⟩)
+          exact (ZFSet.mem_sdiff.1 z.prop).2 (hval ▸ hmem)
+        rw [Ordinal.add_sub_cancel_of_le haβ]
+        exact congrArg Subtype.val ((iioToZFSetOrderIso (a + b)).apply_symm_apply
+          ⟨z.val, (ZFSet.mem_sdiff.1 z.prop).1⟩) }
+
+/-- The forward map of `Ordinal.toZFSetEquivSdiffAdd` adds `a` to the rank. -/
+@[simp]
+theorem toZFSetEquivSdiffAdd_apply_val (a b : Ordinal.{u}) (x : b.toZFSet) :
+    (toZFSetEquivSdiffAdd a b x).val = (a + ZFSet.rank x.val).toZFSet := (rfl)
+
+/-- The inverse map of `Ordinal.toZFSetEquivSdiffAdd` subtracts `a` from the rank. -/
+@[simp]
+theorem toZFSetEquivSdiffAdd_symm_apply_val (a b : Ordinal.{u})
+    (z : ((a + b).toZFSet \ a.toZFSet : ZFSet.{u})) :
+    ((toZFSetEquivSdiffAdd a b).symm z).val = (ZFSet.rank z.val - a).toZFSet := (rfl)
+
+/-- The set `(a + b).toZFSet \ a.toZFSet` has cardinality `b.card`. -/
+@[simp]
+theorem card_sdiff_toZFSet_add (a b : Ordinal.{u}) :
+    ZFSet.card ((a + b).toZFSet \ a.toZFSet) = b.card := by
+  have hmk := Cardinal.mk_congr (toZFSetEquivSdiffAdd.{u} a b)
+  simp only [ZFSet.cardinalMk_coe_sort, Cardinal.lift_inj] at hmk
+  simpa [card_toZFSet] using hmk.symm
 
 /-- The von Neumann ordinal of a natural number `n` is the set represented by the pre-set
 `PSet.ofNat n`, the `n`-th von Neumann ordinal in Mathlib's construction of `ZFSet.omega`. -/

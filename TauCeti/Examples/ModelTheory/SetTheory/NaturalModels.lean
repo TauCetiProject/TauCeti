@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.SetTheory.HereditarilyLT
 public import TauCeti.ModelTheory.SetTheory.VonNeumann
+import Mathlib.SetTheory.Cardinal.Continuum
 
 /-!
 # Examples: natural models `V_ λ` and `H_ κ`
@@ -14,7 +15,8 @@ public import TauCeti.ModelTheory.SetTheory.VonNeumann
 Witnesses and boundary checks for the axiom characterizations in `V_ λ` and `H_ κ`:
 
 * Closure of `V_ α` under ranges of arbitrary functions from members of `V_ α` holds at `V_ ω` and
-  at `V_ 1`, and fails at `V_ 2` (so `ω < α` is needed to characterize inaccessible cardinals).
+  at `V_ 1`, and fails at `V_ 2` (illustrating the `1 < α` characterization for regular strong
+  limit cardinals, and hence `ω < α` for inaccessible cardinals).
 * `H_ ℵ₁` fails Power Set, while every member of `H_ ℵ₁` is in bijection inside `H_ ℵ₁` with a
   countable ordinal.
 * `H_ (ℵ_ ω)` fails Collection for `u = ω` and `R n y ↔ y = (ℵ_ n).ord`, since `ℵ_ ω` is singular.
@@ -31,7 +33,7 @@ namespace TauCeti.Examples.NaturalModels
 /-- `V_ ω` is closed under ranges of arbitrary functions from its members into itself. -/
 theorem range_mem_vonNeumann_omega0 :
     ∀ x ∈ V_ ω, ∀ f : x → ZFSet.{u}, (∀ a, f a ∈ V_ ω) → range f ∈ V_ ω :=
-  (range_mem_vonNeumann_iff_of_omega0_le le_rfl).2
+  (range_mem_vonNeumann_iff_of_one_lt one_lt_omega0).2
     ⟨ℵ₀, isRegular_aleph0, isStrongLimit_aleph0, ord_aleph0.symm⟩
 
 /-- `V_ 1` is closed under ranges of arbitrary functions from its members into itself: its only
@@ -50,24 +52,15 @@ theorem range_mem_vonNeumann_one :
   rw [hrange, mem_vonNeumann, rank_empty]
   exact zero_lt_one
 
-/-- `V_ 2` is not closed under ranges of arbitrary functions from its members into itself: for
-`x = {∅} ∈ V_ 2` and the constant function `f _ = {∅}`, `range f = {{∅}} ∉ V_ 2`. -/
+/-- `V_ 2` is not closed under ranges of arbitrary functions from its members into itself, since
+`2` is not the initial ordinal of a regular strong limit cardinal. -/
 theorem not_forall_range_mem_vonNeumann_two :
     ¬∀ x ∈ V_ (2 : Ordinal.{u}), ∀ f : x → ZFSet.{u},
       (∀ a, f a ∈ V_ (2 : Ordinal.{u})) → range f ∈ V_ (2 : Ordinal.{u}) := by
-  intro h
-  have hs : ({∅} : ZFSet.{u}) ∈ V_ (2 : Ordinal.{u}) := by
-    rw [mem_vonNeumann, rank_singleton, rank_empty, Order.succ_eq_add_one, zero_add]
-    exact one_lt_two
-  have hrange : range (fun _ : ({∅} : ZFSet.{u}) ↦ ({∅} : ZFSet.{u})) = {{∅}} := by
-    ext z
-    simp only [mem_range, mem_singleton, Subtype.exists, exists_prop, exists_eq_left, eq_comm]
-  have hmem := mem_vonNeumann.1 (hrange ▸ h {∅} hs (fun _ ↦ {∅}) (fun _ ↦ hs))
-  rw [rank_singleton, rank_singleton, rank_empty] at hmem
-  exact lt_irrefl (2 : Ordinal.{u}) (by
-    have h2 : Order.succ (Order.succ (0 : Ordinal.{u})) = 2 := by
-      rw [Order.succ_eq_add_one, Order.succ_eq_add_one, zero_add, one_add_one_eq_two]
-    exact h2 ▸ hmem)
+  rw [range_mem_vonNeumann_iff_of_one_lt one_lt_two]
+  rintro ⟨κ, -, hlim, h2⟩
+  have hω : ω ≤ (2 : Ordinal.{u}) := h2 ▸ omega0_le_ord.2 hlim.aleph0_le
+  exact (by simp : (2 : Ordinal.{u}) < ω).not_ge hω
 
 /-- `H_ ℵ₁` fails the Power Set Axiom, because `2 ^ ℵ₀ ≥ ℵ₁`. -/
 theorem not_hereditarilyLT_aleph_one_realize_powerSet :
@@ -75,10 +68,8 @@ theorem not_hereditarilyLT_aleph_one_realize_powerSet :
   rw [hereditarilyLT_realize_powerSet_iff]
   intro h
   have hlt := h aleph0_lt_aleph_one
-  have hge : ℵ₁ ≤ 2 ^ (ℵ₀ : Cardinal.{u}) := by
-    rw [← succ_aleph0]
-    exact Order.succ_le_of_lt (cantor ℵ₀)
-  exact hlt.not_ge hge
+  rw [two_power_aleph0] at hlt
+  exact hlt.not_ge aleph_one_le_continuum
 
 /-- Every member of `H_ ℵ₁` is in bijection inside `H_ ℵ₁` with a countable ordinal. -/
 theorem exists_countable_bijection_of_mem_hereditarilyLT_aleph_one {x : ZFSet.{u}}
@@ -88,8 +79,9 @@ theorem exists_countable_bijection_of_mem_hereditarilyLT_aleph_one {x : ZFSet.{u
   exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc aleph0_lt_aleph_one.le hx
 
 /-- At the singular cardinal `ℵ_ ω`, every member of `ω` is related to a member of `H_ (ℵ_ ω)` by
-`R x y ↔ ∃ n : ℕ, x = n ∧ y = (ℵ_ n).ord`, yet no single member of `H_ (ℵ_ ω)` contains a witness
-for every `x ∈ ω`. Thus Collection fails in `H_ (ℵ_ ω)`. -/
+`R x y ↔ ∃ n : ℕ, x = n ∧ y = (ℵ_ n).ord`. Together with
+`not_exists_mem_hereditarilyLT_aleph_omega0_forall_mem`, this shows Collection fails in
+`H_ (ℵ_ ω)`. -/
 theorem exists_mem_hereditarilyLT_aleph_omega0_rel :
     ∀ x ∈ ZFSet.omega.{u}, ∃ y ∈ H_ (ℵ_ ω : Cardinal.{u}),
       ∃ n : ℕ, x = (n : Ordinal.{u}).toZFSet ∧ y = (ℵ_ (n : Ordinal.{u})).ord.toZFSet := by

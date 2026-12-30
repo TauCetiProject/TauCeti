@@ -197,12 +197,7 @@ theorem transitiveClosure_powerset (x : ZFSet.{u}) :
   · intro z hz
     rcases mem_union.1 hz with hz | hz
     · exact subset_transitiveClosure (powerset x) hz
-    · refine transitiveClosure_subset (isTransitive_transitiveClosure (powerset x)) ?_ hz
-      intro w hw
-      exact isTransitive_transitiveClosure (powerset x) {w}
-        (subset_transitiveClosure (powerset x)
-          (mem_powerset.2 fun t ht ↦ (mem_singleton.1 ht).symm ▸ hw))
-        (mem_singleton.2 rfl)
+    · exact transitiveClosure_subset_transitiveClosure_of_mem (mem_powerset.2 subset_rfl) hz
 
 /-! ### Rank -/
 

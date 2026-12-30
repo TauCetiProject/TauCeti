@@ -48,7 +48,8 @@ place. This file proves their basic properties.
   `ZFSet.singleton_mem_hereditarilyLT_iff`, `ZFSet.pair_mem_hereditarilyLT_iff`,
   `ZFSet.prod_mem_hereditarilyLT`, `ZFSet.powerset_mem_hereditarilyLT_iff`: closure properties of
   `H_ κ`.
-* `ZFSet.exists_mem_hereditarilyLT_forall_exists_mem`: collection in `H_ κ` for regular `κ`.
+* `ZFSet.range_mem_hereditarilyLT`, `ZFSet.exists_mem_hereditarilyLT_forall_exists_mem`: range
+  closure and collection in `H_ κ` for regular `κ`.
 * `ZFSet.IsTransitive.mem_hereditarilyLT_iff`, `ZFSet.powerset_toZFSet_ord_mem_hereditarilyLT_iff`:
   a transitive set lies in `H_ κ` exactly when it has fewer than `κ` members; in particular the
   power set of `μ.ord` lies in `H_ κ` exactly when `2 ^ μ < κ`.
@@ -199,11 +200,8 @@ theorem prod_mem_hereditarilyLT (hκ : ℵ₀ ≤ κ) (hx : x ∈ H_ κ) (hy : y
     rw [← lift_le.{u + 1}]
     exact (lift_card_range_le.{u + 1, u} (f := g)).trans_eq
       (by simp only [mk_prod, cardinalMk_coe_sort, lift_id, ← lift_mul, lift_lift])
-  have hS_lt : card (range fun a : x ↦ ({a.val} : ZFSet.{u})) < κ := by
-    refine lt_of_le_of_lt ?_ (card_lt_of_mem_hereditarilyLT hx)
-    rw [← lift_le.{u + 1}]
-    exact (lift_card_range_le.{u + 1, u} (f := fun a : x ↦ ({a.val} : ZFSet.{u}))).trans_eq
-      (by rw [cardinalMk_coe_sort, lift_lift])
+  have hS_lt : card (range fun a : x ↦ ({a.val} : ZFSet.{u})) < κ :=
+    (card_range_le _).trans_lt (card_lt_of_mem_hereditarilyLT hx)
   rw [mem_hereditarilyLT]
   refine (card_mono (transitiveClosure_subset (isTransitive_prod_envelope x y)
     fun _ hz ↦ by simp [hz])).trans_lt ?_
@@ -242,21 +240,24 @@ theorem mem_hereditarilyLT_iff_of_isRegular (hκ : κ.IsRegular) :
   refine card_iUnion_lt_of_isRegular hκ ?_ fun y ↦ mem_hereditarilyLT.1 (hsub y.property)
   rwa [cardinalMk_coe_sort, lift_lift, lift_lt]
 
-/-- **Collection in `H_ κ`.** For a regular cardinal `κ`, if every member of `u ∈ H_ κ` is related
-by `R` to some member of `H_ κ`, then there is a single member `v ∈ H_ κ` containing a witness for
-every member of `u`. -/
+/-- For a regular cardinal `κ`, the range of a function from a set of cardinality smaller than `κ`
+into `H_ κ` lies in `H_ κ`. -/
+theorem range_mem_hereditarilyLT (hκ : κ.IsRegular) {u : ZFSet.{u}} (hu : card u < κ)
+    {f : u → ZFSet.{u}} (hf : ∀ a, f a ∈ H_ κ) : range f ∈ H_ κ :=
+  (mem_hereditarilyLT_iff_of_isRegular hκ).2
+    ⟨fun _ hz ↦ by obtain ⟨a, rfl⟩ := mem_range.1 hz; exact hf a,
+      (card_range_le f).trans_lt hu⟩
+
+/-- **Collection in `H_ κ`.** For a regular cardinal `κ`, if every member of a set `u` of
+cardinality smaller than `κ` is related by `R` to some member of `H_ κ`, then there is a single
+member `v ∈ H_ κ` containing a witness for every member of `u`. -/
 theorem exists_mem_hereditarilyLT_forall_exists_mem (hκ : κ.IsRegular) {u : ZFSet.{u}}
-    (hu : u ∈ H_ κ) {R : ZFSet.{u} → ZFSet.{u} → Prop} (h : ∀ x ∈ u, ∃ y ∈ H_ κ, R x y) :
+    (hu : card u < κ) {R : ZFSet.{u} → ZFSet.{u} → Prop} (h : ∀ x ∈ u, ∃ y ∈ H_ κ, R x y) :
     ∃ v ∈ H_ κ, ∀ x ∈ u, ∃ y ∈ v, R x y := by
   choose f hf hR using h
-  refine ⟨range fun x : u ↦ f x.val x.property, (mem_hereditarilyLT_iff_of_isRegular hκ).2
-    ⟨fun z hz ↦ ?_, ?_⟩, fun x hx ↦ ⟨f x hx, mem_range_self (⟨x, hx⟩ : u), hR x hx⟩⟩
-  · obtain ⟨x, rfl⟩ := mem_range.1 hz
-    exact hf x.val x.property
-  · refine lt_of_le_of_lt ?_ (card_lt_of_mem_hereditarilyLT hu)
-    rw [← lift_le.{u + 1}]
-    exact (lift_card_range_le.{u + 1, u} (f := fun x : u ↦ f x.val x.property)).trans_eq
-      (by rw [cardinalMk_coe_sort, lift_lift])
+  refine ⟨range fun x : u ↦ f x.val x.property,
+    range_mem_hereditarilyLT hκ hu fun x ↦ hf x.val x.property,
+    fun x hx ↦ ⟨f x hx, mem_range_self (⟨x, hx⟩ : u), hR x hx⟩⟩
 
 /-- For a singular infinite cardinal `κ`, the characterization of `H_ κ` for regular cardinals
 fails: there is a set included in `H_ κ` with fewer than `κ` members that is not a member of

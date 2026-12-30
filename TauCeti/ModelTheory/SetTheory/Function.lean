@@ -44,8 +44,8 @@ wherever the relation relates an element to something.
 * `ZFSet.IsFunc.exists_fun`: a function between sets has an underlying function of types.
 * `ZFSet.IsFunc.exists_pair_toZFSet_mem`: the values of a function to a von Neumann ordinal are
   smaller ordinals.
-* `ZFSet.IsInjFunc.card_le`, `ZFSet.IsSurjFunc.card_le`, `ZFSet.exists_isInjFunc_iff_card_le`,
-  `ZFSet.exists_isInjFunc_and_isSurjFunc_iff_card_eq`:
+* `ZFSet.IsInjFunc.card_le`, `ZFSet.IsSurjFunc.card_le`, `ZFSet.isInjFunc_range_pair`,
+  `ZFSet.exists_isInjFunc_iff_card_le`, `ZFSet.exists_isInjFunc_and_isSurjFunc_iff_card_eq`:
   comparison with cardinalities.
 * `ZFSet.finite_coe_iff_exists_isInjFunc`: hence a set is finite exactly when it injects into a
   natural number.
@@ -183,26 +183,32 @@ theorem IsSurjFunc.card_le (hf : IsSurjFunc x y f) : card y ≤ card x := by
   obtain ⟨a, hax, hab⟩ := hf.exists_mem b.prop
   exact ⟨⟨a, hax⟩, Subtype.ext <| hf.isFunc.eq_of_pair_mem (hg ⟨a, hax⟩) hab⟩
 
+/-- The graph of an injective type-level function `g : x → y` is the graph of an injective
+function from `x` to `y`. -/
+theorem isInjFunc_range_pair {g : x → y} (hg : Function.Injective g) :
+    IsInjFunc x y (range fun a : x ↦ pair a.val (g a).val) := by
+  have hmem {c : ZFSet.{u}} :
+      c ∈ range (fun a : x ↦ pair a.val (g a).val) ↔ ∃ a : x, pair a.val (g a).val = c :=
+    mem_range
+  refine ⟨⟨fun c hc ↦ ?_, fun a ha ↦ ?_⟩, fun a a' b ha ha' ↦ ?_⟩
+  · obtain ⟨a, rfl⟩ := hmem.1 hc
+    exact pair_mem_prod.2 ⟨a.prop, (g a).prop⟩
+  · refine ⟨(g ⟨a, ha⟩).val, hmem.2 ⟨⟨a, ha⟩, rfl⟩, fun b hb ↦ ?_⟩
+    obtain ⟨a', h⟩ := hmem.1 hb
+    obtain ⟨rfl, rfl⟩ := pair_injective h
+    rfl
+  · obtain ⟨c, hc⟩ := hmem.1 ha
+    obtain ⟨c', hc'⟩ := hmem.1 ha'
+    obtain ⟨rfl, hcb⟩ := pair_injective hc
+    obtain ⟨rfl, hcb'⟩ := pair_injective hc'
+    exact congrArg Subtype.val (hg (Subtype.ext (hcb.trans hcb'.symm)))
+
 /-- An injection from `x` to `y` exists exactly when `x` has cardinality at most that of `y`. -/
 theorem exists_isInjFunc_iff_card_le : (∃ f, IsInjFunc x y f) ↔ card x ≤ card y := by
   refine ⟨fun ⟨f, hf⟩ ↦ hf.card_le, fun h ↦ ?_⟩
   rw [card_le_card_iff_mk_le, le_def] at h
   obtain ⟨g⟩ := h
-  have hmem {c : ZFSet.{u}} : c ∈ range (fun a : x ↦ pair a (g a)) ↔ ∃ a : x, pair a (g a) = c :=
-    mem_range
-  refine ⟨range fun a : x ↦ pair a (g a), ⟨⟨fun c hc ↦ ?_, fun a ha ↦ ?_⟩, ?_⟩⟩
-  · obtain ⟨a, rfl⟩ := hmem.1 hc
-    exact pair_mem_prod.2 ⟨a.prop, (g a).prop⟩
-  · refine ⟨g ⟨a, ha⟩, hmem.2 ⟨⟨a, ha⟩, rfl⟩, fun b hb ↦ ?_⟩
-    obtain ⟨a', h⟩ := hmem.1 hb
-    obtain ⟨rfl, rfl⟩ := pair_injective h
-    rfl
-  · intro a a' b ha ha'
-    obtain ⟨c, hc⟩ := hmem.1 ha
-    obtain ⟨c', hc'⟩ := hmem.1 ha'
-    obtain ⟨rfl, hcb⟩ := pair_injective hc
-    obtain ⟨rfl, hcb'⟩ := pair_injective hc'
-    exact congrArg Subtype.val (g.injective (Subtype.ext (hcb.trans hcb'.symm)))
+  exact ⟨_, isInjFunc_range_pair g.injective⟩
 
 /-- A bijection from `x` onto `y` exists exactly when `x` and `y` have the same cardinality. -/
 theorem exists_isInjFunc_and_isSurjFunc_iff_card_eq :
@@ -210,26 +216,11 @@ theorem exists_isInjFunc_and_isSurjFunc_iff_card_eq :
   refine ⟨fun ⟨_, hfi, hfs⟩ ↦ le_antisymm hfi.card_le hfs.card_le, fun h ↦ ?_⟩
   have hmk : #x = #y := by rw [cardinalMk_coe_sort, cardinalMk_coe_sort, h]
   obtain ⟨e⟩ := Cardinal.eq.1 hmk
-  let f : ZFSet.{u} := range fun a : x ↦ pair a.val (e a).val
-  have hmem {c : ZFSet.{u}} : c ∈ f ↔ ∃ a : x, pair a.val (e a).val = c := mem_range
-  have hfsub : f ⊆ prod x y := by
-    intro c hc
-    obtain ⟨a, rfl⟩ := hmem.1 hc
-    exact pair_mem_prod.2 ⟨a.prop, (e a).prop⟩
-  have hfunc : IsFunc x y f :=
-    ⟨hfsub, fun a ha ↦ ⟨(e ⟨a, ha⟩).val, hmem.2 ⟨⟨a, ha⟩, rfl⟩, fun b hb ↦ by
-      obtain ⟨a', h⟩ := hmem.1 hb
-      obtain ⟨rfl, rfl⟩ := pair_inj.1 h
-      rfl⟩⟩
-  refine ⟨f, isInjFunc_iff.2 ⟨hfunc, fun a a' b ha ha' ↦ ?_⟩,
-    isSurjFunc_iff.2 ⟨hfunc, fun b hb ↦ ?_⟩⟩
-  · obtain ⟨c, hc⟩ := hmem.1 ha
-    obtain ⟨c', hc'⟩ := hmem.1 ha'
-    obtain ⟨rfl, hcb⟩ := pair_inj.1 hc
-    obtain ⟨rfl, hcb'⟩ := pair_inj.1 hc'
-    exact congrArg Subtype.val (e.injective (Subtype.ext (hcb.trans hcb'.symm)))
-  · obtain ⟨a, ha⟩ := e.surjective ⟨b, hb⟩
-    exact ⟨a.val, hmem.2 ⟨a, by rw [congrArg Subtype.val ha]⟩⟩
+  have hfi : IsInjFunc x y (range fun a : x ↦ pair a.val (e a).val) :=
+    isInjFunc_range_pair e.injective
+  refine ⟨_, hfi, isSurjFunc_iff.2 ⟨hfi.isFunc, fun b hb ↦ ?_⟩⟩
+  obtain ⟨a, ha⟩ := e.surjective ⟨b, hb⟩
+  exact ⟨a.val, mem_range.2 ⟨a, by rw [congrArg Subtype.val ha]⟩⟩
 
 /-- A set is finite exactly when it injects into a natural number, written as a von Neumann
 ordinal. -/
