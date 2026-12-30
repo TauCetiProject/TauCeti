@@ -101,9 +101,8 @@ theorem boxTensorCochainComplexRetract_r_comp_i
     (Finsupp.linearEquivFunOnFinite R M X).injective ?_
   rw [RowFiniteContinuationCocycle.continuationHom_f_apply,
     RowFiniteContinuationCocycle.linearEquivFunOnFinite_coefficientMap,
-    show (fun x y ↦ π.ν x y) = N.idMorphism from funext₂ hπ, idMorphism_def]
-  funext x
-  rw [continuationMap_diagonal]
+    show (fun x y ↦ π.ν x y) = N.idMorphism from funext₂ hπ,
+    ← coe_boxTensorProj_eq_continuationMap hidem]
   simp
 
 end Retract

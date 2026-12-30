@@ -806,34 +806,33 @@ variable (N M) in
 /-- The **projection onto the box tensor product** `M ⊗ N` of the row vectors `X → M`, when the
 `ι s` are idempotents: `φ ↦ (x ↦ φ x * ι (idem x))`. It is the action of the identity morphism on
 all row vectors, and it exhibits `M ⊗ N` as a direct summand of `X → M`. -/
-def boxTensorProj (hidem : ∀ s, IsIdempotentElem (ι s)) : (X → M) →ₗ[R] N.boxTensor M where
-  toFun φ := ⟨fun x => op (ι (N.idem x)) • φ x, fun x => by
-    rw [smul_smul, ← op_mul, (hidem _).eq]⟩
-  map_add' _ _ := Subtype.ext <| funext fun _ => smul_add _ _ _
-  map_smul' r _ := Subtype.ext <| funext fun _ => (smul_comm r _ _).symm
+noncomputable def boxTensorProj (hidem : ∀ s, IsIdempotentElem (ι s)) :
+    (X → M) →ₗ[R] N.boxTensor M :=
+  letI := Classical.decEq X
+  (continuationMap R M N.idMorphism).codRestrict (N.boxTensor M)
+    (continuationMap_mem_boxTensor (idMorphism_mem_morphisms N hidem))
+
+/-- The projection onto `M ⊗ N` is the action of the identity morphism on row vectors. -/
+theorem coe_boxTensorProj_eq_continuationMap [DecidableEq X]
+    (hidem : ∀ s, IsIdempotentElem (ι s)) (φ : X → M) :
+    (N.boxTensorProj M hidem φ : X → M) = continuationMap R M N.idMorphism φ := by
+  obtain rfl : ‹DecidableEq X› = Classical.decEq X := Subsingleton.elim _ _
+  rfl
 
 @[simp]
 theorem coe_boxTensorProj_apply (hidem : ∀ s, IsIdempotentElem (ι s)) (φ : X → M) :
-    (N.boxTensorProj M hidem φ : X → M) = fun x => op (ι (N.idem x)) • φ x :=
-  (rfl)
+    (N.boxTensorProj M hidem φ : X → M) = fun x => op (ι (N.idem x)) • φ x := by
+  classical
+  funext x
+  rw [coe_boxTensorProj_eq_continuationMap, idMorphism_def, continuationMap_diagonal]
 
 /-- The projection restricts to the identity on `M ⊗ N`. -/
 @[simp]
 theorem boxTensorProj_coe (hidem : ∀ s, IsIdempotentElem (ι s)) (φ : N.boxTensor M) :
-    N.boxTensorProj M hidem φ = φ :=
-  Subtype.ext <| funext <| mem_boxTensor_iff.mp φ.property
-
-/-- **The projection onto `M ⊠ N` is a chain map**: when the `ι s` are idempotent cycles, it
-carries the box differential of row vectors to the differential of `M ⊠ N`. -/
-theorem boxTensorDifferential_boxTensorProj (hidem : ∀ s, IsIdempotentElem (ι s))
-    (hι : ∀ s, d (ι s) = 0) {dM : M →ₗ[R] M} (hM : IsUngradedDGRightModule d dM) (φ : X → M) :
-    N.boxTensorDifferential hι hM (N.boxTensorProj M hidem φ) =
-      N.boxTensorProj M hidem (N.boxDifferential dM φ) := by
-  ext x
-  simp only [coe_boxTensorDifferential_apply, coe_boxTensorProj_apply, boxDifferential_apply,
-    Pi.add_apply, continuationMap_apply (R := R) (M := M) N.coeff, hM.map_smul, hι, op_zero,
-    zero_smul, add_zero, smul_add, Finset.smul_sum, smul_smul, ← op_mul, N.idem_mul_coeff,
-    N.coeff_mul_idem]
+    N.boxTensorProj M hidem φ = φ := by
+  classical
+  exact Subtype.ext <| (coe_boxTensorProj_eq_continuationMap hidem _).trans
+    (continuationMap_idMorphism φ.property)
 
 section BoxTensorMap
 
@@ -861,8 +860,9 @@ theorem coe_boxTensorMap_apply (f : M →ₗ[R] M') (hf : ∀ (a : A) m, f (op a
 of a row vector `φ` is the projection of `f ∘ φ`. -/
 theorem boxTensorMap_boxTensorProj (hidem : ∀ s, IsIdempotentElem (ι s)) (f : M →ₗ[R] M')
     (hf : ∀ (a : A) m, f (op a • m) = op a • f m) (φ : X → M) :
-    N.boxTensorMap f hf (N.boxTensorProj M hidem φ) = N.boxTensorProj M' hidem (f ∘ φ) :=
-  Subtype.ext <| funext fun x => hf (ι (N.idem x)) (φ x)
+    N.boxTensorMap f hf (N.boxTensorProj M hidem φ) = N.boxTensorProj M' hidem (f ∘ φ) := by
+  ext x
+  simp [hf]
 
 variable (N) in
 /-- The identity of `M` induces the identity of `M ⊠ N`. -/
@@ -937,6 +937,18 @@ theorem boxDifferential_continuationMap_of_morphismDifferential_eq_zero [CharP R
   have h := boxDifferential_continuationMap (N := N) (N' := N') hM F φ
   rw [hF, continuationMap_zero, LinearMap.zero_apply] at h
   exact (add_eq_zero_iff_eq_of_charTwo R).mp h
+
+/-- **The projection onto `M ⊠ N` is a chain map**: when the `ι s` are idempotent cycles, it
+carries the box differential of row vectors to the differential of `M ⊠ N`. -/
+theorem boxTensorDifferential_boxTensorProj [CharP R 2] (hidem : ∀ s, IsIdempotentElem (ι s))
+    (hι : ∀ s, d (ι s) = 0) {dM : M →ₗ[R] M} (hM : IsUngradedDGRightModule d dM) (φ : X → M) :
+    N.boxTensorDifferential hι hM (N.boxTensorProj M hidem φ) =
+      N.boxTensorProj M hidem (N.boxDifferential dM φ) := by
+  classical
+  ext1
+  simp only [coe_boxTensorDifferential_apply, coe_boxTensorProj_eq_continuationMap]
+  exact boxDifferential_continuationMap_of_morphismDifferential_eq_zero hM
+    (morphismDifferential_idMorphism N hι) φ
 
 section Cone
 

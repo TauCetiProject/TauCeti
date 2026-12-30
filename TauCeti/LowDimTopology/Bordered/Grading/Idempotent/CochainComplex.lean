@@ -25,7 +25,7 @@ complex with the box tensor differential `∂ φ = dM φ + φ ⬝ δ`. This is t
 specialization of `M ⊠ N`.
 
 * **Functoriality in `N`.** A homomorphism of type `D` structures whose entries `F x y` have degree
-  `ind' y - ind x` induces the cochain map `φ ↦ φ ⬝ F`, and a homotopy a homotopy
+  `ind' y - ind x` induces the cochain map `φ ↦ φ ⬝ F`, and a homotopy induces a homotopy
   (`TauCeti.TypeDStructure.boxTensorCochainComplexHom`,
   `TauCeti.TypeDStructure.boxTensorCochainComplexHomotopy`). Composites go to composites, and the
   identity morphism of `N`, the diagonal matrix of the idempotents, goes to the identity. The
@@ -127,11 +127,8 @@ theorem boxTensorProj_mem_boxTensorGrading (hidem : ∀ k, IsIdempotentElem (ι 
     (hι₀ : ∀ k, ι k ∈ 𝒜 0) {n : ℤ} {φ : X → M} (hφ : φ ∈ twistedTotalGrading ℳ ind n) :
     N.boxTensorProj M hidem φ ∈ N.boxTensorGrading ℳ ind n := by
   classical
-  have h := continuationMap_mem_twistedTotalGrading (R := R) (𝒜 := 𝒜) (indQ := ind) N.idMorphism
-    (idMorphism_apply_mem hι₀) hφ
-  rw [idMorphism_def] at h
-  simpa only [mem_boxTensorGrading_iff, coe_boxTensorProj_apply, mem_twistedTotalGrading_iff,
-    continuationMap_diagonal] using h
+  rw [← coe_mem_twistedTotalGrading_iff, coe_boxTensorProj_eq_continuationMap]
+  exact continuationMap_mem_twistedTotalGrading N.idMorphism (idMorphism_apply_mem hι₀) hφ
 
 /-- When the `ι k` have degree zero, the homogeneous components of a row vector of `M ⊠ N` lie in
 `M ⊠ N`. -/

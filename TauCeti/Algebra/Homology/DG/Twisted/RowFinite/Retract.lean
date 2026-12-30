@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.DerivedTensor
 public import Mathlib.CategoryTheory.Retract
-import Mathlib.Algebra.Homology.Localization
 import TauCeti.CategoryTheory.Retract.Basic
 
 /-!
@@ -36,10 +35,6 @@ from DG right modules to cochain complexes plays the role of `M ↦ M ⊗_A N` w
 
 ## Main results
 
-* `TauCeti.RowFiniteContinuationCocycle.ofLinearMap`: the continuation cocycle of a composite
-  `K_m → N → K_{m'}` of chain maps of degree zero through a DG module, such as `s ∘ ε`.
-* `TauCeti.RowFiniteParametrizedCocycle.map_continuationHom_eq`: homotopic continuation cocycles
-  induce the same maps after localizing at the quasi-isomorphisms.
 * `TauCeti.exists_rowFiniteContinuationCocycle_of_retract`: a direct summand of a semi-free module
   is homotopy equivalent to its semi-free resolutions, in terms of continuation cocycles.
 * `TauCeti.quasiIso_map_of_retract_coefficientFunctor`: a retract of the functor `M ↦ M ⊗_A K_m` of
@@ -65,35 +60,6 @@ variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
   {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A} {hA : IsDGAlgebra 𝒜 d}
   {N : Type uN} [AddCommGroup N] [Module R N] [Module A N]
   {𝒩 : ℤ → Submodule R N} {dN : N →ₗ[R] N}
-
-namespace RowFiniteContinuationCocycle
-
-variable {P : Type uP} {indP : P → ℤ} {mP : RowFiniteTwistingCocycle 𝒜 d P indP}
-  {Q : Type uQ} {indQ : Q → ℤ} {mQ : RowFiniteTwistingCocycle 𝒜 d Q indQ}
-
-/-- **The continuation cocycle of a composite `K_{mP} → N → K_{mQ}`.** The first map is the
-`A`-linear extension of `ε : P → N` and the second is an `A`-linear map `s`, and both are chain maps
-of degree zero. The rows of the cocycle are `s (ε x)`. -/
-def ofLinearMap (s : N →ₗ[A] Q →₀ A)
-    (hs : LinearMap.IsHomogeneous s 𝒩 (rowFiniteTotalGrading 𝒜 indQ) 0)
-    (hsd : ∀ y, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m (s y) = s (dN y))
-    (ε : P → N) (hε : ∀ x, ε x ∈ 𝒩 (-indP x))
-    (hεd : ∀ x, Finsupp.linearCombination A ε (mP.m x) = dN (ε x)) :
-    RowFiniteContinuationCocycle mP mQ :=
-  .ofTotalGrading (s ∘ ε)
-    (fun x ↦ by simpa only [add_zero, Function.comp_apply] using hs.map_mem (hε x)) fun x ↦ by
-      rw [Function.comp_apply, hsd, ← hεd, Finsupp.apply_linearCombination]
-
-@[simp]
-theorem ofLinearMap_ν (s : N →ₗ[A] Q →₀ A)
-    (hs : LinearMap.IsHomogeneous s 𝒩 (rowFiniteTotalGrading 𝒜 indQ) 0)
-    (hsd : ∀ y, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m (s y) = s (dN y))
-    (ε : P → N) (hε : ∀ x, ε x ∈ 𝒩 (-indP x))
-    (hεd : ∀ x, Finsupp.linearCombination A ε (mP.m x) = dN (ε x)) :
-    (ofLinearMap s hs hsd ε hε hεd).ν = s ∘ ε :=
-  ofTotalGrading_ν _ _ _
-
-end RowFiniteContinuationCocycle
 
 variable [IsScalarTower R A N] [SetLike.GradedSMul 𝒜 𝒩] [DirectSum.Decomposition 𝒩]
 
@@ -169,21 +135,6 @@ theorem quasiIso_map_of_retract_coefficientFunctor
 end Retract
 
 section DerivedTensor
-
-/-- Homotopic continuation cocycles induce the same maps after localizing the cochain complexes at
-the quasi-isomorphisms. -/
-theorem RowFiniteParametrizedCocycle.map_continuationHom_eq {P : Type uP} {Q : Type uP}
-    {indP : P → ℤ} {indQ : Q → ℤ} {mP : RowFiniteTwistingCocycle 𝒜 d P indP}
-    {mQ : RowFiniteTwistingCocycle 𝒜 d Q indQ} {ν₀ ν₁ : RowFiniteContinuationCocycle mP mQ}
-    (η : RowFiniteParametrizedCocycle ν₀ ν₁) {E : Type*} [Category* E]
-    (L : CochainComplex (ModuleCat.{max uP uM} R) ℤ ⥤ E)
-    [L.IsLocalization (HomologicalComplex.quasiIso _ (ComplexShape.up ℤ))]
-    {M : Type uM} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
-    {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
-    [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ] {dM : M →ₗ[R] M}
-    (hM : IsDGRightModule hA ℳ dM) :
-    L.map (ν₀.continuationHom hM) = L.map (ν₁.continuationHom hM) :=
-  (ComplexShape.QFactorsThroughHomotopy.areEqualizedByLocalization (η.homotopy hM)).map_eq L |>.symm
 
 variable {P : Type (max uA uN)} {indP : P → ℤ} {mP : RowFiniteTwistingCocycle 𝒜 d P indP}
   {D₁ D₂ : Type*} [Category* D₁] [Category* D₂]
