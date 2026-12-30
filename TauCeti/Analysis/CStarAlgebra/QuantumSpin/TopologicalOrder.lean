@@ -26,30 +26,35 @@ conditions and their basic API:
 
 * **Local indistinguishability** (`TauCeti.QuantumSpin.IsLocallyIndistinguishable`): every
   observable `O` localized in `A` satisfies `P * inclusion hA O * P = c • P` for some scalar `c`.
-  When `P` is a nonzero star projection, the scalar is unique and equals the normalized pairing
+  Over an `RCLike` field, when `P` is a nonzero star projection, the scalar is unique and equals
+  the normalized pairing
   `TauCeti.QuantumSpin.localScalar hA P O = (partialTrace hA P * O).trace / P.trace`. We prove
-  monotonicity to smaller subregions, ambient-volume invariance, nonzero rescaling invariance, the
-  algebraic and positivity properties of `localScalar`, the vector-expectation formula, the
-  operator-norm bound `‖localScalar hA P O‖ ≤ ‖O‖`, and the equivalence over `ℂ` with error
-  detection and erasure correction for the code `range P.mulVecLin` via the Knill–Laflamme
-  theorem.
+  monotonicity to smaller subregions, ambient-volume invariance (over a nonempty local basis),
+  nonzero rescaling invariance (over a field), the algebraic and positivity properties of
+  `localScalar` (including ambient-volume invariance over a nonempty local basis in characteristic
+  zero), the vector-expectation formula, the operator-norm bound `‖localScalar hA P O‖ ≤ ‖O‖`,
+  and the equivalence for a star projection `P` over `ℂ` with error detection and erasure
+  correction for the code `range P.mulVecLin` via the Knill–Laflamme theorem.
 * **Reduced-kernel agreement** (`TauCeti.QuantumSpin.ReducedKernelsAgree`): two matrices `P` and
   `Q` on `Λ` satisfy `ker (partialTrace hA P) = ker (partialTrace hA Q)`. This is an equivalence
-  relation invariant under nonzero rescaling, ambient-volume inclusion, replacing unnormalized
-  partial traces by normalized expectations, and (for nonzero positive semidefinite matrices)
-  normalizing by the trace. Over a field with an involution, for Hermitian matrices it is equivalent
-  to equality of the ranges of the reduced operators; over a star-ordered ring with a proper star,
-  for positive semidefinite matrices it is equivalent to vanishing of the reduced quadratic forms on
-  the same vectors. Over
-  an `RCLike` field, it is equivalent to having the same left-annihilating local observables
-  `inclusion hA O * P = 0 ↔ inclusion hA O * Q = 0`, which gives monotonicity to smaller regions
-  and the local annihilation consequence `inclusion hA (O - c • 1) * Q = 0` when `O` commutes
-  with `P` and acts as `c` on `P`.
+  relation invariant over a field under nonzero rescaling, over a field of characteristic zero with
+  a nonempty local basis under ambient-volume inclusion and under replacing unnormalized partial
+  traces by normalized expectations, and over an `RCLike` field (for nonzero positive semidefinite
+  matrices) under normalizing by the trace. Over a field with an involution, for Hermitian matrices
+  it is equivalent to equality of the ranges of the reduced operators; over a star-ordered
+  commutative ring with a proper star, for positive semidefinite matrices it is equivalent to
+  vanishing of the reduced quadratic forms on the same vectors. Over an `RCLike` field, for
+  positive semidefinite matrices `P` and `Q`, it is equivalent to having the same
+  left-annihilating local observables `inclusion hA O * P = 0 ↔ inclusion hA O * Q = 0`, which
+  gives monotonicity to smaller regions (for positive semidefinite `P` and `Q`) and the local
+  annihilation consequence `inclusion hA (O - c • 1) * Q = 0` when `P` is a star projection, `Q`
+  is positive semidefinite, and `O` commutes with `P` and satisfies
+  `P * inclusion hA O * P = c • P`.
 
 Finally, we record explicit finite witnesses showing that the two conditions are logically
-independent (even for nonzero star projections `P ≤ Q`), that reduced-kernel agreement does not
-force equality of normalized reduced density matrices, and that both conditions hold jointly for a
-rank-two star projection on three qubits.
+independent (even for nonzero star projections `P` and `Q` with `P * Q = P`), that reduced-kernel
+agreement does not force equality of normalized reduced density matrices, and that both conditions
+hold jointly for a rank-two star projection on three qubits.
 
 ## References
 
@@ -187,8 +192,9 @@ section Field
 variable [Field K]
 
 /-- The **induced local scalar** `tr(Tr_{Λ \ A}(P) O) / tr(P)` associated to a region `A ⊆ Λ`
-and a matrix `P` on `Λ`. When `P` is a nonzero star projection satisfying local
-indistinguishability on `A`, this is the unique scalar `c` with `P * inclusion hA O * P = c • P`. -/
+and a matrix `P` on `Λ`. Over an `RCLike` field, when `P` is a nonzero star projection satisfying
+local indistinguishability on `A` (and more generally over any star field when `P` is idempotent
+with `P.trace ≠ 0`), this is the unique scalar `c` with `P * inclusion hA O * P = c • P`. -/
 def localScalar (hA : A ⊆ Λ) (P : Matrix (Λ → S) (Λ → S) K)
     (O : Matrix (A → S) (A → S) K) : K :=
   (partialTrace hA P * O).trace / P.trace
@@ -628,8 +634,8 @@ theorem inclusion_mul_eq_zero_iff_range_conjTranspose_le_ker_partialTrace (hA : 
     ← conjTranspose_eq_zero (M := O * partialTrace hA P), conjTranspose_mul,
     ← partialTrace_conjTranspose, hP.isHermitian.eq, mul_eq_zero_iff_range_mulVecLin_le_ker]
 
-/-- Inclusion of reduced kernels is equivalent to implication between left-annihilating local
-observables. -/
+/-- For positive semidefinite matrices, inclusion of reduced kernels is equivalent to implication
+between left-annihilating local observables. -/
 theorem ker_partialTrace_le_iff_forall_inclusion_mul_eq_zero (hA : A ⊆ Λ)
     {P Q : Matrix (Λ → S) (Λ → S) 𝕜} (hP : P.PosSemidef) (hQ : Q.PosSemidef) :
     LinearMap.ker (partialTrace hA P).mulVecLin ≤ LinearMap.ker (partialTrace hA Q).mulVecLin ↔
