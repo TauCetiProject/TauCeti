@@ -60,6 +60,8 @@ relative to a fixed family of objects; here no covering is chosen.
   section over a terminal object is trivial.
 * `CategoryTheory.Sheaf.Torsor.isoOfSection`: a section of `P` along a functor `u` identifies
   the restrictions of `G` and of `P` along `u`.
+* `CategoryTheory.Sheaf.Torsor.eq_of_forall_map_eq`: two sections of a sheaf of sets are equal if
+  their restrictions to every object over which a torsor has a section are.
 * `CategoryTheory.Sheaf.Torsor.exists_sections_eq_of_smul_invariant`: a `G`-invariant morphism
   from a torsor to a sheaf of sets is given by a global section.
 * `CategoryTheory.Sheaf.Torsor.descOfSMulInvariant`: a morphism `P × X ⟶ Y` of sheaves of sets
@@ -544,6 +546,14 @@ lemma nonempty_sections_of_isTerminal_of_id_mem (P : Torsor G) {T : C} (hT : IsT
   obtain ⟨⟨i, ⟨p⟩⟩, ⟨f⟩⟩ := hJ _ (P.coversTop T)
   exact P.sheaf.obj.nonempty_sections_of_isInitial (initialOpOfTerminal hT) (P.sheaf.obj.map f.op p)
 
+/-- **Sections of a sheaf can be compared where a torsor has a section.** Two sections `y` and `z`
+of a sheaf of sets over `U` are equal as soon as their restrictions along every `f : U ⟶ V` such
+that the torsor `P` has a section over `V` are equal, because these `V` cover `U`. -/
+lemma eq_of_forall_map_eq (P : Torsor G) {F : Sheaf J (Type*)} {U : Cᵒᵖ} {y z : F.obj.obj U}
+    (h : ∀ (V : Cᵒᵖ) (f : U ⟶ V), P.sheaf.obj.obj V → F.obj.map f y = F.obj.map f z) : y = z :=
+  P.coversTop.ext_of_sheaf (U := U.unop) F fun V f i b ↦
+    h (op V) f.op (P.sheaf.obj.map b.op i.property.some)
+
 section DescOfSMulInvariant
 
 variable (P : Torsor G) {X Y : Sheaf J (Type w)} (u : P.sheaf ⊗ X ⟶ Y)
@@ -582,11 +592,10 @@ noncomputable def descOfSMulInvariant : X ⟶ Y :=
     { app U := ↾fun x ↦ (P.exists_forall_map_eq u hu x).choose
       naturality U V f := by
         ext x
-        refine P.coversTop.ext_of_sheaf Y fun W a i b ↦ ?_
-        have p := P.sheaf.obj.map b.op i.property.some
-        have h := (P.exists_forall_map_eq u hu x).choose_spec _ (f ≫ a.op) p
+        refine P.eq_of_forall_map_eq fun W a p ↦ ?_
+        have h := (P.exists_forall_map_eq u hu x).choose_spec _ (f ≫ a) p
         rw [Functor.map_comp_apply, Functor.map_comp_apply] at h
-        exact ((P.exists_forall_map_eq u hu (X.obj.map f x)).choose_spec _ a.op p).trans h.symm }
+        exact ((P.exists_forall_map_eq u hu (X.obj.map f x)).choose_spec _ a p).trans h.symm }
 
 /-- The morphism induced by a `G`-invariant `u : P × X ⟶ Y` takes the value `u (p, x)` at `x`, for
 every section `p` of `P`. -/
@@ -601,8 +610,7 @@ lemma eq_descOfSMulInvariant (f : X ⟶ Y)
     (hf : ∀ (U : Cᵒᵖ) (p : P.sheaf.obj.obj U) (x : X.obj.obj U),
       f.hom.app U x = u.hom.app U (p, x)) : f = P.descOfSMulInvariant u hu := by
   ext U x
-  refine P.coversTop.ext_of_sheaf Y fun V a i b ↦ ?_
-  have p := P.sheaf.obj.map b.op i.property.some
+  refine P.eq_of_forall_map_eq fun V a p ↦ ?_
   rw [TypeCat.Fun.toFun_apply, TypeCat.Fun.toFun_apply, ← NatTrans.naturality_apply,
     ← NatTrans.naturality_apply, hf _ p, descOfSMulInvariant_hom_app _ _ _ p]
 

@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
-import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
+public import Mathlib.Algebra.Lie.Sl2
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
+import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.AdjointAction.CentralizerFiltration
 import TauCeti.Algebra.Lie.Reductive.Basic
+import TauCeti.Algebra.Lie.Sl2.RangeKer
+import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 
 /-!
 # Opposite roots of a reductive group
@@ -18,16 +23,27 @@ import TauCeti.Algebra.Lie.Reductive.Basic
 Let `T` be a split maximal torus of a reductive group `G` over a field of characteristic zero. The
 Killing form of `Lie G` is invariant under `T`, so it pairs the weight space of a character `α`
 with that of a character `β` to zero unless `β = -α`. Its radical is the centre of `Lie G`, which
-contains no root vector. Over an algebraic closure this shows that no nonzero root vector
-commutes with the whole opposite root space. The conclusion descends because the Lie bracket and
-root spaces commute with scalar extension. In particular, the negative of a root is a root.
+contains no root vector. Hence no nonzero root vector commutes with the whole opposite root space.
+In particular, the negative of a root is a root.
+
+A nonzero root vector `x` of a root `α` therefore belongs to an `sl₂`-triple `(h, x, y)` with `h`
+in the zero weight space and `y` of weight `-α`. Indeed `h' = ⁅x, y'⁆ ≠ 0` for some `y'` of weight
+`-α`, and `h'` acts on `x` by a scalar, which is nonzero: otherwise `h'` would be `ad`-nilpotent,
+and it is also `ad`-semisimple, so it would be a central commutator. The representation theory of
+the triple then shows that the bracket of root vectors of two roots `α` and `β` is nonzero as soon
+as `α + β` is a weight.
 
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.exists_mem_adjointWeightSpace_neg_lie_ne_zero`: a nonzero root vector
   of the root `α` has a nonzero bracket with some vector of the root space of `-α`.
 * `TauCeti.SplitMaximalTorus.ofAdd_neg_mem_nontrivialAdjointWeights_iff`: the negative of a root
-  is a root.
+  is a root. `TauCeti.SplitMaximalTorus.ofAdd_neg_mem_nontrivialAdjointWeights_iff_of_isDomain` is
+  the same statement over a domain of characteristic zero.
+* `TauCeti.SplitMaximalTorus.exists_isSl2Triple_of_mem_adjointWeightSpace`: a nonzero root vector
+  is the raising element of an `sl₂`-triple of weight vectors.
+* `TauCeti.SplitMaximalTorus.lie_ne_zero_of_mem_adjointWeightSpace`: `⁅x, z⁆ ≠ 0` for nonzero root
+  vectors `x` and `z` of roots `α` and `β` such that `α + β` is a weight.
 
 ## References
 
@@ -38,7 +54,6 @@ root spaces commute with scalar extension. In particular, the negative of a root
 public section
 
 open Module
-open scoped TensorProduct
 
 namespace TauCeti.SplitMaximalTorus
 
@@ -47,7 +62,10 @@ universe u
 variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] {r : ℕ}
 
-private theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero_of_isAlgClosed [IsAlgClosed k]
+/-- In a reductive group over a field of characteristic zero, a nonzero vector of the weight
+space of a nonzero character of a split maximal torus has a nonzero bracket with some vector of
+the opposite weight space. -/
+theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ} (hα : α ≠ 0)
     {x : Dual k (Bialgebra.CotangentSpace k H)}
@@ -99,53 +117,6 @@ private theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero_of_isAlgClosed [Is
   have h' : κ ⁅t i, x⁆ y = κ (t i) ⁅x, y⁆ := LieModule.traceForm_apply_lie_apply _ _ _ (t i) x y
   rwa [ht i hx, h, map_zero, map_smul, LinearMap.smul_apply, LieModule.traceForm_comm] at h'
 
-/-- In a reductive group over a field of characteristic zero, a nonzero vector of the weight
-space of a nonzero character of a split maximal torus has a nonzero bracket with some vector of
-the opposite weight space. -/
-theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ} (hα : α ≠ 0)
-    {x : Dual k (Bialgebra.CotangentSpace k H)}
-    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α))
-    (hx₀ : x ≠ 0) :
-    ∃ y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α)),
-      ⁅x, y⁆ ≠ 0 := by
-  let K := AlgebraicClosure k
-  let e := Derivation.cotangentDualBaseChangeEquiv k K H
-  let xK := e (1 ⊗ₜ[k] x)
-  have hxK : xK ∈
-      Derivation.adjointWeightSpace (T.baseChange K).coordinateMap.hom
-        (Multiplicative.ofAdd α) := by
-    exact (T.adjointWeightSpace_baseChange K (Multiplicative.ofAdd α)).symm ▸
-      Submodule.mem_map_of_mem (Submodule.tmul_mem_baseChange_of_mem 1 hx)
-  have hxK₀ : xK ≠ 0 := by
-    intro h
-    apply hx₀
-    apply Module.Flat.tensorProduct_mk_injective k _ K
-    rw [TensorProduct.mk_apply, TensorProduct.mk_apply, TensorProduct.tmul_zero]
-    exact e.injective (h.trans e.map_zero.symm)
-  obtain ⟨y, hy, hxy⟩ :=
-    (T.baseChange K).exists_mem_adjointWeightSpace_neg_lie_ne_zero_of_isAlgClosed
-      (hH.baseChange (K := K)) hα hxK hxK₀
-  by_contra! h
-  obtain ⟨z, hz, rfl⟩ := Submodule.mem_map.mp
-    ((T.adjointWeightSpace_baseChange K (Multiplicative.ofAdd (-α))) ▸ hy)
-  apply hxy
-  let bracket := LieAlgebra.ad K _ xK ∘ₗ e.toLinearMap
-  have hker : (Derivation.adjointWeightSpace T.coordinateMap.hom
-      (Multiplicative.ofAdd (-α))).baseChange K ≤ LinearMap.ker bracket := by
-    rw [Submodule.baseChange_le_iff_le_comap]
-    intro v hv
-    rw [Submodule.mem_comap, Submodule.restrictScalars_mem, LinearMap.mem_ker,
-      TensorProduct.mk_apply, LinearMap.comp_apply, LieAlgebra.ad_apply,
-      LinearEquiv.coe_toLinearMap]
-    apply (Derivation.cotangentLinearEquiv (B := K)).injective
-    simp only [map_zero, Derivation.cotangentLinearEquiv_bracket, xK, e,
-      Derivation.cotangentLinearEquiv_cotangentDualBaseChangeEquiv, ← LieEquiv.map_lie,
-      ← Derivation.tangentScalarExtensionEquiv_bracket, LieAlgebra.ExtendScalars.bracket_tmul,
-      h v hv, TensorProduct.tmul_zero]
-  exact hker hz
-
 /-- **The negative of a root of a reductive group is a root**, for a split maximal torus over a
 field of characteristic zero. -/
 theorem ofAdd_neg_mem_nontrivialAdjointWeights_iff
@@ -164,5 +135,117 @@ theorem ofAdd_neg_mem_nontrivialAdjointWeights_iff
   obtain ⟨y, hy, hxy⟩ := T.exists_mem_adjointWeightSpace_neg_lie_ne_zero hH hβ₀ hx hx₀
   exact ⟨fun h ↦ neg_ne_zero.mpr hβ₀ (ofAdd_eq_one.mp h), (Submodule.ne_bot_iff _).mpr
     ⟨y, hy, fun h ↦ hxy (by rw [h, lie_zero])⟩⟩
+
+/-- The negative of a root is a root, for a split maximal torus of a reductive group over a domain
+of characteristic zero. Over a field this is `ofAdd_neg_mem_nontrivialAdjointWeights_iff`. -/
+theorem ofAdd_neg_mem_nontrivialAdjointWeights_iff_of_isDomain {R : Type u} [CommRing R]
+    [IsDomain R] [CharZero R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)]
+    (hH : reductiveCommHopfAlgPropertyOver R (FiniteTypeCommHopfAlgCat.of R H))
+    (T : SplitMaximalTorus R H r) {α : ULift.{u} (Fin r) →₀ ℤ} :
+    Multiplicative.ofAdd (-α) ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom ↔
+      Multiplicative.ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom := by
+  have : Algebra.Smooth R H := hH.smooth
+  let K := FractionRing R
+  have : CharZero K := charZero_of_injective_algebraMap (FaithfulSMul.algebraMap_injective R K)
+  rw [← nontrivialAdjointWeights_baseChange K T]
+  exact (T.baseChange K).ofAdd_neg_mem_nontrivialAdjointWeights_iff
+    (hH.baseChange K).reductiveCommHopfAlgProperty
+
+/-- A nonzero commutator `⁅x, y⁆` of vectors of opposite weights does not commute with `x`. -/
+private theorem lie_lie_ne_zero
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ}
+    {x y : Dual k (Bialgebra.CotangentSpace k H)}
+    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α))
+    (hy : y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α)))
+    (hxy : ⁅x, y⁆ ≠ 0) : ⁅x, ⁅x, y⁆⁆ ≠ 0 := by
+  have := hH.hasCentralRadical_dual_cotangentSpace
+  intro h0
+  have hn := isNilpotent_ad_lie_of_lie_lie_eq_zero (K := k) h0
+  have h₁ : ⁅x, y⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
+    simpa only [ofAdd_zero] using
+      Derivation.lie_mem_adjointWeightSpace_ofAdd (add_neg_cancel α) hx hy
+  -- `⁅x, y⁆` is `ad`-nilpotent and `ad`-semisimple, so it is central.
+  have hz := Module.End.eq_zero_of_isNilpotent_isSemisimple hn
+    (T.isSemisimple_ad_of_mem_adjointWeightSpace_one hH h₁)
+  have hmem : ⁅x, y⁆ ∈ LieAlgebra.center k (Dual k (Bialgebra.CotangentSpace k H)) ⊓
+      LieAlgebra.derivedSeries k (Dual k (Bialgebra.CotangentSpace k H)) 1 :=
+    ⟨LieAlgebra.ad_eq_zero_iff.mp hz,
+      LieSubmodule.lie_mem_lie (LieSubmodule.mem_top x) (LieSubmodule.mem_top y)⟩
+  rw [center_inf_derivedSeries_eq_bot, LieSubmodule.mem_bot] at hmem
+  exact hxy hmem
+
+/-- **Root vectors belong to `sl₂`-triples of weight vectors.** In a reductive group over a field of
+characteristic zero, a nonzero vector `x` of the weight space of a nonzero character `α` of a split
+maximal torus is the raising element of an `sl₂`-triple `(h, x, y)` in which `h` has weight zero and
+`y` has weight `-α`. -/
+theorem exists_isSl2Triple_of_mem_adjointWeightSpace
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ} (hα : α ≠ 0)
+    {x : Dual k (Bialgebra.CotangentSpace k H)}
+    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α))
+    (hx₀ : x ≠ 0) :
+    ∃ h ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1,
+      ∃ y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α)),
+        IsSl2Triple h x y := by
+  obtain ⟨y, hy, hxy⟩ := T.exists_mem_adjointWeightSpace_neg_lie_ne_zero hH hα hx hx₀
+  have h₁ : ⁅x, y⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
+    simpa only [ofAdd_zero] using
+      Derivation.lie_mem_adjointWeightSpace_ofAdd (add_neg_cancel α) hx hy
+  obtain ⟨c, hc⟩ := T.exists_forall_lie_eq_smul hH h₁
+  have hcα : c α ≠ 0 := fun h ↦ T.lie_lie_ne_zero hH hx hy hxy <| by
+    rw [← lie_skew, hc α x hx, h, zero_smul, neg_zero]
+  -- Rescale `⁅x, y⁆` and `y` so that `⁅x, y⁆` acts on `x` by `2`.
+  have hs' {χ : ULift.{u} (Fin r) →₀ ℤ} {z : Dual k (Bialgebra.CotangentSpace k H)}
+      (hz : z ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd χ)) :
+      ⁅(2 / c α) • ⁅x, y⁆, z⁆ = (2 / c α * c χ) • z := by
+    rw [smul_lie, hc χ z hz, smul_smul]
+  have hs : 2 / c α ≠ 0 := div_ne_zero two_ne_zero hcα
+  refine ⟨(2 / c α) • ⁅x, y⁆, Submodule.smul_mem _ _ h₁, (2 / c α) • y, Submodule.smul_mem _ _ hy,
+    smul_ne_zero hs hxy, lie_smul .., ?_, ?_⟩
+  · rw [hs' hx, div_mul_cancel₀ _ hcα, ofNat_smul_eq_nsmul]
+  · rw [hs' (Submodule.smul_mem _ _ hy), map_neg, mul_neg, div_mul_cancel₀ _ hcα, neg_smul,
+      ofNat_smul_eq_nsmul]
+
+/-- **The bracket of two root vectors is nonzero when the sum of the roots is a root.** In a
+reductive group over a field of characteristic zero, let `x` and `z` be nonzero vectors of the
+weight spaces of nonzero characters `α` and `β` of a split maximal torus. If `α + β` is a weight of
+the Lie algebra, then `⁅x, z⁆ ≠ 0`. In particular `[𝔤_α, 𝔤_β] = 𝔤_{α + β}` if `α`, `β` and `α + β`
+are roots. -/
+theorem lie_ne_zero_of_mem_adjointWeightSpace
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {α β : ULift.{u} (Fin r) →₀ ℤ} (hα : α ≠ 0) (hβ : β ≠ 0)
+    (hαβ : Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (α + β)) ≠ ⊥)
+    {x z : Dual k (Bialgebra.CotangentSpace k H)}
+    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α))
+    (hx₀ : x ≠ 0)
+    (hz : z ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd β))
+    (hz₀ : z ≠ 0) : ⁅x, z⁆ ≠ 0 := by
+  -- Suppose `⁅x, z⁆ = 0` and embed `x` in a triple `(h, x, y)`. Then `z` is a primitive vector, so
+  -- its weight `n` is a natural number.
+  intro hxz
+  obtain ⟨h, hh, y, hy, t⟩ := T.exists_isSl2Triple_of_mem_adjointWeightSpace hH hα hx hx₀
+  obtain ⟨c, hc⟩ := T.exists_forall_lie_eq_smul hH hh
+  have hcα : c α = 2 := t.eq_two_of_lie_h_e_eq_smul (hc α x hx)
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, c β = n :=
+    IsSl2Triple.HasPrimitiveVectorWith.exists_nat (t := t) ⟨hz₀, hc β z hz, hxz⟩
+  -- A nonzero vector `w` of weight `α + β` has `h`-weight `n + 2 > 0`, so `⁅y, w⁆` is nonzero.
+  obtain ⟨w, hw, hw₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hαβ
+  have hv : ⁅y, w⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd β) :=
+    Derivation.lie_mem_adjointWeightSpace_ofAdd (neg_add_cancel_left α β) hy hw
+  have hcw : c (α + β) = ((2 + n : ℤ) : k) := by
+    rw [map_add, hcα, hn]
+    norm_cast
+  have hv₀ : ⁅y, w⁆ ≠ 0 := fun h0 ↦ hw₀ <| Submodule.disjoint_def.mp
+    (t.isSl2TripleOrZero.disjoint_ker_toEnd_f_eigenspace_intCast (K := k)
+      (M := Dual k (Bialgebra.CotangentSpace k H)) (j := 2 + n) (by omega)) w
+    (by rw [LinearMap.mem_ker, LieModule.toEnd_apply_apply, h0])
+    (by rw [Module.End.mem_eigenspace_iff, LieModule.toEnd_apply_apply, hc _ w hw, hcw])
+  -- It is a multiple of `z`, so it is killed by `x`. But no nonzero vector of the image of `y` is.
+  obtain ⟨a, ha⟩ := T.exists_smul_eq_of_mem_adjointWeightSpace hH hβ hz hz₀ hv
+  refine hv₀ (Submodule.disjoint_def.mp
+    (t.symm.isCompl_range_ad_e_ker_ad_f (K := k)).disjoint _ ⟨w, LieAlgebra.ad_apply ..⟩ ?_)
+  rw [LinearMap.mem_ker, LieAlgebra.ad_apply, ← ha, lie_smul, hxz, smul_zero]
 
 end TauCeti.SplitMaximalTorus

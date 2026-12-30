@@ -13,6 +13,9 @@ public import TauCeti.RingTheory.WittVector.Units
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Gluing
 import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.RingTheory.WittVector.Quotient
 
 /-!
 # The vector bundle of reductions of a lattice over a perfect scheme
@@ -36,6 +39,8 @@ of a point `y` of `X` is to choose a quotient of prescribed rank of the reductio
   an affine open `U` are the reduction of `Λ_U`.
 * `TauCeti.AffineGrassmannian.reducedLatticeBundleSectionsEquiv x U`: the identification of its
   sections.
+* `TauCeti.AffineGrassmannian.affineOpenLatticeToBundle x U`: the reduction map from `Λ_U` to the
+  sections over `U`.
 
 ## Main results
 
@@ -43,6 +48,9 @@ of a point `y` of `X` is to choose a quotient of prescribed rank of the reductio
   compatible with restriction.
 * `TauCeti.AffineGrassmannian.reducedLatticeBundleSectionsEquiv_map`: the identification of the
   sections is compatible with restriction between affine opens.
+* `TauCeti.AffineGrassmannian.affineOpenLatticeToBundle_surjective`,
+  `TauCeti.AffineGrassmannian.ker_affineOpenLatticeToBundle`: the reduction map is surjective, with
+  kernel `p Λ_U`.
 
 ## References
 
@@ -52,7 +60,7 @@ of a point `y` of `X` is to choose a quotient of prescribed rank of the reductio
 
 public section
 
-open scoped WittVector
+open scoped WittVector TensorProduct
 open CategoryTheory AlgebraicGeometry CommAlgCat TauCeti.CommAlgCat
   TauCeti.ProjectiveLattice
 
@@ -146,5 +154,57 @@ theorem reducedLatticeBundleSectionsEquiv_map {U V : X.left.affineOpens} (h : V.
     fun _ _ hWV ↦ (reducedLatticeMap_reducedLatticeMap
       (RingHom.ext fun a ↦ congr($(X.left.presheaf.map_comp (homOfLE h).op
         (homOfLE (Scheme.AffineZariskiSite.toOpens_mono hWV)).op) a)) _ _ _).symm
+
+/-- The reduction map from the lattice over an affine open `U` to the sections over `U` of the
+bundle of reductions, `v ↦ 1 ⊗ v`. -/
+noncomputable def affineOpenLatticeToBundle (U : X.left.affineOpens) :
+    (affineOpenLattice x U).toSubmodule
+      →ₛₗ[(WittVector.constantCoeff : WittVector p Γ(X.left, U.val) →+* Γ(X.left, U.val))]
+        Γ((reducedLatticeBundle x).obj, U.val) :=
+  -- By definition, `W(A)` acts on `A` through `WittVector.constantCoeff`.
+  (reducedLatticeBundleSectionsEquiv x U).symm.toLinearMap ∘ₛₗ
+    TensorProduct.mkSemilinear (WittVector p Γ(X.left, U.val)) Γ(X.left, U.val)
+
+/-- In the reduction of the lattice over `U`, the section defined by `v` is `1 ⊗ v`. -/
+@[simp]
+theorem reducedLatticeBundleSectionsEquiv_affineOpenLatticeToBundle (U : X.left.affineOpens)
+    (v : (affineOpenLattice x U).toSubmodule) :
+    reducedLatticeBundleSectionsEquiv x U (affineOpenLatticeToBundle x U v) = 1 ⊗ₜ v :=
+  ((reducedLatticeBundleSectionsEquiv x U).apply_symm_apply _).trans
+    (TensorProduct.mkSemilinear_apply ..)
+
+/-- Every section over an affine open `U` of the bundle of reductions is defined by an element of
+the lattice over `U`. -/
+theorem affineOpenLatticeToBundle_surjective (U : X.left.affineOpens) :
+    Function.Surjective (affineOpenLatticeToBundle x U) := fun s ↦ by
+  obtain ⟨v, hv⟩ := TensorProduct.mk_surjective (WittVector p Γ(X.left, U.val)) _ Γ(X.left, U.val)
+    (WittVector.constantCoeff_surjective p) (reducedLatticeBundleSectionsEquiv x U s)
+  exact ⟨v, (reducedLatticeBundleSectionsEquiv x U).injective <|
+    (reducedLatticeBundleSectionsEquiv_affineOpenLatticeToBundle x U v).trans hv⟩
+
+/-- An element of the lattice `Λ` over an affine open `U` defines the zero section of the bundle of
+reductions exactly when it lies in `p Λ`. -/
+theorem ker_affineOpenLatticeToBundle (U : X.left.affineOpens) :
+    LinearMap.ker (affineOpenLatticeToBundle x U) =
+      Ideal.span {(p : WittVector p Γ(X.left, U.val))} • ⊤ := by
+  rw [← WittVector.ker_constantCoeff_of_natCast_eq_zero
+    (X.perfectSectionsAlg (p := p) U.val).property.natCast_eq_zero]
+  refine .trans ?_ (TensorProduct.ker_mk_one_of_surjective (S := Γ(X.left, U.val))
+    (WittVector.constantCoeff_surjective p))
+  ext v
+  rw [LinearMap.mem_ker, LinearMap.mem_ker, TensorProduct.mk_apply,
+    ← reducedLatticeBundleSectionsEquiv_affineOpenLatticeToBundle, LinearEquiv.map_eq_zero_iff]
+
+/-- The reduction maps are compatible with restriction to affine opens `V ⊆ U`. -/
+@[simp]
+theorem map_affineOpenLatticeToBundle {U V : X.left.affineOpens} (h : V.val ≤ U.val)
+    (v : (affineOpenLattice x U).toSubmodule) :
+    (reducedLatticeBundle x).obj.presheaf.map (homOfLE h).op (affineOpenLatticeToBundle x U v) =
+      affineOpenLatticeToBundle x V
+        (awayNatCastBaseChangeMap _ (awayNatCastBaseChange_affineOpenLattice x h) v) := by
+  refine (reducedLatticeBundleSectionsEquiv x V).injective ?_
+  rw [reducedLatticeBundleSectionsEquiv_map,
+    reducedLatticeBundleSectionsEquiv_affineOpenLatticeToBundle,
+    reducedLatticeBundleSectionsEquiv_affineOpenLatticeToBundle, reducedLatticeMap_tmul, map_one]
 
 end TauCeti.AffineGrassmannian
