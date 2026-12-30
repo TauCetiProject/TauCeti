@@ -15,12 +15,14 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CharTwist
 import TauCeti.RepresentationTheory.BrauerNesbitt.TwistSeparation
 import TauCeti.RepresentationTheory.Continuous.BrauerNesbitt
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly.Twist
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Framed
 import TauCeti.RepresentationTheory.Semisimple.CharacterTwist
 import TauCeti.RingTheory.Polynomial.MovingFactor
 import TauCeti.RingTheory.Polynomial.ScaleRoots
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Scalar
-import TauCeti.Topology.Algebra.Polynomial.Basic
-import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Separating two continuous representations from their twisted sums
@@ -80,25 +82,24 @@ private theorem charpoly_smul_threeTerm [T2Space K] {a b : ℕ} {D : Set G} (hD 
       (((μ g ^ (p : ℤ) : Kˣ) : K) • (R m g : Matrix ι ι K)).charpoly *
           (((μ g ^ (q : ℤ) : Kˣ) : K) • (R p g : Matrix ι ι K)).charpoly *
         (((μ g ^ (m : ℤ) : Kˣ) : K) • (R q g : Matrix ι ι K)).charpoly := by
-  have hcont (n : ℤ) (m : M) (i : ℕ) : Continuous fun g ↦
-      (((μ g ^ n : Kˣ) : K) • (R m g : Matrix ι ι K)).charpoly.coeff i :=
-    (continuous_charpoly_coeff i).comp
-      ((Units.continuous_val.comp (hμ.zpow n)).smul (Units.continuous_val.comp (hR m)))
+  -- `ρ m n` is the continuous representation `R m ⊗ μ ^ n`
+  let ρ (m : M) (n : ℤ) : ContinuousRep G K (ι → K) :=
+    (ContinuousRep.ofFramed ⟨R m, hR m⟩).twist ⟨μ ^ n, hμ.zpow n⟩
+  have hρ (n : ℤ) (m : M) (g : G) :
+      (ρ m n g).charpoly = (((μ g ^ n : Kˣ) : K) • (R m g : Matrix ι ι K)).charpoly := by
+    rw [ContinuousRep.charpoly_twist_apply, ContinuousRep.charpoly_ofFramed_apply,
+      Matrix.charpoly_smul_eq_scaleRoots, ContinuousMonoidHom.coe_mk, ContinuousMonoidHom.coe_mk,
+      pow_apply]
   have hval (n : ℤ) (m : M) (g : D) : (((μ g ^ n : Kˣ) : K) • (R m g : Matrix ι ι K)).charpoly =
       (∏ i, (X - C (α g i * (μ g ^ n : Kˣ)))) * ∏ i, (X - C (β g i * (μ g ^ (m + n) : Kˣ))) := by
     simp only [Matrix.charpoly_smul_eq_scaleRoots, hpoly, mul_scaleRoots_of_noZeroDivisors,
       prod_scaleRoots, X_sub_C_scaleRoots, mul_assoc, ← Units.val_mul, ← _root_.zpow_add]
-  ext i
-  have hprod (n₁ n₂ n₃ : ℤ) : Continuous fun g ↦
-      ((((μ g ^ n₁ : Kˣ) : K) • (R m g : Matrix ι ι K)).charpoly *
-          (((μ g ^ n₂ : Kˣ) : K) • (R p g : Matrix ι ι K)).charpoly *
-        (((μ g ^ n₃ : Kˣ) : K) • (R q g : Matrix ι ι K)).charpoly).coeff i :=
-    continuous_coeff_mul (fun _ _ ↦ continuous_coeff_mul (fun j _ ↦ hcont n₁ m j)
-      fun j _ ↦ hcont n₂ p j) fun j _ ↦ hcont n₃ q j
-  refine congrFun ((hprod q m p).ext_on hD (hprod p q m) fun g hg ↦ ?_) g
-  simp only [hval _ _ ⟨g, hg⟩]
-  rw [add_comm (p : ℤ) m, add_comm (q : ℤ) p, add_comm (q : ℤ) m]
-  exact congrArg (fun P : K[X] ↦ P.coeff i) (by ring)
+  have h := ContinuousRep.charpoly_eq_of_dense (((ρ m q).prod (ρ p m)).prod (ρ q p))
+    (((ρ m p).prod (ρ p q)).prod (ρ q m)) hD (fun g hg ↦ ?_) g
+  · simpa only [ContinuousRep.charpoly_prod_apply, hρ] using h
+  · simp only [ContinuousRep.charpoly_prod_apply, hρ, hval _ _ ⟨g, hg⟩]
+    rw [add_comm (p : ℤ) m, add_comm (q : ℤ) p, add_comm (q : ℤ) m]
+    ring
 
 /-- The algebraic part of the separation theorem: semisimple representations `σ` and `τ` with the
 prescribed characteristic polynomials on `D`, for which `R m` has the characteristic polynomials of

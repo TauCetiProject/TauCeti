@@ -37,7 +37,6 @@ the monic polynomial `TauCeti.Polynomial.monicOfCoeff a` as a function of its co
   bounded degree.
 * `Polynomial.tendsto_coeff_mul`: coefficients of a product of two families along a filter.
 * `Polynomial.continuousAt_coeff_mul`: coefficients of a product of two families.
-* `Polynomial.continuous_coeff_mul`: coefficients of a product of two families, globally.
 * `Polynomial.continuousAt_coeff_prod`: coefficients of a finite product of families.
 * `Polynomial.continuousOn_coeff_of_monic`: for a monic family of fixed degree, continuity of
   the lower coefficients gives continuity of the leading one.
@@ -123,15 +122,6 @@ theorem continuousAt_coeff_mul [Semiring R] [IsTopologicalSemiring R] {f g : X �
     (hg : ∀ j ≤ i, ContinuousAt (fun x ↦ (g x).coeff j) x₀) :
     ContinuousAt (fun x ↦ (f x * g x).coeff i) x₀ :=
   tendsto_coeff_mul hf hg
-
-/-- The coefficient of index `i` in a product of two polynomial families is continuous if the
-coefficients of indices at most `i` in both factors are continuous. -/
-theorem continuous_coeff_mul [Semiring R] [IsTopologicalSemiring R] {f g : X → R[X]} {i : ℕ}
-    (hf : ∀ j ≤ i, Continuous fun x ↦ (f x).coeff j)
-    (hg : ∀ j ≤ i, Continuous fun x ↦ (g x).coeff j) :
-    Continuous fun x ↦ (f x * g x).coeff i :=
-  continuous_iff_continuousAt.mpr fun _ ↦
-    continuousAt_coeff_mul (fun j hj ↦ (hf j hj).continuousAt) fun j hj ↦ (hg j hj).continuousAt
 
 /-- The coefficient of index `i` in a finite product of polynomial families is continuous at `x₀`
 if the coefficients of indices at most `i` in every factor are continuous there. -/

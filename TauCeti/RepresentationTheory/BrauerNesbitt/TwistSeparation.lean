@@ -67,10 +67,13 @@ private theorem twist_zpow_add (μ : G →* kˣ) (m n : ℤ) (P : G → k[X]) :
     twist (μ ^ (m + n)) P = twist (μ ^ m) (twist (μ ^ n) P) := by
   simp only [twist_apply, ← scaleRoots_mul, ← Units.val_mul, pow_apply, ← zpow_add, add_comm m n]
 
+private theorem twist_zpow_zero (μ : G →* kˣ) (P : G → k[X]) : twist (μ ^ (0 : ℤ)) P = P := by
+  simp only [twist_apply, pow_apply, zpow_zero, Units.val_one, scaleRoots_one]
+
 /-- The integers act on functions `G → k[X]` through the powers of a character. -/
 private noncomputable abbrev twistAddAction (μ : G →* kˣ) : AddAction ℤ (G → k[X]) where
   vadd n := twist (μ ^ n)
-  zero_vadd P := (twist_apply (μ ^ (0 : ℤ)) P).trans (by simp)
+  zero_vadd := twist_zpow_zero μ
   add_vadd := twist_zpow_add μ
 
 /-- If `μ` is a character of infinite order, then twisting by a nonzero power of `μ` fixes no
@@ -108,6 +111,7 @@ theorem exists_charpoly_eq_mul_charpoly_charTwist_zpow {μ : G →* kˣ} (hμ : 
       ∀ (m : M) (g : G), (ρ m g).charpoly =
         (σ g).charpoly * (charTwist (μ ^ (m : ℤ)) τ g).charpoly := by
   let _ := twistAddAction (k := k) μ
+  have hvadd (n : ℤ) (P : G → k[X]) : n +ᵥ P = twist (μ ^ n) P := rfl
   choose R hR hRprod using fun m ↦ exists_multiset_prod_eq_charpoly (ρ m)
   have hfree (m : M) (P) (hP : P ∈ R m) (n : ℤ) (hn : twist (μ ^ n) P = P) : n = 0 := by
     refine eq_zero_of_twist_eq hμ (hR m P hP) (fun g h ↦ ?_) hn
@@ -132,8 +136,9 @@ theorem exists_charpoly_eq_mul_charpoly_charTwist_zpow {μ : G →* kˣ} (hμ : 
     simp only [Multiset.prod_add, ← map_multiset_prod, hRprod, twist_charpoly]
     exact funext (hrel m p q)
   obtain ⟨X, Y, hXY⟩ := hM.exists_eq_add_map_vadd R
-    (fun m ↦ card_le_finrank_of_prod_eq_charpoly (hR m) (hRprod m)) hfree hR'
-  replace hXY (m : M) : R m = X + Y.map (twist (μ ^ (m : ℤ))) := hXY m
+    (fun m ↦ card_le_finrank_of_prod_eq_charpoly (hR m) (hRprod m))
+    (by simpa only [hvadd] using hfree) (by simpa only [hvadd] using hR')
+  simp only [hvadd] at hXY
   obtain ⟨m₀, hm₀⟩ := hM.nonempty
   have hX (P) (hP : P ∈ X) : P ∈ irreducibleCharpolys k G :=
     hR ⟨m₀, hm₀⟩ P (by rw [hXY]; exact Multiset.mem_add.mpr (.inl hP))
@@ -142,8 +147,7 @@ theorem exists_charpoly_eq_mul_charpoly_charTwist_zpow {μ : G →* kˣ} (hμ : 
       rw [hXY]
       exact Multiset.mem_add.mpr (.inr (Multiset.mem_map_of_mem _ hP))
     have h := (μ ^ (-m₀)).scaleRoots_mem_irreducibleCharpolys hP'
-    rw [← twist_apply] at h
-    exact neg_vadd_vadd m₀ P ▸ h
+    rwa [← twist_apply, ← twist_zpow_add, neg_add_cancel, twist_zpow_zero] at h
   obtain ⟨a, σ, hσ, hσX⟩ := X.exists_isSemisimpleRepresentation_charpoly_eq_prod hX
   obtain ⟨b, τ, hτ, hτY⟩ := Y.exists_isSemisimpleRepresentation_charpoly_eq_prod hY
   refine ⟨a, b, σ, τ, hσ, hτ, fun m g ↦ ?_⟩

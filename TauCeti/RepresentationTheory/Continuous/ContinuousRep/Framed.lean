@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Framed continuous representations
@@ -123,10 +124,14 @@ theorem exists_ofFramed_eq_of_det_mul_eq (ρ : ContinuousRep Γ A (n → A)) {u 
   let r : Γ →* GL n A := Units.liftRight
     ((LinearMap.toMatrixAlgEquiv' : ((n → A) →ₗ[A] n → A) ≃ₐ[A] Matrix n n A).toMonoidHom.comp
       ρ.toRepresentation) (fun g ↦ .mkOfMulEqOne _ _ (hinv g)) fun _ ↦ rfl
-  refine ⟨⟨r, Units.continuous_iff.mpr
-    ⟨hρ, ((Units.continuous_val.comp hu.inv).mul hx).smul hρ.matrix_adjugate⟩⟩, ?_⟩
-  exact ContinuousRep.ext fun g v ↦
-    (ofFramed_apply _ g v).trans (LinearMap.toMatrix'_mulVec (ρ g) v)
+  have hr (g : Γ) : (r g : Matrix n n A) = LinearMap.toMatrix' (ρ g) := Units.coe_liftRight _ g
+  have hr' (g : Γ) : ((r g)⁻¹ : GL n A).val =
+      (((u g)⁻¹ : Aˣ) * x g : A) • (LinearMap.toMatrix' (ρ g)).adjugate :=
+    Units.inv_eq_of_mul_eq_one_right (by rw [hr, hinv])
+  refine ⟨⟨r, Units.continuous_iff.mpr ⟨hρ.congr fun g ↦ (hr g).symm,
+    (((Units.continuous_val.comp hu.inv).mul hx).smul hρ.matrix_adjugate).congr
+      fun g ↦ (hr' g).symm⟩⟩, ContinuousRep.ext fun g v ↦ ?_⟩
+  rw [ofFramed_apply, ContinuousMonoidHom.coe_mk, hr, LinearMap.toMatrix'_mulVec]
 
 /-- **Isomorphism classes of framed representations are conjugacy classes**: `ofFramed ρ` and
 `ofFramed σ` are isomorphic exactly when `σ = P ρ P⁻¹` for some `P ∈ GL_n(A)`. -/
