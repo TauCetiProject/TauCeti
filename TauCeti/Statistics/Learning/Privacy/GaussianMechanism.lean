@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Statistics.Learning.Privacy.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
-import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.Probability.Distributions.Gaussian.Pi
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
@@ -17,7 +19,7 @@ The **Gaussian mechanism** `TauCeti.gaussianMechanism f s` releases a vector que
 with independent centred Gaussian noise of standard deviation `s` added to each coordinate: its
 output law is the product of the laws `N(f D j, s²)`.
 
-For two data sets `D` and `D'` at the Euclidean distance `d = ‖f D - f D'‖₂ > 0`, the privacy loss,
+For `s > 0` and inputs `D` and `D'` with query distance `d = ‖f D - f D'‖₂ > 0`, the privacy loss,
 the logarithm of the ratio of the two densities, is under the output law at `D` a Gaussian variable
 with mean `d² / (2 s²)` and variance `d² / s²`. It exceeds `ε` with probability
 `1 - Φ(ε s / d - d / (2 s))`, and where it does not, the density at `D` is at most `e^ε` times that
@@ -31,7 +33,7 @@ by `e^{-r²/2} / 2` then gives the usual condition `s ≥ c Δ / ε` with `c² >
 ## Main results
 
 * `TauCeti.measureReal_gaussianMechanism_le`: the comparison of the output laws at two data sets.
-* `TauCeti.isDifferentiallyPrivate_gaussianMechanism_of_le`: the mechanism is
+* `TauCeti.isDifferentiallyPrivate_gaussianMechanism_of_le`: for `s > 0` and `ε ≥ 0`, the release is
   `(ε, δ)`-differentially private if `1 - Φ(ε s / Δ - Δ / (2 s)) ≤ δ` for a query of Euclidean
   sensitivity at most `Δ`.
 * `TauCeti.isDifferentiallyPrivate_gaussianMechanism`: the condition with `c² > 2 log (1.25 / δ)`.
@@ -80,34 +82,9 @@ density with respect to Lebesgue measure. -/
 theorem gaussianMechanism_eq_withDensity (f : α → ι → ℝ) {s : ℝ≥0} (hs : s ≠ 0) (D : α) :
     gaussianMechanism f s D =
       volume.withDensity fun y ↦ ∏ j, gaussianPDF (f D j) (s ^ 2) (y j) := by
-  have h (j : ι) := gaussianReal_of_var_ne_zero (f D j) (pow_ne_zero 2 hs)
-  have (j : ι) : SigmaFinite ((volume : Measure ℝ).withDensity (gaussianPDF (f D j) (s ^ 2))) := by
-    rw [← h]
-    infer_instance
-  simp_rw [gaussianMechanism_def, h]
-  rw [pi_withDensity (fun _ : ι ↦ (volume : Measure ℝ)) fun j ↦ measurable_gaussianPDF _ _,
+  rw [gaussianMechanism_def,
+    Probability.pi_gaussianReal_eq_withDensity_prod_gaussianPDF fun _ ↦ pow_ne_zero 2 hs,
     volume_pi]
-
-/-- The privacy loss of the Gaussian mechanism, the logarithm of the ratio of the densities at two
-values `a` and `b` of the query, is an affine function of the output. -/
-private theorem prod_gaussianPDF_eq (a b y : ι → ℝ) {s : ℝ≥0} (hs : s ≠ 0) :
-    ∏ j, gaussianPDF (a j) (s ^ 2) (y j) =
-      ENNReal.ofReal (exp (((a - b) ⬝ᵥ (y - a) + (a - b) ⬝ᵥ (a - b) / 2) / s ^ 2)) *
-        ∏ j, gaussianPDF (b j) (s ^ 2) (y j) := by
-  have hs' : (s : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hs
-  have h (j : ι) : gaussianPDF (a j) (s ^ 2) (y j) = ENNReal.ofReal
-      (exp (((a j - b j) * (y j - a j) + (a j - b j) * (a j - b j) / 2) / s ^ 2)) *
-        gaussianPDF (b j) (s ^ 2) (y j) := by
-    have he : -(y j - a j) ^ 2 / (2 * (s : ℝ) ^ 2) =
-        ((a j - b j) * (y j - a j) + (a j - b j) * (a j - b j) / 2) / s ^ 2 +
-          -(y j - b j) ^ 2 / (2 * (s : ℝ) ^ 2) := by
-      field_simp
-      ring
-    simp only [gaussianPDF_def, gaussianPDFReal_def, NNReal.coe_pow]
-    rw [← ENNReal.ofReal_mul (exp_pos _).le, mul_left_comm, ← exp_add, he]
-  simp_rw [h, Finset.prod_mul_distrib, ← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (exp_pos _).le,
-    ← exp_sum, ← Finset.sum_div, Finset.sum_add_distrib, ← Finset.sum_div, dotProduct,
-    Pi.sub_apply]
 
 /-- The privacy loss exceeds `ε` with probability `1 - Φ(ε s / d - d / (2 s))`, where `d` is the
 Euclidean distance of the two values of the query. -/
@@ -140,13 +117,7 @@ private theorem measureReal_pi_gaussianReal_setOf_lt (a b : ι → ℝ) {s d : �
   field_simp
   ring
 
-/-- The squared Euclidean distance of two different vectors is positive. -/
-private theorem sum_sub_sq_pos {a b : ι → ℝ} (h : a ≠ b) : 0 < ∑ j, (a j - b j) ^ 2 := by
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 h
-  exact Finset.sum_pos' (fun _ _ ↦ sq_nonneg _)
-    ⟨j, Finset.mem_univ j, sq_pos_of_ne_zero (sub_ne_zero.2 hj)⟩
-
-/-- **The output laws of the Gaussian mechanism at two data sets.** If the values of the query at
+/-- **The output laws of the Gaussian mechanism at two inputs.** For `s > 0`, if the query values at
 `D` and `D'` have the Euclidean distance `d > 0`, then for every event `A` and every real `ε` the
 probability of `A` at `D` is at most `e^ε` times that at `D'` plus
 `1 - Φ(ε s / d - d / (2 s))`. -/
@@ -157,35 +128,44 @@ theorem measureReal_gaussianMechanism_le (f : α → ι → ℝ) {s : ℝ≥0} (
         √(∑ j, (f D j - f D' j) ^ 2) / (2 * s))) := by
   set a := f D
   set b := f D'
-  have hsum : (a - b) ⬝ᵥ (a - b) = ∑ j, (a j - b j) ^ 2 := by
-    simp only [dotProduct, Pi.sub_apply, sq]
-  have hpos : 0 < ∑ j, (a j - b j) ^ 2 := sum_sub_sq_pos hD
-  set S : Set (ι → ℝ) := {y | ε < ((a - b) ⬝ᵥ (y - a) + (a - b) ⬝ᵥ (a - b) / 2) / s ^ 2}
-  have hS : MeasurableSet S := measurableSet_lt measurable_const (by fun_prop)
-  -- outside `S` the privacy loss is at most `ε`
-  have hle : (gaussianMechanism f s D).restrict Sᶜ ≤
-      ENNReal.ofReal (exp ε) • gaussianMechanism f s D' := by
-    rw [gaussianMechanism_eq_withDensity f hs, gaussianMechanism_eq_withDensity f hs,
-      ← withDensity_smul _ (by fun_prop), restrict_withDensity hS.compl]
-    refine (withDensity_mono ?_).trans ((restrict_withDensity hS.compl _).symm.trans_le
-      Measure.restrict_le_self)
-    filter_upwards [ae_restrict_mem hS.compl] with y hy
-    rw [prod_gaussianPDF_eq _ _ _ hs, Pi.smul_apply, smul_eq_mul]
-    gcongr
-    exact not_lt.1 hy
-  have hA : (gaussianMechanism f s D).real (A \ S) ≤ exp ε * (gaussianMechanism f s D').real A := by
-    have h := hle A
-    rw [Measure.restrict_apply' hS.compl, ← Set.sdiff_eq] at h
-    simpa [measureReal_def, ENNReal.toReal_mul, (exp_pos ε).le] using ENNReal.toReal_mono
-      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)) h
+  let L := fun y : ι → ℝ ↦ ((a - b) ⬝ᵥ (y - a) + (a - b) ⬝ᵥ (a - b) / 2) / s ^ 2
+  have hdens : gaussianMechanism f s D =
+      (gaussianMechanism f s D').withDensity (fun y ↦ ENNReal.ofReal (exp (L y))) := by
+    have h := Probability.map_add_right_pi_gaussianReal_eq_withDensity b (fun _ ↦ s ^ 2)
+      (a := a - b) fun _ he ↦ (pow_ne_zero 2 hs he).elim
+    rw [Probability.pi_gaussianReal_map_add_const] at h
+    simp only [Pi.sub_apply, add_sub_cancel] at h
+    rw [gaussianMechanism_def, gaussianMechanism_def, h]
+    apply withDensity_congr_ae
+    refine Filter.Eventually.of_forall fun y ↦ ?_
+    simp only [L, dotProduct, Pi.sub_apply, NNReal.coe_pow, Finset.sum_div,
+      ← Finset.sum_add_distrib]
+    congr 2
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  have hac : gaussianMechanism f s D ≪ gaussianMechanism f s D' := by
+    rw [hdens]
+    exact withDensity_absolutelyContinuous _ _
+  have hrn : (gaussianMechanism f s D).rnDeriv (gaussianMechanism f s D')
+      =ᵐ[gaussianMechanism f s D']
+      fun y ↦ ENNReal.ofReal (exp (L y)) := by
+    rw [hdens]
+    exact Measure.rnDeriv_withDensity _ (by unfold L; fun_prop)
+  have hpos := Matrix.dotProduct_self_pos_iff.2 (sub_ne_zero.2 hD)
+  simp only [Matrix.dotProduct_self_eq_sum_sq, Pi.sub_apply] at hpos
   have hloss := measureReal_pi_gaussianReal_setOf_lt a b hs (d := NNReal.sqrt
-    (∑ j, (a j - b j) ^ 2).toNNReal) (by simpa using hpos) (by simp [hsum, hpos.le]) ε
+    (∑ j, (a j - b j) ^ 2).toNNReal) (by simpa using hpos)
+    (by simp [Matrix.dotProduct_self_eq_sum_sq, Pi.sub_apply, hpos.le]) ε
   rw [← gaussianMechanism_def, Real.coe_sqrt, Real.coe_toNNReal _ hpos.le] at hloss
-  calc (gaussianMechanism f s D).real A ≤ (gaussianMechanism f s D).real (A \ S ∪ S) :=
-        measureReal_mono (by simp)
-    _ ≤ (gaussianMechanism f s D).real (A \ S) + (gaussianMechanism f s D).real S :=
-        measureReal_union_le _ _
-    _ ≤ _ := add_le_add hA hloss.le
+  refine (measureReal_mono (subset_toMeasurable (gaussianMechanism f s D') A)).trans ?_
+  refine (Measure.measureReal_le_mul_add_measureReal_lt_rnDeriv hac
+    (measurableSet_toMeasurable _ _) (exp ε).toNNReal).trans ?_
+  rw [Real.coe_toNNReal _ (exp_pos ε).le, ← hloss]
+  refine add_le_add (by simp only [measureReal_def, measure_toMeasurable, le_refl]) ?_
+  apply le_of_eq
+  apply measureReal_congr
+  filter_upwards [hac.ae_le hrn] with y hy
+  change ENNReal.ofReal (exp ε) < _ ↔ ε < L y
+  rw [hy, ENNReal.ofReal_lt_ofReal_iff (exp_pos _), exp_lt_exp]
 
 /-- **Gaussian mechanism**, general form. The Gaussian mechanism with standard deviation `s > 0` is
 `(ε, δ)`-differentially private, for `ε ≥ 0` and a query whose Euclidean sensitivity over
@@ -203,22 +183,10 @@ theorem isDifferentiallyPrivate_gaussianMechanism_of_le [DecidableEq X] (f : (Fi
       (le_add_of_nonneg_right hδ0)
   refine (measureReal_gaussianMechanism_le f hs hf ε A).trans (add_le_add_right ?_ _)
   refine (sub_le_sub_left (monotone_cdf _ ?_) _).trans hδ
-  have hd := Real.sqrt_pos.2 (sum_sub_sq_pos hf)
+  have hd := Real.sqrt_pos.2 (Matrix.dotProduct_self_pos_iff.2 (sub_ne_zero.2 hf))
+  simp only [Matrix.dotProduct_self_eq_sum_sq, Pi.sub_apply] at hd
   have := hsens D D' hD
   gcongr
-
-/-- For `r ≤ 0` the tail probability `1 - Φ(r)` is at most `1 / 2 - r`, as `Φ` is
-`1`-Lipschitz. -/
-private theorem one_sub_cdf_gaussianReal_le_half_sub {r : ℝ} (hr : r ≤ 0) :
-    1 - cdf (gaussianReal 0 1) r ≤ 1 / 2 - r := by
-  have hK : (√(2 * π * (1 : ℝ≥0)))⁻¹ ≤ 1 := by
-    refine inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 ?_)
-    rw [NNReal.coe_one]
-    linarith [two_le_pi]
-  have h := (Probability.lipschitzWith_cdf_gaussianReal 0 one_ne_zero).dist_le_mul 0 r
-  rw [Real.coe_toNNReal _ (by positivity), Probability.cdf_gaussianReal_self 0 one_ne_zero,
-    Real.dist_eq, Real.dist_eq, zero_sub, abs_neg, abs_of_nonpos hr] at h
-  linarith [(le_abs_self _).trans (h.trans (mul_le_of_le_one_left (neg_nonneg.2 hr) hK))]
 
 /-- The bound of the tail probability `1 - Φ(r)` under the usual condition on `c`. -/
 private theorem one_sub_cdf_le_of_two_mul_log_lt {c ε δ r : ℝ} (hc : 0 < c) (hε1 : ε ≤ 1)
@@ -265,7 +233,7 @@ private theorem one_sub_cdf_le_of_two_mul_log_lt {c ε δ r : ℝ} (hc : 0 < c) 
         rw [div_le_iff₀ (by positivity)]
         linarith
       linarith
-    linarith [one_sub_cdf_gaussianReal_le_half_sub hr₀.le]
+    linarith [Probability.one_sub_cdf_gaussianReal_le_half_sub hr₀.le]
 
 /-- **Gaussian mechanism** (Dwork–Roth, Thm 3.22). For `0 < ε ≤ 1`, `δ > 0`, `c > 0` with
 `c² > 2 log (1.25 / δ)`, and a query whose Euclidean sensitivity over neighbouring data sets is at
@@ -279,10 +247,11 @@ theorem isDifferentiallyPrivate_gaussianMechanism [DecidableEq X] (f : (Fin n �
   rcases le_or_gt Δ 0 with hΔ | hΔ
   · -- the query is constant on neighbouring data sets
     refine (isDifferentiallyPrivate_of_forall_eq fun D D' hD ↦ ?_).mono hε.le hδ.le
-    have h := Real.sqrt_eq_zero'.1 (((hsens D D' hD).trans hΔ).antisymm (Real.sqrt_nonneg _))
-    have hf : f D = f D' := funext fun j ↦ sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
-      ((Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).1
-        (h.antisymm (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)) j (Finset.mem_univ j)))
+    have hf : f D = f D' := by
+      by_contra h
+      have hd := Real.sqrt_pos.2 (Matrix.dotProduct_self_pos_iff.2 (sub_ne_zero.2 h))
+      simp only [Matrix.dotProduct_self_eq_sum_sq, Pi.sub_apply] at hd
+      exact hd.not_ge ((hsens D D' hD).trans hΔ)
     rw [gaussianMechanism_def, gaussianMechanism_def, hf]
   have hs0 : (0 : ℝ) < s := (by positivity : 0 < c * Δ / ε).trans_le hs
   refine isDifferentiallyPrivate_gaussianMechanism_of_le f (NNReal.coe_ne_zero.1 hs0.ne') hε.le
