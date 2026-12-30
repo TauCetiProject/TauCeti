@@ -149,6 +149,14 @@ theorem mul_mul_inv_mem_U_weylGroupHom (n : D.weylNormalizer) {i : ι} {u : G}
     (hu : u ∈ D.U i) : n * u * (n : G)⁻¹ ∈ D.U (P.weylGroupToPerm (D.weylGroupHom n) i) :=
   D.mul_mul_inv_mem_U_of_conj_smul_eq (D.conj_smul_U_weylGroupHom n i) hu
 
+/-- Conjugation by `n ∈ N` maps `U (-a)` into `U (-ν(n) a)`. -/
+theorem mul_mul_inv_mem_U_neg_weylGroupHom (n : D.weylNormalizer) {i : ι} {u : G}
+    (hu : u ∈ D.U (P.reflectionPerm i i)) : n * u * (n : G)⁻¹ ∈
+      D.U (P.reflectionPerm (P.weylGroupToPerm (D.weylGroupHom n) i)
+        (P.weylGroupToPerm (D.weylGroupHom n) i)) := by
+  rw [← P.weylGroupToPerm_reflectionPerm_self]
+  exact D.mul_mul_inv_mem_U_weylGroupHom n hu
+
 /-- Conjugation by `n ∈ N`, as an isomorphism from `U a` onto `U (ν(n) a)`. -/
 noncomputable def conjEquiv (n : D.weylNormalizer) (i : ι) :
     D.U i ≃* D.U (P.weylGroupToPerm (D.weylGroupHom n) i) :=
@@ -157,8 +165,10 @@ noncomputable def conjEquiv (n : D.weylNormalizer) (i : ι) :
 
 -- Not `@[simp]`: `simp` rewrites the index in the type of the left-hand side.
 theorem coe_conjEquiv_apply (n : D.weylNormalizer) (i : ι) (u : D.U i) :
-    (D.conjEquiv n i u : G) = n * u * (n : G)⁻¹ :=
-  ConjAct.toConjAct_smul (n : G) (u : G)
+    (D.conjEquiv n i u : G) = n * u * (n : G)⁻¹ := by
+  -- `Subgroup.equivSMul` is by definition the restriction of the action to the subgroup.
+  rw [conjEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply, Subgroup.equivSMul]
+  exact (MulEquiv.coe_subgroupMap_apply _ _ u).trans (ConjAct.toConjAct_smul (n : G) (u : G))
 
 -- Not `@[simp]`, for the same reason.
 theorem coe_conjEquiv_symm_apply (n : D.weylNormalizer) (i : ι)

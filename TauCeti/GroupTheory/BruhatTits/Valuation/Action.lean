@@ -84,14 +84,6 @@ private theorem commutator_mem_smul (φ : Valuation D) (n : D.weylNormalizer) (i
   · rw [hback]
     exact ⟨g.property, hv⟩
 
-/-- Conjugation by `n ∈ N` maps `U (-a)` into `U (-ν(n) a)`. -/
-private theorem coe_conjEquiv_mem_U_neg (n : D.weylNormalizer) (i : ι)
-    (u : D.U (P.reflectionPerm i i)) :
-    (D.conjEquiv n _ u : G) ∈ D.U (P.reflectionPerm (P.weylGroupToPerm (D.weylGroupHom n) i)
-      (P.weylGroupToPerm (D.weylGroupHom n) i)) := by
-  rw [← P.weylGroupToPerm_reflectionPerm_self]
-  exact (D.conjEquiv n _ u).property
-
 /-- An element `n ∈ N` carries the valuation `φ` to the valuation `n • φ` with value
 `φ (ν(n)⁻¹ a) (n⁻¹ u n)` at `u ∈ U a`. -/
 noncomputable instance : SMul D.weylNormalizer (Valuation D) where
@@ -112,11 +104,11 @@ noncomputable instance : SMul D.weylNormalizer (Valuation D) where
         obtain ⟨c, hc⟩ := φ.exists_apply_eq_apply_conj_add _ _
           (D.mul_mul_inv_mem_reflectionCoset_weylGroupHom n⁻¹ hm)
         refine ⟨c, fun u hu ↦ ?_⟩
-        have hu' := coe_conjEquiv_mem_U_neg n⁻¹ i u
-        have hne : (⟨_, hu'⟩ : D.U _) ≠ 1 := fun h ↦ hu <| by
-          rw [Subgroup.mk_eq_one, OneMemClass.coe_eq_one] at h
-          exact (map_eq_one_iff _ (D.conjEquiv n⁻¹ _).injective).mp h
-        rw [φ.apply_congr (P.weylGroupToPerm_reflectionPerm_self _ i) (v := ⟨_, hu'⟩) rfl, hc _ hne]
+        have hu' := D.mul_mul_inv_mem_U_neg_weylGroupHom n⁻¹ u.property
+        have hne : (⟨_, hu'⟩ : D.U _) ≠ 1 := fun h ↦ hu <|
+          OneMemClass.coe_eq_one.mp (conj_eq_one_iff.mp ((Subgroup.mk_eq_one _).mp h))
+        rw [φ.apply_congr (P.weylGroupToPerm_reflectionPerm_self _ i) (v := ⟨_, hu'⟩)
+          (D.coe_conjEquiv_apply _ _ _), hc _ hne]
         congr 1
         refine φ.apply_congr rfl ?_
         simp only [D.coe_conjEquiv_apply]
@@ -129,11 +121,12 @@ noncomputable instance : SMul D.weylNormalizer (Valuation D) where
         rw [D.coe_conjEquiv_apply, D.coe_conjEquiv_apply]
       apply_reflectionPerm_left_eq_neg_of_mul_mul_mem_reflectionCoset i u u' u'' h := by
         rw [φ.apply_congr (P.weylGroupToPerm_reflectionPerm_self _ i)
-          (v := ⟨_, coe_conjEquiv_mem_U_neg n⁻¹ i u'⟩) rfl]
+          (v := ⟨_, D.mul_mul_inv_mem_U_neg_weylGroupHom n⁻¹ u'.property⟩)
+          (D.coe_conjEquiv_apply _ _ _)]
         refine φ.apply_reflectionPerm_left_eq_neg_of_mul_mul_mem_reflectionCoset _ _ _
-          ⟨_, coe_conjEquiv_mem_U_neg n⁻¹ i u''⟩ ?_
+          ⟨_, D.mul_mul_inv_mem_U_neg_weylGroupHom n⁻¹ u''.property⟩ ?_
         convert D.mul_mul_inv_mem_reflectionCoset_weylGroupHom n⁻¹ h using 1
-        rw [D.coe_conjEquiv_apply, D.coe_conjEquiv_apply, D.coe_conjEquiv_apply]
+        rw [D.coe_conjEquiv_apply]
         group }
 
 /-- The value of `n • φ` at `u ∈ U a` is the value of `φ` at `n⁻¹ u n ∈ U (ν(n)⁻¹ a)`. -/
