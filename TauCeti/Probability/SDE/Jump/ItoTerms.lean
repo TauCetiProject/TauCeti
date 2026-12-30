@@ -156,9 +156,10 @@ theorem ae_forall_integrableOn_leftLim_add_sub_sub_fderiv
   -- The left limits at the times in `(0, t]` lie in the compact closure of the path up to `t`.
   refine ((hXc ω).isCompact_closure_image (isCompact_Icc (a := 0) (b := t))).of_isClosed_subset
     isClosed_closure (closure_minimal (image_subset_iff.2 fun s hs ↦ ?_) isClosed_closure)
-  have : (𝓝[<] s).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hs.1⟩
-  exact mem_closure_of_tendsto ((hXc ω).tendsto_nhdsLT_leftLim s) (eventually_mem_nhdsWithin.mono
-    fun r hr ↦ mem_image_of_mem _ ⟨zero_le, (mem_Iio.1 hr).le.trans hs.2⟩)
+  rw [mem_preimage, ← congr_fun₂ (leftLimProcess_eq_leftLim X) s ω]
+  exact leftLimProcess_mem_of_isClosed isClosed_closure (not_isMin_of_lt hs.1)
+    ((hXc ω).tendsto_nhdsLT s) fun r hr ↦
+      subset_closure (mem_image_of_mem _ ⟨zero_le, hr.le.trans hs.2⟩)
 
 end TauCeti.Probability.IsFilteredPoissonRandomMeasure
 

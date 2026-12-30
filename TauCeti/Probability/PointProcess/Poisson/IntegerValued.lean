@@ -105,36 +105,22 @@ generated. -/
 theorem IsPoissonRandomMeasure.ae_exists_apply_prodMk_preimage_eq_natCast [SigmaFinite Λ]
     (h : IsPoissonRandomMeasure P N Λ) {C : Set (Ω × X)} (hC : MeasurableSet C) :
     ∀ᵐ ω ∂P, N ω (Prod.mk ω ⁻¹' C) < ∞ → ∃ n : ℕ, N ω (Prod.mk ω ⁻¹' C) = n := by
-  -- Inside a set of finite intensity all masses are finite, and a monotone class argument applies.
+  -- `C` is the preimage of `{p | g p}` under `Prod.map q r`, with values in the Cantor space.
+  obtain ⟨q, r, g, -, hr, hg, hqr⟩ := hC.mem.exists_eq_measurable_comp_prodMap
+  have hsec (ω : Ω) : Prod.mk ω ⁻¹' C = r ⁻¹' (Prod.mk (q ω) ⁻¹' {p | g p}) := by
+    ext x
+    exact (congr_fun hqr (ω, x)).to_iff
+  -- So the image under `r` of the restriction of `N` to a set of finite intensity, a Poisson random
+  -- measure on the Cantor space, gives the claim there.
   have key {A : Set X} (hA : MeasurableSet A) (hfin : Λ A < ∞) :
       ∀ᵐ ω ∂P, ∃ n : ℕ, (N ω).restrict A (Prod.mk ω ⁻¹' C) = n := by
-    have hNA := h.ae_exists_eq_natCast hA hfin
-    induction C, hC using MeasurableSpace.induction_on_inter generateFrom_prod.symm
-      isPiSystem_prod with
-    | empty => exact .of_forall fun ω ↦ ⟨0, by simp⟩
-    | basic _ hs =>
-      obtain ⟨F, -, B, hB : MeasurableSet B, rfl⟩ := hs
-      filter_upwards [h.ae_exists_eq_natCast (hB.inter hA)
-        ((measure_mono inter_subset_right).trans_lt hfin)] with ω ⟨n, hn⟩
-      by_cases hω : ω ∈ F
-      · exact ⟨n, by rw [mk_preimage_prod_right hω, Measure.restrict_apply hB, hn]⟩
-      · exact ⟨0, by simp [mk_preimage_prod_right_eq_empty hω]⟩
-    | compl s hs ih =>
-      filter_upwards [hNA, ih] with ω ⟨m, hm⟩ ⟨n, hn⟩
-      refine ⟨m - n, ?_⟩
-      rw [preimage_compl, measure_compl (measurable_prodMk_left hs) (by simp [hn]),
-        Measure.restrict_apply_univ, hm, hn, ENNReal.natCast_sub]
-    | iUnion s hd hs ih =>
-      filter_upwards [hNA, ae_all_iff.2 ih] with ω ⟨m, hm⟩ hω
-      have hU : (N ω).restrict A (Prod.mk ω ⁻¹' ⋃ i, s i) =
-          ∑' i, (N ω).restrict A (Prod.mk ω ⁻¹' s i) := by
-        rw [preimage_iUnion]
-        exact measure_iUnion (fun i j hij ↦ (hd hij).preimage _)
-          fun i ↦ measurable_prodMk_left (hs i)
-      rw [hU]
-      refine ENNReal.exists_tsum_eq_natCast hω
-        (hU ▸ ((measure_mono (subset_univ _)).trans_lt ?_).ne)
-      simp [hm]
+    have : IsFiniteMeasure (Λ.restrict A) := isFiniteMeasure_restrict.2 hfin.ne
+    filter_upwards [((h.restrict hA).map hr).ae_isIntegerValued, h.ae_lt_top hA hfin] with ω hω hlt
+    have hD : MeasurableSet (Prod.mk (q ω) ⁻¹' {p | g p}) := measurable_prodMk_left hg.setOf
+    rw [hsec, ← Measure.map_apply hr hD]
+    refine hω.exists_eq_natCast hD ?_
+    rw [Measure.map_apply hr hD]
+    exact (measure_mono (subset_univ _)).trans_lt (by simpa using hlt)
   -- Cut `X` into countably many pieces of finite intensity.
   let D := disjointed (spanningSets Λ)
   have hD (k : ℕ) : MeasurableSet (D k) := .disjointed (measurableSet_spanningSets Λ) k
