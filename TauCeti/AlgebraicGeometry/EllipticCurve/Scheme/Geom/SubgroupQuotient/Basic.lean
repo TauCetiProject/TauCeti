@@ -319,15 +319,6 @@ instance flat_factorMulBy [NeZero n] : Flat (Q.factorMulBy h) := by
     exact E.flat_mulBy_left (NeZero.ne n)
   exact .of_comp_surjective Q.π _
 
-/-- The map through which multiplication by `n` factors is locally of finite presentation. -/
-instance locallyOfFinitePresentation_factorMulBy :
-    LocallyOfFinitePresentation (Q.factorMulBy h) := by
-  have : LocallyOfFinitePresentation (Q.factorMulBy h ≫ E.structureMap) := by
-    rw [factorMulBy_structureMap]
-    infer_instance
-  exact MorphismProperty.of_postcomp @LocallyOfFinitePresentation (W' := @LocallyOfFiniteType) _
-    E.structureMap inferInstance this
-
 /-- If the closed subscheme is killed by `1`, the projection is an isomorphism. -/
 theorem isIso_π_of_subschemeι_comp_mulBy_one
     (h : I.subschemeι ≫ (E.mulBy 1).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
