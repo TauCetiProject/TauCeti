@@ -69,7 +69,7 @@ topologies; the description used here needs no choice.
   every element of the inertia group to an element of finite order. If it sends one element
   of nonzero degree to an element of finite order, for instance an arithmetic Frobenius lift, then
   it does so for every element
-  (`TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_weilDegree_ne_one`).
+  (`TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_weilDegree_ne_one_of_isOfFinOrder`).
 * `TauCeti.ClassFieldTheory.exists_pow_mem_of_weilDegree_eq_one`: an open subgroup of `W_K`
   contains a nontrivial power of each element of the inertia group.
 * `W_K` is a locally compact, totally disconnected Hausdorff group
@@ -272,20 +272,21 @@ theorem isOfFinOrder_apply_of_weilDegree_eq_one {M : Type*} [Monoid M] {φ : Wei
 variable {K} in
 /-- If a homomorphism with open kernel from the Weil group sends one element of nonzero degree to an
 element of finite order, then it sends every element to an element of finite order. -/
-theorem isOfFinOrder_apply_of_weilDegree_ne_one {M : Type*} [Monoid M] {φ : WeilGroup K →* M}
-    (hφ : IsOpen (φ.ker : Set (WeilGroup K))) {v : WeilGroup K} (hv : weilDegree K v ≠ 1)
-    (hφv : IsOfFinOrder (φ v)) (w : WeilGroup K) : IsOfFinOrder (φ w) :=
-  φ.isOfFinOrder_apply_of_finite_image_ker (weilDegree K) (finite_image_ker_weilDegree φ hφ) hv hφv
-    w
+theorem isOfFinOrder_apply_of_weilDegree_ne_one_of_isOfFinOrder {M : Type*} [Monoid M]
+    {φ : WeilGroup K →* M} (hφ : IsOpen (φ.ker : Set (WeilGroup K))) {v : WeilGroup K}
+    (hv : weilDegree K v ≠ 1) (hφv : IsOfFinOrder (φ v)) (w : WeilGroup K) : IsOfFinOrder (φ w) :=
+  φ.isOfFinOrder_apply_of_finite_image_ker_of_isOfFinOrder (weilDegree K)
+    (finite_image_ker_weilDegree φ hφ) hv hφv w
 
 variable {K} in
-/-- The case of `TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_weilDegree_ne_one` in which the
-element of nonzero degree is an arithmetic Frobenius lift. -/
+/-- The case of `TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_weilDegree_ne_one_of_isOfFinOrder`
+in which the element of nonzero degree is an arithmetic Frobenius lift. -/
 theorem isOfFinOrder_apply_of_isArithFrobeniusLift_of_isOfFinOrder {M : Type*} [Monoid M]
     {φ : WeilGroup K →* M} (hφ : IsOpen (φ.ker : Set (WeilGroup K))) {v : WeilGroup K}
     (hv : IsArithFrobeniusLift K (weilToAbsolute K v)) (hφv : IsOfFinOrder (φ v))
     (w : WeilGroup K) : IsOfFinOrder (φ w) :=
-  isOfFinOrder_apply_of_weilDegree_ne_one hφ (by simp [weilDegree_eq_ofAdd_one_iff.2 hv]) hφv w
+  isOfFinOrder_apply_of_weilDegree_ne_one_of_isOfFinOrder hφ
+    (by simp [weilDegree_eq_ofAdd_one_iff.2 hv]) hφv w
 
 variable {K} in
 /-- An open subgroup of the Weil group contains a nontrivial power of each element of degree `0`,

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Charted
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Points on `k`-algebras are points of the base change to `k`
@@ -103,7 +104,7 @@ theorem algebraPointsFunctorBaseChangeIso_hom_app_left {Y : Over (Spec (CommRing
   -- `op (op A)`.
   refine (congrArg Over.Hom.left
     (algPointsFunctorIso_inv_app_app_apply (A := op (op A)) y)).trans ?_
-  simp only [Adjunction.homEquiv_counit, Over.comp_left, Over.mapPullbackAdj_counit_app,
+  simp only [Over.comp_left, Over.mapPullbackAdj_homEquiv_symm_left,
     algSpecCompOverMapIso_inv_app_left]
   -- The first factor is the identity of `Spec A`, written as a morphism between two objects that
   -- agree by definition but not syntactically, so `simp` does not remove it.

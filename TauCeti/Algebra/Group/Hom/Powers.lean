@@ -38,9 +38,9 @@ to `H`.
 * `MonoidHom.exists_pow_eq_pow_of_finite_image_ker`: values of `f` at elements with the same image
   under `d` have a common nonzero power. So whether the value of `f` has finite order depends only
   on the image under `d` (`MonoidHom.isOfFinOrder_apply_iff_of_finite_image_ker`).
-* `MonoidHom.isOfFinOrder_apply_of_finite_image_ker`: if moreover `d` has values in `ℤ` and `f`
-  sends one element that is not in the kernel of `d` to an element of finite order, then it does so
-  for every element.
+* `MonoidHom.isOfFinOrder_apply_of_finite_image_ker_of_isOfFinOrder`: if moreover `d` has values in
+  `ℤ` and `f` sends one element that is not in the kernel of `d` to an element of finite order, then
+  it does so for every element.
 * `MonoidHom.exists_apply_eq_pow_of_injective`: the `e`-th power map factors through an injective
   homomorphism whose range contains all `e`-th powers.
 -/
@@ -97,9 +97,9 @@ theorem isOfFinOrder_apply_iff_of_finite_image_ker {G M N : Type*} [Group G] [Mo
 /-- Let `d` be a homomorphism to `ℤ` such that the image under `f` of its kernel is finite. If `f`
 sends one element `x` with `d x ≠ 0` to an element of finite order, then it sends every element to
 an element of finite order. -/
-theorem isOfFinOrder_apply_of_finite_image_ker {G M : Type*} [Group G] [Monoid M] (f : G →* M)
-    (d : G →* Multiplicative ℤ) (hf : (f '' (d.ker : Set G)).Finite) {x : G} (hx : d x ≠ 1)
-    (hfx : IsOfFinOrder (f x)) (y : G) : IsOfFinOrder (f y) := by
+theorem isOfFinOrder_apply_of_finite_image_ker_of_isOfFinOrder {G M : Type*} [Group G] [Monoid M]
+    (f : G →* M) (d : G →* Multiplicative ℤ) (hf : (f '' (d.ker : Set G)).Finite) {x : G}
+    (hx : d x ≠ 1) (hfx : IsOfFinOrder (f x)) (y : G) : IsOfFinOrder (f y) := by
   -- The powers `y ^ d x` and `x ^ d y` have the same image under `d`.
   have h : d (y ^ (d x).toAdd) = d (x ^ (d y).toAdd) :=
     Multiplicative.toAdd.injective <| by simp [mul_comm]

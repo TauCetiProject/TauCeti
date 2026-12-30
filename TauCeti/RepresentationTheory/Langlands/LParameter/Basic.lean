@@ -348,6 +348,42 @@ theorem map_smul (f : A →ₐ[R] B) (g : WithConv (H →ₐ[R] A)) (φ : LParam
 theorem comap_smul (f : Δ →ₜ* Γ) (g : WithConv (H →ₐ[R] A)) (φ : LParameter ρ η A) :
     (g • φ).comap f = g • φ.comap f := ext fun _ ↦ by simp
 
+section BaseChange
+
+/-! The lemmas on gauge for the instance `TauCeti.LParameter.instMulActionBaseChange`. Like instance
+search, `simp` does not apply the lemmas above to `baseChange H`. They are `simp↓` lemmas, because
+`simp` otherwise first rewrites the underlying type of `baseChange H` in the type of the point. -/
+
+variable {k : Type*} [CommRing k] [Algebra k R] {H : _root_.CommHopfAlgCat k} {ρ : Q →* Aut H}
+  (g : WithConv (CommHopfAlgCat.baseChange (K := R) H →ₐ[R] A))
+  (φ : LParameter (CommHopfAlgCat.baseChangeAction R ρ) η A)
+
+/-- The case of `TauCeti.LParameter.toCrossedCocycle_smul` for a base change. -/
+@[simp↓]
+theorem toCrossedCocycle_smul_baseChange :
+    (g • φ).toCrossedCocycle = g • φ.toCrossedCocycle :=
+  toCrossedCocycle_smul (H := CommHopfAlgCat.baseChange (K := R) H) g φ
+
+/-- The case of `TauCeti.LParameter.smul_apply` for a base change. -/
+@[simp↓]
+theorem smul_apply_baseChange (γ : Γ) :
+    (g • φ) γ =
+      g * φ γ * (pointsAction (CommHopfAlgCat.baseChangeAction R ρ) A (η γ) g)⁻¹ :=
+  smul_apply (H := CommHopfAlgCat.baseChange (K := R) H) g φ γ
+
+/-- The case of `TauCeti.LParameter.map_smul` for a base change. -/
+@[simp↓]
+theorem map_smul_baseChange (f : A →ₐ[R] B) :
+    (g • φ).map f = AlgHom.mapValue f g • φ.map f :=
+  map_smul (H := CommHopfAlgCat.baseChange (K := R) H) f g φ
+
+/-- The case of `TauCeti.LParameter.comap_smul` for a base change. -/
+@[simp↓]
+theorem comap_smul_baseChange (f : Δ →ₜ* Γ) : (g • φ).comap f = g • φ.comap f :=
+  comap_smul (H := CommHopfAlgCat.baseChange (K := R) H) f g φ
+
+end BaseChange
+
 end LParameter
 
 /-! ### Restriction to an open subgroup -/

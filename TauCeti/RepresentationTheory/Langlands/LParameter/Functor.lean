@@ -30,6 +30,11 @@ constant, then the functor of L-parameters is the functor of locally constant cr
 * `TauCeti.LParameter.functorIsoLocallyConstantCocycles`: the comparison with the functor of locally
   constant crossed cocycles, if all L-parameters are locally constant.
 
+## Main results
+
+* `TauCeti.LParameter.functorIsoLocallyConstantCocycles_hom_app_smul`: this comparison is
+  equivariant for gauge if `Q` is discrete.
+
 ## References
 
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
@@ -163,6 +168,19 @@ theorem functorIsoLocallyConstantCocycles_inv_app_apply {A : CommAlgCat.{w'} R}
   -- By definition, as for `hom`.
   coe_locallyConstantEquiv_symm_apply hρ
     ⟨c.val, mem_locallyConstantCocycles_iff.1 c.property⟩ γ
+
+/-- The comparison with locally constant crossed cocycles is equivariant for gauge if `Q` is
+discrete. -/
+-- `simp↓`: otherwise `CategoryTheory.Subfunctor.toFunctor_obj` first rewrites a type on the left.
+@[simp↓]
+theorem functorIsoLocallyConstantCocycles_hom_app_smul [IsTopologicalRing R] [DiscreteTopology Q]
+    {A : CommAlgCat.{w'} R} (g : WithConv (H →ₐ[R] A)) (φ : LParameter ρ η A) :
+    ((functorIsoLocallyConstantCocycles hρ h).hom.app A (g • φ)).val =
+      HSMul.hSMul (β := CrossedCocycle (pointsAction ρ' A)) g
+        ((functorIsoLocallyConstantCocycles hρ h).hom.app A φ).val :=
+  -- By definition, the underlying crossed cocycle is `CrossedCocycle.comapOfEq` along the identity.
+  φ.toCrossedCocycle.comapOfEq_smul (.id Γ)
+    (MonoidHom.ext fun γ ↦ (pointsAction_congr (hρ γ) A).symm) g
 
 end LocallyConstant
 
