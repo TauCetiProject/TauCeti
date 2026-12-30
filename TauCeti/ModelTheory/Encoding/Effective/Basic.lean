@@ -12,6 +12,7 @@ import Mathlib.ModelTheory.Graph
 import TauCeti.Logic.Encodable.Basic
 import TauCeti.Logic.Equiv.List
 import TauCeti.ModelTheory.Encoding.Term
+import TauCeti.ModelTheory.Syntax
 
 /-!
 # Formula alphabet, `boundedCode`, `boundedDecode`, and formula constructors
@@ -25,8 +26,9 @@ ignores trailing symbols, the exact decoder `FirstOrder.Language.boundedDecode` 
 formula only when re-encoding it reproduces the input code.
 
 This file also defines the primitive recursive formula constructors and shallow destructors on
-codes (`TauCeti.BoundedFormulaCode.mkBot`, `mkEq`, `mkRel`, `mkImp`, `mkAll`, `tag`, and `args`)
-that do not depend on the Polish suffix parser.
+codes (`TauCeti.BoundedFormulaCode.mkEq`, `mkRel`, `tag`, and `args`) that do not depend on the
+Polish suffix parser, together with the correctness theorems for `mkBot`, `mkImp`, and `mkAll`
+(defined in `TauCeti.ModelTheory.Encoding.BoundedFormula`).
 
 ## References
 
@@ -64,11 +66,6 @@ theorem boundedCode_def (φ : L.BoundedFormula α n) :
 theorem code_eq_pair_boundedCode (φ : L.BoundedFormula α n) :
     φ.code = Nat.pair n φ.boundedCode := by
   rw [code_def, encode_prod_val, encode_nat, boundedCode_def]
-
-/-- The second component of `φ.code` is `φ.boundedCode`. -/
-theorem unpair_code_snd_eq_boundedCode (φ : L.BoundedFormula α n) :
-    φ.code.unpair.2 = φ.boundedCode := by
-  rw [code_eq_pair_boundedCode, Nat.unpair_pair]
 
 /-- Bounded formulas, with any number of bound positions, are determined by `boundedCode`. -/
 theorem boundedCode_sigma_injective :
@@ -184,10 +181,6 @@ namespace TauCeti.BoundedFormulaCode
 
 open FirstOrder Language BoundedFormula
 
-/-- Builds the code of `⊥` with `n` bound positions. -/
-protected def mkBot (n : ℕ) : ℕ :=
-  encode [4 * (n + 2) + 3]
-
 /-- Builds the code of `t₁ = t₂` with `n` bound positions from `(n, encode t₁, encode t₂)`. -/
 protected def mkEq (p : ℕ × ℕ × ℕ) : ℕ :=
   encode [2 * Nat.pair p.1 p.2.1, 2 * Nat.pair p.1 p.2.2]
@@ -195,14 +188,6 @@ protected def mkEq (p : ℕ × ℕ × ℕ) : ℕ :=
 /-- Builds the code of `R(ts)` with `n` bound positions from `(n, encode ⟨l, R⟩, ts.map encode)`. -/
 protected def mkRel (p : ℕ × ℕ × List ℕ) : ℕ :=
   encode ((4 * p.2.1 + 1) :: (4 * p.1 + 3) :: p.2.2.map fun t => 2 * Nat.pair p.1 t)
-
-/-- Builds the code of `φ₁.imp φ₂` from the codes of `φ₁` and `φ₂`. -/
-protected def mkImp (c₁ c₂ : ℕ) : ℕ :=
-  encode (3 :: (ofNat (List ℕ) c₁ ++ ofNat (List ℕ) c₂))
-
-/-- Builds the code of `ψ.all` from the code of `ψ`. -/
-protected def mkAll (c : ℕ) : ℕ :=
-  encode (7 :: ofNat (List ℕ) c)
 
 /-- The outermost constructor tag of a coded formula: `0` for `⊥`, `1` for equality, `2` for a
 relation atom, `3` for implication, and `4` for universal quantification. -/
@@ -223,20 +208,12 @@ protected def args (c : ℕ) : List ℕ :=
   else if h % 4 = 1 then ls.tail.tail.map fun z => (z / 2).unpair.2
   else []
 
-theorem mkBot_def (n : ℕ) : BoundedFormulaCode.mkBot n = encode [4 * (n + 2) + 3] := (rfl)
-
 theorem mkEq_def (p : ℕ × ℕ × ℕ) :
     BoundedFormulaCode.mkEq p = encode [2 * Nat.pair p.1 p.2.1, 2 * Nat.pair p.1 p.2.2] := (rfl)
 
 theorem mkRel_def (p : ℕ × ℕ × List ℕ) :
     BoundedFormulaCode.mkRel p =
       encode ((4 * p.2.1 + 1) :: (4 * p.1 + 3) :: p.2.2.map fun t => 2 * Nat.pair p.1 t) := (rfl)
-
-theorem mkImp_def (c₁ c₂ : ℕ) :
-    BoundedFormulaCode.mkImp c₁ c₂ = encode (3 :: (ofNat (List ℕ) c₁ ++ ofNat (List ℕ) c₂)) := (rfl)
-
-theorem mkAll_def (c : ℕ) :
-    BoundedFormulaCode.mkAll c = encode (7 :: ofNat (List ℕ) c) := (rfl)
 
 theorem tag_def (c : ℕ) :
     BoundedFormulaCode.tag c =
@@ -262,10 +239,8 @@ variable {L : Language.{u, v}} [Encodable (Σ l, L.Relations l)]
 /-- `mkBot` builds the code of `⊥`. -/
 theorem mkBot_eq_boundedCode {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] (n : ℕ) :
     BoundedFormulaCode.mkBot n = (⊥ : L.BoundedFormula α n).boundedCode := by
-  rw [mkBot_def, BoundedFormula.boundedCode_def,
-    ← encode_list_map_encode (⊥ : L.BoundedFormula α n).listEncode]
-  simp only [BoundedFormula.listEncode, List.map_cons, List.map_nil,
-    FormulaCode.encode_inr_inr_letter]
+  have h := congrArg (fun k => k.unpair.2) (BoundedFormula.code_bot (L := L) (α := α) (n := n))
+  simpa only [code_eq_pair_boundedCode, Nat.unpair_pair, FormulaCode.unpair_bot_snd] using h.symm
 
 /-- `tag` returns `0` on `⊥`. -/
 theorem tag_boundedCode_falsum {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] (n : ℕ) :
@@ -341,10 +316,8 @@ theorem args_boundedCode_rel {α : Type*} [Encodable α] [Encodable (Σ l, L.Fun
 theorem mkImp_eq_boundedCode {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n : ℕ}
     (φ₁ φ₂ : L.BoundedFormula α n) :
     BoundedFormulaCode.mkImp φ₁.boundedCode φ₂.boundedCode = (φ₁.imp φ₂).boundedCode := by
-  rw [mkImp_def, BoundedFormula.boundedCode_def, BoundedFormula.boundedCode_def,
-    BoundedFormula.boundedCode_def, ← encode_list_map_encode (φ₁.imp φ₂).listEncode]
-  simp only [BoundedFormula.listEncode, List.cons_append, List.map_cons, List.map_append,
-    ofNat_encode_list, FormulaCode.encode_inr_inr_letter]
+  have h := congrArg (fun k => k.unpair.2) (BoundedFormula.code_imp φ₁ φ₂)
+  simpa only [code_eq_pair_boundedCode, Nat.unpair_pair, FormulaCode.unpair_imp_snd] using h.symm
 
 /-- `tag` returns `3` on an implication. -/
 theorem tag_boundedCode_imp {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n : ℕ}
@@ -359,10 +332,8 @@ theorem tag_boundedCode_imp {α : Type*} [Encodable α] [Encodable (Σ l, L.Func
 theorem mkAll_eq_boundedCode {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n : ℕ}
     (ψ : L.BoundedFormula α (n + 1)) :
     BoundedFormulaCode.mkAll ψ.boundedCode = ψ.all.boundedCode := by
-  rw [mkAll_def, BoundedFormula.boundedCode_def, BoundedFormula.boundedCode_def,
-    ← encode_list_map_encode ψ.all.listEncode]
-  simp only [BoundedFormula.listEncode, List.map_cons, ofNat_encode_list,
-    FormulaCode.encode_inr_inr_letter]
+  have h := congrArg (fun k => k.unpair.2) (BoundedFormula.code_all ψ)
+  simpa only [code_eq_pair_boundedCode, Nat.unpair_pair, FormulaCode.unpair_all_snd] using h.symm
 
 /-- `tag` returns `4` on a universally quantified formula. -/
 theorem tag_boundedCode_all {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n : ℕ}
@@ -376,13 +347,6 @@ theorem tag_boundedCode_all {α : Type*} [Encodable α] [Encodable (Σ l, L.Func
 end Correctness
 
 section Primrec
-
-/-- `BoundedFormulaCode.mkBot` is primitive recursive. -/
-theorem primrec_mkBot : Primrec BoundedFormulaCode.mkBot :=
-  Primrec.encode.comp (Primrec.list_cons.comp
-    (Primrec.nat_add.comp (Primrec.nat_mul.comp (.const 4)
-      (Primrec.nat_add.comp .id (.const 2))) (.const 3))
-    (.const []))
 
 /-- `BoundedFormulaCode.mkEq` is primitive recursive. -/
 theorem primrec_mkEq : Primrec BoundedFormulaCode.mkEq :=
@@ -404,16 +368,6 @@ theorem primrec_mkRel : Primrec BoundedFormulaCode.mkRel :=
       (Primrec.list_map (Primrec.snd.comp Primrec.snd)
         (Primrec.nat_mul.comp (.const 2)
           (Primrec₂.natPair.comp (Primrec.fst.comp Primrec.fst) Primrec.snd)).to₂)))
-
-/-- `BoundedFormulaCode.mkImp` is primitive recursive. -/
-theorem primrec₂_mkImp : Primrec₂ BoundedFormulaCode.mkImp :=
-  Primrec.encode.comp (Primrec.list_cons.comp (.const 3)
-    (Primrec.list_append.comp ((Primrec.ofNat (List ℕ)).comp Primrec.fst)
-      ((Primrec.ofNat (List ℕ)).comp Primrec.snd)))
-
-/-- `BoundedFormulaCode.mkAll` is primitive recursive. -/
-theorem primrec_mkAll : Primrec BoundedFormulaCode.mkAll :=
-  Primrec.encode.comp (Primrec.list_cons.comp (.const 7) (Primrec.ofNat (List ℕ)))
 
 /-- `BoundedFormulaCode.tag` is primitive recursive. -/
 theorem primrec_tag : Primrec BoundedFormulaCode.tag := by
@@ -510,10 +464,7 @@ example {L : Language.{u, v}} {α : Type w} [Encodable α]
 
 /-- In the graph language, every term in `FormulaAlphabet` is a variable. -/
 example {α : Type w} (t : Σ k, Language.graph.Term (α ⊕ Fin k)) :
-    ∃ x : α ⊕ Fin t.1, t.2 = Term.var x := by
-  rcases t with ⟨k, t⟩
-  cases t with
-  | var x => exact ⟨x, rfl⟩
-  | func f _ => exact isEmptyElim f
+    ∃ x : α ⊕ Fin t.1, t.2 = Term.var x :=
+  t.2.exists_eq_var_of_isRelational
 
 end Checks

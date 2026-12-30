@@ -97,7 +97,7 @@ private def isValidLetter (m n x : ℕ) : Bool :=
   if x % 2 = 0 then
     if (x / 2) % 2 = 0 then decide ((x / 2) / 2 < m) else decide ((x / 2) / 2 < n)
   else
-    ((decode (α := Σ l, L.Functions l) (x / 2)).map encode) == some (x / 2)
+    (decode₂ (Σ l, L.Functions l) (x / 2)).isSome
 
 /-- Tests whether `c` is the code of a term in `L.Term (Fin m ⊕ Fin n)`. -/
 protected def isValid (m n c : ℕ) : Bool :=
@@ -110,44 +110,32 @@ section Correctness
 
 variable {L : Language.{u, v}} [Encodable (Σ l, L.Functions l)]
 
-private theorem flatMap_finRange_map_encode_getElem {α : Type*} [Encodable α]
-    (l : List (L.Term α)) {n : ℕ} (hn : n ≤ l.length) :
-    ((List.finRange n).flatMap fun i : Fin n =>
-      (l[i.val]'(i.isLt.trans_le hn)).listEncode.map encode) =
-      ((l.map fun t => t.listEncode.map encode).take n).flatten := by
-  rw [List.flatMap_def]
-  congr 1
-  exact List.ext_getElem (by simp [hn]) (by simp)
-
 /-- On valid lists of term letters, `parseList` produces the coded spellings of
 `Term.listDecode`. -/
 private theorem parseList_map_encode {α : Type*} [Encodable α]
     (l : List (α ⊕ Σ i, L.Functions i)) :
     parseList L (l.map encode) =
       (Term.listDecode l).map fun t => t.listEncode.map encode := by
-  induction l with
-  | nil => rfl
-  | cons x l ih =>
-    simp only [parseList, List.map_cons, List.foldr_cons]
-    change parseStep L (encode x) (parseList L (l.map encode)) = _
-    rw [ih]
-    rcases x with a | ⟨n, f⟩
-    · simp [parseStep, Term.listDecode, Term.listEncode]
-    · have hmod : encode (Sum.inr (⟨n, f⟩ : Σ i, L.Functions i) :
-          α ⊕ Σ i, L.Functions i) % 2 ≠ 0 := by rw [encode_inr]; omega
-      have hdiv : encode (Sum.inr (⟨n, f⟩ : Σ i, L.Functions i) :
-          α ⊕ Σ i, L.Functions i) / 2 = encode (⟨n, f⟩ : Σ i, L.Functions i) := by
+  have hstep : ∀ (x : α ⊕ Σ i, L.Functions i) (st : List (List (α ⊕ Σ i, L.Functions i))),
+      parseStep L (encode x) (st.map (List.map encode)) =
+        (Term.decodeStep x st).map (List.map encode) := by
+    intro x st
+    rcases x with a | F
+    · simp [parseStep, Term.decodeStep_def]
+    · have hmod : encode (Sum.inr F : α ⊕ Σ i, L.Functions i) % 2 ≠ 0 := by
         rw [encode_inr]; omega
-      simp only [parseStep, hmod, ↓reduceIte, hdiv, encodek, List.length_map, Term.listDecode]
-      by_cases hn : n ≤ (Term.listDecode l).length
-      · simp only [hn, ↓reduceDIte, ↓reduceIte, List.map_cons, Term.listEncode, List.map_flatMap,
-          List.map_drop]
-        have harg := flatMap_finRange_map_encode_getElem (Term.listDecode l) hn
-        simpa [List.flatMap_def] using congrArg
-          (fun s => (encode (Sum.inr (⟨n, f⟩ : Σ i, L.Functions i) :
-              α ⊕ Σ i, L.Functions i) :: s) ::
-            ((Term.listDecode l).drop n).map fun t => t.listEncode.map encode) harg.symm
+      have hdiv : encode (Sum.inr F : α ⊕ Σ i, L.Functions i) / 2 = encode F := by
+        rw [encode_inr]; omega
+      simp only [parseStep, Term.decodeStep_def, Sum.elim_inr, hmod, ↓reduceIte, hdiv,
+        encodek, List.length_map]
+      by_cases hn : F.1 ≤ st.length
+      · simp [hn, List.map_take, List.map_drop, List.map_flatten]
       · simp [hn]
+  let enc : (α ⊕ Σ i, L.Functions i) → ℕ := encode
+  rw [parseList, List.foldr_map, ← List.map_nil (f := List.map enc),
+    List.foldr_hom (List.map (List.map enc)) hstep, ← Term.map_listEncode_listDecode,
+    List.map_map]
+  rfl
 
 private theorem isValidLetter_eq_true_iff (m n x : ℕ) :
     isValidLetter L m n x = true ↔
@@ -182,11 +170,9 @@ private theorem isValidLetter_eq_true_iff (m n x : ℕ) :
           by_cases hlt : z < n <;> simp [Option.filter, hlt]
     · rw [decode_sum_val, decodeSum, Nat.bodd_bit, Nat.div2_bit, Nat.bit_true]
       simp only [Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt (by omega : 1 < 2), one_ne_zero,
-        ↓reduceIte, beq_iff_eq, show (2 * y + 1) / 2 = y by omega, Option.map_map,
-        Function.comp_def]
-      cases h : decode (α := Σ l, L.Functions l) y with
-      | none => simp
-      | some F => simp [encode_inr]
+        ↓reduceIte, show (2 * y + 1) / 2 = y by omega, Option.map_map, Function.comp_def,
+        Option.isSome_iff_exists, Option.map_eq_some_iff, decode₂_eq_some, encode_inr]
+      exact ⟨fun ⟨F, hF⟩ => ⟨F, hF ▸ encodek F, by omega⟩, fun ⟨F, _, hF⟩ => ⟨F, by omega⟩⟩
 
 /-- `mkVar` builds the code of a variable term. -/
 theorem mkVar_encode {α : Type*} [Encodable α] (a : α) :
@@ -256,15 +242,9 @@ theorem isValid_eq_true_iff (m n c : ℕ) :
     obtain ⟨l, hl⟩ := (exists_map_encode_eq_iff
       (α := (Fin m ⊕ Fin n) ⊕ Σ i, L.Functions i) _).2 hlet
     rw [← hl, parseList_map_encode] at hparse
-    have hdec : (Term.listDecode l).map Term.listEncode = [l] := by
-      rcases hd : Term.listDecode l with _ | ⟨t, ts⟩
-      · simp [hd] at hparse
-      · rcases ts with _ | ⟨t', ts⟩
-        · simp only [hd, List.map_cons, List.map_nil, List.cons.injEq, and_true] at hparse
-          simp [List.map_injective_iff.2 encode_injective hparse]
-        · simp [hd] at hparse
-    obtain ⟨t, rfl⟩ := Term.exists_listEncode_eq_iff.2 hdec
-    exact ⟨t, by rw [Term.encode_eq_encode_listEncode, ← encode_list_map_encode, hl, encode_ofNat]⟩
+    obtain ⟨t, -, ht⟩ := List.map_eq_singleton_iff.mp hparse
+    exact ⟨t, by rw [Term.encode_eq_encode_listEncode, ← encode_list_map_encode, ht, hl,
+      encode_ofNat]⟩
   · rintro ⟨t, rfl⟩
     rw [Term.encode_eq_encode_listEncode, ofNat_encode_list]
     refine ⟨(exists_map_encode_eq_iff (α := (Fin m ⊕ Fin n) ⊕ Σ i, L.Functions i) _).1
@@ -361,13 +341,8 @@ private theorem primrec_isValidLetter :
       (Primrec.nat_lt.decide.comp (Primrec.nat_div.comp hx2 (.const 2))
         (Primrec.snd.comp Primrec.fst))
   have hodd : Primrec fun p : (ℕ × ℕ) × ℕ =>
-      ((decode (α := Σ l, L.Functions l) (p.2 / 2)).map encode) == some (p.2 / 2) :=
-    (Primrec.eq.decide.comp
-      (Primrec.option_map (Primrec.decode.comp hx2) (Primrec.encode.comp Primrec.snd).to₂)
-      (Primrec.option_some.comp hx2)).of_eq fun p => by
-        cases decode (α := Σ l, L.Functions l) (p.2 / 2) with
-        | none => rfl
-        | some F => by_cases h : encode F = p.2 / 2 <;> simp [h]
+      (decode₂ (Σ l, L.Functions l) (p.2 / 2)).isSome :=
+    Primrec.option_isSome.comp (Primrec.decode₂.comp hx2)
   exact Primrec.ite (Primrec.eq.comp (Primrec.nat_mod.comp hx (.const 2)) (.const 0)) heven hodd
 
 /-- `TermCode.isValid` is computable uniformly in `m`, `n`, and `c`. -/

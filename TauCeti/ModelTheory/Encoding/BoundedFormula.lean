@@ -37,6 +37,8 @@ these, following Mathlib's definitions.
 * `FirstOrder.Language.BoundedFormula.code`: the code of a bounded formula.
 * `FirstOrder.Language.BoundedFormula.code_sigma_injective`: the code is injective on bounded
   formulas with any number of bound variables.
+* `TauCeti.BoundedFormulaCode.mkBot`, `mkImp`, `mkAll`: the unpaired list-code payloads of
+  falsum, implication and universal quantification, with their `primrec` theorems.
 * `TauCeti.FormulaCode.bot`, `imp`, `all`, `not`, `top`, `inf`, `sup`, `iff`, `ex`: the
   connectives and quantifiers on codes, with `TauCeti.FormulaCode.primrec_bot`,
   `primrec₂_imp`, `primrec_all`, … stating that they are primitive recursive.
@@ -70,21 +72,60 @@ public section
 
 open Encodable Denumerable
 
+namespace TauCeti.BoundedFormulaCode
+
+/-- Builds the unpaired code (the code of the list encoding) of `⊥` with `n` bound positions. -/
+protected def mkBot (n : ℕ) : ℕ :=
+  encode [4 * n + 11]
+
+/-- Builds the unpaired code of `φ₁.imp φ₂` from the unpaired codes of `φ₁` and `φ₂`. -/
+protected def mkImp (c₁ c₂ : ℕ) : ℕ :=
+  encode (3 :: (ofNat (List ℕ) c₁ ++ ofNat (List ℕ) c₂))
+
+/-- Builds the unpaired code of `ψ.all` from the unpaired code of `ψ`. -/
+protected def mkAll (c : ℕ) : ℕ :=
+  encode (7 :: ofNat (List ℕ) c)
+
+theorem mkBot_def (n : ℕ) : BoundedFormulaCode.mkBot n = encode [4 * n + 11] := (rfl)
+
+theorem mkImp_def (c₁ c₂ : ℕ) :
+    BoundedFormulaCode.mkImp c₁ c₂ = encode (3 :: (ofNat (List ℕ) c₁ ++ ofNat (List ℕ) c₂)) := (rfl)
+
+theorem mkAll_def (c : ℕ) :
+    BoundedFormulaCode.mkAll c = encode (7 :: ofNat (List ℕ) c) := (rfl)
+
+/-- `BoundedFormulaCode.mkBot` is primitive recursive. -/
+theorem primrec_mkBot : Primrec BoundedFormulaCode.mkBot :=
+  Primrec.encode.comp <| Primrec.list_cons.comp
+    (Primrec.nat_add.comp (Primrec.nat_mul.comp (.const 4) .id) (.const 11)) (.const [])
+
+/-- `BoundedFormulaCode.mkImp` is primitive recursive. -/
+theorem primrec₂_mkImp : Primrec₂ BoundedFormulaCode.mkImp :=
+  Primrec.encode.comp <| Primrec.list_cons.comp (.const 3) <|
+    Primrec.list_append.comp ((Primrec.ofNat (List ℕ)).comp .fst)
+      ((Primrec.ofNat (List ℕ)).comp .snd)
+
+/-- `BoundedFormulaCode.mkAll` is primitive recursive. -/
+theorem primrec_mkAll : Primrec BoundedFormulaCode.mkAll :=
+  Primrec.encode.comp <| Primrec.list_cons.comp (.const 7) <| Primrec.ofNat (List ℕ)
+
+end TauCeti.BoundedFormulaCode
+
 namespace TauCeti.FormulaCode
 
 /-- The code of falsum with `n` bound variables. -/
 protected def bot (n : ℕ) : ℕ :=
-  Nat.pair n (encode [4 * n + 11])
+  Nat.pair n (BoundedFormulaCode.mkBot n)
 
 /-- Implication on codes of formulas: from the codes of `φ` and `ψ`, which have the same number
 of bound variables, the code of `φ.imp ψ`. -/
 protected def imp (c d : ℕ) : ℕ :=
-  Nat.pair c.unpair.1 (encode (3 :: (ofNat (List ℕ) c.unpair.2 ++ ofNat (List ℕ) d.unpair.2)))
+  Nat.pair c.unpair.1 (BoundedFormulaCode.mkImp c.unpair.2 d.unpair.2)
 
 /-- Universal quantification on codes of formulas: from the code of `φ`, which has `n + 1` bound
 variables, the code of `φ.all`. -/
 protected def all (c : ℕ) : ℕ :=
-  Nat.pair (c.unpair.1 - 1) (encode (7 :: ofNat (List ℕ) c.unpair.2))
+  Nat.pair (c.unpair.1 - 1) (BoundedFormulaCode.mkAll c.unpair.2)
 
 /-- Negation on codes of formulas. -/
 protected def not (c : ℕ) : ℕ :=
@@ -148,6 +189,20 @@ theorem unpair_all_fst (c : ℕ) : (FormulaCode.all c).unpair.1 = c.unpair.1 - 1
   simp [all_def]
 
 @[simp]
+theorem unpair_bot_snd (n : ℕ) : (FormulaCode.bot n).unpair.2 = BoundedFormulaCode.mkBot n := by
+  simp [FormulaCode.bot]
+
+@[simp]
+theorem unpair_imp_snd (c d : ℕ) :
+    (FormulaCode.imp c d).unpair.2 = BoundedFormulaCode.mkImp c.unpair.2 d.unpair.2 := by
+  simp [FormulaCode.imp]
+
+@[simp]
+theorem unpair_all_snd (c : ℕ) :
+    (FormulaCode.all c).unpair.2 = BoundedFormulaCode.mkAll c.unpair.2 := by
+  simp [FormulaCode.all]
+
+@[simp]
 theorem unpair_not_fst (c : ℕ) : (FormulaCode.not c).unpair.1 = c.unpair.1 := by
   simp [not_def]
 
@@ -173,23 +228,20 @@ theorem unpair_ex_fst (c : ℕ) : (FormulaCode.ex c).unpair.1 = c.unpair.1 - 1 :
 
 /-- The code of falsum is primitive recursive in the number of bound variables. -/
 theorem primrec_bot : Primrec FormulaCode.bot :=
-  Primrec₂.natPair.comp .id <| Primrec.encode.comp <| Primrec.list_cons.comp
-    (Primrec.nat_add.comp (Primrec.nat_mul.comp (.const 4) .id) (.const 11)) (.const [])
+  Primrec₂.natPair.comp .id BoundedFormulaCode.primrec_mkBot
 
 /-- Implication is primitive recursive on codes. -/
-theorem primrec₂_imp : Primrec₂ FormulaCode.imp := by
-  have hl : Primrec fun c : ℕ => ofNat (List ℕ) c.unpair.2 :=
-    (Primrec.ofNat _).comp (Primrec.snd.comp Primrec.unpair)
-  exact Primrec₂.natPair.comp (Primrec.fst.comp (Primrec.unpair.comp .fst)) <|
-    Primrec.encode.comp <| Primrec.list_cons.comp (.const 3) <|
-      Primrec.list_append.comp (hl.comp .fst) (hl.comp .snd)
+theorem primrec₂_imp : Primrec₂ FormulaCode.imp :=
+  Primrec₂.natPair.comp (Primrec.fst.comp (Primrec.unpair.comp .fst))
+    (BoundedFormulaCode.primrec₂_mkImp.comp
+      (Primrec.snd.comp (Primrec.unpair.comp .fst))
+      (Primrec.snd.comp (Primrec.unpair.comp .snd)))
 
 /-- Universal quantification is primitive recursive on codes. -/
 theorem primrec_all : Primrec FormulaCode.all :=
   Primrec₂.natPair.comp
-    (Primrec.nat_sub.comp (Primrec.fst.comp Primrec.unpair) (.const 1)) <|
-    Primrec.encode.comp <| Primrec.list_cons.comp (.const 7) <|
-      (Primrec.ofNat _).comp (Primrec.snd.comp Primrec.unpair)
+    (Primrec.nat_sub.comp (Primrec.fst.comp Primrec.unpair) (.const 1))
+    (BoundedFormulaCode.primrec_mkAll.comp (Primrec.snd.comp Primrec.unpair))
 
 /-- Negation is primitive recursive on codes. -/
 theorem primrec_not : Primrec FormulaCode.not :=

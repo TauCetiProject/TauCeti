@@ -144,13 +144,19 @@ private theorem flatMap_finRange_listEncode_getElem (l : List (L.Term α)) {n : 
 /-- One step of decoding on spellings: a variable pushes its spelling, and a function symbol of
 arity `n` replaces the first `n` spellings by the spelling of its application to them. The whole
 stack is discarded when there are fewer than `n` spellings. -/
-private def decodeStep (x : α ⊕ Σ i, L.Functions i)
+def decodeStep (x : α ⊕ Σ i, L.Functions i)
     (st : List (List (α ⊕ Σ i, L.Functions i))) : List (List (α ⊕ Σ i, L.Functions i)) :=
   x.elim (fun a => [Sum.inl a] :: st) fun F =>
     if F.1 ≤ st.length then (Sum.inr F :: (st.take F.1).flatten) :: st.drop F.1 else []
 
+theorem decodeStep_def (x : α ⊕ Σ i, L.Functions i)
+    (st : List (List (α ⊕ Σ i, L.Functions i))) :
+    decodeStep x st = x.elim (fun a => [Sum.inl a] :: st) fun F =>
+      if F.1 ≤ st.length then (Sum.inr F :: (st.take F.1).flatten) :: st.drop F.1 else [] :=
+  (rfl)
+
 /-- The spellings of the terms decoded from a list are computed by `decodeStep`. -/
-private theorem map_listEncode_listDecode (l : List (α ⊕ Σ i, L.Functions i)) :
+theorem map_listEncode_listDecode (l : List (α ⊕ Σ i, L.Functions i)) :
     (listDecode l).map listEncode = l.foldr decodeStep [] := by
   induction l with
   | nil => simp [listDecode]
