@@ -9,10 +9,10 @@ public import TauCeti.Geometry.Lie.Distribution.EnvelopingAlgebra
 public import TauCeti.Geometry.Lie.Distribution.HaarDensity
 public import TauCeti.RepresentationTheory.Continuous.Representative
 public import TauCeti.RepresentationTheory.GFinite
-import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
+import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
-import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.RepresentationTheory.Tensor.GFinite
+import TauCeti.RingTheory.IntegralOrder.RightOrder
 
 /-!
 # The archimedean Hecke algebra
@@ -151,12 +151,11 @@ private theorem isGFinite_apply_of_covariant {K : Subgroup G}
     {T : CompactlySupportedDistribution I G} (hT : ρ.IsGFinite T) (x : ℂ ⊗[ℝ] GroupLieAlgebra I G) :
     ρ.IsGFinite (B x T) := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  let Ad : Representation ℂ K (ℂ ⊗[ℝ] GroupLieAlgebra I G) :=
-    (Representation.baseChange ℂ (Lie.adjointRepresentation ℝ I G)).comp K.subtype
+  let Ad : Representation ℂ K (ℂ ⊗[ℝ] GroupLieAlgebra I G) := (Lie.complexAd I G).comp K.subtype
   have hB' (k : K) (x : ℂ ⊗[ℝ] GroupLieAlgebra I G) (S : CompactlySupportedDistribution I G) :
       B (Ad k x) (ρ k S) = ρ k (B x S) := by
     induction x with
-    | tmul c X => simp [Ad, hB, -Lie.adjointContinuousLinearMap_apply]
+    | tmul c X => simp [Ad, hB, Lie.tangentAd_apply, -Lie.adjointContinuousLinearMap_apply]
     | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
   exact .map₂ B hB' (.of_finiteDimensional (ρ := Ad) x) hT
 
@@ -202,26 +201,19 @@ theorem ofEnvelopingAlgebra_mul_mem_archimedeanHeckeAlgebra
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     {T : CompactlySupportedDistribution I G}
     (hT : T ∈ archimedeanHeckeAlgebra I K) :
-    ofEnvelopingAlgebra u * T ∈ archimedeanHeckeAlgebra I K := by
-  let A : Subalgebra ℂ (CompactlySupportedDistribution I G) :=
-    { carrier := {S | ∀ T ∈ archimedeanHeckeAlgebra I K, S * T ∈ archimedeanHeckeAlgebra I K}
-      mul_mem' := fun {R S} hR hS T hT ↦ by rw [mul_assoc]; exact hR _ (hS T hT)
-      add_mem' := fun {R S} hR hS T hT ↦ by rw [add_mul]; exact add_mem (hR T hT) (hS T hT)
-      algebraMap_mem' := fun c T hT ↦ by rw [← Algebra.smul_def]; exact SMulMemClass.smul_mem c hT }
-  exact ofEnvelopingAlgebra_mem (A := A) (fun X _ ↦ ofLieAlgebra_mul_mem X) u T hT
+    ofEnvelopingAlgebra u * T ∈ archimedeanHeckeAlgebra I K :=
+  Submodule.mem_leftOrder_iff.1 (ofEnvelopingAlgebra_mem
+    (A := (archimedeanHeckeAlgebra I K).toSubmodule.leftOrder)
+    (fun X ↦ Submodule.mem_leftOrder_iff.2 fun _ ↦ ofLieAlgebra_mul_mem X) u) T hT
 
 /-- The Hecke algebra is stable under multiplication by the enveloping algebra on the right. -/
 theorem mul_ofEnvelopingAlgebra_mem_archimedeanHeckeAlgebra {T : CompactlySupportedDistribution I G}
     (hT : T ∈ archimedeanHeckeAlgebra I K)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
-    T * ofEnvelopingAlgebra u ∈ archimedeanHeckeAlgebra I K := by
-  let A : Subalgebra ℂ (CompactlySupportedDistribution I G) :=
-    { carrier := {S | ∀ T ∈ archimedeanHeckeAlgebra I K, T * S ∈ archimedeanHeckeAlgebra I K}
-      mul_mem' := fun {R S} hR hS T hT ↦ by rw [← mul_assoc]; exact hS _ (hR T hT)
-      add_mem' := fun {R S} hR hS T hT ↦ by rw [mul_add]; exact add_mem (hR T hT) (hS T hT)
-      algebraMap_mem' := fun c T hT ↦ by
-        rw [← Algebra.commutes, ← Algebra.smul_def]; exact SMulMemClass.smul_mem c hT }
-  exact ofEnvelopingAlgebra_mem (A := A) (fun X _ ↦ mul_ofLieAlgebra_mem X) u T hT
+    T * ofEnvelopingAlgebra u ∈ archimedeanHeckeAlgebra I K :=
+  Submodule.mem_rightOrder_iff.1 (ofEnvelopingAlgebra_mem
+    (A := (archimedeanHeckeAlgebra I K).toSubmodule.rightOrder)
+    (fun X ↦ Submodule.mem_rightOrder_iff.2 fun _ ↦ mul_ofLieAlgebra_mem X) u) T hT
 
 end EnvelopingAlgebra
 
