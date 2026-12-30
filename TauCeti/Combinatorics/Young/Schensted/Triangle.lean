@@ -36,8 +36,9 @@ smallest letter (`List.wordShape_filter_gt_covBy`). The two deletions are compar
 ## Implementation notes
 
 The tableaux are compared without slides. Deleting the smallest letter `a` from a word amounts, in
-its insertion tableau, to inserting the rest of the first row into the lower rows. By the row
-bumping lemma the largest letter `b` leaves its row at most once in the course of these insertions
+its insertion tableau, to inserting the rest of the first row into the lower rows
+(`TauCeti.robinsonSchensted_filter_gt_fst`). By the row bumping lemma the largest letter `b` leaves
+its row at most once in the course of these insertions
 (`TauCeti.exists_foldl_rowInsert_appendToRow`). So `b` ends in the row of the original tableau in
 which it was, or one row higher and then in the same column.
 
@@ -69,35 +70,11 @@ namespace TauCeti
 
 variable {α : Type*} [LinearOrder α]
 
-/-! ### Deleting the smallest letter of a word -/
-
-/-- If `a` is a lower bound for the letters of a word, then deleting all letters `a` from the word
-amounts, in its insertion tableau, to inserting the entries larger than `a` of the first row into
-the lower rows. -/
-private theorem robinsonSchensted_filter_gt_fst {w : List α} {a : α} (ha : ∀ x ∈ w, a ≤ x) :
-    (robinsonSchensted (w.filter (a < ·))).1 =
-      (((robinsonSchensted w).1.headD []).filter (a < ·)).foldl (fun T y => rowInsert y T)
-        (robinsonSchensted w).1.tail := by
-  have hIoi : {x | decide (a < x) = true}.OrdConnected := by
-    simpa only [decide_eq_true_eq, Set.Ioi_def] using Set.ordConnected_Ioi
-  rw [((knuthEquiv_rowsKnuthReadingWord_robinsonSchensted w).filter hIoi).robinsonSchensted_fst_eq]
-  have hflat (z) (hz : z ∈ (robinsonSchensted w).1.flatten) : a ≤ z :=
-    ha z ((flatten_robinsonSchensted_fst_perm w).subset hz)
-  have hT := isTableauRows_robinsonSchensted_fst w
-  generalize (robinsonSchensted w).1 = T at *
-  obtain _ | ⟨_ | ⟨c, row⟩, rows⟩ := T
-  · simp
-  · exact absurd mem_cons_self hT.nil_notMem
-  have hrows (z) (hz : z ∈ rows.rowsKnuthReadingWord) : a < z :=
-    (hflat c (by simp)).trans_lt (hT.lt_of_mem_flatten (by simpa using hz))
-  rw [rowsKnuthReadingWord_cons, filter_append,
-    filter_eq_self.mpr fun z hz => decide_eq_true (hrows z hz), robinsonSchensted_append_fst,
-    hT.tail.robinsonSchensted_rowsKnuthReadingWord, headD_cons, tail_cons]
+/-! ### The cell of the largest letter -/
 
 /-- Let `a` be a lower bound for the letters of a word, and `b > a` its largest letter, occurring
 once. The cell of `b` in the insertion tableau lies in some row `s`, and after the deletion of all
-letters `a` in some row `t`. Either `t = s`, or `s = t + 1` and the two cells lie in the same
-column. -/
+letters `a` in some row `t`. Either `t = s`, or the two cells lie in the same column. -/
 private theorem exists_robinsonSchensted_fst_eq_appendToRow {w : List α} {a b : α} (hab : a < b)
     (hw : ∀ x ∈ w, a ≤ x ∧ x ≤ b) (hb : w.count b = 1) :
     ∃ s ≤ (robinsonSchensted (w.filter (· < b))).1.length,
@@ -105,7 +82,7 @@ private theorem exists_robinsonSchensted_fst_eq_appendToRow {w : List α} {a b :
         (robinsonSchensted w).1 = appendToRow b s (robinsonSchensted (w.filter (· < b))).1 ∧
         (robinsonSchensted (w.filter (a < ·))).1 =
           appendToRow b t (robinsonSchensted (w.filter fun x => a < x ∧ x < b)).1 ∧
-        (t = s ∨ s = t + 1 ∧
+        (t = s ∨
           ((robinsonSchensted (w.filter fun x => a < x ∧ x < b)).1.getD t []).length =
             ((robinsonSchensted (w.filter (· < b))).1.getD s []).length) := by
   obtain ⟨s, hs, heq⟩ := exists_robinsonSchensted_filter_le_fst_eq_appendToRow hb
@@ -145,15 +122,15 @@ private theorem exists_robinsonSchensted_fst_eq_appendToRow {w : List α} {a b :
 
 /-- Let `a` be a lower bound for the letters of a word, and `b > a` its largest letter, occurring
 once. The letter `b` adds a cell in some row `s` to the shape of the other letters, and after the
-deletion of all letters `a` it adds a cell in some row `t`. Either `t = s`, or `s = t + 1` and the
-two cells lie in the same column. -/
+deletion of all letters `a` it adds a cell in some row `t`. Either `t = s`, or the two cells lie in
+the same column. -/
 private theorem exists_rowLen_wordShape_eq {w : List α} {a b : α} (hab : a < b)
     (hw : ∀ x ∈ w, a ≤ x ∧ x ≤ b) (hb : w.count b = 1) :
     ∃ s t, (∀ i, w.wordShape.rowLen i =
           (w.filter (· < b)).wordShape.rowLen i + if i = s then 1 else 0) ∧
       (∀ i, (w.filter (a < ·)).wordShape.rowLen i =
           (w.filter fun x => a < x ∧ x < b).wordShape.rowLen i + if i = t then 1 else 0) ∧
-      (t = s ∨ s = t + 1 ∧ (w.filter fun x => a < x ∧ x < b).wordShape.rowLen t =
+      (t = s ∨ (w.filter fun x => a < x ∧ x < b).wordShape.rowLen t =
         (w.filter (· < b)).wordShape.rowLen s) := by
   obtain ⟨s, hs, t, ht, heq, heq', hst⟩ := exists_robinsonSchensted_fst_eq_appendToRow hab hw hb
   simp only [rowLen_wordShape, heq, heq']

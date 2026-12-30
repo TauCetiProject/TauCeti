@@ -104,13 +104,13 @@ theorem IsAddable.covBy_and_covBy_addCell_addCell_iff {κ : YoungDiagram} {c d :
       exact ⟨hd'.covBy_addCell, h⟩
 
 /-- **The local rule in terms of row lengths.** Let `ν` cover `μ`, let `ν'` arise from `μ` by adding
-a cell in row `t`, and `ρ` from `ν` by adding a cell in row `s`. If `s = t`, or if `s = t + 1` and
-the two cells lie in the same column, then the diagrams strictly between `μ` and `ρ` are exactly `ν`
-and `ν'`, which may coincide. -/
+a cell in row `t`, and `ρ` from `ν` by adding a cell in row `s`. If `s = t`, or if the two cells lie
+in the same column, then the diagrams strictly between `μ` and `ρ` are exactly `ν` and `ν'`, which
+may coincide. -/
 theorem covBy_and_covBy_iff_of_rowLen {ν' ρ : YoungDiagram} {s t : ℕ} (hν : μ ⋖ ν)
     (hρ : ∀ i, ρ.rowLen i = ν.rowLen i + if i = s then 1 else 0)
     (hν' : ∀ i, ν'.rowLen i = μ.rowLen i + if i = t then 1 else 0)
-    (hst : t = s ∨ s = t + 1 ∧ μ.rowLen t = ν.rowLen s) (κ : YoungDiagram) :
+    (hst : t = s ∨ μ.rowLen t = ν.rowLen s) (κ : YoungDiagram) :
     μ ⋖ κ ∧ κ ⋖ ρ ↔ κ = ν ∨ κ = ν' := by
   obtain ⟨hd, rfl⟩ := isAddable_and_eq_addCell_iff.mpr hρ
   obtain ⟨hc, rfl⟩ := isAddable_and_eq_addCell_iff.mpr hν'
@@ -121,7 +121,7 @@ theorem covBy_and_covBy_iff_of_rowLen {ν' ρ : YoungDiagram} {s t : ℕ} (hν :
       (s, (μ.addCell x).rowLen s) = (t, μ.rowLen t) ∨
       ¬ IsAddable μ (s, (μ.addCell x).rowLen s) ∧ x = (t, μ.rowLen t) by
     grind
-  obtain rfl | ⟨rfl, hst⟩ := hst
+  obtain rfl | hts := eq_or_ne t s
   · by_cases hxt : x.1 = t
     · refine .inr ⟨fun h ↦ hd.notMem ?_, hx.eq_of_fst_eq hc hxt⟩
       rw [h.eq_of_fst_eq hx hxt.symm]
@@ -129,9 +129,12 @@ theorem covBy_and_covBy_iff_of_rowLen {ν' ρ : YoungDiagram} {s t : ℕ} (hν :
     · have : (μ.addCell x).rowLen t = μ.rowLen t := by
         rw [hx.rowLen_addCell, ite_eq_right hxt]
       exact .inl (by simpa only [this, and_true] using hc)
-  · rw [← hst] at hd ⊢
-    refine .inr ⟨fun h ↦ hc.notMem (h.mem_above rfl), ?_⟩
-    exact ((hx.mem_addCell_iff.mp (hd.mem_above rfl)).resolve_left hc.notMem).symm
+  · rw [← hst.resolve_left hts] at hd ⊢
+    have hlt : (t, μ.rowLen t) < (s, μ.rowLen t) := by
+      refine Prod.mk_lt_mk_iff_left.mpr (hts.lt_of_le (not_lt.mp fun h ↦ hd.notMem ?_))
+      exact le_addCell μ x (hc.mem_of_lt (Prod.mk_lt_mk_iff_left.mpr h))
+    exact .inr ⟨fun h ↦ hc.notMem (h.mem_of_lt hlt),
+      ((hx.mem_addCell_iff.mp (hd.mem_of_lt hlt)).resolve_left hc.notMem).symm⟩
 
 /-- The diagrams covering `μ` in Young's lattice are the diagrams `addCell μ c`, one for each
 addable cell `c` of `μ`. -/
