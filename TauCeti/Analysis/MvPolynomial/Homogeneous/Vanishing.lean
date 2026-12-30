@@ -71,6 +71,7 @@ theorem NoHomogeneousVanishingOn.nonempty (h : NoHomogeneousVanishingOn u Ω) : 
   exact one_ne_zero (h 0 1 (isHomogeneous_one ι ℝ) fun a ha => (he ⟨a, ha⟩).elim)
 
 /-- A union satisfies the vanishing condition exactly when at least one summand does. -/
+@[simp]
 theorem noHomogeneousVanishingOn_union :
     NoHomogeneousVanishingOn u (Ω ∪ Ω') ↔
       NoHomogeneousVanishingOn u Ω ∨ NoHomogeneousVanishingOn u Ω' := by

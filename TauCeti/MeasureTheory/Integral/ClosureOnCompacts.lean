@@ -13,8 +13,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 # Integrals against a compactly supported weight and uniform approximation on compact sets
 
 Let `ψ` be an integrable vector-valued function with compact support. If every member `g` of
-a family `S` satisfies `∫ g • ψ = 0` (with `g • ψ` integrable), then so does every function `f`
-approximated by `S` uniformly on compact sets: on the compact support `K` of `ψ`,
+a family `S` satisfies `∫ g • ψ = 0` with `g • ψ` a.e. strongly measurable, then so does
+every function `f` approximated by `S` uniformly on compact sets. On the compact support `K` of `ψ`,
 `‖∫ f • ψ‖ ≤ ε ∫ ‖ψ‖` when `dist (f x) (g x) < ε` on `K`.
 If `f • ψ` is not integrable, its integral is zero by convention.
 
@@ -33,12 +33,14 @@ namespace TauCeti
 variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X] {μ : Measure X}
 
 /-- Let `ψ` be integrable with compact support. If `∫ g • ψ = 0` for every `g ∈ S`, with `g • ψ`
-integrable, then `∫ f • ψ = 0` for every `f` approximated by `S` uniformly on compact sets. -/
+a.e. strongly measurable, then `∫ f • ψ = 0` for every `f` approximated by `S` uniformly on
+compact sets. -/
 theorem _root_.MeasureTheory.Integrable.integral_smul_eq_zero_of_mem_closureOnCompacts
     {𝕜 : Type*} [PseudoMetricSpace 𝕜] [Zero 𝕜] {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [SMul 𝕜 F] [IsBoundedSMul 𝕜 F] {S : Set (X → 𝕜)} {ψ : X → F}
     (hψ : Integrable ψ μ) (hψc : HasCompactSupport ψ)
-    (hS : ∀ g ∈ S, Integrable (fun x => g x • ψ x) μ ∧ ∫ x, g x • ψ x ∂μ = 0) {f : X → 𝕜}
+    (hS : ∀ g ∈ S, AEStronglyMeasurable (fun x => g x • ψ x) μ ∧
+      ∫ x, g x • ψ x ∂μ = 0) {f : X → 𝕜}
     (hf : f ∈ closureOnCompacts S) : ∫ x, f x • ψ x ∂μ = 0 := by
   by_cases hfψ : Integrable (fun x => f x • ψ x) μ
   swap
@@ -60,7 +62,7 @@ theorem _root_.MeasureTheory.Integrable.integral_smul_eq_zero_of_mem_closureOnCo
       rw [image_eq_zero_of_notMem_tsupport hx, dist_self, mul_zero]
   have ht := hu.tendsto_integral_smul_of_integrable (μ := μ) (w := ψ)
   simp_rw [hcut] at ht
-  specialize ht (Eventually.of_forall fun n => (hS _ (hg n)).1.aestronglyMeasurable) hψ hfψ
+  specialize ht (Eventually.of_forall fun n => (hS _ (hg n)).1) hψ hfψ
   simp_rw [fun n => (hS _ (hg n)).2] at ht
   exact tendsto_nhds_unique ht tendsto_const_nhds
 

@@ -26,16 +26,17 @@ import TauCeti.Topology.ContinuousMap.CompactConvergence.Polynomial
 Let `E` be a finite-dimensional real inner product space with an orthonormal basis `u`, and let
 `Ω ⊆ E` be a set of directions. `u.NoHomogeneousVanishingOn Ω` says that every homogeneous
 polynomial in the coordinates `⟪u i, x⟫` that vanishes at every point of `Ω` is zero. The theorem
-of Vostrecov and Kreines says that the ridge functions `x ↦ h ⟪a, x⟫` with `a ∈ Ω` and `h`
-continuous are dense on compact sets exactly under this condition. This file proves that the
-condition is necessary.
+of Vostrecov and Kreines says that the linear span of ridge functions `x ↦ h ⟪a, x⟫` with `a ∈ Ω`
+and continuous `h` is dense on compact sets exactly under this condition. This file proves
+that the condition is necessary.
 
 Let `q ≠ 0` be homogeneous of degree `m` and vanish on `Ω`. By polarization `q` is a combination
 `Q x = ∑ k, c k * ⟪b k, x⟫ ^ m` of powers of linear forms. For a smooth bump `φ`, the compactly
 supported smooth function `ψ = ∑ k, c k • ∂_{b k}^m φ` is orthogonal to every ridge polynomial
 `s (⟪a, x⟫)` with `a ∈ Ω`: integrating by parts `m` times turns its integral against `ψ` into
 `(-1)^m Q(a) ∫ s^(m) (⟪a, x⟫) φ(x) dx = 0`. By the Weierstrass theorem `ψ` is then orthogonal to
-every ridge function with direction in `Ω`, and hence to their uniform limits on compact sets. But
+every ridge function with direction in `Ω`, and hence to uniform limits on compact sets
+of finite linear combinations of these functions. But
 `∫ ⟪w, x⟫^m ψ(x) dx = (-1)^m m! Q(w) ∫ φ`, so a point where `Q(w) ≠ 0` gives a power
 outside the closure. The analytic part holds in every real
 inner product space, after restriction to the finite-dimensional span of the `b k`.
@@ -102,12 +103,12 @@ theorem _root_.MeasureTheory.Integrable.integral_smul_eq_zero_of_mem_closureOnCo
     refine hψ.integral_smul_eq_zero_of_mem_closureOnCompacts hψc
       (S := Set.range fun s : ℝ[X] => fun x => s.eval ⟪a, x⟫) ?_ ?_
     · rintro _ ⟨s, rfl⟩
-      exact ⟨hint (by fun_prop), hs a ha s⟩
+      exact ⟨(hint (by fun_prop)).aestronglyMeasurable, hs a ha s⟩
     · exact comp_mem_closureOnCompacts (e := fun x => ⟪a, x⟫) (by fun_prop)
         (by rintro _ ⟨s, rfl⟩; exact ⟨s, rfl⟩)
         (denseOnCompacts_polynomial_eval.mem_closureOnCompacts hh)
   exact hψ.integral_smul_eq_zero_of_mem_closureOnCompacts (S := (A : Set (E → ℝ))) hψc
-    (fun g (hg : Continuous g ∧ _) => ⟨hint hg.1, hg.2⟩)
+    (fun g (hg : Continuous g ∧ _) => ⟨(hint hg.1).aestronglyMeasurable, hg.2⟩)
     (closureOnCompacts_mono (fun g hg => hA hg) hf)
 
 end Seminormed
@@ -196,8 +197,8 @@ theorem not_denseOnCompacts_ridgeSpan_of_sum_mul_inner_pow {κ : Type*} [Fintype
     (w := w) (hdense.mem_closureOnCompacts (by fun_prop)))
 
 /-- **Vostrecov–Kreines, necessity.** Let `u` be an orthonormal basis of `E`, indexed by a finite
-type. If the ridge functions with directions in `Ω` are dense on compact sets, then no nonzero
-homogeneous polynomial in the coordinates `⟪u i, x⟫` vanishes on `Ω`. -/
+type. If the linear span of ridge functions with directions in `Ω` is dense on compact sets, then
+no nonzero homogeneous polynomial in the coordinates `⟪u i, x⟫` vanishes on `Ω`. -/
 theorem _root_.OrthonormalBasis.noHomogeneousVanishingOn_of_denseOnCompacts_ridgeSpan
     {ι : Type*} [Fintype ι] (u : OrthonormalBasis ι ℝ E) {Ω : Set E}
     (h : DenseOnCompacts (ridgeSpan Ω : Set (E → ℝ))) : u.NoHomogeneousVanishingOn Ω := by
