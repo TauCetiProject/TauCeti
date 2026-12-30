@@ -33,8 +33,8 @@ to the generators `γₙ₊₂(m)`, where it is `γₙ(m) · ι (1 ⊗ₜ π m) 
 
 For `π = id` this is the divided-power de Rham complex of `Γ_R(M)`. For `M = R^σ` and `π` the
 quotient map onto `R^σ ⧸ R ∙ (1, …, 1)` it is Deligne's algebra of relative divided-power forms on
-the simplex with vertex set `σ`: the differential kills `dt` for the coordinate sum `t`, but `t`
-itself is retained, and the forms `γᵣ(t)` are cycles over which `d` is linear
+the simplex with vertex set `σ`: the differential kills the coordinate sum `t` (so `dt = 0`),
+but `t` itself is retained, and the forms `γᵣ(t)` are cycles over which `d` is linear
 (`TauCeti.DividedPowerForms.liftExterior_derivation_algebraMap_map_mul`).
 
 ## Main definitions
@@ -68,19 +68,12 @@ open TensorProduct DividedPowerAlgebra
 
 namespace TauCeti
 
-variable (R M Q : Type*) [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup Q]
-  [Module R Q]
-
-/-- The *divided-power forms* `⋀_Γ (Γ ⊗[R] Q)` over the divided power algebra `Γ = Γ_R(M)`: the
-exterior algebra over `Γ` of the scalar extension of `Q`. Mathlib's
-`ExteriorAlgebra.baseChangeEquiv` identifies it with `Γ ⊗[R] ⋀_R Q`. A linear map `π : M → Q`
-equips it with the differential `(TauCeti.DividedPowerForms.derivation π).liftExterior`. -/
-abbrev DividedPowerForms : Type _ :=
-  ExteriorAlgebra (DividedPowerAlgebra R M) (DividedPowerAlgebra R M ⊗[R] Q)
-
 namespace DividedPowerForms
 
-variable {R M Q} (π : M →ₗ[R] Q)
+section Derivation
+
+variable {R M Q : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid Q]
+  [Module R Q] (π : M →ₗ[R] Q)
 
 /-- The derivation `Γ_R(M) → Γ_R(M) ⊗[R] Q` underlying the differential of the divided-power forms
 along `π`: the divided-power derivation with `γₙ₊₁(m) ↦ γₙ(m) • (1 ⊗ₜ π m)`. It is the universal
@@ -110,9 +103,27 @@ theorem baseChange_compDer_dpDifferential :
   eq_dpDerivation_iff.mpr fun n m ↦ by simp [smul_tmul']
 
 /-- The derivation along `π` kills the divided powers of a module mapped into the kernel of `π`. -/
-theorem derivation_map_eq_zero {K : Type*} [AddCommGroup K] [Module R K] {g : K →ₗ[R] M}
+theorem derivation_map_eq_zero {K : Type*} [AddCommMonoid K] [Module R K] {g : K →ₗ[R] M}
     (hg : π ∘ₗ g = 0) (a : DividedPowerAlgebra R K) : derivation π (map R g a) = 0 :=
   dpDerivation_map_eq_zero (by rw [LinearMap.comp_assoc, hg, LinearMap.comp_zero]) a
+
+end Derivation
+
+end DividedPowerForms
+
+variable (R M Q : Type*) [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup Q]
+  [Module R Q]
+
+/-- The *divided-power forms* `⋀_Γ (Γ ⊗[R] Q)` over the divided power algebra `Γ = Γ_R(M)`: the
+exterior algebra over `Γ` of the scalar extension of `Q`. Mathlib's
+`ExteriorAlgebra.baseChangeEquiv` identifies it with `Γ ⊗[R] ⋀_R Q`. A linear map `π : M → Q`
+equips it with the differential `(TauCeti.DividedPowerForms.derivation π).liftExterior`. -/
+abbrev DividedPowerForms : Type _ :=
+  ExteriorAlgebra (DividedPowerAlgebra R M) (DividedPowerAlgebra R M ⊗[R] Q)
+
+namespace DividedPowerForms
+
+variable {R M Q} (π : M →ₗ[R] Q)
 
 /-- The differential of a divided power `γₙ₊₁(m)` is `γₙ(m) · ι (1 ⊗ₜ π m)`. -/
 theorem liftExterior_derivation_algebraMap_dp_succ (n : ℕ) (m : M) :
@@ -127,16 +138,16 @@ theorem liftExterior_derivation_algebraMap_embed (m : M) :
       ExteriorAlgebra.ι _ (1 ⊗ₜ[R] π m) := by
   rw [Derivation.liftExterior_algebraMap, derivation_embed]
 
-/-- The differential kills the exact one-forms `ι (derivation π a)`. By
-`Derivation.liftExterior_ι_mul` it suffices to check the generators `a = γₙ(m)`, where for
-`n ≥ 2` the value is `γₙ₋₂(m) · ι (1 ⊗ₜ π m) ∧ ι (1 ⊗ₜ π m) = 0`. -/
+/-- The differential kills the exact one-forms `ι (derivation π a)`. -/
 theorem liftExterior_derivation_ι_derivation (a : DividedPowerAlgebra R M) :
     (derivation π).liftExterior (ExteriorAlgebra.ι _ (derivation π a)) = 0 := by
+  -- By the Leibniz rule it suffices to check the generators `a = γₙ(m)`; for `n ≥ 2` the value is
+  -- `γₙ₋₂(m) * ι (1 ⊗ₜ π m) * ι (1 ⊗ₜ π m) = 0`.
   induction a using DividedPowerAlgebra.induction_on with
   | C r => simp
   | add x y hx hy => rw [map_add, map_add, map_add, hx, hy, add_zero]
   | dp x n m hx =>
-    rw [Derivation.liftExterior_ι_mul, hx, mul_zero, add_zero]
+    rw [Derivation.liftExterior_ι_apply_mul, hx, mul_zero, add_zero]
     rcases n with _ | _ | n
     · simp [dp_zero]
     · simp [dp_zero]
@@ -157,14 +168,14 @@ theorem isExtDeriv_liftExterior_derivation :
   (derivation π).isExtDeriv_liftExterior (liftExterior_derivation_ι_derivation π)
 
 /-- The divided powers of a module mapped into the kernel of `π` are cycles. -/
-theorem liftExterior_derivation_algebraMap_map {K : Type*} [AddCommGroup K] [Module R K]
+theorem liftExterior_derivation_algebraMap_map {K : Type*} [AddCommMonoid K] [Module R K]
     {g : K →ₗ[R] M} (hg : π ∘ₗ g = 0) (a : DividedPowerAlgebra R K) :
     (derivation π).liftExterior (algebraMap _ (DividedPowerForms R M Q) (map R g a)) = 0 := by
   rw [Derivation.liftExterior_algebraMap, derivation_map_eq_zero π hg, map_zero]
 
 /-- The differential is linear over the divided powers of a module mapped into the kernel of
 `π`. -/
-theorem liftExterior_derivation_algebraMap_map_mul {K : Type*} [AddCommGroup K] [Module R K]
+theorem liftExterior_derivation_algebraMap_map_mul {K : Type*} [AddCommMonoid K] [Module R K]
     {g : K →ₗ[R] M} (hg : π ∘ₗ g = 0) (a : DividedPowerAlgebra R K)
     (x : DividedPowerForms R M Q) :
     (derivation π).liftExterior (algebraMap _ _ (map R g a) * x) =

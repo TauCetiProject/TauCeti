@@ -9,7 +9,9 @@ public import TauCeti.RingTheory.Derivation.ExtDeriv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.BaseChange
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Extending a derivation with values in a scalar extension to the exterior algebra
@@ -24,7 +26,7 @@ Leibniz rule
 
 On one-forms it is `ι (a ⊗ₜ q) ↦ ι (D a) ∧ ι (1 ⊗ₜ q)`. It raises the exterior degree by one,
 and it squares to zero as soon as it kills the exact one-forms `ι (D a)`
-(`Derivation.isExtDeriv_liftExterior`). By `Derivation.liftExterior_ι_mul` that condition is
+(`Derivation.isExtDeriv_liftExterior`). By `Derivation.liftExterior_ι_apply_mul` that condition is
 itself a derivation in `a`, so it suffices to check it on generators of `S`.
 
 The divided-power forms on a simplex are of this kind: there `S` is a divided power algebra and
@@ -40,7 +42,7 @@ The divided-power forms on a simplex are of this kind: there `S` is a divided po
   `Derivation.liftExterior_ι_one_tmul`: its values on functions and one-forms.
 * `Derivation.liftExterior_mul`: the graded Leibniz rule.
 * `Derivation.liftExterior_mem_exteriorPower`: it raises the exterior degree by one.
-* `Derivation.liftExterior_ι_mul`: `a ↦ D.liftExterior (ι (D a))` is a derivation.
+* `Derivation.liftExterior_ι_apply_mul`: `a ↦ D.liftExterior (ι (D a))` is a derivation.
 * `Derivation.liftExterior_liftExterior`, `Derivation.isExtDeriv_liftExterior`: if
   `D.liftExterior` kills the one-forms `ι (D a)`, then it squares to zero and is an exterior
   derivative extending `D`.
@@ -87,10 +89,13 @@ private theorem liftExteriorOne_smul (s : S) (x : S ⊗[R] Q) :
       liftExteriorZero D s * ExteriorAlgebra.ι S x + s • liftExteriorOne D x := by
   induction x using TensorProduct.inductionOn with
   | tmul a q =>
-    rw [smul_tmul', liftExteriorOne_tmul, liftExteriorOne_tmul, smul_eq_mul, leibniz, map_add,
-      LinearMap.map_smul, LinearMap.map_smul, add_mul, smul_mul_assoc, smul_mul_assoc,
-      ExteriorAlgebra.ι_tmul_eq_algebraMap_mul a q, liftExteriorZero_apply, ← mul_assoc,
-      ← Algebra.commutes, mul_assoc, ← Algebra.smul_def, add_comm]
+    -- The scalar `a` moves past the one-form `ι (D s)`.
+    have h : ExteriorAlgebra.ι S (D s) * ExteriorAlgebra.ι S (a ⊗ₜ[R] q) =
+        a • (ExteriorAlgebra.ι S (D s) * ExteriorAlgebra.ι S (1 ⊗ₜ[R] q)) := by
+      rw [ExteriorAlgebra.ι_tmul_eq_algebraMap_mul, ← Algebra.smul_def, mul_smul_comm]
+    simp only [smul_tmul', smul_eq_mul, liftExteriorOne_tmul, liftExteriorZero_apply, leibniz,
+      map_add, LinearMap.map_smul, add_mul, smul_mul_assoc, h]
+    exact add_comm _ _
   | add x y hx hy => simp only [smul_add, map_add, hx, hy, mul_add]; abel
 
 private theorem liftExteriorOne_mem_exteriorPower_two (x : S ⊗[R] Q) :
@@ -169,12 +174,13 @@ theorem liftExterior_involute (x : ExteriorAlgebra S (S ⊗[R] Q)) :
       simpa using TauCeti.ExteriorAlgebra.map_mem_integerGrading_of_map_mem_exteriorPower
         D.liftExterior 1 (D.liftExterior_mem_exteriorPower) hx) x
 
-/-- The obstruction `a ↦ D.liftExterior (ι (D a))` to `D.liftExterior` squaring to zero is a
-derivation: the two cross terms `ι (D a) ∧ ι (D b)` and `ι (D b) ∧ ι (D a)` cancel. -/
-theorem liftExterior_ι_mul (a b : S) :
+/-- The obstruction `a ↦ D.liftExterior (ι (D a))` to `D.liftExterior` squaring to zero satisfies
+the Leibniz rule, so it is a derivation. -/
+theorem liftExterior_ι_apply_mul (a b : S) :
     D.liftExterior (ExteriorAlgebra.ι S (D (a * b))) =
       algebraMap S _ a * D.liftExterior (ExteriorAlgebra.ι S (D b)) +
         algebraMap S _ b * D.liftExterior (ExteriorAlgebra.ι S (D a)) := by
+  -- The cross terms `ι (D a) * ι (D b)` and `ι (D b) * ι (D a)` cancel by `ι_add_mul_swap`.
   rw [leibniz, map_add, LinearMap.map_smul, LinearMap.map_smul, map_add, liftExterior_smul,
     liftExterior_smul, add_add_add_comm, ExteriorAlgebra.ι_add_mul_swap, zero_add,
     Algebra.smul_def, Algebra.smul_def]
@@ -183,13 +189,10 @@ theorem liftExterior_ι_mul (a b : S) :
 theorem liftExterior_liftExterior
     (h : ∀ a, D.liftExterior (ExteriorAlgebra.ι S (D a)) = 0)
     (x : ExteriorAlgebra S (S ⊗[R] Q)) : D.liftExterior (D.liftExterior x) = 0 := by
-  induction x using CliffordAlgebra.induction with
+  induction x using ExteriorAlgebra.induction_of_span_eq_top
+    (TauCeti.span_one_tmul_eq_top (R := R) (A := S) (X := (id : Q → Q)) (by simp)) with
   | algebraMap a => rw [liftExterior_algebraMap, h]
-  | ι x =>
-    induction x using TensorProduct.inductionOn with
-    | tmul a q => rw [liftExterior_ι_tmul, liftExterior_mul, h, liftExterior_ι_one_tmul, zero_mul,
-        mul_zero, add_zero]
-    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy, add_zero]
+  | ι q => rw [liftExterior_ι_one_tmul, map_zero]
   | mul x y hx hy =>
     simp only [liftExterior_mul, map_add, liftExterior_involute, involute_involute, hx, hy,
       zero_mul, mul_zero, neg_mul]
@@ -214,16 +217,12 @@ theorem liftExterior_unique {L : ExteriorAlgebra S (S ⊗[R] Q) →ₗ[R] Exteri
     (hmul : ∀ x y,
       L (x * y) = L x * y + involute (Q := (0 : QuadraticForm S (S ⊗[R] Q))) x * L y) :
     L = D.liftExterior := by
-  ext x
-  induction x using CliffordAlgebra.induction with
-  | algebraMap a => rw [halg, liftExterior_algebraMap]
-  | ι x =>
-    induction x using TensorProduct.inductionOn with
-    | tmul a q =>
-      rw [ExteriorAlgebra.ι_tmul_eq_algebraMap_mul, hmul, liftExterior_mul, halg,
-        liftExterior_algebraMap, hone, liftExterior_ι_one_tmul]
-    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-  | mul x y hx hy => rw [hmul, liftExterior_mul, hx, hy]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  -- On one-forms, the Leibniz rule reduces to the constant one-forms `ι (1 ⊗ₜ q)`.
+  have hι : L ∘ₗ (ExteriorAlgebra.ι S).restrictScalars R = liftExteriorOne D :=
+    TensorProduct.ext' fun a q ↦ by
+      rw [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+        ExteriorAlgebra.ι_tmul_eq_algebraMap_mul, hmul, halg, hone, mul_zero, add_zero,
+        liftExteriorOne_tmul]
+  exact ExteriorAlgebra.liftTwistedDerivation_unique _ _ _ _ _ _ halg (LinearMap.congr_fun hι) hmul
 
 end Derivation
