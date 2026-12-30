@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.ChartedSpace
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.CoordinateBall
 
 /-!
@@ -60,16 +61,13 @@ theorem isLocallyPlanar_of_chartedSpace {E : Type*} [NormedAddCommGroup E] [Norm
     (hκ.comp L.toHomeomorph.isOpenEmbedding), ?_⟩
   simp only [L.map_zero, hκ0]
 
-/-- A space is locally planar exactly when it can be charted on `ℂ`: the openly embedded planes are
-the inverses of the charts. -/
+/-- A space is locally planar exactly when it can be charted on `ℂ`. -/
 theorem isLocallyPlanar_iff_nonempty_chartedSpace {X : Type*} [TopologicalSpace X] :
     IsLocallyPlanar X ↔ Nonempty (ChartedSpace ℂ X) := by
-  refine ⟨fun h ↦ ?_, fun ⟨_⟩ ↦ isLocallyPlanar_of_chartedSpace Complex.finrank_real_complex X⟩
-  choose e he he0 using h
-  exact ⟨{
-    atlas := Set.range fun x ↦ ((he x).toOpenPartialHomeomorph (e x)).symm
-    chartAt := fun x ↦ ((he x).toOpenPartialHomeomorph (e x)).symm
-    mem_chart_source := fun x ↦ by simpa using ⟨0, he0 x⟩
-    chart_mem_atlas := fun x ↦ Set.mem_range_self x }⟩
+  -- The inverses of the openly embedded planes are charts.
+  refine ⟨fun h ↦ nonempty_chartedSpace_of_forall_exists_mem_source fun x ↦ ?_,
+    fun ⟨_⟩ ↦ isLocallyPlanar_of_chartedSpace Complex.finrank_real_complex X⟩
+  obtain ⟨e, he, he0⟩ := h x
+  exact ⟨(he.toOpenPartialHomeomorph e).symm, by simpa using ⟨0, he0⟩⟩
 
 end TauCeti

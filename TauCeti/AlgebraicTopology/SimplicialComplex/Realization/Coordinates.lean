@@ -24,7 +24,9 @@ simplex coordinate API in `Realization.Basic`.
 A point of the realization lies, in the coordinate space `ι → ℝ`, in the closed simplex spanned by
 its support (`AbstractSimplicialComplex.coe_mem_convexHull_support`); conversely, every point of
 the closed simplex of a face comes from the realization
-(`AbstractSimplicialComplex.exists_support_subset_coe_eq_of_mem_convexHull`).
+(`AbstractSimplicialComplex.exists_support_subset_coe_eq_of_mem_convexHull`). In coordinates, a
+nonnegative vector that vanishes off a face and sums to one over it comes from the realization
+(`AbstractSimplicialComplex.exists_support_subset_coe_eq_of_sum_eq_one`).
 
 On a finite vertex type, the coordinate vectors of a closed simplex form a convex set described by
 `AbstractSimplicialComplex.mem_range_standardSimplex_coe_iff`. Two nearby points of two closed
@@ -188,6 +190,25 @@ theorem exists_support_subset_coe_eq_of_mem_convexHull [DecidableEq ι]
     simp at hsum
   exact ⟨⟨z, TauCeti.mem_standardGeometricComplex_space_iff.mpr
     ⟨hnn, hsum, (K.isRelLowerSet_faces hσ).2 hsupp hne⟩⟩, hsupp, by simp⟩
+
+omit [Fintype ι] in
+/-- A nonnegative coordinate vector that vanishes off a face `σ` and sums to one over it is the
+coordinate vector of a point of the realization with support in `σ`. -/
+theorem exists_support_subset_coe_eq_of_sum_eq_one {K : AbstractSimplicialComplex ι}
+    {σ : Finset ι} (hσ : σ ∈ K) {z : ι → ℝ} (h0 : ∀ i, 0 ≤ z i) (hz : ∀ i ∉ σ, z i = 0)
+    (h1 : ∑ i ∈ σ, z i = 1) :
+    ∃ x : Realization K, x.val.support ⊆ σ ∧ (x.val : ι → ℝ) = z := by
+  let y : ι →₀ ℝ := Finsupp.onFinset σ z fun i hi => by_contra fun h => hi (hz i h)
+  have hyσ : y.support ⊆ σ := Finsupp.support_onFinset_subset
+  have hsum : y.sum (fun _ r => r) = 1 := by
+    rw [Finsupp.sum_of_support_subset _ hyσ _ (fun _ _ => rfl)]
+    exact h1
+  have hne : y.support.Nonempty := by
+    rw [← Finset.ne_empty_iff_nonempty]
+    intro h
+    simp [Finsupp.support_eq_empty.1 h] at hsum
+  exact ⟨⟨y, TauCeti.mem_standardGeometricComplex_space_iff.2
+    ⟨h0, hsum, (K.isRelLowerSet_faces hσ).2 hyσ hne⟩⟩, hyσ, rfl⟩
 
 /-- On a finite vertex type, a coordinate vector is the coordinate vector of a point of the closed
 simplex on `σ` exactly when it is nonnegative, vanishes off `σ`, and sums to one. -/

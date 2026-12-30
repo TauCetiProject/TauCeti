@@ -17,8 +17,10 @@ import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LocallyCompact
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LocallyFinite
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
-import TauCeti.Geometry.Manifold.InvarianceOfDomain.Corners
-import TauCeti.Topology.Constructions.FunctionExtend
+import TauCeti.Geometry.Manifold.Boundary.Invariance
+import TauCeti.Geometry.Manifold.Connected
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart.Subset
+import TauCeti.Topology.Algebra.Module.ExtendByZero
 
 /-!
 # Triangulated surfaces are combinatorial manifolds
@@ -44,6 +46,8 @@ connected, and a finite connected combinatorial `1`-manifold is a circle or an a
 
 * `AbstractSimplicialComplex.isCombinatorialManifold_two_of_chartedSpace`: a triangulation of a
   surface, possibly with boundary, is a combinatorial `2`-manifold.
+* `AbstractSimplicialComplex.ncard_setOf_subset_card_eq_three_of_chartedSpace`: in a triangulated
+  surface, possibly with boundary, every edge lies in one or two triangles.
 * `AbstractSimplicialComplex.manifoldBoundary_eq_bot_of_chartedSpace`: the combinatorial boundary of
   a triangulated surface without boundary is void.
 * `AbstractSimplicialComplex.isCombinatorialSphere_link_singleton_of_chartedSpace`: in a
@@ -72,24 +76,6 @@ variable {ι : Type*} {K : AbstractSimplicialComplex ι}
 private abbrev IsPoint (K : AbstractSimplicialComplex ι) (z : ι → ℝ) : Prop :=
   ∃ x : Realization K, (x.val : ι → ℝ) = z
 
-/-- A nonnegative coordinate vector that vanishes off a face and sums to one over it is a point of
-the realization. -/
-private theorem isPoint_of_sum_eq_one {s : Finset ι} (hs : s ∈ K) {z : ι → ℝ} (h0 : ∀ v, 0 ≤ z v)
-    (hz : ∀ v ∉ s, z v = 0) (h1 : ∑ v ∈ s, z v = 1) :
-    IsPoint K z := by
-  classical
-  let y : ι →₀ ℝ := Finsupp.onFinset s z fun v hv ↦ by_contra fun h ↦ hv (hz v h)
-  have hys : y.support ⊆ s := Finsupp.support_onFinset_subset
-  have hsum : y.sum (fun _ r ↦ r) = 1 := by
-    rw [Finsupp.sum_of_support_subset _ hys _ (fun _ _ ↦ rfl)]
-    exact h1
-  have hne : y.support.Nonempty := by
-    rw [← Finset.ne_empty_iff_nonempty]
-    intro h
-    simp [Finsupp.support_eq_empty.1 h] at hsum
-  exact ⟨⟨y, TauCeti.mem_standardGeometricComplex_space_iff.2
-    ⟨h0, hsum, (K.isRelLowerSet_faces hs).2 hys hne⟩⟩, rfl⟩
-
 /-- Coordinates `r` at the distinct vertices `v 0, ..., v (n - 1)` are those of a point of the
 realization if they are nonnegative with sum one, and vanish off a set of indices whose vertices
 form a face. -/
@@ -97,7 +83,8 @@ private theorem isPoint_extend {n : ℕ} {v : Fin n → ι} (hv : v.Injective)
     {s : Finset (Fin n)} (hs : s.map ⟨v, hv⟩ ∈ K) {r : Fin n → ℝ} (h0 : ∀ i, 0 ≤ r i)
     (hr : ∀ i ∉ s, r i = 0) (h1 : ∑ i, r i = 1) :
     IsPoint K (Function.extend v r (0 : ι → ℝ)) := by
-  refine isPoint_of_sum_eq_one hs (fun w ↦ ?_) (fun w hw ↦ ?_) ?_
+  refine (exists_support_subset_coe_eq_of_sum_eq_one hs (fun w ↦ ?_) (fun w hw ↦ ?_) ?_).imp
+    fun _ ↦ And.right
   · by_cases hw : ∃ i, v i = w
     · obtain ⟨i, rfl⟩ := hw
       exact (hv.extend_apply r 0 i).symm ▸ h0 i
@@ -136,7 +123,7 @@ private theorem exists_mem_ne_vertex [LocallyCompactSpace (Realization K)] {v w 
   have hp : Continuous fun t : ℝ ↦ (![1 - t, t] : Fin 2 → ℝ) :=
     continuous_pi fun i ↦ by fin_cases i <;> dsimp <;> fun_prop
   have hev := eventually_mem (x := vertex K v) hV
-    ((Function.continuous_extend _ (0 : ι → ℝ)).comp hp).continuousAt
+    ((Function.ExtendByZero.continuous_linearMap ℝ _).comp hp).continuousAt
     (by
       have h (i : Fin 2) := hv.extend_apply ![1 - (0 : ℝ), 0] (0 : ι → ℝ) i
       ext u
@@ -188,14 +175,13 @@ private theorem exists_pos_eq [LocallyCompactSpace (Realization K)] {n : ℕ} {v
   have : Nonempty (Realization K) := ⟨x₀⟩
   choose! f hf using hrK
   have hfc : ContinuousOn f U := hemb.continuousOn_iff.2
-    (((Function.continuous_extend _ (0 : ι → ℝ)).comp hr).continuousOn.congr hf)
+    (((Function.ExtendByZero.continuous_linearMap ℝ _).comp hr).continuousOn.congr hf)
   have hfi : InjOn f U := fun x hx y hy h ↦ hinj hx hy
     (Function.extend_injective hv (0 : ι → ℝ) ((hf x hx).symm.trans
       ((congrArg (fun q : Realization K ↦ (q.val : ι → ℝ)) h).trans (hf y hy))))
-  have hopen := hU.image_of_continuousOn_of_injOn_of_modelWithCorners (F := ℝ × ℝ) I
-    (by simp [hE]) hfc hfi
-  have hev := eventually_mem (hopen.mem_nhds (mem_image_of_mem f hz))
-    ((Function.continuous_extend _ (0 : ι → ℝ)).comp hp).continuousAt
+  have hev := eventually_mem (hfc.image_mem_nhds_of_injOn (I := 𝓘(ℝ, ℝ × ℝ)) I (by simp [hE])
+      (hU.mem_nhds hz) hfi BoundarylessManifold.isInteriorPoint)
+    ((Function.ExtendByZero.continuous_linearMap ℝ _).comp hp).continuousAt
     ((congrArg (Function.extend v · (0 : ι → ℝ)) h0).trans (hf z hz).symm)
   obtain ⟨t, ⟨ht, y, hy⟩, ht0⟩ :=
     ((hev.filter_mono nhdsWithin_le_nhds).and hpK |>.and self_mem_nhdsWithin).exists
@@ -285,13 +271,9 @@ private theorem two_lt_card_of_maximal {s : Finset ι} (hs : Maximal (· ∈ K) 
   classical
   by_contra! h
   obtain ⟨φ, hφs, hφ⟩ := I.exists_openPartialHomeomorph_source_subset
-    (K.isOpen_setOf_support_eq_of_maximal hs)
-    ⟨⟨faceBarycenter K ⟨s, hs.prop⟩, mem_realization_iff.2
-      ⟨s, hs.prop, faceBarycenter_mem K ⟨s, hs.prop⟩⟩⟩, by simp⟩
+    (K.isOpen_setOf_support_eq_of_maximal hs) (exists_support_eq hs.prop)
   obtain ⟨a, ha⟩ := (K.isRelLowerSet_faces hs.prop).1
-  have : Nonempty ι := ⟨a⟩
   have hopen : IsOpen φ.target := φ.open_target
-  have h1 : (s.erase a).card ≤ 1 := by rw [Finset.card_erase_of_mem ha]; omega
   -- A point of the open simplex is determined by its coordinate at `a`.
   have hinj : InjOn (fun x : Realization K ↦ x.val a) {x | x.val.support = s} := by
     intro x hx y hy hxy
@@ -299,11 +281,9 @@ private theorem two_lt_card_of_maximal {s : Finset ι} (hs : Maximal (· ∈ K) 
     by_cases hv : v ∈ s
     · by_cases hva : v = a
       · exact hva ▸ hxy
-      · have hvs : s = {a, v} := by
-          rw [← Finset.insert_erase ha, Finset.card_le_one_iff_subset_singleton.1 h1 |>.elim
-            fun w hw ↦ (Finset.eq_singleton_iff_unique_mem.2 ⟨Finset.mem_erase.2 ⟨hva, hv⟩,
-              fun u hu ↦ (Finset.mem_singleton.1 (hw hu)).trans
-                (Finset.mem_singleton.1 (hw (Finset.mem_erase.2 ⟨hva, hv⟩))).symm⟩)]
+      · have hvs : s = {a, v} := (Finset.eq_of_subset_of_card_le
+          (by simp [Finset.insert_subset_iff, ha, hv])
+          (by rw [Finset.card_pair (Ne.symm hva)]; omega)).symm
         have hx1 := Realization.sum_eq_one_of_support_subset K x (s := s) hx.subset
         have hy1 := Realization.sum_eq_one_of_support_subset K y (s := s) hy.subset
         rw [hvs, Finset.sum_pair (Ne.symm hva)] at hx1 hy1
@@ -427,9 +407,50 @@ theorem isCombinatorialManifold_two_of_chartedSpace :
   · -- The vertex `v` lies in a triangle, so its link is not void.
     exact fun h ↦ ((hpure.link_eq_bot_iff hv).1 h).not_lt (by simp)
 
+omit [DecidableEq ι] in
+/-- **In a triangulated surface, possibly with boundary, every edge lies in one or two triangles.**
+Here the edge is a face `s` of `K` with two vertices, and the triangles are the faces with three
+vertices that contain it. -/
+theorem ncard_setOf_subset_card_eq_three_of_chartedSpace {s : Finset ι} (hs : s ∈ K)
+    (hs2 : s.card = 2) :
+    {t | t ∈ K ∧ s ⊆ t ∧ t.card = 3}.ncard = 1 ∨ {t | t ∈ K ∧ s ⊆ t ∧ t.card = 3}.ncard = 2 := by
+  classical
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
+  have : LocallyCompactSpace (Realization K) := Manifold.locallyCompact_of_finiteDimensional I
+  obtain ⟨v, w, hvw, rfl⟩ := Finset.card_eq_two.1 hs2
+  have hw : {w} ∈ link K.toPreAbstractSimplicialComplex {v} :=
+    mem_link_nonempty.2 ⟨Finset.singleton_nonempty w, by simpa using hvw.symm, by
+      rwa [Finset.union_comm, ← Finset.insert_eq]⟩
+  -- The triangles are the faces `{c, v, w}`, for the neighbours `c` of `w` in the link of `v`.
+  have himage : {t | t ∈ K ∧ {v, w} ⊆ t ∧ t.card = 3} = (fun c ↦ insert c {v, w}) ''
+      {c | c ≠ w ∧ ({w, c} : Finset ι) ∈ link K.toPreAbstractSimplicialComplex {v}} := by
+    have hmem (c : ι) : c ≠ w ∧ ({w, c} : Finset ι) ∈ link K.toPreAbstractSimplicialComplex {v} ↔
+        c ∉ ({v, w} : Finset ι) ∧ insert c {v, w} ∈ K := by
+      have hc : ({w, c} ∪ {v} : Finset ι) = insert c {v, w} := by grind
+      rw [mem_link_nonempty, hc]
+      simp [hvw, eq_comm, and_assoc, and_left_comm]
+    ext t
+    simp only [mem_image, mem_ofPred_eq, hmem]
+    constructor
+    · rintro ⟨ht, hvwt, htc⟩
+      obtain ⟨c, hc, rfl⟩ := Finset.exists_eq_insert_iff.2 ⟨hvwt, by rw [hs2, htc]⟩
+      exact ⟨c, ⟨hc, ht⟩, rfl⟩
+    · rintro ⟨c, ⟨hc, ht⟩, rfl⟩
+      exact ⟨ht, Finset.subset_insert _ _, by rw [Finset.card_insert_of_notMem hc, hs2]⟩
+  have hinj : InjOn (fun c ↦ insert c ({v, w} : Finset ι))
+      {c | c ≠ w ∧ ({w, c} : Finset ι) ∈ link K.toPreAbstractSimplicialComplex {v}} := by
+    rintro c ⟨hcw, hcL⟩ d - hcd
+    have hcv : c ≠ v := by
+      rintro rfl
+      simpa using (mem_link_nonempty.1 hcL).2.1
+    have hc : c ∈ insert d ({v, w} : Finset ι) := by simp [← show insert c _ = insert d _ from hcd]
+    simpa [hcv, hcw] using hc
+  rw [himage, hinj.ncard_image]
+  exact ncard_neighbors_link I hE hw
+
 section Boundaryless
 
-variable [I.Boundaryless]
+variable [BoundarylessManifold I (Realization K)]
 
 /-- The combinatorial boundary of a triangulated surface without boundary is void. -/
 theorem manifoldBoundary_eq_bot_of_chartedSpace :
@@ -438,10 +459,11 @@ theorem manifoldBoundary_eq_bot_of_chartedSpace :
   refine eq_bot_iff.2 fun s hs ↦ ?_
   obtain ⟨v, hv⟩ := ((manifoldBoundary K.toPreAbstractSimplicialComplex).isRelLowerSet_faces hs).1
   have hvb := (hK.isBoundaryPoint_vertex_iff I v).2 (singleton_mem_of_mem hs hv)
-  have : vertex K v ∈ I.boundary (Realization K) := hvb
-  simp [ModelWithCorners.Boundaryless.boundary_eq_empty] at this
+  exact absurd hvb
+    ((I.isInteriorPoint_iff_not_isBoundaryPoint _).1 BoundarylessManifold.isInteriorPoint)
 
-/-- **Vertex links in a closed triangulated surface are circles.** -/
+/-- **In a triangulated surface without boundary the link of every vertex is a combinatorial
+circle.** The surface need not be compact. -/
 theorem isCombinatorialSphere_link_singleton_of_chartedSpace (v : ι) :
     IsCombinatorialSphere (link K.toPreAbstractSimplicialComplex {v}) 1 :=
   (isCombinatorialManifold_two_of_chartedSpace I hE).manifoldBoundary_eq_bot_iff.1

@@ -53,13 +53,9 @@ theorem IsCombinatorialManifold.isPseudomanifoldOfDim [NeZero n] (hK : IsCombina
   refine ncard_eq_two.2 ⟨insert a ρ, insert b ρ, fun h ↦ hab ?_, Subset.antisymm ?_ ?_⟩
   · exact (Finset.mem_insert.1 (h ▸ Finset.mem_insert_self a ρ)).resolve_right haρ.1
   · rintro τ ⟨hτ, hρτ, hτc⟩
-    obtain ⟨w, hw⟩ := Finset.card_eq_one.1
-      (show (τ \ ρ).card = 1 by rw [Finset.card_sdiff_of_subset hρτ]; omega)
-    have hτw : τ = insert w ρ := by
-      rw [Finset.insert_eq, ← hw, Finset.sdiff_union_of_subset hρτ]
-    have hwρ : w ∉ ρ := (Finset.mem_sdiff.1 (hw ▸ Finset.mem_singleton_self w)).2
-    rcases (hmem w).2 ⟨hwρ, hτw ▸ hτ⟩ with rfl | rfl
-    exacts [.inl hτw, .inr hτw]
+    obtain ⟨w, hwρ, rfl⟩ := Finset.exists_eq_insert_iff.2 ⟨hρτ, by rw [hcard, hτc]⟩
+    rcases (hmem w).2 ⟨hwρ, hτ⟩ with rfl | rfl
+    exacts [.inl rfl, .inr rfl]
   · refine pair_subset ⟨haρ.2, Finset.subset_insert _ _, ?_⟩ ⟨hbρ.2, Finset.subset_insert _ _, ?_⟩
     · rw [Finset.card_insert_of_notMem haρ.1, hcard]
     · rw [Finset.card_insert_of_notMem hbρ.1, hcard]

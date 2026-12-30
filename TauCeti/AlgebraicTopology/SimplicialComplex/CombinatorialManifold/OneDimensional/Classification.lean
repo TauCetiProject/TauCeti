@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.OneDimensional
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Graph
+import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Pure
+import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.ReplaceByEdge
 
 /-!
 # Finite connected combinatorial one-manifolds
@@ -22,10 +23,6 @@ span an edge, then the complex is the stellar subdivision, at the new edge `{a, 
 obtained by replacing the path from `a` through `v` to `b` by that edge
 (`PreAbstractSimplicialComplex.stellarSubdivision_replaceByEdge`). When this is no longer possible,
 the complex is the boundary of a triangle or a single edge.
-
-## Main definitions
-
-* `PreAbstractSimplicialComplex.replaceByEdge`: delete a vertex `v` and insert an edge `{a, b}`.
 
 ## Main results
 
@@ -42,137 +39,7 @@ namespace PreAbstractSimplicialComplex
 
 variable {ι : Type*} [DecidableEq ι] {K : PreAbstractSimplicialComplex ι} {v a b : ι}
 
-/-! ### Replacing a vertex by an edge -/
-
-/-- The complex obtained from `K` by deleting the vertex `v` and inserting the edge `{a, b}` with
-its endpoints. -/
-def replaceByEdge (K : PreAbstractSimplicialComplex ι) (v a b : ι) :
-    PreAbstractSimplicialComplex ι :=
-  deletion K {v} ⊔ simplex {a, b}
-
-/-- The faces of `replaceByEdge K v a b` are the faces of `K` that avoid `v`, and the nonempty
-subsets of `{a, b}`. -/
-theorem mem_replaceByEdge {σ : Finset ι} :
-    σ ∈ replaceByEdge K v a b ↔ σ ∈ K ∧ v ∉ σ ∨ σ.Nonempty ∧ σ ⊆ {a, b} := by
-  have hsup : σ ∈ replaceByEdge K v a b ↔ σ ∈ deletion K {v} ∨ σ ∈ simplex {a, b} :=
-    Set.mem_union ..
-  rw [hsup, mem_deletion, singleton_subset_iff, mem_simplex]
-
-/-- The replaced vertex does not belong to `replaceByEdge K v a b`. -/
-theorem singleton_notMem_replaceByEdge (ha : a ≠ v) (hb : b ≠ v) :
-    ({v} : Finset ι) ∉ replaceByEdge K v a b := by
-  simp [mem_replaceByEdge, ha.symm, hb.symm]
-
-/-- Replacing a vertex by an edge preserves finiteness. -/
-theorem finite_faces_replaceByEdge (hK : K.faces.Finite) :
-    (replaceByEdge K v a b).faces.Finite := by
-  refine (hK.union (finite_faces_simplex {a, b})).subset fun σ hσ => ?_
-  exact (mem_replaceByEdge.mp hσ).imp And.left mem_simplex.mpr
-
-/-- **Undoing a subdivision of an edge.** If the only faces of `K` through `v` are `{v}`, `{v, a}`
-and `{v, b}`, and `{a, b}` is not a face, then `K` is recovered from `replaceByEdge K v a b` by
-starring the edge `{a, b}` at `v`. -/
-theorem stellarSubdivision_replaceByEdge
-    (hv : ∀ σ : Finset ι, v ∈ σ → (σ ∈ K ↔ σ = {v} ∨ σ = {v, a} ∨ σ = {v, b}))
-    (hKab : ({a, b} : Finset ι) ∉ K) :
-    stellarSubdivision (replaceByEdge K v a b) {a, b} v = K := by
-  have haK : ({a} : Finset ι) ∈ K :=
-    singleton_mem_of_mem ((hv {v, a} (by simp)).mpr (by simp)) (by simp)
-  have hbK : ({b} : Finset ι) ∈ K :=
-    singleton_mem_of_mem ((hv {v, b} (by simp)).mpr (by simp)) (by simp)
-  -- The three vertices are different, because `{a, b}` is not a face.
-  have hab : a ≠ b := by
-    rintro rfl
-    exact hKab (by simpa using haK)
-  have hav : a ≠ v := by
-    rintro rfl
-    exact hKab ((hv _ (by simp)).mpr (by simp))
-  have hbv : b ≠ v := by
-    rintro rfl
-    exact hKab ((hv _ (by simp)).mpr (by simp [pair_comm]))
-  refine SetLike.ext fun σ => ?_
-  by_cases hvσ : v ∈ σ
-  · obtain ⟨ρ, hvρ, rfl⟩ : ∃ ρ, v ∉ ρ ∧ insert v ρ = σ :=
-      ⟨σ.erase v, notMem_erase v σ, insert_erase hvσ⟩
-    rw [insert_mem_stellarSubdivision_iff hvρ, hv _ hvσ, mem_replaceByEdge]
-    have hins {τ : Finset ι} (hτ : v ∉ τ) : insert v ρ = insert v τ ↔ ρ = τ :=
-      ⟨fun h => by rw [← erase_insert hvρ, h, erase_insert hτ], fun h => h ▸ rfl⟩
-    rw [← insert_empty_eq v, hins (notMem_empty v), hins (by simpa using hav.symm),
-      hins (by simpa using hbv.symm)]
-    constructor
-    · rintro ⟨hsub, ⟨hK, -⟩ | ⟨-, hρ⟩⟩
-      · exact absurd ((K.isRelLowerSet_faces hK).2 subset_union_right (insert_nonempty a {b})) hKab
-      · have := subset_union_left.trans hρ
-        grind
-    · rintro (rfl | rfl | rfl) <;> grind
-  · rw [mem_stellarSubdivision_iff_of_notMem hvσ, mem_replaceByEdge]
-    constructor
-    · rintro ⟨⟨hσ, -⟩ | ⟨hne, hσ⟩, hsub⟩
-      · exact hσ
-      · have : σ = {a} ∨ σ = {b} := by
-          obtain ⟨x, hx⟩ := hne
-          grind
-        rcases this with rfl | rfl <;> assumption
-    · exact fun hσ => ⟨.inl ⟨hσ, hvσ⟩, fun hsub =>
-        hKab ((K.isRelLowerSet_faces hσ).2 hsub (insert_nonempty a {b}))⟩
-
-/-- If the only neighbours of `v` in `K` are `a` and `b`, then replacing `v` by the edge `{a, b}`
-keeps vertices connected: move `v` to `a` in every walk. -/
-private theorem reachable_replaceByEdge
-    (hv : ∀ w, K.edgeGraph.Adj v w → w = a ∨ w = b) {x y : ι} (hx : x ≠ v) (hy : y ≠ v)
-    (h : K.edgeGraph.Reachable x y) : (replaceByEdge K v a b).edgeGraph.Reachable x y := by
-  have hE : (replaceByEdge K v a b).edgeGraph.Reachable a b := by
-    rcases eq_or_ne a b with rfl | hab
-    · exact .rfl
-    exact SimpleGraph.Adj.reachable ((edgeGraph_adj _ a b).mpr
-      ⟨hab, mem_replaceByEdge.mpr (.inr ⟨insert_nonempty a {b}, Subset.rfl⟩)⟩)
-  have hstep : ∀ u w, K.edgeGraph.Adj u w → (replaceByEdge K v a b).edgeGraph.Reachable
-      (if u = v then a else u) (if w = v then a else w) := by
-    intro u w huw
-    split_ifs with hu hw hw
-    · exact .rfl
-    · rcases hv w (hu ▸ huw) with rfl | rfl
-      exacts [.rfl, hE]
-    · rcases hv u (hw ▸ huw.symm) with rfl | rfl
-      exacts [.rfl, hE.symm]
-    · obtain ⟨hne, huw⟩ := (edgeGraph_adj K u w).mp huw
-      exact SimpleGraph.Adj.reachable ((edgeGraph_adj _ u w).mpr
-        ⟨hne, mem_replaceByEdge.mpr (.inl ⟨huw, by simp [Ne.symm hu, Ne.symm hw]⟩)⟩)
-  obtain ⟨p⟩ := h
-  have hp : ∀ {u w : ι}, K.edgeGraph.Walk u w → (replaceByEdge K v a b).edgeGraph.Reachable
-      (if u = v then a else u) (if w = v then a else w) := by
-    intro u w p
-    induction p with
-    | nil => exact .rfl
-    | cons huw _ ih => exact (hstep _ _ huw).trans ih
-  simpa [hx, hy] using hp p
-
-/-! ### Classification -/
-
-/-- In a complex with connected edge graph, a nonempty set of vertices that is closed under passing
-to neighbours contains every face. -/
-private theorem subset_of_forall_neighbor
-    (hconn : ∀ ⦃x y : ι⦄, ({x} : Finset ι) ∈ K → ({y} : Finset ι) ∈ K →
-      K.edgeGraph.Reachable x y) {s : Finset ι} (hne : s.Nonempty)
-    (hsK : ∀ x ∈ s, ({x} : Finset ι) ∈ K)
-    (hs : ∀ x ∈ s, ∀ w, w ≠ x → ({x, w} : Finset ι) ∈ K → w ∈ s) {σ : Finset ι} (hσ : σ ∈ K) :
-    σ ⊆ s := by
-  intro y hy
-  obtain ⟨x, hx⟩ := hne
-  obtain ⟨p⟩ := hconn (hsK x hx) (singleton_mem_of_mem hσ hy)
-  by_contra hys
-  obtain ⟨d, -, hd₁, hd₂⟩ := p.exists_boundary_dart (s : Set ι) hx hys
-  obtain ⟨hne, hd⟩ := (edgeGraph_adj K _ _).mp d.adj
-  exact hd₂ (hs _ hd₁ _ hne.symm hd)
-
 namespace IsCombinatorialManifold
-
-/-- A face of a combinatorial `1`-manifold has at most two vertices. -/
-private theorem card_le_two (hK : IsCombinatorialManifold K 1) {σ : Finset ι} (hσ : σ ∈ K) :
-    σ.card ≤ 2 := by
-  have := (le_dimension hσ).trans (isCombinatorialManifold_one_iff.mp hK).1
-  have : σ.card - 1 ≤ 1 := by exact_mod_cast this
-  omega
 
 /-- If the neighbours of a vertex `v` of a combinatorial `1`-manifold are `a` and `b`, then the
 faces through `v` are `{v}`, `{v, a}` and `{v, b}`. -/
@@ -185,7 +52,7 @@ private theorem mem_iff_of_mem (hK : IsCombinatorialManifold K 1)
   refine ⟨fun h => ?_, by rintro (rfl | rfl | rfl) <;> assumption⟩
   have : Nonempty ι := ⟨v⟩
   obtain ⟨w, hw⟩ := card_le_one_iff_subset_singleton.mp
-    (show (σ.erase v).card ≤ 1 by rw [card_erase_of_mem hσ]; have := hK.card_le_two h; omega)
+    (show (σ.erase v).card ≤ 1 by rw [card_erase_of_mem hσ]; have := hK.isPure.card_le h; omega)
   rcases subset_singleton_iff.mp hw with hw | hw
   · exact .inl (by rw [← insert_erase hσ, hw, insert_empty_eq])
   · have hσw : σ = {v, w} := by rw [← insert_erase hσ, hw]
@@ -236,7 +103,7 @@ private theorem isCombinatorialSphere_of_pair_mem (hK : IsCombinatorialManifold 
     rcases hsub' with h | h | h
     exacts [(K.isRelLowerSet_faces hKab).2 h hσne, (K.isRelLowerSet_faces hvb).2 h hσne,
       (K.isRelLowerSet_faces hva).2 h hσne]
-  · have := hK.card_le_two hσ
+  · have := hK.isPure.card_le hσ
     rw [h] at this
     omega
 

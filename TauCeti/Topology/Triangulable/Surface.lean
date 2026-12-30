@@ -26,8 +26,8 @@ The surface has a finite regular cell decomposition into points, arcs and discs
 is triangulated by the chains of its cells
 (`TauCeti.RegularCellDecomposition.realizationHomeomorph`).
 
-The triangulation is by a finite simplicial complex of dimension two in which every edge lies in
-exactly two triangles and the link of every vertex is a circle
+The triangulation is by a finite simplicial complex of dimension at most two in which every edge
+lies in exactly two triangles and the link of every vertex is a circle
 (`TauCeti.exists_finite_triangulation_of_finrank_eq_two_of_chartedSpace`). The last two properties
 hold for every triangulation of a surface without boundary, by
 `AbstractSimplicialComplex.isPseudomanifoldOfDim_two_of_chartedSpace` and
@@ -36,9 +36,9 @@ boundary are not triangulated here.
 
 ## Main results
 
-* `TauCeti.exists_finite_triangulation_of_finrank_eq_two_of_chartedSpace`: a compact surface is
-  homeomorphic to the realization of a finite simplicial complex of dimension at most two, in which
-  every edge lies in exactly two triangles and all vertex links are circles.
+* `TauCeti.exists_finite_triangulation_of_finrank_eq_two_of_chartedSpace`: a compact surface
+  without boundary is homeomorphic to the realization of a finite simplicial complex of dimension at
+  most two, in which every edge lies in exactly two triangles and all vertex links are circles.
 * `TauCeti.isTriangulable_of_finrank_eq_two_of_chartedSpace`: **compact surfaces without boundary
   are triangulable**.
 
