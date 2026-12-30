@@ -13,6 +13,7 @@ import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Integral.Average.Comparison
+import TauCeti.MeasureTheory.Integral.Average.Rpow.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.BoundedOverlap
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -202,41 +203,36 @@ private theorem setIntegral_add_rpow_le {v : X → ℝ} {B : Set X} {s N P t : �
     (h : (⨍ x in B, v x ^ s ∂μ) ^ s⁻¹ ≤ P * t) :
     ∫ x in B, (v x + N) ^ s ∂μ ≤ 2 ^ (max s 1 - 1) * μ.real B * (P ^ s + 1) * t ^ s := by
   have ht : 0 ≤ t := hN.trans hNt
-  have hB' : 0 < μ.real B := ENNReal.toReal_pos hB₀ hB
-  -- The integral of `v^s` is `μ(B)` times its mean, which is at most `(P t)^s`.
-  have hmean : ∫ x in B, v x ^ s ∂μ ≤ μ.real B * (P ^ s * t ^ s) := by
-    have h₀ : 0 ≤ ⨍ x in B, v x ^ s ∂μ :=
-      average_nonneg_of_ae (hv₀.mono fun x hx => Real.rpow_nonneg hx s)
-    rw [Real.rpow_inv_le_iff_of_pos h₀ (mul_nonneg hP ht) hs, Real.mul_rpow hP ht, setAverage_eq,
-      smul_eq_mul, inv_mul_le_iff₀ hB'] at h
-    exact h
-  calc ∫ x in B, (v x + N) ^ s ∂μ ≤ ∫ x in B, 2 ^ (max s 1 - 1) * (v x ^ s + N ^ s) ∂μ :=
-        integral_mono_ae (hint.add_const_rpow hs hN hB hv₀)
-          ((hint.add (integrableOn_const hB)).const_mul _)
-          (hv₀.mono fun x hx =>
-            Real.rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow hx hN hs.le)
-    _ = 2 ^ (max s 1 - 1) * (∫ x in B, v x ^ s ∂μ + μ.real B * N ^ s) := by
-        rw [integral_const_mul, integral_add hint (integrableOn_const hB), setIntegral_const,
-          smul_eq_mul]
-    _ ≤ 2 ^ (max s 1 - 1) * (μ.real B * (P ^ s * t ^ s) + μ.real B * t ^ s) := by
+  -- The mean of `v^s` is at most `(P t)^s`.
+  have hmean : ⨍ x in B, v x ^ s ∂μ ≤ P ^ s * t ^ s := by
+    rwa [Real.rpow_inv_le_iff_of_pos
+      (average_nonneg_of_ae (hv₀.mono fun x hx => Real.rpow_nonneg hx s)) (mul_nonneg hP ht) hs,
+      Real.mul_rpow hP ht] at h
+  have havg := setAverage_le_mul_add_of_ae_le (g₂ := fun _ => N ^ s) (k := 2 ^ (max s 1 - 1))
+    hint (integrableOn_const hB) (hv₀.mono fun x hx => Real.rpow_nonneg (add_nonneg hx hN) s)
+    (hv₀.mono fun x hx => Real.rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow hx hN hs.le)
+  rw [setAverage_const hB₀ hB] at havg
+  rw [← measure_smul_setAverage _ hB, smul_eq_mul]
+  calc μ.real B * ⨍ x in B, (v x + N) ^ s ∂μ
+      ≤ μ.real B * (2 ^ (max s 1 - 1) * (P ^ s * t ^ s + t ^ s)) := by
         gcongr
+        exact havg.trans (by gcongr)
     _ = 2 ^ (max s 1 - 1) * μ.real B * (P ^ s + 1) * t ^ s := by ring
 
 /-- Undoing the shift by `N` in a weak Harnack inequality: if `v, N ≥ 0` and
 `∫_K (v + N)^s ≤ C t^s`, then `(⨍_K v^s)^{1/s} ≤ (C / μ(K))^{1/s} t`. -/
 private theorem setAverage_rpow_rpow_inv_le_of_setIntegral_add_rpow_le {v : X → ℝ} {K : Set X}
     {s N C t : ℝ} (hs : 0 < s) (hN : 0 ≤ N) (hC : 0 ≤ C) (ht : 0 ≤ t)
-    (hv₀ : ∀ᵐ x ∂μ.restrict K, 0 ≤ v x) (hint' : IntegrableOn (fun x => v x ^ s) K μ)
-    (hint : IntegrableOn (fun x => (v x + N) ^ s) K μ)
-    (h : ∫ x in K, (v x + N) ^ s ∂μ ≤ C * t ^ s) :
+    (hv₀ : ∀ᵐ x ∂μ.restrict K, 0 ≤ v x) (h : ∫ x in K, (v x + N) ^ s ∂μ ≤ C * t ^ s) :
     (⨍ x in K, v x ^ s ∂μ) ^ s⁻¹ ≤ ((μ.real K)⁻¹ * C) ^ s⁻¹ * t := by
   have hmean₀ : 0 ≤ ⨍ x in K, v x ^ s ∂μ :=
     average_nonneg_of_ae (hv₀.mono fun x hx => Real.rpow_nonneg hx s)
   have hc : 0 ≤ (μ.real K)⁻¹ * C := by positivity
   rw [Real.rpow_inv_le_iff_of_pos hmean₀ (by positivity) hs, Real.mul_rpow (by positivity) ht,
-    Real.rpow_inv_rpow hc hs.ne', setAverage_eq, smul_eq_mul, mul_assoc]
-  refine mul_le_mul_of_nonneg_left (le_trans (integral_mono_ae hint' hint ?_) h) (by positivity)
-  exact hv₀.mono fun x hx => Real.rpow_le_rpow hx (le_add_of_nonneg_right hN) hs.le
+    Real.rpow_inv_rpow hc hs.ne', mul_assoc]
+  refine (average_rpow_le_average_add_const_rpow hs.le hN hv₀).trans ?_
+  rw [setAverage_eq, smul_eq_mul]
+  exact mul_le_mul_of_nonneg_left h (by positivity)
 
 section Preconnected
 
@@ -476,13 +472,11 @@ theorem _root_.IsPreconnected.exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_l
     refine ae_restrict_of_ae_restrict_of_subset hKt ?_
     rw [ae_restrict_biUnion_finset_iff]
     exact fun w hw => hv₀ w (hKU (htK w hw)) i
-  have hintK : IntegrableOn (fun x => v i x ^ s) K μ := (integrableOn_finset_iUnion.2 fun w hw =>
-    hint w (hKU (htK w hw)) i).mono_set hKt
-  refine ⟨hintK, ?_⟩
+  refine ⟨(integrable_and_average_rpow_le hs.le (hN i) hvK (hKc i).1).1, ?_⟩
   filter_upwards [(hKc i).2, hvK] with x hx hx₀
   have hx' := add_nonneg hx₀ (hN i)
-  exact (setAverage_rpow_rpow_inv_le_of_setIntegral_add_rpow_le hs (hN i) hc.le hx' hvK hintK
-    (hKc i).1 hx).trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) hx')
+  exact (setAverage_rpow_rpow_inv_le_of_setIntegral_add_rpow_le hs (hN i) hc.le hx' hvK hx).trans
+    (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) hx')
 
 end Preconnected
 
