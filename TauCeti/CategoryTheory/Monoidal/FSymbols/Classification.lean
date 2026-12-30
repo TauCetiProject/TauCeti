@@ -217,7 +217,8 @@ theorem smulReindexEquivalence_η :
   let := E.inverseMonoidal
   let := changeMonoidal hP
   refine (Functor.OplaxMonoidal.comp_η E.inverse (changeFunctor _ _)).trans ?_
-  have h := E.η_inverse_eq
+  have h := E.symm.functor_map_ε_inverse_comp_counit_app.symm
+  dsimp only [Equivalence.symm_functor, Equivalence.symm_inverse, Equivalence.symm_counit] at h
   rw [show Functor.LaxMonoidal.ε E.functor = _ from
     Reconstruction.extractedMonoidal_ε _ (g • P.standardFusionBasis.comap σ.symm)
       (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)] at h

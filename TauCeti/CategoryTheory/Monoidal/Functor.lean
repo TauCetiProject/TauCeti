@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Functor.TwoSquare
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 
 import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
+import Mathlib.CategoryTheory.Monoidal.Mon
 import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
@@ -95,10 +96,9 @@ unit is a monoidal natural transformation
 equivalence once its unit is monoidal, and its counit is then monoidal too; this is how an
 equivalence built from given monoidal functors and a monoidal unit is shown to be monoidal.
 
-For a monoidal equivalence `e`, the oplax comparisons of `e.inverse` have closed forms in terms of
-the lax comparisons of `e.functor` (`CategoryTheory.Equivalence.η_inverse_eq` and
-`CategoryTheory.Equivalence.δ_inverse_eq`). Mathlib states these only after applying
-`e.functor.map`.
+For a monoidal equivalence `e`, the oplax tensor comparison of `e.inverse` has a closed form in
+terms of the lax tensor comparison of `e.functor` (`CategoryTheory.Equivalence.δ_inverse_eq`).
+Mathlib states this only after applying `e.functor.map`.
 
 Precomposition by a monoidal equivalence also identifies the categories of lax monoidal
 functors and therefore their tensor-automorphism groups. The construction
@@ -238,14 +238,10 @@ open MonoidalCategory
 theorem ε_eq_of_μ_eq {F : C ⥤ D} {L₁ L₂ : F.LaxMonoidal}
     (hμ : @μ _ _ _ _ _ _ F L₁ (𝟙_ C) (𝟙_ C) = @μ _ _ _ _ _ _ F L₂ (𝟙_ C) (𝟙_ C)) :
     @ε _ _ _ _ _ _ F L₁ = @ε _ _ _ _ _ _ F L₂ := by
-  have h₁ := @left_unitality _ _ _ _ _ _ F L₁ (𝟙_ C)
-  have h₂ := @right_unitality _ _ _ _ _ _ F L₂ (𝟙_ C)
-  rw [← hμ] at h₂
-  -- Both `λ_ (𝟙_ D) ≫ ε₂` and `λ_ (𝟙_ D) ≫ ε₁` equal `(ε₁ ⊗ₘ ε₂) ≫ μ₁ (𝟙_ C) (𝟙_ C)` followed
-  -- by the image of the unitor `λ_ (𝟙_ C) = ρ_ (𝟙_ C)`.
-  rw [← cancel_epi (λ_ (𝟙_ D)).hom]
-  conv_lhs => rw [unitors_equal, ← rightUnitor_naturality, h₂]
-  rw [← leftUnitor_naturality, h₁, whisker_exchange_assoc, unitors_equal]
+  have h : @Functor.monObjObj _ _ _ _ _ _ F L₁ (𝟙_ C) _ =
+      @Functor.monObjObj _ _ _ _ _ _ F L₂ (𝟙_ C) _ :=
+    MonObj.ext _ _ (by simp [hμ])
+  simpa using congrArg (fun M : MonObj (F.obj (𝟙_ C)) ↦ M.one) h
 
 /-- Two lax monoidal structures on `F` coincide when they have the same tensor comparisons at all
 pairs of objects in the image of an essentially surjective functor `G`. The unit comparisons then
@@ -453,11 +449,8 @@ variable {F : C ⥤ D} [F.LaxMonoidal]
 `X ⊗ Y ⟶ Z` correspond to morphisms `F.obj X ⊗ F.obj Y ⟶ F.obj Z`, by `e ↦ μ F X Y ≫ F.map e`. -/
 noncomputable def FullyFaithful.tensorHomEquiv (hF : F.FullyFaithful) {X Y Z : C}
     [IsIso (LaxMonoidal.μ F X Y)] :
-    (X ⊗ Y ⟶ Z) ≃ (F.obj X ⊗ F.obj Y ⟶ F.obj Z) where
-  toFun e := LaxMonoidal.μ F X Y ≫ F.map e
-  invFun e := hF.preimage (CategoryTheory.inv (LaxMonoidal.μ F X Y) ≫ e)
-  left_inv e := by simp
-  right_inv e := by simp
+    (X ⊗ Y ⟶ Z) ≃ (F.obj X ⊗ F.obj Y ⟶ F.obj Z) :=
+  hF.homEquiv.trans (asIso (LaxMonoidal.μ F X Y)).homFromEquiv.symm
 
 /-- `Functor.FullyFaithful.tensorHomEquiv` takes `e` to `μ F X Y ≫ F.map e`. -/
 @[simp]
@@ -691,13 +684,6 @@ open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
 
 variable (e : C ≌ D) [e.functor.Monoidal] [e.inverse.Monoidal] [e.IsMonoidal]
 
-/-- The inverse of the unit comparison of the inverse of a monoidal equivalence, in terms of the
-unit comparison of its functor. -/
-@[reassoc]
-theorem Equivalence.η_inverse_eq :
-    η e.inverse = e.inverse.map (ε e.functor) ≫ e.unitInv.app (𝟙_ C) := by
-  simp [← cancel_epi (ε e.inverse)]
-
 /-- The inverse of the tensorator of the inverse of a monoidal equivalence, in terms of the
 tensorator of its functor. -/
 @[reassoc]
@@ -706,9 +692,8 @@ theorem Equivalence.δ_inverse_eq (X Y : D) :
       e.inverse.map ((e.counitInv.app X ⊗ₘ e.counitInv.app Y) ≫ μ e.functor _ _) ≫
         e.unitInv.app (e.inverse.obj X ⊗ e.inverse.obj Y) := by
   have h : e.counitInv.app (X ⊗ Y) ≫ e.functor.map (δ e.inverse X Y) =
-      (e.counitInv.app X ⊗ₘ e.counitInv.app Y) ≫ μ e.functor _ _ := by
-    rw [← cancel_epi (e.counit.app (X ⊗ Y)), ← cancel_epi (e.functor.map (μ e.inverse X Y))]
-    simp [e.functor_map_μ_inverse_comp_counit_app_tensor_assoc]
+      (e.counitInv.app X ⊗ₘ e.counitInv.app Y) ≫ μ e.functor _ _ :=
+    e.symm.unit_app_tensor_comp_inverse_map_δ_functor X Y
   rw [← h]
   simp
 
@@ -763,26 +748,22 @@ def Equivalence.laxMonoidalRoundTripIso (e : C ≌ D)
     [e.functor.LaxMonoidal] [e.inverse.LaxMonoidal] [NatTrans.IsMonoidal e.counit]
     (F : LaxMonoidalFunctor D E) :
     F ≅ LaxMonoidalFunctor.of (e.inverse ⋙ (e.functor ⋙ F.toFunctor)) :=
-  let i : F.toFunctor ≅ e.inverse ⋙ (e.functor ⋙ F.toFunctor) :=
-    F.toFunctor.leftUnitor.symm ≪≫ isoWhiskerRight e.counitIso.symm F.toFunctor ≪≫
-      Functor.associator e.inverse e.functor F.toFunctor
-  have : NatTrans.IsMonoidal e.counitIso.hom := inferInstanceAs (NatTrans.IsMonoidal e.counit)
-  have : NatTrans.IsMonoidal (isoWhiskerRight e.counitIso.symm F.toFunctor).hom :=
-    inferInstanceAs (NatTrans.IsMonoidal (Functor.whiskerRight e.counitIso.inv F.toFunctor))
-  @LaxMonoidalFunctor.isoMk _ _ _ _ _ _ _ _ i
-    (inferInstanceAs (NatTrans.IsMonoidal
-      (F.toFunctor.leftUnitor.inv ≫ (isoWhiskerRight e.counitIso.symm F.toFunctor).hom ≫
-        (Functor.associator e.inverse e.functor F.toFunctor).hom)))
+  have : NatTrans.IsMonoidal (isoWhiskerRight e.counitIso F.toFunctor).hom :=
+    inferInstanceAs (NatTrans.IsMonoidal (Functor.whiskerRight e.counit F.toFunctor))
+  have : NatTrans.IsMonoidal (e.invFunIdAssoc F.toFunctor).hom :=
+    inferInstanceAs (NatTrans.IsMonoidal
+      ((Functor.associator e.inverse e.functor F.toFunctor).inv ≫
+        (isoWhiskerRight e.counitIso F.toFunctor).hom ≫ F.toFunctor.leftUnitor.hom))
+  @LaxMonoidalFunctor.isoMk _ _ _ _ _ _ _ _ (e.invFunIdAssoc F.toFunctor).symm
+    (inferInstanceAs (NatTrans.IsMonoidal (e.invFunIdAssoc F.toFunctor).inv))
 
 /-- The round-trip comparison is induced by the inverse counit of the equivalence. -/
 @[simp]
 theorem Equivalence.laxMonoidalRoundTripIso_hom_app (e : C ≌ D)
     [e.functor.LaxMonoidal] [e.inverse.LaxMonoidal] [NatTrans.IsMonoidal e.counit]
     (F : LaxMonoidalFunctor D E) (X : D) :
-    (e.laxMonoidalRoundTripIso F).hom.hom.app X = F.map (e.counitIso.inv.app X) := by
-  dsimp only [laxMonoidalRoundTripIso, LaxMonoidalFunctor.isoMk, LaxMonoidalFunctor.homMk,
-    LaxMonoidalFunctor.of]
-  simp
+    (e.laxMonoidalRoundTripIso F).hom.hom.app X = F.map (e.counitIso.inv.app X) :=
+  e.invFunIdAssoc_inv_app F.toFunctor X
 
 /-- The round-trip comparison is natural in the lax monoidal functor. -/
 theorem Equivalence.laxMonoidalRoundTripIso_naturality (e : C ≌ D)
