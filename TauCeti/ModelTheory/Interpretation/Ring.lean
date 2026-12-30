@@ -69,7 +69,7 @@ noncomputable def quotientRingEquiv :
   I.equiv.ringEquiv
 
 /-- The ring isomorphism `I.quotientRingEquiv` agrees with `I.equiv` on every quotient element. -/
-@[simp]
+@[simp low]
 theorem quotientRingEquiv_apply (q : Quotient I.setoid) :
     letI := I.quotientRing
     I.quotientRingEquiv q = I.equiv q := by

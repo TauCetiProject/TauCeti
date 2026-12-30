@@ -231,12 +231,6 @@ theorem quotientEquiv_apply (q : Quotient I.setoid) :
     I.quotientEquiv q = I.equiv q :=
   congrArg (fun e : Quotient I.setoid ≃ B => e q) I.toEquiv_quotientEquiv
 
-/-- The isomorphism `I.quotientEquiv` sends the class of `x` to `I.toFun x`. -/
-@[simp]
-theorem quotientEquiv_mk (x : I.domain) :
-    I.quotientEquiv (Quotient.mk I.setoid x) = I.toFun x :=
-  (I.quotientEquiv_apply (Quotient.mk I.setoid x)).trans (I.equiv_mk x)
-
 section QuotientEquivQuotient
 
 variable {L_C : Language.{u₃, v₃}} {D : Type*} [L_C.Structure D]
@@ -275,10 +269,12 @@ theorem quotientEquivQuotient_mk_eq_mk_iff
   constructor
   · intro h
     have h' := congrArg I₂.quotientEquiv h
-    simpa only [quotientEquiv_quotientEquivQuotient, quotientEquiv_mk] using h'
+    rw [quotientEquiv_quotientEquivQuotient] at h'
+    simpa only [quotientEquiv_apply, equiv_mk] using h'
   · intro h
     apply I₂.quotientEquiv.injective
-    simpa only [quotientEquiv_quotientEquivQuotient, quotientEquiv_mk] using h
+    rw [quotientEquiv_quotientEquivQuotient]
+    simpa only [quotientEquiv_apply, equiv_mk] using h
 
 end QuotientEquivQuotient
 

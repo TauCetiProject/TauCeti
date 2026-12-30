@@ -298,11 +298,8 @@ theorem exists_sentence (φ : L_B.Sentence) :
     ∃ ψ : L_A[[I.paramSet]].Sentence, ψ.Realize A ↔ φ.Realize B := by
   obtain ⟨ψ, hiff, -⟩ := I.exists_formula φ
   refine ⟨ψ.relabel (fun p => p.1.elim), ?_⟩
-  have harg : (default : Empty → A) ∘ (fun p : Empty × Fin m => p.1.elim) =
-      I.repTuple (fun e : Empty => e.elim) := by
-    ext ⟨e, _⟩; exact e.elim
-  rw [Sentence.Realize, Sentence.Realize, Formula.realize_relabel, harg, hiff,
-    Subsingleton.elim (I.toFun ∘ fun e : Empty => e.elim) default]
+  simpa only [Sentence.Realize, Formula.realize_relabel, Unique.eq_default] using
+    hiff (default : Empty → I.domain)
 
 /-- A parameter-free interpretation translates every `L_B`-sentence to a parameter-free
 `L_A`-sentence with the same truth value in `A` as in `B`. -/
@@ -310,11 +307,8 @@ theorem exists_sentence_of_params_nil (hI : I.params = []) (φ : L_B.Sentence) :
     ∃ ψ : L_A.Sentence, ψ.Realize A ↔ φ.Realize B := by
   obtain ⟨ψ, hiff⟩ := I.exists_formula_of_params_nil hI φ
   refine ⟨ψ.relabel (fun p => p.1.elim), ?_⟩
-  have harg : (default : Empty → A) ∘ (fun p : Empty × Fin m => p.1.elim) =
-      I.repTuple (fun e : Empty => e.elim) := by
-    ext ⟨e, _⟩; exact e.elim
-  rw [Sentence.Realize, Sentence.Realize, Formula.realize_relabel, harg, hiff,
-    Subsingleton.elim (I.toFun ∘ fun e : Empty => e.elim) default]
+  simpa only [Sentence.Realize, Formula.realize_relabel, Unique.eq_default] using
+    hiff (default : Empty → I.domain)
 
 /-! ### Pullback of definable sets -/
 

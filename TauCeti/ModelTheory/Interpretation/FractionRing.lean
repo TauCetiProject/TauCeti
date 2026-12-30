@@ -38,9 +38,9 @@ parameter-free ring-formula and sentence transfer from `K` to `R`.
 
 * `TauCeti.ModelTheory.Interpretation.setoid_r_fractionRing_iff`: cross-multiplication
   characterization of equivalence on representatives.
-* `TauCeti.ModelTheory.Interpretation.quotientRingEquiv_fractionRing_mk`,
-  `quotientRingEquiv_fractionRing_mk_eq_div`, `quotientRingEquiv_fractionRing_mk_one`: action of
-  the transported ring isomorphism on representative pairs.
+* `TauCeti.ModelTheory.Interpretation.quotientRingEquiv_fractionRing_mk` and
+  `quotientRingEquiv_fractionRing_mk_eq_div`: action of the transported ring isomorphism on
+  representative pairs.
 * `TauCeti.ModelTheory.Interpretation.fractionRing_mk_add`, `fractionRing_mk_mul`,
   `fractionRing_mk_neg`, `fractionRing_zero_eq_mk`, `fractionRing_one_eq_mk`,
   `fractionRing_intCast_eq_mk`: explicit quotient arithmetic on representatives.
@@ -199,6 +199,7 @@ theorem params_fractionRing : (fractionRing R K).params = [] := (rfl)
 theorem mem_domain_fractionRing {w : Fin 2 → R} :
     w ∈ (fractionRing R K).domain ↔ w 1 ≠ 0 := Iff.rfl
 
+@[simp low]
 theorem toFun_fractionRing (x : (fractionRing R K).domain) :
     (fractionRing R K).toFun x =
       IsLocalization.mk' K (x.val 0)
@@ -256,17 +257,6 @@ theorem quotientRingEquiv_fractionRing_mk_eq_div {F : Type w₂} [Field F] [Alge
       algebraMap R F a / algebraMap R F b := by
   let : CommRing (Quotient (fractionRing R F).setoid) := (fractionRing R F).quotientCommRing
   rw [quotientRingEquiv_fractionRing_mk R F a b hb, IsFractionRing.mk'_eq_div]
-
-/-- The ring isomorphism `(fractionRing R K).quotientRingEquiv` sends `⟦(r, 1)⟧` to
-`algebraMap R K r`. -/
-theorem quotientRingEquiv_fractionRing_mk_one (r : R) :
-    letI := (fractionRing R K).quotientCommRing
-    (fractionRing R K).quotientRingEquiv
-      (Quotient.mk _ ⟨![r, 1], (mem_domain_fractionRing R K).2 one_ne_zero⟩) =
-      algebraMap R K r := by
-  let : CommRing (Quotient (fractionRing R K).setoid) := (fractionRing R K).quotientCommRing
-  rw [quotientRingEquiv_fractionRing_mk R K r 1 one_ne_zero]
-  exact IsLocalization.mk'_one K r
 
 /-- Addition in the fraction-interpretation quotient:
 `⟦(a, b)⟧ + ⟦(c, d)⟧ = ⟦(a * d + b * c, b * d)⟧`. -/
@@ -328,7 +318,7 @@ theorem fractionRing_one_eq_mk :
         ⟨![1, 1], (mem_domain_fractionRing R K).2 one_ne_zero⟩ := by
   let : CommRing (Quotient (fractionRing R K).setoid) := (fractionRing R K).quotientCommRing
   apply (fractionRing R K).quotientRingEquiv.injective
-  rw [map_one, quotientRingEquiv_fractionRing_mk_one, map_one]
+  rw [map_one, quotientRingEquiv_apply, equiv_mk, toFun_fractionRing_one, map_one]
 
 /-- Integer constants in the fraction-interpretation quotient are represented by `(n, 1)`. -/
 theorem fractionRing_intCast_eq_mk (n : ℤ) :
@@ -338,7 +328,7 @@ theorem fractionRing_intCast_eq_mk (n : ℤ) :
         ⟨![(n : R), 1], (mem_domain_fractionRing R K).2 one_ne_zero⟩ := by
   let : CommRing (Quotient (fractionRing R K).setoid) := (fractionRing R K).quotientCommRing
   apply (fractionRing R K).quotientRingEquiv.injective
-  rw [map_intCast, quotientRingEquiv_fractionRing_mk_one, map_intCast]
+  rw [map_intCast, quotientRingEquiv_apply, equiv_mk, toFun_fractionRing_one, map_intCast]
 
 /-! ### Translation of ring formulas and sentences -/
 
