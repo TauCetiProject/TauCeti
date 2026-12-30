@@ -662,4 +662,18 @@ theorem tendsto_inv_ofReal_mul_cobounded_sector {c : ℝ} (hc : 0 < c) (θ : ℝ
   filter_upwards [mem_inf_of_right (mem_principal_self _)] with z hz
   simpa only [Set.mem_ofPred_eq, abs_arg_inv, arg_ofReal_mul hc z] using hz
 
+/-- Rotation by `φ` adds `φ` to the principal argument and sends the sector of half-angle
+`θ` into the sector of half-angle `π - δ` if the angular margin permits it. -/
+theorem eventually_arg_mul_exp_mul_I_cobounded_sector {θ φ δ : ℝ}
+    (hφ : θ + |φ| ≤ π - δ) (hδ : 0 < δ) :
+    ∀ᶠ z in cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ θ},
+      arg (z * exp (φ * I)) = arg z + φ ∧ |arg (z * exp (φ * I))| ≤ π - δ := by
+  filter_upwards [mem_inf_of_left (eventually_ne_cobounded (0 : ℂ)),
+    mem_inf_of_right (mem_principal_self _)] with z hz0 (hz : |arg z| ≤ θ)
+  have h : |arg z + φ| ≤ π - δ := (abs_add_le _ _).trans (by linarith)
+  have harg : arg (z * exp (φ * I)) = arg z + φ :=
+    (arg_mul_exp_mul_I_eq_add_iff hz0).2
+      ⟨by linarith [(abs_le.1 h).1], by linarith [(abs_le.1 h).2]⟩
+  exact ⟨harg, harg ▸ h⟩
+
 end Complex

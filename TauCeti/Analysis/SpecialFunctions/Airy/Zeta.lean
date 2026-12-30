@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
+import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
 /-!
 # The Airy coordinate `ζ = (2/3) z^{3/2}`
@@ -206,6 +207,22 @@ theorem two_thirds_mul_three_mul_div_two_cpow_two_thirds_cpow_three_halves {ζ :
       by linarith [Complex.arg_le_pi (3 * ζ / 2), Real.pi_pos]⟩
   norm_num at hinv
   rw [hinv]
+  ring
+
+open Complex in
+/-- The rotations by `φ = ±2π/3` change the sign of `ζ`. -/
+theorem two_thirds_mul_cpow_rotate {φ : ℝ} (hφ : |φ| = 2 * π / 3) {z : ℂ}
+    (hz : arg (z * exp (φ * I)) = arg z + φ) :
+    (2 / 3 : ℂ) * (z * exp (φ * I)) ^ (3 / 2 : ℂ) = -((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) := by
+  have hexp : exp (φ * I * (3 / 2)) = -1 := by
+    rcases eq_or_eq_neg_of_abs_eq hφ with rfl | rfl
+    · rw [← exp_pi_mul_I]
+      push_cast
+      ring_nf
+    · rw [← exp_neg_pi_mul_I]
+      push_cast
+      ring_nf
+  rw [mul_exp_mul_I_cpow_of_arg_eq hz, hexp]
   ring
 
 end TauCeti
