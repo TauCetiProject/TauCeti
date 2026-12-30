@@ -44,10 +44,12 @@ transposes. -/
 theorem shortExact_dual {S : ShortComplex (FGComoduleCat.{u, v, w} R H)} (hS : S.ShortExact)
     [Module.Projective R S.X₁] [Module.Projective R S.X₂] [Module.Projective R S.X₃] :
     ∃ w : dualMap S.g ≫ dualMap S.f = 0, (ShortComplex.mk _ _ w).ShortExact := by
-  obtain ⟨hg, hgf, hf⟩ := LinearMap.shortExact_dualMap_iff
-    (f := S.f.hom.toLinearMap) (g := S.g.hom.toLinearMap).mpr ((shortExact_iff S).mp hS)
-  rw [← dualMap_toLinearMap, ← dualMap_toLinearMap] at hgf
-  rw [← dualMap_toLinearMap] at hg hf
-  exact ⟨by rw [← dualMap_comp, S.zero, dualMap_zero], (shortExact_iff _).mpr ⟨hg, hgf, hf⟩⟩
+  have h : Function.Injective (dualMap S.g).hom.toLinearMap ∧
+      Function.Exact (dualMap S.g).hom.toLinearMap (dualMap S.f).hom.toLinearMap ∧
+      Function.Surjective (dualMap S.f).hom.toLinearMap := by
+    rw [dualMap_toLinearMap, dualMap_toLinearMap]
+    exact LinearMap.shortExact_dualMap_iff
+      (f := S.f.hom.toLinearMap) (g := S.g.hom.toLinearMap).mpr ((shortExact_iff S).mp hS)
+  exact ⟨hom_ext_toLinearMap h.2.1.linearMap_comp_eq_zero, (shortExact_iff _).mpr h⟩
 
 end TauCeti.FGComoduleCat
