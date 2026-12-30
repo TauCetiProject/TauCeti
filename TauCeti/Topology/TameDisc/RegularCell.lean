@@ -35,10 +35,13 @@ decomposition (`TauCeti.IsDiscSubdivision.exists_regularCellDecomposition`).
 * `TauCeti.IsDiscSubdivision.exists_regularCellDecomposition_subtype`: a subdivision of a subset
   into discs, whose frontiers are relatively open in a common set `G` apart from finitely many
   points, is refined to a finite regular cell decomposition with the same discs as two-dimensional
-  cells, in which given closed parts of the grid are unions of cells.
+  cells, in which a given closed part of the grid that is relatively open in `G` apart from finitely
+  many points is a union of cells.
 * `TauCeti.IsLocallyPlanar.exists_regularCellDecomposition_of_isCompact`: a compact subset of a
-  surface that is bounded by finitely many Jordan curves has a finite regular cell decomposition
-  in which its frontier is a union of closed cells.
+  surface that is the closure of its interior, and whose frontier is the union of finitely many
+  Jordan curves that can be crossed finitely often (`TauCeti.HasFiniteCrossings`) and have finite
+  pairwise intersections, has a finite regular cell decomposition in which its frontier is a union
+  of closed cells.
 * `TauCeti.IsDiscSubdivision.exists_regularCellDecomposition`: a subdivision of the whole space into
   discs, whose frontiers are relatively open in a common set `G` apart from finitely many points, is
   refined to a finite regular cell decomposition with the same discs as two-dimensional cells.
@@ -161,6 +164,30 @@ private theorem IsDiscSubdivision.cellDim_lt (h : IsDiscSubdivision 𝓕 D) (hV 
   · exact absurd (hij.trans (frontier_subset_discGrid A'.property))
       (h.not_subset_discGrid A.property)
 
+/-- The dimension is strictly monotone for every order on the cells in which each cell lies in the
+boundary of every larger one. -/
+private theorem IsDiscSubdivision.strictMono_cellDim (h : IsDiscSubdivision 𝓕 D) (hV : V.Finite)
+    (hVg : V ⊆ discGrid 𝓕) (hE : ∀ τ ∈ E, ∃ a b, IsArcBetween a b τ ∧ τ ∩ V = {a, b})
+    [PartialOrder (V ⊕ (E ⊕ 𝓕))]
+    (hlt : ∀ i j : V ⊕ (E ⊕ 𝓕), i < j → cell i ⊆ cellBoundary j) :
+    StrictMono (cellDim : V ⊕ (E ⊕ 𝓕) → ℕ) := fun i j hij ↦
+  h.cellDim_lt hV hVg hE ((h.isClosedCell_cell hE i).sdiff_nonempty.mono sdiff_subset) (hlt i j hij)
+
+omit [TopologicalSpace X] [T2Space X] in
+/-- Cells have dimension at most two. -/
+private theorem cellDim_le_two : ∀ i : V ⊕ (E ⊕ 𝓕), cellDim i ≤ 2 := by
+  rintro (_ | _ | _) <;> simp
+
+omit [TopologicalSpace X] [T2Space X] in
+/-- The cells of dimension two are the discs. -/
+private theorem image_cell_cellDim_eq_two :
+    (cell : V ⊕ (E ⊕ 𝓕) → Set X) '' {i | cellDim i = 2} = 𝓕 := by
+  refine Subset.antisymm ?_ fun A hA ↦ ⟨.inr (.inr ⟨A, hA⟩), rfl, rfl⟩
+  rintro _ ⟨v | τ | A, hi, rfl⟩
+  · simp at hi
+  · simp at hi
+  · exact A.property
+
 /-- Different cells are disjoint apart from their boundaries. -/
 private theorem IsDiscSubdivision.pairwise_disjoint_cells (h : IsDiscSubdivision 𝓕 D)
     (hVg : V ⊆ discGrid 𝓕) (hE : ∀ τ ∈ E, τ ⊆ discGrid 𝓕)
@@ -195,20 +222,6 @@ private theorem IsDiscSubdivision.pairwise_disjoint_cells (h : IsDiscSubdivision
     exact disjoint_left.1 (h.pairwise_disjoint_interior A.property A'.property hAA')
       ((mem_interior_iff_notMem_frontier hx.1).2 hx.2)
       ((mem_interior_iff_notMem_frontier hx'.1).2 hx'.2)
-
-/-- An edge that has a point outside `V` in common with a closed set `Γ` lies in `Γ`, if all limits
-of points of `G \ Γ` in `Γ` belong to `V`. -/
-private theorem subset_of_mem_of_notMem {τ G Γ : Set X} {a b x : X} (hτ : IsArcBetween a b τ)
-    (hτV : τ ∩ V = {a, b}) (hτG : τ ⊆ G) (hΓc : IsClosed Γ) (hΓV : closure (G \ Γ) ∩ Γ ⊆ V)
-    (hxτ : x ∈ τ) (hxΓ : x ∈ Γ) (hxV : x ∉ V) : τ ⊆ Γ := by
-  suffices hsub : τ \ {a, b} ⊆ Γ from hτ.closure_sdiff ▸ closure_minimal hsub hΓc
-  intro y hy
-  by_contra hyΓ
-  obtain ⟨z, hz, hzΓ, hzG⟩ := isPreconnected_closed_iff.1 hτ.isConnected_sdiff.isPreconnected Γ
-    (closure (G \ Γ)) hΓc isClosed_closure
-    (fun z hz ↦ or_iff_not_imp_left.2 fun h ↦ subset_closure ⟨hτG hz.1, h⟩)
-    ⟨x, ⟨hxτ, fun h ↦ hxV (hτV.symm.subset h).2⟩, hxΓ⟩ ⟨y, hy, subset_closure ⟨hτG hy.1, hyΓ⟩⟩
-  exact hz.2 (hτV.subset ⟨hz.1, hΓV ⟨hzG, hzΓ⟩⟩)
 
 /-- The vertices, edges and discs of a subdivision of `D` satisfy the conditions for the cells of a
 regular cell decomposition of `D`, and a given closed subset `Γ` of the grid is a union of vertices
@@ -246,8 +259,8 @@ private theorem IsDiscSubdivision.exists_cells {G Γ : Set X} (h : IsDiscSubdivi
     obtain ⟨A, hA, hxA⟩ := mem_discGrid_iff.1 (hΓ hx)
     obtain ⟨τ, hτ, hxτ, hτA⟩ := hEA A hA x hxA
     obtain ⟨a, b, hab, hτV⟩ := (hE τ hτ).2
-    exact ⟨.inr (.inl ⟨τ, hτ⟩), hxτ, subset_of_mem_of_notMem hab hτV
-      (hτA.trans (hG A hA).subset) hΓc hWV hxτ hx hxV⟩
+    exact ⟨.inr (.inl ⟨τ, hτ⟩), hxτ, hab.subset_of_mem_of_notMem hτV.subset
+      (hτV.symm.subset.trans inter_subset_right) (hτA.trans (hG A hA).subset) hΓc hWV hxτ hx hxV⟩
 
 end Cells
 
@@ -270,21 +283,14 @@ theorem IsDiscSubdivision.exists_regularCellDecomposition_subtype {𝓕 : Set (S
   have : Finite V := hV.to_subtype
   have : Finite E := hEfin.to_subtype
   have : Finite 𝓕 := h.finite.to_subtype
-  have hK := h.isClosedCell_cell hE
-  obtain ⟨hι, C, -, hlt, hC⟩ := exists_regularCellDecomposition_of_iUnion_eq hK hdisj hB hcov
-  have hCim (i : V ⊕ (E ⊕ 𝓕)) : Subtype.val '' C.closedCell i = cell i := by
+  obtain ⟨hι, C, -, hlt, hC⟩ :=
+    exists_regularCellDecomposition_of_iUnion_eq (h.isClosedCell_cell hE) hdisj hB hcov
+  have hCim : (fun i ↦ Subtype.val '' C.closedCell i) = cell := funext fun i ↦ by
     rw [hC, Subtype.image_preimage_coe, inter_eq_right]
     exact hcov ▸ subset_iUnion _ i
-  refine ⟨_, inferInstance, cellDim, hι, C, fun i j hij ↦
-    h.cellDim_lt hV hVg hE ((hK i).sdiff_nonempty.mono sdiff_subset) (hlt i j hij), ?_, ?_,
-    {i | cell i ⊆ Γ}, Subset.antisymm (fun x hx ↦ ?_) (iUnion₂_subset fun i hi ↦ ?_)⟩
-  · rintro (_ | _ | _) <;> simp
-  · simp only [hCim]
-    refine Subset.antisymm ?_ fun A hA ↦ ⟨.inr (.inr ⟨A, hA⟩), rfl, rfl⟩
-    rintro _ ⟨v | τ | A, hi, rfl⟩
-    · simp at hi
-    · simp at hi
-    · exact A.property
+  refine ⟨_, inferInstance, cellDim, hι, C, h.strictMono_cellDim hV hVg hE hlt, cellDim_le_two,
+    hCim ▸ image_cell_cellDim_eq_two, {i | cell i ⊆ Γ},
+    Subset.antisymm (fun x hx ↦ ?_) (iUnion₂_subset fun i hi ↦ ?_)⟩
   · obtain ⟨i, hxi, hi⟩ := hΓcell x hx
     exact mem_iUnion₂.2 ⟨i, hi, (hC i).symm.subset hxi⟩
   · exact (hC i).subset.trans (preimage_mono hi)
@@ -300,20 +306,14 @@ theorem IsDiscSubdivision.exists_regularCellDecomposition {𝓕 : Set (Set X)} {
       (D : RegularCellDecomposition ι (fun i ↦ EuclideanSpace ℝ (Fin (n i))) X),
       StrictMono n ∧ (∀ i, n i ≤ 2) ∧ D.closedCell '' {i | n i = 2} = 𝓕 := by
   obtain ⟨V, hV, hVg, E, hEfin, hE, hdisj, hB, hcov, -⟩ := h.exists_cells hG (empty_subset _)
-    isClosed_empty (by simp [isRelOpenExceptFinite_iff])
+    isClosed_empty (isRelOpenExceptFinite_empty G)
   have : Finite V := hV.to_subtype
   have : Finite E := hEfin.to_subtype
   have : Finite 𝓕 := h.finite.to_subtype
-  have hK := h.isClosedCell_cell hE
-  obtain ⟨hι, D, -, hlt, hD⟩ := TauCeti.exists_regularCellDecomposition hK hdisj hB hcov
-  refine ⟨_, inferInstance, cellDim, hι, D, fun i j hij ↦
-    h.cellDim_lt hV hVg hE ((hK i).sdiff_nonempty.mono sdiff_subset) (hlt i j hij), ?_, ?_⟩
-  · rintro (_ | _ | _) <;> simp
-  · refine Subset.antisymm ?_ fun A hA ↦ ⟨.inr (.inr ⟨A, hA⟩), rfl, hD _⟩
-    rintro _ ⟨v | τ | A, hi, rfl⟩
-    · simp at hi
-    · simp at hi
-    · exact (hD _).symm ▸ A.property
+  obtain ⟨hι, D, -, hlt, hD⟩ :=
+    TauCeti.exists_regularCellDecomposition (h.isClosedCell_cell hE) hdisj hB hcov
+  exact ⟨_, inferInstance, cellDim, hι, D, h.strictMono_cellDim hV hVg hE hlt, cellDim_le_two,
+    (funext hD : D.closedCell = cell) ▸ image_cell_cellDim_eq_two⟩
 
 /-- **A compact surface has a finite regular cell decomposition**: a compact Hausdorff space that is
 locally planar is cut into finitely many points, arcs and discs. Every closed cell of dimension two

@@ -16,8 +16,8 @@ import TauCeti.Analysis.Normed.Module.Ball.OpenEmbedding
 
 Every compact Hausdorff surface without boundary is covered by the interiors of finitely many tame
 closed discs whose frontiers have finite pairwise intersections
-(`TauCeti.IsLocallyPlanar.exists_finite_isTameDisc_cover`). This is the first step in the proof of
-Radó's theorem that such a surface can be triangulated.
+(`TauCeti.IsLocallyPlanar.exists_finite_isTameDisc_cover_of_isCompact`). This is the first step in
+the proof of Radó's theorem that such a surface can be triangulated.
 
 The discs are chosen one after the other. Suppose that finitely many discs have been chosen, and let
 `G` be the union of their frontiers. Given a chart, we need a disc that contains a given smaller
@@ -36,10 +36,9 @@ disc. In this way no chosen disc has to be moved again.
 * `TauCeti.HasFiniteCrossings.exists_isTameDisc`: a tame disc around a given disc in a chart whose
   frontier has finite intersection with a given closed set that can be crossed finitely often.
 * `TauCeti.IsLocallyPlanar.exists_finite_isTameDisc_cover_of_isCompact`: the covering of a compact
-  subset of a surface by finitely many tame discs in given neighbourhoods, whose frontiers also have
-  finite intersection with a given closed set.
-* `TauCeti.IsLocallyPlanar.exists_finite_isTameDisc_cover`: the covering by finitely many tame
-  discs.
+  subset of a surface by finitely many tame discs in given neighbourhoods, whose frontiers have
+  finite intersection with each other and with a given closed set that can be crossed finitely
+  often.
 -/
 
 public section
@@ -148,15 +147,5 @@ theorem IsLocallyPlanar.exists_finite_isTameDisc_cover_of_isCompact (hX : IsLoca
     · exact hpw.insert fun D' hD' _ ↦ ⟨hDD' D' hD', inter_comm (frontier D) _ ▸ hDD' D' hD'⟩
     · rw [biUnion_insert, Finset.set_biUnion_insert]
       exact union_subset_union ((image_mono ball_subset_closedBall).trans hsub) hcov
-
-/-- **A compact surface is covered by finitely many discs in general position.** A compact Hausdorff
-space that is locally planar is covered by the interiors of finitely many tame discs, such that the
-frontiers of any two different discs have only finitely many common points. -/
-theorem IsLocallyPlanar.exists_finite_isTameDisc_cover [CompactSpace X] (hX : IsLocallyPlanar X) :
-    ∃ 𝓓 : Set (Set X), 𝓓.Finite ∧ (∀ D ∈ 𝓓, IsTameDisc D) ∧
-      (𝓓.Pairwise fun D D' ↦ (frontier D ∩ frontier D').Finite) ∧ ⋃ D ∈ 𝓓, interior D = univ := by
-  obtain ⟨𝓓, h₁, h₂, -, -, h₃, h₄⟩ := hX.exists_finite_isTameDisc_cover_of_isCompact isCompact_univ
-    isClosed_empty hX.hasFiniteCrossings_empty (U := fun _ ↦ univ) fun _ _ ↦ Filter.univ_mem
-  exact ⟨𝓓, h₁, h₂, h₃, univ_subset_iff.1 h₄⟩
 
 end TauCeti

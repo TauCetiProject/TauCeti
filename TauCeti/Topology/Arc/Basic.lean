@@ -12,6 +12,7 @@ public import TauCeti.Topology.JordanCurve.Basic
 import Mathlib.Topology.Separation.Connected
 import Mathlib.Topology.Subpath
 import TauCeti.Topology.Connected.Arcwise
+import TauCeti.Topology.Frontier
 import TauCeti.Topology.JordanCurve.Path
 import TauCeti.Topology.Path.Arc
 import TauCeti.Topology.Path.Basic
@@ -39,6 +40,8 @@ arcs to a Jordan curve. The proofs translate the corresponding facts about injec
   point form a Jordan curve.
 * `TauCeti.IsArcBetween.isClosedCell`: an arc is a closed cell of dimension one.
 * `TauCeti.IsJordanCurve.exists_isArcBetween`: two points of a Jordan curve cut it into two arcs.
+* `TauCeti.IsJordanCurve.nontrivial_inter_frontier`: a Jordan curve that has points in the interior
+  of a closed set and points outside it meets its frontier in at least two points.
 * `TauCeti.existsUnique_isArcBetween_iff`: in a Hausdorff space without Jordan curves, two points
   are the endpoints of exactly one arc if and only if they are distinct and joined by a path.
 -/
@@ -220,6 +223,25 @@ theorem IsJordanCurve.exists_isArcBetween {C : Set X} (hC : IsJordanCurve C) (hx
   obtain ⟨α, β, hα, hβ, hu, hi⟩ :=
     hC.exists_injective_path_range_union_eq_and_inter_eq_pair hx hy hxy
   exact ⟨_, _, isArcBetween_range hα, isArcBetween_range hβ, hu, hi⟩
+
+/-- A Jordan curve that has points in the interior of a closed set `D` and points outside `D` meets
+the frontier of `D` in at least two points. -/
+theorem IsJordanCurve.nontrivial_inter_frontier {J D : Set X} (hJ : IsJordanCurve J)
+    (hD : IsClosed D) (h : (J ∩ interior D).Nonempty) (h' : ¬ J ⊆ D) :
+    (J ∩ frontier D).Nontrivial := by
+  obtain ⟨x, hx, hxD⟩ := h
+  obtain ⟨y, hy, hyD⟩ := not_subset.1 h'
+  obtain ⟨σ, τ, hσ, hτ, rfl, hi⟩ :=
+    hJ.exists_isArcBetween hx hy fun h ↦ hyD (h ▸ interior_subset hxD)
+  -- Each of the two arcs between `x` and `y` meets the frontier.
+  obtain ⟨p, hp, hpD⟩ := hσ.isConnected.isPreconnected.inter_frontier_nonempty
+    ⟨x, hσ.left_mem, interior_subset hxD⟩ ⟨y, hσ.right_mem, hyD⟩
+  obtain ⟨q, hq, hqD⟩ := hτ.isConnected.isPreconnected.inter_frontier_nonempty
+    ⟨x, hτ.left_mem, interior_subset hxD⟩ ⟨y, hτ.right_mem, hyD⟩
+  refine ⟨p, ⟨Or.inl hp, hpD⟩, q, ⟨Or.inr hq, hqD⟩, ?_⟩
+  rintro rfl
+  rcases hi.subset ⟨hp, hq⟩ with rfl | rfl
+  exacts [disjoint_left.1 disjoint_interior_frontier hxD hpD, hyD (hD.frontier_subset hpD)]
 
 /-- **Arcs are unique where there is no Jordan curve.** In a Hausdorff space that contains no Jordan
 curve, two points are the endpoints of exactly one arc if and only if they are distinct and joined

@@ -37,7 +37,9 @@ the frontier of `D'`, and they have only `q` in common.
 For a finite family of tame discs with finite pairwise intersections of their frontiers, we collect
 crosscuts for all pairs of discs for which they are needed
 (`TauCeti.IsLocallyPlanar.exists_crosscuts`). They can be chosen to have finite intersections with
-further given curves, for instance with the boundary of a bordered surface.
+further given closed sets, for instance with the boundary curves of a bordered surface, if these
+can be crossed finitely often and have finite intersections with each other and with the frontiers
+of the discs.
 -/
 
 public section

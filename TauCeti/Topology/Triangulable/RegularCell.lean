@@ -536,10 +536,7 @@ theorem realizationHomeomorph_mem_biUnion_closedCell_iff [Finite P] [∀ p, Prop
   simp only [mem_iUnion₂, realizationHomeomorph_mem_closedCell_iff, exists_prop]
   refine ⟨fun ⟨p, hp, h⟩ q hq ↦ ⟨p, hp, h q hq⟩, fun h ↦ ?_⟩
   -- The largest cell of the chain that carries `x` lies in one of the given cells.
-  obtain ⟨m, hm⟩ : ∃ m, D.realizationHomeomorph x ∈ D.openCell m :=
-    let ⟨_, h⟩ := D.exists_mem_closedCell (D.realizationHomeomorph x)
-    (D.exists_mem_openCell h).imp fun _ h ↦ h.2
-  obtain ⟨hmx, hmax⟩ := D.realizationHomeomorph_mem_openCell_iff.1 hm
+  obtain ⟨m, hmx, hmax⟩ := Realization.exists_isGreatest_ne_zero x
   obtain ⟨p, hp, hmp⟩ := h m hmx
   exact ⟨p, hp, fun q hq ↦ (hmax hq).trans hmp⟩
 

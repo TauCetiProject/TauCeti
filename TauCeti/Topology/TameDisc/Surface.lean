@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.TameDisc.Cover
 public import TauCeti.Topology.TameDisc.Subdivision
-import TauCeti.Topology.Frontier
 import TauCeti.Topology.TameDisc.Crosscut
 
 /-!
@@ -20,20 +19,22 @@ open in `G` apart from finitely many points. So the frontiers overlap in a contr
 a finite graph.
 
 We start with a covering by finitely many tame discs whose frontiers have finite pairwise
-intersections (`TauCeti.IsLocallyPlanar.exists_finite_isTameDisc_cover`), together with crosscuts of
-these discs (`TauCeti.IsLocallyPlanar.exists_crosscuts`). Each disc `D` of the covering is first
-subdivided along its crosscuts. After that the frontier of every other disc `D'` that enters the
-interior of `D` meets the grid in at least two points, so the grid cuts it into arcs, and `D` can be
-subdivided further along these arcs. In the end the grid in `D` contains the parts in `D` of all the
-frontiers. So the interior of a piece of `D` lies either inside or outside of every other disc `D'`
-of the covering. The pieces for the whole surface are selected by going through the covering: from
-each disc we take the pieces that lie outside the previous discs.
+intersections (`TauCeti.IsLocallyPlanar.exists_finite_isTameDisc_cover_of_isCompact`), together with
+crosscuts of these discs (`TauCeti.IsLocallyPlanar.exists_crosscuts`). Each disc `D` of the covering
+is first subdivided along its crosscuts. After that the frontier of every other disc `D'` that
+enters the interior of `D` meets the grid in at least two points, so the grid cuts it into arcs, and
+`D` can be subdivided further along these arcs. In the end the grid in `D` contains the parts in `D`
+of all the frontiers. So the interior of a piece of `D` lies either inside or outside of every other
+disc `D'` of the covering. The pieces for the whole surface are selected by going through the
+covering: from each disc we take the pieces that lie outside the previous discs.
 
-The grid can also be made to contain finitely many given Jordan curves
+The grid can also be made to contain finitely many given Jordan curves that can be crossed finitely
+often (`TauCeti.HasFiniteCrossings`) and have finite pairwise intersections
 (`TauCeti.IsLocallyPlanar.exists_isDiscSubdivision_sUnion`), if the discs of the covering are so
 small that none of them contains one of the curves. Such a curve meets the frontier of every disc
-that it enters in at least two points, so no crosscuts are needed for it. If the curves bound a
-compact subset `S` of a surface, the pieces inside `S` form a subdivision of `S`
+that it enters in at least two points, so no crosscuts are needed for it. If the union of the curves
+is the frontier of a compact subset `S` of a surface that is the closure of its interior, the pieces
+inside `S` form a subdivision of `S`
 (`TauCeti.IsLocallyPlanar.exists_isDiscSubdivision_of_isCompact`).
 -/
 
@@ -43,25 +44,7 @@ open Set
 
 namespace TauCeti
 
-variable {X : Type*} [TopologicalSpace X] [T2Space X] {𝓓 𝓑 𝒞 𝓙 : Set (Set X)} {D J : Set X}
-
-omit [T2Space X] in
-/-- A Jordan curve that has points in the interior of a closed set `D` and points outside `D` meets
-the frontier of `D` in at least two points, one on each of the two arcs between such points. -/
-theorem IsJordanCurve.nontrivial_inter_frontier (hJ : IsJordanCurve J) (hD : IsClosed D)
-    (h : (J ∩ interior D).Nonempty) (h' : ¬ J ⊆ D) : (J ∩ frontier D).Nontrivial := by
-  obtain ⟨x, hx, hxD⟩ := h
-  obtain ⟨y, hy, hyD⟩ := not_subset.1 h'
-  obtain ⟨σ, τ, hσ, hτ, rfl, hi⟩ :=
-    hJ.exists_isArcBetween hx hy fun h ↦ hyD (h ▸ interior_subset hxD)
-  obtain ⟨p, hp, hpD⟩ := hσ.isConnected.isPreconnected.inter_frontier_nonempty
-    ⟨x, hσ.left_mem, interior_subset hxD⟩ ⟨y, hσ.right_mem, hyD⟩
-  obtain ⟨q, hq, hqD⟩ := hτ.isConnected.isPreconnected.inter_frontier_nonempty
-    ⟨x, hτ.left_mem, interior_subset hxD⟩ ⟨y, hτ.right_mem, hyD⟩
-  refine ⟨p, ⟨Or.inl hp, hpD⟩, q, ⟨Or.inr hq, hqD⟩, ?_⟩
-  rintro rfl
-  rcases hi.subset ⟨hp, hq⟩ with rfl | rfl
-  exacts [disjoint_left.1 disjoint_interior_frontier hxD hpD, hyD (hD.frontier_subset hpD)]
+variable {X : Type*} [TopologicalSpace X] [T2Space X] {𝓓 𝓑 𝒞 𝓙 : Set (Set X)} {D : Set X}
 
 /-- Let `𝓙` be a finite family of Jordan curves with finite pairwise intersections, such that every
 member that enters the interior of a tame disc `D` meets its frontier or one of the given crosscuts
@@ -112,39 +95,6 @@ private theorem exists_isDiscSubdivision_of_crosscuts (hD : IsTameDisc D) (h𝓙
   · rintro x ⟨hx, hxD⟩
     refine h₂.frontier_subset_discGrid (by_contra fun hxf ↦ h ⟨x, hx, ?_⟩)
     exact (mem_interior_iff_notMem_frontier hxD).2 hxf
-
-/-- If the part in `D` of a set `J` lies in the grid of a subdivision of `D`, then `J` does not meet
-the interiors of the discs of the subdivision. -/
-theorem IsDiscSubdivision.disjoint_interior_of_inter_subset {𝓕 : Set (Set X)} {A : Set X}
-    (h : IsDiscSubdivision 𝓕 D) (hA : A ∈ 𝓕) (hJ : J ∩ D ⊆ discGrid 𝓕) :
-    Disjoint (interior A) J :=
-  disjoint_left.2 fun _ hy hyJ ↦ disjoint_left.1 (h.disjoint_interior_discGrid hA) hy
-    (hJ ⟨hyJ, h.subset hA (interior_subset hy)⟩)
-
-/-- **Subdividing a union.** Let every member `D` of a finite family `𝓓` have a subdivision into
-tame discs with a property `p`, whose grid contains the parts in `D` of the frontiers of all the
-members of `𝓓`. Then the union of `𝓓` has a subdivision into tame discs with the property `p`. -/
-theorem exists_isDiscSubdivision_sUnion_of_forall {p : Set X → Prop} (h𝓓 : 𝓓.Finite)
-    (h : ∀ D ∈ 𝓓, ∃ 𝓕, IsDiscSubdivision 𝓕 D ∧ (∀ D' ∈ 𝓓, frontier D' ∩ D ⊆ discGrid 𝓕) ∧
-      ∀ A ∈ 𝓕, p A) :
-    ∃ 𝓕, IsDiscSubdivision 𝓕 (⋃₀ 𝓓) ∧ ∀ A ∈ 𝓕, p A := by
-  -- Add the members of the family one after the other.
-  induction 𝓓, h𝓓 using Set.Finite.induction_on with
-  | empty => exact ⟨∅, ⟨finite_empty, by simp, by simp, pairwise_empty _⟩, by simp⟩
-  | @insert D 𝓓 _ _ ih =>
-    obtain ⟨𝓖, h𝓖, hp𝓖⟩ := ih fun D' hD' ↦ by
-      obtain ⟨𝓕, h𝓕, hg, hp⟩ := h D' (mem_insert_of_mem D hD')
-      exact ⟨𝓕, h𝓕, fun E hE ↦ hg E (mem_insert_of_mem D hE), hp⟩
-    obtain ⟨𝓕, h𝓕, hg𝓕, hp𝓕⟩ := h D (mem_insert D 𝓓)
-    -- The interior of a piece of `D` lies either inside or outside of every previous member.
-    obtain ⟨𝓗, h𝓗, h𝓗D⟩ := h𝓕.exists_isDiscSubdivision_union h𝓖 fun A hA ↦ by
-      rw [or_iff_not_imp_right, not_disjoint_iff]
-      rintro ⟨x, hxA, D', hD', hxD'⟩
-      refine subset_sUnion_of_subset 𝓓 D' ?_ hD'
-      exact (h𝓕.isTameDisc A hA).isConnected_interior.isPreconnected.subset_of_disjoint_frontier
-        (h𝓕.disjoint_interior_of_inter_subset hA (hg𝓕 D' (mem_insert_of_mem D hD')))
-        ⟨x, hxA, hxD'⟩
-    exact ⟨𝓗, (sUnion_insert D 𝓓).symm ▸ h𝓗D, fun A hA ↦ (h𝓗 hA).elim (hp𝓕 A) (hp𝓖 A)⟩
 
 /-- **Finitely many discs and curves in general position.** Let `𝓓` be a finite family of tame discs
 in a surface, and `𝓑` a finite family of Jordan curves that can be crossed finitely often. Suppose
@@ -211,21 +161,6 @@ theorem IsLocallyPlanar.exists_isDiscSubdivision_sUnion (hX : IsLocallyPlanar X)
   exact ⟨𝓕, _, h𝓕, fun A hA ↦ (hG A hA).1, .sUnion h𝓑 fun B hB ↦ h𝒜 B (Or.inr (Or.inl hB)),
     fun A hA ↦ (hG A hA).2⟩
 
-/-- **A compact surface is subdivided into finitely many discs.** A compact Hausdorff space `X` that
-is locally planar is the union of finitely many tame discs with disjoint interiors, whose frontiers
-are relatively open in a set `G` apart from finitely many points, in the sense of
-`TauCeti.IsRelOpenExceptFinite`. -/
-theorem IsLocallyPlanar.exists_isDiscSubdivision_univ [CompactSpace X] (hX : IsLocallyPlanar X) :
-    ∃ (𝓕 : Set (Set X)) (G : Set X), IsDiscSubdivision 𝓕 univ ∧
-      ∀ A ∈ 𝓕, IsRelOpenExceptFinite (frontier A) G := by
-  obtain ⟨𝓓, h𝓓, htame, hpw, hcov⟩ := hX.exists_finite_isTameDisc_cover
-  obtain ⟨𝓕, G, h𝓕, hG, -⟩ := hX.exists_isDiscSubdivision_sUnion (𝓑 := ∅) h𝓓 htame hpw
-    finite_empty (by simp) (by simp) (pairwise_empty _) (by simp) (by simp)
-  have : ⋃₀ 𝓓 = univ := univ_subset_iff.1 <| by
-    rw [← hcov, sUnion_eq_biUnion]
-    exact iUnion₂_mono fun D _ ↦ interior_subset
-  exact ⟨𝓕, G, this ▸ h𝓕, hG⟩
-
 /-- **A compact subsurface is subdivided into finitely many discs.** Let `S` be a compact subset of
 a locally planar Hausdorff space that is the closure of its interior and whose frontier is the union
 of finitely many Jordan curves that can be crossed finitely often and have finite pairwise
@@ -263,5 +198,16 @@ theorem IsLocallyPlanar.exists_isDiscSubdivision_of_isCompact (hX : IsLocallyPla
     hfr.symm ▸ h𝓑G⟩
   rw [sUnion_eq_biUnion]
   exact iUnion₂_mono fun D _ ↦ interior_subset
+
+/-- **A compact surface is subdivided into finitely many discs.** A compact Hausdorff space `X` that
+is locally planar is the union of finitely many tame discs with disjoint interiors, whose frontiers
+are relatively open in a set `G` apart from finitely many points, in the sense of
+`TauCeti.IsRelOpenExceptFinite`. -/
+theorem IsLocallyPlanar.exists_isDiscSubdivision_univ [CompactSpace X] (hX : IsLocallyPlanar X) :
+    ∃ (𝓕 : Set (Set X)) (G : Set X), IsDiscSubdivision 𝓕 univ ∧
+      ∀ A ∈ 𝓕, IsRelOpenExceptFinite (frontier A) G := by
+  obtain ⟨𝓕, G, h, hG, -⟩ := hX.exists_isDiscSubdivision_of_isCompact (𝓑 := ∅) isCompact_univ
+    (by simp) finite_empty (by simp) (by simp) (pairwise_empty _) (by simp)
+  exact ⟨𝓕, G, h, hG⟩
 
 end TauCeti
