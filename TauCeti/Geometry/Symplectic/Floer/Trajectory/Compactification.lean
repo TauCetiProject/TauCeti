@@ -364,6 +364,17 @@ theorem contractibleLoopAction_lt_of_mem_floerBrokenTrajectorySpace
   exact h.strictAnti_contractibleLoopAction hω hωe hH hHper hJ hJper hJt hJ₀
     (Fin.pos_iff_ne_zero.2 fun hk ↦ hne (congrArg x hk).symm)
 
+/-- If broken trajectories from `x₀` to `q` and from `q` to `x₁` exist, the action of `q` lies
+strictly between those of `x₁` and `x₀`. -/
+theorem contractibleLoopAction_mem_Ioo_of_mem_floerBrokenTrajectorySpace
+    {u : floerLevels ω H c x₀ q → C(ℝ × ℝ, M)} {v : floerLevels ω H c q x₁ → C(ℝ × ℝ, M)}
+    (hu : u ∈ floerBrokenTrajectorySpace ω H J c x₀ q)
+    (hv : v ∈ floerBrokenTrajectorySpace ω H J c q x₁) :
+    contractibleLoopAction ω.val H q ∈
+      Ioo (contractibleLoopAction ω.val H x₁) (contractibleLoopAction ω.val H x₀) :=
+  ⟨contractibleLoopAction_lt_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀ hv,
+    contractibleLoopAction_lt_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀ hu⟩
+
 /-- The compactified moduli space from `x₀` to `x₁` is empty if the action of `x₀` is at most that
 of `x₁`. -/
 theorem floerBrokenTrajectorySpace_eq_empty_of_le
@@ -439,10 +450,8 @@ noncomputable def floerBrokenTrajectorySpaceOrbitComp
       floerBrokenTrajectorySpace ω H J c x z) where
   toFun p := ⟨concatLevelRecords c (hc y y.property) p.1.val p.2.val,
     concatLevelRecords_mem_floerBrokenTrajectorySpace (hc y y.property)
-      ⟨contractibleLoopAction_lt_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀
-          p.2.property,
-        contractibleLoopAction_lt_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀
-          p.1.property⟩ p.1.property p.2.property⟩
+      (contractibleLoopAction_mem_Ioo_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt
+        hJ₀ p.1.property p.2.property) p.1.property p.2.property⟩
   continuous_toFun := ((continuous_concatLevelRecords (hc y y.property)).comp
     (continuous_subtypeVal.prodMap continuous_subtypeVal)).subtype_mk _
 
@@ -517,10 +526,8 @@ theorem floerBrokenTrajectorySpaceOrbitComp_mem_floerBrokenTrajectorySpaceBounda
     floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc x y z p ∈
       floerBrokenTrajectorySpaceBoundary ω H J c x z := by
   rw [floerBrokenTrajectorySpaceOrbitComp_eq hω hωe hH hHper hJ hJper hJt hJ₀ hc x y z
-    ⟨contractibleLoopAction_lt_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀
-        p.2.property,
-      contractibleLoopAction_lt_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀
-        p.1.property⟩]
+    (contractibleLoopAction_mem_Ioo_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt
+      hJ₀ p.1.property p.2.property)]
   exact floerBrokenTrajectorySpaceComp_mem_floerBrokenTrajectorySpaceBoundary hω hωe hH hHper hJ
     hJper hJt hJ₀ _ _ hne p
 
@@ -571,17 +578,17 @@ theorem exists_subseq_tendsto_mem_floerBrokenTrajectorySpace
 theorem isSeqCompact_floerBrokenTrajectorySpace :
     IsSeqCompact (floerBrokenTrajectorySpace ω H J c x₀ x₁) := by
   set P := contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1
+  have hnd' x (hx : x ∈ P) := hnd x (contractiblePeriodicSolutions_subset hx)
   have hP : P.Finite := hω.finite_contractiblePeriodicSolutions_hamiltonianVectorField
-    (hH.of_le (by norm_num)) fun x hx ↦ hnd x (contractiblePeriodicSolutions_subset hx)
+    (hH.of_le (by norm_num)) hnd'
   -- Induct on the action of `x₀` over the finitely many orbits.
   suffices key : ∀ x ∈ P, IsSeqCompact (floerBrokenTrajectorySpace ω H J c x x₁) by
     intro w hw
     exact key x₀ (left_mem_contractiblePeriodicSolutions_of_mem_floerBrokenTrajectorySpace hω hH
       hHper hJ hJper hJt (hw 0)) hw
-  intro x hx
-  have hwf := hP.wellFoundedOn (r := InvImage (· < ·) (contractibleLoopAction ω.val H))
-  refine hwf.induction (P := fun x ↦ IsSeqCompact (floerBrokenTrajectorySpace ω H J c x x₁)) hx
-    fun x _ ih w hw ↦ ?_
+  refine hω.contractiblePeriodicSolutions_induction (hH.of_le (by norm_num)) hnd'
+    (contractibleLoopAction ω.val H) (P := fun x ↦ IsSeqCompact (floerBrokenTrajectorySpace ω H J c
+      x x₁)) fun x _ ih w hw ↦ ?_
   by_cases hU : ∃ᶠ n in atTop, w n ∈ floerTrajectoryRecords ω H J c x x₁
   · obtain ⟨φ, hφ, hwφ⟩ := extraction_of_frequently_atTop hU
     obtain ⟨ψ, hψ, w₀, hw₀, hlim⟩ := exists_subseq_tendsto_mem_floerBrokenTrajectorySpace hω hωe hH

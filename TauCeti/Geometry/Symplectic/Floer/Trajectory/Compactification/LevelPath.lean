@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Flow.Periodic.CircleLoop
+public import TauCeti.Geometry.Manifold.Flow.Periodic
+public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.MoorePath
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification
 public import TauCeti.Topology.PathSpace.Moore
 import Mathlib.Geometry.Manifold.Metrizable
 import Mathlib.Topology.Metrizable.ContinuousMap
-import TauCeti.Geometry.Symplectic.Floer.CylinderAction.MoorePath
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Contractible
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Equicontinuity
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
-import TauCeti.Topology.Closure
+import TauCeti.Topology.Closure.ToNNReal
 import TauCeti.Topology.Instances.AddCircle.Coe.Convergence
 import TauCeti.Topology.PathSpace.Moore.Equicontinuous
 
@@ -62,7 +62,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `length_floerLevelPath`, `source_floerLevelPath`, `target_floerLevelPath`,
   `floerLevelPath_apply_level`: its length, its ends and its points on the levels.
 * `eq_floerLevelPath`: it is characterized by its length and its points on the levels.
-* `floerLevelPath_apply_sub`: on an unbroken trajectory it runs through its loops.
+* `floerLevelPath_apply_sub`, `floerLevelPath_eq_floerMoorePath`: on an unbroken trajectory it runs
+  through its loops, and it is the Moore path of the Floer cylinder.
 * `uniformEquicontinuous_floerLevelPath`: the paths of all broken trajectories from `x₀` to `x₁` are
   uniformly equicontinuous.
 * `floerLevelPath_floerBrokenTrajectorySpaceOrbitComp`: the path of a composite is the concatenation
@@ -81,26 +82,7 @@ public section
 open Filter Function Set Topology TopologicalSpace Uniformity
 open scoped Manifold NNReal
 
-namespace TauCeti
-
-/-- If the values of `c` are dense in `(a, b)`, the times `b - c i` of the levels in `(a, b)` are
-dense in `[0, b - a]`. -/
-private theorem Icc_subset_closure_range_toNNReal_sub {ι : Type*} {c : ι → ℝ} {a b : ℝ}
-    (hab : a < b) (hdense : Ioo a b ⊆ closure (range c)) :
-    Icc 0 (b - a).toNNReal ⊆ closure (range fun i : c ⁻¹' Ioo a b ↦ (b - c i).toNNReal) := by
-  intro t ht
-  have hf : Continuous fun y : ℝ ↦ (b - y).toNNReal := by fun_prop
-  have ht' : (t : ℝ) ≤ b - a := (Real.le_toNNReal_iff_coe_le (sub_pos.2 hab).le).1 ht.2
-  have hmem : b - (t : ℝ) ∈ closure (range ((c ⁻¹' Ioo a b).domRestrict c)) := by
-    refine closure_minimal (subset_closure_range_domRestrict_preimage isOpen_Ioo hdense)
-      isClosed_closure ?_
-    rw [closure_Ioo hab.ne]
-    exact ⟨by linarith, by linarith [t.coe_nonneg]⟩
-  have := image_closure_subset_closure_image hf (mem_image_of_mem _ hmem)
-  rw [← range_comp] at this
-  simpa [Function.comp_def] using this
-
-namespace SmoothTwoForm
+namespace TauCeti.SmoothTwoForm
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
@@ -186,22 +168,6 @@ private theorem IsLevelPath.trans (hq : ∀ i, c i ≠ contractibleLoopAction ω
       rw [h₁.length_eq]
       exact Real.toNNReal_le_toNNReal (sub_le_sub_left hi.le _)
 
-/-- Induction on the action over the finitely many contractible orbits. -/
-private theorem contractiblePeriodicSolutions_induction (hω : ω.IsNondegenerate)
-    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H))
-    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      IsNondegenerateFixedPt I
-        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1) (x 0))
-    {P : (ℝ → M) → Prop}
-    (step : ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      (∀ q ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        contractibleLoopAction ω.val H q < contractibleLoopAction ω.val H x → P q) → P x) :
-    ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1, P x := by
-  have hP := hω.finite_contractiblePeriodicSolutions_hamiltonianVectorField
-    (hH.of_le (by norm_num)) fun x hx ↦ hnd x (contractiblePeriodicSolutions_subset hx)
-  exact fun x hx ↦ (hP.wellFoundedOn (r := InvImage (· < ·)
-    (contractibleLoopAction ω.val H))).induction hx step
-
 variable (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
   (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
   (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I α J)
@@ -254,8 +220,10 @@ include hc hnd
 private theorem exists_isLevelPath {w : floerLevels ω H c x₀ x₁ → C(ℝ × ℝ, M)}
     (hw : w ∈ floerBrokenTrajectorySpace ω H J c x₀ x₁) :
     ∃ p, IsLevelPath ω H c x₀ x₁ w p := by
-  refine contractiblePeriodicSolutions_induction (P := fun x ↦ ∀ w ∈ floerBrokenTrajectorySpace ω H
-    J c x x₁, ∃ p, IsLevelPath ω H c x x₁ w p) hω hH hnd (fun x _ ih w hw ↦ ?_) x₀
+  refine hω.contractiblePeriodicSolutions_induction (hH.of_le (by norm_num))
+    (fun x hx ↦ hnd x (contractiblePeriodicSolutions_subset hx)) (contractibleLoopAction ω.val H)
+    (P := fun x ↦ ∀ w ∈ floerBrokenTrajectorySpace ω H J c x x₁, ∃ p, IsLevelPath ω H c x x₁ w p)
+    (fun x _ ih w hw ↦ ?_) x₀
     (left_mem_contractiblePeriodicSolutions_of_mem_floerBrokenTrajectorySpace hω hH hHper hJ hJper
       hJt hw) w hw
   have hun {y : ℝ → M} {w : floerLevels ω H c x y → C(ℝ × ℝ, M)}
@@ -393,11 +361,13 @@ private theorem uniformEquicontinuous_levelPathAux {F : Type*} [UniformSpace F]
   rcases isEmpty_or_nonempty (floerBrokenTrajectorySpace ω H J c x₀ x₁) with hE | ⟨⟨w₀, hw₀⟩⟩
   · exact .of_forall fun _ w ↦ hE.elim w
   revert U hdense
-  refine contractiblePeriodicSolutions_induction (P := fun x ↦
+  refine hω.contractiblePeriodicSolutions_induction (hH.of_le (by norm_num))
+    (fun x hx ↦ hnd x (contractiblePeriodicSolutions_subset hx)) (contractibleLoopAction ω.val H)
+    (P := fun x ↦
     Ioo (contractibleLoopAction ω.val H x₁) (contractibleLoopAction ω.val H x) ⊆ closure (range c) →
       UniformEquicontinuous fun w : floerBrokenTrajectorySpace ω H J c x x₁ ↦
         ⇑((levelPathAux hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd w).map e))
-    hω hH hnd (fun x _ ih hdense U hU ↦ ?_) x₀
+    (fun x _ ih hdense U hU ↦ ?_) x₀
     (left_mem_contractiblePeriodicSolutions_of_mem_floerBrokenTrajectorySpace hω hH hHper hJ hJper
       hJt hw₀)
   have : Finite (contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :=
@@ -529,9 +499,8 @@ theorem eq_floerLevelPath {p : MoorePath C(AddCircle (1 : ℝ), M)}
 
 /-- **The level path of an unbroken trajectory runs through its loops.** If the record `w` consists
 of translates of one Floer trajectory `u` from `x₀` to `x₁`, its level path is at the loop
-`u(s, ·)` at the time `A_H(x₀) - A_H(u(s, ·))`, for every `s`. By
-`TauCeti.SmoothTwoForm.IsNondegenerate.eq_floerMoorePath` this says that it is the Moore path of the
-Floer cylinder `u`. -/
+`u(s, ·)` at the time `A_H(x₀) - A_H(u(s, ·))`, for every `s`, so that it is the Moore path of the
+Floer cylinder `u` (`TauCeti.SmoothTwoForm.floerLevelPath_eq_floerMoorePath`). -/
 theorem floerLevelPath_apply_sub {u : C(ℝ × ℝ, M)} (hu : IsFloerTrajectory ω H J x₀ x₁ u)
     (hw : ∀ i, ∃ s, translationFlow ((1, 0) : ℝ × ℝ) s u = w.val i) (s : ℝ) :
     floerLevelPath hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense w
@@ -539,6 +508,33 @@ theorem floerLevelPath_apply_sub {u : C(ℝ × ℝ, M)} (hu : IsFloerTrajectory 
           contractibleLoopAction ω.val H fun t ↦ u (s, t)).toNNReal =
       AddCircle.liftCurry u u.continuous hu.apply_add_one s :=
   levelPathAux_apply_sub hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense w hu hw s
+
+/-- **The level path of an unbroken trajectory is the Moore path of the Floer cylinder.** If the
+record `w` consists of translates of one Floer trajectory `u` from `x₀` to `x₁`, as the records
+`TauCeti.SmoothTwoForm.floerModuliSpaceRecord` of the classes of trajectories do, its level path is
+`TauCeti.SmoothTwoForm.IsNondegenerate.floerMoorePath` of `u`, for any proofs of the hypotheses of
+the latter. So the evaluation of the compactified moduli space extends that of the moduli space. -/
+theorem floerLevelPath_eq_floerMoorePath {u : C(ℝ × ℝ, M)} (hu : IsFloerTrajectory ω H J x₀ x₁ u)
+    (hw : ∀ i, ∃ s, translationFlow ((1, 0) : ℝ × ℝ) s u = w.val i)
+    {y₀ y₁ : C(AddCircle (1 : ℝ), M)} (hH₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
+    (hJ₁ : ∀ α, ContDiffOn ℝ 1 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (hX : ∀ α, ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (hu₂ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u) (hcap : ∃ s w, IsCap I w fun t ↦ u (s, t))
+    (hns : ∃ s t, u (s, t) ≠ u (0, t))
+    (h₀ : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atBot
+      (𝓝 (contractibleLoopAction ω.val H x₀)))
+    (h₁ : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atTop
+      (𝓝 (contractibleLoopAction ω.val H x₁)))
+    (hy₀ : Tendsto (AddCircle.liftCurry u hu₂.continuous hu.apply_add_one) atBot (𝓝 y₀))
+    (hy₁ : Tendsto (AddCircle.liftCurry u hu₂.continuous hu.apply_add_one) atTop (𝓝 y₁)) :
+    floerLevelPath hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense w =
+      hω.floerMoorePath hωe hH₁ hJt hJ₁ hX hu₂ hu.apply_add_one hu.isComplexLinearMap hcap hns h₀
+        h₁ hy₀ hy₁ :=
+  hω.eq_floerMoorePath hωe hH₁ hJt hJ₁ hX hu₂ hu.apply_add_one hu.isComplexLinearMap hcap hns h₀ h₁
+    hy₀ hy₁ (length_floerLevelPath ..)
+    (floerLevelPath_apply_sub hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense w hu hw)
 
 /-- **The level paths are uniformly equicontinuous**, for any uniform structure on the loop space,
 or after any continuous map `e` of the loop space to a uniform space: broken trajectories do not
@@ -593,13 +589,9 @@ theorem floerLevelPath_floerBrokenTrajectorySpaceOrbitComp
         (floerLevelPath hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hyz v)
         ((target_floerLevelPath ..).trans (source_floerLevelPath ..).symm) :=
   levelPathAux_eq_trans hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hxz (hc y y.property)
-    ⟨contractibleLoopAction_lt_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀
-        v.property,
-      contractibleLoopAction_lt_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀
-        u.property⟩ u v _ (by simp)
+    (contractibleLoopAction_mem_Ioo_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt
+      hJ₀ u.property v.property) u v _ (by simp)
 
 end Orbits
 
-end SmoothTwoForm
-
-end TauCeti
+end TauCeti.SmoothTwoForm

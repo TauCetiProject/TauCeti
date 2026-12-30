@@ -31,7 +31,7 @@ public section
 
 open Filter Topology
 
-variable {𝕜 : Type*} [AddCommGroup 𝕜] [TopologicalSpace 𝕜] [IsTopologicalAddGroup 𝕜] {p : 𝕜}
+variable {𝕜 : Type*} [AddCommGroup 𝕜] [TopologicalSpace 𝕜] [SeparatelyContinuousAdd 𝕜] {p : 𝕜}
   {α Y Z : Type*} [TopologicalSpace Z] {l : Filter α}
 
 /-- **Joint convergence on the line implies convergence of loops.** Let `f a` and `g` be continuous
@@ -49,7 +49,7 @@ theorem TauCeti.AddCircle.tendsto_nhds_of_forall_tendsto_prod_coe {f : α → C(
 /-- **The loops of converging periodic maps converge.** If maps `u a` on `Y × 𝕜`, `p`-periodic in
 the second variable, converge to `v` in the compact-open topology, and `y a → y₀`, then the loops
 `t ↦ u a (y a, t)` converge to the loop `t ↦ v (y₀, t)`. -/
-theorem AddCircle.tendsto_liftCurry [TopologicalSpace Y] [LocallyCompactSpace (Y × 𝕜)]
+theorem AddCircle.tendsto_liftCurry [TopologicalSpace Y] [LocallyCompactPair (Y × 𝕜) Z]
     {u : α → C(Y × 𝕜, Z)} {v : C(Y × 𝕜, Z)} {y : α → Y} {y₀ : Y}
     (hu : ∀ a y x, u a (y, x + p) = u a (y, x)) (hv : ∀ y x, v (y, x + p) = v (y, x))
     (huv : Tendsto u l (𝓝 v)) (hy : Tendsto y l (𝓝 y₀)) :

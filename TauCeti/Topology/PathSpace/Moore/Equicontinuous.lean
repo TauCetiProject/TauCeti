@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.UniformSpace.Equicontinuity
 public import TauCeti.Topology.PathSpace.Moore
+import TauCeti.Topology.Instances.NNReal.Dist
 import TauCeti.Topology.UniformSpace.Equicontinuity
 
 /-!
@@ -57,12 +58,6 @@ theorem continuous_of_equicontinuous [TopologicalSpace Z] {p : Z → MoorePath X
   rw [← univ_prod_univ]
   exact Equicontinuous.continuousOn_uncurry (hp.comp _) fun t ↦ (hc t).continuousOn
 
-private theorem dist_min_min_le (s t L : ℝ≥0) : dist (min s L) (min t L) ≤ dist s t := by
-  simpa [NNReal.dist_eq] using abs_min_sub_min_le_max (s : ℝ) L t L
-
-private theorem dist_tsub_tsub_le (s t L : ℝ≥0) : dist (s - L) (t - L) ≤ dist s t := by
-  simpa [NNReal.dist_eq, NNReal.coe_sub_def] using abs_max_sub_max_le_max ((s : ℝ) - L) 0 (t - L) 0
-
 /-- **Uniform equicontinuity of Moore paths is checked at interior times.** If for every entourage
 `U` there is `δ > 0` such that `(p i s, p i t) ∈ U` for all `i` and all times `s` and `t` strictly
 between `0` and the length of `p i` with `|s - t| < δ`, then the Moore paths `p i` are uniformly
@@ -94,7 +89,7 @@ theorem uniformEquicontinuous_of_forall_Ioo {p : ι → MoorePath X}
   have hm' (a : ℝ≥0) : (m r a).toNNReal ∈ Ioo 0 L :=
     ⟨Real.toNNReal_pos.2 (hm a).1, Real.toNNReal_lt_iff_lt_coe (hm a).1.le |>.2 (hm a).2⟩
   refine hδU i _ (hm' s) _ (hm' t) ?_
-  refine lt_of_le_of_lt ?_ ((dist_min_min_le s t L).trans_lt hst)
+  refine lt_of_le_of_lt ?_ ((NNReal.dist_min_min_le s t L).trans_lt hst)
   rw [NNReal.dist_eq, NNReal.dist_eq, Real.coe_toNNReal _ (hm s).1.le,
     Real.coe_toNNReal _ (hm t).1.le, add_sub_add_right_eq_sub, ← mul_sub, abs_mul,
     abs_of_pos (sub_pos.2 hr.2)]
@@ -114,9 +109,9 @@ theorem uniformEquicontinuous_trans {p q : ι → MoorePath X}
   set L := (p i).length
   -- The first paths are close at the times stopped at `L`, the second ones after the time `L`.
   have h₁ : (p i (min s L), p i (min t L)) ∈ V :=
-    hpδ ((dist_min_min_le s t L).trans_lt (lt_min_iff.1 hst).1) i
+    hpδ ((NNReal.dist_min_min_le s t L).trans_lt (lt_min_iff.1 hst).1) i
   have h₂ : (q i (s - L), q i (t - L)) ∈ V :=
-    hqε ((dist_tsub_tsub_le s t L).trans_lt (lt_min_iff.1 hst).2) i
+    hqε ((NNReal.dist_tsub_tsub_le s t L).trans_lt (lt_min_iff.1 hst).2) i
   have hL : p i L = q i 0 := by rw [← target_def, h, source_def]
   refine hVU ?_
   rcases le_total s L with hs | hs <;> rcases le_total t L with ht | ht
