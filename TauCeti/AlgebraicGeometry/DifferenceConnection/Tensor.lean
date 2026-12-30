@@ -402,10 +402,18 @@ private theorem underlying_η :
 
 end WithRationalHom
 
+-- Resolve the composite before specializing the source and target categories.
+private abbrev compositeLax {A : Type _} {B : Type _} [Category.{_} A] [Category.{_} B]
+    [MonoidalCategory A] [MonoidalCategory B] (L R : A ⥤ B) [L.Monoidal] [R.Monoidal] :
+    (Inserter.IsoInserter.forget L R ⋙ L).LaxMonoidal := inferInstance
+
 open WithRationalHom in
 /-- Passing to rational maps is strictly monoidal. Both comparisons are identities. -/
 instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
   -- Compute the comparisons at abstract functors before specializing to generic fibers.
+  let composite {A : Type _} {B : Type _} [Category.{_} A] [Category.{_} B]
+    [MonoidalCategory A] [MonoidalCategory B] (L R : A ⥤ B) [L.Monoidal] [R.Monoidal] :
+      (Inserter.IsoInserter.forget L R ⋙ L).LaxMonoidal := inferInstance
   have forgetCompLeft_ε {A : Type _} {B : Type _} [Category.{_} A] [Category.{_} B]
       [MonoidalCategory A] [MonoidalCategory B] (L R : A ⥤ B) [L.Monoidal] [R.Monoidal] :
       ε (Inserter.IsoInserter.forget L R ⋙ L) = ε L := by
@@ -419,7 +427,7 @@ instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
     -- The projection of an object is its underlying bundle.
     exact (congrArg (fun f ↦ μ L E.obj.obj F.obj.obj ≫ f)
       (CategoryTheory.Functor.map_id L (E.obj.obj ⊗ F.obj.obj))).trans (Category.comp_id _)
-  letI : (forgetBundle σ ⋙ genericFiber X).LaxMonoidal := compositeLax (genericFiber X)
+  letI : (forgetBundle σ ⋙ genericFiber X).LaxMonoidal := composite (genericFiber X)
     (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
   have hε := forgetCompLeft_ε (genericFiber X)
     (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)

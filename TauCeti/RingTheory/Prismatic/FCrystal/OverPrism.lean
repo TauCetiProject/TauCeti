@@ -300,18 +300,8 @@ def isoMkOfFrobenius (e : M.carrier ≅ N.carrier)
     (M ⊗ N).frobenius (m ⊗ₜ n) =
       Functor.LaxMonoidal.μ (ModuleCat.extendScalars (algebraMap A L)) M.carrier N.carrier
         (M.frobenius m ⊗ₜ N.frobenius n) := by
-  refine (frobenius_apply (M ⊗ N) (m ⊗ₜ[A] n)).trans ?_
-  rw [RingHom.BaseChangeIdentifiedFiniteProjectiveModules.identification_tensorObj M N]
-  simp only [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_inv,
-    tensorIso_hom, Functor.Monoidal.μIso_hom]
-  -- The input is in the scalar extension of the tensor of the carriers. The
-  -- identification uses the carrier of the tensor of crystals, so applying the
-  -- composite and evaluating its factors require unfolding the induced tensor.
-  erw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.extendScalars_δ_tmul,
-    ModuleCat.MonoidalCategory.tensorHom_tmul, frobenius_apply M, frobenius_apply N]
-  -- The two occurrences of μ use M.obj.obj and N.obj.obj on the left and
-  -- their abbreviations M.carrier and N.carrier on the right.
-  rfl
+  rw [frobenius_apply (M ⊗ N), frobenius_apply M, frobenius_apply N]
+  exact tensor_identification_hom_one_tmul M N m n
 
 /-- The Frobenius of the monoidal unit sends `a` to `1 ⊗ φ a`. -/
 @[simp] theorem tensorUnit_frobenius_apply (a : A) :

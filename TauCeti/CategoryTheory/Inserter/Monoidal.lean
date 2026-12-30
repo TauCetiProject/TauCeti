@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.Monoidal.Transport
-public import TauCeti.CategoryTheory.Inserter.Basic
+public import TauCeti.CategoryTheory.Inserter.Map
+public import TauCeti.CategoryTheory.Monoidal.Functor.LiftFaithful
 import TauCeti.CategoryTheory.Monoidal.Functor.StructureMorphism
 public import TauCeti.CategoryTheory.Monoidal.Functor.TensorObjHom
+public import TauCeti.CategoryTheory.Monoidal.Subcategory
 
 /-!
 # The monoidal structure on an inserter
@@ -28,8 +29,13 @@ is `X ⊗ Y` with the structure morphism
 * `CategoryTheory.Inserter.symmetricCategory`: the inserter is symmetric monoidal, for `F` braided,
   `G` lax braided, with `C` symmetric and `D` braided.
 
-* `CategoryTheory.Inserter.IsoInserter.compositeLax`: for monoidal functors `L` and `R`,
-  the lax monoidal structure on the composite of the forgetful functor with `L`.
+* `CategoryTheory.Inserter.liftMonoidal`: for monoidal `F` and lax monoidal `G`, a monoidal
+  comparison `H ⋙ F ⟶ H ⋙ G` lifts a monoidal functor `H` to the inserter.
+* `CategoryTheory.Inserter.IsoInserter.liftMonoidal`: for two monoidal functors, a monoidal
+  comparison isomorphism lifts a monoidal functor to the iso-inserter.
+* `CategoryTheory.Inserter.IsoInserter.mapMonoidal`: monoidal squares between pairs of monoidal
+  functors induce a monoidal map of iso-inserters when the functor on objects is monoidal
+  and the functor on structure arrows is lax monoidal.
 
 ## Main results
 
@@ -118,6 +124,68 @@ instance τ_isMonoidal {F G : C ⥤ D} [F.Monoidal] [G.LaxMonoidal] :
     simp only [comp_μ, proj_μ, Functor.map_id, Category.comp_id, τ_app, proj_obj,
       monoidalCategoryStruct_tensorObj_hom, Functor.tensorObjHom_def, Functor.Monoidal.μ_δ_assoc]
 
+section Lift
+
+variable {J : Type*} [Category* J] [MonoidalCategory J]
+  {F G : C ⥤ D} [F.Monoidal] [G.LaxMonoidal]
+  (H : J ⥤ C) [H.Monoidal] (t : H ⋙ F ⟶ H ⋙ G) [NatTrans.IsMonoidal t]
+
+/-- A monoidal comparison lifts a strong monoidal functor to the inserter of a strong
+monoidal functor and a lax monoidal functor. -/
+instance liftMonoidal : (lift F G H t).Monoidal := by
+  let i : lift F G H t ⋙ proj F G ≅ H := Iso.refl _
+  -- The component laws for t give the squares for the inverse comparisons directly.
+  refine (Functor.CoreMonoidal.ofFaithful i
+    (mkIso (E := (lift F G H t).obj (𝟙_ J)) (E' := 𝟙_ (Inserter F G))
+      (Functor.Monoidal.εIso H).symm ?_).symm
+    (fun x y ↦ (mkIso (E := (lift F G H t).obj (x ⊗ y))
+      (E' := (lift F G H t).obj x ⊗ (lift F G H t).obj y)
+      (Functor.Monoidal.μIso H x y).symm ?_).symm) ?_ ?_).toMonoidal
+  · exact Functor.map_η_comp_η_comp_ε t
+  · exact Functor.map_δ_comp_tensorObjHom_app t x y
+  · -- The projection of mkIso has the same endpoints as ε H by definition.
+    change 𝟙 (𝟙_ C) ≫ ε H ≫ 𝟙 (H.obj (𝟙_ J)) = ε H
+    simp
+  · intro x y
+    -- Projecting the tensor of the lifts gives the tensor in C by definition.
+    change 𝟙 (H.obj x ⊗ H.obj y) ≫ μ H x y ≫ 𝟙 (H.obj (x ⊗ y)) =
+      (𝟙 (H.obj x) ⊗ₘ 𝟙 (H.obj y)) ≫ μ H x y
+    simp
+
+open Functor.CoreMonoidal in
+@[simp] theorem lift_ε_hom : (ε (lift F G H t)).hom = ε H := by
+  unfold liftMonoidal
+  rw [toMonoidal_toLaxMonoidal, toLaxMonoidal_ε]
+  -- The lift followed by the projection is H by definition in the reflexive isomorphism.
+  erw [ofFaithful_εIso (G := H)]
+  exact mkIso_inv_hom _ (Functor.map_η_comp_η_comp_ε t)
+
+open Functor.CoreMonoidal in
+@[simp] theorem lift_η_hom : (η (lift F G H t)).hom = η H := by
+  unfold liftMonoidal
+  rw [toMonoidal_toOplaxMonoidal, toOplaxMonoidal_η]
+  -- The lift followed by the projection is H by definition in the reflexive isomorphism.
+  erw [ofFaithful_εIso (G := H)]
+  exact mkIso_hom_hom _ _
+
+open Functor.CoreMonoidal in
+@[simp] theorem lift_μ_hom (x y : J) : (μ (lift F G H t) x y).hom = μ H x y := by
+  unfold liftMonoidal
+  rw [toMonoidal_toLaxMonoidal, toLaxMonoidal_μ]
+  -- The lift followed by the projection is H by definition in the reflexive isomorphism.
+  erw [ofFaithful_μIso (G := H)]
+  exact mkIso_inv_hom _ (Functor.map_δ_comp_tensorObjHom_app t x y)
+
+open Functor.CoreMonoidal in
+@[simp] theorem lift_δ_hom (x y : J) : (δ (lift F G H t) x y).hom = δ H x y := by
+  unfold liftMonoidal
+  rw [toMonoidal_toOplaxMonoidal, toOplaxMonoidal_δ]
+  -- The lift followed by the projection is H by definition in the reflexive isomorphism.
+  erw [ofFaithful_μIso (G := H)]
+  exact mkIso_hom_hom _ _
+
+end Lift
+
 section Braided
 
 variable [BraidedCategory C] [BraidedCategory D] {F G : C ⥤ D} [F.Braided] [G.LaxBraided]
@@ -162,12 +230,6 @@ namespace IsoInserter
 
 variable {L R : C ⥤ D} [L.Monoidal] [R.Monoidal]
 
-variable (L R) in
-/-- The composite lax monoidal structure on the left projection of the iso-inserter.
-This abbreviation selects the instance before specializing the categories, as needed for
-the generic fiber of a rational difference connection. -/
-abbrev compositeLax : (forget L R ⋙ L).LaxMonoidal := inferInstance
-
 /-- Tensor the structure arrows between the two functors' tensor comparisons. -/
 -- The generated simp rule gives tensorObjHom. Use this expanded formula explicitly.
 theorem tensorObj_obj_hom (E F : IsoInserter L R) :
@@ -189,14 +251,103 @@ theorem forget_ε : ε (forget L R) = 𝟙 (𝟙_ C) := by
   simp only [forget, comp_ε, ObjectProperty.ι_ε, Functor.map_id, Category.comp_id, proj_ε]
 
 /-- For monoidal functors the universal isomorphism has monoidal forward map. -/
-instance structureIso_hom_isMonoidal : NatTrans.IsMonoidal (structureIso L R).hom where
-  unit := by
-    simp only [comp_ε, ObjectProperty.ι_ε, proj_ε, Functor.map_id, Category.comp_id,
-      structureIso_hom_app, tensorUnit_obj_hom, Functor.Monoidal.ε_η_assoc]
-  tensor x y := by
-    simp only [comp_μ, ObjectProperty.ι_μ, proj_μ, Functor.map_id, Category.comp_id,
-      Functor.comp_obj, ObjectProperty.ι_obj, proj_obj, structureIso_hom_app, tensorObj_obj_hom,
-      Functor.Monoidal.μ_δ_assoc]
+instance structureIso_hom_isMonoidal : NatTrans.IsMonoidal (structureIso L R).hom := by
+  let i := ObjectProperty.ι (fun x : Inserter L R ↦ IsIso x.hom)
+  have h : (structureIso L R).hom =
+      (Functor.associator i (proj L R) L).hom ≫ Functor.whiskerLeft i (τ L R) ≫
+        (Functor.associator i (proj L R) R).inv := by
+    ext x
+    simp [i]
+  rw [h]
+  infer_instance
+
+section Lift
+
+variable {J : Type*} [Category* J] [MonoidalCategory J] (H : J ⥤ C) [H.Monoidal]
+  (e : H ⋙ L ≅ H ⋙ R)
+
+/-- A monoidal isomorphism lifts a strong monoidal functor to the iso-inserter of two
+strong monoidal functors. -/
+instance liftMonoidal [he : NatTrans.IsMonoidal e.hom] : (lift H e).Monoidal := by
+  unfold lift
+  infer_instance
+
+variable [NatTrans.IsMonoidal e.hom]
+
+@[simp] theorem lift_ε_hom_hom : (ε (lift H e)).hom.hom = ε H := by
+  unfold lift
+  rw [ObjectProperty.lift_ε_hom, Inserter.lift_ε_hom]
+
+@[simp] theorem lift_η_hom_hom : (η (lift H e)).hom.hom = η H := by
+  unfold lift
+  rw [ObjectProperty.lift_η_hom, Inserter.lift_η_hom]
+
+@[simp] theorem lift_μ_hom_hom (x y : J) : (μ (lift H e) x y).hom.hom = μ H x y := by
+  unfold lift
+  rw [ObjectProperty.lift_μ_hom, Inserter.lift_μ_hom]
+
+@[simp] theorem lift_δ_hom_hom (x y : J) : (δ (lift H e) x y).hom.hom = δ H x y := by
+  unfold lift
+  rw [ObjectProperty.lift_δ_hom, Inserter.lift_δ_hom]
+
+end Lift
+
+section Map
+
+variable {C' D' : Type*} [Category* C'] [Category* D'] [MonoidalCategory C']
+  [MonoidalCategory D'] {L' R' : C' ⥤ D'} [L'.Monoidal] [R'.Monoidal]
+  (H : C ⥤ C') (G : D ⥤ D') [H.Monoidal] [G.LaxMonoidal]
+  (α : L ⋙ G ≅ H ⋙ L') (β : R ⋙ G ≅ H ⋙ R')
+  [NatTrans.IsMonoidal α.hom] [NatTrans.IsMonoidal β.hom]
+
+/-- Monoidal squares induce a monoidal functor on iso-inserters when the functor on
+underlying objects is strong monoidal and the functor on structure arrows is lax monoidal. -/
+instance mapMonoidal : (map H G α β).Monoidal := by
+  unfold map
+  refine liftMonoidal _ _ (he := ?_)
+  simp only [Iso.trans_hom, Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom,
+    Iso.symm_hom]
+  -- First compose the second square with the two associators at its ends.
+  have hβ : NatTrans.IsMonoidal
+      ((Functor.associator (forget L R) R G).hom ≫ Functor.whiskerLeft (forget L R) β.hom ≫
+        (Functor.associator (forget L R) H R').inv) := by infer_instance
+  have hG : NatTrans.IsMonoidal (Functor.whiskerRight (structureIso L R).hom G) :=
+    NatTrans.IsMonoidal.whiskerRight _
+  infer_instance
+
+@[simp] theorem map_ε_hom_hom : (ε (map H G α β)).hom.hom = ε H := by
+  unfold mapMonoidal map
+  rw [lift_ε_hom_hom, comp_ε, forget_ε, Functor.map_id, Category.comp_id]
+
+@[simp] theorem map_η_hom_hom : (η (map H G α β)).hom.hom = η H := by
+  unfold mapMonoidal map
+  have h := Functor.Monoidal.ε_η (forget L R)
+  rw [forget_ε] at h
+  have hη : η (forget L R) = 𝟙 (𝟙_ C) := (Category.id_comp _).symm.trans h
+  rw [lift_η_hom_hom, comp_η, hη]
+  -- The projection preserves the unit definitionally.
+  exact (congrArg (· ≫ η H) (H.map_id (𝟙_ C))).trans (Category.id_comp _)
+
+@[simp] theorem map_μ_hom_hom (x y : IsoInserter L R) :
+    (μ (map H G α β) x y).hom.hom = μ H x.obj.obj y.obj.obj := by
+  unfold mapMonoidal map
+  rw [lift_μ_hom_hom, comp_μ, forget_μ]
+  -- The projection preserves tensor objects definitionally.
+  exact (congrArg (μ H x.obj.obj y.obj.obj ≫ ·)
+    (H.map_id (x.obj.obj ⊗ y.obj.obj))).trans (Category.comp_id _)
+
+@[simp] theorem map_δ_hom_hom (x y : IsoInserter L R) :
+    (δ (map H G α β) x y).hom.hom = δ H x.obj.obj y.obj.obj := by
+  unfold mapMonoidal map
+  have h := Functor.Monoidal.μ_δ (forget L R) x y
+  rw [forget_μ] at h
+  have hδ : δ (forget L R) x y = 𝟙 (x.obj.obj ⊗ y.obj.obj) := (Category.id_comp _).symm.trans h
+  rw [lift_δ_hom_hom, comp_δ, hδ]
+  -- The projection preserves tensor objects definitionally.
+  exact (congrArg (· ≫ δ H x.obj.obj y.obj.obj)
+    (H.map_id (x.obj.obj ⊗ y.obj.obj))).trans (Category.id_comp _)
+
+end Map
 
 end IsoInserter
 
