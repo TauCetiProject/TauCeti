@@ -193,7 +193,7 @@ theorem of_mono {f : F ⟶ G} [Mono f] (hf : LocallyOfFiniteTypeSpace f) : Unram
     EtaleLocal.iff_exists_square.1 (locallyOfFiniteTypeSpace_def ▸ hf)
   -- The projection `U ×_V U ⟶ U` is a monomorphism followed by an étale morphism, so it is
   -- unramified. Its section, the diagonal of `h`, is then an open immersion.
-  obtain ⟨_, k, e, _, _, hk⟩ := ha.exists_mono_etale_comp_eq_snd w
+  obtain ⟨_, k, e, _, _, hk⟩ := exists_mono_etale_comp_eq_snd ha.etale w
   have : LocallyOfFiniteType (k ≫ e) := hk ▸ inferInstance
   have : LocallyOfFiniteType k := locallyOfFiniteType_of_comp k e
   have : Unramified (pullback.snd h h) := hk ▸ inferInstance

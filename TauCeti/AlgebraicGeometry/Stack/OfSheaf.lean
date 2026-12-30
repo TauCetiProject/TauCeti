@@ -39,7 +39,8 @@ a product of schemes is the product of the stacks
   `T` of the stack in setoids of an fppf sheaf `F` are the elements of `F(T)`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofSheafMap`: the morphism of stacks induced by a
   morphism of fppf sheaves, with `ofSheafMapId` and `ofSheafMapComp` comparing it with identities
-  and composites, and `ofSheafMapCompIso` for a composite followed by any further morphism.
+  and composites, and `ofSheafMapCompWhiskerRightIso` for a composite followed by any further
+  morphism.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_ofSheafMap_eq`,
   `TauCeti.AlgebraicGeometry.StackInGroupoids.ofSheafMap_injective`: every morphism between stacks
   in setoids of fppf sheaves is induced by a unique morphism of sheaves.
@@ -153,7 +154,7 @@ def ofSheafMapComp {F G H : Sheaf Scheme.fppfTopology (Type u)} (α : F ⟶ G) (
       (ofSheafMap (α ≫ β)) ((ofSheafMap α).vcomp (ofSheafMap β)) :=
   Pseudofunctor.ofPresheafMapComp α.hom β.hom
 
-section ofSheafMapCompIso
+section ofSheafMapCompWhiskerRightIso
 
 open Bicategory
 open scoped Pseudofunctor.StrongTrans
@@ -164,38 +165,42 @@ variable {F G H : Sheaf Scheme.fppfTopology.{u} (Type u)} {α : F ⟶ G} {β : G
 /-- For morphisms of fppf sheaves with `α ≫ β = γ` and any morphism `z` from the stack of the target
 of `β` to a pseudofunctor, the composite of `α`, `β` and `z` is isomorphic to that of `γ` and
 `z`. -/
-def ofSheafMapCompIso :
+def ofSheafMapCompWhiskerRightIso :
     (ofSheafMap α : (ofSheaf F).toSchPseudofunctor ⟶ (ofSheaf G).toSchPseudofunctor) ≫
       (ofSheafMap β : (ofSheaf G).toSchPseudofunctor ⟶ (ofSheaf H).toSchPseudofunctor) ≫ z ≅
     (ofSheafMap γ : (ofSheaf F).toSchPseudofunctor ⟶ (ofSheaf H).toSchPseudofunctor) ≫ z :=
+  -- `vcomp` is the composition `≫` of strong transformations by definition.
   (α_ _ _ _).symm ≪≫
     whiskerRightIso ((ofSheafMapComp α β).symm ≪≫ eqToIso (congrArg ofSheafMap w)) z
 
-/-- The components of `ofSheafMapCompIso w z` are the images under `z` of the morphisms between the
-images of a section under `β ∘ α` and `γ`, which are unique since the fibres are discrete. -/
-lemma ofSheafMapCompIso_hom_as_app_toNatTrans_app (S : LocallyDiscrete Scheme.{u}ᵒᵖ)
+/-- The components of `ofSheafMapCompWhiskerRightIso w z` are the images under `z` of the morphisms
+between the images of a section under `β ∘ α` and `γ`, which are unique since the fibres are
+discrete. -/
+lemma ofSheafMapCompWhiskerRightIso_hom_as_app_toNatTrans_app (S : LocallyDiscrete Scheme.{u}ᵒᵖ)
     (x : (ofSheaf F).toSchPseudofunctor.obj S)
     (m : ((ofSheafMap β).app S).toFunctor.obj (((ofSheafMap α).app S).toFunctor.obj x) ⟶
       ((ofSheafMap γ).app S).toFunctor.obj x) :
-    ((ofSheafMapCompIso w z).hom.as.app S).toNatTrans.app x = (z.app S).toFunctor.map m := by
+    ((ofSheafMapCompWhiskerRightIso w z).hom.as.app S).toNatTrans.app x =
+      (z.app S).toFunctor.map m := by
   -- The associator has identity components, and whiskering with `z` applies `z` to the components.
   change 𝟙 _ ≫ (z.app S).toFunctor.map _ = _
   rw [Category.id_comp]
   exact congrArg _ (Subsingleton.elim _ _)
 
-/-- The inverse components of `ofSheafMapCompIso w z`, described as for
-`ofSheafMapCompIso_hom_as_app_toNatTrans_app`. -/
-lemma ofSheafMapCompIso_inv_as_app_toNatTrans_app (S : LocallyDiscrete Scheme.{u}ᵒᵖ)
+/-- The inverse components of `ofSheafMapCompWhiskerRightIso w z`, described as for
+`ofSheafMapCompWhiskerRightIso_hom_as_app_toNatTrans_app`. -/
+lemma ofSheafMapCompWhiskerRightIso_inv_as_app_toNatTrans_app (S : LocallyDiscrete Scheme.{u}ᵒᵖ)
     (x : (ofSheaf F).toSchPseudofunctor.obj S)
     (m : ((ofSheafMap γ).app S).toFunctor.obj x ⟶
       ((ofSheafMap β).app S).toFunctor.obj (((ofSheafMap α).app S).toFunctor.obj x)) :
-    ((ofSheafMapCompIso w z).inv.as.app S).toNatTrans.app x = (z.app S).toFunctor.map m := by
-  -- As for `ofSheafMapCompIso_hom_as_app_toNatTrans_app`.
+    ((ofSheafMapCompWhiskerRightIso w z).inv.as.app S).toNatTrans.app x =
+      (z.app S).toFunctor.map m := by
+  -- As for `ofSheafMapCompWhiskerRightIso_hom_as_app_toNatTrans_app`.
   change (z.app S).toFunctor.map _ ≫ 𝟙 _ = _
   rw [Category.comp_id]
   exact congrArg _ (Subsingleton.elim _ _)
 
-end ofSheafMapCompIso
+end ofSheafMapCompWhiskerRightIso
 
 /-- A morphism of fppf sheaves is an isomorphism exactly when the components of the morphism of
 stacks in setoids it induces are equivalences: both say that the components of the morphism of

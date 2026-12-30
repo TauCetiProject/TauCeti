@@ -5,19 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal.Descent
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Fpqc.Local
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
 
 /-!
 # Fpqc descent of representable properties of morphisms of stacks
 
-Let `Q` be a property of morphisms of schemes which is étale local on the source and on the target,
-stable under postcomposition with open immersions, and satisfies fpqc descent, for instance being
-smooth, étale or unramified. Let `f : X ⟶ Y` be a morphism of pseudofunctors on schemes that is
-representable by algebraic spaces. This file shows that `f` has `Q` if every scheme over `Y` has an
-fpqc cover over which the base change of `f` has `Q`
+Let `P` be a property of morphisms of algebraic spaces which descends along fpqc covers of schemes
+(`TauCeti.AlgebraicGeometry.Spaces.DescendsAlongFpqcCovers`), for instance being smooth, étale,
+unramified, quasi-compact, separated or proper. Let `f : X ⟶ Y` be a morphism of pseudofunctors on
+schemes that is representable by algebraic spaces. This file shows that `f` has `P` if every scheme
+over `Y` has an fpqc cover over which the base change of `f` has `P`
 (`TauCeti.AlgebraicGeometry.RepresentableProperty.of_forall_exists_isFpqcCover`). In particular, `f`
-has `Q` if its base change to a smooth atlas `V ⟶ Y` does, because every morphism from a scheme to
+has `P` if its base change to a smooth atlas `V ⟶ Y` does, because every morphism from a scheme to
 `Y` lifts to `V` on a smooth cover
 (`TauCeti.AlgebraicGeometry.RepresentableProperty.exists_ofSheafMap_comp_iso`).
 
@@ -73,9 +73,12 @@ theorem exists_ofSheafMap_comp_iso {P : MorphismProperty SchemePresheaf.{u}}
   obtain ⟨r, hr⟩ := StackInGroupoids.exists_ofSheafMap_yoneda_map_eq (T := W) (Y := U)
     (StackInGroupoids.ofSheafMap w' ≫ φ ≫ twoFiberProduct.snd.{u + 1, u} y a)
   refine ⟨W, q, r, ?_, ⟨?_⟩⟩
-  · have h : yoneda.map q = w ≫ α.hom := congrArg (fun m ↦ m.hom) hq
+  · -- `(Scheme.fppfTopology.yoneda.map q).hom` is `yoneda.map q` by definition.
+    have h : yoneda.map q = w ≫ α.hom :=
+      (congrArg (fun m ↦ m.hom) hq).trans (ObjectProperty.FullSubcategory.comp_hom _ w' α)
     exact h ▸ P.comp_mem _ _ (hP w hw) hPα
-  · refine whiskerRightIso (eqToIso (congrArg StackInGroupoids.ofSheafMap hq) ≪≫
+  · -- `vcomp` is the composition `≫` of strong transformations by definition.
+    refine whiskerRightIso (eqToIso (congrArg StackInGroupoids.ofSheafMap hq) ≪≫
       StackInGroupoids.ofSheafMapComp w' α ≪≫ whiskerLeftIso _ (eqToIso hα.symm)) y ≪≫ ?_ ≪≫
       whiskerRightIso (eqToIso hr) a
     exact α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫
@@ -84,30 +87,30 @@ theorem exists_ofSheafMap_comp_iso {P : MorphismProperty SchemePresheaf.{u}}
 
 section Descent
 
-variable {Q : MorphismProperty Scheme.{u}} [Q.IsLocalAtSource Scheme.etalePrecoverage]
-  [Q.IsLocalAtTarget Scheme.etalePrecoverage] [Q.RespectsRight @IsOpenImmersion]
-  [Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)]
+variable {P : MorphismProperty SchemePresheaf.{u}} [Spaces.DescendsAlongFpqcCovers P]
   {X Y : SchPseudofunctor.{u}}
 
 /-- **Fpqc descent.** Let `f : X ⟶ Y` be representable by algebraic spaces. If every morphism
 `y : T ⟶ Y` from a scheme has an fpqc cover `q : W ⟶ T` such that the base change `W ×_Y X ⟶ W`
-along `q ≫ y` has `Q` étale locally, then `f` has `Q` étale locally. -/
+along `q ≫ y` has `P`, then `f` has `P`. -/
 theorem of_forall_exists_isFpqcCover {f : X ⟶ Y} (hf : IsRepresentableBySpaces f)
     (h : ∀ ⦃T : Scheme.{u}⦄ (y : (StackInGroupoids.ofScheme T).toSchPseudofunctor ⟶ Y),
       ∃ (W : Scheme.{u}) (q : W ⟶ T), IsFpqcCover q ∧
-        RepresentableProperty (Spaces.EtaleLocal Q) (twoFiberProduct.fst.{u + 1, u}
+        RepresentableProperty P (twoFiberProduct.fst.{u + 1, u}
           (StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map q) ≫ y) f)) :
-    RepresentableProperty (Spaces.EtaleLocal Q) f := by
+    RepresentableProperty P f := by
   refine (representableProperty_iff _ _).2 ⟨hf, fun T y F φ α hφ hα ↦ ?_⟩
   obtain ⟨W, q, _, hq⟩ := h y
   have hF : Spaces.IsAlgebraicSpace F.obj := by
     rw [← isRepresentableBySpace_ofPresheaf_iff, ← StackInGroupoids.ofSheaf_toSchPseudofunctor]
     exact (isRepresentableBySpace_iff_of_isEquivalence φ).2 ((isRepresentableBySpaces_iff f).1 hf y)
   have sq := IsPullback.of_hasPullback (Scheme.fppfTopology.yoneda.map q) α
+  -- `(sheafToPresheaf _ _).map β` is `β.hom`, and `(Scheme.fppfTopology.yoneda.map q).hom` is
+  -- `yoneda.map q`, by definition.
   have sq' : IsPullback (Limits.pullback.snd (Scheme.fppfTopology.yoneda.map q) α).hom
       (Limits.pullback.fst (Scheme.fppfTopology.yoneda.map q) α).hom α.hom (yoneda.map q) :=
     (sq.map (sheafToPresheaf Scheme.fppfTopology (Type u))).flip
-  refine .of_isPullback_yoneda_of_fpqc q sq' hF.exists_etaleAtlas
+  refine Spaces.DescendsAlongFpqcCovers.of_isPullback q sq' hF
     (StackInGroupoids.prop_hom_of_representableProperty_ofSheafMap ?_)
   -- The fibre product `W ×_T F` of sheaves presents `W ×_T (T ×_Y X)`, which is `W ×_Y X`.
   let q' : (StackInGroupoids.ofScheme W).toSchPseudofunctor ⟶
@@ -120,10 +123,10 @@ theorem of_forall_exists_isFpqcCover {f : X ⟶ Y} (hf : IsRepresentableBySpaces
   have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
       ((twoFiberProduct.lift.{u + 1, u} _ _ _ _ e).app S).toFunctor.IsEquivalence :=
     (StackInGroupoids.isPullback_iff_isEquivalence_lift_ofSheafMap_app e).1 sq S.as.unop
-  have h₁ : RepresentableProperty (Spaces.EtaleLocal Q) (twoFiberProduct.fst.{u + 1, u} q'
+  have h₁ : RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} q'
       (twoFiberProduct.fst.{u + 1, u} y f)) :=
     (representableProperty_fst_fst_iff q' y f).2 hq
-  have h₂ : RepresentableProperty (Spaces.EtaleLocal Q) (twoFiberProduct.fst.{u + 1, u} q' α') :=
+  have h₂ : RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} q' α') :=
     (representableProperty_iff_of_sourceEquiv (twoFiberProduct.mapRight.{u + 1, u} q' φ i)
       (twoFiberProduct.mapRightCompFst.{u + 1, u} q' φ i).symm).2 h₁
   exact (representableProperty_iff_of_sourceEquiv _
@@ -131,29 +134,27 @@ theorem of_forall_exists_isFpqcCover {f : X ⟶ Y} (hf : IsRepresentableBySpaces
 
 /-- **Descent along a morphism with local lifts.** Let `f : X ⟶ Y` be representable by algebraic
 spaces and let `g : Z ⟶ Y` be a morphism such that every `y : T ⟶ Y` from a scheme lifts to `Z`
-after an fpqc cover of `T`. If the base change `Z ×_Y X ⟶ Z` has `Q` étale locally, then so does
-`f`. -/
+after an fpqc cover of `T`. If the base change `Z ×_Y X ⟶ Z` has `P`, then so does `f`. -/
 theorem of_fst_of_forall_exists_iso_comp {Z : SchPseudofunctor.{u}} {f : X ⟶ Y}
     (hf : IsRepresentableBySpaces f) {g : Z ⟶ Y}
     (hg : ∀ ⦃T : Scheme.{u}⦄ (y : (StackInGroupoids.ofScheme T).toSchPseudofunctor ⟶ Y),
       ∃ (W : Scheme.{u}) (q : W ⟶ T) (r : (StackInGroupoids.ofScheme W).toSchPseudofunctor ⟶ Z),
         IsFpqcCover q ∧
           Nonempty (StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map q) ≫ y ≅ r ≫ g))
-    (h : RepresentableProperty (Spaces.EtaleLocal Q) (twoFiberProduct.fst.{u + 1, u} g f)) :
-    RepresentableProperty (Spaces.EtaleLocal Q) f :=
+    (h : RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} g f)) :
+    RepresentableProperty P f :=
   of_forall_exists_isFpqcCover hf fun _ y ↦
     let ⟨W, q, _, hq, ⟨e⟩⟩ := hg y
     ⟨W, q, hq, h.fst_of_iso_comp e⟩
 
 /-- **Descent along an atlas.** Let `f : X ⟶ Y` be representable by algebraic spaces, and let
 `a : V ⟶ Y` be a morphism from a scheme which is representable by algebraic spaces, smooth and
-surjective, that is, a smooth atlas. If the base change `V ×_Y X ⟶ V` has `Q` étale locally, then so
-does `f`. -/
+surjective, that is, a smooth atlas. If the base change `V ×_Y X ⟶ V` has `P`, then so does `f`. -/
 theorem of_fst_of_smoothSpace_inf_surjectiveOnPoints {f : X ⟶ Y} (hf : IsRepresentableBySpaces f)
     {V : Scheme.{u}} {a : (StackInGroupoids.ofScheme V).toSchPseudofunctor ⟶ Y}
     (ha : RepresentableProperty (Spaces.SmoothSpace ⊓ Spaces.SurjectiveOnPoints) a)
-    (h : RepresentableProperty (Spaces.EtaleLocal Q) (twoFiberProduct.fst.{u + 1, u} a f)) :
-    RepresentableProperty (Spaces.EtaleLocal Q) f := by
+    (h : RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} a f)) :
+    RepresentableProperty P f := by
   refine of_fst_of_forall_exists_iso_comp hf (fun T y ↦ ?_) h
   obtain ⟨W, q, r, ⟨hq, hq'⟩, ⟨e⟩⟩ := ha.exists_ofSheafMap_comp_iso
     (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints) y

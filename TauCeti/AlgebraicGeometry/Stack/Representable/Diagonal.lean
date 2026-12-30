@@ -39,7 +39,9 @@ morphism `x × y : h_{T × T'} ⟶ X × X` (`StackInGroupoids.prodMap`) of `x : 
   schemes to `X`, with `TauCeti.AlgebraicGeometry.StackInGroupoids.isoCompProdMap` for morphisms
   which factor through it.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofProdMapDiagonal`: the equivalence from the base
-  change of the diagonal along `prodMap x y` to the 2-fibre product of `x` and `y`.
+  change of the diagonal along `prodMap x y` to the 2-fibre product of `x` and `y`, with projections
+  `TauCeti.AlgebraicGeometry.StackInGroupoids.ofProdMapDiagonalCompFst` and
+  `TauCeti.AlgebraicGeometry.StackInGroupoids.ofProdMapDiagonalCompSnd`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.representableProperty_fst_prodMap_comp_fst_iff`:
   representable properties of the projections to `T` of these two.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isRepresentableBySpaces_diagonal_iff`: the diagonal
@@ -148,11 +150,11 @@ def isoCompProdMap :
       (ofScheme W).toSchPseudofunctor ⟶ (ofScheme (T ⨯ T')).toSchPseudofunctor) ≫ prodMap x y :=
   Stack.pi.isoMk.{u, u + 1, u} fun i ↦ match i with
     | ⟨0⟩ => e₀ ≪≫
-        (ofSheafMapCompIso ((Functor.map_comp _ _ _).symm.trans
+        (ofSheafMapCompWhiskerRightIso ((Functor.map_comp _ _ _).symm.trans
           (congrArg _ (prod.lift_fst a b))) x).symm ≪≫
         whiskerLeftIso _ (prodMapCompπZero x y).symm ≪≫ (α_ _ _ _).symm
     | ⟨1⟩ => e₁ ≪≫
-        (ofSheafMapCompIso ((Functor.map_comp _ _ _).symm.trans
+        (ofSheafMapCompWhiskerRightIso ((Functor.map_comp _ _ _).symm.trans
           (congrArg _ (prod.lift_snd a b))) y).symm ≪≫
         whiskerLeftIso _ (prodMapCompπOne x y).symm ≪≫ (α_ _ _ _).symm
 
@@ -163,7 +165,7 @@ lemma isoCompProdMap_hom_whiskerRight_π_zero :
     (isoCompProdMap e₀ e₁).hom ▷
         Stack.pi.π.{u, u + 1, u} (fun _ : ULift.{u} (Fin 2) ↦ X.toSchPseudofunctor) ⟨0⟩ =
       e₀.hom ≫
-        (ofSheafMapCompIso ((Functor.map_comp _ _ _).symm.trans
+        (ofSheafMapCompWhiskerRightIso ((Functor.map_comp _ _ _).symm.trans
           (congrArg _ (prod.lift_fst a b))) x).inv ≫
         _ ◁ (prodMapCompπZero x y).inv ≫ (α_ _ _ _).inv :=
   Stack.pi.homMk_whiskerRight_π.{u, u + 1, u} _ _
@@ -175,7 +177,7 @@ lemma isoCompProdMap_hom_whiskerRight_π_one :
     (isoCompProdMap e₀ e₁).hom ▷
         Stack.pi.π.{u, u + 1, u} (fun _ : ULift.{u} (Fin 2) ↦ X.toSchPseudofunctor) ⟨1⟩ =
       e₁.hom ≫
-        (ofSheafMapCompIso ((Functor.map_comp _ _ _).symm.trans
+        (ofSheafMapCompWhiskerRightIso ((Functor.map_comp _ _ _).symm.trans
           (congrArg _ (prod.lift_snd a b))) y).inv ≫
         _ ◁ (prodMapCompπOne x y).inv ≫ (α_ _ _ _).inv :=
   Stack.pi.homMk_whiskerRight_π.{u, u + 1, u} _ _
@@ -184,7 +186,6 @@ end isoCompProdMap
 
 /-- The comparison from the base change of the diagonal of `X` along `prodMap x y` to the 2-fibre
 product `T ×_X T'` of `x` and `y`. It is an equivalence on every fibre. -/
-@[expose]
 def ofProdMapDiagonal :
     twoFiberProduct.{u + 1, u} (prodMap x y) (diagonal X) ⟶ twoFiberProduct.{u + 1, u} x y :=
   twoFiberProduct.ofPiDiagonal.{u + 1, u} x y
@@ -196,7 +197,25 @@ of `T × T'`. -/
 theorem ofProdMapDiagonal_def : ofProdMapDiagonal x y = twoFiberProduct.ofPiDiagonal.{u + 1, u} x y
     (ofSheafMap (Scheme.fppfTopology.yoneda.map (prod.fst : T ⨯ T' ⟶ T)))
     (ofSheafMap (Scheme.fppfTopology.yoneda.map (prod.snd : T ⨯ T' ⟶ T'))) :=
-  rfl
+  (rfl)
+
+/-- The first projection after the comparison `ofProdMapDiagonal` is the projection to `T × T'`
+followed by `pr₁`. As the fibres of `h_T` are discrete, there is only one such isomorphism. -/
+def ofProdMapDiagonalCompFst :
+    ofProdMapDiagonal x y ≫ twoFiberProduct.fst.{u + 1, u} x y ≅
+      twoFiberProduct.fst.{u + 1, u} (prodMap x y) (diagonal X) ≫
+        (ofSheafMap (Scheme.fppfTopology.yoneda.map (prod.fst : T ⨯ T' ⟶ T)) :
+          (ofScheme (T ⨯ T')).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor) :=
+  twoFiberProduct.ofPiDiagonalCompFst.{u + 1, u} x y _ _
+
+/-- The second projection after the comparison `ofProdMapDiagonal` is the projection to `T × T'`
+followed by `pr₂`. As the fibres of `h_{T'}` are discrete, there is only one such isomorphism. -/
+def ofProdMapDiagonalCompSnd :
+    ofProdMapDiagonal x y ≫ twoFiberProduct.snd.{u + 1, u} x y ≅
+      twoFiberProduct.fst.{u + 1, u} (prodMap x y) (diagonal X) ≫
+        (ofSheafMap (Scheme.fppfTopology.yoneda.map (prod.snd : T ⨯ T' ⟶ T')) :
+          (ofScheme (T ⨯ T')).toSchPseudofunctor ⟶ (ofScheme T').toSchPseudofunctor) :=
+  twoFiberProduct.ofPiDiagonalCompSnd.{u + 1, u} x y _ _
 
 /-- The base change of the diagonal of `X` along `prodMap x y` is the 2-fibre product
 `T ×_X T'`. -/
@@ -216,10 +235,8 @@ theorem representableProperty_fst_prodMap_comp_fst_iff {P : MorphismProperty Sch
       (ofSheafMap (Scheme.fppfTopology.yoneda.map (prod.fst : T ⨯ T' ⟶ T)) :
         (ofScheme (T ⨯ T')).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor)) ↔
       RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} x y) :=
-  -- `ofPiDiagonal` is defined as the lift of its two projections.
   representableProperty_iff_of_sourceEquiv (ofProdMapDiagonal x y)
-    (twoFiberProduct.liftCompFst.{u + 1, u} x y _ _
-      (twoFiberProduct.ofPiDiagonalIso.{u + 1, u} x y _ _)).symm
+    (ofProdMapDiagonalCompFst x y).symm
 
 end prodMap
 

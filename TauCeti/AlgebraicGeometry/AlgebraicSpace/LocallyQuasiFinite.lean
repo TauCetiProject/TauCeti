@@ -171,7 +171,7 @@ theorem of_mono {f : F ⟶ G} [Mono f] (hf : LocallyOfFiniteTypeSpace f) :
     EtaleLocal.iff_exists_square.1 (locallyOfFiniteTypeSpace_def ▸ hf)
   -- The base change `U ×_V U ⟶ U` of the chart `h` along itself is a monomorphism followed by an
   -- étale morphism. So it is locally quasi-finite, and this descends to `h`.
-  obtain ⟨_, k, e, _, _, hk⟩ := ha.exists_mono_etale_comp_eq_snd w
+  obtain ⟨_, k, e, _, _, hk⟩ := exists_mono_etale_comp_eq_snd ha.etale w
   have : LocallyOfFiniteType h := hh
   have : LocallyOfFiniteType (k ≫ e) := hk ▸ inferInstance
   have : LocallyOfFiniteType k := locallyOfFiniteType_of_comp k e

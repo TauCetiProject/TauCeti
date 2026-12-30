@@ -60,8 +60,8 @@ the locality at the source from the descent of these properties along surjective
 * `CategoryTheory.MorphismProperty.of_etale_commSq` and
   `CategoryTheory.MorphismProperty.iff_of_etale_surjective_commSq`: the two implications for a
   commutative square with étale vertical sides.
-* `AlgebraicGeometry.isLocalAtSource_etalePrecoverage_of_comp_surjective`: the criterion for
-  locality at the source from descent along étale surjections.
+* `CategoryTheory.MorphismProperty.isLocalAtSource_etalePrecoverage_of_comp_surjective`: the
+  criterion for locality at the source from descent along étale surjections.
 * the instances `MorphismProperty.IsLocalAtSource P Scheme.etalePrecoverage`,
   `MorphismProperty.IsLocalAtTarget P Scheme.etalePrecoverage` and
   `MorphismProperty.RespectsRight P @IsOpenImmersion` for `P` smooth, flat, étale, locally
@@ -113,6 +113,18 @@ theorem isLocalAtTarget_etalePrecoverage_of_descendsAlong (P : MorphismProperty 
   have : IsZariskiLocalAtSource @Etale.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
   -- `Scheme.etalePrecoverage` is defined as `Scheme.precoverage @Etale`.
   Scheme.etalePrecoverage.eq_def ▸ isLocalAtTarget_precoverage_of_descendsAlong P @Etale
+
+/-- Locality at the source for the étale precoverage of a property which holds for étale
+morphisms, is stable under composition and descends along étale surjections of the source. -/
+theorem isLocalAtSource_etalePrecoverage_of_comp_surjective
+    (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtSource P] [P.IsStableUnderComposition]
+    [P.HasOfPrecompProperty (@Surjective ⊓ @Etale)]
+    (hP : (@Etale : MorphismProperty Scheme.{u}) ≤ P) : P.IsLocalAtSource Scheme.etalePrecoverage :=
+  let E : MorphismProperty Scheme.{u} := @Etale
+  have : IsZariskiLocalAtSource E := HasRingHomProperty.instIsZariskiLocalAtSource
+  have : P.RespectsLeft E := ⟨fun g hg f hf ↦ P.comp_mem g f (hP _ _ g hg) hf⟩
+  -- `Scheme.etalePrecoverage` is defined as `Scheme.precoverage @Etale`.
+  Scheme.etalePrecoverage.eq_def ▸ isLocalAtSource_precoverage_of_comp_surjective (Q := E)
 
 /-- A property of morphisms of schemes local at the source for the étale precoverage is stable
 under precomposition with étale morphisms. -/
@@ -442,18 +454,6 @@ differ, so each instance below names its property as a `MorphismProperty` first.
 namespace AlgebraicGeometry
 
 open MorphismProperty
-
-/-- Locality at the source for the étale precoverage of a property which holds for étale
-morphisms, is stable under composition and descends along étale surjections of the source. -/
-theorem isLocalAtSource_etalePrecoverage_of_comp_surjective
-    (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtSource P] [P.IsStableUnderComposition]
-    [P.HasOfPrecompProperty (@Surjective ⊓ @Etale)]
-    (hP : (@Etale : MorphismProperty Scheme.{u}) ≤ P) : P.IsLocalAtSource Scheme.etalePrecoverage :=
-  let E : MorphismProperty Scheme.{u} := @Etale
-  have : IsZariskiLocalAtSource E := HasRingHomProperty.instIsZariskiLocalAtSource
-  have : P.RespectsLeft E := ⟨fun g hg f hf ↦ P.comp_mem g f (hP _ _ g hg) hf⟩
-  -- `Scheme.etalePrecoverage` is defined as `Scheme.precoverage @Etale`.
-  Scheme.etalePrecoverage.eq_def ▸ isLocalAtSource_precoverage_of_comp_surjective (Q := E)
 
 /-- Smoothness is local at the source for the étale precoverage: it descends along étale
 surjections of the source, through local finite presentation. -/

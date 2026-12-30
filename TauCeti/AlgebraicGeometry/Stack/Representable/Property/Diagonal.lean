@@ -12,10 +12,10 @@ public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Descent
 # Properties of the diagonal of a stack, read on a smooth atlas
 
 Let `X` be a stack in groupoids over schemes whose diagonal is representable by algebraic spaces,
-for instance an algebraic stack, and let `a : U ⟶ X` be a smooth atlas. Let `Q` be a property of
-morphisms of schemes which is étale local on the source and on the target, stable under
-postcomposition with open immersions, and satisfies fpqc descent. Then the diagonal
-`X ⟶ X × X` has `Q` exactly when its base change `U ×_X U ⟶ U × U` along `(a, a)` does.
+for instance an algebraic stack, and let `a : U ⟶ X` be a smooth atlas. Let `P` be a property of
+morphisms of algebraic spaces which descends along fpqc covers of schemes, for instance being
+unramified, quasi-compact or proper. Then the diagonal `X ⟶ X × X` has `P` exactly when its base
+change `U ×_X U ⟶ U × U` along `a × a : U × U ⟶ X × X` (`StackInGroupoids.prodMap a a`) does.
 
 ## Main results
 
@@ -68,23 +68,20 @@ theorem SmoothAtlas.exists_comp_iso_comp_prodMap {U T : Scheme.{u}}
   have hr := (Scheme.fppfTopology.yoneda.map_comp q₂ r₁).symm
   exact ⟨W, q₂ ≫ q₁, Limits.prod.lift (q₂ ≫ r₁) r₂, inferInstance, inferInstance,
     ⟨StackInGroupoids.isoCompProdMap
-      (α_ _ _ _ ≪≫ (StackInGroupoids.ofSheafMapCompIso hq (z ≫ π ⟨0⟩)).symm ≪≫
-        whiskerLeftIso _ e₁ ≪≫ StackInGroupoids.ofSheafMapCompIso hr a)
-      (α_ _ _ _ ≪≫ (StackInGroupoids.ofSheafMapCompIso hq (z ≫ π ⟨1⟩)).symm ≪≫ e₂)⟩⟩
+      (α_ _ _ _ ≪≫ (StackInGroupoids.ofSheafMapCompWhiskerRightIso hq (z ≫ π ⟨0⟩)).symm ≪≫
+        whiskerLeftIso _ e₁ ≪≫ StackInGroupoids.ofSheafMapCompWhiskerRightIso hr a)
+      (α_ _ _ _ ≪≫ (StackInGroupoids.ofSheafMapCompWhiskerRightIso hq (z ≫ π ⟨1⟩)).symm ≪≫ e₂)⟩⟩
 
 /-- **Properties of the diagonal on a smooth atlas.** Let `X` be a stack in groupoids whose diagonal
-is representable by algebraic spaces and `a : U ⟶ X` a smooth atlas. Let `Q` be a property of
-morphisms of schemes which is étale local on the source and on the target, stable under
-postcomposition with open immersions, and satisfies fpqc descent. The diagonal of `X` has
-`Q` exactly when its base change `U ×_X U ⟶ U × U` does. -/
-theorem SmoothAtlas.representableProperty_diagonal_iff {Q : MorphismProperty Scheme.{u}}
-    [Q.IsLocalAtSource Scheme.etalePrecoverage] [Q.IsLocalAtTarget Scheme.etalePrecoverage]
-    [Q.RespectsRight @IsOpenImmersion]
-    [Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)] {U : Scheme.{u}}
+is representable by algebraic spaces and `a : U ⟶ X` a smooth atlas. Let `P` be a property of
+morphisms of algebraic spaces which descends along fpqc covers of schemes. The diagonal of `X` has
+`P` exactly when its base change `U ×_X U ⟶ U × U` along `a × a : U × U ⟶ X × X` does. -/
+theorem SmoothAtlas.representableProperty_diagonal_iff {P : MorphismProperty SchemePresheaf.{u}}
+    [Spaces.DescendsAlongFpqcCovers P] {U : Scheme.{u}}
     {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X.toSchPseudofunctor}
     (ha : SmoothAtlas a) (hX : IsRepresentableBySpaces (StackInGroupoids.diagonal X)) :
-    RepresentableProperty (Spaces.EtaleLocal Q) (StackInGroupoids.diagonal X) ↔
-      RepresentableProperty (Spaces.EtaleLocal Q) (twoFiberProduct.fst.{u + 1, u}
+    RepresentableProperty P (StackInGroupoids.diagonal X) ↔
+      RepresentableProperty P (twoFiberProduct.fst.{u + 1, u}
         (StackInGroupoids.prodMap a a) (StackInGroupoids.diagonal X)) := by
   refine ⟨fun h ↦ h.baseChange _, fun h ↦ .of_fst_of_forall_exists_iso_comp hX (fun T z ↦ ?_) h⟩
   obtain ⟨W, q, r, _, _, ⟨e⟩⟩ := ha.exists_comp_iso_comp_prodMap z

@@ -263,32 +263,36 @@ theorem of_comp [P.HasOfPostcompProperty Q]
   refine ⟨U, V, _, b, h, ha, hb.etale, wf, P.of_postcomp h k hk (hfg.prop ha.etale hc ?_)⟩
   rw [← Category.assoc, wf, Category.assoc, wg, Functor.map_comp, Category.assoc]
 
-/-- **Cancellation of every morphism.** Let `P` be étale local on the source and on the target and
-stable under postcomposition with open immersions, and suppose that a morphism `h` of schemes has
-`P` whenever `h ≫ k` has `P`, for every `k`. Then `f : F ⟶ G` has `P` étale locally whenever `f ≫ g`
-does, for every morphism `g`. Only `G` needs an étale atlas. -/
-theorem of_comp_top [P.HasOfPostcompProperty ⊤]
+end Square
+
+/-- **Cancellation of every morphism.** Let `P` be étale local on the source, and suppose that a
+morphism `h` of schemes has `P` whenever `h ≫ k` has `P`, for every `k`. Then `f : F ⟶ G` has `P`
+étale locally whenever `f ≫ g` does, for every morphism `g`. Only `G` needs an étale atlas. -/
+theorem of_comp_top [P.IsLocalAtSource Scheme.etalePrecoverage] [P.HasOfPostcompProperty ⊤]
     (hG : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ G), EtaleAtlas b) {f : F ⟶ G} {g : G ⟶ H}
     (hfg : EtaleLocal P (f ≫ g)) : EtaleLocal P f := by
-  obtain ⟨U, W, a, c, h, ha, hc, w, _⟩ := iff_exists_square.1 hfg
+  obtain ⟨U, W, a, c, h, ha, hc, w, hh⟩ := hfg
   obtain ⟨V, b, hb⟩ := hG
-  obtain ⟨U', p, k, hp, w'⟩ := ha.exists_commSq hb f
-  -- `p ≫ h` is a chart of `f ≫ g`. It factors through `l : U' ⟶ W ×_H V`, a chart of `f`.
-  have w₁ : yoneda.map (p ≫ h) ≫ c = yoneda.map k ≫ b ≫ g := by
-    rw [Functor.map_comp, Category.assoc, ← w, ← reassoc_of% w']
-  have hu : P (p ≫ h) := hfg.prop hp.etale hc (by rw [w₁, Category.assoc, reassoc_of% w'])
-  let l := hc.rep.lift' (p ≫ h) k w₁
+  -- Over `V`, the atlas `U` of `F` becomes `p : U ×_G V ⟶ U`, with the projection `k` to `V`.
+  let hr := hb.relativelyRepresentable
+  let p := hr.snd (a ≫ f)
+  let k := hr.fst' (a ≫ f)
+  have : Etale p := hb.etale_snd _
+  have : Surjective p := hb.surjective_snd _
+  have w' : yoneda.map k ≫ b = yoneda.map p ≫ a ≫ f := (hr.isPullback' (a ≫ f)).w
+  -- `p ≫ h` is a chart of `f ≫ g`. It factors through `l : U ×_G V ⟶ W ×_H V`, a chart of `f`.
+  have hu : P (p ≫ h) := respectsLeft_etale_of_isLocalAtSource.precomp p ‹_› h hh
+  let l := hc.rep.lift' (p ≫ h) k (by
+    rw [Functor.map_comp, Category.assoc, ← w, reassoc_of% w'])
   have hl : l ≫ hc.rep.fst' (b ≫ g) = p ≫ h := hc.rep.lift'_fst _ _ _
   have : Etale (hc.rep.snd (b ≫ g)) := hc.property_snd _
   -- Instance search does not recover this parent of the `IsMultiplicative` instance.
   have : IsStableUnderComposition @Etale.{u} := IsMultiplicative.toIsStableUnderComposition
   have := relative_isStableUnderComposition (F := yoneda) (P := @Etale.{u})
-  refine ⟨U', _, _, yoneda.map (hc.rep.snd (b ≫ g)) ≫ b, l, hp,
+  refine ⟨_, _, _, yoneda.map (hc.rep.snd (b ≫ g)) ≫ b, l, ha.yoneda_map_comp p,
     comp_mem _ _ _ (relative_map ‹Etale (hc.rep.snd (b ≫ g))›) hb.etale, ?_,
     P.of_postcomp (W' := ⊤) l (hc.rep.fst' (b ≫ g)) trivial (hl ▸ hu)⟩
-  rw [w', ← Functor.map_comp_assoc, hc.rep.lift'_snd]
-
-end Square
+  rw [Category.assoc, ← w', ← Functor.map_comp_assoc, hc.rep.lift'_snd]
 
 /-- **Composition.** For `P` étale local on the source and on the target and stable under
 composition, the morphisms with `P` étale locally are stable under composition: charts
@@ -433,10 +437,9 @@ instance etaleLocal_isMultiplicative [P.IsLocalAtSource Scheme.etalePrecoverage]
     ((EtaleLocal P).inverseImage toPresheaf.{u}).IsMultiplicative where
   id_mem F := EtaleLocal.id F.property.exists_etaleAtlas
 
-/-- If `P` cancels against every morphism of schemes, then having `P` étale locally cancels against
-every morphism of algebraic spaces. -/
+/-- If `P` is étale local on the source and cancels against every morphism of schemes, then having
+`P` étale locally cancels against every morphism of algebraic spaces. -/
 instance etaleLocal_hasOfPostcompProperty_top [P.IsLocalAtSource Scheme.etalePrecoverage]
-    [P.IsLocalAtTarget Scheme.etalePrecoverage] [P.RespectsRight @IsOpenImmersion]
     [P.HasOfPostcompProperty ⊤] :
     ((EtaleLocal P).inverseImage toPresheaf.{u}).HasOfPostcompProperty ⊤ where
   of_postcomp {_ G _} _ _ _ hfg := EtaleLocal.of_comp_top G.property.exists_etaleAtlas hfg
