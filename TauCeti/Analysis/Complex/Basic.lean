@@ -1000,18 +1000,18 @@ theorem norm_le_norm_add_ofReal (z : ℂ) (hz : 0 ≤ z.re) {t : ℝ} (ht : 0 �
   simp only [add_re, ofReal_re, add_im, ofReal_im, add_zero]
   nlinarith [mul_nonneg hz ht]
 
-/-- In the closed right half-plane, `‖α + n‖ ≤ (‖α / β‖ + 1) ‖β + n‖`. -/
-theorem norm_add_natCast_div_add_natCast_le (α : ℂ) {β : ℂ} (hβ : β ≠ 0)
-    (hre : 0 ≤ β.re) (n : ℕ) : ‖(α + n) / (β + n)‖ ≤ ‖α / β‖ + 1 := by
-  have h₁ : ‖β‖ ≤ ‖β + n‖ := by
-    simpa using norm_le_norm_add_ofReal β hre (n.cast_nonneg (α := ℝ))
-  have h₂ : (n : ℝ) ≤ ‖β + n‖ := le_trans (by simpa using hre) (re_le_norm _)
+/-- Shifting both terms of a quotient by a nonnegative real increases its norm by at most
+one when the denominator is nonzero and lies in the closed right half-plane. -/
+theorem norm_add_ofReal_div_add_ofReal_le (α : ℂ) {β : ℂ} (hβ : β ≠ 0)
+    (hre : 0 ≤ β.re) {t : ℝ} (ht : 0 ≤ t) : ‖(α + t) / (β + t)‖ ≤ ‖α / β‖ + 1 := by
+  have h₁ := norm_le_norm_add_ofReal β hre ht
+  have h₂ : t ≤ ‖β + t‖ := le_trans (by simpa using hre) (re_le_norm _)
   have h₀ : 0 < ‖β‖ := norm_pos_iff.2 hβ
   rw [norm_div, div_le_iff₀ (h₀.trans_le h₁)]
-  calc ‖α + n‖ ≤ ‖α / β‖ * ‖β‖ + n := by
+  calc ‖α + t‖ ≤ ‖α / β‖ * ‖β‖ + t := by
         rw [← norm_mul, div_mul_cancel₀ _ hβ]
-        exact (norm_add_le _ _).trans_eq (by rw [norm_natCast])
-    _ ≤ (‖α / β‖ + 1) * ‖β + n‖ := by rw [add_one_mul]; gcongr
+        exact (norm_add_le _ _).trans_eq (by rw [norm_real, Real.norm_of_nonneg ht])
+    _ ≤ (‖α / β‖ + 1) * ‖β + t‖ := by rw [add_one_mul]; gcongr
 
 /-- For `z` in the closed upper half-plane, every point `z + s * I` (`s ≥ 0`) of the vertical ray
 going upward from `z` is at least as far from the origin as `z`. -/

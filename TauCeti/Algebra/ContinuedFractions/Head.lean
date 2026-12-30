@@ -35,7 +35,7 @@ section DivisionRing
 variable {K : Type*} [DivisionRing K]
 
 /-- The continuants of `⟨h, s⟩` in terms of those of `⟨0, s⟩`. -/
-private theorem contsAux_mk (h : K) (s : Stream'.Seq (Pair K)) (n : ℕ) :
+theorem contsAux_mk (h : K) (s : Stream'.Seq (Pair K)) (n : ℕ) :
     (mk h s).contsAux n = ⟨((mk 0 s).contsAux n).a + ((mk 0 s).contsAux n).b * h,
       ((mk 0 s).contsAux n).b⟩ := by
   induction n using Nat.twoStepInduction with

@@ -12,7 +12,6 @@ import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Order.Filter.AtTopBot.Parity
-import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # The Kummer function for large parameters in a fixed ratio
@@ -39,18 +38,6 @@ open Bornology Filter Finset TauCeti
 open scoped Nat Topology
 
 namespace Complex
-
-/-- The terms of the ordinary Kummer series, with `(α)ₙ / (β)ₙ` as a product of ratios. -/
-private theorem hasSum_Gamma_mul_regularizedHGFun_singleton_prod_div (α z : ℂ) {β : ℂ}
-    (hβ : ∀ m : ℕ, β ≠ -m) :
-    HasSum (fun n : ℕ => (∏ j ∈ range n, (α + j) / (β + j)) / n ! * z ^ n)
-      (Gamma β * regularizedHGFun {α} {β} z) := by
-  refine ((hasSum_regularizedHGFun (by simp) z).mul_left (Gamma β)).congr_fun fun n => ?_
-  have hG := Gamma_ne_zero hβ
-  rw [regularizedHGFunCoeff_singleton, Gamma_add_natCast_eq_ascPochhammer_eval_mul hβ,
-    prod_div_distrib, ← ascPochhammer_eval_eq_prod_range,
-    ← ascPochhammer_eval_eq_prod_range]
-  field_simp
 
 /-- **The Kummer function for large parameters in a fixed ratio.** If `β` tends to infinity in the
 closed right half-plane and `α / β` tends to `c`, then the ordinary Kummer function
@@ -86,7 +73,9 @@ theorem tendsto_Gamma_mul_regularizedHGFun_singleton_exp {ι : Type*} {l : Filte
       rw [norm_prod]
       calc ∏ j ∈ range n, ‖(α i + j) / (β i + j)‖ ≤ ∏ _j ∈ range n, (‖c‖ + 2) := by
             gcongr with j
-            linarith [norm_add_natCast_div_add_natCast_le (α i) hi hi' j]
+            have hj := norm_add_ofReal_div_add_ofReal_le (α i) hi hi' j.cast_nonneg
+            rw [ofReal_natCast] at hj
+            linarith
         _ = (‖c‖ + 2) ^ n := by rw [prod_const, card_range]
     rw [norm_mul, norm_div, norm_pow, norm_natCast, mul_pow, div_mul_eq_mul_div]
     gcongr
