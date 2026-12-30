@@ -47,6 +47,8 @@ coefficient map is involved: reciprocity concerns occurrences of classes, not co
 
 * `TauCeti.BinaryQuadraticForm.mk_mem_reverseNeighbors_iff`: `[Q]` is a reverse neighbor of `P`
   exactly when `Q = (γ g' δ)⁻¹ · P` for some `γ, δ ∈ Γ`.
+* `TauCeti.BinaryQuadraticForm.count_reverseNeighbors`: `[Q]` occurs among the reverse neighbors
+  of `P` as often as `[S⁻¹ · Q]` occurs among the neighbors of `S⁻¹ · P` at level `S⁻¹ Γ S`.
 * `TauCeti.BinaryQuadraticForm.mk_mem_reverseNeighbors_iff_mk_mem_neighbors`: **oriented
   reciprocity**, `[Q] ∈ ℱ_{Δ^∨}([P])` if and only if `[P] ∈ ℱ_Δ([Q])`.
 * `TauCeti.BinaryQuadraticForm.mk_mem_neighbors_comm`: when `diag(1, p) ∈ Γ diag(p, 1) Γ`, the
@@ -101,7 +103,7 @@ private theorem mem_toConjAct_S_inv_smul_iff {γ : SL(2, ℤ)} :
   simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
 
 /-- Changing variables by `S` carries `S⁻¹ Γ S`-equivalent forms to `Γ`-equivalent forms. -/
-private theorem normalizedOrbitRel_normalizedAction_S {X Y : BinaryQuadraticForm ℤ}
+theorem normalizedOrbitRel_normalizedAction_S {X Y : BinaryQuadraticForm ℤ}
     (h : normalizedOrbitRel (ConjAct.toConjAct S⁻¹ • Γ) X Y) :
     normalizedOrbitRel Γ (X.normalizedAction (S : GL (Fin 2) ℤ))
       (Y.normalizedAction (S : GL (Fin 2) ℤ)) := by
@@ -119,7 +121,8 @@ coset `Γ g' Γ = {p M⁻¹ : M ∈ Γ diag(p, 1) Γ}` for which `M'⁻¹ · P` 
 `S⁻¹ · P` at level `S⁻¹ Γ S`: conjugation by `S` matches the left cosets of
 `(S⁻¹ Γ S) diag(p, 1) (S⁻¹ Γ S)` with those of `Γ g' Γ`, and the finiteness assumption is that
 there are finitely many of them. A class is counted once for every coset producing it. Membership
-is characterized by `TauCeti.BinaryQuadraticForm.mk_mem_reverseNeighbors_iff`. -/
+is characterized by `TauCeti.BinaryQuadraticForm.mk_mem_reverseNeighbors_iff`, and multiplicities
+by `TauCeti.BinaryQuadraticForm.count_reverseNeighbors`. -/
 noncomputable def reverseNeighbors
     [(diagConjSubgroup p (ConjAct.toConjAct S⁻¹ • Γ)).IsFiniteRelIndex
       (ConjAct.toConjAct S⁻¹ • Γ)] (P : BinaryQuadraticForm ℤ) :
@@ -131,6 +134,43 @@ noncomputable def reverseNeighbors
 
 variable [(diagConjSubgroup p (ConjAct.toConjAct S⁻¹ • Γ)).IsFiniteRelIndex
   (ConjAct.toConjAct S⁻¹ • Γ)] {P Q : BinaryQuadraticForm ℤ}
+
+/-- The reverse neighbors of `P` are the images under `X ↦ S · X` of the neighbors of `S⁻¹ · P` at
+level `S⁻¹ Γ S`. -/
+theorem reverseNeighbors_eq_map :
+    P.reverseNeighbors p Γ =
+      ((P.normalizedAction ((S⁻¹ : SL(2, ℤ)) : GL (Fin 2) ℤ)).neighbors p
+          (ConjAct.toConjAct S⁻¹ • Γ)).map
+        (Quotient.map (fun X ↦ X.normalizedAction (S : GL (Fin 2) ℤ))
+          fun _ _ ↦ normalizedOrbitRel_normalizedAction_S) := by
+  rw [reverseNeighbors]
+
+/-- **Multiplicities of the reverse neighbors.** The class of `Q` occurs among the reverse neighbors
+of `P` as often as the class of `S⁻¹ · Q` occurs among the neighbors of `S⁻¹ · P` at level
+`S⁻¹ Γ S`. -/
+theorem count_reverseNeighbors [DecidableEq (Quotient (normalizedOrbitRel Γ))]
+    [DecidableEq (Quotient (normalizedOrbitRel (ConjAct.toConjAct S⁻¹ • Γ)))] :
+    (P.reverseNeighbors p Γ).count (Quotient.mk _ Q) =
+      ((P.normalizedAction ((S⁻¹ : SL(2, ℤ)) : GL (Fin 2) ℤ)).neighbors p
+          (ConjAct.toConjAct S⁻¹ • Γ)).count
+        (Quotient.mk _ (Q.normalizedAction ((S⁻¹ : SL(2, ℤ)) : GL (Fin 2) ℤ))) := by
+  have hQ : Quotient.mk (normalizedOrbitRel Γ) Q =
+      Quotient.map (fun X ↦ X.normalizedAction (S : GL (Fin 2) ℤ))
+        (fun _ _ ↦ normalizedOrbitRel_normalizedAction_S (Γ := Γ))
+        (Quotient.mk _ (Q.normalizedAction ((S⁻¹ : SL(2, ℤ)) : GL (Fin 2) ℤ))) := by
+    rw [Quotient.map_mk, map_inv, normalizedAction_inv_normalizedAction]
+  rw [reverseNeighbors_eq_map, hQ, Multiset.count_map_eq_count']
+  -- `X ↦ S · X` is injective on classes: if `γ S · X = S · Y` with `γ ∈ Γ`, then `Y = S⁻¹ γ S · X`
+  intro x y hxy
+  induction x using Quotient.inductionOn with | h X => ?_
+  induction y using Quotient.inductionOn with | h Y => ?_
+  obtain ⟨γ, hγ, hY : (X.normalizedAction _).normalizedAction _ = Y.normalizedAction _⟩ :=
+    normalizedOrbitRel_iff.mp (Quotient.exact hxy)
+  refine Quotient.sound (normalizedOrbitRel_iff.mpr ⟨S⁻¹ * γ * S, ?_, ?_⟩)
+  · rw [mem_toConjAct_S_inv_smul_iff]
+    simpa [mul_assoc] using hγ
+  · rw [← normalizedAction_normalizedAction_inv Y (S : GL (Fin 2) ℤ), ← hY, ← normalizedAction_mul,
+      ← normalizedAction_mul, ← map_inv, ← map_mul, ← map_mul]
 
 /-- **Membership in the reverse neighbors.** The class of `Q` is a reverse neighbor of `P`
 exactly when, over `ℚ`, `Q = (γ g' δ)⁻¹ · P` for some `γ, δ ∈ Γ` and `g' = diag(1, p)`, that is,
