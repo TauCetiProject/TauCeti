@@ -78,14 +78,17 @@ theorem antipode_tmul [HopfAlgebra A H] (b : B) (h : H) :
 
 end Structure
 
-variable {f} {H K L : Type*} [Semiring H] [Semiring K] [Semiring L]
-  [Bialgebra A H] [Bialgebra A K] [Bialgebra A L]
+variable {f}
 
 /-- Bialgebra homomorphisms out of `B ⊗[A, f] H` agree once they agree on the tensors `1 ⊗ h`. -/
 @[ext high]
-theorem bialgHom_ext {C : Type*} [Semiring C] [Bialgebra B C] {φ ψ : TensorAlong f H →ₐc[B] C}
+theorem bialgHom_ext {H C : Type*} [Semiring H] [Algebra A H] [CoalgebraStruct A H]
+    [Semiring C] [Algebra B C] [CoalgebraStruct B C] {φ ψ : TensorAlong f H →ₐc[B] C}
     (h : ∀ x : H, φ (tmul 1 x) = ψ (tmul 1 x)) : φ = ψ :=
   BialgHom.coe_linearMap_injective (TensorAlong.ext h)
+
+variable {H K L : Type*} [Semiring H] [Semiring K] [Semiring L]
+  [Bialgebra A H] [Bialgebra A K] [Bialgebra A L]
 
 section Map
 

@@ -18,13 +18,14 @@ structure `f.toAlgebra` cannot be installed as an instance.
 
 ## Main definitions
 
+* `TauCeti.TensorAlong.instCoalgebraStruct`: the counit and the comultiplication over `B`.
 * `TauCeti.TensorAlong.instCoalgebra`: the coalgebra structure over `B`.
 
 ## Main results
 
 * `TauCeti.TensorAlong.instIsCocomm`: base change preserves cocommutativity.
 * `TauCeti.TensorAlong.counit_tmul`, `TauCeti.TensorAlong.comul_tmul`: the counit and the
-  comultiplication.
+  comultiplication on pure tensors, which do not depend on the coalgebra axioms.
 -/
 
 public section
@@ -37,19 +38,25 @@ open scoped TensorProduct
 namespace TauCeti.TensorAlong
 
 variable {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A →+* B)
-  (C : Type*) [AddCommMonoid C] [Module A C] [Coalgebra A C]
+  (C : Type*) [AddCommMonoid C] [Module A C]
+
+/-- The counit and the comultiplication of `B ⊗[A, f] C`, for `C` with a counit and a
+comultiplication over `A` which need not satisfy the coalgebra axioms. -/
+instance instCoalgebraStruct [CoalgebraStruct A C] : CoalgebraStruct B (TensorAlong f C) :=
+  letI := f.toAlgebra
+  (inferInstance : CoalgebraStruct B (B ⊗[A] C))
 
 /-- The base change `B ⊗[A, f] C` of an `A`-coalgebra is a `B`-coalgebra. -/
-instance instCoalgebra : Coalgebra B (TensorAlong f C) :=
+instance instCoalgebra [Coalgebra A C] : Coalgebra B (TensorAlong f C) :=
   letI := f.toAlgebra
   (inferInstance : Coalgebra B (B ⊗[A] C))
 
 /-- The base change of a cocommutative coalgebra is cocommutative. -/
-instance instIsCocomm [IsCocomm A C] : IsCocomm B (TensorAlong f C) :=
+instance instIsCocomm [Coalgebra A C] [IsCocomm A C] : IsCocomm B (TensorAlong f C) :=
   letI := f.toAlgebra
   (inferInstance : IsCocomm B (B ⊗[A] C))
 
-variable {f C}
+variable {f C} [CoalgebraStruct A C]
 
 @[simp]
 theorem counit_tmul (b : B) (c : C) :
