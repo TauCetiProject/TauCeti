@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.MetastableSet
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.TwoWell
 import Mathlib.Tactic.FinCases
-import TauCeti.Combinatorics.ElectricalNetwork.EquilibriumHittingTime
 import TauCeti.Examples.Combinatorics.ElectricalNetwork.EscapeProbability
 import TauCeti.Examples.Combinatorics.ElectricalNetwork.SaddleLimit
 
@@ -49,7 +48,7 @@ open TauCeti ElectricalNetwork ElectricalNetworkTwoWell
 /-- From `1` the walk enters `{0, 4}` before it returns with probability `40/41`. -/
 theorem escapeProb_twoWell_one :
     twoWell.escapeProb {1} ({0, 4} : Finset (Fin 5)) 1 = 40 / 41 := by
-  rw [← saddle_one_div_twenty, escapeProb_saddle_one (by norm_num)]
+  rw [← saddle_one_div_twenty, escapeProb_saddle_one]
   norm_num
 
 /-- From `2` the walk enters `{0, 4}` before it returns with probability `20/21`. -/
@@ -61,19 +60,17 @@ theorem escapeProb_twoWell_two :
 /-- From `3` the walk enters `{0, 4}` before it returns with probability `40/41`. -/
 theorem escapeProb_twoWell_three :
     twoWell.escapeProb {3} ({0, 4} : Finset (Fin 5)) 3 = 40 / 41 := by
-  rw [← saddle_one_div_twenty, escapeProb_saddle_three (by norm_num)]
+  rw [← saddle_one_div_twenty, escapeProb_saddle_three]
   norm_num
 
 /-- From `0` the walk enters `4` before it returns with probability `1/462`. -/
-theorem escapeProb_twoWell_zero_four :
-    twoWell.escapeProb {0} {4} 0 = 1 / 462 := by
-  rw [← saddle_one_div_twenty, escapeProb_saddle_zero_four (by norm_num)]
+theorem escapeProb_twoWell_zero_four : twoWell.escapeProb {0} {4} 0 = 1 / 462 := by
+  rw [← saddle_one_div_twenty, escapeProb_saddle_zero_four]
   norm_num
 
 /-- From `4` the walk enters `0` before it returns with probability `1/882`. -/
-theorem escapeProb_twoWell_four_zero :
-    twoWell.escapeProb {4} {0} 4 = 1 / 882 := by
-  rw [← saddle_one_div_twenty, escapeProb_saddle_four_zero (by norm_num)]
+theorem escapeProb_twoWell_four_zero : twoWell.escapeProb {4} {0} 4 = 1 / 882 := by
+  rw [← saddle_one_div_twenty, escapeProb_saddle_four_zero]
   norm_num
 
 /-- The two wells are metastable points. -/
@@ -86,8 +83,9 @@ theorem isMetastableSet_twoWell : twoWell.IsMetastableSet {0, 4} (1 / 440) 462 (
 theorem meanHittingTime_twoWell_le (z : Fin 5) :
     twoWell.walk.meanHittingTime (Measure.dirac z) (({0, 4} : Finset (Fin 5)) : Set (Fin 5)) ≤
       ENNReal.ofReal (63 / 20) := by
-  refine (isMetastableSet_twoWell.meanHittingTime_le z).trans_eq (congrArg _ ?_)
-  rw [show Finset.card (({0, 4} : Finset (Fin 5))ᶜ) = 3 by decide]
+  have h := meanHittingTime_saddle_wells_le (e := 1 / 20) (by norm_num) z
+  rw [saddle_one_div_twenty] at h
+  convert h using 2
   norm_num
 
 /-- **Check: the exact mean times** to reach one of the wells. -/

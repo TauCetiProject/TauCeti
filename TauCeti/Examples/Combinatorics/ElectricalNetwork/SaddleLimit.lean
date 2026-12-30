@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import TauCeti.Combinatorics.ElectricalNetwork.Dirichlet.ExitTime
 public import TauCeti.Combinatorics.ElectricalNetwork.MeanExitTime
 public import TauCeti.Combinatorics.ElectricalNetwork.MetastableSet
@@ -16,10 +15,10 @@ import Mathlib.Tactic.FinCases
 # Two wells with a vanishing saddle
 
 The networks `saddle e` on the path `0, 1, 2, 3, 4` have conductances `c(0, 1) = c(3, 4) = 1`,
-`c(1, 2) = c(2, 3) = e` and loops `c(0, 0) = 10`, `c(4, 4) = 20`; the network of
-`TauCeti.Examples.Combinatorics.ElectricalNetwork.TwoWell` is `saddle (1 / 20)`. As `e → 0` the
-wells `0` and `4` are cut off from each other, and the walk shows metastability with all constants
-explicit:
+`c(1, 2) = c(2, 3) = e` and loops `c(0, 0) = 10`, `c(4, 4) = 20`; they are defined in
+`TauCeti.Examples.Combinatorics.ElectricalNetwork.TwoWell`, where `twoWell` is `saddle (1 / 20)`. As
+`e → 0` the wells `0` and `4` are cut off from each other, and the walk shows metastability with all
+constants explicit:
 
 * `{0, 4}` is a set of metastable points with ratio `e / 22`, which tends to `0`. The mean time to
   reach it is at most `3 (1 + e)` from every vertex, so it stays bounded.
@@ -49,117 +48,79 @@ namespace TauCeti.Examples.ElectricalNetworkTwoWell
 
 open TauCeti ElectricalNetwork
 
-/-- The two-well network with conductance `e` on both edges at the saddle `2`. -/
-noncomputable def saddle (e : ℝ≥0) : ElectricalNetwork (Fin 5) where
-  cond i j := ![![10, 1, 0, 0, 0], ![1, 0, (e : ℝ), 0, 0], ![0, (e : ℝ), 0, (e : ℝ), 0],
-    ![0, 0, (e : ℝ), 0, 1], ![0, 0, 0, 1, 20]] i j
-  symm i j := by fin_cases i <;> fin_cases j <;> rfl
-  nonneg i j := by fin_cases i <;> fin_cases j <;> simp
-
 variable {e : ℝ≥0}
-
-/-- The conductances of `saddle e`. -/
-theorem saddle_cond (e : ℝ≥0) (i j : Fin 5) :
-    (saddle e).cond i j = ![![10, 1, 0, 0, 0], ![1, 0, (e : ℝ), 0, 0],
-      ![0, (e : ℝ), 0, (e : ℝ), 0], ![0, 0, (e : ℝ), 0, 1], ![0, 0, 0, 1, 20]] i j := (rfl)
-
-/-- The two-well network is the member `e = 1 / 20` of the family. -/
-theorem saddle_one_div_twenty : saddle (1 / 20) = twoWell := by
-  ext i j
-  rw [saddle_cond, twoWell_cond]
-  norm_num
-
-/-- The weights of `saddle e` are `11, 1 + e, 2 e, 1 + e, 21`. -/
-theorem weight_saddle (e : ℝ≥0) :
-    (saddle e).weight = ![11, 1 + (e : ℝ), 2 * e, 1 + e, 21] := by
-  funext x
-  fin_cases x <;> simp [weight_eq_sum, Fin.sum_univ_five, saddle_cond] <;> ring
-
-/-- For `e > 0` the network `saddle e` is connected. -/
-theorem preconnected_saddle (he : 0 < e) : (saddle e).graph.Preconnected := by
-  have h (i j : Fin 5) (hij : i ≠ j) (h : 0 < (saddle e).cond i j) :
-      (saddle e).graph.Reachable i j := ((saddle e).graph_adj.2 ⟨hij, h⟩).reachable
-  have h01 := h 0 1 (by decide) (by simp [saddle_cond])
-  have h12 := h 1 2 (by decide) (by simpa [saddle_cond] using he)
-  have h23 := h 2 3 (by decide) (by simpa [saddle_cond] using he)
-  have h34 := h 3 4 (by decide) (by simp [saddle_cond])
-  have h0 (x : Fin 5) : (saddle e).graph.Reachable 0 x := by
-    fin_cases x
-    exacts [.rfl, h01, h01.trans h12, (h01.trans h12).trans h23,
-      ((h01.trans h12).trans h23).trans h34]
-  exact fun x y => (h0 x).symm.trans (h0 y)
 
 /-! ### Potentials and capacities -/
 
-/-- The potential `P_·(τ_x < τ_B)` and the capacity `cap({x}, B)` on `saddle e`, read off a solution
-`f` of the Dirichlet problem. -/
-private theorem hitBefore_and_capacity_saddle (he : 0 < e) {x : Fin 5} {B : Finset (Fin 5)}
+/-- Harmonicity on `saddle e` outside `{x} ∪ B`, in the form that the general lemmas on potentials
+and capacities take. -/
+private theorem harmonicAt_saddle {x : Fin 5} {B : Finset (Fin 5)} {f : Fin 5 → ℝ}
+    (hf : ∀ v, v ≠ x → v ∉ B → ∑ y, (saddle e).cond v y * (f y - f v) = 0) (v : Fin 5)
+    (hv : v ∉ ((({x} : Finset (Fin 5)) : Set (Fin 5)) ∪ B)) : (saddle e).HarmonicAt f v := by
+  simp only [Finset.coe_singleton, Set.mem_union, Set.mem_singleton_iff, Finset.mem_coe,
+    not_or] at hv
+  exact (saddle e).harmonicAt_def.2 (hf v hv.1 hv.2)
+
+/-- The capacity `cap({x}, B)` on `saddle e`, read off a solution `f` of the Dirichlet problem. -/
+private theorem capacity_saddle {x : Fin 5} {B : Finset (Fin 5)}
     (f : Fin 5 → ℝ) (hx : f x = 1) (hB : ∀ v ∈ B, f v = 0)
     (hf : ∀ v, v ≠ x → v ∉ B → ∑ y, (saddle e).cond v y * (f y - f v) = 0) :
-    (saddle e).hitBefore {x} B = f ∧
-      (saddle e).capacity {x} B = ∑ y, (saddle e).cond x y * (1 - f y) := by
-  have hreach (v : Fin 5) :
-      ∃ b ∈ ((({x} : Finset (Fin 5)) : Set (Fin 5)) ∪ B), (saddle e).graph.Reachable v b :=
-    ⟨x, by simp, preconnected_saddle he v x⟩
-  have hharm (v : Fin 5) (hv : v ∉ ((({x} : Finset (Fin 5)) : Set (Fin 5)) ∪ B)) :
-      (saddle e).HarmonicAt f v := by
-    simp only [Finset.coe_singleton, Set.mem_union, Set.mem_singleton_iff, Finset.mem_coe,
-      not_or] at hv
-    exact (saddle e).harmonicAt_def.2 (hf v hv.1 hv.2)
-  constructor
-  · rw [← Finset.coe_singleton]
-    exact hitBefore_eq_of_harmonicAt hreach (by simpa using hx) hB hharm
-  · rw [capacity_eq_sum_cond_mul_of_harmonicAt hreach (by simpa using hx) hB hharm,
-      Finset.sum_singleton]
+    (saddle e).capacity {x} B = ∑ y, (saddle e).cond x y * (1 - f y) := by
+  rw [capacity_eq_sum_cond_mul_of_harmonicAt (by simpa using hx) hB (harmonicAt_saddle hf),
+    Finset.sum_singleton]
 
-/-- The potential of the wells and the capacity between them. -/
-private theorem wells_saddle (he : 0 < e) :
-    (saddle e).hitBefore {0} ({4} : Finset (Fin 5)) =
-        (![1, 1 - e / (2 * (1 + e)), 1 / 2, e / (2 * (1 + e)), 0] : Fin 5 → ℝ) ∧
-      (saddle e).capacity {0} {4} = e / (2 * (1 + e)) := by
-  obtain ⟨h, hc⟩ := hitBefore_and_capacity_saddle he (x := 0) (B := {4})
-    ![1, 1 - e / (2 * (1 + e)), 1 / 2, e / (2 * (1 + e)), 0] (by simp) (by simp)
-    fun v hv hvB => by
-      fin_cases v <;> simp [Fin.sum_univ_five, saddle_cond] at hv hvB ⊢ <;> field_simp <;> ring
-  exact ⟨h, hc.trans (by simp [Fin.sum_univ_five, saddle_cond])⟩
+/-- The potential `(1, 1 - s, 1 / 2, s, 0)` with `s = e / (2 (1 + e))` is harmonic outside the
+wells. -/
+private theorem sum_cond_mul_wells_sub_eq_zero (e : ℝ≥0) (v : Fin 5) (hv : v ≠ 0)
+    (hvB : v ∉ ({4} : Finset (Fin 5))) :
+    ∑ y, (saddle e).cond v y *
+      ((![1, 1 - e / (2 * (1 + e)), 1 / 2, e / (2 * (1 + e)), 0] : Fin 5 → ℝ) y -
+        (![1, 1 - e / (2 * (1 + e)), 1 / 2, e / (2 * (1 + e)), 0] : Fin 5 → ℝ) v) = 0 := by
+  fin_cases v <;> simp [Fin.sum_univ_five, saddle_cond] at hv hvB ⊢ <;> field_simp <;> ring
 
 /-- **The equilibrium potential** `P_·(τ_0 < τ_4)` of the two wells. -/
 theorem hitBefore_saddle (he : 0 < e) :
     (saddle e).hitBefore {0} {4} =
       (![1, 1 - e / (2 * (1 + e)), 1 / 2, e / (2 * (1 + e)), 0] : Fin 5 → ℝ) := by
-  simpa using (wells_saddle he).1
+  have h := hitBefore_eq_of_harmonicAt (N := saddle e) (A := (({0} : Finset (Fin 5)) : Set (Fin 5)))
+    (B := (({4} : Finset (Fin 5)) : Set (Fin 5)))
+    (fun v => ⟨0, by simp, preconnected_saddle he v 0⟩) (by simp) (by simp)
+    (harmonicAt_saddle (sum_cond_mul_wells_sub_eq_zero e))
+  simpa using h
 
 /-- **The capacity between the wells** is `e / (2 (1 + e))`. -/
-theorem capacity_saddle_zero_four (he : 0 < e) :
-    (saddle e).capacity {0} {4} = e / (2 * (1 + e)) := (wells_saddle he).2
+theorem capacity_saddle_zero_four (e : ℝ≥0) :
+    (saddle e).capacity {0} {4} = e / (2 * (1 + e)) :=
+  (capacity_saddle _ (by simp) (by simp) (sum_cond_mul_wells_sub_eq_zero e)).trans
+    (by simp [Fin.sum_univ_five, saddle_cond])
 
 /-- The vertex `1` is tied to the well `0` with capacity `1`. -/
-theorem capacity_saddle_one_zero (he : 0 < e) : (saddle e).capacity {1} {0} = 1 := by
-  refine (hitBefore_and_capacity_saddle he ![0, 1, 1, 1, 1] (by simp) (by simp)
-    fun v hv hvB => ?_).2.trans (by simp [Fin.sum_univ_five, saddle_cond])
+theorem capacity_saddle_one_zero (e : ℝ≥0) : (saddle e).capacity {1} {0} = 1 := by
+  refine (capacity_saddle ![0, 1, 1, 1, 1] (by simp) (by simp)
+    fun v hv hvB => ?_).trans (by simp [Fin.sum_univ_five, saddle_cond])
   fin_cases v <;> simp [Fin.sum_univ_five, saddle_cond] at hv hvB ⊢
 
 /-- The vertex `1` is tied to the well `4` with capacity `e / (2 + e)`. -/
-theorem capacity_saddle_one_four (he : 0 < e) :
+theorem capacity_saddle_one_four (e : ℝ≥0) :
     (saddle e).capacity {1} {4} = e / (2 + e) := by
-  refine (hitBefore_and_capacity_saddle he ![1, 1, (1 + e) / (2 + e), e / (2 + e), 0] (by simp)
-    (by simp) fun v hv hvB => ?_).2.trans ?_
+  refine (capacity_saddle ![1, 1, (1 + e) / (2 + e), e / (2 + e), 0] (by simp)
+    (by simp) fun v hv hvB => ?_).trans ?_
   · fin_cases v <;> simp [Fin.sum_univ_five, saddle_cond] at hv hvB ⊢ <;> field_simp <;> ring
   · simp [Fin.sum_univ_five, saddle_cond]
     field_simp
     ring
 
 /-- The vertex `3` is tied to the well `4` with capacity `1`. -/
-theorem capacity_saddle_three_four (he : 0 < e) : (saddle e).capacity {3} {4} = 1 := by
-  refine (hitBefore_and_capacity_saddle he ![1, 1, 1, 1, 0] (by simp) (by simp)
-    fun v hv hvB => ?_).2.trans (by simp [Fin.sum_univ_five, saddle_cond])
+theorem capacity_saddle_three_four (e : ℝ≥0) : (saddle e).capacity {3} {4} = 1 := by
+  refine (capacity_saddle ![1, 1, 1, 1, 0] (by simp) (by simp)
+    fun v hv hvB => ?_).trans (by simp [Fin.sum_univ_five, saddle_cond])
   fin_cases v <;> simp [Fin.sum_univ_five, saddle_cond] at hv hvB ⊢
 
 /-- The vertex `3` is tied to the well `0` with capacity `e / (2 + e)`. -/
-theorem capacity_saddle_three_zero (he : 0 < e) :
+theorem capacity_saddle_three_zero (e : ℝ≥0) :
     (saddle e).capacity {3} {0} = e / (2 + e) := by
-  refine (hitBefore_and_capacity_saddle he ![0, e / (2 + e), (1 + e) / (2 + e), 1, 1] (by simp)
-    (by simp) fun v hv hvB => ?_).2.trans ?_
+  refine (capacity_saddle ![0, e / (2 + e), (1 + e) / (2 + e), 1, 1] (by simp)
+    (by simp) fun v hv hvB => ?_).trans ?_
   · fin_cases v <;> simp [Fin.sum_univ_five, saddle_cond] at hv hvB ⊢ <;> field_simp <;> ring
   · simp [Fin.sum_univ_five, saddle_cond]
     field_simp
@@ -168,16 +129,18 @@ theorem capacity_saddle_three_zero (he : 0 < e) :
 /-! ### The wells are metastable points -/
 
 /-- The escape probability from a vertex is its capacity over its weight. -/
-private theorem escapeProb_saddle (he : 0 < e) (x : Fin 5) (B : Finset (Fin 5)) :
+private theorem escapeProb_saddle (x : Fin 5) (hx : (saddle e).weight x ≠ 0)
+    (B : Finset (Fin 5)) :
     (saddle e).escapeProb {x} B x = (saddle e).capacity {x} B / (saddle e).weight x := by
-  rw [capacity_singleton_left,
-    mul_div_cancel_left₀ _ ((saddle e).weight_pos_of_preconnected (preconnected_saddle he) x).ne']
+  rw [capacity_singleton_left, mul_div_cancel_left₀ _ hx]
 
 /-- From `1` the walk enters `{0, 4}` before it returns with probability `2 / (2 + e)`. -/
-theorem escapeProb_saddle_one (he : 0 < e) :
+theorem escapeProb_saddle_one (e : ℝ≥0) :
     (saddle e).escapeProb {1} ({0, 4} : Finset (Fin 5)) 1 = 2 / (2 + e) := by
-  rw [escapeProb_saddle he, (hitBefore_and_capacity_saddle he
-    ![0, 1, (1 + e) / (2 + e), e / (2 + e), 0] (by simp) (by simp) fun v hv hvB => ?_).2]
+  have hw : (0 : ℝ) < 1 + e := by positivity
+  rw [escapeProb_saddle _ (by rw [weight_saddle]; exact hw.ne'),
+    capacity_saddle ![0, 1, (1 + e) / (2 + e), e / (2 + e), 0] (by simp) (by simp)
+      fun v hv hvB => ?_]
   · simp [Fin.sum_univ_five, saddle_cond, weight_saddle]
     field_simp
     ring
@@ -186,38 +149,42 @@ theorem escapeProb_saddle_one (he : 0 < e) :
 /-- From `2` the walk enters `{0, 4}` before it returns with probability `1 / (1 + e)`. -/
 theorem escapeProb_saddle_two (he : 0 < e) :
     (saddle e).escapeProb {2} ({0, 4} : Finset (Fin 5)) 2 = 1 / (1 + e) := by
-  rw [escapeProb_saddle he, (hitBefore_and_capacity_saddle he
-    ![0, e / (1 + e), 1, e / (1 + e), 0] (by simp) (by simp) fun v hv hvB => ?_).2]
+  have hw : (0 : ℝ) < 2 * e := by positivity
+  rw [escapeProb_saddle _ (by rw [weight_saddle]; exact hw.ne'),
+    capacity_saddle ![0, e / (1 + e), 1, e / (1 + e), 0] (by simp) (by simp)
+      fun v hv hvB => ?_]
   · simp [Fin.sum_univ_five, saddle_cond, weight_saddle]
     field_simp
     ring
   · fin_cases v <;> simp [Fin.sum_univ_five, saddle_cond] at hv hvB ⊢ <;> field_simp <;> ring
 
 /-- From `3` the walk enters `{0, 4}` before it returns with probability `2 / (2 + e)`. -/
-theorem escapeProb_saddle_three (he : 0 < e) :
+theorem escapeProb_saddle_three (e : ℝ≥0) :
     (saddle e).escapeProb {3} ({0, 4} : Finset (Fin 5)) 3 = 2 / (2 + e) := by
-  rw [escapeProb_saddle he, (hitBefore_and_capacity_saddle he
-    ![0, e / (2 + e), (1 + e) / (2 + e), 1, 0] (by simp) (by simp) fun v hv hvB => ?_).2]
+  have hw : (0 : ℝ) < 1 + e := by positivity
+  rw [escapeProb_saddle _ (by rw [weight_saddle]; exact hw.ne'),
+    capacity_saddle ![0, e / (2 + e), (1 + e) / (2 + e), 1, 0] (by simp) (by simp)
+      fun v hv hvB => ?_]
   · simp [Fin.sum_univ_five, saddle_cond, weight_saddle]
     field_simp
     ring
   · fin_cases v <;> simp [Fin.sum_univ_five, saddle_cond] at hv hvB ⊢ <;> field_simp <;> ring
 
 /-- From `0` the walk enters `4` before it returns with probability `e / (22 (1 + e))`. -/
-theorem escapeProb_saddle_zero_four (he : 0 < e) :
+theorem escapeProb_saddle_zero_four (e : ℝ≥0) :
     (saddle e).escapeProb {0} {4} 0 = e / (22 * (1 + e)) := by
-  have h := escapeProb_saddle he 0 {4}
-  rw [Finset.coe_singleton, capacity_saddle_zero_four he, weight_saddle] at h
+  have h := escapeProb_saddle (e := e) 0 (by simp [weight_saddle]) {4}
+  rw [Finset.coe_singleton, capacity_saddle_zero_four e, weight_saddle] at h
   rw [h]
   simp
   field_simp
   ring
 
 /-- From `4` the walk enters `0` before it returns with probability `e / (42 (1 + e))`. -/
-theorem escapeProb_saddle_four_zero (he : 0 < e) :
+theorem escapeProb_saddle_four_zero (e : ℝ≥0) :
     (saddle e).escapeProb {4} {0} 4 = e / (42 * (1 + e)) := by
-  have h := escapeProb_saddle he 4 {0}
-  rw [Finset.coe_singleton, capacity_comm (by decide), capacity_saddle_zero_four he,
+  have h := escapeProb_saddle (e := e) 4 (by simp [weight_saddle]) {0}
+  rw [Finset.coe_singleton, capacity_comm (by decide), capacity_saddle_zero_four e,
     weight_saddle] at h
   rw [h]
   simp
@@ -227,7 +194,7 @@ theorem escapeProb_saddle_four_zero (he : 0 < e) :
 /-- **The wells are metastable points** with ratio `e / 22`. -/
 theorem isMetastableSet_saddle (he : 0 < e) :
     (saddle e).IsMetastableSet {0, 4} (e / 22) (22 * (1 + e) / e) (1 / (1 + e)) := by
-  have he' : (0 : ℝ) < e := he
+  have he' : (0 : ℝ) < e := NNReal.coe_pos.mpr he
   refine ⟨by positivity, by positivity, ?_, ?_, fun z hz => ?_, fun x hx y hy hxy => ?_⟩
   · rw [div_le_one (by positivity)]
     linarith
@@ -235,11 +202,11 @@ theorem isMetastableSet_saddle (he : 0 < e) :
     field_simp
   · fin_cases z
     · simp at hz
-    · refine le_of_le_of_eq ?_ (escapeProb_saddle_one he).symm
+    · refine le_of_le_of_eq ?_ (escapeProb_saddle_one e).symm
       rw [div_le_div_iff₀ (by positivity) (by positivity)]
       linarith
     · exact (escapeProb_saddle_two he).ge
-    · refine le_of_le_of_eq ?_ (escapeProb_saddle_three he).symm
+    · refine le_of_le_of_eq ?_ (escapeProb_saddle_three e).symm
       rw [div_le_div_iff₀ (by positivity) (by positivity)]
       linarith
     · simp at hz
@@ -247,8 +214,8 @@ theorem isMetastableSet_saddle (he : 0 < e) :
     simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy
     rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
     · exact absurd rfl hxy
-    · exact (escapeProb_saddle_zero_four he).le
-    · rw [escapeProb_saddle_four_zero he]
+    · exact (escapeProb_saddle_zero_four e).le
+    · rw [escapeProb_saddle_four_zero e]
       gcongr
       norm_num
     · exact absurd rfl hxy
@@ -297,7 +264,7 @@ theorem meanHittingTime_saddle_zero_four (he : 0 < e) :
 theorem iSup_meanHittingTime_saddle (he : 0 < e) :
     ⨆ y, (saddle e).walk.meanHittingTime (Measure.dirac y) {4} =
       (saddle e).walk.meanHittingTime (Measure.dirac 0) {4} := by
-  have he' : (0 : ℝ) < e := he
+  have he' : (0 : ℝ) < e := NNReal.coe_pos.mpr he
   refine le_antisymm (iSup_le fun y => ?_) (le_iSup_of_le 0 le_rfl)
   have hfin := (saddle e).meanHittingTime_walk_ne_top (preconnected_saddle he)
   have h := congrFun (toReal_meanHittingTime_saddle_four he)
@@ -320,7 +287,7 @@ theorem tendsto_mul_meanHittingTime_saddle :
       (by norm_num)).mono_left nhdsWithin_le_nhds
   refine h.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with e he
-  have he' : (0 : ℝ) < e := he
+  have he' : (0 : ℝ) < e := NNReal.coe_pos.mpr he
   rw [congrFun (toReal_meanHittingTime_saddle_four he) 0]
   simp
   field_simp
@@ -339,7 +306,7 @@ theorem tendsto_ratio_saddle :
 theorem capacity_mul_meanHittingTime_saddle (he : 0 < e) :
     ENNReal.ofReal ((saddle e).capacity {0} {4}) *
       (saddle e).walk.meanHittingTime (Measure.dirac 0) {4} = ENNReal.ofReal (12 + 2 * e) := by
-  rw [capacity_saddle_zero_four he, meanHittingTime_saddle_zero_four he,
+  rw [capacity_saddle_zero_four e, meanHittingTime_saddle_zero_four he,
     ← ENNReal.ofReal_mul (by positivity)]
   congr 1
   field_simp
@@ -352,7 +319,7 @@ theorem le_capacity_mul_meanHittingTime_saddle (he : 0 < e) :
       (saddle e).walk.meanHittingTime (Measure.dirac 0) {4} := by
   have h := le_ofReal_capacity_mul_meanHittingTime (N := saddle e) (B := {4}) (U := {0, 1})
     (x := 0) (δ := e / (2 + e)) (fun v => ⟨4, by simp, preconnected_saddle he v 4⟩) (by decide)
-    (by positivity) (by simp [capacity_saddle_one_four he, capacity_saddle_one_zero he])
+    (by positivity) (by simp [capacity_saddle_one_four e, capacity_saddle_one_zero e])
   rw [Finset.coe_singleton, Finset.sum_pair (by decide), weight_saddle] at h
   convert h using 3
   simp
@@ -366,7 +333,7 @@ theorem capacity_mul_meanHittingTime_saddle_le (he : 0 < e) :
         ENNReal.ofReal (12 + 3 * e + e / (2 + e) * (1 + e)) := by
   have h := ofReal_capacity_mul_meanHittingTime_le (N := saddle e) (B := {4}) (W := {3}) (x := 0)
     (δ := e / (2 + e)) (fun v => ⟨4, by simp, preconnected_saddle he v 4⟩)
-    (by simp [capacity_saddle_three_four he, capacity_saddle_three_zero he])
+    (by simp [capacity_saddle_three_four e, capacity_saddle_three_zero e])
   rw [Finset.coe_singleton, show (({4} ∪ {3} : Finset (Fin 5))ᶜ) = {0, 1, 2} by decide,
     Finset.sum_insert (by decide), Finset.sum_pair (by decide), Finset.sum_singleton,
     weight_saddle] at h
@@ -379,7 +346,7 @@ theorem tendsto_exitTime_bounds_saddle :
     Tendsto (fun e : ℝ≥0 => (1 - (e : ℝ) / (2 + e)) * (12 + e)) (𝓝[>] 0) (𝓝 12) ∧
       Tendsto (fun e : ℝ≥0 => 12 + 3 * (e : ℝ) + e / (2 + e) * (1 + e)) (𝓝[>] 0) (𝓝 12) := by
   have hid : Tendsto (fun e : ℝ≥0 => (e : ℝ)) (𝓝[>] 0) (𝓝 0) :=
-    (NNReal.continuous_coe.tendsto' 0 0 rfl).mono_left nhdsWithin_le_nhds
+    (NNReal.continuous_coe.tendsto' 0 0 NNReal.coe_zero).mono_left nhdsWithin_le_nhds
   constructor
   · simpa using (tendsto_ratio_saddle.const_sub 1).mul (hid.const_add 12)
   · simpa using ((hid.const_mul 3).const_add 12).add (tendsto_ratio_saddle.mul (hid.const_add 1))
@@ -411,17 +378,22 @@ theorem dirichletEigenvalue_mul_meanHittingTime_saddle_le (he : 0 < e) :
     field_simp
     ring
 
+/-- **The upper bound on `λ * E_0 τ_4` tends to `1`** as `e → 0`, as the lower bound is `1`. -/
+theorem tendsto_dirichletEigenvalue_bound_saddle :
+    Tendsto (fun e : ℝ≥0 => (12 + 2 * (e : ℝ)) / (12 + e / 2 + (e : ℝ) ^ 2 / (2 * (1 + e))))
+      (𝓝[>] 0) (𝓝 1) := by
+  have h : Continuous fun e : ℝ≥0 =>
+      (12 + 2 * (e : ℝ)) / (12 + e / 2 + (e : ℝ) ^ 2 / (2 * (1 + e))) :=
+    Continuous.div (by fun_prop) (.add (by fun_prop) (.div (by fun_prop) (by fun_prop)
+      fun e => by positivity)) fun e => by positivity
+  exact (h.tendsto' 0 1 (by simp)).mono_left nhdsWithin_le_nhds
+
 /-- **The eigenvalue is the inverse of the crossing time**: `λ * E_0 τ_4 → 1` as `e → 0`, for the
 principal Dirichlet eigenvalue `λ` outside `4`. -/
 theorem tendsto_dirichletEigenvalue_mul_meanHittingTime_saddle :
     Tendsto (fun e : ℝ≥0 => ENNReal.ofReal ((saddle e).dirichletEigenvalue {4}) *
       (saddle e).walk.meanHittingTime (Measure.dirac 0) {4}) (𝓝[>] 0) (𝓝 1) := by
-  have hc : Continuous fun e : ℝ≥0 =>
-      (12 + 2 * (e : ℝ)) / (12 + e / 2 + (e : ℝ) ^ 2 / (2 * (1 + e))) :=
-    Continuous.div (by fun_prop) (.add (by fun_prop) (.div (by fun_prop) (by fun_prop)
-      fun e => by positivity)) fun e => by positivity
-  have h := ENNReal.tendsto_ofReal ((hc.tendsto' 0 1 (by simp)).mono_left
-    (nhdsWithin_le_nhds (s := Set.Ioi 0)))
+  have h := ENNReal.tendsto_ofReal tendsto_dirichletEigenvalue_bound_saddle
   rw [ENNReal.ofReal_one] at h
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h ?_ ?_ <;>
     filter_upwards [self_mem_nhdsWithin] with e he
@@ -438,7 +410,7 @@ theorem tendsto_dirichletEigenvalue_saddle_div :
   refine h.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with e he
   have hT : ((saddle e).walk.meanHittingTime (Measure.dirac 0) {4}).toReal ≠ 0 := by
-    have he' : (0 : ℝ) < e := he
+    have he' : (0 : ℝ) < e := NNReal.coe_pos.mpr he
     rw [congrFun (toReal_meanHittingTime_saddle_four he) 0]
     exact (by positivity : (0 : ℝ) < 4 * (6 + e) * (1 + e) / e).ne'
   simp only [Pi.div_apply, Function.comp_apply]
