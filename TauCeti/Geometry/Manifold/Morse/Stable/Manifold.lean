@@ -43,7 +43,7 @@ reversed flow.
   its derivative read in the chart is `negativeExtend`.
 * `TauCeti.MorseChart.positivePart`: the projection onto the coordinates of positive weight, whose
   kernel is the unstable disc.
-* `TauCeti.MorseChart.heightCoord`: the height and the coordinates of negative weight,
+* `TauCeti.MorseChart.heightNegativeCoord`: the height and the coordinates of negative weight,
   `z ↦ (Q z, z₋)`, for the quadratic normal form `Q`.
 * `TauCeti.MorseChart.exp_neg_smul_coord_symm_linearFlow`: the linear flow, rescaled by `e^{-s}`,
   is the projection onto the coordinates of negative weight plus `e^{-2s}` times its complement.
@@ -416,17 +416,18 @@ theorem norm_le_mul_norm_negativeExtend (c : {i // φ.weight i < 0} → ℝ) :
 /-- The height and the coordinates of negative weight, `z ↦ (Q z, z₋)`, where `Q` is the quadratic
 normal form of `f` in the Morse chart. Near `x`, the points of `W^s(x)` at height `s` are those with
 the value `(s, 0)`. -/
-noncomputable def heightCoord (z : E) : ℝ × ({i // φ.weight i < 0} → ℝ) :=
+noncomputable def heightNegativeCoord (z : E) : ℝ × ({i // φ.weight i < 0} → ℝ) :=
   (φ.quadratic z, φ.negativeCoord z)
 
 /-- The height and the coordinates of negative weight are smooth. -/
-theorem contDiff_heightCoord : ContDiff ℝ ∞ φ.heightCoord :=
+theorem contDiff_heightNegativeCoord : ContDiff ℝ ∞ φ.heightNegativeCoord :=
   φ.contDiff_quadratic.prodMk (φ.negativeCoord.toContinuousLinearMap.contDiff)
 
 omit [FiniteDimensional ℝ E] in
 /-- The value of the height and the coordinates of negative weight. -/
 @[simp]
-theorem heightCoord_apply (z : E) : φ.heightCoord z = (φ.quadratic z, φ.negativeCoord z) := (rfl)
+theorem heightNegativeCoord_apply (z : E) :
+    φ.heightNegativeCoord z = (φ.quadratic z, φ.negativeCoord z) := (rfl)
 
 end Coordinates
 

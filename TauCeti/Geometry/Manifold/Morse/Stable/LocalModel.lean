@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import TauCeti.Geometry.Manifold.Morse.Stable.Unstable.Param
+public import TauCeti.Topology.OpenPartialHomeomorph.Ball
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Topology.Frontier
 
@@ -22,7 +23,7 @@ chart to `M`.
 * **The coordinates of a Morse chart.** The local model is read through the projection onto the
   coordinates of positive weight (`TauCeti.MorseChart.positivePart`), whose kernel is the unstable
   disc, and the map `z ↦ (Q z, z₋)` to the height and the coordinates of negative weight
-  (`TauCeti.MorseChart.heightCoord`).
+  (`TauCeti.MorseChart.heightNegativeCoord`).
 * **The local model** (`TauCeti.IsAdaptedPseudoGradient.LocalModel`) is a radius `R` such that the
   above holds on the ball of radius `4 R` of the chart, a smooth map `M → E` which is the chart on
   this ball, and a smooth cutoff on `M` supported in it and equal to `1` on the ball of radius
@@ -61,9 +62,11 @@ section Basic
 
 variable (φ : MorseChart E f x)
 
-/-- The points of a chart with small coordinates form an open set. -/
-theorem isOpen_chartBall (r : ℝ) : IsOpen {y | y ∈ φ.toChart.source ∧ ‖φ.toChart y‖ < r} :=
-  (φ.toChart.continuousOn.norm).isOpen_inter_preimage φ.toChart.open_source isOpen_Iio
+/-- The chart ball of radius `r` about `x` consists of the points of the chart whose coordinates
+have norm less than `r`, since `x` has coordinates `0`. -/
+theorem mem_chartBall {y : M} {r : ℝ} :
+    y ∈ φ.toChart.chartBall x r ↔ y ∈ φ.toChart.source ∧ ‖φ.toChart y‖ < r := by
+  rw [OpenPartialHomeomorph.mem_chartBall, φ.apply_self, mem_ball_zero_iff]
 
 variable [FiniteDimensional ℝ E]
 
@@ -98,11 +101,12 @@ theorem exists_forall_lt_norm_negativeCoord_or_lt_quadratic {R₁ R₂ : ℝ} (h
 
 /-- A cutoff which is `1` on the ball of radius `2 R` of a chart and is supported in the ball of
 radius `3 R`, when the chart contains the ball of radius `4 R`. -/
-theorem exists_cutoff [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] {R : ℝ} (hR : 0 < R)
+theorem exists_cutoff [IsManifold 𝓘(ℝ, E) ∞ M] [SigmaCompactSpace M] [T2Space M] {R : ℝ}
+    (hR : 0 < R)
     (hin : ∀ z : E, ‖z‖ < 4 * R → z ∈ φ.toChart.target) :
     ∃ a : C^∞⟮𝓘(ℝ, E), M; ℝ⟯, (∀ y, a y ∈ Icc 0 1) ∧
       (∀ y ∈ φ.toChart.source, ‖φ.toChart y‖ < 2 * R → a y = 1) ∧
-      ∀ y ∈ tsupport a, y ∈ φ.toChart.source ∧ ‖φ.toChart y‖ < 3 * R := by
+      tsupport a ⊆ φ.toChart.chartBall x (3 * R) := by
   have hclosed (c : ℝ) (hc : c < 4) :
       IsClosed (φ.toChart.symm '' Metric.closedBall 0 (c * R)) :=
     ((isCompact_closedBall _ _).image_of_continuousOn
@@ -110,21 +114,22 @@ theorem exists_cutoff [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space 
         have : ‖z‖ ≤ c * R := by simpa using hz
         nlinarith))).isClosed
   obtain ⟨a, ha0, ha1, haI⟩ := exists_contMDiffMap_zero_one_of_isClosed (n := ⊤) 𝓘(ℝ, E)
-    (φ.isOpen_chartBall (5 / 2 * R)).isClosed_compl (hclosed 2 (by norm_num)) (by
+    (φ.toChart.isOpen_chartBall x (5 / 2 * R)).isClosed_compl (hclosed 2 (by norm_num)) (by
       rw [Set.disjoint_compl_left_iff_subset]
       rintro _ ⟨z, hz, rfl⟩
       have hz' : ‖z‖ ≤ 2 * R := by simpa using hz
       have hzt := hin z (by linarith)
-      exact ⟨φ.toChart.map_target hzt, by rw [φ.toChart.right_inv hzt]; linarith⟩)
+      exact φ.mem_chartBall.2
+        ⟨φ.toChart.map_target hzt, by rw [φ.toChart.right_inv hzt]; linarith⟩)
   refine ⟨a, haI, fun y hy hyR ↦
     ha1 ⟨φ.toChart y, by simpa using hyR.le, φ.toChart.left_inv hy⟩, fun y hy ↦ ?_⟩
   have hsub : support a ⊆ φ.toChart.symm '' Metric.closedBall 0 (5 / 2 * R) := fun w hw ↦ by
-    have hw' := not_not.1 fun h ↦ hw (ha0 h)
+    have hw' := φ.mem_chartBall.1 (not_not.1 fun h ↦ hw (ha0 h))
     exact ⟨φ.toChart w, by simpa using hw'.2.le, φ.toChart.left_inv hw'.1⟩
   obtain ⟨z, hz, rfl⟩ := closure_minimal hsub (hclosed (5 / 2) (by norm_num)) hy
   have hz' : ‖z‖ ≤ 5 / 2 * R := by simpa using hz
   have hzt := hin z (by linarith)
-  exact ⟨φ.toChart.map_target hzt, by rw [φ.toChart.right_inv hzt]; linarith⟩
+  exact φ.mem_chartBall.2 ⟨φ.toChart.map_target hzt, by rw [φ.toChart.right_inv hzt]; linarith⟩
 
 end Basic
 
@@ -156,9 +161,8 @@ structure LocalModel (hX : IsAdaptedPseudoGradient f X) (φ : MorseChart E f x)
   mem_target (z : E) : ‖z‖ < 4 * R → z ∈ φ.toChart.target
   coordMap_eq (y : M) : y ∈ φ.toChart.source → ‖φ.toChart y‖ < 4 * R → coordMap y = φ.toChart y
   cutoff_eq_one (y : M) : y ∈ φ.toChart.source → ‖φ.toChart y‖ < 2 * R → cutoff y = 1
-  of_mem_tsupport_cutoff (y : M) :
-    y ∈ tsupport cutoff → y ∈ φ.toChart.source ∧ ‖φ.toChart y‖ < 3 * R
-  mem_O (y : M) : y ∈ φ.toChart.source → ‖φ.toChart y‖ < 4 * R → y ∈ O
+  tsupport_cutoff_subset : tsupport cutoff ⊆ φ.toChart.chartBall x (3 * R)
+  chartBall_subset : φ.toChart.chartBall x (4 * R) ⊆ O
   mem_unstableSet_iff (y : M) : y ∈ φ.toChart.source → ‖φ.toChart y‖ < 4 * R →
     (y ∈ hX.flow.unstableSet x ↔ φ.positivePart (φ.toChart y) = 0)
   mem_stableSet_iff (y : M) : y ∈ φ.toChart.source → ‖φ.toChart y‖ < 4 * R →
@@ -202,7 +206,8 @@ theorem nonempty_localModel (hX : IsAdaptedPseudoGradient f X) (φ : MorseChart 
     (hball z (by simpa using by linarith)).1
   obtain ⟨a, haI, ha1, hat⟩ := φ.exists_cutoff (R := R' / 4) (by positivity) hin
   refine ⟨⟨R' / 4, by positivity, g, a, fun y ↦ ?_, hin, fun y hy hyR ↦ (hR y hy hyR).1,
-    ha1, hat, fun y hy hyR ↦ (hR y hy hyR).2.1, fun y hy hyR ↦ ?_, fun y hy hyR ↦ ?_,
+    ha1, hat, fun y hy ↦ (hR y (φ.mem_chartBall.1 hy).1 (φ.mem_chartBall.1 hy).2).2.1,
+    fun y hy hyR ↦ ?_, fun y hy hyR ↦ ?_,
     fun y hy hyR hys ↦
       IsAdaptedPseudoGradient.zero_mem_linearForwardTimes_of_norm_coord_lt hφ hrT hy
         (hR y hy hyR).2.2 hys, fun c hc ↦ ?_⟩⟩
@@ -218,8 +223,8 @@ theorem nonempty_localModel (hX : IsAdaptedPseudoGradient f X) (φ : MorseChart 
 variable {hX : IsAdaptedPseudoGradient f X} {φ : MorseChart E f x} {O : Set M}
   (m : hX.LocalModel φ O)
 
-/-- The closed balls of the chart of radius less than `4 R` are compact. -/
-theorem LocalModel.isCompact_closedChartBall {ρ : ℝ} (hρ : ρ < 4 * m.R) :
+/-- The points of the chart whose coordinates have norm at most `ρ < 4 R` form a compact set. -/
+theorem LocalModel.isCompact_setOf_mem_source_and_norm_le {ρ : ℝ} (hρ : ρ < 4 * m.R) :
     IsCompact {y | y ∈ φ.toChart.source ∧ ‖φ.toChart y‖ ≤ ρ} := by
   have hin (z : E) (hz : z ∈ Metric.closedBall 0 ρ) : z ∈ φ.toChart.target :=
     m.mem_target z (lt_of_le_of_lt (by simpa using hz) hρ)
@@ -242,15 +247,15 @@ theorem LocalModel.mem_chartBall_of_mem_stableSet {μ : ℝ} (hμ0 : 0 < μ)
     (hμ : ∀ z, 2 * m.R ≤ ‖z‖ → ‖z‖ ≤ 3 * m.R →
       μ < ‖φ.negativeCoord z‖ ∨ f x + μ < φ.quadratic z)
     {y : M} (hy : y ∈ hX.flow.stableSet x) (hfy : f y ≤ f x + μ) :
-    y ∈ φ.toChart.source ∧ ‖φ.toChart y‖ < 2 * m.R := by
+    y ∈ φ.toChart.chartBall x (2 * m.R) := by
   have hR := m.R_pos
   -- Otherwise the forward orbit of `y`, which tends to `x`, enters the ball of radius `2 R` through
   -- a point of the shell. There `‖z₋‖ = 0` on `W^s(x)`, so `f` exceeds `f x + μ ≥ f y`, although
   -- `f` decreases along the orbit.
   by_contra hyB
-  set B := {y | y ∈ φ.toChart.source ∧ ‖φ.toChart y‖ < 2 * m.R}
-  have hBo : IsOpen B := φ.isOpen_chartBall _
-  have hrB : x ∈ B := ⟨φ.mem_source, by rw [φ.apply_self]; simpa using hR⟩
+  set B := φ.toChart.chartBall x (2 * m.R)
+  have hBo : IsOpen B := φ.toChart.isOpen_chartBall _ _
+  have hrB : x ∈ B := φ.toChart.mem_chartBall_self φ.mem_source (by linarith)
   have hcont : Continuous fun t : ℝ ↦ hX.flow t y := by fun_prop
   obtain ⟨T, hT, hT0⟩ := (((Flow.mem_stableSet.1 hy).eventually (hBo.mem_nhds hrB)).and
     (eventually_ge_atTop 0)).exists
@@ -260,12 +265,13 @@ theorem LocalModel.mem_chartBall_of_mem_stableSet {μ : ℝ} (hμ0 : 0 < μ)
   obtain ⟨w, ⟨t, ht, rfl⟩, hw⟩ := hpre.inter_frontier_nonempty
     ⟨_, mem_image_of_mem _ hT0, hT⟩ ⟨_, mem_image_of_mem _ (mem_Ici.2 le_rfl), h0⟩
   have hBK : B ⊆ {y | y ∈ φ.toChart.source ∧ ‖φ.toChart y‖ ≤ 2 * m.R} :=
-    fun y hy ↦ ⟨hy.1, hy.2.le⟩
-  have hwK := (m.isCompact_closedChartBall (by linarith)).isClosed.closure_subset_iff.2 hBK
+    fun y hy ↦ ⟨(φ.mem_chartBall.1 hy).1, (φ.mem_chartBall.1 hy).2.le⟩
+  have hwK := (m.isCompact_setOf_mem_source_and_norm_le
+    (by linarith)).isClosed.closure_subset_iff.2 hBK
     (frontier_subset_closure hw)
   have hwR : 2 * m.R ≤ ‖φ.toChart (hX.flow t y)‖ := by
     by_contra hlt
-    exact (hBo.frontier_eq ▸ hw).2 ⟨hwK.1, not_le.1 hlt⟩
+    exact (hBo.frontier_eq ▸ hw).2 (φ.mem_chartBall.2 ⟨hwK.1, not_le.1 hlt⟩)
   have hws := (Flow.apply_mem_stableSet_iff hX.flow t).2 hy
   have hN := (m.mem_stableSet_iff _ hwK.1 (by linarith [hwK.2])).1 hws
   rcases hμ _ hwR (by linarith [hwK.2]) with h | h
@@ -277,10 +283,10 @@ theorem LocalModel.mem_chartBall_of_mem_stableSet {μ : ℝ} (hμ0 : 0 < μ)
     linarith
 
 /-- Read on `M`, the height is `f`. -/
-theorem LocalModel.heightCoord_coordMap {y : M} (hy : y ∈ φ.toChart.source)
+theorem LocalModel.heightNegativeCoord_coordMap {y : M} (hy : y ∈ φ.toChart.source)
     (hyR : ‖φ.toChart y‖ < 4 * m.R) :
-    φ.heightCoord (m.coordMap y) = (f y, φ.negativeCoord (φ.toChart y)) := by
-  rw [m.coordMap_eq y hy hyR, φ.heightCoord_apply]
+    φ.heightNegativeCoord (m.coordMap y) = (f y, φ.negativeCoord (φ.toChart y)) := by
+  rw [m.coordMap_eq y hy hyR, φ.heightNegativeCoord_apply]
   exact Prod.ext (φ.eqOn_quadratic hy).symm rfl
 
 end IsAdaptedPseudoGradient

@@ -256,10 +256,11 @@ private theorem IsAdaptedPseudoGradient.LocalModel.eventually_or (ξ : SmoothFor
     m.cutoff =ᶠ[𝓝 y] 0 ∨ m.cutoff =ᶠ[𝓝 y] 1 ∨ ∀ᶠ z in 𝓝 (m.coordMap y), ξ.val z = 0 := by
   have hR := m.R_pos
   by_cases hy : y ∈ tsupport m.cutoff
-  · obtain ⟨hys, hyR⟩ := m.of_mem_tsupport_cutoff y hy
+  · obtain ⟨hys, hyR⟩ := φ.mem_chartBall.1 (m.tsupport_cutoff_subset hy)
     by_cases hy2 : ‖φ.toChart y‖ < 2 * m.R
-    · exact .inr <| .inl <| ((φ.isOpen_chartBall _).eventually_mem ⟨hys, hy2⟩).mono fun z hz ↦
-        m.cutoff_eq_one z hz.1 hz.2
+    · exact .inr <| .inl <| ((φ.toChart.isOpen_chartBall _ _).eventually_mem
+        (φ.mem_chartBall.2 ⟨hys, hy2⟩)).mono fun z hz ↦
+          (φ.mem_chartBall.1 hz).elim (m.cutoff_eq_one z)
     · refine .inr <| .inr ?_
       rw [m.coordMap_eq y hys (by linarith)]
       exact hξ _ (not_lt.1 hy2) hyR
@@ -304,7 +305,7 @@ private theorem IsAdaptedPseudoGradient.LocalModel.tendsto_unstableIntegral
     (integrable_fderiv_comp_unstableParam hφx h hf hk m.coordMap b)
     (m.cutoff.contMDiff.continuous.comp hu.continuous) (fun c ↦ m.abs_cutoff_le _) hηc hD
     (fun n ↦ (hψ n).of_le (by simp)) hB fun c hc ↦ ?_
-  obtain ⟨hys, hyR⟩ := m.of_mem_tsupport_cutoff _ (subset_tsupport _ hc)
+  obtain ⟨hys, hyR⟩ := φ.mem_chartBall.1 (m.tsupport_cutoff_subset (subset_tsupport _ hc))
   have hgy := m.coordMap_eq _ hys (by linarith)
   have hyx := hX.unstableParam_mem_unstableSet hφx hf c
   by_cases hQ : φ.positivePart (φ.toChart (hX.unstableParam φx c)) = 0
@@ -314,8 +315,10 @@ private theorem IsAdaptedPseudoGradient.LocalModel.tendsto_unstableIntegral
       by_contra hne
       exact disjoint_left.1 (Flow.disjoint_unstableSet hne) hyx hyr
     have hev := (hu.continuous.tendsto c).eventually
-      ((φ.isOpen_chartBall (4 * m.R)).eventually_mem ⟨hys, by linarith⟩)
+      ((φ.toChart.isOpen_chartBall _ (4 * m.R)).eventually_mem
+        (φ.mem_chartBall.2 ⟨hys, by linarith⟩))
     refine .of_forall fun n ↦ hev.mono fun c' hc' ↦ ?_
+    replace hc' := φ.mem_chartBall.1 hc'
     simp only [comp_apply, m.coordMap_eq _ hc'.1 hc'.2]
     exact hψ0 n _ ((m.mem_unstableSet_iff _ hc'.1 hc'.2).1
       (hX.unstableParam_mem_unstableSet hφx hf c'))
@@ -344,8 +347,9 @@ private theorem IsAdaptedPseudoGradient.LocalModel.stokesDefect_congr
   have hR := m.R_pos
   rw [← sub_eq_zero, ← map_sub, ← map_sub]
   refine stokesDefect_eq_zero_of_tsupport_subset fun y hy ↦ ?_
-  obtain ⟨hys, hyR⟩ := m.of_mem_tsupport_cutoff y (SmoothForm.tsupport_localPullback_subset _ hy)
-  refine hO y (m.mem_O y hys (by linarith)) fun hyr ↦ ?_
+  obtain ⟨hys, hyR⟩ :=
+    φ.mem_chartBall.1 (m.tsupport_cutoff_subset (SmoothForm.tsupport_localPullback_subset _ hy))
+  refine hO y (m.chartBall_subset (φ.mem_chartBall.2 ⟨hys, by linarith⟩)) fun hyr ↦ ?_
   have hev := hζ _ ((m.mem_unstableSet_iff y hys (by linarith)).1 hyr) hyR
   rw [← m.coordMap_eq y hys (by linarith)] at hev
   refine (notMem_tsupport_iff_eventuallyEq (α := M) (β := E [⋀^Fin k]→L[ℝ] ℝ)).2 ?_ hy
@@ -454,20 +458,20 @@ private theorem IsAdaptedPseudoGradient.LocalModel.exists_mem_nhds_inter_preimag
     ∃ N ∈ 𝓝 ((s₀, 0) : ℝ × ({i // φ.weight i < 0} → ℝ)),
       {c | hX.unstableParam φp c ∈ φ.toChart.source ∧
         ‖φ.toChart (hX.unstableParam φp c)‖ < 2 * m.R} ∩
-        (φ.heightCoord ∘ m.coordMap ∘ hX.unstableParam φp) ⁻¹' N ⊆ U := by
+        (φ.heightNegativeCoord ∘ m.coordMap ∘ hX.unstableParam φp) ⁻¹' N ⊆ U := by
   have hR := m.R_pos
   have hu := hX.isSmoothEmbedding_unstableParam hφp hf
   obtain ⟨U', hU', rfl⟩ := hu.isEmbedding.isInducing.isOpen_iff.1 hU
-  have hK := m.isCompact_closedChartBall (ρ := 2 * m.R) (by linarith)
+  have hK := m.isCompact_setOf_mem_source_and_norm_le (ρ := 2 * m.R) (by linarith)
   set C := {y | y ∈ φ.toChart.source ∧ ‖φ.toChart y‖ ≤ 2 * m.R} ∩
     (closure (hX.flow.unstableSet p) \ U') with hCdef
   have hC : IsCompact C := hK.inter_right (isClosed_closure.sdiff hU')
-  have hcont : Continuous (φ.heightCoord ∘ m.coordMap) :=
-    φ.contDiff_heightCoord.continuous.comp m.coordMap.contMDiff.continuous
-  refine ⟨((φ.heightCoord ∘ m.coordMap) '' C)ᶜ,
+  have hcont : Continuous (φ.heightNegativeCoord ∘ m.coordMap) :=
+    φ.contDiff_heightNegativeCoord.continuous.comp m.coordMap.contMDiff.continuous
+  refine ⟨((φ.heightNegativeCoord ∘ m.coordMap) '' C)ᶜ,
     (hC.image hcont).isClosed.isOpen_compl.mem_nhds ?_, fun c hc ↦ ?_⟩
   · rintro ⟨y, ⟨⟨hys, hyR⟩, hycl, hyU⟩, hy⟩
-    rw [comp_apply, m.heightCoord_coordMap hys (by linarith), Prod.mk.injEq] at hy
+    rw [comp_apply, m.heightNegativeCoord_coordMap hys (by linarith), Prod.mk.injEq] at hy
     have hyst := (m.mem_stableSet_iff y hys (by linarith)).2 hy.2
     obtain ⟨a, -, hya⟩ := hX.exists_mem_unstableSet y
     have har : a ≠ r := by
@@ -489,19 +493,21 @@ private theorem IsAdaptedPseudoGradient.LocalModel.exists_mem_nhds_inter_preimag
 /-- At a point of a trajectory from `p` to `r` in the chart, the derivative along `W^u(p)` of the
 height and the coordinates of negative weight is the comparison map whose sign counts the
 trajectory. -/
-private theorem IsAdaptedPseudoGradient.LocalModel.fderiv_heightCoord_comp (hf : IsMorse 𝓘(ℝ, E) f)
+private theorem IsAdaptedPseudoGradient.LocalModel.fderiv_heightNegativeCoord_comp
+    (hf : IsMorse 𝓘(ℝ, E) f)
     (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
       fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
     {c : {i // φp.weight i < 0} → ℝ} (hc : hX.unstableParam φp c ∈ φ.toChart.source)
     (hcR : ‖φ.toChart (hX.unstableParam φp c)‖ < 4 * m.R)
     (hcs : hX.unstableParam φp c ∈ hX.flow.stableSet r) :
-    fderiv ℝ (φ.heightCoord ∘ m.coordMap ∘ hX.unstableParam φp) c =
+    fderiv ℝ (φ.heightNegativeCoord ∘ m.coordMap ∘ hX.unstableParam φp) c =
       hX.trajectoryComparison φp φ (hX.unstableParam φp c) := by
   have hu := (hX.isSmoothEmbedding_unstableParam hφp hf).isImmersion.contMDiff
-  have heq : φ.heightCoord ∘ m.coordMap ∘ hX.unstableParam φp =ᶠ[𝓝 c] fun c' ↦
+  have heq : φ.heightNegativeCoord ∘ m.coordMap ∘ hX.unstableParam φp =ᶠ[𝓝 c] fun c' ↦
       (f (hX.unstableParam φp c'), φ.negativeCoord (φ.toChart (hX.unstableParam φp c'))) :=
-    ((hu.continuous.tendsto c).eventually ((φ.isOpen_chartBall _).eventually_mem ⟨hc, hcR⟩)).mono
-      fun c' hc' ↦ m.heightCoord_coordMap hc'.1 hc'.2
+    ((hu.continuous.tendsto c).eventually ((φ.toChart.isOpen_chartBall _ _).eventually_mem
+      (φ.mem_chartBall.2 ⟨hc, hcR⟩))).mono
+        fun c' hc' ↦ (φ.mem_chartBall.1 hc').elim m.heightNegativeCoord_coordMap
   have hu' := (hu.mdifferentiable (by simp) c).hasMFDerivAt
   rw [hX.mfderiv_unstableParam hφp] at hu'
   have hchart : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart (hX.unstableParam φp c) :=
@@ -542,16 +548,16 @@ private theorem IsAdaptedPseudoGradient.LocalModel.sum_linearMapSign_eq (h : hX.
     (hs : ∀ c, c ∈ s ↔ hX.unstableParam φp c ∈ hX.flow.stableSet r ∧
       f (hX.unstableParam φp c) = s₀) :
     ∑ c ∈ s, op.linearMapSign (φ.trajectoryTargetOrientation o hpr)
-        (fderiv ℝ (φ.heightCoord ∘ m.coordMap ∘ hX.unstableParam φp) c).toLinearMap =
+        (fderiv ℝ (φ.heightNegativeCoord ∘ m.coordMap ∘ hX.unstableParam φp) c).toLinearMap =
       hX.signedTrajectoryCount φp φ op o hpr := by
   have hR := m.R_pos
   have hu := hX.isSmoothEmbedding_unstableParam hφp hf
   have hsign (c) (hc : c ∈ s) : op.linearMapSign (φ.trajectoryTargetOrientation o hpr)
-      (fderiv ℝ (φ.heightCoord ∘ m.coordMap ∘ hX.unstableParam φp) c).toLinearMap =
+      (fderiv ℝ (φ.heightNegativeCoord ∘ m.coordMap ∘ hX.unstableParam φp) c).toLinearMap =
       hX.trajectorySign φp φ op o hpr (hX.unstableParam φp c) := by
     obtain ⟨hcs, hfc⟩ := (hs c).1 hc
     obtain ⟨hy, hyR⟩ := hball _ hcs hfc
-    rw [m.fderiv_heightCoord_comp hφp hf hφ hy (by linarith) hcs,
+    rw [m.fderiv_heightNegativeCoord_comp hφp hf hφ hy (by linarith) hcs,
       IsAdaptedPseudoGradient.trajectorySign_def]
   rw [Finset.sum_congr rfl hsign, IsAdaptedPseudoGradient.signedTrajectoryCount_def,
     ← finsum_mem_coe_finset]
@@ -628,7 +634,7 @@ private theorem IsAdaptedPseudoGradient.LocalModel.unstableIntegral_self (hf : I
       exact compContinuousLinearMap_apply_eq_zero ζ.val (hgc ▸ h0) _ b
   · refine Eq.trans ?_ (compContinuousLinearMap_apply_eq_zero ζ.val (hζ c (by linarith)) _ b).symm
     refine mul_eq_zero_of_left (not_not.1 fun ha ↦ hc ?_) _
-    obtain ⟨hys, hyR⟩ := m.of_mem_tsupport_cutoff _ (subset_tsupport _ ha)
+    obtain ⟨hys, hyR⟩ := φ.mem_chartBall.1 (m.tsupport_cutoff_subset (subset_tsupport _ ha))
     have h := (m.mem_unstableSet_iff _ hys (by linarith)).1
       (hX.unstableParam_mem_unstableSet hφ hf c)
     rw [φ.positivePart_apply, sub_eq_zero] at h
@@ -644,34 +650,37 @@ private theorem IsAdaptedPseudoGradient.LocalModel.unstableIntegral_self (hf : I
 pullback `h^* η` along the height and the coordinates of negative weight vanishes on the shell
 `2 R ≤ ‖z‖ < 3 R`. The integral of `d (a g^* h^* η)` over `W^u(p)` is the integral of the pullback
 of `dη` over the part of `W^u(p)` in the ball of radius `2 R` of the chart. -/
-private theorem IsAdaptedPseudoGradient.LocalModel.unstableIntegral_mextDerivₗ_mpullback_heightCoord
+private theorem
+    IsAdaptedPseudoGradient.LocalModel.unstableIntegral_mextDerivₗ_mpullback_heightNegativeCoord
     {p : M} {φp : MorseChart E f p}
     (hφp : ∀ y ∈ φp.toChart.source, φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X y)) =
       fun i ↦ -(φp.weight i * φp.coord (φp.toChart y) i))
     (hf : IsMorse 𝓘(ℝ, E) f) {hp : manifoldMorseIndex 𝓘(ℝ, E) f p = k + 1}
     (op : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f p)))
     (η : SmoothForm 𝓘(ℝ, ℝ × ({i // φ.weight i < 0} → ℝ)) (ℝ × ({i // φ.weight i < 0} → ℝ)) ℝ k)
-    (hη : ∀ z, 2 * m.R ≤ ‖z‖ → ‖z‖ < 3 * m.R → ∀ᶠ w in 𝓝 z, η.val (φ.heightCoord w) = 0)
+    (hη : ∀ z, 2 * m.R ≤ ‖z‖ → ‖z‖ < 3 * m.R → ∀ᶠ w in 𝓝 z, η.val (φ.heightNegativeCoord w) = 0)
     (b : Basis (Fin (k + 1)) ℝ ({i // φp.weight i < 0} → ℝ)) :
     hX.unstableIntegral op hp (mextDerivₗ 𝓘(ℝ, E) k (SmoothForm.localPullback m.cutoff m.coordMap k
-        (SmoothForm.mpullback _ φ.contDiff_heightCoord.contMDiff η))).val =
+        (SmoothForm.mpullback _ φ.contDiff_heightNegativeCoord.contMDiff η))).val =
       ((op.reindex ℝ _ (finCongr hp)).signBasis b : ℝ) *
         ∫ c in {c | hX.unstableParam φp c ∈ φ.toChart.source ∧
           ‖φ.toChart (hX.unstableParam φp c)‖ < 2 * m.R},
           ((mextDerivₗ 𝓘(ℝ, ℝ × ({i // φ.weight i < 0} → ℝ)) k η).val
-            ((φ.heightCoord ∘ m.coordMap ∘ hX.unstableParam φp) c) :
+            ((φ.heightNegativeCoord ∘ m.coordMap ∘ hX.unstableParam φp) c) :
               (ℝ × ({i // φ.weight i < 0} → ℝ)) [⋀^Fin (k + 1)]→L[ℝ] ℝ).compContinuousLinearMap
-                (fderiv ℝ (φ.heightCoord ∘ m.coordMap ∘ hX.unstableParam φp) c) b ∂b.addHaar := by
+                (fderiv ℝ (φ.heightNegativeCoord ∘ m.coordMap ∘ hX.unstableParam φp) c) b
+                  ∂b.addHaar := by
   have hR := m.R_pos
   have hu := (hX.isSmoothEmbedding_unstableParam hφp hf).isImmersion.contMDiff
   have hgu : ContDiff ℝ ∞ (m.coordMap ∘ hX.unstableParam φp) :=
     (m.coordMap.contMDiff.comp hu).contDiff
   have hζ (z : E) (h₂ : 2 * m.R ≤ ‖z‖) (h₃ : ‖z‖ < 3 * m.R) : ∀ᶠ w in 𝓝 z,
-      (SmoothForm.mpullback _ φ.contDiff_heightCoord.contMDiff η).val w = 0 :=
+      (SmoothForm.mpullback _ φ.contDiff_heightNegativeCoord.contMDiff η).val w = 0 :=
     (hη z h₂ h₃).mono fun w hw ↦ by rw [SmoothForm.coe_mpullback, mpullback_apply_eq_zero hw]
   have hA : MeasurableSet {c | hX.unstableParam φp c ∈ φ.toChart.source ∧
-      ‖φ.toChart (hX.unstableParam φp c)‖ < 2 * m.R} :=
-    ((φ.isOpen_chartBall _).preimage hu.continuous).measurableSet
+      ‖φ.toChart (hX.unstableParam φp c)‖ < 2 * m.R} := by
+    simpa only [preimage, φ.mem_chartBall] using
+      ((φ.toChart.isOpen_chartBall r (2 * m.R)).preimage hu.continuous).measurableSet
   rw [SmoothForm.mextDerivₗ_localPullback (m.eventually_or _ hζ),
     unstableIntegral_localPullback hφp hf, ← integral_indicator hA]
   congr 1
@@ -682,14 +691,14 @@ private theorem IsAdaptedPseudoGradient.LocalModel.unstableIntegral_mextDerivₗ
   · rw [indicator_of_mem hc, m.cutoff_eq_one _ hc.1 hc.2, one_mul, SmoothForm.mextDerivₗ_mpullback,
       SmoothForm.coe_mpullback, mpullback_eq_flat]
     exact congrArg (· b) (compContinuousLinearMap_fderiv_comp (mextDerivₗ _ k η).val
-      (φ.contDiff_heightCoord.differentiable (by simp) _) (hgu.differentiable (by simp) c))
+      (φ.contDiff_heightNegativeCoord.differentiable (by simp) _) (hgu.differentiable (by simp) c))
   · rw [indicator_of_notMem hc]
     by_cases ha : m.cutoff (hX.unstableParam φp c) = 0
     · rw [ha, zero_mul]
-    · obtain ⟨hys, hyR⟩ := m.of_mem_tsupport_cutoff _ (subset_tsupport _ ha)
+    · obtain ⟨hys, hyR⟩ := φ.mem_chartBall.1 (m.tsupport_cutoff_subset (subset_tsupport _ ha))
       refine mul_eq_zero_of_right _ (compContinuousLinearMap_apply_eq_zero (F := E)
-        (mextDerivₗ 𝓘(ℝ, E) k (SmoothForm.mpullback _ φ.contDiff_heightCoord.contMDiff η)).val
-        ?_ _ b)
+        (mextDerivₗ 𝓘(ℝ, E) k
+          (SmoothForm.mpullback _ φ.contDiff_heightNegativeCoord.contMDiff η)).val ?_ _ b)
       rw [m.coordMap_eq _ hys (by linarith)]
       exact mextDerivₗ_apply_eq_zero_of_eventually_eq_zero (hζ _ (not_lt.1 fun h ↦ hc ⟨hys, h⟩) hyR)
 
@@ -724,13 +733,17 @@ private theorem IsAdaptedPseudoGradient.LocalModel.exists_setIntegral_eq (h : hX
         Integrable (fun w ↦ η w b.singletonProd) b.singletonProd.addHaar → support η ⊆ N →
         ∫ c in {c | hX.unstableParam φp c ∈ φ.toChart.source ∧
             ‖φ.toChart (hX.unstableParam φp c)‖ < 2 * m.R},
-          (η ((φ.heightCoord ∘ m.coordMap ∘ hX.unstableParam φp) c)).compContinuousLinearMap
-            (fderiv ℝ (φ.heightCoord ∘ m.coordMap ∘ hX.unstableParam φp) c) bp ∂bp.addHaar =
+          (η ((φ.heightNegativeCoord ∘ m.coordMap ∘ hX.unstableParam φp) c)).compContinuousLinearMap
+            (fderiv ℝ (φ.heightNegativeCoord ∘ m.coordMap ∘ hX.unstableParam φp) c) bp
+              ∂bp.addHaar =
         (hX.signedTrajectoryCount φp φ op (b.reindex (finCongr hr.symm)).orientation hpr : ℝ) *
           ∫ w, η w b.singletonProd ∂b.singletonProd.addHaar := by
   have hR := m.R_pos
   have hu := hX.isSmoothEmbedding_unstableParam hφp hf
-  have hA := (φ.isOpen_chartBall (2 * m.R)).preimage hu.contMDiff.continuous
+  have hA : IsOpen {c | hX.unstableParam φp c ∈ φ.toChart.source ∧
+      ‖φ.toChart (hX.unstableParam φp c)‖ < 2 * m.R} := by
+    simpa only [preimage, φ.mem_chartBall] using
+      (φ.toChart.isOpen_chartBall r (2 * m.R)).preimage hu.contMDiff.continuous
   have hfin : {c | hX.unstableParam φp c ∈ hX.flow.stableSet r ∧
       f (hX.unstableParam φp c) = s₀}.Finite :=
     ((h.finite_unstableSet_inter_stableSet_inter_level hf hpr s₀).preimage
@@ -739,21 +752,21 @@ private theorem IsAdaptedPseudoGradient.LocalModel.exists_setIntegral_eq (h : hX
   set s := hfin.toFinset
   have hs (c) : c ∈ s ↔ hX.unstableParam φp c ∈ hX.flow.stableSet r ∧
       f (hX.unstableParam φp c) = s₀ := hfin.mem_toFinset
-  have hG : ContDiff ℝ ∞ (φ.heightCoord ∘ m.coordMap ∘ hX.unstableParam φp) :=
-    φ.contDiff_heightCoord.comp (m.coordMap.contMDiff.comp hu.contMDiff).contDiff
+  have hG : ContDiff ℝ ∞ (φ.heightNegativeCoord ∘ m.coordMap ∘ hX.unstableParam φp) :=
+    φ.contDiff_heightNegativeCoord.comp (m.coordMap.contMDiff.comp hu.contMDiff).contDiff
   obtain ⟨N, hN, hdeg⟩ := exists_mem_nhds_setIntegral_compContinuousLinearMap_fderiv_eq bp
     b.singletonProd hA.measurableSet (z := (s₀, 0)) (s := s)
     (fun c hc ↦ hA.mem_nhds (hball _ ((hs c).1 hc).1 ((hs c).1 hc).2))
     (fun c hc ↦ by
       obtain ⟨hcs, hfc⟩ := (hs c).1 hc
       obtain ⟨hy, hyR⟩ := hball _ hcs hfc
-      rw [comp_apply, comp_apply, m.heightCoord_coordMap hy (by linarith), hfc,
+      rw [comp_apply, comp_apply, m.heightNegativeCoord_coordMap hy (by linarith), hfc,
         (m.mem_stableSet_iff _ hy (by linarith)).1 hcs])
     (fun c _ ↦ (hG.of_le (by simp)).contDiffAt)
     (fun c hc ↦ by
       obtain ⟨hcs, hfc⟩ := (hs c).1 hc
       obtain ⟨hy, hyR⟩ := hball _ hcs hfc
-      rw [m.fderiv_heightCoord_comp hφp hf hφ hy (by linarith) hcs]
+      rw [m.fderiv_heightNegativeCoord_comp hφp hf hφ hy (by linarith) hcs]
       exact IsAdaptedPseudoGradient.bijective_trajectoryComparison hφp hφ h hf hpr
         ⟨hX.unstableParam_mem_unstableSet hφp hf c, hcs⟩)
     (fun U hU hsU ↦ m.exists_mem_nhds_inter_preimage_subset hφp h hf hpr hs₀ hU
@@ -782,7 +795,7 @@ private theorem IsAdaptedPseudoGradient.LocalModel.exists_unstableIntegral_mextD
         (∀ v, ε < ‖v‖ → θ.val v = 0) →
         hX.unstableIntegral op hp (mextDerivₗ 𝓘(ℝ, E) k
           (SmoothForm.localPullback m.cutoff m.coordMap k
-          (SmoothForm.mpullback _ φ.contDiff_heightCoord.contMDiff
+          (SmoothForm.mpullback _ φ.contDiff_heightNegativeCoord.contMDiff
             (SmoothForm.cylinderCutoff hρ θ)))).val =
         -((hX.signedTrajectoryCount φp φ op (b.reindex (finCongr hr.symm)).orientation hpr : ℝ) *
           ∫ v, θ.val v b ∂b.addHaar) := by
@@ -797,7 +810,7 @@ private theorem IsAdaptedPseudoGradient.LocalModel.exists_unstableIntegral_mextD
   obtain ⟨bp, hbp⟩ := Orientation.exists_basis_orientation_eq (op.reindex ℝ _ (finCongr hp))
     ⟨finBasisOfFinrankEq ℝ _ (φp.finrank_negativeWeight_fun.trans hp)⟩
   obtain ⟨N, hN, hdeg⟩ := m.exists_setIntegral_eq hφp hφ h hf hr hp hpr op b bp hbp hs₀ hs₀p
-    fun y hy hfy ↦ m.mem_chartBall_of_mem_stableSet hμ0 hμ hy (by linarith)
+    fun y hy hfy ↦ φ.mem_chartBall.1 (m.mem_chartBall_of_mem_stableSet hμ0 hμ hy (by linarith))
   obtain ⟨ε', hε', hεN⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hN
   obtain ⟨ε, hε, hεm⟩ := exists_between
     (lt_min (lt_min hε' hμ0) (lt_min (sub_pos.2 hs₀) (sub_pos.2 hs₀μ)))
@@ -805,16 +818,16 @@ private theorem IsAdaptedPseudoGradient.LocalModel.exists_unstableIntegral_mextD
   obtain ⟨⟨h₁, h₂⟩, h₃, h₄⟩ := hεm
   refine ⟨s₀ - ε, s₀ + ε, ε, by linarith, by linarith, hε, fun ρ hρ hρ₁ hρ₂ θ hθ ↦ ?_⟩
   have hη (z : E) (hz₂ : 2 * m.R ≤ ‖z‖) (hz₃ : ‖z‖ < 3 * m.R) :
-      ∀ᶠ w in 𝓝 z, (SmoothForm.cylinderCutoff hρ θ).val (φ.heightCoord w) = 0 := by
+      ∀ᶠ w in 𝓝 z, (SmoothForm.cylinderCutoff hρ θ).val (φ.heightNegativeCoord w) = 0 := by
     rcases hμ z hz₂ hz₃.le with hz | hz
     · filter_upwards [(φ.negativeCoord.continuous_of_finiteDimensional.norm.tendsto z).eventually
         (lt_mem_nhds (h₂.trans hz))] with w hw
       exact SmoothForm.cylinderCutoff_apply_eq_zero_right
-        (hθ _ (by rwa [φ.heightCoord_apply]))
+        (hθ _ (by rwa [φ.heightNegativeCoord_apply]))
     · filter_upwards [(φ.contDiff_quadratic.continuous.tendsto z).eventually
         (lt_mem_nhds (show s₀ + ε < φ.quadratic z by linarith))] with w hw
       exact SmoothForm.cylinderCutoff_apply_eq_zero_left
-        (hρ₂ _ (by rw [φ.heightCoord_apply]; exact le_of_lt hw))
+        (hρ₂ _ (by rw [φ.heightNegativeCoord_apply]; exact le_of_lt hw))
   have hsupp (w) (hw : w ∉ Metric.closedBall (s₀, (0 : {i // φ.weight i < 0} → ℝ)) ε) :
       (mextDerivₗ 𝓘(ℝ, ℝ × ({i // φ.weight i < 0} → ℝ)) k
         (SmoothForm.cylinderCutoff hρ θ)).val w = 0 :=
@@ -828,7 +841,7 @@ private theorem IsAdaptedPseudoGradient.LocalModel.exists_unstableIntegral_mextD
       ((ContinuousAlternatingMap.apply ℝ _ ℝ b.singletonProd).continuous.comp hc)
       (.intro (isCompact_closedBall (s₀, (0 : {i // φ.weight i < 0} → ℝ)) ε) fun w hw ↦ ?_)
     exact congrArg (· b.singletonProd) (hsupp w hw)
-  rw [m.unstableIntegral_mextDerivₗ_mpullback_heightCoord hφp hf op _ hη bp, ← hbp,
+  rw [m.unstableIntegral_mextDerivₗ_mpullback_heightNegativeCoord hφp hf op _ hη bp, ← hbp,
     Orientation.signBasis_orientation]
   refine (congrArg (_ * ·) (hdeg _ hint fun w hw ↦ hεN ?_)).trans ?_
   · by_contra hw'
@@ -861,18 +874,18 @@ private theorem mpullback_sub_positivePart (ζ : SmoothForm 𝓘(ℝ, E) E ℝ k
 
 omit [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- Where `ρ = 1`, the form `ρ(Q z) (z₋)^* θ` is the pullback of `θ`. -/
-private theorem mpullback_heightCoord_cylinderCutoff_apply {ρ : ℝ → ℝ} (hρ : ContDiff ℝ ∞ ρ)
+private theorem mpullback_heightNegativeCoord_cylinderCutoff_apply {ρ : ℝ → ℝ} (hρ : ContDiff ℝ ∞ ρ)
     (θ : SmoothForm 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) ({i // φ.weight i < 0} → ℝ) ℝ k) {z : E}
     (hz : ρ (φ.quadratic z) = 1) :
-    (SmoothForm.mpullback _ φ.contDiff_heightCoord.contMDiff
+    (SmoothForm.mpullback _ φ.contDiff_heightNegativeCoord.contMDiff
       (SmoothForm.cylinderCutoff hρ θ)).val z =
       (SmoothForm.mpullback _ φ.contMDiff_negativeCoord θ).val z := by
-  have h : ⇑φ.negativeCoord = Prod.snd ∘ φ.heightCoord :=
-    funext fun z ↦ by rw [comp_apply, φ.heightCoord_apply]
+  have h : ⇑φ.negativeCoord = Prod.snd ∘ φ.heightNegativeCoord :=
+    funext fun z ↦ by rw [comp_apply, φ.heightNegativeCoord_apply]
   rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, h,
-    mpullback_apply_congr (SmoothForm.cylinderCutoff_apply_of_eq_one (w := φ.heightCoord z)
-      (by rwa [φ.heightCoord_apply]))]
-  exact (mpullback_comp_at (φ.contDiff_heightCoord.contMDiff.mdifferentiable (by simp) z)
+    mpullback_apply_congr (SmoothForm.cylinderCutoff_apply_of_eq_one (w := φ.heightNegativeCoord z)
+      (by rwa [φ.heightNegativeCoord_apply]))]
+  exact (mpullback_comp_at (φ.contDiff_heightNegativeCoord.contMDiff.mdifferentiable (by simp) z)
     (contDiff_snd.contMDiff.mdifferentiable (n := 1) (by simp) _) θ.val).symm
 
 omit [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
@@ -907,15 +920,17 @@ private theorem IsAdaptedPseudoGradient.LocalModel.defectVanishesAt {r : M} {φ 
     (H : ∀ ζ : SmoothForm 𝓘(ℝ, E) E ℝ k, (∀ z, ρ < ‖z‖ → ζ.val z = 0) →
       stokesDefect h hf 𝔬 hp (SmoothForm.localPullback m.cutoff m.coordMap k ζ) = 0) :
     DefectVanishesAt h hf 𝔬 hp r := by
-  refine ⟨_, (φ.isOpen_chartBall ρ).mem_nhds ⟨φ.mem_source, by rw [φ.apply_self]; simpa⟩,
-    fun θ hθ ↦ ?_⟩
+  refine ⟨_, (φ.toChart.isOpen_chartBall r ρ).mem_nhds
+    (φ.toChart.mem_chartBall_self φ.mem_source hρ), fun θ hθ ↦ ?_⟩
   have hg (y : M) (hy : m.cutoff y ≠ 0) : y ∈ φ.toChart.source ∧ m.coordMap =ᶠ[𝓝 y] φ.toChart := by
-    obtain ⟨hys, hyR⟩ := m.of_mem_tsupport_cutoff y (subset_tsupport _ hy)
-    exact ⟨hys, ((φ.isOpen_chartBall (4 * m.R)).eventually_mem ⟨hys, by linarith⟩).mono
-      fun z hz ↦ m.coordMap_eq z hz.1 hz.2⟩
+    obtain ⟨hys, hyR⟩ := φ.mem_chartBall.1 (m.tsupport_cutoff_subset (subset_tsupport _ hy))
+    exact ⟨hys, ((φ.toChart.isOpen_chartBall r (4 * m.R)).eventually_mem
+      (φ.mem_chartBall.2 ⟨hys, by linarith⟩)).mono
+        fun z hz ↦ (φ.mem_chartBall.1 hz).elim (m.coordMap_eq z)⟩
   obtain ⟨ζ, hζ, rfl⟩ := SmoothForm.exists_localPullback_eq φ.mem_maximalAtlas hg θ
     (isClosed_tsupport _).isCompact fun y hy ↦
-    ⟨(hθ hy).1, (hθ hy).2.le, m.cutoff_eq_one y (hθ hy).1 (by linarith [(hθ hy).2])⟩
+    have hy' := φ.mem_chartBall.1 (hθ hy)
+    ⟨hy'.1, hy'.2.le, m.cutoff_eq_one y hy'.1 (by linarith [hy'.2])⟩
   exact H ζ hζ
 
 /-- A localized pullback at `r` has zero integral over the unstable manifolds which miss `O`. -/
@@ -928,8 +943,8 @@ private theorem IsAdaptedPseudoGradient.LocalModel.unstableIntegral_eq_zero {r :
   refine IsAdaptedPseudoGradient.unstableIntegral_eq_zero (𝔬.coord_mfderiv_chart q) hf
     fun y hy ↦ ?_
   have ha : m.cutoff y = 0 := not_not.1 fun ha ↦ by
-    obtain ⟨hys, hyR⟩ := m.of_mem_tsupport_cutoff y (subset_tsupport _ ha)
-    exact hO y (m.mem_O y hys (by linarith [m.R_pos])) hy
+    obtain ⟨hys, hyR⟩ := φ.mem_chartBall.1 (m.tsupport_cutoff_subset (subset_tsupport _ ha))
+    exact hO y (m.chartBall_subset (φ.mem_chartBall.2 ⟨hys, by linarith [m.R_pos]⟩)) hy
   exact SmoothForm.localPullback_apply_eq_zero_left ζ ha
 
 /-- The defect vanishes near the critical points `r ≠ p` of index larger than `k`: no unstable
@@ -1047,17 +1062,18 @@ private theorem IsAdaptedPseudoGradient.LocalModel.exists_stokesDefect_eq_zero
   -- Replace `ζ` by the cut-off form `h^* (ρ(s) pr₂^* θ)`.
   rw [m.stokesDefect_mpullback_sub_positivePart hO ζ fun z hz ↦
       hζ z ((min_le_left _ _).trans_lt hz), mpullback_sub_positivePart,
-    m.stokesDefect_congr (ζ' := SmoothForm.mpullback _ (𝔬.chart r).contDiff_heightCoord.contMDiff
-      (SmoothForm.cylinderCutoff hρ θ)) hO fun z hz _ ↦ ?_,
+    m.stokesDefect_congr (ζ' := SmoothForm.mpullback _
+      (𝔬.chart r).contDiff_heightNegativeCoord.contMDiff (SmoothForm.cylinderCutoff hρ θ)) hO
+      fun z hz _ ↦ ?_,
     stokesDefect_apply, hI ρ hρ hρ₁ hρ₂ θ hθ,
     Finset.sum_eq_single ⟨r, hr⟩ (fun q _ hq ↦ ?_) (by simp)]
   · rw [m.unstableIntegral_self hf (𝔬.coord_mfderiv_chart r) (𝔬.orientation r) _ (fun c hc ↦ ?_) b,
       IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpr]
     · have hform (c) : (SmoothForm.mpullback _ (𝔬.chart r).contMDiff_negativeExtend
-          (SmoothForm.mpullback _ (𝔬.chart r).contDiff_heightCoord.contMDiff
+          (SmoothForm.mpullback _ (𝔬.chart r).contDiff_heightNegativeCoord.contMDiff
             (SmoothForm.cylinderCutoff hρ θ))).val c = θ.val c :=
         mpullback_negativeExtend_negativeCoord_apply θ
-          (mpullback_heightCoord_cylinderCutoff_apply hρ θ (hρ₁ _
+          (mpullback_heightNegativeCoord_cylinderCutoff_apply hρ θ (hρ₁ _
             (((𝔬.chart r).quadratic_le_of_positivePart_eq_zero (by simp)).trans hs₁.le)))
       have hsign := congrArg (Int.cast (R := ℝ)) (signBasis_mul_signedTrajectoryCount (hX := hX)
         (op := 𝔬.orientation p) (o := 𝔬.orientation r) (hpr := hpr) hr b)
@@ -1065,7 +1081,7 @@ private theorem IsAdaptedPseudoGradient.LocalModel.exists_stokesDefect_eq_zero
       simp only [hform]
       rw [← hsign]
       ring
-    · rw [mpullback_heightCoord_cylinderCutoff_apply hρ θ (hρ₁ _
+    · rw [mpullback_heightNegativeCoord_cylinderCutoff_apply hρ θ (hρ₁ _
         (((𝔬.chart r).quadratic_le_of_positivePart_eq_zero (by simp)).trans hs₁.le)),
         SmoothForm.coe_mpullback]
       refine mpullback_apply_eq_zero ?_
@@ -1077,7 +1093,7 @@ private theorem IsAdaptedPseudoGradient.LocalModel.exists_stokesDefect_eq_zero
     omega
   · filter_upwards [((𝔬.chart r).contDiff_quadratic.continuous.tendsto z).eventually
       (gt_mem_nhds (((𝔬.chart r).quadratic_le_of_positivePart_eq_zero hz).trans_lt hs₁))] with w hw
-    exact (mpullback_heightCoord_cylinderCutoff_apply hρ θ (hρ₁ _ hw.le)).symm
+    exact (mpullback_heightNegativeCoord_cylinderCutoff_apply hρ θ (hρ₁ _ hw.le)).symm
 
 /-- **The defect vanishes near every critical point.** -/
 private theorem defectVanishesAt_of_mem_criticalPoints {r : M}
