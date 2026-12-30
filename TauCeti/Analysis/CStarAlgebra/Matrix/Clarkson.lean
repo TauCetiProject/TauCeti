@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Matrix.Schatten
 import TauCeti.Analysis.Matrix.Trace.Convex
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
+import TauCeti.Analysis.InnerProductSpace.SingularValues.Clarkson
 import TauCeti.Analysis.Matrix.Trace.Superadditive
 
 /-!
@@ -29,17 +30,18 @@ derived. The bounds for `p ≤ 2` hold for every `0 < p`, where `‖·‖ₚ` is
 
 ## Proof
 
-The upper bound for `2 ≤ p` and the lower bound for `p ≤ 2` are proved through the trace form
+The upper bound for `2 ≤ p` is proved through the trace form
 `‖x‖ₚᵖ = Re tr (x⋆x) ^ (p / 2)` of the gauge (`TauCeti.matrixLpGauge_rpow_eq_re_trace_cfc`).
 Write `r = p / 2`. The parallelogram identity `(x + y)⋆(x + y) + (x - y)⋆(x - y) = 2 (x⋆x + y⋆y)`
 writes the sum of the two positive matrices on the left as the midpoint of `(2x)⋆(2x)` and
 `(2y)⋆(2y)`. McCarthy's inequality compares the sum of `Re tr aʳ` over the two positive matrices
-with `Re tr` of the `r`-th power of their sum (superadditivity for `1 ≤ r`,
-`Matrix.PosSemidef.re_trace_cfc_add_re_trace_cfc_le_re_trace_cfc_add`; subadditivity for `r ≤ 1`),
-and convexity (resp. concavity) of the trace function `a ↦ Re tr aʳ`
-(`Matrix.IsHermitian.re_trace_cfc_smul_add_smul_le`) compares the midpoint with the average of
-`‖2x‖ₚᵖ = 2ᵖ ‖x‖ₚᵖ` and `‖2y‖ₚᵖ`. The two remaining bounds follow by substituting `x + y` and
-`x - y` for `x` and `y`.
+with `Re tr` of the `r`-th power of their sum
+(`Matrix.PosSemidef.re_trace_cfc_add_re_trace_cfc_le_re_trace_cfc_add`), and convexity of the trace
+function `a ↦ Re tr aʳ` (`Matrix.IsHermitian.re_trace_cfc_smul_add_smul_le`) compares the midpoint
+with the average of `‖2x‖ₚᵖ = 2ᵖ ‖x‖ₚᵖ` and `‖2y‖ₚᵖ`. The upper bound for `p ≤ 2` is the case of
+square complex matrices in Clarkson's inequality for the singular values of linear maps
+(`LinearMap.sum_singularValues_add_rpow_add_sum_singularValues_sub_rpow_le`). The two lower bounds
+follow by substituting `x + y` and `x - y` for `x` and `y`.
 
 ## Main statements
 
@@ -136,30 +138,6 @@ private theorem matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow_le {p : ℝ≥
   simp only [matrixLpGauge_rpow_eq_re_trace_cfc hp0]
   linarith
 
-/-- The common core of Clarkson's inequalities for `p ≤ 2`: McCarthy's subadditivity and the
-concavity of `a ↦ Re tr aʳ` for `r = p / 2 ≤ 1`. -/
-private theorem le_matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow {p : ℝ≥0} (hp0 : 0 < p)
-    (hp : p ≤ 2) (x y : CStarMatrix n n ℂ) :
-    (matrixLpGauge p (x + x) ^ (p : ℝ) + matrixLpGauge p (y + y) ^ (p : ℝ)) / 2 ≤
-      matrixLpGauge p (x + y) ^ (p : ℝ) + matrixLpGauge p (x - y) ^ (p : ℝ) := by
-  classical
-  have hr0 : 0 < (p : ℝ) / 2 := by positivity
-  have hr : (p : ℝ) / 2 ≤ 1 := by
-    rw [div_le_iff₀ zero_lt_two, one_mul]
-    exact_mod_cast hp
-  have hφ := Real.concaveOn_rpow hr0.le hr
-  have hP := posSemidef_ofMatrix_symm_star_mul_self (n := n)
-  have hS := spectrum_ofMatrix_symm_star_mul_self_subset_Ici (n := n)
-  have hM := (hP (x + y)).re_trace_cfc_add_le_re_trace_cfc_add_re_trace_cfc (hP (x - y)) hφ
-    (Real.zero_rpow hr0.ne').ge
-  have hJ := (hP (x + x)).isHermitian.le_re_trace_cfc_smul_add_smul (hP (y + y)).isHermitian hφ
-    (hS _) (hS _)
-    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-  rw [ofMatrix_symm_parallelogram] at hM
-  simp only [RCLike.re_to_complex] at hM hJ
-  simp only [matrixLpGauge_rpow_eq_re_trace_cfc hp0]
-  linarith
-
 /-! ### Clarkson's inequalities -/
 
 /-- **Clarkson's inequality** for the Schatten classes, `2 ≤ p`:
@@ -186,6 +164,28 @@ theorem two_mul_le_matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow {p : ℝ≥
   rw [matrixLpGauge_add_add_sub_rpow_add_matrixLpGauge_add_sub_sub_rpow hp0] at h
   exact le_of_mul_le_mul_left h (by positivity)
 
+/-- **Clarkson's inequality** for the Schatten classes, `p ≤ 2`, upper bound:
+`‖x + y‖ₚᵖ + ‖x - y‖ₚᵖ ≤ 2 (‖x‖ₚᵖ + ‖y‖ₚᵖ)`. At `p = 0` it reads `2 ≤ 4` through the convention
+`matrixLpGauge 0 x = 1`. -/
+theorem matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow_le_two_mul {p : ℝ≥0} (hp : p ≤ 2)
+    (x y : CStarMatrix n n ℂ) :
+    matrixLpGauge p (x + y) ^ (p : ℝ) + matrixLpGauge p (x - y) ^ (p : ℝ) ≤
+      2 * (matrixLpGauge p x ^ (p : ℝ) + matrixLpGauge p y ^ (p : ℝ)) := by
+  classical
+  rcases eq_zero_or_pos p with rfl | hp0
+  · norm_num
+  have hp0' : (p : ℝ) ≠ 0 := (NNReal.coe_pos.2 hp0).ne'
+  have hpow (z : CStarMatrix n n ℂ) : matrixLpGauge p z ^ (p : ℝ) =
+      ∑ i : Fin (Module.finrank ℂ (EuclideanSpace ℂ n)),
+        (CStarMatrix.toEuclideanCLM z).toLinearMap.singularValues i ^ (p : ℝ) := by
+    rw [matrixLpGauge_rpow hp0, re_trace_nnrpow_sqrt_star_mul_self hp0,
+      LinearMap.sum_fin_singularValues _ (· ^ (p : ℝ)) (Real.zero_rpow hp0')]
+  simpa only [hpow, map_add, map_sub, ContinuousLinearMap.toLinearMap_add,
+    ContinuousLinearMap.toLinearMap_sub] using
+    LinearMap.sum_singularValues_add_rpow_add_sum_singularValues_sub_rpow_le
+      (CStarMatrix.toEuclideanCLM x).toLinearMap (CStarMatrix.toEuclideanCLM y).toLinearMap rfl
+      p.coe_nonneg (by exact_mod_cast hp)
+
 /-- **Clarkson's inequality** for the Schatten classes, `p ≤ 2`:
 `2 ^ (p - 1) (‖x‖ₚᵖ + ‖y‖ₚᵖ) ≤ ‖x + y‖ₚᵖ + ‖x - y‖ₚᵖ`. For `p < 1` the gauge `‖·‖ₚ` is only a
 quasi-norm; at `p = 0` the inequality reads `1 ≤ 2` through the convention
@@ -196,23 +196,9 @@ theorem two_rpow_mul_le_matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow {p : �
       matrixLpGauge p (x + y) ^ (p : ℝ) + matrixLpGauge p (x - y) ^ (p : ℝ) := by
   rcases eq_zero_or_pos p with rfl | hp0
   · norm_num
-  refine le_of_eq_of_le ?_ (le_matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow hp0 hp x y)
-  rw [matrixLpGauge_add_self_rpow hp0, matrixLpGauge_add_self_rpow hp0,
-    Real.rpow_sub_one two_ne_zero]
-  ring
-
-/-- **Clarkson's inequality** for the Schatten classes, `p ≤ 2`, upper bound:
-`‖x + y‖ₚᵖ + ‖x - y‖ₚᵖ ≤ 2 (‖x‖ₚᵖ + ‖y‖ₚᵖ)`. At `p = 0` it reads `2 ≤ 4` through the convention
-`matrixLpGauge 0 x = 1`. -/
-theorem matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow_le_two_mul {p : ℝ≥0} (hp : p ≤ 2)
-    (x y : CStarMatrix n n ℂ) :
-    matrixLpGauge p (x + y) ^ (p : ℝ) + matrixLpGauge p (x - y) ^ (p : ℝ) ≤
-      2 * (matrixLpGauge p x ^ (p : ℝ) + matrixLpGauge p y ^ (p : ℝ)) := by
-  rcases eq_zero_or_pos p with rfl | hp0
-  · norm_num
-  -- Apply the lower bound to `x + y` and `x - y`, whose sum and difference are `x + x`, `y + y`.
-  have h := two_rpow_mul_le_matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow hp (x + y) (x - y)
-  rw [matrixLpGauge_add_add_sub_rpow_add_matrixLpGauge_add_sub_sub_rpow hp0] at h
-  exact le_of_mul_le_mul_left h (by positivity)
+  -- Apply the upper bound to `x + y` and `x - y`, whose sum and difference are `x + x`, `y + y`.
+  have h := matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow_le_two_mul hp (x + y) (x - y)
+  rw [matrixLpGauge_add_add_sub_rpow_add_matrixLpGauge_add_sub_sub_rpow hp0, mul_left_comm] at h
+  exact le_of_mul_le_mul_left h zero_lt_two
 
 end TauCeti

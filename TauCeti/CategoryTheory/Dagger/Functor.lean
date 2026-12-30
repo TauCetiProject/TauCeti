@@ -15,10 +15,11 @@ public import TauCeti.CategoryTheory.Linear.Endomorphism
 # Dagger-preserving functors and natural transformations
 
 Preserving a chosen dagger is a property of a native functor. Induced and full-subcategory
-inclusions preserve the inherited dagger, and fully faithful dagger-preserving functors commute
-with daggers on preimages. When the categories and functor are additive and scalar-linear,
-`Functor.mapEndAlgHom` upgrades to a unital star-algebra homomorphism `Functor.mapEndStarAlgHom`
-(and a star-algebra equivalence `Functor.mapEndStarAlgEquiv` when the functor is fully faithful).
+inclusions preserve the inherited dagger, lifts of dagger-preserving functors to full subcategories
+preserve it, and fully faithful dagger-preserving functors commute with daggers on preimages. When
+the categories and functor are additive and scalar-linear, `Functor.mapEndAlgHom` upgrades to a
+unital star-algebra homomorphism `Functor.mapEndStarAlgHom` (and a star-algebra equivalence
+`Functor.mapEndStarAlgEquiv` when the functor is fully faithful).
 
 Natural transformations between dagger-preserving functors admit a pointwise dagger, and
 pointwise unitary transformations give natural isomorphisms.
@@ -63,6 +64,11 @@ instance instPreservesDaggerInducedFunctor {S : Type*} (F : S → C) :
 instance instPreservesDaggerFullSubcategoryInclusion (P : ObjectProperty C) :
     P.ι.PreservesDagger where
   map_dagger _ := (rfl)
+
+/-- The lift of a dagger-preserving functor to a full subcategory preserves the inherited dagger. -/
+instance instPreservesDaggerObjectPropertyLift (P : ObjectProperty D) (F : C ⥤ D)
+    [F.PreservesDagger] (hF : ∀ X, P (F.obj X)) : (P.lift F hF).PreservesDagger where
+  map_dagger f := ObjectProperty.hom_ext _ (F.map_dagger f)
 
 /-- Preimages along a fully faithful dagger-preserving functor commute with daggers. -/
 @[simp] theorem preimage_dagger (F : C ⥤ D) [F.Full] [F.Faithful] [F.PreservesDagger]

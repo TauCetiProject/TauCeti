@@ -96,6 +96,8 @@ the span `TauCeti.modelSubmodule` of the matrix coefficients of the models insid
 * `TauCeti.IrrepModel.dim_pos`: a model has positive dimension, its carrier being nonzero.
 * `TauCeti.IsIrrepSkeleton.matrixCoeff_mem`: every matrix coefficient of a finite-dimensional
   unitary continuous representation is a linear combination of the models' matrix coefficients.
+* `TauCeti.IsIrrepSkeleton.modelSubmodule_eq_representativeSubmodule`: the models' matrix
+  coefficients span the representative ring.
 * `TauCeti.IsIrrepSkeleton.dense_modelSubmodule`: those coefficients are uniformly dense in
   `C(G, 𝕜)`.
 * `TauCeti.IsIrrepSkeleton.exists_nonempty_equiv`: every finite-dimensional irreducible continuous
@@ -205,6 +207,16 @@ theorem matrixCoeff_mem_modelSubmodule (models : ι → IrrepModel 𝕜 G) (i : 
     ContRepresentation.matrixCoeff (models i).rep (models i).continuous_rep v w ∈
       modelSubmodule models :=
   Submodule.subset_span ⟨i, v, w, rfl⟩
+
+omit [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G] in
+/-- A submodule contains `modelSubmodule models` exactly when it contains every matrix coefficient
+of every model. -/
+theorem modelSubmodule_le_iff {models : ι → IrrepModel 𝕜 G} {N : Submodule 𝕜 C(G, 𝕜)} :
+    modelSubmodule models ≤ N ↔ ∀ i v w,
+      ContRepresentation.matrixCoeff (models i).rep (models i).continuous_rep v w ∈ N :=
+  ⟨fun h i v w ↦ h (matrixCoeff_mem_modelSubmodule models i v w), fun h ↦ Submodule.span_le.2 <| by
+    rintro _ ⟨i, v, w, rfl⟩
+    exact h i v w⟩
 
 /-- **A skeleton of the unitary dual of `G`.** The family `models` is pairwise inequivalent and
 exhausts the finite-dimensional irreducible unitary continuous representations: every one of them
@@ -331,6 +343,16 @@ theorem matrixCoeff_mem (h : IsIrrepSkeleton models) {V : Type*} [NormedAddCommG
     exact h.matrixCoeff_mem_of_mem_of_isIrreducible hπ hU (hu.subrepresentation hU) hx hirr' w
   have htop : (⊤ : Submodule 𝕜 V) ≤ S := hint.submodule_iSup_eq_top ▸ iSup_le hle
   exact htop Submodule.mem_top w
+
+omit [MeasurableSpace G] [BorelSpace G] in
+/-- **The matrix coefficients of a skeleton span the representative ring.** -/
+theorem modelSubmodule_eq_representativeSubmodule (h : IsIrrepSkeleton models) :
+    modelSubmodule models = representativeSubmodule 𝕜 G := by
+  refine le_antisymm (modelSubmodule_le_iff.2 fun i v w ↦
+    matrixCoeff_mem_representativeSubmodule _ _ v w) fun f hf ↦ ?_
+  obtain ⟨n, π, hπ, hu, v, w, rfl⟩ :=
+    isRepresentative_iff_exists_isUnitary.1 (mem_representativeSubmodule_iff.1 hf)
+  exact h.matrixCoeff_mem hπ hu v w
 
 /-! ### Density -/
 

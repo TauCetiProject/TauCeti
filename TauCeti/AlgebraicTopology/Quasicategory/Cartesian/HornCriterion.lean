@@ -33,6 +33,10 @@ that strongly coCartesian morphisms of ordinary categories give coCartesian edge
 
 * `SSet.Edge.isCartesian_of_hornFilling_last`: the horn criterion for `p`-Cartesian edges.
 * `SSet.Edge.isCoCartesian_of_hornFilling_zero`: the horn criterion for `p`-coCartesian edges.
+* `SSet.CartesianFibration.hasLiftingProperty_horn₁₁`,
+  `SSet.CoCartesianFibration.hasLiftingProperty_horn₁₀`: in dimension one, a Cartesian fibration
+  lifts edges with prescribed target, that is, it has the right lifting property against
+  `Λ[1, 1] ⟶ Δ[1]`, and a coCartesian fibration lifts edges with prescribed source.
 
 ## References
 
@@ -224,5 +228,23 @@ theorem isCoCartesian_of_hornFilling_zero {S : SSet.{u}} (f : Edge x y) (p : X �
     simp only [τ', Iso.hom_inv_id_assoc, transpose, Equiv.apply_symm_apply]
 
 end Edge
+
+variable {X S : SSet.{u}} (p : X ⟶ S)
+
+/-- A Cartesian fibration lifts edges with prescribed target. -/
+instance CartesianFibration.hasLiftingProperty_horn₁₁ [CartesianFibration p] :
+    HasLiftingProperty Λ[1, 1].ι p :=
+  Edge.hasLiftingProperty_horn_one_of_exists_edge p (j := 0) (by decide) fun y e he ↦ by
+    obtain ⟨_, f, -, hf⟩ := CartesianFibration.exists_isCartesian_lift (p := p) (y := y)
+      (Edge.mk e rfl he)
+    exact ⟨f.edge, f.tgt_eq, hf⟩
+
+/-- A coCartesian fibration lifts edges with prescribed source. -/
+instance CoCartesianFibration.hasLiftingProperty_horn₁₀ [CoCartesianFibration p] :
+    HasLiftingProperty Λ[1, 0].ι p :=
+  Edge.hasLiftingProperty_horn_one_of_exists_edge p (j := 1) (by decide) fun x e he ↦ by
+    obtain ⟨_, f, -, hf⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := p) (x := x)
+      (Edge.mk e he rfl)
+    exact ⟨f.edge, f.src_eq, hf⟩
 
 end SSet

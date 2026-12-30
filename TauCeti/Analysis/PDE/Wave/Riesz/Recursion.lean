@@ -440,12 +440,8 @@ theorem integral_rieszFunction_add_two_neg_fst_mul_dAlembertian {α : ℂ}
   let e := LinearIsometryEquiv.negFst ℝ ℝ E
   have key := integral_rieszFunction_add_two_mul_dAlembertian (μ := μ) hα (hφ.comp e.contDiff)
     (hc.comp_homeomorph e.toHomeomorph)
-  have hcurry : Function.curry (φ ∘ e) = fun s ↦ Function.curry φ (-s) := by
-    funext s x
-    simp [e]
-  simp only [dAlembertian_apply, hcurry, waveOp_comp_neg] at key
-  simpa only [integral_rieszFunction_neg_fst_mul, dAlembertian_apply, Function.comp_apply, e,
-    LinearIsometryEquiv.negFst_apply] using key
+  simpa only [integral_rieszFunction_neg_fst_mul, Function.comp_def, e,
+    LinearIsometryEquiv.negFst_apply, dAlembertian_comp_neg_fst] using key
 
 end Integral
 

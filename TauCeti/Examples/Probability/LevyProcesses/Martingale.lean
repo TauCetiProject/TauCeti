@@ -6,15 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Basic
+public import TauCeti.Probability.BrownianMotion.Filtered
 public import TauCeti.Probability.LevyProcesses.Poisson.Basic
+import TauCeti.Probability.LevyProcesses.Martingale
 import TauCeti.Probability.Process.Poisson.Existence
+import TauCeti.Probability.Process.Poisson.Martingale
 
 /-!
-# Revealing a future Poisson event at time zero
+# The martingales of the Poisson process and of Brownian motion
 
-Let `N` be a Poisson process of positive rate `r`. Suppose the observer knows at time zero
-whether `N 1 = 0`. The process is still a Lévy process in law, but its increment from zero to
-one is no longer independent of the initial information.
+The martingales of a Lévy process are computed for the Poisson process and for Brownian motion,
+from the triplet or the moments of the law at time `1`. For a Poisson process `N` of rate `r` the
+exponential, compensated and compensated-square martingales are
+`exp (i u N t - t r (e^{iu} - 1))`, `N t - r t` and `(N t - r t) ^ 2 - r t`. The last two vanish
+almost surely at time `0`, so they have mean `0`, in agreement with the mean and variance `r t` of
+the Poisson law of `N t`. For a Brownian motion `B` the exponential and compensated-square
+martingales are `exp (i u B t + t u ^ 2 / 2)` and `B t ^ 2 - t`.
+
+## Revealing a future Poisson event at time zero
+
+The independence of the increments from the past cannot be dropped. Let `N` be a Poisson process
+of positive rate `r`. Suppose the observer knows at time zero whether `N 1 = 0`. The process is
+still a Lévy process in law, but its increment from zero to one is no longer independent of the
+initial information.
 
 All three Lévy martingale conclusions can fail for this observer. On the event of no arrivals
 by time one, a martingale of the form `f t (N t)` must have `f t 0 = f 0 0` throughout the unit
@@ -32,6 +46,72 @@ namespace TauCeti.Examples.LevyMartingale
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {ℱ 𝒢 : Filtration ℝ≥0 mΩ} {N : ℝ≥0 → Ω → ℝ} {r : ℝ≥0}
+
+/-! ### The martingales of the Poisson process -/
+
+/-- The exponential martingale of the Poisson process of rate `r`, whose exponent is
+`ψ u = r (e^{iu} - 1)`. -/
+example (h : IsFilteredPoissonProcess ℱ r N P) (u : ℝ) :
+    Martingale (fun t ω ↦ Complex.exp (u * N t ω * Complex.I -
+      t * (r * (Complex.exp (u * Complex.I) - 1)))) ℱ P := by
+  simpa using h.isLevyProcessInLaw.martingale_cexp_sub_mul_exponent h.stronglyAdapted h.indep_sub
+    (h.hasLevyTriplet_map_eval 1) u
+
+/-- The compensated Poisson process is the compensated Lévy process, since `E[N 1] = r`. -/
+example (h : IsFilteredPoissonProcess ℱ r N P) :
+    Martingale (fun t ω ↦ N t ω - (r : ℝ) * t) ℱ P := by
+  have := h.isProbabilityMeasure
+  simpa [h.integral_eval, mul_comm] using
+    h.isLevyProcessInLaw.martingale_sub_mul_integral h.stronglyAdapted h.indep_sub
+      ((h.memLp_eval 1 1).integrable le_rfl)
+
+/-- The compensated Poisson square is the compensated Lévy square, since `E[N 1] = Var[N 1] = r`. -/
+example (h : IsFilteredPoissonProcess ℱ r N P) :
+    Martingale (fun t ω ↦ (N t ω - (r : ℝ) * t) ^ 2 - (r : ℝ) * t) ℱ P := by
+  simpa [h.integral_eval, h.variance_eval, mul_comm] using
+    h.isLevyProcessInLaw.martingale_sq_sub_mul_variance h.stronglyAdapted h.indep_sub
+      (h.memLp_eval 1 2)
+
+/-- The compensated Poisson process and its compensated square have mean `0` at every time. This is
+computed from the Poisson law of `N t`, without the martingale property. -/
+example (h : IsFilteredPoissonProcess ℱ r N P) (t : ℝ≥0) :
+    ∫ ω, (N t ω - (r : ℝ) * t) ∂P = 0 ∧
+      ∫ ω, ((N t ω - (r : ℝ) * t) ^ 2 - (r : ℝ) * t) ∂P = 0 := by
+  have := h.isProbabilityMeasure
+  have hint : Integrable (N t) P := (h.memLp_eval t 1).integrable le_rfl
+  constructor
+  · simp [integral_sub hint (integrable_const _), h.integral_eval]
+  · rw [integral_sub ((h.memLp_compensated t 2).integrable_sq) (integrable_const _),
+      h.integral_compensated_sq]
+    simp
+
+/-! ### The martingales of Brownian motion -/
+
+section Brownian
+
+variable {B : ℝ≥0 → Ω → ℝ}
+
+/-- The exponential martingale of Brownian motion, whose exponent is `ψ u = -u ^ 2 / 2`. -/
+example (h : IsFilteredPreBrownianReal ℱ B P) (u : ℝ) :
+    Martingale (fun t ω ↦ Complex.exp (u * B t ω * Complex.I + t * (u ^ 2 / 2))) ℱ P := by
+  have hX : IsLevyProcessInLaw B P :=
+    .of_isPreBrownianReal h.toIsPreBrownianReal fun t ↦ (h.adapted t).mono (ℱ.le t) le_rfl
+  simpa [neg_div] using hX.martingale_cexp_sub_mul_exponent h.adapted.stronglyAdapted h.indep_sub
+    (hasLevyTriplet_gaussian_iff.2 (h.hasLaw_eval 1).map_eq) u
+
+/-- The compensated square of Brownian motion is `B t ^ 2 - t`. -/
+example (h : IsFilteredPreBrownianReal ℱ B P) :
+    Martingale (fun t ω ↦ B t ω ^ 2 - t) ℱ P := by
+  have hX : IsLevyProcessInLaw B P :=
+    .of_isPreBrownianReal h.toIsPreBrownianReal fun t ↦ (h.adapted t).mono (ℱ.le t) le_rfl
+  have hB := h.hasLaw_eval 1
+  simpa [hB.integral_eq, hB.variance_eq] using
+    hX.martingale_sq_sub_mul_variance h.adapted.stronglyAdapted h.indep_sub
+      (hB.memLp (memLp_id_gaussianReal' 2 (by simp)))
+
+end Brownian
+
+/-! ### Revealing a future Poisson event at time zero -/
 
 /-- The intersection of the no-arrival event and the zero-increment event has probability
 `exp (-r)`, while independence would give `exp (-r) ^ 2`. -/

@@ -229,8 +229,7 @@ theorem stripRadius_sq_sub_sq_le_of_concaveOn {w x : ℝ} {f : ℝ → ℝ}
   have hsymm (t : ℝ) (ht : t ∈ Ioo (-w) w) : -t ∈ Ioo (-w) w :=
     ⟨neg_lt_neg ht.2, neg_lt.1 ht.1⟩
   have hsub (t : ℝ) (ht : t ∈ Ico 0 w) : t ∈ Ioo (-w) w := ⟨by linarith [ht.1], ht.2⟩
-  have hanti : AntitoneOn f (Ico 0 w) := (hconc.quasiconcaveOn.antitoneOn_of_even hsymm heven).mono
-    fun t ht ↦ ⟨hsub t ht, ht.1⟩
+  have hanti := hconc.quasiconcaveOn.antitoneOn_Ico_of_even heven
   have hcont := hconc.continuousOn isOpen_Ioo
   -- A supporting line at `x`, of slope `ℓ 1`, bounds the mass of the hypograph.
   obtain ⟨ℓ, hℓ⟩ := hconc.exists_continuousLinearMap_le_add (isOpen_Ioo.mem_nhds (hsub x hx))

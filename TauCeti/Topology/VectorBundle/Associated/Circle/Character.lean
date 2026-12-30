@@ -101,8 +101,8 @@ changes sign, `f^* c₁(Q ×_ψ ℂ) = -c₁(P ×_χ ℂ)`
 * `TauCeti.PrincipalBundle.characterFirstChernClass_mul`: `c₁` is additive in the character.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_zpow`: the line of `χ ^ k` has first Chern
   class `k c₁(P ×_χ ℂ)`.
-* `TauCeti.PrincipalBundle.characterFirstChernClass_prod`: the product of finitely many characters
-  has the line of the sum of their classes.
+* `TauCeti.PrincipalBundle.characterFirstChernClass_prod`: the first Chern class of the line of a
+  product of finitely many characters is the sum of the classes of their lines.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_id_zpow`: the line of weight `k` of a principal
   `U(1)`-bundle has `k` times the first Chern class of its line.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_pullback`: the class of the line of a character
@@ -143,7 +143,17 @@ variable {G : Type} [Group G] [TopologicalSpace G]
 
 /-- The **line of a character**: the complex line `ℂ`, on which a topological group `G` acts
 through a continuous character `χ : G →ₜ* U(1)`, by `g • w = χ(g) w`
-(`TauCeti.CharacterLine.toComplex_smul`). -/
+(`TauCeti.CharacterLine.toComplex_smul`).
+
+**Warning.** When `G` is `Circle` or `ℂˣ`, instance search finds Mathlib's action
+(`Circle.instSMul`, `Units.instSMul`), which is `g • w = (g : ℂ) • w` and ignores `χ`. This affects
+`g • w` and `AssociatedBundle G P (CharacterLine χ)` written at these groups. Other concrete groups
+with their own action on complex modules may similarly override the action through `χ`. In these
+cases, write the action through `χ` as `χ g • w`, and pass
+`(CharacterLine.instDistribMulAction χ).toMulAction` and
+`CharacterLine.instContinuousSMul χ` to `AssociatedBundle` explicitly. Definitions and lemmas
+stated for a general `G`, such as `TauCeti.PrincipalBundle.characterFirstChernClass`, use the
+action through `χ` at every group. -/
 def CharacterLine (_χ : G →ₜ* Circle) : Type := ℂ
 
 namespace CharacterLine
@@ -460,9 +470,10 @@ theorem lineFirstChernClass_pullback (Q : B → Type) [TopologicalSpace (TotalSp
 /-- **The line of a character along a map of principal bundles.** Let `P → B` be a principal
 `G`-bundle, `Q → B'` a principal `H`-bundle, and `φ : P → Q` a continuous map covering
 `f : B → B'` with `φ (p · g) = φ p · θ g`. If characters `χ` of `G` and `ψ` of `H` satisfy
-`ψ (θ g) = χ g`, then `f^* c₁(Q ×_ψ ℂ) = c₁(P ×_χ ℂ)`. The map `θ : G → H` need be neither
-continuous nor a homomorphism: `φ` induces an equivariant map from `P` to the pullback of
-`Q ×_ψ U(1)`. -/
+`ψ (θ g) = χ g`, then `f^* c₁(Q ×_ψ ℂ) = c₁(P ×_χ ℂ)`. Neither continuity of `θ : G → H` nor
+`θ (g g') = θ g · θ g'` is a hypothesis, and the proof uses neither: `φ` induces an equivariant map
+from `P` to the pullback of `Q ×_ψ U(1)`. When `B` is nonempty, the second follows from the
+equivariance of `φ`, because `H` acts freely on the fibres of `Q`. -/
 theorem singularCohomologyMap_characterFirstChernClass_of_equivariant {H : Type} [Group H]
     [TopologicalSpace H] {B' : Type} [TopologicalSpace B'] (Q : B' → Type)
     [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q]
