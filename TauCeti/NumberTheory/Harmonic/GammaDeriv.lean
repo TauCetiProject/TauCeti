@@ -30,7 +30,8 @@ from the exponential-integral tail integrability in
 `TauCeti.Analysis.SpecialFunctions.ImproperIntegrals` and the `log t * exp (-t)` kernel identities
 in `TauCeti.Analysis.SpecialFunctions.Integrals.LogMulExpNeg`. The second integral is `−ψ(1)` in
 Dirichlet's integral for the digamma function, `Complex.digamma_eq_integral_one_add`, which is
-derived from it.
+derived from it. The substitution `t ↦ t ^ 2` in Mathlib's integral gives the Gaussian form
+`γ = -4 * ∫ t in Ioi 0, t * exp (-t ^ 2) * log t`.
 
 ## Main results
 
@@ -39,6 +40,9 @@ derived from it.
 * `TauCeti.integrableOn_one_div_one_add_sub_exp_neg_div`,
   `TauCeti.eulerMascheroniConstant_eq_integral_one_div_one_add_sub_exp_neg_div`:
   `γ = ∫ t in Ioi 0, (1 / (1 + t) - exp (-t)) / t`, the integrand being integrable.
+* `TauCeti.integrableOn_mul_exp_neg_sq_mul_log`,
+  `TauCeti.eulerMascheroniConstant_eq_neg_integral_mul_exp_neg_sq_mul_log`:
+  `γ = -4 * ∫ t in Ioi 0, t * exp (-t ^ 2) * log t`, the integrand being integrable.
 
 ## References
 
@@ -154,5 +158,30 @@ theorem eulerMascheroniConstant_eq_integral_one_div_one_add_sub_exp_neg_div :
     integral_sub (integrableOn_Ioi_one_div_mul_add one_pos (by norm_num))
       (integrableOn_exp_neg_div_Ioi_iff.2 one_pos), hB, hC]
   ring
+
+private theorem eqOn_comp_sq_log_mul_exp_neg :
+    EqOn (fun t : ℝ ↦ (2 * t ^ (2 - 1 : ℝ)) • (log (t ^ (2 : ℝ)) * exp (-t ^ (2 : ℝ))))
+      (fun t ↦ 4 * (t * exp (-t ^ 2) * log t)) (Ioi 0) := fun t _ ↦ by
+  have h : (2 - 1 : ℝ) = 1 := by norm_num
+  simp only [h, rpow_one, rpow_two, log_pow, smul_eq_mul]
+  push_cast
+  ring
+
+/-- `t ↦ t * exp (-t ^ 2) * log t` is integrable on `(0, ∞)`. -/
+theorem integrableOn_mul_exp_neg_sq_mul_log :
+    IntegrableOn (fun t : ℝ ↦ t * exp (-t ^ 2) * log t) (Ioi 0) := by
+  have h := (integrableOn_Ioi_comp_rpow_iff (fun s ↦ log s * exp (-s)) (two_ne_zero' ℝ)).2
+    integrableOn_log_mul_exp_neg_Ioi
+  rw [abs_two, integrableOn_congr_fun eqOn_comp_sq_log_mul_exp_neg measurableSet_Ioi] at h
+  simpa [IntegrableOn] using h.const_mul 4⁻¹
+
+/-- **Gaussian integral representation of the Euler–Mascheroni constant**:
+`γ = -4 * ∫ t in Ioi 0, t * exp (-t ^ 2) * log t`. -/
+theorem eulerMascheroniConstant_eq_neg_integral_mul_exp_neg_sq_mul_log :
+    eulerMascheroniConstant = -4 * ∫ t in Ioi (0 : ℝ), t * exp (-t ^ 2) * log t := by
+  have h := integral_comp_rpow_Ioi_of_pos (g := fun s ↦ log s * exp (-s)) (p := 2) two_pos
+  rw [setIntegral_congr_fun measurableSet_Ioi eqOn_comp_sq_log_mul_exp_neg,
+    integral_const_mul] at h
+  linarith [eulerMascheroniConstant_eq_neg_integral_log]
 
 end TauCeti
