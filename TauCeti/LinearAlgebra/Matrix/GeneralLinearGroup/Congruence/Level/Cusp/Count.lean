@@ -67,6 +67,8 @@ the cusps of `Γ₀(N)`.
 * `TauCeti.GL2K0.cuspModulus_bot`, `TauCeti.GL2K0.cuspModulus_top`,
   `TauCeti.GL2K0.cuspModulus_self`: `𝔤_0 = 𝔤_A = 𝔤_𝔫 = A`.
 * `TauCeti.GL2K0.finite_cuspResidueClass`: the residue classes are finite when `A ⧸ 𝔫` is.
+* `TauCeti.GL2K0.coe_cuspResidue_of_mul_eq`: the cusp residue is the class of `a β` for every `β`
+  with `b = β δ`.
 * `TauCeti.GL2K0.cuspResidue_units_mul`: replacing the generator `δ` by `u δ` multiplies the cusp
   residue by `u⁻¹`.
 * `TauCeti.GL2K0.quotEquivOfEq_cuspResidue_smul`,
@@ -197,9 +199,8 @@ private theorem card_sigma_cuspResidueClass_of_isMaximal (𝔭 : Ideal A) [h𝔭
       Ideal.Quotient.subsingleton_iff.mpr (htop 𝔡)
     have : Subsingleton (CuspResidueClass 𝔭 H 𝔡) := QuotientGroup.mk_surjective.subsingleton
     uniqueOfSubsingleton 1
-  rw [Nat.card_congr (Equiv.sigmaUnique _ _), ← Set.coe_ofPred, Nat.card_coe_set_eq]
-  have hset : {𝔡 : Ideal A | 𝔭 ≤ 𝔡} = {⊤, 𝔭} := h𝔭.out.Ici_eq
-  rw [hset, Set.ncard_pair h𝔭.ne_top.symm]
+  rw [Nat.card_congr (Equiv.sigmaUnique _ _), ← Set.coe_ofPred, Nat.card_coe_set_eq,
+    Set.Ici_def, h𝔭.out.Ici_eq, Set.ncard_pair h𝔭.ne_top.symm]
 
 /-- A cofactor `β` of the second coordinate `b` of `v` by a generator `δ` of `(b) + 𝔫`: an element
 with `b = β δ`. -/
@@ -235,10 +236,10 @@ private theorem isUnit_mk_mul_cofactor {v : Fin 2 → A} (hv : IsCoprime (v 0) (
 
 /-- **The cusp residue** of a coprime pair `v = (a, b)` at a generator `δ` of the denominator ideal
 `𝔡 = (b) + 𝔫`: the unit `a β` modulo the cusp modulus `𝔤_𝔡`, where `b = β δ`. Modulo `𝔤_𝔡` it does
-not depend on the choice of `β`, and it is trivial for `𝔡 = 0`, where `𝔤_𝔡` is the unit ideal. It
-is characterised by `δ x ≡ a b` modulo `𝔡² + 𝔫` (`TauCeti.GL2K0.cuspResidue_eq_mk_iff`), and
-replacing `δ` by `u δ` for a unit `u` multiplies it by `u⁻¹`
-(`TauCeti.GL2K0.cuspResidue_units_mul`). -/
+not depend on the choice of `β` (`TauCeti.GL2K0.coe_cuspResidue_of_mul_eq`), and it is trivial for
+`𝔡 = 0`, where `𝔤_𝔡` is the unit ideal. It is characterised by `δ x ≡ a b` modulo `𝔡² + 𝔫`
+(`TauCeti.GL2K0.cuspResidue_eq_mk_iff`), and replacing `δ` by `u δ` for a unit `u` multiplies it by
+`u⁻¹` (`TauCeti.GL2K0.cuspResidue_units_mul`). -/
 noncomputable def cuspResidue (v : Fin 2 → A) (hv : IsCoprime (v 0) (v 1)) (δ : A)
     (hδ : span {δ} = span {v 1} ⊔ 𝔫) : (A ⧸ cuspModulus 𝔫 (span {v 1} ⊔ 𝔫))ˣ :=
   (isUnit_mk_mul_cofactor 𝔫 hv hδ).unit
@@ -253,6 +254,16 @@ theorem cuspResidue_eq_mk_iff {v : Fin 2 → A} (hv : IsCoprime (v 0) (v 1)) {δ
   have hx : δ * (x - v 0 * cofactor 𝔫 v hδ) = δ * x - v 0 * v 1 := by
     linear_combination (-v 0) * cofactor_mul 𝔫 v hδ
   rw [cuspResidue, IsUnit.unit_spec, eq_comm, Ideal.Quotient.mk_eq_mk_iff_sub_mem, ← key, hx]
+
+/-- **The value of the cusp residue.** For every factorisation `b = β δ`, the cusp residue of the
+coprime pair `(a, b)` at `δ` is the residue of `a β`. -/
+theorem coe_cuspResidue_of_mul_eq {v : Fin 2 → A} (hv : IsCoprime (v 0) (v 1)) {δ β : A}
+    (hδ : span {δ} = span {v 1} ⊔ 𝔫) (hβ : β * δ = v 1) :
+    (cuspResidue 𝔫 v hv δ hδ : A ⧸ cuspModulus 𝔫 (span {v 1} ⊔ 𝔫)) =
+      Ideal.Quotient.mk _ (v 0 * β) := by
+  rw [cuspResidue_eq_mk_iff]
+  have h : δ * (v 0 * β) - v 0 * v 1 = 0 := by linear_combination v 0 * hβ
+  exact h ▸ zero_mem _
 
 /-- **Replacing the generator `δ` by `u δ` multiplies the cusp residue by `u⁻¹`**, for a unit
 `u`. -/
@@ -428,21 +439,15 @@ theorem exists_cuspLabel_eq [Ring.DimensionLEOne A] (H : Subgroup Aˣ)
   refine ⟨![a, δ], hv, ?_⟩
   rw [cuspLabel_def, Sigma.mk.inj_iff, Subtype.mk.injEq]
   refine ⟨hvD, ?_⟩
-  obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective
-    (cuspResidue 𝔫 ![a, δ] hv _ (Ideal.span_singleton_generator (span {![a, δ] 1} ⊔ 𝔫))).val
-  have hb' := (cuspResidue_eq_mk_iff 𝔫 hv _ b).mp hb.symm
-  rw [heq_coe_cuspResidueClass_iff 𝔫 H hvD hb.symm hc.symm]
+  -- The residue of `(a, δ)` at `δ` is `a` itself, since `δ a - a δ = 0`.
+  have hres : (cuspResidue 𝔫 ![a, δ] hv _
+      (Ideal.span_singleton_generator (span {![a, δ] 1} ⊔ 𝔫))).val = Ideal.Quotient.mk _ a := by
+    rw [cuspResidue_eq_mk_iff, hvD, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one, mul_comm, sub_self]
+    exact zero_mem _
+  rw [heq_coe_cuspResidueClass_iff 𝔫 H hvD hres hc.symm]
   refine ⟨1, one_mem H, ?_⟩
-  rw [Units.val_one, mul_one, hvD]
-  -- `δ (b - c) = (δ b - a δ) + δ (a - c)`, and both terms lie in `𝔡² + 𝔫 = δ 𝔤_𝔡`.
-  rw [← generator_mul_mem_sq_sup_iff]
-  rw [hvD] at hb'
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] at hb'
-  have hδ : δ * (a - c) ∈ D ^ 2 ⊔ 𝔫 := by
-    rw [← hD, ← span_singleton_mul_cuspModulus 𝔫 (hD ▸ hD𝔫), hD]
-    exact mul_mem_mul (hD ▸ mem_span_singleton_self δ) hac
-  convert add_mem hb' hδ using 1
-  ring
+  rwa [Units.val_one, mul_one, hvD]
 
 variable {K : Type*} [Field K] [Algebra A K] [IsFractionRing A K]
 
