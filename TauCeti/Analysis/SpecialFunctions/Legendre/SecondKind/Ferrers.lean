@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import TauCeti.Analysis.Calculus.Deriv.Parity
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative.Basic
+import TauCeti.Analysis.SpecialFunctions.Legendre.GeneralizedEquation
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 
@@ -25,11 +28,28 @@ initial values at zero for use in comparing solutions of the associated Legendre
 At a negative integral sum of degree and order the definitions use the totalized values
 of Gamma at its poles and have no prescribed classical meaning.
 
+Both components, and hence `Complex.ferrersQ`, solve the associated Legendre equation
+`(1 - z²) w'' - 2 z w' + (ν (ν + 1) - μ² / (1 - z²)) w = 0` (DLMF 14.2.2). The substitution
+`w = (1 - z²)^{-μ/2} v` turns it into `(1 - z²) v'' - 2 (1 - μ) z v' + (ν + μ) (ν - μ + 1) v = 0`,
+and with the variable `t = z²` this becomes Gauss's hypergeometric equation (DLMF 15.10.1) with
+`c = 1/2` for `v(z) = u(z²)` and with `c = 3/2` for `v(z) = z u(z²)`; these reductions are
+`TauCeti.legendreEquation_of_hypergeometricEquation_sq` and
+`TauCeti.legendreEquation_of_hypergeometricEquation_sq_odd` in
+`TauCeti.Analysis.SpecialFunctions.Legendre.GeneralizedEquation`.
+
+## Main results
+
+* `Complex.ferrersW₁_legendreEquation`, `Complex.ferrersW₂_legendreEquation`,
+  `Complex.ferrersQ_legendreEquation`: the even and odd components and the Ferrers function of the
+  second kind solve the associated Legendre equation on the doubly cut plane; on the rays
+  `(-∞, -1]` and `[1, ∞)`, where they vanish with their derivatives, the identity holds trivially.
+
 ## References
 
 * F. W. J. Olver, *Asymptotics and Special Functions*, Ch. 5 §15.2, (15.10)–(15.12).
-* NIST Digital Library of Mathematical Functions, [14.3.12–14.3.14](https://dlmf.nist.gov/14.3)
-  and [14.5.3–14.5.4](https://dlmf.nist.gov/14.5).
+* NIST Digital Library of Mathematical Functions, [14.2.2](https://dlmf.nist.gov/14.2),
+  [14.3.12–14.3.14](https://dlmf.nist.gov/14.3), [14.5.3–14.5.4](https://dlmf.nist.gov/14.5) and
+  [15.10.1](https://dlmf.nist.gov/15.10).
 -/
 
 public section
@@ -238,5 +258,103 @@ theorem deriv_ferrersQ_zero (ν μ : ℂ) :
   rw [deriv_fun_add (h₁.const_mul _) (h₂.const_mul _),
     deriv_const_mul _ h₁, deriv_const_mul _ h₂]
   simp
+
+end Complex
+
+/-! ### The associated Legendre equation -/
+
+namespace Complex
+
+/-- On the real rays `(-∞, -1]` and `[1, ∞)`, where `1 - z²` leaves the slit plane, the even
+component takes the value `0` of the zero extension of `𝐅`. -/
+@[simp] theorem ferrersW₁_of_one_sub_sq_notMem_slitPlane (ν μ : ℂ) {z : ℂ}
+    (hz : 1 - z ^ 2 ∉ slitPlane) : ferrersW₁ ν μ z = 0 := by
+  simp [ferrersW₁_def, hz]
+
+/-- On the real rays `(-∞, -1]` and `[1, ∞)`, where `1 - z²` leaves the slit plane, the odd
+component takes the value `0` of the zero extension of `𝐅`. -/
+@[simp] theorem ferrersW₂_of_one_sub_sq_notMem_slitPlane (ν μ : ℂ) {z : ℂ}
+    (hz : 1 - z ^ 2 ∉ slitPlane) : ferrersW₂ ν μ z = 0 := by
+  simp [ferrersW₂_def, hz]
+
+/-- On the real rays `(-∞, -1]` and `[1, ∞)`, where `1 - z²` leaves the slit plane, the Ferrers
+function of the second kind takes the value `0` of the zero extension of `𝐅`. -/
+@[simp] theorem ferrersQ_of_one_sub_sq_notMem_slitPlane (ν μ : ℂ) {z : ℂ}
+    (hz : 1 - z ^ 2 ∉ slitPlane) : ferrersQ ν μ z = 0 := by
+  simp [ferrersQ_def, hz]
+
+/-- **The associated Legendre equation** for the even component (DLMF 14.3.13, 14.2.2): on the
+doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`, `w = ferrersW₁ ν μ` solves
+`(1 - z²) w'' - 2 z w' + (ν (ν + 1) - μ² / (1 - z²)) w = 0`, for all complex `ν`, `μ`. On the
+rays `(-∞, -1]` and `[1, ∞)`, `w`, `deriv w` and `deriv^[2] w` all vanish, so the identity holds at
+every `z`; these values do not assert complex differentiability on the rays. -/
+theorem ferrersW₁_legendreEquation (ν μ z : ℂ) :
+    (1 - z ^ 2) * deriv^[2] (ferrersW₁ ν μ) z - 2 * z * deriv (ferrersW₁ ν μ) z +
+      (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * ferrersW₁ ν μ z = 0 := by
+  by_cases hz : 1 - z ^ 2 ∈ slitPlane
+  swap
+  · exact TauCeti.legendreEquation_of_eq_zero_of_one_sub_sq_notMem_slitPlane
+      (fun _ hy => ferrersW₁_of_one_sub_sq_notMem_slitPlane ν μ hy) hz
+  have ht : z ^ 2 ∈ {t : ℂ | 1 - t ∈ slitPlane} := hz
+  have key := TauCeti.legendreEquation_of_hypergeometricEquation_sq (ν := ν) (μ := μ) hz
+    (analyticOnNhd_regularizedGaussHypergeometric _ _ _ _ ht)
+    (regularizedGaussHypergeometric_hypergeometricEquation _ _ _ hz)
+  set C := 2 ^ μ * Gamma (ν / 2 + μ / 2 + 1 / 2) * (Gamma (ν / 2 - μ / 2 + 1))⁻¹
+  have hW : ferrersW₁ ν μ = fun y => C * ((1 - y ^ 2) ^ (-μ / 2) *
+      regularizedGaussHypergeometric (-ν / 2 - μ / 2) (ν / 2 - μ / 2 + 1 / 2) (1 / 2) (y ^ 2)) :=
+    funext fun y => by rw [ferrersW₁_def, mul_assoc]
+  simp only [Function.iterate_succ_apply, Function.iterate_zero_apply] at key ⊢
+  rw [hW, deriv_const_mul_field', deriv_const_mul_field']
+  linear_combination C * key
+
+/-- **The associated Legendre equation** for the odd component (DLMF 14.3.14, 14.2.2): on the
+doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`, `w = ferrersW₂ ν μ` solves
+`(1 - z²) w'' - 2 z w' + (ν (ν + 1) - μ² / (1 - z²)) w = 0`, for all complex `ν`, `μ`. On the
+rays `(-∞, -1]` and `[1, ∞)`, `w`, `deriv w` and `deriv^[2] w` all vanish, so the identity holds at
+every `z`; these values do not assert complex differentiability on the rays. -/
+theorem ferrersW₂_legendreEquation (ν μ z : ℂ) :
+    (1 - z ^ 2) * deriv^[2] (ferrersW₂ ν μ) z - 2 * z * deriv (ferrersW₂ ν μ) z +
+      (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * ferrersW₂ ν μ z = 0 := by
+  by_cases hz : 1 - z ^ 2 ∈ slitPlane
+  swap
+  · exact TauCeti.legendreEquation_of_eq_zero_of_one_sub_sq_notMem_slitPlane
+      (fun _ hy => ferrersW₂_of_one_sub_sq_notMem_slitPlane ν μ hy) hz
+  have ht : z ^ 2 ∈ {t : ℂ | 1 - t ∈ slitPlane} := hz
+  have key := TauCeti.legendreEquation_of_hypergeometricEquation_sq_odd (ν := ν) (μ := μ) hz
+    (analyticOnNhd_regularizedGaussHypergeometric _ _ _ _ ht)
+    (regularizedGaussHypergeometric_hypergeometricEquation _ _ _ hz)
+  set C := 2 ^ μ * Gamma (ν / 2 + μ / 2 + 1) * (Gamma (ν / 2 - μ / 2 + 1 / 2))⁻¹
+  have hW : ferrersW₂ ν μ = fun y => C * (y * (1 - y ^ 2) ^ (-μ / 2) *
+      regularizedGaussHypergeometric (1 / 2 - ν / 2 - μ / 2) (ν / 2 - μ / 2 + 1) (3 / 2)
+        (y ^ 2)) :=
+    funext fun y => by rw [ferrersW₂_def]; ring
+  simp only [Function.iterate_succ_apply, Function.iterate_zero_apply] at key ⊢
+  rw [hW, deriv_const_mul_field', deriv_const_mul_field']
+  linear_combination C * key
+
+/-- **The associated Legendre equation** for the Ferrers function of the second kind (DLMF 14.2.2;
+Olver, Ch. 5 (12.02) and §15.2): on the doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`,
+`w = ferrersQ ν μ` solves `(1 - z²) w'' - 2 z w' + (ν (ν + 1) - μ² / (1 - z²)) w = 0`, for all
+complex `ν`, `μ`, including the junk values where `ν + μ` is a negative integer. The equation
+depends on `μ` only through `μ²`, so `ferrersQ ν (-μ)` solves the same equation. On the rays
+`(-∞, -1]` and `[1, ∞)`, `w`, `deriv w` and `deriv^[2] w` all vanish, so the identity holds at
+every `z`; these values do not assert complex differentiability on the rays. -/
+theorem ferrersQ_legendreEquation (ν μ z : ℂ) :
+    (1 - z ^ 2) * deriv^[2] (ferrersQ ν μ) z - 2 * z * deriv (ferrersQ ν μ) z +
+      (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * ferrersQ ν μ z = 0 := by
+  by_cases hz : 1 - z ^ 2 ∈ slitPlane
+  swap
+  · exact TauCeti.legendreEquation_of_eq_zero_of_one_sub_sq_notMem_slitPlane
+      (fun _ hy => ferrersQ_of_one_sub_sq_notMem_slitPlane ν μ hy) hz
+  have hD := one_sub_sq_mem_slitPlane_iff.1 hz
+  -- `ferrersQ` is a constant-coefficient combination of the two components.
+  have key := TauCeti.deriv_deriv_linearCombination_eq_zero
+    (analyticOnNhd_ferrersW₁ ν μ z hD).contDiffAt (analyticOnNhd_ferrersW₂ ν μ z hD).contDiffAt
+    (A := 1 - z ^ 2) (B := -2 * z) (C := ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2))
+    (by linear_combination ferrersW₁_legendreEquation ν μ z)
+    (by linear_combination ferrersW₂_legendreEquation ν μ z)
+    (-(π / 2 : ℂ) * sin ((ν + μ) * π / 2)) ((π / 2 : ℂ) * cos ((ν + μ) * π / 2))
+  rw [show ferrersQ ν μ = _ from funext (ferrersQ_def ν μ)]
+  linear_combination key
 
 end Complex
