@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Valuation.ResidueField
 /-!
 # The residue field of a point of the valuation spectrum
 
-**Wedhorn, *Adic Spaces* (arXiv:1910.05934v1), §2.4.**
+**Wedhorn, *Adic Spaces* (arXiv:1910.05934v1), Remark 1.25 and Definition 1.26.**
 
 A point `v : Spv A` determines a valuation `v.valuation` on `A`, but not one on a field. This file
 makes it one. The support of `v` is prime, so `A ⧸ supp v` is a domain; `v.valuation` kills the
@@ -63,7 +63,7 @@ is evaluated at `v` by its image in the residue field, and the condition cutting
 
 ## References
 
-* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §2.4.
+* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Remark 1.25 and Definition 1.26.
 
 ## Provenance
 

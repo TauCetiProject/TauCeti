@@ -45,6 +45,8 @@ introducing normed-group moments or inner product spaces:
   `TauCeti.expect_sum_units_smul_unique`: sign-cube average invariances.
 * `TauCeti.expect_sum_units_smul_row` and `TauCeti.expect_sum_units_smul_prod`:
   row averaging and independent block randomization.
+* `TauCeti.sum_units_smul_sub_sum_mulSingle_mul_smul`: reversing the sign of one term of a signed
+  sum subtracts this term twice.
 * `TauCeti.sum_units_smul_units_smul` and `TauCeti.sum_units_smul_sum_units_smul`: sign-cube
   orthogonality for module actions.
 * `TauCeti.expect_units_apply_mul_apply` and
@@ -187,6 +189,15 @@ theorem sum_eq_zero_of_mulSingle_neg {M : Type*} [AddCommGroup M] (i : ι)
     (fun ε _ _ h ↦ absurd (congrFun h i) (by simp))
     (fun _ _ ↦ Finset.mem_univ _)
     fun ε _ ↦ funext fun k ↦ by by_cases hk : k = i <;> simp [hk]
+
+omit [Fintype ι] in
+/-- Reversing the sign of one term of a signed sum subtracts this term twice. -/
+theorem sum_units_smul_sub_sum_mulSingle_mul_smul {M : Type*} [AddCommGroup M] {s : Finset ι}
+    {k : ι} (hk : k ∈ s) (ε : ι → ℤˣ) (y : ι → M) :
+    ∑ i ∈ s, ε i • y i - ∑ i ∈ s, (Pi.mulSingle k (-1) * ε : ι → ℤˣ) i • y i =
+      ε k • y k + ε k • y k := by
+  rw [← sum_sub_distrib, sum_eq_single_of_mem k hk fun i _ hi ↦ by simp [hi]]
+  simp
 
 /-- Over the sign cube, summing `ε i • (ε j • m)` gives `card (ι → ℤˣ) • m` on the diagonal and
 `0` off it. -/

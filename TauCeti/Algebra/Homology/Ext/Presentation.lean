@@ -75,16 +75,7 @@ theorem ker_homBoundary :
   ext f
   simp only [LinearMap.mem_ker, homBoundary_apply, LinearMap.mem_range,
     Linear.leftComp_apply]
-  constructor
-  · intro hf
-    obtain ⟨g, hg⟩ := Ext.contravariant_sequence_exact₁ hS Y (Ext.mk₀ f) rfl hf
-    refine ⟨Ext.linearEquiv₀ (R := R) g, ?_⟩
-    apply (Ext.mk₀_bijective _ _).1
-    rw [← Ext.mk₀_comp_mk₀, Ext.mk₀_linearEquiv₀_apply]
-    exact hg
-  · rintro ⟨g, rfl⟩
-    rw [← Ext.mk₀_comp_mk₀]
-    exact hS.extClass_comp_assoc (Ext.mk₀ g)
+  exact hS.extClass_comp_mk₀_eq_zero_iff f
 
 /-- If the middle term is projective, every extension class is a Hom boundary. -/
 theorem homBoundary_surjective [Projective S.X₂] :
@@ -218,10 +209,8 @@ theorem homBoundaryEnd_apply (f : S.X₁ ⟶ Y) :
 theorem exact_comp_homBoundaryEnd :
     Function.Exact (fun g : S.X₂ ⟶ Y ↦ S.f ≫ g) (homBoundaryEnd hS Y) := by
   intro f
-  have h : homBoundary ℤ hS Y f = 0 ↔ f ∈ (Linear.leftComp ℤ Y S.f).range :=
-    SetLike.ext_iff.mp (ker_homBoundary ℤ hS Y) f
-  rw [homBoundary_apply, LinearMap.mem_range] at h
-  simpa only [homBoundaryEnd_apply, Set.mem_range, Linear.leftComp_apply] using h
+  rw [homBoundaryEnd_apply]
+  exact hS.extClass_comp_mk₀_eq_zero_iff f
 
 /-- If the middle term is projective, every degree-one class is a boundary. -/
 theorem homBoundaryEnd_surjective [Projective S.X₂] :

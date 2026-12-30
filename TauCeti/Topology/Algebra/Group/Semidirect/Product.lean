@@ -8,8 +8,10 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousOn
+public import Mathlib.Topology.IsLocalHomeomorph
 import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
 # Topology of semidirect products
@@ -192,6 +194,21 @@ theorem isOpenQuotientMap_map {N' G' : Type*} [Group N'] [Group G']
   rw [he]
   exact (hfn.prodMap hfg).comp homeomorphProd.isOpenQuotientMap
 
+/-- Compatible homomorphisms that are local homeomorphisms induce a local homeomorphism on
+semidirect products. -/
+theorem isLocalHomeomorph_map {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    {fn : N →* N'} {fg : G →* G'}
+    {h : ∀ g : G, fn.comp (φ g).toMonoidHom = (φ' (fg g)).toMonoidHom.comp fn}
+    (hfn : IsLocalHomeomorph fn) (hfg : IsLocalHomeomorph fg) :
+    IsLocalHomeomorph (map fn fg h) := by
+  have he : ⇑(map fn fg h) = homeomorphProd.symm ∘ Prod.map fn fg ∘ homeomorphProd := by
+    funext x
+    ext <;> simp
+  rw [he]
+  exact homeomorphProd.symm.isLocalHomeomorph.comp
+    ((hfn.prodMap hfg).comp homeomorphProd.isLocalHomeomorph)
+
 /-- When multiplication in the target is continuous, a homomorphism defined by compatible
 maps out of a semidirect product is continuous exactly when both factor maps are continuous. -/
 theorem continuous_lift_iff {H : Type*} [Group H] [TopologicalSpace H] [ContinuousMul H]
@@ -251,6 +268,14 @@ theorem continuous_action [ContinuousMul (N ⋊[φ] G)] :
     ((continuous_inl (φ := φ)).comp continuous_snd))).congr ?_
   intro p
   simp
+
+/-- If the multiplication of a semidirect product is separately continuous, then the orbit map
+`g ↦ φ g n` of every element `n` of the normal factor is continuous. -/
+theorem continuous_action_const [SeparatelyContinuousMul (N ⋊[φ] G)] (n : N) :
+    Continuous fun g : G ↦ φ g n :=
+  (continuous_left.comp ((continuous_mul_const (inl n : N ⋊[φ] G)).comp continuous_inr)).congr
+    fun g ↦ by rw [Function.comp_apply, Function.comp_apply, mul_left, left_inr, right_inr,
+      left_inl, one_mul]
 
 /-- With continuous multiplication on both factors, multiplication on the semidirect product
 is continuous exactly when the action is jointly continuous. -/

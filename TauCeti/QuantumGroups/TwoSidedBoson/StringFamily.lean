@@ -181,25 +181,6 @@ theorem IsStringFamily.smul (hN : IsStringFamily M F E F' E' N k J) (I : Ideal A
 
 end Semiring
 
-/-- A primitive vector that is zero when its weight is less than `s` is primitive of a weight
-`m ≥ s`: the zero vector is primitive of every weight. -/
-private theorem exists_le_isPrimitive {w : ℤ} {c : V} {s : ℕ} (hc : M.IsPrimitive w c)
-    (h0 : w < s → c = 0) : ∃ m : ℕ, s ≤ m ∧ M.IsPrimitive m c := by
-  rcases lt_or_ge w s with h | h
-  · rw [h0 h]
-    exact ⟨s, le_rfl, M.isPrimitive_zero _⟩
-  · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le ((Int.natCast_nonneg s).trans h)
-    exact ⟨m, by exact_mod_cast h, hc⟩
-
-/-- If `r - l S` is locally nilpotent on the kernel of `L` and `p` is the image of an element of
-`𝔪`, then `κ_(m+1) = 0` for a primitive vector of weight `m ≥ 0`. -/
-private theorem adString_eq_zero_of_isPrimitive {A : Type*} [CommRing A]
-    [IsLocalRing A] [Algebra A K]
-    (hpA : p ∈ IsLocalization.coeSubmodule K (maximalIdeal A))
-    (hnil : M.IsAdLocallyNilpotentOnKer) {m : ℕ} {c : V} (hc : M.IsPrimitive m c) :
-    M.adString c (m + 1) = 0 :=
-  hnil.adString_eq_zero (IsLocalRing.not_isOfFinOrder_of_mem_coeSubmodule_maximalIdeal hpA) hc
-
 variable {A : Type*} [CommRing A] [IsLocalRing A] [Algebra A K] [Module A V] [IsScalarTower A K V]
 variable {N : ℕ → Submodule A V}
 
@@ -253,9 +234,9 @@ private theorem exists_units_flipE_sum {w : ℤ} {c : ℕ → V}
       ∑ s ∈ range j, M.adString (algebraMap A K (u s) • c (s + 1)) s := by
   have hunit (s : ℕ) : ∃ u : Aˣ, E' (M.adString (c (s + 1)) (s + 1)) -
       F (E (E' (M.adString (c (s + 1)) (s + 1)))) = u • M.adString (c (s + 1)) s := by
-    obtain ⟨m, hsm, hm⟩ := exists_le_isPrimitive (hc (s + 1)) (hc0 (s + 1))
+    obtain ⟨m, hsm, hm⟩ := (hc (s + 1)).exists_le (hc0 (s + 1))
     exact IsStringOperators.exists_units_flipE_adString_sub hpA hm
-      (adString_eq_zero_of_isPrimitive hpA hnil hm) hFE hFE' hsm
+      (hFE.adString_eq_zero hnil hm) hFE hFE' hsm
   choose u hu using hunit
   refine ⟨u, fun j => ?_⟩
   rw [sum_range_succ', adString_zero, map_add, hFE'.E_eq_zero _ (hc 0).flip.removeLeft_eq_zero,
@@ -295,10 +276,9 @@ private theorem sum_succ_mem (hN : IsStringFamily M F E F' E' N k J) {j : ℕ} (
     ∑ s ∈ range (j + 1), M.adString (c (s + 1)) (s + 1) ∈ N (j + 1) := by
   refine sum_mem fun s hs => ?_
   have hs' : s ≤ j := Nat.lt_succ_iff.1 (mem_range.1 hs)
-  obtain ⟨m, -, hm⟩ := exists_le_isPrimitive (s := 0) (hc (s + 1)) fun hw =>
-    hnil.eq_zero_of_isPrimitive
-      (IsLocalRing.not_isOfFinOrder_of_mem_coeSubmodule_maximalIdeal hpA) hw (hc (s + 1))
-  have h := hN.adString_mem hpA hFE hFE' hm (adString_eq_zero_of_isPrimitive hpA hnil hm)
+  obtain ⟨m, -, hm⟩ := (hc (s + 1)).exists_le (s := 0) fun hw =>
+    hFE.eq_zero_of_isPrimitive hnil hw (hc (s + 1))
+  have h := hN.adString_mem hpA hFE hFE' hm (hFE.adString_eq_zero hnil hm)
     (hsucc s hs') (s := s + 1) (by omega)
   rwa [show j - s + (s + 1) = j + 1 by omega] at h
 
@@ -334,7 +314,7 @@ private theorem mem_span_stringSet_of_removeLeft_eq_zero (hN : IsStringFamily M 
     (IsLocalRing.not_isOfFinOrder_of_mem_coeSubmodule_maximalIdeal hpA) hnil hj hy hL
   refine sum_mem fun s hs => ?_
   have hs' : s ≤ j := Nat.lt_succ_iff.1 (mem_range.1 hs)
-  obtain ⟨m, hsm, hm⟩ := exists_le_isPrimitive (hc s) (hc0 s)
+  obtain ⟨m, hsm, hm⟩ := (hc s).exists_le (hc0 s)
   exact Submodule.subset_span (mem_stringSet.2 ⟨s, s, m, c s, hs',
     hN.mem_of_sum_adString_mem hpA hFE hFE' hnil hj hc hc0 hy hs', hm, hsm, le_rfl,
     stringVec_self s⟩)
@@ -347,7 +327,7 @@ theorem span_stringSet (hN : IsStringFamily M F E F' E' N k J) {j : ℕ} (hj : j
   · intro x hx
     obtain ⟨n, s, m, c, hn, hcN, hc, hsm, -, rfl⟩ := mem_stringSet.1 hx
     have h := hN.stringLattice_le hpA hFE hFE' hc
-      (adString_eq_zero_of_isPrimitive hpA hnil hc) hcN (n := n) (by omega)
+      (hFE.adString_eq_zero hnil hc) hcN (n := n) (by omega)
     rw [Nat.sub_add_cancel hn] at h
     exact SetLike.mem_coe.2 (h (stringVec_mem_stringLattice hsm))
   induction j with
@@ -385,7 +365,7 @@ theorem map_mem_of_forall_stringLattice (hN : IsStringFamily M F E F' E' N k J) 
     intro x hx
     obtain ⟨n, s, m, c, hn, hcN, hc, hsm, -, rfl⟩ := mem_stringSet.1 hx
     have h1 := hN.stringLattice_le hpA hFE hFE' hc
-      (adString_eq_zero_of_isPrimitive hpA hnil hc) hcN (n := n) (by omega)
+      (hFE.adString_eq_zero hnil hc) hcN (n := n) (by omega)
     rw [Nat.sub_add_cancel hn] at h1
     exact SetLike.mem_coe.2 (Submodule.mem_comap.2 (h1 (hG m n c _ hc
       (stringVec_mem_stringLattice hsm))))
@@ -400,7 +380,7 @@ theorem E_flipF_mem (hN : IsStringFamily M F E F' E' N k J) {j : ℕ} (hj : j �
     hN.map_mem_of_forall_stringLattice hpA hFE hFE' hnil hj ((E * F').restrictScalars A)
       (fun _ _ _ _ hc hx => by
         simpa using hFE.E_mem_stringLattice hc.removeLeft_eq_zero
-          (hFE'.flipF_mem_stringLattice hpA hc (adString_eq_zero_of_isPrimitive hpA hnil hc) hx)) hx
+          (hFE'.flipF_mem_stringLattice hpA hc (hFE.adString_eq_zero hnil hc) hx)) hx
 
 /-- Let `M.IsAdLocallyNilpotentOnKer` hold and let `p` be the image of an element of `𝔪`. Then
 `E' F` preserves every `N j` with `j ≤ J`, also the last one. -/
@@ -410,7 +390,7 @@ theorem flipE_F_mem (hN : IsStringFamily M F E F' E' N k J) {j : ℕ} (hj : j �
     hN.map_mem_of_forall_stringLattice hpA hFE hFE' hnil hj ((E' * F).restrictScalars A)
       (fun _ _ _ _ hc hx => by
         simpa using hFE'.flipE_mem_stringLattice hpA hc
-          (adString_eq_zero_of_isPrimitive hpA hnil hc)
+          (hFE.adString_eq_zero hnil hc)
           (hFE.F_mem_stringLattice hc.removeLeft_eq_zero hx)) hx
 
 /-- **Vectors killed by both raising operators modulo the maximal ideal.** Let
@@ -440,7 +420,7 @@ theorem exists_isPrimitive_sub_mem (hN : IsStringFamily M F E F' E' N k J) {j : 
       (fun hc hc0 hy _ hs => hmN.mem_of_sum_adString_mem hpA hFE hFE' hnil (by omega) hc hc0
         hy hs) hc hc0 hy' hs
   have hz := hmN.sum_succ_mem hpA hFE hFE' hnil hj hc hsucc
-  obtain ⟨m, -, hm⟩ := exists_le_isPrimitive (hc 0) (hc0 0)
+  obtain ⟨m, -, hm⟩ := (hc 0).exists_le (hc0 0)
   refine ⟨m, c 0, hm, hcN, ?_⟩
   rw [sum_range_succ', adString_zero] at h
   rw [show x - c 0 = F (E x) + (x - F (E x) - c 0) by abel, h, add_sub_cancel_right]

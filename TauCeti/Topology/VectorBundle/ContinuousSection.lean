@@ -15,12 +15,14 @@ import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.Convergence
 /-!
 # The Banach space of continuous sections of a vector bundle
 
-Let `E → B` be a vector bundle with model fibre `F` over a normed field `𝕜`, whose fibres are normed
-spaces. Its continuous sections, those `s : Π x, E x` for which `x ↦ (x, s x)` is continuous into
-the total space, form the `𝕜`-module `TauCeti.ContinuousSection 𝕜 F E` (the carrier of
-`TauCeti.VectorBundle.continuousSectionsSubmodule`). When the base is compact and the fibre norm is
-continuous on the total space (`TauCeti.ContinuousFiberNorm`, for instance a continuous Hermitian
-or Riemannian metric), the sup norm `‖s‖ = ⨆ x, ‖s x‖` makes it a normed space
+Let `E → B` be a vector bundle with model fibre `F` over a normed field `𝕜`. Its continuous
+sections, those `s : Π x, E x` for which `x ↦ (x, s x)` is continuous into the total space, form the
+`𝕜`-module `TauCeti.ContinuousSection 𝕜 F E` (the carrier of
+`TauCeti.VectorBundle.continuousSectionsSubmodule`), which is also a module over the ring `C(B, 𝕜)`.
+This needs only topological modules as fibres, so it applies to bundles whose fibres carry no
+preferred norm, such as tensor products. When the fibres are normed spaces, the base is compact and
+the fibre norm is continuous on the total space (`TauCeti.ContinuousFiberNorm`, for instance a
+continuous Hermitian or Riemannian metric), the sup norm `‖s‖ = ⨆ x, ‖s x‖` makes it a normed space
 (`TauCeti.ContinuousSection.norm_def`, `TauCeti.ContinuousSection.norm_le_iff`). For a
 finite-dimensional model fibre over `ℝ` or `ℂ` it is a Banach space
 (`TauCeti.ContinuousSection.instCompleteSpace`): a uniform limit of continuous sections is
@@ -30,10 +32,11 @@ the space `C(B, F)` with its sup norm (`TauCeti.ContinuousSection.trivialEquiv`)
 
 A bundle map `A y : E (ψ y) →L[𝕜] E' y` covering a map of bases `ψ : N → M` which carries
 continuous sections to continuous sections transports them,
-`(A^* s)(y) = A y (s (ψ y))` (`TauCeti.ContinuousSection.compBundleMap`). Its norm is at most any
-bound `C` of the fibre maps, and when the fibre maps are isometries and `ψ` is surjective, for
-instance for the action of a group element on an equivariant bundle with invariant metric, it is an
-isometry (`TauCeti.ContinuousSection.compBundleMapₗᵢ`).
+`(A^* s)(y) = A y (s (ψ y))` (`TauCeti.ContinuousSection.compBundleMap`). When `ψ` is the identity
+this is linear over `C(B, 𝕜)` (`TauCeti.ContinuousSection.fiberwiseMap`). For normed fibres its
+norm is at most any bound `C` of the fibre maps, and when the fibre maps are isometries and `ψ` is
+surjective, for instance for the action of a group element on an equivariant bundle with invariant
+metric, it is an isometry (`TauCeti.ContinuousSection.compBundleMapₗᵢ`).
 
 For a family `A g` depending on a parameter `g` in a topological space `G`, if transporting each
 continuous section gives a continuous family of vectors `(g, y) ↦ A g y (s (ψ g y))` and the fibre
@@ -47,16 +50,21 @@ each orbit is continuous since the base is compact.
 
 ## Main definitions
 
-* `TauCeti.ContinuousSection 𝕜 F E`: the continuous sections of `E`, a `𝕜`-module, normed by the
-  sup norm over a compact base.
+* `TauCeti.ContinuousSection 𝕜 F E`: the continuous sections of `E`, a `𝕜`-module. When the fibres
+  are normed spaces with continuous fibre norm and the base is compact, it is normed by the sup
+  norm.
 * `TauCeti.ContinuousSection.toSubmodule`: the identification with
   `TauCeti.VectorBundle.continuousSectionsSubmodule`.
 * The `C(B, 𝕜)`-module structure on `TauCeti.ContinuousSection 𝕜 F E`, by pointwise
   multiplication (`TauCeti.ContinuousSection.continuousMap_smul_apply`).
+* `TauCeti.ContinuousSection.modelFiberEquiv`: changing the model fibre of the bundle does not
+  change this module.
 * `TauCeti.ContinuousSection.evalCLM`: evaluation at a point, a continuous linear map of norm at
   most `1` for the sup norm.
 * `TauCeti.ContinuousSection.compBundleMap`: transport along a bundle map, functorial by
   `TauCeti.ContinuousSection.compBundleMap_comp` and `TauCeti.ContinuousSection.compBundleMap_id`.
+* `TauCeti.ContinuousSection.fiberwiseMap`: transport along a bundle map over the identity, as a
+  map of `C(B, 𝕜)`-modules.
 * `TauCeti.ContinuousSection.compBundleMapₗᵢ`: transport along an isometric bundle map covering a
   surjective map, as a linear isometry.
 * `TauCeti.ContinuousSection.trivialEquiv`: continuous sections of a trivial bundle are continuous
@@ -108,14 +116,15 @@ section Basic
 
 variable {𝕜 B F : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B] [NormedAddCommGroup F]
   [NormedSpace 𝕜 F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
-  [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E]
+  [∀ x, AddCommGroup (E x)] [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle F E]
   [VectorBundle 𝕜 F E]
 
 variable (𝕜 F E) in
 /-- The **continuous sections** of a vector bundle `E → B` with model fibre `F`: the sections
 `s : Π x, E x` for which `x ↦ (x, s x)` is continuous into the total space. They form a `𝕜`-module,
-the carrier of `TauCeti.VectorBundle.continuousSectionsSubmodule`. When the base is compact and the
-fibre norm is continuous, it is normed by the sup norm `‖s‖ = ⨆ x, ‖s x‖`. -/
+the carrier of `TauCeti.VectorBundle.continuousSectionsSubmodule`. When the fibres are normed
+spaces, the base is compact and the fibre norm is continuous, it is normed by the sup norm
+`‖s‖ = ⨆ x, ‖s x‖`. -/
 @[expose] def ContinuousSection : Type _ := VectorBundle.continuousSectionsSubmodule 𝕜 F E
 
 namespace ContinuousSection
@@ -174,40 +183,19 @@ theorem coe_mk (s : ∀ x, E x) (hs : Continuous fun x ↦ TotalSpace.mk' F x (s
 theorem mk_coe (s : ContinuousSection 𝕜 F E) : mk 𝕜 s s.continuous = s :=
   (rfl)
 
-@[simp]
-theorem coe_zero : ⇑(0 : ContinuousSection 𝕜 F E) = 0 :=
-  (rfl)
+/-! The module operations are pointwise. These instances supply the lemmas `zero_apply`,
+`add_apply`, `neg_apply`, `sub_apply`, `smul_apply` and `sum_apply`, and their `FunLike.coe_`
+forms. -/
 
-@[simp]
-theorem coe_add (s t : ContinuousSection 𝕜 F E) : ⇑(s + t) = s + t :=
-  (rfl)
+instance : IsZeroApply (ContinuousSection 𝕜 F E) where
 
-@[simp]
-theorem coe_neg (s : ContinuousSection 𝕜 F E) : ⇑(-s) = -s :=
-  (rfl)
+instance : IsAddApply (ContinuousSection 𝕜 F E) where
 
-@[simp]
-theorem coe_sub (s t : ContinuousSection 𝕜 F E) : ⇑(s - t) = s - t :=
-  (rfl)
+instance : IsNegApply (ContinuousSection 𝕜 F E) where
 
-@[simp]
-theorem coe_smul (c : 𝕜) (s : ContinuousSection 𝕜 F E) : ⇑(c • s) = c • ⇑s :=
-  (rfl)
+instance : IsSubApply (ContinuousSection 𝕜 F E) where
 
-theorem zero_apply (x : B) : (0 : ContinuousSection 𝕜 F E) x = 0 :=
-  (rfl)
-
-theorem add_apply (s t : ContinuousSection 𝕜 F E) (x : B) : (s + t) x = s x + t x :=
-  (rfl)
-
-theorem neg_apply (s : ContinuousSection 𝕜 F E) (x : B) : (-s) x = -s x :=
-  (rfl)
-
-theorem sub_apply (s t : ContinuousSection 𝕜 F E) (x : B) : (s - t) x = s x - t x :=
-  (rfl)
-
-theorem smul_apply (c : 𝕜) (s : ContinuousSection 𝕜 F E) (x : B) : (c • s) x = c • s x :=
-  (rfl)
+instance : IsSMulApply 𝕜 (ContinuousSection 𝕜 F E) where
 
 /-! ### The module over the continuous functions -/
 
@@ -236,7 +224,52 @@ instance : Module C(B, 𝕜) (ContinuousSection 𝕜 F E) where
 instance : IsScalarTower 𝕜 C(B, 𝕜) (ContinuousSection 𝕜 F E) where
   smul_assoc c f s := ext fun x ↦ by simp [mul_smul]
 
+/-- **Change of model fibre.** The module of continuous sections does not depend on the model fibre
+used to present the bundle: if the total space of `E` with model fibre `F'` has the topology induced
+along the identity of points from the one with model fibre `F`, for instance after transport along
+an isomorphism `F ≃L[𝕜] F'` (`VectorBundle.exists_modelFiber_of_continuousLinearEquiv`), then the
+two presentations have the same continuous sections. -/
+def modelFiberEquiv {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    [TopologicalSpace (TotalSpace F' E)] [FiberBundle F' E] [VectorBundle 𝕜 F' E]
+    (h_ind : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) :
+    ContinuousSection 𝕜 F E ≃ₗ[C(B, 𝕜)] ContinuousSection 𝕜 F' E where
+  toFun s := mk 𝕜 s (h_ind.continuous_iff.2 s.continuous)
+  invFun s := mk 𝕜 s (h_ind.continuous.comp s.continuous)
+  map_add' _ _ := ext fun _ ↦ by simp
+  map_smul' _ _ := ext fun _ ↦ by simp
+  left_inv _ := ext fun _ ↦ by simp
+  right_inv _ := ext fun _ ↦ by simp
+
+@[simp]
+theorem modelFiberEquiv_apply {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    [TopologicalSpace (TotalSpace F' E)] [FiberBundle F' E] [VectorBundle 𝕜 F' E]
+    (h_ind : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd)
+    (s : ContinuousSection 𝕜 F E) (x : B) : modelFiberEquiv h_ind s x = s x :=
+  (rfl)
+
+@[simp]
+theorem modelFiberEquiv_symm_apply {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    [TopologicalSpace (TotalSpace F' E)] [FiberBundle F' E] [VectorBundle 𝕜 F' E]
+    (h_ind : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd)
+    (s : ContinuousSection 𝕜 F' E) (x : B) : (modelFiberEquiv h_ind).symm s x = s x :=
+  (rfl)
+
+end ContinuousSection
+
+end Basic
+
 /-! ### The sup norm -/
+
+section SupNorm
+
+variable {𝕜 B F : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E]
+  [VectorBundle 𝕜 F E]
+
+namespace ContinuousSection
+
+variable {s : ContinuousSection 𝕜 F E}
 
 /-- The sup norm `‖s‖ = ⨆ x, ‖s x‖` of a continuous section. It is a norm when the base is compact
 and the fibre norm is continuous (`TauCeti.ContinuousSection.norm_le_iff`). -/
@@ -295,7 +328,7 @@ def evalCLM (x : B) : ContinuousSection 𝕜 F E →L[𝕜] E x :=
   LinearMap.mkContinuous
     { toFun s := s x
       map_add' s t := add_apply s t x
-      map_smul' c s := smul_apply c s x } 1
+      map_smul' c s := smul_apply s c x } 1
     fun s ↦ by simpa using s.norm_apply_le x
 
 @[simp]
@@ -309,7 +342,7 @@ end Compact
 
 end ContinuousSection
 
-end Basic
+end SupNorm
 
 /-! ### Completeness -/
 
@@ -399,14 +432,12 @@ section BundleMap
 
 variable {𝕜 B N F F' : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B] [TopologicalSpace N]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
-  [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E]
+  [∀ x, AddCommGroup (E x)] [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle F E]
   [VectorBundle 𝕜 F E] [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] {E' : N → Type*}
-  [TopologicalSpace (TotalSpace F' E')] [∀ y, NormedAddCommGroup (E' y)]
-  [∀ y, NormedSpace 𝕜 (E' y)] [FiberBundle F' E'] [VectorBundle 𝕜 F' E']
+  [TopologicalSpace (TotalSpace F' E')] [∀ y, AddCommGroup (E' y)] [∀ y, Module 𝕜 (E' y)]
+  [∀ y, TopologicalSpace (E' y)] [FiberBundle F' E'] [VectorBundle 𝕜 F' E']
 
 namespace ContinuousSection
-
-section Single
 
 variable {ψ : N → B}
 
@@ -440,8 +471,8 @@ theorem compBundleMap_id :
 map `z ↦ A₂ z ∘ A (ψ₂ z)`, covering `ψ ∘ ψ₂`. -/
 theorem compBundleMap_comp {P F'' : Type*} [TopologicalSpace P] [NormedAddCommGroup F'']
     [NormedSpace 𝕜 F''] {E'' : P → Type*} [TopologicalSpace (TotalSpace F'' E'')]
-    [∀ z, NormedAddCommGroup (E'' z)] [∀ z, NormedSpace 𝕜 (E'' z)] [FiberBundle F'' E'']
-    [VectorBundle 𝕜 F'' E''] {ψ₂ : P → N} {A : ∀ y, E (ψ y) →L[𝕜] E' y}
+    [∀ z, AddCommGroup (E'' z)] [∀ z, Module 𝕜 (E'' z)] [∀ z, TopologicalSpace (E'' z)]
+    [FiberBundle F'' E''] [VectorBundle 𝕜 F'' E''] {ψ₂ : P → N} {A : ∀ y, E (ψ y) →L[𝕜] E' y}
     (hA : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
       Continuous fun y ↦ TotalSpace.mk' F' y (A y (s (ψ y))))
     {A₂ : ∀ z, E' (ψ₂ z) →L[𝕜] E'' z}
@@ -451,7 +482,84 @@ theorem compBundleMap_comp {P F'' : Type*} [TopologicalSpace P] [NormedAddCommGr
       compBundleMap (ψ := ψ ∘ ψ₂) (fun z ↦ (A₂ z).comp (A (ψ₂ z))) fun s hs ↦ hA₂ _ (hA s hs) :=
   LinearMap.ext fun _ ↦ ext fun _ ↦ rfl
 
-variable [CompactSpace B] [CompactSpace N] [ContinuousFiberNorm F E] [ContinuousFiberNorm F' E']
+/-! ### Transport as a map of modules over the continuous functions -/
+
+section Linear
+
+variable {F₂ F₃ : Type*} [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] {E₂ : B → Type*}
+  [TopologicalSpace (TotalSpace F₂ E₂)] [∀ x, AddCommGroup (E₂ x)] [∀ x, Module 𝕜 (E₂ x)]
+  [∀ x, TopologicalSpace (E₂ x)] [FiberBundle F₂ E₂] [VectorBundle 𝕜 F₂ E₂]
+
+/-- **Transport along a bundle map over the identity**, as a map of modules over `C(B, 𝕜)`: a
+bundle map `A x : E x →L[𝕜] E₂ x` which carries continuous sections to continuous sections induces
+`s ↦ (x ↦ A x (s x))`. Over `𝕜` this is `TauCeti.ContinuousSection.compBundleMap`
+(`TauCeti.ContinuousSection.restrictScalars_fiberwiseMap`). -/
+def fiberwiseMap (A : ∀ x, E x →L[𝕜] E₂ x)
+    (hA : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
+      Continuous fun x ↦ TotalSpace.mk' F₂ x (A x (s x))) :
+    ContinuousSection 𝕜 F E →ₗ[C(B, 𝕜)] ContinuousSection 𝕜 F₂ E₂ where
+  __ := compBundleMap (ψ := id) A hA
+  map_smul' f s := ext fun x ↦ by simp
+
+/-- Over `𝕜`, transport along a bundle map over the identity as a map of `C(B, 𝕜)`-modules is
+`TauCeti.ContinuousSection.compBundleMap`. -/
+@[simp]
+theorem restrictScalars_fiberwiseMap (A : ∀ x, E x →L[𝕜] E₂ x)
+    (hA : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
+      Continuous fun x ↦ TotalSpace.mk' F₂ x (A x (s x))) :
+    (fiberwiseMap A hA).restrictScalars 𝕜 = compBundleMap (ψ := id) A hA :=
+  (rfl)
+
+@[simp]
+theorem fiberwiseMap_apply (A : ∀ x, E x →L[𝕜] E₂ x)
+    (hA : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
+      Continuous fun x ↦ TotalSpace.mk' F₂ x (A x (s x)))
+    (s : ContinuousSection 𝕜 F E) (x : B) : fiberwiseMap A hA s x = A x (s x) :=
+  (rfl)
+
+variable (𝕜 F E) in
+/-- Transport along the identity bundle map is the identity of the `C(B, 𝕜)`-module of sections. -/
+theorem fiberwiseMap_id :
+    fiberwiseMap (fun x ↦ ContinuousLinearMap.id 𝕜 (E x)) (fun _ hs ↦ hs) =
+      LinearMap.id (R := C(B, 𝕜)) (M := ContinuousSection 𝕜 F E) :=
+  LinearMap.ext fun _ ↦ ext fun _ ↦ rfl
+
+/-- Transport along `A` followed by transport along `A'` is transport along the fibrewise
+composite, as maps of `C(B, 𝕜)`-modules. -/
+theorem fiberwiseMap_comp [NormedAddCommGroup F₃] [NormedSpace 𝕜 F₃] {E₃ : B → Type*}
+    [TopologicalSpace (TotalSpace F₃ E₃)] [∀ x, AddCommGroup (E₃ x)] [∀ x, Module 𝕜 (E₃ x)]
+    [∀ x, TopologicalSpace (E₃ x)] [FiberBundle F₃ E₃] [VectorBundle 𝕜 F₃ E₃]
+    {A : ∀ x, E x →L[𝕜] E₂ x}
+    (hA : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
+      Continuous fun x ↦ TotalSpace.mk' F₂ x (A x (s x)))
+    {A' : ∀ x, E₂ x →L[𝕜] E₃ x}
+    (hA' : ∀ s : ∀ x, E₂ x, Continuous (fun x ↦ TotalSpace.mk' F₂ x (s x)) →
+      Continuous fun x ↦ TotalSpace.mk' F₃ x (A' x (s x))) :
+    (fiberwiseMap A' hA').comp (fiberwiseMap A hA) =
+      fiberwiseMap (fun x ↦ (A' x).comp (A x)) fun s hs ↦ hA' _ (hA s hs) :=
+  LinearMap.ext fun _ ↦ ext fun _ ↦ rfl
+
+end Linear
+
+end ContinuousSection
+
+end BundleMap
+
+section BoundedBundleMap
+
+variable {𝕜 B N F F' : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B] [TopologicalSpace N]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E]
+  [VectorBundle 𝕜 F E] [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] {E' : N → Type*}
+  [TopologicalSpace (TotalSpace F' E')] [∀ y, NormedAddCommGroup (E' y)]
+  [∀ y, NormedSpace 𝕜 (E' y)] [FiberBundle F' E'] [VectorBundle 𝕜 F' E']
+
+namespace ContinuousSection
+
+section Single
+
+variable {ψ : N → B} [CompactSpace B] [CompactSpace N] [ContinuousFiberNorm F E]
+  [ContinuousFiberNorm F' E']
 
 /-- Transport along a bundle map whose fibre maps have norm at most `C` has norm at most `C`. -/
 theorem norm_compBundleMap_le {A : ∀ y, E (ψ y) →L[𝕜] E' y}
@@ -558,7 +666,7 @@ theorem continuous_compBundleMap [CompactSpace B] [ContinuousFiberNorm F E] {C :
 
 end ContinuousSection
 
-end BundleMap
+end BoundedBundleMap
 
 /-! ### Trivial bundles -/
 

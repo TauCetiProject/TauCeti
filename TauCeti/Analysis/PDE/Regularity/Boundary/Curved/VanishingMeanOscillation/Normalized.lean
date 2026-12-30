@@ -12,9 +12,9 @@ import TauCeti.Analysis.Matrix.EuclideanLin.BoundedMeanOscillation
 # Global `W^{1,p}` regularity on a `C¹` domain for VMO coefficients, normalized by `λ`
 
 Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` graph boundary (`Set.HasC1GraphBoundary`), and
-let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`,
-neither symmetric nor continuous. Global `W^{1,p}` regularity of `H¹₀` solutions of the Dirichlet
-problem
+let `a` be a coefficient matrix on `ℝ^{n+1}`, measurable and uniformly elliptic on `Ω` with
+constants `λ, Λ`, neither symmetric nor continuous. Global `W^{1,p}` regularity of `H¹₀` solutions
+of the Dirichlet problem
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` in `Ω`, `u = 0` on `∂Ω`,
 
@@ -73,7 +73,7 @@ normalized by the ellipticity constant.** Let `2 < p < ∞`. There are constants
 depending only on `n`, `p` and a bound `ratio` for the ellipticity ratio `Λ / λ`, with the following
 property. Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` graph boundary
 (`Set.HasC1GraphBoundary`). Then there is a radius `R > 0` such that for every scale `r₀ > 0` and
-every measurable coefficient matrix `a` on `ℝ^{n+1}`, uniformly elliptic with constants
+every coefficient matrix `a` on `ℝ^{n+1}`, measurable and uniformly elliptic on `Ω` with constants
 `λ ≤ Λ ≤ ratio · λ`, neither symmetric nor continuous, whose operators `a(x)` have VMO modulus at
 most `λ δ` at the scale `r₀`, every `u ∈ H¹₀(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, that
 is `∫_Ω ⟨a ∇u, ∇φ⟩ = ∫_Ω ⟨G, ∇φ⟩` for every test function `φ`, with `G ∈ Lᵖ(Ω)`, has
@@ -88,7 +88,8 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph_
     ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧ ∀ {Ω : Opens E}, Bornology.IsBounded (Ω : Set E) →
       (Ω : Set E).HasC1GraphBoundary → ∃ R : ℝ, 0 < R ∧
         ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ lam Lam : ℝ}, 0 < r₀ →
-          AEStronglyMeasurable a volume → UniformlyEllipticOn univ a lam Lam →
+          AEStronglyMeasurable a (volume.restrict Ω) →
+          UniformlyEllipticOn (Ω : Set E) a lam Lam →
           Lam ≤ ratio * lam →
           vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤
             ENNReal.ofReal (lam * δ) →

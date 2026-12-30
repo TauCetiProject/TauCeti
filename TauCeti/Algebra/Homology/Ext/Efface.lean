@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
-import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 import Mathlib.Algebra.Homology.DerivedCategory.Fractions
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
 # Effacement of positive Ext classes
@@ -19,6 +18,14 @@ the class in the derived category.
 
 Hence `Extⁿ⁺¹(X, Y) = 0` if every epimorphism onto `X` is dominated by one whose kernel `K` has
 `Extⁿ(K, Y) = 0` (`CategoryTheory.Abelian.Ext.eq_zero_of_forall_exists_epi`).
+
+A property `P` of objects, for instance being a vector bundle on a scheme, *effaces* `Ext` with
+coefficients in `T` (`CategoryTheory.ObjectProperty.EffacesExt`) if the epimorphism can be taken
+from an object of `P` for classes in `Ext(X, Y)` with `X` in `P` and `Y` in `T`. This holds
+(`CategoryTheory.ObjectProperty.effacesExt_of_exists_mono`) when every object of `T` embeds into an
+object of `T` which is acyclic for `P`, with cokernel in `T`, and every morphism from an object of
+`P` lifts along epimorphisms between objects of `T` after composition with an epimorphism from an
+object of `P`.
 
 ## References
 
@@ -73,7 +80,7 @@ theorem eq_zero_of_forall_exists_epi
   have hS : (ShortComplex.mk (kernel.ι (q ≫ p)) (q ≫ p) (kernel.condition _)).ShortExact :=
     TauCeti.kernelSequence_shortExact _
   have hx' : (Ext.mk₀ (q ≫ p)).comp x (zero_add _) = 0 := by
-    rw [← Ext.mk₀_comp_mk₀, Ext.comp_assoc_of_second_deg_zero, hx, Ext.comp_zero]
+    rw [← Ext.mk₀_comp_mk₀_assoc, hx, Ext.comp_zero]
   obtain ⟨y, rfl⟩ := Ext.contravariant_sequence_exact₃ hS _ x hx' (add_comm 1 n)
   rw [hK y, Ext.comp_zero]
 
@@ -108,3 +115,69 @@ theorem exists_mono_comp_mk₀_eq_zero (e : Ext.{w} X Y (n + 1)) :
   simpa only [Q.map_comp, Q.map_zero] using congrArg Q.map hgt
 
 end CategoryTheory.Abelian.Ext
+
+namespace CategoryTheory.ObjectProperty
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] {P T : ObjectProperty C}
+
+open Abelian Ext
+
+/-- A property `P` of objects of an abelian category effaces `Ext` with coefficients in `T` if every
+class of positive degree in `Ext(X, Y)`, with `X` in `P` and `Y` in `T`, pulls back to zero along an
+epimorphism to `X` from an object of `P`. -/
+def EffacesExt (P T : ObjectProperty C) : Prop :=
+  ∀ ⦃X Y : C⦄, P X → T Y → ∀ (n : ℕ) (e : Ext.{w} X Y (n + 1)),
+    ∃ (Z : C) (f : Z ⟶ X), P Z ∧ Epi f ∧ (Ext.mk₀ f).comp e (zero_add _) = 0
+
+/-- The defining condition of `CategoryTheory.ObjectProperty.EffacesExt`. -/
+theorem effacesExt_iff :
+    P.EffacesExt T ↔ ∀ ⦃X Y : C⦄, P X → T Y → ∀ (n : ℕ) (e : Ext.{w} X Y (n + 1)),
+      ∃ (Z : C) (f : Z ⟶ X), P Z ∧ Epi f ∧ (Ext.mk₀ f).comp e (zero_add _) = 0 :=
+  Iff.rfl
+
+/-- If `P` effaces `Ext` with coefficients in `T`, it does so with coefficients in any smaller
+property. -/
+theorem EffacesExt.mono {T' : ObjectProperty C} (h : EffacesExt.{w} P T) (hT : T' ≤ T) :
+    EffacesExt.{w} P T' :=
+  fun _ _ hX hY ↦ h hX (hT _ hY)
+
+/-- The property satisfied by all objects effaces `Ext` with arbitrary coefficients. -/
+theorem effacesExt_top (T : ObjectProperty C) : EffacesExt.{w} (⊤ : ObjectProperty C) T :=
+  fun _ _ _ _ _ e ↦
+    let ⟨Z, f, hf, h⟩ := exists_epi_mk₀_comp_eq_zero e
+    ⟨Z, f, trivial, hf, h⟩
+
+/-- **A criterion for effacement.** Suppose that every object of `T` has a monomorphism to an object
+`J` of `T`, with cokernel in `T`, such that `Extⁿ⁺¹(X, J) = 0` for all `X` in `P` and all `n`, and
+that every morphism from an object of `P` to an object of `T` lifts along any epimorphism of `T`
+after composition with an epimorphism from an object of `P`. Then `P` effaces `Ext` with
+coefficients in `T`. -/
+theorem effacesExt_of_exists_mono
+    (hT : ∀ Y, T Y → ∃ (J : C) (i : Y ⟶ J), Mono i ∧ T J ∧ T (cokernel i) ∧
+      ∀ X, P X → ∀ n, Subsingleton (Ext.{w} X J (n + 1)))
+    (hP : ∀ ⦃J Q : C⦄ (q : J ⟶ Q) [Epi q], T J → T Q → ∀ ⦃X : C⦄, P X → ∀ g : X ⟶ Q,
+      ∃ (Z : C) (f : Z ⟶ X) (l : Z ⟶ J), P Z ∧ Epi f ∧ l ≫ q = f ≫ g) :
+    EffacesExt.{w} P T := by
+  intro X Y hX hY n e
+  induction n generalizing Y with
+  | zero =>
+    obtain ⟨J, i, _, hJ, hQ, hExt⟩ := hT Y hY
+    have hS := TauCeti.cokernelSequence_shortExact i
+    let δ : Ext.{w} (cokernel i) Y 1 := hS.extClass
+    have : Subsingleton (Ext.{w} X (ShortComplex.cokernelSequence i).X₂ 1) := hExt X hX 0
+    obtain ⟨g, rfl⟩ : ∃ g : X ⟶ cokernel i, (mk₀ g).comp δ (zero_add 1) = e :=
+      hS.exists_mk₀_comp_extClass_eq e
+    obtain ⟨Z, f, l, hZ, hf, hl⟩ := hP (cokernel.π i) hJ hQ hX g
+    exact ⟨Z, f, hZ, hf, by
+      rw [mk₀_comp_mk₀_assoc]; exact (hS.mk₀_comp_extClass_eq_zero_iff _).2 ⟨l, hl⟩⟩
+  | succ n ih =>
+    obtain ⟨J, i, _, _, hQ, hExt⟩ := hT Y hY
+    have hS := TauCeti.cokernelSequence_shortExact i
+    -- `e` is the image of a class of degree one less, with values in the cokernel of `i`.
+    let δ : Ext.{w} (cokernel i) Y 1 := hS.extClass
+    obtain ⟨y, rfl⟩ : ∃ y : Ext X (cokernel i) (n + 1), y.comp δ rfl = e :=
+      covariant_sequence_exact₁ X hS e ((hExt X hX (n + 1)).elim _ _) rfl
+    obtain ⟨Z, f, hZ, hf, h⟩ := ih hQ y
+    exact ⟨Z, f, hZ, hf, by rw [← comp_assoc_of_first_deg_zero, h, Ext.zero_comp]⟩
+
+end CategoryTheory.ObjectProperty

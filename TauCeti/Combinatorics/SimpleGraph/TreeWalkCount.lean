@@ -9,8 +9,10 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import Mathlib.Data.Nat.ModEq
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.Graph.Serre.OfSimpleGraph
 import TauCeti.Combinatorics.PlanarMatching.HalfDiagram
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
@@ -35,6 +37,9 @@ the open ball `G.ball v ((ℓ / 2 : ℕ) + 1 : ℕ∞)` induces an acyclic subgr
 
 * `TauCeti.catalan_mul_pow_le_treeWalkCount`: `C_l (d - 1)^l ≤ treeWalkCount d (2 l) 0`, for `C_l`
   the Catalan number.
+* `TauCeti.treeWalkCount_two_mul_add_two_zero`: the recurrence
+  `t_{2l+2} + d (d - 1)^{l+1} C_l = d² t_{2l}` for the closed-walk numbers
+  `t_n = treeWalkCount d n 0`.
 * `SimpleGraph.treeWalkCount_le_card_walk`: in a locally finite graph of minimum degree at least
   `d`, at least `treeWalkCount d ℓ 0` closed walks of length `ℓ` start and end at `v`.
 * `SimpleGraph.card_walk_eq_treeWalkCount_of_isAcyclic`: equality holds when `G` is `d`-regular
@@ -47,6 +52,11 @@ the open ball `G.ball v ((ℓ / 2 : ℕ) + 1 : ℕ∞)` induces an acyclic subgr
 * `SimpleGraph.adjMatrix_pow_apply_eq_treeWalkCount_of_isAcyclic`: adjacency-matrix power equality
   `(G.adjMatrix α ^ ℓ) v v = (treeWalkCount d ℓ 0 : α)` over any semiring `α` under regularity and
   local acyclicity.
+* `SimpleGraph.card_mul_treeWalkCount_le_trace_adjMatrix_pow`,
+  `SimpleGraph.IsRegularOfDegree.trace_adjMatrix_pow_le`: for a finite graph on `N` vertices,
+  `N t ≤ tr (A ^ ℓ)` with `t = treeWalkCount d ℓ 0` when the minimum degree is at least `d`, and
+  `tr (A ^ ℓ) ≤ N t + b d ^ ℓ` when the graph is `d`-regular and `b` is the number of vertices `v`
+  such that `G.ball v ((ℓ / 2 : ℕ) + 1 : ℕ∞)` does not induce an acyclic subgraph.
 
 ## References
 
@@ -146,6 +156,46 @@ theorem catalan_mul_pow_le_treeWalkCount (d l : ℕ) :
     catalan l * (d - 1) ^ l ≤ treeWalkCount d (2 * l) 0 := by
   have h := pow_mul_halfCount_le_treeWalkCount d (2 * l) 0
   rwa [halfCount_two_mul_zero, add_zero, Nat.mul_div_cancel_left _ two_pos, mul_comm] at h
+
+/-- The numbers `b ^ ((n + h) / 2) * halfCount n h` count the same walks as `treeWalkCount d n h`
+when the root also has only `b = d - 1` choices. Up to normalization by the number of vertices at
+each height, they are the differences of `treeWalkCount d n` at the heights `h` and `h + 2`: both
+satisfy the same recursion in `n`. -/
+private theorem treeWalkCount_add_two_add_halfCount (b n h : ℕ) :
+    treeWalkCount (b + 1) n (h + 2) + (b + 1) * b * (b ^ ((n + h) / 2) * halfCount n h) =
+      (if h = 0 then (b + 1) * b else b ^ 2) * treeWalkCount (b + 1) n h := by
+  induction n generalizing h with
+  | zero => rcases h with _ | h <;> simp
+  | succ n ih =>
+    rcases h with _ | h
+    · have h1 := ih 1
+      simp only [one_ne_zero, ↓reduceIte] at h1
+      simp only [treeWalkCount_succ_succ, treeWalkCount_succ_zero, halfCount_succ_zero,
+        ↓reduceIte, one_ne_zero, add_tsub_cancel_right, add_zero]
+      linear_combination h1
+    · have h0 := ih h
+      have h2 := ih (h + 2)
+      rw [show (n + (h + 2)) / 2 = (n + h) / 2 + 1 by omega] at h2
+      rw [show (n + 1 + (h + 1)) / 2 = (n + h) / 2 + 1 by omega]
+      simp only [treeWalkCount_succ_succ, halfCount_succ_succ, Nat.add_eq_zero_iff,
+        OfNat.ofNat_ne_zero, one_ne_zero, and_false, ↓reduceIte, add_tsub_cancel_right] at h2 ⊢
+      split_ifs at h0 ⊢ <;> linear_combination b * h0 + h2
+
+/-- The closed-walk numbers `t_n = treeWalkCount d n 0` of the `d`-regular tree satisfy
+`t_{2l+2} + d (d - 1)^{l+1} C_l = d² t_{2l}`, for `C_l` the Catalan number. Together with
+`t_0 = 1` this determines them, the odd ones being zero. -/
+theorem treeWalkCount_two_mul_add_two_zero (d l : ℕ) :
+    treeWalkCount d (2 * l + 2) 0 + d * (d - 1) ^ (l + 1) * catalan l =
+      d ^ 2 * treeWalkCount d (2 * l) 0 := by
+  rcases d with _ | b
+  · have h0 (n h : ℕ) : treeWalkCount 0 n (h + 1) = 0 := by
+      induction n generalizing h <;> simp [*]
+    simp [h0]
+  have h := treeWalkCount_add_two_add_halfCount b (2 * l) 0
+  rw [halfCount_two_mul_zero, add_zero, Nat.mul_div_cancel_left _ two_pos] at h
+  simp only [treeWalkCount_succ_zero, treeWalkCount_succ_succ, ↓reduceIte, zero_add,
+    add_tsub_cancel_right] at h ⊢
+  linear_combination h
 
 end TauCeti
 
@@ -481,6 +531,36 @@ theorem adjMatrix_pow_apply_eq_treeWalkCount_of_isAcyclic {α : Type*} [Semiring
     (G.adjMatrix α ^ ℓ) v v = (treeWalkCount d ℓ 0 : α) := by
   rw [G.adjMatrix_pow_apply_eq_card_walk ℓ v v]
   exact congrArg Nat.cast (G.card_walk_eq_treeWalkCount_of_isAcyclic hd v ℓ hAcyc)
+
+/-- In a finite simple graph of minimum degree at least `d`, the trace of the `ℓ`-th power of the
+adjacency matrix over an ordered semiring is at least `treeWalkCount d ℓ 0` times the number of
+vertices. -/
+theorem card_mul_treeWalkCount_le_trace_adjMatrix_pow {α : Type*} [Semiring α] [PartialOrder α]
+    [IsOrderedRing α] {d : ℕ} (hd : ∀ w, d ≤ G.degree w) (ℓ : ℕ) :
+    (Fintype.card V * treeWalkCount d ℓ 0 : α) ≤ (G.adjMatrix α ^ ℓ).trace := by
+  rw [Matrix.trace, ← nsmul_eq_mul, ← card_univ, ← sum_const]
+  exact sum_le_sum fun v _ ↦ G.treeWalkCount_le_adjMatrix_pow_apply hd v ℓ
+
+variable {G} in
+/-- In a finite `d`-regular graph, the trace of the `ℓ`-th power of the adjacency matrix over an
+ordered semiring exceeds `treeWalkCount d ℓ 0` times the number of vertices by at most `d ^ ℓ` for
+each vertex `v` such that `G.ball v ((ℓ / 2 : ℕ) + 1 : ℕ∞)` does not induce an acyclic subgraph. -/
+theorem IsRegularOfDegree.trace_adjMatrix_pow_le {α : Type*} [Semiring α] [PartialOrder α]
+    [IsOrderedRing α] {d : ℕ} (hd : G.IsRegularOfDegree d) (ℓ : ℕ) :
+    (G.adjMatrix α ^ ℓ).trace ≤ Fintype.card V * treeWalkCount d ℓ 0 +
+      {v | ¬(G.induce (G.ball v ((ℓ / 2 : ℕ) + 1))).IsAcyclic}.ncard * (d : α) ^ ℓ := by
+  classical
+  have key (v : V) : (G.adjMatrix α ^ ℓ) v v ≤ treeWalkCount d ℓ 0 +
+      if ¬(G.induce (G.ball v ((ℓ / 2 : ℕ) + 1))).IsAcyclic then (d : α) ^ ℓ else 0 := by
+    by_cases h : (G.induce (G.ball v ((ℓ / 2 : ℕ) + 1))).IsAcyclic
+    · rw [ite_eq_right (not_not.2 h), add_zero,
+        G.adjMatrix_pow_apply_eq_treeWalkCount_of_isAcyclic hd v ℓ h]
+    · rw [ite_eq_left h]
+      exact (G.adjMatrix_pow_apply_le (fun w ↦ (hd w).le) ℓ v v).trans
+        (le_add_of_nonneg_left (Nat.cast_nonneg _))
+  refine (sum_le_sum fun v _ ↦ key v).trans_eq ?_
+  rw [sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, ← sum_filter, sum_const, nsmul_eq_mul,
+    Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
 
 end Fintype
 
