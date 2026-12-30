@@ -9,9 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Probability.GeneratingFunction
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -27,7 +27,8 @@ of which the `k`-th succeeds with probability `α / k`: the probability of no su
 The masses and tails are written with the generalized binomial coefficients
 `Ring.multichoose r k = r (r + 1) ⋯ (r + k - 1) / k!`, which are the Taylor coefficients of
 `(1 - t) ^ (-r)`. The mass at `k ≥ 1` is `-Ring.multichoose (-α) k` and the tail is
-`P(X > k) = Ring.multichoose (1 - α) k = Γ(1 - α + k) / (k! Γ(1 - α))`.
+`P(X > k) = Ring.multichoose (1 - α) k`. For `0 < α < 1` the tail is also the quotient
+`Γ(1 - α + k) / (k! Γ(1 - α))`; for `α = 1` the number `1 - α = 0` is a pole of `Γ`.
 
 ## Main definitions
 
@@ -125,6 +126,7 @@ theorem sibuyaWeightReal_nonneg (hα0 : 0 ≤ α) (hα1 : α ≤ 1) (k : ℕ) : 
   · exact mul_nonneg (by positivity) (Ring.multichoose_pos (sub_pos.2 hα1) k).le
 
 /-- For `0 < α < 1` the Sibuya mass is positive exactly at the positive integers. -/
+@[simp]
 theorem sibuyaWeightReal_pos_iff (hα0 : 0 < α) (hα1 : α < 1) (k : ℕ) :
     0 < sibuyaWeightReal α k ↔ k ≠ 0 := by
   refine ⟨fun h hk ↦ by simp [hk] at h, fun hk ↦ ?_⟩
@@ -161,6 +163,7 @@ theorem sibuyaMeasure_singleton (hα0 : 0 < α) (hα1 : α ≤ 1) (k : ℕ) :
   exact Measure.sum_smul_dirac_singleton
 
 /-- The real point masses of the Sibuya law for `0 < α ≤ 1`. -/
+@[simp]
 theorem sibuyaMeasure_real_singleton (hα0 : 0 < α) (hα1 : α ≤ 1) (k : ℕ) :
     (sibuyaMeasure α).real {k} = sibuyaWeightReal α k := by
   rw [measureReal_def, sibuyaMeasure_singleton hα0 hα1,
@@ -182,12 +185,8 @@ theorem sibuyaMeasure_singleton_ne_zero_iff (hα0 : 0 < α) (hα1 : α < 1) (k :
 /-- At `α = 1` the Sibuya law is the point mass at `1`. -/
 @[simp]
 theorem sibuyaMeasure_one : sibuyaMeasure 1 = Measure.dirac 1 := by
-  refine Measure.ext_of_singleton fun k ↦ ?_
-  rw [sibuyaMeasure_singleton one_pos le_rfl]
-  rcases k with _ | _ | k
-  · simp
-  · simp
-  · simp [sibuyaWeightReal_add_one]
+  have := isProbabilityMeasure_sibuyaMeasure one_pos le_rfl
+  exact Measure.eq_dirac_of_measure_singleton_eq_one (by simp [sibuyaMeasure_singleton])
 
 /-! ### Cumulative masses and tails -/
 
@@ -195,10 +194,8 @@ theorem sibuyaMeasure_one : sibuyaMeasure 1 = Measure.dirac 1 := by
 theorem sibuyaMeasure_real_Iic (hα0 : 0 < α) (hα1 : α ≤ 1) (k : ℕ) :
     (sibuyaMeasure α).real (Iic k) = 1 - Ring.multichoose (1 - α) k := by
   have := isProbabilityMeasure_sibuyaMeasure hα0 hα1
-  have hIic : (Iic k : Set ℕ) = ↑(Finset.range (k + 1)) := by
-    ext j
-    simp
-  rw [← sum_range_sibuyaWeightReal, hIic, ← sum_measureReal_singleton]
+  rw [← sum_range_sibuyaWeightReal, ← Finset.coe_Iic, ← Nat.range_succ_eq_Iic,
+    ← sum_measureReal_singleton]
   exact Finset.sum_congr rfl fun j _ ↦ sibuyaMeasure_real_singleton hα0 hα1 j
 
 /-- The tail of the Sibuya law is
@@ -222,8 +219,8 @@ theorem sibuyaMeasure_real_Ioi_eq_Gamma (hα0 : 0 < α) (hα1 : α < 1) (k : ℕ
 /-- The probability-generating function of the Sibuya law is `1 - (1 - t) ^ α` for `|t| ≤ 1`. -/
 theorem pgf_sibuyaMeasure (hα0 : 0 < α) (hα1 : α ≤ 1) {t : ℝ} (ht : |t| ≤ 1) :
     pgf id (sibuyaMeasure α) t = 1 - (1 - t) ^ α := by
-  rw [pgf_def, sibuyaMeasure_eq_sum_dirac hα0 hα1, integral_sum_dirac (by simp)]
-  simp only [id_eq, smul_eq_mul, ENNReal.toReal_ofReal (sibuyaWeightReal_nonneg hα0.le hα1 _)]
+  have := isProbabilityMeasure_sibuyaMeasure hα0 hα1
+  simp only [pgf_eq_tsum _ ht, sibuyaMeasure_real_singleton hα0 hα1]
   exact (hasSum_sibuyaWeightReal_mul_pow hα0 ht).tsum_eq
 
 end Probability

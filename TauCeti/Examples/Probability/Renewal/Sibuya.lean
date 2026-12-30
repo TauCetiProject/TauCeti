@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Choose.Central
+public import TauCeti.Probability.Distributions.Sibuya.Transforms
 public import TauCeti.Probability.Renewal.Sibuya
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
@@ -48,12 +49,6 @@ namespace TauCeti.Examples.SibuyaRenewal
 /-- The Sibuya gap law of parameter `α`, on `ℝ≥0`. -/
 noncomputable abbrev gapLaw (α : ℝ) : Measure ℝ≥0 := (sibuyaMeasure α).map ((↑) : ℕ → ℝ≥0)
 
-/-- The Sibuya gap law is a probability measure for `0 < α ≤ 1`. -/
-theorem isProbabilityMeasure_gapLaw {α : ℝ} (hα0 : 0 < α) (hα1 : α ≤ 1) :
-    IsProbabilityMeasure (gapLaw α) :=
-  (isProbabilityMeasure_map_iff (measurable_of_countable _).aemeasurable).2
-    (isProbabilityMeasure_sibuyaMeasure hα0 hα1)
-
 /-! ### The case `α = 1/2` -/
 
 /-- At `α = 1/2` the renewal masses are the normalized central binomial coefficients. -/
@@ -64,7 +59,7 @@ theorem renewalMeasure_gapLaw_half_real_singleton (n : ℕ) :
 
 /-- At `α = 1/2` the tail at `n` equals the renewal mass at `n`. -/
 theorem tailFn_gapLaw_half (n : ℕ) : tailFn (gapLaw 2⁻¹) n = n.centralBinom / 4 ^ n := by
-  rw [tailFn_map_cast_sibuyaMeasure (by norm_num) (by norm_num) n.cast_nonneg, Nat.floor_natCast,
+  rw [tailFn_map_cast_sibuyaMeasure (by norm_num) (by norm_num), Nat.floor_natCast,
     show (1 - 2⁻¹ : ℝ) = 2⁻¹ by norm_num, Ring.multichoose_inv_two]
 
 /-- At `α = 1/2` the renewal function is `U([0, n]) = (2 n + 1) (2n choose n) / 4 ^ n`. -/
@@ -97,7 +92,7 @@ example : |(gapLaw 2⁻¹).renewalMeasure.real (Iic ((10 : ℕ) : ℝ≥0)) *
 -- The integrated renewal theorem: `U([0, x]) T(x) → 1 / (Γ(3/2) Γ(1/2)) = 2/π`.
 example : Tendsto (fun x : ℝ≥0 ↦ (gapLaw 2⁻¹).renewalMeasure.real (Iic x) *
     tailFn (gapLaw 2⁻¹) x) atTop (𝓝 (2 / Real.pi)) := by
-  have := isProbabilityMeasure_gapLaw (α := 2⁻¹) (by norm_num) (by norm_num)
+  have := isProbabilityMeasure_sibuyaMeasure (α := 2⁻¹) (by norm_num) (by norm_num)
   have h := tendsto_renewalMeasure_real_Iic_mul_tailFn (gapLaw 2⁻¹) (by norm_num)
     (isRegularlyVarying_tailFn_map_cast_sibuyaMeasure (by norm_num) (by norm_num))
   have hΓ : Real.Gamma 2⁻¹ = √Real.pi := by rw [← one_div, Real.Gamma_one_half_eq]
@@ -108,7 +103,7 @@ example : Tendsto (fun x : ℝ≥0 ↦ (gapLaw 2⁻¹).renewalMeasure.real (Iic 
 -- The Abelian estimate: `(1 - F̂(s)) / T(1/s) → Γ(1/2) = √π`, where `1 - F̂(s) = √(1 - e ^ (-s))`.
 example : Tendsto (fun s : ℝ ↦ (1 - Real.exp (-s)) ^ (2⁻¹ : ℝ) / tailFn (gapLaw 2⁻¹) s⁻¹)
     (𝓝[>] 0) (𝓝 √Real.pi) := by
-  have := isProbabilityMeasure_gapLaw (α := 2⁻¹) (by norm_num) (by norm_num)
+  have := isProbabilityMeasure_sibuyaMeasure (α := 2⁻¹) (by norm_num) (by norm_num)
   have h := tendsto_one_sub_laplaceTransform_div_tailFn (gapLaw 2⁻¹) (by norm_num)
     (isRegularlyVarying_tailFn_map_cast_sibuyaMeasure (by norm_num) (by norm_num))
   rw [show (1 - 2⁻¹ : ℝ) = 1 / 2 by norm_num, Real.Gamma_one_half_eq] at h
@@ -122,21 +117,15 @@ example : Tendsto (fun s : ℝ ↦ (1 - Real.exp (-s)) ^ (2⁻¹ : ℝ) / tailFn
 example : (1 : ℕ) * (gapLaw (3 / 4)).renewalMeasure.real {((1 : ℕ) : ℝ≥0)} *
     tailFn (gapLaw (3 / 4)) (1 : ℕ) = 3 / 16 := by
   rw [renewalMeasure_map_cast_sibuyaMeasure_real_singleton (by norm_num) (by norm_num),
-    tailFn_map_cast_sibuyaMeasure (by norm_num) (by norm_num) (Nat.cast_nonneg _),
+    tailFn_map_cast_sibuyaMeasure (by norm_num) (by norm_num),
     Nat.floor_natCast, Ring.multichoose_one_right, Ring.multichoose_one_right]
   norm_num
 
 example : (2 : ℕ) * (gapLaw (3 / 4)).renewalMeasure.real {((2 : ℕ) : ℝ≥0)} *
     tailFn (gapLaw (3 / 4)) (2 : ℕ) = 105 / 512 := by
   rw [renewalMeasure_map_cast_sibuyaMeasure_real_singleton (by norm_num) (by norm_num),
-    tailFn_map_cast_sibuyaMeasure (by norm_num) (by norm_num) (Nat.cast_nonneg _),
-    Nat.floor_natCast]
-  have h (r : ℝ) : Ring.multichoose r 2 = r * (r + 1) / 2 := by
-    have := Ring.add_one_nsmul_multichoose_add_one r 1
-    rw [nsmul_eq_mul, Ring.multichoose_one_right] at this
-    push_cast at this
-    linarith
-  rw [h, h]
+    tailFn_map_cast_sibuyaMeasure (by norm_num) (by norm_num),
+    Nat.floor_natCast, Ring.multichoose_two_right, Ring.multichoose_two_right]
   norm_num
 
 -- The limit is `sin(3π/4)/π`.
@@ -151,40 +140,37 @@ variable {α : ℝ}
 /-- The law of twice a Sibuya gap. -/
 noncomputable abbrev doubledLaw (α : ℝ) : Measure ℝ≥0 := (gapLaw α).map (2 * ·)
 
+/-- The doubled law is the image of the Sibuya law on `ℕ` under `k ↦ 2 k`. -/
+private theorem doubledLaw_eq_map (α : ℝ) :
+    doubledLaw α = (sibuyaMeasure α).map fun k : ℕ ↦ (k : ℝ≥0) * 2 := by
+  rw [doubledLaw, gapLaw, map_map (by fun_prop) (measurable_of_countable _)]
+  simp only [Function.comp_def, mul_comm]
+
 /-- The greatest lattice span of the doubled law is `2`. -/
 theorem isGreatest_setOf_isLatticeSpan_doubledLaw (hα0 : 0 < α) (hα1 : α ≤ 1) :
     IsGreatest {b | (doubledLaw α).IsLatticeSpan b} 2 := by
-  have hcomp : doubledLaw α = (sibuyaMeasure α).map fun k : ℕ ↦ (2 * k : ℝ≥0) :=
-    map_map (by fun_prop) (measurable_of_countable _)
-  refine IsLatticeSpan.isGreatest_of_measure_singleton_pos ?_ ?_
-  · rw [hcomp]
-    exact isLatticeSpan_iff.2 ⟨two_pos, (ae_map_iff (measurable_of_countable _).aemeasurable
-      (countable_range _).measurableSet).2 (.of_forall fun k ↦ ⟨k, mul_comm _ _⟩)⟩
-  · have hpre : (fun k : ℕ ↦ (2 * k : ℝ≥0)) ⁻¹' {2} = {1} := by ext; simp
-    rw [hcomp, map_apply (measurable_of_countable _) (measurableSet_singleton _), hpre,
-      sibuyaMeasure_singleton hα0 hα1]
-    simpa using hα0
+  rw [doubledLaw_eq_map]
+  exact isGreatest_setOf_isLatticeSpan_map_natCast_mul
+    (by simpa [sibuyaMeasure_singleton hα0 hα1] using hα0) two_pos
 
-private theorem renewalMeasure_doubledLaw (hα0 : 0 < α) (hα1 : α ≤ 1) :
-    (doubledLaw α).renewalMeasure = (gapLaw α).renewalMeasure.map (2 * ·) := by
-  have := isProbabilityMeasure_sibuyaMeasure hα0 hα1
-  exact (map_renewalMeasure (gapLaw α) (AddMonoidHom.mulLeft 2) (measurable_const_mul 2)).symm
+private theorem renewalMeasure_doubledLaw (α : ℝ) :
+    (doubledLaw α).renewalMeasure = (gapLaw α).renewalMeasure.map (2 * ·) :=
+  (map_renewalMeasure (gapLaw α) (AddMonoidHom.mulLeft 2) (measurable_const_mul 2)).symm
 
 /-- The renewal mass of the doubled law at `2 n` is that of the Sibuya law at `n`. -/
-theorem renewalMeasure_doubledLaw_real_even (hα0 : 0 < α) (hα1 : α ≤ 1) (n : ℕ) :
+theorem renewalMeasure_doubledLaw_real_even (α : ℝ) (n : ℕ) :
     (doubledLaw α).renewalMeasure.real {((2 * n : ℕ) : ℝ≥0)} =
       (gapLaw α).renewalMeasure.real {(n : ℝ≥0)} := by
-  rw [renewalMeasure_doubledLaw hα0 hα1, map_measureReal_apply (by fun_prop)
-    (measurableSet_singleton _)]
+  rw [renewalMeasure_doubledLaw, map_measureReal_apply (by fun_prop) (measurableSet_singleton _)]
   congr 1
   ext x
   simp
 
 /-- The renewal measure of the doubled law vanishes at the odd integers. -/
-theorem renewalMeasure_doubledLaw_real_odd (hα0 : 0 < α) (hα1 : α ≤ 1) (n : ℕ) :
+theorem renewalMeasure_doubledLaw_real_odd (α : ℝ) (n : ℕ) :
     (doubledLaw α).renewalMeasure.real {((2 * n + 1 : ℕ) : ℝ≥0)} = 0 := by
-  have := isProbabilityMeasure_sibuyaMeasure hα0 hα1
-  have hspan := (isGreatest_setOf_isLatticeSpan_doubledLaw hα0 hα1).1
+  have hspan := isLatticeSpan_map_natCast_mul (sibuyaMeasure α) two_pos
+  rw [← doubledLaw_eq_map] at hspan
   by_contra h
   obtain ⟨m, hm⟩ := hspan.renewalMeasure.exists_nat_mul_eq_of_measure_singleton_ne_zero
     (x := ((2 * n + 1 : ℕ) : ℝ≥0)) fun h0 ↦ h (by rw [measureReal_def, h0, ENNReal.toReal_zero])
@@ -207,11 +193,11 @@ theorem not_exists_tendsto_mul_renewalMeasure_doubledLaw (hα0 : 0 < α) (hα1 :
   rintro ⟨c, hc⟩
   have hodd := hc.comp (tendsto_atTop_mono (fun n : ℕ ↦ (by omega : n ≤ 2 * n + 1)) tendsto_id)
   have hc0 : c = 0 := tendsto_nhds_unique hodd (tendsto_const_nhds.congr fun n ↦ by
-    rw [Function.comp_apply, renewalMeasure_doubledLaw_real_odd hα0 hα1.le, mul_zero, zero_mul])
+    rw [Function.comp_apply, renewalMeasure_doubledLaw_real_odd, mul_zero, zero_mul])
   have heven := hc.comp (tendsto_atTop_mono (fun n : ℕ ↦ (by omega : n ≤ 2 * n)) tendsto_id)
-  have hlim := (tendsto_mul_renewalMeasure_map_cast_sibuyaMeasure_mul_tailFn hα0 hα1).const_mul 2
+  have hlim := (tendsto_mul_renewalMeasure_map_cast_sibuyaMeasure_mul_tailFn hα0 hα1.le).const_mul 2
   have hc2 := tendsto_nhds_unique heven (hlim.congr fun n ↦ by
-    rw [Function.comp_apply, renewalMeasure_doubledLaw_real_even hα0 hα1.le, Nat.cast_mul,
+    rw [Function.comp_apply, renewalMeasure_doubledLaw_real_even, Nat.cast_mul,
       Nat.cast_ofNat, tailFn_doubledLaw]
     ring)
   have hsin : 0 < Real.sin (Real.pi * α) := Real.sin_pos_of_pos_of_lt_pi
@@ -222,10 +208,10 @@ theorem not_exists_tendsto_mul_renewalMeasure_doubledLaw (hα0 : 0 < α) (hα1 :
 /-! ### Windows of fixed length miss a lattice law -/
 
 /-- The renewal measure of the Sibuya law gives no mass to the windows `[n + 1/4, n + 3/4]`. -/
-theorem renewalMeasure_gapLaw_Icc (hα0 : 0 < α) (hα1 : α ≤ 1) (n : ℕ) :
+theorem renewalMeasure_gapLaw_Icc (α : ℝ) (n : ℕ) :
     (gapLaw α).renewalMeasure (Icc (n + 1 / 4) (n + 3 / 4)) = 0 := by
-  have hspan := (isGreatest_setOf_isLatticeSpan_map_cast_sibuyaMeasure hα0 hα1).1
-  have := isProbabilityMeasure_sibuyaMeasure hα0 hα1
+  have hspan := isLatticeSpan_map_natCast_mul (sibuyaMeasure α) one_pos
+  simp only [mul_one] at hspan
   refine measure_mono_null ?_ hspan.renewalMeasure.measure_compl_range
   rintro x ⟨hx1, hx2⟩ ⟨k, rfl⟩
   have h1 : (n : ℝ) + 1 / 4 ≤ k := by simpa using NNReal.coe_le_coe.2 hx1

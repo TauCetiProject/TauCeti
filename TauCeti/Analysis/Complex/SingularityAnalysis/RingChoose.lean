@@ -94,11 +94,11 @@ theorem tendsto_ringChoose_add_sub_one_div_cpow (α : ℂ) :
 theorem tendsto_multichoose_div_rpow (a : ℝ) :
     Tendsto (fun n : ℕ ↦ Ring.multichoose a n / (n : ℝ) ^ (a - 1)) atTop
       (𝓝 (Real.Gamma a)⁻¹) := by
-  have h := (continuous_re.tendsto _).comp (tendsto_ringChoose_add_sub_one_div_cpow a)
-  rw [Gamma_ofReal, ← ofReal_inv, ofReal_re] at h
-  refine h.congr fun n ↦ ?_
-  rw [Function.comp_apply, ← Ring.multichoose_eq, ← ofReal_multichoose, ← ofReal_one, ← ofReal_sub,
-    ← ofReal_natCast, ← ofReal_cpow n.cast_nonneg, ← ofReal_div, ofReal_re]
+  have h := tendsto_ringChoose_add_sub_one_div_cpow a
+  simp only [← Ring.multichoose_eq] at h
+  refine Filter.tendsto_ofReal_iff.mp ?_
+  push_cast [ofReal_cpow (Nat.cast_nonneg _), ← Gamma_ofReal]
+  exact h
 
 /-- **Leading term of the coefficients of `(1 - z) ^ (-α)`**:
 `Ring.choose (α + n - 1) n ∼ n ^ (α - 1) / Γ(α)` for every complex `α`. At

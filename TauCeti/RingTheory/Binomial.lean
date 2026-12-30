@@ -610,8 +610,8 @@ theorem add_one_nsmul_multichoose_add_one {R : Type*} [Semiring R] [BinomialRing
 
 It splits the first factor, rather than the last one, off the ascending Pochhammer evaluation
 `r (r + 1) ⋯ (r + k)`; compare `add_one_nsmul_multichoose_add_one`. -/
-theorem add_one_nsmul_multichoose_add_one_eq_mul {R : Type*} [Semiring R] [BinomialRing R] (r : R)
-    (k : ℕ) :
+theorem add_one_nsmul_multichoose_add_one_eq_mul {R : Type*} [NonAssocSemiring R] [Pow R ℕ]
+    [NatPowAssoc R] [BinomialRing R] (r : R) (k : ℕ) :
     (k + 1) • _root_.Ring.multichoose r (k + 1) = r * _root_.Ring.multichoose (r + 1) k := by
   have := BinomialRing.toHasUniqueDiv (R := R)
   rw [← nsmul_right_inj (Nat.factorial_ne_zero k), smul_smul, ← mul_smul_comm, mul_comm,
@@ -622,7 +622,8 @@ theorem add_one_nsmul_multichoose_add_one_eq_mul {R : Type*} [Semiring R] [Binom
 
 /-- The partial sums of the multiset coefficients of `r` are the multiset coefficients of `r + 1`:
 `∑_{k ≤ n} (r multichoose k) = (r + 1 multichoose n)`. -/
-theorem sum_range_multichoose {R : Type*} [Semiring R] [BinomialRing R] (r : R) (n : ℕ) :
+theorem sum_range_multichoose {R : Type*} [NonAssocSemiring R] [Pow R ℕ] [NatPowAssoc R]
+    [BinomialRing R] (r : R) (n : ℕ) :
     ∑ k ∈ range (n + 1), _root_.Ring.multichoose r k = _root_.Ring.multichoose (r + 1) n := by
   induction n with
   | zero => simp
@@ -637,11 +638,23 @@ theorem multichoose_eq_inv_factorial_mul_eval_ascPochhammer {R : Type*} [Divisio
   rw [nsmul_eq_mul, Polynomial.ascPochhammer_smeval_eq_eval] at h
   rw [← h, inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr n.factorial_ne_zero)]
 
-/-- The multiset coefficients of a positive element of an ordered field are positive. -/
-theorem multichoose_pos {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] {r : R}
-    (hr : 0 < r) (n : ℕ) : 0 < _root_.Ring.multichoose r n := by
-  rw [multichoose_eq_inv_factorial_mul_eval_ascPochhammer]
-  exact mul_pos (by positivity) (ascPochhammer_pos n r hr)
+/-- Over a division semiring of characteristic zero, `Ring.multichoose x 2 = x (x + 1) / 2`. -/
+theorem multichoose_two_right {R : Type*} [DivisionSemiring R] [CharZero R] (x : R) :
+    _root_.Ring.multichoose x 2 = x * (x + 1) / 2 := by
+  have h := add_one_nsmul_multichoose_add_one x 1
+  rw [_root_.Ring.multichoose_one_right, Nat.cast_one, one_add_one_eq_two, nsmul_eq_mul,
+    Nat.cast_ofNat] at h
+  rw [← h, ← Nat.cast_ofNat (R := R), (Nat.cast_commute 2 _).eq,
+    mul_div_cancel_right₀ _ (Nat.cast_ne_zero.2 two_ne_zero)]
+
+/-- The multiset coefficients of a positive element of a linearly ordered binomial semiring are
+positive. -/
+theorem multichoose_pos {R : Type*} [Semiring R] [LinearOrder R] [IsStrictOrderedRing R]
+    [BinomialRing R] {r : R} (hr : 0 < r) (n : ℕ) : 0 < _root_.Ring.multichoose r n := by
+  rw [← nsmul_pos_iff n.factorial_ne_zero,
+    _root_.Ring.factorial_nsmul_multichoose_eq_ascPochhammer,
+    Polynomial.ascPochhammer_smeval_eq_eval]
+  exact ascPochhammer_pos n r hr
 
 /-- Over a field of characteristic zero, `Ring.choose x n` equals
 `(n!)⁻¹ * (descPochhammer R n).eval x`. -/
