@@ -30,11 +30,13 @@ theorem adjoin_div_span_range {ι : Type*} (v : ι → F) :
   let E := adjoin k {z : F | ∃ i j, v j ≠ 0 ∧ z = v i / v j}
   have hdiv {b : F} (h : ∀ i, v i / b ∈ E) {a : F}
       (ha : a ∈ Submodule.span k (Set.range v)) : a / b ∈ E := by
-    induction ha using Submodule.span_induction with
-    | mem _ hx => obtain ⟨i, rfl⟩ := hx; exact h i
-    | zero => rw [zero_div]; exact E.zero_mem
-    | add _ _ _ _ hx hy => rw [add_div]; exact E.add_mem hx hy
-    | smul _ _ _ hx => rw [smul_div_assoc]; exact E.smul_mem hx
+    rw [div_eq_mul_inv]
+    refine (Submodule.image_span_subset (LinearMap.mulRight k b⁻¹) (Set.range v)
+      E.toSubalgebra.toSubmodule).mpr ?_ ⟨a, ha, rfl⟩
+    rintro _ ⟨i, rfl⟩
+    change v i * b⁻¹ ∈ E
+    rw [← div_eq_mul_inv]
+    exact h i
   have hgen (i j) : v i / v j ∈ E := by
     by_cases hj : v j = 0
     · rw [hj, div_zero]

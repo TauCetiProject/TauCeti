@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 
 /-!
 # Elements of the general linear group acting on vectors
@@ -64,17 +66,14 @@ theorem span_range_map_mulVec {K L : Type*} [CommRing K] [CommRing L] [Algebra K
     (g : GL n K) (v : n → L) :
     Submodule.span K (Set.range ((map (algebraMap K L) g).val *ᵥ v)) =
       Submodule.span K (Set.range v) := by
-  have h (a : GL n K) (w : n → L) :
-      Submodule.span K (Set.range ((map (algebraMap K L) a).val *ᵥ w)) ≤
-        Submodule.span K (Set.range w) := by
-    rw [Submodule.span_le, Set.range_subset_iff]
-    intro i
-    rw [mulVec, dotProduct]
-    refine Submodule.sum_mem _ fun j _ => ?_
-    rw [GeneralLinearGroup.map_apply, ← Algebra.smul_def]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self j))
-  refine le_antisymm (h g v) ?_
-  simpa only [mulVec_mulVec, ← Units.val_mul, ← map_mul, inv_mul_cancel, map_one,
-    Units.val_one, one_mulVec] using h g⁻¹ ((map (algebraMap K L) g).val *ᵥ v)
+  have h := congrArg (Submodule.map (Fintype.linearCombination K v)) g.span_range_row_eq_top
+  rw [Submodule.map_span, ← Set.range_comp, Submodule.map_top,
+    Fintype.range_linearCombination] at h
+  have he : Fintype.linearCombination K v ∘ g.val.row =
+      (map (algebraMap K L) g).val *ᵥ v := by
+    funext i
+    simp only [Function.comp_apply, Fintype.linearCombination_apply, Algebra.smul_def,
+      mulVec, dotProduct, GeneralLinearGroup.map_apply, Matrix.row_apply]
+  rwa [he] at h
 
 end Matrix.GeneralLinearGroup

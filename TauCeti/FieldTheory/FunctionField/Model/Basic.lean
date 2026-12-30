@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.Ratio
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # Projective models of function fields
@@ -114,13 +115,11 @@ in the function field. -/
 theorem exists_transcendental_div [Algebra.Transcendental k F] :
     ∃ i j, x.coords j ≠ 0 ∧ Transcendental k (x.coords i / x.coords j) := by
   by_contra! h
-  have hle : (⊤ : IntermediateField k F) ≤ algebraicClosure k F := by
-    rw [← x.generates, adjoin_le_iff]
-    rintro _ ⟨i, j, hj, rfl⟩
-    exact mem_algebraicClosure_iff.mpr (by simpa [Transcendental] using h i j hj)
-  obtain ⟨t, ht⟩ :=
-    Algebra.transcendental_def.mp (inferInstance : Algebra.Transcendental k F)
-  exact ht (mem_algebraicClosure_iff.mp (hle mem_top))
+  apply Algebra.transcendental_iff_not_isAlgebraic.mp (inferInstance : Algebra.Transcendental k F)
+  apply TauCeti.IntermediateField.isAlgebraic_of_adjoin_eq_top x.generates
+  rintro _ ⟨i, j, hj, rfl⟩
+  apply IsAlgebraic.isIntegral
+  simpa [Transcendental] using h i j hj
 
 /-- Every birational model of a function field has positive degree, including degenerate
 models contained in a hyperplane. -/
