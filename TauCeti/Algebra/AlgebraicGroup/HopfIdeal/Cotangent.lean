@@ -38,8 +38,6 @@ Dualizing recovers the injective differential constructed in
 * `TauCeti.HopfIdeal.cotangentLinearEquiv_comp_quotientCotangentMap`: dualizing the cotangent map
   gives the differential of the closed-subgroup inclusion.
 * `TauCeti.HopfIdeal.quotientCotangentMap_surjective`: right exactness of the conormal sequence.
-* `TauCeti.HopfIdeal.instFiniteCotangentSpaceQuotient`: the cotangent space of a closed subgroup is
-  finite if that of the ambient group is.
 * `TauCeti.HopfIdeal.ker_quotientCotangentMap`: its kernel is the conormal subspace.
 * `TauCeti.HopfIdeal.quotientLieHom_surjective_iff_conormalSubspace_eq_bot`: the
   closed-subgroup differential is onto exactly when its conormal space vanishes.
@@ -167,13 +165,6 @@ surjective. -/
 theorem quotientCotangentMap_surjective (I : HopfIdeal k H) :
     Function.Surjective (quotientCotangentMap I) :=
   Bialgebra.cotangentSpaceMap_surjective (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
-
-/-- The cotangent space of a closed subgroup at the identity is a finite module if that of the
-ambient group is. -/
-instance instFiniteCotangentSpaceQuotient (I : HopfIdeal k H)
-    [Module.Finite k (Bialgebra.CotangentSpace k H)] :
-    Module.Finite k (Bialgebra.CotangentSpace k (H ⧸ I.toIdeal)) :=
-  .of_surjective _ (quotientCotangentMap_surjective I)
 
 /-- The kernel of the quotient cotangent map is exactly the conormal subspace, giving the
 exact conormal sequence of a closed affine subgroup at the identity. -/

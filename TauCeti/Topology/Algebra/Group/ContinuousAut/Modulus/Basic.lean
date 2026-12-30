@@ -146,15 +146,15 @@ theorem _root_.ContinuousMulEquiv.modulus_eq_modulus_of_forall_apply_eq {N' : Ty
     modulus N φ = modulus N' ψ := by
   obtain ⟨U⟩ : Nonempty (CompactOpenSubgroup N) := inferInstance
   let f : N →* N' := e.toMulEquiv.toMonoidHom
-  have hU : ((U.toSubgroup.map f : Subgroup N') : Set N') = e.toHomeomorph '' U.toSubgroup := rfl
+  let V := e.compactOpenSubgroupOrderIso U
   have hmap : (U.toSubgroup.map f).map ψ.toMulEquiv.toMonoidHom =
       (U.toSubgroup.map φ.toMulEquiv.toMonoidHom).map f := by
     rw [Subgroup.map_map, Subgroup.map_map]
     exact congrArg (U.toSubgroup.map ·) (MonoidHom.ext fun x ↦ (h x).symm)
   rw [modulus_apply_eq_indexRatio φ U.isOpen U.isCompact,
-    modulus_apply_eq_indexRatio ψ (U := U.toSubgroup.map f)
-      (hU ▸ e.toHomeomorph.isOpenMap _ U.isOpen) (hU ▸ U.isCompact.image e.continuous),
-    hmap, Subgroup.indexRatio_map_map_of_injective e.injective]
+    modulus_apply_eq_indexRatio ψ V.isOpen V.isCompact,
+    e.compactOpenSubgroupOrderIso_apply_toSubgroup, hmap,
+    Subgroup.indexRatio_map_map_of_injective e.injective]
 
 /-- Every automorphism of a compact nonarchimedean group has modulus `1`. -/
 theorem modulus_apply_eq_one_of_compactSpace {C : Type*} [Group C] [TopologicalSpace C]

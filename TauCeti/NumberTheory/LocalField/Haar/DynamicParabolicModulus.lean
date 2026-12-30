@@ -30,9 +30,8 @@ measure on `U(λ)(K)` by
 So for a unit `u` of a monoid `A` there is a character `P(λ)(K) →* Aˣ`, written
 `l.parabolicModulusChar u` here, with value `u ^ (-v(det(Ad(p) | Lie U(λ))))` at `p`. For `u = q` it
 is the modulus character `δ_P` with coefficients in `A`, and for a square root `u` of `q` in `A` it
-is the square root `δ_P^{1/2}`. It is smooth, and trivial on `U(λ)(K)` if the cotangent space of `G`
-at the identity is finite-dimensional. The convention is that `δ_P(p)` is the factor by which
-`x ↦ p x p⁻¹` scales Haar measure on `U(λ)(K)`.
+is the square root `δ_P^{1/2}`. It is smooth and trivial on `U(λ)(K)`. The convention is that
+`δ_P(p)` is the factor by which `x ↦ p x p⁻¹` scales Haar measure on `U(λ)(K)`.
 
 If `G` is reductive, `P(λ)` is a parabolic subgroup with unipotent radical `U(λ)`. No reductivity is
 used here. For the standard parabolic subgroups of `GL_n`, in terms of matrices, see
@@ -46,8 +45,8 @@ used here. For the standard parabolic subgroups of `GL_n`, in terms of matrices,
 
 * `BialgHom.conjModulus_unipotent`: `mod_U(p) = |det(Ad(p) | Lie U(λ))|`.
 * `BialgHom.parabolicModulusChar_apply`: the value `u ^ (-v(det(Ad(p) | Lie U(λ))))`.
-* `BialgHom.parabolicModulusChar_eq_one_of_mem_unipotent`: the character is trivial on `U(λ)(K)`, if
-  the cotangent space of `G` at the identity is finite-dimensional.
+* `BialgHom.parabolicModulusChar_eq_one_of_mem_unipotent`: the character is trivial on
+  `U(λ)(K)`.
 * `BialgHom.isSmoothCharacter_parabolicModulusChar`: the character is smooth.
 * `BialgHom.sq_parabolicModulusChar_of_sq_eq`: the character for a square root of `q` is a
   square root of `δ_P`.
@@ -123,12 +122,11 @@ theorem parabolicModulusChar_apply (u : Aˣ) (p : parabolic K l) :
 theorem parabolicModulusChar_one : l.parabolicModulusChar (1 : Aˣ) = 1 :=
   Subgroup.modulusChar_one _ _ _
 
-/-- The modulus character is trivial on the dynamic unipotent subgroup, if the cotangent space of
-the ambient affine group at the identity is finite-dimensional. -/
-theorem parabolicModulusChar_eq_one_of_mem_unipotent
-    [Module.Finite K (Bialgebra.CotangentSpace K H)] (u : Aˣ) {p : parabolic K l}
+/-- The modulus character is trivial on the dynamic unipotent subgroup. -/
+theorem parabolicModulusChar_eq_one_of_mem_unipotent (u : Aˣ) {p : parabolic K l}
     (hp : (p : WithConv (H →ₐ[K] K)) ∈ unipotent K l) : l.parabolicModulusChar u p = 1 := by
-  simp [parabolicModulusChar_apply, l.unipotentAdjointDet_eq_one_of_mem_unipotent hp]
+  rw [parabolicModulusChar_apply, l.unipotentAdjointDet_eq_one_of_mem_unipotent hp, map_one,
+    toAdd_one, neg_zero, zpow_zero]
 
 /-- The modulus character is trivial if `U(λ)(K)` is. For a reductive group this is the case if
 `P(λ)` is the whole group, by `TauCeti.reductiveCommHopfAlgProperty.unipotent_eq_bot`. -/

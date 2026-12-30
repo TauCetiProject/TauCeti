@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Basic
+import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Naturality
 
 /-!
 # The determinant of the adjoint action of a dynamic parabolic on the Lie algebra of `U(λ)`
@@ -16,10 +17,10 @@ Let `λ` be a cocharacter of an affine group `G` over a commutative ring `R`, wi
 `P(λ)` and dynamic unipotent subgroup `U(λ)`. The rational points of `P(λ)` normalize `U(λ)`, so
 they act on its Lie algebra by the adjoint representation of `G`. If `Lie U(λ)` is a finite
 projective module, the determinant of this action is a character of `P(λ)(R)` with values in `Rˣ`.
-Over a field, if `G` is of finite type, it is trivial on `U(λ)(R)`.
+Over a field, if `U(λ)` is of finite type, it is trivial on `U(λ)(R)`.
 
-Over a nonarchimedean local field, if `U(λ)` is smooth, as it is for smooth `G`, its
-absolute value is the factor by which conjugation scales Haar measure on the points of `U(λ)`; see
+Over a nonarchimedean local field, if `U(λ)` is smooth, as it is for smooth `G`, its absolute
+value is the factor by which conjugation scales Haar measure on the points of `U(λ)`; see
 `BialgHom.conjModulus_unipotent`.
 
 ## Main definitions
@@ -29,7 +30,7 @@ absolute value is the factor by which conjugation scales Haar measure on the poi
 ## Main results
 
 * `BialgHom.unipotentAdjointDet_eq_one_of_mem_unipotent`: over a field, if the cotangent space
-  of `G` at the identity is finite-dimensional, it is trivial on `U(λ)`.
+  of `U(λ)` at the identity is finite-dimensional, it is trivial on `U(λ)`.
 
 ## References
 
@@ -39,6 +40,8 @@ absolute value is the factor by which conjugation scales Haar measure on the poi
 public section
 
 open TauCeti TauCeti.Cocharacter WithConv
+
+universe u
 
 namespace BialgHom
 
@@ -59,6 +62,7 @@ noncomputable def unipotentAdjointDet : parabolic R l →* Rˣ :=
 
 /-- `unipotentAdjointDet` is the character `TauCeti.HopfIdeal.stabilizerAdjointDet` of the closed
 subgroup `U(λ)`, at the rational points of `P(λ)`. -/
+@[simp]
 theorem unipotentAdjointDet_apply (p : parabolic R l) :
     l.unipotentAdjointDet p = l.unipotentDefiningHopfIdeal.stabilizerAdjointDet
       ⟨p, l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal p.property⟩ :=
@@ -68,16 +72,28 @@ end CommRing
 
 section Field
 
-variable {k H : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
-  [Module.Finite k (Bialgebra.CotangentSpace k H)] (l : H →ₐc[k] LaurentPolynomial k)
+-- The shared universe is required by `Cocharacter.isUnipotentPoint_quotient_of_le_unipotent`.
+variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] (l : H →ₐc[k] LaurentPolynomial k)
+  [Module.Finite k (Bialgebra.CotangentSpace k (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal))]
 
 /-- The rational points of `U(λ)` act on the Lie algebra of `U(λ)` with determinant `1`, if the
-cotangent space of the ambient affine group at the identity is finite-dimensional. -/
+cotangent space of `U(λ)` at the identity is finite-dimensional. -/
 theorem unipotentAdjointDet_eq_one_of_mem_unipotent {p : parabolic k l}
     (hp : (p : WithConv (H →ₐ[k] k)) ∈ unipotent k l) : l.unipotentAdjointDet p = 1 := by
+  rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal] at hp
+  obtain ⟨x, hx⟩ := hp
+  have hxp : BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom _) x =
+      (p : WithConv (H →ₐ[k] k)) := by
+    rw [← hx, ← CommHopfAlgCat.hom_mkQuotient (.of k H)]
+    exact (congrFun (CommHopfAlgCat.coe_quotientPointsHom (.of k H) _ (.of k k)) x).symm
+  -- The points of `U(λ)` over an algebraic closure are unipotent, and this descends to `k`.
+  have hxu : HopfAlgebra.IsUnipotentPoint x :=
+    (HopfAlgebra.isUnipotentPoint_mapValue_iff_of_injective x
+      (Algebra.ofId k (AlgebraicClosure k)) (algebraMap k (AlgebraicClosure k)).injective).1 <|
+      isUnipotentPoint_quotient_of_le_unipotent (.of k H) _ l (AlgebraicClosure k)
+        (quotientPointsSubgroup_unipotentDefiningHopfIdeal l).le _
   rw [unipotentAdjointDet_apply]
-  exact HopfIdeal.stabilizerAdjointDet_eq_one_of_isUnipotentPoint _
-    (isUnipotentPoint_of_mem_unipotent l hp)
+  exact HopfIdeal.stabilizerAdjointDet_eq_one_of_isUnipotentPoint _ hxp hxu
 
 end Field
 
