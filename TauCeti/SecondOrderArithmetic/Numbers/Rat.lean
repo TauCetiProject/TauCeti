@@ -41,8 +41,9 @@ coded rationals forms a coded set (`L2.exists_codedSet_isCodedRat`).
   denominator.
 * `TauCeti.SecondOrderArithmetic.L2.IsCodedRat.eq_of_ratEq`: canonical representatives of
   equivalent triples coincide.
-* `TauCeti.SecondOrderArithmetic.L2.isCodedRat_zeroRep` and `L2.isCodedRat_oneRep`: the standard
-  codes of `0` and `1` are canonical.
+* `TauCeti.SecondOrderArithmetic.L2.isCodedRat_natRep` (with specializations
+  `L2.isCodedRat_zeroRep` and `L2.isCodedRat_oneRep`): the standard codes `((n, 0), 1)` of
+  natural numbers (in particular `0` and `1`) are canonical.
 * `TauCeti.SecondOrderArithmetic.L2.existsUnique_isCodedRat_ratEq`: unique canonical coded
   rational for any triple with positive denominator.
 * `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_isCodedRat`: the carrier of canonical coded
@@ -92,7 +93,7 @@ theorem ratEq_def {N : Type w} [L2.Structure N] (a₁ b₁ d₁ a₂ b₂ d₂ :
   simp only [ratEq_def, add_eq, mul_eq]
 
 /-- `L2.RatEq` is reflexive. -/
-theorem ratEq_refl {N : Type w} [L2.Structure N] (a b d : N) : RatEq a b d a b d :=
+@[simp] theorem ratEq_refl {N : Type w} [L2.Structure N] (a b d : N) : RatEq a b d a b d :=
   (ratEq_def _ _ _ _ _ _).mpr rfl
 
 /-- `L2.RatEq` is symmetric. -/
@@ -174,56 +175,60 @@ theorem IsCodedRat.eq_of_ratEq {q₁ q₂ a₁ b₁ d₁ a₂ b₂ d₂ : N}
   · exact heq_q
   · exact absurd hgt (hmin₁ q₂ a₂ b₂ d₂ hr₂ heq)
 
-/-- The standard representative `((0, 0), 1)` of `0` is a canonical coded rational. -/
-theorem isCodedRat_zeroRep : IsCodedRat (pair (pair (zero : N) zero) one) := by
-  have hcode : pair (pair (zero : N) zero) one = one := by
-    simp [pair_def, add_zero hB, zero_add hB hI, mul_zero hB, one_mul hB hI]
-  refine ⟨zero, zero, one, ⟨rfl, zero_lt_one hB hI⟩, fun q' a' b' d' hr' _ hlt => ?_⟩
-  rw [hcode] at hlt
-  have hd_ge : le one d' := (one_le_iff_ne_zero hB hI).mpr (ne_of_lt hB hI hr'.2).symm
-  have hq_ge : le one q' := by
-    rw [hr'.1]
-    exact le_trans hB hI hd_ge (right_le_pair hB hI (pair a' b') d')
-  exact (not_lt hB hI).mpr hq_ge hlt
-
-/-- The standard representative `((1, 0), 1)` of `1` is a canonical coded rational. -/
-theorem isCodedRat_oneRep : IsCodedRat (pair (pair (one : N) zero) one) := by
-  refine ⟨one, zero, one, ⟨rfl, zero_lt_one hB hI⟩, fun q' a' b' d' hr' heq hlt => ?_⟩
-  have ha' : add d' b' = a' := by
-    have h := (ratEq_def _ _ _ _ _ _).mp heq
-    simp only [one_mul hB hI, mul_one hB hI, zero_mul hB hI, add_zero hB] at h
-    exact h
-  have hd_ge : le one d' := (one_le_iff_ne_zero hB hI).mpr (ne_of_lt hB hI hr'.2).symm
+/-- The standard representative `((n, 0), 1)` of any element `n` is a canonical coded
+rational. -/
+theorem isCodedRat_natRep (n : N) : IsCodedRat (pair (pair n zero) one) := by
+  let := commSemiring hB hI
+  let := linearOrder hB hI
+  have := isStrictOrderedRing hB hI
+  have := canonicallyOrderedAdd hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  refine ⟨n, zero, one, ⟨rfl, zero_lt_one hB hI⟩, fun q' a' b' d' hr' heq hlt => ?_⟩
+  simp only [ratEq_iff, zero_eq, one_eq, _root_.mul_one, MulZeroClass.zero_mul,
+    _root_.add_zero] at heq
+  have hd_ge : (1 : N) ≤ d' :=
+    (le_iff 1 d').mp (by
+      rw [← one_eq]; exact (one_le_iff_ne_zero hB hI).mpr (ne_of_lt hB hI hr'.2).symm)
+  have ha_ge : n ≤ a' := by
+    rw [← heq]
+    exact _root_.le_trans
+      (by simpa using mul_le_mul_of_nonneg_left hd_ge _root_.zero_le) le_self_add
   by_cases hbd : b' = zero ∧ d' = one
   · obtain ⟨rfl, rfl⟩ := hbd
-    rw [add_zero hB] at ha'
-    exact lt_irrefl hB hI _ (ha' ▸ hr'.1 ▸ hlt)
-  · have hsum_gt : lt (add one zero) (add a' b') := by
-      rw [add_zero hB]
-      by_cases hb : b' = zero
-      · have hd_ne : d' ≠ one := fun hd => hbd ⟨hb, hd⟩
-        have hd_gt : lt one d' := by
-          rcases (le_def one d').mp hd_ge with h | h
-          · exact h
-          · exact absurd h.symm hd_ne
-        rw [hb, add_zero hB] at ha' ⊢
-        exact ha' ▸ hd_gt
-      · have hlt_d_a : lt d' a' := by
-          rw [← ha']
-          have := add_lt_add_right hB hI (zero_lt_of_ne_zero hB hI hb) d'
-          rwa [add_zero hB] at this
-        exact lt_of_lt_of_le hB hI
-          (lt_of_le_of_lt hB hI hd_ge hlt_d_a) (le_add_right hB hI a' b')
-    have hp1 : lt (pair one zero) (pair a' b') := pair_lt_pair_of_add_lt_add hB hI hsum_gt
-    have hp2 : lt (add (pair one zero) one) (add (pair a' b') d') :=
-      lt_of_lt_of_le hB hI (add_lt_add_left hB hI hp1 one)
-        ((le_iff_exists_add hB hI).mpr (by
-          obtain ⟨k, hk⟩ := (le_iff_exists_add hB hI).mp hd_ge
-          exact ⟨k, by rw [hk, add_assoc hB hI]⟩))
-    have hq_gt : lt (pair (pair one zero) one) q' := by
+    simp only [zero_eq, one_eq, _root_.mul_one, _root_.add_zero] at heq
+    exact lt_irrefl hB hI _ (heq ▸ hr'.1 ▸ hlt)
+  · have hp2 : pair n zero + 1 < pair a' b' + d' := by
+      by_cases hb : b' = 0
+      · have hd_gt : (1 : N) < d' :=
+          _root_.lt_of_le_of_ne hd_ge
+            (Ne.symm fun hd => hbd ⟨hb.trans zero_eq.symm, hd.trans one_eq.symm⟩)
+        have hp1 : pair n zero ≤ pair a' b' := by
+          rcases eq_or_lt_of_le ha_ge with rfl | hna
+          · rw [hb, ← zero_eq]
+          · exact _root_.le_of_lt ((lt_iff _ _).mp (pair_lt_pair_of_add_lt_add hB hI
+              ((lt_iff _ _).mpr (by
+                rw [add_eq, add_eq, zero_eq, hb, _root_.add_zero, _root_.add_zero]; exact hna))))
+        exact add_lt_add_of_le_of_lt hp1 hd_gt
+      · have hb_pos : (0 : N) < b' := _root_.lt_of_le_of_ne _root_.zero_le (Ne.symm hb)
+        have hsum : lt (add n zero) (add a' b') :=
+          (lt_iff _ _).mpr (by
+            rw [add_eq, add_eq, zero_eq]; exact add_lt_add_of_le_of_lt ha_ge hb_pos)
+        have hp1 : pair n zero < pair a' b' :=
+          (lt_iff _ _).mp (pair_lt_pair_of_add_lt_add hB hI hsum)
+        exact add_lt_add_of_lt_of_le hp1 hd_ge
+    have hq_gt : lt (pair (pair n zero) one) q' := by
       rw [hr'.1]
-      exact pair_lt_pair_of_add_lt_add hB hI hp2
+      exact pair_lt_pair_of_add_lt_add hB hI
+        ((lt_iff _ _).mpr (by rw [add_eq, add_eq, one_eq]; exact hp2))
     exact lt_asymm hB hI hlt hq_gt
+
+/-- The standard representative `((0, 0), 1)` of `0` is a canonical coded rational. -/
+theorem isCodedRat_zeroRep : IsCodedRat (pair (pair (zero : N) zero) one) :=
+  isCodedRat_natRep hB hI zero
+
+/-- The standard representative `((1, 0), 1)` of `1` is a canonical coded rational. -/
+theorem isCodedRat_oneRep : IsCodedRat (pair (pair (one : N) zero) one) :=
+  isCodedRat_natRep hB hI one
 
 end Properties
 
@@ -443,6 +448,36 @@ def isCodedRatFormula {α : Type u'} {β : Type v'} {n s : ℕ} (q : L2.Term (α
           (&(Fin.last n).castSucc.castSucc)
           (&(Fin.last (n + 1)).castSucc)
           (&(Fin.last (n + 2))))))
+
+theorem isCodedRatFormula_def {α : Type u'} {β : Type v'} {n s : ℕ}
+    (q : L2.Term (α ⊕ Fin n)) :
+    (isCodedRatFormula (β := β) (s := s) q) =
+      exLtN (q + 1)
+        (exLtN (q.liftAt 1 n + 1)
+          (exLtN (q.liftAt 2 n + 1)
+            (ratRepFormula (q.liftAt 3 n)
+                (&(Fin.last n).castSucc.castSucc)
+                (&(Fin.last (n + 1)).castSucc)
+                (&(Fin.last (n + 2))) ⊓
+              allLtN (q.liftAt 3 n)
+                (allLtN (&(Fin.last (n + 3)) + 1)
+                  (allLtN (&(Fin.last (n + 3)).castSucc + 1)
+                    (allLtN (&(Fin.last (n + 3)).castSucc.castSucc + 1)
+                      (ratRepFormula (&(Fin.last (n + 3)).castSucc.castSucc.castSucc)
+                          (&(Fin.last (n + 3 + 1)).castSucc.castSucc)
+                          (&(Fin.last (n + 3 + 2)).castSucc)
+                          (&(Fin.last (n + 3 + 3))) ⟹
+                        ∼(ratEqFormula
+                            ((&(Fin.last n).castSucc.castSucc :
+                              L2.Term (α ⊕ Fin (n + 3))).liftAt 4 (n + 3))
+                            ((&(Fin.last (n + 1)).castSucc :
+                              L2.Term (α ⊕ Fin (n + 3))).liftAt 4 (n + 3))
+                            ((&(Fin.last (n + 2)) :
+                              L2.Term (α ⊕ Fin (n + 3))).liftAt 4 (n + 3))
+                            (&(Fin.last (n + 3 + 1)).castSucc.castSucc)
+                            (&(Fin.last (n + 3 + 2)).castSucc)
+                            (&(Fin.last (n + 3 + 3))))))))))) :=
+  (rfl)
 
 @[simp] theorem subst_isCodedRatFormula {α : Type u'} {α' : Type u''} {β : Type v'} {n s : ℕ}
     (σ : α → L2.Term α') (q : L2.Term (α ⊕ Fin n)) :
