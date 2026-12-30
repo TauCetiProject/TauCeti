@@ -130,6 +130,13 @@ theorem weylSLRepOfShape_apply (μ : YoungDiagram) (g : Matrix.SpecialLinearGrou
     weylSLRepOfShape k n μ g = weylRepOfShape k n μ (Matrix.SpecialLinearGroup.toGL g) :=
   (rfl)
 
+/-- The restriction of the Weyl module of a shape to `SL n k`, written out as a composition, is
+`TauCeti.weylSLRepOfShape`, which is the `simp` normal form. -/
+@[simp]
+theorem weylRepOfShape_comp_toGL (μ : YoungDiagram) :
+    (weylRepOfShape k n μ).comp Matrix.SpecialLinearGroup.toGL = weylSLRepOfShape k n μ :=
+  (rfl)
+
 /-! ## The rational Weyl module of a dominant weight -/
 
 /-- **The rational Weyl module of a dominant weight as a representation of `SL n k`**, restricting

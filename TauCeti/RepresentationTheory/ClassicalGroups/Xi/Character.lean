@@ -40,8 +40,7 @@ For the Schur functor of shape `μ`, `f` is the Schur polynomial `s_μ`.
   equality of the characters on the diagonal matrices of determinant one.
 * `TauCeti.IsRationalSLRep.characterClass_eq_mk_of_equiv_comp_toGL`: the character class of a
   restriction from `GL n ℂ`.
-* `TauCeti.IsRationalSLRep.characterClass_schurFunctor` and
-  `TauCeti.IsRationalSLRep.characterClass_weylSLRepOfShape`: the character class of the restriction
+* `TauCeti.IsRationalSLRep.characterClass_weylSLRepOfShape`: the character class of the restriction
   of a Schur functor is the class of its Schur polynomial.
 
 ## References
@@ -126,11 +125,12 @@ theorem characterClass_eq_characterClass_iff
       ρ.character (diagSL t ht) = ρ'.character (diagSL t ht) := by
   simp only [characterClass_eq_iff, eval_characterClass]
 
-/-- Equivalent rational representations of `SL n ℂ` have the same character class. -/
+/-- Equivalent representations of `SL n ℂ`, one of which is rational, have the same character class.
+The other is then rational by `Representation.Equiv.isRationalSLRep_iff`. -/
 theorem _root_.Representation.Equiv.characterClass_eq
     {ρ' : Representation ℂ (SpecialLinearGroup (Fin n) ℂ) V} (e : ρ.Equiv ρ')
-    (h : IsRationalSLRep ρ) (h' : IsRationalSLRep ρ') : h.characterClass = h'.characterClass :=
-  (characterClass_eq_characterClass_iff h h').mpr fun _ _ => congrFun (Representation.char_iso e) _
+    (h : IsRationalSLRep ρ) : h.characterClass = (e.isRationalSLRep_iff.mp h).characterClass :=
+  (characterClass_eq_characterClass_iff h _).mpr fun _ _ => congrFun (Representation.char_iso e) _
 
 /-- **The character class of a restriction from `GL n ℂ`.** If `ρ` is equivalent to the restriction
 of a representation `σ` of `GL n ℂ` whose character at the diagonal matrices of determinant one is
@@ -145,17 +145,10 @@ theorem characterClass_eq_mk_of_equiv_comp_toGL (h : IsRationalSLRep ρ)
   rw [Xi.eval_mk, ← hf t ht, ← toGL_diagSL t ht, Representation.char_iso e,
     Representation.character_comp, Function.comp_apply]
 
-/-- **The character class of a Schur functor** `𝕊^μ(ℂⁿ)`, restricted to `SL n ℂ`, is the class of
-the Schur polynomial `s_μ`. When `μ` has more than `n` rows, both vanish. -/
-theorem characterClass_schurFunctor (n : ℕ) (μ : YoungDiagram) :
-    characterClass (ρ := (schurFunctor n μ).ρ.comp SpecialLinearGroup.toGL)
-        (isPolynomialRep_weylRepOfShape n μ).isRationalRep.comp_toGL =
-      Ideal.Quotient.mk _ (symmetricDiagramSchurPoly n ℂ μ) :=
-  characterClass_eq_mk_of_equiv_comp_toGL _ (.refl _) fun t _ => by
-    rw [coe_symmetricDiagramSchurPoly, char_weylRepOfShape_diagonal_eq_eval_diagramSchurPoly]
-
-/-- The character class of the Weyl module of shape `μ`, as a representation of `SL n ℂ`, is the
-class of the Schur polynomial `s_μ`. -/
+/-- **The character class of a Schur functor** `𝕊^μ(ℂⁿ)`, as a representation of `SL n ℂ`, is the
+class of the Schur polynomial `s_μ`. When `μ` has more than `n` rows, both vanish. A restriction
+written as `(schurFunctor n μ).ρ.comp SpecialLinearGroup.toGL` is brought to this form by `simp`,
+through `TauCeti.weylRepOfShape_comp_toGL`. -/
 @[simp]
 theorem characterClass_weylSLRepOfShape (n : ℕ) (μ : YoungDiagram) :
     characterClass (W := ↥(weylModuleOfShape ℂ n μ).toSubmodule)

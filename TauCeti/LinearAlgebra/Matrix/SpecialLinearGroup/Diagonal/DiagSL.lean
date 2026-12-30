@@ -11,14 +11,14 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 # Diagonal matrices of determinant one with prescribed entries
 
 A family of units `t` with `∏ᵢ tᵢ = 1` is the diagonal of an element `TauCeti.diagSL t` of the
-special linear group. It is multiplicative in `t`, and these elements are exactly those of the
-diagonal torus, over every commutative ring. Permuting the entries gives a conjugate element: see
-`TauCeti.isConj_diagSL_comp_perm` in
+special linear group, for every finite index type `ι`. It is multiplicative in `t`, and for
+`ι = Fin n` these elements are exactly those of the diagonal torus, over every commutative ring.
+Permuting the entries gives a conjugate element: see `TauCeti.isConj_diagSL_comp_perm` in
 `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Diagonal/Normalizer.lean`.
 
 ## Main declarations
 
-* `TauCeti.diagSL`: the diagonal element of `SL_n` with prescribed entries.
+* `TauCeti.diagSL`: the diagonal element of `SL_ι(R)` with prescribed entries.
 * `TauCeti.diagSL_one`, `TauCeti.diagSL_mul_diagSL` and `TauCeti.inv_diagSL`: products and inverses
   are computed entrywise.
 * `TauCeti.mem_diagonalTorus_iff_exists_diagSL`: these are the elements of the diagonal torus.
@@ -38,45 +38,45 @@ open Matrix
 
 namespace TauCeti
 
-variable {n : ℕ} {R : Type*} [CommRing R]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R]
 
-/-- The diagonal element of `SL_n(R)` with entries `t`, for a family of units `t` whose product is
+/-- The diagonal element of `SL_ι(R)` with entries `t`, for a family of units `t` whose product is
 `1`. -/
-def diagSL (t : Fin n → Rˣ) (ht : ∏ i, t i = 1) : SpecialLinearGroup (Fin n) R :=
+def diagSL (t : ι → Rˣ) (ht : ∏ i, t i = 1) : SpecialLinearGroup ι R :=
   ⟨diagonal fun i => (t i : R), by rw [det_diagonal, ← Units.coe_prod, ht, Units.val_one]⟩
 
 /-- The matrix of `diagSL t` is the diagonal matrix with entries `t`. -/
 @[simp]
-theorem coe_diagSL (t : Fin n → Rˣ) (ht : ∏ i, t i = 1) :
-    (diagSL t ht : Matrix (Fin n) (Fin n) R) = diagonal fun i => (t i : R) :=
+theorem coe_diagSL (t : ι → Rˣ) (ht : ∏ i, t i = 1) :
+    (diagSL t ht : Matrix ι ι R) = diagonal fun i => (t i : R) :=
   (rfl)
 
 /-- In the general linear group, `diagSL t` is the diagonal element with entries `t`. -/
 @[simp]
-theorem toGL_diagSL (t : Fin n → Rˣ) (ht : ∏ i, t i = 1) :
+theorem toGL_diagSL (t : ι → Rˣ) (ht : ∏ i, t i = 1) :
     SpecialLinearGroup.toGL (diagSL t ht) = GeneralLinearGroup.diagonal t :=
   Units.ext (by simp)
 
 /-- The diagonal element with all entries `1` is the identity. -/
 @[simp]
-theorem diagSL_one : diagSL (1 : Fin n → Rˣ) Finset.prod_const_one = 1 :=
+theorem diagSL_one : diagSL (1 : ι → Rˣ) Finset.prod_const_one = 1 :=
   SpecialLinearGroup.toGL_injective (by simp)
 
-/-- Diagonal elements of `SL_n(R)` are multiplied entrywise. -/
+/-- Diagonal elements of `SL_ι(R)` are multiplied entrywise. -/
 @[simp]
-theorem diagSL_mul_diagSL (s t : Fin n → Rˣ) (hs : ∏ i, s i = 1) (ht : ∏ i, t i = 1) :
+theorem diagSL_mul_diagSL (s t : ι → Rˣ) (hs : ∏ i, s i = 1) (ht : ∏ i, t i = 1) :
     diagSL s hs * diagSL t ht =
       diagSL (s * t) (by simp [Finset.prod_mul_distrib, hs, ht]) :=
   SpecialLinearGroup.toGL_injective (by simp)
 
-/-- Diagonal elements of `SL_n(R)` are inverted entrywise. -/
+/-- Diagonal elements of `SL_ι(R)` are inverted entrywise. -/
 @[simp]
-theorem inv_diagSL (t : Fin n → Rˣ) (ht : ∏ i, t i = 1) :
+theorem inv_diagSL (t : ι → Rˣ) (ht : ∏ i, t i = 1) :
     (diagSL t ht)⁻¹ = diagSL t⁻¹ (by simp [ht]) :=
   SpecialLinearGroup.toGL_injective (by simp)
 
 /-- The diagonal torus of `SL_n(R)` consists of the elements `diagSL t`. -/
-theorem mem_diagonalTorus_iff_exists_diagSL {g : SpecialLinearGroup (Fin n) R} :
+theorem mem_diagonalTorus_iff_exists_diagSL {n : ℕ} {g : SpecialLinearGroup (Fin n) R} :
     g ∈ SpecialLinearGroup.diagonalTorus R n ↔
       ∃ (t : Fin n → Rˣ) (ht : ∏ i, t i = 1), diagSL t ht = g := by
   rw [SpecialLinearGroup.mem_diagonalTorus_iff_toGL_mem, mem_diagonalTorus_iff_exists_diagGL]
