@@ -36,7 +36,9 @@ under the operations their axioms use:
   basepoint, the subcomplex `A` and the quotient `X/A`, with the maps `A → X → X/A` of the
   cofiber sequence of the pair (`TauCeti.PointedCWHomotopyCat.ofSubcomplexι`,
   `TauCeti.PointedCWHomotopyCat.pairQuotientπ`), whose composite is the class of the
-  basepoint-constant map (`TauCeti.PointedCWHomotopyCat.ofSubcomplexι_comp_pairQuotientπ`).
+  basepoint-constant map (`TauCeti.PointedCWHomotopyCat.ofSubcomplexι_comp_pairQuotientπ`), and
+  the inclusions `A → B` of subcomplexes `A ≤ B`, which contain the basepoint
+  (`TauCeti.PointedCWHomotopyCat.ofSubcomplexHomOfLE`).
 
 ## References
 
@@ -330,6 +332,39 @@ lemma ofSubcomplexι_comp_pairQuotientπ :
     ofSubcomplexι X A hA ≫ pairQuotientπ X A hA =
       homMk ⟨ContinuousMap.const _ (BasedTopologicalSpace.pairQuotient X A).basepoint, rfl⟩ := by
   rw [← homMk_comp, ← comp_eq_hom_comp, ofSubsetι_comp_pairQuotientπ]
+
+variable {A} in
+/-- The inclusion of a subcomplex containing the basepoint into a larger one. -/
+abbrev ofSubcomplexHomOfLE {B : CWComplex.Subcomplex (univ : Set X.carrier)} (h : A ≤ B) :
+    ofSubcomplex X A hA ⟶ ofSubcomplex X B (h hA) :=
+  homMk ⟨ContinuousMap.inclusion h, rfl⟩
+
+/-- The inclusion of a subcomplex into itself is the identity. -/
+@[simp]
+lemma ofSubcomplexHomOfLE_refl : ofSubcomplexHomOfLE X hA le_rfl = 𝟙 (ofSubcomplex X A hA) := by
+  rw [← homMk_id]
+  exact congrArg homMk (BasedTopologicalSpace.Hom.ext (ContinuousMap.ext fun a ↦
+    (Hom.id_apply a).symm))
+
+variable {A} in
+/-- Inclusions of subcomplexes compose. -/
+@[reassoc (attr := simp)]
+lemma ofSubcomplexHomOfLE_comp {B C : CWComplex.Subcomplex (univ : Set X.carrier)} (h : A ≤ B)
+    (h' : B ≤ C) : ofSubcomplexHomOfLE X hA h ≫ ofSubcomplexHomOfLE X (h hA) h' =
+      ofSubcomplexHomOfLE X hA (h.trans h') :=
+  (homMk_comp _ _).symm.trans <| congrArg homMk <| BasedTopologicalSpace.Hom.ext <|
+    ContinuousMap.ext fun a ↦ Hom.comp_apply _ _ a
+
+variable {A} in
+/-- The inclusion of a subcomplex into a larger one, followed by the inclusion of the larger one
+into the complex, is the inclusion of the smaller one. -/
+@[reassoc (attr := simp)]
+lemma ofSubcomplexHomOfLE_comp_ofSubcomplexι {B : CWComplex.Subcomplex (univ : Set X.carrier)}
+    (h : A ≤ B) : ofSubcomplexHomOfLE X hA h ≫ ofSubcomplexι X B (h hA) = ofSubcomplexι X A hA := by
+  rw [← homMk_comp]
+  exact congrArg homMk (BasedTopologicalSpace.Hom.ext (ContinuousMap.ext fun a ↦
+    (Hom.comp_apply _ _ a).trans <|
+      (ofSubsetι_apply X (h hA) _).trans (ofSubsetι_apply X hA a).symm))
 
 end Pair
 
