@@ -217,10 +217,8 @@ theorem dimension_wittIwahoriLocus_eq_bot_iff_of_isStraight (K : Type w) [Field 
     dimension (wittIwahoriLocus.{w} r b w).toFunctor = ⊥ ↔
       TwistedConjClasses.mk (wittFrobeniusGL p _ r K) (wittMapGL K b) ≠
         .mk _ (iwahoriWeylLift (ϖ K).unit w) := by
-  rw [ne_eq, ← dimension_wittIwahoriLocus_nonneg_iff_of_isStraight hr hw K]
-  cases dimension (wittIwahoriLocus.{w} r b w).toFunctor with
-  | bot => simp
-  | coe d => exact iff_of_false (WithBot.coe_ne_bot) (not_not.2 (WithBot.coe_nonneg.2 zero_le))
+  rw [ne_eq, ← dimension_wittIwahoriLocus_nonneg_iff_of_isStraight hr hw K, not_le,
+    WithBot.lt_zero_iff_eq_bot]
 
 /-- Let `k` be a field of characteristic `p`, let `σ` be the `r`-th power of the Frobenius, `r ≠ 0`,
 and let `w` be straight with monomial lift `m_w`. Then `dim X_w(m_w) = 0`. -/
