@@ -155,7 +155,7 @@ private theorem IsHomogeneous.anisotropic_map_algebraMap_of_charP_two {L : Type 
       obtain ⟨N, -, hN⟩ :=
         TauCeti.IsPurelyInseparable.exists_prime_finrank_eq_expChar M L 2 h1
       have : Algebra.IsQuadraticExtension M N := ⟨hN⟩
-      have : CharP N 2 := charP_of_injective_algebraMap (algebraMap M N).injective 2
+      have : CharP N 2 := IntermediateField.charP N 2
       have hlt : Module.finrank N L < n := by
         have hmul := Algebra.IsQuadraticExtension.finrank_eq_two_mul_finrank M N L
         have := Module.finrank_pos (R := N) (M := L)
@@ -176,7 +176,7 @@ theorem IsHomogeneous.anisotropic_map_algebraMap_iff_of_isPurelyInseparable_of_c
   refine anisotropic_map_algebraMap_iff_forall_finiteDimensional.mpr fun M _ ↦ ?_
   -- replace `K` by its copy in the universe of `M`
   let B : IntermediateField K M := ⊥
-  have : CharP B 2 := charP_of_injective_algebraMap (algebraMap K B).injective 2
+  have : CharP B 2 := IntermediateField.charP B 2
   have hB : (map (algebraMap K B) f).Anisotropic :=
     (IntermediateField.botEquiv K M).symm.anisotropic_map_algebraMap_iff.mpr
       (by rwa [Algebra.algebraMap_self, map_id])
