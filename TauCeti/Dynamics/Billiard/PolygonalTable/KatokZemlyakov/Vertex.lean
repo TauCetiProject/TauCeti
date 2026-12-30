@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.Billiard.PolygonalTable.InteriorAngle
 public import TauCeti.Dynamics.Billiard.PolygonalTable.KatokZemlyakov
 public import TauCeti.Dynamics.Billiard.Wedge
 import Mathlib.Topology.Perfect
-import TauCeti.Algebra.Order.Ring.Abs.Sign
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Algebra.Ring.Int.Parity
 import TauCeti.Analysis.Complex.Angle
 import TauCeti.Dynamics.Billiard.PolygonalTable.HalfDisc
@@ -43,8 +43,8 @@ with total angle `2n · α = 2π m`.
 * `TauCeti.PolygonalTable.IsVertexRadius.isotropy_eq_bot_of_abs_lt`,
   `TauCeti.PolygonalTable.IsVertexRadius.mem_isotropy_iff_eq_one_or_eq_conjReflection`:
   the isotropy groups of the other points of such a disc.
-* `TauCeti.PolygonalTable.ncard_setOf_proj_eq_mul`: the number of points of the surface over a
-  vertex with angle `π m / n`, times `2n`, is the order of the reflection group.
+* `TauCeti.PolygonalTable.ncard_setOf_proj_mul_eq_natCard`: the number of points of the surface over
+  a vertex with angle `π m / n`, times `2n`, is the order of the reflection group.
 
 ## References
 
@@ -162,11 +162,13 @@ theorem apply_sub_eq_of_mem_isotropy (h : T.IsVertexRadius v u α ρ) {x : T.car
     (k : ℂ ≃ₗᵢ[ℝ] ℂ) (x - v) = x - v := by
   let H : Subgroup T.reflectionGroup :=
     { carrier := {k | (k : ℂ ≃ₗᵢ[ℝ] ℂ) (x - v) = x - v}
-      one_mem' := rfl
-      mul_mem' := fun {a b} (ha : _ = _) (hb : _ = _) =>
-        (congrArg (a : ℂ ≃ₗᵢ[ℝ] ℂ) hb).trans ha
-      inv_mem' := fun {a} (ha : _ = _) =>
-        (a : ℂ ≃ₗᵢ[ℝ] ℂ).symm_apply_eq.2 ha.symm }
+      one_mem' := by rw [mem_ofPred_eq, Subgroup.coe_one, LinearIsometryEquiv.coe_one, id]
+      mul_mem' := fun {a b} ha hb => by
+        rw [mem_ofPred_eq] at ha hb ⊢
+        rw [Subgroup.coe_mul, LinearIsometryEquiv.coe_mul, Function.comp_apply, hb, ha]
+      inv_mem' := fun {a} ha => by
+        rw [mem_ofPred_eq] at ha ⊢
+        rw [Subgroup.coe_inv, LinearIsometryEquiv.coe_inv, LinearIsometryEquiv.symm_apply_eq, ha] }
   have hle : T.mirrorStructure.isotropy x ≤ H :=
     T.mirrorStructure.isotropy_le_iff.2 fun t ht =>
       have ht := mem_mirror_mirrorStructure.1 ht
@@ -196,8 +198,8 @@ theorem add_mul_exp_mem_frontier (h : T.IsVertexRadius v u α ρ) {r β : ℝ} (
     Complex.arg_add_mul_exp_sub_div v u hr.1 (h.mem_Ioc_of_abs_le hβ.le), hβ]
   exact lt_irrefl _
 
-/-- At the points of the disc on the side of the sector at angle `ε α / 2`, `ε = ±1`, the isotropy
-group consists of the identity and the reflection in this side. -/
+/-- At the points of the disc on the side of the sector at angle `ε α / 2`, `ε = ±1`, other than its
+vertex, the isotropy group consists of the identity and the reflection in this side. -/
 theorem mem_isotropy_iff_eq_one_or_eq_conjReflection (h : T.IsVertexRadius v u α ρ)
     {x : T.carrier} {r : ℝ} {ε : ℤ} (hε : ε = 1 ∨ ε = -1) (hr : r ∈ Ioo 0 ρ)
     (hx : (x : ℂ) = v + r * (u * Circle.exp (ε * (α / 2)) : Circle)) {k : T.reflectionGroup} :
@@ -348,8 +350,8 @@ end IsVertexRadius
 /-- **The number of points of the surface over a vertex.** Over a vertex, or another point of the
 frontier, with interior angle `π m / n` in lowest terms, there are `|G| / (2n)` points of the
 surface. -/
-theorem ncard_setOf_proj_eq_mul {x : T.carrier} (hx : (x : ℂ) ∈ frontier T.carrier) {m n : ℕ}
-    (hmn : m.Coprime n) (hα : T.interiorAngle x = π * m / n) :
+theorem ncard_setOf_proj_mul_eq_natCard {x : T.carrier} (hx : (x : ℂ) ∈ frontier T.carrier)
+    {m n : ℕ} (hmn : m.Coprime n) (hα : T.interiorAngle x = π * m / n) :
     {p : T.KatokZemlyakovSurface | T.mirrorStructure.proj p = x}.ncard * (2 * n) =
       Nat.card T.reflectionGroup := by
   obtain ⟨u, ρ, h⟩ := exists_isVertexRadius hx

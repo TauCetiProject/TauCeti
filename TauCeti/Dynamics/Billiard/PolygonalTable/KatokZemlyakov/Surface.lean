@@ -20,7 +20,7 @@ is compact, connected and Hausdorff. This file makes it a translation surface
 `x ↦ g x` up to a constant, and the cone points are the points over the vertices of `P`. If the
 interior angle at a vertex is `π m / n` in lowest terms, the cone points over this vertex have
 multiplicity `m` (`TauCeti.PolygonalTable.vertexMultiplicity`), that is, cone angle `2π m`, and
-there are `|G| / (2n)` of them (`TauCeti.PolygonalTable.ncard_setOf_proj_eq_mul`).
+there are `|G| / (2n)` of them (`TauCeti.PolygonalTable.ncard_setOf_proj_mul_eq_natCard`).
 
 A vertex with angle `π / n` gives regular points of the flat structure. They have multiplicity `1`
 and belong to the cone points as marked points.
