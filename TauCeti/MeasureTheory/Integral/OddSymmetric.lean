@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Group.Integral
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
+import TauCeti.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
@@ -61,6 +61,7 @@ functional has null kernel, yielding the half-space formula
   and a measure `μ` invariant under negation.
 * `MeasureTheory.setIntegral_eq_zero_of_odd` — `∫ x in s, g x ∂μ = 0` for almost-everywhere odd
   `g`, a set `s` with `-s = s`, and a measure `μ` invariant under negation.
+* `Function.Even.integral_eq_two_smul` — `∫ x, g x = 2 • ∫ x in Ioi 0, g x` for even `g`.
 * `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg` — `∫ x, g x = ∫ x in Ioi 0, (g x +
   g (-x))` for integrable `g : ℝ → E`.
 * `MeasureTheory.integral_mul_eq_setIntegral_Ioi_of_odd` — `∫ x, f x * k x = ∫ x in Ioi 0,
@@ -158,6 +159,16 @@ theorem integral_eq_setIntegral_Ioi_add_comp_neg {E : Type*} [NormedAddCommGroup
     integral_add hg.integrableOn hg.comp_neg.integrableOn, add_comm]
   congr 1
   simpa only [neg_neg, neg_zero] using integral_comp_neg_Iic 0 fun x ↦ g (-x)
+
+/-- The integral of an even function over `ℝ` is twice its integral over the positive half-line. -/
+theorem _root_.Function.Even.integral_eq_two_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} (hf : Function.Even f) :
+    ∫ x, f x = (2 : ℝ) • ∫ x in Set.Ioi (0 : ℝ), f x := by
+  calc
+    ∫ x, f x = ∫ x, f |x| := by
+      refine integral_congr_ae (.of_forall fun x ↦ ?_)
+      rcases abs_choice x with hx | hx <;> simp only [hx, hf x]
+    _ = _ := TauCeti.integral_comp_abs_eq_two_smul
 
 /-- Integrating `f` against an almost-everywhere odd kernel `k` over the real line only sees the
 odd part of `f`: `∫ x, f x * k x = ∫ x in Ioi 0, (f x - f (-x)) * k x`. This folds the integral

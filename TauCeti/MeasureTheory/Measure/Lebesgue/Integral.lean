@@ -31,12 +31,3 @@ theorem integral_comp_abs_eq_two_smul {E : Type*} [NormedAddCommGroup E] [Normed
     integral_fun_norm_addHaar (volume : Measure ℝ) f
 
 end TauCeti
-
-/-- The integral of an even function over `ℝ` is twice its integral over the positive half-line. -/
-theorem Function.Even.integral_eq_two_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : ℝ → E} (hf : Function.Even f) : ∫ x, f x = (2 : ℝ) • ∫ x in Ioi (0 : ℝ), f x := by
-  calc
-    ∫ x, f x = ∫ x, f |x| := by
-      refine integral_congr_ae (.of_forall fun x ↦ ?_)
-      rcases abs_choice x with hx | hx <;> simp only [hx, hf x]
-    _ = _ := TauCeti.integral_comp_abs_eq_two_smul

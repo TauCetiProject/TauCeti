@@ -12,6 +12,7 @@ import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
 import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.Lebesgue.Integral
 
 /-!
@@ -55,7 +56,7 @@ theorem memLp_fourierSin_two (hf : IntegrableOn f (Ioi 0))
 
 /-- **Parseval's identity for the Fourier cosine transform** on `L¹ ∩ L²` of the positive
 half-line. -/
-theorem integral_fourierCos_mul_conj (hf : IntegrableOn f (Ioi 0))
+theorem integral_Ioi_fourierCos_mul_conj (hf : IntegrableOn f (Ioi 0))
     (hf₂ : MemLp f 2 (volume.restrict (Ioi 0))) (hg : IntegrableOn g (Ioi 0))
     (hg₂ : MemLp g 2 (volume.restrict (Ioi 0))) :
     ∫ ξ in Ioi (0 : ℝ), fourierCos f ξ * conj (fourierCos g ξ) =
@@ -72,7 +73,7 @@ theorem integral_fourierCos_mul_conj (hf : IntegrableOn f (Ioi 0))
 
 /-- **Parseval's identity for the Fourier sine transform** on `L¹ ∩ L²` of the positive
 half-line. -/
-theorem integral_fourierSin_mul_conj (hf : IntegrableOn f (Ioi 0))
+theorem integral_Ioi_fourierSin_mul_conj (hf : IntegrableOn f (Ioi 0))
     (hf₂ : MemLp f 2 (volume.restrict (Ioi 0))) (hg : IntegrableOn g (Ioi 0))
     (hg₂ : MemLp g 2 (volume.restrict (Ioi 0))) :
     ∫ ξ in Ioi (0 : ℝ), fourierSin f ξ * conj (fourierSin g ξ) =
