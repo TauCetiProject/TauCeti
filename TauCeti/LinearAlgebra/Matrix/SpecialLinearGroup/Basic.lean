@@ -61,6 +61,10 @@ proof is independent of the source's.
 
 ## Main results
 
+* `Matrix.SpecialLinearGroup.mulVec_dotProduct_adjugate_transpose_mulVec`: the standard and dual
+  actions preserve the dot product.
+* `Matrix.SpecialLinearGroup.adjugate_transpose_adjugate_transpose`: the inverse transpose
+  is involutive.
 * `Matrix.SpecialLinearGroup.map_intCast_zmod_surjective`: surjective reduction in every finite
   size.
   `Matrix.SpecialLinearGroup.map_intCast_zmod_prod_surjective` is the two-modulus form for `SL₂`:
@@ -201,6 +205,23 @@ open scoped MatrixGroups
 variable {d : ℕ}
 
 namespace Matrix.SpecialLinearGroup
+
+section Adjugate
+
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+
+/-- The standard and dual actions of a special linear matrix preserve the dot product. -/
+theorem mulVec_dotProduct_adjugate_transpose_mulVec (A : SpecialLinearGroup ι R)
+    (u w : ι → R) : A.val *ᵥ u ⬝ᵥ A.val.adjugateᵀ *ᵥ w = u ⬝ᵥ w := by
+  rw [dotProduct_mulVec, vecMul_transpose, mulVec_mulVec, adjugate_mul, A.det_coe, one_smul,
+    one_mulVec]
+
+/-- Taking the transpose of the adjugate twice fixes a special linear matrix. -/
+theorem adjugate_transpose_adjugate_transpose (A : SpecialLinearGroup ι R) :
+    A.val.adjugateᵀ.adjugateᵀ = A.val := by
+  rw [adjugate_transpose, transpose_transpose, ← A.coe_inv, ← coe_inv, inv_inv]
+
+end Adjugate
 
 /-- Extending scalars from ℤ commutes with the action on column vectors. -/
 theorem cast_mulVec {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]

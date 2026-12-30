@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Intertwining.Transport
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.CrossProduct
 import TauCeti.LinearAlgebra.Matrix.CrossProduct
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Automorphisms of the split octonions
@@ -296,28 +297,19 @@ private def specialLinearEquiv (A : SpecialLinearGroup (Fin 3) R) :
     refine Octonion.ext ?_ ?_ ?_ ?_ <;>
       simp [mulVec_mulVec, ← transpose_mul, mul_adjugate]
 
-private theorem dot_mulVec_adjugate_transpose (A : SpecialLinearGroup (Fin 3) R)
-    (u w : Fin 3 → R) : A.val *ᵥ u ⬝ᵥ A.val.adjugateᵀ *ᵥ w = u ⬝ᵥ w := by
-  rw [dotProduct_mulVec, vecMul_transpose, mulVec_mulVec, adjugate_mul, A.det_coe, one_smul,
-    one_mulVec]
-
-private theorem adjugate_transpose_twice (A : SpecialLinearGroup (Fin 3) R) :
-    A.val.adjugateᵀ.adjugateᵀ = A.val := by
-  rw [adjugate_transpose, transpose_transpose, adjugate_adjugate _ (by simp), A.det_coe,
-    one_pow, one_smul]
-
 private theorem specialLinearEquiv_mem_automorphismGroup (A : SpecialLinearGroup (Fin 3) R) :
     specialLinearEquiv A ∈ automorphismGroup R (Octonion R) := by
   set M : Matrix (Fin 3) (Fin 3) R := (A : Matrix (Fin 3) (Fin 3) R)
   -- The Cauchy--Binet identity on the lower entries, using `adj (adj M) = det M • M = M`.
   have hcross (u w : Fin 3 → R) :
       (M.adjugateᵀ *ᵥ u) ⨯₃ (M.adjugateᵀ *ᵥ w) = M *ᵥ (u ⨯₃ w) := by
-    rw [mulVec_cross_mulVec, adjugate_transpose_twice A]
+    rw [mulVec_cross_mulVec, A.adjugate_transpose_adjugate_transpose]
   refine mem_automorphismGroup_iff_map_mul.2 fun x y => ?_
   refine Octonion.ext ?_ ?_ ?_ ?_
-  · simp [specialLinearEquiv, dot_mulVec_adjugate_transpose A]
+  · simp [specialLinearEquiv, A.mulVec_dotProduct_adjugate_transpose_mulVec]
   · simp only [specialLinearEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, mul_b]
-    rw [dotProduct_comm (_ *ᵥ x.w), dot_mulVec_adjugate_transpose A, dotProduct_comm]
+    rw [dotProduct_comm (_ *ᵥ x.w),
+      A.mulVec_dotProduct_adjugate_transpose_mulVec, dotProduct_comm]
   · simp [specialLinearEquiv, M, hcross, mulVec_sub, mulVec_add, mulVec_smul]
   · simp [specialLinearEquiv, mulVec_cross_mulVec, mulVec_add, mulVec_smul]
 
@@ -603,7 +595,7 @@ theorem specialLinearAut_mul_upperAut :
     specialLinearAut A * upperAut u = upperAut (A.val *ᵥ u) * specialLinearAut A := by
   refine Subtype.ext (LinearEquiv.ext fun x => ?_)
   refine Octonion.ext ?_ ?_ ?_ ?_ <;>
-    simp [dot_mulVec_adjugate_transpose A, mulVec_add, mulVec_sub, mulVec_smul,
+    simp [A.mulVec_dotProduct_adjugate_transpose_mulVec, mulVec_add, mulVec_sub, mulVec_smul,
       mulVec_cross_mulVec]
 
 /-- Conjugation by the long-root SL₃ acts on lower parameters by the dual action. -/
@@ -611,10 +603,10 @@ theorem specialLinearAut_mul_lowerAut :
     specialLinearAut A * lowerAut u = lowerAut (A.val.adjugateᵀ *ᵥ u) * specialLinearAut A := by
   refine Subtype.ext (LinearEquiv.ext fun x => ?_)
   have hd : A.val.adjugateᵀ *ᵥ u ⬝ᵥ A.val *ᵥ x.v = u ⬝ᵥ x.v := by
-    rw [dotProduct_comm, dot_mulVec_adjugate_transpose A, dotProduct_comm]
+    rw [dotProduct_comm, A.mulVec_dotProduct_adjugate_transpose_mulVec, dotProduct_comm]
   refine Octonion.ext ?_ ?_ ?_ ?_ <;>
     simp [hd, mulVec_add, mulVec_sub, mulVec_smul, mulVec_cross_mulVec,
-      adjugate_transpose_twice A]
+      A.adjugate_transpose_adjugate_transpose]
 
 end Conjugation
 

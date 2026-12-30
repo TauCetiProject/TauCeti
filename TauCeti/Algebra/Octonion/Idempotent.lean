@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.LocalRing.Defs
 public import TauCeti.Algebra.Octonion.Stabilizer
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # The automorphisms of `𝕆` act transitively on its idempotents of trace one
@@ -209,10 +210,10 @@ theorem mem_of_map_diagIdempotent_eq {H : Subgroup (automorphismGroup R (Octonio
     (he : (g : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩ =
       (k : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩) : k ∈ H := by
   apply (H.mul_mem_cancel_left (H.inv_mem hg)).mp
+  rw [range_specialLinearAut_eq_stabilizer_diagIdempotent] at hs
   apply hs
-  rw [mem_range_specialLinearAut_iff, Subgroup.coe_mul, Subgroup.coe_inv, mul_apply_eq_comp,
-    LinearEquiv.coe_inv, LinearEquiv.symm_apply_eq]
-  exact he.symm
+  rw [← TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer]
+  simpa only [Subgroup.smul_def, LinearEquiv.smul_def] using he
 
 /-- Over a local ring the long-root SL₃ and the upper and lower vector automorphisms
 generate the full automorphism group of the split octonions. -/
@@ -220,14 +221,14 @@ theorem eq_top_of_specialLinearAut_of_forall_upperAut_of_forall_lowerAut [IsLoca
     {H : Subgroup (automorphismGroup R (Octonion R))}
     (hs : (specialLinearAut (R := R)).range ≤ H)
     (hu : ∀ u, upperAut u ∈ H) (hl : ∀ t, lowerAut t ∈ H) : H = ⊤ := by
-  apply top_unique
-  intro g _
   let e : Octonion R := ⟨1, 0, 0, 0⟩
+  rw [range_specialLinearAut_eq_stabilizer_diagIdempotent] at hs
+  refine Subgroup.eq_top_of_stabilizer_le (x := e) hs fun g ↦ ?_
   have horb : g • e ∈ MulAction.orbit (automorphismGroup R (Octonion R)) e :=
     MulAction.mem_orbit _ _
   rw [orbit_diagIdempotent] at horb
   obtain ⟨k, hk, hke⟩ := exists_mem_map_diagIdempotent_eq hu hl horb.1 horb.2
-  apply mem_of_map_diagIdempotent_eq hs hk
+  refine ⟨k, hk, ?_⟩
   simpa only [Subgroup.smul_def, LinearEquiv.smul_def] using hke
 
 /-- **The stabilizer of an idempotent of trace one is a conjugate of the long-root `SL₃`**, over a

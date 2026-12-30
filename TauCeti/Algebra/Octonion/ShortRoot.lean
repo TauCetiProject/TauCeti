@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.LocalRing.Defs
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.Algebra.Octonion.Idempotent
 import TauCeti.Data.Matrix.Basis
+import TauCeti.LinearAlgebra.CrossProduct
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
@@ -44,19 +45,13 @@ open Matrix
 
 variable {R : Type*} [CommRing R]
 
-private theorem cross_single_same (i : Fin 3) (a b : R) :
-    (Pi.single i a : Fin 3 → R) ⨯₃ Pi.single i b = 0 := by
-  let e : Fin 3 → R := Pi.single i 1
-  simpa [e, ← Pi.single_smul'] using
-    (show (a • e) ⨯₃ (b • e) = 0 by simp)
-
 /-- The short root homomorphism in the upper coordinate of weight εᵢ. -/
 def upperRootHom (i : Fin 3) : Multiplicative R →* automorphismGroup R (Octonion R) where
   toFun a := upperAut (Pi.single i a.toAdd)
   map_one' := by simp
   map_mul' a b := by
     rw [toAdd_mul, Pi.single_add]
-    exact upperAut_add (cross_single_same _ _ _)
+    exact upperAut_add (Pi.single_cross_single_self _ _ _)
 
 /-- The short root homomorphism in the lower coordinate of weight −εᵢ. -/
 def lowerRootHom (i : Fin 3) : Multiplicative R →* automorphismGroup R (Octonion R) where
@@ -64,7 +59,7 @@ def lowerRootHom (i : Fin 3) : Multiplicative R →* automorphismGroup R (Octoni
   map_one' := by simp
   map_mul' a b := by
     rw [toAdd_mul, Pi.single_add]
-    exact lowerAut_add (cross_single_same _ _ _)
+    exact lowerAut_add (Pi.single_cross_single_self _ _ _)
 
 @[simp]
 theorem upperRootHom_apply (i : Fin 3) (a : Multiplicative R) :

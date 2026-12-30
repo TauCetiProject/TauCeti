@@ -37,6 +37,7 @@ length whose cross product has zero square are equal or opposite.
 
 ## Main results
 
+* `Pi.single_cross_single_self`: vectors supported on the same coordinate have cross product zero.
 * `TauCeti.exists_eq_units_smul_of_crossProduct_eq_zero`: if `v ⨯₃ w = 0` and `v` and `w` each
   have a unit coordinate, then `v = u • w` for a unit `u`.
 * `RingHom.map_cross`: ring homomorphisms commute with the cross product.
@@ -72,6 +73,14 @@ vanishing of the `2 × 2` minors is stated as the vanishing of the cross product
 public section
 
 open Matrix
+
+/-- Two vectors supported on the same coordinate have zero cross product. -/
+@[simp] theorem Pi.single_cross_single_self {R : Type*} [CommRing R]
+    (i : Fin 3) (a b : R) :
+    (Pi.single i a : Fin 3 → R) ⨯₃ Pi.single i b = 0 := by
+  let e : Fin 3 → R := Pi.single i 1
+  simpa [e, ← Pi.single_smul'] using
+    (show (a • e) ⨯₃ (b • e) = 0 by simp)
 
 namespace TauCeti
 
