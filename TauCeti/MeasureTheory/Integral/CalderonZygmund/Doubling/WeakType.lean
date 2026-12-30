@@ -51,7 +51,8 @@ part satisfies `‖g‖₂² ≤ A t ‖f‖₁`, so Chebyshev's inequality and 
 stopping cube `Q` with centre `z` at level `k` lies in `closedBall z (C₀ δᵏ)`; the union `Ω` of the
 balls `closedBall z (2 C₀ δᵏ)` has `t μ(Ω) ≤ A' ‖f‖₁` by doubling. Off `Ω`, the cancellation
 condition applied to each `b_Q` gives `∫_{X \ Ω} ‖T b‖ ≤ ∑_Q B ‖b_Q‖₁ ≤ 2 A B ‖f‖₁`, where
-`‖T b‖ ≤ ∑_Q ‖T b_Q‖` almost everywhere because the `b_Q` sum to `b` in `L²`. The three bounds
+`‖T b‖ ≤ ∑_Q ‖T b_Q‖` almost everywhere because the `b_Q` sum to `b` in `L²`
+(`TauCeti.setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum`). The three bounds
 combine along `T f = T g + T b` as in the Euclidean case
 (`TauCeti.mul_measure_lt_enorm_le_of_ae_eq_add`).
 
@@ -104,8 +105,6 @@ private theorem setLIntegral_compl_enorm_sub_calderonZygmundGood_le (hD : IsDoub
   have hfg := (Lp.memLp f).sub (𝒟.memLp_two_calderonZygmundGood hD hf ht ht')
   set b : 𝒬 → Lp E 2 μ := fun q ↦
     (hfg.indicator (𝒟.measurableSet_cube q.val.1 q.val.2).nullMeasurableSet).toLp _
-  have hsum := Lp.ae_enorm_le_tsum_enorm_of_hasSum <| T.hasSum <|
-    𝒟.hasSum_toLp_indicator_sub_calderonZygmundGood ENNReal.ofNat_ne_top hfg
   -- Each bad part vanishes off the closed ball about its cube and has integral zero.
   have hb (q : 𝒬) : ∫⁻ x in (closedBall (q.val.2 : X) (2 * 𝒟.C₀ * 𝒟.δ ^ q.val.1))ᶜ,
       ‖T (b q) x‖ₑ ∂μ ≤ B * (2 * A * t * μ (𝒟.cube q.val.1 q.val.2)) := by
@@ -121,15 +120,12 @@ private theorem setLIntegral_compl_enorm_sub_calderonZygmundGood_le (hD : IsDoub
         (fun hxc ↦ hxb (ball_subset_closedBall (𝒟.cube_subset_ball _ _ hxc))) _
     · rw [integral_congr_ae hcoe]
       exact integral_indicator_sub_calderonZygmundGood q.property
-  calc ∫⁻ x in Ωᶜ,
+  rw [show Ω = _ from biUnion_eq_iUnion _ _]
+  calc ∫⁻ x in (⋃ q : 𝒬, closedBall (q.val.2 : X) (2 * 𝒟.C₀ * 𝒟.δ ^ q.val.1))ᶜ,
         ‖T (((Lp.memLp f).sub (𝒟.memLp_two_calderonZygmundGood hD hf ht ht')).toLp _) x‖ₑ ∂μ
-      ≤ ∫⁻ x in Ωᶜ, ∑' q : 𝒬, ‖T (b q) x‖ₑ ∂μ := lintegral_mono_ae (ae_restrict_of_ae hsum)
-    _ = ∑' q : 𝒬, ∫⁻ x in Ωᶜ, ‖T (b q) x‖ₑ ∂μ :=
-        lintegral_tsum fun q ↦ (Lp.aestronglyMeasurable _).eNorm.restrict
-    _ ≤ ∑' q : 𝒬, B * (2 * A * t * μ (𝒟.cube q.val.1 q.val.2)) :=
-        tsum_le_tsum fun q ↦ (lintegral_mono_set (compl_subset_compl.2
-          (subset_biUnion_of_mem (u := fun q : Σ k, 𝒟.centers k ↦
-            closedBall (q.2 : X) (2 * 𝒟.C₀ * 𝒟.δ ^ q.1)) q.property))).trans (hb q)
+      ≤ ∑' q : 𝒬, B * (2 * A * t * μ (𝒟.cube q.val.1 q.val.2)) :=
+        setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum (T.hasSum <|
+          𝒟.hasSum_toLp_indicator_sub_calderonZygmundGood ENNReal.ofNat_ne_top hfg) hb
     _ = 2 * A * B * (t * ∑' q : 𝒬, μ (𝒟.cube q.val.1 q.val.2)) := by
         rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_left]
         ring
@@ -156,11 +152,9 @@ private theorem mul_measure_lt_enorm_le_of_laverage_lt (hD : IsDoubling μ D)
   set b := ((Lp.memLp f).sub hg).toLp _
   set Ω := ⋃ q ∈ 𝒟.calderonZygmundCubes μ (‖f ·‖ₑ) t univ,
     closedBall (q.2 : X) (2 * 𝒟.C₀ * 𝒟.δ ^ q.1)
-  have hfgb : f = g + b := by
-    refine Lp.ext ?_
-    filter_upwards [Lp.coeFn_add g b, hg.coeFn_toLp, ((Lp.memLp f).sub hg).coeFn_toLp]
-      with x hx hgx hbx
-    rw [hx, Pi.add_apply, hgx, hbx, Pi.sub_apply, add_sub_cancel]
+  have hfgb : f = g + b := eq_add_of_sub_eq' <| by
+    rw [← Lp.toLp_coeFn f (Lp.memLp f)]
+    exact (MemLp.toLp_sub _ _).symm
   calc t * μ {x | t < ‖T f x‖ₑ}
       ≤ t * μ {x | t / 2 < ‖T g x‖ₑ} + t * μ Ω + 2 * ∫⁻ x in Ωᶜ, ‖T b x‖ₑ ∂μ :=
         mul_measure_lt_enorm_le_of_ae_eq_add (by rw [hfgb, map_add]; exact Lp.coeFn_add _ _)

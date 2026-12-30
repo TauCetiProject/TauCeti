@@ -206,30 +206,21 @@ theorem sq_eLpNorm_calderonZygmundGood_le [BorelSpace X] [IsLocallyFiniteMeasure
     (hD : IsDoubling ν D) (hf : Integrable f ν) (ht : (⨍⁻ y, ‖f y‖ₑ ∂ν) < t) :
     eLpNorm (𝒟.calderonZygmundGood ν f t) 2 ν ^ 2 ≤
       ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D) * t *
-        ∫⁻ x, ‖f x‖ₑ ∂ν := by
-  have hg := 𝒟.aestronglyMeasurable_calderonZygmundGood hf.1 t
-  rw [eLpNorm_two_sq_eq_lintegral hg]
-  calc ∫⁻ x, ‖𝒟.calderonZygmundGood ν f t x‖ₑ ^ 2 ∂ν
-      ≤ ∫⁻ x, ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D) * t *
-          ‖𝒟.calderonZygmundGood ν f t x‖ₑ ∂ν := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [𝒟.ae_enorm_calderonZygmundGood_le hD hf ht] with x hx
-        rw [sq]
-        gcongr
-    _ = ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D) * t *
-          ∫⁻ x, ‖𝒟.calderonZygmundGood ν f t x‖ₑ ∂ν :=
-        lintegral_const_mul'' _ hg.eNorm
-    _ ≤ _ := mul_le_mul_right (𝒟.lintegral_enorm_calderonZygmundGood_le ν f t) _
+        ∫⁻ x, ‖f x‖ₑ ∂ν :=
+  (eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le
+    (𝒟.aestronglyMeasurable_calderonZygmundGood hf.1 t)
+    (𝒟.ae_enorm_calderonZygmundGood_le hD hf ht)).trans
+      (mul_le_mul_right (𝒟.lintegral_enorm_calderonZygmundGood_le ν f t) _)
 
 /-- Above the global average and at a finite height, the good part of an integrable function
 is in `L²`. -/
 theorem memLp_two_calderonZygmundGood [BorelSpace X] [IsLocallyFiniteMeasure ν]
     (hD : IsDoubling ν D) (hf : Integrable f ν) (ht : (⨍⁻ y, ‖f y‖ₑ ∂ν) < t) (ht' : t ≠ ∞) :
-    MemLp (𝒟.calderonZygmundGood ν f t) 2 ν := by
-  have h := (𝒟.sq_eLpNorm_calderonZygmundGood_le hD hf ht).trans_lt <|
-    ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ht'.lt_top)
-      (hasFiniteIntegral_iff_eNorm.1 hf.2)
-  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
-    ((WithTop.pow_lt_top_iff.1 h).resolve_right two_ne_zero)
+    MemLp (𝒟.calderonZygmundGood ν f t) 2 ν :=
+  memLp_two_of_ae_enorm_le_of_lintegral_ne_top
+    (𝒟.aestronglyMeasurable_calderonZygmundGood hf.1 t) (𝒟.ae_enorm_calderonZygmundGood_le hD hf ht)
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ht')
+    ((𝒟.lintegral_enorm_calderonZygmundGood_le ν f t).trans_lt
+      (hasFiniteIntegral_iff_eNorm.1 hf.2)).ne
 
 end TauCeti.DyadicSystem

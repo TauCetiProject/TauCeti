@@ -59,10 +59,12 @@ Points of `ℝⁿ` are functions `ι → ℝ`, so distances and balls are taken 
 
 * `ContinuousLinearMap.mul_volume_lt_enorm_le_of_setLIntegral_compl_closedBall_le`: an
   `L²`-bounded operator satisfying the cancellation condition is of weak type `(1, 1)`.
-* `ContinuousLinearMap.mul_measure_half_lt_enorm_le_of_sq_eLpNorm_le` and
-  `TauCeti.mul_measure_lt_enorm_le_of_ae_eq_add`: the two steps of the proof that hold for any
-  measure, Chebyshev's inequality for the image of the good part and the split of
-  `{‖T f‖ > t}` along `T f = T g + T b`. They are shared with the proof on doubling spaces.
+* `ContinuousLinearMap.mul_measure_half_lt_enorm_le_of_sq_eLpNorm_le`,
+  `TauCeti.setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum` and
+  `TauCeti.mul_measure_lt_enorm_le_of_ae_eq_add`: the steps of the proof that hold for any
+  measure, Chebyshev's inequality for the image of the good part, the summation of the bounds
+  on the images of the bad parts off the enlarged balls, and the split of `{‖T f‖ > t}` along
+  `T f = T g + T b`. They are shared with the proof on doubling spaces.
 * `TauCeti.setLIntegral_enorm_le_of_hormander`: Hörmander's kernel condition bounds `∫_t ‖h‖` by
   `B ‖b‖₁` if `b` is integrable with integral zero and vanishes off a set `s`, `h` is given by the
   kernel on `t`, and `2 dist y y₀ < dist x y₀` for `y ∈ s` and `x ∈ t`.
@@ -186,6 +188,26 @@ theorem mul_measure_lt_enorm_le_of_ae_eq_add {u v w : X → F} (h : u =ᵐ[μ] v
         exact mul_le_mul_right ((measure_mono_ae hsub).trans <| (measure_union_le _ _).trans <|
           add_le_add_left (measure_union_le _ _) _) _
     _ ≤ _ := add_le_add le_rfl hcheb
+
+/-- **Bounds off sets add up along a sum in `Lᵖ`.** If `v = ∑ q, u q` in `Lᵖ(μ)`, `1 ≤ p`, and
+`∫_{X \ S q} ‖u q‖ ≤ c q` for every `q`, then `∫_{X \ ⋃ q, S q} ‖v‖ ≤ ∑ q, c q`. In the proof of
+the Calderón–Zygmund theorem, `u q` is the image of the bad part on the stopping cube `q` and
+`S q` the enlarged ball about that cube. -/
+theorem setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum {κ : Type*} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {u : κ → Lp F p μ} {v : Lp F p μ} (h : HasSum u v) {S : κ → Set X} {c : κ → ℝ≥0∞}
+    (hc : ∀ q, ∫⁻ x in (S q)ᶜ, ‖u q x‖ₑ ∂μ ≤ c q) :
+    ∫⁻ x in (⋃ q, S q)ᶜ, ‖v x‖ₑ ∂μ ≤ ∑' q, c q := by
+  -- A summable family in `Lᵖ` has countable support, so we may sum over it.
+  have := h.summable.countable_support.to_subtype
+  calc ∫⁻ x in (⋃ q, S q)ᶜ, ‖v x‖ₑ ∂μ
+      ≤ ∫⁻ x in (⋃ q, S q)ᶜ, ∑' q : Function.support u, ‖u q x‖ₑ ∂μ :=
+        lintegral_mono_ae (ae_restrict_of_ae
+          (Lp.ae_enorm_le_tsum_enorm_of_hasSum (hasSum_subtype_support.2 h)))
+    _ = ∑' q : Function.support u, ∫⁻ x in (⋃ q, S q)ᶜ, ‖u q x‖ₑ ∂μ :=
+        lintegral_tsum fun _ => (Lp.aestronglyMeasurable _).eNorm.restrict
+    _ ≤ ∑' q : Function.support u, c q := tsum_le_tsum fun q =>
+        (lintegral_mono_set (compl_subset_compl.2 (subset_iUnion S q))).trans (hc q)
+    _ ≤ ∑' q, c q := tsum_comp_le_tsum_of_injective Subtype.val_injective c
 
 end Split
 
@@ -314,9 +336,6 @@ private theorem setLIntegral_compl_enorm_calderonZygmundBad_le
   set Ω := ⋃ q ∈ 𝒬, closedBall (fun i => ((q.2 i : ℝ) + 2⁻¹) * 2 ^ q.1) (c * (2 ^ q.1 / 2))
   set b : 𝒬 → Lp E 2 (volume : Measure (ι → ℝ)) := fun q =>
     (memLp_calderonZygmundBad (Lp.memLp f) q.val).toLp _
-  have hsum := Lp.ae_enorm_le_tsum_enorm_of_hasSum <| T.hasSum <|
-    hasSum_toLp_calderonZygmundBad ENNReal.ofNat_ne_top (Lp.memLp f)
-      (memLp_two_calderonZygmundGood hf ht ht')
   -- Each bad part vanishes off the ball around its cube and has integral zero.
   have hb (q : 𝒬) : ∫⁻ x in (closedBall (fun i => ((q.val.2 i : ℝ) + 2⁻¹) * 2 ^ q.val.1)
       (c * (2 ^ q.val.1 / 2)))ᶜ, ‖T (b q) x‖ₑ ≤
@@ -329,16 +348,14 @@ private theorem setLIntegral_compl_enorm_calderonZygmundBad_le
     · rw [integral_congr_ae hcoe, integral_calderonZygmundBad]
     · rw [lintegral_congr_ae (hcoe.mono fun x hx => congrArg eNorm hx)]
       exact lintegral_enorm_calderonZygmundBad_le _ _
-  calc ∫⁻ x in Ωᶜ, ‖T (((Lp.memLp f).sub (memLp_two_calderonZygmundGood hf ht ht')).toLp _) x‖ₑ
-      ≤ ∫⁻ x in Ωᶜ, ∑' q : 𝒬, ‖T (b q) x‖ₑ := lintegral_mono_ae (ae_restrict_of_ae hsum)
-    _ = ∑' q : 𝒬, ∫⁻ x in Ωᶜ, ‖T (b q) x‖ₑ :=
-        lintegral_tsum fun q => (Lp.aestronglyMeasurable _).eNorm.restrict
-    _ ≤ ∑' q : 𝒬, B * (2 * ∫⁻ x in dyadicCube q.val.1 q.val.2, ‖f x‖ₑ) :=
-        tsum_le_tsum fun q => (lintegral_mono_set
-          (compl_subset_compl.2 (subset_biUnion_of_mem (u := fun q : ℤ × (ι → ℤ) =>
-            closedBall (fun i => ((q.2 i : ℝ) + 2⁻¹) * 2 ^ q.1) (c *
-                (2 ^ q.1 / 2))) q.property))).trans
-          (hb q)
+  rw [show Ω = _ from biUnion_eq_iUnion _ _]
+  calc ∫⁻ x in (⋃ q : 𝒬, closedBall (fun i => ((q.val.2 i : ℝ) + 2⁻¹) * 2 ^ q.val.1)
+        (c * (2 ^ q.val.1 / 2)))ᶜ,
+        ‖T (((Lp.memLp f).sub (memLp_two_calderonZygmundGood hf ht ht')).toLp _) x‖ₑ
+      ≤ ∑' q : 𝒬, B * (2 * ∫⁻ x in dyadicCube q.val.1 q.val.2, ‖f x‖ₑ) :=
+        setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum (T.hasSum <|
+          hasSum_toLp_calderonZygmundBad ENNReal.ofNat_ne_top (Lp.memLp f)
+            (memLp_two_calderonZygmundGood hf ht ht')) hb
     _ = 2 * B * ∫⁻ x in ⋃ q ∈ 𝒬, dyadicCube q.1 q.2, ‖f x‖ₑ := by
         rw [lintegral_biUnion (to_countable _) (fun q _ => measurableSet_dyadicCube q.1 q.2)
           pairwiseDisjoint_calderonZygmundCubes, ← ENNReal.tsum_mul_left]
@@ -387,11 +404,9 @@ theorem mul_volume_lt_enorm_le_of_setLIntegral_compl_closedBall_le
   set b := ((Lp.memLp f).sub hg).toLp _
   set Ω := ⋃ q ∈ calderonZygmundCubes (‖f ·‖ₑ) t,
     closedBall (fun i => ((q.2 i : ℝ) + 2⁻¹) * 2 ^ q.1) (c * (2 ^ q.1 / 2))
-  have hfgb : f = g + b := by
-    refine Lp.ext ?_
-    filter_upwards [Lp.coeFn_add g b, hg.coeFn_toLp, ((Lp.memLp f).sub hg).coeFn_toLp]
-      with x hx hgx hbx
-    rw [hx, Pi.add_apply, hgx, hbx, Pi.sub_apply, add_sub_cancel]
+  have hfgb : f = g + b := eq_add_of_sub_eq' <| by
+    rw [← Lp.toLp_coeFn f (Lp.memLp f)]
+    exact (MemLp.toLp_sub _ _).symm
   calc t * volume {x | t < ‖T f x‖ₑ}
       ≤ t * volume {x | t / 2 < ‖T g x‖ₑ} + t * volume Ω + 2 * ∫⁻ x in Ωᶜ, ‖T b x‖ₑ :=
         mul_measure_lt_enorm_le_of_ae_eq_add (by rw [hfgb, map_add]; exact Lp.coeFn_add _ _)

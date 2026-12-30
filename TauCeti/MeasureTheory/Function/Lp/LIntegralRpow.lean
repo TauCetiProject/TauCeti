@@ -34,6 +34,9 @@ covers comparing a function with its derivative.
   the same identity at a real exponent `q`, read through `ENNReal.ofReal q`.
 * `TauCeti.eLpNorm_two_sq_eq_lintegral`: the square of the `L²` seminorm is the integral of the
   squared extended norm.
+* `TauCeti.eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le`: an a.e. bound `‖f‖ₑ ≤ M` gives
+  `‖f‖₂² ≤ M ∫⁻ ‖f‖ₑ`; `TauCeti.memLp_two_of_ae_enorm_le_of_lintegral_ne_top` is the resulting
+  membership in `L²` when both factors are finite.
 * `TauCeti.memLp_two_and_eLpNorm_le_of_lintegral_sq_le`: a squared-norm integral bound gives
   membership in `L²` and a seminorm bound.
 * `TauCeti.tendsto_lintegral_norm_sub_sq_of_tendsto_Lp_two`: convergence in `L²` gives convergence
@@ -106,6 +109,29 @@ theorem eLpNorm_two_sq_eq_lintegral {α ε : Type*} [MeasurableSpace α] [Topolo
     eLpNorm f 2 μ ^ 2 = ∫⁻ a, ‖f a‖ₑ ^ 2 ∂μ := by
   simpa only [NNReal.coe_ofNat, ENNReal.rpow_two, ENNReal.coe_ofNat] using
     eLpNorm_nnreal_pow_eq_lintegral (p := (2 : ℝ≥0)) two_ne_zero hf
+
+/-- **`L²` from `L¹` and `L^∞`.** If `‖f‖ₑ ≤ M` almost everywhere, then the square of the `L²`
+seminorm of `f` is at most `M ∫⁻ ‖f‖ₑ`. -/
+theorem eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le {α ε : Type*} [MeasurableSpace α]
+    [TopologicalSpace ε] [ContinuousENorm ε] {f : α → ε} {μ : Measure α}
+    (hf : AEStronglyMeasurable f μ) {M : ℝ≥0∞} (hM : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ M) :
+    eLpNorm f 2 μ ^ 2 ≤ M * ∫⁻ x, ‖f x‖ₑ ∂μ := by
+  rw [eLpNorm_two_sq_eq_lintegral hf, ← lintegral_const_mul'' _ hf.eNorm]
+  refine lintegral_mono_ae ?_
+  filter_upwards [hM] with x hx
+  rw [sq]
+  gcongr
+
+/-- A function bounded almost everywhere by a finite constant, with finite `∫⁻ ‖f‖ₑ`, is in
+`L²`; see `TauCeti.eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le`. -/
+theorem memLp_two_of_ae_enorm_le_of_lintegral_ne_top {α ε : Type*} [MeasurableSpace α]
+    [TopologicalSpace ε] [ContinuousENorm ε] {f : α → ε} {μ : Measure α}
+    (hf : AEStronglyMeasurable f μ) {M : ℝ≥0∞} (hM : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ M) (hM' : M ≠ ∞)
+    (hI : ∫⁻ x, ‖f x‖ₑ ∂μ ≠ ∞) : MemLp f 2 μ := by
+  have h := (eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le hf hM).trans_lt
+    (ENNReal.mul_lt_top hM'.lt_top hI.lt_top)
+  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+    ((WithTop.pow_lt_top_iff.1 h).resolve_right two_ne_zero)
 
 /-- A bound on the integral of the squared norm gives membership in `L²` and the
 corresponding bound on its seminorm. -/
