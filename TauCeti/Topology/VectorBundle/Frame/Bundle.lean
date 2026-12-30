@@ -68,7 +68,7 @@ the units of a complete normed algebra, used in the smooth theory of this bundle
 ## Main results
 
 * `TauCeti.FrameBundle.continuous_iff`: the topology is that of pointwise convergence of frames.
-* `TauCeti.FrameBundle.smul_left_inj`: the action of `GL n 𝕜` on frames is free.
+* `TauCeti.FrameBundle.instIsCancelSMul`: the action of `GL n 𝕜` on frames is free.
 * `Bundle.Trivialization.smul_frameAt`: over the base set of a trivialization, a frame is the local
   frame acted on by its matrix.
 * `Bundle.Trivialization.frameBundle_smul`: the trivializations are equivariant.
@@ -276,15 +276,12 @@ theorem frameEquiv_smul (g : (GL (Fin n) 𝕜)ᵐᵒᵖ) (v : FrameBundle 𝕜 n
   ContinuousLinearEquiv.ext <| funext fun w ↦ by simp
 
 /-- The general linear group acts freely on frames. -/
-@[simp]
-theorem smul_left_inj {g g' : (GL (Fin n) 𝕜)ᵐᵒᵖ} {v : FrameBundle 𝕜 n F E} :
-    g • v = g' • v ↔ g = g' := by
-  refine ⟨fun h ↦ unop_injective <| Units.ext <| Matrix.ext_of_mulVec_single fun i ↦ ?_,
-    congrArg (· • v)⟩
-  rw [smul_def, smul_def, mk_inj] at h
-  exact v.frameEquiv.injective (by
-    simpa only [ContinuousLinearEquiv.trans_apply, toContinuousLinearEquiv_apply] using
-      DFunLike.congr_fun h (Pi.single i 1))
+instance instIsCancelSMul : IsCancelSMul (GL (Fin n) 𝕜)ᵐᵒᵖ (FrameBundle 𝕜 n F E) where
+  right_cancel' g g' v h := unop_injective <| Units.ext <| Matrix.ext_of_mulVec_single fun i ↦ by
+    rw [smul_def, smul_def, mk_inj] at h
+    exact v.frameEquiv.injective (by
+      simpa only [ContinuousLinearEquiv.trans_apply, toContinuousLinearEquiv_apply] using
+        DFunLike.congr_fun h (Pi.single i 1))
 
 end FrameBundle
 

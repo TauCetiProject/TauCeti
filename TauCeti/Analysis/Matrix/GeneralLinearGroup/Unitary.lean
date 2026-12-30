@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.EuclideanLin
 import Mathlib.Analysis.CStarAlgebra.Matrix
+import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # The unitary group of Euclidean space in the general linear group
@@ -38,8 +40,9 @@ def unitaryEuclideanToGL : unitary (EuclideanSpace 𝕜 ι →L[𝕜] EuclideanS
 @[simp]
 theorem coe_unitaryEuclideanToGL (u : unitary (EuclideanSpace 𝕜 ι →L[𝕜] EuclideanSpace 𝕜 ι)) :
     (unitaryEuclideanToGL ι 𝕜 u : Matrix ι ι 𝕜) =
-      (Matrix.toEuclideanCLM (n := ι) (𝕜 := 𝕜)).symm u :=
-  coe_matrixUnitaryContinuousMulEquivEuclidean_symm u
+      (Matrix.toEuclideanCLM (n := ι) (𝕜 := 𝕜)).symm u := by
+  rw [unitaryEuclideanToGL, MonoidHom.comp_apply, Unitary.val_toUnits_apply]
+  exact coe_matrixUnitaryContinuousMulEquivEuclidean_symm u
 
 /-- The matrix of a unitary operator acts on coordinate vectors as the operator. -/
 theorem unitaryEuclideanToGL_mulVec
@@ -54,12 +57,8 @@ theorem unitaryEuclideanToGL_injective : Function.Injective (unitaryEuclideanToG
 
 /-- The matrix of a unitary operator depends continuously on the operator, as an invertible
 matrix. -/
-theorem continuous_unitaryEuclideanToGL : Continuous (unitaryEuclideanToGL ι 𝕜) := by
-  have h : Continuous fun u ↦ ((matrixUnitaryContinuousMulEquivEuclidean ι 𝕜).symm u :
-      Matrix ι ι 𝕜) :=
-    continuous_subtypeVal.comp (matrixUnitaryContinuousMulEquivEuclidean ι 𝕜).symm.continuous
-  -- The inverse of a unitary matrix is its adjoint.
-  exact Units.continuous_iff.2 ⟨h, h.star⟩
+theorem continuous_unitaryEuclideanToGL : Continuous (unitaryEuclideanToGL ι 𝕜) :=
+  Unitary.continuous_toUnits.comp (matrixUnitaryContinuousMulEquivEuclidean ι 𝕜).symm.continuous
 
 /-- The inclusion of the unitary group of `EuclideanSpace 𝕜 ι` into `GL ι 𝕜` is a closed
 embedding. -/
@@ -72,16 +71,14 @@ theorem isClosedEmbedding_unitaryEuclideanToGL :
 /-- The matrices of the unitary operators on `EuclideanSpace 𝕜 ι` are the unitary matrices. -/
 theorem range_unitaryEuclideanToGL :
     (unitaryEuclideanToGL ι 𝕜).range = unitarySubgroup (GL ι 𝕜) := by
-  ext g
-  rw [mem_unitarySubgroup_iff, Unitary.mem_iff]
-  constructor
-  · rintro ⟨u, rfl⟩
-    have h := ((matrixUnitaryContinuousMulEquivEuclidean ι 𝕜).symm u).property
-    exact ⟨Units.ext h.1, Units.ext h.2⟩
-  · rintro ⟨h₁, h₂⟩
-    refine ⟨matrixUnitaryContinuousMulEquivEuclidean ι 𝕜
-      ⟨g, congrArg Units.val h₁, congrArg Units.val h₂⟩, Units.ext ?_⟩
-    rw [coe_unitaryEuclideanToGL, coe_matrixUnitaryContinuousMulEquivEuclidean,
-      StarAlgEquiv.symm_apply_apply]
+  -- The inclusion of the unitary elements into the units is an isomorphism onto the unitary
+  -- subgroup, followed by the inclusion of that subgroup.
+  have h : (Unitary.toUnits : unitary (Matrix ι ι 𝕜) →* GL ι 𝕜) =
+      (unitarySubgroup (GL ι 𝕜)).subtype.comp unitarySubgroupUnitsEquiv.symm.toMonoidHom :=
+    MonoidHom.ext fun u ↦ (coe_unitarySubgroupUnitsEquiv_symm_apply u).symm
+  rw [unitaryEuclideanToGL, MonoidHom.range_comp_of_surjective _ _
+    (matrixUnitaryContinuousMulEquivEuclidean ι 𝕜).symm.surjective, h,
+    MonoidHom.range_comp_of_surjective _ _ unitarySubgroupUnitsEquiv.symm.surjective,
+    Subgroup.range_subtype]
 
 end TauCeti
