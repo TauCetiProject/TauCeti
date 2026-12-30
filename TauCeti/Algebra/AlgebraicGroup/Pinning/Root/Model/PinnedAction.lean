@@ -17,6 +17,8 @@ import TauCeti.LinearAlgebra.RootSystem.DualAction.Cocharacter
 A lift of the dual based action to the pinned dual group recovers the original
 action on the weight lattice. More precisely, `PinnedAction.pointsAction_cocharacterPoints`
 computes this action on the points of every cocharacter of the dual torus.
+For an arbitrary root model, `PinnedAction.pointsAction_cocharacterPoints_eq_coweightEquiv_symm` and
+`PinnedAction.cocharacter_comp_coordinate` express the action on cocharacters by the based action.
 For a trivial based action, `trivialLift` supplies the identity lift.
 An isomorphism of based root data transports a lift, without changing the action
 on the group (`PinnedAction.map`).
@@ -122,6 +124,41 @@ theorem PinnedAction.comp_coordinate {a : Q →* b.basedAut} (L : M.PinnedAction
     [Monoid Q'] (f : Q' →* Q) : (L.comp f).coordinate = L.coordinate.comp f :=
   (rfl)
 
+variable {M} in
+/-- A lift moves the points of a cocharacter of the torus by the inverse of the coweight action. -/
+-- Not `@[simp]`: for the dual group, `PinnedAction.pointsAction_cocharacterPoints` below gives the
+-- action on weights instead.
+theorem PinnedAction.pointsAction_cocharacterPoints_eq_coweightEquiv_symm {a : Q →* b.basedAut}
+    (L : M.PinnedAction a) {R : Type*} [CommRing R] [Algebra k R] (q : Q) (y : Y) (u : Rˣ) :
+    CommHopfAlgCat.pointsAction L.coordinate R q (M.cocharacterPoints y u) =
+      M.cocharacterPoints ((a q : P.Aut).coweightEquiv.symm y) u := by
+  rw [M.cocharacterPoints_apply, M.cocharacterPoints_apply, L.pointsAction_torusPoints]
+  -- A coweight of `P` is a weight of `P.flip`, and the double flip of `P` is `P` by definition.
+  have h := P.flip.dualAction_cocharacterHom (RootPairing.dualGaloisAction b.basedAut.subtype)
+    (a q) y u
+  rw [← RootPairing.weightRepresentation_dualGaloisAction,
+    RootPairing.dualGaloisAction_dualGaloisAction, RootPairing.dualGaloisAction_apply,
+    RootPairing.Equiv.autFlip_smul_coweight] at h
+  exact congrArg M.torusPoints h
+
+open TauCeti.Cocharacter in
+variable {M} in
+/-- A lift of a based action moves the cocharacters of the torus by the action on coweights. -/
+@[simp]
+theorem PinnedAction.cocharacter_comp_coordinate {a : Q →* b.basedAut} (L : M.PinnedAction a)
+    (q : Q) (y : Y) :
+    (M.cocharacter y).comp (L.coordinate q).asIso.hom.hom =
+      M.cocharacter ((a q : P.Aut).coweightEquiv y) := by
+  -- Compare the images of the generic unit of `k[T, T⁻¹]`.
+  refine genericPoint_injective ?_
+  have h := L.pointsAction_cocharacterPoints_eq_coweightEquiv_symm q
+    ((a q : P.Aut).coweightEquiv y) (LaurentPolynomial.genericUnit k)
+  rw [LinearEquiv.symm_apply_apply, ← pointsHom_cocharacter, ← pointsHom_cocharacter,
+    ← genericPoint_eq_pointsHom, ← genericPoint_eq_pointsHom, ← MulEquiv.eq_symm_apply] at h
+  rw [h]
+  ext x
+  simp [BialgHom.genericPoint_self]
+
 /-- Lift a trivial based action by the identity in every component.
 If the original based action is trivial, as for a split original group,
 use `RootPairing.Base.dualGaloisAction_one` to obtain the trivial dual action. -/
@@ -219,15 +256,8 @@ theorem PinnedAction.pointsAction_cocharacterPoints
     {R : Type*} [CommRing R] [Algebra k R] (q : Q) (x : X) (u : Rˣ) :
     CommHopfAlgCat.pointsAction L.coordinate R q (N.cocharacterPoints x u) =
       N.cocharacterPoints (P.weightRepresentation (b.basedAut.subtype.comp a) q x) u := by
-  rw [N.cocharacterPoints_apply, N.cocharacterPoints_apply,
-    L.pointsAction_torusPoints, RootPairing.weightRepresentation_apply]
-  refine congrArg N.torusPoints ?_
-  refine Eq.trans ?_ (P.dualAction_cocharacterHom b.basedAut.subtype (a q) x u)
-  refine MonoidHom.ext fun y ↦ ?_
-  simp only [MonoidHom.dualAction_apply, Representation.toMulAut_symm_apply,
-    RootPairing.weightRepresentation_apply, RootPairing.dualGaloisRepresentation_apply,
-    RootPairing.Base.dualGaloisAction_apply, RootPairing.dualGaloisAction_apply,
-    ← map_inv, Subgroup.subtype_apply, RootPairing.Base.coe_basedAutFlip_apply]
+  rw [L.pointsAction_cocharacterPoints_eq_coweightEquiv_symm]
+  simp [RootPairing.Equiv.coweightEquiv_autFlip, ← RootPairing.Equiv.weightHom_apply_eq_smul]
 
 end Dual
 

@@ -138,6 +138,11 @@ namespace Pinning
 
 variable [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum R)]
 
+/-- A pinned group over a field is connected, because it is reductive. -/
+theorem connectedSpace {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+    [Algebra.Smooth k H] (P : Pinning k H r) : ConnectedSpace (PrimeSpectrum H) :=
+  P.reductive.reductiveCommHopfAlgProperty.geometricallyConnected.connectedSpace
+
 /-- The chosen root vector is the image of `1` in the trivialized simple root space. -/
 noncomputable def rootVector (P : Pinning R H r)
     (α : {α // P.torus.IsSimpleRoot P.borel α}) :
