@@ -68,6 +68,11 @@ namespace TauCeti.AlgebraicGeometry.Spaces.SmallEtaleExample
 
 variable {k : Type u} [CommRing k]
 
+/-- The ring equivalence underlying an isomorphism of commutative rings is the isomorphism. -/
+private theorem commRingCatIsoToRingEquiv_apply {R S : CommRingCat.{u}} (e : R ≅ S) (x : R) :
+    e.commRingCatIsoToRingEquiv x = e.hom x :=
+  RingHom.congr_fun (Iso.commRingCatIsoToRingEquiv_toRingHom e) x
+
 /-- A function on the affine line has the same pullbacks along the two projections of the relation
 `Δ ⊔ Γ` exactly when the corresponding polynomial is even. -/
 theorem appTop_coprodDesc_gmToAffineLine_eq_iff (f : Γ(Spec (.of k[X]), ⊤)) :
@@ -96,16 +101,11 @@ theorem appTop_coprodDesc_gmToAffineLine_eq_iff (f : Γ(Spec (.of k[X]), ⊤)) :
     simp
   rw [← hinj.eq_iff, ← h₁, ← h₂, he.eq_iff, ← hinr, ← hinr]
   refine ⟨fun h ↦ congrArg _ h.symm, fun h ↦ ?_⟩
-  -- Functions on a disjoint union are pairs of functions.
-  refine (ConcreteCategory.bijective_of_isIso (Scheme.coprodPresheafObjIso ⊤).hom).injective ?_
-  refine Concrete.limit_ext _ _ _ ?_
-  rintro ⟨_ | _⟩
-  · have hfst := ConcreteCategory.congr_hom (Scheme.coprodPresheafObjIso_hom_fst (X := Spec
-      (.of k[X])) (Y := Spec (.of (Localization.Away (X : k[X])))) ⊤)
-    exact (hfst _).trans (((hinl _).trans (hinl _).symm).trans (hfst _).symm)
-  · have hsnd := ConcreteCategory.congr_hom (Scheme.coprodPresheafObjIso_hom_snd (X := Spec
-      (.of k[X])) (Y := Spec (.of (Localization.Away (X : k[X])))) ⊤)
-    exact (hsnd _).trans (h.symm.trans (hsnd _).symm)
+  -- A function on a disjoint union is determined by its restrictions to the two summands.
+  refine (coprodOpenCover.{u, 0} _ _).ext_elem _ _ ?_
+  rintro (_ | _)
+  · exact (hinl _).trans (hinl _).symm
+  · exact h.symm
 
 /-- Let `2` be a unit in `k`, and let `F` be the affine line over `k` with `x` and `-x` identified
 for `x ≠ 0` (Stacks, Example 65.14.1 (02Z1)), the quotient of `𝔸¹_k` by the relation `Δ ⊔ Γ`. The
@@ -120,7 +120,21 @@ noncomputable def foldedLineGlobalSectionsEquiv (h2 : IsUnit (2 : k)) :
     (etaleQuotientTheorem (.coprodDesc_gmToAffineLine h2)).2.2).trans <|
   (Scheme.ΓSpecIso (.of k[X])).commRingCatIsoToRingEquiv.restrict _ _ fun f ↦
     (appTop_coprodDesc_gmToAffineLine_eq_iff f).trans <| by
-      rw [← comp_eq_aeval, comp_neg_X_eq_self_iff_mem_adjoin_X_sq h2.mem_nonZeroDivisors]
-      exact .rfl
+      rw [← comp_eq_aeval, comp_neg_X_eq_self_iff_mem_adjoin_X_sq h2.mem_nonZeroDivisors,
+        commRingCatIsoToRingEquiv_apply]
+
+/-- The polynomial in `X²` corresponding to a global section of the structure sheaf of the folded
+line is the pullback of the section to `𝔸¹_k`. -/
+@[simp]
+theorem coe_foldedLineGlobalSectionsEquiv (h2 : IsUnit (2 : k)) :
+    letI F : AlgSpace.{u} := ⟨_, quotientSpace.isAlgebraicSpace (.coprodDesc_gmToAffineLine h2)⟩
+    ∀ t : (structureSheaf F).obj.obj (op (.mk (𝟙 F) (.id F.property.exists_etaleAtlas))),
+      (foldedLineGlobalSectionsEquiv h2 t : k[X]) =
+        (Scheme.ΓSpecIso (.of k[X])).hom (structureSheafPullback
+          (SmallEtaleScheme.chartHom (V := .mk (𝟙 F) (.id F.property.exists_etaleAtlas))
+            (quotientSpace.π _ _)
+            (.of_etale (quotientSpace.etaleAtlas_π (.coprodDesc_gmToAffineLine h2)).etale)) t) :=
+  fun t ↦ (commRingCatIsoToRingEquiv_apply _ _).trans <|
+    congrArg (Scheme.ΓSpecIso (.of k[X])).hom (coe_structureSheafAtlasEquiv _ _ t)
 
 end TauCeti.AlgebraicGeometry.Spaces.SmallEtaleExample

@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Algebra.Category.Ring.Limits
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SmallEtale.SchemeSite
-import Mathlib.CategoryTheory.Sites.EqualizerSheafCondition
 import TauCeti.AlgebraicGeometry.Sites.Big.StructureSheaf
 import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
-import TauCeti.CategoryTheory.Sites.CoverPreserving
+import TauCeti.CategoryTheory.Sites.KernelPair
 
 /-!
 # The structure sheaf of an algebraic space
@@ -56,25 +55,6 @@ universe u
 
 variable (F : AlgSpace.{u})
 
-/-- The functor from schemes étale over `F` to schemes sends coverings to étale coverings. -/
-theorem coverPreserving_smallEtaleScheme_forget :
-    CoverPreserving (smallEtaleSchemeTopology F) Scheme.etaleTopology (forget F) where
-  cover_preserve {U S} hS := by
-    choose W f y hf hy using (mem_smallEtaleSchemeTopology_iff S).1 hS
-    have h : Presieve.ofArrows (fun x ↦ (W x).left) (fun x ↦ (f x).left) ∈
-        Scheme.etalePrecoverage U.left :=
-      (Scheme.ofArrows_mem_precoverage_iff _).2
-        ⟨fun x ↦ ⟨x, y x, hy x⟩, fun x ↦ etale_left (f x)⟩
-    refine Scheme.etaleTopology.superset_covering ?_ (Precoverage.generate_mem_toGrothendieck h)
-    rw [Sieve.generate_le_iff]
-    rintro _ _ ⟨x⟩
-    exact Sieve.image_mem_functorPushforward (forget F) S (hf x)
-
-/-- The functor from schemes étale over `F` to schemes is continuous for the étale topologies. -/
-instance isContinuous_smallEtaleScheme_forget :
-    (forget F).IsContinuous (smallEtaleSchemeTopology F) Scheme.etaleTopology :=
-  (coverPreserving_smallEtaleScheme_forget F).isContinuous_of_preservesPullbacks
-
 /-- The rule `U ↦ Γ(U, ⊤)` is a sheaf of rings on the schemes étale over `F`
 (Stacks, Lemma 66.21.1 (03G6)). -/
 @[stacks 03G6]
@@ -106,6 +86,16 @@ theorem structureSheafRestrictIso_app (U : SmallEtaleScheme F) :
     (structureSheafRestrictIso F).app (op U) = structureSheafObjIso U :=
   (rfl)
 
+@[simp]
+theorem structureSheafRestrictIso_hom_app (U : SmallEtaleScheme F) :
+    (structureSheafRestrictIso F).hom.app (op U) = (structureSheafObjIso U).hom :=
+  (rfl)
+
+@[simp]
+theorem structureSheafRestrictIso_inv_app (U : SmallEtaleScheme F) :
+    (structureSheafRestrictIso F).inv.app (op U) = (structureSheafObjIso U).inv :=
+  (rfl)
+
 /-- Restriction of sections of the structure sheaf along a morphism of schemes étale over `F` is
 pullback of functions. -/
 @[reassoc]
@@ -122,13 +112,31 @@ noncomputable def structureSheafPullback {V : SmallEtale F} {U : SmallEtaleSchem
     (a : (toSmallEtale F).obj U ⟶ V) : (structureSheaf F).obj.obj (op V) ⟶ Γ(U.left, ⊤) :=
   (structureSheaf F).obj.map a.op ≫ (structureSheafObjIso U).hom
 
+/-- Restricting a section over `V` to `U` and regarding it as a function on `U` is pulling it back
+to `U`. -/
+@[reassoc (attr := simp)]
+theorem structureSheaf_map_comp_structureSheafObjIso_hom {V : SmallEtale F}
+    {U : SmallEtaleScheme F} (a : (toSmallEtale F).obj U ⟶ V) :
+    (structureSheaf F).obj.map a.op ≫ (structureSheafObjIso U).hom = structureSheafPullback a :=
+  (rfl)
+
+/-- For a morphism `f` of schemes étale over `F`, pulling back sections of the structure sheaf is
+pulling back functions. -/
+@[reassoc (attr := simp)]
+theorem structureSheafObjIso_hom_comp_appTop {U W : SmallEtaleScheme F} (f : W ⟶ U) :
+    (structureSheafObjIso U).hom ≫ f.left.appTop =
+      structureSheafPullback ((toSmallEtale F).map f) :=
+  (structureSheaf_map_toSmallEtale_map_op f).symm
+
 /-- Pulling back a section to `U` and then to `W` is pulling it back to `W`. -/
 @[reassoc (attr := simp)]
 theorem structureSheafPullback_comp_appTop {V : SmallEtale F} {U W : SmallEtaleScheme F}
     (a : (toSmallEtale F).obj U ⟶ V) (f : W ⟶ U) :
     structureSheafPullback a ≫ f.left.appTop =
       structureSheafPullback ((toSmallEtale F).map f ≫ a) := by
-  simp [structureSheafPullback, structureSheaf_map_toSmallEtale_map_op]
+  rw [← structureSheaf_map_comp_structureSheafObjIso_hom a, Category.assoc,
+    ← structureSheaf_map_toSmallEtale_map_op, ← Functor.map_comp_assoc, ← op_comp,
+    structureSheaf_map_comp_structureSheafObjIso_hom]
 
 /-- Restricting a section to `V'` and then pulling it back to `U` is pulling it back to `U`. -/
 @[reassoc (attr := simp)]
@@ -136,13 +144,15 @@ theorem structureSheaf_map_comp_structureSheafPullback {V V' : SmallEtale F}
     {U : SmallEtaleScheme F} (g : V' ⟶ V) (a : (toSmallEtale F).obj U ⟶ V') :
     (structureSheaf F).obj.map g.op ≫ structureSheafPullback a =
       structureSheafPullback (a ≫ g) := by
-  simp [structureSheafPullback]
+  rw [← structureSheaf_map_comp_structureSheafObjIso_hom a, ← Functor.map_comp_assoc, ← op_comp,
+    structureSheaf_map_comp_structureSheafObjIso_hom]
 
 /-- For a scheme étale over `F`, pullback along the identity is `structureSheafObjIso`. -/
 @[simp]
 theorem structureSheafPullback_id (U : SmallEtaleScheme F) :
     structureSheafPullback (𝟙 ((toSmallEtale F).obj U)) = (structureSheafObjIso U).hom := by
-  simp [structureSheafPullback]
+  rw [← structureSheaf_map_comp_structureSheafObjIso_hom, op_id, CategoryTheory.Functor.map_id,
+    Category.id_comp]
 
 section Cover
 
@@ -158,16 +168,14 @@ theorem existsUnique_structureSheafPullback_eq (ha : SurjectiveOnPoints a.left.h
   have hP : Presieve.IsSheaf (smallEtaleTopology F) P :=
     (isSheaf_iff_isSheaf_of_type _ _).1
       (Presheaf.isSheaf_comp_of_isSheaf _ _ _ (structureSheaf F).property)
-  have hcov := hP _ ((generate_singleton_mem_smallEtaleTopology_iff a).2 ha)
-  rw [← Presieve.isSheafFor_iff_generate, Equalizer.Presieve.isSheafFor_singleton_iff _ h.isLimit,
-    Types.type_equalizer_iff_unique] at hcov
   -- Transport the function `s` to a section over `U`, and descend it.
-  obtain ⟨t, ht, ht'⟩ := hcov ((structureSheafObjIso U).inv s) <|
+  obtain ⟨t, ht, ht'⟩ := hP.existsUnique_restriction_of_covering_singleton a
+    ((generate_singleton_mem_smallEtaleTopology_iff a).2 ha) h ((structureSheafObjIso U).inv s) <|
     (ConcreteCategory.bijective_of_isIso (structureSheafObjIso R).hom).injective <| by
       have key (f : R ⟶ U) : (structureSheafObjIso R).hom ((structureSheaf F).obj.map
           ((toSmallEtale F).map f).op ((structureSheafObjIso U).inv s)) = f.left.appTop s := by
-        simpa using ConcreteCategory.congr_hom (structureSheaf_map_toSmallEtale_map_op f)
-          ((structureSheafObjIso U).inv s)
+        rw [← ConcreteCategory.comp_apply, structureSheaf_map_toSmallEtale_map_op,
+          ConcreteCategory.comp_apply, Iso.inv_hom_id_apply]
       exact (key p).trans (hs.trans (key q).symm)
   have hiff (t) : structureSheafPullback a t = s ↔
       (structureSheaf F).obj.map a.op t = (structureSheafObjIso U).inv s := by
@@ -223,8 +231,12 @@ noncomputable def structureSheafAtlasEquiv (ha : EtaleAtlas a)
   let p' : R' ⟶ chart a hae := MorphismProperty.CostructuredArrow.homMk p trivial
   let q' : R' ⟶ chart a hae := MorphismProperty.CostructuredArrow.homMk q trivial <|
     ObjectProperty.hom_ext _ ((Category.assoc _ _ _).trans (h.w_assoc V.hom.hom)).symm
-  structureSheafSectionsEquiv (a := chartHom a hae) (p := p') (q := q') ha.surjectiveOnPoints
-    (SmallEtale.isPullback_iff.2 h)
+  structureSheafSectionsEquiv (a := chartHom a hae) (p := p') (q := q') ha.surjectiveOnPoints <|
+    SmallEtale.isPullback_iff.2 <| by
+      simp only [toSmallEtale_map_left, ofScheme_map_hom, chartHom_left_hom]
+      -- What remains is `h`: `p'.left` is `p`, `q'.left` is `q`, and the presheaves underlying
+      -- `R'` and `chart a hae` are `h_R` and `h_U`, by the definitions of `homMk` and `chart`.
+      exact h
 
 /-- The function on an étale atlas `U` of `V` corresponding to a section over `V` is its pullback
 to `U`. -/
@@ -247,6 +259,16 @@ noncomputable def etaleStructureSheafIso (X : Scheme.{u}) :
 @[simp]
 theorem etaleStructureSheafIso_app (X : Scheme.{u}) (U : X.Etale) :
     (etaleStructureSheafIso X).app (op U) = structureSheafObjIso ((ofEtale X).obj U) :=
+  (rfl)
+
+@[simp]
+theorem etaleStructureSheafIso_hom_app (X : Scheme.{u}) (U : X.Etale) :
+    (etaleStructureSheafIso X).hom.app (op U) = (structureSheafObjIso ((ofEtale X).obj U)).hom :=
+  (rfl)
+
+@[simp]
+theorem etaleStructureSheafIso_inv_app (X : Scheme.{u}) (U : X.Etale) :
+    (etaleStructureSheafIso X).inv.app (op U) = (structureSheafObjIso ((ofEtale X).obj U)).inv :=
   (rfl)
 
 end TauCeti.AlgebraicGeometry.Spaces.AlgSpace

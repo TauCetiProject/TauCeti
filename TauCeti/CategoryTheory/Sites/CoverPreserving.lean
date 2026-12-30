@@ -19,7 +19,8 @@ a family that generates a covering sieve (`CategoryTheory.CoverPreserving.ofArro
 
 A cover-preserving functor that preserves fibre products is continuous
 (`CategoryTheory.CoverPreserving.isContinuous_of_preservesPullbacks`). It need not preserve the
-terminal object, so this applies to forgetful functors from small sites, which are not flat.
+terminal object, so this applies to forgetful functors from small sites, which are not flat
+in general.
 -/
 
 public section

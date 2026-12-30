@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SmallEtale.Basic
 import Mathlib.CategoryTheory.Sites.Equivalence
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Topology
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
+import TauCeti.CategoryTheory.Sites.CoverPreserving
 
 /-!
 # Schemes étale over an algebraic space
@@ -20,7 +21,9 @@ For an algebraic space `F`, the schemes étale over `F` form a full subcategory
 `Spaces.AlgSpace.smallEtaleSchemeTopology F` in which the coverings are the jointly surjective
 families (Stacks, Definition 66.18.1 (03ED)). Every algebraic space étale over `F` has an étale
 atlas, so restriction to this subcategory is an equivalence of categories of sheaves
-(`Spaces.AlgSpace.smallEtaleSchemeSheafEquiv`; Stacks, Lemma 66.18.3 (03G1)).
+(`Spaces.AlgSpace.smallEtaleSchemeSheafEquiv`; Stacks, Lemma 66.18.3 (03G1)). The construction of
+the site and of this equivalence follows Mathlib's small affine étale site,
+`AlgebraicGeometry.Scheme.AffineEtale` and `AlgebraicGeometry.Scheme.AffineEtale.sheafEquiv`.
 
 For the algebraic space `h_X` of a scheme `X`, the schemes étale over `h_X` are the schemes étale
 over `X`, with the same coverings, so that sheaves on the small étale site of `h_X` are sheaves on
@@ -44,6 +47,7 @@ the small étale site of `X` (`Spaces.AlgSpace.etaleSheafEquiv`).
 
 * [Stacks Project, Definition 66.18.1](https://stacks.math.columbia.edu/tag/03ED)
 * [Stacks Project, Lemma 66.18.3](https://stacks.math.columbia.edu/tag/03G1)
+* `Mathlib/AlgebraicGeometry/Sites/AffineEtale.lean`, by Christian Merten and Joël Riou
 -/
 
 public section
@@ -154,7 +158,7 @@ variable (F)
 
 /-- The étale topology on the schemes étale over `F`, induced from the small étale site of `F`.
 The covering families are the jointly surjective ones, `mem_smallEtaleSchemeTopology_iff`. -/
-def smallEtaleSchemeTopology : GrothendieckTopology (SmallEtaleScheme F) :=
+noncomputable def smallEtaleSchemeTopology : GrothendieckTopology (SmallEtaleScheme F) :=
   (toSmallEtale F).inducedTopology (smallEtaleTopology F)
 
 instance isDenseSubsite_toSmallEtale :
@@ -204,9 +208,30 @@ theorem ofArrows_mem_smallEtaleSchemeTopology_iff {ι : Type*} {U : SmallEtaleSc
   rintro ⟨W', _, y, ⟨i, a, rfl⟩, rfl⟩
   exact ⟨i, a.left y, (Scheme.Hom.comp_apply a.left (f i).left y).symm⟩
 
+variable (F)
+
+/-- The functor from schemes étale over `F` to schemes sends coverings to étale coverings. -/
+theorem coverPreserving_smallEtaleScheme_forget :
+    CoverPreserving (smallEtaleSchemeTopology F) Scheme.etaleTopology (forget F) where
+  cover_preserve {U S} hS := by
+    choose W f y hf hy using (mem_smallEtaleSchemeTopology_iff S).1 hS
+    have h : Presieve.ofArrows (fun x ↦ (W x).left) (fun x ↦ (f x).left) ∈
+        Scheme.etalePrecoverage U.left :=
+      (Scheme.ofArrows_mem_precoverage_iff _).2
+        ⟨fun x ↦ ⟨x, y x, hy x⟩, fun x ↦ etale_left (f x)⟩
+    refine Scheme.etaleTopology.superset_covering ?_ (Precoverage.generate_mem_toGrothendieck h)
+    rw [Sieve.generate_le_iff]
+    rintro _ _ ⟨x⟩
+    exact Sieve.image_mem_functorPushforward (forget F) S (hf x)
+
+/-- The functor from schemes étale over `F` to schemes is continuous for the étale topologies. -/
+instance isContinuous_smallEtaleScheme_forget :
+    (forget F).IsContinuous (smallEtaleSchemeTopology F) Scheme.etaleTopology :=
+  (coverPreserving_smallEtaleScheme_forget F).isContinuous_of_preservesPullbacks
+
 section Sheaves
 
-variable (F) (A : Type v) [Category.{w} A] [HasLimitsOfSize.{0, 0} A]
+variable (A : Type v) [Category.{w} A] [HasLimitsOfSize.{0, 0} A]
 
 instance isEquivalence_sheafPushforwardContinuous_toSmallEtale :
     ((toSmallEtale F).sheafPushforwardContinuous A (smallEtaleSchemeTopology F)
@@ -233,6 +258,17 @@ noncomputable def smallEtaleSchemeSheafEquivFunctorIso
     (G : Sheaf (smallEtaleSchemeTopology F) A) :
     (toSmallEtale F).op ⋙ ((smallEtaleSchemeSheafEquiv F A).functor.obj G).obj ≅ G.obj :=
   (sheafToPresheaf _ _).mapIso ((smallEtaleSchemeSheafEquiv F A).unitIso.symm.app G)
+
+variable {F A} in
+/-- The isomorphism `smallEtaleSchemeSheafEquivFunctorIso` is natural: the extension of a morphism
+of sheaves `φ` to the small étale site of `F` restricts to `φ`. -/
+@[reassoc]
+theorem smallEtaleSchemeSheafEquivFunctorIso_hom_naturality
+    {G G' : Sheaf (smallEtaleSchemeTopology F) A} (φ : G ⟶ G') :
+    Functor.whiskerLeft (toSmallEtale F).op ((smallEtaleSchemeSheafEquiv F A).functor.map φ).hom ≫
+        (smallEtaleSchemeSheafEquivFunctorIso G').hom =
+      (smallEtaleSchemeSheafEquivFunctorIso G).hom ≫ φ.hom :=
+  congr($((smallEtaleSchemeSheafEquiv F A).unitIso.inv.naturality φ).hom)
 
 end Sheaves
 
@@ -293,21 +329,31 @@ instance isDenseSubsite_ofEtale : (ofEtale X).IsDenseSubsite X.smallEtaleTopolog
 
 variable (A : Type v) [Category.{w} A] [HasLimitsOfSize.{0, 0} A]
 
-instance isDenseSubsite_etaleEquivalence_functor :
-    (etaleEquivalence X).symm.inverse.IsDenseSubsite X.smallEtaleTopology
-      (smallEtaleSchemeTopology (ofScheme.obj X)) :=
-  isDenseSubsite_ofEtale X
-
 /-- **Sheaves on the small étale site of the algebraic space `h_X` are sheaves on the small étale
 site of the scheme `X`.** The inverse functor restricts a sheaf along
 `ofEtale X ⋙ toSmallEtale (ofScheme.obj X)`, which regards a scheme étale over `X` as an algebraic
 space étale over `h_X`. -/
 noncomputable def etaleSheafEquiv :
     Sheaf X.smallEtaleTopology A ≌ Sheaf (smallEtaleTopology (ofScheme.obj X)) A :=
+  -- `Equivalence.sheafCongr` looks for the instance `isDenseSubsite_ofEtale X` in this form.
+  haveI : (etaleEquivalence X).symm.inverse.IsDenseSubsite X.smallEtaleTopology
+      (smallEtaleSchemeTopology (ofScheme.obj X)) := by
+    rw [Equivalence.symm_inverse, etaleEquivalence_functor]
+    exact isDenseSubsite_ofEtale X
   ((etaleEquivalence X).symm.sheafCongr _ _ A).symm.trans
     (smallEtaleSchemeSheafEquiv (ofScheme.obj X) A)
 
+/-- The inverse of `etaleSheafEquiv` restricts sheaves, and morphisms of sheaves, first to schemes
+étale over `h_X` and then to schemes étale over `X`. -/
 @[simp]
+theorem etaleSheafEquiv_inverse :
+    (etaleSheafEquiv X A).inverse =
+      (toSmallEtale (ofScheme.obj X)).sheafPushforwardContinuous A
+          (smallEtaleSchemeTopology (ofScheme.obj X)) (smallEtaleTopology (ofScheme.obj X)) ⋙
+        (ofEtale X).sheafPushforwardContinuous A X.smallEtaleTopology
+          (smallEtaleSchemeTopology (ofScheme.obj X)) :=
+  (rfl)
+
 theorem etaleSheafEquiv_inverse_obj_obj (G : Sheaf (smallEtaleTopology (ofScheme.obj X)) A) :
     ((etaleSheafEquiv X A).inverse.obj G).obj =
       (ofEtale X ⋙ toSmallEtale (ofScheme.obj X)).op ⋙ G.obj :=
