@@ -19,6 +19,11 @@ extensions of a derivation `D` of `A` to a formally étale `A`-algebra and to a 
 
 * `TauCeti.ModuleConnection.pCurvature_baseChange_extendOfFormallyEtale`: the formally étale case.
 * `TauCeti.ModuleConnection.pCurvature_baseChange_extendOfIsLocalization`: the localization case.
+* `TauCeti.ModuleConnection.pCurvature_baseChange_extendOfFormallyEtale_eq_zero_iff_of_injective`,
+  `TauCeti.ModuleConnection.pCurvature_baseChange_extendOfFormallyEtale_eq_zero_iff`: descent of
+  vanishing of `p`-curvature along formally étale maps.
+* `TauCeti.ModuleConnection.pCurvature_baseChange_extendOfIsLocalization_eq_zero_iff_of_injective`:
+  descent of vanishing of `p`-curvature along localizations.
 
 ## References
 
@@ -59,5 +64,37 @@ theorem pCurvature_baseChange_extendOfIsLocalization (S : Submonoid A) [IsLocali
         (((Algebra.linearMap A B).compDer D).extendOfIsLocalization S) =
       (c.pCurvature p D).baseChange B :=
   pCurvature_baseChange c p D _ fun a ↦ by simp
+
+/-- If `m ↦ 1 ⊗ₜ m` is injective on `M`, vanishing of the `p`-curvature along a formally étale
+pullback `A → B` is equivalent to vanishing of the `p`-curvature on `M`. -/
+theorem pCurvature_baseChange_extendOfFormallyEtale_eq_zero_iff_of_injective
+    [Algebra.FormallyEtale A B] (D : Derivation R A A)
+    (hinj : Function.Injective (TensorProduct.mk A B M 1)) :
+    (c.baseChange (KaehlerDifferential.D R B)
+      ((KaehlerDifferential.map R R A B).liftBaseChange B) (fun a ↦ by simp)).pCurvature p
+        (((Algebra.linearMap A B).compDer D).extendOfFormallyEtale B) = 0 ↔
+      c.pCurvature p D = 0 :=
+  pCurvature_baseChange_eq_zero_iff_of_injective c p D _ (fun a ↦ by simp) hinj
+
+/-- Along a faithfully flat formally étale algebra `A → B`, vanishing of the `p`-curvature of the
+pullback is equivalent to vanishing of the `p`-curvature on `M`. -/
+theorem pCurvature_baseChange_extendOfFormallyEtale_eq_zero_iff
+    [Algebra.FormallyEtale A B] [Module.FaithfullyFlat A B] (D : Derivation R A A) :
+    (c.baseChange (KaehlerDifferential.D R B)
+      ((KaehlerDifferential.map R R A B).liftBaseChange B) (fun a ↦ by simp)).pCurvature p
+        (((Algebra.linearMap A B).compDer D).extendOfFormallyEtale B) = 0 ↔
+      c.pCurvature p D = 0 :=
+  pCurvature_baseChange_eq_zero_iff c p D _ fun a ↦ by simp
+
+/-- If `m ↦ 1 ⊗ₜ m` is injective on `M`, vanishing of the `p`-curvature after localization at `S`
+is equivalent to vanishing of the `p`-curvature on `M`. -/
+theorem pCurvature_baseChange_extendOfIsLocalization_eq_zero_iff_of_injective
+    (S : Submonoid A) [IsLocalization S B] (D : Derivation R A A)
+    (hinj : Function.Injective (TensorProduct.mk A B M 1)) :
+    (c.baseChange (KaehlerDifferential.D R B)
+      ((KaehlerDifferential.map R R A B).liftBaseChange B) (fun a ↦ by simp)).pCurvature p
+        (((Algebra.linearMap A B).compDer D).extendOfIsLocalization S) = 0 ↔
+      c.pCurvature p D = 0 :=
+  pCurvature_baseChange_eq_zero_iff_of_injective c p D _ (fun a ↦ by simp) hinj
 
 end TauCeti.ModuleConnection
