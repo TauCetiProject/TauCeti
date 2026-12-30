@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Product
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Product.Basic
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Prod
@@ -19,8 +19,9 @@ import TauCeti.LinearAlgebra.TensorProduct.Prod
 
 Shimura axiom SV1 requires the adjoint Hodge components of a Deligne torus homomorphism
 to vanish outside `{(-1, 1), (0, 0), (1, -1)}`. This condition is invariant under real
-conjugation, passes to quotient groups, gives a Hodge decomposition of weight zero and holds for
-commutative targets. A homomorphism to a product satisfies it exactly when both components do.
+conjugation, passes to quotient groups, can be checked after a closed immersion, gives a Hodge
+decomposition of weight zero and holds for commutative targets. A homomorphism to a product
+satisfies it exactly when both components do.
 
 Under SV1 the only component `𝔤^{p,q}` with a given first index `p` is `𝔤^{p,-p}`, so the steps
 `Fᵃ` of the resulting Hodge structure on the complexified Lie algebra are the sums of the components
@@ -85,6 +86,15 @@ theorem HasShimuraAdjointHodgeTypes.of_injective_prod {K₁ K₂ : CommHopfAlgCa
   -- The complexified differentials are still jointly injective, and both images of `v` vanish.
   exact (map_eq_zero_iff _ ((TensorProduct.prod_lTensor_injective_iff _ _).mpr
     (Module.Flat.lTensor_preserves_injective_linearMap _ hf))).mp (Prod.ext hv₁ hv₂)
+
+/-- If a Deligne torus homomorphism satisfies SV1 after a closed immersion, that is, after a
+homomorphism with surjective coordinate map `f`, then it satisfies SV1 itself. -/
+theorem HasShimuraAdjointHodgeTypes.of_surjective {K : CommHopfAlgCat ℝ}
+    [Module.Finite ℝ (Bialgebra.CotangentSpace ℝ K)] {h : H ⟶ CommHopfAlgCat.of ℝ S}
+    (f : K ⟶ H) (hf : Function.Surjective f.hom) (hh : HasShimuraAdjointHodgeTypes (f ≫ h)) :
+    HasShimuraAdjointHodgeTypes h :=
+  .of_injective_prod f f (fun _ _ hxy ↦
+    f.hom.dualCotangentMap_injective_of_surjective hf (Prod.ext_iff.1 hxy).1) hh hh
 
 /-- Shimura axiom SV1 passes to the composite with a schematically dominant homomorphism, that
 is, one with injective coordinate map `f`: its differential is surjective in characteristic zero.

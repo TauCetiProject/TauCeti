@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.GraphStep.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.GraphStep.WholeSpace
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
+import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -145,7 +146,7 @@ private theorem norm_weakFDeriv_bilin_le : ‖weakFDeriv _ (bilin (r := r) L hps
   rw [bilin, weakFDeriv_mk, LinearIsometryEquiv.norm_map, bilinDeriv]
   refine (norm_add_le _ _).trans ?_
   rw [ContinuousLinearMap.holderL_apply_apply, ContinuousLinearMap.holderL_apply_apply]
-  have h₁ := (L.precompL E).norm_holder_apply_apply_le (r := r)
+  have h₁ := L.norm_holder_precompL_le (r := r)
     (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top volume) (weakFDeriv _ u))
     (sobolevEmbeddingTopL hpstar hexp v)
   have h₂ := (L.precompR E).norm_holder_apply_apply_le (r := r)
@@ -158,7 +159,6 @@ private theorem norm_weakFDeriv_bilin_le : ‖weakFDeriv _ (bilin (r := r) L hps
         ‖L‖ * (sobolevConst (finrank ℝ E) p.toReal * ‖weakFDeriv _ u‖) * ‖weakFDeriv _ v‖ := by
         refine add_le_add (h₁.trans ?_) (h₂.trans ?_)
         · gcongr
-          exact L.norm_precompL_le E
         · gcongr
           exact L.norm_precompR_le E
     _ = _ := by ring

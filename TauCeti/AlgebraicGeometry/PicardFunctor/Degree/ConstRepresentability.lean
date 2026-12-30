@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Coproduct
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.AtPoint
-import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
 # Picard representability from constant degree components
@@ -17,6 +16,10 @@ unique Picard section of each degree, pulled back from a chosen section over the
 and that the pointwise degree is locally constant. Then the relative Picard sheaf is
 represented by the integer-indexed coproduct of copies of the base. The chosen sections
 over the base need not come from line bundles.
+
+The local-surjectivity argument uses
+`isLocallySurjective_of_isLocallyConstant_relativePicardFppfSheafDegree`: it suffices
+to lift sections of constant degree, for any candidate representing object.
 
 For any such coproduct representation assigning degree `n` to the `n`th inclusion, the
 degree of a classifying map at a point is the index of its image summand. A section lies
@@ -40,35 +43,6 @@ section PointwiseDegree
 variable [QuasiCompact f] [QuasiSeparated f]
 
 /-- For a coproduct representation whose `n`th summand classifies a degree-`n` section,
-the fibre degree is the index of the summand containing the image of the test point. -/
-@[simp]
-theorem relativePicardFppfSheafDegree_homEquiv_sigmaConstOver
-    (e : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy
-      (sigmaConstOver (S := S) ℤ))
-    (he : ∀ n, e.homEquiv (sigmaConstOverι n) ∈
-      (relativePicardDegreeFppfSubfunctor f n).obj (op (Over.mk (𝟙 S))))
-    {T : Over S} (g : T ⟶ sigmaConstOver (S := S) ℤ) (x : T.left) :
-    dsimp% only [Functor.comp_obj] (relativePicardFppfSheafDegree f (e.homEquiv g) x) =
-      sigmaIndex (fun _ : ℤ ↦ S) (g.left x) := by
-  obtain ⟨n, y, hy⟩ := sigmaι_jointly_surjective (fun _ : ℤ ↦ S) (g.left x)
-  -- Both sections are restrictions of the universal section on the coproduct.
-  let deg : (↑(∐ fun _ : ℤ ↦ S) : Type u) → ℤ :=
-    relativePicardFppfSheafDegree f (e.homEquiv (𝟙 _))
-  have hd {U : Over S} (j : U ⟶ sigmaConstOver (S := S) ℤ) (z : U.left) :
-      relativePicardFppfSheafDegree f (e.homEquiv j) z = deg (j.left z) :=
-    (congrArg (relativePicardFppfSheafDegree f · z) (e.homEquiv_eq j)).trans
-      (relativePicardFppfSheafDegree_map f j.op _ _)
-  have hn := (mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq f _).mp (he n) y
-  have hι := (hd (sigmaConstOverι n) y).symm.trans hn
-  rw [sigmaConstOverι_left] at hι
-  calc
-    _ = deg (g.left x) := hd g x
-    _ = deg (Sigma.ι (fun _ : ℤ ↦ S) n y) := congrArg deg hy.symm
-    _ = n := hι
-    _ = _ := (sigmaIndex_ι (fun _ : ℤ ↦ S) n y).symm.trans
-      (congrArg (sigmaIndex (fun _ : ℤ ↦ S)) hy)
-
-/-- For a coproduct representation whose `n`th summand classifies a degree-`n` section,
 a represented section has degree `n` exactly when its classifying map factors through
 the `n`th summand. -/
 theorem homEquiv_mem_relativePicardDegreeFppfSubfunctor_iff_of_sigmaConstOver
@@ -79,21 +53,14 @@ theorem homEquiv_mem_relativePicardDegreeFppfSubfunctor_iff_of_sigmaConstOver
     {T : Over S} (g : T ⟶ sigmaConstOver (S := S) ℤ) (n : ℤ) :
     e.homEquiv g ∈ (relativePicardDegreeFppfSubfunctor f n).obj (op T) ↔
       g = Over.mkIdTerminal.from T ≫ sigmaConstOverι n := by
+  refine (homEquiv_mem_relativePicardDegreeFppfSubfunctor_iff_of_sigmaOver f
+    (fun _ ↦ Over.mk (𝟙 S)) e he g n).trans ?_
   constructor
-  · intro hg
-    apply eq_comp_sigmaConstOverι_of_range_subset g n
-    rintro _ ⟨x, rfl⟩
-    have h := (mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq f _).mp hg x
-    rw [relativePicardFppfSheafDegree_homEquiv_sigmaConstOver f e he] at h
-    have hm : g.left x ∈ Set.range (Sigma.ι (fun _ : ℤ ↦ S) n) :=
-      (sigmaIndex_fiber (fun _ : ℤ ↦ S) n) ▸ h
-    obtain ⟨y, hy⟩ := hm
-    refine ⟨y, ?_⟩
-    rw [sigmaConstOverι_left]
-    exact hy
-  · rintro rfl
-    rw [Functor.RepresentableBy.homEquiv_comp]
-    exact (relativePicardDegreeFppfSubfunctor f n).map (Over.mkIdTerminal.from T).op (he n)
+  · rintro ⟨b, rfl⟩
+    exact congrArg (fun k : T ⟶ Over.mk (𝟙 S) ↦ k ≫ sigmaConstOverι n)
+      (Over.mkIdTerminal.hom_ext b (Over.mkIdTerminal.from T))
+  · intro h
+    exact ⟨Over.mkIdTerminal.from T, h.symm⟩
 
 end PointwiseDegree
 
@@ -134,34 +101,13 @@ component has at most one section on every test scheme, and pointwise degree is 
 constant on every test scheme. -/
 theorem isLocallySurjective_picardSectionCoproductMap :
     Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S) (picardSectionCoproductMap f a) := by
-  constructor
-  intro T σ
-  let d : LocallyConstant T.left ℤ := ⟨_, hc T σ⟩
-  let V (n : ℤ) : T.left.Opens := (d.fiberClopens n).toOpens
-  let c := T.left.openCoverOfIsOpenCover V (IsOpenCover.mk d.iSup_toOpens_fiberClopens)
-  let W (n : ℤ) : Over S := Over.mk ((V n).ι ≫ T.hom)
-  let j (n : ℤ) : W n ⟶ T := Over.homMk (V n).ι
-  have hcover : Sieve.ofArrows W j ∈ (Scheme.fppfTopology.over S) T := by
-    apply (Scheme.fppfTopology.ofArrows_mem_over_iff W j).mpr
-    exact Scheme.zariskiTopology_le_fppfTopology _ c.mem_grothendieckTopology
-  refine (Scheme.fppfTopology.over S).superset_covering ?_ hcover
-  rw [Sieve.generate_le_iff]
-  rintro _ _ ⟨n⟩
-  rw [Presheaf.imageSieve_apply]
-  let t := Over.mkIdTerminal.from (W n)
-  refine ⟨⟨t ≫ sigmaConstOverι n⟩, ?_⟩
-  -- Expose the section equality in the image sieve before evaluating the chosen summand.
-  change (picardSectionCoproductMap f a).app (op (W n)) ⟨t ≫ sigmaConstOverι n⟩ =
-    (relativePicardFppfSheaf f).obj.map (j n).op σ
+  apply isLocallySurjective_of_isLocallyConstant_relativePicardFppfSheafDegree f _ hc
+  intro n T σ hσ
+  let t := Over.mkIdTerminal.from T
+  refine ⟨t ≫ sigmaConstOverι n, ?_⟩
   rw [picardSectionCoproductMap_app_comp_ι]
-  have h₁ := (relativePicardDegreeFppfSubfunctor f n).map t.op (ha n)
-  have h₂ : (relativePicardFppfSheaf f).obj.map (j n).op σ ∈
-      (relativePicardDegreeFppfSubfunctor f n).obj (op (W n)) := by
-    apply (mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq f _).mpr
-    intro y
-    rw [relativePicardFppfSheafDegree_map]
-    exact LocallyConstant.mem_fiberClopens.mp y.property
-  exact congrArg Subtype.val ((hs n (W n)).elim ⟨_, h₁⟩ ⟨_, h₂⟩)
+  exact congrArg Subtype.val ((hs n T).elim
+    ⟨_, (relativePicardDegreeFppfSubfunctor f n).map t.op (ha n)⟩ ⟨σ, hσ⟩)
 
 /-- If `a n` has degree `n`, each degree component has at most one section on every test
 scheme, and pointwise degree is locally constant, the degree coproduct represents the

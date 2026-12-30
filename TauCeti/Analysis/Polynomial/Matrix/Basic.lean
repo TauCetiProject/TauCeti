@@ -82,21 +82,26 @@ theorem IsPolynomialPath.exists_polynomial_mvPolynomial_eval {f : ℝ → ι →
   rw [MvPolynomial.aeval_def, Polynomial.algebraMap_eq, MvPolynomial.polynomial_eval_eval₂, hC]
   simp only [he, MvPolynomial.eval₂_id]
 
-/-- Linear functionals preserve the degree bound of a finite coordinate path. -/
-theorem IsPolynomialPath.exists_polynomial_linearMap [Finite ι] {Q : ℝ → ι → ℝ}
+/-- Linear functionals preserve the degree bound of a coordinate path. -/
+theorem IsPolynomialPath.exists_polynomial_linearMap {Q : ℝ → ι → ℝ}
     (hQ : IsPolynomialPath d Q) (f : (ι → ℝ) →ₗ[ℝ] ℝ) :
     ∃ p : ℝ[X], p.natDegree ≤ d ∧ ∀ t, p.eval t = f (Q t) := by
-  classical
-  let _ := Fintype.ofFinite ι
-  let w : ι → ℝ := fun i ↦ f (fun j ↦ if i = j then 1 else 0)
-  obtain ⟨p, hp, he⟩ := hQ.exists_polynomial_dotProduct (IsPolynomialPath.const w)
-  refine ⟨p, hp, fun t ↦ ?_⟩
-  rw [he, f.pi_apply_eq_sum_univ]
-  simp only [_root_.dotProduct, smul_eq_mul, w]
+  choose p hp he using hQ.exists_polynomial
+  -- The degree bound gives a finite sum even for infinitely many coordinates.
+  let v : ℕ → ι → ℝ := fun k i ↦ (p i).coeff k
+  have hsum (t : ℝ) : Q t = ∑ k ∈ Finset.range (d + 1), t ^ k • v k := by
+    funext i
+    rw [← he i t, eval_eq_sum_range' (Nat.lt_succ_of_le (hp i))]
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, v, mul_comm]
+  refine ⟨∑ k ∈ Finset.range (d + 1), monomial k (f (v k)), ?_, fun t ↦ ?_⟩
+  · apply natDegree_sum_le_of_forall_le
+    exact fun k hk ↦ (natDegree_monomial_le _).trans (Nat.le_of_lt_succ (Finset.mem_range.mp hk))
+  · rw [hsum, map_sum]
+    simp only [eval_finsetSum, eval_monomial, map_smul, smul_eq_mul, mul_comm]
 
 /-- If a path has polynomial coordinates under an injective linear map, its
 coordinates in any basis have the same degree bound. -/
-theorem IsPolynomialPath.basis_repr [Finite ι] {W : Type*}
+theorem IsPolynomialPath.basis_repr {W : Type*}
     [AddCommGroup W] [Module ℝ W] {v : ℝ → W}
     (e : W →ₗ[ℝ] (ι → ℝ)) (he : Function.Injective e)
     (hv : IsPolynomialPath d (fun t ↦ e (v t))) (b : Module.Basis σ ℝ W) :

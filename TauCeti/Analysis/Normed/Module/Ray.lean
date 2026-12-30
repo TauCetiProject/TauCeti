@@ -30,6 +30,9 @@ of its ends, since the norm is additive along a ray (`SameRay.norm_add`).
 
 Near its endpoint `c`, a segment `[c, a]` coincides with the ray from `c` through `a`.
 
+If vectors and nonnegative multiples of them converge to nonzero limits, then the limits lie on the
+same ray and the factors converge.
+
 ## Main results
 
 * `TauCeti.sameRay_of_partition_of_monotoneOn_norm`: rays chain through a partition when the norm
@@ -42,6 +45,8 @@ Near its endpoint `c`, a segment `[c, a]` coincides with the ray from `c` throug
   different directions.
 * `SameRay.le_norm_smul_add_smul`: a convex combination of two points of a ray of norm at least
   `r` has norm at least `r`.
+* `Filter.Tendsto.exists_pos_tendsto_and_eq_smul`: if `u i → u₀ ≠ 0` and `c i • u i → w₀ ≠ 0` with
+  `c i ≥ 0`, then the factors `c i` converge to some `t > 0`, and `w₀ = t • u₀`.
 -/
 
 public section
@@ -146,3 +151,19 @@ theorem le_norm_smul_add_smul (h : SameRay ℝ x y) (ha : 0 ≤ a) (hb : 0 ≤ b
   linarith
 
 end SameRay
+
+open Filter Topology in
+/-- **The ray through a limit is the limit of the rays.** If `u` and its nonnegative multiples
+`c i • u i` converge to nonzero vectors `u₀` and `w₀`, then the factors `c i` converge to a positive
+number `t`, and `w₀ = t • u₀`. -/
+theorem Filter.Tendsto.exists_pos_tendsto_and_eq_smul {α E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {l : Filter α} [l.NeBot] {u : α → E} {c : α → ℝ} {u₀ w₀ : E}
+    (hu : Tendsto u l (𝓝 u₀)) (hcu : Tendsto (fun a ↦ c a • u a) l (𝓝 w₀)) (hc : ∀ᶠ a in l, 0 ≤ c a)
+    (hu₀ : u₀ ≠ 0) (hw₀ : w₀ ≠ 0) : ∃ t : ℝ, 0 < t ∧ Tendsto c l (𝓝 t) ∧ w₀ = t • u₀ := by
+  -- Where `u a` is nonzero, `c a` is the quotient of the norms.
+  have hlim : Tendsto c l (𝓝 (‖w₀‖ / ‖u₀‖)) := by
+    refine (hcu.norm.div hu.norm (norm_ne_zero_iff.2 hu₀)).congr' ?_
+    filter_upwards [hc, hu.eventually_ne hu₀] with a ha hua
+    rw [Pi.div_apply, norm_smul, Real.norm_of_nonneg ha,
+      mul_div_cancel_right₀ _ (norm_ne_zero_iff.2 hua)]
+  exact ⟨_, by positivity, hlim, tendsto_nhds_unique hcu (hlim.smul hu)⟩
