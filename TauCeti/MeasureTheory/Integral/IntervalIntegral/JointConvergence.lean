@@ -26,13 +26,14 @@ jointly to `x` in a topological space and a jointly continuous `H`, the integral
 (`TauCeti.tendsto_intervalIntegral_intervalIntegral_of_tendsto_prod`), as used for the rectangle
 integrals of cylinders.
 
-The interval may also vary, for a measure without atoms. Let `f` be continuous on a compact set
-`K ⊆ ℝ × X`, and let `γ i` be continuous curves on `[a i, b i]` with graphs in `K`, where `a i → α`
-and `b i → β`. If `γ i` converges pointwise on `(α, β)` to a curve `x` whose graph over `(α, β)`
-lies in `K`, then the integrals of `f (t, γ i t)` over `a i..b i` tend to that of `f (t, x t)` over
-`α..β` (`TauCeti.tendsto_intervalIntegral_comp_of_tendsto_endpoints`). For functions `G i`
-measurable between `a i` and `b i`, with a common bound there, almost everywhere convergence on the
-limit interval is enough (`TauCeti.tendsto_intervalIntegral_of_norm_le_const`).
+The interval may also vary, for a measure without atoms. Let `a i → α` and `b i → β` along a
+countably generated filter. For functions `G i` measurable between `a i` and `b i`, with a common
+bound there, almost everywhere convergence on the limit interval gives convergence of the integrals
+(`TauCeti.tendsto_intervalIntegral_of_norm_le_const`). In particular, let `f` be continuous on a
+compact set `K ⊆ ℝ × X`, and let `γ i` be continuous curves on `[a i, b i]` with graphs in `K`. If
+`γ i` converges pointwise on `(α, β)` to a curve `x` whose graph over `(α, β)` lies in `K`, then the
+integrals of `f (t, γ i t)` over `a i..b i` tend to that of `f (t, x t)` over `α..β`
+(`TauCeti.tendsto_intervalIntegral_comp_of_tendsto_endpoints`).
 
 Over a compact space `X`, the integral of `F t (γ t)` for a jointly continuous `F` depends
 uniformly continuously on the curve `γ`: the integrals along two continuous curves that are close
@@ -115,69 +116,6 @@ theorem tendsto_intervalIntegral_intervalIntegral_of_tendsto_prod {ι E : Type*}
     exact tendsto_map
   exact (hlim (s, t) ⟨hs, ht⟩).comp hmap
 
-/-- **Integrals along convergent curves over intervals with convergent ends.** Let `μ` be a locally
-finite measure without atoms, and `f` continuous on the compact set `K ⊆ ℝ × X`. Let `a i → α` and
-`b i → β`, and suppose that eventually `a i ≤ b i`, the curve `γ i` is continuous on `[a i, b i]`,
-and its graph over `[a i, b i]` lies in `K`. If `γ i t` tends to `x t` for every `t ∈ (α, β)`, and
-the graph of `x` over `(α, β)` lies in `K`, then `∫ t in a i..b i, f (t, γ i t) ∂μ` tends to
-`∫ t in α..β, f (t, x t) ∂μ`. -/
-theorem tendsto_intervalIntegral_comp_of_tendsto_endpoints {ι X E : Type*} [TopologicalSpace X]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
-    [NullSingletonClass μ] {l : Filter ι} [l.IsCountablyGenerated] {K : Set (ℝ × X)}
-    (hK : IsCompact K) {f : ℝ × X → E} (hf : ContinuousOn f K) {a b : ι → ℝ} {α β : ℝ}
-    (ha : Tendsto a l (𝓝 α)) (hb : Tendsto b l (𝓝 β)) (hab : ∀ᶠ i in l, a i ≤ b i)
-    {γ : ι → ℝ → X} {x : ℝ → X} (hγ : ∀ᶠ i in l, ContinuousOn (γ i) (Icc (a i) (b i)))
-    (hγK : ∀ᶠ i in l, ∀ t ∈ Icc (a i) (b i), (t, γ i t) ∈ K)
-    (hxK : ∀ t ∈ Ioo α β, (t, x t) ∈ K)
-    (hγx : ∀ t ∈ Ioo α β, Tendsto (fun i ↦ γ i t) l (𝓝 (x t))) :
-    Tendsto (fun i ↦ ∫ t in a i..b i, f (t, γ i t) ∂μ) l (𝓝 (∫ t in α..β, f (t, x t) ∂μ)) := by
-  rcases l.eq_or_neBot with rfl | hl
-  · exact tendsto_bot
-  have hαβ : α ≤ β := le_of_tendsto_of_tendsto ha hb hab
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hf
-  -- Write the integrals as integrals of indicator functions over the line.
-  rw [intervalIntegral.integral_of_le hαβ, ← integral_indicator measurableSet_Ioc]
-  have hind : ∀ᶠ i in l, ∫ t, (Ioc (a i) (b i)).indicator (fun t ↦ f (t, γ i t)) t ∂μ =
-      ∫ t in a i..b i, f (t, γ i t) ∂μ := hab.mono fun i hi ↦ by
-    rw [intervalIntegral.integral_of_le hi, integral_indicator measurableSet_Ioc]
-  refine Tendsto.congr' hind ?_
-  refine tendsto_integral_filter_of_dominated_convergence
-    ((Icc (α - 1) (β + 1)).indicator fun _ ↦ |C|) ?_ ?_
-    ((integrable_indicator_iff measurableSet_Icc).2
-      (integrableOn_const isCompact_Icc.measure_lt_top.ne)) ?_
-  · filter_upwards [hγ, hγK] with i hi hiK
-    refine (aestronglyMeasurable_indicator_iff measurableSet_Ioc).2 ?_
-    exact ((hf.comp (continuousOn_id.prodMk hi) hiK).mono
-      Ioc_subset_Icc_self).aestronglyMeasurable measurableSet_Ioc
-  · filter_upwards [hγK, ha.eventually_const_lt (sub_one_lt α),
-      hb.eventually_lt_const (lt_add_one β)] with i hiK hai hbi
-    refine ae_of_all _ fun t ↦ ?_
-    by_cases ht : t ∈ Ioc (a i) (b i)
-    · have ht' : t ∈ Icc (α - 1) (β + 1) := ⟨(hai.trans ht.1).le, ht.2.trans hbi.le⟩
-      rw [indicator_of_mem ht, indicator_of_mem ht']
-      exact (hC _ (hiK t (Ioc_subset_Icc_self ht))).trans (le_abs_self C)
-    · rw [indicator_of_notMem ht, norm_zero]
-      exact indicator_nonneg (fun _ _ ↦ abs_nonneg C) t
-  · filter_upwards [Measure.ae_ne μ α, Measure.ae_ne μ β] with t htα htβ
-    by_cases ht : t ∈ Ioo α β
-    · have hev : ∀ᶠ i in l, t ∈ Ioc (a i) (b i) :=
-        ((ha.eventually_lt_const ht.1).and (hb.eventually_const_lt ht.2)).mono
-          fun i hi ↦ ⟨hi.1, hi.2.le⟩
-      rw [indicator_of_mem (Ioo_subset_Ioc_self ht)]
-      have hlim : Tendsto (fun i ↦ (t, γ i t)) l (𝓝[K] (t, x t)) :=
-        tendsto_nhdsWithin_iff.2 ⟨tendsto_const_nhds.prodMk_nhds (hγx t ht),
-          (hev.and hγK).mono fun i hi ↦ hi.2 t (Ioc_subset_Icc_self hi.1)⟩
-      exact ((hf _ (hxK t ht)).tendsto.comp hlim).congr'
-        (hev.mono fun i hi ↦ (indicator_of_mem hi _).symm)
-    · have ht' : t ∉ Ioc α β := fun h ↦ ht ⟨h.1, lt_of_le_of_ne h.2 htβ⟩
-      rw [indicator_of_notMem ht']
-      have hev : ∀ᶠ i in l, t ∉ Ioc (a i) (b i) := by
-        rcases lt_or_gt_of_ne htα with h | h
-        · exact (ha.eventually_const_lt h).mono fun i hi hi' ↦ hi.not_gt hi'.1
-        · have hβt : β < t := lt_of_not_ge fun h' ↦ ht' ⟨h, h'⟩
-          exact (hb.eventually_lt_const hβt).mono fun i hi hi' ↦ hi.not_ge hi'.2
-      exact tendsto_const_nhds.congr' (hev.mono fun i hi ↦ (indicator_of_notMem hi _).symm)
-
 /-- The case of `TauCeti.tendsto_intervalIntegral_of_norm_le_const` in which the functions `G i` are
 measurable and bounded on the whole line. -/
 private theorem tendsto_intervalIntegral_of_forall_norm_le_const {ι E : Type*}
@@ -212,9 +150,10 @@ private theorem tendsto_intervalIntegral_of_forall_norm_le_const {ι E : Type*}
     intervalIntegral.integral_interval_sub_left (hint _ _) (hint _ _)]
 
 /-- **Bounded convergence over intervals with convergent ends.** Let `μ` be a locally finite measure
-without atoms, and let `a i → α` and `b i → β`. Let the functions `G i` be measurable between `a i`
-and `b i` and bounded in norm there by a common constant. If `G i t → g t` for almost every `t`
-between `α` and `β`, then `∫ t in a i..b i, G i t ∂μ` tends to `∫ t in α..β, g t ∂μ`. -/
+without atoms, and let `a i → α` and `b i → β` along a countably generated filter. Let the functions
+`G i` be measurable between `a i` and `b i` and bounded in norm there by a common constant. If
+`G i t → g t` for almost every `t` between `α` and `β`, then `∫ t in a i..b i, G i t ∂μ` tends to
+`∫ t in α..β, g t ∂μ`. -/
 theorem tendsto_intervalIntegral_of_norm_le_const {ι E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {μ : Measure ℝ} [IsLocallyFiniteMeasure μ] [NullSingletonClass μ]
     {l : Filter ι} [l.IsCountablyGenerated] {G : ι → ℝ → E} {g : ℝ → E} {a b : ι → ℝ} {α β C : ℝ}
@@ -248,6 +187,42 @@ theorem tendsto_intervalIntegral_of_norm_le_const {ι E : Type*} [NormedAddCommG
           ha.eventually_const_lt (lt_of_le_of_ne h.2 htα)] with i h1 h2
         exact mem_uIoc.2 (.inr ⟨h1, h2.le⟩)
     exact (ht htmem).congr' (hev.mono fun i hi ↦ (indicator_of_mem hi _).symm)
+
+/-- **Integrals along convergent curves over intervals with convergent ends.** Let `μ` be a locally
+finite measure without atoms, and `f` continuous on the compact set `K ⊆ ℝ × X`. Let `a i → α` and
+`b i → β`, and suppose that eventually `a i ≤ b i`, the curve `γ i` is continuous on `[a i, b i]`,
+and its graph over `[a i, b i]` lies in `K`. If `γ i t` tends to `x t` for every `t ∈ (α, β)`, and
+the graph of `x` over `(α, β)` lies in `K`, then `∫ t in a i..b i, f (t, γ i t) ∂μ` tends to
+`∫ t in α..β, f (t, x t) ∂μ`. -/
+theorem tendsto_intervalIntegral_comp_of_tendsto_endpoints {ι X E : Type*} [TopologicalSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
+    [NullSingletonClass μ] {l : Filter ι} [l.IsCountablyGenerated] {K : Set (ℝ × X)}
+    (hK : IsCompact K) {f : ℝ × X → E} (hf : ContinuousOn f K) {a b : ι → ℝ} {α β : ℝ}
+    (ha : Tendsto a l (𝓝 α)) (hb : Tendsto b l (𝓝 β)) (hab : ∀ᶠ i in l, a i ≤ b i)
+    {γ : ι → ℝ → X} {x : ℝ → X} (hγ : ∀ᶠ i in l, ContinuousOn (γ i) (Icc (a i) (b i)))
+    (hγK : ∀ᶠ i in l, ∀ t ∈ Icc (a i) (b i), (t, γ i t) ∈ K)
+    (hxK : ∀ t ∈ Ioo α β, (t, x t) ∈ K)
+    (hγx : ∀ t ∈ Ioo α β, Tendsto (fun i ↦ γ i t) l (𝓝 (x t))) :
+    Tendsto (fun i ↦ ∫ t in a i..b i, f (t, γ i t) ∂μ) l (𝓝 (∫ t in α..β, f (t, x t) ∂μ)) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hαβ : α ≤ β := le_of_tendsto_of_tendsto ha hb hab
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hf
+  refine tendsto_intervalIntegral_of_norm_le_const (C := C) ?_ ?_ ha hb ?_
+  · filter_upwards [hab, hγ, hγK] with i hi hγi hiK
+    rw [uIoc_of_le hi]
+    exact ((hf.comp (continuousOn_id.prodMk hγi) hiK).mono
+      Ioc_subset_Icc_self).aestronglyMeasurable measurableSet_Ioc
+  · filter_upwards [hab, hγK] with i hi hiK
+    refine ae_of_all _ fun t ht ↦ hC _ (hiK t ?_)
+    exact Ioc_subset_Icc_self (uIoc_of_le hi ▸ ht)
+  · filter_upwards [Measure.ae_ne μ β] with t htβ htmem
+    rw [uIoc_of_le hαβ] at htmem
+    have ht : t ∈ Ioo α β := ⟨htmem.1, lt_of_le_of_ne htmem.2 htβ⟩
+    refine (hf _ (hxK t ht)).tendsto.comp (tendsto_nhdsWithin_iff.2
+      ⟨tendsto_const_nhds.prodMk_nhds (hγx t ht), ?_⟩)
+    filter_upwards [hγK, ha.eventually_lt_const ht.1, hb.eventually_const_lt ht.2] with i hi h1 h2
+    exact hi t ⟨h1.le, h2.le⟩
 
 /-- **Integrals along nearby curves are uniformly close.** Let `F` be jointly continuous on
 `ℝ × X` for a compact space `X`, with values in a normed space, and let `e : X → Y` be an injective

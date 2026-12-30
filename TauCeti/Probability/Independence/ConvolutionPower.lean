@@ -199,14 +199,15 @@ theorem infinitePi_setOf_sum_mem {ι : Type*} (μ : Measure α) [IsProbabilityMe
   exact (map_apply₀ hlaw.aemeasurable hT).symm
 
 /-- Under an infinite product of copies of a law `μ` on `[0, ∞)`, the sum of the coordinates in a
-finite set `s`, as a real number, lies in a measurable set `T ⊆ ℝ` with probability the mass of `T`
-under the convolution power of `μ` of exponent `#s`. -/
+finite set `s`, as a real number, lies in a set `T ⊆ ℝ` with probability the mass of `T` under the
+convolution power of `μ` of exponent `#s`. The part of `T` in `[0, ∞)` has to be null-measurable for
+this convolution power, which holds when `T` is measurable. -/
 theorem infinitePi_real_setOf_sum_coe_mem {ι : Type*} (μ : Measure ℝ≥0) [IsProbabilityMeasure μ]
-    (s : Finset ι) {T : Set ℝ} (hT : MeasurableSet T) :
+    (s : Finset ι) {T : Set ℝ}
+    (hT : NullMeasurableSet ((↑) ⁻¹' T : Set ℝ≥0) (μ.convolutionPower s.card)) :
     (infinitePi fun _ : ι ↦ μ).real {x | ∑ i ∈ s, (x i : ℝ) ∈ T} =
       (μ.convolutionPower s.card).real ((↑) ⁻¹' T) := by
-  simp only [measureReal_def, ← infinitePi_setOf_sum_mem μ s
-    (measurable_coe_nnreal_real hT).nullMeasurableSet, Set.mem_preimage, NNReal.coe_sum]
+  simp only [measureReal_def, ← infinitePi_setOf_sum_mem μ s hT, Set.mem_preimage, NNReal.coe_sum]
 
 /-- **Prescribed coordinates and a sum.** Under an infinite product of copies of `μ`, consider the
 event that the coordinates at the distinct places `e a` in a finite set `s` take the values `y a`,

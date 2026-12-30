@@ -37,8 +37,8 @@ this into convergence in distribution.
 
 * `TauCeti.Probability.tendstoInDistribution_arrival_div`: `S n / a n` converges in distribution to
   `positiveStableMeasure α (Γ(1 - α))` for every quantile norming `a`.
-* `TauCeti.Probability.tendstoInDistribution_sum_eval_infinitePi_div`: the same limit for the sums
-  of the coordinates of an infinite product of copies of `F`.
+* `MeasureTheory.Measure.tendstoInDistribution_sum_eval_infinitePi_div`: the same limit for the
+  sums of the coordinates of an infinite product of copies of `F`.
 * `TauCeti.Probability.exists_norming_tendstoInDistribution`: a quantile norming exists, and
   the limit law is characterized by its Laplace transform.
 
@@ -120,8 +120,9 @@ probability law `F` on `[0, ∞)` be regularly varying with index `-α`, `0 < α
 `n F((a n, ∞)) → 1`. Under the infinite product of copies of `F`, the sum of the first `n`
 coordinates divided by `a n` converges in distribution to the positive `α`-stable law with Laplace
 transform `λ ↦ exp (-Γ(1 - α) λ ^ α)`. -/
-theorem tendstoInDistribution_sum_eval_infinitePi_div (F : Measure ℝ≥0) [IsProbabilityMeasure F]
-    (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F)) {a : ℕ → ℝ}
+theorem _root_.MeasureTheory.Measure.tendstoInDistribution_sum_eval_infinitePi_div
+    (F : Measure ℝ≥0) [IsProbabilityMeasure F] (hα : α ∈ Ioo 0 1)
+    (hF : IsRegularlyVarying (-α) (tailFn F)) {a : ℕ → ℝ}
     (ha : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) :
     haveI := isProbabilityMeasure_positiveStableMeasure hα (Real.Gamma (1 - α))
     TendstoInDistribution (fun n (ω : ℕ → ℝ≥0) ↦ (∑ i ∈ Finset.range n, (ω i : ℝ)) / a n) atTop id

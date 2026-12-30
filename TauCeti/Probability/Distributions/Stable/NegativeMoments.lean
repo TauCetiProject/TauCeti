@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Probability.Distributions.Stable.Positive
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.CompletelyMonotone.Bernstein.LevyKhintchine.Basic
 import TauCeti.Analysis.CompletelyMonotone.Laplace.NegativeMoment
 
 /-!
@@ -21,13 +22,13 @@ has finite moments of every negative order. They are the Mellin integrals of the
 
 ## Main results
 
-* `TauCeti.Probability.integrable_rpow_neg_positiveStableMeasure`: the moments of order `-q` are
-  finite for `q ≥ 0`.
-* `TauCeti.Probability.integral_rpow_neg_positiveStableMeasure`: their values.
+* `TauCeti.Probability.integral_rpow_neg_positiveStableMeasure`: the moments of order `-q`, `q ≥ 0`.
+* `TauCeti.Probability.integrable_rpow_neg_positiveStableMeasure`: they are finite.
 * `TauCeti.Probability.mul_integral_rpow_neg_positiveStableMeasure_Gamma`: for `c = Γ(1 - α)`, the
   moment of order `-α` is `sin(πα) / (πα)`.
 * `TauCeti.Probability.tendsto_setIntegral_Ioc_rpow_neg_positiveStableMeasure`: the moment of order
-  `-q` is the limit of the integrals over `(δ, 1/δ]` as `δ → 0`;
+  `-q` is the limit of the integrals over `(δ, 1/δ]` as
+  `δ → 0⁺`;
   `TauCeti.Probability.tendsto_mul_setIntegral_Ioc_rpow_neg_positiveStableMeasure_Gamma` is the
   case `c = Γ(1 - α)`, `q = α`.
 
@@ -55,16 +56,6 @@ private theorem lintegral_rpow_neg_map_toNNReal_positiveStableMeasure (hα : α 
     (representsLaplace_iff.2 ⟨inferInstance, fun _ ht ↦
       (laplaceTransform_map_toNNReal_positiveStableMeasure hα hc.le ht).symm⟩) hα.1 hc hq
 
-/-- The positive stable laws have finite moments of all negative orders. -/
-theorem integrable_rpow_neg_positiveStableMeasure (hα : α ∈ Ioo 0 1) (hc : 0 < c) (hq : 0 ≤ q) :
-    Integrable (fun x ↦ x ^ (-q)) (positiveStableMeasure α c) := by
-  have h := integrable_toReal_of_lintegral_ne_top (by fun_prop)
-    ((lintegral_rpow_neg_map_toNNReal_positiveStableMeasure hα hc hq).trans_ne
-      ENNReal.ofReal_ne_top)
-  refine ((integrable_map_measure h.aestronglyMeasurable (by fun_prop)).1 h).congr ?_
-  filter_upwards [ae_nonneg_positiveStableMeasure hα hc.le] with x hx
-  rw [Function.comp_apply, ← ENNReal.toReal_rpow, ENNReal.coe_toReal, Real.coe_toNNReal x hx]
-
 /-- **Negative moments of the positive stable laws**:
 `∫ x ^ (-q) = c ^ (-q / α) Γ(q / α + 1) / Γ(q + 1)` for `q ≥ 0`. -/
 theorem integral_rpow_neg_positiveStableMeasure (hα : α ∈ Ioo 0 1) (hc : 0 < c) (hq : 0 ≤ q) :
@@ -72,13 +63,20 @@ theorem integral_rpow_neg_positiveStableMeasure (hα : α ∈ Ioo 0 1) (hc : 0 <
       c ^ (-q / α) * (Real.Gamma (q / α + 1) / Real.Gamma (q + 1)) := by
   have hv := lintegral_rpow_neg_map_toNNReal_positiveStableMeasure hα hc hq
   have hα0 := hα.1
-  rw [← ENNReal.toReal_ofReal (r := c ^ (-q / α) * _) (by positivity), ← hv,
-    ← integral_toReal (by fun_prop)
-      (ae_lt_top (by fun_prop) (hv.trans_ne ENNReal.ofReal_ne_top)),
-    integral_map (by fun_prop) (Measurable.aestronglyMeasurable (by fun_prop))]
-  refine integral_congr_ae ?_
-  filter_upwards [ae_nonneg_positiveStableMeasure hα hc.le] with x hx
-  rw [← ENNReal.toReal_rpow, ENNReal.coe_toReal, Real.coe_toNNReal x hx]
+  have hcoe (p : ℝ≥0) : (p : ℝ) ^ (-q) = ((p : ℝ≥0∞) ^ (-q)).toReal := by
+    rw [← ENNReal.toReal_rpow, ENNReal.coe_toReal]
+  rw [← integral_map_toNNReal_of_ae_nonneg (ae_nonneg_positiveStableMeasure hα hc.le)]
+  simp_rw [hcoe]
+  rw [integral_toReal (by fun_prop) (ae_lt_top (by fun_prop) (hv.trans_ne ENNReal.ofReal_ne_top)),
+    hv, ENNReal.toReal_ofReal (by positivity)]
+
+/-- The positive stable laws have finite moments of all negative orders. -/
+theorem integrable_rpow_neg_positiveStableMeasure (hα : α ∈ Ioo 0 1) (hc : 0 < c) (hq : 0 ≤ q) :
+    Integrable (fun x ↦ x ^ (-q)) (positiveStableMeasure α c) := by
+  have hα0 := hα.1
+  refine .of_integral_ne_zero ?_
+  rw [integral_rpow_neg_positiveStableMeasure hα hc hq]
+  positivity
 
 /-- For `c = Γ(1 - α)`, the moment of order `-α` of the positive stable law, multiplied by `α`, is
 `sin(πα) / π`. -/
@@ -93,7 +91,7 @@ theorem mul_integral_rpow_neg_positiveStableMeasure_Gamma (hα : α ∈ Ioo 0 1)
   field_simp
 
 /-- The moment of order `-q`, `q ≥ 0`, of a positive stable law is the limit of the integrals of
-`x ^ (-q)` over `(δ, 1/δ]` as `δ → 0`. -/
+`x ^ (-q)` over `(δ, 1/δ]` as `δ → 0⁺`. -/
 theorem tendsto_setIntegral_Ioc_rpow_neg_positiveStableMeasure (hα : α ∈ Ioo 0 1) (hc : 0 < c)
     (hq : 0 ≤ q) :
     Tendsto (fun δ ↦ ∫ x in Ioc δ δ⁻¹, x ^ (-q) ∂positiveStableMeasure α c) (𝓝[>] 0)
@@ -108,7 +106,7 @@ theorem tendsto_setIntegral_Ioc_rpow_neg_positiveStableMeasure (hα : α ∈ Ioo
     (integrable_rpow_neg_positiveStableMeasure hα hc hq)
 
 /-- For `c = Γ(1 - α)`, the integrals of `α x ^ (-α)` over `(δ, 1/δ]` tend to `sin(πα) / π` as
-`δ → 0`. -/
+`δ → 0⁺`. -/
 theorem tendsto_mul_setIntegral_Ioc_rpow_neg_positiveStableMeasure_Gamma (hα : α ∈ Ioo 0 1) :
     Tendsto (fun δ ↦ α * ∫ x in Ioc δ δ⁻¹, x ^ (-α) ∂positiveStableMeasure α (Real.Gamma (1 - α)))
       (𝓝[>] 0) (𝓝 (Real.sin (Real.pi * α) / Real.pi)) := by

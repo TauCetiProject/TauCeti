@@ -158,20 +158,23 @@ theorem ae_nonneg_positiveStableMeasure (hα : α ∈ Ioo 0 1) (hc : 0 ≤ c) :
 measure weighted by its Fourier inversion density. -/
 theorem positiveStableMeasure_eq_withDensity (hα : α ∈ Ioo 0 1) (hc : 0 < c) :
     positiveStableMeasure α c =
-      volume.withDensity fun x ↦ ENNReal.ofReal ((positiveStableMeasure α c).charFunDensity x) :=
-  Measure.eq_withDensity_charFunDensity
+      volume.withDensity fun x ↦ ENNReal.ofReal ((positiveStableMeasure α c).charFunDensity x) := by
+  rw [positiveStableMeasure_def]
+  exact Measure.eq_withDensity_charFunDensity
     (integrable_charFun_stableMeasure α 1 (positiveStableScale_pos hα hc) _)
 
 /-- For `c > 0` the positive stable law gives every singleton zero mass. -/
 @[simp]
 theorem positiveStableMeasure_singleton (hα : α ∈ Ioo 0 1) (hc : 0 < c) (x : ℝ) :
-    positiveStableMeasure α c {x} = 0 :=
-  stableMeasure_singleton (positiveStableScale_pos hα hc) x
+    positiveStableMeasure α c {x} = 0 := by
+  rw [positiveStableMeasure_def]
+  exact stableMeasure_singleton (positiveStableScale_pos hα hc) x
 
 /-- For `c > 0` the positive stable law is not a point mass. -/
 theorem not_isDegenerate_positiveStableMeasure (hα : α ∈ Ioo 0 1) (hc : 0 < c) :
-    ¬ IsDegenerate (positiveStableMeasure α c) :=
-  not_isDegenerate_stableMeasure (positiveStableScale_pos hα hc) _
+    ¬ IsDegenerate (positiveStableMeasure α c) := by
+  rw [positiveStableMeasure_def]
+  exact not_isDegenerate_stableMeasure (positiveStableScale_pos hα hc) _
 
 /-- For `c > 0` the positive stable law is carried by `(0, ∞)`. -/
 theorem ae_pos_positiveStableMeasure (hα : α ∈ Ioo 0 1) (hc : 0 < c) :

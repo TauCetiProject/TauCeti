@@ -79,18 +79,19 @@ theorem exists_mul_tsum_convolutionPower_real_Icc_le (F : Measure ℝ≥0)
       (x : ℝ) * tailFn F x * (∑' n : ℕ,
         (F.convolutionPower (n + (⌊(tailFn F (x / δ))⁻¹⌋₊ + 1))).real (Icc x (x + h))) ≤
           C * δ := by
-  obtain ⟨C, hC, hW⟩ := F.exists_mul_convolutionPower_real_Icc_le_of_inv_tailFn_le hα hF h
+  obtain ⟨C, hC, hW⟩ := F.exists_eventually_mul_measureReal_convolutionPower_Icc_le hα hF one_pos
   obtain ⟨K, hK, htail⟩ := exists_tailFn_mul_le_mul_tailFn F hF one_half_pos
-  refine ⟨K * C, by positivity, fun δ hδ ↦ ?_⟩
+  refine ⟨K * (C * (1 + h)), by positivity, fun δ hδ ↦ ?_⟩
   have ht : Tendsto (fun x : ℝ≥0 ↦ (x : ℝ)) atTop atTop := NNReal.tendsto_coe_atTop.2 tendsto_id
   filter_upwards [eventually_ge_atTop h, eventually_gt_atTop 0,
     (ht.atTop_div_const hδ).eventually hW] with x hx hx₀ hbound
   let N := ⌊(tailFn F (x / δ))⁻¹⌋₊ + 1
   have hy : 0 < (x : ℝ) / δ := by positivity
-  have hB (z : ℝ≥0) : (F.convolutionPower N).real (Icc z (z + h)) ≤ C / (x / δ) :=
-    (le_div_iff₀' hy).mpr (hbound N (by
-      simp only [N, Nat.cast_add, Nat.cast_one]
-      exact (Nat.lt_floor_add_one _).le) z)
+  have hB (z : ℝ≥0) : (F.convolutionPower N).real (Icc z (z + h)) ≤ C * (1 + h) / (x / δ) :=
+    (le_div_iff₀' hy).mpr (hbound N ((inv_le_iff_one_le_mul₀
+      (hF.pos_of_antitone (antitone_tailFn F) _)).1 (by
+        simp only [N, Nat.cast_add, Nat.cast_one]
+        exact (Nat.lt_floor_add_one _).le)) z h)
   have hsum := F.measureReal_Ioi_mul_tsum_convolutionPower_real_Icc_le hB x
   have hcomp : tailFn F x ≤ K * F.real (Ioi (x + h)) := by
     rw [← tailFn_coe]
@@ -103,7 +104,7 @@ theorem exists_mul_tsum_convolutionPower_real_Icc_le (F : Measure ℝ≥0)
     _ ≤ (x : ℝ) * (K * F.real (Ioi (x + h))) * S :=
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hcomp (NNReal.coe_nonneg x)) hS
     _ = (x : ℝ) * K * (F.real (Ioi (x + h)) * S) := by ring
-    _ ≤ (x : ℝ) * K * (C / (x / δ)) := mul_le_mul_of_nonneg_left hsum (by positivity)
-    _ = K * C * δ := by field_simp
+    _ ≤ (x : ℝ) * K * (C * (1 + h) / (x / δ)) := mul_le_mul_of_nonneg_left hsum (by positivity)
+    _ = K * (C * (1 + h)) * δ := by field_simp
 
 end MeasureTheory.Measure

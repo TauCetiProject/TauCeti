@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.NumberTheory.FrobeniusNumber
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Topology.Algebra.Order.Archimedean
+import TauCeti.Algebra.Order.ToIntervalMod
 
 /-!
 # Lattice laws on the half-line and their maximal span
@@ -180,14 +181,9 @@ theorem IsLatticeSpan.measure_preimage_Ioc_sub_eq (h : μ.IsLatticeSpan a) (x : 
   have hpos : (0 : ℝ) < a := NNReal.coe_pos.2 h.pos
   refine measure_congr (Filter.eventuallyEqSet_iff.2 ?_)
   filter_upwards [h.ae_mem_range] with p ⟨k, hk⟩
-  have hp : (p : ℝ) = a * k := by rw [← hk]; push_cast; ring
-  have hiff : ⌊x / a⌋ = (k : ℤ) ↔ x - a < a * k ∧ a * k ≤ x := by
-    rw [Int.floor_eq_iff, le_div_iff₀ hpos, div_lt_iff₀ hpos]
-    push_cast
-    constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
-  simp only [mem_preimage, mem_Ioc, mem_singleton_iff]
-  rw [hp, ← hiff, mul_right_inj' hpos.ne', eq_comm]
-  norm_cast
+  have hp : (p : ℝ) = a * (k : ℤ) := by rw [← hk]; push_cast; ring
+  rw [mem_preimage, mem_preimage, mem_singleton_iff, hp, TauCeti.mul_intCast_mem_Ioc_sub_iff hpos,
+    mul_right_inj' hpos.ne', Int.cast_inj]
 
 /-- The real-valued form of `MeasureTheory.Measure.IsLatticeSpan.measure_preimage_Ioc_sub_eq`. -/
 theorem IsLatticeSpan.measureReal_preimage_Ioc_sub_eq (h : μ.IsLatticeSpan a) (x : ℝ) :

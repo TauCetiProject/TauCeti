@@ -88,6 +88,7 @@ theorem atomMixture_one {α : Type*} [MeasurableSpace α]
 
 /-- Away from the two pure-component weights, a property holds almost everywhere for an atom mixture
 exactly when it holds at the atom and almost everywhere for the base component. -/
+@[simp]
 theorem ae_atomMixture_iff {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     (μ : Measure α) (c : α) {w : unitInterval} (hw0 : w ≠ 0) (hw1 : w ≠ 1) {p : α → Prop} :
     (∀ᵐ x ∂μ.atomMixture c w, p x) ↔ p c ∧ ∀ᵐ x ∂μ, p x := by
