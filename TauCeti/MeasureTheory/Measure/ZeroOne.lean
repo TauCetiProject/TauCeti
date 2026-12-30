@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Typeclasses.ZeroOne
-public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
+public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import TauCeti.MeasureTheory.OuterMeasure.SymmDiff
 import TauCeti.Algebra.Order.Ring.Abs
 import Mathlib.Algebra.GroupWithZero.Idempotent
@@ -32,6 +31,8 @@ map into a countably separated space without being standard Borel — for instan
 `TauCeti.MeasureTheory.IsZeroOneMeasure.exists_eq_dirac_probabilityMeasure` evaluates into a
 countable power of `ℝ≥0∞`.
 
+In particular, a nonzero zero-one measure on a countably separated space is a Dirac mass.
+
 ## Main results
 
 * `TauCeti.MeasureTheory.measure_eq_zero_or_one_of_forall_exists_symmDiff_lt_inter_eq_mul`:
@@ -40,6 +41,9 @@ countable power of `ℝ≥0∞`.
 * `TauCeti.MeasureTheory.IsZeroOneMeasure.exists_ae_eq_const`: under a zero-one measure, an
   almost-everywhere measurable map into a countably separated space agrees almost everywhere with
   a single value.
+
+* `TauCeti.MeasureTheory.IsZeroOneMeasure.exists_eq_dirac_of_countablySeparated`: on a countably
+  separated space, a nonzero zero-one measure is a Dirac measure.
 
 * `TauCeti.MeasureTheory.exists_ae_eq_const_of_forall_zero_or_one`: a map into a countably
   separated space, measurable for a sub-σ-algebra all of whose sets have measure `0` or `1`,
@@ -156,6 +160,18 @@ theorem IsZeroOneMeasure.exists_ae_eq_const {Ω β : Type*} [MeasurableSpace Ω]
   rcases _root_.MeasureTheory.Measure.zero_one π (f ⁻¹' U) with h | h
   · exact Or.inr (measure_eq_zero_iff_ae_notMem.1 h)
   · exact Or.inl ((mem_ae_iff_prob_eq_one₀ (hf.nullMeasurableSet_preimage hU)).2 h)
+
+/-- On a countably separated space, a nonzero zero-one measure is a Dirac measure. Mathlib's
+`MeasureTheory.IsZeroOneMeasure.exists_eq_dirac` is the case of a standard Borel space. -/
+theorem IsZeroOneMeasure.exists_eq_dirac_of_countablySeparated {Ω : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace.CountablySeparated Ω] {π : Measure Ω} [NeZero π]
+    [_root_.MeasureTheory.IsZeroOneMeasure π] : ∃ ω, π = Measure.dirac ω := by
+  obtain ⟨ω, hω⟩ := IsZeroOneMeasure.exists_ae_eq_const (π := π) aemeasurable_id
+  have huniv : π univ = 1 := (Measure.zero_one π univ).resolve_left (NeZero.ne _)
+  refine ⟨ω, ?_⟩
+  calc π = π.map id := Measure.map_id.symm
+    _ = π.map fun _ ↦ ω := Measure.map_congr hω
+    _ = Measure.dirac ω := by rw [Measure.map_const, huniv, one_smul]
 
 /-- A function measurable for a `μ`-trivial σ-algebra — one all of whose sets have measure `0` or
 `1` — into a nonempty countably separated measurable space agrees `μ`-almost everywhere with a
