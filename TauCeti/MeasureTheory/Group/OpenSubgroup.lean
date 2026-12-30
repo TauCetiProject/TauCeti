@@ -12,7 +12,6 @@ public import TauCeti.MeasureTheory.Integral.ComapSubtype
 public import TauCeti.MeasureTheory.Integral.PeakFunction
 public import TauCeti.MeasureTheory.Measure.Regular
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
-import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Restricted Haar measures, coset integrals, convolution and peak kernels on open subgroups
@@ -76,10 +75,9 @@ This file develops five families of results for `(H, μ.comap ((↑) : H → G))
   measure with measurable open sets and left translations, a right-invariant function supported
   on finitely many left cosets of an open subgroup of finite measure is integrable.
 * `OpenSubgroup.integral_eq_measureReal_smul_sum`, `OpenSubgroup.sum_eq_zero_of_integral_eq_zero`:
-  an integrable function invariant under right translation by `H` and supported on finitely many
-  cosets integrates to `μ.real H` times the sum of its values at the coset representatives; against
-  a Haar measure, a vanishing integral of such a function with compact support forces that sum to
-  vanish.
+  a function invariant under right translation by `H` and supported on finitely many cosets
+  integrates to `μ.real H` times the sum of its values at the coset representatives; against a Haar
+  measure, a vanishing integral of such a function with compact support forces that sum to vanish.
 * `OpenSubgroup.integral_smul_inv_mul_eq_comap`, `OpenSubgroup.integral_smul_inv_mul_comap_congr`,
   `OpenSubgroup.integral_smul_inv_mul_mul_eq_comap`,
   `OpenSubgroup.integral_smul_inv_mul_eq_zero_of_notMem`: pointwise convolution reduction and
@@ -292,14 +290,19 @@ theorem integrable_of_mul_right_invariant_of_finite_coset_support [MeasurableCon
 
 omit [MeasurableMul G] in
 /-- **Integral of a function invariant under an open subgroup.** Suppose left translations are
-measurable and `μ` is left invariant. If an integrable `f` is invariant under right translation by
-an open subgroup `H` and vanishes off the cosets in a finite set `T`, its integral is `μ.real H`
-times the sum of the values of `f` at the representatives of these cosets. -/
+measurable and `μ` is left invariant. If `f` is invariant under right translation by an open
+subgroup `H` and vanishes off the cosets in a finite set `T`, its integral is `μ.real H` times the
+sum of the values of `f` at the representatives of these cosets. If `f` is not integrable, then `H`
+has infinite measure and both sides are zero. -/
 theorem integral_eq_measureReal_smul_sum [MeasurableConstSMul G G] [μ.IsMulLeftInvariant]
-    (hf : Integrable f μ)
     (hfH : ∀ a, ∀ u ∈ H, f (a * u) = f a) (hT : ∀ a, f a ≠ 0 → (a : G ⧸ H.toSubgroup) ∈ T) :
     ∫ a, f a ∂μ = μ.real H • ∑ q ∈ T, f q.out := by
   classical
+  by_cases hf : Integrable f μ
+  swap
+  · have hH : μ H = ⊤ := by_contra fun h ↦
+      hf (integrable_of_mul_right_invariant_of_finite_coset_support μ H h hfH hT)
+    rw [integral_undef hf, measureReal_def, hH, ENNReal.toReal_top, zero_smul]
   have hmem (q : G ⧸ H.toSubgroup) (a : G) :
       a ∈ q.out • (H : Set G) ↔ q.out⁻¹ * a ∈ H.toSubgroup :=
     mem_leftCoset_iff q.out
@@ -323,7 +326,7 @@ theorem integral_eq_measureReal_smul_sum [MeasurableConstSMul G G] [μ.IsMulLeft
 /-- **Vanishing coset sums.** If a compactly supported `f` is invariant under right translation by
 an open subgroup `H`, vanishes off the cosets in a finite set `T` and integrates to zero against a
 Haar measure `μ`, then the values of `f` at the representatives of these cosets sum to zero. -/
-theorem sum_eq_zero_of_integral_eq_zero [SeparatelyContinuousMul G] [μ.IsHaarMeasure]
+theorem sum_eq_zero_of_integral_eq_zero [μ.IsHaarMeasure]
     (hfc : HasCompactSupport f) (hfH : ∀ a, ∀ u ∈ H, f (a * u) = f a)
     (hT : ∀ a, f a ≠ 0 → (a : G ⧸ H.toSubgroup) ∈ T) (h0 : ∫ a, f a ∂μ = 0) :
     ∑ q ∈ T, f q.out = 0 := by
@@ -337,12 +340,7 @@ theorem sum_eq_zero_of_integral_eq_zero [SeparatelyContinuousMul G] [μ.IsHaarMe
     exact hfc.isCompact.measure_lt_top)).ne
   have hpos : μ.real H ≠ 0 :=
     (measureReal_ne_zero_iff hfin).2 (H.isOpen.measure_pos μ ⟨1, H.one_mem⟩).ne'
-  -- `f` is locally constant, since its right-translation stabilizer contains `H`, hence open.
-  have hlc : IsLocallyConstant f :=
-    TauCeti.isLocallyConstant_of_isOpen_rightTranslationStabilizer <| Subgroup.isOpen_mono
-      (fun u hu => TauCeti.mem_rightTranslationStabilizer.2 fun a => hfH a u hu) H.isOpen
-  rw [integral_eq_measureReal_smul_sum μ H (hlc.continuous.integrable_of_hasCompactSupport hfc)
-    hfH hT, smul_eq_zero] at h0
+  rw [integral_eq_measureReal_smul_sum μ H hfH hT, smul_eq_zero] at h0
   exact h0.elim hpos hne
 
 end CosetSum

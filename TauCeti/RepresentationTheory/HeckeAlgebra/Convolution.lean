@@ -365,11 +365,8 @@ theorem integral_smul_apply_eq_heckeOperator_of_volume_one {E : Type*}
     (ρ : Representation A G E) (f : (U : Subgroup G).HeckeFunctionAlgebra A)
     {v : E} (hv : ∀ u ∈ U, ρ u v = v) :
     ∫ g, f g • ρ g v ∂m = ρ.heckeOperator U.toSubgroup f v := by
-  have hfin : m (U : Set G) ≠ ⊤ := by
-    rw [hm]
-    exact ENNReal.one_ne_top
   simpa only [Measure.real_def, hm, ENNReal.toReal_one, one_smul] using
-    ρ.integral_smul_apply_eq_measureReal_smul_heckeOperator (U := U) m hfin
+    ρ.integral_smul_apply_eq_measureReal_smul_heckeOperator (U := U) m
       (fun g _ hu ↦ f.isHeckeFunction.mul_right g hu) f.isHeckeFunction.finite_support hv
 
 end Subgroup.HeckeFunctionAlgebra

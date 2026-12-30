@@ -12,10 +12,10 @@ public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 # Bochner integrals for Hecke operators
 
 Let `ρ` be a representation over a commutative semiring on a real Banach space, `U` an open
-subgroup and `v` a `U`-fixed vector. Suppose `m` is a left-invariant measure, `U` has finite
-measure, and open sets and left translations are measurable. For a right-`U`-invariant
-function `f` supported on finitely many left cosets, the Bochner integral
-`∫ g, f g • ρ g v ∂m` equals `m.real U • ρ.heckeOperator U.toSubgroup f v`
+subgroup and `v` a `U`-fixed vector. Suppose `m` is a left-invariant measure, and open sets and
+left translations are measurable. For a right-`U`-invariant function `f` supported on finitely many
+left cosets, the Bochner integral `∫ g, f g • ρ g v ∂m` equals
+`m.real U • ρ.heckeOperator U.toSubgroup f v`
 (`Representation.integral_smul_apply_eq_measureReal_smul_heckeOperator`).
 -/
 
@@ -25,16 +25,17 @@ open MeasureTheory TopologicalSpace
 
 namespace Representation
 
-/-- For an open subgroup `U` of finite measure, a right-`U`-invariant function `f` supported
-on finitely many left cosets and a `U`-fixed vector `v`, the Bochner integral of the weighted
-orbit equals `m.real U • ρ.heckeOperator U.toSubgroup f v`. The representation is on a real
-Banach space and the left-invariant measure has measurable open sets and left translations. -/
+/-- For an open subgroup `U`, a right-`U`-invariant function `f` supported on finitely many left
+cosets and a `U`-fixed vector `v`, the Bochner integral of the weighted orbit equals
+`m.real U • ρ.heckeOperator U.toSubgroup f v`. The representation is on a real Banach space and the
+left-invariant measure has measurable open sets and left translations. When `U` has infinite
+measure, `m.real U = 0` and the integral is zero. -/
 theorem integral_smul_apply_eq_measureReal_smul_heckeOperator {A G E : Type*}
     [CommSemiring A] [Group G] [TopologicalSpace G] {U : OpenSubgroup G}
     [MeasurableSpace G] [OpensMeasurableSpace G] [MeasurableConstSMul G G]
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] [Module A E] (ρ : Representation A G E) (m : Measure G)
-    [m.IsMulLeftInvariant] (hfin : m (U : Set G) ≠ ⊤)
+    [m.IsMulLeftInvariant]
     {f : G → A} (hf : ∀ g u, u ∈ U → f (g * u) = f g)
     (hfFin : (Function.support fun q : G ⧸ U.toSubgroup ↦ f q.out).Finite)
     {v : E} (hv : ∀ u ∈ U, ρ u v = v) :
@@ -54,8 +55,6 @@ theorem integral_smul_apply_eq_measureReal_smul_heckeOperator {A G E : Type*}
   rw [heckeOperator_apply_eq_sum (s := T) (r := fun q : G ⧸ U.toSubgroup ↦ q.out) hf hvU
     (fun q _ q' _ h ↦ by simpa only [QuotientGroup.out_eq'] using h)
     (fun g hg ↦ ⟨_, hfT g hg, QuotientGroup.out_eq' _⟩)]
-  have hint :=
-    OpenSubgroup.integrable_of_mul_right_invariant_of_finite_coset_support m U hfin hmul hT
-  simpa only [integrand] using OpenSubgroup.integral_eq_measureReal_smul_sum m U hint hmul hT
+  simpa only [integrand] using OpenSubgroup.integral_eq_measureReal_smul_sum m U hmul hT
 
 end Representation
