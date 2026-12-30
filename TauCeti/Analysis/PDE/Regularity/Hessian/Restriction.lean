@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 public import TauCeti.Topology.Algebra.Module.Trace
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Trace
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # Localizing a second-derivative estimate to an open patch
@@ -33,6 +35,11 @@ for the solutions `v ∈ W^{2,p}(Ω ∩ U)` of the equation on the domain `Ω �
 
 with the same constant (`TauCeti.lpNorm_iteratedGradient_inter_le_of_forall_inf`). Neither the
 equation nor the data `f` are controlled outside `U`.
+
+The hypothesis `f ∈ Lᵖ(Ω ∩ U)` is automatic when `A`, `b` and `c` are measurable and bounded on
+`Ω ∩ U`: the operator `u ↦ tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u` maps `W^{2,p}(Ω)` into `Lᵖ(s)` for every
+`s ⊆ Ω` on which its coefficients are measurable and bounded
+(`TauCeti.memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq`).
 -/
 
 public section
@@ -49,6 +56,29 @@ open Wkp
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F] {mu : Measure F} [mu.IsAddHaarMeasure] {p : ℝ≥0∞}
   [Fact (1 ≤ p)] {Omega U : Opens F}
+
+/-- **The equation forces `f ∈ Lᵖ`.** Let `s ⊆ Ω`, and let `A`, `b` and `c` be measurable on `s`
+with `‖A‖ ≤ Λ`, `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere there. If `u ∈ W^{2,p}(Ω)` solves
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `s`, then `f ∈ Lᵖ(s)`. -/
+theorem memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq {s : Set F} (hs : s ⊆ Omega)
+    {A : F → F →L[ℝ] F} {b : F → F} {c : F → ℝ} {Λ β γ : ℝ}
+    (hA : AEStronglyMeasurable A (mu.restrict s)) (hAΛ : ∀ᵐ x ∂mu.restrict s, ‖A x‖ ≤ Λ)
+    (hb : AEStronglyMeasurable b (mu.restrict s)) (hbβ : ∀ᵐ x ∂mu.restrict s, ‖b x‖ ≤ β)
+    (hc : AEStronglyMeasurable c (mu.restrict s)) (hcγ : ∀ᵐ x ∂mu.restrict s, |c x| ≤ γ)
+    (u : Wkp mu Omega p 2) {f : F → ℝ}
+    (heq : ∀ᵐ x ∂mu.restrict s,
+      traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
+        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫ + c x * value 2 u x = f x) :
+    MemLp f p (mu.restrict s) := by
+  have hsub : mu.restrict s ≤ mu.restrict (Omega : Set F) := Measure.restrict_mono hs le_rfl
+  have hD := (Lp.memLp (iteratedGradient 1 u)).mono_measure hsub
+  obtain ⟨g, hg, -⟩ := exists_lp_traceCLM_comp_le (K := univ) hA (hAΛ.mono fun _ h _ => h)
+    (hD.toLp _) (.of_forall fun x hx => (hx (mem_univ x)).elim)
+  refine ((Lp.memLp g).add (memLp_inner_add_mul_and_lpNorm_le Fact.out hb hbβ hc hcγ
+    ((Lp.memLp (iteratedGradient 0 (lowerOrder 1 u))).mono_measure hsub)
+    ((Lp.memLp (value 2 u)).mono_measure hsub)).1).ae_eq ?_
+  filter_upwards [hg, hD.coeFn_toLp, heq] with x h1 h2 h3
+  rw [Pi.add_apply, h1, h2, ← add_assoc, h3]
 
 /-- **Localizing a second-derivative estimate to an open patch.** Let `K ⊆ U`, and suppose that,
 with a constant `C`, the estimate `‖D²v‖_{Lᵖ(Ω ∩ U ∩ K)} ≤ C (‖g‖ + ‖∇v‖ + ‖v‖)`, with the norms on

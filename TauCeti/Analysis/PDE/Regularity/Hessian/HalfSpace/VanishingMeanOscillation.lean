@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.SmallMeanOscilla
 public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
-import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.Trace.OddReflection
@@ -21,7 +20,6 @@ import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
 import TauCeti.Analysis.PDE.Regularity.Hessian.Restriction
 import TauCeti.Analysis.Matrix.Contraction.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.Lp.Trace
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -617,38 +615,6 @@ private theorem exists_lpNorm_iteratedGradient_inter_ball_le_of_lowerOrder {p : 
     ((lpNorm_mono_measure (Lp.memLp G) hsub).trans (Lp.norm_eq_lpNorm_of_ae_eq .rfl).ge)
     ((lpNorm_mono_measure (Lp.memLp V) hsub).trans (Lp.norm_eq_lpNorm_of_ae_eq .rfl).ge)
 
-/-- **The equation forces `f ∈ Lᵖ`.** If `A` is elliptic and bounded, and `b` and `c` are bounded,
-almost everywhere on `Ω ∩ U`, then for `u ∈ W^{2,p}(Ω)` the function `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`
-lies in `Lᵖ(Ω ∩ U)`. -/
-private theorem memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    {Omega U : Opens E} {A : E → E →L[ℝ] E} {lam Lam : ℝ}
-    (hA : AEStronglyMeasurable A (volume.restrict ((Omega : Set E) ∩ U)))
-    (hell : ∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U), A x ∈ ellipticCLMSet lam Lam)
-    {b : E → E} {c : E → ℝ} {β γ : ℝ}
-    (hb : AEStronglyMeasurable b (volume.restrict ((Omega : Set E) ∩ U)))
-    (hbβ : ∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U), ‖b x‖ ≤ β)
-    (hc : AEStronglyMeasurable c (volume.restrict ((Omega : Set E) ∩ U)))
-    (hcγ : ∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U), |c x| ≤ γ) (u : Wkp volume Omega p 2)
-    {f : E → ℝ} (heq : ∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U),
-      traceCLM ℝ E (A x ∘L Wkp.iteratedGradient 1 u x) +
-        ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c x * Wkp.value 2 u x = f x) :
-    MemLp f p (volume.restrict ((Omega : Set E) ∩ U)) := by
-  have hsub : volume.restrict ((Omega : Set E) ∩ U) ≤ volume.restrict (Omega : Set E) :=
-    Measure.restrict_mono inter_subset_left le_rfl
-  have hAΛ : ∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U), ‖A x‖ ≤ max Lam 0 :=
-    hell.mono fun x hx => ContinuousLinearMap.opNorm_le_of_norm_inner_le (le_max_right _ _)
-      fun ξ η => by
-        rw [Real.norm_eq_abs, mul_right_comm]
-        exact ((mem_ellipticCLMSet_iff.1 hx).2 η ξ).trans (by gcongr; exact le_max_left _ _)
-  have hD := (Lp.memLp (Wkp.iteratedGradient 1 u)).mono_measure hsub
-  obtain ⟨g, hg, -⟩ := exists_lp_traceCLM_comp_le (K := univ) hA (hAΛ.mono fun _ h _ => h)
-    (hD.toLp _) (.of_forall fun x hx => (hx (mem_univ x)).elim)
-  refine ((Lp.memLp g).add (memLp_inner_add_mul_and_lpNorm_le Fact.out hb hbβ hc hcγ
-    ((Lp.memLp (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u))).mono_measure hsub)
-    ((Lp.memLp (Wkp.value 2 u)).mono_measure hsub)).1).ae_eq ?_
-  filter_upwards [hg, hD.coeFn_toLp, heq] with x h1 h2 h3
-  rw [Pi.add_apply, h1, h2, ← add_assoc, h3]
-
 /-- **The `W^{2,p}` estimate near a flat boundary portion, uniformly in the VMO modulus.** Let
 `1 < p < ∞` and `0 < λ`. There is a threshold `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with
 the following property. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0` be a half-space of `ℝ^{n+1}`, let
@@ -662,7 +628,8 @@ for every smooth `ψ` compactly supported in `U` and solving
 
 `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω ∩ U`,
 
-which forces `f ∈ Lᵖ(Ω ∩ U)`, satisfies
+which forces `f ∈ Lᵖ(Ω ∩ U)`
+(`TauCeti.memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq`), satisfies
 `‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω ∩ U)} + ‖∇u‖_{Lᵖ(Ω ∩ U)} + ‖u‖_{Lᵖ(Ω ∩ U)})`. The constant does
 not depend on `A` beyond `λ`, `Λ` and the radius `r₀` at which its modulus is below `δ`. -/
 theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_inter_eq {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -704,7 +671,8 @@ theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_inter_eq {p : ℝ�
     hK.elim_nhds_subcover (fun x => ball x (R / 2)) fun x _ => ball_mem_nhds x (by positivity)
   set C' : ℝ := C₀ * (1 + max β 0 + max γ 0 + R⁻¹ + (R ^ 2)⁻¹)
   refine ⟨(t.card * C').toNNReal, fun {A} hli hell hη {b c} hb hbβ hc hcγ u f hu0 heq => ?_⟩
-  have hf := memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq hli.aestronglyMeasurable.restrict hell
+  have hf := memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq inter_subset_left
+    hli.aestronglyMeasurable.restrict (hell.mono fun _ => norm_le_of_mem_ellipticCLMSet)
     hb hbβ hc hcγ u heq
   have hη' : vmoModulus A volume (16 * R) ≤ ENNReal.ofReal δ :=
     (monotone_vmoModulus A volume (by linarith [min_le_right ε (r₀ / 16)])).trans hη
@@ -749,7 +717,8 @@ every `u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` co
 
 `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω ∩ U`,
 
-which forces `f ∈ Lᵖ(Ω ∩ U)`, satisfies
+which forces `f ∈ Lᵖ(Ω ∩ U)`
+(`TauCeti.memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq`), satisfies
 `‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω ∩ U)} + ‖∇u‖_{Lᵖ(Ω ∩ U)} + ‖u‖_{Lᵖ(Ω ∩ U)})`. The set `K` may meet
 the boundary hyperplane, and nothing is assumed about `∂Ω`, the lower-order coefficients or the
 equation outside `U`. This is the VMO counterpart of
@@ -792,7 +761,7 @@ integrable field of endomorphisms of `ℝ^{n+1}`, bounded by `Λ` and elliptic w
 almost every point of `B(x, ρ)`, with VMO modulus `η_A(r₀) ≤ δ`, and let `b` and `c` be measurable
 on `B(x, ρ)` with `‖b‖ ≤ β` and `|c| ≤ κ` almost everywhere there. Then every `u ∈ W^{2,p}(Ω)`
 solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `B(x, ρ)`, which forces
-`f ∈ Lᵖ(B(x, ρ))`, satisfies
+`f ∈ Lᵖ(B(x, ρ))` (`TauCeti.memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq`), satisfies
 `‖D²u‖_{Lᵖ(K)} ≤ C (‖f‖_{Lᵖ(B(x, ρ))} + ‖∇u‖_{Lᵖ(B(x, ρ))} + ‖u‖_{Lᵖ(B(x, ρ))})`; nothing is asked
 of the coefficients or the equation outside the ball, except the VMO modulus of `A`. This is the
 uniform estimate near a flat boundary portion
@@ -857,7 +826,8 @@ endomorphisms of `ℝ^{n+1}` of vanishing mean oscillation, bounded by `Λ` and 
 `λ > 0` at almost every point of `B(x, ρ)`, and let `b` and `c` be measurable on `B(x, ρ)`
 with `‖b‖ ≤ β` and `|c| ≤ κ` almost everywhere there. Then for every compact `K ⊆ B(x, ρ)` there is
 a constant `C` such that every `u ∈ W^{2,p}(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost
-everywhere on `B(x, ρ)`, which forces `f ∈ Lᵖ(B(x, ρ))`, satisfies
+everywhere on `B(x, ρ)`, which forces `f ∈ Lᵖ(B(x, ρ))`
+(`TauCeti.memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq`), satisfies
 `‖D²u‖_{Lᵖ(K)} ≤ C (‖f‖_{Lᵖ(B(x, ρ))} + ‖∇u‖_{Lᵖ(B(x, ρ))} + ‖u‖_{Lᵖ(B(x, ρ))})`. This is the
 estimate near a flat boundary portion
 (`TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_memVMO_of_inter_eq`) on a ball inside `Ω` and
@@ -1171,7 +1141,7 @@ the sense of `TauCeti.PDE.ellipticCLMSet`, and whose VMO modulus satisfies `η_A
 all `b` and `c` measurable on `Ω ∩ U` with `‖b‖ ≤ β λ` and `|c| ≤ γ λ` almost everywhere there,
 every `u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported in `U` and
 solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω ∩ U`, which forces
-`f ∈ Lᵖ(Ω ∩ U)`, satisfies
+`f ∈ Lᵖ(Ω ∩ U)` (`TauCeti.memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq`), satisfies
 
 `‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω ∩ U)} / λ + ‖∇u‖_{Lᵖ(Ω ∩ U)} + ‖u‖_{Lᵖ(Ω ∩ U)})`.
 
@@ -1227,7 +1197,8 @@ be a locally integrable field of endomorphisms of `ℝ^{n+1}`, bounded by `ratio
 with constant `λ` at almost every point of `B(x, ρ)`, with VMO modulus `η_A(r₀) ≤ λ δ`, and let `b`
 and `c` be measurable on `B(x, ρ)` with `‖b‖ ≤ β λ` and `|c| ≤ κ λ` almost everywhere there. Then
 every `u ∈ W^{2,p}(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `B(x, ρ)`,
-which forces `f ∈ Lᵖ(B(x, ρ))`, satisfies
+which forces `f ∈ Lᵖ(B(x, ρ))`
+(`TauCeti.memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq`), satisfies
 
 `‖D²u‖_{Lᵖ(K)} ≤ C (‖f‖_{Lᵖ(B(x, ρ))} / λ + ‖∇u‖_{Lᵖ(B(x, ρ))} + ‖u‖_{Lᵖ(B(x, ρ))})`.
 
