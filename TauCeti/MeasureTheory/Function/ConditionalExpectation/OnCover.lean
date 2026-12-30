@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
-import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
-import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Conditional expectation glued along a conditioning cover
@@ -34,15 +32,14 @@ As for Mathlib's `MeasureTheory.condExp`, the glued function vanishes when `m �
 `TauCeti.condExpOnCover_of_not_sigmaFinite`), so statements that hold in these degenerate cases do
 not assume σ-finiteness.
 
-## Main definitions
-
-* `TauCeti.condExpOnCover m μ A f`: on `disjointed A n`, the conditional expectation
-  `μ[(A n).indicator f | m]`; zero off `⋃ n, A n`.
+The glued function, its values, its measurability and `TauCeti.isRelativeCondExp_condExpOnCover` are
+in `TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative`, where they give the existence
+of relative conditional expectations. This file develops the rest of its theory.
 
 ## Main results
 
-* `TauCeti.isRelativeCondExp_condExpOnCover`, `TauCeti.isRelativeCondExp_iff_ae_eq_condExpOnCover`:
-  identification with the relative conditional expectation.
+* `TauCeti.isRelativeCondExp_iff_ae_eq_condExpOnCover`: identification with the relative conditional
+  expectation.
 * `TauCeti.indicator_condExpOnCover_ae_eq_condExp`: on every `m`-measurable set `s` on which `f` is
   integrable and which the cover exhausts up to a null set,
   `s.indicator (condExpOnCover m μ A f) = μ[s.indicator f | m]` almost everywhere; for `s = A n`
@@ -68,8 +65,6 @@ not assume σ-finiteness.
 
 public section
 
-noncomputable section
-
 open MeasureTheory Set
 
 open scoped ENNReal
@@ -79,54 +74,31 @@ namespace TauCeti
 variable {α E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {m m0 : MeasurableSpace α} {μ : Measure α} {A B : ℕ → Set α} {f f' g : α → E}
 
-variable (m μ A f) in
-/-- The **conditional expectation of `f` glued along the cover `A`**: on the disjoint difference
-`disjointed A n`, it is Mathlib's conditional expectation `μ[(A n).indicator f | m]`, and it
-vanishes off `⋃ n, A n`. When `m ≤ m0`, the trimmed measure `μ.trim hm` is σ-finite, the sets `A n`
-are `m`-measurable and cover the space up to a null set, and `f` is integrable on each of them, this
-is a relative conditional expectation of `f` (`TauCeti.isRelativeCondExp_condExpOnCover`). It is
-zero if either of the first two conditions fails. -/
-def condExpOnCover : α → E :=
-  fun x ↦ ∑' n, (disjointed A n).indicator (μ[(A n).indicator f | m]) x
-
-/-- On the `n`-th disjoint difference of the cover, the glued function is the conditional
-expectation of the restriction of `f` to `A n`. -/
-theorem condExpOnCover_eqOn_disjointed (n : ℕ) :
-    EqOn (condExpOnCover m μ A f) (μ[(A n).indicator f | m]) (disjointed A n) := fun _ hx ↦
-  (disjoint_disjointed A).tsum_indicator_apply_of_mem _ hx
-
-/-- Off the union of the cover, the glued function vanishes. -/
-theorem condExpOnCover_of_notMem {x : α} (hx : x ∉ ⋃ n, A n) : condExpOnCover m μ A f x = 0 := by
-  rw [← iUnion_disjointed, mem_iUnion, not_exists] at hx
-  simp [condExpOnCover, indicator_of_notMem (hx _)]
+/-- The glued function vanishes when all the conditional expectations it glues do. -/
+private theorem condExpOnCover_eq_zero (h : ∀ n, μ[(A n).indicator f | m] = 0) :
+    condExpOnCover m μ A f = 0 := by
+  ext x
+  by_cases hx : x ∈ ⋃ n, A n
+  · rw [← iUnion_disjointed, mem_iUnion] at hx
+    obtain ⟨n, hn⟩ := hx
+    rw [condExpOnCover_eqOn_disjointed n hn, h n]
+  · exact condExpOnCover_of_notMem hx
 
 /-- If `m` is not a sub-σ-algebra of `m0`, the glued function vanishes, as does Mathlib's
 conditional expectation. -/
-theorem condExpOnCover_of_not_le (hm : ¬m ≤ m0) : condExpOnCover m μ A f = 0 := by
-  ext x
-  simp [condExpOnCover, condExp_of_not_le hm]
+theorem condExpOnCover_of_not_le (hm : ¬m ≤ m0) : condExpOnCover m μ A f = 0 :=
+  condExpOnCover_eq_zero fun _ ↦ condExp_of_not_le hm
 
 /-- If the trimmed measure `μ.trim hm` is not σ-finite, the glued function vanishes, as does
 Mathlib's conditional expectation. -/
 theorem condExpOnCover_of_not_sigmaFinite (hm : m ≤ m0) (hμm : ¬SigmaFinite (μ.trim hm)) :
-    condExpOnCover m μ A f = 0 := by
-  ext x
-  simp [condExpOnCover, condExp_of_not_sigmaFinite hm hμm]
-
-/-- The glued function is strongly `m`-measurable as soon as the sets of the cover are
-`m`-measurable. -/
-theorem stronglyMeasurable_condExpOnCover (hA : ∀ n, MeasurableSet[m] (A n)) :
-    StronglyMeasurable[m] (condExpOnCover m μ A f) :=
-  -- The measurable space is given explicitly, since instance synthesis would find `m0`.
-  @StronglyMeasurable.hasSum _ _ _ m _ _ _ _ _ _ _ _ _
-    (fun n ↦ stronglyMeasurable_condExp.indicator (MeasurableSet.disjointed hA n))
-    fun x ↦ (disjoint_disjointed A).hasSum_indicator_apply _ x
+    condExpOnCover m μ A f = 0 :=
+  condExpOnCover_eq_zero fun _ ↦ condExp_of_not_sigmaFinite hm hμm
 
 /-- The glued function of the zero function is zero. -/
 @[simp]
-theorem condExpOnCover_zero : condExpOnCover m μ A (0 : α → E) = 0 := by
-  ext x
-  simp [condExpOnCover]
+theorem condExpOnCover_zero : condExpOnCover m μ A (0 : α → E) = 0 :=
+  condExpOnCover_eq_zero fun n ↦ by rw [indicator_zero', condExp_zero]
 
 /-- **Gluing.** Let the union of the sets `A n` have null complement. A function `g` whose
 restriction to each `A n` agrees almost everywhere with Mathlib's conditional expectation of the
@@ -199,34 +171,17 @@ theorem condExpOnCover_smul {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E] (c
     rw [hc]
     exact condExp_smul c _ m
 
-section SigmaFinite
-
-variable (hm : m ≤ m0) [SigmaFinite (μ.trim hm)]
-
-/-- **Identification with the relative conditional expectation.** Let `μ.trim hm` be σ-finite and
-let `A n` be `m`-measurable sets, whose union has null complement, on each of which `f` is
-integrable. Then the conditional expectation of `f` glued along `A` is a relative conditional
-expectation of `f`. -/
-theorem isRelativeCondExp_condExpOnCover (hA : ∀ n, MeasurableSet[m] (A n))
-    (hA0 : μ (⋃ n, A n)ᶜ = 0) (hfA : ∀ n, IntegrableOn f (A n) μ) :
-    IsRelativeCondExp hm μ f (condExpOnCover m μ A f) := by
-  obtain ⟨g, hg⟩ :=
-    (sigmaIntegrable_of_measure_compl_iUnion_eq_zero hA hA0 hfA).exists_isRelativeCondExp hm
-  exact hg.congr_right (ae_eq_condExpOnCover_of_forall_indicator_ae_eq hA0
-    fun n ↦ hg.indicator_ae_eq_condExp (hA n) (hfA n))
-
 /-- **Identification with the relative conditional expectation.** Let `μ.trim hm` be σ-finite and
 let `A n` be `m`-measurable sets, whose union has null complement, on each of which `f` is
 integrable. Then `g` is a relative conditional expectation of `f` if and only if it agrees almost
 everywhere with the conditional expectation of `f` glued along `A`. -/
-theorem isRelativeCondExp_iff_ae_eq_condExpOnCover (hA : ∀ n, MeasurableSet[m] (A n))
-    (hA0 : μ (⋃ n, A n)ᶜ = 0) (hfA : ∀ n, IntegrableOn f (A n) μ) :
+theorem isRelativeCondExp_iff_ae_eq_condExpOnCover (hm : m ≤ m0) [SigmaFinite (μ.trim hm)]
+    (hA : ∀ n, MeasurableSet[m] (A n)) (hA0 : μ (⋃ n, A n)ᶜ = 0)
+    (hfA : ∀ n, IntegrableOn f (A n) μ) :
     IsRelativeCondExp hm μ f g ↔ g =ᵐ[μ] condExpOnCover m μ A f :=
   have h := isRelativeCondExp_condExpOnCover hm hA hA0 hfA
   ⟨fun hg ↦ hg.ae_eq h (sigmaIntegrable_of_measure_compl_iUnion_eq_zero hA hA0 hfA),
     fun hg ↦ h.congr_right hg.symm⟩
-
-end SigmaFinite
 
 /-! Except for `setIntegral_condExpOnCover`, the following statements do not assume σ-finiteness of
 the trimmed measure, nor, except for the tower property, `m ≤ m0`: in those degenerate cases the
