@@ -318,7 +318,7 @@ theorem weight_induce_of_forall_mem (S : Set V) (x : S)
 @[simp]
 theorem weight_reweight_const (c : ℝ≥0) (x : V) :
     (N.reweight fun _ => c).weight x = (c : ℝ) * N.weight x := by
-  simp only [weight_def, reweight_cond, ← smul_eq_mul, smul_finsum]
+  simp only [weight_def, reweight_cond, tsum_mul_left]
 
 /-- A network is locally finite when every vertex has finitely many vertices at positive
 conductance. -/
