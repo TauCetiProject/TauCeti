@@ -70,6 +70,8 @@ transformations: `(exp x · a)^σ = exp (v^ρ σ(x)) · a^σ` (`TauCeti.connecti
 * `TauCeti.smul_gradedPullback_eq_add_smul_gradedLieDeriv`: the first-order part of the linear part
   of the pullback, and `TauCeti.gradedLieDeriv_commutator`, that these maps represent the
   derivations `a δ`.
+* `TauCeti.gradedLieDeriv_one_tmul_add_of_mem`: constants of degree `-1` do not contribute to the
+  graded Lie derivative.
 * `TauCeti.gradedLieDeriv_mem_baseChange`: graded Lie derivatives preserve the extensions of scalars
   of submodules that are stable under `ad ρ`.
 * `LinearMap.BilinForm.lieInvariant.baseChange_one_tmul_gradedLieDeriv`: the pairing of a
@@ -388,6 +390,13 @@ theorem gradedLieDeriv_tmul_of_mem {j : ℤ} {x : 𝔤} (hx : x ∈ (ad K 𝔤 �
   congr 1
   push_cast
   ring
+
+/-- Constants of degree `-1` do not contribute to the graded Lie derivative. -/
+theorem gradedLieDeriv_one_tmul_add_of_mem {x : 𝔤} (hx : x ∈ (ad K 𝔤 ρ).eigenspace ((-1 : ℤ) : K))
+    (δ : Derivation K B B) (a : B) (z : B ⊗[K] 𝔤) :
+    gradedLieDeriv ρ δ a (1 ⊗ₜ x + z) = gradedLieDeriv ρ δ a z := by
+  rw [map_add, gradedLieDeriv_tmul_of_mem hx]
+  simp
 
 /-- **Pairings with homogeneous elements.** If `κ` is an invariant form and `[ρ, x] = j x`, then
 `κ(x, ·)` maps the graded Lie derivative along `a δ` to the Lie derivative

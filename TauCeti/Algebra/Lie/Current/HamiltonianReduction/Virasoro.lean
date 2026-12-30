@@ -32,8 +32,8 @@ which on the slice is the linear combination `T = ∑ l, κ(f, p_l) q_l` of the 
 
 * For a function `u` of one Laurent series with gradient `a` at `T`, the derivation `{u ∘ T, ·}` is
   the infinitesimal change of the coordinates `q` under the vector field `a(t) ∂_t`
-  (`TauCeti.CurrentAlgebra.evalFirstOrder_operLieDeriv`). So the bracket contains the infinitesimal
-  action of the changes of the coordinate `t` on opers.
+  (`TauCeti.CurrentAlgebra.evalFirstOrder_eq_of_eq_operLieDeriv`). So the bracket contains the
+  infinitesimal action of the changes of the coordinate `t` on opers.
 * In particular the series `T` changes by `a T' + 2 a' T - (1/2) κ(f, e) a'''`
   (`TauCeti.CurrentAlgebra.eval_drinfeldSokolovOperPoisson_operEnergyMomentumHom_coord`): the
   coefficients of `T` generate a Virasoro Poisson algebra, with central charge proportional to
@@ -136,7 +136,7 @@ theorem operEnergyMomentumHom_coord (j : ℤ) :
 /-- The value of `u(∑ l, κ(f, p l) q l)` at the first-order deformation `q + ε q'` is the value of
 `u` at the first-order deformation `∑ l, κ(f, p l) (q l + ε q' l)`. -/
 @[simp]
-theorem evalFirstOrder_operEnergyMomentumHom (q q' : ν → K⸨X⸩) (hq : ∃ N, IsPoleBound q N)
+theorem evalFirstOrder_operEnergyMomentumHom (q q' : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q N)
     (hq' : ∃ N, IsPoleBound q' N) (u : LaurentCoordinateAlgebra Unit K) :
     LaurentCoordinateAlgebra.evalFirstOrder q q' hq hq' (operEnergyMomentumHom κ f p u) =
       LaurentCoordinateAlgebra.evalFirstOrder (fun _ ↦ ∑ l, κ f (p l) • q l)
@@ -157,9 +157,14 @@ variable {ι ν K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebr
   (hκb : Function.Bijective κ) {e f : 𝔤}
   (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f) [Fintype ν]
 
-include t in
-/-- **The functions of the energy–momentum series are gauge invariant**: for `ρ = ρ^∨`, the function
-`u ∘ T` lies in the normalizer of the ideal of the level set `d + (f + 𝔟((t))) dt`. -/
+section Family
+
+variable (hf : ⁅((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤), f⁆ = -(2 • f))
+
+include hf in
+/-- **The functions of the energy–momentum series are gauge invariant**: for `ρ = ρ^∨` and an
+element `f` with `[ρ, f] = -f`, the function `u ∘ T` lies in the normalizer of the ideal of the
+level set `d + (f + 𝔟((t))) dt`. -/
 theorem energyMomentumHom_mem_normalizer (u : LaurentCoordinateAlgebra Unit K) :
     energyMomentumHom c hκb
         ((2 : K)⁻¹ • ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)) u ∈
@@ -176,9 +181,13 @@ theorem energyMomentumHom_mem_normalizer (u : LaurentCoordinateAlgebra Unit K) :
   set a := gradient (fun _ ↦ energyMomentum κ ρ A) (exists_isPoleBound _) u ()
   have hρ : ρ ∈ F.layer 0 := Submodule.smul_mem _ _ <|
     LieFiltration.eigenspace_ad_zero_le_ofEigenspaceAd_layer_zero _ (by simp)
+  have hfρ : f ∈ (ad K 𝔤 ρ).eigenspace ((-1 : ℤ) : K) := by
+    rw [Module.End.mem_eigenspace_iff, ad_apply, smul_lie, hf]
+    push_cast
+    module
   -- The variation of `A` has nonnegative weight, so it is tangent to the level set.
   have hv : gradedLieDeriv ρ D a A - D (D a) • 1 ⊗ₜ ρ ∈ (F.layer 0).baseChange K⸨X⸩ := by
-    rw [← add_sub_cancel (1 ⊗ₜ f) A, t.gradedLieDeriv_one_tmul_f_add]
+    rw [← add_sub_cancel (1 ⊗ₜ f) A, gradedLieDeriv_one_tmul_add_of_mem hfρ]
     exact sub_mem (gradedLieDeriv_mem_baseChange
       (fun x hx ↦ by simpa only [add_zero] using F.lie_mem hρ hx) D a hA)
       (Submodule.smul_mem _ _ (Submodule.tmul_mem_baseChange_of_mem 1 hρ))
@@ -186,10 +195,7 @@ theorem energyMomentumHom_mem_normalizer (u : LaurentCoordinateAlgebra Unit K) :
     (by rwa [sub_zero])
   simpa using mem_levelSet_iff.1 hmem x hx
 
-section Family
-
-variable (hf : ⁅((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤), f⁆ = -(2 • f)) {p : ν → 𝔤}
-  (hp : ∀ l, p l ∈ positiveNilradical H b)
+variable {p : ν → 𝔤} (hp : ∀ l, p l ∈ positiveNilradical H b)
 
 include hκ hf hp in
 /-- **The energy–momentum series on the slice**: for `ρ = ρ^∨`, an element `f` with `[ρ, f] = -f`
@@ -245,7 +251,7 @@ function of one Laurent series, let `a` be its gradient at `T = ∑ l, κ(f, p l
 the infinitesimal change `IsSl2Triple.operLieDeriv` of the Drinfeld–Sokolov coordinates `q` along
 the vector field `a(t) ∂_t`. For the Drinfeld–Sokolov bracket the derivation `{u ∘ T, ·}` is at `q`
 the derivative in the direction `q'`: `g(q + ε q') = g(q) + ε {u ∘ T, g}(q)`. -/
-theorem evalFirstOrder_operLieDeriv
+theorem evalFirstOrder_eq_of_eq_operLieDeriv
     (u : LaurentCoordinateAlgebra Unit K) (g : LaurentCoordinateAlgebra ν K) {q q' : ν → K⸨X⸩}
     (hq' : ∑ l, q' l ⊗ₜ[K] (p l : 𝔤) = t.operLieDeriv (relativeLaurentSeriesDerivation K K)
       (gradient (fun _ ↦ ∑ l, κ f (p l) • q l) (exists_isPoleBound _) u ())
@@ -267,7 +273,7 @@ theorem evalFirstOrder_operLieDeriv
   rw [← restrictSlice_energyMomentumHom c hκ hκb t.lie_h_f_nsmul hp,
     ← restrictSlice_extendSlice (c := c) hκb t p g,
     drinfeldSokolovOperPoisson_restrictSlice c hκ hκs hκb t p
-      (energyMomentumHom_mem_normalizer c hκ hκs hκb t u) hG]
+      (energyMomentumHom_mem_normalizer c hκ hκs hκb t.lie_h_f_nsmul u) hG]
   simp only [evalFirstOrder_restrictSlice, eval_restrictSlice, hq',
     ← energyMomentum_sliceConnection hκ t.lie_h_f_nsmul hp]
   set ρ : 𝔤 := (2 : K)⁻¹ • ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)
@@ -319,7 +325,7 @@ theorem eval_drinfeldSokolovOperPoisson_operEnergyMomentumHom_coord
   obtain ⟨q', hq', -⟩ := Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange p
     (t.operLieDeriv_mem_ker_ad_e D a (sum_mem fun l _ ↦
       Submodule.tmul_mem_baseChange_of_mem (q l) (p l).property))
-  have h := congrArg snd (evalFirstOrder_operLieDeriv c hκ hκs hκb t p u
+  have h := congrArg snd (evalFirstOrder_eq_of_eq_operLieDeriv c hκ hκs hκb t p u
     (operEnergyMomentumHom κ f (fun l ↦ (p l : 𝔤)) (coord () j)) hq'.symm)
   have hTq : T = κ.baseChange K⸨X⸩ (1 ⊗ₜ f) (∑ l, q l ⊗ₜ (p l : 𝔤)) := (hT q).symm
   rw [hTq, ← t.baseChange_one_tmul_f_operLieDeriv D hκ, hq', hT]

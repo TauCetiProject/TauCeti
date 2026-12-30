@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.Current.AffinePoisson
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Pullback
-import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 
 /-!

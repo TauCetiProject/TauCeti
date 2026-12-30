@@ -320,16 +320,6 @@ theorem operLieDeriv_def (a : B) (q : B ⊗[K] 𝔤) : t.operLieDeriv δ a q =
     gradedLieDeriv ((2 : K)⁻¹ • h) δ a q - (⅟(2 : B) * δ (δ (δ a))) • 1 ⊗ₜ e :=
   (rfl)
 
-/-- The term `1 ⊗ f` does not contribute to the graded Lie derivative of `f + w`: it has degree
-`-1`, and constants of that degree are invariant. -/
-theorem gradedLieDeriv_one_tmul_f_add (a : B) (w : B ⊗[K] 𝔤) :
-    gradedLieDeriv ((2 : K)⁻¹ • h) δ a (1 ⊗ₜ f + w) = gradedLieDeriv ((2 : K)⁻¹ • h) δ a w := by
-  obtain hB | hB := subsingleton_or_nontrivial B
-  · exact Subsingleton.elim (h := Module.subsingleton B _) _ _
-  have : NeZero (2 : K) := ⟨fun h2 ↦ Invertible.ne_zero (2 : B) (two_eq_zero_of_algebra h2)⟩
-  rw [map_add, gradedLieDeriv_tmul_of_mem t.f_mem_eigenspace_ad_inv_two_smul]
-  simp
-
 /-- **The infinitesimal pullback up to a gauge transformation.** For `w ∈ B ⊗ ker (ad e)`, the
 infinitesimal pullback of `w` is the infinitesimal rescaled pullback
 `L_a (f + w) - δ²(a) ρ` of the connection `δ + f + w`, plus the covariant derivative
@@ -341,6 +331,9 @@ theorem operLieDeriv_eq_gradedLieDeriv_sub_add (a : B) {w : B ⊗[K] 𝔤}
       gradedLieDeriv ((2 : K)⁻¹ • h) δ a (1 ⊗ₜ f + w) - δ (δ a) • 1 ⊗ₜ ((2 : K)⁻¹ • h) +
         (Lie.Derivation.ofDerivation 𝔤 δ (-(⅟(2 : B) * δ (δ a)) • 1 ⊗ₜ e) +
           ⁅1 ⊗ₜ f + w, -(⅟(2 : B) * δ (δ a)) • (1 : B) ⊗ₜ[K] e⁆) := by
+  obtain hB | hB := subsingleton_or_nontrivial B
+  · exact Subsingleton.elim (h := Module.subsingleton B _) _ _
+  have : NeZero (2 : K) := ⟨fun h2 ↦ Invertible.ne_zero (2 : B) (two_eq_zero_of_algebra h2)⟩
   have hwe : ⁅w, (1 : B) ⊗ₜ[K] e⁆ = 0 := by
     rw [← lie_skew, neg_eq_zero]
     exact ExtendScalars.mem_baseChange_ker_toEnd_iff.1 (by rwa [← ad_eq_toEnd])
@@ -359,7 +352,8 @@ theorem operLieDeriv_eq_gradedLieDeriv_sub_add (a : B) {w : B ⊗[K] 𝔤}
   have hlie : ⁅1 ⊗ₜ f + w, -(⅟(2 : B) * δ (δ a)) • (1 : B) ⊗ₜ[K] e⁆ =
       δ (δ a) • (1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • h) := by
     simp only [lie_smul, add_lie, hwe, hfe, add_zero, smul_smul, hs]
-  rw [operLieDeriv_def, t.gradedLieDeriv_one_tmul_f_add, hδx, hlie]
+  rw [operLieDeriv_def, gradedLieDeriv_one_tmul_add_of_mem t.f_mem_eigenspace_ad_inv_two_smul, hδx,
+    hlie]
   abel
 
 /-- **The infinitesimal pullback in the coordinate `κ(f, ·)`**: for an invariant form `κ` and
