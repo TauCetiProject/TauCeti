@@ -42,23 +42,6 @@ public section
 
 namespace Complex
 
-attribute [local fun_prop] analyticOnNhd_fst analyticOnNhd_snd
-
--- Both F₁ shifts have coefficients u, v x and w y, with signs absorbed into v and w.
-private theorem exists_analyticOnNhd_eqOn_appellBidisc_of_three_terms (u v w : ℂ)
-    {s s₀ s₁ s₂ : ℂ × ℂ → ℂ}
-    (h₀ : ∃ f, AnalyticOnNhd ℂ f appellDomain1 ∧ Set.EqOn f s₀ appellBidisc)
-    (h₁ : ∃ f, AnalyticOnNhd ℂ f appellDomain1 ∧ Set.EqOn f s₁ appellBidisc)
-    (h₂ : ∃ f, AnalyticOnNhd ℂ f appellDomain1 ∧ Set.EqOn f s₂ appellBidisc)
-    (hs : Set.EqOn s (fun p => u * s₀ p + v * p.1 * s₁ p + w * p.2 * s₂ p) appellBidisc) :
-    ∃ f, AnalyticOnNhd ℂ f appellDomain1 ∧ Set.EqOn f s appellBidisc := by
-  obtain ⟨f, hf, ef⟩ := h₀
-  obtain ⟨g, hg, eg⟩ := h₁
-  obtain ⟨k, hk, ek⟩ := h₂
-  refine ⟨fun p => u * f p + v * p.1 * g p + w * p.2 * k p, by fun_prop, ?_⟩
-  intro p hp
-  simpa only [ef hp, eg hp, ek hp] using (hs hp).symm
-
 /-- Induction on the parameters of Appell's `F₁` using the shifts in `a` and `c - a`.
 It suffices to prove the property in Euler's strip `0 < Re a < Re c`, to reduce
 `Re a ≤ 0` by raising `a`, and to reduce `0 < Re a` with `Re c ≤ Re a` by raising `c - a`. -/
@@ -113,13 +96,16 @@ theorem exists_analyticOnNhd_eqOn_regularizedAppellF1Series (a b b' c : ℂ) :
     simpa only [regularizedAppellF1Series_def] using
       (hasSum_appellF1EulerIntegral b b' ha hac hp).tsum_eq.symm
   | shift_a a b b' c _ h₀ h₁ h₂ =>
-    exact exists_analyticOnNhd_eqOn_appellBidisc_of_three_terms 1 (-b) (-b') h₀ h₁ h₂
-      (fun _ hp => by
+    exact exists_analyticOnNhd_eqOn_of_three_terms (u := fun _ => 1) (v := fun p => -b * p.1)
+      (w := fun p => -b' * p.2) analyticOnNhd_const (analyticOnNhd_const.mul analyticOnNhd_fst)
+      (analyticOnNhd_const.mul analyticOnNhd_snd) h₀ h₁ h₂ fun _ hp => by
         simpa only [one_mul, neg_mul, sub_eq_add_neg] using
-          regularizedAppellF1Series_shift_a a b b' c hp)
+          regularizedAppellF1Series_shift_a a b b' c hp
   | shift_c_sub_a a b b' c _ _ h₀ h₁ h₂ =>
-    exact exists_analyticOnNhd_eqOn_appellBidisc_of_three_terms c (a * b) (a * b') h₀ h₁ h₂
-      (fun _ hp => regularizedAppellF1Series_shift_c_sub_a a b b' c hp)
+    exact exists_analyticOnNhd_eqOn_of_three_terms (u := fun _ => c) (v := fun p => a * b * p.1)
+      (w := fun p => a * b' * p.2) analyticOnNhd_const (analyticOnNhd_const.mul analyticOnNhd_fst)
+      (analyticOnNhd_const.mul analyticOnNhd_snd) h₀ h₁ h₂
+      fun _ hp => regularizedAppellF1Series_shift_c_sub_a a b b' c hp
 
 /-- For all complex parameters, the regularized Appell `F₁` series admits an analytic
 continuation from `appellSimplex` to `appellDomain1`. -/
