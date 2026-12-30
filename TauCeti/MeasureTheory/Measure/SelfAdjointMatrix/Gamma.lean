@@ -67,7 +67,7 @@ theorem ae_posDef_detExpMeasure (a θ : ℝ) :
 /-- The measure `detExpMeasure 𝕜 m a θ` has the density `(det A) ^ (a - h) * exp (-θ tr A)` with
 respect to the coordinate measure on the cone, where `h = dimDivRank 𝕜 m`. -/
 theorem detExpMeasure_eq_withDensity_coordVolume (a θ : ℝ) : detExpMeasure 𝕜 m a θ =
-      ((coordVolume 𝕜 m).restrict (posCone 𝕜 m)).withDensity
+      ((coordVolume 𝕜 m).restrict (posCone 𝕜 (Fin m))).withDensity
         fun A ↦ ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^
           (a - dimDivRank 𝕜 m) *
             Real.exp (-(θ * RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace))) := by

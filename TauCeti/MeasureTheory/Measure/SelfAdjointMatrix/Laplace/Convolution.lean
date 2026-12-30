@@ -24,6 +24,12 @@ self-adjoint `m × m` matrices over `𝕜`, and let `dX` be the coordinate measu
 
 ## References
 
+* Bastiaan J Braams, [lean-DLMF](https://github.com/bjbraams/lean-DLMF),
+  `DLMF/MatrixArgument/GammaBeta/LaplaceTransform.lean`,
+  `matrixLaplaceTransform_matrixConvolution` (DLMF 35.2.3). This earlier real-symmetric
+  formalization also weights the zero extensions. It assumes an exponential bound with
+  `Re Z > X₀`. Here we assume integrability after damping at `S` for real or complex matrices.
+
 * A. K. Gupta and D. K. Nagar, *Matrix Variate Distributions*, Chapman & Hall/CRC, 1999, (1.4.4),
   p. 18.
 * C. S. Herz, *Bessel functions of matrix argument*, Ann. of Math. 61 (1955), 474–523, p. 480.
@@ -53,14 +59,14 @@ converges absolutely for almost every `X ∈ Ω`, the Laplace integral of the co
 `S + i T` is `∫_Ω exp (-(Re tr (S X) + i Re tr (T X))) h X dX` (Gupta–Nagar, (1.4.4)). -/
 theorem laplace_coneConv (hf : Damped f S) (hg : Damped g S)
     (T : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-    (∀ᵐ X ∂(coordVolume 𝕜 m).restrict (posCone 𝕜 m),
+    (∀ᵐ X ∂(coordVolume 𝕜 m).restrict (posCone 𝕜 (Fin m)),
       IntegrableOn (fun Y ↦ f (X - Y) * g Y) (coneInterval X) (coordVolume 𝕜 m)) ∧
     Damped (coneConv f g) S ∧
     laplace (coneConv f g) (tubePoint S T) =
       laplace f (tubePoint S T) * laplace g (tubePoint S T) := by
-  have hm : MeasurableSet (posCone 𝕜 m) :=
+  have hm : MeasurableSet (posCone 𝕜 (Fin m)) :=
     measurableSet_posCone
-  have hsum : posCone 𝕜 m + posCone 𝕜 m ⊆ posCone 𝕜 m := by
+  have hsum : posCone 𝕜 (Fin m) + posCone 𝕜 (Fin m) ⊆ posCone 𝕜 (Fin m) := by
     rintro _ ⟨X, hX, Y, hY, rfl⟩
     exact add_mem_posCone hX hY
   let w := fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
@@ -69,9 +75,9 @@ theorem laplace_coneConv (hf : Damped f S) (hg : Damped g S)
     intro X Y
     simp only [w, Submodule.coe_add, Matrix.toComplex_add, Matrix.mul_add, Matrix.trace_add,
       neg_add, exp_add]
-  have hf' : IntegrableOn (fun X ↦ w X • f X) (posCone 𝕜 m) (coordVolume 𝕜 m) := by
+  have hf' : IntegrableOn (fun X ↦ w X • f X) (posCone 𝕜 (Fin m)) (coordVolume 𝕜 m) := by
     simpa only [w, smul_eq_mul] using (integrableOn_tubePoint_iff S T f).mpr hf
-  have hg' : IntegrableOn (fun X ↦ w X • g X) (posCone 𝕜 m) (coordVolume 𝕜 m) := by
+  have hg' : IntegrableOn (fun X ↦ w X • g X) (posCone 𝕜 (Fin m)) (coordVolume 𝕜 m) := by
     simpa only [w, smul_eq_mul] using (integrableOn_tubePoint_iff S T g).mpr hg
   -- The general convolution takes the factor evaluated at Y first.
   let L := (ContinuousLinearMap.mul ℂ ℂ).flip
@@ -81,10 +87,10 @@ theorem laplace_coneConv (hf : Damped f S) (hg : Damped g S)
       ae_integrableOn_bilinear_sub_of_integrableOn_smul L hw (fun _ ↦ exp_ne_zero _) hg' hf'
   · simpa only [coneConv_apply, coneInterval_eq_inter, L, ContinuousLinearMap.flip_apply,
       ContinuousLinearMap.mul_apply', w, smul_eq_mul] using
-      (integrable_smul_setIntegral_bilinear_sub L hm hm hw hg' hf').integrableOn
-        (s := posCone 𝕜 m)
+      (integrable_smul_setIntegral_bilinear_sub L hm hw hg' hf').integrableOn
+        (s := posCone 𝕜 (Fin m))
   · simpa only [laplace_def, coneConv_apply, coneInterval_eq_inter, L,
       ContinuousLinearMap.flip_apply, ContinuousLinearMap.mul_apply', w, smul_eq_mul] using
-      setIntegral_smul_setIntegral_bilinear_sub L hm hm hsum hw hg' hf'
+      setIntegral_smul_setIntegral_bilinear_sub L hm hsum hw hg' hf'
 
 end TauCeti.SelfAdjointMatrix

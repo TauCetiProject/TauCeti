@@ -10,7 +10,6 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Beta
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Jacobi.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
-import TauCeti.Analysis.Matrix.PosDef.Measurable
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Probability.Distributions.MatrixBeta.Basic
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Eigenvalues
@@ -55,7 +54,7 @@ variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
 the eigenvalues. -/
 private theorem indicator_det_rpow_mul_det_one_sub_rpow_eq_prod (a b : ℝ)
     (U : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :
-    (coneInterval (𝕜 := 𝕜) (m := n) ⟨1, .one _⟩).indicator
+    (coneInterval (𝕜 := 𝕜) (ι := Fin n) ⟨1, .one _⟩).indicator
         (fun U ↦ ENNReal.ofReal (RCLike.re (U : Matrix (Fin n) (Fin n) 𝕜).det ^ a *
           RCLike.re (1 - U : Matrix (Fin n) (Fin n) 𝕜).det ^ b)) U =
       ENNReal.ofReal (∏ i, jacobiOneBodyWeight a b (orderedEigenvalues U i)) := by

@@ -143,7 +143,7 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
   semicontinuity.
 * `MeasureTheory.convolution_indicator` and `MeasureTheory.convolutionExistsAt_indicator_iff`
   express convolution of two zero extensions and its existence at `x` by integration and
-  integrability on the measurable set of `y ∈ s` with `x - y ∈ t`.
+  integrability on the null-measurable set of `y ∈ s` with `x - y ∈ t`.
 * `MeasureTheory.convolution_indicator_eq_of_forall_sub_mem`: replacing `g` by its indicator on a
   set containing `x - support f` does not change `(f ⋆ g) x`.
 * `HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthickening`: if `g` is locally
@@ -223,20 +223,21 @@ private theorem convolution_indicator_integrand (x y : G) :
 variable [MeasurableSpace G] {μ : Measure G} {x : G}
 
 /-- Convolution of two zero extensions exists at `x` exactly when the bilinear integrand
-is integrable on the measurable domain where both inputs lie in their respective sets. -/
-theorem convolutionExistsAt_indicator_iff (hm : MeasurableSet (s ∩ (fun y ↦ x - y) ⁻¹' t)) :
+is integrable on the null-measurable domain where both inputs lie in their respective sets. -/
+theorem convolutionExistsAt_indicator_iff
+    (hm : NullMeasurableSet (s ∩ (fun y ↦ x - y) ⁻¹' t) μ) :
     ConvolutionExistsAt (s.indicator f) (t.indicator g) x L μ ↔
       IntegrableOn (fun y ↦ L (f y) (g (x - y))) (s ∩ (fun y ↦ x - y) ⁻¹' t) μ := by
-  rw [ConvolutionExistsAt, ← integrable_indicator_iff hm]
+  rw [ConvolutionExistsAt, ← integrable_indicator_iff₀ hm]
   simp_rw [convolution_indicator_integrand]
 
 /-- For any measure, convolution of two zero extensions integrates the bilinear integrand
-over the measurable set of `y ∈ s` with `x - y ∈ t`. -/
+over the null-measurable set of `y ∈ s` with `x - y ∈ t`. -/
 theorem convolution_indicator [NormedSpace ℝ F]
-    (hm : MeasurableSet (s ∩ (fun y ↦ x - y) ⁻¹' t)) :
+    (hm : NullMeasurableSet (s ∩ (fun y ↦ x - y) ⁻¹' t) μ) :
     (s.indicator f ⋆[L, μ] t.indicator g) x =
       ∫ y in s ∩ (fun y ↦ x - y) ⁻¹' t, L (f y) (g (x - y)) ∂μ := by
-  rw [convolution_def, ← integral_indicator hm]
+  rw [convolution_def, ← integral_indicator₀ hm]
   exact integral_congr_ae (.of_forall (convolution_indicator_integrand x))
 
 end Indicator

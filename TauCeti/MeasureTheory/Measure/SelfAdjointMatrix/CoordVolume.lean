@@ -11,8 +11,6 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Basic
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Lebesgue
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.Matrix.PosDef
-import TauCeti.Analysis.Matrix.PosDef.Measurable
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.MeasureTheory.Function.Jacobian
 
@@ -169,13 +167,13 @@ variable (𝕜 m) in
 with `h = dimDivRank 𝕜 m` and `dX = coordVolume 𝕜 m`; it vanishes off the cone. It is invariant
 under every invertible congruence (`map_selfAdjointConjugate_invMeasure`). -/
 def invMeasure : Measure (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :=
-  ((coordVolume 𝕜 m).restrict (posCone 𝕜 m)).withDensity
+  ((coordVolume 𝕜 m).restrict (posCone 𝕜 (Fin m))).withDensity
     fun X ↦ ENNReal.ofReal (RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det ^ (-dimDivRank 𝕜 m))
 
 /-- The defining formula of `invMeasure`. -/
 theorem invMeasure_def :
     invMeasure 𝕜 m =
-      ((coordVolume 𝕜 m).restrict (posCone 𝕜 m)).withDensity
+      ((coordVolume 𝕜 m).restrict (posCone 𝕜 (Fin m))).withDensity
         fun X ↦ ENNReal.ofReal (RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det ^
           (-dimDivRank 𝕜 m)) :=
   (rfl)
@@ -189,7 +187,7 @@ instance sigmaFinite_invMeasure : SigmaFinite (invMeasure 𝕜 m) := by
 `(det X) ^ (-h) dX`. -/
 theorem lintegral_invMeasure (f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :
     ∫⁻ X, f X ∂invMeasure 𝕜 m =
-      ∫⁻ X in posCone 𝕜 m,
+      ∫⁻ X in posCone 𝕜 (Fin m),
         ENNReal.ofReal (RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det ^ (-dimDivRank 𝕜 m)) * f X
           ∂coordVolume 𝕜 m := by
   have hmeas : Measurable fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
@@ -224,7 +222,7 @@ instance neZero_invMeasure : NeZero (invMeasure 𝕜 m) := by
 measure of the cone is preserved by the congruence `X ↦ C * X * Cᴴ`. -/
 theorem map_selfAdjointConjugate_invMeasure {C : Matrix (Fin m) (Fin m) 𝕜} (hC : C.det ≠ 0) :
     (invMeasure 𝕜 m).map (Matrix.selfAdjointConjugate ℝ C) = invMeasure 𝕜 m := by
-  set P := posCone 𝕜 m
+  set P := posCone 𝕜 (Fin m)
   set ρ : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞ := fun X ↦
     ENNReal.ofReal (RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det ^ (-dimDivRank 𝕜 m))
   have hpos : 0 < ‖C.det‖ := norm_pos_iff.2 hC

@@ -152,7 +152,7 @@ private theorem lintegral_detExpMeasure (a θ : ℝ)
     ∫⁻ A, f A ∂detExpMeasure 𝕜 m a θ =
       ∫⁻ A, coneDensity a A * expTrace θ A * f A ∂coordVolume 𝕜 m := by
   have hmul (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-      (posCone 𝕜 m).indicator (fun A ↦
+      (posCone 𝕜 (Fin m)).indicator (fun A ↦
           ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^ (a - dimDivRank 𝕜 m) *
             Real.exp (-(θ * RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace)))) A =
         coneDensity a A * expTrace θ A := by

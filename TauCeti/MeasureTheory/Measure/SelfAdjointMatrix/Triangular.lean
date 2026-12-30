@@ -63,7 +63,7 @@ be measurable. -/
 theorem lintegral_posCone_eq_lowerChart [MeasurableSpace 𝕜] [BorelSpace 𝕜]
     (μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))) [μ.IsAddHaarMeasure]
     (f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :
-    ∫⁻ X in posCone 𝕜 m, f X ∂μ =
+    ∫⁻ X in posCone 𝕜 (Fin m), f X ∂μ =
       ∫⁻ A in lowerChart 𝕜 m, ENNReal.ofReal (lowerJacobian A) * f (lowerGram A) ∂μ := by
   have hmeas := (isOpen_lowerChart 𝕜 m).measurableSet
   rw [posCone_def, ← (bijOn_lowerGram 𝕜 m).image_eq,

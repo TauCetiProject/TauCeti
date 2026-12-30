@@ -47,18 +47,18 @@ theorem coneConv_apply :
     coneConv f g X = ∫ Y in coneInterval X, f (X - Y) * g Y ∂coordVolume 𝕜 m := (rfl)
 
 /-- The cone convolution vanishes outside the positive definite cone. -/
-theorem coneConv_eq_zero {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
-    (hX : X ∉ posCone 𝕜 m) : coneConv f g X = 0 := by
+@[simp] theorem coneConv_eq_zero {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
+    (hX : X ∉ posCone 𝕜 (Fin m)) : coneConv f g X = 0 := by
   rw [coneConv_apply, coneInterval_eq_empty hX, setIntegral_empty]
 
 /-- Cone convolution is the ordinary convolution of the two zero extensions. -/
 theorem coneConv_eq_convolution :
-    coneConv f g = (posCone 𝕜 m).indicator g ⋆[(ContinuousLinearMap.mul ℂ ℂ).flip,
-      coordVolume 𝕜 m] (posCone 𝕜 m).indicator f := by
+    coneConv f g = (posCone 𝕜 (Fin m)).indicator g ⋆[(ContinuousLinearMap.mul ℂ ℂ).flip,
+      coordVolume 𝕜 m] (posCone 𝕜 (Fin m)).indicator f := by
   funext X
   have hm := measurableSet_coneInterval X
   rw [coneInterval_eq_inter] at hm
-  simp only [coneConv_apply, coneInterval_eq_inter, convolution_indicator hm,
+  simp only [coneConv_apply, coneInterval_eq_inter, convolution_indicator hm.nullMeasurableSet,
     ContinuousLinearMap.flip_apply, ContinuousLinearMap.mul_apply']
 
 /-- Cone convolution is commutative, by commutativity of convolution of zero extensions. -/
@@ -109,8 +109,8 @@ theorem coneConv_add_right
   exact integral_add hg hg'
 
 /-- Changing either input on a null set in the cone preserves convolution at every point. -/
-theorem coneConv_congr (hf : f =ᵐ[(coordVolume 𝕜 m).restrict (posCone 𝕜 m)] f')
-    (hg : g =ᵐ[(coordVolume 𝕜 m).restrict (posCone 𝕜 m)] g') :
+theorem coneConv_congr (hf : f =ᵐ[(coordVolume 𝕜 m).restrict (posCone 𝕜 (Fin m))] f')
+    (hg : g =ᵐ[(coordVolume 𝕜 m).restrict (posCone 𝕜 (Fin m))] g') :
     coneConv f g = coneConv f' g' := by
   rw [coneConv_eq_convolution, coneConv_eq_convolution]
   exact convolution_congr _ ((ae_eq_restrict_iff_indicator_ae_eq measurableSet_posCone).mp hg)

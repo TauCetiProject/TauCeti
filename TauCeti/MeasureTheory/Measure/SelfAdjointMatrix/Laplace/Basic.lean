@@ -61,33 +61,33 @@ variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
 /-- The Laplace integral `∫_Ω exp (-tr (Z X)) f X dX` at any complex matrix `Z`, over the
 positive definite cone with respect to `coordVolume`. -/
 def laplace (Z : Matrix (Fin m) (Fin m) ℂ) : ℂ :=
-  ∫ X in posCone 𝕜 m,
+  ∫ X in posCone 𝕜 (Fin m),
     exp (-(Z * (X : Matrix (Fin m) (Fin m) 𝕜).toComplex).trace) * f X ∂coordVolume 𝕜 m
 
 /-- The defining integral for the cone Laplace transform. -/
 theorem laplace_def (Z : Matrix (Fin m) (Fin m) ℂ) :
-    laplace f Z = ∫ X in posCone 𝕜 m,
+    laplace f Z = ∫ X in posCone 𝕜 (Fin m),
       exp (-(Z * (X : Matrix (Fin m) (Fin m) 𝕜).toComplex).trace) * f X ∂coordVolume 𝕜 m := (rfl)
 
 /-- Absolute convergence of the Laplace integral at the self-adjoint matrix `S` means that
 `exp (-Re tr (S X)) f X` is integrable over the cone for `coordVolume`. -/
 def Damped (f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℂ)
     (S : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : Prop :=
-  IntegrableOn (fun X ↦ (Real.exp (-inner ℝ X S) : ℂ) * f X) (posCone 𝕜 m) (coordVolume 𝕜 m)
+  IntegrableOn (fun X ↦ (Real.exp (-inner ℝ X S) : ℂ) * f X) (posCone 𝕜 (Fin m)) (coordVolume 𝕜 m)
 
 /-- Unfold `Damped` to its defining integrability condition for the Frobenius pairing. -/
 theorem damped_iff : Damped f S ↔
-    IntegrableOn (fun X ↦ (Real.exp (-inner ℝ X S) : ℂ) * f X) (posCone 𝕜 m)
+    IntegrableOn (fun X ↦ (Real.exp (-inner ℝ X S) : ℂ) * f X) (posCone 𝕜 (Fin m))
       (coordVolume 𝕜 m) := Iff.rfl
 
 /-- Absolute convergence at a tube point depends only on the real part `S`. -/
 theorem integrableOn_tubePoint_iff :
     IntegrableOn (fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
       exp (-(tubePoint S T * (X : Matrix (Fin m) (Fin m) 𝕜).toComplex).trace) * f X)
-      (posCone 𝕜 m) (coordVolume 𝕜 m) ↔ Damped f S := by
+      (posCone 𝕜 (Fin m)) (coordVolume 𝕜 m) ↔ Damped f S := by
   simp only [exp_neg_trace_tubePoint_mul_toComplex_mul, damped_iff, IntegrableOn]
   exact VectorFourier.fourierIntegral_convergent_iff (L := innerₗ _)
-    (μ := (coordVolume 𝕜 m).restrict (posCone 𝕜 m))
+    (μ := (coordVolume 𝕜 m).restrict (posCone 𝕜 (Fin m)))
     (f := fun X ↦ (Real.exp (-inner ℝ X S) : ℂ) * f X) Real.continuous_probChar continuous_inner T
 
 variable {f g S}
@@ -112,7 +112,7 @@ theorem Damped.const_mul (hf : Damped f S) (c : ℂ) : Damped (fun X ↦ c * f X
 
 /-- Damping depends only on the almost-everywhere values on the cone. -/
 theorem Damped.congr (hf : Damped f S)
-    (h : f =ᵐ[(coordVolume 𝕜 m).restrict (posCone 𝕜 m)] g) : Damped g S :=
+    (h : f =ᵐ[(coordVolume 𝕜 m).restrict (posCone 𝕜 (Fin m))] g) : Damped g S :=
   Integrable.congr hf (h.mono fun _ he ↦ congrArg (_ * ·) he)
 
 variable (Z : Matrix (Fin m) (Fin m) ℂ)
@@ -127,7 +127,7 @@ theorem laplace_const_mul (c : ℂ) :
   simp only [laplace, ← integral_const_mul, mul_left_comm c]
 
 /-- Almost-everywhere equality on the cone suffices for equality of Laplace integrals. -/
-theorem laplace_congr (h : f =ᵐ[(coordVolume 𝕜 m).restrict (posCone 𝕜 m)] g) :
+theorem laplace_congr (h : f =ᵐ[(coordVolume 𝕜 m).restrict (posCone 𝕜 (Fin m))] g) :
     laplace f Z = laplace g Z :=
   integral_congr_ae (h.mono fun _ he ↦ congrArg (_ * ·) he)
 
