@@ -16,8 +16,9 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 For a divergence function `f`, a probability measure `μ` and an a.e. measurable `g` with values in
 `[0, ∞]`, `f (∫⁻ g dμ) ≤ ∫⁻ f ∘ g dμ`. Neither `f` nor `g` has to be finite or integrable: when the
 mean of `g` is infinite, either `f ∞ = 0` or `f` grows at least linearly at infinity, and then the
-right side is infinite. Applied to a density `dμ/dν`, this bounds an `f`-divergence from below by a
-function of the masses of the two measures.
+right side is infinite. For finite measures `μ ≪ ν` with `ν ≠ 0`, applied to the density `dμ/dν`,
+this bounds the `f`-divergence of `μ` and `ν` from below by a function of the masses of the two
+measures. Without `μ ≪ ν`, the density only sees the mass of the absolutely continuous part of `μ`.
 
 ## Main statements
 

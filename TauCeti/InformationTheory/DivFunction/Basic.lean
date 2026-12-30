@@ -37,6 +37,8 @@ finite value, which convexity over `ℝ≥0` allows, so that `{f ≠ ∞}` is an
   `TauCeti.DivFunction.one_lt_xmax`: the effective domain is an interval, and `xmin < 1 < xmax`.
   The function is infinite at `xmin` if `xmin ≠ 0` (`TauCeti.DivFunction.apply_xmin`) and at `xmax`
   if `xmax ≠ ∞` (`TauCeti.DivFunction.apply_xmax`).
+* `TauCeti.DivFunction.ne_top_iff_mem_Ioo`: at a point of `(0, ∞)`, the function is finite exactly
+  when the point is in the open interval `(xmin, xmax)`.
 * `TauCeti.DivFunction.le_of_forall_ne_zero_ne_top`,
   `TauCeti.DivFunction.eq_of_forall_ne_zero_ne_top`: an inequality or an equality between two
   divergence functions on `(0, ∞)` holds on `[0, ∞]`.
@@ -210,6 +212,15 @@ lemma apply_xmax (h : f.xmax ≠ ∞) : f f.xmax = ∞ := by
   rw [closure_Ioi' ⟨∞, h.lt_top⟩]
   exact self_mem_Ici
 
+/-- At a point of `(0, ∞)`, a divergence function is finite exactly when the point is strictly
+between the end points of the effective domain. -/
+lemma ne_top_iff_mem_Ioo (h0 : x ≠ 0) (hx : x ≠ ∞) : f x ≠ ∞ ↔ x ∈ Ioo f.xmin f.xmax := by
+  refine ⟨fun h ↦ ⟨(xmin_le h).lt_of_ne ?_, (le_xmax h).lt_of_ne ?_⟩, ne_top_of_mem_Ioo⟩
+  · rintro rfl
+    exact h (apply_xmin h0)
+  · rintro rfl
+    exact h (apply_xmax hx)
+
 @[simp] lemma xmin_zero : (0 : DivFunction).xmin = 0 := by simp [xmin]
 
 @[simp] lemma xmax_zero : (0 : DivFunction).xmax = ∞ := by simp [xmax]
@@ -218,7 +229,8 @@ private lemma setOf_add_ne_top : {x | (f + g) x ≠ ∞} = {x | f x ≠ ∞} ∩
   ext x
   simp
 
-/-- The points in the interior of both effective domains are in the effective domain of the sum. -/
+/-- The points strictly between the end points of both effective domains are in the effective domain
+of the sum. -/
 private lemma Ioo_max_min_subset :
     Ioo (max f.xmin g.xmin) (min f.xmax g.xmax) ⊆ {x | (f + g) x ≠ ∞} := by
   rw [setOf_add_ne_top, ← Ioo_inter_Ioo]
