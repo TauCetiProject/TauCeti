@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
-import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
 # The integral of a superform
