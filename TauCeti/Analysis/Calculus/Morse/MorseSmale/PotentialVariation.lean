@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.Morse.GradientFlow
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Potential variations make the linearized gradient trajectory equation onto
@@ -312,10 +313,12 @@ theorem eq_zero_of_mem_orthogonal_range_trajectoryOperator_of_mem_orthogonal_pot
   obtain ⟨h, hh, hhc, hhU, hhγ, hpath_supp, hpos⟩ :=
     exists_potentialVariation_integral_inner_pos hf hn hγ hU hcrit huc (hu0 s₀) hnormal
   -- The path of `h` is a potential variation localized in `U`, so it is orthogonal to `v`.
-  exact hpos.ne' (WeakDerivStep.integral_inner_eq_zero_of_forall_ae_eq hvu
-    ((hh.continuous_gradient (by exact_mod_cast (zero_lt_two.trans_le hn).ne')).comp hγ.continuous)
-    hpath_supp fun c hc ↦ (Submodule.mem_orthogonal _ _).1 hvar c
-      (mem_potentialVariations_of_ae_eq hh hhc hhU hhγ hc))
+  have hint := L2.integral_inner_eq_zero_of_forall_ae_eq (𝕜 := ℝ) hvu
+    (((hh.continuous_gradient (by exact_mod_cast (zero_lt_two.trans_le hn).ne')).comp
+      hγ.continuous).memLp_of_hasCompactSupport hpath_supp)
+    fun c hc ↦ (Submodule.mem_orthogonal _ _).1 hvar c
+      (mem_potentialVariations_of_ae_eq hh hhc hhU hhγ hc)
+  exact hpos.ne' (by simpa using hint)
 
 /-! ### Surjectivity of the universal linearization -/
 

@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Path
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Localized metric variations make the linearized gradient trajectory equation onto
@@ -250,13 +251,11 @@ theorem eq_zero_of_mem_orthogonal_range_trajectoryOperator_of_forall_inner_eq_ze
   obtain ⟨H, hHs, hHc, hHU, hHsa, hpath_supp, hpos⟩ := exists_integral_inner_metricVariation_pos
     hf hγ hU hcrit (hw.rexp.smul huc) (smul_ne_zero (Real.exp_pos _).ne' (hu0 s₀))
   -- The weighted path of `H` is a metric variation localized in `U`, so it is orthogonal to `v`.
-  have hint := WeakDerivStep.integral_inner_eq_zero_of_forall_ae_eq
-    (φ := fun s ↦ Real.exp (w s) • H (γ s) (∇ f (γ s))) hvu
-    (hw.rexp.smul ((hHs.continuous.comp hγ.continuous).clm_apply
-      ((hf.continuous_gradient (by norm_num)).comp hγ.continuous)))
-    hpath_supp.smul_left fun c hc ↦ hvar c ⟨H, hHs, hHc, hHU, hHsa, hc⟩
-  refine hpos.ne' (Eq.trans (integral_congr_ae (.of_forall fun s ↦ ?_)) hint)
-  exact (real_inner_smul_right _ _ _).trans (real_inner_smul_left _ _ _).symm
+  have hint := L2.integral_inner_eq_zero_of_forall_ae_eq (𝕜 := ℝ) hvu
+    ((hw.rexp.smul ((hHs.continuous.comp hγ.continuous).clm_apply
+      ((hf.continuous_gradient (by norm_num)).comp hγ.continuous))).memLp_of_hasCompactSupport
+        hpath_supp.smul_left) fun c hc ↦ hvar c ⟨H, hHs, hHc, hHU, hHsa, hc⟩
+  exact hpos.ne' (by simpa [real_inner_smul_left, real_inner_smul_right] using hint)
 
 /-! ### Surjectivity of the universal linearization -/
 

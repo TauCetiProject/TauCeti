@@ -13,7 +13,6 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.ODE.TrajectoryOperator.Kernel
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.ODE.Caratheodory
-import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # The cokernel of the trajectory operator
@@ -68,8 +67,6 @@ to prove that `D_A` is Fredholm when the limits of `A` at `±∞` are hyperbolic
 * `TauCeti.WeakDerivStep.exists_hasDerivAt_ne_zero_of_mem_orthogonal_range_trajectoryOperator`:
   for a continuous family of self-adjoint operators, a nonzero path orthogonal to the range of
   `D_A` is almost everywhere a classical solution of `u' = A u` vanishing at no time.
-* `TauCeti.WeakDerivStep.integral_inner_eq_zero_of_forall_ae_eq`: a continuous compactly supported
-  path whose `L²` class is orthogonal to `v` pairs to zero with any representative of `v`.
 * `TauCeti.WeakDerivStep.squareIntegrableSolutions_neg_adjoint_eq_bot_of_surjective`: when `D_A`
   is onto, the adjoint equation `w' = A† w` has no nonzero square-integrable solution.
 
@@ -398,22 +395,6 @@ theorem exists_hasDerivAt_ne_zero_of_mem_orthogonal_range_trajectoryOperator (hA
   have hu0 : u = fun _ ↦ 0 :=
     hA.eq_of_hasDerivAt_clm_apply hu' (fun s ↦ by simpa using hasDerivAt_const s (0 : E)) h
   exact Lp.eq_zero_iff_ae_eq_zero.2 (hvu.trans (.of_forall fun s ↦ by simp [hu0]))
-
-omit [CompleteSpace E] in
-/-- **Orthogonality in `L²(ℝ, E)` read on representatives.** Let `w` represent `v ∈ L²(ℝ, E)`, and
-let `φ` be a continuous compactly supported path whose class is orthogonal to `v`. Then
-`∫ ⟪φ, w⟫ = 0`. For `v` orthogonal to the range of a trajectory operator and to a set of variations,
-this tests the solution `w` of the adjoint equation that represents `v` against each variation. -/
-theorem integral_inner_eq_zero_of_forall_ae_eq
-    {v : Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))} {φ w : ℝ → E}
-    (hvw : v =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] w) (hφ : Continuous φ)
-    (hφc : HasCompactSupport φ)
-    (h : ∀ c : Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)),
-      c =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] φ → ⟪c, v⟫_ℝ = 0) :
-    ∫ s, ⟪φ s, w s⟫_ℝ = 0 := by
-  have hφ2 : MemLp φ 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) :=
-    hφ.memLp_of_hasCompactSupport hφc
-  simpa using (L2.toLp_inner_of_ae_eq (𝕜 := ℝ) hφ2 hvw).symm.trans (h _ hφ2.coeFn_toLp)
 
 /-- **An onto trajectory operator has no square-integrable adjoint solutions.** If the trajectory
 operator `D_A u = u' + A u` of a continuous family on a finite-dimensional space maps

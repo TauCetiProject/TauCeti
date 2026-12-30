@@ -17,6 +17,7 @@ import TauCeti.Analysis.ODE.EnergyEstimate.Cokernel
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
@@ -320,9 +321,10 @@ theorem eq_zero_of_mem_orthogonal_range_fderiv_trajectorySection_of_forall_inner
     by_contra hw₀
     obtain ⟨Y, hYc, hYU, hsupp, hpos⟩ :=
       h.exists_integral_inner_pathTubeTangentCoord_pos hβ hvisit hU hwc hw₀
-    exact hpos.ne' (integral_inner_eq_zero_of_forall_ae_eq hvw
-      (h.continuous_pathTubeTangentCoord_apply (Y.contMDiff.of_le (by simp)) hβ) hsupp
-      (hvar Y hYc hYU))
+    have hint := L2.integral_inner_eq_zero_of_forall_ae_eq (𝕜 := ℝ) hvw
+      ((h.continuous_pathTubeTangentCoord_apply (Y.contMDiff.of_le (by simp))
+        hβ).memLp_of_hasCompactSupport hsupp) (hvar Y hYc hYU)
+    exact hpos.ne' (by simpa using hint)
   -- By uniqueness for the adjoint equation, `w = 0`.
   have hw0 : w = fun _ ↦ 0 := hA.clm_adjoint.eq_of_hasDerivAt_clm_apply hw
     (fun s ↦ by simpa using hasDerivAt_const s (0 : E)) hw₀
