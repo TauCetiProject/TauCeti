@@ -72,18 +72,6 @@ theorem dyadicFrequencyShell_eq_sdiff (k : ℤ) :
     dyadicFrequencyShell (ι := ι) k =
       dyadicFrequencyCube (k + 1) \ dyadicFrequencyCube k := (rfl)
 
-/-- The central half-open frequency cube is measurable. -/
-theorem measurableSet_dyadicFrequencyCube [Countable ι] (k : ℤ) :
-    MeasurableSet (dyadicFrequencyCube (ι := ι) k) := by
-  rw [dyadicFrequencyCube]
-  exact MeasurableSet.univ_pi fun _ ↦ measurableSet_Ico
-
-/-- Each half-open cubic frequency shell is measurable. -/
-theorem measurableSet_dyadicFrequencyShell [Countable ι] (k : ℤ) :
-    MeasurableSet (dyadicFrequencyShell (ι := ι) k) := by
-  rw [dyadicFrequencyShell_eq_sdiff]
-  exact (measurableSet_dyadicFrequencyCube _).diff (measurableSet_dyadicFrequencyCube _)
-
 /-- The integer position of a shape in the standard dyadic grid. The four indices
 `0, 1, 2, 3` correspond to lower-corner coordinates `-2, -1, 0, 1`. -/
 def dyadicWhitneyPosition (s : ι → Fin 4) : ι → ℤ := fun i ↦ (s i : ℤ) - 2

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fourier.Multiplier.Extension
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
 import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 import TauCeti.Analysis.Fourier.Multiplier.SymbolLowerBound
+import TauCeti.Basic.Real.Sign
 
 /-!
 # Squaring the Hilbert transform on Bochner Lp
@@ -101,9 +102,7 @@ theorem FourierMultiplierBound.one_le_of_hilbert [Nontrivial X]
       (Measure.ae_ne volume 0)).exists
   rw [← NNReal.coe_le_coe, NNReal.coe_one]
   rw [norm_smul, ContinuousLinearMap.norm_id, mul_one, rieszSymbol_real] at hξ
-  rcases hne.lt_or_gt with hx | hx
-  · simpa [Real.sign_of_neg hx] using hξ
-  · simpa [Real.sign_of_pos hx] using hξ
+  simpa [norm_mul, Complex.norm_real, Real.norm_eq_abs, Real.abs_sign_of_ne_zero hne] using hξ
 
 /-- A full-core bound for the Hilbert symbol yields a bounded automorphism of Bochner `Lᵖ`.
 Its inverse is its negative, so both directions satisfy the original bound. -/

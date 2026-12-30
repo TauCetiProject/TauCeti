@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.LittlewoodPaley.Whitney
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.SharpReconstruction
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Lp
 import TauCeti.Analysis.Fourier.Haar.UMDBound
+import TauCeti.Analysis.Fourier.ZeroAtInfty
 import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
 
 /-!
@@ -60,18 +61,9 @@ theorem FourierMultiplierBound.eLpNorm_steinhausMoment_cube_biUnion_dyadicWhitne
       (C ^ Fintype.card d + (dyadicWhitneyShapes (ι := d)).card *
         (9 * C ^ Fintype.card d * B) : ℝ≥0) * eLpNorm (𝓕⁻ g) (.ofReal p) volume := by
   intro Q
-  have hm (i) : MeasurableSet (Q i) := by
-    cases i using Fin.cases with
-    | zero =>
-      simp only [Q, Fin.cons_zero]
-      exact measurableSet_dyadicFrequencyCube _
-    | succ i =>
-      simp only [Q, Fin.cons_succ]
-      exact (S i).measurableSet_biUnion fun _ _ ↦ measurableSet_dyadicCube _ _
-  have hc (i) := (hg.indicator ((hm i).preimage
-    (PiLp.continuous_ofLp 2 _).measurable)).continuous_fourierInv
   refine (eLpNorm_steinhausMoment_le_add hp (ENNReal.one_le_ofReal.mpr hp)
-    (fun i ↦ (hc i).aestronglyMeasurable)).trans ?_
+    (g := fun i ↦ 𝓕⁻ ((WithLp.ofLp ⁻¹' Q i).indicator g))
+    (fun _ ↦ (Real.uniformContinuous_fourierInv _).continuous.aestronglyMeasurable)).trans ?_
   simp only [Q, Fin.cons_zero, Fin.cons_succ, ENNReal.coe_add, add_mul]
   refine add_le_add ?_ (h.eLpNorm_steinhausMoment_biUnion_dyadicWhitney_le hB hp k S hS hk hg hgp)
   have he : (WithLp.ofLp ⁻¹' dyadicFrequencyCube l).indicator g =
@@ -114,21 +106,13 @@ theorem FourierMultiplierBound.eLpNorm_steinhausMoment_inhomogeneousDyadicFreque
     (fun i ↦ dyadicFrequencyShell (k i))
   have he (i) : Q (b i) = U (e i) := by
     by_cases hi : b i = 0 <;> simp [Q, hi, U, e, k, s]
-  have hm (j) : MeasurableSet (Q j) := by
-    dsimp only [Q]
-    split
-    · exact measurableSet_dyadicFrequencyCube _
-    · exact measurableSet_dyadicFrequencyShell _
   have hu := h.eLpNorm_steinhausMoment_cube_biUnion_dyadicWhitney_le hB hp l k
     (fun _ ↦ dyadicWhitneyShapes) (fun _ ↦ Finset.Subset.refl _) (fun _ _ ↦ hk.injOn) hg hgp
   simp only [← dyadicFrequencyShell_eq_biUnion] at hu
   simp only [he]
-  refine (eLpNorm_steinhausMoment_comp_embedding_le hp
-    (g := fun j ↦ 𝓕⁻ ((WithLp.ofLp ⁻¹' U j).indicator g)) ⟨e, heinj⟩ ?_ _).trans hu
-  intro i
-  simp only [Embedding.coeFn_mk, ← he]
-  exact (hg.indicator ((hm (b i)).preimage
-    (PiLp.continuous_ofLp 2 _).measurable)).continuous_fourierInv.aestronglyMeasurable
+  exact (eLpNorm_steinhausMoment_comp_embedding_le hp
+    (g := fun j ↦ 𝓕⁻ ((WithLp.ofLp ⁻¹' U j).indicator g)) ⟨e, heinj⟩
+    (fun _ ↦ (Real.uniformContinuous_fourierInv _).continuous.aestronglyMeasurable) _).trans hu
 
 /-- Synthesis for disjoint groups of Whitney cubes with an extra initial spatial function.
 This function need only be almost everywhere strongly measurable. -/
@@ -219,7 +203,8 @@ theorem eLpNorm_sum_fourierInv_le_and_eLpNorm_steinhausMoment_le_of_cube_biUnion
     cases i using Fin.cases with
     | zero => simpa only [Q, Fin.cons_zero] using h₀
     | succ i => simpa only [Q, Fin.cons_succ] using hs i
-  have hu := eLpNorm_steinhausMoment_fourierInv_le_of_projection_bound hd ha hs' hap
+  have hu := eLpNorm_steinhausMoment_fourierInv_le_of_projection_bound hd ha hs'
+    (memLp_finsetSum' _ fun i _ ↦ hap i)
     (fun _ hg hgp ↦ h.eLpNorm_steinhausMoment_cube_biUnion_dyadicWhitney_le
       hB hp.le l k S hS hk hg hgp)
   have hl' := h.eLpNorm_add_sum_fourierInv_le_steinhausMoment_of_succ_dyadicWhitney

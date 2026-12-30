@@ -49,23 +49,22 @@ open scoped ENNReal NNReal FourierTransform Pointwise
 namespace TauCeti
 
 /-- A randomized projection bound for pairwise disjoint frequency sets gives the same
-bound for summands supported almost everywhere in the corresponding sets. -/
+bound for summands supported almost everywhere in the corresponding sets. Only the sum
+of their inverse transforms needs to belong to `Lʳ`. -/
 theorem eLpNorm_steinhausMoment_fourierInv_le_of_projection_bound
     {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
     [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup X] [NormedSpace ℂ X]
     {n : ℕ} {Q : Fin n → Set V} {a : Fin n → V → X} {p : ℝ} {r K : ℝ≥0∞}
     (hd : Pairwise (Disjoint on Q)) (ha : ∀ i, Integrable (a i))
-    (hs : ∀ i, ∀ᵐ ξ, ξ ∉ Q i → a i ξ = 0) (hap : ∀ i, MemLp (𝓕⁻ (a i)) r volume)
+    (hs : ∀ i, ∀ᵐ ξ, ξ ∉ Q i → a i ξ = 0) (hap : MemLp (∑ i, 𝓕⁻ (a i)) r volume)
     (hproj : ∀ g : V → X, Integrable g → MemLp (𝓕⁻ g) r volume →
       eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ 𝓕⁻ ((Q i).indicator g) x)) r volume ≤
         K * eLpNorm (𝓕⁻ g) r volume) :
     eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ 𝓕⁻ (a i) x)) r volume ≤
       K * eLpNorm (fun x ↦ ∑ i, 𝓕⁻ (a i) x) r volume := by
   have he := Real.fourierInv_finsetSum Finset.univ (g := a) (fun i _ ↦ ha i)
-  have hm : MemLp (𝓕⁻ (∑ i, a i)) r volume := by
-    rw [he]
-    exact memLp_finsetSum' _ fun i _ ↦ hap i
-  have hu := hproj _ (integrable_finsetSum' _ fun i _ ↦ ha i) hm
+  rw [← he] at hap
+  have hu := hproj _ (integrable_finsetSum' _ fun i _ ↦ ha i) hap
   simp only [Real.fourierInv_indicator_sum_of_pairwise_disjoint hd hs, he] at hu
   simpa only [Finset.sum_fn] using hu
 
@@ -273,7 +272,8 @@ theorem eLpNorm_sum_fourierInv_le_and_eLpNorm_steinhausMoment_le_of_biUnion_dyad
     WithLp.ofLp ⁻¹' ⋃ s ∈ S i, dyadicCube (k i) (dyadicWhitneyPosition s)
   have hd : Pairwise (Disjoint on Q) := fun _ _ hij ↦
     Disjoint.preimage _ (pairwise_disjoint_biUnion_dyadicWhitney hS hk hij)
-  have hu := eLpNorm_steinhausMoment_fourierInv_le_of_projection_bound hd ha hs hap
+  have hu := eLpNorm_steinhausMoment_fourierInv_le_of_projection_bound hd ha hs
+    (memLp_finsetSum' _ fun i _ ↦ hap i)
     (fun _ hg hgp ↦ h.eLpNorm_steinhausMoment_biUnion_dyadicWhitney_le hB hp.le k S hS hk hg hgp)
   have hl := h.eLpNorm_sum_fourierInv_le_steinhausMoment_of_biUnion_dyadicWhitney
     hB hp k S hS hk ha hs hap
