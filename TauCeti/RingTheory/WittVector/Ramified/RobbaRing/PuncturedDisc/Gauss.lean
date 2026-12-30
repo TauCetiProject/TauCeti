@@ -97,13 +97,19 @@ theorem gaussToPuncturedDisc_eq_algebraMap (x : G hσ) (w : Wᵇ) (h : (x : W A)
     gaussToPuncturedDisc hpow hπ hc hσ hrσ x = algebraMap Wᵇ (D r) w :=
   PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simp [gaussToInterval_eq_algebraMap x w h]
 
+/-- The function defined by `x` does not depend on the exponent `σ` with `|x|_σ` finite. -/
+theorem gaussToPuncturedDisc_congr {hσ' : 0 < σ'} {hrσ' : r < σ'} {x : G hσ} {y : G hσ'}
+    (h : (x : W A) = y) :
+    gaussToPuncturedDisc hpow hπ hc hσ hrσ x = gaussToPuncturedDisc hpow hπ hc hσ' hrσ' y :=
+  PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simpa using gaussToInterval_congr h
+
 /-- The restriction to a smaller punctured disc of the function defined by `x` is the function
-defined by `x`. The exponent `σ` with `|x|_σ` finite does not matter. -/
-theorem puncturedDiscRestrict_gaussToPuncturedDisc {r' : ℝ} (h : r' ≤ r) {hσ' : 0 < σ'}
-    {hrσ' : r' < σ'} (x : G hσ) (y : G hσ') (hxy : (x : W A) = y) :
+defined by `x`. -/
+@[simp]
+theorem puncturedDiscRestrict_gaussToPuncturedDisc {r' : ℝ} (h : r' ≤ r) (x : G hσ) :
     puncturedDiscRestrict hpow hπ hc h (gaussToPuncturedDisc hpow hπ hc hσ hrσ x) =
-      gaussToPuncturedDisc hpow hπ hc hσ' hrσ' y :=
-  PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simpa using gaussToInterval_congr hxy
+      gaussToPuncturedDisc hpow hπ hc hσ (h.trans_lt hrσ) x :=
+  PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simp
 
 /-- The Frobenius `B_(0,q r] → B_(0,r]` sends the function defined by `x` to the function defined by
 `F x`. -/

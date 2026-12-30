@@ -85,9 +85,8 @@ private theorem of_gaussToPuncturedDisc_eq {r' : ℝ} {hσ : 0 < σ} {hσ' : 0 <
     (hr' : 0 < r') (hrσ : r < σ) (hrσ' : r' < σ') (x : G hσ) (y : G hσ') (h : (x : W A) = y) :
     ExtendedRobbaRing.of hpow hπ hc hr (gaussToPuncturedDisc hpow hπ hc hσ hrσ x) =
       ExtendedRobbaRing.of hpow hπ hc hr' (gaussToPuncturedDisc hpow hπ hc hσ' hrσ' y) := by
-  rw [ExtendedRobbaRing.of_eq_of_iff,
-    puncturedDiscRestrict_gaussToPuncturedDisc (hrσ' := (min_le_left r r').trans_lt hrσ) _ x x rfl,
-    puncturedDiscRestrict_gaussToPuncturedDisc _ y x h.symm]
+  rw [ExtendedRobbaRing.of_eq_of_iff, puncturedDiscRestrict_gaussToPuncturedDisc,
+    puncturedDiscRestrict_gaussToPuncturedDisc, gaussToPuncturedDisc_congr h]
 
 /-- **The map `ℛ^int → ℛ`** from the integral to the relative Robba ring. A vector `x` with finite
 Gauss norm `|x|_σ` is sent to the function that it defines on the punctured disc with exponents in

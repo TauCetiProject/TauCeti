@@ -18,9 +18,9 @@ Let `O` be a local ring with finite residue field of cardinality `q` and maximal
 a nonzerodivisor `π`, and let `A` be an `O`-algebra with `π = 0` and a nonarchimedean ring seminorm
 `f` that is at most `1` on the image of `O`. The *integral relative Robba ring* `ℛ^int` of `A` is
 the ring of the ramified Witt vectors over `A` that have a finite Gauss norm `|x|_ρ` for some
-exponent `ρ > 0`. Such vectors are also called *overconvergent*. Let `c` be the
-value of `|π|`. For `c < 1`, the condition in terms of the Witt coordinates is that there is `M`
-with `f(xₙ) ≤ M ^ ((n + 1) qⁿ)` for all `n`; in particular it does not depend on `c ∈ (0, 1)`.
+exponent `ρ > 0`. Such vectors are also called *overconvergent*. Let `c` be the value of `|π|`. For
+`c < 1`, the condition in terms of the Witt coordinates is that there is `M` with
+`f(xₙ) ≤ M ^ ((n + 1) qⁿ)` for all `n`; in particular it does not depend on `c ∈ (0, 1)`.
 
 Finiteness for one exponent implies finiteness for all smaller positive ones, so `ℛ^int` is an
 increasing union of subrings for `ρ → 0`. The main result is that, for `c < 1`, a vector in `ℛ^int`
