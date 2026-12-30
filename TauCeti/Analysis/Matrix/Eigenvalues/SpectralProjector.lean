@@ -36,7 +36,8 @@ family is its frame operator `x ↦ ∑ₖ ⟪vₖ, x⟫ vₖ`
 
 More generally, `cfc (Ω.indicator f) A` is the part of `f(A)` on these eigenspaces. Its norm is at
 most the largest value of `|f|` at the eigenvalues in `Ω`. For `f(x) = x - ρ` it is the product of
-the projector and `A - ρ`, and for `ρ ∈ Ω` the complementary projector is a multiple of `A - ρ`.
+the projector and `A - ρ`. For `ρ ∈ Ω` the complementary projector is the product of `g(A)` and
+`A - ρ`, where `g(x) = (x - ρ)⁻¹` for `x ∉ Ω` and `g(x) = 0` for `x ∈ Ω`.
 
 ## Main statements
 
@@ -48,9 +49,10 @@ the projector and `A - ρ`, and for `ρ ∈ Ω` the complementary projector is a
 * `Matrix.IsHermitian.cfc_indicator_eq_vecMulVec`: if at most one eigenvalue, counted with
   multiplicity, lies in `Ω`, the spectral projector is `θ θᴴ` for a unit eigenvector `θ` with
   eigenvalue in `Ω`; also `Matrix.IsHermitian.cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul`.
-* `Matrix.exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec`: if an ordered eigenvalue of a
-  family of matrices and its two neighbours converge, and the limit is simple, the spectral
-  projectors near it are eventually `e eᴴ` for the unit eigenvectors `e` with the same index.
+* `Matrix.eventually_cfc_indicator_eq_vecMulVec_of_tendsto`: if an ordered eigenvalue of a family
+  of matrices tends to `a`, and an order-connected neighbourhood of `a` eventually excludes its two
+  neighbours, the spectral projectors on this neighbourhood are eventually `e eᴴ` for unit
+  eigenvectors `e` with the same index.
 * `Matrix.IsHermitian.l2_opNorm_cfc_indicator_le`, `Matrix.tendsto_l2_opNorm_cfc_indicator`: the
   norm of `cfc (Ω.indicator f) A` is small if `f` is small at the eigenvalues in `Ω`.
 * `Matrix.IsHermitian.cfc_indicator_one_mul_sub_smul_one`,
@@ -169,13 +171,17 @@ theorem cfc_indicator_one_mul_sub_smul_one (hA : A.IsHermitian) (Ω : Set ℝ) (
   ext x
   by_cases hx : x ∈ Ω <;> simp [hx]
 
-/-- The spectral projector on `Ω` commutes with the shift `A - ρ`. -/
+/-- The product of the shift `A - ρ` and the spectral projector on `Ω`, in this order, is the
+function `x ↦ x - ρ` of `A`, cut off outside `Ω`. By
+`Matrix.IsHermitian.cfc_indicator_one_mul_sub_smul_one` it is also the product in the other order,
+so the two factors commute. -/
 theorem sub_smul_one_mul_cfc_indicator_one (hA : A.IsHermitian) (Ω : Set ℝ) (ρ : ℝ) :
     (A - (ρ : 𝕜) • 1) * cfc (Ω.indicator 1) A = cfc (Ω.indicator fun x ↦ x - ρ) A := by
   rw [← hA.cfc_indicator_one_mul_sub_smul_one Ω ρ, hA.sub_smul_one_eq_cfc]
   exact cfc_commute_cfc _ _ A
 
-/-- For `ρ ∈ Ω` the complementary spectral projector is a multiple of the shift `A - ρ`. -/
+/-- For `ρ ∈ Ω` the complementary spectral projector is the product of the function
+`x ↦ (x - ρ)⁻¹` of `A`, cut off outside the complement `Ωᶜ`, and the shift `A - ρ`. -/
 theorem one_sub_cfc_indicator_one (hA : A.IsHermitian) {Ω : Set ℝ} {ρ : ℝ} (hρ : ρ ∈ Ω) :
     1 - cfc (Ω.indicator 1) A = cfc (Ωᶜ.indicator fun x ↦ (x - ρ)⁻¹) A * (A - (ρ : 𝕜) • 1) := by
   have hc (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ A) := A.finite_real_spectrum.continuousOn f
@@ -204,49 +210,22 @@ theorem Matrix.tendsto_l2_opNorm_cfc_indicator {𝕜 κ : Type*} [RCLike 𝕜] {
   exact ((hA k).l2_opNorm_cfc_indicator_le (half_pos hε).le hk).trans_lt (half_lt_self hε)
 
 open Filter Topology Matrix in
-/-- **The spectral projector at a simple limit of eigenvalues.** Let `lam` be a real sequence such
-that `lam j > b` differs from all other `lam i`, and `lam i ≤ b` for `i ≥ r`. For `i = j` and its
-neighbours `i = j - 1` and `i = j + 1`, let the eigenvalue with index `i` of the Hermitian matrices
-`S k`, in decreasing order, tend to `lam i`; the others need not converge. Here this eigenvalue is
-read as `0` if `S k` has size at most `i`. Then `lam j` has a compact neighbourhood `O` above `b`
-that contains no other `lam i`, such that for all `e k` that are eventually unit eigenvectors of
-`S k` with index `j`, the spectral projector of `S k` on `O` is eventually `e k (e k)ᴴ`. -/
-theorem Matrix.exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec {𝕜 κ : Type*} [RCLike 𝕜]
+/-- **The spectral projector at a simple limit of eigenvalues.** Let the eigenvalue `μ k` with index
+`j` of the Hermitian matrices `S k`, in decreasing order, tend to `a`, and let `O` be an
+order-connected neighbourhood of `a` that eventually contains no eigenvalue of `S k` with one of the
+neighbouring indices `j - 1` and `j + 1`. If the vectors `e k` are eventually unit eigenvectors of
+`S k` for the eigenvalue `μ k`, then the spectral projector of `S k` on `O` is eventually
+`e k (e k)ᴴ`. Here `μ k` need only be the eigenvalue with index `j` eventually. -/
+theorem Matrix.eventually_cfc_indicator_eq_vecMulVec_of_tendsto {𝕜 κ : Type*} [RCLike 𝕜]
     {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]
-    {S : ∀ k, Matrix (ι k) (ι k) 𝕜} (hS : ∀ k, (S k).IsHermitian) {lam : ℕ → ℝ} {b : ℝ} {r j : ℕ}
-    (hlam : ∀ i : ℕ, i = j - 1 ∨ i = j ∨ i = j + 1 → Tendsto (fun k ↦
-      if h : i < Fintype.card (ι k) then (hS k).eigenvalues₀ ⟨i, h⟩ else 0) l (𝓝 (lam i)))
-    (hr : ∀ i, r ≤ i → lam i ≤ b) (hb : b < lam j) (hj : ∀ i, lam i = lam j → i = j) :
-    ∃ O ∈ 𝓝 (lam j), IsCompact O ∧ (∀ x ∈ O, b < x) ∧ (∀ i, lam i ∈ O → i = j) ∧
-      ∀ e : ∀ k, ι k → 𝕜, (∀ᶠ k in l, ∃ h : j < Fintype.card (ι k),
-          S k *ᵥ e k = ((hS k).eigenvalues₀ ⟨j, h⟩ : 𝕜) • e k) →
-        (∀ᶠ k in l, star (e k) ⬝ᵥ e k = 1) →
-        ∀ᶠ k in l, cfc (O.indicator 1) (S k) = vecMulVec (e k) (star (e k)) := by
+    {S : ∀ k, Matrix (ι k) (ι k) 𝕜} (hS : ∀ k, (S k).IsHermitian) {j : ℕ} {μ : κ → ℝ}
+    (hμ : ∀ᶠ k in l, ∃ h : j < Fintype.card (ι k), (hS k).eigenvalues₀ ⟨j, h⟩ = μ k) {a : ℝ}
+    (hμa : Tendsto μ l (𝓝 a)) {O : Set ℝ} (hO : O ∈ 𝓝 a) (hOc : O.OrdConnected)
+    (hout : ∀ᶠ k in l, ∀ m : Fin (Fintype.card (ι k)), (m : ℕ) + 1 = j ∨ (m : ℕ) = j + 1 →
+      (hS k).eigenvalues₀ m ∉ O) {e : ∀ k, ι k → 𝕜}
+    (he : ∀ᶠ k in l, S k *ᵥ e k = (μ k : 𝕜) • e k) (he₁ : ∀ᶠ k in l, star (e k) ⬝ᵥ e k = 1) :
+    ∀ᶠ k in l, cfc (O.indicator 1) (S k) = vecMulVec (e k) (star (e k)) := by
   classical
-  have hF : IsClosed (lam '' (Set.Iio r ∩ {i | i ≠ j}) ∪ Set.Iic b) :=
-    (((Set.finite_Iio r).inter_of_left _).image _).isClosed.union isClosed_Iic
-  obtain ⟨δ, hδ, hδF⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (hF.isOpen_compl.mem_nhds
-    (x := lam j) (by rintro (⟨i, ⟨_, hi⟩, h⟩ | h); exacts [hi (hj i h), hb.not_ge h]))
-  have hO := Metric.closedBall_mem_nhds (lam j) hδ
-  have hOb (x : ℝ) (hx : x ∈ Metric.closedBall (lam j) δ) : b < x :=
-    not_le.1 fun h ↦ hδF hx (.inr h)
-  have hOj (i : ℕ) (hi : lam i ∈ Metric.closedBall (lam j) δ) : i = j := by
-    by_contra h
-    exact hδF hi (.inl ⟨i, ⟨not_le.1 fun hir ↦ (hOb _ hi).not_ge (hr i hir), h⟩, rfl⟩)
-  refine ⟨_, hO, isCompact_closedBall _ _, hOb, hOj, fun e he he₁ ↦ ?_⟩
-  have hout (i : ℕ) (hij : i = j - 1 ∨ i = j ∨ i = j + 1) : ∀ᶠ k in l, i ≠ j →
-      (if h : i < Fintype.card (ι k) then (hS k).eigenvalues₀ ⟨i, h⟩ else 0) ∉
-        Metric.closedBall (lam j) δ := eventually_imp_distrib_left.2 fun hi ↦
-      (hlam i hij).eventually (Metric.isClosed_closedBall.isOpen_compl.mem_nhds (mt (hOj i) hi))
-  filter_upwards [hout (j - 1) (.inl rfl), hout (j + 1) (.inr (.inr rfl)),
-    (hlam j (.inr (.inl rfl))).eventually hO, he, he₁] with k h₁ h₂ hjO ⟨hjk, hek⟩ hek₁
-  rw [dite_eq_left hjk] at hjO
-  refine (hS k).cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul hek₁ hek hjO ?_
-  refine (hS k).card_eigenvalues_mem_le_one (O := Metric.closedBall (lam j) δ) (j := ⟨j, hjk⟩) ?_
-    hjO fun m hm ↦ ?_
-  · rw [Real.closedBall_eq_Icc]
-    exact Set.ordConnected_Icc
-  · rcases hm with hm | hm
-    · obtain rfl : j = m + 1 := hm.symm
-      simpa using h₁ (by omega)
-    · simpa [← hm] using h₂ j.succ_ne_self
+  filter_upwards [hμ, hμa hO, hout, he, he₁] with k ⟨hj, hμk⟩ hkO hk hek hek₁
+  exact (hS k).cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul hek₁ hek hkO
+    ((hS k).card_eigenvalues_mem_le_one hOc (j := ⟨j, hj⟩) (hμk ▸ hkO) hk)

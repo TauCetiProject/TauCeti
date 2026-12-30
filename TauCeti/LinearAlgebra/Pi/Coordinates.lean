@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.LinearAlgebra.Dimension.Intersection
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
@@ -134,15 +135,12 @@ theorem exists_submodule_finrank_le_card_add_finrank {K V : Type*} [DivisionRing
     [AddCommGroup V] [Module K V] (L : V →ₗ[K] ι → K) (I : Finset ι) :
     ∃ W : Submodule K V, Module.finrank K V ≤ I.card + Module.finrank K W ∧
       ∀ v ∈ W, ∀ i ∈ I, L v i = 0 := by
-  let L' := funLeft K K (Subtype.val : I → ι) ∘ₗ L
-  refine ⟨ker L', ?_, fun v hv i hi ↦ ?_⟩
-  · rcases Nat.eq_zero_or_pos (Module.finrank K V) with hV | hV
-    · exact hV.le.trans (Nat.zero_le _)
-    have : Module.Finite K V := Module.finite_of_finrank_pos hV
-    rw [← finrank_range_add_finrank_ker L']
-    gcongr
-    simpa using Submodule.finrank_le (range L')
-  · simpa only [L', comp_apply, funLeft_apply, Pi.zero_apply] using
-      congrFun (mem_ker.1 hv) ⟨i, hi⟩
+  let f (i : I) : V →ₗ[K] K := proj i.val ∘ₗ L
+  refine ⟨⨅ i, ker (f i), ?_, fun v hv i hi ↦ (Submodule.mem_iInf _).1 hv ⟨i, hi⟩⟩
+  -- Each coordinate has rank at most `1`.
+  have hrank : ∑ i, Module.finrank K (range (f i)) ≤ I.card := by
+    simpa using Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ (range (f i)).finrank_le
+  have hker := finrank_le_finrank_iInf_ker_add_sum_finrank_range f
+  omega
 
 end LinearMap

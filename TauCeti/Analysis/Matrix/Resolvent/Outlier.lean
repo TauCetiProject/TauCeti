@@ -95,10 +95,8 @@ include hA in
 private theorem star_dotProduct_inv_sub_smul_one_mulVec_eq_secSum (u : n → 𝕜) {x : ℝ}
     (hx : ∀ j, hA.eigenvalues j < x) :
     star u ⬝ᵥ (A - (x : 𝕜) • 1)⁻¹ *ᵥ u = (secSum hA u x : 𝕜) := by
-  have hx' : (x : 𝕜) ∉ spectrum 𝕜 A := by
-    rw [← RCLike.algebraMap_eq_ofReal, spectrum.algebraMap_mem_iff]
-    exact hA.notMem_spectrum_of_forall_eigenvalues_lt hx
-  rw [hA.star_dotProduct_inv_sub_smul_one_mulVec hx', secSum]
+  rw [hA.star_dotProduct_inv_sub_smul_one_mulVec
+    (hA.ofReal_notMem_spectrum_of_forall_eigenvalues_lt hx), secSum]
   simp only [RCLike.ofReal_sum, RCLike.ofReal_div, RCLike.ofReal_sub]
 
 include hA in
@@ -182,14 +180,13 @@ theorem tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds {C : ℝ}
     exact h.mono_left hl'
   · filter_upwards [hball.prod_mk (hu.and hev)] with ⟨z, k⟩ ⟨hz, huk, hk⟩
     -- Every eigenvalue is at distance at least `2 δ` from `x`, hence at least `δ` from `z`.
-    have hxj (j : ι k) : 2 * δ ≤ ‖((hH k).eigenvalues j : 𝕜) - x‖ := by
-      rw [← RCLike.ofReal_sub, RCLike.norm_ofReal, abs_sub_comm]
-      exact (by linarith [hk j] : 2 * δ ≤ x - (hH k).eigenvalues j).trans (le_abs_self _)
+    have hxj (j : ι k) : 2 * δ ≤ ‖((hH k).eigenvalues j : 𝕜) - x‖ :=
+      (hH k).le_norm_eigenvalues_sub_ofReal (fun j ↦ by linarith [hk j]) j
+    have hzj := (hH k).sub_le_norm_eigenvalues_sub hxj ((norm_sub_rev z _).trans_le hz.le)
+    rw [two_mul, add_sub_cancel_right] at hzj
     rw [dist_eq_norm]
-    refine ((hH k).norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le_parameter hδ
-      (fun j ↦ by linarith [hxj j]) (fun j ↦ ?_) (u k)).trans (by gcongr)
-    linarith [hxj j, norm_sub_le_norm_sub_add_norm_sub ((hH k).eigenvalues j : 𝕜) z x,
-      norm_sub_rev z (x : 𝕜)]
+    exact ((hH k).norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le_parameter hδ
+      (fun j ↦ by linarith [hxj j]) hzj (u k)).trans (by gcongr)
 
 /-- The secular sum tends to the limiting transform at every real point above the edge. -/
 private theorem tendsto_secSum (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y)

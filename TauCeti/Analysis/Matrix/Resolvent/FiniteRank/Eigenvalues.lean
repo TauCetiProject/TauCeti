@@ -41,7 +41,7 @@ the edge is `Matrix.eventually_lt_eigenvalues₀_of_rank_sub_le`, a consequence 
   (lower bound) or exceeds them all (upper bound), if the real part of a quadratic form is positive.
 * `TauCeti.eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent`: eventually as many eigenvalues
   as points `ρ i` exceed `x`, under hypotheses at the single point `x`, which is none of the `ρ i`.
-* `TauCeti.eventually_forall_eigenvalues_notMem_of_tendsto_resolvent`: a compact set above `b`
+* `TauCeti.eventually_forall_eigenvalues_notMem_of_tendsto_resolvent`: a closed set above `b`
   without points `ρ i` eventually contains no eigenvalue.
 * `TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`: the limits of the ordered eigenvalues, at the
   outliers and, under the additional hypothesis, at the edge, with the form `_of_antitone` for
@@ -317,18 +317,27 @@ include hH hb hiso hneg hpos
 /-- **No eigenvalues between the outliers.** Let the eigenvalues of the Hermitian matrices `H k`
 eventually lie below every `y > b`, let `Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real `x > b`,
 and let `1 + θ i * s x` be negative for `b < x < ρ i` and positive for `x > ρ i`, `x > b`. Then a
-compact subset of `(b, ∞)` that contains none of the points `ρ i` eventually contains no eigenvalue
-of `H k + U Θ Uᴴ`, `Θ = diagonal θ`. -/
-theorem eventually_forall_eigenvalues_notMem_of_tendsto_resolvent {K : Set ℝ} (hK : IsCompact K)
+closed set `K` of real numbers greater than `b` that contains none of the points `ρ i` eventually
+contains no eigenvalue of `H k + U Θ Uᴴ`, `Θ = diagonal θ`. -/
+theorem eventually_forall_eigenvalues_notMem_of_tendsto_resolvent {K : Set ℝ} (hK : IsClosed K)
     (hKb : ∀ x ∈ K, b < x) (hKρ : ∀ i, ρ i ∉ K) : ∀ᶠ k in l, ∀ j, (hB k).eigenvalues j ∉ K := by
-  suffices h : ∀ᶠ k in l, ∀ j, (hB k).eigenvalues₀ j ∉ K by
-    filter_upwards [h] with k hk j
-    rw [← (hB k).eigenvalues₀_equivOfCardEq_symm]
-    exact hk _
-  refine hK.induction_on (p := fun K ↦ ∀ᶠ k in l, ∀ j, (hB k).eigenvalues₀ j ∉ K)
+  -- Eventually no eigenvalue exceeds a point `c > b` above all `ρ i`, so `K ∩ (-∞, c]` suffices.
+  obtain ⟨c, hbc, hρc⟩ := ((eventually_gt_atTop b).and
+    (eventually_all.2 fun i ↦ eventually_gt_atTop (ρ i))).exists
+  have hc := eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB (hb c hbc) (hiso c hbc)
+    (hneg · c hbc) (hpos · c hbc) fun i ↦ (hρc i).ne
+  suffices h : ∀ᶠ k in l, ∀ j, (hB k).eigenvalues₀ j ∉ K ∩ Set.Iic c by
+    filter_upwards [h, hc] with k hk hck j hj
+    rw [filter_false_of_mem fun i _ ↦ (hρc i).not_gt, card_empty, card_eq_zero,
+      filter_eq_empty_iff] at hck
+    rw [← (hB k).eigenvalues₀_equivOfCardEq_symm] at hj
+    exact hk _ ⟨hj, not_lt.1 (hck (mem_univ _))⟩
+  have hKc : IsCompact (K ∩ Set.Iic c) := isCompact_Icc.of_isClosed_subset
+    (hK.inter isClosed_Iic) fun x hx ↦ ⟨(hKb x hx.1).le, hx.2⟩
+  refine hKc.induction_on (p := fun K ↦ ∀ᶠ k in l, ∀ j, (hB k).eigenvalues₀ j ∉ K)
     (.of_forall fun _ _ ↦ Set.notMem_empty _)
     (fun K K' hKK' h ↦ h.mono fun k hk j hj ↦ hk j (hKK' hj))
-    (fun K K' h h' ↦ (h.and h').mono fun k hk j hj ↦ hj.elim (hk.1 j) (hk.2 j)) fun x hx ↦ ?_
+    (fun K K' h h' ↦ (h.and h').mono fun k hk j hj ↦ hj.elim (hk.1 j) (hk.2 j)) fun x ⟨hx, _⟩ ↦ ?_
   -- For small `ε` there are equally many outliers beyond `x - ε` and `x + ε`.
   have hnhds : {y | b < y ∧ ∀ i, ρ i ≠ y} ∈ 𝓝 x := (eventually_gt_nhds (hKb x hx)).and
       (eventually_all.2 fun i ↦

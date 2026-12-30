@@ -33,7 +33,7 @@ linear equations up to small errors. By compactness it tends to the unique solut
 * `TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le`: the limit when
   the eigenvalues of `B k` near `ρ₀` tend to `ρ₀` and the compressed resolvents converge near `ρ₀`.
   Here `ρ₀` need not lie above the spectra of `H k`, but only stay away from them.
-* `TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent`: the limit on a compact
+* `TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent`: the limit on a closed
   neighbourhood isolating `ρ₀` from the other outliers, under the sign conditions on the secular
   functions `1 + θ i * s x` that locate the outliers.
 
@@ -254,8 +254,9 @@ theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le 
 Theorem 2.2). Let the eigenvalues of the Hermitian matrices `H k` eventually lie below every
 `y > b`, let the columns of `U k` be bounded, let `Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real
 `x > b`, and let `1 + θ i * s x` be negative for `b < x < ρ i` and positive for `x > ρ i`, `x > b`.
-Let `s` have derivative `s'` at `ρ₀ > b`, and let `Ω` be a compact neighbourhood of `ρ₀` in
-`(b, ∞)` that contains no point `ρ i` other than `ρ₀`. If `f` is continuous at `ρ₀`, then
+Let `s` have derivative `s'` at `ρ₀ > b`, and let the closed set `Ω` of real numbers greater than
+`b` be a neighbourhood of `ρ₀` that contains no point `ρ i` other than `ρ₀`. For the largest outlier
+this can be `[c, ∞)` with `b < c < ρ₀`. If `f` is continuous at `ρ₀`, then
 `Uᴴ (1_Ω f)(H k + U Θ Uᴴ) U`, `Θ = diagonal θ`, tends to the diagonal matrix with entries
 `f ρ₀ / (θ i ^ 2 * s')` at the indices `i` with `ρ i = ρ₀`, and `0` at the others. For `f = 1` the
 middle factor is the spectral projector on `Ω`. -/
@@ -264,7 +265,7 @@ theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent {ρ : m
       Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
     (hneg : ∀ i x, b < x → x < ρ i → 1 + θ i * s x < 0)
     (hpos : ∀ i x, b < x → ρ i < x → 0 < 1 + θ i * s x) (hs : HasDerivAt s s' ρ₀) {Ω : Set ℝ}
-    (hΩ : Ω ∈ 𝓝 ρ₀) (hΩc : IsCompact Ω) (hΩb : ∀ x ∈ Ω, b < x) (hΩρ : ∀ i, ρ i ∈ Ω → ρ i = ρ₀)
+    (hΩ : Ω ∈ 𝓝 ρ₀) (hΩc : IsClosed Ω) (hΩb : ∀ x ∈ Ω, b < x) (hΩρ : ∀ i, ρ i ∈ Ω → ρ i = ρ₀)
     {f : ℝ → ℝ} (hf : ContinuousAt f ρ₀) :
     Tendsto (fun k ↦ (U k)ᴴ * cfc (Ω.indicator f)
       (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) * U k) l
@@ -289,9 +290,9 @@ theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent {ρ : m
   refine tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le hH hB hU
     (sub_pos.2 hb') ((hb b' hbb').mono fun k hk ↦ (hH k).le_norm_eigenvalues_sub_ofReal fun j ↦
       by linarith [hk j]) ((eventually_gt_nhds hρ₀).mono hiso) hs hΩ (fun ε hε ↦ ?_) hf
-  -- The part of `Ω` away from `ρ₀` is a compact set without outliers.
+  -- The part of `Ω` away from `ρ₀` is a closed set without outliers.
   filter_upwards [eventually_forall_eigenvalues_notMem_of_tendsto_resolvent hH hB hb hiso hneg hpos
-    (hΩc.diff (Metric.isOpen_ball (x := ρ₀) (ε := ε))) (fun x hx ↦ hΩb x hx.1) fun i hi ↦
+    (hΩc.sdiff (Metric.isOpen_ball (x := ρ₀) (ε := ε))) (fun x hx ↦ hΩb x hx.1) fun i hi ↦
       hi.2 (by rw [hΩρ i hi.1]; exact Metric.mem_ball_self hε)] with k hk j hj
   by_contra! hlt
   exact hk j ⟨hj, fun h ↦ hlt.not_gt (by rwa [Metric.mem_ball, Real.dist_eq] at h)⟩

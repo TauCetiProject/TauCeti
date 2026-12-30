@@ -6,18 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # Operator norms of compressions
 
-Euclidean operator norm bounds for the compressions `Vᴴ X W` of a matrix `X`, in particular for
-matrices `V` and `W` with a fixed number of columns of bounded length.
+Euclidean operator norm bounds for the compressions `Vᴴ X W` of a matrix `X` by matrices `V` and `W`
+of bounded norm.
 
 ## Main results
 
 * `Matrix.l2_opNorm_conjTranspose_mul_mul_le`: `‖Vᴴ X W‖ ≤ d c d'` from bounds for the factors.
-* `Matrix.l2_opNorm_le_sqrt_card_mul`: `‖A‖ ≤ √(m C)` for `m` columns of squared norm at most `C`.
 * `Filter.Eventually.tendsto_conjTranspose_mul_mul_zero`: compressions of matrices of norm tending
   to `0` by bounded matrices tend to `0`.
 -/
@@ -40,13 +38,6 @@ theorem l2_opNorm_conjTranspose_mul_mul_le {n' m' : Type*} [Fintype n'] [Decidab
   exact (l2_opNorm_mul _ _).trans (mul_le_mul_of_nonneg ((l2_opNorm_mul _ _).trans
     (mul_le_mul_of_nonneg hV hX (norm_nonneg _) ((norm_nonneg _).trans hX))) hW (norm_nonneg _)
     ((norm_nonneg _).trans hW))
-
-/-- A matrix with `m` columns of squared length at most `C` has norm at most `√(m C)`. -/
-theorem l2_opNorm_le_sqrt_card_mul {U : Matrix n m 𝕜} {C : ℝ}
-    (hU : ∀ i, ∑ a, ‖U a i‖ ^ 2 ≤ C) : ‖U‖ ≤ √(Fintype.card m * C) := by
-  refine Real.le_sqrt_of_sq_le ((l2_opNorm_sq_le_sum_sum_norm_sq _).trans ?_)
-  rw [Finset.sum_comm]
-  exact (Finset.sum_le_sum fun i _ ↦ hU i).trans_eq (by simp)
 
 /-- Let matrices `U k` with a fixed column type be bounded in norm. If the norms of the matrices
 `X k` tend to `0`, then the compressions `(U k)ᴴ (X k) (U k)` tend to `0`. -/

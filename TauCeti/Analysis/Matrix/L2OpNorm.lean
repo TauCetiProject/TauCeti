@@ -89,7 +89,8 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.sum_sum_norm_sq_le_card_mul_l2_opNorm_sq`: a Frobenius bound by the operator norm, and
   `Matrix.sum_norm_sq_le_l2_opNorm_sq`: a bound on the squared norm of each row, with
   `Matrix.norm_toLp_row_le_l2_opNorm` its Euclidean-norm form; conversely
-  `Matrix.l2_opNorm_sq_le_sum_sum_norm_sq`: the operator norm is at most the Frobenius norm.
+  `Matrix.l2_opNorm_sq_le_sum_sum_norm_sq`: the operator norm is at most the Frobenius norm. So
+  `Matrix.l2_opNorm_le_sqrt_card_mul`: `‖A‖ ≤ √(n C)` for `n` columns of squared norm at most `C`.
 * `Matrix.norm_apply_mul_apply_le_of_le`: the product of an entry of `A` and an entry of `B` is at
   most the product of bounds of the operator norms of `A` and `B`.
 * `Matrix.l2_opNorm_vecMulVec`: the rank-one matrix `u vᵀ` has operator norm `‖u‖₂ ‖v‖₂`. So
@@ -684,6 +685,14 @@ theorem l2_opNorm_sq_le_sum_sum_norm_sq {m : Type*} [Fintype m] (A : Matrix m n 
       gcongr
       simpa only [mulVec, dotProduct, norm_mul] using norm_sum_le Finset.univ fun j ↦ A i j * a j
     _ ≤ (∑ j, ‖A i j‖ ^ 2) * ∑ j, ‖a j‖ ^ 2 := Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+
+/-- A matrix with `n` columns of squared Euclidean norm at most `C` has operator norm at most
+`√(n C)`. -/
+theorem l2_opNorm_le_sqrt_card_mul {m : Type*} [Fintype m] {A : Matrix m n 𝕜} {C : ℝ}
+    (hA : ∀ j, ∑ i, ‖A i j‖ ^ 2 ≤ C) : ‖A‖ ≤ √(Fintype.card n * C) := by
+  refine Real.le_sqrt_of_sq_le ((l2_opNorm_sq_le_sum_sum_norm_sq _).trans ?_)
+  rw [Finset.sum_comm]
+  exact (Finset.sum_le_sum fun j _ ↦ hA j).trans_eq (by simp)
 
 /-- A block-diagonal matrix with rectangular blocks `M k` has `ℓ²` operator norm the largest
 `ℓ²` operator norm of its blocks, that is the sup norm of the family `M` (`0` when there are no
