@@ -24,6 +24,9 @@ flat.
   ideals.
 * `TauCeti.ModuleConnection.pCurvature_eq_zero_iff_forall_away`: the criterion on a cover by basic
   open sets.
+* `TauCeti.ModuleConnection.prod_pCurvature_eq_zero_iff_forall_isMaximal`,
+  `TauCeti.ModuleConnection.prod_pCurvature_eq_zero_iff_forall_away`: the corresponding criteria
+  for finite products of `p`-curvatures.
 
 ## References
 
@@ -82,6 +85,62 @@ theorem pCurvature_eq_zero_iff_forall_away {s : Set A} (hs : Ideal.span s = ⊤)
     (((Algebra.linearMap A (B f)).compDer D).extendOfIsLocalization
       (.powers f.val)) fun a ↦ by simp
   simp only [h]
+  refine ⟨fun h0 f ↦ by rw [h0, LinearMap.baseChange_zero], fun h0 ↦ LinearMap.ext fun m ↦ ?_⟩
+  exact Module.eq_of_isLocalized_span s hs _
+    (fun f ↦ TensorProduct.mk A (B f) M 1) _ _ fun f ↦ by
+      simpa using LinearMap.congr_fun (h0 f) (1 ⊗ₜ m)
+
+private theorem prod_baseChange_eq (B : Type*) [CommRing B] [Algebra A B] [Algebra R B]
+    [IsScalarTower R A B] [ExpChar B p] (S : Submonoid A) [IsLocalization S B]
+    (L : List (Derivation R A A)) :
+    (L.map fun D ↦ (c.baseChange (KaehlerDifferential.D R B)
+      ((KaehlerDifferential.map R R A B).liftBaseChange _)
+      (fun a ↦ by simp)).pCurvature p
+        (((Algebra.linearMap A B).compDer D).extendOfIsLocalization S)).prod =
+      ((L.map (c.pCurvature p)).prod).baseChange B := by
+  induction L with
+  | nil => simp
+  | cons D Ds ih =>
+    simp only [List.map_cons, List.prod_cons, ih,
+      pCurvature_baseChange c p D
+        (((Algebra.linearMap A B).compDer D).extendOfIsLocalization S) (fun a ↦ by simp),
+      Module.End.mul_eq_comp, LinearMap.baseChange_comp]
+
+/-- A finite product of `p`-curvatures vanishes iff it vanishes at every maximal ideal, along the
+extensions of the derivations to any `IsLocalization.AtPrime` model of the local ring. -/
+theorem prod_pCurvature_eq_zero_iff_forall_isMaximal
+    (Aₚ : ∀ (P : Ideal A) [P.IsMaximal], Type*)
+    [∀ (P : Ideal A) [P.IsMaximal], CommRing (Aₚ P)]
+    [∀ (P : Ideal A) [P.IsMaximal], Algebra A (Aₚ P)]
+    [∀ (P : Ideal A) [P.IsMaximal], Algebra R (Aₚ P)]
+    [∀ (P : Ideal A) [P.IsMaximal], IsScalarTower R A (Aₚ P)]
+    [∀ (P : Ideal A) [P.IsMaximal], IsLocalization.AtPrime (Aₚ P) P]
+    [∀ (P : Ideal A) [P.IsMaximal], ExpChar (Aₚ P) p] (L : List (Derivation R A A)) :
+    (L.map (c.pCurvature p)).prod = 0 ↔ ∀ (P : Ideal A) [P.IsMaximal],
+      (L.map fun D ↦ (c.baseChange (KaehlerDifferential.D R (Aₚ P))
+        ((KaehlerDifferential.map R R A (Aₚ P)).liftBaseChange _)
+        (fun a ↦ by simp)).pCurvature p
+          (((Algebra.linearMap A (Aₚ P)).compDer D).extendOfIsLocalization
+            P.primeCompl)).prod = 0 := by
+  simp only [prod_baseChange_eq c p]
+  refine ⟨fun h0 P _ ↦ by rw [h0, LinearMap.baseChange_zero], fun h0 ↦ LinearMap.ext fun m ↦ ?_⟩
+  exact Module.eq_of_localization_maximal _
+    (fun P _ ↦ TensorProduct.mk A (Aₚ P) M 1) _ _ fun P _ ↦ by
+      simpa using LinearMap.congr_fun (h0 P) (1 ⊗ₜ m)
+
+/-- If `s` generates the unit ideal of `A`, a finite product of `p`-curvatures vanishes iff it
+vanishes over any `IsLocalization.Away f` model for all `f ∈ s`. -/
+theorem prod_pCurvature_eq_zero_iff_forall_away {s : Set A} (hs : Ideal.span s = ⊤)
+    (B : s → Type*) [∀ f, CommRing (B f)] [∀ f, Algebra A (B f)] [∀ f, Algebra R (B f)]
+    [∀ f, IsScalarTower R A (B f)] [∀ f : s, IsLocalization.Away f.val (B f)]
+    [∀ f, ExpChar (B f) p] (L : List (Derivation R A A)) :
+    (L.map (c.pCurvature p)).prod = 0 ↔ ∀ f : s,
+      (L.map fun D ↦ (c.baseChange (KaehlerDifferential.D R (B f))
+        ((KaehlerDifferential.map R R A (B f)).liftBaseChange _)
+        (fun a ↦ by simp)).pCurvature p
+          (((Algebra.linearMap A (B f)).compDer D).extendOfIsLocalization
+            (.powers f.val))).prod = 0 := by
+  simp only [prod_baseChange_eq c p]
   refine ⟨fun h0 f ↦ by rw [h0, LinearMap.baseChange_zero], fun h0 ↦ LinearMap.ext fun m ↦ ?_⟩
   exact Module.eq_of_isLocalized_span s hs _
     (fun f ↦ TensorProduct.mk A (B f) M 1) _ _ fun f ↦ by
