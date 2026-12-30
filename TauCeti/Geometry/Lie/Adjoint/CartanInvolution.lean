@@ -34,9 +34,10 @@ of the restricted roots of a maximal abelian subspace `𝔞 ⊆ 𝔭` inside the
 automorphisms commuting with `θ`
 (`LieEquiv.IsCartanInvolution.exists_mem_adjointFixedSubgroup_apply_eq_of_mem_closure`) says that
 every element of `W(Σ)` is the restriction to `𝔞` of `Ad g` for some `g ∈ G` with `Ad g`
-commuting with `θ`. Conversely, the restriction of every element of `K_θ` to `𝔞` lies in `W(Σ)`
-(`LieEquiv.IsCartanInvolution.mem_closure_of_mem_adjointFixedSubgroup`), so for connected `G` the
-group of restrictions to `𝔞` of the `Ad g` commuting with `θ` and preserving `𝔞` is exactly `W(Σ)`.
+commuting with `θ`. Conversely, the restriction to `𝔞` of every element of `K_θ` preserving `𝔞`
+lies in `W(Σ)` (`LieEquiv.IsCartanInvolution.mem_closure_of_mem_adjointFixedSubgroup`), so for
+connected `G` the group of restrictions to `𝔞` of the `Ad g` commuting with `θ` and preserving `𝔞`
+is exactly `W(Σ)`.
 
 For an automorphism `σ` of `G`, the `-1`-eigenspace `𝔭 = ker (dσ + 1)` of its differential is stable
 under `Ad k` for every `k` with `σ k = k`.
