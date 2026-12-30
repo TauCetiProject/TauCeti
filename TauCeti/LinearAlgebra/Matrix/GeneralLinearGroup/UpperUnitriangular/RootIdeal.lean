@@ -120,9 +120,8 @@ theorem rootIdealGroup_le_upperUnitriangularGroup :
 /-- A larger set of positions gives a larger group. -/
 theorem rootIdealGroup_mono {S T : Set (m × m)} (h : S ⊆ T) :
     rootIdealGroup R S ≤ rootIdealGroup R T := fun _ hg ↦
-  have hg := mem_rootIdealGroup_iff.1 hg
-  mem_rootIdealGroup_iff.2 ⟨hg.1, fun i j hij hne ↦
-    (hg.2 i j hij hne).imp fun _ hq ↦ ⟨h hq.1, hq.2⟩⟩
+  have hg := mem_rootIdealGroup_iff_isSupportedAbove.1 hg
+  mem_rootIdealGroup_iff_isSupportedAbove.2 ⟨hg.1, hg.2.mono h⟩
 
 /-- The empty set of roots gives the trivial group. -/
 @[simp]
@@ -148,12 +147,14 @@ theorem transvectionUnit_mem_rootIdealGroup (hlt : p.1 < p.2) (hp : p ∈ S) (c 
   obtain ⟨rfl, rfl⟩ := of_not_not fun h ↦ hne (ite_eq_right h)
   exact ⟨le_rfl, le_rfl⟩
 
-/-- An element of `rootIdealGroup R (S \ {p})` has entry zero at `p`, if `p` is minimal in `S`. -/
-theorem apply_eq_zero_of_mem_rootIdealGroup_sdiff_singleton (hlt : p.1 < p.2)
+/-- An element of `rootIdealGroup R (S \ {p})` has entry zero at `p`, if `p` is minimal in `S` and
+not on the diagonal. -/
+theorem apply_eq_zero_of_mem_rootIdealGroup_sdiff_singleton (hne : p.1 ≠ p.2)
     (hp : ∀ q ∈ S, p.1 ≤ q.1 → q.2 ≤ p.2 → q = p) (hg : g ∈ rootIdealGroup R (S \ {p})) :
     (g : Matrix m m R) p.1 p.2 = 0 := by
-  by_contra hne
-  obtain ⟨q, hq, h1, h2⟩ := (mem_rootIdealGroup_iff.1 hg).2 _ _ hlt hne
+  by_contra h
+  obtain ⟨q, hq, h1, h2⟩ := isSupportedAbove_iff.1 (mem_rootIdealGroup_iff_isSupportedAbove.1 hg).2
+    p.1 p.2 (by rwa [Matrix.sub_apply, one_apply_ne hne, sub_zero])
   exact hq.2 (hp q hq.1 h1 h2)
 
 /-- If `S` is an ideal, an element of `rootIdealGroup R S` with entry zero at `p` is in
@@ -161,22 +162,21 @@ theorem apply_eq_zero_of_mem_rootIdealGroup_sdiff_singleton (hlt : p.1 < p.2)
 theorem mem_rootIdealGroup_sdiff_singleton_of_apply_eq_zero
     (hS : ∀ q ∈ S, ∀ i j, i ≤ q.1 → q.2 ≤ j → (i, j) ∈ S) (hg : g ∈ rootIdealGroup R S)
     (h : (g : Matrix m m R) p.1 p.2 = 0) : g ∈ rootIdealGroup R (S \ {p}) := by
-  rw [mem_rootIdealGroup_iff] at hg ⊢
-  refine ⟨hg.1, fun i j hij hne ↦ ?_⟩
-  obtain ⟨q, hq, h1, h2⟩ := hg.2 i j hij hne
-  refine ⟨(i, j), ⟨hS q hq i j h1 h2, ?_⟩, le_rfl, le_rfl⟩
+  replace hg := (mem_rootIdealGroup_iff_forall_apply_eq_zero hS).1 hg
+  refine mem_rootIdealGroup_iff.2 ⟨hg.1, fun i j hij hne ↦
+    ⟨(i, j), ⟨not_imp_comm.1 (hg.2 i j hij) hne, ?_⟩, le_rfl, le_rfl⟩⟩
   rintro rfl
   exact hne h
 
 /-- Removing a minimal root `p` from an ideal `S` imposes the condition that the entry at `p`
 vanishes. -/
-theorem mem_rootIdealGroup_sdiff_singleton_iff (hlt : p.1 < p.2)
+theorem mem_rootIdealGroup_sdiff_singleton_iff (hne : p.1 ≠ p.2)
     (hS : ∀ q ∈ S, ∀ i j, i ≤ q.1 → q.2 ≤ j → (i, j) ∈ S)
     (hp : ∀ q ∈ S, p.1 ≤ q.1 → q.2 ≤ p.2 → q = p) :
     g ∈ rootIdealGroup R (S \ {p}) ↔
       g ∈ rootIdealGroup R S ∧ (g : Matrix m m R) p.1 p.2 = 0 :=
   ⟨fun h ↦ ⟨rootIdealGroup_mono Set.sdiff_subset h,
-    apply_eq_zero_of_mem_rootIdealGroup_sdiff_singleton hlt hp h⟩,
+    apply_eq_zero_of_mem_rootIdealGroup_sdiff_singleton hne hp h⟩,
     fun h ↦ mem_rootIdealGroup_sdiff_singleton_of_apply_eq_zero hS h.1 h.2⟩
 
 /-- If `S` is an ideal and `g ∈ rootIdealGroup R S` has entry `c` at a position `p` above the
@@ -194,8 +194,8 @@ theorem transvectionUnit_inv_mul_mem_rootIdealGroup_sdiff_singleton (hlt : p.1 <
   by_cases h0 : (g : Matrix m m R) p.1 p.2 = 0
   · rw [h0, transvectionUnit_zero]
     exact one_mem _
-  · obtain ⟨q, hq, h1, h2⟩ := (mem_rootIdealGroup_iff.1 hg).2 _ _ hlt h0
-    exact transvectionUnit_mem_rootIdealGroup hlt (hS q hq _ _ h1 h2) _
+  · exact transvectionUnit_mem_rootIdealGroup hlt (not_imp_comm.1
+      (((mem_rootIdealGroup_iff_forall_apply_eq_zero hS).1 hg).2 _ _ hlt) h0) _
 
 /-- For a root `p` in an ideal `S`, each element of `rootIdealGroup R S` is the product of an
 element of the root subgroup of `p` and one of `rootIdealGroup R (S \ {p})`. -/

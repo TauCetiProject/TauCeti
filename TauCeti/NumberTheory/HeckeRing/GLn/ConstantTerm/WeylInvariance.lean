@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.OrbitalSum
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Perm
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
-import TauCeti.NumberTheory.HeckeRing.GLn.Iwasawa
+import TauCeti.NumberTheory.HeckeRing.GLn.UnipotentOrbit
 import TauCeti.Data.Set.Infinite
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.Card

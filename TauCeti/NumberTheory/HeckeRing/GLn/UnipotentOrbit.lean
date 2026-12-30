@@ -6,27 +6,37 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RootIdeal
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.GroupTheory.GroupAction.Orbit.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 
 /-!
-# The Iwasawa decomposition on `GL_m(K) ⧸ GL_m(O)`
+# Orbits of unipotent groups on `GL_m(K) ⧸ GL_m(O)`
 
 Let `O` be a valuation subring of a field `K`, let `N` be the group of upper unitriangular matrices
 and `T` the group of diagonal matrices in `GL_m(K)`, and let `x₀` be the base point of
 `GL_m(K) ⧸ GL_m(O)`. The Iwasawa decomposition `GL_m(K) = N T GL_m(O)` says that every point can be
 moved into the orbit `N x₀` by an element of `T`. This element is unique up to the diagonal matrices
 in `GL_m(O)`: these are the elements of `T` which map some point of `N x₀` into `N x₀`, and they
-then map every point of `N x₀` into it. The uniqueness holds for
-every homomorphism `R → K` of commutative rings in place of the inclusion of `O`.
+then map every point of `N x₀` into it.
+
+For the subgroups `U_S` of `N` attached to ideals `S` of positive roots
+(`TauCeti.rootIdealGroup`), removing a minimal root `p` from `S` splits the orbit `U_S x₀` into the
+translates of `U_{S \ {p}} x₀` by the transvections `1 + c E_p`. Two of them agree exactly when
+the parameters `c` agree modulo `O`, since `1 + c E_p` keeps `x₀` in its orbit under `U_{S \ {p}}`
+exactly when `c ∈ O`.
+
+This criterion and the uniqueness above hold for every homomorphism `R → K` of commutative rings in
+place of the inclusion of `O`.
 
 ## Main results
 
-* `HeckeRing.GLn.exists_diagonal_smul_mem_orbit`: existence.
+* `HeckeRing.GLn.exists_diagonal_smul_mem_orbit`: existence in the Iwasawa decomposition.
 * `HeckeRing.GLn.diagonal_smul_mem_orbit_iff`: uniqueness up to the diagonal matrices in `GL_m(O)`.
+* `HeckeRing.GLn.transvectionUnit_smul_mem_orbit_iff`: the transvections in the root subgroup of a
+  minimal root `p` of `S` that keep the base point in its orbit under `U_{S \ {p}}`.
 
 ## References
 
@@ -111,5 +121,34 @@ theorem diagonal_smul_mem_orbit_iff {R K : Type*} [CommRing R] [CommRing K] [Alg
     have := Set.mem_image_of_mem (GeneralLinearGroup.diagonal t • ·) hx
     rwa [Subgroup.image_smul_orbit_of_mem_normalizer _
       (UpperUnitriangularGroup.diagGL_mem_normalizer t), hfix] at this
+
+/-- For a minimal element `p` of a set `S` of positions, with `p` off the diagonal, the
+transvection `1 + c E_p` keeps the base point in its orbit under `rootIdealGroup K (S \ {p})`
+exactly when `c` is in the image of `R`. Here `R → K` can be any homomorphism of commutative
+rings. -/
+theorem transvectionUnit_smul_mem_orbit_iff {R K : Type*} [CommRing R] [CommRing K] [Algebra R K]
+    {S : Set (m × m)} {p : m × m} (hne : p.1 ≠ p.2)
+    (hp : ∀ q ∈ S, p.1 ≤ q.1 → q.2 ≤ p.2 → q = p) {c : K} :
+    transvectionUnit hne c • ((1 : GL m K) : GL m K ⧸ integralGL R K m) ∈
+        orbit (rootIdealGroup K (S \ {p})) ((1 : GL m K) : GL m K ⧸ integralGL R K m) ↔
+      c ∈ (algebraMap R K).range := by
+  constructor
+  · rintro ⟨⟨v, hv⟩, hvc⟩
+    simp only [Subgroup.smul_def, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one] at hvc
+    obtain ⟨A, hA⟩ := QuotientGroup.eq.1 hvc
+    -- the entry of `v⁻¹ (1 + c E_p)` at `p` is `c`
+    have hvN := UpperUnitriangularGroup.mem_iff.1
+      (rootIdealGroup_le_upperUnitriangularGroup (inv_mem hv))
+    have h := GeneralLinearGroup.map_apply (algebraMap R K) p.1 p.2 A
+    rw [hA, coe_mul_transvectionUnit_apply, ite_eq_left rfl,
+      apply_eq_zero_of_mem_rootIdealGroup_sdiff_singleton hne hp (inv_mem hv), hvN.apply_diag,
+      zero_add, one_mul] at h
+    exact ⟨_, h.symm⟩
+  · rintro ⟨r, rfl⟩
+    have hfix : transvectionUnit hne (algebraMap R K r) •
+        ((1 : GL m K) : GL m K ⧸ integralGL R K m) = ((1 : GL m K) : GL m K ⧸ integralGL R K m) := by
+      rw [← mem_stabilizer_iff, stabilizer_quotient]
+      exact transvectionUnit_algebraMap_mem_integralGL hne r
+    exact hfix.symm ▸ mem_orbit_self _
 
 end HeckeRing.GLn
