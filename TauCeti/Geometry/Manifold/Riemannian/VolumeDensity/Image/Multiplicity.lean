@@ -61,17 +61,18 @@ theorem lintegral_encard_fiber_eq_lintegral_riemannianJacobian
   · intro x hx
     obtain ⟨W, hW, hWi⟩ := hlocal x hx
     obtain ⟨U, hUW, hUo, hxU⟩ := mem_nhds_iff.mp hW
-    refine ⟨U, hUo, hxU, fun t hts ht ↦ ?_⟩
-    have hi : InjOn f t := hWi.mono (hts.trans (inter_subset_inter_right s hUW))
-    have hd (z) (hz : z ∈ t) := hf z (hts hz).1
-    have hm := nullMeasurableSet_image_of_mdifferentiableOn hdim.le ht
+    refine ⟨U, hUo, hxU, fun D hDU hD ↦ ?_⟩
+    have hsD : NullMeasurableSet (s ∩ D) volume := hs.inter hD.nullMeasurableSet
+    have hi : InjOn f (s ∩ D) := hWi.mono (inter_subset_inter_right s (hDU.trans hUW))
+    have hd (z) (hz : z ∈ s ∩ D) := hf z hz.1
+    have hm := nullMeasurableSet_image_of_mdifferentiableOn hdim.le hsD
       (fun z hz ↦ (hd z hz).mdifferentiableWithinAt)
-    have hc (y : M) : (∑' _ : ↥(t ∩ f ⁻¹' {y}), (1 : ℝ≥0∞)) =
-        (f '' t).indicator 1 y := by
+    have hc (y : M) : (∑' _ : ↥(s ∩ D ∩ f ⁻¹' {y}), (1 : ℝ≥0∞)) =
+        (f '' (s ∩ D)).indicator 1 y := by
       rw [ENNReal.tsum_set_one, hi.encard_inter_preimage_singleton]
-      by_cases hy : y ∈ f '' t <;> simp [hy]
+      by_cases hy : y ∈ f '' (s ∩ D) <;> simp [hy]
     simp_rw [hc, lintegral_indicator_one₀ hm, one_mul,
-      riemannianVolume_image_eq_setLIntegral_riemannianJacobian_of_injOn hdim ht hi hd]
+      riemannianVolume_image_eq_setLIntegral_riemannianJacobian_of_injOn hdim hsD hi hd]
     exact ⟨aemeasurable_const.indicator₀ hm, le_rfl, le_rfl⟩
 
 /-- A locally injective parametrization whose differential is bounded almost everywhere

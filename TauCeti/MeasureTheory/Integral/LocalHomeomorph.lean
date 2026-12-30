@@ -116,25 +116,11 @@ theorem IsLocalHomeomorph.lintegral_eq_lintegral_tsum_fiber [TopologicalSpace X]
   obtain ⟨U, hU, hUs⟩ := h x
   obtain ⟨e, hxe, rfl⟩ := hf x
   have hP : IsOpen (e.source ∩ interior U) := e.open_source.inter isOpen_interior
-  have hPs (s : Set X) (hs : s ⊆ e.source ∩ interior U) (hsm : MeasurableSet s) :
-      μ s = ν (e '' s) :=
-    hUs s (hs.trans (inter_subset_right.trans interior_subset)) hsm
-  refine ⟨_, hP, ⟨hxe, mem_interior_iff_mem_nhds.2 hU⟩, fun t ht htm ↦ ?_⟩
-  rw [univ_inter] at ht
-  -- So `f` maps null sets near `x` to null sets, and `t` may be replaced by a measurable subset.
-  have hN : TauCeti.HasLusinN e (e.source ∩ interior U) μ ν :=
-    TauCeti.hasLusinN_def.2 fun s hs hs0 ↦ by
-      refine measure_mono_null (image_mono (subset_inter (subset_toMeasurable μ s) hs)) ?_
-      rw [← hPs _ inter_subset_right ((measurableSet_toMeasurable μ s).inter hP.measurableSet)]
-      exact measure_mono_null inter_subset_left ((measure_toMeasurable s).trans hs0)
-  obtain ⟨t', ht', htm', hae⟩ := htm.exists_measurable_subset_ae_eq
-  have hemb : MeasurableEmbedding (t'.domRestrict e) :=
+  refine ⟨_, hP, ⟨hxe, mem_interior_iff_mem_nhds.2 hU⟩, fun D hDP hD ↦ ?_⟩
+  have hemb : MeasurableEmbedding (D.domRestrict e) :=
     e.isOpenEmbedding_restrict.measurableEmbedding.comp
-      (htm'.measurableEmbedding_inclusion (ht'.trans (ht.trans inter_subset_left)))
-  have hm := hemb.measurable_tsum_fiber_of_domRestrict hg
-  have hint := hemb.setLIntegral_eq_lintegral_tsum_fiber_of_domRestrict htm' (μ := μ) (ν := ν)
-    (fun s hs ↦ hPs s (hs.trans (ht'.trans ht))) g
-  have hcongr := hN.tsum_fiber_congr_ae_set (ht'.trans ht) ht hae g
-  have heq := (setLIntegral_congr hae).symm.trans (hint.trans (lintegral_congr_ae hcongr))
-  rw [one_mul, one_mul]
-  exact ⟨hm.aemeasurable.congr hcongr, heq.ge, heq.le⟩
+      (hD.measurableEmbedding_inclusion (hDP.trans inter_subset_left))
+  have heq := hemb.setLIntegral_eq_lintegral_tsum_fiber_of_domRestrict hD (μ := μ) (ν := ν)
+    (fun s hs ↦ hUs s (hs.trans (hDP.trans (inter_subset_right.trans interior_subset)))) g
+  rw [univ_inter, one_mul, one_mul]
+  exact ⟨(hemb.measurable_tsum_fiber_of_domRestrict hg).aemeasurable, heq.ge, heq.le⟩

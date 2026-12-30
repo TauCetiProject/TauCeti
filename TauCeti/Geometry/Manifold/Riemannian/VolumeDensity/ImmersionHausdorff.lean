@@ -12,7 +12,6 @@ import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.AreaFormula
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Chart.EuclideanCoordinates
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
-import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.MeasureTheory.Integral.FiberCardinality
 
 /-!
@@ -25,9 +24,9 @@ boundary. If `M` has dimension `k`, then `f` carries the Riemannian volume of `M
 of points of the fibres of `f`
 (`TauCeti.map_riemannianVolume_eq_withDensity_encard_of_inner_mfderiv`). On a measurable subset of
 `M` this is the area formula `TauCeti.riemannianVolume_eq_lintegral_encard_of_inner_mfderiv`, where
-the number of points is almost everywhere measurable by
-`TauCeti.aemeasurable_encard_inter_fiber_of_inner_mfderiv`. For an injective `f` the image measure
-is the Hausdorff measure on the range of `f`, by
+`f` need only be `C¹` and isometric at the points of the subset, and the number of points is almost
+everywhere measurable by `TauCeti.aemeasurable_encard_inter_fiber_of_inner_mfderiv`. For an
+injective `f` the image measure is the Hausdorff measure on the range of `f`, by
 `TauCeti.map_riemannianVolume_eq_restrict_euclideanHausdorffMeasure_of_contMDiff_of_inner_mfderiv`.
 
 For an injective map to an inner product space that is only differentiable, see
@@ -61,10 +60,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
   [MeasurableSpace N] [BorelSpace N] {f : M → N}
 
-/-- The area formula for a `C¹` map that is isometric on the tangent spaces at the points of a
+/-- The area formula for a map that is `C¹` and isometric on the tangent spaces at the points of a
 measurable subset `u` of a chart source. -/
 private theorem aemeasurable_encard_and_riemannianVolume_eq_lintegral_encard_of_subset_chart
-    (hf : ContMDiff I J 1 f) {α : M} {u : Set M} (hu : MeasurableSet u)
+    {α : M} {u : Set M} (hf : ∀ x ∈ u, ContMDiffAt I J 1 f x) (hu : MeasurableSet u)
     (huα : u ⊆ (chartAt H α).source)
     (hinner : ∀ x ∈ u, ∀ v w : TangentSpace I x,
       ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
@@ -81,9 +80,14 @@ private theorem aemeasurable_encard_and_riemannianVolume_eq_lintegral_encard_of_
         EuclideanSpace ℝ (Fin (finrank ℝ E)) → Type _) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
       (IB := 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E)))) (n := 1)
-  have hfg : LocallyLipschitzOn O (f ∘ g) := fun y hy ↦ by
+  -- `f ∘ g` is `C¹` on the open set `O'` of the points of `O` near whose image `f` is `C¹`.
+  let O' := O ∩ g ⁻¹' {x | ContMDiffAt I J 1 f x}
+  have hO' : IsOpen O' := hg.continuousOn.isOpen_inter_preimage hO <|
+    isOpen_iff_mem_nhds.2 fun x hx ↦ (contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hx
+  have hsO' : s ⊆ O' := fun y hy ↦ ⟨hsO hy, hf (g y) (hgs ▸ mem_image_of_mem g hy)⟩
+  have hfg : LocallyLipschitzOn O' (f ∘ g) := fun y hy ↦ by
     obtain ⟨K, t, ht, hK⟩ :=
-      ((hf.comp_contMDiffOn hg).contMDiffAt (hO.mem_nhds hy)).exists_lipschitzOnWith
+      (ContMDiffAt.comp y hy.2 (hg.contMDiffAt (hO.mem_nhds hy.1))).exists_lipschitzOnWith
     exact ⟨K, t, mem_nhdsWithin_of_mem_nhds ht, hK⟩
   -- The fibres of `f` in `u` are those of `f ∘ g` in `s`.
   have hfib (y : N) : (s ∩ (f ∘ g) ⁻¹' {y}).encard = (u ∩ f ⁻¹' {y}).encard := by
@@ -91,11 +95,11 @@ private theorem aemeasurable_encard_and_riemannianVolume_eq_lintegral_encard_of_
       image_inter_preimage, hgs]
   let b := EuclideanSpace.basisFun (Fin (finrank ℝ E)) ℝ
   constructor
-  · have h := hfg.aemeasurable_tsum_fiber_of_isOpen (I := J) hO hs.nullMeasurableSet hsO
+  · have h := hfg.aemeasurable_tsum_fiber_of_isOpen (I := J) hO' hs.nullMeasurableSet hsO'
       (w := fun _ ↦ 1) aemeasurable_const
     simpa only [ENNReal.tsum_set_one, hfib, hP] using h
-  have harea := b.lintegral_riemannianJacobian_eq_lintegral_encard (I := J) hO hfg
-    hs.nullMeasurableSet hsO
+  have harea := b.lintegral_riemannianJacobian_eq_lintegral_encard (I := J) hO' hfg
+    hs.nullMeasurableSet hsO'
   simp only [hfib, finrank_euclideanSpace_fin] at harea
   rw [hvol, ← harea]
   exact setLIntegral_congr_fun hs fun y hy ↦ congrArg ENNReal.ofReal
@@ -103,54 +107,46 @@ private theorem aemeasurable_encard_and_riemannianVolume_eq_lintegral_encard_of_
       (mdifferentiableAt_of_isInvertible_mfderiv (hgD y (hsO hy)))
       (hinner (g y) (hgs ▸ mem_image_of_mem g hy))).symm
 
-/-- The area formula for a `C¹` map that is isometric on the tangent spaces at the points of a
+/-- The area formula for a map that is `C¹` and isometric on the tangent spaces at the points of a
 measurable set `u`, together with the measurability of the integrand. -/
 private theorem aemeasurable_encard_and_riemannianVolume_eq_lintegral_encard_of_inner_mfderiv
-    (hf : ContMDiff I J 1 f) {u : Set M} (hu : MeasurableSet u)
+    {u : Set M} (hf : ∀ x ∈ u, ContMDiffAt I J 1 f x) (hu : MeasurableSet u)
     (hinner : ∀ x ∈ u, ∀ v w : TangentSpace I x,
       ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
     AEMeasurable (fun y ↦ ((u ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) μHE[finrank ℝ E] ∧
       riemannianVolume I M u = ∫⁻ y, ((u ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[finrank ℝ E] := by
-  rcases isEmpty_or_nonempty M with hM | hM
-  · simp [Set.eq_empty_of_isEmpty]
-  -- A countable measurable partition of `M` into subsets of chart sources.
-  obtain ⟨C, hCm, hCd, hCu, hC⟩ := exists_disjoint_measurableSet_cover_of_mem_nhds (S := univ)
-    univ_nonempty isLindelof_univ (fun x : M ↦ (chartAt H x).source)
-    (fun x _ ↦ chart_source_mem_nhds H x) (fun x _ ↦ (chartAt H x).open_source.measurableSet)
-  choose a _ hCa using hC
-  replace hCu : ⋃ n, C n = univ := eq_univ_of_univ_subset hCu
-  have key (n) := aemeasurable_encard_and_riemannianVolume_eq_lintegral_encard_of_subset_chart hf
-    (hu.inter (hCm n)) (inter_subset_right.trans (hCa n)) fun x hx ↦ hinner x hx.1
-  have hsum (y : N) : ((u ∩ f ⁻¹' {y}).encard : ℝ≥0∞) =
-      ∑' n, ((u ∩ C n ∩ f ⁻¹' {y}).encard : ℝ≥0∞) := by
-    have h := tsum_fiber_iUnion f (fun _ ↦ 1) (fun n ↦ u ∩ C n)
-      (fun i j hij ↦ (hCd hij).mono inter_subset_right inter_subset_right) y
-    rw [← inter_iUnion, hCu, inter_univ] at h
-    simpa only [ENNReal.tsum_set_one] using h
-  constructor
-  · simp only [hsum]
-    exact AEMeasurable.tsum fun n ↦ (key n).1
-  · simp only [hsum]
-    rw [lintegral_tsum fun n ↦ (key n).1, ← tsum_congr fun n ↦ (key n).2,
-      ← measure_iUnion (fun i j hij ↦ (hCd hij).mono inter_subset_right inter_subset_right)
-        fun n ↦ hu.inter (hCm n), ← inter_iUnion, hCu, inter_univ]
+  -- A Lindelöf manifold modelled on a finite-dimensional space is second countable.
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_lindelof H M
+  -- Glue the area formulas on the measurable subsets of the chart sources.
+  have h := tsum_fiber_comparison_of_forall_mem_exists_isOpen (μ := riemannianVolume I M)
+    (ν := μHE[finrank ℝ E]) (f := f) (w := fun _ ↦ 1) (J := fun _ ↦ 1) (k := 1)
+    hu.nullMeasurableSet (HereditarilyLindelofSpace.isLindelof u) fun x _ ↦
+      ⟨(chartAt H x).source, (chartAt H x).open_source, mem_chart_source H x, fun D hD hDm ↦ by
+        obtain ⟨hm, h⟩ :=
+          aemeasurable_encard_and_riemannianVolume_eq_lintegral_encard_of_subset_chart
+            (u := u ∩ D) (fun x hx ↦ hf x hx.1) (hu.inter hDm) (inter_subset_right.trans hD)
+            fun x hx ↦ hinner x hx.1
+        simpa only [ENNReal.tsum_set_one, setLIntegral_one, one_mul] using ⟨hm, h.ge, h.le⟩⟩
+  simp only [ENNReal.tsum_set_one, setLIntegral_one, one_mul] at h
+  exact ⟨h.1, le_antisymm h.2.2 h.2.1⟩
 
-/-- Let `f` be a `C¹` map whose tangent maps at the points of a measurable set `u` preserve the
+/-- Let `f` be `C¹` at the points of a measurable set `u`, with tangent maps there that preserve the
 inner products. The number of points of `u` in the fibre of `f` over `y` is almost everywhere
 measurable in `y` for the Hausdorff measure in the dimension of the source. -/
-theorem aemeasurable_encard_inter_fiber_of_inner_mfderiv (hf : ContMDiff I J 1 f)
-    {u : Set M} (hu : MeasurableSet u)
+theorem aemeasurable_encard_inter_fiber_of_inner_mfderiv {u : Set M}
+    (hf : ∀ x ∈ u, ContMDiffAt I J 1 f x) (hu : MeasurableSet u)
     (hinner : ∀ x ∈ u, ∀ v w : TangentSpace I x,
       ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
     AEMeasurable (fun y ↦ ((u ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) μHE[finrank ℝ E] :=
   (aemeasurable_encard_and_riemannianVolume_eq_lintegral_encard_of_inner_mfderiv hf hu hinner).1
 
-/-- **The area formula for an isometric immersion** on a measurable set `u`. Let `f` be a `C¹` map
-whose tangent maps at the points of `u` preserve the inner products. The Riemannian volume of `u` is
-the integral, for the Hausdorff measure in the dimension of `M`, of the number of points of `u` in
-the fibre of `f` over `y`. -/
-theorem riemannianVolume_eq_lintegral_encard_of_inner_mfderiv (hf : ContMDiff I J 1 f)
-    {u : Set M} (hu : MeasurableSet u)
+/-- **The area formula for an isometric immersion** on a measurable set `u`. Let `f` be `C¹` at the
+points of `u`, with tangent maps there that preserve the inner products. The Riemannian volume of
+`u` is the integral, for the Hausdorff measure in the dimension of `M`, of the number of points of
+`u` in the fibre of `f` over `y`. -/
+theorem riemannianVolume_eq_lintegral_encard_of_inner_mfderiv {u : Set M}
+    (hf : ∀ x ∈ u, ContMDiffAt I J 1 f x) (hu : MeasurableSet u)
     (hinner : ∀ x ∈ u, ∀ v w : TangentSpace I x,
       ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
     riemannianVolume I M u = ∫⁻ y, ((u ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[finrank ℝ E] :=
@@ -167,7 +163,7 @@ theorem map_riemannianVolume_eq_withDensity_encard_of_inner_mfderiv (hf : ContMD
       μHE[finrank ℝ E].withDensity fun y ↦ ((f ⁻¹' {y}).encard : ℝ≥0∞) := by
   ext t ht
   rw [Measure.map_apply hf.continuous.measurable ht, withDensity_apply _ ht,
-    riemannianVolume_eq_lintegral_encard_of_inner_mfderiv hf
+    riemannianVolume_eq_lintegral_encard_of_inner_mfderiv (fun x _ ↦ hf.contMDiffAt)
       (ht.preimage hf.continuous.measurable) fun x _ ↦ hinner x,
     ← lintegral_indicator ht]
   refine lintegral_congr fun y ↦ ?_
