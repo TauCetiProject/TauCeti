@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Analysis.Semigroups.BoundedGenerator.Basic
 public import TauCeti.Analysis.Semigroups.Resolvent.Basic
-import Mathlib.Analysis.Normed.Algebra.Spectrum
+import TauCeti.Analysis.Normed.Algebra.Exponential.HalfLineIntegral
 import TauCeti.Analysis.Normed.Algebra.Exponential.UniformDecay
 import TauCeti.Analysis.Semigroups.Resolvent.Identity
 import TauCeti.LinearAlgebra.LinearPMap.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Resolvent of a bounded generator
@@ -29,9 +30,9 @@ Banach-algebra resolvent (`ofBounded_resolvent_eq_resolvent`).
 The Neumann formula uses Mathlib's `spectrum.units_smul_resolvent_self` and
 `geom_series_eq_inverse`.
 
-At the other extreme, if `t ↦ exp (tA)` decays, `‖exp (tA)‖ ≤ C e^{-γ t}` with `γ > 0`, then `0`
-lies beyond the growth exponent `-γ`, and the resolvent at `0`, `∫₀^∞ exp (tA) dt`, inverts `-A`.
-So an exponentially stable bounded operator is invertible, with `‖A⁻¹‖ ≤ C / γ`
+At the other extreme, if `t ↦ exp (tA)` decays, `‖exp (tA)‖ ≤ C e^{-γ t}` with `γ > 0`, then
+`∫₀^∞ exp (tA) dt` inverts `-A`, as in every real Banach algebra. So an exponentially stable
+bounded operator is invertible, with `‖A⁻¹‖ ≤ C / γ`
 (`ContinuousLinearMap.isInvertible_of_norm_exp_smul_le`,
 `ContinuousLinearMap.norm_inverse_le_of_norm_exp_smul_le`); by the uniform decay estimate the same
 holds as soon as `exp (tA) → 0` (`ContinuousLinearMap.isInvertible_of_tendsto_exp_smul`). This is
@@ -107,45 +108,23 @@ end TauCeti.Semigroups
 
 namespace ContinuousLinearMap
 
-open Filter NormedSpace TauCeti.Semigroups TauCeti.Semigroups.StronglyContinuousSemigroup Topology
+open Filter NormedSpace Topology
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
-
-/-- For a growth bound with negative exponent, minus the resolvent at `0`,
-`-∫₀^∞ exp (t • A) dt`, is a two-sided inverse of `A`. -/
-private theorem comp_neg_ofBounded_resolvent_zero {A : X →L[ℝ] X} {ω M : ℝ}
-    (hb : (ofBounded A).HasGrowthBound ω M) (hω : ω < 0) :
-    A ∘L (-(ofBounded A).resolvent hb 0 hω) = .id ℝ X ∧
-      -(ofBounded A).resolvent hb 0 hω ∘L A = .id ℝ X := by
-  have h₁ := sub_mul_ofBounded_resolvent A hb hω
-  have h₂ := ofBounded_resolvent_mul_sub A hb hω
-  rw [zero_smul, zero_sub] at h₁ h₂
-  exact ⟨by simpa [← mul_def, ← one_def] using h₁, by simpa [← mul_def, ← one_def] using h₂⟩
 
 /-- **An exponentially stable operator is invertible.** If `‖exp (t • A)‖ ≤ C e^{-γ t}` for
 `t ≥ 0` with `γ > 0`, then `A` is invertible. -/
 theorem isInvertible_of_norm_exp_smul_le {A : X →L[ℝ] X} {C γ : ℝ} (hγ : 0 < γ)
-    (hA : ∀ t, 0 ≤ t → ‖exp (t • A)‖ ≤ C * Real.exp (-γ * t)) : A.IsInvertible := by
-  have h := comp_neg_ofBounded_resolvent_zero (ofBounded_hasGrowthBound_of_norm_exp_smul_le hA)
-    (neg_lt_zero.2 hγ)
-  exact .of_inverse h.1 h.2
+    (hA : ∀ t, 0 ≤ t → ‖exp (t • A)‖ ≤ C * Real.exp (-γ * t)) : A.IsInvertible :=
+  isInvertible_iff_isUnit.2 (isUnit_of_integrableOn_exp_smul
+    (integrableOn_Ioi_exp_smul hγ fun t ht ↦ hA t ht.le))
 
 /-- **The inverse of an exponentially stable operator.** If `‖exp (t • A)‖ ≤ C e^{-γ t}` for
 `t ≥ 0` with `γ > 0`, then `‖A⁻¹‖ ≤ C / γ`. -/
 theorem norm_inverse_le_of_norm_exp_smul_le {A : X →L[ℝ] X} {C γ : ℝ} (hγ : 0 < γ)
     (hA : ∀ t, 0 ≤ t → ‖exp (t • A)‖ ≤ C * Real.exp (-γ * t)) : ‖A.inverse‖ ≤ C / γ := by
-  have hC : 0 ≤ C := by
-    simpa using (norm_nonneg _).trans (hA 0 le_rfl)
-  rcases subsingleton_or_nontrivial X with hX | hX
-  · rw [Subsingleton.elim A.inverse 0, norm_zero]
-    positivity
-  -- On a nontrivial space `‖exp (0 • A)‖ = 1`, so `C ≥ 1` and `(-γ, C)` is a growth bound.
-  have hC1 : 1 ≤ C := by simpa using hA 0 le_rfl
-  have hb := ofBounded_hasGrowthBound_of_norm_exp_smul_le hA
-  have h := comp_neg_ofBounded_resolvent_zero hb (neg_lt_zero.2 hγ)
-  rw [inverse_eq h.1 h.2, norm_neg]
-  refine ((ofBounded A).resolvent_norm_le hb 0 (neg_lt_zero.2 hγ)).trans_eq ?_
-  rw [max_eq_left hC1, sub_neg_eq_add, zero_add]
+  rw [← ringInverse_eq_inverse]
+  exact NormedSpace.norm_inverse_le_of_norm_exp_smul_le hγ fun t ht ↦ hA t ht.le
 
 /-- **A stable operator is invertible.** If `exp (t • A) → 0` as `t → ∞`, then `A` is
 invertible. -/

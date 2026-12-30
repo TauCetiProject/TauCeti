@@ -18,7 +18,7 @@ for `r ≠ 0`. The first resolvent identity
 `(r1 - a)⁻¹ - (s1 - a)⁻¹ = (s - r) (r1 - a)⁻¹ (s1 - a)⁻¹` turns products of resolvents into
 differences. Every element commuting with `a` commutes with all resolvents of `a`, unital
 algebra homomorphisms preserve the resolvent on the resolvent set, and conjugation by a unit
-conjugates the resolvent.
+conjugates the resolvent. Over a field the resolvent of a scalar `c1` at `r` is `(r - c)⁻¹1`.
 -/
 
 public section
@@ -43,6 +43,16 @@ theorem resolvent_sub_inv_smul_one {𝕜 : Type*} [Field 𝕜] [Algebra 𝕜 A] 
     rw [smul_resolvent_eq_one_add_mul_resolvent hr]
     abel
   rw [h, smul_sub, smul_smul, inv_mul_cancel₀ hr0, one_smul]
+
+/-- Over a field, the resolvent of a scalar is a scalar: `(r1 - c1)⁻¹ = (r - c)⁻¹1`, also for
+`r = c`, where both sides are `0`. -/
+@[simp]
+theorem resolvent_algebraMap {𝕜 : Type*} [Field 𝕜] [Algebra 𝕜 A] (c r : 𝕜) :
+    resolvent (algebraMap 𝕜 A c) r = algebraMap 𝕜 A (r - c)⁻¹ := by
+  rcases eq_or_ne r c with rfl | h
+  · simp [resolvent]
+  · rw [resolvent, ← map_sub, ← (isUnit_iff_ne_zero.2 (sub_ne_zero.2 h)).map_ringInverse,
+      Ring.inverse_eq_inv']
 
 /-- **The first resolvent identity.** For `r` and `s` in the resolvent set of `a`,
 `(r1 - a)⁻¹ - (s1 - a)⁻¹ = (s - r) (r1 - a)⁻¹ (s1 - a)⁻¹`. -/

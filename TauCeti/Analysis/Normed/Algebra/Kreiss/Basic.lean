@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
+import TauCeti.Algebra.Algebra.Resolvent
 import TauCeti.Analysis.Normed.Algebra.Resolvent
 
 /-!
@@ -43,6 +44,8 @@ are bounded. In fact `𝒦(1) = 1 = sup_k ‖1ᵏ‖` in a normed algebra with `
 
 ## Main results
 
+* `TauCeti.iSup_mul_norm_resolvent_le_coe_iff`: a finite bound on a weighted supremum of resolvent
+  norms, in which spectral points count as `⊤`, as a resolvent condition.
 * `TauCeti.kreissConstant_le_coe_iff`: a finite bound on the Kreiss constant is the Kreiss
   resolvent condition.
 * `TauCeti.spectrum_subset_closedBall_of_kreissConstant_ne_top`: an element with finite Kreiss
@@ -103,6 +106,22 @@ theorem powerBound_one [NormOneClass R] : powerBound (1 : R) = 1 := by
 
 end PowerBound
 
+open scoped Classical in
+/-- For a weight `w` and a set of points `z` given by a predicate `p`, the supremum of
+`w(z) ‖(z1 - a)⁻¹‖` over these points, where a point of the spectrum contributes `⊤`, is at most
+`C` exactly when each of these points lies in the resolvent set of `a` and satisfies
+`w(z) ‖(z1 - a)⁻¹‖ ≤ C`. -/
+theorem iSup_mul_norm_resolvent_le_coe_iff {𝕜 A : Type*} [CommSemiring 𝕜] [SeminormedRing A]
+    [Algebra 𝕜 A] {a : A} {p : 𝕜 → Prop} {w : 𝕜 → ℝ} {C : ℝ≥0} :
+    (⨆ (z : 𝕜) (_ : p z),
+      if z ∈ spectrum 𝕜 a then ⊤ else ENNReal.ofReal (w z * ‖resolvent a z‖)) ≤ C ↔
+      ∀ z : 𝕜, p z → z ∈ resolventSet 𝕜 a ∧ w z * ‖resolvent a z‖ ≤ C := by
+  refine iSup₂_le_iff.trans (forall₂_congr fun z _ ↦ ?_)
+  by_cases hσ : z ∈ spectrum 𝕜 a
+  · simp [hσ, spectrum.mem_resolventSet_iff, spectrum.mem_iff.1 hσ]
+  · rw [ite_eq_right hσ, ← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_le_ofReal_iff C.coe_nonneg]
+    exact (and_iff_right (spectrum.mem_resolventSet_iff.2 (spectrum.notMem_iff.1 hσ))).symm
+
 section Kreiss
 
 variable {A : Type*} [SeminormedRing A] [NormedAlgebra ℂ A] {a : A}
@@ -143,19 +162,7 @@ every `z` with `|z| > 1` lies in the resolvent set of `a` and `‖(z1 - a)⁻¹�
 theorem kreissConstant_le_coe_iff {C : ℝ≥0} :
     kreissConstant a ≤ C ↔
       ∀ z : ℂ, 1 < ‖z‖ → z ∈ resolventSet ℂ a ∧ (‖z‖ - 1) * ‖resolvent a z‖ ≤ C := by
-  constructor
-  · intro h z hz
-    refine ⟨spectrum.mem_resolventSet_iff.2 (spectrum.notMem_iff.1 fun hσ ↦ ?_), ?_⟩
-    · exact ENNReal.coe_ne_top (top_unique (kreissConstant_eq_top_of_mem_spectrum hz hσ ▸ h))
-    · rw [← ENNReal.ofReal_le_ofReal_iff C.coe_nonneg, ENNReal.ofReal_coe_nnreal]
-      exact (ofReal_mul_norm_resolvent_le_kreissConstant a hz).trans h
-  · intro h
-    rw [kreissConstant_def]
-    refine iSup₂_le fun z hz ↦ ?_
-    have hσ : z ∉ spectrum ℂ a :=
-      spectrum.notMem_iff.2 (spectrum.mem_resolventSet_iff.1 (h z hz).1)
-    rw [← ENNReal.ofReal_coe_nnreal]
-    simpa [hσ] using ENNReal.ofReal_le_ofReal (h z hz).2
+  rw [kreissConstant_def, iSup_mul_norm_resolvent_le_coe_iff]
 
 /-- An element with finite Kreiss constant has its spectrum in the closed unit disc. -/
 theorem spectrum_subset_closedBall_of_kreissConstant_ne_top (h : kreissConstant a ≠ ⊤) :
@@ -169,19 +176,17 @@ theorem kreissConstant_one [NormOneClass A] : kreissConstant (1 : A) = 1 := by
   refine le_antisymm ?_ ?_
   · rw [← ENNReal.coe_one, kreissConstant_le_coe_iff]
     intro z hz
-    have hz1 : z - 1 ≠ 0 := sub_ne_zero.2 fun h ↦ by simp [h] at hz
-    have hu : algebraMap ℂ A z - 1 = algebraMap ℂ A (z - 1) := by rw [map_sub, map_one]
-    have hres : z ∈ resolventSet ℂ (1 : A) :=
-      spectrum.mem_resolventSet_iff.2 (hu ▸ (isUnit_iff_ne_zero.2 hz1).map (algebraMap ℂ A))
-    have heq : resolvent (1 : A) z = algebraMap ℂ A (z - 1)⁻¹ := by
-      rw [spectrum.resolvent_eq_iff_mul_left_eq_one hres, hu, ← map_mul, mul_inv_cancel₀ hz1,
-        map_one]
-    refine ⟨hres, ?_⟩
-    rw [heq]
-    simp only [norm_algebraMap', norm_inv, NNReal.coe_one, ← div_eq_mul_inv]
-    exact (div_le_one (norm_pos_iff.2 hz1)).2 (by simpa using norm_sub_norm_le z 1)
+    have : Nontrivial A := NormOneClass.nontrivial
+    have hz1 : z ≠ 1 := fun h ↦ by simp [h] at hz
+    refine ⟨spectrum.mem_resolventSet_iff.2 (spectrum.notMem_iff.1 ?_), ?_⟩
+    · rwa [spectrum.one_eq, Set.mem_singleton_iff]
+    · rw [← map_one (algebraMap ℂ A), spectrum.resolvent_algebraMap, norm_algebraMap', norm_inv,
+        ← div_eq_mul_inv, NNReal.coe_one]
+      exact (div_le_one (norm_pos_iff.2 (sub_ne_zero.2 hz1))).2 (by
+        simpa using norm_sub_norm_le z 1)
   · have h2 : resolvent (1 : A) (2 : ℂ) = 1 := by
-      rw [resolvent, map_ofNat, show (2 : A) - 1 = 1 by norm_num, Ring.inverse_one]
+      rw [← map_one (algebraMap ℂ A), spectrum.resolvent_algebraMap]
+      norm_num
     have := ofReal_mul_norm_resolvent_le_kreissConstant (1 : A) (z := 2) (by norm_num)
     norm_num [h2] at this
     exact this
