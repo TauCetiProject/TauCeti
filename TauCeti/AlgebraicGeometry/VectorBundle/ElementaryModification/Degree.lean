@@ -11,9 +11,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
 import TauCeti.AlgebraicGeometry.Fibers.Composition
-import TauCeti.AlgebraicGeometry.Fibers.Specialization
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
 # The degree of an elementary modification
@@ -21,15 +19,16 @@ import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 Let `X` be a proper scheme over a field `k` and `γ : T ⟶ X` a morphism over `k` from a finite
 `k`-scheme. An elementary modification `E₁ ⟶ E₂` of vector bundles along `γ` raises the degree by
 the dimension of `Γ(T, 𝒪_T)` over `k`, since its cokernel is the direct image of a line bundle on
-`T`. In a proper family `g : Z ⟶ S` with a section `γ`, an elementary modification along `γ` raises
-the degree on every fibre by one, and one of sign `μ` changes it by `μ`.
+`T`. In a proper family `g : Z ⟶ S`, an elementary modification along a morphism `γ : T ⟶ Z` from a
+finite flat `S`-scheme raises the degree on the fibre over `s` by the rank of `T` at `s`. For a
+section `γ` this is one, and an elementary modification of sign `μ` changes the degree by `μ`.
 
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.vectorBundleDegree_eq_add_finrank`:
   the degree over a field;
-* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.fiberDegree_eq_add_one`: the degree
-  on the fibres of a family;
+* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.fiberDegree_eq_add_finrank`: the
+  degree on the fibres of a family, and `fiberDegree_eq_add_one` for a section;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.IsElementaryOfSign.fiberDegree_eq_add`: the case
   of either sign.
 -/
@@ -79,6 +78,8 @@ theorem vectorBundleDegree_eq_add_finrank (k : Type u) [Field k] {X T : Scheme.{
   let e : L ≅ M := t ≪≫ eqToIso (TauCeti.SheafOfModules.tensorUnit_eq T.sheaf)
   rw [vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_subsingleton_cohomology_one k hS hT,
     γ.eulerCharBelow_pushforward_of_isAffineHom, eulerCharBelow_congr k e,
+    -- The Euler characteristic of the structure sheaf of a finite `k`-scheme is known for its
+    -- direct image along any closed immersion; here this is the identity of `T`.
     ← Scheme.Hom.eulerCharBelow_pushforward (𝟙 T) k M 2]
   exact congrArg _ (Scheme.Hom.eulerCharBelow_pushforward_structureSheaf (𝟙 T) k s 1)
 
@@ -96,6 +97,39 @@ theorem vectorBundleDegree_eq_add_one (k : Type u) [Field k] {X : Scheme.{u}}
   rw [hj.vectorBundleDegree_eq_add_finrank k s,
     Scheme.Hom.finrank_eq_one_of_isIso, Pi.one_apply, Nat.cast_one]
 
+/-- **The degree of an elementary modification on fibres.** Let `g : Z ⟶ S` be proper and let
+`γ : T ⟶ Z` be a morphism such that `T` is finite and flat over `S`. If `E₁ ⟶ E₂` is an elementary
+modification of vector bundles along `γ`, the degree of `E₂` on the fibre of `g` over `s` is that of
+`E₁` plus the rank of `T` over `S` at `s`. -/
+theorem fiberDegree_eq_add_finrank {Z S T : Scheme.{u}} {g : Z ⟶ S} [IsProper g] {γ : T ⟶ Z}
+    [IsFinite (γ ≫ g)] [Flat (γ ≫ g)] {E₁ E₂ : FixedRank Z r} {j : E₁.obj ⟶ E₂.obj}
+    (hj : j.hom.IsElementaryModification γ) (s : S) :
+    fiberDegree g E₂ s = fiberDegree g E₁ s + (γ ≫ g).finrank s := by
+  let _ := g.fiberOverSpecResidueField s
+  let _ := (γ ≫ g).fiberOverSpecResidueField s
+  have : IsAffineHom γ := .of_comp γ g
+  have hj' : ((FiniteLocallyFreeSheaf.pullback (g.fiberι s)).map j).hom.IsElementaryModification
+      (γ.fiberCompMap g s) :=
+    (Hom.isElementaryModification_pullback_map_hom_iff _ j).mpr
+      (hj.pullback (.of_hasPullback g (S.fromSpecResidueField s)) (γ.isPullback_fiberCompMap g s).flip)
+  have : (γ.fiberCompMap g s).IsOver (Spec (.of (S.residueField s))) :=
+    ⟨γ.fiberCompMap_fiberToSpecResidueField g s⟩
+  have : IsProper (g.fiber s ↘ Spec (.of (S.residueField s))) :=
+    g.isProper_fiberToSpecResidueField s
+  have H := IsPullback.of_hasPullback (γ ≫ g) (S.fromSpecResidueField s)
+  have : IsFinite ((γ ≫ g).fiber s ↘ Spec (.of (S.residueField s))) :=
+    MorphismProperty.of_isPullback H ‹_›
+  let t : Spec (.of (S.residueField s)) := IsLocalRing.closedPoint (S.residueField s)
+  have hs : ((γ ≫ g).fiber s ↘ Spec (.of (S.residueField s))).finrank t = (γ ≫ g).finrank s :=
+    (Scheme.Hom.finrank_of_isPullback _ _ _ _ H t).trans
+      (congrArg _ (S.fromSpecResidueField_apply s t))
+  rw [FixedRank.fiberDegree_def, FixedRank.fiberDegree_def, ← hs]
+  -- The vector bundle underlying `(FixedRank.pullback _).obj E` is the pullback of `E.obj` by
+  -- definition (`FixedRank.pullback_obj_obj`), so `hj'` is a statement about these bundles.
+  exact hj'.vectorBundleDegree_eq_add_finrank (S.residueField s)
+    (E₁ := (FixedRank.pullback (g.fiberι s)).obj E₁)
+    (E₂ := (FixedRank.pullback (g.fiberι s)).obj E₂) t
+
 /-- **An elementary modification raises the degree on fibres by one.** Let `g : Z ⟶ S` be proper
 with a section `γ`. If `E₁ ⟶ E₂` is an elementary modification of vector bundles along `γ`, the
 degree of `E₂` on every fibre of `g` is one more than that of `E₁`. -/
@@ -103,26 +137,9 @@ theorem fiberDegree_eq_add_one {Z S : Scheme.{u}} {g : Z ⟶ S} [IsProper g] {γ
     (hγ : γ ≫ g = 𝟙 S) {E₁ E₂ : FixedRank Z r} {j : E₁.obj ⟶ E₂.obj}
     (hj : j.hom.IsElementaryModification γ) (s : S) :
     fiberDegree g E₂ s = fiberDegree g E₁ s + 1 := by
-  let _ := g.fiberOverSpecResidueField s
-  have H : IsPullback (g.fiberι s) (g.fiberToSpecResidueField s) g (S.fromSpecResidueField s) :=
-    .of_hasPullback _ _
-  have hγ' := g.fiberPointOfSection_fiberToSpecResidueField hγ s
-  have := γ.isClosedImmersion_of_comp_eq_id hγ
-  have : Flat (γ ≫ g) := by
-    rw [hγ]
-    infer_instance
-  have hj' : ((FiniteLocallyFreeSheaf.pullback (g.fiberι s)).map j).hom.IsElementaryModification
-      (g.fiberPointOfSection hγ s) :=
-    (Hom.isElementaryModification_pullback_map_hom_iff _ j).mpr
-      (hj.pullback H (H.of_sections hγ hγ' (g.fiberPointOfSection_fiberι hγ s)).flip)
-  have : IsProper (g.fiber s ↘ Spec (.of (S.residueField s))) :=
-    g.isProper_fiberToSpecResidueField s
-  rw [FixedRank.fiberDegree_def, FixedRank.fiberDegree_def]
-  -- The vector bundle underlying `(FixedRank.pullback _).obj E` is the pullback of `E.obj` by
-  -- definition (`FixedRank.pullback_obj_obj`), so `hj'` is a statement about these bundles.
-  exact hj'.vectorBundleDegree_eq_add_one (S.residueField s) hγ'
-    (E₁ := (FixedRank.pullback (g.fiberι s)).obj E₁)
-    (E₂ := (FixedRank.pullback (g.fiberι s)).obj E₂)
+  have : IsIso (γ ≫ g) := hγ ▸ inferInstance
+  rw [hj.fiberDegree_eq_add_finrank s, Scheme.Hom.finrank_eq_one_of_isIso, Pi.one_apply,
+    Nat.cast_one]
 
 end AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification
 

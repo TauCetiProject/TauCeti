@@ -71,6 +71,8 @@ theorem isElementaryOfSign_partialFrobenius_modification_last [IsSeparated f]
   -- The twist of the first step, from `E₀^τ` to `E₁^τ`.
   have h₁ := hE.pullbackOpenHom (partialFrobenius_eq_baseChangeMap ha S) hy h.last_le
     (e' := asIso (Scheme.Hom.pullbackOpenHom _ h.last_le (E.chain.modification 0).hom)) rfl
+  -- The first step joins the bundles with indices `Fin.castSucc 0` and `Fin.succ 0`, which are the
+  -- indices `0` and `1` of `frobeniusIso` and `closingIso` by definition.
   have h₂ : IsElementaryOfSign (graphSection y') μ (E.closingIso h.last_le) :=
     (FiniteLocallyFreeSheaf.isElementaryOfSign_iff_of_iso E.frobeniusIso (Iso.refl _)
       (by simp [closingIso_hom, ← Functor.map_comp_assoc])).mp h₁

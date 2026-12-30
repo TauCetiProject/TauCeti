@@ -107,9 +107,9 @@ theorem isElementaryOfSign.baseChange [IsSeparated f] {E : GlobalShtuka ha c n x
     (hE : isElementaryOfSign ha c n x μ E) (φ : S' ⟶ S) {x' : I → (S' ⟶ Over.mk f)}
     (hx : ∀ i, φ ≫ x i = x' i)
     (h : ∀ j, legsCompl c x' j ≤ baseChangeMap f φ ⁻¹ᵁ legsCompl c x j) :
-    isElementaryOfSign ha c n x' μ ((GlobalShtuka.baseChange φ h).obj E) :=
-  isElementaryOfSign_iff_chain.mpr
-    ((isElementaryOfSign_iff_chain.mp hE).pullback_baseChangeMap φ hx h)
+    isElementaryOfSign ha c n x' μ ((GlobalShtuka.baseChange φ h).obj E) := by
+  rw [isElementaryOfSign_iff_chain, baseChange_obj_chain]
+  exact (isElementaryOfSign_iff_chain.mp hE).pullback_baseChangeMap φ hx h
 
 variable [IsProper f]
 

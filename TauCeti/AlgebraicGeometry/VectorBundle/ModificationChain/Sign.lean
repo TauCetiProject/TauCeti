@@ -77,6 +77,7 @@ instance : (isElementaryOfSign n U c γ μ).IsClosedUnderIsomorphisms where
 theorem isElementaryOfSign.restrict {C : ModificationChain n U}
     (hC : isElementaryOfSign n U c γ μ C) (h : ∀ j, V j ≤ U j) :
     isElementaryOfSign n V c γ μ ((ModificationChain.restrict h).obj C) :=
+  -- The bundles of the restricted chain are those of `C` by definition (`restrict_obj_bundle`).
   isElementaryOfSign_iff.mpr fun i ↦
     (isElementaryOfSign_iff.mp hC i).restrictOpenHom (h (c i))
       (restrict_obj_modification_hom h C (c i))
@@ -92,6 +93,8 @@ theorem isElementaryOfSign.pullback_baseChangeMap {B X : Scheme.{u}} {f : X ⟶ 
     (h : ∀ j, V j ≤ baseChangeMap f φ ⁻¹ᵁ U j) :
     isElementaryOfSign n V c (fun i ↦ graphSection (x' i)) μ
       ((ModificationChain.pullback (baseChangeMap f φ) h).obj C) :=
+  -- The bundles of the pulled back chain are the pullbacks of those of `C` by definition
+  -- (`pullback_obj_bundle`).
   isElementaryOfSign_iff.mpr fun i ↦
     (isElementaryOfSign_iff.mp hC i).pullbackOpenHom rfl (hx i) (h (c i))
       (pullback_obj_modification_hom _ h C (c i))
