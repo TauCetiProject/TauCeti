@@ -67,7 +67,8 @@ theorem IsCardinalFiltered.exists_monotone_forall_lt {α : Type*} [Preorder α] 
     have hj : HasCardinalLT {i // i < j} κ := hΛ.of_injective _ Subtype.val_injective
     have h := IsCardinalFiltered.toMax (κ := κ)
       (Sum.elim (fun _ : Unit ↦ a₀)
-        (Sum.elim (fun i : {i // i < j} ↦ f i.1 i.2) fun i : {i // i < j} ↦ s (f i.1 i.2)))
+        (Sum.elim (fun i : {i // i < j} ↦ f i.val i.property) fun i : {i // i < j} ↦
+          s (f i.val i.property)))
       ((hasCardinalLT_sum_iff _ _ _ hκ).2 ⟨hasCardinalLT_of_finite _ _ hκ,
         (hasCardinalLT_sum_iff _ _ _ hκ).2 ⟨hj, hj⟩⟩)
     exact ⟨_, leOfHom (h (.inl ())), fun i hi ↦
