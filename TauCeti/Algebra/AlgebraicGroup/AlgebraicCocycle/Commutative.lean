@@ -244,8 +244,9 @@ noncomputable def orbitCon : Con (AlgebraicCocycle S H) where
 
 /-- Two algebraic 1-cocycles are related by `orbitCon` exactly when they have the same class. -/
 @[simp]
-theorem orbitCon_iff {b b' : AlgebraicCocycle S H} : orbitCon S H b b' ↔ mk b = mk b' :=
-  (orbitCon S H).eq.symm
+theorem orbitCon_iff {b b' : AlgebraicCocycle S H} : orbitCon S H b b' ↔ mk b = mk b' := by
+  rw [← quotientMk_eq_mk, ← quotientMk_eq_mk]
+  exact (orbitCon S H).eq.symm
 
 /-- The classes of algebraic 1-cocycles in a commutative group form a commutative group, the
 quotient of the group of algebraic 1-cocycles by a congruence relation. -/
@@ -264,28 +265,28 @@ theorem mkHom_apply (b : AlgebraicCocycle S H) : mkHom S H b = mk b :=
 
 /-- The class of a product is the product of the classes. -/
 @[simp]
-theorem mk_mul (b b' : AlgebraicCocycle S H) : mk (b * b') = mk b * mk b' :=
-  map_mul (mkHom S H) b b'
+theorem mk_mul (b b' : AlgebraicCocycle S H) : mk (b * b') = mk b * mk b' := by
+  simp only [← mkHom_apply, map_mul]
 
 /-- The class of the inverse is the inverse of the class. -/
 @[simp]
-theorem mk_inv (b : AlgebraicCocycle S H) : mk b⁻¹ = (mk b)⁻¹ :=
-  map_inv (mkHom S H) b
+theorem mk_inv (b : AlgebraicCocycle S H) : mk b⁻¹ = (mk b)⁻¹ := by
+  simp only [← mkHom_apply, map_inv]
 
 /-- The class of a quotient is the quotient of the classes. -/
 @[simp]
-theorem mk_div (b b' : AlgebraicCocycle S H) : mk (b / b') = mk b / mk b' :=
-  map_div (mkHom S H) b b'
+theorem mk_div (b b' : AlgebraicCocycle S H) : mk (b / b') = mk b / mk b' := by
+  simp only [← mkHom_apply, map_div]
 
 /-- The class of a power is the power of the class. -/
 @[simp]
-theorem mk_pow (b : AlgebraicCocycle S H) (n : ℕ) : mk (b ^ n) = mk b ^ n :=
-  map_pow (mkHom S H) b n
+theorem mk_pow (b : AlgebraicCocycle S H) (n : ℕ) : mk (b ^ n) = mk b ^ n := by
+  simp only [← mkHom_apply, map_pow]
 
 /-- The class of an integral power is the power of the class. -/
 @[simp]
-theorem mk_zpow (b : AlgebraicCocycle S H) (n : ℤ) : mk (b ^ n) = mk b ^ n :=
-  map_zpow (mkHom S H) b n
+theorem mk_zpow (b : AlgebraicCocycle S H) (n : ℤ) : mk (b ^ n) = mk b ^ n := by
+  simp only [← mkHom_apply, map_zpow]
 
 variable (S) in
 /-- The map `H¹_alg(W, T(L)) → H¹_alg(W, T'(L))` of a homomorphism `T → T'` of commutative groups
@@ -298,6 +299,7 @@ noncomputable def mapHom (φ : H' →ₐc[k] H) : AlgebraicH1 S H →* Algebraic
 @[simp]
 theorem mapHom_apply (φ : H' →ₐc[k] H) (x : AlgebraicH1 S H) : mapHom S φ x = map φ x := by
   induction x using induction_on with | _ b
+  rw [← mkHom_apply]
   exact ((orbitCon S H).lift_mk' _ b).trans (by simp)
 
 /-- Functoriality is compatible with products of classes. -/
@@ -317,8 +319,9 @@ noncomputable def newtonPointHom :
 
 @[simp]
 theorem newtonPointHom_mk (b : AlgebraicCocycle S H) :
-    newtonPointHom S H (mk b) = toConv b.newtonPoint :=
-  (orbitCon S H).lift_mk' _ b
+    newtonPointHom S H (mk b) = toConv b.newtonPoint := by
+  rw [← mkHom_apply]
+  exact (orbitCon S H).lift_mk' _ b
 
 /-- The Newton point of the inverse of a class is the opposite cocharacter. This is the inverse for
 the convolution product, but the instance on morphisms of bialgebras is only a `CommMonoid`, so

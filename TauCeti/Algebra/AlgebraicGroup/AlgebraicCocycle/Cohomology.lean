@@ -75,6 +75,8 @@ namespace AlgebraicH1
 variable {S : GroupExtension Lˣ W (L ≃ₐ[k] L)} {H H' : Type*} [CommSemiring H]
   [HopfAlgebra k H] [CommSemiring H'] [HopfAlgebra k H']
 
+-- The body is exposed so that the unit `mk 1` of the instance `One (AlgebraicH1 S H)` below is by
+-- definition the unit of the quotient group `AlgebraicH1.instCommGroup` of a commutative group.
 /-- The class of an algebraic 1-cocycle. -/
 @[expose] noncomputable def mk (b : AlgebraicCocycle S H) : AlgebraicH1 S H := Quotient.mk _ b
 
