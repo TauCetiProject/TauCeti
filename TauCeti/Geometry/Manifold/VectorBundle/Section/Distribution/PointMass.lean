@@ -10,7 +10,6 @@ import TauCeti.Geometry.Manifold.Measure.PeakFunction
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DualDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Cutoff
 
 /-!
 # Point masses are limits of dual-density tests

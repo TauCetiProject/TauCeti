@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.ContMDiffMap
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.MeasureTheory.Integral.PeakFunction
 
 /-!
@@ -25,9 +26,9 @@ smooth approximate identities.
 
 * `TauCeti.exists_contMDiff_nonneg_tsupport_subset_integral_eq_one`: every neighbourhood of a
   point carries a nonnegative smooth compactly supported function of unit integral.
-* `TauCeti.exists_seq_hasCompactSupport_tendsto_integral_smul`: on a first-countable manifold there
-  is a sequence of smooth compactly supported functions whose integrals against every continuous
-  function `h` converge to the value of `h` at a given point.
+* `TauCeti.exists_seq_hasCompactSupport_tendsto_integral_smul`: there is a sequence of
+  smooth compactly supported functions whose integrals against every continuous function `h`
+  converge to the value of `h` at a given point.
 -/
 
 public section
@@ -62,17 +63,19 @@ theorem exists_contMDiff_nonneg_tsupport_subset_integral_eq_one [FiniteDimension
   rw [integral_const_mul, inv_mul_cancel₀ hpos.ne']
 
 variable (I : ModelWithCorners ℝ E H) in
-/-- **Smooth approximate identities at a point.** On a first-countable Hausdorff manifold modelled
-on a finite-dimensional space, with a measure positive on nonempty open sets and finite on compact
-sets, there is a sequence of smooth compactly supported functions `f j` such that
-`∫ f j • h` converges to `h x₀` for every continuous function `h` with values in a Banach space,
-compactly supported or not. -/
+/-- **Smooth approximate identities at a point.** On a Hausdorff manifold modelled on a
+finite-dimensional space, with a measure positive on nonempty open sets and finite on compact sets,
+there is a sequence of smooth compactly supported functions `f j` such that `∫ f j • h` converges
+to `h x₀` for every continuous function `h` with values in a Banach space, compactly supported or
+not. -/
 theorem exists_seq_hasCompactSupport_tendsto_integral_smul [FiniteDimensional ℝ E]
-    [T2Space M] [FirstCountableTopology M] [IsManifold I ∞ M] [OpensMeasurableSpace M]
-    (μ : Measure M) [μ.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts μ] (x₀ : M) :
+    [T2Space M] [IsManifold I ∞ M] [OpensMeasurableSpace M] (μ : Measure M)
+    [μ.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts μ] (x₀ : M) :
     ∃ f : ℕ → C^∞⟮I, M; ℝ⟯, (∀ j, HasCompactSupport (f j)) ∧
       ∀ {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z] [CompleteSpace Z] {h : M → Z},
         Continuous h → Tendsto (fun j ↦ ∫ y, f j y • h y ∂μ) atTop (𝓝 (h x₀)) := by
+  have : FirstCountableTopology H := I.isClosedEmbedding.isInducing.firstCountableTopology
+  have := ChartedSpace.firstCountableTopology (H := H) (X := M)
   obtain ⟨U, hU⟩ := (𝓝 x₀).exists_antitone_basis
   choose f hf hfc hf0 hfU hf1 using fun j ↦
     exists_contMDiff_nonneg_tsupport_subset_integral_eq_one I μ (hU.mem j)
