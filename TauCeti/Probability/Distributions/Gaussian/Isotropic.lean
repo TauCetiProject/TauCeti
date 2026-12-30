@@ -18,13 +18,19 @@ import TauCeti.Probability.Independence.Map
 /-!
 # Isotropic Gaussian vectors
 
-A vector with scalar covariance matrix is obtained by scaling and translating a standard
+A Gaussian vector with scalar covariance matrix is obtained by scaling and translating a standard
 Gaussian. A nonzero scale allows standardization, and the squared length of a centered
 projection divided by the variance has chi-squared law with degrees of freedom equal to the
 dimension of the subspace. Projections onto two orthogonal subspaces are independent even
 at zero scale. In dimension at least `3` the real-valued reciprocal `(‖x‖ ^ 2)⁻¹`, which takes
 the value `0` at the origin, is integrable under `N(θ, v I)`
 (`TauCeti.Probability.integrable_inv_norm_sq_multivariateGaussian`).
+
+In terms of the variance `v ≥ 0`, the law `N(m, v I)` is the image of the standard Gaussian law
+under `x ↦ m + √v x`
+(`TauCeti.Probability.multivariateGaussian_smul_one_eq_map_stdGaussian`), and integrals of
+arbitrary functions change variables accordingly
+(`TauCeti.Probability.integral_multivariateGaussian_smul_one`).
 
 For `v > 0` the law `N(m, v I)` is Lebesgue measure tilted by `x ↦ -‖x - m‖² / (2 v)`
 (`TauCeti.Probability.multivariateGaussian_smul_one_eq_tilted`). Consequently, tilting by
@@ -139,6 +145,29 @@ open scoped RealInnerProductSpace
 namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- For `v ≥ 0`, the law `N(m, v I)` is the image of the standard Gaussian law under
+`x ↦ m + √v x`. -/
+theorem multivariateGaussian_smul_one_eq_map_stdGaussian {v : ℝ} (hv : 0 ≤ v)
+    (m : EuclideanSpace ℝ ι) :
+    multivariateGaussian m (v • (1 : Matrix ι ι ℝ)) =
+      (stdGaussian (EuclideanSpace ℝ ι)).map (fun x ↦ m + √v • x) := by
+  simpa only [Real.sq_sqrt hv] using m.multivariateGaussian_sq_smul_one_eq_map_stdGaussian √v
+
+/-- For `v ≥ 0`, integrals against `N(m, v I)` are integrals against the standard Gaussian law after
+the change of variables `x ↦ m + √v x`. The function `h` need not be measurable. -/
+theorem integral_multivariateGaussian_smul_one {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {v : ℝ} (hv : 0 ≤ v) (m : EuclideanSpace ℝ ι) (h : EuclideanSpace ℝ ι → F) :
+    ∫ x, h x ∂multivariateGaussian m (v • (1 : Matrix ι ι ℝ)) =
+      ∫ x, h (m + √v • x) ∂stdGaussian (EuclideanSpace ℝ ι) := by
+  rw [multivariateGaussian_smul_one_eq_map_stdGaussian hv]
+  by_cases hF : CompleteSpace F
+  swap
+  · simp [integral_of_not_completeSpace hF]
+  rcases hv.eq_or_lt with rfl | hv
+  · simp
+  · exact ((MeasurableEquiv.smul₀ √v (Real.sqrt_ne_zero'.2 hv)).trans
+      (MeasurableEquiv.addLeft m)).measurableEmbedding.integral_map h
 
 /-- In dimension at least `3`, the real-valued reciprocal `(‖x‖ ^ 2)⁻¹`, which takes the value `0`
 at the origin, is integrable under `multivariateGaussian θ (v I)` for every real `v`. For `v > 0`

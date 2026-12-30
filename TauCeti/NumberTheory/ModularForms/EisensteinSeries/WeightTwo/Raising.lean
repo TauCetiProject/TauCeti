@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Basic
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Character
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Data.ZMod.Divisibility
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
@@ -115,6 +116,18 @@ theorem raisedWeight_intCast (x : Fin 2 → ℤ) :
     ext i
     fin_cases i <;> rfl
   · rfl
+
+omit [NeZero M] [NeZero t] in
+/-- Evaluating a raised weight on an integer pair reduced from an ambient level
+divisible by `t M` divides the first coordinate by `t` on its support. -/
+lemma raisedWeight_castHom_pair {t N : ℕ} [NeZero N] (h : t * M ∣ N)
+    (W : (Fin 2 → ZMod M) → ℂ) (c d : ℤ) :
+    raisedWeight t W (ZMod.castHom h (ZMod (t * M)) ∘ ![(c : ZMod N), (d : ZMod N)]) =
+      if (t : ℤ) ∣ c then W ![((c / t : ℤ) : ZMod M), (d : ZMod M)] else 0 := by
+  have : NeZero M := NeZero.of_dvd (dvd_of_mul_left_dvd h)
+  have : NeZero t := NeZero.of_dvd (dvd_of_mul_right_dvd h)
+  simpa only [Matrix.comp_vec2, map_intCast, cons_val_zero, cons_val_one] using
+    raisedWeight_intCast t W ![c, d]
 
 /-- A residue pair modulo `t M` that is not of the form `(t e₀, e₁ + M j)`, with `e` a pair modulo
 `M` and `j` a residue modulo `t`, carries no weight in the raised weight. -/

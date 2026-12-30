@@ -20,6 +20,7 @@ import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Exhaustion
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Geometry.Manifold.SmoothApprox.Lp
 
 /-!
@@ -319,8 +320,7 @@ theorem dense_contDiff_eq_zero_endpoints_Ioc {F : Type*} [NormedAddCommGroup F] 
     simp only [ψ, norm_smul, endpointCutoff, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr he)]
     exact mul_le_of_le_one_left (norm_nonneg (φ s)) (sub_le_self _ (Real.exp_pos _).le)
   have hlim : ∀ᵐ s ∂volume.restrict (Ioc a b), Tendsto (fun n ↦ ψ n s) atTop (𝓝 (φ s)) := by
-    rw [← restrict_Ioo_eq_restrict_Ioc]
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
+    filter_upwards [ae_restrict_Ioc_mem_Ioo a b] with s hs
     have hprod := mul_pos (sub_pos.mpr hs.1) (sub_pos.mpr hs.2)
     have hl := Real.tendsto_exp_neg_atTop_nhds_zero.comp
       (tendsto_natCast_atTop_atTop.atTop_mul_const hprod)

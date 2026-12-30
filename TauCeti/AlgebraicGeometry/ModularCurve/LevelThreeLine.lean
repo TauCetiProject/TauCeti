@@ -34,9 +34,10 @@ of rank twelve over the polynomial ring `R[u]`. Since `R[u]` is then the polynom
 the `j`-line, the level-three line is a finite free cover of degree twelve of the `j`-line. If
 moreover `R` contains a root `ζ` of `T² + T + 1`, the substitutions `μ ↦ ζ μ` and
 `μ ↦ (μ + 2) / (μ - 1)` generate a finite group of automorphisms over `R[u]`, the tetrahedral
-group, whose ring of invariants is exactly `R[u]`. This is the ring-theoretic input for
-identifying the coarse `j`-line away from `3` through the universal curve with a basis of its
-`3`-torsion (Katz–Mazur 2.2.11 and 8.2.1).
+group, whose ring of invariants is exactly `R[u]`. This is the ring-theoretic part of the classical
+identification of the coarse `j`-line away from `3` through the universal curve with a basis of its
+`3`-torsion (Katz–Mazur 2.2.11 and 8.2.1). The proof of the latter in
+`TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.JLine` does not use it.
 
 ## The presentation over `R[u]`
 

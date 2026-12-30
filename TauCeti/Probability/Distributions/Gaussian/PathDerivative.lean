@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Moments.Covariance
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Limit
 
 /-!
@@ -18,18 +20,33 @@ import TauCeti.Probability.Distributions.Gaussian.Limit
 
 Let `X` be a Gaussian process indexed by a real normed space `E` whose paths are almost surely
 differentiable at each point of a set `U`. The derivative at a given point is an almost sure limit
-of difference quotients, so
+of difference quotients, and almost sure convergence of Gaussian variables implies convergence of
+their covariances, so
 
 * the values of `X` and its directional derivatives at the points of `U` are jointly Gaussian
   (`ProbabilityTheory.IsGaussianProcess.sumElim_fderiv`);
 * the covariance of `X s` with a random variable `Z` that is jointly Gaussian with `X` is
   differentiable in `s`, and its derivative is the covariance of `Z` with the derivative of `X`
-  (`ProbabilityTheory.IsGaussianProcess.exists_hasFDerivAt_covariance`).
+  (`ProbabilityTheory.IsGaussianProcess.exists_hasFDerivAt_covariance`);
+* if `E` is finite-dimensional and the values of `X` lie in a separable normed space, the value of
+  `X` at a point of `U` and its full derivative there, a random linear map, are jointly Gaussian
+  (`ProbabilityTheory.IsGaussianProcess.hasGaussianLaw_prodMk_fderiv`).
 
-The exceptional null set may depend on the point, no regularity of the derivative is required, and
-no domination hypothesis is needed to differentiate the covariance: almost sure convergence of
-Gaussian variables implies convergence of their covariances. These facts supply the joint law of a
-smooth Gaussian field and its gradient, on which the Kac–Rice formulas depend.
+In these three results the exceptional null set may depend on the point, no regularity of the
+derivative is required, and no domination hypothesis is needed to differentiate the covariance.
+
+Two further results need more regular paths. Let `E` be finite-dimensional, let `U` be open, and let
+almost every path of `X` be continuously differentiable on `U`, with one exceptional null set for
+all points of `U`. Then
+
+* the covariance of `X s` with `Z` is continuously differentiable in `s` on `U`
+  (`ProbabilityTheory.IsGaussianProcess.contDiffOn_covariance`);
+* if the values of `X` lie in a finite-dimensional space, the expectation of a continuous function
+  of polynomial growth of the value and the full derivative of `X` at a point is continuous in the
+  point on `U` (`ProbabilityTheory.IsGaussianProcess.continuousOn_integral_comp_fderiv`).
+
+These facts supply the joint law of a smooth Gaussian field and its gradient, on which the Kac–Rice
+formulas depend.
 
 ## References
 
@@ -120,5 +137,84 @@ theorem exists_hasFDerivAt_covariance {X : E → Ω → ℝ} {Z : Ω → ℝ}
   · filter_upwards [hd] with ω hω
     refine tendsto_zero_iff_norm_tendsto_zero.2 ?_
     simpa [D, abs_mul] using hasFDerivAt_iff_tendsto.1 hω
+
+/-- **The covariance of a Gaussian process with continuously differentiable paths.** Let the real
+Gaussian process `X` and the random variable `Z` be jointly Gaussian, and let almost every path of
+`X` be continuously differentiable on the open set `U` of a finite-dimensional space. Then
+`s ↦ cov(X s, Z)` is continuously differentiable on `U`. -/
+theorem contDiffOn_covariance [FiniteDimensional ℝ E] {X : E → Ω → ℝ} {Z : Ω → ℝ}
+    (hXZ : IsGaussianProcess (fun t ω ↦ (X t ω, Z ω)) P) {U : Set E} (hU : IsOpen U)
+    (hd : ∀ᵐ ω ∂P, ContDiffOn ℝ 1 (X · ω) U) : ContDiffOn ℝ 1 (fun s ↦ cov[X s, Z; P]) U := by
+  have hd' : ∀ t ∈ U, ∀ᵐ ω ∂P, HasFDerivAt (X · ω) (fderiv ℝ (X · ω) t) t := fun t ht ↦
+    hd.mono fun ω hω ↦ ((hω.contDiffAt (hU.mem_nhds ht)).differentiableAt one_ne_zero).hasFDerivAt
+  choose! C hC hCd using fun t ht ↦ hXZ.exists_hasFDerivAt_covariance (hd' t ht)
+  rw [← zero_add (1 : WithTop ℕ∞), contDiffOn_succ_iff_fderiv_of_isOpen hU, contDiffOn_zero]
+  refine ⟨fun t ht ↦ (hCd t ht).differentiableAt.differentiableWithinAt, by simp, ?_⟩
+  refine ContinuousOn.congr (f := C) (continuousOn_clm_apply.2 fun v ↦ ?_)
+    fun t ht ↦ (hCd t ht).fderiv
+  -- The derivatives at the points of `U` are jointly Gaussian with `Z`.
+  have hW := hXZ.sumElim_fderiv (U := U) (X' := fun t ω ↦ (fderiv ℝ (X · ω) t).prod 0)
+    fun t ht ↦ (hd' t ht).mono fun ω hω ↦ hω.prodMk (hasFDerivAt_const (Z ω) t)
+  rw [continuousOn_iff_continuous_domRestrict, continuous_iff_continuousAt]
+  intro t
+  have hlim := tendsto_covariance_of_ae_tendsto (l := 𝓝 t) (P := P)
+    (X := fun (s : U) ω ↦ fderiv ℝ (X · ω) s v) (Y := fun _ ↦ Z)
+    (X₀ := fun ω ↦ fderiv ℝ (X · ω) t v) (Y₀ := Z)
+    (fun s ↦ (hW.hasGaussianLaw_prodMk (s := .inr (s, v)) (t := .inl t)).map_fun
+      (((ContinuousLinearMap.fst ℝ ℝ ℝ).comp (.fst ℝ _ _)).prod
+        ((ContinuousLinearMap.snd ℝ ℝ ℝ).comp (.snd ℝ _ _))))
+    (hd.mono fun ω hω ↦ ?_) (.of_forall fun ω ↦ tendsto_const_nhds)
+  · simpa only [ContinuousAt, Set.domRestrict_def, hC _ (Subtype.property _)] using hlim
+  · exact (((hω.continuousOn_fderiv_of_isOpen hU le_rfl).clm_apply
+      continuousOn_const).domRestrict.tendsto t)
+
+section Expectation
+
+variable [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F]
+  [BorelSpace F] [MeasurableSpace (E →L[ℝ] F)] [BorelSpace (E →L[ℝ] F)]
+  {X : E → Ω → F}
+
+/-- If the paths of a Gaussian process are almost surely differentiable at `t`, then its value and
+its derivative at `t` are jointly Gaussian. The process is indexed by a finite-dimensional space,
+and its values may lie in any separable normed space. -/
+theorem hasGaussianLaw_prodMk_fderiv [SecondCountableTopology F] (hX : IsGaussianProcess X P)
+    {t : E} (hd : ∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t) :
+    HasGaussianLaw (fun ω ↦ (X t ω, fderiv ℝ (X · ω) t)) P := by
+  have hW := hX.sumElim_fderiv (U := {t}) (X' := fun s ω ↦ fderiv ℝ (X · ω) s) fun s hs ↦ by
+    rw [Set.mem_singleton_iff.1 hs]
+    exact hd.mono fun ω hω ↦ hω.hasFDerivAt
+  -- The derivative is determined by its values on a basis.
+  let b := Module.finBasis ℝ E
+  let f : Option (Fin (Module.finrank ℝ E)) → E ⊕ (({t} : Set E) × E) :=
+    fun i ↦ i.elim (.inl t) fun i ↦ .inr (⟨t, rfl⟩, b i)
+  let L : (Option (Fin (Module.finrank ℝ E)) → F) →L[ℝ] F × (E →L[ℝ] F) :=
+    (ContinuousLinearMap.proj none).prod (∑ i, (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E F
+      (LinearMap.toContinuousLinearMap (b.coord i))).comp (ContinuousLinearMap.proj (some i)))
+  convert (hW.comp_right f).hasGaussianLaw_pi.map_fun L using 2 with _ω
+  refine Prod.ext rfl (ContinuousLinearMap.ext fun v ↦ ?_)
+  conv_lhs => rw [← b.sum_repr v, map_sum]
+  simp [L, f]
+
+/-- **Expectations of the value and the derivative depend continuously on the point.** Let `X` be a
+Gaussian process indexed by a finite-dimensional space, with values in a finite-dimensional space,
+and let almost every path of `X` be continuously differentiable on an open set `U`. For a continuous
+real function `g` of polynomial growth, the expectation of `g` at the value and the derivative of
+`X` is continuous on `U`. -/
+theorem continuousOn_integral_comp_fderiv [FiniteDimensional ℝ F] (hX : IsGaussianProcess X P)
+    {U : Set E} (hU : IsOpen U) (hd : ∀ᵐ ω ∂P, ContDiffOn ℝ 1 (X · ω) U)
+    {g : F × (E →L[ℝ] F) → ℝ} (hg : Continuous g) {C : ℝ} {k : ℕ}
+    (hgC : ∀ x, ‖g x‖ ≤ C * (1 + ‖x‖) ^ k) :
+    ContinuousOn (fun t ↦ ∫ ω, g (X t ω, fderiv ℝ (X · ω) t) ∂P) U := by
+  have := FiniteDimensional.proper ℝ F
+  rw [continuousOn_iff_continuous_domRestrict, continuous_iff_continuousAt]
+  intro t
+  exact tendsto_integral_comp_of_ae_tendsto (l := 𝓝 t)
+    (X := fun (s : U) ω ↦ (X s ω, fderiv ℝ (X · ω) s)) (Y := fun ω ↦ (X t ω, fderiv ℝ (X · ω) t))
+    (fun s ↦ hX.hasGaussianLaw_prodMk_fderiv (hd.mono fun ω hω ↦
+      (hω.contDiffAt (hU.mem_nhds s.property)).differentiableAt one_ne_zero))
+    (hd.mono fun ω hω ↦ (hω.continuousOn.prodMk
+      (hω.continuousOn_fderiv_of_isOpen hU le_rfl)).domRestrict.tendsto t) hg hgC
+
+end Expectation
 
 end ProbabilityTheory.IsGaussianProcess

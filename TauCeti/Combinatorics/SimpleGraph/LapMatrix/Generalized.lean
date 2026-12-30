@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Weighted
+import Mathlib.LinearAlgebra.Matrix.IsDiag
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -22,7 +23,9 @@ The off-diagonal sign pattern of a generalized Laplacian is the adjacency of `G`
 Laplacian is block diagonal over the connected components of `G`. The negated
 weight matrix of positive edge weights is a generalized Laplacian, and so are `-A` for the
 adjacency matrix `A`, the Laplacian `L` and the weighted Laplacian of positive edge weights. The
-class is closed under sums, under positive scaling and under adding a diagonal matrix.
+class is closed under sums, under positive scaling and under adding a diagonal matrix, and a
+generalized Laplacian restricts along an induced embedding of graphs. The generalized Laplacians of
+the edgeless graph are the diagonal matrices.
 
 Let `M ψ = θ ψ`, and let `a` take equal values at adjacent vertices where `ψ` has the same strict
 sign. Then the form of `M` at the entrywise product `a ψ` is at most `θ` times its squared norm
@@ -48,6 +51,8 @@ and `ψ_x ψ_y ≤ 0`. This is the inequality behind the nodal domain theorems.
   `SimpleGraph.isGeneralizedLaplacian_laplacian_weightMatrix`: examples.
 * `SimpleGraph.IsGeneralizedLaplacian.add`, `SimpleGraph.IsGeneralizedLaplacian.smul`,
   `SimpleGraph.IsGeneralizedLaplacian.add_diagonal`: closure properties.
+* `SimpleGraph.IsGeneralizedLaplacian.submatrix`: restriction along an induced embedding.
+* `SimpleGraph.isGeneralizedLaplacian_bot_iff`: the edgeless graph.
 * `SimpleGraph.IsGeneralizedLaplacian.mul_dotProduct_mulVec_mul_le`: the form at `a ψ` for an
   eigenvector `ψ`.
 
@@ -57,6 +62,9 @@ and `ψ_x ψ_y ≤ 0`. This is the inequality behind the nodal domain theorems.
   Mathematics, Birkhäuser, 2025, Definition 3.3.1 and Lemma 3.3.4.
 * A. M. Duval and V. Reiner, *Perron–Frobenius type results and discrete versions of nodal domain
   theorems*, Linear Algebra Appl. 294 (1999), 259–268.
+* A. E. Brouwer, W. H. Haemers, *Spectra of Graphs*, Springer, 2012, §7.3, p. 102.
+* The definition also appears in B. Braams, `lean-ASGT`, `ASGT/LaplacianSpectra/NodalDomains.lean`
+  (<https://github.com/bjbraams/lean-ASGT>).
 -/
 
 public section
@@ -65,7 +73,7 @@ open Finset Matrix TauCeti.WeightedGraph
 
 namespace SimpleGraph
 
-variable {V : Type*} (G : SimpleGraph V)
+variable {V W : Type*} (G : SimpleGraph V)
 
 /-- A **generalized Laplacian** of `G`: a real symmetric matrix whose entries are negative at
 adjacent vertices and zero at distinct nonadjacent vertices. The diagonal is arbitrary. -/
@@ -119,7 +127,24 @@ theorem add_diagonal [DecidableEq V] (hM : G.IsGeneralizedLaplacian M) (p : V �
   neg_of_adj _ _ h := by simpa [diagonal_apply_ne _ h.ne] using hM.neg_of_adj h
   eq_zero_of_not_adj _ _ hxy h := by simp [diagonal_apply_ne _ hxy, hM.eq_zero_of_not_adj hxy h]
 
+/-- Restricting a generalized Laplacian along an induced embedding of graphs (for instance an
+isomorphism, or the inclusion of an induced subgraph) gives a generalized Laplacian. -/
+theorem submatrix {H : SimpleGraph W} {M : Matrix W W ℝ} (hM : H.IsGeneralizedLaplacian M)
+    (e : G ↪g H) : G.IsGeneralizedLaplacian (M.submatrix e e) where
+  isHermitian := hM.isHermitian.submatrix e
+  neg_of_adj _ _ h := hM.neg_of_adj (e.map_adj_iff.2 h)
+  eq_zero_of_not_adj _ _ hne h :=
+    hM.eq_zero_of_not_adj (e.injective.ne hne) (e.map_adj_iff.not.2 h)
+
 end IsGeneralizedLaplacian
+
+/-- The generalized Laplacians of the edgeless graph are the diagonal matrices. -/
+theorem isGeneralizedLaplacian_bot_iff [DecidableEq V] :
+    (⊥ : SimpleGraph V).IsGeneralizedLaplacian M ↔ ∃ d : V → ℝ, M = diagonal d := by
+  refine ⟨fun h ↦ ⟨M.diag, (IsDiag.diagonal_diag fun x y hxy ↦
+    h.eq_zero_of_not_adj hxy (by simp)).symm⟩, ?_⟩
+  rintro ⟨d, rfl⟩
+  exact ⟨isHermitian_diagonal d, by simp, fun x y hxy _ ↦ isDiag_diagonal d hxy⟩
 
 variable (G)
 

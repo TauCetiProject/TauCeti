@@ -74,6 +74,19 @@ theorem rootDataSet_eq_of_mem {w z : X × ℝ} (hz : z ∈ rootDataSet P w) :
   refine forall_congr' fun k ↦ ?_
   rw [(hz k).1, (hz k).2]
 
+/-- The root data set depends on the family only through the distinct real roots of its fibers. -/
+theorem rootDataSet_congr {Q : ι → X → ℝ[X]}
+    (h : ∀ k x, (P k x).roots.toFinset = (Q k x).roots.toFinset) :
+    rootDataSet P = rootDataSet Q := by
+  ext w z
+  simp only [mem_rootDataSet, h]
+
+/-- Replacing every fiber by its split part `∏ (X - r)`, over its real roots `r` with multiplicity,
+does not change the root data sets. -/
+theorem rootDataSet_multiset_prod_X_sub_C :
+    rootDataSet (fun k x ↦ ((P k x).roots.map fun r ↦ Polynomial.X - C r).prod) = rootDataSet P :=
+  rootDataSet_congr fun k x ↦ by rw [roots_multiset_prod_X_sub_C]
+
 namespace Delineation
 
 variable [TopologicalSpace X] (D : Delineation P)
