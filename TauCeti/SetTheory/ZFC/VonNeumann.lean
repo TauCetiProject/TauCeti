@@ -236,17 +236,13 @@ theorem range_mem_vonNeumann_iff_of_one_lt (ho : 1 < o) :
       fun _ ha ↦ card_vonNeumann_lt_cof_of_range_mem hP ha
     have hlim : IsSuccLimit o := Ordinal.one_lt_cof_iff.1
       (by simpa only [card_vonNeumann, preBeth_one] using hcard 1 ho)
-    refine ⟨o.cof, isRegular_cof hlim, ⟨(isRegular_cof hlim).pos.ne', fun μ hμ ↦ ?_⟩, ?_⟩
-    · have hμo : μ.ord < o := (ord_lt_ord.2 hμ).trans_le (ord_cof_le o)
-      calc 2 ^ μ = 2 ^ μ.ord.card := by rw [card_ord]
-        _ ≤ 2 ^ card (V_ μ.ord) :=
-            power_le_power_left two_ne_zero (Ordinal.card_le_card_vonNeumann _)
-        _ = card (V_ (μ.ord + 1)) := by rw [vonNeumann_add_one, card_powerset]
-        _ < o.cof := hcard _ (hlim.add_one_lt hμo)
-    · refine le_antisymm ?_ (ord_cof_le o)
-      by_contra! hlt
-      exact (hcard _ hlt).not_ge
-        (by simpa [card_ord] using Ordinal.card_le_card_vonNeumann o.cof.ord)
+    have he : preBeth o = o.cof :=
+      le_antisymm
+        ((isNormal_preBeth.le_iff_forall_le hlim).2 fun a ha ↦
+          (card_vonNeumann a ▸ hcard a ha).le)
+        ((cof_le_card o).trans o.card_le_preBeth)
+    exact ⟨o.cof, isRegular_cof hlim, he ▸ isStrongLimit_preBeth.2 hlim,
+      le_antisymm (preBeth_le_preBeth.1 (he.le.trans (le_preBeth_ord o.cof))) (ord_cof_le o)⟩
   · rintro ⟨κ, hreg, hlim, rfl⟩ x hx f hf
     refine (mem_vonNeumann_ord_iff hreg hlim).2 ⟨fun z hz ↦ ?_, ?_⟩
     · obtain ⟨a, rfl⟩ := mem_range.1 hz

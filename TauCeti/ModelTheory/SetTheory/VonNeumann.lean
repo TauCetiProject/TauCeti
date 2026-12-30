@@ -265,7 +265,8 @@ theorem exists_not_vonNeumann_omega0_add_omega0_realize_replacement :
     ∃ φ : Language.set.Formula (Fin 1 ⊕ Fin 2),
       ¬(V_ (ω + ω : Ordinal.{u}) ⊨ set.replacement φ) := by
   refine ⟨omegaAddFormula, fun hrep ↦ ?_⟩
-  rw [set.realize_replacement] at hrep
+  simp only [set.realize_replacement, relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one]
+    at hrep
   let w : V_ (ω + ω : Ordinal.{u}) := ⟨omega, omega_mem_vonNeumann_add⟩
   obtain ⟨B, hB⟩ := hrep ![w] w fun x hx ↦ by
     obtain ⟨n, hn⟩ := mem_omega_iff.1 hx
@@ -285,8 +286,7 @@ theorem exists_not_vonNeumann_omega0_add_omega0_realize_replacement :
   obtain ⟨y, hyB, hyφ⟩ := hB xm (mem_omega_iff.2 ⟨m, rfl⟩)
   rw [realize_omegaAddFormula_iff] at hyφ
   have hlt : ω + (m : Ordinal.{u}) < rank (B : ZFSet.{u}) := by
-    simpa only [relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one, hyφ, rank_toZFSet] using
-      rank_lt_of_mem hyB
+    simpa only [hyφ, rank_toZFSet] using rank_lt_of_mem hyB
   exact (hlt.trans hm).false
 
 /-- The level `V_ (ω + ω)` is not a model of ZF, since it fails Replacement. -/

@@ -70,7 +70,7 @@ theorem iioToZFSetOrderIso_symm_apply_val (o : Ordinal.{u}) (x : o.toZFSet) :
     (o.iioToZFSetOrderIso.symm x).val = ZFSet.rank x.val := (rfl)
 
 /-- Every member of an ordinal difference `c.toZFSet \ a.toZFSet` has rank at least `a`. -/
-private theorem le_rank_of_mem_sdiff_toZFSet {a c : Ordinal.{u}} {z : ZFSet.{u}}
+theorem le_rank_of_mem_sdiff_toZFSet {a c : Ordinal.{u}} {z : ZFSet.{u}}
     (hz : z ∈ c.toZFSet \ a.toZFSet) : a ≤ ZFSet.rank z := by
   have hz' := ZFSet.mem_sdiff.1 hz
   rw [← not_lt, ← rank_toZFSet a,

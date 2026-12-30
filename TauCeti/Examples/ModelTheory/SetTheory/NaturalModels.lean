@@ -40,16 +40,12 @@ member is `∅`. -/
 theorem range_mem_vonNeumann_one :
     ∀ x ∈ V_ (1 : Ordinal.{u}), ∀ f : x → ZFSet.{u},
       (∀ a, f a ∈ V_ (1 : Ordinal.{u})) → range f ∈ V_ (1 : Ordinal.{u}) := by
-  intro x hx f _
-  have hx0 : x = ∅ := by
-    rw [show (1 : Ordinal.{u}) = 0 + 1 from (zero_add 1).symm, vonNeumann_add_one,
-      vonNeumann_zero, mem_powerset] at hx
-    exact (eq_empty x).2 fun y hy ↦ notMem_empty y (hx hy)
-  have hrange : range f = ∅ := (eq_empty _).2 fun z hz ↦ by
-    obtain ⟨a, -⟩ := mem_range.1 hz
-    exact notMem_empty a.val (hx0 ▸ a.property)
-  rw [hrange, mem_vonNeumann, rank_empty]
-  exact zero_lt_one
+  intro x hx f hf
+  refine mem_vonNeumann_of_subset_of_card_lt_cof (fun z hz ↦ ?_) ?_
+  · obtain ⟨a, rfl⟩ := mem_range.1 hz
+    exact hf a
+  · simpa only [card_vonNeumann, preBeth_one, cof_one] using
+      (card_range_le f).trans_lt (card_lt_card_vonNeumann hx)
 
 /-- `V_ 2` is not closed under ranges of arbitrary functions from its members into itself, since
 `2` is not the initial ordinal of a regular strong limit cardinal. -/
@@ -96,20 +92,14 @@ theorem not_exists_mem_hereditarilyLT_aleph_omega0_forall_mem :
     ¬∃ v ∈ H_ (ℵ_ ω : Cardinal.{u}), ∀ x ∈ ZFSet.omega.{u},
       ∃ y ∈ v, ∃ n : ℕ, x = (n : Ordinal.{u}).toZFSet ∧ y = (ℵ_ (n : Ordinal.{u})).ord.toZFSet := by
   rintro ⟨v, hv, h⟩
-  have hle (n : ℕ) : ℵ_ (n : Ordinal.{u}) ≤ (rank v).card := by
-    obtain ⟨y, hyv, k, hk, hy⟩ := h (n : Ordinal.{u}).toZFSet (mem_omega_iff.2 ⟨n, rfl⟩)
-    have hnk : n = k := Nat.cast_injective (Ordinal.toZFSet_injective hk)
-    have hlt : (ℵ_ (n : Ordinal.{u})).ord < rank v := by
-      simpa only [hy, hnk, rank_toZFSet] using rank_lt_of_mem hyv
-    simpa [card_ord] using Ordinal.card_le_card hlt.le
-  have hsup : ℵ_ ω ≤ (rank v).card := by
-    have : ℵ_ ω = ⨆ n : ℕ, ℵ_ (n : Ordinal.{u}) := by
-      rw [← Ordinal.iSup_natCast,
-        Cardinal.isNormal_aleph.leftOrdContinuous.map_ciSup bddAbove_of_small]
-    rw [this]
-    exact ciSup_le hle
-  have hrv : rank v < (ℵ_ ω : Cardinal.{u}).ord :=
-    mem_vonNeumann.1 (hereditarilyLT_subset_vonNeumann _ hv)
-  exact (lt_ord.1 hrv).not_ge hsup
+  have hrv : rank v < ω_ ω := by
+    simpa only [ord_aleph] using mem_vonNeumann.1 (hereditarilyLT_subset_vonNeumann _ hv)
+  obtain ⟨α, hα, hlt⟩ := (Ordinal.isNormal_omega.lt_iff_exists_lt isSuccLimit_omega0).1 hrv
+  obtain ⟨n, rfl⟩ := lt_omega0.1 hα
+  obtain ⟨y, hyv, k, hk, hy⟩ := h (n : Ordinal.{u}).toZFSet (mem_omega_iff.2 ⟨n, rfl⟩)
+  have hnk : n = k := Nat.cast_injective (Ordinal.toZFSet_injective hk)
+  have hgt : ω_ (n : Ordinal.{u}) < rank v := by
+    simpa only [hy, hnk, rank_toZFSet, ord_aleph] using rank_lt_of_mem hyv
+  exact hlt.asymm hgt
 
 end TauCeti.Examples.NaturalModels
