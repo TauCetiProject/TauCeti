@@ -238,6 +238,7 @@ Oancea for a Brown model. Let `p : E → B` be a map and `M` a Brown model at `b
 comparison followed by the projection `E' → E` is a quasi-isomorphism, as it is when a CW complex
 `C ⊆ B` contains the path component of `b` and the end points of the Moore-path replacement of `p`
 (`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`) and when `B` is path connected
+and the spaces and the ring lie in `Type`
 (`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap_of_pathConnectedSpace`). The
 homology in degree `-n` of the twisted complex of `M` with coefficients in the DG local system
 `C_*(F'_b)` of `p`, the homology of `B` with coefficients in `C_*(F'_b)`, is isomorphic to the
@@ -322,6 +323,25 @@ theorem fibrationHomologyIso_copy (p : C(Z, B)) [QuasiIso (M.projFibrationCompar
   -- `M.copy M.cocycle rfl` is `M` by eta for structures (`TauCeti.BrownModel.copy_eq`), and the two
   -- `QuasiIso` instances, which are proofs, then agree.
   rfl
+
+/-- The fibration comparison of a copy of a Brown model (`TauCeti.BrownModel.copy`) is a
+quasi-isomorphism when that of the model is. -/
+instance quasiIso_projFibrationComparisonCochainMap_copy (p : C(Z, B))
+    [QuasiIso (M.projFibrationComparisonCochainMap p)] :
+    QuasiIso ((M.copy m hm).projFibrationComparisonCochainMap p) := by
+  subst hm
+  rwa [copy_eq]
+
+/-- Brown's isomorphism for a cocycle equal to that of the model is induced by the fibration
+comparison of the copy of the model with this cocycle, followed by the identification of the
+homology of the reindexed chain complex. -/
+theorem fibrationHomologyIsoOfCocycleEq_hom (p : C(Z, B))
+    [QuasiIso (M.projFibrationComparisonCochainMap p)] (n : ℕ) :
+    (fibrationHomologyIsoOfCocycleEq hm p n).hom =
+      homologyMap ((M.copy m hm).projFibrationComparisonCochainMap p) (-n) ≫
+        (((normalizedCubicalChainComplex R).obj (TopCat.of Z)).extendHomologyIso
+          ComplexShape.embeddingDownNat rfl).hom := by
+  rw [← fibrationHomologyIso_copy, fibrationHomologyIso_hom]
 
 /-- **Naturality of Brown's isomorphism in maps over `B`**, for a cocycle equal to that of the
 model: the map induced in homology by the morphism of DG local systems of a map `l : Z → W` over `B`

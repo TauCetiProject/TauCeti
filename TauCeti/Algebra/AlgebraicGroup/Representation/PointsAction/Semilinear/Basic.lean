@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Algebra.PointsAction
+public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.Algebra.Coalgebra.Comodule.Convolution.BaseChange
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
+import TauCeti.Algebra.TensorProduct.Galois
 import TauCeti.RingTheory.Flat.IsBaseChange
 
 /-!
@@ -27,6 +31,8 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
 
 * `TauCeti.Comodule.semilinearEndOfPoint V σ b`: the `σ`-semilinear endomorphism `b ∘ (σ ⊗ id)` of
   `A ⊗[R] V`.
+* `TauCeti.IsRightComoduleAlgebra.semilinearEndOfPointAlgHom`: on a comodule algebra, the same map
+  as an algebra homomorphism over `R`.
 
 ## Main results
 
@@ -45,11 +51,15 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
 * `TauCeti.Comodule.semilinearEndOfPoint_corestrict`: on a comodule corestricted along a morphism of
   bialgebras, `b` acts like its image under the morphism of points.
 * `TauCeti.IsRightComoduleAlgebra.semilinearEndOfPoint_mul`: on a comodule algebra the map is
-  multiplicative.
+  multiplicative, and `TauCeti.IsRightComoduleAlgebra.semilinearEndOfPoint_algebraMap`: it is `σ` on
+  scalars.
 * `BialgHom.baseChange_semilinearEndOfPoint_regular`: morphisms of bialgebras intertwine the maps on
   the regular comodules.
 * `TauCeti.Comodule.semilinearEndOfPoint_injective`: the map is injective if `H` is a Hopf algebra,
   `A ⊗[R] V` is flat over `A` and `σ` is injective.
+* `TauCeti.Comodule.exists_subcomodule_baseChange_eq_of_semilinearEndOfPoint_mem`: over fields, if
+  `σ` is an automorphism with fixed field `R`, a subspace of `A ⊗[R] V` which is stable under the
+  map and under the functionals on `H` comes from a subcomodule of `V`.
 
 ## References
 
@@ -271,6 +281,25 @@ theorem semilinearEndOfPoint_bijective (σ : A ≃ₐ[R] A) (b : WithConv (H →
 
 end HopfAlgebra
 
+/-- **Descent of stable subspaces.** Let `σ` have fixed field `E`, and let `W` be a subspace of
+`L ⊗[E] V` which is stable under `b ∘ (σ ⊗ id)` and under the functionals on `H`. Then `W` is the
+scalar extension of a subcomodule of `V`. -/
+theorem exists_subcomodule_baseChange_eq_of_semilinearEndOfPoint_mem {E L H V : Type*} [Field E]
+    [Field L] [Algebra E L] [Ring H] [HopfAlgebra E H] [AddCommGroup V] [Module E V]
+    [Comodule E H V] {σ : L ≃ₐ[E] L} (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap E L))
+    {b : WithConv (H →ₐ[E] L)} {W : Submodule L (L ⊗[E] V)}
+    (hW : ∀ x ∈ W, semilinearEndOfPoint V (σ : L →ₐ[E] L) b x ∈ W)
+    (hWf : ∀ q : WithConv (H →ₗ[E] E), ∀ x ∈ W,
+      (convolutionAction (M := V) q).baseChange L x ∈ W) :
+    ∃ N : Subcomodule E H V, N.carrier.baseChange L = W := by
+  have hWσ (x) (hx : x ∈ W) : σ • x ∈ W := by
+    have := endOfPoint_mem_of_forall_convolutionAction_mem L W hWf b⁻¹.ofConv (hW x hx)
+    rwa [← semilinearEndOfPoint_convMul, inv_mul_cancel, semilinearEndOfPoint_convOne,
+      ScalarAut.rTensor_toLinearMap_eq_smul] at this
+  refine ⟨.ofSubmodule _ fun m hm ↦ Submodule.coact_mem_range_of_forall_coactComponent_mem _
+    (fun q m hm ↦ ?_) hm, W.baseChange_comap_eq_of_forall_algEquiv_smul_mem hσ hWσ⟩
+  simpa [coactComponent_apply] using hWf (toConv q) _ hm
+
 end Comodule
 
 section ComoduleAlgebra
@@ -278,12 +307,36 @@ section ComoduleAlgebra
 variable {R C B A : Type*} [CommSemiring R] [Semiring C] [Algebra R C] [Coalgebra R C]
   [Semiring B] [Algebra R B] [ρ : Comodule R C B] [CommSemiring A] [Algebra R A]
 
+/-- The semilinear action `b ∘ (σ ⊗ id)` of a point on the scalar extension `A ⊗[R] B` of a comodule
+algebra, as an `R`-algebra homomorphism. -/
+noncomputable def IsRightComoduleAlgebra.semilinearEndOfPointAlgHom
+    (h : IsRightComoduleAlgebra ρ) (σ : A →ₐ[R] A) (b : WithConv (C →ₐ[R] A)) :
+    A ⊗[R] B →ₐ[R] A ⊗[R] B :=
+  ((h.endOfPointAlgHom b.ofConv).restrictScalars R).comp (Algebra.TensorProduct.map σ (.id R B))
+
+/-- The algebra homomorphism `h.semilinearEndOfPointAlgHom σ b` acts by `semilinearEndOfPoint`. -/
+@[simp]
+theorem IsRightComoduleAlgebra.semilinearEndOfPointAlgHom_apply (h : IsRightComoduleAlgebra ρ)
+    (σ : A →ₐ[R] A) (b : WithConv (C →ₐ[R] A)) (x : A ⊗[R] B) :
+    h.semilinearEndOfPointAlgHom σ b x = Comodule.semilinearEndOfPoint B σ b x := by
+  rw [Comodule.semilinearEndOfPoint_apply, AlgHom.rTensor_toLinearMap_apply]
+  exact h.endOfPointAlgHom_apply b.ofConv _
+
+/-- The semilinear action of a point on the scalar extension of a comodule algebra is `σ` on
+scalars. -/
+theorem IsRightComoduleAlgebra.semilinearEndOfPoint_algebraMap (h : IsRightComoduleAlgebra ρ)
+    (σ : A →ₐ[R] A) (b : WithConv (C →ₐ[R] A)) (a : A) :
+    Comodule.semilinearEndOfPoint B σ b (algebraMap A (A ⊗[R] B) a) =
+      algebraMap A (A ⊗[R] B) (σ a) := by
+  rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
+    Comodule.semilinearEndOfPoint_tmul, ← h.endOfPointAlgHom_apply]
+  exact (h.endOfPointAlgHom b.ofConv).commutes (σ a)
+
 /-- The semilinear action of a point on the scalar extension of a comodule algebra fixes the
 unit. -/
 theorem IsRightComoduleAlgebra.semilinearEndOfPoint_one (h : IsRightComoduleAlgebra ρ)
     (σ : A →ₐ[R] A) (b : WithConv (C →ₐ[R] A)) : Comodule.semilinearEndOfPoint B σ b 1 = 1 := by
-  rw [Algebra.TensorProduct.one_def, Comodule.semilinearEndOfPoint_tmul, map_one,
-    ← Algebra.TensorProduct.one_def, h.endOfPoint_one]
+  rw [← h.semilinearEndOfPointAlgHom_apply, map_one]
 
 /-- The semilinear action of a point on the scalar extension of a comodule algebra is
 multiplicative. -/
@@ -291,8 +344,7 @@ theorem IsRightComoduleAlgebra.semilinearEndOfPoint_mul (h : IsRightComoduleAlge
     (σ : A →ₐ[R] A) (b : WithConv (C →ₐ[R] A)) (x y : A ⊗[R] B) :
     Comodule.semilinearEndOfPoint B σ b (x * y) =
       Comodule.semilinearEndOfPoint B σ b x * Comodule.semilinearEndOfPoint B σ b y := by
-  simp only [Comodule.semilinearEndOfPoint_apply, AlgHom.rTensor_toLinearMap_apply, map_mul,
-    h.endOfPoint_mul]
+  simp only [← h.semilinearEndOfPointAlgHom_apply, map_mul]
 
 end ComoduleAlgebra
 

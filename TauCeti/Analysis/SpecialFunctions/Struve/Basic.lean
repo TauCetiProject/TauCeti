@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
@@ -255,11 +256,6 @@ private theorem card_le_struve (ν : ℂ) :
     Multiset.card ({1} : Multiset ℂ) ≤ Multiset.card ({3 / 2, ν + 3 / 2} : Multiset ℂ) := by
   simp
 
-private theorem hasSum_struveSeries (ν x : ℂ) :
-    HasSum (fun k : ℕ => (Gamma (3 / 2 + k))⁻¹ * (Gamma (ν + 3 / 2 + k))⁻¹ * x ^ k)
-      ((𝐅 ν) x) := by
-  simpa using hasSum_regularizedHGFun (card_le_struve ν) x
-
 private theorem differentiable_struveSeries (ν : ℂ) : Differentiable ℂ (𝐅 ν) :=
   differentiable_regularizedHGFun_of_card_le (card_le_struve ν)
 
@@ -335,7 +331,8 @@ private theorem cpow_add_one_mul_pow {z : ℂ} (hz : z ≠ 0) (σ ν : ℂ) (k :
 private theorem hasSum_struveAux {z : ℂ} (hz : z ≠ 0) (σ ν : ℂ) :
     HasSum (fun k : ℕ => σ ^ k * (z / 2) ^ (2 * k + ν + 1) /
       (Gamma (k + 3 / 2) * Gamma (k + ν + 3 / 2))) (struveAux σ ν z) := by
-  refine ((hasSum_struveSeries ν (σ * (z / 2) ^ 2)).mul_left ((z / 2) ^ (ν + 1))).congr_fun
+  refine ((hasSum_regularizedHGFun_one_pair_inv_Gamma (3 / 2) (ν + 3 / 2)
+    (σ * (z / 2) ^ 2)).mul_left ((z / 2) ^ (ν + 1))).congr_fun
     fun k => ?_
   rw [← cpow_add_one_mul_pow hz, show (k : ℂ) + 3 / 2 = 3 / 2 + k by ring,
     show (k : ℂ) + ν + 3 / 2 = ν + 3 / 2 + k by ring]
@@ -363,7 +360,8 @@ private theorem hasSum_struveAux_zero (σ z : ℂ) :
     HasSum (fun k : ℕ => 2 / π * (σ ^ k * z ^ (2 * k + 1) / ((2 * k + 1 : ℕ)‼ : ℂ) ^ 2))
       (struveAux σ 0 z) := by
   rw [struveAux, zero_add, cpow_one]
-  refine ((hasSum_struveSeries 0 (σ * (z / 2) ^ 2)).mul_left (z / 2)).congr_fun fun k => ?_
+  refine ((hasSum_regularizedHGFun_one_pair_inv_Gamma (3 / 2) (0 + 3 / 2)
+    (σ * (z / 2) ^ 2)).mul_left (z / 2)).congr_fun fun k => ?_
   have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
   have hd : ((2 * k + 1 : ℕ)‼ : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.doubleFactorial_pos _).ne'
   have hsq : (√π : ℂ) ^ 2 = π := by rw [← ofReal_pow, Real.sq_sqrt Real.pi_pos.le]
@@ -589,12 +587,10 @@ theorem struveL_eq_mul_struveH_I_mul (ν : ℂ) {z : ℂ} (harg : arg (I * z) = 
   have hIs0 : I * z / 2 ≠ 0 := div_ne_zero (mul_ne_zero I_ne_zero hz) two_ne_zero
   -- the principal logarithm turns by `iπ/2`
   have hlog : log (I * z / 2) = log (z / 2) + π / 2 * I := by
-    have h2 : ((2 : ℝ) : ℂ) = 2 := by norm_num
-    apply Complex.ext
-    · simp [log_re]
-    · rw [log_im, add_im, log_im, ← h2, arg_div_ofReal _ two_pos, arg_div_ofReal _ two_pos,
-        harg]
-      simp
+    rw [mul_div_assoc]
+    apply log_I_mul hs0
+    rw [← ofReal_ofNat, arg_div_ofReal _ two_pos]
+    linarith [arg_le_pi (I * z)]
   have hsq : -(I * z / 2) ^ 2 = (z / 2) ^ 2 := by
     rw [div_pow, div_pow, mul_pow, I_sq]
     ring
