@@ -82,6 +82,12 @@ theorem IsPure.card_eq_of_maximal (h : IsPure K n) (hσ : Maximal (· ∈ K) σ)
   obtain ⟨τ, hτ, hστ, hcard⟩ := h hσ.prop
   exact (le_antisymm hστ (hσ.2 hτ hστ)) ▸ hcard
 
+/-- The maximal faces of a pure `n`-complex are exactly its faces with `n + 1` vertices. -/
+theorem IsPure.maximal_iff_card_eq (h : IsPure K n) :
+    Maximal (· ∈ K) σ ↔ σ ∈ K ∧ σ.card = n + 1 :=
+  ⟨fun hσ => ⟨hσ.prop, h.card_eq_of_maximal hσ⟩, fun hσ => ⟨hσ.1, fun _ hτ hστ =>
+    (eq_of_subset_of_card_le hστ ((h.card_le hτ).trans_eq hσ.2.symm)).ge⟩⟩
+
 /-- Injective relabeling preserves and reflects purity, including for infinite vertex types. -/
 @[simp]
 theorem isPure_map_iff [DecidableEq κ] (f : ι → κ) (hf : Function.Injective f) :
