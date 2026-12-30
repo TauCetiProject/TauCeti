@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Dirac
 import Mathlib.Tactic.NormNum.RealSqrt
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Analysis.InnerProductSpace.TwoDim
@@ -237,7 +238,8 @@ theorem norm_canonicalLine_le_sqrt_sum_norm_sq_of_sum_apply_eq_zero
   set JY : Y →L[ℝ] Y := q.comp (J.comp i)
   have hJY (a : Y) : JY a = q (J (i a)) := by simp only [JY, ContinuousLinearMap.comp_apply]
   have hs (a b : Y) : ⟪JY a, b⟫_ℝ = -⟪a, JY b⟫_ℝ := by
-    simpa only [hJY] using canonicalLine_inner_apply_eq_neg_inner_apply hκJ hadj a b
+    simpa only [hJY] using ContinuousLinearMap.inner_apply_apply_apply_eq_neg_of_adjoint
+      (inner_apply_eq_neg_inner_apply_of_isometry κ.toLinearIsometry hκJ) hadj a b
   have hsq (a : Y) : JY (JY a) = -a := by
     simpa only [hJY] using canonicalLine_apply_apply_eq_neg hκJ hqi hiκ hPκ a
   -- The coordinate of the line in the frame `u`, `i u` identifies it with the eigenline.

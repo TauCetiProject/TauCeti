@@ -47,7 +47,8 @@ The file `Projected/GradientBound.lean` proves this estimate for solutions of th
 connection `∇'`. Since `∇'` depends on the solution, these have to be proved uniformly:
 
 * `P` and its derivatives commute with `J`, so the derivatives of `P` for `∇'` are those for `∇`,
-  and are bounded by compactness (`CovariantDerivative.exists_forall_norm_hom_le`);
+  and are bounded by compactness
+  (`CovariantDerivative.exists_forall_norm_hom_addOneForm_smulRightOneForm_le`);
 * the curvature of `∇'` is that of `∇` plus `dθ ⊗ J`, and `dθ` is of size `r`, by the curvature
   equation for its self-dual part and the coarse bound for its anti-self-dual part;
 * the divergence of the curvature of `∇'` is that of `∇` up to `d*ζ` and `(r / 2) |χ| |∇'χ|`, for
@@ -517,7 +518,8 @@ theorem exists_forall_innerCovariantDerivative_add_mul_le_of_diracOperator_eq_ze
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
   -- The bounds on the background, by compactness, and on the curvature of a solution.
-  obtain ⟨p, hp, hp'⟩ := exists_forall_norm_hom_le cov (∇ᵀ) hJs hJp hP hPJ
+  obtain ⟨p, hp, hp'⟩ := exists_forall_norm_hom_addOneForm_smulRightOneForm_le cov (∇ᵀ) hJs hJp
+    hP hPJ
   obtain ⟨C_V, hC_V₀, hC_V⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
   obtain ⟨C₁, hC₁₀, hC₁⟩ := cov.exists_norm_derivCurvatureTensor_le_of_isCompact (∇ᵀ) isCompact_univ
   obtain ⟨C_T, hC_T₀, hC_T⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)

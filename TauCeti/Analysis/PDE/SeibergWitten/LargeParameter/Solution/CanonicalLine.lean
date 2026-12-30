@@ -196,7 +196,8 @@ private theorem exists_forall_projected_estimates {P : Π x : M, V x →L[ℝ] V
     SmoothAlmostComplexStructure.norm_sq_eq_two_of_inner_eq_kahlerTwoForm hjo.inner_apply_apply
       (hΩω x)
   have hδ := hjo.codifferential_kahlerTwoForm ((SmoothForm.isClosed_iff_mextDerivₗ_eq_zero _).1 hω)
-  obtain ⟨p, hp, hhom⟩ := exists_forall_norm_hom_le cov (leviCivitaConnection I M) hJs hJp hP hPJ
+  obtain ⟨p, hp, hhom⟩ := exists_forall_norm_hom_addOneForm_smulRightOneForm_le cov
+    (leviCivitaConnection I M) hJs hJp hP hPJ
   obtain ⟨B, hB, D, hD, S, hS, r₁, hr₁, hcoarse⟩ :=
     exists_forall_coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov hcomp hcd hJs hJp hτo
       hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ hΛ

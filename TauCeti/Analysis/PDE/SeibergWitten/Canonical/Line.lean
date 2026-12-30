@@ -125,10 +125,9 @@ The formulas for Clifford multiplication on any eigenvector of `c₂(ω)`, in pa
   `cliffordRestriction_ιMulti_zero_three_apply_of_cliffordProjection_apply_eq_self` (all in
   `TauCeti.SeibergWitten`): the Clifford map along `e₀ ∧ e₁`, `e₀ ∧ e₂`, `e₀ ∧ e₃` on the frame
   `(u₀, β₀)`.
-* `TauCeti.SeibergWitten.canonicalLine_inner_apply_eq_neg_inner_apply`,
-  `TauCeti.SeibergWitten.canonicalLine_apply_apply_eq_neg` and
-  `TauCeti.SeibergWitten.canonicalLine_projection_comp_comm`: `q J i` is skew-adjoint with square
-  `-1`, and `i q` commutes with `J`.
+* `TauCeti.SeibergWitten.canonicalLine_apply_apply_eq_neg` and
+  `TauCeti.SeibergWitten.canonicalLine_projection_comp_comm`: `q J i` has square `-1`, and `i q`
+  commutes with `J`.
 * `TauCeti.SeibergWitten.finrank_canonicalLine_eq_two`: the canonical line has real rank two.
 
 ## References
@@ -561,14 +560,6 @@ theorem canonicalLine_projection_comp_comm : (i.comp q).comp J = J.comp (i.comp 
   simp only [ContinuousLinearMap.comp_apply]
   rw [hadj', hJ, ← canonicalLine_projection_apply_eq_self hκJ hqi hiκ hPκ (q t), ← hadj' s, ← hJ,
     ← hadj' (J (i (q s))) t, canonicalLine_projection_apply_eq_self hκJ hqi hiκ hPκ (q s)]
-
-omit [FiniteDimensional ℂ W] in
-include hκJ hadj in
-/-- Multiplication by `i` on the canonical line is skew-adjoint. -/
-theorem canonicalLine_inner_apply_eq_neg_inner_apply (a b : Y) :
-    ⟪q (J (i a)), b⟫_ℝ = -⟪a, q (J (i b))⟫_ℝ := by
-  rw [← hadj a, ← inner_apply_eq_neg_inner_apply_of_isometry κ.toLinearIsometry hκJ,
-    real_inner_comm, ← hadj, real_inner_comm]
 
 include hκJ hqi hiκ hPκ in
 /-- Multiplication by `i` on the canonical line squares to `-1`. -/

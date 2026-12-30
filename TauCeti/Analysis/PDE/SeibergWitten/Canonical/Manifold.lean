@@ -1014,7 +1014,8 @@ theorem isHermitianLine_canonicalLine [Nonempty M] {cov₁ : _root_.CovariantDer
       (SmoothAlmostComplexStructure.norm_sq_eq_two_of_inner_eq_kahlerTwoForm hjo.inner_apply_apply
         (hΩω x₀))
   exact h.isHermitianLine hFL (hq.clm_bundle_comp (hJs.clm_bundle_comp hi))
-    (fun x ↦ canonicalLine_inner_apply_eq_neg_inner_apply (hκJ x) (hadj x))
+    (fun x ↦ ContinuousLinearMap.inner_apply_apply_apply_eq_neg_of_adjoint
+      (inner_apply_eq_neg_inner_apply_of_isometry (κ x).toLinearIsometry (hκJ x)) (hadj x))
     (fun x ↦ canonicalLine_apply_apply_eq_neg (hκJ x) (hqi x) (hiκ x) (hPκ x))
 
 end CanonicalLine

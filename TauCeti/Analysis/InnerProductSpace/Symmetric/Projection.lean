@@ -37,6 +37,8 @@ squared lengths `‖P_{K i} y‖²` of the projections onto pairwise orthogonal 
 * `ContinuousLinearMap.norm_apply_eq_of_adjoint` and
   `ContinuousLinearMap.inner_apply_apply_eq_of_adjoint`: a map `T` with a left inverse `S` that is
   adjoint to it is an isometry, and `T ∘ S` is self-adjoint.
+* `ContinuousLinearMap.inner_apply_apply_apply_eq_neg_of_adjoint`: if `S` is adjoint to `T` and `J`
+  is skew-adjoint, then `S ∘ J ∘ T` is skew-adjoint.
 * `LinearMap.IsSymmetricProjection.norm_sq_eq_add_norm_sq`: `‖y‖² = ‖p y‖² + ‖(1 - p) y‖²`.
 * `LinearMap.IsSymmetricProjection.norm_sq_eq_add_norm_sub_apply_sq`: the same splitting with the
   residual written `y - p y`.
@@ -158,5 +160,12 @@ theorem norm_apply_eq_of_adjoint (hST : ∀ a, S (T a) = a)
 theorem inner_apply_apply_eq_of_adjoint (hadj : ∀ a b, ⟪T a, b⟫_𝕜 = ⟪a, S b⟫_𝕜) (a b : F) :
     ⟪T (S a), b⟫_𝕜 = ⟪a, T (S b)⟫_𝕜 := by
   rw [hadj, ← inner_conj_symm a, hadj, inner_conj_symm]
+
+/-- If `S` is adjoint to `T` and `J` is skew-adjoint, then `S ∘ J ∘ T` is skew-adjoint. The spaces
+need not be complete. -/
+theorem inner_apply_apply_apply_eq_neg_of_adjoint {J : F →L[𝕜] F}
+    (hJ : ∀ a b, ⟪J a, b⟫_𝕜 = -⟪a, J b⟫_𝕜) (hadj : ∀ a b, ⟪T a, b⟫_𝕜 = ⟪a, S b⟫_𝕜) (a b : E) :
+    ⟪S (J (T a)), b⟫_𝕜 = -⟪a, S (J (T b))⟫_𝕜 := by
+  rw [← inner_conj_symm, ← hadj, inner_conj_symm, hJ, hadj]
 
 end ContinuousLinearMap

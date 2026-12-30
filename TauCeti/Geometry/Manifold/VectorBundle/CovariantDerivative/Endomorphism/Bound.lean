@@ -30,7 +30,10 @@ unknown of the equations, and estimates for their solutions need constants indep
 
 ## Main results
 
-* `CovariantDerivative.exists_forall_norm_hom_le`: the bound, uniform in `θ`.
+* `CovariantDerivative.exists_forall_norm_hom_le`: the bound for the derivatives of a smooth
+  endomorphism field with one connection.
+* `CovariantDerivative.exists_forall_norm_hom_addOneForm_smulRightOneForm_le`: the bound for the
+  twists `∇ + θ ⊗ J`, uniform in `θ`.
 -/
 
 public section
@@ -60,9 +63,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 -- Compactness arguments need a continuous metric, which the smooth ones are.
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
-/-- On a compact manifold the derivatives of a smooth field `P` of endomorphisms, up to the
-derivative of its rough Laplacian, are bounded. -/
-private theorem exists_forall_norm_hom_section_le
+/-- **The derivatives of an endomorphism field are bounded.** On a compact manifold let `P` be a
+smooth field of endomorphisms of a bundle with a smooth connection `∇`. One constant bounds `∇P`,
+`∇²P`, `∇*∇ P` and `∇(∇*∇ P)`. -/
+theorem exists_forall_norm_hom_le
     (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x))) :
     ∃ p ≥ 0, (∀ x, ‖cov.hom cov P x‖ ≤ p) ∧
@@ -108,7 +112,7 @@ manifold let `P` be a smooth field of endomorphisms commuting with the parallel 
 constant bounds `∇'P`, `∇'²P`, `∇'*∇' P` and `∇'(∇'*∇' P)` for all the connections
 `∇' = ∇ + θ ⊗ J`: since `P` and its derivatives commute with `J`, their derivatives do not depend
 on `θ`. -/
-theorem exists_forall_norm_hom_le
+theorem exists_forall_norm_hom_addOneForm_smulRightOneForm_le
     (hJs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)))
     (hJp : ∀ x, cov.hom cov J x = 0)
@@ -124,7 +128,7 @@ theorem exists_forall_norm_hom_le
       (∀ x, ‖(cov'.hom cov').roughLaplacian covT P x‖ ≤ p) ∧
       ∀ x, ‖cov'.hom cov' ((cov'.hom cov').roughLaplacian covT P) x‖ ≤ p := by
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  obtain ⟨p, hp, h₁, h₂, h₃, h₄⟩ := exists_forall_norm_hom_section_le cov covT hP
+  obtain ⟨p, hp, h₁, h₂, h₃, h₄⟩ := exists_forall_norm_hom_le cov covT hP
   have hD₃ := (cov.hom cov).contMDiff_roughLaplacian covT P
   refine ⟨p, hp, fun θ ↦ ?_⟩
   have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
