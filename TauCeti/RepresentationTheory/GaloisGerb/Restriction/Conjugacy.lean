@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Restriction.Functor
-import TauCeti.RepresentationTheory.GaloisGerb.Grading
 
 /-!
 # Restriction along conjugate gerb morphisms
