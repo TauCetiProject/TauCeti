@@ -35,6 +35,9 @@ variable (K H : Type*) [Field K] [Semiring H] [Bialgebra K H]
 infinite places, as topological monoids. -/
 noncomputable def infinitePointsContinuousMulEquiv :
     InfinitePoints K H ≃ₜ* ∀ w, InfiniteLocalPoints K H w :=
+  -- `InfiniteAdeleRing K` is by definition the product of the completions, with the algebra
+  -- structure and topology of the product, so the isomorphism for products applies after unfolding
+  -- this type synonym
   piContinuousMulEquiv K H fun w : InfinitePlace K ↦ w.Completion
 
 variable {K H}
@@ -44,6 +47,8 @@ variable {K H}
 theorem infinitePointsContinuousMulEquiv_apply (x : InfinitePoints K H) (w : InfinitePlace K) :
     infinitePointsContinuousMulEquiv K H x w = infiniteLocalProjection K H w x := by
   rw [infinitePointsContinuousMulEquiv, infiniteLocalProjection_def]
+  -- the lemma is about points with values in the literal product, and `InfiniteAdeleRing K` is a
+  -- type synonym of it, so `exact` is needed to unfold the synonym
   exact piContinuousMulEquiv_apply_eq_mapValue_evalAlgHom _ x w
 
 /-- The infinite point assembled from local points `x w` has component `x w` at `w`. -/

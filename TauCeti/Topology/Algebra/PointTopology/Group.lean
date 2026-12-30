@@ -47,7 +47,6 @@ its adelic points.
 
 ## Main declarations
 
-* `WithConv.algHom_mul_apply`: the value of a product of points as a sum of products of values.
 * `TauCeti.PointTopology.instContinuousMulWithConv`: the convolution product on the points of a
   bialgebra is continuous.
 * `TauCeti.PointTopology.instSeparatelyContinuousMulWithConv`: on points with values in the base
@@ -86,15 +85,6 @@ its adelic points.
 public section
 
 open Coalgebra WithConv
-
-/-- **The value of a product of points.** Writing `Δ h = ∑ i, h₁ i ⊗ h₂ i`, the value of `f * g` at
-`h` is `∑ i, f (h₁ i) * g (h₂ i)`. -/
-theorem WithConv.algHom_mul_apply {k H R : Type*} [CommSemiring k] [Semiring H] [Bialgebra k H]
-    [CommSemiring R] [Algebra k R] (f g : WithConv (H →ₐ[k] R)) (h : H) :
-    (f * g).ofConv h =
-      ∑ i ∈ (ℛ k h).index, f.ofConv ((ℛ k h).left i) * g.ofConv ((ℛ k h).right i) := by
-  rw [AlgHom.convMul_apply, ← (ℛ k h).eq, map_sum]
-  simp
 
 namespace TauCeti.PointTopology
 
