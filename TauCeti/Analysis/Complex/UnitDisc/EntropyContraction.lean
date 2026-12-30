@@ -10,10 +10,12 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.CircleAverage
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import TauCeti.Analysis.Calculus.DiffContOnCl
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.HolomorphicFunctions.DiscAlgebra
 import TauCeti.Analysis.Complex.MeanValue
 import TauCeti.Analysis.Polynomial.Fourier
+import TauCeti.MeasureTheory.Integral.Circle.Average
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.Entropy.Resolvent
@@ -58,14 +60,6 @@ open MeasureTheory Metric Set Real
 open scoped ComplexConjugate
 
 namespace TauCeti
-
-/-- A dilation of a function that is continuous on the closed unit disc is integrable over the unit
-circle. -/
-private theorem circleIntegrable_comp_mul {E : Type*} [NormedAddCommGroup E] {φ : ℂ → E}
-    (hφ : ContinuousOn φ (closedBall 0 1)) {c : ℂ} (hc : ‖c‖ ≤ 1) :
-    CircleIntegrable (fun z ↦ φ (c * z)) 0 1 := by
-  refine (hφ.comp (by fun_prop) fun z hz ↦ ?_).circleIntegrable'
-  exact balanced_closedBall_zero.smul_mem hc (sphere_subset_closedBall (by simpa using hz))
 
 /-- The mean square of a dilation is a continuous function on the disc algebra. -/
 private theorem continuous_circleAverage_norm_sq_extend_mul {c : ℂ} (hc : ‖c‖ ≤ 1) :
@@ -178,10 +172,12 @@ private theorem mul_circleAverage_inv_re_comp_mul_le {g ω : ℂ → ℂ}
     sphere_subset_closedBall (by simpa using hz)
   have hint {b : ℂ} (hb : ‖b‖ ≤ 1) (k : ℕ) :
       CircleIntegrable (fun z ↦ ‖ω (b * z) ^ k * (1 - ω (b * z))‖ ^ 2) 0 1 :=
-    circleIntegrable_comp_mul (φ := fun z ↦ ‖ω z ^ k * (1 - ω z)‖ ^ 2)
-      ((hψ k).continuousOn_ball.norm.pow 2) hb
+    ContinuousOn.circleIntegrable_comp_mul (f := fun z ↦ ‖ω z ^ k * (1 - ω z)‖ ^ 2)
+      (by rw [abs_one]; exact (hψ k).continuousOn_ball.norm.pow 2) hb
   have hint1 (k : ℕ) := hint (b := 1) (by simp) k
-  have hgint1 := circleIntegrable_comp_mul hgc (c := 1) (by simp)
+  have hgint {b : ℂ} (hb : ‖b‖ ≤ 1) : CircleIntegrable (fun z ↦ (g (b * z)).re⁻¹) 0 1 :=
+    ContinuousOn.circleIntegrable_comp_mul (f := fun z ↦ (g z).re⁻¹) (by rwa [abs_one]) hb
+  have hgint1 := hgint (b := 1) (by simp)
   simp only [one_mul] at hint1 hgint1
   have hconst (b : ℝ) (u : ℂ → ℝ) :
       b * circleAverage u 0 1 = circleAverage (fun z ↦ b * u z) 0 1 := by
@@ -193,7 +189,7 @@ private theorem mul_circleAverage_inv_re_comp_mul_le {g ω : ℂ → ℂ}
   calc _ = circleAverage (fun z ↦ (g 0).re * (1 - η ^ K) * (g (c * z)).re⁻¹) 0 1 := hconst _ _
     _ ≤ circleAverage
         (fun z ↦ ∑ k ∈ Finset.range K, ‖ω (c * z) ^ k * (1 - ω (c * z))‖ ^ 2) 0 1 := by
-      refine circleAverage_mono (hmul _ (circleIntegrable_comp_mul hgc hc))
+      refine circleAverage_mono (hmul _ (hgint hc))
         (.fun_sum _ fun k _ ↦ hint hc k) fun z hz ↦ ?_
       have hcz : c * z ∈ closedBall (0 : ℂ) 1 :=
         balanced_closedBall_zero.smul_mem hc (hmem1 hz)
@@ -290,15 +286,15 @@ theorem _root_.DiffContOnCl.circleAverage_mul_log_re_comp_mul_le {g : ℂ → �
     circleAverage (fun z ↦ (g (c * z)).re * log (g (c * z)).re) 0 1 ≤
       (1 - ‖c‖ ^ 2) * ((g 0).re * log (g 0).re) +
         ‖c‖ ^ 2 * circleAverage (fun z ↦ (g z).re * log (g z).re) 0 1 := by
-  have hmem {b : ℂ} (hb : ‖b‖ ≤ 1) : MapsTo (b * ·) (sphere (0 : ℂ) 1) (closedBall 0 1) :=
-    fun z hz ↦ balanced_closedBall_zero.smul_mem hb (sphere_subset_closedBall hz)
-  have hgc : ContinuousOn (fun z ↦ (g z).re) (closedBall 0 1) :=
-    Complex.continuous_re.comp_continuousOn hg.continuousOn_ball
+  have hre {u : ℂ → ℂ} (hu : DiffContOnCl ℂ u (ball 0 1)) :
+      ContinuousOn (fun z ↦ (u z).re) (sphere 0 1) :=
+    Complex.continuous_re.comp_continuousOn (hu.continuousOn_ball.mono sphere_subset_closedBall)
   -- Compare the distribution of `re g (c z)` with a mixture of a point mass and that of `re g`.
   obtain ⟨μ, _, hμ0, hμ⟩ := exists_measure_integral_eq_circleAverage
-    (u := fun z ↦ (g (c * z)).re) (hgc.comp (by fun_prop) (hmem hc)) fun z hz ↦ hpos _ (hmem hc hz)
+    (hre (hg.comp_const_mul hc)) fun z hz ↦
+      hpos _ (balanced_closedBall_zero.smul_mem hc (sphere_subset_closedBall hz))
   obtain ⟨ν, _, hν0, hν⟩ := exists_measure_integral_eq_add_circleAverage
-    (hgc.mono sphere_subset_closedBall) (fun z hz ↦ hpos z (sphere_subset_closedBall hz))
+    (hre hg) (fun z hz ↦ hpos z (sphere_subset_closedBall hz))
     (hpos 0 (mem_closedBall_self zero_le_one)) (sq_nonneg ‖c‖) (pow_le_one₀ (norm_nonneg c) hc)
   have hlog : ContinuousOn (fun x : ℝ ↦ x * log x) (Ici 0) := continuous_mul_log.continuousOn
   have key := integral_mul_log_le_integral_mul_log_of_forall_integral_inv_add_le hμ0 hν0

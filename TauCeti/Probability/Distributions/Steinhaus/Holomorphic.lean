@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.DiffContOnCl
 public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
+import TauCeti.Analysis.Calculus.DiffContOnCl
 import TauCeti.Analysis.Complex.UnitDisc.DilationContraction
 import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
 
@@ -43,16 +44,7 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Probability
 
-variable {E : Type*} [NormedAddCommGroup E] {f : ℂ → E}
-
-/-- A dilation of a function that is continuous on the closed unit disc has all moments under a
-uniform phase. -/
-private theorem memLp_comp_mul_phaseLaw (hf : ContinuousOn f (closedBall 0 1)) {c : ℂ}
-    (hc : ‖c‖ ≤ 1) (p : ℝ≥0∞) : MemLp (fun z ↦ f (c * z)) p phaseLaw :=
-  ContinuousOn.memLp_phaseLaw (hf.comp (by fun_prop) fun _ hz ↦
-    balanced_closedBall_zero.smul_mem hc (sphere_subset_closedBall hz)) p
-
-variable [NormedSpace ℂ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E}
 
 /-- The estimate at positive finite exponents, which is the comparison of circle averages. -/
 private theorem eLpNorm_comp_mul_phaseLaw_le_of_coe (hf : DiffContOnCl ℂ f (ball 0 1))
@@ -60,13 +52,13 @@ private theorem eLpNorm_comp_mul_phaseLaw_le_of_coe (hf : DiffContOnCl ℂ f (ba
     eLpNorm (fun z ↦ f (c * z)) q phaseLaw ≤ eLpNorm f p phaseLaw := by
   have hp0 : (0 : ℝ) < p := by positivity
   have hq0 : (0 : ℝ) < q := by positivity
-  have hfc := hf.continuousOn_ball
+  have hLp {u : ℂ → E} (hu : DiffContOnCl ℂ u (ball 0 1)) (r : ℝ≥0∞) : MemLp u r phaseLaw :=
+    (hu.continuousOn_ball.mono sphere_subset_closedBall).memLp_phaseLaw r
   have hA : 0 ≤ Real.circleAverage (fun z ↦ ‖f z‖ ^ (p : ℝ)) 0 1 :=
     Real.circleAverage_nonneg_of_nonneg fun _ _ ↦ by positivity
-  rw [(memLp_comp_mul_phaseLaw hfc hc1 _).eLpNorm_eq_integral_rpow_norm (by exact_mod_cast hq)
+  rw [(hLp (hf.comp_const_mul hc1) _).eLpNorm_eq_integral_rpow_norm (by exact_mod_cast hq)
       ENNReal.coe_ne_top,
-    ((hfc.mono sphere_subset_closedBall).memLp_phaseLaw _).eLpNorm_eq_integral_rpow_norm
-      (by exact_mod_cast hp) ENNReal.coe_ne_top,
+    (hLp hf _).eLpNorm_eq_integral_rpow_norm (by exact_mod_cast hp) ENNReal.coe_ne_top,
     integral_phaseLaw_eq_circleAverage, integral_phaseLaw_eq_circleAverage]
   simp only [ENNReal.coe_toReal]
   refine ENNReal.ofReal_le_ofReal ?_
@@ -87,8 +79,8 @@ theorem _root_.DiffContOnCl.eLpNorm_comp_mul_phaseLaw_le (hf : DiffContOnCl ℂ 
     {p q : ℝ≥0∞} (hp : p ≠ 0) {c : ℂ} (hc1 : ‖c‖ ≤ 1) (hc : q * ‖c‖ₑ ^ 2 ≤ p) :
     eLpNorm (fun z ↦ f (c * z)) q phaseLaw ≤ eLpNorm f p phaseLaw := by
   rcases eq_or_ne q 0 with rfl | hq
-  · rw [eLpNorm_exponent_zero
-      (memLp_comp_mul_phaseLaw hf.continuousOn_ball hc1 0).aestronglyMeasurable]
+  · rw [eLpNorm_exponent_zero (((hf.comp_const_mul hc1).continuousOn_ball.mono
+      sphere_subset_closedBall).memLp_phaseLaw 0).aestronglyMeasurable]
     exact zero_le
   induction p with
   | top =>

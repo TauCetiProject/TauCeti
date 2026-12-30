@@ -16,6 +16,7 @@ import TauCeti.Analysis.Complex.MeanValue
 import TauCeti.Analysis.Complex.UnitDisc.EntropyContraction
 import TauCeti.Analysis.Fourier.AddCircle.PositiveApproximation
 import TauCeti.Analysis.Polynomial.Fourier
+import TauCeti.MeasureTheory.Integral.Circle.Average
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.Entropy.Duality
@@ -207,8 +208,6 @@ private theorem circleAverage_norm_comp_mul_rpow_le_add_rpow (hf : DiffContOnCl 
     circleAverage (fun z ↦ ‖f (c * z)‖ ^ q) 0 1 ≤
       (circleAverage (fun z ↦ ‖f z‖ ^ p) 0 1 + ε) ^ (q / p) := by
   have hsub : sphere (0 : ℂ) |1| ⊆ closedBall 0 1 := by simpa using sphere_subset_closedBall
-  have hmaps : Set.MapsTo (c * ·) (sphere (0 : ℂ) |1|) (closedBall 0 1) :=
-    fun _ hz ↦ balanced_closedBall_zero.smul_mem hc1 (hsub hz)
   have hfc := hf.continuousOn_ball
   have hint : CircleIntegrable (fun z ↦ ‖f z‖ ^ p) 0 1 :=
     ((hfc.mono hsub).norm.rpow_const fun _ _ ↦ .inr hp.le).circleIntegrable'
@@ -218,11 +217,12 @@ private theorem circleAverage_norm_comp_mul_rpow_le_add_rpow (hf : DiffContOnCl 
     (fun _ _ ↦ by positivity) hε
   calc circleAverage (fun z ↦ ‖f (c * z)‖ ^ q) 0 1
       ≤ circleAverage (fun z ↦ exp (q / p * (Q.eval (c * z)).re)) 0 1 := by
-        refine circleAverage_mono ((hfc.comp (by fun_prop) hmaps).norm.rpow_const fun _ _ ↦
-          .inr hq).circleIntegrable' (Continuous.continuousOn (by fun_prop)).circleIntegrable'
-          fun z hz ↦ ?_
+        refine circleAverage_mono (ContinuousOn.circleIntegrable_comp_mul (f := fun z ↦ ‖f z‖ ^ q)
+          (by rw [abs_one]; exact hfc.norm.rpow_const fun _ _ ↦ .inr hq) hc1)
+          (Continuous.continuousOn (by fun_prop)).circleIntegrable' fun z hz ↦ ?_
+        have hcz : c * z ∈ closedBall (0 : ℂ) 1 := balanced_closedBall_zero.smul_mem hc1 (hsub hz)
         refine (rpow_le_rpow (norm_nonneg _) (norm_le_exp_re_eval_of_rpow_le hf hp
-          (fun z hz ↦ (hQ z hz).1) (hmaps hz)) hq).trans_eq ?_
+          (fun z hz ↦ (hQ z hz).1) hcz) hq).trans_eq ?_
         rw [← exp_mul]
         congr 1
         ring
