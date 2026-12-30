@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Commutator.Basic
-public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.PresentedGroup
+public import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import Mathlib.Algebra.Group.Commute.Hom
 import Mathlib.Algebra.Group.Subgroup.Pointwise
-import Mathlib.GroupTheory.IndexNormal
-import TauCeti.GroupTheory.Index.Two
+import TauCeti.GroupTheory.Automorphism.Outer.Basic
 
 /-!
 # The commutativity-preserving exterior square
@@ -24,9 +23,9 @@ kernel is the homological form of the Bogomolov multiplier.
 We use Mathlib's `PresentedGroup` for the presentation. The universal property is given by
 `CPExteriorSquare.lift`, `CPExteriorSquare.lift_wedge` and `CPExteriorSquare.hom_ext`.
 The conjugation formula `CPExteriorSquare.conj_wedge` permits collection of products of
-wedges using conjugation in the original group. For groups with an abelian subgroup of
-index two, `CPExteriorSquare.exists_wedge_of_index_two` reduces every product to a single
-wedge, so the commutator map is an isomorphism.
+wedges using conjugation in the original group. For groups with an abelian normal subgroup
+and cyclic quotient, `CPExteriorSquare.exists_wedge_of_zpowers_sup_eq_top` reduces every
+product to a single wedge, so the commutator map is an isomorphism.
 
 ## References
 
@@ -38,7 +37,7 @@ public section
 
 namespace TauCeti
 
-open MulAut (conj)
+open _root_.MulAut (conj)
 open scoped commutatorElement
 
 variable {G H K : Type*} [Group G] [Group H] [Group K]
@@ -293,20 +292,16 @@ theorem conj_wedge (w : CPExteriorSquare G) (x y : G) :
 /-- The commutator homomorphism has central kernel. -/
 theorem ker_kappa_le_center : (kappa (G := G)).ker ≤ Subgroup.center _ := by
   intro w hw
-  have h : (conj w).toMonoidHom = MonoidHom.id _ := by
-    apply hom_ext
-    intro x y
-    simp only [MulEquiv.coe_toMonoidHom, conj_wedge, MonoidHom.mem_ker.mp hw, Subgroup.coe_one,
-      map_one, MulAut.one_apply, MonoidHom.id_apply]
-  refine Subgroup.mem_center_iff.mpr fun z => ?_
-  have hz := DFunLike.congr_fun h z
-  simp only [MulEquiv.coe_toMonoidHom, MonoidHom.id_apply, MulAut.conj_apply,
-    mul_inv_eq_iff_eq_mul] at hz
-  exact hz.symm
+  rw [← MulAut.ker_conj, MonoidHom.mem_ker]
+  apply MulEquiv.toMonoidHom_injective
+  apply hom_ext
+  intro x y
+  simp only [MulEquiv.coe_toMonoidHom, conj_wedge, MonoidHom.mem_ker.mp hw, Subgroup.coe_one,
+    map_one, MulAut.one_apply]
 
-/-! ## Groups with an abelian subgroup of index two -/
+/-! ## Groups with an abelian normal subgroup and cyclic quotient -/
 
-section IndexTwo
+section AbelianByCyclic
 
 variable {A : Subgroup G} [IsMulCommutative A] {s : G}
 
@@ -327,48 +322,72 @@ theorem wedge_mul_right_of_mem [h : A.Normal] (s : G) {a b : G} (ha : a ∈ A) (
   rw [wedge_mul_right, MulAut.conj_apply a b, hab.mul_inv_cancel,
     wedge_eq_of_commute_inv_mul (setLike_mul_comm hc hb)]
 
-/-- If `A` is abelian of index two, every element of the exterior square is a single
-wedge with any prescribed first argument outside `A`. -/
-theorem exists_wedge_of_index_two (hA : A.index = 2) (hs : s ∉ A) (w : CPExteriorSquare G) :
-    ∃ a ∈ A, w = wedge s a := by
-  have := Subgroup.normal_of_index_eq_two hA
-  have coset {x y : G} (hx : x ∉ A) (hy : y ∈ A) : wedge x y = wedge s y := by
-    apply wedge_eq_of_commute_inv_mul
-    exact setLike_mul_comm (by simp [Subgroup.mul_mem_iff_of_index_two hA, hs, hx]) hy
-  -- If both arguments lie outside A, replace y by y * x⁻¹ to put it in A.
-  have single (x y : G) : ∃ a ∈ A, wedge x y = wedge s a := by
-    by_cases hx : x ∈ A
-    · by_cases hy : y ∈ A
-      · exact ⟨1, A.one_mem, by rw [wedge_eq_one_of_commute (setLike_mul_comm hx hy),
-          wedge_one_right]⟩
-      refine ⟨x⁻¹, A.inv_mem hx, ?_⟩
-      have h := wedge_mul_right_of_mem s hx (A.inv_mem hx)
-      rw [mul_inv_cancel, wedge_one_right] at h
-      rw [← wedge_inv, coset hy hx, eq_inv_of_mul_eq_one_right h.symm]
-    · by_cases hy : y ∈ A
-      · exact ⟨y, hy, coset hx hy⟩
-      have hm := mul_inv_mem_of_notMem_of_index_two hA hx hy
-      refine ⟨_, hm, ?_⟩
-      rw [← coset hx hm, wedge_mul_right,
-        wedge_eq_one_of_commute ((Commute.inv_right_self x).map (conj y)), mul_one]
-  induction w using induction_on with
-  | one => exact ⟨1, A.one_mem, (wedge_one_right _).symm⟩
-  | mul x y w ih =>
-    obtain ⟨a, ha, h⟩ := single x y
-    obtain ⟨b, hb, rfl⟩ := ih
-    exact ⟨a * b, A.mul_mem ha hb, by rw [wedge_mul_right_of_mem s ha hb, h]⟩
+variable [hA : A.Normal]
 
-/-- The commutator map is injective for a group with an abelian subgroup of index two. -/
-theorem kappa_injective_of_index_two (hA : A.index = 2) :
+/-- If `s` generates modulo an abelian normal subgroup `A`, every element of the exterior
+square is a single wedge of `s` with an element of `A`. -/
+theorem exists_wedge_of_zpowers_sup_eq_top (hs : Subgroup.zpowers s ⊔ A = ⊤)
+    (w : CPExteriorSquare G) : ∃ a ∈ A, w = wedge s a := by
+  let φ : A →* CPExteriorSquare G :=
+    { toFun := fun a => wedge s (a : G)
+      map_one' := wedge_one_right s
+      map_mul' := fun a b => wedge_mul_right_of_mem s a.property b.property }
+  have decomp (x : G) : ∃ n : ℤ, ∃ a ∈ A, s ^ n * a = x := by
+    obtain ⟨p, hp, a, ha, rfl⟩ := Subgroup.mem_sup_of_normal_right.mp (hs.ge (Subgroup.mem_top x))
+    obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp hp
+    exact ⟨n, a, ha, rfl⟩
+  have conj_mem (x : G) {a : G} (ha : a ∈ A) : conj x a ∈ A := by
+    rw [MulAut.conj_apply]
+    exact hA.conj_mem a ha x
+  -- For a second argument in A, increasing the exponent adds a factor in the range.
+  have right (x a : G) (ha : a ∈ A) : wedge x a ∈ φ.range := by
+    obtain ⟨n, b, hb, rfl⟩ := decomp x
+    rw [wedge_eq_of_commute_inv_mul (s := s ^ n) (by
+      rw [inv_mul_cancel_left]
+      exact setLike_mul_comm hb ha)]
+    have step (m : ℤ) : wedge (s ^ (m + 1)) a ∈ φ.range ↔ wedge (s ^ m) a ∈ φ.range := by
+      rw [zpow_add_one, wedge_mul_left, MulAut.conj_apply _ s,
+        ((Commute.refl s).zpow_left m).mul_inv_cancel]
+      exact φ.range.mul_mem_cancel_left ⟨⟨_, conj_mem (s ^ m) ha⟩, rfl⟩
+    induction n using Int.induction_on with
+    | zero => simp
+    | succ m ih => exact (step m).mpr ih
+    | pred m ih => exact (step (-↑m - 1)).mp (by simpa only [sub_add_cancel] using ih)
+  -- Expand both entries. The two powers commute, and all other wedges have an entry in A.
+  have single (x y : G) : wedge x y ∈ φ.range := by
+    obtain ⟨m, a, ha, rfl⟩ := decomp x
+    rw [wedge_mul_left]
+    apply φ.range.mul_mem
+    · rw [← wedge_inv]
+      exact φ.range.inv_mem (right _ _ (conj_mem _ ha))
+    obtain ⟨n, b, hb, rfl⟩ := decomp y
+    rw [wedge_mul_right, wedge_eq_one_of_commute (((Commute.refl s).zpow_left m).zpow_right n),
+      one_mul]
+    exact right _ _ (conj_mem _ hb)
+  have hw : w ∈ φ.range := by
+    induction w using induction_on with
+    | one => exact φ.range.one_mem
+    | mul x y w ih => exact φ.range.mul_mem (single x y) ih
+  obtain ⟨a, ha⟩ := hw
+  exact ⟨a, a.property, ha.symm⟩
+
+/-- The commutator map is injective for a group with an abelian normal subgroup
+and cyclic quotient. -/
+theorem kappa_injective_of_isCyclic_quotient [IsCyclic (G ⧸ A)] :
     Function.Injective (kappa (G := G)) := by
-  obtain ⟨s, hs, _⟩ := Subgroup.index_eq_two_iff_exists_notMem_and.mp hA
+  obtain ⟨g, hg⟩ := isCyclic_iff_exists_zpowers_eq_top.mp (inferInstance : IsCyclic (G ⧸ A))
+  obtain ⟨s, rfl⟩ := QuotientGroup.mk'_surjective A g
+  have hs : Subgroup.zpowers s ⊔ A = ⊤ := by
+    rw [← MonoidHom.map_zpowers] at hg
+    simpa only [Subgroup.comap_map_eq, QuotientGroup.ker_mk', Subgroup.comap_top] using
+      congrArg (Subgroup.comap (QuotientGroup.mk' A)) hg
   refine (injective_iff_map_eq_one _).mpr fun w hw => ?_
-  obtain ⟨a, _, rfl⟩ := exists_wedge_of_index_two hA hs w
+  obtain ⟨a, _, rfl⟩ := exists_wedge_of_zpowers_sup_eq_top hs w
   apply wedge_eq_one_iff.mpr
   rw [← commutatorElement_eq_one_iff_commute]
   simpa using congrArg Subtype.val hw
 
-end IndexTwo
+end AbelianByCyclic
 
 end CPExteriorSquare
 

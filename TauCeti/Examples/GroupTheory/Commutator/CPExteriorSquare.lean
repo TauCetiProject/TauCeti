@@ -27,8 +27,10 @@ example : Function.Bijective
   apply (MulEquiv.subgroupCongr _).bijective.comp
   have : IsMulCommutative (alternatingGroup (Fin 3)) :=
     alternatingGroup.isMulCommutative_of_card_le_three (by simp)
-  exact ⟨kappa_injective_of_index_two (A := alternatingGroup (Fin 3))
-    alternatingGroup.index_eq_two, kappa_surjective⟩
+  have : IsCyclic (Equiv.Perm (Fin 3) ⧸ alternatingGroup (Fin 3)) :=
+    isCyclic_of_prime_card (p := 2) (by
+      rw [← Subgroup.index_eq_card, alternatingGroup.index_eq_two])
+  exact ⟨kappa_injective_of_isCyclic_quotient (A := alternatingGroup (Fin 3)), kappa_surjective⟩
 
 example : (kappa (wedge (Equiv.swap (0 : Fin 3) 1) (finRotate 3)) : Equiv.Perm (Fin 3)) =
     finRotate 3 := by
