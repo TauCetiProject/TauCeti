@@ -45,6 +45,10 @@ sheaf of `Γ_S(I) ⟶ Γ_S(I / F)`, whose sections are computed objectwise, and 
 flasque. For `n = 0` the inclusion `Γ_S(F) ⟶ F` induces an isomorphism on `H_Zʲ` by the four lemma
 along `Γ_S(F) ⟶ Γ_S(I)`.
 
+Classes on an open cover with varying closed supports can be glued in a common support
+when their images in a larger support agree on overlaps and the lower local cohomology
+sheaves of that larger support vanish.
+
 ## Main declarations
 
 * `CategoryTheory.Sheaf.subsingleton_supportedModuleH_of_isZero_supportedModuleHSheaf` and
@@ -71,12 +75,17 @@ along `Γ_S(F) ⟶ Γ_S(I)`.
   and
   `CategoryTheory.Sheaf.isZero_supportedModuleHSheaf_of_isZero_supportedModuleHSheaf_of_isFlasque`:
   vanishing of `H_Z^k(W, F)` and `𝓗_Z^k(F)` for `k ≠ n` when `𝓗_S^q(F) = 0` for `q ≤ k`, `q ≠ n`
-  and `𝓗_Sⁿ(F)` is flasque.
+  and `𝓗_Sⁿ(F)` is flasque;
+* `CategoryTheory.Sheaf.existsUnique_supportedModuleH_gluing_of_supports_le`: gluing classes
+  with varying closed supports after enlargement to a common support.
 
 ## References
 
 * A. Grothendieck, *Local cohomology*, Lecture Notes in Mathematics 41, §1.
 * M. Kashiwara and P. Schapira, *Sheaves on Manifolds*, §2.6.
+* The supported-class gluing step is motivated by the HodgeConjecture contributors' constructions
+  of [normalized local coclasses](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicGeometry/Cycle/Local/Purity.lean)
+  and [support extension](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicGeometry/Cycle/Component/SupportExtension.lean).
 -/
 
 public section
@@ -757,53 +766,30 @@ end
 
 section gluing
 
-open TopologicalSpace.Opens
+variable {S Z' : Closeds X} {n : ℕ} {ι : Type*}
 
-variable {S} {Z : Closeds X} {n : ℕ}
-
-/-- Degree-`n` classes with support in `Z` glue uniquely when the local
-cohomology with support in `S` vanishes below `n`. -/
-theorem existsUnique_supportedModuleH_gluing
-    (h : ∀ q < n, IsZero (F.supportedModuleHSheaf S q)) (hZS : Z ≤ S)
-    {ι : Type*} (U : ι → Opens X)
-    (s : ∀ i, (F.supportedModuleHPresheaf Z n).obj (op (U i)))
-    (hs : TopCat.Presheaf.IsCompatible (F.supportedModuleHPresheaf Z n) U s) :
-    ∃! t : (F.supportedModuleHPresheaf Z n).obj (op (iSup U)),
-      TopCat.Presheaf.IsGluing (F.supportedModuleHPresheaf Z n) U s t :=
-  TopCat.Presheaf.IsSheaf.isSheafUniqueGluing
-    (F.isSheaf_supportedModuleHPresheaf_of_isZero_supportedModuleHSheaf_of_le h hZS) U s hs
-
-/-- Two supported classes in the first possible degree are equal if their restrictions to
-an open cover are equal. -/
-theorem supportedModuleH_ext_of_locally_eq
-    (h : ∀ q < n, IsZero (F.supportedModuleHSheaf S q)) (hZS : Z ≤ S)
-    {ι : Type*} (U : ι → Opens X)
-    (s t : (F.supportedModuleHPresheaf Z n).obj (op (iSup U)))
-    (hst : ∀ i, (F.supportedModuleHPresheaf Z n).map (Opens.leISup U i).op s =
-      (F.supportedModuleHPresheaf Z n).map (Opens.leISup U i).op t) : s = t := by
-  have hsh : (F.supportedModuleHPresheaf Z n).IsSheaf :=
-    F.isSheaf_supportedModuleHPresheaf_of_isZero_supportedModuleHSheaf_of_le h hZS
-  exact TopCat.Sheaf.eq_of_locally_eq
-    ⟨F.supportedModuleHPresheaf Z n, hsh⟩ U s t hst
-
-/-- Enlarging the support of a gluing gives the gluing of the enlarged local classes. -/
-theorem supportedModuleH_map_gluing
-    (h : ∀ q < n, IsZero (F.supportedModuleHSheaf S q))
-    {Z' : Closeds X} (hZZ' : Z ≤ Z') (hZ'S : Z' ≤ S)
-    {ι : Type*} (U : ι → Opens X)
-    (s : ∀ i, (F.supportedModuleHPresheaf Z n).obj (op (U i)))
-    (t : (F.supportedModuleHPresheaf Z n).obj (op (iSup U)))
-    (t' : (F.supportedModuleHPresheaf Z' n).obj (op (iSup U)))
-    (ht : TopCat.Presheaf.IsGluing (F.supportedModuleHPresheaf Z n) U s t)
-    (ht' : ∀ i, (F.supportedModuleHPresheaf Z' n).map (Opens.leISup U i).op t' =
-      (F.supportedModuleHPresheafMap hZZ' n).app (op (U i)) (s i)) :
-    (F.supportedModuleHPresheafMap hZZ' n).app (op (iSup U)) t = t' := by
-  apply F.supportedModuleH_ext_of_locally_eq h hZ'S U
-  intro i
-  rw [ht' i]
-  exact congr($((F.supportedModuleHPresheafMap hZZ' n).naturality
-    (Opens.leISup U i).op) t) |>.symm.trans
-      (congrArg ((F.supportedModuleHPresheafMap hZZ' n).app (op (U i))) (ht i))
+/-- Suppose the local cohomology sheaves with support in `S` vanish below degree `n`.
+Classes on an open cover with supports `Z i ≤ Z' ≤ S` glue uniquely in degree `n`
+after enlargement to `Z'`, if their images in support `S` agree on overlaps. -/
+theorem existsUnique_supportedModuleH_gluing_of_supports_le
+    (h : ∀ q < n, IsZero (F.supportedModuleHSheaf S q)) (hZ'S : Z' ≤ S)
+    (Z : ι → Closeds X) (hZZ' : ∀ i, Z i ≤ Z')
+    (U : ι → Opens X) (V : Opens X) (iUV : ∀ i, U i ⟶ V) (hcover : V ≤ iSup U)
+    (s : ∀ i, (F.supportedModuleHPresheaf (Z i) n).obj (op (U i)))
+    (hs : TopCat.Presheaf.IsCompatible (F.supportedModuleHPresheaf S n) U
+      (fun i ↦ (F.supportedModuleHPresheafMap hZ'S n).app (op (U i))
+        ((F.supportedModuleHPresheafMap (hZZ' i) n).app (op (U i)) (s i)))) :
+    ∃! t : (F.supportedModuleHPresheaf Z' n).obj (op V),
+      ∀ i, (F.supportedModuleHPresheaf Z' n).map (iUV i).op t =
+        (F.supportedModuleHPresheafMap (hZZ' i) n).app (op (U i)) (s i) := by
+  let G : TopCat.Sheaf (ModuleCat R) X :=
+    ⟨F.supportedModuleHPresheaf Z' n,
+      F.isSheaf_supportedModuleHPresheaf_of_isZero_supportedModuleHSheaf_of_le h hZ'S⟩
+  apply G.existsUnique_gluing' U V iUV hcover
+  intro i j
+  apply F.supportedModuleHPresheafMap_app_injective_of_isZero_supportedModuleHSheaf h hZ'S
+  rw [NatTrans.naturality_apply, NatTrans.naturality_apply]
+  exact hs i j
 
 end gluing
 
