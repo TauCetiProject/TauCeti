@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Quaternion.Map
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Group.Units.Embedding
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 
@@ -23,6 +24,9 @@ induce continuous maps on quaternion units. The inclusion `Qˣ → Q` is
 a topological embedding exactly when `Rˣ → R` is one. Thus one can use the subspace topology
 over a topological field by `Units.isEmbedding_val₀`. Over the finite adeles of a number
 field, `IsDedekindDomain.FiniteAdeleRing.not_isEmbedding_val` rules this out.
+
+Over a σ-compact Hausdorff ring the unit group `Qˣ` is σ-compact, which is the hypothesis of the
+open mapping theorem for homomorphisms out of `Qˣ`.
 
 The results apply to any topology on `Q` satisfying `IsModuleTopology R Q`. The usual topology
 on the real Hamilton quaternions `ℍ[ℝ]` satisfies this condition by
@@ -59,6 +63,14 @@ theorem isClosedEmbedding_algebraMap [T2Space R] :
   exact Function.LeftInverse.isClosedEmbedding (g := algebraMap R ℍ[R,a,b,c])
     (f := reₗ a b c) (fun r ↦ by simp [algebraMap_eq])
     (IsModuleTopology.continuous_of_linearMap _) (continuous_algebraMap ..)
+
+/-- The unit group of a quaternion algebra over a σ-compact Hausdorff ring is σ-compact. -/
+instance sigmaCompactSpace_units [T2Space R] [SigmaCompactSpace R] :
+    SigmaCompactSpace ℍ[R,a,b,c]ˣ := by
+  have := TauCeti.ModuleTopology.t2Space (basisOneIJK a b c)
+  have := IsModuleTopology.isTopologicalRing R ℍ[R,a,b,c]
+  have := TauCeti.ModuleTopology.sigmaCompactSpace (basisOneIJK a b c)
+  infer_instance
 
 /-- Quaternion conjugation is continuous for the module topology. -/
 instance : ContinuousStar ℍ[R,a,b,c] where

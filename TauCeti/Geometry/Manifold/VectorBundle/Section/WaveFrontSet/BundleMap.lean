@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalRegularity.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet
+public import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM.PrecompSMul
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.CompactSupport
 
 /-!
 # Smooth bundle maps do not enlarge wave front sets
@@ -41,7 +43,14 @@ regularity (`TauCeti.BundleTest.isMicrolocallyAt_localOperatorDualCLM_mapLinearM
 `T ∘ ϕ` has the same wave front set, `H^s` wave front set and singular support as `T`
 (`TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_mapLinearMap`,
 `TauCeti.BundleTest.sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap`,
-`TauCeti.BundleTest.singularSupport_localOperatorDualCLM_mapLinearMap`).
+`TauCeti.BundleTest.singularSupport_localOperatorDualCLM_mapLinearMap`). For a bundle which is
+also a vector bundle over a normed field extension `𝕂` of `ℝ`, multiplication by a nonzero
+constant `c : 𝕂` is such an isomorphism, so the multiple `s ↦ T (c s)` of `T` has the microlocal
+regularity (`TauCeti.BundleTest.isMicrolocallyAt_precompSMulCLM_iff`), wave front set, `H^s` wave
+front set and singular support of `T`
+(`TauCeti.BundleTest.waveFrontSet_precompSMulCLM`,
+`TauCeti.BundleTest.sobolevWaveFrontSet_precompSMulCLM`,
+`TauCeti.BundleTest.singularSupport_precompSMulCLM`).
 
 ## The argument
 
@@ -266,6 +275,79 @@ theorem singularSupport_localOperatorDualCLM_mapLinearMap (T : BundleTest I F₂
 end
 
 end RightInverse
+
+/-! ### Constant multiples -/
+
+section PrecompSMul
+
+variable {𝕂 : Type*} [NontriviallyNormedField 𝕂] [NormedAlgebra ℝ 𝕂]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [NormedSpace 𝕂 F]
+  [IsScalarTower ℝ 𝕂 F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, Module 𝕂 (V x)] [∀ x, IsScalarTower ℝ 𝕂 (V x)]
+  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle 𝕂 F V]
+  [ContMDiffVectorBundle ∞ F V I]
+
+omit [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] in
+/-- The multiple `s ↦ T (c s)` is the transpose of the bundle map `v ↦ c v` applied to `T`. -/
+private theorem precompSMulCLM_eq_localOperatorDualCLM (c : 𝕂) (T : BundleTest I F V →L_c[ℝ] 𝕜) :
+    CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T = localOperatorDualCLM
+      (ContMDiffSection.mapLinearMap (fun x ↦ DistribSMul.toLinearMap ℝ (V x) c)
+        (contMDiff_distribSMul_toLinearMap I F V c)) (fun _ _ ↦
+        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) T := by
+  ext s
+  rw [CompactConvergenceCLM.precompSMulCLM_apply, localOperatorDualCLM_apply,
+    ← mapCLM_eq_localOperatorCLM, mapCLM_distribSMul_toLinearMap]
+
+/-- For an invariant notion of microlocal regularity `P`, a nonzero multiple `s ↦ T (c s)` of a
+functional `T` satisfies `P` at a covector exactly when `T` does. -/
+theorem isMicrolocallyAt_precompSMulCLM_iff (hP : IsInvariantMicrolocalRegularity P) {c : 𝕂}
+    (hc : c ≠ 0) {T : BundleTest I F V →L_c[ℝ] 𝕜} :
+    IsMicrolocallyAt P (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T) x ξ ↔
+      IsMicrolocallyAt P T x ξ := by
+  rw [precompSMulCLM_eq_localOperatorDualCLM]
+  exact isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff _
+    (ψ := fun x ↦ DistribSMul.toLinearMap ℝ (V x) c⁻¹)
+    (contMDiff_distribSMul_toLinearMap I F V c⁻¹) (fun _ v ↦ smul_inv_smul₀ hc v) hP
+
+/-- A nonzero multiple `s ↦ T (c s)` of a functional `T` has the wave front set of `T`. -/
+@[simp]
+theorem waveFrontSet_precompSMulCLM {c : 𝕂} (hc : c ≠ 0) (T : BundleTest I F V →L_c[ℝ] 𝕜) :
+    waveFrontSet I (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T) =
+      waveFrontSet I T := by
+  rw [precompSMulCLM_eq_localOperatorDualCLM]
+  exact waveFrontSet_localOperatorDualCLM_mapLinearMap _
+    (ψ := fun x ↦ DistribSMul.toLinearMap ℝ (V x) c⁻¹)
+    (contMDiff_distribSMul_toLinearMap I F V c⁻¹) (fun _ v ↦ smul_inv_smul₀ hc v) T
+
+section
+
+variable [MeasurableSpace E] [BorelSpace E]
+
+/-- A nonzero multiple `s ↦ T (c s)` of a functional `T` has the `H^s` wave front set of `T`. -/
+@[simp]
+theorem sobolevWaveFrontSet_precompSMulCLM (r : ℝ) {c : 𝕂} (hc : c ≠ 0)
+    (T : BundleTest I F V →L_c[ℝ] 𝕜) :
+    sobolevWaveFrontSet I r (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T) =
+      sobolevWaveFrontSet I r T := by
+  rw [precompSMulCLM_eq_localOperatorDualCLM]
+  exact sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap _
+    (ψ := fun x ↦ DistribSMul.toLinearMap ℝ (V x) c⁻¹)
+    (contMDiff_distribSMul_toLinearMap I F V c⁻¹) (fun _ v ↦ smul_inv_smul₀ hc v) r T
+
+/-- A nonzero multiple `s ↦ T (c s)` of a functional `T` has the singular support of `T`. -/
+@[simp]
+theorem singularSupport_precompSMulCLM {c : 𝕂} (hc : c ≠ 0) (T : BundleTest I F V →L_c[ℝ] 𝕜) :
+    singularSupport I (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T) =
+      singularSupport I T := by
+  rw [precompSMulCLM_eq_localOperatorDualCLM]
+  exact singularSupport_localOperatorDualCLM_mapLinearMap _
+    (ψ := fun x ↦ DistribSMul.toLinearMap ℝ (V x) c⁻¹)
+    (contMDiff_distribSMul_toLinearMap I F V c⁻¹) (fun _ v ↦ smul_inv_smul₀ hc v) T
+
+end
+
+end PrecompSMul
 
 end TauCeti.BundleTest
 
