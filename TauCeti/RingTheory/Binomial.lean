@@ -720,7 +720,7 @@ theorem sum_range_multichoose {R : Type*} [NonAssocSemiring R] [Pow R ℕ] [NatP
 
 /-- The multiset coefficients of a nonnegative element of a linearly ordered binomial semiring are
 nonnegative. -/
-theorem multichoose_nonneg {R : Type*} [Semiring R] [LinearOrder R] [IsStrictOrderedRing R]
+theorem multichoose_nonneg {R : Type*} [Semiring R] [LinearOrder R] [IsOrderedRing R]
     [BinomialRing R] {r : R} (hr : 0 ≤ r) (n : ℕ) : 0 ≤ _root_.Ring.multichoose r n := by
   induction n with
   | zero => simp

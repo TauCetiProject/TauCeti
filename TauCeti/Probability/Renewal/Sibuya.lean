@@ -37,8 +37,8 @@ for `α ≤ 1/2`.
   `TauCeti.Probability.renewalMeasure_map_natCast_sibuyaMeasure_real_Iic`: the renewal masses and
   the cumulative renewal masses on `ℝ≥0`, as multiset coefficients. The same names with the suffix
   `_eq_Gamma_div` give the Gamma quotients.
-* `TauCeti.Probability.isGreatest_isLatticeSpan_map_natCast_sibuyaMeasure`: the greatest lattice
-  span is `1`.
+* `TauCeti.Probability.isGreatest_setOf_isLatticeSpan_map_natCast_sibuyaMeasure`: the greatest
+  lattice span is `1`.
 * `TauCeti.Probability.tendsto_mul_renewalMeasure_map_natCast_sibuyaMeasure`: the strong renewal
   asymptotic.
 
@@ -98,9 +98,10 @@ theorem renewalMeasure_sibuyaMeasure_singleton (hα : α ∈ Icc 0 1) (n : ℕ) 
 /-- The renewal measure of Sibuya gaps on `ℝ≥0` is the image of the one on `ℕ`. -/
 private theorem renewalMeasure_map_natCast_sibuyaMeasure (α : ℝ) :
     ((sibuyaMeasure α).map (Nat.cast : ℕ → ℝ≥0)).renewalMeasure =
-      (sibuyaMeasure α).renewalMeasure.map (Nat.cast : ℕ → ℝ≥0) :=
-  (Measure.map_renewalMeasure (sibuyaMeasure α) (Nat.castAddMonoidHom ℝ≥0)
-    (measurable_of_countable _)).symm
+      (sibuyaMeasure α).renewalMeasure.map (Nat.cast : ℕ → ℝ≥0) := by
+  simpa only [Nat.coe_castAddMonoidHom] using
+    (Measure.map_renewalMeasure (sibuyaMeasure α) (Nat.castAddMonoidHom ℝ≥0)
+      (measurable_of_countable _)).symm
 
 /-- The renewal masses of Sibuya gaps at the integers, as multiset coefficients. -/
 theorem renewalMeasure_map_natCast_sibuyaMeasure_real_singleton (hα : α ∈ Icc 0 1) (n : ℕ) :
@@ -142,7 +143,7 @@ theorem renewalMeasure_map_natCast_sibuyaMeasure_real_Iic_eq_Gamma_div (hα : α
 /-! ### The lattice span -/
 
 /-- For `0 < α`, the greatest lattice span of the Sibuya law is `1`. -/
-theorem isGreatest_isLatticeSpan_map_natCast_sibuyaMeasure (hα : 0 < α) :
+theorem isGreatest_setOf_isLatticeSpan_map_natCast_sibuyaMeasure (hα : 0 < α) :
     IsGreatest {b | ((sibuyaMeasure α).map (Nat.cast : ℕ → ℝ≥0)).IsLatticeSpan b} 1 := by
   refine Measure.IsLatticeSpan.isGreatest_of_measure_singleton_pos ⟨one_pos, ?_⟩ ?_
   · simpa only [mul_one] using
@@ -153,15 +154,19 @@ theorem isGreatest_isLatticeSpan_map_natCast_sibuyaMeasure (hα : 0 < α) :
 
 /-! ### The strong renewal asymptotic -/
 
-/-- **The strong renewal asymptotic for Sibuya gaps.** For every `0 < α ≤ 1`, the renewal masses and
-the gap tail satisfy `n U({n}) F((n, ∞)) → sin(πα) / π`. For `α = 1` both sides vanish. -/
-theorem tendsto_mul_renewalMeasure_map_natCast_sibuyaMeasure (hα : α ∈ Ioc 0 1) :
+/-- **The strong renewal asymptotic for Sibuya gaps.** For every `0 ≤ α ≤ 1`, the renewal masses and
+the gap tail satisfy `n U({n}) F((n, ∞)) → sin(πα) / π`. For `α = 0` and `α = 1` the limit is
+`0`. -/
+theorem tendsto_mul_renewalMeasure_map_natCast_sibuyaMeasure (hα : α ∈ Icc 0 1) :
     Tendsto (fun n : ℕ ↦
       n * ((sibuyaMeasure α).map (Nat.cast : ℕ → ℝ≥0)).renewalMeasure.real {(n : ℝ≥0)} *
         tailFn ((sibuyaMeasure α).map (Nat.cast : ℕ → ℝ≥0)) n) atTop
       (𝓝 (Real.sin (Real.pi * α) / Real.pi)) := by
+  rcases hα.1.eq_or_lt with rfl | hα₀
+  · simp [tailFn_def]
   have h := (Real.tendsto_multichoose_div_natCast_rpow α).mul
-    ((tendsto_tailFn_map_natCast_sibuyaMeasure_div_rpow hα).comp tendsto_natCast_atTop_atTop)
+    ((tendsto_tailFn_map_natCast_sibuyaMeasure_div_rpow ⟨hα₀, hα.2⟩).comp
+      tendsto_natCast_atTop_atTop)
   have hconst : (Real.Gamma α)⁻¹ * (Real.Gamma (1 - α))⁻¹ =
       Real.sin (Real.pi * α) / Real.pi := by
     rw [← mul_inv, Real.Gamma_mul_Gamma_one_sub, inv_div]
@@ -172,7 +177,7 @@ theorem tendsto_mul_renewalMeasure_map_natCast_sibuyaMeasure (hα : α ∈ Ioc 0
   have hpow : (n : ℝ) ^ (α - 1) * (n : ℝ) ^ (-α) = (n : ℝ)⁻¹ := by
     rw [← Real.rpow_add hn', ← Real.rpow_neg_one]
     ring_nf
-  rw [renewalMeasure_map_natCast_sibuyaMeasure_real_singleton ⟨hα.1.le, hα.2⟩, Function.comp_apply,
+  rw [renewalMeasure_map_natCast_sibuyaMeasure_real_singleton hα, Function.comp_apply,
     div_mul_div_comm, hpow, div_inv_eq_mul]
   ring
 

@@ -48,8 +48,8 @@ theorem tendsto_multichoose_div_natCast_rpow (x : ℝ) :
   have h := TauCeti.tendsto_ringChoose_add_sub_one_div_cpow x
   rw [Complex.Gamma_ofReal, ← Complex.ofReal_inv] at h
   refine tendsto_ofReal_iff.1 (h.congr fun n ↦ ?_)
-  have hcoeff : ((Ring.multichoose x n : ℝ) : ℂ) = Ring.multichoose (x : ℂ) n :=
-    Ring.map_multichoose Complex.ofRealHom x n
+  have hcoeff : ((Ring.multichoose x n : ℝ) : ℂ) = Ring.multichoose (x : ℂ) n := by
+    simpa only [Complex.ofRealHom_eq_coe] using Ring.map_multichoose Complex.ofRealHom x n
   rw [← Ring.multichoose_eq, Complex.ofReal_div, hcoeff, Complex.ofReal_cpow n.cast_nonneg,
     Complex.ofReal_sub, Complex.ofReal_one, Complex.ofReal_natCast]
 

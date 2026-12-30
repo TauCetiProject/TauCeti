@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Probability.GeneratingFunction
+import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Multichoose
@@ -42,7 +43,7 @@ masses, tail and renewal measure all have closed forms. For `α = 1` the law is 
   `α / (k + 1) * Ring.multichoose (1 - α) k`.
 * `TauCeti.Probability.isProbabilityMeasure_sibuyaMeasure`: normalization, for `0 < α ≤ 1`.
 * `TauCeti.Probability.sibuyaMeasure_real_Ioi`: the upper tail.
-* `TauCeti.Probability.pgf_id_sibuyaMeasure`: the generating function, on `[-1, 1]`.
+* `TauCeti.Probability.pgf_sibuyaMeasure`: the generating function, on `[-1, 1]`.
 
 ## References
 
@@ -130,17 +131,26 @@ theorem sum_range_sibuyaWeightReal (α : ℝ) (n : ℕ) :
     Finset.sum_range_succ']
   simp [sibuyaWeightReal_of_ne_zero]
 
-/-- For `0 < α ≤ 1` the Sibuya masses sum to one. -/
-theorem hasSum_sibuyaWeightReal (hα : α ∈ Ioc 0 1) : HasSum (sibuyaWeightReal α) 1 := by
-  rw [hasSum_iff_tendsto_nat_of_nonneg (sibuyaWeightReal_nonneg ⟨hα.1.le, hα.2⟩),
-    ← tendsto_add_atTop_iff_nat 1]
+/-- For `0 < α` the Sibuya masses sum to one. For `α > 1` some of them may be negative. -/
+theorem hasSum_sibuyaWeightReal (hα : 0 < α) : HasSum (sibuyaWeightReal α) 1 := by
+  -- The masses are of order `k ^ (-α - 1)`, so they are absolutely summable.
+  have hO : sibuyaWeightReal α =O[atTop] fun k : ℕ ↦ (k : ℝ) ^ (-α - 1) := by
+    refine (Asymptotics.isBigO_of_div_tendsto_nhds ?_ _
+      (Real.tendsto_multichoose_div_natCast_rpow (-α))).neg_left.congr' ?_ .rfl
+    · filter_upwards [eventually_gt_atTop 0] with k hk h
+      exact absurd h (Real.rpow_pos_of_pos (Nat.cast_pos.2 hk) _).ne'
+    · filter_upwards [eventually_ne_atTop 0] with k hk
+      exact (sibuyaWeightReal_of_ne_zero α hk).symm
+  have hs : Summable (sibuyaWeightReal α) :=
+    summable_of_isBigO_nat (Real.summable_nat_rpow.2 (by linarith)) hO
+  rw [hs.hasSum_iff_tendsto_nat, ← tendsto_add_atTop_iff_nat 1]
   simpa only [sum_range_sibuyaWeightReal, sub_zero] using
-    (Real.tendsto_multichoose_atTop_nhds_zero (sub_lt_self 1 hα.1)).const_sub 1
+    (Real.tendsto_multichoose_atTop_nhds_zero (sub_lt_self 1 hα)).const_sub 1
 
 /-- The Sibuya measure is a probability measure for `0 < α ≤ 1`. -/
 theorem isProbabilityMeasure_sibuyaMeasure (hα : α ∈ Ioc 0 1) :
     IsProbabilityMeasure (sibuyaMeasure α) :=
-  (hasSum_sibuyaWeightReal hα).isProbabilityMeasure_sum_dirac
+  (hasSum_sibuyaWeightReal hα.1).isProbabilityMeasure_sum_dirac
     (sibuyaWeightReal_nonneg ⟨hα.1.le, hα.2⟩)
 
 /-- The singleton masses of the Sibuya measure. -/
@@ -200,7 +210,7 @@ theorem sibuyaMeasure_real_Ioi_eq_Gamma_div (hα : α ∈ Ioo 0 1) (n : ℕ) :
 /-! ### The generating function -/
 
 /-- The generating function of the Sibuya law is `1 - (1 - z) ^ α` on `[-1, 1]`. -/
-theorem pgf_id_sibuyaMeasure (hα : α ∈ Icc 0 1) {z : ℝ} (hz : |z| ≤ 1) :
+theorem pgf_sibuyaMeasure (hα : α ∈ Icc 0 1) {z : ℝ} (hz : |z| ≤ 1) :
     pgf id (sibuyaMeasure α) z = 1 - (1 - z) ^ α := by
   rcases hα.1.eq_or_lt with rfl | hα₀
   · simp
