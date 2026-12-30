@@ -109,15 +109,11 @@ class `P`, any function `v` additive on short exact sequences in `P` satisfies
 `v X₂ = v (im f) + v (im g)`. -/
 theorem Exact.additive_X₂_eq_image_add_image {S : ShortComplex C} (hS : S.Exact)
     {P : ObjectProperty C} {G : Type*} [AddCommGroup G] {v : C → G} (hv : P.IsAdditiveOn v)
-    (hf : P (Abelian.image S.f)) (h₂ : P S.X₂) (hg : P (Abelian.image S.g)) :
-    v S.X₂ = v (Abelian.image S.f) + v (Abelian.image S.g) := by
-  -- the short exact sequence `0 ⟶ im f ⟶ X₂ ⟶ im g ⟶ 0`
-  let T : ShortComplex C := .mk (Abelian.image.ι S.f) (Abelian.factorThruImage S.g) (by
-    rw [← cancel_mono (Abelian.image.ι S.g), Category.assoc, Abelian.image.fac,
-      Abelian.image_ι_comp_eq_zero S.zero, zero_comp])
-  let φ : T ⟶ .mk (Abelian.image.ι S.f) S.g (Abelian.image_ι_comp_eq_zero S.zero) :=
-    { τ₁ := 𝟙 _, τ₂ := 𝟙 _, τ₃ := Abelian.image.ι S.g }
-  have hT : T.Exact := (exact_iff_of_epi_of_isIso_of_mono φ).2 (S.exact_iff_exact_image_ι.1 hS)
-  exact hv.map_shortExact (.mk hT) hf h₂ hg
+    (hf : P (image S.f)) (h₂ : P S.X₂) (hg : P (image S.g)) :
+    v S.X₂ = v (image S.f) + v (image S.g) :=
+  hv.map_shortExact (S := .mk (image.ι S.f) (factorThruImage S.g) _)
+    (exact_of_f_is_kernel (.mk _ _ (image_ι_comp_eq_zero S.zero))
+      hS.isLimitImage').shortExact_factorThruImage
+    hf h₂ hg
 
 end CategoryTheory.ShortComplex

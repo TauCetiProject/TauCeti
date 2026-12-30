@@ -97,16 +97,15 @@ theorem ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_X₂_of_exact (hv : P.IsA
   have : P.ContainsZero :=
     ⟨_, isZero_kernel_of_mono (𝟙 (X₁ 0)), P.prop_kernel _ (h₁ 0) (h₁ 0)⟩
   -- by exactness, the image of each map is the kernel of the next one, so it lies in `P`
-  have hP {S : ShortComplex C} (hS : S.Exact) (h₂ : P S.X₂) (h₃ : P S.X₃) :
-      P (Abelian.image S.f) :=
-    (P.prop_of_isLimit_kernelFork hS.isLimitImage h₂ h₃ :)
+  have hP {S : ShortComplex C} (hS : S.Exact) (h₂ : P S.X₂) (h₃ : P S.X₃) : P (image S.f) :=
+    (P.prop_of_isLimit_kernelFork hS.isLimitImage' h₂ h₃ :)
   have hPf (n : ℤ) := hP (he₂ n) (h₂ n) (h₃ n)
   have hPg (n : ℤ) := hP (he₃ n) (h₃ n) (h₁ (n + 1))
   have hPδ (n : ℤ) := hP (he₁ n) (h₁ (n + 1)) (h₂ (n + 1))
   -- the values of `v` on these images
-  set a : ℤ → G := fun n ↦ v (Abelian.image (δ n))
-  set b : ℤ → G := fun n ↦ v (Abelian.image (f n))
-  set c : ℤ → G := fun n ↦ v (Abelian.image (g n))
+  set a : ℤ → G := fun n ↦ v (image (δ n))
+  set b : ℤ → G := fun n ↦ v (image (f n))
+  set c : ℤ → G := fun n ↦ v (image (g n))
   have hA (n : ℤ) : v (X₂ n) = b n + c n :=
     (he₂ n).additive_X₂_eq_image_add_image hv (hPf n) (h₂ n) (hPg n)
   have hB (n : ℤ) : v (X₃ n) = c n + a n :=
@@ -115,11 +114,11 @@ theorem ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_X₂_of_exact (hv : P.IsA
     (he₁ n).additive_X₂_eq_image_add_image hv (hPδ n) (h₁ (n + 1)) (hPf (n + 1))
   -- each of these images vanishes outside a finite set of degrees
   have ha : ∀ n ∉ s₃, a n = 0 := fun n hn ↦
-    hv.eq_zero_of_isZero (IsZero.of_epi (Abelian.factorThruImage _) (hs₃ n hn))
+    hv.eq_zero_of_isZero (IsZero.of_epi (factorThruImage _) (hs₃ n hn))
   have hb : ∀ n ∉ s₁, b n = 0 := fun n hn ↦
-    hv.eq_zero_of_isZero (IsZero.of_epi (Abelian.factorThruImage _) (hs₁ n hn))
+    hv.eq_zero_of_isZero (IsZero.of_epi (factorThruImage _) (hs₁ n hn))
   have hc : ∀ n ∉ s₂, c n = 0 := fun n hn ↦
-    hv.eq_zero_of_isZero (IsZero.of_epi (Abelian.factorThruImage _) (hs₂ n hn))
+    hv.eq_zero_of_isZero (IsZero.of_epi (factorThruImage _) (hs₂ n hn))
   -- so the families of their values, with alternating signs, have finite support
   have hfin {f : ℤ → G} {s : Finset ℤ} (hf : ∀ n ∉ s, f n = 0) : Function.HasFiniteSupport f :=
     s.finite_toSet.subset (Function.support_subset_iff'.2 hf)
