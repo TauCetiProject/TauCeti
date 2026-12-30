@@ -10,7 +10,6 @@ public import TauCeti.Analysis.BoxIntegral.Oriented.Basic
 import TauCeti.Analysis.BoxIntegral.Descriptive.Addition
 import TauCeti.Analysis.BoxIntegral.Descriptive.Primitive
 import TauCeti.Analysis.BoxIntegral.Oriented.Measurable
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Order.Interval.Set.Disjoint
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
@@ -124,48 +123,6 @@ private theorem AbsContStarOn.exists_pos_sum_abs_sub_le_left {ι : Type*} (h : A
       simpa only [Function.onFun, neg_preimage, neg_Ioo] using
         (hdisj hi hj hij).preimage Neg.neg
 
-/-- Riemann sums with tags at points where `F` has derivative `f` are close to the increments of
-`F`. -/
-private theorem exists_gauge_of_hasDerivAt (hab : a < b) {ε : ℝ} (hε : 0 < ε) :
-    ∃ r : (Fin 1 → ℝ) → Ioi (0 : ℝ),
-      ∀ π : TaggedPrepartition (intervalBox a b hab), π.IsHenstock → π.IsSubordinate r →
-        (∀ J ∈ π, HasDerivAt F (f (π.tag J 0)) (π.tag J 0)) →
-        ‖∑ J ∈ π.boxes, ((J.upper 0 - J.lower 0) • f (π.tag J 0) -
-          (F (J.upper 0) - F (J.lower 0)))‖ ≤ ε := by
-  have hba : 0 < b - a := sub_pos.2 hab
-  have hc : 0 < ε / (b - a) := div_pos hε hba
-  have hδ (x : ℝ) : ∃ δ > 0, HasDerivAt F (f x) x →
-      ∀ y, |y - x| ≤ δ → |F y - F x - (y - x) * f x| ≤ ε / (b - a) * |y - x| := by
-    by_cases hx : HasDerivAt F (f x) x
-    · obtain ⟨δ, hδ, h⟩ := Metric.nhds_basis_closedBall.eventually_iff.1
-        ((hasDerivAt_iff_isLittleO.1 hx).def hc)
-      exact ⟨δ, hδ, fun _ y hy ↦ h (Metric.mem_closedBall.2 hy)⟩
-    · exact ⟨1, one_pos, fun h ↦ (hx h).elim⟩
-  choose δ hδ hF using hδ
-  refine ⟨fun x ↦ ⟨δ (x 0), hδ _⟩, fun π hH hs ht ↦ ?_⟩
-  have hJ (J : Box (Fin 1)) (hJ : J ∈ π.boxes) :
-      ‖(J.upper 0 - J.lower 0) • f (π.tag J 0) - (F (J.upper 0) - F (J.lower 0))‖ ≤
-        ε / (b - a) * (J.upper 0 - J.lower 0) := by
-    obtain ⟨-, -, ⟨hlt, htu⟩, hl, hu⟩ := hH.bounds_fin_one hs hJ
-    have h₁ := hF _ (ht J hJ) (J.upper 0) (by rwa [abs_of_nonneg (sub_nonneg.2 htu)])
-    have h₂ := hF _ (ht J hJ) (J.lower 0)
-      (by rwa [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hlt)])
-    rw [abs_of_nonneg (sub_nonneg.2 htu), abs_le] at h₁
-    rw [abs_sub_comm (J.lower 0), abs_of_nonneg (sub_nonneg.2 hlt), abs_le] at h₂
-    rw [smul_eq_mul, Real.norm_eq_abs, abs_le]
-    constructor <;> linarith
-  refine (norm_sum_le_of_le _ hJ).trans ?_
-  rw [← Finset.mul_sum]
-  have hlen := sum_sub_le_of_pairwiseDisjoint_Ioo (s := π.boxes)
-    (I := fun J ↦ (J.lower 0, J.upper 0)) hab.le
-    (fun J hJ ↦ by
-      obtain ⟨hl, hu, -⟩ := hH.bounds_fin_one hs hJ
-      rw [intervalBox_lower] at hl
-      rw [intervalBox_upper] at hu
-      exact ⟨hl, J.lower_le_upper 0, hu⟩) π.pairwiseDisjoint_Ioo_fin_one
-  calc ε / (b - a) * ∑ J ∈ π.boxes, (J.upper 0 - J.lower 0) ≤ ε / (b - a) * (b - a) := by gcongr
-    _ = ε := div_mul_cancel₀ _ hba.ne'
-
 /-- Let `F` be `AC*` on `P` and `N` a null set. For fine Henstock prepartitions whose tags are
 points of `P ∩ N` and limits of points of `P` from both sides, the sums of the increments of `F` and
 the Riemann sums of an arbitrary function `f` are close. (Both are small.) -/
@@ -244,7 +201,9 @@ private theorem IsACGStarOn.hasHenstockIntervalIntegral (hab : a ≤ b)
     obtain ⟨n, hn⟩ := mem_iUnion.1 (hS ▸ hx)
     exact ⟨some (.inl n), ⟨hn, hxF⟩, hxC⟩
   rintro (_ | n | x) ε hε
-  · exact exists_gauge_of_hasDerivAt hab hε
+  · obtain ⟨r, hr⟩ := (intervalBox a b hab).exists_gauge_norm_sum_sub_le_of_hasDerivWithinAt
+      (f := f) (G := F) hε
+    exact ⟨r, fun π hH hs ht ↦ hr π hH hs fun J hJ ↦ HasDerivAt.hasDerivWithinAt (ht J hJ)⟩
   · obtain ⟨r, hr⟩ := (hAC n).exists_gauge hab (ae_iff.1 hd) hε
     refine ⟨r, fun π hH hs ht ↦ hr π hH hs fun J hJ ↦ ?_⟩
     obtain ⟨⟨hSn, hJF⟩, hJC⟩ := ht J hJ
