@@ -332,17 +332,18 @@ theorem exists_isIdempotentElem_ker_mapOfCompatibleSMul (R S A B : Type*) [CommR
         (IsScalarTower.toAlgHom R S B))).one_sub, by
     rw [Algebra.TensorProduct.ker_mapOfCompatibleSMul,
       Algebra.FormallyUnramified.span_equalizerIdempotent_one_sub_eq]
-    rfl⟩
+    simp only [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom',
+      Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply]⟩
 
 /-- **Norms from a tower with unramified bottom step.** Let `S` be formally unramified over `R`,
-let `B` be an `S`-algebra which is finite over `R`, and let `L` be a field over `S`, or a local ring
-over `S` for which `L ⊗[R] B` is free. For every unit `x` of `B`, the image in `L` of the norm of
-`x` over `S` is the norm over `L` of a unit of `L ⊗[R] B`. If `B` is free over `R`, then the norm of
-`1 ⊗ x` itself is instead the image of the norm of `x` over `R`. -/
+let `B` be an `S`-algebra which is finite over `R`, and let `L` be a field over `S`, or any
+commutative `S`-algebra for which `L ⊗[R] B` is free over `L`. For every unit `x` of `B`, the image
+in `L` of the norm of `x` over `S` is the norm over `L` of a unit of `L ⊗[R] B`. If `B` is free over
+`R`, then the norm of `1 ⊗ x` itself is instead the image of the norm of `x` over `R`. -/
 theorem exists_unit_norm_tensorProduct_eq {R S B : Type*} (L : Type*) [CommRing R]
     [CommRing S] [Algebra R S] [Algebra.FormallyUnramified R S]
     [CommRing B] [Algebra R B] [Module.Finite R B] [Algebra S B] [IsScalarTower R S B]
-    [CommRing L] [IsLocalRing L] [Algebra R L] [Algebra S L] [IsScalarTower R S L]
+    [CommRing L] [Algebra R L] [Algebra S L] [IsScalarTower R S L]
     [Module.Free L (L ⊗[R] B)] (x : Bˣ) :
     ∃ y : (L ⊗[R] B)ˣ, Algebra.norm L (y : L ⊗[R] B) = algebraMap S L (Algebra.norm S (x : B)) := by
   by_cases hfree : Module.Free S B

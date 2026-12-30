@@ -166,18 +166,24 @@ elements `s ⊗ 1 - 1 ⊗ s` for `s` in `S`. This is the version for algebras of
 `TensorProduct.AlgebraTensorModule.ker_mapOfCompatibleSMul`. -/
 theorem Algebra.TensorProduct.ker_mapOfCompatibleSMul (R S A B : Type*) [CommRing R]
     [CommRing S] [Algebra R S] [CommRing A] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
-    [CommRing B] [Algebra R B] [Algebra S B] [IsScalarTower R S B] :
+    [Ring B] [Algebra R B] [Algebra S B] [IsScalarTower R S B] :
     RingHom.ker (Algebra.TensorProduct.mapOfCompatibleSMul S R A A B : A ⊗[R] B →+* A ⊗[S] B) =
       Ideal.span (Set.range fun s : S ↦
         algebraMap S A s ⊗ₜ[R] (1 : B) - (1 : A) ⊗ₜ[R] algebraMap S B s) := by
   refine le_antisymm (fun x hx ↦ ?_) (Ideal.span_le.2 ?_)
-  · have hx' : x ∈ (_root_.TensorProduct.mapOfCompatibleSMul S R S A B).ker := hx
+  · have hmap (y : A ⊗[R] B) : _root_.TensorProduct.mapOfCompatibleSMul S R S A B y =
+        Algebra.TensorProduct.mapOfCompatibleSMul S R A A B y := by
+      induction y using TensorProduct.inductionOn with
+      | tmul a b => simp
+      | add y z hy hz => simp only [map_add, hy, hz]
+    have hx' : x ∈ (_root_.TensorProduct.mapOfCompatibleSMul S R S A B).ker := by
+      rwa [LinearMap.mem_ker, hmap, ← RingHom.coe_coe, ← RingHom.mem_ker]
     rw [TensorProduct.AlgebraTensorModule.ker_mapOfCompatibleSMul] at hx'
     refine Submodule.span_le (p := (Ideal.span _).restrictScalars S) |>.2 ?_ hx'
     rintro _ ⟨s, a, b, rfl⟩
     have h : (s • a) ⊗ₜ[R] b - a ⊗ₜ[R] (s • b) =
         a ⊗ₜ[R] b * (algebraMap S A s ⊗ₜ[R] (1 : B) - (1 : A) ⊗ₜ[R] algebraMap S B s) := by
-      simp [mul_sub, Algebra.smul_def, mul_comm]
+      simp [mul_sub, Algebra.smul_def, mul_comm, Algebra.commutes]
     rw [h]
     exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨s, rfl⟩)
   · rintro _ ⟨s, rfl⟩

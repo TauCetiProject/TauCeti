@@ -62,6 +62,15 @@ noncomputable def multiplicativeGroupComodule :
   letI := Comodule.groupLike (R := B) (C := B[T;T⁻¹]) (M := B) (MultiplicativeGroup.groupLikeT B)
   comodule A B B[T;T⁻¹] B
 
+/-- The regular representation of `Res_{B/A} 𝔾ₘ` is the Weil restriction of the comodule `B` over
+`B[T;T⁻¹]` with coaction `x ↦ x ⊗ T`. -/
+theorem multiplicativeGroupComodule_def :
+    multiplicativeGroupComodule A B =
+      letI := Comodule.groupLike (R := B) (C := B[T;T⁻¹]) (M := B)
+        (MultiplicativeGroup.groupLikeT B)
+      comodule A B B[T;T⁻¹] B :=
+  (rfl)
+
 variable {A B}
 
 /-- The coaction of the regular representation is `x ↦ x ⊗ u` for the universal point `u`, read in
@@ -84,6 +93,15 @@ noncomputable def multiplicativeGroupMulLeft (x : B) :
   letI := Comodule.groupLike (R := B) (C := B[T;T⁻¹]) (M := B) (MultiplicativeGroup.groupLikeT B)
   lsmulHom A B[T;T⁻¹] B x
 
+variable (A) in
+/-- The linear map underlying `multiplicativeGroupMulLeft A x` is multiplication by `x`. -/
+@[simp]
+theorem multiplicativeGroupMulLeft_toLinearMap (x : B) :
+    letI := multiplicativeGroupComodule A B
+    (multiplicativeGroupMulLeft A x).toLinearMap = LinearMap.mulLeft A x :=
+  letI := Comodule.groupLike (R := B) (C := B[T;T⁻¹]) (M := B) (MultiplicativeGroup.groupLikeT B)
+  (lsmulHom_toLinearMap A B[T;T⁻¹] B x).trans (LinearMap.ext fun y ↦ by simp)
+
 /-- The endomorphism `multiplicativeGroupMulLeft A x` sends `y` to `x * y`. -/
 @[simp]
 theorem multiplicativeGroupMulLeft_apply (x y : B) :
@@ -101,24 +119,21 @@ theorem comm_endOfPoint_multiplicativeGroupComodule
     letI := multiplicativeGroupComodule A B
     Algebra.TensorProduct.comm A R B (Comodule.endOfPoint B g.ofConv y) =
       multiplicativeGroupPoints A B R g * Algebra.TensorProduct.comm A R B y := by
-  let _ := multiplicativeGroupComodule A B
-  have key (a : R) (x : B) (t : B ⊗[A] WeilRestriction A B B[T;T⁻¹]) :
-      Algebra.TensorProduct.comm A R B (a • TensorProduct.comm A B R
-          (LinearMap.lTensor B g.ofConv.toLinearMap
-            (TensorProduct.AlgebraTensorModule.cancelBaseChange A B B B _ (x ⊗ₜ[B] t)))) =
-        Algebra.TensorProduct.lTensor (S := B) B g.ofConv t * (x ⊗ₜ[A] a) := by
-    induction t using TensorProduct.inductionOn with
-    | add t t' ht ht' => simp only [TensorProduct.tmul_add, map_add, smul_add, add_mul, ht, ht']
-    | tmul c s =>
-      simp [TensorProduct.smul_tmul', Algebra.TensorProduct.tmul_mul_tmul, mul_comm]
-  have hg := congrArg Units.val (multiplicativeGroupPoints_naturality g.ofConv
-    (toConv (AlgHom.id A (WeilRestriction A B B[T;T⁻¹]))))
-  rw [ofConv_toConv, AlgHom.comp_id, toConv_ofConv, Units.coe_map, MonoidHom.coe_ofClass] at hg
-  induction y using TensorProduct.inductionOn with
-  | add y y' hy hy' => simp only [map_add, mul_add, hy, hy']
-  | tmul a x =>
-    rw [Comodule.endOfPoint_tmul, multiplicativeGroupComodule_coact_apply, key, hg,
-      Algebra.TensorProduct.comm_tmul]
+  let _ := Comodule.groupLike (R := B) (C := B[T;T⁻¹]) (M := B) (MultiplicativeGroup.groupLikeT B)
+  -- In `B ⊗[A] R ≃ (B ⊗[A] R) ⊗[B] B`, the point `g` acts on the character `x ↦ x ⊗ T` of `𝔾ₘ`.
+  have key (z : (B ⊗[A] R) ⊗[B] B) :
+      Algebra.TensorProduct.comm A R B (TensorProduct.cancelBaseChangeLeft A B R B z) =
+        TensorProduct.AlgebraTensorModule.rid B (B ⊗[A] R) (B ⊗[A] R) z := by
+    induction z using TensorProduct.inductionOn with
+    | add z z' hz hz' => simp only [map_add, hz, hz']
+    | tmul w x =>
+      induction w using TensorProduct.inductionOn with
+      | add w w' hw hw' => simp only [TensorProduct.add_tmul, map_add, hw, hw']
+      | tmul c r => simp [TensorProduct.smul_tmul', mul_comm]
+  obtain ⟨z, rfl⟩ := (TensorProduct.cancelBaseChangeLeft A B R B).surjective y
+  rw [multiplicativeGroupComodule_def, ← cancelBaseChangeLeft_endOfPoint, key, key,
+    Comodule.endOfPoint_groupLike, LinearMap.smul_apply, LinearMap.id_apply, map_smul, smul_eq_mul,
+    multiplicativeGroupPoints_apply, MultiplicativeGroup.groupLikeT_val]
 
 /-- The endomorphism of `R ⊗[A] B` by which a point `g` of `Res_{B/A} 𝔾ₘ` acts is multiplication by
 the unit of `g`. -/

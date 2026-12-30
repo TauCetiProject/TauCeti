@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Weight
-import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Centralizer
 
 /-!
 # Homomorphisms which are anisotropic modulo the center
@@ -92,14 +91,14 @@ end Basic
 
 section SlopeProtorus
 
-variable {H' : Type*} [CommRing H'] [HopfAlgebra R H'] {φ : H' →ₐc[R] H}
+variable {H' : Type*} [CommRing H'] [Bialgebra R H'] {φ : H' →ₐc[R] H}
 
 /-- If `T → G` is anisotropic modulo the center and `T` is of finite type, then the composite of
 every homomorphism `ν : D → T` from the slope protorus with `T → G` is central in `G`. -/
 theorem IsAnisotropicModCenter.isCentralPoint_comp [Algebra.FiniteType R H]
     (hφ : φ.IsAnisotropicModCenter) (ν : H →ₐc[R] SlopeProtorus.CoordinateRing R) :
     HopfAlgebra.IsCentralPoint (toConv (ν.comp φ).toAlgHom) := by
-  -- A positive multiple of `ν` is a cocharacter, and `ν` has the same centralizer as this multiple.
+  -- A positive multiple of `ν` is a cocharacter, and `ν` is central if this multiple is.
   obtain ⟨n, hn, l, hl, -⟩ := SlopeProtorus.exists_pos_existsUnique_character_one_comp_eq ν
   rw [← SlopeProtorus.isCentralPoint_scale_comp_iff _ (Nat.cast_ne_zero.2 hn.ne'), ← comp_assoc,
     ← hl, comp_assoc, SlopeProtorus.isCentralPoint_character_comp_iff _ one_ne_zero]

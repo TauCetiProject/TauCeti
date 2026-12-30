@@ -89,7 +89,8 @@ theorem isBasic_mapDomain_multiplicativeGroupComodule
       KottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n)) := by
   let _ := WeilRestriction.multiplicativeGroupComodule E K
   exact forall_isBasic_mapDomain_iff_isAnisotropicModCenter.2
-    (WeilRestriction.isAnisotropicModCenter_multiplicativeGroupComodule b) x
+    (WeilRestriction.isAnisotropicModCenter_multiplicativeGroupComodule
+      (fun _ ↦ IsIdempotentElem.iff_eq_zero_or_one.1) b) x
 
 /-- **Acceptable classes from `Res_{K/E} 𝔾ₘ`.** The image in `B(GL_n)` of a class of
 `B(Res_{K/E} 𝔾ₘ)` lies in `B(GL_n, {μ})` if and only if its Kottwitz invariant is `∑ i, μ i`. The

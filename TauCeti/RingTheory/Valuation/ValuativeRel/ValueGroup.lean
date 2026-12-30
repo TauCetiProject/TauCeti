@@ -41,6 +41,8 @@ apply to unramified algebraic extensions and to completions without requiring fi
   one when the valuation ring is a discrete valuation ring.
 * `ValuativeExtension.mapValueGroupWithZero_comp`: functoriality of `mapValueGroupWithZero` in an
   algebra tower.
+* `ValuativeExtension.mapValueGroupWithZero_surjective_of_isScalarTower`: in a tower `A → B → C`,
+  surjectivity for `C` over `A` gives surjectivity for `C` over `B`.
 * `ValuativeExtension.mapValueGroupWithZero_surjective_of_forall_exists_veq` and
   `ValuativeExtension.mapValueGroupWithZero_surjective_iff`: value-level characterizations of
   surjectivity of `mapValueGroupWithZero`.
@@ -54,6 +56,8 @@ apply to unramified algebraic extensions and to completions without requiring fi
 * `Irreducible.algebraMap_integer_of_surjective_mapValueGroupWithZero` and
   `ValuativeExtension.irreducible_algebraMap_integer_iff_of_surjective_mapValueGroupWithZero`:
   irreducible integers pass in both directions along extensions with surjective value-group map.
+* `Irreducible.isUniformizer_algebraMap_of_surjective_mapValueGroupWithZero`: the images of
+  irreducible integers in such an extension are uniformizers.
 -/
 
 public section
@@ -147,6 +151,15 @@ theorem mapValueGroupWithZero_comp_apply (γ : ValueGroupWithZero A) :
     mapValueGroupWithZero B C (mapValueGroupWithZero A B γ) =
       mapValueGroupWithZero A C γ :=
   DFunLike.congr_fun (mapValueGroupWithZero_comp A B C) γ
+
+variable {B C} in
+/-- If `C` has no values beyond those of `A`, then it has none beyond those of an intermediate
+algebra `B`. -/
+theorem mapValueGroupWithZero_surjective_of_isScalarTower
+    (h : Function.Surjective (mapValueGroupWithZero A C)) :
+    Function.Surjective (mapValueGroupWithZero B C) := by
+  rw [← mapValueGroupWithZero_comp A B C, MonoidWithZeroHom.coe_comp] at h
+  exact h.of_comp
 
 end Tower
 
@@ -341,5 +354,14 @@ theorem irreducible_algebraMap_integer_iff_of_surjective_mapValueGroupWithZero
     (h : Function.Surjective (mapValueGroupWithZero K L)) {ϖ : 𝒪[K]} :
     Irreducible (algebraMap 𝒪[K] 𝒪[L] ϖ) ↔ Irreducible ϖ :=
   ⟨fun hL ↦ hL.of_map, fun hϖ ↦ hϖ.algebraMap_integer_of_surjective_mapValueGroupWithZero h⟩
+
+/-- When `𝒪[L]` is a discrete valuation ring and `mapValueGroupWithZero K L` is surjective, the
+image in `L` of an irreducible element of `𝒪[K]` is a uniformizer. -/
+theorem _root_.Irreducible.isUniformizer_algebraMap_of_surjective_mapValueGroupWithZero
+    [IsDiscreteValuationRing 𝒪[L]] {ϖ : 𝒪[K]} (hϖ : Irreducible ϖ)
+    (h : Function.Surjective (mapValueGroupWithZero K L)) :
+    (valuation L).IsUniformizer (algebraMap K L (ϖ : K)) := by
+  have hL := (hϖ.algebraMap_integer_of_surjective_mapValueGroupWithZero h).isUniformizer_valuation
+  rwa [Valuation.HasExtension.val_algebraMap] at hL
 
 end ValuativeExtension

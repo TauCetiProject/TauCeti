@@ -393,14 +393,9 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
   have : UniformContinuousConstSMul L (Unramified E) :=
     uniformContinuousConstSMul_of_continuousConstSMul L (Unramified E)
   have : ValuativeExtension L (Breve E) := ValuativeExtension.trans L (Unramified E) (Breve E)
-  have hsurjL : Function.Surjective (ValuativeExtension.mapValueGroupWithZero L (Breve E)) := by
-    have hcomp : Function.Surjective
-        ((ValuativeExtension.mapValueGroupWithZero L (Breve E)).comp
-          (ValuativeExtension.mapValueGroupWithZero E L)) := by
-      rw [ValuativeExtension.mapValueGroupWithZero_comp E L (Breve E)]
-      exact mapValueGroupWithZero_breve_surjective
-    rw [MonoidWithZeroHom.coe_comp] at hcomp
-    exact hcomp.of_comp
+  have hsurjL : Function.Surjective (ValuativeExtension.mapValueGroupWithZero L (Breve E)) :=
+    ValuativeExtension.mapValueGroupWithZero_surjective_of_isScalarTower E
+      mapValueGroupWithZero_breve_surjective
   have hfixL (z : L) :
       (frobenius E ^ n) (algebraMap L (Breve E) z) = algebraMap L (Breve E) z := by
     have hord : orderOf (frobeniusAlgEquiv (K := E) (L := L)) = n := by

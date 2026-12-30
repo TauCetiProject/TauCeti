@@ -45,8 +45,6 @@ is totally ramified, so the norm of a unit can be a uniformizer.
   homomorphism `Breve E → Breve E'` intertwines `σ ^ d` with `σ'`.
 * `TauCeti.MaxUnramifiedCompletion.map_frobenius_symm_algebraMap`: under an `E`-algebra isomorphism
   `Breve E ≃ Breve E'`, the Frobenius `σ` acts on `E'` as the arithmetic Frobenius of `E'/E`.
-* `TauCeti.MaxUnramifiedCompletion.isUniformizer_algHom`: an embedding of an extension `E'/E` of
-  nonarchimedean local fields into `Breve E` sends uniformizers to uniformizers.
 * `TauCeti.MaxUnramifiedCompletion.exists_isUniformizer_norm_tensorProduct`: for a finite extension
   `K/E`, some unit of `Breve E ⊗[E] K` has norm a uniformizer of `Breve E`.
 
@@ -173,38 +171,6 @@ theorem map_frobenius_symm_algebraMap [Module.Finite E E'] (ψ : Breve E ≃ₐ[
         rw [frobenius_apply_of_pow_natCard_pow_eq_self hd hz', map_pow, AlgEquiv.apply_symm_apply]
     _ = ι (frobeniusAlgEquiv (K := E) z) := by
         rw [frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self hd hz.2, map_pow]
-
-omit [IsUnramified E E'] in
-/-- An embedding over `E` of an extension `E'` of `E` into `Breve E` sends uniformizers to
-uniformizers. Such an extension is unramified. -/
-theorem isUniformizer_algHom (ι : E' →ₐ[E] Breve E) {π : E'ˣ} (hπ : IsUniformizer E' π) :
-    (valuation (Breve E)).IsUniformizer (ι π) := by
-  have := finite_of_valuativeExtension E E'
-  let _ := ι.toAlgebra
-  have : ValuativeExtension E' (Breve E) := ι.valuativeExtension
-  -- For a uniformizer `ϖ` of `E` and `e = e(E'/E)`, the element `u = ϖ / π ^ e` is a unit.
-  obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer E
-  let j : E'ˣ →* (Breve E)ˣ := Units.map (ι : E' →* Breve E)
-  let ϖ' : E'ˣ := Units.map (algebraMap E E' : E →* E') ϖ
-  have hu : valuation E' (ϖ' / π ^ ramificationIndex E E' : E'ˣ) = 1 := by
-    rw [← normalizedValuation_eq_one_iff, map_div, map_pow, normalizedValuation_algebraMap,
-      (isUniformizer_def _).1 hϖ, (isUniformizer_def _).1 hπ, div_self']
-  have hu' : (valuation (Breve E)).normalizedValuation
-      (j (ϖ' / π ^ ramificationIndex E E')) = 1 := by
-    have h := ValuativeExtension.mapValueGroupWithZero_valuation (A := E') (B := Breve E)
-      (ϖ' / π ^ ramificationIndex E E' : E'ˣ)
-    rw [hu, map_one] at h
-    -- `algebraMap E' (Breve E)` is `ι` by the definition of `ι.toAlgebra`.
-    exact ((valuation (Breve E)).normalizedValuation_eq_one_iff).2 h.symm
-  have hj : j ϖ' = Units.map (algebraMap E (Breve E) : E →* Breve E) ϖ :=
-    Units.ext (ι.commutes _)
-  rw [map_div, map_pow, map_div, map_pow, hj, normalizedValuation_algebraMap_of_isUniformizer hϖ,
-    div_eq_one] at hu'
-  -- So `1 = e * m` for the normalized valuation `m` of `ι π`, and therefore `m = 1`.
-  have hm := congrArg Multiplicative.toAdd hu'
-  rw [toAdd_ofAdd, toAdd_pow, nsmul_eq_mul, eq_comm, Int.mul_eq_one_iff_eq_one_or_neg_one] at hm
-  exact ((valuation (Breve E)).normalizedValuation_eq_ofAdd_one_iff (u := j π)).1
-    (Multiplicative.toAdd.injective (by rw [toAdd_ofAdd]; omega))
 
 variable (E) in
 /-- **Uniformizers are norms from `Breve E ⊗[E] K`.** For a finite extension `K/E` of nonarchimedean

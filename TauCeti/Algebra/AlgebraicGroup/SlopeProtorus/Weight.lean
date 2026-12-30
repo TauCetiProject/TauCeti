@@ -53,6 +53,8 @@ with weights multiplied by `n`.
   then `q r` is an integer for every weight `q` of `ν`.
 * `TauCeti.SlopeProtorus.isCentralPoint_character_comp_iff`: a cocharacter is central exactly when
   it is central as a homomorphism from the slope protorus.
+* `TauCeti.SlopeProtorus.isCentralPoint_scale_comp_iff`: `r ν` is central exactly when `ν` is, for
+  `r ≠ 0`.
 * `TauCeti.SlopeProtorus.isCentralPoint_of_character_one_comp_eq`: if `ν` is central and `r ν` is a
   cocharacter, then this cocharacter is central.
 * `TauCeti.SlopeProtorus.eq_trivialCocharacter_iff_of_character_comp_eq`: if `r ν` is a cocharacter
@@ -296,6 +298,21 @@ theorem isCentralPoint_character_comp_iff {R H : Type*} [CommRing R] [CommRing H
   rw [← HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective
     ((LinearMap.isPure_of_comp_eq_id hρ).rTensor_injective H) (g := toConv l.toAlgHom),
     AlgHom.mapValue_apply, ofConv_toConv, BialgHom.comp_toAlgHom]
+
+/-- A nonzero rational multiple `r ν` of a homomorphism `ν` from the slope protorus is central if
+and only if `ν` is central. -/
+theorem isCentralPoint_scale_comp_iff {R H : Type*} [CommRing R] [CommRing H] [Bialgebra R H]
+    (ν : H →ₐc[R] CoordinateRing R) {r : ℚ} (hr : r ≠ 0) :
+    HopfAlgebra.IsCentralPoint (toConv ((scale R r).comp ν).toAlgHom) ↔
+      HopfAlgebra.IsCentralPoint (toConv ν.toAlgHom) := by
+  have key (s : ℚ) (ν' : H →ₐc[R] CoordinateRing R)
+      (h : HopfAlgebra.IsCentralPoint (toConv ν'.toAlgHom)) :
+      HopfAlgebra.IsCentralPoint (toConv ((scale R s).comp ν').toAlgHom) := by
+    simpa only [AlgHom.mapValue_apply, ofConv_toConv, BialgHom.comp_toAlgHom] using
+      h.mapValue (scale R s : CoordinateRing R →ₐ[R] CoordinateRing R)
+  refine ⟨fun h ↦ ?_, key r ν⟩
+  have h' := key r⁻¹ _ h
+  rwa [scale_comp_scale_comp, mul_inv_cancel₀ hr, scale_one, BialgHom.id_comp] at h'
 
 /-- If a multiple `r ν` of a central homomorphism `ν : D → G` is a cocharacter `l`, then `l` is
 central. -/
