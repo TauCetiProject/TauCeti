@@ -23,7 +23,7 @@ This is the monoid calculation of Abramovich–Chen–Gross–Siebert,
 *Punctured logarithmic maps*, Examples 2.12.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti.LogGeometry
 
@@ -32,28 +32,51 @@ Their sum already gives the base generator. -/
 def standardPuncture : AddSubmonoid (ℕ × ℤ) :=
   AddSubmonoid.closure {(1, -1), (0, 1)}
 
+/-- A presentation by the pole and marking generators. -/
+theorem standardPuncture_eq_closure :
+    standardPuncture = AddSubmonoid.closure {(1, -1), (0, 1)} := (rfl)
+
 namespace standardPuncture
 
 /-- The order of a pole is bounded by the base coordinate. -/
-theorem mem_iff (x : ℕ × ℤ) : x ∈ standardPuncture ↔ -(x.1 : ℤ) ≤ x.2 := by
+@[simp] theorem mem_iff (x : ℕ × ℤ) : x ∈ standardPuncture ↔ -(x.1 : ℤ) ≤ x.2 := by
   rw [standardPuncture, AddSubmonoid.mem_closure_pair]
   simp only [Prod.ext_iff, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
     nsmul_eq_mul, mul_one, mul_zero, add_zero, mul_neg]
   constructor
   · rintro ⟨m, n, h, h'⟩
+    -- The first coordinate casts a natural scalar back into ℕ.
     change m = x.1 at h
-    change -(m : ℤ) + n = x.2 at h'
     omega
   · intro h
     exact ⟨x.1, (x.1 + x.2).toNat, rfl, by omega⟩
 
 /-- Every ordinary marking section survives the puncturing. -/
-theorem mark_mem (a b : ℕ) : (a, (b : ℤ)) ∈ standardPuncture :=
+@[simp] theorem mark_mem (a b : ℕ) : (a, (b : ℤ)) ∈ standardPuncture :=
   (mem_iff _).2 (by simp)
 
 /-- The new section has contact order minus one. -/
-theorem pole_mem : (1, -1) ∈ standardPuncture :=
+@[simp] theorem pole_mem : (1, -1) ∈ standardPuncture :=
   (mem_iff _).2 (by simp)
+
+/-- A homomorphism out of the puncture is determined by the pole and the marking. -/
+@[ext] theorem hom_ext {M : Type*} [Monoid M] {f g : Multiplicative standardPuncture →* M}
+    (hp : f (.ofAdd ⟨_, pole_mem⟩) = g (.ofAdd ⟨_, pole_mem⟩))
+    (hm : f (.ofAdd ⟨(0, 1), mark_mem 0 1⟩) = g (.ofAdd ⟨(0, 1), mark_mem 0 1⟩)) : f = g := by
+  apply MonoidHom.ext
+  intro x
+  refine AddSubmonoid.closure_induction (s := ({(1, -1), (0, 1)} : Set (ℕ × ℤ)))
+    (motive := fun y hy ↦ f (.ofAdd ⟨y, hy⟩) = g (.ofAdd ⟨y, hy⟩)) ?_ ?_ ?_ x.toAdd.property
+  · intro y hy
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
+    rcases hy with rfl | rfl
+    · exact hp
+    · exact hm
+  · exact (map_one f).trans (map_one g).symm
+  · intro y z hy hz ihy ihz
+    -- Addition in the subtype is multiplication in the tagged monoid.
+    change f (.ofAdd ⟨y, hy⟩ * .ofAdd ⟨z, hz⟩) = g (.ofAdd ⟨y, hy⟩ * .ofAdd ⟨z, hz⟩)
+    rw [map_mul, map_mul, ihy, ihz]
 
 variable {R : Type*} [MonoidWithZero R]
 
@@ -61,13 +84,13 @@ variable {R : Type*} [MonoidWithZero R]
 def chart (t : R) : Multiplicative standardPuncture →* R where
   toFun x := if x.toAdd.val.1 = 0 then t ^ x.toAdd.val.2.toNat else 0
   map_one' := by
-    change (if (0 : ℕ) = 0 then t ^ (0 : ℤ).toNat else 0) = 1
     simp
   map_mul' x y := by
     let a := x.toAdd.val
     let b := y.toAdd.val
     have ha : -(a.1 : ℤ) ≤ a.2 := (mem_iff _).1 x.toAdd.property
     have hb : -(b.1 : ℤ) ≤ b.2 := (mem_iff _).1 y.toAdd.property
+    -- Multiplication adds both coordinates of the underlying pair.
     change (if a.1 + b.1 = 0 then t ^ (a.2 + b.2).toNat else 0) =
       (if a.1 = 0 then t ^ a.2.toNat else 0) * (if b.1 = 0 then t ^ b.2.toNat else 0)
     by_cases h : a.1 = 0
@@ -76,17 +99,29 @@ def chart (t : R) : Multiplicative standardPuncture →* R where
       · simp [h, k]
     · simp [Nat.add_eq_zero_iff, h]
 
+/-- Evaluate the chart in base and marking coordinates. -/
+theorem chart_apply (t : R) (x : Multiplicative standardPuncture) :
+    chart t x = if x.toAdd.val.1 = 0 then t ^ x.toAdd.val.2.toNat else 0 := (rfl)
+
+/-- The pole generator maps to zero. -/
+@[simp] theorem chart_pole (t : R) : chart t (.ofAdd ⟨_, pole_mem⟩) = 0 := by
+  simp [chart_apply]
+
 /-- On ordinary sections this is the standard log point chart times the marking chart. -/
-theorem chart_mark (t : R) (a b : ℕ) :
+@[simp] theorem chart_mark (t : R) (a b : ℕ) :
     chart t (.ofAdd ⟨_, mark_mem a b⟩) = 0 ^ a * t ^ b := by
-  change (if a = 0 then t ^ (b : ℤ).toNat else 0) = _
+  rw [chart_apply]
   by_cases h : a = 0 <;> simp [h, zero_pow]
 
+/-- The marking generator maps to the parameter. -/
+@[simp] theorem chart_marking (t : R) : chart t (.ofAdd ⟨(0, 1), mark_mem 0 1⟩) = t := by
+  simp [chart_apply]
+
 /-- All sections added by puncturing map to zero. -/
-theorem chart_eq_zero_of_neg (t : R) (x : standardPuncture) (h : x.val.2 < 0) :
+theorem chart_eq_zero_of_snd_neg (t : R) (x : standardPuncture) (h : x.val.2 < 0) :
     chart t (.ofAdd x) = 0 := by
   have := (mem_iff _).1 x.property
-  exact ite_eq_right (show x.val.1 ≠ 0 by omega)
+  simp [chart_apply, show x.val.1 ≠ 0 by omega]
 
 end standardPuncture
 end TauCeti.LogGeometry
