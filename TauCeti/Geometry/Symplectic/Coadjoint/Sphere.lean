@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Orthogonal.CoadjointOrbit
 public import TauCeti.Algebra.Lie.Orthogonal.CrossProduct
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
-public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.UnitSphere
+public import TauCeti.Geometry.Manifold.Riemannian.Sphere.VolumeForm
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Comoment
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere
 
@@ -54,9 +54,10 @@ plane, this determines `r σ`: it is the KKS form of the sphere of radius `r`, t
 along `x ↦ r x`. The sign is forced: for `r ≠ 0`, `x ↦ ν_{r x}` is a moment map for `r σ` but
 not for the form `-(r σ)` of the opposite sign convention
 (`TauCeti.not_isMomentMap_neg_smul_sphereAreaForm`). Since the unit sphere has area `4π`
-(`Orientation.integralTopForm_sphereOrientation_sphereVolumeForm`), the integral of `r σ` over `S²`
-with its outward-normal orientation is `4π r` (`TauCeti.integralTopForm_smul_sphereAreaForm`). For
-`r > 0` this is the KKS area of the coadjoint sphere of radius `r`, not its Euclidean area `4π r²`:
+(`Orientation.integralTopForm_sphereOrientation_sphereVolumeForm` with
+`TauCeti.roundSphereVolume_two`), the integral of `r σ` over `S²` with its outward-normal
+orientation is `4π r` (`TauCeti.integralTopForm_smul_sphereAreaForm`). For `r > 0` this is the KKS
+area of the coadjoint sphere of radius `r`, not its Euclidean area `4π r²`:
 read on that sphere, the KKS form is `1 / r` times its Euclidean area form. For `r ≤ 0` the
 integral is a signed value; for its own symplectic orientation, the outward-normal orientation of
 `S²` when `r > 0` and its opposite when `r < 0`, the form `r σ`, `r ≠ 0`, integrates to `4π |r|`
@@ -345,7 +346,8 @@ theorem integralTopForm_smul_sphereAreaForm (r : ℝ) :
     integralTopForm (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
       (r • sphereAreaForm).val = 4 * Real.pi * r := by
   rw [Submodule.coe_smul, integralTopForm_smul, sphereAreaForm_eq_sphereVolumeForm,
-    Orientation.integralTopForm_sphereOrientation_sphereVolumeForm, mul_comm]
+    Orientation.integralTopForm_sphereOrientation_sphereVolumeForm, roundSphereVolume_two,
+    mul_comm]
 
 /-- **The area of `r σ` for its own orientation is `4π |r|`.** For `r ≠ 0`, the form `r σ` on `S²`
 integrates to `4π |r|` for its symplectic orientation, whatever the sign of `r`. -/

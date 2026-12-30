@@ -87,7 +87,8 @@ lower bound on the dimension is needed: in dimension one, both measures count po
 * `TauCeti.roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma`, `TauCeti.roundSphereVolume_pos`: the
   value `|Sⁿ| = 2 π ^ ((n + 1) / 2) / Γ((n + 1) / 2)` and the positivity of `|Sⁿ|`.
 * `TauCeti.roundSphereVolume_zero`, `TauCeti.roundSphereVolume_one`,
-  `TauCeti.roundSphereVolume_two`: `|S⁰| = 2`, `|S¹| = 2π` and `|S²| = 4π`.
+  `TauCeti.roundSphereVolume_two`, `TauCeti.roundSphereVolume_three`: `|S⁰| = 2`, `|S¹| = 2π`,
+  `|S²| = 4π` and `|S³| = 2π²`.
 * `TauCeti.sq_integral_sphere_norm_mul_le`: Cauchy–Schwarz for functions continuous on
   `sphere c r`, against the sphere's Hausdorff measure.
 * `TauCeti.eventually_integrableOn_sphere_of_isBigO_one`: in dimension `d + 1`, a function that
@@ -644,6 +645,13 @@ theorem roundSphereVolume_two : roundSphereVolume 2 = 4 * Real.pi := by
     Real.Gamma_add_one (by norm_num), ← Real.sqrt_eq_rpow, Real.Gamma_one_half_eq]
   field_simp
   ring
+
+/-- `|S³| = 2π²`: the volume of the unit sphere of `ℝ⁴`. -/
+@[simp]
+theorem roundSphereVolume_three : roundSphereVolume 3 = 2 * Real.pi ^ 2 := by
+  have h4 : ((3 : ℕ) + 1 : ℝ) / 2 = (1 : ℕ) + 1 := by norm_num
+  rw [roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma, h4, Real.Gamma_nat_eq_factorial,
+    Nat.factorial_one, Nat.cast_one, div_one, one_add_one_eq_two, Real.rpow_two]
 
 omit [FiniteDimensional ℝ E] in
 /-- The unit sphere of every real inner product space of dimension `n + 1` has normalized

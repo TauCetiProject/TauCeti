@@ -9,7 +9,7 @@ public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
 import Mathlib.GroupTheory.Perm.Fin
 
 /-!
-# Wedge products of two real two-forms
+# Wedge products with a two-form
 
 For real two-forms `ω` and `β`, the four-form `ω ∧ β` (the real wedge
 `ContinuousAlternatingMap.pairedWedge` along multiplication) takes on `(a, b, c, d)` the value
@@ -22,7 +22,10 @@ two for `β`, with both pairs kept in their original order
 (`ContinuousAlternatingMap.pairedWedge_mul_apply_two_two`). The determinant normalization of the
 wedge divides the sum over the `24` permutations by `2! 2! = 4`, which is the number of
 permutations producing each such choice. The same formula holds for vector-valued two-forms wedged
-along a bilinear map (`ContinuousAlternatingMap.pairedWedge_apply_two_two`).
+along a bilinear map (`ContinuousAlternatingMap.pairedWedge_apply_two_two`), and the wedge of a
+two-form `ω` with a one-form `α` has the three-term formula
+`ω(a, b) α(c) - ω(a, c) α(b) + ω(b, c) α(a)`
+(`ContinuousAlternatingMap.pairedWedge_apply_two_one`).
 
 Taking `β = ω` shows that the square `ω²` is twice the Pfaffian expression
 `ω(a, b) ω(c, d) - ω(a, c) ω(b, d) + ω(a, d) ω(b, c)`
@@ -36,6 +39,8 @@ nondegenerate, through the volume criterion `ContinuousAlternatingMap.wedgePow_n
 
 * `ContinuousAlternatingMap.pairedWedge_apply_two_two`: the six-term formula for the wedge of two
   vector-valued two-forms along a bilinear map.
+* `ContinuousAlternatingMap.pairedWedge_apply_two_one`: the three-term formula for the wedge of a
+  vector-valued two-form and one-form along a bilinear map.
 * `ContinuousAlternatingMap.pairedWedge_mul_apply_two_two`: the six-term formula for `ω ∧ β`.
 * `ContinuousAlternatingMap.wedgePow_two_eq`: the square of a two-form is its wedge with itself.
 * `ContinuousAlternatingMap.wedgePow_two_apply`: the Pfaffian formula for `ω²`.
@@ -111,6 +116,45 @@ theorem pairedWedge_apply_two_two (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
     apply_vecCons_swap ω c b, apply_vecCons_swap ω d b, apply_vecCons_swap ω d c,
     apply_vecCons_swap β b a, apply_vecCons_swap β c a, apply_vecCons_swap β d a,
     apply_vecCons_swap β c b, apply_vecCons_swap β d b, apply_vecCons_swap β d c,
+    map_neg, _root_.neg_apply]
+  module
+
+/-- **The wedge of a two-form and a one-form, evaluated.** For a bilinear map `μ`,
+`(ω ∧ α)(a, b, c) = μ(ω(a, b), α(c)) - μ(ω(a, c), α(b)) + μ(ω(b, c), α(a))`. -/
+theorem pairedWedge_apply_two_one (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
+    (hμ : Continuous (Function.uncurry fun x y ↦ μ x y)) (ω : E [⋀^Fin 2]→L[ℝ] F₁)
+    (α : E [⋀^Fin 1]→L[ℝ] F₂) (a b c : E) :
+    pairedWedge μ hμ ω α ![a, b, c] =
+      μ (ω ![a, b]) (α ![c]) - μ (ω ![a, c]) (α ![b]) + μ (ω ![b, c]) (α ![a]) := by
+  have hω (σ : Equiv.Perm (Fin 3)) : ω (fun i ↦ ![a, b, c] (σ (Fin.castAdd 1 i))) =
+      ω ![![a, b, c] (σ 0), ![a, b, c] (σ 1)] := by
+    congr 1
+    ext i
+    fin_cases i <;> rfl
+  have hα (σ : Equiv.Perm (Fin 3)) : α (fun i ↦ ![a, b, c] (σ (Fin.natAdd 2 i))) =
+      α ![![a, b, c] (σ 2)] := by
+    congr 1
+    ext i
+    fin_cases i
+    rfl
+  -- The value at `2` of the permutations of `Fin 3` produced by `Finset.univ_perm_fin_succ`.
+  have h₂ (e : Equiv.Perm (Fin 2)) (p : Fin 3) :
+      Equiv.Perm.decomposeFin.symm (p, e) 2 = Equiv.swap 0 p (e 1).succ := by
+    rw [← Fin.succ_one_eq_two, Equiv.Perm.decomposeFin_symm_apply_succ]
+  rw [pairedWedge_apply]
+  simp only [hω, hα]
+  simp only [Finset.univ_perm_fin_succ, Finset.sum_map, ← Finset.univ_product_univ,
+    Finset.sum_product, Fin.sum_univ_succ, Equiv.toEmbedding_apply,
+    Equiv.Perm.decomposeFin.symm_sign, Fintype.sum_unique]
+  simp only [Equiv.Perm.decomposeFin_symm_apply_zero, Equiv.Perm.decomposeFin_symm_apply_one, h₂,
+    Equiv.swap_apply_def, Fin.isValue]
+  simp only [Nat.factorial_two, Nat.factorial_one, Nat.cast_one, Nat.cast_ofNat, ↓reduceIte,
+    Nat.reduceAdd, Nat.succ_eq_add_one, Fin.default_eq_zero, Fin.isValue,
+    Equiv.Perm.default_eq, Equiv.Perm.sign_one, mul_one, Matrix.cons_val_zero,
+    Fin.succ_zero_eq_one, one_ne_zero, Matrix.cons_val_one, Fin.succ_one_eq_two, Fin.reduceEq,
+    Matrix.cons_val, one_smul, mul_neg, Units.neg_smul, neg_neg]
+  -- Each of the three terms appears twice, with the two arguments of `ω` reversed.
+  simp only [apply_vecCons_swap ω b a, apply_vecCons_swap ω c a, apply_vecCons_swap ω c b,
     map_neg, _root_.neg_apply]
   module
 
