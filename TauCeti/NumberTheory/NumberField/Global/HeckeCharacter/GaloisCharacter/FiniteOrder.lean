@@ -159,7 +159,8 @@ theorem baseChange_ideleClassCharacter {L : Type} [Field L] [NumberField L] [Alg
     baseChange L χ.ideleClassCharacter =
       (χ.comp (Field.absoluteGaloisGroup.mapOfAlgebra K L)).ideleClassCharacter := by
   rw [ContinuousMonoidHom.ideleClassCharacter_comp_mapOfAlgebra]
-  exact ContinuousMonoidHom.ext fun c ↦ baseChange_apply _ c
+  ext c
+  rw [baseChange_apply, ContinuousMonoidHom.coe_comp, Function.comp_apply]
 
 /-! ### Finite places -/
 

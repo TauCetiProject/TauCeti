@@ -232,6 +232,7 @@ theorem ideleClassCharacter_comp_mapOfAlgebra {L : Type} [Field L] [NumberField 
     (χ.comp (Field.absoluteGaloisGroup.mapOfAlgebra K L)).ideleClassCharacter =
       χ.ideleClassCharacter.comp (ideleClassNormMap K L) := by
   refine (eq_ideleClassCharacter fun c σ hσ ↦ ?_).symm
+  rw [coe_comp, coe_comp, Function.comp_apply, Function.comp_apply]
   exact ideleClassCharacter_eq_of_mk_eq_absoluteGlobalArtinMap χ
     (c.absoluteGlobalArtinMap_ideleClassNormMap σ hσ).symm
 
@@ -408,7 +409,8 @@ theorem ideleClassCharacter_ofCompletion_of_isComplexConjugation
   obtain ⟨c', hc', hc'x⟩ :=
     exists_isComplexConjugation_mk_eq_absoluteGlobalArtinMap_ofCompletion hc.isReal hx
   rw [ideleClassCharacter_eq_of_mk_eq_absoluteGlobalArtinMap χ hc'x]
-  exact isConj_iff_eq.mp <| (χ : Field.absoluteGaloisGroup K →* A).map_isConj (hc'.isConj hc)
+  simpa only [isConj_iff_eq, MonoidHom.coe_ofClass] using
+    (χ : Field.absoluteGaloisGroup K →* A).map_isConj (hc'.isConj hc)
 
 end Infinite
 

@@ -73,7 +73,8 @@ theorem exists_isComplexConjugation_mk_eq_absoluteGlobalArtinMap_ofCompletion
   obtain ⟨τ, hτ⟩ := QuotientGroup.mk_surjective (infiniteArtinAt w x)
   have hτ1 : τ ≠ 1 := by
     rintro rfl
-    exact hx.not_gt ((infiniteArtinAt_eq_one_iff_of_isReal w hw x).mp hτ.symm)
+    rw [QuotientGroup.mk_one, eq_comm, infiniteArtinAt_eq_one_iff_of_isReal w hw] at hτ
+    exact hx.not_gt hτ
   exact ⟨_, hw.isComplexConjugation_mapOfAlgebra hτ1,
     (absoluteGlobalArtinMap_ofCompletion_eq_of_mk_eq_infiniteArtinAt w x hτ).symm⟩
 

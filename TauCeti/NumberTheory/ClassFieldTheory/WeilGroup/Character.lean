@@ -215,7 +215,7 @@ private theorem exists_openNormalSubgroup_comap_weilToAbsolute_le_ker
       ψ.val (inertiaToWeil K σ) = 1 := by
     simpa using Set.ext_iff.mp hOψ σ
   obtain ⟨U, hU⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hO
-    ((hinertia 1).mpr (by simp))
+    (by simpa only [OneMemClass.coe_one] using (hinertia 1).mpr (by simp only [map_one]))
   -- Let `N` be the product of the order of `ψ` and the index of `U`.
   have hUi : U.toSubgroup.index ≠ 0 :=
     have := U.toSubgroup.quotient_finite_of_isOpen U.isOpen'
@@ -226,7 +226,7 @@ private theorem exists_openNormalSubgroup_comap_weilToAbsolute_le_ker
   refine ⟨U ⊓ V, fun w hw ↦ ?_⟩
   -- The degree of `w` is a multiple of `N`, so `w` is the product of an element of inertia lying in
   -- `U` and of the `N * k`-th power of an element `φ` of degree one, on which `ψ` is trivial.
-  obtain ⟨hwU, hwV⟩ := hw
+  obtain ⟨hwU, hwV⟩ := Subgroup.mem_inf.mp (Subgroup.mem_comap.mp hw)
   obtain ⟨k, hk⟩ := hV w hwV
   obtain ⟨φ, hφ⟩ := surjective_weilDegree K (.ofAdd 1)
   obtain ⟨σ, hσ⟩ := exists_eq_inertiaToWeil_mul_zpow hφ w
