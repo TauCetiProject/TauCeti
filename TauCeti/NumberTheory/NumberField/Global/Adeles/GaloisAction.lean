@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Field.WithAbs
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
@@ -56,6 +57,9 @@ An automorphism of `L` over `K` preserves the place of `K` below a place of `L`
 (`IsDedekindDomain.HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv`), so its transport fixes
 the indicator of the places above a set of places of `K`
 (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_indicatorOne_primesAbove`).
+
+At the infinite places the components of the transport are likewise given by the isomorphisms of
+completions that extend `e` (`TauCeti.GlobalNumberFields.infiniteAdeleEquiv_apply_eq_congr`).
 
 The construction uses `finiteAdeleExtension` and `infiniteAdeleExtension` with the algebra
 structure induced by the field isomorphism (for the finite adeles,
@@ -138,6 +142,26 @@ theorem infiniteAdeleEquiv_apply (e : K ≃+* L) (a : InfiniteAdeleRing K)
         (a (w.comap (algebraMap K L))) := by
   let := e.toRingHom.toAlgebra
   exact infiniteAdeleExtension_apply a w
+
+variable {K L} in
+/-- **Transport of infinite adeles at a place.** If the field isomorphism `e : K ≃+* L` carries the
+absolute value of `w` to that of `w'`, then the component at `w'` of the transport of an infinite
+adele `a` is the image of its component `a_w` under the isomorphism `K_w ≃ L_{w'}` extending `e`. -/
+theorem infiniteAdeleEquiv_apply_eq_congr (e : K ≃+* L) {w : InfinitePlace K}
+    {w' : InfinitePlace L} (h : ∀ x, w' (e x) = w x) (a : InfiniteAdeleRing K) :
+    infiniteAdeleEquiv K L e a w' = AbsoluteValue.Completion.congr e h (a w) := by
+  obtain rfl : w = w'.comap (e : K →+* L) := InfinitePlace.ext _ _ fun x ↦ (h x).symm
+  let := e.toRingHom.toAlgebra
+  -- The map of completions is continuous and extends `e`.
+  refine (infiniteAdeleEquiv_apply K L e a w').trans <| congr_fun
+    (AbsoluteValue.Completion.eq_congr_of_continuous h (f := AbsoluteValue.Completion.map
+      (w'.comap (algebraMap K L)).val w'.val) (AbsoluteValue.Completion.continuous_map _ _)
+      fun x ↦ ?_) _
+  have hx := (infiniteAdeleEquiv_apply K L e (algebraMap K _ x) w').symm.trans
+    (congr_fun (infiniteAdeleEquiv_algebraMap K L e x) w')
+  simp only [InfiniteAdeleRing.algebraMap_apply,
+    ← InfinitePlace.Completion.algebraMap_apply_eq_coe] at hx
+  exact hx
 
 /-- Transport of infinite adeles along the identity field isomorphism is the identity. -/
 @[simp]

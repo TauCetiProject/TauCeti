@@ -43,6 +43,9 @@ Restriction identifies the continuous complex embeddings of the completion with 
   homomorphism `K_v →+* ℂ` extending `σ`.
 * `NumberField.InfinitePlace.Completion.extensionEmbeddingOf_conjugate`: the extension of the
   conjugate embedding is the conjugate of the extension.
+* `NumberField.InfinitePlace.Completion.extensionEmbeddingOf_of_isReal`,
+  `NumberField.InfinitePlace.Completion.surjective_extensionEmbeddingOf_of_isComplex`: at a real
+  place it is the real embedding of the completion; at a complex place it is surjective.
 -/
 
 public section
@@ -122,6 +125,24 @@ theorem eq_extensionEmbeddingOf {σ : K →+* ℂ} (h : mk σ = v) {f : v.Comple
     f = extensionEmbeddingOf v σ :=
   DFunLike.coe_injective <| funext_of_continuous hf (continuous_extensionEmbeddingOf v σ)
     fun x ↦ by rw [hfσ, extensionEmbeddingOf_algebraMap h]
+
+/-- At a complex place every extension `extensionEmbeddingOf v σ` is surjective. -/
+theorem surjective_extensionEmbeddingOf_of_isComplex (σ : K →+* ℂ) (hv : v.IsComplex) :
+    Function.Surjective (extensionEmbeddingOf v σ) := by
+  by_cases h : σ = v.embedding
+  · rw [h, extensionEmbeddingOf_embedding]
+    exact surjective_extensionEmbedding_of_isComplex hv
+  · rw [extensionEmbeddingOf_of_ne v h]
+    exact (starRingEnd ℂ).surjective.comp (surjective_extensionEmbedding_of_isComplex hv)
+
+/-- At a real place every extension `extensionEmbeddingOf v σ` is the real embedding of `K_v`. -/
+theorem extensionEmbeddingOf_of_isReal (σ : K →+* ℂ) (hv : v.IsReal)
+    (x : v.Completion) :
+    extensionEmbeddingOf v σ x = extensionEmbeddingOfIsReal hv x := by
+  by_cases h : σ = v.embedding
+  · rw [h, extensionEmbeddingOf_embedding, extensionEmbeddingOfIsReal_apply]
+  · rw [extensionEmbeddingOf_of_ne v h, RingHom.comp_apply, ← extensionEmbeddingOfIsReal_apply hv,
+      Complex.conj_ofReal]
 
 /-- The extension of the conjugate of an embedding `σ` inducing `v` is the complex conjugate of
 the extension of `σ`. -/

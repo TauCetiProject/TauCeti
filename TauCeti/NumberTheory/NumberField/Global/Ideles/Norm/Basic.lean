@@ -45,6 +45,10 @@ class group.
 
 * `NumberField.IdeleGroup.mem_of_forall_ofCompletion_mem_of_forall_ofAdicCompletion_mem`: a closed
   subgroup of the idele group contains an idele if it contains the local components of the idele.
+* `NumberField.IdeleGroup.eq_of_mk_eq_of_toFiniteIdele_eq`: an idele is determined by its class and
+  its finite part.
+* `NumberField.IdeleClassGroup.ofCompletion_injective`: the map from the units of an infinite
+  completion to the idele class group is injective.
 * `TauCeti.GlobalNumberFields.eventually_norm_ideleFiniteCoord_eq_one`: the finite coordinates of
   an idele have norm `1` at all but finitely many places.
 * `TauCeti.GlobalNumberFields.coe_ideleNorm`: the idele norm is the product of the normalized local
@@ -239,6 +243,29 @@ theorem IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_ofCompletion
   Units.ext <| by
     rw [HeightOneSpectrum.coe_ideleFiniteCoord]
     rfl
+
+/-- If there are finite places, an idele is determined by its class and its finite part, because a
+principal idele that is `1` at the finite places is `1`. -/
+theorem NumberField.IdeleGroup.eq_of_mk_eq_of_toFiniteIdele_eq (hR : ¬IsField R)
+    {a b : IdeleGroup R K} (h : (a : IdeleClassGroup R K) = b)
+    (h' : IdeleGroup.toFiniteIdele R K a = IdeleGroup.toFiniteIdele R K b) : a = b := by
+  obtain ⟨x, hx⟩ := QuotientGroup.eq_iff_div_mem.1 h
+  have hx' := congrArg Units.val (congrArg (IdeleGroup.toFiniteIdele R K) hx)
+  rw [map_div, h', div_self', IdeleGroup.toFiniteIdele_unitEmbedding] at hx'
+  obtain rfl : x = 1 := Units.ext (FiniteAdeleRing.algebraMap_injective K hR (by simpa using hx'))
+  rwa [map_one, eq_comm, div_eq_one] at hx
+
+/-- **`K_wˣ` embeds in the idele class group** for an infinite place `w`, if there are finite
+places: a unit of `K_w` is determined by the class of the idele concentrated at `w` with that
+component. -/
+theorem NumberField.IdeleClassGroup.ofCompletion_injective (hR : ¬IsField R) (w : InfinitePlace K) :
+    Function.Injective (IdeleClassGroup.ofCompletion R K w) := by
+  intro u u' h
+  simp only [IdeleClassGroup.ofCompletion_apply] at h
+  have h' := IdeleGroup.eq_of_mk_eq_of_toFiniteIdele_eq hR h
+    (by simp only [IdeleGroup.toFiniteIdele_ofCompletion])
+  rw [← w.ideleInfiniteCoord_ofCompletion_self (R := R) u, h',
+    w.ideleInfiniteCoord_ofCompletion_self]
 
 /-- The infinite coordinates of a product of ideles, one concentrated at each place of a finite set
 `T` of infinite places: the prescribed unit at a place of `T`, and `1` elsewhere. -/

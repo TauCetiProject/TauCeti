@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import TauCeti.Analysis.Normed.Field.WithAbs
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Embedding
 
 /-!
 # The real numbers inside an archimedean completion
@@ -39,6 +41,10 @@ unit `completionNormSection w t = t ^ (1 / m_w)` has normalized absolute value `
   determines `ofReal w r`.
 * `NumberField.InfinitePlace.Completion.norm_ofReal` and
   `NumberField.InfinitePlace.Completion.isometry_ofReal`: the embedding preserves absolute values.
+* `NumberField.InfinitePlace.Completion.eq_ofReal_of_continuous`: `ofReal w` is the only continuous
+  ring homomorphism `ℝ →+* K_w`. So the maps of completions preserve the copies of `ℝ`
+  (`NumberField.InfinitePlace.Completion.congr_ofReal`,
+  `NumberField.InfinitePlace.Completion.map_ofReal`).
 * `NumberField.InfinitePlace.completionNormalizedAbsValue_ofReal`: the normalized absolute value
   of `ofReal w r` is `|r| ^ w.mult`.
 * `NumberField.InfinitePlace.exists_completionNormalizedAbsValue_eq`: every nonnegative real
@@ -154,6 +160,44 @@ theorem isometry_ofReal : Isometry (ofReal w) :=
 @[continuity, fun_prop]
 theorem continuous_ofReal : Continuous (ofReal w) :=
   (isometry_ofReal w).continuous
+
+variable {w}
+
+/-- The extension to `K_w` of any complex embedding is the identity on the copy of `ℝ`. -/
+@[simp]
+theorem extensionEmbeddingOf_ofReal (σ : K →+* ℂ) (r : ℝ) :
+    extensionEmbeddingOf w σ (ofReal w r) = r := by
+  by_cases h : σ = w.embedding
+  · rw [h, extensionEmbeddingOf_embedding, extensionEmbedding_ofReal]
+  · rw [extensionEmbeddingOf_of_ne w h, RingHom.comp_apply, extensionEmbedding_ofReal,
+      Complex.conj_ofReal]
+
+/-- **Uniqueness of `ofReal`**: it is the only continuous ring homomorphism from `ℝ` to an
+archimedean completion. -/
+theorem eq_ofReal_of_continuous {f : ℝ →+* w.Completion} (hf : Continuous f) : f = ofReal w :=
+  RingHom.ext fun r ↦ (eq_ofReal_iff w).2 <|
+    DFunLike.congr_fun (Complex.ringHom_eq_ofReal_of_continuous
+      (f := (extensionEmbedding w).comp f) ((isometry_extensionEmbedding w).continuous.comp hf)) r
+
+variable {L : Type*} [Field L] {w' : InfinitePlace L}
+
+/-- The isomorphism of completions that extends a field isomorphism is the identity on the copies of
+`ℝ`. -/
+@[simp]
+theorem congr_ofReal {e : K ≃+* L} (h : ∀ x, w' (e x) = w x) (r : ℝ) :
+    AbsoluteValue.Completion.congr e h (ofReal w r) = ofReal w' r :=
+  DFunLike.congr_fun (eq_ofReal_of_continuous
+    (f := (AbsoluteValue.Completion.congr e h : w.Completion →+* w'.Completion).comp (ofReal w))
+    ((AbsoluteValue.Completion.continuous_congr h).comp (continuous_ofReal w))) r
+
+/-- For a place `w'` of an extension above `w`, the map of completions is the identity on the copies
+of `ℝ`. -/
+@[simp]
+theorem map_ofReal [Algebra K L] [w'.LiesOver w] (r : ℝ) :
+    AbsoluteValue.Completion.map w.val w'.val (ofReal w r) = ofReal w' r :=
+  DFunLike.congr_fun (eq_ofReal_of_continuous
+    (f := (AbsoluteValue.Completion.map w.val w'.val).comp (ofReal w))
+    ((AbsoluteValue.Completion.isometry_map _ _).continuous.comp (continuous_ofReal w))) r
 
 end Completion
 

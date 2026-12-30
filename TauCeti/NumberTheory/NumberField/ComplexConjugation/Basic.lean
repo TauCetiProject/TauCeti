@@ -56,6 +56,8 @@ there is no residue field, and no congruence `σ x ≡ x ^ q`.
 * `TauCeti.NumberField.isTotallyComplex_fixedField_of_complexConjugationAt_notMem`: the fixed field
   of a subgroup of the Galois group of a totally complex field, containing no complex
   conjugation, is totally complex.
+* `NumberField.ComplexEmbedding.IsConj.zpowers_eq_stabilizer_mk`: the complex conjugation of an
+  embedding generates the stabilizer of its place.
 * `NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsHom`: conversely, in a tower
   `F ⊆ K ⊆ Ω` with `K` totally complex, no complex conjugation in `Gal(Ω/F)` comes from
   `Gal(Ω/K)`.
@@ -266,6 +268,18 @@ theorem _root_.NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsH
 end TauCeti.NumberField
 
 namespace NumberField.ComplexEmbedding
+
+/-- The complex conjugation of an embedding `φ` generates the stabilizer of the place of `φ`. -/
+theorem IsConj.zpowers_eq_stabilizer_mk {k K : Type*} [Field k] [Field K] [Algebra k K]
+    {φ : K →+* ℂ} {σ : Gal(K/k)} (h : IsConj φ σ) :
+    Subgroup.zpowers σ = MulAction.stabilizer Gal(K/k) (InfinitePlace.mk φ) := by
+  refine le_antisymm (Subgroup.zpowers_le.2 ?_) fun g hg ↦ ?_
+  · rw [← SetLike.mem_coe, h.coe_stabilizer_mk]
+    simp
+  · rw [← SetLike.mem_coe, h.coe_stabilizer_mk] at hg
+    obtain rfl | rfl := hg
+    · exact one_mem _
+    · exact Subgroup.mem_zpowers _
 
 /-- If `σ` is the conjugation under the complex embedding `φ`, then `φ` sends `x * σ x` to the
 squared absolute value `‖φ x‖ ^ 2`. -/
