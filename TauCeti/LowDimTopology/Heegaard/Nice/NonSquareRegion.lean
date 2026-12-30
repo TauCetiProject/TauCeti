@@ -7,8 +7,6 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.Rectangle
 import TauCeti.InformationTheory.Hamming
-import TauCeti.LowDimTopology.Heegaard.Swap.Basic
-import Mathlib.Tactic.Linarith
 
 /-!
 # Counted domains of a nice Heegaard diagram which are not made of squares only
@@ -184,60 +182,6 @@ private theorem exists_not_isSquareAt (hσ : H.IsCrossingSign σ) (hD0 : 0 ≤ D
 
 variable [Fintype Region] {χ : Region → ℤ}
 
-/-- A domain of index at most one and nonnegative Euler measure which moves only the point on the
-curve `a` vanishes at the other points, and one of its two corners is convex. -/
-private theorem pointMeasure_of_maslovIndex_le (hD : H.IsDomainBetween x y D) (hD0 : 0 ≤ D)
-    (he : 0 ≤ H.eulerMeasure χ D) (hμ : H.maslovIndex χ x y D ≤ 1) {a : Fin n}
-    (ha : H.point x a ≠ H.point y a) (hxy : ∀ i, i ≠ a → H.point x i = H.point y i) :
-    (∀ i, i ≠ a → H.pointMeasure D (H.point x i) = 0) ∧
-      (H.pointMeasure D (H.point x a) = 4⁻¹ ∨ H.pointMeasure D (H.point y a) = 4⁻¹) := by
-  classical
-  have hsum (g : H.Generator) : H.generatorPointMeasure g D = H.pointMeasure D (H.point g a) +
-      ∑ i ∈ univ.erase a, H.pointMeasure D (H.point g i) := by
-    rw [generatorPointMeasure_apply]
-    exact (add_sum_erase _ _ (mem_univ a)).symm
-  have hrest : ∑ i ∈ univ.erase a, H.pointMeasure D (H.point y i) =
-      ∑ i ∈ univ.erase a, H.pointMeasure D (H.point x i) :=
-    sum_congr rfl fun i hi => by rw [hxy i (ne_of_mem_erase hi)]
-  rw [maslovIndex_apply, hsum x, hsum y, hrest] at hμ
-  have hxa := hD.inv_four_le_pointMeasure_point_left hD0 ha
-  have hya := hD.inv_four_le_pointMeasure_point_right hD0 ha
-  have hzero (i : Fin n) (hi : i ≠ a) : H.pointMeasure D (H.point x i) = 0 := by
-    -- The four quadrants there have even total multiplicity, which is less than two.
-    have hle : H.pointMeasure D (H.point x i) ≤
-        ∑ i ∈ univ.erase a, H.pointMeasure D (H.point x i) :=
-      single_le_sum (fun i _ => H.pointMeasure_nonneg hD0 _) (mem_erase.mpr ⟨hi, mem_univ i⟩)
-    have h₀ := H.pointMeasure_nonneg hD0 (H.point x i)
-    obtain ⟨m, hm⟩ := H.exists_four_mul_pointMeasure_eq D (H.point x i)
-    have hc : H.alphaArcBoundary (H.alphaBoundary D) (H.point x i) = 0 := by
-      rw [(isDomainBetween_iff.mp hD).1, Pi.sub_apply, H.generatorChain_point, hxy i hi,
-        H.generatorChain_point, sub_self]
-    rw [hc, zero_add] at hm
-    have h₁ : ((2 * m : ℤ) : ℚ) < 2 := by linarith
-    have h₂ : (0 : ℚ) ≤ ((2 * m : ℤ) : ℚ) := by linarith
-    norm_cast at h₁ h₂
-    obtain rfl : m = 0 := by omega
-    simpa using hm
-  refine ⟨hzero, ?_⟩
-  rw [sum_eq_zero fun i hi => hzero i (ne_of_mem_erase hi)] at hμ
-  obtain ⟨m, hm⟩ := H.exists_four_mul_pointMeasure_eq D (H.point x a)
-  obtain ⟨m', hm'⟩ := H.exists_four_mul_pointMeasure_eq D (H.point y a)
-  rw [hD.alphaArcBoundary_alphaBoundary_point_left ha] at hm
-  rw [hD.alphaArcBoundary_alphaBoundary_point_right ha] at hm'
-  have h₁ : ((-1 + 2 * m + (1 + 2 * m') : ℤ) : ℚ) ≤ 4 := by
-    rw [Int.cast_add, ← hm, ← hm']
-    linarith
-  have h₂ : (1 : ℚ) ≤ ((-1 + 2 * m : ℤ) : ℚ) := by linarith
-  have h₃ : (1 : ℚ) ≤ ((1 + 2 * m' : ℤ) : ℚ) := by linarith
-  norm_cast at h₁ h₂ h₃
-  obtain rfl | rfl : m = 1 ∨ m' = 0 := by omega
-  · left
-    rw [show (-1 + 2 * 1 : ℤ) = 1 from rfl, Int.cast_one] at hm
-    linarith
-  · right
-    rw [mul_zero, add_zero, Int.cast_one] at hm'
-    linarith
-
 omit [Fintype Region] in
 /-- Let `D` cover the quadrant `c` at a point of the generator `x`, with point measure `1 / 4` there
 and zero at the other points of `x`, and let `D` have no corner of the sign of `c` elsewhere. Then
@@ -276,8 +220,8 @@ theorem IsNice.exists_cornerCount_eq_two [DecidableEq Point] (hN : H.IsNice χ)
   obtain ⟨hDd, hz, hD0, hμ⟩ := mem_hatDomains_iff.mp hD
   obtain ⟨a, ha, hxy⟩ := hammingDist_eq_one_iff_existsUnique.mp hm
   replace hxy (i : Fin n) (hi : i ≠ a) : H.point x i = H.point y i := not_not.mp (mt (hxy i) hi)
-  obtain ⟨hzero, hcorner⟩ := pointMeasure_of_maslovIndex_le hDd hD0 (hN.eulerMeasure_nonneg hD0 hz)
-    hμ.le ha hxy
+  obtain ⟨hzero, hcorner⟩ := hDd.pointMeasure_eq_of_maslovIndex_le_one χ hD0
+    (hN.eulerMeasure_nonneg hD0 hz) hμ.le ha hxy
   -- It is enough to find a region of the domain which is not a square.
   suffices ∃ d, 1 ≤ D (H.regionAt d) ∧ ¬H.IsSquareAt σ d by
     obtain ⟨d, hd, hd'⟩ := this

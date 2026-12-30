@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.Corner
-public import TauCeti.LowDimTopology.Heegaard.HatDifferential
 
 /-!
 # Bigon regions of a Heegaard diagram

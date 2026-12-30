@@ -425,7 +425,7 @@ private theorem eq_of_point_eq_corner (hσ : H.IsCrossingSign σ) (h : H.IsEmpty
       omega
 
 /-- The point measure of the domain of a bigon is `1 / 4` at its two corners. -/
-private theorem pointMeasure_corner (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon σ x y c k l) :
+theorem pointMeasure_corner (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon σ x y c k l) :
     H.pointMeasure (H.bigonDomain σ c k l) c.point = 1 / 4 ∧
       H.pointMeasure (H.bigonDomain σ c k l) (H.gridCorner σ c (2 * k + 1) 0).point = 1 / 4 := by
   have key {d : Corner Point} {i : ℕ} (hi : i < 2 * k + 1)
@@ -450,27 +450,32 @@ private theorem pointMeasure_corner (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBi
 
 variable [Fintype Region] {χ : Region → ℤ}
 
+/-- The domain of an empty embedded bigon has Euler measure `1 / 2` when its regions have Euler
+characteristic one. -/
+theorem eulerMeasure_bigonDomain (h : H.IsEmptyBigon σ x y c k l)
+    (hχ : ∀ i < 2 * k + 1, ∀ j ≤ l, χ (H.regionAt (H.gridCorner σ c i j)) = 1) :
+    H.eulerMeasure χ (H.bigonDomain σ c k l) = 1 / 2 := by
+  rw [bigonDomain_eq_add_single, map_add, map_add,
+    h.isSquareGrid.eulerMeasure_gridDomain fun i hi j hj => hχ i hi j hj.le,
+    h.isSquareGrid_row.eulerMeasure_gridDomain fun i hi j hj => ?_, eulerMeasure_single,
+    hχ k (by omega) l le_rfl, h.cornerCount_eq_two]
+  · norm_num
+  · obtain rfl : j = 0 := by omega
+    rw [gridCorner_gridCorner_zero_left, zero_add]
+    exact hχ i (by omega) l le_rfl
+
 /-- **The domain of an empty embedded bigon from `x` to `y` is counted by the hat differential from
 `x` to `y`** when the regions of the bigon have Euler characteristic one. The rest of the diagram
 need not be nice. -/
 theorem bigonDomain_mem_hatDomains (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBigon σ x y c k l)
     (hχ : ∀ i < 2 * k + 1, ∀ j ≤ l, χ (H.regionAt (H.gridCorner σ c i j)) = 1) :
     H.bigonDomain σ c k l ∈ H.hatDomains χ x y := by
-  -- The domain has Euler measure `1 / 2`, and point measure `1 / 4` at its two corners, so its
-  -- Maslov index is one.
+  -- The domain has Euler measure `1 / 2` (`eulerMeasure_bigonDomain`), and point measure `1 / 4`
+  -- at its two corners (`pointMeasure_corner`), so its Maslov index is one.
   refine mem_hatDomains_iff.mpr ⟨h.isDomainBetween hσ, fun z =>
     bigonDomain_eq_zero fun i hi j hj e => h.basepoint_ne i hi j hj z e.symm,
     bigonDomain_nonneg, ?_⟩
   obtain ⟨a, hxa, hya, hxy⟩ := h.exists_corners
-  have he : H.eulerMeasure χ (H.bigonDomain σ c k l) = 1 / 2 := by
-    rw [bigonDomain_eq_add_single, map_add, map_add,
-      h.isSquareGrid.eulerMeasure_gridDomain fun i hi j hj => hχ i hi j hj.le,
-      h.isSquareGrid_row.eulerMeasure_gridDomain fun i hi j hj => ?_, eulerMeasure_single,
-      hχ k (by omega) l le_rfl, h.cornerCount_eq_two]
-    · norm_num
-    · obtain rfl : j = 0 := by omega
-      rw [gridCorner_gridCorner_zero_left, zero_add]
-      exact hχ i (by omega) l le_rfl
   have hout (i : Fin n) (hi : i ≠ a) :
       H.pointMeasure (H.bigonDomain σ c k l) (H.point x i) = 0 := by
     refine (H.pointMeasure_eq_zero_iff_regionAt bigonDomain_nonneg _).mpr fun e he =>
@@ -479,7 +484,8 @@ theorem bigonDomain_mem_hatDomains (hσ : H.IsCrossingSign σ) (h : H.IsEmptyBig
     obtain ⟨rfl, rfl⟩ := h.empty i₁ hi₁ j₁ hj₁ i (he.symm.trans h₁)
     rw [he, gridCorner_zero_zero, ← hxa] at h₁
     simpa using congrArg H.alpha h₁
-  rw [maslovIndex_apply, he, generatorPointMeasure_apply, generatorPointMeasure_apply,
+  rw [maslovIndex_apply, h.eulerMeasure_bigonDomain hχ, generatorPointMeasure_apply,
+    generatorPointMeasure_apply,
     sum_eq_single a (fun i _ hi => hout i hi) (by simp),
     sum_eq_single a (fun i _ hi => by rw [← hxy i hi, hout i hi]) (by simp), hxa, hya,
     (h.pointMeasure_corner hσ).1, (h.pointMeasure_corner hσ).2]

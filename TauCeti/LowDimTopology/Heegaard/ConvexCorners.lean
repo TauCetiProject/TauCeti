@@ -15,7 +15,8 @@ A nonnegative domain `D` of a Heegaard diagram *has convex corners*
 `α`-part has a corner, a single quadrant has multiplicity one and the three others zero. This is the
 case for the nonnegative domains in the equality case of the index estimate
 (`TauCeti.HeegaardRegionSystem.IsDomainBetween.hasConvexCorners`), so for the domains counted by the
-hat differential of a nice diagram.
+hat differential of a nice diagram whose regions without basepoints have connected boundary
+(`TauCeti.HeegaardRegionSystem.IsConnectedCrossingSign`).
 
 **The sides at a corner.** From a positive convex corner `c` of `D` the `α`-steps follow the
 boundary of `D`: across the `α`-curve the multiplicity of `D` drops by one, up to the next corner of

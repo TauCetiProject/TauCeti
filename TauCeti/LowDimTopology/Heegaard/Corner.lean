@@ -323,18 +323,6 @@ theorem alphaArcBoundary_alphaBoundary_eq_corner (D : Region → ℤ) (c : Corne
   rcases c with ⟨p, _ | _, _ | _⟩ <;>
     simp [regionAt, crossAlpha, crossBeta, opposite, IsPositive] <;> ring
 
-/-- Four times the point measure of a domain is an integer of the parity of the corner there. -/
-theorem exists_four_mul_pointMeasure_eq (D : Region → ℤ) (p : Point) :
-    ∃ m : ℤ, 4 * H.pointMeasure D p =
-      ((H.alphaArcBoundary (H.alphaBoundary D) p + 2 * m : ℤ) : ℚ) := by
-  have h₁ := H.pointMeasure_eq_sum_regionAt D ⟨p, true, true⟩
-  have h₂ := H.alphaArcBoundary_alphaBoundary_eq_corner D ⟨p, true, true⟩
-  rw [ite_eq_left ((isPositive_iff _).mpr rfl)] at h₂
-  refine ⟨D (H.regionAt ⟨p, true, true⟩) + D (H.regionAt (opposite ⟨p, true, true⟩)), ?_⟩
-  rw [h₁, h₂, mul_div_cancel₀ _ four_ne_zero]
-  push_cast
-  ring
-
 /-- Suppose that the boundary of the `α`-part of the boundary of a nonnegative domain has a negative
 coefficient at the point of `c` if `c` is positive, and a positive coefficient otherwise. Then the
 domain covers `c` or the opposite quadrant. -/
@@ -757,6 +745,14 @@ theorem IsCrossingSign.isSquareAt (hσ : H.IsCrossingSign σ)
   have := (Finset.card_le_card hsub).trans Finset.card_le_two
   rw [← cornerCount_eq_card_regionAt] at this
   omega
+
+/-- In a nice diagram in which the regions without basepoints have connected boundary, a region
+without basepoints which is not a bigon is a square. -/
+theorem IsNice.isSquareAt {χ : Region → ℤ} (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ)
+    (hz : ∀ z, H.basepoint z ≠ H.regionAt c) (h2 : H.cornerCount (H.regionAt c) ≠ 2) :
+    H.IsSquareAt σ c :=
+  hσ.isCrossingSign.isSquareAt ((isNice_iff.mp hN _ hz).2.resolve_left h2)
+    fun _ _ hs ht => hσ.sameCycle (hs ▸ hz) (hs.trans ht.symm)
 
 /-! ### Bigons -/
 

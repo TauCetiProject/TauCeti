@@ -77,7 +77,8 @@ convex corners (`TauCeti.LowDimTopology.Heegaard.ConvexCorners`) and on grids of
 * `TauCeti.HeegaardRegionSystem.IsSquareGrid.eq_of_point_eq`: a grid of squares which does not
   return to its first corner, and whose two sides from there do not meet again, is embedded.
 * `TauCeti.HeegaardRegionSystem.HasConvexCorners.regionAt_gridCorner_add_one`: the multiplicities of
-  a domain with convex corners on a grid of squares are determined by those along its sides.
+  a domain with convex corners on a grid of squares are determined by those along its sides, when
+  these are positive and the multiplicity at the common first quadrant of the two sides is one.
 
 ## References
 
@@ -898,15 +899,6 @@ private theorem IsSwept.exists_isEmptyRectangle [DecidableEq Point] (h : IsSwept
         omega
 
 variable [Fintype Region]
-
-omit [Fintype Region] in
-/-- In a nice diagram in which the regions without basepoints have connected boundary, a region
-without basepoints which is not a bigon is a square. -/
-theorem IsNice.isSquareAt (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ) {d : Corner Point}
-    (hz : ∀ z, H.basepoint z ≠ H.regionAt d) (h2 : H.cornerCount (H.regionAt d) ≠ 2) :
-    H.IsSquareAt σ d :=
-  hσ.isCrossingSign.isSquareAt ((isNice_iff.mp hN _ hz).2.resolve_left h2)
-    fun _ _ hs ht => hσ.sameCycle (hs ▸ hz) (hs.trans ht.symm)
 
 /-- In a nice diagram in which the regions without basepoints have connected boundary, the regions
 of a counted domain moving two points are squares. -/
