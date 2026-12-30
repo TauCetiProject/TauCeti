@@ -26,6 +26,10 @@ in two ways:
   (`List.IsTableauRows.robinsonSchensted_rowsKnuthReadingWord`), so a tableau is determined by its
   reading word (`TauCeti.injOn_rowsKnuthReadingWord`).
 
+The insertion of a word into a row (`TauCeti.knuthEquiv_append_of_forall₂_lt`) gives the two-row
+exchange (`TauCeti.knuthEquiv_two_row_exchange`), by which a letter moves from a row to the row
+above it.
+
 Dual row insertion, which bumps the first entry at least the inserted letter, is also a sequence of
 Knuth relations when every row is strictly increasing, for the words that read the rows from top to
 bottom, each from right to left: there the inserted letter is put in front of the word
@@ -62,8 +66,8 @@ related by a Knuth relation. Hence:
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Section 2.1, and Appendix A.2 for
   the dual insertion, there in the form of column insertion.
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press (1999),
-  Appendix 1, Theorems A1.1.4 and A1.1.6, Lemmas A1.1.8 and A1.1.10, and the proof of
-  Corollary A1.1.12.
+  Appendix 1, Theorems A1.1.4 and A1.1.6, Lemmas A1.1.8 and A1.1.10, the proof of
+  Corollary A1.1.12, and p. 421 for the two-row exchange.
 * C. Defant, AxiomMath/EnumerativeCombinatorics,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. The reading word is
@@ -74,6 +78,11 @@ related by a Knuth relation. Hence:
   `knuthEquiv_append_cons_cons`, `knuthEquiv_append_rowBump`, `knuthEquiv_readingWord_rowInsert` and
   `knuthEquiv_readingWord_insertWord`. In this file the comparison that decides which entry is
   bumped is a parameter, so that the proof also covers dual row insertion.
+  `TauCeti.knuthEquiv_two_row_exchange` is `EnumerativeCombinatorics.knuthEquiv_two_row_exchange` in
+  `EnumerativeCombinatorics/YoungTableau/Knuth/TwoRowExchange.lean`, there for words with distinct
+  letters. The insertion of a word into two rows on which that proof rests is
+  `EnumerativeCombinatorics.foldl_rowInsert_two_rows`, and corresponds to
+  `TauCeti.knuthEquiv_append_of_forall₂_lt`.
   `TauCeti.knuthEquiv_of_robinsonSchensted_fst_eq` follows
   `EnumerativeCombinatorics.knuthEquiv_iff_insertWord_eq` in
   `EnumerativeCombinatorics/YoungTableau/Knuth/KnuthEquivalence.lean`. With other proofs,
@@ -291,6 +300,44 @@ theorem knuthEquiv_append_rowBump (x : α) {row : List α} (hrow : row.SortedLE)
     KnuthEquiv (row ++ [x]) ((rowBump x row).2.toList ++ (rowBump x row).1) := by
   simpa only [rowBump_def] using respectsBumping_lt.append_bumpFirst x
     (hrow.pairwise.imp not_lt_of_ge)
+
+/-- **Row bumping by a word**: let `A U W` be a weakly increasing row and `X` a word as long as `U`
+such that `A X` is weakly increasing and each letter of `X` is less than the letter of `U` in the
+same position. Then the row followed by `X` is Knuth equivalent to the bumped letters `U` followed
+by the new row `A X W`. -/
+theorem knuthEquiv_append_of_forall₂_lt {A U W X : List α} (hU : (A ++ U ++ W).SortedLE)
+    (hX : (A ++ X).SortedLE) (hXU : Forall₂ (· < ·) X U) :
+    KnuthEquiv (A ++ U ++ W ++ X) (U ++ (A ++ X ++ W)) := by
+  induction hXU generalizing A with
+  | nil => simp
+  | @cons x u X U hxu _ ih =>
+    have hAxU : (A ++ [x] ++ U ++ W).SortedLE := by
+      simp only [sortedLE_iff_pairwise, pairwise_append, pairwise_cons, mem_append, mem_cons]
+        at hU hX ⊢
+      grind
+    have hAx : ∀ z ∈ A, z ≤ x := fun z hz =>
+      (pairwise_append.mp hX.pairwise).2.2 z hz x mem_cons_self
+    -- First `x` bumps `u`, then the rest of `X` bumps the rest of `U`.
+    have h := (knuthEquiv_append_rowBump x hU).append_right X
+    have h' := (ih (A := A ++ [x]) hAxU (by simpa using hX)).cons u
+    rw [(rowBump_eq_some_iff _ _ _ _).mpr ⟨A, U ++ W, by simp, rfl, hAx, hxu⟩] at h
+    exact (by simpa using h : KnuthEquiv _ _).trans (by simpa using h')
+
+/-- **The two-row exchange**: let `U k V` and `X k Y` be weakly increasing rows, where `X` is as
+long as `U`, with each letter less than the letter of `U` in the same position, and `Y` is related
+to `V` in the same way. In the word of a lower row `U k V` and an upper row `X Y`, moving the letter
+`k` to the upper row, between `X` and `Y`, gives a Knuth equivalent word. -/
+theorem knuthEquiv_two_row_exchange {U V X Y : List α} {k : α} (hUV : (U ++ k :: V).SortedLE)
+    (hXY : (X ++ k :: Y).SortedLE) (hXU : Forall₂ (· < ·) X U) (hYV : Forall₂ (· < ·) Y V) :
+    KnuthEquiv ((U ++ k :: V) ++ (X ++ Y)) ((U ++ V) ++ (X ++ k :: Y)) := by
+  have hXV : (X ++ k :: V).SortedLE := by
+    simp only [sortedLE_iff_pairwise, pairwise_append, forall_mem_cons] at hUV hXY ⊢
+    grind [pairwise_cons]
+  have hX : X.SortedLE := (pairwise_append.mp hXY.pairwise).1.sortedLE
+  have h₁ := (knuthEquiv_append_of_forall₂_lt (A := []) hUV hX hXU).append_right Y
+  have h₂ := (knuthEquiv_append_of_forall₂_lt (A := X ++ [k]) (W := []) (by simpa using hXV)
+    (by simpa using hXY) hYV).append_left U
+  exact (by simpa using h₁ : KnuthEquiv _ _).trans (by simpa using h₂)
 
 /-- **Row insertion by Knuth relations**: appending a letter `x` to the reading word of a tableau
 gives a word Knuth equivalent to the reading word of the tableau with `x` inserted. Only weakly

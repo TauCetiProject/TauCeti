@@ -257,6 +257,25 @@ theorem eq_of_mem_slidePath_of_add_eq {e : ℕ × ℕ} (hd : d ∈ T.slidePath c
     omega
   exact List.inj_on_of_nodup_map hnodup hd he h
 
+/-- Any two cells of the path are comparable. -/
+theorem le_total_of_mem_slidePath {e : ℕ × ℕ} (hd : d ∈ T.slidePath c)
+    (he : e ∈ T.slidePath c) : d ≤ e ∨ e ≤ d :=
+  List.Pairwise.forall_of_forall_of_flip (R := fun d e => d ≤ e ∨ e ≤ d) (fun _ _ => .inl le_rfl)
+    ((T.pairwise_lt_slidePath c).imp fun h => Or.inl h.le)
+    ((T.pairwise_lt_slidePath c).imp fun h => Or.inr h.le) hd he
+
+/-- The hole leaves each cell of the path for the next larger cell of the path. -/
+theorem slideNext_le_of_mem_slidePath {e : ℕ × ℕ} (hd : d ∈ T.slidePath c)
+    (he : e ∈ T.slidePath c) (hde : d < e) : T.slideNext d ≤ e := by
+  rcases le_total_of_mem_slidePath (slideNext_mem_slidePath hd) he with h | h
+  · exact h
+  by_cases hn : T.slideNext d = d
+  · exact hn.le.trans hde.le
+  have h₁ := T.slideNext_fst_add_snd hn
+  have h₂ := Prod.lt_iff.mp hde
+  have h₃ := Prod.le_def.mp h
+  exact (eq_of_mem_slidePath_of_add_eq (slideNext_mem_slidePath hd) he (by omega)).le
+
 /-! ### The last position of the hole -/
 
 variable (T) in
@@ -286,6 +305,11 @@ theorem slideHole_slideNext (c : ℕ × ℕ) : T.slideHole (T.slideNext c) = T.s
   by_cases hc : T.slideNext c = c
   · rw [hc]
   · simp [slideHole_def, T.slidePath_of_slideNext_ne hc]
+
+/-- The path runs weakly up and to the left of its last cell. -/
+@[grind →]
+theorem le_slideHole_of_mem_slidePath (h : d ∈ T.slidePath c) : d ≤ T.slideHole c :=
+  ((T.pairwise_lt_slidePath c).imp le_of_lt).rel_getLast h
 
 /-- The last position of the hole is the only cell of the path from which it does not move. -/
 theorem slideNext_eq_self_iff_eq_slideHole (h : d ∈ T.slidePath c) :
@@ -451,6 +475,13 @@ theorem slide_apply_of_mem (hb : inner.IsCorner b) {i j : ℕ} (h : (i, j) ∈ T
     (hne : (i, j) ≠ T.slideHole b) :
     T.slide hb i j = T (T.slideNext (i, j)).1 (T.slideNext (i, j)).2 :=
   slideEntry_of_mem h hne
+
+/-- A cell of the path from which the hole moves receives the entry of the cell to which the hole
+moves. -/
+theorem slide_apply_of_slideNext_ne (hb : inner.IsCorner b) (h : c ∈ T.slidePath b)
+    (hc : T.slideNext c ≠ c) :
+    T.slide hb c.1 c.2 = T (T.slideNext c).1 (T.slideNext c).2 :=
+  slide_apply_of_mem hb h (mt (slideNext_eq_self_iff_eq_slideHole h).mpr hc)
 
 /-- A cell off the path of the hole keeps its entry. -/
 theorem slide_apply_of_notMem (hb : inner.IsCorner b) {i j : ℕ} (h : (i, j) ∉ T.slidePath b) :
