@@ -6,7 +6,10 @@ Authors: Bastiaan Braams, Claude
 module
 
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
+public import Mathlib.GroupTheory.Perm.Cycle.Basic
+import Mathlib.Algebra.Group.Action.TransferInstance
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.GroupTheory.Perm.OrbitCount.FinRotate
 
 /-!
 # Group actions on `ℤ/n` containing the translation by one
@@ -46,6 +49,21 @@ files `POLY/Composition/BurnsidePrime.lean` and `POLY/Composition/SchurCyclic.le
 public section
 
 open MulAction
+
+/-- Number the points along a full cycle and transport the permutation action so that the
+cycle acts by translation by one. -/
+theorem Equiv.Perm.IsCycle.exists_mulAction_zmod {α : Type*} [Fintype α] [DecidableEq α]
+    {σ : Equiv.Perm α} (hcyc : σ.IsCycle) {G : Subgroup (Equiv.Perm α)} (hσ : σ ∈ G)
+    (hsupp : σ.supportFinset.card = Fintype.card α) :
+    ∃ (e : ZMod (Fintype.card α) ≃ α) (_ : MulAction G (ZMod (Fintype.card α))),
+      (∀ (g : G) k, e (g • k) = g • e k) ∧
+      ∀ k : ZMod (Fintype.card α), (⟨σ, hσ⟩ : G) • k = k + 1 := by
+  obtain ⟨e, hσe⟩ := hcyc.exists_equiv_zmod hsupp
+  let _ := e.mulAction G
+  have he (g : G) (k : ZMod (Fintype.card α)) : e (g • k) = g • e k := by
+    rw [Equiv.smul_def, Equiv.apply_symm_apply]
+  refine ⟨e, inferInstance, he, fun k ↦ e.injective ?_⟩
+  rw [he, Subgroup.mk_smul, Equiv.Perm.smul_def, hσe]
 
 namespace TauCeti.ZModAction
 
