@@ -148,15 +148,19 @@ instance isAffine_componentGroup : IsAffine G.componentGroup.X.left := by
   rw [componentGroup, hopfSpec_obj_X_left]
   infer_instance
 
-instance etale_componentGroup : Etale G.componentGroup.X.hom :=
-  (algebraEtale_iff_etale_hopfSpec k _).1 inferInstance
+instance etale_componentGroup : Etale G.componentGroup.X.hom := by
+  rw [componentGroup]
+  exact (algebraEtale_iff_etale_hopfSpec k _).1 inferInstance
 
-instance isFinite_componentGroup : IsFinite G.componentGroup.X.hom :=
+instance isFinite_componentGroup : IsFinite G.componentGroup.X.hom := by
   have : Module.Finite k (invariants G.coordinateHopfAlgebra) :=
     FiniteTypeCommHopfAlgCat.moduleFinite_coinvariants_of_le_identityComponentHopfIdeal
       G.coordinateHopfAlgebra _ le_rfl
-  (moduleFinite_iff_isFinite_hopfSpec k _).1 inferInstance
+  rw [componentGroup]
+  exact (moduleFinite_iff_isFinite_hopfSpec k _).1 inferInstance
 
+-- The composite of the two forgetful functors sends a homomorphism `f` to `f.hom.hom.left` by
+-- definition.
 private instance : IsIso G.hopfSpecCoordinateHopfAlgebraIso.inv.hom.hom.left :=
   inferInstanceAs (IsIso ((Over.forget _).map ((Grp.forget _).map
     G.hopfSpecCoordinateHopfAlgebraIso.inv)))

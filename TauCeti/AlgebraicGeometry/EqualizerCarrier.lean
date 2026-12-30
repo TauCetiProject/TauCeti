@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
@@ -40,9 +41,10 @@ they differ.
   lies in the equalizer.
 * `TauCeti.AlgebraicGeometry.exists_opens_ι_comp_left_eq`: if the equalizer of `a` and `b` is open,
   they agree on a neighbourhood of each of its points.
-* `TauCeti.AlgebraicGeometry.surjective_fiberSubsetOpen_equalizer_ι_comp_snd`: for a closed
-  subscheme `Z` of `S`, the open locus in `X ×_S T` where a surjection `X ×_S Z ⟶ P` and a morphism
-  `T ×_S Z ⟶ P` agree over `Z` surjects onto `T`.
+* `TauCeti.AlgebraicGeometry.surjective_fiberSubsetOpen_equalizer_ι_comp_snd`: for a universally
+  closed and universally injective morphism `Z ⟶ S`, such as a closed immersion, the open locus in
+  `X ×_S T` where a surjection `X ×_S Z ⟶ P` and a morphism `T ×_S Z ⟶ P` agree over `Z` surjects
+  onto `T`.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_comp_iff`: the equalizer of `y ≫ a` and `y ≫ b`
   is empty exactly when the image of `y` misses the equalizer of `a` and `b`.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_iff_of_isPullback`: viewing points of a base
@@ -136,14 +138,14 @@ theorem exists_opens_ι_comp_left_eq (a b : Y ⟶ W) [IsOpenImmersion (equalizer
   rw [← cancel_epi (equalizer.ι a b).left.isoOpensRange.hom]
   simpa using congrArg (·.left) (equalizer.condition a b)
 
-/-- **The locus where two points over a closed subscheme agree is surjective.** Let `i : Z ⟶ S` be a
-closed immersion, `X ⟶ S` surjective, `q : X ×_S Z ⟶ P` a surjective morphism over `Z` and
-`ξ : T ×_S Z ⟶ P` any morphism over `Z`. Suppose that the locus in `X ×_S T ×_S Z` where `q` and `ξ`
-agree is open, for instance because `P` is unramified and locally of finite type over `Z`. The
-points of `X ×_S T` that lie in this locus whenever they lie over `Z` form an open subscheme, and it
-surjects onto `T`. -/
+/-- **The locus where two points agree over `Z` is surjective.** Let `i : Z ⟶ S` be universally
+closed and universally injective, for instance a closed immersion. Let `X ⟶ S` be surjective,
+`q : X ×_S Z ⟶ P` a surjective morphism over `Z` and `ξ : T ×_S Z ⟶ P` any morphism over `Z`.
+Suppose that the locus in `X ×_S T ×_S Z` where `q` and `ξ` agree is open, for instance because `P`
+is unramified and locally of finite type over `Z`. The points of `X ×_S T` all of whose preimages in
+`X ×_S T ×_S Z` lie in this locus form an open subscheme, and it surjects onto `T`. -/
 theorem surjective_fiberSubsetOpen_equalizer_ι_comp_snd {B : Scheme.{u}} (i : B ⟶ S)
-    [IsClosedImmersion i] {X T : Over S} [Surjective X.hom] {P : Over B}
+    [UniversallyClosed i] [UniversallyInjective i] {X T : Over S} [Surjective X.hom] {P : Over B}
     (q : (Over.pullback i).obj X ⟶ P) [Surjective q.left] (ξ : (Over.pullback i).obj T ⟶ P)
     [IsOpenImmersion (equalizer.ι ((Over.pullback i).map (fst X T) ≫ q)
       ((Over.pullback i).map (snd X T) ≫ ξ)).left] :
@@ -157,6 +159,8 @@ theorem surjective_fiberSubsetOpen_equalizer_ι_comp_snd {B : Scheme.{u}} (i : B
     ⟨fun t ↦ let ⟨w, hw, h⟩ := h t; ⟨⟨w, hw⟩, h⟩⟩
   intro t
   have hw := (Over.isPullback_pullback_map_left i (snd X T)).w
+  have hinj : UniversallyInjective (pullback.fst (X ⊗ T).hom i) :=
+    MorphismProperty.of_isPullback (IsPullback.of_hasPullback (X ⊗ T).hom i).flip ‹_›
   by_cases ht : t ∈ Set.range (pullback.fst T.hom i)
   · -- Over a point `z` of `T ×_S Z`, choose a point `e` of the fibre product of `q` and `ξ`.
     obtain ⟨z, rfl⟩ := ht
@@ -172,7 +176,7 @@ theorem surjective_fiberSubsetOpen_equalizer_ι_comp_snd {B : Scheme.{u}} (i : B
     refine ⟨pullback.fst (X ⊗ T).hom i (m.left e), ?_, ?_⟩
     · rw [Scheme.Hom.mem_fiberSubsetOpen]
       intro z hz
-      rw [(pullback.fst (X ⊗ T).hom i).isClosedEmbedding.injective hz]
+      rw [(pullback.fst (X ⊗ T).hom i).injective hz]
       exact ⟨(equalizer.lift m hm).left e, by
         rw [← Scheme.Hom.comp_apply, ← Over.comp_left, equalizer.lift_ι]⟩
     · rw [← Scheme.Hom.comp_apply, ← hw, Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply m.left,

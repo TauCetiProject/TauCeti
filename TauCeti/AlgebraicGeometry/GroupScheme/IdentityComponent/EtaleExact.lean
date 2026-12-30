@@ -64,6 +64,9 @@ theorem pullback_map_comp_toComponentGroupAt_eq_one_iff [LocallyOfFiniteType G.X
     (x : T ⟶ G.X) :
     (Over.pullback (S.fromSpecResidueField s)).map x ≫ (G.toComponentGroupAt s).hom.hom = 1 ↔
       Set.range x.left ⊆ G.identityComponentAtOpens hs :=
+  -- By definition the restriction of `x` is a point of `((Over.pullback _).mapGrp.obj G).X`, and
+  -- `Spec (S.residueField s)` is `Spec (.of (S.residueField s))`. Unification does not find the
+  -- field in the second identity, so `k` is given explicitly.
   (comp_toComponentGroup_eq_one_iff (k := S.residueField s) _ _).trans
     (G.range_pullback_map_left_subset_connectedComponent_iff hs x)
 

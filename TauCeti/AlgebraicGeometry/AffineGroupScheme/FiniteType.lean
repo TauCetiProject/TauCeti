@@ -295,6 +295,15 @@ noncomputable def coordinateHopfAlgebra : FiniteTypeCommHopfAlgCat.{u, u} R :=
     ⟨⟨G, (affineGroupSchemeProperty_iff _).2 inferInstance⟩,
       (finiteTypeAffineGroupSchemeProperty_iff _ _).2 inferInstance⟩).unop
 
+/-- The coordinate Hopf algebra is the value at `G` of the inverse of the finite-type
+anti-equivalence `finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat`. -/
+theorem coordinateHopfAlgebra_def :
+    G.coordinateHopfAlgebra =
+      ((finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat R).inverse.obj
+        ⟨⟨G, (affineGroupSchemeProperty_iff _).2 inferInstance⟩,
+          (finiteTypeAffineGroupSchemeProperty_iff _ _).2 inferInstance⟩).unop :=
+  (rfl)
+
 /-- An affine group scheme `G` of finite type is the Hopf spectrum of its coordinate Hopf
 algebra. -/
 noncomputable def hopfSpecCoordinateHopfAlgebraIso :

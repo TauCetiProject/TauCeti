@@ -289,9 +289,8 @@ noncomputable def uliftYonedaGrpMap (G : Grp C) :
     J.uliftYonedaGrp.{w}.obj G ⟶ (F.sheafPushforwardContinuous GrpCat.{max v w} J K).obj
       (K.uliftYonedaGrp.{w}.obj (F.mapGrp.obj G)) :=
   ObjectProperty.homMk
-    { app T := GrpCat.ofHom ((uliftYonedaGrpObjEquiv (J := K) (F.mapGrp.obj G)
-          (op (F.obj T.unop))).symm.toMonoidHom.comp
-        ((F.homMonoidHom (X := T.unop) (M := G.X)).comp (uliftYonedaGrpObjEquiv G T).toMonoidHom))
+    { app T := GrpCat.uliftFunctor.{w, v}.map
+        (GrpCat.ofHom (F.homMonoidHom (X := T.unop) (M := G.X)))
       -- Restriction is precomposition with `f.unop` in `h_G` and with `F.map f.unop` in
       -- `F_* h_{F G}`, both by definition.
       naturality T T' f := GrpCat.hom_ext (MonoidHom.ext fun x ↦
@@ -315,7 +314,11 @@ lemma uliftYonedaGrpMap_naturality {G H : Grp C} (φ : G ⟶ H) :
       uliftYonedaGrpMap J K F G ≫ (F.sheafPushforwardContinuous GrpCat.{max v w} J K).map
         (K.uliftYonedaGrp.map (F.mapGrp.map φ)) := by
   ext T x
-  -- Both sides send `x` to the image under `F` of the composite of `x` and `φ`.
+  -- By definition, the left side sends `x` to `F.map (x ≫ φ)` and the right side sends it to
+  -- `F.map x ≫ F.map φ`: see `uliftYonedaGrpObjEquiv_map_hom_app` and
+  -- `uliftYonedaGrpObjEquiv_uliftYonedaGrpMap_hom_app`. Rewriting with these lemmas fails, since
+  -- the sections of the direct image over `T` agree with those over `F.obj T.unop` only by
+  -- unfolding.
   exact (uliftYonedaGrpObjEquiv (J := K) (F.mapGrp.obj H) (op (F.obj T.unop))).injective
     (F.map_comp (uliftYonedaGrpObjEquiv G T x) φ.hom.hom)
 
