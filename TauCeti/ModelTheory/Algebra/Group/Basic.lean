@@ -364,11 +364,27 @@ theorem isUniversal_toSentence (a : GroupAxiom) : a.toSentence.IsUniversal := by
   · exact (BoundedFormula.IsAtomic.equal _ _).isQF.isUniversal.all
 
 /-- The ordinary group law expressed by each first-order group axiom. -/
-@[simp]
 def toProp (G : Type*) [One G] [Inv G] [Mul G] : GroupAxiom → Prop
   | .mulAssoc => ∀ x y z : G, (x * y) * z = x * (y * z)
   | .oneMul => ∀ x : G, 1 * x = x
   | .invMulCancel => ∀ x : G, x⁻¹ * x = 1
+
+section toProp
+
+variable {G : Type*} [One G] [Inv G] [Mul G]
+
+/-- The group law expressed by the associativity axiom. -/
+@[simp] theorem toProp_mulAssoc :
+    GroupAxiom.mulAssoc.toProp G ↔ ∀ x y z : G, (x * y) * z = x * (y * z) := (Iff.rfl)
+
+/-- The group law expressed by the left identity axiom. -/
+@[simp] theorem toProp_oneMul : GroupAxiom.oneMul.toProp G ↔ ∀ x : G, 1 * x = x := (Iff.rfl)
+
+/-- The group law expressed by the left inverse axiom. -/
+@[simp] theorem toProp_invMulCancel :
+    GroupAxiom.invMulCancel.toProp G ↔ ∀ x : G, x⁻¹ * x = 1 := (Iff.rfl)
+
+end toProp
 
 end GroupAxiom
 
@@ -452,7 +468,8 @@ instance model_group (G : Type*) [Group G] : G ⊨ Language.Theory.group :=
 unit. -/
 theorem _root_.FirstOrder.Language.Theory.Model.isUnit_of_group {M : Type*} [Monoid M] [Inv M]
     (h : M ⊨ Language.Theory.group) (x : M) : IsUnit x := by
-  have hinv : ∀ y : M, y⁻¹ * y = 1 := model_group_iff.1 h .invMulCancel
+  have hinv : ∀ y : M, y⁻¹ * y = 1 :=
+    GroupAxiom.toProp_invMulCancel.1 (model_group_iff.1 h .invMulCancel)
   have hxx := left_inv_eq_right_inv (hinv x⁻¹) (hinv x)
   exact isUnit_iff_exists.mpr ⟨x⁻¹, by simpa only [hxx] using hinv x⁻¹, hinv x⟩
 
@@ -483,9 +500,9 @@ attribute [local instance] mulOfStructure invOfStructure oneOfStructure
 /-- A model of the three group axioms carries the group structure given by its symbols. -/
 @[instance_reducible] def groupOfModel : _root_.Group G :=
   _root_.Group.ofLeftAxioms
-    (GroupAxiom.toProp_of_model G .mulAssoc)
-    (GroupAxiom.toProp_of_model G .oneMul)
-    (GroupAxiom.toProp_of_model G .invMulCancel)
+    (GroupAxiom.toProp_mulAssoc.1 (GroupAxiom.toProp_of_model G .mulAssoc))
+    (GroupAxiom.toProp_oneMul.1 (GroupAxiom.toProp_of_model G .oneMul))
+    (GroupAxiom.toProp_invMulCancel.1 (GroupAxiom.toProp_of_model G .invMulCancel))
 
 end
 
@@ -506,13 +523,6 @@ theorem groupOfModel_mul (x y : G) :
     letI : _root_.Group G := groupOfModel G
     x * y = funMap mulFunc ![x, y] :=
   mulOfStructure_mul G x y
-
-/-- Interpreting the group extracted from a model recovers the model's language structure. -/
-theorem structureOfGroup_groupOfModel :
-    letI : _root_.Group G := groupOfModel G
-    structureOfGroup G = ‹Language.group.Structure G› :=
-  letI : _root_.Group G := groupOfModel G
-  structureOfGroup_eq (groupOfModel_one G) (groupOfModel_inv G) (groupOfModel_mul G)
 
 end Models
 
@@ -609,6 +619,8 @@ def coeffGroupLanguageHom (φ : G →* H) (c : A → G) (d : A → H)
         rw [Language.withConstants_funMap_sumInl, Language.withConstants_funMap_sumInl]
         exact (groupLanguageHom φ).map_fun' f xs
       | 0, .inr a => by
+        -- At arity zero the symbol type of `constantsOn A` is `A` by definition. Unfolding it makes
+        -- `a` a coefficient name, as the constant lemma below and `hc a` require.
         dsimp only [Language.constantsOn, Language.constantsOnFunc] at a
         simp only [Language.withConstants_funMap_sumInr, Language.coe_con_constantsOn_structure]
         exact hc a
@@ -834,6 +846,8 @@ variable {G H A : Type*} [Group G] [DivisionMonoid H]
 group-language structures. -/
 def groupLanguageEquiv (e : G ≃* H) : G ≃[Language.group] H where
   toEquiv := e.toEquiv
+  -- The underlying map of `e` is by definition that of the language homomorphism of
+  -- `e.toMonoidHom`, so the latter's `map_fun'` applies.
   map_fun' := (MonoidHom.groupLanguageHom e.toMonoidHom).map_fun'
   map_rel' := fun r => isEmptyElim r
 
@@ -875,6 +889,8 @@ def coeffGroupLanguageEquiv (e : G ≃* H) (c : A → G) (d : A → H) (hc : ∀
   letI : (Language.constantsOn A).Structure G := Language.constantsOn.structure c
   letI : (Language.constantsOn A).Structure H := Language.constantsOn.structure d
   { toEquiv := e.toEquiv
+    -- The underlying map of `e` is by definition that of the coefficient language homomorphism of
+    -- `e.toMonoidHom`, so the latter's `map_fun'` applies.
     map_fun' := (MonoidHom.coeffGroupLanguageHom e.toMonoidHom c d hc).map_fun'
     map_rel' := fun r => isEmptyElim r }
 
