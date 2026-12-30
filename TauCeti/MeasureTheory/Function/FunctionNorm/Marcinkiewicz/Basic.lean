@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.FunctionNorm.FullySymmetric
+import TauCeti.MeasureTheory.Function.DecreasingRearrangement.SetIntegral
 
 /-!
 # The Marcinkiewicz norm
@@ -46,6 +47,10 @@ close to one, so that averages of disjoint copies of one function need not becom
 * `TauCeti.FunctionNorm.hasFatouProperty_marcinkiewicz`,
   `TauCeti.FunctionNorm.isFullySymmetric_marcinkiewicz`: the Fatou property and full symmetry,
   and the resulting `CompleteSpace` instance on `(marcinkiewicz μ ψ).space`.
+* `TauCeti.FunctionNorm.setLIntegral_le_marcinkiewicz_mul`,
+  `TauCeti.FunctionNorm.lintegral_le_marcinkiewicz_mul`: the integral over a set `s` is at most
+  `‖f‖_{M_ψ} ψ(t)` if `μ s ≤ t` and `ψ(t) > 0`, and the integral over the whole space is at most
+  `‖f‖_{M_ψ} L` if `0 < ψ ≤ L` on `(0, ∞)`.
 * `TauCeti.FunctionNorm.sum_integratedDecreasingRearrangement_le_marcinkiewicz_sum_mul`: the
   lower bound `∑ᵢ ∫₀ᵗ (f i)* ≤ ‖∑ᵢ f i‖_{M_ψ} ψ(N t)` for a sum of `N` classes.
 * `TauCeti.FunctionNorm.mul_decreasingRearrangement_le_marcinkiewicz_mul`,
@@ -170,6 +175,26 @@ theorem integratedDecreasingRearrangement_le_marcinkiewicz_mul (f : α →ₘ[μ
     (Or.inl ENNReal.ofReal_ne_top)]
   rw [marcinkiewicz_apply]
   exact le_iSup₂_of_le t ht le_rfl
+
+/-- `∫⁻ x in s, f x ∂μ ≤ ‖f‖_{M_ψ} ψ(t)` whenever `μ s ≤ t` and `ψ(t) > 0`. -/
+theorem setLIntegral_le_marcinkiewicz_mul (f : α →ₘ[μ] ℝ≥0∞) {s : Set α}
+    (hs : μ s ≤ ENNReal.ofReal t) (hψ : 0 < ψ t) :
+    ∫⁻ x in s, f x ∂μ ≤ marcinkiewicz μ ψ f * ENNReal.ofReal (ψ t) :=
+  (μ.setLIntegral_le_integratedDecreasingRearrangement f hs).trans
+    (integratedDecreasingRearrangement_le_marcinkiewicz_mul f hψ)
+
+/-- If `0 < ψ ≤ L` on `(0, ∞)`, then `∫⁻ x, f x ∂μ ≤ ‖f‖_{M_ψ} L`. -/
+theorem lintegral_le_marcinkiewicz_mul (f : α →ₘ[μ] ℝ≥0∞) (hψ : ∀ t, 0 < t → 0 < ψ t) {L : ℝ}
+    (hL : ∀ t, 0 < t → ψ t ≤ L) :
+    ∫⁻ x, f x ∂μ ≤ marcinkiewicz μ ψ f * ENNReal.ofReal L := by
+  rw [← μ.iSup_integratedDecreasingRearrangement f.aemeasurable]
+  refine iSup_le fun n ↦ ?_
+  rcases n.eq_zero_or_pos with rfl | hn
+  · rw [Nat.cast_zero, μ.integratedDecreasingRearrangement_of_nonpos f le_rfl]
+    exact zero_le
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  exact (integratedDecreasingRearrangement_le_marcinkiewicz_mul f (hψ n hn')).trans
+    (mul_le_mul_right (ENNReal.ofReal_le_ofReal (hL n hn')) _)
 
 /-- `t f*(t) ≤ ‖f‖_{M_ψ} ψ(t)` wherever `ψ(t) > 0`, since `f*` is antitone. -/
 theorem mul_decreasingRearrangement_le_marcinkiewicz_mul (f : α →ₘ[μ] ℝ≥0∞) (hψ : 0 < ψ t) :

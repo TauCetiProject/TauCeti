@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.AddCircle
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Quotient
 
 /-!
 # Lipschitz maps and multiples of small points of the circle
@@ -27,6 +28,9 @@ circle is `n` times a step of length at most `t`. The norm lifts to a `1`-Lipsch
 * `AddCircle.dist_coe_eq_abs_sub_iff`: for `p ≠ 0`, the distance of two reals on the circle is
   `|x - y|` exactly when `|x - y| ≤ |p| / 2`.
 * `AddCircle.diam_univ`: the diameter of `AddCircle p` is `|p| / 2`.
+* `AddCircle.lipschitzWith_coe`: the projection of `ℝ` onto the circle is `1`-Lipschitz.
+* `AddCircle.lipschitzWith_comp_coe_iff`: a function on the circle is `C`-Lipschitz exactly when
+  its lift to `ℝ` is.
 * `AddCircle.lipschitzWith_of_lift`: a Lipschitz lift gives a map between additive circles
   with the same Lipschitz constant.
 * `AddCircle.lipschitzWith_norm_coe`: `x ↦ ‖(x : AddCircle p)‖` is `1`-Lipschitz on `ℝ`.
@@ -76,26 +80,28 @@ theorem diam_univ (p : ℝ) : Metric.diam (Set.univ : Set (AddCircle p)) = |p| /
       exact Metric.dist_le_diam_of_mem (isBounded_iff_forall_norm_le.2 ⟨_, fun x _ ↦ hle x⟩)
         (Set.mem_univ _) (Set.mem_univ _)
 
+/-- The projection of `ℝ` onto the circle of period `p` is `1`-Lipschitz. -/
+theorem lipschitzWith_coe : LipschitzWith 1 ((↑) : ℝ → AddCircle p) :=
+  QuotientAddGroup.lipschitzWith_mk
+
+/-- A function on the circle of period `p` is `C`-Lipschitz for the quotient metric exactly when its
+lift to `ℝ` is `C`-Lipschitz. -/
+theorem lipschitzWith_comp_coe_iff {X : Type*} [PseudoEMetricSpace X] {φ : AddCircle p → X}
+    {C : NNReal} : LipschitzWith C (fun x : ℝ ↦ φ x) ↔ LipschitzWith C φ :=
+  QuotientAddGroup.lipschitzWith_comp_mk_iff
+
 /-- A map between additive circles with a `C`-Lipschitz lift is `C`-Lipschitz for the quotient
 metrics. The source and target periods may differ or vanish. -/
 theorem lipschitzWith_of_lift {q : ℝ} {φ : AddCircle p → AddCircle q} {F : ℝ → ℝ} {C : NNReal}
-    (hL : LipschitzWith C F) (hφ : ∀ x : ℝ, φ x = F x) : LipschitzWith C φ := by
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective y
-  -- Lift the difference by a shortest representative, so the distance is preserved.
-  obtain ⟨t, ht, hnorm⟩ := (x - (y : AddCircle p)).exists_coe_eq_and_abs_eq_norm
-  have hx : ((t + y : ℝ) : AddCircle p) = x := by rw [coe_add, ht, sub_add_cancel]
-  rw [dist_eq_norm x, ← hnorm, ← hx, hφ, hφ, dist_eq_norm, ← coe_sub]
-  refine QuotientAddGroup.norm_mk_le_norm.trans ?_
-  simpa only [dist_eq_norm, add_sub_cancel_right, Real.norm_eq_abs] using hL.dist_le_mul (t + y) y
+    (hL : LipschitzWith C F) (hφ : ∀ x : ℝ, φ x = F x) : LipschitzWith C φ :=
+  lipschitzWith_comp_coe_iff.1 <| by
+    rw [funext hφ, ← one_mul C]
+    exact lipschitzWith_coe.comp hL
 
 /-- The norm of `AddCircle p` lifts to a `1`-Lipschitz function on `ℝ`. -/
 theorem lipschitzWith_norm_coe : LipschitzWith 1 fun x : ℝ ↦ ‖(x : AddCircle p)‖ := by
-  refine LipschitzWith.of_dist_le_mul fun a b ↦ ?_
-  rw [NNReal.coe_one, one_mul, Real.dist_eq, Real.dist_eq]
-  refine (abs_norm_sub_norm_le _ _).trans ?_
-  rw [← coe_sub, ← Real.norm_eq_abs]
-  exact QuotientAddGroup.norm_mk_le_norm
+  rw [← one_mul (1 : NNReal)]
+  exact lipschitzWith_one_norm.comp lipschitzWith_coe
 
 /-- A point of the circle within distance `ε` of `y` is `y + e` for a real `e` with `|e| < ε`. -/
 theorem exists_abs_lt_and_eq_add_of_dist_lt {x y : AddCircle p} {ε : ℝ} (h : dist x y < ε) :

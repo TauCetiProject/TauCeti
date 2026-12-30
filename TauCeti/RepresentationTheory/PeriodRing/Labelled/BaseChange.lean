@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.PeriodRing.Labelled.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Extending scalars in a labelled period space
@@ -36,34 +37,6 @@ variable {F R S V : Type*} [CommSemiring F] [CommSemiring R] [Algebra F R]
   [AddCommMonoid V] [Module R V] [Module F V] [IsScalarTower F R V]
   (C : Type*) [CommSemiring C] [Algebra F C] [Algebra R C] [Algebra S C]
   [IsScalarTower F R C] [IsScalarTower F S C] [IsScalarTower R S C]
-
-open Filter in
-/-- The labelled projection of any tensor is a finite linear combination of its
-coordinate projections. A sum over any sufficiently large finite set works. -/
-private theorem eventually_sum_cancelBaseChange
-    (s : S →ₗ[R] S →₀ R) (hs : Function.LeftInverse (Finsupp.linearCombination R id) s)
-    (P : S → C ⊗[F] (S ⊗[R] V) →ₗ[C] C ⊗[F] V)
-    (hP : ∀ i c a v, P i (c ⊗ₜ[F] (a ⊗ₜ[R] v)) = c ⊗ₜ[F] (s a i • v))
-    (x : C ⊗[F] (S ⊗[R] V)) :
-    ∀ᶠ t : Finset S in atTop,
-      cancelBaseChange R S C C V (mapOfCompatibleSMul S F C C (S ⊗[R] V) x) =
-        ∑ i ∈ t, i • mapOfCompatibleSMul R F C C V (P i x) := by
-  induction x using TensorProduct.inductionOn with
-  | add _ _ hx hy =>
-    filter_upwards [hx, hy] with t ht hu
-    simp only [map_add, smul_add, Finset.sum_add_distrib, ht, hu]
-  | tmul c w =>
-    induction w using TensorProduct.inductionOn with
-    | add _ _ hx hy =>
-      filter_upwards [hx, hy] with t ht hu
-      simp only [tmul_add, map_add, smul_add, Finset.sum_add_distrib, ht, hu]
-    | tmul a v =>
-      filter_upwards [eventually_ge_atTop (s a).support] with t ht
-      have ha : ∑ i ∈ t, s a i • i = a := by
-        simpa only [Finsupp.linearCombination_apply, id_eq,
-          Finsupp.sum_of_support_subset (s a) ht (fun i r ↦ r • i) (by simp)] using hs a
-      simp only [hP, mapOfCompatibleSMul_tmul, cancelBaseChange_tmul, tmul_smul,
-        smul_comm _ (_ : R), ← smul_assoc, smul_tmul', ← sum_tmul, ← Finset.sum_smul, ha]
 
 variable {Γ : Type*} [Monoid Γ] [MulSemiringAction Γ C] [SMulCommClass Γ F C]
   (χ : Γ →* F) (ρ : Representation R Γ V)
@@ -109,8 +82,11 @@ theorem map_labeledPeriodSpace_baseChange :
   rw [Submodule.map_le_iff_le_comap, labeledPeriodSpace_le_iff]
   intro x hx
   rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap]
-  obtain ⟨t, ht⟩ := (eventually_sum_cancelBaseChange C s hs
-    (fun i ↦ (j i).toLinearMap.baseChange C) (fun _ _ _ _ ↦ by simp [j]) x).exists
+  -- The underlying linear map of j i is precisely the i-th coordinate map for s.
+  obtain ⟨t, ht⟩ : ∃ t : Finset S,
+      cancelBaseChange R S C C V (mapOfCompatibleSMul S F C C (S ⊗[R] V) x) =
+        ∑ i ∈ t, i • mapOfCompatibleSMul R F C C V ((j i).toLinearMap.baseChange C x) :=
+    (eventually_sum_cancelBaseChange C id s hs x).exists
   rw [ht]
   refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_of_tower_mem _ _ ?_
   apply ρ.mapOfCompatibleSMul_mem_labeledPeriodSpace C χ

@@ -132,8 +132,9 @@ private theorem tendsto_setIntegral_stoppedValue_stopIndicator [CompleteSpace E]
   simp only [← integral_indicator hA, ← integral_indicator (hB _)]
   refine tendsto_integral_of_dominated_convergence (fun ω ↦ ‖g ω‖) (fun n ↦ ?_) hg.norm
     (fun n ↦ ?_) ?_
-  · exact ((hmart n).integrable_stoppedValue (hc.mono fun ω h ↦ h.stopIndicator)
-      (hρ.min_const (u n)) fun _ ↦ min_le_right _ _).aestronglyMeasurable.indicator (hB n)
+  · have h := (hmart n).integrable_stoppedProcess (hc.mono fun ω h ↦ h.stopIndicator) hρ (u n)
+    simp only [stoppedProcess_eq_stoppedValue, min_comm _ (ρ _)] at h
+    exact h.aestronglyMeasurable.indicator (hB n)
   · filter_upwards [hle, hρτ] with ω h h'
     refine (norm_indicator_le_norm_self _ _).trans ?_
     rw [stoppedValue, stopIndicator_eq_indicator]

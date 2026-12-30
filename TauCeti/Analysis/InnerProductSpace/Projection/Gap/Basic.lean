@@ -45,9 +45,9 @@ plane.
   to `V` is less than `1`, then `U ⊓ Vᗮ = ⊥`.
 * `Submodule.rank_eq_of_projectionGap_lt_one`, `Submodule.finrank_eq_of_projectionGap_lt_one`:
   subspaces at gap less than `1` have the same rank, with no dimension hypothesis.
-* `Submodule.directedProjectionGap_le_directedProjectionGap_of_finrank_le`: for a
-  finite-dimensional subspace and a subspace of at least its dimension, the directed gap from the
-  former is at most the directed gap from the latter.
+* `Submodule.directedProjectionGap_le_directedProjectionGap_of_rank_le`: for a
+  finite-dimensional subspace and a subspace of at least its dimension, possibly infinite, the
+  directed gap from the former is at most the directed gap from the latter.
 * `Submodule.directedProjectionGap_comm_of_finrank_eq` and
   `Submodule.projectionGap_eq_directedProjectionGap_of_finrank_eq`: for finite-dimensional
   subspaces of equal dimension the two directed gaps agree, and the gap equals either of them.
@@ -311,10 +311,19 @@ theorem finrank_eq_of_projectionGap_lt_one (h : projectionGap U V < 1) :
   congr_arg Cardinal.toNat (rank_eq_of_projectionGap_lt_one U V h)
 
 /-- For a finite-dimensional subspace `V` and a subspace `U` with `dim V ≤ dim U`, the directed gap
-from `V` to `U` is at most the directed gap from `U` to `V`: `‖P_{Uᗮ} P_V‖ ≤ ‖P_{Vᗮ} P_U‖`. -/
-theorem directedProjectionGap_le_directedProjectionGap_of_finrank_le [FiniteDimensional 𝕜 V]
-    (h : Module.finrank 𝕜 V ≤ Module.finrank 𝕜 U) :
+from `V` to `U` is at most the directed gap from `U` to `V`: `‖P_{Uᗮ} P_V‖ ≤ ‖P_{Vᗮ} P_U‖`. The
+subspace `U` may be infinite-dimensional. -/
+theorem directedProjectionGap_le_directedProjectionGap_of_rank_le [FiniteDimensional 𝕜 V]
+    (h : Module.rank 𝕜 V ≤ Module.rank 𝕜 U) :
     directedProjectionGap V U ≤ directedProjectionGap U V := by
+  -- If the directed gap from `U` to `V` is less than `1`, then `U` embeds in `V`.
+  rcases lt_or_ge (directedProjectionGap U V) 1 with h1 | h1
+  swap
+  · exact (directedProjectionGap_le_one V U).trans h1
+  have : FiniteDimensional 𝕜 U := Module.rank_lt_aleph0_iff.1 <|
+    (rank_le_of_disjoint_orthogonal U V
+      (disjoint_orthogonal_of_directedProjectionGap_lt_one U V h1)).trans_lt
+      (Module.rank_lt_aleph0 𝕜 V)
   -- By the Pythagorean theorem, `‖P_{Vᗮ} u‖ ≤ s ‖u‖` is `(1 - s²) ‖u‖² ≤ ‖P_V u‖²`.
   set s := directedProjectionGap U V
   have hs : 0 ≤ s := directedProjectionGap_nonneg U V
@@ -323,7 +332,8 @@ theorem directedProjectionGap_le_directedProjectionGap_of_finrank_le [FiniteDime
     have h₂ := norm_sq_eq_add_norm_sq_starProjection u V
     nlinarith [norm_nonneg (Vᗮ.starProjection u), norm_nonneg u]
   refine (directedProjectionGap_le_iff V U hs).mpr fun v hv => ?_
-  have h₁ := mul_norm_sq_le_norm_starProjection_sq_of_finrank_le U V h hU hv
+  have h₁ := mul_norm_sq_le_norm_starProjection_sq_of_finrank_le U V
+    (Module.finrank_le_finrank_of_rank_le_rank (by simpa using h) (Module.rank_lt_aleph0 𝕜 U)) hU hv
   have h₂ := norm_sq_eq_add_norm_sq_starProjection v U
   have : ‖Uᗮ.starProjection v‖ ^ 2 ≤ (s * ‖v‖) ^ 2 := by nlinarith
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).mp this
@@ -334,9 +344,11 @@ Without the dimension hypothesis this fails: for a line `U` inside a plane `V` t
 `0` and the second is `1`. -/
 theorem directedProjectionGap_comm_of_finrank_eq [FiniteDimensional 𝕜 U]
     [FiniteDimensional 𝕜 V] (h : Module.finrank 𝕜 U = Module.finrank 𝕜 V) :
-    directedProjectionGap U V = directedProjectionGap V U :=
-  le_antisymm (directedProjectionGap_le_directedProjectionGap_of_finrank_le V U h.le)
-    (directedProjectionGap_le_directedProjectionGap_of_finrank_le U V h.ge)
+    directedProjectionGap U V = directedProjectionGap V U := by
+  have h' : Module.rank 𝕜 U = Module.rank 𝕜 V := by
+    rw [← Module.finrank_eq_rank, ← Module.finrank_eq_rank, h]
+  exact le_antisymm (directedProjectionGap_le_directedProjectionGap_of_rank_le V U h'.le)
+    (directedProjectionGap_le_directedProjectionGap_of_rank_le U V h'.ge)
 
 /-- **The equal-rank sine identity**: for finite-dimensional subspaces of equal dimension, the
 gap is the directed gap, `‖P_U - P_V‖ = ‖P_{Vᗮ} P_U‖`. -/

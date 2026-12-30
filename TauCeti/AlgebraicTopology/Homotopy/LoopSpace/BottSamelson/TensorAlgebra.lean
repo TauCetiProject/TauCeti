@@ -169,10 +169,7 @@ theorem isIso_tensorAlgebraToLoopHomology [PathConnectedSpace X]
     (h : HasHomotopyExtensionProperty ({x₀} : Set X)) (hx₀ : IsClosed ({x₀} : Set X)) :
     IsIso (tensorAlgebraToLoopHomology X x₀ k) := by
   -- a function vanishing exactly at the basepoint, for the James map
-  obtain ⟨N⟩ := nonempty_ndrPair_iff.2 ⟨hx₀, h⟩
-  let u : C(X, ℝ≥0) := .comp ⟨unitInterval.toNNReal, by fun_prop⟩ N.control
-  have hu (x : X) : u x = 0 ↔ x = x₀ :=
-    NNReal.coe_eq_zero.symm.trans (Set.Icc.coe_eq_zero.trans (N.control_eq_zero_iff x))
+  obtain ⟨u, hu⟩ := h.exists_continuousMap_nnreal_eq_zero_iff hx₀
   have := JamesReducedProduct.isIso_tensorAlgebraToHomology k hx₀ h.nonempty_neighborhoodDeformation
   have hj := JamesReducedProduct.isWeakHomotopyEquivalence_jamesMap u hu h
   let j := (gradedSingularHomology (ModuleCat.of k k)).map

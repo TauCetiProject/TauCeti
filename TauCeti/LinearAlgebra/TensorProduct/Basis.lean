@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.Order.Filter.AtTopBot.Defs
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
@@ -25,6 +27,8 @@ consists of pure tensors.
 
 ## Main declarations
 
+* `TensorProduct.AlgebraTensorModule.eventually_sum_cancelBaseChange` reconstructs a tensor
+  from any split system of coordinates on the intermediate scalar algebra.
 * `TensorProduct.equivFinsuppOfBasisRight_apply_eq_tensorComponent`: the coordinates in a basis of
   the right factor are contractions against its coordinate functionals.
 * `TensorProduct.tensor_eq_of_forall_tensorComponent_eq`: contractions against a projective right
@@ -97,6 +101,48 @@ public section
 
 open TensorProduct
 open scoped TensorProduct Matrix
+
+namespace TensorProduct.AlgebraTensorModule
+
+open Filter in
+/-- Suppose `s` gives finitely supported coordinates on `S` with respect to a family `b`.
+To cancel the extension by `S`, take each coordinate of the middle tensor factor and
+multiply its image by the corresponding `b i`. The sum recovers the tensor as soon as
+the finite index set contains all the coordinates it uses. -/
+theorem eventually_sum_cancelBaseChange
+    {F R S V : Type*} [CommSemiring F] [CommSemiring R] [Algebra F R]
+    [CommSemiring S] [Algebra F S] [Algebra R S] [IsScalarTower F R S]
+    [AddCommMonoid V] [Module R V] [Module F V] [IsScalarTower F R V]
+    (C : Type*) [CommSemiring C] [Algebra F C] [Algebra R C] [Algebra S C]
+    [IsScalarTower F R C] [IsScalarTower F S C] [IsScalarTower R S C]
+    {ι : Type*} (b : ι → S) (s : S →ₗ[R] ι →₀ R)
+    (hs : Function.LeftInverse (Finsupp.linearCombination R b) s)
+    (x : C ⊗[F] (S ⊗[R] V)) :
+    let P := fun i ↦ (((TensorProduct.lid R V).toLinearMap.comp
+      (((FunLike.evalLinearMap R (ι →₀ R) i).comp s).rTensor V)).restrictScalars F).baseChange C
+    ∀ᶠ t : Finset ι in atTop,
+      cancelBaseChange R S C C V (mapOfCompatibleSMul S F C C (S ⊗[R] V) x) =
+        ∑ i ∈ t, b i • mapOfCompatibleSMul R F C C V (P i x) := by
+  intro P
+  induction x using TensorProduct.inductionOn with
+  | add _ _ hx hy =>
+    filter_upwards [hx, hy] with t ht hu
+    simp only [map_add, smul_add, Finset.sum_add_distrib, ht, hu]
+  | tmul c w =>
+    induction w using TensorProduct.inductionOn with
+    | add _ _ hx hy =>
+      filter_upwards [hx, hy] with t ht hu
+      simp only [tmul_add, map_add, smul_add, Finset.sum_add_distrib, ht, hu]
+    | tmul a v =>
+      filter_upwards [eventually_ge_atTop (s a).support] with t ht
+      have ha : ∑ i ∈ t, s a i • b i = a := by
+        simpa only [Finsupp.linearCombination_apply,
+          Finsupp.sum_of_support_subset (s a) ht (fun i r ↦ r • b i) (by simp)] using hs a
+      have hP (i : ι) : P i (c ⊗ₜ[F] (a ⊗ₜ[R] v)) = c ⊗ₜ[F] (s a i • v) := by simp [P]
+      simp only [hP, mapOfCompatibleSMul_tmul, cancelBaseChange_tmul, tmul_smul,
+        smul_comm _ (_ : R), ← smul_assoc, smul_tmul', ← sum_tmul, ← Finset.sum_smul, ha]
+
+end TensorProduct.AlgebraTensorModule
 
 namespace TensorProduct
 

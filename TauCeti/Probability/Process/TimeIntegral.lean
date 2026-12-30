@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Probability.Kernel.MeasurableIntegral
 public import Mathlib.Probability.Process.Stopping
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Kernel.Composition.MapComap
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 
 /-!
 # Progressive time integrals
@@ -25,6 +27,13 @@ The integral is the ordinary Bochner integral, including its zero value for noni
 sections. Path regularity requires pathwise integrability; measurability alone makes no
 continuity assertion.
 
+The last result concerns a fixed s-finite measure on the outcomes and a fixed measure on `ℝ≥0`
+which is finite on `[0, t]`, for a fixed time `t`. For their product, a jointly a.e. strongly
+measurable process `Z` such that the conditional expectations of `Z t` relax exponentially towards
+`0` is integrable jointly in the outcome and in the time in `[0, t]`
+(`MeasureTheory.AEStronglyMeasurable.integrable_uncurry_of_condExp_ae_eq`). This justifies the use
+of Fubini's theorem for its time integrals.
+
 ## References
 
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
@@ -33,7 +42,8 @@ continuity assertion.
 
 public section
 
-open Set MeasureTheory ProbabilityTheory
+open Function Set MeasureTheory ProbabilityTheory
+open scoped NNReal
 
 namespace MeasureTheory
 
@@ -130,5 +140,42 @@ theorem IsStronglyProgressive.integral_Ioc (hH : IsStronglyProgressive F H)
   have h (t : ι) : (μ.restrict (Ioi a)).restrict (Iic t) = μ.restrict (Ioc a t) := by
     rw [Measure.restrict_restrict measurableSet_Iic, inter_comm, Ioi_inter_Iic]
   simpa only [h] using hH.integral_Iic (μ.restrict (Ioi a))
+
+/-- Let `P` be an s-finite measure on `Ω`, and let `μ` be a measure on `ℝ≥0` which is finite on
+`[0, t]`, for instance Lebesgue measure. Let `Z` be a process which is a.e. strongly measurable
+on `Ω × [0, t]` for the product of `P` and `μ`, and such that the conditional expectations of `Z t`
+relax exponentially at rate `a` towards `0`: for `s ≤ t`, almost surely,
+`E[Z t | F s] = exp (-a (t - s)) Z s`. Then `Z` is integrable on `Ω × [0, t]` for this product. The
+process need not be adapted: the σ-algebras `F s` only enter through the relaxation, and they need
+not form a filtration. The sign of `a` is arbitrary. The relaxation implies that `Z s` is integrable
+for `s ≤ t`, since conditional expectations are. -/
+theorem AEStronglyMeasurable.integrable_uncurry_of_condExp_ae_eq {Ω E : Type*}
+    {mΩ : MeasurableSpace Ω} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {P : Measure Ω} [SFinite P] {F : ℝ≥0 → MeasurableSpace Ω} {Z : ℝ≥0 → Ω → E} {μ : Measure ℝ≥0}
+    {t : ℝ≥0} [IsFiniteMeasure (μ.restrict (Iic t))]
+    (hZ : AEStronglyMeasurable (uncurry fun ω s ↦ Z s ω) (P.prod (μ.restrict (Iic t)))) (a : ℝ)
+    (h : ∀ ⦃s : ℝ≥0⦄, s ≤ t → P[Z t | F s] =ᵐ[P] fun ω ↦ Real.exp (-(a * (t - s))) • Z s ω) :
+    Integrable (uncurry fun ω s ↦ Z s ω) (P.prod (μ.restrict (Iic t))) := by
+  have hi (u : ℝ≥0) (hu : u ≤ t) : Integrable (Z u) P :=
+    (integrable_fun_smul_iff (Real.exp_ne_zero _) _).1 (integrable_condExp'.congr (h hu))
+  -- The conditional expectation is a contraction in `L¹`, so the `L¹` norms at times `u ≤ t` are
+  -- controlled by the one at time `t`.
+  refine (integrable_prod_iff' hZ).2 ⟨ae_restrict_of_forall_mem measurableSet_Iic hi, ?_⟩
+  refine Integrable.of_bound hZ.norm.prod_swap.integral_prod_right'
+    (Real.exp (|a| * t) * ∫ ω, ‖Z t ω‖ ∂P) (ae_restrict_of_forall_mem measurableSet_Iic
+      fun u (hu : u ≤ t) ↦ ?_)
+  have hut : (0 : ℝ) ≤ t - u := sub_nonneg.2 (mod_cast hu)
+  have hle : Real.exp (-(a * (t - u))) * ∫ ω, ‖Z u ω‖ ∂P ≤ ∫ ω, ‖Z t ω‖ ∂P := by
+    refine le_of_eq_of_le ?_ (integral_norm_condExp_le' (m := F u) (Z t))
+    rw [integral_congr_ae ((h hu).mono fun ω h ↦ congrArg norm h), ← integral_const_mul]
+    simp only [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+  rw [Real.norm_of_nonneg (by positivity)]
+  calc ∫ ω, ‖Z u ω‖ ∂P
+      = Real.exp (a * (t - u)) * (Real.exp (-(a * (t - u))) * ∫ ω, ‖Z u ω‖ ∂P) := by
+        rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul]
+    _ ≤ Real.exp (|a| * t) * ∫ ω, ‖Z t ω‖ ∂P := by
+        gcongr
+        · exact le_abs_self a
+        · simp
 
 end MeasureTheory
