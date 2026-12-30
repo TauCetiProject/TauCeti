@@ -87,8 +87,16 @@ with the same coordinates. -/
 @[simp]
 theorem dualRootModel_characterEquiv_apply (y : ULift.{u} (Fin (n + 1)) → ℤ) :
     ⇑((dualRootModel R n).characterEquiv y) = y := by
-  rw [dualRootModel, SplitMaximalTorus.RootModel.map_characterEquiv_apply, rootModel_characterEquiv,
-    LinearEquiv.refl_apply, ← diagonalRootDatumEquivFlip_weightMap_apply,
+  rw [dualRootModel, SplitMaximalTorus.RootModel.map_characterEquiv, rootModel_characterEquiv,
+    LinearEquiv.trans_apply, LinearEquiv.refl_apply, ← diagonalRootDatumEquivFlip_weightMap_apply,
     RootPairing.Equiv.weightMap_weightEquiv_symm]
+
+/-- The character of the diagonal torus of `GL_{n+1}` with coordinates `f` comes from the
+cocharacter with the same coordinates. -/
+@[simp]
+theorem dualRootModel_characterEquiv_symm_apply (f : ULift.{u} (Fin (n + 1)) →₀ ℤ) :
+    (dualRootModel R n).characterEquiv.symm f = ⇑f := by
+  rw [← dualRootModel_characterEquiv_apply R n ((dualRootModel R n).characterEquiv.symm f),
+    LinearEquiv.apply_symm_apply]
 
 end TauCeti.GeneralLinear

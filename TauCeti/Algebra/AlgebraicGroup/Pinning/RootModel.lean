@@ -197,8 +197,8 @@ def map (e : P.Equiv Q) {c : Q.Base} (h : b.map e = c) : T.RootModel B c where
 
 /-- The transported model identifies a weight of `Q` with the character of the corresponding weight
 of `P`. -/
-@[simp] theorem map_characterEquiv_apply (e : P.Equiv Q) {c : Q.Base} (h : b.map e = c) (x : X') :
-    (M.map e h).characterEquiv x = M.characterEquiv (e.weightEquiv.symm x) := (rfl)
+@[simp] theorem map_characterEquiv (e : P.Equiv Q) {c : Q.Base} (h : b.map e = c) :
+    (M.map e h).characterEquiv = e.weightEquiv.symm.trans M.characterEquiv := (rfl)
 
 /-- The transported model identifies the Weyl groups through that of `P`. -/
 @[simp] theorem map_weylGroupEquiv (e : P.Equiv Q) {c : Q.Base} (h : b.map e = c) :

@@ -32,7 +32,7 @@ open WithConv TauCeti.PointTopology
 namespace TauCeti.DiagonalizableGroup
 
 variable {R A G : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [TopologicalSpace A]
-  [CommGroup G]
+  [Group G]
 
 /-- The value of a point of a diagonalizable group `D(G)` at a character `g` of the group depends
 continuously on the point, for the point topology and the units topology. -/

@@ -30,6 +30,8 @@ if `G` is a torus, then this is the dual group of the maximal torus of `G` with 
 
 * `TauCeti.AbsoluteRootData.dualTorusAction_factor`: the action factors through the Galois
   group of the splitting field. This is the input for the finite forms of the L-group.
+* `TauCeti.AbsoluteRootData.ker_dualTorusAction`: over a nontrivial ring, the kernel of the action is
+  that of the action on the based root datum.
 * `TauCeti.AbsoluteRootData.dualTorusAction_hom_comp_mapDomain_cocharacterEquiv`: the comparison
   with the dual group of the maximal torus.
 
@@ -79,6 +81,17 @@ theorem ker_galoisAction_le_ker_dualTorusAction :
   rw [MonoidHom.mem_ker] at hσ
   refine MonoidHom.ker_le_ker_diagonalizableAction _ R (MulEquiv.ext fun y ↦ ?_)
   simp [RootPairing.dualGaloisAction_apply, hσ]
+
+/-- **Over a nontrivial ring, a Galois element acts trivially on the dual torus exactly when it acts
+trivially on the based root datum.** -/
+@[simp]
+theorem ker_dualTorusAction [Nontrivial R] : (D.dualTorusAction R).ker = D.galoisAction.ker := by
+  refine le_antisymm (fun σ hσ ↦ ?_) (D.ker_galoisAction_le_ker_dualTorusAction R)
+  rw [dualTorusAction, MonoidHom.ker_diagonalizableAction, MonoidHom.mem_ker] at hσ
+  -- An automorphism of a root datum is determined by its action on the coweights.
+  rw [← RootPairing.ker_dualGaloisAction, MonoidHom.mem_ker]
+  refine RootPairing.Equiv.weightHom_injective _ (LinearEquiv.ext fun y ↦ ?_)
+  simpa using DFunLike.congr_fun hσ (.ofAdd y)
 
 /-- **The Galois action on the dual torus has open kernel.** -/
 theorem isOpen_ker_dualTorusAction :
