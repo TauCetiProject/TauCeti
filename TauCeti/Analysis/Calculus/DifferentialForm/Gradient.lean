@@ -55,7 +55,10 @@ map `k : E* → E`. A smooth such gradient on an open set `W` can be cut off to 
 (`TauCeti.exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed`), by cutting off the potential `F`
 (`ContDiffOn.exists_contDiff_eventuallyEq_on_isClosed`). Translating the argument of such a
 gradient `k = ∇F` gives the gradient of the translate of `F`
-(`TauCeti.contDiffOn_and_hasFDerivAt_comp_sub`).
+(`TauCeti.contDiffOn_and_hasFDerivAt_comp_sub`). For vectors `b_j ∈ E` and offsets `c_j`, if `f` is
+Fréchet differentiable at the point `(y b_j - c_j)_j`, with partial derivatives `a_j` there, then
+the function `y ↦ f ((y b_j - c_j)_j)` on `E*` has gradient `∑ⱼ aⱼ bⱼ` at `y`
+(`TauCeti.hasFDerivAt_comp_apply_sub`).
 
 ## References
 
@@ -170,6 +173,22 @@ theorem contDiffOn_and_hasFDerivAt_comp_sub {E : Type*} [NormedAddCommGroup E] [
   ⟨hk.comp (contDiff_id.sub contDiff_const).contDiffOn hWV,
     hF.comp (contDiff_id.sub contDiff_const).contDiffOn hWV,
     fun _ hc ↦ (hasFDerivAt_comp_sub d).2 (hkF _ (hWV hc))⟩
+
+/-- **Gradients in affine evaluation coordinates.** Let `b_j` be finitely many vectors of `E` and
+`c_j` scalars. If `f` has derivative `∑ⱼ aⱼ dxⱼ` at the point `(y b_j - c_j)_j`, then the function
+`y ↦ f ((y b_j - c_j)_j)` on the dual `E*` has gradient `∑ⱼ aⱼ bⱼ` at `y`. -/
+theorem hasFDerivAt_comp_apply_sub {𝕜 κ E : Type*} [NontriviallyNormedField 𝕜] [Fintype κ]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {b : κ → E} {c a : κ → 𝕜} {f : (κ → 𝕜) → 𝕜}
+    {y : StrongDual 𝕜 E} (h : HasFDerivAt f (∑ j, a j • (proj j : (κ → 𝕜) →L[𝕜] 𝕜))
+      fun j ↦ y (b j) - c j) :
+    HasFDerivAt (fun y : StrongDual 𝕜 E ↦ f fun j ↦ y (b j) - c j)
+      (NormedSpace.inclusionInDoubleDual 𝕜 E (∑ j, a j • b j)) y := by
+  have hL : HasFDerivAt (fun (y : StrongDual 𝕜 E) (j : κ) ↦ y (b j) - c j)
+      (ContinuousLinearMap.pi fun j ↦ ContinuousLinearMap.apply 𝕜 𝕜 (b j)) y :=
+    hasFDerivAt_pi.2 fun j ↦ (ContinuousLinearMap.apply 𝕜 𝕜 (b j)).hasFDerivAt.sub_const _
+  refine (h.comp y hL).congr_fderiv ?_
+  ext y'
+  simp [NormedSpace.dual_def]
 
 end TauCeti
 
