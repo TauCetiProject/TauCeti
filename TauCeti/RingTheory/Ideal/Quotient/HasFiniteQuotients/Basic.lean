@@ -9,11 +9,10 @@ public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.QuotSMulTop
-import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.RingTheory.Artinian.Ring
-import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Finite quotients pass to quotient rings and localizations
@@ -47,9 +46,9 @@ in `A`.
   coprime to `x ≠ 0` has a positive power congruent to `1` modulo `x`.
 * `Ring.HasFiniteQuotients.finite_quotSMulTop_of_algebraMap_ne_zero`: `QuotSMulTop r M` is finite
   for a finite `A`-module `M` when `algebraMap R A r ≠ 0`.
-* `Ring.HasFiniteQuotients.finite_quotSMulTop`, `Ring.HasFiniteQuotients.finite_quotSMulTop_int`,
-  `Ring.HasFiniteQuotients.finite_quotSMulTop_natCast`: finiteness instances for `QuotSMulTop` over
-  rings with finite quotients.
+* `Ring.HasFiniteQuotients.finite_quotSMulTop`, `Int.finite_quotSMulTop`,
+  `Nat.finite_quotSMulTop`: finiteness instances for `QuotSMulTop` over rings with finite
+  quotients.
 -/
 
 public section
@@ -147,26 +146,15 @@ theorem exists_dvd_pow_sub_one {R : Type*} [CommRing R] [Ring.HasFiniteQuotients
 
 section QuotSMulTop
 
-open scoped Pointwise
-
 /-- If `A` has finite quotients, `M` is a finite `A`-module, and `r : R` has nonzero image in `A`,
 then the reduction `QuotSMulTop r M` is finite. -/
 theorem finite_quotSMulTop_of_algebraMap_ne_zero {R A M : Type*} [CommRing R] [CommRing A]
     [Algebra R A] [Ring.HasFiniteQuotients A] [AddCommGroup M] [Module R M] [Module A M]
     [IsScalarTower R A M] [Module.Finite A M] {r : R} (hr : algebraMap R A r ≠ 0) :
-    Finite (QuotSMulTop r M) := by
+    Finite (QuotSMulTop r M) :=
   have : Finite (A ⧸ Ideal.span {algebraMap R A r}) :=
     finiteQuotient (Ideal.span_singleton_eq_bot.not.mpr hr)
-  have : Module.Finite (A ⧸ Ideal.span {algebraMap R A r})
-      (QuotSMulTop (algebraMap R A r) M) :=
-    Module.Finite.of_restrictScalars_finite A _ _
-  have : Finite (QuotSMulTop (algebraMap R A r) M) :=
-    Module.finite_of_finite (A ⧸ Ideal.span {algebraMap R A r})
-  have h : r • (⊤ : Submodule R M) =
-      ((algebraMap R A r) • (⊤ : Submodule A M)).restrictScalars R := by
-    rw [← Submodule.restrictScalars_top (S := R) (R := A), ← element_smul_restrictScalars]
-  rw [QuotSMulTop, h]
-  exact Finite.of_equiv _ (Submodule.Quotient.restrictScalarsEquiv R _).toEquiv.symm
+  QuotSMulTop.finite_of_finite_quotient_span_singleton (A := A) r
 
 /-- The reduction of a finite module over a ring with finite quotients modulo a nonzero scalar is
 finite. -/
@@ -175,19 +163,28 @@ instance finite_quotSMulTop {R M : Type*} [CommRing R] [Ring.HasFiniteQuotients 
     Finite (QuotSMulTop r M) :=
   finite_quotSMulTop_of_algebraMap_ne_zero (R := R) (A := R) (NeZero.ne r)
 
-/-- The additive reduction of a ring with finite quotients modulo an integer `n` is finite when `n`
-is nonzero in the ring. -/
-instance finite_quotSMulTop_int {R : Type*} [CommRing R] [Ring.HasFiniteQuotients R]
-    (n : ℤ) [NeZero (n : R)] : Finite (QuotSMulTop n R) :=
-  finite_quotSMulTop_of_algebraMap_ne_zero (R := ℤ) (A := R) (NeZero.ne (n : R))
-
-/-- The additive reduction of a ring with finite quotients modulo `n : ℕ` is finite when `n` is
-nonzero in the ring. -/
-instance finite_quotSMulTop_natCast {R : Type*} [CommRing R] [Ring.HasFiniteQuotients R]
-    (n : ℕ) [NeZero (n : R)] : Finite (QuotSMulTop (n : ℤ) R) :=
-  finite_quotSMulTop_of_algebraMap_ne_zero (R := ℤ) (A := R)
-    (by simpa only [map_natCast] using NeZero.ne (n : R))
-
 end QuotSMulTop
 
 end Ring.HasFiniteQuotients
+
+namespace Int
+
+/-- The additive reduction of a ring with finite quotients modulo an integer `n` is finite when `n`
+is nonzero in the ring. -/
+instance finite_quotSMulTop {R : Type*} [CommRing R] [Ring.HasFiniteQuotients R]
+    (n : ℤ) [NeZero (n : R)] : Finite (QuotSMulTop n R) :=
+  Ring.HasFiniteQuotients.finite_quotSMulTop_of_algebraMap_ne_zero (R := ℤ) (A := R)
+    (NeZero.ne (n : R))
+
+end Int
+
+namespace Nat
+
+/-- The additive reduction of a ring with finite quotients modulo `n : ℕ` is finite when `n` is
+nonzero in the ring. -/
+instance finite_quotSMulTop {R : Type*} [CommRing R] [Ring.HasFiniteQuotients R]
+    (n : ℕ) [NeZero (n : R)] : Finite (QuotSMulTop (n : ℤ) R) :=
+  Ring.HasFiniteQuotients.finite_quotSMulTop_of_algebraMap_ne_zero (R := ℤ) (A := R)
+    (by simpa only [map_natCast] using NeZero.ne (n : R))
+
+end Nat

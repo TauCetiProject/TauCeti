@@ -74,9 +74,8 @@ theorem mk_mem_normClassesModTwo {n : ℚ} {x : L} (hx : x ∈ L.vectorsOfNorm n
   L.mem_normClassesModTwo.mpr ⟨x, hx, rfl⟩
 
 /-- The classes represented on any norm shell form a finite type. -/
-instance instFiniteNormClassesModTwo (n : ℚ) : Finite (L.normClassesModTwo n) := by
-  have : Finite (QuotSMulTop (2 : ℤ) L) := finite_quotSMulTop_int 2 L
-  infer_instance
+instance instFiniteNormClassesModTwo (n : ℚ) : Finite (L.normClassesModTwo n) :=
+  inferInstance
 
 /-- Every norm shell has finitely many represented mod-two classes. -/
 theorem finite_normClassesModTwo (n : ℚ) : (L.normClassesModTwo n).Finite :=

@@ -62,8 +62,6 @@ ring homomorphism `AddMonoidHom.multiplierRingHom`.
 * `AddMonoidHom.mem_multiplierSubring`, `AddMonoidHom.le_multiplierSubring_iff`: membership and
   maximality of the multiplier subring.
 * `AddMonoidHom.multiplierRingHom_apply`: pointwise evaluation of `AddMonoidHom.multiplierRingHom`.
-* `AddSubmonoidWithOneClass.neZero_natCast_iff`, `AddSubmonoidWithOneClass.neZero_natCast`:
-  nonvanishing of natural-number casts in an additive submonoid with one matches the ambient type.
 * `SubringClass.neZero_intCast_iff`, `SubringClass.neZero_intCast`: nonvanishing of integer casts
   in a subring matches the ambient ring.
 -/
@@ -325,35 +323,14 @@ def multiplierRingHom {R S : Type*} [Ring R] [Ring S] (h : R →+ S) (hh1 : h 1 
 
 end AddMonoidHom
 
-namespace AddSubmonoidWithOneClass
-
-/-- A natural-number cast is nonzero in an additive submonoid with one if and only if it is nonzero
-in the ambient type. -/
-@[simp]
-theorem neZero_natCast_iff {R S : Type*} [AddMonoidWithOne R] [SetLike S R]
-    [AddSubmonoidWithOneClass S R] {n : ℕ} {s : S} :
-    NeZero (n : s) ↔ NeZero (n : R) := by
-  have h : ((n : s) : R) = n := by
-    induction n with
-    | zero => rw [Nat.cast_zero, Nat.cast_zero, ZeroMemClass.coe_zero]
-    | succ n ih => rw [Nat.cast_succ, Nat.cast_succ, AddMemClass.coe_add, OneMemClass.coe_one, ih]
-  rw [neZero_iff, neZero_iff, ← Subtype.coe_inj.ne, h, ZeroMemClass.coe_zero]
-
-/-- A natural-number cast that is nonzero in the ambient type is nonzero in every additive
-submonoid with one. -/
-instance neZero_natCast {R S : Type*} [AddMonoidWithOne R] [SetLike S R]
-    [AddSubmonoidWithOneClass S R] (s : S) (n : ℕ) [NeZero (n : R)] : NeZero (n : s) :=
-  neZero_natCast_iff.mpr ‹_›
-
-end AddSubmonoidWithOneClass
-
 namespace SubringClass
 
 /-- An integer cast is nonzero in a subring if and only if it is nonzero in the ambient ring. -/
 @[simp]
 theorem neZero_intCast_iff {R S : Type*} [NonAssocRing R] [SetLike S R] [SubringClass S R]
     {n : ℤ} {s : S} : NeZero (n : s) ↔ NeZero (n : R) := by
-  simp only [neZero_iff, ne_eq, ← Subtype.coe_inj, ZeroMemClass.coe_zero, coe_intCast]
+  rw [neZero_iff, neZero_iff]
+  exact (ZeroMemClass.coe_eq_zero (x := (n : s))).not.symm
 
 /-- An integer cast that is nonzero in the ambient ring is nonzero in every subring. -/
 instance neZero_intCast {R S : Type*} [NonAssocRing R] [SetLike S R] [SubringClass S R]
