@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Highes
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
 import TauCeti.Algebra.Star.Pi
+import TauCeti.Data.Fin.StrictAnti
 import TauCeti.Order.Preorder.StrictRank
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Dual
@@ -112,11 +113,7 @@ theorem highestArray_eq_permMatrix (R : Type*) [Zero R] [One R] {l : Fin n → �
 theorem highestArray_of_strictAnti (R : Type*) [Zero R] [One R] {l : Fin n → α}
     (hl : StrictAnti l) : highestArray R l = 1 := by
   ext i c
-  have hcard : #{j : Fin n | l i < l j} = (i : ℕ) := by
-    have hfilt : (univ.filter fun j : Fin n ↦ l i < l j) = Finset.Iio i := by
-      ext j; simp [hl.lt_iff_gt]
-    rw [hfilt, Fin.card_Iio]
-  simp [highestArray_apply, Matrix.one_apply, hcard, Fin.ext_iff, eq_comm]
+  simp [Matrix.one_apply, hl.card_filter_lt_apply, Fin.ext_iff, eq_comm]
 
 end HighestArray
 

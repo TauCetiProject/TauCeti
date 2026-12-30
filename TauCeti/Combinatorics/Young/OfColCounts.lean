@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Rect.Partitions
+import TauCeti.Combinatorics.Young.Diagram
 import TauCeti.Combinatorics.Young.OfRowLens
 import Mathlib.Algebra.BigOperators.Intervals
 
@@ -104,54 +105,25 @@ theorem ofColCounts_le_rect (n : ℕ) (c : ℕ → ℕ) :
 /-- The number of columns of height `p` in `ofColCounts n c` is `c p`, for `0 < p < n`. -/
 theorem card_filter_colLen_ofColCounts_eq {n p : ℕ} (c : ℕ → ℕ) (hp0 : 0 < p) (hpn : p < n) :
     #{j : Fin ((ofColCounts n c).rowLen 0) | (ofColCounts n c).colLen j = p} = c p := by
-  have hmem (j : Fin ((ofColCounts n c).rowLen 0)) :
-      (ofColCounts n c).colLen j = p ↔
-        (ofColCounts n c).rowLen p ≤ j ∧ (j : ℕ) < (ofColCounts n c).rowLen (p - 1) := by
-    have hlt (i : ℕ) : i < (ofColCounts n c).colLen j ↔ (j : ℕ) < (ofColCounts n c).rowLen i := by
-      rw [← mem_iff_lt_colLen, mem_iff_lt_rowLen]
-    constructor
-    · intro h
-      exact ⟨not_lt.mp fun h' ↦ (hlt p).mpr h' |>.ne' (by omega), (hlt (p - 1)).mp (by omega)⟩
-    · rintro ⟨h1, h2⟩
-      have h3 : p - 1 < (ofColCounts n c).colLen j := (hlt (p - 1)).mpr h2
-      have h4 : ¬(p < (ofColCounts n c).colLen j) := fun h' ↦ not_lt.mpr h1 ((hlt p).mp h')
-      omega
-  have hsub : (ofColCounts n c).rowLen (p - 1) = c p + (ofColCounts n c).rowLen p := by
-    have h1 : p - 1 + 1 = p := by omega
-    rw [rowLen_ofColCounts, rowLen_ofColCounts, ← Ico_add_one_left_eq_Ioo (p - 1), h1,
-      sum_eq_sum_Ico_succ_bot hpn, Ico_add_one_left_eq_Ioo]
-  have hle : (ofColCounts n c).rowLen (p - 1) ≤ (ofColCounts n c).rowLen 0 :=
-    (ofColCounts n c).rowLen_anti 0 (p - 1) (Nat.zero_le _)
-  have hcard : #{j : Fin ((ofColCounts n c).rowLen 0) |
-      (ofColCounts n c).rowLen p ≤ j ∧ (j : ℕ) < (ofColCounts n c).rowLen (p - 1)} =
-      (Ico ((ofColCounts n c).rowLen p) ((ofColCounts n c).rowLen (p - 1))).card := by
-    refine Finset.card_bij (fun j _ ↦ (j : ℕ)) (fun j hj ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext h)
-      fun m hm ↦ ?_
-    · rw [mem_filter] at hj; exact mem_Ico.mpr hj.2
-    · rw [mem_Ico] at hm
-      exact ⟨⟨m, hm.2.trans_le hle⟩, mem_filter.mpr ⟨mem_univ _, hm⟩, rfl⟩
-  rw [Finset.filter_congr fun j _ ↦ hmem j, hcard, Nat.card_Ico, hsub, Nat.add_sub_cancel]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one.2 hp0
+  rw [card_filter_colLen_eq_rowLen_sub, rowLen_ofColCounts, rowLen_ofColCounts,
+    ← Ico_add_one_left_eq_Ioo m, sum_eq_sum_Ico_succ_bot hpn, Ico_add_one_left_eq_Ioo,
+    Nat.add_sub_cancel]
 
-/-- Grouping a product over the columns of `ofColCounts n c` by column height `p < n` gives
-`∏ p ∈ range n, f p ^ c p`, assuming `c 0 = 0`. -/
-theorem prod_colLen_ofColCounts {M : Type*} [CommMonoid M] {n : ℕ} {c : ℕ → ℕ}
-    (hn : 0 < n) (hc0 : c 0 = 0) (f : ℕ → M) :
+/-- Grouping a product over the columns of `ofColCounts n c` by the column height `0 < p < n` gives
+`∏ p ∈ Ioo 0 n, f p ^ c p`. -/
+theorem prod_colLen_ofColCounts {M : Type*} [CommMonoid M] (n : ℕ) (c : ℕ → ℕ) (f : ℕ → M) :
     ∏ j ∈ range ((ofColCounts n c).rowLen 0), f ((ofColCounts n c).colLen j) =
-      ∏ p ∈ range n, f p ^ c p := by
-  rw [← Fin.prod_univ_eq_prod_range]
-  have hlt : (ofColCounts n c).colLen 0 < n := colLen_zero_ofColCounts_lt hn c
-  rw [← prod_fiberwise_of_maps_to' (t := range n)
-    (g := fun j : Fin ((ofColCounts n c).rowLen 0) ↦ (ofColCounts n c).colLen j)
-    (fun j _ ↦ mem_range.mpr (((ofColCounts n c).colLen_anti 0 j (Nat.zero_le _)).trans_lt hlt))]
+      ∏ p ∈ Ioo 0 n, f p ^ c p := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  rw [← Fin.prod_univ_eq_prod_range, ← prod_fiberwise_of_maps_to' (t := Ioo 0 n)
+    (g := fun j : Fin ((ofColCounts n c).rowLen 0) ↦ (ofColCounts n c).colLen j) fun j _ ↦
+      mem_Ioo.2 ⟨(Nat.zero_le _).trans_lt (mem_iff_lt_colLen.1 (mem_iff_lt_rowLen.2 j.isLt)),
+        ((ofColCounts n c).colLen_anti 0 j (Nat.zero_le _)).trans_lt
+          (colLen_zero_ofColCounts_lt hn c)⟩]
   refine prod_congr rfl fun p hp ↦ ?_
-  rw [prod_const]
-  rcases Nat.eq_zero_or_pos p with rfl | hp0
-  · have hempty : #{j : Fin ((ofColCounts n c).rowLen 0) | (ofColCounts n c).colLen j = 0} = 0 := by
-      rw [card_eq_zero, filter_eq_empty_iff]
-      intro j _
-      exact (mem_iff_lt_colLen.mp (mem_iff_lt_rowLen.mpr j.isLt)).ne'
-    rw [hempty, hc0, pow_zero]
-  · rw [card_filter_colLen_ofColCounts_eq c hp0 (mem_range.mp hp)]
+  rw [prod_const, card_filter_colLen_ofColCounts_eq c (mem_Ioo.1 hp).1 (mem_Ioo.1 hp).2]
 
 /-- **The complement of a diagram of column counts.** In the rectangle with `n` rows and as many
 columns as the diagram of the column counts `c`, the half-turned complement of that diagram is

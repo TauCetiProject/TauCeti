@@ -52,21 +52,6 @@ section Minor
 
 variable {N N' : ℕ} {l' : Fin N' → ℤ} {l : Fin N → ℤ}
 
-/-- For injective keys, the pairs of the staircase minor `M_p` are numbered by the common position
-of the row and the column. -/
-private noncomputable def finEquivStaircasePairs (hl' : l'.Injective) (hl : l.Injective) {p : ℕ}
-    (hp' : p ≤ N') (hp : p ≤ N) : Fin p ≃ staircasePairs (fun _ ↦ true) l' l p where
-  toFun a := ⟨((highestPerm l' hl').symm (a.castLE hp'), (highestPerm l hl).symm (a.castLE hp)), by
-    simp [← coe_highestPerm_apply l hl, ← coe_highestPerm_apply l' hl']⟩
-  invFun x := ⟨#{d | l x.val.2 < l d}, by simpa using ((mem_staircasePairs _ _ _).1 x.property).2.1⟩
-  left_inv a := by simp [← coe_highestPerm_apply l hl]
-  right_inv x := by
-    have hx := ((mem_staircasePairs _ _ _).1 x.property).2.2
-    simp only [true_and] at hx
-    refine Subtype.ext (Prod.ext ?_ ?_)
-    · exact (Equiv.symm_apply_eq _).2 (Fin.ext (by simp [hx]))
-    · exact (Equiv.symm_apply_eq _).2 (Fin.ext (by simp))
-
 /-- **Staircase minors as leading minors.** Let `l'`, `l` have distinct entries, with highest
 arrays `W'`, `W`, and let `p ≤ N'` and `p ≤ N`. The value at an `N' × N` matrix `z` of the staircase
 minor `M_p`, for columns of one sign, is the leading `p × p` minor of `(z * W)ᵀ * W'`. -/
@@ -76,12 +61,16 @@ theorem aeval_staircaseMinor {R S : Type*} [CommRing R] [CommRing S] [Algebra R 
     aeval (fun x : Fin N' × Fin N ↦ z x.1 x.2) (staircaseMinor (fun _ ↦ true) l' l R p) =
       (((z * highestArray S l)ᵀ * highestArray S l').submatrix (Fin.castLE hp)
         (Fin.castLE hp')).det := by
-  rw [staircaseMinor_def, aeval_mvPolynomialMinor,
-    ← det_submatrix_equiv_self (finEquivStaircasePairs hl' hl hp' hp), ← det_transpose]
+  rw [staircaseMinor_eq_mvPolynomialMinor R (p := p) hl' hl.injOn
+      (row := fun a ↦ (highestPerm l' hl').symm (a.castLE hp'))
+      (col := fun a ↦ (highestPerm l hl).symm (a.castLE hp)) (fun _ ↦ rfl)
+      (fun a ↦ by simp [← coe_highestPerm_apply l' hl'])
+      (fun a ↦ by simp [← coe_highestPerm_apply l hl]),
+    aeval_mvPolynomialMinor, ← det_transpose]
   congr 1
   ext a b
   rw [highestArray_eq_permMatrix S hl, highestArray_eq_permMatrix S hl']
-  simp [finEquivStaircasePairs, Matrix.mul_apply, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
+  simp [Matrix.mul_apply, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
     @eq_comm _ (Fin.castLE _ _), ← Equiv.eq_symm_apply]
 
 /-- **Columns and exponents.** If the diagram `μ` has fewer than `N'` rows, the product of the
