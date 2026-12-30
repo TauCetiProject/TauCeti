@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.Current.AffineDual.Basic
 public import TauCeti.Algebra.Lie.Current.AffinePoisson
-import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Current.ContinuousCohomology
 import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 
@@ -253,11 +252,7 @@ theorem connectionFunctional_map {T : Type*} [CommRing T] [Algebra k T] [Topolog
     (g : S →ₐ[k] T) (A : S⸨X⸩ ⊗[k] L) (v : ĝ) :
     connectionFunctional hκ hκs (LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A)
       v = g (connectionFunctional hκ hκs A v) := by
-  have h : LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A =
-      (HahnSeries.mapAlgHom g).toLinearMap.rTensor L A := by
-    have hid : ((LieHom.id : L →ₗ⁅k⁆ L) : L →ₗ[k] L) = LinearMap.id := by ext; simp
-    rw [LieAlgebra.ExtendScalars.map_apply, hid, LinearMap.rTensor_def]
-  simp [h, connectionFunctional_apply]
+  simp [connectionFunctional_apply]
 
 /-- **Connections are the functionals of level one**, over every commutative `k`-algebra `S`. If `L`
 is finitely generated and projective and `κ` identifies it with its dual, then the connections

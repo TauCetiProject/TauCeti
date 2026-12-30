@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.Algebra.Lie.Cochain
 public import TauCeti.Algebra.Lie.Current.Basic
 public import TauCeti.RingTheory.LaurentSeries.ResiduePairing
+import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
@@ -378,6 +379,17 @@ end Module
 section Lie
 
 variable [LieRing L] [LieAlgebra R L] {Φ : LinearMap.BilinForm R L}
+
+variable {R L} in
+/-- The relative residue product pairing on a Lie algebra is natural in the coefficient algebra, for
+the change of coefficients `LieAlgebra.ExtendScalars.map` of currents. -/
+@[simp]
+theorem relativeResidueProductPairing_map {S T : Type*} [CommRing S] [Algebra R S] [CommRing T]
+    [Algebra R T] (g : S →ₐ[R] T) (A : S⸨X⸩ ⊗[R] L) (u : currentAlgebra R L) :
+    relativeResidueProductPairing Φ T
+        (LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A) u =
+      g (relativeResidueProductPairing Φ S A u) := by
+  rw [LieAlgebra.ExtendScalars.map_id_right_apply, relativeResidueProductPairing_rTensor_mapAlgHom]
 
 /-- The residue pairing of an invariant form satisfies the 2-cocycle identity with trivial
 coefficients. -/
