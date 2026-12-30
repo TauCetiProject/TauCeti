@@ -37,8 +37,8 @@ positions `2k`, `2k + 1`. The phase-randomised block measure is `β_s = (β + σ
   `TauCeti.measurePreserving_eval_blockBernoulli`).
 * Both `β_s` and `Bern(s)^{⊗ℤ}` have density `s`: the event `{ε x = 1}` has mass `s`
   (`TauCeti.phaseBlockBernoulli_real_apply_eq_true`,
-  `MeasureTheory.Measure.infinitePi_bernoulli_real_apply_eq_true`). They are distinct for
-  `0 < s < 1` (`TauCeti.phaseBlockBernoulli_ne_infinitePi_bernoulli`): the event
+  `TauCeti.Probability.measureReal_infinitePi_bernoulliMeasure_eval_eq_true`). They are distinct
+  for `0 < s < 1` (`TauCeti.phaseBlockBernoulli_ne_infinitePi_bernoulli`): the event
   `{ε 0 = ε 1 = 1}` has mass `s²` under `Bern(s)^{⊗ℤ}` and `(s + s²)/2` under `β_s`
   (`TauCeti.infinitePi_bernoulli_real_apply_zero_one`,
   `TauCeti.phaseBlockBernoulli_real_apply_zero_one`).

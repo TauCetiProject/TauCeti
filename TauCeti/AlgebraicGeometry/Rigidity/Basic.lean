@@ -121,10 +121,7 @@ theorem eq_snd_comp_lift_comp_of_isIntegral {X Y Z : Over (Spec (.of K))}
     have hr := (fst X Y).left.surjective
     have : IrreducibleSpace X.left := hr.irreducibleSpace (fst X Y).left.continuous
     have : Flat (fst X Y).left := by rw [Over.fst_left]; infer_instance
-    have (x : X.left) : _root_.IsReduced (X.left.presheaf.stalk x) := by
-      obtain ⟨z, rfl⟩ := hr x
-      exact (fst X Y).left.isReduced_stalk_of_flat z
-    have : IsReduced X.left := isReduced_of_isReduced_stalk X.left
+    have : IsReduced X.left := (fst X Y).left.isReduced_of_flat_of_surjective
     exact isIntegral_of_irreducibleSpace_of_isReduced X.left
   have : IsContraction p := isContraction_snd_left_of_isIntegral x₀
   have hnear := p.isClosedMap.eventually_nhds_fiber (p := fun x ↦ f.left x ∈ V)
