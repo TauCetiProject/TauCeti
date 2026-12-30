@@ -21,7 +21,10 @@ multiplication by the matrix `g` (`Matrix.GeneralLinearGroup.toLin_smul_eq_mulVe
 linear equivalence (`Matrix.GeneralLinearGroup.toLinearEquiv_toLin_apply`).
 
 An element of `GL n R` sends nonzero row vectors to nonzero row vectors
-(`Matrix.GeneralLinearGroup.vecMul_ne_zero`).
+(`Matrix.GeneralLinearGroup.vecMul_ne_zero`). Hence, for an `R`-algebra `A`, it sends an
+`R`-linearly independent family `v : n → A` to an `R`-linearly independent family `g *ᵥ v`
+(`Matrix.GeneralLinearGroup.linearIndependent_map_mulVec`): the entries of `g` act on `v` through
+`algebraMap R A`.
 -/
 
 public section
@@ -57,5 +60,23 @@ since multiplication by an invertible matrix is injective
 (`Matrix.vecMul_injective_of_isUnit`). -/
 theorem vecMul_ne_zero (g : GL n R) {v : n → R} (hv : v ≠ 0) : v ᵥ* (g : Matrix n n R) ≠ 0 := by
   simpa only [zero_vecMul] using (vecMul_injective_of_isUnit g.isUnit).ne hv
+
+/-- **An invertible matrix preserves linear independence.** If `v : n → A` is linearly independent
+over `R` and `g ∈ GL n R`, then so is the family `g *ᵥ v`, whose members are the `R`-linear
+combinations `∑ j, g i j • v j`. A relation `∑ i, c i • (g *ᵥ v) i = 0` is the relation
+`∑ j, (c ᵥ* g) j • v j = 0`, and `c ᵥ* g = 0` forces `c = 0`. -/
+theorem linearIndependent_map_mulVec {n R A : Type*} [DecidableEq n] [Fintype n] [CommRing R]
+    [CommRing A] [Algebra R A] (g : GL n R) {v : n → A} (hv : LinearIndependent R v) :
+    LinearIndependent R ((g : Matrix n n R).map (algebraMap R A) *ᵥ v) := by
+  rw [Fintype.linearIndependent_iff] at hv ⊢
+  intro c hc
+  have hsum : ∑ j, (c ᵥ* (g : Matrix n n R)) j • v j =
+      ∑ i, c i • ((g : Matrix n n R).map (algebraMap R A) *ᵥ v) i := by
+    simp only [vecMul, mulVec, dotProduct, Matrix.map_apply, Finset.sum_smul, Finset.smul_sum,
+      ← Algebra.smul_def, smul_smul]
+    exact Finset.sum_comm
+  have hc' : c ᵥ* (g : Matrix n n R) = 0 := funext (hv _ (hsum.trans hc))
+  by_contra hne
+  exact vecMul_ne_zero g (fun h ↦ hne fun i ↦ congrFun h i) hc'
 
 end Matrix.GeneralLinearGroup

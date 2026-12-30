@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Hermitian.Basic
+public import TauCeti.FieldTheory.FunctionField.Hermitian.Lift
 public import Mathlib.Algebra.CharP.Lemmas
-public import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Units.Finite
@@ -37,12 +36,10 @@ exceeds `84 (g - 1)`. This is why the Hurwitz bound
 `TauCeti.natCard_le_eighty_four_mul_genus_sub_one` needs its tameness hypothesis. The genus and
 this comparison are not proved in this file.
 
-The automorphism is built in two steps. On `K(x)`, the substitution `x ↦ x + a` is defined
-because `x + a` is again transcendental. It extends to `F = K(x)(y)`, because the minimal
-polynomial of `y` over `K(x)` is `T ^ q + T - x ^ (q + 1)`
-(`TauCeti.IsHermitianCoordinates.minpoly_adjoin_x`). Its image under the substitution is
-`T ^ q + T - (x + a) ^ (q + 1)`, and `y + a ^ q x + b` is a root, since raising to the power `q`
-is additive. The two conditions on `(a, b)` are exactly what this needs.
+The automorphism is the lift (`TauCeti.IsHermitianCoordinates.liftAlgHom`) of the solution
+`(x + a, y + a ^ q x + b)` of the Hermitian equation: `x + a` is again transcendental, and
+`y + a ^ q x + b` is a root of `T ^ q + T - (x + a) ^ (q + 1)`, since raising to the power `q` is
+additive. The two conditions on `(a, b)` are exactly what this needs.
 
 Closure of the set of these automorphisms under composition and inverses is a computation on
 the two generators: `σ_{a,b} ∘ σ_{a',b'} = σ_{a + a', b + b' + a a'^q}` and
@@ -182,21 +179,6 @@ namespace IsHermitianCoordinates
 
 variable {x y : F}
 
-section AdjoinRoot
-
-variable {q : ℕ} (h : IsHermitianCoordinates K q x y)
-include h
-
-/-- The identification of `F` with `K(x)[T] / (T ^ q + T - x ^ (q + 1))`. -/
-private noncomputable def adjoinRootEquiv : AdjoinRoot (minpoly K⟮x⟯ y) ≃ₐ[K⟮x⟯] F :=
-  (IntermediateField.adjoinRootEquivAdjoin K⟮x⟯ h.isIntegral_adjoin_x).trans
-    ((IntermediateField.equivOfEq h.adjoin_adjoin_eq_top).trans IntermediateField.topEquiv)
-
-private theorem adjoinRootEquiv_root : h.adjoinRootEquiv (AdjoinRoot.root _) = y := by
-  simp [adjoinRootEquiv, IntermediateField.adjoinRootEquivAdjoin_apply_root]
-
-end AdjoinRoot
-
 variable {p n : ℕ} [ExpChar K p] (h : IsHermitianCoordinates K (p ^ n) x y) (hq : 1 < p ^ n)
 
 include h in
@@ -214,44 +196,22 @@ private theorem pow_add_self_eq {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
 
 include h hq
 
-/-- `y + a ^ q x + b` is a root of the image of the minimal polynomial of `y` under the
-substitution `x ↦ x + a`. -/
-private theorem eval₂_minpoly {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
-    (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
-    (minpoly K⟮x⟯ y).eval₂ (h.transcendental_x.algHomAdjoin
-        ((transcendental_add_algebraMap_iff a).2 h.transcendental_x))
-      (y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b) = 0 := by
-  simpa [h.minpoly_adjoin_x hq, sub_eq_zero, eval₂_pow] using h.pow_add_self_eq ha hb
-
-/-- The `K`-algebra endomorphism `σ_{a,b}` of `F`, before it is shown to be bijective: the
-substitution `x ↦ x + a` on `K(x)`, extended to `F = K(x)[T] / (minpoly)` by `T ↦ y + a ^ q x + b`.
--/
+/-- The `K`-algebra endomorphism `σ_{a,b}` of `F`, before it is shown to be bijective: the lift of
+`x ↦ x + a`, `y ↦ y + a ^ q x + b`. -/
 private noncomputable def translationAlgHom {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
     (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) : F →ₐ[K] F :=
-  (AdjoinRoot.liftAlgHom _ _ _ (h.eval₂_minpoly hq ha hb)).comp
-    ((h.adjoinRootEquiv).symm.restrictScalars K).toAlgHom
-
-private theorem translationAlgHom_algebraMap {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
-    (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) (z : K⟮x⟯) :
-    h.translationAlgHom hq ha hb (algebraMap K⟮x⟯ F z) =
-      h.transcendental_x.algHomAdjoin
-        ((transcendental_add_algebraMap_iff a).2 h.transcendental_x) z := by
-  rw [← (h.adjoinRootEquiv).commutes z]
-  simp [translationAlgHom, AdjoinRoot.algebraMap_eq]
+  h.liftAlgHom hq ((transcendental_add_algebraMap_iff a).2 h.transcendental_x)
+    (h.pow_add_self_eq ha hb)
 
 private theorem translationAlgHom_apply_x {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
     (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
-    h.translationAlgHom hq ha hb x = x + algebraMap K F a := by
-  have := h.translationAlgHom_algebraMap hq ha hb (IntermediateField.AdjoinSimple.gen K x)
-  rwa [IntermediateField.AdjoinSimple.algebraMap_gen, Transcendental.algHomAdjoin_gen] at this
+    h.translationAlgHom hq ha hb x = x + algebraMap K F a :=
+  h.liftAlgHom_apply_x hq _ _
 
 private theorem translationAlgHom_apply_y {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
     (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
-    h.translationAlgHom hq ha hb y = y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b := by
-  have : h.translationAlgHom hq ha hb (h.adjoinRootEquiv (AdjoinRoot.root _)) =
-      y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b := by
-    simp [translationAlgHom]
-  rwa [h.adjoinRootEquiv_root] at this
+    h.translationAlgHom hq ha hb y = y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b :=
+  h.liftAlgHom_apply_y hq _ _
 
 /-- **The translation `σ_{a,b}` of the Hermitian function field**: the `K`-automorphism of `F`
 with `x ↦ x + a` and `y ↦ y + a ^ q x + b`, where `q = p ^ n`, for `a ^ (q ^ 2) = a` and
