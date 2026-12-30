@@ -46,7 +46,7 @@ coboundary.
 
 * `TauCeti.GaloisPoints.infl_def` and `TauCeti.GaloisPoints.infl_mk`: inflation is the map induced
   by a compatible pair, and its value on the class of a cocycle.
-* `TauCeti.GaloisPoints.infl_eq`: the inflation map does not depend on the embedding.
+* `TauCeti.GaloisPoints.infl_embedding_independent`: the inflation map does not depend on the embedding.
 * `TauCeti.GaloisPoints.infl_id` and `TauCeti.GaloisPoints.infl_comp`: the identity and composition
   laws.
 * `TauCeti.GaloisPoints.map_infl`: the inflation map is natural in `G`.
@@ -87,8 +87,8 @@ theorem mapValue_restrictNormalContinuousMonoidHom_smul (τ : L →ₐ[k] M) (g 
 
 variable (A) in
 /-- **Inflation** `H¹(Gal(L/k), G(L)) → H¹(Gal(M/k), G(M))` for the affine group `G = Spec A`, along
-an embedding `τ : L → M` of extensions of `k` with `L/k` normal. By `infl_eq` it does not depend
-on `τ`. -/
+an embedding `τ : L → M` of extensions of `k` with `L/k` normal. It does not depend on `τ`, by
+`infl_embedding_independent`. -/
 noncomputable def infl (τ : L →ₐ[k] M) :
     NonabelianH1 Gal(L/k) (GaloisPoints k A L) → NonabelianH1 Gal(M/k) (GaloisPoints k A M) :=
   NonabelianH1.map τ.restrictNormalContinuousMonoidHom (mapValue A τ)
@@ -115,7 +115,7 @@ theorem infl_one (τ : L →ₐ[k] M) : infl A τ 1 = 1 := by
   rw [infl_def, NonabelianH1.map_one]
 
 /-- **The inflation map does not depend on the embedding** `L → M`. -/
-theorem infl_eq (τ τ' : L →ₐ[k] M) : infl A τ = infl A τ' := by
+theorem infl_embedding_independent (τ τ' : L →ₐ[k] M) : infl A τ = infl A τ' := by
   obtain ⟨s, rfl⟩ := τ'.exists_comp_eq_of_normal τ
   rw [infl_def, infl_def]
   refine NonabelianH1.map_eq_map_of_conj _ _ s (fun g ↦ ?_) fun x ↦ ?_

@@ -90,8 +90,8 @@ separable closure of `E`. -/
 theorem unramifiedH1MulEquivGaloisH1_apply (τ : Unramified E →ₐ[E] SeparableClosure E)
     (x : NonabelianH1 Gal(Unramified E/E) (GaloisPoints E T.obj (Unramified E))) :
     T.unramifiedH1MulEquivGaloisH1 x = GaloisPoints.infl T.obj τ x := by
-  rw [GaloisPoints.infl_eq τ (unramifiedEmbedding E), unramifiedH1MulEquivGaloisH1,
-    MulEquiv.ofBijective_apply, GaloisPoints.inflHom_apply]
+  rw [GaloisPoints.infl_embedding_independent τ (unramifiedEmbedding E),
+    unramifiedH1MulEquivGaloisH1, MulEquiv.ofBijective_apply, GaloisPoints.inflHom_apply]
 
 /-- The inverse of the inflation isomorphism sends an inflated class back to its source. -/
 @[simp]
