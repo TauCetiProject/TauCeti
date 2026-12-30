@@ -92,7 +92,7 @@ private def mapPair (e : α ≃ β) (p : {p : α × α // p.1 < p.2}) :
 private theorem mapPair_symm (e : α ≃ β) :
     Function.LeftInverse (mapPair e.symm) (mapPair e) := by
   rintro ⟨⟨i, j⟩, hij⟩
-  change i < j at hij
+  dsimp only at hij
   apply Subtype.ext
   simp only [mapPair, min_apply_min_max, max_apply_min_max, Equiv.symm_apply_apply,
     min_eq_left hij.le, max_eq_right hij.le]

@@ -45,7 +45,7 @@ theorem splitDenom_comm (a : ι → R) (b : κ → R) (X : R) :
 
 /-- The split factor is independent of the enumerations at both places. -/
 theorem splitDenom_comp_equiv {ι' κ' : Type*} [Fintype ι'] [Fintype κ']
-    (e : ι ≃ ι') (f : κ ≃ κ') (a : ι' → R) (b : κ' → R) (X : R) :
+    (a : ι' → R) (b : κ' → R) (e : ι ≃ ι') (f : κ ≃ κ') (X : R) :
     splitDenom (a ∘ e) (b ∘ f) X = splitDenom a b X := by
   unfold splitDenom
   exact Fintype.prod_equiv e _ _ fun _ => Fintype.prod_equiv f _ _ fun _ => rfl
@@ -69,11 +69,11 @@ theorem inertDenom_def (a : ι → R) (X : R) :
       ∏ p : {p : ι × ι // p.1 < p.2}, (1 - a p.val.1 * a p.val.2 * X ^ 2) := (rfl)
 
 /-- Reindexing preserves the inert factor even for unrelated orders on the indices. -/
-theorem inertDenom_comp_equiv [LinearOrder κ] (e : ι ≃ κ) (a : κ → R) (X : R) :
+theorem inertDenom_comp_equiv [LinearOrder κ] (a : κ → R) (e : ι ≃ κ) (X : R) :
     inertDenom (a ∘ e) X = inertDenom a X := by
   unfold inertDenom
   refine congrArg₂ (· * ·) (Fintype.prod_equiv e _ _ fun _ => rfl) ?_
-  exact TauCeti.prod_increasingPairs_comp_equiv e (fun i j ↦ 1 - a i * a j * X ^ 2)
+  exact TauCeti.prod_increasingPairs_comp_equiv (fun i j ↦ 1 - a i * a j * X ^ 2) e
     fun i j ↦ by rw [mul_comm (a i)]
 
 /-- An inert twist rescales the variable in both the linear and quadratic factors. -/
