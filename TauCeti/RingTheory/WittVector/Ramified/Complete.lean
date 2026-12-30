@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.Verschiebung
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Coordinates
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
+import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
@@ -57,6 +58,8 @@ product topology on coordinates. If `A` is `ϖ`-adically complete, then `W_O(A)`
   the reduction `W_O(A) → A` is an open quotient map.
 * `TauCeti.RamifiedWittVector.isTopologicallyNilpotent_iff_coeff_zero`: if `π = 0` in `A`,
   topological nilpotence is detected by the zeroth coordinate.
+* `TauCeti.RamifiedWittVector.isAdicComplete_verschiebungIdeal`: if `π = 0` in `A`, then `W_O(A)`
+  is complete for the Verschiebung ideal.
 
 ## References
 
@@ -295,13 +298,9 @@ theorem exists_ker_ghostComponent_zero_pow_subset {U : Set (W A)} (hU : U ∈ �
         Set (W A)) ⊆ U := by
   obtain ⟨n, -, hn⟩ := hI.hasBasis_nhds_zero.mem_iff.1 hU
   refine ⟨2 * n, ?_⟩
-  rw [ker_ghostComponent_zero, pow_mul, sq]
-  refine (SetLike.coe_subset_coe.2 (pow_right_mono (Ideal.mul_le.2 ?_) n)).trans hn
-  intro x hx y hy
-  obtain ⟨u, rfl⟩ := mem_verschiebungIdeal_iff_exists_verschiebung.1 hx
-  obtain ⟨v, rfl⟩ := mem_verschiebungIdeal_iff_exists_verschiebung.1 hy
-  rw [verschiebung_mul_verschiebung]
-  exact Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_insert _ _))
+  rw [ker_ghostComponent_zero, pow_mul]
+  exact (SetLike.coe_subset_coe.2 (pow_right_mono (verschiebungIdeal_sq_le.trans
+    (span_mono (Set.singleton_subset_iff.2 (Set.mem_insert _ _)))) n)).trans hn
 
 /-- If `π = 0` in `A`, a ramified Witt vector is topologically nilpotent for the
 `(π, [ϖ])`-adic topology exactly when its zeroth coordinate is topologically nilpotent for
@@ -347,5 +346,16 @@ theorem coe_ghostComponentZeroContinuousAlgHom
     ghostComponent_zero]
 
 end Topology
+
+/-- If `π = 0` in `A`, then `W_O(A)` is complete for the Verschiebung ideal, the kernel of the
+zeroth coordinate. The square of this ideal lies in `(π)`, so its adic topology is the `π`-adic
+one. -/
+theorem isAdicComplete_verschiebungIdeal (hπ : algebraMap O A π = 0) :
+    IsAdicComplete (verschiebungIdeal π A) (W A) := by
+  have := isAdicComplete_span_algebraMap_self (O := O) hπ
+  refine .of_pow_le_of_pow_le (I := span {algebraMap O (W A) π}) (k := 2) (l := 1)
+    verschiebungIdeal_sq_le ?_
+  rw [pow_one, span_singleton_le_iff_mem, mem_verschiebungIdeal_iff,
+    algebraMap_coeff_zero, hπ]
 
 end TauCeti.RamifiedWittVector
