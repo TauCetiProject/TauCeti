@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-public import TauCeti.Algebra.CharP.LocalRing
-public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
+public import TauCeti.RingTheory.RootsOfUnity.LocalRing
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
@@ -30,33 +29,6 @@ public section
 
 open IsLocalRing
 
-/-- Among the `m`-th roots of unity in a local ring of residue characteristic `p`, precisely
-the roots of order dividing the `p`-part of `m` are principal units. -/
-theorem IsLocalRing.rootsOfUnity_inf_principalUnitGroup (R : Type*) [CommRing R] [IsLocalRing R]
-    (p : ℕ) [Fact p.Prime] [CharP (ResidueField R) p] {m : ℕ} (hm : m ≠ 0) :
-    rootsOfUnity m R ⊓ (maximalIdeal R).principalUnitGroup = rootsOfUnity (ordProj[p] m) R := by
-  apply le_antisymm
-  · -- The prime-to-p part of m acts injectively on principal units.
-    rintro u ⟨hu, hmem⟩
-    have hunit : IsUnit (ordCompl[p] m : R) := by
-      rw [isUnit_natCast_iff_not_dvd, ringChar.eq (ResidueField R) p]
-      exact Nat.not_dvd_ordCompl Fact.out hm
-    let v : (maximalIdeal R).principalUnitGroup := ⟨u, hmem⟩
-    have hv : v ^ ordProj[p] m = 1 := by
-      apply Ideal.pow_injective_principalUnitGroup (ringJacobson_eq_maximalIdeal R).ge hunit
-      dsimp only
-      rw [← pow_mul, Nat.ordProj_mul_ordCompl_eq_self, one_pow]
-      apply Subtype.ext
-      rw [Subgroup.coe_pow, Subgroup.coe_one]
-      exact (mem_rootsOfUnity _ u).mp hu
-    rw [mem_rootsOfUnity]
-    simpa only [Subgroup.coe_pow, Subgroup.coe_one, v] using congrArg Subtype.val hv
-  · refine le_inf (rootsOfUnity_le_of_dvd (Nat.ordProj_dvd m p)) ?_
-    intro u hu
-    rw [Ideal.mem_principalUnitGroup, ← residue_eq_zero_iff, map_sub, sub_eq_zero]
-    exact residue_eq_of_pow_eq p (k := m.factorization p)
-      (((mem_rootsOfUnity' _ u).1 hu).trans (one_pow _).symm)
-
 variable {R : Type*} [CommRing R] [IsLocalRing R] {p n : ℕ} {G : Type*} [Group G]
 
 /-- A principal-unit character of a finite group has order dividing the `p`-part of the
@@ -67,7 +39,8 @@ theorem MonoidHom.orderOf_dvd_ordProj_natCard_of_principalUnitGroup [Finite G]
   rw [orderOf_dvd_iff_pow_eq_one]
   refine MonoidHom.ext fun g ↦ Subtype.ext ?_
   rw [pow_apply, Subgroup.coe_pow, one_apply, Subgroup.coe_one,
-    ← mem_rootsOfUnity, ← rootsOfUnity_inf_principalUnitGroup R p Nat.card_pos.ne']
+    ← mem_rootsOfUnity,
+    ← TauCeti.rootsOfUnity_inf_principalUnitGroup R p Nat.card_pos.ne']
   refine Subgroup.mem_inf.mpr ⟨?_, (χ g).property⟩
   rw [mem_rootsOfUnity, ← Subgroup.coe_pow, ← map_pow, pow_card_eq_one', map_one,
     Subgroup.coe_one]
@@ -120,7 +93,7 @@ theorem IsPrimitiveRoot.exists_injective_principalUnitGroup_characters
 /-- The precise obstruction to a tuple of distinct characters with trivial product.
 For a finite cyclic group and `2 ≤ n < p`, one needs both a nontrivial `p`-quotient and a
 primitive `p`-th root in the coefficients. -/
-theorem IsLocalRing.exists_injective_principalUnitGroup_characters_iff
+theorem TauCeti.exists_injective_principalUnitGroup_characters_iff
     (R G : Type*) [CommRing R] [IsLocalRing R] [Group G] [Finite G] [IsCyclic G]
     (p : ℕ) [Fact p.Prime] [CharP (ResidueField R) p] (hn : 2 ≤ n) (hnp : n < p) :
     (∃ χ : Fin n → G →* (maximalIdeal R).principalUnitGroup,
@@ -128,20 +101,16 @@ theorem IsLocalRing.exists_injective_principalUnitGroup_characters_iff
       p ∣ Nat.card G ∧ ∃ ζ : R, IsPrimitiveRoot ζ p := by
   refine ⟨?_, fun ⟨hd, ζ, hζ⟩ ↦ hζ.exists_injective_principalUnitGroup_characters hd hnp⟩
   rintro ⟨χ, hinj, -⟩
-  obtain ⟨i, hi⟩ : ∃ i, χ i ≠ 1 := by
-    by_contra! h
-    have := hinj ((h ⟨0, by omega⟩).trans (h ⟨1, by omega⟩).symm)
-    simp at this
+  have := Fin.nontrivial_iff_two_le.mpr hn
+  obtain ⟨i, hi⟩ := hinj.exists_ne 1
   obtain ⟨g, hg⟩ := DFunLike.ne_iff.mp hi
   let u := χ i g
   have hfin := (orderOf_map_dvd (χ i) g).trans (orderOf_dvd_natCard g)
   have hd : p ∣ orderOf u := by
     by_contra h
-    have hunit : IsUnit (orderOf u : R) := by
-      rwa [isUnit_natCast_iff_not_dvd, ringChar.eq (ResidueField R) p]
-    apply hg
-    apply Ideal.pow_injective_principalUnitGroup (ringJacobson_eq_maximalIdeal R).ge hunit
-    exact (pow_orderOf_eq_one u).trans (one_pow _).symm
+    have he := (Subgroup.zpowers u).subtype.eq_one_of_not_dvd_natCard_of_principalUnitGroup
+      (p := p) (by rwa [Nat.card_zpowers])
+    exact hg (DFunLike.congr_fun he ⟨u, Subgroup.mem_zpowers u⟩)
   let v := u ^ (orderOf u / p)
   refine ⟨hd.trans hfin, ((v : Rˣ) : R), IsPrimitiveRoot.iff_orderOf.mpr ?_⟩
   rw [orderOf_units, Subgroup.orderOf_coe]

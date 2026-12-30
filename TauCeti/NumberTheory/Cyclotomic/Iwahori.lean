@@ -39,7 +39,7 @@ Every tuple has trivial product and takes values in the principal units. -/
 theorem exists_iwahori_characters_cyclotomicField
     (O : Type*) [CommRing O] [IsDomain O] [IsLocalRing O] [HenselianRing O (maximalIdeal O)]
     {p n : ℕ} [Fact p.Prime] [CharP (ResidueField O) p] [NeZero (p : FractionRing O)]
-    (hn : n < p) {ι : Type*} (k : ι → Type*) [∀ v, Field (k v)] [∀ v, Finite (k v)]
+    (hn : n < p) {ι : Type*} (k : ι → Type*) [∀ v, Field (k v)]
     (S : Set ι) (hS : ∀ v ∈ S, Nat.card (k v) ≡ 1 [MOD p]) :
     let B := integralClosure O (CyclotomicField p (FractionRing O))
     ∃ χ : ∀ v, Fin n → (k v)ˣ →* (maximalIdeal B).principalUnitGroup,
@@ -60,7 +60,11 @@ theorem exists_iwahori_characters_cyclotomicField
   have hex (v : ι) : ∃ χ : Fin n → (k v)ˣ →* (maximalIdeal B).principalUnitGroup,
       (∏ i, χ i = 1) ∧ (v ∈ S → Function.Injective χ) ∧ (v ∉ S → χ = 1) := by
     by_cases hv : v ∈ S
-    · have hd : p ∣ Nat.card (k v)ˣ := by
+    · have : Finite (k v) := by
+        apply Nat.finite_of_card_ne_zero
+        intro h
+        exact hp.not_dvd_one (Nat.modEq_zero_iff_dvd.mp (h ▸ (hS v hv).symm))
+      have hd : p ∣ Nat.card (k v)ˣ := by
         rw [Nat.card_units]
         exact (hS v hv).symm.dvd'
       obtain ⟨χ, hi, hprod⟩ := hroot.exists_injective_principalUnitGroup_characters hd hn
