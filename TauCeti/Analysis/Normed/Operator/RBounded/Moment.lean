@@ -9,14 +9,17 @@ public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 
 /-!
-# Changing the moments in a family bound
+# Changing the coefficient law and the moments in a family bound
 
-A comparison of random-sum moments on the output space and a comparison in the reverse
-direction on the input space transfer an operator family's bound between two pairs of
-moments. The two comparison factors are paid independently, and only the output factor is paid
-when the input moment does not change. The coefficient law need not be a sign or Gaussian
-law. If the input comparison factor is zero, its scalar moment at the old input exponent must
-be nonzero. Zero comparison factors and zero spaces are allowed.
+A comparison of random sums on the output space and a comparison in the reverse
+direction on the input space transfer an operator family's bound between two coefficient laws
+and two pairs of moments (`TauCeti.RBounded.familyBound_le_mul_of_lawNorm_le`). For a single law
+the comparisons are moment comparisons
+(`TauCeti.RBounded.familyBound_le_mul_of_momentBound`). The two comparison factors are paid
+independently, and only the output factor is paid when the law and the input moment do not change.
+The coefficient laws need not be sign or Gaussian laws. If the input comparison factor is zero, the
+scalar moment of the old law at the old input exponent must be nonzero. Zero comparison factors and
+zero spaces are allowed.
 
 For real signs, Kahane's inequality supplies explicit factors at all positive finite
 moments. Consequently, finiteness of the two-moment family bound is independent of both
@@ -37,6 +40,52 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.RBounded
 
+section CoefficientLaws
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+  [SecondCountableTopology 𝕜] {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {μ ν : Measure 𝕜} {p q r s : ℝ≥0∞} {A B : ℝ≥0}
+
+/-- **Changing the coefficient law and the moments.** Suppose that the `p`-th random norm for `μ`
+is at most `A` times the `s`-th random norm for `ν` on tuples in the output space, and that the
+`r`-th random norm for `ν` is at most `B` times the `q`-th random norm for `μ` on tuples in the
+input space. Then the `μ`-bound of a family with output moment `p` and input moment `q` is at most
+`A * B` times its `ν`-bound with output moment `s` and input moment `r`. The `r`-th scalar moment
+of `ν` must be nonzero only when `B = 0`; all moments and the family bounds may be infinite. -/
+theorem familyBound_le_mul_of_lawNorm_le (hr : B ≠ 0 ∨ eLpNorm id r ν ≠ 0)
+    (hout : ∀ (k : ℕ) (y : Fin k → Y), lawNorm μ p y ≤ A * lawNorm ν s y)
+    (hin : ∀ (k : ℕ) (x : Fin k → X), lawNorm ν r x ≤ B * lawNorm μ q x)
+    (S : Set (X →L[𝕜] Y)) :
+    familyBound μ p q S ≤ (A : ℝ≥0∞) * familyBound ν s r S * B := by
+  by_cases hA : A = 0
+  · refine familyBound_le_of_forall fun k T _ x ↦ ?_
+    have hz := hout k (fun i ↦ T i (x i))
+    simp only [hA, ENNReal.coe_zero, zero_mul] at hz ⊢
+    exact hz
+  by_cases hB : B = 0
+  · have hr := hr.resolve_left (not_not_intro hB)
+    have hx (x : X) : x = 0 := by
+      have hz := hin 1 (fun _ ↦ x)
+      rw [lawNorm_of_subsingleton (0 : Fin 1), hB, ENNReal.coe_zero, zero_mul] at hz
+      exact eNorm_eq_zero.mp ((mul_eq_zero.mp (nonpos_iff_eq_zero.mp hz)).resolve_left hr)
+    refine familyBound_le_of_forall fun k T _ x ↦ ?_
+    have hz : (fun i ↦ T i (x i)) = 0 := by ext i; simp only [hx, map_zero, Pi.zero_apply]
+    rw [hz, lawNorm_zero]
+    exact zero_le
+  rcases eq_or_ne (familyBound ν s r S) ∞ with hS | hS
+  · simp [hS, hA, hB]
+  refine familyBound_le_of_forall_of_ne_top fun k T hT x hx ↦ ?_
+  have hxr : lawNorm ν r x ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top hx) (hin k x)
+  calc
+    lawNorm μ p (fun i ↦ T i (x i)) ≤ A * lawNorm ν s (fun i ↦ T i (x i)) := hout k _
+    _ ≤ A * (familyBound ν s r S * lawNorm ν r x) :=
+      mul_le_mul_right (lawNorm_le_familyBound_mul hS hT hxr) _
+    _ ≤ A * (familyBound ν s r S * (B * lawNorm μ q x)) := by gcongr; exact hin k x
+    _ = (A : ℝ≥0∞) * familyBound ν s r S * B * lawNorm μ q x := by ac_rfl
+
+end CoefficientLaws
+
 section MomentBound
 
 variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
@@ -50,42 +99,10 @@ costs the respective moment-comparison factors `A` and `B`. The old input scalar
 must be nonzero only when `B = 0`; all moments and the family bound may be infinite. -/
 theorem familyBound_le_mul_of_momentBound (hr : B ≠ 0 ∨ eLpNorm id r ν ≠ 0)
     (hout : MomentBound ν Y p s A) (hin : MomentBound ν X r q B) :
-    familyBound ν p q S ≤ (A : ℝ≥0∞) * familyBound ν s r S * B := by
-  have hout' (k : ℕ) (y : Fin k → Y) : lawNorm ν p y ≤ A * lawNorm ν s y :=
-    by simpa only [lawNorm_def] using momentBound_iff.1 hout k y
-  have hin' (k : ℕ) (x : Fin k → X) : lawNorm ν r x ≤ B * lawNorm ν q x :=
-    by simpa only [lawNorm_def] using momentBound_iff.1 hin k x
-  by_cases hA : A = 0
-  · refine familyBound_le_of_forall fun k T _ x ↦ ?_
-    have hz := hout' k (fun i ↦ T i (x i))
-    simp only [hA, ENNReal.coe_zero, zero_mul] at hz ⊢
-    exact hz
-  by_cases hB : B = 0
-  · have hr := hr.resolve_left (not_not_intro hB)
-    have hx (x : X) : x = 0 := by
-      have hz := hin' 1 (fun _ ↦ x)
-      rw [lawNorm_of_subsingleton (0 : Fin 1), hB, ENNReal.coe_zero, zero_mul] at hz
-      exact eNorm_eq_zero.mp ((mul_eq_zero.mp (nonpos_iff_eq_zero.mp hz)).resolve_left hr)
-    refine familyBound_le_of_forall fun k T _ x ↦ ?_
-    have hz : (fun i ↦ T i (x i)) = 0 := by ext i; simp only [hx, map_zero, Pi.zero_apply]
-    rw [hz, lawNorm_zero]
-    exact zero_le
-  rcases eq_or_ne (familyBound ν s r S) ∞ with hS | hS
-  · simp [hS, hA, hB]
-  rw [familyBound_def]
-  refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
-  by_cases hx : lawNorm ν q x = ∞
-  · simp [hx]
-  have hxr : lawNorm ν r x ≠ ∞ :=
-    ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top hx) (hin' k x)
-  apply ENNReal.div_le_of_le_mul
-  calc
-    lawNorm ν p (fun i ↦ T i (x i)) ≤ A * lawNorm ν s (fun i ↦ T i (x i)) :=
-      hout' k _
-    _ ≤ A * (familyBound ν s r S * lawNorm ν r x) :=
-      mul_le_mul_right (lawNorm_le_familyBound_mul hS hT hxr) _
-    _ ≤ A * (familyBound ν s r S * (B * lawNorm ν q x)) := by gcongr; exact hin' k x
-    _ = (A : ℝ≥0∞) * familyBound ν s r S * B * lawNorm ν q x := by ac_rfl
+    familyBound ν p q S ≤ (A : ℝ≥0∞) * familyBound ν s r S * B :=
+  familyBound_le_mul_of_lawNorm_le hr
+    (fun k y ↦ by simpa only [lawNorm_def] using momentBound_iff.1 hout k y)
+    (fun k x ↦ by simpa only [lawNorm_def] using momentBound_iff.1 hin k x) S
 
 omit [OpensMeasurableSpace 𝕜] in
 /-- Changing only the output moment from `s` to `p` costs the moment-comparison factor `A` of the
