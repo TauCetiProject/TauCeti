@@ -101,8 +101,7 @@ theorem neighborSum_update_self [DecidableEq V] (x : V → Bool) (v : V) (b : Bo
 particular it has the parity of the degree. -/
 theorem neighborSum_eq_degree_sub (x : V → Bool) (v : V) :
     G.neighborSum x v = G.degree v - 2 * #{w ∈ G.neighborFinset v | x w} := by
-  simp only [neighborSum_def, spin_eq_one_sub_two_mul_bit, sum_sub_distrib, ← mul_sum,
-    sum_bit_eq_card_filter, sum_const, card_neighborFinset_eq_degree, nsmul_eq_mul, mul_one]
+  rw [neighborSum_def, sum_spin_eq_card_sub_two_mul_card_filter, card_neighborFinset_eq_degree]
 
 /-- The sum at `v` is at most the degree of `v` in absolute value. -/
 theorem abs_neighborSum_le_degree (x : V → Bool) (v : V) : |G.neighborSum x v| ≤ G.degree v := by

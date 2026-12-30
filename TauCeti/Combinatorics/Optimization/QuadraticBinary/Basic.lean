@@ -223,12 +223,18 @@ theorem sum_bit_eq_card_filter (s : Finset ι) (x : ι → Bool) :
     ∑ i ∈ s, bit x i = #{i ∈ s | x i} := by
   simp [bit_def, sum_boole]
 
+/-- The sum of the spins over `s` is the number of elements of `s` minus twice the number of spins
+`-1` in `s`. In particular it has the parity of the number of elements. -/
+theorem sum_spin_eq_card_sub_two_mul_card_filter (s : Finset ι) (x : ι → Bool) :
+    ∑ i ∈ s, spin x i = #s - 2 * #{i ∈ s | x i} := by
+  simp only [spin_eq_one_sub_two_mul_bit, sum_sub_distrib, ← mul_sum, sum_bit_eq_card_filter,
+    sum_const, nsmul_eq_mul, mul_one]
+
 /-- The total spin of a configuration is the number of sites minus twice the number of spins
 `-1`, that is, of the sites where the configuration is `true`. -/
 theorem sum_spin_eq_card_sub_two_mul_card [Fintype ι] (x : ι → Bool) :
-    ∑ i, spin x i = Fintype.card ι - 2 * #{i | x i = true} := by
-  simp only [spin_eq_one_sub_two_mul_bit, sum_sub_distrib, ← mul_sum, bit_def, sum_boole]
-  simp
+    ∑ i, spin x i = Fintype.card ι - 2 * #{i | x i = true} :=
+  sum_spin_eq_card_sub_two_mul_card_filter univ x
 
 /-- The total spin of the configuration `x` with the spin at `i` set to `b` is the spin
 `spin (fun _ ↦ b) i` of `b` plus the total spin of `x` off `i`. -/
