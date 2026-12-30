@@ -14,6 +14,7 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Rotation
+import TauCeti.Order.Filter.AtTopBot.Cluster
 
 /-!
 # The total energy of a broken Floer pair of pants
@@ -137,18 +138,12 @@ theorem setIntegral_add_sum_setIntegral_floerEnergyDensity_le
   have hwin (i : ι) : ∫ z in Ioo (-R) R ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
       (fun w ↦ positiveEndHamiltonian H (q i) w.2)
       (fun w ↦ u (positiveEndChart (q i) (w + (σ i, 0)))) z = ∫ z in B i, ρ z := by
-    have hpre : (· + ((σ i, 0) : ℝ × ℝ)) ⁻¹' (Ioo (σ i - R) (σ i + R) ×ˢ Ico 0 1) =
-        Ioo (-R) R ×ˢ Ico 0 1 := by
-      ext ⟨s, t⟩
-      simp only [mem_preimage, Prod.mk_add_mk, add_zero, mem_prod, mem_Ioo]
-      exact and_congr_left' ⟨fun h ↦ ⟨by linarith [h.1], by linarith [h.2]⟩,
-        fun h ↦ ⟨by linarith [h.1], by linarith [h.2]⟩⟩
     rw [setIntegral_floerEnergyDensity_image_positiveEndChart (hKH (q i)) (hH (q i)) (hHd (q i)) hu
       (measurableSet_Ioo.prod measurableSet_Ico) (t₀ := 0) fun ζ hζ ↦
         ⟨max_lt_iff.2 ⟨by linarith [hζ.1.1, hσT i], by linarith [hζ.1.1, hζ.1.2, hσR i]⟩,
-          by simpa using hζ.2⟩, ← hpre]
-    exact ω.setIntegral_floerEnergyDensity_cylindrical_comp_add_right
-      (positiveEndHamiltonian H (q i)) (u ∘ positiveEndChart (q i)) (σ i) _
+          by simpa using hζ.2⟩]
+    exact ω.setIntegral_floerEnergyDensity_cylindrical_comp_add_right_Ioo
+      (positiveEndHamiltonian H (q i)) (u ∘ positiveEndChart (q i)) (σ i) R _
   simp only [hwin]
   rw [← integral_iUnion_fintype hBm hBB fun i ↦ hint.mono_set (hBS i),
     ← setIntegral_union hAB (.iUnion hBm) (hint.mono_set hAS) (hint.mono_set (iUnion_subset hBS))]
@@ -242,10 +237,7 @@ private theorem tendsto_abs_sub_atTop {k : Puncture → ℕ} {σ : ∀ q, Fin (k
   obtain ⟨q, i⟩ := i
   obtain ⟨r, j⟩ := j
   obtain rfl : q = r := hq
-  rcases lt_or_gt_of_ne fun h : i = j ↦ hij (h ▸ rfl) with h | h
-  · simp only [abs_sub_comm (σ q i _)]
-    exact tendsto_abs_atTop_atTop.comp (hσ q i j h)
-  · exact tendsto_abs_atTop_atTop.comp (hσ q j i h)
+  exact tendsto_abs_sub_atTop_of_ne (hσ q) fun h ↦ hij (congrArg (Sigma.mk q) h)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- Let `σₙ → ∞`. On every window `(-R, R) × ℝ`, the ends `z ↦ uₙ(φ'_q(z + (σₙ, 0)))` of solutions

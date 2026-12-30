@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.TestRing
+public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
@@ -47,7 +48,8 @@ Functors describe the rings attached to a test.
   `ψ : k → R[1/p] → S[1/p]`, and `TauCeti.PadicTest.genericAddCommGrp` sends it to the additive
   group of `S[1/p]`. The localization maps form a natural transformation
   `TauCeti.PadicTest.ringToGenericAlg ψ` from `TauCeti.PadicTest.ringFunctor` to the rings of
-  `genericAlgFunctor ψ`.
+  `genericAlgFunctor ψ`. The ring `k` acts on `genericAddCommGrp` by
+  `TauCeti.PadicTest.genericAction ψ`.
 * `TauCeti.PadicTest.genericRingFunctor`, `TauCeti.PadicTest.genericTest` and
   `TauCeti.PadicTest.genericTestOver ψ` send a test to `S[1/p]` as a commutative ring, as a test
   ring and, through `ψ`, as a test `k`-algebra.
@@ -720,6 +722,24 @@ theorem genericAddCommGrp_obj : (genericAddCommGrp p R).obj c = AddCommGrpCat.of
 theorem genericAddCommGrp_map_apply (f : c ⟶ d) (x : c.GenericRing) :
     (genericAddCommGrp p R).map f x = genericRingMap (c := c) f x :=
   (rfl)
+
+/-- The action of `k` on the coefficients `S ↦ T = S[1/p]` through `k → R[1/p] → T`, for a ring map
+`ψ : k →+* R[1/p]`. -/
+-- The abelian group underlying the `k`-module `T` of `genericAlgFunctor ψ` is by definition that of
+-- `genericAddCommGrp p R`.
+noncomputable def genericAction {k : Type u} [CommRing k] (ψ : k →+* Localization.Away (p : R)) :
+    k →+* End (genericAddCommGrp p R) :=
+  Functor.moduleScalarAction (genericAlgFunctor ψ ⋙ forget₂ (CommAlgCat.{u} k) (AlgCat.{u} k) ⋙
+    forget₂ (AlgCat.{u} k) (ModuleCat.{u} k))
+
+/-- On elements, `t : k` acts on `T` as multiplication by its image under `k → R[1/p] → T`. -/
+@[simp]
+theorem genericAction_app_apply {k : Type u} [CommRing k] (ψ : k →+* Localization.Away (p : R))
+    (t : k) (x : c.GenericRing) :
+    (genericAction ψ t).asHom.app c x = c.genericStructureMap (ψ t) * x :=
+  -- `t • x` in `(genericAlgFunctor ψ).obj c` is by definition the product with the image of `t`.
+  Functor.moduleScalarAction_app_apply (genericAlgFunctor ψ ⋙
+    forget₂ (CommAlgCat.{u} k) (AlgCat.{u} k) ⋙ forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) t c x
 
 end GenericRing
 

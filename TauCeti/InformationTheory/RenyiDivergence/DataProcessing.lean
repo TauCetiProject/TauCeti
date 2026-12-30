@@ -121,18 +121,13 @@ theorem renyiDiv_map_le (α : ℝ) (P Q : Measure X) [IsProbabilityMeasure P]
   refine div_nonpos_of_nonneg_of_nonpos (Real.log_nonneg ?_) (by linarith)
   simpa using ENNReal.toReal_mono htop' h1
 
-/-- For finite measures `P` and `Q` and a Markov kernel `κ`, the joint laws `P ⊗ₘ κ` and
+/-- For σ-finite measures `P` and `Q` and a Markov kernel `κ`, the joint laws `P ⊗ₘ κ` and
 `Q ⊗ₘ κ` have the Rényi divergence of `P` and `Q`, for every order `α`. -/
 @[simp]
-theorem renyiDiv_compProd_left (α : ℝ) (P Q : Measure X) [IsFiniteMeasure P]
-    [IsFiniteMeasure Q] (κ : Kernel X Y) [IsMarkovKernel κ] :
-    renyiDiv α (P ⊗ₘ κ) (Q ⊗ₘ κ) = renyiDiv α P Q := by
-  have h := hellingerIntegral_compProd_left α P Q κ
-  by_cases hH : hellingerIntegral α P Q = 0 ∨ hellingerIntegral α P Q = ∞
-  · rw [renyiDiv_eq_top_iff.mpr hH, renyiDiv_eq_top_iff.mpr (by rwa [h])]
-  obtain ⟨h0, htop⟩ := not_or.mp hH
-  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 htop,
-    renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top (by rwa [h]) (by rwa [h]), h]
+theorem renyiDiv_compProd_left (α : ℝ) (P Q : Measure X) [SigmaFinite P]
+    [SigmaFinite Q] (κ : Kernel X Y) [IsMarkovKernel κ] :
+    renyiDiv α (P ⊗ₘ κ) (Q ⊗ₘ κ) = renyiDiv α P Q :=
+  renyiDiv_eq_of_hellingerIntegral_eq (hellingerIntegral_compProd_left α P Q κ)
 
 /-- **Data processing inequality** for the Rényi divergence of finite measures and a Markov
 kernel, for `α ≥ 0`: `D_α(κ ∘ₘ P ‖ κ ∘ₘ Q) ≤ D_α(P ‖ Q)`. At `α = 0` and `α = 1` it concerns the

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.MapHomologicalComplex
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
+public import TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.MapCoefficients
 public import TauCeti.CategoryTheory.Monoidal.Limits
@@ -39,6 +40,8 @@ out of tensor products of simplicial chains, such as the shuffle map.
 * `SSet.whiskerLeft_ιChainComplex_chainComplexPairing_f`: its value on the summand of a simplex.
 * `SSet.isIso_chainComplexPairing`: an invertible pairing induces an isomorphism of chains.
 * `SSet.chainComplexPairing_leftUnitor_hom_f`: the tensor unit acts on chains by the left unitor.
+* `SSet.chainComplexPairing_leftUnitor_hom`: the same statement for the whole chain map, which is
+  `HomologicalComplex.unitAction`.
 * `SSet.chainComplexPairing_naturality`: it is natural in the simplicial set.
 * `SSet.chainComplexPairing_comp_chainComplexFunctor_map_app`,
   `SSet.whiskerLeft_chainComplexFunctor_map_app_comp_chainComplexPairing` and
@@ -145,6 +148,13 @@ lemma chainComplexPairing_leftUnitor_hom_f (X : SSet.{w}) (S : C) (n : ℕ) :
   ext x
   rw [leftUnitor_inv_naturality_assoc, whiskerLeft_ιChainComplex_chainComplexPairing_f,
     Iso.inv_hom_id_assoc, Category.comp_id]
+
+/-- The chain map `𝟙 ⊗ C(X; S) ⟶ C(X; S)` induced by the left unitor of `S` is the action of the
+unit object on the complex of chains. -/
+lemma chainComplexPairing_leftUnitor_hom (X : SSet.{w}) (S : C) :
+    X.chainComplexPairing (λ_ S).hom = (X.chainComplex S).unitAction := by
+  ext i : 1
+  rw [chainComplexPairing_leftUnitor_hom_f, HomologicalComplex.unitAction_f]
 
 /-- The chain map induced by a coefficient pairing is natural in the simplicial set. -/
 @[reassoc]

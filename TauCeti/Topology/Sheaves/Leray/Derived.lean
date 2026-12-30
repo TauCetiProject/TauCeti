@@ -141,7 +141,7 @@ private lemma isIso_toCechCohomology_app_one [Finite ι] (hU : IsOpenCover U)
   have := hSU.epi_δ 0 1 rfl
     (isZero_homology_cechComplex_succ_of_isFlasque U hU.iSup_eq_top
       ((godement (ModuleCat.{u} R) X).obj F) 0)
-  have := hS.epi_cechCohomologyδ_zero_of_isFlasque
+  have := hS.epi_cechCohomologyδ_of_isFlasque 0
   have := isIso_toCechCohomology_app_zero (ModuleCat.{u} R) U hU (godementSeq F).X₂
   have := isIso_toCechCohomology_app_zero (ModuleCat.{u} R) U hU (godementSeq F).X₃
   have hsq := hS.δ_comp_toCechCohomology_app U hU hSU 0

@@ -12,8 +12,10 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.Variational.Form.Operator
 import TauCeti.Analysis.Semigroups.Dissipative.Hilbert
 import TauCeti.Analysis.Semigroups.Generator.ExponentialShift
+import TauCeti.Analysis.Semigroups.Generator.Invariance
 import TauCeti.Analysis.Semigroups.Generator.Symmetric
 import TauCeti.Analysis.Semigroups.Generator.Uniqueness
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Shift
 
 /-!
@@ -96,18 +98,15 @@ theorem generator_def :
 
 /-- The domain `𝒟(L)` of the generator lies in the domain `𝒟(ℰ)` of the closed Dirichlet form. -/
 theorem domain_generator_le : T.generator.domain ≤ T.closedDirichletForm.domain :=
-  T.closedDirichletForm.domain_operator_le _
+  SemiboundedForm.domain_le_of_eq_neg_operator T.generator_def
 
 /-- **Integration by parts on the generator domain**: `ℰ(u, v) = -⟪L u, v⟫` for `u ∈ 𝒟(L)` and
 `v ∈ 𝒟(ℰ)`. -/
 theorem closedDirichletForm_form_eq_neg_inner_generator (u : T.generator.domain)
     (v : T.closedDirichletForm.domain) :
     T.closedDirichletForm.form ⟨u, domain_generator_le u.property⟩ v =
-      -⟪T.generator u, (v : Lp ℝ 2 T.μ)⟫_ℝ := by
-  have h : T.generator u = -T.closedDirichletForm.operator dense_domain_closedDirichletForm u :=
-    LinearPMap.neg_apply _ u
-  rw [h, inner_neg_left, neg_neg]
-  exact T.closedDirichletForm.form_eq_inner_operator _ u v
+      -⟪T.generator u, (v : Lp ℝ 2 T.μ)⟫_ℝ :=
+  SemiboundedForm.form_eq_neg_inner_of_eq_neg_operator T.generator_def u v
 
 /-- The generator is nonpositive: `⟪L u, u⟫ = -ℰ(u, u) ≤ 0`. -/
 theorem inner_generator_self_nonpos (u : T.generator.domain) :
@@ -117,13 +116,8 @@ theorem inner_generator_self_nonpos (u : T.generator.domain) :
   exact neg_nonneg.1 h
 
 /-- The generator is symmetric: `⟪L u, v⟫ = ⟪u, L v⟫` on its domain. -/
-theorem isFormalAdjoint_generator : T.generator.IsFormalAdjoint T.generator := by
-  intro u v
-  have h := T.closedDirichletForm.form_apply_eq_star ⟨u, domain_generator_le u.property⟩
-    ⟨v, domain_generator_le v.property⟩
-  rw [closedDirichletForm_form_eq_neg_inner_generator,
-    closedDirichletForm_form_eq_neg_inner_generator, star_trivial] at h
-  linarith [real_inner_comm (u : Lp ℝ 2 T.μ) (T.generator v)]
+theorem isFormalAdjoint_generator : T.generator.IsFormalAdjoint T.generator :=
+  SemiboundedForm.isFormalAdjoint_of_eq_neg_operator T.generator_def
 
 /-- `1` lies in the resolvent set of the generator: `1 - L = 1 + 𝐄` is invertible. -/
 private theorem one_mem_continuousResolventSet_generator :
@@ -223,6 +217,30 @@ variable (T) in
 @[simp]
 theorem semigroup_generator : T.semigroup.toStronglyContinuousSemigroup.generator = T.generator :=
   (T.isMDissipative_generator).yosidaLimitSemigroup_generator dense_domain_generator
+
+/-- The generator of the semigroup `P_t` agrees with `L` at every vector of the domains. -/
+theorem semigroup_generator_apply {u : Lp ℝ 2 T.μ}
+    (hu : u ∈ T.semigroup.toStronglyContinuousSemigroup.generator.domain)
+    (hu' : u ∈ T.generator.domain) :
+    T.semigroup.toStronglyContinuousSemigroup.generator ⟨u, hu⟩ = T.generator ⟨u, hu'⟩ :=
+  LinearPMap.congr_fun T.semigroup_generator hu hu'
+
+/-- The semigroup preserves the domain of the generator. -/
+theorem semigroup_mem_domain_generator_of_mem {u : Lp ℝ 2 T.μ} (hu : u ∈ T.generator.domain)
+    (t : ℝ≥0) : T.semigroup t u ∈ T.generator.domain := by
+  rw [← semigroup_generator] at hu ⊢
+  exact T.semigroup.map_mem_generator_domain t hu
+
+/-- The generator commutes with the semigroup on `𝒟(L)`. -/
+theorem generator_semigroup (u : T.generator.domain) (t : ℝ≥0) :
+    T.generator ⟨T.semigroup t u, semigroup_mem_domain_generator_of_mem u.property t⟩ =
+      T.semigroup t (T.generator u) := by
+  have hu : (u : Lp ℝ 2 T.μ) ∈ T.semigroup.toStronglyContinuousSemigroup.generator.domain := by
+    rw [semigroup_generator]
+    exact u.property
+  have h := T.semigroup.generator_map_generator_domain t ⟨u, hu⟩
+  rw [semigroup_generator_apply hu u.property] at h
+  exact (semigroup_generator_apply (T.semigroup.map_mem_generator_domain t hu) _).symm.trans h
 
 /-- `P_t` is the only strongly continuous semigroup on `L²(μ)` whose generator is `L`. -/
 theorem eq_semigroup_iff_generator_eq {S : StronglyContinuousSemigroup (Lp ℝ 2 T.μ)} :

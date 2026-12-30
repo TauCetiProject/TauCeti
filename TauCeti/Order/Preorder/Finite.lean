@@ -29,6 +29,10 @@ that stays strict along every other pair `u < v` (`TauCeti.exists_monotone_eq_of
 
 A nonempty finite set of pairs, whose entries are placed in a partial order by an injective map,
 contains a pair that is not nested inside another one (`Function.Injective.exists_maximal_pair`).
+
+For level maps to a finite linear order, all of whose levels are occupied, the maps that preserve
+and reflect the quasi-order by level are the maps that preserve the level
+(`Function.Surjective.forall_le_iff_le_iff_forall_eq`).
 -/
 
 public section
@@ -154,3 +158,17 @@ theorem Function.Injective.exists_maximal_pair {ι κ : Type*} [PartialOrder κ]
   refine ⟨a, b, hab, fun i j hij h₁ h₂ ↦ ?_⟩
   obtain ⟨h₃, h₄⟩ := hmax hij ⟨h₁, h₂⟩
   exact Prod.ext (hp (h₁.antisymm h₃)) (hp (h₄.antisymm h₂))
+
+/-- Let `π` and `ρ` be level maps to the same finite linear order `P`, with `π` surjective. A map
+`f` preserves and reflects the quasi-orders by level if and only if it preserves the level. -/
+theorem Function.Surjective.forall_le_iff_le_iff_forall_eq {P W U : Type*} [LinearOrder P]
+    [Finite P] {π : W → P} (hπ : Function.Surjective π) {ρ : U → P} {f : W → U} :
+    (∀ v w, ρ (f v) ≤ ρ (f w) ↔ π v ≤ π w) ↔ ∀ w, ρ (f w) = π w := by
+  refine ⟨fun h w ↦ ?_, fun h v w ↦ by rw [h, h]⟩
+  obtain ⟨s, hs⟩ := hπ.hasRightInverse
+  have hmono : StrictMono (ρ ∘ f ∘ s) :=
+    strictMono_of_le_iff_le fun p q ↦ by simpa [hs p, hs q] using (h (s p) (s q)).symm
+  have hw : ρ (f w) = ρ (f (s (π w))) :=
+    le_antisymm ((h _ _).2 (hs _).ge) ((h _ _).2 (hs _).le)
+  rw [hw]
+  exact congrFun hmono.eq_id (π w)

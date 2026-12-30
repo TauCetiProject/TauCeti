@@ -47,6 +47,8 @@ ordered-semiring and canonical-addition API (`L2.isStrictOrderedRing`,
   quotient and remainder.
 * `L2.commSemiring`, `L2.linearOrder`, `L2.isStrictOrderedRing`, and `L2.canonicallyOrderedAdd`:
   local Mathlib ordered-semiring and canonical-addition structures on `N`.
+* `TauCeti.SecondOrderArithmetic.exists_least_of_models_sigma0kInd_zero`: `Σ⁰₀` minimization
+  (least-number principle) in models of `basicAxioms` and `Σ⁰₀` induction.
 
 ## References
 
@@ -335,6 +337,13 @@ theorem zero_lt_one : lt zero (one : N) := by
   have h := lt_add_one hB (zero : N)
   rwa [zero_add hB hI] at h
 
+/-- `1 ≤ x ↔ x ≠ 0`. -/
+theorem one_le_iff_ne_zero {x : N} : le one x ↔ x ≠ zero :=
+  ⟨fun h hx => not_lt_zero hB zero (lt_of_lt_of_le hB hI (zero_lt_one hB hI) (hx ▸ h)),
+    fun h => by
+      have := (add_one_le_iff hB hI).mpr (zero_lt_of_ne_zero hB hI h)
+      rwa [zero_add hB hI] at this⟩
+
 /-- The successor is strictly monotone and reflects `<`: `x + 1 < y + 1 ↔ x < y`. -/
 theorem add_one_lt_add_one_iff {x y : N} : lt (add x one) (add y one) ↔ lt x y := by
   rw [lt_add_one_iff hB, add_one_le_iff hB hI]
@@ -406,6 +415,16 @@ theorem le_add_left (x y : N) : le y (add x y) := by
   rw [add_comm hB hI]
   exact le_add_right hB hI y x
 
+/-- Two predicates bounded by `a` and `b` agree everywhere if they agree strictly below
+`a + b`. -/
+theorem iff_of_lt_add {P Q : N → Prop} {a b : N}
+    (hP : ∀ i, P i → lt i a) (hQ : ∀ i, Q i → lt i b)
+    (h : ∀ i, lt i (add a b) → (P i ↔ Q i)) (i : N) : P i ↔ Q i := by
+  by_cases hi : lt i (add a b)
+  · exact h i hi
+  · exact ⟨fun hp => absurd (lt_of_lt_of_le hB hI (hP i hp) (le_add_right hB hI a b)) hi,
+      fun hq => absurd (lt_of_lt_of_le hB hI (hQ i hq) (le_add_left hB hI a b)) hi⟩
+
 /-- Bounded subtraction: if `x < y` then `y = x + k + 1` for some `k < y`. -/
 theorem exists_eq_add_of_lt {x y : N} (h : lt x y) : ∃ k, lt k y ∧ y = add (add x k) one := by
   suffices ∀ y, lt x y → ∃ k, lt k y ∧ y = add (add x k) one from this y h
@@ -460,6 +479,12 @@ theorem mul_lt_mul_iff_right {x y z : N} (hz : lt zero z) : lt (mul x z) (mul y 
 theorem mul_lt_mul_iff_left {x y z : N} (hz : lt zero z) : lt (mul z x) (mul z y) ↔ lt x y :=
   lt_iff_of_lt_imp_lt hB hI (fun h => mul_lt_mul_of_pos_left hB hI h hz)
 
+/-- Cancellation of a positive left factor in `≤`: `z · x ≤ z · y → 0 < z → x ≤ y`. -/
+theorem le_of_mul_le_mul_left {x y z : N} (h : le (mul z x) (mul z y)) (hz : lt zero z) :
+    le x y :=
+  (not_lt hB hI).mp fun hlt =>
+    (not_lt hB hI).mpr h (mul_lt_mul_of_pos_left hB hI hlt hz)
+
 /-- Multiplication by a nonzero element is cancellative on the right. -/
 theorem mul_right_cancel₀ {x y z : N} (hz : z ≠ zero) (h : mul x z = mul y z) : x = y :=
   injective_of_lt_imp_lt hB hI
@@ -469,6 +494,16 @@ theorem mul_right_cancel₀ {x y z : N} (hz : z ≠ zero) (h : mul x z = mul y z
 theorem mul_left_cancel₀ {x y z : N} (hz : z ≠ zero) (h : mul z x = mul z y) : x = y :=
   injective_of_lt_imp_lt hB hI
     (fun h => mul_lt_mul_of_pos_left hB hI h (zero_lt_of_ne_zero hB hI hz)) h
+
+/-- The product of two nonzero elements is nonzero. -/
+theorem mul_ne_zero {x y : N} (hx : x ≠ zero) (hy : y ≠ zero) : mul x y ≠ zero :=
+  fun h => hy (mul_left_cancel₀ hB hI hx (h.trans (mul_zero hB x).symm))
+
+/-- Multiplying on the right by a nonzero element does not decrease: `b ≠ 0 → a ≤ a · b`. -/
+theorem le_mul_of_ne_zero_right {a b : N} (hb : b ≠ zero) : le a (mul a b) := by
+  obtain ⟨k, -, rfl⟩ := exists_eq_add_one_of_ne_zero hB hI hb
+  rw [mul_add_one hB]
+  exact le_add_left hB hI (mul a k) a
 
 end Order
 
@@ -498,7 +533,7 @@ theorem exists_eq_mul_add {b : N} (hb : b ≠ zero) (a : N) :
   exact ⟨q, r, (lt_add_one_iff hB).mp hq, hr, ha⟩
 
 /-- If `r < b` and `q < q'` then `b · q + r < b · q' + r'`. -/
-private theorem mul_add_lt_mul_add {b q q' r r' : N} (hr : lt r b) (hq : lt q q') :
+theorem mul_add_lt_mul_add {b q q' r r' : N} (hr : lt r b) (hq : lt q q') :
     lt (add (mul b q) r) (add (mul b q') r') := by
   have hb : lt zero b := lt_of_le_of_lt hB hI (zero_le hB hI r) hr
   -- `b · q + r < b · q + b = b · (q + 1) ≤ b · q' ≤ b · q' + r'`.
@@ -623,3 +658,42 @@ theorem canonicallyOrderedAdd :
 end Instances
 
 end TauCeti.SecondOrderArithmetic.L2
+
+namespace TauCeti.SecondOrderArithmetic
+
+open TauCeti.SecondOrder
+open scoped FirstOrder TauCeti.SecondOrder
+
+/-- `Σ⁰₀` minimization (least-number principle): in a model of the basic axioms and `Σ⁰₀`
+induction, every nonempty predicate on `N` defined by a `Σ⁰₀` formula (with number parameters
+`ρ` and set parameters `σ`) has an `L2.lt`-least element. -/
+theorem exists_least_of_models_sigma0kInd_zero {N : Type w} [L2.Structure N]
+    {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) {n s : ℕ}
+    (φ : BareFormula L2 (n + 1) s) (hφ : φ.IsSigma00) (ρ : Fin n → N)
+    (σ : Fin s → CodedSet M) {P : N → Prop}
+    (hP : ∀ x, φ.Realize M (Fin.snoc ρ x) σ ↔ P x) (hx : ∃ x, P x) :
+    ∃ x, P x ∧ ∀ y, L2.lt y x → ¬ P y := by
+  by_contra hno
+  let φ' : BareFormula L2 (n + 2) s :=
+    φ.substBoundN (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc)) (&(Fin.last (n + 1))))
+  have hφ' : (L2.allLtN (&(Fin.last n)) (∼φ')).IsSigma0 0 :=
+    .of_isSigma00 (by simp [φ', hφ.substBoundN])
+  have hall : ∀ b : N, ∀ y : N, L2.lt y b → ¬ P y := by
+    refine induction_of_models_sigma0kInd hI (n := n) (s := s)
+      (L2.allLtN (&(Fin.last n)) (∼φ')) hφ' ρ σ ?_ ?_ ?_
+    · intro b
+      simp only [BareFormula.Realize, L2.realize_allLtN, BoundedFormula.realize_not,
+        FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr, Fin.snoc_last]
+      refine forall₂_congr fun y _ => not_congr ?_
+      refine (BoundedFormula.realize_substBoundN_snoc _ _ φ).trans ?_
+      simpa [BareFormula.Realize, Fin.snoc_castSucc] using hP y
+    · intro y hy
+      exact absurd hy (L2.not_lt_zero hB y)
+    · intro b ih y hy
+      rcases (L2.le_def y b).mp ((L2.lt_add_one_iff hB).mp hy) with hlt | rfl
+      · exact ih y hlt
+      · exact fun hb => hno ⟨y, hb, ih⟩
+  obtain ⟨x, hx⟩ := hx
+  exact hall (L2.add x L2.one) x (L2.lt_add_one hB x) hx
+
+end TauCeti.SecondOrderArithmetic

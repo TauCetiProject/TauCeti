@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.Exact
 import TauCeti.AlgebraicGeometry.Modules.Derived.Locality
 public import TauCeti.AlgebraicGeometry.Modules.Derived.OpenImmersion
+public import TauCeti.AlgebraicGeometry.Modules.Derived.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
@@ -126,7 +127,7 @@ def restrictTotalDirectImageIsoInf :
   asIso (whiskerRight ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).totalDirectImageRestrict
       U.ι (U ⊓ V).ι (X.homOfLE_ι inf_le_left)) V.ι.derivedRestrict) ≪≫
     isoWhiskerRight (isoWhiskerLeft (X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict
-      ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImageCompIsoOfIsOpenImmersionOfEq V.ι
+      ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImageCompIsoOfEq V.ι
         (X.homOfLE_ι inf_le_right))) V.ι.derivedRestrict ≪≫
     associator _ _ _ ≪≫ isoWhiskerLeft (X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict
       (associator _ _ _ ≪≫ isoWhiskerLeft _ V.ι.totalDirectImageCompDerivedRestrictIso ≪≫
@@ -140,7 +141,7 @@ lemma restrictTotalDirectImageIsoInf_hom_app (K : DerivedCategory U.toScheme.Mod
       V.ι.derivedRestrict.map (((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).totalDirectImageRestrict
           U.ι (U ⊓ V).ι (X.homOfLE_ι inf_le_left)).app K) ≫
         V.ι.derivedRestrict.map
-          (((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImageCompIsoOfIsOpenImmersionOfEq
+          (((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImageCompIsoOfEq
             V.ι (X.homOfLE_ι inf_le_right)).hom.app
               ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj K)) ≫
         V.ι.totalDirectImageCompDerivedRestrictIso.hom.app
@@ -217,11 +218,11 @@ theorem exists_totalDirectImage_two_opens_triangles
   let r := X.homOfLE (inf_le_right : U ⊓ V ≤ V)
   let F := V.ι.derivedRestrict ⋙ (V.ι ≫ f).totalDirectImage
   refine ⟨_, _, f.totalDirectImage.map_distinguished _ hT, F.map_distinguished _ hT,
-    ⟨Iso.refl _⟩, ⟨(U.ι.totalDirectImageCompIsoOfIsOpenImmersion f).app _⟩,
-    ⟨(V.ι.totalDirectImageCompIsoOfIsOpenImmersion f).app _ ≪≫
+    ⟨Iso.refl _⟩, ⟨(U.ι.totalDirectImageCompIso f).app _⟩,
+    ⟨(V.ι.totalDirectImageCompIso f).app _ ≪≫
       f.totalDirectImage.mapIso (asIso (V.ι.derivedRestrictAdjunction.unit.app C)).symm⟩,
     ⟨Iso.refl _⟩, ⟨?_⟩⟩
-  exact (r.totalDirectImageCompIsoOfIsOpenImmersionOfEq (V.ι ≫ f)
+  exact (r.totalDirectImageCompIsoOfEq (V.ι ≫ f)
     (by rw [← Category.assoc, X.homOfLE_ι inf_le_right])).app _ ≪≫
       (V.ι ≫ f).totalDirectImage.mapIso ((U.restrictTotalDirectImageIsoInf V).symm.app _)
 

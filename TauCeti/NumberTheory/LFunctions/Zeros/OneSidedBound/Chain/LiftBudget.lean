@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.FromMainInequality
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.MainAmount.Admissible
 
 /-!
@@ -15,7 +14,8 @@ Let `D` be admissible data with chain length `m = 2 ^ e`, target rank `r = 3 ^ e
 `k = r + 1 - m`, and let `d` be a dimension. This file names two scales,
 
 * `archimedeanHeightUnit = f m b (log b)²`, with `f` the number of cyclotomic place labels;
-* `denominatorBudget = errorScale (log b)³ / (m k)`, the budget for the denominators of one row;
+* `denominatorBudget = errorUnit / (m k)`, with `errorUnit = errorScale (log b)³` the unit of
+  loss, the budget for the denominators of one row;
 
 and shows that bounds `B ≤ d (3 archimedeanHeightUnit + r denominatorBudget)` and
 `B' ≤ 10 m x₁ + k (6 denominatorBudget - directionAmount)` give
@@ -69,14 +69,15 @@ theorem archimedeanHeightUnit_def :
       (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * (2 ^ D.e : ℕ) * D.b * log D.b ^ 2 :=
   (rfl)
 
-/-- The denominator budget `errorScale (log b)³ / (m k)` per lift and per row. -/
+/-- The denominator budget `errorUnit / (m k)` per lift and per row, with the unit of loss
+`errorUnit = errorScale (log b)³`. -/
 def denominatorBudget : ℝ :=
-  D.errorScale * log D.b ^ 3 / ((2 ^ D.e : ℕ) * (3 ^ D.e' + 1 - 2 ^ D.e : ℕ))
+  D.errorUnit / ((2 ^ D.e : ℕ) * (3 ^ D.e' + 1 - 2 ^ D.e : ℕ))
 
 /-- The definition of the denominator budget. -/
 theorem denominatorBudget_def :
     D.denominatorBudget =
-      D.errorScale * log D.b ^ 3 / ((2 ^ D.e : ℕ) * (3 ^ D.e' + 1 - 2 ^ D.e : ℕ)) :=
+      D.errorUnit / ((2 ^ D.e : ℕ) * (3 ^ D.e' + 1 - 2 ^ D.e : ℕ)) :=
   (rfl)
 
 /-- `k log b denominatorBudget = errorScale (log b)⁴ / 2 ^ e`, with `k = 3 ^ e' + 1 - 2 ^ e`. -/
@@ -86,7 +87,7 @@ theorem three_pow_add_one_sub_two_pow_mul_log_mul_denominatorBudget :
   have hk : ((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.2 D.three_pow_add_one_sub_two_pow_pos.ne'
   have hm : ((2 ^ D.e : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (pow_ne_zero _ two_ne_zero)
-  rw [denominatorBudget_def]
+  rw [denominatorBudget_def, errorUnit_def]
   field_simp
 
 /-- `12 L² + 8 L³ + 40 ≤ L⁴` for `L ≥ 64`. -/
@@ -153,12 +154,11 @@ theorem three_mul_archimedeanHeightUnit_add_le :
   have hMKδ : ((2 ^ D.e : ℕ) : ℝ) * (3 ^ D.e' + 1 - 2 ^ D.e : ℕ) * D.denominatorBudget =
       (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * x * D.b * log D.b ^ 3 := by
     have : (0 : ℝ) < (3 ^ D.e' + 1 - 2 ^ D.e : ℕ) := by exact_mod_cast hk
-    rw [denominatorBudget_def, errorScale_def]
+    rw [denominatorBudget_def, errorUnit_def, errorScale_def]
     field_simp
   have hδ : 0 ≤ D.denominatorBudget := by
-    rw [denominatorBudget_def, errorScale_def]
-    have := D.sixty_four_le_log_b
-    positivity
+    rw [denominatorBudget_def]
+    exact div_nonneg D.errorUnit_nonneg (by positivity)
   have hRK : ((3 ^ D.e' : ℕ) : ℝ) + 2 * ((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℝ) ≤
       4 * ((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℝ) := by
     rw [hK]

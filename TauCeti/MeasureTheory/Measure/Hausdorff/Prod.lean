@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Module.CoveringNumber
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
 import TauCeti.MeasureTheory.Measure.Hausdorff.BallCover
 import TauCeti.MeasureTheory.Measure.Hausdorff.Frostman
@@ -42,6 +43,8 @@ Both come from statements about Hausdorff measures.
 ## Main results
 
 * `TauCeti.hausdorffMeasure_prod_le`: the bound of `μH[α + β] (A ×ˢ B)` by `μH[α] A`.
+* `TauCeti.hausdorffMeasure_prod_closedBall_le`: its case of a closed ball `B` in a
+  finite-dimensional real normed space of dimension `k`, with `β = k`.
 * `TauCeti.dimH_prod_le`, `TauCeti.dimH_prod_le'`: the dimension of a product is at most the
   Hausdorff dimension of one factor plus the upper box-counting dimension of the other.
 * `IsSigmaCompact.hausdorffMeasure_prod_ne_zero`: products of σ-compact sets of positive measure
@@ -152,6 +155,22 @@ theorem hausdorffMeasure_prod_le [MeasurableSpace X] [BorelSpace X] [MeasurableS
     _ ≤ liminf (fun k => C * 2 ^ (α + β) * (μH[α] A + u k)) atTop :=
         liminf_le_liminf (.of_forall hsum)
     _ = C * 2 ^ (α + β) * μH[α] A := hlim.liminf_eq
+
+/-- The Hausdorff measure of the product of a set `A` with a closed ball of radius `r > 0` in a
+finite-dimensional real normed space of dimension `k`, in dimension `s + k`, is at most
+`(3 r) ^ k * 2 ^ (s + k)` times the `s`-dimensional measure of `A`. -/
+theorem hausdorffMeasure_prod_closedBall_le [MeasurableSpace X] [BorelSpace X] {K : Type*}
+    [NormedAddCommGroup K] [NormedSpace ℝ K] [FiniteDimensional ℝ K] [MeasurableSpace (X × K)]
+    [BorelSpace (X × K)] (A : Set X) (c : K) {r : ℝ≥0} (hr : r ≠ 0) (s : ℝ) :
+    μH[s + Module.finrank ℝ K] (A ×ˢ closedBall c r) ≤
+      ((3 * r) ^ Module.finrank ℝ K : ℝ≥0) * 2 ^ (s + Module.finrank ℝ K) * μH[s] A := by
+  have hcov : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, (coveringNumber ε (closedBall c r) : ℝ≥0∞) ≤
+      ((3 * r) ^ Module.finrank ℝ K : ℝ≥0) *
+        (ε : ℝ≥0∞)⁻¹ ^ ((Module.finrank ℝ K : ℝ≥0) : ℝ) := by
+    filter_upwards [Ioc_mem_nhdsGT (pos_iff_ne_zero.2 hr)] with ε ⟨hε, hεr⟩
+    exact coveringNumber_le_mul_inv_rpow_of_subset_closedBall subset_rfl hε.ne' hεr
+  have h := hausdorffMeasure_prod_le A s hcov
+  rwa [NNReal.coe_natCast] at h
 
 /-- **The upper product inequality.** For arbitrary sets `A` and `B` in extended metric spaces, the
 product carrying the maximum distance, `dimH (A ×ˢ B) ≤ dimH A + upperBoxDim B`. -/

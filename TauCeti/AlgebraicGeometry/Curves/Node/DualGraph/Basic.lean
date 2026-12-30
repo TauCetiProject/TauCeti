@@ -71,6 +71,8 @@ The arithmetic genus formula `pₐ(X) = Σ_v g_v + b₁` relating this graph to 
   `AlgebraicGeometry.Scheme.isCurveOver_blowupComponent`: over any field `K`, each component of the
   blowup is an integral scheme, proper and smooth of relative dimension one over `K`, so it is a
   curve over `K`, of dimension one.
+* `AlgebraicGeometry.Scheme.isClosed_singleton_blowupComponent`: over any field, a point of a
+  component of the blowup over a closed point of the curve is closed.
 * `AlgebraicGeometry.Scheme.geometricallyConnected_blowupComponent`: over a separably closed field,
   each component of the blowup is geometrically connected.
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint` and
@@ -189,6 +191,16 @@ integral proper scheme of dimension one. -/
 instance isCurveOver_blowupComponent (v : irreducibleComponents (X.singularLocus K).blowup) :
     (X.blowupComponent v).toScheme.IsCurveOver K :=
   IsCurveOver.of_smooth K (X.blowupComponent v).toScheme
+
+/-- A point of a component of the blowup of a prestable curve `X` lying over a closed point of `X`
+is closed. -/
+theorem isClosed_singleton_blowupComponent
+    (v : irreducibleComponents (X.singularLocus K).blowup) (q : X.blowupComponent v)
+    (hx : IsClosed ({(X.singularLocus K).blowupToBase ((X.blowupComponent v).ι q)} : Set X)) :
+    IsClosed ({q} : Set (X.blowupComponent v)) := by
+  have := X.isFinite_blowupToBase_singularLocus (atWorstNodal K X)
+  exact ((X.blowupComponent v).ι ≫
+    (X.singularLocus K).blowupToBase).isClosed_singleton_of_locallyQuasiFinite hx
 
 /-- Over a separably closed field, a component of the blowup of a prestable curve is geometrically
 connected: it is connected, and stays so after every extension of the base field. -/

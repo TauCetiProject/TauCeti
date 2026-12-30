@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Convex.HermiteHadamard
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -26,7 +27,8 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 # Cosecant sums and integrals
 
 The sum of `1 / sin (π k / q)` over the nonzero frequencies `1 ≤ k < q` is bounded
-by `(2q / π) log (4q / π)`. The leading constant `2 / π` is used in explicit
+by `(2q / π) log (4q / π)`, and so is the sum of `1 / |sin (π (j - i) / q)|` over `0 ≤ j < q` with
+`j ≢ i` modulo `q`. The leading constant `2 / π` is used in explicit
 Pólya–Vinogradov bounds for character interval sums. Every natural power of cosecant is convex
 between the poles, and the squared cosecant is log-convex there because `log ∘ sin` is concave;
 for its squared and fourth powers we give integral formulas. The difference `1 / sin x - 1 / x`,
@@ -250,5 +252,29 @@ theorem sum_inv_sin_pi_mul_div_lt {q : ℕ} (hq : 0 < q) :
     _ < (q / π) * (2 * log (4 * q / π)) :=
       mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_left hlog (by norm_num)) hscale_pos
     _ = _ := by ring
+
+/-- For every natural number `i`, the sum over `0 ≤ j < q` of `|sin (π j / q - π i / q)|⁻¹` is
+strictly less than `(2q / π) log (4q / π)`. The terms with `j ≡ i` modulo `q` are `0⁻¹ = 0`. -/
+theorem sum_range_inv_abs_sin_sub_lt {q : ℕ} (hq : 0 < q) (i : ℕ) :
+    ∑ j ∈ Finset.range q, |sin (π * j / q - π * i / q)|⁻¹ <
+      (2 * q / π) * log (4 * q / π) := by
+  have hq' : (q : ℝ) ≠ 0 := by positivity
+  have hper : Function.Periodic (fun j : ℕ ↦ |sin (π * j / q - π * i / q)|⁻¹) q := fun j ↦ by
+    have : π * (j + q : ℕ) / q - π * i / q = π * j / q - π * i / q + π := by
+      push_cast
+      field_simp
+      ring
+    simp only [this, sin_add_pi, abs_neg]
+  rw [← Finset.sum_Ico_add_of_periodic hper i, Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel_left,
+    Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot hq]
+  refine lt_of_eq_of_lt ?_ (sum_inv_sin_pi_mul_div_lt hq)
+  have h0 : |sin (π * (i + 0 : ℕ) / q - π * i / q)|⁻¹ = 0 := by simp
+  rw [h0, zero_add]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hk := Finset.mem_Ico.1 hk
+  have hkq : (k : ℝ) < q := by exact_mod_cast hk.2
+  have hsin : 0 ≤ sin (π * k / q) :=
+    sin_nonneg_of_nonneg_of_le_pi (by positivity) ((div_le_iff₀ (by positivity)).2 (by gcongr))
+  rw [show π * (i + k : ℕ) / q - π * i / q = π * k / q by push_cast; ring, abs_of_nonneg hsin]
 
 end Real

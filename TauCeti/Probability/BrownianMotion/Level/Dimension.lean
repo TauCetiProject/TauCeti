@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.BrownianMotion.Basic
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
 import TauCeti.Analysis.Real.SumInvSqrt
+import TauCeti.Probability.BrownianMotion.Level.Hit
 import TauCeti.Probability.BrownianMotion.Level.Window
 import TauCeti.Topology.MetricSpace.CoveringNumbers
 
@@ -25,9 +26,11 @@ the first `M` intervals meet the level set. Taking `M = 2 ^ m` intervals in a fi
 the mean covering numbers of the level set, and the first-moment method
 (`TauCeti.ae_upperBoxDim_le_of_lintegral_le_mul`) turns this into the dimension bound.
 
-The bounded window cannot be omitted in the box-counting statement, because an unbounded set of
-times has infinite box-counting dimension. The Hausdorff dimension is countably stable and needs no
-window. The exceptional null set may depend on the level `c`.
+The bounded window cannot be omitted in the box-counting statement: almost surely, every level set
+is unbounded, because the path takes every value at arbitrarily large times, and an unbounded set
+has infinite box-counting dimensions. The Hausdorff dimension is countably stable and needs no
+window. The exceptional null set of the upper bounds may depend on the level `c`; that of the
+unboundedness statements does not.
 
 ## Main results
 
@@ -38,6 +41,11 @@ window. The exceptional null set may depend on the level `c`.
   box-counting dimension at most `1 / 2`.
 * `ProbabilityTheory.IsBrownianReal.ae_dimH_levelSet_le`: almost surely, the level set has Hausdorff
   dimension at most `1 / 2`.
+* `ProbabilityTheory.IsBrownianReal.ae_forall_not_isBounded_levelSet`: almost surely, every level
+  set is unbounded.
+* `ProbabilityTheory.IsBrownianReal.ae_forall_lowerBoxDim_levelSet_eq_top` and
+  `ProbabilityTheory.IsBrownianReal.ae_forall_upperBoxDim_levelSet_eq_top`: almost surely, every
+  level set has infinite lower and upper box-counting dimension.
 
 ## References
 
@@ -163,5 +171,29 @@ theorem ae_dimH_levelSet_le (hB : IsBrownianReal B P) (c : ℝ) :
   rw [hcover, dimH_iUnion]
   exact iSup_le fun n ↦ (dimH_le_upperBoxDim _).trans
     (hω _ (Icc_bot (a := (n : ℝ≥0)) ▸ isBounded_Icc _ _))
+
+/-- **Level sets of Brownian motion are unbounded.** Almost surely, for every level `c`, the level
+set `{t | B t = c}` of a real Brownian motion is unbounded. -/
+theorem ae_forall_not_isBounded_levelSet (hB : IsBrownianReal B P) :
+    ∀ᵐ ω ∂P, ∀ c : ℝ, ¬Bornology.IsBounded {t | B t ω = c} := by
+  filter_upwards [hB.ae_forall_frequently_eq_atTop] with ω hω c hbdd
+  obtain ⟨b, hb⟩ := (isBounded_iff_bddBelow_bddAbove.1 hbdd).2
+  obtain ⟨t, htc, hbt⟩ := ((hω c).and_eventually (eventually_gt_atTop b)).exists
+  exact (hb htc).not_gt hbt
+
+/-- Almost surely, every level set of a real Brownian motion has infinite lower box-counting
+dimension. -/
+theorem ae_forall_lowerBoxDim_levelSet_eq_top (hB : IsBrownianReal B P) :
+    ∀ᵐ ω ∂P, ∀ c : ℝ, lowerBoxDim {t | B t ω = c} = ∞ :=
+  hB.ae_forall_not_isBounded_levelSet.mono fun _ hω c ↦
+    lowerBoxDim_eq_top_of_not_totallyBounded fun h ↦ hω c h.isBounded
+
+/-- Almost surely, every level set of a real Brownian motion has infinite upper box-counting
+dimension. The bound `1 / 2` of `ae_forall_isBounded_upperBoxDim_levelSet_inter_le` therefore needs
+a bounded set of times. -/
+theorem ae_forall_upperBoxDim_levelSet_eq_top (hB : IsBrownianReal B P) :
+    ∀ᵐ ω ∂P, ∀ c : ℝ, upperBoxDim {t | B t ω = c} = ∞ :=
+  hB.ae_forall_not_isBounded_levelSet.mono fun _ hω c ↦
+    upperBoxDim_eq_top_of_not_totallyBounded fun h ↦ hω c h.isBounded
 
 end ProbabilityTheory.IsBrownianReal
