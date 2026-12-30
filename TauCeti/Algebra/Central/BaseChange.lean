@@ -33,6 +33,8 @@ contained in the centralizer of `1 ⊗ A`, which is `L ⊗ 1` because `A` is cen
 
 ## Main results
 
+* `Algebra.TensorProduct.tmul_mem_center_baseChange`: `l ⊗ₜ a` is central in `L ⊗[K] A`, over `L`,
+  when `a` is central in `A`.
 * `Algebra.IsCentral.baseChange`: **`L ⊗[K] A` is central over `L`** when `A` is central
   over `K` and `L` is a commutative `K`-algebra free as a `K`-module. It is an instance, so
   together with `IsSimpleRing.tensorProduct_of_isCentral_right` instance search sees
@@ -65,6 +67,14 @@ R. S. Pierce, *Associative Algebras*, GTM 88, Chapter 12.
 public section
 
 open scoped TensorProduct
+
+/-- A pure tensor `l ⊗ₜ a` with `a` central in `A` is central in the scalar extension `L ⊗[K] A`,
+as an algebra over `L`. Compare `Algebra.TensorProduct.tmul_mem_center`, for the centre over `K`. -/
+theorem Algebra.TensorProduct.tmul_mem_center_baseChange {K L A : Type*} [CommSemiring K]
+    [CommSemiring L] [Algebra K L] [Semiring A] [Algebra K A] (l : L) {a : A}
+    (ha : a ∈ Subalgebra.center K A) : l ⊗ₜ[K] a ∈ Subalgebra.center L (L ⊗[K] A) :=
+  Subalgebra.mem_center_iff.2 <| Subalgebra.mem_center_iff.1 <|
+    tmul_mem_center (Subalgebra.mem_center_iff.2 (mul_comm · l)) ha
 
 namespace Algebra.IsCentral
 
@@ -109,14 +119,9 @@ The centre of `A` lands in the centre of `L ⊗[K] A` under `a ↦ 1 ⊗ₜ a`, 
 `K → L` turns that identity into `a = g l • 1`. -/
 theorem of_baseChange [Algebra.IsCentral L (L ⊗[K] A)] : Algebra.IsCentral K A where
   out a ha := by
-    rw [Subalgebra.mem_center_iff] at ha
-    -- `1 ⊗ₜ a` is central in `L ⊗[K] A`; centrality of the ring does not depend on the base.
-    have hcentral : (1 : L) ⊗ₜ[K] a ∈ Subalgebra.center L (L ⊗[K] A) := by
-      refine Subalgebra.mem_center_iff.mpr fun y => ?_
-      induction y using TensorProduct.inductionOn with
-      | tmul l b => simp [Algebra.TensorProduct.tmul_mul_tmul, ha b]
-      | add y z hy hz => simp [add_mul, mul_add, hy, hz]
-    obtain ⟨l, hl⟩ := Algebra.mem_bot.mp (Algebra.IsCentral.out hcentral)
+    -- `1 ⊗ₜ a` is central in `L ⊗[K] A`, hence a scalar.
+    obtain ⟨l, hl⟩ := Algebra.mem_bot.mp
+      (Algebra.IsCentral.out (Algebra.TensorProduct.tmul_mem_center_baseChange (1 : L) ha))
     rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply] at hl
     -- A `K`-linear retraction of the structure map `K → L`.
     have hinj : Function.Injective (Algebra.linearMap K L) := fun x y h =>

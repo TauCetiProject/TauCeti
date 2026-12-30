@@ -35,8 +35,10 @@ This file defines the types of two kinds of coherent and linear data of this for
 Data over `Art_k` restrict to jets, and have a value at the residue field `k`, which is a linear
 lift of the character fibers of `Û` itself (`TauCeti.CurrentAlgebra.PointLift`). No lift is
 constructed, and none is asserted to exist. The hypotheses require the loops to fix the center,
-which holds for `SLₙ` over a field of characteristic zero
-(`baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero`).
+which holds over a field of characteristic zero for `SLₙ`
+(`baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero`) and for
+simply connected Chevalley groups
+(`baseChangeLoopCompletedEnvelopingRingAut_chevalley_tmul_of_mem_center`).
 
 ## Main definitions
 
