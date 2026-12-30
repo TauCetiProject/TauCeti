@@ -60,15 +60,20 @@ class IsLeftQuillenBifunctor [CategoryWithCofibrations C₁] [CategoryWithWeakEq
     [CategoryWithCofibrations C₂] [CategoryWithWeakEquivalences C₂]
     [CategoryWithCofibrations C₃] [CategoryWithWeakEquivalences C₃]
     (F : C₁ ⥤ C₂ ⥤ C₃) : Prop where
+  /-- Every functor `F.obj X₁` preserves initial objects. -/
   preservesInitial_obj (F) (X₁ : C₁) :
     PreservesColimitsOfShape (Discrete PEmpty.{1}) (F.obj X₁)
+  /-- Every functor `F.flip.obj X₂` preserves initial objects. -/
   preservesInitial_flip_obj (F) (X₂ : C₂) :
     PreservesColimitsOfShape (Discrete PEmpty.{1}) (F.flip.obj X₂)
+  /-- The pushout-product of two cofibrations is a cofibration. -/
   cofibration_ι {X₁ Y₁ : C₁} {f₁ : X₁ ⟶ Y₁} {X₂ Y₂ : C₂} {f₂ : X₂ ⟶ Y₂}
     (sq : F.PushoutObjObj f₁ f₂) [Cofibration f₁] [Cofibration f₂] : Cofibration sq.ι
+  /-- The pushout-product of a trivial cofibration and a cofibration is a weak equivalence. -/
   weakEquivalence_ι_of_left {X₁ Y₁ : C₁} {f₁ : X₁ ⟶ Y₁} {X₂ Y₂ : C₂} {f₂ : X₂ ⟶ Y₂}
     (sq : F.PushoutObjObj f₁ f₂) [Cofibration f₁] [WeakEquivalence f₁] [Cofibration f₂] :
     WeakEquivalence sq.ι
+  /-- The pushout-product of a cofibration and a trivial cofibration is a weak equivalence. -/
   weakEquivalence_ι_of_right {X₁ Y₁ : C₁} {f₁ : X₁ ⟶ Y₁} {X₂ Y₂ : C₂} {f₂ : X₂ ⟶ Y₂}
     (sq : F.PushoutObjObj f₁ f₂) [Cofibration f₁] [Cofibration f₂] [WeakEquivalence f₂] :
     WeakEquivalence sq.ι
