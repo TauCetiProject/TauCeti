@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Topology.MengerOrder.Basic
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # The order of a point of a linearly ordered space
@@ -81,18 +82,11 @@ variable [LinearOrder X] [PreconnectedSpace X]
 greatest element has order at most `n`, then `2 ≤ n`. -/
 theorem HasMengerOrderLE.two_le [OrderClosedTopology X] (h : HasMengerOrderLE x n)
     (hmin : ¬ IsMin x) (hmax : ¬ IsMax x) : 2 ≤ n := by
-  -- The two closed rays of `x` are retracts of the space, and they meet only in `x`.
-  have hIci : IsPreconnected (Ici x) := by
-    have hr : range (max x) = Ici x :=
-      (range_subset_iff.2 (le_max_left x)).antisymm fun y hy ↦ ⟨y, max_eq_right hy⟩
-    exact hr ▸ isPreconnected_range (continuous_const.max continuous_id)
-  have hIic : IsPreconnected (Iic x) := by
-    have hr : range (min x) = Iic x :=
-      (range_subset_iff.2 (min_le_left x)).antisymm fun y hy ↦ ⟨y, min_eq_right hy⟩
-    exact hr ▸ isPreconnected_range (continuous_const.min continuous_id)
+  -- The two closed rays of `x` are preconnected, and they meet only in `x`.
   have hcard : ENat.card Bool ≤ n := by
     refine h.enatCard_le (c := fun i ↦ bif i then Iic x else Ici x) ?_ ?_ ?_ ?_
-    · exact Bool.forall_bool.2 ⟨hIci, hIic⟩
+    · exact Bool.forall_bool.2 ⟨isPreconnected_Ici_of_preconnectedSpace,
+        isPreconnected_Iic_of_preconnectedSpace⟩
     · exact fun i ↦ subset_closure (by cases i <;> simp)
     · obtain ⟨a, ha⟩ := not_isMin_iff.1 hmin
       obtain ⟨b, hb⟩ := not_isMax_iff.1 hmax
