@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Balakrishnan
+public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.ParameterOrder
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Parametrix
 
 /-!
@@ -89,6 +90,8 @@ so that their Balakrishnan integrals exist, and computes the leading part of the
 
 ## Main results
 
+* `TauCeti.WeakParameterSymbol.hasParameterDecay_iff_coefficient_mem_weakParameterSymbols`: decay
+  in the parameter says that `a` lies in the class `S^{m - d, 1}` of parameter order `1`.
 * `TauCeti.WeakParameterSymbol.HasParameterDecay.sharpTerm_left`,
   `TauCeti.WeakParameterSymbol.HasParameterDecay.sharpTerm_right`: the composition terms of a
   decaying symbol with any symbol decay.
@@ -152,6 +155,22 @@ namespace WeakParameterSymbol
 variable {n : ℕ} {R : TopologicalSpace.Opens ℂ} {V W U : Type*} [NormedAddCommGroup V]
   [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] [NormedAddCommGroup U]
   [NormedSpace ℂ U] {d m m' σ : ℝ}
+
+/-! ### Decay as a parameter order -/
+
+/-- A weakly parameter-dependent symbol `a` has parameter decay, as needed for its Balakrishnan
+integrals to be symbols, if and only if it lies in `S^{m - d, 1}`. -/
+theorem hasParameterDecay_iff_coefficient_mem_weakParameterSymbols (h0 : (0 : ℂ) ∉ R)
+    {a : WeakParameterSymbol n R V W d m} :
+    a.HasParameterDecay ↔ a.coefficient ∈ weakParameterSymbols n R V W d (m - d) 1 := by
+  have h := mem_weakParameterSymbols_intCast_iff (R := R) (d := d) (m := m - d)
+    (a := a.coefficient) (k := 1)
+  rw [Int.cast_one] at h
+  rw [hasParameterDecay_iff, h]
+  refine exists_congr fun b ↦ forall₂_congr fun q r ↦ ?_
+  by_cases hr : r ∈ R
+  · rw [zpow_neg_one, eq_inv_smul_iff₀ (ne_of_mem_of_not_mem hr h0), eq_comm]
+  · simp [coefficient_of_notMem _ q r hr]
 
 /-! ### Decay under the operations of the calculus -/
 
