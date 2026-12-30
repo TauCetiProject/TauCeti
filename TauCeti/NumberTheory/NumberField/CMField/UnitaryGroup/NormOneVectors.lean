@@ -275,14 +275,6 @@ theorem exists_norm_le_of_star_dotProduct_gram_mulVec_eq
         (Finset.single_le_sum (fun i _ ↦ Finset.sum_nonneg fun j _ ↦
           Finset.sum_nonneg fun v _ ↦ norm_nonneg (x i j v)) (Finset.mem_univ i))
 
-/-- The entries of norm-one vectors in a definite space are uniformly bounded at the infinite
-places. -/
-theorem exists_norm_le_of_star_dotProduct_gram_mulVec_eq_one
-    (V : FramedHermitianSpace E (1 : ι → ℤˣ)) :
-    ∃ B : ℝ, ∀ y : ι → E, star y ⬝ᵥ V.gram *ᵥ y = 1 → ∀ i (w : InfinitePlace E),
-      ‖algebraMap E (InfiniteAdeleRing E) (y i) w‖ ≤ B :=
-  V.exists_norm_le_of_star_dotProduct_gram_mulVec_eq 1
-
 /-- A fixed norm shell of a definite space has finitely many vectors satisfying a compact
 condition at the finite places. -/
 theorem finite_setOf_star_dotProduct_gram_mulVec_eq_of_isCompact
