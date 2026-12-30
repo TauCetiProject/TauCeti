@@ -66,9 +66,13 @@ the autonomous Hamiltonian vector field.
   time turns a solution of `y' = X_{-G}(y)` into a solution of `x' = X_G(x)`; for instance a
   solution for the reversed Hamiltonian `-H_{-t}` into a solution for `H_t`
   (`TauCeti.SymplecticForm.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse`).
+  Conversely,
+  `TauCeti.SymplecticForm.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField`
+  turns a solution for `H_t` into one for `-H_{-t}`.
 * `TauCeti.SymplecticForm.periodic_iff_isFixedPt_timeDependentHamiltonianFlow`: for a Hamiltonian of
   period `T`, a solution `x` is `T`-periodic exactly when `x(0)` is a fixed point of the evolution
-  from `0` to `T`.
+  from `0` to `T`. A solution that is a limit of closed loops is `T`-periodic
+  (`TauCeti.SymplecticForm.periodic_of_tendsto_of_hasDerivAt_hamiltonianVectorField`).
 * `TauCeti.SymplecticForm.exists_pos_forall_eq_of_isNondegenerateFixedPt` and
   `TauCeti.SymplecticForm.eq_zero_of_dysonSeriesLeft_apply_eq_self`: a one-periodic orbit `x` with
   `x(0)` a nondegenerate fixed point of the time-one map is isolated among the one-periodic orbits,
@@ -390,6 +394,15 @@ theorem hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
   omega.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_neg
     (by simpa only [neg_neg, Pi.neg_def] using hx (-t))
 
+/-- **Time reversal of Hamiltonian orbits, to the reversed Hamiltonian.** Reversing time,
+`t ↦ x(-t)`, turns an orbit `x` of `H_t` into an orbit of the reversed Hamiltonian `-H_{-t}`. -/
+theorem hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField
+    (omega : SymplecticForm V) {H : ℝ → V → ℝ} {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) (t : ℝ) :
+    HasDerivAt (fun s ↦ x (-s)) (omega.hamiltonianVectorField (fun y ↦ -H (-t) y) (x (-t))) t :=
+  omega.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
+    (H := fun t y ↦ -H (-t) y) (by simpa only [neg_neg] using hx) t
+
 /-- **The Hamiltonian vector field of the reversed Hamiltonian.** At each time `t`, the
 Hamiltonian vector field of the reversed Hamiltonian `-H_{-t}` is `-X_{H_{-t}}`. -/
 theorem hamiltonianVectorField_reverse (omega : SymplecticForm V) (H : ℝ → V → ℝ) (t : ℝ) :
@@ -459,6 +472,21 @@ theorem periodic_iff_isFixedPt_timeDependentHamiltonianFlow (omega : SymplecticF
   rw [periodic_iff_return_of_hasDerivAt (omega.timeDependentHamiltonianSuspension_eq H ▸ hX)
     (fun t ↦ by simp only [hH t]) hx 0, zero_add, IsFixedPt,
     ← omega.eq_timeDependentHamiltonianFlow H hX hx 0 T]
+
+open Filter Topology in
+/-- **Orbits that are limits of closed loops are periodic.** Let `H` have period `T` in time, with
+globally Lipschitz suspended vector field, and let `x` be a solution of `x' = X_{H_t}(x)`. If paths
+`w_i` with `w_i(T) = w_i(0)` converge to `x` at the times `0` and `T`, then `x` is `T`-periodic. -/
+theorem periodic_of_tendsto_of_hasDerivAt_hamiltonianVectorField (omega : SymplecticForm V)
+    {H : ℝ → V → ℝ} {T : ℝ} (hH : Periodic H T) {K : ℝ≥0}
+    (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H)) {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) {ι : Type*}
+    {l : Filter ι} [l.NeBot] {w : ι → ℝ → V} (hw : ∀ᶠ i in l, w i T = w i 0)
+    (h₀ : Tendsto (fun i ↦ w i 0) l (𝓝 (x 0))) (h₁ : Tendsto (fun i ↦ w i T) l (𝓝 (x T))) :
+    Periodic x T := by
+  rw [omega.periodic_iff_isFixedPt_timeDependentHamiltonianFlow hH hX hx, IsFixedPt,
+    ← omega.eq_timeDependentHamiltonianFlow H hX hx 0 T]
+  exact tendsto_nhds_unique h₁ (h₀.congr' (hw.mono fun _ h ↦ h.symm))
 
 section PeriodicOrbitsIn
 

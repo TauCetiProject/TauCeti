@@ -93,7 +93,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   positive degree and the Borel subalgebra the part of nonnegative degree.
 * `TauCeti.root_apply_twoWeylVector_flip_ne_zero` and
   `TauCeti.eigenspace_ad_twoWeylVector_flip_eq_bot`: no root vanishes at `2ρ^∨`, and the
-  eigenvalues of `ad (2ρ^∨)` are even integers.
+  eigenvalues of `ad (2ρ^∨)` are even integers. In particular `1` is not an eigenvalue
+  (`RootPairing.Base.eigenspace_ad_twoWeylVector_flip_one_eq_bot`).
 * `TauCeti.mem_eigenspace_ad_twoWeylVector_flip_of_mem_rootSpace`: a root vector of `γ` is an
   eigenvector of `ad (2ρ^∨)` with eigenvalue `2 ht(γ)`.
 * `RootPairing.Base.eigenspace_ad_twoWeylVector_flip_zero` and
@@ -101,6 +102,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   `ad (2ρ^∨)` at `0` is `H`, and for `k ≠ 0` the one at `2k` is the span of the root spaces of the
   roots of height `k`; its dimension is the number of these roots
   (`RootPairing.Base.finrank_eigenspace_ad_twoWeylVector_flip_two_mul`).
+* `RootPairing.Base.eigenspace_ad_twoWeylVector_flip_two_mul_le_negativeNilradical`: the negative
+  principal degrees lie in the negative nilradical.
 * `TauCeti.isSl2Triple_sum_of_root_apply_eq_two` and
   `TauCeti.exists_mem_negativeNilradical_isSl2Triple_sum`: the principal `sl₂` triple of the
   standard Levi subalgebra of any nonempty set of simple roots, built from its root vectors.
@@ -226,6 +229,13 @@ theorem eigenspace_ad_twoWeylVector_flip_eq_bot {μ : K} (hμ : ∀ n : ℤ, μ 
   rw [← genWeightSpaceOf_eq_eigenspace_ad, genWeightSpaceOf_eq_iSup_genWeightSpace, hbot] at hy
   simpa using hy
 
+/-- The number `1` is not an eigenvalue of `ad (2ρ^∨)`, because the eigenvalues are even. -/
+theorem _root_.RootPairing.Base.eigenspace_ad_twoWeylVector_flip_one_eq_bot :
+    (ad K L ((twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace 1 = ⊥ := by
+  refine eigenspace_ad_twoWeylVector_flip_eq_bot b fun n hn ↦ ?_
+  have : (1 : ℤ) = 2 * n := by exact_mod_cast hn
+  omega
+
 /-- **The nonzero principal degrees are spanned by root spaces.** For `k ≠ 0`, the eigenspace of
 `ad (2ρ^∨)` at `2k` is the span of the root spaces of the roots of height `k`. -/
 theorem _root_.RootPairing.Base.eigenspace_ad_twoWeylVector_flip_two_mul_eq_rootSpaceSpan {k : ℤ}
@@ -249,6 +259,24 @@ theorem _root_.RootPairing.Base.eigenspace_ad_twoWeylVector_flip_two_mul_eq_root
       fun _ _ ↦ add_mem
     have hγ : b.height (γ : H.root) = k := γ.property
     simpa only [hγ] using mem_eigenspace_ad_twoWeylVector_flip_of_mem_rootSpace b hz
+
+/-- **The negative principal degrees lie in the negative nilradical.** For `k < 0`, the negative
+nilradical contains the eigenspace of `ad (2ρ^∨)` at `2k`. For `k = -1` this applies to the
+nilnegative element of a principal triple. -/
+theorem _root_.RootPairing.Base.eigenspace_ad_twoWeylVector_flip_two_mul_le_negativeNilradical
+    {k : ℤ} (hk : k < 0) :
+    (ad K L ((twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace ((2 * k : ℤ) : K) ≤
+      (negativeNilradical H b).toSubmodule := by
+  intro y hy
+  rw [b.eigenspace_ad_twoWeylVector_flip_two_mul_eq_rootSpaceSpan hk.ne,
+    LieSubmodule.mem_toSubmodule] at hy
+  rw [LieSubalgebra.mem_toSubmodule, mem_negativeNilradical]
+  refine rootSpaceSpan_mono (fun α hα ↦ ?_) hy
+  rw [Set.mem_ofPred_eq] at hα
+  rw [← not_mem_posRoots_iff_mem_negRoots]
+  intro hpos
+  have h := one_le_height_of_mem_posRoots (rootSystem H) b hpos
+  omega
 
 /-- **The dimension of a nonzero principal degree.** For `k ≠ 0`, the eigenspace of `ad (2ρ^∨)` at
 `2k` has dimension the number of roots of height `k`. -/
@@ -430,14 +458,9 @@ variable {b : (rootSystem H).Base} {e f : L}
 theorem finrank_range_ad_e_add_finrank_cartan
     (t : IsSl2Triple ((TauCeti.twoWeylVector (rootSystem H).flip b.flip : H) : L) e f) :
     finrank K (LinearMap.range (ad K L e)) + finrank K H = finrank K L := by
-  -- `1` is not an even integer
-  have h1 : ∀ n : ℤ, (1 : K) ≠ 2 * n := fun n hn ↦ by
-    have : ((1 : ℤ) : K) = ((2 * n : ℤ) : K) := by push_cast; exact hn
-    have := Int.cast_injective this
-    omega
   have h := t.finrank_range_ad_e_add_finrank_eigenspace_zero_add_finrank_eigenspace_one (K := K)
   rwa [b.eigenspace_ad_twoWeylVector_flip_zero,
-    TauCeti.eigenspace_ad_twoWeylVector_flip_eq_bot b h1, finrank_bot, add_zero,
+    b.eigenspace_ad_twoWeylVector_flip_one_eq_bot, finrank_bot, add_zero,
     LieSubalgebra.finrank_toSubmodule] at h
 
 /-- **The centralizer of a principal nilpotent element has dimension `dim H`.** For an `sl₂`
