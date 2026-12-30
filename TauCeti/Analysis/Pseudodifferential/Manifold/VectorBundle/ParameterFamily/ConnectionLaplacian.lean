@@ -135,6 +135,9 @@ theorem IsSmoothConnectionFamily.exists_continuous_negPow_posPow_id_add_complexS
         sectionChartSobolevSpace he ψ t ρ hρ b (r + s * 2))) ∧
       Continuous fun y ↦ ((L y).symm : sectionChartSobolevSpace he ψ t ρ hρ b (r + s * 2) →L[ℂ]
         sectionChartSobolevSpace he ψ t ρ hρ b r) := by
+  have H (y : Y) :=
+    (cov (c y)).isSectionClassicalElliptic_and_isSelfAdjoint_id_add_complexSmoothRoughLaplacian
+      (hJ (c y)) hE (hcov y) he ψ t ρ hρ b hψ hρψ
   obtain ⟨L, hneg, hpos, hL, hLs⟩ :=
     IsSectionClassicalElliptic.exists_continuous_negPow_posPow_of_mem_differentialOperators
       (m := 2) two_pos
@@ -142,17 +145,8 @@ theorem IsSmoothConnectionFamily.exists_continuous_negPow_posPow_id_add_complexS
           (mem_differentialOperators_zero_iff.2 fun _ _ ↦ rfl))
         ((cov p).complexSmoothRoughLaplacian_mem_differentialOperators_two _ (hJ p)))
       (hs.contMDiff_id_add_complexSmoothRoughLaplacian (isSmoothConnectionFamily_const _) hJ) hc
-      (fun y ↦ isSectionClassicalElliptic_id_add_complexSmoothRoughLaplacian
-        (cov (c y)) _ (hJ (c y)))
-      (fun y ↦ isSelfAdjoint_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian
-        (cov (c y)) (hJ (c y)) hE (hcov y) he ψ t ρ hρ b hψ hρψ)
-      (fun y ↦ hasCompactResolvent_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian
-        (cov (c y)) (hJ (c y)) hE (hcov y) he ψ t ρ hρ b hψ hρψ)
-      (fun y f ↦ (sq_nonneg _).trans
-        (norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian
-          (cov (c y)) (hJ (c y)) hE (hcov y) he ψ t ρ hρ b hψ hρψ f))
-      (fun y ↦ ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian_eq_bot
-        (cov (c y)) (hJ (c y)) hE (hcov y) he ψ t ρ hρ b hψ hρψ) s r
+      (fun y ↦ (H y).1.2) (fun y ↦ (H y).2.1) (fun y ↦ (H y).2.2.1) (fun y ↦ (H y).2.2.2.1)
+      (fun y ↦ (H y).2.2.2.2) s r
   exact ⟨L, hneg, fun y u v _ ↦ hpos y u v, hL, hLs⟩
 
 end TauCeti.Manifold
