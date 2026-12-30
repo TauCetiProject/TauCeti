@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Volume
+public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Volume.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 
 /-!

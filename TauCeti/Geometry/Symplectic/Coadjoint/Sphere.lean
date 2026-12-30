@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Orthogonal.CoadjointOrbit
 public import TauCeti.Algebra.Lie.Orthogonal.CrossProduct
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.Sphere.VolumeForm
+public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Volume.Form
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Comoment
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere
 

@@ -13,7 +13,7 @@ import TauCeti.Algebra.Quaternion.TripleProduct
 import TauCeti.Analysis.InnerProductSpace.Euclidean.VolumeForm
 import TauCeti.Geometry.Lie.MaurerCartan.CartanForm.Trace
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.Riemannian.Sphere.VolumeForm
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Volume.Form
 
 /-!
 # The Cartan form on the three-sphere of unit quaternions

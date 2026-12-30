@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.Instances.Unitary.Special.Sphere
 public import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.Geometry.Lie.MaurerCartan.CartanForm.Quaternion
-import TauCeti.Geometry.Manifold.Riemannian.Sphere.VolumeForm
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Volume.Form
 
 /-!
 # The integral of the Cartan form over `SU(2)`

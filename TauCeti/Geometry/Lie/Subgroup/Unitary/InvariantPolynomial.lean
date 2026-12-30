@@ -23,8 +23,6 @@ The version for Mathlib's `Matrix.specialUnitaryGroup n 𝕜`, with its native s
 
 ## Main definitions
 
-* `ClosedSubgroup.matrixInclusionHom`: the inclusion of `G` in the matrices, as a homomorphism of
-  monoids.
 * `ClosedSubgroup.reTraceInvariantPolynomial`: the invariant polynomial `f(X, Y) = Re tr(X Y)`.
 
 ## Main results
@@ -52,16 +50,6 @@ namespace ClosedSubgroup
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
   (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜))
-
-/-- The matrix inclusion of a closed unitary subgroup as a homomorphism of monoids. -/
-def matrixInclusionHom : G →* Matrix n n 𝕜 :=
-  (SubmonoidClass.subtype (Matrix.unitaryGroup n 𝕜)).comp (SubmonoidClass.subtype G)
-
-/-- The matrix inclusion sends an element of `G` to its matrix. -/
-@[simp]
-theorem coe_matrixInclusionHom :
-    ⇑G.matrixInclusionHom = fun g : G ↦ ((g : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜) :=
-  (rfl)
 
 /-- The invariant polynomial `f(X, Y) = Re tr(X Y)` of degree two on the Lie algebra of a closed
 subgroup `G` of `U(n)`. It is minus the inner product `ClosedSubgroup.matrixTraceForm`

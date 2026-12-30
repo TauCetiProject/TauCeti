@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere
-import TauCeti.Geometry.Manifold.Riemannian.Sphere.VolumeForm
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Volume.Form
 
 /-!
 # The symplectic area of the two-sphere
