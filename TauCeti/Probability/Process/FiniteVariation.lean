@@ -257,12 +257,12 @@ theorem HasFiniteVariation.stopIndicator [OrderClosedTopology ι] (hX : HasFinit
   locallyBoundedVariationOn ω := (hX.locallyBoundedVariationOn ω).stopIndicator
 
 /-- A process whose variation on each initial segment `Iic t` has finite expectation has locally
-integrable variation. The localizing sequence consists of deterministic times. The paths need not be
-right-continuous. -/
+integrable variation. The paths need not be right-continuous. -/
 theorem locally_lintegral_eVariationOn_lt_top_of_forall_Iic [OrderTopology ι]
     [(atTop : Filter ι).IsCountablyGenerated] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
     {𝓕 : Filtration ι mΩ} (hX : ∀ t, ∫⁻ ω, eVariationOn (X · ω) (Iic t) ∂P < ∞) :
     Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 X P := by
+  -- Localize along the deterministic times `T n`.
   obtain ⟨T, hT_mono, hT_top, hT⟩ := WithTop.exists_monotone_tendsto_top_min_eq (ι := ι)
   refine locally_iff_stopIndicator.2 ⟨fun n _ ↦ T n,
     { isStoppingTime n := by simp [IsStoppingTime]
