@@ -96,14 +96,7 @@ private theorem exists_ball_integral_lt_zero [PseudoMetricSpace Θ] [CompactSpac
       ∀ᵐ x ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)),
         ∀ θ' ∈ Metric.ball θ r, Real.log (p θ' x) - Real.log (p θ₀ x) ≤ W x := by
   set P₀ := ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)
-  set r : ℕ → ℝ := fun k ↦ r₀ / (k + 1) with hr
-  have hr0 (k : ℕ) : 0 < r k := by positivity
-  have hrr₀ (k : ℕ) : r k ∈ Ioc 0 r₀ :=
-    ⟨hr0 k, div_le_self hr₀.le (by linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)])⟩
-  have hr_anti : Antitone r := fun k m hkm ↦
-    div_le_div_of_nonneg_left hr₀.le (by positivity) (by gcongr)
-  have hr_lim : Tendsto r atTop (𝓝 0) := by
-    simpa [hr, div_eq_mul_inv] using tendsto_one_div_add_atTop_nhds_zero_nat.const_mul r₀
+  obtain ⟨r, hr_anti, hr_mem, hr_lim⟩ := exists_seq_strictAnti_tendsto' hr₀
   set Z : ℕ → X → ℝ := fun k x ↦ max (⨆ θ' : Metric.ball θ (r k),
     Real.log (p θ' x) - Real.log (p θ₀ x)) (-1)
   have hle (x : X) (hx : UpperSemicontinuous fun θ ↦ Real.log (p θ x)) (k : ℕ) (θ' : Θ)
@@ -114,15 +107,16 @@ private theorem exists_ball_integral_lt_zero [PseudoMetricSpace Θ] [CompactSpac
       ((hx.bddAbove_range.range_comp_right Subtype.val).range_comp_left
         (g := fun y ↦ y - Real.log (p θ₀ x)) (fun _ _ h ↦ sub_le_sub_right h _)) ⟨θ', hθ'⟩
   have hZi (k : ℕ) : Integrable (Z k) P₀ :=
+    let hb := hball _ (Ioo_subset_Ioc_self (hr_mem k))
     integrable_max_ciSup_const (f := fun (t : Metric.ball θ (r k)) x ↦
       Real.log (p t x) - Real.log (p θ₀ x))
-      (hball _ (hrr₀ k)).1 (hball _ (hrr₀ k)).2 (-1)
+      hb.1 hb.2 (-1)
   -- As the balls shrink, the truncated suprema decrease to the truncated ratio at `θ`.
   have hanti : ∀ᵐ x ∂P₀, Antitone fun k ↦ Z k x := by
     filter_upwards [husc] with x hx k m hkm
-    have : Nonempty (Metric.ball θ (r m)) := ⟨⟨θ, Metric.mem_ball_self (hr0 m)⟩⟩
+    have : Nonempty (Metric.ball θ (r m)) := ⟨⟨θ, Metric.mem_ball_self (hr_mem m).1⟩⟩
     exact max_le_max (ciSup_le fun t ↦
-      hle x hx k t (Metric.ball_subset_ball (hr_anti hkm) t.property)) le_rfl
+      hle x hx k t (Metric.ball_subset_ball (hr_anti.antitone hkm) t.property)) le_rfl
   have hshrink : Tendsto (fun k ↦ Metric.ball θ (r k)) atTop (𝓝 θ).smallSets :=
     ((tendsto_closedBall_smallSets θ).comp hr_lim).smallSets_mono
       (.of_forall fun _ ↦ Metric.ball_subset_closedBall)
@@ -133,14 +127,14 @@ private theorem exists_ball_integral_lt_zero [PseudoMetricSpace Θ] [CompactSpac
       simpa only [sub_eq_add_neg] using
         (hx.upperSemicontinuousAt θ).add upperSemicontinuousAt_const
     exact (UpperSemicontinuousAt.tendsto_ciSup_of_tendsto_smallSets hθ hshrink
-      (Eventually.of_forall fun k ↦ Metric.mem_ball_self (hr0 k))).max tendsto_const_nhds
+      (Eventually.of_forall fun k ↦ Metric.mem_ball_self (hr_mem k).1)).max tendsto_const_nhds
   have hgi := integrable_max_log_sub_withDensity hm hm₀ hpos
     (hnorm.trans_lt ENNReal.one_lt_top) (-1)
   have hglt := integral_max_log_sub_neg_one_lt_zero_withDensity hm hm₀ hpos
     (hnorm.trans_eq measure_univ.symm) hne
   obtain ⟨k, hk⟩ := ((integral_tendsto_of_tendsto_of_antitone hZi hgi hanti hlim).eventually
     (gt_mem_nhds hglt)).exists
-  refine ⟨r k, hr0 k, Z k, hZi k, hk, ?_⟩
+  refine ⟨r k, (hr_mem k).1, Z k, hZi k, hk, ?_⟩
   filter_upwards [husc] with x hx θ' hθ'
   exact (hle x hx k θ' hθ').trans (le_max_left _ _)
 
