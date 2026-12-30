@@ -48,8 +48,14 @@ abbrev SignGroup (Y : Type*) [AddCommGroup Y] : Type _ :=
   powerClassQuotient (Multiplicative Y) 2
 
 /-- Every element of `Y / 2Y` has square one. -/
+@[simp]
 theorem signGroup_mul_self (g : SignGroup Y) : g * g = 1 := by
   simpa only [pow_two] using powerClassQuotient_pow_eq_one 2 g
+
+/-- Every element of `Y / 2Y` is its own inverse. -/
+@[simp]
+theorem signGroup_inv (g : SignGroup Y) : g⁻¹ = g :=
+  inv_eq_of_mul_eq_one_left (signGroup_mul_self g)
 
 /-- The signs `(-1)^⟨αᵢ, y⟩` in a ring `R`, as a homomorphism on `Y / 2Y`. -/
 def rootSigns (D : CartanDatum ι X Y) (R : Type*) [Ring R] : SignGroup Y →* (ι → Rˣ) :=
@@ -106,6 +112,17 @@ theorem signAut_mk_f (q : K) (y : Multiplicative Y) (i : ι) :
 theorem signAut_k (q : K) (g : SignGroup Y) (z : Y) : signAut D q g (k D q z) = k D q z := by
   rw [signAut_apply, rescale_k]
 
+/-- The sign action of an element of `Y / 2Y` is an involution. -/
+@[simp]
+theorem signAut_signAut (q : K) (g : SignGroup Y) (x : QuantizedEnvelopingAlgebra D q) :
+    signAut D q g (signAut D q g x) = x := by
+  rw [← AlgEquiv.mul_apply, ← map_mul, signGroup_mul_self, map_one, AlgEquiv.one_apply]
+
+/-- The sign action of an element of `Y / 2Y` is its own inverse. -/
+@[simp]
+theorem signAut_symm (q : K) (g : SignGroup Y) : (signAut D q g).symm = signAut D q g :=
+  AlgEquiv.ext fun x => (AlgEquiv.symm_apply_eq _).2 (signAut_signAut q g x).symm
+
 /-- The class of `y` in `Y / 2Y` multiplies a homogeneous element of degree `c` by
 `(-1)^⟨∑ cᵢ αᵢ, y⟩`. -/
 theorem signAut_mk_of_mem_gradedPiece {q : K} (y : Multiplicative Y) {c : ι →₀ ℤ}
@@ -127,6 +144,8 @@ instance signGroupMulSemiringAction (q : K) :
     MulSemiringAction (SignGroup Y) (QuantizedEnvelopingAlgebra D q) :=
   MulSemiringAction.compHom _ (signAut D q)
 
+/-- The sign action, as a scalar action, is given by `signAut`. -/
+@[simp]
 theorem signGroup_smul_def {q : K} (g : SignGroup Y) (x : QuantizedEnvelopingAlgebra D q) :
     g • x = signAut D q g x := (rfl)
 

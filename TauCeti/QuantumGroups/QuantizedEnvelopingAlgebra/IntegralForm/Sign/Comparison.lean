@@ -17,9 +17,9 @@ import TauCeti.Algebra.Ring.Hom
 # The sign comparison of Lusztig's integral form
 
 Let `C` be a colouring of the Dynkin diagram of a Cartan datum by two colours. The group `Y / 2Y`
-acts on the quantized enveloping algebra `U_q` by signs, and `signComparison` maps the algebra at
-`-q` to the skew group algebra `U_q ⋊ Y / 2Y`, which contains `U_q` and sign operators `s_y` for
-`y ∈ Y` (`isSignAction_singleOneAlgHom`).
+acts on the quantized enveloping algebra `U_q` by signs. When `q` is nonzero and no `q^(dᵢ)` is a
+root of unity, `signComparison` maps the algebra at `-q` to the skew group algebra `U_q ⋊ Y / 2Y`,
+which contains `U_q` and sign operators `s_y` for `y ∈ Y` (`isSignAction_singleOneAlgHom`).
 
 Let `K` and `L` be fields over `A = ℤ[v, v⁻¹]`, and let `σ : K → L` be a homomorphism with
 `σ(v) = -v`. Suppose that no `v^(dᵢ)` is a root of unity in `L`; this holds when `A → L` is
@@ -81,7 +81,7 @@ private theorem intCast_smul_mul_skewSign (c : ℤ) (x : integralForm D L) (y : 
       SkewMonoidAlgebra.mapRingHom (integralFormInclusion D L)
         (single ((.ofAdd y : Multiplicative Y) : SignGroup Y) (c • x)) := by
   rw [mapRingHom_single, integralFormInclusion_apply, coe_intCast_smul]
-  simp [skewSign_apply, smul_single]
+  simp [smul_single]
 
 /-- An integral multiple of an element of the integral form. -/
 private theorem intCast_smul_singleOne (c : ℤ) (x : integralForm D L) :
@@ -201,6 +201,7 @@ def integralFormSignComparison :
 
 /-- The comparison of the integral forms is the restriction of the comparison `signComparison` over
 the field `L`, along `σ`. -/
+@[simp]
 theorem mapRingHom_integralFormSignComparison (x : integralForm D K) :
     SkewMonoidAlgebra.mapRingHom (integralFormInclusion D L)
         (integralFormSignComparison σ hσ C hgen x) =
@@ -218,6 +219,7 @@ private theorem integralFormSignComparison_eq {x : integralForm D K}
     rw [mapRingHom_integralFormSignComparison, ← skewComparison_apply, h]
 
 /-- The image of `Eᵢ^(n)` under the comparison of the integral forms. -/
+@[simp]
 theorem integralFormSignComparison_quantumDividedPower_e (i : ι) (n : ℕ) :
     integralFormSignComparison σ hσ C hgen ⟨_, quantumDividedPower_e_mem_integralForm i n⟩ =
       if C i then single ((.ofAdd (n • D.simpleTorus i) : Multiplicative Y) : SignGroup Y)
@@ -228,6 +230,7 @@ theorem integralFormSignComparison_quantumDividedPower_e (i : ι) (n : ℕ) :
   integralFormSignComparison_eq σ hσ C hgen (skewComparison_e σ hσ C hgen i n)
 
 /-- The image of `Fᵢ^(n)` under the comparison of the integral forms. -/
+@[simp]
 theorem integralFormSignComparison_quantumDividedPower_f (i : ι) (n : ℕ) :
     integralFormSignComparison σ hσ C hgen ⟨_, quantumDividedPower_f_mem_integralForm i n⟩ =
       if C i then single 1 ((-1 : ℤ) ^ (D.symmetrizer i * (n.choose 2 + n)) •
@@ -245,6 +248,7 @@ theorem integralFormSignComparison_k (y : Y) :
   integralFormSignComparison_eq σ hσ C hgen (skewComparison_k σ hσ C hgen y)
 
 /-- The image of `[K_y; c choose m]` under the comparison of the integral forms. -/
+@[simp]
 theorem integralFormSignComparison_toralBinomial (y : Y) (c : ℤ) (m : ℕ) :
     integralFormSignComparison σ hσ C hgen ⟨_, toralBinomial_mem_integralForm y c m⟩ =
       single ((.ofAdd (m • y) : Multiplicative Y) : SignGroup Y)
@@ -252,6 +256,7 @@ theorem integralFormSignComparison_toralBinomial (y : Y) (c : ℤ) (m : ℕ) :
   integralFormSignComparison_eq σ hσ C hgen (skewComparison_toralBinomial σ hσ C hgen y c m)
 
 /-- The image of `[Kᵢ; 0 choose m]` under the comparison of the integral forms. -/
+@[simp]
 theorem integralFormSignComparison_simpleToralBinomial (i : ι) (m : ℕ) :
     integralFormSignComparison σ hσ C hgen ⟨_, simpleToralBinomial_mem_integralForm i m⟩ =
       single ((.ofAdd (m • D.simpleTorus i) : Multiplicative Y) : SignGroup Y)

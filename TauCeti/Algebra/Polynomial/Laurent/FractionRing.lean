@@ -32,7 +32,9 @@ rescaling `T ↦ c T` by a unit `c` of `R` (`LaurentPolynomial.rescale`).
 * `LaurentPolynomial.isUnit_one_sub_fractionGenericUnit_pow`: `1 - v ^ n` is a unit for `n ≠ 0`.
 * `TauCeti.laurentFractionInvert_symm`, `TauCeti.laurentFractionInvert_laurentFractionInvert`: the
   automorphism `T ↦ T⁻¹` is its own inverse.
-* `TauCeti.laurentFractionRescale_symm`: the inverse of `T ↦ c T` is `T ↦ c⁻¹ T`.
+* `TauCeti.laurentFractionRescale_one`, `TauCeti.laurentFractionRescale_laurentFractionRescale`,
+  `TauCeti.laurentFractionRescale_symm`: the automorphisms `T ↦ c T` compose by multiplication of
+  the units, and the inverse of `T ↦ c T` is `T ↦ c⁻¹ T`.
 -/
 
 public section
@@ -111,6 +113,23 @@ theorem laurentFractionRescale_algebraMap (c : Rˣ) (p : R[T;T⁻¹]) :
       algebraMap R[T;T⁻¹] K (rescale R c p) := by
   rw [laurentFractionRescale, IsFractionRing.ringEquivOfRingEquiv_algebraMap,
     AlgEquiv.coe_toRingEquiv, rescaleEquiv_apply]
+
+/-- The automorphism `T ↦ 1 T` of `K` is the identity. -/
+@[simp]
+theorem laurentFractionRescale_one : laurentFractionRescale K (1 : Rˣ) = RingEquiv.refl K := by
+  refine RingEquiv.toRingHom_injective
+    (IsLocalization.ringHom_ext (nonZeroDivisors R[T;T⁻¹]) (RingHom.ext fun p => ?_))
+  simp
+
+/-- The automorphism `T ↦ d T` of `K` followed by `T ↦ c T` is `T ↦ (c d) T`. -/
+@[simp]
+theorem laurentFractionRescale_laurentFractionRescale (c d : Rˣ) (x : K) :
+    laurentFractionRescale K c (laurentFractionRescale K d x) =
+      laurentFractionRescale K (c * d) x := by
+  have h : (laurentFractionRescale K c : K →+* K).comp (laurentFractionRescale K d : K →+* K) =
+      laurentFractionRescale K (c * d) :=
+    IsLocalization.ringHom_ext (nonZeroDivisors R[T;T⁻¹]) (RingHom.ext fun p => by simp)
+  exact DFunLike.congr_fun h x
 
 /-- The inverse of the automorphism `T ↦ c T` of `K` is `T ↦ c⁻¹ T`. -/
 @[simp]

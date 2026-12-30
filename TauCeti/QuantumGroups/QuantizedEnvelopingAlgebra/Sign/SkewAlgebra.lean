@@ -14,8 +14,9 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Sign.Comparison
 
 The group `Y / 2Y` acts on the quantized enveloping algebra `U_q` by signs (`signAut`). The skew
 group algebra `U_q ⋊ Y / 2Y` contains `U_q` together with elements `s_y`, the classes of the
-`y ∈ Y`. These are sign operators for the inclusion of `U_q`, so that, when `q` is nonzero and no
-`q^(dᵢ)` is a root of unity, `signComparison` maps the algebra at `-q` to `U_q ⋊ Y / 2Y`.
+`y ∈ Y`. These are sign operators for the inclusion of `U_q`. So, for a chosen colouring of the
+Dynkin diagram by two colours, and when `q` is nonzero and no `q^(dᵢ)` is a root of unity,
+`signComparison` maps the algebra at `-q` to `U_q ⋊ Y / 2Y`.
 
 ## Main definitions
 
@@ -44,6 +45,8 @@ def skewSign :
     Multiplicative Y →* SkewMonoidAlgebra (QuantizedEnvelopingAlgebra D q) (SignGroup Y) :=
   (SkewMonoidAlgebra.of _ _).comp (powerClassHom (Multiplicative Y) 2)
 
+/-- The element `s_y` is the monomial of the class of `y` with coefficient `1`. -/
+@[simp]
 theorem skewSign_apply (y : Multiplicative Y) :
     skewSign D q y = single (y : SignGroup Y) 1 := by
   rw [skewSign, MonoidHom.comp_apply, powerClassHom_apply, of_apply]
