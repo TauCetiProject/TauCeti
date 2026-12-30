@@ -94,6 +94,14 @@ theorem _root_.FundamentalGroup.pathComponentMulEquiv_apply (a : pathComponent x
         (⟨Subtype.val, continuous_subtypeVal⟩ : C(pathComponent x₀, X)) a g :=
   MulEquiv.ofBijective_apply _ _ g
 
+/-- The inclusion of a path component is injective on fundamental groups, at each of its points. -/
+theorem _root_.FundamentalGroup.map_subtypeVal_pathComponent_injective (a : pathComponent x₀) :
+    Function.Injective
+      (FundamentalGroup.map (ContinuousMap.subtypeVal (pathComponent x₀)) a) := by
+  intro g g' h
+  apply (FundamentalGroup.pathComponentMulEquiv x₀ a).injective
+  rwa [FundamentalGroup.pathComponentMulEquiv_apply, FundamentalGroup.pathComponentMulEquiv_apply]
+
 /-- The inverse path-component equivalence corestricts a representative loop to the path
 component containing its basepoint. -/
 @[simp]
