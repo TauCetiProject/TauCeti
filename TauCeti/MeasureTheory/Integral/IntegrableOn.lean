@@ -37,6 +37,16 @@ open Function Set
 
 namespace MeasureTheory
 
+/-- Weighting a zero extension is integrable exactly when the weighted function is
+integrable on the null-measurable set. The weight need not be measurable. -/
+theorem integrable_smul_indicator_iff {α R E : Type*} [MeasurableSpace α]
+    [TopologicalSpace E] [ESeminormedAddMonoid E] [SMulZeroClass R E]
+    {μ : Measure α} {s : Set α}
+    {w : α → R} {f : α → E} (hs : NullMeasurableSet s μ) :
+    Integrable (fun x ↦ w x • s.indicator f x) μ ↔ IntegrableOn (fun x ↦ w x • f x) s μ := by
+  simp_rw [← Set.indicator_smul_apply]
+  exact integrable_indicator_iff₀ hs
+
 /-- Integrability of the square implies integrability of the identity outside `[-a, a]`
 for `a > 0`, where `|x| ≤ a⁻¹ x²`. -/
 theorem IntegrableOn.id_compl_Icc_of_sq {μ : Measure ℝ} {a : ℝ} (ha : 0 < a)
