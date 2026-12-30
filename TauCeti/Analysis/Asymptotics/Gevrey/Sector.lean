@@ -58,6 +58,7 @@ and `exp(−A u) ≤ (N!)^s (s/A)^(sN) u^(−sN)` (`TauCeti.exp_neg_mul_le_facto
   `DifferentiableOn.eqOn_zero_logSector`: the half-strip `logSector` in the coordinate `ζ` is open
   and convex. A holomorphic function on it that vanishes near `x = 0` on one ray vanishes throughout
   the half-strip.
+* `TauCeti.logSector_exp_log`: the half-strip depends on `ρ` only through `Real.log ρ`.
 * `TauCeti.isGevreyAsymp_iff`, `TauCeti.isExpFlat_iff`: the defining conditions, with the
   accessors `TauCeti.IsGevreyAsymp.differentiableOn` and `TauCeti.IsGevreyAsymp.exists_bound`.
 
@@ -90,6 +91,13 @@ def logSector (α β ρ : ℝ) : Set ℂ :=
 @[simp]
 theorem mem_logSector {α β ρ : ℝ} {ζ : ℂ} :
     ζ ∈ logSector α β ρ ↔ ζ.re < Real.log ρ ∧ ζ.im ∈ Ioo α β := Iff.rfl
+
+/-- A sector depends on its radius `ρ` only through `Real.log ρ`. -/
+@[simp]
+theorem logSector_exp_log (α β ρ : ℝ) :
+    logSector α β (Real.exp (Real.log ρ)) = logSector α β ρ := by
+  ext ζ
+  simp only [mem_logSector, Real.log_exp]
 
 /-- A sector with `β ≤ α` is empty. -/
 theorem logSector_eq_empty {α β ρ : ℝ} (h : β ≤ α) : logSector α β ρ = ∅ :=

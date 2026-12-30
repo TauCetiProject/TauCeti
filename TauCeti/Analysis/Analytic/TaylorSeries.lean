@@ -55,6 +55,9 @@ germs of analytic and meromorphic functions are compared with the functions them
   constants, sums, products, scalar multiples, powers, and polynomial evaluation.
 * `TauCeti.taylorSeries_const_add_const_mul_zero`, `TauCeti.taylorSeries_aeval_zero`: the Taylor
   series at `0` of an affine function and of a polynomial function.
+* `TauCeti.taylorSeries_algebraMap_zero`, `TauCeti.taylorSeries_eval_algebraMap_zero`: the Taylor
+  series at `0` of the structure map `𝕜 → A` and of a polynomial with coefficients in a commutative
+  normed algebra, as a function on `𝕜`.
 * `TauCeti.taylorSeries_eq_C_add_X_mul`: the constant term and divided-difference tail.
 * `TauCeti.taylorSeries_inj`, `AnalyticOnNhd.eq_of_taylorSeries_eq`: two functions analytic at `a`
   have the same Taylor series at `a` exactly when they agree near `a`, and globally analytic
@@ -513,6 +516,29 @@ theorem taylorSeries_aeval_zero {K : Type*} [CommSemiring K] [Algebra K 𝕜] (P
   rw [Function.id_def, taylorSeries_id] at h
   simpa [Polynomial.eval_map_algebraMap, Polynomial.aeval_def, PowerSeries.algebraMap_eq,
     Polynomial.eval₂_C_X_eq_coe, Polynomial.polynomial_map_coe] using h
+
+/-- The Taylor series at `0` of the structure map `𝕜 → A` is the variable `X`. -/
+@[simp]
+theorem taylorSeries_algebraMap_zero :
+    taylorSeries (fun z : 𝕜 ↦ algebraMap 𝕜 A z) 0 = PowerSeries.X := by
+  have hd : dslope (fun z : 𝕜 ↦ algebraMap 𝕜 A z) 0 = fun _ ↦ 1 := funext fun b ↦ by
+    rcases eq_or_ne b 0 with rfl | hb
+    · simpa [Algebra.algebraMap_eq_smul_one] using
+        ((hasDerivAt_id (0 : 𝕜)).smul_const (1 : A)).deriv
+    · rw [dslope_of_ne _ hb, slope_def_module, map_zero, sub_zero, sub_zero,
+        Algebra.algebraMap_eq_smul_one, inv_smul_smul₀ hb]
+  rw [taylorSeries_eq_C_add_X_mul, hd, taylorSeries_const, map_zero, map_zero, zero_add, map_one,
+    mul_one]
+
+/-- The Taylor series at `0` of the function `z ↦ P(z)` defined on `𝕜` by a polynomial `P` with
+coefficients in a commutative normed `𝕜`-algebra is `P`. -/
+@[simp]
+theorem taylorSeries_eval_algebraMap_zero {B : Type*} [NormedCommRing B] [NormedAlgebra 𝕜 B]
+    (P : Polynomial B) :
+    taylorSeries (fun z : 𝕜 ↦ P.eval (algebraMap 𝕜 B z)) 0 = (P : PowerSeries B) := by
+  have h : AnalyticAt 𝕜 (fun z : 𝕜 ↦ algebraMap 𝕜 B z) 0 := (algebraMapCLM 𝕜 B).analyticAt 0
+  rw [h.taylorSeries_eval, taylorSeries_algebraMap_zero, Polynomial.aeval_def,
+    PowerSeries.algebraMap_eq, Polynomial.eval₂_C_X_eq_coe]
 
 /-- Formal differentiation of the Taylor series of an analytic function `f : 𝕜 → B` at `a` gives
 the Taylor series of `deriv f` at `a`. -/
