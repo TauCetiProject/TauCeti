@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.NumberTheory.Harmonic.GammaDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.DividedDifference
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Integrals.HalfLineRational
 import TauCeti.Analysis.SpecialFunctions.Integrals.LogMulExpNeg
 
 /-!
@@ -90,48 +91,32 @@ theorem eulerMascheroniConstant_eq_integral_sub_integral :
 
 /-! ### The integral `∫₀^∞ (1/(1 + t) − e^{−t})/t dt` -/
 
-private theorem intervalIntegrable_one_div_one_add :
-    IntervalIntegrable (fun t : ℝ ↦ 1 / (1 + t)) volume 0 1 :=
-  (ContinuousOn.div continuousOn_const (by fun_prop) fun t ht ↦ by
-    rw [uIcc_of_le zero_le_one] at ht
-    linarith [ht.1]).intervalIntegrable
-
-private theorem integrableOn_one_div_sub_one_div_one_add :
-    IntegrableOn (fun t : ℝ ↦ 1 / t - 1 / (1 + t)) (Ioi 1) := by
-  refine Integrable.mono' (integrableOn_Ioi_rpow_of_lt (by norm_num : (-2 : ℝ) < -1) one_pos)
-    (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  have ht0 : 0 < t := one_pos.trans ht
-  rw [Real.norm_of_nonneg (sub_nonneg.2 (one_div_le_one_div_of_le ht0 (by linarith))),
-    rpow_neg ht0.le, rpow_two, div_sub_div _ _ ht0.ne' (by linarith), div_le_iff₀ (by positivity)]
-  field_simp
-  nlinarith
-
 /-- `(1/(1 + t) − e^{−t})/t = (1 − e^{−t})/t − 1/(1 + t)`, the form used on `(0, 1]`. -/
 private theorem one_div_one_add_sub_exp_neg_div_eq_sub {t : ℝ} (ht₀ : t ≠ 0) (ht₁ : 1 + t ≠ 0) :
     (1 / (1 + t) - exp (-t)) / t = (1 - exp (-t)) / t - 1 / (1 + t) := by
   field_simp
   ring
 
-/-- `(1/(1 + t) − e^{−t})/t = (1/t − 1/(1 + t)) − e^{−t}/t`, the form used on `(1, ∞)`. -/
-private theorem one_div_one_add_sub_exp_neg_div_eq_sub_sub {t : ℝ} (ht₀ : t ≠ 0)
-    (ht₁ : 1 + t ≠ 0) :
-    (1 / (1 + t) - exp (-t)) / t = (1 / t - 1 / (1 + t)) - exp (-t) / t := by
-  field_simp
-  ring
+/-- `(1/(1 + t) − e^{−t})/t = 1/(t (t + 1)) − e^{−t}/t`, the form used on `(1, ∞)`. -/
+private theorem one_div_one_add_sub_exp_neg_div_eq_one_div_mul_sub (t : ℝ) :
+    (1 / (1 + t) - exp (-t)) / t = 1 / (t * (t + 1)) - exp (-t) / t := by
+  rw [sub_div, div_div, mul_comm, add_comm]
 
 private theorem integrableOn_one_div_one_add_sub_exp_neg_div_Ioc :
     IntegrableOn (fun t : ℝ ↦ (1 / (1 + t) - exp (-t)) / t) (Ioc 0 1) := by
-  have h := (intervalIntegrable_one_sub_exp_neg_div 0 1).sub intervalIntegrable_one_div_one_add
+  have h := (intervalIntegrable_one_sub_exp_neg_div 0 1).sub
+    (intervalIntegral.intervalIntegrable_one_div (f := fun t : ℝ ↦ 1 + t) (fun t ht ↦ by
+      rw [uIcc_of_le zero_le_one] at ht
+      linarith [ht.1]) (by fun_prop))
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one] at h
   exact h.congr_fun (fun _ ht ↦ (one_div_one_add_sub_exp_neg_div_eq_sub ht.1.ne'
     (by linarith [ht.1])).symm) measurableSet_Ioc
 
 private theorem integrableOn_one_div_one_add_sub_exp_neg_div_Ioi :
     IntegrableOn (fun t : ℝ ↦ (1 / (1 + t) - exp (-t)) / t) (Ioi 1) :=
-  (integrableOn_one_div_sub_one_div_one_add.sub (integrableOn_exp_neg_div_Ioi_iff.2 one_pos)
-    ).congr_fun (fun _ ht ↦ (one_div_one_add_sub_exp_neg_div_eq_sub_sub
-      (one_pos.trans ht.out).ne' (by linarith [ht.out])).symm) measurableSet_Ioi
+  ((integrableOn_Ioi_one_div_mul_add one_pos (by norm_num)).sub
+    (integrableOn_exp_neg_div_Ioi_iff.2 one_pos)).congr_fun
+      (fun t _ ↦ (one_div_one_add_sub_exp_neg_div_eq_one_div_mul_sub t).symm) measurableSet_Ioi
 
 /-- The integrand `(1/(1 + t) − e^{−t})/t` is integrable on `(0, ∞)`. -/
 theorem integrableOn_one_div_one_add_sub_exp_neg_div :
@@ -144,34 +129,29 @@ theorem integrableOn_one_div_one_add_sub_exp_neg_div :
 `γ = ∫₀^∞ (1/(1 + t) − e^{−t})/t dt`. -/
 theorem eulerMascheroniConstant_eq_integral_one_div_one_add_sub_exp_neg_div :
     eulerMascheroniConstant = ∫ t in Ioi (0 : ℝ), (1 / (1 + t) - exp (-t)) / t := by
-  -- Split at `1`: `1/(1 + t)` over `(0, 1)` and `1/t − 1/(1 + t)` over `(1, ∞)` both integrate to
+  -- Split at `1`: `1/(1 + t)` over `(0, 1)` and `1/(t (t + 1))` over `(1, ∞)` both integrate to
   -- `log 2`, and what remains is `eulerMascheroniConstant_eq_integral_sub_integral`.
   have hB : ∫ t in (0 : ℝ)..1, 1 / (1 + t) = log 2 := by
     rw [intervalIntegral.integral_comp_add_left (fun x : ℝ ↦ 1 / x), integral_one_div (by
       rw [uIcc_of_le (by norm_num)]
       norm_num)]
     norm_num
-  have hC : ∫ t in Ioi (1 : ℝ), (1 / t - 1 / (1 + t)) = log 2 := by
-    have h := integral_Ioi_of_hasDerivAt_of_tendsto' (a := 1) (m := 0)
-      (f := fun t : ℝ ↦ log t - log (t + 1)) (fun t ht ↦ by
-        have ht0 : 0 < t := one_pos.trans_le ht
-        exact ((hasDerivAt_log ht0.ne').sub (((hasDerivAt_id' t).add_const 1).log
-          (by linarith))).congr_deriv (by ring))
-        integrableOn_one_div_sub_one_div_one_add
-      (by simpa using (tendsto_log_comp_add_sub_log 1).neg)
-    rw [h, one_add_one_eq_two, log_one, zero_sub, zero_sub, neg_neg]
+  have hB_int : IntervalIntegrable (fun t : ℝ ↦ 1 / (1 + t)) volume 0 1 :=
+    intervalIntegral.intervalIntegrable_of_integral_ne_zero (hB ▸ (log_pos one_lt_two).ne')
+  have hC : ∫ t in Ioi (1 : ℝ), 1 / (t * (t + 1)) = log 2 := by
+    rw [integral_Ioi_one_div_mul_add one_pos (by norm_num) one_ne_zero, one_add_one_eq_two,
+      log_one, sub_zero, div_one]
   rw [← Ioc_union_Ioi_eq_Ioi zero_le_one, setIntegral_union Ioc_disjoint_Ioi_same
     measurableSet_Ioi integrableOn_one_div_one_add_sub_exp_neg_div_Ioc
     integrableOn_one_div_one_add_sub_exp_neg_div_Ioi,
     eulerMascheroniConstant_eq_integral_sub_integral,
     setIntegral_congr_fun measurableSet_Ioc fun _ ht ↦
       one_div_one_add_sub_exp_neg_div_eq_sub ht.1.ne' (by linarith [ht.1]),
-    setIntegral_congr_fun measurableSet_Ioi fun _ ht ↦
-      one_div_one_add_sub_exp_neg_div_eq_sub_sub (one_pos.trans ht.out).ne' (by linarith [ht.out]),
+    setIntegral_congr_fun measurableSet_Ioi fun t _ ↦
+      one_div_one_add_sub_exp_neg_div_eq_one_div_mul_sub t,
     ← intervalIntegral.integral_of_le zero_le_one,
-    intervalIntegral.integral_sub (intervalIntegrable_one_sub_exp_neg_div 0 1)
-      intervalIntegrable_one_div_one_add,
-    integral_sub integrableOn_one_div_sub_one_div_one_add
+    intervalIntegral.integral_sub (intervalIntegrable_one_sub_exp_neg_div 0 1) hB_int,
+    integral_sub (integrableOn_Ioi_one_div_mul_add one_pos (by norm_num))
       (integrableOn_exp_neg_div_Ioi_iff.2 one_pos), hB, hC]
   ring
 

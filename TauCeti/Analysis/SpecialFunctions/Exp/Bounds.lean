@@ -375,24 +375,21 @@ theorem one_div_sub_one_le_exp_neg_div_one_sub_exp_neg (t : ℝ) :
   · exact one_div_le_one_div_of_le (sub_pos.2 (exp_lt_one_iff.2 (neg_lt_zero.2 ht))) hle
 
 /-- For every real `t`, `|1 / t - 1 / (1 - exp (-t))| ≤ 1`: for `t ≠ 0` the difference lies in
-`[-1, 0]`, and at `t = 0` it is `0`. The upper bound `1 / t ≤ 1 / (1 - exp (-t))` is
-`one_div_sub_one_le_exp_neg_div_one_sub_exp_neg`. -/
+`[-1, 0]`, and at `t = 0` it is `0`. The two bounds are
+`one_div_sub_one_le_exp_neg_div_one_sub_exp_neg` at `t` and at `-t`. -/
 theorem abs_one_div_sub_one_div_one_sub_exp_neg_le (t : ℝ) :
     |1 / t - 1 / (1 - exp (-t))| ≤ 1 := by
   rcases eq_or_ne t 0 with rfl | ht
   · simp
-  have hd : 0 < t * (1 - exp (-t)) := by
-    rcases ht.lt_or_gt with ht | ht
-    · exact mul_pos_of_neg_of_neg ht (sub_neg.2 (one_lt_exp_iff.2 (neg_pos.2 ht)))
-    · exact mul_pos ht (sub_pos.2 (exp_lt_one_iff.2 (neg_lt_zero.2 ht)))
-  have h₁ := add_one_le_exp (-t)
-  have h₂ : (t + 1) * exp (-t) ≤ 1 := by
-    calc (t + 1) * exp (-t) ≤ exp t * exp (-t) :=
-          mul_le_mul_of_nonneg_right (by linarith [add_one_le_exp t]) (exp_pos _).le
-      _ = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
-  rw [abs_le, div_sub_div _ _ ht (Real.one_sub_exp_neg_ne_zero ht), le_div_iff₀ hd,
-    div_le_iff₀ hd]
-  constructor <;> nlinarith
+  have h₁ := one_div_sub_one_le_exp_neg_div_one_sub_exp_neg t
+  have h₂ := one_div_sub_one_le_exp_neg_div_one_sub_exp_neg (-t)
+  have hne := Real.one_sub_exp_neg_ne_zero ht
+  have hne' := Real.one_sub_exp_neg_ne_zero (neg_ne_zero.2 ht)
+  rw [show exp (-t) / (1 - exp (-t)) = 1 / (1 - exp (-t)) - 1 by field_simp; ring] at h₁
+  rw [show exp (- -t) / (1 - exp (- -t)) = -(1 / (1 - exp (-t))) by
+    rw [← neg_div, div_eq_div_iff hne' hne, mul_sub, ← exp_add, neg_add_cancel, exp_zero]
+    ring, one_div_neg_eq_neg_one_div] at h₂
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- For every real `t`, `(1 / t - 1) / 2 ≤ exp (-t) / (1 - exp (-t) ^ 2)`. -/
 theorem one_div_sub_one_div_two_le_exp_neg_div_one_sub_exp_neg_sq (t : ℝ) :
