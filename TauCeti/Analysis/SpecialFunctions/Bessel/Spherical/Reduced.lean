@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Normalized
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Spherical.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 
 /-!
