@@ -51,6 +51,12 @@ restriction of `ρ` by a theorem.
   kernel of a subgroup `N` onto that of `g N g⁻¹`.
 * `Representation.eventually_apply_mem_coinvariantsKer`: elements that contract `N` into `K` carry
   each vector of the coinvariant kernel of `N` into that of `K`.
+
+## References
+
+`Representation.eventually_apply_mem_coinvariantsKer` is generalized from the `GL_m` proof adapted
+from `src/Lib/LocalGL/Iwahori/` in grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0,
+Copyright 2026 Anthropic, PBC).
 -/
 
 public section
