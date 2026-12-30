@@ -15,6 +15,7 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # The coefficients in the expansion of `[zⁿ] (1 - z) ^ (-α)`
@@ -32,7 +33,7 @@ through the logarithm: `∑ k, eₖ(α) w ^ k = exp (∑ j, dⱼ(α) w ^ j)`, wh
 with the Bernoulli polynomials `Bⱼ`, are the coefficients in the expansion in powers of `1 / n` of
 `log Γ(n + α) - log Γ(n + 1) - (α - 1) log n`. That expansion is not part of this file; the
 expansion of `[zⁿ] (1 - z) ^ (-α)` with the coefficients `eₖ(α)` is proved in
-`TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose`.
+`TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose.Expansion`.
 
 Everything rests on the difference equation of the Bernoulli polynomials. It says that
 `∑ j, dⱼ(α + 1) w ^ j = ∑ j, dⱼ(α) w ^ j + log (1 + α w)`, so that
@@ -63,6 +64,8 @@ The parameter `α` lies in any field of characteristic zero.
   `E(w / (1 + w)) = (1 + w) ^ (-α) (1 + α w) E(w)` of `E(w) = ∑ k, eₖ(α) w ^ k`. Both sides have
   coefficients polynomial in `α`, and at `α = m` it follows from the product formula, so it holds
   for every `α`.
+* `TauCeti.sum_standardScaleCoeff_mul_ringChoose`: the coefficient form of the functional equation
+  after multiplication by `(1 + w) ^ α`.
 
 ## References
 
@@ -376,5 +379,27 @@ theorem subst_mk_standardScaleCoeff (α : K) :
   exact sub_eq_zero.1 h.symm
 
 end FunctionalEquation
+
+variable {L : Type*} [Field L] [CharZero L]
+
+/-- The coefficient identity for shifting the argument from `n` to `n + 1` in the
+standard scale. The left hand side is the coefficient of `w ^ m` in
+`(1 + w) ^ α E(α, w / (1 + w))`, where `E(α, w) = ∑ k, standardScaleCoeff α k * w ^ k`. -/
+theorem sum_standardScaleCoeff_mul_ringChoose (α : L) (m : ℕ) :
+    (∑ p ∈ antidiagonal m, standardScaleCoeff α p.1 * Ring.choose (α - p.1) p.2) =
+      standardScaleCoeff (α + 1) m := by
+  have h : binomialSeries L α * (PowerSeries.mk (standardScaleCoeff α)).subst
+      (PowerSeries.X * binomialSeries L (-1 : L)) =
+      PowerSeries.mk (standardScaleCoeff (α + 1)) := by
+    rw [subst_mk_standardScaleCoeff, ← mul_assoc, ← mul_assoc, binomialSeries_mul_neg,
+      one_mul, mk_standardScaleCoeff_add_one]
+  have hc := congrArg (PowerSeries.coeff m) h
+  rw [coeff_mul_subst_eq_sum_range _ _ (by simp), PowerSeries.coeff_mk] at hc
+  rw [← hc, Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  refine sum_congr rfl fun k hk ↦ ?_
+  -- Combine the binomial factors before extracting the coefficient of degree m - k.
+  rw [mul_pow, ← binomialSeries_nsmul, nsmul_eq_mul, mul_neg_one, mul_left_comm,
+    ← binomialSeries_add, ← sub_eq_add_neg]
+  simp [PowerSeries.coeff_X_pow_mul', Nat.le_of_lt_succ (mem_range.mp hk)]
 
 end TauCeti
