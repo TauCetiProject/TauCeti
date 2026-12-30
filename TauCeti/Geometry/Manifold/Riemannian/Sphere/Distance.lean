@@ -210,7 +210,8 @@ theorem riemannianEDist_sphere_of_ne_neg {x y : sphere (0 : E) 1} (h : y ≠ -x)
   · -- In dimension `0` the only point other than `-x` is `x`.
     have hyx := eq_or_eq_neg_of_norm_eq_of_finrank_eq_one (Fact.out : finrank ℝ E = 0 + 1)
       ((norm_eq_of_mem_sphere y).trans (norm_eq_of_mem_sphere x).symm)
-    obtain rfl : y = x := Subtype.ext (hyx.resolve_right fun h' ↦ h (Subtype.ext h'))
+    obtain rfl : y = x := Subtype.ext (hyx.resolve_right fun h' ↦
+      h (Subtype.ext (h'.trans (coe_neg_sphere x).symm)))
     rw [Manifold.riemannianEDist_self, angle_self (ne_zero_of_mem_unit_sphere y),
       ENNReal.ofReal_zero]
   · exact riemannianEDist_sphere hn x y
