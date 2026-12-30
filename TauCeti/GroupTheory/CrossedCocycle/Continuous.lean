@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.CentralTwist
+public import TauCeti.GroupTheory.CrossedCocycle.Twist
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
@@ -17,10 +18,10 @@ import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 The continuous crossed cocycles are the subtype cut out by continuity of the underlying map.
 Restriction along a continuous homomorphism, continuous equivariant change of coefficients and
-continuous central twists preserve this subtype. When every action orbit map on the coefficient
-group is continuous, the subtype is stable under gauge and inherits the gauge action. If the action
-factors through a discrete group, gauge also preserves the crossed cocycles that are trivial on an
-open subgroup.
+twists by continuous crossed cocycles, central or not, preserve this subtype. When every action
+orbit map on the coefficient group is continuous, the subtype is stable under gauge and inherits the
+gauge action. If the action factors through a discrete group, gauge also preserves the crossed
+cocycles that are trivial on an open subgroup.
 
 Without a topology on the coefficient group, a crossed cocycle on a topological group is locally
 constant if and only if its kernel is open
@@ -65,6 +66,13 @@ theorem continuous_centralTwist [ContinuousMul H] {a : CrossedCocycle α.centerA
     (hc : Continuous c) (ha : Continuous a) : Continuous (c.centralTwist a) := by
   rw [funext (centralTwist_apply c a)]
   exact (continuous_subtypeVal.comp ha).mul hc
+
+/-- If `c` is a continuous crossed cocycle and `d` is one for the action twisted by `c`, then the
+crossed cocycle `γ ↦ d γ * c γ` is continuous. -/
+theorem continuous_twistEquiv [ContinuousMul H] {d : CrossedCocycle c.twistAction}
+    (hc : Continuous c) (hd : Continuous d) : Continuous (c.twistEquiv d) := by
+  rw [funext (twistEquiv_apply c d)]
+  exact hd.mul hc
 
 section Gauge
 

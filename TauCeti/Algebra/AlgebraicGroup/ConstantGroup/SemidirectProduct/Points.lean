@@ -35,6 +35,8 @@ at the identity section.
   from `Γ` to `H`.
 * `TauCeti.ConstantGroup.semidirectPoint_inl` and `TauCeti.ConstantGroup.semidirectPoint_inr`: the
   points of the two factors.
+* `TauCeti.ConstantGroup.mapDomain_coordinateRightHom_semidirectPoint`: the projection to the acting
+  factor on points.
 * `TauCeti.ConstantGroup.exists_eq_semidirectPoint_of_mapValue_eq`: descent of points along an
   injective homomorphism of algebras of values.
 * `TauCeti.ConstantGroup.exists_mapDomain_coordinateInl_eq`: a criterion for a point to be in the
@@ -133,6 +135,22 @@ theorem semidirectPoint_inr (γ : Γ) :
   rw [← MulEquiv.eq_symm_apply] at h
   rw [h, semidirectPoint, MonoidHom.comp_apply, SemidirectProduct.map_inr]
   simp
+
+/-- The projection to the acting factor, on points: a point with components `n` and `γ` goes to the
+constant point `γ` of `Γ_R`. -/
+theorem mapDomain_coordinateRightHom_semidirectPoint
+    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Γ) :
+    BialgHom.mapDomain (action ρ).coordinateRightHom.hom (semidirectPoint ρ A x) =
+      toConv ((Algebra.ofId R A).comp (eval R Γ x.right)) := by
+  rw [← SemidirectProduct.inl_left_mul_inr_right x, map_mul, map_mul, semidirectPoint_inl,
+    semidirectPoint_inr]
+  have hl : BialgHom.mapDomain (action ρ).coordinateRightHom.hom
+      (BialgHom.mapDomain (action ρ).coordinateInl.hom x.left) = 1 := by
+    ext f
+    simp [(action ρ).coordinateInl_coordinateRightHom f]
+  rw [hl, one_mul]
+  ext f
+  simp [(action ρ).coordinateInr_coordinateRightHom f]
 
 /-- The points of the acting factor given by elements of `Γ` are natural in the algebra of
 values. -/
