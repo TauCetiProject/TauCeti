@@ -66,8 +66,9 @@ theorem ae_differentiableAt_and_injective_fderiv_on_patch {V : Type*} [NormedAdd
       hf_lip.euclideanHausdorffMeasure_image_setOf_normDet_fderiv_eq_zero)
     rintro _ ⟨u, ⟨_, h0⟩, rfl⟩; exact ⟨u, h0, rfl⟩
   have hbadJ : volume {u ∈ B | (fderiv ℝ f u).toLinearMap.normDet = 0} = 0 := by
-    simpa only [finrank_euclideanSpace_fin, h0, mul_zero, nonpos_iff_eq_zero] using
-      volume_le_mul_euclideanHausdorffMeasure_image_of_antilipschitzWith hf_anti (sep_subset B _)
+    have h := volume_le_mul_euclideanHausdorffMeasure_image_of_antilipschitzWith hf_anti
+      (sep_subset B fun u ↦ (fderiv ℝ f u).toLinearMap.normDet = 0)
+    rwa [finrank_euclideanSpace_fin, h0, mul_zero, nonpos_iff_eq_zero] at h
   filter_upwards [hf_lip.ae_differentiableAt, measure_eq_zero_iff_ae_notMem.mp hbadJ] with u hdiff
     hJ huB
   exact ⟨hdiff, ((fderiv ℝ f u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp fun h0 =>
