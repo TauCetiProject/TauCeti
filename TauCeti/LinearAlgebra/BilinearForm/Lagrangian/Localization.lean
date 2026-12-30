@@ -48,8 +48,8 @@ variable {K : Type*} [CommSemiring K] [Algebra R K] [FaithfulSMul R K]
   (p : Submonoid R) [IsLocalization p K]
 
 include p in
-/-- A Lagrangian over an injective localization contracts to
-a Lagrangian if the quotient by the contraction is finite. -/
+/-- Over a Prüfer domain, a bilinear Lagrangian over an injective localization descends
+by contraction when the quotient by the contraction is finitely generated. -/
 theorem IsLagrangian.comap_mk {V : Submodule K (K ⊗[R] M)}
     [Module.Finite R (M ⧸ (V.restrictScalars R).comap (TensorProduct.mk R K M 1))]
     (h : (B.baseChange K).IsLagrangian V) :

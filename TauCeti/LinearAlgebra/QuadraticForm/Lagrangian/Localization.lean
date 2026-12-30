@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Localization
 public import TauCeti.LinearAlgebra.QuadraticForm.MaxIsotropic.Localization
-public import TauCeti.LinearAlgebra.QuadraticForm.PruferDomain
+public import TauCeti.LinearAlgebra.QuadraticForm.Lagrangian.PruferDomain
 
 /-!
 # Quadratic Lagrangians under localization
@@ -40,8 +40,8 @@ variable {K : Type*} [CommRing K] [Algebra R K] [FaithfulSMul R K]
   (p : Submonoid R) [IsLocalization p K]
 
 include p in
-/-- A quadratic Lagrangian over an injective localization descends by contraction
-when the quotient by the contraction is finite. -/
+/-- Over a Prüfer domain, a quadratic Lagrangian over an injective localization descends
+by contraction when the quotient by the contraction is finitely generated. -/
 theorem IsLagrangian.comap_mk
     {V : Submodule K (K ⊗[R] M)}
     [Module.Finite R (M ⧸ (V.restrictScalars R).comap (TensorProduct.mk R K M 1))]
@@ -51,7 +51,8 @@ theorem IsLagrangian.comap_mk
 
 variable [Module.Finite R M]
 
-/-- A quadratic form has a Lagrangian if and only if it has one over an injective localization. -/
+/-- A quadratic form on a finite module over a Prüfer domain has a Lagrangian if and only if
+its extension to an injective localization does. -/
 theorem exists_isLagrangian_scalarExtension_iff (K : Type*) [CommRing K] [Algebra R K]
     [FaithfulSMul R K] (p : Submonoid R) [IsLocalization p K] (Q : QuadraticForm R M) :
     (∃ V, (Q.scalarExtension K).IsLagrangian V) ↔ ∃ L, Q.IsLagrangian L := by
