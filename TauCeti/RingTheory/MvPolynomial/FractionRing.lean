@@ -81,8 +81,8 @@ theorem TauCeti.IsLocalization.exists_mvPolynomial_map_eq_smul {A S σ : Type*}
   simp only [MvPolynomial.C_eq_algebraMap, IsScalarTower.algebraMap_smul]
 
 /-- Clearing denominators in a polynomial `H` over `K[T_σ]`, where `K` is the total ring of
-fractions of `O`: for some nonzero `c ∈ O` the specializations of `c H` at points of `O^σ` are
-a polynomial over `O[T_σ]`. -/
+fractions of `O`: there are a nonzero `c ∈ O` and a single polynomial `G ∈ O[T_σ][Y]` such that
+`G(t, Y) = c H(t, Y)` in `K[Y]` for every `t ∈ O^σ`. -/
 theorem Polynomial.exists_ne_zero_map_eval_eq_C_mul (O : Type*) {K σ : Type*} [CommRing O]
     [Nontrivial O] [CommRing K] [Algebra O K] [IsFractionRing O K] (H : (MvPolynomial σ K)[X]) :
     ∃ c : O, c ≠ 0 ∧ ∃ G : (MvPolynomial σ O)[X], ∀ t : σ → O,

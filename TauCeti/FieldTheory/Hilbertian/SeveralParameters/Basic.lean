@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.FieldTheory.Hilbertian.Basic
-import TauCeti.RingTheory.Localization.FractionRing
 import TauCeti.RingTheory.MvPolynomial.IrreducibleSpecialization
 import TauCeti.RingTheory.Polynomial.Primitive
 
@@ -222,17 +221,11 @@ theorem exists_forall_mem_eval_ne_zero_forall_irreducible_map_eval {σ : Type*}
     simp only [Finset.mem_image, Finset.mem_univ, true_and, forall_exists_index,
       forall_apply_eq_imp_iff]
     intro f
-    let ψ := IsFractionRing.map (K := FractionRing (MvPolynomial τ K))
-      (L := FractionRing (MvPolynomial σ K)) hρ
-    have hψ : Irreducible (((q f).map (algebraMap _ (FractionRing (MvPolynomial τ K)))).map ψ) := by
-      convert hs f f.property using 1
-      rw [← hq f, Polynomial.map_map, Polynomial.map_map]
-      exact congrArg (map · (q f)) (RingHom.ext
-        (TauCeti.IsFractionRing.map_algebraMap (K := FractionRing (MvPolynomial τ K))
-          (L := FractionRing (MvPolynomial σ K)) hρ))
-    have h0 := (Polynomial.map_ne_zero_iff ψ.injective).1 hψ.ne_zero
-    exact ((isPrimitive_iff_ne_zero _).2 h0).irreducible_of_irreducible_map_of_leadingCoeff_ne_zero
-      ((map_ne_zero ψ).2 (leadingCoeff_ne_zero.2 h0)) hψ) ((map_ne_zero_iff ρ hρ).1 (hg' ▸ hg))
+    have hf := hs f f.property
+    rw [← hq f, Polynomial.map_map] at hf
+    exact irreducible_map_algebraMap_of_irreducible_map
+      (j := (algebraMap _ (FractionRing (MvPolynomial σ K))).comp ρ)
+      ((IsFractionRing.injective _ _).comp hρ) hf) ((map_ne_zero_iff ρ hρ).1 (hg' ▸ hg))
   have hnonempty (i : σ) : (D i).Nonempty := (hD i ∅ (by simp)).mono Set.inter_subset_right
   choose a ha using hnonempty
   let u := fun i ↦ if h : i ∈ τ then t ⟨i, h⟩ else a i

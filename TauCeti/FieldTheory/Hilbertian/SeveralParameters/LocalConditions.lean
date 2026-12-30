@@ -11,7 +11,7 @@ public import TauCeti.FieldTheory.Hilbertian.SeveralParameters.Basic
 /-!
 # Hilbert irreducibility in several parameters over number fields, with local conditions
 
-Let `K` be a number field and `σ` a finite set of parameters. For a finite family of polynomials
+Let `K` be a number field and `σ` any set of parameters. For a finite family of polynomials
 `f ∈ K[T_σ][Y]` irreducible over the field `K(T_σ)`, the points `t ∈ K^σ` at which every `f(t, Y)`
 is irreducible of the same degree as `f` are Zariski dense, and they are dense in `∏_{w ∈ S} K_w^σ`
 for every finite set `S` of places of `K`, where `K_w` is the completion of `K` at `w`. The two
@@ -62,8 +62,6 @@ theorem hilbert_irreducibility {s : Finset (MvPolynomial σ K)[X]}
         Irreducible (f.map (MvPolynomial.eval t)) :=
   (isHilbertian_of_numberField K).exists_eval_ne_zero_forall_irreducible_map_eval hs hg
 
-variable [Finite σ]
-
 /-- **Hilbert irreducibility in several parameters with open local conditions.** Let `K` be a number
 field, `S` a finite set of places of `K`, and `W w` a nonempty open subset of `K_w^σ` for each
 `w ∈ S`, where `K_w` is the completion. For every finite family `s` of polynomials in `K[T_σ][Y]`
@@ -85,8 +83,15 @@ theorem exists_eval_ne_zero_forall_irreducible_map_eval_forall_algebraMap_mem
       w ∈ S → (∀ i, IsOpen (U i) ∧ (U i).Nonempty) ∧ Set.univ.pi U ⊆ W w := by
     by_cases hw : w ∈ S
     · obtain ⟨x, hx⟩ := hWne w hw
-      obtain ⟨U, hU, hUW⟩ := isOpen_pi_iff'.mp (hW w hw) x hx
-      exact ⟨U, fun _ ↦ ⟨fun i ↦ ⟨(hU i).1, x i, (hU i).2⟩, hUW⟩⟩
+      classical
+      obtain ⟨I, u, hu, huW⟩ := isOpen_pi_iff.mp (hW w hw) x hx
+      refine ⟨fun i ↦ if i ∈ I then u i else Set.univ, fun _ ↦ ⟨fun i ↦ ?_, ?_⟩⟩
+      · by_cases hi : i ∈ I
+        · simp only [ite_eq_left hi]
+          exact ⟨(hu i hi).1, x i, (hu i hi).2⟩
+        · simp [hi]
+      · intro y hy
+        exact huW fun i hi ↦ by simpa only [ite_eq_left (show i ∈ I from hi)] using hy i trivial
     · exact ⟨fun _ ↦ Set.univ, fun h ↦ (hw h).elim⟩
   choose U hU using hbox
   obtain ⟨t, htD, hgt, hst⟩ := exists_forall_mem_eval_ne_zero_forall_irreducible_map_eval
@@ -97,7 +102,6 @@ theorem exists_eval_ne_zero_forall_irreducible_map_eval_forall_algebraMap_mem
       exact ⟨x, hx, hxS⟩) hs hg
   exact ⟨t, hgt, hst, fun w hw ↦ (hU w hw).2 fun i _ ↦ htD i w hw⟩
 
-omit [Finite σ] in
 /-- **Hilbert irreducibility in several parameters with local conditions.** Let `K` be a number
 field, `S` a finite set of places of `K`, `z w ∈ K^σ` targets and `ε > 0`. For every finite family
 `s` of polynomials in `K[T_σ][Y]` irreducible over the field `K(T_σ)` and every nonzero `g ∈ K[T_σ]`

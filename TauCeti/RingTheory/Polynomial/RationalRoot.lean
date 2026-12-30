@@ -9,7 +9,11 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.Algebra.Polynomial.Div
 
 /-!
-# Integral values of `p(t) / t` for a monic polynomial
+# Reduction of rational roots and integral values of `p(t) / t`
+
+Over an integrally closed ring, multiplying a root in the total ring of fractions by the
+leading coefficient gives an element of the ring. This lets us reduce roots to a field where
+the leading coefficient remains nonzero. For monic polynomials the root itself lies in the ring.
 
 Let `A` be an integrally closed domain with fraction field `K`, and let `p ∈ A[X]` be monic of
 degree at least two. For a nonzero `t ∈ K`, the quotient `p(t) / t` lies in `A` exactly when `t`
@@ -28,8 +32,9 @@ modular curve finite and explicit (Lemos, §2).
 
 ## Main results
 
-* `Polynomial.exists_isRoot_map_of_isRoot_map_algebraMap` reduces a root in the total ring of
-  fractions along any map to a field preserving the degree of the polynomial.
+* `Polynomial.exists_isRoot_map_of_isRoot_map_algebraMap` applies when `O` is integrally closed in
+  its total ring of fractions `K`. A root of `g ∈ O[X]` in `K` gives a root of its image under any
+  map from `O` to a field that does not kill the leading coefficient.
 * `Polynomial.Monic.isInteger_aeval_div_iff`: for `p` monic of degree at least two and `t ≠ 0`,
   `p(t) / t ∈ A` if and only if `t ∈ A` and `t ∣ p(0)`.
 
