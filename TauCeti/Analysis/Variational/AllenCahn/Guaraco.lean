@@ -11,9 +11,15 @@ public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 /-!
 # Guaraco's double-well potentials
 
-Assumption A of Guaraco (2018, §3.1) rules out extra zeros even when the interior
-maximum is degenerate. In particular the surface tension used to normalize the
-Allen–Cahn energy varifold is strictly positive.
+`IsGuaracoPotential` formalizes Assumption A. The potential is nonnegative and C³,
+with nondegenerate zeros at ±1 and one additional critical point, a local maximum
+in (-1, 1). We characterize its critical points and zero set, prove strict positivity
+of the surface tension and show that `intervalBasePotential C` qualifies iff `0 < C`.
+
+## References
+
+M. A. M. Guaraco, *Min-max for phase transitions and the existence of embedded
+minimal hypersurfaces*, J. Differential Geom. 108 (2018), §3.1, arXiv:1505.06698.
 -/
 
 public section
@@ -36,33 +42,31 @@ structure IsGuaracoPotential (W : ℝ → ℝ) : Prop where
   /-- The right well is nondegenerate. -/
   iteratedDeriv_two_one_pos : 0 < iteratedDeriv 2 W 1
   /-- The only other critical point is an interior maximum. -/
-  barrier : ∃ c ∈ Set.Ioo (-1 : ℝ) 1, IsLocalMax W c ∧
+  exists_isLocalMax : ∃ c ∈ Set.Ioo (-1 : ℝ) 1, IsLocalMax W c ∧
     ∀ x, deriv W x = 0 → x = -1 ∨ x = c ∨ x = 1
 
 variable {W : ℝ → ℝ}
 
-private theorem deriv_eq_zero_of_nonneg_of_zero (hn : ∀ y, 0 ≤ W y)
-    {x : ℝ} (hx : W x = 0) : deriv W x = 0 := by
-  have hmin : IsLocalMin W x := Filter.Eventually.of_forall fun y ↦ hx ▸ hn y
-  exact hmin.deriv_eq_zero
-
 /-- The critical points are exactly the two wells and the intervening maximum. -/
-theorem IsGuaracoPotential.exists_deriv_eq_zero_iff (h : IsGuaracoPotential W) :
+theorem IsGuaracoPotential.exists_isLocalMax_forall_deriv_eq_zero_iff (h : IsGuaracoPotential W) :
     ∃ c ∈ Set.Ioo (-1 : ℝ) 1, IsLocalMax W c ∧
       ∀ x, deriv W x = 0 ↔ x = -1 ∨ x = c ∨ x = 1 := by
-  obtain ⟨c, hc, hmax, hcrit⟩ := h.barrier
+  obtain ⟨c, hc, hmax, hcrit⟩ := h.exists_isLocalMax
   refine ⟨c, hc, hmax, fun x ↦ ⟨hcrit x, ?_⟩⟩
   rintro (rfl | rfl | rfl)
-  · exact deriv_eq_zero_of_nonneg_of_zero h.nonneg h.neg_one
+  · exact IsLocalMin.deriv_eq_zero (Filter.Eventually.of_forall fun z ↦
+      h.neg_one ▸ h.nonneg z)
   · exact hmax.deriv_eq_zero
-  · exact deriv_eq_zero_of_nonneg_of_zero h.nonneg h.one
+  · exact IsLocalMin.deriv_eq_zero (Filter.Eventually.of_forall fun z ↦
+      h.one ▸ h.nonneg z)
 
 /-- A Guaraco potential vanishes exactly at the wells `-1` and `1`. -/
 theorem IsGuaracoPotential.eq_zero_iff (h : IsGuaracoPotential W) {x : ℝ} :
     W x = 0 ↔ x = -1 ∨ x = 1 := by
-  obtain ⟨c, hc, hmax, hcrit⟩ := h.barrier
+  obtain ⟨c, hc, hmax, hcrit⟩ := h.exists_isLocalMax
   have zeros (y : ℝ) (hy : W y = 0) : y = -1 ∨ y = c ∨ y = 1 := by
-    exact hcrit y (deriv_eq_zero_of_nonneg_of_zero h.nonneg hy)
+    exact hcrit y (IsLocalMin.deriv_eq_zero (Filter.Eventually.of_forall fun z ↦
+      hy ▸ h.nonneg z))
   refine ⟨fun hx ↦ ?_, fun e ↦ e.elim (fun he ↦ he ▸ h.neg_one) (fun he ↦ he ▸ h.one)⟩
   rcases zeros x hx with h | rfl | h
   · exact Or.inl h
@@ -75,7 +79,7 @@ theorem IsGuaracoPotential.eq_zero_iff (h : IsGuaracoPotential W) {x : ℝ} :
     · exact absurd he (lt_min_iff.mp hy).2.ne
   · exact Or.inr h
 
-/-- The full transition cost is a valid positive normalization. -/
+/-- The surface tension of a Guaraco potential is strictly positive. -/
 theorem IsGuaracoPotential.surfaceTension_pos (h : IsGuaracoPotential W) :
     0 < surfaceTension W := by
   exact AllenCahn.surfaceTension_pos h.contDiff.continuous.continuousOn

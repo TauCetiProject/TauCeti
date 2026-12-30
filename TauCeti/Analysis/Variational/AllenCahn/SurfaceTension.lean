@@ -37,8 +37,8 @@ theorem surfaceTension_def (W : ℝ → ℝ) :
 theorem surfaceTension_zero : surfaceTension 0 = 0 := by
   simp [surfaceTension_def]
 
-/-- A potential continuous between the wells has positive transition cost if it
-is positive anywhere on the closed transition interval. -/
+/-- A potential continuous on `[-1, 1]` and positive at some point of this closed
+interval has positive surface tension. -/
 theorem surfaceTension_pos {W : ℝ → ℝ} (hW : ContinuousOn W (Set.Icc (-1) 1))
     (hpos : ∃ x ∈ Set.Icc (-1 : ℝ) 1, 0 < W x) : 0 < surfaceTension W := by
   obtain ⟨x, hx, hp⟩ := hpos
