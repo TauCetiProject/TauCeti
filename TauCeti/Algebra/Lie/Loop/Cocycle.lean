@@ -57,9 +57,10 @@ Combining the two steps, for `L` finite-dimensional with nondegenerate Killing f
 characteristic zero, that is for `L` semisimple, every 2-cocycle on `loopAlgebra K ℤ L` is the sum
 of the residue cocycle of an invariant symmetric form and a coboundary; when one form `Ψ` spans the
 invariant forms, the 2-cocycles are the sums of a multiple of the residue cocycle of `Ψ` and a
-coboundary. Conversely, over a characteristic-zero domain, a nonzero multiple of the residue
-2-cochain of a nonzero symmetric form is never a coboundary: on `(x_1, y_{-1})` and `(x_{-1}, y_1)`
-it takes opposite values `∓Ψ(x, y)`, while a coboundary takes the same value `-f(⁅x, y⁆_0)` on both.
+coboundary. Conversely, over a characteristic-zero domain, a multiple by `t ≠ 0` of the residue
+2-cochain of a nonzero symmetric form `Ψ` is never a coboundary: on `(x_1, y_{-1})` and
+`(x_{-1}, y_1)` it takes opposite values `∓t Ψ(x, y)`, while a coboundary takes the same value
+`-f(⁅x, y⁆_0)` on both.
 Thus for a simple Lie algebra over an algebraically closed field of characteristic zero the second
 cohomology of its loop algebra with trivial coefficients is one-dimensional, spanned by the residue
 class of the Killing form.
@@ -79,18 +80,22 @@ class of the Killing form.
   multiple of the residue cocycle of `Ψ` if and only if it vanishes on constant loops, for a
   perfect Lie algebra and a form `Ψ` spanning the invariant forms.
 * `TauCeti.LieAlgebra.LoopAlgebra.exists_eq_smul_twoCocycleOfBilinear_killingForm_iff`: the case
-  of the Killing form of a simple Lie algebra.
-* `TauCeti.LieAlgebra.LoopAlgebra.exists_apply_one_tmul_eq_d₁₂_apply`: **every 2-cocycle agrees
-  with a coboundary on constant loops**, for any exponent monoid.
+  of the Killing form of a simple Lie algebra over an algebraically closed field of characteristic
+  zero.
+* `TauCeti.LieAlgebra.LoopAlgebra.exists_apply_one_tmul_eq_d₁₂_apply`: for `L` with nondegenerate
+  Killing form over a field of characteristic zero, **every 2-cocycle agrees with a coboundary on
+  constant loops**, for any exponent monoid.
 * `TauCeti.LieAlgebra.LoopAlgebra.smul_twoCochainOfBilinear_mem_range_d₁₂_iff`: over a
   characteristic-zero domain, a multiple of the residue 2-cochain of a nonzero symmetric form is a
   coboundary only when the multiple is zero.
 * `TauCeti.LieAlgebra.LoopAlgebra.exists_eq_twoCochainOfBilinear_add_d₁₂`: **for a semisimple Lie
-  algebra, every 2-cocycle is a residue cocycle plus a coboundary**.
-* `TauCeti.LieAlgebra.LoopAlgebra.twoCocycle_eq_span_sup_range_d₁₂`: the 2-cocycles are the
-  multiples of the residue cocycle of a spanning form plus coboundaries.
+  algebra over a field of characteristic zero, every 2-cocycle is a residue cocycle plus a
+  coboundary**.
+* `TauCeti.LieAlgebra.LoopAlgebra.twoCocycle_eq_span_sup_range_d₁₂`: for `L` with nondegenerate
+  Killing form over a field of characteristic zero, the 2-cocycles are the multiples of the residue
+  cocycle of a spanning symmetric form plus coboundaries.
 * `TauCeti.LieAlgebra.LoopAlgebra.twoCocycle_eq_span_killingForm_sup_range_d₁₂`: the case of the
-  Killing form of a simple Lie algebra.
+  Killing form of a simple Lie algebra over an algebraically closed field of characteristic zero.
 
 ## References
 
