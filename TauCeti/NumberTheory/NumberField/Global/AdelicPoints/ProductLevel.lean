@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
 public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
+public import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Basic
 import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
 
@@ -39,6 +40,10 @@ group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
 * `TauCeti.IntegralModel.SIntegerModel.isOpen_productLevel`,
   `TauCeti.IntegralModel.SIntegerModel.isCompact_productLevel`: openness and compactness of a
   product level.
+* `TauCeti.IntegralModel.SIntegerModel.openProductLevel`: the product level of a family of open
+  subgroups `U_v` which are the integral points at almost all places, as an open subgroup.
+* `TauCeti.IntegralModel.SIntegerModel.restrictedProductOfLevelsContinuousMulEquiv`: the
+  isomorphism of topological groups `G(𝔸_{K,f}) ≃ₜ* Πʳ v, [G(K_v), U_v]` for such a family.
 * `TauCeti.IntegralModel.SIntegerModel.exists_productLevel_le`,
   `TauCeti.IntegralModel.SIntegerModel.exists_le_productLevel`: every compact open subgroup contains
   a compact open product level and is contained in one.
@@ -129,6 +134,89 @@ theorem isCompact_productLevel (hS : S.Finite) {U : ∀ v, Subgroup (LocalPoints
   rw [← M.comap_integralSubgroupOf_level hS]
   exact (M.restrictedProductContinuousMulEquiv hS).toHomeomorph.isCompact_preimage.2
     (isCompact_integralSubgroupOf_of_eventually_le M.level U hU hUM)
+
+section OpenSubgroup
+
+variable {U : ∀ v, OpenSubgroup (LocalPoints R K H v)}
+
+/-- The product level `∏_v U_v` of a family of open subgroups `U_v ≤ G(K_v)` which are, at almost
+all places, the integral points of an integral model, as an open subgroup of `G(𝔸_{K,f})`. The model
+enters only through the proof of openness. -/
+noncomputable def openProductLevel (U : ∀ v, OpenSubgroup (LocalPoints R K H v))
+    (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v) :
+    OpenSubgroup (FiniteAdelicPoints R K H) where
+  toSubgroup := productLevel fun v ↦ (U v).toSubgroup
+  isOpen' := M.isOpen_productLevel (fun v ↦ (U v).isOpen) (hUM.mono fun _ h ↦ h.ge)
+
+/-- The subgroup underlying the open product level is the product level. -/
+@[simp]
+theorem toSubgroup_openProductLevel (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v) :
+    (M.openProductLevel U hUM).toSubgroup = productLevel fun v ↦ (U v).toSubgroup :=
+  (rfl)
+
+/-- A finite adelic point lies in the open product level exactly when its component at every finite
+place `v` lies in `U_v`. -/
+@[simp]
+theorem mem_openProductLevel (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v)
+    {x : FiniteAdelicPoints R K H} :
+    x ∈ M.openProductLevel U hUM ↔ ∀ v, finiteLocalProjection R K H v x ∈ U v :=
+  mem_productLevel
+
+/-- The open product level does not depend on the integral model. -/
+theorem openProductLevel_eq {S' : Set (HeightOneSpectrum R)} (N : SIntegerModel R K H S')
+    (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v)
+    (hUN : ∀ᶠ v in cofinite, (U v).toSubgroup = N.level v) :
+    M.openProductLevel U hUM = N.openProductLevel U hUN := by
+  ext x
+  simp
+
+/-- The open product level of a family of compact open subgroups is compact, for an integral model
+away from a finite set of places. -/
+theorem isCompact_openProductLevel (hS : S.Finite)
+    (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v)
+    (hU : ∀ v, IsCompact (U v : Set (LocalPoints R K H v))) :
+    IsCompact (M.openProductLevel U hUM : Set (FiniteAdelicPoints R K H)) :=
+  M.isCompact_productLevel hS hU (hUM.mono fun _ h ↦ h.le)
+
+/-- **Finite adelic points as a restricted product for a family of levels.** If the open subgroups
+`U_v ≤ G(K_v)` are, at almost all places, the integral points of an integral model of `G` away from
+a finite set of places, then the local components are an isomorphism of topological groups
+`G(𝔸_{K,f}) ≃ₜ* Πʳ v, [G(K_v), U_v]`. -/
+noncomputable def restrictedProductOfLevelsContinuousMulEquiv (hS : S.Finite)
+    (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v) :
+    FiniteAdelicPoints R K H ≃ₜ* Πʳ v, [LocalPoints R K H v, U v] :=
+  (M.restrictedProductContinuousMulEquiv hS).trans
+    (restrictedProductCongrContinuousMulEquiv M.level (fun v ↦ (U v).toSubgroup)
+      (hUM.mono fun _ h ↦ h.symm))
+
+/-- The coordinates of the isomorphism are the local components. -/
+@[simp]
+theorem restrictedProductOfLevelsContinuousMulEquiv_apply (hS : S.Finite)
+    (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v) (x : FiniteAdelicPoints R K H)
+    (v : HeightOneSpectrum R) :
+    M.restrictedProductOfLevelsContinuousMulEquiv hS hUM x v = finiteLocalProjection R K H v x :=
+  (restrictedProductCongrContinuousMulEquiv_apply M.level (fun v ↦ (U v).toSubgroup) _ _ v).trans
+    (M.restrictedProductContinuousMulEquiv_apply hS x v)
+
+/-- The inverse isomorphism sends a family of local points `(g_v)` to the finite adelic point with
+components `g_v`. -/
+@[simp]
+theorem finiteLocalProjection_restrictedProductOfLevelsContinuousMulEquiv_symm (hS : S.Finite)
+    (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v)
+    (y : Πʳ v, [LocalPoints R K H v, U v]) (v : HeightOneSpectrum R) :
+    finiteLocalProjection R K H v
+      ((M.restrictedProductOfLevelsContinuousMulEquiv hS hUM).symm y) = y v := by
+  rw [← M.restrictedProductOfLevelsContinuousMulEquiv_apply hS hUM,
+    ContinuousMulEquiv.apply_symm_apply]
+
+/-- The product `∏_v U_v` in the restricted product corresponds to the product level. -/
+theorem restrictedProductOfLevelsContinuousMulEquiv_mem_integralOpenSubgroup_iff (hS : S.Finite)
+    (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v) (x : FiniteAdelicPoints R K H) :
+    M.restrictedProductOfLevelsContinuousMulEquiv hS hUM x ∈ integralOpenSubgroup U ↔
+      x ∈ M.openProductLevel U hUM := by
+  simp
+
+end OpenSubgroup
 
 /-- **Compact open subgroups contain product levels.** Every compact open subgroup of the finite
 adelic points `G(𝔸_{K,f})` contains a product level `∏_v U_v` with every `U_v` compact and open and
