@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.Algebra.Group.Hom.Integral
 import Mathlib.Algebra.MonoidAlgebra.Support
 import TauCeti.RingTheory.Flat.FiniteSubset
+import TauCeti.RingTheory.RingHom.Flat
 
 /-!
 # Flatness of monoid algebras along integral homomorphisms
@@ -38,12 +39,14 @@ namespace TauCeti.MonoidAlgebra
 
 variable {M N : Type*} [Monoid M] [Monoid N] [IsRightCancelMul N] {f : M →* N}
 
-/-- Monomials at representatives of pairwise disjoint translates of the image of an injection
-are linearly independent over the source monoid algebra. -/
+/-- For an injective homomorphism into a right-cancellative monoid, monomials at representatives
+of pairwise disjoint right translates of the image are linearly independent over the source
+monoid algebra. -/
 @[to_additive (dont_translate := R)
   TauCeti.AddMonoidAlgebra.linearIndependent_single_of_pairwiseDisjoint
-  /-- Monomials at representatives of pairwise disjoint translates of the image of an injection
-  are linearly independent over the source additive monoid algebra. -/]
+  /-- For an injective homomorphism into a right-cancellative additive monoid, monomials at
+  representatives of pairwise disjoint right translates of the image are linearly independent
+  over the source additive monoid algebra. -/]
 theorem linearIndependent_single_of_pairwiseDisjoint (R : Type*) [Semiring R]
     (hf : Function.Injective f) {t : Set N}
     (hd : t.PairwiseDisjoint fun y ↦ Set.range fun a ↦ f a * y) :
@@ -101,28 +104,27 @@ theorem IsIntegral.flat_mapDomainRingHom {f : M →* N} (hint : f.IsIntegral)
 
 variable {R : Type*} [CommRing R] [Nontrivial R] [IsCancelMul M]
 
-/-- Flatness of the induced map of monoid algebras over a nonzero ring implies Kato's
-factorization criterion, even without assuming injectivity of the homomorphism. -/
+/-- For a homomorphism of cancellative commutative monoids, flatness of the induced map of
+monoid algebras over a nonzero commutative ring implies Kato's factorization criterion,
+even without assuming injectivity. -/
 @[to_additive (dont_translate := R)
-  /-- Flatness of the induced map of additive monoid algebras over a nonzero ring implies Kato's
-  factorization criterion, even without assuming injectivity of the homomorphism. -/]
+  /-- For a homomorphism of cancellative additive commutative monoids, flatness of the induced
+  map of additive monoid algebras over a nonzero commutative ring implies Kato's factorization
+  criterion, even without assuming injectivity. -/]
 theorem isIntegral_of_flat_mapDomainRingHom (f : M →* N) (hf : (mapDomainRingHom R f).Flat) :
     f.IsIntegral := by
   classical
-  let := (mapDomainRingHom R f).toModule
-  have : Module.Flat R[M] R[N] := hf
   apply isIntegral_iff.mpr
   intro a₁ a₂ b₁ b₂ h
   -- Trivialize the two-term relation between monomials.
-  obtain ⟨k, c, y, hy, hc⟩ := Module.Flat.isTrivialRelation_of_sum_smul_eq_zero
+  obtain ⟨k, c, y, hy, hc⟩ := hf.exists_eq_sum_mul_of_sum_mul_eq_zero
     (f := ![single a₁ (1 : R), -single a₂ 1]) (x := ![single b₁ (1 : R), single b₂ 1])
     (by
-      simp [Fin.sum_univ_two, neg_smul]
-      simp [RingHom.toModule_smul, single_mul_single, h])
+      simp [Fin.sum_univ_two, -mapDomainRingHom_apply, neg_mul]
+      simp [single_mul_single, h])
   -- Some summand contributes to the coefficient at b₁.
   have hsum : (∑ j, (mapDomain f (c 0 j) * y j).coeff b₁) = 1 := by
-    simpa [RingHom.toModule_smul, sum_apply] using
-      congrArg (fun z : R[N] ↦ z.coeff b₁) (hy 0).symm
+    simpa [sum_apply] using congrArg (fun z : R[N] ↦ z.coeff b₁) (hy 0).symm
   obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsum.trans_ne one_ne_zero)
   obtain ⟨u, hu, b, -, hub⟩ := Finset.mem_mul.mp
     (support_coeff_mul_subset _ _ (Finsupp.mem_support_iff.mpr hj))
