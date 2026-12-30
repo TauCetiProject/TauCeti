@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Canonical
+public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject
+public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Precomp
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Equivalence
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Gerbe
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.AddAction
@@ -27,7 +29,8 @@ determines it in three cases.
 ## Main declarations
 
 * `TauCeti.CategoryTheory.AddModObj.actionGroupoid.isPrestack_toPseudofunctor`: the action groupoid
-  is a prestack.
+  is a prestack, and so is its restriction along `Over.map g`
+  (`TauCeti.CategoryTheory.AddModObj.actionGroupoid.isPrestack_toPseudofunctor_precomp`).
 * `TauCeti.CategoryTheory.AddModObj.actionGroupoid.isEquivalence_π_app`: the projection
   `X ⟶ [X/E]` is an equivalence if `E` is trivial.
 * `TauCeti.CategoryTheory.AddModObj.actionGroupoid.isEquivalence_terminal_lift_app_regular`: the
@@ -99,6 +102,22 @@ theorem isRelativeGerbe_terminal_lift (hX : IsTerminal X) :
   have (U : Cᵒᵖ) : Nonempty ((actionGroupoid E X).X.obj U) := ⟨hX.from (unop U)⟩
   have (U : Cᵒᵖ) : Subsingleton ((actionGroupoid E X).X.obj U) := ⟨fun _ _ ↦ hX.hom_ext _ _⟩
   Stack.quotient.isRelativeGerbe_terminal_lift J (actionGroupoid E X)
+
+section Precomp
+
+variable {B : Type u} [Category.{v} B] (J : GrothendieckTopology B) [J.Subcanonical] {X Y : B}
+  (g : Y ⟶ X) [CartesianMonoidalCategory (Over X)] (E C : Over X) [AddGrpObj E] [AddModObj E C]
+
+/-- The restriction along `Over.map g` of the action groupoid of `E` on `C` is a prestack for every
+subcanonical topology: its presheaf of arrows is the restriction of the representable sheaf of
+`E ⊗ C`. -/
+instance isPrestack_toPseudofunctor_precomp :
+    (GroupoidObject.toPseudofunctor.{w'} ((actionGroupoid E C).precomp (Over.map g))).IsPrestack
+      (J.over Y) :=
+  GroupoidObject.isPrestack_toPseudofunctor_precomp _ (J.over X)
+    (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)
+
+end Precomp
 
 end TauCeti.CategoryTheory.AddModObj.actionGroupoid
 

@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.ActionQuotient
-public import TauCeti.CategoryTheory.Comma.Over.Pullback
+public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.LocalEquivalence
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Precomp
-public import TauCeti.CategoryTheory.Sites.Descent.Over
+public import TauCeti.CategoryTheory.Sites.GroupoidObject.AddAction.BaseChange
 
 /-!
 # Base change of the fppf quotient stack of an additive action
@@ -26,16 +26,13 @@ and it sends the image of a point `t` of `C'` to the image of the corresponding 
 The cartesian squares identify the points of `C'` and `E' ×_Y C'` over a scheme `T` over `Y` with
 the points of `C` and `E ×_X C` over `T`, so the action groupoid of `E'` on `C'` is isomorphic to
 the restriction of the action groupoid of `E` on `C` along `Over.map g`
-(`CategoryTheory.Over.addActionQuotient.baseChangeHom`). The quotient stack of this restriction is
-the restriction of `[C/E]`, by `TauCeti.Stack.quotient.precompEquivalence`, since `Over.map g` is
-cocontinuous for the fppf topologies.
+(`TauCeti.CategoryTheory.AddModObj.actionGroupoid.baseChangeHom`, in any category). The quotient
+stack of this restriction is the restriction of `[C/E]`, by
+`TauCeti.Stack.quotient.precompEquivalence`, since `Over.map g` is cocontinuous for the fppf
+topologies and the restriction of a stack along it is a stack.
 
 ## Main declarations
 
-* `CategoryTheory.Over.addActionQuotient.baseChangeHom`: the morphism from the action groupoid of
-  `E'` on `C'` to the restriction of the action groupoid of `E` on `C`, an isomorphism by
-  `CategoryTheory.Over.addActionQuotient.isIso_baseChangeHom_homX` and
-  `CategoryTheory.Over.addActionQuotient.isIso_baseChangeHom_homR`.
 * `CategoryTheory.Over.addActionQuotient.baseChange`: the morphism `[C'/E'] ⟶ (Over.map g)^* [C/E]`.
 * `CategoryTheory.Over.addActionQuotient.isEquivalence_baseChange_app`,
   `CategoryTheory.Over.addActionQuotient.baseChangeEquivalence`: it is an equivalence.
@@ -50,7 +47,7 @@ cocontinuous for the fppf topologies.
 
 public noncomputable section
 
-universe w' u
+universe u
 
 open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory Opposite
   Bicategory Pseudofunctor
@@ -70,98 +67,29 @@ variable (hE : IsPullback ψE.left E'.hom E.hom g) (hC : IsPullback ψC.left C'.
   (hvadd : ∀ ⦃T : Over Y⦄ (e : T ⟶ E') (x : T ⟶ C'),
     (Over.map g).map (e +ᵥ x) ≫ ψC = ((Over.map g).map e ≫ ψE) +ᵥ ((Over.map g).map x ≫ ψC))
 
-/-- The morphism from `Over.map g (E' ×_Y C')` to `E ×_X C` given by `ψE` and `ψC`. -/
-abbrev baseChangeArrows : (Over.map g).obj (E' ⊗ C') ⟶ E ⊗ C :=
-  lift ((Over.map g).map (fst E' C') ≫ ψE) ((Over.map g).map (snd E' C') ≫ ψC)
-
-include hadd hvadd in
-/-- The morphism from the action groupoid of `E'` on `C'` to the restriction along `Over.map g` of
-the action groupoid of `E` on `C`: a point `x` of `C'` goes to the point `ψC x` of `C`, and an arrow
-`(e, x)` to the arrow `(ψE e, ψC x)`. -/
-@[expose] def baseChangeHom :
-    GroupoidObject.Hom (actionGroupoid E' C') ((actionGroupoid E C).precomp (Over.map g)) where
-  homX := yonedaMap (Over.map g) C' ≫ Functor.whiskerLeft (Over.map g).op (yoneda.map ψC)
-  homR := yonedaMap (Over.map g) (E' ⊗ C') ≫
-    Functor.whiskerLeft (Over.map g).op (yoneda.map (baseChangeArrows (ψE := ψE) (ψC := ψC)))
-  -- `show` unfolds the sections of representable presheaves to morphisms.
-  s_homR T := fun (r : unop T ⟶ E' ⊗ C') ↦
-    show ((Over.map g).map r ≫ baseChangeArrows) ≫ snd E C =
-      (Over.map g).map (r ≫ snd E' C') ≫ ψC by simp
-  t_homR T := fun (r : unop T ⟶ E' ⊗ C') ↦
-    show ((Over.map g).map r ≫ baseChangeArrows) ≫ δ[E,C] =
-      (Over.map g).map (r ≫ δ[E',C']) ≫ ψC by
-    rw [TauCeti.comp_vadd_eq_fst_vadd_snd, TauCeti.comp_vadd_eq_fst_vadd_snd r, hvadd]
-    simp
-  homR_c T := fun (r r' : unop T ⟶ E' ⊗ C') _ ↦
-    show (Over.map g).map (lift (r' ≫ fst E' C' + r ≫ fst E' C') (r ≫ snd E' C')) ≫
-        baseChangeArrows =
-      lift (((Over.map g).map r' ≫ baseChangeArrows) ≫ fst E C +
-          ((Over.map g).map r ≫ baseChangeArrows) ≫ fst E C)
-        (((Over.map g).map r ≫ baseChangeArrows) ≫ snd E C) by
-    ext1
-    · simp only [comp_lift, lift_fst, ← Functor.map_comp_assoc, hadd]
-    · simp only [comp_lift, lift_snd, ← Functor.map_comp_assoc]
-
-/-- The morphism `baseChangeHom` sends a point `x` of `C'` to the point `ψC x` of `C`. -/
-lemma baseChangeHom_homX_app {T : (Over Y)ᵒᵖ} (x : unop T ⟶ C') :
-    (baseChangeHom hadd hvadd).homX.app T x = (Over.map g).map x ≫ ψC :=
-  (rfl)
-
-/-- The morphism `baseChangeHom` sends an arrow `r = (e, x)` to the arrow `(ψE e, ψC x)`. -/
-lemma baseChangeHom_homR_app {T : (Over Y)ᵒᵖ} (r : unop T ⟶ E' ⊗ C') :
-    (baseChangeHom hadd hvadd).homR.app T r =
-      (Over.map g).map r ≫ baseChangeArrows (ψE := ψE) (ψC := ψC) :=
-  (rfl)
-
-include hC in
-/-- If `C' ⟶ C` is cartesian over `g`, then `baseChangeHom` is an isomorphism on objects. -/
-lemma isIso_baseChangeHom_homX : IsIso (baseChangeHom hadd hvadd).homX := by
-  have (T : (Over Y)ᵒᵖ) : IsIso ((baseChangeHom hadd hvadd).homX.app T) :=
-    (isIso_iff_bijective _).2 (Over.bijective_map_comp_of_isPullback hC (unop T))
-  exact NatIso.isIso_of_isIso_app _
-
-include hE hC in
-/-- If `E' ⟶ E` and `C' ⟶ C` are cartesian over `g`, then `baseChangeHom` is an isomorphism on
-arrows: a point of `E ×_X C` over `Over.map g T` is a pair of points of `E` and `C`, which come from
-unique points of `E'` and `C'` over `T`. -/
-lemma isIso_baseChangeHom_homR : IsIso (baseChangeHom hadd hvadd).homR := by
-  have hbij (T : Over Y) : Function.Bijective fun r : T ⟶ E' ⊗ C' ↦
-      (Over.map g).map r ≫ baseChangeArrows (ψE := ψE) (ψC := ψC) := by
-    refine ⟨fun r r' h ↦ ?_, fun u ↦ ?_⟩
-    · refine CartesianMonoidalCategory.hom_ext _ _ ?_ ?_
-      · exact (Over.bijective_map_comp_of_isPullback hE T).1 (by
-          simpa using congrArg (· ≫ fst E C) h)
-      · exact (Over.bijective_map_comp_of_isPullback hC T).1 (by
-          simpa using congrArg (· ≫ snd E C) h)
-    · obtain ⟨e, he⟩ := (Over.bijective_map_comp_of_isPullback hE T).2 (u ≫ fst E C)
-      obtain ⟨x, hx⟩ := (Over.bijective_map_comp_of_isPullback hC T).2 (u ≫ snd E C)
-      exact ⟨lift e x, CartesianMonoidalCategory.hom_ext _ _
-        (by simpa [← Functor.map_comp_assoc] using he)
-        (by simpa [← Functor.map_comp_assoc] using hx)⟩
-  have (T : (Over Y)ᵒᵖ) : IsIso ((baseChangeHom hadd hvadd).homR.app T) :=
-    (isIso_iff_bijective _).2 (hbij (unop T))
-  exact NatIso.isIso_of_isIso_app _
-
-variable (g E C) in
-/-- The restriction along `Over.map g` of the action groupoid of `E` on `C` is a prestack: its
-presheaf of arrows is the restriction of the representable sheaf of `E ×_X C`. -/
-instance isPrestack_toPseudofunctor_precomp :
-    (GroupoidObject.toPseudofunctor.{w'} ((actionGroupoid E C).precomp (Over.map g))).IsPrestack
-      (Scheme.fppfTopology.over Y) :=
-  GroupoidObject.isPrestack_toPseudofunctor_precomp _ (Scheme.fppfTopology.over X)
-    (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)
-
 include hadd hvadd in
 /-- **The base change of a quotient stack.** The morphism from `[C'/E']` to the restriction of
 `[C/E]` along `Over.map g` induced by maps `ψE : E' ⟶ E` and `ψC : C' ⟶ C` over `g` compatible
-with the group laws and the actions: the morphism of quotient stacks induced by `baseChangeHom`,
-followed by the comparison `TauCeti.Stack.quotient.precompMap` of the quotient stack of the
-restricted action groupoid with the restricted quotient stack. -/
-def baseChange :
+with the group laws and the actions: the morphism of quotient stacks induced by
+`TauCeti.CategoryTheory.AddModObj.actionGroupoid.baseChangeHom`, followed by the comparison
+`TauCeti.Stack.quotient.precompMap` of the quotient stack of the restricted action groupoid with the
+restricted quotient stack. -/
+-- The body is exposed so that the statement of `baseChangePointIso_def` typechecks.
+@[expose] def baseChange :
     addActionQuotient E' C' ⟶ (Over.map g).op.toPseudofunctor.comp (addActionQuotient E C) :=
-  TauCeti.Stack.quotient.map (Scheme.fppfTopology.over Y) (baseChangeHom hadd hvadd) ≫
+  TauCeti.Stack.quotient.map (Scheme.fppfTopology.over Y)
+      (actionGroupoid.baseChangeHom hadd hvadd) ≫
     TauCeti.Stack.quotient.precompMap (Scheme.fppfTopology.over X) (Scheme.fppfTopology.over Y)
       (actionGroupoid E C) (Over.map g)
+
+/-- The morphism `baseChange` is the morphism of quotient stacks induced by `baseChangeHom`,
+followed by `TauCeti.Stack.quotient.precompMap`. -/
+lemma baseChange_def : baseChange hadd hvadd =
+    TauCeti.Stack.quotient.map (Scheme.fppfTopology.over Y)
+        (actionGroupoid.baseChangeHom hadd hvadd) ≫
+      TauCeti.Stack.quotient.precompMap (Scheme.fppfTopology.over X) (Scheme.fppfTopology.over Y)
+        (actionGroupoid E C) (Over.map g) :=
+  (rfl)
 
 include hE hC in
 /-- **The quotient stack of a pulled-back action is the pulled-back quotient stack.** If
@@ -169,10 +97,9 @@ include hE hC in
 `[C'/E'] ⟶ (Over.map g)^* [C/E]` is an equivalence on every fibre. -/
 theorem isEquivalence_baseChange_app (T : Over Y) :
     ((baseChange hadd hvadd).app (.mk (op T))).toFunctor.IsEquivalence :=
-  have := isIso_baseChangeHom_homX hC hadd hvadd
-  have := isIso_baseChangeHom_homR hE hC hadd hvadd
+  have := actionGroupoid.isIso_baseChangeHom_homR hE hC hadd hvadd
   have := TauCeti.Stack.quotient.isEquivalence_map_app (Scheme.fppfTopology.over Y)
-    (baseChangeHom hadd hvadd) GroupoidObject.Hom.isLocalEquivalence_of_isIso T
+    (actionGroupoid.baseChangeHom hadd hvadd) GroupoidObject.Hom.isLocalEquivalence_of_isIso T
   have := TauCeti.Stack.quotient.isEquivalence_precompMap_app (Scheme.fppfTopology.over X)
     (Scheme.fppfTopology.over Y) (actionGroupoid E C) (Over.map g) T
   StrongTrans.isEquivalence_comp_app _ _ _
@@ -200,13 +127,45 @@ def baseChangePointIso {T : Over Y} (t : T ⟶ C') :
   ((TauCeti.Stack.quotient.precompMap (Scheme.fppfTopology.over X) (Scheme.fppfTopology.over Y)
       (actionGroupoid E C) (Over.map g)).app (.mk (op T))).toFunctor.mapIso
     ((Cat.Hom.toNatIso (StrongTrans.isoApp (TauCeti.Stack.quotient.unitCompMapIso
-      (Scheme.fppfTopology.over Y) (baseChangeHom hadd hvadd)) (.mk (op T)))).app ⟨t⟩ ≪≫
+      (Scheme.fppfTopology.over Y) (actionGroupoid.baseChangeHom hadd hvadd)) (.mk (op T)))).app
+        ⟨t⟩ ≪≫
     eqToIso (congrArg ((TauCeti.Stack.quotient.unit (Scheme.fppfTopology.over Y)
       ((actionGroupoid E C).precomp (Over.map g))).app (.mk (op T))).toFunctor.obj
         (GroupoidObject.Fiber.ext
-          (GroupoidObject.Hom.toPseudofunctorMap_app_toFunctor_obj_as _ _)))) ≪≫
+          ((GroupoidObject.Hom.toPseudofunctorMap_app_toFunctor_obj_as _ _).trans
+            (actionGroupoid.baseChangeHom_homX_app hadd hvadd t))))) ≪≫
   (Cat.Hom.toNatIso (StrongTrans.isoApp (TauCeti.Stack.quotient.unitCompPrecompMapIso
       (Scheme.fppfTopology.over X) (Scheme.fppfTopology.over Y) (actionGroupoid E C) (Over.map g))
-      (.mk (op T)))).app ⟨(Over.map g).map t ≫ ψC⟩
+      (.mk (op T)))).app ⟨(Over.map g).map t ≫ ψC⟩ ≪≫
+  eqToIso (congrArg ((TauCeti.Stack.quotient.unit (Scheme.fppfTopology.over X)
+      (actionGroupoid E C)).app (.mk (op ((Over.map g).obj T)))).toFunctor.obj
+    (Functor.congr_obj (GroupoidObject.toPseudofunctorPrecomp_app_toFunctor
+      (actionGroupoid E C) (Over.map g) (.mk (op T))) ⟨(Over.map g).map t ≫ ψC⟩))
+
+/-- The isomorphism `baseChangePointIso` is the image under `precompMap` of the component at `t` of
+the comparison `TauCeti.Stack.quotient.unitCompMapIso` for `baseChangeHom`, followed by the
+component at `ψC t` of the comparison `TauCeti.Stack.quotient.unitCompPrecompMapIso`, up to the
+identifications of objects given by `baseChangeHom_homX_app` and
+`TauCeti.CategoryTheory.GroupoidObject.toPseudofunctorPrecomp_app_toFunctor`. -/
+lemma baseChangePointIso_def {T : Over Y} (t : T ⟶ C') :
+    baseChangePointIso hadd hvadd t =
+      ((TauCeti.Stack.quotient.precompMap (Scheme.fppfTopology.over X) (Scheme.fppfTopology.over Y)
+          (actionGroupoid E C) (Over.map g)).app (.mk (op T))).toFunctor.mapIso
+        ((Cat.Hom.toNatIso (StrongTrans.isoApp (TauCeti.Stack.quotient.unitCompMapIso
+          (Scheme.fppfTopology.over Y) (actionGroupoid.baseChangeHom hadd hvadd))
+            (.mk (op T)))).app ⟨t⟩ ≪≫
+        eqToIso (congrArg ((TauCeti.Stack.quotient.unit (Scheme.fppfTopology.over Y)
+          ((actionGroupoid E C).precomp (Over.map g))).app (.mk (op T))).toFunctor.obj
+            (GroupoidObject.Fiber.ext
+              ((GroupoidObject.Hom.toPseudofunctorMap_app_toFunctor_obj_as _ _).trans
+                (actionGroupoid.baseChangeHom_homX_app hadd hvadd t))))) ≪≫
+      (Cat.Hom.toNatIso (StrongTrans.isoApp (TauCeti.Stack.quotient.unitCompPrecompMapIso
+          (Scheme.fppfTopology.over X) (Scheme.fppfTopology.over Y) (actionGroupoid E C)
+            (Over.map g)) (.mk (op T)))).app ⟨(Over.map g).map t ≫ ψC⟩ ≪≫
+      eqToIso (congrArg ((TauCeti.Stack.quotient.unit (Scheme.fppfTopology.over X)
+          (actionGroupoid E C)).app (.mk (op ((Over.map g).obj T)))).toFunctor.obj
+        (Functor.congr_obj (GroupoidObject.toPseudofunctorPrecomp_app_toFunctor
+          (actionGroupoid E C) (Over.map g) (.mk (op T))) ⟨(Over.map g).map t ≫ ψC⟩)) :=
+  (rfl)
 
 end CategoryTheory.Over.addActionQuotient

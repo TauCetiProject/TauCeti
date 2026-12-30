@@ -30,7 +30,9 @@ The restriction of a groupoid object along a morphism to its presheaf of objects
 ## Main declarations
 
 * `TauCeti.CategoryTheory.GroupoidObject.discrete`
-* `TauCeti.CategoryTheory.GroupoidObject.precomp`
+* `TauCeti.CategoryTheory.GroupoidObject.precomp`, with
+  `TauCeti.CategoryTheory.GroupoidObject.precompFiberFunctor` identifying its groupoids of sections
+  over `U` with those of `G` over `P U`.
 * `TauCeti.CategoryTheory.GroupoidObject.baseChange`,
   `TauCeti.CategoryTheory.GroupoidObject.baseChangeHom`,
   `TauCeti.CategoryTheory.GroupoidObject.isPullback_baseChange_X`,
@@ -44,7 +46,7 @@ The restriction of a groupoid object along a morphism to its presheaf of objects
 
 public section
 
-universe w v u
+universe w' w v u
 
 open CategoryTheory Limits Opposite MonoidalCategory CartesianMonoidalCategory
 
@@ -109,6 +111,28 @@ def precomp (G : GroupoidObject.{w} C) (P : D ⥤ C) : GroupoidObject.{w} D wher
 lemma precomp_c (G : GroupoidObject.{w} C) (P : D ⥤ C) {U : Dᵒᵖ} (f g : G.R.obj (P.op.obj U))
     (h : G.t.app (P.op.obj U) f = G.s.app (P.op.obj U) g) : (G.precomp P).c f g h = G.c f g h :=
   (rfl)
+
+variable (G : GroupoidObject.{w} C) (P : D ⥤ C)
+
+/-- The groupoid of sections of the restriction of `G` along `P` over `U` is the groupoid of
+sections of `G` over `P U`: this functor keeps the underlying sections of objects and arrows. -/
+-- The body is exposed so that `simps` can generate its projection lemmas.
+@[expose, simps]
+def precompFiberFunctor (U : Dᵒᵖ) : Fiber.{w'} (G.precomp P) U ⥤ Fiber.{w'} G (P.op.obj U) where
+  obj x := ⟨x.as⟩
+  map φ := ⟨φ.arr, φ.s_arr, φ.t_arr⟩
+  map_id _ := rfl
+  map_comp _ _ := rfl
+
+/-- The functor `precompFiberFunctor` is fully faithful: arrows of `G.precomp P` over `U` are arrows
+of `G` over `P U`. -/
+def fullyFaithfulPrecompFiberFunctor (U : Dᵒᵖ) :
+    (precompFiberFunctor.{w'} G P U).FullyFaithful where
+  preimage φ := ⟨φ.arr, φ.s_arr, φ.t_arr⟩
+
+/-- The functor `precompFiberFunctor` is essentially surjective, in fact surjective on objects. -/
+instance essSurj_precompFiberFunctor (U : Dᵒᵖ) : (precompFiberFunctor.{w'} G P U).EssSurj :=
+  ⟨fun x ↦ ⟨⟨x.as⟩, ⟨Iso.refl _⟩⟩⟩
 
 end Precomp
 

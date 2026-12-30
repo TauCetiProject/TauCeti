@@ -100,9 +100,26 @@ lemma commSq_homR_homX : CommSq F.homR (lift G.s G.t) (lift G'.s G'.t) (F.homX �
     · exact F.s_homR r
     · exact F.t_homR r⟩
 
-/-- A morphism of groupoid objects which is an isomorphism on objects and on arrows is a
-restriction. -/
-lemma isRestriction_of_isIso [IsIso F.homX] [IsIso F.homR] : F.IsRestriction :=
+/-- A morphism of groupoid objects which is an isomorphism on arrows is an isomorphism on objects:
+`X ⟶ X'` is a retract of `R ⟶ R'`, through the identities and the sources. -/
+lemma isIso_homX_of_isIso_homR [IsIso F.homR] : IsIso F.homX := by
+  have he : G.e ≫ F.homR = F.homX ≫ G'.e := by
+    ext U x
+    exact F.homR_e x
+  have hs : F.homR ≫ G'.s = G.s ≫ F.homX := by
+    ext U r
+    exact F.s_homR r
+  refine ⟨G'.e ≫ inv F.homR ≫ G.s, ?_, ?_⟩
+  · rw [← Category.assoc, ← he, Category.assoc, IsIso.hom_inv_id_assoc]
+    ext U x
+    exact G.s_e x
+  · rw [Category.assoc, Category.assoc, ← hs, IsIso.inv_hom_id_assoc]
+    ext U x
+    exact G'.s_e x
+
+/-- A morphism of groupoid objects which is an isomorphism on arrows is a restriction. -/
+lemma isRestriction_of_isIso [IsIso F.homR] : F.IsRestriction :=
+  have := F.isIso_homX_of_isIso_homR
   IsPullback.of_horiz_isIso F.commSq_homR_homX
 
 /-- The identity is a restriction. -/
@@ -157,9 +174,9 @@ lemma IsRestriction.isLocalEquivalence (hF : F.IsRestriction)
     ⟨x, G'.e.app _ (F.homX.app _ x), G'.s_e _, (G'.t_e _).trans hx⟩⟩
 
 variable {F J} in
-/-- A morphism of groupoid objects which is an isomorphism on objects and on arrows is a local
-equivalence. -/
-lemma isLocalEquivalence_of_isIso [IsIso F.homX] [IsIso F.homR] : F.IsLocalEquivalence J :=
+/-- A morphism of groupoid objects which is an isomorphism on arrows is a local equivalence. -/
+lemma isLocalEquivalence_of_isIso [IsIso F.homR] : F.IsLocalEquivalence J :=
+  have := F.isIso_homX_of_isIso_homR
   F.isRestriction_of_isIso.isLocalEquivalence
 
 end TauCeti.CategoryTheory.GroupoidObject.Hom

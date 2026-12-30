@@ -52,6 +52,8 @@ locally full: if parallel morphisms in the fibres of `F` are equal, the same hol
 * `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_of_isLocallyEssSurj_fac`: if `α ≫ β`
   is isomorphic to a locally essentially surjective strong transformation, then `β` is locally
   essentially surjective.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_whiskerLeft`: restriction along a
+  cocontinuous functor preserves local essential surjectivity.
 * `CategoryTheory.Pseudofunctor.StrongTrans.faithful_precomp`,
   `CategoryTheory.Pseudofunctor.StrongTrans.full_precomp`: precomposition with a locally
   essentially surjective strong transformation, respectively one which is also locally full,
@@ -229,6 +231,17 @@ theorem isLocallyEssSurj_of_isLocallyEssSurj_fac {H : LocallyDiscrete Cᵒᵖ �
 theorem isLocallyEssSurj_of_iso {J : GrothendieckTopology C} {η η' : F ⟶ G} (e : η ≅ η')
     [η.IsLocallyEssSurj J] : η'.IsLocallyEssSurj J :=
   isLocallyEssSurj_of_isLocallyEssSurj_fac (α := 𝟙 F) (λ_ η' ≪≫ e.symm)
+
+/-- **Restriction preserves local essential surjectivity.** If `η : F ⟶ G` is locally essentially
+surjective for `J` and `P : D ⥤ C` is cocontinuous for `K` and `J`, then the restriction of `η`
+along `P` is locally essentially surjective for `K`: a covering sieve of `P U` on which an object
+lifts pulls back to a covering sieve of `U`. -/
+theorem isLocallyEssSurj_whiskerLeft {D : Type*} [Category* D] (P : D ⥤ C)
+    (K : GrothendieckTopology D) (J : GrothendieckTopology C) (η : F ⟶ G) [η.IsLocallyEssSurj J]
+    [P.IsCocontinuous K J] : (P.op.toPseudofunctor.whiskerLeft η).IsLocallyEssSurj K where
+  exists_covering_lift {U} y := by
+    obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := η) (J := J) y
+    exact ⟨R.functorPullback P, P.cover_lift K J hR, fun V f hf ↦ h (P.map f) hf⟩
 
 variable {P : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
   {η : F ⟶ P} {Φ Φ' : P ⟶ G} (Γ : η ≫ Φ ⟶ η ≫ Φ')

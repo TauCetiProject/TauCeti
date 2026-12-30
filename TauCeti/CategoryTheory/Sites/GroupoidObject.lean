@@ -257,6 +257,21 @@ lemma functor_ext {D : Type*} [Category* D] {F F' : D ⥤ Fiber.{w'} G U}
   _root_.CategoryTheory.Functor.ext (fun x ↦ Fiber.ext (hobj x))
     (fun _ _ f ↦ hom_eq_eqToHom_comp _ _ (Fiber.ext (hobj _)) (Fiber.ext (hobj _)) (hmap f))
 
+/-- Two parallel morphisms of the groupoid of sections of `G` whose underlying arrows are identity
+arrows are equal. -/
+lemma hom_ext_of_arr_eq_e {x y : Fiber.{w'} G U} {φ ψ : x ⟶ y} {z z' : G.X.obj U}
+    (hφ : φ.arr = G.e.app U z) (hψ : ψ.arr = G.e.app U z') : φ = ψ := by
+  have h₁ : z = x.as := by rw [← G.s_e z, ← hφ, φ.s_arr]
+  have h₂ : z' = x.as := by rw [← G.s_e z', ← hψ, ψ.s_arr]
+  exact hom_ext (by rw [hφ, hψ, h₁, h₂])
+
+/-- A composite of identity arrows of the groupoid of sections of `G` is an identity arrow. -/
+lemma comp_arr_of_arr_eq_e {x y z : Fiber.{w'} G U} {φ : x ⟶ y} {ψ : y ⟶ z}
+    {a b : G.X.obj U} (hφ : φ.arr = G.e.app U a) (hψ : ψ.arr = G.e.app U b) :
+    (φ ≫ ψ).arr = G.e.app U b := by
+  rw [comp_arr]
+  exact (G.c_congr hφ hψ _).trans (G.e_c' _ _ _)
+
 end Fiber
 
 /-- An arrow from `x` to `x` which is equal to its square is the identity arrow of `x`. -/
