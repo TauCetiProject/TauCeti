@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Huber.ModuleTopology.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.FiniteModule
 public import TauCeti.RingTheory.AdicCompletion.ModuleComparison
+public import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 
 /-!
 # The induced topology on a defining lattice
@@ -85,8 +86,6 @@ variable {A M : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
   [IsUniformAddGroup M] [IsModuleTopology A M]
   (P : PairOfDefinition A) [IsNoetherianRing P.ringOfDefinition]
   {L : Submodule P.ringOfDefinition M}
-
-local instance : IsUniformAddGroup L := L.toAddSubgroup.isUniformAddGroup
 
 local instance : UniformContinuousConstSMul P.ringOfDefinition L := by
   have := uniformContinuousConstSMul_of_continuousConstSMul A M
