@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 public import TauCeti.RepresentationTheory.Subrepresentation
-import Mathlib.Algebra.Module.Submodule.EqLocus
 import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Irreducible
