@@ -21,6 +21,12 @@ reference measure to the set where the density is nonzero.
 A density with a positive lower bound almost everywhere on a set gives a measure which dominates
 the reference measure there, up to a finite factor
 (`MeasureTheory.Measure.exists_restrict_le_smul_withDensity`).
+A density that is measurable only on a measurable set can be replaced by a measurable one that
+agrees with it on that set (`MeasureTheory.exists_measurable_le_eqOn_withDensity_eq`). In
+particular a real density that is continuous near a point can be replaced by a measurable one
+that agrees with it near that point
+(`MeasureTheory.exists_measurable_eventuallyEq_withDensity_ofReal_eq`). In both results the
+reference measure is s-finite.
 
 ## References
 
@@ -31,7 +37,8 @@ the reference measure there, up to a finite factor
 
 public section
 
-open scoped ENNReal
+open Filter
+open scoped ENNReal Topology
 
 namespace MeasureTheory
 
@@ -102,5 +109,54 @@ theorem Measure.exists_restrict_le_smul_withDensity {X : Type*} [MeasurableSpace
   calc ν.restrict K = (min c 1)⁻¹ • min c 1 • ν.restrict K := by
         rw [smul_smul, ENNReal.inv_mul_cancel h0 ht, one_smul]
     _ ≤ (min c 1)⁻¹ • ν.withDensity w := by gcongr
+
+/-- **Measurable representatives of a density.** Every density `f` of an s-finite measure `μ` can
+be replaced by a measurable density below it. If `f` is measurable on a measurable set `s`, the
+new density can be chosen equal to `f` everywhere on `s`. -/
+theorem exists_measurable_le_eqOn_withDensity_eq {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [SFinite μ] {f : α → ℝ≥0∞} {s : Set α} (hs : MeasurableSet s)
+    (hf : Measurable (s.domRestrict f)) :
+    ∃ g, Measurable g ∧ g ≤ f ∧ Set.EqOn g f s ∧ μ.withDensity g = μ.withDensity f := by
+  classical
+  obtain ⟨g, hg, hgf, heq⟩ := exists_measurable_le_withDensity_eq μ f
+  refine ⟨s.piecewise f g, measurable_of_restrict_of_restrict_compl hs ?_ ?_,
+    Set.piecewise_le (fun _ _ ↦ le_rfl) fun x _ ↦ hgf x, Set.piecewise_eqOn s f g, ?_⟩
+  · rwa [Set.domRestrict_piecewise]
+  · rw [Set.domRestrict_piecewise_compl]
+    exact hg.comp measurable_subtypeVal
+  · rw [← Measure.restrict_add_restrict_compl (μ := μ.withDensity _) hs,
+      restrict_withDensity hs, restrict_withDensity hs.compl,
+      withDensity_congr_ae (piecewise_ae_eq_restrict hs.nullMeasurableSet),
+      withDensity_congr_ae (piecewise_ae_eq_restrict_compl hs.nullMeasurableSet),
+      ← restrict_withDensity hs,
+      ← restrict_withDensity hs.compl, heq, Measure.restrict_add_restrict_compl hs]
+
+/-- **Measurable representatives of a real density near a point of continuity.** If a real function
+`f` is continuous at every point near `x` and `μ` is s-finite, then there is a measurable function
+that equals `f` near `x` and gives the same weighted measure as `f`. -/
+theorem exists_measurable_eventuallyEq_withDensity_ofReal_eq {α : Type*} [MeasurableSpace α]
+    [TopologicalSpace α] [OpensMeasurableSpace α] {μ : Measure α} [SFinite μ] {f : α → ℝ} {x : α}
+    (hf : ∀ᶠ y in 𝓝 x, ContinuousAt f y) :
+    ∃ g : α → ℝ, Measurable g ∧ g =ᶠ[𝓝 x] f ∧
+      μ.withDensity (fun y ↦ ENNReal.ofReal (g y)) =
+        μ.withDensity (fun y ↦ ENNReal.ofReal (f y)) := by
+  classical
+  obtain ⟨V, hfV, hV, hx⟩ := eventually_nhds_iff.mp hf
+  have hfVm : Measurable (V.domRestrict f) :=
+    ContinuousOn.domRestrict (fun y hy ↦ (hfV y hy).continuousWithinAt) |>.measurable
+  obtain ⟨g, hg, hgf, hgV, hgμ⟩ := exists_measurable_le_eqOn_withDensity_eq (μ := μ)
+    hV.measurableSet (f := fun y ↦ ENNReal.ofReal (f y)) (ENNReal.measurable_ofReal.comp hfVm)
+  refine ⟨V.piecewise f fun y ↦ (g y).toReal,
+    measurable_of_restrict_of_restrict_compl hV.measurableSet ?_ ?_,
+    (Set.piecewise_eqOn V f _).eventuallyEq_of_mem (hV.mem_nhds hx), ?_⟩
+  · rwa [Set.domRestrict_piecewise]
+  · rw [Set.domRestrict_piecewise_compl]
+    exact hg.ennreal_toReal.comp measurable_subtypeVal
+  · rw [← hgμ]
+    congr 1 with y
+    by_cases hy : y ∈ V
+    · rw [Set.piecewise_eq_of_mem _ _ _ hy, hgV hy]
+    · rw [Set.piecewise_eq_of_notMem _ _ _ hy,
+        ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hgf y))]
 
 end MeasureTheory
