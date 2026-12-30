@@ -179,7 +179,7 @@ private theorem weights_of_isDomain [IsDomain R] {M : Matrix (Fin 3) (Fin 3) R} 
 @[simp]
 theorem c₄_linearSubstRep (M : Matrix (Fin 3) (Fin 3) R) (U : homogeneousSubmodule (Fin 3) R 3) :
     c₄ (linearSubstRep (Fin 3) R 3 (op M) U) = M.det ^ 4 * c₄ U := by
-  obtain ⟨A, _, _, _, φ, M₀, U₀, hM, hdet, rfl, hT⟩ := exists_mapHomogeneousSubmodule_eq M U
+  obtain ⟨A, _, _, _, φ, M₀, U₀, hM, -, hdet, rfl, hT⟩ := exists_mapHomogeneousSubmodule_eq M U
   rw [← hT, c₄_mapHomogeneousSubmodule, (weights_of_isDomain hM U₀).1, map_mul, map_pow, hdet,
     c₄_mapHomogeneousSubmodule]
 
@@ -187,7 +187,7 @@ theorem c₄_linearSubstRep (M : Matrix (Fin 3) (Fin 3) R) (U : homogeneousSubmo
 @[simp]
 theorem c₆_linearSubstRep (M : Matrix (Fin 3) (Fin 3) R) (U : homogeneousSubmodule (Fin 3) R 3) :
     c₆ (linearSubstRep (Fin 3) R 3 (op M) U) = M.det ^ 6 * c₆ U := by
-  obtain ⟨A, _, _, _, φ, M₀, U₀, hM, hdet, rfl, hT⟩ := exists_mapHomogeneousSubmodule_eq M U
+  obtain ⟨A, _, _, _, φ, M₀, U₀, hM, -, hdet, rfl, hT⟩ := exists_mapHomogeneousSubmodule_eq M U
   rw [← hT, c₆_mapHomogeneousSubmodule, (weights_of_isDomain hM U₀).2.1, map_mul, map_pow, hdet,
     c₆_mapHomogeneousSubmodule]
 
@@ -195,7 +195,7 @@ theorem c₆_linearSubstRep (M : Matrix (Fin 3) (Fin 3) R) (U : homogeneousSubmo
 @[simp]
 theorem Δ_linearSubstRep (M : Matrix (Fin 3) (Fin 3) R) (U : homogeneousSubmodule (Fin 3) R 3) :
     Δ (linearSubstRep (Fin 3) R 3 (op M) U) = M.det ^ 12 * Δ U := by
-  obtain ⟨A, _, _, _, φ, M₀, U₀, hM, hdet, rfl, hT⟩ := exists_mapHomogeneousSubmodule_eq M U
+  obtain ⟨A, _, _, _, φ, M₀, U₀, hM, -, hdet, rfl, hT⟩ := exists_mapHomogeneousSubmodule_eq M U
   rw [← hT, Δ_mapHomogeneousSubmodule, (weights_of_isDomain hM U₀).2.2, map_mul, map_pow, hdet,
     Δ_mapHomogeneousSubmodule]
 

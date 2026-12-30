@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Finrank
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.LinearAlgebra.Matrix.MvPolynomial
-import Mathlib.Tactic.IntervalCases
 
 /-!
 # The ten coefficients of a ternary cubic
@@ -30,6 +29,7 @@ of ternary cubics to identities between polynomials in ten variables.
 
 ## Main results
 
+* `TauCeti.GenusOneModel.TernaryCubic.coeffEquiv_apply`: the coordinates as polynomial coefficients.
 * `TauCeti.GenusOneModel.TernaryCubic.coe_coeffEquiv_symm`: the cubic with given coefficients,
   written out.
 * `TauCeti.GenusOneModel.TernaryCubic.coeffEquiv_mapHomogeneousSubmodule`: the coordinates commute
@@ -82,6 +82,25 @@ coefficients is written out in `TernaryCubic.coe_coeffEquiv_symm`. -/
 noncomputable def coeffEquiv : homogeneousSubmodule (Fin 3) R 3 ≃ₗ[R] (Fin 10 → R) :=
   ((homogeneousMonomialBasis 3).reindex (Equiv.ofBijective _ bijective_exponent).symm).equivFun
 
+/-- The coordinates of a ternary cubic are its coefficients at
+`x³, y³, z³, x²y, x²z, xy², y²z, xz², yz², xyz`, in this order. -/
+theorem coeffEquiv_apply (U : homogeneousSubmodule (Fin 3) R 3) :
+    coeffEquiv R U =
+      let p : MvPolynomial (Fin 3) R := U
+      let x := Finsupp.single (0 : Fin 3) 1
+      let y := Finsupp.single (1 : Fin 3) 1
+      let z := Finsupp.single (2 : Fin 3) 1
+      ![p.coeff (3 • x), p.coeff (3 • y), p.coeff (3 • z), p.coeff (2 • x + y),
+        p.coeff (2 • x + z), p.coeff (x + 2 • y), p.coeff (2 • y + z), p.coeff (x + 2 • z),
+        p.coeff (y + 2 • z), p.coeff (x + y + z)] := by
+  have h (i : Fin 10) : coeffEquiv R U i = (U : MvPolynomial (Fin 3) R).coeff (exponent i) := by
+    simp [coeffEquiv]
+  ext i
+  rw [h]
+  fin_cases i <;>
+    exact congrArg (fun s ↦ (U : MvPolynomial (Fin 3) R).coeff s) <| Finsupp.ext fun j ↦ by
+      fin_cases j <;> simp [exponent]
+
 /-- The ternary cubic with given coefficients, written out. -/
 theorem coe_coeffEquiv_symm (v : Fin 10 → R) :
     ((coeffEquiv R).symm v : MvPolynomial (Fin 3) R) =
@@ -106,7 +125,7 @@ theorem exists_mapHomogeneousSubmodule_eq {R : Type*} [CommRing R]
     (M : Matrix (Fin 3) (Fin 3) R) (U : homogeneousSubmodule (Fin 3) R 3) :
     ∃ (A : Type) (_ : CommRing A) (_ : IsDomain A) (_ : CharZero A) (φ : A →+* R)
       (M₀ : Matrix (Fin 3) (Fin 3) A) (U₀ : homogeneousSubmodule (Fin 3) A 3),
-      M₀.det ≠ 0 ∧ φ M₀.det = M.det ∧ mapHomogeneousSubmodule φ 3 U₀ = U ∧
+      M₀.det ≠ 0 ∧ M₀.map φ = M ∧ φ M₀.det = M.det ∧ mapHomogeneousSubmodule φ 3 U₀ = U ∧
         ∀ V, mapHomogeneousSubmodule φ 3 (linearSubstRep (Fin 3) A 3 (op M₀) V) =
           linearSubstRep (Fin 3) R 3 (op M) (mapHomogeneousSubmodule φ 3 V) := by
   let A := MvPolynomial (Fin 10) ℤ
@@ -121,7 +140,7 @@ theorem exists_mapHomogeneousSubmodule_eq {R : Type*} [CommRing R]
       Function.comp_apply, φ, eval₂Hom_C]
     exact aeval_X (coeffEquiv R U) i
   refine ⟨_, inferInstance, inferInstance, inferInstance, φ, Matrix.mvPolynomialX (Fin 3) (Fin 3) A,
-    U₀, Matrix.det_mvPolynomialX_ne_zero (Fin 3) A, ?_, hU,
+    U₀, Matrix.det_mvPolynomialX_ne_zero (Fin 3) A, hM, ?_, hU,
     fun V ↦ Subtype.ext ?_⟩
   · rw [RingHom.map_det, RingHom.mapMatrix_apply, hM]
   · simp [map_linearSubst, hM]

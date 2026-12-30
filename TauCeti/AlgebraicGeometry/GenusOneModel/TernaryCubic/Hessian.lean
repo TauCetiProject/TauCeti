@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.GenusOneModel.TernaryCubic.Invariants
 public import TauCeti.RingTheory.LocalRing.Hessian
-import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.RingTheory.MvPolynomial.Evaluation.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Hessian
 
 /-!
 # The Hessian of a ternary cubic and the Hesse pencil
@@ -163,15 +164,6 @@ theorem hessian_smul (r : R) (U : homogeneousSubmodule (Fin 3) R 3) :
   ext i
   fin_cases i <;> simp [hessianCoeff] <;> ring
 
-/-- The Hessian matrix of `U(Mx)` is `Mᵀ (∂²U)(Mx) M`. -/
-private theorem hessian_linearSubst (M : Matrix (Fin 3) (Fin 3) R) (p : MvPolynomial (Fin 3) R) :
-    TauCeti.hessian pderiv (linearSubst M p) =
-      (M.map C)ᵀ * (TauCeti.hessian pderiv p).map (linearSubst M) * M.map C := by
-  ext1 i j
-  simp only [hessian_apply, pderiv_linearSubst, map_sum, pderiv_C_mul, Matrix.mul_apply,
-    transpose_apply, map_apply, Finset.sum_mul, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
-
 private theorem hessian_linearSubstRep_of_isDomain [IsDomain R] [CharZero R]
     (M : Matrix (Fin 3) (Fin 3) R) (U : homogeneousSubmodule (Fin 3) R 3) :
     hessian (linearSubstRep (Fin 3) R 3 (op M) U) =
@@ -180,10 +172,9 @@ private theorem hessian_linearSubstRep_of_isDomain [IsDomain R] [CharZero R]
   have h := congrArg (linearSubst M) (two_mul_hessian U)
   rw [map_mul, map_ofNat, map_neg, AlgHom.map_det] at h
   have hdet : (M.map C).det = (C M.det : MvPolynomial (Fin 3) R) := (C.map_det M).symm
-  rw [two_mul_hessian, coe_linearSubstRep_apply, unop_op, hessian_linearSubst, det_mul, det_mul,
-    det_transpose, hdet, Submodule.coe_smul, coe_linearSubstRep_apply, unop_op, smul_eq_C_mul,
-    mul_left_comm, h, map_pow, AlgHom.mapMatrix_apply]
-  ring
+  simp only [two_mul_hessian, coe_linearSubstRep_apply, unop_op, hessian_linearSubst, det_mul,
+    det_transpose, hdet, Submodule.coe_smul, smul_eq_C_mul, map_pow, ← AlgHom.mapMatrix_apply]
+  linear_combination -(C M.det ^ 2) * h
 
 /-- The Hessian of `U(Mx)` is `(det M)² H(U)(Mx)`, for every matrix `M`. -/
 @[simp]
@@ -191,7 +182,7 @@ theorem hessian_linearSubstRep (M : Matrix (Fin 3) (Fin 3) R)
     (U : homogeneousSubmodule (Fin 3) R 3) :
     hessian (linearSubstRep (Fin 3) R 3 (op M) U) =
       M.det ^ 2 • linearSubstRep (Fin 3) R 3 (op M) (hessian U) := by
-  obtain ⟨A, _, _, _, φ, M₀, U₀, -, hdet, rfl, hT⟩ := exists_mapHomogeneousSubmodule_eq M U
+  obtain ⟨A, _, _, _, φ, M₀, U₀, -, -, hdet, rfl, hT⟩ := exists_mapHomogeneousSubmodule_eq M U
   have h := congrArg (mapHomogeneousSubmodule φ 3) (hessian_linearSubstRep_of_isDomain M₀ U₀)
   rwa [← hessian_mapHomogeneousSubmodule, hT, map_smulₛₗ, hT, map_pow, hdet,
     ← hessian_mapHomogeneousSubmodule] at h
@@ -228,18 +219,15 @@ private theorem eq_zero_of_coeffEquiv_linearSubstRep_zero [IsDomain R] [Infinite
     {W : homogeneousSubmodule (Fin 3) R 3}
     (h : ∀ M : Matrix (Fin 3) (Fin 3) R, M.det ≠ 0 →
       coeffEquiv R (linearSubstRep (Fin 3) R 3 (op M) W) 0 = 0) : W = 0 := by
-  have hW : X 0 * (W : MvPolynomial (Fin 3) R) = 0 := MvPolynomial.funext fun p ↦ by
-    rw [map_mul, eval_X, map_zero]
-    by_cases hp : p 0 = 0
-    · rw [hp, zero_mul]
-    · have := h !![p 0, 0, 0; p 1, 1, 0; p 2, 0, 1] (by simpa [det_fin_three] using hp)
-      rw [coeffEquiv_linearSubstRep_zero] at this
-      convert mul_zero _ using 2
-      rw [← this]
-      congr 2
-      ext i
-      fin_cases i <;> rfl
-  exact Subtype.ext ((mul_eq_zero.mp hW).resolve_left (X_ne_zero 0))
+  refine Subtype.ext <| ((mem_homogeneousSubmodule 3 _).mp W.property)
+    |>.eq_zero_of_forall_eval_eq_zero_of_eval_ne_zero (isHomogeneous_X R 0)
+      (Cardinal.natCast_lt_aleph0.le.trans (Cardinal.aleph0_le_mk R)) (X_ne_zero 0) fun p hp ↦ ?_
+  have := h !![p 0, 0, 0; p 1, 1, 0; p 2, 0, 1] (by simpa [det_fin_three] using hp)
+  rw [coeffEquiv_linearSubstRep_zero] at this
+  have hp' : (fun i ↦ !![p 0, 0, 0; p 1, 1, 0; p 2, 0, 1] i 0) = p := by
+    ext i
+    fin_cases i <;> rfl
+  rwa [hp'] at this
 
 /-- The coefficient of `x³` in the part of `H(rv + sw)` of degree two in `r`. -/
 private def polarCoeff (v w : Fin 10 → R) : R :=
