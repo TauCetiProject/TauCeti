@@ -14,6 +14,7 @@ import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
 import TauCeti.RingTheory.PowerSeries.LinearRecurrence
 import TauCeti.RingTheory.PowerSeries.Rational.LowestTerms
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Closed forms of the coefficients of rational power series
@@ -28,7 +29,9 @@ exactly one closed form that holds for all large `n`. It gives the coefficients 
 `P % Q` by `Q`, so the indices `n` at which it fails are those at which the quotient `P / Q` has a
 nonzero coefficient, that is, the elements of the exceptional set of `f`. The degrees of the `p γ`
 show how far the fraction can be reduced: for `j ≤ m γ`, the factor `(1 - γ X) ^ j` can be cancelled
-if and only if `deg (p γ) < m γ - j`.
+if and only if `deg (p γ) < m γ - j`. This criterion and the bound `deg (p γ) < m γ` hold over every
+domain of characteristic zero. The existence of the closed form does not: `1 / (1 - X)³` has the
+coefficients `(n + 1) (n + 2) / 2`, which no polynomial with integer coefficients gives.
 
 For example, `X / (1 - X)²` has the coefficients `f(n) = n`, with `p 1 = X` of degree `1 = m 1 - 1`,
 and is in lowest terms. The fraction `(1 - X) / (1 - X)²` has the coefficients `f(n) = 1`, with
@@ -70,16 +73,15 @@ open scoped Polynomial
 
 namespace PowerSeries
 
-variable {K : Type*} [Field K] {s : Finset K} {m : K → ℕ} {f : ℕ → K} {P Q : K[X]} {p : K → K[X]}
-
 /-- The polynomials `∏ γ ∈ s, (X - γ) ^ m γ` and `Q = ∏ γ ∈ s, (1 - γ X) ^ m γ` are reflections of
 each other. So the first one, evaluated at the shift of sequences, annihilates `f` if and only if
 `∑ f(n) Xⁿ` is a proper fraction with denominator `Q`. -/
-private theorem aeval_prod_X_sub_C_pow_eq_zero_iff (hs : ∀ γ ∈ s, γ ≠ 0)
+private theorem aeval_prod_X_sub_C_pow_eq_zero_iff {R : Type*} [CommRing R] [IsDomain R]
+    {s : Finset R} {m : R → ℕ} {f : ℕ → R} {Q : R[X]} (hs : ∀ γ ∈ s, γ ≠ 0)
     (hQ : Q = ∏ γ ∈ s, (1 - Polynomial.C γ * Polynomial.X) ^ m γ) :
-    Polynomial.aeval (LinearMap.funLeft K K Nat.succ)
+    Polynomial.aeval (LinearMap.funLeft R R Nat.succ)
         (∏ γ ∈ s, (Polynomial.X - Polynomial.C γ) ^ m γ) f = 0 ↔
-      ∃ R : K[X], R.degree < Q.degree ∧ mk f * (Q : K⟦X⟧) = R := by
+      ∃ A : R[X], A.degree < Q.degree ∧ mk f * (Q : R⟦X⟧) = A := by
   have hdeg : Q.degree = (∑ γ ∈ s, m γ : ℕ) := by
     rw [hQ, Polynomial.degree_prod, Nat.cast_sum]
     refine Finset.sum_congr rfl fun γ hγ ↦ ?_
@@ -93,6 +95,8 @@ private theorem aeval_prod_X_sub_C_pow_eq_zero_iff (hs : ∀ γ ∈ s, γ ≠ 0)
   have h := aeval_funLeft_succ_tail_eq_zero_iff_exists_degree_lt
     (Polynomial.natDegree_prod_X_sub_C_pow s (fun γ ↦ γ) m).le f 0
   simpa only [add_zero, hrefl, hdeg, mul_comm] using h
+
+variable {K : Type*} [Field K] {s : Finset K} {m : K → ℕ} {f : ℕ → K} {P Q : K[X]} {p : K → K[X]}
 
 /-- **Closed form of the coefficients of a proper fraction**: over a field of characteristic zero,
 let `Q = ∏ γ ∈ s, (1 - γ X) ^ m γ` with nonzero `γ`. Then `∑ f(n) Xⁿ` is a fraction with denominator
@@ -139,11 +143,10 @@ theorem eventually_eq_sum_eval_mul_pow_iff (hs : ∀ γ ∈ s, γ ≠ 0) (hQ : Q
   -- Both `g` and `e` are annihilated by a polynomial in the shift, with nonzero constant term. So
   -- `g - e` is, and it vanishes from `N` on.
   have hg : Polynomial.aeval (LinearMap.funLeft K K Nat.succ) Q.reverse g = 0 := by
-    refine (aeval_funLeft_succ_tail_eq_zero_iff_exists_degree_lt Q.reverse_natDegree_le g 0).2
-      ⟨P % Q, ?_, ?_⟩
-    · rw [add_zero, ← Polynomial.degree_eq_natDegree hQ]
-      exact Polynomial.degree_mod_lt P hQ
-    · rw [Polynomial.reverse, Polynomial.reflect_reflect, mul_comm, mk_sub_coeff_div_mul_coe hf]
+    rw [Polynomial.reverse]
+    refine (aeval_funLeft_succ_reflect_tail_eq_zero_iff le_rfl (mk_sub_coeff_div_mul_coe hf) 0).2 ?_
+    rw [add_zero, ← Polynomial.degree_eq_natDegree hQ]
+    exact Polynomial.degree_mod_lt P hQ
   have he : Polynomial.aeval (LinearMap.funLeft K K Nat.succ) A e = 0 :=
     TauCeti.aeval_funLeft_succ_sum_eval_mul_pow_eq_zero
       (fun γ _ ↦ Polynomial.degree_le_natDegree.trans_lt (by exact_mod_cast Nat.lt_succ_self _))
@@ -194,38 +197,59 @@ theorem exists_eventually_eq_sum_eval_mul_pow_iff (hs : ∀ γ ∈ s, γ ≠ 0)
   rw [← TauCeti.eventually_sum_eval_mul_pow_eq_iff hs]
   exact eventually_congr (hp'.mono fun n hn ↦ by rw [hn, eq_comm])
 
-/-- Over a field of characteristic zero, if the coefficients of the fraction of `P` by
+end CharZero
+
+section Domain
+
+variable {R : Type*} [CommRing R] [IsDomain R] [CharZero R] {s : Finset R} {m : R → ℕ} {f : ℕ → R}
+  {P Q : R[X]} {p : R → R[X]}
+
+/-- Over a domain of characteristic zero, if the coefficients of the fraction of `P` by
 `Q = ∏ γ ∈ s, (1 - γ X) ^ m γ`, with nonzero `γ`, have the closed form `∑ γ ∈ s, p γ (n) * γ ^ n`
 for all large `n`, then every `p γ` has degree less than `m γ`. -/
 theorem degree_lt_of_eventually_eq_sum_eval_mul_pow (hs : ∀ γ ∈ s, γ ≠ 0)
-    (hQ : Q = ∏ γ ∈ s, (1 - Polynomial.C γ * Polynomial.X) ^ m γ) (hf : mk f * (Q : K⟦X⟧) = P)
-    (hp : ∀ᶠ n in atTop, f n = ∑ γ ∈ s, (p γ).eval (n : K) * γ ^ n) {γ : K} (hγ : γ ∈ s) :
+    (hQ : Q = ∏ γ ∈ s, (1 - Polynomial.C γ * Polynomial.X) ^ m γ) (hf : mk f * (Q : R⟦X⟧) = P)
+    (hp : ∀ᶠ n in atTop, f n = ∑ γ ∈ s, (p γ).eval (n : R) * γ ^ n) {γ : R} (hγ : γ ∈ s) :
     (p γ).degree < m γ := by
-  obtain ⟨q, hq, h⟩ := exists_eventually_eq_sum_eval_mul_pow_iff hs hQ hf
-  exact (h p).1 hp γ hγ ▸ hq γ hγ
+  -- Over the fraction field, the closed form of `f` is unique, and there is one with these degrees.
+  let φ : R →+* FractionRing R := algebraMap R (FractionRing R)
+  have hφ : Function.Injective φ := IsFractionRing.injective R (FractionRing R)
+  let m' : FractionRing R → ℕ := Function.extend φ m 0
+  let p' : FractionRing R → (FractionRing R)[X] := Function.extend φ (fun γ ↦ (p γ).map φ) 0
+  have hm' (γ : R) : m' (φ γ) = m γ := hφ.extend_apply _ _ γ
+  have hp' (γ : R) : p' (φ γ) = (p γ).map φ := hφ.extend_apply _ _ γ
+  obtain ⟨q, hq, h⟩ := exists_eventually_eq_sum_eval_mul_pow_iff (s := s.map ⟨φ, hφ⟩) (m := m')
+    (f := fun n ↦ φ (f n)) (P := P.map φ) (Q := Q.map φ)
+    (by simpa [map_eq_zero_iff φ hφ] using hs)
+    (by simp [hQ, Polynomial.map_prod, hm'])
+    (by
+      have := congrArg (PowerSeries.map φ) hf
+      rwa [map_mul, ← Polynomial.polynomial_map_coe, ← Polynomial.polynomial_map_coe] at this)
+  have hγ' : φ γ ∈ s.map ⟨φ, hφ⟩ := Finset.mem_map_of_mem ⟨φ, hφ⟩ hγ
+  have hpq := (h p').1 (hp.mono fun n hn ↦ by simp [hn, hp']) _ hγ'
+  rw [← Polynomial.degree_map_eq_of_injective hφ, ← hp', hpq, ← hm']
+  exact hq _ hγ'
 
-/-- Over a field of characteristic zero, let the coefficients of the fraction of `P` by
+/-- Over a domain of characteristic zero, let the coefficients of the fraction of `P` by
 `Q = ∏ γ ∈ s, (1 - γ X) ^ m γ`, with nonzero `γ`, have the closed form `∑ γ ∈ s, p γ (n) * γ ^ n`
 for all large `n`, and let `γ ∈ s` and `j ≤ m γ`. The factor `(1 - γ X) ^ j` of `Q` divides `P`, so
 that it can be cancelled, if and only if `p γ` has degree less than `m γ - j`. -/
 theorem one_sub_C_mul_X_pow_dvd_iff_degree_lt (hs : ∀ γ ∈ s, γ ≠ 0)
-    (hQ : Q = ∏ γ ∈ s, (1 - Polynomial.C γ * Polynomial.X) ^ m γ) (hf : mk f * (Q : K⟦X⟧) = P)
-    (hp : ∀ᶠ n in atTop, f n = ∑ γ ∈ s, (p γ).eval (n : K) * γ ^ n) {γ : K} (hγ : γ ∈ s) {j : ℕ}
+    (hQ : Q = ∏ γ ∈ s, (1 - Polynomial.C γ * Polynomial.X) ^ m γ) (hf : mk f * (Q : R⟦X⟧) = P)
+    (hp : ∀ᶠ n in atTop, f n = ∑ γ ∈ s, (p γ).eval (n : R) * γ ^ n) {γ : R} (hγ : γ ∈ s) {j : ℕ}
     (hj : j ≤ m γ) :
     (1 - Polynomial.C γ * Polynomial.X) ^ j ∣ P ↔ (p γ).degree < (m γ - j : ℕ) := by
   classical
-  let D : K[X] := (1 - Polynomial.C γ * Polynomial.X) ^ j
+  let D : R[X] := (1 - Polynomial.C γ * Polynomial.X) ^ j
   -- Cancelling `D` from `Q` lowers the exponent of `γ` by `j`.
-  let m' (δ : K) : ℕ := m δ - if γ = δ then j else 0
-  let Q' : K[X] := ∏ δ ∈ s, (1 - Polynomial.C δ * Polynomial.X) ^ m' δ
+  let m' (δ : R) : ℕ := m δ - if γ = δ then j else 0
+  let Q' : R[X] := ∏ δ ∈ s, (1 - Polynomial.C δ * Polynomial.X) ^ m' δ
   have hQQ' : Q = D * Q' := by
-    have hm' (δ : K) : m δ = (if γ = δ then j else 0) + m' δ := by grind
+    have hm' (δ : R) : m δ = (if γ = δ then j else 0) + m' δ := by grind
     simp only [hQ, hm', pow_add, Finset.prod_mul_distrib, pow_ite, pow_zero, Finset.prod_ite_eq,
       hγ, ite_true, D, Q']
   have hm' : m' γ = m γ - j := by simp [m']
   have hD : D ≠ 0 := pow_ne_zero j (Polynomial.one_sub_C_mul_X_ne_zero γ)
-  have hQ₀ : Q ≠ 0 := hQ ▸ Finset.prod_ne_zero_iff.2 fun δ _ ↦
-    pow_ne_zero _ (Polynomial.one_sub_C_mul_X_ne_zero δ)
   rw [← hm']
   constructor
   · rintro ⟨P', rfl⟩
@@ -237,19 +261,26 @@ theorem one_sub_C_mul_X_pow_dvd_iff_degree_lt (hs : ∀ γ ∈ s, γ ≠ 0)
       · exact h
       · rw [show m' δ = m δ by simp [m', hne.symm]]
         exact degree_lt_of_eventually_eq_sum_eval_mul_pow hs hQ hf hp hδ
-    obtain ⟨R, -, hR⟩ := (exists_degree_lt_iff_exists_eq_sum_eval_mul_pow hs rfl).2
-      ⟨p, hdeg, fun n ↦
-        sub_eq_iff_eq_add'.2 ((eventually_eq_sum_eval_mul_pow_iff hs hQ₀ hf).1 hp n)⟩
-    -- The remainder of `P` modulo `Q` is `D * R`.
-    rw [← mul_coe_mul_eq_coe_mul_iff hD, ← hQQ', mk_sub_coeff_div_mul_coe hf,
-      Polynomial.coe_inj] at hR
-    exact (EuclideanDomain.dvd_mod_iff ⟨Q', hQQ'⟩).1 ⟨R, hR⟩
+    -- The series of the closed form is a fraction with denominator `Q'`, and it differs from
+    -- `∑ f(n) Xⁿ` by a polynomial `L`.
+    let e (n : ℕ) : R := ∑ δ ∈ s, (p δ).eval (n : R) * δ ^ n
+    obtain ⟨A, -, hA⟩ := (aeval_prod_X_sub_C_pow_eq_zero_iff (f := e) hs rfl).1 <|
+      TauCeti.aeval_funLeft_succ_sum_eval_mul_pow_eq_zero hdeg fun δ hδ ↦
+        Finset.dvd_prod_of_mem (fun δ ↦ (Polynomial.X - Polynomial.C δ) ^ m' δ) hδ
+    obtain ⟨N, hN⟩ := eventually_atTop.1 hp
+    obtain ⟨L, hL⟩ := (exists_coe_eq_iff (φ := mk f - mk e)).2
+      ⟨N, fun n hn ↦ by rw [map_sub, coeff_mk, coeff_mk, hN n hn, sub_self]⟩
+    refine ⟨L * Q' + A, Polynomial.coe_injective R ?_⟩
+    rw [← hf, hQQ', mul_coe_mul_eq_coe_mul_iff hD, Polynomial.coe_add, Polynomial.coe_mul, hL, ← hA]
+    ring
+
+end Domain
 
 /-- **Minimality criterion by degrees**: over a field of characteristic zero, let `∑ f(n) Xⁿ` be the
 fraction of `P` by `Q = ∏ γ ∈ s, (1 - γ X) ^ m γ`, with nonzero `γ` and positive `m γ`, and let
 `f(n) = ∑ γ ∈ s, p γ (n) * γ ^ n` for all large `n`. Then the fraction is in lowest terms if and
 only if every `p γ` has the largest possible degree, `m γ - 1`. -/
-theorem isCoprime_iff_forall_degree_eq (hs : ∀ γ ∈ s, γ ≠ 0) (hm : ∀ γ ∈ s, m γ ≠ 0)
+theorem isCoprime_iff_forall_degree_eq [CharZero K] (hs : ∀ γ ∈ s, γ ≠ 0) (hm : ∀ γ ∈ s, m γ ≠ 0)
     (hQ : Q = ∏ γ ∈ s, (1 - Polynomial.C γ * Polynomial.X) ^ m γ) (hf : mk f * (Q : K⟦X⟧) = P)
     (hp : ∀ᶠ n in atTop, f n = ∑ γ ∈ s, (p γ).eval (n : K) * γ ^ n) :
     IsCoprime P Q ↔ ∀ γ ∈ s, (p γ).degree = (m γ - 1 : ℕ) := by
@@ -267,7 +298,5 @@ theorem isCoprime_iff_forall_degree_eq (hs : ∀ γ ∈ s, γ ≠ 0) (hm : ∀ �
       Nat.sub_add_cancel (Nat.pos_of_ne_zero (hm γ hγ))]
     exact degree_lt_of_eventually_eq_sum_eval_mul_pow hs hQ hf hp hγ
   exact ⟨h.antisymm, Eq.ge⟩
-
-end CharZero
 
 end PowerSeries
