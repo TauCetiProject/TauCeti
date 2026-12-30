@@ -6,6 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import Mathlib.Algebra.Order.Ring.Defs
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.GroupWithZero.Basic
+import TauCeti.Algebra.Field.Basic
 
 /-!
 # Quantum dimensions as finite weight sums
@@ -44,7 +49,7 @@ theorem quantumNat_def (n : ℕ) (v : R) :
     quantumNat n (1 : R) = n := by
   simp [quantumNat]
 
-/-- Reversing the weights interchanges the parameter and its inverse. -/
+/-- The quantum natural number is invariant under inversion of the parameter. -/
 @[simp] theorem quantumNat_inv (n : ℕ) (v : R) : quantumNat n v⁻¹ = quantumNat n v := by
   rw [quantumNat, quantumNat, ← Finset.sum_range_reflect]
   refine Finset.sum_congr rfl fun j hj => ?_
@@ -52,6 +57,12 @@ theorem quantumNat_def (n : ℕ) (v : R) :
   congr 1
   simp only [Finset.mem_range] at hj
   omega
+
+/-- A positive color has positive quantum dimension at every positive parameter. -/
+theorem quantumNat_pos [LinearOrder R] [IsStrictOrderedRing R] {v : R} (hv : 0 < v)
+    {n : ℕ} (hn : 0 < n) : 0 < quantumNat n v := by
+  rw [quantumNat_def]
+  exact Finset.sum_pos (fun _ _ => zpow_pos hv _) (Finset.nonempty_range_iff.mpr hn.ne')
 
 end
 
@@ -63,7 +74,7 @@ theorem quantumNat_eq_qInt (n : ℕ) {v : K} (hv : v ≠ 0) :
   simpa only [quantumNat, Units.val_zpow_eq_zpow_val, Units.val_inv_eq_inv_val,
     Units.val_mk0] using (qInt_add_inv_eq_sum (Units.mk0 v hv) n).symm
 
-@[simp] theorem quantumNat_neg_one (n : ℕ) :
+@[simp] theorem quantumNat_neg_one_right (n : ℕ) :
     quantumNat n (-1 : K) = (-1 : K) ^ (n + 1) * n := by
   rw [quantumNat_eq_qInt n (by simp), inv_neg, inv_one, ← neg_add, one_add_one_eq_two,
     qInt_neg_two_left]
@@ -71,10 +82,8 @@ theorem quantumNat_eq_qInt (n : ℕ) {v : K} (hv : v ≠ 0) :
 /-- Away from the zeros of the Weyl denominator we recover the quotient formula. -/
 theorem quantumNat_eq_quantumInteger (n : ℕ) {v : K} (hv : v ≠ 0) (hs : v ^ 2 ≠ 1) :
     quantumNat n v = quantumInteger v n := by
-  have hd : v - v⁻¹ ≠ 0 := sub_ne_zero.mpr fun h => hs (by
-    rw [sq]
-    exact (congrArg (v * ·) h).trans (mul_inv_cancel₀ hv))
-  exact (quantumInteger_natCast_eq_sum hd n).symm
+  have hd : v - v⁻¹ ≠ 0 := (sub_inv_eq_zero_iff hv).not.mpr hs
+  rw [quantumNat_def, quantumInteger_natCast_eq_sum hd]
 
 /-- Clearing the Weyl denominator works even at exceptional parameters. -/
 theorem sub_inv_mul_quantumNat (n : ℕ) (v : K) :
@@ -90,5 +99,12 @@ theorem quantumNat_eq_zero_iff (n : ℕ) {v : K} (hv : v ≠ 0) (hs : v ^ 2 ≠ 
     quantumNat n v = 0 ↔ (v ^ 2) ^ n = 1 := by
   rw [quantumNat_eq_quantumInteger n hv hs, quantumInteger_eq_zero_iff hv, zpow_mul,
     zpow_natCast, zpow_ofNat]
+
+/-- If the square of the parameter has order ℓ other than one, precisely the
+multiples of ℓ have zero quantum dimension. -/
+theorem quantumNat_eq_zero_iff_dvd (n : ℕ) {v : K} (hv : v ≠ 0) {ℓ : ℕ}
+    (h : IsPrimitiveRoot (v ^ 2) ℓ) (hℓ : ℓ ≠ 1) : quantumNat n v = 0 ↔ ℓ ∣ n := by
+  have hs : v ^ 2 ≠ 1 := fun e => hℓ (IsPrimitiveRoot.one_left_iff.mp (e ▸ h))
+  rw [quantumNat_eq_zero_iff n hv hs, h.pow_eq_one_iff_dvd]
 
 end TauCeti
