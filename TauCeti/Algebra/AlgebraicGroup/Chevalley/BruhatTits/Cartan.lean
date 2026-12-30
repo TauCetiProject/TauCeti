@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
 import TauCeti.Algebra.Algebra.Operations
 import TauCeti.GroupTheory.DoubleCoset.Identity
+import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
 # The Cartan decomposition of a split semisimple Chevalley group
@@ -51,7 +52,8 @@ exactly on the big cell `U⁻ T U`, and which have dominant weights `μ_a`.
 * `TauCeti.DynkinType.ChevalleyDatum.exists_eq_map_mul_torusPoints_zpow_mul_map`: the decomposition
   `g = k π^l k'` of a point of `𝒢(K)`, with `k` and `k'` in `𝒢(O)`.
 * `TauCeti.DynkinType.ChevalleyDatum.eq_of_map_mul_torusPoints_zpow_mul_map_eq`: the dominant
-  cocharacter `l` is unique, for every domain `O` in `K` and every nonunit `π` of `O`.
+  cocharacter `l` is unique, for every injective homomorphism `O → K` of commutative rings and every
+  nonunit of `O` whose image `π` is a unit.
 * `TauCeti.DynkinType.ChevalleyDatum.existsUnique_dominantCocharacters_mem_doubleCoset`: every point
   of `𝒢(K)` lies in the double coset of exactly one dominant cocharacter.
 
@@ -128,19 +130,71 @@ private theorem minorProd_of_mem_positivePoints {u : D.points A} (hu : u ∈ D.p
 
 end MinorProd
 
-/-! ### Uniqueness -/
+/-! ### Points that come from a ring mapping to `K` -/
 
-section Uniqueness
+section RingHom
 
-variable {O : Type w} {K : Type v} [CommRing O] [Field K] {f : O →+* K}
+variable {O : Type w} {K : Type v} [CommRing O] [CommRing K] {f : O →+* K}
 
 /-- The map `𝒢(O) → 𝒢(K)`. -/
 local notation "ψ" => GeneralLinear.IntegralPointsPresentation.map (D.pointsPresentation O)
   (D.pointsPresentation K) f
 
+/-- If an integral point has big-cell factorization `v t u` over `K`, and the inverse of the
+character of `t` is integral, then `v` and `u` are integral. -/
+private theorem mem_range_of_map_eq_mul (hf : Function.Injective f) {k : D.points O}
+    {v u : D.points K}
+    (hv : v ∈ D.negativePoints K) (hu : u ∈ D.positivePoints K) {s : Fin t.rank → Kˣ}
+    (hk : ψ k = v * D.torusPoints K s * u) {c : O}
+    (hc : f c = ((D.minorChar s)⁻¹ : Kˣ)) :
+    v ∈ (ψ).range ∧ u ∈ (ψ).range := by
+  have hF : Δ(ψ k) = D.minorChar s := by
+    rw [hk, D.minorProd_mul_positivePoints _ hu, D.minorProd_negativePoints_mul hv,
+      minorProd_torusPoints]
+  rw [GeneralLinear.IntegralPointsPresentation.coe_map, Matrix.GeneralLinearGroup.val_map_apply,
+    Matrix.leadingBlockMinorProduct_map] at hF
+  have hunit : IsUnit Δ(k) := .of_mul_eq_one c (hf (by
+    rw [map_mul, hF, hc, Units.mul_inv, map_one]))
+  obtain ⟨v₀, hv₀, r, u₀, hu₀, rfl⟩ := D.mem_range_bigCellMul_iff.mp
+    (D.mem_range_bigCellMul_iff_isUnit_leadingBlockMinorProduct.mpr hunit)
+  rw [map_mul, map_mul, map_torusPoints] at hk
+  obtain ⟨rfl, -, rfl⟩ := D.eq_of_negativePoints_mul_torusPoints_mul_positivePoints_eq
+    (D.map_negativePoints_le _ ⟨v₀, hv₀, rfl⟩) hv (D.map_positivePoints_le _ ⟨u₀, hu₀, rfl⟩) hu hk
+  exact ⟨⟨v₀, rfl⟩, ⟨u₀, rfl⟩⟩
+
+/-- If the product of the minors at a torus point divides all its values on the double coset, then a
+negative power of every simple root is integral at this torus point. -/
+private theorem exists_map_eq_torusCharacter_simpleRoot_zpow_neg {s : Fin t.rank → Kˣ}
+    (hdvd : ∀ e e' : D.points O, ∃ c : O,
+      Δ(ψ e * D.torusPoints K s * ψ e') = f c * D.minorChar s)
+    (i : Fin t.rank) : ∃ n : ℤ, 0 < n ∧ ∃ c : O, f c =
+      (torusCharacter s (D.coordinateRoot (t.simpleIndex ht i)) ^ (-n) : Kˣ) := by
+  have hchar : D.minorChar (D.simpleReflectionTorusParameter i K s) = D.minorChar s /
+      torusCharacter s (D.coordinateRoot (t.simpleIndex ht i)) ^
+        ∑ j, (D.leadingBlockWeight (orderedWeightBlock (t.weightDegree ht) D.weight j) :
+          Fin t.rank → ℤ) i := by
+    simp only [minorChar, torusCharacter_simpleReflectionTorusParameter, Finset.prod_div_distrib,
+      Finset.prod_zpow_eq_zpow_sum]
+  obtain ⟨c, hc⟩ := hdvd (D.weylElement (t.simpleIndex ht i) O 1)
+    (D.weylElement (t.simpleIndex ht i) O 1)⁻¹
+  rw [map_inv, D.pointsPresentation_map_weylElement, map_one, weylElement_conj_torusPoints,
+    minorProd_torusPoints, hchar] at hc
+  refine ⟨∑ j, (D.leadingBlockWeight (orderedWeightBlock (t.weightDegree ht) D.weight j) :
+    Fin t.rank → ℤ) i, ?_, c, ?_⟩
+  · -- All `μ_a` are nonnegative on the simple coroot, and one of them is positive.
+    simp only [← t.coroot'_simpleIndex_apply ht i]
+    obtain ⟨a, ha⟩ := D.exists_coroot'_leadingBlockWeight_pos (simpleIndex_mem_posRoots i)
+    obtain ⟨j, rfl⟩ := orderedWeightBlock_surjective (t.weightDegree ht) D.weight a
+    exact Finset.sum_pos' (fun j _ ↦ D.coroot'_leadingBlockWeight_nonneg _
+      (simpleIndex_mem_posRoots i)) ⟨j, Finset.mem_univ j, ha⟩
+  · refine ((D.minorChar s).mul_left_inj.mp ?_).symm
+    simp [← hc, div_eq_mul_inv, mul_comm]
+
+/-! ### Uniqueness -/
+
 /-- If `π^l'` lies in the double coset of `π^l`, with `l'` dominant, then `⟨l, μ_a⟩ ≤ ⟨l', μ_a⟩` for
 the weights `μ_a` of the leading weight-block minors. -/
-private theorem dotProduct_leadingBlockWeight_le [IsLocalRing O] (hf : Function.Injective f)
+private theorem dotProduct_leadingBlockWeight_le [IsLocalRing O] [Nontrivial K]
     {p : O} (hp : ¬IsUnit p) {π : Kˣ} (hπ : (π : K) = f p) {l l' : Fin t.rank → ℤ}
     (hl' : l' ∈ D.dominantCocharacters) {k k' : D.points O}
     (h : D.torusPoints K (fun i ↦ π ^ l' i) = ψ k * D.torusPoints K (fun i ↦ π ^ l i) * ψ k')
@@ -166,68 +220,80 @@ private theorem dotProduct_leadingBlockWeight_le [IsLocalRing O] (hf : Function.
         ψ (n⁻¹ * k) * D.torusPoints K (fun i ↦ π ^ l i) := by
     rw [← hconj, h]
     simp [mul_assoc]
-  have key : (π : K) ^ (l' ⬝ᵥ (w.map D.simpleReflectionCharacterMap).prod
-      (D.weightLatticeBasis.repr (D.leadingBlockWeight a))) *
+  have key : (π ^ (l' ⬝ᵥ (w.map D.simpleReflectionCharacterMap).prod
+      (D.weightLatticeBasis.repr (D.leadingBlockWeight a))) : Kˣ) *
         f (D.leadingBlockMinor a (n⁻¹ * k'⁻¹)) = f (D.leadingBlockMinor a (n⁻¹ * k)) *
-          (π : K) ^ (l ⬝ᵥ D.weightLatticeBasis.repr (D.leadingBlockWeight a)) := by
+          (π ^ (l ⬝ᵥ D.weightLatticeBasis.repr (D.leadingBlockWeight a)) : Kˣ) := by
     rw [← D.leadingBlockMinor_map a f, ← D.leadingBlockMinor_map a f]
     simpa only [leadingBlockMinor_torusPoints_mul, leadingBlockMinor_mul_torusPoints,
-      torusCharacter_torusPointMap, torusCharacter_zpow, dotProduct,
-      Units.val_zpow_eq_zpow_val] using congrArg (D.leadingBlockMinor a) hmul
+      torusCharacter_torusPointMap, torusCharacter_zpow, dotProduct] using
+        congrArg (D.leadingBlockMinor a) hmul
   obtain ⟨u, hu⟩ := D.mem_range_bigCellMul_iff_forall_isUnit_leadingBlockMinor.mp hw a
   refine le_trans ?_
     (D.dotProduct_list_prod_simpleReflectionCharacterMap_le_of_mem_dominantCocharacters hl'
       (fun i ↦ ?_) w)
-  · -- The difference `m` of the two sides has `f p ^ m = f (Δ_a (n⁻¹ k) u⁻¹)`, so `0 ≤ m`.
-    let := f.toAlgebra
-    have := (faithfulSMul_iff_algebraMap_injective O K).mpr hf
-    have hp0 : p ≠ 0 := by rintro rfl; exact π.ne_zero (by rw [hπ, map_zero])
-    rw [← sub_nonneg, ← Submodule.algebraMap_zpow_mem_one_iff (E := K) hp0 hp, Submodule.mem_one]
-    refine ⟨D.leadingBlockMinor a (n⁻¹ * k) * ↑u⁻¹, ?_⟩
-    have hu' : f u * f ↑u⁻¹ = 1 := by rw [← map_mul, Units.mul_inv, map_one]
-    rw [← hu] at key
-    set m := l ⬝ᵥ D.weightLatticeBasis.repr (D.leadingBlockWeight a)
-    set m' := l' ⬝ᵥ (w.map D.simpleReflectionCharacterMap).prod
-      (D.weightLatticeBasis.repr (D.leadingBlockWeight a))
-    rw [RingHom.algebraMap_toAlgebra, ← hπ, zpow_sub₀ π.ne_zero,
-      eq_div_iff (zpow_ne_zero _ π.ne_zero), map_mul]
-    linear_combination -f ↑u⁻¹ * key + (π : K) ^ m' * hu'
+  · -- Otherwise `f u = f (b * p ^ (j + 1))` for the unit `u` and `b = Δ_a (n⁻¹ k)`.
+    by_contra! hlt
+    obtain ⟨j, hj⟩ := Int.le.dest (Int.add_one_le_iff.mpr hlt)
+    rw [← hu, ← hj, add_assoc, zpow_add, Units.val_mul, mul_left_comm] at key
+    have hfu : f u = f (D.leadingBlockMinor a (n⁻¹ * k) * p ^ (j + 1)) := by
+      rw [(π ^ _).mul_right_inj.mp key, map_mul, map_pow, ← hπ, ← Units.val_pow_eq_pow_val,
+        ← zpow_natCast, Nat.cast_add_one, add_comm (j : ℤ)]
+    -- As `O` is local, the difference of the two arguments is a unit, in the kernel of `f`.
+    rcases IsLocalRing.isUnit_or_isUnit_of_isUnit_add ((sub_add_cancel (u : O)
+      (D.leadingBlockMinor a (n⁻¹ * k) * p ^ (j + 1))).symm ▸ u.isUnit) with hd | hd
+    · have := hd.map f
+      rw [map_sub, hfu, sub_self] at this
+      exact not_isUnit_zero this
+    · exact hp ((isUnit_pow_succ_iff).mp (isUnit_of_mul_isUnit_right hd))
   · simpa only [weightLatticeEmbedding_repr, t.coroot'_simpleIndex_apply ht] using
       D.coroot'_leadingBlockWeight_nonneg a (simpleIndex_mem_posRoots i)
 
-/-- **The Cartan decomposition: uniqueness.** Let `f : O →+* K` be an injective homomorphism to a
-field and `π` the image of a nonunit of `O`. Dominant cocharacters `l` and `l'` with
-`π^l' = k π^l k'`, for `k` and `k'` in the image of `𝒢(O)`, are equal. -/
+/-- **The Cartan decomposition: uniqueness.** Let `f : O →+* K` be an injective homomorphism of
+commutative rings and `π` a unit of `K` that is the image of a nonunit of `O`. Dominant
+cocharacters `l` and `l'` with `π^l' = k π^l k'`, for `k` and `k'` in the image of `𝒢(O)`, are
+equal. -/
 theorem eq_of_map_mul_torusPoints_zpow_mul_map_eq (hf : Function.Injective f) {p : O}
     (hp : ¬IsUnit p) {π : Kˣ} (hπ : (π : K) = f p) {l l' : Fin t.rank → ℤ}
     (hl : l ∈ D.dominantCocharacters) (hl' : l' ∈ D.dominantCocharacters) {k k' : D.points O}
     (h : ψ k * D.torusPoints K (fun i ↦ π ^ l i) * ψ k' = D.torusPoints K (fun i ↦ π ^ l' i)) :
     l = l' := by
-  have := hf.isDomain f
-  -- Replace `O` by its localization at a maximal ideal containing `p`.
+  -- Localize `O` and `K` at a maximal ideal of `O` containing `p`.
   obtain ⟨m, hm, hpm⟩ := exists_max_ideal_of_mem_nonunits hp
   let e := algebraMap O (Localization.AtPrime m)
-  have hunit (y : m.primeCompl) : IsUnit (f y) :=
-    ((map_ne_zero_iff f hf).mpr fun h0 ↦ y.property (by rw [h0]; exact m.zero_mem)).isUnit
-  let F : Localization.AtPrime m →+* K := IsLocalization.lift hunit
-  have hF : F.comp e = f := IsLocalization.lift_comp hunit
-  have hFinj : Function.Injective F := (IsLocalization.lift_injective_iff hunit).mpr fun x y ↦ by
-    rw [hf.eq_iff, (IsLocalization.injective _ m.primeCompl_le_nonZeroDivisors).eq_iff]
+  let e' := algebraMap K (Localization (m.primeCompl.map f))
+  let F : Localization.AtPrime m →+* Localization (m.primeCompl.map f) :=
+    IsLocalization.map _ f m.primeCompl.le_comap_map
+  have hF : F.comp e = e'.comp f := IsLocalization.map_comp _
+  have := (IsLocalization.map_injective_of_injective m.primeCompl (Localization.AtPrime m)
+    (Localization (m.primeCompl.map f)) hf).nontrivial
   have hpe : ¬IsUnit (e p) := by
     rwa [IsLocalization.AtPrime.isUnit_to_map_iff _ m, Ideal.mem_primeCompl_iff, not_not]
-  have hπ' : (π : K) = F (e p) := by rw [hπ, ← hF, RingHom.comp_apply]
-  have hcomp (g : D.points O) : ψ g = (D.pointsPresentation (Localization.AtPrime m)).map
-      (D.pointsPresentation K) F ((D.pointsPresentation O).map (D.pointsPresentation _) e g) := by
-    rw [← hF, (D.pointsPresentation O).map_comp (D.pointsPresentation _), MonoidHom.comp_apply]
-  rw [hcomp, hcomp] at h
-  refine D.eq_of_forall_dotProduct_leadingBlockWeight_eq fun a ↦ le_antisymm
-    (D.dotProduct_leadingBlockWeight_le hFinj hpe hπ' hl' h.symm a) ?_
-  exact D.dotProduct_leadingBlockWeight_le hFinj hpe hπ' hl
-    (k := ((D.pointsPresentation O).map (D.pointsPresentation _) e k)⁻¹)
-    (k' := ((D.pointsPresentation O).map (D.pointsPresentation _) e k')⁻¹)
-    (by rw [← h, map_inv, map_inv]; group) a
+  have hπ' : (Units.map (e' : K →* Localization (m.primeCompl.map f)) π).val = F (e p) := by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, hπ, ← RingHom.comp_apply, ← RingHom.comp_apply, hF]
+  let κ := (D.pointsPresentation K).map (D.pointsPresentation _) e'
+  let ε := (D.pointsPresentation O).map (D.pointsPresentation _) e
+  let Φ := (D.pointsPresentation _).map (D.pointsPresentation _) F
+  have hcomp (g : D.points O) : κ (ψ g) = Φ (ε g) := by
+    rw [← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
+      ← (D.pointsPresentation O).map_comp (D.pointsPresentation _),
+      ← (D.pointsPresentation O).map_comp (D.pointsPresentation _), hF]
+  have hT (l : Fin t.rank → ℤ) : κ (D.torusPoints K fun i ↦ π ^ l i) =
+      D.torusPoints _ fun i ↦ Units.map (e' : K →* _) π ^ l i := by
+    rw [map_torusPoints]
+    simp only [RingHom.toMonoidHom_eq_coe, map_zpow]
+  replace h := congrArg κ h
+  rw [map_mul, map_mul, hcomp, hcomp, hT, hT] at h
+  have h' : D.torusPoints _ (fun i ↦ Units.map (e' : K →* _) π ^ l i) =
+      Φ ((ε k)⁻¹) * D.torusPoints _ (fun i ↦ Units.map (e' : K →* _) π ^ l' i) *
+        Φ ((ε k')⁻¹) := by
+    rw [← h]
+    simp [mul_assoc]
+  exact D.eq_of_forall_dotProduct_leadingBlockWeight_eq fun a ↦ le_antisymm
+    (D.dotProduct_leadingBlockWeight_le hpe hπ' hl' h.symm a)
+    (D.dotProduct_leadingBlockWeight_le hpe hπ' hl h' a)
 
-end Uniqueness
+end RingHom
 
 variable {O : Type w} {K : Type v} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [Field K]
   [Algebra O K] [IsFractionRing O K]
@@ -240,41 +306,15 @@ local notation "φ" => GeneralLinear.IntegralPointsPresentation.map (D.pointsPre
 
 section Existence
 
-omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K] in
-/-- If an integral point has big-cell factorization `v t u` over `K`, and the inverse of the
-character of `t` is integral, then `v` and `u` are integral. -/
-private theorem mem_range_of_map_eq_mul [FaithfulSMul O K] {k : D.points O} {v u : D.points K}
-    (hv : v ∈ D.negativePoints K) (hu : u ∈ D.positivePoints K) {s : Fin t.rank → Kˣ}
-    (hk : φ k = v * D.torusPoints K s * u) {c : O}
-    (hc : algebraMap O K c = ((D.minorChar s)⁻¹ : Kˣ)) :
-    v ∈ (φ).range ∧ u ∈ (φ).range := by
-  have hF : Δ(φ k) = D.minorChar s := by
-    rw [hk, D.minorProd_mul_positivePoints _ hu, D.minorProd_negativePoints_mul hv,
-      minorProd_torusPoints]
-  rw [GeneralLinear.IntegralPointsPresentation.coe_map, Matrix.GeneralLinearGroup.val_map_apply,
-    Matrix.leadingBlockMinorProduct_map] at hF
-  have hunit : IsUnit Δ(k) := .of_mul_eq_one c (FaithfulSMul.algebraMap_injective O K (by
-    rw [map_mul, hF, hc, Units.mul_inv, map_one]))
-  obtain ⟨v₀, hv₀, r, u₀, hu₀, rfl⟩ := D.mem_range_bigCellMul_iff.mp
-    (D.mem_range_bigCellMul_iff_isUnit_leadingBlockMinorProduct.mpr hunit)
-  rw [map_mul, map_mul, map_torusPoints] at hk
-  obtain ⟨rfl, -, rfl⟩ := D.eq_of_negativePoints_mul_torusPoints_mul_positivePoints_eq
-    (D.map_negativePoints_le _ ⟨v₀, hv₀, rfl⟩) hv (D.map_positivePoints_le _ ⟨u₀, hu₀, rfl⟩) hu hk
-  exact ⟨⟨v₀, rfl⟩, ⟨u₀, rfl⟩⟩
-
 omit [IsDomain O] [IsDiscreteValuationRing O] in
 /-- The values of the product of the minors on `𝒢(O) g 𝒢(O)` have a common denominator. -/
 private theorem exists_forall_algebraMap_eq_mul_minorProd (g : D.points K) :
     ∃ b : O, b ≠ 0 ∧ ∀ k k' : D.points O, ∃ c : O,
       algebraMap O K c = algebraMap O K b * Δ(φ k * g * φ k') := by
   have := (IsFractionRing.injective O K).isDomain (algebraMap O K)
-  obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors O)
-    fun p : Fin D.dim × Fin D.dim ↦ g.val.val p.1 p.2
-  choose M hM using hb
-  let N : Matrix (Fin D.dim) (Fin D.dim) O := .of fun i j ↦ M (i, j)
-  have hN : N.map (algebraMap O K) = algebraMap O K b • g.val.val := by
-    ext i j
-    simp only [N, Matrix.map_apply, Matrix.of_apply, hM, Matrix.smul_apply, algebraMap_smul]
+  obtain ⟨b, N, hN⟩ :=
+    TauCeti.IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors O) g.val.val
+  rw [← algebraMap_smul K] at hN
   let q (j i : Fin D.dim) : Prop := orderedWeightBlock (t.weightDegree ht) D.weight i ≤
     orderedWeightBlock (t.weightDegree ht) D.weight j
   refine ⟨∏ j, (b : O) ^ Fintype.card {i // q j i},
@@ -339,7 +379,8 @@ private theorem negativePoints_mem_range_of_forall_dvd [ValuationRing O] {v u : 
   obtain ⟨c, hc⟩ := hdvd e 1
   obtain ⟨u₂, hu₂, h₂⟩ := D.exists_mem_positivePoints_mul_torusPoints_eq hu₁ s₁
   obtain ⟨u₃, hu₃, h₃⟩ := D.exists_mem_positivePoints_mul_torusPoints_eq (inv_mem hu₁) s
-  refine (D.mem_range_of_map_eq_mul (k := e⁻¹) (s := s₁) (c := c) hv hu₂ ?_ ?_).1
+  refine (D.mem_range_of_map_eq_mul (IsFractionRing.injective O K) (k := e⁻¹) (s := s₁) (c := c)
+    hv hu₂ ?_ ?_).1
   · rw [mul_assoc, ← h₂, map_inv, h]
     group
   · have hev : φ e * (v * D.torusPoints K s * u) * φ 1 =
@@ -363,7 +404,8 @@ private theorem positivePoints_mem_range_of_forall_dvd [ValuationRing O] {v u : 
   obtain ⟨c, hc⟩ := hdvd 1 e⁻¹
   obtain ⟨v₂, hv₂, h₂⟩ := D.exists_mem_negativePoints_torusPoints_mul_eq (inv_mem hv₁) s₁⁻¹
   obtain ⟨v₃, hv₃, h₃⟩ := D.exists_mem_negativePoints_torusPoints_mul_eq hv₁ s
-  refine (D.mem_range_of_map_eq_mul (k := e) (s := s₁⁻¹) (c := c) hv₂ hu ?_ ?_).2
+  refine (D.mem_range_of_map_eq_mul (IsFractionRing.injective O K) (k := e) (s := s₁⁻¹) (c := c)
+    hv₂ hu ?_ ?_).2
   · rw [← h₂, ← h, map_inv]
     group
   · have hue : φ 1 * (v * D.torusPoints K s * u) * φ e⁻¹ =
@@ -397,35 +439,6 @@ private theorem exists_eq_map_mul_torusPoints_mul_map_forall_dvd (g : D.points K
   · obtain ⟨c, hc⟩ := hdvd (e * v₀⁻¹) (u₀⁻¹ * e')
     exact ⟨c, by rw [← hc]; simp [mul_assoc]⟩
 
-omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K] in
-/-- If the product of the minors at a torus point divides all its values on the double coset, then a
-negative power of every simple root is integral at this torus point. -/
-private theorem exists_algebraMap_eq_torusCharacter_simpleRoot_zpow_neg {s : Fin t.rank → Kˣ}
-    (hdvd : ∀ e e' : D.points O, ∃ c : O,
-      Δ(φ e * D.torusPoints K s * φ e') = algebraMap O K c * D.minorChar s)
-    (i : Fin t.rank) : ∃ n : ℤ, 0 < n ∧ ∃ c : O, algebraMap O K c =
-      (torusCharacter s (D.coordinateRoot (t.simpleIndex ht i)) ^ (-n) : Kˣ) := by
-  have hchar : D.minorChar (D.simpleReflectionTorusParameter i K s) = D.minorChar s /
-      torusCharacter s (D.coordinateRoot (t.simpleIndex ht i)) ^
-        ∑ j, (D.leadingBlockWeight (orderedWeightBlock (t.weightDegree ht) D.weight j) :
-          Fin t.rank → ℤ) i := by
-    simp only [minorChar, torusCharacter_simpleReflectionTorusParameter, Finset.prod_div_distrib,
-      Finset.prod_zpow_eq_zpow_sum]
-  obtain ⟨c, hc⟩ := hdvd (D.weylElement (t.simpleIndex ht i) O 1)
-    (D.weylElement (t.simpleIndex ht i) O 1)⁻¹
-  rw [map_inv, D.pointsPresentation_map_weylElement, map_one, weylElement_conj_torusPoints,
-    minorProd_torusPoints, hchar] at hc
-  refine ⟨∑ j, (D.leadingBlockWeight (orderedWeightBlock (t.weightDegree ht) D.weight j) :
-    Fin t.rank → ℤ) i, ?_, c, ?_⟩
-  · -- All `μ_a` are nonnegative on the simple coroot, and one of them is positive.
-    simp only [← t.coroot'_simpleIndex_apply ht i]
-    obtain ⟨a, ha⟩ := D.exists_coroot'_leadingBlockWeight_pos (simpleIndex_mem_posRoots i)
-    obtain ⟨j, rfl⟩ := orderedWeightBlock_surjective (t.weightDegree ht) D.weight a
-    exact Finset.sum_pos' (fun j _ ↦ D.coroot'_leadingBlockWeight_nonneg _
-      (simpleIndex_mem_posRoots i)) ⟨j, Finset.mem_univ j, ha⟩
-  · refine (mul_right_cancel₀ (D.minorChar s).ne_zero ?_).symm
-    simp [← hc, div_eq_mul_inv, mul_comm]
-
 /-- **The Cartan decomposition: existence.** Let `π` be a uniformizer of a discrete valuation ring
 `O` with fraction field `K`. Every point of `𝒢(K)` is a product `k π^l k'` with `l` a dominant
 cocharacter and `k`, `k'` in the image of `𝒢(O)`. -/
@@ -443,7 +456,7 @@ theorem exists_eq_map_mul_torusPoints_zpow_mul_map {p : O} (hp : Irreducible p) 
   choose l r hr using hs
   obtain rfl : s = (fun i ↦ π ^ l i) * fun i ↦ Units.map (algebraMap O K) (r i) := funext hr
   refine ⟨-l, D.mem_dominantCocharacters_iff.mpr fun i ↦ ?_, k'⁻¹, D.torusPoints O r⁻¹ * k⁻¹, ?_⟩
-  · obtain ⟨n, hn, c, hc⟩ := D.exists_algebraMap_eq_torusCharacter_simpleRoot_zpow_neg hdvd i
+  · obtain ⟨n, hn, c, hc⟩ := D.exists_map_eq_torusCharacter_simpleRoot_zpow_neg hdvd i
     rw [torusCharacter_mul, torusCharacter_zpow, ← dotProduct, ← map_torusCharacter, mul_zpow,
       ← zpow_mul, ← map_zpow] at hc
     -- Up to a unit `w` of `O`, the integral element `c` is `π ^ (⟨l, α_i⟩ * -n)`.
