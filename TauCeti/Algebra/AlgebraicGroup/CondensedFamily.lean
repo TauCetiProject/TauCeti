@@ -63,7 +63,6 @@ public section
 
 open CategoryTheory WithConv
 open TauCeti.CommHopfAlgCat (pointsAction)
-open scoped Coalgebra
 
 namespace TauCeti
 
@@ -203,11 +202,7 @@ theorem fgContinuousOnCompacts_mul_apply [IsTopologicalRing R] {k : Type*} [Comm
     (hx : ∀ h, FGContinuousOnCompacts R fun t ↦ (x t).ofConv h)
     (hy : ∀ h, FGContinuousOnCompacts R fun t ↦ (y t).ofConv h) (h : H) :
     FGContinuousOnCompacts R fun t ↦ (x t * y t).ofConv h := by
-  have h' (t : X) : (x t * y t).ofConv h =
-      ∑ i ∈ (ℛ k h).index, (x t).ofConv ((ℛ k h).left i) * (y t).ofConv ((ℛ k h).right i) := by
-    simpa only [← AlgHom.toLinearMap_convMul, AlgHom.toLinearMap_apply] using
-      (ℛ k h).convMul_apply (toConv (x t).ofConv.toLinearMap) (toConv (y t).ofConv.toLinearMap)
-  simpa only [h'] using .sum fun i _ ↦ (hx _).mul (hy _)
+  simpa only [WithConv.algHom_mul_apply] using .sum fun i _ ↦ (hx _).mul (hy _)
 
 namespace IsCondensedFamily
 

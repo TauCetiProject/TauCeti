@@ -42,6 +42,7 @@ the identity and `f ∘ S` is the inverse.
 
 ## Main results
 
+* `WithConv.algHom_mul_apply`: the value of a product of points as a sum of products of values.
 * `WithConv.algHom_inv_apply`: pointwise, the convolution inverse of `f` sends `h` to `f (S h)`.
 * `AlgHom.convGroupOfSemiring`, `AlgHom.convCommGroupOfSemiring`: for `H` a Hopf algebra over `R`
   and `A` a commutative `R`-algebra, `WithConv (H →ₐ[R] A)` is a group, commutative when `H`
@@ -191,6 +192,14 @@ section Bialgebra
 
 variable [Semiring H] [_root_.Bialgebra R H] [CommSemiring A] [Algebra R A]
 variable {B : Type*} [CommSemiring B] [Algebra R B]
+
+/-- **The value of a product of points.** Writing `Δ h = ∑ i, h₁ i ⊗ h₂ i`, the value of `f * g` at
+`h` is `∑ i, f (h₁ i) * g (h₂ i)`. -/
+lemma _root_.WithConv.algHom_mul_apply (f g : WithConv (H →ₐ[R] A)) (h : H) :
+    (f * g).ofConv h =
+      ∑ i ∈ (ℛ R h).index, f.ofConv ((ℛ R h).left i) * g.ofConv ((ℛ R h).right i) := by
+  rw [AlgHom.convMul_apply, ← (ℛ R h).eq, map_sum]
+  simp
 
 /-- Functoriality of `A ↦ (H →ₐ[R] A)` in the value algebra: an `R`-algebra homomorphism
 `φ : A →ₐ[R] B` induces, by post-composition, a monoid homomorphism between the convolution
