@@ -8,7 +8,9 @@ module
 public import TauCeti.GroupTheory.GroupExtension.Cohomology
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Invariant
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
+import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupExtension.FactorSet
 
 /-!
@@ -24,8 +26,8 @@ in which `W_{L/K}` acts on the idele class group `C_L` by conjugation through `G
 product, and proves that it is determined up to an equivalence of extensions by its class.
 
 The group `W_{L/K}` carries the topology for which `C_L`, with its own topology, is an open
-subgroup. It is a locally compact Hausdorff topological group, and the projection to the finite
-discrete group `Gal(L/K)` is continuous.
+subgroup. It is a second-countable locally compact Hausdorff topological group, and the projection
+to the finite discrete group `Gal(L/K)` is continuous.
 
 ## Main definitions
 
@@ -102,6 +104,9 @@ instance : LocallyCompactSpace (RelativeGlobalWeilGroup K L) :=
 
 instance : T2Space (RelativeGlobalWeilGroup K L) :=
   inferInstanceAs (T2Space (relativeGlobalWeilFactorSet K L).Extension)
+
+instance : SecondCountableTopology (RelativeGlobalWeilGroup K L) :=
+  inferInstanceAs (SecondCountableTopology (relativeGlobalWeilFactorSet K L).Extension)
 
 /-- **`C_L` is an open subgroup of `W_{L/K}`**, with the topology of the idele class group. -/
 theorem isOpenEmbedding_inl_relativeGlobalWeilExtension :

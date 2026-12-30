@@ -52,6 +52,8 @@ explicit coboundary.
 * `TauCeti.groupCohomology.shortExact_map_quotientToInvariantsFunctor`: taking `S`-invariants
   preserves a short exact sequence whose kernel `X₁` has `H¹(S, X₁) = 0`.
 * `Rep.h2Representative`: a chosen two-cocycle representing a class in `H²`.
+* `TauCeti.groupCohomology.H2π_eq_sum_smul_H2π`: for a `2`-cocycle `a` and a scalar `2`-cocycle `c`
+  of a finite group, the class of `c • ∑ h, a(h, g)` is `∑ h, c(h, g)` times the class of `a`.
 * `TauCeti.groupCohomology.smul_map_eq_of_isCocycle₂_of_mul_eq_mul`: the `2`-cocycle identity
   along two adjacent commuting squares.
 * `TauCeti.groupCohomology.apply_mul_snd_of_isCocycle₂_of_vanishing`,
@@ -174,6 +176,61 @@ theorem shortExact_map_quotientToInvariantsFunctor {X : ShortComplex (Rep k G)}
       -- rewriting functor composition alone does not identify these fields.
       change ((X.map (resFunctor S.subtype)).map (invariantsFunctor k S)).ShortExact
       exact h)
+
+/-- **Multiplying a class by the sums of a scalar cocycle.** Let `G` be a finite group, `a` a
+`2`-cocycle with values in `A` and `c` a `2`-cocycle with values in the trivial representation `k`.
+For each `g`, the class of the cocycle `(s, t) ↦ c(s, t) • ∑ h, a(h, g)` is the multiple of the
+class of `a` by the scalar `∑ h, c(h, g)`. This is the cochain computation behind Nakayama's
+explicit formula for the reciprocity map. -/
+theorem H2π_eq_sum_smul_H2π {k G : Type u} [CommRing k] [Group G] [Fintype G] {A : Rep k G}
+    (a : cocycles₂ A) (c : cocycles₂ (Rep.trivial k G k)) (g : G) {b : cocycles₂ A}
+    (hb : ∀ s t, b (s, t) = (c (s, t) : k) • ∑ h, a (h, g)) :
+    H2π A b = (∑ h, (c (h, g) : k)) • H2π A a := by
+  have ha (x y z : G) : A.ρ x (a (y, z)) = a (x * y, z) + a (x, y) - a (x, y * z) :=
+    eq_sub_of_add_eq ((mem_cocycles₂_iff _).1 a.property x y z).symm
+  have hc (x y z : G) : (c (x * y, z) + c (x, y) : k) = c (y, z) + c (x, y * z) :=
+    (mem_cocycles₂_iff _).1 c.property x y z
+  rw [← map_smul, H2π_eq_iff]
+  -- The difference is the coboundary of an explicit `1`-cochain.
+  refine ⟨fun s ↦ ∑ h, ((c (s, s⁻¹ * h) : k) • a (h, g) - (c (h * g⁻¹, g) : k) • a (s, h)),
+    funext fun ⟨s, t⟩ ↦ ?_⟩
+  -- Reindex each sum so that `a` is evaluated at `(h, g)` or at `(s, h)`.
+  have e₁ := Fintype.sum_equiv (Equiv.mulLeft s)
+    (fun h ↦ (c (t, t⁻¹ * h) : k) • a (s * h, g)) (fun h ↦ (c (t, (s * t)⁻¹ * h) : k) • a (h, g))
+    fun h ↦ by simp [mul_assoc]
+  have e₂ := Fintype.sum_equiv (Equiv.mulRight g)
+    (fun h ↦ (c (t, t⁻¹ * h) : k) • a (s, h * g))
+    (fun h ↦ (c (t, t⁻¹ * h * g⁻¹) : k) • a (s, h)) fun h ↦ by simp [mul_assoc]
+  have e₃ := Fintype.sum_equiv (Equiv.mulLeft t)
+    (fun h ↦ (c (h * g⁻¹, g) : k) • a (s, t * h))
+    (fun h ↦ (c (t⁻¹ * h * g⁻¹, g) : k) • a (s, h)) fun h ↦ by simp
+  have e₄ := Fintype.sum_equiv (Equiv.mulRight g)
+    (fun h ↦ (c (h, g) : k)) (fun h ↦ (c (h * g⁻¹, g) : k)) fun h ↦ by simp
+  -- The coefficients of `a (h, g)` and of `a (s, h)` match by the cocycle identity of `c`.
+  have k₁ : ∑ h, (c (s, t) : k) • a (h, g) = ∑ h, (c (t, (s * t)⁻¹ * h) : k) • a (h, g) -
+      ∑ h, (c (s * t, (s * t)⁻¹ * h) : k) • a (h, g) + ∑ h, (c (s, s⁻¹ * h) : k) • a (h, g) := by
+    simp only [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib, ← sub_smul, ← add_smul]
+    refine Finset.sum_congr rfl fun h _ ↦ congrArg (· • _) ?_
+    have := hc s t ((s * t)⁻¹ * h)
+    rw [show t * ((s * t)⁻¹ * h) = s⁻¹ * h by group] at this
+    linear_combination this
+  have k₂ : ∑ h, (c (t, t⁻¹ * h) : k) • a (s, h) - ∑ h, (c (t, t⁻¹ * h * g⁻¹) : k) • a (s, h) +
+      ∑ h, (c (t⁻¹ * h * g⁻¹, g) : k) • a (s, h) - ∑ h, (c (h * g⁻¹, g) : k) • a (s, h) = 0 := by
+    simp only [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib, ← sub_smul, ← add_smul]
+    refine Finset.sum_eq_zero fun h _ ↦ ?_
+    have := hc t (t⁻¹ * h * g⁻¹) g
+    rw [show t * (t⁻¹ * h * g⁻¹) = h * g⁻¹ by group, inv_mul_cancel_right] at this
+    rw [show (c (t, t⁻¹ * h) - c (t, t⁻¹ * h * g⁻¹) + c (t⁻¹ * h * g⁻¹, g) - c (h * g⁻¹, g) : k) = 0
+      by linear_combination -this, zero_smul]
+  have hr : (b - (∑ h, (c (h, g) : k)) • a : G × G → A) (s, t) =
+      ∑ h, (c (s, t) : k) • a (h, g) - ∑ h, (c (h * g⁻¹, g) : k) • a (s, t) := by
+    rw [Pi.sub_apply, Pi.smul_apply, hb, e₄, Finset.smul_sum, Finset.sum_smul]
+  refine Eq.trans ?_ hr.symm
+  rw [d₁₂_hom_apply]
+  simp only [map_sum, map_sub, map_smul, ha, smul_sub, smul_add, Finset.sum_sub_distrib,
+    Finset.sum_add_distrib]
+  rw [e₁, e₂, e₃, k₁, ← sub_eq_zero, ← k₂]
+  abel
 
 section IsCocycle₂
 
