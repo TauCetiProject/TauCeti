@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Antipode
 import TauCeti.Algebra.Coalgebra.Comodule.FlipCoact
+import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 
 /-!
 # Equivariant modules on a closed orbit are induced from the stabilizer
@@ -144,7 +145,7 @@ private theorem mapOfCompatibleSMul_mulCoactEquiv_symm_smul (a : A) (m : M) (h :
   rw [AlgHom.pointAct_apply] at this
   rw [this, AlgHom.comp_apply, Algebra.ofId_apply, algebraMap_smul]
 
-variable {π : M →ₗ[k] V} (hπ : ∀ (a : A) (m : M), π (a • m) = q a • π m)
+variable {π : M →ₗ[k] V} (hπ : IsFiberProjection q π)
   (hs : Function.Surjective (algebraMap A D))
 
 /-- The map `m ↦ ∑ m₁ ⊗ π m₀`, as a `D`-linear map. -/
@@ -153,7 +154,7 @@ private noncomputable def orbitCoactLinear : M →ₗ[D] H ⊗[k] V where
   map_add' := map_add _
   map_smul' d m := by
     obtain ⟨a, rfl⟩ := hs d
-    rw [RingHom.id_apply, algebraMap_smul, orbitCoact_smul q hπ, ← hD, algebraMap_smul]
+    rw [RingHom.id_apply, algebraMap_smul, orbitCoact_smul q hπ.map_smul, ← hD, algebraMap_smul]
 
 omit [IsScalarTower k D M] in
 private theorem orbitCoactLinear_apply (m : M) :
@@ -181,55 +182,45 @@ private theorem compare_mapOfCompatibleSMul (t : H ⊗[k] M) :
     | add x y hx hy => simp only [map_add, smul_add, hx, hy]
     | tmul m' h' => simp [TensorProduct.smul_tmul']
 
-private theorem compare_surjective (hπs : Function.Surjective π) :
-    Function.Surjective (compare hD hπ hs) := by
-  have h : Function.Surjective fun t : H ⊗[k] M ↦
-      TensorProduct.comm k V H (π.rTensor H (Comodule.mulCoactEquiv k H M t)) :=
-    (TensorProduct.comm k V H).surjective.comp
-      ((LinearMap.rTensor_surjective H hπs).comp (Comodule.mulCoactEquiv k H M).surjective)
+private theorem compare_surjective : Function.Surjective (compare hD hπ hs) := by
   intro y
-  obtain ⟨t, rfl⟩ := h y
-  exact ⟨κ t, compare_mapOfCompatibleSMul hD hπ hs t⟩
+  obtain ⟨t, rfl⟩ := Comodule.surjective_liftBaseChange_coact (H := H) hπ.surjective y
+  refine ⟨κ t, ?_⟩
+  induction t with
+  | add t t' ht ht' => simp only [map_add, ht, ht']
+  | tmul h m => simp [compare_tmul, orbitCoact_apply]
 
-/-- The comparison map is injective if the kernel of `π` is `(ker q) M`: the antipode shear, which
-is the inverse of the shear, takes `ker π ⊗ H` to zero in `H ⊗[D] M`. -/
-private theorem compare_injective (hπs : Function.Surjective π)
-    (hker : ∀ m, π m = 0 → m ∈ RingHom.ker (q : A →+* k) • (⊤ : Submodule A M)) :
-    Function.Injective (compare hD hπ hs) := by
+/-- The comparison map is injective: the antipode shear, which is the inverse of the shear, takes
+`ker (π ⊗ H) = (ker q) (M ⊗ H)` to zero in `H ⊗[D] M`. -/
+private theorem compare_injective : Function.Injective (compare hD hπ hs) := by
   rw [injective_iff_map_eq_zero]
   intro x hx
   obtain ⟨t, rfl⟩ := TensorProduct.mapOfCompatibleSMul_surjective D k H H M x
-  rw [compare_mapOfCompatibleSMul, LinearEquiv.map_eq_zero_iff] at hx
-  obtain ⟨y, hy⟩ := (rTensor_exact H (LinearMap.exact_subtype_ker_map π) hπs _).mp hx
-  rw [← (Comodule.mulCoactEquiv k H M).symm_apply_apply t, ← hy]
-  clear hy hx
-  induction y with
-  | add y y' hy hy' => simp only [map_add, hy, hy', add_zero]
-  | tmul n h =>
-    rw [LinearMap.rTensor_tmul, Submodule.subtype_apply]
-    refine Submodule.smul_induction_on (hker n n.property) (fun a ha m _ ↦ ?_) fun m m' hm hm' ↦ ?_
-    · have ha : q a = 0 := RingHom.mem_ker.mp ha
-      rw [mapOfCompatibleSMul_mulCoactEquiv_symm_smul hD, ha, zero_smul]
-    · rw [TensorProduct.add_tmul, map_add, map_add, hm, hm', add_zero]
+  rw [compare_mapOfCompatibleSMul, LinearEquiv.map_eq_zero_iff,
+    (hπ.rTensor H).apply_eq_zero_iff] at hx
+  rw [← (Comodule.mulCoactEquiv k H M).symm_apply_apply t]
+  refine Submodule.smul_induction_on (p := fun z ↦ κ ((Comodule.mulCoactEquiv k H M).symm z) = 0)
+    hx (fun a ha z _ ↦ ?_) fun z z' hz hz' ↦ by rw [map_add, map_add, hz, hz', add_zero]
+  have ha : q a = 0 := RingHom.mem_ker.mp ha
+  induction z with
+  | add z z' hz hz' => rw [smul_add, map_add, map_add, hz trivial, hz' trivial, add_zero]
+  | tmul m h =>
+    rw [TensorProduct.smul_tmul', mapOfCompatibleSMul_mulCoactEquiv_symm_smul hD, ha, zero_smul]
 
-private theorem compare_bijective (hπs : Function.Surjective π)
-    (hker : ∀ m, π m = 0 → m ∈ RingHom.ker (q : A →+* k) • (⊤ : Submodule A M)) :
-    Function.Bijective (compare hD hπ hs) :=
-  ⟨compare_injective hD hπ hs hπs hker, compare_surjective hD hπ hs hπs⟩
+private theorem compare_bijective : Function.Bijective (compare hD hπ hs) :=
+  ⟨compare_injective hD hπ hs, compare_surjective hD hπ hs⟩
 
 include hD hπ hs in
 /-- If `H` is faithfully flat over `D`, then the map `m ↦ ∑ π m₀ ⊗ m₁` stays injective after
 tensoring with a module `P` over `k`: the comparison map is bijective, so this map is a split
 injection after base change to `H`. -/
 private theorem rTensor_comp_coact_injective [Module.FaithfullyFlat D H]
-    (hπs : Function.Surjective π)
-    (hker : ∀ m, π m = 0 → m ∈ RingHom.ker (q : A →+* k) • (⊤ : Submodule A M))
     (P : Type*) [AddCommGroup P] [Module k P] :
     Function.Injective ((π.rTensor H ∘ₗ coact).rTensor P) := by
   let g : M ⊗[k] P →ₗ[D] (H ⊗[k] V) ⊗[k] P :=
     TensorProduct.AlgebraTensorModule.rTensor k P (orbitCoactLinear hD hπ hs)
   let e : H ⊗[D] M ≃ₗ[k] H ⊗[k] V := (LinearEquiv.ofBijective (compare hD hπ hs)
-    (compare_bijective hD hπ hs hπs hker)).restrictScalars k
+    (compare_bijective hD hπ hs)).restrictScalars k
   have h (x : H ⊗[D] (M ⊗[k] P)) : LinearMap.liftBaseChange H .id (g.lTensor H x) =
       e.rTensor P ((TensorProduct.AlgebraTensorModule.assoc k D H H M P).symm x) := by
     induction x with
@@ -267,7 +258,7 @@ variable {k H A D B V : Type*} [CommRing k] [CommRing H] [HopfAlgebra k H]
   [Ring B] [Bialgebra k B] {f : H →ₐc[k] B}
   [AddCommGroup V] [Module k V] [Comodule k B V]
   (hD : ∀ a, algebraMap D H (algebraMap A D a) = orbitAlgHom H q a)
-  (hf : ∀ (a : A) (h : H), (f.toCoalgHom : H →ₗ[k] B) (a • h) = q a • (f.toCoalgHom : H →ₗ[k] B) h)
+  (hf : IsFiberProjection q (f.toCoalgHom : H →ₗ[k] B))
   (hs : Function.Surjective (algebraMap A D))
 
 variable (V) in
@@ -322,10 +313,7 @@ private theorem comm_mem_inducedSubmodule_iff (t : V ⊗[k] H) :
   exact LinearMap.mem_eqLocus
 
 /-- If `H` is flat over `D`, then the multiplication `H ⊗[D] Ind_f V → H ⊗[k] V` is injective. -/
-private theorem liftBaseChange_inducedSubmodule_injective [Module.Flat D H]
-    (hfs : Function.Surjective f)
-    (hker : ∀ h, (f.toCoalgHom : H →ₗ[k] B) h = 0 →
-      h ∈ RingHom.ker (q : A →+* k) • (⊤ : Submodule A H)) :
+private theorem liftBaseChange_inducedSubmodule_injective [Module.Flat D H] :
     Function.Injective ((inducedSubmodule V hD hf hs).subtype.liftBaseChange H) := by
   rw [injective_iff_map_eq_zero]
   intro x hx
@@ -333,7 +321,7 @@ private theorem liftBaseChange_inducedSubmodule_injective [Module.Flat D H]
     TensorProduct.AlgebraTensorModule.rTensor k V (compare hD hf hs) ∘ₗ
       (TensorProduct.AlgebraTensorModule.assoc k D H H H V).symm.toLinearMap
   let e : H ⊗[D] H ≃ₗ[k] H ⊗[k] B := (LinearEquiv.ofBijective (compare hD hf hs)
-    (compare_bijective hD hf hs hfs hker)).restrictScalars k
+    (compare_bijective hD hf hs)).restrictScalars k
   have hc : Function.Injective c :=
     (e.rTensor V).injective.comp
       (TensorProduct.AlgebraTensorModule.assoc k D H H H V).symm.injective
@@ -363,11 +351,8 @@ include hD hf hs in
 /-- If `H` is faithfully flat over `D`, then each element of the equalizer that defines the comodule
 induced from `V` comes from `M`. -/
 private theorem exists_rTensor_coact_eq [Module.FaithfullyFlat D H]
-    (hfs : Function.Surjective f)
-    (hker : ∀ h, (f.toCoalgHom : H →ₗ[k] B) h = 0 →
-      h ∈ RingHom.ker (q : A →+* k) • (⊤ : Submodule A H))
     (π : letI := Comodule.Corestrict (M := M) f.toCoalgHom; Comodule.Hom k B M V)
-    (hπs : Function.Surjective π) (hπ : ∀ (a : A) (m : M), π (a • m) = q a • π m)
+    (hπ : letI := Comodule.Corestrict (M := M) f.toCoalgHom; IsFiberProjection q π.toLinearMap)
     {t : V ⊗[k] H}
     (ht : (coact (R := k) (C := B) (M := V)).rTensor H t = (TensorProduct.assoc k V B H).symm
       (((f.toCoalgHom : H →ₗ[k] B).rTensor H ∘ₗ Coalgebra.comul).lTensor V t)) :
@@ -375,11 +360,11 @@ private theorem exists_rTensor_coact_eq [Module.FaithfullyFlat D H]
     ∃ m, π.toLinearMap.rTensor H (coact m) = t := by
   let := Comodule.Corestrict (M := M) f.toCoalgHom
   let φ : M →ₗ[D] inducedSubmodule V hD hf hs :=
-    (orbitCoactLinear (π := π.toLinearMap) hD hπ hs).codRestrict _ fun m ↦ by
+    (orbitCoactLinear hD hπ hs).codRestrict _ fun m ↦ by
       rw [orbitCoactLinear_apply, orbitCoact_apply, comm_mem_inducedSubmodule_iff]
       exact Comodule.rTensor_coact_rTensor_coact f.toCoalgHom π m
   have hμ (x : H ⊗[D] M) : (inducedSubmodule V hD hf hs).subtype.liftBaseChange H
-      (φ.lTensor H x) = compare (π := π.toLinearMap) hD hπ hs x := by
+      (φ.lTensor H x) = compare hD hπ hs x := by
     induction x with
     | add x y hx hy => simp only [map_add, hx, hy]
     | tmul h m =>
@@ -388,9 +373,9 @@ private theorem exists_rTensor_coact_eq [Module.FaithfullyFlat D H]
   have hφ : Function.Surjective φ := by
     refine (Module.FaithfullyFlat.lTensor_surjective_iff_surjective D H
       (N := M) (N' := inducedSubmodule V hD hf hs) φ).mp fun y ↦ ?_
-    obtain ⟨x, hx⟩ := compare_surjective hD hπ hs hπs
+    obtain ⟨x, hx⟩ := compare_surjective hD hπ hs
       ((inducedSubmodule V hD hf hs).subtype.liftBaseChange H y)
-    exact ⟨x, liftBaseChange_inducedSubmodule_injective hD hf hs hfs hker ((hμ x).trans hx)⟩
+    exact ⟨x, liftBaseChange_inducedSubmodule_injective hD hf hs ((hμ x).trans hx)⟩
   obtain ⟨m, hm⟩ := hφ ⟨_, (comm_mem_inducedSubmodule_iff hD hf hs t).mpr ht⟩
   refine ⟨m, (TensorProduct.comm k V H).injective ?_⟩
   have h := congrArg Subtype.val hm
@@ -446,22 +431,16 @@ private theorem rTensor_comp_coact_descent {q : A →ₐ[k] k}
   have : IsScalarTower A D H := .of_algebraMap_eq fun a ↦ rfl
   have : IsScalarTower k A H := .of_algebraMap_eq fun c ↦ ((orbitAlgHom H q).commutes c).symm
   have : IsRelativeHopfModule k H A H := .of_coact_algebraMap (ComoduleAlgebra.coact_orbitAlgHom q)
-  have hπker (m : M) := (hπ.apply_eq_zero_iff m).mp
-  have hinj := rTensor_comp_coact_injective (D := D) hD hπ.map_smul hs hπ.surjective hπker H
-  refine ⟨fun m m' h ↦ ?_, hinj, fun t ht ↦ exists_rTensor_coact_eq (D := D) hD (fun a h ↦ ?_) hs
-    hfs (fun h hh ↦ ?_) π hπ.surjective hπ.map_smul ht⟩
-  · have h1 : m ⊗ₜ[k] (1 : H) = m' ⊗ₜ 1 := hinj (by
-      rw [LinearMap.rTensor_tmul, LinearMap.rTensor_tmul, h])
-    simpa using congrArg (TensorProduct.rid k M ∘ Coalgebra.counit.lTensor M) h1
-  · have h0 : f (orbitAlgHom H q (a - algebraMap k A (q a))) = 0 :=
-      RingHom.mem_ker.mp <| hf.ge <|
-        Ideal.mem_map_of_mem (orbitAlgHom H q : A →+* H) (by simp [RingHom.mem_ker])
-    rw [map_sub, AlgHom.commutes, map_sub, sub_eq_zero, AlgHomClass.commutes] at h0
-    rw [Algebra.smul_def, hA, BialgHom.toCoalgHom_toLinearMap]
-    simp [h0, Algebra.smul_def]
-  · have hh : h ∈ RingHom.ker (f : H →+* B) := by
-      rwa [BialgHom.toCoalgHom_toLinearMap] at hh
-    rwa [Ideal.smul_top_eq_map, hA, Submodule.restrictScalars_mem, ← hf]
+  have hfib : IsFiberProjection q (f.toCoalgHom : H →ₗ[k] B) :=
+    ⟨hfs, fun h ↦ by
+      rw [Ideal.smul_top_eq_map, hA, Submodule.restrictScalars_mem, ← hf,
+        BialgHom.toCoalgHom_toLinearMap]
+      exact (RingHom.mem_ker (f := (f : H →+* B))).symm⟩
+  have hinj := rTensor_comp_coact_injective (D := D) hD hπ hs H
+  refine ⟨fun m m' h ↦ ?_, hinj, fun t ht ↦ exists_rTensor_coact_eq (D := D) hD hfib hs π hπ ht⟩
+  have h1 : m ⊗ₜ[k] (1 : H) = m' ⊗ₜ 1 := hinj (by
+    rw [LinearMap.rTensor_tmul, LinearMap.rTensor_tmul, h])
+  simpa using congrArg (TensorProduct.rid k M ∘ Coalgebra.counit.lTensor M) h1
 
 /-- **Equivariant modules on a closed orbit are induced.** Let `G = Spec H` act on `X = Spec A` over
 `k`, where `H` is flat, and let `q` be a point of `X` over `k` such that `H` is faithfully flat over
