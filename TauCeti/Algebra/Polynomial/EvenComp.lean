@@ -12,10 +12,11 @@ public import TauCeti.Algebra.Polynomial.Comp.NegX
 /-!
 # Even polynomials are polynomials in `X²`
 
-A polynomial fixed by the substitution `X ↦ -X`, over a coefficient ring without additive torsion,
-is a polynomial in `X²`. This is the invariant theory of the group of order two acting on a line.
-Translating by `1` gives the same statement for the reflection `X ↦ -X - 2`, whose invariant is
-`X² + 2X`.
+A polynomial fixed by the substitution `X ↦ -X`, over a coefficient ring in which `2` is not a
+zero divisor, for example one without additive torsion, is a polynomial in `X²`
+(`Polynomial.comp_neg_X_eq_self_iff_mem_adjoin_X_sq`). This is the invariant theory of the group of
+order two acting on a line. Translating by `1` gives the same statement for the reflection
+`X ↦ -X - 2`, whose invariant is `X² + 2X`.
 
 The subalgebra `R[X²]` consists of the polynomials `r(X²)` (`Polynomial.mem_adjoin_X_sq_iff`).
 Over a nontrivial ring, `X` itself is not a polynomial in `X²` (`Polynomial.X_notMem_adjoin_X_sq`),
@@ -64,21 +65,33 @@ theorem prod_X_sq_sub_C_comp_neg_X {ι : Type*} (s : Finset ι) (μ : ι → R) 
     (∏ i ∈ s, (X ^ 2 - C (μ i)) : R[X]).comp (-X) = ∏ i ∈ s, (X ^ 2 - C (μ i)) := by
   simp [prod_comp, sub_comp]
 
+/-- **Even polynomials are polynomials in `X²`**, over a ring in which `2` is not a zero divisor. -/
+theorem comp_neg_X_eq_self_iff_mem_adjoin_X_sq (h2 : (2 : R) ∈ nonZeroDivisors R) {p : R[X]} :
+    p.comp (-X) = p ↔ p ∈ Algebra.adjoin R {(X ^ 2 : R[X])} := by
+  rw [mem_adjoin_X_sq_iff]
+  refine ⟨fun hp ↦ ⟨contract 2 p, ?_⟩, ?_⟩
+  · rw [← expand_eq_comp_X_pow]
+    ext n
+    rw [coeff_expand two_pos]
+    split_ifs with hn
+    · rw [coeff_contract two_ne_zero, Nat.div_mul_cancel hn]
+    · have hc := congrArg (fun q : R[X] ↦ q.coeff n) hp
+      simp only [coeff_comp_neg_X] at hc
+      rw [(Nat.not_even_iff_odd.mp (by rwa [even_iff_two_dvd])).neg_one_pow, neg_one_mul] at hc
+      exact (mem_nonZeroDivisors_iff_right.1 h2 _
+        (by rw [mul_two, add_eq_zero_iff_neg_eq, hc])).symm
+  · rintro ⟨r, rfl⟩
+    rw [comp_assoc, pow_comp, X_comp, neg_sq]
+
 variable [IsAddTorsionFree R]
 
 /-- **An even polynomial is a polynomial in `X²`.** -/
 theorem exists_eq_comp_X_sq_of_comp_neg_X_eq {p : R[X]} (hp : p.comp (-X) = p) :
     ∃ r : R[X], p = r.comp (X ^ 2) := by
-  refine ⟨contract 2 p, ?_⟩
-  rw [← expand_eq_comp_X_pow]
-  ext n
-  rw [coeff_expand two_pos]
-  split_ifs with hn
-  · rw [coeff_contract two_ne_zero, Nat.div_mul_cancel hn]
-  · have hc := congrArg (fun q : R[X] ↦ q.coeff n) hp
-    simp only [coeff_comp_neg_X] at hc
-    rw [(Nat.not_even_iff_odd.mp (by rwa [even_iff_two_dvd])).neg_one_pow, neg_one_mul] at hc
-    exact neg_eq_self.mp hc
+  have h2 : (2 : R) ∈ nonZeroDivisors R := mem_nonZeroDivisors_iff_right.2 fun x hx ↦
+    (two_nsmul_eq_zero (M := R)).1 (by rwa [two_nsmul, ← mul_two])
+  obtain ⟨r, hr⟩ := mem_adjoin_X_sq_iff.1 ((comp_neg_X_eq_self_iff_mem_adjoin_X_sq h2).1 hp)
+  exact ⟨r, hr.symm⟩
 
 /-- **A polynomial invariant under `X ↦ -X - 2` is a polynomial in `X² + 2X`.** -/
 theorem exists_eq_comp_X_sq_add_two_mul_X_of_comp_neg_X_sub_two_eq {q : R[X]}
