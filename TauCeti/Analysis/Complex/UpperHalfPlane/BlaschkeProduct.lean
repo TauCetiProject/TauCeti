@@ -38,12 +38,15 @@ no real accumulation point.
 
 ## Main results
 
+* `TauCeti.one_sub_norm_sq_upperHalfPlaneBlaschkeFactor`:
+  `1 - |b_l(z)|² = 4 Im z Im l / |z - conj l|²` for the factor `b_l` with zero `l`.
 * `TauCeti.im_div_le_mul_one_sub_norm_upperHalfPlaneBlaschkeFactor`: the reverse estimate, which
-  bounds `Im l / (1 + |l|²)` by a multiple of `1 - |b_l(z)|` for the factor `b_l` with zero `l`.
+  bounds `Im l / (1 + |l|²)` by a multiple of `1 - |b_l(z)|`.
 * `TauCeti.hasProdLocallyUniformlyOn_upperHalfPlaneBlaschkeProduct`: the finite products converge
   to `B` locally uniformly off the closure of the points `conj aᵢ`.
-* `TauCeti.differentiableOn_upperHalfPlaneBlaschkeProduct`: `B` is holomorphic off the closure of
-  the points `conj aᵢ`.
+* `TauCeti.differentiableOn_upperHalfPlaneBlaschkeProduct`,
+  `TauCeti.analyticAt_upperHalfPlaneBlaschkeProduct`: `B` is holomorphic off the closure of the
+  points `conj aᵢ`.
 * `TauCeti.analyticOrderAt_upperHalfPlaneBlaschkeProduct`: the order of `B` at a point `z` off
   the closure of the points `conj aᵢ`, in particular at any `z` in `ℂ₊`, is the number of indices
   with `aᵢ = z`.
@@ -107,6 +110,14 @@ private theorem norm_blaschkeUnit (hl : 0 < l.im) :
 theorem norm_upperHalfPlaneBlaschkeFactor (hl : 0 < l.im) (z : ℂ) :
     ‖upperHalfPlaneBlaschkeFactor l z‖ = ‖z - l‖ / ‖z - conj l‖ := by
   rw [upperHalfPlaneBlaschkeFactor_def, norm_mul, norm_blaschkeUnit hl, one_mul, norm_div]
+
+/-- The defect of a Blaschke factor from modulus `1`:
+`1 - |b_l(z)|² = 4 Im z Im l / |z - conj l|²`. -/
+theorem one_sub_norm_sq_upperHalfPlaneBlaschkeFactor (hl : 0 < l.im) (hz : z ≠ conj l) :
+    1 - ‖upperHalfPlaneBlaschkeFactor l z‖ ^ 2 = 4 * z.im * l.im / ‖z - conj l‖ ^ 2 := by
+  rw [norm_upperHalfPlaneBlaschkeFactor hl, div_pow,
+    one_sub_div (pow_ne_zero 2 (norm_ne_zero_iff.2 (sub_ne_zero.2 hz))), norm_sub_conj_sq,
+    add_sub_cancel_left]
 
 /-- A Blaschke factor has modulus `1` on the real line. -/
 @[simp]
@@ -212,18 +223,20 @@ theorem logDeriv_upperHalfPlaneBlaschkeFactor_ofReal (hl : 0 < l.im) (x : ℝ) :
 /-- The distance of a normalized Blaschke factor from `1` at the point `i`. -/
 private theorem norm_one_sub_blaschkeFactor_I_le (hl : 0 < l.im) :
     ‖1 - upperHalfPlaneBlaschkeFactor l I‖ ≤ 4 * (l.im / ‖l + I‖ ^ 2) := by
-  have h1 := add_I_ne_zero_of_im_nonneg hl.le
-  set t := ‖l - I‖ / ‖l + I‖ with ht
-  have ht0 : 0 ≤ t := by positivity
-  have ht2 : 1 - t ^ 2 = 4 * (l.im / ‖l + I‖ ^ 2) := by
-    rw [ht, div_pow]
-    field_simp
-    linarith [norm_add_I_sq l]
-  have hq : 0 < l.im / ‖l + I‖ ^ 2 := by positivity
-  have ht1 : t ≤ 1 := by nlinarith
-  rw [upperHalfPlaneBlaschkeFactor_I hl, ← ofReal_one, ← ofReal_sub, norm_real,
-    Real.norm_of_nonneg (by linarith)]
-  nlinarith
+  have h1 : ‖upperHalfPlaneBlaschkeFactor l I‖ ≤ 1 :=
+    (norm_upperHalfPlaneBlaschkeFactor_lt_one hl (by simp)).le
+  have hI : upperHalfPlaneBlaschkeFactor l I = (‖upperHalfPlaneBlaschkeFactor l I‖ : ℂ) := by
+    rw [upperHalfPlaneBlaschkeFactor_I hl, norm_real, Real.norm_of_nonneg (by positivity)]
+  have h := one_sub_norm_sq_upperHalfPlaneBlaschkeFactor (z := I) hl
+    (sub_ne_zero.1 (sub_conj_ne_zero_of_im_nonneg (by simp) hl))
+  rw [norm_I_sub_conj, I_im, mul_one] at h
+  calc ‖1 - upperHalfPlaneBlaschkeFactor l I‖
+      = 1 - ‖upperHalfPlaneBlaschkeFactor l I‖ := by
+        conv_lhs => rw [hI]
+        rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_of_nonneg (sub_nonneg.2 h1)]
+    _ ≤ 1 - ‖upperHalfPlaneBlaschkeFactor l I‖ ^ 2 :=
+        sub_le_sub_left (pow_le_of_le_one (norm_nonneg _) h1 two_ne_zero) 1
+    _ = 4 * (l.im / ‖l + I‖ ^ 2) := by rw [h, mul_div_assoc]
 
 /-- The variation of a Blaschke factor between `i` and `z`. -/
 private theorem norm_blaschkeFactor_I_sub_le (hl : 0 < l.im) {δ r : ℝ} (hδ : 0 < δ)
@@ -285,22 +298,13 @@ convergence of `∑ (1 - |b_{aᵢ}(z)|)` at a single `z`. -/
 theorem im_div_le_mul_one_sub_norm_upperHalfPlaneBlaschkeFactor (hz : 0 < z.im) (hl : 0 < l.im) :
     l.im / (1 + ‖l‖ ^ 2) ≤
       (1 + ‖z‖) ^ 2 / z.im * (1 - ‖upperHalfPlaneBlaschkeFactor l z‖) := by
-  set t := ‖upperHalfPlaneBlaschkeFactor l z‖
-  have ht0 : 0 ≤ t := norm_nonneg _
-  have hd : 0 < ‖z - conj l‖ := norm_pos_iff.2 (sub_conj_ne_zero_of_im_nonneg hz.le hl)
-  have ht2 : 1 - t ^ 2 = 4 * z.im * l.im / ‖z - conj l‖ ^ 2 := by
-    have h : ‖z - conj l‖ ^ 2 - ‖z - l‖ ^ 2 = 4 * z.im * l.im := by
-      simp only [← normSq_eq_norm_sq, normSq_apply, sub_re, sub_im, conj_re, conj_im]
+  have hd := sub_conj_ne_zero_of_im_nonneg hz.le hl
+  have hd0 : 0 < ‖z - conj l‖ := norm_pos_iff.2 hd
+  have h1 : 2 * z.im * l.im / ‖z - conj l‖ ^ 2 ≤ 1 - ‖upperHalfPlaneBlaschkeFactor l z‖ := by
+    have h := one_sub_norm_sq_upperHalfPlaneBlaschkeFactor hl (sub_ne_zero.1 hd)
+    have h' : 4 * z.im * l.im / ‖z - conj l‖ ^ 2 = 2 * (2 * z.im * l.im / ‖z - conj l‖ ^ 2) := by
       ring
-    simp only [t]
-    rw [norm_upperHalfPlaneBlaschkeFactor hl, div_pow, ← h]
-    field_simp
-  have hq : 0 < 4 * z.im * l.im / ‖z - conj l‖ ^ 2 := by positivity
-  have ht1 : t ≤ 1 := by nlinarith
-  have h1 : 2 * z.im * l.im / ‖z - conj l‖ ^ 2 ≤ 1 - t := by
-    have : 2 * z.im * l.im / ‖z - conj l‖ ^ 2 = 4 * z.im * l.im / ‖z - conj l‖ ^ 2 / 2 := by ring
-    rw [this, ← ht2]
-    nlinarith [ht1]
+    nlinarith [sq_nonneg (1 - ‖upperHalfPlaneBlaschkeFactor l z‖)]
   have h2 : ‖z - conj l‖ ^ 2 ≤ 2 * (1 + ‖z‖) ^ 2 * (1 + ‖l‖ ^ 2) := by
     have h3 : ‖z - conj l‖ ≤ ‖z‖ + ‖l‖ := (norm_sub_le _ _).trans_eq (by simp)
     have h4 : ‖z - conj l‖ ^ 2 ≤ (‖z‖ + ‖l‖) ^ 2 := by gcongr
@@ -434,6 +438,13 @@ theorem differentiableOn_upperHalfPlaneBlaschkeProduct :
       differentiableOn_factor_sub_one
       fun _ ↦ summableUniformlyOn_norm_factor_sub_one ha hs
 
+/-- A Blaschke product is analytic at each point off the closure of its poles. -/
+theorem analyticAt_upperHalfPlaneBlaschkeProduct
+    (hz : z ∉ closure (range fun i ↦ conj (a i))) :
+    AnalyticAt ℂ (upperHalfPlaneBlaschkeProduct a) z :=
+  (differentiableOn_upperHalfPlaneBlaschkeProduct ha hs).analyticAt
+    (isClosed_closure.isOpen_compl.mem_nhds hz)
+
 /-- **The zeros of a Blaschke product**: its order at `z`, off the closure of the poles, is the
 number of indices `i` with `aᵢ = z`. -/
 theorem analyticOrderAt_upperHalfPlaneBlaschkeProduct
@@ -463,10 +474,8 @@ theorem analyticOrderAt_upperHalfPlaneBlaschkeProduct
 theorem upperHalfPlaneBlaschkeProduct_eq_zero_iff
     (hz : z ∉ closure (range fun i ↦ conj (a i))) :
     upperHalfPlaneBlaschkeProduct a z = 0 ↔ ∃ i, a i = z := by
-  have hB : AnalyticAt ℂ (upperHalfPlaneBlaschkeProduct a) z :=
-    (differentiableOn_upperHalfPlaneBlaschkeProduct ha hs).analyticAt
-      (isClosed_closure.isOpen_compl.mem_nhds hz)
-  rw [← not_iff_not, ← ne_eq, ← hB.analyticOrderAt_eq_zero,
+  rw [← not_iff_not, ← ne_eq,
+    ← (analyticAt_upperHalfPlaneBlaschkeProduct ha hs hz).analyticOrderAt_eq_zero,
     analyticOrderAt_upperHalfPlaneBlaschkeProduct ha hs hz, encard_eq_zero,
     eq_empty_iff_forall_notMem, not_exists]
   simp only [mem_ofPred_eq]

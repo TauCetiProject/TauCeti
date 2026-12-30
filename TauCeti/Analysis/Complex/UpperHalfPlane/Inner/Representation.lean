@@ -93,10 +93,9 @@ theorem exists_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct (hθ : IsMe
   obtain ⟨α, c, hα, hc, h⟩ := hφd.exists_eqOn_const_mul_cexp_of_tendsto_norm
     (fun z hz ↦ hφ0 z hz (hord z hz)) hφ1 fun x ↦ by
       have hB : ContinuousAt (upperHalfPlaneBlaschkeProduct a) x :=
-        ((differentiableOn_upperHalfPlaneBlaschkeProduct ha hs).differentiableAt
-          (isClosed_closure.isOpen_compl.mem_nhds
-            (hθ.ofReal_notMem_closure_range_conj_of_encard_le_analyticOrderAt ha hord'
-              x))).continuousAt
+        (analyticAt_upperHalfPlaneBlaschkeProduct ha hs
+          (hθ.ofReal_notMem_closure_range_conj_of_encard_le_analyticOrderAt ha hord'
+            x)).continuousAt
       have hB1 : ‖upperHalfPlaneBlaschkeProduct a x‖ = 1 :=
         norm_upperHalfPlaneBlaschkeProduct_ofReal ha x
       have hB0 : upperHalfPlaneBlaschkeProduct a x ≠ 0 := norm_ne_zero_iff.1 (by simp [hB1])
@@ -149,8 +148,7 @@ theorem exists_eq_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct_of_meromorphi
   have hz' : z ∉ closure (range fun i ↦ conj (a i)) := by
     rw [hcl.closure_eq]
     exact fun ⟨i, hi⟩ ↦ hz i hi.symm
-  have hB := (differentiableOn_upperHalfPlaneBlaschkeProduct ha hs).analyticAt
-    (isClosed_closure.isOpen_compl.mem_nhds hz')
+  have hB := analyticAt_upperHalfPlaneBlaschkeProduct ha hs hz'
   have hRz : AnalyticAt ℂ (fun z ↦ α * cexp (I * c * z) * upperHalfPlaneBlaschkeProduct a z) z := by
     fun_prop
   exact (((hm (mem_univ z)).eventuallyEq_nhdsNE_iff_eventuallyEq_nhds hRz.meromorphicNFAt).1

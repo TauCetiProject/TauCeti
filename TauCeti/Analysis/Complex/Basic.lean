@@ -24,8 +24,8 @@ domains for reflection across the real axis, for instance the even reflection
 exactly when `r < ρ` (`TauCeti.ofReal_mem_eball_zero_iff`). A disc centred in the closed upper
 half-plane is not invariant, but its mirror image meets the closed upper half-plane inside the disc
 itself, since a point of the closed upper half-plane is at least as close to such a centre as to its
-mirror image
-(`TauCeti.dist_le_dist_conj_of_im_nonneg`, `TauCeti.mem_ball_of_conj_mem_ball_of_im_nonneg`).
+mirror image: the squared distances differ by `4 Im z Im w` (`TauCeti.norm_sub_conj_sq`,
+`TauCeti.dist_le_dist_conj_of_im_nonneg`, `TauCeti.mem_ball_of_conj_mem_ball_of_im_nonneg`).
 Consequently, for `a` in the closed upper half-plane, the Möbius map `w ↦ (w - a) / (w - conj a)`
 sends the closed upper half-plane into the closed unit disc
 (`TauCeti.norm_sub_div_sub_conj_le_one`); for nonreal `a` it sends the real axis into the unit
@@ -383,14 +383,19 @@ theorem conj_mem_closedBall_of_im_eq_zero (hx₀ : x₀.im = 0) (hz : z ∈ clos
     conj z ∈ closedBall x₀ r := by
   rwa [mem_closedBall, ← Complex.conj_eq_iff_im.2 hx₀, Complex.dist_conj_conj]
 
+/-- The squared distances from `z` to the mirror image `conj w` of a point `w` and to `w` itself
+differ by `4 Im z Im w`. -/
+theorem norm_sub_conj_sq (z w : ℂ) : ‖z - conj w‖ ^ 2 = ‖z - w‖ ^ 2 + 4 * z.im * w.im := by
+  simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
+    Complex.conj_re, Complex.conj_im]
+  ring
+
 /-- A point `w` of the closed upper half-plane is at least as close to a point `z` of the closed
 upper half-plane as to its mirror image `conj z`. -/
 theorem dist_le_dist_conj_of_im_nonneg {w : ℂ} (hw : 0 ≤ w.im) (hz : 0 ≤ z.im) :
     dist w z ≤ dist w (conj z) := by
-  rw [Complex.dist_eq_re_im, Complex.dist_eq_re_im]
-  refine Real.sqrt_le_sqrt ?_
-  simp only [Complex.conj_re, Complex.conj_im]
-  nlinarith [mul_nonneg hw hz]
+  rw [dist_eq_norm, dist_eq_norm, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sub_conj_sq]
+  linarith [mul_nonneg hw hz]
 
 /-- If the mirror image of a point `z` of the closed upper half-plane lies in an open disc centred
 in the closed upper half-plane, then so does `z`. -/

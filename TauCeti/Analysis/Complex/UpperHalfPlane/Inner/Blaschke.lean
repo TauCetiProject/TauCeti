@@ -51,13 +51,12 @@ equivalently is an accumulation point of its zeros. -/
 theorem isUpperHalfPlaneInner_upperHalfPlaneBlaschkeProduct
     (h : ∀ᵐ x : ℝ, (x : ℂ) ∉ closure (range fun i ↦ conj (a i))) :
     IsUpperHalfPlaneInner (upperHalfPlaneBlaschkeProduct a) := by
-  have hd := differentiableOn_upperHalfPlaneBlaschkeProduct ha hs
-  refine (hd.mono fun z hz ↦ notMem_closure_range_conj_of_im_nonneg (fun i ↦ (ha i).le) hz
+  refine ((differentiableOn_upperHalfPlaneBlaschkeProduct ha hs).mono fun z hz ↦
+    notMem_closure_range_conj_of_im_nonneg (fun i ↦ (ha i).le) hz
     ).isUpperHalfPlaneInner_of_ae_continuousWithinAt (S := 1)
     (fun z hz ↦ norm_upperHalfPlaneBlaschkeProduct_le_one ha (le_of_lt hz)) (h.mono fun x hx ↦ ?_)
-  exact ⟨(hd.differentiableAt
-    (isClosed_closure.isOpen_compl.mem_nhds hx)).continuousAt.continuousWithinAt,
-      norm_upperHalfPlaneBlaschkeProduct_ofReal ha x⟩
+  exact ⟨(analyticAt_upperHalfPlaneBlaschkeProduct ha hs hx).continuousAt.continuousWithinAt,
+    norm_upperHalfPlaneBlaschkeProduct_ofReal ha x⟩
 
 variable (htop : Tendsto a cofinite (cocompact ℂ))
 

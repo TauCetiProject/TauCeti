@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.BlaschkeProduct
 public import Mathlib.Analysis.Meromorphic.Basic
-import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Complex.Basic
 
 /-!
@@ -43,10 +42,8 @@ theorem meromorphic_upperHalfPlaneBlaschkeProduct (ha : ∀ i, 0 < (a i).im)
   have hp : p ∉ range fun i : ↑sᶜ ↦ conj (a i) := by
     rintro ⟨i, hi⟩
     exact i.property (by simp [s, ← hi])
-  have hC : AnalyticAt ℂ (upperHalfPlaneBlaschkeProduct fun i : ↑sᶜ ↦ a i) p := by
-    refine (differentiableOn_upperHalfPlaneBlaschkeProduct (fun i ↦ ha _) hs').analyticAt
-      (isClosed_closure.isOpen_compl.mem_nhds ?_)
-    rwa [mem_compl_iff, (hsub sᶜ).closure_eq]
+  have hC : AnalyticAt ℂ (upperHalfPlaneBlaschkeProduct fun i : ↑sᶜ ↦ a i) p :=
+    analyticAt_upperHalfPlaneBlaschkeProduct (fun i ↦ ha _) hs' (by rwa [(hsub sᶜ).closure_eq])
   have hF : MeromorphicAt (fun z ↦ ∏ i : s, upperHalfPlaneBlaschkeFactor (a i) z) p := by
     refine MeromorphicAt.fun_prod fun i _ ↦ ?_
     rw [funext (upperHalfPlaneBlaschkeFactor_def (a i))]

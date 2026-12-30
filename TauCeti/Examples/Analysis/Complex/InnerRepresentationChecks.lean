@@ -229,9 +229,8 @@ theorem hasSum_norm_deriv_upperHalfPlaneBlaschkeProduct_sqrtZero (x : ℝ) :
     hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct
     sqrtZero_im_pos summable_im_div_sqrtZero (α := 1) (c := 0)
     (θ := upperHalfPlaneBlaschkeProduct sqrtZero) norm_one le_rfl (fun z _ ↦ by simp) hx
-    ((differentiableOn_upperHalfPlaneBlaschkeProduct sqrtZero_im_pos
-      summable_im_div_sqrtZero).differentiableAt
-      (isClosed_closure.isOpen_compl.mem_nhds hx))
+    (analyticAt_upperHalfPlaneBlaschkeProduct sqrtZero_im_pos summable_im_div_sqrtZero
+      hx).differentiableAt
 
 /-- For the points `aₙ = √n + i / n`, `n ≥ 1`, the sum of the `|aₙ|⁻²` diverges. -/
 theorem not_summable_inv_norm_sqrtZero_sq : ¬ Summable fun n ↦ (‖sqrtZero n‖ ^ 2)⁻¹ := by

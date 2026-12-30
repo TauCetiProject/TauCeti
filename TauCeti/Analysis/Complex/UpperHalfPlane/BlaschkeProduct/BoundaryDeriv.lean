@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.BlaschkeProduct
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.LogDeriv
 
 /-!
 # The derivative on the real line of an exponential times a Blaschke product
@@ -49,8 +49,8 @@ theorem hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeP
     HasSum (fun i ↦ 2 * (a i).im / ‖(x : ℂ) - a i‖ ^ 2) (‖deriv θ x‖ - c) := by
   set B := upperHalfPlaneBlaschkeProduct a
   set R : ℂ → ℂ := fun z ↦ α * cexp (I * c * z) * B z with hR
-  have hB : DifferentiableAt ℂ B x := (differentiableOn_upperHalfPlaneBlaschkeProduct ha hs
-    ).differentiableAt (isClosed_closure.isOpen_compl.mem_nhds hx)
+  have hB : DifferentiableAt ℂ B x :=
+    (analyticAt_upperHalfPlaneBlaschkeProduct ha hs hx).differentiableAt
   have hB0 : B x ≠ 0 := norm_ne_zero_iff.1 (by simp [B, ha])
   have hα0 : α ≠ 0 := norm_ne_zero_iff.1 (by simp [hα])
   have hRd : DifferentiableAt ℂ R x := by fun_prop
@@ -65,15 +65,14 @@ theorem hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeP
   have hsum := hasSum_im_logDeriv_upperHalfPlaneBlaschkeProduct_ofReal ha hs hx
   have hlog : logDeriv R x = ((c + (logDeriv B x).im : ℝ) : ℂ) * I := by
     have h1 : logDeriv (fun z : ℂ ↦ α * cexp (I * c * z)) x = I * c := by
-      rw [logDeriv_const_mul _ _ hα0]
-      have h2 : HasDerivAt (fun z : ℂ ↦ cexp (I * c * z)) (cexp (I * c * x) * (I * c)) x := by
-        simpa using ((hasDerivAt_id (x : ℂ)).const_mul (I * c)).cexp
-      rw [logDeriv_apply, h2.deriv, mul_div_cancel_left₀ _ (exp_ne_zero _)]
-    have h3 : logDeriv B x = ((logDeriv B x).im : ℂ) * I := by
+      rw [logDeriv_const_mul _ _ hα0,
+        logDeriv_cexp (L := fun z : ℂ ↦ I * c * z) (x := (x : ℂ)) (by fun_prop)]
+      simp
+    have h2 : logDeriv B x = ((logDeriv B x).im : ℂ) * I := by
       rw [logDeriv_upperHalfPlaneBlaschkeProduct_ofReal ha hs hx]
       simp
     rw [hR, logDeriv_fun_mul (f := fun z ↦ α * cexp (I * c * z)) (x : ℂ)
-      (mul_ne_zero hα0 (exp_ne_zero _)) hB0 (by fun_prop) hB, h1, h3]
+      (mul_ne_zero hα0 (exp_ne_zero _)) hB0 (by fun_prop) hB, h1, h2]
     push_cast
     simp
     ring

@@ -12,6 +12,7 @@ import TauCeti.Analysis.Analytic.Division
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
 import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
+import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 
 /-!
 # Dividing a bounded holomorphic function by the Blaschke product of its zeros
@@ -30,8 +31,8 @@ The Schwarz lemma on `ℂ₊`, `|θ| ≤ |b_l|` for `θ(l) = 0` and the Blaschke
 (`DifferentiableOn.norm_le_norm_upperHalfPlaneBlaschkeFactor`), shows that dividing by one factor
 keeps the bound `1`. So `|θ| ≤ ∏ |b_{aᵢ}|` for finite products
 (`DifferentiableOn.norm_le_prod_norm_upperHalfPlaneBlaschkeFactor`), and at a point where `θ` does
-not vanish this bounds the finite sums of `1 - |b_{aᵢ}|`, which are comparable to the sums of
-`Im aᵢ / (1 + |aᵢ|²)`.
+not vanish the products do not tend to `0`. Therefore `∑ (1 - |b_{aᵢ}|)` converges there, and its
+terms are comparable to `Im aᵢ / (1 + |aᵢ|²)`.
 
 ## References
 
@@ -181,18 +182,15 @@ theorem _root_.DifferentiableOn.summable_im_div_of_encard_le_analyticOrderAt
   refine Summable.of_nonneg_of_le (fun i ↦ div_nonneg (ha i).le (by positivity))
     (fun i ↦ im_div_le_mul_one_sub_norm_upperHalfPlaneBlaschkeFactor hw (ha i))
     (Summable.mul_left _ ?_)
-  refine summable_of_sum_le (c := -Real.log ‖θ w‖)
-    (fun i ↦ sub_nonneg.2 (norm_upperHalfPlaneBlaschkeFactor_lt_one (ha i) hw).le) fun s ↦ ?_
-  have h := hd.norm_le_prod_norm_upperHalfPlaneBlaschkeFactor hb s (fun i _ ↦ ha i)
-    (fun z hz ↦ (encard_le_encard inter_subset_right).trans (hord z hz)) hw
-  have h1 : ∏ i ∈ s, ‖upperHalfPlaneBlaschkeFactor (a i) w‖ ≤
-      Real.exp (-∑ i ∈ s, (1 - ‖upperHalfPlaneBlaschkeFactor (a i) w‖)) := by
-    rw [← Finset.sum_neg_distrib, Real.exp_sum]
-    refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ ?_
-    linarith [Real.add_one_le_exp (-(1 - ‖upperHalfPlaneBlaschkeFactor (a i) w‖))]
-  have h2 := Real.log_le_log (norm_pos_iff.2 hw0) (h.trans h1)
-  rw [Real.log_exp] at h2
-  linarith
+  -- otherwise the products of the `|b_{aᵢ}(w)|`, which are at least `|θ(w)|`, tend to `0`
+  by_contra hns
+  have h := (hasProd_one_sub_zero_iff
+    (fun i ↦ sub_nonneg.2 (norm_upperHalfPlaneBlaschkeFactor_lt_one (ha i) hw).le)
+    fun i ↦ sub_le_self _ (norm_nonneg _)).2 (.inr hns)
+  simp only [sub_sub_cancel] at h
+  exact hw0 (norm_le_zero_iff.1 (ge_of_tendsto h (.of_forall fun s ↦
+    hd.norm_le_prod_norm_upperHalfPlaneBlaschkeFactor hb s (fun i _ ↦ ha i)
+      (fun z hz ↦ (encard_le_encard inter_subset_right).trans (hord z hz)) hw)))
 
 /-! ### The full product -/
 
@@ -215,8 +213,7 @@ theorem _root_.DifferentiableOn.exists_eqOn_upperHalfPlaneBlaschkeProduct_smul
     analyticOrderAt_upperHalfPlaneBlaschkeProduct ha hs (hmem hz)
   obtain ⟨φ, hφ, hφ1, heq, hφ0⟩ :=
     (hd.analyticOnNhd isOpen_upperHalfPlaneSet).exists_eqOn_smul_of_norm_le (g := B)
-      (fun z hz ↦ (differentiableOn_upperHalfPlaneBlaschkeProduct ha hs).analyticAt
-        (isClosed_closure.isOpen_compl.mem_nhds (hmem hz))) isOpen_upperHalfPlaneSet
+      (fun z hz ↦ analyticAt_upperHalfPlaneBlaschkeProduct ha hs (hmem hz)) isOpen_upperHalfPlaneSet
       (fun z hz ↦ ne_top_of_le_ne_top (hd.analyticOrderAt_ne_top_of_upperHalfPlaneSet h0 hz)
         ((hBo hz).trans_le (hord z hz)))
       -- the bound `|θ| ≤ |B|` is the limit of the bounds by finite products
