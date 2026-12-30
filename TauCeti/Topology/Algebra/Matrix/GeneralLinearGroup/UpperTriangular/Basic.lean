@@ -16,13 +16,14 @@ import TauCeti.Topology.Instances.Matrix
 For a commutative topological ring `R` whose points are closed and a ranking `b` of the finite index
 type `m`, the block upper triangular subgroup `TauCeti.blockTriangularGroup R b` is a closed subset
 of `GL m R`, which carries the topology of `Units`: it is the preimage, under the continuous
-coercion to matrices, of the vanishing locus of the entries below the diagonal blocks. The upper
-triangular subgroup `TauCeti.upperTriangularGroup ι R` is the case of the identity ranking. So the
-quotient `GL ι R ⧸ upperTriangularGroup ι R` is Hausdorff whenever `GL ι R` is a topological group.
+coercion to matrices, of the vanishing locus of the entries below the diagonal blocks. So the
+quotient `GL m R ⧸ blockTriangularGroup R b` is Hausdorff whenever `GL m R` is a topological group.
+The upper triangular subgroup `TauCeti.upperTriangularGroup ι R` is the case of the identity ranking.
 
 ## Main results
 
-* `TauCeti.isClosed_blockTriangularGroup`: the block upper triangular subgroup is closed.
+* `TauCeti.isClosed_blockTriangularGroup`: the instance that the block upper triangular subgroup is
+  closed.
 * `TauCeti.isClosed_upperTriangularGroup`: the instance that the upper triangular subgroup is
   closed.
 -/
@@ -35,7 +36,7 @@ namespace TauCeti
 
 /-- **The block upper triangular subgroup of `GL m R` is closed**: it is cut out by the vanishing of
 the entries below the diagonal blocks. -/
-theorem isClosed_blockTriangularGroup {m α R : Type*} [Fintype m] [DecidableEq m] [LinearOrder α]
+instance isClosed_blockTriangularGroup {m α R : Type*} [Fintype m] [DecidableEq m] [LinearOrder α]
     {b : m → α} [CommRing R] [TopologicalSpace R] [T1Space R] :
     IsClosed (blockTriangularGroup R b : Set (GL m R)) := by
   convert (isClosed_setOfPred_forall_apply_eq (fun i j ↦ b j < b i) (0 : Matrix m m R)).preimage

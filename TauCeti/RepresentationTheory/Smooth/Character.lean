@@ -87,6 +87,7 @@ theorem IsSmoothCharacter.isSmooth_charTwist {χ : G →* Aˣ} (hχ : IsSmoothCh
   exact (isSmoothCharacter_iff.1 hχ).inter (IsSmooth.isOpen_stabilizer v)
 
 /-- A representation and its twist by a smooth character have the same smooth vectors. -/
+@[simp]
 theorem IsSmoothCharacter.toSubmodule_smoothVectors_charTwist {χ : G →* Aˣ}
     (hχ : IsSmoothCharacter χ) (ρ : Representation A G V) :
     (charTwist χ ρ).smoothVectors.toSubmodule = ρ.smoothVectors.toSubmodule := by

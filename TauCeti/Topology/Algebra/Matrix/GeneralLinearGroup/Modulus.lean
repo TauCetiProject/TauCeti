@@ -7,20 +7,15 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
-import Mathlib.Topology.Separation.Connected
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
-import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
-import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The modulus of conjugation on `GL m K` and on its standard Levi subgroups
 
-Over a locally compact, totally disconnected topological semiring `R`, the group `GL m R` is
-nonarchimedean, so its automorphisms have a modulus. Let `K` be a field with a topology such that
-`GL m K` is a locally compact nonarchimedean group, for instance a nonarchimedean local field. The
+Let `K` be a field with a topology such that `GL m K` is a locally compact nonarchimedean group, for
+instance a nonarchimedean local field (`Matrix.GeneralLinearGroup.instNonarchimedeanGroup`). The
 group `GL m K` and its block diagonal subgroups are unimodular: conjugations have modulus `1`.
 
 The modulus is a homomorphism to `ℚ≥0` that is trivial on the centre, and such a homomorphism is
@@ -29,9 +24,8 @@ the commutator subgroup.
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.instNonarchimedeanGroup`: `GL m R` is a nonarchimedean group.
-* `Matrix.GeneralLinearGroup.modulus_conj`: conjugations of `GL m K` have modulus `1`.
-* `TauCeti.modulus_conj_leviSubgroup`: conjugations of a standard Levi subgroup have modulus `1`.
+* `Matrix.GeneralLinearGroup.modulus_conj_eq_one`: conjugations of `GL m K` have modulus `1`.
+* `TauCeti.modulus_conj_leviSubgroup_eq_one`: conjugations of a standard Levi subgroup have modulus `1`.
 
 ## References
 
@@ -44,20 +38,10 @@ open Matrix
 
 namespace TauCeti
 
-variable {m : Type*} [Fintype m] [DecidableEq m]
-
-/-- **`GL m R` is a nonarchimedean group** if `R` is a locally compact, totally disconnected
-topological semiring. -/
-instance _root_.Matrix.GeneralLinearGroup.instNonarchimedeanGroup {R : Type*} [Semiring R]
-    [TopologicalSpace R] [IsTopologicalSemiring R] [LocallyCompactSpace R]
-    [TotallyDisconnectedSpace R] : NonarchimedeanGroup (GL m R) :=
-  -- With many imports, instance search exceeds its size limit before it finds this composition.
-  IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace
-
-variable {K : Type*} [Field K] [TopologicalSpace K]
+variable {m : Type*} [Fintype m] [DecidableEq m] {K : Type*} [Field K] [TopologicalSpace K]
 
 /-- **`GL m K` is unimodular**: conjugations have modulus `1`. -/
-theorem _root_.Matrix.GeneralLinearGroup.modulus_conj [NonarchimedeanGroup (GL m K)]
+theorem _root_.Matrix.GeneralLinearGroup.modulus_conj_eq_one [NonarchimedeanGroup (GL m K)]
     [WeaklyLocallyCompactSpace (GL m K)] (g : GL m K) :
     ContinuousAut.modulus (GL m K) (ContinuousAut.conj g) = 1 :=
   DFunLike.congr_fun (GeneralLinearGroup.monoidHom_eq_one_of_scalar
@@ -67,7 +51,7 @@ theorem _root_.Matrix.GeneralLinearGroup.modulus_conj [NonarchimedeanGroup (GL m
       rw [MonoidHom.comp_apply, MonoidHom.mem_ker.1 h, map_one]) g
 
 /-- **The standard Levi subgroups of `GL m K` are unimodular**: conjugations have modulus `1`. -/
-theorem modulus_conj_leviSubgroup {α : Type*} {b : m → α}
+theorem modulus_conj_leviSubgroup_eq_one {α : Type*} {b : m → α}
     [NonarchimedeanGroup (leviSubgroup b K)] [WeaklyLocallyCompactSpace (leviSubgroup b K)]
     (g : leviSubgroup b K) :
     ContinuousAut.modulus (leviSubgroup b K) (ContinuousAut.conj g) = 1 :=

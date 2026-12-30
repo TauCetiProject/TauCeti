@@ -239,13 +239,6 @@ variable [NonarchimedeanGroup M] [WeaklyLocallyCompactSpace M]
   (hmod : ∀ p : P, ∃ k : ℤ, N.conjModulus (Subgroup.inclusion hPN p) = (q : ℚ≥0) ^ k)
   {r : Aˣ} (hr : (r : A) ^ 2 = q)
 
-include hG hM hNP hφ hN hr in
-/-- The square of `δ_P^{1/2}` is the relative modulus `δ_P / δ_G`, for unimodular `G` and `M`. -/
-private theorem modulusChar_mul_self_eq_relativeModulus :
-    N.modulusChar hPN hq hmod r * N.modulusChar hPN hq hmod r = relativeModulus A hU₀ hA hP := by
-  rw [relativeModulus_eq_modulusChar hU₀ hA hP hG hM hNP (φ := (φ : P →* M)) hφ hN hPN hq hmod
-    (u := r ^ 2) (by rw [Units.val_pow_eq_pow_val, hr]), Subgroup.modulusChar_pow, sq]
-
 variable [CompactSpace (G ⧸ P)]
 
 /-- **Normalized parabolic induction commutes with the smooth dual**: `i_P^G(W)^∨ ≅ i_P^G(W^∨)`.
@@ -257,7 +250,8 @@ noncomputable def smoothDualNormalizedParabolicIndIso (W : SmoothRep.{max u v w}
       (normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).obj
         (smoothDualObj.{max v w} W) :=
   smoothDualTwistedParabolicIndIso.{w} hU₀ hA hP hφ.isQuotientMap _ _
-    (modulusChar_mul_self_eq_relativeModulus hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr) W
+    ((sq _).symm.trans <| sq_modulusChar_eq_relativeModulus hU₀ hA hP hG hM hNP (φ := (φ : P →* M)) hφ
+      hN hPN hq hmod hr) W
 
 /-- **The function attached to a linear form.** The isomorphism
 `smoothDualNormalizedParabolicIndIso` attaches to a smooth linear form on `i_P^G(W)` the same
@@ -301,6 +295,19 @@ theorem smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val
     _ W hK hKA hc ψ hψ f hf).trans (finsum_congr fun q ↦ ?_)
   rw [hG, one_apply, inv_one, Units.val_one, mul_one]
 
+/-- **The isomorphism `i_P^G(W)^∨ ≅ i_P^G(W^∨)` is natural in `W`.** -/
+@[reassoc]
+theorem smoothDualObjMap_normalizedParabolicInd_comp_smoothDualNormalizedParabolicIndIso_hom
+    {V W : SmoothRep.{max u v w} A M} (t : V ⟶ W) :
+    smoothDualObjMap.{max v w}
+        ((normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).map t) ≫
+        (smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr V).hom =
+      (smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr W).hom ≫
+        (normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).map
+          (smoothDualObjMap.{max v w} t) :=
+  smoothDualObjMap_twistedParabolicInd_comp_smoothDualTwistedParabolicIndIso_hom.{w} hU₀ hA hP
+    hφ.isQuotientMap _ _ _ t
+
 /-- **Normalized parabolic induction commutes with the smooth dual**: the isomorphisms
 `i_P^G(W)^∨ ≅ i_P^G(W^∨)` as an isomorphism of contravariant functors of `W`. -/
 noncomputable def normalizedParabolicIndCompSmoothDualIso :
@@ -308,7 +315,8 @@ noncomputable def normalizedParabolicIndCompSmoothDualIso :
       smoothDualFunctor.{max v w} A M ⋙
         (normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).op :=
   twistedParabolicIndCompSmoothDualIso.{w} hU₀ hA hP hφ.isQuotientMap _ _
-    (modulusChar_mul_self_eq_relativeModulus hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr)
+    ((sq _).symm.trans <| sq_modulusChar_eq_relativeModulus hU₀ hA hP hG hM hNP (φ := (φ : P →* M)) hφ
+      hN hPN hq hmod hr)
 
 /-- The components of `normalizedParabolicIndCompSmoothDualIso` are the inverses of
 `smoothDualNormalizedParabolicIndIso`. -/

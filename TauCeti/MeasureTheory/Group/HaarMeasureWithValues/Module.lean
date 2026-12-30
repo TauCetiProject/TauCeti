@@ -336,12 +336,15 @@ theorem rightTranslationCharacter_apply_eq_zpow {q : ℕ} {u : Aˣ} (hu : (u : A
       (u ^ (-k) : Aˣ) * ((V : Subgroup G).relIndex U₀ : A) by
     rw [this, Ring.mul_inverse_cancel_right _ _ (h.isUnit_relIndex_openSubgroup hU₀ V)]
   obtain ⟨n, hn | hn⟩ := (-k).eq_nat_or_neg
-  · rw [hn, zpow_natCast] at hab ⊢
-    rw [Units.val_pow_eq_pow_val, hu]
-    exact_mod_cast congrArg (Nat.cast : ℕ → A) (by exact_mod_cast hab)
+  · rw [hn, zpow_natCast] at hab
+    have key : (U₀ : Subgroup G).relIndex V = q ^ n * (V : Subgroup G).relIndex U₀ :=
+      mod_cast hab
+    rw [hn, zpow_natCast, key, Units.val_pow_eq_pow_val, hu, Nat.cast_mul, Nat.cast_pow]
   · rw [hn, zpow_neg, zpow_natCast, eq_inv_mul_iff_mul_eq₀ (by positivity)] at hab
-    rw [hn, zpow_neg, zpow_natCast, Units.eq_inv_mul_iff_mul_eq, Units.val_pow_eq_pow_val, hu]
-    exact_mod_cast congrArg (Nat.cast : ℕ → A) (by exact_mod_cast hab)
+    have key : q ^ n * (U₀ : Subgroup G).relIndex V = (V : Subgroup G).relIndex U₀ :=
+      mod_cast hab
+    rw [hn, zpow_neg, zpow_natCast, Units.eq_inv_mul_iff_mul_eq, ← key, Units.val_pow_eq_pow_val,
+      hu, Nat.cast_mul, Nat.cast_pow]
 
 /-- If every conjugation of `G` has modulus `1`, the character of right translation is trivial:
 right translations preserve the Haar measures with values in `A`. -/

@@ -45,6 +45,8 @@ unimodular it is the modular character of `H`, and then
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_relativeModulus`: it is a smooth character.
 * `TauCeti.HaarMeasureWithValues.relativeModulus_eq_modulusChar`: for a parabolic subgroup it is the
   modulus character `δ_P`.
+* `TauCeti.HaarMeasureWithValues.sq_modulusChar_eq_relativeModulus`: the character
+  `δ_P^{1/2}` attached to a square root of `q` is a square root of it.
 
 ## References
 
@@ -181,6 +183,22 @@ theorem relativeModulus_eq_modulusChar {P N : Subgroup G} [NonarchimedeanGroup N
   rw [relativeModulus_eq_inv hU₀ h hP hG, inv_apply,
     rightTranslationCharacter_apply_eq_zpow _ _ hu hp, zpow_neg, inv_inv,
     Subgroup.modulusChar_apply_of_conjModulus_eq hPN hq hmod u hk]
+
+/-- **The square of `δ_P^{1/2}` is the relative modulus** `δ_P / δ_G`, for unimodular `G` and `M` and
+a unit `r` with `r² = q`. -/
+theorem sq_modulusChar_eq_relativeModulus {P N : Subgroup G} [NonarchimedeanGroup N]
+    [WeaklyLocallyCompactSpace N] {M : Type*} [Group M] [TopologicalSpace M]
+    [NonarchimedeanGroup M] [WeaklyLocallyCompactSpace M] (hP : IsClosed (P : Set G))
+    (hG : rightTranslationCharacter A hU₀ h = 1)
+    (hM : ∀ x : M, ContinuousAut.modulus M (ContinuousAut.conj x) = 1) (hNP : N ≤ P)
+    {φ : P →* M} (hφ : IsOpenQuotientMap φ) (hN : ∀ p : P, (p : G) ∈ N ↔ φ p = 1)
+    (hPN : P ≤ Subgroup.normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
+    (hmod : ∀ p : P, ∃ k : ℤ, N.conjModulus (Subgroup.inclusion hPN p) = (q : ℚ≥0) ^ k)
+    {r : Aˣ} (hr : (r : A) ^ 2 = q) :
+    N.modulusChar hPN hq hmod r ^ 2 = relativeModulus A hU₀ h hP :=
+  (Subgroup.sq_modulusChar_of_sq_eq hPN hq hmod rfl).trans <| Eq.symm <|
+    relativeModulus_eq_modulusChar hU₀ h hP hG hM hNP hφ hN hPN hq hmod <| by
+      rw [Units.val_pow_eq_pow_val, hr]
 
 end HaarMeasureWithValues
 

@@ -176,6 +176,7 @@ theorem charTwist_comp {H : Type*} [Monoid H] (χ : G →* kˣ) (ρ : Representa
   MonoidHom.ext fun _ => by simp
 
 /-- **The dual of a twist** by `χ` is the twist of the dual by `χ⁻¹`. -/
+@[simp]
 theorem dual_charTwist {H : Type*} [Group H] (χ : H →* kˣ) (ρ : Representation k H V) :
     (charTwist χ ρ).dual = charTwist χ⁻¹ ρ.dual :=
   MonoidHom.ext fun _ ↦ LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ by simp

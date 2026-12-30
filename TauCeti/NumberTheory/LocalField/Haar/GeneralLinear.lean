@@ -25,7 +25,7 @@ import TauCeti.Topology.Instances.Matrix
 Let `F` be a nonarchimedean local field with residue field of order `q`. This file provides what is
 needed for Haar measures on `GL m F` with values in a ring `A` to exist: as soon as `q` is a unit in
 `A`, there are arbitrarily small compact open subgroups of pro-order invertible in `A`. That these
-measures are invariant under conjugation is `Matrix.GeneralLinearGroup.modulus_conj`.
+measures are invariant under conjugation is `Matrix.GeneralLinearGroup.modulus_conj_eq_one`.
 
 The compact open subgroups of `GL m F` that are pro-`p`, for the prime `p` dividing `q`, form a
 neighbourhood basis of `1`, because the matrices over `𝒪[F]` that are upper unitriangular modulo the
