@@ -33,7 +33,8 @@ derivative.
   the positive radii of `I`, and the ring of the corresponding series.
 * `TauCeti.LaurentOn.restrict`: restriction to a smaller set of radii.
 * `TauCeti.LaurentOn.map`: extension of coefficients along an isometric ring homomorphism.
-* `TauCeti.LaurentOn.rescale`: the substitution `t ↦ c t`.
+* `TauCeti.LaurentOn.rescale`: the substitution `t ↦ c t`, which is injective
+  (`TauCeti.LaurentOn.rescale_injective`).
 * `TauCeti.LaurentOn.invert`: the substitution `t ↦ t⁻¹`.
 * `TauCeti.LaurentOn.derivative`: the derivation `d / dt`.
 * `TauCeti.LaurentOn.residue`: the coefficient of `t⁻¹`.
@@ -472,6 +473,11 @@ theorem rescale_monomial (n : ℤ) (a : K) :
     rescale c h (monomial n a) = monomial n ((c : K) ^ n * a) :=
   IsConvolutionRing.ext fun m ↦ by
     by_cases hm : m = n <;> simp [hm]
+
+/-- The substitution `t ↦ c t` is injective: it multiplies the coefficient of `tⁿ` by `cⁿ ≠ 0`. -/
+theorem rescale_injective : Function.Injective (rescale (I := I) (J := J) c h) := fun f g hfg ↦
+  IsConvolutionRing.ext fun n ↦ by
+    simpa [zpow_ne_zero n c.ne_zero] using congrArg (fun z : LaurentOn K J ↦ (z : ℤ → K) n) hfg
 
 /-- The substitution `t ↦ t` is restriction. -/
 @[simp]

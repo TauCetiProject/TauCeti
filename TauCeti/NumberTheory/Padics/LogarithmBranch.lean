@@ -12,7 +12,6 @@ import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Algebra.GroupWithZero.MapMul
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic

@@ -66,7 +66,6 @@ Since `ℂ_[p]` is algebraically closed, every rational number is a value: a roo
 * `PadicComplex.ofNorm_exp_one_eq_map_realValuation`: base change from `p` to `Real.exp 1` scales
   values by `Real.log p`.
 * `PadicComplex.exists_norm_eq_rpow`: every rational power of `p` is attained as a norm on `ℂ_[p]`.
-* `PadicComplex.exists_ne_zero_norm_mem`: the norms of `ℂ_[p]` are dense in the positive reals.
 
 ## References
 
@@ -205,20 +204,6 @@ theorem addValuation_surjective : Function.Surjective (addValuation p) := by
 theorem exists_norm_eq_rpow (q : ℚ) : ∃ x : ℂ_[p], ‖x‖ = (p : ℝ) ^ (q : ℝ) := by
   obtain ⟨x, hx⟩ := addValuation_surjective (p := p) (-q : ℚ)
   exact ⟨x, by simpa using addValuation_eq_coe_iff.mp hx⟩
-
-/-- **The norms of `ℂ_[p]` are dense in the positive reals**: every open set of reals containing a
-positive number contains the norm of a nonzero element of `ℂ_[p]`. -/
-theorem exists_ne_zero_norm_mem {U : Set ℝ} (hU : IsOpen U) {ρ : ℝ} (hρU : ρ ∈ U) (hρ : 0 < ρ) :
-    ∃ x : ℂ_[p], x ≠ 0 ∧ ‖x‖ ∈ U := by
-  have hp : (1 : ℝ) < p := Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt
-  have hcont : Continuous fun t : ℝ ↦ (p : ℝ) ^ t :=
-    continuous_const.rpow continuous_id fun _ ↦ Or.inl (by positivity)
-  obtain ⟨q, hq⟩ := Rat.denseRange_cast.exists_mem_open (hU.preimage hcont)
-    ⟨Real.logb p ρ, by simpa [Real.rpow_logb (by positivity) hp.ne' hρ] using hρU⟩
-  obtain ⟨x, hx⟩ := exists_norm_eq_rpow (p := p) q
-  refine ⟨x, fun h ↦ ?_, hx ▸ hq⟩
-  rw [h, norm_zero, eq_comm] at hx
-  exact (Real.rpow_pos_of_pos (by positivity) _).ne' hx
 
 variable (p) in
 /-- The real additive valuation on `ℂ_[p]` with values in `WithTop ℝ`, normalised by `v(p) = 1`.

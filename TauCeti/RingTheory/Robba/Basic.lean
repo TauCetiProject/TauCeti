@@ -384,18 +384,6 @@ section Dominant
 
 variable {R : Type*} [NormedAddGroup R] {a : ℤ → R}
 
-/-- Two distinct terms `‖aᵢ‖ ρⁱ` and `‖aₖ‖ ρᵏ` with `aᵢ ≠ 0` have the same size on at most one
-circle. -/
-private theorem subsingleton_setOf_norm_mul_zpow_eq {i k : ℤ} (hik : i ≠ k) (hai : a i ≠ 0) :
-    {ρ : ℝ | 0 < ρ ∧ ‖a i‖ * ρ ^ i = ‖a k‖ * ρ ^ k}.Subsingleton := by
-  -- on such a circle `ρ ^ (i - k) = ‖aₖ‖ / ‖aᵢ‖`, which determines `ρ`
-  have key {τ : ℝ} (hτ : 0 < τ) (h : ‖a i‖ * τ ^ i = ‖a k‖ * τ ^ k) :
-      τ ^ (i - k) = ‖a k‖ / ‖a i‖ := by
-    rw [zpow_sub₀ hτ.ne', eq_div_iff (norm_pos_iff.2 hai).ne', div_mul_eq_mul_div,
-      div_eq_iff (zpow_pos hτ k).ne', mul_comm, h]
-  rintro ρ ⟨hρ, hρik⟩ σ ⟨hσ, hσik⟩
-  exact (zpow_left_inj₀ hρ.le hσ.le (sub_ne_zero.2 hik)).1 ((key hρ hρik).trans (key hσ hσik).symm)
-
 /-- **A circle with a strictly dominant term.** A nonzero Laurent series converging on the circles
 of radii `0 < α < β` has, on some circle of radius `ρ ∈ (α, β)`, a single term `aⱼ tʲ` of strictly
 largest size: `‖aᵢ‖ ρⁱ < ‖aⱼ‖ ρʲ` for every `i ≠ j`. Only finitely many terms can be largest
@@ -418,7 +406,8 @@ theorem exists_mem_Ioo_forall_ne_norm_mul_zpow_lt (ha : a ≠ 0) {α β : ℝ} (
     {ρ : ℝ | i ≠ k ∧ a i ≠ 0 ∧ 0 < ρ ∧ ‖a i‖ * ρ ^ i = ‖a k‖ * ρ ^ k}
   have hB : B.Finite := hS.biUnion fun i _ ↦ hS.biUnion fun k _ ↦ by
     by_cases h : i ≠ k ∧ a i ≠ 0
-    · exact (subsingleton_setOf_norm_mul_zpow_eq h.1 h.2).finite.subset fun ρ hρ ↦ hρ.2.2
+    · exact (subsingleton_setOf_mul_zpow_eq h.1 (norm_ne_zero_iff.2 h.2)).finite.subset
+        fun ρ hρ ↦ hρ.2.2
     · exact Set.finite_empty.subset fun ρ hρ ↦ h ⟨hρ.1, hρ.2.1⟩
   obtain ⟨ρ, hρ, hρB⟩ := (Set.Ioo_infinite hαβ).exists_notMem_finite hB
   obtain ⟨j, hjS, hj⟩ := hS.toFinset.exists_max_image (fun i ↦ ‖a i‖ * ρ ^ i) ⟨i₀, hi₀S⟩

@@ -49,6 +49,8 @@ with zero and divisibility rigidity in discrete archimedean ordered groups with 
 * `TauCeti.pow_le_max_one_pow_pow`: `c ^ m ≤ (max 1 c ^ k) ^ n` for `0 ≤ c` and `m ≤ k * n`.
 * `TauCeti.zpow_le_max_endpoints`, `TauCeti.min_endpoints_le_zpow`: on a positive interval, an
   integer power is bounded above by the larger and below by the smaller of its endpoint values.
+* `TauCeti.subsingleton_setOf_mul_zpow_eq`: two weighted integer powers `a ρ ^ i` and `b ρ ^ k`
+  with `i ≠ k` and `a ≠ 0` agree at most at one positive `ρ`.
 * `TauCeti.mul_mul_pow_le_sq_mul_pow`: `a * (r * b) ^ n ≤ (r ^ 2 * b) ^ n` when `a ≤ r ^ n` and
   `0 ≤ r * b`.
 * `TauCeti.le_one_sup_of_pow_le_pow_mul`: if `n < m` and `x ^ m ≤ x ^ n * K`, then `x ≤ 1 ⊔ K`.
@@ -173,6 +175,16 @@ theorem min_endpoints_le_zpow {G₀ : Type*} [GroupWithZero G₀] [LinearOrder G
     simp only [zpow_negSucc, ← inv_pow]
     exact min_le_of_right_le (pow_le_pow_left₀ (inv_nonneg.2 (hr.le.trans (hrρ.trans hρs)))
       (inv_anti₀ (hr.trans_le hrρ) hρs) _)
+
+/-- Two weighted integer powers `a ρ ^ i` and `b ρ ^ k` with `i ≠ k` and `a ≠ 0` agree at most at
+one positive `ρ`: there `ρ ^ (i - k) = b / a`, which determines `ρ`. -/
+theorem subsingleton_setOf_mul_zpow_eq {G₀ : Type*} [CommGroupWithZero G₀] [LinearOrder G₀]
+    [PosMulStrictMono G₀] [MulPosMono G₀] {a b : G₀} {i k : ℤ} (hik : i ≠ k) (ha : a ≠ 0) :
+    {ρ : G₀ | 0 < ρ ∧ a * ρ ^ i = b * ρ ^ k}.Subsingleton := by
+  have key {τ : G₀} (hτ : 0 < τ) (h : a * τ ^ i = b * τ ^ k) : τ ^ (i - k) = b / a := by
+    rw [zpow_sub₀ hτ.ne', div_eq_div_iff (zpow_ne_zero _ hτ.ne') ha, mul_comm, h]
+  rintro ρ ⟨hρ, hρik⟩ σ ⟨hσ, hσik⟩
+  exact (zpow_left_inj₀ hρ.le hσ.le (sub_ne_zero.2 hik)).1 ((key hρ hρik).trans (key hσ hσik).symm)
 
 /-- In a preordered commutative monoid with zero, if `a ≤ r ^ n` and `0 ≤ r * b`, then
 `a * (r * b) ^ n ≤ (r ^ 2 * b) ^ n`. -/

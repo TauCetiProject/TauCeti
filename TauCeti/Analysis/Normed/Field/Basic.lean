@@ -21,7 +21,9 @@ be separated by the norm of an element of `𝕜`. They are separated after raisi
 `NormedField.exists_pow_lt_norm_lt_pow` gives `m > 0` and `c : 𝕜` with `rᵐ < ‖c‖ < sᵐ`, also for
 `r = 0`. Compare `NormedField.exists_lt_norm_lt`, which separates the radii themselves in a densely
 normed field. Iterating, the norms of a sequence in a densely normed field decrease strictly inside
-any interval `(r, s)`: `NormedField.exists_strictAnti_norm_mem_Ioo`.
+any interval `(r, s)`: `NormedField.exists_strictAnti_norm_mem_Ioo`. In particular every
+neighbourhood within `[ρ, ∞)` of a radius `ρ ≥ 0` contains a nonzero norm:
+`NormedField.exists_ne_zero_norm_mem`.
 Over an algebraically closed field `m`-th roots exist, so the radii themselves are separated:
 `NormedField.exists_lt_norm_lt_of_isAlgClosed`. So such a sequence exists there too:
 `NormedField.exists_strictAnti_norm_mem_Ioo_of_isAlgClosed`.
@@ -43,7 +45,9 @@ field have supremum `⊤`, `TauCeti.norm_sub_div_le_of_dist_inv_mul_le` turns a 
 ratio `w⁻¹ * F` near `c⁻¹` into a relative error bound for `F - w / c`,
 `TauCeti.norm_pow_div_le_norm_inv` bounds `‖z ^ m / a‖` by `‖a⁻¹‖` when `‖z‖ ≤ 1`,
 `TauCeti.norm_div_sub_one_le` bounds `‖D / x - 1‖` by `(‖D - 1‖ + ‖x - 1‖) / (1 - ‖x - 1‖)`,
-`TauCeti.norm_zpow_le_max_of_norm_le` bounds `‖z ^ m‖ ≤ max ‖z₀ ^ m‖ ‖z₁ ^ m‖` for
+`TauCeti.norm_mul_mem_of_norm_eq_one` records that multiplying radii by a norm-one element
+preserves every set of radii, `TauCeti.norm_zpow_le_max_of_norm_le` bounds
+`‖z ^ m‖ ≤ max ‖z₀ ^ m‖ ‖z₁ ^ m‖` for
 `‖z₀‖ ≤ ‖z‖ ≤ ‖z₁‖` (`z₀ ≠ 0`) and `m : ℤ`, and
 `TauCeti.norm_inv_sub_inv_of_norm_eq_one` (with `b = 1` specialization
 `TauCeti.norm_inv_sub_one_eq_of_norm_eq_one`) shows `‖a⁻¹ - b⁻¹‖ = ‖a - b‖` for unit-norm elements
@@ -127,6 +131,15 @@ theorem exists_strictAnti_norm_mem_Ioo (𝕜 : Type*) [DenselyNormedField 𝕜] 
       exact ⟨(hnext _ ih.1).1, (hnext _ ih.1).2.trans ih.2⟩
   refine ⟨fun n ↦ next^[n] c₀, strictAnti_nat_of_succ_lt fun n ↦ ?_, hmem⟩
   simpa only [Function.iterate_succ_apply'] using (hnext _ (hmem n).1).2
+
+open scoped Topology in
+/-- **The norms of a densely normed field are dense in the positive reals**: every neighbourhood
+within `[ρ, ∞)` of a radius `ρ ≥ 0` contains the norm of a nonzero element. -/
+theorem exists_ne_zero_norm_mem (𝕜 : Type*) [DenselyNormedField 𝕜] {U : Set ℝ} {ρ : ℝ}
+    (hρ : 0 ≤ ρ) (hU : U ∈ 𝓝[≥] ρ) : ∃ x : 𝕜, x ≠ 0 ∧ ‖x‖ ∈ U := by
+  obtain ⟨s, hρs, hsub⟩ := mem_nhdsGE_iff_exists_Icc_subset.1 hU
+  obtain ⟨x, hρx, hxs⟩ := exists_lt_norm_lt 𝕜 hρ hρs
+  exact ⟨x, norm_pos_iff.1 (hρ.trans_lt hρx), hsub ⟨hρx.le, hxs.le⟩⟩
 
 /-- **The norms of an algebraically closed nontrivially normed field contain a strictly decreasing
 sequence in any interval** `(r, s)` with `0 ≤ r < s`. -/
@@ -281,6 +294,12 @@ theorem norm_div_sub_one_le {𝕜 : Type*} [NormedDivisionRing 𝕜] {x D : 𝕜
   rw [div_sub_one (norm_pos_iff.1 hx0), norm_div]
   refine div_le_div₀ (by positivity) ?_ (by linarith) hx1
   linarith [norm_sub_le_norm_sub_add_norm_sub D 1 x, norm_sub_rev (1 : 𝕜) x]
+
+/-- Multiplying radii by the norm of an element of norm one preserves every set of radii. This
+is the condition under which the substitution `t ↦ u t` maps series converging on `I` to series
+converging on `I`. -/
+theorem norm_mul_mem_of_norm_eq_one {α : Type*} [Norm α] {u : α} (hu : ‖u‖ = 1) {I : Set ℝ} :
+    ∀ ρ ∈ I, ‖u‖ * ρ ∈ I := fun ρ hρ ↦ by rwa [hu, one_mul]
 
 /-- In a normed division ring, if `z₀ ≠ 0` and `‖z₀‖ ≤ ‖z‖ ≤ ‖z₁‖`, then
 `‖z ^ m‖ ≤ max ‖z₀ ^ m‖ ‖z₁ ^ m‖` for every integer `m`. -/
