@@ -313,6 +313,8 @@ theorem finiteSubextensionSpecOverCone_π_app_left_comp_toBase_app
       eqToHom (congrArg Spec (finiteSubextensionDiagram_obj K L E)).symm ≫
         (finiteSubextensionSpecToBase K L).app (op E) = Spec.algebraMap K L := by
     simp [Spec.map_comp, Spec.map_eqToHom]
+  -- The source and target of the projection are `Spec L` and the spectrum of the stage at `E` only
+  -- by definition, so `Category.assoc` cannot be used as a rewrite here.
   exact (congrArg (· ≫ _) (finiteSubextensionSpecOverCone_π_app_left K L g E)).trans
     ((Category.assoc _ _ _).trans h)
 

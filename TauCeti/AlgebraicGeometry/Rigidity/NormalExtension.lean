@@ -79,7 +79,8 @@ private theorem comp_eq_comp_of_normal [Normal K L] [QuasiCompact X.hom]
     (hp₁π : p₁ ≫ π = pullback.fst _ _) (hp₁s : p₁ ≫ s = pullback.snd _ _ ≫ pullback.fst _ _)
     (hp₂π : p₂ ≫ π = pullback.fst _ _) (hp₂s : p₂ ≫ s = pullback.snd _ _ ≫ pullback.snd _ _) :
     p₁ ≫ f = p₂ ≫ f := by
-  have hx₀ : x₀.left ≫ X.hom = 𝟙 _ := Over.w x₀
+  have hx₀ : x₀.left ≫ X.hom = 𝟙 (Spec (.of K)) := by
+    simpa only [Over.tensorUnit_hom] using Over.w x₀
   let F (p : pullback X.hom r ⟶ P) (hp : p ≫ π = pullback.fst _ _) :
       (Over.pullback r).obj X ⟶ (Over.pullback r).obj G :=
     Over.homMk (pullback.lift (p ≫ f) (pullback.snd _ _) (by
@@ -119,10 +120,10 @@ private theorem exists_section_of_normal [Normal K L] {f : P ⟶ G.left} (hfσ :
     (hx₁f : x₁ ≫ f = Spec.algebraMap K L ≫ y₀.left) :
     ∃ x : Spec (.of L) ⟶ P, x ≫ π = Spec.algebraMap K L ≫ x₀.left ∧ x ≫ s = 𝟙 _ ∧
       x ≫ f = Spec.algebraMap K L ≫ y₀.left := by
-  have hx₀ : x₀.left ≫ X.hom = 𝟙 _ := Over.w x₀
+  have hx₀ : x₀.left ≫ X.hom = 𝟙 (Spec (.of K)) := by
+    simpa only [Over.tensorUnit_hom] using Over.w x₀
   obtain ⟨g, hg⟩ := exists_comp_specComap_eq_of_normal (K := K) (x₁ := x₁ ≫ s) (x₂ := 𝟙 _) (by
-    rw [Category.assoc, ← hP.w, reassoc_of% hx₁π, hx₀, Category.id_comp]
-    exact Category.comp_id _)
+    rw [Category.assoc, ← hP.w, reassoc_of% hx₁π, hx₀, Category.id_comp, Category.comp_id])
   exact ⟨x₁ ≫ σ g, by rw [Category.assoc, hσπ, hx₁π],
     by rw [Category.assoc, hσs, ← Category.assoc, hg], by rw [Category.assoc, hfσ, hx₁f]⟩
 

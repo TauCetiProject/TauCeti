@@ -51,8 +51,15 @@ theorem exists_comp_specComap_eq_of_normal [Normal K L] {Ω : Type u} [CommRing 
       commutes' := fun a ↦ congr(j (($(Spec.map_injective h)).hom a)).symm }
   refine ⟨ψ.restrictNormal' L, ?_⟩
   rw [specComap_algEquiv, ← Spec.map_comp]
-  exact congrArg Spec.map (CommRingCat.hom_ext (RingHom.ext fun a ↦
-    IsFractionRing.injective Ω (FractionRing Ω) (ψ.restrictNormal_commutes L a)))
+  have hψ (a : L) : ψ.restrictNormal' L a = ψ.restrictNormal L a := by
+    simp [AlgHom.restrictNormal']
+  -- `L` acts on `FractionRing Ω` through `j ∘ φ₁`, and `ψ` is `j ∘ φ₂`, by definition.
+  have h' (a : L) : j (φ₁.hom (ψ.restrictNormal' L a)) = j (φ₂.hom a) := by
+    rw [hψ]
+    exact ψ.restrictNormal_commutes L a
+  congr 1
+  ext a
+  exact IsFractionRing.injective Ω (FractionRing Ω) (h' a)
 
 /-- For a normal extension `L / K`, the graphs of the automorphisms of `L / K` cover
 `Spec L ×_K Spec L`. -/

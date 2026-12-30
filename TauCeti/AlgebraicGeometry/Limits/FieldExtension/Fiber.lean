@@ -117,6 +117,7 @@ theorem fiberDiagram_map_comp_fiberDiagramObjIso_hom {E F : FiniteSubextension k
     (Over.pullback f ⋙ Over.forget X).congr_map key
 
 /-- Up to `fiberDiagramObjIso`, the projections of `fiberCone` are the morphisms `X_K ⟶ X_F`. -/
+@[reassoc]
 theorem fiberTowerMap_comp_fiberDiagramObjIso_inv (F : FiniteSubextension k K) :
     fiberTowerMap f g F.val K ≫ (fiberDiagramObjIso f g K F).inv =
       (fiberCone f g K).π.app (op F) := by
@@ -165,7 +166,7 @@ theorem exists_fiberTowerMap_comp_eq [Algebra.IsAlgebraic k K] [QuasiCompact (pu
           (finiteSubextensionSpecOverCone_π_app_left_comp_toBase_app k K g i))))
   -- Below, the cone point of `fiberCone` is `X_K` and `t.app` is a composite, by definition.
   refine ⟨F.val, F.property, (fiberDiagramObjIso f g K F).inv ≫ v ≫ pullback.snd g h, ?_, ?_⟩
-  · rw [reassoc_of% fiberTowerMap_comp_fiberDiagramObjIso_inv]
+  · rw [fiberTowerMap_comp_fiberDiagramObjIso_inv_assoc]
     exact (congrArg (· ≫ pullback.snd g h) hv).trans (pullback.lift_snd _ _ _)
   · have ht : t.app (op F) ≫ g =
         pullback.snd ((finiteSubextensionSpecToBase k K).app (op F) ≫ g) f ≫ f :=

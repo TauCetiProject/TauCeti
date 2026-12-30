@@ -147,6 +147,7 @@ the automorphisms `id × Spec σ` of `A_L` and `B_L`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.baseChangeGalois_comp_toSchemeHom`). -/
 @[no_expose] scoped instance instMulDistribMulAction :
     MulDistribMulAction Gal(L/K) (A.baseChange L ⟶ B.baseChange L) where
+  -- Below, `σ • f` is `galoisConj σ f` by definition, so `compBaseChangeπ_galoisConj` applies.
   smul := galoisConj
   one_smul f := by
     apply compBaseChangeπMonoidHom_injective
@@ -257,6 +258,7 @@ scalars. -/
 @[simp]
 theorem coe_baseChangeEquivFixedPoints_apply [Normal K L] (f : A ⟶ B) :
     (baseChangeEquivFixedPoints A B L f : A.baseChange L ⟶ B.baseChange L) = Hom.baseChange f L :=
+  -- The equivalence is a codomain restriction of `Hom.baseChangeMonoidHom`, by definition.
   Hom.baseChangeMonoidHom_apply f L
 
 /-- The homomorphism `A ⟶ B` corresponding to a fixed point `f` of `Hom(A_L, B_L)` base changes to
