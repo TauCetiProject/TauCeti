@@ -56,6 +56,8 @@ subcomplexes.
 * `Topology.RelCWComplex.coe_skeletonLT_subcomplex`: the skeleta of a subcomplex are the traces
   on it of the skeleta of `C`; in particular they lie in the skeleta of `C`
   (`Topology.RelCWComplex.skeletonLT_subcomplex_subset`).
+* `Topology.RelCWComplex.Subcomplex.coe_skeletonLT_relCWComplex`: the skeleta of `C` relative to a
+  subcomplex are its unions with the skeleta of `C`.
 
 ## References
 
@@ -462,5 +464,23 @@ in the skeleta of `C`. -/
 lemma skeletonLT_subcomplex_subset (E : Subcomplex C) (n : ℕ∞) :
     (skeletonLT (E : Set X) n : Set X) ⊆ skeletonLT C n :=
   fun _ hx ↦ ((coe_skeletonLT_subcomplex E n).subset hx).2
+
+/-- The skeleta of `C` relative to a subcomplex `E` are the unions of `E` with the skeleta
+of `C`. -/
+@[simp]
+lemma Subcomplex.coe_skeletonLT_relCWComplex (E : Subcomplex C) (n : ℕ∞) :
+    (@skeletonLT X _ _ C E E.relCWComplex n : Set X) = (E : Set X) ∪ skeletonLT C n := by
+  ext x
+  refine (@mem_skeletonLT_iff _ _ _ _ _ E.relCWComplex n x).trans ⟨?_, ?_⟩
+  · rintro (hx | ⟨k, hk, j, hj⟩)
+    · exact .inl hx
+    · exact .inr (mem_skeletonLT_iff.2 (.inr ⟨k, hk, _, by simpa using hj⟩))
+  · rintro (hx | hx)
+    · exact .inl hx
+    · obtain hx | ⟨k, hk, j, hj⟩ := mem_skeletonLT_iff.1 hx
+      · exact .inl (E.base_subset hx)
+      · by_cases hjE : j ∈ E.I k
+        · exact .inl (E.openCell_subset_of_mem hjE hj)
+        · exact .inr ⟨k, hk, (E.relCWComplexCellEquiv k).symm ⟨j, hjE⟩, by simpa using hj⟩
 
 end Topology.RelCWComplex
