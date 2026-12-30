@@ -37,8 +37,12 @@ theorem _root_.ContinuousLinearMap.fista_leastSquares_l1_rate {ι : Type*} [Fint
     let xk := (fista (prox (fun x ↦ (g x : EReal)) η ∘ gradientStep f η) x₀ k).1
     f xk + g xk ≤ f u + g u + 2 * ‖x₀ - u‖ ^ 2 / (η * (k + 1) ^ 2) := by
   dsimp only
+  have hg : ClosedProperConvex
+      (fun x : EuclideanSpace ℝ ι ↦ ((lam * ∑ j, |x j| : ℝ) : EReal)) := by
+    simpa only [EuclideanSpace.restrictedL1Norm_def] using
+      EuclideanSpace.closedProperConvex_mul_restrictedL1Norm (Finset.univ : Finset ι) hlam
   have h := (A.toLinearMap.convexOn_leastSquares b).fista_rate
-    (A.lipschitzSmoothWith_leastSquares b) (EuclideanSpace.closedProperConvex_mul_sum_abs hlam) hη
+    (A.lipschitzSmoothWith_leastSquares b) hg hη
     (by simpa only [NNReal.coe_pow, coe_nnNorm] using hηK) x₀ u hk
   simpa only [← EReal.coe_add, EReal.coe_le_coe_iff, ContinuousLinearMap.coe_coe] using h
 

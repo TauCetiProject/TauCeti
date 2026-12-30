@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Optimization.LipschitzSmooth
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.Analysis.Convex.Bregman
 
@@ -72,11 +72,8 @@ theorem ContinuousLinearMap.lipschitzSmoothWith_leastSquares {E' F : Type*}
     [NormedSpace ℝ E'] (A : E' →L[ℝ] F) (b : F) :
     LipschitzSmoothWith ℝ (‖A‖₊ ^ 2) (fun x ↦ ‖A x - b‖ ^ 2 / 2) := by
   have hnorm (z : F) : HasFDerivAt (fun y : F ↦ ‖y‖ ^ 2 / 2) ((innerSL ℝ) z) z := by
-    convert ((hasFDerivAt_id z).norm_sq).mul_const (2⁻¹ : ℝ) using 1
-    · ext v
-      simp [div_eq_mul_inv]
-    · ext v
-      simp
+    simpa only [div_mul_eq_mul_div, one_mul, one_smul] using
+      TauCeti.hasFDerivAt_div_two_mul_norm_sq 1 z
   have hd (x : E') : HasFDerivAt (fun y : E' ↦ ‖A y - b‖ ^ 2 / 2)
       ((innerSL ℝ) (A x - b) ∘SL A) x := by
     simpa only [Function.comp_def] using

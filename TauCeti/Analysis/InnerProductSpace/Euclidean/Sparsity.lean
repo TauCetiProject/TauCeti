@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
-public import TauCeti.Analysis.Convex.ClosedProperConvex
 public import TauCeti.Basic.Real.Sign
 import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Algebra.Order.Chebyshev
@@ -207,16 +206,15 @@ theorem convexOn_restrictedL1Norm (S : Finset ι) :
       rw [restrictedL1Norm_smul, restrictedL1Norm_smul, abs_of_nonneg ha, abs_of_nonneg hb,
         smul_eq_mul, smul_eq_mul]
 
-/-- The nonnegative multiple of the coordinatewise ℓ¹ norm is a closed proper convex
+/-- The nonnegative multiple of a restricted ℓ¹ norm is a closed proper convex
 extended-real function. -/
-theorem closedProperConvex_mul_sum_abs [Fintype ι] {lam : ℝ}
+theorem closedProperConvex_mul_restrictedL1Norm (S : Finset ι) {lam : ℝ}
     (hlam : 0 ≤ lam) :
     TauCeti.ClosedProperConvex
-      (fun x : EuclideanSpace ℝ ι ↦ ((lam * ∑ j, |x j| : ℝ) : EReal)) := by
-  have hc := (EuclideanSpace.convexOn_restrictedL1Norm (ι := ι) Finset.univ).smul hlam
-  have hcont := (EuclideanSpace.continuous_restrictedL1Norm (ι := ι) Finset.univ).const_mul lam
-  simpa only [Pi.smul_apply, smul_eq_mul, EuclideanSpace.restrictedL1Norm_def] using
-    hc.closedProperConvex_coe hcont.lowerSemicontinuous
+      (fun x : EuclideanSpace ℝ ι ↦ ((lam * x.restrictedL1Norm S : ℝ) : EReal)) := by
+  have hc := (EuclideanSpace.convexOn_restrictedL1Norm S).smul hlam
+  have hcont := (EuclideanSpace.continuous_restrictedL1Norm S).const_mul lam
+  simpa only [Pi.smul_apply, smul_eq_mul] using hc.closedProperConvex_coe hcont.lowerSemicontinuous
 
 /-- If every coordinate of `|x|` in `S` dominates every coordinate outside `S`, then the
 restricted norm of `x` on any set `T` with at most as many elements as `S` is at most its
