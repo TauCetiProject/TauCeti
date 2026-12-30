@@ -11,10 +11,8 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Analysis.Complex.OperatorNorm
-import TauCeti.Analysis.Complex.RealChart
+import TauCeti.Analysis.Complex.RealChart.LocalInverse
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Shift
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
-import Mathlib.Geometry.Manifold.Algebra.Structures
 import Mathlib.MeasureTheory.Function.Floor
 
 /-!
@@ -108,10 +106,6 @@ apply to all three ends.
   `TauCeti.Floer.perturbationPullback_positiveEndChart_of_le`: where a
   perturbation is `H_q(t) dt` on the end `q`, its pullback along the positive end chart is
   `H'_q(t) dt`.
-* `TauCeti.Floer.contMDiff_comp_positiveEndChart`: a map `Cⁿ` on `S × M` is `Cⁿ` read in the
-  positive end chart at a fixed height.
-* `TauCeti.Floer.contMDiff_uncurry_positiveEndHamiltonian_of_contMDiffAt`: where a perturbation
-  `Cⁿ` on `S × M` is `H_q(t) dt` on the end `q`, the end Hamiltonian `H'_q` is `Cⁿ`.
 * `TauCeti.Floer.perturbation_positiveEndChart_eq_mul_of_le`,
   `TauCeti.Floer.differentiableAt_perturbation_positiveEndChart`: there, at a point of the end,
   each component of the perturbation is a constant multiple of `H_q(t₀)`, so it is differentiable
@@ -430,55 +424,29 @@ theorem abs_snd_fderiv_positiveEndChart_le (q : Puncture) (ζ : ℝ × ℝ) :
     (sq_positiveEndChartScale_eq_sq_add_sq q ζ).symm) (positiveEndChartScale_pos q ζ).le
 
 /-- **A local inverse of the positive end chart.** Near `φ'_q(ζ)` the positive end chart has a right
-inverse `ψ` taking the value `ζ` at `φ'_q(ζ)`. It is differentiable there, its derivative `L` is a
-right inverse of that of the chart, and the components of the images under `L` of the two coordinate
-vectors are at most the reciprocal of the conformal scale in absolute value. -/
+inverse `ψ` taking the value `ζ` at `φ'_q(ζ)`. It is differentiable there, and the components of the
+images under its derivative `L` of the two coordinate vectors are at most the reciprocal of the
+conformal scale in absolute value. -/
 theorem exists_localInverse_positiveEndChart (q : Puncture) (ζ : ℝ × ℝ) :
     ∃ ψ : ℝ × ℝ → ℝ × ℝ, ψ (positiveEndChart q ζ) = ζ ∧
       (∀ᶠ w in nhds (positiveEndChart q ζ), positiveEndChart q (ψ w) = w) ∧
       ∃ L : ℝ × ℝ →L[ℝ] ℝ × ℝ, HasFDerivAt ψ L (positiveEndChart q ζ) ∧
-        (∀ e, fderiv ℝ (positiveEndChart q) ζ (L e) = e) ∧
         ∀ e ∈ ({stdComplexLineReal, stdComplexLineImag} : Set (ℝ × ℝ)),
           |(L e).1| ≤ (positiveEndChartScale q ζ)⁻¹ ∧
             |(L e).2| ≤ (positiveEndChartScale q ζ)⁻¹ := by
-  set A := fderiv ℝ (positiveEndChart q) ζ with hA
-  set r := positiveEndChartScale q ζ
-  have hr : 0 < r := positiveEndChartScale_pos q ζ
-  let e := A.toContinuousLinearEquivOfDetNeZero (det_fderiv_positiveEndChart_pos q ζ).ne'
-  have hφ : HasStrictFDerivAt (positiveEndChart q) (e : ℝ × ℝ →L[ℝ] ℝ × ℝ) ζ :=
-    (contDiff_positiveEndChart q 1).contDiffAt.hasStrictFDerivAt
-      ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ).hasFDerivAt one_ne_zero
-  have he (v : ℝ × ℝ) : A (e.symm v) = v := e.apply_symm_apply v
-  refine ⟨hφ.localInverse _ _ _, hφ.localInverse_apply_image, hφ.eventually_right_inverse,
-    e.symm, hφ.to_localInverse.hasFDerivAt, he, fun v hv ↦ ?_⟩
-  -- In coordinates, `A (v₁, v₂) = (a v₁ - b v₂, b v₁ + a v₂)` with `a² + b² = r²`.
-  have hs := sq_positiveEndChartScale_eq_sq_add_sq q ζ
-  have h01 := fderiv_positiveEndChart_apply_zero_one q ζ
-  have ha := abs_fst_fderiv_positiveEndChart_le q ζ
-  have hb := abs_snd_fderiv_positiveEndChart_le q ζ
-  rw [← hA] at hs h01 ha hb
-  set c := A (1, 0)
-  have h := he v
-  set w := e.symm v
-  have hw : A w = w.1 • c + w.2 • (-c.2, c.1) := by
-    rw [← h01, ← map_smul, ← map_smul, ← map_add]
-    simp
-  rw [hw] at h
-  have h1 : r ^ 2 * w.1 = c.1 * v.1 + c.2 * v.2 := by
-    rw [hs, ← h]
-    simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
-    ring
-  have h2 : r ^ 2 * w.2 = c.1 * v.2 - c.2 * v.1 := by
-    rw [hs, ← h]
-    simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
-    ring
-  have key {x y : ℝ} (hxy : r ^ 2 * x = y) (hy : |y| ≤ r) : |x| ≤ r⁻¹ := by
-    rw [← hxy, abs_mul, abs_of_pos (by positivity)] at hy
-    rw [← one_div, le_div_iff₀ hr]
-    nlinarith
-  rcases hv with rfl | rfl
-  · exact ⟨key h1 (by simpa using ha), key h2 (by simpa using hb)⟩
-  · exact ⟨key h1 (by simpa using hb), key h2 (by simpa using ha)⟩
+  let f (w : ℂ) : ℂ := q.cylindricalEndLift ((q.endSign : ℂ) * w)
+  have hf : ContDiffAt ℂ 1 f (Complex.equivRealProdCLM.symm ζ) :=
+    ((q.contDiff_cylindricalEndLift 1).comp (contDiff_const.mul contDiff_id)).contDiffAt
+  have hd := hf.hasStrictDerivAt (hf.differentiableAt one_ne_zero).hasDerivAt one_ne_zero
+  have hφ : positiveEndChart q = TauCeti.Complex.realChart f := positiveEndChart_eq_realChart q
+  -- The conformal scale is the absolute value of the derivative.
+  have hr : ‖deriv f (Complex.equivRealProdCLM.symm ζ)‖ = positiveEndChartScale q ζ := by
+    refine (sq_eq_sq₀ (norm_nonneg _) (positiveEndChartScale_pos q ζ).le).1 ?_
+    rw [sq_positiveEndChartScale, hφ, TauCeti.Complex.det_fderiv_realChart hd.hasDerivAt,
+      Complex.normSq_eq_norm_sq]
+  have h := TauCeti.Complex.exists_localInverse_realChart_abs_le hd
+    (norm_pos_iff.1 (hr ▸ positiveEndChartScale_pos q ζ))
+  rwa [← hφ, hr, ← stdComplexLineReal_eq, ← stdComplexLineImag_eq] at h
 
 /-- The point `±(ζ + (L, 0))` of `ℂ` is the point `±ζ` translated by `±L`. -/
 private theorem equivRealProdCLM_symm_endSign_smul_add_fst (q : Puncture) (ζ : ℝ × ℝ) (L : ℝ) :
@@ -1015,46 +983,6 @@ theorem perturbationPullback_positiveEndChart_stdComplexLineImag_of_le {X : Type
   rw [perturbationPullback_positiveEndChart,
     perturbationPullback_endChart_stdComplexLineImag_of_le hKH hH
       (by simpa [← mul_assoc] using hζ), positiveEndHamiltonian_apply, Prod.smul_snd, smul_eq_mul]
-
-/-- A map `Cⁿ` at the points of `S × M` is `Cⁿ` read in the positive end chart at a fixed positive
-height `s`: `(t, x) ↦ f(φ'_q(s, t), x)` is `Cⁿ` on `ℝ × M`. -/
-theorem contMDiff_comp_positiveEndChart {E G M EN GN N : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M]
-    [ChartedSpace G M] [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace GN]
-    {IN : ModelWithCorners ℝ EN GN} [TopologicalSpace N] [ChartedSpace GN N] {n : WithTop ℕ∞}
-    {f : (ℝ × ℝ) × M → N}
-    (hf : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) IN n f (z, x))
-    (q : Puncture) {s : ℝ} (hs : 0 < s) :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) IN n fun p : ℝ × M ↦ f (positiveEndChart q (s, p.1), p.2) :=
-  fun p ↦ (hf _ (positiveEndChart_mem_thricePuncturedSphereReal (z := (s, p.1)) hs) p.2).comp p
-    (((((contDiff_positiveEndChart q n).comp (contDiff_const.prodMk contDiff_id)).contMDiff.comp
-      contMDiff_fst).prodMk contMDiff_snd) p)
-
-/-- **The end Hamiltonian is as regular as the perturbation.** Where `K = H_q(t) dt` on the end `q`
-and the components of `K` are `Cⁿ` on `S × M`, the end Hamiltonian `H'_q(t, x)` of the positive
-end is `Cⁿ` on `ℝ × M`: it is the pullback of `K` to `∂_t` at a fixed height of the end. -/
-theorem contMDiff_uncurry_positiveEndHamiltonian_of_contMDiffAt {E G M : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G}
-    [TopologicalSpace M] [ChartedSpace G M] {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ}
-    {T₀ : ℝ} {q : Puncture} {n : WithTop ℕ∞}
-    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : Periodic (H q) 1)
-    (hK : ∀ v : ℂ, ∀ z ∈ thricePuncturedSphereReal, ∀ x,
-      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
-        (fun p : (ℝ × ℝ) × M ↦ K (Complex.equivRealProdCLM.symm p.1) p.2 v) (z, x)) :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) n (uncurry (positiveEndHamiltonian H q)) := by
-  have hs : 0 < max T₀ 1 := zero_lt_one.trans_le (le_max_right _ _)
-  have hv : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ × ℝ) n
-      fun p : ℝ × M ↦ fderiv ℝ (positiveEndChart q) (max T₀ 1, p.1) stdComplexLineImag :=
-    ((((contDiff_positiveEndChart q (n + 1)).fderiv_right le_rfl).comp
-      (contDiff_const.prodMk contDiff_id)).clm_apply contDiff_const).contMDiff.comp contMDiff_fst
-  refine (((contDiff_fst.contMDiff.comp hv).mul (contMDiff_comp_positiveEndChart (hK 1) q hs)).add
-    ((contDiff_snd.contMDiff.comp hv).mul
-      (contMDiff_comp_positiveEndChart (hK Complex.I) q hs))).congr fun p ↦ ?_
-  rw [uncurry_apply_pair, ← perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH hH
-    (ζ := (max T₀ 1, p.1)) (le_max_left _ _), perturbationPullback_apply]
-  simp only [Pi.add_apply, Pi.mul_apply, comp_apply]
 
 /-- Where `K = H_q(t) dt` on the end `q`, its pullback along the positive end chart is
 `H'_q(t) dt`: it sends a vector `w` to the multiple of the end Hamiltonian `H'_q(t)` of the positive
