@@ -749,19 +749,28 @@ open MeasureTheory
 
 open scoped InnerProductSpace
 
+/-- Pythagoras' identity for orthogonal square-integrable functions. -/
+theorem MeasureTheory.MemLp.integral_norm_add_sq_of_integral_inner_eq_zero
+    {X E 𝕜 : Type*} [MeasurableSpace X] {μ : Measure X} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {f g : X → E}
+    (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) (h : ∫ x, ⟪f x, g x⟫_𝕜 ∂μ = 0) :
+    ∫ x, ‖f x + g x‖ ^ 2 ∂μ = ∫ x, ‖f x‖ ^ 2 ∂μ + ∫ x, ‖g x‖ ^ 2 ∂μ := by
+  have ho : ⟪hf.toLp f, hg.toLp g⟫_𝕜 = 0 :=
+    (L2.toLp_inner_of_ae_eq hf hg.coeFn_toLp).trans h
+  simp only [← Pi.add_apply]
+  rw [← Lp.norm_sq_eq_integral_of_ae_eq hf.coeFn_toLp,
+    ← Lp.norm_sq_eq_integral_of_ae_eq (hf.add hg).coeFn_toLp, MemLp.toLp_add hf hg,
+    ← Lp.norm_sq_eq_integral_of_ae_eq hg.coeFn_toLp, sq, sq, sq,
+    norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ ho]
+
 /-- Adding an orthogonal square-integrable function cannot decrease the squared `L²` norm. -/
 theorem MeasureTheory.MemLp.integral_norm_sq_le_integral_norm_add_sq_of_integral_inner_eq_zero
     {X E 𝕜 : Type*} [MeasurableSpace X] {μ : Measure X} [RCLike 𝕜]
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {f g : X → E}
     (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) (h : ∫ x, ⟪f x, g x⟫_𝕜 ∂μ = 0) :
     ∫ x, ‖f x‖ ^ 2 ∂μ ≤ ∫ x, ‖f x + g x‖ ^ 2 ∂μ := by
-  have ho : ⟪hf.toLp f, hg.toLp g⟫_𝕜 = 0 :=
-    (L2.toLp_inner_of_ae_eq hf hg.coeFn_toLp).trans h
-  simp only [← Pi.add_apply]
-  rw [← Lp.norm_sq_eq_integral_of_ae_eq hf.coeFn_toLp,
-    ← Lp.norm_sq_eq_integral_of_ae_eq (hf.add hg).coeFn_toLp, MemLp.toLp_add hf hg,
-    sq, sq, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ ho]
-  exact le_add_of_nonneg_right (mul_self_nonneg _)
+  rw [hf.integral_norm_add_sq_of_integral_inner_eq_zero hg h]
+  exact le_add_of_nonneg_right (integral_nonneg fun _ ↦ sq_nonneg _)
 
 open Real in
 /-- Parseval's identity for an `L²` basis represented by `φ i / √(c i)`, expressed

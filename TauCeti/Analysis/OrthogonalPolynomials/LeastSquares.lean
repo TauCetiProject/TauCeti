@@ -9,6 +9,7 @@ public import TauCeti.Analysis.OrthogonalPolynomials.System
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -296,6 +297,31 @@ theorem memLp_two_eval_of_natDegree_le
     MemLp (fun x ↦ q.eval x) 2 μ := by
   apply (memLp_two_iff_integrable_sq q.continuous.aestronglyMeasurable).2
   simpa only [sq] using integrable_eval_mul_eval_of_natDegree_le hint hq hq
+
+/-- With finite moments through order `2 * n`, a polynomial of degree at most `n` minimizes
+the squared error for `f ∈ L²(μ)` exactly when its residual is orthogonal to every polynomial
+of degree at most `n`. -/
+theorem integral_sub_mul_eval_eq_zero_iff_minimizes {p : ℝ[X]}
+    (hint : ∀ k ≤ 2 * n, Integrable (fun x : ℝ => x ^ k) μ)
+    (hf : MemLp f 2 μ) (hp : p.natDegree ≤ n) :
+    (∀ r : ℝ[X], r.natDegree ≤ n → ∫ x, (f x - p.eval x) * r.eval x ∂μ = 0) ↔
+      ∀ q : ℝ[X], q.natDegree ≤ n →
+        ∫ x, (f x - p.eval x) ^ 2 ∂μ ≤ ∫ x, (f x - q.eval x) ^ 2 ∂μ := by
+  have hres : MemLp (fun x ↦ f x - p.eval x) 2 μ :=
+    hf.sub (memLp_two_eval_of_natDegree_le hint hp)
+  constructor
+  · intro horth q hq
+    have hd := (natDegree_sub_le p q).trans (max_le hp hq)
+    have hle := hres.integral_norm_sq_le_integral_norm_add_sq_of_integral_inner_eq_zero
+      (𝕜 := ℝ) (memLp_two_eval_of_natDegree_le hint hd)
+      (by simpa only [Real.inner_apply] using horth (p - q) hd)
+    simpa only [Real.norm_eq_abs, sq_abs, eval_sub, sub_add_sub_cancel] using hle
+  · intro hmin q hq
+    refine hres.integral_mul_eq_zero_of_forall_integral_sq_le
+      (memLp_two_eval_of_natDegree_le hint hq) fun t ↦ ?_
+    have h := hmin (p - C t * q)
+      ((natDegree_sub_le _ _).trans (max_le hp ((natDegree_C_mul_le _ _).trans hq)))
+    simpa only [eval_sub, eval_mul, eval_C, sub_sub_eq_add_sub, add_sub_right_comm] using h
 
 /-- **Pythagoras for the partial sum.** For moments through order `2 * n`, an orthogonal system
 `p`, `f ∈ L²(μ)` and a polynomial `q` of degree at most `n`,

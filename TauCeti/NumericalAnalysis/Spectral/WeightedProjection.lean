@@ -13,7 +13,6 @@ import TauCeti.Analysis.OrthogonalPolynomials.Jacobi
 import TauCeti.Analysis.OrthogonalPolynomials.LeastSquares
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Poincare
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
@@ -154,6 +153,24 @@ theorem existsUnique_isWeightedProjection (hα : -1 < α) (hβ : -1 < β)
     (fun t _ ↦ hu.mul_eval_jacobiMeasure t)
   exact existsUnique_of_exists_of_unique ⟨p, hp, horth⟩ fun _ _ h₁ h₂ ↦ h₁.eq hα hβ hu h₂
 
+/-- For square-integrable data the weighted projections are precisely the minimizers of
+squared weighted error among polynomials of degree at most `N`. -/
+theorem isWeightedProjection_iff_minimizes (hα : -1 < α) (hβ : -1 < β)
+    (hu : MemLp u 2 (jacobiMeasure α β)) :
+    IsWeightedProjection α β N u p ↔ p.natDegree ≤ N ∧ ∀ q : ℝ[X], q.natDegree ≤ N →
+      weightedNormSq α β (fun x ↦ u x - p.eval x) ≤
+        weightedNormSq α β (fun x ↦ u x - q.eval x) := by
+  rw [isWeightedProjection_iff]
+  refine and_congr_right fun hp ↦ ?_
+  have hμ := isOrthogonalityMeasure_jacobiMeasure hα hβ
+  have hmem (r : ℝ[X]) : MemLp (fun x ↦ u x - r.eval x) 2 (jacobiMeasure α β) :=
+    hu.sub (hμ.memLp_eval ENNReal.ofNat_ne_top r)
+  rw [integral_sub_mul_eval_eq_zero_iff_minimizes (fun k _ ↦ hμ.integrable_pow k) hu hp]
+  refine forall_congr' fun q ↦ forall_congr' fun _ ↦ ?_
+  rw [weightedNormSq_eq_ofReal_integral (hmem p), weightedNormSq_eq_ofReal_integral (hmem q),
+    ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun _ ↦ sq_nonneg _)]
+  simp only [Real.norm_eq_abs, sq_abs]
+
 /-- The weighted projection minimizes squared error among polynomials of degree at most `N`. -/
 theorem IsWeightedProjection.weightedNormSq_sub_le (hp : IsWeightedProjection α β N u p)
     (hα : -1 < α) (hβ : -1 < β) (hu : AEStronglyMeasurable u (jacobiMeasure α β))
@@ -167,36 +184,7 @@ theorem IsWeightedProjection.weightedNormSq_sub_le (hp : IsWeightedProjection α
   have hu : MemLp u 2 (jacobiMeasure α β) := by
     have hsub := (weightedNormSq_lt_top_iff (hu.sub hqL.aestronglyMeasurable)).mp h
     exact (memLp_sub_iff_memLp_left' hqL).mp hsub
-  have hmem (r : ℝ[X]) : MemLp (fun x ↦ u x - r.eval x) 2 (jacobiMeasure α β) :=
-    hu.sub (hμ.memLp_eval ENNReal.ofNat_ne_top r)
-  have hd := (natDegree_sub_le p q).trans (max_le hp.natDegree_le hq)
-  have hle := (hmem p).integral_norm_sq_le_integral_norm_add_sq_of_integral_inner_eq_zero
-    (𝕜 := ℝ) (hμ.memLp_eval ENNReal.ofNat_ne_top (p - q))
-    (by simpa only [Real.inner_apply] using hp.integral_eq_zero hd)
-  rw [weightedNormSq_eq_ofReal_integral (hmem p), weightedNormSq_eq_ofReal_integral (hmem q)]
-  exact ENNReal.ofReal_le_ofReal (by simpa only [eval_sub, sub_add_sub_cancel] using hle)
-
-/-- For square-integrable data the weighted projections are precisely the minimizers of
-squared weighted error among polynomials of degree at most `N`. -/
-theorem isWeightedProjection_iff_minimizes (hα : -1 < α) (hβ : -1 < β)
-    (hu : MemLp u 2 (jacobiMeasure α β)) :
-    IsWeightedProjection α β N u p ↔ p.natDegree ≤ N ∧ ∀ q : ℝ[X], q.natDegree ≤ N →
-      weightedNormSq α β (fun x ↦ u x - p.eval x) ≤
-        weightedNormSq α β (fun x ↦ u x - q.eval x) := by
-  refine ⟨fun hp ↦ ⟨hp.1, fun _ hq ↦ hp.weightedNormSq_sub_le hα hβ
-    hu.aestronglyMeasurable hq⟩, ?_⟩
-  rintro ⟨hp, hmin⟩
-  have hμ := isOrthogonalityMeasure_jacobiMeasure hα hβ
-  have hmem (r : ℝ[X]) : MemLp (fun x ↦ u x - r.eval x) 2 (jacobiMeasure α β) :=
-    hu.sub (hμ.memLp_eval ENNReal.ofNat_ne_top r)
-  refine ⟨hp, fun q hq ↦ (hmem p).integral_mul_eq_zero_of_forall_integral_sq_le
-    (hμ.memLp_eval ENNReal.ofNat_ne_top q) fun t ↦ ?_⟩
-  have h := hmin (p - C t * q)
-    ((natDegree_sub_le _ _).trans (max_le hp ((natDegree_C_mul_le _ _).trans hq)))
-  rw [weightedNormSq_eq_ofReal_integral (hmem p), weightedNormSq_eq_ofReal_integral (hmem _),
-    ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun _ ↦ sq_nonneg _)] at h
-  simpa only [Real.norm_eq_abs, sq_abs, eval_sub, eval_mul, eval_C, sub_sub_eq_add_sub,
-    add_sub_right_comm] using h
+  exact ((isWeightedProjection_iff_minimizes hα hβ hu).mp hp).2 q hq
 
 /-- **Error of the weighted projection, with explicit factors.** Let `u` be `C^m` on `(-1, 1)`
 and suppose `IsWeightedProjection α β N u p`. For `l ≤ m ≤ N + 1` the squared norm of the `l`-th
