@@ -91,7 +91,7 @@ theorem galoisModuleSheaf_def :
 `galoisModuleSheaf K Ω ρ` are the `Gal(Ω/K)`-maps from it into `ρ`, naturally. -/
 noncomputable def galoisModuleSheafInverseIso :
     (galoisEquivalence K Ω).inverse.op ⋙ (toEtale _).op ⋙ (galoisModuleSheaf K Ω ρ).obj ≅
-      ContAction.modulePresheaf ρ :=
+      Functor.modulePresheaf (ContAction.toAction Gal(Ω/K)) ρ :=
   -- This is the counit of `jointlySurjectiveSheafEquiv`.
   eqToIso (jointlySurjectiveSheafEquiv_functor_obj_obj K Ω _ _).symm ≪≫
     (sheafToPresheaf _ _).mapIso ((jointlySurjectiveSheafEquiv K Ω (ModuleCat.{u} Λ)).counitIso.app
@@ -103,7 +103,7 @@ noncomputable def galoisModuleSheafInverseIso :
 noncomputable def galoisModuleSheafInverseObjIso (X : ContAction FintypeCat.{u} Gal(Ω/K)) :
     (galoisModuleSheaf K Ω ρ).obj.obj
         (op ((toEtale _).obj ((galoisEquivalence K Ω).inverse.obj X))) ≅
-      (ContAction.modulePresheaf ρ).obj (op X) :=
+      (Functor.modulePresheaf (ContAction.toAction Gal(Ω/K)) ρ).obj (op X) :=
   (galoisModuleSheafInverseIso K Ω ρ).app (op X)
 
 /-- Under `galoisModuleSheafInverseObjIso`, restriction of sections of `galoisModuleSheaf K Ω ρ`
@@ -113,7 +113,8 @@ theorem galoisModuleSheafInverseObjIso_hom_naturality
     {X Y : ContAction FintypeCat.{u} Gal(Ω/K)} (f : X ⟶ Y) :
     (galoisModuleSheaf K Ω ρ).obj.map ((toEtale _).map ((galoisEquivalence K Ω).inverse.map f)).op ≫
         (galoisModuleSheafInverseObjIso K Ω ρ X).hom =
-      (galoisModuleSheafInverseObjIso K Ω ρ Y).hom ≫ (ContAction.modulePresheaf ρ).map f.op :=
+      (galoisModuleSheafInverseObjIso K Ω ρ Y).hom ≫
+        (Functor.modulePresheaf (ContAction.toAction Gal(Ω/K)) ρ).map f.op :=
   (galoisModuleSheafInverseIso K Ω ρ).hom.naturality f.op
 
 /-- **Sections of the étale sheaf of a Galois representation.** Over a finite étale `K`-scheme
@@ -121,7 +122,8 @@ theorem galoisModuleSheafInverseObjIso_hom_naturality
 finite Galois set into `ρ`. -/
 noncomputable def galoisModuleSheafObjIso (X : FiniteEtaleScheme (Spec (.of K))) :
     (galoisModuleSheaf K Ω ρ).obj.obj (op ((toEtale _).obj X)) ≅
-      (ContAction.modulePresheaf ρ).obj (op ((galoisEquivalence K Ω).functor.obj X)) :=
+      (Functor.modulePresheaf (ContAction.toAction Gal(Ω/K)) ρ).obj
+        (op ((galoisEquivalence K Ω).functor.obj X)) :=
   (galoisModuleSheaf K Ω ρ).obj.mapIso
       ((toEtale _).mapIso ((galoisEquivalence K Ω).unitIso.app X)).symm.op ≪≫
     galoisModuleSheafInverseObjIso K Ω ρ ((galoisEquivalence K Ω).functor.obj X)
@@ -134,7 +136,8 @@ theorem galoisModuleSheafObjIso_hom_naturality {X Y : FiniteEtaleScheme (Spec (.
     (galoisModuleSheaf K Ω ρ).obj.map ((toEtale _).map f).op ≫
         (galoisModuleSheafObjIso K Ω ρ X).hom =
       (galoisModuleSheafObjIso K Ω ρ Y).hom ≫
-        (ContAction.modulePresheaf ρ).map ((galoisEquivalence K Ω).functor.map f).op := by
+        (Functor.modulePresheaf (ContAction.toAction Gal(Ω/K)) ρ).map
+          ((galoisEquivalence K Ω).functor.map f).op := by
   simp only [galoisModuleSheafObjIso, Iso.trans_hom, Functor.mapIso_hom, Iso.op_hom,
     Iso.symm_hom, Functor.mapIso_inv, Iso.app_inv, Category.assoc,
     ← galoisModuleSheafInverseObjIso_hom_naturality, ← Functor.map_comp_assoc, ← op_comp,
