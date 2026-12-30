@@ -24,8 +24,8 @@ evaluates:
   `R` and numbers of children `δ` satisfies `N * ∏ v, (δ v)! = (∑ v ∈ R, δ v) * (n - #R - 1)!`;
 * for `k ≥ 1` roots with `∑ v, δ v + k = n`, the rooted forests with `k` roots and numbers of
   children `δ` number `(n - 1).choose (k - 1)` times the multinomial coefficient of `δ`;
-* for `k ≥ 1` and a multiset `m` of `n` numbers with sum `n - k`, the number `N` of rooted forests
-  whose multiset of numbers of children, their type, is `m` satisfies
+* for `k ≥ 1` and a multiset `m` of `n` numbers with `m.sum + k = n`, the number `N` of rooted
+  forests whose multiset of numbers of children (their type) is `m` satisfies
   `N * ∏_{i ∈ m} i! * ∏_i (multiplicity of i in m)! = (n - 1).choose (k - 1) * (n - k)! * n!`.
 
 For any parent function, the numbers of children and the number of roots sum to `n`. Thus the
@@ -99,9 +99,9 @@ theorem card_numChildren_eq {k : ℕ} (hk : 1 ≤ k) (δ : V → ℕ)
     coeff_C_mul, coeff_sum_X_pow_eq_ite] at h
   simpa [and_assoc, show ∑ v, δ v = Fintype.card V - k by omega] using h
 
-/-- **Types of rooted forests.** If `k ≥ 1` and `m` is a multiset of `n` natural numbers with sum
-`n - k`, the number `N` of rooted forests on `n` vertices whose multiset of numbers of children is
-`m` satisfies `N * ∏_{i ∈ m} i! * ∏_i (multiplicity of i in m)! =
+/-- **Types of rooted forests.** If `k ≥ 1` and `m` is a multiset of `n` natural numbers with
+`m.sum + k = n`, the number `N` of rooted forests on `n` vertices whose multiset of numbers of
+children is `m` satisfies `N * ∏_{i ∈ m} i! * ∏_i (multiplicity of i in m)! =
 (n - 1).choose (k - 1) * (n - k)! * n!`. -/
 theorem card_numChildren_multiset_eq_mul {k : ℕ} (hk : 1 ≤ k) (m : Multiset ℕ)
     (hcard : Multiset.card m = Fintype.card V) (hsum : m.sum + k = Fintype.card V) :
