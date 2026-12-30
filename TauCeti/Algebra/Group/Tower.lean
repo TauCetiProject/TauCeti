@@ -214,6 +214,12 @@ lemma transitionOfLE_coe {m n : ℕ} (h : m ≤ n) (g : r.lim) :
   | base => simp
   | succ n h ih => rw [r.transitionOfLE_succ_right h, MonoidHom.comp_apply, map_coe_succ, ih]
 
+/-- The composite transition maps carry the projections of the limit to one another. This is not a
+`simp` lemma, because `simp` computes both sides by `proj_apply` and `transitionOfLE_coe`. -/
+lemma transitionOfLE_proj {m n : ℕ} (h : m ≤ n) (g : r.lim) :
+    r.transitionOfLE h (r.proj n g) = r.proj m g := by
+  rw [proj_apply, proj_apply, transitionOfLE_coe]
+
 /-- If the transition maps `Gₖ₊₁ →* Gₖ` for `m ≤ k` are surjective, then so are the composites
 `Gₙ →* Gₘ`. -/
 lemma transitionOfLE_surjective {m n : ℕ} (h : ∀ k, m ≤ k → Function.Surjective (r k))

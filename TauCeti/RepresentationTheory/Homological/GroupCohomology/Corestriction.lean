@@ -81,6 +81,8 @@ restrictions.
 * `groupCohomology.isIso_δ_of_bijective_nsmul`: the connecting homomorphisms of a short exact
   sequence are isomorphisms in positive degree when multiplication by `Nat.card G` is
   bijective on the middle term.
+* `groupCohomology.natCard_dvd_addOrderOf_map_subtype`: a class whose order is divisible by the
+  order of the group restricts to a class with this property on each subgroup of finite index.
 * `groupCohomology.zmultiples_map_subtype_eq_top`: a class of full `p`-order restricts to a
   generator on a `p`-subgroup whose cohomology has the order of the subgroup.
 * `TauCeti.groupCohomology.corestriction_trans`: corestriction from `A` to `B` followed by
@@ -588,6 +590,19 @@ theorem isIso_δ_of_bijective_nsmul {X : ShortComplex (Rep k G)} (hX : X.ShortEx
   have := subsingleton_of_bijective_nsmul X.X₂ h
   isIso_δ_of_isZero hX (n + 1) (ModuleCat.isZero_of_subsingleton _)
     (ModuleCat.isZero_of_subsingleton _)
+
+/-- If the order of a class `u ∈ Hⁿ(G, A)` is divisible by `#G`, then the order of its restriction
+to a subgroup `S` of finite index is divisible by `#S`, because corestriction carries the
+restriction to `[G : S] • u`. For infinite `G` both divisors are zero. -/
+theorem natCard_dvd_addOrderOf_map_subtype {A : Rep k G} {n : ℕ} {u : groupCohomology A n}
+    (hu : Nat.card G ∣ addOrderOf u) (S : Subgroup G) [S.FiniteIndex] :
+    Nat.card S ∣ addOrderOf (map S.subtype (𝟙 (res S.subtype A)) n u) := by
+  refine Nat.dvd_of_mul_dvd_mul_left (Nat.pos_of_ne_zero
+    (Subgroup.FiniteIndex.index_ne_zero (H := S))) ?_
+  rw [S.index_mul_card]
+  refine hu.trans (addOrderOf_dvd_of_nsmul_eq_zero ?_)
+  rw [mul_nsmul, ← TauCeti.groupCohomology.map_subtype_id_comp_corestriction_apply S A n u,
+    ← map_nsmul, addOrderOf_nsmul_eq_zero, map_zero]
 
 /-- **A class of full `p`-order restricts to a generator on a `p`-subgroup.** Let `u ∈ Hⁿ(G, A)`
 have order divisible by the `p`-part of `#G`, and let `S` be a `p`-subgroup of `G` with

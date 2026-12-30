@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Algebra.Group.Extension
 public import Mathlib.Topology.Algebra.Group.OpenMapping
 public import Mathlib.Topology.Maps.Proper.Basic
@@ -62,6 +63,8 @@ subgroup is proper (`QuotientGroup.isProperMap_mk_of_isCompact`).
   compact group to a `T₀` group is proper if and only if it is strict with compact kernel.
 * `MonoidHom.isProperMap_iff_isCompact_ker`: a quotient homomorphism is proper if and
   only if its kernel is compact, with no local compactness.
+* `MonoidHom.isProperMap_of_comp_of_finiteIndex`: a continuous homomorphism is proper if its
+  composite with a continuous homomorphism onto a subgroup of finite index is.
 * `TopologicalGroup.isSES_iff`: strict short exact sequences in terms of strict homomorphisms.
 
 ## References
@@ -167,6 +170,36 @@ theorem isProperMap_iff_isCompact_ker (hf : IsQuotientMap f) :
     (hf.surjective.range_eq ▸ isClosed_univ)⟩
   rw [coe_ker]
   exact h.isCompact_preimage isCompact_singleton
+
+/-- Let `j : N → G` be a continuous homomorphism whose range has finite index. A continuous
+homomorphism `f` from `G` is a proper map if `f ∘ j` is, because `G` is the union of finitely many
+cosets of the range of `j`. -/
+@[to_additive /-- Let `j : N → G` be a continuous additive homomorphism whose range has finite
+index. A continuous additive homomorphism `f` from `G` is a proper map if `f ∘ j` is, because `G` is
+the union of finitely many cosets of the range of `j`. -/]
+theorem isProperMap_of_comp_of_finiteIndex {N G H : Type*} [Group N] [Group G] [Group H]
+    [TopologicalSpace N] [TopologicalSpace G] [TopologicalSpace H] [ContinuousMul G]
+    [ContinuousMul H] {j : N →* G} [j.range.FiniteIndex] {f : G →* H} (hj : Continuous j)
+    (hf : Continuous f) (h : IsProperMap (f.comp j)) : IsProperMap f := by
+  let _ : TopologicalSpace (G ⧸ j.range) := ⊥
+  have : DiscreteTopology (G ⧸ j.range) := ⟨rfl⟩
+  -- `(q, n) ↦ q.out * j n` maps the product of the finite discrete space `G ⧸ j.range` with `N`
+  -- onto `G`, and its composite with `f` is proper.
+  refine isProperMap_of_comp_of_surj (f := fun p : (G ⧸ j.range) × N ↦ p.1.out * j p.2)
+    ((continuous_of_discreteTopology.comp continuous_fst).mul (hj.comp continuous_snd))
+    hf ?_ fun g ↦ ?_
+  · have hc (c : G ⧸ j.range → H) : Continuous fun p : (G ⧸ j.range) × H ↦ (p.1, c p.1 * p.2) :=
+      continuous_fst.prodMk
+        (((continuous_of_discreteTopology (f := c)).comp continuous_fst).mul continuous_snd)
+    let e : (G ⧸ j.range) × H ≃ₜ (G ⧸ j.range) × H :=
+      { Equiv.prodShear (.refl _) fun q : G ⧸ j.range ↦ Equiv.mulLeft (f q.out) with
+        continuous_toFun := hc fun q ↦ f q.out
+        continuous_invFun := hc fun q ↦ (f q.out)⁻¹ }
+    convert isProperMap_snd_of_compactSpace.comp
+      (e.isProperMap.comp ((Homeomorph.refl (G ⧸ j.range)).isProperMap.prodMap h)) using 1
+    exact funext fun p ↦ map_mul f _ _
+  · obtain ⟨n, hn⟩ := QuotientGroup.eq.1 (QuotientGroup.out_eq' (g : G ⧸ j.range))
+    exact ⟨(g, n), by simp [hn]⟩
 
 end MonoidHom
 
