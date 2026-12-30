@@ -74,13 +74,12 @@ namespace Complex
 
 /-- The coefficient of `z^q (d/dz)^q` in `ϑ (ϑ + b₁ − 1) ⋯ (ϑ + b_q − 1)` is
 `b₁ + ⋯ + b_q + q(q − 1)/2`; this is the number `β_q` of DLMF 16.8.4. -/
-theorem _root_.Multiset.thetaCoeff_cons_zero_map_sub_one_card {K : Type*} [Field K] [CharZero K]
-    (b : Multiset K) :
+theorem _root_.Multiset.thetaCoeff_cons_zero_map_sub_one_card {K : Type*} [Field K]
+    [NeZero (2 : K)] (b : Multiset K) :
     thetaCoeff (0 ::ₘ b.map (· - 1)) b.card = b.sum + b.card * (b.card - 1) / 2 := by
   rw [Multiset.thetaCoeff_of_card_eq_succ (by simp), Multiset.sum_cons, Multiset.sum_map_sub,
-    Nat.cast_choose_two]
+    Nat.choose_succ_succ, Nat.choose_one_right, Nat.cast_add, Nat.cast_choose_two]
   simp only [Multiset.map_id', Multiset.map_const', Multiset.sum_replicate, nsmul_eq_mul]
-  push_cast
   ring
 
 /-- The product `ϑ (ϑ + b₁ − 1) ⋯ (ϑ + b_q − 1)` has order `q + 1` and leading coefficient `1`. -/

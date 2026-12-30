@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Wronskian
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
 import TauCeti.Analysis.ODE.Complex.Wronskian
@@ -52,8 +51,9 @@ span.
 * `Complex.regularizedGeneralizedHypergeometric_solution_16_8_6`,
   `Complex.generalizedHypergeometric_solution_16_8_6`: the functions `wⱼ` solve the equation.
 * `Complex.exists_hypergeometricLocalSolution_eq_cpow_mul`: the solutions are `z^{ρᵢ} gᵢ(z)` with
-  `gᵢ` holomorphic at `0`, `gᵢ(0) = 1` and `ρ = (0, 1 − b₁, …, 1 − b_q)`; by
-  `Complex.pairwise_hypergeometric_exponents_sub_ne_intCast` the `ρᵢ` are distinct modulo `ℤ`.
+  `gᵢ` holomorphic at `0`, `gᵢ(0) = 1` and `ρ = (0, 1 − b₁, …, 1 − b_q)`; if no `bⱼ` is an integer
+  and no two `bⱼ` differ by an integer, the `ρᵢ` are distinct modulo `ℤ`, by
+  `Complex.pairwise_hypergeometric_exponents_sub_ne_intCast`.
 * `Complex.linearIndependent_hypergeometricLocalSolution`: the solutions are linearly independent
   on every set with an accumulation point in the slit domain.
 * `Complex.derivWronskian_hypergeometricLocalSolution_ne_zero`: their Wronskian has no zero.
@@ -243,11 +243,14 @@ theorem pairwise_hypergeometric_exponents_sub_ne_intCast {b : Fin q → ℂ}
   · linear_combination hn
 
 /-- **The normalized form of the solutions at `0`**: the solution with index `i` is `z^{ρᵢ} gᵢ(z)`,
-with `gᵢ` holomorphic at `0`, `gᵢ(0) = 1`, and the exponents `ρ = (0, 1 − b₁, …, 1 − b_q)`. These
-are distinct modulo `ℤ` by `Complex.pairwise_hypergeometric_exponents_sub_ne_intCast`. -/
+with `gᵢ` holomorphic at `0`, `gᵢ(0) = 1`, and the exponents `ρ = (0, 1 − b₁, …, 1 − b_q)`. Here
+no `bⱼ` may be an integer other than `1`, and no two `bⱼ` may differ by a nonzero integer; `bⱼ = 1`
+and `bᵢ = bⱼ` are allowed, although two of the solutions then coincide. If no `bⱼ` is an integer and
+no two `bⱼ` differ by an integer, the exponents are distinct modulo `ℤ`, by
+`Complex.pairwise_hypergeometric_exponents_sub_ne_intCast`. -/
 theorem exists_hypergeometricLocalSolution_eq_cpow_mul {a : Multiset ℂ} {b : Fin q → ℂ}
-    (h : a.card ≤ q + 1) (hb : ∀ j, ∀ n : ℤ, b j ≠ n)
-    (hbb : Pairwise fun i j => ∀ n : ℤ, b i - b j ≠ n) :
+    (h : a.card ≤ q + 1) (hb : ∀ j, ∀ n : ℤ, n ≠ 1 → b j ≠ n)
+    (hbb : ∀ i j, ∀ n : ℤ, n ≠ 0 → b i - b j ≠ n) :
     ∃ g : Fin (q + 1) → ℂ → ℂ, (∀ i, AnalyticAt ℂ (g i) 0 ∧ g i 0 = 1) ∧
       ∀ i z, hypergeometricLocalSolution a b i z =
         z ^ (Fin.cases 0 (fun j => 1 - b j) i : ℂ) * g i z := by
@@ -262,15 +265,15 @@ theorem exists_hypergeometricLocalSolution_eq_cpow_mul {a : Multiset ℂ} {b : F
           generalizedHypergeometric_apply_zero _ ?_⟩
     · intro x hx k hk
       obtain ⟨j, -, rfl⟩ := Multiset.mem_map.1 hx
-      exact hb j (-k) (by simpa using hk)
+      exact hb j (-k) (by omega) (by simpa using hk)
     · simpa [Nat.sub_add_cancel j.pos] using h
     · intro x hx k hk
       rcases Multiset.mem_cons.1 hx with rfl | hx
-      · refine hb j (2 + k) ?_
+      · refine hb j (2 + k) (by omega) ?_
         push_cast
         linear_combination -hk
-      · obtain ⟨i, hi, rfl⟩ := Multiset.mem_map.1 hx
-        refine hbb (Finset.ne_of_mem_erase (Finset.mem_def.2 hi)) (-k - 1) ?_
+      · obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 hx
+        refine hbb i j (-k - 1) (by omega) ?_
         push_cast
         linear_combination hk
   · intro i z
@@ -287,7 +290,12 @@ theorem linearIndependent_hypergeometricLocalSolution {a : Multiset ℂ} {b : Fi
     (hbb : Pairwise fun i j => ∀ n : ℤ, b i - b j ≠ n) {V : Set ℂ} {v : ℂ}
     (hv : v ∈ slitPlane ∩ hgDomain a (Finset.univ.val.map b)) (hV : AccPt v (𝓟 V)) :
     LinearIndependent ℂ fun i => V.domRestrict (hypergeometricLocalSolution a b i) := by
-  obtain ⟨g, hg, hsol⟩ := exists_hypergeometricLocalSolution_eq_cpow_mul h hb hbb
+  obtain ⟨g, hg, hsol⟩ := exists_hypergeometricLocalSolution_eq_cpow_mul h (fun j n _ => hb j n)
+    fun i j n hn => by
+      rcases eq_or_ne i j with rfl | hij
+      · rw [sub_self]
+        exact_mod_cast hn.symm
+      · exact hbb hij n
   refine Fintype.linearIndependent_iff.2 fun c hc i => ?_
   -- By the identity theorem, a relation on `V` holds on the whole slit domain.
   have hA : AnalyticOnNhd ℂ (fun z => ∑ i, c i * hypergeometricLocalSolution a b i z)

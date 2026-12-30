@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Analysis.Calculus.EulerDeriv.ThetaShift.Basic
 public import TauCeti.RingTheory.Polynomial.Eulerian
-public import Mathlib.Analysis.Analytic.Basic
-public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
