@@ -274,13 +274,6 @@ theorem realize_sUnionFormula (v : Fin 2 → ZFSet.{u}) :
 
 /-! #### Relations, products, and functions -/
 
-private theorem forall_pair_mem_iff {f : ZFSet.{u}} {P : ZFSet.{u} → ZFSet.{u} → Prop} :
-    (∀ p ∈ f, ∀ s ∈ p, ∀ a ∈ s, ∀ t ∈ p, ∀ b ∈ t, p = pair a b → P a b) ↔
-      ∀ a b, pair a b ∈ f → P a b :=
-  ⟨fun h a b hab ↦ h _ hab _ (singleton_mem_pair a b) a (mem_singleton.2 rfl)
-      _ (pair_mem_pair a b) b (mem_pair.2 (.inr rfl)) rfl,
-    fun h _ hp _ _ a _ _ _ b _ heq ↦ h a b (heq ▸ hp)⟩
-
 private theorem realize_uniqueValAtFormula (v : Fin 3 → ZFSet.{u}) :
     set.uniqueValAtFormula.Realize v ↔ ∀ b', pair (v 1) b' ∈ v 0 → b' = v 2 := by
   have hr : set.uniqueValAtFormula.Realize v ↔

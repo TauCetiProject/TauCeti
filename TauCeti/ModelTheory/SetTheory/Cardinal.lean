@@ -192,22 +192,29 @@ private theorem IsTransitive.realize_isCardinalBody (hC : C.IsTransitive) (v : F
   rw [hr]
   exact and_congr_right fun hord ↦ hord.forall_mem_iff
 
-private theorem IsTransitive.realize_isRegularRangeBody (hC : C.IsTransitive) (v : Fin 1 → C)
-    (hord : (v 0 : ZFSet.{u}).IsOrdinal) (f : C) :
-    set.isRegularRangeBody.Realize v (fun _ ↦ f) ↔
-      ∀ b < ZFSet.rank (v 0 : ZFSet.{u}),
-        ZFSet.IsFunc b.toZFSet (v 0 : ZFSet.{u}) f →
+private theorem IsTransitive.forall_realize_isRegularRangeBody (hC : C.IsTransitive)
+    (v : Fin 1 → C) (hord : (v 0 : ZFSet.{u}).IsOrdinal) :
+    (∀ f : C, set.isRegularRangeBody.Realize v (Fin.snoc default f)) ↔
+      ∀ b < ZFSet.rank (v 0 : ZFSet.{u}), ∀ f ∈ C,
+        ZFSet.IsFunc b.toZFSet (ZFSet.rank (v 0 : ZFSet.{u})).toZFSet f →
+          ∃ c < ZFSet.rank (v 0 : ZFSet.{u}),
+            ∀ x ∈ b.toZFSet, ∀ y ∈ (ZFSet.rank (v 0 : ZFSet.{u})).toZFSet,
+              ZFSet.pair x y ∈ f → y ⊆ c.toZFSet := by
+  have hr (f : C) : set.isRegularRangeBody.Realize v (Fin.snoc default f) ↔
+      ∀ b < ZFSet.rank (v 0 : ZFSet.{u}), ZFSet.IsFunc b.toZFSet (v 0 : ZFSet.{u}) f →
         ∃ c < ZFSet.rank (v 0 : ZFSet.{u}),
           ∀ x ∈ b.toZFSet, ∀ y ∈ (v 0 : ZFSet.{u}), ZFSet.pair x y ∈ (f : ZFSet.{u}) →
             y ⊆ c.toZFSet := by
-  have hr : set.isRegularRangeBody.Realize v (fun _ ↦ f) ↔
-      ∀ z ∈ (v 0 : ZFSet.{u}), ZFSet.IsFunc z (v 0 : ZFSet.{u}) f →
-        ∃ c ∈ (v 0 : ZFSet.{u}),
-          ∀ x ∈ z, ∀ y ∈ (v 0 : ZFSet.{u}), ZFSet.pair x y ∈ (f : ZFSet.{u}) → y ⊆ c := by
-    rw [← hC.realize_val_comp set.isDeltaZero_isRegularRangeBody, set.isRegularRangeBody]
-    simp [Fin.snoc]
-  rw [hr, hord.forall_mem_iff]
-  exact forall₂_congr fun _ _ ↦ imp_congr_right fun _ ↦ hord.exists_mem_iff
+    have hr' : set.isRegularRangeBody.Realize v (Fin.snoc default f) ↔
+        ∀ z ∈ (v 0 : ZFSet.{u}), ZFSet.IsFunc z (v 0 : ZFSet.{u}) f →
+          ∃ c ∈ (v 0 : ZFSet.{u}),
+            ∀ x ∈ z, ∀ y ∈ (v 0 : ZFSet.{u}), ZFSet.pair x y ∈ (f : ZFSet.{u}) → y ⊆ c := by
+      rw [← hC.realize_val_comp set.isDeltaZero_isRegularRangeBody, set.isRegularRangeBody]
+      simp [Fin.snoc]
+    rw [hr', hord.forall_mem_iff]
+    exact forall₂_congr fun _ _ ↦ imp_congr_right fun _ ↦ hord.exists_mem_iff
+  simp only [hr, Subtype.forall, hord.toZFSet_rank_eq]
+  exact forall₂_comm
 
 private theorem IsTransitive.realize_isStrongLimitBody (hC : C.IsTransitive) (v : Fin 1 → C)
     (f : C) :
@@ -228,17 +235,12 @@ ordinal that is a cardinal relative to `C`. -/
 theorem IsTransitive.realize_isCardinalFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
     set.isCardinalFormula.Realize v ↔
       (v 0 : ZFSet.{u}).IsOrdinal ∧ IsCardinalIn C (ZFSet.rank (v 0 : ZFSet.{u})) := by
+  have : Nonempty C := ⟨v 0⟩
   rw [set.isCardinalFormula, Formula.Realize]
   simp only [BoundedFormula.realize_all, Fin.snoc_zero, hC.realize_isCardinalBody,
-    isCardinalIn_iff]
-  constructor
-  · intro h
-    obtain ⟨hord, -⟩ := h (v 0)
-    refine ⟨hord, fun b hb f hf ↦ ?_⟩
-    simpa only [hord.toZFSet_rank_eq] using (h ⟨f, hf⟩).2 b hb
-  · rintro ⟨hord, hcard⟩ f
-    refine ⟨hord, fun b hb ↦ ?_⟩
-    simpa only [hord.toZFSet_rank_eq] using hcard b hb f f.prop
+    forall_and_left, Subtype.forall, isCardinalIn_iff]
+  exact and_congr_right fun hord ↦ by
+    rw [forall₂_comm, hord.toZFSet_rank_eq]
 
 /-- In a transitive class `C`, `isCardinalFormula` holds of a von Neumann ordinal `a.toZFSet`
 exactly when `IsCardinalIn C a`. -/
@@ -253,32 +255,26 @@ ordinal that is a regular cardinal relative to `C`. -/
 theorem IsTransitive.realize_isRegularFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
     set.isRegularFormula.Realize v ↔
       (v 0 : ZFSet.{u}).IsOrdinal ∧ IsRegularIn C (ZFSet.rank (v 0 : ZFSet.{u})) := by
+  have : Nonempty C := ⟨v 0⟩
+  have hcard : (∀ f : C, set.isCardinalBody.Realize v (Fin.snoc default f)) ↔
+      (v 0 : ZFSet.{u}).IsOrdinal ∧ IsCardinalIn C (ZFSet.rank (v 0 : ZFSet.{u})) :=
+    hC.realize_isCardinalFormula v
   have hnotnat (hord : (v 0 : ZFSet.{u}).IsOrdinal) :
-      ¬set.isNatFormula.Realize v ↔ (ω : Ordinal.{u}) ≤ ZFSet.rank (v 0 : ZFSet.{u}) := by
-    rw [hC.realize_isNatFormula, ← Ordinal.toZFSet_omega0]
+      (∀ f : C, (BoundedFormula.relabel (k := 0) ![Sum.inl 0] set.isNatFormula).not.Realize v
+        (Fin.snoc (default : Fin 0 → C) f)) ↔ (ω : Ordinal.{u}) ≤ ZFSet.rank (v 0 : ZFSet.{u}) := by
+    simp only [BoundedFormula.realize_not, Formula.boundedFormula_realize_relabel,
+      hC.realize_isNatFormula, Function.comp_apply, Matrix.cons_val_zero, Sum.elim_inl,
+      forall_const, ← Ordinal.toZFSet_omega0]
     conv_lhs => rw [← hord.toZFSet_rank_eq]
     rw [Ordinal.toZFSet_mem_toZFSet_iff, not_lt]
   rw [set.isRegularFormula, Formula.Realize]
-  simp only [BoundedFormula.realize_all, BoundedFormula.realize_inf, BoundedFormula.realize_not,
-    Fin.snoc_zero, hC.realize_isCardinalBody]
-  constructor
-  · intro h
-    obtain ⟨⟨⟨hord, -⟩, hω⟩, -⟩ := h (v 0)
-    have hω' : ¬set.isNatFormula.Realize v := by
-      simpa [← hC.formula_realize_val_comp set.isDeltaZero_isNatFormula] using hω
-    have hcard : IsCardinalIn C (ZFSet.rank (v 0 : ZFSet.{u})) :=
-      ⟨fun b hb f hf ↦ by simpa only [hord.toZFSet_rank_eq] using (h ⟨f, hf⟩).1.1.2 b hb⟩
-    refine ⟨hord, ⟨(hnotnat hord).1 hω', hcard, fun b hb f hf ↦ ?_⟩⟩
-    simpa only [hord.toZFSet_rank_eq] using
-      (hC.realize_isRegularRangeBody v hord ⟨f, hf⟩).1 (h ⟨f, hf⟩).2 b hb
-  · rintro ⟨hord, ⟨hω, hcard, hbound⟩⟩ f
-    refine ⟨⟨⟨hord, fun b hb ↦ ?_⟩, ?_⟩,
-      (hC.realize_isRegularRangeBody v hord f).2 fun b hb hf ↦ by
-        simpa only [hord.toZFSet_rank_eq] using
-          hbound b hb f f.prop (by rwa [hord.toZFSet_rank_eq])⟩
-    · simpa only [hord.toZFSet_rank_eq] using hcard.not_isInjFunc b hb f f.prop
-    · have hω' := (hnotnat hord).2 hω
-      simpa [← hC.formula_realize_val_comp set.isDeltaZero_isNatFormula] using hω'
+  simp only [BoundedFormula.realize_all, BoundedFormula.realize_inf, forall_and, hcard,
+    isRegularIn_iff]
+  exact ⟨fun ⟨⟨⟨hord, hcard'⟩, hω⟩, hrange⟩ ↦
+      ⟨hord, (hnotnat hord).1 hω, hcard', (hC.forall_realize_isRegularRangeBody v hord).1 hrange⟩,
+    fun ⟨hord, hω, hcard', hrange⟩ ↦
+      ⟨⟨⟨hord, hcard'⟩, (hnotnat hord).2 hω⟩,
+        (hC.forall_realize_isRegularRangeBody v hord).2 hrange⟩⟩
 
 /-- In a transitive class `C`, `isRegularFormula` holds of a von Neumann ordinal `a.toZFSet`
 exactly when `IsRegularIn C a`. -/
@@ -293,17 +289,12 @@ Neumann ordinal with the strong limit property relative to `C`. -/
 theorem IsTransitive.realize_isStrongLimitFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
     set.isStrongLimitFormula.Realize v ↔
       (v 0 : ZFSet.{u}).IsOrdinal ∧ IsStrongLimitIn C (ZFSet.rank (v 0 : ZFSet.{u})) := by
+  have : Nonempty C := ⟨v 0⟩
   rw [set.isStrongLimitFormula, Formula.Realize]
   simp only [BoundedFormula.realize_all, Fin.snoc_zero, hC.realize_isStrongLimitBody,
-    isStrongLimitIn_iff]
-  constructor
-  · intro h
-    obtain ⟨hord, -⟩ := h (v 0)
-    refine ⟨hord, fun b hb f hf ↦ ?_⟩
-    simpa only [hord.toZFSet_rank_eq] using (h ⟨f, hf⟩).2 b hb
-  · rintro ⟨hord, hsl⟩ f
-    refine ⟨hord, fun b hb ↦ ?_⟩
-    simpa only [hord.toZFSet_rank_eq] using hsl b hb f f.prop
+    forall_and_left, Subtype.forall, isStrongLimitIn_iff]
+  exact and_congr_right fun hord ↦ by
+    rw [forall₂_comm, hord.toZFSet_rank_eq]
 
 /-- In a transitive class `C`, `isStrongLimitFormula` holds of a von Neumann ordinal `a.toZFSet`
 exactly when `IsStrongLimitIn C a`. -/
@@ -318,37 +309,34 @@ Neumann ordinal that is inaccessible relative to `C`. -/
 theorem IsTransitive.realize_isInaccessibleFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
     set.isInaccessibleFormula.Realize v ↔
       (v 0 : ZFSet.{u}).IsOrdinal ∧ IsInaccessibleIn C (ZFSet.rank (v 0 : ZFSet.{u})) := by
+  have : Nonempty C := ⟨v 0⟩
+  have hcard : (∀ f : C, set.isCardinalBody.Realize v (Fin.snoc default f)) ↔
+      (v 0 : ZFSet.{u}).IsOrdinal ∧ IsCardinalIn C (ZFSet.rank (v 0 : ZFSet.{u})) :=
+    hC.realize_isCardinalFormula v
+  have hsl : (∀ f : C, set.isStrongLimitBody.Realize v (Fin.snoc default f)) ↔
+      (v 0 : ZFSet.{u}).IsOrdinal ∧ IsStrongLimitIn C (ZFSet.rank (v 0 : ZFSet.{u})) :=
+    hC.realize_isStrongLimitFormula v
   have hωiff (hord : (v 0 : ZFSet.{u}).IsOrdinal) :
-      (∃ w ∈ (v 0 : ZFSet.{u}), w = ZFSet.omega) ↔
+      (∀ f : C, ((BoundedFormula.relabel (k := 0) ![Sum.inr 1] set.omegaFormula).exMem
+        (var (Sum.inl 0))).Realize v (Fin.snoc (default : Fin 0 → C) f)) ↔
         (ω : Ordinal.{u}) < ZFSet.rank (v 0 : ZFSet.{u}) := by
-    rw [exists_eq_right, ← Ordinal.toZFSet_omega0]
+    have hω' (f : C) : ((BoundedFormula.relabel (k := 0) ![Sum.inr 1] set.omegaFormula).exMem
+        (var (Sum.inl 0))).Realize v (Fin.snoc (default : Fin 0 → C) f) ↔
+        ∃ w ∈ (v 0 : ZFSet.{u}), w = ZFSet.omega := by
+      rw [← hC.realize_val_comp ((set.isDeltaZero_omegaFormula.relabel _).exMem _)]
+      simp [Fin.snoc]
+    simp only [hω', forall_const, exists_eq_right, ← Ordinal.toZFSet_omega0]
     conv_lhs => rw [← hord.toZFSet_rank_eq]
     rw [Ordinal.toZFSet_mem_toZFSet_iff]
   rw [set.isInaccessibleFormula, Formula.Realize]
-  simp only [BoundedFormula.realize_all, BoundedFormula.realize_inf, Fin.snoc_zero,
-    hC.realize_isCardinalBody, hC.realize_isStrongLimitBody]
-  constructor
-  · intro h
-    obtain ⟨⟨⟨hω, ⟨hord, -⟩⟩, -⟩, -⟩ := h (v 0)
-    have hω' : (ω : Ordinal.{u}) < ZFSet.rank (v 0 : ZFSet.{u}) := by
-      rw [← hωiff hord]
-      simpa [← hC.realize_val_comp ((set.isDeltaZero_omegaFormula.relabel _).exMem _),
-        Fin.snoc] using hω
-    refine ⟨hord, ⟨hω', ⟨hω'.le, ⟨fun b hb f hf ↦ by
-        simpa only [hord.toZFSet_rank_eq] using (h ⟨f, hf⟩).1.1.2.2 b hb⟩,
-      fun b hb f hf ↦ by
-        simpa only [hord.toZFSet_rank_eq] using
-          (hC.realize_isRegularRangeBody v hord ⟨f, hf⟩).1 (h ⟨f, hf⟩).1.2 b hb⟩,
-      ⟨fun b hb f hf ↦ by simpa only [hord.toZFSet_rank_eq] using (h ⟨f, hf⟩).2.2 b hb⟩⟩⟩
-  · rintro ⟨hord, ⟨hω, ⟨_, hcard, hbound⟩, hsl⟩⟩ f
-    refine ⟨⟨⟨?_, hord, fun b hb ↦ by
-        simpa only [hord.toZFSet_rank_eq] using hcard.not_isInjFunc b hb f f.prop⟩,
-      (hC.realize_isRegularRangeBody v hord f).2 fun b hb ↦ by
-        simpa only [hord.toZFSet_rank_eq] using hbound b hb f f.prop⟩,
-      hord, fun b hb ↦ by simpa only [hord.toZFSet_rank_eq] using hsl.not_isInjFunc b hb f f.prop⟩
-    have hω' := (hωiff hord).2 hω
-    simpa [← hC.realize_val_comp ((set.isDeltaZero_omegaFormula.relabel _).exMem _),
-      Fin.snoc] using hω'
+  simp only [BoundedFormula.realize_all, BoundedFormula.realize_inf, forall_and, hcard, hsl,
+    isInaccessibleIn_iff, isRegularIn_iff]
+  exact ⟨fun ⟨⟨⟨hω, ⟨hord, hcard'⟩⟩, hrange⟩, ⟨_, hsl'⟩⟩ ↦
+      have hωlt := (hωiff hord).1 hω
+      ⟨hord, hωlt, ⟨hωlt.le, hcard', (hC.forall_realize_isRegularRangeBody v hord).1 hrange⟩, hsl'⟩,
+    fun ⟨hord, hωlt, ⟨_, hcard', hrange⟩, hsl'⟩ ↦
+      ⟨⟨⟨(hωiff hord).2 hωlt, ⟨hord, hcard'⟩⟩,
+        (hC.forall_realize_isRegularRangeBody v hord).2 hrange⟩, ⟨hord, hsl'⟩⟩⟩
 
 /-- In a transitive class `C`, `isInaccessibleFormula` holds of a von Neumann ordinal `a.toZFSet`
 exactly when `IsInaccessibleIn C a`. -/
@@ -379,19 +367,13 @@ namespace ZFSet
 
 open FirstOrder Language
 
-private theorem realize_univ_iff {α : Type*} {φ : Language.set.Formula α}
-    (v : α → ZFSet.{u}) :
-    φ.Realize v ↔ φ.Realize (fun i ↦ (⟨v i, Set.mem_univ _⟩ : (Set.univ : ZFClass.{u}))) :=
-  (Substructure.realize_formula_top (L := Language.set) (M := ZFSet.{u})
-    (φ := φ) (v := fun i ↦ ⟨v i, Set.mem_univ _⟩)).symm
-
 /-- In the universe of sets, `powersetFormula` holds of `(x, y)` exactly when
 `y = ZFSet.powerset x`. -/
 @[simp]
 theorem realize_powersetFormula (v : Fin 2 → ZFSet.{u}) :
     set.powersetFormula.Realize v ↔ v 1 = powerset (v 0) := by
-  rw [set.powersetFormula, Formula.Realize, ZFSet.ext_iff]
-  simp [Formula.boundedFormula_realize_relabel, relMap_mem, Fin.snoc]
+  rw [realize_univ_iff, ZFClass.isTransitive_univ.realize_powersetFormula, Set.inter_univ,
+    SetLike.coe_set_eq]
 
 /-- In the universe of sets, `isCardinalFormula` holds of `x` exactly when `x` is a von Neumann
 ordinal equal to the initial ordinal of its cardinality. -/
@@ -433,13 +415,9 @@ theorem realize_isInaccessibleFormula (v : Fin 1 → ZFSet.{u}) :
 @[simp]
 theorem realize_isCountableFormula (v : Fin 1 → ZFSet.{u}) :
     set.isCountableFormula.Realize v ↔ ((v 0 : ZFSet.{u}) : Set ZFSet.{u}).Countable := by
-  have hr : set.isCountableFormula.Realize v ↔
-      ∃ w f : ZFSet.{u}, w = omega ∧ IsInjFunc (v 0) w f := by
-    rw [set.isCountableFormula, Formula.Realize]
-    simp [Fin.snoc]
-  have h : (∃ w f, w = omega ∧ IsInjFunc (v 0) w f) ↔ ∃ f, IsInjFunc (v 0) omega f :=
-    ⟨fun ⟨_, f, rfl, hf⟩ ↦ ⟨f, hf⟩, fun ⟨f, hf⟩ ↦ ⟨omega, f, rfl, hf⟩⟩
-  rw [hr, h, exists_isInjFunc_iff_card_le, countable_coe_iff_card_le_aleph0,
+  rw [realize_univ_iff, ZFClass.isTransitive_univ.realize_isCountableFormula]
+  simp only [Set.mem_univ, true_and]
+  rw [exists_isInjFunc_iff_card_le, countable_coe_iff_card_le_aleph0,
     ← Ordinal.toZFSet_omega0, Ordinal.card_toZFSet, Ordinal.card_omega0]
 
 end ZFSet

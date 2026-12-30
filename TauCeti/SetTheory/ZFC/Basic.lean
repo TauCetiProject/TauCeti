@@ -21,6 +21,8 @@ Membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair`,
   entries of an ordered pair belonging to a set `r` belong to `⋃₀ ⋃₀ r`.
 * `ZFSet.IsTransitive.mem_of_pair_mem_left`, `ZFSet.IsTransitive.mem_of_pair_mem_right`: the
   entries of an ordered pair belonging to a transitive set belong to it.
+* `ZFSet.forall_pair_mem_iff`: bounded universal quantification over Kuratowski ordered pairs in a
+  set.
 * `ZFSet.mk_func_out_mem`: each child of the chosen representative `x.out` of a ZFC set `x`
   represents an element of `x`.
 * `ZFSet.finite_coe_prod`: the set of ordered pairs of elements of two finite sets is finite.
@@ -83,6 +85,15 @@ theorem IsTransitive.mem_of_pair_mem_left {M : ZFSet.{u}} (hM : M.IsTransitive)
 theorem IsTransitive.mem_of_pair_mem_right {M : ZFSet.{u}} (hM : M.IsTransitive)
     {x y : ZFSet.{u}} (h : pair x y ∈ M) : y ∈ M :=
   hM.mem_trans (mem_pair.2 (.inr rfl)) (hM.mem_trans (pair_mem_pair x y) h)
+
+/-- Bounded universal quantification over Kuratowski ordered pairs in a set `f` is equivalent
+to unbounded quantification over all ordered pairs belonging to `f`. -/
+theorem forall_pair_mem_iff {f : ZFSet.{u}} {P : ZFSet.{u} → ZFSet.{u} → Prop} :
+    (∀ p ∈ f, ∀ s ∈ p, ∀ a ∈ s, ∀ t ∈ p, ∀ b ∈ t, p = pair a b → P a b) ↔
+      ∀ a b, pair a b ∈ f → P a b :=
+  ⟨fun h a b hab ↦ h _ hab _ (singleton_mem_pair a b) a (mem_singleton.2 rfl)
+      _ (pair_mem_pair a b) b (mem_pair.2 (.inr rfl)) rfl,
+    fun h _ hp _ _ a _ _ _ b _ heq ↦ h a b (heq ▸ hp)⟩
 
 /-- The set represented by a child of the pre-set `x.out` is an element of `x`. -/
 theorem mk_func_out_mem (x : ZFSet.{u}) (i : x.out.Type) : ZFSet.mk (x.out.Func i) ∈ x := by

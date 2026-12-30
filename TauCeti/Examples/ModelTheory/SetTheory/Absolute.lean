@@ -66,19 +66,16 @@ theorem powersetFormula_example :
       Ordinal.card_omega0, Ordinal.card_ofNat, Cardinal.add_eq_left le_rfl (by simp)]
   have hy_eq : ((ω + 1 : Ordinal.{u}).toZFSet : Set ZFSet.{u}) =
       (ZFSet.powerset ZFSet.omega.{u} : Set ZFSet.{u}) ∩ C := by
+    have hω_ord : ZFSet.omega.{u}.IsOrdinal :=
+      Ordinal.toZFSet_omega0 ▸ ZFSet.isOrdinal_toZFSet ω
     ext z
-    simp only [SetLike.mem_coe, Set.mem_inter_iff, ZFSet.mem_powerset, C]
-    constructor
-    · intro hz
-      refine ⟨?_, Ordinal.toZFSet_subset_toZFSet_iff.2
-        ((add_le_add_iff_left ω).2 (by simp)) hz⟩
-      obtain ⟨a, ha, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hz
-      rw [← Ordinal.toZFSet_omega0, Ordinal.toZFSet_subset_toZFSet_iff]
-      exact Order.le_of_lt_succ (by rwa [Order.succ_eq_add_one])
-    · rintro ⟨hsub, hz⟩
-      obtain ⟨a, _, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hz
-      rw [← Ordinal.toZFSet_omega0, Ordinal.toZFSet_subset_toZFSet_iff] at hsub
-      exact Ordinal.toZFSet_mem_toZFSet_iff.2 (lt_of_le_of_lt hsub (lt_add_one ω))
+    simp only [SetLike.mem_coe, Set.mem_inter_iff, ZFSet.mem_powerset]
+    refine ⟨fun hz ↦ ⟨?_, hC.coe_subset hy hz⟩, fun ⟨hsub, hzC⟩ ↦ ?_⟩
+    · have hz_ord : z.IsOrdinal := (ZFSet.isOrdinal_toZFSet _).mem hz
+      rw [Ordinal.toZFSet_add_one, ZFSet.mem_insert_iff, Ordinal.toZFSet_omega0] at hz
+      exact (hz_ord.subset_iff_eq_or_mem hω_ord).2 hz
+    · rw [Ordinal.toZFSet_add_one, ZFSet.mem_insert_iff, Ordinal.toZFSet_omega0]
+      exact (((ZFSet.isOrdinal_toZFSet _).mem hzC).subset_iff_eq_or_mem hω_ord).1 hsub
   obtain ⟨hreal, hne⟩ := realize_powersetFormula_and_ne hC hCc hω hy hy_eq
   exact ⟨C, hC, hω, (ω + 1 : Ordinal.{u}).toZFSet, hy, hCc, hreal, hne⟩
 

@@ -249,27 +249,18 @@ theorem realize_isLimitOrdinalFormula (v : Fin 1 → ZFSet.{u}) :
       ∀ y ∈ v 0, ∃ z ∈ v 0, y ∈ z := by
     rw [Formula.Realize]
     simp [relMap_mem, Fin.snoc]
-  rw [hr]
-  constructor
-  · rintro ⟨⟨hord, hne⟩, hall⟩
-    refine ⟨rank (v 0), ?_, hord.toZFSet_rank_eq.symm⟩
-    rw [Ordinal.isSuccLimit_iff, Order.isSuccPrelimit_iff_forall_lt_nonempty_Ioo]
-    refine ⟨fun hr ↦ hne (by rw [← hord.toZFSet_rank_eq, hr, Ordinal.toZFSet_zero]), fun a ha ↦ ?_⟩
-    have ha' : a.toZFSet ∈ v 0 := by
-      rw [← hord.toZFSet_rank_eq]
-      exact Ordinal.toZFSet_mem_toZFSet_iff.2 ha
-    obtain ⟨z, hz, haz⟩ := hall a.toZFSet ha'
-    exact ⟨rank z, ⟨by simpa [Ordinal.rank_toZFSet] using rank_lt_of_mem haz, rank_lt_of_mem hz⟩⟩
-  · rintro ⟨o, ho, hvo⟩
-    rw [hvo]
-    refine ⟨⟨isOrdinal_toZFSet o, ?_⟩, fun y hy ↦ ?_⟩
-    · intro h
-      have := congrArg rank h
-      rw [Ordinal.rank_toZFSet, rank_empty] at this
-      exact ho.ne_bot this
-    · obtain ⟨a, ha, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hy
-      exact ⟨(Order.succ a).toZFSet, Ordinal.toZFSet_mem_toZFSet_iff.2 (ho.succ_lt ha),
-        Ordinal.toZFSet_mem_toZFSet_iff.2 (Order.lt_succ a)⟩
+  have hlim (hord : (v 0).IsOrdinal) :
+      (v 0 ≠ ∅ ∧ ∀ y ∈ v 0, ∃ z ∈ v 0, y ∈ z) ↔ Order.IsSuccLimit (rank (v 0)) := by
+    simp_rw [hord.forall_mem_iff, hord.exists_mem_iff, Ordinal.toZFSet_mem_toZFSet_iff,
+      Ordinal.isSuccLimit_iff, Order.isSuccPrelimit_iff_forall_lt_nonempty_Ioo, Set.Nonempty,
+      Set.mem_Ioo]
+    refine and_congr ?_ (forall₂_congr fun _ _ ↦ exists_congr fun _ ↦ and_comm)
+    conv_lhs => rw [← hord.toZFSet_rank_eq, ← Ordinal.toZFSet_zero]
+    exact Ordinal.toZFSet_injective.ne_iff
+  rw [hr, and_assoc]
+  exact ⟨fun ⟨hord, h⟩ ↦ ⟨rank (v 0), (hlim hord).1 h, hord.toZFSet_rank_eq.symm⟩,
+    fun ⟨o, ho, hvo⟩ ↦ ⟨hvo ▸ isOrdinal_toZFSet o,
+      (hlim (hvo ▸ isOrdinal_toZFSet o)).2 (by simpa [hvo] using ho)⟩⟩
 
 /-- In the universe of sets, `isNatFormula` holds of `x` exactly when `x ∈ ZFSet.omega`. -/
 @[simp]
