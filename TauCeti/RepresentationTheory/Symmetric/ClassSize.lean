@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Perm.Centralizer
 public import TauCeti.RepresentationTheory.Symmetric.Partitions
+import TauCeti.Algebra.Group.ConjFinite
 import TauCeti.Data.Nat.Cast.IsUnit
 
 /-!
@@ -360,13 +361,8 @@ theorem sum_partitionEquivConjClasses_symm_mk {M : Type*} [AddCommMonoid M] {n :
     (f : n.Partition → M) :
     ∑ σ : Equiv.Perm (Fin n), f ((partitionEquivConjClasses n).symm (ConjClasses.mk σ)) =
       ∑ ν : n.Partition, (n ! / zPart ν) • f ν := by
-  classical
-  rw [Finset.sum_comp (fun C ↦ f ((partitionEquivConjClasses n).symm C)) ConjClasses.mk,
-    Finset.image_univ_of_surjective ConjClasses.mk_surjective,
+  rw [ConjClasses.sum_comp_mk fun C ↦ f ((partitionEquivConjClasses n).symm C),
     ← (partitionEquivConjClasses n).sum_comp]
-  refine Finset.sum_congr rfl fun ν _ ↦ ?_
-  rw [Equiv.symm_apply_apply, ← card_carrier_partitionEquivConjClasses,
-    ConjClasses.carrier_eq_preimage_mk, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  simp
+  simp only [Equiv.symm_apply_apply, card_carrier_partitionEquivConjClasses]
 
 end TauCeti
