@@ -28,10 +28,11 @@ compact cells `N π^a K`, for `a ∈ ℤ^m` and `π^a = diag(π^{a₁}, …, π^
 measure of the cells for a `GL_m(F)`-invariant measure and deduces a criterion for the finiteness of
 integrals over `N \ GL_m(F)`.
 
-The measure of `N π^a K` is a constant times the value at `π^a` of the modular character of the
-Borel subgroup. The bound here, `C ^ (∑ᵢ |aᵢ|)`, is weaker. It only uses the invariance: a compact
-set containing all `π^e K`, for `e` with entries `-1`, `0` and `1`, is covered by finitely many
-translates `K g`, so the measure of `N π^{a + e} K` is at most a constant times that of `N π^a K`.
+The measure of `N π^a K` is a constant times `∏_{i < j} |π| ^ (aⱼ - aᵢ)`, the inverse of the value
+at `π^a` of the modular character `b ↦ |det Ad b|` of the Borel subgroup. The bound here,
+`C ^ (∑ᵢ |aᵢ|)`, is weaker. It only uses the invariance: a compact set containing all `π^e K`, for
+`e` with entries `-1`, `0` and `1`, is covered by finitely many translates `K g`, so the measure of
+`N π^{a + e} K` is at most a constant times that of `N π^a K`.
 
 ## Main definitions
 
