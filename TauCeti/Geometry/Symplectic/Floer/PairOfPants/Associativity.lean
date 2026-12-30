@@ -91,7 +91,8 @@ stated, and `N`, `N'` are the neck data of the two compositions
 * its end Hamiltonians, `H'_∞(t, y) = -Hout(-t, y)` on the output end and `H_i` on the input end
   `i`, are of period one and jointly `C^n` when the `H i` and `Hout` are
   (`TauCeti.Floer.periodic_elim_neg_comp_neg`,
-  `TauCeti.Floer.contDiff_uncurry_elim_neg_comp_neg`, for inputs indexed by any type);
+  `TauCeti.Floer.contDiff_uncurry_elim_neg_comp_neg` and, on a manifold,
+  `TauCeti.Floer.contMDiff_uncurry_elim_neg_comp_neg`, for inputs indexed by any type);
 * for `L > 4` its integrated curvature along any map is bounded uniformly in `τ` and `L`, by
   `∑ i, B i + Bout + 2 (BG + BG')` for bounds `B i`, `Bout`, `BG`, `BG'` of the Hamiltonians
   (`TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_associativityPerturbation_le`,
@@ -872,6 +873,21 @@ theorem periodic_elim_neg_comp_neg (hH : ∀ i, Periodic (H i) 1) (hHout : Perio
     have h := periodic_positiveEndHamiltonian (H := fun _ ↦ Hout) (q := inf) hHout
     rwa [positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at h
   | some i => exact hH i
+
+/-- The end Hamiltonians of the associativity family, `H'_∞(t, y) = -Hout(-t, y)` on the output end
+`none` and `H_i` on the input end `some i`, are jointly `C^n` on `ℝ × M` when the `H i` and `Hout`
+are. -/
+theorem contMDiff_uncurry_elim_neg_comp_neg {E E' M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace E'] {I : ModelWithCorners ℝ E E'} [TopologicalSpace M]
+    [ChartedSpace E' M] {H : ι → ℝ → M → ℝ} {Hout : ℝ → M → ℝ} {n : WithTop ℕ∞}
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (H i)))
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry Hout)) (e : Option ι) :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (e.elim (fun t y ↦ -Hout (-t) y) H)) := by
+  cases e with
+  | none =>
+    have h := contMDiff_uncurry_positiveEndHamiltonian (H := fun _ ↦ Hout) (q := inf) hHouts
+    rwa [positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at h
+  | some i => exact hHs i
 
 variable [NormedAddCommGroup V] [NormedSpace ℝ V]
 
