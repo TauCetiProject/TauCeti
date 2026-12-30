@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
 public import TauCeti.Geometry.Manifold.ContMDiff.Curve
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Convex.Contractible
+import TauCeti.Topology.Homotopy.Path
 
 /-!
 # The loop class of a curve between two times
@@ -28,6 +29,13 @@ multiply, `[s, u] = [t, u] * [s, t]` in Mathlib's convention `p * q = q.trans p`
 (`TauCeti.FundamentalGroup.ofCurve_trans`, `TauCeti.FundamentalGroup.ofCurve_symm`). The loop
 class of a concatenation `TauCeti.curveConcat γ₁ γ₂` of two loops resting at `x` near the junction
 is the product of their loop classes (`TauCeti.FundamentalGroup.ofCurve_curveConcat`).
+
+The loop class is constant in continuous families of curves through `x` at both times
+(`TauCeti.FundamentalGroup.ofCurve_eq_of_continuous_uncurry`), and it does not change when a loop
+inside the curve is exchanged for another one of the same class
+(`TauCeti.FundamentalGroup.ofCurve_eq_of_eqOn`). In particular, running along a path, around a
+null-homotopic loop at its end and back along the path gives a null-homotopic loop
+(`TauCeti.FundamentalGroup.ofCurve_curveConcat_curveConcat_comp_one_sub`).
 
 This lets statements about curves parametrized by `ℝ`, such as the holonomy of a connection from
 time `s` to time `t`, be read on the fundamental group
@@ -158,6 +166,138 @@ theorem ofCurve_curveConcat {γ₁ γ₂ : ℝ → X} (hγ₁ : Continuous γ₁
       · rw [min_eq_right h, h₁ _ h, h₁ 1 le_rfl]
     have hφ : Continuous fun τ : ℝ ↦ min (3 * τ) 1 := by fun_prop
     refine (ofCurve_congr hδ (hγ₁.comp hφ) _ _ h).trans ((ofCurve_comp hγ₁ hφ _ _).trans ?_)
+    congr 1 <;> norm_num
+
+/-- **Homotopy invariance.** Let `Ψ u` be a continuous family of curves, with parameters `u` in a
+topological space, which all pass through `x` at the times `s` and `t`. If `u` and `v` are joined by
+a path of parameters, then `Ψ u` and `Ψ v` have the same loop class between `s` and `t`. -/
+theorem ofCurve_eq_of_continuous_uncurry {Y : Type*} [TopologicalSpace Y] {Ψ : Y → ℝ → X}
+    (hΨ : Continuous fun z : Y × ℝ ↦ Ψ z.1 z.2) {s t : ℝ} (hs : ∀ u, Ψ u s = x)
+    (ht : ∀ u, Ψ u t = x) {u v : Y} (huv : Joined u v) :
+    ofCurve (hΨ.comp (.prodMk_right u)) (hs u) (ht u) =
+      ofCurve (hΨ.comp (.prodMk_right v)) (hs v) (ht v) := by
+  rw [ofCurve_eq_fromPath, ofCurve_eq_fromPath]
+  let p := huv.somePath
+  refine congrArg _ (Path.Homotopic.Quotient.eq.2 (Path.homotopic_of_continuous_square
+    (fun z ↦ Ψ (p z.1) (s + z.2 * (t - s))) ?_ (fun τ ↦ ?_) (fun τ ↦ ?_) (fun r ↦ ?_) fun r ↦ ?_))
+  · exact hΨ.comp ((p.continuous.comp continuous_fst).prodMk (by fun_prop))
+  · simp [Path.ofLine]
+  · simp [Path.ofLine]
+  · simp [hs]
+  · simp [ht]
+
+/-- **Exchanging a loop inside a curve.** Let `γ` and `γ'` agree between the times `s` and `a` and
+between the times `b` and `t`, where all four are at `x`, `y`, `y`, `x`. If the two curves have the
+same loop class at `y` between `a` and `b`, they have the same loop class at `x` between `s` and
+`t`. -/
+theorem ofCurve_eq_of_eqOn (hγ : Continuous γ) {γ' : ℝ → X} (hγ' : Continuous γ') {y : X}
+    {s a b t : ℝ} (hs : γ s = x) (ha : γ a = y) (hb : γ b = y) (ht : γ t = x)
+    (h₁ : Set.EqOn γ γ' (Set.uIcc s a)) (h₂ : Set.EqOn γ γ' (Set.uIcc b t))
+    (h : ofCurve hγ ha hb = ofCurve hγ' ((h₁ Set.right_mem_uIcc).symm.trans ha)
+      ((h₂ Set.left_mem_uIcc).symm.trans hb)) :
+    ofCurve hγ hs ht = ofCurve hγ' ((h₁ Set.left_mem_uIcc).symm.trans hs)
+      ((h₂ Set.right_mem_uIcc).symm.trans ht) := by
+  have hseg (c d : ℝ) : Continuous fun τ : ℝ ↦ c + τ * (d - c) := by fun_prop
+  let p (c d : ℝ) : Path c d := Path.ofLine (hseg c d).continuousOn (by simp) (by simp)
+  have hp (c d : ℝ) (τ : unitInterval) : p c d τ ∈ Set.uIcc c d := by
+    rw [← segment_eq_uIcc, segment_eq_image']
+    exact ⟨τ, τ.property, by simp [p, Path.ofLine]⟩
+  have hp₁ : ((p s a).map hγ).cast hs.symm ha.symm = ((p s a).map hγ').cast
+      ((h₁ Set.left_mem_uIcc).symm.trans hs).symm ((h₁ Set.right_mem_uIcc).symm.trans ha).symm := by
+    ext τ
+    exact h₁ (hp s a τ)
+  have hp₂ : ((p b t).map hγ).cast hb.symm ht.symm = ((p b t).map hγ').cast
+      ((h₂ Set.left_mem_uIcc).symm.trans hb).symm ((h₂ Set.right_mem_uIcc).symm.trans ht).symm := by
+    ext τ
+    exact h₂ (hp b t τ)
+  rw [ofCurve_eq_fromPath_map hγ ha hb (p a b), ofCurve_eq_fromPath_map hγ' _ _ (p a b)] at h
+  have h' : Path.Homotopic.Quotient.mk (((p a b).map hγ).cast ha.symm hb.symm) =
+      Path.Homotopic.Quotient.mk (((p a b).map hγ').cast
+        ((h₁ Set.right_mem_uIcc).symm.trans ha).symm ((h₂ Set.left_mem_uIcc).symm.trans hb).symm) :=
+    congrArg _root_.FundamentalGroup.toPath h
+  rw [ofCurve_eq_fromPath_map hγ hs ht ((p s a).trans ((p a b).trans (p b t))),
+    ofCurve_eq_fromPath_map hγ' _ _ ((p s a).trans ((p a b).trans (p b t)))]
+  simp only [Path.map_trans, Path.cast_trans (hb := ha.symm), Path.cast_trans (hb := hb.symm),
+    Path.cast_trans (hb := ((h₁ Set.right_mem_uIcc).symm.trans ha).symm),
+    Path.cast_trans (hb := ((h₂ Set.left_mem_uIcc).symm.trans hb).symm),
+    Path.Homotopic.Quotient.mk_trans, hp₁, hp₂, h']
+
+/-- The loop class of a curve which rests at `x` between two times is trivial. -/
+theorem ofCurve_eq_one_of_forall_mem_uIcc (hγ : Continuous γ) {s t : ℝ}
+    (h : ∀ τ ∈ Set.uIcc s t, γ τ = x) :
+    ofCurve hγ (h s Set.left_mem_uIcc) (h t Set.right_mem_uIcc) = 1 := by
+  refine (ofCurve_congr hγ (γ' := (fun _ ↦ x) ∘ fun _ : ℝ ↦ (0 : ℝ)) continuous_const
+    (h s Set.left_mem_uIcc) (h t Set.right_mem_uIcc) h).trans ?_
+  exact (ofCurve_comp (γ := fun _ ↦ x) (φ := fun _ ↦ 0) continuous_const continuous_const rfl
+    rfl).trans (ofCurve_self _ _)
+
+omit [TopologicalSpace X] in
+/-- Between the times `1/9` and `1/2`, the curve which runs along `σ`, along `δ` and back along `σ`
+is `δ` after a change of time. -/
+private theorem curveConcat_curveConcat_comp_one_sub_apply {σ δ : ℝ → X} {y : X}
+    (hσ₁ : ∀ t, 1 ≤ t → σ t = y) (hδ₀ : ∀ t ≤ 0, δ t = y) {t : ℝ}
+    (ht : t ∈ Set.Icc (1 / 9) (1 / 2)) :
+    curveConcat (curveConcat σ δ) (fun t ↦ σ (1 - t)) t = δ (max (9 * t - 2) 0) := by
+  rw [curveConcat_of_le (by linarith [ht.2])]
+  rcases le_or_gt (3 * t) 2⁻¹ with h | h
+  · rw [curveConcat_of_le h, hσ₁ _ (by linarith [ht.1]), hδ₀ _ (max_le (by linarith) le_rfl)]
+  rw [curveConcat_of_lt h]
+  rcases le_total (9 * t - 2) 0 with h' | h'
+  · rw [max_eq_right h', hδ₀ _ (by linarith), hδ₀ 0 le_rfl]
+  · rw [max_eq_left h']
+    congr 1
+    ring
+
+/-- **Conjugating a null-homotopic loop.** Let `σ` run from `x` to `y` over `[0, 1]`, resting at `y`
+from time `1` on, and let `δ` be a null-homotopic loop at `y` over `[0, 1]`, resting at `y` outside
+`[0, 1]`. Then the loop at `x` which runs along `σ`, along `δ` and back along `σ` is
+null-homotopic. -/
+theorem ofCurve_curveConcat_curveConcat_comp_one_sub {σ δ : ℝ → X} {y : X}
+    (hσ : Continuous σ) (hδ : Continuous δ) (hσ₀ : σ 0 = x) (hσ₁ : ∀ t, 1 ≤ t → σ t = y)
+    (hδ₀ : ∀ t ≤ 0, δ t = y) (hδ₁ : ∀ t, 1 ≤ t → δ t = y)
+    (h : ofCurve hδ (hδ₀ 0 le_rfl) (hδ₁ 1 le_rfl) = 1) :
+    ofCurve (γ := curveConcat (curveConcat σ δ) fun t ↦ σ (1 - t)) (s := 0) (t := 1) (x := x)
+      ((hσ.curveConcat hδ hσ₁ hδ₀).curveConcat (hσ.comp (continuous_const.sub continuous_id))
+        (fun _ ↦ curveConcat_eq_of_one_le hδ₁) fun _ ht ↦ hσ₁ _ (by simpa using ht))
+      (curveConcat_zero.trans (curveConcat_zero.trans hσ₀))
+      (curveConcat_one.trans (by simpa using hσ₀)) = 1 := by
+  have hεδ {t : ℝ} (ht : t ∈ Set.Icc (1 / 9) (1 / 2)) :=
+    curveConcat_curveConcat_comp_one_sub_apply hσ₁ hδ₀ ht
+  -- Without `δ` the curve is `σ` after a change of time which returns to `0`.
+  have hφ : Continuous fun t : ℝ ↦ min (9 * t) (3 - 3 * t) := by fun_prop
+  have hφ₀ : σ (min (9 * 0) (3 - 3 * 0)) = x := by simpa using hσ₀
+  have hφ₁ : σ (min (9 * 1) (3 - 3 * 1)) = x := by norm_num [hσ₀]
+  have hrest (t : ℝ) (ht : t ∈ Set.Icc (1 / 9) (1 / 2)) : σ (min (9 * t) (3 - 3 * t)) = y :=
+    hσ₁ _ (le_min (by linarith [ht.1]) (by linarith [ht.2]))
+  have h19 : (1 / 9 : ℝ) ∈ Set.Icc (1 / 9 : ℝ) (1 / 2) := by norm_num
+  have h13 : (1 / 3 : ℝ) ∈ Set.Icc (1 / 9 : ℝ) (1 / 2) := by norm_num
+  have hsub : Set.uIcc (1 / 9 : ℝ) (1 / 3) ⊆ Set.Icc (1 / 9) (1 / 2) :=
+    Set.uIcc_subset_Icc h19 h13
+  have ha : curveConcat (curveConcat σ δ) (fun t ↦ σ (1 - t)) (1 / 9) = y := by
+    rw [hεδ h19, hδ₀ _ (by norm_num)]
+  have hb : curveConcat (curveConcat σ δ) (fun t ↦ σ (1 - t)) (1 / 3) = y := by
+    rw [hεδ h13, hδ₁ _ (by norm_num)]
+  refine (ofCurve_eq_of_eqOn _ (γ' := σ ∘ fun t ↦ min (9 * t) (3 - 3 * t)) (hσ.comp hφ)
+    _ ha hb _ (fun t ht ↦ ?_) (fun t ht ↦ ?_) ?_).trans
+      ((ofCurve_comp hσ hφ hφ₀ hφ₁).trans ?_)
+  · rw [Set.uIcc_of_le (by norm_num)] at ht
+    rw [curveConcat_of_le (by linarith [ht.2]), curveConcat_of_le (by linarith [ht.2]),
+      Function.comp_apply, min_eq_left (by linarith [ht.2])]
+    congr 1
+    ring
+  · rw [Set.uIcc_of_le (by norm_num)] at ht
+    rcases le_or_gt t 2⁻¹ with h' | h'
+    · rw [hεδ ⟨by linarith [ht.1], by linarith⟩, Function.comp_apply,
+        hrest t ⟨by linarith [ht.1], by linarith⟩, hδ₁ _ (le_max_of_le_left (by linarith [ht.1]))]
+    · rw [curveConcat_of_lt h', Function.comp_apply, min_eq_right (by linarith)]
+      congr 1
+      ring
+  · have hψ : Continuous fun t : ℝ ↦ max (9 * t - 2) 0 := by fun_prop
+    rw [ofCurve_eq_one_of_forall_mem_uIcc (hσ.comp hφ) fun t ht ↦ hrest t (hsub ht)]
+    refine (ofCurve_congr _ (hδ.comp hψ) ha hb fun t ht ↦ hεδ (hsub ht)).trans
+      ((ofCurve_comp hδ hψ _ _).trans (Eq.trans ?_ h))
+    congr 1 <;> norm_num
+  · refine Eq.trans ?_ (ofCurve_self hσ hσ₀)
     congr 1 <;> norm_num
 
 end TauCeti.FundamentalGroup
