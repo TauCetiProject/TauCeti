@@ -13,6 +13,8 @@ import TauCeti.Analysis.Calculus.ContDiff.Gluing
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.SimplyConnected
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+import TauCeti.Topology.Covering.LiftOn
 
 /-!
 # Exponentials of gradients on the dual of the Lie algebra
@@ -122,18 +124,13 @@ theorem exists_hasFDerivAt_eqOn_mulInvariantExp {U : Set (StrongDual ℝ E)} (hU
       (hk₁.mono fun _ h ↦ h.2.2.symm)).continuousWithinAt
   have : ContractibleSpace U := hUc.contractibleSpace hne
   have : LocallyPathConnectedSpace U := hU.locallyPathConnectedSpace
-  obtain ⟨k₀, hk₀c, hk₀⟩ :=
-    exists_continuous_mulInvariantExp_eq (I := I) (G := G) (f := U.domRestrict θ) hθc.domRestrict
-  classical
-  set k : StrongDual ℝ E → E := fun c ↦ if hc : c ∈ U then k₀ ⟨c, hc⟩ else 0
-  have hkU (c : StrongDual ℝ E) (hc : c ∈ U) : k c = k₀ ⟨c, hc⟩ := dite_eq_left hc
+  obtain ⟨c₂, hc₂⟩ := hne
+  obtain ⟨v, hv⟩ := mulInvariantExp_surjective (I := I) (G := G) (θ c₂)
+  obtain ⟨k, hkc, -, hk⟩ :=
+    (isCoveringMap_mulInvariantExp (I := I) (G := G)).exists_continuousOn_lift hθc hc₂ hv
   have hθk (c : StrongDual ℝ E) (hc : c ∈ U) :
-      θ c = mulInvariantExp (I := I) (G := G) (k c : GroupLieAlgebra I G) := by
-    rw [hkU c hc, hk₀, domRestrict_apply]
-  have hkc : ContinuousOn k U := by
-    rw [continuousOn_iff_continuous_domRestrict]
-    exact hk₀c.congr fun c ↦ (hkU c c.property).symm
-  -- Near each point of `U` it differs from a smooth gradient by a constant.
+      θ c = mulInvariantExp (I := I) (G := G) (k c : GroupLieAlgebra I G) := (hk hc).symm
+  -- Near each point of `U` the lift `k` differs from a smooth gradient by a constant.
   have hksmooth (c₁ : StrongDual ℝ E) (hc₁ : c₁ ∈ U) : ContDiffAt ℝ ∞ k c₁ ∧
       ∀ v w : StrongDual ℝ E, fderiv ℝ (fun c ↦ inclusionInDoubleDual ℝ E (k c)) c₁ v w =
         fderiv ℝ (fun c ↦ inclusionInDoubleDual ℝ E (k c)) c₁ w v := by
