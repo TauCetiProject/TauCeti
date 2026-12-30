@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.Ideal.Operations
 import TauCeti.Algebra.QuadraticAlgebra.Ideal
 import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.RingTheory.Ideal.Maps
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # Ideals of cyclic quotient in a quadratic order
@@ -100,19 +99,8 @@ variable {a b : ℤ} {N : ℕ} {r : ℤ}
 of `QuadraticAlgebra ℤ a b` exactly when `r` is a root of `X² - b X - a` modulo `N`. -/
 theorem intCast_mul_self_eq_iff_dvd :
     (r : ZMod N) * r = a • (1 : ZMod N) + b • (r : ZMod N) ↔ (N : ℤ) ∣ r ^ 2 - b * r - a := by
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, zsmul_eq_mul, zsmul_eq_mul, mul_one]
-  push_cast
-  constructor <;> intro h <;> linear_combination h
-
-/-- **Evaluation at a root modulo `N`.** For an integer `r` whose image in `ZMod N` is a root of
-`X² - b X - a`, the evaluation `ω ↦ r` sends `x` to `x.re + x.im r`. Not a simp lemma: its
-left-hand side is not in simp normal form, since the generated simp lemma `lift_apply_apply`
-rewrites it first. -/
-theorem lift_intCast_apply (hu : (r : ZMod N) * r = a • 1 + b • (r : ZMod N))
-    (x : QuadraticAlgebra ℤ a b) :
-    (lift ⟨(r : ZMod N), hu⟩ : QuadraticAlgebra ℤ a b →ₐ[ℤ] ZMod N) x =
-      ((x.re + x.im * r : ℤ) : ZMod N) := by
-  simp [zsmul_eq_mul]
+  rw [← Ideal.mem_span_singleton, ← ZMod.ker_intCastRingHom, ← algebraMap_int_eq]
+  exact algebraMap_mul_self_eq_iff (R := ℤ) (B := ZMod N)
 
 /-- Extending `(N)` from `ℤ` to `ℤ[ω]` and adjoining `ω - r` gives the two-generator ideal
 `(N, ω - r)`. -/
@@ -140,9 +128,8 @@ theorem ker_lift_eq_span {u : ZMod N} (hu : u * u = a • 1 + b • u) (hr : (r 
     RingHom.ker (lift ⟨u, hu⟩ : QuadraticAlgebra ℤ a b →+* ZMod N) =
       Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} := by
   subst hr
-  ext x
-  rw [RingHom.mem_ker, RingHom.coe_coe, lift_intCast_apply, ZMod.intCast_zmod_eq_zero_iff_dvd,
-    mem_span_natCast_omega_sub_iff (intCast_mul_self_eq_iff_dvd.mp hu)]
+  rw [← map_span_natCast_sup_span_omega_sub, ← ZMod.ker_intCastRingHom, ← algebraMap_int_eq]
+  exact ker_lift_algebraMap_eq hu
 
 /-- **The residue ring of `(N, ω - r)` is `ℤ/N`**, for a root `r` of `X² - b X - a` modulo `N`:
 the class of `x` goes to `x.re + x.im r`. -/
@@ -150,18 +137,18 @@ noncomputable def quotientSpanNatCastOmegaSubEquiv (hr : (N : ℤ) ∣ r ^ 2 - b
     QuadraticAlgebra ℤ a b ⧸
         Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} ≃+*
       ZMod N :=
-  (Ideal.quotEquivOfEq (ker_lift_eq_span (intCast_mul_self_eq_iff_dvd.mpr hr) rfl).symm).trans
-    (Ideal.quotientKerAlgEquivOfSurjective (ZMod.ringHom_surjective
-      (lift ⟨_, intCast_mul_self_eq_iff_dvd.mpr hr⟩).toRingHom)).toRingEquiv
+  (quotientAlgEquivOfEqMapKerSup (B := ZMod N) ZMod.intCast_surjective
+    (by rwa [algebraMap_int_eq, ZMod.ker_intCastRingHom, Ideal.mem_span_singleton])
+    (by rw [algebraMap_int_eq (ZMod N), ZMod.ker_intCastRingHom,
+      map_span_natCast_sup_span_omega_sub])).toRingEquiv
 
 /-- `quotientSpanNatCastOmegaSubEquiv` sends the class of `x` to `x.re + x.im r`. -/
 @[simp]
 theorem quotientSpanNatCastOmegaSubEquiv_mk (hr : (N : ℤ) ∣ r ^ 2 - b * r - a)
     (x : QuadraticAlgebra ℤ a b) :
     quotientSpanNatCastOmegaSubEquiv hr (Ideal.Quotient.mk _ x) =
-      ((x.re + x.im * r : ℤ) : ZMod N) := by
-  rw [quotientSpanNatCastOmegaSubEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
-    AlgEquiv.coe_toRingEquiv, Ideal.quotientKerAlgEquivOfSurjective_mk, lift_intCast_apply]
+      ((x.re + x.im * r : ℤ) : ZMod N) :=
+  quotientAlgEquivOfEqMapKerSup_mk ..
 
 /-- The inverse of `quotientSpanNatCastOmegaSubEquiv` sends `(k : ZMod N)` to the class of `k`.
 Not a simp lemma: `map_intCast` already rewrites both sides to the integer cast `k`. -/

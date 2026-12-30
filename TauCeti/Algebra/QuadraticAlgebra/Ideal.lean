@@ -31,8 +31,9 @@ above an ideal `I` of `R`:
 * `I R[ω]` is maximal exactly when `I` is maximal and `X² - b X - a` has no root modulo `I`
   (`QuadraticAlgebra.isMaximal_map_algebraMap_iff`);
 * if `r ∈ R` is a root of `X² - b X - a` modulo `I`, then `I R[ω] + (ω - r)` is the kernel of the
-  evaluation `R[ω] → R ⧸ I` sending `ω ↦ r` (`QuadraticAlgebra.ker_lift_quotientMk_eq`), with
-  quotient `R ⧸ I` (`QuadraticAlgebra.quotientMapSupSpanOmegaSubEquiv`) and membership criterion
+  evaluation `R[ω] → R ⧸ I` sending `ω ↦ r` (`QuadraticAlgebra.ker_lift_algebraMap_eq`, stated for
+  any `R`-algebra `B` in place of `R ⧸ I`), with quotient `R ⧸ I`
+  (`QuadraticAlgebra.quotientMapSupSpanOmegaSubEquiv`) and membership criterion
   `x ∈ I R[ω] + (ω - r) ↔ x.re + x.im * r ∈ I` (`QuadraticAlgebra.mem_map_sup_span_omega_sub_iff`);
 * for `r² - b r - a = p m`, the product `(p, ω - r)(p, ω - (b - r))` equals
   `(p) * ((p, 2r - b, m) R[ω] + (ω - r))`
@@ -51,7 +52,10 @@ The case `R = ℤ`, `I = (N)` is in `TauCeti.NumberTheory.QuadraticOrder.Reducti
 `N`), `TauCeti.NumberTheory.QuadraticOrder.CyclicQuotient` (the root ideals `(N, ω - r)`) and
 `TauCeti.NumberTheory.QuadraticOrder.PrimeIdeal` (Dedekind's criterion and the primes above `N`).
 The results here generalize those statements: the quotient and the root ideals, the coincidence of
-conjugate root ideals, Dedekind's criterion, and the classification of primes.
+conjugate root ideals, Dedekind's criterion, and the classification of primes. The two quotient
+isomorphisms are stated for a surjective map out of `R`
+(`QuadraticAlgebra.quotientEquivOfEqMapKer`, `QuadraticAlgebra.quotientAlgEquivOfEqMapKerSup`), so
+that the versions for `R → R ⧸ I` and for `ℤ → ZMod N` are both special cases.
 
 ## Main results
 
@@ -59,11 +63,16 @@ conjugate root ideals, Dedekind's criterion, and the classification of primes.
   `QuadraticAlgebra R a b` consists of the elements with both coordinates in `I`.
 * `QuadraticAlgebra.ker_mapRingHom`: the kernel of `mapRingHom f a b` is the extension of the
   kernel of `f`.
-* `Ideal.quotientMapQuadraticAlgebraEquiv`:
-  `QuadraticAlgebra R a b ⧸ I R[ω] ≃+* QuadraticAlgebra (R ⧸ I) a b`.
+* `QuadraticAlgebra.quotientEquivOfEqMapKer`: for a surjective `f : R →+* S` with kernel `I`,
+  `QuadraticAlgebra R a b ⧸ I R[ω] ≃+* QuadraticAlgebra S (f a) (f b)`;
+  `Ideal.quotientMapQuadraticAlgebraEquiv` is the case `S = R ⧸ I`.
 * `QuadraticAlgebra.isMaximal_map_algebraMap_iff`: `I R[ω]` is maximal iff `I` is maximal and
   `X² - b X - a` has no root modulo `I`.
-* `QuadraticAlgebra.ker_lift_quotientMk_eq`, `QuadraticAlgebra.quotientMapSupSpanOmegaSubEquiv`,
+* `QuadraticAlgebra.ker_lift_algebraMap_eq`, `QuadraticAlgebra.quotientAlgEquivOfEqMapKerSup`: for
+  an `R`-algebra `B` in which `r` is a root of `X² - b X - a`, the kernel of the evaluation `ω ↦ r`
+  is `I R[ω] + (ω - r)`, where `I` is the kernel of `R → B`, and the quotient by it is `B` if
+  `R → B` is surjective.
+* `QuadraticAlgebra.quotientMapSupSpanOmegaSubEquiv` (the case `B = R ⧸ I`),
   `QuadraticAlgebra.mem_map_sup_span_omega_sub_iff`,
   `QuadraticAlgebra.map_sup_span_omega_sub_eq_iff`:
   characterization of the root ideal `I R[ω] + (ω - r)`.
@@ -110,20 +119,58 @@ theorem ker_mapRingHom (f : R →+* S) (a b : R) :
   rw [mem_map_algebraMap_iff, RingHom.mem_ker, QuadraticAlgebra.ext_iff]
   simp
 
+/-- **Evaluation at a root coming from the coefficients.** Let `B` be an `R`-algebra in which the
+image of `r : R` satisfies the defining relation of `QuadraticAlgebra R a b`. The evaluation
+`ω ↦ r` sends `x` to the image of `x.re + x.im * r`. Not a simp lemma: its left-hand side is not in
+simp normal form, since the generated simp lemma `lift_apply_apply` rewrites it first. -/
+theorem lift_algebraMap_apply {B : Type*} [Ring B] [Algebra R B] {r : R}
+    (hu : algebraMap R B r * algebraMap R B r = a • (1 : B) + b • algebraMap R B r)
+    (x : QuadraticAlgebra R a b) :
+    lift ⟨algebraMap R B r, hu⟩ x = algebraMap R B (x.re + x.im * r) := by
+  simp [Algebra.smul_def]
+
 end CommSemiring
 
 section CommRing
 
 variable {R : Type*} [CommRing R] {a b : R}
 
+/-- **The quotient by the kernel of a change of coefficients.** For a surjective ring homomorphism
+`f : R →+* S` and the ideal `J` of `QuadraticAlgebra R a b` extended from the kernel of `f`, the
+coefficientwise map `mapRingHom f a b` induces a ring isomorphism
+`QuadraticAlgebra R a b ⧸ J ≃+* QuadraticAlgebra S (f a) (f b)`. -/
+noncomputable def quotientEquivOfEqMapKer {S : Type*} [CommSemiring S] {f : R →+* S}
+    (hf : Function.Surjective f) {J : Ideal (QuadraticAlgebra R a b)}
+    (hJ : J = (RingHom.ker f).map (algebraMap R (QuadraticAlgebra R a b))) :
+    QuadraticAlgebra R a b ⧸ J ≃+* QuadraticAlgebra S (f a) (f b) :=
+  RingHom.quotientEquivOfEqKer (mapRingHom_surjective f a b hf)
+    (hJ.trans (ker_mapRingHom f a b).symm)
+
+/-- `quotientEquivOfEqMapKer` sends the class of `z` to its image under `mapRingHom f a b`. -/
+@[simp]
+theorem quotientEquivOfEqMapKer_mk {S : Type*} [CommSemiring S] {f : R →+* S}
+    (hf : Function.Surjective f) {J : Ideal (QuadraticAlgebra R a b)}
+    (hJ : J = (RingHom.ker f).map (algebraMap R (QuadraticAlgebra R a b)))
+    (z : QuadraticAlgebra R a b) :
+    quotientEquivOfEqMapKer hf hJ (Ideal.Quotient.mk J z) = mapRingHom f a b z :=
+  RingHom.quotientEquivOfEqKer_mk ..
+
+/-- The inverse of `quotientEquivOfEqMapKer` sends an element with coordinates `f x` and `f y` to
+the class of the element with coordinates `x` and `y`. -/
+@[simp]
+theorem quotientEquivOfEqMapKer_symm_mk {S : Type*} [CommSemiring S] {f : R →+* S}
+    (hf : Function.Surjective f) {J : Ideal (QuadraticAlgebra R a b)}
+    (hJ : J = (RingHom.ker f).map (algebraMap R (QuadraticAlgebra R a b))) (x y : R) :
+    (quotientEquivOfEqMapKer hf hJ).symm ⟨f x, f y⟩ = Ideal.Quotient.mk J ⟨x, y⟩ := by
+  rw [RingEquiv.symm_apply_eq, quotientEquivOfEqMapKer_mk]
+  ext <;> simp
+
 /-- **The quotient by an extended ideal.** Coefficientwise reduction modulo `I` induces a ring
 isomorphism `QuadraticAlgebra R a b ⧸ I R[ω] ≃+* QuadraticAlgebra (R ⧸ I) a b`. -/
 noncomputable def _root_.Ideal.quotientMapQuadraticAlgebraEquiv (I : Ideal R) :
     QuadraticAlgebra R a b ⧸ I.map (algebraMap R (QuadraticAlgebra R a b)) ≃+*
       QuadraticAlgebra (R ⧸ I) (Ideal.Quotient.mk I a) (Ideal.Quotient.mk I b) :=
-  RingHom.quotientEquivOfEqKer
-    (mapRingHom_surjective (Ideal.Quotient.mk I) a b Ideal.Quotient.mk_surjective)
-    ((ker_mapRingHom (Ideal.Quotient.mk I) a b).trans (by rw [Ideal.mk_ker])).symm
+  quotientEquivOfEqMapKer Ideal.Quotient.mk_surjective (by rw [Ideal.mk_ker])
 
 /-- `Ideal.quotientMapQuadraticAlgebraEquiv` sends the class of `z` to its coordinatewise reduction
 modulo `I`. -/
@@ -132,7 +179,7 @@ theorem _root_.Ideal.quotientMapQuadraticAlgebraEquiv_mk (I : Ideal R)
     (z : QuadraticAlgebra R a b) :
     I.quotientMapQuadraticAlgebraEquiv (Ideal.Quotient.mk _ z) =
       mapRingHom (Ideal.Quotient.mk I) a b z :=
-  RingHom.quotientEquivOfEqKer_mk ..
+  quotientEquivOfEqMapKer_mk ..
 
 /-- The inverse of `Ideal.quotientMapQuadraticAlgebraEquiv` lifts a reduced pair of coordinates back
 to `QuadraticAlgebra R a b ⧸ I R[ω]`. -/
@@ -140,18 +187,16 @@ to `QuadraticAlgebra R a b ⧸ I R[ω]`. -/
 theorem _root_.Ideal.quotientMapQuadraticAlgebraEquiv_symm_mk (I : Ideal R) (x y : R) :
     (I.quotientMapQuadraticAlgebraEquiv (a := a) (b := b)).symm
         ⟨Ideal.Quotient.mk I x, Ideal.Quotient.mk I y⟩ =
-      Ideal.Quotient.mk _ ⟨x, y⟩ := by
-  rw [RingEquiv.symm_apply_eq, I.quotientMapQuadraticAlgebraEquiv_mk]
-  ext <;> simp
+      Ideal.Quotient.mk _ ⟨x, y⟩ :=
+  quotientEquivOfEqMapKer_symm_mk ..
 
-/-- The image of `r` in `R ⧸ I` satisfies the defining relation of `QuadraticAlgebra R a b`
-exactly when `r² - b r - a ∈ I`. -/
-theorem quotientMk_mul_self_eq_iff {I : Ideal R} {r : R} :
-    Ideal.Quotient.mk I r * Ideal.Quotient.mk I r =
-        a • (1 : R ⧸ I) + b • Ideal.Quotient.mk I r ↔
-      r ^ 2 - b * r - a ∈ I := by
-  simp only [← Ideal.Quotient.eq_zero_iff_mem, Algebra.smul_def, Ideal.Quotient.algebraMap_eq,
-    mul_one, map_sub, map_mul, sq, sub_eq_iff_eq_add, zero_add]
+/-- The image of `r : R` in an `R`-algebra `B` satisfies the defining relation of
+`QuadraticAlgebra R a b` exactly when `r² - b r - a` lies in the kernel of `R → B`. -/
+theorem algebraMap_mul_self_eq_iff {B : Type*} [Ring B] [Algebra R B] {r : R} :
+    algebraMap R B r * algebraMap R B r = a • (1 : B) + b • algebraMap R B r ↔
+      r ^ 2 - b * r - a ∈ RingHom.ker (algebraMap R B) := by
+  simp only [RingHom.mem_ker, Algebra.smul_def, mul_one, map_sub, map_mul, sq, sub_eq_iff_eq_add,
+    zero_add]
 
 /-- **The inert case.** The extended ideal `I R[ω]` is maximal if and only if `I` is maximal in
 `R` and `X² - b X - a` has no root modulo `I`. -/
@@ -162,28 +207,22 @@ theorem isMaximal_map_algebraMap_iff {I : Ideal R} :
     I.quotientMapQuadraticAlgebraEquiv.toMulEquiv.isField_congr, isField_iff,
     ← Ideal.Quotient.maximal_ideal_iff_isField_quotient, Ideal.Quotient.mk_surjective.forall]
   refine and_congr_right fun _ ↦ forall_congr' fun r ↦ ?_
-  rw [sq, ← quotientMk_mul_self_eq_iff (a := a) (b := b)]
+  have h := algebraMap_mul_self_eq_iff (B := R ⧸ I) (a := a) (b := b) (r := r)
+  rw [Ideal.Quotient.algebraMap_eq, Ideal.mk_ker] at h
+  rw [← h, sq]
   simp [Algebra.smul_def, Ideal.Quotient.algebraMap_eq]
 
-/-- The evaluation `ω ↦ r (mod I)` sends `x` to `x.re + x.im * r (mod I)`. -/
-theorem lift_quotientMk_apply {I : Ideal R} {r : R}
-    (hu : Ideal.Quotient.mk I r * Ideal.Quotient.mk I r =
-      a • (1 : R ⧸ I) + b • Ideal.Quotient.mk I r) (x : QuadraticAlgebra R a b) :
-    lift ⟨Ideal.Quotient.mk I r, hu⟩ x = Ideal.Quotient.mk I (x.re + x.im * r) := by
-  simp [Algebra.smul_def, Ideal.Quotient.algebraMap_eq]
-
-/-- **The kernel of evaluation modulo `I`.** For a root `r` of `X² - b X - a` modulo `I`, the
-kernel of the evaluation `ω ↦ r (mod I)` is `I R[ω] + (ω - r)`. -/
-theorem ker_lift_quotientMk_eq {I : Ideal R} {r : R}
-    (hu : Ideal.Quotient.mk I r * Ideal.Quotient.mk I r =
-      a • (1 : R ⧸ I) + b • Ideal.Quotient.mk I r) :
-    RingHom.ker (lift ⟨Ideal.Quotient.mk I r, hu⟩ : QuadraticAlgebra R a b →+* R ⧸ I) =
-      I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+/-- **The kernel of evaluation at a root.** Let `B` be an `R`-algebra in which the image of `r : R`
+satisfies the defining relation of `QuadraticAlgebra R a b`. The kernel of the evaluation `ω ↦ r` is
+`I R[ω] + (ω - r)`, where `I` is the kernel of `R → B`. -/
+theorem ker_lift_algebraMap_eq {B : Type*} [Ring B] [Algebra R B] {r : R}
+    (hu : algebraMap R B r * algebraMap R B r = a • (1 : B) + b • algebraMap R B r) :
+    RingHom.ker (lift ⟨algebraMap R B r, hu⟩ : QuadraticAlgebra R a b →+* B) =
+      (RingHom.ker (algebraMap R B)).map (algebraMap R (QuadraticAlgebra R a b)) ⊔
         Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r} := by
   apply le_antisymm
   · intro x hx
-    rw [RingHom.mem_ker, RingHom.coe_coe, lift_quotientMk_apply,
-      Ideal.Quotient.eq_zero_iff_mem] at hx
+    rw [RingHom.mem_ker, RingHom.coe_coe, lift_algebraMap_apply] at hx
     have hdecomp : x = algebraMap R (QuadraticAlgebra R a b) (x.re + x.im * r) +
         algebraMap R (QuadraticAlgebra R a b) x.im *
           (ω - algebraMap R (QuadraticAlgebra R a b) r) := by
@@ -193,11 +232,37 @@ theorem ker_lift_quotientMk_eq {I : Ideal R} {r : R}
       (Ideal.mul_mem_left _ _ (Ideal.subset_span rfl))
   · refine sup_le (Ideal.map_le_iff_le_comap.mpr fun k hk ↦ ?_)
       ((Ideal.span_singleton_le_iff_mem _).mpr ?_)
-    · rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, AlgHom.commutes,
-        Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem]
-      exact hk
-    · rw [RingHom.mem_ker, RingHom.coe_coe, lift_quotientMk_apply]
+    · rwa [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, AlgHom.commutes]
+    · rw [RingHom.mem_ker, RingHom.coe_coe, lift_algebraMap_apply]
       simp
+
+/-- **The quotient by the kernel of evaluation at a root.** Let `B` be an `R`-algebra with `R → B`
+surjective of kernel `I`, and let `r` be a root of `X² - b X - a` modulo `I`. For
+`J = I R[ω] + (ω - r)`, the evaluation `ω ↦ r` induces an isomorphism
+`QuadraticAlgebra R a b ⧸ J ≃ₐ[R] B`. Its inverse sends the image of `x : R` to the class of `x`, by
+`AlgEquiv.commutes`. -/
+noncomputable def quotientAlgEquivOfEqMapKerSup {B : Type*} [Ring B] [Algebra R B]
+    (hB : Function.Surjective (algebraMap R B)) {r : R}
+    (hr : r ^ 2 - b * r - a ∈ RingHom.ker (algebraMap R B)) {J : Ideal (QuadraticAlgebra R a b)}
+    (hJ : J = (RingHom.ker (algebraMap R B)).map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+      Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r}) :
+    (QuadraticAlgebra R a b ⧸ J) ≃ₐ[R] B :=
+  TauCeti.Ideal.quotientAlgEquivOfKerEq
+    (AlgHom.surjective_of_surjective_algebraMap hB
+      (lift ⟨algebraMap R B r, algebraMap_mul_self_eq_iff.mpr hr⟩))
+    ((ker_lift_algebraMap_eq (algebraMap_mul_self_eq_iff.mpr hr)).trans hJ.symm)
+
+/-- `quotientAlgEquivOfEqMapKerSup` sends the class of `x` to the image of `x.re + x.im * r`. -/
+@[simp]
+theorem quotientAlgEquivOfEqMapKerSup_mk {B : Type*} [Ring B] [Algebra R B]
+    (hB : Function.Surjective (algebraMap R B)) {r : R}
+    (hr : r ^ 2 - b * r - a ∈ RingHom.ker (algebraMap R B)) {J : Ideal (QuadraticAlgebra R a b)}
+    (hJ : J = (RingHom.ker (algebraMap R B)).map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+      Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r}) (x : QuadraticAlgebra R a b) :
+    quotientAlgEquivOfEqMapKerSup hB hr hJ (Ideal.Quotient.mk J x) =
+      algebraMap R B (x.re + x.im * r) := by
+  rw [quotientAlgEquivOfEqMapKerSup, TauCeti.Ideal.quotientAlgEquivOfKerEq_mk,
+    lift_algebraMap_apply]
 
 /-- **The quotient by `I R[ω] + (ω - r)` is `R ⧸ I`**, for a root `r` of `X² - b X - a` modulo
 `I`: the class of `x` goes to `x.re + x.im * r (mod I)`. -/
@@ -207,19 +272,17 @@ noncomputable def quotientMapSupSpanOmegaSubEquiv {I : Ideal R} {r : R}
         (I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
           Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r})) ≃ₐ[R]
       (R ⧸ I) :=
-  TauCeti.Ideal.quotientAlgEquivOfKerEq
-    (AlgHom.surjective_of_surjective_algebraMap Ideal.Quotient.mk_surjective
-      (lift ⟨Ideal.Quotient.mk I r, quotientMk_mul_self_eq_iff.mpr hr⟩))
-    (ker_lift_quotientMk_eq (quotientMk_mul_self_eq_iff.mpr hr))
+  quotientAlgEquivOfEqMapKerSup Ideal.Quotient.mk_surjective
+    (by rwa [Ideal.Quotient.algebraMap_eq, Ideal.mk_ker])
+    (by rw [Ideal.Quotient.algebraMap_eq, Ideal.mk_ker])
 
 /-- `quotientMapSupSpanOmegaSubEquiv` sends the class of `x` to `x.re + x.im * r (mod I)`. -/
 @[simp]
 theorem quotientMapSupSpanOmegaSubEquiv_mk {I : Ideal R} {r : R} (hr : r ^ 2 - b * r - a ∈ I)
     (x : QuadraticAlgebra R a b) :
     quotientMapSupSpanOmegaSubEquiv hr (Ideal.Quotient.mk _ x) =
-      Ideal.Quotient.mk I (x.re + x.im * r) := by
-  rw [quotientMapSupSpanOmegaSubEquiv, TauCeti.Ideal.quotientAlgEquivOfKerEq_mk,
-    lift_quotientMk_apply]
+      Ideal.Quotient.mk I (x.re + x.im * r) :=
+  quotientAlgEquivOfEqMapKerSup_mk ..
 
 /-- The inverse of `quotientMapSupSpanOmegaSubEquiv` sends the class of `x` in `R ⧸ I` to the
 class of `algebraMap R _ x`. -/
@@ -242,8 +305,9 @@ theorem mem_map_sup_span_omega_sub_iff {I : Ideal R} {r : R} (hr : r ^ 2 - b * r
     x ∈ I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
         Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r} ↔
       x.re + x.im * r ∈ I := by
-  rw [← ker_lift_quotientMk_eq (quotientMk_mul_self_eq_iff.mpr hr), RingHom.mem_ker,
-    RingHom.coe_coe, lift_quotientMk_apply, Ideal.Quotient.eq_zero_iff_mem]
+  rw [← Ideal.Quotient.eq_zero_iff_mem, ← map_eq_zero_iff _
+    (quotientMapSupSpanOmegaSubEquiv hr).injective, quotientMapSupSpanOmegaSubEquiv_mk,
+    Ideal.Quotient.eq_zero_iff_mem]
 
 /-- **Two roots give the same ideal iff they agree modulo `I`.** For a root `r` of
 `X² - b X - a` modulo `I`, `I R[ω] + (ω - s) = I R[ω] + (ω - r)` iff `r - s ∈ I`. -/

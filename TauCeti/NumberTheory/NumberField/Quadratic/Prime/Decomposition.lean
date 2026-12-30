@@ -230,7 +230,7 @@ theorem span_natCast_integralSqrt_sub_eq_span_natCast_integralSqrt_add_iff
     push_cast; ring
   rw [hadd, ← ringOfIntegersEquiv_symm_omega hsf hd4, span_pair_eq_span_pair_iff_of_equiv _ hr',
     show r - (0 - r) = 2 * r - 0 by ring,
-    TauCeti.Int.dvd_two_mul_sub_iff_dvd_sq_add_four_mul hr' fun q hq ↦ by
+    TauCeti.dvd_two_mul_sub_iff_dvd_sq_add_four_mul hr' fun q hq ↦ by
       simpa using TauCeti.Int.not_dvd_two_mul_and_sq_dvd_sq_sub_of_squarefree hq hsf hd4 r,
     discr_eq_four_mul_of_mod_four_ne_one hsf hd4]
   simp
@@ -365,7 +365,7 @@ theorem span_natCast_halfGen_sub_eq_span_natCast_halfGen_sub_iff
   have hr' : (p : ℤ) ∣ r ^ 2 - 1 * r - (d - 1) / 4 := by simpa using hr
   rw [← ringOfIntegersEquivHalf_symm_omega hsf hd4, span_pair_eq_span_pair_iff_of_equiv _ hr',
     show r - (1 - r) = 2 * r - 1 by ring,
-    TauCeti.Int.dvd_two_mul_sub_iff_dvd_sq_add_four_mul hr' fun q hq ↦ by
+    TauCeti.dvd_two_mul_sub_iff_dvd_sq_add_four_mul hr' fun q hq ↦ by
       simpa using
         TauCeti.Int.not_dvd_two_mul_sub_one_and_sq_dvd_sq_sub_sub_of_squarefree hq hsf hd4 r,
     discr_eq_of_mod_four_eq_one hsf hd4]
