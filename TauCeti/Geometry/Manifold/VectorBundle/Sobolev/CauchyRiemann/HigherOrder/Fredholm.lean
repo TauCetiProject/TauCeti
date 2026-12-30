@@ -167,7 +167,7 @@ private theorem isFredholm_sobolevSuccL_and_index_eq (hp : 1 < p) (hp_top : p �
     obtain ⟨hT, hidx⟩ := ih
     obtain ⟨hcomm, hi, hj, hreg⟩ := regularity_sobolevSuccL A hD hDs hp hp_top k
     have hjd := denseRange_zeroOneLowerOrdersL A volume k hp_top 1
-    exact ⟨hT.of_regularity hcomm hi hj hjd hreg,
+    exact ⟨hT.of_regularity hcomm hi hj hreg,
       (hT.index_eq_of_regularity hcomm hi hj hjd hreg).trans hidx⟩
 
 include hD hDs in

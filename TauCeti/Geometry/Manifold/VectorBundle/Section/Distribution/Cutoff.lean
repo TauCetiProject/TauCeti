@@ -24,9 +24,11 @@ defined on all smooth sections. Composing with `TauCeti.BundleTest.cutoff` produ
 composing with `TauCeti.BundleTest.toSection` restricts an operator on sections to tests. Either
 composite of the two maps is multiplication by `g` (`TauCeti.BundleTest.toSection_comp_cutoff` on
 sections), so cutting off by a function equal to `1` on the support of a test does not change it
-(`TauCeti.BundleTest.cutoff_toSection_eq_self`). Cutting off by a real function `g` is continuous
-from the smooth sections with the `C^∞` topology to the tests
-(`TauCeti.BundleTest.continuous_cutoff`).
+(`TauCeti.BundleTest.cutoff_toSection_eq_self`).
+
+For the `C^∞` topology of the smooth sections and the test topology, forgetting the support
+(`TauCeti.BundleTest.continuous_toSection`) and cutting off (`TauCeti.BundleTest.continuous_cutoff`)
+are continuous.
 
 ## References
 
@@ -38,7 +40,7 @@ public section
 
 noncomputable section
 
-open Bundle Set TopologicalSpace
+open Bundle Set
 open scoped ContDiff Manifold
 
 namespace TauCeti.BundleTest
@@ -112,41 +114,43 @@ theorem cutoff_toSection_eq_self {s : BundleTest I F V} (hs : ∀ x, s x ≠ 0 �
     · simp [hx]
     · simp [hs x hx]
 
-/-! ### Continuity -/
-
 section Continuity
 
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [LocallyCompactSpace E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-  {ι : Type*} (e : ι → Trivialization F (π F V)) [∀ i, MemTrivializationAtlas (e i)]
-  (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
+open TopologicalSpace ContMDiffSection
 
-/-- **Cutting off is continuous**: for a compactly supported smooth function `g`, the map `u ↦ g u`
-is continuous from the smooth sections, with the `C^∞` topology of any covering family of frames, to
-the bundle tests. -/
-theorem continuous_cutoff (hcover : ∀ x, ∃ i, x ∈ U i) {g : C^∞⟮I, M; 𝓘(ℝ, ℝ), ℝ⟯}
-    (hg : HasCompactSupport g) :
-    letI := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
+variable [LocallyCompactSpace E] [ContMDiffVectorBundle ∞ F V I] [IsManifold I ∞ M] {ι : Type*}
+  (e : ι → Trivialization F (π F V)) [∀ i, MemTrivializationAtlas (e i)] (U : ι → Opens M)
+  (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
+
+variable (𝕜) in
+/-- **Forgetting the support is continuous.** A bundle test, regarded as a smooth section, depends
+continuously on the test for the `C^∞` topology `ContMDiffSection.frameTopology` of any covering
+family of smooth frames. -/
+theorem continuous_toSection (hcover : ∀ x, ∃ i, x ∈ U i) :
+    letI := frameTopology (I := I) (n := ∞) e U hU
+    Continuous (toSection 𝕜 I F V) := by
+  let := frameTopology (I := I) (n := ∞) e U hU
+  let := compactlySupportedTopology (I := I) (n := ∞) e U hU
+  exact ((continuous_val_compactlySupportedTopology (I := I) (n := ∞) e U hU).comp
+    (ofCompactlySupportedCLE e U hU hcover).symm.continuous).congr fun s ↦
+      ContMDiffSection.ext fun x ↦ by simp
+
+/-- **Cutting off is continuous.** Multiplication by a compactly supported `𝕜`-valued smooth
+function is continuous from the smooth sections, with the `C^∞` topology
+`ContMDiffSection.frameTopology` of any covering family of smooth frames, to the bundle tests. -/
+theorem continuous_cutoff (hcover : ∀ x, ∃ i, x ∈ U i) :
+    letI := frameTopology (I := I) (n := ∞) e U hU
     Continuous (cutoff F V g hg) := by
-  -- The topology is that of the preferred frames, used in the definition of the test topology.
-  rw [ContMDiffSection.frameTopology_eq_of_covers (I := I) e U hU hcover
-    (fun x : M ↦ trivializationAt F V x) (fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩)
-    (fun _ ↦ subset_rfl) fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩]
-  let _ := ContMDiffSection.frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x)
-    (fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩) fun _ ↦ subset_rfl
+  let := frameTopology (I := I) (n := ∞) e U hU
+  let := compactlySupportedTopology (I := I) (n := ∞) e U hU
+  -- All sections `g • s` are supported in the support `K` of `g`.
   let K : Compacts M := ⟨tsupport g, hg⟩
-  have hK (u : Cₛ^∞⟮I; F, V⟯) : g • u ∈ ContMDiffSection.supportedIn I F ∞ V K :=
-    ContMDiffSection.mem_supportedIn.2
-      ((ContMDiffSection.tsupport_smul_function_subset g u).trans inter_subset_left)
-  refine ((continuous_ofSupportedIn K).comp
-    ((ContMDiffSection.continuous_smul_function_frameTopology _ _ _ g).subtype_mk hK)).congr
-      fun u ↦ BundleTest.ext fun x ↦ ?_
-  simp
+  have hK (s : Cₛ^∞⟮I; F, V⟯) : g • s ∈ supportedIn I F ∞ V K :=
+    mem_supportedIn.2 ((tsupport_smul_function_subset_of_normedAlgebra g s).trans inter_subset_left)
+  exact ((ofCompactlySupportedCLE e U hU hcover).continuous.comp
+    ((ContMDiffSection.continuous_ofSupportedIn e U hU K).comp
+      ((continuous_smul_function_frameTopology_of_normedAlgebra e U hU g).subtype_mk hK))).congr
+        fun s ↦ ext fun x ↦ by simp
 
 end Continuity
 

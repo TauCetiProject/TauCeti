@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.NonproperSupport.Regularization
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing.Distribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Barrelled
@@ -38,11 +37,6 @@ The proof uses neither the kernel of `A` nor estimates. The pairing of `A (g T)`
 test `φ` is `T (g Aᵗ φ)`, which is continuous in `T`. The distributional sections form a barrelled
 space (`TauCeti.BundleTest.instBarrelledSpaceDual`) and the smooth sections a Fréchet space, so the
 closed graph theorem applies (`ContMDiffSection.continuous_of_forall_continuous_ofSection_apply`).
-
-A properly supported smoothing operator `P` acts continuously on all distributional sections, with
-values in the smooth sections (`TauCeti.sectionSmoothingExtension`). On the compactly supported
-ones this action agrees with that of the restriction of `P` to bundle tests
-(`TauCeti.testSectionSmoothingExtension_comp_toSection`).
 
 ## References
 
@@ -153,24 +147,5 @@ theorem continuous_testSectionSmoothingExtension [CompactSpace M] (hcover : ∀ 
     Continuous (testSectionSmoothingExtension A hA) := by
   let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e U hU
   simpa using continuousOn_testSectionSmoothingExtension e U hU hcover hA isCompact_univ
-
-/-! ### Properly supported smoothing operators -/
-
-/-- **Agreement with the extension of a properly supported smoothing operator.** For a properly
-supported smoothing operator `P : Γ(E) → Γ(F)` and a compactly supported distributional section `T`
-of `E`, the extension of the restriction of `P` to bundle tests sends `T` to the smooth section
-`P T`. -/
-theorem testSectionSmoothingExtension_comp_toSection
-    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hP : P ∈ sectionSmoothingPseudodifferentialOperators)
-    (hPt : P ∘ₗ BundleTest.toSection ℂ _ V E ∈ testSectionSmoothingPseudodifferentialOperators)
-    (T : BundleDistribution.compactlySupported 𝓘(ℝ, CoordinateSpace n) M V E) :
-    testSectionSmoothingExtension (P ∘ₗ BundleTest.toSection ℂ _ V E) hPt T =
-      sectionSmoothingExtension P hP T.val := by
-  have hP0 :=
-    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0 hP
-  rw [testSectionSmoothingExtension_eq_iff,
-    extendCompactlySupportedBundleDistribution_comp_toSection hP0,
-    ofSection_sectionSmoothingExtension hP0 hP]
 
 end TauCeti

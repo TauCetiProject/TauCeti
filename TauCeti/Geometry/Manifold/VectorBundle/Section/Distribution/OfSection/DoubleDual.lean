@@ -108,7 +108,7 @@ theorem BundleDistribution.continuous_ofSection_apply {ι : Type*}
   -- The pairing depends only on `g u`, for a cutoff `g` equal to `1` on the support of `φ`.
   obtain ⟨g, hg, hg1⟩ := φ.isCompact_tsupport.exists_contMDiffMap_one_nhds_hasCompactSupport I
   refine ((BundleTest.ofSectionApplyCLM φ).continuous.comp
-    (BundleTest.continuous_cutoff e U hU hcover hg)).congr fun u ↦ ?_
+    (BundleTest.continuous_cutoff hg e U hU hcover)).congr fun u ↦ ?_
   rw [Function.comp_apply, BundleTest.ofSectionApplyCLM_apply,
     ofSection_apply ((BundleTest.contMDiff _).continuous.locallyIntegrableSection I),
     ofSection_apply (u.contMDiff.continuous.locallyIntegrableSection I)]

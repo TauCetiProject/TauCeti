@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeZero
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Exterior
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.InfinitesimalAction
 import TauCeti.Geometry.Lie.FundamentalVectorField.Adjoint
 
 /-!
@@ -42,6 +43,8 @@ corresponding statement is
   `TauCeti.AssociatedBundle.norm_adTensorialOneFormsEquivSection_apply_mfderiv`: for an
   `Ad`-invariant norm on the Lie algebra, the norms of sections and one-forms of `ad(P)` are those
   of their equivariant forms.
+* `TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_adCovariantDeriv_add`: the formula
+  `d_{A + η} ξ = d_A ξ + [η, ξ]`.
 
 ## References
 
@@ -186,6 +189,34 @@ theorem covariantDerivative_adTensorialZeroFormsEquivSection_eq_zero_iff [Finite
   rw [← adTensorialOneFormsEquivSection.map_eq_zero_iff, ContMDiffSection.ext_iff, funext_iff]
   simp only [covariantDerivative_adTensorialZeroFormsEquivSection_apply hβ hA,
     ContMDiffSection.coe_zero, Pi.zero_apply]
+
+-- Instance search does not find the operator norm on bilinear maps inside the space of trilinear
+-- maps in which `oneFormAction` takes values.
+attribute [local instance] instNormedAddCommGroupCLMCLM instNormedSpaceCLMCLM
+
+/-- **The covariant derivative of a translated connection**: `d_{A + η} ξ = d_A ξ + [η, ξ]`, for the
+sections of `ad(P)` and `T^*B ⊗ ad(P)` corresponding to tensorial forms. The bracket is written as
+the infinitesimal action of one-forms on the adjoint bundle. -/
+theorem adTensorialOneFormsEquivSection_adCovariantDeriv_add [FiniteDimensional ℝ EB]
+    [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
+    (η : adTensorialForms G P IB IG 1) (ξ : adTensorialForms G P IB IG 0) :
+    adTensorialOneFormsEquivSection (adCovariantDeriv hβ
+        (hA.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) ξ) =
+      adTensorialOneFormsEquivSection (adCovariantDeriv hβ hA ξ) +
+        ((oneFormAction IB IG P (AdjointModule IG G)).clmApply
+          (adTensorialOneFormsEquivSection η)).clmApply (adTensorialZeroFormsEquivSection ξ) := by
+  have hη := hA.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hA ⊤
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hη ⊤
+  rw [← smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ,
+    ← smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ]
+  ext x X
+  have h := covariantDerivative_apply_eq_add_infinitesimalAction (F := AdjointModule IG G) hA hη
+    ((adTensorialZeroFormsEquivSection ξ).contMDiff.mdifferentiable (by simp) x) X
+  rw [add_sub_cancel_left] at h
+  simpa [ContMDiffSection.clmApply_apply] using h
 
 /-! ### Norms -/
 
