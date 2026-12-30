@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Probability.Moments.SubGaussian.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
 import TauCeti.Probability.Distributions.Gaussian.Transforms
@@ -168,6 +169,8 @@ fourth moment of a centred Gaussian variable with variance `c`. -/
 theorem integral_pow_four_le_three_mul_sq [IsProbabilityMeasure μ] (h : HasSubgaussianMGF X c μ)
     (h2 : (c : ℝ) ≤ ∫ ω, X ω ^ 2 ∂μ) : ∫ ω, X ω ^ 4 ∂μ ≤ 3 * (c : ℝ) ^ 2 := by
   have hX : MemLp X 4 μ := by exact_mod_cast h.memLp 4
+  have hX2 : MemLp (fun ω ↦ X ω ^ 2) 2 μ := (memLp_two_iff_integrable_sq
+    (hX.aestronglyMeasurable.fun_pow 2)).2 (by simpa only [← pow_mul] using hX.integrable_pow_four)
   have hc : (0 : ℝ) ≤ c := c.coe_nonneg
   -- For `0 < s` with `c s ≤ 1/8`, `1 + s E X ^ 2 + s ^ 2 E X ^ 4 / 2 ≤ E exp (s X ^ 2)`
   -- `≤ 1 + c s + 3 (c s) ^ 2 / 2 + 5 (c s) ^ 3`.
@@ -177,9 +180,9 @@ theorem integral_pow_four_le_three_mul_sq [IsProbabilityMeasure μ] (h : HasSubg
       (h.integral_exp_mul_sq_le hs0.le (by linarith)).trans_eq (by rw [mul_assoc])
     have hlow : 1 + s * ∫ ω, X ω ^ 2 ∂μ + s ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ ≤
         ∫ ω, exp (s * X ω ^ 2) ∂μ :=
-      (by rw [hX.integral_one_add_mul_sq_add_mul_pow_four s, probReal_univ] :
-        _ = ∫ ω, (1 + s * X ω ^ 2 + s ^ 2 / 2 * X ω ^ 4) ∂μ).trans_le <|
-        integral_mono (hX.integrable_one_add_mul_sq_add_mul_pow_four s)
+      (by rw [hX2.integral_one_add_mul_add_mul_sq, probReal_univ]; simp only [← pow_mul] :
+        _ = ∫ ω, (1 + s * X ω ^ 2 + s ^ 2 / 2 * (X ω ^ 2) ^ 2) ∂μ).trans_le <|
+        integral_mono (hX2.integrable_one_add_mul_add_mul_sq s _)
           (h.integrable_exp_mul_sq (by linarith)) fun ω ↦
             (Real.quadratic_le_exp_of_nonneg (by positivity)).trans_eq' (by ring)
     have := (hlow.trans hexp).trans

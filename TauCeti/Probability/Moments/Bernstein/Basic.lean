@@ -116,19 +116,14 @@ moment-generating-function bounds, which differ only in the pointwise majorant. 
 theorem mgf_le_exp_of_ae_exp_le_quadratic [IsProbabilityMeasure μ] {X : Ω → ℝ} {t k : ℝ}
     (hX : MemLp X 2 μ) (h : ∀ᵐ ω ∂μ, exp (t * X ω) ≤ 1 + t * X ω + k * X ω ^ 2) :
     mgf X μ t ≤ exp (t * μ[X] + k * ∫ ω, X ω ^ 2 ∂μ) := by
-  have hXi : Integrable X μ := hX.integrable one_le_two
-  have hX2 : Integrable (fun ω ↦ X ω ^ 2) μ := hX.integrable_sq
-  have hint₁ : Integrable (fun ω ↦ 1 + t * X ω) μ := (integrable_const 1).add (hXi.const_mul t)
-  have hint : Integrable (fun ω ↦ 1 + t * X ω + k * X ω ^ 2) μ := hint₁.add (hX2.const_mul k)
+  have hint := hX.integrable_one_add_mul_add_mul_sq t k
   -- The majorant also makes `exp (t X)` integrable.
   have hexp : Integrable (fun ω ↦ exp (t * X ω)) μ :=
-    hint.mono' (by fun_prop) (h.mono fun ω hω ↦ by rwa [norm_of_nonneg (exp_pos _).le])
+    hint.mono' (hX.aemeasurable.const_mul t).exp.aestronglyMeasurable
+      (h.mono fun ω hω ↦ by rwa [norm_of_nonneg (exp_pos _).le])
   calc mgf X μ t ≤ ∫ ω, (1 + t * X ω + k * X ω ^ 2) ∂μ := integral_mono_ae hexp hint h
     _ = 1 + (t * μ[X] + k * ∫ ω, X ω ^ 2 ∂μ) := by
-        rw [integral_add hint₁ (hX2.const_mul k),
-          integral_add (integrable_const 1) (hXi.const_mul t), integral_const_mul,
-          integral_const_mul]
-        simp [add_assoc]
+        rw [hX.integral_one_add_mul_add_mul_sq, probReal_univ, add_assoc]
     _ ≤ exp (t * μ[X] + k * ∫ ω, X ω ^ 2 ∂μ) := by
         linarith [add_one_le_exp (t * μ[X] + k * ∫ ω, X ω ^ 2 ∂μ)]
 

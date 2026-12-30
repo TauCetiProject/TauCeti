@@ -93,8 +93,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `TauCeti.tendsto_mgf_sub_one_div_nhdsGT_zero` and `TauCeti.tendsto_cgf_div_nhdsGT_zero`: the
   right derivatives of the moment and cumulant generating functions at `0` are the mean, when
   `exp (t₀ X)` is integrable for some `t₀ > 0`, with no exponential moment at negative arguments.
-* `MeasureTheory.MemLp.integral_one_add_mul_sq_add_mul_pow_four`: for `X` in `L⁴` under a finite
-  measure `μ`, `E (1 + t X ^ 2 + t ^ 2 / 2 X ^ 4) = μ(Ω) + t E X ^ 2 + t ^ 2 / 2 E X ^ 4`.
+* `MeasureTheory.MemLp.integral_one_add_mul_add_mul_sq`: for `X` in `L²` under a finite measure
+  `μ`, `E (1 + t X + k X ^ 2) = μ(Ω) + t E X + k E X ^ 2`.
 * `MeasureTheory.MemLp.mgf_sq_neg_le`: for `X` in `L⁴` under a finite measure `μ` and `h ≥ 0`,
   `E exp (-h X ^ 2) ≤ μ(Ω) - h E X ^ 2 + h ^ 2 / 2 E X ^ 4`.
 -/
@@ -582,28 +582,24 @@ section SquareMoments
 
 open Real
 
-/-- For `X` in `L⁴` under a finite measure, the polynomial `1 + t X ^ 2 + t ^ 2 / 2 X ^ 4` in
-`X ^ 2` is integrable. -/
-theorem _root_.MeasureTheory.MemLp.integrable_one_add_mul_sq_add_mul_pow_four [IsFiniteMeasure μ]
-    (hX : MemLp X 4 μ) (t : ℝ) :
-    Integrable (fun ω ↦ 1 + t * X ω ^ 2 + t ^ 2 / 2 * X ω ^ 4) μ :=
-  ((integrable_const 1).add ((hX.mono_exponent (by norm_num)).integrable_sq.const_mul t)).add
-    (hX.integrable_pow_four.const_mul _)
+/-- For `X` in `L²` under a finite measure, the polynomial `1 + t X + k X ^ 2` in `X` is
+integrable. -/
+theorem _root_.MeasureTheory.MemLp.integrable_one_add_mul_add_mul_sq [IsFiniteMeasure μ]
+    (hX : MemLp X 2 μ) (t k : ℝ) : Integrable (fun ω ↦ 1 + t * X ω + k * X ω ^ 2) μ :=
+  ((integrable_const 1).add ((hX.integrable one_le_two).const_mul t)).add
+    (hX.integrable_sq.const_mul k)
 
-/-- For `X` in `L⁴` under a finite measure `μ`, the integral of the polynomial
-`1 + t X ^ 2 + t ^ 2 / 2 X ^ 4` is `μ(Ω) + t E X ^ 2 + t ^ 2 / 2 E X ^ 4`. -/
-theorem _root_.MeasureTheory.MemLp.integral_one_add_mul_sq_add_mul_pow_four [IsFiniteMeasure μ]
-    (hX : MemLp X 4 μ) (t : ℝ) :
-    ∫ ω, (1 + t * X ω ^ 2 + t ^ 2 / 2 * X ω ^ 4) ∂μ =
-      μ.real Set.univ + t * ∫ ω, X ω ^ 2 ∂μ + t ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ := by
-  have hX2 : Integrable (fun ω ↦ X ω ^ 2) μ := (hX.mono_exponent (by norm_num)).integrable_sq
-  have hX4 := hX.integrable_pow_four
-  have e1 : ∫ ω, (1 + t * X ω ^ 2 + t ^ 2 / 2 * X ω ^ 4) ∂μ =
-      ∫ ω, (1 + t * X ω ^ 2) ∂μ + ∫ ω, t ^ 2 / 2 * X ω ^ 4 ∂μ :=
-    integral_add ((integrable_const 1).add (hX2.const_mul t)) (hX4.const_mul _)
-  have e2 : ∫ ω, (1 + t * X ω ^ 2) ∂μ = ∫ _, (1 : ℝ) ∂μ + ∫ ω, t * X ω ^ 2 ∂μ :=
-    integral_add (integrable_const 1) (hX2.const_mul t)
-  rw [e1, e2, integral_const_mul, integral_const_mul, integral_const, smul_eq_mul, mul_one]
+/-- For `X` in `L²` under a finite measure `μ`, the integral of the polynomial
+`1 + t X + k X ^ 2` is `μ(Ω) + t E X + k E X ^ 2`. -/
+theorem _root_.MeasureTheory.MemLp.integral_one_add_mul_add_mul_sq [IsFiniteMeasure μ]
+    (hX : MemLp X 2 μ) (t k : ℝ) :
+    ∫ ω, (1 + t * X ω + k * X ω ^ 2) ∂μ =
+      μ.real Set.univ + t * ∫ ω, X ω ∂μ + k * ∫ ω, X ω ^ 2 ∂μ := by
+  have hXi : Integrable (fun ω ↦ t * X ω) μ := (hX.integrable one_le_two).const_mul t
+  have hint : Integrable (fun ω ↦ 1 + t * X ω) μ := (integrable_const 1).add hXi
+  rw [integral_add hint (hX.integrable_sq.const_mul k),
+    integral_add (integrable_const 1) hXi, integral_const_mul, integral_const_mul,
+    integral_const, smul_eq_mul, mul_one]
 
 /-- For `X` in `L⁴` under a finite measure `μ` and `h ≥ 0`, the exponential moment
 `E exp (-h X ^ 2)` is at most `μ(Ω) - h E X ^ 2 + h ^ 2 / 2 E X ^ 4`. -/
@@ -611,15 +607,18 @@ theorem _root_.MeasureTheory.MemLp.mgf_sq_neg_le [IsFiniteMeasure μ] (hX : MemL
     (hh : 0 ≤ h) :
     mgf (fun ω ↦ X ω ^ 2) μ (-h) ≤
       μ.real Set.univ - h * ∫ ω, X ω ^ 2 ∂μ + h ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ := by
-  have hpt (ω : Ω) : exp (-h * X ω ^ 2) ≤ 1 + -h * X ω ^ 2 + (-h) ^ 2 / 2 * X ω ^ 4 :=
+  have hX2 : MemLp (fun ω ↦ X ω ^ 2) 2 μ := (memLp_two_iff_integrable_sq
+    (hX.aestronglyMeasurable.fun_pow 2)).2 (by simpa only [← pow_mul] using hX.integrable_pow_four)
+  have hpt (ω : Ω) : exp (-h * X ω ^ 2) ≤ 1 + -h * X ω ^ 2 + h ^ 2 / 2 * (X ω ^ 2) ^ 2 :=
     (exp_le_one_add_add_sq_div_two_of_nonpos
       (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hh) (sq_nonneg _))).trans_eq (by ring)
   calc mgf (fun ω ↦ X ω ^ 2) μ (-h)
-      ≤ ∫ ω, (1 + -h * X ω ^ 2 + (-h) ^ 2 / 2 * X ω ^ 4) ∂μ :=
+      ≤ ∫ ω, (1 + -h * X ω ^ 2 + h ^ 2 / 2 * (X ω ^ 2) ^ 2) ∂μ :=
         integral_mono_of_nonneg (ae_of_all _ fun _ ↦ (exp_pos _).le)
-          (hX.integrable_one_add_mul_sq_add_mul_pow_four _) (ae_of_all _ hpt)
+          (hX2.integrable_one_add_mul_add_mul_sq _ _) (ae_of_all _ hpt)
     _ = μ.real Set.univ - h * ∫ ω, X ω ^ 2 ∂μ + h ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ := by
-        rw [hX.integral_one_add_mul_sq_add_mul_pow_four, neg_sq, neg_mul, ← sub_eq_add_neg]
+        rw [hX2.integral_one_add_mul_add_mul_sq, neg_mul, ← sub_eq_add_neg]
+        simp only [← pow_mul]
 
 end SquareMoments
 
