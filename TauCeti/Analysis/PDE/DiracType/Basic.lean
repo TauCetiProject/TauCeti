@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.LineDeriv.VariableBilinear
@@ -22,7 +20,7 @@ Let `E` be a finite-dimensional real space and `F`, `F'` real normed spaces. Giv
 
 `P u = ∑ i, c i (∂_{e i} u)`
 
-(`TauCeti.diracFrameOperator`). If `F` and `F'` are inner product spaces, it is of *Dirac type* on a
+(`TauCeti.frameDiffOperator`). If `F` and `F'` are inner product spaces, it is of *Dirac type* on a
 set `U` if at every point of `U` the fields `e i` span `E` and the coefficients satisfy the Clifford
 relations
 
@@ -39,11 +37,11 @@ supported in a compact set `K` on which `P` is of Dirac type
 (`TauCeti.IsCliffordFrameOn.exists_integral_norm_fderiv_sq_le`). By the Clifford relations
 `‖P v‖² = ∑ i, ‖∂_{e i} v‖²` up to terms `⟪c i (∂_{e i} v), c j (∂_{e j} v)⟫`, `i ≠ j`, which are
 skew in the two derivatives and so integrate to a quantity of first order
-(`TauCeti.exists_norm_integral_bilinear_fderiv_le_of_skew`).
+(`IsCompact.exists_norm_integral_bilinear_fderiv_le_of_skew`).
 
 ## Main definitions
 
-* `TauCeti.diracFrameOperator c e`: the operator `u ↦ ∑ i, c i (∂_{e i} u)`.
+* `TauCeti.frameDiffOperator c e`: the operator `u ↦ ∑ i, c i (∂_{e i} u)`.
 * `TauCeti.IsCliffordFrameOn c e U`: the Clifford relations and the spanning condition on `U`.
 
 ## Main results
@@ -52,8 +50,8 @@ skew in the two derivatives and so integrate to a quantity of first order
   polarized Clifford relations, and a Clifford frame from them.
 * `OrthonormalBasis.isCliffordFrameOn`: a Clifford multiplication on a Euclidean space
   satisfies the relations in every orthonormal basis.
-* `TauCeti.diracFrameOperator_smul`: the Leibniz rule `P (χ u) = χ P u + ∑ i, (∂_{e i} χ) c i u`.
-* `TauCeti.continuousOn_diracFrameOperator`: continuity of `P u` on a set.
+* `TauCeti.frameDiffOperator_smul`: the Leibniz rule `P (χ u) = χ P u + ∑ i, (∂_{e i} χ) c i u`.
+* `TauCeti.continuousOn_frameDiffOperator`: continuity of `P u` on a set.
 * `TauCeti.IsCliffordFrameOn.exists_contDiff_extension`: near a compact set the frame may be assumed
   to be defined and regular on all of `E`.
 * `TauCeti.IsCliffordFrameOn.exists_integral_norm_fderiv_sq_le`: the a priori estimate.
@@ -84,69 +82,71 @@ variable [NormedSpace ℝ F] [NormedSpace ℝ F'] {c : ι → E → F →L[ℝ] 
 
 /-- The first-order operator `u ↦ ∑ i, c i (∂_{e i} u)` with coefficients `c i x : F → F'`
 along the vector fields `e i`. -/
-def diracFrameOperator (c : ι → E → F →L[ℝ] F') (e : ι → E → E) (u : E → F) (x : E) : F' :=
+def frameDiffOperator (c : ι → E → F →L[ℝ] F') (e : ι → E → E) (u : E → F) (x : E) : F' :=
   ∑ i, c i x (fderiv ℝ u x (e i x))
 
-theorem diracFrameOperator_def (u : E → F) (x : E) :
-    diracFrameOperator c e u x = ∑ i, c i x (fderiv ℝ u x (e i x)) := by
-  rw [diracFrameOperator]
+theorem frameDiffOperator_def (u : E → F) (x : E) :
+    frameDiffOperator c e u x = ∑ i, c i x (fderiv ℝ u x (e i x)) := by
+  rw [frameDiffOperator]
 
 /-- The operator depends only on the germ of the map and the values of the coefficients. -/
-theorem diracFrameOperator_congr {c' : ι → E → F →L[ℝ] F'} {e' : ι → E → E} {u u' : E → F} {x : E}
+theorem frameDiffOperator_congr {c' : ι → E → F →L[ℝ] F'} {e' : ι → E → E} {u u' : E → F} {x : E}
     (hc : ∀ i, c' i x = c i x) (he : ∀ i, e' i x = e i x) (hu : u' =ᶠ[nhds x] u) :
-    diracFrameOperator c' e' u' x = diracFrameOperator c e u x := by
-  simp only [diracFrameOperator_def, hc, he, hu.fderiv_eq]
+    frameDiffOperator c' e' u' x = frameDiffOperator c e u x := by
+  simp only [frameDiffOperator_def, hc, he, hu.fderiv_eq]
 
 @[simp]
-theorem diracFrameOperator_const (a : F) : diracFrameOperator c e (fun _ ↦ a) = 0 := by
+theorem frameDiffOperator_const (a : F) : frameDiffOperator c e (fun _ ↦ a) = 0 := by
   ext x
-  simp [diracFrameOperator_def]
+  simp [frameDiffOperator_def]
 
 @[simp]
-theorem diracFrameOperator_zero : diracFrameOperator c e (0 : E → F) = 0 :=
-  diracFrameOperator_const 0
+theorem frameDiffOperator_zero : frameDiffOperator c e (0 : E → F) = 0 :=
+  frameDiffOperator_const 0
 
-theorem diracFrameOperator_add {u w : E → F} {x : E} (hu : DifferentiableAt ℝ u x)
+theorem frameDiffOperator_add {u w : E → F} {x : E} (hu : DifferentiableAt ℝ u x)
     (hw : DifferentiableAt ℝ w x) :
-    diracFrameOperator c e (u + w) x = diracFrameOperator c e u x + diracFrameOperator c e w x := by
-  simp [diracFrameOperator_def, fderiv_add hu hw, Finset.sum_add_distrib]
+    frameDiffOperator c e (u + w) x = frameDiffOperator c e u x + frameDiffOperator c e w x := by
+  simp [frameDiffOperator_def, fderiv_add hu hw, Finset.sum_add_distrib]
 
 @[simp]
-theorem diracFrameOperator_neg (u : E → F) :
-    diracFrameOperator c e (-u) = -diracFrameOperator c e u := by
+theorem frameDiffOperator_neg (u : E → F) :
+    frameDiffOperator c e (-u) = -frameDiffOperator c e u := by
   ext x
-  simp [diracFrameOperator_def, fderiv_neg]
+  simp [frameDiffOperator_def, fderiv_neg]
 
-theorem diracFrameOperator_sub {u w : E → F} {x : E} (hu : DifferentiableAt ℝ u x)
+theorem frameDiffOperator_sub {u w : E → F} {x : E} (hu : DifferentiableAt ℝ u x)
     (hw : DifferentiableAt ℝ w x) :
-    diracFrameOperator c e (u - w) x = diracFrameOperator c e u x - diracFrameOperator c e w x := by
-  simp [diracFrameOperator_def, fderiv_sub hu hw]
+    frameDiffOperator c e (u - w) x = frameDiffOperator c e u x - frameDiffOperator c e w x := by
+  simp [frameDiffOperator_def, fderiv_sub hu hw]
 
-theorem diracFrameOperator_const_smul {u : E → F} {x : E} (hu : DifferentiableAt ℝ u x) (a : ℝ) :
-    diracFrameOperator c e (a • u) x = a • diracFrameOperator c e u x := by
-  simp [diracFrameOperator_def, fderiv_const_smul hu, Finset.smul_sum]
+@[simp]
+theorem frameDiffOperator_const_smul (a : ℝ) (u : E → F) :
+    frameDiffOperator c e (a • u) = a • frameDiffOperator c e u := by
+  ext x
+  simp [frameDiffOperator_def, fderiv_const_smul_field, Finset.smul_sum]
 
 /-- **The Leibniz rule** `P (χ u) = χ P u + ∑ i, (∂_{e i} χ) c i u`. -/
-theorem diracFrameOperator_smul {χ : E → ℝ} {u : E → F} {x : E} (hχ : DifferentiableAt ℝ χ x)
+theorem frameDiffOperator_smul {χ : E → ℝ} {u : E → F} {x : E} (hχ : DifferentiableAt ℝ χ x)
     (hu : DifferentiableAt ℝ u x) :
-    diracFrameOperator c e (fun y ↦ χ y • u y) x =
-      χ x • diracFrameOperator c e u x + ∑ i, fderiv ℝ χ x (e i x) • c i x (u x) := by
-  simp [diracFrameOperator_def, fderiv_fun_smul hχ hu, Finset.sum_add_distrib, Finset.smul_sum]
+    frameDiffOperator c e (fun y ↦ χ y • u y) x =
+      χ x • frameDiffOperator c e u x + ∑ i, fderiv ℝ χ x (e i x) • c i x (u x) := by
+  simp [frameDiffOperator_def, fderiv_fun_smul hχ hu, Finset.sum_add_distrib, Finset.smul_sum]
 
-theorem continuousOn_diracFrameOperator {s : Set E} (hc : ∀ i, ContinuousOn (c i) s)
+theorem continuousOn_frameDiffOperator {s : Set E} (hc : ∀ i, ContinuousOn (c i) s)
     (he : ∀ i, ContinuousOn (e i) s) {u : E → F} (hu : ContinuousOn (fderiv ℝ u) s) :
-    ContinuousOn (diracFrameOperator c e u) s :=
+    ContinuousOn (frameDiffOperator c e u) s :=
   continuousOn_finsetSum _ fun i _ ↦ (hc i).clm_apply (hu.clm_apply (he i))
 
-theorem continuous_diracFrameOperator (hc : ∀ i, Continuous (c i)) (he : ∀ i, Continuous (e i))
-    {u : E → F} (hu : ContDiff ℝ 1 u) : Continuous (diracFrameOperator c e u) :=
-  continuousOn_univ.1 <| continuousOn_diracFrameOperator (fun i ↦ (hc i).continuousOn)
+theorem continuous_frameDiffOperator (hc : ∀ i, Continuous (c i)) (he : ∀ i, Continuous (e i))
+    {u : E → F} (hu : ContDiff ℝ 1 u) : Continuous (frameDiffOperator c e u) :=
+  continuousOn_univ.1 <| continuousOn_frameDiffOperator (fun i ↦ (hc i).continuousOn)
     (fun i ↦ (he i).continuousOn) (hu.continuous_fderiv one_ne_zero).continuousOn
 
 /-- The operator does not increase supports. -/
-theorem diracFrameOperator_of_notMem_tsupport {u : E → F} {x : E} (hx : x ∉ tsupport u) :
-    diracFrameOperator c e u x = 0 := by
-  simp [diracFrameOperator_def, fderiv_of_notMem_tsupport ℝ hx]
+theorem frameDiffOperator_of_notMem_tsupport {u : E → F} {x : E} (hx : x ∉ tsupport u) :
+    frameDiffOperator c e u x = 0 := by
+  simp [frameDiffOperator_def, fderiv_of_notMem_tsupport ℝ hx]
 
 end Operator
 
@@ -236,9 +236,9 @@ theorem _root_.OrthonormalBasis.isCliffordFrameOn {E : Type*} [NormedAddCommGrou
 
 /-- The square of the operator is the sum of the squares of the derivatives along the frame, up to
 products along two different members of the frame. -/
-theorem IsCliffordFrameOn.norm_sq_diracFrameOperator [DecidableEq ι] (h : IsCliffordFrameOn c e U)
+theorem IsCliffordFrameOn.norm_sq_frameDiffOperator [DecidableEq ι] (h : IsCliffordFrameOn c e U)
     {x : E} (hx : x ∈ U) (u : E → F) :
-    ‖diracFrameOperator c e u x‖ ^ 2 = ∑ i, ‖fderiv ℝ u x (e i x)‖ ^ 2 +
+    ‖frameDiffOperator c e u x‖ ^ 2 = ∑ i, ‖fderiv ℝ u x (e i x)‖ ^ 2 +
       ∑ i, ∑ j, if i = j then 0 else
         ⟪c i x (fderiv ℝ u x (e i x)), c j x (fderiv ℝ u x (e j x))⟫ := by
   have hsplit (i j : ι) : ⟪c i x (fderiv ℝ u x (e i x)), c j x (fderiv ℝ u x (e j x))⟫ =
@@ -247,7 +247,7 @@ theorem IsCliffordFrameOn.norm_sq_diracFrameOperator [DecidableEq ι] (h : IsCli
     split_ifs with hij
     · rw [← hij, real_inner_self_eq_norm_sq, h.norm_map x hx, add_zero]
     · rw [zero_add]
-  rw [← real_inner_self_eq_norm_sq, diracFrameOperator_def, sum_inner, ← Finset.sum_add_distrib]
+  rw [← real_inner_self_eq_norm_sq, frameDiffOperator_def, sum_inner, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [inner_sum, Finset.sum_congr rfl fun j _ ↦ hsplit i j, Finset.sum_add_distrib,
     Fintype.sum_ite_eq]
@@ -263,7 +263,7 @@ theorem IsCliffordFrameOn.exists_contDiff_extension {n : ℕ∞} (h : IsClifford
     (he : ∀ i, ContDiffOn ℝ n (e i) U) :
     ∃ (c' : ι → E → F →L[ℝ] F') (e' : ι → E → E), (∀ i, ContDiff ℝ n (c' i)) ∧
       (∀ i, ContDiff ℝ n (e' i)) ∧ IsCliffordFrameOn c' e' K ∧
-      ∀ v : E → F, tsupport v ⊆ K → diracFrameOperator c' e' v = diracFrameOperator c e v := by
+      ∀ v : E → F, tsupport v ⊆ K → frameDiffOperator c' e' v = frameDiffOperator c e v := by
   choose c' hc' _ _ _ hcc' using fun i ↦
     (hc i).exists_contDiff_eventuallyEq_on_isCompact hK hU hKU
   choose e' he' _ _ _ hee' using fun i ↦
@@ -271,9 +271,9 @@ theorem IsCliffordFrameOn.exists_contDiff_extension {n : ℕ∞} (h : IsClifford
   refine ⟨c', e', hc', he', h.congr (fun i x hx ↦ (hcc' i x hx).eq_of_nhds)
     fun i x hx ↦ (hee' i x hx).eq_of_nhds, fun v hvK ↦ funext fun x ↦ ?_⟩
   by_cases hx : x ∈ K
-  · exact diracFrameOperator_congr (fun i ↦ (hcc' i x hx).eq_of_nhds)
+  · exact frameDiffOperator_congr (fun i ↦ (hcc' i x hx).eq_of_nhds)
       (fun i ↦ (hee' i x hx).eq_of_nhds) .rfl
-  · simp [diracFrameOperator_of_notMem_tsupport fun hx' ↦ hx (hvK hx')]
+  · simp [frameDiffOperator_of_notMem_tsupport fun hx' ↦ hx (hvK hx')]
 
 variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [CompleteSpace F]
@@ -289,9 +289,9 @@ private theorem IsCliffordFrameOn.exists_abs_integral_inner_le [DecidableEq ι]
         C * ∫ x, ‖v x‖ * ‖fderiv ℝ v x‖ ∂μ := by
   by_cases hij : i = j
   · exact ⟨0, le_rfl, fun v _ _ ↦ by simp [hij]⟩
-  simpa [hij] using exists_norm_integral_bilinear_fderiv_le_of_skew (μ := μ) (U := univ)
+  simpa [hij] using hK.exists_norm_integral_bilinear_fderiv_le_of_skew (μ := μ) (U := univ)
     (B := fun x ↦ (innerSL ℝ : F' →L[ℝ] F' →L[ℝ] ℝ).bilinearComp (c i x) (c j x))
-    hK isOpen_univ (subset_univ K)
+    isOpen_univ (subset_univ K)
     (contDiffOn_const.clm_bilinearComp (hc i).contDiffOn (hc j).contDiffOn) (fun x hx a b ↦ by
       have := h.inner_add_inner hx i j a b
       rw [ite_eq_right hij] at this
@@ -301,7 +301,7 @@ private theorem IsCliffordFrameOn.exists_abs_integral_inner_le [DecidableEq ι]
 private theorem IsCliffordFrameOn.exists_sum_integral_norm_sq_le (h : IsCliffordFrameOn c e K)
     (hK : IsCompact K) (hc : ∀ i, ContDiff ℝ 1 (c i)) (he : ∀ i, ContDiff ℝ 1 (e i)) :
     ∃ C, ∀ v : E → F, ContDiff ℝ 1 v → tsupport v ⊆ K →
-      ∑ i, ∫ x, ‖fderiv ℝ v x (e i x)‖ ^ 2 ∂μ ≤ ∫ x, ‖diracFrameOperator c e v x‖ ^ 2 ∂μ +
+      ∑ i, ∫ x, ‖fderiv ℝ v x (e i x)‖ ^ 2 ∂μ ≤ ∫ x, ‖frameDiffOperator c e v x‖ ^ 2 ∂μ +
         C * ∫ x, ‖v x‖ * ‖fderiv ℝ v x‖ ∂μ := by
   classical
   choose S _ hSle using h.exists_abs_integral_inner_le (μ := μ) hK hc he
@@ -320,7 +320,7 @@ private theorem IsCliffordFrameOn.exists_sum_integral_norm_sq_le (h : IsClifford
     simpa [hij] using (((hc i).continuous.clm_apply (hde i)).inner
       ((hc j).continuous.clm_apply (hde j))).integrable_of_hasCompactSupport (μ := μ)
       (.intro hK fun x hx ↦ by simp [hv0 x hx])
-  have hP : ∫ x, ‖diracFrameOperator c e v x‖ ^ 2 ∂μ = ∑ i, ∫ x, ‖fderiv ℝ v x (e i x)‖ ^ 2 ∂μ +
+  have hP : ∫ x, ‖frameDiffOperator c e v x‖ ^ 2 ∂μ = ∑ i, ∫ x, ‖fderiv ℝ v x (e i x)‖ ^ 2 ∂μ +
       ∑ i, ∑ j, ∫ x, if i = j then (0 : ℝ) else
         ⟪c i x (fderiv ℝ v x (e i x)), c j x (fderiv ℝ v x (e j x))⟫ ∂μ := by
     rw [← integral_finsetSum _ fun i _ ↦ hie i]
@@ -330,8 +330,8 @@ private theorem IsCliffordFrameOn.exists_sum_integral_norm_sq_le (h : IsClifford
         (integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hiS i j)]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
     by_cases hx : x ∈ K
-    · exact h.norm_sq_diracFrameOperator hx v
-    · simp [diracFrameOperator_def, hv0 x hx]
+    · exact h.norm_sq_frameDiffOperator hx v
+    · simp [frameDiffOperator_def, hv0 x hx]
   have hle : -((∑ i, ∑ j, S i j) * ∫ x, ‖v x‖ * ‖fderiv ℝ v x‖ ∂μ) ≤
       ∑ i, ∑ j, ∫ x, if i = j then (0 : ℝ) else
         ⟪c i x (fderiv ℝ v x (e i x)), c j x (fderiv ℝ v x (e j x))⟫ ∂μ := by
@@ -346,8 +346,8 @@ private theorem IsCliffordFrameOn.exists_integral_norm_fderiv_sq_le_of_contDiff
     (he : ∀ i, ContDiff ℝ 1 (e i)) :
     ∃ C, 0 ≤ C ∧ ∀ v : E → F, ContDiff ℝ 1 v → tsupport v ⊆ K →
       ∫ x, ‖fderiv ℝ v x‖ ^ 2 ∂μ ≤
-        C * (∫ x, ‖diracFrameOperator c e v x‖ ^ 2 ∂μ + ∫ x, ‖v x‖ ^ 2 ∂μ) := by
-  obtain ⟨κ, hκ, hκle⟩ := exists_sq_opNorm_le_mul_sum_sq_of_isCompact (𝕜 := ℝ) (G := F) hK
+        C * (∫ x, ‖frameDiffOperator c e v x‖ ^ 2 ∂μ + ∫ x, ‖v x‖ ^ 2 ∂μ) := by
+  obtain ⟨κ, hκ, hκle⟩ := hK.exists_sq_opNorm_le_mul_sum_sq (𝕜 := ℝ) (G := F)
     (fun i ↦ (he i).continuous.continuousOn) h.span_eq_top
   obtain ⟨s, hs⟩ := h.exists_sum_integral_norm_sq_le (μ := μ) hK hc he
   refine ⟨2 * κ + (κ * s) ^ 2, by positivity, fun v hv hvK ↦ ?_⟩
@@ -372,7 +372,7 @@ private theorem IsCliffordFrameOn.exists_integral_norm_fderiv_sq_le_of_contDiff
   have hJ := MemLp.two_mul_mul_integral_norm_mul_norm_le
     (hv.continuous.memLp_of_hasCompactSupport (μ := μ) hvc)
     (hDc.memLp_of_hasCompactSupport (hvc.fderiv ℝ)) (κ * s)
-  have hP0 : 0 ≤ ∫ x, ‖diracFrameOperator c e v x‖ ^ 2 ∂μ := integral_nonneg fun x ↦ by positivity
+  have hP0 : 0 ≤ ∫ x, ‖frameDiffOperator c e v x‖ ^ 2 ∂μ := integral_nonneg fun x ↦ by positivity
   have hv0' : 0 ≤ ∫ x, ‖v x‖ ^ 2 ∂μ := integral_nonneg fun x ↦ by positivity
   nlinarith [mul_le_mul_of_nonneg_left hsum hκ, mul_nonneg hκ hv0',
     mul_nonneg (sq_nonneg (κ * s)) hP0]
@@ -386,7 +386,7 @@ theorem IsCliffordFrameOn.exists_integral_norm_fderiv_sq_le (h : IsCliffordFrame
     (he : ∀ i, ContDiffOn ℝ 1 (e i) U) :
     ∃ C, 0 ≤ C ∧ ∀ v : E → F, ContDiff ℝ 1 v → tsupport v ⊆ K →
       ∫ x, ‖fderiv ℝ v x‖ ^ 2 ∂μ ≤
-        C * (∫ x, ‖diracFrameOperator c e v x‖ ^ 2 ∂μ + ∫ x, ‖v x‖ ^ 2 ∂μ) := by
+        C * (∫ x, ‖frameDiffOperator c e v x‖ ^ 2 ∂μ + ∫ x, ‖v x‖ ^ 2 ∂μ) := by
   obtain ⟨c', e', hc', he', h', hP⟩ := h.exists_contDiff_extension (n := 1) hK hU hKU hc he
   obtain ⟨C, hC, hle⟩ := h'.exists_integral_norm_fderiv_sq_le_of_contDiff (μ := μ) hK hc' he'
   exact ⟨C, hC, fun v hv hvK ↦ by simpa only [hP v hvK] using hle v hv hvK⟩

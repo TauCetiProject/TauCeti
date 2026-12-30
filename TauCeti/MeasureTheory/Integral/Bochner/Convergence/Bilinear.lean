@@ -5,16 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # Uniform limits of integrals of a variable bilinear form
 
-Let `B` be a continuous family of bilinear forms on a topological space with a measure finite on
-compact sets. If continuous maps `f n`, which vanish off a fixed compact set, and `g n` converge
-uniformly, then the integrals `∫ B(f n, g n)` converge to the integral of the limits
-(`TauCeti.MeasureTheory.tendsto_integral_bilinear_of_tendstoUniformly`). For one varying map and a
-scalar weight see `TauCeti.MeasureTheory.tendsto_integral_smul_of_tendstoUniformlyOn`.
+Let `B` be a family of bilinear forms which is continuous on a compact set `K`. If maps `f n` and
+`g n`, eventually continuous on `K`, converge uniformly on `K`, then the integrals of `B(f n, g n)`
+over `K` converge to the integral of the limits
+(`IsCompact.tendsto_setIntegral_bilinear_of_tendstoUniformlyOn`). The same holds for the integrals
+over the whole space if the `f n` and their limit vanish off `K`
+(`IsCompact.tendsto_integral_bilinear_of_tendstoUniformlyOn`). The convergence may be along any
+filter. For one varying map and a scalar weight see
+`TauCeti.MeasureTheory.tendsto_integral_smul_of_tendstoUniformlyOn`.
 -/
 
 public section
@@ -22,53 +28,42 @@ public section
 open MeasureTheory Filter Set
 open scoped Topology
 
-namespace TauCeti.MeasureTheory
+variable {X α F G H : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  {μ : Measure X} [IsFiniteMeasureOnCompacts μ] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup H] [NormedSpace ℝ H] {l : Filter α}
+  {B : X → F →L[ℝ] G →L[ℝ] H} {f : α → X → F} {g : α → X → G} {f₀ : X → F} {g₀ : X → G} {K : Set X}
 
-/-- **Integrals of a variable bilinear form pass to uniform limits.** Let `B` be a continuous family
-of bilinear forms, and let the continuous maps `f n`, which vanish off a fixed compact set, and
-`g n` converge uniformly to `f₀` and `g₀`. Then `∫ B(f n, g n) → ∫ B(f₀, g₀)`. -/
-theorem tendsto_integral_bilinear_of_tendstoUniformly {X α F G H : Type*} [TopologicalSpace X]
-    [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
-    [IsFiniteMeasureOnCompacts μ] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
-    [NormedSpace ℝ G] [NormedAddCommGroup H] [NormedSpace ℝ H] [SecondCountableTopologyEither X H]
-    {l : Filter α} [l.IsCountablyGenerated] {B : X → F →L[ℝ] G →L[ℝ] H} (hB : Continuous B)
-    {f : α → X → F} {g : α → X → G} {f₀ : X → F} {g₀ : X → G} {K : Set X} (hK : IsCompact K)
-    (hf : ∀ n, Continuous (f n)) (hg : ∀ n, Continuous (g n)) (hf0 : ∀ n, ∀ x ∉ K, f n x = 0)
-    (hlf : TendstoUniformly f f₀ l) (hlg : TendstoUniformly g g₀ l) :
-    Tendsto (fun n ↦ ∫ x, B x (f n x) (g n x) ∂μ) l (𝓝 (∫ x, B x (f₀ x) (g₀ x) ∂μ)) := by
+/-- **Set integrals of a variable bilinear form pass to uniform limits.** Let `B` be a family of
+bilinear forms which is continuous on a compact measurable set `K`, and let the maps `f n` and
+`g n`, eventually continuous on `K`, converge uniformly on `K` to `f₀` and `g₀`. Then
+`∫ x in K, B(f n, g n) → ∫ x in K, B(f₀, g₀)`. -/
+theorem IsCompact.tendsto_setIntegral_bilinear_of_tendstoUniformlyOn (hK : IsCompact K)
+    (hKm : MeasurableSet K) (hB : ContinuousOn B K) (hf : ∀ᶠ n in l, ContinuousOn (f n) K)
+    (hg : ∀ᶠ n in l, ContinuousOn (g n) K) (hlf : TendstoUniformlyOn f f₀ l K)
+    (hlg : TendstoUniformlyOn g g₀ l K) :
+    Tendsto (fun n ↦ ∫ x in K, B x (f n x) (g n x) ∂μ) l (𝓝 (∫ x in K, B x (f₀ x) (g₀ x) ∂μ)) := by
   rcases l.eq_or_neBot with rfl | hl
   · exact tendsto_bot
-  obtain ⟨CB, hCB⟩ := hK.exists_bound_of_continuousOn (f := B) hB.continuousOn
-  obtain ⟨Cf, hCf⟩ := hK.exists_bound_of_continuousOn
-    (hlf.continuous (.of_forall hf)).continuousOn
-  obtain ⟨Cg, hCg⟩ := hK.exists_bound_of_continuousOn
-    (hlg.continuous (.of_forall hg)).continuousOn
-  have hnear {k : α → X → ℝ} {k₀ : X → ℝ} (h : TendstoUniformly k k₀ l) :
-      ∀ᶠ n in l, ∀ x, k n x ≤ k₀ x + 1 := by
-    filter_upwards [Metric.tendstoUniformly_iff.1 h 1 one_pos] with n hn x
-    have h1 := hn x
-    rw [Real.dist_eq, abs_lt] at h1
-    linarith
-  refine tendsto_integral_filter_of_dominated_convergence
-    (K.indicator fun _ ↦ CB * (Cf + 1) * (Cg + 1))
-    (.of_forall fun n ↦ ((hB.clm_apply (hf n)).clm_apply (hg n)).aestronglyMeasurable) ?_
-    ((integrableOn_const hK.measure_lt_top.ne).integrable_indicator hK.measurableSet)
-    (.of_forall fun x ↦ ?_)
-  · filter_upwards [hnear (uniformContinuous_norm.comp_tendstoUniformly hlf),
-      hnear (uniformContinuous_norm.comp_tendstoUniformly hlg)] with n h1 h2
-    refine .of_forall fun x ↦ ?_
-    by_cases hx : x ∈ K
-    · rw [indicator_of_mem hx]
-      have hCB0 := (norm_nonneg _).trans (hCB x hx)
-      have h1' : ‖f n x‖ ≤ Cf + 1 := (h1 x).trans (add_le_add_left (hCf x hx) 1)
-      have h2' : ‖g n x‖ ≤ Cg + 1 := (h2 x).trans (add_le_add_left (hCg x hx) 1)
-      calc ‖B x (f n x) (g n x)‖ ≤ ‖B x‖ * ‖f n x‖ * ‖g n x‖ := (B x).le_opNorm₂ _ _
-        _ ≤ CB * (Cf + 1) * (Cg + 1) := by
-          have := (norm_nonneg _).trans h1'
-          gcongr
-          exact hCB x hx
-    · simp [hx, hf0 n x hx]
-  · have hc : Continuous fun z : F × G ↦ B x z.1 z.2 := by fun_prop
-    exact (hc.tendsto (f₀ x, g₀ x)).comp ((hlf.tendsto_at x).prodMk_nhds (hlg.tendsto_at x))
+  have hf₀ := hlf.continuousOn hf.frequently
+  have hg₀ := hlg.continuousOn hg.frequently
+  refine TendstoUniformlyOn.tendsto_setIntegral_of_continuousOn hK hKm
+    (hf.mp (hg.mono fun n hgn hfn ↦ (hB.clm_apply hfn).clm_apply hgn)) ?_
+  exact (hK.image_of_continuousOn (hB.prodMk (hf₀.prodMk hg₀))).comp_tendstoUniformlyOn
+    (g := fun z : (F →L[ℝ] G →L[ℝ] H) × F × G ↦ z.1 z.2.1 z.2.2)
+    (fun _ _ ↦ (by fun_prop : Continuous _).continuousAt)
+    ((TauCeti.tendstoUniformlyOn_const B l K).prodMk_same (hlf.prodMk_same hlg))
 
-end TauCeti.MeasureTheory
+/-- **Integrals of a variable bilinear form pass to uniform limits.** Let `B` be a family of
+bilinear forms which is continuous on a compact measurable set `K`, and let the maps `f n` and
+`g n`, eventually continuous on `K`, converge uniformly on `K` to `f₀` and `g₀`. If `f₀` and
+eventually the `f n` vanish off `K`, then `∫ B(f n, g n) → ∫ B(f₀, g₀)`. -/
+theorem IsCompact.tendsto_integral_bilinear_of_tendstoUniformlyOn (hK : IsCompact K)
+    (hKm : MeasurableSet K) (hB : ContinuousOn B K) (hf : ∀ᶠ n in l, ContinuousOn (f n) K)
+    (hg : ∀ᶠ n in l, ContinuousOn (g n) K) (hf0 : ∀ᶠ n in l, ∀ x ∉ K, f n x = 0)
+    (hf₀ : ∀ x ∉ K, f₀ x = 0) (hlf : TendstoUniformlyOn f f₀ l K)
+    (hlg : TendstoUniformlyOn g g₀ l K) :
+    Tendsto (fun n ↦ ∫ x, B x (f n x) (g n x) ∂μ) l (𝓝 (∫ x, B x (f₀ x) (g₀ x) ∂μ)) := by
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := K) fun x hx ↦ by simp [hf₀ x hx]]
+  refine (hK.tendsto_setIntegral_bilinear_of_tendstoUniformlyOn hKm hB hf hg hlf hlg).congr' ?_
+  filter_upwards [hf0] with n hn
+  exact setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [hn x hx]

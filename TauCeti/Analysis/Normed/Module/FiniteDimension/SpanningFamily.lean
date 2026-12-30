@@ -14,7 +14,7 @@ import TauCeti.Analysis.Normed.Module.FiniteDimension
 If finitely many vectors `e i` span a normed space, the values `A (e i)` of a continuous linear map
 control its operator norm (`TauCeti.exists_sq_opNorm_le_mul_sum_sq`). Here the vectors depend
 continuously on a parameter `x`, and the constant is uniform for `x` in a compact set
-(`TauCeti.exists_sq_opNorm_le_mul_sum_sq_of_isCompact`). A frame of the tangent bundle over a
+(`IsCompact.exists_sq_opNorm_le_mul_sum_sq`). A frame of the tangent bundle over a
 compact subset of a chart is an example.
 
 The bound at one parameter persists nearby, with a larger constant, because the values `A (e i x)`
@@ -30,7 +30,8 @@ namespace TauCeti
 
 /-- **A continuous spanning family controls operator norms**, uniformly on compact sets:
 `‖A‖² ≤ C ∑ i, ‖A (e i x)‖²` for all `x ∈ K` and all continuous linear maps `A`. -/
-theorem exists_sq_opNorm_le_mul_sum_sq_of_isCompact {𝕜 X κ F G : Type*} [NontriviallyNormedField 𝕜]
+theorem _root_.IsCompact.exists_sq_opNorm_le_mul_sum_sq {𝕜 X κ F G : Type*}
+    [NontriviallyNormedField 𝕜]
     [CompleteSpace 𝕜] [TopologicalSpace X] [Fintype κ] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     [NormedAddCommGroup G] [NormedSpace 𝕜 G] {K : Set X} (hK : IsCompact K) {e : κ → X → F}
     (he : ∀ i, ContinuousOn (e i) K)
@@ -44,7 +45,7 @@ theorem exists_sq_opNorm_le_mul_sum_sq_of_isCompact {𝕜 X κ F G : Type*} [Non
     rcases hx with hx | hx
     · exact (hs x hx A).trans (by gcongr; exact le_max_left _ _)
     · exact (ht x hx A).trans (by gcongr; exact le_max_right _ _)
-  obtain ⟨C, hC, h⟩ := exists_sq_opNorm_le_mul_sum_sq (𝕜 := 𝕜) (G := G) fun i ↦ e i x₀
+  obtain ⟨C, hC, h⟩ := TauCeti.exists_sq_opNorm_le_mul_sum_sq (𝕜 := 𝕜) (G := G) fun i ↦ e i x₀
   -- Near `x₀` the vectors move so little that the change of the values of `A` can be absorbed.
   have hlim : Tendsto (fun x ↦ ∑ i, ‖e i x - e i x₀‖ ^ 2) (𝓝[K] x₀) (𝓝 0) := by
     simpa using tendsto_finsetSum Finset.univ fun i _ ↦

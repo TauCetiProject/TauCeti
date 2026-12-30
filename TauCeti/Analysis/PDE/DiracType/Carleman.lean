@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.DiracType.Basic
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Smul
@@ -22,7 +20,7 @@ import TauCeti.Topology.Algebra.Support
 
 Let `P u = ∑ i, c i (∂_{e i} u)` be a first-order operator whose coefficients are `C¹` near a
 compact subset `K` of a finite-dimensional real space, and which is of Dirac type on `K`
-(`TauCeti.diracFrameOperator`, `TauCeti.IsCliffordFrameOn`). Let `h` be a `C²` function near `K`
+(`TauCeti.frameDiffOperator`, `TauCeti.IsCliffordFrameOn`). Let `h` be a `C²` function near `K`
 whose derivative does not vanish on `K`. The main result
 (`TauCeti.IsCliffordFrameOn.exists_carleman_estimate`) is the estimate
 
@@ -137,19 +135,19 @@ private theorem two_mul_sum_crossForm_sub_le (H : IsCliffordFrameOn c e K) {x : 
     {M : ℝ} (hM : ‖symbolAt c e h x‖ ≤ M) (w : E → F) (t : ℝ) :
     2 * ∑ j, crossForm c e h j x (fderiv ℝ w x (frameGrad e h x)) (fderiv ℝ w x (e j x)) -
         t * (gradSq e h x * (2 * ⟪w x, fderiv ℝ w x (frameGrad e h x)⟫)) ≤
-      M ^ 2 / 2 * ‖diracFrameOperator c e w x - t • symbolAt c e h x (w x)‖ ^ 2 := by
+      M ^ 2 / 2 * ‖frameDiffOperator c e w x - t • symbolAt c e h x (w x)‖ ^ 2 := by
   set z := fderiv ℝ w x (frameGrad e h x) with hz
   set A := symbolAt c e h x with hA
-  set y := diracFrameOperator c e w x - t • A (w x) with hy
+  set y := frameDiffOperator c e w x - t • A (w x) with hy
   have hsum : ∑ j, crossForm c e h j x z (fderiv ℝ w x (e j x)) =
-      ⟪A z, diracFrameOperator c e w x⟫ - ‖z‖ ^ 2 := by
+      ⟪A z, frameDiffOperator c e w x⟫ - ‖z‖ ^ 2 := by
     have hz' : z = ∑ j, fderiv ℝ h x (e j x) • fderiv ℝ w x (e j x) := by
       simp [hz, frameGrad]
     have hzz : ‖z‖ ^ 2 = ∑ j, fderiv ℝ h x (e j x) * ⟪z, fderiv ℝ w x (e j x)⟫ := by
       rw [← real_inner_self_eq_norm_sq]
       nth_rw 2 [hz']
       simp only [inner_sum, real_inner_smul_right]
-    simp only [crossForm_apply, Finset.sum_sub_distrib, diracFrameOperator_def, inner_sum, hzz,
+    simp only [crossForm_apply, Finset.sum_sub_distrib, frameDiffOperator_def, inner_sum, hzz,
       ← hA]
   have hAz : ⟪A z, A (w x)⟫ = gradSq e h x * ⟪z, w x⟫ := inner_symbolAt_symbolAt H hx z (w x)
   have heq : 2 * ∑ j, crossForm c e h j x z (fderiv ℝ w x (e j x)) -
@@ -244,6 +242,11 @@ private theorem contDiff_crossForm (hc : ∀ i, ContDiff ℝ 1 (c i)) (he : ∀ 
     (contDiff_symbolAt hc he hh).contDiffOn (hc j).contDiffOn)).sub
     ((contDiff_deriv_frame hh he j).smul contDiff_const)
 
+/-- The derivative of `h` along its gradient is the squared length of the gradient. -/
+private theorem fderiv_apply_frameGrad (x : E) :
+    fderiv ℝ h x (frameGrad e h x) = gradSq e h x := by
+  simp [frameGrad, gradSq, pow_two]
+
 variable [FiniteDimensional ℝ E]
 
 /-- `div (s N X) = N² + s div (N X)` for `s = h - a`. -/
@@ -255,8 +258,8 @@ private theorem trace_fderiv_weight (he : ∀ i, ContDiff ℝ 1 (e i)) (hh : Con
   have hd := (hh.of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 2)).differentiable one_ne_zero x
   have hY : ContDiff ℝ 1 fun y ↦ gradSq e h y • frameGrad e h y :=
     (contDiff_gradSq he hh).smul (contDiff_frameGrad he hh)
-  rw [trace_fderiv_smul (hd.sub_const a) (hY.differentiable one_ne_zero x), fderiv_sub_const]
-  simp [frameGrad, gradSq, pow_two]
+  rw [trace_fderiv_smul (hd.sub_const a) (hY.differentiable one_ne_zero x), fderiv_sub_const,
+    map_smul, fderiv_apply_frameGrad, smul_eq_mul, pow_two]
 
 variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [CompleteSpace F]
@@ -265,11 +268,11 @@ omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] [CompleteSpa
 /-- The operator itself, in terms of the conjugated one:
 `∫ ‖P w‖² ≤ 2 ∫ ‖P w - R s A w‖² + 2 (R T M)² ∫ ‖w‖²`. -/
 private theorem integral_norm_sq_le_of_conjugated {w : E → F} {a T M R : ℝ}
-    (hiy : Integrable (fun x ↦ ‖diracFrameOperator c e w x -
+    (hiy : Integrable (fun x ↦ ‖frameDiffOperator c e w x -
       (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2) μ) (hiw : Integrable (fun x ↦ ‖w x‖ ^ 2) μ)
     (hR : 0 ≤ R) (hM : ∀ x ∈ tsupport w, ‖symbolAt c e h x‖ ≤ M)
     (ha : ∀ x ∈ tsupport w, |h x - a| ≤ T) :
-    ∫ x, ‖diracFrameOperator c e w x‖ ^ 2 ∂μ ≤ 2 * ∫ x, ‖diracFrameOperator c e w x -
+    ∫ x, ‖frameDiffOperator c e w x‖ ^ 2 ∂μ ≤ 2 * ∫ x, ‖frameDiffOperator c e w x -
       (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2 ∂μ + 2 * (R * T * M) ^ 2 *
         ∫ x, ‖w x‖ ^ 2 ∂μ := by
   rw [← integral_const_mul, ← integral_const_mul,
@@ -278,16 +281,16 @@ private theorem integral_norm_sq_le_of_conjugated {w : E → F} {a T M R : ℝ}
     ((hiy.const_mul _).add (hiw.const_mul _)) (.of_forall fun x ↦ ?_)
   by_cases hx : x ∈ tsupport w
   · exact norm_sq_le_of_conjugated (hM x hx) hR (ha x hx) _ _
-  · simp [diracFrameOperator_of_notMem_tsupport hx, image_eq_zero_of_notMem_tsupport hx]
+  · simp [frameDiffOperator_of_notMem_tsupport hx, image_eq_zero_of_notMem_tsupport hx]
 
 omit [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] [CompleteSpace F] in
 /-- The square of the conjugated operator `P w - R (h - a) A w` is integrable. -/
 private theorem integrable_norm_sq_conjugated [IsFiniteMeasureOnCompacts μ] (hK : IsCompact K)
     (hc : ∀ i, ContDiff ℝ 1 (c i)) (he : ∀ i, ContDiff ℝ 1 (e i)) (hh : ContDiff ℝ 2 h) {w : E → F}
     (hw : ContDiff ℝ 1 w) (hwK : tsupport w ⊆ K) (R a : ℝ) :
-    Integrable (fun x ↦ ‖diracFrameOperator c e w x -
+    Integrable (fun x ↦ ‖frameDiffOperator c e w x -
       (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2) μ := by
-  have hP := continuous_diracFrameOperator (fun i ↦ (hc i).continuous)
+  have hP := continuous_frameDiffOperator (fun i ↦ (hc i).continuous)
     (fun i ↦ (he i).continuous) hw
   have hA := (contDiff_symbolAt hc he hh).continuous.clm_apply hw.continuous
   have hs : Continuous fun x ↦ R * (h x - a) :=
@@ -295,7 +298,7 @@ private theorem integrable_norm_sq_conjugated [IsFiniteMeasureOnCompacts μ] (hK
   refine ((hP.sub (hs.smul hA)).norm.pow 2).integrable_of_hasCompactSupport
     (.intro hK fun x hx ↦ ?_)
   have hx' : x ∉ tsupport w := fun h ↦ hx (hwK h)
-  simp [diracFrameOperator_of_notMem_tsupport hx', image_eq_zero_of_notMem_tsupport hx']
+  simp [frameDiffOperator_of_notMem_tsupport hx', image_eq_zero_of_notMem_tsupport hx']
 
 omit [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] [CompleteSpace F] in
 /-- The terms `⟪(A* c j - ∂_{e j} h) ∂_{e j} w, ∂_X w⟫` of the commutator are integrable. -/
@@ -319,8 +322,8 @@ private theorem exists_abs_integral_crossForm_le (H : IsCliffordFrameOn c e K) (
         2 * |∫ x, ∑ j, crossForm c e h j x (fderiv ℝ w x (frameGrad e h x))
             (fderiv ℝ w x (e j x)) ∂μ| ≤
           C₁ * (1 + R * T) * ∫ x, ‖w x‖ ^ 2 ∂μ + C₂ * ∫ x,
-            ‖diracFrameOperator c e w x - (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2 ∂μ := by
-  choose S hS hSle using fun j ↦ exists_norm_integral_bilinear_fderiv_le_of_skew (μ := μ) hK
+            ‖frameDiffOperator c e w x - (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2 ∂μ := by
+  choose S hS hSle using fun j ↦ hK.exists_norm_integral_bilinear_fderiv_le_of_skew (μ := μ)
     isOpen_univ (subset_univ K) (contDiff_crossForm hc he hh j).contDiffOn
     (fun x hx a b ↦ crossForm_skew H hx j a b) (contDiff_frameGrad he hh).contDiffOn
     (he j).contDiffOn
@@ -340,11 +343,11 @@ private theorem exists_abs_integral_crossForm_le (H : IsCliffordFrameOn c e K) (
     rw [integral_finsetSum _ fun j _ ↦ integrable_crossForm hK hc he hh hw hwK j, Finset.sum_mul]
     exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ hSle j w hw hwK)
   set A := ∫ x, ‖w x‖ ^ 2 ∂μ
-  set Y := ∫ x, ‖diracFrameOperator c e w x - (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2 ∂μ
+  set Y := ∫ x, ‖frameDiffOperator c e w x - (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2 ∂μ
   set J := ∫ x, ‖w x‖ * ‖fderiv ℝ w x‖ ∂μ
   have hA : 0 ≤ A := integral_nonneg fun x ↦ by positivity
   have hY : 0 ≤ Y := integral_nonneg fun x ↦ by positivity
-  have hP : ∫ x, ‖diracFrameOperator c e w x‖ ^ 2 ∂μ ≤ 2 * Y + 2 * (R * T * M) ^ 2 * A :=
+  have hP : ∫ x, ‖frameDiffOperator c e w x‖ ^ 2 ∂μ ≤ 2 * Y + 2 * (R * T * M) ^ 2 * A :=
     integral_norm_sq_le_of_conjugated (integrable_norm_sq_conjugated hK hc he hh hw hwK R a)
       (hw2.integrable_norm_pow two_ne_zero) hR (fun x hx ↦ hM x (hwK hx)) ha
   have hJ := hw2.two_mul_mul_integral_norm_mul_norm_le hD2 (1 + R * T)
@@ -411,7 +414,7 @@ private theorem exists_conjugated_estimate (H : IsCliffordFrameOn c e K) (hK : I
     ∃ T > 0, ∃ C R₀ : ℝ, 0 ≤ C ∧ 0 ≤ R₀ ∧ ∀ w : E → F, ContDiff ℝ 1 w → tsupport w ⊆ K →
       ∀ a : ℝ, (∀ x ∈ tsupport w, |h x - a| ≤ T) → ∀ R ≥ R₀,
         R * ∫ x, ‖w x‖ ^ 2 ∂μ ≤ C * ∫ x,
-          ‖diracFrameOperator c e w x - (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2 ∂μ := by
+          ‖frameDiffOperator c e w x - (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2 ∂μ := by
   obtain ⟨C₁, C₂, hC₁, hC₂, hcross⟩ := exists_abs_integral_crossForm_le (μ := μ) H hK hc he hh
   obtain ⟨n, hn, C₃, hC₃, hconv⟩ := exists_mul_integral_norm_sq_le (F := F) (μ := μ) H hK he hh hdh
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
@@ -436,7 +439,7 @@ private theorem exists_conjugated_estimate (H : IsCliffordFrameOn c e K) (hK : I
   have hpt : 2 * ∫ x, ∑ j, crossForm c e h j x (fderiv ℝ w x (frameGrad e h x))
         (fderiv ℝ w x (e j x)) ∂μ - R * ∫ x, (h x - a) *
         (gradSq e h x * (2 * ⟪w x, fderiv ℝ w x (frameGrad e h x)⟫)) ∂μ ≤ M ^ 2 / 2 * ∫ x,
-          ‖diracFrameOperator c e w x - (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2 ∂μ := by
+          ‖frameDiffOperator c e w x - (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2 ∂μ := by
     rw [← integral_const_mul, ← integral_const_mul, ← integral_const_mul,
       ← integral_sub (hi1.const_mul _) (hi2.const_mul _)]
     refine integral_mono ((hi1.const_mul _).sub (hi2.const_mul _))
@@ -448,21 +451,37 @@ private theorem exists_conjugated_estimate (H : IsCliffordFrameOn c e K) (hK : I
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace F] in
 /-- Conjugation by the weight: `P w - R s A w = exp (R s² / 2) P v` for `w = exp (R s² / 2) v`. -/
-private theorem diracFrameOperator_exp_smul (hh : ContDiff ℝ 2 h) {v : E → F} (hv : ContDiff ℝ 1 v)
+private theorem frameDiffOperator_exp_smul (hh : ContDiff ℝ 2 h) {v : E → F} (hv : ContDiff ℝ 1 v)
     (R a : ℝ) (x : E) :
-    diracFrameOperator c e (fun y ↦ Real.exp (R / 2 * (h y - a) ^ 2) • v y) x -
+    frameDiffOperator c e (fun y ↦ Real.exp (R / 2 * (h y - a) ^ 2) • v y) x -
         (R * (h x - a)) • symbolAt c e h x (Real.exp (R / 2 * (h x - a) ^ 2) • v x) =
-      Real.exp (R / 2 * (h x - a) ^ 2) • diracFrameOperator c e v x := by
+      Real.exp (R / 2 * (h x - a) ^ 2) • frameDiffOperator c e v x := by
   have hd := ((hh.of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 2)).differentiable one_ne_zero
     x).hasFDerivAt
   have hw := (((hd.sub_const a).pow 2).const_mul (R / 2)).exp
-  rw [diracFrameOperator_smul hw.differentiableAt (hv.differentiable one_ne_zero x), hw.fderiv,
+  rw [frameDiffOperator_smul hw.differentiableAt (hv.differentiable one_ne_zero x), hw.fderiv,
     add_sub_assoc, add_eq_left, sub_eq_zero]
   simp only [symbolAt, _root_.sum_apply, _root_.smul_apply, map_smul, Finset.smul_sum, smul_smul,
     smul_eq_mul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   congr 1
   ring
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
+  [μ.IsAddHaarMeasure] in
+/-- The square of the weight `exp (R s² / 2)`, for a map which vanishes off `K`. Only the values on
+`K` of the function in the weight matter. -/
+private theorem integral_norm_exp_smul_sq {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {h' : E → ℝ} {f : E → G} {R a : ℝ} (hh : ∀ x ∈ K, h' x = h x) (hf : ∀ x ∉ K, f x = 0) :
+    ∫ x, ‖Real.exp (R / 2 * (h' x - a) ^ 2) • f x‖ ^ 2 ∂μ =
+      ∫ x, Real.exp (R * (h x - a) ^ 2) * ‖f x‖ ^ 2 ∂μ := by
+  have hsq (s : ℝ) : Real.exp (R / 2 * s ^ 2) ^ 2 = Real.exp (R * s ^ 2) := by
+    rw [← Real.exp_natCast_mul]
+    ring_nf
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  by_cases hx : x ∈ K
+  · simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, hsq, hh x hx]
+  · simp [hf x hx]
 
 /-- **A Carleman estimate for operators of Dirac type.** Let `K` be a compact subset of an open set
 `U`, let the frame `(c, e)` be `C¹` on `U` and satisfy the Clifford relations on `K`, and let `h` be
@@ -480,7 +499,7 @@ theorem IsCliffordFrameOn.exists_carleman_estimate (H : IsCliffordFrameOn c e K)
     ∃ T > 0, ∃ C R₀ : ℝ, 0 ≤ C ∧ 0 ≤ R₀ ∧ ∀ v : E → F, ContDiff ℝ 1 v → tsupport v ⊆ K →
       ∀ a : ℝ, (∀ x ∈ tsupport v, |h x - a| ≤ T) → ∀ R ≥ R₀,
         R * ∫ x, Real.exp (R * (h x - a) ^ 2) * ‖v x‖ ^ 2 ∂μ ≤
-          C * ∫ x, Real.exp (R * (h x - a) ^ 2) * ‖diracFrameOperator c e v x‖ ^ 2 ∂μ := by
+          C * ∫ x, Real.exp (R * (h x - a) ^ 2) * ‖frameDiffOperator c e v x‖ ^ 2 ∂μ := by
   -- Replace the coefficients and `h` by globally defined ones which agree with them near `K`.
   obtain ⟨c', e', hc', he', H', hP⟩ := H.exists_contDiff_extension (n := 1) hK hU hKU hc he
   obtain ⟨h', hh', -, -, -, hhh'⟩ :=
@@ -492,25 +511,14 @@ theorem IsCliffordFrameOn.exists_carleman_estimate (H : IsCliffordFrameOn c e K)
     (contDiff_const.mul (((hh'.of_le (by norm_num)).sub contDiff_const).pow 2)).exp
   have hsub : tsupport (fun x ↦ Real.exp (R / 2 * (h' x - a) ^ 2) • v x) ⊆ tsupport v :=
     closure_mono (Function.support_smul_subset_right _ _)
-  have hsq (s : ℝ) : Real.exp (R / 2 * s ^ 2) ^ 2 = Real.exp (R * s ^ 2) := by
-    rw [← Real.exp_natCast_mul]
-    ring_nf
-  have h1 : ∫ x, ‖Real.exp (R / 2 * (h' x - a) ^ 2) • v x‖ ^ 2 ∂μ =
-      ∫ x, Real.exp (R * (h x - a) ^ 2) * ‖v x‖ ^ 2 ∂μ := by
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    by_cases hx : x ∈ K
-    · simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, hsq, (hhh' x hx).eq_of_nhds]
-    · simp [image_eq_zero_of_notMem_tsupport fun hx' ↦ hx (hvK hx')]
-  have h2 : ∫ x, ‖Real.exp (R / 2 * (h' x - a) ^ 2) • diracFrameOperator c e v x‖ ^ 2 ∂μ =
-      ∫ x, Real.exp (R * (h x - a) ^ 2) * ‖diracFrameOperator c e v x‖ ^ 2 ∂μ := by
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    by_cases hx : x ∈ K
-    · simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, hsq, (hhh' x hx).eq_of_nhds]
-    · simp [diracFrameOperator_of_notMem_tsupport fun hx' ↦ hx (hvK hx')]
   have key := hest (fun x ↦ Real.exp (R / 2 * (h' x - a) ^ 2) • v x) (hexp.smul hv)
     (hsub.trans hvK) a
     (fun x hx ↦ by rw [(hhh' x (hvK (hsub hx))).eq_of_nhds]; exact ha x (hsub hx)) R hR
-  simp_rw [diracFrameOperator_exp_smul hh' hv, hP v hvK] at key
-  rwa [h1, h2] at key
+  simp_rw [frameDiffOperator_exp_smul hh' hv, hP v hvK] at key
+  have hhK (x) (hx : x ∈ K) : h' x = h x := (hhh' x hx).eq_of_nhds
+  rwa [integral_norm_exp_smul_sq hhK fun x hx ↦
+      image_eq_zero_of_notMem_tsupport fun hx' ↦ hx (hvK hx'),
+    integral_norm_exp_smul_sq hhK fun x hx ↦
+      frameDiffOperator_of_notMem_tsupport fun hx' ↦ hx (hvK hx')] at key
 
 end TauCeti
