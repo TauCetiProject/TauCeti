@@ -26,6 +26,11 @@ an arbitrary ordered field, without topological or finite-dimensional assumption
 Consequently the prescribed triangulation meets each remaining simplex in a subcomplex
 of its boundary, and the cell-extension theorem applies to the remaining simplices.
 
+Finite subdivisions of finitely many subcomplexes of a finite complex with pairwise disjoint
+underlying spaces extend together (`exists_finite_extension_of_pairwise_disjoint`): the prescribed
+subdivisions glue to a subdivision of the union of the subcomplexes, which is extended. Taking the
+trivial subdivision of one of them refines the complex elsewhere without changing that one.
+
 Reference: Rourke--Sanderson, *Introduction to Piecewise-Linear Topology*, Chapter 2,
 relative subdivisions of simplicial complexes. The construction uses the cell-coning
 extension in `TauCeti.Analysis.Convex.SimplicialComplex.Subdivision`.
@@ -205,5 +210,57 @@ theorem IsSubdivision.exists_finite_extension (h : L.IsSubdivision A) (hAK : A �
   have hc : IsCompact K.space := isCompact_space_of_finite hK
   have hfin := finite_faces_of_isCompact_space hM (hMK.space_eq.symm ▸ hc)
   exact ⟨M, hMK, hMA, hfin⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- Subcomplexes of a finite complex with pairwise disjoint underlying spaces are all void except
+for finitely many, so finite subdivisions of them glue to a finite complex. -/
+private lemma finite_faces_glue_of_pairwise_disjoint {κ : Type*} {L A : κ → SimplicialComplex ℝ E}
+    (h : ∀ i, (L i).IsSubdivision (A i)) (hAK : ∀ i, A i ≤ K)
+    (hA : Pairwise fun i j => Disjoint (A i).space (A j).space) (hK : K.faces.Finite)
+    (hL : ∀ i, (L i).faces.Finite)
+    (hGL : ∀ i j, ∀ ⦃s t : Finset E⦄, s ∈ (L i).faces → t ∈ (L j).faces →
+      convexHull ℝ ↑s ∩ convexHull ℝ ↑t ⊆ convexHull ℝ (s ∩ t : Set E)) :
+    (glue L hGL).faces.Finite := by
+  -- A nonvoid `A i` has a face, a face of `K`, and distinct indices give distinct faces.
+  have hS : {i | (A i).faces.Nonempty}.Finite := by
+    have := hK.to_subtype
+    choose t ht using fun i : {i | (A i).faces.Nonempty} => i.property
+    refine Set.finite_coe_iff.mp (Finite.of_injective (fun i => (⟨t i, hAK i (ht i)⟩ : K.faces))
+      fun i j hij => Subtype.ext (by_contra fun hne => ?_))
+    have htij : t i = t j := congrArg Subtype.val hij
+    obtain ⟨x, hx⟩ := (convexHull_nonempty_iff (𝕜 := ℝ)).mpr
+      (Finset.coe_nonempty.mpr ((A i).nonempty_of_mem_faces (ht i)))
+    exact (hA hne).ne_of_mem (convexHull_subset_space (ht i) hx)
+      (convexHull_subset_space (ht j) (htij ▸ hx)) rfl
+  refine (hS.biUnion fun i _ => hL i).subset fun s hs => ?_
+  obtain ⟨i, hs⟩ := (mem_glue_faces hGL).1 hs
+  obtain ⟨v, hv⟩ := (L i).nonempty_of_mem_faces hs
+  have hvA : v ∈ (A i).space := (h i).space_eq ▸ (L i).subset_space hs hv
+  obtain ⟨t, ht, -⟩ := mem_space_iff.mp hvA
+  exact mem_biUnion (x := i) ⟨t, ht⟩ hs
+
+/-- **Relative subdivision over disjoint subcomplexes.** Finite subdivisions `L i` of
+subcomplexes `A i` of a finite complex `K`, whose underlying spaces are pairwise disjoint, extend
+together to a finite subdivision of `K` which retains each prescribed triangulation exactly.
+Taking `L i = A i` for some `i` keeps the subcomplex `A i` unchanged while the others are
+subdivided as prescribed. -/
+theorem exists_finite_extension_of_pairwise_disjoint {κ : Type*}
+    {L A : κ → SimplicialComplex ℝ E} (h : ∀ i, (L i).IsSubdivision (A i)) (hAK : ∀ i, A i ≤ K)
+    (hA : Pairwise fun i j => Disjoint (A i).space (A j).space) (hK : K.faces.Finite)
+    (hL : ∀ i, (L i).faces.Finite) :
+    ∃ M : SimplicialComplex ℝ E, M.IsSubdivision K ∧ (∀ i, M.restrict (A i).space = L i) ∧
+      M.faces.Finite := by
+  have hL' : Pairwise fun i j => Disjoint (L i).space (L j).space := fun i j hij => by
+    simpa only [(h i).space_eq, (h j).space_eq] using hA hij
+  have hGL := inter_subset_convexHull_of_pairwise_disjoint hL'
+  have hGA := inter_subset_convexHull_of_pairwise_disjoint hA
+  obtain ⟨M, hMK, hMA, hM⟩ := (isSubdivision_glue h hGL hGA).exists_finite_extension
+    ((glue_le_iff hGA).2 hAK) hK (finite_faces_glue_of_pairwise_disjoint h hAK hA hK hL hGL)
+  refine ⟨M, hMK, fun i => ?_, hM⟩
+  have hsub : (A i).space ⊆ (glue A hGA).space := by
+    rw [space_glue]
+    exact subset_iUnion (fun j => (A j).space) i
+  rw [← inter_eq_right.2 hsub, ← restrict_restrict, hMA, ← (h i).space_eq,
+    restrict_space_glue_of_pairwise_disjoint hL']
 
 end Geometry.SimplicialComplex
