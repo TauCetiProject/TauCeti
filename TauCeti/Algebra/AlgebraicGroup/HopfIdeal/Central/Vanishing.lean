@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
-import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.Algebra.AlgebraicGroup.Center.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.TensorProduct.PointSeparation
 
@@ -60,22 +61,14 @@ theorem isCentralPoint_iff_forall_commute_of_vanishingIdeal_eq_bot
     {S : Subgroup (WithConv (H →ₐ[k] k))} (hS : HopfIdeal.vanishingIdeal S = ⊥)
     {A : Type*} [CommRing A] [Algebra k A] {g : WithConv (H →ₐ[k] A)} :
     IsCentralPoint g ↔ ∀ h ∈ S, Commute g (AlgHom.mapValue (Algebra.ofId k A) h) := by
-  refine ⟨fun hg h _ ↦ hg.commute _, fun hg ↦ ?_⟩
-  rw [isCentralPoint_iff_forall_map_comul_eq]
-  refine fun x ↦ sub_eq_zero.mp <| (TensorProduct.comm k A H).injective ?_
-  rw [map_zero]
-  refine tensor_eq_zero_of_forall_rTensor_eq_zero (fun h : S ↦ h.val.ofConv.toLinearMap)
-    (fun y hy ↦ HopfIdeal.vanishingIdeal_eq_bot_iff.mp hS y fun h hh ↦ hy ⟨h, hh⟩) _ fun h ↦ ?_
-  -- Evaluating the two sides at the rational point `h` gives `g * h` and `h * g`.
-  have hc := congr($((hg h h.property).eq).ofConv x)
-  rw [AlgHom.convMul_apply, AlgHom.convMul_apply] at hc
-  refine (TensorProduct.lid k A).injective ?_
-  rw [map_sub, map_sub, map_sub, map_zero, sub_eq_zero]
-  refine Eq.trans ?_ (hc.trans ?_)
-  all_goals
-    induction Coalgebra.comul (R := k) x using TensorProduct.inductionOn with
-    | add z w hz hw => simp only [map_add, hz, hw]
-    | tmul z w => simp [Algebra.smul_def, Algebra.ofId_apply, mul_comm]
+  -- The centre is the centralizer of the identity of the group, so a dense set determines it.
+  have h := BialgHom.pointCentralizer_image_mapDomain (BialgHom.id k H) (T := S)
+    (HopfIdeal.vanishingIdeal_eq_bot_iff.mp hS)
+  simp only [BialgHom.mapDomain_id, MonoidHom.coe_id, Set.image_id] at h
+  rw [← CommHopfAlgCat.mem_centerPointsSubgroup_iff (.of k H) (.of k A) g,
+    CommHopfAlgCat.centerPointsSubgroup, CommHopfAlgCat.centerDefiningIdeal_eq_centralizerHopfIdeal,
+    ← h, HopfIdeal.mem_quotientPointsSubgroup_pointCentralizer_iff]
+  simp only [SetLike.mem_coe, Commute.symm_iff]
 
 /-- If the rational points of an affine group over a field `k` are Zariski dense, then a point over
 a `k`-algebra `A` is central, that is, it commutes with all points over every `A`-algebra, exactly
