@@ -73,7 +73,7 @@ theorem quotientMapOfLE_eq_mk_iff {M H : Subgroup G} (h : M ≤ H) {c : G ⧸ M}
       QuotientGroup.eq] at hq
     simpa [mul_assoc] using H.mul_mem x.property (h hq)
 
-/-- The preimage in `G` of the image in `G ⧸ H` of a subset `C` of `G ⧸ M`, for `M ≤ H`, is the union
+/-- For `M ≤ H`, the preimage in `G` of the image in `G ⧸ H` of a subset `C` of `G ⧸ M` is the union
 over `H ⧸ M` of the preimages of `C` under the orbit maps. -/
 theorem preimage_mk_image_quotientMapOfLE {M H : Subgroup G} (h : M ≤ H) (C : Set (G ⧸ M)) :
     (QuotientGroup.mk : G → G ⧸ H) ⁻¹' (quotientMapOfLE h '' C) =
