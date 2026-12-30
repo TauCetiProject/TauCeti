@@ -6,6 +6,7 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.AreaFormula.Graph.Basic
+import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Geometry.Euclidean.Volume.Measure
@@ -73,7 +74,7 @@ theorem norm_setIntegral_normalGraphEmbedding_image_sub_setIntegral_le_mul_integ
     rw [← integral_sub (integrable_sqrt_one_add_norm_fderiv_sq_smul hu hm hb) (.of_bound hm c hb),
       ← integral_const_mul]
     exact norm_integral_le_of_norm_le
-      ((hu.integrable_norm_fderiv_sq_of_isFiniteMeasure (𝕜 := ℝ)).const_mul _)
+      ((hu.memLp_norm_fderiv_of_isFiniteMeasure (𝕜 := ℝ) (p := 2)).integrable_sq.const_mul _)
       (hb.mono fun _ hx ↦ Real.norm_sqrt_one_add_sq_smul_sub_le hx)
   · -- Neither integrand is measurable, so both integrals are zero.
     have hj := measurable_sqrt_one_add_norm_fderiv_sq u
@@ -142,7 +143,7 @@ volume changes a bounded signed height moment by at most half the squared deriva
 the height and test bounds. -/
 theorem abs_setIntegral_normalGraphEmbedding_image_fst_mul_sub_le_mul_integral_norm_fderiv_sq
     (hu : LipschitzWith K u) {D : Set E} (hvol : volume D ≠ ∞) {q M : ℝ}
-    (huq : ∀ x ∈ D, |u x| ≤ q) {ψ : E → ℝ} (hψM : ∀ x ∈ D, |ψ x| ≤ M) :
+    (huq : ∀ᵐ x, x ∈ D → |u x| ≤ q) {ψ : E → ℝ} (hψM : ∀ᵐ x, x ∈ D → |ψ x| ≤ M) :
     |(∫ z in TauCeti.normalGraphEmbedding u '' D, z.fst * ψ z.snd
         ∂μHE[finrank ℝ E]) - ∫ x in D, u x * ψ x| ≤
       (q * M / 2) * ∫ x in D, ‖fderiv ℝ u x‖ ^ 2 := by
@@ -150,9 +151,10 @@ theorem abs_setIntegral_normalGraphEmbedding_image_fst_mul_sub_le_mul_integral_n
   simpa only [normalGraphEmbedding_fst, normalGraphEmbedding_snd] using
     hu.norm_setIntegral_normalGraphEmbedding_image_sub_setIntegral_le_mul_integral_norm_fderiv_sq
       (g := fun z ↦ z.fst * ψ z.snd) hvol
-      (ae_of_all _ fun x hx ↦ by
+      (by
+        filter_upwards [huq, hψM] with x hx hψx hxD
         simpa only [normalGraphEmbedding_fst, normalGraphEmbedding_snd] using
-          norm_mul_le_of_le (huq x hx) (hψM x hx))
+          norm_mul_le_of_le (hx hxD) (hψx hxD))
 
 variable {V : Type*} [EMetricSpace V] [MeasurableSpace V] [BorelSpace V]
 
@@ -160,7 +162,7 @@ variable {V : Type*} [EMetricSpace V] [MeasurableSpace V] [BorelSpace V]
 between its signed surface moment and the base moment. -/
 theorem abs_setIntegral_fst_mul_sub_le_mul_integral_norm_fderiv_sq_of_isometryEquiv
     (hu : LipschitzWith K u) (e : WithLp 2 (ℝ × E) ≃ᵢ V) {D : Set E} (hvol : volume D ≠ ∞)
-    {q M : ℝ} (huq : ∀ x ∈ D, |u x| ≤ q) {ψ : E → ℝ} (hψM : ∀ x ∈ D, |ψ x| ≤ M) :
+    {q M : ℝ} (huq : ∀ᵐ x, x ∈ D → |u x| ≤ q) {ψ : E → ℝ} (hψM : ∀ᵐ x, x ∈ D → |ψ x| ≤ M) :
     |(∫ z in e '' (TauCeti.normalGraphEmbedding u '' D), (e.symm z).fst * ψ (e.symm z).snd
         ∂μHE[finrank ℝ E]) - ∫ x in D, u x * ψ x| ≤
       (q * M / 2) * ∫ x in D, ‖fderiv ℝ u x‖ ^ 2 := by
@@ -168,9 +170,10 @@ theorem abs_setIntegral_fst_mul_sub_le_mul_integral_norm_fderiv_sq_of_isometryEq
   simpa only [e.symm_apply_apply, normalGraphEmbedding_fst, normalGraphEmbedding_snd] using
     hu.norm_setIntegral_sub_setIntegral_le_mul_integral_norm_fderiv_sq_of_isometry e.isometry
       (g := fun z ↦ (e.symm z).fst * ψ (e.symm z).snd) hvol
-      (ae_of_all _ fun x hx ↦ by
+      (by
+        filter_upwards [huq, hψM] with x hx hψx hxD
         simpa only [e.symm_apply_apply, normalGraphEmbedding_fst, normalGraphEmbedding_snd] using
-          norm_mul_le_of_le (huq x hx) (hψM x hx))
+          norm_mul_le_of_le (hx hxD) (hψx hxD))
 
 /-- Compare the height moment of a finite carrier with the moment of a Lipschitz height on
 its base. On the selected multiplicity-one graph the error is the Jacobian defect. The two
@@ -181,9 +184,9 @@ theorem abs_setIntegral_fst_mul_sub_le_mul_integral_norm_fderiv_sq_add_mul_measu
     (hDB : D ⊆ B) (hvol : volume B < ∞) (μ : Measure V) {A C : Set V} (hAC : A ⊆ C)
     (hμ : μ C < ∞) (hgraph : A = e '' (TauCeti.normalGraphEmbedding u '' D))
     (hθ : μ.restrict A = (μHE[finrank ℝ E] : Measure V).restrict A) {q M : ℝ}
-    (huq : ∀ x ∈ B, |u x| ≤ q) (hheight : ∀ z ∈ C, |(e.symm z).fst| ≤ q)
-    {ψ : E → ℝ} (hψ : Measurable ψ) (hψM : ∀ x ∈ B, |ψ x| ≤ M)
-    (hψC : ∀ z ∈ C, |ψ (e.symm z).snd| ≤ M) :
+    (huq : ∀ᵐ x, x ∈ B → |u x| ≤ q) (hheight : ∀ᵐ z ∂μ, z ∈ C → |(e.symm z).fst| ≤ q)
+    {ψ : E → ℝ} (hψ : Measurable ψ) (hψM : ∀ᵐ x, x ∈ B → |ψ x| ≤ M)
+    (hψC : ∀ᵐ z ∂μ, z ∈ C → |ψ (e.symm z).snd| ≤ M) :
     |(∫ z in C, (e.symm z).fst * ψ (e.symm z).snd ∂μ) - ∫ x in B, u x * ψ x| ≤
       (q * M / 2) * (∫ x in D, ‖fderiv ℝ u x‖ ^ 2) +
         q * M * (μ.real (C \ A) + volume.real (B \ D)) := by
@@ -197,9 +200,13 @@ theorem abs_setIntegral_fst_mul_sub_le_mul_integral_norm_fderiv_sq_add_mul_measu
     hu.norm_setIntegral_sub_setIntegral_le_mul_integral_norm_fderiv_sq_add_mul_measureReal_sdiff
       e.isometry (g := fun z ↦ (e.symm z).fst * ψ (e.symm z).snd) (c := q * M) hDB hvol μ hAC hμ
       hgraph hθ hg.aestronglyMeasurable
-      (ae_of_all _ fun z hz ↦ norm_mul_le_of_le (hheight z hz) (hψC z hz))
+      (by
+        filter_upwards [hheight, hψC] with z hz hψz hzC
+        exact norm_mul_le_of_le (hz hzC) (hψz hzC))
   simp only [e.symm_apply_apply, normalGraphEmbedding_fst, normalGraphEmbedding_snd] at h
   exact h hw.aestronglyMeasurable
-    (ae_of_all _ fun x hx ↦ norm_mul_le_of_le (huq x hx) (hψM x hx))
+    (by
+      filter_upwards [huq, hψM] with x hx hψx hxB
+      exact norm_mul_le_of_le (hx hxB) (hψx hxB))
 
 end LipschitzWith
