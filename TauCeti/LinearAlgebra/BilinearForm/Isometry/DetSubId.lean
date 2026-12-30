@@ -14,8 +14,8 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.DetSign
 
 Let `f` be an endomorphism of a finite-dimensional real vector space `V` that preserves a positive
 definite bilinear form and fixes a subspace `p` pointwise. If `det f > 0`, then the endomorphism
-`f - 1` of `V ⧸ p` has nonnegative determinant. Applied to the adjoint action of a maximal torus,
-this shows that the Jacobian in Weyl's integration formula has a constant sign.
+`f - 1` of `V ⧸ p` has nonnegative determinant. For the adjoint action of a maximal torus, this
+removes the absolute value from the density in Weyl's integration formula.
 
 ## Main results
 
@@ -85,9 +85,10 @@ theorem det_mapQ_sub_id_nonneg [FiniteDimensional ℝ V] (hf : IsIsometry B f)
       refine hx.2 ((Submodule.Quotient.mk_eq_zero p).2
         (mem_of_sub_smul_mem hf hpos hp ⟨hs.1, hs1⟩ ((Submodule.Quotient.mk_eq_zero p).1 ?_)))
       simpa [Q, sub_eq_zero] using hx.apply_eq_smul
-  rw [← sign_nonneg_iff, hsub, LinearMap.det_smul, sign_mul,
-    LinearMap.sign_det_one_sub_of_not_hasEigenvalue hev, sign_pos hQ, mul_one, sign_pow,
-    Left.sign_neg, sign_one, ← mul_pow, neg_one_mul, neg_neg, one_pow]
-  decide
+  have hsign : SignType.sign (p.mapQ p (f - LinearMap.id) hle).det = 1 := by
+    rw [hsub, LinearMap.det_smul, sign_mul, LinearMap.sign_det_one_sub_of_not_hasEigenvalue hev,
+      sign_pos hQ]
+    simp [sign_pow, ← mul_pow]
+  exact (sign_eq_one_iff.1 hsign).le
 
 end TauCeti.BilinForm.IsIsometry

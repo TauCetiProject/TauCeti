@@ -31,8 +31,9 @@ measure `TauCeti.haarProb G`, for every `b`.
 * `TauCeti.Lie.isHaarMeasure_invariantVolume`: the invariant volume is a left Haar measure.
 * `TauCeti.Lie.isMulRightInvariant_invariantVolume`: it is right invariant if the inner product is
   invariant under the adjoint action.
-* `TauCeti.Lie.invariantVolume_eq_smul_haarProb`, `TauCeti.Lie.inv_smul_invariantVolume`: on a
-  compact Lie group, the invariant volume is its total mass times the normalized Haar measure.
+* `TauCeti.Lie.invariantVolume_eq_smul_haarProb`,
+  `TauCeti.Lie.inv_invariantVolume_univ_smul_eq_haarProb`: on a compact Lie group, the invariant
+  volume is its total mass times the normalized Haar measure.
 * `TauCeti.Lie.exists_isMulRightInvariant_invariantVolume`: a compact Lie group has a bi-invariant
   volume that comes from an adjoint-invariant inner product.
 
@@ -121,7 +122,7 @@ theorem invariantVolume_eq_smul_haarProb :
 
 /-- On a compact Lie group, the invariant volume divided by its total mass is the normalized Haar
 measure. -/
-theorem inv_smul_invariantVolume :
+theorem inv_invariantVolume_univ_smul_eq_haarProb :
     (invariantVolume b hsymm hpos univ)⁻¹ • invariantVolume b hsymm hpos = haarProb G :=
   inv_measure_univ_smul_eq_haarProb _
 

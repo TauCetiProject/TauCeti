@@ -57,6 +57,7 @@ The construction works over any nontrivially normed field. Its differential only
   right-translated derivatives.
 * `TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv`: the right-translated derivative
   of an inverse.
+* `TauCeti.Lie.mfderiv_mul_mul_inv`: the derivative of `(g, t) ↦ g t g⁻¹` on `G × G`.
 * `HasMFDerivAt.inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField`: the quotient of
   two solutions of right-invariant group equations has right-translated velocity
   `Ad_(γ₁ t)⁻¹ (a₂ - a₁)`, where `a₁` and `a₂` are their right-translated velocities at `t`.
@@ -595,6 +596,45 @@ theorem mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv (hf : MDifferentiable
   -- has values in the tangent space at `1`, not at `(f x)⁻¹ * f x`; both are by definition the
   -- model space `E`, but `zero_apply` does not rewrite across the change of base point.
   exact eq_neg_of_add_eq_zero_left (h.symm.trans (map_zero _))
+
+/-- **The derivative of conjugation in both variables.** At `(g, t)`, the map `(g, t) ↦ g t g⁻¹`
+carries the pair of the left-invariant vectors of `X` and `Y` to the left-invariant vector of
+`Ad g (Ad t⁻¹ X - X + Y)`. -/
+theorem mfderiv_mul_mul_inv (g t : G) (X Y : GroupLieAlgebra I G) :
+    mfderiv (I.prod I) I (fun p : G × G ↦ p.1 * p.2 * p.1⁻¹) (g, t)
+        (mulInvariantVectorField X g, mulInvariantVectorField Y t) =
+      mulInvariantVectorField (adjointContinuousLinearMap (I := I) g
+        (adjointContinuousLinearMap (I := I) t⁻¹ X - X + Y)) (g * t * g⁻¹) := by
+  have hfst : MDifferentiableAt (I.prod I) I (Prod.fst : G × G → G) (g, t) := mdifferentiableAt_fst
+  have hsnd : MDifferentiableAt (I.prod I) I (Prod.snd : G × G → G) (g, t) := mdifferentiableAt_snd
+  have hmul : MDifferentiableAt (I.prod I) I (fun p : G × G ↦ p.1 * p.2) (g, t) :=
+    (contMDiff_mul I 1).mdifferentiableAt one_ne_zero
+  have hinv : MDifferentiableAt (I.prod I) I (fun p : G × G ↦ p.1⁻¹) (g, t) :=
+    ((contMDiff_inv I 1).mdifferentiableAt one_ne_zero).comp (g, t) hfst
+  apply (mulRightInvariantVectorFieldEquiv I (g * t * g⁻¹)).symm.injective
+  rw [GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField]
+  -- The right-translated derivatives of the two coordinates.
+  have hg : (mulRightInvariantVectorFieldEquiv I g).symm (mfderiv (I.prod I) I Prod.fst (g, t)
+      (mulInvariantVectorField X g, mulInvariantVectorField Y t)) =
+        adjointContinuousLinearMap (I := I) g X := by
+    rw [mfderiv_fst]
+    exact GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField X g
+  have ht : (mulRightInvariantVectorFieldEquiv I t).symm (mfderiv (I.prod I) I Prod.snd (g, t)
+      (mulInvariantVectorField X g, mulInvariantVectorField Y t)) =
+        adjointContinuousLinearMap (I := I) t Y := by
+    rw [mfderiv_snd]
+    exact GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField Y t
+  -- The product rule for the right-translated derivatives of the three factors.
+  refine (mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul hmul hinv _).trans ?_
+  refine (congrArg₂ (· + ·)
+    ((mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul hfst hsnd _).trans
+      (congrArg₂ (· + ·) hg (congrArg _ ht)))
+    (congrArg _ ((mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv hfst _).trans
+      (congrArg (fun Z ↦ -adjointContinuousLinearMap (I := I) g⁻¹ Z) hg)))).trans ?_
+  simp only [adjointContinuousLinearMap_mul, ContinuousLinearMap.comp_apply, map_add, map_sub,
+    map_neg, adjointContinuousLinearMap_inv_adjointContinuousLinearMap,
+    adjointContinuousLinearMap_adjointContinuousLinearMap_inv]
+  abel
 
 /-- **The velocity of a quotient of two solutions.** If at time `t` the curves `γ₁` and `γ₂` have
 velocities `dR_(γ₁ t) a₁` and `dR_(γ₂ t) a₂`, then `γ₁⁻¹ γ₂` has velocity `dR_g b` at its value `g`,

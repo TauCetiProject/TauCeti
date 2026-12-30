@@ -280,10 +280,22 @@ theorem measurePreserving_toCircle_haarAddCircle :
     MeasurePreserving (AddCircle.toCircle : AddCircle T → Circle) haarAddCircle
       (haarProb Circle) := by
   let e : Multiplicative (AddCircle T) →* Circle := AddCircle.toCircle_addChar.toMonoidHom
-  have he : MeasurePreserving e (haarProb (Multiplicative (AddCircle T))) (haarProb Circle) :=
-    MonoidHom.measurePreserving AddCircle.continuous_toCircle
-      (fun z ↦ (AddCircle.surjective_toCircle hT.out.ne' z).imp fun _ ↦ id) (by simp)
-  exact he.comp (measurePreserving_ofAdd_haarAddCircle T)
+  have hcoe : ⇑e = AddCircle.toCircle ∘ Multiplicative.toAdd := by
+    funext x
+    simp only [e, AddChar.toMonoidHom_apply, AddCircle.toCircle_addChar, AddChar.coe_mk,
+      Function.comp_apply]
+  have hcont : Continuous e := by
+    rw [hcoe]
+    exact AddCircle.continuous_toCircle.comp continuous_toAdd
+  have hsurj : Function.Surjective e := by
+    rw [hcoe]
+    exact (AddCircle.surjective_toCircle hT.out.ne').comp Multiplicative.toAdd.surjective
+  have hcomp : ⇑e ∘ Multiplicative.ofAdd = (AddCircle.toCircle : AddCircle T → Circle) := by
+    funext x
+    rw [hcoe, Function.comp_apply, Function.comp_apply, toAdd_ofAdd]
+  rw [← hcomp]
+  exact (MonoidHom.measurePreserving hcont hsurj (by simp)).comp
+    (measurePreserving_ofAdd_haarAddCircle T)
 
 /-- **The `L²` inner product of two Fourier characters is Mathlib's Fourier orthonormality.** Both
 sides are the Haar integral of `fourier n · conj (fourier m)`; the left is that integral written

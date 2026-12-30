@@ -38,21 +38,6 @@ namespace TauCeti.Lie
 
 attribute [local instance] finrank_real_complex_fact'
 
-/-- Translated back to the identity, the velocity of `θ ↦ exp (θ i)` is constant. -/
-private theorem mfderiv_inv_mul_curveVelocity_circleExp (t : ℝ) :
-    mfderiv (𝓡 1) (𝓡 1) ((Circle.exp t)⁻¹ * ·) (Circle.exp t)
-        (curveVelocity (𝓡 1) Circle.exp t) = circleGroupLieAlgebraGenerator := by
-  have hid : fderiv ℝ id t (1 : ℝ) = 1 := by simp
-  have h (c : ℝ → Circle) (hc : c = fun s ↦ 1 * Circle.exp (id s)) :
-      mfderiv (𝓡 1) (𝓡 1) ((c t)⁻¹ * ·) (c t) (mfderiv 𝓘(ℝ) (𝓡 1) c t (1 : ℝ)) =
-        mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ) := by
-    subst hc
-    exact (leftMaurerCartanForm_apply _ _).symm.trans
-      ((leftMaurerCartanForm_apply_mfderiv_mul_circleExp differentiableAt_id 1 _).trans
-        (congrArg (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) hid))
-  rw [curveVelocity_apply, circleGroupLieAlgebraGenerator_eq_mfderiv]
-  exact h _ (funext fun s ↦ by rw [one_mul, id])
-
 variable (b : GroupLieAlgebra (𝓡 1) Circle →L[ℝ] GroupLieAlgebra (𝓡 1) Circle →L[ℝ] ℝ)
   (hsymm : ∀ v w, b v w = b w v) (hpos : ∀ v, v ≠ 0 → 0 < b v v)
   (hb : b circleGroupLieAlgebraGenerator circleGroupLieAlgebraGenerator = 1)

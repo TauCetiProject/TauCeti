@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Lie.Subgroup.Quotient
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
@@ -33,7 +34,6 @@ identity, its derivative at `(gK, t)` carries the class of `X ∈ 𝔤` in `𝔤
   `K`.
 * `Subgroup.continuous_cosetConj`, `Subgroup.contMDiff_cosetConj`: the conjugation map is continuous
   on a topological group and smooth on a Lie group.
-* `TauCeti.Lie.mfderiv_mul_mul_inv`: the derivative of `(g, t) ↦ g t g⁻¹` on `G × G`.
 * `Subgroup.mfderiv_cosetConj`: the derivative of the conjugation map.
 
 ## References
@@ -48,53 +48,6 @@ noncomputable section
 
 open Manifold Set TauCeti
 open scoped ContDiff Manifold Pointwise
-
-namespace TauCeti.Lie
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
-  [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I 1 G]
-
-/-- **The derivative of conjugation in both variables.** At `(g, t)`, the map `(g, t) ↦ g t g⁻¹`
-carries the pair of the left-invariant vectors of `X` and `Y` to the left-invariant vector of
-`Ad g (Ad t⁻¹ X - X + Y)`. -/
-theorem mfderiv_mul_mul_inv (g t : G) (X Y : GroupLieAlgebra I G) :
-    mfderiv (I.prod I) I (fun p : G × G ↦ p.1 * p.2 * p.1⁻¹) (g, t)
-        (mulInvariantVectorField X g, mulInvariantVectorField Y t) =
-      mulInvariantVectorField (adjointContinuousLinearMap (I := I) g
-        (adjointContinuousLinearMap (I := I) t⁻¹ X - X + Y)) (g * t * g⁻¹) := by
-  have hfst : MDifferentiableAt (I.prod I) I (Prod.fst : G × G → G) (g, t) := mdifferentiableAt_fst
-  have hsnd : MDifferentiableAt (I.prod I) I (Prod.snd : G × G → G) (g, t) := mdifferentiableAt_snd
-  have hmul : MDifferentiableAt (I.prod I) I (fun p : G × G ↦ p.1 * p.2) (g, t) :=
-    (contMDiff_mul I 1).mdifferentiableAt one_ne_zero
-  have hinv : MDifferentiableAt (I.prod I) I (fun p : G × G ↦ p.1⁻¹) (g, t) :=
-    ((contMDiff_inv I 1).mdifferentiableAt one_ne_zero).comp (g, t) hfst
-  apply (mulRightInvariantVectorFieldEquiv I (g * t * g⁻¹)).symm.injective
-  rw [GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField]
-  -- The right-translated derivatives of the two coordinates.
-  have hg : (mulRightInvariantVectorFieldEquiv I g).symm (mfderiv (I.prod I) I Prod.fst (g, t)
-      (mulInvariantVectorField X g, mulInvariantVectorField Y t)) =
-        adjointContinuousLinearMap (I := I) g X := by
-    rw [mfderiv_fst]
-    exact GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField X g
-  have ht : (mulRightInvariantVectorFieldEquiv I t).symm (mfderiv (I.prod I) I Prod.snd (g, t)
-      (mulInvariantVectorField X g, mulInvariantVectorField Y t)) =
-        adjointContinuousLinearMap (I := I) t Y := by
-    rw [mfderiv_snd]
-    exact GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField Y t
-  -- The product rule for the right-translated derivatives of the three factors.
-  refine (mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul hmul hinv _).trans ?_
-  refine (congrArg₂ (· + ·)
-    ((mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul hfst hsnd _).trans
-      (congrArg₂ (· + ·) hg (congrArg _ ht)))
-    (congrArg _ ((mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv hfst _).trans
-      (congrArg (fun Z ↦ -adjointContinuousLinearMap (I := I) g⁻¹ Z) hg)))).trans ?_
-  simp only [adjointContinuousLinearMap_mul, ContinuousLinearMap.comp_apply, map_add, map_sub,
-    map_neg, adjointContinuousLinearMap_inv_adjointContinuousLinearMap,
-    adjointContinuousLinearMap_adjointContinuousLinearMap_inv]
-  abel
-
-end TauCeti.Lie
 
 namespace Subgroup
 

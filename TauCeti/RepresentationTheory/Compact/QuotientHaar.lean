@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Probability
+import TauCeti.MeasureTheory.Group.Subgroup
 
 /-!
 # The invariant probability measure on a coset space of a compact group
@@ -29,6 +30,8 @@ The σ-algebra on `G ⧸ K` is the quotient σ-algebra. Joint measurability of t
 
 ## Main results
 
+* `TauCeti.lintegral_quotientHaarProb`, `TauCeti.integral_quotientHaarProb`: the integral over
+  `G ⧸ K` of a function of the coset is its integral over `G`.
 * `TauCeti.lintegral_haarProb_eq_lintegral_quotientHaarProb`,
   `TauCeti.integral_haarProb_eq_integral_quotientHaarProb`: the quotient integration formula.
 * `TauCeti.lintegral_quotientHaarProb_prod`, `TauCeti.integral_quotientHaarProb_prod`: integrals
@@ -92,6 +95,13 @@ theorem lintegral_quotientHaarProb {f : G ⧸ K → ℝ≥0∞} (hf : Measurable
     ∫⁻ x, f x ∂quotientHaarProb K = ∫⁻ g : G, f g ∂haarProb G :=
   ((measurePreserving_quotientMk_haarProb K).lintegral_comp hf).symm
 
+/-- The integral over `G ⧸ K` of a function of the coset `gK` is its integral over `G`. -/
+theorem integral_quotientHaarProb {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : G ⧸ K → F} (hf : AEStronglyMeasurable f (quotientHaarProb K)) :
+    ∫ x, f x ∂quotientHaarProb K = ∫ g : G, f g ∂haarProb G := by
+  rw [quotientHaarProb_def] at hf ⊢
+  exact integral_map QuotientGroup.measurable_coe.aemeasurable hf
+
 variable {X : Type*} [MeasurableSpace X] (ν : Measure X) [SFinite ν]
 
 /-- **The product integration formula for nonnegative functions**: the lower integral of `f` over
@@ -105,24 +115,10 @@ theorem lintegral_quotientHaarProb_prod {f : (G ⧸ K) × X → ℝ≥0∞} (hf 
 theorem integral_quotientHaarProb_prod {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {f : (G ⧸ K) × X → F} (hf : Integrable f ((quotientHaarProb K).prod ν)) :
     ∫ p, f p ∂(quotientHaarProb K).prod ν = ∫ g : G, ∫ x, f (g, x) ∂ν ∂haarProb G := by
-  have h := hf.integral_prod_left.aestronglyMeasurable
-  rw [quotientHaarProb_def] at h
-  rw [integral_prod _ hf, quotientHaarProb_def,
-    integral_map QuotientGroup.measurable_coe.aemeasurable h]
+  rw [integral_prod _ hf,
+    integral_quotientHaarProb K hf.integral_prod_left.aestronglyMeasurable]
 
 end Basic
-
-section Op
-
-variable {G : Type*} [Group G] [MeasurableSpace G] (K : Subgroup G)
-
-/-- The bijection `K ≃ K.op` is an isomorphism of measurable spaces. -/
-private def measurableEquivOp : K ≃ᵐ K.op where
-  toEquiv := K.equivOp
-  measurable_toFun := (measurable_mul_op.comp measurable_subtypeVal).subtype_mk
-  measurable_invFun := (measurable_mul_unop.comp measurable_subtypeVal).subtype_mk
-
-end Op
 
 section CompactSubgroup
 
@@ -131,19 +127,20 @@ variable (K : Subgroup G) [CompactSpace K]
 /-- The normalized Haar measure of `K`, on the group `K.op` that acts on `G` by right
 multiplication. -/
 private def opHaarProb : Measure K.op :=
-  (haarProb K).map (measurableEquivOp K)
+  (haarProb K).map K.measurableEquivOp
 
 private instance isProbabilityMeasure_opHaarProb : IsProbabilityMeasure (opHaarProb K) :=
-  (Measure.isProbabilityMeasure_map_iff (measurableEquivOp K).measurable.aemeasurable).2
+  (Measure.isProbabilityMeasure_map_iff K.measurableEquivOp.measurable.aemeasurable).2
     inferInstance
 
 private instance isMulRightInvariant_opHaarProb : (opHaarProb K).IsMulRightInvariant := by
   refine ⟨fun h ↦ ?_⟩
-  obtain ⟨k, rfl⟩ := (measurableEquivOp K).surjective h
-  have hcomm : (· * measurableEquivOp K k) ∘ measurableEquivOp K =
-      measurableEquivOp K ∘ (k * ·) := rfl
-  rw [opHaarProb, Measure.map_map (measurable_mul_const _) (measurableEquivOp K).measurable, hcomm,
-    ← Measure.map_map (measurableEquivOp K).measurable (measurable_const_mul k),
+  obtain ⟨k, rfl⟩ := K.measurableEquivOp.surjective h
+  have hcomm : (· * K.measurableEquivOp k) ∘ K.measurableEquivOp =
+      K.measurableEquivOp ∘ (k * ·) :=
+    funext fun x ↦ Subtype.ext (by simp)
+  rw [opHaarProb, Measure.map_map (measurable_mul_const _) K.measurableEquivOp.measurable, hcomm,
+    ← Measure.map_map K.measurableEquivOp.measurable (measurable_const_mul k),
     map_mul_left_eq_self]
 
 variable [MeasurableMul₂ G]
@@ -160,7 +157,8 @@ omit [CompactSpace G] in
 private theorem lintegral_cosetUnfold (ρ : Measure (G ⧸ K)) {f : G → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ g, f g ∂cosetUnfold K ρ = ∫⁻ x, ∫⁻ k : K, f (x.out * k) ∂haarProb K ∂ρ := by
   refine (Measure.lintegral_orbitUnfold ρ hf.aemeasurable).trans (lintegral_congr fun x ↦ ?_)
-  exact lintegral_map (hf.comp (measurable_smul_const x.out)) (measurableEquivOp K).measurable
+  rw [opHaarProb, lintegral_map_equiv]
+  simp only [Subgroup.measurableEquivOp_smul]
 
 /-- **The quotient integration formula for nonnegative functions**:
 `∫_G f(g) dg = ∫_{G ⧸ K} ∫_K f(g k) dk d(gK)` for the normalized measures. -/
@@ -177,7 +175,7 @@ theorem integral_haarProb_eq_integral_quotientHaarProb {F : Type*} [NormedAddCom
   rw [← hK] at hf
   rw [← hK]
   refine (Measure.integral_orbitUnfold hf).trans (integral_congr_ae (.of_forall fun x ↦ ?_))
-  exact integral_map_equiv (measurableEquivOp K) fun h ↦ f (h • x.out)
+  simp only [opHaarProb, integral_map_equiv, Subgroup.measurableEquivOp_smul]
 
 /-- **Uniqueness of the invariant probability measure**: for a compact subgroup `K`, a probability
 measure on `G ⧸ K` that is invariant under the translations by elements of `G` is the image of the
