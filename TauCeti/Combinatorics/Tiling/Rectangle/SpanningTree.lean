@@ -98,10 +98,8 @@ theorem exists_nat_mul_eq_of_forall_exists_nat [DecidableRel D.smithNetwork.grap
   -- All weights of forests are natural numbers.
   have hw (s : Finset (Finset (Sym2 D.SmithVertex))) :
       ∑ F ∈ s, forestWeight D.smithNetwork.edgeCond F ∈ (Nat.castRingHom ℝ).rangeS :=
-    sum_mem fun F _ => by
-      rw [forestWeight_def]
-      exact prod_mem fun e _ =>
-        D.edgeCond_smithNetwork_mem (fun i => (h i).imp fun _ hk => hk.symm) e
+    sum_mem fun F _ => forestWeight_mem fun e _ =>
+      D.edgeCond_smithNetwork_mem (fun i => (h i).imp fun _ hk => hk.symm) e
   obtain ⟨C, hC⟩ := hw D.smithNetwork.graph.spanningTrees
   rw [Nat.coe_castRingHom] at hC
   have hC0 : (0 : ℝ) < C :=

@@ -152,9 +152,8 @@ one tile from each row. -/
 theorem sum_forestWeight_edgeCond_grid [DecidableRel (grid k m hu hv).smithNetwork.graph.Adj] :
     ∑ T ∈ (grid k m hu hv).smithNetwork.graph.spanningTrees,
       forestWeight (grid k m hu hv).smithNetwork.edgeCond T = (k * (u / v)) ^ m := by
-  rw [(isTree_smithNetwork_grid k m hu hv).spanningTrees_eq, Finset.sum_singleton,
-    forestWeight_def]
-  exact (Finset.prod_eq_pow_card fun e he =>
+  rw [(isTree_smithNetwork_grid k m hu hv).spanningTrees_eq, Finset.sum_singleton]
+  exact (forestWeight_eq_pow_card fun e he =>
     edgeCond_grid_of_mem_edgeSet k m hu hv (mem_edgeFinset.1 he)).trans
       (congrArg _ (card_edgeFinset_smithNetwork_grid k m hu hv))
 

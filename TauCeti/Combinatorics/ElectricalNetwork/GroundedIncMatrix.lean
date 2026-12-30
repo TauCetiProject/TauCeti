@@ -160,7 +160,7 @@ theorem plucker_groundedIncMatrix_sq [DecidableRel N.graph.Adj] [LinearOrder O.c
   rw [himage, rootedForests_singleton] at hsq
   have hprod : (∏ j, √(N.edgeCond (c j).val.edge)) ^ 2 =
       forestWeight N.edgeCond (s.val.image fun d => d.val.edge) := by
-    rw [forestWeight_def, ← prod_pow, prod_image fun d _ d' _ h => O.edge_injective h,
+    rw [forestWeight_image _ fun d _ d' _ h => O.edge_injective h, ← prod_pow,
       ← Set.powersetCard.prod_comp_ofFinEmbEquiv_symm s fun d => N.edgeCond d.val.edge]
     exact prod_congr rfl fun j _ => Real.sq_sqrt (N.edgeCond_nonneg _)
   rw [plucker_apply, hminor, det_mul, det_diagonal, mul_pow, hprod, hsq]

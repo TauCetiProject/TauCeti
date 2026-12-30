@@ -236,7 +236,8 @@ theorem forestWeight_insert [DecidableEq V] (w : Sym2 V → M) {e : Sym2 V} {F :
     (he : e ∉ F) : forestWeight w (insert e F) = w e * forestWeight w F :=
   prod_insert he
 
-/-- Deleting an edge divides the weight by the weight of that edge. -/
+/-- The weight of an edge set is the weight of an edge `e ∈ F` times the weight of `F` with `e`
+deleted. -/
 theorem mul_forestWeight_erase [DecidableEq V] (w : Sym2 V → M) {e : Sym2 V}
     {F : Finset (Sym2 V)} (he : e ∈ F) : w e * forestWeight w (F.erase e) = forestWeight w F :=
   mul_prod_erase F w he
@@ -250,6 +251,22 @@ theorem forestWeight_congr {w w' : Sym2 V → M} {F : Finset (Sym2 V)}
 theorem forestWeight_eq_one {w : Sym2 V → M} {F : Finset (Sym2 V)} (h : ∀ e ∈ F, w e = 1) :
     forestWeight w F = 1 :=
   prod_eq_one h
+
+/-- An edge set whose edges all have weight `b` has weight `b ^ #F`. -/
+theorem forestWeight_eq_pow_card {w : Sym2 V → M} {F : Finset (Sym2 V)} {b : M}
+    (h : ∀ e ∈ F, w e = b) : forestWeight w F = b ^ #F :=
+  prod_eq_pow_card h
+
+/-- The weight of the image of a set `s` under a map `g` that is injective on `s` is the product
+over `s` of the weights of the edges `g x`. -/
+theorem forestWeight_image [DecidableEq V] {α : Type*} (w : Sym2 V → M) {s : Finset α}
+    {g : α → Sym2 V} (hg : Set.InjOn g s) : forestWeight w (s.image g) = ∏ x ∈ s, w (g x) :=
+  prod_image hg
+
+/-- If the weights of the edges of `F` lie in a submonoid `S`, so does the weight of `F`. -/
+theorem forestWeight_mem {A : Type*} [SetLike A M] [SubmonoidClass A M] {S : A}
+    {w : Sym2 V → M} {F : Finset (Sym2 V)} (h : ∀ e ∈ F, w e ∈ S) : forestWeight w F ∈ S :=
+  prod_mem h
 
 /-- Nonnegative weights give a nonnegative weight. -/
 theorem forestWeight_nonneg {R : Type*} [CommMonoidWithZero R] [Preorder R] [ZeroLEOneClass R]

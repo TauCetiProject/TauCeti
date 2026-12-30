@@ -78,7 +78,7 @@ private theorem plucker_sq_mul_prod_eq_ite (O : DoubledQuiver.Orientation G)
         ∏ d ∈ (T : Finset O.carrier), w d.val.edge =
       if (T.val.image fun d => d.val.edge) ∈ G.rootedForests R then
         forestWeight w (T.val.image fun d => d.val.edge) else 0 := by
-  rw [forestWeight_def, prod_image fun d _ d' _ h => O.edge_injective h]
+  rw [forestWeight_image _ fun d _ d' _ h => O.edge_injective h]
   set c := Set.powersetCard.ofFinEmbEquiv.symm T
   -- The darts `c a` enumerate `T`.
   have himage : (univ.image fun i => (c i).val.edge) = T.val.image fun d => d.val.edge := by

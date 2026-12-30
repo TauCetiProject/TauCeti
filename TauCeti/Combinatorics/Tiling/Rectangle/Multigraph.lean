@@ -77,7 +77,7 @@ trees of the Smith network, each weighted by the product of the conductances of 
 theorem sum_prod_ofEndsEdges_smithMultigraph [Fintype D.smithMultigraph.SpanningTree] :
     ∑ T : D.smithMultigraph.SpanningTree, ∏ i ∈ T.ofEndsEdges, D.a i / D.b i =
       ∑ F ∈ D.smithNetwork.graph.spanningTrees, forestWeight D.smithNetwork.edgeCond F := by
-  simp_rw [forestWeight_def, ← aspectRatio_apply, edgeCond_smithNetwork]
+  simp_rw [← aspectRatio_apply, funext D.edgeCond_smithNetwork]
   exact SerreGraph.sum_prod_ofEndsEdges D.aspectRatio fun i _ => D.smithNetwork_adj_topOf_bottomOf i
 
 /-- **The spanning trees over a tree of the network.** For a tiling by squares, the weight of a
@@ -90,9 +90,9 @@ theorem card_spanningTree_smithMultigraph_image_eq (hsq : ∀ i, D.a i = D.b i)
       forestWeight D.smithNetwork.edgeCond F := by
   have := Fintype.ofFinite D.smithMultigraph.SpanningTree
   have hF' := mem_spanningTrees.1 hF
-  simp_rw [forestWeight_def, edgeCond_smithNetwork]
-  rw [← SerreGraph.sum_prod_ofEndsEdges_image_eq D.aspectRatio hF'.2 fun e he =>
-    D.smithNetwork.graph.not_isDiag_of_mem_edgeSet (mem_edgeFinset.1 (hF'.1 he))]
+  rw [funext D.edgeCond_smithNetwork,
+    ← SerreGraph.sum_prod_ofEndsEdges_image_eq D.aspectRatio hF'.2 fun e he =>
+      D.smithNetwork.graph.not_isDiag_of_mem_edgeSet (mem_edgeFinset.1 (hF'.1 he))]
   simp [hsq, (D.b_pos _).ne', Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 /-- **The number of spanning trees of the Smith multigraph.** For a tiling by squares, the total
