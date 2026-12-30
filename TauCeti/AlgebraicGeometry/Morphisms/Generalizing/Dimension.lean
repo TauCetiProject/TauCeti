@@ -41,6 +41,8 @@ with an open part of the fibre of `f`, along which coheights agree by
 * `AlgebraicGeometry.Scheme.Hom.coheight_eq_coheight_add_coheight_preimage`: for a generalizing
   morphism, such as a flat one, the codimension of a point is that of its image plus that in its
   fibre.
+* `AlgebraicGeometry.Scheme.Hom.coheight_eq_coheight_add_coheight_asFiber`: the same formula for
+  the codimension in the scheme-theoretic fibre.
 * `AlgebraicGeometry.Scheme.Hom.coheight_eq_coheight_apply_iff_isFiberGenericPoint`: hence `x` has
   the codimension of its image exactly when it is a generic point of its fibre.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_eq_iSup_coheight_add_fiber`: the dimension of
@@ -131,9 +133,11 @@ theorem Scheme.Hom.coheight_eq_coheight_apply_iff_isFiberGenericPoint [IsLocally
   rw [hadd, ← f.coheight_preimage_eq_zero_iff_isFiberGenericPoint]
   simp [hx]
 
-/-- The dimension formula `coheight_eq_coheight_add_coheight_preimage`, for the codimension in the
-scheme-theoretic fibre. -/
-private theorem Scheme.Hom.coheight_eq_coheight_add_coheight_asFiber [IsLocallyNoetherian X]
+/-- **Dimension formula for generalizing morphisms, for the scheme-theoretic fibre.** For a morphism
+`f : X ⟶ Y` from a locally Noetherian scheme whose underlying map is generalizing, for instance a
+flat morphism, the codimension of a point `x` is the codimension of `f x` plus the codimension of
+`x` in the scheme-theoretic fibre of `f` over `f x`. -/
+theorem Scheme.Hom.coheight_eq_coheight_add_coheight_asFiber [IsLocallyNoetherian X]
     (f : X ⟶ Y) (hf : GeneralizingMap f) (x : X) :
     coheight x = coheight (f x) + coheight (f.asFiber x) := by
   rw [f.coheight_eq_coheight_add_coheight_preimage hf x, f.coheight_fiber_asFiber x]

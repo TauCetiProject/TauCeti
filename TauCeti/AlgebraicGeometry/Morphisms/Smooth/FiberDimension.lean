@@ -116,12 +116,6 @@ theorem topologicalKrullDimAt_eq_of_etale (f : X ⟶ Y) [Etale f] (x : X) :
     topologicalKrullDimAt X x = topologicalKrullDimAt Y (f x) :=
   f.topologicalKrullDimAt_eq_of_flat_of_locallyQuasiFinite x
 
-/-- The map from the fibre of `f ≫ g` through `x` to the fibre of `g` sends the point `x` to
-`f x`. -/
-private theorem fiberι_fiberCompMap_asFiber (f : X ⟶ Y) (g : Y ⟶ Z) (x : X) :
-    g.fiberι ((f ≫ g) x) (f.fiberCompMap g ((f ≫ g) x) ((f ≫ g).asFiber x)) = f x := by
-  rw [← comp_apply, fiberCompMap_fiberι, comp_apply, fiberι_asFiber]
-
 /-- **Local fibre dimension of a composite.** For `f` smooth and `g` locally of finite type, the
 local fibre dimension of `f ≫ g` at `x` is that of `f` at `x` plus that of `g` at `f x`. -/
 theorem fiberDimAt_comp_eq_add (f : X ⟶ Y) (g : Y ⟶ Z) [Smooth f] [LocallyOfFiniteType g] (x : X) :

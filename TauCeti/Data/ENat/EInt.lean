@@ -113,12 +113,16 @@ private theorem exists_forall_toEInt_le_iff (e : EInt) :
   | top => exact ⟨⊤, fun d ↦ by rw [← toEInt_top, toEInt_le_toEInt]⟩
   | coe n =>
     obtain hn | hn := lt_or_ge n 0
-    · refine ⟨⊥, fun d ↦ ⟨fun h ↦ ?_, fun h ↦ (toEInt_le_toEInt.2 h).trans bot_le⟩⟩
-      by_contra hd
-      have h0 : (0 : WithBot ℕ∞) ≤ d := by
-        obtain ⟨d, rfl⟩ := WithBot.ne_bot_iff_exists.1 fun h ↦ hd h.le
-        exact WithBot.coe_le_coe.2 zero_le
-      exact hn.not_ge (WithBotTop.coe_le_coe.1 ((toEInt_le_toEInt.2 h0).trans h))
+    · refine ⟨⊥, fun d ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
+      · by_contra hd
+        have h0 : ((0 : ℕ) : WithBot ℕ∞) ≤ d := by
+          obtain ⟨d, rfl⟩ := WithBot.ne_bot_iff_exists.1 fun h ↦ hd h.le
+          exact WithBot.coe_le_coe.2 zero_le
+        have h' := (toEInt_le_toEInt.2 h0).trans h
+        rw [toEInt_natCast, WithBotTop.coe_le_coe] at h'
+        exact hn.not_ge h'
+      · rw [le_bot_iff.1 h, toEInt_bot]
+        exact bot_le
     · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hn
       exact ⟨m, fun d ↦ by rw [← toEInt_natCast, toEInt_le_toEInt]⟩
 

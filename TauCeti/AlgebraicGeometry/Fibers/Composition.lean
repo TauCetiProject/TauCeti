@@ -41,6 +41,8 @@ pass from the fibres over `S` to the fibres over `Y`.
   fibres over `s`, compatible with the embeddings into `Y` and `X`
   (`Scheme.Hom.fiberCompMap_fiberι`) and with the maps to `Spec κ(s)`
   (`Scheme.Hom.fiberCompMap_fiberToSpecResidueField`);
+* `AlgebraicGeometry.Scheme.Hom.fiberι_fiberCompMap_asFiber`: the map of fibres sends the point
+  `y` of its fibre to `j y`;
 * `AlgebraicGeometry.Scheme.Hom.isPullback_fiberCompMap`: the square formed by
   `fiberCompMap j f s`, `j` and the two fibre embeddings is cartesian;
 * `AlgebraicGeometry.Scheme.Hom.surjective_fiberCompMap` and
@@ -161,6 +163,12 @@ def fiberCompMap (j : Y ⟶ X) (f : X ⟶ S) (s : S) : (j ≫ f).fiber s ⟶ f.f
 lemma fiberCompMap_fiberι (j : Y ⟶ X) (f : X ⟶ S) (s : S) :
     j.fiberCompMap f s ≫ f.fiberι s = (j ≫ f).fiberι s ≫ j :=
   pullback.lift_fst _ _ _
+
+/-- The map from the fibre of `j ≫ f` through `y` to the fibre of `f` sends the point `y` to
+`j y`. -/
+theorem fiberι_fiberCompMap_asFiber (j : Y ⟶ X) (f : X ⟶ S) (y : Y) :
+    f.fiberι ((j ≫ f) y) (j.fiberCompMap f ((j ≫ f) y) ((j ≫ f).asFiber y)) = j y := by
+  rw [← comp_apply, fiberCompMap_fiberι, comp_apply, fiberι_asFiber]
 
 /-- The map of fibres `fiberCompMap j f s` lies over `Spec κ(s)`. -/
 @[reassoc (attr := simp)]
