@@ -29,7 +29,8 @@ then an `H`-equivariant equivalence: its lineators `T_h (T(D) M) ≅ T(D) (T_h M
 `CategoryTheory.Equivalence.isLeftLinear_unit` and `CategoryTheory.Equivalence.isLeftLinear_counit`.
 The comparisons of `T(0)` with the identity, of `T(D + E)` with `T(D)` followed by
 `T(E)`, and of `T(D)` with `T(D + ad c)` are equivariant too, for the corrections `0`, `b + b'` and
-`b h + (a h c - c)`.
+`b h + (a h c - c)`. So is the comparison of `T(D)` with `T(E)` for derivations and corrections
+which act in the same way on the fiber of `χ`, up to `e`.
 
 The equivariant structure depends on `b`, and not only on the derivations `ad (b h)`.
 
@@ -45,8 +46,9 @@ The equivariant structure depends on `b`, and not only on the derivations `ad (b
   and their versions `inverseLeftLinear_firstOrderTransport_μₗ_hom_twistElem` and
   `inverseLeftLinear_firstOrderTransport_δₗ_hom_twistElem` for the inverse, in the namespace
   `TauCeti.derivationLieAlgebra`: the formulas for the lineators.
-* `isLeftLinear_firstOrderTransportZero_hom`, `isLeftLinear_firstOrderTransportAdd_hom` and
-  `isLeftLinear_firstOrderTransportInnerIso_hom`, in the same namespace: the comparisons are
+* `isLeftLinear_firstOrderTransportZero_hom`, `isLeftLinear_firstOrderTransportAdd_hom`,
+  `isLeftLinear_firstOrderTransportInnerIso_hom` and
+  `isLeftLinear_firstOrderTransportIsoOfSMulEq_hom`, in the same namespace: the comparisons are
   equivariant.
 
 ## References
@@ -292,6 +294,64 @@ theorem isLeftLinear_firstOrderTransportInnerIso_hom (c : Λ) (hc : E = D + inne
     (leftLinearFirstOrderTransport_μₗ_hom ha hS hz he hD hb h)
     (leftLinearFirstOrderTransport_μₗ_hom ha hS hz he hE hb' _)
     (firstOrderTransportInnerIso_hom_app_hom e he c hc)
+
+include ha hS hz in
+/-- If `e x` and `e y` act in the same way on the modules in `C(χ)`, so do `e (a g)⁻¹ x` and
+`e (a g)⁻¹ y`: these are the actions of `e x` and `e y` on the twists by `g`. -/
+private theorem smul_symm_apply_congr {x y : S ⊗[k] Λ}
+    (hxy : ∀ M : ModuleCat.{w} (S ⊗[k] Λ), relativeDiscreteCentralCharacterModules χ M →
+      ∀ m : M, (e • x) • m = (e • y) • m) (g : H) {M : ModuleCat.{w} (S ⊗[k] Λ)}
+    (hM : relativeDiscreteCentralCharacterModules χ M) (m : M) :
+    (e • (a g).symm x) • m = (e • (a g).symm y) • m := by
+  have hsymm (z : S ⊗[k] Λ) : (a g).symm (e • z) = e • (a g).symm z := by
+    rw [RingEquiv.symm_apply_eq, Algebra.smul_def, Algebra.smul_def, map_mul, hS,
+      RingEquiv.apply_symm_apply]
+  let := a.restrictScalarsMonoidalLeftAction.{w}
+  have := a.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{w} χ ha hS hz
+  have key := hxy _ (ObjectProperty.IsStableUnderLeftAction.prop_actionObj (⟨g⟩ : Discrete H) M hM)
+    (a.twistElem ⟨g⟩ m)
+  rw [a.smul_twistElem, a.smul_twistElem, hsymm, hsymm] at key
+  exact key
+
+/-- **Derivations with the same operators.** If `e ⊗ D l` and `e ⊗ E l` act in the same way on the
+modules in `C(χ)`, and so do `e (b g)` and `e (b' g)`, then the identity of the underlying modules
+is an equivariant isomorphism from the transport along `D`, with the correction `b`, to the
+transport along `E`, with the correction `b'`. -/
+theorem isLeftLinear_firstOrderTransportIsoOfSMulEq_hom
+    (h' : (restrictCenter k Λ E).firstOrderCharacter e he χ = χ')
+    (hDE : ∀ M : ModuleCat.{w} (S ⊗[k] Λ), relativeDiscreteCentralCharacterModules χ M →
+      ∀ (l : Λ) (m : M),
+        (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m)
+    (hbb' : ∀ g, ∀ M : ModuleCat.{w} (S ⊗[k] Λ), relativeDiscreteCentralCharacterModules χ M →
+      ∀ m : M, (e • b g) • m = (e • b' g) • m) :
+    letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hS hz
+    letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ' ha hS hz
+    letI := leftLinearFirstOrderTransport.{w} ha hS hz he hD hb h
+    letI := leftLinearFirstOrderTransport.{w} ha hS hz he hE hb' h'
+    NatTrans.IsLeftLinear (firstOrderTransportIsoOfSMulEq.{w} e he hD hE h h' hDE).hom
+      (Discrete H) := by
+  let := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hS hz
+  let := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ' ha hS hz
+  let := leftLinearFirstOrderTransport.{w} ha hS hz he hD hb h
+  let := leftLinearFirstOrderTransport.{w} ha hS hz he hE hb' h'
+  let i := firstOrderTransportIsoOfSMulEq.{w} e he hD hE h h' hDE
+  -- Both composites send `x` to `(1 - e (a c)⁻¹ (b c)) x`, by the formulas for the factors. These
+  -- are applied as terms, since `rw` does not identify the underlying types of a module and its
+  -- twists.
+  refine ⟨fun c M ↦ ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ?_⟩
+  have hi (N : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (y : N.obj) :
+      (i.hom.app N).hom.hom y = y :=
+    firstOrderTransportIsoOfSMulEq_hom_app_hom_hom_apply e he hD hE h h' hDE N y
+  have hμ := leftLinearFirstOrderTransport_μₗ_hom_twistElem.{w} ha hS hz he hD hb h c M x
+  have hμ' := leftLinearFirstOrderTransport_μₗ_hom_twistElem.{w} ha hS hz he hE hb' h' c M x
+  have key : (1 - e • (a c.as).symm (b c.as)) • (show M.obj from x) =
+      (1 - e • (a c.as).symm (b' c.as)) • (show M.obj from x) := by
+    rw [sub_smul, sub_smul, smul_symm_apply_congr ha hS hz (hbb' c.as) c.as M.property]
+  exact (congrArg (i.hom.app (c ⊙ₗ M)).hom.hom hμ).trans <| (hi (c ⊙ₗ M) _).trans <|
+    (congrArg (a.twistElem c) key).trans <| hμ'.symm.trans <|
+    congrArg (μₗ (firstOrderTransport.{w} e he hE h').functor c M).hom.hom
+      ((a.actionHomRight_hom_twistElem c (i.hom.app M).hom x).trans
+        (congrArg (a.twistElem c) (hi M x))).symm
 
 /-- **Transport along the zero derivation** with the zero correction is the identity functor of the
 fiber, as an equivariant functor. -/

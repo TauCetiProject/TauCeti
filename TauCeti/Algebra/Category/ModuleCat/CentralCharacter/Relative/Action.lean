@@ -25,6 +25,8 @@ prescribed by the family is one for the twisting action.
 
 * `TauCeti.prescribedActionCharacterFamilyTrans`: the strong transformation from the action
   prescribed by the family to the twisting action.
+* `TauCeti.RelativeEquivariantLift.twistLift`: the value over `R` of a relative equivariant lift of
+  the family, as an equivariant lift for the twisting action of `H R`.
 
 ## References
 
@@ -213,5 +215,45 @@ lemma prescribedActionCharacterFamilyTrans_naturality_inv_toNatTrans_app
         g).inv.toNatTrans.app M =
       (prescribedActionCharacterFamilyIso χ a hR ha hc hz hχ R p g.as).hom.app M :=
   rfl
+
+namespace RelativeEquivariantLift
+
+variable {χ a hR ha hc hz hχ}
+  (L : RelativeEquivariantLift (prescribedCharacterFamily χ a hR ha hc hz hχ))
+
+/-- **The value of a relative lift over `R`, for the twisting action.** A relative equivariant lift
+of the family of character fibers `(R, p) ↦ C_R(p)` gives, for each coefficient object `R`, an
+equivariant lift over the category `Γ R` of the actions of `H R` by twists on the categories
+`C_R(p)`. -/
+noncomputable def twistLift :
+    EquivariantGroupoidLift (Γ.obj R) fun p ↦
+      letI := (a R).relativeDiscreteCentralCharacterMonoidalLeftAction.{u} (χ R p) (hc R) (hR R)
+        (hz R)
+      pseudofunctor (H.obj R)
+        (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory :=
+  (L.lift R).mapActions (prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R) fun _ ↦
+    Functor.isEquivalence_refl
+
+/-- The value over `R` for the twisting action is the lift over `R` with its fiber comparisons
+followed by `TauCeti.prescribedActionCharacterFamilyTrans`. -/
+lemma twistLift_eq_mapActions :
+    L.twistLift R = (L.lift R).mapActions
+      (prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R) fun _ ↦
+        Functor.isEquivalence_refl :=
+  (rfl)
+
+/-- The transport functors of the value over `R` for the twisting action are those of the relative
+lift over `R`. -/
+-- The category of the functors is given explicitly: finding it from the prescribed fibers unfolds
+-- the family of character fibers, which is slow.
+noncomputable def twistLiftTransportIso {p q : Γ.obj R} (g : p ⟶ q) :
+    Iso (C := (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory ⥤
+        (relativeDiscreteCentralCharacterModules.{u} (χ R q)).FullSubcategory)
+      ((L.twistLift R).transport g) ((L.lift R).transport g) :=
+  -- The components of `prescribedActionCharacterFamilyTrans` are identity functors, by definition.
+  (L.lift R).mapActionsTransportIso (prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R)
+    (fun _ ↦ Functor.isEquivalence_refl) g
+
+end RelativeEquivariantLift
 
 end TauCeti

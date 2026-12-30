@@ -56,7 +56,9 @@ variable {C : Type*} [Category* C] [MonoidalCategory C] {D D' : Type*} [Category
 /-- A left-linear functor commutes with the action functors: the natural isomorphism
 `actionLeft D c ⋙ F ≅ F ⋙ actionLeft D' c` whose components are the oplax lineators
 `δₗ F c X : F (c ⊙ₗ X) ⟶ c ⊙ₗ F X`, with inverse the lax lineators `μₗ F c X`. -/
-def commActionLeftIso (c : C) : actionLeft D c ⋙ F ≅ F ⋙ actionLeft D' c :=
+-- The body is exposed so that identities between lineators apply to its components when the action
+-- functors are only definitionally those of a pseudofunctor.
+@[expose] def commActionLeftIso (c : C) : actionLeft D c ⋙ F ≅ F ⋙ actionLeft D' c :=
   NatIso.ofComponents (fun X ↦ (LeftLinear.μₗIso F c X).symm)
     (fun f ↦ δₗ_naturality_right F c f)
 

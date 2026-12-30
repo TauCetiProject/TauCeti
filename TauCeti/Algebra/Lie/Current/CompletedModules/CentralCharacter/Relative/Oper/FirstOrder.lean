@@ -190,7 +190,9 @@ section Arrow
 
 omit [Invertible (2 : K)] in
 include h in
-private theorem neg_six_div_ne_zero : -(6 / (a * Module.finrank K L)) ≠ 0 := by
+/-- The factor relating the value of a differential to the label of its gauge transformation does
+not vanish at the critical level. -/
+theorem neg_six_div_mul_finrank_ne_zero : -(6 / (a * Module.finrank K L)) ≠ 0 := by
   have h2 := two_mul_ne_zero_of_smul_eq_killingForm h
   simp [right_ne_zero_of_mul h2, Module.finrank_pos.ne']
 
@@ -263,7 +265,7 @@ theorem exists_isInfinitesimalArrowLift_iff :
     fun _ ↦ (-(6 / (a * Module.finrank K L)))⁻¹ • v
   obtain ⟨D, hD⟩ := LieIdeal.surjective_mkQ _ (sugawaraOuterDerivationHom hΦ hΦs h
     (PoissonBracket.ofCompletedDifferential ρ hρ ξ))
-  exact ⟨D, ξ, hD, by simp only [hv, hξ, smul_inv_smul₀ (neg_six_div_ne_zero h)]⟩
+  exact ⟨D, ξ, hD, by simp only [hv, hξ, smul_inv_smul₀ (neg_six_div_mul_finrank_ne_zero h)]⟩
 
 namespace IsInfinitesimalArrowLift
 
@@ -307,7 +309,7 @@ theorem exists_transport_iso {D E : continuousDerivationLieAlgebra K Û}
   obtain ⟨ξ, hDξ, hf⟩ := id hD
   obtain ⟨η, hEη, hf'⟩ := id hE
   refine exists_firstOrderTransport_iso_of_smul_valueAt_eq h hs _ _ hDξ hEη ?_ _ _
-  have hv := smul_right_injective _ (neg_six_div_ne_zero h)
+  have hv := smul_right_injective _ (neg_six_div_mul_finrank_ne_zero h)
     (infinitesimalOperLoop_injective K _ (Subtype.ext (hf.symm.trans hf')))
   rw [← HahnSeries.C_mul_eq_smul, ← HahnSeries.C_mul_eq_smul, HahnSeries.C_eps_mul K,
     HahnSeries.C_eps_mul K, mapAlgHom_fstHom_valueAt, mapAlgHom_fstHom_valueAt, hv]
