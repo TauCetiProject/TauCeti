@@ -305,16 +305,6 @@ variable {ιℚ : Vℤ →ₗ[ℤ] Vℚ} {ιℂ : Vℤ →ₗ[ℤ] Vℂ}
 variable {hℚ : IsBaseChange ℚ ιℚ} {hℂ : IsBaseChange ℂ ιℂ}
 variable {n : ℤ} (hs : HodgeStructure hℂ n)
 
-private theorem WQ_le_level_of_isSubstructure (hℚ : IsBaseChange ℚ ιℚ)
-    (ht : HodgeStructure hℂ n) (p : ℤ) (U : Submodule ℚ Vℚ)
-    (hU : ht.IsSubstructure (rationalToComplexSubmodule hℚ hℂ U))
-    (hF : rationalToComplexSubmodule hℚ hℂ U ≤ ht.F p) :
-    U ≤ (level hℚ ht p).WQ := by
-  let W : RationalHodgeSubstructure hℚ ht := ofIsSubstructure U hU
-  have hW : W ≤ level hℚ ht p := (le_level_iff W p).mpr (by
-    simpa only [WC_def, show W.WQ = U from ofIsSubstructure_WQ U hU] using hF)
-  simpa only [show W.WQ = U from ofIsSubstructure_WQ U hU] using le_def.mp hW
-
 /-- The rational level filtration of a Tate twist is shifted by the twist index. -/
 @[simp]
 theorem level_tateTwist_WQ (m p : ℤ) :

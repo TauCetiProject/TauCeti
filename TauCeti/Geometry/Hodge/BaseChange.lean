@@ -240,6 +240,7 @@ theorem rationalToComplexSubmodule_eq_span (hℚ : IsBaseChange ℚ ιℚ)
     exact ⟨1 ⊗ₜ[ℚ] y, ⟨y, hy, rfl⟩, by simp⟩
 
 /-- Complexification carries the rational span of a set to the complex span of its image. -/
+@[simp]
 theorem rationalToComplexSubmodule_span (hℚ : IsBaseChange ℚ ιℚ)
     (hℂ : IsBaseChange ℂ ιℂ) (s : Set Vℚ) :
     rationalToComplexSubmodule hℚ hℂ (Submodule.span ℚ s) =

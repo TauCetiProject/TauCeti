@@ -285,7 +285,6 @@ private theorem tensor_WC_spanning (hi : IsBaseChange ℚ i) (hj : IsBaseChange 
 namespace RationalHodgeSubstructure
 
 /-- The tensor product of two rational Hodge substructures. -/
-@[expose]
 noncomputable def tensorProduct (hi : IsBaseChange ℚ i) (hj : IsBaseChange ℚ j)
     (W : RationalHodgeSubstructure hi hs) (Z : RationalHodgeSubstructure hj ht) :
     RationalHodgeSubstructure (isBaseChange_tensorLatticeMap hi hj) (hs.tensorProduct ht) := {
@@ -302,7 +301,7 @@ noncomputable def tensorProduct (hi : IsBaseChange ℚ i) (hj : IsBaseChange ℚ
 @[simp]
 theorem tensorProduct_WQ (hi : IsBaseChange ℚ i) (hj : IsBaseChange ℚ j)
     (W : RationalHodgeSubstructure hi hs) (Z : RationalHodgeSubstructure hj ht) :
-    (tensorProduct hi hj W Z).WQ = Submodule.map₂ (TensorProduct.mk ℚ A B) W.WQ Z.WQ := rfl
+    (tensorProduct hi hj W Z).WQ = Submodule.map₂ (TensorProduct.mk ℚ A B) W.WQ Z.WQ := (rfl)
 
 /-- Complexification of the tensor product is the tensor-product image of the complexifications. -/
 @[simp]
@@ -330,7 +329,8 @@ theorem tensorProduct_level_le (hi : IsBaseChange ℚ i) (hj : IsBaseChange ℚ 
     exact Submodule.map₂_le_map₂
       (RationalHodgeSubstructure.level_WC_le (hℚ := hi) (hs := hs) p)
       (RationalHodgeSubstructure.level_WC_le (hℚ := hj) (hs := ht) q)
-  exact (RationalHodgeSubstructure.le_level_iff T (p + q)).mpr hle
+  rw [← tensorProduct_WQ hi hj W Z]
+  exact le_def.mp ((RationalHodgeSubstructure.le_level_iff T (p + q)).mpr hle)
 
 end RationalHodgeSubstructure
 

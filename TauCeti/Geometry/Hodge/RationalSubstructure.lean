@@ -335,12 +335,9 @@ private theorem exists_isGreatest_level (p : ℤ) :
     rw [hWC]
     refine ⟨?_, ?_⟩
     · intro x hx
-      have heq : (⨆ i : A, i.val.WC).map (latticeConjugation hℂ).toEquiv.toLinearMap =
-          ⨆ i : A, i.val.WC := by
-        rw [← hWC]
-        simpa only [latticeConjugation_toLinearMap] using
-          rationalToComplexSubmodule_conj hℚ hℂ WQ
-      rw [← heq]
+      rw [← hWC] at hx ⊢
+      rw [latticeConjugation_toEquiv_apply]
+      rw [← rationalToComplexSubmodule_conj hℚ hℂ WQ]
       exact Submodule.mem_map_of_mem hx
     · refine iSup_le fun i ↦ i.val.isSubstructure.le_iSup_inf_piece.trans ?_
       exact iSup_mono fun q ↦ inf_le_inf (le_iSup (fun i : A ↦ i.val.WC) i) le_rfl
@@ -365,7 +362,7 @@ theorem le_level_iff (W : RationalHodgeSubstructure hℚ hs) (p : ℤ) :
     W ≤ level hℚ hs p ↔ W.WC ≤ hs.F p := by
   constructor
   · intro h
-    exact (rationalToComplexSubmodule_mono hℚ hℂ h).trans (level_WC_le p)
+    exact (rationalToComplexSubmodule_mono hℚ hℂ (le_def.mp h)).trans (level_WC_le p)
   · intro h
     exact (exists_isGreatest_level (hℚ := hℚ) (hs := hs) p).choose_spec.2 h
 
@@ -448,6 +445,18 @@ theorem map_WQ (W : RationalHodgeSubstructure hℚ hs)
     (W.map hf).WQ = W.WQ.map f := by
   simp only [map, ofIsSubstructure_WQ]
 
+/-- A rational subspace whose complexification is a substructure in the filtration step
+lies in the rational level piece. -/
+theorem WQ_le_level_of_isSubstructure (hℚ : IsBaseChange ℚ ιℚ)
+    (ht : HodgeStructure hℂ n) (p : ℤ) (U : Submodule ℚ Vℚ)
+    (hU : ht.IsSubstructure (rationalToComplexSubmodule hℚ hℂ U))
+    (hF : rationalToComplexSubmodule hℚ hℂ U ≤ ht.F p) :
+    U ≤ (level hℚ ht p).WQ := by
+  let W : RationalHodgeSubstructure hℚ ht := ofIsSubstructure U hU
+  have hW : W ≤ level hℚ ht p := (le_level_iff W p).mpr (by
+    simpa only [WC_def, show W.WQ = U from ofIsSubstructure_WQ U hU] using hF)
+  simpa only [show W.WQ = U from ofIsSubstructure_WQ U hU] using le_def.mp hW
+
 /-- Complexification commutes with the image of a rational Hodge substructure. -/
 @[simp]
 theorem map_WC (W : RationalHodgeSubstructure hℚ hs)
@@ -496,8 +505,8 @@ theorem mem_level_WQ_iff_mem_piece (p : ℤ) (hn : n ≤ 2 * p) (x : Vℚ) :
               rationalToComplexSubmodule hℚ hℂ (Submodule.span ℚ {x}) ⊓ hs.piece q) p))
           (iSup_le fun _ ↦ inf_le_left) }
     have hW : W ≤ level hℚ hs p :=
-      (le_level_iff W p).mpr (hline.trans (hs.piece_le_F p))
-    exact hW (Submodule.mem_span_singleton_self x)
+      (le_level_iff W p).mpr (by rw [WC_def]; exact hline.trans (hs.piece_le_F p))
+    exact le_def.mp hW (Submodule.mem_span_singleton_self x)
 
 end MiddleWeight
 
