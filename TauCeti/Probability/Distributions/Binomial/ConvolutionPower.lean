@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Binomial.Basic
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+public import TauCeti.MeasureTheory.Measure.AtomMixture
 
 /-!
 # Convolution powers of Bernoulli laws
@@ -15,6 +16,11 @@ The convolution power of the natural-valued Bernoulli law is binomial, and so is
 power of a binomial law. Transport along
 `multiplesHom` gives the convolution powers of a law supported on zero and a fixed element
 of a measurable additive monoid, as needed for scaled binomial renewal arrival laws.
+
+Mixing an atom at `0` of weight `w` into a law `μ` makes each term of a sum vanish with probability
+`w`. The convolution powers of the mixture are therefore the averages of those of `μ` over a
+binomial number of terms with success probability `1 - w`
+(`MeasureTheory.Measure.convolutionPower_atomMixture_zero`).
 -/
 
 public section
@@ -51,5 +57,33 @@ theorem bernoulliMeasure_convolutionPower_multiples {β : Type*} [MeasurableSpac
   simpa only [bernoulliMeasure_convolutionPower, hmap] using
     (Measure.map_convolutionPower (bernoulliMeasure (1 : ℕ) 0 p)
       (multiplesHom β a) Measurable.of_discrete n).symm
+
+/-- Mixing an atom at `0` of weight `w` into `μ` gives the law of the sum of a Bernoulli number of
+terms of law `μ`, with success probability `1 - w`. -/
+private theorem bernoulliMeasure_bind_convolutionPower {E : Type*} [MeasurableSpace E]
+    [AddMonoid E] [MeasurableAdd₂ E] (μ : Measure E) [SFinite μ] (w : unitInterval) :
+    (bernoulliMeasure (1 : ℕ) 0 (unitInterval.symm w)).bind μ.convolutionPower =
+      μ.atomMixture 0 w := by
+  have h (p : unitInterval) :
+      (unitInterval.toNNReal p : ENNReal) = ENNReal.ofReal (p : ℝ) := by
+    rw [ENNReal.ofReal, ENNReal.coe_inj]
+    ext
+    simp [unitInterval.nonneg p]
+  ext t ht
+  rw [Measure.bind_apply ht (measurable_of_countable _).aemeasurable, bernoulliMeasure_def,
+    unitInterval.symm_symm, Measure.atomMixture_def, add_comm]
+  simp [ENNReal.smul_def, h, lintegral_add_measure]
+
+/-- **Convolution powers of a law with an added atom at `0`.** If each term of a sum of `n`
+independent terms is `0` with probability `w` and has law `μ` otherwise, the number of terms of the
+second kind has law `Bin(n, 1 - w)`: the convolution power of the mixture is the binomial mixture of
+the convolution powers of `μ`. -/
+theorem _root_.MeasureTheory.Measure.convolutionPower_atomMixture_zero {E : Type*}
+    [MeasurableSpace E] [AddMonoid E] [MeasurableAdd₂ E] (μ : Measure E) [SFinite μ]
+    (w : unitInterval) (n : ℕ) :
+    (μ.atomMixture 0 w).convolutionPower n =
+      (binomial n (unitInterval.symm w)).bind μ.convolutionPower := by
+  rw [← bernoulliMeasure_bind_convolutionPower, Measure.convolutionPower_bind_convolutionPower,
+    bernoulliMeasure_convolutionPower]
 
 end TauCeti.Probability

@@ -29,6 +29,8 @@ proves that normings exist, tend to `∞`, and are regularly varying with index 
   generally every `a` with `n U (a n) → c ≠ 0`, is regularly varying with index `-1/ρ`.
   By `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, `a (m i) / a (n i) → r ^ (-1/ρ)` whenever
   `n i → ∞` and `m i / n i → r > 0`.
+* `TauCeti.IsRegularlyVarying.tendsto_natFloor_inv_mul`: if `U → 0`, the integer part of
+  `1 / U (c x)` is asymptotic to `c ^ (-ρ) / U x`.
 
 ## References
 
@@ -189,5 +191,23 @@ theorem IsRegularlyVarying.isRegularlyVarying_natCeil_of_tendsto_mul
     field_simp
   rw [Real.rpow_neg hx.le, ← Real.inv_rpow hx.le]
   exact h.tendsto_div_of_tendsto_comp_div hU hρ (inv_pos.2 hx) (hatop.comp hn) hU'
+
+/-- **Integer cutoffs `⌊1 / U (c x)⌋`.** If `U` is regularly varying with index `ρ` and tends to `0`
+at `∞`, then `⌊1 / U (c x)⌋ U x → c ^ (-ρ)` for every `c > 0`. -/
+theorem IsRegularlyVarying.tendsto_natFloor_inv_mul (h : IsRegularlyVarying ρ U)
+    (h0 : Tendsto U atTop (𝓝 0)) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun x ↦ (⌊(U (c * x))⁻¹⌋₊ : ℝ) * U x) atTop (𝓝 (c ^ (-ρ))) := by
+  have hcx : Tendsto (fun x : ℝ ↦ c * x) atTop atTop := tendsto_id.const_mul_atTop hc
+  have h1 : Tendsto (fun x ↦ (U (c * x))⁻¹) atTop atTop :=
+    tendsto_inv_nhdsGT_zero.comp
+      ((tendsto_nhdsWithin_iff.2 ⟨h0, h.eventually_pos⟩).comp hcx)
+  have h2 := ((tendsto_nat_floor_div_atTop (R := ℝ)).comp h1).mul
+    ((h.tendsto_div c hc).inv₀ (by positivity))
+  rw [← Real.rpow_neg hc.le, one_mul] at h2
+  refine h2.congr' ?_
+  filter_upwards [h.eventually_pos, hcx.eventually h.eventually_pos] with x hx hcx'
+  have := hcx'.ne'
+  simp only [Function.comp_apply, mul_comm x c]
+  field_simp
 
 end TauCeti

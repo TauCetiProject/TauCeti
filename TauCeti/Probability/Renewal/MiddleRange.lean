@@ -13,17 +13,17 @@ public import TauCeti.Probability.Distributions.Stable.Positive
 public import TauCeti.Probability.Renewal.Lattice.Window
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
-import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
 import TauCeti.MeasureTheory.Function.IntervalStep.CellAverage
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.JointConvergence
 import TauCeti.MeasureTheory.Measure.AtomMixture
 import TauCeti.Probability.Distributions.Binomial.Chernoff
 import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
 import TauCeti.Probability.Distributions.Binomial.HalfSum
-import TauCeti.Probability.Distributions.Stable.PDF
 import TauCeti.Probability.LocalLimit.Stable.ConvolutionPower
 import TauCeti.Probability.Renewal.LargeDeviation
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # The middle range of a renewal sum with infinite mean
@@ -55,16 +55,17 @@ strong renewal theorem can fail, but only because of the indices below the middl
 
 ## Proof
 
-By the local limit theorem (`MeasureTheory.Measure.localLimit_convolutionPower_nonlattice` and
-`MeasureTheory.Measure.localLimit_convolutionPower_lattice`), `x F^{∗n}((x - h, x])` is close to
-`h (x / aₙ) g(x / aₙ)`, with `g` the density of `ν` and `aₙ` the norming constants, and the sum over
-`n` is a Riemann sum for an integral of `z ^ (-α) g(z)`. For a lattice law this can fail for single
-`n`, since `F^{∗n}` may be carried by a translate of a sparser lattice. We therefore first treat the
-lazy law `F' = (F + δ₀) / 2`. It has an atom at `0`, so that the local limit theorem holds with the
-span `h` for all large `n`. The powers of `F'` are the averages of those of `F` over binomial
-indices with `n` trials and success probability `1/2`. Each index `k` therefore receives total
-weight `2` from all `n`, and the sum for `F` over `(N₁, N₂]` differs from half the sum for `F'` over
-`(2N₁, 2N₂]` only by the binomial fluctuations at the end points.
+By the local limit theorem
+(`MeasureTheory.Measure.localLimit_stable_nonlattice_convolutionPower` and
+`MeasureTheory.Measure.localLimit_stable_lattice_convolutionPower`), `x F^{∗n}((x - h, x])` is close
+to `h (x / aₙ) g(x / aₙ)`, with `g` the density of `ν` and `aₙ` the norming constants, and the sum
+over `n` is a Riemann sum for an integral of `z ^ (-α) g(z)`. For a lattice law this can fail for
+single `n`, since `F^{∗n}` may be carried by a translate of a sparser lattice. We therefore first
+treat the lazy law `F' = (F + δ₀) / 2`. It has an atom at `0`, so that the local limit theorem holds
+with the span `h` for all large `n`. The powers of `F'` are the averages of those of `F` over
+binomial indices with `n` trials and success probability `1/2`. Each index `k` therefore receives
+total weight `2` from all `n`, and the sum for `F` over `(N₁, N₂]` differs from half the sum for
+`F'` over `(2N₁, 2N₂]` only by the binomial fluctuations at the end points.
 
 ## References
 
@@ -102,34 +103,15 @@ otherwise. -/
 private abbrev lazy (F : Measure ℝ≥0) : Measure ℝ≥0 := F.atomMixture 0 unitInterval.half
 
 private theorem ae_lazy_iff (F : Measure ℝ≥0) {p : ℝ≥0 → Prop} :
-    (∀ᵐ x ∂lazy F, p x) ↔ p 0 ∧ ∀ᵐ x ∂F, p x := by
-  have h : ENNReal.ofReal (1 - unitInterval.half) ≠ 0 := by
-    rw [unitInterval.coe_half]
-    norm_num
-  rw [lazy, atomMixture_def, ae_add_measure_iff, ae_ennreal_smul_measure_iff (by simp),
-    ae_ennreal_smul_measure_iff h, ae_dirac_eq, eventually_pure]
-
-/-- The lazy law is the law of the sum of a `Bin(1, 1/2)` number of gaps of law `F`. -/
-private theorem bind_convolutionPower_eq_lazy (F : Measure ℝ≥0) [SFinite F] :
-    Ber((1 : ℕ), 0, unitInterval.half).bind F.convolutionPower = lazy F := by
-  have h1 : (unitInterval.toNNReal unitInterval.half : ℝ≥0∞) = ENNReal.ofReal (1 / 2) := by
-    rw [ENNReal.ofReal, ENNReal.coe_inj]
-    ext
-    simp
-  have h2 : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
-  rw [lazy, atomMixture_def, unitInterval.coe_half, h2, bernoulliMeasure_def,
-    unitInterval.symm_half, add_comm]
-  ext t ht
-  rw [bind_apply ht (measurable_of_countable _).aemeasurable]
-  simp [ENNReal.smul_def, h1, lintegral_add_measure]
+    (∀ᵐ x ∂lazy F, p x) ↔ p 0 ∧ ∀ᵐ x ∂F, p x :=
+  ae_atomMixture_iff F 0 unitInterval.half_ne_zero unitInterval.half_ne_one
 
 /-- The convolution powers of the lazy law are binomial averages of those of `F`. -/
 private theorem measureReal_convolutionPower_lazy (F : Measure ℝ≥0) [IsProbabilityMeasure F]
     (n : ℕ) {t : Set ℝ≥0} (ht : MeasurableSet t) :
     ((lazy F).convolutionPower n).real t =
       ∫ k, (F.convolutionPower k).real t ∂Bin(n, unitInterval.half) := by
-  rw [← bind_convolutionPower_eq_lazy, convolutionPower_bind_convolutionPower,
-    bernoulliMeasure_convolutionPower]
+  rw [lazy, convolutionPower_atomMixture_zero, unitInterval.symm_half]
   exact bind_apply_real (measurable_of_countable _).aemeasurable ht
     (.of_forall fun _ ↦ measure_ne_top _ _)
 
@@ -258,7 +240,7 @@ private theorem tendsto_mul_window_lazy [IsProbabilityMeasure F] (hα : α ∈ I
     have hspan : (lazy F).IsLatticeSpan h :=
       ⟨hg.1.pos, (ae_lazy_iff F).2 ⟨⟨0, by simp⟩, hg.1.ae_mem_range⟩⟩
     refine tendsto_mul_window_of_tendsto_sub hα.1 hF' (fun n ↦ ha n) han
-      (y := fun x ↦ h * ⌊x / h⌋) ?_ (localLimit_convolutionPower_lattice _ hα hF' han hspan
+      (y := fun x ↦ h * ⌊x / h⌋) ?_ (localLimit_stable_lattice_convolutionPower _ hα hF' han hspan
         fun x' h' hh' h0 ↦ ?_) hθ hn
     · have := (tendsto_nat_floor_div_atTop (R := ℝ)).comp (tendsto_id.atTop_div_const hpos)
       refine this.congr' ?_
@@ -269,7 +251,7 @@ private theorem tendsto_mul_window_lazy [IsProbabilityMeasure F] (hα : α ∈ I
       rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ (hpos.trans hh').le] at this
       exact hh'.not_ge this
   · refine tendsto_mul_window_of_tendsto_sub hα.1 hF' (fun n ↦ ha n) han (y := fun x ↦ x - h) ?_
-      (localLimit_convolutionPower_nonlattice _ hα hF' han (fun hlat ↦ hL ?_) h) hθ hn
+      (localLimit_stable_nonlattice_convolutionPower _ hα hF' han (fun hlat ↦ hL ?_) h) hθ hn
     · have := (tendsto_const_nhds (x := (h : ℝ))).div_atTop tendsto_id
       have := (tendsto_const_nhds (x := (1 : ℝ))).sub this
       rw [sub_zero] at this
@@ -327,7 +309,8 @@ private theorem tendsto_mul_sum_lazy [IsProbabilityMeasure F] (hα : α ∈ Ioo 
     (f := fun k ↦ x * ((lazy F).convolutionPower (N₁ x + k)).real (window h x))).comp
       (measurable_intervalCellIndex _ _)
   have hmain := tendsto_intervalIntegral_of_norm_le_const (μ := volume)
-    (.of_forall fun x ↦ (hmeas x).aestronglyMeasurable) (hbound.mono fun x hx ↦ .of_forall hx)
+    (.of_forall fun x ↦ (hmeas x).aestronglyMeasurable)
+    (hbound.mono fun x hx ↦ .of_forall fun θ _ ↦ hx θ)
     hN₁ hN₂ (.of_forall fun θ hθ' ↦ hlim θ (uIoc_of_le hθ ▸ hθ').1)
   rw [intervalIntegral.integral_const_mul] at hmain
   refine hmain.congr' ?_
@@ -379,13 +362,10 @@ private theorem intervalIntegral_limitProfile_eq_mul_integral (hα : 0 < α) {θ
 private theorem setIntegral_positiveStableMeasure_eq (hα : α ∈ Ioo 0 1) (f : ℝ → ℝ) {s : Set ℝ}
     (hs : MeasurableSet s) : ∫ z in s, f z ∂positiveStableMeasure α (Real.Gamma (1 - α)) =
       ∫ z in s, limitDensity α z * f z := by
-  have hscale := positiveStableScale_pos hα (Real.Gamma_pos_of_pos (sub_pos.2 hα.2))
-  have hdens : positiveStableMeasure α (Real.Gamma (1 - α)) =
-      volume.withDensity fun z ↦ ENNReal.ofReal (limitDensity α z) := by
-    rw [limitDensity, positiveStableMeasure_def]
-    exact eq_withDensity_charFunDensity (integrable_charFun_stableMeasure α 1 hscale _)
-  rw [hdens, setIntegral_withDensity_eq_setIntegral_toReal_smul (by fun_prop) (by simp) _ hs]
-  simp only [ENNReal.toReal_ofReal (charFunDensity_nonneg _), smul_eq_mul]
+  rw [positiveStableMeasure_eq_withDensity hα (Real.Gamma_pos_of_pos (sub_pos.2 hα.2)),
+    restrict_withDensity hs]
+  exact MeasureTheory.integral_withDensity_ofReal
+    continuous_charFunDensity.measurable.aemeasurable (.of_forall charFunDensity_nonneg) f
 
 /-- The integral of the limit profile as a truncated moment of the limit law. -/
 private theorem intervalIntegral_limitProfile (hα : α ∈ Ioo 0 1) {θ₁ θ₂ : ℝ} (hθ₁ : 0 < θ₁)
@@ -530,8 +510,8 @@ then
 
 where the integral is over `θ₂ ^ (-1 / α) < z ≤ θ₁ ^ (-1 / α)` and `ν` is the positive stable law
 with Laplace transform `λ ↦ exp (-Γ(1 - α) λ ^ α)`. -/
-theorem tendsto_mul_tailFn_mul_sum_Ioc_convolutionPower [IsProbabilityMeasure F]
-    (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F)) {h : ℝ≥0}
+theorem tendsto_mul_tailFn_mul_sum_Ioc_convolutionPower (F : Measure ℝ≥0)
+    [IsProbabilityMeasure F] (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F)) {h : ℝ≥0}
     (hh : F.IsRenewalWindow h) {N₁ N₂ : ℝ → ℕ} {θ₁ θ₂ : ℝ} (hθ₁ : 0 < θ₁)
     (hθ₂ : 0 < θ₂) (hN₁ : Tendsto (fun x ↦ N₁ x * tailFn F x) atTop (𝓝 θ₁))
     (hN₂ : Tendsto (fun x ↦ N₂ x * tailFn F x) atTop (𝓝 θ₂)) :
@@ -564,21 +544,22 @@ greatest lattice span of `F`, or any positive number if `F` is nonlattice. For e
 where the sum is over `1 / F((δx, ∞)) < n ≤ 1 / F((x / δ, ∞))` and `ν` is the positive stable law
 with Laplace transform `λ ↦ exp (-Γ(1 - α) λ ^ α)`. As `δ → 0` the limit tends to `h sin(πα) / π`,
 by `TauCeti.Probability.tendsto_mul_setIntegral_Ioc_rpow_neg_positiveStableMeasure_Gamma`. -/
-theorem tendsto_mul_tailFn_mul_sum_middle_convolutionPower [IsProbabilityMeasure F]
-    (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F)) {h : ℝ≥0}
+theorem tendsto_mul_tailFn_mul_sum_middle_convolutionPower (F : Measure ℝ≥0)
+    [IsProbabilityMeasure F] (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F)) {h : ℝ≥0}
     (hh : F.IsRenewalWindow h) {δ : ℝ} (hδ : 0 < δ) :
     Tendsto (fun x : ℝ ↦ x * tailFn F x *
       ∑ n ∈ Finset.Ioc ⌊(tailFn F (δ * x))⁻¹⌋₊ ⌊(tailFn F (x / δ))⁻¹⌋₊,
         (F.convolutionPower n).real ((↑) ⁻¹' Ioc (x - h) x)) atTop
       (𝓝 (h * (α * ∫ z in Ioc δ δ⁻¹, z ^ (-α)
         ∂positiveStableMeasure α (Real.Gamma (1 - α))))) := by
-  have h₁ := hF.tendsto_natFloor_inv_tailFn_mul hδ
-  have h₂ := hF.tendsto_natFloor_inv_tailFn_mul (inv_pos.2 hδ)
+  have h₁ := hF.tendsto_natFloor_inv_mul (tendsto_tailFn_atTop F) hδ
+  have h₂ := hF.tendsto_natFloor_inv_mul (tendsto_tailFn_atTop F) (inv_pos.2 hδ)
   simp_rw [inv_mul_eq_div] at h₂
+  rw [neg_neg] at h₁ h₂
   -- The end points of the integral.
   have hend {c : ℝ} (hc : 0 < c) : (c ^ α) ^ (-α⁻¹) = c⁻¹ := by
     rw [Real.rpow_neg (by positivity), Real.rpow_rpow_inv hc.le hα.1.ne']
-  have hmain := tendsto_mul_tailFn_mul_sum_Ioc_convolutionPower hα hF hh (by positivity)
+  have hmain := F.tendsto_mul_tailFn_mul_sum_Ioc_convolutionPower hα hF hh (by positivity)
     (by positivity) h₁ h₂
   rwa [hend hδ, hend (inv_pos.2 hδ), inv_inv] at hmain
 

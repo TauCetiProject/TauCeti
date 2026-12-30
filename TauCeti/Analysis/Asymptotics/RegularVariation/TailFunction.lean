@@ -37,8 +37,6 @@ sums with a truncated maximum.
   with `α < 1`.
 * `TauCeti.tendsto_laplaceTransform_div_pow`: if moreover `n F((a n, ∞)) → 1`, then
   `F̂(l / a n) ^ n → exp (-Γ(1 - α) l ^ α)` for `l > 0`.
-* `TauCeti.IsRegularlyVarying.tendsto_natFloor_inv_tailFn_mul`: for a tail of index `-α`, the
-  integer part of `1 / F((c x, ∞))` is asymptotic to `c ^ α / F((x, ∞))`.
 * `TauCeti.exists_tailFn_mul_le_mul_tailFn`: a regularly varying tail at `c x` is at most a
   constant multiple of the tail at `x`, for every `c > 0` and every `x`.
 * `TauCeti.exists_setIntegral_rpow_le_mul_tailFn`: for a regularly varying tail of index `-α`
@@ -132,24 +130,6 @@ theorem exists_tailFn_mul_le_mul_tailFn (F : Measure ℝ≥0) [IsFiniteMeasure F
           · exact (hpos _).le
           · exact le_max_right _ _
           · exact hanti hxx₀.le
-
-/-- **The index cutoffs `⌊1 / F((c x, ∞))⌋`.** If the tail of a finite measure `F` on `ℝ≥0` is
-regularly varying with index `-α`, then `⌊1 / F((c x, ∞))⌋ F((x, ∞)) → c ^ α` for every `c > 0`. -/
-theorem IsRegularlyVarying.tendsto_natFloor_inv_tailFn_mul {F : Measure ℝ≥0} [IsFiniteMeasure F]
-    {α : ℝ} (hF : IsRegularlyVarying (-α) (tailFn F)) {c : ℝ} (hc : 0 < c) :
-    Tendsto (fun x ↦ (⌊(tailFn F (c * x))⁻¹⌋₊ : ℝ) * tailFn F x) atTop (𝓝 (c ^ α)) := by
-  have hpos := hF.pos_of_antitone (antitone_tailFn F)
-  have h1 : Tendsto (fun x ↦ (tailFn F (c * x))⁻¹) atTop atTop :=
-    tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2
-      ⟨(tendsto_tailFn_atTop F).comp (tendsto_id.const_mul_atTop hc), .of_forall fun _ ↦ hpos _⟩)
-  have h2 := ((tendsto_nat_floor_div_atTop (R := ℝ)).comp h1).mul
-    ((hF.tendsto_div c hc).inv₀ (by positivity))
-  rw [Real.rpow_neg hc.le, inv_inv, one_mul] at h2
-  refine h2.congr fun x ↦ ?_
-  have := (hpos (c * x)).ne'
-  have := (hpos x).ne'
-  simp only [Function.comp_apply, mul_comm x c]
-  field_simp
 
 /-! ### Truncated moments -/
 

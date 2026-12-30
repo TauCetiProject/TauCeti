@@ -15,7 +15,8 @@ large `x`. Let the gap law `μ` be not concentrated at `0`. If `μ` is lattice, 
 `g`, and the renewal measure is carried by the multiples of `g`. The number of multiples of `g` in
 the window is the same for every `x` if `h` is a multiple of `g`, but otherwise depends on the
 position of `x` modulo `g`. The natural choice is `h = g`, for which the window holds exactly one
-multiple of `g`. If `μ` is nonlattice, every length `h > 0` is allowed.
+multiple of `g` (`MeasureTheory.Measure.IsLatticeSpan.measure_preimage_Ioc_sub_eq`). If `μ` is
+nonlattice, every length `h > 0` is allowed.
 
 `MeasureTheory.Measure.IsRenewalWindow μ h` is this condition on `h`. It allows the two cases to be
 stated together.
@@ -64,7 +65,7 @@ theorem IsRenewalWindow.pos (hh : μ.IsRenewalWindow h) : 0 < h :=
   hh.elim (fun hg ↦ hg.1.pos) And.right
 
 /-- The admissible window length of a lattice law is unique. -/
-theorem IsRenewalWindow.unique (hμ : μ.IsLattice) (hh : μ.IsRenewalWindow h)
+theorem IsLattice.isRenewalWindow_unique (hμ : μ.IsLattice) (hh : μ.IsRenewalWindow h)
     (hh' : μ.IsRenewalWindow h') : h = h' :=
   (hμ.isRenewalWindow_iff.1 hh).unique (hμ.isRenewalWindow_iff.1 hh')
 

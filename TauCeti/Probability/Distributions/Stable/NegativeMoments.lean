@@ -10,7 +10,6 @@ public import TauCeti.Probability.Distributions.Stable.Positive
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.CompletelyMonotone.Laplace.NegativeMoment
-import TauCeti.Probability.Distributions.Stable.PDF
 
 /-!
 # Negative moments of the positive stable laws
@@ -27,8 +26,10 @@ has finite moments of every negative order. They are the Mellin integrals of the
 * `TauCeti.Probability.integral_rpow_neg_positiveStableMeasure`: their values.
 * `TauCeti.Probability.mul_integral_rpow_neg_positiveStableMeasure_Gamma`: for `c = Γ(1 - α)`, the
   moment of order `-α` is `sin(πα) / (πα)`.
-* `TauCeti.Probability.tendsto_mul_setIntegral_Ioc_rpow_neg_positiveStableMeasure_Gamma`: that
-  moment is the limit of the integrals over `(δ, 1/δ]` as `δ → 0`.
+* `TauCeti.Probability.tendsto_setIntegral_Ioc_rpow_neg_positiveStableMeasure`: the moment of order
+  `-q` is the limit of the integrals over `(δ, 1/δ]` as `δ → 0`;
+  `TauCeti.Probability.tendsto_mul_setIntegral_Ioc_rpow_neg_positiveStableMeasure_Gamma` is the
+  case `c = Γ(1 - α)`, `q = α`.
 
 ## References
 
@@ -91,27 +92,28 @@ theorem mul_integral_rpow_neg_positiveStableMeasure_Gamma (hα : α ∈ Ioo 0 1)
   rw [← inv_div Real.pi, ← Real.Gamma_mul_Gamma_one_sub]
   field_simp
 
+/-- The moment of order `-q`, `q ≥ 0`, of a positive stable law is the limit of the integrals of
+`x ^ (-q)` over `(δ, 1/δ]` as `δ → 0`. -/
+theorem tendsto_setIntegral_Ioc_rpow_neg_positiveStableMeasure (hα : α ∈ Ioo 0 1) (hc : 0 < c)
+    (hq : 0 ≤ q) :
+    Tendsto (fun δ ↦ ∫ x in Ioc δ δ⁻¹, x ^ (-q) ∂positiveStableMeasure α c) (𝓝[>] 0)
+      (𝓝 (∫ x, x ^ (-q) ∂positiveStableMeasure α c)) := by
+  have hcover : AECover (positiveStableMeasure α c) (𝓝[>] 0) fun δ : ℝ ↦ Ioc δ δ⁻¹ := by
+    refine ⟨?_, fun _ ↦ measurableSet_Ioc⟩
+    filter_upwards [ae_pos_positiveStableMeasure hα hc] with x hx
+    filter_upwards [Ioo_mem_nhdsGT (lt_min hx (inv_pos.2 hx))] with δ hδ
+    have h1 := lt_min_iff.1 hδ.2
+    exact ⟨h1.1, (le_inv_comm₀ hδ.1 hx).1 h1.2.le⟩
+  exact hcover.integral_tendsto_of_countably_generated
+    (integrable_rpow_neg_positiveStableMeasure hα hc hq)
+
 /-- For `c = Γ(1 - α)`, the integrals of `α x ^ (-α)` over `(δ, 1/δ]` tend to `sin(πα) / π` as
 `δ → 0`. -/
 theorem tendsto_mul_setIntegral_Ioc_rpow_neg_positiveStableMeasure_Gamma (hα : α ∈ Ioo 0 1) :
     Tendsto (fun δ ↦ α * ∫ x in Ioc δ δ⁻¹, x ^ (-α) ∂positiveStableMeasure α (Real.Gamma (1 - α)))
       (𝓝[>] 0) (𝓝 (Real.sin (Real.pi * α) / Real.pi)) := by
-  have hΓ := Real.Gamma_pos_of_pos (sub_pos.2 hα.2)
-  have hint := integrable_rpow_neg_positiveStableMeasure hα hΓ hα.1.le
-  have hpos : ∀ᵐ x ∂positiveStableMeasure α (Real.Gamma (1 - α)), 0 < x := by
-    have h0 : ∀ᵐ x ∂positiveStableMeasure α (Real.Gamma (1 - α)), x ≠ 0 := by
-      rw [ae_iff, positiveStableMeasure_def]
-      simpa using stableMeasure_singleton (positiveStableScale_pos hα hΓ) (0 : ℝ)
-    filter_upwards [ae_nonneg_positiveStableMeasure hα hΓ.le, h0] with x hx hx0
-    exact hx.lt_of_ne' hx0
   rw [← mul_integral_rpow_neg_positiveStableMeasure_Gamma hα]
-  have hcover : AECover (positiveStableMeasure α (Real.Gamma (1 - α))) (𝓝[>] 0)
-      fun δ : ℝ ↦ Ioc δ δ⁻¹ := by
-    refine ⟨?_, fun _ ↦ measurableSet_Ioc⟩
-    filter_upwards [hpos] with x hx
-    filter_upwards [Ioo_mem_nhdsGT (lt_min hx (inv_pos.2 hx))] with δ hδ
-    have h1 := lt_min_iff.1 hδ.2
-    exact ⟨h1.1, (le_inv_comm₀ hδ.1 hx).1 h1.2.le⟩
-  exact (hcover.integral_tendsto_of_countably_generated hint).const_mul α
+  exact (tendsto_setIntegral_Ioc_rpow_neg_positiveStableMeasure hα
+    (Real.Gamma_pos_of_pos (sub_pos.2 hα.2)) hα.1.le).const_mul α
 
 end TauCeti.Probability

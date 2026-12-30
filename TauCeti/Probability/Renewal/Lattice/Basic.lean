@@ -48,6 +48,8 @@ continuous part, such as an exponential law, is nonlattice, whatever atoms it ma
 
 * `MeasureTheory.Measure.IsLatticeSpan.measure_Ioc_mul_eq_measure_singleton`: an interval between
   consecutive lattice points carries only its right endpoint.
+* `MeasureTheory.Measure.IsLatticeSpan.measure_preimage_Ioc_sub_eq`: for a real `x`, the window
+  `(x - a, x]` carries only the lattice point `a ⌊x / a⌋`.
 * `MeasureTheory.Measure.IsLatticeSpan.measure_Iic_eq_of_mem_Ico`: cumulative mass is constant
   between consecutive lattice points.
 * `MeasureTheory.Measure.IsLattice.isLatticeSpan_iff`: for a lattice measure, `b` is a span
@@ -170,6 +172,27 @@ theorem IsLatticeSpan.measure_Ioc_mul_eq_measure_singleton (h : μ.IsLatticeSpan
     exact Nat.cast_inj
   rw [hle, hlt, heq]
   omega
+
+/-- For a measure with span `a`, the window `(x - a, x]` contains exactly one point of `aℤ`, namely
+`a ⌊x / a⌋`, and carries only that point. -/
+theorem IsLatticeSpan.measure_preimage_Ioc_sub_eq (h : μ.IsLatticeSpan a) (x : ℝ) :
+    μ ((↑) ⁻¹' Ioc (x - a) x) = μ ((↑) ⁻¹' {(a * ⌊x / a⌋ : ℝ)}) := by
+  have hpos : (0 : ℝ) < a := NNReal.coe_pos.2 h.pos
+  refine measure_congr (Filter.eventuallyEqSet_iff.2 ?_)
+  filter_upwards [h.ae_mem_range] with p ⟨k, hk⟩
+  have hp : (p : ℝ) = a * k := by rw [← hk]; push_cast; ring
+  have hiff : ⌊x / a⌋ = (k : ℤ) ↔ x - a < a * k ∧ a * k ≤ x := by
+    rw [Int.floor_eq_iff, le_div_iff₀ hpos, div_lt_iff₀ hpos]
+    push_cast
+    constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
+  simp only [mem_preimage, mem_Ioc, mem_singleton_iff]
+  rw [hp, ← hiff, mul_right_inj' hpos.ne', eq_comm]
+  norm_cast
+
+/-- The real-valued form of `MeasureTheory.Measure.IsLatticeSpan.measure_preimage_Ioc_sub_eq`. -/
+theorem IsLatticeSpan.measureReal_preimage_Ioc_sub_eq (h : μ.IsLatticeSpan a) (x : ℝ) :
+    μ.real ((↑) ⁻¹' Ioc (x - a) x) = μ.real ((↑) ⁻¹' {(a * ⌊x / a⌋ : ℝ)}) :=
+  congrArg ENNReal.toReal (h.measure_preimage_Ioc_sub_eq x)
 
 /-- The cumulative mass of a lattice measure is constant between consecutive lattice points. -/
 theorem IsLatticeSpan.measure_Iic_eq_of_mem_Ico (h : μ.IsLatticeSpan a) {t : ℝ≥0} {n : ℕ}

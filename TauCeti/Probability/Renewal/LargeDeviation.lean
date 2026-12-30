@@ -13,8 +13,8 @@ import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
 import TauCeti.MeasureTheory.Group.Convolution.IntervalBound
 import TauCeti.MeasureTheory.Group.Convolution.Subadditive
-import TauCeti.Probability.Distributions.Stable.PDF
-import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.LocalLimit.UniformBound
 import TauCeti.Probability.Renewal.StableLimit
 
@@ -48,10 +48,11 @@ theorems with infinite mean need. The bound fails at `x = 0`, where `F^{∗0} = 
 
 Write `y = x / 2`, `F_≤` for the restriction of `F` to `[0, y]` and `F_>` for the restriction to
 `(y, ∞)`. By the uniform bound of the local limit theorem
-(`ProbabilityTheory.iIndepFun.exists_abs_mul_measureReal_Icc_le`), applied to the arrival times,
-which converge in distribution after division by `a n` to a positive stable law
-(`TauCeti.Probability.tendstoInDistribution_arrival_div`), every window of length `h` has
-`F^{∗k}`-mass at most `C₁ / a k`.
+(`ProbabilityTheory.iIndepFun.exists_abs_mul_measureReal_Icc_le`), applied to the sums of
+the coordinates of an infinite product of copies of `F`, which converge in distribution after
+division by `a n` to a positive stable law
+(`TauCeti.Probability.tendstoInDistribution_sum_eval_infinitePi_div`), every window of length `h`
+has `F^{∗k}`-mass at most `C₁ / a k`.
 
 * *A gap above `y`.* By the binomial bound
   `(F_≤ + F_>)^{∗n} ≤ F_≤^{∗n} + n F^{∗(n-1)} ∗ F_>`
@@ -201,31 +202,21 @@ theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
     {a : ℕ → ℝ} (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) (h : ℝ≥0) :
     ∃ C, ∀ (k : ℕ) (z : ℝ≥0), a k * (F.convolutionPower k).real (Icc z (z + h)) ≤ C := by
   -- Realize `F` as the law of the coordinates of a product space.
-  set P := Measure.infinitePi fun _ : ℕ ↦ F
-  set T : ℕ → (ℕ → ℝ≥0) → ℝ≥0 := fun i ω ↦ ω i
-  have hindep : iIndepFun T P := iIndepFun_eval_infinitePi _
-  have hid (n : ℕ) : IdentDistrib (T n) (T 0) P P := F.identDistrib_eval_infinitePi n 0
-  have hmap : P.map (T 0) = F := infinitePi_map_eval _ 0
   have := isProbabilityMeasure_positiveStableMeasure hα (Real.Gamma (1 - α))
-  have hconv := tendstoInDistribution_arrival_div hindep hid hα (hmap ▸ hF) (hmap ▸ han)
-  have hν : ¬ IsDegenerate (positiveStableMeasure α (Real.Gamma (1 - α))) := by
-    rw [positiveStableMeasure_def]
-    exact not_isDegenerate_stableMeasure
-      (positiveStableScale_pos hα (Real.Gamma_pos_of_pos (sub_pos.2 hα.2))) _
-  obtain ⟨C, hC⟩ := iIndepFun.exists_abs_mul_measureReal_Icc_le (b := fun _ ↦ 0)
-    (hindep.comp (fun _ ↦ ((↑) : ℝ≥0 → ℝ)) fun _ ↦ measurable_coe_nnreal_real)
-    (fun i ↦ (hid i).comp measurable_coe_nnreal_real) hν
-    (by simpa [arrival_def, T] using hconv)
+  have hiid := (F.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
+    measurable_coe_nnreal_real
+  obtain ⟨C, hC⟩ := hiid.iIndepFun.exists_abs_mul_measureReal_Icc_le (b := fun _ ↦ 0)
+    (hiid.identDistrib · 0)
+    (not_isDegenerate_positiveStableMeasure hα (Real.Gamma_pos_of_pos (sub_pos.2 hα.2)))
+    (by simpa using tendstoInDistribution_sum_eval_infinitePi_div F hα hF han)
   refine ⟨C * (1 + h), fun k z ↦ ?_⟩
-  have hlaw := (hasLaw_arrival hindep hid k).map_eq
-  rw [hmap] at hlaw
-  have hset : arrival T k ⁻¹' Icc z (z + h) =
-      {ω | ∑ i ∈ Finset.range k, (T i ω : ℝ) ∈ Icc (z : ℝ) (z + h)} := by
-    ext ω
-    simp [arrival_def, ← NNReal.coe_le_coe]
-  rw [← hlaw, map_measureReal_apply_of_aemeasurable
-    (aemeasurable_arrival (fun i ↦ (measurable_pi_apply i).aemeasurable) k) measurableSet_Icc,
-    hset]
+  have hlaw := infinitePi_real_setOf_sum_coe_mem F (Finset.range k)
+    (measurableSet_Icc (a := (z : ℝ)) (b := z + h))
+  have hset : ((↑) : ℝ≥0 → ℝ) ⁻¹' Icc (z : ℝ) (z + h) = Icc z (z + h) := by
+    ext p
+    simp [← NNReal.coe_le_coe]
+  rw [Finset.card_range, hset] at hlaw
+  rw [← hlaw]
   exact (mul_le_mul_of_nonneg_right (le_abs_self _) measureReal_nonneg).trans
     (hC k z h h.coe_nonneg)
 
