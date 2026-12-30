@@ -80,13 +80,13 @@ value of the functional of `(Ad g A - c dlog g, c)` at `g · v` is the value of 
 `d + A dt`
 (`TauCeti.CurrentAlgebra.tangentScalarExtensionEquiv_loopAdjoint_sub_loopLogDeriv`). -/
 theorem affineFunctional_lift_loopMaurerCartanAction
-    (g : Derivation.adjointFormStabilizer R⸨X⸩ (-κ)) (p : C × R)
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ (-κ)) (A : C) (c : R)
     (v : LieAlgebra.ofTwoCocycle (twoCocycleOfBilinear R 𝔤 (-κ) hκ.neg hκs.neg)) :
-    affineFunctional hκ hκs (loopAdjoint R H g p.1 - p.2 • loopLogDeriv R H g, p.2)
+    affineFunctional hκ hκs (loopAdjoint R H g A - c • loopLogDeriv R H g, c)
         ((loopMaurerCartanAction R H (-κ)).lift hκ.neg hκs.neg g v) =
-      affineFunctional hκ hκs p v := by
+      affineFunctional hκ hκs (A, c) v := by
   simpa [MaurerCartanAction.lift_apply] using affineFunctional_maurerCartanLiftEquiv hκ hκs
-    ((loopMaurerCartanAction R H (-κ)).isMaurerCartanPair g) p v
+    ((loopMaurerCartanAction R H (-κ)).isMaurerCartanPair g) A c v
 
 /-- **Gauge transformations in terms of functionals.** If `κ` is injective as a map from the
 Lie algebra to its dual, then a loop `g` preserving `κ` carries the connection `d + A dt` to
@@ -99,7 +99,7 @@ theorem pointGauge_eq_iff_forall_affineFunctional
           ((loopMaurerCartanAction R H (-κ)).lift hκ.neg hκs.neg g v) =
         affineFunctional hκ hκs (A, 1) v := by
   rw [← tangentScalarExtensionEquiv_loopAdjoint_sub_loopLogDeriv, EmbeddingLike.apply_eq_iff_eq]
-  have key := affineFunctional_lift_loopMaurerCartanAction hκ hκs g (A, 1)
+  have key := affineFunctional_lift_loopMaurerCartanAction hκ hκs g A 1
   simp only [one_smul] at key
   refine ⟨fun h v ↦ h ▸ key v, fun h ↦ ?_⟩
   refine congrArg Prod.fst (affineFunctional_injective hκ hκs

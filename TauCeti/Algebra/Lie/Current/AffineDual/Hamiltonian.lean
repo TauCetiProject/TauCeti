@@ -68,7 +68,7 @@ noncomputable section
 open Module LieModule.Cohomology
 open LieAlgebra (ofProd)
 open LieAlgebra.ofTwoCocycle (centralElement proj inl extendLinearMap extendLinearMap_apply
-  continuous_extendLinearMap linearMap_ext)
+  continuous_extendLinearMap)
 open scoped TensorProduct LaurentSeries
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
@@ -143,11 +143,13 @@ restriction to the currents along `x ↦ H_x` extends `ℓ` itself: it takes `H_
 @[simp]
 theorem hamiltonianLift_comp_inl_affineHamiltonian {ℓ : ĝ →L[k] S}
     (hℓ : ℓ (centralElement cκ) = 1) (v : ĝ) :
-    hamiltonianLift b (ℓ.comp (inl cκ)) (affineHamiltonian b hκ hκs v) = ℓ v :=
-  LinearMap.congr_fun (linearMap_ext cκ
-    (g := (hamiltonianLift b (ℓ.comp (inl cκ))).toLinearMap ∘ₗ
-      (affineHamiltonian b hκ hκs).toLinearMap)
-    (g' := ℓ.toLinearMap) (fun x ↦ by simp) (by simp [hℓ])) v
+    hamiltonianLift b (ℓ.comp (inl cκ)) (affineHamiltonian b hκ hκs v) = ℓ v := by
+  have h : (hamiltonianLift b (ℓ.comp (inl cκ))).toLinearMap ∘ₗ
+      (affineHamiltonian b hκ hκs).toLinearMap = ℓ.toLinearMap := by
+    ext : 1
+    · exact LinearMap.ext fun x ↦ by simp
+    · simp [hℓ]
+  exact LinearMap.congr_fun h v
 
 /-- **The universal property of the functions on connections.** The continuous linear maps of level
 one from the central extension to a complete Hausdorff linearly topologized commutative `k`-algebra

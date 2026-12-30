@@ -86,7 +86,7 @@ noncomputable section
 open Module LieModule.Cohomology
 open LieAlgebra (ofProd)
 open LieAlgebra.ofTwoCocycle (centralElement proj inl extendLinearMap extendLinearMap_apply
-  continuous_extendLinearMap continuousLinearMap_ext)
+  continuous_extendLinearMap)
 open scoped TensorProduct LaurentSeries
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
@@ -115,8 +115,8 @@ def affineFunctional : (S⸨X⸩ ⊗[k] L) × S →ₗ[S] (ĝ →L[k] S) where
   toFun p :=
     ⟨extendLinearMap cκ (residueFunctional κ S p.1).toLinearMap p.2,
       continuous_extendLinearMap cκ (residueFunctional κ S p.1).continuous p.2⟩
-  map_add' p q := by ext v; simp [extendLinearMap_apply]; abel
-  map_smul' r p := by ext v; simp [extendLinearMap_apply, mul_add]
+  map_add' p q := ContinuousLinearMap.ext fun v ↦ by simp [extendLinearMap_apply]; abel
+  map_smul' r p := ContinuousLinearMap.ext fun v ↦ by simp [extendLinearMap_apply, mul_add]
 
 /-- The functional of `(A, c)` in terms of the two coordinates of the extension. -/
 theorem affineFunctional_apply (p : (S⸨X⸩ ⊗[k] L) × S) (v : ĝ) :
@@ -140,11 +140,20 @@ theorem affineFunctional_centralElement (p : (S⸨X⸩ ⊗[k] L) × S) :
 /-- The functional is natural in the coefficient algebra. -/
 @[simp]
 theorem affineFunctional_map {T : Type*} [CommRing T] [Algebra k T] [TopologicalSpace T]
-    [ContinuousAdd T] [ContinuousConstSMul T T] (g : S →ₐ[k] T) (p : (S⸨X⸩ ⊗[k] L) × S) (v : ĝ) :
+    [ContinuousAdd T] [ContinuousConstSMul T T] (g : S →ₐ[k] T) (A : S⸨X⸩ ⊗[k] L) (c : S) (v : ĝ) :
     affineFunctional hκ hκs
-        (LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id p.1, g p.2) v =
-      g (affineFunctional hκ hκs p v) := by
+        (LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A, g c) v =
+      g (affineFunctional hκ hκs (A, c) v) := by
   simp [affineFunctional_apply]
+
+/-- The functional of a connection `d + A dt` is natural in the coefficient algebra. -/
+@[simp]
+theorem affineFunctional_map_one {T : Type*} [CommRing T] [Algebra k T] [TopologicalSpace T]
+    [ContinuousAdd T] [ContinuousConstSMul T T] (g : S →ₐ[k] T) (A : S⸨X⸩ ⊗[k] L) (v : ĝ) :
+    affineFunctional hκ hκs
+        (LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A, 1) v =
+      g (affineFunctional hκ hκs (A, 1) v) := by
+  rw [← affineFunctional_map, map_one]
 
 /-- The pair `(A, c)` is determined by its functional if the `S((t))`-bilinear extension of `κ` is
 injective as a map to the dual. -/
@@ -174,10 +183,12 @@ functional of exactly one pair `(A, c)`. The form `κ` need not identify `L` wit
 theorem affineFunctional_bijective : Function.Bijective (affineFunctional (S := S) hκ hκs) := by
   refine ⟨affineFunctional_injective hκ hκs hκb.1, fun ℓ ↦ ?_⟩
   obtain ⟨A, hA⟩ := (residueFunctional_bijective hκb).2 (ℓ.comp (inl cκ))
-  refine ⟨(A, ℓ (centralElement cκ)), continuousLinearMap_ext cκ ?_ (by simp)⟩
-  rw [← hA]
-  ext x
-  simp
+  refine ⟨(A, ℓ (centralElement cκ)), ?_⟩
+  ext : 1
+  · rw [← hA]
+    ext x
+    simp
+  · simp
 
 /-- If `L` is finitely generated and projective and `κ` identifies it with its dual, then over every
 commutative `k`-algebra `S` the continuous linear maps from the central extension to `S`, for the
@@ -309,7 +320,7 @@ theorem lie_affineFunctional (p : C × k) (v : ĝ) :
     ⁅v, (affineFunctional hκ hκs p : Dual k ĝ)⁆ =
       affineFunctional hκ hκs
         (⁅proj cκ v, p.1⁆ - p.2 • vectorFieldDerivation k L 1 (proj cκ v), 0) := by
-  ext w
+  refine LinearMap.ext fun w ↦ ?_
   have h : residueProductPairing k L κ ⁅p.1, proj cκ v⁆ (proj cκ w) =
       -residueProductPairing k L κ ⁅proj cκ v, p.1⁆ (proj cκ w) := by
     rw [← lie_skew, map_neg, LinearMap.neg_apply]
@@ -323,12 +334,12 @@ Maurer–Cartan pair for `-κ`, such as the adjoint action and the logarithmic d
 preserving `κ`. The value of the functional of `(φ A - c θ, c)` at the image of `v` under the lift
 of the pair to the central extension is the value of the functional of `(A, c)` at `v`. -/
 theorem affineFunctional_maurerCartanLiftEquiv {φ : C ≃ₗ⁅k⁆ C} {θ : C}
-    (h : IsMaurerCartanPair (-κ) φ θ) (p : C × k) (v : ĝ) :
-    affineFunctional hκ hκs (φ p.1 - p.2 • θ, p.2) (maurerCartanLiftEquiv hκ.neg hκs.neg h v) =
-      affineFunctional hκ hκs p v := by
+    (h : IsMaurerCartanPair (-κ) φ θ) (A : C) (c : k) (v : ĝ) :
+    affineFunctional hκ hκs (φ A - c • θ, c) (maurerCartanLiftEquiv hκ.neg hκs.neg h v) =
+      affineFunctional hκ hκs (A, c) v := by
   obtain ⟨⟨x, a⟩, rfl⟩ := (ofProd cκ).surjective v
-  have hφ : residueProductPairing k L κ (φ p.1) (φ x) = residueProductPairing k L κ p.1 x := by
-    simpa using h.residueProductPairing_map_map p.1 x
+  have hφ : residueProductPairing k L κ (φ A) (φ x) = residueProductPairing k L κ A x := by
+    simpa using h.residueProductPairing_map_map A x
   simp [hφ]
   ring
 

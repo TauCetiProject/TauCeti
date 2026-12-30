@@ -611,13 +611,17 @@ theorem extendLinearMap_centralElement (f : L →ₗ[R] N) (n : N) :
     extendLinearMap c f n (centralElement c) = n := by
   simp [extendLinearMap_apply]
 
-/-- Linear maps on the central extension of `L` by `R` are equal if they agree on `L` and at the
-central element `K`. -/
+variable {c} in
+/-- Linear maps on the central extension of `L` by `R` are equal if they have the same restriction
+to `L`, along the linear section `x ↦ (x, 0)`, and the same value at the central element `K`. -/
+@[ext]
 theorem linearMap_ext {g g' : ofTwoCocycle c →ₗ[R] N}
-    (h : ∀ x, g (ofProd c (x, 0)) = g' (ofProd c (x, 0)))
+    (h : g ∘ₗ (ofProdLinearEquiv c).toLinearMap ∘ₗ LinearMap.inl R L _ =
+      g' ∘ₗ (ofProdLinearEquiv c).toLinearMap ∘ₗ LinearMap.inl R L _)
     (hK : g (centralElement c) = g' (centralElement c)) : g = g' := by
-  ext v
+  refine LinearMap.ext fun v ↦ ?_
   obtain ⟨⟨x, a⟩, rfl⟩ := (ofProd c).surjective v
-  simp [ofProd_eq_add_smul_centralElement c x a, h, hK]
+  have hx : g (ofProd c (x, 0)) = g' (ofProd c (x, 0)) := by simpa using LinearMap.congr_fun h x
+  simp [ofProd_eq_add_smul_centralElement c x a, hx, hK]
 
 end LieAlgebra.ofTwoCocycle

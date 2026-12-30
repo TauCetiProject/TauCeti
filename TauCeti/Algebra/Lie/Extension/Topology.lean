@@ -167,12 +167,13 @@ lemma inl_apply (x : L) : inl c x = ofProd c (x, 0) := (rfl)
 
 /-- Continuous linear maps on a central extension by `R` are equal if they have the same restriction
 to `L` and the same value at the central element `K`. -/
+@[ext]
 theorem continuousLinearMap_ext {N : Type*} [AddCommMonoid N] [Module R N] [TopologicalSpace N]
-    (c : twoCocycle R L (TrivialLieModule R L R)) {g g' : ofTwoCocycle c →L[R] N}
+    {c : twoCocycle R L (TrivialLieModule R L R)} {g g' : ofTwoCocycle c →L[R] N}
     (h : g.comp (inl c) = g'.comp (inl c)) (hK : g (centralElement c) = g' (centralElement c)) :
     g = g' :=
-  ContinuousLinearMap.coe_injective <|
-    linearMap_ext c (fun x ↦ by simpa using DFunLike.congr_fun h x) hK
+  ContinuousLinearMap.coe_injective <| linearMap_ext
+    (LinearMap.ext fun x ↦ by simpa using DFunLike.congr_fun h x) hK
 
 /-- The Lie section over a subalgebra where the cocycle vanishes is continuous. -/
 theorem continuous_sectionOfVanishing (S : LieSubalgebra R L)

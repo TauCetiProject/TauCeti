@@ -443,13 +443,11 @@ theorem eq_extendExtensionAction_iff (ρ : ofTwoCocycle cP →ₗ[R] Module.End 
   have hcur : τ ∘ₗ sC = extendAction (ρ ∘ₗ sP) hρ := by
     rw [eq_extendAction_iff _ hρ hτ, ← h]
     simp only [LinearMap.comp_assoc, ofLoopExtension_comp_section]
-  refine ofTwoCocycle.linearMap_ext cC (fun u ↦ ?_) ?_
-  · simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.inl_apply,
-      coe_ofProdLinearEquiv] using
-      LinearMap.congr_fun (hcur.trans (extendExtensionAction_comp_section ρ hρ).symm) u
-  · -- The central element is the image of the one of the polynomial extension.
-    rw [extendExtensionAction, ofTwoCocycle.extendLinearMap_centralElement, ← h,
-      LinearMap.comp_apply, LieHom.coe_toLinearMap, ofLoopExtension_centralElement]
+  refine ofTwoCocycle.linearMap_ext
+    (hcur.trans (extendExtensionAction_comp_section ρ hρ).symm) ?_
+  -- The central element is the image of the one of the polynomial extension.
+  rw [extendExtensionAction, ofTwoCocycle.extendLinearMap_centralElement, ← h,
+    LinearMap.comp_apply, LieHom.coe_toLinearMap, ofLoopExtension_centralElement]
 
 /-- Central elements of the polynomial extension act by operators commuting with the extension of
 the action on currents, when `ρ` takes brackets to commutators. -/
