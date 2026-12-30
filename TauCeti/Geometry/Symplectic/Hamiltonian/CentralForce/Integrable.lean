@@ -20,8 +20,9 @@ A particle of mass `m ≠ 0` in the plane, moving in a central potential `U`, ha
 `H(q, p) = ‖p‖² / (2m) + U(‖q‖)` and the angular momentum `L(q, p) = q₁p₂ - q₂p₁`, written in an
 orthonormal basis `b` of the plane `V`. Their **energy–momentum map** is
 `F = (H, L) : V × V → ℝ²` (`TauCeti.centralForceEnergyMomentumMap`), the energy–momentum map
-`TauCeti.energyMomentumMap` of `H` and `L`. This file determines where `H` and `L` are functionally
-independent, and concludes that `F` is a completely integrable system.
+`TauCeti.energyMomentumMap` of `H` and `L` in the coordinates `TauCeti.energyMomentumCoord`. This
+file determines where `H` and `L` are functionally independent, and concludes that `F` is a
+completely integrable system.
 
 Off the collision set `q = 0`, the point `(q, p)` is a critical point of `F` exactly when the
 radial momentum vanishes, `⟪q, p⟫ = 0`, and `U'(‖q‖) = L² / (m ‖q‖³)`
@@ -155,24 +156,27 @@ variable [InnerProductSpace ℝ V] (b : OrthonormalBasis (Fin 2) ℝ V)
 in the plane, where `H(q, p) = ‖p‖² / (2m) + U(‖q‖)` is the energy and `L = q₁p₂ - q₂p₁` is the
 angular momentum in the coordinates of the orthonormal basis `b`. -/
 noncomputable def centralForceEnergyMomentumMap (m : ℝ) (U : ℝ → ℝ) : V × V → Fin 2 → ℝ :=
-  energyMomentumMap (centralForceHamiltonian m U) (angularMomentum (b 0) (b 1))
+  energyMomentumCoord ∘ energyMomentumMap (centralForceHamiltonian m U)
+    fun x ↦ LinearMap.toSpanSingleton ℝ ℝ (angularMomentum (b 0) (b 1) x)
 
 /-- The energy–momentum map of a planar central force is the energy–momentum map
-`TauCeti.energyMomentumMap` of the energy and the angular momentum. -/
+`TauCeti.energyMomentumMap` of the energy and the angular momentum, in the coordinates
+`TauCeti.energyMomentumCoord`. -/
 theorem centralForceEnergyMomentumMap_def (m : ℝ) (U : ℝ → ℝ) :
     centralForceEnergyMomentumMap b m U =
-      energyMomentumMap (centralForceHamiltonian m U) (angularMomentum (b 0) (b 1)) :=
+      energyMomentumCoord ∘ energyMomentumMap (centralForceHamiltonian m U)
+        fun x ↦ LinearMap.toSpanSingleton ℝ ℝ (angularMomentum (b 0) (b 1) x) :=
   (rfl)
 
 @[simp]
 theorem centralForceEnergyMomentumMap_zero (m : ℝ) (U : ℝ → ℝ) (x : V × V) :
     centralForceEnergyMomentumMap b m U x 0 = centralForceHamiltonian m U x := by
-  rw [centralForceEnergyMomentumMap_def, energyMomentumMap_zero]
+  simp [centralForceEnergyMomentumMap_def]
 
 @[simp]
 theorem centralForceEnergyMomentumMap_one (m : ℝ) (U : ℝ → ℝ) (x : V × V) :
     centralForceEnergyMomentumMap b m U x 1 = angularMomentum (b 0) (b 1) x := by
-  rw [centralForceEnergyMomentumMap_def, energyMomentumMap_one]
+  simp [centralForceEnergyMomentumMap_def]
 
 /-- Two states have the same image under the energy–momentum map exactly when they have the same
 energy and the same angular momentum. -/
@@ -180,8 +184,7 @@ theorem centralForceEnergyMomentumMap_eq_iff {m : ℝ} {U : ℝ → ℝ} {x y : 
     centralForceEnergyMomentumMap b m U x = centralForceEnergyMomentumMap b m U y ↔
       centralForceHamiltonian m U x = centralForceHamiltonian m U y ∧
         angularMomentum (b 0) (b 1) x = angularMomentum (b 0) (b 1) y := by
-  rw [centralForceEnergyMomentumMap_def, energyMomentumMap_eq_iff, energyMomentumMap_zero,
-    energyMomentumMap_one]
+  simp [centralForceEnergyMomentumMap_def]
 
 /-- Away from the collision set, the derivative of the energy–momentum map has the two rows
 `dH = ((U'(‖q‖) / ‖q‖) q, p / m)` and `dL = (⟪p, b₁⟫ b₀ - ⟪p, b₀⟫ b₁, ⟪q, b₀⟫ b₁ - ⟪q, b₁⟫ b₀)`,
@@ -194,7 +197,7 @@ theorem hasFDerivAt_centralForceEnergyMomentumMap {m : ℝ} {U : ℝ → ℝ} {U
         (innerSL ℝ (⟪x.2, b 1⟫_ℝ • b 0 - ⟪x.2, b 0⟫_ℝ • b 1)).coprod
           (innerSL ℝ (⟪x.1, b 0⟫_ℝ • b 1 - ⟪x.1, b 1⟫_ℝ • b 0))]) x := by
   rw [centralForceEnergyMomentumMap_def]
-  exact hasFDerivAt_energyMomentumMap (hasFDerivAt_centralForceHamiltonian hU hq)
+  exact hasFDerivAt_energyMomentumCoord_comp (hasFDerivAt_centralForceHamiltonian hU hq)
     (hasFDerivAt_angularMomentum (b 0) (b 1) x)
 
 /-- On a circular orbit, where `⟪q, p⟫ = 0` and `U' = L² / (m ‖q‖³)`, the partial gradients of the
@@ -291,7 +294,7 @@ theorem isRegularPoint_centralForceEnergyMomentumMap_iff {m : ℝ} (hm : m ≠ 0
     {U' : ℝ} {x : V × V} (hU : HasDerivAt U U' ‖x.1‖) (hq : x.1 ≠ 0) :
     IsRegularPoint 𝓘(ℝ, V × V) 𝓘(ℝ, Fin 2 → ℝ) (centralForceEnergyMomentumMap b m U) x ↔
       ¬(⟪x.1, x.2⟫_ℝ = 0 ∧ U' = angularMomentum (b 0) (b 1) x ^ 2 / (m * ‖x.1‖ ^ 3)) := by
-  rw [centralForceEnergyMomentumMap_def, isRegularPoint_energyMomentumMap_iff
+  rw [centralForceEnergyMomentumMap_def, isRegularPoint_energyMomentumCoord_comp_iff_of_hasFDerivAt
     (hasFDerivAt_centralForceHamiltonian hU hq) (hasFDerivAt_angularMomentum (b 0) (b 1) x),
     LinearIndependent.pair_iff]
   obtain ⟨q, p⟩ := x
@@ -449,7 +452,7 @@ theorem contDiffAt_centralForceEnergyMomentumMap {m : ℝ} {U : ℝ → ℝ} {n 
     (hU : ContDiffAt ℝ n U ‖x.1‖) (hq : x.1 ≠ 0) :
     ContDiffAt ℝ n (centralForceEnergyMomentumMap b m U) x := by
   rw [centralForceEnergyMomentumMap_def]
-  exact contDiffAt_energyMomentumMap_iff.2
+  exact contDiffAt_energyMomentumCoord_comp_iff.2
     ⟨contDiffAt_centralForceHamiltonian hU hq, (contDiff_angularMomentum (b 0) (b 1)).contDiffAt⟩
 
 /-- A central-force Hamiltonian `‖p‖² / (2m) + U(‖q‖)` is `C^n` on the punctured phase space when
@@ -486,8 +489,8 @@ theorem stdSymplecticForm_poissonBracket_comp_centralForceEnergyMomentumMap
     [FiniteDimensional ℝ V] (m : ℝ) (U : ℝ → ℝ) (ℓ ℓ' : (Fin 2 → ℝ) →L[ℝ] ℝ) (x : V × V) :
     (stdSymplecticForm (V := V)).poissonBracket (ℓ ∘ centralForceEnergyMomentumMap b m U)
       (ℓ' ∘ centralForceEnergyMomentumMap b m U) x = 0 := by
-  rw [centralForceEnergyMomentumMap_def, comp_energyMomentumMap, comp_energyMomentumMap,
-    SymplecticForm.poissonBracket_comb,
+  rw [centralForceEnergyMomentumMap_def, comp_energyMomentumCoord_comp,
+    comp_energyMomentumCoord_comp, SymplecticForm.poissonBracket_comb,
     stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum, mul_zero]
 
 /-- The energy and the angular momentum Poisson-commute on every open set of `V × V`, with the
@@ -512,8 +515,8 @@ theorem poissonBracket_centralForceEnergyMomentumMap_comp_subtypeVal [FiniteDime
         (stdSymplecticForm (V := V)).constSmooth)
       (fun y ↦ (centralForceEnergyMomentumMap b m U ∘ Subtype.val) y i)
       (fun y ↦ (centralForceEnergyMomentumMap b m U ∘ Subtype.val) y j) x = 0 := by
-  rw [centralForceEnergyMomentumMap_def, energyMomentumMap_comp]
-  exact SmoothTwoForm.poissonBracket_energyMomentumMap_eq_zero
+  rw [centralForceEnergyMomentumMap_def, Function.comp_assoc, energyMomentumMap_comp]
+  exact SmoothTwoForm.poissonBracket_energyMomentumCoord_comp_eq_zero
     (poissonBracket_centralForceHamiltonian_angularMomentum_comp_subtypeVal b x) i j
 
 /-- **Planar central forces are completely integrable.** On the punctured phase space
@@ -536,8 +539,8 @@ theorem isIntegrableSystem_centralForceEnergyMomentumMap [FiniteDimensional ℝ 
       ((hU.differentiableOn (by simp)).differentiableAt (Ioi_mem_nhds hr)).hasDerivAt
     exact (isRegularPoint_centralForceEnergyMomentumMap_iff b hm hU' x.property).2
       (fun h ↦ hx h.1) |>.comp (isRegularPoint_subtype_val x)
-  rw [centralForceEnergyMomentumMap_def, energyMomentumMap_comp] at hreg ⊢
-  refine SmoothTwoForm.isIntegrableSystem_energyMomentumMap
+  rw [centralForceEnergyMomentumMap_def, Function.comp_assoc, energyMomentumMap_comp] at hreg ⊢
+  refine SmoothTwoForm.isIntegrableSystem_energyMomentumCoord_comp
     (contMDiff_centralForceHamiltonian_comp_subtypeVal fun r hr ↦ hU.contDiffAt (Ioi_mem_nhds hr))
     ((contDiff_angularMomentum (b 0) (b 1)).contMDiff.comp contMDiff_subtypeVal)
     (poissonBracket_centralForceHamiltonian_angularMomentum_comp_subtypeVal b) hreg ?_

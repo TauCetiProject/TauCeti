@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Generator.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
+import TauCeti.Algebra.Homology.Single.Homology
 
 /-!
 # Separating families and cohomology in the derived category
@@ -59,8 +60,8 @@ theorem isZero_homologyFunctor_obj_of_isSeparating {P : ObjectProperty C} (hP : 
     rw [← cancel_epi ((homologyFunctorFactors C n).hom.app _),
       ← homologyFunctorFactors_hom_naturality, hg]
     simp
-  have hc : (singleObjCyclesSelfIso (.up ℤ) n S).inv ≫ cyclesMap g n = c := by
-    simp [← cancel_mono (K.iCycles n), g]
+  have hc : (singleObjCyclesSelfIso (.up ℤ) n S).inv ≫ cyclesMap g n = c :=
+    singleObjCyclesSelfIso_inv_comp_cyclesMap_mkHomFromSingle K c
   rw [← hc, Category.assoc, ← homologyπ_naturality, hgn]
   simp
 

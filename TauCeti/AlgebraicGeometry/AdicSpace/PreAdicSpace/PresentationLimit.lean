@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Stalk.LocalRing
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Units
 
 /-!
 # The presentation-limit pre-adic space
@@ -18,11 +19,16 @@ pre-adic-space object on the adic spectrum for later morphism and sheafiness con
 stalk valuation at `x` is `presentationLimitStalkValuation`
 (`presentationLimitPreAdicSpace_stalkValuation`), so the characterisation of that valuation by
 its rational germs applies to it.
+
+Elements of `A` are functions on `Spa(A, A⁺)`: `presentationLimitPreAdicSpaceStructureHom` is the
+canonical map from `A` to the sections over an open `U`, where `A` need not be complete. The
+function given by `a` is invertible on `U` exactly when `a` vanishes at no point of `U`
+(`isUnit_presentationLimitPreAdicSpaceStructureHom_iff`).
 -/
 
 public section
 
-open AlgebraicGeometry CategoryTheory TopologicalSpace
+open AlgebraicGeometry CategoryTheory Opposite TopologicalSpace
 
 namespace TauCeti.ValuationSpectrum
 
@@ -119,6 +125,64 @@ theorem presentationLimitPreAdicSpace_stalkValuation {A : Type u} [CommRing A]
       presentationLimitStalkValuation hAplus hP x := by
   rw [PreAdicSpace.stalkValuation_def]
   exact comap_residue_presentationLimitStalkResidueValuation hAplus hP x
+
+/-! ### Elements of `A` as functions -/
+
+section StructureHom
+
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  (P : PairOfDefinition A) (Aplus : Subring A) (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a)
+  (hP : P.ringOfDefinition ≤ Aplus)
+
+/-- **Elements of `A` as functions on `Spa(A, A⁺)`**: the canonical continuous ring homomorphism
+from `A`, which need not be complete, to the sections of the structure presheaf over `U`. -/
+noncomputable def presentationLimitPreAdicSpaceStructureHom
+    (U : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)) :
+    TopCommRingCat.of A ⟶
+      ((presentationLimitPreAdicSpace P Aplus hAplus hP).toPresheafedSpace.presheaf.obj
+        (op U)).obj :=
+  toPresentationLimitTopHom Aplus U ≫
+    (eqToHom (presentationLimitPresheaf_obj P Aplus (op U)).symm).hom
+
+/-- `presentationLimitPreAdicSpaceStructureHom` is the canonical map `toPresentationLimitTopHom` to
+the limit that defines the structure presheaf. -/
+theorem presentationLimitPreAdicSpaceStructureHom_def
+    (U : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)) :
+    presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP U =
+      toPresentationLimitTopHom Aplus U ≫
+        (eqToHom (presentationLimitPresheaf_obj P Aplus (op U)).symm).hom :=
+  (rfl)
+
+variable {P Aplus}
+
+variable {hAplus hP}
+
+/-- The functions given by elements of `A` are compatible with restriction. -/
+@[reassoc (attr := simp)]
+theorem presentationLimitPreAdicSpaceStructureHom_comp_map
+    {U V : (Opens (presentationLimitPreAdicSpace P Aplus hAplus hP))ᵒᵖ} (i : U ⟶ V) :
+    presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP U.unop ≫
+        ((presentationLimitPreAdicSpace P Aplus hAplus hP).toPresheafedSpace.presheaf.map i).hom =
+      presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP V.unop :=
+  -- the presheaf of `presentationLimitPreAdicSpace` is `presentationLimitPresheaf` by definition
+  toPresentationLimitTopHom_comp_presentationLimitPresheaf_map Aplus i
+
+/-- **An element `a` of `A` is an invertible function on `U` exactly when it vanishes at no point of
+`U`.** -/
+theorem isUnit_presentationLimitPreAdicSpaceStructureHom_iff
+    {U : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)} {a : A} :
+    IsUnit ((presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP U).val a) ↔
+      ∀ x ∈ U, a ∉ (x : spa Aplus).val.supp := by
+  refine Iff.trans ?_ (isUnit_toPresentationLimitTopHom_iff (P := P) (V := U) hP hAplus a)
+  rw [presentationLimitPreAdicSpaceStructureHom_def]
+  -- the identification of the sections over `U` with the limit is an isomorphism of rings; the
+  -- composite is evaluated one map at a time, and the ring equivalence attached to the isomorphism
+  -- has the same underlying function, by definition
+  exact MulEquiv.isUnit_map ((TopCommRingCat.isCompleteSeparated.ι ⋙
+    forget₂ TopCommRingCat CommRingCat).mapIso
+      (eqToIso (presentationLimitPresheaf_obj P Aplus (op U)).symm)).commRingCatIsoToRingEquiv
+
+end StructureHom
 
 end TauCeti.ValuationSpectrum
 

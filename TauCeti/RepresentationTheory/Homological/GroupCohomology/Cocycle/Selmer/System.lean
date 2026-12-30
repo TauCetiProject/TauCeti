@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import TauCeti.Algebra.MvPolynomial.PolynomialTwist
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 public import TauCeti.RingTheory.DiscreteValuationRing.KernelLength
 import TauCeti.LinearAlgebra.Matrix.Module
@@ -59,7 +59,6 @@ coefficients the vanishing condition on `N` is automatic.
 ## Main definitions
 
 * `TauCeti.cocycleSelmerMatrix N ρ X L`: the matrix of the Selmer system.
-* `TauCeti.polynomialTwist h g`: the polynomial `∏_j (1 + X_j)^(h_j(g))`.
 * `TauCeti.polynomialTwistMatrix ρ h g`: the matrix `ψ_X(g) ρ(g)` over `O[X_j]`.
 
 ## Main results
@@ -318,38 +317,9 @@ theorem exists_mem_rowLatticeMinors_length_cocycleSelmerModule {O₀ : Type*} [C
 
 end System
 
-section PolynomialTwist
+section PolynomialTwistMatrix
 
-variable {G : Type*} {O : Type*} [CommRing O] {σ : Type*} [Fintype σ] {q : ℕ}
-
-/-- **The polynomial twist** `ψ_X(g) = ∏_j (1 + X_j)^(h_j(g))` in `O[X_j : j ∈ σ]`, with the
-exponents `h_j(g) ∈ ℤ/q` read through `ZMod.val`: in `[0, q)` when `q > 0`, and as the absolute
-value of the integer `h_j(g)` when `q = 0`. Specialising `X_j` to `ζ_j - 1` gives
-`g ↦ ∏_j ζ_j^(h_j(g))` (`TauCeti.eval₂_sub_one_polynomialTwist`); when `q > 0`, the `ζ_j` are
-`q`-th roots of unity and the `h_j` are homomorphisms, this is a character of `G`. -/
-def polynomialTwist (h : σ → G → ZMod q) (g : G) : MvPolynomial σ O :=
-  ∏ j, (1 + MvPolynomial.X j) ^ (h j g).val
-
-/-- The specialisation of the polynomial twist at a point `x` over `e : O → O'` is
-`∏_j (1 + x_j)^(h_j(g))`. -/
-@[simp]
-theorem eval₂_polynomialTwist {O' : Type*} [CommRing O'] (e : O →+* O') (x : σ → O')
-    (h : σ → G → ZMod q) (g : G) :
-    MvPolynomial.eval₂ e x (polynomialTwist h g) = ∏ j, (1 + x j) ^ (h j g).val := by
-  simp [polynomialTwist, MvPolynomial.eval₂_prod]
-
-/-- The polynomial twist is `1` at an element where all the `h_j` vanish. -/
-theorem polynomialTwist_eq_one {h : σ → G → ZMod q} {g : G} (hg : ∀ j, h j g = 0) :
-    polynomialTwist (O := O) h g = 1 := by
-  simp [polynomialTwist, hg]
-
-/-- At `X_j = ζ_j - 1` the polynomial twist is the product `∏_j ζ_j^(h_j(g))`. -/
-theorem eval₂_sub_one_polynomialTwist {O' : Type*} [CommRing O'] (e : O →+* O')
-    (ζ : σ → O') (h : σ → G → ZMod q) (g : G) :
-    MvPolynomial.eval₂ e (fun j ↦ ζ j - 1) (polynomialTwist h g) = ∏ j, ζ j ^ (h j g).val := by
-  simp
-
-variable {n : Type*}
+variable {G O : Type*} [CommRing O] {σ : Type*} [Fintype σ] {q : ℕ} {n : Type*}
 
 /-- **The polynomial twist of a matrix-valued map** `g ↦ ψ_X(g) ρ(g)` over `O[X_j : j ∈ σ]`.
 Its specialisations are the matrix-valued maps `g ↦ ψ_x(g) e(ρ(g))`
@@ -384,7 +354,7 @@ theorem C_dvd_polynomialTwistMatrix_mul_sub [Group G] {N : Subgroup G} {ρ : G �
     (p s : n) :
     MvPolynomial.C a ∣ polynomialTwistMatrix ρ h (g * m) p s - polynomialTwistMatrix ρ h g p s := by
   have hψ : polynomialTwist (O := O) h (g * m) = polynomialTwist h g := by
-    simp [polynomialTwist, hh _ g m hm]
+    simp [polynomialTwist_def, hh _ g m hm]
   simp only [polynomialTwistMatrix_apply, hψ, ← mul_sub, ← map_sub]
   exact dvd_mul_of_dvd_right (map_dvd MvPolynomial.C (hρ g m hm p s)) _
 
@@ -458,6 +428,6 @@ theorem isLeast_length_cocycleSelmerModule_polynomialTwist [Fintype n] [Decidabl
     (MvPolynomial.eval₂Hom e x) (by simpa using ha)
   rwa [length_cocycleSelmerModule_eval₂Hom_polynomialTwistMatrix] at this
 
-end PolynomialTwist
+end PolynomialTwistMatrix
 
 end TauCeti

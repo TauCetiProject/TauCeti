@@ -367,13 +367,6 @@ theorem pow_card_mul_det_lozengeKernel_eq_det_incompleteBetaKernel {ι : Type*} 
 
 /-! ### Sine weights and general liquid weights -/
 
-/-- On the open triangle of slopes, the sine weights are liquid. -/
-theorem isLiquidWeights_sin {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t < 1) :
-    IsLiquidWeights (Real.sin (π * s)) (Real.sin (π * t)) (Real.sin (π * (1 - s - t))) :=
-  isLiquidWeights_of_eq_mul_norm (im_complexSlope_pos hs ht hst)
-    (sin_pi_mul_one_sub_sub_pos hs ht hst) (sin_pi_mul_eq_mul_norm_one_sub_complexSlope hs ht hst)
-    (sin_pi_mul_eq_mul_norm_complexSlope hs ht hst)
-
 /-- The comparison at a slope `(s, t)` of the open triangle, for the sine weights `w` and the
 complex slope `ξ = ξ(s, t)`:
 `w₁ G_w(u − v − e₂) = (−1)^{(u₁−v₁)+(u₂−v₂)} |ξ|^{v₁−u₁} |1−ξ|^{u₂−v₂} K_ξ(v; u)`. -/

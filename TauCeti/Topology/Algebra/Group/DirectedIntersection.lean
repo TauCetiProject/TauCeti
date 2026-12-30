@@ -8,9 +8,10 @@ module
 public import Mathlib.Topology.Algebra.Group.Subgroup
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Compactness.Compact.Directed
 
 /-!
-# Images of directed intersections of closed subgroups
+# Directed intersections of closed subgroups
 
 A continuous homomorphism from a compact group to a group with closed points commutes with downward
 directed intersections of closed subgroups. Indeed, the possible lifts of an element of every
@@ -18,9 +19,35 @@ image form a directed family of nonempty compact sets. This is the compactness s
 recover prescribed images of an inverse limit of subgroups. In particular, for a compatible
 family of subgroups under surjective projections from a compact group, the intersection of
 the pullbacks has the prescribed image at each level.
+
+If at least one member of a downward directed family of closed subgroups is compact and the
+intersection is trivial, every neighbourhood of `1` contains a member of the family
+(`Subgroup.exists_subset_of_mem_nhds_one_of_directed`). Here the ambient group need not be compact.
 -/
 
 public section
+
+open scoped Topology
+
+namespace Subgroup
+
+variable {ι G : Type*} [Group G] [TopologicalSpace G] {K : ι → Subgroup G} {i₀ : ι}
+
+/-- Every neighbourhood of `1` contains a member of a downward directed family of closed subgroups
+with trivial intersection if at least one member is compact. -/
+@[to_additive /-- Every neighbourhood of `0` contains a member of a downward directed family of
+closed additive subgroups with trivial intersection if at least one member is compact. -/]
+theorem exists_subset_of_mem_nhds_one_of_directed (hdir : Directed (· ≥ ·) K)
+    (hclosed : ∀ i, IsClosed (K i : Set G)) (hcomp : IsCompact (K i₀ : Set G))
+    (hinf : ⨅ i, K i = ⊥) {U : Set G} (hU : U ∈ 𝓝 (1 : G)) :
+    ∃ i, (K i : Set G) ⊆ U := by
+  have hdirSet : Directed (· ⊇ ·) (fun i ↦ (K i : Set G)) := fun i j ↦ by
+    obtain ⟨k, hki, hkj⟩ := hdir i j
+    exact ⟨k, SetLike.coe_subset_coe.mpr hki, SetLike.coe_subset_coe.mpr hkj⟩
+  refine hcomp.exists_subset_of_directed (V := fun i ↦ (K i : Set G)) hclosed hdirSet ?_
+  rwa [← coe_iInf, hinf, coe_bot, nhdsSet_singleton]
+
+end Subgroup
 
 namespace MonoidHom
 
