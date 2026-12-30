@@ -661,6 +661,25 @@ theorem hasLaplace_neg_pow_smul_iteratedDeriv {E : Type*} [NormedAddCommGroup E]
     rw [iteratedDeriv_succ, hder.deriv]
     simpa only [pow_succ', mul_smul] using hz'
 
+/-- A Laplace transform on `Re z > 0` is the Laplace transform near every real `x > 0`. -/
+theorem eventually_hasLaplace_of_pos {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [SMul ℂ E] {Φ : ℝ → E} {F : ℂ → E} {μ : Measure ℝ}
+    (hF : ∀ z : ℂ, 0 < z.re → HasLaplace Φ z (F z) μ) {x : ℝ} (hx : 0 < x) :
+    ∀ᶠ z in 𝓝 (x : ℂ), HasLaplace Φ z (F z) μ :=
+  ((isOpen_lt continuous_const Complex.continuous_re).eventually_mem (by simpa using hx)).mono hF
+
+/-- Along the positive real axis, the derivative of the `k`-th complex derivative of a Laplace
+transform is the `k + 1`-st complex derivative. -/
+theorem hasDerivAt_iteratedDeriv_ofReal {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {Φ : ℝ → E} {F : ℂ → E}
+    (hF : ∀ z : ℂ, 0 < z.re → HasLaplace Φ z (F z)) (k : ℕ) {x : ℝ} (hx : 0 < x) :
+    HasDerivAt (fun u : ℝ ↦ iteratedDeriv k F u) (iteratedDeriv (k + 1) F x) x := by
+  obtain ⟨_, -, h⟩ := exists_hasLaplace_neg_smul_and_hasDerivAt
+    ((eventually_hasLaplace_of_pos hF hx).eventually_nhds.mono fun z hz ↦
+      hasLaplace_neg_pow_smul_iteratedDeriv hz k)
+  rw [iteratedDeriv_succ, h.deriv]
+  simpa [Function.comp_def] using h.scomp x Complex.ofRealCLM.hasDerivAt
+
 /-- **The derivative of a Laplace transform.** If `F` is the one-sided Laplace transform of `f`
 near `s`, then `F'(s)` is the Laplace transform of `t ↦ -(t : ℂ) • f t` at `s`. -/
 theorem hasLaplace_neg_smul_deriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]

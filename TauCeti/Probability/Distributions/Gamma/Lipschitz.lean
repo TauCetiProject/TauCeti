@@ -27,7 +27,7 @@ the constant of `f` multiplied by the mean `a / r`.
   value at the mean.
 * `TauCeti.Probability.norm_integral_gammaMeasure_comp_mul_sub_le`: the averages of the dilations
   depend on the dilation factor in a Lipschitz way.
-* `TauCeti.Probability.tendsto_integral_gammaMeasure_comp_mul`: the averages of
+* `LipschitzOnWith.tendsto_integral_gammaMeasure_comp_mul`: the averages of
   `y ↦ f (t / (n + 1) * y)` against the Gamma laws of shape `n + 1` and rate `1` tend to `f t`.
 -/
 
@@ -40,7 +40,7 @@ namespace TauCeti.Probability
 
 /-- A function that is Lipschitz on the positive ray is integrable against every Gamma measure of
 nonnegative shape and rate (the zero measure when one of them is zero). -/
-theorem integrable_gammaMeasure_of_lipschitzOnWith {E : Type*} [SeminormedAddCommGroup E]
+theorem integrable_gammaMeasure_of_lipschitzOnWith {E : Type*} [SeminormedAddGroup E]
     {a r : ℝ} (ha : 0 ≤ a) (hr : 0 ≤ r) {f : ℝ → E} {K : ℝ≥0}
     (hf : LipschitzOnWith K f (Ioi 0)) : Integrable f (gammaMeasure a r) := by
   rcases ha.eq_or_lt with rfl | ha
@@ -126,8 +126,9 @@ theorem norm_integral_gammaMeasure_comp_mul_sub_le {E : Type*} [NormedAddCommGro
 
 /-- If `f` is Lipschitz on `(0, ∞)`, then for `t ≥ 0` the averages of `y ↦ f (t / (n + 1) * y)`
 against the Gamma laws of shape `n + 1` and rate `1` tend to `f t`. -/
-theorem tendsto_integral_gammaMeasure_comp_mul {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {K : ℝ≥0} (hf : LipschitzOnWith K f (Ioi 0))
+theorem _root_.LipschitzOnWith.tendsto_integral_gammaMeasure_comp_mul {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {K : ℝ≥0}
+    (hf : LipschitzOnWith K f (Ioi 0))
     {t : ℝ} (ht : 0 ≤ t) :
     Tendsto (fun n : ℕ ↦ ∫ y, f (t / (n + 1 : ℕ) * y) ∂gammaMeasure (n + 1 : ℕ) 1) atTop
       (𝓝 (f t)) := by

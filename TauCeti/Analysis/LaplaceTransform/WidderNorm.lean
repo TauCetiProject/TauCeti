@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LaplaceTransform.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.LaplaceTransform.PostWidder
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Probability.Distributions.Gamma.Lipschitz
@@ -16,6 +18,7 @@ import TauCeti.Topology.Instances.RealVectorSpace
 
 The Widder norm of a function `r` on `(0, ∞)` with values in a normed space is
 `‖r‖_W = sup_{x > 0, k ≥ 0} x ^ (k + 1) / k! * ‖r⁽ᵏ⁾(x)‖`, an extended nonnegative real number.
+Suppose `Φ` takes values in a complex Banach space.
 If `Φ` is Lipschitz on `[0, ∞)` with `Φ 0 = 0` and `r x = x * (𝓛Φ)(x)` for `x > 0`, so that `r` is
 the Laplace–Stieltjes transform of `Φ`, then `‖r‖_W` is the best Lipschitz constant of `Φ`.
 
@@ -25,16 +28,18 @@ the Laplace–Stieltjes transform of `Φ`, then `‖r‖_W` is the best Lipschit
 
 ## Main results
 
-* `TauCeti.widderNorm_def`, `TauCeti.ofReal_le_widderNorm`, `TauCeti.widderNorm_le_coe_iff`,
-  `TauCeti.widderNorm_congr`, `TauCeti.widderNorm_zero`, `TauCeti.widderNorm_eq_zero_iff`:
+* `TauCeti.widderNorm_def`, `TauCeti.ofReal_le_widderNorm`, `TauCeti.widderNorm_le_iff`,
+  `TauCeti.widderNorm_le_coe_iff`,
+  `Set.EqOn.widderNorm_congr`, `TauCeti.widderNorm_zero`, `TauCeti.widderNorm_eq_zero_iff`:
   basic properties.
-* `TauCeti.widderNorm_const_smul`, `TauCeti.widderNorm_neg`, `TauCeti.widderNorm_add_le`:
+* `TauCeti.widderNorm_const_smul`, `TauCeti.widderNorm_neg`, `ContDiffOn.widderNorm_add_le`:
   homogeneity, invariance under negation and the triangle inequality.
-* `TauCeti.widderNorm_le_of_lipschitzOnWith`: if `Φ` is `K`-Lipschitz on `[0, ∞)` and `Φ 0 = 0`,
-  then `‖r‖_W ≤ K`.
-* `TauCeti.lipschitzOnWith_of_widderNorm_le`: if `‖r‖_W ≤ K`, then `Φ` is `K`-Lipschitz on
-  `[0, ∞)`.
-* `TauCeti.widderNorm_le_iff_lipschitzOnWith`: the two together.
+* `LipschitzOnWith.widderNorm_le_of_lipschitzOnWith`: if `Φ` is `K`-Lipschitz on `[0, ∞)` and
+  `Φ 0 = 0`, then `‖r‖_W ≤ K`.
+* `LipschitzOnWith.lipschitzOnWith_of_widderNorm_le`: for a complex Banach space,
+  if `‖r‖_W ≤ K`, then `Φ` is `K`-Lipschitz on `[0, ∞)`.
+* `LipschitzOnWith.widderNorm_le_iff_lipschitzOnWith`: the isometry for a complex
+  Banach space.
 * `TauCeti.widderNorm_lt_top_of_exists_lipschitzOnWith`: a function represented by a Lipschitz
   function has finite Widder norm.
 
@@ -80,13 +85,19 @@ theorem ofReal_le_widderNorm (r : ℝ → E) {x : ℝ} (hx : 0 < x) (k : ℕ) :
   exact le_iSup₂_of_le x hx (le_iSup_of_le k le_rfl)
 
 /-- The Widder norm is at most `K` if and only if every weighted derivative is at most `K`. -/
+theorem widderNorm_le_iff {r : ℝ → E} {K : ℝ≥0∞} :
+    widderNorm r ≤ K ↔
+      ∀ x : ℝ, 0 < x → ∀ k : ℕ, ENNReal.ofReal (x ^ (k + 1) / k ! * ‖iteratedDeriv k r x‖) ≤ K := by
+  simp only [widderNorm_def, iSup_le_iff]
+
+/-- For a finite bound, the weighted derivatives can be compared in `ℝ`. -/
 theorem widderNorm_le_coe_iff {r : ℝ → E} {K : ℝ≥0} :
     widderNorm r ≤ K ↔
       ∀ x : ℝ, 0 < x → ∀ k : ℕ, x ^ (k + 1) / k ! * ‖iteratedDeriv k r x‖ ≤ K := by
-  simp only [widderNorm_def, iSup_le_iff, ENNReal.ofReal_le_coe]
+  simp only [widderNorm_le_iff, ENNReal.ofReal_le_coe]
 
 /-- The Widder norm depends only on the values on `(0, ∞)`. -/
-theorem widderNorm_congr {r₁ r₂ : ℝ → E} (h : EqOn r₁ r₂ (Ioi 0)) :
+theorem _root_.Set.EqOn.widderNorm_congr {r₁ r₂ : ℝ → E} (h : EqOn r₁ r₂ (Ioi 0)) :
     widderNorm r₁ = widderNorm r₂ := by
   simp only [widderNorm_def]
   refine iSup_congr fun x ↦ iSup_congr fun hx ↦ iSup_congr fun k ↦ ?_
@@ -100,7 +111,7 @@ theorem widderNorm_zero : widderNorm (0 : ℝ → E) = 0 := by
 /-- The Widder norm vanishes exactly when the function vanishes on `(0, ∞)`. -/
 @[simp]
 theorem widderNorm_eq_zero_iff {r : ℝ → E} : widderNorm r = 0 ↔ EqOn r 0 (Ioi 0) := by
-  refine ⟨fun h x (hx : 0 < x) ↦ ?_, fun h ↦ (widderNorm_congr h).trans widderNorm_zero⟩
+  refine ⟨fun h x (hx : 0 < x) ↦ ?_, fun h ↦ h.widderNorm_congr.trans widderNorm_zero⟩
   have h0 := ofReal_le_widderNorm r hx 0
   rw [h, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at h0
   simp only [zero_add, pow_one, Nat.factorial_zero, Nat.cast_one, div_one,
@@ -121,10 +132,10 @@ theorem widderNorm_neg (r : ℝ → E) : widderNorm (-r) = widderNorm r := by
   simp [widderNorm_def]
 
 /-- **Triangle inequality** for the Widder norm of functions smooth on `(0, ∞)`. -/
-theorem widderNorm_add_le {r₁ r₂ : ℝ → E} (h₁ : ContDiffOn ℝ (⊤ : ℕ∞) r₁ (Ioi 0))
+theorem _root_.ContDiffOn.widderNorm_add_le {r₁ r₂ : ℝ → E} (h₁ : ContDiffOn ℝ (⊤ : ℕ∞) r₁ (Ioi 0))
     (h₂ : ContDiffOn ℝ (⊤ : ℕ∞) r₂ (Ioi 0)) :
     widderNorm (r₁ + r₂) ≤ widderNorm r₁ + widderNorm r₂ := by
-  refine iSup₂_le fun x hx ↦ iSup_le fun k ↦ ?_
+  refine widderNorm_le_iff.2 fun x hx k ↦ ?_
   have hd {r : ℝ → E} (h : ContDiffOn ℝ (⊤ : ℕ∞) r (Ioi 0)) : ContDiffAt ℝ k r x :=
     contDiffAt_infty.1 (h.contDiffAt (Ioi_mem_nhds hx)) k
   rw [iteratedDeriv_add (hd h₁) (hd h₂)]
@@ -144,23 +155,6 @@ end Norm
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {Φ r : ℝ → E}
 
-/-- A Laplace transform on `Re z > 0` is the Laplace transform near every real `x > 0`. -/
-private theorem eventually_hasLaplace_of_pos {F : ℂ → E}
-    (hF : ∀ z : ℂ, 0 < z.re → HasLaplace Φ z (F z)) {x : ℝ} (hx : 0 < x) :
-    ∀ᶠ z in 𝓝 (x : ℂ), HasLaplace Φ z (F z) :=
-  ((isOpen_lt continuous_const Complex.continuous_re).eventually_mem (by simpa using hx)).mono hF
-
-/-- Along the positive real axis, the derivative of the `k`-th complex derivative of a Laplace
-transform is the `k + 1`-st complex derivative. -/
-private theorem hasDerivAt_iteratedDeriv_ofReal {F : ℂ → E}
-    (hF : ∀ z : ℂ, 0 < z.re → HasLaplace Φ z (F z)) (k : ℕ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (fun u : ℝ ↦ iteratedDeriv k F u) (iteratedDeriv (k + 1) F x) x := by
-  obtain ⟨_, -, h⟩ := exists_hasLaplace_neg_smul_and_hasDerivAt
-    ((eventually_hasLaplace_of_pos hF hx).eventually_nhds.mono fun z hz ↦
-      hasLaplace_neg_pow_smul_iteratedDeriv hz k)
-  rw [iteratedDeriv_succ, h.deriv]
-  simpa [Function.comp_def] using h.scomp x Complex.ofRealCLM.hasDerivAt
-
 /-- If `r x = x • F x` for `x > 0`, where `F` is the Laplace transform of `Φ` on `Re z > 0`, then
 `r⁽ᵏ⁺¹⁾(x) = x • F⁽ᵏ⁺¹⁾(x) + (k + 1) • F⁽ᵏ⁾(x)`. -/
 private theorem iteratedDeriv_succ_of_eq_smul {F : ℂ → E}
@@ -168,38 +162,21 @@ private theorem iteratedDeriv_succ_of_eq_smul {F : ℂ → E}
     (k : ℕ) {x : ℝ} (hx : 0 < x) :
     iteratedDeriv (k + 1) r x =
       (x : ℂ) • iteratedDeriv (k + 1) F x + ((k : ℂ) + 1) • iteratedDeriv k F x := by
-  have hmul (n : ℕ) {y : ℝ} (hy : 0 < y) :
-      HasDerivAt (fun u : ℝ ↦ (u : ℂ) • iteratedDeriv n F u)
-        ((y : ℂ) • iteratedDeriv (n + 1) F y + (1 : ℂ) • iteratedDeriv n F y) y :=
-    Complex.ofRealCLM.hasDerivAt.smul (hasDerivAt_iteratedDeriv_ofReal hF n hy)
-  induction k generalizing x with
-  | zero =>
-    have h : r =ᶠ[𝓝 x] fun u : ℝ ↦ (u : ℂ) • iteratedDeriv 0 F u :=
-      eventually_of_mem (Ioi_mem_nhds hx) fun u hu ↦ by simpa using hr u hu
-    rw [iteratedDeriv_succ, iteratedDeriv_zero, h.deriv_eq, (hmul 0 hx).deriv]
-    simp
-  | succ k ih =>
-    have h : iteratedDeriv (k + 1) r =ᶠ[𝓝 x] fun u : ℝ ↦
-        (u : ℂ) • iteratedDeriv (k + 1) F u + ((k : ℂ) + 1) • iteratedDeriv k F u :=
-      eventually_of_mem (Ioi_mem_nhds hx) fun u hu ↦ ih hu
-    rw [iteratedDeriv_succ, h.deriv_eq, ((hmul (k + 1) hx).fun_add
-      ((hasDerivAt_iteratedDeriv_ofReal hF k hx).fun_const_smul ((k : ℂ) + 1))).deriv]
-    push_cast
-    module
-
-/-- The average of `y ↦ Φ (t * y)` against the Gamma law of shape `k + 1` and rate `1` is the
-normalized coefficient of degree `k` of the Laplace transform `F` of `Φ` at `t⁻¹`. -/
-private theorem integral_gammaMeasure_comp_mul_eq {F : ℂ → E}
-    (hF : ∀ z : ℂ, 0 < z.re → HasLaplace Φ z (F z)) (k : ℕ) {t : ℝ} (ht : 0 < t) :
-    ∫ y, Φ (t * y) ∂gammaMeasure (k + 1 : ℕ) 1 =
-      ((-1) ^ k / k ! : ℂ) • ((t⁻¹ : ℝ) : ℂ) ^ (k + 1) • iteratedDeriv k F (t⁻¹ : ℝ) := by
-  have hx : 0 < t⁻¹ := inv_pos.2 ht
-  rw [← (measurableEmbedding_mulLeft₀ ht.ne').integral_map,
-    Probability.gammaMeasure_map_const_mul ht, one_div,
-    integral_gammaMeasure_eq_smul_iteratedDeriv hx.le (eventually_hasLaplace_of_pos hF hx),
-    smul_smul]
-  congr 1
-  ring
+  let G (n : ℕ) (u : ℝ) := iteratedDeriv n F u
+  have heq (n : ℕ) : EqOn (iteratedDeriv n (G 0)) (G n) (Ioi 0) :=
+    iteratedDeriv_eqOn_of_derivative_tower (F := G) isOpen_Ioi fun j _ _ hj ↦
+      hasDerivAt_iteratedDeriv_ofReal hF j hj
+  have hs : ContDiffOn ℝ (⊤ : ℕ∞) (G 0) (Ioi 0) := by
+    refine contDiffOn_of_differentiableOn_deriv fun n _ ↦ ?_
+    have hd : DifferentiableOn ℝ (G n) (Ioi 0) :=
+      fun _ hy ↦ (hasDerivAt_iteratedDeriv_ofReal hF n hy).differentiableAt.differentiableWithinAt
+    exact hd.congr ((iteratedDerivWithin_of_isOpen isOpen_Ioi).trans (heq n))
+  have h : r =ᶠ[𝓝 x] fun u : ℝ ↦ u • G 0 u :=
+    eventually_of_mem (Ioi_mem_nhds hx) fun u hu ↦ by
+      simp only [hr u hu, Complex.coe_smul, G, iteratedDeriv_zero]
+  have hd := contDiffAt_infty.1 (hs.contDiffAt (Ioi_mem_nhds hx)) (k + 1)
+  rw [h.iteratedDeriv_eq, iteratedDeriv_succ_id_smul k (by exact_mod_cast hd),
+    heq (k + 1) hx, heq k hx, Complex.coe_smul, ← Nat.cast_add_one, Nat.cast_smul_eq_nsmul]
 
 /-- If `x⁻¹ • r x` is the Laplace transform of `Φ` at every `x > 0`, then `Φ` has a Laplace
 transform `F` on `Re z > 0`, and `r x = x • F x` for `x > 0`. -/
@@ -250,7 +227,8 @@ private theorem hasDerivAt_integral_gammaMeasure_comp_mul
 
 /-- If `Φ` is `K`-Lipschitz on `[0, ∞)` with `Φ 0 = 0`, and `r x = x * (𝓛Φ)(x)` for `x > 0`, then
 the Widder norm of `r` is at most `K`. -/
-theorem widderNorm_le_of_lipschitzOnWith {K : ℝ≥0} (hΦ : LipschitzOnWith K Φ (Ici 0))
+theorem _root_.LipschitzOnWith.widderNorm_le_of_lipschitzOnWith {K : ℝ≥0}
+    (hΦ : LipschitzOnWith K Φ (Ici 0))
     (hΦ0 : Φ 0 = 0) (hr : ∀ x : ℝ, 0 < x → HasLaplace Φ x ((x : ℂ)⁻¹ • r x)) :
     widderNorm r ≤ K := by
   refine widderNorm_le_coe_iff.2 fun x hx k ↦ ?_
@@ -276,9 +254,10 @@ theorem widderNorm_le_of_lipschitzOnWith {K : ℝ≥0} (hΦ : LipschitzOnWith K 
       mul_assoc, mul_comm (K : ℝ)] at h
     exact le_of_mul_le_mul_left h (by positivity)
 
-/-- If `Φ` is Lipschitz on `[0, ∞)`, `r x = x * (𝓛Φ)(x)` for `x > 0`, and the Widder norm of `r` is
+/-- Let `E` be a complex Banach space.
+If `Φ` is Lipschitz on `[0, ∞)`, `r x = x * (𝓛Φ)(x)` for `x > 0`, and the Widder norm of `r` is
 at most `K`, then `Φ` is `K`-Lipschitz on `[0, ∞)`. The value `Φ 0` is not restricted. -/
-theorem lipschitzOnWith_of_widderNorm_le [CompleteSpace E] {K₀ K : ℝ≥0}
+theorem _root_.LipschitzOnWith.lipschitzOnWith_of_widderNorm_le [CompleteSpace E] {K₀ K : ℝ≥0}
     (hΦ : LipschitzOnWith K₀ Φ (Ici 0))
     (hr : ∀ x : ℝ, 0 < x → HasLaplace Φ x ((x : ℂ)⁻¹ • r x)) (hK : widderNorm r ≤ K) :
     LipschitzOnWith K Φ (Ici 0) := by
@@ -287,7 +266,7 @@ theorem lipschitzOnWith_of_widderNorm_le [CompleteSpace E] {K₀ K : ℝ≥0}
     (LipschitzOnWith.of_dist_le_mul fun s hs t ht ↦ ?_)
   rw [dist_eq_norm, dist_eq_norm]
   have hlim {u : ℝ} (hu : u ∈ Ioi 0) :=
-    Probability.tendsto_integral_gammaMeasure_comp_mul (hΦ.mono Ioi_subset_Ici_self)
+    (hΦ.mono Ioi_subset_Ici_self).tendsto_integral_gammaMeasure_comp_mul
       (mem_Ioi.1 hu).le
   refine le_of_tendsto' ((hlim hs).sub (hlim ht)).norm fun n ↦ ?_
   have hn : (0 : ℝ) < (n + 1 : ℕ) := by positivity
@@ -303,14 +282,15 @@ theorem lipschitzOnWith_of_widderNorm_le [CompleteSpace E] {K₀ K : ℝ≥0}
     gcongr
     exact widderNorm_le_coe_iff.1 hK _ (inv_pos.2 hu) (n + 1)
 
-/-- **The Widder norm is the best Lipschitz constant.** If `Φ` is Lipschitz on `[0, ∞)` with
-`Φ 0 = 0` and `r x = x * (𝓛Φ)(x)` for `x > 0`, then the Widder norm of `r` is at most `K` if and
+/-- **The Widder norm is the best Lipschitz constant.** Let `E` be a complex Banach space.
+If `Φ` is Lipschitz on `[0, ∞)` with `Φ 0 = 0` and `r x = x * (𝓛Φ)(x)` for `x > 0`, then
+the Widder norm of `r` is at most `K` if and
 only if `Φ` is `K`-Lipschitz on `[0, ∞)`. -/
-theorem widderNorm_le_iff_lipschitzOnWith [CompleteSpace E] {K₀ : ℝ≥0}
+theorem _root_.LipschitzOnWith.widderNorm_le_iff_lipschitzOnWith [CompleteSpace E] {K₀ : ℝ≥0}
     (hΦ : LipschitzOnWith K₀ Φ (Ici 0)) (hΦ0 : Φ 0 = 0)
     (hr : ∀ x : ℝ, 0 < x → HasLaplace Φ x ((x : ℂ)⁻¹ • r x)) (K : ℝ≥0) :
     widderNorm r ≤ K ↔ LipschitzOnWith K Φ (Ici 0) :=
-  ⟨lipschitzOnWith_of_widderNorm_le hΦ hr, fun h ↦ widderNorm_le_of_lipschitzOnWith h hΦ0 hr⟩
+  ⟨hΦ.lipschitzOnWith_of_widderNorm_le hr, fun h ↦ h.widderNorm_le_of_lipschitzOnWith hΦ0 hr⟩
 
 /-- If `r x = x * (𝓛Φ)(x)` for `x > 0`, for some `Φ` that is Lipschitz on `[0, ∞)` with `Φ 0 = 0`,
 then `r` has finite Widder norm. -/
@@ -319,6 +299,6 @@ theorem widderNorm_lt_top_of_exists_lipschitzOnWith
       ∀ x : ℝ, 0 < x → HasLaplace Φ x ((x : ℂ)⁻¹ • r x)) :
     widderNorm r < ⊤ := by
   obtain ⟨Φ, K, hΦ, hΦ0, hr⟩ := h
-  exact (widderNorm_le_of_lipschitzOnWith hΦ hΦ0 hr).trans_lt ENNReal.coe_lt_top
+  exact (hΦ.widderNorm_le_of_lipschitzOnWith hΦ0 hr).trans_lt ENNReal.coe_lt_top
 
 end TauCeti
