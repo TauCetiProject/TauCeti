@@ -173,14 +173,22 @@ theorem coreflection_pi_apply (i : Σ k, ι k) (y : ∀ k, N k) :
   · simp [coreflection_apply]
   · simp [Pi.single_eq_of_ne hl, update_of_ne hl]
 
+/-- If the roots of every factor span its weights, then the roots of the orthogonal sum span the
+weights. -/
+theorem rootSpan_pi_eq_top (h : ∀ k, (P k).rootSpan R = ⊤) : (pi P).rootSpan R = ⊤ := by
+  rw [rootSpan, coe_root_pi]
+  exact span_range_sigma_single_eq_top h
+
+/-- If the coroots of every factor span its coweights, then the coroots of the orthogonal sum span
+the coweights. -/
+theorem corootSpan_pi_eq_top (h : ∀ k, (P k).corootSpan R = ⊤) : (pi P).corootSpan R = ⊤ := by
+  rw [corootSpan, coe_coroot_pi]
+  exact span_range_sigma_single_eq_top h
+
 /-- The orthogonal sum of root systems is a root system. -/
 instance [∀ k, (P k).IsRootSystem] : (pi P).IsRootSystem where
-  span_root_eq_top := by
-    rw [coe_root_pi]
-    exact span_range_sigma_single_eq_top fun _ ↦ IsRootSystem.span_root_eq_top
-  span_coroot_eq_top := by
-    rw [coe_coroot_pi]
-    exact span_range_sigma_single_eq_top fun _ ↦ IsRootSystem.span_coroot_eq_top
+  span_root_eq_top := rootSpan_pi_eq_top P fun _ ↦ IsRootSystem.span_root_eq_top
+  span_coroot_eq_top := corootSpan_pi_eq_top P fun _ ↦ IsRootSystem.span_coroot_eq_top
 
 section IsValuedIn
 

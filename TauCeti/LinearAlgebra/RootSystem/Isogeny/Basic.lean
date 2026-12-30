@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.IndexNSmul
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.RootSystem.Hom
 
+import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.GroupTheory.Index.Basic
@@ -67,6 +68,8 @@ isogeny, which is what makes `f.comp f = smulId P p` the root-datum form of the 
   presented by an integer matrix.
 * `TauCeti.RootPairingIsogeny.toHom`: an isogeny with constant exponent `1` as a root-pairing
   morphism.
+* `TauCeti.RootPairingIsogeny.ofHom`: a morphism of root data that is injective on both lattices as
+  an isogeny with all exponents `1`.
 * `TauCeti.RootPairingIsogeny.ofEquiv`: an equivalence of root pairings is an isogeny with all
   exponents `1`.
 
@@ -161,6 +164,72 @@ def toHom (f : RootPairingIsogeny P Q) (h : ∀ i, f.exponent i = 1) : RootPairi
 @[simp] theorem toHom_indexEquiv (f : RootPairingIsogeny P Q) (h : ∀ i, f.exponent i = 1) :
     (toHom f h).indexEquiv = f.indexEquiv := by
   rw [toHom]
+
+section OfHom
+
+variable {ι ι₂ M N M₂ N₂ : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommGroup M₂]
+  [AddCommGroup N₂] {P : RootPairing ι ℤ M N} {Q : RootPairing ι₂ ℤ M₂ N₂}
+
+private theorem finiteIndex_range_of_injective {L L' : Type*} [AddCommGroup L] [AddCommGroup L']
+    [Module.Free ℤ L'] [Module.Finite ℤ L'] (f : L →ₗ[ℤ] L') (hf : Function.Injective f)
+    (h : Module.finrank ℤ L' ≤ Module.finrank ℤ L) : f.range.toAddSubgroup.FiniteIndex :=
+  have : Finite (L' ⧸ f.range.toAddSubgroup) := f.range.finiteQuotientOfFreeOfRankEq <|
+    (Submodule.finrank_le _).antisymm (h.trans_eq (LinearMap.finrank_range_of_inj hf).symm)
+  AddSubgroup.finiteIndex_of_finite_quotient
+
+/-- **A morphism of root data that is injective on both lattices is an isogeny**, with all exponents
+equal to `1`. The images of the two lattices have finite index because the lattices of weights and
+of coweights of a root datum have the same rank. -/
+def ofHom [Module.Finite ℤ M₂] (f : P.Hom Q)
+    (hf : Function.Injective f.weightMap) (hf' : Function.Injective f.coweightMap) :
+    RootPairingIsogeny P Q :=
+  have : Module.IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
+  have : Module.IsReflexive ℤ M₂ := .of_isPerfPair Q.toLinearMap
+  have : Module.Finite ℤ M := .of_injective f.weightMap hf
+  have : Module.Free ℤ N := .of_equiv P.flip.toPerfPair.symm
+  have : Module.Finite ℤ N := .equiv P.flip.toPerfPair.symm
+  have : Module.Free ℤ N₂ := .of_equiv Q.flip.toPerfPair.symm
+  have : Module.Finite ℤ N₂ := .equiv Q.flip.toPerfPair.symm
+  have hP : Module.finrank ℤ M = Module.finrank ℤ N := Module.finrank_of_isPerfPair P.toLinearMap
+  have hQ : Module.finrank ℤ M₂ = Module.finrank ℤ N₂ := Module.finrank_of_isPerfPair Q.toLinearMap
+  { weightMap := f.weightMap
+    coweightMap := f.coweightMap
+    indexEquiv := f.indexEquiv
+    exponent := 1
+    exponent_pos := by simp
+    weightMap_injective := hf
+    coweightMap_injective := hf'
+    weightMap_finiteIndex := finiteIndex_range_of_injective _ hf <| by
+      rw [hP, hQ]
+      exact LinearMap.finrank_le_finrank_of_injective hf'
+    coweightMap_finiteIndex := finiteIndex_range_of_injective _ hf' <| by
+      rw [← hP, ← hQ]
+      exact LinearMap.finrank_le_finrank_of_injective hf
+    weight_coweight_transpose := fun x y ↦
+      LinearMap.congr_fun (f.weight_coweight_transpose_apply P Q y) x
+    root_weightMap := by simp [RootPairing.Hom.root_weightMap_apply]
+    coroot_coweightMap := by simp [RootPairing.Hom.coroot_coweightMap_apply] }
+
+variable [Module.Finite ℤ M₂] (f : P.Hom Q)
+  (hf : Function.Injective f.weightMap) (hf' : Function.Injective f.coweightMap)
+
+@[simp] theorem ofHom_weightMap : (ofHom f hf hf').weightMap = f.weightMap :=
+  (rfl)
+
+@[simp] theorem ofHom_coweightMap : (ofHom f hf hf').coweightMap = f.coweightMap :=
+  (rfl)
+
+@[simp] theorem ofHom_indexEquiv : (ofHom f hf hf').indexEquiv = f.indexEquiv :=
+  (rfl)
+
+@[simp] theorem ofHom_exponent (i : ι) : (ofHom f hf hf').exponent i = 1 :=
+  (rfl)
+
+/-- The morphism underlying the isogeny given by a morphism is that morphism. -/
+@[simp] theorem toHom_ofHom : (ofHom f hf hf').toHom (fun _ ↦ ofHom_exponent f hf hf' _) = f := by
+  ext <;> simp
+
+end OfHom
 
 /-- The exponents of an isogeny intertwine the Cartan matrices of its source and target. -/
 theorem exponent_mul_pairing (f : RootPairingIsogeny P Q) (i j : ι) :

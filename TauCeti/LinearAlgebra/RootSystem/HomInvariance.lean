@@ -46,6 +46,8 @@ weight-space vectors.
   kernel is the preimage of the target central kernel under the weight map.
 * `RootPairing.Equiv.map_corootKer`: an equivalence of root pairings maps the central kernel onto
   the target central kernel.
+* `RootPairing.Hom.bijective_weightMap_iff_coweightMap`: the weight map is bijective exactly when
+  the coweight map is.
 * `RootPairing.Hom.isValuedIn`: the target root pairing takes values in any coefficient ring in
   which the source root pairing takes values. `RootPairing.Hom.isValuedIn_source` is the converse.
 * `RootPairing.Hom.pairingIn_indexEquiv`: the index bijection preserves pairings valued in a
@@ -179,6 +181,27 @@ theorem weightMap_reflection (f : P.Hom P₂) (i : ι) (x : M) :
     f.weightMap (P.reflection i x) = P₂.reflection (f.indexEquiv i) (f.weightMap x) := by
   rw [reflection_apply, reflection_apply, map_sub, map_smul, Hom.root_weightMap_apply,
     coroot'_weightMap]
+
+/-- The weight map of a homomorphism of root pairings is the transpose of its coweight map. -/
+theorem weightMap_eq_comp_dualMap (f : P.Hom P₂) :
+    f.weightMap = P₂.toPerfPair.symm.toLinearMap ∘ₗ f.coweightMap.dualMap ∘ₗ
+      P.toPerfPair.toLinearMap := by
+  ext x
+  refine P₂.toPerfPair.injective (LinearMap.ext fun y ↦ ?_)
+  simpa using LinearMap.congr_fun (f.weight_coweight_transpose_apply P P₂ y) x
+
+private theorem bijective_weightMap_of_coweightMap (f : P.Hom P₂)
+    (h : Bijective f.coweightMap) : Bijective f.weightMap := by
+  rw [f.weightMap_eq_comp_dualMap]
+  exact (P.toPerfPair.trans
+    ((LinearEquiv.ofBijective _ h).dualMap.trans P₂.toPerfPair.symm)).bijective
+
+/-- The weight map of a homomorphism of root pairings is bijective exactly when its coweight map
+is. In that case the homomorphism is an equivalence. -/
+theorem bijective_weightMap_iff_coweightMap (f : P.Hom P₂) :
+    Bijective f.weightMap ↔ Bijective f.coweightMap :=
+  ⟨fun h ↦ by simpa using f.flip.bijective_weightMap_of_coweightMap (by simpa using h),
+    f.bijective_weightMap_of_coweightMap⟩
 
 /-- If the target of a homomorphism of root pairings is reduced, then so is the source. The weight
 map need not be injective. For the other direction see `RootPairing.Hom.isReduced`. -/
