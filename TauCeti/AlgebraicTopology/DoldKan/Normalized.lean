@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.DoldKan.Equivalence
 public import TauCeti.AlgebraicTopology.DoldKan.Retract
+import TauCeti.AlgebraicTopology.DoldKan.Degeneracies
 
 /-!
 # Chain maps out of the normalized Moore complex
@@ -22,6 +23,7 @@ alternating face map complexes have the simplices as a basis.
 
 ## Main definitions and results
 
+* `AlgebraicTopology.DoldKan.normalizedMooreComplexRetract`: `N[X]` as a retract of `K[X]`.
 * `AlgebraicTopology.DoldKan.normalizedMooreComplexHomEquiv`: chain maps `N[X] ⟶ L` are the chain
   maps `K[X] ⟶ L` vanishing on degeneracies.
 * `CategoryTheory.SimplicialObject.quasiIso_normalizedMooreComplex_map_iff_N`,
@@ -38,6 +40,60 @@ namespace AlgebraicTopology.DoldKan
 
 variable {A : Type*} [Category* A] [Abelian A]
 
+/-- The normalized Moore complex of a simplicial object `X` as a retract of its alternating face map
+complex. The inclusion is that of the subcomplex on which all but one of the faces vanish. The
+projection is the quotient by the degeneracies. -/
+noncomputable def normalizedMooreComplexRetract (X : SimplicialObject A) :
+    Retract ((normalizedMooreComplex A).obj X) ((alternatingFaceMapComplex A).obj X) where
+  i := inclusionOfMooreComplexMap X
+  r := PInftyToNormalizedMooreComplex X
+  retract := (splitMonoInclusionOfMooreComplexMap X).id
+
+@[simp]
+lemma normalizedMooreComplexRetract_i (X : SimplicialObject A) :
+    (normalizedMooreComplexRetract X).i = inclusionOfMooreComplexMap X := (rfl)
+
+@[simp]
+lemma normalizedMooreComplexRetract_r (X : SimplicialObject A) :
+    (normalizedMooreComplexRetract X).r = PInftyToNormalizedMooreComplex X := (rfl)
+
+/-- The projection onto the normalized Moore complex vanishes on degeneracies. -/
+lemma degeneraciesVanish_normalizedMooreComplexRetract_r_f (X : SimplicialObject A) (n : ℕ) :
+    DegeneraciesVanish (X := X) ((normalizedMooreComplexRetract X).r.f n) := by
+  rw [normalizedMooreComplexRetract_r, ← PInfty_comp_PInftyToNormalizedMooreComplex,
+    HomologicalComplex.comp_f]
+  exact (degeneraciesVanishPInfty_f X n).comp _
+
+/-- In every degree, the projection onto the normalized Moore complex followed by its inclusion is
+the idempotent `PInfty`. -/
+@[reassoc]
+lemma normalizedMooreComplexRetract_r_f_comp_i_f (X : SimplicialObject A) (n : ℕ) :
+    (normalizedMooreComplexRetract X).r.f n ≫ (normalizedMooreComplexRetract X).i.f n =
+      PInfty.f n := by
+  rw [← HomologicalComplex.comp_f, normalizedMooreComplexRetract_r, normalizedMooreComplexRetract_i]
+  -- the complexes in Mathlib's identity are by definition the values of the two functors on `X`
+  exact congr(($(PInftyToNormalizedMooreComplex_comp_inclusionOfMooreComplexMap X)).f n)
+
+/-- A morphism out of `X _⦋n⦌` vanishes on degeneracies exactly when it factors through the
+projection onto the normalized Moore complex. -/
+lemma normalizedMooreComplexRetract_r_f_i_f_comp_eq_self_iff
+    {X : SimplicialObject A} {n : ℕ} {T : A} (f : X.obj (.op (.mk n)) ⟶ T) :
+    (normalizedMooreComplexRetract X).r.f n ≫ (normalizedMooreComplexRetract X).i.f n ≫ f = f ↔
+      DegeneraciesVanish (X := X) f := by
+  rw [normalizedMooreComplexRetract_r_f_comp_i_f_assoc, degeneraciesVanish_iff_PInfty_f_comp]
+
+/-- Let `F` be an additive functor. A morphism out of `F (X _⦋n⦌)` vanishes on the images of the
+degeneracies exactly when it factors through the image of the projection onto the normalized Moore
+complex. -/
+lemma map_normalizedMooreComplexRetract_r_f_i_f_comp_eq_self_iff {D : Type*} [Category* D]
+    [Preadditive D] (F : A ⥤ D) [F.Additive] {X : SimplicialObject A} {n : ℕ} {T : D}
+    (f : F.obj (X.obj (.op (.mk n))) ⟶ T) :
+    F.map ((normalizedMooreComplexRetract X).r.f n) ≫
+        F.map ((normalizedMooreComplexRetract X).i.f n) ≫ f = f ↔
+      DegeneraciesVanish (X := ((SimplicialObject.whiskering A D).obj F).obj X) f := by
+  rw [← F.map_comp_assoc, normalizedMooreComplexRetract_r_f_comp_i_f,
+    degeneraciesVanish_iff_PInfty_f_comp, map_PInfty_f]
+
 /-- Chain maps out of the normalized Moore complex of a simplicial object `X` are the chain maps
 out of its alternating face map complex that vanish on degeneracies. -/
 noncomputable def normalizedMooreComplexHomEquiv (X : SimplicialObject A)
@@ -45,24 +101,19 @@ noncomputable def normalizedMooreComplexHomEquiv (X : SimplicialObject A)
     ((normalizedMooreComplex A).obj X ⟶ L) ≃
       {f : (alternatingFaceMapComplex A).obj X ⟶ L //
         ∀ n, DegeneraciesVanish (X := X) (f.f n)} where
-  toFun φ := ⟨PInftyToNormalizedMooreComplex X ≫ φ, fun n ↦ by
-    have := (degeneraciesVanishPInfty_f X n).comp ((PInftyToNormalizedMooreComplex X ≫ φ).f n)
-    rwa [← HomologicalComplex.comp_f,
-      (Category.assoc _ _ _).symm.trans (PInfty_comp_PInftyToNormalizedMooreComplex X =≫ φ)]
-      at this⟩
+  toFun φ := ⟨PInftyToNormalizedMooreComplex X ≫ φ, fun n ↦
+    -- The projection of `normalizedMooreComplexRetract` is `PInftyToNormalizedMooreComplex` by
+    -- definition (`normalizedMooreComplexRetract_r`).
+    (degeneraciesVanish_normalizedMooreComplexRetract_r_f X n).comp (φ.f n)⟩
   invFun f := inclusionOfMooreComplexMap X ≫ f.val
   -- Mathlib states these identities with `N[X]`, which is not reducibly the source of `φ`, so
   -- they are composed as terms rather than rewritten.
   left_inv φ :=
     (Category.assoc _ _ _).symm.trans
       (((splitMonoInclusionOfMooreComplexMap X).id =≫ φ).trans (Category.id_comp φ))
-  right_inv f := Subtype.ext <| (Category.assoc _ _ _).symm.trans <|
-    (PInftyToNormalizedMooreComplex_comp_inclusionOfMooreComplexMap X =≫ f.val).trans <| by
-      ext n
-      have h := PInfty_f_add_QInfty_f (X := X) n =≫ f.val.f n
-      rw [Preadditive.add_comp, (degeneraciesVanish_iff_QInfty_f_comp _).1 (f.property n), add_zero,
-        Category.id_comp] at h
-      exact h
+  -- The two maps are those of `normalizedMooreComplexRetract` by definition.
+  right_inv f := Subtype.ext <| HomologicalComplex.hom_ext _ _ fun n ↦
+    (normalizedMooreComplexRetract_r_f_i_f_comp_eq_self_iff _).2 (f.property n)
 
 /-- A chain map out of the normalized Moore complex corresponds to its composite with the
 projection `PInftyToNormalizedMooreComplex X`. -/
