@@ -183,8 +183,10 @@ private theorem eq_one_of_slices_of_isNoetherianRing [IsProper f] [Flat f]
     change IsField Γ(Limits.pullback r (φ m), ⊤)
     exact isField_of_universallyClosed m.ResidueField (Limits.pullback.snd r (φ m))
   · -- The section `(x₀, b₀)` gives a point of the union of the two faces on every fibre.
+    have : Surjective ((x₀ ≫ sX) ≫ pX ≫ f) := by
+      rw [Category.assoc, reassoc_of% hsX, hx₀]
+      infer_instance
     obtain ⟨y, -, hy⟩ := (Hm m).exists_apply_eq_and_mem_support_of_le_ker (σ := x₀ ≫ sX)
-      (by rw [Category.assoc, reassoc_of% hsX, hx₀])
       (inf_le_left.trans (Scheme.Hom.le_ker_comp _ _)) (IsLocalRing.closedPoint m.ResidueField)
     exact ⟨y, by rwa [Scheme.IdealSheafData.support_comap]⟩
 
@@ -193,6 +195,23 @@ private theorem eq_one_of_slices_of_isNoetherianRing [IsProper f] [Flat f]
 section Correction
 
 variable {T Q : Scheme.{u}} {r : Q ⟶ T} {t : T ⟶ S}
+
+/-- Let `e₁`, `e₂` and `e₀` be endomorphisms of `P` over `S`, and let `s : Y ⟶ P` be a face such
+that `e₁` fixes `s` and `e₂` agrees with `e₀` on `s`. Then the correction of a class `a` by the
+pullbacks along `e₁`, `e₂` and `e₀` is trivial on the inverse image of `s`. -/
+private theorem pullback_fst_correction_eq_one {p : P ⟶ S} {q : Q ⟶ P} (HQ : IsPullback q r p t)
+    {Y : Scheme.{u}} {s : Y ⟶ P} {e₁ e₂ e₀ : P ⟶ P} (he₁ : e₁ ≫ p = p) (he₂ : e₂ ≫ p = p)
+    (he₀ : e₀ ≫ p = p) (h₁ : s ≫ e₁ = s) (h₂ : s ≫ e₂ = s ≫ e₀) (a : LineBundleClass Q) :
+    pullback (Limits.pullback.fst q s) (a / (pullback (HQ.baseChangeMap HQ e₁ he₁) a *
+      pullback (HQ.baseChangeMap HQ e₂ he₂) a) * pullback (HQ.baseChangeMap HQ e₀ he₀) a) = 1 := by
+  have w := Limits.pullback.condition (f := q) (g := s)
+  have k₁ : Limits.pullback.fst q s ≫ HQ.baseChangeMap HQ e₁ he₁ = Limits.pullback.fst q s :=
+    HQ.comp_baseChangeMap HQ he₁ (by rw [reassoc_of% w, h₁, w]) rfl
+  have k₂ : Limits.pullback.fst q s ≫ HQ.baseChangeMap HQ e₂ he₂ =
+      Limits.pullback.fst q s ≫ HQ.baseChangeMap HQ e₀ he₀ :=
+    HQ.comp_baseChangeMap HQ he₂ (by simp only [Category.assoc, HQ.baseChangeMap_fst,
+      reassoc_of% w, h₂]) (by rw [Category.assoc, HQ.baseChangeMap_snd])
+  simp only [pullback_mul, pullback_div, pullback_comp, k₁, k₂, div_mul_eq_mul_div, div_self']
 
 include H hsX hsXb hsB hsBx hx₀ in
 /-- If the pullback of a class `a` along `P ×_S T ⟶ P ×_S T'` is trivial on both faces, then it is
@@ -224,29 +243,13 @@ private theorem exists_pullback_eq_and_slices {T' Q' : Scheme.{u}} {q : Q ⟶ P}
       rw [pullback_comp, this, ← pullback_comp]
       refine pullback_eq_one_of_comp_eq h (x := q ≫ v) ?_
       rw [HQ.baseChangeMap_fst, Category.assoc, hev]
-    rw [pullback_mul, pullback_div, pullback_mul, key e₁ rfl haX, key e₂ rfl haB,
-      key e₀ (v := pX ≫ f ≫ x₀) (by simp only [Category.assoc]) haX, mul_one, mul_one, div_one]
-  · have w := Limits.pullback.condition (f := q') (g := sX)
-    have h₁ := HQ'.comp_baseChangeMap HQ' e₁ (z := Limits.pullback.fst _ sX)
-      (z' := Limits.pullback.fst _ sX) (by rw [reassoc_of% w, reassoc_of% hsX, w]) rfl
-    have h₂ := HQ'.comp_baseChangeMap HQ' e₂ (z := Limits.pullback.fst _ sX)
-      (z' := Limits.pullback.fst _ sX ≫ HQ'.baseChangeMap HQ' _ e₀)
-      (by rw [Category.assoc, HQ'.baseChangeMap_fst, reassoc_of% w, reassoc_of% w,
-        reassoc_of% hsX, reassoc_of% hsXb, hc])
-      (by rw [Category.assoc, HQ'.baseChangeMap_snd])
-    rw [pullback_mul, pullback_div, pullback_mul, pullback_comp, pullback_comp, pullback_comp, h₁,
-      h₂, div_mul_eq_mul_div, div_self']
-  · have w := Limits.pullback.condition (f := q') (g := sB)
-    have h₂ := HQ'.comp_baseChangeMap HQ' e₂ (z := Limits.pullback.fst _ sB)
-      (z' := Limits.pullback.fst _ sB) (by rw [reassoc_of% w, reassoc_of% hsB, w]) rfl
-    have h₁ := HQ'.comp_baseChangeMap HQ' e₁ (z := Limits.pullback.fst _ sB)
-      (z' := Limits.pullback.fst _ sB ≫ HQ'.baseChangeMap HQ' _ e₀)
-      (by rw [Category.assoc, HQ'.baseChangeMap_fst, reassoc_of% w, reassoc_of% w,
-        reassoc_of% hsBx, reassoc_of% hsBx, reassoc_of% hx₀])
-      (by rw [Category.assoc, HQ'.baseChangeMap_snd])
-    rw [pullback_mul, pullback_div, pullback_mul, pullback_comp, pullback_comp, pullback_comp, h₁,
-      h₂, div_mul_eq_mul_div, div_eq_one]
-    exact mul_comm _ _
+    simp only [pullback_mul, pullback_div, key e₁ rfl haX, key e₂ rfl haB,
+      key e₀ (v := pX ≫ f ≫ x₀) (by simp only [Category.assoc]) haX, mul_one, div_one]
+  · exact pullback_fst_correction_eq_one HQ' e₁ e₂ e₀ (by rw [reassoc_of% hsX])
+      (by rw [reassoc_of% hsXb, reassoc_of% hsX, hc]) a
+  · rw [mul_comm (pullback (HQ'.baseChangeMap HQ' _ e₁) a)]
+    exact pullback_fst_correction_eq_one HQ' e₂ e₁ e₀ (by rw [reassoc_of% hsB])
+      (by simp only [reassoc_of% hsBx, reassoc_of% hx₀]) a
 
 end Correction
 
@@ -316,16 +319,10 @@ private theorem eq_one_of_slices_of_isLocalRing {R : CommRingCat.{u}} [IsLocalRi
   have := GeometricallyIntegral.comp_of_isPullback H
   -- `t` factors through the local scheme of `S` at the image of the closed point.
   let τ := S.fromSpecStalk (t (IsLocalRing.closedPoint R))
-  let P' := Limits.pullback (pX ≫ f) τ
   have ht : Spec.map (Scheme.stalkClosedPointTo t) ≫ τ = t :=
     Scheme.Spec_stalkClosedPointTo_fromSpecStalk t
-  let q' : Q ⟶ P' := Limits.pullback.lift q (r ≫ Spec.map (Scheme.stalkClosedPointTo t))
-    (by rw [Category.assoc, ht, HQ.w])
-  have hq' : q' ≫ Limits.pullback.fst _ _ = q := Limits.pullback.lift_fst _ _ _
-  have HQ' : IsPullback q' r (Limits.pullback.snd (pX ≫ f) τ)
-      (Spec.map (Scheme.stalkClosedPointTo t)) :=
-    .of_right (by rwa [hq', ht]) (Limits.pullback.lift_snd _ _ _)
-      (IsPullback.of_hasPullback (pX ≫ f) τ)
+  have Hτ := (IsPullback.of_hasPullback (pX ≫ f) τ).flip
+  have HQ' := (HQ.flip.isPullback_baseChangeMap Hτ ht).flip
   -- The class comes from a class `a` over an affine scheme `U` of finite type over that local
   -- scheme, which can be corrected to be trivial on both faces.
   obtain ⟨U, _, _, ι, g, a, hcart, hg, -, rfl⟩ :=
@@ -335,7 +332,7 @@ private theorem eq_one_of_slices_of_isLocalRing {R : CommRingCat.{u}} [IsLocalRi
       Limits.pullback.fst (pX ≫ f) τ) r' (pX ≫ f) (U.hom ≫ τ) :=
     (IsPullback.of_hasPullback U.hom _).flip.paste_horiz (IsPullback.of_hasPullback (pX ≫ f) τ)
   obtain ⟨a', ha', haX, haB⟩ := exists_pullback_eq_and_slices H hsX hsXb hsB hsBx hx₀ HQ
-    HU hcart.w (by rw [reassoc_of% hg, hq']) a hcX hcB
+    HU hcart.w (by rw [reassoc_of% hg, HQ.flip.baseChangeMap_snd Hτ]) a hcX hcB
   rw [← ha'] at hc ⊢
   let u : U.left := ι (IsLocalRing.closedPoint R)
   have hu : pullback (r'.fiberι u) a' = 1 :=
@@ -451,7 +448,7 @@ theorem cubeClass_eq_one {G : Over S} [MonObj G] [IsProper G.hom] [Flat G.hom]
   refine eq_one_of_pullback_slices_eq_one η[G] η[G] η[G] (fun g ↦ ⟨G.hom g, ?_⟩) _ ?_ ?_ ?_
   · -- `g` and the unit section over the image of `g` lie in the same fibre, which is connected.
     exact (G.hom.isConnected_preimage_singleton (G.hom g)).isPreconnected.subset_connectedComponent
-      rfl congr($(Over.w η[G]) (G.hom g))
+      rfl congr($((Over.w η[G]).trans Over.tensorUnit_hom) (G.hom g))
   · have : CartesianMonoidalCategory.lift (toUnit G ≫ η[G]) (𝟙 G) ▷ G =
         CartesianMonoidalCategory.lift (CartesianMonoidalCategory.lift 1 (fst G G)) (snd G G) := by
       refine CartesianMonoidalCategory.hom_ext _ _ (CartesianMonoidalCategory.hom_ext _ _ ?_ ?_) ?_

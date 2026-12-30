@@ -46,7 +46,7 @@ namespace Submodule
 
 section Quotient
 
-variable {R A M : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M] [Module A M]
+variable {R A M : Type*} [CommRing R] [Ring A] [SMul R A] [AddCommGroup M] [Module A M]
   [Module R M] [IsScalarTower R A M]
 
 /-- If the quotients of `M` by the submodules `p`, `q` and `p ⊔ q` are flat over `R`, so is the

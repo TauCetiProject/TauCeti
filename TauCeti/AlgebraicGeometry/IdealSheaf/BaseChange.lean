@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Pullbacks
 import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
+import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
@@ -64,11 +65,13 @@ Viewing `V(I) ⟶ X` as a morphism over `S`, its base change along `T ⟶ S` is 
 closed immersion of the inverse image of `I` in `X ×_S T`
 (`AlgebraicGeometry.Scheme.IdealSheafData.ker_overPullback_map_subschemeι`).
 Sections of `V(I)` base-change to sections of `V(I.comap g)` via
-`AlgebraicGeometry.Scheme.IdealSheafData.pullbackSubschemeSection`. If the closed subscheme of `I`
-is finite over a base `S` and `g` is finite, so is the closed subscheme of `I.comap g`
-(`AlgebraicGeometry.Scheme.IdealSheafData.isFinite_comap_subschemeι_comp`). If the
-closed subscheme of `I` is finite and flat over `S` and `g` is finite and flat of constant rank
-`n`, the rank over `S` of the closed subscheme of `I.comap g` is `n` times that of `I`
+`AlgebraicGeometry.Scheme.IdealSheafData.pullbackSubschemeSection`. If `V(I)` contains a section of
+`f`, or only a morphism with surjective composite to `S`, then it meets every fibre of `X ×_S T ⟶ T`
+(`CategoryTheory.IsPullback.exists_apply_eq_and_mem_support_of_le_ker`). If the closed subscheme of
+`I` is finite over a base `S` and `g` is finite, so is the closed subscheme of `I.comap g`
+(`AlgebraicGeometry.Scheme.IdealSheafData.isFinite_comap_subschemeι_comp`). If the closed subscheme
+of `I` is finite and flat over `S` and `g` is finite and flat of constant rank `n`, the rank over
+`S` of the closed subscheme of `I.comap g` is `n` times that of `I`
 (`AlgebraicGeometry.Scheme.IdealSheafData.finrank_comap_subschemeι_comp`). For relative effective
 Cartier divisors on relative curves, whose degree is this rank, this is the statement that inverse
 images under finite flat morphisms of constant degree multiply degrees.
@@ -344,6 +347,20 @@ theorem _root_.CategoryTheory.IsPullback.ker_eq_comap_of_comp_eq_id {X' S' : Sch
     [IsClosedImmersion x] (hx : x ≫ f = 𝟙 S) {x' : S' ⟶ X'} (hx' : x' ≫ f' = 𝟙 S')
     (hcomm : x' ≫ pX = t ≫ x) : x'.ker = x.ker.comap pX :=
   ker_eq_comap_of_isPullback x (H.of_sections hx hx' hcomm)
+
+/-- **A closed subscheme containing a multisection meets every fibre.** Let `σ : Y ⟶ P` be a
+morphism that lies on the closed subscheme `V(I)` of `P` and whose composite with `p : P ⟶ S` is
+surjective, for instance a section of `p`. Let `Z = P ×_S T` be the base change of `P` along any
+morphism `T ⟶ S`. Over every point of `T` there is a point of `Z` whose image in `P` lies on
+`V(I)`. -/
+theorem _root_.CategoryTheory.IsPullback.exists_apply_eq_and_mem_support_of_le_ker
+    {P Y Z : Scheme.{u}} {p : P ⟶ S} {t : T ⟶ S} {g : Z ⟶ P} {z : Z ⟶ T}
+    (H : IsPullback g z p t) {σ : Y ⟶ P} [Surjective (σ ≫ p)] {I : P.IdealSheafData}
+    (hI : I ≤ σ.ker) (w : T) : ∃ y, z y = w ∧ g y ∈ I.support := by
+  obtain ⟨v, hv⟩ := (σ ≫ p).surjective (t w)
+  obtain ⟨y, hy, hyw⟩ := Scheme.exists_preimage_of_isPullback H (σ v) w
+    (by rw [← hv, Scheme.Hom.comp_apply])
+  exact ⟨y, hyw, hy ▸ support_antitone hI (σ.range_subset_ker_support ⟨v, rfl⟩)⟩
 
 section PullbackSubschemeSection
 

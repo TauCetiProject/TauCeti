@@ -29,8 +29,6 @@ of `ker sX ⊓ ker sB`.
   immersions, then they meet exactly in the base point.
 * `CategoryTheory.IsPullback.flat_ker_inf_ker_subschemeι_comp`: if the slices are closed immersions
   and `X` and `B` are flat over `S`, then the union of the two slices is flat over `S`.
-* `CategoryTheory.IsPullback.exists_apply_eq_and_mem_support_of_le_ker`: a closed subscheme that
-  contains a section, such as the union of the two slices, meets every fibre of a base change.
 -/
 
 public section
@@ -103,19 +101,5 @@ theorem flat_ker_inf_ker_subschemeι_comp (H : IsPullback pX π f b) {sX : X ⟶
   have : Flat (sX ≫ pX ≫ f) := by rwa [reassoc_of% hsX]
   have : Flat (sB ≫ pX ≫ f) := by rwa [H.w, reassoc_of% hsB]
   infer_instance
-
-/-- **A closed subscheme containing a section meets every fibre.** Let `σ` be a section of
-`p : P ⟶ S` that lies on the closed subscheme `V(I)` of `P`, and let `Z = P ×_S T` be the base
-change of `P` along any morphism `T ⟶ S`. Over every point of `T` there is a point of `Z` whose
-image in `P` lies on `V(I)`. -/
-theorem exists_apply_eq_and_mem_support_of_le_ker {p : P ⟶ S} {T Z : Scheme.{u}} {t : T ⟶ S}
-    {g : Z ⟶ P} {z : Z ⟶ T} (H : IsPullback g z p t) {σ : S ⟶ P} (hσ : σ ≫ p = 𝟙 S)
-    {I : P.IdealSheafData} (hI : I ≤ σ.ker) (w : T) : ∃ y, z y = w ∧ g y ∈ I.support := by
-  let e : T ⟶ Z := H.lift (t ≫ σ) (𝟙 T) (by rw [Category.assoc, hσ, Category.comp_id,
-    Category.id_comp])
-  refine ⟨e w, by simp [e, ← Scheme.Hom.comp_apply], ?_⟩
-  rw [← Scheme.Hom.comp_apply, H.lift_fst]
-  exact Scheme.IdealSheafData.support_antitone (hI.trans (Scheme.Hom.le_ker_comp _ _))
-    (Scheme.Hom.range_subset_ker_support _ ⟨w, rfl⟩)
 
 end CategoryTheory.IsPullback

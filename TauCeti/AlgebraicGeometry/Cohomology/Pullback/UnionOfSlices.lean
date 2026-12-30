@@ -31,10 +31,11 @@ fibres and with sections `x₀` and `b₀`, and let `I` be the ideal sheaf on `P
 of the two slices `X × {b₀}` and `{x₀} × B`. For every morphism `Spec K ⟶ S` from the spectrum of a
 field, the inverse image `I_K` of `I` in `P_K = P ×_S Spec K` satisfies `H¹(P_K, I_K) = 0`
 (`CategoryTheory.IsPullback.subsingleton_cohomology_one_comap_ker_inf_ker`). For `S = Spec K` this
-is the vanishing of `H¹(P, I)`
-(`CategoryTheory.IsPullback.subsingleton_cohomology_one_ker_inf_ker`). Instead of properness, it is
-enough that `X` and `B` are universally closed, that `X` is quasi-separated and that the slices are
-closed immersions; the last condition is automatic over a field.
+is the vanishing of `H¹(P, I)`, which holds as soon as `X` is quasi-compact and quasi-separated and
+`X` and `B` have only constant global functions
+(`CategoryTheory.IsPullback.subsingleton_cohomology_one_ker_inf_ker`). Over `S`, instead of
+properness, it is enough that `X` and `B` are universally closed, that `X` is quasi-separated and
+that the slices are closed immersions; the last condition is automatic over a field.
 
 The two slices meet in a copy of `S`, which is flat over `S`, so the formation of `I` commutes with
 base change (`AlgebraicGeometry.Scheme.IdealSheafData.comap_inf_of_isPullback`), and we may assume
@@ -42,15 +43,16 @@ that `S = Spec K`. By the exact sequence `Γ(P, 𝒪) → Γ(V(I), 𝒪) → H¹
 then two points. All functions on the connected union `V(I)` are constants, so the first map is
 surjective. A class in the image of `H¹(P, I)` restricts to zero on both slices, and a class in
 `H¹(P, 𝒪)` with this property is zero
-(`eq_zero_of_cohomologyPullback_eq_zero_of_geometricallyReduced_of_geometricallyConnected`,
-in the namespace `CategoryTheory.IsPullback`).
+(`CategoryTheory.IsPullback.eq_zero_of_cohomologyPullback_eq_zero`).
 
-This vanishing is used in the local step of the theorem of the cube. Let `L` be a line bundle on a
-family of such products over a local base that is trivial on the closed fibre. Then `L ⊗ I`
-restricts to `I_K` on the closed fibre, whose first cohomology vanishes, and hence a trivialization
-of `L` on the union of the two faces lifts to a section of `L` over the whole family. Triviality on
-the closed fibre cannot be omitted: a line bundle on `X ×_K B` that is trivial on both slices need
-not be trivial.
+This vanishing is used in the local step of the theorem of the cube. Suppose that `X` and `B` are
+moreover proper and flat over `S`, and let `L` be a line bundle on the base change of `P` to a
+Noetherian local scheme over `S` that is trivial on the closed fibre. The union of the slices is
+flat over `S` (`CategoryTheory.IsPullback.flat_ker_inf_ker_subschemeι_comp`), so `L ⊗ I` is flat
+over the base and restricts to `I_K` on the closed fibre, whose first cohomology vanishes. Hence the
+first cohomology of `L ⊗ I` vanishes, and a trivialization of `L` on the union of the two faces
+lifts to a section of `L` over the whole family. Triviality on the closed fibre cannot be omitted: a
+line bundle on `X ×_K B` that is trivial on both slices need not be trivial.
 
 ## References
 
@@ -72,19 +74,19 @@ open AlgebraicGeometry
 variable {K : Type u} [Field K]
 
 /-- **The ideal of the union of the two slices of a product has no first cohomology.** Let `X` and
-`B` be universally closed, geometrically reduced and geometrically connected over a field `K`, for
-instance proper and geometrically integral, with `X` quasi-separated and with rational points `x₀`
-and `b₀`, and let `P = X ×_K B`. Then `H¹(P, I) = 0` for the ideal `I` of the union of the slices
+`B` be schemes over a field `K` with only constant global functions, for instance proper and
+geometrically integral, with `X` quasi-compact and quasi-separated and with rational points `x₀` and
+`b₀`, and let `P = X ×_K B`. Then `H¹(P, I) = 0` for the ideal `I` of the union of the slices
 `sX : x ↦ (x, b₀)` and `sB : b ↦ (x₀, b)`. -/
 theorem subsingleton_cohomology_one_ker_inf_ker {X B P : Scheme.{u}} {pX : P ⟶ X}
     {π : P ⟶ B} {f : X ⟶ Spec (.of K)} {b : B ⟶ Spec (.of K)} (H : IsPullback pX π f b)
-    [QuasiSeparated f] [UniversallyClosed f] [GeometricallyReduced f] [GeometricallyConnected f]
-    [UniversallyClosed b] [GeometricallyReduced b] [GeometricallyConnected b]
+    [QuasiCompact f] [QuasiSeparated f] [IsIso f.appTop] [IsIso b.appTop]
     {sX : X ⟶ P} (hsX : sX ≫ pX = 𝟙 X)
     {b₀ : Spec (.of K) ⟶ B} (hsXb : sX ≫ π = f ≫ b₀) {sB : B ⟶ P} (hsB : sB ≫ π = 𝟙 B)
     {x₀ : Spec (.of K) ⟶ X} (hsBx : sB ≫ pX = b ≫ x₀) :
     Subsingleton (Cohomology (sX.ker ⊓ sB.ker).sheaf 1) := by
   -- `B ⟶ Spec K` is flat and surjective, hence an epimorphism, so `x₀` is a rational point.
+  have : Surjective b := ⟨fun s ↦ ⟨b₀ s, Subsingleton.elim _ _⟩⟩
   have : Epi b := Flat.epi_of_flat_of_surjective b
   have hx₀ := H.flip.toCommSq.section_comp_eq_id_of_slice hsB hsBx
   have := epi_of_epi_fac hx₀
@@ -96,8 +98,6 @@ theorem subsingleton_cohomology_one_ker_inf_ker {X B P : Scheme.{u}} {pX : P ⟶
     MorphismProperty.of_isPullback (H.flip.of_sections hb₀ hsX hsXb).flip inferInstance
   have : IsClosedImmersion sB :=
     MorphismProperty.of_isPullback (H.of_sections hx₀ hsB hsBx).flip inferInstance
-  have : IsIso f.appTop := f.isIso_appTop_of_geometricallyReduced_of_geometricallyConnected
-  have : IsIso b.appTop := b.isIso_appTop_of_geometricallyReduced_of_geometricallyConnected
   have : IsIso π.appTop :=
     TauCeti.AlgebraicGeometry.isIso_app_of_isPullback_of_isIso_appTop H ⊤
   have : IsIso (pX ≫ f).appTop := by
@@ -116,8 +116,8 @@ theorem subsingleton_cohomology_one_ker_inf_ker {X B P : Scheme.{u}} {pX : P ⟶
       (f := π ≫ b) (by rw [reassoc_of% hsB]) (ConcreteCategory.bijective_of_isIso b.appTop).2))
   refine subsingleton_of_forall_eq 0 fun c ↦
     Scheme.IdealSheafData.eq_zero_of_cohomologyMap_sheafι_eq_zero _ hs ?_
-  exact H.eq_zero_of_cohomologyPullback_eq_zero_of_geometricallyReduced_of_geometricallyConnected
-    hsX hsXb hsB
+  exact H.eq_zero_of_cohomologyPullback_eq_zero (ConcreteCategory.bijective_of_isIso f.appTop).2
+    (ConcreteCategory.bijective_of_isIso b.appTop).2 hsX hsXb hsB
     (Scheme.IdealSheafData.cohomologyPullback_cohomologyMap_sheafι_eq_zero _ sX inf_le_left 1 c)
     (Scheme.IdealSheafData.cohomologyPullback_cohomologyMap_sheafι_eq_zero _ sB inf_le_right 1 c)
 
@@ -161,6 +161,8 @@ theorem subsingleton_cohomology_one_comap_ker_inf_ker {S X B P : Scheme.{u}} {pX
       (IsPullback.of_hasPullback b t)).flip
     rw [pullback.lift_fst, ← pullback.condition]
     exact HZ.pullback_lift.flip.paste_horiz H.flip
+  have := (pullback.snd f t).isIso_appTop_of_geometricallyReduced_of_geometricallyConnected
+  have := (pullback.snd b t).isIso_appTop_of_geometricallyReduced_of_geometricallyConnected
   refine HP.subsingleton_cohomology_one_ker_inf_ker
     (x₀ := pullback.lift (t ≫ x₀) (𝟙 _) (by simp [hx₀]))
     (b₀ := pullback.lift (t ≫ b₀) (𝟙 _) (by simp [hb₀])) ?_ ?_ ?_ ?_

@@ -168,6 +168,12 @@ noncomputable def _root_.CategoryTheory.IsPullback.baseChangeMap (H : IsPullback
     (H' : IsPullback q' r' p' t) (e : P ⟶ P') (he : e ≫ p' = p) : Q ⟶ Q' :=
   H'.lift (q ≫ e) r (by rw [Category.assoc, he, H.w])
 
+/-- The base change of `e : P ⟶ P'` is the lift to `Q'` of `q ≫ e` and `r`. -/
+theorem _root_.CategoryTheory.IsPullback.baseChangeMap_def (H : IsPullback q r p t)
+    (H' : IsPullback q' r' p' t) (e : P ⟶ P') (he : e ≫ p' = p) :
+    H.baseChangeMap H' e he = H'.lift (q ≫ e) r (by rw [Category.assoc, he, H.w]) :=
+  (rfl)
+
 @[reassoc (attr := simp)]
 theorem _root_.CategoryTheory.IsPullback.baseChangeMap_fst (H : IsPullback q r p t)
     (H' : IsPullback q' r' p' t) (e : P ⟶ P') (he : e ≫ p' = p) :
