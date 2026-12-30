@@ -65,9 +65,7 @@ map covers its regular values with no cancellation of signs.
 Taming forms see the same positivity. If `σ` tames `j` on the surface `C` and `Ω` tames `J`, a
 pseudoholomorphic map `u` with injective differential at `c` pulls `Ω` back to a positive multiple
 of `σ` at `c`: `u^* Ω` is positive on every pair of tangent vectors on which `σ` is positive
-(`TauCeti.SmoothTwoForm.Tames.eval₂_mfderiv_pos`). Without the injectivity, and on a source of any
-dimension, `u^* Ω` is still nonnegative on every pair `(ξ, j ξ)`
-(`TauCeti.SmoothTwoForm.Tames.eval₂_mfderiv_apply_nonneg`).
+(`TauCeti.SmoothTwoForm.Tames.eval₂_mfderiv_pos`).
 
 ## References
 
@@ -358,7 +356,7 @@ theorem degreeAtRegularValue_eq_ncard_of_isPseudoholomorphicAt
 
 end Pseudoholomorphic
 
-/-! ### Taming forms on pseudoholomorphic maps -/
+/-! ### Taming forms on pseudoholomorphic immersions -/
 
 section Tames
 
@@ -366,16 +364,6 @@ variable {E H X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X]
   {ES HS S : Type*} [NormedAddCommGroup ES] [NormedSpace ℝ ES] [TopologicalSpace HS]
   {KS : ModelWithCorners ℝ ES HS} [TopologicalSpace S] [ChartedSpace HS S] [IsManifold KS ∞ S]
-
-/-- **Pseudoholomorphic maps have nonnegative energy density.** If `Ω` tames `J` and `u : S → X` is
-pseudoholomorphic at `z`, then `u^* Ω` is nonnegative on every pair `(ξ, j ξ)` of tangent vectors
-at `z`. -/
-theorem SmoothTwoForm.Tames.eval₂_mfderiv_apply_nonneg {j : SmoothAlmostComplexStructure KS S}
-    {Ω : SmoothTwoForm I X} {J : SmoothAlmostComplexStructure I X} (hΩ : Ω.Tames J) {u : S → X}
-    {z : S} (hu : IsPseudoholomorphicAt j J u z) (ξ : TangentSpace KS z) :
-    0 ≤ Ω.eval₂ (u z) (mfderiv KS I u z ξ) (mfderiv KS I u z (j z ξ)) := by
-  rw [hu.mfderiv_apply_commute]
-  exact hΩ.eval₂_nonneg (u z) _
 
 /-- **Pseudoholomorphic immersions of surfaces are positive.** Let `σ` tame `j` on a surface `S`
 and `Ω` tame `J` on `X`, and let `u : S → X` be pseudoholomorphic with injective differential at

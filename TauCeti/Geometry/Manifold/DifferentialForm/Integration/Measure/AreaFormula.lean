@@ -25,9 +25,10 @@ Let `ψ` be a top form on a `k`-dimensional manifold `N`, with measure `|ψ|`
 `ψ_(q x)(dq_x b₁, …, dq_x bₖ)`
 
 of the pulled-back form `q^* ψ` is the factor by which `q` changes measure. For injective `q` its
-integral over a set `W ⊆ V` is the mass `|ψ|(q(W))`
-(`TauCeti.RoughForm.lintegral_ofReal_abs_apply_mfderiv_eq_measure_image`). In general a point `y`
-of `N` is counted as many times as it is taken as a value on `W`:
+integral over a measurable set `W ⊆ V` is the mass `|ψ|(q(W))`
+(`TauCeti.RoughForm.lintegral_ofReal_abs_apply_mfderiv_eq_measure_image`). In general, for a
+null-measurable set `W ⊆ V`, a point `y` of `N` is counted as many times as it is taken as a value
+on `W`:
 
 `∫_W |ψ(dq b₁, …, dq bₖ)| = ∫ #(W ∩ q⁻¹(y)) d|ψ|(y)`
 
@@ -173,10 +174,10 @@ private theorem aemeasurable_and_lintegral_eq (ψ : RoughForm I N ℝ k) (b : Ba
     ← lintegral_inter_add_sdiff _ W hG.measurableSet, hzero, add_zero]
 
 /-- **The area formula with multiplicity for a top form.** Let `ψ` be a top form on `N`, and let
-`q : P → N` be `C¹` on an open set `V`. The integral over `W ⊆ V`, for the Haar measure of a basis
-`b` of `P`, of the absolute value of the coefficient `ψ_(q x)(dq_x b₁, …, dq_x bₖ)` is the integral
-over `N`, for the measure `|ψ|`, of the number of points of `W` that `q` maps to `y`. Critical
-points of `q` are allowed. -/
+`q : P → N` be `C¹` on an open set `V`. The integral over a null-measurable set `W ⊆ V`, for the
+Haar measure of a basis `b` of `P`, of the absolute value of the coefficient
+`ψ_(q x)(dq_x b₁, …, dq_x bₖ)` is the integral over `N`, for the measure `|ψ|`, of the number of
+points of `W` that `q` maps to `y`. Critical points of `q` are allowed. -/
 theorem lintegral_ofReal_abs_apply_mfderiv_eq_lintegral_encard (ψ : RoughForm I N ℝ k)
     (b : Basis (Fin k) ℝ P) (hV : IsOpen V) (hq : ContMDiffOn 𝓘(ℝ, P) I 1 q V)
     (hW : NullMeasurableSet W b.addHaar) (hWV : W ⊆ V) :

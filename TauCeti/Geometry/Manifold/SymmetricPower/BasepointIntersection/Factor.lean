@@ -19,7 +19,7 @@ is the vanishing of a product over the points `a` of the tuple
 
 This file studies the factor `x ↦ basepointDivisorFactor V φ z (u x)` of a point `u x` moving
 holomorphically with a parameter `x` of a Riemann surface. It vanishes exactly where `u` passes
-through `z`, and does so to the local multiplicity of `u`.
+through `z`, and, where `u` is not constant, does so to the local multiplicity of `u`.
 
 ## Main declarations
 

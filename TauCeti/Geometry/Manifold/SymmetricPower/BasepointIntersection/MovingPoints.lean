@@ -16,7 +16,8 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 Near a parameter `w`, let a curve in the symmetric power of a complex curve `α` consist of the
 points `g₁ t, …, gₙ t`, moving holomorphically with `t`. It meets the basepoint divisor
-`V_z = {z} × Sym^{n-1}(α)` when one of the points passes through `z`. The intersection order at `w`
+`V_z = {z} × Sym^{n-1}(α)` when one of the points passes through `z`. If none of the points passing
+through `z` at `w` is constant near `w`, the intersection order at `w`
 (`TauCeti.basepointIntersectionOrder`) is the sum of the local multiplicities at `w` of the points
 `gₖ` passing through `z` there. In particular it is one if exactly one point passes through `z` at
 `w`, and with nonzero velocity.
@@ -24,7 +25,7 @@ points `g₁ t, …, gₙ t`, moving holomorphically with `t`. It meets the base
 The intersection order is the order of vanishing of a product with one factor `φ z - φ (gₖ t)` for
 each point near `z`, where `φ` is a chart of `α`
 (`TauCeti.exists_basepointIntersectionOrder_eq_analyticOrderAt_prod`). The factor of a point passing
-through `z` vanishes to the local multiplicity of that point
+through `z` and not constant near `w` vanishes to the local multiplicity of that point
 (`TauCeti.localMultiplicity_basepointDivisorFactor_comp`), and the other factors do not vanish.
 
 For a holomorphic curve in `Sym^g(Σ)` with finitely many intersections with `V_z`, this identifies
@@ -33,9 +34,10 @@ the moving points passes through `z`, and with nonzero velocity.
 
 ## Main results
 
-* `TauCeti.basepointIntersectionOrder_eq_sum_localMultiplicity`: the intersection order is the sum
-  of the local multiplicities of the points passing through `z`.
-* `TauCeti.basepointIntersectionOrder_eq_localMultiplicity`: the case of a single such point.
+* `TauCeti.basepointIntersectionOrder_eq_sum_localMultiplicity`: if none of the points passing
+  through `z` is constant near `w`, the intersection order is the sum of their local multiplicities.
+* `TauCeti.basepointIntersectionOrder_eq_localMultiplicity`: the case of a single such point, not
+  constant near `w`.
 * `TauCeti.basepointIntersectionOrder_eq_one_of_mfderiv_ne_zero`: if it also has nonzero velocity,
   the intersection order is one.
 
@@ -76,7 +78,9 @@ private theorem analyticAt_and_analyticOrderAt_factor {V : Set α} {φ : OpenPar
   have hmult := localMultiplicity_basepointDivisorFactor_comp hVo hzV hVφ hφ hu huz
   rw [RiemannSurface.localMultiplicity_eq_analyticOrderNatAt_sub] at hmult
   simp only [(basepointDivisorFactor_eq_zero_iff hzV hVφ).2 huz, sub_zero] at hmult
-  -- The order is finite, as the local multiplicity of `u` is not zero.
+  -- `analyticOrderNatAt` is the `toNat` of `analyticOrderAt`, and the order is finite, as the local
+  -- multiplicity of `u` is not zero.
+  rw [analyticOrderNatAt] at hmult
   refine (ENat.toNat_eq_iff fun h0 ↦ hne ?_).1 hmult
   exact (RiemannSurface.localMultiplicity_eq_zero_iff hu).1 h0
 
@@ -115,8 +119,8 @@ theorem basepointIntersectionOrder_eq_sum_localMultiplicity
       (basepointDivisorFactor V φ z)).prod) =
         ∏ k, fun t ↦ basepointDivisorFactor V φ z (g k t) := by
     funext t
-    rw [Sym.coe_ofFn, ← Fin.univ_val_map, Multiset.map_map, Finset.prod_apply]
-    rfl
+    rw [Sym.coe_ofFn, ← Fin.univ_val_map, Multiset.map_map, Finset.prod_apply,
+      Finset.prod_eq_multiset_prod, Function.comp_def]
   have hfac (k : Fin n) := analyticAt_and_analyticOrderAt_factor hVo hzV hVφ hφ (hg k)
     (hW _ (Sym.mem_ofFn.2 ⟨k, rfl⟩))
   rw [h, hprod, analyticOrderAt_prod fun k _ ↦ (hfac k).1, Finset.sum_filter]
@@ -137,12 +141,10 @@ theorem basepointIntersectionOrder_eq_localMultiplicity
     (hg : ∀ k, ∀ᶠ t in 𝓝 w, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (g k) t)
     (hk₀ : ∀ k, g k w = g k₀ w → k = k₀) (hne : ¬ EventuallyConst (g k₀) (𝓝 w)) :
     basepointIntersectionOrder (g k₀ w) f w = RiemannSurface.localMultiplicity (g k₀) w := by
-  classical
-  have hfilter : ({k | g k w = g k₀ w} : Finset (Fin n)) = {k₀} := by
-    ext k
-    simpa using ⟨hk₀ k, fun h ↦ h ▸ rfl⟩
-  rw [basepointIntersectionOrder_eq_sum_localMultiplicity hf hg fun k hk ↦ hk₀ k hk ▸ hne]
-  convert Finset.sum_singleton _ k₀
+  -- Only the term of `k₀` survives in the sum over the points passing through `g k₀ w`.
+  rw [basepointIntersectionOrder_eq_sum_localMultiplicity hf hg fun k hk ↦ hk₀ k hk ▸ hne,
+    Finset.sum_filter, Finset.sum_eq_single k₀ (fun k _ hk ↦ ite_eq_right (mt (hk₀ k) hk))
+      (fun h ↦ absurd (Finset.mem_univ k₀) h), ite_eq_left rfl]
 
 /-- **Transverse intersections have order one.** Suppose that near `w` the tuple `f t` consists of
 the points `g k t`, moving holomorphically. If only one of them, `g k₀`, passes through the point

@@ -15,7 +15,8 @@ import TauCeti.Geometry.Manifold.Sard.EqualDimension
 import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.MovingPoints
 import TauCeti.Geometry.Manifold.SymmetricPower.Diagonal
 import TauCeti.Geometry.Manifold.SymmetricPower.Incidence
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Orientation
+import TauCeti.Geometry.Manifold.SymmetricPower.NearlySymmetric
+import TauCeti.Geometry.Symplectic.Manifold.Energy
 import TauCeti.MeasureTheory.Covering.DisjointCover
 
 /-!
@@ -111,6 +112,9 @@ local instance : IsManifold 𝓘(ℂ) ∞ α := IsManifold.of_ne_zero ∞ one_ne
 
 local instance : Fact (finrank ℝ ℂ = 2 * 1) := ⟨by simp⟩
 
+local instance : IsManifold 𝓘(ℂ, Fin n → ℂ) ∞ (Sym α n) :=
+  IsManifold.of_ne_zero ∞ (by simp) isManifold_symChartedSpace
+
 variable {σ : SmoothTwoForm 𝓘(ℝ, ℂ) α} {f : ℂ → Sym α n}
 
 namespace SmoothTwoForm
@@ -141,13 +145,6 @@ theorem symPowerDensity_of_not_nodup {t : ℂ} (h : ¬ (f t : Multiset α).Nodup
     σ.symPowerDensity f t = 0 :=
   dite_eq_right (mem_nodupSymOpens.not.2 h)
 
-/-- The values of the induced form at equal points agree. The tangent spaces at the two points are
-both `Fin n → ℂ` by definition, so the vectors can be fixed while the point changes. -/
-private theorem eval₂_symPowerForm_congr {s s' : nodupSymOpens α n} (h : s = s')
-    (v w : Fin n → ℂ) : (σ.symPowerForm n).eval₂ s v w = (σ.symPowerForm n).eval₂ s' v w := by
-  subst h
-  rfl
-
 /-- The density at `t` depends only on the germ of the curve at `t`. -/
 theorem symPowerDensity_congr {g : ℂ → Sym α n} {t : ℂ} (h : f =ᶠ[𝓝 t] g) :
     σ.symPowerDensity f t = σ.symPowerDensity g t := by
@@ -155,7 +152,7 @@ theorem symPowerDensity_congr {g : ℂ → Sym α n} {t : ℂ} (h : f =ᶠ[𝓝 
   by_cases hg : g t ∈ nodupSymOpens α n
   · have hf : f t ∈ nodupSymOpens α n := hfg ▸ hg
     rw [symPowerDensity_of_mem hf, symPowerDensity_of_mem hg, h.mfderiv_eq]
-    exact eval₂_symPowerForm_congr (Subtype.ext hfg) _ _
+    exact (σ.symPowerForm n).eval₂_congr_basePoint (Subtype.ext hfg) _ _
   · rw [symPowerDensity_of_not_nodup (mem_nodupSymOpens.not.1 hg),
       symPowerDensity_of_not_nodup (mem_nodupSymOpens.not.1 (hfg ▸ hg))]
 
@@ -191,7 +188,7 @@ theorem symPowerDensity_eq_sum {g : Fin n → ℂ → α} {t : ℂ}
   -- `ofFnNodup p` are all `Fin n → ℂ` by definition: `hd` rewrites the vectors there, and then the
   -- point changes with the vectors fixed.
   exact (congrArg₂ (fun v w : Fin n → ℂ ↦ (σ.symPowerForm n).eval₂ ⟨f t, hmem⟩ v w) (hd _)
-    (hd _)).trans (eval₂_symPowerForm_congr hx _ _)
+    (hd _)).trans ((σ.symPowerForm n).eval₂_congr_basePoint hx _ _)
 
 end SmoothTwoForm
 
@@ -205,18 +202,30 @@ private theorem eval₂_mfderiv_one_I_nonneg (hσ : σ.Tames (ofComplexManifold 
   have h := hσ.eval₂_mfderiv_apply_nonneg (isPseudoholomorphicAt_ofComplexManifold_iff.2 hu) (1 : ℂ)
   rwa [ofComplexManifold_apply (M := ℂ), smul_eq_mul, mul_one] at h
 
-/-- The density of a holomorphic curve is nonnegative when `σ` tames the complex structure. -/
+/-- The density of a curve complex differentiable at `t` is nonnegative at `t` when `σ` tames the
+complex structure. -/
 theorem SmoothTwoForm.Tames.symPowerDensity_nonneg (hσ : σ.Tames (ofComplexManifold ℂ α))
-    {U : Set ℂ} (hU : IsOpen U) (hf : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) f U) {t : ℂ}
-    (ht : t ∈ U) : 0 ≤ σ.symPowerDensity f t := by
-  by_cases hnd : (f t : Multiset α).Nodup
-  · obtain ⟨O, -, hO, htO, g, hg, hfg⟩ := exists_isOpen_mdifferentiableOn_ofFn_eq hU hf ht hnd
-    have hgt (k : Fin n) := (hg k).mdifferentiableAt (hO.mem_nhds htO)
-    rw [SmoothTwoForm.symPowerDensity_eq_sum
-      (by filter_upwards [hO.mem_nhds htO] with s hs using (hfg s hs).1.symm)
-      (fun k ↦ (hgt k).restrictScalars_modelWithCornersSelf ℝ) (hfg t htO).2]
-    exact Finset.sum_nonneg fun k _ ↦ eval₂_mfderiv_one_I_nonneg hσ (hgt k)
-  · exact (σ.symPowerDensity_of_not_nodup hnd).ge
+    {t : ℂ} (hf : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) f t) : 0 ≤ σ.symPowerDensity f t := by
+  by_cases h : f t ∈ nodupSymOpens α n
+  · rw [SmoothTwoForm.symPowerDensity_of_mem h]
+    -- The real differential of `f` is complex linear, so it sends `i` to `i` times the image of
+    -- `1`. On the open set of tuples of distinct points the complex structure is multiplication by
+    -- `i` on the model space `Fin n → ℂ`. The identifications `Manifold.tangentSpaceOpenEquiv` of
+    -- the tangent spaces of the open set and of `Sym α n` at `f t` are the identity of `Fin n → ℂ`.
+    have hI : (ofComplexManifold (Fin n → ℂ) (Sym α n)).restrictOpen (nodupSymOpens α n) ⟨f t, h⟩
+          (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) f t (1 : ℂ)) =
+        mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) f t Complex.I :=
+      (restrictOpen_apply _ _ _ _).trans <|
+        (congrArg (fun v ↦ (Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, Fin n → ℂ))
+          (⟨f t, h⟩ : nodupSymOpens α n)).symm (ofComplexManifold (Fin n → ℂ) (Sym α n) (f t) v))
+          (Manifold.tangentSpaceOpenEquiv_apply _ _)).trans <|
+        (Manifold.tangentSpaceOpenEquiv_symm_apply _ _).trans <|
+        (ofComplexManifold_apply (E := Fin n → ℂ) (M := Sym α n) (f t)
+          (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) f t (1 : ℂ))).trans <|
+        (hf.mfderiv_modelWithCornersSelf_smul ℝ Complex.I (1 : ℂ)).symm.trans
+          (congrArg _ (mul_one Complex.I))
+    exact ((hσ.symPowerForm n).eval₂_nonneg _ _).trans_eq (congrArg _ hI)
+  · exact (σ.symPowerDensity_of_not_nodup (mem_nodupSymOpens.not.1 h)).ge
 
 /-! ### Regularity of the density -/
 
@@ -247,20 +256,25 @@ theorem SmoothTwoForm.continuousAt_symPowerDensity {U : Set ℂ} (hU : IsOpen U)
       (hO.mem_nhds hs)).restrictScalars_modelWithCornersSelf ℝ) (hfg s hs).2).symm
 
 /-- The density of a curve holomorphic on an open set `U` is almost everywhere measurable on every
-set `A ⊆ U` with only countably many parameters sent into the diagonal. -/
+set `A ⊆ U`. -/
 theorem SmoothTwoForm.aemeasurable_symPowerDensity {U A : Set ℂ} (hU : IsOpen U)
-    (hf : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) f U) (hAU : A ⊆ U)
-    (hdiag : (A ∩ {t | ¬ (f t : Multiset α).Nodup}).Countable) :
+    (hf : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) f U) (hAU : A ⊆ U) :
     AEMeasurable (σ.symPowerDensity f) (volume.restrict A) := by
-  -- The density is continuous on the open set `G` of parameters sent off the diagonal, which
-  -- contains almost all of `A`.
+  -- The density is continuous on the open set `G` of parameters of `U` sent off the diagonal, and
+  -- vanishes on the rest of `U`.
   set G := U ∩ f ⁻¹' nodupSymOpens α n
   have hG : IsOpen G := hf.continuousOn.isOpen_inter_preimage hU (nodupSymOpens α n).isOpen
   have hcont : ContinuousOn (σ.symPowerDensity f) G := fun t ht ↦
     (continuousAt_symPowerDensity hU hf ht.1 (mem_nodupSymOpens.1 ht.2)).continuousWithinAt
-  refine (hcont.aemeasurable hG.measurableSet).mono_measure (Measure.restrict_mono_ae ?_)
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (hdiag.measure_zero volume)] with t ht htA
-  exact ⟨hAU htA, mem_nodupSymOpens.2 (by_contra fun h ↦ ht ⟨htA, h⟩)⟩
+  have hind (t : ℂ) (ht : t ∈ U) : G.indicator (σ.symPowerDensity f) t = σ.symPowerDensity f t := by
+    by_cases htG : t ∈ G
+    · exact indicator_of_mem htG _
+    · rw [indicator_of_notMem htG,
+        σ.symPowerDensity_of_not_nodup fun h ↦ htG ⟨ht, mem_nodupSymOpens.2 h⟩]
+  refine ((((aemeasurable_indicator_iff hG.measurableSet).2
+    (hcont.aemeasurable hG.measurableSet)).restrict (s := U)).congr ?_).mono_measure
+    (Measure.restrict_mono hAU le_rfl)
+  filter_upwards [ae_restrict_mem hU.measurableSet] with t ht using hind t ht
 
 /-! ### The area formula -/
 
@@ -360,7 +374,10 @@ private theorem ae_basepointIntersectionOrder_eq_one_of_sheet (hO : IsOpen O)
   obtain ⟨v, hv⟩ := isRegularPoint_iff.1 hreg (1 : ℂ)
   have hv' := ((hgt k w hw).mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ v).symm.trans hv
   rw [h0] at hv'
-  exact zero_ne_one (α := ℂ) hv'
+  -- The tangent spaces of `ℂ` and `α` are `ℂ` by definition, and the zero map sends `v` to `0`, so
+  -- `hv'` says that `0 = 1` in `ℂ`.
+  have h01 : (0 : ℂ) = 1 := hv'
+  exact zero_ne_one h01
 
 end Sheet
 
@@ -521,20 +538,43 @@ theorem SmoothTwoForm.Tames.setLIntegral_symPowerDensity_eq_tsum_mul
   rw [Measure.restrict_eq_self_of_ae_mem hRc, ← setLIntegral_const]
   exact setLIntegral_congr_fun_ae₀ (hR r) ((hD r).mono fun z hz hzr ↦ by rw [hz hzr])
 
-/-- **The energy bound.** Let `f` and `A` be as in
-`TauCeti.SmoothTwoForm.Tames.setLIntegral_symPowerDensity_eq_lintegral_basepointIntersectionNumber`.
-If `n_z(f) ≤ m` on `A` for almost every `z`, then the area of `f` over `A` is at most `m` times the
-area of `α`. -/
+/-- **The energy bound.** Let `σ` tame the complex structure of `α`, let `f` be holomorphic on the
+open set `U`, and let `A ⊆ U` be null-measurable, meeting almost every divisor at only finitely many
+parameters. If `n_z(f) ≤ m` on `A` for almost every `z`, then the area of `f` over `A` is at most
+`m` times the area of `α`. Unlike the equality
+`TauCeti.SmoothTwoForm.Tames.setLIntegral_symPowerDensity_eq_lintegral_basepointIntersectionNumber`,
+this needs no hypothesis on the parameters sent into the diagonal. -/
 theorem SmoothTwoForm.Tames.setLIntegral_symPowerDensity_le_mul
     (hσ : σ.Tames (ofComplexManifold ℂ α)) (hU : IsOpen U)
     (hf : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) f U) (hA : NullMeasurableSet A) (hAU : A ⊆ U)
-    (hdiag : (A ∩ {t | ¬ (f t : Multiset α).Nodup}).Countable)
     (hfin : ∀ᵐ z ∂σ.liouvilleMeasure 1, (A ∩ f ⁻¹' Sym.basepointDivisor z).Finite) {m : ℕ∞}
     (hm : ∀ᵐ z ∂σ.liouvilleMeasure 1, basepointIntersectionNumber z f A ≤ m) :
     ∫⁻ t in A, ENNReal.ofReal (σ.symPowerDensity f t) ≤ m * σ.liouvilleMeasure 1 univ := by
-  rw [hσ.setLIntegral_symPowerDensity_eq_lintegral_basepointIntersectionNumber hU hf hA hAU hdiag
-    hfin, ← lintegral_const]
-  exact lintegral_mono_ae (hm.mono fun z hz ↦ ENat.toENNReal_le.2 hz)
+  -- The density vanishes on the diagonal, so only the parameters of `A` in the open set `G` of
+  -- parameters of `U` sent off the diagonal contribute to the area.
+  set G := U ∩ f ⁻¹' nodupSymOpens α n
+  have hG : IsOpen G := hf.continuousOn.isOpen_inter_preimage hU (nodupSymOpens α n).isOpen
+  have hzero : ∫⁻ t in A \ G, ENNReal.ofReal (σ.symPowerDensity f t) = 0 := by
+    refine (setLIntegral_congr_fun_ae₀ (hA.diff hG.measurableSet.nullMeasurableSet)
+      (g := fun _ ↦ 0) (ae_of_all _ fun t ht ↦ ?_)).trans lintegral_zero
+    rw [σ.symPowerDensity_of_not_nodup fun h ↦ ht.2 ⟨hAU ht.1, mem_nodupSymOpens.2 h⟩,
+      ENNReal.ofReal_zero]
+  have hdiag : (A ∩ G ∩ {t | ¬ (f t : Multiset α).Nodup}).Countable :=
+    countable_empty.mono fun t ht ↦ ht.2 (mem_nodupSymOpens.1 ht.1.2.2)
+  rw [← lintegral_inter_add_sdiff _ A hG.measurableSet, hzero, add_zero,
+    hσ.setLIntegral_symPowerDensity_eq_lintegral_basepointIntersectionNumber hU hf
+      (hA.inter hG.measurableSet.nullMeasurableSet) (inter_subset_left.trans hAU) hdiag
+      (hfin.mono fun z hz ↦ hz.subset (inter_subset_inter_left _ inter_subset_left)),
+    ← lintegral_const]
+  refine lintegral_mono_ae ((hfin.and hm).mono fun z hz ↦ ENat.toENNReal_le.2 (le_trans ?_ hz.2))
+  -- Removing the parameters sent into the diagonal can only decrease the intersection number.
+  calc basepointIntersectionNumber z f (A ∩ G)
+      ≤ basepointIntersectionNumber z f (A ∩ G) + basepointIntersectionNumber z f (A \ G) :=
+        le_self_add
+    _ = basepointIntersectionNumber z f A := by
+      rw [← basepointIntersectionNumber_union disjoint_sdiff_inter.symm
+        (hz.1.subset (inter_subset_inter_left _ inter_subset_left))
+        (hz.1.subset (inter_subset_inter_left _ sdiff_subset)), inter_union_sdiff]
 
 /-- **The area over a compact set of parameters.** Let `f` be holomorphic on a connected open set
 `U` and not contained in the diagonal. Its area over a compact set `K ⊆ U` is the integral over
@@ -563,22 +603,32 @@ variable (hU : IsOpen U) (hUc : IsPreconnected U)
   (hf : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) f U) (hnd : ∃ t ∈ U, (f t : Multiset α).Nodup)
   (hfr : ∀ᵐ z ∂σ.liouvilleMeasure 1, ∀ w ∈ frontier U, f w ∉ Sym.basepointDivisor z)
 
-include hU hUc hUK hfU hf hnd hfr
+include hU hUc hUK hfU hf hfr
 
-/-- A holomorphic disk sending its frontier off almost every divisor has countably many parameters
-on the diagonal, and meets almost every divisor at finitely many parameters. -/
+/-- A holomorphic disk sending its frontier off almost every divisor meets almost every divisor at
+finitely many parameters. -/
+private theorem ae_finite_of_frontier :
+    ∀ᵐ z ∂σ.liouvilleMeasure 1, (U ∩ f ⁻¹' Sym.basepointDivisor z).Finite := by
+  filter_upwards [hfr] with z hz
+  exact finite_basepointDivisor_intersections_of_frontier z hU hUc hUK hfU
+    (fun w hw _ ↦ analyticAt_symChartAt_of_mdifferentiableOn hU hf hw) hz
+
+include hnd in
+/-- A holomorphic disk not contained in the diagonal and sending its frontier off almost every
+divisor has countably many parameters on the diagonal, and meets almost every divisor at finitely
+many parameters. -/
 private theorem countable_and_ae_finite_of_frontier :
     (U ∩ {t | ¬ (f t : Multiset α).Nodup}).Countable ∧
-      ∀ᵐ z ∂σ.liouvilleMeasure 1, (U ∩ f ⁻¹' Sym.basepointDivisor z).Finite := by
-  have ha (w : ℂ) (hw : w ∈ U) := analyticAt_symChartAt_of_mdifferentiableOn hU hf hw
-  refine ⟨countable_inter_setOf_not_nodup_of_isPreconnected hUc
-    (fun w hw ↦ hf.continuousOn.continuousAt (hU.mem_nhds hw)) (fun w hw _ ↦ ha w hw) hnd, ?_⟩
-  filter_upwards [hfr] with z hz
-  exact finite_basepointDivisor_intersections_of_frontier z hU hUc hUK hfU (fun w hw _ ↦ ha w hw) hz
+      ∀ᵐ z ∂σ.liouvilleMeasure 1, (U ∩ f ⁻¹' Sym.basepointDivisor z).Finite :=
+  ⟨countable_inter_setOf_not_nodup_of_isPreconnected hUc
+    (fun _ hw ↦ hf.continuousOn.continuousAt (hU.mem_nhds hw))
+    (fun _ hw _ ↦ analyticAt_symChartAt_of_mdifferentiableOn hU hf hw) hnd,
+    ae_finite_of_frontier hU hUc hUK hfU hf hfr⟩
 
 variable (hσ : σ.Tames (ofComplexManifold ℂ α))
 include hσ
 
+include hnd in
 /-- **The area of a holomorphic disk.** Let `U` be a bounded connected open set, and let `f` be
 continuous on its closure, holomorphic on `U` and not contained in the diagonal. Suppose that `f`
 maps the frontier of `U` off the divisor of almost every `z`, as it does when the boundary is sent
@@ -590,6 +640,7 @@ theorem SmoothTwoForm.Tames.setLIntegral_symPowerDensity_eq_of_frontier :
   hσ.setLIntegral_symPowerDensity_eq_lintegral_basepointIntersectionNumber hU hf
     hU.measurableSet.nullMeasurableSet Subset.rfl h.1 h.2
 
+include hnd in
 /-- **The area of a holomorphic disk is the area of its domain.** Let `f` be as in
 `TauCeti.SmoothTwoForm.Tames.setLIntegral_symPowerDensity_eq_of_frontier`, and let regions `R r`
 cover `α` up to null sets, with null overlaps. If `n_z(f) = D r` for almost every `z` in `R r`, then
@@ -606,15 +657,15 @@ theorem SmoothTwoForm.Tames.setLIntegral_symPowerDensity_eq_tsum_mul_of_frontier
   hσ.setLIntegral_symPowerDensity_eq_tsum_mul hU hf hU.measurableSet.nullMeasurableSet Subset.rfl
     h.1 h.2 hR hRd hRc D hD
 
-/-- **The energy bound for a holomorphic disk.** Let `f` be as in
-`TauCeti.SmoothTwoForm.Tames.setLIntegral_symPowerDensity_eq_of_frontier`. If `n_z(f) ≤ m` for
-almost every `z`, then the area of `f` is at most `m` times the area of `α`. -/
+/-- **The energy bound for a holomorphic disk.** Let `U` and `f` be as in
+`TauCeti.SmoothTwoForm.Tames.setLIntegral_symPowerDensity_eq_of_frontier`, except that `f` may be
+contained in the diagonal. If `n_z(f) ≤ m` for almost every `z`, then the area of `f` is at most `m`
+times the area of `α`. -/
 theorem SmoothTwoForm.Tames.setLIntegral_symPowerDensity_le_mul_of_frontier {m : ℕ∞}
     (hm : ∀ᵐ z ∂σ.liouvilleMeasure 1, basepointIntersectionNumber z f U ≤ m) :
     ∫⁻ t in U, ENNReal.ofReal (σ.symPowerDensity f t) ≤ m * σ.liouvilleMeasure 1 univ :=
-  have h := countable_and_ae_finite_of_frontier hU hUc hUK hfU hf hnd hfr
   hσ.setLIntegral_symPowerDensity_le_mul hU hf hU.measurableSet.nullMeasurableSet Subset.rfl
-    h.1 h.2 hm
+    (ae_finite_of_frontier hU hUc hUK hfU hf hfr) hm
 
 end Disk
 

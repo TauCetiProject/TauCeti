@@ -278,9 +278,10 @@ theorem finite_inter_setOf_not_nodup_of_isPreconnected (hU : IsPreconnected U) (
     eventually_codiscreteWithin_iff_forall_eventually_nhdsNE.mpr fun _ hw =>
       (eventually_nodup_of_isPreconnected hU hf ha hnodup hw).mono fun _ hnd _ hnd' => hnd' hnd
 
-/-- **Countably many diagonal parameters.** A curve with analytic chart coordinates at the
-parameters of a preconnected set `U` sent into the diagonal, leaving the diagonal at some parameter
-of `U`, meets the diagonal at only countably many parameters of `U`. -/
+/-- **Countably many diagonal parameters.** A curve continuous at the parameters of a preconnected
+set `U`, with analytic chart coordinates at the parameters of `U` sent into the diagonal, and
+leaving the diagonal at some parameter of `U`, meets the diagonal at only countably many parameters
+of `U`. -/
 theorem countable_inter_setOf_not_nodup_of_isPreconnected (hU : IsPreconnected U)
     (hf : ∀ w ∈ U, ContinuousAt f w)
     (ha : ∀ w ∈ U, ¬ (f w : Multiset α).Nodup →
