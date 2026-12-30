@@ -39,39 +39,31 @@ theorem isLocalization_iff_isUnit_and_eq_saturation (A : Subalgebra R B)
     {C : Subalgebra R B} [Algebra A C] [IsScalarTower A C B] (M : Submonoid A) :
     IsLocalization M C ↔ (∀ m : M, IsUnit ((m.val : A) : B)) ∧
       C = A.saturation (Algebra.algebraMapSubmonoid B M)
-        (by rintro _ ⟨a, -, rfl⟩; exact a.property) := by
+        (by rintro _ ⟨a, -, rfl⟩; rw [Subalgebra.algebraMap_apply]; exact a.property) := by
   have hcoe (a : A) : ((algebraMap A C a : C) : B) = (a : B) :=
-    (IsScalarTower.algebraMap_apply A C B a).symm
+    by simpa only [Subalgebra.algebraMap_apply] using (IsScalarTower.algebraMap_apply A C B a).symm
   constructor
   · intro h
-    have hunit : ∀ m : M, IsUnit (algebraMap A B m) := fun m => by
-      have hm : IsUnit ((m : A) : B) := by
-        rw [← hcoe (m : A)]
-        exact (IsLocalization.map_units C m).map C.val
-      simpa only [Subalgebra.algebraMap_apply] using hm
+    have hunit := IsLocalization.isUnit_comp M (algebraMap C B)
     refine ⟨fun m ↦ ?_, le_antisymm ?_
       (Subalgebra.saturation_le_of_isUnit (IsLocalization.map_units C))⟩
-    · rw [← hcoe]
-      exact (IsLocalization.map_units C m).map C.val
+    · simpa only [← IsScalarTower.algebraMap_eq A C B, Subalgebra.algebraMap_apply] using hunit m
     · intro x hx
-      have hlift : IsLocalization.lift (S := C) hunit = algebraMap C B := by
-        apply IsLocalization.lift_unique hunit
-        intro a
-        exact (IsScalarTower.algebraMap_apply A C B a).symm
       have hxrange : x ∈ Set.range (IsLocalization.lift (S := C) hunit) := by
-        rw [hlift, Subalgebra.setRange_algebraMap]
+        rw [IsLocalization.lift_of_comp, Subalgebra.setRange_algebraMap]
         exact hx
       obtain ⟨m, hm⟩ := (IsLocalization.mem_range_lift_iff (S := C) hunit).mp hxrange
-      refine ⟨algebraMap A B m, ⟨m, m.property, rfl⟩, ?_⟩
-      rw [Subalgebra.setRange_algebraMap] at hm
-      exact hm
+      rw [← IsScalarTower.algebraMap_eq A C B, Subalgebra.setRange_algebraMap] at hm
+      exact ⟨_, Algebra.mem_algebraMapSubmonoid_of_mem m, hm⟩
   · rintro ⟨hu, he⟩
     rw [isLocalization_iff]
     refine ⟨fun m ↦ ?_, fun z ↦ ?_, fun {x y} h ↦ ?_⟩
     · obtain ⟨v, hv⟩ := isUnit_iff_exists_inv.mp (hu m)
       have hv' : v ∈ C := by
         rw [he]
-        exact ⟨_, ⟨m, m.property, rfl⟩, hv.symm ▸ A.one_mem⟩
+        refine ⟨_, Algebra.mem_algebraMapSubmonoid_of_mem m, ?_⟩
+        rw [Subalgebra.algebraMap_apply, hv]
+        exact A.one_mem
       refine IsUnit.of_mul_eq_one ⟨v, hv'⟩ (Subtype.ext ?_)
       simpa [hcoe] using hv
     · obtain ⟨_, ⟨m, hm, rfl⟩, hx⟩ := he.le z.property
@@ -88,21 +80,17 @@ theorem isLocalization_of_eq_sup_adjoin_inv {A A' : Subalgebra R B} (U : Set Bˣ
     IsLocalization (Submonoid.closure {a : A | ∃ u ∈ U, (a : B) = (u : B)}) A' := by
   let M : Submonoid A := Submonoid.closure {a : A | ∃ u ∈ U, (a : B) = (u : B)}
   have hcoe (a : A) : ((algebraMap A A' a : A') : B) = (a : B) :=
-    (IsScalarTower.algebraMap_apply A A' B a).symm
+    by simpa only [Subalgebra.algebraMap_apply] using (IsScalarTower.algebraMap_apply A A' B a).symm
   have hu : ∀ m : M, IsUnit (algebraMap A A' m) := by
-    rintro ⟨m, hm⟩
-    induction hm using Submonoid.closure_induction with
-    | mem a ha =>
-      obtain ⟨u, hu, hua⟩ := ha
+    have hle : M ≤ (IsUnit.submonoid A').comap (algebraMap A A') := by
+      apply Submonoid.closure_le.mpr
+      rintro a ⟨u, hu, hua⟩
       have hinv : ((u⁻¹ : Bˣ) : B) ∈ A' := by
         rw [hA']
         exact le_sup_right (α := Subalgebra R B) (Algebra.subset_adjoin ⟨u, hu, rfl⟩)
       refine IsUnit.of_mul_eq_one ⟨((u⁻¹ : Bˣ) : B), hinv⟩ ?_
       exact Subtype.ext (by simp [hcoe, hua])
-    | one =>
-      simp
-    | mul x y _ _ hx hy =>
-      simpa only [map_mul] using hx.mul hy
+    exact fun m ↦ hle m.property
   refine (isLocalization_iff_isUnit_and_eq_saturation A M).mpr
     ⟨fun m ↦ ?_, le_antisymm ?_ (saturation_le_of_isUnit hu)⟩
   · rw [← hcoe]
@@ -110,7 +98,9 @@ theorem isLocalization_of_eq_sup_adjoin_inv {A A' : Subalgebra R B} (U : Set Bˣ
   · rw [hA']
     refine sup_le le_saturation (Algebra.adjoin_le ?_)
     rintro _ ⟨u, hu, rfl⟩
-    refine ⟨u, ⟨⟨u, hU u hu⟩, Submonoid.subset_closure ⟨u, hu, rfl⟩, rfl⟩, ?_⟩
-    simp
+    let m : M := ⟨⟨u, hU u hu⟩, Submonoid.subset_closure ⟨u, hu, rfl⟩⟩
+    refine ⟨_, Algebra.mem_algebraMapSubmonoid_of_mem m, ?_⟩
+    rw [Subalgebra.algebraMap_apply]
+    simp [m]
 
 end Subalgebra

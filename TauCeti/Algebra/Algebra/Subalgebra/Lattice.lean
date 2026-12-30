@@ -287,20 +287,16 @@ theorem Subalgebra.saturation_le_of_isUnit {R B : Type*} [CommSemiring R] [CommS
     [Algebra R B] {A C : Subalgebra R B} [Algebra A C] [IsScalarTower A C B]
     {M : Submonoid A} (h : ∀ m : M, IsUnit (algebraMap A C m)) :
     A.saturation (Algebra.algebraMapSubmonoid B M)
-      (by rintro _ ⟨a, -, rfl⟩; exact a.property) ≤ C := by
+      (by rintro _ ⟨a, -, rfl⟩; rw [Subalgebra.algebraMap_apply]; exact a.property) ≤ C := by
   rintro x ⟨_, ⟨m, hm, rfl⟩, hx⟩
-  have hmem : (m : B) * x ∈ C := by
-    have hmemA : algebraMap A B ⟨(algebraMap A B m) * x, hx⟩ ∈ C := by
-      rw [IsScalarTower.algebraMap_apply A C B, Subalgebra.algebraMap_apply]
-      exact Subtype.property _
-    simpa only [Subalgebra.algebraMap_apply] using hmemA
   have hu := h ⟨m, hm⟩
-  have hCsmul (c : C) (y : B) : c • y = (c : B) * y := by
-    rw [Subalgebra.smul_def, smul_eq_mul]
-  have hAsmul (a : A) (y : B) : a • y = (a : B) * y := by
-    rw [Subalgebra.smul_def, smul_eq_mul]
-  rw [← inv_smul_smul hu.unit x, Units.smul_isUnit hu,
-    IsScalarTower.algebraMap_smul ↥C m x, Units.smul_def, hCsmul, hAsmul]
-  exact C.mul_mem ((hu.unit⁻¹ : Cˣ) : C).property hmem
+  have hmem := ((⊥ : Subalgebra C B).toSubmodule.smul_mem_iff_of_isUnit (x := x) hu).mp
+  simp only [Subalgebra.mem_toSubmodule, Algebra.mem_bot, Subalgebra.setRange_algebraMap,
+    IsScalarTower.algebraMap_smul, Subalgebra.smul_def, smul_eq_mul] at hmem
+  apply hmem
+  have hmemA : algebraMap A B ⟨(algebraMap A B m) * x, hx⟩ ∈ C := by
+    rw [IsScalarTower.algebraMap_apply A C B, Subalgebra.algebraMap_apply]
+    exact Subtype.property _
+  simpa only [Subalgebra.algebraMap_apply, SetLike.mem_coe] using hmemA
 
 end
