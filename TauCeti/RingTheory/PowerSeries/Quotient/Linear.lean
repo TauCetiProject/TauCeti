@@ -95,7 +95,7 @@ theorem exists_dvd_sub_ofAway (y : B) :
 
 variable {p ξ}
 
-/-- Separation of the localized quotient for the image of `ξ`. -/
+/-- If `[ξ, p]` is weakly regular, the localized quotient is separated for the image of `ξ`. -/
 theorem isHausdorff_ofAway (h : IsWeaklyRegular A [ξ, p]) :
     IsHausdorff (span {ofAway p ξ (algebraMap A _ ξ)}) B := by
   rw [span_ofAway_eq_span_mk_X]
@@ -193,6 +193,15 @@ theorem toAdicCompletion_algebraMap (a : A) :
     (fun _ _ hd ↦ pow_dvd_ofAway_iff.mp hd)).injective
   rw [mapEquivOfSpanSingleton_toAdicCompletion, AdicCompletion.mapEquivOfSpanSingleton_of,
     (ofAway p ξ).commutes a, IsScalarTower.algebraMap_apply A S B a]
+
+/-- Evaluation sends the variable to the image of `ξ / p` in the completion. -/
+@[simp]
+theorem toAdicCompletion_mk_X :
+    toAdicCompletion hI T = AdicCompletion.of I _ (Localization.divBy ξ p) := by
+  apply (AdicCompletion.mapEquivOfSpanSingleton (ofAway p ξ) hI (exists_dvd_sub_ofAway _ _)
+    (fun _ _ hd ↦ pow_dvd_ofAway_iff.mp hd)).injective
+  rw [mapEquivOfSpanSingleton_toAdicCompletion, AdicCompletion.mapEquivOfSpanSingleton_of,
+    ofAway_divBy]
 
 /-- For a weakly regular pair `[ξ, p]`, the kernel of evaluation at level `n` is `(Xⁿ)`. -/
 theorem evalₐ_toAdicCompletion_eq_zero_iff (h : IsWeaklyRegular A [ξ, p]) (n : ℕ) (x : S) :

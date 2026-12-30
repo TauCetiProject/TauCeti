@@ -12,12 +12,13 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.Series
 /-!
 # Factorization of the crystalline comparison through integral series
 
+Let `ξ` generate the kernel of Fontaine's `θ` and suppose that `[p, ξ]` is weakly regular.
 We identify the composite `A_cris → A_inf⟦X⟧ / (ξ - pX) → B_dR⁺` with the crystalline
 comparison. Density of the algebraic envelope alone does not suffice since `p` is a unit in
 the target. At de Rham level `n`, multiplying the difference by `n!` puts it in the image
 of the series quotient modulo `Xⁿ`, where `p`-adic separation applies.
 
-This completes the series comparison in Fontaine–Ouyang, *Theory of p-adic Galois
+This is the separated-series input to Fontaine–Ouyang, *Theory of p-adic Galois
 representations*, Lemma 6.12, pp. 119–121.
 -/
 
@@ -36,7 +37,8 @@ variable [IsAdicComplete (span {(p : R)}) R]
 
 open periodPDEnvelopeCompletion
 
-/-- The crystalline comparison factors through the integral series ring in `ξ / p`. -/
+/-- If `ξ` generates the kernel of `θ` and `[p, ξ]` is weakly regular, the crystalline
+comparison factors through the integral series ring in `ξ / p`. -/
 theorem toBDeRhamPlus_eq_comp_toLinearQuotient
     (hker : RingHom.ker (fontaineTheta R p) = span {ξ}) :
     toBDeRhamPlus (RingHom.mem_ker.mp (hker.symm ▸ mem_span_singleton_self ξ)) hreg =

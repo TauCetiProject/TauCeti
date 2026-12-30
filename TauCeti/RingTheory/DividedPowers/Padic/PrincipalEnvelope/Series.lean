@@ -120,14 +120,15 @@ theorem toAdicCompletion_eq_comp_toLinearQuotient :
     ext b
     rw [RingHom.mem_ker, mem_span_singleton]
     exact LinearQuotient.evalₐ_toAdicCompletion_eq_zero_iff hJ hreg.swap_of_isHausdorff n b
-  have : IsHausdorff (span {(p : S ⧸ RingHom.ker (e.comp u))}) (S ⧸ RingHom.ker (e.comp u)) := by
+  have : IsHausdorff (span {Ideal.Quotient.mk (RingHom.ker (e.comp u)) (p : S)})
+      (S ⧸ RingHom.ker (e.comp u)) := by
     rw [hk]
     have ht := isAdicComplete_quotient_mk_X_pow (f := C ξ - C (p : A) * X) (by simp) hreg n
-    dsimp only at ht
-    rw [map_natCast (algebraMap A S), map_natCast (Ideal.Quotient.mk _)] at ht
+    rw [map_natCast (algebraMap A S)] at ht
     exact ht.toIsHausdorff
-  refine RingHom.congr_fun (AdicCompletion.ringHom_ext_of_bounded_difference p (e.comp u)
-    (f := e.comp f) (g := e.comp g) (fun d ↦ congrArg e (RingHom.congr_fun he d))
+  refine RingHom.congr_fun (AdicCompletion.ringHom_ext_of_bounded_difference (e.comp u)
+    (t := (p : D)) (s := (p : S)) (f := e.comp f) (g := e.comp g) (by simp only [map_natCast])
+    (fun d ↦ congrArg e (RingHom.congr_fun he d))
     ((hu n).map e).isRegular.left (fun y ↦ ?_)) x
   obtain ⟨a, ha⟩ := exists_factorial_mul_evalₐ_toAdicCompletion hreg hξ n y
   refine ⟨algebraMap A S a - (n ! : S) * toLinearQuotient hreg y, ?_⟩

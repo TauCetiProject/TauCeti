@@ -71,8 +71,8 @@ theorem isWeaklyRegular_mk_X_algebraMap (hf : constantCoeff f = ξ)
     rw [pow_one, pow_one] at hr
     exact hr hg
 
-/-- If `[p, constantCoeff f]` is weakly regular, then `f` is regular modulo every power
-of `C p` in the power series ring. -/
+/-- If `[p, constantCoeff f]` is weakly regular in `A`, then `[C p, f]` is weakly regular
+in `A⟦X⟧`. -/
 theorem isWeaklyRegular_C_of_constantCoeff (hf : constantCoeff f = ξ)
     (h : IsWeaklyRegular A [p, ξ]) : IsWeaklyRegular A⟦X⟧ [C p, f] := by
   refine isWeaklyRegular_pair_of_dvd_mul_left
@@ -101,9 +101,9 @@ theorem isAdicComplete_quotient_algebraMap (hf : constantCoeff f = ξ)
 the quotient by `f` remains `p`-adically complete after truncation at any power of `X`. -/
 theorem isAdicComplete_quotient_mk_X_pow (hf : constantCoeff f = ξ)
     [IsAdicComplete (span {p}) A] (h : IsWeaklyRegular A [p, ξ]) (n : ℕ) :
-    let B := A⟦X⟧ ⧸ span {f}
-    let I := span {Ideal.Quotient.mk (span {f}) X ^ n}
-    IsAdicComplete (span {Ideal.Quotient.mk I (algebraMap A B p)}) (B ⧸ I) := by
+    IsAdicComplete (span {(Ideal.Quotient.mk (span {Ideal.Quotient.mk (span {f}) X ^ n})
+      (algebraMap A (A⟦X⟧ ⧸ span {f}) p))})
+      ((A⟦X⟧ ⧸ span {f}) ⧸ span {Ideal.Quotient.mk (span {f}) X ^ n}) := by
   have := isAdicComplete_quotient_algebraMap hf h
   have hs := h.swap_of_isHausdorff
   have hξ := (isWeaklyRegular_cons_iff A ξ [p]).mp hs |>.1

@@ -64,22 +64,32 @@ theorem toBDeRhamPlus_algebraMap (a : W) :
     toBDeRhamPlus hker (algebraMap W S a) = TauCeti.toBDeRhamPlus R p a := by
   rw [toBDeRhamPlus_eq_toAdicCompletion, toAdicCompletion_algebraMap, TauCeti.toBDeRhamPlus_eq_of]
 
+/-- The series variable maps to the image of `ξ / p` in `B_dR⁺`. -/
+@[simp]
+theorem toBDeRhamPlus_mk_X :
+    toBDeRhamPlus hker T =
+      algebraMap (Localization.Away (p : W)) (BDeRhamPlus R p) (Localization.divBy ξ p) := by
+  rw [toBDeRhamPlus_eq_toAdicCompletion, toAdicCompletion_mk_X]
+  exact ((AdicCompletion.algebraMap_apply (RingHom.ker (fontaineThetaInvertP R p)) _).trans
+    (by rw [Algebra.algebraMap_self_apply])).symm
+
 /-- The image of the variable is `ξ / p`, expressed without choosing an inverse. -/
 theorem p_mul_toBDeRhamPlus_mk_X :
     (p : BDeRhamPlus R p) * toBDeRhamPlus hker T = TauCeti.toBDeRhamPlus R p ξ := by
-  rw [← toBDeRhamPlus_algebraMap hker, algebraMap_eq_mul_mk_X, map_mul]
-  rw [map_natCast (algebraMap W S), map_natCast (toBDeRhamPlus hker)]
+  rw [toBDeRhamPlus_mk_X, TauCeti.toBDeRhamPlus_apply, ← Localization.algebraMap_mul_divBy ξ
+    (p : W), map_mul, map_natCast, map_natCast]
 
 include hreg
 
-/-- The de Rham filtration pulls back to the powers of the series variable. -/
+/-- If `[p, ξ]` is weakly regular, the de Rham filtration pulls back to the powers of
+the series variable. -/
 theorem evalₐ_toBDeRhamPlus_eq_zero_iff (n : ℕ) (x : S) :
     AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n
       (toBDeRhamPlus hker x) = 0 ↔ T ^ n ∣ x := by
   rw [toBDeRhamPlus_eq_toAdicCompletion]
   exact evalₐ_toAdicCompletion_eq_zero_iff _ hreg.swap_of_isHausdorff n x
 
-/-- Integral series in `ξ / p` embed in `B_dR⁺`. -/
+/-- If `[p, ξ]` is weakly regular, integral series in `ξ / p` embed in `B_dR⁺`. -/
 theorem toBDeRhamPlus_injective : Function.Injective (toBDeRhamPlus hker) := by
   intro x y hxy
   rw [toBDeRhamPlus_eq_toAdicCompletion, toBDeRhamPlus_eq_toAdicCompletion] at hxy
