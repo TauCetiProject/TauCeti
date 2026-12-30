@@ -240,7 +240,7 @@ theorem entropyIntegral_le_mul_iSup_ofReal_integral_sup' (hf : IsGaussianProcess
     simp only [r, q, pow_succ]
     ring
   have hD : canonicalDiam f P ≤ ENNReal.ofReal R := canonicalDiam_le_iff.mpr fun x y ↦
-    ENNReal.ofReal_le_ofReal <| (canonicalDist_le_of_integral_sup'_le hf h0 (by
+    ENNReal.ofReal_le_ofReal <| (canonicalDist_le_of_integral_max_le hf h0 (by
       simpa only [sup'_insert (H := singleton_nonempty y), sup'_singleton] using
         hES {x, y} (insert_nonempty _ _))).trans
       (le_add_of_nonneg_right zero_le_one)

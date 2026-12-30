@@ -29,7 +29,7 @@ are unbounded.
   canonical distance at least `ε`, the expected maximum of the field over them is at least
   `ε √(log n) / 156`.
 * `ProbabilityTheory.IsGaussianProcess.card_le_of_integral_sup'_le` and
-  `ProbabilityTheory.IsGaussianProcess.canonicalDist_le_of_integral_sup'_le`: if the expected
+  `ProbabilityTheory.IsGaussianProcess.canonicalDist_le_of_integral_max_le`: if the expected
   maximum over a finite set is at most `S`, and its points are pairwise farther apart than
   `a > 0`, it has at most `exp ((156 S / a)²)` points; if the expected maximum over `{x, y}` is
   at most `S`, that is `E max(f x, f y) ≤ S`, then `d(x, y) ≤ 156 S / √(log 2)`.
@@ -120,7 +120,7 @@ theorem card_le_of_integral_sup'_le (hf : IsGaussianProcess f P) (h0 : ∀ t, P[
 
 /-- For a centred Gaussian field with `E max(f x, f y) ≤ S`, the canonical distance `d(x, y)` is at
 most `156 S / √(log 2)`. -/
-theorem canonicalDist_le_of_integral_sup'_le (hf : IsGaussianProcess f P)
+theorem canonicalDist_le_of_integral_max_le (hf : IsGaussianProcess f P)
     (h0 : ∀ t, P[f t] = 0) {S : ℝ} {x y : T}
     (hS : ∫ ω, max (f x ω) (f y ω) ∂P ≤ S) :
     canonicalDist f P x y ≤ 156 * S / √(Real.log 2) := by
