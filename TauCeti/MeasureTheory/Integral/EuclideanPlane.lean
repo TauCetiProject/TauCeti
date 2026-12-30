@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Geometry.Euclidean.Circle
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Integral.Circle.LIntegral
 import TauCeti.MeasureTheory.Integral.PolarCoord
 
@@ -25,10 +24,9 @@ Polar coordinates on `EuclideanSpace ℝ (Fin 2)`, with the unit vector at the a
   `(0, ∞) × (-π, π)`.
 * `MeasureTheory.Integrable.integral_eq_integral_circleSphereHomeomorph`: the integral of an
   integrable function is the iterated integral over the radius and the angle.
-* `Measurable.lintegral_mul_edist_eq_setLIntegral_ray`: the potential of a density for the kernel
-  `|x - y|⁻¹` is the integral over the directions of its integrals over the rays from `x`.
-* `TauCeti.setLIntegral_Ioi_add_smul_add_setLIntegral_Ioi_add_smul_neg`: the integrals over two
-  opposite rays add up to the integral over the line.
+* `Measurable.lintegral_mul_edist_rpow_neg_one_eq_setLIntegral_ray`: the potential of a density for
+  the kernel `|x - y|⁻¹` is the integral over the directions of its integrals over the rays from
+  `x`.
 -/
 
 public section
@@ -49,6 +47,14 @@ theorem TauCeti.integrableOn_smul_comp_smul_circleSphereHomeomorph_iff :
   rw [← e, ← integrableOn_comp_complexPolarCoord_symm_iff, polarCoord_target]
   simp only [Function.comp_apply, orthonormalBasisOneI_repr_polarCoord_symm]
 
+/-- The point of the plane with polar coordinates `(r, θ)`, as the image of the point of `ℂ` with
+the same polar coordinates. -/
+private theorem orthonormalBasisOneI_repr_circleMap (r θ : ℝ) :
+    Complex.orthonormalBasisOneI.repr (circleMap 0 r θ) =
+      r • (TauCeti.circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2)) := by
+  rw [← TauCeti.add_polarCoord_symm_eq_circleMap 0 (r, θ), zero_add,
+    TauCeti.orthonormalBasisOneI_repr_polarCoord_symm]
+
 /-- **Polar integration on the Euclidean plane.** The integral of an integrable function is
 `∫₀^∞ r ∫_{-π}^{π} f(r e(θ)) dθ dr`, with `e(θ) = (cos θ, sin θ)`. -/
 theorem MeasureTheory.Integrable.integral_eq_integral_circleSphereHomeomorph
@@ -57,27 +63,19 @@ theorem MeasureTheory.Integrable.integral_eq_integral_circleSphereHomeomorph
       f (r • (TauCeti.circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2))) := by
   let e := Complex.orthonormalBasisOneI.repr
   have he := e.toHomeomorph.measurableEmbedding
-  have hcircle (r θ : ℝ) : e (circleMap 0 r θ) =
-      r • (TauCeti.circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2)) := by
-    rw [← TauCeti.add_polarCoord_symm_eq_circleMap 0 (r, θ), zero_add,
-      TauCeti.orthonormalBasisOneI_repr_polarCoord_symm]
   have hfe : Integrable (fun z ↦ f (e z)) := (e.measurePreserving.integrable_comp_emb he).2 hf
   rw [← e.measurePreserving.integral_comp he, hfe.integral_eq_integral_circleMap 0]
-  simp only [hcircle]
+  simp only [e, orthonormalBasisOneI_repr_circleMap]
 
 /-- **Polar coordinates about `x`** for the kernel `|x - y|⁻¹`, which cancels the Jacobian: the
 potential at `x` of a density `f` on the plane is the integral over the directions of the integrals
 of `f` over the rays from `x`. -/
-theorem Measurable.lintegral_mul_edist_eq_setLIntegral_ray {f : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞}
-    (hf : Measurable f) (x : EuclideanSpace ℝ (Fin 2)) :
+theorem Measurable.lintegral_mul_edist_rpow_neg_one_eq_setLIntegral_ray
+    {f : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞} (hf : Measurable f) (x : EuclideanSpace ℝ (Fin 2)) :
     ∫⁻ y, f y * EDist.edist x y ^ (-1 : ℝ) = ∫⁻ θ in Ioc 0 (2 * π), ∫⁻ r in Ioi (0 : ℝ),
       f (x + r • (TauCeti.circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2))) := by
   let e := Complex.orthonormalBasisOneI.repr
   have he : MeasurePreserving e := e.measurePreserving
-  have hcircle (r θ : ℝ) : e (circleMap 0 r θ) =
-      r • (TauCeti.circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2)) := by
-    rw [← TauCeti.add_polarCoord_symm_eq_circleMap 0 (r, θ), zero_add,
-      TauCeti.orthonormalBasisOneI_repr_polarCoord_symm]
   have hm : Measurable fun y => f (x + y) * EDist.edist x (x + y) ^ (-1 : ℝ) :=
     (hf.comp (by fun_prop)).mul (by fun_prop)
   rw [← lintegral_add_left_eq_self _ x, ← he.lintegral_comp hm,
@@ -90,19 +88,6 @@ theorem Measurable.lintegral_mul_edist_eq_setLIntegral_ray {f : EuclideanSpace �
       ENNReal.ofReal r := by
     rw [edist_dist, dist_self_add_right, norm_smul, norm_eq_of_mem_sphere, mul_one,
       Real.norm_of_nonneg hr.le]
-  simp only [hcircle, hd]
+  simp only [e, orthonormalBasisOneI_repr_circleMap, hd]
   rw [ENNReal.rpow_neg_one, mul_left_comm, ENNReal.mul_inv_cancel hr0 ENNReal.ofReal_ne_top,
     mul_one]
-
-/-- The integrals of a function over the two opposite rays from `x` in the directions `v` and `-v`
-add up to its integral over the line. -/
-theorem TauCeti.setLIntegral_Ioi_add_smul_add_setLIntegral_Ioi_add_smul_neg {E : Type*}
-    [AddCommGroup E] [Module ℝ E] (f : E → ℝ≥0∞) (x v : E) :
-    (∫⁻ r in Ioi (0 : ℝ), f (x + r • v)) + ∫⁻ r in Ioi (0 : ℝ), f (x + r • -v) =
-      ∫⁻ r : ℝ, f (x + r • v) := by
-  have h := (Measure.measurePreserving_neg (volume : Measure ℝ)).setLIntegral_comp_preimage_emb
-    measurableEmbedding_neg (fun r : ℝ => f (x + r • v)) (Iio 0)
-  simp only [neg_preimage, neg_Iio, neg_zero] at h
-  simp only [smul_neg, ← neg_smul, h]
-  rw [add_comm, setLIntegral_congr Ioi_ae_eq_Ici, ← compl_Iio,
-    lintegral_add_compl _ measurableSet_Iio]

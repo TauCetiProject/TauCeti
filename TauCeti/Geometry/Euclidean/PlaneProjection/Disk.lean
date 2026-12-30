@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Geometry.Euclidean.PlaneProjection.Radon
 import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
 import TauCeti.Geometry.Euclidean.PlaneProjection.Length
 
 /-!
@@ -60,8 +61,9 @@ open scoped ENNReal Real
 
 namespace TauCeti
 
-/-- The density of `TauCeti.diskEquilibriumMeasure`. It vanishes outside the open disk, where the
-square root is that of a nonpositive number. -/
+/-- The density of `TauCeti.diskEquilibriumMeasure`. For `r ≥ 0` it vanishes outside the open disk,
+where the square root is that of a nonpositive number. For `r < 0` it vanishes everywhere, since
+`ENNReal.ofReal` sends the nonpositive number `(2 π r √(r ^ 2 - |x - c| ^ 2))⁻¹` to `0`. -/
 private noncomputable def diskDensity (c : EuclideanSpace ℝ (Fin 2)) (r : ℝ)
     (x : EuclideanSpace ℝ (Fin 2)) : ℝ≥0∞ :=
   ENNReal.ofReal (2 * π * r * √(r ^ 2 - dist x c ^ 2))⁻¹
@@ -84,13 +86,13 @@ private theorem planeRadon_diskDensity (c : EuclideanSpace ℝ (Fin 2)) {r : ℝ
   by_cases ht : t ∈ ball (planeLineProj θ c) r
   · have hs : 0 < r ^ 2 - (t - planeLineProj θ c) ^ 2 := by
       rw [sub_pos, sq_lt_sq, abs_of_pos hr]
-      exact ht
+      simpa only [mem_ball, Real.dist_eq] using ht
     rw [indicator_of_mem ht, lintegral_ofReal_inv_sqrt_sub_sq _ hs, ← ENNReal.ofReal_mul hc]
     congr 1
     field_simp
   · have hs : r ^ 2 - (t - planeLineProj θ c) ^ 2 ≤ 0 := by
       rw [sub_nonpos, sq_le_sq, abs_of_pos hr]
-      exact not_lt.1 ht
+      simpa only [mem_ball, Real.dist_eq, not_lt] using ht
     have h0 (u : ℝ) : √(r ^ 2 - (t - planeLineProj θ c) ^ 2 -
         (u - planeLineProj (θ + π / 2) c) ^ 2) = 0 :=
       Real.sqrt_eq_zero_of_nonpos (by linarith [sq_nonneg (u - planeLineProj (θ + π / 2) c)])
@@ -107,6 +109,11 @@ theorem diskEquilibriumMeasure_def (c : EuclideanSpace ℝ (Fin 2)) (r : ℝ) :
     diskEquilibriumMeasure c r =
       volume.withDensity fun x => ENNReal.ofReal (2 * π * r * √(r ^ 2 - dist x c ^ 2))⁻¹ := by
   rw [diskEquilibriumMeasure]
+
+private theorem diskEquilibriumMeasure_eq_withDensity_diskDensity (c : EuclideanSpace ℝ (Fin 2))
+    (r : ℝ) : diskEquilibriumMeasure c r = volume.withDensity (diskDensity c r) := by
+  unfold diskDensity
+  exact diskEquilibriumMeasure_def c r
 
 /-- For `r ≤ 0` the disk of radius `r` is a point or empty, and the measure is `0`. -/
 @[simp]
@@ -130,8 +137,7 @@ theorem map_planeLineProj_diskEquilibriumMeasure (c : EuclideanSpace ℝ (Fin 2)
   have h : planeRadon (diskDensity c r) θ =
       (ball (planeLineProj θ c) r).indicator fun _ => ENNReal.ofReal (2 * r)⁻¹ :=
     funext (planeRadon_diskDensity c hr θ)
-  rw [show diskEquilibriumMeasure c r = volume.withDensity (diskDensity c r) from
-      diskEquilibriumMeasure_def c r,
+  rw [diskEquilibriumMeasure_eq_withDensity_diskDensity,
     (measurable_diskDensity c r).aemeasurable.map_planeLineProj_withDensity, h,
     withDensity_indicator measurableSet_ball, withDensity_const, ProbabilityTheory.cond,
     Real.volume_ball, ENNReal.ofReal_inv_of_pos (by positivity)]
@@ -155,7 +161,7 @@ theorem diskEquilibriumMeasure_compl_ball (c : EuclideanSpace ℝ (Fin 2)) (r : 
     setLIntegral_eq_zero_iff measurableSet_ball.compl (by fun_prop)]
   refine .of_forall fun x hx => ?_
   have : r ^ 2 - dist x c ^ 2 ≤ 0 := by
-    have : r ≤ dist x c := not_lt.1 hx
+    have : r ≤ dist x c := by simpa only [mem_compl_iff, mem_ball, not_lt] using hx
     rw [sub_nonpos]
     gcongr
   simp [Real.sqrt_eq_zero_of_nonpos this]
@@ -172,19 +178,18 @@ theorem lintegral_edist_rpow_neg_one_diskEquilibriumMeasure {c x : EuclideanSpac
   -- the line through `x` orthogonal to the direction `θ` meets the open disk for almost every `θ`
   have hθ : ∀ᵐ θ : ℝ, planeLineProj θ x ∈ ball (planeLineProj θ c) r := by
     obtain ⟨φ, hφ⟩ := exists_planeLineProj_eq_norm_mul_cos (x - c)
-    filter_upwards [(countable_range fun n : ℤ => n * π + φ).ae_notMem volume] with θ hs
-    have hsin : Real.sin (θ - φ) ≠ 0 := fun h0 => by
-      obtain ⟨n, hn⟩ := Real.sin_eq_zero_iff.1 h0
-      exact hs ⟨n, by simp [hn]⟩
+    filter_upwards [(measurePreserving_sub_right volume φ).quasiMeasurePreserving.ae
+      (Real.ae_sin_ne 0)] with θ hsin
     have hcos : |Real.cos (θ - φ)| < 1 := by
       rw [← sq_lt_one_iff_abs_lt_one, Real.cos_sq']
       linarith [sq_pos_of_ne_zero hsin]
     rw [mem_ball, Real.dist_eq, ← map_sub, hφ, abs_mul, abs_norm, ← dist_eq_norm]
-    exact (mul_le_mul_of_nonneg_right hx (abs_nonneg _)).trans_lt (mul_lt_of_lt_one_right hr hcos)
+    exact (mul_le_mul_of_nonneg_right (mem_closedBall.1 hx) (abs_nonneg _)).trans_lt
+      (mul_lt_of_lt_one_right hr hcos)
   have hm := measurable_diskDensity c r
   calc ∫⁻ y, edist x y ^ (-1 : ℝ) ∂diskEquilibriumMeasure c r
       = ∫⁻ y, diskDensity c r y * edist x y ^ (-1 : ℝ) := by
-        rw [diskEquilibriumMeasure_def]
+        rw [diskEquilibriumMeasure_eq_withDensity_diskDensity]
         exact lintegral_withDensity_eq_lintegral_mul _ hm (by fun_prop)
     _ = ∫⁻ _ in Ico 0 π, ENNReal.ofReal (2 * r)⁻¹ := by
         rw [hm.lintegral_mul_edist_rpow_neg_one]
@@ -196,6 +201,7 @@ theorem lintegral_edist_rpow_neg_one_diskEquilibriumMeasure {c x : EuclideanSpac
 
 /-- The equilibrium measure of a disk of radius `r` has `1`-energy `π / (2 r)`. For `r ≤ 0` both
 sides are `0`. -/
+@[simp]
 theorem energy_one_diskEquilibriumMeasure (c : EuclideanSpace ℝ (Fin 2)) (r : ℝ) :
     energy 1 (diskEquilibriumMeasure c r) = ENNReal.ofReal (π / (2 * r)) := by
   rcases le_or_gt r 0 with hr | hr
@@ -237,12 +243,8 @@ theorem planeRadon_indicator_ball (c : EuclideanSpace ℝ (Fin 2)) {r : ℝ} (hr
     rw [mem_preimage, mem_ball, mem_ball, ← sq_lt_sq₀ dist_nonneg hr, dist_sq_eq_planeLineProj θ,
       planeLineProj_toLp, planeLineProj_add_pi_div_two_toLp, Real.dist_eq,
       Real.lt_sqrt (abs_nonneg _), sq_abs, lt_sub_iff_add_lt']
-  have h (u : ℝ) := indicator_comp_right (s := ball c r) (x := u)
-    (g := (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞)) fun u : ℝ => (!₂[t * Real.cos θ - u * Real.sin θ,
-      t * Real.sin θ + u * Real.cos θ] : EuclideanSpace ℝ (Fin 2))
-  simp only [hpre, Pi.one_comp] at h
-  simp only [planeRadon_def, ← h]
-  rw [lintegral_indicator_one measurableSet_ball, Real.volume_ball]
+  rw [planeRadon_def, Pi.one_def, lintegral_indicator_const_comp (by fun_prop) measurableSet_ball,
+    one_mul, hpre, Real.volume_ball]
 
 /-- The `1`-capacity of a disk is at most `2 r / π`, by Mattila's lower bound for the Favard
 length. -/

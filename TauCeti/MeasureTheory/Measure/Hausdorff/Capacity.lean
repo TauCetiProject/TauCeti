@@ -69,8 +69,9 @@ theorem capacity_eq_zero_of_hausdorffMeasure_ne_top {X : Type*} [EMetricSpace X]
     capacity s A = 0 := by
   refine capacity_eq_zero_iff.2 fun μ _ hμA => of_not_not fun hE => hA ?_
   -- `μ` is a probability measure giving `Aᶜ` measure zero, so it charges `A`
-  have hμ : μ A ≠ 0 := fun h0 => by
-    simpa [h0, hμA] using measure_univ_le_add_compl (μ := μ) A
+  have hμ : μ A ≠ 0 := by
+    rw [measure_of_measure_compl_eq_zero hμA, measure_univ]
+    exact one_ne_zero
   exact hausdorffMeasure_eq_top_of_energy_ne_top hμ hs (by rwa [← energy_def])
 
 /-- A set of nonzero `s`-capacity in a metric space with its Borel σ-algebra has Hausdorff
@@ -82,8 +83,9 @@ theorem le_dimH_of_capacity_ne_zero {X : Type*} [EMetricSpace X] [MeasurableSpac
   · simp [ENNReal.ofReal_of_nonpos hs]
   obtain ⟨μ, hμ, hμA, hμE⟩ := capacity_ne_zero_iff.1 h
   -- `μ` is a probability measure giving `Aᶜ` measure zero, so it charges `A`
-  have hA : μ A ≠ 0 := fun h0 => by
-    simpa [h0, hμA] using measure_univ_le_add_compl (μ := μ) A
+  have hA : μ A ≠ 0 := by
+    rw [measure_of_measure_compl_eq_zero hμA, measure_univ]
+    exact one_ne_zero
   exact le_dimH_of_energy_ne_top hA hs (by rw [← energy_def]; exact hμE.ne)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]

@@ -13,6 +13,9 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Geometry.Euclidean.PlaneProjection.Volume
 import TauCeti.MeasureTheory.Integral.EuclideanPlane
 import TauCeti.MeasureTheory.Integral.Lebesgue.Periodic
+import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Measure.Prod.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The Radon transform of a density on the plane and the `1`-energy
@@ -42,7 +45,8 @@ integrals of `f` over the lines through `x`
 
 * `TauCeti.planeRadon`: the Radon transform.
 * `TauCeti.planeRadon_zero`, `TauCeti.planeRadon_mono`, `Measurable.planeRadon_add`,
-  `TauCeti.planeRadon_const_smul`: the Radon transform is monotone and linear.
+  `TauCeti.planeRadon_const_smul`: the Radon transform is monotone, additive when one of the
+  summands is measurable, and homogeneous for finite nonnegative scalars.
 * `TauCeti.planeRadon_planeLineProj`: its value on the line through a given point.
 * `AEMeasurable.lintegral_planeRadon`: Fubini's theorem, the Radon transform preserves the integral.
 * `AEMeasurable.map_planeLineProj_withDensity`: the density of a projection.
@@ -87,7 +91,7 @@ theorem planeRadon_mono (h : f ≤ g) (θ t : ℝ) : planeRadon f θ t ≤ plane
   simp only [planeRadon_def]
   exact lintegral_mono fun _ => h _
 
-/-- The Radon transform is additive. -/
+/-- The Radon transform is additive when one of the summands is measurable. -/
 theorem _root_.Measurable.planeRadon_add (hf : Measurable f) (g : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞)
     (θ t : ℝ) : planeRadon (f + g) θ t = planeRadon f θ t + planeRadon g θ t := by
   simp only [planeRadon_def, Pi.add_apply]
@@ -137,15 +141,12 @@ theorem _root_.AEMeasurable.lintegral_planeRadon (hf : AEMeasurable f) (θ : ℝ
 `planeRadon f θ`. -/
 theorem _root_.AEMeasurable.map_planeLineProj_withDensity (hf : AEMeasurable f) (θ : ℝ) :
     (volume.withDensity f).map (planeLineProj θ) = volume.withDensity (planeRadon f θ) := by
-  have hm : Measurable (planeLineProj θ) := (planeLineProj θ).measurable
-  ext s hs
-  rw [Measure.map_apply hm hs, withDensity_apply _ (hm hs), withDensity_apply _ hs,
-    ← lintegral_indicator (hm hs), ← lintegral_indicator hs,
-    ← (hf.indicator (hm hs)).lintegral_planeRadon θ]
-  refine lintegral_congr fun t => ?_
-  by_cases ht : t ∈ s <;>
-    simp only [planeRadon_def, indicator, mem_preimage, planeLineProj_toLp, ht, ite_true, ite_false,
-      lintegral_zero]
+  -- in the coordinates along `θ` and `θ + π / 2` the projection is the first marginal
+  have hR := measurePreserving_toLp_planeLineProj θ
+  rw [← (hR.withDensity_comp hf).map_eq,
+    Measure.map_map (planeLineProj θ).measurable hR.measurable, funext (planeRadon_def f θ)]
+  simp only [comp_def, planeLineProj_toLp]
+  exact Measure.fst_withDensity_prod (hf.comp_quasiMeasurePreserving hR.quasiMeasurePreserving)
 
 /-- The value of the Radon transform on the line through `x` is the integral of `f` over the points
 `x + r (cos (θ + π / 2), sin (θ + π / 2))`. -/
@@ -189,7 +190,7 @@ theorem _root_.Measurable.lintegral_mul_edist_rpow_neg_one (hf : Measurable f)
       (measurableEmbedding_addRight a) G (Ioc a (a + π))
     simpa using h
   calc ∫⁻ y, f y * EDist.edist x y ^ (-1 : ℝ) = ∫⁻ θ in Ioc 0 (2 * π), F θ :=
-        hf.lintegral_mul_edist_eq_setLIntegral_ray x
+        hf.lintegral_mul_edist_rpow_neg_one_eq_setLIntegral_ray x
     _ = (∫⁻ θ in Ioc 0 π, F θ) + ∫⁻ θ in Ioc π (π + π), F θ := by
         rw [two_mul, ← lintegral_union measurableSet_Ioc (Ioc_disjoint_Ioc_of_le le_rfl),
           Ioc_union_Ioc_eq_Ioc Real.pi_pos.le (by linarith [Real.pi_pos])]
