@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Dihedral.Quotient
 public import TauCeti.RepresentationTheory.Dihedral.Socle
 import TauCeti.Algebra.Module.Opposite
+import TauCeti.Algebra.MonoidAlgebra.Augmentation.Indecomposable
 import TauCeti.Algebra.MonoidAlgebra.Involutions
 
 /-!
@@ -189,12 +190,14 @@ end Field
 
 /-- In characteristic two, the regular module is indecomposable whenever
 the coefficient ring is indecomposable over itself. -/
-theorem isIndecomposableModule_groupAlgebra (R : Type*) [CommRing R] [CharP R 2] (n : ℕ)
+theorem isIndecomposableModule_groupAlgebra (R : Type*) [Ring R] [CharP R 2] (n : ℕ)
     (hR : IsIndecomposableModule R R) :
     IsIndecomposableModule (MonoidAlgebra R (DihedralGroup (2 * 2 ^ n)))
-      (MonoidAlgebra R (DihedralGroup (2 * 2 ^ n))) :=
-  (isIndecomposableModule R (2 ^ n) hR).of_linearEquiv
-    (groupAlgebraEquiv R n).toRingEquiv.toSemilinearEquiv
+      (MonoidAlgebra R (DihedralGroup (2 * 2 ^ n))) := by
+  have hD : IsPGroup 2 (DihedralGroup (2 * 2 ^ n)) :=
+    IsPGroup.of_card (n := n + 2) (by rw [Nat.card_eq_fintype_card, DihedralGroup.card,
+      pow_succ', pow_succ'])
+  exact hD.isIndecomposableModule_monoidAlgebra hR
 
 open DihedralGroup in
 /-- The submodules of the left regular module of the dihedral group algebra are not
