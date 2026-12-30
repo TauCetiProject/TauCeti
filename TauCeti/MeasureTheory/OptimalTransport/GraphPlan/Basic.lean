@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 
 import Mathlib.MeasureTheory.Measure.Module
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
-import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 
 /-!
 # Graph plans: the transport plan induced by a transport map
@@ -475,14 +475,14 @@ theorem smul_graphPlan_add_graphPlan_ne_graphPlan {T₁ T₂ : X → Y}
     have h₁₂ : T₁ =ᵐ[μ] T₂ :=
       ((ae_snd_eq_graphPlan_iff hT₁).1 hS.1).trans ((ae_snd_eq_graphPlan_iff hT₂).1 hS.2).symm
     exact hA (measure_mono_null (fun x hx => hne x hx) (ae_iff.1 h₁₂))
-  by_cases hTm : AEMeasurable T μ
-  · exact ⟨T, ae_snd_eq_graphPlan hTm⟩
-  · -- Otherwise the graph plan is a Dirac mass, which is carried by the graph of a constant map.
-    have hμ0 : μ ≠ 0 := fun h0 => hA (by simp [h0])
-    rw [graphPlan_def, Measure.map_of_not_aemeasurable_of_ne_zero
-      (fun h' : AEMeasurable (fun x => (x, T x)) μ => hTm (measurable_snd.comp_aemeasurable h'))
-      hμ0]
-    exact ⟨fun _ => _, (ae_dirac_iff (measurableSet_eq_fun measurable_snd measurable_const)).2 rfl⟩
+  by_cases hd : ∃ z, graphPlan T μ = Measure.dirac z
+  · -- A Dirac mass is carried by the graph of a constant map.
+    obtain ⟨z, hz⟩ := hd
+    rw [hz]
+    exact ⟨fun _ => z.2, ae_eq_dirac' measurable_snd⟩
+  · have hm := Measure.aemeasurable_of_forall_map_ne_dirac (μ := μ) (f := fun x => (x, T x))
+      (by simpa only [graphPlan_def, not_exists] using hd)
+    exact ⟨T, ae_snd_eq_graphPlan hm.snd⟩
 
 /-- **Inverse graph plans come from inverse maps.** If exchanging the coordinates of the graph
 plan of `T : X → Y` over `μ` gives the graph plan of `R : Y → X` over `ν`, then `R ∘ T = id`

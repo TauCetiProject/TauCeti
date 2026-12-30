@@ -39,10 +39,10 @@ zero or a probability measure, has the Dirac law at that point.
 Connectedness of the source is a second obstruction, this time to continuous maps. A map that is
 continuous on a set `s` carrying `μ`, with every point of `s` in the support of `μ`, sends all of
 `s` into the support of its law. If `s` is moreover preconnected and the open sets of the target are
-measurable, the law cannot charge both of two disjoint closed sets that together carry it. So no
-transport map from a law with connected support onto a law split into two separated pieces is
-continuous on that support, which is the topological reason why optimal transport maps onto
-disconnected targets are discontinuous.
+measurable, the law cannot charge both of two disjoint closed sets that together carry it. So if the
+source has connected support carrying all its mass and the open sets of the target are measurable,
+no transport map onto a law split into two separated pieces is continuous on that support, which is
+the topological reason why optimal transport maps onto disconnected targets are discontinuous.
 
 Adjoining a coordinate with an s-finite measure to a random variable gives the pair the product
 measure. Completing the source measure preserves every random variable's law, finite-dimensional
