@@ -281,6 +281,17 @@ theorem synthesisLp_eq_sum_compLp (x : ι → X) :
     ae_all_iff.mpr fun i ↦ (ha i).coeFn_toLp] with ω h₁ h₂ h₃
   simp only [h₁, h₂, h₃]
 
+omit [Fintype ι] in
+/-- The norm of a finite sum of elementary tensors can be computed using the original
+scalar functions, before passing to their `Lᵖ` classes. -/
+theorem enorm_sum_toSpanSingleton_compLp_toLp {γ : ι → Ω → 𝕜} {t : Finset ι}
+    (hγ : ∀ i : t, MemLp (γ i) p μ) (x : ι → X) :
+    ‖∑ i : t, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp ((hγ i).toLp (γ i))‖ₑ =
+      eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • x i) p μ := by
+  rw [← synthesisLp_eq_sum_compLp hγ fun i : t ↦ x i, Lp.eNorm_def,
+    eLpNorm_congr_ae (coeFn_synthesisLp hγ _)]
+  exact congrArg (eLpNorm · p μ) (funext fun ω ↦ Finset.sum_coe_sort t fun i ↦ γ i ω • x i)
+
 /-- Finite synthesis is continuous in the vector coefficients, including at exponent infinity. -/
 theorem continuous_synthesisLp [Fact (1 ≤ p)] : Continuous (synthesisLp ha (X := X)) := by
   have heq : (synthesisLp ha (X := X) : (ι → X) → Lp X p μ) =
