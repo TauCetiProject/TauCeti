@@ -77,6 +77,8 @@ with finite `P^{I_K}` (`AddMonoidHom.explicitCup11_eq_zero_of_mem_unramifiedH1`)
   profinite `N`.
 * `AddMonoidHom.explicitCup11_eq_zero_of_mem_unramifiedH1`: two unramified classes cup to `0` in
   `H²(G_K, P)` whenever `H²(G_K ⧸ I_K, P^{I_K}) = 0`.
+* `TauCeti.apply_eq_smul_sub_of_isArithFrobeniusLift`: a continuous `1`-cocycle that agrees with a
+  coboundary on inertia and at a Frobenius lift is that coboundary.
 
 ## References
 
@@ -690,5 +692,33 @@ theorem eq_zero_of_apply_inertiaSubgroup_eq_zero_of_isArithFrobeniusLift {K : Ty
   rintro g (rfl | hg)
   · exact hσ0
   · exact hI g hg
+
+/-- **A continuous 1-cocycle that agrees with a coboundary on inertia and at a Frobenius lift is
+that coboundary.** For `m = 0` and the Galois group of the separable closure this is
+`eq_zero_of_apply_inertiaSubgroup_eq_zero_of_isArithFrobeniusLift`. -/
+theorem apply_eq_smul_sub_of_isArithFrobeniusLift {K : Type u} [Field K] [ValuativeRel K]
+    [TopologicalSpace K] [IsNonarchimedeanLocalField K] {M : Type v} [AddCommGroup M]
+    [TopologicalSpace M] [IsTopologicalAddGroup M] [T1Space M]
+    [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
+    (c : Z1 (AbsoluteGaloisGroup K) M) {m : M} {σ : Field.absoluteGaloisGroup K}
+    (hσ : IsArithFrobeniusLift K σ)
+    (hI : ∀ g ∈ separableClosureInertiaSubgroup K,
+      (c : AbsoluteGaloisGroup K → M) g = g • m - m)
+    (hσm : (c : AbsoluteGaloisGroup K → M) (absoluteGaloisGroupRestrictEquiv K σ) =
+      absoluteGaloisGroupRestrictEquiv K σ • m - m) (g : AbsoluteGaloisGroup K) :
+    (c : AbsoluteGaloisGroup K → M) g = g • m - m := by
+  let e := absoluteGaloisGroupRestrictEquiv K
+  have htop : (Subgroup.closure ({e σ} ∪ (separableClosureInertiaSubgroup K : Set _))
+      ).topologicalClosure = ⊤ := by
+    rw [Subgroup.closure_union, ← Subgroup.zpowers_eq_closure, Subgroup.closure_eq]
+    have h := DenseRange.topologicalClosure_map_subgroup (f := e.toMonoidHom)
+      e.continuous e.surjective.denseRange hσ.topologicalClosure_zpowers_sup_inertiaSubgroup
+    rwa [Subgroup.map_sup, MonoidHom.map_zpowers, ← separableClosureInertiaSubgroup_def] at h
+  have h := eq_of_mem_Z1_of_eqOn_of_topologicalClosure_closure_eq_top c.property
+    (B1_le_Z1 _ _ (d0_mem_B1 m)) htop <| by
+      rintro g (rfl | hg)
+      · exact hσm.trans (d0_apply _ _).symm
+      · exact (hI g hg).trans (d0_apply _ _).symm
+  exact (congrFun h g).trans (d0_apply _ _)
 
 end TauCeti
