@@ -40,13 +40,16 @@ Let `G` be a closed subgroup of `U(n)`, let `E` be a real inner product space of
   (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two`);
 * `[1] = 1`, `[O₁ O₂] = [O₁] [O₂]` and `[O⁻¹] = [O]⁻¹` (`ClosedSubgroup.sphereClass_one`,
   `ClosedSubgroup.MemWkpLoc.sphereClass_mul`, `ClosedSubgroup.sphereClass_inv`);
+* the class of `x ↦ O (t x)` is that of `O` on the dilated annulus, for `t > 0`
+  (`ClosedSubgroup.sphereClass_comp_smul`);
 * for `O` continuous on the annulus, `[O]` is the class of its restriction to any sphere
   (`ClosedSubgroup.sphereClass_eq_mk_of_continuousOn`);
 * if `O ∈ G^{1,d}_loc` on an open set containing the whole ball `{‖x‖ < b}`, then `[O]` is the class
   of a constant map (`ClosedSubgroup.MemWkpLoc.exists_sphereClass_eq_mk_const`). So a map on the
   annulus whose class is not that of a constant map has no extension of critical regularity to the
   ball. `G` is not assumed connected, and the constant need not be homotopic to `1`
-  (`ClosedSubgroup.sphereClass_const_eq_one_iff`).
+  (`ClosedSubgroup.sphereClass_const_eq_one_iff`). The corresponding result for
+  exterior domains is in `TauCeti.Analysis.PDE.YangMills.SobolevGauge.ExteriorDomain`.
 
 The relation `G.HasSphereClass a b O c`, that `O` has a continuous representative of class `c` on
 almost every sphere, makes sense for every map `O`. It determines `c`, and the statements about
@@ -183,6 +186,35 @@ theorem sphereClass_eq_one_of_le (hba : b ≤ a) : G.sphereClass a b O μ = 1 :=
 theorem hasSphereClass_of_le (hba : b ≤ a) : G.HasSphereClass a b O c μ := by
   rw [HasSphereClass, Ioo_eq_empty hba.not_gt, Measure.restrict_empty, ae_zero]
   exact eventually_bot
+
+/-- **The class under dilations.** For `t > 0`, the map `x ↦ O (t x)` has the class `c` on the
+annulus `a < ‖x‖ < b` exactly when `O` has the class `c` on the annulus `t a < ‖x‖ < t b`. -/
+theorem hasSphereClass_comp_smul_iff {t : ℝ} (ht : 0 < t) :
+    G.HasSphereClass a b (fun x ↦ O (t • x)) c μ ↔ G.HasSphereClass (t * a) (t * b) O c μ := by
+  have he : MeasurableEmbedding (t * · : ℝ → ℝ) := measurableEmbedding_mulLeft₀ ht.ne'
+  have hpre : (t * · : ℝ → ℝ) ⁻¹' Ioo (t * a) (t * b) = Ioo a b := by
+    ext r
+    simp only [mem_preimage, mem_Ioo, mul_lt_mul_iff_right₀ ht]
+  have hvol : (volume.map (t * · : ℝ → ℝ)).restrict (Ioo (t * a) (t * b)) =
+      ENNReal.ofReal |t⁻¹| • volume.restrict (Ioo (t * a) (t * b)) := by
+    rw [Real.map_volume_mul_left ht.ne', Measure.restrict_smul]
+  have h0 : ENNReal.ofReal |t⁻¹| ≠ 0 := by simp [ht.ne']
+  rw [hasSphereClass_iff, hasSphereClass_iff,
+    ← Measure.ae_ennreal_smul_measure_iff (μ := volume.restrict (Ioo (t * a) (t * b))) h0, ← hvol,
+    he.restrict_map, he.ae_map_iff, hpre]
+  simp only [smul_smul]
+
+/-- The class of `x ↦ O (t x)` on the annulus `a < ‖x‖ < b` is that of `O` on the annulus
+`t a < ‖x‖ < t b`, for `t > 0`. -/
+theorem sphereClass_comp_smul {t : ℝ} (ht : 0 < t) :
+    G.sphereClass a b (fun x ↦ O (t • x)) μ = G.sphereClass (t * a) (t * b) O μ := by
+  have hP : (fun c ↦ G.HasSphereClass a b (fun x ↦ O (t • x)) c μ) =
+      fun c ↦ G.HasSphereClass (t * a) (t * b) O c μ :=
+    funext fun _ ↦ propext (hasSphereClass_comp_smul_iff ht)
+  have hab : (a < b) = (t * a < t * b) := propext (mul_lt_mul_iff_right₀ ht).symm
+  rw [sphereClass, sphereClass]
+  congr! 2
+  · rw [hP]
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
 

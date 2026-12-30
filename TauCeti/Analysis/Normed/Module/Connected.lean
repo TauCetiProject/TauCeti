@@ -52,6 +52,8 @@ form of Mathlib's `isPathConnected_compl_of_one_lt_codim`.
   punctured open ball is path connected, hence connected.
 * `Submodule.isPathConnected_ball_zero_sdiff_of_one_lt_codim`: an open ball about the origin with a
   subspace of codimension greater than one removed is path connected.
+* `TauCeti.isPreconnected_setOf_norm_sub_mem`: in a real normed space of dimension at least two, the
+  points whose distance to a given point lies in an interval form a preconnected set.
 * `TauCeti.isPreconnected_setOf_le_norm_sub_le`: closed annuli in real normed spaces of dimension
   at least two are preconnected.
 * `TauCeti.exists_mem_nhds_subset_isConnected_sdiff_singleton_of_mem_source`: every point in the
@@ -258,39 +260,37 @@ section Annulus
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A closed annulus is preconnected in a real normed space of dimension at least two. -/
-theorem isPreconnected_setOf_le_norm_sub_le (hdim : 1 < Module.rank ℝ E)
-    (c : E) (a b : ℝ) : IsPreconnected {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} := by
-  rcases le_or_gt 0 a with ha | ha
-  swap
-  · have hball : {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} = closedBall c b := by
-      ext x
-      simp only [mem_ofPred_eq, mem_closedBall, dist_eq_norm,
-        true_and, ha.le.trans (norm_nonneg (x - c))]
-    rw [hball]
-    exact (convex_closedBall c b).isPreconnected
+/-- **Sets of points whose distance to `c` lies in an interval are preconnected** in a real normed
+space of dimension at least two. This covers balls, annuli and exterior domains, open or closed. -/
+theorem isPreconnected_setOf_norm_sub_mem (hdim : 1 < Module.rank ℝ E) (c : E) {I : Set ℝ}
+    (hI : IsPreconnected I) : IsPreconnected {z : E | ‖z - c‖ ∈ I} := by
   have : Nontrivial E := rank_pos_iff_nontrivial.mp (zero_lt_one.trans hdim)
+  -- The set is the image of `sphere 0 1 ×ˢ (I ∩ [0, ∞))` in polar coordinates about `c`.
   let f : E × ℝ → E := fun p ↦ c + p.2 • p.1
-  have himage : f '' (sphere (0 : E) 1 ×ˢ Icc a b) =
-      {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} := by
+  have himage : f '' (sphere (0 : E) 1 ×ˢ (I ∩ Ici 0)) = {z : E | ‖z - c‖ ∈ I} := by
     ext x
     constructor
-    · rintro ⟨⟨p, t⟩, hpt, rfl⟩
-      have ht : t ∈ Icc a b := hpt.2
-      simpa only [f, mem_ofPred_eq, mem_Icc, add_sub_cancel_left, norm_smul,
-        mem_sphere_zero_iff_norm.mp hpt.1, mul_one, Real.norm_of_nonneg (ha.trans ht.1)] using ht
+    · rintro ⟨⟨p, t⟩, ⟨hp, ht, ht0⟩, rfl⟩
+      simpa only [f, mem_ofPred_eq, add_sub_cancel_left, norm_smul,
+        mem_sphere_zero_iff_norm.mp hp, mul_one, Real.norm_of_nonneg (mem_Ici.1 ht0)] using ht
     · intro hx
       rcases eq_or_ne x c with rfl | hx₀
       · obtain ⟨p, hp⟩ := NormedSpace.sphere_nonempty (x := (0 : E)).mpr zero_le_one
-        exact ⟨(p, 0), ⟨hp, by simpa only [mem_ofPred_eq, mem_Icc, sub_self, norm_zero] using hx⟩,
-          by simp [f]⟩
+        exact ⟨(p, 0), ⟨hp, by simpa only [mem_ofPred_eq, sub_self, norm_zero] using hx,
+          self_mem_Ici⟩, by simp [f]⟩
       · have hxc := sub_ne_zero.mpr hx₀
-        refine ⟨(‖x - c‖⁻¹ • (x - c), ‖x - c‖), ⟨?_, hx⟩, ?_⟩
+        refine ⟨(‖x - c‖⁻¹ • (x - c), ‖x - c‖), ⟨?_, hx, norm_nonneg _⟩, ?_⟩
         · simp [norm_smul, hxc]
         · simp [f, smul_smul, hxc]
   rw [← himage]
-  exact ((isPreconnected_sphere hdim (0 : E) 1).prod isPreconnected_Icc).image _
+  exact ((isPreconnected_sphere hdim (0 : E) 1).prod
+    (hI.ordConnected.inter ordConnected_Ici).isPreconnected).image _
     (by fun_prop : Continuous f).continuousOn
+
+/-- A closed annulus is preconnected in a real normed space of dimension at least two. -/
+theorem isPreconnected_setOf_le_norm_sub_le (hdim : 1 < Module.rank ℝ E)
+    (c : E) (a b : ℝ) : IsPreconnected {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} :=
+  isPreconnected_setOf_norm_sub_mem hdim c isPreconnected_Icc
 
 end Annulus
 
