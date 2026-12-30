@@ -35,6 +35,10 @@ def facePoints (L : PreAbstractSimplicialComplex ι) :
     Set (Realization (⊤ : AbstractSimplicialComplex ι)) :=
   {x | x.val.support ∈ L}
 
+/-- The support description of the set of face points. -/
+theorem facePoints_def (L : PreAbstractSimplicialComplex ι) :
+    L.facePoints = {x | x.val.support ∈ L} := (rfl)
+
 @[simp]
 theorem mem_facePoints {x : Realization (⊤ : AbstractSimplicialComplex ι)} :
     x ∈ facePoints L ↔ x.val.support ∈ L :=
@@ -47,13 +51,11 @@ theorem mem_facePoints_iff_exists_convexHull
     x ∈ facePoints L ↔
       ∃ σ ∈ L, x.val ∈ convexHull ℝ ((fun v ↦ Finsupp.single v (1 : ℝ)) '' (σ : Set ι)) := by
   classical
-  have hx := support_mem _ x
-  obtain ⟨τ, -, hτ⟩ := mem_realization_iff.1 x.property
-  rw [Finset.coe_image, mem_standardSimplex_iff] at hτ
-  refine ⟨fun h ↦ ⟨_, h, mem_standardSimplex_iff.2 ⟨hτ.1, hτ.2.1, subset_rfl⟩⟩, ?_⟩
+  refine ⟨fun h ↦ ⟨x.val.support, h, ?_⟩, ?_⟩
+  · simpa only [carrier_val, Finset.coe_image] using mem_convexHull_carrier _ x
   rintro ⟨σ, hσ, h⟩
   exact L.isRelLowerSet_faces.mem_of_le hσ (mem_standardSimplex_iff.1 h).2.2
-    ((⊤ : AbstractSimplicialComplex ι).isRelLowerSet_faces.prop_of_mem hx)
+    (support_nonempty _ x)
 
 /-- The set of points of `L` determines `L`, and is monotone in it. -/
 @[simp]

@@ -105,8 +105,9 @@ theorem isInterleaved_complexFiltrationModule (hL : Monotone L) (hL' : Monotone 
   isInterleaved_setFiltrationModule R _ _ (fun t ↦ facePoints_mono (h t))
     (fun t ↦ facePoints_mono (h' t)) p
 
-/-- If `L s ≤ L' s'` and `L' t' ≤ L t` with `s' ≤ t'`, the rank of the structure map of the module
-of `L` from `s` to `t` is at most that of the module of `L'` from `s'` to `t'`. -/
+/-- If `L s ≤ L' s'` and `L' t' ≤ L t` with `s' ≤ t'`, the rank invariant of `L` at `(s, t)`
+is at most that of `L'` at `(s', t')`. When `s ≤ t`, the first structure map factors through
+the second. When `t < s`, the left rank invariant is zero. -/
 theorem rankInv_complexFiltrationModule_le (hL : Monotone L) (hL' : Monotone L') {s s' t t' : ℝ}
     (hs : L s ≤ L' s') (hst : s' ≤ t') (ht : L' t' ≤ L t) (p : ℕ) :
     rankInv (complexFiltrationModule R L hL p) s t ≤
@@ -241,42 +242,42 @@ theorem isInterleaved_ripsComplex_cechComplex_two_rpow_of_innerProductSpace {E :
   rw [h]
   exact ripsComplex_le_cechComplex_sqrt_two x r
 
-/-- If `Rips(r) ⊆ Čech(c r)`, a class of the Rips module that persists from `r` to `t ≥ c r` is
-seen by the Čech module from `c r` to `t`: `rank Rips (r, t) ≤ rank Čech (c r, t)`. -/
+/-- If `Rips(r) ⊆ Čech(c r)` and `c r ≤ t`, the Rips rank invariant at `(r, t)`
+is at most the Čech rank invariant at `(c r, t)`. -/
 theorem rankInv_ripsModule_le_rankInv_cechModule_of_le (x : ι → E) (p : ℕ) {c r t : ℝ}
     (h : ripsComplex x r ≤ cechComplex x (c * r)) (hct : c * r ≤ t) :
     rankInv (ripsModule R x p) r t ≤ rankInv (cechModule R x p) (c * r) t :=
   rankInv_complexFiltrationModule_le R _ _ h hct (cechComplex_le_ripsComplex_le x t).1 p
 
-/-- If `Rips(t) ⊆ Čech(c t)`, a class of the Čech module that persists from `r` to `c t`, where
-`r ≤ t`, is seen by the Rips module from `r` to `t`: `rank Čech (r, c t) ≤ rank Rips (r, t)`. -/
+/-- If `Rips(t) ⊆ Čech(c t)` and `r ≤ t`, the Čech rank invariant at `(r, c t)`
+is at most the Rips rank invariant at `(r, t)`. -/
 theorem rankInv_cechModule_le_rankInv_ripsModule_of_le (x : ι → E) (p : ℕ) {c r t : ℝ}
     (h : ripsComplex x t ≤ cechComplex x (c * t)) (hrt : r ≤ t) :
     rankInv (cechModule R x p) r (c * t) ≤ rankInv (ripsModule R x p) r t :=
   rankInv_complexFiltrationModule_le R _ _ (cechComplex_le_ripsComplex_le x r).1 hrt h p
 
-/-- A class of the Rips module that persists from `r` to `t ≥ 2 r` is seen by the Čech module from
-`2 r` to `t`: the rank invariants satisfy `rank Rips (r, t) ≤ rank Čech (2 r, t)`. -/
+/-- If `2 r ≤ t`, the Rips rank invariant at `(r, t)`
+is at most the Čech rank invariant at `(2 r, t)`. -/
 theorem rankInv_ripsModule_le_rankInv_cechModule (x : ι → E) (p : ℕ) {r t : ℝ} (h : 2 * r ≤ t) :
     rankInv (ripsModule R x p) r t ≤ rankInv (cechModule R x p) (2 * r) t :=
   rankInv_ripsModule_le_rankInv_cechModule_of_le R x p (cechComplex_le_ripsComplex_le x r).2 h
 
-/-- A class of the Čech module that persists from `r` to `2 t`, where `r ≤ t`, is seen by the Rips
-module from `r` to `t`: the rank invariants satisfy `rank Čech (r, 2 t) ≤ rank Rips (r, t)`. -/
+/-- If `r ≤ t`, the Čech rank invariant at `(r, 2 t)`
+is at most the Rips rank invariant at `(r, t)`. -/
 theorem rankInv_cechModule_le_rankInv_ripsModule (x : ι → E) (p : ℕ) {r t : ℝ} (h : r ≤ t) :
     rankInv (cechModule R x p) r (2 * t) ≤ rankInv (ripsModule R x p) r t :=
   rankInv_cechModule_le_rankInv_ripsModule_of_le R x p (cechComplex_le_ripsComplex_le x t).2 h
 
-/-- In a real inner product space, a class of the Rips module that persists from `r` to
-`t ≥ √2 r` is seen by the Čech module from `√2 r` to `t`. -/
+/-- In a real inner product space, if `√2 r ≤ t`, the Rips rank invariant at `(r, t)`
+is at most the Čech rank invariant at `(√2 r, t)`. -/
 theorem rankInv_ripsModule_le_rankInv_cechModule_of_innerProductSpace {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] (x : ι → E) (p : ℕ) {r t : ℝ}
     (h : √2 * r ≤ t) :
     rankInv (ripsModule R x p) r t ≤ rankInv (cechModule R x p) (√2 * r) t :=
   rankInv_ripsModule_le_rankInv_cechModule_of_le R x p (ripsComplex_le_cechComplex_sqrt_two x r) h
 
-/-- In a real inner product space, a class of the Čech module that persists from `r` to `√2 t`,
-where `r ≤ t`, is seen by the Rips module from `r` to `t`. -/
+/-- In a real inner product space, if `r ≤ t`, the Čech rank invariant at `(r, √2 t)`
+is at most the Rips rank invariant at `(r, t)`. -/
 theorem rankInv_cechModule_le_rankInv_ripsModule_of_innerProductSpace {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] (x : ι → E) (p : ℕ) {r t : ℝ} (h : r ≤ t) :
     rankInv (cechModule R x p) r (√2 * t) ≤ rankInv (ripsModule R x p) r t :=

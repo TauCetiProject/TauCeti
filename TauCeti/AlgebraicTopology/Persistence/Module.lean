@@ -197,9 +197,10 @@ theorem rankInv_le_rankInv_of_factorization (h : s ≤ t) (h' : s' ≤ t')
     (LinearMap.rank_comp_le_right _ _))
 
 /-- If `F s ≤ G s'`, `s' ≤ t'` and `G t' ≤ F t`, the rank invariant of `hF.functor ⋙ K` at
-`(s, t)` is at most that of `hG.functor ⋙ K` at `(s', t')`, since the first structure map
-factors through the second. -/
-theorem rankInv_functor_comp_le {P : Type*} [Preorder P] (K : P ⥤ ModuleCat.{0} R)
+`(s, t)` is at most that of `hG.functor ⋙ K` at `(s', t')`. When `s ≤ t`, the first structure map
+factors through the second. When `t < s`, the left rank invariant is zero. -/
+theorem _root_.CategoryTheory.Functor.rankInv_functor_comp_le
+    {P : Type*} [Preorder P] (K : P ⥤ ModuleCat.{0} R)
     {F G : ℝ → P} (hF : Monotone F) (hG : Monotone G) (hs : F s ≤ G s')
     (hst : s' ≤ t') (ht : G t' ≤ F t) :
     rankInv (hF.functor ⋙ K) s t ≤ rankInv (hG.functor ⋙ K) s' t' := by

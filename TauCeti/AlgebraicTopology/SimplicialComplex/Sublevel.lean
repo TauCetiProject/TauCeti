@@ -36,6 +36,11 @@ def sublevelComplex {ι : Type*} (K : PreAbstractSimplicialComplex ι) (f : Fins
       have hmem := K.isRelLowerSet_faces.mem_of_le hσ.1 hτσ hτ
       ⟨hmem, (hf hmem hσ.1 hτσ).trans hσ.2⟩⟩
 
+/-- The faces of a sublevel complex are the faces below the threshold. -/
+theorem sublevelComplex_faces {ι : Type*} (K : PreAbstractSimplicialComplex ι) (f : Finset ι → α)
+    (hf : IsMonotoneOn K f) (t : α) :
+    (K.sublevelComplex f hf t).faces = {σ | σ ∈ K ∧ f σ ≤ t} := (rfl)
+
 @[simp]
 theorem mem_sublevelComplex {ι : Type*} {K : PreAbstractSimplicialComplex ι} {f : Finset ι → α}
     {hf : IsMonotoneOn K f} {t : α} {σ : Finset ι} :
