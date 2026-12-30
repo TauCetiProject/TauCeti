@@ -20,6 +20,9 @@ representation of `G` on a `k`-module `V`. The kernel of the averaging projectio
 the invariants `V^G`. So `V^G` is projective, flat or finite if `V` is. If `k` is a local ring and
 `V` is finite and flat, then `V^G` is free.
 
+If `S` is a normal subgroup of `G` of invertible order, then the averaging projection of `V` onto
+`V^S` is equivariant for `G`.
+
 The group need not be assumed finite. The order `Nat.card G` of an infinite group is `0`, which is
 invertible only in the zero ring, and there the statements are trivial.
 
@@ -31,6 +34,8 @@ invertible only in the zero ring, and there the statements are trivial.
   flat or finite module are projective, flat or finite.
 * `Representation.free_invariants_of_isUnit`: over a local ring the invariants of a representation
   on a finite flat module are free.
+* `Representation.averageMap_comp_subtype_apply`: the averaging projection for a normal subgroup is
+  equivariant.
 -/
 
 public section
@@ -81,5 +86,16 @@ theorem free_invariants_of_isUnit [IsLocalRing k] [Module.Finite k V] [Module.Fl
     (hG : IsUnit (Nat.card G : k)) (ρ : Representation k G V) : Module.Free k ρ.invariants :=
   have ⟨_, h⟩ := isComplemented_invariants_of_isUnit hG ρ
   (ρ.invariants.finite_free_of_isCompl h).2
+
+/-- **The averaging projection for a normal subgroup is equivariant**: the average over `S` commutes
+with the action of `G`, since conjugation by an element of `G` permutes `S`. -/
+theorem averageMap_comp_subtype_apply (ρ : Representation k G V) (S : Subgroup G) [S.Normal]
+    [Fintype S] [Invertible (Fintype.card S : k)] (g : G) (v : V) :
+    averageMap (ρ.comp S.subtype) (ρ g v) = ρ g (averageMap (ρ.comp S.subtype) v) := by
+  simp only [averageMap_apply, map_smul, map_sum]
+  congr 1
+  refine (Equiv.sum_comp (MulAut.conjNormal g).toEquiv _).symm.trans <|
+    Finset.sum_congr rfl fun s _ ↦ ?_
+  simp [← mul_apply_eq_comp, ← map_mul]
 
 end Representation

@@ -1,0 +1,105 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Semidirect
+public import TauCeti.GroupTheory.CrossedCocycle.Splitting
+public import TauCeti.RepresentationTheory.BaseChange
+
+/-!
+# The adjoint representation of a crossed cocycle
+
+Let a group `Γ` act by automorphisms on an affine group `G = Spec H` over a commutative ring `k`
+whose cotangent space at the identity is finite projective, and let `𝔤` be the Lie algebra of `G`.
+A crossed cocycle `c : Γ → G(A)` with values in the points over a `k`-algebra `A` is the same as a
+homomorphism `γ ↦ (c γ, γ)` to the semidirect product `G(A) ⋊ Γ`. So the adjoint representation of
+the semidirect product gives a representation of `Γ` on `A ⊗ 𝔤`, by `z ↦ Ad(c γ) (γ • z)`. For the
+crossed cocycle of a Langlands parameter `φ` this is the representation that is written `Ad φ`.
+
+This representation commutes with changes of the coefficients.
+
+## Main definitions
+
+* `TauCeti.CrossedCocycle.adjointRepresentation`: the adjoint representation of a crossed cocycle.
+* `TauCeti.CrossedCocycle.adjointRepresentationBaseChangeEquiv`: change of coefficients.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §VIII.2.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory TensorProduct TauCeti.CommHopfAlgCat
+
+universe u v
+
+namespace TauCeti.CrossedCocycle
+
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {Γ : Type*} [Group Γ]
+  [Module.Finite k (Bialgebra.CotangentSpace k H)]
+  [Module.Projective k (Bialgebra.CotangentSpace k H)] {ρ : Γ →* Aut H}
+  {A : Type*} [CommRing A] [Algebra k A] (c : CrossedCocycle (pointsAction ρ A))
+
+local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
+
+/-- **The adjoint representation of a crossed cocycle** `c` with values in `G(A)`: an element `γ`
+acts on `A ⊗ 𝔤` by `z ↦ Ad(c γ) (γ • z)`. -/
+def adjointRepresentation : Representation A Γ (A ⊗[k] 𝔤) :=
+  (semidirectAdjoint ρ A).comp c.toSplitting.toMonoidHom
+
+/-- The element `γ` acts as the element `(c γ, γ)` of the semidirect product. -/
+theorem adjointRepresentation_apply (γ : Γ) :
+    c.adjointRepresentation γ = semidirectAdjoint ρ A ⟨c γ, γ⟩ := by
+  rw [adjointRepresentation, MonoidHom.comp_apply]
+  exact congrArg _ (c.toSplitting_apply γ)
+
+/-- The action of `γ` in the adjoint representation of `c` depends only on `c γ` and on the action
+of `γ` on `G`. In particular, inflation of crossed cocycles is inflation of representations. -/
+theorem adjointRepresentation_eq_of_apply_eq {Γ' : Type*} [Group Γ'] {ρ' : Γ' →* Aut H}
+    {c' : CrossedCocycle (pointsAction ρ' A)} {γ : Γ} {γ' : Γ'} (hρ : ρ γ = ρ' γ')
+    (h : c γ = c' γ') : c.adjointRepresentation γ = c'.adjointRepresentation γ' := by
+  refine LinearMap.ext fun z ↦ ?_
+  simp only [adjointRepresentation_apply, semidirectAdjoint_apply, tangentAction_apply, hρ, h]
+
+/-- The adjoint representation is natural in the coefficients. -/
+theorem rTensor_adjointRepresentation {B : Type*} [CommRing B] [Algebra k B] (f : A →ₐ[k] B)
+    (γ : Γ) (z : A ⊗[k] 𝔤) :
+    f.toLinearMap.rTensor 𝔤 (c.adjointRepresentation γ z) =
+      (c.map _ (mapValue_pointsAction ρ f)).adjointRepresentation γ
+        (f.toLinearMap.rTensor 𝔤 z) := by
+  rw [adjointRepresentation_apply, AlgHom.rTensor_semidirectAdjoint, adjointRepresentation_apply,
+    map_apply]
+
+/-- **Change of coefficients.** The scalar extension to `B` of the adjoint representation of `c` is
+the adjoint representation of the image of `c` in `G(B)`. -/
+def adjointRepresentationBaseChangeEquiv (B : Type*) [CommRing B] [Algebra k B] [Algebra A B]
+    [IsScalarTower k A B] :
+    (Representation.baseChange B c.adjointRepresentation).Equiv (c.map _
+      (mapValue_pointsAction ρ (IsScalarTower.toAlgHom k A B))).adjointRepresentation :=
+  .mk (AlgebraTensorModule.cancelBaseChange k A B B 𝔤) fun γ ↦ by
+    have h (b : B) (y : A ⊗[k] 𝔤) : AlgebraTensorModule.cancelBaseChange k A B B 𝔤 (b ⊗ₜ y) =
+        b • (IsScalarTower.toAlgHom k A B).toLinearMap.rTensor 𝔤 y := by
+      induction y using TensorProduct.inductionOn with
+      | add x y hx hy => simp only [tmul_add, map_add, smul_add, hx, hy]
+      | tmul a ξ => simp [smul_tmul', Algebra.smul_def, mul_comm]
+    refine LinearMap.ext fun z ↦ ?_
+    induction z using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul b y =>
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Representation.baseChange_apply,
+        LinearMap.baseChange_tmul, h, _root_.map_smul, rTensor_adjointRepresentation]
+
+/-- The change of coefficients sends `b ⊗ (a ⊗ ξ)` to `(a • b) ⊗ ξ`. -/
+@[simp]
+theorem adjointRepresentationBaseChangeEquiv_tmul_tmul {B : Type*} [CommRing B] [Algebra k B]
+    [Algebra A B] [IsScalarTower k A B] (b : B) (a : A) (ξ : 𝔤) :
+    c.adjointRepresentationBaseChangeEquiv B (b ⊗ₜ (a ⊗ₜ ξ)) = (a • b) ⊗ₜ ξ := by
+  simp [adjointRepresentationBaseChangeEquiv]
+
+end TauCeti.CrossedCocycle

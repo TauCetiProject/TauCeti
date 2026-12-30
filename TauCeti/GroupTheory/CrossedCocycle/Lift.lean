@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.GroupTheory.CrossedCocycle.Inflation
 public import TauCeti.GroupTheory.CrossedCocycle.Twist
 
@@ -22,6 +23,11 @@ is the reduction modulo an ideal of square zero, the kernel is the Lie algebra w
 action of the parameter, and this is the description of the first order deformations of a parameter
 by one-cocycles.
 
+Suppose that `Γ` is a group, that `f` is surjective and that its kernel is commutative. Choose a
+lift `s γ` of each value of a crossed cocycle with values in `H'`. The failure of `s` to be a
+crossed cocycle is a factor system with values in the kernel, on which `γ` acts through `s γ`. If
+the factor system is trivial, then the crossed cocycle lifts.
+
 Finally let `Γ` be a group, let `P` be a normal subgroup of `Γ` that acts trivially, and let `d` be
 a crossed cocycle on `Γ ⧸ P` with values in `H'`. Suppose that a crossed cocycle `c` on `Γ` with
 values in `H` is a lift of the inflation of `d`. Then `d` lifts to a crossed cocycle on `Γ ⧸ P`
@@ -34,6 +40,8 @@ obstruction.
 
 * `TauCeti.CrossedCocycle.map_eq_map_iff_divEquiv_mem_ker`: equality of two images.
 * `TauCeti.CrossedCocycle.liftEquiv`: the crossed cocycles with a given image.
+* `TauCeti.CrossedCocycle.exists_map_eq_of_forall_factorSystem`: a crossed cocycle lifts if the
+  factor systems with values in the kernel are trivial.
 * `TauCeti.CrossedCocycle.exists_map_eq_iff`: the obstruction to a lift on a quotient group.
 
 ## References
@@ -82,6 +90,33 @@ theorem coe_liftEquiv_symm_apply (f : H →* H') (hf : ∀ γ x, f (α γ x) = �
   (rfl)
 
 end Monoid
+
+section FactorSystem
+
+variable {Γ H H' : Type*} [Group Γ] [Group H] [Group H'] {α : Γ →* MulAut H} {α' : Γ →* MulAut H'}
+
+/-- **A crossed cocycle lifts if its factor system is trivial.** Let `f` be a surjective equivariant
+homomorphism, and let `c` be a crossed cocycle with values in the target. Suppose that, for each
+choice of lifts `s γ` of the values `c γ`, all factor systems with values in the kernel of `f`, on
+which `γ` acts by `x ↦ s γ * α γ x * (s γ)⁻¹`, are trivial. Then `c` is the image of a crossed
+cocycle. -/
+theorem exists_map_eq_of_forall_factorSystem {f : H →* H'} (hf : ∀ γ x, f (α γ x) = α' γ (f x))
+    (hsurj : Function.Surjective f) (c : CrossedCocycle α')
+    (h : ∀ s : Γ → H, (∀ γ, f (s γ) = c γ) → ∀ F : Γ → Γ → f.ker,
+      (∀ γ δ ε, MonoidHom.kerConj f hf γ (s γ) (F δ ε) * F γ (δ * ε) = F γ δ * F (γ * δ) ε) →
+        ∃ t : Γ → f.ker, ∀ γ δ, t γ * MonoidHom.kerConj f hf γ (s γ) (t δ) * F γ δ = t (γ * δ)) :
+    ∃ c' : CrossedCocycle α, c'.map f hf = c := by
+  choose s hs using fun γ ↦ hsurj (c γ)
+  obtain ⟨t, ht⟩ := h s hs
+    (fun γ δ ↦ ⟨s γ * α γ (s δ) * (s (γ * δ))⁻¹, by
+      simp [MonoidHom.mem_ker, hf, hs, c.apply_mul]⟩)
+    fun γ δ ε ↦ Subtype.ext (by simp [MonoidHom.coe_kerConj_apply, mul_assoc])
+  refine ⟨{ toFun γ := t γ * s γ, map_mul' γ δ := ?_ }, ext fun γ ↦ ?_⟩
+  · rw [← ht γ δ]
+    simp [MonoidHom.coe_kerConj_apply, mul_assoc]
+  · simp [hs, MonoidHom.mem_ker.mp (t γ).property]
+
+end FactorSystem
 
 section Obstruction
 

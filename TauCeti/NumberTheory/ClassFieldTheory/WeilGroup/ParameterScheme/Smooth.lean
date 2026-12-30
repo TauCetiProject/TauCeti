@@ -1,0 +1,163 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.CrossedCocycle
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ParameterScheme.Basic
+import TauCeti.Algebra.AlgebraicGroup.Smooth.CrossedCocycle.Tame
+
+/-!
+# Smooth points of the parameter scheme
+
+Let `K` be a nonarchimedean local field, and let `W_K⁰ = WeilDiscretization Δ` be its discretized
+Weil group, where `Δ` consists of classes of elements of the Weil group and is isomorphic to the
+tame group `⟨F, τ | F * τ * F⁻¹ = τ ^ q⟩`. Let `W_K⁰` act on a smooth affine group `G` over a ring
+`k` in which the residue characteristic is invertible, by an action with open kernel. Let `χ` be the
+character of `Δ` with `χ F = q` and `χ τ = 1`. If `q` is the order of the residue field and `F` is
+the class of an arithmetic Frobenius lift, then `χ` gives the Tate twist.
+
+This file gives a criterion for a point of the parameter scheme to be smooth over `k`. Let `L` be a
+field over `k`, and let `c` be a locally constant crossed cocycle with values in `G(L)`. If the only
+linear form `ψ` on `L ⊗ 𝔤` with `ψ (Ad(c w) (w • z)) = χ w * ψ z` is zero, then the parameter scheme
+is smooth at the point given by `c`. The condition is `H⁰(W_K⁰, 𝔤*(1)) = 0`, the vanishing of the
+Tate-twisted coadjoint invariants. By Tate duality it is equivalent to the vanishing of the
+obstruction group `H²(W_K⁰ / N, 𝔤)`, for each `N` on which `c` is trivial.
+
+The converse is not proved here.
+
+## Main results
+
+* `TauCeti.ClassFieldTheory.WeilDiscretization.exists_formallySmooth_away_parameterFiltration`: the
+  criterion for the coordinate rings of the finite-wild pieces.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.parameterSchemePointsIso_hom_app_mem_smoothLocus`:
+  the criterion for the parameter scheme.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  Corollary VIII.2.3.
+* J.-F. Dat, D. Helm, R. Kurinczuk, G. Moss, *Moduli of Langlands parameters*.
+-/
+
+public section
+
+noncomputable section
+
+open AlgebraicGeometry CategoryTheory TensorProduct ValuativeRel
+open TauCeti.CommHopfAlgCat
+
+namespace TauCeti.ClassFieldTheory.WeilDiscretization
+
+universe u
+
+variable {K : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K] {Δ : Subgroup (tameQuotient K)} {k : Type u} [CommRing k]
+  {H : _root_.CommHopfAlgCat.{u} k} {ρ : WeilDiscretization Δ →* Aut H}
+  [Algebra.FormallySmooth k H]
+
+local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
+
+/-- Let `P` be an open subgroup of wild inertia that is normal in `W_K⁰` and acts trivially on `G`,
+and let `A` corepresent the crossed cocycles that are trivial on `P`. Let `x : A → L` be the point
+with values in a field that corresponds to the crossed cocycle `c`. If the Tate-twisted coadjoint
+invariants of `c` are zero, then `A[1/f]` is formally smooth for some `f` with `x f ≠ 0`. -/
+theorem exists_formallySmooth_away_of_cocyclesTrivialOn
+    [Module.Finite k (Bialgebra.CotangentSpace k H)] {P : Subgroup (wildInertiaSubgroup K)}
+    [(P.map (ofWild Δ)).Normal] (hPρ : P.map (ofWild Δ) ≤ ρ.ker)
+    (hP : IsOpen (P : Set (wildInertiaSubgroup K))) (hp : IsUnit (ringChar 𝓀[K] : k))
+    (hΔ : Δ ≤ (weilToTameQuotient K).range) {q : ℕ} (e : TameGroup q ≃* Δ) {χ : Δ →* kˣ}
+    (hF : (χ (e (TameGroup.arithFrob q)) : k) = q) (hτ : χ (e (TameGroup.τ q)) = 1)
+    {A : CommAlgCat.{u} k}
+    (E : (cocyclesTrivialOn ρ (P.map (ofWild Δ))).toFunctor.CorepresentableBy A)
+    {L : Type u} [Field L] [Algebra k L] (x : A →ₐ[k] L)
+    {c : CrossedCocycle (pointsAction ρ L)} (hc : (E.homEquiv (CommAlgCat.ofHom x)).val = c)
+    (hx : ∀ ψ : Module.Dual L (L ⊗[k] 𝔤),
+      (∀ w z, ψ (c.adjointRepresentation w z) = algebraMap k L (χ (toTame Δ w)) * ψ z) → ψ = 0) :
+    ∃ f : A, x f ≠ 0 ∧ Algebra.FormallySmooth k (Localization.Away f) :=
+  E.exists_formallySmooth_away_of_cocyclesTrivialOn hPρ (presentedGroupEquivQuotientKer P hΔ e)
+    (isUnit_natCard_ker_quotientToTame hP (ringChar 𝓀[K]) hp)
+    (χ := χ.comp (QuotientGroup.quotientKerEquivOfSurjective _
+      (quotientToTame_surjective P hΔ)).toMonoidHom) (by simpa using hF) (by simpa using hτ) x hc
+    fun ψ hψ ↦ hx ψ fun w z ↦ by simpa using hψ w z
+
+/-- **Smooth points of the finite-wild pieces.** Let `x` be a point with values in a field `L` of
+the coordinate ring of the piece `N`, and let `c` be the corresponding crossed cocycle of `W_K⁰`. If
+the Tate-twisted coadjoint invariants of `c` are zero, then the localization of the coordinate ring
+at some `f` with `x f ≠ 0` is formally smooth. -/
+theorem exists_formallySmooth_away_parameterFiltration [Algebra.FiniteType k H]
+    (hp : IsUnit (ringChar 𝓀[K] : k)) (hρ : IsOpen (ρ.ker : Set (WeilDiscretization Δ)))
+    (hΔ : Δ ≤ (weilToTameQuotient K).range) {q : ℕ} (e : TameGroup q ≃* Δ) {χ : Δ →* kˣ}
+    (hF : (χ (e (TameGroup.arithFrob q)) : k) = q) (hτ : χ (e (TameGroup.τ q)) = 1)
+    (N : ((wildKer ρ).relOpenNormal)ᵒᵈ) {L : Type u} [Field L]
+    [Algebra k L] (x : (parameterFiltration ρ hp).coordinateRing N →ₐ[k] L)
+    {c : CrossedCocycle (pointsAction ρ L)}
+    (hc : (((parameterFiltration ρ hp).corepresentableBy N).homEquiv (CommAlgCat.ofHom x)).val = c)
+    (hx : ∀ ψ : Module.Dual L (L ⊗[k] 𝔤),
+      (∀ w z, ψ (c.adjointRepresentation w z) = algebraMap k L (χ (toTame Δ w)) * ψ z) → ψ = 0) :
+    ∃ f, x f ≠ 0 ∧ Algebra.FormallySmooth k (Localization.Away f) := by
+  -- The subgroup `N` is the image of an open subgroup `P` of wild inertia.
+  obtain ⟨P, hP, hPN⟩ : ∃ P : Subgroup (wildInertiaSubgroup K),
+      IsOpen (P : Set (wildInertiaSubgroup K)) ∧ P.map (ofWild Δ) = N.ofDual :=
+    ⟨(N.ofDual : Subgroup _).comap (ofWild Δ),
+      (Subgroup.isOpen_of_relOpenNormal (isOpen_wildKer hρ) N.ofDual).preimage
+        (isOpenEmbedding_ofWild Δ).continuous,
+      Subgroup.map_comap_eq_self
+        ((Subgroup.relOpenNormal_le N.ofDual).trans (wildKer_le_range ρ))⟩
+  have : (P.map (ofWild Δ)).Normal := hPN ▸ inferInstance
+  have hT : (parameterFiltration ρ hp).piece N = cocyclesTrivialOn ρ (P.map (ofWild Δ)) := by
+    rw [hPN, wildFiltration_piece, top_inf_eq]
+  exact exists_formallySmooth_away_of_cocyclesTrivialOn
+    (hPN.trans_le ((Subgroup.relOpenNormal_le N.ofDual).trans (wildKer_le_ker ρ))) hP hp hΔ e hF hτ
+    (((parameterFiltration ρ hp).corepresentableBy N).ofIso
+      { hom := Subfunctor.homOfLe hT.le, inv := Subfunctor.homOfLe hT.ge }) x hc hx
+
+/-- **A criterion for smoothness of the parameter scheme at a point.** Let `c` be a locally constant
+crossed cocycle of `W_K⁰` with values in the `L`-points of a smooth affine group, for a field `L`
+over `k`. If the Tate-twisted coadjoint invariants of `c` are zero, then the structure morphism of
+the parameter scheme is smooth at the image of the point `Spec L → parameterScheme ρ hp` given by
+`c`. -/
+theorem parameterSchemePointsIso_hom_app_mem_smoothLocus [Algebra.FinitePresentation k H]
+    (hp : IsUnit (ringChar 𝓀[K] : k)) (hρ : IsOpen (ρ.ker : Set (WeilDiscretization Δ)))
+    (hΔ : Δ ≤ (weilToTameQuotient K).range)
+    {q : ℕ} (e : TameGroup q ≃* Δ) {χ : Δ →* kˣ} (hF : (χ (e (TameGroup.arithFrob q)) : k) = q)
+    (hτ : χ (e (TameGroup.τ q)) = 1) {L : Type u} [Field L] [Algebra k L]
+    (c : (locallyConstantCocycles ρ).toFunctor.obj (.of k L))
+    (hx : ∀ ψ : Module.Dual L (L ⊗[k] 𝔤), (∀ w z,
+      ψ (CrossedCocycle.adjointRepresentation (ρ := ρ) (A := L) c.val w z) =
+        algebraMap k L (χ (toTame Δ w)) * ψ z) → ψ = 0)
+    (y : ((algSpec (.of k)).obj (.op (.of k L))).left) :
+    haveI := Group.IsFinitelyPresented.equiv e
+    haveI := locallyOfFinitePresentation_parameterScheme_hom hp hρ hΔ
+    ((parameterSchemePointsIso hp hρ).hom.app (.of k L) c).left y ∈
+      (parameterScheme ρ hp).hom.smoothLocus := by
+  have := Group.IsFinitelyPresented.equiv e
+  have := locallyOfFinitePresentation_parameterScheme_hom hp hρ hΔ
+  obtain ⟨N, hN⟩ : ∃ N, c.val ∈ ((parameterFiltration ρ hp).piece N).obj (.of k L) := by
+    have := (iSup_parameterFiltration_piece hp hρ).ge (.of k L) c.property
+    rw [Subfunctor.iSup_obj] at this
+    exact Set.mem_iUnion.1 this
+  obtain ⟨x, hxc⟩ :=
+    ((parameterFiltration ρ hp).corepresentableBy N).homEquiv.surjective ⟨c.val, hN⟩
+  obtain ⟨f, hf, h⟩ := exists_formallySmooth_away_parameterFiltration hp hρ hΔ e hF hτ N x.hom
+    (congrArg Subtype.val hxc) hx
+  have := finitePresentation_parameterFiltration hp hρ hΔ N
+  -- The point is the image of `z`, the kernel of `x` in the spectrum of the coordinate ring of `N`.
+  let y' : PrimeSpectrum L := y
+  let z := PrimeSpectrum.comap x.hom.toRingHom y'
+  have hz : ((algSpec (.of k)).map x.op ≫ (parameterFiltration ρ hp).ι N).left y =
+      ((parameterFiltration ρ hp).ι N).left z := by
+    rw [Over.comp_left, Scheme.Hom.comp_apply]
+    -- By definition, `algSpec` sends `x` to the map `PrimeSpectrum.comap x` of spectra.
+    rfl
+  have hfz : f ∉ z.asIdeal := fun hfz ↦
+    y'.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_comap.1 hfz) hf.isUnit)
+  have hzs : ((parameterFiltration ρ hp).ι N).left z ∈ (parameterScheme ρ hp).hom.smoothLocus :=
+    ((parameterFiltration ρ hp).ι_mem_smoothLocus_iff z).2
+      (Algebra.basicOpen_subset_smoothLocus_iff.2 h hfz)
+  rw [parameterSchemePointsIso_hom_app_apply hp hρ c hN, ← hxc, Equiv.symm_apply_apply, hz]
+  exact hzs
+
+end TauCeti.ClassFieldTheory.WeilDiscretization

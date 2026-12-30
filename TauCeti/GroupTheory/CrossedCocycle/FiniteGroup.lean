@@ -10,6 +10,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.CrossedCocycle.Averaging
+import TauCeti.GroupTheory.CrossedCocycle.Lift
 
 /-!
 # Crossed cocycles of a finite group and uniquely `|Γ|`-divisible kernels
@@ -86,17 +87,9 @@ bijective on the kernel. Then each crossed cocycle with values in the target of 
 crossed cocycle with values in the source. -/
 theorem exists_map_eq_of_bijective_pow (hf : ∀ γ x, f (α γ x) = α' γ (f x))
     (hK : Function.Bijective fun x : f.ker ↦ x ^ Nat.card Γ) (hsurj : Function.Surjective f)
-    (c : CrossedCocycle α') : ∃ c' : CrossedCocycle α, c'.map f hf = c := by
-  choose s hs using fun γ ↦ hsurj (c γ)
-  obtain ⟨t, ht⟩ := hK.exists_mul_mul_eq_of_bijective_pow_card
-    (fun γ ↦ MonoidHom.kerConj f hf γ (s γ))
-    (fun γ δ ↦ ⟨s γ * α γ (s δ) * (s (γ * δ))⁻¹, by
-      simp [MonoidHom.mem_ker, hf, hs, c.apply_mul]⟩)
-    fun γ δ ε ↦ Subtype.ext (by simp [MonoidHom.coe_kerConj_apply, mul_assoc])
-  refine ⟨{ toFun γ := t γ * s γ, map_mul' γ δ := ?_ }, ext fun γ ↦ ?_⟩
-  · rw [← ht γ δ]
-    simp [MonoidHom.coe_kerConj_apply, mul_assoc]
-  · simp [hs, MonoidHom.mem_ker.mp (t γ).property]
+    (c : CrossedCocycle α') : ∃ c' : CrossedCocycle α, c'.map f hf = c :=
+  exists_map_eq_of_forall_factorSystem hf hsurj c fun s _ F hF ↦
+    hK.exists_mul_mul_eq_of_bijective_pow_card (fun γ ↦ MonoidHom.kerConj f hf γ (s γ)) F hF
 
 /-- **Lifting of gauge transformations.** Assume that the equivariant homomorphism `f` is
 surjective, that its kernel is commutative and that the power map of the order of `Γ` is bijective
