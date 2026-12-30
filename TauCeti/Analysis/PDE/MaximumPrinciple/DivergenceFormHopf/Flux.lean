@@ -20,7 +20,7 @@ import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Analysis.SpecialFunctions.Exp.Lipschitz
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # Hopf's boundary-point lemma with a flux term inside the divergence
