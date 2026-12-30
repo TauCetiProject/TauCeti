@@ -206,8 +206,8 @@ theorem quotientEquiv_mk_X (p : ι × Fin (m + 1)) :
       jetCoord R m (Ideal.Quotient.mk (Ideal.span (Set.range f)) (X p.1)) p.2 := by
   rw [quotientEquiv_mk, aeval_X]
 
-/-- The class of the jet `g⁽ᵏ⁾` of a polynomial `g` corresponds to the jet coordinate of order `k`
-of the class of `g`. -/
+/-- For `k ≤ m`, the class of the jet `g⁽ᵏ⁾` of a polynomial `g` corresponds to the jet coordinate
+of order `k` of the class of `g`. -/
 theorem quotientEquiv_mk_polyJet (g : MvPolynomial ι R) {k : ℕ} (hk : k ≤ m) :
     quotientEquiv f m (Ideal.Quotient.mk _ (g.polyJet m k)) =
       jetCoord R m (Ideal.Quotient.mk (Ideal.span (Set.range f)) g) k := by
@@ -215,8 +215,8 @@ theorem quotientEquiv_mk_polyJet (g : MvPolynomial ι R) {k : ℕ} (hk : k ≤ m
     (fun i ↦ Ideal.Quotient.mk (Ideal.span (Set.range f)) (X i)) g hk, ← mkₐ_eq_aeval,
     Ideal.Quotient.mkₐ_eq_mk]
 
-/-- The inverse of `TauCeti.JetAlgebra.quotientEquiv` sends the jet coordinate `g⁽ᵏ⁾` of the class
-of a polynomial `g` to the class of `g.polyJet m k`. -/
+/-- For `k ≤ m`, the inverse of `TauCeti.JetAlgebra.quotientEquiv` sends the jet coordinate `g⁽ᵏ⁾`
+of the class of a polynomial `g` to the class of `g.polyJet m k`. -/
 theorem quotientEquiv_symm_jetCoord_mk (g : MvPolynomial ι R) {k : ℕ} (hk : k ≤ m) :
     (quotientEquiv f m).symm (jetCoord R m (Ideal.Quotient.mk (Ideal.span (Set.range f)) g) k) =
       Ideal.Quotient.mk _ (g.polyJet m k) := by

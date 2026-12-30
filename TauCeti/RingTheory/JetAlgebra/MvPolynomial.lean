@@ -17,7 +17,7 @@ import TauCeti.RingTheory.Polynomial.Truncated.Basic
 A jet of order `m` in the affine space with coordinates `Xᵢ`, `i : σ`, is a family of truncated
 polynomials, so the jet space is again an affine space, with coordinates the coefficients `Xᵢ⁽ᵏ⁾`
 for `i : σ` and `k ≤ m`: the jet algebra of `MvPolynomial σ R` is the polynomial ring on
-`σ × Fin (m + 1)`. The jet coordinates of a polynomial `f` are the polynomials
+`σ × Fin (m + 1)`. The jet coordinates of order `k ≤ m` of a polynomial `f` are the polynomials
 `MvPolynomial.polyJet f m k`, and the truncations of jets are the coordinate projections.
 
 An arc in the affine space with coordinates `Xᵢ`, `i : σ`, is a family of power series, so the arc
@@ -78,7 +78,7 @@ variable (R σ) in
 /-- **The jet algebra of a polynomial ring** (Vojta, Proposition 5.1) is the polynomial ring on the
 coefficients of the coordinates of the jet: `J_m(𝔸^σ) = 𝔸^(σ × {0, …, m})`. The jet coordinate
 `Xᵢ⁽ᵏ⁾` corresponds to the variable `X (i, k)`, and the jet coordinate `f⁽ᵏ⁾` of a polynomial `f` to
-`f.polyJet m k`. -/
+`f.polyJet m k`, for `k ≤ m`. -/
 def mvPolynomialEquiv (m : ℕ) :
     JetAlgebra R (MvPolynomial σ R) m ≃ₐ[R] MvPolynomial (σ × Fin (m + 1)) R :=
   AlgEquiv.ofAlgHom
@@ -98,8 +98,8 @@ def mvPolynomialEquiv (m : ℕ) :
 
 variable {m : ℕ}
 
-/-- The jet coordinates of a polynomial `f` in the jet algebra of affine space are the polynomials
-`f.polyJet m k`. -/
+/-- For `k ≤ m`, the jet coordinate `f⁽ᵏ⁾` of a polynomial `f` in the jet algebra of order `m` of
+affine space is the polynomial `f.polyJet m k`. -/
 theorem mvPolynomialEquiv_jetCoord (f : MvPolynomial σ R) {k : ℕ} (hk : k ≤ m) :
     mvPolynomialEquiv R σ m (jetCoord R m f k) = f.polyJet m k :=
   (homEquiv_symm_genericJet_jetCoord m f k).trans (ite_eq_left (Nat.lt_succ_of_le hk))
@@ -120,8 +120,9 @@ theorem mvPolynomialEquiv_symm_apply (P : MvPolynomial (σ × Fin (m + 1)) R) :
     (mvPolynomialEquiv R σ m).symm P =
       aeval (fun p : σ × Fin (m + 1) ↦ jetCoord R m (X p.1) p.2) P := (rfl)
 
-/-- The truncation from jets of order `m` to jets of order `n ≥ m` or arcs evaluates polynomials in
-the coordinates of the jet at the jet coordinates of order `n` of the variables. -/
+/-- The map of coordinate rings induced by the truncation of jets of order `n ≥ m`, or of arcs if
+`n = ∞`, to jets of order `m` evaluates polynomials in the coordinates of the jets of order `m` at
+the jet coordinates of the variables in the algebra of order `n`. -/
 theorem truncation_mvPolynomialEquiv_symm {n : ℕ∞} (h : (m : ℕ∞) ≤ n)
     (P : MvPolynomial (σ × Fin (m + 1)) R) :
     truncation h ((mvPolynomialEquiv R σ m).symm P) =
@@ -215,8 +216,8 @@ theorem mvPolynomialEquiv_symm_apply (P : MvPolynomial (σ × ℕ) R) :
   (rfl)
 
 /-- **Truncations of arcs of affine space are coordinate projections**: on coordinate rings, the
-map from jets of order `m` to arcs is the inclusion of the polynomials in the variables of order at
-most `m`. -/
+truncation of arcs to jets of order `m` is the inclusion of the polynomials in the variables of
+order at most `m`. -/
 theorem mvPolynomialEquiv_truncation {m : ℕ} (x : JetAlgebra R (MvPolynomial σ R) m) :
     mvPolynomialEquiv R σ (truncation le_top x) =
       rename (Prod.map id Fin.val) (JetAlgebra.mvPolynomialEquiv R σ m x) := by

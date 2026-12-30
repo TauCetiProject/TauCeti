@@ -1022,9 +1022,8 @@ variable {R A A' B : Type*} [CommSemiring R] [CommRing A] [CommSemiring A'] [Com
 private noncomputable def liftOfSurjectiveAux (D : HasseSchmidtDerivation R A B n) {φ : A →ₐ[R] A'}
     (hφ : Function.Surjective φ) (h : ∀ a, φ a = 0 → ∀ k, D k a = 0) (k : ℕ) : A' →ₗ[R] B :=
   φ.toLinearMap.descend hφ (D k) fun a b hab ↦ by
-    have hab' : φ a = φ b := hab
     rw [← sub_eq_zero, ← map_sub]
-    exact h _ (by rw [sub_eq_add_neg, map_add, hab', ← map_add, add_neg_cancel, map_zero]) k
+    exact h (a - b) (φ.toLinearMap.toAddMonoidHom.sub_mem_ker_iff.mpr hab) k
 
 private theorem liftOfSurjectiveAux_apply (D : HasseSchmidtDerivation R A B n) {φ : A →ₐ[R] A'}
     (hφ : Function.Surjective φ) (h : ∀ a, φ a = 0 → ∀ k, D k a = 0) (k : ℕ) (a : A) :
