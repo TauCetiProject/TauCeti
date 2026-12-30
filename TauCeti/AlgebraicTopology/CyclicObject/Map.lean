@@ -137,10 +137,9 @@ lemma mapMixedComplexIso_hom_naturality {X Y : CyclicObject C} (f : X ⟶ Y) :
       (X.mapMixedComplexIso F).hom ≫
         mixedComplexMap (X := X.map F) (Y := Y.map F) (((whiskering C D).obj F).map f) := by
   apply MixedComplex.hom_ext
-  rw [MixedComplex.comp_hom, MixedComplex.comp_hom, Functor.mapMixedComplex_map_hom,
-    mixedComplexMap_hom, mixedComplexMap_hom, mapMixedComplexIso_hom_hom,
-    mapMixedComplexIso_hom_hom, mapExtendIso_hom_naturality_assoc, ← extendMap_comp,
-    mapHochschildComplexIso_hom_naturality, extendMap_comp, Category.assoc]
+  simp only [MixedComplex.comp_hom, Functor.mapMixedComplex_map_hom, mixedComplexMap_hom,
+    mapMixedComplexIso_hom_hom, mapExtendIso_hom_naturality_assoc, Category.assoc,
+    ← extendMap_comp, mapHochschildComplexIso_hom_naturality]
 
 /-- The inverse of `mapMixedComplexIso` is natural in the cyclic object. -/
 @[reassoc]

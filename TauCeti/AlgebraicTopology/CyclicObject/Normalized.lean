@@ -371,12 +371,8 @@ noncomputable def normalizedMixedComplexHomotopyEquiv :
 @[simp]
 lemma normalizedMixedComplexHomotopyEquiv_hom :
     X.normalizedMixedComplexHomotopyEquiv.hom = X.normalizedMixedComplexπ.hom := by
-  rw [normalizedMixedComplexHomotopyEquiv, normalizedMixedComplexπ, MixedComplex.toOfRetract_hom,
-    HomotopyEquiv.extend_hom, HomotopyEquiv.trans_hom, HomotopyEquiv.symm_hom,
-    homotopyEquivNormalizedMooreComplexAlternatingFaceMapComplex_inv, Retract.map_r,
-    ComplexShape.Embedding.extendFunctor_map, normalizedRetract, Retract.trans_r,
-    normalizedMooreComplexRetract_r]
-  simp only [HomotopyEquiv.ofIso, Retract.ofIso, Iso.symm_inv]
+  rw [normalizedMixedComplexπ, MixedComplex.toOfRetract_hom]
+  simp [normalizedMixedComplexHomotopyEquiv, normalizedRetract, HomotopyEquiv.ofIso, Retract.ofIso]
 
 /-- In natural degrees, the inverse of `normalizedMixedComplexHomotopyEquiv` is the inclusion of the
 normalized Moore complex. -/
@@ -387,11 +383,8 @@ lemma normalizedMixedComplexHomotopyEquiv_inv_f (n : ℕ) :
         (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).inv := by
   have h : X.normalizedMixedComplexHomotopyEquiv.inv =
       (X.normalizedRetract.map (ComplexShape.Embedding.extendFunctor e A)).i := by
-    rw [normalizedMixedComplexHomotopyEquiv, HomotopyEquiv.extend_inv, HomotopyEquiv.trans_inv,
-      HomotopyEquiv.symm_inv, homotopyEquivNormalizedMooreComplexAlternatingFaceMapComplex_hom,
-      Retract.map_i, ComplexShape.Embedding.extendFunctor_map, normalizedRetract, Retract.trans_i,
-      normalizedMooreComplexRetract_i]
-    simp only [HomotopyEquiv.ofIso, Retract.ofIso, Iso.symm_hom]
+    simp [normalizedMixedComplexHomotopyEquiv, normalizedRetract, HomotopyEquiv.ofIso,
+      Retract.ofIso]
   rw [h, map_normalizedRetract_i_f, normalizedMixedComplexXIso]
 
 /-- The inverse of `normalizedMixedComplexHomotopyEquiv` is a section of the projection. -/

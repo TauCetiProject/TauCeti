@@ -287,16 +287,15 @@ lemma ιTotal_totalMixedComplexSingleIso_hom (r : ℕ) :
         X.totalMixedComplexSingleIso.hom.hom.f r =
       (singleObjXSelf (ComplexShape.down ℤ) 0 (X.toPrecyclic.obj r)).hom ≫
         (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f r)).inv := by
-  -- The bicomplex underlying the image of `X.mixedComplex` is `X.mixedComplex.complex.singleRow`.
-  have h : HomologicalComplex₂.ιTotal
-      ((single C (ComplexShape.down ℤ) 0).mapMixedComplex.obj X.mixedComplex).complex
-        (ComplexShape.down ℤ) r 0 r (add_zero _) ≫ X.mixedComplex.totalSingleIso.hom.hom.f r = _ :=
-    X.mixedComplex.ιTotal_totalSingleIso_hom r
-  rw [totalMixedComplexSingleIso, MixedComplex.comp_hom, comp_f, ιTotal, Category.assoc,
-    MixedComplex.totalMap_hom, HomologicalComplex₂.ιTotal_map_assoc, h,
-    mapMixedComplexIso_inv_hom_f, ← comp_f_assoc, Iso.inv_hom_id_assoc,
-    single_map_f_self (B := X.mixedComplex.complex.X r)]
-  simp
+  -- The evaluation of a stalk at zero is natural.
+  have h : ((single C (ComplexShape.down ℤ) 0).map (X.toPrecyclic.hochschildComplex.extendXIso e
+        (embeddingDownNatDownInt_f r)).inv).f 0 ≫
+      (singleObjXSelf (ComplexShape.down ℤ) 0 (X.mixedComplex.complex.X r)).hom =
+      (singleObjXSelf (ComplexShape.down ℤ) 0 (X.toPrecyclic.obj r)).hom ≫
+        (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f r)).inv := by
+    rw [single_map_f_self (B := X.mixedComplex.complex.X r)]
+    simp
+  simpa [totalMixedComplexSingleIso, ιTotal_def] using h
 
 /-- In degree `r`, the inverse of `totalMixedComplexSingleIso` is the inclusion of the only nonzero
 summand, up to the evaluation of the stalk at zero. -/
