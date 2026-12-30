@@ -51,6 +51,7 @@ coboundary.
 * `TauCeti.GaloisPoints.infl_id` and `TauCeti.GaloisPoints.infl_comp`: the identity and composition
   laws.
 * `TauCeti.GaloisPoints.map_infl`: the inflation map is natural in `G`.
+* `TauCeti.GaloisPoints.res_infl`: an inflated class is trivial on the subgroup that fixes `L`.
 * `TauCeti.GaloisPoints.infl_injective`: the inflation map is injective.
 * `TauCeti.GaloisPoints.mem_range_infl_iff`: the image of the inflation map.
 * `TauCeti.GaloisPoints.infl_bijective`: the inflation map is bijective if `H¹(Gal(M/L), G_L(M))` is
@@ -114,6 +115,14 @@ theorem infl_mk (τ : L →ₐ[k] M) (c : NonabelianH1.Cocycle Gal(L/k) (GaloisP
 @[simp]
 theorem infl_one (τ : L →ₐ[k] M) : infl A τ 1 = 1 := by
   rw [infl_def, NonabelianH1.map_one]
+
+/-- An inflated class restricts to the base point on the subgroup of `Gal(M/k)` that fixes the image
+of `L`. For the converse, see `mem_range_infl_iff`. -/
+@[simp]
+theorem res_infl (τ : L →ₐ[k] M) (c : NonabelianH1 Gal(L/k) (GaloisPoints k A L)) :
+    NonabelianH1.res τ.fieldRange.fixingSubgroup (infl A τ c) = 1 := by
+  rw [infl_def, ← τ.ker_restrictNormalHom, ← τ.toMonoidHom_restrictNormalContinuousMonoidHom]
+  exact NonabelianH1.res_ker_map _ c
 
 /-- **The inflation map does not depend on the embedding** `L → M`. -/
 theorem infl_embedding_independent (τ τ' : L →ₐ[k] M) : infl A τ = infl A τ' := by

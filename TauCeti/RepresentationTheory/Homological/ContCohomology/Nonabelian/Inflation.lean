@@ -63,6 +63,8 @@ injectivity of inflation then gives the identity, composition, and injectivity l
   isomorphic to the pair of `G ⧸ N` and `Aᴺ`, inflation is injective, and a cocycle trivial on the
   kernel of `G' → G` is induced by a cocycle of `G`. No continuity of the multiplication of `A'` or
   of the action on `A'` is needed.
+* `TauCeti.NonabelianH1.res_ker_map`: for every compatible pair `G' → G`, `A → A'`, a class induced
+  from `H¹(G, A)` restricts to the base point on the kernel of `G' → G`.
 * `TauCeti.NonabelianH1.mem_range_map_iff_res_ker_eq_one`: if the multiplication of `A'` and the
   action of `G'` on `A'` are continuous, the image of inflation is the kernel of restriction.
 * `TauCeti.NonabelianH1.infl_injective`: inflation is injective; in particular it reflects the
@@ -404,13 +406,24 @@ theorem transition_eq_one_iff (h : M ≤ N)
 
 end Transition
 
+/-- For every compatible pair `ψ : G' → G`, `φ : A → A'`, the classes induced from `H¹(G, A)`
+restrict to the base point on the kernel of `ψ`. -/
+@[simp]
+theorem res_ker_map {G' A' : Type*} [Group G'] [TopologicalSpace G'] [Group A']
+    [TopologicalSpace A'] [MulDistribMulAction G' A'] {ψ : G' →ₜ* G} {φ : A →ₜ* A'}
+    (h : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a) (c : NonabelianH1 G A) :
+    res (ψ : G' →* G).ker (map ψ φ h c) = 1 := by
+  induction c using induction_on with | mk f =>
+  rw [map_mk, res_mk, mk_eq_one_iff]
+  refine ⟨1, fun ⟨n, hn⟩ ↦ ?_⟩
+  have hn : ψ n = 1 := MonoidHom.mem_ker.1 hn
+  simp [hn]
+
 /-- The restriction to `N` of an inflated class is the base point. -/
 @[simp]
 theorem res_infl (c : NonabelianH1 (G ⧸ N) (FixedPoints.subgroup N A)) : res N (infl N c) = 1 := by
-  induction c using induction_on with | mk f =>
-  rw [infl_mk, res_mk, mk_eq_one_iff]
-  refine ⟨1, fun n ↦ ?_⟩
-  simpa using Cocycle.map_quotientMk_apply_of_mem f n.property
+  have h := res_ker_map (subgroupSubtype_quotientMk_smul N) c
+  rwa [QuotientTopGroup.ker_mk] at h
 
 omit [N.Normal] in
 /-- **Gauge normalization on a subgroup**: if the class of `f` restricts to the base point of
@@ -466,14 +479,7 @@ theorem mem_range_map_iff_res_ker_eq_one [ContinuousMul A'] [ContinuousSMul G' A
     (hψ : Topology.IsQuotientMap ψ) (hφ : Topology.IsEmbedding φ)
     (hfix : ∀ a' : A', (∀ g, ψ g = 1 → g • a' = a') → a' ∈ Set.range φ) {c : NonabelianH1 G' A'} :
     c ∈ Set.range (map ψ φ h) ↔ res (ψ : G' →* G).ker c = 1 := by
-  constructor
-  · rintro ⟨c, rfl⟩
-    induction c using induction_on with | mk f =>
-    rw [map_mk, res_mk, mk_eq_one_iff]
-    refine ⟨1, fun ⟨n, hn⟩ ↦ ?_⟩
-    have hn : ψ n = 1 := MonoidHom.mem_ker.1 hn
-    simp [hn]
-  intro hc
+  refine ⟨fun ⟨d, hd⟩ ↦ hd ▸ res_ker_map h d, fun hc ↦ ?_⟩
   induction c using induction_on with | mk f =>
   obtain ⟨a, hf⟩ := Cocycle.exists_twist_forall_mem_eq_one _ hc
   obtain ⟨e, he⟩ := Cocycle.exists_map_eq h hψ hφ hfix fun g hg ↦ hf g (MonoidHom.mem_ker.2 hg)
