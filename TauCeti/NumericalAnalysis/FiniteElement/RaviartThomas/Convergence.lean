@@ -7,11 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Rate
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Sobolev
-import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Approximation
 import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Divergence.Error
-import TauCeti.NumericalAnalysis.FiniteElement.SobolevSeminorm
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Measure
 
 /-!
 # Convergence of the Raviart–Thomas mixed Poisson method
@@ -40,68 +36,6 @@ open MeasureTheory MvPolynomial TopologicalSpace
 namespace TauCeti.SimplicialMesh
 
 open PDE
-
-section Interpolation
-
-variable {n : ℕ}
-
-local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
-
-/-- The conforming Raviart–Thomas interpolant of a field with Hᵐ⁺¹ components has
-L² error of order `m + 1` for `m ≤ k`, uniformly over meshes with shape bound `ρ`. -/
-theorem exists_norm_sub_le_of_isW1pRaviartThomasInterpolant {m k : ℕ} (hm : m ≤ k) (ρ : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh (n + 1),
-      (∀ i, (M.cell i).cellDiam ≤ ρ * (M.cell i).cellInball) →
-      ∀ (s : Lp E 2 (volume.restrict M.domainOpens))
-        (u : Fin (n + 1) → Wkp volume M.domainOpens 2 (m + 1)),
-      (∀ l, Wkp.value (m + 1) (u l) =ᵐ[volume.restrict M.domainOpens] fun x ↦ s x l) →
-      ∀ v : Fin M.numCells → raviartThomas (Fin (n + 1)) ℝ k,
-      (∀ i, (M.cell i).IsW1pRaviartThomasInterpolant finrank_euclideanSpace_fin
-        ENNReal.ofNat_ne_top
-        (fun l ↦ W1p.restrictL (M.cellOpen_le_domainOpens i) (Wkp.firstOrder m (u l))) (v i)) →
-      ‖s - M.brokenPolyFieldToL2 (fun i ↦ (v i).val)‖ ≤
-        C * M.meshSize ^ (m + 1) * ∑ l, Wkp.seminorm (m + 1) (m + 1) le_rfl (u l) := by
-  obtain ⟨B, hB, hlocal⟩ :=
-    exists_integral_sum_sub_sq_le_of_raviartThomas_moments (n := n) ρ k m hm
-  refine ⟨√B, Real.sqrt_nonneg _, fun M hρ s u hu v hv ↦ ?_⟩
-  let w := fun i l ↦ Wkp.restrictL (M.cellOpen_le_domainOpens i) (m + 1) (u l)
-  have hcell (i : Fin M.numCells) :
-      (∫ x in (M.cell i).closedInterior,
-        ∑ l, (s x l - polynomialEvalₗ _ ((v i).val l) x) ^ 2) ≤
-      B * ∑ l, ((M.cell i).cellDiam ^ (m + 1) *
-        Wkp.seminorm (m + 1) (m + 1) le_rfl (w i l)) ^ 2 := by
-    have h := hlocal (M.cell i) (hρ i) (w i) _ (v i).property
-    simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial] at h
-    have hi := hv i
-    simp only [← Wkp.firstOrder_restrictL] at hi
-    have hc := hi.cell
-    simp only [Wkp.value_firstOrder] at hc
-    simp only [mul_pow, ← Finset.mul_sum, ← mul_assoc]
-    refine le_of_eq_of_le (integral_congr_ae ?_) (h hi.facet hc)
-    rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-      ← Affine.Simplex.coe_cellOpen]
-    filter_upwards [ae_all_iff.mpr fun l ↦
-      (Wkp.value_restrictL_ae (M.cellOpen_le_domainOpens i) (m + 1) (u l)).trans
-        (ae_restrict_of_ae_restrict_of_subset (M.cellOpen_le_domainOpens i) (hu l))] with x hx
-    simp only [w, hx]
-  -- Sum over cells for each component before taking the square root.
-  have hs (l) := M.sum_cellDiam_pow_mul_seminorm_rpow_le ENNReal.ofNat_ne_top
-    (m + 1) le_rfl (u l)
-  norm_num only [ENNReal.toReal_ofNat, Real.rpow_two] at hs
-  have hsum := Finset.sum_le_sum (s := Finset.univ) fun i _ ↦ hcell i
-  rw [← Finset.mul_sum, Finset.sum_comm] at hsum
-  have htotal := hsum.trans (mul_le_mul_of_nonneg_left
-    (Finset.sum_le_sum (s := Finset.univ) fun l _ ↦ hs l) hB)
-  have hM := M.meshSize_nonneg
-  have hpos (l) := apply_nonneg (Wkp.seminorm (m + 1) (m + 1) le_rfl) (u l)
-  apply le_of_sq_le_sq _ (by positivity)
-  rw [M.norm_sub_brokenPolyFieldToL2_sq, mul_pow, mul_pow, Real.sq_sqrt hB, mul_assoc]
-  refine htotal.trans ?_
-  simp only [mul_pow, ← Finset.mul_sum]
-  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-    (Finset.sum_sq_le_sq_sum_of_nonneg fun l _ ↦ hpos l) (sq_nonneg _)) hB
-
-end Interpolation
 
 variable {d : ℕ} [NeZero d]
 
