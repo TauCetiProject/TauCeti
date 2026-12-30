@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.FinitelyGenerated
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
@@ -289,9 +290,10 @@ theorem exists_compactInduction_directSum_surjective
       Function.Surjective P ∧ Module.Finite A[G] P.ker.toRepresentation.asModule := by
   classical
   have := Fintype.ofFinite ι
-  -- `P` is the sum of the maps `p i` on the components, so it is `p i` on `c-Ind_H^G (τ i)`.
+  -- `P` has components `p i` on the components of a vector, so it is `p i` on `c-Ind_H^G (τ i)`.
   let P : IntertwiningMap (directSum τ).compactInduction.toRepresentation (directSum ρ) :=
-    ∑ i, (IntertwiningMap.lof ρ i).comp ((p i).comp (compactInductionMap (.component τ i)))
+    (IntertwiningMap.directSumLinearEquiv _ ρ).symm fun i ↦
+      (p i).comp (compactInductionMap (.component τ i))
   have hP (i : ι) (v) :
       P (compactInductionMap (.lof τ i) v) = IntertwiningMap.lof ρ i (p i v) := by
     have hself : compactInductionMap (.component τ i) (compactInductionMap (.lof τ i) v) = v := by
@@ -301,8 +303,12 @@ theorem exists_compactInduction_directSum_surjective
         compactInductionMap (.component τ j) (compactInductionMap (.lof τ i) v) = 0 := by
       ext g
       simp [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ hj]
-    simp only [P, IntertwiningMap.sum_apply, IntertwiningMap.comp_apply]
-    rw [Finset.sum_eq_single i (fun j _ hj ↦ by rw [hne j hj, map_zero, map_zero]) (by simp), hself]
+    ext j
+    rw [IntertwiningMap.directSumLinearEquiv_symm_apply, IntertwiningMap.comp_apply,
+      IntertwiningMap.lof_apply, DirectSum.lof_eq_of]
+    obtain rfl | hj := eq_or_ne j i
+    · rw [hself, DirectSum.of_eq_same]
+    · rw [hne j hj, map_zero, DirectSum.of_eq_of_ne _ _ _ hj]
   refine ⟨P, IntertwiningMap.surjective_and_finite_asModule_ker_of_apply_eq_lof hp hpk
     (f := fun i ↦ compactInductionMap (.lof τ i)) (fun z ↦ ?_) hP⟩
   -- A vector of `c-Ind_H^G (⊕ τ i)` is the sum of its components.

@@ -8,7 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.RepresentationTheory.Irreducible
 import Mathlib.RingTheory.LittleWedderburn
-import TauCeti.RepresentationTheory.Intertwining.DirectSum
+import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 
 /-!
 # Multiplicities and admissible representations
@@ -156,10 +156,7 @@ theorem directSum {ι : Type*} [Finite ι] {V : ι → Type*} [∀ i, AddCommGro
     (Representation.directSum ρ).HasFiniteMultiplicities := by
   intro U hU
   have := fun i ↦ (hρ i).finiteDimensional U.toRepresentation
-  refine Module.Finite.of_injective (LinearMap.pi fun i ↦
-    IntertwiningMap.llcomp U.toRepresentation _ _ (IntertwiningMap.component ρ i)) fun f f' h ↦ ?_
-  ext w i
-  simpa [← IntertwiningMap.comp_def] using congr($h i w)
+  exact (IntertwiningMap.directSumLinearEquiv U.toRepresentation ρ).symm.finiteDimensional
 
 /-- Over a finite field, there are only finitely many intertwining maps from an irreducible
 representation `σ` to a representation `ρ` with finite multiplicities. -/
