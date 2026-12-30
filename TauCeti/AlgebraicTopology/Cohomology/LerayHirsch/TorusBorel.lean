@@ -333,6 +333,8 @@ theorem exists_lerayHirsch_torusBorel_bijective (N : ℕ)
         (e d i) = b d i) ∧
       ∀ m ≤ N, Function.Bijective (TopCat.lerayHirsch
         (projHom (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) M) m e) := by
+  -- Restriction to the fibre is surjective. It is stated with coefficients `ModuleCat.of k k`,
+  -- which is `𝟙_ (ModuleCat k)` by definition, the coefficients of the Leray–Hirsch map.
   obtain ⟨e, he, hbij⟩ := exists_lerayHirsch_torusBorel_bijective_of_surjective b x₀
     (surjective_singularCohomologyMap_torusBorelFiberInclusion hodd x₀)
   exact ⟨e, he, fun m hm ↦ hbij m (fun d hd ↦ hM d (hd.trans hm)) fun d hd ↦ hb d (hd.trans hm)⟩

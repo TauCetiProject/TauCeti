@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.LinearAlgebra.Exact
 
 /-!
@@ -19,9 +20,8 @@ For an exact pair `A → B → C` of modules over a ring with `StrongRankConditi
 `B` is at most the sum of the ranks of `A` and `C`
 (`Function.Exact.finrank_le_finrank_add_finrank`).
 The second map need not be surjective. More generally, the range of a map `W → B` has rank at most
-that of its image in `C` plus the rank of `A` (`Function.Exact.finrank_range_le`, over a division
-ring). When `A` and `C` are Noetherian, `B` is Noetherian too (`isNoetherian_of_range_eq_ker`),
-hence finitely generated.
+that of its image in `C` plus the rank of `A` (`Function.Exact.finrank_range_le`). When `A` and `C`
+are Noetherian, `B` is Noetherian too (`isNoetherian_of_range_eq_ker`), hence finitely generated.
 -/
 
 public section
@@ -42,18 +42,14 @@ theorem Function.Exact.finrank_le_finrank_add_finrank [StrongRankCondition R]
   rw [h.finrank_eq_finrank_range_add_finrank_range]
   exact add_le_add f.finrank_range_le (Submodule.finrank_le _)
 
-/-- For an exact pair `A → B → C` of vector spaces and a map `u : W → B`, with `A` and `W`
-finite-dimensional, the dimension of the range of `u` is at most that of the range of the composite
-`W → B → C` plus the dimension of `A`: the kernel of `range u → C` lies in the image of `A`. -/
-theorem Function.Exact.finrank_range_le {K A B C W : Type*} [DivisionRing K] [AddCommGroup A]
-    [Module K A] [AddCommGroup B] [Module K B] [AddCommGroup C] [Module K C] [AddCommGroup W]
-    [Module K W] {f : A →ₗ[K] B} {g : B →ₗ[K] C} (h : Function.Exact f g) [Module.Finite K A]
-    [Module.Finite K W] (u : W →ₗ[K] B) :
-    finrank K (LinearMap.range u) ≤ finrank K (LinearMap.range (g ∘ₗ u)) + finrank K A := by
-  rw [← (g.domRestrict (LinearMap.range u)).finrank_range_add_finrank_ker,
-    LinearMap.range_domRestrict, ← LinearMap.range_comp]
-  refine Nat.add_le_add_left ?_ _
-  rw [LinearMap.ker_domRestrict, ← Submodule.finrank_map_subtype_eq]
-  refine (Submodule.finrank_mono ?_).trans f.finrank_range_le
-  rw [Submodule.map_comap_subtype, h.linearMap_ker_eq]
-  exact inf_le_right
+/-- For an exact pair `A → B → C` of modules over a ring with `StrongRankCondition` and
+`HasRankNullity`, and a map `u : W → B`, with `A` and `W` finitely generated, the rank of the range
+of `u` is at most that of the range of the composite `W → B → C` plus the rank of `A`: the kernel
+of `range u → C` lies in the image of `A`. -/
+theorem Function.Exact.finrank_range_le [StrongRankCondition R] [HasRankNullity.{v} R]
+    {W : Type*} [AddCommGroup W] [Module R W] (h : Function.Exact f g) [Module.Finite R A]
+    [Module.Finite R W] (u : W →ₗ[R] B) :
+    finrank R (LinearMap.range u) ≤ finrank R (LinearMap.range (g ∘ₗ u)) + finrank R A := by
+  rw [← g.finrank_map_add_finrank_inf_ker (LinearMap.range u), ← LinearMap.range_comp,
+    h.linearMap_ker_eq]
+  exact Nat.add_le_add_left ((Submodule.finrank_mono inf_le_right).trans f.finrank_range_le) _

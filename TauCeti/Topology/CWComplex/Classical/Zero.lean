@@ -117,11 +117,12 @@ lemma _root_.Topology.CWComplex.mem_skeletonLT_one_iff {x : X} :
   simp [RelCWComplex.mem_skeletonLT_one_iff]
 
 variable {C} in
-/-- The zero-skeleton of a CW complex with a single zero-cell is a point. -/
+/-- The zero-skeleton of a CW complex with a single zero-cell is a point: the case of an empty
+base of `TauCeti.skeletonLT_one_eq_insert`, stated for a given zero-cell `i`. -/
 theorem skeletonLT_one_eq_singleton [Subsingleton (cell C 0)] (i : cell C 0) :
-    (skeletonLT C 1 : Set X) = {map 0 i 0} :=
-  Set.ext fun _ ↦ CWComplex.mem_skeletonLT_one_iff.trans
-    ⟨fun ⟨j, hj⟩ ↦ by rw [Subsingleton.elim i j]; exact hj.symm, fun h ↦ ⟨i, h.symm⟩⟩
+    (skeletonLT C 1 : Set X) = {map 0 i 0} := by
+  let := uniqueOfSubsingleton i
+  rw [skeletonLT_one_eq_insert, insert_empty_eq, Subsingleton.elim default i]
 
 /-- The zero-cells are in bijection with the points of the zero-skeleton. -/
 def zeroCellEquiv : cell C 0 ≃ ↑(skeletonLT C ((1 : ℕ) : ℕ∞)) :=

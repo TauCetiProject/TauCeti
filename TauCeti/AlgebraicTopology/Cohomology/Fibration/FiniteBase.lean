@@ -190,6 +190,14 @@ private def stageι (p : E ⟶ B) (N : ℕ) :
     _root_.TopCat.of (p ⁻¹' (skeletonLT (univ : Set B) (N : ℕ∞) : Set B) : Set E) ⟶ E :=
   _root_.TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
 
+omit [RelCWComplex.Finite (univ : Set B)] in
+/-- The inclusion of the stage `p⁻¹(skeletonLT univ (N + 1))` is the map of the pair of consecutive
+stages followed by the inclusion of the next stage: both are the inclusion of a subspace of `E`. -/
+private theorem preimageSkeletonPair_map_comp_stageι (N : ℕ) :
+    (preimageSkeletonPair p (univ : Set B) (N + 1)).map ≫ stageι p (N + 1 + 1) =
+      stageι p (N + 1) :=
+  _root_.TopCat.ext fun _ ↦ rfl
+
 include hp in
 /-- The classes of `E` restrict to a space of classes on each stage whose dimension grows by at most
 the cohomology of the pair of consecutive stages. -/
@@ -220,8 +228,8 @@ private theorem finrank_range_stageι_le {m : ℕ}
           (k := k) (M := M) (preimageSkeletonPair p (univ : Set B) (n + 1)).map m).hom ∘ₗ
         (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
           (stageι p (n + 1 + 1)) m).hom := by
-      rw [← ModuleCat.hom_comp, ← _root_.TopCat.singularCohomologyMap_comp]
-      rfl
+      rw [← ModuleCat.hom_comp, ← _root_.TopCat.singularCohomologyMap_comp,
+        preimageSkeletonPair_map_comp_stageι]
     rw [Finset.sum_range_succ, ← add_assoc, ← hpair']
     refine (hS.finrank_range_le _).trans (Nat.add_le_add_right ?_ _)
     exact (congrArg (fun f ↦ finrank k (LinearMap.range f)) hfac).symm.trans_le ih

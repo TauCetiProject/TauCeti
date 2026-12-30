@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.TorusBorel
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.Topology.Algebra.GroupAction.SubMulAction
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.AlgebraicTopology.Cohomology.TorusBorel.BettiNumber
 import TauCeti.AlgebraicTopology.EquivariantCohomology.BettiNumber
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
@@ -86,45 +87,14 @@ namespace TauCeti.ComplexProjectiveSpace
 /-- The total space `(S²ⁿ⁺¹)^ι` of the finite torus model. -/
 local notation "ET" ι:max n:max => ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1
 
-/-- If `∑ b ≤ ∑ a`, then the convolutions with a finitely supported `c` satisfy the same inequality,
-summed over a long enough range. -/
-private theorem exists_sum_range_sum_antidiagonal_le {a b c : ℕ → ℕ} {L : ℕ}
-    (hc : ∀ i, L ≤ i → c i = 0) {D s : Finset ℕ} (hb : ∀ q ∉ D, b q = 0)
-    (h : ∑ q ∈ D, b q ≤ ∑ q ∈ s, a q) :
-    ∃ K, (∀ m, K ≤ m → ∑ x ∈ Finset.antidiagonal m, c x.1 * b x.2 = 0) ∧
-      ∑ m ∈ Finset.range K, ∑ x ∈ Finset.antidiagonal m, c x.1 * b x.2 ≤
-        ∑ m ∈ Finset.range K, ∑ x ∈ Finset.antidiagonal m, c x.1 * a x.2 := by
-  classical
-  -- All degrees of `D` and `s` are less than `N`.
-  let N := (D ∪ s).sup id + 1
-  have hN {q : ℕ} (hq : q ∈ D ∪ s) : q < N := Nat.lt_succ_of_le (Finset.le_sup (f := id) hq)
-  have hmaps {S : Finset ℕ} (hS : S ⊆ D ∪ s) :
-      ∀ x ∈ Finset.range L ×ˢ S, x.1 + x.2 ∈ Finset.range (L + N) := fun x hx ↦ by
-    have := hN (hS (Finset.mem_product.1 hx).2)
-    have := Finset.mem_range.1 (Finset.mem_product.1 hx).1
-    exact Finset.mem_range.2 (by omega)
-  -- A nonzero product comes from a degree less than `L` and a degree in `D`.
-  have hne {x : ℕ × ℕ} (hx : c x.1 * b x.2 ≠ 0) : x ∈ Finset.range L ×ˢ D :=
-    Finset.mem_product.2 ⟨Finset.mem_range.2 (not_le.1 fun hL ↦ hx (by rw [hc _ hL, zero_mul])),
-      by_contra fun hD ↦ hx (by rw [hb _ hD, mul_zero])⟩
-  refine ⟨L + N, fun m hm ↦ Finset.sum_eq_zero fun x hx ↦ by_contra fun hx₀ ↦ ?_, ?_⟩
-  · have := Finset.mem_range.1 (hmaps Finset.subset_union_left x (hne hx₀))
-    rw [Finset.mem_antidiagonal] at hx
-    omega
-  · calc
-      _ ≤ ∑ m ∈ Finset.range (L + N), ∑ x ∈ Finset.range L ×ˢ D with x.1 + x.2 = m,
-          c x.1 * b x.2 := Finset.sum_le_sum fun m _ ↦ Finset.sum_le_sum_of_ne_zero
-            fun x hx hx₀ ↦ Finset.mem_filter.2 ⟨hne hx₀, Finset.mem_antidiagonal.1 hx⟩
-      _ = (∑ i ∈ Finset.range L, c i) * ∑ q ∈ D, b q := by
-        rw [Finset.sum_fiberwise_of_maps_to (hmaps Finset.subset_union_left),
-          Finset.sum_mul_sum, Finset.sum_product]
-      _ ≤ (∑ i ∈ Finset.range L, c i) * ∑ q ∈ s, a q := Nat.mul_le_mul_left _ h
-      _ = ∑ m ∈ Finset.range (L + N), ∑ x ∈ Finset.range L ×ˢ s with x.1 + x.2 = m,
-          c x.1 * a x.2 := by
-        rw [Finset.sum_fiberwise_of_maps_to (hmaps Finset.subset_union_right),
-          Finset.sum_mul_sum, Finset.sum_product]
-      _ ≤ _ := Finset.sum_le_sum fun m _ ↦ Finset.sum_le_sum_of_subset fun x hx ↦
-          Finset.mem_antidiagonal.2 (Finset.mem_filter.1 hx).2
+/-- The Betti numbers of the base `(CPⁿ)^ι`, a finite CW complex, vanish from some degree `L` on. -/
+private theorem exists_bettiNumber_eq_zero {ι : Type u} [Finite ι] (k : Type u) [Field k] (n : ℕ) :
+    ∃ L, ∀ j, L ≤ j → bettiNumber k (ι → ComplexProjectiveSpace n) j = 0 := by
+  obtain ⟨L, hL⟩ := Filter.eventually_atTop.1 (eventually_isZero_singularHomology_of_finiteCWType
+    (ι → ComplexProjectiveSpace n) (ModuleCat.of k k))
+  refine ⟨L, fun j hj ↦ ?_⟩
+  have := ModuleCat.subsingleton_of_isZero (hL j hj)
+  rw [bettiNumber_def, finrank_zero_of_subsingleton]
 
 variable {ι : Type u} [Finite ι] {M : Type u} [TopologicalSpace M]
   [MulAction (ι → sphere (0 : ℂ) 1) M] [ContinuousSMul (ι → sphere (0 : ℂ) 1) M]
@@ -143,13 +113,12 @@ variable {ι : Type u} [Finite ι] {M : Type u} [TopologicalSpace M]
 
 include hV hfix hA hri hH hM
 
-/-- Borel's inequality for the torus `(S¹)^ι` with `S¹` read as the unit sphere of `ℂ`, which is
-definitionally the type `Circle`. -/
-private theorem finite_and_sum_bettiNumber_le :
-    (∀ q, Module.Finite k (((singularHomologyFunctor (ModuleCat.{u} k) q).obj
-      (ModuleCat.of k k)).obj (TopCat.of A))) ∧
-    ∀ D : Finset ℕ, (∀ q ∉ D, bettiNumber k M q = 0) → ∀ s : Finset ℕ,
-      ∑ q ∈ s, bettiNumber k A q ≤ ∑ q ∈ D, bettiNumber k M q := by
+/-- The homology of `A` is finite-dimensional: `TauCeti.finite_singularHomology_of_torus_homotopy`
+for the torus `(S¹)^ι` with `S¹` read as the unit sphere of `ℂ`, which is definitionally the type
+`Circle`. -/
+private theorem finite_singularHomology_retract (q : ℕ) :
+    Module.Finite k (((singularHomologyFunctor (ModuleCat.{u} k) q).obj
+      (ModuleCat.of k k)).obj (TopCat.of A)) := by
   let _ : MulAction (ι → Circle) M := inferInstanceAs (MulAction (ι → sphere (0 : ℂ) 1) M)
   let _ : MulAction (ι → Circle) A := inferInstanceAs (MulAction (ι → sphere (0 : ℂ) 1) A)
   have : ContinuousSMul (ι → Circle) M :=
@@ -157,17 +126,15 @@ private theorem finite_and_sum_bettiNumber_le :
   have : ContinuousSMul (ι → Circle) A :=
     inferInstanceAs (ContinuousSMul (ι → sphere (0 : ℂ) 1) A)
   let W : SubMulAction (ι → Circle) M := ⟨V, fun t _ hx ↦ V.smul_mem t hx⟩
-  let i' : A →[ι → Circle] W := ⟨i, fun t v ↦ i.map_smul' t v⟩
-  let r' : W →[ι → Circle] A := ⟨r, fun t v ↦ r.map_smul' t v⟩
-  have hfix' : SubMulAction.fixedPoints (ι → Circle) M ≤ W := fun x hx ↦
-    hfix (SubMulAction.mem_fixedPoints.2 (SubMulAction.mem_fixedPoints.1 hx))
-  exact ⟨finite_singularHomology_of_torus_homotopy k (V := W) hV hfix' hA i' r' hi hr hri H hH hM,
-    fun D hD s ↦
-      sum_bettiNumber_le_of_torus_homotopy k (V := W) hV hfix' hA i' r' hi hr hri H hH hM hD s⟩
+  exact finite_singularHomology_of_torus_homotopy k (V := W) hV
+    (fun x hx ↦ hfix (SubMulAction.mem_fixedPoints.2 (SubMulAction.mem_fixedPoints.1 hx))) hA
+    ⟨i, fun t v ↦ i.map_smul' t v⟩ ⟨r, fun t v ↦ r.map_smul' t v⟩ hi hr hri H hH hM q
 
 omit [CompactSpace M] [T2Space M] [Small.{0} M] hV hfix hA hri hH hM in
 /-- Borel's inequality for an equivariant open embedding `j : Y → X` whose range contains the fixed
-locus and whose source `Y` retracts equivariantly onto a space `A` with trivial action. -/
+locus and whose source `Y` retracts equivariantly onto a space `A` with trivial action:
+`TauCeti.sum_bettiNumber_le_of_isOpenEmbedding_of_torus_homotopy` with `S¹` read as the unit
+sphere of `ℂ`. -/
 private theorem sum_bettiNumber_le_of_isOpenEmbedding {X Y : Type u} [TopologicalSpace X]
     [MulAction (ι → sphere (0 : ℂ) 1) X] [ContinuousSMul (ι → sphere (0 : ℂ) 1) X] [CompactSpace X]
     [T2Space X] [Small.{0} X] [TopologicalSpace Y] [MulAction (ι → sphere (0 : ℂ) 1) Y]
@@ -182,29 +149,16 @@ private theorem sum_bettiNumber_le_of_isOpenEmbedding {X Y : Type u} [Topologica
     (hH : ∀ (s : unitInterval) (t : ι → sphere (0 : ℂ) 1) (v : Y), H (s, t • v) = t • H (s, v))
     {D : Finset ℕ} (hD : ∀ q ∉ D, bettiNumber k X q = 0) (s : Finset ℕ) :
     ∑ q ∈ s, bettiNumber k A q ≤ ∑ q ∈ D, bettiNumber k X q := by
-  -- Transport the inclusion, the retraction and the homotopy to the range of `j`.
-  let W : SubMulAction (ι → sphere (0 : ℂ) 1) X :=
-    ⟨Set.range j, by rintro t _ ⟨y, rfl⟩; exact ⟨t • y, map_smul j t y⟩⟩
-  let ψ : Y ≃ₜ W := hj.isEmbedding.toHomeomorph
-  have hψ (t : ι → sphere (0 : ℂ) 1) (y : Y) : ψ (t • y) = t • ψ y :=
-    Subtype.ext (map_smul j t y)
-  have hψ' (t : ι → sphere (0 : ℂ) 1) (w : W) : ψ.symm (t • w) = t • ψ.symm w := by
-    rw [ψ.symm_apply_eq, hψ, ψ.apply_symm_apply]
-  let i' : A →[ι → sphere (0 : ℂ) 1] W :=
-    ⟨fun v ↦ ψ (i v), fun t v ↦ (congrArg ψ (map_smul i t v)).trans (hψ t _)⟩
-  let r' : W →[ι → sphere (0 : ℂ) 1] A :=
-    ⟨fun w ↦ r (ψ.symm w), fun t w ↦ (congrArg r (hψ' t w)).trans (map_smul r t _)⟩
-  have hi' : Continuous i' := ψ.continuous.comp hi
-  have hr' : Continuous r' := hr.comp ψ.symm.continuous
-  let H' : Homotopy ⟨i' ∘ r', hi'.comp hr'⟩ (ContinuousMap.id W) :=
-    { toFun := fun x ↦ ψ (H (x.1, ψ.symm x.2))
-      map_zero_left := fun w ↦ congrArg ψ (H.apply_zero _)
-      map_one_left := fun w ↦ (congrArg ψ (H.apply_one _)).trans (ψ.apply_symm_apply w) }
-  exact (finite_and_sum_bettiNumber_le k (V := W) hj.isOpen_range
-    (fun x hx ↦ hfix x (SubMulAction.mem_fixedPoints.1 hx)) hA i' r' hi' hr'
-    (fun v ↦ (congrArg r (ψ.symm_apply_apply _)).trans (hri v)) H'
-    (fun s t w ↦ (congrArg (fun y ↦ ψ (H (s, y))) (hψ' t w)).trans
-      ((congrArg ψ (hH s t _)).trans (hψ t _))) hX).2 D hD s
+  let _ : MulAction (ι → Circle) X := inferInstanceAs (MulAction (ι → sphere (0 : ℂ) 1) X)
+  let _ : MulAction (ι → Circle) Y := inferInstanceAs (MulAction (ι → sphere (0 : ℂ) 1) Y)
+  let _ : MulAction (ι → Circle) A := inferInstanceAs (MulAction (ι → sphere (0 : ℂ) 1) A)
+  have : ContinuousSMul (ι → Circle) X :=
+    inferInstanceAs (ContinuousSMul (ι → sphere (0 : ℂ) 1) X)
+  have : ContinuousSMul (ι → Circle) A :=
+    inferInstanceAs (ContinuousSMul (ι → sphere (0 : ℂ) 1) A)
+  exact sum_bettiNumber_le_of_isOpenEmbedding_of_torus_homotopy k
+    (⟨j, fun t y ↦ j.map_smul' t y⟩ : Y →[ι → Circle] X) hj hfix hA
+    ⟨i, fun t v ↦ i.map_smul' t v⟩ ⟨r, fun t v ↦ r.map_smul' t v⟩ hi hr hri H hH hX hD s
 
 /-- Borel's inequality for the torus acting fibrewise on its finite Borel construction. -/
 private theorem sum_bettiNumber_torusBorel_le (n : ℕ) {D : Finset ℕ}
@@ -231,7 +185,8 @@ private theorem sum_bettiNumber_torusBorel_le (n : ℕ) {D : Finset ℕ}
   let H' : Homotopy ⟨i' ∘ r', hi'.comp hr'⟩ (ContinuousMap.id _) :=
     K.cast (ContinuousMap.ext fun z ↦ totalSpaceMap_comp r i z) (ContinuousMap.ext totalSpaceMap_id)
   refine sum_bettiNumber_le_of_isOpenEmbedding (ι := ι) (A := TotalSpace A (TorusBorel ι n A))
-    (Y := TotalSpace V (TorusBorel ι n V)) k (finite_singularHomology_torusBorel k n hM) j
+    (Y := TotalSpace V (TorusBorel ι n V)) k
+    (fun q ↦ finite_singularHomology_torusBorel k n fun q' _ ↦ hM q') j
     (isOpenEmbedding_totalSpaceMap _ hV.isOpenEmbedding_subtypeVal) (fun z hz ↦ ?_) (fun t z ↦ ?_)
     i' r' hi' hr' (fun z ↦ ?_) H' (fun s t z ↦ ?_) hD s
   · -- The torus fixes `[x, v]` only when it fixes `v`.
@@ -263,24 +218,52 @@ construction are those of the product: `bₘ(ETₙ ×_T M) = ∑_{i + q = m} b�
 theorem bettiNumber_torusBorel_eq_of_sum_bettiNumber_le (n m : ℕ) :
     bettiNumber k (TotalSpace M (TorusBorel ι n M)) m = ∑ x ∈ Finset.antidiagonal m,
       bettiNumber k (ι → ComplexProjectiveSpace n) x.1 * bettiNumber k M x.2 := by
-  -- The Betti numbers of the base vanish in large degrees.
-  obtain ⟨L, hL⟩ := Filter.eventually_atTop.1 (eventually_isZero_singularHomology_of_finiteCWType
-    (ι → ComplexProjectiveSpace n) (ModuleCat.of k k))
-  have hc (j : ℕ) (hj : L ≤ j) : bettiNumber k (ι → ComplexProjectiveSpace n) j = 0 := by
-    have := ModuleCat.subsingleton_of_isZero (hL j hj)
-    rw [bettiNumber_def, finrank_zero_of_subsingleton]
-  obtain ⟨K, hK, hsum⟩ := exists_sum_range_sum_antidiagonal_le hc hD hle
-  have hY (q : ℕ) (hq : K ≤ q) : bettiNumber k (TotalSpace M (TorusBorel ι n M)) q = 0 :=
-    Nat.eq_zero_of_le_zero ((bettiNumber_torusBorel_le k n hM q).trans_eq (hK q hq))
-  rcases le_or_gt K m with hm | hm
-  · rw [hY m hm, hK m hm]
-  -- Below `K`, compare with Borel's inequality for the action on the Borel construction.
+  obtain ⟨L, hc⟩ := exists_bettiNumber_eq_zero (ι := ι) k n
+  -- All degrees of `D` and `s` are less than `N`.
+  let N := (D ∪ s).sup id + 1
+  have hN {q : ℕ} (hq : q ∈ D ∪ s) : q < N := Nat.lt_succ_of_le (Finset.le_sup (f := id) hq)
+  have hb (j q : ℕ) (h : L ≤ j ∨ N ≤ q) :
+      bettiNumber k (ι → ComplexProjectiveSpace n) j * bettiNumber k M q = 0 := by
+    refine h.elim (fun h ↦ by rw [hc j h, zero_mul]) fun h ↦ ?_
+    rw [hD q fun hq ↦ (hN (Finset.mem_union_left s hq)).not_ge h, mul_zero]
+  -- The Betti numbers of `(CPⁿ)^ι × M` below `L + N` sum to at most those of `(CPⁿ)^ι × A`.
+  have hsum := calc
+    ∑ q ∈ Finset.range (L + N), ∑ x ∈ Finset.antidiagonal q,
+        bettiNumber k (ι → ComplexProjectiveSpace n) x.1 * bettiNumber k M x.2
+      = (∑ j ∈ Finset.range L, bettiNumber k (ι → ComplexProjectiveSpace n) j) *
+          ∑ q ∈ D, bettiNumber k M q := by
+        rw [sum_range_add_antidiagonal_of_support L N _ fun j q h ↦ hb j q h,
+          ← Finset.sum_mul_sum, Finset.sum_subset (fun q hq ↦ Finset.mem_range.2
+            (hN (Finset.mem_union_left s hq))) fun q _ hq ↦ hD q hq]
+    _ ≤ (∑ j ∈ Finset.range L, bettiNumber k (ι → ComplexProjectiveSpace n) j) *
+          ∑ q ∈ Finset.range N, bettiNumber k A q := Nat.mul_le_mul_left _ (hle.trans
+            (Finset.sum_le_sum_of_subset fun q hq ↦ Finset.mem_range.2
+              (hN (Finset.mem_union_right D hq))))
+    _ = ∑ q ∈ Finset.range (L + N), ∑ x ∈ Finset.antidiagonal q,
+          bettiNumber k (ι → ComplexProjectiveSpace n) x.1 *
+            if x.2 < N then bettiNumber k A x.2 else 0 := by
+        rw [sum_range_add_antidiagonal_of_support L N _ fun j q h ↦ h.elim
+          (fun h ↦ by rw [hc j h, zero_mul]) fun h ↦ by simp [h.not_gt],
+          Finset.sum_mul_sum]
+        exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun q hq ↦ by
+          simp [Finset.mem_range.1 hq]
+    _ ≤ ∑ q ∈ Finset.range (L + N), ∑ x ∈ Finset.antidiagonal q,
+          bettiNumber k (ι → ComplexProjectiveSpace n) x.1 * bettiNumber k A x.2 := by
+        refine Finset.sum_le_sum fun _ _ ↦ Finset.sum_le_sum fun x _ ↦ Nat.mul_le_mul_left _ ?_
+        split_ifs <;> omega
+  have hY (q : ℕ) (hq : L + N ≤ q) : bettiNumber k (TotalSpace M (TorusBorel ι n M)) q = 0 :=
+    Nat.eq_zero_of_le_zero ((bettiNumber_torusBorel_le k n fun q' _ ↦ hM q').trans_eq
+      (Finset.sum_eq_zero fun x hx ↦ hb x.1 x.2 (by rw [Finset.mem_antidiagonal] at hx; omega)))
+  rcases le_or_gt (L + N) m with hm | hm
+  · rw [hY m hm, Finset.sum_eq_zero fun x hx ↦ hb x.1 x.2 (by
+      rw [Finset.mem_antidiagonal] at hx; omega)]
+  -- Below `L + N`, compare with Borel's inequality for the action on the Borel construction.
   have hborel := sum_bettiNumber_torusBorel_le k hV hfix hA i r hi hr hri H hH hM n
-    (fun q hq ↦ hY q (not_lt.1 fun h ↦ hq (Finset.mem_range.2 h))) (Finset.range K)
+    (fun q hq ↦ hY q (not_lt.1 fun h ↦ hq (Finset.mem_range.2 h))) (Finset.range (L + N))
   simp only [bettiNumber_torusBorel_of_trivial k n
-    (finite_and_sum_bettiNumber_le k hV hfix hA i r hi hr hri H hH hM).1 hA] at hborel
-  exact (Finset.sum_eq_sum_iff_of_le fun q _ ↦ bettiNumber_torusBorel_le k n hM q).1
-    (le_antisymm (Finset.sum_le_sum fun q _ ↦ bettiNumber_torusBorel_le k n hM q)
+    (fun q _ ↦ finite_singularHomology_retract k hV hfix hA i r hi hr hri H hH hM q) hA] at hborel
+  exact (Finset.sum_eq_sum_iff_of_le fun q _ ↦ bettiNumber_torusBorel_le k n fun q' _ ↦ hM q').1
+    (le_antisymm (Finset.sum_le_sum fun q _ ↦ bettiNumber_torusBorel_le k n fun q' _ ↦ hM q')
       (hsum.trans hborel)) m (Finset.mem_range.2 hm)
 
 /-- **Equivariant formality from the total Betti number of the fixed locus.** Let the torus
@@ -293,7 +276,7 @@ theorem surjective_singularCohomologyMap_torusBorelFiberInclusion_of_sum_bettiNu
     (x₀ : ET ι n) (m : ℕ) :
     Function.Surjective (TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k)
       (M := ModuleCat.of k k) (TopCat.ofHom (torusBorelFiberInclusion M x₀)) m) :=
-  surjective_singularCohomologyMap_torusBorelFiberInclusion_of_sum_le k n hM
+  surjective_singularCohomologyMap_torusBorelFiberInclusion_of_sum_le k n (fun q _ ↦ hM q)
     (bettiNumber_torusBorel_eq_of_sum_bettiNumber_le k hV hfix hA i r hi hr hri H hH hM hD hle
       n m).ge x₀
 
@@ -314,6 +297,8 @@ theorem exists_lerayHirsch_torusBorel_bijective_of_sum_bettiNumber_le {n : ℕ} 
         (e d j) = b d j) ∧
       ∀ m, Function.Bijective (TopCat.lerayHirsch
         (projHom (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) M) m e) := by
+  -- The surjectivity and `hM` have coefficients `ModuleCat.of k k`, which is `𝟙_ (ModuleCat k)` by
+  -- definition, as `exists_lerayHirsch_torusBorel_bijective_of_surjective` expects.
   obtain ⟨e, he, hbij⟩ := exists_lerayHirsch_torusBorel_bijective_of_surjective (fun d ↦ ⇑(b d)) x₀
     (surjective_singularCohomologyMap_torusBorelFiberInclusion_of_sum_bettiNumber_le k hV hfix hA
       i r hi hr hri H hH hM hD hle x₀)

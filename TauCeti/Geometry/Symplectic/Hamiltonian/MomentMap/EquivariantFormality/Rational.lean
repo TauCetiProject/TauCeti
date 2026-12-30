@@ -168,6 +168,8 @@ theorem exists_lerayHirsch_torusBorel_bijective_of_charZero {n : ℕ}
       ∀ m, Function.Bijective (TopCat.lerayHirsch
         (projHom (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) M) m e) := by
   have := FiniteCWType.of_isManifold M I'
+  -- The surjectivity and the finiteness have coefficients `ModuleCat.of K K`, which is
+  -- `𝟙_ (ModuleCat K)` by definition, as the Leray–Hirsch statements expect.
   obtain ⟨e, he, hbij⟩ := exists_lerayHirsch_torusBorel_bijective_of_surjective (fun d ↦ ⇑(b d)) x₀
     (h.surjective_singularCohomologyMap_torusBorelFiberInclusion_of_charZero hσ hσG K φ hφ hφM x₀)
   exact ⟨e, he, fun m ↦ hbij m
