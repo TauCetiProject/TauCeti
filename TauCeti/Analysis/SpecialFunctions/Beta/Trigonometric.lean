@@ -291,7 +291,7 @@ theorem intervalIntegrable_sin_rpow_mul_cos_rpow {a b : ℝ} (ha : 0 < a) (hb : 
   have h := (Complex.intervalIntegrable_sin_cpow_mul_cos_cpow (a := a) (b := b) ha hb).congr
     ((sin_cpow_mul_cos_cpow_eqOn_ofReal a b).mono uIoc_subset_uIcc)
   rw [intervalIntegrable_iff] at h ⊢
-  exact h.re
+  simpa only [RCLike.re_to_complex, Complex.ofReal_re] using h.re
 
 /-- **The trigonometric form of Euler's Beta integral** for real parameters `a, b > 0`:
 `∫₀^{π/2} sin^(2a-1) θ cos^(2b-1) θ dθ = Β(a, b) / 2`. -/
