@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 public import Mathlib.Analysis.InnerProductSpace.Dual
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 
 /-!
@@ -25,10 +26,11 @@ equivalent to asking it of the coordinates in one orthonormal basis.
 For separable `E`, against a pre-Brownian motion relative to the filtration, the `E`-valued
 integral is unique up to indistinguishability. For finite-dimensional `E` it has almost surely
 continuous paths.
-For an integrand with finite expected square energy it is square integrable and satisfies the
-isometry `E⟪I_T, J_T⟫ = E ∫_(0,T] ⟪H, K⟫`, in particular `E‖I_T‖² = E ∫_(0,T] ‖H‖²`. Every
-predictable integrand whose paths almost surely have finite square energy on every finite horizon
-has a predictable integral; the paths of `W` need not be continuous.
+For an integrand with finite expected square energy on `(0, T]` it is square integrable at time `T`
+and satisfies the isometry `E⟪I_T, J_T⟫ = E ∫_(0,T] ⟪H, K⟫`, in particular
+`E‖I_T‖² = E ∫_(0,T] ‖H‖²`; the energy may be infinite on longer horizons. Every predictable
+integrand whose paths almost surely have finite square energy on every finite horizon has a
+predictable integral; the paths of `W` need not be continuous.
 
 ## Main results
 
@@ -148,14 +150,6 @@ theorem map [CompleteSpace E] (hI : IsVectorItoIntegral ℱ P W H I) (L : E →L
     rw [InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply]
   simpa only [hu] using hI ((InnerProductSpace.toDual ℝ E).symm ((innerSL ℝ w).comp L))
 
-/-- Under finite expected square energy of `H`, the pairing of the integrand of an `E`-valued Itô
-integral with a fixed vector is Brownian-integrable; its predictability comes from the integral. -/
-private theorem brownianIntegrable_const_inner (hI : IsVectorItoIntegral ℱ P W H I)
-    (hH₂ : ∀ T : ℝ≥0, MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P)) (v : E) :
-    BrownianIntegrable ℱ P fun t ω ↦ ⟪v, H t ω⟫_ℝ :=
-  (hI v).isStronglyPredictable.brownianIntegrable_of_memLp_timeMeasure fun T ↦
-    (hH₂ T).const_inner v
-
 end IsVectorItoIntegral
 
 /-- **Coordinates in an orthonormal basis.** An `E`-valued process is an Itô integral of `H` if
@@ -177,13 +171,12 @@ private theorem exists_isVectorItoIntegral_of_coord {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ E) (hW : IsFilteredPreBrownianReal ℱ W P)
     (hH : ∀ k, LocallyBrownianIntegrable ℱ P fun t ω ↦ ⟪b k, H t ω⟫_ℝ) :
     ∃ I : ℝ≥0 → Ω → E, IsVectorItoIntegral ℱ P W H I ∧ IsStronglyPredictable ℱ I := by
-  -- Each coordinate has a strongly progressive continuous integral, hence a predictable version.
+  -- Each coordinate has an integral, hence a predictable one.
   have hk k : ∃ I : ℝ≥0 → Ω → ℝ,
       IsItoIntegral ℱ P W (fun t ω ↦ ⟪b k, H t ω⟫_ℝ) I ∧ IsStronglyPredictable ℱ I := by
-    obtain ⟨I, hI, hIp, -⟩ := (hH k).exists_isItoIntegral hW
-    obtain ⟨J, hJ, -, hJI⟩ :=
-      hIp.stronglyAdapted.exists_isStronglyPredictable_indist_of_ae_continuous hI.ae_continuous
-    exact ⟨J, hI.congr hJI.symm, hJ⟩
+    obtain ⟨I, hI, -⟩ := (hH k).exists_isItoIntegral hW
+    obtain ⟨J, hJ, hIJ, -⟩ := hI.exists_isStronglyPredictable_indist hW.adapted
+    exact ⟨J, hIJ, hJ⟩
   choose I hI hIp using hk
   refine ⟨fun t ω ↦ ∑ j, I j t ω • b j, b.isVectorItoIntegral_iff.2 fun k ↦ ?_, ?_⟩
   · simpa only [b.orthonormal.inner_right_fintype] using hI k
@@ -227,16 +220,20 @@ theorem IsVectorItoIntegral.ae_continuous (hI : IsVectorItoIntegral ℱ P W H I)
     b.sum_repr' (I t ω)
 
 /-- For finite-dimensional `E`, against a pre-Brownian motion relative to the filtration, an
-`E`-valued Itô integral of an integrand with finite expected square energy on every finite horizon
-is square integrable at every time. -/
+`E`-valued Itô integral of an integrand with finite expected square energy on `(0, t]` is square
+integrable at time `t`. The energy may be infinite on longer horizons. -/
 theorem IsVectorItoIntegral.memLp (hI : IsVectorItoIntegral ℱ P W H I)
-    (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hH₂ : ∀ T : ℝ≥0, MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P)) (t : ℝ≥0) :
+    (hW : IsFilteredPreBrownianReal ℱ W P) {t : ℝ≥0}
+    (hH₂ : MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P)) :
     MemLp (I t) 2 P := by
   let b := stdOrthonormalBasis ℝ E
-  refine (memLp_finsetSum Finset.univ fun k _ ↦ ((hI (b k)).memLp hW
-    (hI.brownianIntegrable_const_inner hH₂ (b k)) t).continuousLinearMap_comp
-      (ContinuousLinearMap.toSpanSingleton ℝ (b k))).ae_eq (.of_forall fun ω ↦ ?_)
+  have hk k : MemLp (fun ω ↦ ⟪b k, I t ω⟫_ℝ) 2 P := by
+    have hHk := hH₂.const_inner (𝕜 := ℝ) (b k)
+    exact ((hI (b k)).aestronglyMeasurable hW.adapted t).memLp_two_iff_lintegral_enorm_sq_lt_top.2
+      (((hI (b k)).lintegral_eNorm_sq_le hW t).trans_lt
+        (hHk.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hHk))
+  refine (memLp_finsetSum Finset.univ fun k _ ↦ (hk k).continuousLinearMap_comp
+    (ContinuousLinearMap.toSpanSingleton ℝ (b k))).ae_eq (.of_forall fun ω ↦ ?_)
   simp only [ContinuousLinearMap.toSpanSingleton_apply, b.sum_repr']
 
 /-- **Existence.** For finite-dimensional `E`, against a pre-Brownian motion relative to the
@@ -265,24 +262,26 @@ theorem exists_isVectorItoIntegral_of_memLp (hW : IsFilteredPreBrownianReal ℱ 
 
 /-- **The Itô isometry, in inner-product form.** For finite-dimensional `E`, against a
 pre-Brownian motion relative to the filtration, `E`-valued Itô integrals `I` of `H` and `J` of
-`K`, for integrands with finite expected square energy, satisfy `E⟪I_T, J_T⟫ = E ∫_(0,T] ⟪H, K⟫`
-at every horizon `T`. -/
-theorem IsVectorItoIntegral.integral_inner (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hH₂ : ∀ T : ℝ≥0, MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P))
-    (hK₂ : ∀ T : ℝ≥0, MemLp (Function.uncurry K) 2 ((timeMeasure T).prod P))
-    (hI : IsVectorItoIntegral ℱ P W H I) (hJ : IsVectorItoIntegral ℱ P W K J) (T : ℝ≥0) :
+`K`, for integrands with finite expected square energy on `(0, T]`, satisfy
+`E⟪I_T, J_T⟫ = E ∫_(0,T] ⟪H, K⟫`. The energies may be infinite on longer horizons. -/
+theorem IsVectorItoIntegral.integral_inner (hW : IsFilteredPreBrownianReal ℱ W P) {T : ℝ≥0}
+    (hH₂ : MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P))
+    (hK₂ : MemLp (Function.uncurry K) 2 ((timeMeasure T).prod P))
+    (hI : IsVectorItoIntegral ℱ P W H I) (hJ : IsVectorItoIntegral ℱ P W K J) :
     ∫ ω, ⟪I T ω, J T ω⟫_ℝ ∂P = ∫ p, ⟪H p.1 p.2, K p.1 p.2⟫_ℝ ∂(timeMeasure T).prod P := by
   let b := stdOrthonormalBasis ℝ E
   have hsum (x y : E) : ⟪x, y⟫_ℝ = ∑ k, ⟪b k, x⟫_ℝ * ⟪b k, y⟫_ℝ := by
     rw [← b.sum_inner_mul_inner x y]
     exact Finset.sum_congr rfl fun k _ ↦ by rw [real_inner_comm]
-  have hHk k := hI.brownianIntegrable_const_inner hH₂ (b k)
-  have hKk k := hJ.brownianIntegrable_const_inner hK₂ (b k)
+  have hHk k : MemLp (Function.uncurry fun t ω ↦ ⟪b k, H t ω⟫_ℝ) 2 ((timeMeasure T).prod P) :=
+    hH₂.const_inner (b k)
+  have hKk k : MemLp (Function.uncurry fun t ω ↦ ⟪b k, K t ω⟫_ℝ) 2 ((timeMeasure T).prod P) :=
+    hK₂.const_inner (b k)
   have hΩ k : Integrable (fun ω ↦ ⟪b k, I T ω⟫_ℝ * ⟪b k, J T ω⟫_ℝ) P :=
-    ((hI (b k)).memLp hW (hHk k) T).integrable_mul ((hJ (b k)).memLp hW (hKk k) T)
+    ((hI.memLp hW hH₂).const_inner (b k)).integrable_mul ((hJ.memLp hW hK₂).const_inner (b k))
   have hT k : Integrable (fun p : ℝ≥0 × Ω ↦ ⟪b k, H p.1 p.2⟫_ℝ * ⟪b k, K p.1 p.2⟫_ℝ)
       ((timeMeasure T).prod P) :=
-    ((hHk k).memLp_timeMeasure T).integrable_mul ((hKk k).memLp_timeMeasure T)
+    (hHk k).integrable_mul (hKk k)
   rw [integral_congr_ae (g := fun ω ↦ ∑ k, ⟪b k, I T ω⟫_ℝ * ⟪b k, J T ω⟫_ℝ)
       (Filter.Eventually.of_forall fun ω ↦ hsum (I T ω) (J T ω)),
     integral_congr_ae (μ := (timeMeasure T).prod P)
@@ -290,16 +289,17 @@ theorem IsVectorItoIntegral.integral_inner (hW : IsFilteredPreBrownianReal ℱ W
       (Filter.Eventually.of_forall fun p : ℝ≥0 × Ω ↦ hsum (H p.1 p.2) (K p.1 p.2)),
     integral_finsetSum _ fun k _ ↦ hΩ k, integral_finsetSum _ fun k _ ↦ hT k]
   exact Finset.sum_congr rfl fun k _ ↦
-    IsItoIntegral.integral_mul hW (hHk k) (hKk k) (hI (b k)) (hJ (b k)) T
+    IsItoIntegral.integral_mul hW (hHk k) (hKk k) (hI (b k)) (hJ (b k))
 
 /-- **The Itô isometry.** For finite-dimensional `E`, against a pre-Brownian motion relative to
 the filtration, an `E`-valued Itô integral `I` of an integrand `H` with finite expected square
-energy satisfies `E‖I_T‖² = E ∫_(0,T] ‖H‖²` at every horizon `T`. -/
-theorem IsVectorItoIntegral.integral_norm_sq (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hH₂ : ∀ T : ℝ≥0, MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P))
-    (hI : IsVectorItoIntegral ℱ P W H I) (T : ℝ≥0) :
+energy on `(0, T]` satisfies `E‖I_T‖² = E ∫_(0,T] ‖H‖²`. The energy may be infinite on longer
+horizons. -/
+theorem IsVectorItoIntegral.integral_norm_sq (hW : IsFilteredPreBrownianReal ℱ W P) {T : ℝ≥0}
+    (hH₂ : MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P))
+    (hI : IsVectorItoIntegral ℱ P W H I) :
     ∫ ω, ‖I T ω‖ ^ 2 ∂P = ∫ p, ‖H p.1 p.2‖ ^ 2 ∂(timeMeasure T).prod P := by
-  simpa only [real_inner_self_eq_norm_sq] using hI.integral_inner hW hH₂ hH₂ hI T
+  simpa only [real_inner_self_eq_norm_sq] using hI.integral_inner hW hH₂ hH₂ hI
 
 end FiniteDimensional
 

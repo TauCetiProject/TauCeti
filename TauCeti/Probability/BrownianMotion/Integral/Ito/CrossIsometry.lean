@@ -232,7 +232,8 @@ theorem integral_mul_of_isItoIntegral [DecidableEq ι] (hB : IsFilteredPreBrowni
       if i = j then ∫ p, H p.1 p.2 * K p.1 p.2 ∂(timeMeasure T).prod P else 0 := by
   split_ifs with hij
   · subst hij
-    exact IsItoIntegral.integral_mul (hB.isFilteredPreBrownianReal i) hH hK hI hJ T
+    exact IsItoIntegral.integral_mul (hB.isFilteredPreBrownianReal i) (hH.memLp_timeMeasure T)
+      (hK.memLp_timeMeasure T) hI hJ
   · exact hB.integral_mul_of_ne_of_isItoIntegral hij hH hK hI hJ T
 
 end TauCeti.Probability.IsFilteredPreBrownianVector

@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.Probability.BrownianMotion.Integral.Ito.Stopping
 import TauCeti.Probability.BrownianMotion.Integral.Process
 import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
@@ -50,7 +51,7 @@ constructs the Itô integral of `H` against `W`, identifies it with the terminal
   comparison forms).
 * `TauCeti.Probability.IsItoIntegral.exists_brownianIntegrable_cutoff`: if the energy of `H` on
   `(0, t]` is finite, an Itô integral of `H` agrees on `[0, t]` with one of a Brownian-integrable
-  integrand.
+  integrand equal to `H` almost everywhere on `(0, t]`.
 * `TauCeti.Probability.IsItoIntegral.lintegral_eNorm_sq_le`: the Itô isometry as an inequality, for
   integrands whose energy may be infinite.
 * `TauCeti.Probability.IsItoIntegral.lintegral_eNorm_integral_add_sq_le`: a bound for the second
@@ -271,37 +272,30 @@ theorem IsItoIntegral.integral_sq (hI : IsItoIntegral ℱ P W H I)
     ← integral_norm_sq_eq_toReal_eLpNorm_sq hH₂, Real.norm_eq_abs, sq_abs] at h
   exact h
 
-/-- Let `W` be a pre-Brownian motion relative to the filtration. If the energy of `H` on `(0, t]` is
-finite, then an Itô integral of `H` against `W` agrees on `[0, t]` with an Itô integral of a
-Brownian-integrable integrand whose energy on `(0, t]` is not larger. -/
-theorem IsItoIntegral.exists_brownianIntegrable_cutoff (hI : IsItoIntegral ℱ P W H I)
-    (hW : IsFilteredPreBrownianReal ℱ W P) {t : ℝ≥0}
+/-- If the energy of `H` on `(0, t]` is finite, then an Itô integral of `H` against `W` agrees on
+`[0, t]` with an Itô integral of a Brownian-integrable integrand which equals `H` almost everywhere
+on `(0, t]`. The integrator `W` is arbitrary. -/
+theorem IsItoIntegral.exists_brownianIntegrable_cutoff [SFinite P] (hI : IsItoIntegral ℱ P W H I)
+    {t : ℝ≥0}
     (h : ∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P ≠ ∞) :
     ∃ K J, BrownianIntegrable ℱ P K ∧ IsItoIntegral ℱ P W K J ∧ (∀ s ≤ t, J s = I s) ∧
-      eLpNorm (Function.uncurry K) 2 ((timeMeasure t).prod P) ^ 2 ≤
-        ∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P := by
-  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+      Function.uncurry K =ᵐ[(timeMeasure t).prod P] Function.uncurry H := by
   have hHm : AEStronglyMeasurable (Function.uncurry H) ((timeMeasure t).prod P) :=
     (hI.isStronglyPredictable.mono ℱ.predictable_le_prod).aestronglyMeasurable
   have hHt : MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P) :=
     hHm.memLp_two_iff_lintegral_enorm_sq_lt_top.2 (lt_top_iff_ne_top.2 h)
-  let K : ℝ≥0 → Ω → ℝ := H - fun s ω ↦ (Ioi t).indicator (H · ω) s
-  have hJ : IsItoIntegral ℱ P W K (I - fun s ω ↦ I s ω - I (min t s) ω) :=
-    hI.sub (hI.indicator_Ioi hW t)
+  let K : ℝ≥0 → Ω → ℝ := fun s ω ↦ if s ≤ t then H s ω else 0
+  have hJ : IsItoIntegral ℱ P W K fun s ω ↦ I (min s t) ω := hI.ite_le_const t
   have hKH : Function.uncurry K = (Iic t ×ˢ univ).indicator (Function.uncurry H) := by
     ext ⟨s, ω⟩
-    by_cases hs : s ≤ t
-    · simp [K, hs, not_lt.2 hs]
-    · simp [K, hs, not_le.1 hs]
-  refine ⟨K, _, ⟨hJ.isStronglyPredictable, fun T ↦ ?_⟩, hJ, fun s hs ↦ by ext; simp [hs], ?_⟩
-  · rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def, hKH,
-      memLp_indicator_iff_restrict (measurableSet_Iic.prod .univ).nullMeasurableSet,
+    simp [K, indicator_apply]
+  refine ⟨K, _, hJ.isStronglyPredictable.brownianIntegrable_of_memLp_timeMeasure fun T ↦ ?_, hJ,
+    fun s hs ↦ by ext; simp [hs], ?_⟩
+  · rw [hKH, memLp_indicator_iff_restrict (measurableSet_Iic.prod .univ).nullMeasurableSet,
       ← Measure.prod_restrict, Measure.restrict_univ, timeMeasure_restrict_Iic]
     exact hHt.mono_measure (Measure.prod_mono (timeMeasure_mono (min_le_left _ _)) le_rfl)
-  · refine le_of_le_of_eq ?_ (eLpNorm_two_sq_eq_lintegral hHm)
-    rw [hKH]
-    exact pow_le_pow_left
-      (eLpNorm_indicator_le _ (measurableSet_Iic.prod .univ).nullMeasurableSet) 2
+  · filter_upwards [ae_mem_Ioc_timeMeasure_prod P t] with p hp
+    exact hKH ▸ indicator_of_mem (s := Iic t ×ˢ univ) ⟨hp.2, mem_univ _⟩ _
 
 /-- **The Itô isometry as an inequality.** For every Itô integral `I` of an integrand `H` against a
 pre-Brownian motion relative to the filtration, `E|I_t|² ≤ E ∫_(0,t] |H_s|² ds`. The energy of `H`
@@ -309,11 +303,14 @@ need not be finite, neither up to `t` nor on longer horizons. -/
 theorem IsItoIntegral.lintegral_eNorm_sq_le (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) (t : ℝ≥0) :
     ∫⁻ ω, ‖I t ω‖ₑ ^ 2 ∂P ≤ ∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   rcases eq_or_ne (∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P) ∞ with h | h
   · exact h ▸ le_top
-  obtain ⟨K, J, hK, hJ, hJI, hKH⟩ := hI.exists_brownianIntegrable_cutoff hW h
-  rwa [← eLpNorm_two_sq_eq_lintegral (hI.aestronglyMeasurable hW.adapted t), ← hJI t le_rfl,
-    hJ.eLpNorm_eq hW hK t]
+  obtain ⟨K, J, hK, hJ, hJI, hKH⟩ := hI.exists_brownianIntegrable_cutoff h
+  rw [← eLpNorm_two_sq_eq_lintegral (hI.aestronglyMeasurable hW.adapted t), ← hJI t le_rfl,
+    hJ.eLpNorm_eq hW hK t, eLpNorm_congr_ae hKH, eLpNorm_two_sq_eq_lintegral
+      (hI.isStronglyPredictable.mono ℱ.predictable_le_prod).aestronglyMeasurable]
+  rfl
 
 /-- **Doob's maximal inequality for Itô integrals.** For every Itô integral `I` of an integrand `H`
 against a pre-Brownian motion relative to the filtration,
@@ -326,7 +323,7 @@ theorem IsItoIntegral.lintegral_iSup_eNorm_sq_le (hI : IsItoIntegral ℱ P W H I
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   rcases eq_or_ne (∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P) ∞ with h | h
   · simp [h]
-  obtain ⟨K, J, hK, hJ, hJI, hKH⟩ := hI.exists_brownianIntegrable_cutoff hW h
+  obtain ⟨K, J, hK, hJ, hJI, hKH⟩ := hI.exists_brownianIntegrable_cutoff h
   -- Along countably many times, `J` agrees with the martingale `E[J_t | ℱ_s]`.
   obtain ⟨S, hS, hSt, hsup⟩ := exists_countable_subset_Iic_iSup_eNorm_ae_eq (T := t)
     (hI.ae_continuous.mono fun ω hω s _ ↦ hω.continuousWithinAt)
@@ -341,16 +338,18 @@ theorem IsItoIntegral.lintegral_iSup_eNorm_sq_le (hI : IsItoIntegral ℱ P W H I
     exact biSup_congr fun s hs ↦ by rw [h2 s hs]
   have hD := hM.eLpNorm_biSup_eNorm_le hS (T := t) (fun s hs ↦ hSt hs) ENNReal.one_lt_two
     ENNReal.ofNat_ne_top
-  rw [eLpNorm_congr_ae (hJ.condExp_ae_eq hW hK le_rfl), hJ.eLpNorm_eq hW hK t] at hD
+  rw [eLpNorm_congr_ae (hJ.condExp_ae_eq hW hK le_rfl), hJ.eLpNorm_eq hW hK t,
+    eLpNorm_congr_ae hKH] at hD
   calc ∫⁻ ω, (⨆ s ≤ t, ‖I s ω‖ₑ) ^ 2 ∂P
       = eLpNorm (fun ω ↦ ⨆ s ∈ S, ‖P[J t | ℱ s] ω‖ₑ) 2 P ^ 2 := by
         rw [← eLpNorm_two_sq_eq_lintegral_sq (hI.aemeasurable_iSup_eNorm hW.adapted t),
           eLpNorm_congr_ae hsup']
-    _ ≤ (2 / (2 - 1) * eLpNorm (Function.uncurry K) 2 ((timeMeasure t).prod P)) ^ 2 := by gcongr
-    _ = 4 * eLpNorm (Function.uncurry K) 2 ((timeMeasure t).prod P) ^ 2 := by
+    _ ≤ (2 / (2 - 1) * eLpNorm (Function.uncurry H) 2 ((timeMeasure t).prod P)) ^ 2 := by gcongr
+    _ = 4 * eLpNorm (Function.uncurry H) 2 ((timeMeasure t).prod P) ^ 2 := by
         rw [mul_pow, ← one_add_one_eq_two, ENNReal.add_sub_cancel_right ENNReal.one_ne_top]
         norm_num
-    _ ≤ _ := by gcongr
+    _ = _ := congrArg (4 * ·) (eLpNorm_two_sq_eq_lintegral
+        (hI.isStronglyPredictable.mono ℱ.predictable_le_prod).aestronglyMeasurable)
 
 /-- **The energy estimate for an Itô process.** Let `I` be an Itô integral of `H` against a
 pre-Brownian motion relative to the filtration, and let `β` be a jointly measurable drift. Then
@@ -481,19 +480,29 @@ theorem integral_mul_eq_inner_l2Integral {W' : ℝ≥0 → Ω → ℝ}
     L2.toLp_inner_of_ae_eq (hI.memLp hW hH T) (hJ.memLp hW' hK T).coeFn_toLp]
   simp only [RCLike.inner_apply, conj_trivial, mul_comm]
 
-/-- **Polarized Itô isometry**: `E[I T · J T] = E[∫_{(0, T]} H K]` for `BrownianIntegrable`
-integrands `H` and `K`, without assuming path continuity of `W`. -/
-theorem integral_mul (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
-    (hI : IsItoIntegral ℱ P W H I) (hJ : IsItoIntegral ℱ P W K J) (T : ℝ≥0) :
+/-- **Polarized Itô isometry**: `E[I T · J T] = E[∫_{(0, T]} H K]` for integrands `H` and `K` with
+finite expected square energy on `(0, T]`, without assuming path continuity of `W`. The energies may
+be infinite on longer horizons. -/
+theorem integral_mul (hW : IsFilteredPreBrownianReal ℱ W P) {T : ℝ≥0}
+    (hH : MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P))
+    (hK : MemLp (Function.uncurry K) 2 ((timeMeasure T).prod P))
+    (hI : IsItoIntegral ℱ P W H I) (hJ : IsItoIntegral ℱ P W K J) :
     ∫ ω, I T ω * J T ω ∂P = ∫ p, H p.1 p.2 * K p.1 p.2 ∂(timeMeasure T).prod P := by
-  rw [hI.integral_mul_eq_inner_l2Integral hW hW hH hK hJ T, (hW.l2Integral T).inner_map_map]
+  -- Cut the integrands off after `T`, so that their energies are finite on every horizon.
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  obtain ⟨H', I', hH', hI', hII', hHH'⟩ := hI.exists_brownianIntegrable_cutoff
+    (hH.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hH).ne
+  obtain ⟨K', J', hK', hJ', hJJ', hKK'⟩ := hJ.exists_brownianIntegrable_cutoff
+    (hK.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hK).ne
+  rw [← hII' T le_rfl, ← hJJ' T le_rfl,
+    hI'.integral_mul_eq_inner_l2Integral hW hW hH' hK' hJ' T, (hW.l2Integral T).inner_map_map]
+  refine Eq.trans ?_ (integral_congr_ae (hHH'.mul hKK'))
   -- The predictable measure lives on the predictable σ-algebra, not the product instance.
   let := ℱ.predictable
-  rw [L2.toLp_inner_of_ae_eq (hH.memLp_predictableMeasure T)
-    (hK.memLp_predictableMeasure T).coeFn_toLp]
+  rw [L2.toLp_inner_of_ae_eq (hH'.memLp_predictableMeasure T)
+    (hK'.memLp_predictableMeasure T).coeFn_toLp]
   simp only [RCLike.inner_apply, conj_trivial, mul_comm]
-  exact ℱ.integral_predictableMeasure P (hH.isStronglyPredictable.mul hK.isStronglyPredictable) T
+  exact ℱ.integral_predictableMeasure P (hH'.isStronglyPredictable.mul hK'.isStronglyPredictable) T
 
 /-- **`(s, t]`-increment Bochner-integral Itô isometry**: for `s ≤ t`,
 `E[(I t - I s)²] = E[∫_{(s, t]} H²]`, without assuming path continuity of `W`. -/

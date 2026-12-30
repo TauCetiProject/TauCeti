@@ -128,7 +128,8 @@ infinite on longer horizons. -/
 theorem integral_eq_zero_of_lintegral_ne_top (hW : IsFilteredPreBrownianReal ℱ W P)
     (hI : IsItoIntegral ℱ P W H I) {t : ℝ≥0}
     (h : ∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P ≠ ∞) : ∫ ω, I t ω ∂P = 0 := by
-  obtain ⟨K, J, hK, hJ, hJI, -⟩ := hI.exists_brownianIntegrable_cutoff hW h
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  obtain ⟨K, J, hK, hJ, hJI, -⟩ := hI.exists_brownianIntegrable_cutoff h
   rw [← hJI t le_rfl]
   exact hJ.integral_eq_zero hW hK t
 
@@ -156,7 +157,7 @@ theorem covariance_eq {K J : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownian
   rw [integral_sub (hi t) (hi s), sub_eq_zero] at h
   rw [covariance_eq_sub (hI.memLp hW hH s) (hJ.memLp hW hK t), hI.integral_eq_zero hW hH, zero_mul,
     sub_zero, min_eq_left hst]
-  exact h.trans (integral_mul hW hH hK hI hJ s)
+  exact h.trans (integral_mul hW (hH.memLp_timeMeasure s) (hK.memLp_timeMeasure s) hI hJ)
 
 end IsItoIntegral
 
