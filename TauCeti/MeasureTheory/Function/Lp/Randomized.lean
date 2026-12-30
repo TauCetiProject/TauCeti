@@ -7,10 +7,16 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
+public import TauCeti.MeasureTheory.Function.Lp.Linfty.Circle
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 
 /-!
-# Testing finite randomized operator estimates on a dense set
+# Randomized operators on Bochner spaces
+
+For measurable circle-valued phases, `exists_continuousLinearMap_apply_ae_eq_phase_smul`
+lifts each operator to the product space and multiplies its output by its phase.
+This works for arbitrary index sets without independence.
 
 For finitely many bounded operators into a Bochner space, an estimate of their randomly
 weighted sum can be tested on a dense set of inputs. The random coefficients need only
@@ -28,6 +34,31 @@ open MeasureTheory
 open scoped ENNReal NNReal
 
 namespace TauCeti
+
+/-- Given measurable circle-valued phases on a probability space, lift a family of bounded
+operators into a Bochner space to operators on the product space. Each output is multiplied
+by its phase in the first coordinate. The phases need not be independent. -/
+theorem exists_continuousLinearMap_apply_ae_eq_phase_smul
+    {X Y S ι Ω : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
+    [NormedAddCommGroup Y] [NormedSpace ℂ Y] [MeasurableSpace Ω] [MeasurableSpace S]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {σ : Measure S} [SFinite σ]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] {r : ι → Ω → Circle} (hr : ∀ i, Measurable (r i))
+    (T : ι → Y →L[ℂ] Lp X p σ) :
+    ∃ U : ι → Y →L[ℂ] Lp X p (μ.prod σ),
+      ∀ i f, (U i f : Ω × S → X) =ᵐ[μ.prod σ] fun z ↦ (r i z.1 : ℂ) • T i f z.2 := by
+  let a (i : ι) (z : Ω × S) := (r i z.1 : ℂ)
+  have ha (i : ι) : MemLp (a i) ∞ (μ.prod σ) :=
+    ((hr i).comp measurable_fst).aemeasurable.memLp_coe_circle
+  let J := Lp.compMeasurePreservingₗᵢ (E := X) (p := p) ℂ Prod.snd
+    (measurePreserving_snd (μ := μ) (ν := σ))
+  refine ⟨fun i ↦ (Lp.multiplicationOperator ((ha i).toLp (a i))).comp
+    (J.toContinuousLinearMap.comp (T i)), fun i f ↦ ?_⟩
+  refine (Lp.multiplicationOperator_ae _ (J (T i f))).trans ?_
+  have hJ : (J (T i f) : Ω × S → X) =ᵐ[μ.prod σ] (T i f) ∘ Prod.snd :=
+    Lp.coeFn_compMeasurePreserving _ _
+  filter_upwards [(ha i).coeFn_toLp, hJ] with z hz hj
+  rw [hz, hj]
+  rfl
 
 variable {ι Ω α E Y D 𝕜 : Type*} [Fintype ι]
   [MeasurableSpace Ω] [MeasurableSpace α] [NontriviallyNormedField 𝕜]

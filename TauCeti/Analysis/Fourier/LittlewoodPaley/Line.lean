@@ -8,10 +8,12 @@ module
 public import TauCeti.Analysis.Fourier.Haar.Grid.Multiplier
 public import TauCeti.Analysis.Fourier.Haar.Randomized
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.Series
+public import TauCeti.Probability.Distributions.Steinhaus.InfinitePi
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Haar.UMDBound
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Duality
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Measure.Haar.Basic
 import Mathlib.Logic.Equiv.Bool
@@ -360,6 +362,15 @@ private def highBandIndex : Option (Bool × ℕ) ↪ Bool × ℤ :=
     have hk : (k : ℤ) = -1 := congrArg Prod.snd h
     omega)
 
+private theorem highBandIndex_some (b : Bool × ℕ) :
+    highBandIndex (some b) = (b.1, (b.2 : ℤ)) := by
+  rcases b with ⟨s, k⟩
+  simp [highBandIndex]
+
+private theorem inhomogeneousDyadicLineBand_eq_highBand (b : Bool × ℕ) :
+    inhomogeneousDyadicLineBand (some b) = dyadicLineBand (highBandIndex (some b)) := by
+  rw [inhomogeneousDyadicLineBand_some, highBandIndex_some]
+
 /-- The low interval and the signed bands of nonnegative scale are pairwise disjoint. -/
 theorem pairwise_disjoint_inhomogeneousDyadicLineBand :
     Pairwise (Disjoint on inhomogeneousDyadicLineBand) := by
@@ -374,7 +385,8 @@ theorem pairwise_disjoint_inhomogeneousDyadicLineBand :
   · exact (h rfl).elim
   · exact low c
   · exact (low b).symm
-  · exact pairwise_disjoint_dyadicLineBand (highBandIndex.injective.ne h)
+  · simp only [onFun, inhomogeneousDyadicLineBand_eq_highBand]
+    exact pairwise_disjoint_dyadicLineBand (highBandIndex.injective.ne h)
 
 /-- Almost every real frequency lies in exactly one inhomogeneous band. -/
 theorem ae_existsUnique_mem_inhomogeneousDyadicLineBand :
@@ -400,8 +412,10 @@ theorem finite_setOf_inter_inhomogeneousDyadicLineBand_nonempty
   refine ((h.preimage highBandIndex.injective.injOn).insert none).subset ?_
   rintro (_ | ⟨s, j⟩) ⟨ξ, hξ, hb⟩
   · exact mem_insert _ _
-  · have hh : ξ ∈ dyadicLineBand (s, (j : ℤ)) := hb
-    refine mem_insert_of_mem _ ⟨ξ, ⟨hξ, ?_⟩, hh⟩
+  · have hh : ξ ∈ dyadicLineBand (s, (j : ℤ)) := by
+      simpa only [inhomogeneousDyadicLineBand_some] using hb
+    rw [inhomogeneousDyadicLineBand_eq_highBand] at hb
+    refine mem_insert_of_mem _ ⟨ξ, ⟨hξ, ?_⟩, hb⟩
     rw [mem_Ioo, ← abs_lt, dyadicLineBand_abs_lt_one_iff hh]
     simp
 
@@ -423,7 +437,7 @@ private theorem steinhausMoment_inhomogeneousDyadicLineBand_le (hp : 1 ≤ p)
       by_cases hj : j = i
       · simp [hj, hi, y]
       · obtain ⟨⟨s, k⟩, hsk⟩ := Option.ne_none_iff_exists'.mp (fun hz ↦ hj (hd (hz.trans hi.symm)))
-        simp [hj, hsk, v, highBandIndex]
+        simp [hj, hsk, v, highBandIndex_some]
     rw [he]
     refine (steinhausMoment_add_le hp _ _).trans (add_le_add ?_ ?_)
     · exact steinhausMoment_update_smul_le hp v i (c := 0) (by simp)
@@ -431,7 +445,7 @@ private theorem steinhausMoment_inhomogeneousDyadicLineBand_le (hp : 1 ≤ p)
   · have he (j) : inhomogeneousDyadicLineBand (d j) = dyadicLineBand (highBandIndex (d j)) := by
       cases hj : d j with
       | none => exact (h ⟨j, hj⟩).elim
-      | some b => rfl
+      | some b => exact inhomogeneousDyadicLineBand_eq_highBand b
     simp_rw [he]
     exact le_add_of_nonneg_right (norm_nonneg _)
 
@@ -485,10 +499,12 @@ theorem sharpLittlewoodPaleyEstimate_line [Fact (1 ≤ ENNReal.ofReal p)] (hp : 
     let H := fourierMultiplierNorm (.ofReal p)
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X)
     let K := UMD.beta ℂ X (.ofReal p)
-    SharpLittlewoodPaleyEstimate X (.ofReal p) dyadicLineBand
+    LittlewoodPaleyEstimate X (.ofReal p)
+      (fun i ↦ (dyadicLineBand i).indicator (fun _ ↦ 1))
       (Measure.infinitePi fun _ ↦ (volume : Measure (AddCircle (1 : ℝ))))
       (fun i ω ↦ (ω i).toCircle) (18 * H * K) (18 * H * K) ∧
-    SharpLittlewoodPaleyEstimate X (.ofReal p) inhomogeneousDyadicLineBand
+    LittlewoodPaleyEstimate X (.ofReal p)
+      (fun i ↦ (inhomogeneousDyadicLineBand i).indicator (fun _ ↦ 1))
       (Measure.infinitePi fun _ ↦ (volume : Measure (AddCircle (1 : ℝ))))
       (fun i ω ↦ (ω i).toCircle) (19 * H * K) (19 * H * K) := by
   let q := Real.conjExponent p
@@ -502,8 +518,8 @@ theorem sharpLittlewoodPaleyEstimate_line [Fact (1 ≤ ENNReal.ofReal p)] (hp : 
   rw [← ENNReal.coe_toNNReal hH, ← ENNReal.coe_toNNReal hβ]
   simp only [ENNReal.ofNat_eq_coe_ofNat, ← ENNReal.coe_mul]
   constructor
-  · refine SharpLittlewoodPaleyEstimate.of_dual_bounds
-      (fun i ↦ (isOpen_dyadicLineBand i).measurableSet)
+  · refine LittlewoodPaleyEstimate.of_indicator
+      (fun i ↦ (isOpen_dyadicLineBand i).measurableSet.nullMeasurableSet)
       (fun b hb _ ha hap ↦ h.eLpNorm_steinhausMoment_dyadicLineBand_le hB hp.le hb ha hap)
       ?_ ae_existsUnique_mem_dyadicLineBand finite_setOf_inter_dyadicLineBand_nonempty hpq
       independentPhases_infinitePi_addCircle
@@ -511,8 +527,8 @@ theorem sharpLittlewoodPaleyEstimate_line [Fact (1 ≤ ENNReal.ofReal p)] (hp : 
     simp_rw [neg_dyadicLineBand]
     exact hdual.eLpNorm_steinhausMoment_dyadicLineBand_le hBd hpq.symm.lt.le
       (flip_inj.comp hb) ha hap
-  · refine SharpLittlewoodPaleyEstimate.of_dual_bounds
-      (fun i ↦ (isOpen_inhomogeneousDyadicLineBand i).measurableSet)
+  · refine LittlewoodPaleyEstimate.of_indicator
+      (fun i ↦ (isOpen_inhomogeneousDyadicLineBand i).measurableSet.nullMeasurableSet)
       (fun b hb _ ha hap ↦
         h.eLpNorm_steinhausMoment_inhomogeneousDyadicLineBand_le hB hp.le hb ha hap)
       ?_ ae_existsUnique_mem_inhomogeneousDyadicLineBand

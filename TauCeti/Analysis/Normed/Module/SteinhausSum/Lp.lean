@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import Mathlib.MeasureTheory.Group.Circle
-import TauCeti.MeasureTheory.Function.Lp.Linfty.Circle
-import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 
 /-!
 # Rademacher bounds on Bochner spaces
@@ -42,30 +40,6 @@ namespace TauCeti
 variable {X Y S : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y]
   {ν : Measure Circle} [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
-
-/-- Given measurable circle-valued phases on a probability space, lift a family of bounded
-operators into a Bochner space to operators on the product space. Each output is multiplied
-by its phase in the first coordinate. The phases need not be independent. -/
-theorem exists_continuousLinearMap_apply_ae_eq_phase_smul
-    {ι Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace S]
-    {μ : Measure Ω} [IsProbabilityMeasure μ] {σ : Measure S} [SFinite σ]
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] {r : ι → Ω → Circle} (hr : ∀ i, Measurable (r i))
-    (T : ι → Y →L[ℂ] Lp X p σ) :
-    ∃ U : ι → Y →L[ℂ] Lp X p (μ.prod σ),
-      ∀ i f, (U i f : Ω × S → X) =ᵐ[μ.prod σ] fun z ↦ (r i z.1 : ℂ) • T i f z.2 := by
-  let a (i : ι) (z : Ω × S) := (r i z.1 : ℂ)
-  have ha (i : ι) : MemLp (a i) ∞ (μ.prod σ) :=
-    ((hr i).comp measurable_fst).aemeasurable.memLp_coe_circle
-  let J := Lp.compMeasurePreservingₗᵢ (E := X) (p := p) ℂ Prod.snd
-    (measurePreserving_snd (μ := μ) (ν := σ))
-  refine ⟨fun i ↦ (Lp.multiplicationOperator ((ha i).toLp (a i))).comp
-    (J.toContinuousLinearMap.comp (T i)), fun i f ↦ ?_⟩
-  refine (Lp.multiplicationOperator_ae _ (J (T i f))).trans ?_
-  have hJ : (J (T i f) : Ω × S → X) =ᵐ[μ.prod σ] (T i f) ∘ Prod.snd :=
-    Lp.coeFn_compMeasurePreserving _ _
-  filter_upwards [(ha i).coeFn_toLp, hJ] with z hz hj
-  rw [hz, hj]
-  rfl
 
 /-- A Rademacher bound controls sums with product-circle phases. -/
 theorem RadBound.eLpNorm_sum_le {p : ℝ} {C : ℝ≥0} {s : Set (X →L[ℂ] Y)}
