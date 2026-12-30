@@ -53,6 +53,8 @@ has determinant `W`.
   for solutions given as functions.
 * `TauCeti.LinearEquation.linearIndependent_iff_wronskian_ne_zero`: on a preconnected domain the
   converse holds as well.
+* `TauCeti.LinearEquation.IsSolution.exists_eq_const_mul_of_wronskian_eq_zero`: on a preconnected
+  domain, two solutions whose Wronskian vanishes at a point are proportional.
 * `IsOpen.differentiableOn_and_hasDerivAt_wronskian_of_secondOrderLinearEquation`: Abel's
   identity on an open set, with the holomorphy of the Wronskian.
 * `IsOpen.mul_wronskian_eq_of_sturmLiouville`: Abel's identity for `(p w')' + q w = 0` on a
@@ -185,6 +187,25 @@ theorem linearIndependent_iff_wronskian_ne_zero (hU : IsPreconnected (U : Set �
       (LinearMap.ker_eq_bot.mpr (E.initialJet_injective_of_isPreconnected hU ha)),
     linearIndependent_initialJet_iff ha]
   simp [initialJet_apply]
+
+/-- On a preconnected domain, if the Wronskian of two solutions of a second-order equation vanishes
+at one point and `y₂` is not identically zero, then `y₁` is a constant multiple of `y₂`. -/
+theorem IsSolution.exists_eq_const_mul_of_wronskian_eq_zero (hU : IsPreconnected (U : Set ℂ))
+    (hy₁ : E.IsSolution y₁) (hy₂ : E.IsSolution y₂) {a : ℂ} (ha : a ∈ U)
+    (hW : y₁ a * deriv y₂ a - deriv y₁ a * y₂ a = 0) (hne : ∃ x ∈ U, y₂ x ≠ 0) :
+    ∃ c : ℂ, ∀ x ∈ U, y₁ x = c * y₂ x := by
+  have hdep := mt (linearIndependent_iff_wronskian_ne_zero hU ha hy₁.toSolutionSpace
+    hy₂.toSolutionSpace).1 (not_not.2 (by
+      rwa [hy₁.eqOn_extend_toSolutionSpace ha, hy₂.eqOn_extend_toSolutionSpace ha,
+        (hy₁.eqOn_extend_toSolutionSpace.eventuallyEq_of_mem (U.isOpen.mem_nhds ha)).deriv_eq,
+        (hy₂.eqOn_extend_toSolutionSpace.eventuallyEq_of_mem (U.isOpen.mem_nhds ha)).deriv_eq]))
+  simp only [linearIndependent_fin2, Matrix.cons_val_one, Matrix.cons_val_zero, not_and,
+    not_forall, not_not] at hdep
+  obtain ⟨x, hx, hx₀⟩ := hne
+  obtain ⟨c, hc⟩ := hdep fun h ↦ hx₀ (by
+    simpa using congrArg (fun f : E.solutionSpace ↦ f.val.val ⟨x, hx⟩) h)
+  exact ⟨c, fun x hx ↦ by
+    simpa using (congrArg (fun f : E.solutionSpace ↦ f.val.val ⟨x, hx⟩) hc).symm⟩
 
 end LinearEquation
 

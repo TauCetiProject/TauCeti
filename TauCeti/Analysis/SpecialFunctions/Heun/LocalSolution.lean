@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Analytic.Basic
 public import TauCeti.Analysis.SpecialFunctions.Heun.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 import TauCeti.Analysis.Analytic.OfScalars
@@ -39,6 +40,10 @@ Heun's equation analytic at `0` with value `1` there when `a ≠ 0` and
 * `TauCeti.le_radius_heunLocalSeries`, `TauCeti.hasSum_heunLocal`,
   `TauCeti.analyticOnNhd_heunLocal`: the series converges on `‖z‖ < min 1 ‖a‖` and its sum is
   analytic there.
+* `TauCeti.exists_summable_norm_heunLocalCoeff_mul_pow_le`: a majorant of the series that is
+  uniform for `q` in a disc.
+* `TauCeti.differentiable_heunLocal`, `TauCeti.differentiable_deriv_heunLocal`: at every point of
+  that disc `Hl` and its derivative are entire functions of `q`.
 * `TauCeti.isHeunSolutionOn_heunLocal`: for `γ ∉ {0, -1, -2, …}` the sum solves Heun's equation
   on that disc minus `0`; `TauCeti.heunLocal_isHeunSolutionOn` collects these facts.
 * `AnalyticAt.heunOperator`, `AnalyticOnNhd.heunOperator`: Heun's operator `TauCeti.heunOperator`
@@ -54,11 +59,12 @@ Heun's equation analytic at `0` with value `1` there when `a ≠ 0` and
 For `a ≠ 0`, convergence is a majorant argument for the recurrence
 `cₙ₊₂ = Aₙ cₙ₊₁ + Bₙ cₙ`, in which
 `Aₙ + Bₙ → 1` and `Bₙ → -1/a`: the quantity `max (η ‖cₙ₊₁‖) ‖cₙ₊₁ - cₙ‖` grows at most like `rⁿ`
-for every `r > 1 / min 1 ‖a‖`. For `a = 0`, every positive-index coefficient vanishes,
-so the majorant follows directly. The equation is verified on coefficients: for a power series
-`w = ∑ bₙ zⁿ`, `z² (z - 1)(z - a)` times the left-hand side of Heun's equation is the power series
-whose coefficient of `zⁿ⁺²` is `Rₙ₊₁ bₙ₊₂ - (Qₙ₊₁ + q) bₙ₊₁ + Pₙ₊₁ bₙ`, and whose coefficients of
-`z⁰` and `z¹` are `0` and `aγ b₁ - q b₀`.
+for every `r > 1 / min 1 ‖a‖`. The accessory parameter enters `Aₙ` only through `q / Rₙ₊₁ → 0`, so
+the majorant is uniform for `q` in a disc, and `Hl` and its derivative are entire in `q` by
+Weierstrass's theorem on locally uniform limits. The equation is verified on coefficients: for a
+power series `w = ∑ bₙ zⁿ`, `z² (z - 1)(z - a)` times the left-hand side of Heun's equation is the
+power series whose coefficient of `zⁿ⁺²` is `Rₙ₊₁ bₙ₊₂ - (Qₙ₊₁ + q) bₙ₊₁ + Pₙ₊₁ bₙ`, and whose
+coefficients of `z⁰` and `z¹` are `0` and `aγ b₁ - q b₀`.
 
 ## References
 
@@ -248,17 +254,18 @@ private theorem tendsto_neg_heunP_div_heunR_add_inv (a α β γ : ℂ) :
 
 /-- The majorant step for the recurrence `cₙ₊₂ = Aₙ cₙ₊₁ + Bₙ cₙ` of the coefficients of `Hl`,
 in which, for `a ≠ 0`, `Aₙ + Bₙ → 1` and `Bₙ → -1/a`: for every `r > 1 / min 1 ‖a‖` there is
-`η > 0` such that
-`max (η ‖cₙ₊₁‖) ‖cₙ₊₁ - cₙ‖` eventually grows at most by the factor `r`. For `a = 0`,
-the positive-index coefficients vanish and the bound is immediate. -/
-private theorem heunLocalCoeff_eventually_majorant {r : ℝ} (hr : 1 / min 1 ‖a‖ < r) :
-    ∃ η > 0, ∀ᶠ n : ℕ in atTop,
+`η > 0` such that `max (η ‖cₙ₊₁‖) ‖cₙ₊₁ - cₙ‖` eventually grows at most by the factor `r`,
+uniformly for `q` in a disc. For `a = 0` the positive-index coefficients vanish and the bound is
+immediate. -/
+private theorem heunLocalCoeff_eventually_majorant (a α β γ δ : ℂ) (K : ℝ) {r : ℝ}
+    (hr : 1 / min 1 ‖a‖ < r) :
+    ∃ η > 0, ∀ᶠ n : ℕ in atTop, ∀ q, ‖q‖ ≤ K →
       max (η * ‖heunLocalCoeff a q α β γ δ (n + 2)‖)
           ‖heunLocalCoeff a q α β γ δ (n + 2) - heunLocalCoeff a q α β γ δ (n + 1)‖ ≤
         r * max (η * ‖heunLocalCoeff a q α β γ δ (n + 1)‖)
           ‖heunLocalCoeff a q α β γ δ (n + 1) - heunLocalCoeff a q α β γ δ n‖ := by
   rcases eq_or_ne a 0 with rfl | ha
-  · refine ⟨1, one_pos, .of_forall fun n ↦ ?_⟩
+  · refine ⟨1, one_pos, .of_forall fun n q _ ↦ ?_⟩
     simp only [heunLocalCoeff_zero_left_succ, norm_zero, mul_zero, sub_zero, max_self]
     exact mul_nonneg (by simpa using hr.le) ((norm_nonneg _).trans (le_max_right _ _))
   have hρ : 0 < min 1 ‖a‖ := lt_min one_pos (norm_pos_iff.2 ha)
@@ -271,45 +278,93 @@ private theorem heunLocalCoeff_eventually_majorant {r : ℝ} (hr : 1 / min 1 ‖
   set η := (r - 1) / (1 / ‖a‖ + ε)
   have hr2 : 1 + η * (1 / ‖a‖ + ε) ≤ r := by rw [div_mul_cancel₀ _ hD.ne']; linarith
   have hη : 0 < η := div_pos (by linarith) hD
+  -- the part `q / Rₙ₊₁` of `Aₙ` tends to `0`, uniformly for `‖q‖ ≤ K`
+  have hR : Tendsto (fun n : ℕ ↦ K * ‖(heunR a γ (n + 1))⁻¹‖) atTop (𝓝 0) := by
+    have h := (tendsto_heun_ratio_sum a 1 α β γ δ ha).sub (tendsto_heun_ratio_sum a 0 α β γ δ ha)
+    simpa using (h.congr (f₂ := fun n : ℕ ↦ (heunR a γ (n + 1))⁻¹) fun n ↦ by ring).norm.const_mul K
   refine ⟨η, hη, ?_⟩
-  filter_upwards [Metric.tendsto_nhds.1 (tendsto_heun_ratio_sum a q α β γ δ ha) (η * ε / 2)
-    (by positivity), Metric.tendsto_nhds.1 (tendsto_neg_heunP_div_heunR_add_inv a α β γ) (ε / 2)
-    (by positivity)] with n h1 h2
+  filter_upwards [Metric.tendsto_nhds.1 (tendsto_heun_ratio_sum a 0 α β γ δ ha) (η * ε / 4)
+    (by positivity), hR.eventually_lt_const (show 0 < η * ε / 4 by positivity),
+    Metric.tendsto_nhds.1 (tendsto_neg_heunP_div_heunR_add_inv a α β γ) (ε / 2)
+    (by positivity)] with n h1 h3 h2 q hq
   rw [dist_zero_right] at h1 h2
+  have h1' : ‖(heunQ a α β γ δ (n + 1) + q) / heunR a γ (n + 1) +
+      -heunP α β (n + 1) / heunR a γ (n + 1) - 1‖ ≤ η * ε / 2 := by
+    have hq' : ‖q * (heunR a γ (n + 1))⁻¹‖ ≤ K * ‖(heunR a γ (n + 1))⁻¹‖ := by
+      rw [norm_mul]
+      gcongr
+    refine (congrArg _ (by ring)).trans_le ((norm_add_le ((heunQ a α β γ δ (n + 1) + 0) /
+      heunR a γ (n + 1) + -heunP α β (n + 1) / heunR a γ (n + 1) - 1)
+      (q * (heunR a γ (n + 1))⁻¹)).trans ?_)
+    linarith
   apply max_mul_norm_sub_le_of_eq_mul_add_mul (μ := 1 / a) (by linarith : 0 ≤ η)
-    (by simpa using hr1) (by simpa using hr2) _ h1.le h2.le
+    (by simpa using hr1) (by simpa using hr2) _ h1' h2.le
   rw [heunLocalCoeff_add_two]
   ring
 
-/-- The majorant bound: `∑ ‖cₙ‖ tⁿ` converges for `0 ≤ t < min 1 ‖a‖`. -/
-private theorem summable_norm_heunLocalCoeff_mul_pow {t : ℝ} (ht0 : 0 ≤ t)
-    (ht : t < min 1 ‖a‖) :
-    Summable fun n ↦ ‖heunLocalCoeff a q α β γ δ n‖ * t ^ n := by
-  set c := heunLocalCoeff a q α β γ δ
+/-- The coefficients `cₙ` of `Hl` are polynomials in `q`, hence entire functions of `q`. -/
+@[fun_prop]
+theorem differentiable_heunLocalCoeff (a α β γ δ : ℂ) (n : ℕ) :
+    Differentiable ℂ fun q ↦ heunLocalCoeff a q α β γ δ n := by
+  induction n using Nat.twoStepInduction with
+  | zero => simp
+  | one => simp only [heunLocalCoeff_one, div_eq_mul_inv]; fun_prop
+  | more n ih₀ ih₁ =>
+    simp only [heunLocalCoeff_add_two, div_eq_mul_inv]
+    fun_prop
+
+/-- **The majorant bound, uniformly in the accessory parameter.** For `0 ≤ t < min 1 ‖a‖` the
+series `∑ ‖cₙ‖ tⁿ` of the coefficients of `Hl` has a summable majorant that does not depend on `q`
+in a disc `‖q‖ ≤ K`. -/
+theorem exists_summable_norm_heunLocalCoeff_mul_pow_le (α β γ δ : ℂ) (K : ℝ) {t : ℝ}
+    (ht0 : 0 ≤ t) (ht : t < min 1 ‖a‖) :
+    ∃ u : ℕ → ℝ, Summable u ∧ ∀ q, ‖q‖ ≤ K → ∀ n, ‖heunLocalCoeff a q α β γ δ n‖ * t ^ n ≤ u n := by
   have hρ : 0 < min 1 ‖a‖ := ht0.trans_lt ht
   set r := 2 / (t + min 1 ‖a‖) with hr
   have htρ : 0 < t + min 1 ‖a‖ := by linarith
   have hr0 : 1 / min 1 ‖a‖ < r := by rw [hr, div_lt_div_iff₀ hρ htρ]; linarith
+  have : 0 < r := by positivity
   have hrt : r * t < 1 := by rw [hr, div_mul_eq_mul_div, div_lt_one htρ]; linarith
-  obtain ⟨η, hη, hev⟩ := heunLocalCoeff_eventually_majorant (q := q) (α := α) (β := β) (γ := γ)
-    (δ := δ) hr0
-  set g : ℕ → ℝ := fun n ↦ max (η * ‖c (n + 1)‖) ‖c (n + 1) - c n‖ * t ^ n with hg
-  have hg0 (n : ℕ) : 0 ≤ g n :=
-    mul_nonneg ((norm_nonneg _).trans (le_max_right _ _)) (pow_nonneg ht0 _)
-  have hgs : Summable g := by
-    refine summable_of_ratio_norm_eventually_le hrt ?_
-    filter_upwards [hev] with n hs
-    rw [Real.norm_of_nonneg (hg0 _), Real.norm_of_nonneg (hg0 _)]
-    calc g (n + 1) ≤ r * max (η * ‖c (n + 1)‖) ‖c (n + 1) - c n‖ * (t ^ n * t) := by
-          simp only [hg]; rw [pow_succ]; gcongr
-      _ = r * t * g n := by simp only [hg]; ring
-  have h1 : Summable fun n ↦ ‖c (n + 1)‖ * t ^ (n + 1) := by
-    refine Summable.of_nonneg_of_le (fun n ↦ by positivity) (fun n ↦ ?_) (hgs.mul_left (t / η))
-    have : η * ‖c (n + 1)‖ ≤ max (η * ‖c (n + 1)‖) ‖c (n + 1) - c n‖ := le_max_left _ _
-    calc ‖c (n + 1)‖ * t ^ (n + 1) = t / η * ((η * ‖c (n + 1)‖) * t ^ n) := by
-          field_simp; ring
-      _ ≤ t / η * g n := by simp only [hg]; gcongr
-  exact (summable_nat_add_iff 1).1 h1
+  obtain ⟨η, hη, hev⟩ := heunLocalCoeff_eventually_majorant a α β γ δ K hr0
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hev
+  -- every coefficient is bounded for `‖q‖ ≤ K`
+  have hbdd (n : ℕ) : ∃ C, ∀ q, ‖q‖ ≤ K → ‖heunLocalCoeff a q α β γ δ n‖ ≤ C := by
+    obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : ℂ) K).exists_bound_of_continuousOn
+      (differentiable_heunLocalCoeff a α β γ δ n).continuous.continuousOn
+    exact ⟨C, fun q hq ↦ hC q (mem_closedBall_zero_iff.2 hq)⟩
+  choose C hC using hbdd
+  set M := max (η * C (N + 1)) (C (N + 1) + C N)
+  -- from the index `N` on, the majorant grows at most like `rᵏ`
+  have hgrow {q : ℂ} (hq : ‖q‖ ≤ K) (k : ℕ) :
+      max (η * ‖heunLocalCoeff a q α β γ δ (N + k + 1)‖)
+        ‖heunLocalCoeff a q α β γ δ (N + k + 1) - heunLocalCoeff a q α β γ δ (N + k)‖ ≤
+      r ^ k * M := by
+    induction k with
+    | zero =>
+      rw [pow_zero, one_mul]
+      exact max_le_max (by gcongr; exact hC _ q hq)
+        ((norm_sub_le _ _).trans (add_le_add (hC _ q hq) (hC _ q hq)))
+    | succ k ih =>
+      refine (hN (N + k) (Nat.le_add_right N k) q hq).trans ?_
+      rw [pow_succ', mul_assoc]
+      gcongr
+  refine ⟨fun n ↦ if n ≤ N then C n * t ^ n else
+    (r * t) ^ (n - (N + 1)) * (M / η * t ^ (N + 1)), ?_, fun q hq n ↦ ?_⟩
+  · refine (summable_nat_add_iff (N + 1)).1 (((summable_geometric_of_lt_one (by positivity)
+      hrt).mul_right (M / η * t ^ (N + 1))).congr fun k ↦ ?_)
+    rw [ite_eq_right (by lia), Nat.add_sub_cancel]
+  · dsimp only
+    split_ifs with hn
+    · gcongr
+      exact hC n q hq
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt (not_le.1 hn)
+      have h : ‖heunLocalCoeff a q α β γ δ (N + k + 1)‖ ≤ r ^ k * M / η := by
+        rw [le_div_iff₀' hη]
+        exact (le_max_left _ _).trans (hgrow hq k)
+      calc _ ≤ r ^ k * M / η * t ^ (N + k + 1) := by gcongr
+        _ = _ := by
+          rw [show N + k + 1 - (N + 1) = k by lia, mul_pow]
+          ring
 
 /-- The Maclaurin series of `Hl` has radius of convergence at least `min 1 ‖a‖`. -/
 theorem le_radius_heunLocalSeries :
@@ -320,9 +375,10 @@ theorem le_radius_heunLocalSeries :
   refine (ofScalars ℂ (heunLocalCoeff a q α β γ δ)).le_radius_of_summable ?_
   have ht' : (t : ℝ) < min 1 ‖a‖ := by
     rwa [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff (by positivity)] at ht
-  simpa [ofScalars_norm] using
-    (summable_norm_heunLocalCoeff_mul_pow (q := q) (α := α) (β := β) (γ := γ) (δ := δ)
-      t.val_nonneg ht')
+  obtain ⟨u, hu, hle⟩ := exists_summable_norm_heunLocalCoeff_mul_pow_le α β γ δ ‖q‖
+    t.val_nonneg ht'
+  exact .of_nonneg_of_le (fun n ↦ by positivity)
+    (fun n ↦ by simpa [ofScalars_norm] using hle q le_rfl n) hu
 
 /-- For `a ≠ 0`, `Hl` is the sum of its Maclaurin series on the disc `‖z‖ < min 1 ‖a‖`. -/
 theorem hasFPowerSeriesOnBall_heunLocal (ha : a ≠ 0) :
@@ -345,6 +401,55 @@ theorem analyticOnNhd_heunLocal :
     AnalyticOnNhd ℂ (heunLocal a q α β γ δ) (ball 0 (min 1 ‖a‖)) := fun z hz ↦ by
   have ha : a ≠ 0 := by rintro rfl; simp at hz
   exact (hasFPowerSeriesOnBall_heunLocal ha).analyticAt_of_mem (by rwa [eball_ofReal])
+
+/-! ### Dependence on the accessory parameter -/
+
+/-- For `z` in the disc `‖z‖ < min 1 ‖a‖`, `Hl(a, q; α, β, γ, δ; z)` is an entire function of the
+accessory parameter `q`. -/
+theorem differentiable_heunLocal (α β γ δ : ℂ) {z : ℂ} (hz : z ∈ ball (0 : ℂ) (min 1 ‖a‖)) :
+    Differentiable ℂ fun q ↦ heunLocal a q α β γ δ z := fun q₀ ↦ by
+  obtain ⟨u, hu, hle⟩ := exists_summable_norm_heunLocalCoeff_mul_pow_le α β γ δ (‖q₀‖ + 1)
+    (norm_nonneg z) (mem_ball_zero_iff.1 hz)
+  simp only [heunLocal_def]
+  exact (Complex.differentiableOn_tsum_of_summable_norm hu (U := ball 0 (‖q₀‖ + 1))
+    (fun n ↦ by fun_prop) isOpen_ball fun n q hq ↦ by
+      rw [norm_mul, norm_pow]
+      exact hle q (mem_ball_zero_iff.1 hq).le n).differentiableAt
+    (isOpen_ball.mem_nhds (by simp))
+
+/-- For `z` in the disc `‖z‖ < min 1 ‖a‖`, the derivative of `Hl(a, q; α, β, γ, δ; ·)` at `z` is an
+entire function of the accessory parameter `q`. -/
+theorem differentiable_deriv_heunLocal (α β γ δ : ℂ) {z : ℂ}
+    (hz : z ∈ ball (0 : ℂ) (min 1 ‖a‖)) :
+    Differentiable ℂ fun q ↦ deriv (heunLocal a q α β γ δ) z := fun q₀ ↦ by
+  have ha : a ≠ 0 := by rintro rfl; simp at hz
+  obtain ⟨t, hzt, ht⟩ := exists_between (mem_ball_zero_iff.1 hz)
+  have ht0 : 0 < t := (norm_nonneg z).trans_lt hzt
+  obtain ⟨u, hu, hle⟩ := exists_summable_norm_heunLocalCoeff_mul_pow_le α β γ δ (‖q₀‖ + 1) ht0.le ht
+  -- the factors `n + 1` of the differentiated series are absorbed by `(‖z‖ / t) ^ n`
+  obtain ⟨L, hL⟩ := (tendsto_pow_const_mul_const_pow_of_lt_one 1 (r := ‖z‖ / t) (by positivity)
+    ((div_lt_one ht0).2 hzt)).bddAbove_range
+  have hderiv (q : ℂ) : deriv (heunLocal a q α β γ δ) z =
+      ∑' n : ℕ, (n + 1) * heunLocalCoeff a q α β γ δ (n + 1) * z ^ n :=
+    ((hasFPowerSeriesOnBall_heunLocal ha).deriv_ofScalars.hasSum_ofScalars
+      (eNorm_lt_ofReal_iff.2 (mem_ball_zero_iff.1 hz))).tsum_eq.symm
+  simp only [hderiv]
+  refine (Complex.differentiableOn_tsum_of_summable_norm (U := ball 0 (‖q₀‖ + 1))
+    (((summable_nat_add_iff 1).2 hu).mul_left ((L + 1) / t))
+    (fun n ↦ by fun_prop) isOpen_ball fun n q hq ↦ ?_).differentiableAt
+    (isOpen_ball.mem_nhds (by simp))
+  have hn : (n + 1 : ℝ) * (‖z‖ / t) ^ n ≤ L + 1 := by
+    have h := hL (Set.mem_range_self n)
+    rw [pow_one] at h
+    linarith [pow_le_one₀ (n := n) (by positivity) ((div_lt_one ht0).2 hzt).le]
+  have hL0 : 0 ≤ (L + 1) / t := div_nonneg (hn.trans' (by positivity)) ht0.le
+  have hu0 := hle q (mem_ball_zero_iff.1 hq).le (n + 1)
+  have hn1 : ‖(n + 1 : ℂ)‖ = n + 1 := by exact_mod_cast Complex.norm_natCast (n + 1)
+  calc ‖(n + 1) * heunLocalCoeff a q α β γ δ (n + 1) * z ^ n‖
+      = (n + 1) * (‖z‖ / t) ^ n / t * (‖heunLocalCoeff a q α β γ δ (n + 1)‖ * t ^ (n + 1)) := by
+        rw [norm_mul, norm_mul, norm_pow, hn1, div_pow, pow_succ]
+        field_simp
+    _ ≤ (L + 1) / t * u (n + 1) := by gcongr
 
 /-! ### The equation on coefficients -/
 
