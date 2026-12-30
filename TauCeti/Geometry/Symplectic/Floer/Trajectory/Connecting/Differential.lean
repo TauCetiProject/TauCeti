@@ -31,8 +31,6 @@ below need not be even, and the matrix need not square to zero. No result of thi
 bound. The matrix squares to zero
 (`TauCeti.SymplecticForm.floerMatrix_mul_self_eq_zero`) under a bound of a related form: the
 trajectories in `K` between orbits in `K` lie in a compact set `K₀` of which `K` is a neighbourhood.
-That theorem also assumes regularity on `W^{1,q}` for some `2 < q < ∞`: the linearized operators are
-onto, with kernels whose dimension is the difference of the degrees.
 
 * **Generators.** `TauCeti.SymplecticForm.periodicOrbitsIn` is the set of one-periodic orbits in
   `K`. It is finite (`TauCeti.SymplecticForm.finite_periodicOrbitsIn`). The degree
@@ -59,9 +57,7 @@ onto, with kernels whose dimension is the difference of the degrees.
   (`TauCeti.SymplecticForm.natCard_brokenModuliSpace`). That their numbers are even is a statement
   about the ends of the one-dimensional moduli spaces. It is proved in
   `TauCeti.Geometry.Symplectic.Floer.Gluing.Differential` when the trajectories in `K` between
-  orbits in `K` lie in a compact set `K₀` of which `K` is a neighbourhood, and the linearized
-  operators are also onto on `W^{1,q}` for some `2 < q < ∞`, with kernels whose dimension is the
-  difference of the degrees.
+  orbits in `K` lie in a compact set `K₀` of which `K` is a neighbourhood.
 
 The matrix is read by rows, `∂x = ∑ y, floerMatrix x y • y`, as in `TauCeti.gradedMatrixComplex`:
 the differential goes from the orbit at the negative end of a trajectory to the orbit at its
