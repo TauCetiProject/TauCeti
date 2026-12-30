@@ -103,15 +103,15 @@ private theorem frobeniusMul_eq_self_iff [Fintype k] [Algebra k Γ(X, ⊤)] [IsA
         ((mapEquiv _ (tensorGlobalSectionsEquiv hf R) A).map
           (baseChangeMap f (specOverMap (IsScalarTower.toAlgHom k R R'))).appTop.hom).val := by
     ext i j
-    rw [GeneralLinearGroup.map_apply, ← h₀]
+    rw [GeneralLinearGroup.map_apply, ← h₀, Matrix.map_apply, Matrix.map_apply, Matrix.map_apply]
     exact (baseChangeMap_appTop_tensorGlobalSections hf _ _).symm
   have h₂ : (h.val.map (Algebra.TensorProduct.rTensor Γ(X, ⊤)
       (FiniteField.frobeniusAlgHom k R'))).map (tensorGlobalSections hf R') =
         ((mapEquiv _ (tensorGlobalSectionsEquiv hf R') h).map
           (partialFrobeniusAppTop f (Over.mk (Spec.algebraMap k R')) ha)).val := by
     ext i j
-    rw [GeneralLinearGroup.map_apply, ← h₀]
-    exact (partialFrobenius_appTop_tensorGlobalSections hf R' ha _).symm
+    rw [GeneralLinearGroup.map_apply, ← h₀, Matrix.map_apply, Matrix.map_apply, Matrix.map_apply]
+    exact (partialFrobeniusAppTop_tensorGlobalSections hf R' ha _).symm
   rw [← hinj.eq_iff, TauCeti.PartialFrobenius.frobeniusMul_def, Matrix.map_mul, h₁, h₂, h₀,
     ← Units.val_mul, ← Units.ext_iff, map_inv, inv_mul_eq_iff_eq_mul, eq_mul_inv_iff_mul_eq]
 
@@ -213,6 +213,9 @@ theorem exists_mem_finite_etale_iso_trivial [IsFinite f] (hU : ∀ j, legsCompl 
   · have hx' (j : Fin m) : legsCompl c' x' j ≤
         baseChangeMap f (specOverMap ψ) ⁻¹ᵁ legsCompl c (fun b ↦ ψ₁ ≫ x b) j :=
       le_top.trans_eq (by rw [hU₁ j, Scheme.Hom.preimage_top])
+    -- `baseChange φ` is `GlobalShtuka.pullback (baseChangeMap f φ)` by definition, so that
+    -- `pullbackOfMatrixIso` applies to it. The matrix of the pullback is written with
+    -- `baseChangeMap f (specOverMap ψ)` as in `hg`.
     exact ⟨((baseChangeComp (specOverMap ψ) ψ₁ hx hx').symm.app E) ≪≫
       (baseChange (specOverMap ψ) hx').mapIso eA ≪≫ pullbackOfMatrixIso _ _ _ A ≪≫
       ofMatrixIso g (hg.trans (one_mul _).symm) ≪≫ ofMatrixOneIso ha c' n x'⟩

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Frobenius.Partial.GlobalSections
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.NoLeg
 
 /-!
@@ -74,17 +75,12 @@ def ofMatrix (A : GL (Fin n) Γ(pullback S.hom f, ⊤)) : GlobalShtuka ha c n x 
     (ofMatrix ha c x A).chain = ModificationChain.trivial n (legsCompl c x) := (rfl)
 
 /-- The Frobenius isomorphism of the shtuka with Frobenius matrix `A`. -/
-theorem ofMatrix_frobeniusIso_hom (A : GL (Fin n) Γ(pullback S.hom f, ⊤)) :
+@[simp] theorem ofMatrix_frobeniusIso_hom (A : GL (Fin n) Γ(pullback S.hom f, ⊤)) :
     (ofMatrix ha c x A).frobeniusIso.hom = (pullbackFreeIso _ (ULift.{u} (Fin n))).hom ≫
       freeMatrixHom (A.val.submatrix ULift.down ULift.down) :=
   -- The bundles of the trivial chain are `𝒪^n` by definition.
   (congrArg Iso.hom (mk_frobeniusIso _ _)).trans (congrArg (_ ≫ ·)
     (FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_hom_hom A))
-
-variable (f S ha) in
-/-- The endomorphism `φ` of `Γ(S × X, 𝒪)` given by pullback along `Frob_S × id_X`. -/
-abbrev partialFrobeniusAppTop : Γ(pullback S.hom f, ⊤) →+* Γ(pullback S.hom f, ⊤) :=
-  (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha).appTop.hom
 
 /-- The automorphism of `𝒪^n` with matrix `g` is compatible with the Frobenius isomorphisms with
 matrices `A` and `A'` if and only if `g * A = A' * φ(g)`. -/
@@ -102,7 +98,7 @@ private theorem frobenius_comm_iff {A A' : GL (Fin n) Γ(pullback S.hom f, ⊤)}
     replace h : M.submatrix ULift.down.{u} ULift.down.{u} = M'.submatrix ULift.down ULift.down :=
       FiniteLocallyFreeSheaf.freeMatrixHomEquiv.injective (by simpa using h)
     ext i j
-    exact congrFun₂ h ⟨i⟩ ⟨j⟩
+    simpa only [Matrix.submatrix_apply] using congrFun₂ h ⟨i⟩ ⟨j⟩
   have hmul (M M' : Matrix (Fin n) (Fin n) Γ(pullback S.hom f, ⊤)) :
       freeMatrixHom (M'.submatrix ULift.down.{u} ULift.down.{u}) ≫
           freeMatrixHom (M.submatrix ULift.down.{u} ULift.down.{u}) =
@@ -155,6 +151,24 @@ def ofMatrixOneIso : ofMatrix ha c x (1 : GL (Fin n) Γ(pullback S.hom f, ⊤)) 
     -- trivial chain are `𝒪^n` only by definition.
     exact (Category.comp_id _).trans
       ((congrArg (· ≫ _) (CategoryTheory.Functor.map_id _ _)).trans (Category.id_comp _)).symm
+
+section
+
+variable (j : Fin (m + 1))
+
+/-- The isomorphism from the shtuka with Frobenius matrix `1` to the trivial shtuka is the identity
+of `𝒪^n` on every bundle. -/
+@[simp] theorem ofMatrixOneIso_hom_hom_hom_app :
+    (ofMatrixOneIso ha c n x).hom.hom.hom.app j = 𝟙 _ :=
+  -- The components of the identity of a chain are identities, by definition.
+  congrArg (ModificationChain.Hom.app · j) (isoMk_hom_hom_hom _ _)
+
+@[simp] theorem ofMatrixOneIso_inv_hom_hom_app :
+    (ofMatrixOneIso ha c n x).inv.hom.hom.app j = 𝟙 _ :=
+  -- As in `ofMatrixOneIso_hom_hom_hom_app`.
+  congrArg (ModificationChain.Hom.app · j) (isoMk_inv_hom_hom _ _)
+
+end
 
 /-- The inverse of the isomorphism defined by `g` acts on every bundle by the matrix `g⁻¹`. -/
 @[simp] theorem ofMatrixIso_inv_hom_hom_app {A A' : GL (Fin n) Γ(pullback S.hom f, ⊤)}
@@ -233,6 +247,26 @@ def pullbackOfMatrixIso (Φ : Limits.pullback S'.hom f' ⟶ Limits.pullback S.ho
         ((FiniteLocallyFreeSheaf.pullback Φ).map_comp _ _)
     refine (congrArg (· ≫ _) h₃).trans ?_
     exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) h₁).trans (Category.assoc _ _ _).symm))
+
+section
+
+variable (Φ : Limits.pullback S'.hom f' ⟶ Limits.pullback S.hom f)
+  (hΦ : partialFrobenius (IsPullback.of_hasPullback S'.hom f').flip ha ≫ Φ =
+    Φ ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)
+  (h : ∀ j, legsCompl c' x' j ≤ Φ ⁻¹ᵁ legsCompl c x j)
+  (A : GL (Fin n) Γ(Limits.pullback S.hom f, ⊤)) (j : Fin (m + 1))
+
+@[simp] theorem pullbackOfMatrixIso_hom_hom_hom_app :
+    (pullbackOfMatrixIso Φ hΦ h A).hom.hom.hom.app j = (pullbackFreeIso Φ _).hom :=
+  (congrArg (ModificationChain.Hom.app · j) (isoMk_hom_hom_hom _ _)).trans
+    (ModificationChain.trivialIsoPullback_inv_app Φ h j)
+
+@[simp] theorem pullbackOfMatrixIso_inv_hom_hom_app :
+    (pullbackOfMatrixIso Φ hΦ h A).inv.hom.hom.app j = (pullbackFreeIso Φ _).inv :=
+  (congrArg (ModificationChain.Hom.app · j) (isoMk_inv_hom_hom _ _)).trans
+    (ModificationChain.trivialIsoPullback_hom_app Φ h j)
+
+end
 
 /-- If the modifications are defined everywhere and the last bundle is free, a shtuka is isomorphic
 to the shtuka of a Frobenius matrix. -/

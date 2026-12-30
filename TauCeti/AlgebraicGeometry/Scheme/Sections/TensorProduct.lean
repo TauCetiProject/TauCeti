@@ -24,11 +24,11 @@ morphism given by `Scheme.Over`, see `TauCeti.AlgebraicGeometry.affineSectionsTe
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.tensorGlobalSections`: the homomorphism
+* `TauCeti.AlgebraicGeometry.tensorGlobalSections`: the homomorphism
   `R ⊗[k] Γ(X, 𝒪_X) → Γ(Spec R × X, 𝒪)`;
-* `AlgebraicGeometry.Scheme.bijective_tensorGlobalSections`: it is bijective if `X` is affine, and
-  `AlgebraicGeometry.Scheme.tensorGlobalSectionsEquiv` is the resulting isomorphism;
-* `AlgebraicGeometry.Scheme.baseChangeMap_appTop_tensorGlobalSections`: naturality in `R`.
+* `TauCeti.AlgebraicGeometry.bijective_tensorGlobalSections`: it is bijective if `X` is affine, and
+  `TauCeti.AlgebraicGeometry.tensorGlobalSectionsEquiv` is the resulting isomorphism;
+* `TauCeti.AlgebraicGeometry.baseChangeMap_appTop_tensorGlobalSections`: naturality in `R`.
 
 The compatibility with the partial Frobenius is in
 `TauCeti/AlgebraicGeometry/Frobenius/Partial/GlobalSections.lean`.
@@ -36,14 +36,16 @@ The compatibility with the partial Frobenius is in
 
 public section
 
-open CategoryTheory Limits TauCeti.AlgebraicGeometry
+open CategoryTheory Limits
 open scoped TensorProduct
 
 universe u
 
 noncomputable section
 
-namespace AlgebraicGeometry.Scheme
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
 
 variable {k : Type u} [CommRing k] {X : Scheme.{u}} {f : X ⟶ Spec (.of k)} [Algebra k Γ(X, ⊤)]
   (hf : algebraMap k Γ(X, ⊤) = ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom)
@@ -149,4 +151,4 @@ theorem baseChangeMap_appTop_tensorGlobalSections (ψ : R →ₐ[k] R')
     -- `h₃` is this equation with the composites of ring homomorphisms not yet applied to `r`.
     exact congrArg _ h₃.symm
 
-end AlgebraicGeometry.Scheme
+end TauCeti.AlgebraicGeometry

@@ -56,8 +56,8 @@ public section
 
 /-- If `s ^ 2` divides `s`, a localization of `A` away from `s` is a quotient of `A`: writing
 `s = s ^ 2 * t`, it is also the localization away from the idempotent `s * t`. -/
-theorem IsLocalization.Away.algebraMap_surjective_of_sq_dvd {A S : Type*} [CommRing A]
-    [CommRing S] [Algebra A S] {s : A} [IsLocalization.Away s S] (h : s ^ 2 ∣ s) :
+theorem IsLocalization.Away.algebraMap_surjective_of_sq_dvd {A S : Type*} [CommSemiring A]
+    [CommSemiring S] [Algebra A S] {s : A} [IsLocalization.Away s S] (h : s ^ 2 ∣ s) :
     Function.Surjective (algebraMap A S) := by
   obtain ⟨t, ht⟩ := h
   have he : s = s * t * s := ht.trans (by ring)

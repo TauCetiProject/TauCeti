@@ -38,8 +38,9 @@ This algebra trivializes shtukas without legs on `Spec B` over `Spec R`, see
 ## Main declarations
 
 * `TauCeti.PartialFrobenius.frobeniusMul`: the semilinear map `h ↦ A * φ(h)`;
-* `TauCeti.PartialFrobenius.FixedTupleAlgebra`: the algebra of matrices, invertible or not, with
-  fixed columns, and `TauCeti.PartialFrobenius.FixedTupleAlgebra.homEquiv`, its universal property;
+* `TauCeti.PartialFrobenius.FixedTupleAlgebra`: the algebra of matrices with fixed columns,
+  not necessarily square or invertible, and
+  `TauCeti.PartialFrobenius.FixedTupleAlgebra.homEquiv`, its universal property;
 * `TauCeti.PartialFrobenius.FixedFrameAlgebra`: the algebra of fixed frames;
 * `TauCeti.PartialFrobenius.FixedFrameAlgebra.homEquiv`: its universal property;
 * `TauCeti.PartialFrobenius.FixedFrameAlgebra.etale`,
@@ -81,6 +82,7 @@ theorem frobeniusMul_def (A : Matrix ι ι (R ⊗[k] B)) (h : Matrix ι ι' (S �
   (rfl)
 
 /-- The semilinear map `h ↦ A * φ(h)` commutes with base change along an `R`-algebra map. -/
+@[simp]
 theorem frobeniusMul_map (A : Matrix ι ι (R ⊗[k] B)) (f : S →ₐ[R] T)
     (h : Matrix ι ι' (S ⊗[k] B)) :
     frobeniusMul A (h.map (rTensor B (f.restrictScalars k))) =
@@ -126,83 +128,89 @@ theorem matrixEquivFun_frobeniusMul (A : Matrix ι ι (R ⊗[k] B)) (h : Matrix 
 
 variable (A : Matrix ι ι (R ⊗[k] B))
 
-/-- The algebra representing the matrices `h` over `S ⊗[k] B`, invertible or not, with
-`A * φ(h) = h`. In coordinates these are the tuples of vectors fixed by the Frobenius of the block
-matrix over `R` of the left multiplications by the entries of `A`. -/
+variable (ι') in
+/-- The algebra representing the `ι × ι'` matrices `h` over `S ⊗[k] B` with `A * φ(h) = h`, that is,
+the `ι'`-tuples of fixed vectors. In coordinates these are the tuples of vectors fixed by the
+Frobenius of the block matrix over `R` of the left multiplications by the entries of `A`. -/
 abbrev FixedTupleAlgebra : Type _ :=
   (comp ι ι κ κ R (A.map (Algebra.leftMulMatrix (basis R b)))).FrobeniusFixedTupleAlgebra
-    (Fintype.card k) ι
+    (Fintype.card k) ι'
 
-/-- The universal matrix `h` with `A * φ(h) = h`. -/
-def universalTuple : Matrix ι ι (FixedTupleAlgebra b A ⊗[k] B) :=
-  ((basis (FixedTupleAlgebra b A) b).matrixEquivFun ι ι).symm
+namespace FixedTupleAlgebra
+
+variable (ι') in
+/-- The universal `ι × ι'` matrix `h` with `A * φ(h) = h`. -/
+def universalTuple : Matrix ι ι' (FixedTupleAlgebra ι' b A ⊗[k] B) :=
+  ((basis (FixedTupleAlgebra ι' b A) b).matrixEquivFun ι ι').symm
     FrobeniusFixedTupleAlgebra.universalMatrix
 
 /-- The coordinates of the universal matrix are the generators of the algebra. -/
 @[simp]
 theorem matrixEquivFun_universalTuple :
-    (basis (FixedTupleAlgebra b A) b).matrixEquivFun ι ι (universalTuple b A) =
+    (basis (FixedTupleAlgebra ι' b A) b).matrixEquivFun ι ι' (universalTuple ι' b A) =
       FrobeniusFixedTupleAlgebra.universalMatrix :=
-  Equiv.apply_symm_apply _ _
+  LinearEquiv.apply_symm_apply _ _
 
 @[simp]
 theorem frobeniusMul_universalTuple :
-    frobeniusMul A (universalTuple b A) = universalTuple b A := by
-  apply ((basis (FixedTupleAlgebra b A) b).matrixEquivFun ι ι).injective
+    frobeniusMul A (universalTuple ι' b A) = universalTuple ι' b A := by
+  apply ((basis (FixedTupleAlgebra ι' b A) b).matrixEquivFun ι ι').injective
   rw [matrixEquivFun_frobeniusMul, matrixEquivFun_universalTuple,
     FrobeniusFixedTupleAlgebra.frobeniusMul_universalMatrix]
-
-namespace FixedTupleAlgebra
 
 variable {b A}
 
 /-- The algebra map out of the algebra of fixed tuples attached to a matrix `h` over `S ⊗[k] B` with
 `A * φ(h) = h`. -/
-def lift (h : Matrix ι ι (S ⊗[k] B)) (hh : frobeniusMul A h = h) : FixedTupleAlgebra b A →ₐ[R] S :=
-  FrobeniusFixedTupleAlgebra.lift ((basis S b).matrixEquivFun ι ι h)
+def lift (h : Matrix ι ι' (S ⊗[k] B)) (hh : frobeniusMul A h = h) :
+    FixedTupleAlgebra ι' b A →ₐ[R] S :=
+  FrobeniusFixedTupleAlgebra.lift ((basis S b).matrixEquivFun ι ι' h)
     (by rw [← matrixEquivFun_frobeniusMul, hh])
 
 /-- The algebra map attached to `h` sends the universal matrix to `h`. -/
 @[simp]
-theorem universalTuple_map_lift (h : Matrix ι ι (S ⊗[k] B)) (hh : frobeniusMul A h = h) :
-    (universalTuple b A).map (rTensor B ((lift h hh).restrictScalars k)) = h := by
-  apply ((basis S b).matrixEquivFun ι ι).injective
-  rw [b.matrixEquivFun_map_rTensor, matrixEquivFun_universalTuple, AlgHom.coe_restrictScalars']
-  exact FrobeniusFixedTupleAlgebra.map_universalMatrix_lift _ _
+theorem map_universalTuple_lift (h : Matrix ι ι' (S ⊗[k] B)) (hh : frobeniusMul A h = h) :
+    (universalTuple ι' b A).map (rTensor B ((lift h hh).restrictScalars k)) = h := by
+  apply ((basis S b).matrixEquivFun ι ι').injective
+  rw [b.matrixEquivFun_map_rTensor, matrixEquivFun_universalTuple, AlgHom.coe_restrictScalars',
+    lift, FrobeniusFixedTupleAlgebra.map_universalMatrix_lift]
 
 /-- Two algebra maps out of the algebra of fixed tuples agree if they agree on the universal
 matrix. -/
-theorem algHom_ext {f g : FixedTupleAlgebra b A →ₐ[R] S}
-    (h : (universalTuple b A).map (rTensor B (f.restrictScalars k)) =
-      (universalTuple b A).map (rTensor B (g.restrictScalars k))) : f = g := by
-  replace h := congrArg ((basis S b).matrixEquivFun ι ι) h
+@[ext]
+theorem algHom_ext {f g : FixedTupleAlgebra ι' b A →ₐ[R] S}
+    (h : (universalTuple ι' b A).map (rTensor B (f.restrictScalars k)) =
+      (universalTuple ι' b A).map (rTensor B (g.restrictScalars k))) : f = g := by
+  replace h := congrArg ((basis S b).matrixEquivFun ι ι') h
   rw [b.matrixEquivFun_map_rTensor, b.matrixEquivFun_map_rTensor, matrixEquivFun_universalTuple,
     AlgHom.coe_restrictScalars', AlgHom.coe_restrictScalars'] at h
   exact FrobeniusFixedTupleAlgebra.algHom_ext h
 
-variable (S b A) in
+variable (S ι' b A) in
 /-- **The universal property of the algebra of fixed tuples**: its `R`-algebra maps to `S` are the
-matrices `h` over `S ⊗[k] B` with `A * φ(h) = h`. -/
-def homEquiv : (FixedTupleAlgebra b A →ₐ[R] S) ≃
-    {h : Matrix ι ι (S ⊗[k] B) // frobeniusMul A h = h} where
-  toFun f := ⟨(universalTuple b A).map (rTensor B (f.restrictScalars k)),
+`ι × ι'` matrices `h` over `S ⊗[k] B` with `A * φ(h) = h`. -/
+def homEquiv : (FixedTupleAlgebra ι' b A →ₐ[R] S) ≃
+    {h : Matrix ι ι' (S ⊗[k] B) // frobeniusMul A h = h} where
+  toFun f := ⟨(universalTuple ι' b A).map (rTensor B (f.restrictScalars k)),
     by rw [frobeniusMul_map, frobeniusMul_universalTuple]⟩
   invFun h := lift h.val h.property
-  left_inv _ := algHom_ext (universalTuple_map_lift _ _)
-  right_inv _ := Subtype.ext (universalTuple_map_lift _ _)
+  left_inv _ := algHom_ext (map_universalTuple_lift _ _)
+  right_inv _ := Subtype.ext (map_universalTuple_lift _ _)
 
 @[simp]
-theorem homEquiv_apply_coe (f : FixedTupleAlgebra b A →ₐ[R] S) :
-    (homEquiv S b A f : Matrix ι ι (S ⊗[k] B)) =
-      (universalTuple b A).map (rTensor B (f.restrictScalars k)) :=
+theorem homEquiv_apply_coe (f : FixedTupleAlgebra ι' b A →ₐ[R] S) :
+    (homEquiv S ι' b A f : Matrix ι ι' (S ⊗[k] B)) =
+      (universalTuple ι' b A).map (rTensor B (f.restrictScalars k)) :=
   (rfl)
 
 @[simp]
-theorem homEquiv_symm_apply (h : {h : Matrix ι ι (S ⊗[k] B) // frobeniusMul A h = h}) :
-    (homEquiv S b A).symm h = lift h.val h.property :=
+theorem homEquiv_symm_apply (h : {h : Matrix ι ι' (S ⊗[k] B) // frobeniusMul A h = h}) :
+    (homEquiv S ι' b A).symm h = lift h.val h.property :=
   (rfl)
 
 end FixedTupleAlgebra
+
+open FixedTupleAlgebra (universalTuple frobeniusMul_universalTuple)
 
 variable [DecidableEq ι]
 
@@ -211,24 +219,25 @@ over `S ⊗[k] B` with `A * φ(h) = h`, for `φ` the partial Frobenius, see
 `TauCeti.PartialFrobenius.FixedFrameAlgebra.homEquiv`. It is the localization of the algebra of
 fixed tuples away from the norm of the determinant of the universal matrix. -/
 abbrev FixedFrameAlgebra : Type _ :=
-  Localization.Away (Algebra.norm (FixedTupleAlgebra b A) (universalTuple b A).det)
+  Localization.Away (Algebra.norm (FixedTupleAlgebra ι b A) (universalTuple ι b A).det)
 
 namespace FixedFrameAlgebra
 
 /-- The universal invertible matrix `h` with `A * φ(h) = h`. -/
 def universalFrame : Matrix ι ι (FixedFrameAlgebra b A ⊗[k] B) :=
-  (universalTuple b A).map
-    (rTensor B (IsScalarTower.toAlgHom k (FixedTupleAlgebra b A) (FixedFrameAlgebra b A)))
+  (universalTuple ι b A).map
+    (rTensor B (IsScalarTower.toAlgHom k (FixedTupleAlgebra ι b A) (FixedFrameAlgebra b A)))
 
-theorem universalFrame_def : universalFrame b A = (universalTuple b A).map
-    (rTensor B (IsScalarTower.toAlgHom k (FixedTupleAlgebra b A) (FixedFrameAlgebra b A))) :=
+theorem universalFrame_def : universalFrame b A = (universalTuple ι b A).map
+    (rTensor B (IsScalarTower.toAlgHom k (FixedTupleAlgebra ι b A) (FixedFrameAlgebra b A))) :=
   (rfl)
 
 @[simp]
 theorem frobeniusMul_universalFrame :
     frobeniusMul A (universalFrame b A) = universalFrame b A := by
   have h := frobeniusMul_map A
-    (IsScalarTower.toAlgHom R (FixedTupleAlgebra b A) (FixedFrameAlgebra b A)) (universalTuple b A)
+    (IsScalarTower.toAlgHom R (FixedTupleAlgebra ι b A) (FixedFrameAlgebra b A))
+    (universalTuple ι b A)
   rw [frobeniusMul_universalTuple] at h
   -- Restricting scalars in `IsScalarTower.toAlgHom` from `R` to `k` does not change the map.
   exact h
@@ -243,9 +252,9 @@ variable {b A}
 
 private theorem isUnit_lift_norm_det (h : Matrix ι ι (S ⊗[k] B)) (hh : frobeniusMul A h = h)
     (hu : IsUnit h) : IsUnit (FixedTupleAlgebra.lift h hh
-      (Algebra.norm (FixedTupleAlgebra b A) (universalTuple b A).det)) := by
+      (Algebra.norm (FixedTupleAlgebra ι b A) (universalTuple ι b A).det)) := by
   have h₁ := ((isUnit_iff_isUnit_det h).mp hu).map (Algebra.norm S)
-  rwa [← FixedTupleAlgebra.universalTuple_map_lift (b := b) h hh,
+  rwa [← FixedTupleAlgebra.map_universalTuple_lift (b := b) h hh,
     TauCeti.Algebra.norm_det_map_rTensor, AlgHom.restrictScalars_apply] at h₁
 
 /-- The algebra map out of the algebra of fixed frames attached to an invertible matrix `h` over
@@ -253,43 +262,47 @@ private theorem isUnit_lift_norm_det (h : Matrix ι ι (S ⊗[k] B)) (hh : frobe
 def lift (h : Matrix ι ι (S ⊗[k] B)) (hh : frobeniusMul A h = h) (hu : IsUnit h) :
     FixedFrameAlgebra b A →ₐ[R] S :=
   IsLocalization.Away.liftAlgHom (A := R)
-    (Algebra.norm (FixedTupleAlgebra b A) (universalTuple b A).det) (isUnit_lift_norm_det h hh hu)
+    (Algebra.norm (FixedTupleAlgebra ι b A) (universalTuple ι b A).det)
+    (isUnit_lift_norm_det h hh hu)
 
 /-- On the algebra of fixed tuples, the algebra map attached to `h` is
 `TauCeti.PartialFrobenius.FixedTupleAlgebra.lift`. -/
 @[simp]
 theorem lift_algebraMap (h : Matrix ι ι (S ⊗[k] B)) (hh : frobeniusMul A h = h)
-    (hu : IsUnit h) (x : FixedTupleAlgebra b A) :
-    lift h hh hu (algebraMap _ (FixedFrameAlgebra b A) x) = FixedTupleAlgebra.lift h hh x :=
-  IsLocalization.Away.lift_eq (S := FixedFrameAlgebra b A) _ (isUnit_lift_norm_det h hh hu) x
+    (hu : IsUnit h) (x : FixedTupleAlgebra ι b A) :
+    lift h hh hu (algebraMap _ (FixedFrameAlgebra b A) x) = FixedTupleAlgebra.lift h hh x := by
+  rw [lift, IsLocalization.Away.liftAlgHom_apply, IsLocalization.Away.lift_eq,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- An algebra map out of the algebra of fixed frames, read on the universal matrix of the algebra
 of fixed tuples. -/
-private theorem universalFrame_map (f : FixedFrameAlgebra b A →ₐ[R] S) :
-    (universalFrame b A).map (rTensor B (f.restrictScalars k)) = (universalTuple b A).map (rTensor B
-      ((f.comp (IsScalarTower.toAlgHom R (FixedTupleAlgebra b A) _)).restrictScalars k)) := by
-  have h : (f.comp (IsScalarTower.toAlgHom R (FixedTupleAlgebra b A) _)).restrictScalars k =
-      (f.restrictScalars k).comp (IsScalarTower.toAlgHom k (FixedTupleAlgebra b A) _) :=
+private theorem map_universalFrame (f : FixedFrameAlgebra b A →ₐ[R] S) :
+    (universalFrame b A).map (rTensor B (f.restrictScalars k)) =
+      (universalTuple ι b A).map (rTensor B
+        ((f.comp (IsScalarTower.toAlgHom R (FixedTupleAlgebra ι b A) _)).restrictScalars k)) := by
+  have h : (f.comp (IsScalarTower.toAlgHom R (FixedTupleAlgebra ι b A) _)).restrictScalars k =
+      (f.restrictScalars k).comp (IsScalarTower.toAlgHom k (FixedTupleAlgebra ι b A) _) :=
     AlgHom.ext fun x ↦ by simp
   rw [h, universalFrame_def, Matrix.map_map, ← AlgHom.coe_comp, Algebra.TensorProduct.rTensor_comp]
 
 /-- The algebra map attached to `h` sends the universal matrix to `h`. -/
 @[simp]
-theorem universalFrame_map_lift (h : Matrix ι ι (S ⊗[k] B)) (hh : frobeniusMul A h = h)
+theorem map_universalFrame_lift (h : Matrix ι ι (S ⊗[k] B)) (hh : frobeniusMul A h = h)
     (hu : IsUnit h) :
     (universalFrame b A).map (rTensor B ((lift h hh hu).restrictScalars k)) = h := by
-  have h₁ : (lift h hh hu).comp (IsScalarTower.toAlgHom R (FixedTupleAlgebra b A) _) =
+  have h₁ : (lift h hh hu).comp (IsScalarTower.toAlgHom R (FixedTupleAlgebra ι b A) _) =
       FixedTupleAlgebra.lift h hh := AlgHom.ext (lift_algebraMap h hh hu)
-  rw [universalFrame_map, h₁, FixedTupleAlgebra.universalTuple_map_lift]
+  rw [map_universalFrame, h₁, FixedTupleAlgebra.map_universalTuple_lift]
 
 /-- Two algebra maps out of the algebra of fixed frames agree if they agree on the universal
 matrix. -/
+@[ext]
 theorem algHom_ext {f g : FixedFrameAlgebra b A →ₐ[R] S}
     (h : (universalFrame b A).map (rTensor B (f.restrictScalars k)) =
       (universalFrame b A).map (rTensor B (g.restrictScalars k))) : f = g := by
-  rw [universalFrame_map, universalFrame_map] at h
+  rw [map_universalFrame, map_universalFrame] at h
   exact IsLocalization.algHom_ext (Submonoid.powers
-    (Algebra.norm (FixedTupleAlgebra b A) (universalTuple b A).det))
+    (Algebra.norm (FixedTupleAlgebra ι b A) (universalTuple ι b A).det))
       (FixedTupleAlgebra.algHom_ext h)
 
 variable (S b A) in
@@ -299,10 +312,11 @@ def homEquiv : (FixedFrameAlgebra b A →ₐ[R] S) ≃
     {h : Matrix ι ι (S ⊗[k] B) // frobeniusMul A h = h ∧ IsUnit h} where
   toFun f := ⟨(universalFrame b A).map (rTensor B (f.restrictScalars k)),
     by rw [frobeniusMul_map, frobeniusMul_universalFrame],
-    (isUnit_universalFrame b A).map (rTensor B (f.restrictScalars k)).mapMatrix⟩
+    by simpa only [AlgHom.mapMatrix_apply] using
+      (isUnit_universalFrame b A).map (rTensor B (f.restrictScalars k)).mapMatrix⟩
   invFun h := lift h.val h.property.1 h.property.2
-  left_inv _ := algHom_ext (universalFrame_map_lift _ _ _)
-  right_inv _ := Subtype.ext (universalFrame_map_lift _ _ _)
+  left_inv _ := algHom_ext (map_universalFrame_lift _ _ _)
+  right_inv _ := Subtype.ext (map_universalFrame_lift _ _ _)
 
 @[simp]
 theorem homEquiv_apply_coe (f : FixedFrameAlgebra b A →ₐ[R] S) :
@@ -319,7 +333,7 @@ theorem homEquiv_symm_apply
 variable (b A) in
 /-- The algebra of fixed frames is étale over `R`, for any matrix `A`. -/
 theorem etale : Algebra.Etale R (FixedFrameAlgebra b A) := by
-  have : Algebra.Etale R (FixedTupleAlgebra b A) :=
+  have : Algebra.Etale R (FixedTupleAlgebra ι b A) :=
     FrobeniusFixedTupleAlgebra.etale (by
       rw [← map_natCast (algebraMap k R), Nat.cast_card_eq_zero, map_zero])
   infer_instance
@@ -331,14 +345,15 @@ a quotient of the algebra of fixed tuples. -/
 theorem finite (hA : IsUnit A) : Module.Finite R (FixedFrameAlgebra b A) := by
   have h2 : 2 ≤ Fintype.card k := Fintype.one_lt_card
   have hA' := (hA.map (Algebra.leftMulMatrix (basis R b)).mapMatrix).map (compRingEquiv ι κ R)
-  have : Module.Finite R (FixedTupleAlgebra b A) :=
+  rw [compRingEquiv_apply, AlgHom.mapMatrix_apply] at hA'
+  have : Module.Finite R (FixedTupleAlgebra ι b A) :=
     FrobeniusFixedTupleAlgebra.finite ((isUnit_iff_isUnit_det _).mp hA') h2
   have hs : Function.Surjective
-      (algebraMap (FixedTupleAlgebra b A) (FixedFrameAlgebra b A)) :=
+      (algebraMap (FixedTupleAlgebra ι b A) (FixedFrameAlgebra b A)) :=
     IsLocalization.Away.algebraMap_surjective_of_sq_dvd
       ((pow_dvd_pow _ h2).trans (norm_det_pow_card_dvd (frobeniusMul_universalTuple b A)))
   exact Module.Finite.of_surjective
-    (IsScalarTower.toAlgHom R (FixedTupleAlgebra b A) _).toLinearMap hs
+    (IsScalarTower.toAlgHom R (FixedTupleAlgebra ι b A) _).toLinearMap hs
 
 end FixedFrameAlgebra
 
