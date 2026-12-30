@@ -135,7 +135,7 @@ leaving the Sobolev space.
   bounded derivative, vanishing on `(-∞, 0]` and dominating `(min (t⁺, K)) ^ γ`.
 * `TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top`: a function with finite positive
   power integral is carried by a σ-finite part of the measure.
-* `TauCeti.sigmaFinite_of_lintegral_enorm_sub_rpow_ne_top`: a measure against which a
+* `TauCeti.sigmaFinite_of_lintegral_edist_rpow_ne_top`: a measure against which a
   nonpositive power of the distance to a point has finite integral is σ-finite.
 
 ## References
@@ -666,20 +666,20 @@ theorem sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (hf : AEMeasurable f �
 
 /-- A measure against which a nonpositive power of the distance to some point has finite integral
 is σ-finite. -/
-theorem sigmaFinite_of_lintegral_enorm_sub_rpow_ne_top {E : Type*} [NormedAddCommGroup E]
-    [MeasurableSpace E] [OpensMeasurableSpace E] {ν : Measure E} {s : ℝ} (hs : s ≤ 0) {x : E}
-    (hU : ∫⁻ z, ‖x - z‖ₑ ^ s ∂ν ≠ ∞) : SigmaFinite ν := by
-  have hpos : {z : E | 0 < ‖x - z‖ₑ ^ s} = Set.univ := by
+theorem sigmaFinite_of_lintegral_edist_rpow_ne_top {X : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {ν : Measure X} {s : ℝ} (hs : s ≤ 0) {x : X}
+    (h : ∫⁻ z, edist x z ^ s ∂ν ≠ ∞) : SigmaFinite ν := by
+  have hpos : {z : X | 0 < edist x z ^ s} = Set.univ := by
     refine Set.eq_univ_iff_forall.2 fun z ↦ ?_
-    by_cases hz : x - z = 0
+    by_cases hz : edist x z = 0
     · rcases hs.eq_or_lt with rfl | hs
       · simp
       · simp [hz, ENNReal.zero_rpow_of_neg hs]
-    · exact ENNReal.rpow_pos (eNorm_pos.2 hz) eNorm_ne_top
+    · exact ENNReal.rpow_pos (pos_iff_ne_zero.2 hz) (edist_ne_top x z)
   have hσ := sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (μ := ν)
-    (f := fun z ↦ ‖x - z‖ₑ ^ s) (p := 1)
-    (by fun_prop : Continuous fun z : E ↦ ‖x - z‖ₑ ^ s).measurable.aemeasurable
-    zero_lt_one (by simpa using hU)
+    (f := fun z ↦ edist x z ^ s) (p := 1)
+    (by fun_prop : Continuous fun z : X ↦ edist x z ^ s).measurable.aemeasurable
+    zero_lt_one (by simpa using h)
   rwa [hpos, Measure.restrict_univ] at hσ
 
 /-- A positive power of `f` vanishes off `{f > 0}`, so restricting `μ` to `{f > 0}` changes none

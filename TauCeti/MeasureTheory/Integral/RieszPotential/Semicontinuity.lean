@@ -112,7 +112,9 @@ theorem tendsto_setLAverage_rieszPotential {ν : Measure E} [ν.IsAddHaarMeasure
   rw [rieszPotential_eq_rieszPotential_withDensity μ α hf] at hU ⊢
   rw [rieszPotential_def] at hU
   simp only [eNorm_one, mul_one] at hU
-  have := sigmaFinite_of_lintegral_enorm_sub_rpow_ne_top (sub_nonpos.2 hαn) hU
+  have : SigmaFinite (μ.withDensity fun y ↦ ‖f y‖ₑ) :=
+    sigmaFinite_of_lintegral_edist_rpow_ne_top (sub_nonpos.2 hαn) (x := x)
+      (by simpa only [eDist_eq_eNorm_sub] using hU)
   obtain ⟨C, -, hbound⟩ := exists_setLAverage_enorm_sub_rpow_le_ofReal_mul (μ := ν) hα hαn
   have hm : Measurable (Function.uncurry fun z y : E ↦
       ‖y - z‖ₑ ^ (α - Module.finrank ℝ E)) := by fun_prop
