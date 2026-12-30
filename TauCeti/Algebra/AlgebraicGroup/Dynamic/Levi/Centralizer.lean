@@ -27,6 +27,10 @@ Levi consists of the points that commute with one value `l(c)`, if `c` has infin
 multiplying `l(c)` by a central point does not change this
 (`BialgHom.commute_iff_mem_levi_of_isCentralPoint`).
 
+Every dynamic Levi contains the center (`BialgHom.mem_levi_of_isCentralPoint`), and it is the
+whole group exactly when the cocharacter is central
+(`BialgHom.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint`).
+
 In particular the cocharacter takes its values in its own dynamic Levi
 (`BialgHom.leviCocharacter`), and they are central there
 (`BialgHom.isCentralPoint_pointsHom_leviCocharacter`).
@@ -141,6 +145,27 @@ theorem leviDefiningHopfIdeal_eq_centralizerHopfIdeal
   rw [← centralizerHopfIdeal_toMultiplicative_comp_le_ker_iff]
   exact ⟨fun h x hx ↦ h (HopfIdeal.mem_toIdeal.mp hx),
     fun h x hx ↦ h x (HopfIdeal.mem_toIdeal.mpr hx)⟩
+
+/-- **A cocharacter is central exactly when its dynamic Levi is the whole group.** -/
+theorem leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint (l : H →ₐc[R] LaurentPolynomial R) :
+    leviDefiningHopfIdeal l = ⊥ ↔ HopfAlgebra.IsCentralPoint (toConv l.toAlgHom) := by
+  rw [l.leviDefiningHopfIdeal_eq_centralizerHopfIdeal,
+    centralizerHopfIdeal_eq_bot_iff_isCentralPoint]
+  -- The two points correspond under the isomorphism between the coordinate rings of `𝔾ₘ`.
+  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
+  have he : Function.Injective (e.toBialgHom.toAlgHom.toLinearMap.rTensor H) :=
+    (e.toLinearEquiv.rTensor H).injective
+  rw [← HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective he, AlgHom.mapValue_apply,
+    ofConv_toConv, comp_toAlgHom]
+
+/-- Every dynamic Levi contains the center: a central point lies in `Z(l)`. -/
+theorem mem_levi_of_isCentralPoint (l : H →ₐc[R] LaurentPolynomial R) {g : WithConv (H →ₐ[R] A)}
+    (hg : HopfAlgebra.IsCentralPoint g) : g ∈ levi A l := by
+  have h := (hg.commute_mapValue (IsScalarTower.toAlgHom R A (LaurentPolynomial A))
+    (genericPoint A l)).eq
+  rw [AlgHom.mapValue_apply, ← constPoint_apply] at h
+  rw [mem_levi_iff, conjugate_apply, mul_inv_eq_iff_eq_mul]
+  exact h.symm
 
 /-- The cocharacter `l` as a cocharacter of its dynamic Levi `Z(l)`. -/
 noncomputable def leviCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
