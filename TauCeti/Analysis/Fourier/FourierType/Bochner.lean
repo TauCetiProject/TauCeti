@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Bochner.Basic
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FourierType.SecondMean
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
-import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Symmetry
 import TauCeti.Data.ENNReal.InterpolatedExponent
 
 /-!
@@ -161,7 +160,7 @@ theorem exists_fourier_bochnerComplexMethod
         ‖T₁ x‖ ≤ (A₁ : ℝ) * ‖x‖ := by
       rw [← Submodule.norm_coe, hT₁]
       exact U₁.le_of_opNorm_le hA₁ x
-    exact (norm_map_le U₀ T₁ hc hθ A₀.coe_nonneg A₁.coe_nonneg
+    exact (norm_map_le U₀ T₁ hc
       (U₀.le_of_opNorm_le hA₀) hbound _).trans
       (mul_le_mul_of_nonneg_left (C.norm_lpToBochnerComplexMethod_le hθ hp hp' f) (by positivity))
   · rw [ContinuousLinearMap.comp_apply, toSum_map]
@@ -181,10 +180,8 @@ private theorem fourierBound_complexMethodSpace_top
     rw [Subsingleton.elim (𝓕 f) 0, eLpNorm_zero]
     exact zero_le
   -- If an endpoint vanished, so would the interpolation space.
-  have : Nontrivial X₀ := not_subsingleton_iff_nontrivial.1 fun _ ↦
-    not_subsingleton _ (subsingleton_of_subsingleton_fst (C := C) θ)
-  have : Nontrivial X₁ := not_subsingleton_iff_nontrivial.1 fun _ ↦
-    not_subsingleton _ (subsingleton_of_subsingleton_snd (C := C) θ)
+  obtain ⟨u, hu⟩ := exists_ne (0 : C.ComplexMethodSpace θ)
+  obtain ⟨_, _⟩ := ComplexMethodSpace.nontrivial_of_ne_zero hu
   have : Fact (θ ∈ Ioo (0 : ℝ) 1) := ⟨hθ⟩
   have h := fourierBound_meanSpace (C := refl ℂ ℂ) (q := ∞) hp₀ hp₁ le_top le_top hp (by simp)
     (h₀.complex hp₀) (h₁.complex hp₁)

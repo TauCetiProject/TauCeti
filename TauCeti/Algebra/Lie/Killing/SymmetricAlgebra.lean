@@ -37,6 +37,7 @@ assumed here is alternating, so the sum vanishes in `S²(L)`.
 
 * `TauCeti.killingSymmetricEquiv`: the algebra equivalence `S(L) ≃ S(L*)` induced by the Killing
   duality `TauCeti.killingDuality : L ≃ L*` of `TauCeti/Algebra/Lie/Killing/Duality.lean`.
+* `TauCeti.killingLieInvariantsEquiv`: its restriction to the invariants, `S(L)^L ≃ S(L*)^L`.
 * `TauCeti.symmetricCasimir`: the quadratic Casimir tensor `∑ᵢ xᵢ yᵢ ∈ S(L)`.
 
 ## Main results
@@ -49,10 +50,11 @@ assumed here is alternating, so the sum vanishes in `S²(L)`.
 * `TauCeti.map_killingSymmetricEquiv_lieInvariants`: it carries the invariants `S(L)^L` onto the
   invariant polynomial functions `S(L*)^L`.
 * `TauCeti.symmetricCasimir_def`, `TauCeti.symmetricCasimir_eq_sum`,
-  `TauCeti.symmetricCasimir_mem_homogeneousSubmodule`, `TauCeti.symmetricCasimir_mem_lieInvariants`,
-  `TauCeti.lift_killingForm_symmetricCasimir`, `TauCeti.symmetricCasimir_ne_zero`: defining
-  equation, basis independence, degree-two homogeneity, adjoint invariance, Killing evaluation, and
-  nonvanishing of `symmetricCasimir`.
+  `LieEquiv.map_symmetricCasimir`, `TauCeti.symmetricCasimir_mem_homogeneousSubmodule`,
+  `TauCeti.symmetricCasimir_mem_lieInvariants`, `TauCeti.lift_killingForm_symmetricCasimir`,
+  `TauCeti.symmetricCasimir_ne_zero`: defining equation, basis independence, naturality,
+  degree-two homogeneity, adjoint invariance, Killing evaluation, and nonvanishing of
+  `symmetricCasimir`.
 
 ## References
 
@@ -128,6 +130,29 @@ theorem map_killingSymmetricEquiv_lieInvariants :
       lieInvariants K L (Dual K L) := by
   rw [killingSymmetricEquiv, ← (killingDuality K L).map_lieInvariants, ← mapEquiv_toAlgHom]
 
+/-- **The Killing equivalence on invariants**: the isomorphism from `S(L)^L` to the invariant
+polynomial functions `S(L*)^L`, the restriction of `TauCeti.killingSymmetricEquiv`. -/
+noncomputable def killingLieInvariantsEquiv :
+    lieInvariants K L L ≃ₐ[K] lieInvariants K L (Dual K L) :=
+  (killingDuality K L).lieInvariantsEquiv
+
+/-- `TauCeti.killingLieInvariantsEquiv` is the restriction of `TauCeti.killingSymmetricEquiv`. -/
+@[simp]
+theorem coe_killingLieInvariantsEquiv_apply (p : lieInvariants K L L) :
+    (killingLieInvariantsEquiv K L p : SymmetricAlgebra K (Dual K L)) =
+      killingSymmetricEquiv K L p := by
+  rw [killingLieInvariantsEquiv, LieModuleEquiv.coe_lieInvariantsEquiv_apply,
+    killingSymmetricEquiv, mapEquiv_apply]
+
+/-- The inverse of `TauCeti.killingLieInvariantsEquiv` is the restriction of the inverse of
+`TauCeti.killingSymmetricEquiv`. -/
+@[simp]
+theorem coe_killingLieInvariantsEquiv_symm_apply (q : lieInvariants K L (Dual K L)) :
+    ((killingLieInvariantsEquiv K L).symm q : SymmetricAlgebra K L) =
+      (killingSymmetricEquiv K L).symm q := by
+  rw [killingLieInvariantsEquiv, LieModuleEquiv.coe_lieInvariantsEquiv_symm_apply,
+    killingSymmetricEquiv]
+
 /-! ### The quadratic symmetric Casimir -/
 
 /-- **The quadratic symmetric Casimir** `∑ᵢ xᵢ yᵢ ∈ S(L)`, obtained by applying generator
@@ -152,6 +177,21 @@ theorem symmetricCasimir_eq_sum {ι' : Type*} [DecidableEq ι'] [Fintype ι']
     symmetricCasimir K L = ∑ i, ι K L (b i) * ι K L (killingDualBasis b i) := by
   rw [symmetricCasimir, casimir_killingForm_eq_sum b, map_sum, map_sum]
   simp only [TensorProduct.map_tmul, LinearMap.mul'_apply]
+
+variable {K L} in
+/-- **The quadratic symmetric Casimir is natural in isomorphisms of Lie algebras.** -/
+@[simp]
+theorem _root_.LieEquiv.map_symmetricCasimir {L' : Type*} [LieRing L'] [LieAlgebra K L']
+    [FiniteDimensional K L'] [IsKilling K L'] (e : L ≃ₗ⁅K⁆ L') :
+    map K e.toLieHom.toLinearMap (symmetricCasimir K L) = symmetricCasimir K L' := by
+  let b := Module.finBasis K L
+  -- the images of `b` and of its dual basis are dual for the Killing form of `L'`
+  have hcas : ∑ i, e (b i) ⊗ₜ[K] e (killingDualBasis b i) = (killingForm K L').casimir :=
+    (LinearMap.sum_tmul_eq_casimir_iff _ (b.map e.toLinearEquiv) _ _).2 fun i j ↦ by
+      rw [killingForm_of_equiv_apply, LinearMap.BilinForm.apply_dualBasis_left]
+      exact if_congr eq_comm rfl rfl
+  rw [symmetricCasimir_eq_sum b, symmetricCasimir_def, ← hcas, map_sum, map_sum, map_sum]
+  simp
 
 /-- **The quadratic symmetric Casimir is homogeneous of degree two.** -/
 theorem symmetricCasimir_mem_homogeneousSubmodule :

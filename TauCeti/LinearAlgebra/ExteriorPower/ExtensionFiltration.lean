@@ -8,8 +8,11 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Basic
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.TensorProduct
 import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # The exterior-power extension filtration
@@ -47,7 +50,8 @@ injective: it identifies `⋀ⁱ M' ⊗ ⋀ʲ M''` with the graded piece `Fⁱ /
   `Submodule.exteriorPowerFiltration_eq_bot_of_lt`: `F⁰ = ⋀ⁿ M`, the filtration decreases, and
   `Fⁱ = 0` for `i > n`.
 * `LinearMap.exteriorPowerWedge f i j`: the wedge product `⋀ⁱ M' ⊗ ⋀ʲ M → ⋀ⁱ⁺ʲ M`,
-  `a ⊗ b ↦ f a ∧ b`, along a linear map `f : M' → M`.
+  `a ⊗ b ↦ f a ∧ b`, along a linear map `f : M' → M`; on pure wedges it is the wedge of the
+  concatenated family (`LinearMap.exteriorPowerWedge_tmul_ιMulti`).
 * `Submodule.exteriorPowerFiltration_range_eq_range`: `Fⁱ ⋀ⁱ⁺ʲ M` for `N = range f` is the range
   of `f.exteriorPowerWedge i j`.
 * `Submodule.map_exteriorPowerFiltration_le`: naturality in `(M, N)`.
@@ -68,6 +72,11 @@ injective: it identifies `⋀ⁱ M' ⊗ ⋀ʲ M''` with the graded piece `Fⁱ /
 * `Function.Exact.exteriorPowerGradedEquiv` and `Function.Exact.exteriorPowerGradedComponent`: for
   a short exact sequence with `M''` projective, the canonical isomorphism of `⋀ⁱ M' ⊗ ⋀ʲ M''` with
   `Fⁱ / Fⁱ⁺¹`, and the surjection `Fⁱ → ⋀ⁱ M' ⊗ ⋀ʲ M''` with kernel `Fⁱ⁺¹`.
+* `Function.Exact.exteriorPowerWedge_surjective`: for an exact sequence `M' → M → M'' → 0` with
+  `⋀ʳ⁺¹ M'' = 0`, the wedge product `⋀ⁿ M' ⊗ ⋀ʳ M → ⋀ⁿ⁺ʳ M` is surjective.
+* `TauCeti.exteriorPower.map_eq_id_of_exact_of_surjective`: for an exact sequence `M → N → P → 0`
+  with first map `f`, such that `⋀ⁿ⁺¹ f = 0` and `⋀ʳ⁺¹ P = 0`, an endomorphism of `N` that fixes the
+  image of `f` pointwise and induces the identity of `P` acts as the identity on `⋀ⁿ⁺ʳ N`.
 
 ## References
 
@@ -100,6 +109,15 @@ def exteriorPowerWedge (f : M' →ₗ[R] M) (i j : ℕ) :
 theorem coe_exteriorPowerWedge_tmul (f : M' →ₗ[R] M) (i j : ℕ) (a : ⋀[R]^i M') (b : ⋀[R]^j M) :
     (f.exteriorPowerWedge i j (a ⊗ₜ b) : ExteriorAlgebra R M) = ExteriorAlgebra.map f a * b := by
   simp [exteriorPowerWedge]
+
+/-- On pure wedges, `f.exteriorPowerWedge i j` concatenates the image under `f` of the first family
+with the second family. -/
+@[simp]
+theorem exteriorPowerWedge_tmul_ιMulti (f : M' →ₗ[R] M) (i j : ℕ) (v : Fin i → M')
+    (w : Fin j → M) :
+    f.exteriorPowerWedge i j (exteriorPower.ιMulti R i v ⊗ₜ exteriorPower.ιMulti R j w) =
+      exteriorPower.ιMulti R (i + j) (Fin.append (f ∘ v) w) :=
+  Subtype.ext (by simp [← ExteriorAlgebra.ιMulti_mul_ιMulti])
 
 /-- Naturality of the wedge product: for a commuting square `β ∘ f₁ = f₂ ∘ α`, the exterior power
 of `β` intertwines `f₁.exteriorPowerWedge i j` and `f₂.exteriorPowerWedge i j`. -/
@@ -666,6 +684,27 @@ theorem range_exteriorPowerGradedMap (hfg : Function.Exact f g) (hg : Function.S
     exteriorPowerGradedMap_comp_lTensor, LinearMap.range_comp,
     exteriorPowerFiltration_range_eq_range]
 
+/-- Let `M' → M → M'' → 0` be an exact sequence with first map `f`, such that `⋀ʳ⁺¹ M'' = 0`. Then
+the products `f a ∧ b` with `a` in `⋀ⁿ M'` and `b` in `⋀ʳ M` span `⋀ⁿ⁺ʳ M`. -/
+theorem exteriorPowerWedge_surjective (hfg : Function.Exact f g) (hg : Function.Surjective g)
+    (n : ℕ) {r : ℕ} [Subsingleton (⋀[R]^(r + 1) M'')] :
+    Function.Surjective (f.exteriorPowerWedge n r) := by
+  -- The first `n` steps of the extension filtration of the image of `f` are all of `⋀ⁿ⁺ʳ M`.
+  have key (i : ℕ) (hi : i ≤ n) :
+      (LinearMap.range f).exteriorPowerFiltration (n + r) i = ⊤ := by
+    induction i with
+    | zero => exact exteriorPowerFiltration_zero _ _
+    | succ i ih =>
+      obtain ⟨j, hj⟩ : ∃ j, n + r = i + j := ⟨n + r - i, by omega⟩
+      have : Subsingleton (⋀[R]^j M'') :=
+        TauCeti.exteriorPower.subsingleton_of_le (k := r + 1) (by omega)
+      -- As `⋀ʲ M'' = 0`, the graded piece `Fⁱ / Fⁱ⁺¹` vanishes.
+      rw [eq_top_iff, ← ih (by omega), hj, ← map_mkQ_eq_bot_iff,
+        ← hfg.range_exteriorPowerGradedMap hg i j, LinearMap.range_eq_bot]
+      exact Subsingleton.elim _ _
+  rw [← LinearMap.range_eq_top, ← exteriorPowerFiltration_range_eq_range]
+  exact key n le_rfl
+
 /-- **The graded pieces of the exterior-power extension filtration.** For a short exact sequence
 `0 → M' → M → M'' → 0` with `M''` projective, the canonical map `⋀ⁱ M' ⊗ ⋀ʲ M'' → ⋀ⁱ⁺ʲ M ⧸ Fⁱ⁺¹`
 is injective. -/
@@ -817,3 +856,30 @@ theorem mapQ_comp_exteriorPowerGradedMap {N N' N'' : Type*} [AddCommGroup N] [Mo
   simp [hβ, hγ]
 
 end Function.Exact
+
+/-! ### Unipotent endomorphisms of an exact sequence -/
+
+namespace TauCeti.exteriorPower
+
+variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  [AddCommGroup P] [Module R P]
+
+/-- Let `M → N → P → 0` be an exact sequence, with maps `f` and `q`, such that `⋀ⁿ⁺¹ f = 0` and
+`⋀ʳ⁺¹ P = 0`; for instance, `M` and `P` finite projective of constant ranks `n` and `r`. The map `f`
+need not be injective. An endomorphism `β` of `N` that fixes the image of `f` pointwise and induces
+the identity of `P` acts as the identity on `⋀ⁿ⁺ʳ N`. -/
+theorem map_eq_id_of_exact_of_surjective {n r : ℕ} {f : M →ₗ[R] N}
+    (hf : _root_.exteriorPower.map (n + 1) f = 0) [Subsingleton (⋀[R]^(r + 1) P)]
+    {q : N →ₗ[R] P} (he : Function.Exact f q) (hq : Function.Surjective q) (β : N →ₗ[R] N)
+    (hβf : ∀ x, β (f x) = f x) (hqβ : ∀ y, q (β y) = q y) :
+    _root_.exteriorPower.map (n + r) β = LinearMap.id := by
+  refine (LinearMap.cancel_right (he.exteriorPowerWedge_surjective hq n)).1
+    (linearMap_ext_tmul_ιMulti fun v z ↦ ?_)
+  have hβ : β ∘ Fin.append (f ∘ v) z = Fin.append (f ∘ v) (β ∘ z) := by
+    rw [Fin.comp_append, show β ∘ f ∘ v = f ∘ v from funext fun i ↦ hβf (v i)]
+  simp only [LinearMap.comp_apply, LinearMap.id_apply, LinearMap.exteriorPowerWedge_tmul_ιMulti,
+    _root_.exteriorPower.map_apply_ιMulti, hβ]
+  exact f.ιMulti_append_eq_of_sub_mem_range hf v fun j ↦ (he _).1 (by
+    rw [map_sub, Function.comp_apply, hqβ, sub_self])
+
+end TauCeti.exteriorPower

@@ -29,10 +29,18 @@ For a finite free basis of `k` elements, counting reduced words gives the growth
 ## Main results
 
 * `Group.Generators.wordLength_lift_of_lift_injective`: word length for a free basis.
+* `FreeGroup.wordLength_ofFreeGroupHom_id`: word length for the free generators of a free group.
+* `MonoidHom.freeGroupNorm_apply_le_mul`: a homomorphism of free groups that sends free generators
+  to elements of length at most `M` multiplies the word length by at most `M`.
+* `MulEquiv.freeGroupNorm_apply`: an isomorphism of free groups that sends free generators to
+  elements of length at most one preserves the word length.
 * `Group.Generators.growth_of_lift_injective` and
   `Group.Generators.growthExponent_of_lift_injective`: growth function and growth exponent for a
   finite free basis.
 * `Module.Basis.wordLength_addGenerators`: word length for a `ℤ`-basis.
+* `Module.Basis.wordLength_addGenerators_repr_smul_add_wordLength_neg_add`: the part of an
+  element along one basis element lies on a geodesic from `0` to it.
+* `TauCeti.wordLength_ofSet_int_singleton_one`: word length on `ℤ` for the generator `1`.
 
 ## References
 
@@ -55,6 +63,75 @@ theorem Group.Generators.wordLength_lift_of_lift_injective {G ι : Type*} [Group
   · obtain ⟨l, hl, he⟩ := P.exists_isGeodesic (P.lift w)
     rw [← he, hl.eq, ← hP he]
     exact FreeGroup.norm_mk_le
+
+/-- The `n`-th power of an element of a free basis has word length `|n|`. -/
+theorem Group.Generators.wordLength_val_zpow_of_lift_injective {G ι : Type*} [Group G]
+    (P : Group.Generators G ι) (hP : Function.Injective P.lift) (i : ι) (n : ℤ) :
+    P.wordLength (P.val i ^ n) = n.natAbs := by
+  classical
+  simpa using P.wordLength_lift_of_lift_injective hP (.of i ^ n)
+
+/-- For the free generators of a free group, the word length is the length of the reduced word. -/
+theorem FreeGroup.wordLength_ofFreeGroupHom_id {ι : Type*} [DecidableEq ι] (g : FreeGroup ι) :
+    (Group.Generators.ofFreeGroupHom (.id (FreeGroup ι)) Function.surjective_id).wordLength g =
+      g.norm := by
+  have h := Group.Generators.ofFreeGroupHom_lift (.id (FreeGroup ι)) Function.surjective_id
+  have hinj : Function.Injective
+      (Group.Generators.ofFreeGroupHom (.id (FreeGroup ι)) Function.surjective_id).lift := by
+    rw [h]
+    exact Function.injective_id
+  simpa [h] using Group.Generators.wordLength_lift_of_lift_injective _ hinj g
+
+/-- If a homomorphism of free groups sends each free generator to an element of word length at most
+`M`, then it multiplies the word length by at most `M`. -/
+theorem MonoidHom.freeGroupNorm_apply_le_mul {α β : Type*} [DecidableEq α] [DecidableEq β]
+    (f : FreeGroup α →* FreeGroup β) {M : ℕ} (hf : ∀ a, (f (.of a)).norm ≤ M) (g : FreeGroup α) :
+    (f g).norm ≤ M * g.norm := by
+  simp only [← FreeGroup.wordLength_ofFreeGroupHom_id] at hf ⊢
+  exact Group.Generators.wordLength_map_le_mul _ _ f (by simpa using hf) g
+
+/-- If an isomorphism of free groups sends free generators to elements of word length at most one,
+then so does its inverse. -/
+private theorem MulEquiv.freeGroupNorm_symm_of_le_one {α β : Type*} [DecidableEq α] [DecidableEq β]
+    (e : FreeGroup α ≃* FreeGroup β) (he : ∀ a, (e (.of a)).norm ≤ 1) (b : β) :
+    (e.symm (.of b)).norm ≤ 1 := by
+  -- Some generator is sent to `b` or its inverse: otherwise the exponent sum of `b` vanishes on
+  -- the image of `e`, which is the whole group.
+  obtain ⟨a, s, ha⟩ : ∃ a s, e (.of a) = .mk [(b, s)] := by
+    by_contra! h
+    let φ : FreeGroup β →* Multiplicative ℤ := FreeGroup.lift (Pi.mulSingle b (.ofAdd 1))
+    have hφ : φ.comp e.toMonoidHom = 1 := by
+      ext a
+      have hlen := he a
+      have hmk := FreeGroup.mk_toWord (x := e (.of a))
+      rw [FreeGroup.norm] at hlen
+      match hw : (e (.of a)).toWord with
+      | [] => simp [FreeGroup.toWord_eq_nil_iff.1 hw]
+      | [(c, s)] =>
+        rw [hw] at hmk
+        have hc : c ≠ b := by
+          rintro rfl
+          exact h a s hmk.symm
+        simp [← hmk, φ, hc]
+      | _ :: _ :: _ => simp [hw] at hlen
+    have hb := DFunLike.congr_fun hφ (e.symm (.of b))
+    simp [φ] at hb
+  cases s
+  · have hb : e.symm (.of b) = (.of a)⁻¹ := by
+      rw [e.symm_apply_eq, _root_.map_inv, ha, FreeGroup.mk_eq_inv_of, inv_inv]
+    simp [hb]
+  · have hb : e.symm (.of b) = .of a := by
+      rw [e.symm_apply_eq, ha, FreeGroup.mk_eq_of]
+    simp [hb]
+
+/-- An isomorphism of free groups that sends free generators to elements of word length at most one
+preserves the word length. -/
+theorem MulEquiv.freeGroupNorm_apply {α β : Type*} [DecidableEq α] [DecidableEq β]
+    (e : FreeGroup α ≃* FreeGroup β) (he : ∀ a, (e (.of a)).norm ≤ 1) (g : FreeGroup α) :
+    (e g).norm = g.norm := by
+  refine le_antisymm (by simpa using e.toMonoidHom.freeGroupNorm_apply_le_mul he g) ?_
+  simpa using e.symm.toMonoidHom.freeGroupNorm_apply_le_mul (e.freeGroupNorm_symm_of_le_one he)
+    (e g)
 
 /-- **Growth of a free group.** If the finite family `P` of `k` elements is a free basis of the
 group, that is if `P.lift` is injective, then the ball of radius `n` has
@@ -150,6 +227,25 @@ theorem wordLength_addGenerators_smul_add_smul {i j : ι} (hij : i ≠ j) (m n :
   simp only [wordLength_addGenerators, map_add, map_smul, repr_self, Finsupp.smul_single_one]
   exact Finsupp.sum_single_add_single _ _ _ _ _ hij (by simp)
 
+/-- The absolute value of a coordinate for a `ℤ`-basis is at most the word length. -/
+theorem natAbs_repr_le_wordLength_addGenerators (x : M) (i : ι) :
+    (b.repr x i).natAbs ≤ b.addGenerators.wordLength x := by
+  rw [wordLength_addGenerators]
+  simpa using Finsupp.single_le_sum (b.repr x) (g := fun _ n ↦ n.natAbs) (fun _ _ ↦ Nat.zero_le _) i
+
+/-- For a `ℤ`-basis, the part of `x` along `b i` lies on a geodesic from `0` to `x`: the word length
+of `x` is the sum of the word lengths of this part and of the remainder. -/
+theorem wordLength_addGenerators_repr_smul_add_wordLength_neg_add (x : M) (i : ι) :
+    b.addGenerators.wordLength (b.repr x i • b i) +
+      b.addGenerators.wordLength (-(b.repr x i • b i) + x) = b.addGenerators.wordLength x := by
+  classical
+  have hr : b.repr (-(b.repr x i • b i) + x) = (b.repr x).erase i := by
+    rw [neg_add_eq_sub, map_sub, map_smul, repr_self, Finsupp.smul_single_one,
+      Finsupp.erase_eq_sub_single]
+  simp only [wordLength_addGenerators, hr, map_smul, repr_self, Finsupp.smul_single_one]
+  rw [Finsupp.sum_single_index (by simp)]
+  exact Finsupp.add_sum_erase' _ i (fun _ (n : ℤ) ↦ n.natAbs) fun _ ↦ Int.natAbs_zero
+
 /-- If the basis consists of `b i` alone, the word length is the absolute value of the
 coordinate. -/
 theorem wordLength_addGenerators_of_subsingleton [Subsingleton ι] (i : ι) (x : M) :
@@ -158,3 +254,11 @@ theorem wordLength_addGenerators_of_subsingleton [Subsingleton ι] (i : ι) (x :
   rw [wordLength_addGenerators, Finsupp.sum_unique (by simp), Subsingleton.elim default i]
 
 end Module.Basis
+
+/-- The word length on `ℤ` for the generator `1` is the absolute value. -/
+@[simp]
+theorem TauCeti.wordLength_ofSet_int_singleton_one (n : ℤ) :
+    (AddGroup.Generators.ofSet Int.addSubgroupClosure_one).wordLength n = n.natAbs := by
+  rw [← AddGroup.Generators.wordLength_eq_of_range_eq
+    (Module.Basis.singleton Unit ℤ).addGenerators _ (by simp)]
+  simpa using (Module.Basis.singleton Unit ℤ).wordLength_addGenerators_of_subsingleton () n

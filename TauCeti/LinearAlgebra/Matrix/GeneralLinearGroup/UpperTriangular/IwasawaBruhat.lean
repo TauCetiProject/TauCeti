@@ -13,10 +13,12 @@ public import TauCeti.LinearAlgebra.Matrix.Permutation
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 
 /-!
-# The Iwasawa–Bruhat decomposition of `GL_m` over a valued field
+# The Iwasawa–Bruhat and Iwahori–Bruhat decompositions of `GL_m` over a valued field
 
 Let `K` be a field with a valuation subring `𝒪` (for instance the ring of integers of a
 nonarchimedean local field), and let `I₁ ⊆ GL_m(K)` be the image of the pro-`p` Iwahori subgroup
@@ -56,6 +58,11 @@ For `g ∈ I₁` the Iwahori factorization
 `TauCeti.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul` over `𝒪` gives the
 factor `u`, with `t = σ = 1`.
 
+The **Iwahori–Bruhat decomposition** `GL_m(K) = I₁ · N · I₁` is proved by elimination as well.
+Among the entries of largest valuation of `g` one takes the leftmost in the lowest row that
+contains one; operations of `I₁` on the rows and the columns then clear its row and its column, and
+one continues with the remaining rows.
+
 The file also establishes stability of `I₁` under conjugation by an adjacent transposition
 (after a right transvection adjustment), which feeds into the pro-`p` Iwahori–Hecke quadratic
 relation.
@@ -70,6 +77,8 @@ relation.
   `g = u * t * σ * k`.
 * `TauCeti.exists_eq_mul_diagGL_mul_permutationGL_mul_and_isLowerTriangular`: the same
   decomposition, with `u ∈ I₁` and `u⁻¹ * g` lower triangular when `g ∈ I₁`.
+* `TauCeti.exists_eq_mul_diagGL_mul_permutationGL_mul_mem_map_iwahoriOne`: the Iwahori–Bruhat
+  decomposition `g = x * t * σ * y` with `x, y ∈ I₁`.
 * `TauCeti.exists_contracting_decomposition_iwahoriOne`: when `[MulArchimedean 𝒪.ValueGroupˣ]` and
   `s` is strictly dominant, every `g ∈ GL_m(K)` factors as `g = u * t * w * k` with
   `w ∈ Set.range permutationGL`, `k ∈ I₁`, eventually
@@ -406,5 +415,151 @@ theorem exists_contracting_decomposition_iwahoriOne [MulArchimedean A.ValueGroup
   · filter_upwards [A.valuation.eventually_pow_mul_mem_dominantTorus hs t] with n hdom
     rw [← map_pow, ← map_mul, Valuation.diagGL_mem_dominantDiagSubmonoid_iff]
     exact (mem_dominantTorus_iff m A.valuation).mp hdom
+
+/-! ### The Iwahori–Bruhat decomposition -/
+
+/-- A matrix `1 - c rᵀ` with `r ⬝ c = 0` lies in `I₁` when the entries of `c rᵀ` are integral, and
+topologically nilpotent on and below the diagonal. -/
+private theorem exists_mem_map_iwahoriOne_eq_one_sub_vecMulVec {c r : m → K} (h : r ⬝ᵥ c = 0)
+    (hle : ∀ i j, A.valuation (c i * r j) ≤ 1)
+    (hlt : ∀ i j, j ≤ i → A.valuation (c i * r j) < 1) :
+    ∃ x ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)),
+      (x : Matrix m m K) = 1 - vecMulVec c r := by
+  let x : GL m K := oneSubVecMulVecGL (-1) c r (by simp [h])
+  have hx (i j : m) : x i j = (1 : Matrix m m K) i j - c i * r j := by
+    rw [coe_oneSubVecMulVecGL, Matrix.sub_apply, vecMulVec_apply]
+  refine ⟨x, (mem_map_iwahoriOne_iff A).mpr
+    ⟨fun i j ↦ ?_, fun i j hij ↦ ?_, fun i ↦ ?_⟩, coe_oneSubVecMulVecGL _ _ _ _⟩
+  · rw [hx, Matrix.one_apply]
+    refine (A.valuation.map_sub _ _).trans (max_le ?_ (hle i j))
+    split_ifs <;> simp
+  · rw [hx, one_apply_ne hij.ne', zero_sub, Valuation.map_neg]
+    exact hlt i j hij.le
+  · rw [hx, one_apply_eq, sub_sub_cancel_left, Valuation.map_neg]
+    exact hlt i i le_rfl
+
+/-- **Clearing a pivot.** If the entry `M i₀ j₀ ≠ 0` has the largest valuation in its row and its
+column, strictly larger than that of the entries below it and to its left, then operations of `I₁`
+on the rows and columns of `M` clear the rest of the row `i₀` and of the column `j₀`. -/
+private theorem exists_mem_map_iwahoriOne_mul_mul_apply (M : GL m K) {i₀ j₀ : m}
+    (h₀ : M i₀ j₀ ≠ 0)
+    (hcol : ∀ i, A.valuation (M i j₀) ≤ A.valuation (M i₀ j₀))
+    (hcol' : ∀ i, i₀ < i → A.valuation (M i j₀) < A.valuation (M i₀ j₀))
+    (hrow : ∀ j, A.valuation (M i₀ j) ≤ A.valuation (M i₀ j₀))
+    (hrow' : ∀ j < j₀, A.valuation (M i₀ j) < A.valuation (M i₀ j₀)) :
+    ∃ x ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)),
+      ∃ y ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)),
+        (x * M * y) i₀ j₀ = M i₀ j₀ ∧ (∀ i ≠ i₀, (x * M * y) i j₀ = 0) ∧
+          (∀ j ≠ j₀, (x * M * y) i₀ j = 0) ∧
+          ∀ i ≠ i₀, ∀ j ≠ j₀, (x * M * y) i j = M i j - M i j₀ * (M i₀ j₀)⁻¹ * M i₀ j := by
+  have hpos : 0 < A.valuation (M i₀ j₀) := pos_iff_ne_zero.mpr (A.valuation.ne_zero_iff.mpr h₀)
+  obtain ⟨x, hx, hxM⟩ := exists_mem_map_iwahoriOne_eq_one_sub_vecMulVec A
+    (c := Function.update (fun i ↦ M i j₀ * (M i₀ j₀)⁻¹) i₀ 0) (r := Pi.single i₀ 1) (by simp)
+    (fun i j ↦ by
+      by_cases hi : i = i₀ <;> by_cases hj : j = i₀ <;>
+        simp [hi, hj, ← div_eq_mul_inv, div_le_one₀ hpos, hcol])
+    (fun i j hij ↦ by
+      rcases eq_or_ne i i₀ with rfl | hi
+      · simp
+      rcases eq_or_ne j i₀ with rfl | hj
+      · simpa [hi, ← div_eq_mul_inv, div_lt_one₀ hpos] using hcol' i (hij.lt_of_ne hi.symm)
+      · simp [hj])
+  obtain ⟨y, hy, hyM⟩ := exists_mem_map_iwahoriOne_eq_one_sub_vecMulVec A
+    (c := Pi.single j₀ 1) (r := Function.update (fun j ↦ (M i₀ j₀)⁻¹ * M i₀ j) j₀ 0) (by simp)
+    (fun i j ↦ by
+      by_cases hi : i = j₀ <;> by_cases hj : j = j₀ <;>
+        simp [hi, hj, inv_mul_le_one₀ hpos, hrow])
+    (fun i j hij ↦ by
+      rcases eq_or_ne j j₀ with rfl | hj
+      · simp
+      rcases eq_or_ne i j₀ with rfl | hi
+      · simpa [hj, inv_mul_lt_one₀ hpos] using hrow' j (hij.lt_of_ne hj)
+      · simp [hi])
+  have key (i j : m) : (x * M * y) i j =
+      (M i j - Function.update (fun i ↦ M i j₀ * (M i₀ j₀)⁻¹) i₀ 0 i * M i₀ j) -
+        (M i j₀ - Function.update (fun i ↦ M i j₀ * (M i₀ j₀)⁻¹) i₀ 0 i * M i₀ j₀) *
+          Function.update (fun j ↦ (M i₀ j₀)⁻¹ * M i₀ j) j₀ 0 j := by
+    simp [hxM, hyM, sub_mul, mul_sub, vecMulVec_mul, mul_vecMulVec, vecMulVec_apply]
+  refine ⟨x, hx, y, hy, by simp [key], fun i hi ↦ by simp [key, hi, h₀],
+    fun j hj ↦ by simp [key, hj, h₀], fun i hi j hj ↦ by simp [key, hi, hj, h₀]⟩
+
+/-- **Choice of a pivot.** Among the entries of largest valuation in a nonempty set `s` of rows,
+take one in the lowest row, and in this row the leftmost. -/
+private theorem exists_pivot (g : GL m K) {s : Finset m} (hs : s.Nonempty) :
+    ∃ i₀ ∈ s, ∃ j₀, g i₀ j₀ ≠ 0 ∧ (∀ i ∈ s, ∀ j, A.valuation (g i j) ≤ A.valuation (g i₀ j₀)) ∧
+      (∀ i ∈ s, i₀ < i → ∀ j, A.valuation (g i j) < A.valuation (g i₀ j₀)) ∧
+        ∀ j < j₀, A.valuation (g i₀ j) < A.valuation (g i₀ j₀) := by
+  obtain ⟨i₁, hi₁⟩ := hs
+  obtain ⟨⟨i₀, j₀⟩, hmem, hmax⟩ := (s ×ˢ Finset.univ).exists_max_image
+    (fun e ↦ toLex (A.valuation (g e.1 e.2), toLex (e.1, OrderDual.toDual e.2)))
+    ⟨(i₁, i₁), by simp [hi₁]⟩
+  have hi₀ : i₀ ∈ s := by simpa using hmem
+  simp only [Finset.mem_product, Finset.mem_univ, and_true, Prod.forall, Prod.Lex.toLex_le_toLex,
+    OrderDual.toDual_le_toDual] at hmax
+  have hle (i) (hi : i ∈ s) (j : m) : A.valuation (g i j) ≤ A.valuation (g i₀ j₀) :=
+    (hmax i j hi).elim le_of_lt fun h ↦ h.1.le
+  refine ⟨i₀, hi₀, j₀, fun h ↦ ?_, hle,
+    fun i hi hlt j ↦ (hmax i j hi).resolve_right (by simp [hlt.not_gt, hlt.ne']),
+    fun j hlt ↦ (hmax i₀ j hi₀).resolve_right (by simp [hlt.not_ge])⟩
+  refine g.det_ne_zero (det_eq_zero_of_row_eq_zero i₀ fun j ↦ ?_)
+  simpa [h] using hle i₀ hi₀ j
+
+/-- **The Iwahori–Bruhat decomposition of `GL_m(K)`.** For a valuation subring `𝒪` of `K`, every
+`g ∈ GL_m(K)` is `x * t * σ * y` with `t` diagonal, `σ` a permutation matrix, and `x` and `y` in the
+image of the pro-`p` Iwahori subgroup of `GL_m(𝒪)`. -/
+theorem exists_eq_mul_diagGL_mul_permutationGL_mul_mem_map_iwahoriOne (g : GL m K) :
+    ∃ x ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)),
+      ∃ (t : m → Kˣ) (σ : Equiv.Perm m),
+        ∃ y ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)),
+          g = x * GeneralLinearGroup.diagonal t * permutationGL σ * y := by
+  -- `s` contains the rows that have not been cleared yet.
+  suffices H : ∀ (s : Finset m) (g : GL m K), (∀ i ∉ s, ∃ j, g i j ≠ 0 ∧
+      (∀ j' ≠ j, g i j' = 0) ∧ ∀ i' ≠ i, g i' j = 0) → ∃ x ∈ (iwahoriOne m A).map
+        (GeneralLinearGroup.map (algebraMap A K)), ∃ (t : m → Kˣ) (σ : Equiv.Perm m),
+        ∃ y ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)),
+          g = x * GeneralLinearGroup.diagonal t * permutationGL σ * y from
+    H Finset.univ g (by simp)
+  clear g
+  intro s
+  induction s using Finset.strongInduction with | H s ih
+  intro g hs
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · choose q _ hrow _ using fun i ↦ hs i (Finset.notMem_empty i)
+    obtain ⟨t, σ, rfl⟩ := exists_eq_diagGL_mul_permutationGL_of_forall_eq_of_ne_zero_of_ne_zero
+      fun i j l hj hl ↦ (not_imp_comm.mp (hrow i j) hj).trans (not_imp_comm.mp (hrow i l) hl).symm
+    exact ⟨1, one_mem _, t, σ, 1, one_mem _, by simp⟩
+  obtain ⟨i₀, hi₀, j₀, h₀, hle, hlt, hlt'⟩ := exists_pivot A g hne
+  -- A cleared row vanishes in the column `j₀`.
+  have hout {i} (hi : i ∉ s) : g i j₀ = 0 := by
+    obtain ⟨j, -, hrow, hcol⟩ := hs i hi
+    refine hrow _ fun h ↦ h₀ ?_
+    exact h ▸ hcol i₀ (ne_of_mem_of_not_mem hi₀ hi)
+  obtain ⟨x, hx, y, hy, h₁, h₂, h₃, h₄⟩ := exists_mem_map_iwahoriOne_mul_mul_apply A g h₀
+    (fun i ↦ by
+      by_cases hi : i ∈ s
+      · exact hle i hi j₀
+      · simp [hout hi])
+    (fun i h ↦ by
+      by_cases hi : i ∈ s
+      · exact hlt i hi h j₀
+      · simpa [hout hi, pos_iff_ne_zero] using h₀)
+    (hle i₀ hi₀) hlt'
+  obtain ⟨x', hx', t, σ, y', hy', h⟩ := ih (s.erase i₀) (Finset.erase_ssubset hi₀) (x * g * y)
+    fun i hi ↦ by
+      rcases eq_or_ne i i₀ with rfl | hne
+      · exact ⟨j₀, h₁.trans_ne h₀, h₃, h₂⟩
+      have hi' : i ∉ s := fun h ↦ hi (Finset.mem_erase.mpr ⟨hne, h⟩)
+      obtain ⟨j, hj, hrow, hcol⟩ := hs i hi'
+      have hjj₀ : j ≠ j₀ := fun h ↦ hj (h ▸ hout hi')
+      refine ⟨j, ?_, fun j' hj' ↦ ?_, fun i' hi' ↦ ?_⟩
+      · rwa [h₄ i hne j hjj₀, hcol i₀ hne.symm, mul_zero, sub_zero]
+      · rcases eq_or_ne j' j₀ with rfl | hj₀
+        · exact h₂ i hne
+        · rw [h₄ i hne j' hj₀, hrow j' hj', hout hi', zero_mul, zero_mul, sub_zero]
+      · rcases eq_or_ne i' i₀ with rfl | hi₀
+        · exact h₃ j hjj₀
+        · rw [h₄ i' hi₀ j hjj₀, hcol i' hi', hcol i₀ hne.symm, mul_zero, sub_zero]
+  exact ⟨x⁻¹ * x', mul_mem (inv_mem hx) hx', t, σ, y' * y⁻¹, mul_mem hy' (inv_mem hy), by
+    rw [show g = x⁻¹ * (x * g * y) * y⁻¹ by group, h]; group⟩
 
 end TauCeti

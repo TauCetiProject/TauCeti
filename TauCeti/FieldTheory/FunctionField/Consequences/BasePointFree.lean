@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Consequences.Clifford
 public import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
 public import TauCeti.FieldTheory.FunctionField.Divisor.Conorm
+public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Automorphism
 
 /-!
 # Base-point-free divisors
@@ -38,6 +39,10 @@ Riemann–Roch in high degree above it.
 
 * `TauCeti.Divisor.isBasePointFree_iff_forall_exists_ord_eq`: base-point-freeness means that at
   every place some section has the exact pole order prescribed by `D`.
+* `TauCeti.Divisor.IsBasePointFree.le_of_riemannRochSpace_le`: a base-point-free divisor is the
+  least divisor whose Riemann–Roch space contains its sections.
+* `TauCeti.Divisor.IsBasePointFree.exists_eq_riemannRochSpaceTwistEquiv`: a map `f ↦ c σ(f)` of
+  a base-point-free linear system onto itself is a twist.
 * `TauCeti.Divisor.riemannRochSpace_sub_ofPoint_eq_of_forall_mem_fieldRange`: if the sections of
   `D` come from a subfield `K` and `P` is not a base point, then a section vanishing at `P`
   vanishes on the whole fibre over `P ∩ K`.
@@ -148,11 +153,49 @@ theorem isBasePointFree_iff_forall_exists_ord_eq (hF : IsFunctionField k F) :
       ∀ P : Place k F, ∃ f ∈ riemannRochSpace D, f ≠ 0 ∧ P.ord f = -D.coeff P :=
   forall_congr' fun P ↦ dim_sub_ofPoint_lt_iff hF P
 
+/-- **A base-point-free divisor is the least divisor containing its sections**: if every section
+of a base-point-free divisor `D` lies in `L(E)`, then `D ≤ E`. -/
+theorem IsBasePointFree.le_of_riemannRochSpace_le (hD : IsBasePointFree D)
+    (h : riemannRochSpace D ≤ riemannRochSpace E) : D ≤ E :=
+  WeilDivisor.le_iff.mpr fun P ↦ by
+    -- a section outside `L(D - P)` has the exact pole order `D(P)` at `P`
+    obtain ⟨f, hf, hfP⟩ := exists_mem_notMem_of_lt (riemannRochSpace_lt_of_dim_lt
+      (riemannRochSpace_mono (sub_le_self D (WeilDivisor.ofPoint_nonneg P))) (hD P))
+    have hf0 : f ≠ 0 := fun h0 ↦ hfP (h0 ▸ zero_mem _)
+    have := (mem_riemannRochSpace_iff_neg_le_ord hf0).mp (h hf) P
+    have := ord_eq_neg_coeff_of_not_mem_sub_ofPoint hf hfP
+    omega
+
 /-- A base-point-free divisor has a nonzero Riemann–Roch space. -/
 theorem IsBasePointFree.dim_pos (hF : IsFunctionField k F) (hD : IsBasePointFree D) :
     0 < dim D := by
   obtain ⟨P⟩ := Place.nonempty hF
   exact (Nat.zero_le _).trans_lt (hD P)
+
+/-- **A map `f ↦ c σ(f)` of a base-point-free linear system onto itself is a twist.** Let `D` be
+base-point-free and let `g` be a surjective linear endomorphism of `L(D)` with `g f = c σ(f)` for
+an automorphism `σ` of `F` and some `c ∈ F`. Then `c` is a unit `u` with `D = σ • D - div u`, and
+`g` is the twist `f ↦ u σ(f)` of `L(D)`. -/
+theorem IsBasePointFree.exists_eq_riemannRochSpaceTwistEquiv (hF : IsFunctionField k F)
+    (hD : D.IsBasePointFree) {σ : F ≃ₐ[k] F} {c : F}
+    {g : riemannRochSpace D →ₗ[k] riemannRochSpace D} (hg : Function.Surjective g)
+    (h : ∀ f, (g f : F) = c * σ f) :
+    ∃ (u : Fˣ) (hu : D = σ • D - Divisor.principal hF u),
+      g = (Divisor.riemannRochSpaceTwistEquiv σ hF u hu).toLinearMap := by
+  have hc : c ≠ 0 := by
+    rintro rfl
+    have : Nontrivial (riemannRochSpace D) :=
+      Module.nontrivial_of_finrank_pos (R := k) ((Divisor.dim_def D).symm ▸ hD.dim_pos hF)
+    exact LinearMap.ne_zero_of_surjective hg (LinearMap.ext fun f ↦ Subtype.ext (by simp [h]))
+  have hu : D = σ • D - Divisor.principal hF (Units.mk0 c hc) := by
+    refine Divisor.eq_of_le_of_degree_eq hF (hD.le_of_riemannRochSpace_le fun f hf ↦ ?_) ?_
+    · obtain ⟨f', hf'⟩ := hg ⟨f, hf⟩
+      have hf'' : f = c * σ f' := by rw [← h, hf']
+      rw [hf'']
+      exact mul_mem_riemannRochSpace_sub_principal hF (Units.mk0 c hc)
+        ((mem_riemannRochSpace_smul_iff σ D).mpr f'.property)
+    · rw [map_sub, Divisor.degree_principal, sub_zero, Divisor.degree_smul]
+  exact ⟨Units.mk0 c hc, hu, LinearMap.ext fun f ↦ Subtype.ext (by simp [h])⟩
 
 /-- **The zero divisor is base-point-free**, over any constant field: its complete linear system
 is the single divisor `0`. -/

@@ -21,7 +21,8 @@ import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
 
 This file supplies componentwise smallness, countability, zero morphisms, and zero objects for
 Cartesian product categories. These structures let additive constructions and invariants apply to
-products.
+products. An object of a product category is zero exactly when both components are
+(`CategoryTheory.Prod.isZero_iff`).
 
 It also shows that pushout and pullback squares in a product category are detected
 componentwise: a square in `C × D` is a pushout (resp. pullback) exactly when both of its
@@ -29,7 +30,11 @@ projected squares are (`CategoryTheory.IsPushout.fst`, `CategoryTheory.IsPushout
 `CategoryTheory.IsPushout.prod`, and their pullback counterparts). Epimorphisms and monomorphisms
 in `C × D` are likewise characterized componentwise (`CategoryTheory.Prod.epi_iff`,
 `CategoryTheory.Prod.mono_iff`), and the projections `Prod.fst C D` and `Prod.snd C D` preserve
-epimorphisms, monomorphisms, limits of arbitrary size, and colimits of arbitrary size.
+epimorphisms, monomorphisms, limits of arbitrary size, and colimits of arbitrary size. They also
+jointly reflect colimits (`CategoryTheory.Limits.Cocone.isColimitOfProd`), so a product category has
+the colimits that both factors have, and a functor into `C × D` preserves the colimits that both of
+its components preserve (`CategoryTheory.Functor.preservesColimitsOfShape_prod'`); so does a product
+of two functors (`CategoryTheory.Functor.preservesColimitsOfShape_prod`).
 
 Products of natural transformations compose componentwise
 (`CategoryTheory.NatTrans.prod_comp_prod`).
@@ -156,6 +161,14 @@ end IsPullback
 
 namespace Prod
 
+/-- The first projection is essentially surjective when the second factor is inhabited. -/
+instance essSurj_fst [Nonempty D] : (Prod.fst C D).EssSurj :=
+  (Prod.fst C D).essSurj_of_surj _root_.Prod.fst_surjective
+
+/-- The second projection is essentially surjective when the first factor is inhabited. -/
+instance essSurj_snd [Nonempty C] : (Prod.snd C D).EssSurj :=
+  (Prod.snd C D).essSurj_of_surj _root_.Prod.snd_surjective
+
 universe w w'
 
 /-- Precomposing `ψ × 𝟭` with `Prod.sectR l D` agrees with `Prod.sectR (ψ.obj l) D` on arrows. -/
@@ -278,6 +291,98 @@ open Limits
       unique_from Y := pair (h.unique_from Y.1) (k.unique_from Y.2) }
 
 end Prod
+
+/-- The two projections jointly reflect colimits: a cocone in a product of two categories is a
+colimit as soon as both of its projections are. This is the binary analogue of
+`CategoryTheory.Limits.Cocone.isColimitOfPiEval`. -/
+def Limits.Cocone.isColimitOfProd {J : Type*} [Category* J] {F : J ⥤ C × D} (c : Limits.Cocone F)
+    (h₁ : Limits.IsColimit ((Prod.fst C D).mapCocone c))
+    (h₂ : Limits.IsColimit ((Prod.snd C D).mapCocone c)) : Limits.IsColimit c where
+  desc s := Prod.mkHom (h₁.desc ((Prod.fst C D).mapCocone s))
+    (h₂.desc ((Prod.snd C D).mapCocone s))
+  fac s j := Prod.hom_ext (h₁.fac ((Prod.fst C D).mapCocone s) j)
+    (h₂.fac ((Prod.snd C D).mapCocone s) j)
+  uniq s m hm := Prod.hom_ext
+    (h₁.uniq ((Prod.fst C D).mapCocone s) m.1 fun j ↦ congrArg _root_.Prod.fst (hm j))
+    (h₂.uniq ((Prod.snd C D).mapCocone s) m.2 fun j ↦ congrArg _root_.Prod.snd (hm j))
+
+section Colimits
+
+open Limits
+
+namespace Prod
+
+variable {A C : Type*} [Category* A] [Category* C] {J : Type*} [Category* J] {D : J ⥤ A × C}
+
+/-- Assemble cocones over the two components of a diagram into a cocone in the product category.
+This is the binary analogue of `CategoryTheory.Pi.coconeOfCoconeCompEval`. -/
+@[expose] def coconeOfCoconeCompFstSnd (c₁ : Cocone (D ⋙ Prod.fst A C))
+    (c₂ : Cocone (D ⋙ Prod.snd A C)) : Cocone D where
+  pt := (c₁.pt, c₂.pt)
+  ι :=
+    { app := fun j => Prod.mkHom (c₁.ι.app j) (c₂.ι.app j)
+      naturality := fun _ _ f => Prod.hom_ext (c₁.ι.naturality f) (c₂.ι.naturality f) }
+
+@[simp] lemma coconeOfCoconeCompFstSnd_pt (c₁ : Cocone (D ⋙ Prod.fst A C))
+    (c₂ : Cocone (D ⋙ Prod.snd A C)) : (coconeOfCoconeCompFstSnd c₁ c₂).pt = (c₁.pt, c₂.pt) :=
+  rfl
+
+@[simp] lemma coconeOfCoconeCompFstSnd_ι_app (c₁ : Cocone (D ⋙ Prod.fst A C))
+    (c₂ : Cocone (D ⋙ Prod.snd A C)) (j : J) :
+    (coconeOfCoconeCompFstSnd c₁ c₂).ι.app j = Prod.mkHom (c₁.ι.app j) (c₂.ι.app j) :=
+  rfl
+
+/-- The cocone assembled from colimit cocones of both components is a colimit cocone. -/
+def isColimitCoconeOfCoconeCompFstSnd {c₁ : Cocone (D ⋙ Prod.fst A C)}
+    {c₂ : Cocone (D ⋙ Prod.snd A C)} (h₁ : IsColimit c₁) (h₂ : IsColimit c₂) :
+    IsColimit (coconeOfCoconeCompFstSnd c₁ c₂) :=
+  -- The two projections of the assembled cocone are by definition `c₁` and `c₂`.
+  (coconeOfCoconeCompFstSnd c₁ c₂).isColimitOfProd h₁ h₂
+
+end Prod
+
+/-- A diagram in a binary product of categories has a colimit if both of its components do; the
+colimit is computed componentwise, see `CategoryTheory.Limits.Cocone.isColimitOfProd`. -/
+theorem Prod.hasColimit_of_hasColimit_comp_fst_of_hasColimit_comp_snd
+    {A C : Type*} [Category* A] [Category* C]
+    {J : Type*} [Category* J] (D : J ⥤ A × C)
+    [HasColimit (D ⋙ Prod.fst A C)] [HasColimit (D ⋙ Prod.snd A C)] : HasColimit D :=
+  HasColimit.mk
+    { cocone := Prod.coconeOfCoconeCompFstSnd (colimit.cocone _) (colimit.cocone _)
+      isColimit := Prod.isColimitCoconeOfCoconeCompFstSnd (colimit.isColimit _)
+        (colimit.isColimit _) }
+
+/-- A binary product of categories with colimits of shape `J` has such colimits. -/
+instance hasColimitsOfShape_prod {A C : Type*} [Category* A] [Category* C]
+    (J : Type*) [Category* J] [HasColimitsOfShape J A] [HasColimitsOfShape J C] :
+    HasColimitsOfShape J (A × C) :=
+  ⟨fun D => Prod.hasColimit_of_hasColimit_comp_fst_of_hasColimit_comp_snd D⟩
+
+/-- A functor into a binary product preserves colimits of a given shape when both components
+do. -/
+instance Functor.preservesColimitsOfShape_prod'
+    {K A C : Type*} [Category* K] [Category* A] [Category* C]
+    (F : K ⥤ A) (G : K ⥤ C) (J : Type*) [Category* J]
+    [PreservesColimitsOfShape J F] [PreservesColimitsOfShape J G] :
+    PreservesColimitsOfShape J (F.prod' G) := by
+  refine ⟨fun {D} => ⟨fun {c} hc => ?_⟩⟩
+  -- By definition of `Functor.prod'`, the projections of `(F.prod' G).mapCocone c` are
+  -- `F.mapCocone c` and `G.mapCocone c`.
+  exact ⟨((F.prod' G).mapCocone c).isColimitOfProd (isColimitOfPreserves F hc)
+    (isColimitOfPreserves G hc)⟩
+
+/-- The product `K × L ⥤ A × C` of two functors that preserve colimits of a given shape preserves
+them as well. -/
+instance Functor.preservesColimitsOfShape_prod
+    {K L A C : Type*} [Category* K] [Category* L] [Category* A] [Category* C]
+    (F : K ⥤ A) (G : L ⥤ C) (J : Type*) [Category* J]
+    [PreservesColimitsOfShape J F] [PreservesColimitsOfShape J G] :
+    PreservesColimitsOfShape J (F.prod G) :=
+  -- By definition `F.prod G` is the functor with components `Prod.fst K L ⋙ F` and
+  -- `Prod.snd K L ⋙ G`.
+  inferInstanceAs (PreservesColimitsOfShape J ((Prod.fst K L ⋙ F).prod' (Prod.snd K L ⋙ G)))
+
+end Colimits
 
 end CategoryTheory
 

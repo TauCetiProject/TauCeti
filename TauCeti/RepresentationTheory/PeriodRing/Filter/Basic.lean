@@ -119,13 +119,7 @@ theorem baseChange_mem_periodInvariantsFilter {V₁ V₂ : Type*} [AddCommMonoid
     f.baseChange B x ∈ ρ₂.periodInvariantsFilter B E l := by
   rw [mem_periodInvariantsFilter_iff] at hx ⊢
   filter_upwards [hx, hf] with g hg hfg
-  -- At such `g`, base change of `f` commutes with the two period actions.
-  have key (y : B ⊗[F] V₁) :
-      ρ₂.periodAction B g (f.baseChange B y) = f.baseChange B (ρ₁.periodAction B g y) := by
-    induction y using TensorProduct.inductionOn with
-    | tmul b v => simp [hfg]
-    | add y z hy hz => simp [hy, hz]
-  rw [key, hg]
+  rw [periodAction_baseChange_apply_of_forall hfg, hg]
 
 variable (B E) in
 /-- Fontaine's comparison map `B ⊗[E] D_{B,l}(V) → B ⊗[F] V` for periods fixed along `l`. -/

@@ -97,6 +97,13 @@ noncomputable def projModelNeg : W.projModel ⟶ W.projModel :=
   eqToHom (congrArg projModel W.negVariableChange_smul_self.symm) ≫
     (W.projModelVariableChangeIso W.negVariableChange).hom
 
+/-- The negation morphism is the isomorphism given by the change of variables
+`negVariableChange W`, which fixes `W`. -/
+theorem projModelNeg_def : W.projModelNeg =
+    eqToHom (congrArg projModel W.negVariableChange_smul_self.symm) ≫
+      (W.projModelVariableChangeIso W.negVariableChange).hom :=
+  (rfl)
+
 -- `projModelNeg W` is induced by any change of variables equal to `negVariableChange W`.
 private theorem projModelNeg_eq {C : VariableChange R} (hC : W.negVariableChange = C)
     (h : C • W = W) :

@@ -11,7 +11,6 @@ public import TauCeti.Probability.RandomPolynomial.FubiniStudy
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Kernel.MeasurableLIntegral
 import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
-import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.PosDef.Smul
 import TauCeti.MeasureTheory.Measure.ProductKernel
@@ -54,6 +53,9 @@ absolute determinant of a square Gaussian matrix evaluates the kernel.
   metrics `Gᵢ` are proportional to one matrix.
 * `Matrix.PosSemidef.kacRiceKernel_zero`: for identically distributed rows, the kernel at `u = 0` is
   the intensity of common zeros.
+* `TauCeti.kacRiceKernel_mul_zero`: if the functions `φ i k` are differentiable at `t`, multiplying
+  those of each row by a function that is differentiable at `t` and does not vanish there does not
+  change the kernel at `t` and the level `0`.
 * `TauCeti.kacRiceKernel_congr`: the kernel at `t` depends only on the functions near `t`.
 * `TauCeti.continuous_kacRiceKernel`: the kernel is continuous in the level `u`.
 * `TauCeti.measurable_uncurry_kacRiceKernel`: the kernel is jointly measurable in the point `t` and
@@ -129,6 +131,70 @@ theorem kacRiceKernel_congr (S : ∀ i, Matrix (ι i) (ι i) ℝ)
   ext u
   simp only [kacRiceKernel_def, fubiniStudyPullback_congr (S _) (h _), (h _ _).fderiv_eq,
     (h _ _).eq_of_nhds]
+
+/-- The kernel at the level `0`: the density expression of `N(0, diag(qᵢ))` at `0` times the mean
+absolute determinant of a matrix with independent rows of laws `N(0, qᵢ Gᵢ)`. -/
+theorem kacRiceKernel_zero_eq (S : ∀ i, Matrix (ι i) (ι i) ℝ)
+    (φ : ∀ i, ι i → EuclideanSpace ℝ (Fin m) → ℝ) (t : EuclideanSpace ℝ (Fin m)) :
+    kacRiceKernel S φ t 0 =
+      multivariateGaussianPDF 0 (diagonal fun i ↦ (φ i · t) ⬝ᵥ S i *ᵥ (φ i · t)) 0 *
+        ∫⁻ z : Fin m → EuclideanSpace ℝ (Fin m), ENNReal.ofReal |(Matrix.of fun i j ↦ z i j).det|
+          ∂Measure.pi fun i ↦ multivariateGaussian 0
+            (((φ i · t) ⬝ᵥ S i *ᵥ (φ i · t)) • (S i).fubiniStudyPullback (φ i) t) := by
+  simp [kacRiceKernel_def]
+
+/-- **Projective invariance of the kernel at level zero.** Let the functions `φ i k` and the
+multipliers `g i` be differentiable at `t`, with `g i t ≠ 0`. Multiplying the functions of each row
+`i` by `g i` does not change the kernel at `t` and the level `0`. -/
+theorem kacRiceKernel_mul_zero {S : ∀ i, Matrix (ι i) (ι i) ℝ}
+    {φ : ∀ i, ι i → EuclideanSpace ℝ (Fin m) → ℝ} {t : EuclideanSpace ℝ (Fin m)}
+    (hS : ∀ i, (S i).IsHermitian) {g : Fin m → EuclideanSpace ℝ (Fin m) → ℝ}
+    (hg : ∀ i, DifferentiableAt ℝ (g i) t) (hφ : ∀ i k, DifferentiableAt ℝ (φ i k) t)
+    (hgt : ∀ i, g i t ≠ 0) :
+    kacRiceKernel S (fun i k x ↦ g i x * φ i k x) t 0 = kacRiceKernel S φ t 0 := by
+  have hq (i : Fin m) : (fun k ↦ g i t * φ i k t) ⬝ᵥ S i *ᵥ (fun k ↦ g i t * φ i k t) =
+      g i t ^ 2 * ((φ i · t) ⬝ᵥ S i *ᵥ (φ i · t)) := by
+    have h : (fun k ↦ g i t * φ i k t) = g i t • (φ i · t) := by ext; simp
+    rw [h, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_smul, smul_eq_mul, sq]
+  rw [kacRiceKernel_zero_eq, kacRiceKernel_zero_eq]
+  simp only [hq, (hS _).fubiniStudyPullback_mul (hg _) (hφ _) (hgt _)]
+  -- only the values `q i` of the forms matter from here on
+  generalize hqi : (fun i ↦ (φ i · t) ⬝ᵥ S i *ᵥ (φ i · t)) = q
+  simp only [fun i ↦ congrFun hqi i]
+  have hmap : (Measure.pi fun i ↦ multivariateGaussian 0
+        ((g i t ^ 2 * q i) • (S i).fubiniStudyPullback (φ i) t)) =
+      (Measure.pi fun i ↦ multivariateGaussian 0 (q i • (S i).fubiniStudyPullback (φ i) t)).map
+        fun z i ↦ g i t • z i := by
+    rw [Measure.pi_map_pi fun i ↦ by fun_prop]
+    congr 1 with i : 1
+    simpa [mul_smul] using
+      (map_add_smul_multivariateGaussian 0 (q i • (S i).fubiniStudyPullback (φ i) t) 0 (g i t)).symm
+  have hdet (z : Fin m → EuclideanSpace ℝ (Fin m)) :
+      ENNReal.ofReal |(Matrix.of fun i j ↦ (g i t • z i) j).det| =
+        ENNReal.ofReal |∏ i, g i t| * ENNReal.ofReal |(Matrix.of fun i j ↦ z i j).det| := by
+    rw [← ENNReal.ofReal_mul (abs_nonneg _), ← abs_mul, ← det_mul_column]
+    simp
+  have hdm : Measurable fun z : Fin m → EuclideanSpace ℝ (Fin m) ↦
+      ENNReal.ofReal |(Matrix.of fun i j ↦ z i j).det| := by
+    refine (Continuous.matrix_det (continuous_matrix fun i j ↦ ?_)).abs.measurable.ennreal_ofReal
+    simp only [of_apply]
+    fun_prop
+  -- the density of the values is that of the image under the diagonal matrix of the `g i t`
+  have hpdf : multivariateGaussianPDF 0 (diagonal fun i ↦ g i t ^ 2 * q i) 0 *
+      ENNReal.ofReal |∏ i, g i t| = multivariateGaussianPDF 0 (diagonal q) 0 := by
+    have hB : (diagonal fun i ↦ g i t).det ≠ 0 := by
+      rw [det_diagonal]
+      exact Finset.prod_ne_zero_iff.2 fun i _ ↦ hgt i
+    have hdiag : (diagonal fun i ↦ g i t) * diagonal q * (diagonal fun i ↦ g i t)ᵀ =
+        diagonal fun i ↦ g i t ^ 2 * q i := by
+      rw [diagonal_transpose, diagonal_mul_diagonal, diagonal_mul_diagonal]
+      congr 1 with i
+      ring
+    have h := multivariateGaussianPDF_mul_mul_transpose hB 0 (diagonal q) 0
+    rwa [hdiag, det_diagonal, map_zero] at h
+  rw [hmap, lintegral_map hdm (by fun_prop)]
+  simp only [hdet]
+  rw [lintegral_const_mul _ hdm, ← mul_assoc, hpdf]
 
 /-- The product of the density of `N(0, diag(qᵢ))` at `0` and the mean absolute determinant of a
 matrix with independent rows of laws `N(0, qᵢ cᵢ G)`, written with `d = (∏ i, cᵢ) det G`. -/
@@ -386,24 +452,16 @@ private theorem det_fderiv_eq_det_residuals (hφ : ∀ i k, DifferentiableAt ℝ
         (∑ k, a i k * φ i k t) *
           (((φ i · t) ⬝ᵥ S i *ᵥ (fun k ↦ fderiv ℝ (φ i k) t (EuclideanSpace.single j 1))) /
             ((φ i · t) ⬝ᵥ S i *ᵥ (φ i · t)))).det := by
-  have hd (i : Fin m) : HasFDerivAt (fun s ↦ ∑ k, a i k * φ i k s)
-      (∑ k, a i k • fderiv ℝ (φ i k) t) t :=
-    HasFDerivAt.fun_sum fun k _ ↦ (hφ i k).hasFDerivAt.const_mul (a i k)
-  have hdiff : DifferentiableAt ℝ
-      (fun s ↦ (WithLp.toLp 2 fun i ↦ ∑ k, a i k * φ i k s : EuclideanSpace ℝ (Fin m))) t :=
-    differentiableAt_euclidean.2 fun i ↦ (hd i).differentiableAt
-  rw [← det_derivMatrix]
+  rw [det_fderiv_toLp_sum_mul hφ]
   congr 1
   ext i j
-  rw [of_apply, of_apply, derivMatrix_apply, ← hdiff.fderiv_piLp_apply, (hd i).fderiv]
+  rw [of_apply, of_apply]
   set c := ((φ i · t) ⬝ᵥ S i *ᵥ (fun k ↦ fderiv ℝ (φ i k) t (EuclideanSpace.single j 1))) /
     ((φ i · t) ⬝ᵥ S i *ᵥ (φ i · t)) with hc
-  have hL : (∑ k, a i k • fderiv ℝ (φ i k) t) (EuclideanSpace.single j 1) =
-      ∑ k, a i k * fderiv ℝ (φ i k) t (EuclideanSpace.single j 1) := by simp
   have hR : ((S i).gradientResidualMatrix (φ i) t)ᵀ.toEuclideanLin (a i) j =
       ∑ k, (fderiv ℝ (φ i k) t (EuclideanSpace.single j 1) - c * φ i k t) * a i k := by
     simp [mulVec, dotProduct, gradientResidualMatrix_apply, hc]
-  rw [hL, hR, Finset.sum_mul, ← Finset.sum_add_distrib]
+  rw [hR, Finset.sum_mul, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun k _ ↦ by ring
 
 /-- The integrand of `TauCeti.lintegral_prod_mul_abs_det_add_mul` is measurable. -/

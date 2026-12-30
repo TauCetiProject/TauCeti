@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
 # The completion of an extension of Dedekind domains is a valuative extension
@@ -20,7 +21,8 @@ valuative relations induced by their adic valuations, and the canonical continuo
 This file proves that this canonical map reflects and preserves the valuative relations, so
 that `L_w` is a `ValuativeExtension` of `K_v`. Local statements about valuative extensions can
 then be applied to the completion of a global extension through this canonical structure, rather
-than through an arbitrary compatible algebra or valuative relation.
+than through an arbitrary compatible algebra or valuative relation. For example, the canonical map
+is a closed embedding, because its values are coinitial in the value group of `L_w`.
 
 ## Main results
 
@@ -28,6 +30,8 @@ than through an arbitrary compatible algebra or valuative relation.
   `K_v → L_w` preserves and reflects the valuative relations.
 * `IsDedekindDomain.HeightOneSpectrum.completionValuativeExtension`: the resulting canonical
   `ValuativeExtension K_v L_w` instance, in the `AdicCompletionExtension` scope.
+* `IsDedekindDomain.HeightOneSpectrum.isClosedEmbedding_adicCompletionExtension`: the canonical map
+  `K_v → L_w` is a closed embedding.
 
 ## References
 
@@ -71,5 +75,20 @@ theorem completionValuativeExtension :
 
 scoped[AdicCompletionExtension] attribute [instance]
   IsDedekindDomain.HeightOneSpectrum.completionValuativeExtension
+
+variable (K L) in
+/-- The canonical map `K_v → L_w` is a closed embedding. -/
+theorem isClosedEmbedding_adicCompletionExtension :
+    Topology.IsClosedEmbedding (adicCompletionExtension K L v w) := by
+  have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
+  have he := (Ideal.ramificationIdx_pos_of_isDedekindDomain' (R := R) w.asIdeal v.ne_bot).ne'
+  rw [← algebraMap_adicCompletionExtensionAlgebra]
+  refine TauCeti.isClosedEmbedding_algebraMap_of_coinitial _ _ fun y hy ↦ ?_
+  -- An element of `K_v` of value `min (w y) 1` has an image of value at most `w y`.
+  obtain ⟨x, hx⟩ := v.valuedAdicCompletion_surjective K (min (Valued.v y) 1)
+  refine ⟨x, (Valuation.ne_zero_iff Valued.v).1 (by simp [hx, min_eq_iff, hy]), ?_⟩
+  rw [Valuation.vle_iff_le (Valued.v : Valuation (w.adicCompletion L) ℤᵐ⁰),
+    algebraMap_adicCompletionExtensionAlgebra, valued_adicCompletionExtension, hx]
+  exact (pow_le_of_le_one zero_le (min_le_right _ _) he).trans (min_le_left _ _)
 
 end IsDedekindDomain.HeightOneSpectrum

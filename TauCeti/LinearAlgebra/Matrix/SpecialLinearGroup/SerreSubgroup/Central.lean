@@ -32,6 +32,8 @@ level `I` follows since `Γ₂(I) = Eˢ(A, I) Γ₂(J)` for `0 ≠ J ≤ I`.
 
 ## Main results
 
+* `Ideal.exists_forall_commutatorElement_mem_map_serreElementarySubgroup`: under these hypotheses
+  every matrix of `SL₂(F)` centralizes the quotients in the limit.
 * `Ideal.commutator_top_ker_map_quotientMk_le_serreElementarySubgroup`: the centrality theorem.
   By `Subgroup.map_mk'_le_center_iff` its conclusion `⁅SL₂(A), Γ₂(I)⁆ ≤ Eˢ(A, I)` says that the
   image of `Γ₂(I)` in `SL₂(A) / Eˢ(A, I)` is central.
@@ -108,6 +110,43 @@ private theorem normal_asymptoticCentralizer (F : Type*) [Field F] [Algebra A F]
     rw [hyz, hzx, hxx', conjugate_commutatorElement]
     simp [mul_assoc]
 
+/-- **Matrices over the fraction field centralize the congruence defects in the limit** (Serre).
+Let `A` be a commutative ring with finite quotients and a unit of infinite order, with fraction
+field `F`, and suppose that some noncentral `g₀ ∈ SL₂(A)` satisfies: for every nonzero ideal `I`
+there is a nonzero ideal `J` such that the commutators of `g₀` with the principal congruence
+subgroup of level `J` lie in `Eˢ(A, I)`. Then every `g ∈ SL₂(F)` has this property. -/
+theorem exists_forall_commutatorElement_mem_map_serreElementarySubgroup {F : Type*} [Field F]
+    [Algebra A F] [IsFractionRing A F] {u : Aˣ} (hu : ¬ IsOfFinOrder u)
+    {g₀ : SpecialLinearGroup (Fin 2) A}
+    (hg₀ : g₀ ∉ Subgroup.center (SpecialLinearGroup (Fin 2) A))
+    (h : ∀ I : Ideal A, I ≠ ⊥ → ∃ J : Ideal A, J ≠ ⊥ ∧
+      ∀ x ∈ (SpecialLinearGroup.map (Ideal.Quotient.mk J)).ker,
+        ⁅g₀, x⁆ ∈ I.serreElementarySubgroup)
+    (g : SpecialLinearGroup (Fin 2) F) {I : Ideal A} (hI : I ≠ ⊥) :
+    ∃ J : Ideal A, J ≠ ⊥ ∧ ∀ x ∈ (SpecialLinearGroup.map (Ideal.Quotient.mk J)).ker,
+      ⁅g, SpecialLinearGroup.map (algebraMap A F) x⁆ ∈
+        I.serreElementarySubgroup.map (SpecialLinearGroup.map (algebraMap A F)) := by
+  have : Infinite A := by
+    by_contra hA
+    have := not_infinite_iff_finite.1 hA
+    exact hu (isOfFinOrder_of_finite u)
+  set φ := SpecialLinearGroup.map (n := Fin 2) (algebraMap A F)
+  have hinj : Function.Injective φ :=
+    SpecialLinearGroup.map_injective (IsFractionRing.injective A F)
+  have : Infinite F := .of_injective _ (IsFractionRing.injective A F)
+  have hmem : φ g₀ ∈ asymptoticCentralizer (A := A) F hu := by
+    refine mem_asymptoticCentralizer.2 fun I hI ↦ ?_
+    obtain ⟨J, hJ, hx⟩ := h I hI
+    refine ⟨J, hJ, fun x hxJ ↦ ⟨_, hx x hxJ, ?_⟩⟩
+    rw [map_commutatorElement]
+  have htop : asymptoticCentralizer (A := A) F hu = ⊤ := by
+    by_contra hne
+    refine hg₀ (Subgroup.mem_center_iff.2 fun g ↦ hinj ?_)
+    have := isQuasisimple_of_infinite.le_center_of_normal (normal_asymptoticCentralizer F hu) hne
+      hmem
+    simpa using Subgroup.mem_center_iff.1 this (φ g)
+  exact mem_asymptoticCentralizer.1 (htop ▸ Subgroup.mem_top g) I hI
+
 /-- **Centrality of the rank-two congruence defect** (Serre). Let `A` be a commutative ring
 with finite quotients and a unit of infinite order; such a ring is a domain. Suppose that some
 noncentral `g₀ ∈ SL₂(A)` satisfies: for every nonzero ideal `I` there is a nonzero ideal `J` such
@@ -131,26 +170,11 @@ theorem commutator_top_ker_map_quotientMk_le_serreElementarySubgroup {u : Aˣ}
     exact hu (isOfFinOrder_of_finite u)
   have := Ring.HasFiniteQuotients.isDomain_of_infinite A
   let F := FractionRing A
-  set φ := SpecialLinearGroup.map (n := Fin 2) (algebraMap A F)
-  have hinj : Function.Injective φ :=
+  have hinj : Function.Injective (SpecialLinearGroup.map (n := Fin 2) (algebraMap A F)) :=
     SpecialLinearGroup.map_injective (IsFractionRing.injective A F)
-  have : Infinite F := .of_injective _ (IsFractionRing.injective A F)
-  have hmem : φ g₀ ∈ asymptoticCentralizer (A := A) F hu := by
-    refine mem_asymptoticCentralizer.2 fun I hI ↦ ?_
-    obtain ⟨J, hJ, hx⟩ := h I hI
-    refine ⟨J, hJ, fun x hxJ ↦ ⟨_, hx x hxJ, ?_⟩⟩
-    rw [map_commutatorElement]
-  have htop : asymptoticCentralizer (A := A) F hu = ⊤ := by
-    by_contra hne
-    refine hg₀ (Subgroup.mem_center_iff.2 fun g ↦ hinj ?_)
-    have := isQuasisimple_of_infinite.le_center_of_normal (normal_asymptoticCentralizer F hu) hne
-      hmem
-    simpa using Subgroup.mem_center_iff.1 this (φ g)
   refine Subgroup.commutator_le.2 fun g _ x hx ↦ ?_
-  have hg : φ g ∈ asymptoticCentralizer (A := A) F hu := by
-    rw [htop]
-    exact Subgroup.mem_top _
-  obtain ⟨J, hJ, hgJ⟩ := mem_asymptoticCentralizer.1 hg I hI
+  obtain ⟨J, hJ, hgJ⟩ := exists_forall_commutatorElement_mem_map_serreElementarySubgroup hu hg₀ h
+    (SpecialLinearGroup.map (algebraMap A F) g) hI
   rw [← serreElementarySubgroup_sup_ker_map_quotientMk (inf_ne_bot_of_ne_bot hI hJ) inf_le_left,
     Subgroup.mem_sup_of_normal_left] at hx
   obtain ⟨e, he, y, hy, rfl⟩ := hx

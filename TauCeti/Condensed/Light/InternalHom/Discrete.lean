@@ -41,8 +41,7 @@ noncomputable def lightCondFreeInternalHomProductEquiv (M : ModuleCat.{u} R)
   exact (tensorHomSectionsAddEquiv R (F.obj S)
     ((LightCondMod.LocallyConstant.functor R).obj M) T).symm.trans
     (((Linear.homCongr ℤ (Functor.Monoidal.μIso F S T) (Iso.refl _)).toAddEquiv).trans
-      ((S ⊗ T).freeModuleHomEquiv.trans
-        (ModuleCat.lightLocallyConstantSectionsEquiv M (S ⊗ T)).toAddEquiv))
+      ((S ⊗ T).freeModuleHomLocallyConstantEquiv M))
 
 /-- Uncurry the section map, precompose with the inverse free monoidal comparison, and
 then evaluate the resulting free-module map as a section on `S × T`. -/
@@ -61,7 +60,8 @@ lemma lightCondFreeInternalHomProductEquiv_apply (M : ModuleCat.{u} R)
         (Linear.homCongr ℤ
           (Functor.Monoidal.μIso (lightProfiniteToLightCondSet ⋙ LightCondensed.free R) S T)
           (Iso.refl _) ((tensorHomSectionsAddEquiv R _ _ T).symm s))) :=
-      (AddEquiv.trans_apply _ _ _).trans (AddEquiv.trans_apply _ _ _)
+      (AddEquiv.trans_apply _ _ _).trans ((AddEquiv.trans_apply _ _ _).trans
+        (LightProfinite.freeModuleHomLocallyConstantEquiv_apply _))
     _ = _ := by
       rw [Linear.homCongr_apply, Iso.refl_hom, Category.comp_id,
         tensorHomSectionsAddEquiv_symm_apply]

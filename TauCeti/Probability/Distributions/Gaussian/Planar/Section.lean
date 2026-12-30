@@ -1,0 +1,121 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.Distributions.Gaussian.Section
+public import TauCeti.Probability.Distributions.Gaussian.Planar.Deformation
+import TauCeti.Probability.Cdf.Hypograph
+
+/-!
+# An equal-mass planar profile for a symmetric convex set
+
+Take a supporting strip at the centered inradius of a closed symmetric convex set of
+Gaussian mass strictly between zero and one. Either the set is the strip itself, or
+its transverse sections over the open base interval have the masses of half-lines
+with finite endpoints. These endpoints give an even measurable profile whose planar
+hypograph has the original Gaussian mass. Its initial `stripRadius` is the half-width
+of the strip of equal mass.
+
+The limiting vertical mass as the base coordinate approaches the right side equals
+the actual mass of the terminal section. This identifies the side term in the planar
+perimeter comparison even when the profile diverges to minus infinity.
+
+## References
+
+* R. Latała and K. Oleszkiewicz, *Gaussian measures of dilatations of convex symmetric
+  sets*, Ann. Probab. 27 (1999), 1922–1938, proof of Theorem 3.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Set Metric Filter Topology
+open scoped RealInnerProductSpace
+
+namespace TauCeti.Probability
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  {ν : E} {C : Set E} {w a : ℝ}
+
+/-- Replacing transverse sections by half-lines of equal probability preserves the total
+mass. The vertical law is arbitrary and only almost-everywhere matching on the open
+interval is required, even if the height is not measurable on plateaus of the cdf. -/
+theorem measureReal_prod_gaussianReal_hypograph_eq_of_cdf_eq_gaussianSectionMass
+    (hν : ‖ν‖ = 1) (hC : MeasurableSet C) (hsub : C ⊆ {x | |⟪x, ν⟫| ≤ w})
+    {ρ : Measure ℝ} [IsProbabilityMeasure ρ] {f : ℝ → ℝ}
+    (hm : (fun t ↦ cdf ρ (f t)) =ᵐ[(gaussianReal 0 1).restrict (Ioo (-w) w)]
+      gaussianSectionMass ν C) :
+    ((gaussianReal 0 1).prod ρ).real
+      {z : ℝ × ℝ | z.1 ∈ Ioo (-w) w ∧ z.2 ≤ f z.1} = (stdGaussian E).real C := by
+  have : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
+  rw [Measure.real_prod_hypograph _ _ measurableSet_Ioo
+      ((measurable_gaussianSectionMass ν hC).aemeasurable.congr hm.symm),
+    integral_congr_ae hm, measureReal_stdGaussian_eq_integral_gaussianSectionMass hν hC,
+    Measure.restrict_congr_set Ioo_ae_eq_Icc]
+  refine setIntegral_eq_integral_of_forall_compl_eq_zero fun t ht ↦
+    gaussianSectionMass_eq_zero_of_lt_abs hν hsub ?_
+  exact lt_of_not_ge fun h ↦ ht (abs_le.mp h)
+
+open GaussianPlanar
+
+/-- **Reduction to a planar profile at the inradius.** For a closed symmetric convex
+set having the mass of a strip of positive half-width `a`, take an enclosing strip at
+the largest centered ball radius `w`. Either the set is that strip, with Gaussian
+outer Minkowski content `2 φ(a)`, or it admits an even measurable height profile
+matching every interior section. The planar hypograph has the same Gaussian mass,
+its initial comparison radius is `a`, and the limiting vertical mass is the mass
+of the terminal section. -/
+theorem _root_.Convex.exists_eq_strip_or_gaussianSectionMass_profile
+    (hC : Convex ℝ C) (hc : IsClosed C) (hneg : ∀ x ∈ C, -x ∈ C)
+    (ha : 0 < a) (hm : (stdGaussian E).real C = 2 * cdf (gaussianReal 0 1) a - 1) :
+    ∃ (w : ℝ) (ν : E), a ≤ w ∧ IsGreatest {r : ℝ | closedBall (0 : E) r ⊆ C} w ∧
+      ‖ν‖ = 1 ∧ C ⊆ {x | |⟪x, ν⟫| ≤ w} ∧
+      ((C = {x | |⟪x, ν⟫| ≤ w} ∧ w = a ∧
+        HasDerivWithinAt (fun r ↦ (stdGaussian E).real (cthickening r C))
+          (2 * gaussianPDFReal 0 1 a) (Ici 0) 0) ∨
+      ∃ f : ℝ → ℝ, Measurable f ∧ Function.Even f ∧
+        (∀ t ∈ Ioo (-w) w, cdf (gaussianReal 0 1) (f t) = gaussianSectionMass ν C t) ∧
+        ((gaussianReal 0 1).prod (gaussianReal 0 1)).real
+          {z : ℝ × ℝ | z.1 ∈ Ioo (-w) w ∧ z.2 ≤ f z.1} = (stdGaussian E).real C ∧
+        stripRadius w f 0 = a ∧
+        Tendsto (fun t ↦ cdf (gaussianReal 0 1) (f t)) (𝓝[<] w)
+          (𝓝 (gaussianSectionMass ν C w))) := by
+  let w := infDist (0 : E) Cᶜ
+  obtain ⟨haw, hg⟩ : a ≤ w ∧ IsGreatest {r : ℝ | closedBall (0 : E) r ⊆ C} w :=
+    hC.le_infDist_compl_and_isGreatest_of_measureReal_stdGaussian_eq hc hneg ha hm
+  have hw := ha.trans_le haw
+  have hb : closedBall (0 : E) w ⊆ C := hg.1
+  have h0 : (0 : E) ∈ C := hb (mem_closedBall_self hw.le)
+  have hproper : C ≠ univ := fun h ↦ hw.ne' (by simp [w, h])
+  obtain ⟨ν, hν, hs⟩ :=
+    hC.exists_norm_eq_one_forall_abs_inner_le_infDist_compl ⟨0, h0⟩ hneg hproper
+  have hsub : C ⊆ {x | |⟪x, ν⟫| ≤ w} := fun x hx ↦ hs x hx
+  refine ⟨w, ν, haw, hg, hν, hsub, ?_⟩
+  rcases Set.eq_or_ssubset_of_subset hsub with heq | hss
+  · have hwa : w = a := by
+      rw [heq, measureReal_stdGaussian_setOf_abs_inner_le hν hw.le] at hm
+      exact (strictMono_cdf_gaussianReal 0 one_ne_zero).injective (by linarith)
+    refine .inl ⟨heq, hwa, ?_⟩
+    rw [heq, hwa]
+    exact hasDerivWithinAt_measureReal_stdGaussian_cthickening_setOf_abs_inner_le hν ha.le
+  let f := (gaussianReal 0 1).quantile ∘ gaussianSectionMass ν C
+  have hf : Measurable f :=
+    (Measure.measurable_quantile _).comp (measurable_gaussianSectionMass ν hc.measurableSet)
+  have he : Function.Even f := fun t ↦
+    congrArg (gaussianReal 0 1).quantile (gaussianSectionMass_neg ν hneg t)
+  have hmatch (t : ℝ) (ht : t ∈ Ioo (-w) w) :
+      cdf (gaussianReal 0 1) (f t) = gaussianSectionMass ν C t :=
+    cdf_quantile_gaussianReal 0 one_ne_zero (hC.gaussianSectionMass_mem_Ioo hc hν hss hb ht)
+  have hmass := measureReal_prod_gaussianReal_hypograph_eq_of_cdf_eq_gaussianSectionMass
+    (ρ := gaussianReal 0 1) (f := f) hν hc.measurableSet hsub
+    ((ae_restrict_mem measurableSet_Ioo).mono hmatch)
+  refine .inr ⟨f, hf, he, hmatch, hmass, ?_, ?_⟩
+  · exact stripRadius_zero_eq_of_measureReal_hypograph hw.le hf.aemeasurable
+      (ae_of_all _ he) (hmass.trans hm)
+  · exact (hC.tendsto_gaussianSectionMass_nhdsLT hc h0 ν hw).congr'
+      ((eventually_mem_set.2 (Ioo_mem_nhdsLT (neg_lt_self hw))).mono fun t ht ↦ (hmatch t ht).symm)
+
+end TauCeti.Probability

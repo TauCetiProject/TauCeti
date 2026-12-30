@@ -28,7 +28,8 @@ are not isomorphic at all (already their degree-`0` terms differ in size for the
 `G` of order `2`, `U = ⊥` and `A = ZMod 2`); only the maps induced on cohomology are isomorphisms.
 
 The degrees `0` and `1` are the base cases, where the canonical map agrees with the explicit
-low-degree Shapiro isomorphisms (`TauCeti.ContinuousCohomology.bijective_shapiroMap_of_le_two`).
+low-degree Shapiro isomorphisms (`TauCeti.ContinuousCohomology.bijective_shapiroMap_zero`,
+`TauCeti.ContinuousCohomology.bijective_shapiroMap_one`).
 The step from degree `n + 1` to degree `n + 2` is dimension shifting. The short exact sequence
 `0 → A → Coind_1^U A → Q → 0` of `TauCeti.ContCohomology.coindShortExact U ⊥ A`, with
 `Q = Coind_1^U A ⧸ A`, and its coinduction to `G` fit into the commuting square

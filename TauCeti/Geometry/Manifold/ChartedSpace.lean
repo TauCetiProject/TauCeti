@@ -19,7 +19,8 @@ representatives transform: under a change of chart, under composition with a con
 between charted spaces, and how punctured neighbourhoods are carried by the inverse chart. These
 are the facts needed to read a local notion of one variable (meromorphy, orders, ...) on a
 charted space in its preferred charts and to check that it is well behaved. Some global properties
-of the model space also pass to the charted space: having no isolated points, having no countable
+of the model space also pass to the charted space: being discrete, so that a compact charted space
+is finite, having no isolated points, having no countable
 set with nonempty interior, being Hausdorff locally, first countability, and, for a Lindelöf charted
 space, second countability and smallness. A property of charts that is local in the sense that it
 holds on a chart as soon as it holds near every point of its source holds on a whole family of
@@ -50,6 +51,8 @@ an open subspace and charts at the remaining points.
   parametrizations form an atlas with a prescribed chart at each point.
 * `ChartedSpace.perfectSpace`: a charted space over a space without isolated points has no
   isolated points.
+* `ChartedSpace.finite_of_compactSpace`: a compact charted space over a discrete model space is
+  finite.
 * `ChartedSpace.firstCountableTopology`: a charted space over a first countable model space is
   first countable.
 * `ChartedSpace.isEmpty_of_discreteTopology`: so a nonempty discrete space has no atlas modelled on
@@ -231,6 +234,13 @@ end TauCeti
 theorem ChartedSpace.perfectSpace {H X : Type*} [TopologicalSpace H] [PerfectSpace H]
     [TopologicalSpace X] [ChartedSpace H X] : PerfectSpace X :=
   perfectSpace_iff_forall_not_isolated.2 fun x ↦ (chartAt H x).nhdsNE_neBot (mem_chart_source H x)
+
+/-- A compact charted space over a discrete model space is finite. In particular a compact manifold
+of dimension `0` is finite. -/
+theorem ChartedSpace.finite_of_compactSpace (H X : Type*) [TopologicalSpace H] [DiscreteTopology H]
+    [TopologicalSpace X] [ChartedSpace H X] [CompactSpace X] : Finite X :=
+  have := ChartedSpace.discreteTopology H X
+  finite_of_compact_of_discrete
 
 /-- A charted space over a first countable space is first countable: the neighbourhoods of `x` are
 the images under the inverse of the chart at `x` of those of `chartAt H x x`. -/

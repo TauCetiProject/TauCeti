@@ -13,6 +13,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.Binomial
 
 import Mathlib.Algebra.Module.Torsion.Field
+import Mathlib.Data.Rat.Cast.Lemmas
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
@@ -293,14 +294,20 @@ theorem ascPochhammer_smeval_ne_zero_of_succ {S : Type*} [Semiring S] {α β : S
   rw [← eval_eq_smeval, TauCeti.ascPochhammer_succ_eval_left, eval_eq_smeval] at h
   convert right_ne_zero_of_mul h using 2; push_cast; ac_rfl
 
+/-- The rising factorial in the Jacobi leading coefficient is positive when `-2 < α + β`,
+including the empty product at `n = 0`. -/
+theorem ascPochhammer_eval_pos_of_neg_two_lt_add {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
+    0 < (ascPochhammer ℝ n).eval (n + α + β + 1) := by
+  rcases n with _ | n
+  · simp
+  · exact ascPochhammer_pos _ _ (by push_cast; linarith)
+
 /-- Over `ℝ`, the rising factorial `(n + α + β + 1)_n`, the nondegeneracy hypothesis of
 `degree_jacobi`, is nonzero for every `n` as soon as `-2 < α + β`. -/
 theorem ascPochhammer_smeval_ne_zero_of_neg_two_lt_add {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
     (ascPochhammer ℝ n).smeval (n + α + β + 1 : ℝ) ≠ 0 := by
   rw [← eval_eq_smeval]
-  rcases n with _ | n
-  · simp
-  · exact (ascPochhammer_pos _ _ (by push_cast; linarith)).ne'
+  exact (ascPochhammer_eval_pos_of_neg_two_lt_add h n).ne'
 
 /-- Over `ℝ`, the Jacobi polynomial `Pₙ^{(α,β)}` has degree `n` for every `n` as soon as
 `-2 < α + β`, in particular on the orthogonality range `-1 < α`, `-1 < β`. -/
@@ -308,11 +315,26 @@ theorem degree_jacobi_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
     (jacobi α β n).degree = n :=
   degree_jacobi α β n (ascPochhammer_smeval_ne_zero_of_neg_two_lt_add h n)
 
+/-- The real Jacobi leading coefficient in terms of a rising factorial (DLMF Table 18.3.1). -/
+theorem leadingCoeff_jacobi_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
+    (jacobi α β n).leadingCoeff =
+      (ascPochhammer ℝ n).eval (n + α + β + 1) / (2 ^ n * n.factorial) := by
+  rw [leadingCoeff_jacobi _ _ _ (ascPochhammer_smeval_ne_zero_of_neg_two_lt_add h n),
+    Rat.smul_def, ← eval_eq_smeval]
+  push_cast
+  rw [one_div_mul_eq_div]
+
+/-- The Jacobi leading coefficient is positive throughout the range `-2 < α + β`. -/
+theorem leadingCoeff_jacobi_pos_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
+    0 < (jacobi α β n).leadingCoeff := by
+  rw [leadingCoeff_jacobi_real h]
+  exact div_pos (ascPochhammer_eval_pos_of_neg_two_lt_add h n) (by positivity)
+
 /-- Over `ℝ`, the leading coefficient of `Pₙ^{(α,β)}` is nonzero for every `n` as soon as
 `-2 < α + β`. -/
 theorem leadingCoeff_jacobi_ne_zero_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
     (jacobi α β n).leadingCoeff ≠ 0 :=
-  leadingCoeff_ne_zero.2 (ne_zero_of_coe_le_degree (degree_jacobi_real h n).ge)
+  (leadingCoeff_jacobi_pos_real h n).ne'
 
 /-- The Jacobi polynomial of degree `0` is `1`. -/
 @[simp]
@@ -378,6 +400,16 @@ theorem eval_neg_one_jacobi (α β : R) (n : ℕ) :
     (jacobi α β n).eval (-1) =
       (-1) ^ n * ((1 : ℚ) / n.factorial) • (ascPochhammer R n).smeval (β + 1) := by
   simpa [eval_comp, eval_smul] using congrArg (eval 1) (jacobi_comp_neg_X α β n)
+
+/-- The real Jacobi polynomial at `1` is the rising factorial `(α + 1)_n` divided by `n!`. -/
+theorem eval_one_jacobi_real (α β : ℝ) (n : ℕ) :
+    (jacobi α β n).eval 1 = (ascPochhammer ℝ n).eval (α + 1) / n.factorial := by
+  simp [Rat.smul_def, ← eval_eq_smeval, inv_mul_eq_div]
+
+/-- The real Jacobi polynomial at `-1` is `(-1)ⁿ` times its value at `1` with parameters swapped. -/
+theorem eval_neg_one_jacobi_real (α β : ℝ) (n : ℕ) :
+    (jacobi α β n).eval (-1) = (-1) ^ n * ((ascPochhammer ℝ n).eval (β + 1) / n.factorial) := by
+  rw [eval_neg_one_jacobi, ← eval_one_jacobi β α, eval_one_jacobi_real]
 
 /-- The expansion of `Pₙ^{(α,β)}` about `1`: with `u = (x - 1) / 2`, so that `(x + 1) / 2 = 1 + u`,
 `Pₙ^{(α,β)}(1 + 2u) = ∑ i ≤ n, ((β + n - i + 1)_i (α + i + 1)_{n-i} / (i! (n-i)!)) uⁱ (1 + u)ⁿ⁻ⁱ`,

@@ -26,7 +26,8 @@ sides vanish when `f` is not differentiable at `x`.
 
 * `TauCeti.fderiv_ofReal_comp_apply`: the real derivative of `y ↦ (f y : ℂ)` is the
   complexification of the real derivative of `f`.
-* `TauCeti.fderiv_ofReal_im`: the imaginary part `w ↦ (w.im : ℂ)` is its own real derivative.
+* `TauCeti.fderiv_ofReal_im`: the imaginary part `w ↦ (w.im : ℂ)` is its own real derivative, and
+  `TauCeti.contDiff_ofReal_im`: it is of class `Cⁿ` for every `n`.
 * `HasDerivAt.hasFDerivAt_comp_im`: the chain rule for a function `w ↦ φ (Im w)` of the imaginary
   part.
 * `HasFDerivWithinAt.hasDerivAt_comp_ofReal`: a map `ℂ → F` differentiable at a real point within
@@ -71,6 +72,11 @@ theorem fderiv_ofReal_comp_apply (f : E → ℝ) (x v : E) :
 theorem fderiv_ofReal_im (z : ℂ) :
     fderiv ℝ (fun w : ℂ ↦ (w.im : ℂ)) z = ofRealCLM.comp imCLM :=
   (ofRealCLM.comp imCLM).hasFDerivAt.fderiv
+
+/-- The imaginary part, as a map `ℂ → ℂ`, is of class `Cⁿ` over `ℝ` for every `n`. -/
+@[fun_prop]
+theorem contDiff_ofReal_im {n : WithTop ℕ∞} : ContDiff ℝ n fun w : ℂ ↦ (w.im : ℂ) :=
+  (ofRealCLM.comp imCLM).contDiff
 
 /-- **The chain rule for a function of the imaginary part.** If `φ` has derivative `φ'` at `Im w`,
 then `w ↦ φ (Im w)` has real derivative `v ↦ Im v • φ'` at `w`. -/

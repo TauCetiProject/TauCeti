@@ -37,7 +37,8 @@ identity.
   isomorphic to the identity functor;
 * `TauCeti.tensorPowAddIso` and `TauCeti.tensorPowAddIso_assoc`: the block decomposition
   isomorphisms and their associativity;
-* `TauCeti.tensorPowMulIso`: iterated tensor powers `(X^{⊗m})^{⊗n} ≅ X^{⊗(m * n)}`;
+* `TauCeti.tensorPowMulIso`: iterated tensor powers `(X^{⊗m})^{⊗n} ≅ X^{⊗(m * n)}`, computed by
+  `tensorPowMulIso_zero` and `tensorPowMulIso_succ_hom`;
 * `TauCeti.tensorPowSuccIso`: appending a factor on the right, with its compatibilities
   `TauCeti.tensorPowSuccIso_hom_whiskerRight_tensorPowAddIso_hom` and
   `TauCeti.tensorPowAddIso_hom_whiskerRight_tensorPowSuccIso_hom`;
@@ -247,6 +248,19 @@ def tensorPowMulIso (X : C) (m : ℕ) :
     whiskerLeftIso (tensorPow X m) (tensorPowMulIso X m n) ≪≫
       tensorPowAddIso X m (m * n) ≪≫
       eqToIso (congrArg (tensorPow X) (by rw [Nat.mul_succ, Nat.add_comm]))
+
+/-- Iterated tensor powers with no outer factor: `(X^{⊗m})^{⊗0} ≅ X^{⊗(m * 0)}` is the identity. -/
+@[simp]
+theorem tensorPowMulIso_zero (X : C) (m : ℕ) : tensorPowMulIso X m 0 = Iso.refl _ :=
+  (rfl)
+
+/-- The recursive step of iterated tensor powers, on morphisms: `(X^{⊗m})^{⊗(n + 1)}` is first
+taken to `X^{⊗m} ⊗ X^{⊗(m * n)}` and then joined into `X^{⊗(m * n + m)} = X^{⊗(m * (n + 1))}`. -/
+theorem tensorPowMulIso_succ_hom (X : C) (m n : ℕ) :
+    (tensorPowMulIso X m (n + 1)).hom =
+      tensorPow X m ◁ (tensorPowMulIso X m n).hom ≫ (tensorPowAddIso X m (m * n)).hom ≫
+        eqToHom (congrArg (tensorPow X) (Nat.mul_succ m n).symm) :=
+  (rfl)
 
 /-- Appending a factor on the right: `tensorPow X n ⊗ X ≅ tensorPow X (n + 1)`, the block
 decomposition with a second block of length one. -/

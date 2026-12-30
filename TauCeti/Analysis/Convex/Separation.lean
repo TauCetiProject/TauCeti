@@ -65,6 +65,9 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
 * `Convex.exists_ne_zero_forall_closure_inner_sub_nonpos`: at every point `x` outside the interior
   of a nonempty convex set `C` in a finite-dimensional real inner product space, there is a nonzero
   vector `y` with `⟪z - x, y⟫ ≤ 0` for all `z ∈ closure C`.
+* `Convex.exists_norm_eq_one_forall_inner_sub_le_infDist_compl`: for every point `x` of a proper
+  convex set `C` in a finite-dimensional real inner product space, there is a unit vector `v` with
+  `⟪z - x, v⟫ ≤ dist(x, Cᶜ)` for all `z ∈ C`.
 * `Convex.exists_forall_inner_le_and_exists_inner_lt_of_notMem_intrinsicInterior`: at every point
   `x` outside the intrinsic interior of a nonempty convex set `C` in a finite-dimensional real
   inner product space, there is a `y` with `⟪c, y⟫ ≤ ⟪x, y⟫` for all `c ∈ C`, strictly for some
@@ -88,6 +91,9 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
 * `Convex.exists_pos_weights_of_isUpperSet`: a closed convex upper set of vectors `ι → ℝ`, `ι`
   finite, that is bounded below is strictly separated from each point outside it by a functional
   with positive coefficients.
+* `Convex.exists_forall_snd_le_of_notMem`: a closed convex set `C ⊆ E × ℝ`, with `E` a real locally
+  convex space, lies below the graph of a continuous affine function through any point `(x, a) ∉ C`
+  that is above some point `(x, b)` of `C`.
 
 ## References
 
@@ -230,6 +236,27 @@ theorem Convex.exists_ne_zero_forall_closure_inner_sub_nonpos {E : Type*} [Norme
     rw [real_inner_comm, ← InnerProductSpace.toDual_apply_apply,
       LinearIsometryEquiv.apply_symm_apply, map_sub, sub_nonpos]
     exact hcl_le z hz
+
+/-- A proper convex set, seen from one of its points `x`, lies in a half-space whose bounding
+hyperplane is as far from `x` as the complement of the set: for some unit vector `v`,
+`⟪z - x, v⟫ ≤ dist(x, Cᶜ)` for all `z ∈ C`. The set need not be open or closed. -/
+theorem Convex.exists_norm_eq_one_forall_inner_sub_le_infDist_compl
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {C : Set E} (hC : Convex ℝ C) (hproper : C ≠ univ) {x : E} (hx : x ∈ C) :
+    ∃ v : E, ‖v‖ = 1 ∧ ∀ z ∈ C, ⟪z - x, v⟫ ≤ Metric.infDist x Cᶜ := by
+  obtain ⟨y, hy, hdist⟩ := exists_mem_frontier_infDist_compl_eq_dist hx hproper
+  obtain ⟨v, hv, hsupport⟩ := hC.exists_ne_zero_forall_closure_inner_sub_nonpos ⟨x, hx⟩ hy.2
+  have hν : ‖‖v‖⁻¹ • v‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) hv
+  refine ⟨‖v‖⁻¹ • v, hν, fun z hz ↦ ?_⟩
+  have hzy : ⟪z - x, v⟫ ≤ ⟪y - x, v⟫ := by
+    simpa only [inner_sub_left, sub_nonpos, sub_le_sub_iff_right] using
+      hsupport z (subset_closure hz)
+  calc
+    ⟪z - x, ‖v‖⁻¹ • v⟫ ≤ ⟪y - x, ‖v‖⁻¹ • v⟫ := by
+      simp only [real_inner_smul_right]
+      exact mul_le_mul_of_nonneg_left hzy (by positivity)
+    _ ≤ ‖y - x‖ := by simpa only [hν, mul_one] using real_inner_le_norm (y - x) (‖v‖⁻¹ • v)
+    _ = Metric.infDist x Cᶜ := by rw [hdist, dist_comm, dist_eq_norm]
 
 /-- **Proper separation of a point off the relative interior** (Rockafellar, *Convex Analysis*,
 Theorem 11.3 for `{x}` and `C`; a nontrivial supporting hyperplane for `x ∈ C`, Rockafellar,
@@ -557,3 +584,32 @@ theorem Convex.exists_pos_weights_of_isUpperSet {ι : Type*} [Fintype ι] {U : S
     have h₂ : η * M ≤ η * ∑ i, v i :=
       mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hm hv i) hη.le
     linarith [hφU v hv]
+
+/-- **Non-vertical separation.** Let `C` be a closed convex subset of `E × ℝ`, for a real locally
+convex space `E`. If `(x, a) ∉ C` lies above a point `(x, b)` of `C`, then some continuous affine
+function `l + c` with value `a` at `x` lies above `C`. -/
+theorem Convex.exists_forall_snd_le_of_notMem {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E]
+    {C : Set (E × ℝ)} (hC : Convex ℝ C) (hCc : IsClosed C) {x : E} {a b : ℝ} (hb : (x, b) ∈ C)
+    (hba : b < a) (ha : (x, a) ∉ C) :
+    ∃ (l : StrongDual ℝ E) (c : ℝ), (∀ p ∈ C, p.2 ≤ l p.1 + c) ∧ l x + c = a := by
+  obtain ⟨L, u, hLC, hLa⟩ := geometric_hahn_banach_closed_point hC hCc ha
+  replace hLC (p : E × ℝ) (hp : p ∈ C) : L p < L (x, a) := (hLC p hp).trans hLa
+  set m : ℝ := L (0, 1)
+  have hL (y : E) (t : ℝ) : L (y, t) = L (y, 0) + t * m := by
+    rw [show (y, t) = (y, (0 : ℝ)) + t • ((0 : E), (1 : ℝ)) by simp, map_add, map_smul, smul_eq_mul]
+  -- The separating hyperplane is not vertical.
+  have hm : 0 < m := by
+    have h := hLC _ hb
+    rw [hL x b, hL x a] at h
+    nlinarith
+  refine ⟨-(m⁻¹ • L.comp (.inl ℝ E ℝ)), a + m⁻¹ * L (x, 0), fun ⟨y, t⟩ hp ↦ ?_, by simp⟩
+  have h := hLC _ hp
+  rw [hL y t, hL x a] at h
+  have key : t ≤ m⁻¹ * (L (x, 0) + a * m - L (y, 0)) := by
+    rw [le_inv_mul_iff₀ hm]
+    linarith
+  have hexp : m⁻¹ * (L (x, 0) + a * m - L (y, 0)) = -(m⁻¹ * L (y, 0)) + (a + m⁻¹ * L (x, 0)) := by
+    field_simp
+    ring
+  simpa [hexp] using key

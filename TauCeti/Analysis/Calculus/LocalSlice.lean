@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Module.Complement
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
+import Mathlib.Topology.Algebra.Module.Equiv.Submodule
+import Mathlib.Topology.OpenPartialHomeomorph.Composition
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Fredholm.TransverseSubspace
 
@@ -36,6 +38,9 @@ manifold structure.
 
 * `ContDiffOn.exists_openPartialHomeomorph_slice`: the local diffeomorphism.
 * `ContDiffOn.exists_contDiffAt_sub_mem_slice`: moving points into the slice.
+* `ContDiffOn.exists_openPartialHomeomorph_slice_of_injective`,
+  `ContDiffOn.exists_contDiffAt_sub_mem_slice_of_injective`: the same for injective `T`, without a
+  complement `N`.
 
 ## References
 
@@ -131,5 +136,50 @@ theorem exists_contDiffAt_sub_mem_slice (hf : ContDiffOn 𝕜 n f U) (hU : IsOpe
       simpa [Prod.dist_eq, Subtype.dist_eq] using hp)
     have hval : e (-p.1, ⟨_, hmem⟩) = p.2 := by simp [he, hnp]
     rw [← hval, e.left_inv hsrc, neg_neg]
+
+/-- **Local slices for a locally free action.** If in the situation of
+`ContDiffOn.exists_openPartialHomeomorph_slice` the map `T` is injective, no complement of its
+kernel is needed: `(ξ, b) ↦ f (ξ, a₀ + b)` is a local `C^n` diffeomorphism from `X × S` to `Y`. -/
+theorem exists_openPartialHomeomorph_slice_of_injective (hf : ContDiffOn 𝕜 n f U) (hU : IsOpen U)
+    (h₀U : (0, a₀) ∈ U) (hn : n ≠ 0) (hf' : HasFDerivAt f (T.coprod (.id 𝕜 Y)) (0, a₀))
+    (hT : Function.Injective T) (hS : T.range.IsTopCompl S) :
+    ∃ e : OpenPartialHomeomorph (X × S) Y, 0 ∈ e.source ∧ (∀ p, e p = f (p.1, a₀ + p.2)) ∧
+      ContDiffOn 𝕜 n e e.source ∧ ContDiffOn 𝕜 n e.symm e.target := by
+  have hN : (⊤ : Submodule 𝕜 X).IsTopCompl T.ker := by
+    rw [LinearMap.ker_eq_bot.2 hT]
+    exact Submodule.isTopCompl_top_bot
+  obtain ⟨e, h0, he, hc, hc'⟩ := hf.exists_openPartialHomeomorph_slice hU h₀U hn hf' hN hS
+  let L : (X × S) ≃L[𝕜] (⊤ : Submodule 𝕜 X) × S :=
+    Submodule.topContEquiv.symm.prodCongr (.refl 𝕜 S)
+  have hL (x : X) : ((Submodule.topContEquiv.symm x : (⊤ : Submodule 𝕜 X)) : X) = x := by
+    rw [← ContinuousLinearEquiv.coe_symm_toLinearEquiv, Submodule.topEquiv_symm_apply_coe]
+  refine ⟨L.toHomeomorph.transOpenPartialHomeomorph e, ?_, fun p ↦ by simp [L, he, hL], ?_, ?_⟩
+  · simpa using h0
+  · exact hc.comp L.contDiff.contDiffOn fun _ h ↦ h
+  · exact L.symm.contDiff.comp_contDiffOn hc'
+
+/-- **Moving points into a local slice for a locally free action.** If in the situation of
+`ContDiffOn.exists_contDiffAt_sub_mem_slice` the map `T` is injective, then every `a` near `a₀` is
+moved into `a₀ + S` by a `ξ(a) ∈ X` which is of class `C^n` at `a₀` and the only small element of
+`X` with this property. -/
+theorem exists_contDiffAt_sub_mem_slice_of_injective (hf : ContDiffOn 𝕜 n f U) (hU : IsOpen U)
+    (h₀U : (0, a₀) ∈ U) (hn : n ≠ 0) (hf' : HasFDerivAt f (T.coprod (.id 𝕜 Y)) (0, a₀))
+    (h₀ : f (0, a₀) = a₀) (hneg : ∀ᶠ p in 𝓝 ((0 : X), a₀), f (-p.1, f p) = p.2)
+    (hT : Function.Injective T) (hS : T.range.IsTopCompl S) :
+    ∃ ξ : Y → X, ξ a₀ = 0 ∧ ContDiffAt 𝕜 n ξ a₀ ∧ (∀ᶠ a in 𝓝 a₀, f (ξ a, a) - a₀ ∈ S) ∧
+      ∀ᶠ p : X × Y in 𝓝 (0, a₀), f (p.1, p.2) - a₀ ∈ S → p.1 = ξ p.2 := by
+  have hN : (⊤ : Submodule 𝕜 X).IsTopCompl T.ker := by
+    rw [LinearMap.ker_eq_bot.2 hT]
+    exact Submodule.isTopCompl_top_bot
+  obtain ⟨ξ, h0, hξ, hmem, huniq⟩ :=
+    hf.exists_contDiffAt_sub_mem_slice hU h₀U hn hf' h₀ hneg hN hS
+  have hξ' : ContDiffAt 𝕜 n (fun a ↦ (ξ a : X)) a₀ := by
+    simpa [Function.comp_def] using hξ.continuousLinearMap_comp (⊤ : Submodule 𝕜 X).subtypeL
+  refine ⟨fun a ↦ ξ a, by simp [h0], hξ', hmem, ?_⟩
+  have hι : Continuous fun p : X × Y ↦
+      ((⟨p.1, Submodule.mem_top⟩ : (⊤ : Submodule 𝕜 X)), p.2) := by
+    fun_prop
+  filter_upwards [(hι.tendsto (0, a₀)).eventually huniq] with p hp h
+  exact congrArg Subtype.val (hp h)
 
 end ContDiffOn

@@ -36,8 +36,8 @@ degree `-ℓ(w)`, and that the product along a word which is not reduced vanishe
 `∂_w` multiply by the nilCoxeter rule: `∂_v ∂_w = ∂_{vw}` when `ℓ(vw) = ℓ(v) + ℓ(w)`, and `0`
 otherwise. These are the operators with which Bernstein, Gelfand and Gelfand and Demazure,
 applying them to the product of the positive coroots, obtain a basis of the coinvariant algebra
-indexed by the Weyl group, in the degrees given by lengths; that construction is not carried out
-here.
+indexed by the Weyl group, in the degrees given by lengths; that construction is carried out in
+`TauCeti.RepresentationTheory.SymmetricAlgebra.Weyl.CoinvariantBasis`.
 
 ## Method
 
@@ -89,6 +89,10 @@ configurations, and the same passage to the base through
   any reduced word for `w`.
 * `RootPairing.Base.dividedDifference_mul`: the nilCoxeter multiplication rule.
 * `RootPairing.Base.dividedDifference_mem_homogeneousSubmodule`: `∂_w` lowers degrees by `ℓ(w)`.
+* `RootPairing.algebraMap_symmetricAlgebraAut_dividedDifference`: the expansion
+  `σ_w (∂ₖ g) = (σ_w g - σ_{w sₖ} g) / σ_w(αₖ^∨)` in the fraction field, with
+  `RootPairing.algebraMap_symmetricAlgebraAut_ι_coroot'_ne_zero` and
+  `RootPairing.algebraMap_symmetricAlgebraAut_mul_ofIdx_ι_coroot'` for the denominators.
 
 ## References
 
@@ -237,7 +241,7 @@ theorem prod_map_dividedDifference_mem_homogeneousSubmodule (ω : List ι) {n : 
 /-! ### Expansion in the fraction field -/
 
 /-- The images in the fraction field of the transported coroots `σ_w(αₖ^∨)` are nonzero. -/
-private lemma algebraMap_symmetricAlgebraAut_ι_coroot'_ne_zero (w : P.weylGroup) (k : ι) :
+theorem algebraMap_symmetricAlgebraAut_ι_coroot'_ne_zero (w : P.weylGroup) (k : ι) :
     algebraMap _ (FractionRing (SymmetricAlgebra K (Dual K M)))
       (P.weylGroupRootRep.dual.symmetricAlgebraAut w
         (SymmetricAlgebra.ι K (Dual K M) (P.coroot' k))) ≠ 0 := by
@@ -248,7 +252,7 @@ private lemma algebraMap_symmetricAlgebraAut_ι_coroot'_ne_zero (w : P.weylGroup
 
 /-- The defining identity transported by `σ_w` and read in the fraction field:
 `σ_w (∂ₖ g) = (σ_w g - σ_{w sₖ} g) / σ_w(αₖ^∨)`. -/
-private lemma algebraMap_symmetricAlgebraAut_dividedDifference (w : P.weylGroup) (k : ι)
+theorem algebraMap_symmetricAlgebraAut_dividedDifference (w : P.weylGroup) (k : ι)
     (g : SymmetricAlgebra K (Dual K M)) :
     algebraMap _ (FractionRing (SymmetricAlgebra K (Dual K M)))
         (P.weylGroupRootRep.dual.symmetricAlgebraAut w (P.dividedDifference k g)) =
@@ -290,7 +294,7 @@ private lemma ext_algebraMap_symmetricAlgebraAut_one
 
 omit [NeZero (2 : K)] in
 /-- The transported coroots satisfy `σ_{w sₘ}(αₖ^∨) = σ_w(αₖ^∨) - ⟨αₘ, αₖ^∨⟩ σ_w(αₘ^∨)`. -/
-private lemma algebraMap_symmetricAlgebraAut_mul_ofIdx_ι_coroot' (w : P.weylGroup) (m k : ι) :
+theorem algebraMap_symmetricAlgebraAut_mul_ofIdx_ι_coroot' (w : P.weylGroup) (m k : ι) :
     algebraMap _ (FractionRing (SymmetricAlgebra K (Dual K M)))
         (P.weylGroupRootRep.dual.symmetricAlgebraAut (w * weylGroup.ofIdx P m)
           (SymmetricAlgebra.ι K (Dual K M) (P.coroot' k))) =

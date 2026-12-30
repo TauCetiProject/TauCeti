@@ -39,6 +39,10 @@ conormal pairings `y ↦ matrixBilinearForm (a y) η (∇ ψ y)`.
   Hölder constant of its bilinear forms by `‖c‖`.
 * `LipschitzOnWith.matrixBilinearForm_inv_smul_of_le_mul`: dividing a coefficient field whose
   bilinear forms are `K`-Lipschitz, `K ≤ M λ`, by `λ` gives bilinear forms that are `M`-Lipschitz.
+* `LipschitzOnWith.matrixBilinearForm_coefficientSymmetricPart` and
+  `LipschitzOnWith.matrixBilinearForm_sub_coefficientSymmetricPart`: the symmetric and the
+  antisymmetric part of a coefficient field with `K`-Lipschitz bilinear forms have `K`-Lipschitz
+  bilinear forms.
 * `TauCeti.PDE.lipschitzOnWith_matrixBilinearForm_of_norm_fderiv_le`: entries with derivatives
   bounded by `B` on a convex set give a bilinear form that is Lipschitz there, with constant
   `∑ᵢⱼ B`.
@@ -153,6 +157,41 @@ theorem _root_.LipschitzOnWith.matrixBilinearForm_inv_smul_of_le_mul {X : Type*}
   refine (holderOnWith_one.1 (hK.holderOnWith.matrixBilinearForm_const_smul lam⁻¹)).weaken ?_
   rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, Real.norm_of_nonneg (inv_nonneg.2 hlam.le)]
   exact ((mul_inv_le_iff₀ hlam).2 hKM).trans (Real.le_coe_toNNReal M)
+
+/-- The increments of a coefficient field with `K`-Lipschitz bilinear forms are bounded as bilinear
+forms: `|ηᵀ (a(x) - a(y)) ξ| ≤ K dist(x, y) ‖η‖ ‖ξ‖`. -/
+private theorem abs_dotProduct_sub_mulVec_le_of_lipschitzOnWith {X : Type*} [PseudoMetricSpace X]
+    {a : X → Matrix n n ℝ} {s : Set X} {K : ℝ≥0}
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) s) {x y : X} (hx : x ∈ s)
+    (hy : y ∈ s) (η ξ : EuclideanSpace ℝ n) :
+    |η ⬝ᵥ ((a x - a y) *ᵥ ξ)| ≤ K * dist x y * ‖η‖ * ‖ξ‖ := by
+  rw [← matrixBilinearForm_apply, matrixBilinearForm_sub, ← Real.norm_eq_abs]
+  exact ContinuousLinearMap.le_of_opNorm₂_le_of_le _
+    ((dist_eq_norm _ _).symm.trans_le (hK.dist_le_mul x hx y hy)) le_rfl le_rfl
+
+/-- If the bilinear forms of a coefficient field `a` are `K`-Lipschitz on `s`, then so are those of
+its symmetric part `aₛ = (a + aᵀ) / 2`. -/
+theorem _root_.LipschitzOnWith.matrixBilinearForm_coefficientSymmetricPart {X : Type*}
+    [PseudoMetricSpace X] {a : X → Matrix n n ℝ} {s : Set X} {K : ℝ≥0}
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) s) :
+    LipschitzOnWith K (fun x => matrixBilinearForm (coefficientSymmetricPart (a x))) s :=
+  LipschitzOnWith.of_dist_le_mul fun x hx y hy => by
+    rw [dist_eq_norm, ← matrixBilinearForm_sub, ← coefficientSymmetricPart_sub]
+    exact matrixBilinearForm_opNorm_le_of_upper_bound _ (by positivity)
+      (abs_dotProduct_coefficientSymmetricPart_mulVec_le
+        (abs_dotProduct_sub_mulVec_le_of_lipschitzOnWith hK hx hy))
+
+/-- If the bilinear forms of a coefficient field `a` are `K`-Lipschitz on `s`, then so are those of
+its antisymmetric part `a - aₛ = (a - aᵀ) / 2`. -/
+theorem _root_.LipschitzOnWith.matrixBilinearForm_sub_coefficientSymmetricPart {X : Type*}
+    [PseudoMetricSpace X] {a : X → Matrix n n ℝ} {s : Set X} {K : ℝ≥0}
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) s) :
+    LipschitzOnWith K (fun x => matrixBilinearForm (a x - coefficientSymmetricPart (a x))) s :=
+  LipschitzOnWith.of_dist_le_mul fun x hx y hy => by
+    rw [dist_eq_norm, ← matrixBilinearForm_sub, sub_sub_sub_comm, ← coefficientSymmetricPart_sub]
+    exact matrixBilinearForm_opNorm_le_of_upper_bound _ (by positivity)
+      (abs_dotProduct_sub_coefficientSymmetricPart_mulVec_le
+        (abs_dotProduct_sub_mulVec_le_of_lipschitzOnWith hK hx hy))
 
 /-- The entries `x ↦ a(x)ᵢⱼ` of a coefficient field that is `α`-Hölder on `s` with constant `K` as
 a bilinear form are `α`-Hölder on `s` with constant `K`. -/

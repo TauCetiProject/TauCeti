@@ -65,6 +65,8 @@ abbreviation of `r.lattice` for its row, so the uniform theorems apply to it dir
   `TauCeti.RootfulNiemeierType.mem_rootLattice_carrier_of_form_self_eq_two`,
   `TauCeti.RootfulNiemeierType.span_vectorsOfNorm_two_lattice`: unimodularity, the norm-`2`
   vectors and the root sublattice of every row.
+* `TauCeti.RootfulNiemeierType.span_rat_vectorsOfNorm_two_lattice`: the roots of `N_r` span the
+  ambient rational space.
 * `TauCeti.RootfulNiemeierType.representationNumber_lattice_two`,
   `TauCeti.RootfulNiemeierType.index_span_vectorsOfNorm_two_lattice`: the number of roots of `N_r`
   and the index of its root sublattice.
@@ -249,6 +251,13 @@ theorem span_vectorsOfNorm_two_lattice (r : RootfulNiemeierType) :
         r.lattice.vectorsOfNorm 2) = r.rootLattice.carrier :=
   DynkinType.span_vectorsOfNorm_two_gluedLattice _ _ r.valid_componentType _ _
     (fun _ hw hw0 ↦ four_le_sum_glueMinimum_of_mem_glueSubgroup r hw hw0) (by norm_num)
+
+/-- The roots of each of the 23 rootful Niemeier lattices span the ambient rational space. -/
+theorem span_rat_vectorsOfNorm_two_lattice (r : RootfulNiemeierType) :
+    Submodule.span ℚ ((fun x : r.lattice ↦ (x : ∀ i, Fin (r.componentType i).rank → ℚ)) ''
+      r.lattice.vectorsOfNorm 2) = ⊤ := by
+  rw [← Submodule.span_span_of_tower ℤ ℚ, span_vectorsOfNorm_two_lattice]
+  exact r.rootLattice.isFullLattice.span_eq_top
 
 /-- **A norm-`2` vector of `N_r` lies in `R_r`**: gluing along the table subgroup creates no new
 roots. -/
