@@ -213,7 +213,7 @@ private theorem IsSystem.apply_pi_eq (hS : IsSystem P S) (hS' : IsSystem P S') (
       simp [hpre]
 
 /-- The system law of given cell laws is unique. -/
-theorem IsSystem.eq (hS : IsSystem P S) (hS' : IsSystem P S') : S = S' := by
+theorem IsSystem.unique (hS : IsSystem P S) (hS' : IsSystem P S') : S = S' := by
   have := hS.isMarkovKernel
   have := hS'.isMarkovKernel
   ext x : 1
@@ -357,6 +357,6 @@ is exactly one kernel `S` of laws of the whole genealogy with
 theorem existsUnique_system (P : Kernel ℝ≥0 (Cadlag ℝ)) [IsMarkovKernel P] :
     ∃! S : Kernel ℝ≥0 (Address → Cadlag ℝ), IsSystem P S := by
   obtain ⟨S, hS⟩ := exists_isSystem P
-  exact ⟨S, hS, fun _ hS' ↦ hS'.eq hS⟩
+  exact ⟨S, hS, fun _ hS' ↦ hS'.unique hS⟩
 
 end ProbabilityTheory.Kernel
