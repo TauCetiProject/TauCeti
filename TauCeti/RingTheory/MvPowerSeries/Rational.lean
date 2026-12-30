@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.Rational
-import Mathlib.RingTheory.MvPolynomial.Localization
 import TauCeti.RingTheory.Ideal.KrullIntersection
+import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Equiv
@@ -316,8 +316,6 @@ end Noetherian
 
 section Domain
 
-attribute [local instance] MvPolynomial.algebraMvPolynomial
-
 variable {σ R : Type*} [CommRing R] [IsDomain R] {F : MvPowerSeries σ R}
 
 /-- **Denominators with nonzero constant coefficient**: over a domain, a rational series has
@@ -326,7 +324,6 @@ theorem IsRational.exists_constantCoeff_ne_zero (hF : IsRational F) :
     ∃ P Q : MvPolynomial σ R,
       MvPolynomial.constantCoeff Q ≠ 0 ∧ (Q : MvPowerSeries σ R) * F = P := by
   -- pass to the fraction field, where the denominator can be normalized
-  classical
   let φ := algebraMap R (FractionRing R)
   have hφ : Function.Injective φ := IsFractionRing.injective R (FractionRing R)
   obtain ⟨P, Q, hQ, h⟩ := hF
@@ -335,12 +332,11 @@ theorem IsRational.exists_constantCoeff_ne_zero (hF : IsRational F) :
       ((map_ne_zero_iff _ (MvPolynomial.map_injective _ hφ)).2 (nonZeroDivisors.ne_zero hQ)),
       by rw [MvPolynomial.coe_map, MvPolynomial.coe_map, ← map_mul, h]⟩
   -- clear the denominators of the coefficients of `P'` and `Q'`
-  obtain ⟨⟨_, hb⟩, hlift⟩ := IsLocalization.exist_integer_multiples_of_finset
-    ((nonZeroDivisors R).map (MvPolynomial.C (σ := σ))) {Q', P'}
-  obtain ⟨b, hb₀, rfl⟩ := Submonoid.mem_map.mp hb
-  obtain ⟨Q₁, hQ₁⟩ := hlift Q' (by simp)
-  obtain ⟨P₁, hP₁⟩ := hlift P' (by simp)
-  simp only [Algebra.smul_def, MvPolynomial.algebraMap_def, MvPolynomial.map_C] at hQ₁ hP₁
+  obtain ⟨b, hb₀, hlift⟩ := MvPolynomial.exists_map_eq_C_mul_of_subset_map
+    (M := nonZeroDivisors R) (I := ⊤) ((Set.finite_singleton P').insert Q')
+    (by simp [Ideal.map_top])
+  obtain ⟨Q₁, _, hQ₁⟩ := hlift Q' (by simp)
+  obtain ⟨P₁, _, hP₁⟩ := hlift P' (by simp)
   have hb₁ : φ (MvPolynomial.constantCoeff Q₁) = φ b := by
     rw [← MvPolynomial.constantCoeff_map, hQ₁, map_mul, MvPolynomial.constantCoeff_C, hQ', mul_one]
   refine ⟨P₁, Q₁, fun h0 ↦ nonZeroDivisors.ne_zero hb₀ (hφ ?_), map_injective φ hφ ?_⟩
