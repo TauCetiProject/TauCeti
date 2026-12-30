@@ -13,11 +13,8 @@ import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.AdicCompletion.RingHom
-import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.Quotient.Finite
-import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
-import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
