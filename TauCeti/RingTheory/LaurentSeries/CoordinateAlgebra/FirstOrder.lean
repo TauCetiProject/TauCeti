@@ -88,6 +88,13 @@ noncomputable def evalFirstOrder : LaurentCoordinateAlgebra ι k →ₐ[k] DualN
 
 variable {q u}
 
+/-- The evaluation at `q + ε u` over `R`, as an evaluation at a tuple over the dual numbers. -/
+theorem evalFirstOrder_eq_eval (hqu : ∃ N, IsPoleBound
+      (fun i ↦ (HahnSeries.dualNumberEquiv (A := R) R).symm (inl (q i) + inr (u i))) N) :
+    evalFirstOrder (k := k) q u hq hu =
+      eval (fun i ↦ (HahnSeries.dualNumberEquiv (A := R) R).symm (inl (q i) + inr (u i))) hqu :=
+  (rfl)
+
 @[simp]
 theorem evalFirstOrder_coord (i : ι) (j : ℤ) :
     evalFirstOrder (k := k) q u hq hu (coord i j) =

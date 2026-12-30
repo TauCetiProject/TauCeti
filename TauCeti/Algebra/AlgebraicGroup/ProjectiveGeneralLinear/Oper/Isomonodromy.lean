@@ -115,6 +115,20 @@ theorem gauge_mem_map_GL2Borel_iff (h2 : IsLeftRegular (2 : B))
     rw [IsomonodromyGroupoid.gauge_eqToHom]
     exact one_mem _
 
+variable {D} in
+/-- **The target of an arrow between opers is determined by its source and its gauge
+transformation.** -/
+theorem eq_of_gauge_eq {p p₁ p₂ : B}
+    {g₁ : IsomonodromyGroupoid.objEquiv D (operTangent R) p ⟶
+      IsomonodromyGroupoid.objEquiv D (operTangent R) p₁}
+    {g₂ : IsomonodromyGroupoid.objEquiv D (operTangent R) p ⟶
+      IsomonodromyGroupoid.objEquiv D (operTangent R) p₂}
+    (h : IsomonodromyGroupoid.gauge g₁ = IsomonodromyGroupoid.gauge g₂) : p₁ = p₂ := by
+  have h₁ := IsomonodromyGroupoid.pointGauge_gauge g₁
+  rw [h, IsomonodromyGroupoid.pointGauge_gauge, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
+    at h₁
+  exact (operTangent_inj.1 h₁).symm
+
 /-- **The canonical coordinate gives all opers.** If `2` is invertible in `B`, the isomonodromy
 groupoid of opers in canonical form is equivalent to that of all `PGL₂`-opers on the trivial
 torsor, in the sense of `TauCeti.ProjectiveGeneralLinear.IsOper`. -/

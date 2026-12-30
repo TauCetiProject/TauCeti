@@ -190,7 +190,8 @@ section Arrow
 
 omit [Invertible (2 : K)] in
 include h in
-private theorem neg_six_div_ne_zero : -(6 / (a * Module.finrank K L)) ≠ 0 := by
+/-- The factor `-(6 / (a dim L))` between the brackets of opers and of the center is not zero. -/
+theorem neg_six_div_ne_zero : -(6 / (a * Module.finrank K L)) ≠ 0 := by
   have h2 := two_mul_ne_zero_of_smul_eq_killingForm h
   simp [right_ne_zero_of_mul h2, Module.finrank_pos.ne']
 

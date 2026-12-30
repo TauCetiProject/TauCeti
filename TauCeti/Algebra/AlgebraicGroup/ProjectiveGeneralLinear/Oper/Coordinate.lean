@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Basic
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Schwarzian
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Invertible
 
 /-!
@@ -257,6 +258,20 @@ theorem mapRingHom_operLieDeriv {S : Type*} [CommRing S] [Invertible (2 : S)] (�
   simp only [operLieDeriv_def, LaurentSeries.lieDerivForm_apply, Function.iterate_succ,
     Function.iterate_zero, Function.comp_apply, id_eq, map_sub, map_add, map_mul,
     _root_.LaurentSeries.derivative_mapRingHom, map_invOf_ofNat, map_ofNat]
+
+/-- Up to elements killed by the scalar `e`, the infinitesimal change of coordinate `δ_a q` depends
+only on `a` and `q` up to such elements. -/
+theorem C_mul_operLieDeriv_congr {e : R} {a a' q q' : R⸨X⸩}
+    (ha : HahnSeries.C e * a = HahnSeries.C e * a')
+    (hq : HahnSeries.C e * q = HahnSeries.C e * q') :
+    HahnSeries.C e * operLieDeriv a q = HahnSeries.C e * operLieDeriv a' q' := by
+  let D := laurentSeriesAlgebraDerivation R
+  have hD {b b' : R⸨X⸩} (h : HahnSeries.C e * b = HahnSeries.C e * b') :
+      HahnSeries.C e * D b = HahnSeries.C e * D b' := by
+    simpa [D] using congrArg D h
+  rw [operLieDeriv_eq, operLieDeriv_eq]
+  linear_combination a * hD hq + D q' * ha + 2 * (D a * hq + q' * hD ha) -
+    ⅟(2 : R⸨X⸩) * hD (hD (hD ha))
 
 /-- **`δ_a` is the first-order part of the change of coordinate**: along `X + e a`, `e² = 0`, it is
 `q ↦ q + e δ_a q`. -/
