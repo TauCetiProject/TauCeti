@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 public import TauCeti.RingTheory.RegularLocalRing.Descent
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Noetherian
 
 /-!
 # Faithfully flat descent of regularity
@@ -16,6 +17,10 @@ For a flat morphism `f : X ⟶ Y`, regularity of the local ring at `x` implies r
 the local ring at `f x`. Consequently, if `Y` is locally Noetherian and `f` is surjective,
 regularity of `X` implies regularity of `Y`. This applies in particular to finite faithfully
 flat covers; it needs neither étaleness nor a hypothesis on the fibre dimensions.
+
+If the flat morphisms are open, for instance locally of finite presentation, local Noetherianity of
+the target descends as well: a scheme is regular if each of its points is in the image of a flat
+open morphism from a regular scheme (`TauCeti.AlgebraicGeometry.isRegular_of_forall_exists_flat`).
 
 The dimension condition is separate from regularity. For finite faithfully flat covers, the
 companion results in `TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension` descend the condition
@@ -60,3 +65,20 @@ theorem of_flat_of_surjective {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f] [Surject
   exact f.isRegularLocalRing_stalk_of_flat x
 
 end TauCeti.AlgebraicGeometry.IsRegular
+
+namespace TauCeti.AlgebraicGeometry
+
+/-- **Descent of regularity.** A scheme is regular if each of its points is in the image of a flat
+open morphism from a regular scheme. The target is not assumed to be locally Noetherian. -/
+theorem isRegular_of_forall_exists_flat {Y : Scheme.{u}}
+    (h : ∀ y : Y, ∃ (X : Scheme.{u}) (f : X ⟶ Y),
+      Flat f ∧ IsOpenMap f ∧ y ∈ Set.range f ∧ IsRegular X) :
+    IsRegular Y := by
+  have : IsLocallyNoetherian Y := isLocallyNoetherian_of_forall_exists_flat fun y ↦ by
+    obtain ⟨X, f, hf, ho, hy, hX⟩ := h y
+    exact ⟨X, f, hf, ho, hy, hX.toIsLocallyNoetherian⟩
+  refine ⟨fun y ↦ ?_⟩
+  obtain ⟨X, f, _, _, ⟨x, rfl⟩, _⟩ := h y
+  exact f.isRegularLocalRing_stalk_of_flat x
+
+end TauCeti.AlgebraicGeometry

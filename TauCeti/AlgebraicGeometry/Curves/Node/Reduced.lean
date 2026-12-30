@@ -44,13 +44,11 @@ private theorem isReduced_of_nodal_toSpec {R : Type u} [CommRing R] [_root_.IsRe
     (h : AtWorstNodalOfRelativeDimensionOne f) : IsReduced X := by
   let _ : X.Over (Spec (.of R)) := ⟨f⟩
   have : SyntomicOfRelativeDimension 1 f := h.syntomic
-  have (x : X) : _root_.IsReduced (X.presheaf.stalk x) := by
-    obtain ⟨R', _, _, _, T, _, a, g, ψ, y, hg, hψ, hy, -⟩ :=
-      X.exists_etale_nodeAlgebra (R := R) h x
-    have : _root_.IsReduced R' := TauCeti.isReduced_of_smooth R R'
-    have : IsReduced (Spec (.of T)) := ψ.isReduced_of_smooth
-    exact hy ▸ g.isReduced_stalk_of_flat y
-  exact isReduced_of_isReduced_stalk X
+  refine isReduced_of_forall_exists_flat fun x ↦ ?_
+  obtain ⟨R', _, _, _, T, _, a, g, ψ, y, hg, hψ, hy, -⟩ :=
+    X.exists_etale_nodeAlgebra (R := R) h x
+  have : _root_.IsReduced R' := TauCeti.isReduced_of_smooth R R'
+  exact ⟨Spec (.of T), g, inferInstance, ⟨y, hy⟩, ψ.isReduced_of_smooth⟩
 
 /-- A nodal relative curve over a reduced base is reduced. -/
 theorem AtWorstNodalOfRelativeDimensionOne.isReduced
