@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.InternalEnergy.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Function.Jacobian
+import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -21,7 +23,9 @@ retains both infinite values; a measure without a density has entropy `⊥`
 (`TauCeti.differentialEntropy_of_not_absolutelyContinuous`).
 `TauCeti.differentialEntropy_map_of_measurePreserving` gives
 invariance under volume-preserving measurable equivalences via internal energy.
-`TauCeti.differentialEntropy_map_add_right` specializes this to right translation.
+`TauCeti.differentialEntropy_map_add_right` specializes this to right translation, and
+`TauCeti.differentialEntropy_map_single` to the inclusion of `ℝ` as a one-coordinate Euclidean
+space.
 
 Two kinds of laws have explicit entropies. The uniform law `volume[|s]` on a set `s` has entropy
 `log (volume s)` (`TauCeti.differentialEntropy_cond`); so the uniform law on `[0, 2]` has entropy
@@ -77,10 +81,10 @@ theorem differentialEntropy_of_not_absolutelyContinuous {X : Type*} [MeasureSpac
   rw [differentialEntropy_eq_neg_boltzmannEntropy,
     boltzmannEntropy_of_not_absolutelyContinuous h, EReal.neg_top]
 
-/-- A measurable equivalence preserving σ-finite `volume` preserves differential entropy,
-including infinite values. -/
-theorem differentialEntropy_map_of_measurePreserving {X : Type*} [MeasureSpace X]
-    [SigmaFinite (volume : Measure X)] (e : X ≃ᵐ X)
+/-- A measurable equivalence between two spaces preserving σ-finite `volume` preserves differential
+entropy, including infinite values. -/
+theorem differentialEntropy_map_of_measurePreserving {X Y : Type*} [MeasureSpace X]
+    [MeasureSpace Y] [SigmaFinite (volume : Measure X)] (e : X ≃ᵐ Y)
     (he : MeasurePreserving e volume volume) (μ : Measure X) :
     differentialEntropy (μ.map e) = differentialEntropy μ := by
   have h : internalEnergy (fun r ↦ r * Real.log r) (volume.map e) (μ.map e) =
@@ -98,6 +102,14 @@ theorem differentialEntropy_map_add_right {G : Type*} [AddGroup G] [MeasureSpace
     differentialEntropy (μ.map (· + a)) = differentialEntropy μ :=
   differentialEntropy_map_of_measurePreserving (MeasurableEquiv.addRight a)
     (measurePreserving_add_right volume a) μ
+
+/-- A measure on `ℝ` and its image in the one-coordinate Euclidean space have the same differential
+entropy. This transports entropy statements on `EuclideanSpace ℝ ι` to laws on the real line. -/
+theorem differentialEntropy_map_single {ι : Type*} [Unique ι] [DecidableEq ι] (μ : Measure ℝ) :
+    differentialEntropy (μ.map (EuclideanSpace.single (default : ι))) = differentialEntropy μ := by
+  rw [← OrthonormalBasis.coe_measurableEquiv_singleton]
+  exact differentialEntropy_map_of_measurePreserving _
+    (OrthonormalBasis.singleton ι ℝ).measurePreserving_measurableEquiv μ
 
 /-! ### Uniform laws and laws without a density -/
 
