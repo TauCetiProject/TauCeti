@@ -193,7 +193,8 @@ theorem gaussToInterval_congr {hσ' : 0 < σ'} {hrσ' : r < σ'} {hsσ' : s < σ
     obtain ⟨w, hw⟩ := exists_max_gaussNorm_sub_lt hpow hπ hc hσ hr hs hrσ hsσ x hε
     exact ⟨w, hw, by rwa [norm_gaussToInterval_sub_algebraMap, ← h]⟩
 
-/-- Restriction to a smaller annulus. -/
+/-- The restriction to a smaller annulus of the function defined by `x` is the function defined by
+`x`. -/
 @[simp]
 theorem intervalRingRestrict_gaussToInterval {r' s' : ℝ} (h₁ : r ≤ r') (h₁₂ : r' ≤ s')
     (h₂ : s' ≤ s) (x : G hσ) :
@@ -211,7 +212,8 @@ theorem intervalRingRestrict_gaussToInterval {r' s' : ℝ} (h₁ : r ≤ r') (h�
   rw [norm_gaussToInterval_sub_algebraMap]
   exact max_lt (hw r hr (h₁.trans (h₁₂.trans h₂))) (hw s hs le_rfl)
 
-/-- The Frobenius `B_[q r, q s] → B_[r,s]` on functions defined by Witt vectors. -/
+/-- The Frobenius `B_[q r, q s] → B_[r,s]` sends the function defined by `x` to the function defined
+by `F x`. -/
 theorem intervalRingFrobenius_gaussToInterval {hσ' : 0 < σ'} {hrσ' : q * r < σ'}
     {hsσ' : q * s < σ'} (x : G hσ') (y : G hσ) (h : (y : W A) = frobenius (x : W A)) :
     intervalRingFrobenius hpow hπ hc hr hs (gaussToInterval hpow hπ hc hσ'
@@ -251,7 +253,8 @@ local notation "G'" => gaussSubalgebra (π := π) (f := f')
   (hpow'.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ') hπ' (And.left hc)
   (le_of_lt (And.right hc))
 
-/-- The induced map `B_[r,s](A) → B_[r,s](A')` on functions defined by Witt vectors. -/
+/-- The map `B_[r,s](A) → B_[r,s](A')` induced by a contractive map `g : A → A'` sends the function
+defined by `x` to the function defined by the image of `x` under `g`. -/
 theorem intervalRingMap_gaussToInterval (hσ : 0 < σ) (hr : 0 < r) (hs : 0 < s) (hrσ : r < σ)
     (hsσ : s < σ) (x : G hσ) (y : G' hσ)
     (h : (y : W A') = RamifiedWittVector.map g (x : W A)) :

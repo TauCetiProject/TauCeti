@@ -97,15 +97,16 @@ theorem gaussToPuncturedDisc_eq_algebraMap (x : G hσ) (w : Wᵇ) (h : (x : W A)
     gaussToPuncturedDisc hpow hπ hc hσ hrσ x = algebraMap Wᵇ (D r) w :=
   PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simp [gaussToInterval_eq_algebraMap x w h]
 
-/-- Restriction to a smaller punctured disc. The exponent `σ` with `|x|_σ` finite does not
-matter. -/
+/-- The restriction to a smaller punctured disc of the function defined by `x` is the function
+defined by `x`. The exponent `σ` with `|x|_σ` finite does not matter. -/
 theorem puncturedDiscRestrict_gaussToPuncturedDisc {r' : ℝ} (h : r' ≤ r) {hσ' : 0 < σ'}
     {hrσ' : r' < σ'} (x : G hσ) (y : G hσ') (hxy : (x : W A) = y) :
     puncturedDiscRestrict hpow hπ hc h (gaussToPuncturedDisc hpow hπ hc hσ hrσ x) =
       gaussToPuncturedDisc hpow hπ hc hσ' hrσ' y :=
   PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simpa using gaussToInterval_congr hxy
 
-/-- The Frobenius `B_(0,q r] → B_(0,r]` on functions defined by Witt vectors. -/
+/-- The Frobenius `B_(0,q r] → B_(0,r]` sends the function defined by `x` to the function defined by
+`F x`. -/
 theorem puncturedDiscFrobenius_gaussToPuncturedDisc {hσ' : 0 < σ'} {hrσ' : q * r < σ'}
     (x : G hσ') (y : G hσ) (h : (y : W A) = frobenius (x : W A)) :
     puncturedDiscFrobenius hpow hπ hc r (gaussToPuncturedDisc hpow hπ hc hσ' hrσ' x) =
@@ -138,7 +139,8 @@ local notation "G'" => gaussSubalgebra (π := π) (f := f')
   (hpow'.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ') hπ' (And.left hc)
   (le_of_lt (And.right hc))
 
-/-- The induced map `B_(0,r](A) → B_(0,r](A')` on functions defined by Witt vectors. -/
+/-- The map `B_(0,r](A) → B_(0,r](A')` induced by a contractive map `g : A → A'` sends the function
+defined by `x` to the function defined by the image of `x` under `g`. -/
 theorem puncturedDiscMap_gaussToPuncturedDisc (hσ : 0 < σ) (hrσ : r < σ) (x : G hσ)
     (y : G' hσ)
     (h : (y : W A') = RamifiedWittVector.map g (x : W A)) :

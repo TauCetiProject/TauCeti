@@ -18,15 +18,15 @@ Let `O` be a local ring with finite residue field of cardinality `q` and maximal
 a nonzerodivisor `π`, and let `A` be an `O`-algebra with `π = 0` and a nonarchimedean ring seminorm
 `f` that is at most `1` on the image of `O`. The *integral relative Robba ring* `ℛ^int` of `A` is
 the ring of the ramified Witt vectors over `A` that have a finite Gauss norm `|x|_ρ` for some
-exponent `ρ > 0`. Such vectors are also called *overconvergent*. In terms of the Witt coordinates,
-the condition is that there is `M` with `f(xₙ) ≤ M ^ ((n + 1) qⁿ)` for all `n`; in particular it
-does not depend on the value `c ∈ (0, 1)` that is chosen for `|π|`.
+exponent `ρ > 0`. Such vectors are also called *overconvergent*. Let `c` be the
+value of `|π|`. For `c < 1`, the condition in terms of the Witt coordinates is that there is `M`
+with `f(xₙ) ≤ M ^ ((n + 1) qⁿ)` for all `n`; in particular it does not depend on `c ∈ (0, 1)`.
 
 Finiteness for one exponent implies finiteness for all smaller positive ones, so `ℛ^int` is an
-increasing union of subrings for `ρ → 0`. The main result is that a vector in `ℛ^int` is invertible
-in `ℛ^int` if and only if its zeroth coordinate is invertible in `A`. So a vector in `ℛ^int` that
-has an inverse among all ramified Witt vectors has an inverse in `ℛ^int`, and `ℛ^int` is a local
-ring if `A` is.
+increasing union of subrings for `ρ → 0`. The main result is that, for `c < 1`, a vector in `ℛ^int`
+is invertible in `ℛ^int` if and only if its zeroth coordinate is invertible in `A`. So, for `c < 1`,
+a vector in `ℛ^int` that has an inverse among all ramified Witt vectors has an inverse in `ℛ^int`,
+and `ℛ^int` is a local ring if `A` is. For `c = 1` the ring `ℛ^int` consists of the bounded vectors.
 
 ## Main definitions
 
@@ -42,9 +42,10 @@ ring if `A` is.
 ## Main results
 
 * `TauCeti.RamifiedWittVector.mem_integralRobbaSubalgebra_iff_exists`: the description of `ℛ^int`
-  by Witt coordinates.
-* `TauCeti.RamifiedWittVector.isUnit_integralRobbaSubalgebra_iff`: the unit criterion.
-* `TauCeti.RamifiedWittVector.isLocalRing_integralRobbaSubalgebra`: `ℛ^int` is local if `A` is.
+  by Witt coordinates, for `c < 1`.
+* `TauCeti.RamifiedWittVector.isUnit_integralRobbaSubalgebra_iff`: the unit criterion, for `c < 1`.
+* `TauCeti.RamifiedWittVector.isLocalRing_integralRobbaSubalgebra`: `ℛ^int` is local if `A` is and
+  `c < 1`.
 
 ## References
 
@@ -180,6 +181,8 @@ theorem isUnit_integralRobbaSubalgebra_iff (hc1 : c < 1)
     simpa [z] using hy
   exact isUnit_of_mul_isUnit_right hunit
 
+/-- For `c < 1`, the residue map `ℛ^int → A` is a local homomorphism: a vector whose image is a unit
+is a unit. -/
 theorem isLocalHom_integralRobbaResidue (hc1 : c < 1) :
     IsLocalHom (integralRobbaResidue (π := π) (f := f) hf hO hπ hc hc1.le) :=
   ⟨fun x hx ↦ (isUnit_integralRobbaSubalgebra_iff hf hO hπ hc hc1).2 (by simpa using hx)⟩
