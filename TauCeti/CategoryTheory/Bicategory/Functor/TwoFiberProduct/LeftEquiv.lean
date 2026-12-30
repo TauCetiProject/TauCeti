@@ -87,15 +87,17 @@ private def swapMapRightSwapAppIso (U : LocallyDiscrete Cᵒᵖ) :
   -- object with components `κ x.fst` and `x.snd`, and a morphism `f` to `(κ f.fst, f.snd)`.
   NatIso.ofComponents (fun x ↦ CategoricalPullback.mkIso (Iso.refl ((κ.app U).toFunctor.obj x.fst))
     (Iso.refl x.snd) (by
-      let E := Pseudofunctor.StrongTrans.isoAppObj e U x.fst
+      let E := (Cat.Hom.toNatIso (Pseudofunctor.StrongTrans.isoApp e U)).app x.fst
+      have hE : E.hom = (e.hom.as.app U).toNatTrans.app x.fst := by simp [E]
+      have hE' : E.inv = (e.inv.as.app U).toNatTrans.app x.fst := by simp [E]
       let i := liftIso β α (fst β α') (snd β α' ≫ κ) (mapRightSquareIso β κ e) U
         (((swap α' β).app U).toFunctor.obj x)
       have hi : i = x.iso.symm ≪≫ E :=
         Iso.ext ((mapRightSquareIso_hom_app β κ e U _).trans
-          (congrArg (x.iso.inv ≫ ·) (Pseudofunctor.StrongTrans.isoAppObj_hom e U x.fst).symm))
+          (congrArg (x.iso.inv ≫ ·) hE.symm))
       have h : (liftIso α β (fst α' β ≫ κ) (snd α' β) (mapLeftSquareIso β κ e) U x).hom = i.inv :=
         (mapLeftSquareIso_hom_app β κ e U x).trans (by
-          rw [hi, ← Pseudofunctor.StrongTrans.isoAppObj_inv, Iso.trans_inv, Iso.symm_inv])
+          rw [hi, ← hE', Iso.trans_inv, Iso.symm_inv])
       -- The structure isomorphisms of the two objects are the left-hand side of `h` and `i.symm`.
       -- The objects of the identities are components of the objects in the types of the morphisms,
       -- so `rw` does not find these identities.

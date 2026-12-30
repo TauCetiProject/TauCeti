@@ -5,21 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Yoneda
 public import TauCeti.CategoryTheory.Sites.Over.Basic
-import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Pullbacks
-import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
-# Total presheaves of representable presheaves and of fibre products
+# Total presheaves of representable presheaves
 
 Let `P` be a presheaf of types on the slice category `Over S`, and `sigmaPresheaf P` its total
 presheaf `T ↦ Σ (h : T ⟶ S), P (T, h)` on the ambient category. If `P` is represented by an object
 `Y` over `S`, then `sigmaPresheaf P` is represented by the underlying object of `Y`
 (`CategoryTheory.Functor.RepresentableBy.sigmaPresheafIsoYoneda`), compatibly with morphisms of
-presheaves. The total presheaf of a fibre product is the fibre product of the total presheaves
-(`CategoryTheory.IsPullback.sigmaPresheafMap`).
+presheaves.
 
 ## Main declarations
 
@@ -28,12 +24,11 @@ presheaves. The total presheaf of a fibre product is the fibre product of the to
 * `CategoryTheory.Functor.RepresentableBy.sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom`:
   under these isomorphisms, the morphism of total presheaves induced by `φ : P ⟶ Q` is the morphism
   of representing objects corresponding to `φ`.
-* `CategoryTheory.IsPullback.sigmaPresheafMap`: total presheaves preserve fibre products.
 -/
 
 public section
 
-universe w v u
+universe v u
 
 open CategoryTheory Opposite
 
@@ -109,24 +104,5 @@ lemma sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom {Y Z : Over S} (e : P.Rep
     (sigmaPresheafMap_app_apply φ T ⟨h, x⟩)).trans (congrArg CommaMorphism.left key)
 
 end Functor.RepresentableBy
-
-/-- **Total presheaves preserve fibre products.** -/
-theorem IsPullback.sigmaPresheafMap {R P Q B : (Over S)ᵒᵖ ⥤ Type w} {p : R ⟶ P} {q : R ⟶ Q}
-    {f : P ⟶ B} {g : Q ⟶ B} (h : IsPullback p q f g) :
-    IsPullback (Over.sigmaPresheafMap p) (Over.sigmaPresheafMap q) (Over.sigmaPresheafMap f)
-      (Over.sigmaPresheafMap g) := by
-  have h' (T : (Over S)ᵒᵖ) := (Limits.Types.isPullback_iff _ _ _ _).1 (h.app T)
-  refine .of_forall_isPullback_app fun T ↦ (Limits.Types.isPullback_iff _ _ _ _).2 ⟨?_, ?_, ?_⟩
-  · rw [← NatTrans.comp_app, ← NatTrans.comp_app, ← sigmaPresheafMap_comp, h.w,
-      sigmaPresheafMap_comp]
-  · rintro ⟨a, x⟩ ⟨b, y⟩ ⟨h₁, h₂⟩
-    obtain rfl : a = b := fst_eq_of_sigmaPresheafMap_app_eq h₁
-    exact sigmaPresheaf_mk_inj.2 ((h' _).2.1 _ _ ⟨sigmaPresheafMap_app_mk_eq_iff.1 h₁,
-      sigmaPresheafMap_app_mk_eq_iff.1 h₂⟩)
-  · rintro ⟨a, x⟩ ⟨b, y⟩ hab
-    obtain rfl : a = b := fst_eq_of_sigmaPresheafMap_app_eq hab
-    obtain ⟨r, hr, hr'⟩ := (h' _).2.2 x y (sigmaPresheafMap_app_mk_eq_iff.1 hab)
-    exact ⟨⟨a, r⟩, (sigmaPresheafMap_app_apply p T _).trans (sigmaPresheaf_mk_inj.2 hr),
-      (sigmaPresheafMap_app_apply q T _).trans (sigmaPresheaf_mk_inj.2 hr')⟩
 
 end CategoryTheory

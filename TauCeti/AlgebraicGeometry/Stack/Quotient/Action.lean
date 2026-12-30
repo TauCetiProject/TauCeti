@@ -11,9 +11,11 @@ public import TauCeti.AlgebraicGeometry.Stack.Quotient
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.SigmaOver
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.GrpObj
 public import TauCeti.CategoryTheory.Sites.Over.Sigma.Representable
+import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 import TauCeti.AlgebraicGeometry.Stack.Algebraic.OfSmoothAtlas
 import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
+import TauCeti.CategoryTheory.Sites.Over.Sigma.Basic
 
 /-!
 # Quotient stacks of group scheme actions
@@ -168,8 +170,11 @@ theorem presheaf_sigmaOver_actionGroupoid_s {Q : MorphismProperty Scheme.{u}}
       (Functor.representableByEquiv.symm (.refl _)).sigmaPresheafIsoYoneda.hom) := by
     rw [e.sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom]
     exact (Q.presheaf.cancel_left_of_respectsIso _ _).2 (MorphismProperty.relative_map (h _))
+  -- Taking total presheaves is an equivalence with the presheaves over `S`, so it preserves the
+  -- fibre product.
   exact (MorphismProperty.relative_isStableUnderBaseChange _).of_isPullback
-    hsq.sigmaPresheafMap ((Q.presheaf.cancel_right_of_respectsIso _ _).1 hG')
+    ((hsq.map (Over.sigmaOverFunctor S)).map (Over.forget _))
+    ((Q.presheaf.cancel_right_of_respectsIso _ _).1 hG')
 
 namespace StackInGroupoids.sheafActionQuotient
 

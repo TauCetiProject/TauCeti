@@ -49,8 +49,6 @@ and computes the image of a morphism between pullbacks along an identity transpo
 the target pseudofunctor are groupoids, every modification between strong transformations into it
 is invertible (`Pseudofunctor.StrongTrans.isGroupoid_of_isGroupoid`). An invertible modification
 into a discrete-valued pseudofunctor gives equality (`StrongTrans.eq_of_iso_of_isDiscrete`).
-The component of an invertible modification at an object is the isomorphism
-`Pseudofunctor.StrongTrans.isoAppObj`.
 Compatibility of whiskered modifications with a `2`-cell, and the restriction of a `2`-cell along a
 strong transformation, can be checked on components
 (`Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff`,
@@ -485,19 +483,6 @@ namespace CategoryTheory.Pseudofunctor.StrongTrans
 open Bicategory
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {F G : B ⥤ᵖ Cat.{v, w}}
-
-/-- The component at an object `X` of `F.obj a` of an invertible modification `e : η ≅ θ`. -/
-abbrev isoAppObj {η θ : F ⟶ G} (e : η ≅ θ) (a : B) (X : F.obj a) :
-    (η.app a).toFunctor.obj X ≅ (θ.app a).toFunctor.obj X :=
-  (Cat.Hom.toNatIso (isoApp e a)).app X
-
-/-- `isoAppObj` is the component of the modification. `simp` proves this; the lemma is for `rw`. -/
-lemma isoAppObj_hom {η θ : F ⟶ G} (e : η ≅ θ) (a : B) (X : F.obj a) :
-    (isoAppObj e a X).hom = (e.hom.as.app a).toNatTrans.app X := by simp
-
-/-- The inverse of `isoAppObj` is the component of the inverse modification. -/
-lemma isoAppObj_inv {η θ : F ⟶ G} (e : η ≅ θ) (a : B) (X : F.obj a) :
-    (isoAppObj e a X).inv = (e.inv.as.app a).toNatTrans.app X := by simp
 
 /-- The components of the identity strong transformation are equivalences. -/
 instance isEquivalence_id_app (a : B) : ((𝟙 F : F ⟶ F).app a).toFunctor.IsEquivalence := by
