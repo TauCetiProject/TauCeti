@@ -53,7 +53,8 @@ that they do not separate linearly: their distance is `o(s - t)` at parameter `s
 
 A negative right derivative at `x` forces nearby values to the right to lie strictly below `f x`.
 So an antitone function with negative derivative at `a` takes values close to `f a` only near `a`
-(`Antitone.comap_nhds_le_nhds_of_hasDerivAt_neg`).
+(`Antitone.comap_nhds_le_nhds_of_hasDerivAt_neg`), and likewise for a monotone function with
+positive derivative (`Monotone.comap_nhds_le_nhds_of_hasDerivAt_pos`).
 
 A curve `c : 𝕜 → X` in a topological vector space whose difference quotients converge at `t` is
 continuous at `t`, since `c s - c t = (s - t) • slope c t s` and `s - t → 0`. In a normed space
@@ -328,6 +329,13 @@ theorem Antitone.comap_nhds_le_nhds_of_hasDerivAt_neg {g : ℝ → ℝ} {g' a : 
   refine mem_comap.2 ⟨Ioo (g t₂) (g t₁), Ioo_mem_nhds ht₂ ht₁, fun x hx ↦ hS ⟨?_, ?_⟩⟩
   · exact hct₁.1.trans (lt_of_not_ge fun h ↦ hx.2.not_ge (hg h))
   · exact (lt_of_not_ge fun h ↦ hx.1.not_ge (hg h)).trans htd₂.2
+
+/-- **A monotone function passes close to a value only at nearby points.** If `g : ℝ → ℝ` is
+monotone and has positive derivative at `a`, then `g x → g a` forces `x → a`. -/
+theorem Monotone.comap_nhds_le_nhds_of_hasDerivAt_pos {g : ℝ → ℝ} {g' a : ℝ} (hg : Monotone g)
+    (hd : HasDerivAt g g' a) (hg' : 0 < g') : comap g (𝓝 (g a)) ≤ 𝓝 a :=
+  ((comap_mono continuous_neg.continuousAt.le_comap).trans_eq comap_comap).trans <|
+    hg.neg.comap_nhds_le_nhds_of_hasDerivAt_neg hd.neg (neg_lt_zero.2 hg')
 
 /-- A function bounded above by a differentiable comparison function to the right of `t`,
 with equality at `t`, eventually has forward slopes below any strict upper bound on the

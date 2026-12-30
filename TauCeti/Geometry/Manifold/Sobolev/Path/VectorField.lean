@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Sobolev.Path.Tube
 public import TauCeti.Geometry.Manifold.VectorField.Chart.Derivative
 public import TauCeti.Geometry.Manifold.VectorField.Suspension
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorField.Chart.Related
 import TauCeti.Geometry.Manifold.VectorField.LocalDiffeomorph
@@ -403,6 +404,24 @@ theorem pathTubeField_transition (h : IsPathTube J x y Θ) (h' : IsPathTube J x 
 
 /-! ### Varying the field -/
 
+/-- The suspensions of two fields have the same clock component. -/
+private theorem fst_timeDependentSuspensionField_sub (X₁ X₂ : ℝ → (n : N) → TangentSpace J n)
+    (q : ℝ × N) : (timeDependentSuspensionField X₁ q - timeDependentSuspensionField X₂ q).1 =
+      (0 : TangentSpace 𝓘(ℝ, ℝ) q.1) := by
+  -- Subtraction in the tangent space of `ℝ × N` is by definition componentwise.
+  refine (Prod.fst_sub _ _).trans ?_
+  rw [timeDependentSuspensionField_fst, timeDependentSuspensionField_fst]
+  exact sub_self _
+
+/-- The space component of the difference of two suspensions is the difference of the fields. -/
+private theorem snd_timeDependentSuspensionField_sub (X₁ X₂ : ℝ → (n : N) → TangentSpace J n)
+    (q : ℝ × N) : (timeDependentSuspensionField X₁ q - timeDependentSuspensionField X₂ q).2 =
+      X₁ q.1 q.2 - X₂ q.1 q.2 := by
+  -- Subtraction in the tangent space of `ℝ × N` is by definition componentwise.
+  refine (Prod.snd_sub _ _).trans ?_
+  rw [timeDependentSuspensionField_snd, timeDependentSuspensionField_snd]
+  rfl
+
 /-- **Varying the field on the manifold.** The difference of two fields in a tube is the difference
 of the fields on the manifold, in the coordinates of tangent vectors in the tube. -/
 theorem pathTubeField_sub_pathTubeField (h : IsPathTube J x y Θ)
@@ -413,6 +432,10 @@ theorem pathTubeField_sub_pathTubeField (h : IsPathTube J x y Θ)
   have hq : Θ (s, v) ∈ Θ.target := Θ.map_source hv
   have hΦ : MDifferentiableAt (𝓘(ℝ, ℝ).prod J) 𝓘(ℝ, E) Φ (Θ (s, v)) :=
     ((h.contMDiffOn_symm.contMDiffAt (Θ.open_target.mem_nhds hq)).mdifferentiableAt (by simp)).snd
+  have hsnd (w : TangentSpace (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (s, v)) :
+      mvfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (Prod.snd : ℝ × E → E) (s, v) w = w.2 := by
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      mfderiv_snd_apply]
   -- The space component of the inverse of the tube sends `(1, X)` to `(1, Y).2 = Y`.
   have hinv (X : ℝ → (n : N) → TangentSpace J n) : mvfderiv (𝓘(ℝ, ℝ).prod J) Φ (Θ (s, v))
       (timeDependentSuspensionField X (Θ (s, v))) = pathTubeField J Θ X (s, v) := by
@@ -421,20 +444,14 @@ theorem pathTubeField_sub_pathTubeField (h : IsPathTube J x y Θ)
       exact congrArg Prod.snd (Θ.left_inv hz)
     rw [← h.mfderiv_apply_pathTubeField hv]
     exact (mvfderiv_comp_apply (s, v) hΦ (h.mdifferentiableAt hv) _).symm.trans
-      ((DFunLike.congr_fun hid.mvfderiv_eq _).trans
-        (mfderiv_snd_apply (I := 𝓘(ℝ, ℝ)) (J := 𝓘(ℝ, E)) (s, v) _))
+      ((DFunLike.congr_fun hid.mvfderiv_eq _).trans (hsnd _))
   have hs : Θ (s, v) = (s, (Θ (s, v)).2) := h.apply_mk hv
   rw [← hinv X₁, ← hinv X₂, ← map_sub]
   generalize (Θ (s, v)).2 = n at hs ⊢
   rw [hs] at hΦ ⊢
-  -- The coordinates of a tangent vector `u` are the space component of the image of `(0, u)`.
-  rw [pathTubeTangentCoord_def]
-  refine Eq.trans ?_ (mvfderiv_comp_apply n hΦ
-    (mdifferentiableAt_const.prodMk mdifferentiableAt_id) (X₁ s n - X₂ s n)).symm
-  refine congrArg _ (Eq.trans ?_ (mfderiv_prod_right_apply (I := 𝓘(ℝ, ℝ)) s n _).symm)
-  exact Prod.ext ((congrArg₂ (· - ·) (timeDependentSuspensionField_fst X₁ (s, n))
-    (timeDependentSuspensionField_fst X₂ (s, n))).trans (sub_self _)) (congrArg₂ (· - ·)
-      (timeDependentSuspensionField_snd X₁ (s, n)) (timeDependentSuspensionField_snd X₂ (s, n)))
+  -- The difference of the suspensions is `(0, X₁ - X₂)`, so only the slice at time `s` matters.
+  rw [hΦ.mvfderiv_prod_eq_apply_of_fst_eq_zero (fst_timeDependentSuspensionField_sub X₁ X₂ _),
+    snd_timeDependentSuspensionField_sub, pathTubeTangentCoord_def]
 
 /-- The coordinates in a tube of a `C^n` field on the manifold are a `C^n` function. -/
 theorem contDiffOn_pathTubeTangentCoord_apply [IsManifold J 1 N] {n : ℕ∞} (h : IsPathTube J x y Θ)

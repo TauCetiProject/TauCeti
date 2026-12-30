@@ -11,10 +11,10 @@ public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.Geometry.Manifold.Sobolev.Path.TrajectorySection
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.Morse.GradientFlow.Residual
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ExponentialDichotomy
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Metric
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Geometry.Manifold.Sobolev.Path.LocalizedVariation
 
 /-!
@@ -28,8 +28,9 @@ Fredholm operator, but it need not be onto. This file shows that it becomes onto
 varied as well, near one point of the trajectory.
 
 Along a trajectory `β` the function `f` decreases, strictly near a point `β s₀` which is not a
-critical point of `f`. So `β` passes near `β s₀` only at times near `s₀`, and finitely many smooth
-vector fields `Y i` with small support near `β s₀` fill the cokernel of the linearization
+critical point of `f`. So `β` passes near `β s₀` only at times near `s₀`
+(`IsMIntegralCurve.comap_nhds_le_nhds_neg_mgradient`), and finitely many smooth vector fields `Y i`
+with small support near `β s₀` fill the cokernel of the linearization
 (`TauCeti.IsPathTube.exists_hasStrictFDerivAt_trajectorySection_add_sum_smul_surjective`). These
 variations of the field come from variations of the metric: for small parameters `l`, the function
 `f` still decreases along `X + ∑ i, l i • Y i` on the supports of the `Y i`, so this field is the
@@ -41,8 +42,6 @@ corresponding statement for the metrics `⟪(1 + H x) u, v⟫`, with `H` a field
 
 ## Main results
 
-* `IsMIntegralCurve.comap_nhds_le_nhds_of_inner_eq_neg_mvfderiv`: a negative gradient trajectory
-  passes near a point which is not critical only at nearby times.
 * `TauCeti.IsPathTube.exists_metricVariation_hasStrictFDerivAt_trajectorySection_surjective`: the
   universal gradient trajectory section, in the trajectory and in finitely many parameters of the
   metric, is a submersion.
@@ -59,25 +58,6 @@ public section
 open Bundle Filter Function MeasureTheory Set TopologicalSpace TauCeti
   TauCeti.Manifold TauCeti.WeakDerivStep
 open scoped ContDiff ENNReal Manifold TauCeti.MetricCInfty Topology
-
-/-- **A gradient trajectory passes near a regular point only at nearby times.** Let `X` be the
-negative gradient of the differentiable function `f` for the metric `g`, and `γ` an integral curve
-of `X`. If `γ s₀` is not a critical point of `f`, then `γ s → γ s₀` forces `s → s₀`. -/
-theorem IsMIntegralCurve.comap_nhds_le_nhds_of_inner_eq_neg_mvfderiv {E H N : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {J : ModelWithCorners ℝ E H}
-    [TopologicalSpace N] [ChartedSpace H N] [IsManifold J 1 N] {m : ℕ∞ω}
-    {g : ContMDiffRiemannianMetric J m E (fun n : N ↦ TangentSpace J n)} {f : N → ℝ}
-    (hf : MDifferentiable J 𝓘(ℝ) f) {X : (n : N) → TangentSpace J n}
-    (hgX : ∀ n v, g.inner n (X n) v = -mvfderiv J f n v) {γ : ℝ → N} (hγ : IsMIntegralCurve γ X)
-    {s₀ : ℝ} (hs₀ : γ s₀ ∉ criticalPoints J f) : comap γ (𝓝 (γ s₀)) ≤ 𝓝 s₀ := by
-  have hfX (n : N) (hn : X n ≠ 0) : mvfderiv J f n (X n) < 0 :=
-    neg_pos.1 ((g.pos n (X n) hn).trans_eq (hgX n (X n)))
-  refine hγ.comap_nhds_le_nhds_of_mvfderiv_apply_lt_zero (fun _ ↦ hf _) (fun s ↦ ?_)
-    (hfX _ fun h0 ↦ hs₀ (mem_criticalPoints.2 (ContinuousLinearMap.ext fun v ↦ ?_)))
-  · by_cases hn : X (γ s) = 0
-    · rw [hn, map_zero]
-    · exact (hfX _ hn).le
-  · simpa [h0] using (hgX (γ s₀) v).symm
 
 namespace TauCeti.IsPathTube
 
@@ -136,18 +116,15 @@ theorem exists_metricVariation_hasStrictFDerivAt_trajectorySection_surjective
     funext fun n ↦ g.neg_mgradient_eq_of_inner_eq_neg_mvfderiv (hgX n)
   have hgrad := contMDiff_mgradient (n := ∞) (hf.of_le (by simp))
   have hX := contMDiff_neg_mgradient (n := ∞) (hf.of_le (by simp))
-  have hzero {n : N} (hn : IsManifoldNondegenerateCriticalPoint J f n) :
-      (-mgradient J f) n = 0 := by
-    rw [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff]
-    exact (isManifoldNondegenerateCriticalPoint_iff_criticalHessian.1 hn).2.1
-  have hvisit := hβX.comap_nhds_le_nhds_of_inner_eq_neg_mvfderiv (hf.mdifferentiable (by simp)) hgX
-    hs₀
+  have hvisit := hβX.comap_nhds_le_nhds_neg_mgradient
+    (fun _ ↦ hf.mdifferentiable (by simp) _) hs₀
   have hU' : U ∩ (criticalPoints J f)ᶜ ∈ 𝓝 (β s₀) := inter_mem hU
     ((isClosed_criticalPoints (hf.of_le (by simp))).isOpen_compl.mem_nhds hs₀)
   obtain ⟨k, Y, c, hY, hd, hsurj⟩ :=
     h.exists_hasStrictFDerivAt_trajectorySection_add_sum_smul_surjective hβ
       ((hX.of_le (by simp)).comp contMDiff_snd) (.of_forall fun _ ↦ rfl) (.of_forall fun _ ↦ rfl)
-      (hzero hx) (hzero hy) hvisit hU'
+      (neg_mgradient_eq_zero_of_mem_criticalPoints hx.mem_criticalPoints)
+      (neg_mgradient_eq_zero_of_mem_criticalPoints hy.mem_criticalPoints) hvisit hU'
       (hx.hasLyapunovForm_neg_mgradient
         (hgrad.mdifferentiable (by simp) x))
       (hy.hasLyapunovForm_neg_mgradient
@@ -167,7 +144,7 @@ theorem exists_metricVariation_hasStrictFDerivAt_trajectorySection_surjective
     (isCompact_iUnion fun i ↦ (hY i).1) (disjoint_left.2 fun n hn ↦ (hKU hn).2)
     (fun n hn ↦ ContinuousLinearMap.ext fun l ↦ (hW n l).trans <|
       Finset.sum_eq_zero fun i _ ↦ by
-        rw [by_contra fun h0 ↦ hn (mem_iUnion.2 ⟨i, (Y i).mem_tsupport_of_ne_zero h0⟩), smul_zero])
+        rw [(Y i).eq_zero_of_notMem_tsupport fun h ↦ hn (mem_iUnion.2 ⟨i, h⟩), smul_zero])
     h𝒲] with l hl
   obtain ⟨g', hg', hg'K, hg'X⟩ := hl
   exact ⟨g', hg', fun n hn ↦ hg'K n fun h0 ↦ hn (hKU h0).1, fun n v ↦ by

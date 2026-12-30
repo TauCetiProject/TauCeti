@@ -59,7 +59,7 @@ variations tangent to the fibres of a projection, are in
   field.
 * `TauCeti.IsPathTube.hasStrictFDerivAt_trajectorySection_add_sum_smul_comp_symm`: the derivative of
   the universal trajectory section.
-* `TauCeti.IsPathTube.eq_zero_of_mem_orthogonal_range_fderiv_trajectorySection`:
+* `TauCeti.IsPathTube.eq_zero_of_mem_orthogonal_range_fderiv_trajectorySection_of_forall_inner_eq_zero`:
   a path orthogonal to the range of the linearized trajectory section and to the localized
   variations vanishes.
 * `TauCeti.IsPathTube.exists_range_fderiv_trajectorySection_sup_span_eq_top`: finitely many
@@ -93,14 +93,6 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsManifold J 1 N] {x y : N} {p : ℝ≥0∞} [Fact (1 ≤ p)] {hp : p ≠ ⊤}
   {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)} (h : IsPathTube J x y Θ)
 include h
-
-omit [IsManifold J 1 N] in
-/-- The tube sends the Sobolev path which is the chart value of `β` back to `β`. -/
-private theorem snd_apply_sobolevChart {β : SobolevPathSpace J hp x y}
-    (hβ : β ∈ (h.sobolevChart hp).source) (s : ℝ) :
-    (Θ (s, toZeroAtInfty hp (h.sobolevChart hp β) s)).2 = β s := by
-  rw [← h.sobolevChart_symm_apply ((h.sobolevChart hp).map_source hβ),
-    (h.sobolevChart hp).left_inv hβ]
 
 /-- **Varying the field changes the trajectory section by the variation along the path.** Let `X₁`
 and `X₂` be two `C¹` time-dependent fields, each equal near `±∞` to fixed fields vanishing at the
@@ -271,12 +263,10 @@ private theorem exists_integral_inner_pathTubeTangentCoord_pos {s₀ : ℝ}
   obtain ⟨hc, hpos⟩ := hVψ ρ (ρ.continuous.comp β.continuous) (fun _ ↦ ρ.nonneg)
     (by rw [ρ.eq_one]; exact one_pos) ((subset_tsupport _).trans hρ)
   -- Cut `Z` off by the bump function `ρ`.
-  let Y : Cₛ^∞⟮J; E, (TangentSpace J : N → Type _)⟯ :=
-    ⟨(ρ : N → ℝ) • ⇑Z, ρ.contMDiff.smul_section Z.contMDiff⟩
-  have hY (n : N) : Y n = ρ n • Z n := rfl
-  have hYZ : Y.tsupport ⊆ Z.tsupport :=
-    (ContMDiffSection.tsupport_subset_iff Z.isClosed_tsupport).2 fun n hn ↦ by
-      rw [hY, by_contra fun h0 ↦ hn (Z.mem_tsupport_of_ne_zero h0), smul_zero]
+  let ρ' : C^∞⟮J, N; ℝ⟯ := ⟨ρ, ρ.contMDiff⟩
+  let Y : Cₛ^∞⟮J; E, (TangentSpace J : N → Type _)⟯ := ρ' • Z
+  have hY (n : N) : Y n = ρ n • Z n := ContMDiffSection.smul_apply ρ' Z n
+  have hYZ : Y.tsupport ⊆ Z.tsupport := ContMDiffSection.tsupport_smul_function_subset_right ρ' Z
   refine ⟨Y, hZc.of_isClosed_subset Y.isClosed_tsupport hYZ, hYZ.trans hZU, ?_, ?_⟩
   · simp only [hY, map_smul]
     exact hc.smul_right
@@ -297,7 +287,7 @@ Let `β` be a Sobolev path which passes through `β s₀` only at the time `s₀
 of `β s₀`. A path `v ∈ L²(ℝ, E)` orthogonal to the range of the derivative of the trajectory section
 at `β`, and to the paths `s ↦ Y (β s)`, in the coordinates of the tube, of all smooth compactly
 supported fields `Y` with support in `U`, vanishes. The ends of `β` need not be hyperbolic. -/
-theorem eq_zero_of_mem_orthogonal_range_fderiv_trajectorySection
+theorem eq_zero_of_mem_orthogonal_range_fderiv_trajectorySection_of_forall_inner_eq_zero
     {v : Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hv : v ∈ (fderiv ℝ (h.trajectorySection hp X ∘ (h.sobolevChart hp).symm)
       (h.sobolevChart hp β)).rangeᗮ)
@@ -365,7 +355,7 @@ theorem exists_range_fderiv_trajectorySection_sup_span_eq_top :
         pathTubeTangentCoord J Θ s (β s) (Y (β s))}
   obtain ⟨k, c, hcS, hc⟩ := Submodule.exists_fin_sup_span_range_eq_top (S := S)
     (Submodule.sup_eq_top_of_isClosed_of_coFG hD.isClosed_range hD.finite_coker fun v hv hvS ↦
-      h.eq_zero_of_mem_orthogonal_range_fderiv_trajectorySection hβ hX hbot
+      h.eq_zero_of_mem_orthogonal_range_fderiv_trajectorySection_of_forall_inner_eq_zero hβ hX hbot
         htop hx hy hvisit hU hv fun Y hYc hYU c hc ↦
           (Submodule.mem_orthogonal _ _).1 hvS c (Submodule.subset_span ⟨Y, hYc, hYU, hc⟩))
   choose Y hY using hcS
@@ -408,8 +398,8 @@ theorem exists_hasStrictFDerivAt_trajectorySection_add_sum_smul_surjective :
   refine ⟨k, Y, c, fun i ↦ ⟨(hY i).1, (hY i).2.1.trans inter_subset_left, hxY i, hyY i, (hY i).2.2⟩,
     h.hasStrictFDerivAt_trajectorySection_add_sum_smul_comp_symm hX hbot htop hx hy
       (fun i ↦ (Y i).contMDiff.of_le (by simp))
-      (fun i ↦ by_contra fun h0 ↦ hxY i ((Y i).mem_tsupport_of_ne_zero h0))
-      (fun i ↦ by_contra fun h0 ↦ hyY i ((Y i).mem_tsupport_of_ne_zero h0))
+      (fun i ↦ (Y i).eq_zero_of_notMem_tsupport (hxY i))
+      (fun i ↦ (Y i).eq_zero_of_notMem_tsupport (hyY i))
       ((h.sobolevChart hp).map_source hβ) fun i ↦ ?_, fun v ↦ ?_⟩
   · rw [(h.sobolevChart hp).left_inv hβ]
     exact (hY i).2.2
