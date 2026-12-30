@@ -64,6 +64,8 @@ that remain true with these values carry no hypothesis on `t`.
   (DLMF 7.19.8, 7.19.9).
 * `Real.voigtU_eq_integral_cos`, `Real.voigtV_eq_integral_sin`: the trigonometric integrals
   (DLMF 7.19.10, 7.19.11).
+* `Real.voigtH_pos`, `TauCeti.faddeeva_re_pos`: `H(a, u) > 0` for `a > 0`, and so `Re w > 0` on the
+  closed upper half-plane.
 * `Real.integral_voigtU`, `Real.integral_voigtH`: `∫ U(x, t) dx = π` and `∫ H(a, u) du = √π`.
 
 ## References
@@ -517,6 +519,19 @@ theorem voigtH_eq_faddeeva_re {a : ℝ} (ha : 0 < a) (u : ℝ) :
   rw [← ofReal_mul, re_ofReal_mul] at h
   rw [voigtH_eq_voigtU_div, div_eq_iff (by positivity), mul_comm (re _), ← h]
   simp
+
+/-- The line broadening function is positive: `H(a, u) > 0` for `a > 0`. -/
+theorem voigtH_pos {a : ℝ} (ha : 0 < a) (u : ℝ) : 0 < voigtH a u := by
+  rw [voigtH_eq_voigtU_div]
+  exact div_pos (voigtU_pos _ (by positivity)) (by positivity)
+
+/-- The Faddeeva function has positive real part on the closed upper half-plane. In particular it
+has no zeros there. -/
+theorem _root_.TauCeti.faddeeva_re_pos {z : ℂ} (hz : 0 ≤ z.im) : 0 < (faddeeva z).re := by
+  rcases hz.eq_or_lt with h | h
+  · rw [show z = (z.re : ℂ) by apply Complex.ext <;> simp [← h], faddeeva_ofReal_re]
+    exact Real.exp_pos _
+  · simpa only [voigtH_eq_faddeeva_re h, mul_comm I, re_add_im] using voigtH_pos h z.re
 
 /-- `H` is continuous in `(a, u)` on `(0, ∞) × ℝ`. -/
 theorem continuousOn_voigtH :

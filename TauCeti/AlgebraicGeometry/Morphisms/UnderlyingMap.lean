@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
+import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Morphisms.Constructors
 import TauCeti.AlgebraicGeometry.Scheme.Basic
 import TauCeti.Topology.LocalAtTarget
@@ -73,12 +74,7 @@ theorem Scheme.Hom.isClosed_of_isClosed_preimage_of_openCover {X Y : Scheme.{u}}
     (𝒰 : Y.OpenCover.{v}) {s : Set Y} (hs : IsClosed (f ⁻¹' s))
     (h : ∀ i, IsClosed (pullback.fst (𝒰.f i) f ⁻¹' (𝒰.f i ⁻¹' s)) → IsClosed (𝒰.f i ⁻¹' s)) :
     IsClosed s := by
-  rw [← isOpen_compl_iff, 𝒰.isOpenCover_opensRange.isOpen_iff_inter]
-  intro i
-  rw [Scheme.Hom.coe_opensRange, ← Set.image_preimage_eq_inter_range]
-  apply (𝒰.f i).isOpenEmbedding.isOpenMap
-  rw [Set.preimage_compl, isOpen_compl_iff]
-  apply h
+  refine 𝒰.isClosed_iff.mpr fun i ↦ h i ?_
   rw [Scheme.Hom.preimage_preimage_eq_of_comp_eq pullback.condition s]
   exact hs.preimage (Scheme.Hom.continuous _)
 

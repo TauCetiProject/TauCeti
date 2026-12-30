@@ -330,8 +330,8 @@ variable {K}
 /-- The map `ℤ[v, v⁻¹] → K` is evaluation at the unit `v = laurentParameter K`. -/
 theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K p = laurentEval (laurentParameterUnit K) p :=
-  DFunLike.congr_fun (laurentEval_unique (laurentParameterUnit K)
-    (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom (laurentParameter_def K).symm) p
+  algebraMap_eq_laurentEval (laurentParameterUnit K)
+    (by rw [val_laurentParameterUnit, laurentParameter_def]) p
 
 /-- A ring endomorphism of `K` which inverts `v` restricts to `v ↦ v⁻¹` on the image of
 `ℤ[v, v⁻¹]`. -/

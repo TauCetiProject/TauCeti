@@ -278,7 +278,6 @@ theorem _root_.TauCeti.LiftsSpecializationPairs.isQuotientMap {f : X ⟶ Y} [Qua
   have hpre : IsClosed ((p ≫ pullback.fst g f) ⁻¹' (g ⁻¹' s)) := hi.preimage p.continuous
   have hsurj : Function.Surjective (p ≫ pullback.fst g f) :=
     (pullback.fst g f).surjective.comp hp
-  have : SpectralSpace ↥(Y.affineCover.X i) := {}
   exact (p ≫ pullback.fst g f).isSpectralMap.isClosed_of_isClosed_preimage hsurj hpre
     (hsp.preimage g.continuous)
 

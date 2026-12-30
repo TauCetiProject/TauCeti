@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
-import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
+import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Realization
 import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 import TauCeti.Data.Finsupp.MapDomain

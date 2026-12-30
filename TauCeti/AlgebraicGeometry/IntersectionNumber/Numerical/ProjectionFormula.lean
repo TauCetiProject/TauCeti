@@ -241,8 +241,7 @@ theorem eulerIntersectionNumber_pullback_eq_residueDegree_mul (x : X)
   let g : I.subscheme ⟶ J.subscheme := f.closureMap x
   have hg : g ≫ J.subschemeι = I.subschemeι ≫ f := f.closureMap_subschemeι x
   have hI : topologicalKrullDim I.subscheme ≤ Fintype.card ι := by
-    rwa [← topologicalKrullDim_range_of_isPreimmersion I.subschemeι, range_subschemeι,
-      coe_support_vanishingIdeal]
+    rwa [I.topologicalKrullDim_subscheme, coe_support_vanishingIdeal]
   have h := eulerIntersectionNumber_pullback_eq_finrank_mul_of_isDominant k g hI
     fun i ↦ pullback J.subschemeι (a i)
   rw [g.finrank_fieldRange_functionFieldMap_eq_residueDegree,
