@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.GroupTheory.GroupAction.Orbit.Infimum
 
 /-!
 # Stability of sets for evolution equations
@@ -36,17 +36,20 @@ typically `Set.Ici 0` (stability forward in time) or `Set.univ`, and data are ta
 ## Main statements
 
 * `TauCeti.IsComparisonStableSet.isLipschitzStableSet` and
-  `TauCeti.IsLipschitzStableSet.isLyapunovStableSet`: the three forms are successively weaker.
-  Comparison solutions in a larger set give the bound `TauCeti.IsComparisonStableSet.exists_iInf_le`
-  on the distance to that set, and Lipschitz stability when the set lies in the closure of `A`
+  `TauCeti.IsLipschitzStableSet.isLyapunovStableSet`: stability of `A` with comparison solutions in
+  `A` itself implies Lipschitz stability, which implies stability. Comparison solutions in another
+  set `B` give only the bound `TauCeti.IsComparisonStableSet.exists_iInf_le` on the distance to `B`,
+  and Lipschitz stability when `B` lies in the closure of `A` for a pseudo-emetric
   (`TauCeti.IsComparisonStableSet.isLipschitzStableSet_of_subset_closure`).
 * `TauCeti.IsLyapunovStableSet.iInf_eq_zero` and `TauCeti.IsLyapunovStableSet.mem_closure`: a
-  stable set is invariant, in the sense that solutions starting in `A` stay at distance `0` from
-  `A`, and in the closure of `A` for a pseudo-emetric.
+  stable set is invariant, in the sense that solutions starting at a point `a ∈ A ∩ X₀` with
+  `d₀ a a = 0` stay at distance `0` from `A`, and in the closure of `A` when `d` is a
+  pseudo-emetric. In particular, for an emetric, if `{a}` is stable then such solutions stay at `a`
+  (`TauCeti.IsLyapunovStableSet.eq_of_singleton`).
 * `TauCeti.isLyapunovStableSet_orbit_iff`: for the orbit of `φ` under a group of symmetries of the
   equation, it suffices to perturb `φ` itself.
 * `TauCeti.isLyapunovStableSet_edist_iff`: in a pseudometric space with `d₀ = d = edist`,
-  stability is the usual `ε`–`δ` condition with `Metric.infDist`.
+  stability of a nonempty set is the usual `ε`–`δ` condition with `Metric.infDist`.
 
 ## References
 
@@ -142,27 +145,28 @@ theorem IsComparisonStableSet.mono (h : IsComparisonStableSet sol T X₀ d₀ d 
   obtain ⟨hex, U, hU, hUB, hle⟩ := H x hx hxA
   exact ⟨hex, U, hU, fun t ht ↦ hB (hUB t ht), hle⟩
 
-/-- Stability of `A` with comparison solutions in `B` bounds the distance of every solution that
-starts near `A` to `B`, linearly in its initial distance to `A`. -/
+/-- If `A` is stable with comparison solutions in `B`, then from every admissible `x` near `A` some
+solution on `T` starts, and the distance to `B` of every solution that starts at `x` is bounded
+linearly in the initial distance of `x` to `A`. -/
 theorem IsComparisonStableSet.exists_iInf_le (h : IsComparisonStableSet sol T X₀ d₀ d A B) :
     ∃ C : ℝ≥0, 0 < C ∧ ∃ δ > (0 : ℝ≥0∞), ∀ x ∈ X₀, (⨅ a ∈ A, d₀ x a) < δ →
-      ∀ I ⊆ T, ∀ u, sol I u → u 0 = x → ∀ t ∈ I,
-        (⨅ b ∈ B, d (u t) b) ≤ C * ⨅ a ∈ A, d₀ x a := by
+      (∃ u, sol T u ∧ u 0 = x) ∧
+        ∀ I ⊆ T, ∀ u, sol I u → u 0 = x → ∀ t ∈ I,
+          (⨅ b ∈ B, d (u t) b) ≤ C * ⨅ a ∈ A, d₀ x a := by
   obtain ⟨C, hC, δ, hδ, H⟩ := isComparisonStableSet_iff.mp h
-  refine ⟨C, hC, δ, hδ, fun x hx hxA I hI u hu hu0 t ht ↦ ?_⟩
-  obtain ⟨-, U, -, hUB, hle⟩ := H x hx hxA
-  exact (biInf_le _ (hUB t (hI ht))).trans (hle I hI u hu hu0 t ht)
+  refine ⟨C, hC, δ, hδ, fun x hx hxA ↦ ?_⟩
+  obtain ⟨hex, U, -, hUB, hle⟩ := H x hx hxA
+  exact ⟨hex, fun I hI u hu hu0 t ht ↦
+    (biInf_le _ (hUB t (hI ht))).trans (hle I hI u hu hu0 t ht)⟩
 
 /-- If `A` is stable with comparison solutions in `B`, and the distance to `A` is at most the
 distance to `B`, then `A` is Lipschitz stable. -/
 theorem IsComparisonStableSet.isLipschitzStableSet_of_iInf_le
     (h : IsComparisonStableSet sol T X₀ d₀ d A B)
     (hAB : ∀ y, (⨅ a ∈ A, d y a) ≤ ⨅ b ∈ B, d y b) : IsLipschitzStableSet sol T X₀ d₀ d A := by
-  obtain ⟨C, hC, δ, hδ, H⟩ := isComparisonStableSet_iff.mp h
-  refine isLipschitzStableSet_iff.mpr ⟨C, hC, δ, hδ, fun x hx hxA ↦ ?_⟩
-  obtain ⟨hex, U, -, hUB, hle⟩ := H x hx hxA
-  exact ⟨hex, fun I hI u hu hu0 t ht ↦ (hAB _).trans <|
-    (biInf_le _ (hUB t (hI ht))).trans (hle I hI u hu hu0 t ht)⟩
+  obtain ⟨C, hC, δ, hδ, H⟩ := h.exists_iInf_le
+  exact isLipschitzStableSet_iff.mpr ⟨C, hC, δ, hδ, fun x hx hxA ↦
+    (H x hx hxA).imp_right fun hle I hI u hu hu0 t ht ↦ (hAB _).trans (hle I hI u hu hu0 t ht)⟩
 
 /-- Stability with comparison solutions in `A` itself implies Lipschitz stability. -/
 theorem IsComparisonStableSet.isLipschitzStableSet
@@ -223,25 +227,25 @@ theorem IsLyapunovStableSet.mem_closure [PseudoEMetricSpace X]
   rw [Metric.mem_closure_iff_infEDist_zero, Metric.infEDist]
   exact h.iInf_eq_zero ha haX₀ h₀ hI hu hu0 ht
 
+/-- **Invariance of a stable point.** For an emetric `d`, if `{a}` is stable, `a` is admissible and
+`d₀ a a = 0`, every solution that starts at `a` stays at `a`. -/
+theorem IsLyapunovStableSet.eq_of_singleton [EMetricSpace X] {a : X}
+    (h : IsLyapunovStableSet sol T X₀ d₀ edist {a}) (haX₀ : a ∈ X₀) (h₀ : d₀ a a = 0)
+    (hI : I ⊆ T) {u : ℝ → X} (hu : sol I u) (hu0 : u 0 = a) {t : ℝ} (ht : t ∈ I) : u t = a := by
+  simpa only [closure_singleton, mem_singleton_iff] using
+    h.mem_closure (mem_singleton a) haX₀ h₀ hI hu hu0 ht
+
 /-! ### Symmetries -/
 
-/-- The distance to an orbit is invariant under the group when the group acts by isometries. -/
-private theorem iInf_orbit_smul {G : Type*} [Group G] [MulAction G X]
-    (hd : ∀ (g : G) x y, d (g • x) (g • y) = d x y) (g : G) (y φ : X) :
-    (⨅ a ∈ MulAction.orbit G φ, d (g • y) a) = ⨅ a ∈ MulAction.orbit G φ, d y a := by
-  simp only [MulAction.orbit, iInf_range]
-  rw [← (Equiv.mulLeft g).iInf_comp]
-  simp only [Equiv.coe_mulLeft, mul_smul, hd]
-
 /-- **Orbital stability.** Let a group act on `X` by maps that preserve `X₀`, are isometries for
-`d₀` and `d`, and map solutions on each time set to solutions on the same time set. Then the orbit
-of `φ` is stable exactly when, for every `ε > 0`, there is `δ > 0` such that every `x ∈ X₀` with
-`d₀ x φ < δ` is the initial value of some solution on `T`, and every solution that starts at `x`
-stays within `ε` of the orbit. -/
+`d₀` and `d`, and map solutions on each time set `I ⊆ T` to solutions on `I`. Then the orbit of `φ`
+is stable exactly when, for every `ε > 0`, there is `δ > 0` such that every `x ∈ X₀` with
+`d₀ x φ < δ` is the initial value of some solution on `T`, and every solution on a time set `I ⊆ T`
+that starts at `x` stays within `ε` of the orbit. -/
 theorem isLyapunovStableSet_orbit_iff {G : Type*} [Group G] [MulAction G X]
     (hX₀ : ∀ g : G, ∀ x ∈ X₀, g • x ∈ X₀) (hd₀ : ∀ (g : G) x y, d₀ (g • x) (g • y) = d₀ x y)
     (hd : ∀ (g : G) x y, d (g • x) (g • y) = d x y)
-    (hsol : ∀ (g : G) I u, sol I u → sol I fun t ↦ g • u t) (φ : X) :
+    (hsol : ∀ g : G, ∀ I ⊆ T, ∀ u, sol I u → sol I fun t ↦ g • u t) (φ : X) :
     IsLyapunovStableSet sol T X₀ d₀ d (MulAction.orbit G φ) ↔
       ∀ ε > (0 : ℝ≥0∞), ∃ δ > (0 : ℝ≥0∞), ∀ x ∈ X₀, d₀ x φ < δ →
         (∃ u, sol T u ∧ u 0 = x) ∧
@@ -260,10 +264,10 @@ theorem isLyapunovStableSet_orbit_iff {G : Type*} [Group G] [MulAction G X]
     obtain ⟨g, rfl⟩ := MulAction.mem_orbit_iff.mp ha
     have hxφ : d₀ (g⁻¹ • x) φ < δ := by rwa [← hd₀ g, smul_inv_smul]
     obtain ⟨⟨u, hu, hu0⟩, hall⟩ := H _ (hX₀ g⁻¹ x hx) hxφ
-    refine ⟨⟨fun t ↦ g • u t, hsol g T u hu, by simp only [hu0, smul_inv_smul]⟩,
+    refine ⟨⟨fun t ↦ g • u t, hsol g T subset_rfl u hu, by simp only [hu0, smul_inv_smul]⟩,
       fun I hI v hv hv0 t ht ↦ ?_⟩
-    have hlt := hall I hI (fun t ↦ g⁻¹ • v t) (hsol g⁻¹ I v hv) (by simp only [hv0]) t ht
-    rwa [iInf_orbit_smul hd] at hlt
+    have hlt := hall I hI (fun t ↦ g⁻¹ • v t) (hsol g⁻¹ I hI v hv) (by simp only [hv0]) t ht
+    rwa [MulAction.iInf_orbit_smul fun a _ ↦ hd _ _ a] at hlt
 
 /-! ### Pseudometric spaces -/
 
@@ -274,28 +278,20 @@ theorem isLyapunovStableSet_edist_iff [PseudoMetricSpace X] (hA : A.Nonempty) :
       ∀ ε > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ x ∈ X₀, Metric.infDist x A < δ →
         (∃ u, sol T u ∧ u 0 = x) ∧
           ∀ I ⊆ T, ∀ u, sol I u → u 0 = x → ∀ t ∈ I, Metric.infDist (u t) A < ε := by
-  have key (y : X) (r : ℝ) : (⨅ a ∈ A, edist y a) < ENNReal.ofReal r ↔ Metric.infDist y A < r :=
-    ENNReal.lt_ofReal_iff_toReal_lt (Metric.infEDist_ne_top hA)
+  have key (y : X) (r : ℝ) : (⨅ a ∈ A, edist y a) < ENNReal.ofReal r ↔ Metric.infDist y A < r := by
+    simpa only [Metric.infDist, Metric.infEDist] using
+      ENNReal.lt_ofReal_iff_toReal_lt (Metric.infEDist_ne_top (x := y) hA)
   rw [isLyapunovStableSet_iff]
   refine ⟨fun h ε hε ↦ ?_, fun h ε hε ↦ ?_⟩
   · obtain ⟨δ, hδ, H⟩ := h (ENNReal.ofReal ε) (ENNReal.ofReal_pos.mpr hε)
-    have hδ1 : min δ 1 ≠ ⊤ := (min_le_right _ _).trans_lt ENNReal.one_lt_top |>.ne
-    refine ⟨(min δ 1).toReal, ENNReal.toReal_pos (lt_min hδ one_pos).ne' hδ1,
-      fun x hx hxA ↦ ?_⟩
-    have hxA' : (⨅ a ∈ A, edist x a) < δ := by
-      refine ((key x _).mpr hxA).trans_le ?_
-      rw [ENNReal.ofReal_toReal hδ1]
-      exact min_le_left _ _
-    obtain ⟨hex, hlt⟩ := H x hx hxA'
+    obtain ⟨δ', -, hδ', hδ'δ⟩ := ENNReal.lt_iff_exists_real_btwn.mp hδ
+    refine ⟨δ', ENNReal.ofReal_pos.mp hδ', fun x hx hxA ↦ ?_⟩
+    obtain ⟨hex, hlt⟩ := H x hx (((key x δ').mpr hxA).trans hδ'δ)
     exact ⟨hex, fun I hI u hu hu0 t ht ↦ (key _ _).mp (hlt I hI u hu hu0 t ht)⟩
-  · have hε1 : min ε 1 ≠ ⊤ := (min_le_right _ _).trans_lt ENNReal.one_lt_top |>.ne
-    obtain ⟨δ, hδ, H⟩ :=
-      h (min ε 1).toReal (ENNReal.toReal_pos (lt_min hε one_pos).ne' hε1)
+  · obtain ⟨ε', -, hε', hε'ε⟩ := ENNReal.lt_iff_exists_real_btwn.mp hε
+    obtain ⟨δ, hδ, H⟩ := h ε' (ENNReal.ofReal_pos.mp hε')
     refine ⟨ENNReal.ofReal δ, ENNReal.ofReal_pos.mpr hδ, fun x hx hxA ↦ ?_⟩
     obtain ⟨hex, hlt⟩ := H x hx ((key x δ).mp hxA)
-    refine ⟨hex, fun I hI u hu hu0 t ht ↦ ?_⟩
-    have := (key _ _).mpr (hlt I hI u hu hu0 t ht)
-    rw [ENNReal.ofReal_toReal hε1] at this
-    exact this.trans_le (min_le_left _ _)
+    exact ⟨hex, fun I hI u hu hu0 t ht ↦ ((key _ _).mpr (hlt I hI u hu hu0 t ht)).trans hε'ε⟩
 
 end TauCeti
