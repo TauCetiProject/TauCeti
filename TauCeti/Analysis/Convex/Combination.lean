@@ -9,15 +9,16 @@ public import Mathlib.Analysis.Convex.Between
 public import Mathlib.Analysis.Convex.Combination
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
+import TauCeti.LinearAlgebra.AffineSpace.Centroid
 
 /-!
 # Convex combinations: weighted-mean bounds, sub-convex combinations, centroids, and simplices
 
-This file collects facts on four topics about finite convex combinations: weighted-mean bounds for
-scalars, sub-convex combinations, the centroid, and the closed interiors of simplices given in an
-affine chart. The weighted-mean bounds `Finset.exists_le_sum_mul_of_sum_eq_one` and
-`Finset.exists_sum_mul_le_of_sum_eq_one` select a value on either side of a convex combination of
-scalars in a nontrivial linearly ordered semiring.
+This file collects facts on four topics about finite convex combinations: weighted-mean bounds,
+sub-convex combinations, the centroid, and the closed interiors of simplices given in an affine
+chart. The weighted-mean bounds `Finset.exists_le_sum_smul_of_sum_eq_one` and
+`Finset.exists_sum_smul_le_of_sum_eq_one` select a value on either side of a convex combination of
+values in a linearly ordered module over a nontrivial partially ordered semiring.
 
 Over a linearly ordered division semiring in which `a ≤ b` makes `b` a sum `a + c`, a convex set
 containing `0` also contains every combination `∑ i, w i • z i` of its points with nonnegative
@@ -35,8 +36,10 @@ Over a linearly ordered division ring, in barycentric coordinates relative to an
 a convex set containing the points `b l`, `l ≠ j`, and a point `v` with nonzero `j`-th coordinate
 contains every point `y` whose ratio `c = b.coord j y / b.coord j v` is nonnegative and whose
 modified coordinates `b.coord l y - c * b.coord l v`, `l ≠ j`, are nonnegative
-(`AffineBasis.mem_of_coord_div_nonneg`). In particular, a simplex sharing the facet opposite `b j`
-covers the points near that facet on its far side.
+(`AffineBasis.mem_of_coord_div_nonneg`). In particular, a simplex that shares the facet opposite
+`b j` and whose remaining vertex `v` has negative `j`-th coordinate contains the points with
+nonpositive `j`-th coordinate whose modified coordinates are nonnegative, such as those close to a
+relative interior point of the facet.
 
 Over a linearly ordered division ring there is no topology to speak of relative interiors, but the
 centroid of a finite set `s` still behaves like a relative interior point of the convex hull of
@@ -82,32 +85,25 @@ open scoped Pointwise
 
 section WeightedMean
 
-variable {ι R : Type*} [Semiring R] [LinearOrder R] [IsOrderedAddMonoid R] [PosMulMono R]
-  [Nontrivial R]
+variable {ι R M : Type*} [Semiring R] [PartialOrder R] [Nontrivial R] [AddCommMonoid M]
+  [LinearOrder M] [IsOrderedAddMonoid M] [Module R M] [PosSMulMono R M]
 
 /-- Some value is at most its weighted mean when the nonnegative weights sum to one. -/
-theorem Finset.exists_le_sum_mul_of_sum_eq_one (s : Finset ι) {w : ι → R}
-    (hw₀ : ∀ i ∈ s, 0 ≤ w i) (hw : ∑ i ∈ s, w i = 1) (a : ι → R) :
-    ∃ i ∈ s, a i ≤ ∑ j ∈ s, w j * a j := by
+theorem Finset.exists_le_sum_smul_of_sum_eq_one (s : Finset ι) {w : ι → R}
+    (hw₀ : ∀ i ∈ s, 0 ≤ w i) (hw : ∑ i ∈ s, w i = 1) (a : ι → M) :
+    ∃ i ∈ s, a i ≤ ∑ j ∈ s, w j • a j := by
   have hs : s.Nonempty := nonempty_of_sum_ne_zero (hw.symm ▸ one_ne_zero)
   obtain ⟨i, hi, hai⟩ := exists_mem_eq_inf' hs a
   refine ⟨i, hi, ?_⟩
-  calc a i = (∑ j ∈ s, w j) * a i := by rw [hw, one_mul]
-    _ = ∑ j ∈ s, w j * a i := sum_mul s w (a i)
-    _ ≤ ∑ j ∈ s, w j * a j := sum_le_sum fun j hj ↦
-        mul_le_mul_of_nonneg_left (hai ▸ inf'_le a hj) (hw₀ j hj)
+  calc a i = ∑ j ∈ s, w j • a i := by rw [← sum_smul, hw, one_smul]
+    _ ≤ ∑ j ∈ s, w j • a j := sum_le_sum fun j hj ↦
+        smul_le_smul_of_nonneg_left (hai ▸ inf'_le a hj) (hw₀ j hj)
 
 /-- Some value is at least its weighted mean when the nonnegative weights sum to one. -/
-theorem Finset.exists_sum_mul_le_of_sum_eq_one (s : Finset ι) {w : ι → R}
-    (hw₀ : ∀ i ∈ s, 0 ≤ w i) (hw : ∑ i ∈ s, w i = 1) (a : ι → R) :
-    ∃ i ∈ s, ∑ j ∈ s, w j * a j ≤ a i := by
-  have hs : s.Nonempty := nonempty_of_sum_ne_zero (hw.symm ▸ one_ne_zero)
-  obtain ⟨i, hi, hai⟩ := exists_mem_eq_sup' hs a
-  refine ⟨i, hi, ?_⟩
-  calc ∑ j ∈ s, w j * a j ≤ ∑ j ∈ s, w j * a i := sum_le_sum fun j hj ↦
-        mul_le_mul_of_nonneg_left (hai ▸ le_sup' a hj) (hw₀ j hj)
-    _ = (∑ j ∈ s, w j) * a i := (sum_mul s w (a i)).symm
-    _ = a i := by rw [hw, one_mul]
+theorem Finset.exists_sum_smul_le_of_sum_eq_one (s : Finset ι) {w : ι → R}
+    (hw₀ : ∀ i ∈ s, 0 ≤ w i) (hw : ∑ i ∈ s, w i = 1) (a : ι → M) :
+    ∃ i ∈ s, ∑ j ∈ s, w j • a j ≤ a i :=
+  s.exists_le_sum_smul_of_sum_eq_one (M := Mᵒᵈ) hw₀ hw a
 
 end WeightedMean
 
@@ -199,30 +195,17 @@ weights of total at most `1`. -/
 theorem sum_mem_of_zero_mem [ExistsAddOfLE 𝕜] (hs : Convex 𝕜 s) (h₀ : (0 : E) ∈ s) {t : Finset ι}
     {w : ι → 𝕜} {z : ι → E} (hw₀ : ∀ i ∈ t, 0 ≤ w i) (hw₁ : ∑ i ∈ t, w i ≤ 1)
     (hz : ∀ i ∈ t, z i ∈ s) : ∑ i ∈ t, w i • z i ∈ s := by
-  have := PosMulMono.toPosMulReflectLT (α := 𝕜)
-  set r : 𝕜 := ∑ i ∈ t, w i
-  have hr₀ : 0 ≤ r := sum_nonneg hw₀
-  by_cases hr0 : r = 0
-  · have hzero : ∀ i ∈ t, w i = 0 := (sum_eq_zero_iff_of_nonneg hw₀).1 hr0
-    rwa [sum_eq_zero fun i hi ↦ by rw [hzero i hi, zero_smul]]
-  have hy : ∑ i ∈ t, (r⁻¹ * w i) • z i ∈ s := by
-    refine hs.sum_mem_of_ne_zero (fun i hi ↦ mul_nonneg (inv_nonneg.2 hr₀) (hw₀ i hi)) ?_
-      fun i hi _ ↦ hz i hi
-    rw [← mul_sum, inv_mul_cancel₀ hr0]
   -- Put the missing weight `c` on the point `0`.
-  obtain ⟨c, hc₀, hc⟩ : ∃ c : 𝕜, 0 ≤ c ∧ c + r = 1 := by
+  obtain ⟨c, hc₀, hc⟩ : ∃ c : 𝕜, 0 ≤ c ∧ c + ∑ i ∈ t, w i = 1 := by
     obtain ⟨c, hc⟩ := exists_add_of_le hw₁
     rcases le_total 0 c with hc₀ | hc₀
     · exact ⟨c, hc₀, by rw [add_comm, ← hc]⟩
     · exact ⟨0, le_rfl, by
         rw [zero_add]
         exact hw₁.antisymm (hc.trans_le (add_le_of_nonpos_right hc₀))⟩
-  have hsum : c • (0 : E) + r • ∑ i ∈ t, (r⁻¹ * w i) • z i = ∑ i ∈ t, w i • z i := by
-    rw [smul_zero, zero_add, smul_sum]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [smul_smul, mul_inv_cancel_left₀ hr0]
-  rw [← hsum]
-  exact hs h₀ hy hc₀ hr₀ hc
+  simpa using hs.sum_mem_of_ne_zero (t := t.insertNone) (w := fun o ↦ o.elim c w)
+    (z := fun o ↦ o.elim 0 z) (forall_mem_insertNone.2 ⟨hc₀, hw₀⟩) (by simpa using hc)
+    (forall_mem_insertNone.2 ⟨fun _ ↦ h₀, fun i hi _ ↦ hz i hi⟩)
 
 end DivisionSemiring
 
@@ -288,6 +271,26 @@ variable {𝕜 E ι : Type*} [DivisionRing 𝕜] [LinearOrder 𝕜] [IsOrderedRi
 
 namespace AffineBasis
 
+/-- Over every large enough finite set of indices, the barycentric coordinates of a point `q` sum to
+`1` and recombine to `q`. -/
+private theorem exists_finset_forall_sum_coord {k V : Type*} [Ring k] [AddCommGroup V] [Module k V]
+    (b : AffineBasis ι k V) (q : V) : ∃ t : Finset ι, ∀ u : Finset ι, t ⊆ u →
+      ∑ l ∈ u, b.coord l q = 1 ∧ ∑ l ∈ u, b.coord l q • b l = q := by
+  rcases subsingleton_or_nontrivial k with _ | _
+  · have := Module.subsingleton k V
+    exact ⟨∅, fun _ _ ↦ ⟨Subsingleton.elim _ _, Subsingleton.elim _ _⟩⟩
+  obtain ⟨t, w, hw, hq⟩ := (mem_affineSpan_iff_eq_affineCombination k V).1
+    (b.tot.symm ▸ AffineSubspace.mem_top k V q)
+  have h0 (l : ι) (hl : l ∉ t) : b.coord l q = 0 :=
+    hq ▸ b.coord_apply_combination_of_notMem hl hw
+  have h1 (l : ι) (hl : l ∈ t) : b.coord l q = w l :=
+    hq ▸ b.coord_apply_combination_of_mem hl hw
+  refine ⟨t, fun u htu ↦ ⟨?_, ?_⟩⟩
+  · rw [← sum_subset htu fun l _ hl ↦ h0 l hl, sum_congr rfl h1, hw]
+  · rw [← sum_subset htu fun l _ hl ↦ by rw [h0 l hl, zero_smul],
+      sum_congr rfl fun l hl ↦ by rw [h1 l hl],
+      ← t.affineCombination_eq_linear_combination _ _ hw, hq]
+
 /-- Let `b` be an affine basis, `s` a convex set containing a point `v` with nonzero `j`-th
 coordinate and the basis points other than `b j`, and `y` a point whose ratio
 `c = b.coord j y / b.coord j v` is nonnegative. Then `y` lies in `s` as soon as the weights
@@ -298,21 +301,8 @@ theorem mem_of_coord_div_nonneg (b : AffineBasis ι 𝕜 E) {s : Set E} (hs : Co
     (hc : 0 ≤ b.coord j y / b.coord j v)
     (hμ : ∀ l, l ≠ j → 0 ≤ b.coord l y - b.coord j y / b.coord j v * b.coord l v) : y ∈ s := by
   classical
-  have hfin (q : E) : ∃ t : Finset ι, ∀ u : Finset ι, t ⊆ u →
-      ∑ l ∈ u, b.coord l q = 1 ∧ ∑ l ∈ u, b.coord l q • b l = q := by
-    obtain ⟨t, w, hw, hq⟩ := (mem_affineSpan_iff_eq_affineCombination 𝕜 E).1
-      (b.tot.symm ▸ AffineSubspace.mem_top 𝕜 E q)
-    have h0 (l : ι) (hl : l ∉ t) : b.coord l q = 0 :=
-      hq ▸ b.coord_apply_combination_of_notMem hl hw
-    have h1 (l : ι) (hl : l ∈ t) : b.coord l q = w l :=
-      hq ▸ b.coord_apply_combination_of_mem hl hw
-    refine ⟨t, fun u htu ↦ ⟨?_, ?_⟩⟩
-    · rw [← sum_subset htu fun l _ hl ↦ h0 l hl, sum_congr rfl h1, hw]
-    · rw [← sum_subset htu fun l _ hl ↦ by rw [h0 l hl, zero_smul],
-        sum_congr rfl fun l hl ↦ by rw [h1 l hl],
-        ← t.affineCombination_eq_linear_combination _ _ hw, hq]
-  obtain ⟨ty, hty⟩ := hfin y
-  obtain ⟨tv, htv⟩ := hfin v
+  obtain ⟨ty, hty⟩ := b.exists_finset_forall_sum_coord y
+  obtain ⟨tv, htv⟩ := b.exists_finset_forall_sum_coord v
   set t : Finset ι := insert j (ty ∪ tv)
   obtain ⟨hsum_y, hcomb_y⟩ := hty t (subset_union_left.trans (subset_insert j _))
   obtain ⟨hsum_v, hcomb_v⟩ := htv t (subset_union_right.trans (subset_insert j _))
@@ -347,6 +337,15 @@ end AffineBasis
 
 namespace Finset
 
+/-- The centroid of a nonempty finite set lies in its convex hull. Mathlib's
+`Finset.centroid_mem_convexHull` requires a field. -/
+private theorem centroid_mem_convexHull_of_nonempty {s : Finset E} (hs : s.Nonempty) :
+    s.centroid 𝕜 id ∈ convexHull 𝕜 (s : Set E) := by
+  have hc : s.centroid 𝕜 id = (#s : 𝕜)⁻¹ • ∑ i ∈ s, i := by
+    simpa using centroid_vsub_eq_smul_sum_vsub 𝕜 (p := id) hs (0 : E)
+  rw [hc]
+  exact (convex_convexHull 𝕜 _).inv_card_smul_sum_mem hs fun i hi ↦ subset_convexHull 𝕜 _ hi
+
 /-- For every point `p` in the affine span of a finite set `s`, some point strictly beyond
 the centroid of `s` on the ray from `p` still lies in the convex hull of `s`. -/
 theorem exists_lineMap_centroid_mem_convexHull (s : Finset E) {p : E}
@@ -362,10 +361,8 @@ theorem exists_lineMap_centroid_mem_convexHull (s : Finset E) {p : E}
   set n : 𝕜 := (#s : 𝕜)
   have hn : 0 < n := Nat.cast_pos.2 hs.card_pos
   have hc : s.centroid 𝕜 id = ∑ i : s, n⁻¹ • (i : E) := by
-    rw [centroid_def, affineCombination_eq_linear_combination _ _ _
-      (sum_centroidWeights_eq_one_of_nonempty 𝕜 _ hs)]
-    simp only [centroidWeights_apply, id]
-    exact (sum_coe_sort s fun i ↦ n⁻¹ • i).symm
+    rw [← smul_sum, sum_coe_sort s fun i ↦ i]
+    simpa using centroid_vsub_eq_smul_sum_vsub 𝕜 (p := id) hs (0 : E)
   -- Choose `ε` small enough that pushing past the centroid keeps every weight nonnegative.
   set M : 𝕜 := ∑ i : s, |w i|
   have hM : 0 ≤ M := sum_nonneg fun i _ ↦ abs_nonneg (w i)
@@ -429,12 +426,7 @@ theorem eq_zero_of_injOn_convexHull (f : E →ᵃ[𝕜] P) {s : Set E}
   rcases t.eq_empty_or_nonempty with rfl | ht
   · simpa using hv
   set c : E := t.centroid 𝕜 _root_.id
-  have hc_hull : c ∈ convexHull 𝕜 (t : Set E) := by
-    have hceq : c = (#t : 𝕜)⁻¹ • ∑ i ∈ t, i := by
-      simp only [c, centroid_def, affineCombination_eq_linear_combination _ _ _
-        (sum_centroidWeights_eq_one_of_nonempty 𝕜 _ ht), smul_sum, centroidWeights_apply, id_eq]
-    rw [hceq]
-    exact (convex_convexHull 𝕜 _).inv_card_smul_sum_mem ht fun i hi ↦ subset_convexHull 𝕜 _ hi
+  have hc_hull : c ∈ convexHull 𝕜 (t : Set E) := centroid_mem_convexHull_of_nonempty ht
   have hcv : c - v ∈ affineSpan 𝕜 (t : Set E) := by
     rw [sub_eq_neg_add]
     exact AffineSubspace.vadd_mem_of_mem_direction
@@ -509,19 +501,12 @@ theorem lineMap_mem_closedInterior {n : ℕ} (s : Simplex 𝕜 P n) {x y : P}
     (ht : t ∈ Set.Icc (0 : 𝕜) 1) : AffineMap.lineMap x y t ∈ s.closedInterior := by
   obtain ⟨w₁, hw₁, hw₁', rfl⟩ := hx
   obtain ⟨w₂, hw₂, hw₂', rfl⟩ := hy
-  refine ⟨fun i ↦ (1 - t) * w₁ i + t * w₂ i, ?_, fun i ↦ ⟨?_, ?_⟩, ?_⟩
-  · rw [sum_add_distrib, ← mul_sum, ← mul_sum, hw₁, hw₂, mul_one, mul_one, sub_add_cancel]
-  · exact add_nonneg (mul_nonneg (sub_nonneg.2 ht.2) (hw₁' i).1) (mul_nonneg ht.1 (hw₂' i).1)
-  · calc (1 - t) * w₁ i + t * w₂ i ≤ (1 - t) * 1 + t * 1 :=
-          add_le_add (mul_le_mul_of_nonneg_left (hw₁' i).2 (sub_nonneg.2 ht.2))
-            (mul_le_mul_of_nonneg_left (hw₂' i).2 ht.1)
-      _ = 1 := by rw [mul_one, mul_one, sub_add_cancel]
-  · rw [AffineMap.lineMap_apply, Finset.affineCombination_vsub, ← Finset.weightedVSub_const_smul,
-      Finset.weightedVSub_vadd_affineCombination]
-    congr 1
-    ext i
-    simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, mul_sub, sub_mul, one_mul]
-    abel
+  refine ⟨AffineMap.lineMap w₁ w₂ t, ?_, fun i ↦ ?_,
+    (univ.lineMap_affineCombination w₁ w₂ t s.points).symm⟩
+  · simp only [AffineMap.pi_lineMap_apply, AffineMap.lineMap_apply_module, smul_eq_mul,
+      sum_add_distrib, ← mul_sum, hw₁, hw₂, mul_one, sub_add_cancel]
+  · rw [AffineMap.pi_lineMap_apply]
+    exact (convex_Icc (0 : 𝕜) 1).lineMap_mem (hw₁' i) (hw₂' i) ht
 
 /-- The affine segment between any two points of the closed interior of a simplex lies in the
 closed interior. -/

@@ -98,12 +98,12 @@ variable {k : Type*} [DivisionRing k] [LinearOrder k] [IsOrderedRing k] [Module 
 
 /-- **Heights between disjoint affine segments keep their sign.** Let `affineSegment k x y` and
 `affineSegment k x' y'` be disjoint affine segments, with `h₀ • d = x -ᵥ x'` and
-`h₁ • d = y -ᵥ y'`. Then `0 < h₀ ↔ 0 < h₁`: if `h₀` and `h₁` did not have the same sign, the
-linearly interpolated points at parameter `h₀ / (h₀ - h₁) ∈ [0, 1]` would coincide. -/
+`h₁ • d = y -ᵥ y'`. Then `0 < h₀ ↔ 0 < h₁`. -/
 theorem pos_iff_pos_of_disjoint_affineSegment {x y x' y' : P} {d : V}
     (hdisj : Disjoint (affineSegment k x y) (affineSegment k x' y'))
     {h₀ h₁ : k} (h₀d : h₀ • d = x -ᵥ x') (h₁d : h₁ • d = y -ᵥ y') :
     0 < h₀ ↔ 0 < h₁ := by
+  -- If `r₁ ≤ 0 < r₀`, the points at parameter `r₀ / (r₀ - r₁) ∈ [0, 1]` of the segments coincide.
   have aux {a b a' b' : P} {r₀ r₁ : k}
       (hd : Disjoint (affineSegment k a b) (affineSegment k a' b'))
       (hr₀ : r₀ • d = a -ᵥ a') (hr₁ : r₁ • d = b -ᵥ b') (hpos : 0 < r₀) : 0 < r₁ := by
@@ -111,11 +111,7 @@ theorem pos_iff_pos_of_disjoint_affineSegment {x y x' y' : P} {d : V}
     have hsub : 0 < r₀ - r₁ := sub_pos.2 (hle.trans_lt hpos)
     set μ : k := r₀ / (r₀ - r₁)
     have hμ : μ ∈ Set.Icc (0 : k) 1 :=
-      ⟨div_nonneg hpos.le hsub.le, by
-        dsimp only [μ]
-        rw [div_eq_mul_inv, ← mul_inv_cancel₀ hsub.ne']
-        exact mul_le_mul_of_nonneg_right (by simpa using sub_le_sub_left hle r₀)
-          (inv_nonneg.2 hsub.le)⟩
+      ⟨div_nonneg hpos.le hsub.le, div_le_one_of_le₀ (by simpa using hle) hsub.le⟩
     have heq : AffineMap.lineMap a b μ = AffineMap.lineMap a' b' μ := by
       rw [← vsub_eq_zero_iff_eq, AffineMap.lineMap_vsub_lineMap, ← hr₀, ← hr₁,
         AffineMap.lineMap_apply_module, smul_smul, smul_smul, ← add_smul]
