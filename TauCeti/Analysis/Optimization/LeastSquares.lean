@@ -56,7 +56,7 @@ theorem LinearMap.convexOn_leastSquares {E' F' : Type*} [AddCommMonoid E'] [Modu
     [SeminormedAddCommGroup F'] [NormedSpace ℝ F']
     (A : E' →ₗ[ℝ] F') (b : F') :
     ConvexOn ℝ univ (fun x ↦ ‖A x - b‖ ^ 2 / 2) := by
-  letI : AddCommGroup E' := Module.addCommMonoidToAddCommGroup ℝ
+  let : AddCommGroup E' := Module.addCommMonoidToAddCommGroup ℝ
   have h := (convexOn_mul_norm_sq_add (E := F') convex_univ
     (by norm_num : (0 : ℝ) ≤ 1) 0).comp_affineMap
       (A.toAffineMap - AffineMap.const ℝ E' b)
