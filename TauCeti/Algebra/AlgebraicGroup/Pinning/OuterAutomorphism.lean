@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Complement
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Conjugacy
+import TauCeti.GroupTheory.Complement.Basic
 
 /-!
 # Pinned automorphisms and outer automorphisms
@@ -94,10 +95,10 @@ noncomputable def outerAutEquivPinnedAut : Aut H ⧸ H.innerAut.range ≃* P.pin
 /-- The outer automorphism of a pinned automorphism is its class. -/
 @[simp]
 theorem outerAutEquivPinnedAut_symm_apply (σ : P.pinnedAut) :
-    P.outerAutEquivPinnedAut.symm σ = QuotientGroup.mk (σ : Aut H) :=
-  -- `Subgroup.IsComplement'.QuotientMulEquiv` is defined as the inverse of the map that sends an
-  -- element of the complement to its class; Mathlib has no lemma that states this.
-  (rfl)
+    P.outerAutEquivPinnedAut.symm σ = QuotientGroup.mk (σ : Aut H) := by
+  rw [MulEquiv.symm_apply_eq, outerAutEquivPinnedAut, Subgroup.IsComplement'.quotientMulEquiv_mk,
+    Subgroup.IsComplement.equiv_fst_eq_self_of_mem_of_one_mem _ (one_mem _) σ.property,
+    Subtype.coe_eta]
 
 /-- The pinned automorphism of the class of a pinned automorphism is that automorphism. -/
 @[simp]
