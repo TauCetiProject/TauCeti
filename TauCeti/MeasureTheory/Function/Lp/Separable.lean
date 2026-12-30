@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
+public import TauCeti.MeasureTheory.Measure.FiniteMeasuredSets
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 import Mathlib.Topology.MetricSpace.Dilation
 import TauCeti.MeasureTheory.Function.Lp.Basic
@@ -20,7 +21,9 @@ sets approximates every measurable set of finite measure, in the measure of the 
 difference. For `1 ≤ p < ∞`, Mathlib shows that `Lᵖ(μ; E)` is second countable when `μ` and `E`
 are separable (`MeasureTheory.Lp.SecondCountableTopology`). This file proves the converse: a
 nonzero Bochner space `Lᵖ(μ; E)` with `1 ≤ p < ∞` is separable exactly when `E` and `μ` are
-separable.
+separable. For a nonzero separable space `E`, such as the scalars, separability of `Lᵖ(μ; E)` is
+therefore a property of the measure alone: it is separability of `μ`, and also separability of the
+metric space of finite-measure sets modulo null sets.
 
 Both necessary conditions come from indicator classes. For a measurable set `s` of finite positive
 measure, `c ↦ [𝟙_s c]` multiplies distances by `μ(s) ^ (1 / p)`
@@ -49,6 +52,10 @@ space `Lᵖ(μ; ℝ)` is nonzero as soon as `Lᵖ(μ; E)` is, by Mathlib's
   `μ` is separable.
 * `TauCeti.separableSpace_Lp_iff`: for `1 ≤ p < ∞` and nonzero `Lᵖ(μ; E)`, separability of
   `Lᵖ(μ; E)` is equivalent to separability of `E` and of `μ`.
+* `TauCeti.isSeparable_iff_separableSpace_Lp` and
+  `TauCeti.FiniteMeasuredSets.separableSpace_separationQuotient_iff_separableSpace_Lp`: for
+  `1 ≤ p < ∞` and nonzero separable `E`, separability of `Lᵖ(μ; E)` is equivalent to separability
+  of `μ`, and to that of the metric space of finite-measure sets modulo null sets.
 
 ## References
 
@@ -108,6 +115,22 @@ theorem isSeparable_of_separableSpace_Lp [Fact (1 ≤ p)] [Nontrivial E]
   obtain ⟨t, htU, rfl⟩ := hdD
   exact ⟨t, htU, hδε _ _ _ _ hd⟩
 
+/-- For `1 ≤ p < ∞` and a nonzero separable normed space `E`, a measure `μ` is separable exactly
+when `Lᵖ(μ; E)` is. -/
+theorem isSeparable_iff_separableSpace_Lp [Fact (1 ≤ p)] (hp : p ≠ ∞) [Nontrivial E]
+    [SeparableSpace E] : IsSeparable μ ↔ SeparableSpace (Lp E p μ) := by
+  -- Mathlib's `MeasureTheory.Lp.SecondCountableTopology` gives the forward direction.
+  have : Fact (p ≠ ∞) := ⟨hp⟩
+  exact ⟨fun _ ↦ inferInstance, fun _ ↦ isSeparable_of_separableSpace_Lp E p⟩
+
+/-- For `1 ≤ p < ∞` and a nonzero separable normed space `E`, the metric space of finite-measure
+sets modulo null sets, with the distance `μ (s ∆ t)`, is separable exactly when `Lᵖ(μ; E)` is. In
+particular this holds for scalar `L²`. -/
+theorem FiniteMeasuredSets.separableSpace_separationQuotient_iff_separableSpace_Lp [Fact (1 ≤ p)]
+    (hp : p ≠ ∞) [Nontrivial E] [SeparableSpace E] :
+    SeparableSpace (SeparationQuotient (FiniteMeasuredSets μ)) ↔ SeparableSpace (Lp E p μ) :=
+  separableSpace_separationQuotient_iff.trans (isSeparable_iff_separableSpace_Lp hp)
+
 /-- **Separability of Bochner spaces.** For `1 ≤ p < ∞`, a nonzero Bochner space `Lᵖ(μ; E)` is
 separable exactly when `E` is separable and the measure `μ` is separable. -/
 theorem separableSpace_Lp_iff [Fact (1 ≤ p)] (hp : p ≠ ∞) [Nontrivial (Lp E p μ)] :
@@ -118,7 +141,6 @@ theorem separableSpace_Lp_iff [Fact (1 ≤ p)] (hp : p ≠ ∞) [Nontrivial (Lp 
   · intro _
     exact ⟨separableSpace_of_separableSpace_Lp μ p, isSeparable_of_separableSpace_Lp E p⟩
   · rintro ⟨_, _⟩
-    have : Fact (p ≠ ∞) := ⟨hp⟩
-    infer_instance
+    exact (isSeparable_iff_separableSpace_Lp hp).1 ‹_›
 
 end TauCeti

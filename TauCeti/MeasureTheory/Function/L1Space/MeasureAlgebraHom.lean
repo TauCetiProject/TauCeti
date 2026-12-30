@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.SetToL1.L1
-public import TauCeti.MeasureTheory.Measure.MeasureAlgebraHom
+public import TauCeti.MeasureTheory.Measure.MeasureAlgebra.Hom
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.Exponent
 import TauCeti.MeasureTheory.Function.Lp.Indicator
