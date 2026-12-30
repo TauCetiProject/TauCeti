@@ -9,9 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Opposite
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Root
 public import TauCeti.GroupTheory.BruhatTits.RootDatum
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.HeightVector
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Commutator
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ClosedImmersion
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 
 /-!
 # The Bruhat–Tits root datum of a Chevalley group
@@ -24,8 +25,8 @@ sense of Bruhat–Tits. Its root pairing is the pinned root datum of type `t` wi
 * `T` is the group of torus points of `D`;
 * `U γ` is the root subgroup of `γ`, the image of `x_γ`;
 * the reflection coset of `γ` is `T n_γ(1)`, with `n_γ(s) = x_γ(s) x_{-γ}(-s⁻¹) x_γ(s)`;
-* the positive vector takes the height of a root as its value, so the positive roots are those of
-  the pinned base.
+* the positive vector is the sum of the fundamental coweights. It takes the height of a root as its
+  value, so the positive roots are those of the pinned base.
 
 The axiom (DR2) is Chevalley's commutator formula. The axiom (DR4) is the factorization
 `x_{-γ}(c) = x_γ(c⁻¹) n_γ(-c⁻¹) x_γ(c⁻¹)`, and (DR5) says that `n_γ(1)` acts on the roots by the
@@ -40,6 +41,8 @@ generating exactly when this subgroup is all of `D.points K`.
 
 ## Main results
 
+* `TauCeti.DynkinType.ChevalleyDatum.commutatorElement_rootSubgroupPoints_mem_of_root_ne_neg`:
+  the commutator formula in terms of the roots over `R`.
 * `TauCeti.DynkinType.ChevalleyDatum.positiveSubgroup_bruhatTitsRootDatum` and
   `TauCeti.DynkinType.ChevalleyDatum.negativeSubgroup_bruhatTitsRootDatum`: its positive and
   negative subgroups are the positive and negative points of `D`.
@@ -110,6 +113,27 @@ theorem weylElement_mem_op_smul {A : Type v} [CommRing A] (γ : Fin t.numRoots) 
   rw [mem_rightCoset_iff, weylElement_mul_inv_weylElement, corootPoints_eq_torusPoints]
   exact ⟨_, rfl⟩
 
+/-! ### The commutator formula -/
+
+/-- Chevalley's commutator formula in terms of the roots over a domain `R` of characteristic zero:
+if the roots `i` and `j` are not opposite, the commutator of `x_i(u)` and `x_j(v)` lies in every
+subgroup containing the root elements `x_δ(w)` with `δ = p i + q j` for `p, q ≥ 1` and `w` an
+integral multiple of `uᵖ v^q`. -/
+theorem commutatorElement_rootSubgroupPoints_mem_of_root_ne_neg {R : Type*} [CommRing R]
+    [IsDomain R] [Algebra ℚ R] {A : Type v} [CommRing A] {i j : Fin t.numRoots}
+    (hij : (t.rootSystemBaseChange ht R).root j ≠ -(t.rootSystemBaseChange ht R).root i)
+    {u v : A} {H : Subgroup (D.points A)}
+    (hH : ∀ (δ : Fin t.numRoots) (p q : ℕ), 0 < p → 0 < q →
+      (t.rootSystemBaseChange ht R).root δ = p • (t.rootSystemBaseChange ht R).root i +
+        q • (t.rootSystemBaseChange ht R).root j →
+      ∀ w ∈ AddSubgroup.zmultiples (u ^ p * v ^ q), D.rootSubgroupPoints δ A (ofAdd w) ∈ H) :
+    ⁅D.rootSubgroupPoints i A (ofAdd u), D.rootSubgroupPoints j A (ofAdd v)⁆ ∈ H :=
+  D.commutatorElement_rootSubgroupPoints_mem
+    (fun h ↦ hij (eq_neg_of_add_eq_zero_right
+      ((t.root_rootSystemBaseChange_add_root_eq_zero_iff ht R i j).mpr h)))
+    fun δ p q hp hq hδ ↦ hH δ p q hp hq
+      ((t.root_rootSystemBaseChange_eq_nsmul_add_nsmul_iff ht R i j δ p q).mpr hδ)
+
 /-! ### The root datum -/
 
 section RootDatum
@@ -117,14 +141,18 @@ section RootDatum
 variable (R : Type*) [Field R] [LinearOrder R] [IsStrictOrderedRing R] (K)
 
 private theorem iSup_pos_eq_positivePoints :
-    ⨆ (i) (_ : 0 < (t.rootSystemBaseChange ht R).root' i (t.heightVector ht R)),
+    ⨆ (i) (_ : 0 < (t.rootSystemBaseChange ht R).root' i
+        ((t.baseChangeBase ht R).fundamentalCoweightSum Finset.univ)),
       (D.rootSubgroupPoints i K).range = D.positivePoints K := by
-  simp only [root'_rootSystemBaseChange_heightVector_pos_iff, positivePoints_eq_iSup]
+  simp only [root'_fundamentalCoweightSum_baseChangeBase, positivePoints_eq_iSup,
+    ← t.weightDegree_root_pos_iff ht, weightDegree_root, Int.cast_pos]
 
 private theorem iSup_neg_eq_negativePoints :
-    ⨆ (i) (_ : (t.rootSystemBaseChange ht R).root' i (t.heightVector ht R) < 0),
+    ⨆ (i) (_ : (t.rootSystemBaseChange ht R).root' i
+        ((t.baseChangeBase ht R).fundamentalCoweightSum Finset.univ) < 0),
       (D.rootSubgroupPoints i K).range = D.negativePoints K := by
-  simp only [root'_rootSystemBaseChange_heightVector_neg_iff, negativePoints_eq_iSup]
+  simp only [root'_fundamentalCoweightSum_baseChangeBase, negativePoints_eq_iSup,
+    ← t.weightDegree_root_neg_iff ht, weightDegree_root, Int.cast_lt_zero]
 
 /-- **The Bruhat–Tits root datum of a Chevalley group** ([Bruhat–Tits I], 6.1.3): the torus points
 and the root subgroups of `D` over the field `K`, with the coset `T n_γ(1)` of the Weyl element of
@@ -136,22 +164,16 @@ noncomputable def bruhatTitsRootDatum :
   U γ := (D.rootSubgroupPoints γ K).range
   reflectionCoset γ :=
     MulOpposite.op (D.weylElement γ K 1) • ((D.torusPoints K).range : Set (D.points K))
-  positiveVector := t.heightVector ht R
+  positiveVector := (t.baseChangeBase ht R).fundamentalCoweightSum Finset.univ
   U_ne_bot γ h := one_ne_zero (α := K) <| ofAdd_eq_one.mp <|
     (D.rootSubgroupPoints_eq_one_iff γ K).mp <|
       (Subgroup.eq_bot_iff_forall _).mp h _ ⟨ofAdd 1, rfl⟩
   commutator_le i j hij := by
     refine Subgroup.commutator_le.mpr ?_
     rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
-    refine D.commutatorElement_rootSubgroupPoints_mem (u := u.toAdd) (v := v.toAdd)
-      (fun h ↦ hij 1 one_pos <| by
-        rw [one_smul]
-        exact eq_neg_of_add_eq_zero_right
-          ((t.root_rootSystemBaseChange_add_root_eq_zero_iff ht R i j).mpr h))
-      fun δ p q hp hq hδ w _ ↦ ?_
-    exact Subgroup.mem_iSup_of_mem δ (Subgroup.mem_iSup_of_mem
-      ⟨p, q, hp, hq, (t.root_rootSystemBaseChange_eq_nsmul_add_nsmul_iff ht R i j δ p q).mpr hδ⟩
-      ⟨_, rfl⟩)
+    refine D.commutatorElement_rootSubgroupPoints_mem_of_root_ne_neg (u := u.toAdd)
+      (v := v.toAdd) (by simpa only [one_smul] using hij 1 one_pos) fun δ p q hp hq hδ w _ ↦ ?_
+    exact Subgroup.mem_iSup_of_mem δ (Subgroup.mem_iSup_of_mem ⟨p, q, hp, hq, hδ⟩ ⟨_, rfl⟩)
   le_of_root_eq_two_smul i j h :=
     absurd h (RootPairing.isIndivisible_iff.mp (t.isIndivisible_rootSystemBaseChange ht R j) i)
   ne_of_root_eq_two_smul i j h :=
@@ -170,7 +192,7 @@ noncomputable def bruhatTitsRootDatum :
     ext g
     simp [Subgroup.mem_smul_pointwise_iff_exists, ConjAct.toConjAct_smul, MulAut.conj_apply]
   positiveVector_regular γ := by
-    rw [root'_rootSystemBaseChange_heightVector, Int.cast_ne_zero]
+    rw [root'_fundamentalCoweightSum_baseChangeBase, Int.cast_ne_zero]
     exact (t.rationalBase ht).height_ne_zero γ
   bruhat_separation z hz u hu h := by
     rw [iSup_pos_eq_positivePoints] at hu
@@ -196,10 +218,11 @@ theorem bruhatTitsRootDatum_reflectionCoset (γ : Fin t.numRoots) :
       MulOpposite.op (D.weylElement γ K 1) • ((D.torusPoints K).range : Set (D.points K)) :=
   (rfl)
 
-/-- The positive vector of the root datum of `D` is the height vector. -/
+/-- The positive vector of the root datum of `D` is the sum of the fundamental coweights. -/
 @[simp]
 theorem bruhatTitsRootDatum_positiveVector :
-    (D.bruhatTitsRootDatum K R).positiveVector = t.heightVector ht R :=
+    (D.bruhatTitsRootDatum K R).positiveVector =
+      (t.baseChangeBase ht R).fundamentalCoweightSum Finset.univ :=
   (rfl)
 
 /-- The positive subgroup of the root datum of `D` is the group of positive points. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Matrix.BaseChange
+public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 public import TauCeti.LinearAlgebra.RootSystem.Indivisible
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Basic
 public import Mathlib.RingTheory.Flat.Basic
@@ -52,6 +53,8 @@ characteristic enters only afterwards, when the resulting integral data is base 
 * `TauCeti.DynkinType.root_rootSystemBaseChange_eq_nsmul_add_nsmul_iff`: extending scalars preserves
   and reflects the relations `d = j a + k b` between roots, for natural numbers `j` and `k`.
 * `TauCeti.DynkinType.isIndivisible_rootSystemBaseChange`: no root over `K` is twice another.
+* `TauCeti.DynkinType.root'_fundamentalCoweightSum_baseChangeBase`: every root takes its height as
+  value at the sum of the fundamental coweights.
 
 ## References
 
@@ -158,6 +161,26 @@ theorem isIndivisible_rootSystemBaseChange (i : Fin t.numRoots) :
     (t.rootSystemBaseChange ht K).IsIndivisible i :=
   have : HasUniqueDiv (Fin t.rank → K) := .of_isTorsionFree K _
   RootPairing.isIndivisible_of_isReduced _ i
+
+/-- At the sum of all fundamental coweights every root takes its height, relative to the pinned
+base, as value. -/
+theorem root'_fundamentalCoweightSum_baseChangeBase (γ : Fin t.numRoots) :
+    (t.rootSystemBaseChange ht K).root' γ
+        ((t.baseChangeBase ht K).fundamentalCoweightSum Finset.univ) =
+      ((t.rationalBase ht).height γ : K) := by
+  classical
+  set v := (t.baseChangeBase ht K).fundamentalCoweightSum Finset.univ
+  -- Evaluation at `v`, as an additive map on the rational weight space.
+  let g : (Fin t.rank → ℚ) →+ K :=
+    ((t.rootSystemBaseChange ht K).toLinearMap.flip v).toAddMonoidHom.comp
+      (Pi.algebraMap (Fin t.rank) ℚ K).toAddMonoidHom
+  have hg (i : Fin t.numRoots) :
+      g ((t.rationalRootSystem ht).root i) = (t.rootSystemBaseChange ht K).root' i v := by
+    simp [g]
+  rw [← hg, (t.rationalBase ht).apply_root_eq_height_zsmul g (c := 1) fun j hj ↦ ?_, zsmul_one]
+  rw [hg, (t.baseChangeBase ht K).root'_fundamentalCoweightSum Finset.univ
+    ⟨j, by rwa [support_rootPairingBaseChangeBase]⟩]
+  simp
 
 /-- The scalar-extended pinned base realizes the same Dynkin type and Bourbaki numbering. -/
 theorem hasCartanType_baseChange :

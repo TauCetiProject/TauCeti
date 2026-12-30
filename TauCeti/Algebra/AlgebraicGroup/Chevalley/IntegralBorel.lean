@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Borel
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.OrderedProduct
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Blocks
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Subsystem
 import TauCeti.Algebra.Group.Units.Basic
@@ -59,28 +58,9 @@ theorem mem_map_positivePoints_of_forall_apply_mem {g : D.points A} (hg : g ∈ 
     (h : ∀ r s, ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
       Matrix (Fin D.dim) (Fin D.dim) A) r s ∈ f.range) :
     g ∈ (D.positivePoints O).map ((D.pointsPresentation O).map (D.pointsPresentation A) f) := by
-  classical
-  let l := (posRoots (t.rationalRootSystem ht) (t.rationalBase ht)).toFinset.toList
-  have hl : l.Nodup := Finset.nodup_toList _
-  have hlP (γ) : γ ∈ l ↔ γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by simp [l]
-  rw [positivePoints_def] at hg
-  obtain ⟨x, rfl⟩ := (D.mem_subsystemPoints_iff_exists_list_prod_of_degree (t.weightDegree ht)
-    (fun _ ↦ t.weightDegree_root_pos_iff ht) hl hlP).mp hg
-  -- The root coordinates are integral polynomials in the matrix entries, which come from `O`.
-  have hmem : ∀ γ ∈ l, x γ ∈ f.toIntAlgHom.range := by
-    refine D.parameters_mem_of_list_prod_rootSubgroupPoints_mem hl (t.weightDegree ht)
-      (fun γ hγ ↦ t.weightDegree_root_pos ht ((hlP γ).mp hγ)) _ x fun r s ↦ ?_
-    obtain ⟨o, ho⟩ := h r s
-    exact ⟨o, by simpa [← Units.coeHom_apply, map_list_prod, Function.comp_def] using ho⟩
-  choose! y hy using hmem
-  refine ⟨(l.map fun γ ↦ D.rootSubgroupPoints γ O (ofAdd (y γ))).prod, ?_, ?_⟩
-  · refine list_prod_mem fun g hg ↦ ?_
-    obtain ⟨γ, hγ, rfl⟩ := List.mem_map.mp hg
-    exact D.rootSubgroupPoints_mem_positivePoints O ((hlP γ).mp hγ) _
-  · rw [map_list_prod, List.map_map]
-    refine congrArg List.prod (List.map_congr_left fun γ hγ ↦ ?_)
-    rw [Function.comp_apply, map_rootSubgroupPoints, toAdd_ofAdd]
-    exact congrArg _ (congrArg ofAdd (hy γ hγ))
+  rw [positivePoints_def] at hg ⊢
+  exact D.mem_map_subsystemPoints_of_forall_apply_mem (t.weightDegree ht)
+    (fun _ ↦ t.weightDegree_root_pos_iff ht) hg h
 
 /-- **`U(A) ∩ 𝒢(O) = U(O)`**: a positive point over `A` that comes from a point over `O` comes from
 a positive point over `O`. -/

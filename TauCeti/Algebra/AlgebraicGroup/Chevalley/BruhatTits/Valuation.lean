@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.RootDatum
 public import TauCeti.GroupTheory.BruhatTits.Valuation
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Commutator
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ClosedImmersion
 import TauCeti.RingTheory.Valuation.AddValuation
 
@@ -166,14 +165,9 @@ noncomputable def bruhatTitsValuation (hω : ∃ x : K, x ≠ 0 ∧ ω x ≠ 0) 
     rw [ha, rootValue_rootSubgroupPoints] at hu
     rw [hb, rootValue_rootSubgroupPoints] at hv
     rw [ha, hb]
-    refine D.commutatorElement_rootSubgroupPoints_mem (u := a.toAdd) (v := b.toAdd)
-      (fun h ↦ hij 1 one_pos <| by
-        rw [one_smul]
-        exact eq_neg_of_add_eq_zero_right
-          ((t.root_rootSystemBaseChange_add_root_eq_zero_iff ht R i j).mpr h))
-      fun δ p q hp hq hδ w hw ↦ ?_
-    refine Subgroup.subset_closure ⟨δ, p, q, hp, hq,
-      (t.root_rootSystemBaseChange_eq_nsmul_add_nsmul_iff ht R i j δ p q).mpr hδ, by simp, ?_⟩
+    refine D.commutatorElement_rootSubgroupPoints_mem_of_root_ne_neg (u := a.toAdd)
+      (v := b.toAdd) (by simpa only [one_smul] using hij 1 one_pos) fun δ p q hp hq hδ w hw ↦
+        Subgroup.subset_closure ⟨δ, p, q, hp, hq, hδ, by simp, ?_⟩
     rw [rootValue_rootSubgroupPoints]
     simpa only [← nsmul_eq_mul, WithTop.coe_add, WithTop.coe_nsmul, toAdd_ofAdd] using
       ω.nsmul_add_nsmul_le_map_of_mem_zmultiples hu hv hw
