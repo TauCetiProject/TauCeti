@@ -8,9 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.Congruence.Hom
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Character
-import TauCeti.RingTheory.Derivation.TwistedLeibniz
 
 /-!
 # Enveloping algebras with a prescribed central value
@@ -47,9 +45,6 @@ scalars embed, so the quotient is nonzero, including when `c = 0`.
 
 ## Main results
 
-* `TauCeti.UniversalEnvelopingAlgebra.CentralQuotient.derivation_apply_mk`: a derivation of the
-  quotient extending a Lie derivation `D` of `L` is induced by the derivation of `U(L)` extending
-  `D`.
 * `TauCeti.UniversalEnvelopingAlgebra.CentralQuotient.mk_eq_mk_iff`: for central `z`, two
   elements of `U(L)` have the same image exactly when they differ by a multiple of `ι z - c`.
 * `TauCeti.UniversalEnvelopingAlgebra.CentralQuotient.ι_eq_algebraMap_iff`: over a field, for
@@ -165,21 +160,6 @@ theorem algHom_ext {g₁ g₂ : CentralQuotient R z c →ₐ[R] A} (h : ∀ x, g
     g₁ = g₂ :=
   RingCon.Quotient.hom_extₐ <| _root_.UniversalEnvelopingAlgebra.hom_ext R <|
     LieHom.ext fun x ↦ h x
-
-/-- A derivation of the quotient which extends a derivation `D` of `L` is induced by the derivation
-of `U(L)` extending `D`. -/
-theorem derivation_apply_mk {D : LieDerivation R L L}
-    {δ : derivationLieAlgebra R (CentralQuotient R z c)}
-    (hδ : ∀ x, (δ : Module.End R (CentralQuotient R z c)) (ι z c x) = ι z c (D x)) (u : U) :
-    (δ : Module.End R (CentralQuotient R z c)) (mk z c u) =
-      mk z c ((envelopingDerivation R L D : Module.End R U) u) := by
-  have h : (δ : Module.End R (CentralQuotient R z c)) ∘ₗ (mk z c).toLinearMap =
-      (mk z c).toLinearMap ∘ₗ (envelopingDerivation R L D : Module.End R U) :=
-    eq_of_twistedLeibniz_of_adjoin_eq_top (mk z c) (mk z c) (by simp [add_comm])
-      (by simp [add_comm]) (adjoin_range_ι R L) (Set.forall_mem_range.2 fun x ↦ by
-        simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply]
-        rw [envelopingDerivation_ι, ← ι_apply, ← ι_apply, hδ])
-  exact LinearMap.congr_fun h u
 
 section Map
 
