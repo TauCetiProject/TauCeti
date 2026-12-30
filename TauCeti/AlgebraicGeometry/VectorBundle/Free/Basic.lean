@@ -453,6 +453,22 @@ lemma pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom [Fintype I] [Fintype J
   simp only [ObjectProperty.FullSubcategory.comp_hom, pullback_map_hom, he]
   simp [h]
 
+/-- The form of `pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom` for an invertible matrix `A`
+acting on the free sheaf of rank `n`: the entries of `A` are pulled back by
+`Matrix.GeneralLinearGroup.map`. -/
+@[reassoc]
+lemma pullback_map_freeMatrixHom_val_comp_pullbackFreeIso_hom {n : ℕ}
+    (A : GL (Fin n) Γ(X, ⊤)) :
+    (pullback f).map (freeMatrixHom (A.val.submatrix ULift.down.{u} ULift.down.{u})) ≫
+        (pullbackFreeIso f _).hom =
+      (pullbackFreeIso f _).hom ≫
+        freeMatrixHom ((A.map f.appTop.hom).val.submatrix ULift.down ULift.down) := by
+  have h : (A.val.submatrix ULift.down.{u} ULift.down.{u}).map f.appTop =
+      (A.map f.appTop.hom).val.submatrix ULift.down ULift.down := by
+    ext i j
+    simp only [Matrix.map_apply, Matrix.submatrix_apply, GeneralLinearGroup.map_apply]
+  rw [pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom, h]
+
 end Pullback
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

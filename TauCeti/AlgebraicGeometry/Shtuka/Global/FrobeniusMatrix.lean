@@ -106,20 +106,17 @@ private theorem frobenius_comm_iff {A A' : GL (Fin n) Γ(pullback S.hom f, ⊤)}
         freeMatrixHom ((M * M').submatrix ULift.down.{u} ULift.down.{u}) :=
     (FiniteLocallyFreeSheaf.freeMatrixHom_mul _ _).symm.trans <| congrArg freeMatrixHom
       (Matrix.submatrix_mul_equiv M M' ULift.down.{u} Equiv.ulift.{u} ULift.down.{u})
-  have h₁ := FiniteLocallyFreeSheaf.pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom
-    (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)
-    (g.val.submatrix ULift.down.{u} ULift.down.{u})
-  rw [partialFrobeniusAppTop_def, Units.ext_iff, ← hinj.eq_iff, ofMatrix_frobeniusIso_hom,
-    ofMatrix_frobeniusIso_hom]
+  have h₁ := FiniteLocallyFreeSheaf.pullback_map_freeMatrixHom_val_comp_pullbackFreeIso_hom
+    (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha) g
+  rw [partialFrobeniusAppTop_def, Units.ext_iff, Units.val_mul, Units.val_mul, ← hinj.eq_iff,
+    ofMatrix_frobeniusIso_hom, ofMatrix_frobeniusIso_hom]
   refine Iff.trans ?_ (cancel_epi (pullbackFreeIso
     (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha) (ULift.{u} (Fin n))).hom)
   -- The composites are reassociated by `Eq.trans` and not by `rw`, since the bundles of the trivial
   -- chain are `𝒪^n` only by definition.
   refine Eq.congr ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (hmul _ _))) ?_
   exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h₁).trans
-    ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
-      (hmul A'.val (g.val.map
-        (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha).appTop.hom)))))
+    ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (hmul _ _))))
 
 /-- A matrix `g` with `g * A = A' * φ(g)` defines an isomorphism from the shtuka with Frobenius
 matrix `A` to that with Frobenius matrix `A'`. -/
@@ -243,8 +240,7 @@ def pullbackOfMatrixIso (Φ : Limits.pullback S'.hom f' ⟶ Limits.pullback S.ho
     -- followed by `Φ^* c_F ≫ c_Φ` is `F'^* c_Φ ≫ c_F'` (`h₂`).
     -- The composites are reassociated by `Eq.trans` and not by `rw`, since the bundles of the
     -- trivial chain and of its pullback are `𝒪^n` and `Φ^* 𝒪^n` only by definition.
-    have h₁ := FiniteLocallyFreeSheaf.pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom Φ
-      (A.val.submatrix ULift.down.{u} ULift.down.{u})
+    have h₁ := FiniteLocallyFreeSheaf.pullback_map_freeMatrixHom_val_comp_pullbackFreeIso_hom Φ A
     have h₂ :=
       FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_hom_app_free_comp_map_pullbackFreeIso_hom
         ⟨hΦ⟩ (ULift.{u} (Fin n))
@@ -292,8 +288,10 @@ theorem exists_iso_ofMatrix (hU : ∀ j, legsCompl c x j = ⊤) (E : GlobalShtuk
     FixedRank.toFiniteLocallyFree _ n).mapIso e₁
   obtain ⟨A, hA⟩ := FixedRank.exists_freeMatrixHom_eq_hom ((pullbackFreeIso _ _).symm ≪≫
     (FiniteLocallyFreeSheaf.pullback _).mapIso (b 0).symm ≪≫ E.frobeniusIso ≪≫ b (Fin.last m))
+  -- `bundleFunctor` sends a morphism of chains to its component, by definition.
+  have hb (j : Fin (m + 1)) : e₁.hom.app j = (b j).hom := rfl
   refine ⟨A, ⟨isoMk e₁ ?_⟩⟩
-  rw [ofMatrix_frobeniusIso_hom, hA]
+  rw [ofMatrix_frobeniusIso_hom, hA, hb, hb]
   have h : (FiniteLocallyFreeSheaf.pullback
       (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map (b 0).hom ≫
         (FiniteLocallyFreeSheaf.pullback _).map (b 0).inv = 𝟙 _ := by

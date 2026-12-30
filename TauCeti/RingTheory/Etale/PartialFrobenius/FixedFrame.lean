@@ -42,8 +42,13 @@ faithfully flat over `R`, for `A` invertible.
 * `TauCeti.PartialFrobenius.FixedTupleAlgebra`: the algebra of matrices with fixed columns,
   not necessarily square or invertible, and
   `TauCeti.PartialFrobenius.FixedTupleAlgebra.homEquiv`, its universal property;
+* `TauCeti.PartialFrobenius.FixedTupleAlgebra.etale`,
+  `TauCeti.PartialFrobenius.FixedTupleAlgebra.finite`: it is étale over `R`, and finite if `A` is
+  invertible;
 * `TauCeti.PartialFrobenius.FixedFrameAlgebra`: the algebra of fixed frames;
 * `TauCeti.PartialFrobenius.FixedFrameAlgebra.homEquiv`: its universal property;
+* `TauCeti.PartialFrobenius.FixedFrameAlgebra.algebraMap_surjective`: it is a quotient of the
+  algebra of fixed `ι`-tuples;
 * `TauCeti.PartialFrobenius.FixedFrameAlgebra.etale`,
   `TauCeti.PartialFrobenius.FixedFrameAlgebra.finite`: it is étale over `R`, and finite if `A` is
   invertible.
@@ -244,6 +249,14 @@ instance etale [Finite ι'] : Algebra.Etale R (FixedTupleAlgebra ι' b A) :=
   FrobeniusFixedTupleAlgebra.etale (by
     rw [← map_natCast (algebraMap k R), Nat.cast_card_eq_zero, map_zero])
 
+variable (ι' b) in
+/-- If `A` is invertible, the algebra of fixed tuples is finite over `R`. -/
+theorem finite [DecidableEq ι] [Finite ι'] (hA : IsUnit A) :
+    Module.Finite R (FixedTupleAlgebra ι' b A) := by
+  have hA' := (hA.map (Algebra.leftMulMatrix (basis R b)).mapMatrix).map (compRingEquiv ι κ R)
+  rw [compRingEquiv_apply, AlgHom.mapMatrix_apply] at hA'
+  exact FrobeniusFixedTupleAlgebra.finite ((isUnit_iff_isUnit_det _).mp hA') Fintype.one_lt_card
+
 end FixedTupleAlgebra
 
 open FixedTupleAlgebra (universalTuple frobeniusMul_universalTuple)
@@ -371,22 +384,22 @@ variable (b A) in
 instance etale : Algebra.Etale R (FixedFrameAlgebra b A) :=
   .comp R (FixedTupleAlgebra ι b A) _
 
+variable (b A) in
+/-- The algebra of fixed frames is a quotient of the algebra of fixed tuples, for any matrix `A`:
+the norm `s` of the determinant of the universal matrix is divisible by `s ^ 2`, so that inverting
+it is passing to a quotient. -/
+theorem algebraMap_surjective :
+    Function.Surjective (algebraMap (FixedTupleAlgebra ι b A) (FixedFrameAlgebra b A)) :=
+  IsLocalization.Away.algebraMap_surjective_of_sq_dvd <|
+    (pow_dvd_pow _ (Fintype.one_lt_card (α := k))).trans
+      (norm_det_pow_card_dvd (frobeniusMul_universalTuple b A))
+
 variable (b) in
 /-- If `A` is invertible, the algebra of fixed frames is finite over `R`. -/
-theorem finite (hA : IsUnit A) : Module.Finite R (FixedFrameAlgebra b A) := by
-  have h2 : 2 ≤ Fintype.card k := Fintype.one_lt_card
-  have hA' := (hA.map (Algebra.leftMulMatrix (basis R b)).mapMatrix).map (compRingEquiv ι κ R)
-  rw [compRingEquiv_apply, AlgHom.mapMatrix_apply] at hA'
-  have : Module.Finite R (FixedTupleAlgebra ι b A) :=
-    FrobeniusFixedTupleAlgebra.finite ((isUnit_iff_isUnit_det _).mp hA') h2
-  -- The norm `s` of the determinant of the universal matrix is divisible by `s ^ 2`, so that the
-  -- algebra of fixed frames is a quotient of the algebra of fixed tuples.
-  have hs : Function.Surjective
-      (algebraMap (FixedTupleAlgebra ι b A) (FixedFrameAlgebra b A)) :=
-    IsLocalization.Away.algebraMap_surjective_of_sq_dvd
-      ((pow_dvd_pow _ h2).trans (norm_det_pow_card_dvd (frobeniusMul_universalTuple b A)))
-  exact Module.Finite.of_surjective
-    (IsScalarTower.toAlgHom R (FixedTupleAlgebra ι b A) _).toLinearMap hs
+theorem finite (hA : IsUnit A) : Module.Finite R (FixedFrameAlgebra b A) :=
+  have := FixedTupleAlgebra.finite ι b hA
+  Module.Finite.of_surjective (IsScalarTower.toAlgHom R (FixedTupleAlgebra ι b A) _).toLinearMap
+    (algebraMap_surjective b A)
 
 end FixedFrameAlgebra
 
