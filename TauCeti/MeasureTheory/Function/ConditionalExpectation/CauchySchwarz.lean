@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
@@ -78,34 +77,6 @@ namespace MeasureTheory.MemLp
 
 variable {Ω F : Type*} {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- **Conditional Cauchy–Schwarz inequality** for real functions: for square-integrable `u` and
-`v`, `E[u v | m]² ≤ E[u² | m] E[v² | m]` almost everywhere. -/
-theorem condExp_mul_sq_le {u v : Ω → ℝ} (hu : MemLp u 2 P) (hv : MemLp v 2 P) :
-    ∀ᵐ ω ∂P, P[u * v | m] ω ^ 2 ≤ P[u ^ 2 | m] ω * P[v ^ 2 | m] ω := by
-  have huv : Integrable (u * v) P := hu.integrable_mul hv
-  have hu2 : Integrable (u ^ 2) P := hu.integrable_sq
-  have hv2 : Integrable (v ^ 2) P := hv.integrable_sq
-  -- The conditional expectation of `(q v - u)²` is nonnegative for all rational `q` at once.
-  have hq (q : ℚ) : ∀ᵐ ω ∂P,
-      0 ≤ P[u ^ 2 | m] ω + 2 * q * -P[u * v | m] ω + q ^ 2 * P[v ^ 2 | m] ω := by
-    have h_eq : (fun ω ↦ (q * v ω - u ω) ^ 2)
-        = (q * q : ℝ) • v ^ 2 + (-2 * q : ℝ) • (u * v) + u ^ 2 := by
-      ext ω
-      simp only [Pi.add_apply, Pi.pow_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
-      ring
-    have h_nonneg : 0 ≤ᵐ[P] P[fun ω ↦ (q * v ω - u ω) ^ 2 | m] :=
-      condExp_nonneg (ae_of_all _ fun ω ↦ sq_nonneg _)
-    rw [h_eq] at h_nonneg
-    filter_upwards [h_nonneg,
-      condExp_add ((hv2.smul (q * q : ℝ)).add (huv.smul (-2 * q : ℝ))) hu2 m,
-      condExp_add (hv2.smul (q * q : ℝ)) (huv.smul (-2 * q : ℝ)) m,
-      condExp_smul (μ := P) (q * q : ℝ) (v ^ 2) m,
-      condExp_smul (μ := P) (-2 * q : ℝ) (u * v) m] with ω h1 h2 h3 h4 h5
-    simp only [h2, h3, h4, h5, Pi.zero_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at h1
-    linarith
-  filter_upwards [ae_all_iff.2 hq] with ω hω
-  simpa using TauCeti.sq_le_mul_of_forall_rat_nonneg hω
-
 /-- The conditional second moment of `s + t h` is the quadratic
 `E[s² | m] + 2 t E[s h | m] + t² E[h² | m]`. -/
 theorem condExp_add_smul_sq_ae_eq {s h : Ω → ℝ} (hs : MemLp s 2 P) (hh : MemLp h 2 P)
@@ -125,6 +96,21 @@ theorem condExp_add_smul_sq_ae_eq {s h : Ω → ℝ} (hs : MemLp s 2 P) (hh : Me
     condExp_smul (μ := P) (t ^ 2) (h ^ 2) m] with z h1 h2 h3 h4
   rw [h1, Pi.add_apply, h2, Pi.add_apply, h3, h4]
   simp only [Pi.smul_apply, smul_eq_mul]
+
+/-- **Conditional Cauchy–Schwarz inequality** for real functions: for square-integrable `u` and
+`v`, `E[u v | m]² ≤ E[u² | m] E[v² | m]` almost everywhere. -/
+theorem condExp_mul_sq_le {u v : Ω → ℝ} (hu : MemLp u 2 P) (hv : MemLp v 2 P) :
+    ∀ᵐ ω ∂P, P[u * v | m] ω ^ 2 ≤ P[u ^ 2 | m] ω * P[v ^ 2 | m] ω := by
+  -- The conditional expectation of `(u - q v)²` is nonnegative for all rational `q` at once.
+  have hq (q : ℚ) : ∀ᵐ ω ∂P,
+      0 ≤ P[u ^ 2 | m] ω + 2 * q * -P[u * v | m] ω + q ^ 2 * P[v ^ 2 | m] ω := by
+    filter_upwards [hu.condExp_add_smul_sq_ae_eq (m := m) hv (-q),
+      condExp_nonneg (μ := P) (m := m) (f := (u + (-q : ℝ) • v) ^ 2)
+        (ae_of_all _ fun ω ↦ sq_nonneg _)] with ω h1 h2
+    rw [h1] at h2
+    simpa using h2
+  filter_upwards [ae_all_iff.2 hq] with ω hω
+  simpa using TauCeti.sq_le_mul_of_forall_rat_nonneg hω
 
 /-- **Conditional Minkowski inequality** for real functions: for square-integrable `u` and `w`,
 `|√E[u² | m] - √E[w² | m]| ≤ √E[(u - w)² | m]` almost everywhere. -/
@@ -272,8 +258,8 @@ theorem tendsto_eLpNorm_slope_sqrt_condExp_sq {s h : Ω → ℝ} (hs : MemLp s 2
   · -- pointwise convergence, using `E[h² | m] = 0` where `E[s² | m] = 0`
     have hsh2 : ∀ᵐ z ∂P, (s ^ 2) z = 0 → (h ^ 2) z = 0 := hsh.mono fun z hz h0 ↦ by
       simp [hz (by simpa using h0)]
-    filter_upwards [hCS, hs.integrable_sq.ae_condExp_eq_zero_imp (m := m)
-      (ae_of_all _ fun z ↦ sq_nonneg (s z)) hsh2] with z hBz hACz
+    filter_upwards [hCS, hs.integrable_sq.ae_condExp_eq_zero_imp_condExp_eq_zero (m := m)
+        (ae_of_all _ fun z ↦ sq_nonneg (s z)) hsh2] with z hBz hACz
     have hz : P[s ^ 2 | m] z = 0 → P[s * h | m] z = 0 ∧ P[h ^ 2 | m] z ≤ 0 := fun h0 ↦
       ⟨pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (by simpa [h0] using hBz) (sq_nonneg _)),
         (hACz h0).le⟩

@@ -18,7 +18,7 @@ strictly positive almost everywhere on the event where the variable is strictly 
 This applies to terminal densities, including conditioning at a bounded stopping time.
 Dually, if a function `g` vanishes almost everywhere where such a variable `f` does, then
 `μ[g | m]` vanishes almost everywhere where `μ[f | m]` does
-(`MeasureTheory.Integrable.ae_condExp_eq_zero_imp`).
+(`MeasureTheory.Integrable.ae_condExp_eq_zero_imp_condExp_eq_zero`).
 
 If nonnegative functions `D N` have integrals tending to `0`, then almost everywhere some
 conditional expectation `μ[D N | m]` is below any given `ε > 0`
@@ -55,9 +55,10 @@ theorem Integrable.ae_pos_imp_condExp_pos {Ω : Type*} {m mΩ : MeasurableSpace 
 /-- If `f` is a nonnegative integrable real function and `g`, with values in a real Banach space,
 vanishes almost everywhere where `f` does, then `μ[g | m]` vanishes almost everywhere where
 `μ[f | m]` does. -/
-theorem Integrable.ae_condExp_eq_zero_imp {Ω E : Type*} {m mΩ : MeasurableSpace Ω}
-    {μ : Measure Ω} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : Ω → ℝ}
-    {g : Ω → E} (hf : Integrable f μ) (hf₀ : 0 ≤ᵐ[μ] f) (hfg : ∀ᵐ ω ∂μ, f ω = 0 → g ω = 0) :
+theorem Integrable.ae_condExp_eq_zero_imp_condExp_eq_zero {Ω E : Type*}
+    {m mΩ : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {f : Ω → ℝ} {g : Ω → E} (hf : Integrable f μ) (hf₀ : 0 ≤ᵐ[μ] f)
+    (hfg : ∀ᵐ ω ∂μ, f ω = 0 → g ω = 0) :
     ∀ᵐ ω ∂μ, μ[f | m] ω = 0 → μ[g | m] ω = 0 := by
   by_cases hm : m ≤ mΩ
   swap
