@@ -14,6 +14,8 @@ In `TauCeti.NonatomicGame.pigou ℓ`, a unit of demand can take either a link of
 latency `1` or a link of latency `ℓ x` at load `x`. Each route uses just one link, so
 `TauCeti.NonatomicGame.routeLatency_pigou` evaluates its latency at the flow on that route.
 The flow `(u, v)` costs `u + v * ℓ v` by `TauCeti.NonatomicGame.totalLatency_pigou`.
+Its Beckmann potential is `u` plus the integral of `ℓ` from `0` to `v`, by
+`TauCeti.NonatomicGame.beckmann_pigou`.
 `TauCeti.NonatomicGame.isFeasible_pigou_iff` and `TauCeti.NonatomicGame.isWardrop_pigou_iff`
 characterize feasibility and equilibrium in terms of the two route flows.
 Sending all demand along the second link is a Wardrop equilibrium exactly when `ℓ 1 ≤ 1`
@@ -110,6 +112,13 @@ theorem isWardrop_pigou : (pigou id).IsWardrop (fun _ ↦ ![0, 1]) :=
 theorem totalLatency_pigou (f : Unit → Fin 2 → ℝ) :
     (pigou ℓ).totalLatency f = f () 0 + f () 1 * ℓ (f () 1) := by
   simp [totalLatency_def, Fin.sum_univ_two]
+
+/-- Beckmann's potential of a flow `(u, v)` in `pigou ℓ` is `u` plus the integral of `ℓ` from
+`0` to `v`. -/
+@[simp]
+theorem beckmann_pigou (f : Unit → Fin 2 → ℝ) :
+    (pigou ℓ).beckmann f = f () 0 + ∫ x in (0 : ℝ)..f () 1, ℓ x := by
+  simp [beckmann_def, Fin.sum_univ_two]
 
 /-- The Wardrop flow `(0, 1)` in `pigou id` costs one. -/
 theorem totalLatency_pigou_zero_one : (pigou id).totalLatency (fun _ ↦ ![0, 1]) = 1 := by
