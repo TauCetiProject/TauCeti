@@ -488,7 +488,7 @@ lemma linearityMate_comp_counit [G.LaxLeftLinear C] (c : C) (d : D') :
 /-- Equivariance of the unit makes the mate a section of the lax lineator of the left
 adjoint. No invertibility hypothesis is needed. -/
 @[reassoc]
-lemma linearityMate_comp_lineator_of_isLeftLinear_unit [F.LaxLeftLinear C]
+lemma linearityMate_comp_μₗ_of_isLeftLinear_unit [F.LaxLeftLinear C]
     [G.LaxLeftLinear C] [NatTrans.IsLeftLinear adj.unit C] (c : C) (d : D) :
     adj.linearityMate c d ≫ μₗ F c d = 𝟙 _ := by
   apply (adj.homEquiv _ _).injective
@@ -506,7 +506,7 @@ theorem isLeftLinear_counit_of_isLeftLinear_unit [F.LaxLeftLinear C] [G.LaxLeftL
   refine ⟨fun c d ↦ ?_⟩
   have h : μₗ F c (G.obj d) ≫ adj.linearityMate c (G.obj d) = 𝟙 _ := by
     apply (cancel_mono (μₗ F c (G.obj d))).1
-    simp only [Category.assoc, linearityMate_comp_lineator_of_isLeftLinear_unit,
+    simp only [Category.assoc, linearityMate_comp_μₗ_of_isLeftLinear_unit,
       Category.comp_id, Category.id_comp]
   simp only [Functor.LaxLeftLinear.comp_μₗ, Functor.LaxLeftLinear.id_μₗ,
     Functor.comp_obj, Functor.id_obj, Category.comp_id]
