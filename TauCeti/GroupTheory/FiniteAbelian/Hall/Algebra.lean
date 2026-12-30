@@ -13,6 +13,7 @@ import Mathlib.Data.List.Fold
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Card
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
+import TauCeti.Data.Multiset.Sort
 
 /-!
 # The Hall algebra of finite abelian `p`-groups
@@ -31,6 +32,8 @@ and the existence of Hall polynomials follow.
 ## Main definitions
 
 * `TauCeti.hallMul p`: the Hall product, as a `ℤ`-bilinear map.
+* `TauCeti.columnProduct p l`: the ordered product of the classes `u_{(1^c)}` of elementary abelian
+  groups, `c` running over the list `l`.
 * `TauCeti.elementaryProduct p λ`: the product `u_{(1^{λ'_1})} u_{(1^{λ'_2})} ⋯` of the classes of
   elementary abelian groups along the columns of `λ`.
 
@@ -41,6 +44,10 @@ and the existence of Hall polynomials follow.
 * `TauCeti.hallMul_comm`, `TauCeti.hallMul_assoc`, `TauCeti.hallMul_single_zero_left`,
   `TauCeti.hallMul_single_zero_right`: the Hall product is commutative, associative (for `p`
   prime) and has the class `u_∅` of the trivial group as unit.
+* `TauCeti.columnProduct_perm`, `TauCeti.columnProduct_append`: for `p` prime, `columnProduct p l`
+  does not depend on the order of `l`, and concatenation of lists becomes the Hall product.
+* `TauCeti.elementaryProduct_columnClass`, `TauCeti.elementaryProduct_indiscrete`: the column
+  products of `(1^n)` and `(n)` are `u_{(1^n)}` and the `n`-th power of `u_{(1)}`.
 * `TauCeti.elementaryProduct_unitriangular`: for `p` prime, the coefficient of `u_λ` in the column
   product of `λ` is `1`, and every class with a nonzero coefficient has size `|λ|` and is dominated
   by `λ`.
@@ -95,7 +102,8 @@ theorem hallMul_single_single (p : ℕ) (mu nu : FinAbPGroupClass) (a b : ℤ) :
 
 /-- The coefficient of `u_λ` in a sum of multiples of the basis vectors of the classes of size
 `n`. -/
-private theorem sum_single_apply (n : ℕ) (F : FinAbPGroupClass → ℤ) (L : FinAbPGroupClass) :
+theorem sum_single_partition_apply {M : Type*} [AddCommMonoid M] (n : ℕ)
+    (F : FinAbPGroupClass → M) (L : FinAbPGroupClass) :
     (∑ β : Nat.Partition n, single (⟨n, β⟩ : FinAbPGroupClass) (F ⟨n, β⟩)) L =
       if L.1 = n then F L else 0 := by
   obtain ⟨m, L⟩ := L
@@ -112,7 +120,7 @@ private theorem hallMul_single_single_apply_eq_ite (p : ℕ) (mu nu L : FinAbPGr
     (a b : ℤ) :
     hallMul p (single mu a) (single nu b) L =
       if L.1 = mu.1 + nu.1 then a * b * hallCoeff p L mu nu else 0 := by
-  rw [hallMul_single_single, sum_single_apply _ fun L ↦ a * b * (hallCoeff p L mu nu : ℤ)]
+  rw [hallMul_single_single, sum_single_partition_apply _ fun L ↦ a * b * (hallCoeff p L mu nu : ℤ)]
 
 /-- The coefficient of `u_λ` in `(a u_μ) (b u_ν)` is `a b G^λ_{μν}(p)`. -/
 @[simp]
@@ -172,6 +180,13 @@ theorem hallMul_assoc {p : ℕ} (hp : p.Prime) (f g h : FinAbPGroupClass →₀ 
         rw [key, Finset.mul_sum]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
+/-- For `p` prime the Hall product is right-commutative, so an ordered product, multiplied from the
+left, does not depend on the order of its factors. -/
+theorem rightCommutative_hallMul {p : ℕ} (hp : p.Prime) :
+    RightCommutative fun f g : FinAbPGroupClass →₀ ℤ ↦ hallMul p f g := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  exact ⟨fun a x y ↦ by rw [hallMul_assoc hp, hallMul_comm p x y, ← hallMul_assoc hp]⟩
+
 /-- The class `u_∅` of the trivial group is a left unit of the Hall product. -/
 @[simp]
 theorem hallMul_single_zero_left {p : ℕ} (hp : 1 < p) (a : ℤ) (f : FinAbPGroupClass →₀ ℤ) :
@@ -192,30 +207,89 @@ theorem hallMul_single_zero_right {p : ℕ} (hp : 1 < p) (a : ℤ) (f : FinAbPGr
   have : NeZero p := ⟨by omega⟩
   rw [hallMul_comm, hallMul_single_zero_left hp]
 
+/-! ### Products of classes of elementary abelian groups -/
+
+/-- The product of the classes `u_{(1^c)}`, `c ∈ l`, multiplied from the left in the order of
+`l`, starting from the unit `u_∅`. -/
+noncomputable def columnProduct (p : ℕ) (l : List ℕ) : FinAbPGroupClass →₀ ℤ :=
+  (l.map fun c ↦ single (columnClass c) (1 : ℤ)).foldl (fun f g ↦ hallMul p f g) (single 0 1)
+
+/-- The empty product is the unit `u_∅`. -/
+@[simp]
+theorem columnProduct_nil (p : ℕ) : columnProduct p [] = single 0 1 := by
+  rw [columnProduct, List.map_nil, List.foldl_nil]
+
+/-- The product with the single factor `u_{(1^c)}` is `u_{(1^c)}`. -/
+@[simp]
+theorem columnProduct_singleton {p : ℕ} (hp : 1 < p) (c : ℕ) :
+    columnProduct p [c] = single (columnClass c) 1 := by
+  rw [columnProduct, List.map_singleton, List.foldl_cons, List.foldl_nil,
+    hallMul_single_zero_left hp, one_smul]
+
+/-- For `p` prime, the first factor of a column product can be moved to the end. There its class is
+the type of the subgroup in the Hall numbers that compute the product. -/
+theorem columnProduct_cons {p : ℕ} (hp : p.Prime) (c : ℕ) (l : List ℕ) :
+    columnProduct p (c :: l) = hallMul p (columnProduct p l) (single (columnClass c) 1) := by
+  have := rightCommutative_hallMul hp
+  rw [columnProduct, List.map_cons, List.foldl_cons_eq_apply_foldl, columnProduct]
+
+/-- For `p` prime, the product of the classes `u_{(1^c)}`, `c ∈ l`, does not depend on the order
+of `l`. -/
+theorem columnProduct_perm {p : ℕ} (hp : p.Prime) {l m : List ℕ} (h : l.Perm m) :
+    columnProduct p l = columnProduct p m := by
+  have := rightCommutative_hallMul hp
+  rw [columnProduct, columnProduct]
+  exact (h.map _).foldl_eq _
+
+/-- For `p` prime, the product along a concatenation of lists is the Hall product of the products
+along the two lists. -/
+theorem columnProduct_append {p : ℕ} (hp : p.Prime) (l m : List ℕ) :
+    columnProduct p (l ++ m) = hallMul p (columnProduct p l) (columnProduct p m) := by
+  induction l with
+  | nil => rw [List.nil_append, columnProduct_nil, hallMul_single_zero_left hp.one_lt, one_smul]
+  | cons c l ih =>
+    rw [List.cons_append, columnProduct_cons hp, ih, columnProduct_cons hp,
+      (rightCommutative_hallMul hp).right_comm]
+
 /-- The product `u_{(1^{λ'_1})} u_{(1^{λ'_2})} ⋯ u_{(1^{λ'_k})}` of the classes of elementary
 abelian groups along the columns of `λ`, where `λ'_j` is the length of the `j`-th column of the
 Young diagram of `λ` and `k = λ_1` is the number of columns. It is multiplied from the left,
 starting from the unit `u_∅`. -/
 noncomputable def elementaryProduct (p : ℕ) (A : FinAbPGroupClass) : FinAbPGroupClass →₀ ℤ :=
-  ((List.range ((YoungDiagram.ofPartition A.2).rowLen 0)).map fun j ↦
-      single (columnClass ((YoungDiagram.ofPartition A.2).colLen j)) (1 : ℤ)).foldl
-    (fun f g ↦ hallMul p f g) (single 0 1)
+  columnProduct p ((List.range ((YoungDiagram.ofPartition A.2).rowLen 0)).map
+    (YoungDiagram.ofPartition A.2).colLen)
+
+/-- The column product of `λ` is the product of the classes `u_{(1^c)}` over the parts `c` of the
+conjugate partition of `λ`, in decreasing order: these parts are the column lengths of the Young
+diagram of `λ`. -/
+theorem elementaryProduct_eq_columnProduct (p : ℕ) (A : FinAbPGroupClass) :
+    elementaryProduct p A = columnProduct p (A.2.conjugate.parts.sort (· ≥ ·)) := by
+  rw [Nat.Partition.conjugate_parts_sort, elementaryProduct, YoungDiagram.rowLens,
+    YoungDiagram.colLen_transpose]
+  congr 2
+  funext j
+  rw [YoungDiagram.rowLen_transpose]
+
+/-- The column product of `(1^n)` is the class `u_{(1^n)}` itself. For `n > 0` the diagram of
+`(1^n)` has the single column `n`; for `n = 0` the diagram is empty, and the empty product is the
+unit `u_∅ = u_{(1^0)}`. -/
+@[simp]
+theorem elementaryProduct_columnClass {p : ℕ} (hp : 1 < p) (n : ℕ) :
+    elementaryProduct p (columnClass n) = single (columnClass n) 1 := by
+  rw [columnClass_def, elementaryProduct_eq_columnProduct, TauCeti.Nat.Partition.conjugate_ones]
+  obtain rfl | hn := eq_or_ne n 0
+  · simp [← columnClass_def]
+  · rw [Nat.Partition.indiscrete_parts hn, Multiset.sort_singleton, columnProduct_singleton hp,
+      columnClass_def]
+
+/-- Every column of the diagram of `(n)` has one cell, so the column product of `(n)` is the `n`-th
+power of `u_{(1)}` for the Hall product. -/
+theorem elementaryProduct_indiscrete (p n : ℕ) :
+    elementaryProduct p ⟨n, .indiscrete n⟩ = columnProduct p (List.replicate n 1) := by
+  rw [elementaryProduct_eq_columnProduct, TauCeti.Nat.Partition.conjugate_indiscrete,
+    TauCeti.Nat.Partition.ones_parts, Multiset.sort_replicate]
 
 /-! ### Unitriangularity of column products -/
-
-/-- The product of the classes `u_{(1^c)}`, `c ∈ l`, multiplied from the left in the order of
-`l`, starting from the unit `u_∅`. -/
-private noncomputable def columnProduct (p : ℕ) (l : List ℕ) : FinAbPGroupClass →₀ ℤ :=
-  (l.map fun c ↦ single (columnClass c) (1 : ℤ)).foldl (fun f g ↦ hallMul p f g) (single 0 1)
-
-/-- Peeling off the first factor of a column product puts it at the bottom: its class is the
-type of the subgroup. -/
-private theorem columnProduct_cons {p : ℕ} (hp : p.Prime) (c : ℕ) (l : List ℕ) :
-    columnProduct p (c :: l) = hallMul p (columnProduct p l) (single (columnClass c) 1) := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  have : RightCommutative fun f g : FinAbPGroupClass →₀ ℤ ↦ hallMul p f g :=
-    ⟨fun a x y ↦ by rw [hallMul_assoc hp, hallMul_comm p x y, ← hallMul_assoc hp]⟩
-  rw [columnProduct, List.map_cons, List.foldl_cons_eq_apply_foldl, columnProduct]
 
 /-- The coefficient of `u_β` in `f u_{(1^c)}`. -/
 private theorem hallMul_single_columnClass_apply {p : ℕ} (hp : 1 < p) (f : FinAbPGroupClass →₀ ℤ)
@@ -317,7 +391,7 @@ private theorem le_colSum_of_columnProduct_apply_ne_zero {p : ℕ} (hp : p.Prime
   | nil =>
     have hB : B = 0 := by
       by_contra hB
-      rw [columnProduct, List.map_nil, List.foldl_nil] at h
+      rw [columnProduct_nil] at h
       exact h (single_eq_of_ne' (Ne.symm hB))
     subst hB
     simp
@@ -349,7 +423,7 @@ private theorem columnProduct_apply_of_colSum_eq {p : ℕ} (hp : p.Prime) (l : L
         Multiset.card_eq_zero] at h1
       rw [eq_zero_iff, ← B.2.parts_sum, h1, Multiset.sum_zero]
     subst hB
-    simp [columnProduct]
+    simp
   | cons c l ih =>
     have hc : Multiset.card B.2.parts = c := by
       simpa using h 1
@@ -362,22 +436,6 @@ private theorem columnProduct_apply_of_colSum_eq {p : ℕ} (hp : p.Prime) (l : L
       rw [h (k + 1), List.take_succ_cons, List.sum_cons] at this
       omega
     · rw [Nat.cast_eq_zero.2 (by_contra fun h' ↦ hne (hγ γ h')), mul_zero]
-
-/-- The column product of `λ` is the product of the classes `u_{(1^c)}` over the parts `c` of the
-conjugate partition of `λ`, in decreasing order: these parts are the column lengths of the Young
-diagram of `λ`. -/
-theorem elementaryProduct_eq_foldl (p : ℕ) (A : FinAbPGroupClass) :
-    elementaryProduct p A = ((A.2.conjugate.parts.sort (· ≥ ·)).map fun c ↦
-      single (columnClass c) (1 : ℤ)).foldl (fun f g ↦ hallMul p f g) (single 0 1) := by
-  rw [Nat.Partition.conjugate_parts_sort, elementaryProduct, YoungDiagram.rowLens,
-    YoungDiagram.colLen_transpose, List.map_map]
-  simp only [Function.comp_def, YoungDiagram.rowLen_transpose]
-
-/-- The column product of `λ` is the product of the classes `u_{(1^c)}` over the column lengths
-`c` of `λ`, in decreasing order. -/
-private theorem elementaryProduct_eq_columnProduct (p : ℕ) (A : FinAbPGroupClass) :
-    elementaryProduct p A = columnProduct p (A.2.conjugate.parts.sort (· ≥ ·)) := by
-  rw [elementaryProduct_eq_foldl, columnProduct]
 
 /-- **Unitriangularity of column products.** For a prime `p`, the coefficient of `u_λ` in the
 product `u_{(1^{λ'_1})} u_{(1^{λ'_2})} ⋯` along the columns of `λ` is `1`, and every class with a

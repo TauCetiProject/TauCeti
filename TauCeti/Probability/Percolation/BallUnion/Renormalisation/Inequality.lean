@@ -287,25 +287,11 @@ theorem renormProb_ten_mul_le (m : Measure E) [m.IsAddHaarMeasure] (γ : ℝ≥0
     [SigmaFinite ν] (α : ℝ) :
     m.renormProb γ ν (10 * α) ≤ 3381 ^ finrank ℝ E * m.renormProb γ ν α ^ 2 +
       γ * m (ball 0 100) * ν.radiusTail (finrank ℝ E) α := by
-  rcases le_or_gt α 0 with hα | hα
-  · rw [renormProb_def, measure_mono_null (t := ∅)
-      (fun μ hμ ↦ by linarith [RenormEvent.pos hμ]) measure_empty]
-    exact zero_le
-  obtain ⟨K₁, hK₁s, hcard₁, hK₁⟩ := TauCeti.exists_finset_subset_sphere_forall_dist_le
-    (y := (0 : E)) (R := 10 * α) (by positivity) hα
-  obtain ⟨K₂, hK₂s, hcard₂, hK₂⟩ := TauCeti.exists_finset_subset_sphere_forall_dist_le
-    (y := (0 : E)) (R := 80 * α) (by positivity) hα
-  -- The ratios of the radii to the distance `α` do not depend on `α`.
-  have h21 : 1 + 2 * (10 * α) / α = 21 := by
-    rw [← mul_assoc, mul_div_cancel_right₀ _ hα.ne']
-    norm_num
-  have h161 : 1 + 2 * (80 * α) / α = 161 := by
-    rw [← mul_assoc, mul_div_cancel_right₀ _ hα.ne']
-    norm_num
-  rw [h21] at hcard₁
-  rw [h161] at hcard₂
-  have hK₁card : K₁.card ≤ 21 ^ finrank ℝ E := mod_cast hcard₁
-  have hK₂card : K₂.card ≤ 161 ^ finrank ℝ E := mod_cast hcard₂
+  obtain ⟨K₁, hK₁s, hK₁card, hK₁⟩ :=
+    TauCeti.exists_finset_subset_sphere_natCast_mul_forall_dist_le (c := 10) (by norm_num) (0 : E) α
+  obtain ⟨K₂, hK₂s, hK₂card, hK₂⟩ :=
+    TauCeti.exists_finset_subset_sphere_natCast_mul_forall_dist_le (c := 80) (by norm_num) (0 : E) α
+  norm_num only [Nat.cast_ofNat] at hK₁s hK₁card hK₁ hK₂s hK₂card hK₂
   calc m.renormProb γ ν (10 * α)
       ≤ (γ • m.prod ν).poissonLaw (((⋃ k ∈ K₁, {μ | μ.RenormEvent k α}) ∩
           ⋃ k ∈ K₂, {μ | μ.RenormEvent k α}) ∪ {μ | μ (ball 0 (100 * α) ×ˢ Ici α) ≠ 0}) := by

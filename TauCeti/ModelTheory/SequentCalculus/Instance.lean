@@ -50,6 +50,8 @@ to state the subformula property of cut-free LK derivations.
   are those of the formula together with those of the terms at the bound positions that occur in
   the formula.
 * `FirstOrder.Language.BoundedFormula.depth_inst`: an instance has the depth of the formula.
+* `FirstOrder.Language.BoundedFormula.inst_eq_bot_iff`: an instance is `⊥` exactly when the formula
+  is.
 * `FirstOrder.Language.BoundedFormula.IsAtomic.inst`,
   `FirstOrder.Language.BoundedFormula.IsQF.inst`,
   `FirstOrder.Language.BoundedFormula.IsEqualityFree.inst`: instances of atomic, quantifier-free
@@ -333,6 +335,17 @@ theorem depth_toFormula (φ : L.BoundedFormula α n) : φ.toFormula.depth = φ.d
 theorem depth_inst (φ : L.BoundedFormula α k) (ts : Fin k → L.Term α) :
     (φ.inst ts).depth = φ.depth := by
   simp [inst_def]
+
+/-- An instance is `⊥` exactly when the formula is `⊥`. -/
+@[simp]
+theorem inst_eq_bot_iff {φ : L.BoundedFormula α k} {ts : Fin k → L.Term α} :
+    φ.inst ts = ⊥ ↔ φ = ⊥ := by
+  refine ⟨fun h => ?_, fun h => h ▸ inst_bot ts⟩
+  cases φ with
+  | falsum => rfl
+  | equal => cases (inst_equal _ _ ts).symm.trans h
+  | rel => cases (inst_rel _ _ ts).symm.trans h
+  | imp | all => simpa using congrArg depth h
 
 /-! ### Complexity classes of instances -/
 

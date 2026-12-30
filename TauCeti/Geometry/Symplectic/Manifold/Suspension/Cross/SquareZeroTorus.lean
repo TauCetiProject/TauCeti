@@ -26,16 +26,14 @@ orbit tori `(ℝ / ℤ) × γ` of `X_φ` are such tori.
   the Riemann surface `ℂ ⧸ (ℤ + d i ℤ)` for every `J` sending `∂_s` to the suspension vector field
   along it, so its image has genus one.
 * **Square.** The classes of the orbit tori are isotropic for the intersection form of the product
-  of the circle orientation with fundamental class `[ℝ / ℤ]` (the reversal of
-  `AddCircle.orientation 1`) and any homological orientation of `Y_φ`
+  of the positive orientation of the circle, whose fundamental class is `[ℝ / ℤ]`, and any
+  homological orientation of `Y_φ`
   (`TauCeti.SmoothMappingTorus.intersectionForm_embeddedCurveClass_range_orbitTorus_eq_zero`).
 * **Orientation.** If `Ω = ds ∧ dt + σ_v` tames `J`, the orientation of `X_φ` by `J` is the
   symplectic orientation of `Ω`, that is, the orientation of the circle followed by the one of
-  `Y_φ` given by `dt` and `σ`. The homological orientation of this smooth product is minus the
-  homological product, by the Koszul sign of a circle and a three-manifold. The sign is absorbed by
-  the circle, whose circuit class `[ℝ / ℤ]` is the fundamental class of the reversed orientation. So
-  the orientation by `J` is the homological product of the orientation with fundamental class
-  `[ℝ / ℤ]` and the one of `Y_φ`, which is the product orientation used for the Poincaré duals of
+  `Y_φ` given by `dt` and `σ`. The homological orientation of a smooth product is the homological
+  product, so the orientation by `J` is the homological product of the positive orientation of the
+  circle and the one of `Y_φ`, which is the product orientation used for the Poincaré duals of
   pulled-back classes in `TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.PoincareDual`.
 
 ## Main results
@@ -87,22 +85,19 @@ include hJ in
 /-- **The homological orientation of a symplectic suspension by a tamed almost complex structure.**
 For a surface map `φ` preserving a nondegenerate form `σ` and an almost complex structure `J` on
 `X_φ = (ℝ / ℤ)_s × Y_φ` tamed by `Ω = ds ∧ dt + σ_v`, the homological orientation of `X_φ` by `J` is
-the product of the orientation of the circle whose fundamental class is the circuit class `[ℝ / ℤ]`,
-which is the reversal of the positive one, with the orientation of `Y_φ` given by `dt` and `σ`. The
-reversal is the Koszul sign between smooth and homological products of a circle and a
-three-manifold. -/
+the product of the positive orientation of the circle, whose fundamental class is the circuit class
+`[ℝ / ℤ]`, with the orientation of `Y_φ` given by `dt` and `σ`. -/
 theorem toHomologicalOrientation_orientation_eq_prod_of_tames :
     (J.orientation hW).toHomologicalOrientation hW =
       HomologicalOrientation.prod (by simp)
-        ((-AddCircle.orientation 1).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
+        ((AddCircle.orientation 1).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
         ((orientation φ (hσn.orientation (finrank_eq_two_of_finrank_prod_prod hW))
           (hσn.isOrientationPreservingAt_orientation (finrank_eq_two_of_finrank_prod_prod hW) hσn
             (finrank_eq_two_of_finrank_prod_prod hW) φ.contMDiff hσ)).toHomologicalOrientation
               (n := 2) (by simp [finrank_eq_two_of_finrank_prod_prod hW])) := by
-  rw [orientation_eq_prod_of_tames hJ hσn (finrank_eq_two_of_finrank_prod_prod hW),
-    Manifold.Orientation.toHomologicalOrientation_neg, HomologicalOrientation.neg_prod]
-  exact Manifold.Orientation.toHomologicalOrientation_prod_of_odd (m := 0) (n := 2) (by simp)
-    (by rw [finrank_prod, finrank_self, finrank_eq_two_of_finrank_prod_prod hW]) hW _ _ (by decide)
+  rw [orientation_eq_prod_of_tames hJ hσn (finrank_eq_two_of_finrank_prod_prod hW)]
+  exact Manifold.Orientation.toHomologicalOrientation_prod (by simp)
+    (by rw [finrank_prod, finrank_self, finrank_eq_two_of_finrank_prod_prod hW]) hW _ _
 
 end Orientation
 
@@ -150,9 +145,8 @@ include hd hmin in
 /-- **Orbit tori are square-zero tori for product orientations.** Let `x` be a periodic point of `φ`
 of least period `d > 0`, and let `J` send `∂_s` to the suspension vector field `T` along the orbit
 torus of `x`. For a homological orientation of the closed three-manifold `Y_φ`, give
-`X_φ = (ℝ / ℤ) × Y_φ` the product of the circle orientation with fundamental class `[ℝ / ℤ]` (the
-reversal of `AddCircle.orientation 1`) and that orientation. Then the image of the orbit torus is a
-square-zero torus of `J`. -/
+`X_φ = (ℝ / ℤ) × Y_φ` the product of the positive orientation of the circle and that orientation.
+Then the image of the orbit torus is a square-zero torus of `J`. -/
 theorem range_orbitTorus_mem_squareZeroTorusImages_prod {F : Type} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [FiniteDimensional ℝ F] [ChartedSpace F (SmoothMappingTorus φ)]
     [ChartedSpace (ℝ × F) (UnitAddCircle × SmoothMappingTorus φ)]
@@ -162,7 +156,7 @@ theorem range_orbitTorus_mem_squareZeroTorusImages_prod {F : Type} [NormedAddCom
         (Manifold.tangentSpaceProdEquiv y).symm ((0 : ℝ), timeVectorField φ y.2)) :
     range (orbitTorus φ hx) ∈ squareZeroTorusImages J
       ((HomologicalOrientation.prod (by simp)
-        ((-AddCircle.orientation 1).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
+        ((AddCircle.orientation 1).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
           oN).intersectionForm (by rw [finrank_prod, hN]; simp) rfl) :=
   have : Fact (0 < (d : ℝ)) := ⟨Nat.cast_pos.2 hd⟩
   mem_squareZeroTorusImages.2 ⟨exists_range_eq_range_orbitTorus_and_genus_eq_one hx hd hmin hJ,

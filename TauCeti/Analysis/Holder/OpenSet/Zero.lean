@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.OpenSet.Basic
+import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # The order-zero Hölder space on an open set
@@ -24,6 +26,9 @@ together, for instance to land in `C^{0,α}(Ω)` with `ContinuousLinearMap.compC
   `C^{0,α}(Ω, F) ≃ₗᵢ[ℝ] HolderSpace α Ω F`, which does not change values
   (`TauCeti.CkHolderSpaceOn.zeroEquivHolderSpace_apply`,
   `TauCeti.CkHolderSpaceOn.zeroEquivHolderSpace_symm_apply`).
+* `TauCeti.CkHolderSpaceOn.exists_apply_eq_and_norm_le_of_norm_fderiv_le`: on a convex open set, a
+  bounded function with bounded derivative is `C^{0,α}` for `α ≤ 1`, with an explicit bound on its
+  norm.
 -/
 
 public noncomputable section
@@ -106,5 +111,27 @@ theorem zeroEquivHolderSpace_apply (f : CkHolderSpaceOn 0 α Ω F) (x : Ω) :
 theorem zeroEquivHolderSpace_symm_apply (f : HolderSpace α Ω F) (x : Ω) :
     zeroEquivHolderSpace.symm f x = f x := by
   rw [← zeroEquivHolderSpace_apply, LinearIsometryEquiv.apply_symm_apply]
+
+/-- **The `C^{0,α}` norm is controlled by the `C¹` norm.** On a convex open set `Ω`, for `α ≤ 1`, a
+function differentiable on `Ω` with `‖g‖ ≤ N₀` and `‖Dg‖ ≤ N₁` there agrees on `Ω` with an element
+of `C^{0,α}(Ω)` of norm at most `3 N₀ + N₁`. -/
+theorem exists_apply_eq_and_norm_le_of_norm_fderiv_le (hconv : Convex ℝ (Ω : Set E)) (hα : α ≤ 1)
+    {g : E → F} (hg : DifferentiableOn ℝ g Ω) {N₀ N₁ : ℝ} (hN₀ : 0 ≤ N₀) (hN₁ : 0 ≤ N₁)
+    (h₀ : ∀ x : Ω, ‖g x‖ ≤ N₀) (h₁ : ∀ x : Ω, ‖fderiv ℝ g x‖ ≤ N₁) :
+    ∃ f : CkHolderSpaceOn 0 α Ω F, (∀ x : Ω, f x = g x) ∧ ‖f‖ ≤ 3 * N₀ + N₁ := by
+  have hL (x y : Ω) : ‖g x - g y‖ ≤ N₁ * ‖(x : E) - y‖ :=
+    hconv.norm_image_sub_le_of_norm_fderiv_le
+      (fun z hz ↦ hg.differentiableAt (Ω.isOpen.mem_nhds hz)) (fun z hz ↦ h₁ ⟨z, hz⟩)
+      y.property x.property
+  let f : HolderSpace α Ω F := HolderSpace.ofBoundedContinuousFunction
+    (BoundedContinuousFunction.ofNormedAddCommGroup (fun x : Ω ↦ g x)
+      hg.continuousOn.domRestrict N₀ h₀)
+    (holderWith_of_norm_le_of_norm_sub_le hα h₀ hL).memHolder
+  have hf (x : Ω) : f x = g x :=
+    HolderSpace.ofBoundedContinuousFunction_apply _ _ x
+  refine ⟨zeroEquivHolderSpace.symm f, fun x ↦ by rw [zeroEquivHolderSpace_symm_apply, hf], ?_⟩
+  rw [LinearIsometryEquiv.norm_map]
+  exact f.norm_le_of_norm_le_of_lipschitz hα hN₁ hN₀ (fun x ↦ by rw [hf]; exact h₀ x)
+    fun x y ↦ by rw [hf, hf]; exact hL x y
 
 end TauCeti.CkHolderSpaceOn

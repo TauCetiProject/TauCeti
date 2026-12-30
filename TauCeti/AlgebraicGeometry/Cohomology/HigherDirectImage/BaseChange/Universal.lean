@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Pushforward.BaseChange
+public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Comp
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Zero
 
@@ -25,7 +26,13 @@ and `R^q f_* M` is finite locally free, then the rank of `R^q f_* M` at a point 
 the cohomology of the fibre in degree `q`
 (`AlgebraicGeometry.Scheme.Hom.rank_higherDirectImage_eq_fiberCohomologyFinrank`).
 
-The property is preserved by isomorphisms of `M` and is stable under base change of `f`. If it holds
+The property is preserved by isomorphisms of `M` and is stable under base change of `f`. When it
+holds, the vanishing of `R^q f_* M` and its being a vector bundle of rank `r` pass to every base
+change of `f` (in the namespace
+`AlgebraicGeometry.Scheme.Hom.HigherDirectImageCommutesWithBaseChange`,
+`isZero_higherDirectImage_of_isPullback` and
+`isVectorBundleOfRank_higherDirectImage_of_isPullback`).
+If it holds
 after one base change `Y₁ ⟶ Y` whose own base change map is an isomorphism, then the base change map
 is an isomorphism for every `Y' ⟶ Y` that factors through `Y₁`
 (`AlgebraicGeometry.Scheme.Hom.HigherDirectImageCommutesWithBaseChange.isIso_of_comp_eq`). For
@@ -99,6 +106,27 @@ theorem of_isPullback (h : f.HigherDirectImageCommutesWithBaseChange M q)
   have h₂ := h.isIso (K.paste_horiz H)
   rw [H.toCommSq.higherDirectImageBaseChange_horiz_comp K.toCommSq] at h₂
   simpa only [isIso_comp_left_iff, isIso_comp_right_iff] using h₂
+
+/-- If the formation of `R^q f_* M` commutes with every base change and `R^q f_* M = 0`, then
+`R^q f₁_* g'^* M = 0` for every base change `f₁ : X₁ ⟶ Y₁` of `f`, with projection `g' : X₁ ⟶ X`. -/
+theorem isZero_higherDirectImage_of_isPullback (h : f.HigherDirectImageCommutesWithBaseChange M q)
+    (H : IsPullback g' f₁ f g) (hM : Limits.IsZero ((f.higherDirectImage q).obj M)) :
+    Limits.IsZero ((f₁.higherDirectImage q).obj ((Modules.pullback g').obj M)) :=
+  have := h.isIso H
+  ((Modules.pullback g).map_isZero hM).of_iso
+    (asIso ((higherDirectImageBaseChange H.w q).app M)).symm
+
+/-- If the formation of `R^q f_* M` commutes with every base change and `R^q f_* M` is a vector
+bundle of rank `r`, then so is `R^q f₁_* g'^* M` for every base change `f₁ : X₁ ⟶ Y₁` of `f`, with
+projection `g' : X₁ ⟶ X`. -/
+theorem isVectorBundleOfRank_higherDirectImage_of_isPullback
+    (h : f.HigherDirectImageCommutesWithBaseChange M q) (H : IsPullback g' f₁ f g) {r : ℕ}
+    (hM : Modules.isVectorBundleOfRank Y r ((f.higherDirectImage q).obj M)) :
+    Modules.isVectorBundleOfRank Y₁ r
+      ((f₁.higherDirectImage q).obj ((Modules.pullback g').obj M)) :=
+  have := h.isIso H
+  (Modules.isVectorBundleOfRank Y₁ r).prop_of_iso
+    (asIso ((higherDirectImageBaseChange H.w q).app M)) (Modules.isVectorBundleOfRank_pullback g hM)
 
 /-- Let `f₁` be the base change of `f` along `g : Y₁ ⟶ Y`, and suppose that the base change map of
 `R^q f_* M` along `g` is an isomorphism. If the formation of `R^q f₁_* g'^* M` commutes with every

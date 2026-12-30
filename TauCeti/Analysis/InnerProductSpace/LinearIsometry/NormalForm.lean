@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.RotationBlock
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.ChangeBasis
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.NormalForm
 
 /-!
@@ -325,13 +326,8 @@ theorem Matrix.exists_mem_orthogonalGroup_transpose_mul_mul_eq_reindex_diagonalR
   set b' := b.reindex e
   refine ⟨s, r, e, ε, θ, hε, hθ, c.toBasis.toMatrix b'.toBasis,
     c.toMatrix_orthonormalBasis_mem_unitary b', ?_⟩
-  -- The transpose of the orthogonal change-of-basis matrix is the inverse change of basis.
-  have hPt : (c.toBasis.toMatrix b'.toBasis)ᵀ = b'.toBasis.toMatrix c.toBasis :=
-    left_inv_eq_right_inv ((mem_orthogonalGroup_iff' _ _).1
-      (c.toMatrix_orthonormalBasis_mem_unitary b')) (c.toBasis.toMatrix_mul_toMatrix_flip _)
-  have hA' : LinearMap.toMatrix c.toBasis c.toBasis U.toLinearMap = A := by
-    rw [LinearMap.isometryOfInner_toLinearMap, toEuclideanLin_eq_toLin_orthonormal,
-      LinearMap.toMatrix_toLin]
-  rw [hPt, ← hA', basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix, ← hb]
+  have hU : A.toEuclideanLin = U.toLinearMap :=
+    (LinearMap.isometryOfInner_toLinearMap _ hinner).symm
+  rw [← conjTranspose_eq_transpose_of_trivial, conjTranspose_toMatrix_mul_mul_toMatrix, hU, ← hb]
   ext i j
   simp [b', LinearMap.toMatrix_apply]

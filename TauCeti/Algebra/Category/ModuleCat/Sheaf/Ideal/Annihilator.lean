@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Functor.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Germ
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Submodule
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Monoidal
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
@@ -53,7 +53,8 @@ schemes, such as formal schemes.
 * `SheafOfModules.mem_annihilator_sections_pushforward` and
   `SheafOfModules.app_mem_annihilator_sections_pullback`: direct and inverse images;
 * `SheafOfModules.mem_annihilator_sections_iff_forall_germ_smul`: on a topological space, a section
-  kills `M` exactly when its germs kill the stalks of `M`;
+  kills `M` exactly when its germs kill the stalks of `M`, and hence
+  `SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le` for ideal sheaves;
 * `SheafOfModules.mem_annihilator_homology_sections_iff`: on a topological space, a section kills
   the homology of a complex of sheaves of modules exactly when its germs carry the cycles of the
   stalk complexes to boundaries.
@@ -466,6 +467,20 @@ theorem mem_annihilator_sections_iff_forall_germ_smul {X : TopCat.{u}}
       (h x (f.unop.le hx) _).trans (map_zero _).symm
 
 variable {X : TopCat.{u}} {R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}}
+
+/-- On a topological space, an ideal sheaf `N` kills a sheaf of modules `M` exactly when its stalks
+kill the stalks of `M`. -/
+theorem le_annihilator_iff_forall_stalkIdeal_le {M : SheafOfModules.{u} (ringCatSheaf R)}
+    {N : (SheafOfModules.unit (ringCatSheaf R)).Submodule} :
+    N ≤ annihilator (R := R) M ↔
+      ∀ x : X, N.stalkIdeal x ≤ Module.annihilator ↑(stalk R.obj x) ↑(stalk M.val.presheaf x) := by
+  rw [Submodule.le_iff_sections (R := R)]
+  refine ⟨fun h x a ha ↦ ?_, fun h U s hs ↦ ?_⟩
+  · obtain ⟨U, hx, s, hs, rfl⟩ := Submodule.mem_stalkIdeal_iff.mp ha
+    exact Module.mem_annihilator.mpr <|
+      mem_annihilator_sections_iff_forall_germ_smul.mp (h _ hs) x hx
+  · exact mem_annihilator_sections_iff_forall_germ_smul.mpr fun x hx ↦
+      Module.mem_annihilator.mp (h x (Submodule.germ_mem_stalkIdeal hs hx))
 
 /-- A section `s` of `R` over `U` kills the homology of a short complex `M₁ ⟶ M₂ ⟶ M₃` of sheaves of
 modules exactly when, at every point `x` of `U`, the germ of `s` carries the kernel of

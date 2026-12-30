@@ -13,6 +13,7 @@ import TauCeti.Algebra.TemperleyLieb.Spin.CupDet
 import TauCeti.Algebra.TemperleyLieb.Spin.Faithful
 import TauCeti.Algebra.TemperleyLieb.Spin.Symmetrizer
 import TauCeti.Algebra.TemperleyLieb.Spin.WeightZero
+import TauCeti.Data.List.FinSumFinRev
 import TauCeti.Data.List.OfFn
 import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 import TauCeti.Logic.Equiv.Fin.Basic
@@ -96,7 +97,7 @@ private theorem cupMatrix_mul_transpose : cupMatrix R n * (cupMatrix R n)ᵀ = 1
   have h : Matrix.of (spinCup (1 : Rˣ)) * (Matrix.of (spinCup (1 : Rˣ)))ᵀ = 1 := by
     ext a b
     cases a <;> cases b <;> simp [Matrix.mul_apply]
-  rw [transpose_kroneckerPower, ← kroneckerPower_mul, h, kroneckerPower_one]
+  rw [transpose_kroneckerPower, kroneckerPower_mul_kroneckerPower_eq_one h]
 
 /-- If `M` commutes with the action of a matrix `g` of determinant one, then `M` sends the nested
 cups to a vector that is fixed by `g`. -/

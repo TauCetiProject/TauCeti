@@ -5,10 +5,12 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Group.Affine
 public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Embedding
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Ample invertible sheaves on projective schemes
@@ -17,7 +19,8 @@ An embedding into projective space gives an ample invertible sheaf by pulling ba
 the first twisting sheaf. Conversely, a proper scheme over a commutative ring with an
 ample line-bundle class is projective over that ring, and a proper morphism to a projective
 scheme with a relatively ample line-bundle class has projective source. In particular a finite
-scheme over a commutative ring is projective, as every line bundle on an affine scheme is ample.
+scheme over a commutative ring is projective, as every line bundle on an affine scheme is ample;
+the base `Spec R` itself is an example (`AlgebraicGeometry.Scheme.isProjectiveOver_Spec`).
 -/
 
 public section
@@ -55,6 +58,14 @@ theorem of_isFinite (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.o
     [IsFinite (X ↘ Spec (.of R))] : X.IsProjectiveOver R :=
   have : IsAffine X := isAffine_of_isAffineHom (X ↘ Spec (.of R))
   of_isAmple R (LineBundleClass.isAmple_of_isAffine 1)
+
+/-- `Spec R` is projective over `R`. -/
+instance _root_.AlgebraicGeometry.Scheme.isProjectiveOver_Spec (R : Type u) [CommRing R] :
+    (Spec (.of R)).IsProjectiveOver R :=
+  have : IsFinite (Spec (.of R) ↘ Spec (.of R)) := by
+    rw [specOverSpec_over, Spec.map_algebraMap_self]
+    infer_instance
+  of_isFinite R
 
 /-- A proper morphism to a projective scheme over a commutative ring with a relatively ample
 line-bundle class has projective source over that ring. -/

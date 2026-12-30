@@ -740,6 +740,13 @@ lemma twistedHomologyMap_naturality (η : L ⟶ K) (k : ℕ) :
   ((CommSq.mk (twistedChainComplexMap_naturality f η)).map
     (HomologicalComplex.homologyFunctor _ _ k)).w
 
+/-- Whether a map induces an isomorphism on homology with coefficients in `L` depends on `L` only up
+to isomorphism. The form for pairs is `TopPair.isIso_twistedHomologyMap_iff_of_iso`. -/
+lemma isIso_twistedHomologyMap_iff_of_iso (e : L ≅ K) (k : ℕ) :
+    IsIso (twistedHomologyMap f L k) ↔ IsIso (twistedHomologyMap f K k) := by
+  rw [← isIso_comp_right_iff _ (twistedHomologyCoefficientMap e.hom k),
+    twistedHomologyMap_naturality f e.hom k, isIso_comp_left_iff]
+
 end MapCoefficient
 
 section MapSquare

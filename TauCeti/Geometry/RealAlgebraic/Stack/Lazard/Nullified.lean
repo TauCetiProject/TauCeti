@@ -157,11 +157,13 @@ noncomputable def lazardDelineationNullifiedExample :
     lazardExponent_optionEquivRight_rename_lazardNullifiedExample x.property.1 x.property.2
   multiplicity _ _ := 1
   rootMultiplicity_root _ _ x := by
-    rw [lazardEval_optionEquivRight_rename_lazardNullifiedExample x.property.1 x.property.2,
+    rw [lazardFiber,
+      lazardEval_optionEquivRight_rename_lazardNullifiedExample x.property.1 x.property.2,
       ← Polynomial.C_1, ← sub_neg_eq_add, ← Polynomial.C_neg, Polynomial.rootMultiplicity_X_sub_C]
     simp
   exists_root_eq _ x _ t ht := by
-    rw [lazardEval_optionEquivRight_rename_lazardNullifiedExample x.property.1 x.property.2] at ht
+    rw [lazardFiber,
+      lazardEval_optionEquivRight_rename_lazardNullifiedExample x.property.1 x.property.2] at ht
     refine ⟨0, ?_⟩
     have := ht.eq_zero
     simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_one] at this

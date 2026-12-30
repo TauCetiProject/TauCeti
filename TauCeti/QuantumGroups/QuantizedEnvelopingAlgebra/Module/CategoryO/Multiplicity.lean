@@ -10,6 +10,9 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.GradedActi
 
 import Mathlib.Algebra.Exact.Basic
 import Mathlib.Algebra.Group.Submonoid.Finsupp
+import TauCeti.Algebra.DirectSum.Submodule
+import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 /-!
@@ -17,7 +20,9 @@ import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 Let `U` be the quantized enveloping algebra of a Cartan datum of any symmetrizable type. Two facts
 about type-1 weight modules are proved here for every parameter `q`. The weight multiplicities
-`dim M_μ` are additive on short exact sequences, if `M_μ` is finite-dimensional. If the weights of
+`dim M_μ` are additive on short exact sequences, if `M_μ` is finite-dimensional. They are also
+additive on direct sums `⨁ₐ Qₐ`, for all modules with finite-dimensional `(Qₐ)_μ`; infinitely many
+of these can be nonzero, and then `(⨁ₐ Qₐ)_μ` is infinite-dimensional. If the weights of
 `M` lie in finitely many cones `λ - Q⁺`, then the positive half of `U` acts locally finitely on `M`:
 a vector is killed by all but finitely many of its multidegree components. Both apply to the modules
 in the category `O(U)`. Hence the quantum Casimir operator is defined on `O(U)` for generic `q`.
@@ -26,6 +31,13 @@ in the category `O(U)`. Hence the quantum Casimir operator is defined on `O(U)` 
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.finrank_weightSpace_eq_add_of_exact`:
   `dim M_μ = dim N_μ + dim P_μ` for a short exact sequence `0 → N → M → P → 0`.
+* `LinearEquiv.finrank_weightSpace_eq`: isomorphic modules have the same weight multiplicities.
+* `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_directSum`,
+  `TauCeti.QuantizedEnvelopingAlgebra.finrank_weightSpace_directSum`: `(⨁ₐ Qₐ)_μ` is the sum of the
+  `(Qₐ)_μ`, and `dim (⨁ₐ Qₐ)_μ = ∑ₐ dim (Qₐ)_μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.finite_setOf_weightSpace_ne_bot_of_directSum`,
+  `TauCeti.QuantizedEnvelopingAlgebra.finiteDimensional_weightSpace_directSum`: if the `(Qₐ)_μ` are
+  finite-dimensional, then `(⨁ₐ Qₐ)_μ` is if and only if finitely many `(Qₐ)_μ` are nonzero.
 * `IsTypeOneWeightModule.finrank_weightSpace_coker_le`,
   `IsTypeOneWeightModule.finrank_weightSpace_coker_lt`, in the same namespace: the multiplicities of
   the cokernel of `g : M → N` are at most those of `N`, and less at `μ` if `g` does not kill `M_μ`.
@@ -54,6 +66,90 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
   {P : Type*} [AddCommGroup P] [Module K P] [Module (QuantizedEnvelopingAlgebra D q) P]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) P]
+
+/-! ### Isomorphic modules -/
+
+/-- Isomorphic modules have the same weight multiplicities. -/
+theorem _root_.LinearEquiv.finrank_weightSpace_eq
+    (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] N) (mu : X) :
+    finrank K (weightSpace D q M mu) = finrank K (weightSpace D q N mu) := by
+  rw [← LinearMap.comap_weightSpace_of_injective g.toLinearMap g.injective mu]
+  exact LinearEquiv.finrank_eq ((g.restrictScalars K).ofSubmodule' _)
+
+/-! ### Direct sums -/
+
+section DirectSum
+
+open _root_.DirectSum
+
+variable {A : Type*} {Q : A → Type*} [∀ a, AddCommGroup (Q a)] [∀ a, Module K (Q a)]
+  [∀ a, Module (QuantizedEnvelopingAlgebra D q) (Q a)]
+  [∀ a, IsScalarTower K (QuantizedEnvelopingAlgebra D q) (Q a)]
+
+/-- The weight space `(⨁ₐ Qₐ)_μ` is the sum of the images of the `(Qₐ)_μ`. -/
+theorem weightSpace_directSum [DecidableEq A] (mu : X) :
+    weightSpace D q (⨁ a, Q a) mu = ⨆ a, (weightSpace D q (Q a) mu).map (lof K A Q a) := by
+  rw [← TauCeti.DirectSum.piSubmodule_eq_iSup_map_lof]
+  ext x
+  simp only [TauCeti.DirectSum.mem_piSubmodule_iff, mem_weightSpace, DirectSum.ext_iff,
+    DirectSum.smul_apply]
+  exact forall_comm
+
+private theorem iSupIndep_map_lof_weightSpace [DecidableEq A] (mu : X) :
+    iSupIndep fun a => (weightSpace D q (Q a) mu).map (lof K A Q a) :=
+  (isInternal_summand (R := K) (M := Q)).submodule_iSupIndep.mono fun a =>
+    LinearMap.map_le_range.trans (summand_def K Q a).ge
+
+/-- If `(⨁ₐ Qₐ)_μ` is finite-dimensional, then `μ` is a weight of only finitely many `Qₐ`. -/
+theorem finite_setOf_weightSpace_ne_bot_of_directSum (mu : X)
+    [FiniteDimensional K (weightSpace D q (⨁ a, Q a) mu)] :
+    {a | weightSpace D q (Q a) mu ≠ ⊥}.Finite := by
+  classical
+  refine ((iSupIndep_map_lof_weightSpace (D := D) (q := q) (Q := Q) mu).finite_ne_bot_of_fg
+    (by rw [← weightSpace_directSum]; exact Submodule.FG.of_finite)).subset fun a ha h => ha ?_
+  exact Submodule.map_injective_of_injective (f := lof K A Q a) (of_injective a)
+    (h.trans (Submodule.map_bot _).symm)
+
+/-- If `M ≃ ⨁ₐ Qₐ` and `M_μ` is finite-dimensional, then `μ` is a weight of only finitely many
+`Qₐ`. -/
+theorem _root_.LinearEquiv.finite_setOf_weightSpace_ne_bot
+    (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] ⨁ a, Q a) (mu : X)
+    [FiniteDimensional K (weightSpace D q M mu)] :
+    {a | weightSpace D q (Q a) mu ≠ ⊥}.Finite := by
+  have h := LinearMap.comap_weightSpace_of_injective g.toLinearMap g.injective mu
+  have : FiniteDimensional K
+      ((weightSpace D q (⨁ a, Q a) mu).comap (g.restrictScalars K : M →ₗ[K] ⨁ a, Q a)) :=
+    h ▸ inferInstance
+  have : FiniteDimensional K (weightSpace D q (⨁ a, Q a) mu) :=
+    Module.Finite.equiv ((g.restrictScalars K).ofSubmodule' _)
+  exact finite_setOf_weightSpace_ne_bot_of_directSum mu
+
+/-- If the `(Qₐ)_μ` are finite-dimensional and only finitely many of them are nonzero, then
+`(⨁ₐ Qₐ)_μ` is finite-dimensional. -/
+theorem finiteDimensional_weightSpace_directSum (mu : X)
+    [∀ a, FiniteDimensional K (weightSpace D q (Q a) mu)]
+    (h : {a | weightSpace D q (Q a) mu ≠ ⊥}.Finite) :
+    FiniteDimensional K (weightSpace D q (⨁ a, Q a) mu) := by
+  classical
+  have : Finite {a // (weightSpace D q (Q a) mu).map (lof K A Q a) ≠ ⊥} :=
+    (h.subset (t := {a | (weightSpace D q (Q a) mu).map (lof K A Q a) ≠ ⊥}) fun a ha hbot =>
+      ha (by rw [hbot, Submodule.map_bot])).to_subtype
+  rw [weightSpace_directSum, ← iSup_ne_bot_subtype]
+  infer_instance
+
+/-- **Weight multiplicities are additive on direct sums**: `dim (⨁ₐ Qₐ)_μ = ∑ₐ dim (Qₐ)_μ` if the
+`(Qₐ)_μ` are finite-dimensional. If infinitely many of them are nonzero, then `(⨁ₐ Qₐ)_μ` is
+infinite-dimensional and both sides are zero. -/
+theorem finrank_weightSpace_directSum (mu : X)
+    [∀ a, FiniteDimensional K (weightSpace D q (Q a) mu)] :
+    finrank K (weightSpace D q (⨁ a, Q a) mu) = ∑ᶠ a, finrank K (weightSpace D q (Q a) mu) := by
+  classical
+  rw [weightSpace_directSum, finrank_iSup_eq_finsum_finrank_of_iSupIndep
+    (iSupIndep_map_lof_weightSpace mu)]
+  exact finsum_congr fun a =>
+    (LinearEquiv.finrank_eq (Submodule.equivMapOfInjective _ (of_injective a) _)).symm
+
+end DirectSum
 
 namespace IsTypeOneWeightModule
 

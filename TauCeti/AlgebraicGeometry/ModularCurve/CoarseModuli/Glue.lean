@@ -32,8 +32,14 @@ of an open subscheme of it, which is the condition `CoarseModuliData.IsZariskiLo
 
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.exists_isPullback_of_isOpenImmersion`: Zariski-local
   coarse moduli data over two open subschemes covering `B` glue to coarse moduli data over `B`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.exists_isPullback_basicOpen_three_four`: the coarse
+  moduli scheme over `B` restricts to the ones over `B[1/3]` and `B[1/4]`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.exists_coarseModuliData`: a relatively representable
   moduli problem which is affine over `Ell/B` has a coarse moduli scheme, affine over `B`.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.isAffineHom_structureMap`: every coarse moduli scheme
+  of such a problem is affine over `B`.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.hasInvariantAffineCover`: the coarse moduli scheme of
+  such a problem is covered by affine opens invariant under a given group action on the problem.
 
 ## References
 
@@ -466,31 +472,66 @@ theorem exists_isPullback_of_isOpenImmersion {B₁ B₂ : Scheme.{u}} (j₁ : B�
 
 end CoarseModuliData
 
+namespace ModuliProblem
+
+variable {B : Scheme.{u}} {P : ModuliProblem B} (D : P.RelRepData)
+  (hD : D.HasProperty @IsAffineHom)
+
+include hD
+
+/-- The coarse moduli scheme over `B` of a relatively representable moduli problem `𝒫` which is
+affine over `Ell/B` is glued from coarse moduli schemes over `B[1/3]` and `B[1/4]`, which are affine
+over these open subschemes. -/
+theorem exists_isPullback_basicOpen_three_four :
+    ∃ (C : CoarseModuliData P)
+      (C₁ : CoarseModuliData (P.restrict (B.basicOpen ((3 : ℕ) : Γ(B, ⊤))).ι))
+      (C₂ : CoarseModuliData (P.restrict (B.basicOpen ((4 : ℕ) : Γ(B, ⊤))).ι))
+      (ι₁ : C₁.M ⟶ C.M) (ι₂ : C₂.M ⟶ C.M),
+      (IsAffineHom C₁.structureMap ∧ IsAffineHom C₂.structureMap) ∧
+      IsPullback ι₁ C₁.structureMap C.structureMap (B.basicOpen ((3 : ℕ) : Γ(B, ⊤))).ι ∧
+      IsPullback ι₂ C₂.structureMap C.structureMap (B.basicOpen ((4 : ℕ) : Γ(B, ⊤))).ι ∧
+      (∀ X α, C₁.classify X α ≫ ι₁ = C.classify ((EllObj.map _).obj X) α) ∧
+      ∀ X α, C₂.classify X α ≫ ι₂ = C.classify ((EllObj.map _).obj X) α := by
+  let U (N : ℕ) : B.Opens := B.basicOpen (N : Γ(B, ⊤))
+  have hloc (N : ℕ) (h3 : 3 ≤ N) := exists_coarseModuliData_of_natCast_ne_zero h3
+    (B.natCast_residueField_basicOpen_natCast_ne_zero (n := N)) (D.restrict (U N).ι)
+    (hD.restrict _)
+  obtain ⟨C₁, h, h₁⟩ := hloc 3 le_rfl
+  obtain ⟨C₂, h', h₂⟩ := hloc 4 (by norm_num)
+  have hU : (U 3).ι.opensRange ⊔ (U 4).ι.opensRange = ⊤ := by
+    rw [Scheme.Opens.opensRange_ι, Scheme.Opens.opensRange_ι]
+    exact B.basicOpen_natCast_sup_basicOpen_natCast_eq_top (by norm_num)
+  obtain ⟨C, ι₁, ι₂, H⟩ :=
+    CoarseModuliData.exists_isPullback_of_isOpenImmersion _ _ hU C₁ C₂ h₁ h₂
+  exact ⟨C, C₁, C₂, ι₁, ι₂, ⟨h, h'⟩, H⟩
+
 /-- **Existence of coarse moduli schemes** (Katz–Mazur 8.1.1). A relatively representable moduli
 problem `𝒫` over `Ell/B` which is affine over `Ell/B` has a coarse moduli scheme, which is affine
 over `B`. Nothing is assumed about `B`, and `𝒫` need not be rigid. -/
-theorem ModuliProblem.exists_coarseModuliData {B : Scheme.{u}} {P : ModuliProblem B}
-    (D : P.RelRepData) (hD : D.HasProperty @IsAffineHom) :
-    ∃ C : CoarseModuliData P, IsAffineHom C.structureMap := by
-  -- a field in which `3` and `4` both vanish is trivial, so these two opens cover `B`
-  let U (N : ℕ) : B.Opens := B.basicOpen (N : Γ(B, ⊤))
-  have hU (N : ℕ) (b : (U N).toScheme) : (N : (U N).toScheme.residueField b) ≠ 0 :=
-    B.natCast_residueField_basicOpen_natCast_ne_zero b
-  have hcover : (U 3).ι.opensRange ⊔ (U 4).ι.opensRange = ⊤ := by
-    rw [Scheme.Opens.opensRange_ι, Scheme.Opens.opensRange_ι, eq_top_iff]
-    intro b _
-    by_contra h
-    rw [TopologicalSpace.Opens.mem_sup, not_or, Scheme.mem_basicOpen_natCast_iff,
-      Scheme.mem_basicOpen_natCast_iff, not_not, not_not] at h
-    push_cast at h
-    exact one_ne_zero (α := B.residueField b) (by linear_combination h.2 - h.1)
-  have hloc (N : ℕ) (h3 : 3 ≤ N) := exists_coarseModuliData_of_natCast_ne_zero h3 (hU N)
-    (D.restrict (U N).ι) (hD.restrict _)
-  obtain ⟨C₁, _, h₁⟩ := hloc 3 le_rfl
-  obtain ⟨C₂, _, h₂⟩ := hloc 4 (by norm_num)
-  obtain ⟨C, _, _, e₁, e₂, -, -⟩ := CoarseModuliData.exists_isPullback_of_isOpenImmersion
-    (U 3).ι (U 4).ι hcover C₁ C₂ h₁ h₂
-  exact ⟨C, (IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback (P := @IsAffineHom) e₁ e₂
-    hcover).2 ⟨inferInstance, inferInstance⟩⟩
+theorem exists_coarseModuliData : ∃ C : CoarseModuliData P, IsAffineHom C.structureMap := by
+  obtain ⟨C, C₁, C₂, _, _, h, e₁, e₂, -⟩ := exists_isPullback_basicOpen_three_four D hD
+  exact ⟨C, (IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback (P := @IsAffineHom) e₁ e₂ (by
+    rw [Scheme.Opens.opensRange_ι, Scheme.Opens.opensRange_ι]
+    exact B.basicOpen_natCast_sup_basicOpen_natCast_eq_top (by norm_num))).2 h⟩
+
+end ModuliProblem
+
+/-- Every coarse moduli scheme of a relatively representable moduli problem over `Ell/B` which is
+affine over `Ell/B` is affine over `B`. -/
+theorem CoarseModuliData.isAffineHom_structureMap {B : Scheme.{u}} {P : ModuliProblem B}
+    (C : CoarseModuliData P) (D : P.RelRepData) (hD : D.HasProperty @IsAffineHom) :
+    IsAffineHom C.structureMap := by
+  obtain ⟨C₀, _⟩ := ModuliProblem.exists_coarseModuliData D hD
+  rw [← C.map_structureMap C₀ (Iso.refl P).hom, ← C.mapIso_hom C₀]
+  infer_instance
+
+/-- Let a group `H` act on a relatively representable moduli problem `𝒫` which is affine over
+`Ell/B`. Then `M(𝒫)` is covered by affine opens invariant under the induced action of `H`. -/
+theorem CoarseModuliData.hasInvariantAffineCover {B : Scheme.{u}} {P : ModuliProblem B}
+    {H : Type*} [Group H] (C : CoarseModuliData P) (ρ : H →* Aut P) (D : P.RelRepData)
+    (hD : D.HasProperty @IsAffineHom) :
+    InvariantQuotient.HasInvariantAffineCover (C.mapAut.comp ρ) :=
+  have := C.isAffineHom_structureMap D hD
+  InvariantQuotient.hasInvariantAffineCover_of_isAffineHom C.structureMap fun h ↦ by simp
 
 end TauCeti.AlgebraicGeometry

@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.ModelTheory.Basic
+public import Mathlib.ModelTheory.FinitelyGenerated
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Topology.Algebra.Group.Perm
 public import TauCeti.Topology.Algebra.Group.Subgroup
+import Mathlib.Topology.Algebra.MulAction
 
 /-!
 # Automorphism groups of first-order structures
@@ -31,23 +32,36 @@ stabilizers of finite sets are open and form a neighbourhood basis at the identi
 `L.autGroup M`). In a language without symbols, such as `Language.empty`, every permutation is an
 automorphism.
 
+The automorphism group acts on the embeddings `A ↪[L] M` of another structure `A` by composition.
+The stabilizer of an embedding is the pointwise stabilizer of its range, or of the image of any
+generating set. So for finitely generated `A` and the discrete topology on `M` the action on the
+discrete space `A ↪[L] M` is continuous.
+
 ## Main definitions
 
 * `FirstOrder.Language.autGroup L M` — the automorphism group of `M` as a subgroup of
   `Equiv.Perm M`;
 * `FirstOrder.Language.autGroupEquiv L M` — its elements are the automorphisms `M ≃[L] M`;
 * `FirstOrder.Language.autGroupEquivPerm L M` — in a language without symbols, the automorphism
-  group is all of `Equiv.Perm M`, as a topological group.
+  group is all of `Equiv.Perm M`, as a topological group;
+* `FirstOrder.Language.autGroup.instMulActionEmbedding` — the action of `L.autGroup M` on
+  `A ↪[L] M` by composition.
 
 ## Main results
 
 * `FirstOrder.Language.mem_autGroup_iff` — a permutation is an automorphism exactly when it
   commutes with the functions and preserves and reflects the relations;
 * `FirstOrder.Language.mem_autGroup_iff_forall_relMap` — the relational case;
+* `FirstOrder.Language.autGroup_sum` — the automorphisms for the sum of two languages are the common
+  automorphisms;
 * `FirstOrder.Language.isClosed_autGroup` — with the discrete topology on `M`, the automorphism
   group is closed, so it is Polish when `M` is countable;
 * `FirstOrder.Language.autGroup_eq_top` — in a language without symbols every permutation is an
-  automorphism.
+  automorphism;
+* `FirstOrder.Language.autGroup.stabilizer_embedding` — the stabilizer of an embedding is the
+  pointwise stabilizer of its range;
+* `FirstOrder.Language.autGroup.continuousSMul_embedding` — the action on the embeddings of a
+  finitely generated structure is continuous for the discrete topologies.
 
 ## References
 
@@ -153,6 +167,27 @@ theorem autGroupEquiv_inv (σ : L.autGroup M) :
     autGroupEquiv L M σ⁻¹ = (autGroupEquiv L M σ).symm :=
   (rfl)
 
+/-! ### Expansions -/
+
+/-- The automorphisms of a structure in the sum of two languages are the permutations that are
+automorphisms for both languages. -/
+theorem autGroup_sum {L' : Language} [L'.Structure M] :
+    (L.sum L').autGroup M = L.autGroup M ⊓ L'.autGroup M := by
+  ext σ
+  simp only [Subgroup.mem_inf, mem_autGroup_iff]
+  refine ⟨fun h => ⟨⟨fun f => ?_, fun R => ?_⟩, ⟨fun f => ?_, fun R => ?_⟩⟩,
+    fun h => ⟨fun f => ?_, fun R => ?_⟩⟩
+  · simpa only [funMap_sumInl] using h.1 (.inl f)
+  · simpa only [relMap_sumInl] using h.2 (.inl R)
+  · simpa only [funMap_sumInr] using h.1 (.inr f)
+  · simpa only [relMap_sumInr] using h.2 (.inr R)
+  · rcases f with f | f
+    · simpa only [funMap_sumInl] using h.1.1 f
+    · simpa only [funMap_sumInr] using h.2.1 f
+  · rcases R with R | R
+    · simpa only [relMap_sumInl] using h.1.2 R
+    · simpa only [relMap_sumInr] using h.2.2 R
+
 /-! ### Languages without symbols -/
 
 /-- In a language with neither function nor relation symbols, such as `Language.empty`, every
@@ -183,6 +218,59 @@ theorem coe_autGroupEquivPerm_symm_apply [TopologicalSpace M] [L.IsRelational] [
     (σ : Equiv.Perm M) : ((autGroupEquivPerm L M).symm σ : Equiv.Perm M) = σ := by
   simp [autGroupEquivPerm, ContinuousMulEquiv.symm_apply_eq]
 
+/-! ### The action on embeddings -/
+
+namespace autGroup
+
+variable {A : Type*} [L.Structure A]
+
+/-- An element of the automorphism group of `M` acts on the embeddings of `A` into `M` by
+composition with the corresponding automorphism. -/
+instance instSMulEmbedding : SMul (L.autGroup M) (A ↪[L] M) where
+  smul σ f := (autGroupEquiv L M σ).toEmbedding.comp f
+
+/-- An element of the automorphism group acts on embeddings by composition with the
+corresponding automorphism. -/
+theorem smul_embedding_def (σ : L.autGroup M) (f : A ↪[L] M) :
+    σ • f = (autGroupEquiv L M σ).toEmbedding.comp f :=
+  (rfl)
+
+/-- The action of the automorphism group on embeddings is pointwise. -/
+@[simp]
+theorem smul_embedding_apply (σ : L.autGroup M) (f : A ↪[L] M) (a : A) :
+    (σ • f) a = σ • f a := by
+  simp [smul_embedding_def, Subgroup.smul_def]
+
+/-- The automorphism group of `M` acts on the embeddings of `A` into `M` by composition. -/
+instance instMulActionEmbedding : MulAction (L.autGroup M) (A ↪[L] M) where
+  one_smul f := Embedding.ext fun a => by rw [smul_embedding_apply, one_smul]
+  mul_smul σ τ f := Embedding.ext fun a => by simp only [smul_embedding_apply, mul_smul]
+
+/-- The action of the automorphism group commutes with precomposition. -/
+@[simp]
+theorem smul_embedding_comp {B : Type*} [L.Structure B] (σ : L.autGroup M) (f : B ↪[L] M)
+    (e : A ↪[L] B) : (σ • f).comp e = σ • f.comp e := by
+  rw [smul_embedding_def, smul_embedding_def, Embedding.comp_assoc]
+
+/-- An automorphism that fixes a set pointwise fixes the substructure generated by it pointwise. -/
+@[simp]
+theorem fixingSubgroup_closure (s : Set M) :
+    fixingSubgroup (L.autGroup M) (Substructure.closure L s : Set M) =
+      fixingSubgroup (L.autGroup M) s := by
+  refine le_antisymm (fixingSubgroup_antitone _ _ Substructure.subset_closure) fun σ hσ => ?_
+  rw [mem_fixingSubgroup_iff] at hσ ⊢
+  have := Hom.eqOn_closure (f := (autGroupEquiv L M σ).toHom) (g := Hom.id L M) (s := s)
+    fun x hx => by simpa [Subgroup.smul_def] using hσ x hx
+  exact fun x hx => by simpa [Subgroup.smul_def] using this hx
+
+/-- The stabilizer of an embedding is the pointwise stabilizer of its range. -/
+theorem stabilizer_embedding (f : A ↪[L] M) :
+    MulAction.stabilizer (L.autGroup M) f = fixingSubgroup (L.autGroup M) (Set.range f) := by
+  ext σ
+  simp [mem_fixingSubgroup_iff, Embedding.ext_iff]
+
+end autGroup
+
 /-! ### Topology -/
 
 variable [TopologicalSpace M] [DiscreteTopology M]
@@ -211,5 +299,15 @@ theorem isClosed_autGroup : IsClosed (L.autGroup M : Set (Equiv.Perm M)) := by
 a Polish group. -/
 instance instPolishSpaceAutGroup [Countable M] : PolishSpace (L.autGroup M) :=
   (isClosed_autGroup L M).polishSpace
+
+/-- With the discrete topology on `M`, the automorphism group of `M` acts continuously on the
+discrete space of embeddings of a finitely generated structure into `M`. -/
+theorem autGroup.continuousSMul_embedding {A : Type*} [L.Structure A]
+    [TopologicalSpace (A ↪[L] M)] [DiscreteTopology (A ↪[L] M)] (hA : FG L A) :
+    ContinuousSMul (L.autGroup M) (A ↪[L] M) := by
+  refine continuousSMul_iff_stabilizer_isOpen.2 fun f => ?_
+  obtain ⟨s, hs, hsf⟩ := Substructure.fg_def.1 (hA.range f.toHom)
+  rw [stabilizer_embedding, ← Embedding.coe_toHom, ← Hom.range_coe, ← hsf, fixingSubgroup_closure]
+  exact (L.autGroup M).isOpen_fixingSubgroup hs
 
 end FirstOrder.Language

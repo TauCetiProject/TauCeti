@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.LinearAlgebra.LinearPMap
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Invariant submodules and restrictions of partial linear maps
@@ -34,6 +35,9 @@ along an orthogonal decomposition of the space.
 
 * `LinearPMap.mem_restrict_domain` and `LinearPMap.coe_restrict_apply`: the domain and the action
   of a restriction.
+* `LinearPMap.mem_domain_of_toPMap_top_eq_restrict` and
+  `LinearPMap.coe_apply_of_toPMap_top_eq_restrict`: domain membership and action for an
+  everywhere-defined linear map equal to a restriction.
 * `LinearPMap.restrict_domain_eq_top_iff`: the restriction is everywhere defined exactly when
   its source submodule is contained in the original domain.
 * `LinearPMap.graph_restrict`: the graph of a restriction is the preimage of the graph of `A`.
@@ -111,6 +115,27 @@ theorem coe_restrict_apply (x : (A.restrict hUV).domain) :
   (rfl)
 
 end Restrict
+
+/-- If an everywhere-defined linear map `T : U →ₛₗ[σ] V` agrees with `A.restrict hUV`, then every
+vector of `U` lies in `A.domain`. -/
+theorem mem_domain_of_toPMap_top_eq_restrict {A : E →ₛₗ.[σ] F} {U : Submodule R E}
+    {V : Submodule S F} {hUV : ∀ x : A.domain, (x : E) ∈ U → A x ∈ V} {T : U →ₛₗ[σ] V}
+    (hT : T.toPMap ⊤ = A.restrict hUV) (u : U) : (u : E) ∈ A.domain := by
+  have hu : u ∈ (A.restrict hUV).domain := by
+    rw [← hT]
+    exact Submodule.mem_top
+  exact (mem_restrict_domain hUV).1 hu
+
+/-- If an everywhere-defined linear map `T : U →ₛₗ[σ] V` agrees with `A.restrict hUV`, then its
+action on `u : U` equals that of `A`. -/
+theorem coe_apply_of_toPMap_top_eq_restrict {A : E →ₛₗ.[σ] F} {U : Submodule R E}
+    {V : Submodule S F} {hUV : ∀ x : A.domain, (x : E) ∈ U → A x ∈ V} {T : U →ₛₗ[σ] V}
+    (hT : T.toPMap ⊤ = A.restrict hUV) (u : U) :
+    (T u : F) = A ⟨u, mem_domain_of_toPMap_top_eq_restrict hT u⟩ := by
+  have h := LinearPMap.congr_fun hT (Submodule.mem_top : u ∈ _) (by
+    rw [← hT]
+    exact Submodule.mem_top)
+  simpa [LinearMap.toPMap_apply, coe_restrict_apply] using congrArg Subtype.val h
 
 
 /-- The graph of the restriction is the preimage of the graph of `A` under the inclusion

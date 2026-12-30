@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
-public import TauCeti.Logic.Equiv.Fin.Basic
 import Mathlib.Data.Fin.Tuple.Take
 import TauCeti.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.FinRange
@@ -18,7 +17,8 @@ The number of occurrences of a letter `s` among the first `j` letters of the wor
 `f 0, …, f (k - 1)` is the number of positions `a < j` with `f a = s`
 (`List.count_take_ofFn`). This is the occurrence-count form of `List.sum_take_ofFn`.
 
-The lemma `List.take_succ_ofFn` extends a prefix by the next entry. For consecutive blocks
+The lemma `List.take_succ_ofFn` extends a prefix by the next entry, and
+`List.count_take_succ_ofFn` is the resulting recurrence for letter counts. For consecutive blocks
 of possibly different lengths, `List.val_finSigmaFinEquiv_eq_sum_take_ofFn` computes the index
 of an entry as the sum of the preceding block lengths plus its offset in the current block.
 Then `List.getElem?_flatten_ofFn` reads that entry in the flattened list.
@@ -29,9 +29,7 @@ only if the map `Sum.elim f g` out of the sum of their index types is injective
 (`List.nodup_ofFn_append_ofFn_append_ofFn`). Inserting an element via `Fin.insertNth` yields a
 permutation of `a :: List.ofFn f` (`List.ofFn_insertNth_perm`). The first `m` elements of
 `Fin (m + n)` followed by the last `n` are all of them in order
-(`List.ofFn_castAdd_append_ofFn_natAdd`). When the second of two blocks of indices is numbered in
-reverse order, by `TauCeti.finSumFinRevEquiv`, the list of a tuple is the list of the first block
-followed by the reversed list of the second (`List.ofFn_eq_append_finSumFinRevEquiv`).
+(`List.ofFn_castAdd_append_ofFn_natAdd`).
 
 The list operation `List.contractNth l op`, which combines the entries `l` and `l + 1` of a list
 with `op`, is the list analogue of `Fin.contractNth`: `List.ofFn (Fin.contractNth l op a)` is
@@ -42,13 +40,17 @@ otherwise (`List.contractNth_of_length_le`).
 Updating a tuple at `i` replaces the entry `i` of its list, keeping the entries before and after
 it (`List.ofFn_update`), and removing the entry `i` of a tuple erases it from the list
 (`List.eraseIdx_ofFn`).
-
-Every list of length `n` is the list of a tuple indexed by `Fin n` (`List.exists_ofFn_eq`).
+Indexing `List.ofFn v` from any starting index pairs each entry with its shifted position
+(`List.zipIdx_ofFn`).
 
 A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly when it is a prefix of
 the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
 (`List.ofFn_eq_iff_prefix_ofFn`). In particular the words of the first `m` and of the first `n ≥ m`
 terms of `ω` are comparable (`List.ofFn_prefix_ofFn`).
+
+Every list of length `n` is the list of a tuple on `Fin n` (`List.exists_ofFn_eq`). Pairing a list
+`w` with the list of a tuple `s` on `Fin w.length` lists the pairs `(w.get k, s k)`
+(`List.zip_ofFn_eq_map_finRange`).
 -/
 
 public section
@@ -81,10 +83,33 @@ theorem count_take_ofFn {α : Type*} [DecidableEq α] {k : ℕ} (f : Fin k → �
 
 variable {α : Type*} {l m n : ℕ}
 
+/-- Every list of length `n` is the list of the values of a tuple on `Fin n`. -/
+theorem exists_ofFn_eq {w : List α} (hw : w.length = n) : ∃ f : Fin n → α, ofFn f = w :=
+  hw ▸ ⟨w.get, ofFn_get w⟩
+
+/-- Pairing a list `w` with the values of a tuple of the same length lists the pairs
+`(w.get k, s k)` for the positions `k` of `w`. -/
+theorem zip_ofFn_eq_map_finRange {β : Type*} (w : List α) (s : Fin w.length → β) :
+    w.zip (ofFn s) = (finRange w.length).map fun k ↦ (w.get k, s k) :=
+  ext_getElem (by simp) fun i h₁ h₂ ↦ by simp
+
+/-- If all values of a tuple `s` satisfy `P`, then so do the second entries of all pairs in the
+pairing of a list with the values of `s`. -/
+theorem forall_mem_zip_ofFn {β : Type*} {P : β → Prop} (w : List α) {s : Fin n → β}
+    (hs : ∀ i, P (s i)) : ∀ p ∈ w.zip (ofFn s), P p.2 :=
+  fun _ hp ↦ forall_mem_ofFn_iff.2 hs _ (of_mem_zip hp).2
+
 /-- The prefix of `List.ofFn f` through position `i` ends in `f i`. -/
 theorem take_succ_ofFn (f : Fin n → α) (i : Fin n) :
     (ofFn f).take (i.val + 1) = (ofFn f).take i.val ++ [f i] := by
   simp [take_add_one]
+
+/-- Lengthening a prefix of `List.ofFn f` by the letter `f i` raises the number of occurrences of
+`f i` by one and leaves the numbers of occurrences of the other letters unchanged. -/
+theorem count_take_succ_ofFn [DecidableEq α] (f : Fin n → α) (i : Fin n) (s : α) :
+    ((ofFn f).take (i.val + 1)).count s =
+      ((ofFn f).take i.val).count s + if f i = s then 1 else 0 := by
+  simp [take_succ_ofFn, count_singleton]
 
 /-- The index of a block entry is the total length of the preceding blocks plus its offset. -/
 theorem val_finSigmaFinEquiv_eq_sum_take_ofFn {k : Fin n → ℕ} (i : Fin n) (j : Fin (k i)) :
@@ -130,20 +155,6 @@ theorem ofFn_castAdd_append_ofFn_natAdd :
     ofFn (Fin.castAdd n) ++ ofFn (Fin.natAdd m) = finRange (m + n) := by
   rw [← ofFn_id, ofFn_add]
   rfl
-
-/-- Split a word of length `n = p + q` into the two blocks of `TauCeti.finSumFinRevEquiv`: the first
-`p` letters in order, and then the last `q` letters, which the equivalence numbers in reverse
-order. -/
-theorem ofFn_eq_append_finSumFinRevEquiv {p q : ℕ} (hpq : p + q = n) (w : Fin n → α) :
-    ofFn w = ofFn (fun i ↦ w (TauCeti.finSumFinRevEquiv p q n hpq (.inl i))) ++
-      ofFn fun i : Fin q ↦ w (TauCeti.finSumFinRevEquiv p q n hpq (.inr i.rev)) := by
-  subst hpq
-  rw [ofFn_add]
-  refine congrArg₂ _ (congrArg _ (funext fun i ↦ congrArg w (Fin.ext ?_)))
-    (congrArg _ (funext fun i ↦ congrArg w (Fin.ext ?_)))
-  · rw [TauCeti.finSumFinRevEquiv_inl_val, Fin.val_castLE]
-  · rw [TauCeti.finSumFinRevEquiv_inr_val, Fin.val_natAdd, Fin.val_rev]
-    omega
 
 /-- Inserting `a` at any position `p` of `f : Fin j → α` via `Fin.insertNth` yields a permutation
 of `a :: List.ofFn f`. -/
@@ -249,12 +260,6 @@ theorem ofFn_update {α : Type*} {n : ℕ} (f : Fin n → α) (i : Fin n) (a : �
   rw [ofFn_eq_map, (nodup_finRange n).map_update]
   simp [set_eq_take_append_cons_drop, ofFn_eq_map]
 
-/-- A list of length `n` is the list of the values of a function on `Fin n`. Mathlib's
-`List.ofFn_get` is the case `n = l.length`. -/
-theorem exists_ofFn_eq {l : List α} (hl : l.length = n) : ∃ s : Fin n → α, ofFn s = l := by
-  subst hl
-  exact ⟨l.get, ofFn_get l⟩
-
 /-- A list `w` equals `[ω 0, …, ω (w.length - 1)]` exactly when it is a prefix of
 `[ω 0, …, ω (n - 1)]`, for any `n ≥ w.length`. -/
 theorem ofFn_eq_iff_prefix_ofFn {w : List α} (ω : ℕ → α) (hn : w.length ≤ n) :
@@ -269,6 +274,14 @@ terms. -/
 theorem ofFn_prefix_ofFn (ω : ℕ → α) {m n : ℕ} (hmn : m ≤ n) :
     (ofFn fun k : Fin m ↦ ω k) <+: ofFn fun k : Fin n ↦ ω k :=
   (ofFn_eq_iff_prefix_ofFn ω (by simpa using hmn)).1 (ext_getElem (by simp) (by simp))
+
+/-- Indexing a tuple list from `start` pairs each entry with its position shifted by `start`. -/
+theorem zipIdx_ofFn {α : Type*} {n : ℕ} (v : Fin n → α) (start : ℕ) :
+    (ofFn v).zipIdx start = ofFn fun i ↦ (v i, start + i.val) := by
+  apply ext_getElem
+  · simp
+  · intro i hi hj
+    simp [getElem_zipIdx]
 
 /-- Erasing the entry `i` of the list of a tuple gives the list of the tuple with the entry `i`
 removed. -/

@@ -32,6 +32,11 @@ theorem ghDist_nonneg : 0 ≤ ghDist X Y := by
   rw [ghDist]
   exact dist_nonneg
 
+variable (X Y) in
+/-- The Gromov–Hausdorff distance between nonempty compact metric spaces is symmetric. -/
+theorem ghDist_comm : ghDist X Y = ghDist Y X := by
+  rw [ghDist, ghDist, dist_comm]
+
 /-- The classes of `X i` converge to the class of `Y` in the Gromov–Hausdorff space exactly when the
 Gromov–Hausdorff distances of `X i` to `Y` tend to `0`. -/
 theorem tendsto_toGHSpace_iff {ι : Type*} {l : Filter ι} {X : ι → Type*}

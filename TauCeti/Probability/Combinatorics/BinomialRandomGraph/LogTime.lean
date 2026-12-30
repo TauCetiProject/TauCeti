@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Topology.UnitInterval
+import Mathlib.Topology.Order.ProjIcc
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
 
 /-!
 # Logarithmic time scales for random graph processes
@@ -14,7 +16,8 @@ public import Mathlib.Topology.UnitInterval
 The edge clocks of `TauCeti.RandomGraph.clocks` take values in the unit interval, while the
 interesting events of a random graph process on `n` vertices happen at times of order
 `log n / n`. The time `TauCeti.RandomGraph.logTime a b n` is `(a log n + b) / n` projected onto
-`[0, 1]`, with real division (so `n = 0` gives the time `0`) and `log 0 = 0`.
+`[0, 1]`, with real division (so `n = 0` gives the time `0`) and `log 0 = 0`. It tends to `0`
+(`TauCeti.RandomGraph.tendsto_logTime`).
 
 For `0 < a` the projection is eventually inactive
 (`TauCeti.RandomGraph.eventually_coe_logTime`), so eventually
@@ -43,10 +46,23 @@ theorem coe_logTime (a b : ℝ) (n : ℕ) :
     (logTime a b n : ℝ) = max 0 (min 1 ((a * log n + b) / n)) :=
   coe_projIcc _ _ _ _
 
+/-- Without the logarithm, `logTime 0 b n` is the edge probability of a sparse random graph, the
+number `b / n` clipped to `[0, 1]`. -/
+@[simp]
+theorem logTime_zero_left (b : ℝ) (n : ℕ) : logTime 0 b n = edgeProb b n := by
+  rw [logTime, edgeProb_def, zero_mul, zero_add]
+
 /-- When `(a log n + b) / n` already lies in `[0, 1]`, it is the value of `logTime a b n`. -/
 theorem coe_logTime_of_mem {a b : ℝ} {n : ℕ} (h : (a * log n + b) / n ∈ Icc (0 : ℝ) 1) :
     (logTime a b n : ℝ) = (a * log n + b) / n := by
   rw [logTime, projIcc_of_mem _ h]
+
+/-- For all coefficients `a` and `b`, the time `logTime a b n` tends to `0`. -/
+theorem tendsto_logTime (a b : ℝ) : Tendsto (logTime a b) atTop (𝓝 0) := by
+  have h := (continuous_projIcc (h := zero_le_one (α := ℝ))).continuousAt.tendsto.comp
+    ((tendsto_mul_log_add_div_atTop a b).comp tendsto_natCast_atTop_atTop)
+  rw [projIcc_left, Icc.mk_zero] at h
+  exact h.congr fun n => by rw [logTime, Function.comp_apply, Function.comp_apply]
 
 /-- For a positive coefficient of `log n`, the projection defining `logTime a b n` is eventually
 inactive. -/
@@ -55,16 +71,9 @@ theorem eventually_coe_logTime {a : ℝ} (ha : 0 < a) (b : ℝ) :
   have hlog : Tendsto (fun n : ℕ => a * log n + b) atTop atTop :=
     tendsto_atTop_add_const_right _ b <|
       (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop ha
-  have hdiv : Tendsto (fun x : ℝ => log x / x) atTop (𝓝 0) := by
-    simpa using tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
-  have hlim : Tendsto (fun n : ℕ => (a * log n + b) / n) atTop (𝓝 0) := by
-    have := ((hdiv.comp tendsto_natCast_atTop_atTop).const_mul a).add
-      (tendsto_const_div_atTop_nhds_zero_nat b)
-    simp only [mul_zero, add_zero] at this
-    refine this.congr fun n => ?_
-    simp only [Function.comp_apply, add_div, mul_div_assoc]
-  filter_upwards [hlog.eventually_ge_atTop 0, hlim.eventually (eventually_le_nhds zero_lt_one)]
-    with n h0 h1
+  filter_upwards [hlog.eventually_ge_atTop 0,
+    ((tendsto_mul_log_add_div_atTop a b).comp tendsto_natCast_atTop_atTop).eventually
+      (eventually_le_nhds zero_lt_one)] with n h0 h1
   exact coe_logTime_of_mem ⟨div_nonneg h0 n.cast_nonneg, h1⟩
 
 /-- For a positive coefficient of `log n`, eventually `n * logTime a b n = a log n + b`. -/

@@ -44,8 +44,9 @@ away from the level, which for a dense set of parameters satisfies the Morse–S
 (`TauCeti.IsAdaptedPseudoGradient.exists_contMDiff_family_isMorseSmaleAcross`). Over the regular
 points each `Y s` is the negative gradient of `f` for an explicit metric `g s`, which is `g` where
 `Y s = -grad_g f` (`Bundle.ContMDiffRiemannianMetric.withGradientOn`). It depends smoothly on `s`,
-so `s ↦ g s` is continuous for the `C^∞` topology and `g s₀ = g`. Hence `g s` is as near to `g` as
-desired for some `s` in the dense set.
+so `s ↦ g s` is continuous for the `C^∞` topology and `g s₀ = g`
+(`Bundle.ContMDiffRiemannianMetric.eventually_exists_mem_inner_eq_neg_mvfderiv`). Hence `g s` is as
+near to `g` as desired for some `s` in the dense set.
 
 ## References
 
@@ -112,41 +113,15 @@ private theorem IsMorse.exists_mem_isMorseSmaleAcross (hf : IsMorse 𝓘(ℝ, E)
   obtain ⟨δ, hδ, hδV, hδreg⟩ := hf.exists_closedBall_subset_forall_mfderiv_ne_zero hc hV
   obtain ⟨k, Y, s₀, hY₀, hYs, hYX, hY, hYd⟩ :=
     hX.exists_contMDiff_family_isMorseSmaleAcross hf hc (Metric.closedBall_mem_nhds c hδ)
-  -- Over the open set `U` of regular points, `Y s` is made the negative gradient.
-  have hU : IsOpen {x | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0}ᶜ :=
-    hf.finite_setOf_mfderiv_eq_zero.isClosed.isOpen_compl
-  have hK : IsClosed (f ⁻¹' Metric.closedBall c δ) :=
-    Metric.isClosed_closedBall.preimage hf.contMDiff.continuous
-  have hKU : f ⁻¹' Metric.closedBall c δ ⊆ {x | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0}ᶜ :=
-    fun x hx ↦ hδreg x hx
-  have hα := ((hf.contMDiff.of_le (n := ∞) (m := ∞ + 1)
-    (by simp)).contMDiff_totalSpaceMk_mvfderiv.neg_section).contMDiffOn
-      (s := {x | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0}ᶜ)
-  have hYpos (s) (y : M) (hy : y ∈ {x | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0}ᶜ) :
-      0 < (-mvfderiv 𝓘(ℝ, E) f) y (Y s y) := neg_pos.2 ((hY s).mvfderiv_apply_lt_zero y hy)
-  have hYg (s) (y : M) (hy : f y ∉ Metric.closedBall c δ) (w : TangentSpace 𝓘(ℝ, E) y) :
-      g.inner y (Y s y) w = (-mvfderiv 𝓘(ℝ, E) f) y w := by
-    rw [hYX s y hy, hgX, Pi.neg_apply, neg_apply]
-  let G (s : Fin k → ℝ) := g.withGradientOn (-mvfderiv 𝓘(ℝ, E) f) (Y s) hU hK hKU hα
-    (hY s).contMDiff.contMDiffOn (hYpos s) fun y hy ↦ hYg s y hy.2
-  have hG : Continuous G := continuous_chartCInftyTopology_of_contMDiff
-    (I' := 𝓘(ℝ, Fin k → ℝ)) (contMDiff_withGradientOn_family hYs.contMDiffOn
-      (fun s ↦ (hY s).contMDiff.contMDiffOn) hYpos fun s y hy ↦ hYg s y hy.2)
-  have hG₀ : G s₀ = g := by
-    ext y v w
-    by_cases hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0
-    · rw [withGradientOn_inner_of_notMem fun h ↦ hKU h hy]
-    · rw [withGradientOn_inner_of_mem (b := y) hy, hY₀,
-        ContinuousLinearMap.withGradient_eq_self fun z ↦ by
-          rw [hgX, Pi.neg_apply, neg_apply]]
-  obtain ⟨s, hsd, hsW⟩ := hYd.exists_mem_open (isOpen_interior.preimage hG)
-    ⟨s₀, mem_interior_iff_mem_nhds.2 (hG₀ ▸ hW)⟩
-  refine ⟨G s, interior_subset hsW, fun x hx ↦ withGradientOn_inner_of_notMem fun h ↦
-    hx (hδV h), Y s, hY s, fun y w ↦ ?_, hsd⟩
-  by_cases hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0
-  · rw [withGradientOn_inner_of_notMem fun h ↦ hKU h hy, hYg s y fun h ↦ hKU h hy,
-      Pi.neg_apply, neg_apply]
-  · rw [withGradientOn_inner_apply_left_self (b := y) hy, Pi.neg_apply, neg_apply]
+  -- Near `s₀`, each `Y s` is the negative gradient of `f` for a metric in `W`, equal to `g` away
+  -- from the level.
+  have hev := eventually_exists_mem_inner_eq_neg_mvfderiv hf.contMDiff hgX hYs hY₀
+    (Metric.isClosed_closedBall.preimage hf.contMDiff.continuous) (fun s x hx ↦ hYX s x hx)
+    (.of_forall fun s y hy ↦ (hY s).mvfderiv_apply_lt_zero y (hδreg y hy)) hW
+  obtain ⟨O, hO, hOo, hs₀O⟩ := eventually_nhds_iff.1 hev
+  obtain ⟨s, hsd, hsO⟩ := hYd.exists_mem_open hOo ⟨s₀, hs₀O⟩
+  obtain ⟨g', hg'W, hg'K, hg'Y⟩ := hO s hsO
+  exact ⟨g', hg'W, fun x hx ↦ hg'K x fun h ↦ hx (hδV h), Y s, hY s, hg'Y, hsd⟩
 
 /-- **Morse–Smale metrics near a given metric.** Let `f` be a Morse function on a compact manifold,
 and `C` a finite set of regular values of `f` separating any two different critical values. Let `g`
