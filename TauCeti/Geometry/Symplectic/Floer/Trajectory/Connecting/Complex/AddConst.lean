@@ -11,21 +11,22 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Complex
 # The Floer complex of `H + c(t)`
 
 A Hamiltonian `H` and its sum with a function `c` of time have the same Hamiltonian vector fields.
-So they have the same one-periodic orbits (`TauCeti.SymplecticForm.periodicOrbitsInAddConst`), of
-the same degrees (`TauCeti.SymplecticForm.floerDegree_periodicOrbitsInAddConst`), and the same Floer
-matrix (`TauCeti.SymplecticForm.floerMatrix_submatrix_periodicOrbitsInAddConst`), and their Floer
+So they have the same one-periodic orbits (`TauCeti.SymplecticForm.periodicOrbitsIn.addConst`), of
+the same degrees (`TauCeti.SymplecticForm.floerDegree_addConst`), and the same Floer
+matrix (`TauCeti.SymplecticForm.floerMatrix_submatrix_addConst`), and their Floer
 complexes are isomorphic by the map that keeps every loop
 (`TauCeti.SymplecticForm.floerComplexAddConstIso`).
 
 Only the action sees `c`. The action functional `𝒜_H = -A`, for `A` the action
 `TauCeti.SymplecticForm.hamiltonianAction`, of every orbit falls by exactly `∫₀¹ c`
-(`TauCeti.SymplecticForm.hamiltonianAction_periodicOrbitsInAddConst`). So the isomorphism carries
+(`TauCeti.SymplecticForm.hamiltonianAction_addConst`). So the isomorphism carries
 the level `b` of the action filtration of Floer homology onto the level `b - ∫₀¹ c`
 (`TauCeti.SymplecticForm.map_floerHomologyFiltration_floerComplexAddConstIso`), and spectral
 invariants fall by `∫₀¹ c`
 (`TauCeti.SymplecticForm.spectralInvariant_homologyMap_floerComplexAddConstIso`).
 
-That this isomorphism is counted by the continuation cylinders from `H` to `H + c(t)` is proved in
+For regular data, the continuation matrix from `H` to `H + c(t)` is the matrix of the same
+bijection `TauCeti.SymplecticForm.periodicOrbitsIn.addConst` of the orbits, see
 `TauCeti.Geometry.Symplectic.Floer.Continuation.Matrix.AddConst`.
 
 ## References
@@ -47,44 +48,54 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-! ### The orbits, their actions and degrees, and the Floer matrix -/
 
-/-- The one-periodic orbits of `H` are those of `H + c(t)`, for a function `c` of time. -/
-def periodicOrbitsInAddConst (ω : SymplecticForm V) (H : ℝ → V → ℝ) (c : ℝ → ℝ) (K : Set V) :
+variable {ω : SymplecticForm V} {H : ℝ → V → ℝ} {K : Set V} {c : ℝ → ℝ}
+
+/-- **Adding a function of time to the Hamiltonian**: the one-periodic orbits of `H` in `K` are
+those of `H + c(t)`, for a function `c` of time. This is the bijection that keeps every loop. -/
+def periodicOrbitsIn.addConst (c : ℝ → ℝ) :
     ω.periodicOrbitsIn H K ≃ ω.periodicOrbitsIn (fun t x ↦ H t x + c t) K :=
   Equiv.subtypeEquivRight fun x ↦ by
     simp only [mem_periodicOrbitsIn, hamiltonianVectorField_add_const]
 
 /-- The bijection between the orbits of `H` and of `H + c(t)` keeps the loops. -/
 @[simp]
-theorem coe_periodicOrbitsInAddConst (ω : SymplecticForm V) (H : ℝ → V → ℝ) (c : ℝ → ℝ) (K : Set V)
-    (x : ω.periodicOrbitsIn H K) : (ω.periodicOrbitsInAddConst H c K x : ℝ → V) = x :=
+theorem periodicOrbitsIn.coe_addConst (c : ℝ → ℝ) (x : ω.periodicOrbitsIn H K) :
+    (periodicOrbitsIn.addConst c x : ℝ → V) = x :=
   (rfl)
 
-variable {ω : SymplecticForm V} {H : ℝ → V → ℝ} {K : Set V} {c : ℝ → ℝ}
+/-- The inverse of the bijection between the orbits of `H` and of `H + c(t)` keeps the loops. -/
+@[simp]
+theorem periodicOrbitsIn.coe_addConst_symm (c : ℝ → ℝ)
+    (y : ω.periodicOrbitsIn (fun t x ↦ H t x + c t) K) :
+    ((periodicOrbitsIn.addConst c).symm y : ℝ → V) = y :=
+  (rfl)
 
 /-- **Adding `c(t)` to the Hamiltonian lowers the action `𝒜_H = -A` of every orbit by exactly
 `∫₀¹ c`.** -/
-theorem hamiltonianAction_periodicOrbitsInAddConst (hH : Continuous (uncurry H))
+theorem hamiltonianAction_addConst (hH : Continuous (uncurry H))
     (hc : IntervalIntegrable c volume 0 1) (x : ω.periodicOrbitsIn H K) :
-    ω.hamiltonianAction (fun t x ↦ H t x + c t) (ω.periodicOrbitsInAddConst H c K x) =
-      ω.hamiltonianAction H x + ∫ t in (0 : ℝ)..1, c t :=
-  ω.hamiltonianAction_add_const (Continuous.intervalIntegrable
+    ω.hamiltonianAction (fun t x ↦ H t x + c t) (periodicOrbitsIn.addConst c x) =
+      ω.hamiltonianAction H x + ∫ t in (0 : ℝ)..1, c t := by
+  rw [periodicOrbitsIn.coe_addConst]
+  exact ω.hamiltonianAction_add_const (Continuous.intervalIntegrable
     (hH.comp (continuous_id.prodMk (periodicOrbitsIn.continuous x)) :
       Continuous fun t ↦ H t (x.val t)) 0 1) hc
 
 /-- The degree of an orbit is the same for `H + c(t)` as for `H`. -/
-theorem floerDegree_periodicOrbitsInAddConst (hH : ContDiff ℝ 2 (uncurry H))
+theorem floerDegree_addConst (hH : ContDiff ℝ 2 (uncurry H))
     (hHc : ContDiff ℝ 2 (uncurry fun t x ↦ H t x + c t)) (x : ω.periodicOrbitsIn H K) :
-    floerDegree hHc (ω.periodicOrbitsInAddConst H c K x) = floerDegree hH x :=
+    floerDegree hHc (periodicOrbitsIn.addConst c x) = floerDegree hH x :=
   floerDegree_eq_of_hamiltonianVectorField_eq hHc hH
-    (fun t ↦ ω.hamiltonianVectorField_add_const (H t) (c t)) (coe_periodicOrbitsInAddConst ..)
+    (fun t ↦ ω.hamiltonianVectorField_add_const (H t) (c t)) (periodicOrbitsIn.coe_addConst ..)
 
 /-- The Floer matrix of `H + c(t)` is that of `H`, on the same orbits. -/
-theorem floerMatrix_submatrix_periodicOrbitsInAddConst {J : ℝ → V → AlmostComplexStructure V}
+theorem floerMatrix_submatrix_addConst {J : ℝ → V → AlmostComplexStructure V}
     (hH : ContDiff ℝ 2 (uncurry H)) (hHc : ContDiff ℝ 2 (uncurry fun t x ↦ H t x + c t)) :
-    (ω.floerMatrix J K hHc).submatrix (ω.periodicOrbitsInAddConst H c K)
-      (ω.periodicOrbitsInAddConst H c K) = ω.floerMatrix J K hH :=
-  Matrix.ext fun _ _ ↦ floerMatrix_apply_eq_of_hamiltonianVectorField_eq hH
-    (fun t ↦ ω.hamiltonianVectorField_add_const (H t) (c t)) rfl rfl
+    (ω.floerMatrix J K hHc).submatrix (periodicOrbitsIn.addConst c)
+      (periodicOrbitsIn.addConst c) = ω.floerMatrix J K hH :=
+  Matrix.ext fun x y ↦ floerMatrix_apply_eq_of_hamiltonianVectorField_eq hH
+    (fun t ↦ ω.hamiltonianVectorField_add_const (H t) (c t))
+    (periodicOrbitsIn.coe_addConst c x).symm (periodicOrbitsIn.coe_addConst c y).symm
 
 /-! ### The Floer complex -/
 
@@ -98,9 +109,9 @@ variable {J : ℝ → V → AlmostComplexStructure V} {hH : ContDiff ℝ 2 (uncu
 theorem floerMatrix_add_const_mul_self_eq_zero_iff :
     ω.floerMatrix J K hHc * ω.floerMatrix J K hHc = 0 ↔
       ω.floerMatrix J K hH * ω.floerMatrix J K hH = 0 := by
-  rw [← floerMatrix_submatrix_periodicOrbitsInAddConst hH hHc, submatrix_mul_equiv]
-  exact (reindexLinearEquiv (ZMod 2) (ZMod 2) (ω.periodicOrbitsInAddConst H c K).symm
-    (ω.periodicOrbitsInAddConst H c K).symm).map_eq_zero_iff.symm
+  rw [← floerMatrix_submatrix_addConst hH hHc, submatrix_mul_equiv]
+  exact (reindexLinearEquiv (ZMod 2) (ZMod 2) (periodicOrbitsIn.addConst c).symm
+    (periodicOrbitsIn.addConst c).symm).map_eq_zero_iff.symm
 
 variable (hD : ω.floerMatrix J K hH * ω.floerMatrix J K hH = 0)
   (hDc : ω.floerMatrix J K hHc * ω.floerMatrix J K hHc = 0)
@@ -108,17 +119,17 @@ variable (hD : ω.floerMatrix J K hH * ω.floerMatrix J K hH = 0)
 /-- **The Floer complexes of `H` and of `H + c(t)` are isomorphic**, by the map that keeps every
 loop. -/
 def floerComplexAddConstIso : floerComplex hD ≅ floerComplex hDc :=
-  floerComplexIsoOfEquiv hD hDc (ω.periodicOrbitsInAddConst H c K)
-    (floerDegree_periodicOrbitsInAddConst hH hHc)
-    (floerMatrix_submatrix_periodicOrbitsInAddConst hH hHc)
+  floerComplexIsoOfEquiv hD hDc (periodicOrbitsIn.addConst c)
+    (floerDegree_addConst hH hHc)
+    (floerMatrix_submatrix_addConst hH hHc)
 
 /-- The isomorphism from the Floer complex of `H` to that of `H + c(t)` keeps every loop. -/
 @[simp]
 theorem floerComplexAddConstIso_hom_f_floerComplexBasis (n : ℤ)
     (x : {x : ω.periodicOrbitsIn H K // floerDegree hH x = n}) :
     ((floerComplexAddConstIso hD hDc).hom.f n).hom (floerComplexBasis hD n x) =
-      floerComplexBasis hDc n ⟨ω.periodicOrbitsInAddConst H c K x, by
-        rw [floerDegree_periodicOrbitsInAddConst hH hHc, x.property]⟩ :=
+      floerComplexBasis hDc n ⟨periodicOrbitsIn.addConst c x, by
+        rw [floerDegree_addConst hH hHc, x.property]⟩ :=
   floerComplexIsoOfEquiv_hom_f_floerComplexBasis ..
 
 /-- The isomorphism from the Floer complex of `H + c(t)` to that of `H` keeps every loop. -/
@@ -126,8 +137,8 @@ theorem floerComplexAddConstIso_hom_f_floerComplexBasis (n : ℤ)
 theorem floerComplexAddConstIso_inv_f_floerComplexBasis (n : ℤ)
     (y : {y : ω.periodicOrbitsIn (fun t x ↦ H t x + c t) K // floerDegree hHc y = n}) :
     ((floerComplexAddConstIso hD hDc).inv.f n).hom (floerComplexBasis hDc n y) =
-      floerComplexBasis hD n ⟨(ω.periodicOrbitsInAddConst H c K).symm y, by
-        rw [← floerDegree_periodicOrbitsInAddConst hH hHc, Equiv.apply_symm_apply, y.property]⟩ :=
+      floerComplexBasis hD n ⟨(periodicOrbitsIn.addConst c).symm y, by
+        rw [← floerDegree_addConst hH hHc, Equiv.apply_symm_apply, y.property]⟩ :=
   floerComplexIsoOfEquiv_inv_f_floerComplexBasis ..
 
 /-- **Adding `c(t)` to the Hamiltonian shifts the action filtration of Floer homology by exactly
@@ -139,7 +150,7 @@ theorem map_floerHomologyFiltration_floerComplexAddConstIso (hc : IntervalIntegr
         (HomologicalComplex.homologyMap (floerComplexAddConstIso hD hDc).hom n).hom =
       floerHomologyFiltration hDc n (b - ∫ t in (0 : ℝ)..1, c t) :=
   map_floerHomologyFiltration_floerComplexIsoOfEquiv hD hDc _ _ _
-    (hamiltonianAction_periodicOrbitsInAddConst hH.continuous hc) n b
+    (hamiltonianAction_addConst hH.continuous hc) n b
 
 /-- **Adding `c(t)` to the Hamiltonian lowers every spectral invariant by exactly `∫₀¹ c`.** -/
 theorem spectralInvariant_homologyMap_floerComplexAddConstIso
@@ -148,7 +159,7 @@ theorem spectralInvariant_homologyMap_floerComplexAddConstIso
         (HomologicalComplex.homologyMap (floerComplexAddConstIso hD hDc).hom n σ) =
       spectralInvariant (floerHomologyFiltration hD n) σ - (∫ t in (0 : ℝ)..1, c t : ℝ) :=
   spectralInvariant_homologyMap_floerComplexIsoOfEquiv hD hDc _ _ _
-    (hamiltonianAction_periodicOrbitsInAddConst hH.continuous hc) σ
+    (hamiltonianAction_addConst hH.continuous hc) σ
 
 end Complex
 

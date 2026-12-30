@@ -246,17 +246,22 @@ theorem floerComplexIsoOfEquiv_inv_f_floerComplexBasis (n : ℤ)
     gradedMatrixComplexIsoOfEquiv_inv_f_basis,
     floerComplexIsoGradedMatrixComplex_inv_f_gradedMatrixComplexBasis]
 
-/-- The inverse of the isomorphism of a bijection `e` of the orbits is the isomorphism of the
-inverse bijection. -/
-theorem floerComplexIsoOfEquiv_symm :
-    (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).symm =
-      floerComplexIsoOfEquiv hDD' hDD e.symm
-        (fun y ↦ by rw [← hdeg, e.apply_symm_apply])
-        (by rw [← hmat, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]) := by
+/-- The isomorphism `TauCeti.SymplecticForm.floerComplexIsoOfEquiv` of a bijection `e` of the
+orbits is the isomorphism `TauCeti.TwistingCocycle.twistedCochainComplexIsoOfEquiv` of twisted
+complexes of `e`, so that the results on the latter apply to it. -/
+theorem floerComplexIsoOfEquiv_eq_twistedCochainComplexIsoOfEquiv
+    [DecidableEq (ω.periodicOrbitsIn H K)] [DecidableEq (ω.periodicOrbitsIn H' K')] :
+    floerComplexIsoOfEquiv hDD hDD' e hdeg hmat =
+      TwistingCocycle.twistedCochainComplexIsoOfEquiv e (fun x ↦ by rw [hdeg])
+        (fun x y ↦ by rw [floerTwistingCocycle_m, floerTwistingCocycle_m, ← hmat, submatrix_apply])
+        _ := by
   ext n : 3
-  refine (floerComplexBasis hDD' n).ext fun y ↦ ?_
-  rw [Iso.symm_hom, floerComplexIsoOfEquiv_inv_f_floerComplexBasis,
-    floerComplexIsoOfEquiv_hom_f_floerComplexBasis]
+  refine (floerComplexBasis hDD n).ext fun x ↦
+    (twistedCochainComplexXEquiv _ _ _ n).injective (Subtype.ext ?_)
+  rw [floerComplexIsoOfEquiv_hom_f_floerComplexBasis,
+    TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f_apply,
+    twistedCochainComplexXEquiv_floerComplexBasis, twistedCochainComplexXEquiv_floerComplexBasis,
+    Pi.single_comp_equiv, Equiv.symm_symm]
 
 /-- The coefficient of the image of a chain at the orbit `e x` is the coefficient of the chain at
 the orbit `x`. -/
@@ -270,28 +275,9 @@ theorem twistedCochainComplexXEquiv_floerComplexIsoOfEquiv_hom_f_apply (n : ℤ)
         (isDGAlgebra_trivialGrading (ZMod 2)).isDGRightModule n f :
           ω.periodicOrbitsIn H K → ZMod 2) x := by
   classical
-  by_cases hx : floerDegree hH x = n
-  · -- Both sides are linear in the chain, and agree on the orbits.
-    rw [← floerComplexBasis_repr_apply hDD n f ⟨x, hx⟩,
-      ← floerComplexBasis_repr_apply hDD' n _ ⟨e x, (hdeg x).trans hx⟩]
-    refine LinearMap.congr_fun (f := (floerComplexBasis hDD' n).coord _ ∘ₗ
-        ((floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).hom.f n).hom)
-      (g := (floerComplexBasis hDD n).coord _) ((floerComplexBasis hDD n).ext fun y ↦ ?_) f
-    rw [LinearMap.comp_apply, floerComplexIsoOfEquiv_hom_f_floerComplexBasis, Basis.coord_apply,
-      Basis.coord_apply, Basis.repr_self, Basis.repr_self, Finsupp.single_apply,
-      Finsupp.single_apply]
-    simp only [Subtype.ext_iff, e.apply_eq_iff_eq]
-  · -- A chain of degree `n` has no component at an orbit of another degree.
-    have h0 {H₀ : ℝ → V → ℝ} {J₀ : ℝ → V → AlmostComplexStructure V} {K₀ : Set V}
-        {hH₀ : ContDiff ℝ 2 (uncurry H₀)} [Fintype (ω.periodicOrbitsIn H₀ K₀)]
-        (hD₀ : ω.floerMatrix J₀ K₀ hH₀ * ω.floerMatrix J₀ K₀ hH₀ = 0) (g : (floerComplex hD₀).X n)
-        {y : ω.periodicOrbitsIn H₀ K₀} (hy : floerDegree hH₀ y ≠ n) :
-        (twistedCochainComplexXEquiv (TwistingCocycle.mem_graded _) (TwistingCocycle.twisting _)
-          (isDGAlgebra_trivialGrading (ZMod 2)).isDGRightModule n g :
-            ω.periodicOrbitsIn H₀ K₀ → ZMod 2) y = 0 :=
-      ((mem_trivialGrading_iff _ _).1 (mem_twistedTotalGrading_iff.1 (Subtype.property _)
-        y)).resolve_left (by omega)
-    rw [h0 hDD _ hx, h0 hDD' _ fun h ↦ hx ((hdeg x).symm.trans h)]
+  rw [floerComplexIsoOfEquiv_eq_twistedCochainComplexIsoOfEquiv,
+    TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f_apply,
+    Function.comp_apply, e.symm_apply_apply]
 
 end OfEquiv
 
@@ -367,26 +353,6 @@ variable {H' : ℝ → V → ℝ} {J' : ℝ → V → AlmostComplexStructure V} 
   (hδ : ∀ x, ω.hamiltonianAction H' (e x) = ω.hamiltonianAction H x + δ)
 
 include hδ in
-/-- If a bijection `e` of the orbits preserves the degrees and the entries of the Floer matrices,
-and lowers the action `𝒜 = -A` of every orbit by `δ`, the isomorphism on Floer homology carries the
-level `b` into the level `b - δ`. This is one inclusion of
-`TauCeti.SymplecticForm.map_floerHomologyFiltration_floerComplexIsoOfEquiv`. -/
-private theorem map_floerHomologyFiltration_floerComplexIsoOfEquiv_le (n : ℤ) (b : ℝ) :
-    (floerHomologyFiltration hDD n b).map (HomologicalComplex.homologyMap
-        (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).hom n).hom ≤
-      floerHomologyFiltration hDD' n (b - δ) := by
-  rw [floerHomologyFiltration, floerHomologyFiltration,
-    TwistingCocycle.actionHomologyFiltration_def, TwistingCocycle.actionHomologyFiltration_def]
-  refine HomologicalComplex.map_moduleCatHomologyImage_le _ ?_
-  rintro _ ⟨f, hf, rfl⟩
-  rw [SetLike.mem_coe, TwistingCocycle.mem_actionFiltration_generatorSubmodule_iff] at hf
-  rw [TwistingCocycle.mem_actionFiltration_generatorSubmodule_iff]
-  intro y hy
-  obtain ⟨x, rfl⟩ := e.surjective y
-  rw [twistedCochainComplexXEquiv_floerComplexIsoOfEquiv_hom_f_apply]
-  exact hf x (by linarith [hδ x])
-
-include hδ in
 /-- **A bijection of the orbits that shifts the action shifts the action filtration.** If `e`
 preserves the degrees and the entries of the Floer matrices, and lowers the action `𝒜 = -A` of every
 orbit by `δ`, the isomorphism on Floer homology carries the level `b` onto the level `b - δ`. -/
@@ -394,18 +360,30 @@ theorem map_floerHomologyFiltration_floerComplexIsoOfEquiv (n : ℤ) (b : ℝ) :
     (floerHomologyFiltration hDD n b).map (HomologicalComplex.homologyMap
         (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).hom n).hom =
       floerHomologyFiltration hDD' n (b - δ) := by
-  refine le_antisymm (map_floerHomologyFiltration_floerComplexIsoOfEquiv_le hDD hDD' e hdeg hmat hδ
-    n b) fun σ hσ ↦ ?_
-  -- The inverse isomorphism is that of `e.symm`, which raises the action by `δ`.
-  have hinv := map_floerHomologyFiltration_floerComplexIsoOfEquiv_le hDD' hDD e.symm
-    (fun y ↦ by rw [← hdeg, e.apply_symm_apply])
-    (by rw [← hmat, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]) (δ := -δ)
-    (fun y ↦ by
-      obtain ⟨x, rfl⟩ := e.surjective y
-      rw [e.symm_apply_apply, hδ, add_neg_cancel_right]) n (b - δ)
-  rw [sub_neg_eq_add, sub_add_cancel, ← floerComplexIsoOfEquiv_symm hDD hDD' e hdeg hmat] at hinv
-  exact ⟨_, hinv ⟨σ, hσ, rfl⟩, ConcreteCategory.congr_hom (HomologicalComplex.homologyMapIso
-    (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat) n).inv_hom_id σ⟩
+  classical
+  refine le_antisymm ?_ fun σ hσ ↦ ?_
+  · -- The isomorphism is the continuation map of `e`, which lowers the action `𝒜` by `δ`.
+    rw [floerComplexIsoOfEquiv_eq_twistedCochainComplexIsoOfEquiv,
+      TwistingCocycle.twistedCochainComplexIsoOfEquiv_hom, sub_eq_add_neg]
+    refine ContinuationCocycle.map_actionHomologyFiltration_le (δ := -δ) _ _ (fun x y hxy ↦ ?_) n b
+    rw [ContinuationCocycle.ofEquiv_ν, ite_eq_right_iff]
+    rintro rfl
+    exact (by linarith [hδ x] : False).elim
+  · -- The inverse is the continuation map of `e.symm`, which raises the action `𝒜` by `δ`.
+    have hinv : (floerHomologyFiltration hDD' n (b - δ)).map (HomologicalComplex.homologyMap
+        (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).inv n).hom ≤
+          floerHomologyFiltration hDD n b := by
+      rw [floerComplexIsoOfEquiv_eq_twistedCochainComplexIsoOfEquiv,
+        TwistingCocycle.twistedCochainComplexIsoOfEquiv_inv]
+      conv_rhs => rw [← sub_add_cancel b δ]
+      refine ContinuationCocycle.map_actionHomologyFiltration_le _ _ (fun y x hyx ↦ ?_) n (b - δ)
+      rw [ContinuationCocycle.ofEquiv_ν, ite_eq_right_iff]
+      rintro rfl
+      have hy := hδ (e.symm y)
+      rw [e.apply_symm_apply] at hy
+      exact (by linarith : False).elim
+    exact ⟨_, hinv ⟨σ, hσ, rfl⟩, ConcreteCategory.congr_hom (HomologicalComplex.homologyMapIso
+      (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat) n).inv_hom_id σ⟩
 
 include hδ in
 /-- **A bijection of the orbits that shifts the action shifts spectral invariants.** If `e`

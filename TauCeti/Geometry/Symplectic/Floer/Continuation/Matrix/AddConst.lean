@@ -20,10 +20,11 @@ index are the stationary ones, as for a constant homotopy
 * **From `H` to `H + c(t)`.** Let `e` interpolate between `0` and a function `c` of time. The
   continuation matrix is the identity on the orbits, which are the same for `H` and `H + c(t)`
   (`TauCeti.SymplecticForm.continuationMatrix_add_const_eq_submatrix_one`). It commutes with the
-  Floer matrices (`TauCeti.SymplecticForm.floerMatrix_mul_continuationMatrix_add_const`). On the
-  generators it is the isomorphism `TauCeti.SymplecticForm.floerComplexAddConstIso` of the Floer
-  complexes, which keeps every loop
-  (`TauCeti.SymplecticForm.vecMul_continuationMatrix_add_const`).
+  Floer matrices (`TauCeti.SymplecticForm.floerMatrix_mul_continuationMatrix_add_const`). On
+  vectors of coefficients of the orbits it relabels the orbits by the bijection
+  `TauCeti.SymplecticForm.periodicOrbitsIn.addConst`, which keeps every loop
+  (`TauCeti.SymplecticForm.vecMul_continuationMatrix_add_const`). This is the bijection that
+  defines the isomorphism `TauCeti.SymplecticForm.floerComplexAddConstIso` of the Floer complexes.
 * **The action shift is attained.** The action `𝒜 = -A` changes along the continuation map by
   exactly `-∫₀¹ c`
   (`TauCeti.SymplecticForm.hamiltonianAction_eq_of_continuationMatrix_add_const_ne_zero`). For
@@ -93,19 +94,19 @@ theorem continuationMatrix_comp_snd_add_eq_one [DecidableEq (ω.periodicOrbitsIn
 /-- **The continuation matrix from `H` to `H + c(t)` is the identity on the orbits.** Under the
 hypotheses of `TauCeti.SymplecticForm.continuationMatrix_comp_snd_eq_one`, the continuation matrix
 of the data `(J_t, 0, H_t + e(s, t))` from `H` to `H + c(t)` is the matrix of the bijection
-`TauCeti.SymplecticForm.periodicOrbitsInAddConst`, which keeps every loop. -/
+`TauCeti.SymplecticForm.periodicOrbitsIn.addConst`, which keeps every loop. -/
 theorem continuationMatrix_add_const_eq_submatrix_one [DecidableEq (ω.periodicOrbitsIn H B)] :
     ω.continuationMatrix (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z x ↦ H z.2 x + e z) hH₂ hHc B =
       (1 : Matrix (ω.periodicOrbitsIn H B) (ω.periodicOrbitsIn H B) (ZMod 2)).submatrix
-        (Equiv.refl _) (ω.periodicOrbitsInAddConst H c B).symm := by
+        (Equiv.refl _) (periodicOrbitsIn.addConst c).symm := by
   rw [← continuationMatrix_comp_snd_eq_one hω hH hHper hJ hJper hJc hL hnd hreg (hH₀ := hH₂)
     (hH₁ := hH₂)]
   ext x y
-  obtain ⟨y, rfl⟩ := (ω.periodicOrbitsInAddConst H c B).surjective y
+  obtain ⟨y, rfl⟩ := (periodicOrbitsIn.addConst c).surjective y
   rw [submatrix_apply, Equiv.symm_apply_apply, Equiv.refl_apply]
   exact continuationMatrix_apply_eq_of_hamiltonianVectorField_eq hH₂ hH₂ (fun _ ↦ rfl)
     (fun z ↦ ω.hamiltonianVectorField_add_const (H z.2) (e z)) (fun _ ↦ rfl)
-    (fun t ↦ ω.hamiltonianVectorField_add_const (H t) (c t)) rfl (coe_periodicOrbitsInAddConst ..)
+    (fun t ↦ ω.hamiltonianVectorField_add_const (H t) (c t)) rfl (periodicOrbitsIn.coe_addConst ..)
 
 /-- **The action shift of the continuation map from `H` to `H + c(t)` is exactly `-∫₀¹ c`.** If the
 entry at `(x, y)` of the continuation matrix of the data `(J_t, 0, H_t + e(s, t))` is not zero, the
@@ -119,17 +120,17 @@ theorem hamiltonianAction_eq_of_continuationMatrix_add_const_ne_zero
   classical
   rw [continuationMatrix_add_const_eq_submatrix_one e hω hH hHper hJ hJper hJc hL hnd hreg,
     submatrix_apply] at h
-  obtain rfl : ω.periodicOrbitsInAddConst H c B x = y :=
+  obtain rfl : periodicOrbitsIn.addConst c x = y :=
     (Equiv.eq_symm_apply _).1 (of_not_not fun hne ↦ h (one_apply_ne hne))
-  exact hamiltonianAction_periodicOrbitsInAddConst hH.continuous hc x
+  exact hamiltonianAction_addConst hH.continuous hc x
 
 /-- **The continuation map from `H` to `H + c(t)` keeps every loop.** On vectors of coefficients of
 the orbits, the continuation map `f ↦ f ᵥ* M` of the data `(J_t, 0, H_t + e(s, t))` from `H` to
-`H + c(t)` only relabels the orbits by `TauCeti.SymplecticForm.periodicOrbitsInAddConst`. -/
+`H + c(t)` only relabels the orbits by `TauCeti.SymplecticForm.periodicOrbitsIn.addConst`. -/
 theorem vecMul_continuationMatrix_add_const [Fintype (ω.periodicOrbitsIn H B)]
     (f : ω.periodicOrbitsIn H B → ZMod 2) :
     f ᵥ* ω.continuationMatrix (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z x ↦ H z.2 x + e z) hH₂ hHc B =
-      f ∘ (ω.periodicOrbitsInAddConst H c B).symm := by
+      f ∘ (periodicOrbitsIn.addConst c).symm := by
   classical
   rw [continuationMatrix_add_const_eq_submatrix_one e hω hH hHper hJ hJper hJc hL hnd hreg,
     submatrix_vecMul_equiv, vecMul_one, Equiv.refl_symm, Equiv.coe_refl, comp_id]
@@ -145,7 +146,7 @@ theorem floerMatrix_mul_continuationMatrix_add_const :
         ω.floerMatrix J B hHc := by
   classical
   rw [continuationMatrix_add_const_eq_submatrix_one e hω hH hHper hJ hJper hJc hL hnd hreg,
-    mul_submatrix_one, one_submatrix_mul, ← floerMatrix_submatrix_periodicOrbitsInAddConst hH₂ hHc]
+    mul_submatrix_one, one_submatrix_mul, ← floerMatrix_submatrix_addConst hH₂ hHc]
   ext x y
   simp
 

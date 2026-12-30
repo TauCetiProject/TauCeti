@@ -48,8 +48,9 @@ results are about data `(J, 0, H_{(s, t)})` that are smooth, of period one in `t
   `TauCeti.SymplecticForm`). For the linear homotopy from `H₋` to `H₊` it is `∫₀¹ h` if
   `H₋_t - H₊_t ≤ h(t)` on `B` for `t ∈ [0, 1]`, where `h` is integrable on `[0, 1]`
   (`hamiltonianAction_le_add_integral_of_continuationMatrix_continuationHomotopy_ne_zero`, in the
-  namespace `TauCeti.SymplecticForm`). The last two bounds are attained when `H₊ - H₋` is a function
-  of time, see `TauCeti.Geometry.Symplectic.Floer.Continuation.Matrix.AddConst`.
+  namespace `TauCeti.SymplecticForm`). For the path `ϑ ↦ H + ϑ c(t)` from `H` to `H + c(t)`, with
+  `J` independent of `s` and under the assumptions below, both bounds are attained, with
+  `h = k = -c`: see `TauCeti.Geometry.Symplectic.Floer.Continuation.Matrix.AddConst`.
 
 The results below assume moreover that `V` is a complex inner product space with
 `ω = Im ⟪·, ·⟫`, that `J` is compatible with `ω`, that the suspended Hamiltonian vector fields of
@@ -264,6 +265,25 @@ theorem sub_integral_le_hamiltonianAction_of_vecMul_continuationMatrix_ne_zero
 
 end Homotopy
 
+/-- A `C¹` function `β` equal to `0` for `s ≤ -R` and to `1` for `s ≥ R` has an integrable
+derivative of integral `1`. -/
+private theorem integrable_deriv_and_integral_deriv_eq_one {β : ℝ → ℝ} {R : ℝ}
+    (hβ : ContDiff ℝ 1 β) (hβ₀ : ∀ s ≤ -R, β s = 0) (hβ₁ : ∀ s, R ≤ s → β s = 1) :
+    Integrable (deriv β) ∧ ∫ s, deriv β s = 1 := by
+  have hsupp : HasCompactSupport (deriv β) := .intro isCompact_Icc (K := Icc (-R) R) fun s hs ↦ by
+    rcases not_and_or.1 hs with hs | hs
+    · have h0 : β =ᶠ[nhds s] fun _ ↦ 0 := (eventually_le_nhds (not_le.1 hs)).mono hβ₀
+      rw [h0.deriv_eq, deriv_const]
+    · have h1 : β =ᶠ[nhds s] fun _ ↦ 1 := (eventually_ge_nhds (not_le.1 hs)).mono hβ₁
+      rw [h1.deriv_eq, deriv_const]
+  have hβi : Integrable (deriv β) :=
+    (hβ.continuous_deriv le_rfl).integrable_of_hasCompactSupport hsupp
+  refine ⟨hβi, ?_⟩
+  simpa using integral_of_hasDerivAt_of_tendsto
+    (fun s ↦ (hβ.differentiable one_ne_zero s).hasDerivAt) hβi
+    (tendsto_const_nhds.congr' ((eventually_le_atBot (-R)).mono fun s hs ↦ (hβ₀ s hs).symm))
+    (tendsto_const_nhds.congr' ((eventually_ge_atTop R).mono fun s hs ↦ (hβ₁ s hs).symm))
+
 section Reparam
 
 variable {J : ℝ × ℝ → V → AlmostComplexStructure V} {K : ℝ × ℝ → V → ℝ} {β : ℝ → ℝ} {R : ℝ}
@@ -292,18 +312,7 @@ theorem hamiltonianAction_le_add_integral_of_continuationMatrix_reparam_ne_zero 
   -- Bound `-∂_s H = -β'(s) ∂_ϑ K` by `b(s, t) = β'(s) k(t)`. As `∫ β' = 1`, its integral is
   -- `∫₀¹ k`.
   have hβd : Differentiable ℝ β := hβ.differentiable (by simp)
-  have hsupp : HasCompactSupport (deriv β) := .intro isCompact_Icc (K := Icc (-R) R) fun s hs ↦ by
-    rcases not_and_or.1 hs with hs | hs
-    · have h0 : β =ᶠ[nhds s] fun _ ↦ 0 := (eventually_le_nhds (not_le.1 hs)).mono hβ₀
-      rw [h0.deriv_eq, deriv_const]
-    · have h1 : β =ᶠ[nhds s] fun _ ↦ 1 := (eventually_ge_nhds (not_le.1 hs)).mono hβ₁
-      rw [h1.deriv_eq, deriv_const]
-  have hβi : Integrable (deriv β) :=
-    (hβ.continuous_deriv (by simp)).integrable_of_hasCompactSupport hsupp
-  have hβ1 : ∫ s, deriv β s = 1 := by
-    simpa using integral_of_hasDerivAt_of_tendsto (fun s ↦ (hβd s).hasDerivAt) hβi
-      (tendsto_const_nhds.congr' ((eventually_le_atBot (-R)).mono fun s hs ↦ (hβ₀ s hs).symm))
-      (tendsto_const_nhds.congr' ((eventually_ge_atTop R).mono fun s hs ↦ (hβ₁ s hs).symm))
+  obtain ⟨hβi, hβ1⟩ := integrable_deriv_and_integral_deriv_eq_one (hβ.of_le (by simp)) hβ₀ hβ₁
   have hvol : (volume : Measure (ℝ × ℝ)) = volume.prod volume := Measure.volume_eq_prod ℝ ℝ
   have hint : ∫ z in (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1, deriv β z.1 * k z.2 =
       ∫ t in Icc 0 1, k t := by
