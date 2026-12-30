@@ -44,8 +44,8 @@ therefore a clique with `m` elements, and the bound `√q = m` is attained.
 * `TauCeti.indepNum_eq_and_cliqueNum_eq_of_isClique`: for `q ≡ 1 (mod 4)`, a clique with `m`
   vertices and `√q < m + 1` give `α = ω = m`.
 * `TauCeti.cliqueFree_paleyGraph_iff`: it suffices to search for cliques through `0` and `1`.
-* `TauCeti.noSquareClique` and `TauCeti.cliqueFreeOn_of_noSquareClique`: a recursive
-  square-difference test and its soundness when `-1` is a square.
+* `TauCeti.noSquareClique` and `TauCeti.noSquareClique_eq_true_iff`: a recursive
+  square-difference test and its correctness when `-1` is a square.
 * `TauCeti.indepNum_eq_and_cliqueNum_eq_of_noSquareClique`: combine the test on a cover of the
   common neighbours with a witness clique to determine both numbers.
 
@@ -207,23 +207,46 @@ when `-1` is a square. The empty clique is always present. -/
   | n + 1, t => decide (∀ x ∈ t,
       noSquareClique n {y ∈ t | x ≠ y ∧ IsSquare (x - y)} = true)
 
-/-- A successful square-difference search excludes Paley cliques of the tested size
-when `-1` is a square. -/
-theorem cliqueFreeOn_of_noSquareClique {F : Type*} [Field F] [DecidableEq F]
+/-- The empty clique is present in every candidate set. -/
+@[simp] theorem noSquareClique_zero {F : Type*} [Sub F] [Mul F] [DecidableEq F]
+    [DecidablePred (IsSquare : F → Prop)] (t : Finset F) :
+    noSquareClique 0 t = false := by
+  rw [noSquareClique]
+
+/-- The empty candidate set has no clique of positive size. -/
+@[simp] theorem noSquareClique_succ_empty {F : Type*} [Sub F] [Mul F] [DecidableEq F]
+    [DecidablePred (IsSquare : F → Prop)] (n : ℕ) :
+    noSquareClique (n + 1) (∅ : Finset F) = true := by
+  simp [noSquareClique]
+
+/-- When `-1` is a square, the search succeeds exactly when the candidate set contains
+no Paley clique of the tested size. -/
+theorem noSquareClique_eq_true_iff {F : Type*} [Field F] [DecidableEq F]
     [DecidablePred (IsSquare : F → Prop)] (hsq : IsSquare (-1 : F))
-    {n : ℕ} {t : Finset F} (h : noSquareClique n t = true) :
-    (paleyGraph F).CliqueFreeOn t n := by
+    {n : ℕ} {t : Finset F} :
+    noSquareClique n t = true ↔ (paleyGraph F).CliqueFreeOn t n := by
   induction n generalizing t with
-  | zero => simp [noSquareClique] at h
+  | zero =>
+    simp only [noSquareClique_zero, Bool.false_eq_true, false_iff]
+    intro h
+    exact h (t := ∅) (by simp) (by simp)
   | succ n ih =>
-    rw [noSquareClique, decide_eq_true_eq] at h
-    intro u hu hc
-    obtain ⟨x, hx⟩ := card_pos.mp (hc.card_eq.symm ▸ Nat.succ_pos n : 0 < #u)
-    refine ih (h x (hu hx)) ?_ (hc.erase_of_mem hx)
-    intro y hy
-    obtain ⟨hyx, hy⟩ := mem_erase.mp hy
-    exact mem_filter.mpr ⟨hu hy, (paleyGraph_adj_iff_of_isSquare_neg_one hsq).mp
-      (hc.isClique hx hy hyx.symm)⟩
+    rw [noSquareClique, decide_eq_true_eq]
+    constructor
+    · intro h u hu hc
+      obtain ⟨x, hx⟩ := card_pos.mp (hc.card_eq.symm ▸ Nat.succ_pos n : 0 < #u)
+      refine (ih.mp (h x (hu hx))) ?_ (hc.erase_of_mem hx)
+      intro y hy
+      obtain ⟨hyx, hy⟩ := mem_erase.mp hy
+      exact mem_filter.mpr ⟨hu hy, (paleyGraph_adj_iff_of_isSquare_neg_one hsq).mp
+        (hc.isClique hx hy hyx.symm)⟩
+    · intro h x hx
+      apply ih.mpr
+      apply (h.of_succ _ (a := x) hx).subset _
+      intro y hy
+      obtain ⟨hy, hxy⟩ := mem_filter.mp hy
+      exact ⟨hy, ((paleyGraph F).mem_neighborSet x y).mpr
+        ((paleyGraph_adj_iff_of_isSquare_neg_one hsq).mpr hxy)⟩
 
 /-- A clique of size `n + 1` and a successful search excluding `n`-cliques in a cover of the
 common neighbours of `0` and `1` determine both Paley graph invariants for `q ≡ 1 (mod 4)`. -/
@@ -241,7 +264,7 @@ theorem indepNum_eq_and_cliqueNum_eq_of_noSquareClique
   apply CliqueFree.cliqueNum_lt
   apply cliqueFree_paleyGraph_iff.mpr
   have hsq := (FiniteField.isSquare_neg_one_iff_natCard (K := F)).mpr (by omega)
-  apply (cliqueFreeOn_of_noSquareClique hsq hn).subset _
+  apply ((noSquareClique_eq_true_iff hsq).mp hn).subset _
   intro x hx
   obtain ⟨h₀, h₁⟩ := (mem_commonNeighbors _).mp hx
   obtain ⟨hx₀, hx⟩ := (paleyGraph_adj_iff_of_isSquare_neg_one hsq).mp h₀.symm
