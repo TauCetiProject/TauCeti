@@ -37,8 +37,9 @@ the same reason, it then holds for every formally smooth presentation `Q` such t
 * `Algebra.Extension.finite_and_projective_cotangent_of_span_eq_top`: the condition is local.
 * `Algebra.Extension.finite_and_projective_cotangent_of_isSyntomic`: the condition holds for a
   syntomic algebra.
-* `TauCeti.Algebra.HasFiniteProjectiveConormal.finite_and_projective_cotangent`: the condition
-  does not depend on the presentation.
+* `TauCeti.Algebra.HasFiniteProjectiveConormal.projective_cotangent`,
+  `TauCeti.Algebra.HasFiniteProjectiveConormal.finite_cotangent`: the condition does not depend on
+  the presentation.
 * `TauCeti.Algebra.HasFiniteProjectiveConormal.of_extension`: it is enough to treat one
   presentation.
 * `TauCeti.Algebra.HasFiniteProjectiveConormal.of_smooth`: the condition passes to smooth algebras.
@@ -134,7 +135,8 @@ variable (R : Type u) (S : Type*) [CommRing R] [CommRing S] [Algebra R S]
 /-- An `R`-algebra `S` **has finite projective conormal module** if it has a formally smooth
 presentation of finite type whose conormal module is finite projective over `S`. Every such
 presentation then has this property
-(`TauCeti.Algebra.HasFiniteProjectiveConormal.finite_and_projective_cotangent`). -/
+(`TauCeti.Algebra.HasFiniteProjectiveConormal.projective_cotangent` and
+`TauCeti.Algebra.HasFiniteProjectiveConormal.finite_cotangent`). -/
 class HasFiniteProjectiveConormal : Prop where
   /-- A formally smooth presentation of finite type with finite projective conormal module. -/
   exists_extension : ∃ P : Extension.{u} R S, FormallySmooth R P.Ring ∧ FiniteType R P.Ring ∧
@@ -142,13 +144,20 @@ class HasFiniteProjectiveConormal : Prop where
 
 variable {R S} in
 /-- If `S` has finite projective conormal module over `R`, then every formally smooth presentation
-`Q` of `S` such that `S ⊗[Q] Ω[Q⁄R]` is finite has finite projective conormal module. -/
-theorem HasFiniteProjectiveConormal.finite_and_projective_cotangent
-    [h : HasFiniteProjectiveConormal R S] (Q : Extension R S) [FormallySmooth R Q.Ring]
-    [Module.Finite S Q.CotangentSpace] :
-    Module.Finite S Q.Cotangent ∧ Projective S Q.Cotangent := by
-  obtain ⟨P, _, _, _, _⟩ := h.exists_extension
-  exact ⟨P.finite_cotangent_of_finite Q, P.projective_cotangent_of_projective Q⟩
+of `S` has projective conormal module. -/
+theorem HasFiniteProjectiveConormal.projective_cotangent [h : HasFiniteProjectiveConormal R S]
+    (Q : Extension R S) [FormallySmooth R Q.Ring] : Projective S Q.Cotangent :=
+  have ⟨P, _, _, _, _⟩ := h.exists_extension
+  P.projective_cotangent_of_projective Q
+
+variable {R S} in
+/-- If `S` has finite projective conormal module over `R`, then every formally smooth presentation
+`Q` of `S` such that `S ⊗[Q] Ω[Q⁄R]` is finite has finite conormal module. -/
+theorem HasFiniteProjectiveConormal.finite_cotangent [h : HasFiniteProjectiveConormal R S]
+    (Q : Extension R S) [FormallySmooth R Q.Ring] [Module.Finite S Q.CotangentSpace] :
+    Module.Finite S Q.Cotangent :=
+  have ⟨P, _, _, _, _⟩ := h.exists_extension
+  P.finite_cotangent_of_finite Q
 
 variable {R S} in
 /-- An algebra with finite projective conormal module is of finite type. -/
