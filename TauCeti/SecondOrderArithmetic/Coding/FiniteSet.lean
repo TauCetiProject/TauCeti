@@ -32,7 +32,8 @@ representative and a unique least code (`L2.exists_representsFiniteSet`,
 only `basicAxioms` and `Σ⁰₀` induction (`L2.existsUnique_codesFiniteSet_of_representsFiniteSet`).
 Conversely, in any model of the basic axioms, `Σ⁰₀` induction, and `Σ⁰₀` comprehension, every
 triple `(k, m, n)` defines a unique coded set represented by `(k, (m, n))`
-(`L2.exists_codedSet_betaMem`, `L2.existsUnique_codedSet_representsFiniteSet`).
+(`L2.exists_codedSet_betaMem`, `L2.existsUnique_codedSet_representsFiniteSet`), and hence every set
+admitting a `β`-representative is a coded set (`L2.exists_codedSet_of_representsFiniteSet`).
 
 ## Main definitions
 
@@ -52,9 +53,11 @@ triple `(k, m, n)` defines a unique coded set represented by `(k, (m, n))`
   `L2.existsUnique_codesFiniteSet_of_isSigma00`, and `L2.existsUnique_codesFiniteSet`: every set
   with a `β`-representative has a unique least `β`-code under `basicAxioms` and `Σ⁰₀` induction,
   yielding unique least codes for bounded `Σ⁰₀`-definable and coded sets under `Σ⁰₁` induction.
-* `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_betaMem` and
-  `L2.existsUnique_codedSet_representsFiniteSet`: every triple `(k, m, n)` codes a unique
-  bounded set in a model of `basicAxioms`, `Σ⁰₀` induction, and `Σ⁰₀` comprehension.
+* `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_betaMem`,
+  `L2.existsUnique_codedSet_representsFiniteSet`, and `L2.exists_codedSet_of_representsFiniteSet`:
+  every triple `(k, m, n)` codes a unique bounded set, and hence every set with a
+  `β`-representative is a coded set, in a model of `basicAxioms`, `Σ⁰₀` induction, and `Σ⁰₀`
+  comprehension.
 
 ## References
 
@@ -83,6 +86,11 @@ def BetaMem {N : Type w} [L2.Structure N] (k m n i : N) : Prop :=
 theorem betaMem_def {N : Type w} [L2.Structure N] (k m n i : N) :
     BetaMem k m n i ↔ lt i k ∧ dvd (add (mul m (add i one)) one) n :=
   (Iff.rfl)
+
+/-- Any element of a `β`-coded set `(k, m, n)` is strictly below `k`. -/
+theorem BetaMem.lt {N : Type w} [L2.Structure N] {k m n i : N} (h : BetaMem k m n i) :
+    lt i k :=
+  h.1
 
 /-- In a `CompatibleArith` semigroup, `L2.BetaMem` agrees with `i < k ∧ m * (i + 1) + 1 ∣ n`. -/
 @[simp] theorem betaMem_iff {M : Type w} [Zero M] [One M] [Add M] [Semigroup M] [LT M]
@@ -378,8 +386,8 @@ section Coding
 
 variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 
-/-- Inductive step for building a `β`-witness on an initial segment `{i < r | i ∈ X}` using
-pairwise relatively prime divisors `d i = m · (i + 1) + 1`. -/
+/-- Inductive step extending a `β`-witness from the initial segment `{i < r | P i}` to
+`{i < r + 1 | P i}` using pairwise relatively prime divisors `d i = m · (i + 1) + 1`. -/
 private theorem beta_prefix_step (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
     {k m r : N} {P : N → Prop}
     (hrel : ∀ i j : N, lt i j → le j k →
@@ -464,8 +472,10 @@ theorem exists_representsFiniteSet_of_isSigma00 (hB : M ⊨ basicAxioms) (hI : M
         Fin.snoc (α := fun _ => N)
           (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc xs k) m) r) p) i (Fin.castAdd 5 j)) =
         xs := by
-      funext j; simp only [Fin.snoc, Fin.val_castAdd, Fin.val_castLT]
-      split_ifs <;> first | rfl | omega
+      funext j
+      simp only [Fin.snoc_castAdd (m := 4), Fin.snoc_castAdd (m := 3), Fin.snoc_castAdd (m := 2),
+        Fin.snoc_castAdd (m := 1), Fin.snoc_castAdd (m := 0), Fin.castAdd_zero, Fin.cast_refl,
+        id_eq]
     rw [hxs]
   obtain ⟨p, hp⟩ := induction_of_models_sigma0kInd hI ψ hψ (Fin.snoc (Fin.snoc xs k) m) Xs
     hreal (beta_prefix_base hB hI0 hm0 _) (fun r ih => beta_prefix_step hB hI0 hrel ih) k
@@ -563,6 +573,15 @@ theorem existsUnique_codedSet_representsFiniteSet (hB : M ⊨ basicAxioms) (hI :
   have heq : (Y : Set N) = (X : Set N) :=
     RepresentsFiniteSet.eq_of_representsFiniteSet hB hI hY ⟨k, m, n, rfl, hX⟩
   exact Set.ext_iff.mp heq i
+
+/-- In any model of `basicAxioms`, `Σ⁰₀` induction, and `Σ⁰₀` comprehension, every set
+admitting a Gödel `β`-representative is a coded set [S, II.2.5]. -/
+theorem exists_codedSet_of_representsFiniteSet (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    (hCA : M ⊨ sigma0kCA 0) {c : N} {X : Set N} (hc : RepresentsFiniteSet c X) :
+    ∃ Y : CodedSet M, ∀ i : N, i ∈ Y ↔ i ∈ X := by
+  obtain ⟨k, m, n, -, hmem⟩ := hc
+  obtain ⟨Y, hY⟩ := exists_codedSet_betaMem hB hI hCA k m n
+  exact ⟨Y, fun i => (hY i).trans (hmem i).symm⟩
 
 end Coding
 
