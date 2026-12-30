@@ -7,23 +7,17 @@ module
 
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Statistics.EValue.Utility.Product
-public import TauCeti.Topology.UnitInterval.Quarter
-import TauCeti.Examples.MeasureTheory.Integral.EReal.Jensen
-import TauCeti.Examples.Statistics.EValue
 import TauCeti.MeasureTheory.Integral.EReal.Jensen
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
-# Examples: expected logarithms for two coin tosses
+# Examples: expected logarithms for two equal bits
 
-* For two independent tosses, with the null `Ber (1/4)` and the alternative `Ber (1/2)` for each
-  one, the greatest expected logarithm of an e-variable is `log (4 / 3)`. It is twice the value
-  `log (4 / 3) / 2` for one toss.
-* For a fair bit `B`, let the alternative be the law of `(B, B)`, and let the null be that of two
-  independent fair bits. The two marginals of the alternative are in the null for one bit, so their
-  greatest expected logarithms are `0`. The greatest expected logarithm for the pair is `log 2`, the
-  mutual information of the two bits. So the inequality for dependent observations can be strict.
+For a fair bit `B`, let the alternative be the law of `(B, B)`, and let the null be that of two
+independent fair bits. The two marginals of the alternative are in the null for one bit, so their
+greatest expected logarithms are `0`. The greatest expected logarithm for the pair is `log 2`, the
+mutual information of the two bits. So the inequality for dependent observations can be strict.
 -/
 
 public section
@@ -32,40 +26,6 @@ open MeasureTheory ProbabilityTheory Set unitInterval
 open scoped ENNReal
 
 namespace TauCeti.Examples.ProductExpectedLog
-
-/-! ### Two independent tosses -/
-
-/-- The greatest expected logarithm for two independent tosses, with the null `Ber (1/4)` and the
-alternative `Ber (1/2)` for each one, is `log (4 / 3)`. -/
-theorem iSup_erealIntegral_log_quarter_half_prod :
-    ⨆ (Z : Bool × Bool → ℝ≥0∞)
-        (_ : IsEVar Z {Ber(true, false, quarter).prod Ber(true, false, quarter)}),
-        erealIntegral (Ber(true, false, half).prod Ber(true, false, half))
-          (fun z ↦ ENNReal.log (Z z)) =
-      ((Real.log (4 / 3) : ℝ) : EReal) := by
-  have hone : ⨆ (X : Bool → ℝ≥0∞) (_ : IsEVar X {Ber(true, false, quarter)}),
-      erealIntegral Ber(true, false, half) (fun b ↦ ENNReal.log (X b)) =
-        ((Real.log (4 / 3) / 2 : ℝ) : EReal) := by
-    rw [← ERealJensenExample.iSup_erealIntegral_log_coin]
-    refine iSup_congr fun X ↦ iSup_congr_Prop ?_ fun _ ↦ rfl
-    rw [EValue.isEVar_bernoulliMeasure_quarter_iff]
-    simp [lintegral_add_measure, lintegral_smul_measure, div_eq_mul_inv, mul_comm, mul_assoc]
-  -- The likelihood ratio of `Ber (1/2)` with respect to `Ber (1/4)` has values `2` and `2 / 3`.
-  have h := iSup_erealIntegral_log_prod_eq_add (S := {Ber(true, false, quarter)}) (by simp)
-    (by simp) Ber(true, false, half) (Q := Ber(true, false, half))
-    EValue.isEVar_bernoulliMeasure_quarter_cond fun Y' hY' ↦ by
-      refine le_of_eq_of_le ?_ (EValue.isEVar_bernoulliMeasure_quarter_iff.1 hY')
-      have h4 : (2⁻¹ : ℝ≥0∞) * 2⁻¹ = 4⁻¹ := by
-        rw [← ENNReal.mul_inv (by simp) (by simp)]
-        norm_num
-      simp only [Probability.lintegral_bernoulliMeasure, symm_half, toNNReal_half, ENNReal.smul_def,
-        smul_eq_mul, Bool.cond_true, Bool.cond_false, div_eq_mul_inv, ENNReal.coe_inv_two, ← h4]
-      rw [ENNReal.mul_inv (by simp) (by simp), inv_inv]
-      ring
-  rw [image2_singleton, hone, ← EReal.coe_add, add_halves] at h
-  exact h
-
-/-! ### Two equal bits -/
 
 /-- For the law `Ber((true, true), (false, false), 1/2)` of two equal fair bits, and the null of two
 independent fair bits, the greatest expected logarithm is `log 2`. -/

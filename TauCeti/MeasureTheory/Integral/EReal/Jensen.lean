@@ -45,8 +45,6 @@ Ramdas and Ruf.
 
 * `ConcaveOn.erealIntegral_le_map_lintegral`: Jensen's inequality.
 * `MeasureTheory.erealIntegral_log_le_log_lintegral`: Jensen's inequality for the logarithm.
-* `MeasureTheory.erealIntegral_log_prod_le`: Jensen's inequality for the logarithm in the second
-  variable of a product.
 * `ConcaveOn.erealIntegral_comp_le_erealIntegral_map_lintegral`: Jensen's inequality for a kernel.
 * `ConcaveOn.iSup_erealIntegral_kernel_eq`: randomization does not increase the supremum of the
   expected values of a concave function.
@@ -243,22 +241,5 @@ theorem erealIntegral_log_le_log_lintegral {α : Type*} [MeasurableSpace α] {μ
   strictConcaveOn_log_Ioi.concaveOn.erealIntegral_le_map_lintegral
     ENNReal.continuous_log.lowerSemicontinuous ENNReal.continuous_log.continuousAt
     (fun _ hx ↦ ENNReal.log_ofReal_of_pos hx) hf
-
-/-- **Jensen's inequality for the logarithm in the second variable of a product.** For a probability
-measure `ν`, the expected logarithm of `f` under `μ.prod ν` is at most the expected logarithm under
-`μ` of the partial mean `x ↦ ∫⁻ y, f (x, y) ∂ν`. No integrability is assumed. -/
-theorem erealIntegral_log_prod_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure ν] {f : α × β → ℝ≥0∞}
-    (hf : AEMeasurable f (μ.prod ν)) :
-    erealIntegral (μ.prod ν) (fun z ↦ ENNReal.log (f z)) ≤
-      erealIntegral μ (fun x ↦ ENNReal.log (∫⁻ y, f (x, y) ∂ν)) := by
-  have hm : AEMeasurable (fun x ↦ ν.map (Prod.mk x)) μ := Measurable.map_prodMk_left.aemeasurable
-  rw [Measure.prod_eq_of_sfinite] at hf ⊢
-  refine erealIntegral_bind_le_of_ae_le hm (ENNReal.measurable_log.comp_aemeasurable hf) ?_
-  filter_upwards [hm.ae_of_bind hf] with x hx
-  have : IsProbabilityMeasure (ν.map (Prod.mk x)) :=
-    (Measure.isProbabilityMeasure_map_iff measurable_prodMk_left.aemeasurable).2 inferInstance
-  exact (erealIntegral_log_le_log_lintegral hx).trans_eq
-    (congrArg _ (lintegral_map' hx measurable_prodMk_left.aemeasurable))
 
 end MeasureTheory
