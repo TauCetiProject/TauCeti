@@ -11,13 +11,32 @@ public import Mathlib.Analysis.RCLike.Basic
 /-!
 # Dilates of absolutely convex sets
 
+Dilates of an absolutely convex set add up: if `x` and `y` lie in the dilates by `c` and `d`, then
+`x + y` lies in the dilate by `‖c‖ + ‖d‖` (`AbsConvex.add_mem_smul`).
+
 A translate of a local containment between convex sets gives a containment at zero after
-shrinking the neighbourhood and dilating the balanced convex set.
+shrinking the neighbourhood and dilating the balanced convex set
+(`TauCeti.subset_smul_of_inter_vadd_subset`).
 -/
 
 public section
 
 open scoped Pointwise
+
+open scoped ComplexOrder in
+/-- If `x` and `y` lie in the dilates of an absolutely convex set by `c` and `d`, then `x + y` lies
+in its dilate by `‖c‖ + ‖d‖`. -/
+theorem AbsConvex.add_mem_smul {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] {s : Set E}
+    (hs : AbsConvex 𝕜 s) {c d : 𝕜} {x y : E} (hx : x ∈ c • s) (hy : y ∈ d • s) :
+    x + y ∈ ((‖c‖ + ‖d‖ : ℝ) : 𝕜) • s := by
+  let : Module ℝ E := .restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
+  -- As `s` is balanced, only the norms of the scalars matter, so real dilates suffice.
+  have hreal (r : ℝ) : (r : 𝕜) • s = r • s := Set.image_congr fun z _ ↦ algebraMap_smul 𝕜 r z
+  rw [hs.1.smul_congr (b := ((‖c‖ : ℝ) : 𝕜)) (by simp), hreal] at hx
+  rw [hs.1.smul_congr (b := ((‖d‖ : ℝ) : 𝕜)) (by simp), hreal] at hy
+  rw [hreal, (hs.2.lift ℝ).add_smul (norm_nonneg c) (norm_nonneg d)]
+  exact Set.add_mem_add hx hy
 
 namespace TauCeti
 
