@@ -122,8 +122,9 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
   [MeasurableSpace F] [BorelSpace F] {mu : Measure F} [mu.IsAddHaarMeasure] {p : ℝ≥0∞}
   [Fact (1 ≤ p)] {Omega U U' Ω' : Opens F} {Φ Ψ : F → F} {L L' c c' : ℝ} {M M' : ℝ≥0}
 
-/-- **The equation along a straightening chart.** If `u` solves
-`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c₀ u = f` on `Ω`, then `u ∘ Φ` solves the transformed equation of
+/-- **The equation along a straightening chart.** If `u ∈ W^{2,p}(Ω)` solves
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c₀ u = f` almost everywhere on `Ω ∩ U`, then `u ∘ Φ` solves the
+transformed equation of
 `TauCeti.PDE.ae_traceCLM_comp_iteratedGradient_compOfLipschitzFDerivL_add_inner_add_mul_eq` on
 `Ω'`, for a change of variables `Φ` of class `C^{1,1}` from `Ω'` into `Ω ∩ U` and right inverses
 `N(x)` of `DΦ(x)`. -/
@@ -132,8 +133,9 @@ theorem ae_traceCLM_comp_iteratedGradient_compOfLipschitzFDerivL_restrictL_eq {�
     (hM : LipschitzOnWith M (fderiv ℝ Φ) Ω') {N : F → F →L[ℝ] F}
     (hN : ∀ x ∈ (Ω' : Set F), fderiv ℝ Φ x ∘L N x = ContinuousLinearMap.id ℝ F) (hp : p ≠ ⊤)
     {u : Wkp mu Omega p 2} {A : F → F →L[ℝ] F} {b : F → F} {c₀ f : F → ℝ}
-    (hu : ∀ᵐ y ∂mu.restrict Omega, traceCLM ℝ F (A y ∘L iteratedGradient 1 u y) +
-      ⟪b y, iteratedGradient 0 (lowerOrder 1 u) y⟫_ℝ + c₀ y * value 2 u y = f y) :
+    (hu : ∀ᵐ y ∂mu.restrict ((Omega : Set F) ∩ U),
+      traceCLM ℝ F (A y ∘L iteratedGradient 1 u y) +
+        ⟪b y, iteratedGradient 0 (lowerOrder 1 u) y⟫_ℝ + c₀ y * value 2 u y = f y) :
     ∀ᵐ x ∂mu.restrict Ω',
       traceCLM ℝ F ((N x ∘L A (Φ x) ∘L (N x).adjoint) ∘L
           iteratedGradient 1 (compOfLipschitzFDerivL hΦ hM hp (restrictL inf_le_left 2 u)) x) +
@@ -145,9 +147,8 @@ theorem ae_traceCLM_comp_iteratedGradient_compOfLipschitzFDerivL_restrictL_eq {�
           f (Φ x) := by
   refine PDE.ae_traceCLM_comp_iteratedGradient_compOfLipschitzFDerivL_add_inner_add_mul_eq hΦ hM
     hp hN e ?_
-  have hD : ((Omega ⊓ U : Opens F) : Set F) ⊆ Omega := fun x hx => hx.1
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset hD hu,
-    iteratedGradient_restrictL_ae inf_le_left 1 u,
+  rw [← Opens.coe_inf] at hu
+  filter_upwards [hu, iteratedGradient_restrictL_ae inf_le_left 1 u,
     iteratedGradient_restrictL_ae inf_le_left 0 (lowerOrder 1 u),
     value_restrictL_ae inf_le_left 2 u] with y h1 h2 h3 h4
   rw [lowerOrder_restrictL, h2, h3, h4]
@@ -274,8 +275,8 @@ equation satisfied by `u ∘ Φ`, with right-hand side `g ∈ Lᵖ(S ∩ U')` an
 `DΨ(Φ x)` of `DΦ(x)`. Then there is a constant `C`, depending only on `C₀`, the chart, `K` and
 `p`, and not on the coefficients `A`, `b` and `c₀`, such that every `u ∈ W^{2,p}(Ω)` with
 `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported in `U` and solving
-`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c₀ u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
-`‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖ + ‖∇u‖ + ‖u‖)`. -/
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c₀ u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω ∩ U` satisfies
+`‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖ + ‖∇u‖ + ‖u‖)`, with the norms on the right those of `Lᵖ(Ω)`. -/
 theorem exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le {ι : Type*}
     [Fintype ι] (e : OrthonormalBasis ι ℝ F) (hp_top : p ≠ ⊤) {S : Opens F} (hL : 0 ≤ L)
     (hΦ : IsChangeOfVariables 1 U' U Φ L c) (hΦM : LipschitzOnWith M (fderiv ℝ Φ) U')
@@ -300,7 +301,7 @@ theorem exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le {
       (∀ ψ : F → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ U →
         ∃ v : W1p0 mu Omega p,
           W1p.value (v : W1p mu Omega p) =ᵐ[mu.restrict Omega] fun x => ψ x * value 2 u x) →
-      (∀ᵐ x ∂mu.restrict Omega,
+      (∀ᵐ x ∂mu.restrict ((Omega : Set F) ∩ U),
         traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
           ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) →
       lpNorm (iteratedGradient 1 u) p (mu.restrict ((Omega : Set F) ∩ K)) ≤
@@ -351,9 +352,9 @@ theorem exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le {
 /-- **The coefficients along a straightening chart.** Let `Φ` and `Ψ` be mutually inverse changes
 of variables of order one between `U'` and `U`, with `‖DΨ‖ ≤ L'` on `U` and `DΦ` Lipschitz with
 constant `M` on `U'`, such that `Φ` maps the part of `U'` in an open set `S` onto `Ω ∩ U`. Let `A`,
-`b` and `c₀` be measurable on `Ω`, with `‖A‖ ≤ Λ` on `Ω ∩ U` and `‖b‖ ≤ β`, `|c₀| ≤ γ` almost
-everywhere on `Ω`. Then on `S ∩ U'` the composition `A ∘ Φ` is measurable, the first-order
-coefficient of the equation of
+`b` and `c₀` be measurable on `Ω ∩ U`, with `‖A‖ ≤ Λ`, `‖b‖ ≤ β` and `|c₀| ≤ γ` almost everywhere
+there. Then on `S ∩ U'` the composition `A ∘ Φ` is measurable, the first-order coefficient of the
+equation of
 `TauCeti.ae_traceCLM_comp_iteratedGradient_compOfLipschitzFDerivL_restrictL_eq` for `u ∘ Φ` is
 measurable and bounded by `L' (β + n M L'² Λ)` almost everywhere, with `n` the size of the basis
 `e`, and `c₀ ∘ Φ` is measurable and bounded by `γ` almost everywhere. -/
@@ -361,11 +362,12 @@ theorem aestronglyMeasurable_comp_and_ae_norm_apply_sub_sum_le {ι : Type*} [Fin
     (e : OrthonormalBasis ι ℝ F) {S : Opens F} (hΦ : IsChangeOfVariables 1 U' U Φ L c)
     (hΦM : LipschitzOnWith M (fderiv ℝ Φ) U') (hΨ : IsChangeOfVariables 1 U U' Ψ L' c')
     (hΨΦ : LeftInvOn Ψ Φ U') (himage : Φ '' ((S : Set F) ∩ U') = (Omega : Set F) ∩ U)
-    {A : F → F →L[ℝ] F} (hA : AEStronglyMeasurable A (mu.restrict Omega)) {Λ : ℝ}
-    (hAΛ : ∀ y ∈ (Omega : Set F) ∩ U, ‖A y‖ ≤ Λ) {b : F → F} {β : ℝ}
-    (hb : AEStronglyMeasurable b (mu.restrict Omega)) (hbβ : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ β)
-    {c₀ : F → ℝ} {γ : ℝ} (hc : AEStronglyMeasurable c₀ (mu.restrict Omega))
-    (hcγ : ∀ᵐ x ∂mu.restrict Omega, |c₀ x| ≤ γ) :
+    {A : F → F →L[ℝ] F} (hA : AEStronglyMeasurable A (mu.restrict ((Omega : Set F) ∩ U))) {Λ : ℝ}
+    (hAΛ : ∀ᵐ x ∂mu.restrict ((Omega : Set F) ∩ U), ‖A x‖ ≤ Λ) {b : F → F} {β : ℝ}
+    (hb : AEStronglyMeasurable b (mu.restrict ((Omega : Set F) ∩ U)))
+    (hbβ : ∀ᵐ x ∂mu.restrict ((Omega : Set F) ∩ U), ‖b x‖ ≤ β) {c₀ : F → ℝ} {γ : ℝ}
+    (hc : AEStronglyMeasurable c₀ (mu.restrict ((Omega : Set F) ∩ U)))
+    (hcγ : ∀ᵐ x ∂mu.restrict ((Omega : Set F) ∩ U), |c₀ x| ≤ γ) :
     AEStronglyMeasurable (fun x => A (Φ x)) (mu.restrict (S ⊓ U' : Opens F)) ∧
       AEStronglyMeasurable (fun x => fderiv ℝ Ψ (Φ x) (b (Φ x) - ∑ i, fderiv ℝ (fderiv ℝ Φ) x
         (e i) (fderiv ℝ Ψ (Φ x) ((A (Φ x)).adjoint ((fderiv ℝ Ψ (Φ x)).adjoint (e i))))))
@@ -378,11 +380,11 @@ theorem aestronglyMeasurable_comp_and_ae_norm_apply_sub_sum_le {ι : Type*} [Fin
       ∀ᵐ x ∂mu.restrict (S ⊓ U' : Opens F), |c₀ (Φ x)| ≤ γ := by
   have hΦ' := (hΦ.inf_of_image_eq hΨ hΨΦ himage).1
   have hΩ'm : MeasurableSet ((S ⊓ U' : Opens F) : Set F) := (S ⊓ U').isOpen.measurableSet
-  have hD : ((Omega ⊓ U : Opens F) : Set F) ⊆ Omega := fun y hy => hy.1
+  rw [← Opens.coe_inf] at hA hAΛ hb hbβ hc hcγ
   -- Composition with `Φ` preserves almost-everywhere properties and measurability.
-  have hac : (mu.restrict ((S ⊓ U' : Opens F) : Set F)).map Φ ≪ mu.restrict (Omega : Set F) :=
-    (Measure.absolutelyContinuous_of_le_smul (hΦ'.map_restrict_le mu)).trans
-      (Measure.restrict_mono hD le_rfl).absolutelyContinuous
+  have hac : (mu.restrict ((S ⊓ U' : Opens F) : Set F)).map Φ ≪
+      mu.restrict ((Omega ⊓ U : Opens F) : Set F) :=
+    Measure.absolutelyContinuous_of_le_smul (hΦ'.map_restrict_le mu)
   have hAΦ := (hA.mono_ac hac).comp_aemeasurable hΦ'.aemeasurable
   have hΦU : MapsTo Φ (S ⊓ U' : Opens F) U := fun x hx => (hΦ'.mapsTo hx).2
   -- The right inverse `DΨ ∘ Φ` of `DΦ` is continuous on `S ∩ U'`, hence measurable there.
@@ -393,11 +395,10 @@ theorem aestronglyMeasurable_comp_and_ae_norm_apply_sub_sum_le {ι : Type*} [Fin
   refine ⟨hAΦ, e.aestronglyMeasurable_apply_sub_sum hN hAΦ
     ((hb.mono_ac hac).comp_aemeasurable hΦ'.aemeasurable), ?_,
     (hc.mono_ac hac).comp_aemeasurable hΦ'.aemeasurable,
-    hΦ'.ae_comp (ae_restrict_of_ae_restrict_of_subset hD hcγ)⟩
-  filter_upwards [hΦ'.ae_comp (ae_restrict_of_ae_restrict_of_subset hD hbβ),
-    ae_restrict_mem hΩ'm] with x hx hxΩ'
+    hΦ'.ae_comp hcγ⟩
+  filter_upwards [hΦ'.ae_comp hAΛ, hΦ'.ae_comp hbβ, ae_restrict_mem hΩ'm] with x hxA hx hxΩ'
   exact e.norm_apply_sub_sum_le (hΨ.norm_fderiv_le _ (hΦU hxΩ'))
-    (norm_fderiv_le_of_lipschitzOn ℝ (U'.isOpen.mem_nhds hxΩ'.2) hΦM) (hAΛ _ (hΦ'.mapsTo hxΩ')) hx
+    (norm_fderiv_le_of_lipschitzOn ℝ (U'.isOpen.mem_nhds hxΩ'.2) hΦM) hxA hx
 
 end Transport
 
@@ -452,8 +453,13 @@ private theorem exists_lpNorm_iteratedGradient_le_of_pullback (hp : 1 < p) (hp_t
   have hΩ'm : MeasurableSet (Ω' : Set (WithLp 2 (ℝ × E))) := Ω'.isOpen.measurableSet
   have hΦmaps := (hΦ.inf_of_image_eq hΨ hΨΦ himage).1.mapsTo
   have hΦc : ContinuousOn Φ U' := hΦ.differentiableOn.continuousOn
+  have hD : volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U) ≤
+      volume.restrict (Omega : Set (WithLp 2 (ℝ × E))) :=
+    Measure.restrict_mono inter_subset_left le_rfl
   obtain ⟨hAΦ, hb', hbβ', hc', hcγ'⟩ := aestronglyMeasurable_comp_and_ae_norm_apply_sub_sum_le e
-    hΦ hΦM hΨ hΨΦ himage hA hAΛ hb hbβ hc hcγ
+    hΦ hΦM hΨ hΨΦ himage (hA.mono_measure hD)
+    (ae_restrict_of_forall_mem (Omega.isOpen.inter U.isOpen).measurableSet hAΛ)
+    (hb.mono_measure hD) (ae_mono hD hbβ) (hc.mono_measure hD) (ae_mono hD hcγ)
   have hA' := PDE.aestronglyMeasurable_comp_comp_adjoint hΨ hΩ'm (hΦc.mono fun x hx => hx.2)
     (fun x hx => (hΦmaps hx).2) hAΦ
   refine exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_normalHalfSpace hp hp_top a
@@ -521,7 +527,8 @@ private theorem exists_lpNorm_iteratedGradient_le_of_norm_le (hp : 1 < p) (hp_to
   obtain ⟨C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le
     (mu := volume) (stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))) hp_top hL hΦ hΦM hΨ hΨM hΨΦ hΦΨ
     himage hK hKU C₀
-  exact ⟨C, hC hC₀⟩
+  exact ⟨C, fun u f hu0 heq =>
+    hC hC₀ u f hu0 (ae_restrict_of_ae_restrict_of_subset inter_subset_left heq)⟩
 
 /-- **The Calderón–Zygmund estimate near a boundary portion straightened by a `C^{1,1}` chart.** Let
 `1 < p < ∞`, let `Ω, U, U' ⊆ ℝ × E` be open, and let `Φ` and `Ψ` be mutually inverse changes of

@@ -284,7 +284,9 @@ private theorem exists_memLp_and_ae_traceCLM_comp_eq (hp_top : p ≠ ⊤) (a : �
       (norm_zero.le : ‖(0 : WithLp 2 (ℝ × E))‖ ≤ 0)
   -- `v = u ∘ Φ` solves `tr (A' D²v) + ⟪b', ∇v⟫ = f ∘ Φ`; move the drift to the right side.
   have hpull := ae_traceCLM_comp_iteratedGradient_compOfLipschitzFDerivL_restrictL_eq e hΦ' hΦM'
-    hN hp_top (b := 0) (c₀ := 0) (by filter_upwards [htr] with y hy; simpa using hy)
+    hN hp_top (b := 0) (c₀ := 0) (by
+      filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_left htr] with y hy
+      simpa using hy)
   obtain ⟨hvq, hgvq⟩ :=
     memLp_value_compOfLipschitzFDerivL_restrictL_and_memLp_gradient hΦ' hΦM' hp_top u huq hgq
   refine ⟨_, memLp_sub_inner_sub_mul hb' ((ae_restrict_iff' hΩ'm).2 (ae_of_all _ hb'Λ))
