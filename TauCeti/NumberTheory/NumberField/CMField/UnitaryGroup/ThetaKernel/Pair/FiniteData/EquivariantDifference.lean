@@ -340,9 +340,8 @@ private theorem exists_linearMap_rowCharacter_smul (h : Φ.HasWeightTamePart e �
   obtain ⟨ΛL, hΛL⟩ := W.exists_linearMap_eq_thetaLarge h₄ h₇
     (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 hS)
     hθ μ hne hv
-  obtain ⟨L, hL⟩ := (matrixReading
+  obtain ⟨L, hL⟩ := LinearMap.exists_leftInverse_of_injective (matrixReading
     (A := ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ ℂ (.refl a) σ)
-      .exists_leftInverse_of_injective
     (LinearMap.ker_eq_bot.mpr (matrixReading_injective (.refl a) σ))
   -- On row data supported on transposed frames, the left inverse recovers the theta integral.
   have hΛ (f : LocallyConstant.compactlySupported ℂ
