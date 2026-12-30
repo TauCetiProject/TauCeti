@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Order.Lattice
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Normed.Ring.StableSequence
 public import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.Analysis.Matrix.AbsoluteNorm
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
@@ -25,7 +25,8 @@ they are the natural condition numbers for componentwise backward errors.
 This file proves the componentwise forward error bound for a linear system
 (`Matrix.norm_sub_le_of_componentwise`): if `A x = b`, `(A + ΔA) y = b + Δb` with
 `|ΔA| ≤ ε E` and `|Δb| ≤ ε f` entrywise and `ε ‖ |A⁻¹| E ‖∞ < 1`, then
-`‖x - y‖∞ ≤ ε / (1 - ε ‖ |A⁻¹| E ‖∞) · ‖ |A⁻¹| E |x| + |A⁻¹| f ‖∞`. For `E = |A|` and `f = 0`, as
+`‖x - y‖∞ ≤ ε / (1 - ε ‖ |A⁻¹| E ‖∞) · ‖ |A⁻¹| E |x| + |A⁻¹| f ‖∞`. This is the case of the
+maximum norm in `Seminorm.IsAbsolute.apply_sub_le_of_componentwise`. For `E = |A|` and `f = 0`, as
 for the backward errors of substitution and of the factorizations, the factor is `cond(A, x)`.
 Under the same conditions `A + ΔA` stays invertible (`Matrix.isUnit_add_of_abs_le`), and
 `‖B ΔA z‖∞ ≤ ε ‖ |B| E ‖∞ ‖z‖∞` (`Matrix.norm_mulVec_mulVec_le_of_abs_le`).
@@ -137,43 +138,9 @@ theorem norm_sub_le_of_componentwise {A ΔA E : Matrix n n ℝ} {x y b Δb f : n
     (hΔA : ∀ i j, |ΔA i j| ≤ ε * E i j) (hΔb : ∀ i, |Δb i| ≤ ε * f i)
     (hε : ε * ‖A⁻¹.map abs * E‖ < 1) :
     ‖x - y‖ ≤ ε / (1 - ε * ‖A⁻¹.map abs * E‖) *
-      ‖(A⁻¹.map abs * E) *ᵥ |x| + A⁻¹.map abs *ᵥ f‖ := by
-  set M := A⁻¹.map abs * E
-  set v := M *ᵥ |x| + A⁻¹.map abs *ᵥ f
-  -- The error `x - y` is `A⁻¹ (ΔA x - Δb) - A⁻¹ ΔA (x - y)`.
-  have he : x - y = A⁻¹ *ᵥ (ΔA *ᵥ x - Δb) - A⁻¹ *ᵥ (ΔA *ᵥ (x - y)) := by
-    rw [add_mulVec] at hy
-    have : A *ᵥ (x - y) = ΔA *ᵥ x - Δb - ΔA *ᵥ (x - y) := by
-      rw [mulVec_sub, mulVec_sub, hx]
-      linear_combination -hy
-    rw [← mulVec_sub, ← this, mulVec_mulVec,
-      nonsing_inv_mul A ((isUnit_iff_isUnit_det A).mp hA), one_mulVec]
-  -- Entrywise, `|A⁻¹ (ΔA x - Δb)| ≤ ε v`.
-  have hentry : |A⁻¹ *ᵥ (ΔA *ᵥ x - Δb)| ≤ ε • v := fun i ↦ by
-    calc |(A⁻¹ *ᵥ (ΔA *ᵥ x - Δb)) i| ≤ (A⁻¹.map abs *ᵥ |ΔA *ᵥ x - Δb|) i := abs_mulVec_le _ _ i
-      _ ≤ (A⁻¹.map abs *ᵥ ((ε • E) *ᵥ |x| + ε • f)) i := by
-          refine dotProduct_le_dotProduct_of_nonneg_left (fun l ↦ ?_) fun l ↦ abs_nonneg _
-          calc |(ΔA *ᵥ x - Δb) l| ≤ |(ΔA *ᵥ x) l| + |Δb l| := abs_sub _ _
-            _ ≤ ((ε • E) *ᵥ |x|) l + (ε • f) l := by
-                gcongr ?_ + ?_
-                · exact (abs_mulVec_le ΔA x l).trans <|
-                    dotProduct_le_dotProduct_of_nonneg_right (fun j ↦ by simpa using hΔA l j)
-                      (abs_nonneg x)
-                · simpa using hΔb l
-      _ = (ε • v) i := by
-          simp only [v, M, mulVec_add, mulVec_smul, smul_mulVec, mulVec_mulVec, smul_add]
-  -- Take norms: `‖x - y‖ ≤ ε ‖v‖ + ε ‖M‖ ‖x - y‖`.
-  have hnorm : ‖x - y‖ ≤ ε * ‖v‖ + ε * ‖M‖ * ‖x - y‖ := by
-    calc ‖x - y‖ ≤ ‖A⁻¹ *ᵥ (ΔA *ᵥ x - Δb)‖ + ‖A⁻¹ *ᵥ (ΔA *ᵥ (x - y))‖ := by
-          conv_lhs => rw [he]
-          exact norm_sub_le _ _
-      _ ≤ ‖ε • v‖ + ε * ‖M‖ * ‖x - y‖ := by
-          gcongr
-          · exact norm_le_norm_of_abs_le_abs (hentry.trans (le_abs_self _))
-          · exact norm_mulVec_mulVec_le_of_abs_le hε₀ hΔA
-      _ = ε * ‖v‖ + ε * ‖M‖ * ‖x - y‖ := by rw [norm_smul, Real.norm_of_nonneg hε₀]
-  rw [div_mul_eq_mul_div, le_div_iff₀ (by linarith)]
-  nlinarith [norm_nonneg (x - y)]
+      ‖(A⁻¹.map abs * E) *ᵥ |x| + A⁻¹.map abs *ᵥ f‖ :=
+  (Seminorm.isAbsolute_normSeminorm (𝕜 := ℝ) (E := fun _ : n ↦ ℝ)).apply_sub_le_of_componentwise
+    hA hε₀ hx hy hΔA hΔb (fun v _ ↦ linfty_opNorm_mulVec _ v) hε
 
 /-- **Invertibility under componentwise perturbations.** If `A` is invertible, `|ΔA| ≤ ε E`
 entrywise, `0 ≤ ε` and `ε ‖ |A⁻¹| E ‖∞ < 1`, then `A + ΔA` is invertible. -/
