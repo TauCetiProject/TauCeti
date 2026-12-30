@@ -17,7 +17,8 @@ A vector of a Lie module is finite under the centre of the universal enveloping
 algebra if some ideal of the centre of finite codimension annihilates it.
 Equivalently, its orbit under the centre spans a finitely generated submodule
 over the base ring. Negation preserves this condition over every base ring.
-Over a Noetherian ring it is also stable under sums and differences and defines a Lie submodule.
+Over a Noetherian ring it is also stable under sums and differences and defines a Lie submodule, and
+a single ideal kills finitely many such vectors.
 
 For automorphic forms this is a condition on one function at a time. The ideal
 may depend on the function. The result on intertwining the centre allows the
@@ -171,5 +172,25 @@ def centerFiniteSubmodule [IsNoetherianRing R] : LieSubmodule R L M where
 theorem mem_centerFiniteSubmodule [IsNoetherianRing R] :
     m ∈ centerFiniteSubmodule R L M ↔ IsCenterFinite R L m :=
   (Iff.rfl)
+
+/-- Over a Noetherian ring, finitely many vectors that are finite under the centre are killed,
+together with their `R`-span, by a single ideal with quotient finite over `R`. -/
+theorem exists_ideal_forall_mem_span_centralAction_eq_zero [IsNoetherianRing R] {s : Set M}
+    (hs : s.Finite) (h : ∀ m ∈ s, IsCenterFinite R L m) :
+    ∃ I : Ideal Z, Module.Finite R (Z ⧸ I) ∧
+      ∀ z ∈ I, ∀ m ∈ Submodule.span R s, centralAction R L M z m = 0 := by
+  suffices ∃ I : Ideal Z, Module.Finite R (Z ⧸ I) ∧ ∀ z ∈ I, ∀ m ∈ s, centralAction R L M z m = 0 by
+    obtain ⟨I, hI, hs⟩ := this
+    exact ⟨I, hI, fun z hz _ hm ↦
+      (Submodule.span_le (p := LinearMap.ker (centralAction R L M z))).2 (hs z hz) hm⟩
+  induction s, hs using Set.Finite.induction_on with
+  | empty => exact ⟨⊤, inferInstance, by simp⟩
+  | insert _ _ ih =>
+    obtain ⟨I, hI, hx⟩ := h _ (Set.mem_insert _ _)
+    obtain ⟨J, hJ, hs⟩ := ih fun m hm ↦ h m (Set.mem_insert_of_mem _ hm)
+    refine ⟨I ⊓ J, ?_, fun z hz ↦ Set.forall_mem_insert.2 ⟨hx z hz.1, hs z hz.2⟩⟩
+    exact (Submodule.cofg_restrictScalars_iff_finite_quotient R (I ⊓ J)).1 <|
+      ((Submodule.cofg_restrictScalars_iff_finite_quotient R I).2 hI).inf
+        ((Submodule.cofg_restrictScalars_iff_finite_quotient R J).2 hJ)
 
 end TauCeti.UniversalEnvelopingAlgebra
