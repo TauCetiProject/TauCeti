@@ -143,11 +143,9 @@ theorem cocharacterOfBialgHom_comp_map {H' : Type*} [CommSemiring H'] [HopfAlgeb
       cocharacterMap L φ (cocharacterOfBialgHom L l) := by
   refine LinearMap.ext fun x ↦ ?_
   obtain ⟨χ, rfl⟩ := Additive.ofMul.surjective x
-  have hχ : characterMap L φ χ = (Bialgebra.TensorProduct.map (.id L L) φ).mapGroupLike χ :=
-    GroupLike.val_injective <| by rw [val_characterMap_apply, BialgHom.val_mapGroupLike]
   rw [cocharacterMap_apply_ofMul, cocharacterOfBialgHom_apply_eq_iff,
     ← apply_groupLikeScalarTowerHom, BialgHom.comp_apply, ← BialgHom.val_mapGroupLike,
-    ← BialgHom.groupLikeScalarTowerHom_mapGroupLike, hχ]
+    ← BialgHom.groupLikeScalarTowerHom_mapGroupLike, characterMap_def]
 
 /-- If `Spec H` splits over `L`, a morphism `𝔾ₘ → Spec H` over `K` is determined by its pairings
 with the characters over `L`. -/
