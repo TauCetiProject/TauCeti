@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Convex.LatticeIndex
 public import TauCeti.Geometry.Convex.Triangulation.Lattice
-import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.Convex.Jensen
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Combinatorics.SetFamily.Quadrilateral
@@ -62,12 +61,8 @@ theorem exists_isRegular_vertices_eq_corners : ∃ K : SimplicialComplex ℝ (Fi
   obtain ⟨K, hfin, hvert, hspace, hreg⟩ := (Set.toFinite
     ({![0, 0], ![2, 0], ![2, 2], ![0, 2]} : Set (Fin 2 → ℝ))).exists_isRegular_vertices_eq ℝ
   refine ⟨K, ⟨hfin, ?_, hspace.trans convexHull_corners⟩, hreg, hvert⟩
-  rw [hvert, Pi.coe_span_int_basisFun]
-  rintro _ (rfl | rfl | rfl | rfl)
-  exacts [⟨![0, 0], by simp [funext_iff, Fin.forall_fin_two]⟩,
-    ⟨![2, 0], by simp [funext_iff, Fin.forall_fin_two]⟩,
-    ⟨![2, 2], by simp [funext_iff, Fin.forall_fin_two]⟩,
-    ⟨![0, 2], by simp [funext_iff, Fin.forall_fin_two]⟩]
+  rw [hvert, Pi.coe_span_int_basisFun, LatticeIndex.corners_eq_image_intCast]
+  exact Set.image_subset_range _ _
 
 variable {K : SimplicialComplex ℝ (Fin 2 → ℝ)}
 
@@ -93,10 +88,9 @@ private theorem diagonal_notMem_faces (h₁ : {![0, 0], ![2, 2]} ∈ K.faces) :
     {![2, 0], ![0, 2]} ∉ K.faces := fun h₂ ↦ by
   have hmem {p q : Fin 2 → ℝ} (hpq : p + q = ![2, 2]) :
       ![1, 1] ∈ convexHull ℝ (({p, q} : Finset (Fin 2 → ℝ)) : Set (Fin 2 → ℝ)) := by
-    rw [Finset.coe_pair, convexHull_pair]
-    refine ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, ?_⟩
-    rw [← smul_add, hpq]
-    norm_num [funext_iff, Fin.forall_fin_two]
+    have hmid : midpoint ℝ p q = ![1, 1] := by simp [midpoint_eq_smul_add, hpq]
+    rw [Finset.coe_pair, convexHull_pair, ← hmid]
+    exact midpoint_mem_segment p q
   have hdisj : Disjoint ({![0, 0], ![2, 2]} : Set (Fin 2 → ℝ)) {![2, 0], ![0, 2]} := by simp
   simpa [hdisj.inter_eq] using
     K.inter_subset_convexHull h₁ h₂ ⟨hmem (by simp), hmem (by simp)⟩
@@ -109,8 +103,8 @@ theorem ncard_triangles_eq_two (hspace : Set.Icc 0 2 ⊆ K.space)
   classical
   have hface {s t : Finset (Fin 2 → ℝ)} (hs : s ∈ K.faces) (hts : t ⊆ s) (ht : t.Nonempty) :
       t ∈ K.faces := K.down_closed hs hts ht
-  refine Finset.ncard_eq_two_of_subset_powersetCard_three (a := ![0, 0]) (b := ![2, 0])
-    (c := ![2, 2]) (d := ![0, 2]) (by simp)
+  refine ncard_eq_two_of_subset_powersetCard_three (a := ![0, 0]) (b := ![2, 0])
+    (c := ![2, 2]) (d := ![0, 2])
     (fun s hs ↦ Finset.mem_coe.2 (Finset.mem_powersetCard.2 ⟨fun x hx ↦ ?_, hs.2⟩)) ?_ ?_
     fun s ⟨hs, _⟩ t ⟨ht, _⟩ has hcs hbt hdt ↦ ?_
   · simpa using hK (SimplicialComplex.mem_vertices_of_mem_faces hs.1 hx)

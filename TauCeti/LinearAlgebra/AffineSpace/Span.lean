@@ -59,6 +59,9 @@ constant on a nonempty set `W₁` whose affine span is a fiber of `ν`, then `ke
   is the image of the complement of its direction under `v ↦ v +ᵥ p`.
 * `AffineEquiv.finrank_vectorSpan_image`: an affine equivalence preserves the dimension of the
   vector span of a set.
+* `Function.Injective.closure_preimage_image_vsub_image`: for an injective additive map `f`, the
+  elements whose images are differences of two points of `f '' t` generate the `vectorSpan` of `t`
+  over `ℤ`.
 * `LinearMap.map_eq_zero_of_affineSpan_eq`: if `f` is constant on a set `W₁` containing a point
   `y`, and `affineSpan W₁ = affineSpan W₂` is a fiber of `ν`, then `ν q = 0` implies `f q = 0`.
 
@@ -66,7 +69,8 @@ constant on a nonempty set `W₁` whose affine span is a fiber of `ν`, then `ke
 
 Adapted from `Mei/Geometry/Affine/Span.lean` in Mei at commit
 `68536122a97fed8e87bc6870b9427151971b9ab2`. Original copyright and author credit are retained.
-`AffineSubspace.image_vaddConst_compl_direction` was added in Tau Ceti and is not from Mei.
+`AffineSubspace.image_vaddConst_compl_direction` and
+`Function.Injective.closure_preimage_image_vsub_image` were added in Tau Ceti and are not from Mei.
 
 Source: https://github.com/yuma-mizuno-lean/Mei/blob/68536122a97fed8e87bc6870b9427151971b9ab2/Mei/Geometry/Affine/Span.lean
 -/
@@ -101,6 +105,19 @@ theorem image_vaddConst_compl_direction {k V P : Type*} [Ring k] [AddCommGroup V
     vsub_vadd]
 
 end AffineSubspace
+
+namespace Function.Injective
+
+/-- Let `f : N →+ F` be injective. The elements of `N` whose images are differences of two points of
+`f '' t` generate the `vectorSpan` of `t` over `ℤ`. -/
+theorem closure_preimage_image_vsub_image {N F : Type*} [AddCommGroup N] [AddGroup F] {f : N →+ F}
+    (hf : Function.Injective f) (t : Set N) :
+    AddSubgroup.closure (f ⁻¹' (f '' t -ᵥ f '' t)) = (vectorSpan ℤ t).toAddSubgroup := by
+  rw [vectorSpan_def, Submodule.span_int_eq_addSubgroupClosure]
+  change AddSubgroup.closure (f ⁻¹' (f '' t - f '' t)) = AddSubgroup.closure (t - t)
+  rw [← Set.image_sub, Set.preimage_image_eq _ hf]
+
+end Function.Injective
 
 namespace LinearMap
 
