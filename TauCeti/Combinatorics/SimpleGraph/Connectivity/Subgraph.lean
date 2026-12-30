@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Subgraph
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
 
 /-!
@@ -39,6 +40,22 @@ open Set
 namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
+
+/-- A finite subset of a preconnected vertex set can be enlarged inside it
+to a finite preconnected set. -/
+theorem Preconnected.exists_finite_induce_preconnected {X Y : Set V}
+    (hX : (G.induce X).Preconnected)
+    (hY : Y.Finite) (hYX : Y ⊆ X) :
+    ∃ Z, Y ⊆ Z ∧ Z ⊆ X ∧ Z.Finite ∧ (G.induce Z).Preconnected := by
+  rcases Y.eq_empty_or_nonempty with rfl | ⟨y, hy⟩
+  · exact ⟨∅, by simp, by simp, Set.finite_empty, .of_subsingleton⟩
+  have hf : (Subtype.val ⁻¹' Y : Set X).Finite := hY.preimage Subtype.val_injective.injOn
+  obtain ⟨t, ht, hc⟩ := extend_finset_to_connected hX (t := hf.toFinset)
+    ⟨⟨y, hYX hy⟩, hf.mem_toFinset.mpr hy⟩
+  refine ⟨Subtype.val '' (t : Set X), ?_, image_subset_iff.mpr (fun x _ ↦ x.property),
+    t.finite_toSet.image _, ?_⟩
+  · exact fun z hz ↦ ⟨⟨z, hYX hz⟩, ht (hf.mem_toFinset.mpr hz), rfl⟩
+  · exact (((Embedding.induce X).isoInduceImage _).connected_iff.mp hc).preconnected
 
 namespace Walk
 
