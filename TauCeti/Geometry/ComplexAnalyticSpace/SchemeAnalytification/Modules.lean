@@ -42,6 +42,8 @@ does not come from an endomorphism of `𝒪_X`.
 
 * `TauCeti.complexSchemeAnalytification.moduleAnalytification X`: the functor `F ↦ F^an` from
   `𝒪_X`-modules to `𝒪_{X^an}`-modules.
+* `TauCeti.complexSchemeAnalytification.moduleAnalytificationAdjunction X`: its adjunction with the
+  direct image along `φ_X`.
 * `TauCeti.complexSchemeAnalytification.moduleAnalytificationUnitIso X`,
   `TauCeti.complexSchemeAnalytification.moduleAnalytificationFreeIso X J`: the isomorphisms
   `(𝒪_X)^an ≅ 𝒪_{X^an}` and `(𝒪_X^(J))^an ≅ 𝒪_{X^an}^(J)`.
@@ -83,15 +85,40 @@ variable (X : LocallyOfFiniteTypeComplexScheme.{u})
 /-- **Analytification of modules.** The functor sending an `𝒪_X`-module `F` to the
 `𝒪_{X^an}`-module `F^an = φ_X^* F`, the pullback along the comparison `φ_X : X^an ⟶ X`.
 
-The body is exposed so that the results on pullback of sheaves of modules along
-`toRingCatSheafHom (comparison X).left` apply to it. -/
--- The `𝒪`-modules of the scheme `X` are by definition those of its underlying locally ringed space.
+It is Mathlib's pullback along `toRingCatSheafHom (comparison X).left`
+(`moduleAnalytification_eq`), left adjoint to the direct image (`moduleAnalytificationAdjunction`).
+The body is exposed because the statements of `moduleAnalytificationAdjunction_eq` and
+`moduleAnalytificationUnitIso_hom` typecheck only if `moduleAnalytification X` unfolds to this
+pullback. -/
+-- The locally ringed space underlying `forgetToLocallyRingedSpace.obj X` is by definition that of
+-- the scheme `X.obj.left`, so the `𝒪`-modules of the two are the same.
 @[expose] def moduleAnalytification :
     X.obj.left.Modules ⥤ (complexSchemeAnalytification.obj X).obj.left.Modules :=
   let F : (forgetToLocallyRingedSpace.obj X).left.Modules ⥤
       (complexSchemeAnalytification.obj X).obj.left.Modules :=
     SheafOfModules.pullback (toRingCatSheafHom (comparison X).left)
   F
+
+/-- Analytification of modules is the pullback of sheaves of modules along the comparison. -/
+theorem moduleAnalytification_eq :
+    moduleAnalytification X = SheafOfModules.pullback (toRingCatSheafHom (comparison X).left) :=
+  (rfl)
+
+/-- **Analytification of modules is left adjoint to the direct image** along the comparison
+`φ_X : X^an ⟶ X`. Its unit `F ⟶ φ_{X,*} F^an` sends a section of `F` to its analytification. -/
+def moduleAnalytificationAdjunction :
+    moduleAnalytification X ⊣
+      (_root_.SheafOfModules.pushforward (toRingCatSheafHom (comparison X).left) :
+        (complexSchemeAnalytification.obj X).obj.left.Modules ⥤
+          (forgetToLocallyRingedSpace.obj X).left.Modules) :=
+  _root_.SheafOfModules.pullbackPushforwardAdjunction (toRingCatSheafHom (comparison X).left)
+
+/-- The adjunction of analytification and direct image is Mathlib's adjunction of pullback and
+pushforward. -/
+theorem moduleAnalytificationAdjunction_eq :
+    moduleAnalytificationAdjunction X = _root_.SheafOfModules.pullbackPushforwardAdjunction
+      (toRingCatSheafHom (comparison X).left) :=
+  (rfl)
 
 /-- The stalk maps of the comparison, as a morphism of ringed spaces, are faithfully flat. -/
 theorem faithfullyFlat_ringStalkMap_comparison
@@ -101,8 +128,7 @@ theorem faithfullyFlat_ringStalkMap_comparison
   exact faithfullyFlat_stalkMap_comparison X x
 
 instance isLeftAdjoint_moduleAnalytification : (moduleAnalytification X).IsLeftAdjoint :=
-  inferInstanceAs
-    (SheafOfModules.pullback (toRingCatSheafHom (comparison X).left)).IsLeftAdjoint
+  (moduleAnalytificationAdjunction X).isLeftAdjoint
 
 instance additive_moduleAnalytification : (moduleAnalytification X).Additive :=
   SheafOfModules.additive_pullback (toRingCatSheafHom (comparison X).left)
@@ -125,6 +151,9 @@ instance preservesFiniteLimits_moduleAnalytification :
 /-- **Analytification of modules is faithful.** -/
 instance faithful_moduleAnalytification : (moduleAnalytification X).Faithful where
   map_injective h := by
+    -- The space underlying `forgetToLocallyRingedSpace.obj X` is by definition that of the scheme
+    -- `X.obj.left`. This is used here and for `range_comparison_base` below, which is about the
+    -- closed points of `X.obj.left`.
     have : JacobsonSpace (forgetToLocallyRingedSpace.obj X).left.toPresheafedSpace :=
       LocallyOfFiniteType.jacobsonSpace X.obj.hom
     refine (SheafOfModules.jointlyFaithful_pullback_of_faithfullyFlat_closedPoints
@@ -156,6 +185,20 @@ theorem moduleAnalytificationUnitIso_hom :
     (moduleAnalytificationUnitIso X).hom =
       _root_.SheafOfModules.pullbackObjUnitToUnit (toRingCatSheafHom (comparison X).left) :=
   (rfl)
+
+/-- The unit map `(𝒪_X)^an ⟶ 𝒪_{X^an}` of the monoidal structure on analytification is
+`moduleAnalytificationUnitIso`. -/
+@[simp]
+theorem η_moduleAnalytification :
+    Functor.OplaxMonoidal.η (moduleAnalytification X) = (moduleAnalytificationUnitIso X).hom :=
+  SheafOfModules.pullback_η (toRingCatSheafHom (comparison X).left)
+
+/-- The unit map `𝒪_{X^an} ⟶ (𝒪_X)^an` of the monoidal structure on analytification is the inverse
+of `moduleAnalytificationUnitIso`. -/
+@[simp]
+theorem ε_moduleAnalytification :
+    Functor.LaxMonoidal.ε (moduleAnalytification X) = (moduleAnalytificationUnitIso X).inv :=
+  SheafOfModules.pullback_ε (toRingCatSheafHom (comparison X).left)
 
 /-- The analytification of the free `𝒪_X`-module on `J` is the free `𝒪_{X^an}`-module on `J`. -/
 def moduleAnalytificationFreeIso (J : Type u) :

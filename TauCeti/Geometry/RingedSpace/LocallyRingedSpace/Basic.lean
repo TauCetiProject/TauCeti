@@ -156,6 +156,43 @@ noncomputable def arrowStalkMapIso {W X Y Z : LocallyRingedSpace.{u}} {l : W ⟶
       rw [stalkMap_comp, stalkMap_comp] at this
       simpa using this.symm)
 
+section arrowStalkMapIso
+
+variable {W X Y Z : LocallyRingedSpace.{u}} {l : W ⟶ X} {f : X ⟶ Z} {g : W ⟶ Y} {j : Y ⟶ Z}
+  (h : l ≫ f = g ≫ j) (w : W) [IsIso (l.stalkMap w)] [IsIso (j.stalkMap (g.base w))]
+
+/-- On sources, `arrowStalkMapIso` is the identification of the stalks of `Z` at the equal points
+`f (l w)` and `j (g w)`, followed by the stalk map of `j`. -/
+@[simp]
+theorem arrowStalkMapIso_hom_left :
+    (arrowStalkMapIso h w).hom.left =
+      Z.presheaf.stalkSpecializes (specializes_of_eq (by
+        rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← comp_base,
+          ← comp_base, h])) ≫ j.stalkMap (g.base w) :=
+  (rfl)
+
+/-- On targets, `arrowStalkMapIso` is the stalk map of `l`. -/
+@[simp]
+theorem arrowStalkMapIso_hom_right : (arrowStalkMapIso h w).hom.right = l.stalkMap w :=
+  (rfl)
+
+/-- On sources, the inverse of `arrowStalkMapIso` is the inverse of the stalk map of `j`, followed
+by the identification of the stalks of `Z` at the equal points `j (g w)` and `f (l w)`. -/
+@[simp]
+theorem arrowStalkMapIso_inv_left :
+    (arrowStalkMapIso h w).inv.left =
+      inv (j.stalkMap (g.base w)) ≫ Z.presheaf.stalkSpecializes (specializes_of_eq (by
+        rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← comp_base,
+          ← comp_base, h])) :=
+  (rfl)
+
+/-- On targets, the inverse of `arrowStalkMapIso` is the inverse of the stalk map of `l`. -/
+@[simp]
+theorem arrowStalkMapIso_inv_right : (arrowStalkMapIso h w).inv.right = inv (l.stalkMap w) :=
+  (rfl)
+
+end arrowStalkMapIso
+
 end LocallyRingedSpace
 
 end AlgebraicGeometry

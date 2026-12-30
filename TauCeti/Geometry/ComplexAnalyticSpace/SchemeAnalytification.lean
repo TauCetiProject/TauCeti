@@ -9,9 +9,7 @@ public import TauCeti.Geometry.ComplexAnalyticSpace.Analytification
 public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.UniversalProperty
 public import TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint
 
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
-import TauCeti.RingTheory.FiniteType.ULift
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Affine
 
 /-!
 # The analytification of complex schemes locally of finite type
@@ -76,37 +74,6 @@ namespace TauCeti
 
 namespace ComplexAnalyticSpace
 
-attribute [local instance] ULift.algebra'
-
-/-- **The spectrum of a finitely generated `ℂ`-algebra has an analytification.** For a finitely
-generated algebra `A` over `ℂ`, lifted to universe `u`, the functor `T ↦ Hom_ℂ(T, Spec A)` on
-complex analytic spaces is representable. -/
-private theorem rightAdjointObjIsDefined_spec_of_finiteType (A : Type u) [CommRing A]
-    [Algebra (ULift.{u} ℂ) A] [Algebra.FiniteType (ULift.{u} ℂ) A] :
-    IsComplexAnalyticSpace.{u}.ι.rightAdjointObjIsDefined
-      (Over.mk (Spec.algebraMap (ULift.{u} ℂ) A).toLRSHom) := by
-  obtain ⟨n, I, ⟨e⟩⟩ := Algebra.FiniteType.exists_uliftMvPolynomialQuotient_algEquiv.{0, u, u}
-    (R := ℂ) A
-  -- `Spec A` is isomorphic over `Spec ℂ` to `Spec (ℂ[X] ⧸ I)`, which has an analytification.
-  let ψ : ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I) →+* A := e
-  have hS := Ideal.rightAdjointObjIsDefined_specQuotient I
-  rw [← Spec.algebraMap_ulift_toLRSHom ℂ (MvPolynomial (Fin n) ℂ ⧸ I)] at hS
-  have hw : (Spec.map (CommRingCat.ofHom ψ)).toLRSHom ≫
-      (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))).toLRSHom =
-      (Spec.algebraMap (ULift.{u} ℂ) A).toLRSHom := by
-    rw [← Scheme.Hom.comp_toLRSHom, Spec.map_algHom_comp_map_algebraMap e]
-  have : IsIso (CommRingCat.ofHom ψ) := (ConcreteCategory.isIso_iff_bijective _).mpr e.bijective
-  let j : Over.mk (Spec.algebraMap (ULift.{u} ℂ) A).toLRSHom ⟶ Over.mk
-      (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))).toLRSHom :=
-    Over.homMk _ hw
-  -- `j.left` is `(Spec.map ψ).toLRSHom` (`Over.homMk_left`), which is
-  -- `Scheme.forgetToLocallyRingedSpace.map (Spec.map ψ)` (`Scheme.forgetToLocallyRingedSpace_map`);
-  -- `Spec.map ψ` is an isomorphism, hence an open immersion.
-  have : LocallyRingedSpace.IsOpenImmersion j.left :=
-    inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
-      (Scheme.forgetToLocallyRingedSpace.map (Spec.map (CommRingCat.ofHom ψ))))
-  exact rightAdjointObjIsDefined_of_isOpenImmersion j hS
-
 /-- **Complex schemes locally of finite type have an analytification.** If `X` is a scheme over
 `Spec ℂ` whose structure morphism `f` is locally of finite type, then the functor
 `T ↦ Hom_ℂ(T, X)` on complex analytic spaces is representable. -/
@@ -114,15 +81,12 @@ theorem rightAdjointObjIsDefined_of_locallyOfFiniteType {X : Scheme.{u}}
     (f : X ⟶ Spec (.of (ULift.{u} ℂ))) [LocallyOfFiniteType f] :
     IsComplexAnalyticSpace.{u}.ι.rightAdjointObjIsDefined (Over.mk f.toLRSHom) := by
   refine rightAdjointObjIsDefined_iff_forall_exists_isOpenImmersion.mpr fun x ↦ ?_
-  -- An affine open chart `g : Spec R ⟶ X` around `x` on which `f` is of finite type.
-  obtain ⟨R, g, _, y, φ, hφ, hy, hfin⟩ := f.exists_isOpenImmersion_finiteType x
-  let : Algebra (ULift.{u} ℂ) R := φ.hom.toAlgebra
-  have : Algebra.FiniteType (ULift.{u} ℂ) R := hfin
-  have hg : g.toLRSHom ≫ f.toLRSHom = (Spec.algebraMap (ULift.{u} ℂ) R).toLRSHom :=
-    (Scheme.Hom.comp_toLRSHom g f).symm.trans (congrArg Scheme.Hom.toLRSHom hφ.symm)
-  exact ⟨Over.mk (Spec.algebraMap (ULift.{u} ℂ) R).toLRSHom,
-    (Over.homMk g.toLRSHom hg : Over.mk _ ⟶ Over.mk f.toLRSHom), ‹IsOpenImmersion g›, ⟨y, hy⟩,
-    rightAdjointObjIsDefined_spec_of_finiteType R⟩
+  obtain ⟨n, I, j, hj, hjf, hx⟩ := f.exists_isOpenImmersion_uliftMvPolynomialQuotient x
+  refine ⟨_, Over.homMk j.toLRSHom ((Scheme.Hom.comp_toLRSHom j f).symm.trans
+    (congrArg Scheme.Hom.toLRSHom hjf)), ?_, ?_, Ideal.rightAdjointObjIsDefined_specQuotient I⟩
+  -- An open immersion of schemes is by definition one of locally ringed spaces, with the same map
+  -- on points.
+  exacts [hj, hx]
 
 end ComplexAnalyticSpace
 

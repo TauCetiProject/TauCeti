@@ -7,16 +7,11 @@ module
 
 public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.Completion
 public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
-import TauCeti.Geometry.ComplexAnalyticSpace.Noetherian
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Affine
 import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.Affine
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
-import TauCeti.Geometry.RingedSpace.OpenImmersion
 import TauCeti.RingTheory.AdicCompletion.AlgHom
-import TauCeti.RingTheory.AdicCompletion.Flat.Basic
-import TauCeti.RingTheory.FiniteType.ULift
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
-import Mathlib.AlgebraicGeometry.Noetherian
 
 /-!
 # Completed local rings of complex schemes and of their analytifications
@@ -74,7 +69,6 @@ open LocallyOfFiniteTypeComplexScheme (forgetToLocallyRingedSpace)
 variable (X : LocallyOfFiniteTypeComplexScheme.{u})
   (x : (complexSchemeAnalytification.obj X).obj.left)
 
-attribute [local instance] ULift.algebra' in
 /-- **The comparison of stalks is that of an affine model.** For every point `x` of `X^an` there are
 an ideal `I` of a polynomial ring `ℂ[X₀, …, Xₙ₋₁]` and a point `y` of the affine analytic model of
 `I` such that the stalk map of the comparison `X^an ⟶ X` at `x` is isomorphic to the stalk map of
@@ -84,44 +78,33 @@ theorem exists_arrowStalkMapIso_toSpecQuotient :
       (y : (Ideal.toComplexAnalyticSpace.{u} I).obj.left),
       Nonempty (Arrow.mk ((comparison X).left.stalkMap x) ≅
         Arrow.mk ((Ideal.toSpecQuotient I).left.stalkMap y)) := by
-  obtain ⟨R, g, _, z, φ, hφ, hz', hfin⟩ :=
-    X.obj.hom.exists_isOpenImmersion_finiteType ((comparison X).left.base x)
-  let : Algebra (ULift.{u} ℂ) R := φ.hom.toAlgebra
-  have : Algebra.FiniteType (ULift.{u} ℂ) R := hfin
-  obtain ⟨n, I, ⟨e⟩⟩ := Algebra.FiniteType.exists_uliftMvPolynomialQuotient_algEquiv.{0, u, u}
-    (R := ℂ) R
-  let ψ : CommRingCat.of (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I)) ≅ R :=
-    e.toRingEquiv.toCommRingCatIso
-  have hψ : CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift ≫ ψ.hom = φ := by
-    ext c
-    -- `φ` is the algebra map of `R`, and the lift of `algebraMap ℂ _` is that of the source of `e`,
-    -- both by definition.
-    exact e.commutes c
-  -- `k` is an open immersion over `ℂ` from `Spec (ℂ[X] ⧸ I)` onto a neighbourhood of `φ_X x`.
-  let k : Spec (.of (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))) ⟶ X.obj.left := Spec.map ψ.inv ≫ g
-  have hk : k ≫ X.obj.hom =
-      Spec.map (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift) := by
-    rw [Category.assoc, ← hφ, ← Spec.map_comp, ← hψ, Category.assoc, ψ.hom_inv_id,
-      Category.comp_id]
-  let j : Over.mk (Spec.locallyRingedSpaceMap (CommRingCat.ofHom
+  -- `j` is an open immersion over `ℂ` from `Spec (ℂ[X] ⧸ I)` onto a neighbourhood of `φ_X x`.
+  obtain ⟨n, I, k, _, hk, hx⟩ :=
+    X.obj.hom.exists_isOpenImmersion_uliftMvPolynomialQuotient ((comparison X).left.base x)
+  let j : Ideal.specQuotient I ⟶ X := ObjectProperty.homMk (Over.homMk k hk)
+  have : IsOpenImmersion j.hom.left := ‹IsOpenImmersion k›
+  -- So the affine analytic model is an open subspace of `X^an`, and it contains `x`.
+  obtain ⟨z, hz⟩ := (range_map_base j).ge hx
+  let i := Ideal.specQuotientAnalytificationIso I
+  let l := i.inv ≫ complexSchemeAnalytification.map j
+  -- `Ideal.specQuotient I`, viewed as a locally ringed space over `ℂ`, is by definition the target
+  -- of `Ideal.toSpecQuotient I`.
+  let j' : Over.mk (Spec.locallyRingedSpaceMap (CommRingCat.ofHom
       (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift)) ⟶ forgetToLocallyRingedSpace.obj X :=
-    Over.homMk k.toLRSHom ((Scheme.Hom.comp_toLRSHom k _).symm.trans (congrArg _ hk))
-  -- An open immersion of schemes is by definition one of locally ringed spaces.
-  have : LocallyRingedSpace.IsOpenImmersion j.left := inferInstanceAs (IsOpenImmersion k)
-  -- The affine analytic model is the analytification of this neighbourhood, so it is an open
-  -- subspace of `X^an`, and it contains `x`.
-  have hI := (Ideal.isAnalytificationOn_toSpecQuotient I).comp_isOpenImmersion j
-  obtain ⟨l, hl⟩ := (isAnalytificationOn_comparison (X := X)).exists_hom _ (Set.subset_univ _)
-  have := isAnalytificationOn_comparison.isOpenImmersion_of_comp_eq hI l hl
-  have hx : x ∈ Set.range l.hom.left.base := by
-    rw [isAnalytificationOn_comparison.range_eq_preimage_of_comp_eq hI l hl, Set.mem_preimage,
-      LocallyRingedSpace.IsOpenImmersion.coe_opensRange]
-    refine ⟨Spec.map ψ.hom z, ?_⟩
-    have hz : Spec.map ψ.hom ≫ k = g := by
-      rw [← Spec.map_comp_assoc, ψ.inv_hom_id, Spec.map_id, Category.id_comp]
-    exact (Scheme.Hom.comp_apply _ _ z).symm.trans
-      ((congrArg (fun k : Spec R ⟶ _ ↦ k z) hz).trans hz')
-  obtain ⟨y, rfl⟩ := hx
+    forgetToLocallyRingedSpace.map j
+  have hl : l.hom ≫ comparison X = Ideal.toSpecQuotient I ≫ j' := by
+    simp only [l, ObjectProperty.FullSubcategory.comp_hom, Category.assoc, map_comp_comparison]
+    exact Ideal.specQuotientAnalytificationIso_inv_comp_comparison_assoc I _
+  have hil : i.hom.hom.left ≫ l.hom.left = (complexSchemeAnalytification.map j).hom.left :=
+    congrArg (·.hom.left) (i.hom_inv_id_assoc (complexSchemeAnalytification.map j))
+  have : LocallyRingedSpace.IsOpenImmersion j'.left :=
+    LocallyOfFiniteTypeComplexScheme.isOpenImmersion_forgetToLocallyRingedSpace_map j
+  -- Composites of morphisms over `ℂ` are by definition composites of the underlying morphisms.
+  have : LocallyRingedSpace.IsOpenImmersion l.hom.left :=
+    inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
+      (i.inv.hom.left ≫ (complexSchemeAnalytification.map j).hom.left))
+  obtain ⟨y, rfl⟩ : ∃ y, l.hom.left.base y = x :=
+    ⟨i.hom.hom.left.base z, (LocallyRingedSpace.base_mem_iff_of_comp_eq hil (W := {x})).mpr hz⟩
   exact ⟨n, I, y, ⟨LocallyRingedSpace.arrowStalkMapIso (congrArg (·.left) hl) y⟩⟩
 
 /-- **The comparison is an isomorphism on jets.** The stalk map of the comparison `X^an ⟶ X` induces
@@ -184,6 +167,20 @@ def completedAnalyticStalkComparison :
     (maximalIdeal_comap ((comparison X).left.stalkMap x).hom).ge
     (quotientMap_stalkMap_comparison_bijective X x)).toRingEquiv
 
+/-- Modulo the `k`-th powers of the maximal ideals, the completed-stalk comparison is the
+isomorphism on jets `quotientMap_stalkMap_comparison_bijective` induced by the stalk map. -/
+@[simp]
+theorem evalₐ_completedAnalyticStalkComparison (k : ℕ)
+    (z : AdicCompletion (maximalIdeal ((forgetToLocallyRingedSpace.obj X).left.presheaf.stalk
+        ((comparison X).left.base x)))
+        ((forgetToLocallyRingedSpace.obj X).left.presheaf.stalk ((comparison X).left.base x))) :
+    AdicCompletion.evalₐ _ k (completedAnalyticStalkComparison X x z) =
+      Ideal.quotientMap _ ((comparison X).left.stalkMap x).hom
+        ((Ideal.pow_right_mono (maximalIdeal_comap ((comparison X).left.stalkMap x).hom).ge k).trans
+          (Ideal.le_comap_pow _ k)) (AdicCompletion.evalₐ _ k z) :=
+  (congrArg _ (AdicCompletion.mapEquivOfBijective_apply _ _ _ _)).trans
+    (AdicCompletion.evalₐ_mapₐ _ (maximalIdeal_comap ((comparison X).left.stalkMap x).hom).ge k z)
+
 /-- The completed-stalk comparison extends the stalk map of the comparison `X^an ⟶ X`. -/
 @[simp]
 theorem completedAnalyticStalkComparison_of
@@ -207,16 +204,8 @@ a point `x` of `X^an`, the canonical map from the local ring of `X` at the image
 of `X^an` at `x` is faithfully flat. -/
 theorem faithfullyFlat_stalkMap_comparison :
     ((comparison X).left.stalkMap x).hom.FaithfullyFlat := by
-  let A := (forgetToLocallyRingedSpace.obj X).left.presheaf.stalk ((comparison X).left.base x)
-  let B := (complexSchemeAnalytification.obj X).obj.left.presheaf.stalk x
-  have := LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
-  have hX (z : X.obj.left) : IsNoetherianRing (X.obj.left.presheaf.stalk z) := inferInstance
-  -- `A` is by definition the stalk of the locally Noetherian scheme `X` at the image of `x`.
-  have : IsNoetherianRing A := hX _
-  let _ : Algebra A B := ((comparison X).left.stalkMap x).hom.toAlgebra
-  have : IsLocalHom (algebraMap A B) := (comparison X).left.prop x
-  exact RingHom.faithfullyFlat_algebraMap_iff.mpr
-    (Module.FaithfullyFlat.of_bijective_quotientMap_maximalIdeal_pow (A := A) (B := B)
-      (quotientMap_stalkMap_comparison_bijective X x))
+  obtain ⟨n, I, y, ⟨e⟩⟩ := exists_arrowStalkMapIso_toSpecQuotient X x
+  exact (RingHom.FaithfullyFlat.respectsIso.arrow_mk_iso_iff e).mpr
+    (Ideal.faithfullyFlat_stalkMap_toSpecQuotient I y)
 
 end TauCeti.complexSchemeAnalytification
