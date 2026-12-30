@@ -629,33 +629,21 @@ variable {D : Type u} [Category.{v} D] [Preadditive D] [HasFiniteCoproducts D]
 /-- The inclusion of `A[m, m]` in the total of an interval diagram, as the summand of the
 one-vertex flag `m`. -/
 def vertexι (A : IntervalDiagram S (ChainComplex D ℕ)) (m : S) :
-    A.obj (op (NonemptyInterval.pure m)) ⟶ A.total where
-  f q := (A.vertexFlagι m).f q ≫
-    HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) 0 q q (zero_add q)
-  comm' := by
-    rintro _ q rfl
-    rw [Category.assoc, HomologicalComplex₂.total_d, Preadditive.comp_add,
-      HomologicalComplex₂.ι_D₁, HomologicalComplex₂.ι_D₂,
-      HomologicalComplex₂.d₁_eq_zero _ _ _ _ _ (by simp), zero_add,
-      HomologicalComplex₂.d₂_eq _ _ 0 (ComplexShape.down_mk _ _ rfl) q (by simp),
-      ← Category.assoc, ← (A.vertexFlagι m).comm]
-    simp
+    A.obj (op (NonemptyInterval.pure m)) ⟶ A.total :=
+  A.vertexFlagι m ≫ HomologicalComplex₂.columnZeroι A.flagComplex
 
 lemma vertexι_f (A : IntervalDiagram S (ChainComplex D ℕ)) (m : S) (q : ℕ) :
     (A.vertexι m).f q = (A.vertexFlagι m).f q ≫
-      HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) 0 q q (zero_add q) :=
-  (rfl)
+      HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) 0 q q (zero_add q) := by
+  rw [vertexι, HomologicalComplex.comp_f, HomologicalComplex₂.columnZeroι_f]
 
 /-- The inclusion of the value on a one-point interval in the total is natural in the interval
 diagram. -/
 @[reassoc (attr := simp)]
 lemma vertexι_totalMap {A B : IntervalDiagram S (ChainComplex D ℕ)} (α : A ⟶ B) (m : S) :
     A.vertexι m ≫ totalMap α = α.app (op (NonemptyInterval.pure m)) ≫ B.vertexι m := by
-  -- `vertexι` is `vertexFlagι` followed by the inclusion of column `0` in the total.
-  ext q : 1
-  simp only [HomologicalComplex.comp_f, vertexι, Category.assoc, ιTotal_totalMap]
-  rw [← HomologicalComplex.comp_f_assoc, vertexFlagι_flagComplexMap_f,
-    HomologicalComplex.comp_f_assoc]
+  rw [vertexι, vertexι, totalMap, Category.assoc, ← HomologicalComplex₂.columnZeroι_naturality,
+    vertexFlagι_flagComplexMap_f_assoc]
 
 variable (S D) in
 /-- The inclusion of the value on the one-point interval `[m, m]` in the flag total, as a natural

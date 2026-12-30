@@ -348,3 +348,11 @@ theorem projectiveCharpolyRev_eq_pow_of_isNilpotent_sub_smul_of_isUnit (f : Modu
 end CommRing
 
 end LinearMap
+
+/-- Over a reduced commutative ring, a nilpotent matrix has reversed characteristic
+polynomial `1`. -/
+theorem Matrix.charpolyRev_eq_one_of_isNilpotent {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [CommRing R] [IsReduced R] {A : Matrix ι ι R} (hA : IsNilpotent A) : A.charpolyRev = 1 := by
+  simpa only [LinearMap.projectiveCharpolyRev_eq_charpolyRev (Pi.basisFun R ι),
+    LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin] using
+    LinearMap.projectiveCharpolyRev_eq_one_of_isNilpotent (A.isNilpotent_mulVecLin_iff.2 hA)

@@ -21,7 +21,7 @@ open TauCeti
 
 -- `id : ℚ → ℚ` is a `1`-dimensional pseudocharacter.
 example : IsPseudocharacter (LinearMap.id : ℚ →ₗ[ℚ] ℚ) 1 :=
-  (isPseudocharacter_one_iff _).mpr ⟨rfl, fun _ _ ↦ rfl⟩
+  (LinearMap.isPseudocharacter_one_iff _).mpr ⟨rfl, fun _ _ ↦ rfl⟩
 
 -- The trace on `M₂(ℚ)` is not a `1`-dimensional pseudocharacter: `T(1) = 2 ≠ 1`.
 example : ¬ IsPseudocharacter (Matrix.traceLinearMap (Fin 2) ℚ ℚ) 1 := fun h ↦ by

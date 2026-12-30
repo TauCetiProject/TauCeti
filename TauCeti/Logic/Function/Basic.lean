@@ -24,7 +24,8 @@ nonempty types is surjective, or bijective, exactly when every `f i` is (`Pi.map
 If the range of `b` lies in the range of `a`, then `b` factors through `a` as
 `a ∘ (invFun a ∘ b) = b` (`Function.comp_invFun_comp_of_range_subset`). If moreover `a` is
 injective and `range b = range a ∩ W`, then `invFun a ∘ b` has range `a⁻¹(W)`
-(`Function.Injective.range_invFun_comp`).
+(`Function.Injective.range_invFun_comp`). If a class of predicates admits a universal predicate,
+the diagonal complement lies outside the class (`Function.not_of_universal`).
 -/
 
 public section
@@ -99,6 +100,15 @@ theorem Injective.range_invFun_comp (ha : Injective a) {W : Set C} (h : range b 
     exact ⟨y, by rw [comp_apply, hy, leftInverse_invFun ha]⟩
 
 end invFun
+
+/-- **Diagonalization against a universal predicate.** If every predicate in a class `C` is
+extensionally equal to a section `U e` of `U : α → α → Prop`, then the diagonal complement
+`fun a => ¬ U a a` does not belong to `C`. -/
+theorem not_of_universal {α : Sort*} {U : α → α → Prop} {C : (α → Prop) → Prop}
+    (hU : ∀ p : α → Prop, C p → ∃ e : α, ∀ a, p a ↔ U e a) :
+    ¬ C fun a => ¬ U a a := fun h => by
+  obtain ⟨e, he⟩ := hU _ h
+  exact iff_not_self (he e).symm
 
 end Function
 
