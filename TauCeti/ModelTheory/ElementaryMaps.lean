@@ -81,16 +81,6 @@ theorem ElementaryEmbedding.coe_toWithConstants {L : Language} {M N γ : Type*} 
     ⇑(f.toWithConstants hf) = f :=
   (rfl)
 
-/-- Lifting an elementary embedding to a language with added constants does not change its
-values. -/
-@[simp]
-theorem ElementaryEmbedding.toWithConstants_apply {L : Language} {M N γ : Type*} [L.Structure M]
-    [L.Structure N] [L[[γ]].Structure M] [L[[γ]].Structure N]
-    [(L.lhomWithConstants γ).IsExpansionOn M] [(L.lhomWithConstants γ).IsExpansionOn N]
-    (f : M ↪ₑ[L] N) (hf : ∀ c : γ, f (L.con c : M) = (L.con c : N)) (x : M) :
-    f.toWithConstants hf x = f x :=
-  (rfl)
-
 /-- The underlying embedding of `ElementaryEmbedding.toWithConstants` is
 `Embedding.toWithConstants`. -/
 @[simp]
@@ -100,7 +90,7 @@ theorem ElementaryEmbedding.toWithConstants_toEmbedding {L : Language} {M N γ :
     (f : M ↪ₑ[L] N) (hf : ∀ c : γ, f (L.con c : M) = (L.con c : N)) :
     (f.toWithConstants hf).toEmbedding = f.toEmbedding.toWithConstants hf :=
   Embedding.ext fun x =>
-    (ElementaryEmbedding.toWithConstants_apply f hf x).trans
-      (Embedding.toWithConstants_apply f.toEmbedding hf x).symm
+    (congrFun (ElementaryEmbedding.coe_toWithConstants f hf) x).trans
+      (congrFun (Embedding.coe_toWithConstants f.toEmbedding hf) x).symm
 
 end FirstOrder.Language

@@ -78,7 +78,7 @@ theorem IsModelComplete.isComplete_union_atomicDiagram (h : T.IsModelComplete)
     (M : Type w) [L.Structure M] [M ⊨ T] [Nonempty M] :
     ((L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M).IsComplete := by
   have : M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
-    model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, inferInstance⟩
+    (Embedding.refl L M).model_onTheory_union_atomicDiagram T
   refine IsComplete.isComplete_iff_models_elementarily_equivalent.2
     ⟨Model.isSatisfiable M, fun N₁ N₂ => ?_⟩
   exact (h.elementarilyEquivalent_withConstants (M := M) (N := N₁)).symm.trans
@@ -90,7 +90,7 @@ theorem IsModelComplete.models_sentence_union_atomicDiagram_iff (h : T.IsModelCo
     {M : Type w} [L.Structure M] [M ⊨ T] [Nonempty M] {φ : L[[M]].Sentence} :
     ((L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M) ⊨ᵇ φ ↔ M ⊨ φ := by
   have : M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
-    model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, inferInstance⟩
+    (Embedding.refl L M).model_onTheory_union_atomicDiagram T
   exact ((h.isComplete_union_atomicDiagram M).realize_sentence_iff φ M).symm
 
 /-- If `M` is a nonempty model of `T` and `T ∪ diag(M)` is complete, then every `L`-embedding
@@ -103,15 +103,15 @@ theorem IsComplete.realize_embedding_of_union_atomicDiagram
   have : Nonempty N := .map f ‹_›
   let : (constantsOn M).Structure N := constantsOn.structure f
   have : M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
-    model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, inferInstance⟩
+    (Embedding.refl L M).model_onTheory_union_atomicDiagram T
   have : N ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
-    model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, f.model_atomicDiagram⟩
+    f.model_onTheory_union_atomicDiagram T
   have hMN : M ≅[L[[M]]] N := h.models_elementarily_equivalent M N
-  have hφ := (hMN.realize_sentence (Formula.equivSentence (φ.relabel x))).symm
-  simp only [Formula.realize_equivSentence, Formula.realize_relabel,
-    coe_con_constantsOn_structure (L := L) f, coe_con_constantsOn_structure (L := L) id,
-    Function.id_comp] at hφ
-  exact hφ
+  have : N ⊨ L.elementaryDiagram M := hMN.theory_model
+  have hcoe : ⇑(ElementaryEmbedding.ofModelsElementaryDiagram L M N) = f :=
+    funext fun m => coe_con_constantsOn_structure (L := L) f m
+  rw [← hcoe]
+  exact (ElementaryEmbedding.ofModelsElementaryDiagram L M N).map_formula φ x
 
 /-- **The atomic diagram criterion for model completeness.** A theory `T` is model complete if and
 only if `T ∪ diag(M)` is complete for every nonempty model `M` of `T`. -/

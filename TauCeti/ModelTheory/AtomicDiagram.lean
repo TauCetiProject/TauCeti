@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.ModelTheory.Complexity
-public import Mathlib.ModelTheory.ElementaryMaps
 import TauCeti.ModelTheory.Complexity
 import TauCeti.ModelTheory.LanguageMap
 import TauCeti.ModelTheory.Term.Constants
@@ -83,7 +82,7 @@ theorem atomicDiagram_subset_elementaryDiagram : L.atomicDiagram M ⊆ L.element
 
 /-- Every structure models its own atomic diagram. -/
 instance model_atomicDiagram_self : M ⊨ L.atomicDiagram M :=
-  Theory.model_iff _ |>.2 fun _ hφ => hφ.2
+  Theory.model_iff_subset_completeTheory.2 (L.atomicDiagram_subset_elementaryDiagram M)
 
 /-- An `L[[M]]`-expansion `N` models the atomic diagram of `M` if and only if `N` and `M` satisfy
 the same quantifier-free sentences of `L[[M]]`. -/
@@ -148,12 +147,6 @@ theorem Embedding.coe_ofModelsAtomicDiagram [N ⊨ L.atomicDiagram M] :
     ⇑(Embedding.ofModelsAtomicDiagram L M N) = fun m => (L.con m : N) :=
   (rfl)
 
-/-- `Embedding.ofModelsAtomicDiagram` sends each `m : M` to the interpretation of `L.con m`. -/
-@[simp]
-theorem Embedding.ofModelsAtomicDiagram_apply [N ⊨ L.atomicDiagram M] (m : M) :
-    Embedding.ofModelsAtomicDiagram L M N m = (L.con m : N) :=
-  (rfl)
-
 /-- For a model of the elementary diagram, the canonical embedding from the atomic diagram agrees
 with the underlying embedding of `ElementaryEmbedding.ofModelsElementaryDiagram`. -/
 theorem Embedding.ofModelsAtomicDiagram_eq_ofModelsElementaryDiagram
@@ -182,6 +175,17 @@ theorem Embedding.model_atomicDiagram {L : Language.{u, v}} {M : Type w} {N : Ty
   exact model_atomicDiagram_of_embedding L M f fun m =>
     (coe_con_constantsOn_structure (L := L) f m).symm
 
+/-- If `f : M ↪[L] N` is an `L`-embedding into a model of `T`, then `N` models
+`(L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M` when each constant `L.con m` is
+interpreted as `f m`. -/
+theorem Embedding.model_onTheory_union_atomicDiagram {L : Language.{u, v}} {M : Type w}
+    {N : Type w'} [L.Structure M] [L.Structure N] (T : L.Theory) [N ⊨ T] (f : M ↪[L] N) :
+    letI : (constantsOn M).Structure N := constantsOn.structure f
+    N ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M := by
+  let : (constantsOn M).Structure N := constantsOn.structure f
+  exact ((LHom.onTheory_model (L.lhomWithConstants M) T).2 inferInstance).union
+    f.model_atomicDiagram
+
 /-- **Diagram Lemma.** An `L[[M]]`-expansion `N` of an `L`-structure models the atomic diagram of
 `M` if and only if there is an `L`-embedding `M ↪[L] N` interpreting every constant `L.con m`. -/
 theorem model_atomicDiagram_iff_exists_embedding :
@@ -200,8 +204,7 @@ theorem isSatisfiable_atomicDiagram : (L.atomicDiagram M).IsSatisfiable := by
       { funMap := fun _ _ => ()
         RelMap := fun R _ => ∃ y : Fin _ → M, Structure.RelMap R y }
     let f : M ↪[L] Unit :=
-      { toFun := isEmptyElim
-        inj' := fun a => isEmptyElim a
+      { toEmbedding := Function.Embedding.ofIsEmpty
         map_fun' := fun g x => isEmptyElim (Structure.funMap g x)
         map_rel' := fun R x =>
           ⟨fun ⟨y, hy⟩ => Subsingleton.elim y x ▸ hy, fun hx => ⟨x, hx⟩⟩ }

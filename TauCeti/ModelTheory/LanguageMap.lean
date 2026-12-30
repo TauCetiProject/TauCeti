@@ -512,15 +512,6 @@ theorem Embedding.coe_toWithConstants {L : Language} {M N γ : Type*} [L.Structu
     ⇑(f.toWithConstants hf) = f :=
   (rfl)
 
-/-- Lifting `f` to a language with added constants does not change its values. -/
-@[simp]
-theorem Embedding.toWithConstants_apply {L : Language} {M N γ : Type*} [L.Structure M]
-    [L.Structure N] [L[[γ]].Structure M] [L[[γ]].Structure N]
-    [(L.lhomWithConstants γ).IsExpansionOn M] [(L.lhomWithConstants γ).IsExpansionOn N]
-    (f : M ↪[L] N) (hf : ∀ c : γ, f (L.con c : M) = (L.con c : N)) (x : M) :
-    f.toWithConstants hf x = f x :=
-  (rfl)
-
 /-- Lifting `f` to a language with added constants preserves its underlying function embedding. -/
 @[simp]
 theorem Embedding.toWithConstants_toEmbedding {L : Language} {M N γ : Type*} [L.Structure M]

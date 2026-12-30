@@ -104,7 +104,7 @@ theorem not_isModelComplete_zGroup : ¬ Theory.zGroup.IsModelComplete := by
   intro h
   have := OrderedGroup.model_zGroup_multiplicative_int
   exact not_isModelComplete_completeTheory_multiplicative_int
-    (h.mono fun _ hφ => Theory.realize_sentence_of_mem _ hφ)
+    (h.mono Theory.completeTheory.subset)
 
 /-- Adding the atomic diagram of `Multiplicative ℤ` to `Theory.zGroup` does not produce a
 complete theory: the identity and squaring expansions of `Multiplicative ℤ` both model it and
@@ -202,8 +202,7 @@ private noncomputable def pemptyToUnitEmb (p : Prop) :
     PEmpty.{1} ↪[unaryPredicateLanguage] Unit :=
   letI : unaryPredicateLanguage.Structure PEmpty.{1} := pemptyUnaryRelStructure
   letI : unaryPredicateLanguage.Structure Unit := unitUnaryRelStructure p
-  { toFun := PEmpty.elim
-    inj' := fun x => PEmpty.elim x
+  { toEmbedding := Function.Embedding.ofIsEmpty
     map_fun' := fun g => isEmptyElim g
     map_rel' := fun R xs => by
       cases R
@@ -217,15 +216,10 @@ private noncomputable def unitUnaryRelModel (p : Prop) :
       ((unaryPredicateLanguage.lhomWithConstants PEmpty.{1}).onTheory atMostOneTheory ∪
         unaryPredicateLanguage.atomicDiagram PEmpty.{1}) :=
   letI : unaryPredicateLanguage.Structure PEmpty.{1} := pemptyUnaryRelStructure
-  letI S := unitUnaryRelStructure p
-  letI f := pemptyToUnitEmb p
-  letI W : unaryPredicateLanguage[[PEmpty.{1}]].Structure Unit :=
-    @withConstantsStructure unaryPredicateLanguage Unit S PEmpty.{1} (constantsOn.structure f)
-  { Carrier := Unit, struc := W, nonempty' := inferInstance
-    is_model := @Theory.model_union_iff _ Unit W _ _ |>.2
-      ⟨@LHom.onTheory_model _ _ Unit S W _ _ _ |>.2
-        ((@model_atMostOneTheory_iff Unit S).2 inferInstance),
-        @Embedding.model_atomicDiagram _ _ _ pemptyUnaryRelStructure S f⟩ }
+  letI : unaryPredicateLanguage.Structure Unit := unitUnaryRelStructure p
+  letI : (constantsOn PEmpty.{1}).Structure Unit := constantsOn.structure (pemptyToUnitEmb p)
+  haveI : Unit ⊨ atMostOneTheory := (model_atMostOneTheory_iff Unit).2 inferInstance
+  ((pemptyToUnitEmb p).model_onTheory_union_atomicDiagram atMostOneTheory).bundled
 
 /-- The sentence `∃ x, R x` in `unaryPredicateLanguage[[PEmpty]]`. -/
 private noncomputable def exUnaryRelSentence : unaryPredicateLanguage[[PEmpty.{1}]].Sentence :=
@@ -238,8 +232,9 @@ private theorem realize_exUnaryRelSentence_unitUnaryRelModel (p : Prop) :
   let : unaryPredicateLanguage.Structure PEmpty.{1} := pemptyUnaryRelStructure
   let : unaryPredicateLanguage.Structure Unit := unitUnaryRelStructure p
   let : (constantsOn PEmpty.{1}).Structure Unit := constantsOn.structure (pemptyToUnitEmb p)
+  change Unit ⊨ exUnaryRelSentence ↔ p
   simp only [exUnaryRelSentence, Sentence.Realize, Formula.Realize, BoundedFormula.realize_ex,
-    BoundedFormula.realize_rel]
+    BoundedFormula.realize_rel, LHom.map_onRelation]
   exact ⟨fun ⟨_, h⟩ => h, fun h => ⟨(), h⟩⟩
 
 /-- There is a model complete theory with `PEmpty` as a model for which `T ∪ diag(PEmpty)` is not
