@@ -167,11 +167,10 @@ theorem val_map_mul_cutGL_inv_mul {B : Type*} [CommRing B] (f : A →+* B)
 its cuts along `e` and `f`. -/
 theorem cutGL_add_of_mul_eq_zero (he : IsIdempotentElem e) {f : A} (hf : IsIdempotentElem f)
     (h0 : e * f = 0) (g : GL n A) :
-    (he.add hf (by rw [mul_comm f, h0, add_zero])).cutGL g = he.cutGL g * hf.cutGL g := by
-  ext : 1
-  simp only [Units.val_mul, val_cutGL, add_mul, mul_add, smul_mul_smul_comm, mul_sub, sub_mul, h0,
-    mul_one, one_mul]
-  module
+    (he.add hf (by rw [mul_comm f, h0, add_zero])).cutGL g = he.cutGL g * hf.cutGL g :=
+  Units.ext <| by
+    simpa only [Units.val_mul, val_cutGL, cut_apply] using
+      (he.cut_mul_cut_of_mul_eq_zero hf h0 g.val).symm
 
 /-- An invertible matrix is the product of its cuts along the complementary idempotents `e` and
 `1 - e`. -/
