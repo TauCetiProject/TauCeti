@@ -25,9 +25,10 @@ import TauCeti.Data.Nat.Cast.Order.Field
 Write `Bₙ f = ∑_{k ≤ n} f (k / n) • bₙ,ₖ` for the Bernstein polynomials of a function `f` on
 `[0, 1]`, where `bₙ,ₖ = bernsteinPolynomial ℝ n k`. Voronovskaya's theorem says that
 `n (Bₙ f(x) - f(x))` tends to `x (1 - x) f''(x) / 2` for every bounded `f` that is twice
-differentiable at `x`. So, however smooth `f` is, `Bₙ f` converges to `f` uniformly on `[0, 1]` at
-the exact order `1 / n`, unless `f'' = 0` on `[0, 1]`. At a single point `x` the order is exactly
-`1 / n` when `x (1 - x) f''(x) ≠ 0`.
+differentiable at `x`. For `f ∈ C²[0, 1]` this convergence is uniform on `[0, 1]`, so, however much
+smoother `f` is, `Bₙ f` converges to `f` uniformly on `[0, 1]` at the exact order `1 / n`, unless
+`f'' = 0` on `[0, 1]`. At a single point `x` at which `f` is bounded on `[0, 1]` and twice
+differentiable as above, the order is exactly `1 / n` when `x (1 - x) f''(x) ≠ 0`.
 
 The proof rests on two facts.
 

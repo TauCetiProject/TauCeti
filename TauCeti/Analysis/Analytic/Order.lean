@@ -14,7 +14,8 @@ public import TauCeti.Topology.Algebra.Module.LocalFactorization
 # The analytic order of products, power maps and derivatives
 
 Extensions of Mathlib's analytic-order calculus: `analyticOrderNatAt` respects eventual equality,
-the order is additive over finite products, a product of linear factors with distinct roots has
+the order is additive over finite products of analytic
+functions, a product of linear factors with distinct roots has
 order `1` at each root, composing with `q ↦ q ^ N` at `0` for `N > 0` multiplies the order of a
 function analytic at `0` by `N`, the power
 map `w ↦ w ^ m` recentred at `0` has order `m` there for `m ≠ 0`, the recentred function
@@ -43,8 +44,10 @@ cannot decrease the analytic order.
 * `AnalyticAt.analyticOrderAt_le_comp`: analytic reparametrization cannot decrease the order.
 * `AnalyticAt.analyticOrderAt_le_clm_apply`: an analytic family of continuous linear maps
   cannot decrease the order of a vector-valued germ.
-* `TauCeti.analyticOrderAt_prod`: the order of `∏ i ∈ s, F i` is `∑ i ∈ s`, of the orders.
-* `TauCeti.analyticOrderAt_sub_pow_smul`: multiplication by `(· - z₀) ^ n` adds `n` to the order.
+* `TauCeti.analyticOrderAt_prod`: for functions `F i` analytic at `z₀`, the order of `∏ i ∈ s, F i`
+  is the sum over `i ∈ s` of the orders.
+* `TauCeti.analyticOrderAt_sub_pow_smul`: for `f` analytic at `z₀`, multiplication by
+  `(· - z₀) ^ n` adds `n` to the order.
 * `TauCeti.analyticOrderAt_prod_sub_pow`: the polynomial `∏ a ∈ s, (z - a) ^ m a` has order `m z`
   at each `z ∈ s` and order `0` elsewhere.
 * `TauCeti.analyticOrderAt_prod_sub_of_injOn`: a product of linear factors `∏ i ∈ s, (z - r i)`

@@ -29,12 +29,13 @@ The perimeter only sees `s` up to null sets (`TauCeti.perimeter_congr_ae`), so t
 frontier and perimeter can differ, and it only sees `s ∩ Ω`
 (`TauCeti.perimeter_congr_of_inter_eq`). Against an additive Haar measure, complements have the same
 perimeter (`TauCeti.perimeter_compl`), since their indicators have sum `1` and the total variation
-does not change under negation or adding a constant. The perimeter
-is carried by the topological frontier: a set has no perimeter in an open set disjoint from its
-frontier (`TauCeti.perimeter_eq_zero_of_disjoint_frontier`), so perimeters add up over sets with
-disjoint closures (`TauCeti.perimeter_union_of_disjoint_closure`). Lower
-semicontinuity under local convergence in measure (`TauCeti.perimeter_le_liminf`) supplies
-the semicontinuity half of the direct method for perimeter problems.
+does not change under negation or adding a constant. Also against an
+additive Haar measure, the perimeter is carried by the topological frontier: a set has no perimeter
+in an open set disjoint from its frontier (`TauCeti.perimeter_eq_zero_of_disjoint_frontier`), so
+perimeters of null-measurable sets add up over sets with disjoint closures
+(`TauCeti.perimeter_union_of_disjoint_closure`). Lower semicontinuity under local convergence in
+measure (`TauCeti.perimeter_le_liminf`) supplies the semicontinuity half of the direct method for
+perimeter problems.
 
 ## Main declarations
 
@@ -46,11 +47,13 @@ the semicontinuity half of the direct method for perimeter problems.
 * `TauCeti.perimeter_compl`, `TauCeti.perimeter_empty`, `TauCeti.perimeter_univ` and
   `TauCeti.perimeter_of_subsingleton`.
 * `TauCeti.perimeter_eq_zero_of_disjoint_frontier` and
-  `TauCeti.perimeter_eq_of_frontier_inter_subset`: the perimeter is carried by the frontier.
-* `TauCeti.perimeter_diff_le_of_frontier_inter_subset`: cutting out an open neighborhood `G` of
-  the frontier in `V` gives `P(s \ G; V) ≤ P(G; V)`.
+  `TauCeti.perimeter_eq_of_frontier_inter_subset`: against an additive Haar measure, the perimeter
+  is carried by the frontier.
+* `TauCeti.perimeter_diff_le_of_frontier_inter_subset`: against an additive Haar measure, cutting
+  out an open neighborhood `G` of the frontier in `V` gives `P(s \ G; V) ≤ P(G; V)`.
 * `TauCeti.perimeter_sup_of_disjoint`: additivity over disjoint open sets.
-* `TauCeti.perimeter_union_of_disjoint_closure`: additivity for sets with disjoint closures.
+* `TauCeti.perimeter_union_of_disjoint_closure`: against an additive Haar measure, additivity for
+  null-measurable sets with disjoint closures.
 * `TauCeti.perimeter_le_liminf`: lower semicontinuity of the perimeter.
 
 ## References
