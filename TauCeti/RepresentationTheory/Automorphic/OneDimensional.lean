@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Weights.Basic
 public import TauCeti.RepresentationTheory.Automorphic.CharacterTwist
 public import TauCeti.RepresentationTheory.Automorphic.FiniteDimensional
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Character
+public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Geometry.Lie.Subgroup.Commutative
@@ -94,17 +96,17 @@ variable (j : K →* G) (ψ : GKModule.PairCharacter ((Lie.complexAd I G).comp j
 
 /-- The smooth functions of finite level on which `𝔤` and `K` act through the character `ψ` of the
 pair, by right differentiation and right translation, and `D` acts by right translation through
-`η`. -/
-def eigenfunctions : Submodule ℂ (adelicSmoothFunctions I G D) where
-  carrier := {f | (∀ X, derivedAction I G D X f = ψ.toLieCharacter X • f) ∧
-    (∀ a, rightTranslate I G D (j a, 1) f = (ψ.toMonoidHom a : ℂ) • f) ∧
-      ∀ t, finiteRightTranslate I G D t f = (η t : ℂ) • f}
-  add_mem' hf hg := ⟨fun X ↦ by simp only [map_add, hf.1, hg.1, smul_add],
-    fun a ↦ by simp only [map_add, hf.2.1, hg.2.1, smul_add],
-    fun t ↦ by simp only [map_add, hf.2.2, hg.2.2, smul_add]⟩
-  zero_mem' := by simp
-  smul_mem' c f hf := ⟨fun X ↦ by rw [map_smul, hf.1, smul_comm],
-    fun a ↦ by rw [map_smul, hf.2.1, smul_comm], fun t ↦ by rw [map_smul, hf.2.2, smul_comm]⟩
+`η`: the intersection of the weight space of `𝔤` and the eigenspaces of `K` and `D`. -/
+def eigenfunctions : Submodule ℂ (adelicSmoothFunctions I G D) :=
+  (LieModule.weightSpace (adelicSmoothFunctions I G D) ψ.toLieCharacter).toSubmodule ⊓
+    Representation.charEigenspace ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp j))
+      ψ.toMonoidHom ⊓ (finiteRightTranslate I G D).charEigenspace η
+
+theorem eigenfunctions_def : eigenfunctions j ψ η =
+    (LieModule.weightSpace (adelicSmoothFunctions I G D) ψ.toLieCharacter).toSubmodule ⊓
+      Representation.charEigenspace ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp j))
+        ψ.toMonoidHom ⊓ (finiteRightTranslate I G D).charEigenspace η :=
+  (rfl)
 
 variable {j ψ η}
 
@@ -112,13 +114,14 @@ variable {j ψ η}
 theorem mem_eigenfunctions {f : adelicSmoothFunctions I G D} : f ∈ eigenfunctions j ψ η ↔
     (∀ X, derivedAction I G D X f = ψ.toLieCharacter X • f) ∧
       (∀ a, rightTranslate I G D (j a, 1) f = (ψ.toMonoidHom a : ℂ) • f) ∧
-        ∀ t, finiteRightTranslate I G D t f = (η t : ℂ) • f :=
-  Iff.rfl
+        ∀ t, finiteRightTranslate I G D t f = (η t : ℂ) • f := by
+  simp [eigenfunctions_def, LieModule.mem_weightSpace, lie_eq_derivedAction, and_assoc]
 
 /-- A nonzero joint eigenfunction determines the characters. -/
 theorem eq_and_eq_of_mem_eigenfunctions {ψ' : GKModule.PairCharacter ((Lie.complexAd I G).comp j)}
     {η' : D →* ℂˣ} {f : adelicSmoothFunctions I G D} (hf0 : f ≠ 0) (hf : f ∈ eigenfunctions j ψ η)
     (hf' : f ∈ eigenfunctions j ψ' η') : ψ = ψ' ∧ η = η' := by
+  rw [mem_eigenfunctions] at hf hf'
   exact ⟨GKModule.PairCharacter.ext_of_smul_eq hf0 (fun X ↦ (hf.1 X).symm.trans (hf'.1 X))
       fun a ↦ (hf.2.1 a).symm.trans (hf'.2.1 a),
     MonoidHom.ext fun t ↦ Units.ext

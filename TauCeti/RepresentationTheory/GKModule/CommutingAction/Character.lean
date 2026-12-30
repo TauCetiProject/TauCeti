@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Weights.Basic
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Multiplicity
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Twist
 public import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
 public import TauCeti.RepresentationTheory.GKModule.Twist.Trivial
+public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.RepresentationTheory.Charpoly
 import TauCeti.RepresentationTheory.ScalarAction
@@ -94,16 +96,17 @@ theorem ofCharacter_def (χ : PairCharacter Ad) (ω : G →* kˣ) :
   (rfl)
 
 /-- The vectors on which `𝔤` and `K` act through the character `χ` of the pair and `G` acts through
-the character `ω`. -/
+the character `ω`: the intersection of the weight space of `𝔤` and the eigenspaces of `K` and
+`G`. -/
 def jointEigenspace (A : CommutingAction M G) (χ : PairCharacter Ad) (ω : G →* kˣ) :
-    Submodule k V where
-  carrier := {v | (∀ x : 𝔤, ⁅x, v⁆ = χ.toLieCharacter x • v) ∧
-    (∀ a : K, M.ρ a v = (χ.toMonoidHom a : k) • v) ∧ ∀ g : G, A.ρ g v = (ω g : k) • v}
-  add_mem' hv hw := ⟨fun x ↦ by simp [hv.1, hw.1], fun a ↦ by simp [hv.2.1, hw.2.1],
-    fun g ↦ by simp [hv.2.2, hw.2.2]⟩
-  zero_mem' := by simp
-  smul_mem' c v hv := ⟨fun x ↦ by simp [hv.1, smul_comm c], fun a ↦ by simp [hv.2.1, smul_comm c],
-    fun g ↦ by simp [hv.2.2, smul_comm c]⟩
+    Submodule k V :=
+  (LieModule.weightSpace V χ.toLieCharacter).toSubmodule ⊓ M.ρ.charEigenspace χ.toMonoidHom ⊓
+    A.ρ.charEigenspace ω
+
+theorem jointEigenspace_def (A : CommutingAction M G) (χ : PairCharacter Ad) (ω : G →* kˣ) :
+    A.jointEigenspace χ ω = (LieModule.weightSpace V χ.toLieCharacter).toSubmodule ⊓
+      M.ρ.charEigenspace χ.toMonoidHom ⊓ A.ρ.charEigenspace ω :=
+  (rfl)
 
 variable {A : CommutingAction M G} {B : CommutingAction N G} {χ ψ : PairCharacter Ad}
   {ω η : G →* kˣ}
@@ -118,8 +121,8 @@ theorem ofCharacter_ρ_apply (g : G)
 @[simp]
 theorem mem_jointEigenspace {v : V} : v ∈ A.jointEigenspace χ ω ↔
     (∀ x : 𝔤, ⁅x, v⁆ = χ.toLieCharacter x • v) ∧
-      (∀ a : K, M.ρ a v = (χ.toMonoidHom a : k) • v) ∧ ∀ g : G, A.ρ g v = (ω g : k) • v :=
-  Iff.rfl
+      (∀ a : K, M.ρ a v = (χ.toMonoidHom a : k) • v) ∧ ∀ g : G, A.ρ g v = (ω g : k) • v := by
+  simp [jointEigenspace_def, LieModule.mem_weightSpace, and_assoc]
 
 /-- The joint eigenspace of the trivial characters is the space of joint invariants. -/
 @[simp]
@@ -130,14 +133,20 @@ theorem jointEigenspace_one : A.jointEigenspace 1 1 = A.jointInvariants :=
 theorem map_mem_jointEigenspace {f : M.Hom N}
     (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap) {v : V}
     (hv : v ∈ A.jointEigenspace χ ω) : f v ∈ B.jointEigenspace χ ω := by
-  refine ⟨fun x ↦ ?_, fun a ↦ ?_, fun g ↦ ?_⟩
-  · rw [← Hom.map_lie, hv.1, map_smul]
-  · rw [← Hom.map_ρ_apply, hv.2.1, map_smul]
-  · rw [← hf.isIntertwining_gkModuleHom, hv.2.2, map_smul]
+  simp only [jointEigenspace_def, Submodule.mem_inf, LieSubmodule.mem_toSubmodule,
+    LieModule.mem_weightSpace] at hv ⊢
+  obtain ⟨⟨h𝔤, hK⟩, hG⟩ := hv
+  refine ⟨⟨fun x ↦ ?_, ?_⟩, ?_⟩
+  · rw [← Hom.map_lie, h𝔤, map_smul]
+  · simpa only [Hom.coe_toIntertwiningMap] using
+      f.toIntertwiningMap.apply_mem_charEigenspace _ hK
+  · simpa using (f.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _
+      hf.isIntertwining).apply_mem_charEigenspace _ hG
 
 /-- A nonzero joint eigenvector determines the characters. -/
 theorem eq_and_eq_of_mem_jointEigenspace {v : V} (hv0 : v ≠ 0) (hv : v ∈ A.jointEigenspace χ ω)
     (hv' : v ∈ A.jointEigenspace ψ η) : χ = ψ ∧ ω = η := by
+  rw [mem_jointEigenspace] at hv hv'
   exact ⟨PairCharacter.ext_of_smul_eq hv0 (fun x ↦ (hv.1 x).symm.trans (hv'.1 x))
       fun a ↦ (hv.2.1 a).symm.trans (hv'.2.1 a),
     MonoidHom.ext fun g ↦ Units.ext
@@ -146,7 +155,7 @@ theorem eq_and_eq_of_mem_jointEigenspace {v : V} (hv0 : v ≠ 0) (hv : v ∈ A.j
 /-- Every vector of the one-dimensional module of `χ` and `ω` is a joint eigenvector. -/
 @[simp]
 theorem jointEigenspace_ofCharacter : (ofCharacter χ ω).jointEigenspace χ ω = ⊤ :=
-  eq_top_iff.2 fun w _ ↦
+  eq_top_iff.2 fun w _ ↦ mem_jointEigenspace.2
     ⟨fun x ↦ lie_trivial_twist x w, fun a ↦ trivial_twist_ρ_apply a w,
       fun g ↦ ofCharacter_ρ_apply g w⟩
 
@@ -335,7 +344,8 @@ theorem exists_jointEigenspace_eq_top {K : Type*} [Group K] {Ad : Representation
     (LinearMap.congr_fun (e.apply_symm_apply (LieModule.toEnd k 𝔤 V x)) v).symm
   have hinj {a b : k} (hab : a • v = b • v) : a = b := smul_left_injective k hv hab
   refine ⟨⟨{ c with map_lie' := fun {x y} ↦ hinj ?_ }, M.ρ.detChar, fun a x ↦ ?_⟩,
-    A.ρ.detChar, eq_top_iff.2 fun w _ ↦ ⟨fun x ↦ hc x w, fun a ↦ hμ a w, fun g ↦ hω g w⟩⟩
+    A.ρ.detChar, eq_top_iff.2 fun w _ ↦
+      mem_jointEigenspace.2 ⟨fun x ↦ hc x w, fun a ↦ hμ a w, fun g ↦ hω g w⟩⟩
   · simpa [trivial_lie_zero, hc, smul_smul, mul_comm] using leibniz_lie x y v
   · have h : ((M.ρ.detChar a : k) * c (Ad a x)) • v = ((M.ρ.detChar a : k) * c x) • v := by
       simpa [hc, hμ, smul_smul, mul_comm] using (M.map_lie a x v).symm
