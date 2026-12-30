@@ -193,9 +193,9 @@ private theorem lie_mem_of_mem_lieSubalgebra_lieHull [Algebra.FiniteType k H]
     rw [← Derivation.differential_adjointComodule]
     exact (Comodule.mem_lieSubalgebra_stabilizerHopfIdeal_iff q x).mp
       (lieSubalgebra_antitone hqstab hx)
+  have hxy : ⁅e.symm x, e.symm y⁆ = ⁅e.symm x, w⁆ := by rw [← hwq, lie_add, hxq, add_zero]
   have h := hstable hW hx hw
-  rwa [← add_zero ⁅e.symm x, w⁆, ← hxq, ← lie_add, hwq, hmem, LieEquiv.map_lie,
-    e.apply_symm_apply, e.apply_symm_apply] at h
+  rwa [← hxy, hmem, LieEquiv.map_lie, e.apply_symm_apply, e.apply_symm_apply] at h
 
 /-- Let `𝔪` be a reductive Lie subalgebra whose centre is contained in the image of the Lie algebra
 of a diagonalizable group mapping to the hull of `𝔪`. Then that group maps dominantly to every

@@ -399,10 +399,11 @@ theorem kerOfSurjective_le_of_isCentral {σ : Type u}
   rw [← leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective hπ h₁ hψ,
     leviDefiningHopfIdeal_eq_centralizerHopfIdeal]
   -- The centralizer of a homomorphism contains the centre, which contains every central subgroup.
-  refine le_trans ?_ ((CommHopfAlgCat.centerDefiningIdeal_le_iff (.of k H) I).mpr hI)
-  rw [_root_.CommHopfAlgCat.centerDefiningIdeal_eq_centralizerHopfIdeal,
-    ← BialgHom.comp_id (BialgHom.comp _ _)]
-  exact centralizerHopfIdeal_comp_le (BialgHom.id k H) _
+  have h := centralizerHopfIdeal_comp_le (BialgHom.id k H)
+    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp (π.cocharacter ψ))
+  rw [BialgHom.comp_id,
+    ← _root_.CommHopfAlgCat.centerDefiningIdeal_eq_centralizerHopfIdeal (.of k H)] at h
+  exact h.trans ((CommHopfAlgCat.centerDefiningIdeal_le_iff (.of k H) I).mpr hI)
 
 end Regular
 
