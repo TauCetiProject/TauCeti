@@ -46,7 +46,7 @@ For fixed Morse data the statement is, in the namespace
 open set `{f₀ < b}`. So for all Morse functions `f₀` and `f₁` with `f₀ ∘ u < b` there is a map datum
 along `j` for which `d` kills the kernel. Over `ℤ/2`, the source `S` need not be connected: if
 `j ∘ u` is not zero on `H_n(-; ℤ/2)`, `n = dim S`, some connected component of `S` has mod 2 degree
-one, and `(j|_W)_!` is injective.
+one, and `(j|_W)_!` is injective for the map datum constructed from this component.
 
 ## Main definitions
 

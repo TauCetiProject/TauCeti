@@ -24,25 +24,28 @@ nontrivial or squaring is not onto some `π_{ℓ+3}(Y)`. This file proves that s
 Morse homology of `M'` with coefficients in `i^* 𝓕` is killed by the direct map `i_*` and not by an
 Umkehr map, in two cases. No orientation is needed.
 
-* **The Umkehr map `j_!`**, when `M` and `M'` have the same dimension and `j` has nonzero mod 2
-  degree.
+* **The Umkehr map `j_!`** of any map datum along `j`, when `M` and `M'` have the same dimension and
+  `j` has nonzero mod 2 degree.
 * **The Umkehr map `(j|_W)_!` of the restriction of `j` to a sublevel `W = {f₀ ≤ b}`** of a Morse
   function on `M`, when some map `u : S → M` from a closed manifold of the dimension `n` of `M'` has
-  image in `{f₀ < b}` and `j ∘ u` is not zero on `H_n(-; ℤ/2)`. Here `M` can have any dimension, and
-  `p₁` is the identity of `M'`. The sublevel `W` is a compact manifold with boundary for a regular
-  value `b`, and the statement holds for every `b`, with the superlevel complex of `-f₀` at `-b` as
-  the target of `(j|_W)_!`.
+  image in `{f₀ < b}` and `j ∘ u` is not zero on `H_n(-; ℤ/2)`. Here `M` is connected, of any
+  dimension, and `p₁` is the identity of `M'`. For all Morse functions on `M` and `M'`, the
+  statement is proved for some DG Morse data with these functions and some map datum along `j`,
+  which are constructed. The sublevel `W` is a compact manifold with boundary for a regular value
+  `b`, and the statement holds for every `b`, with the superlevel complex of `-f₀` at `-b` as the
+  target of `(j|_W)_!`.
 
 Barraud, Damian, Humilière and Oancea use such classes to find closed characteristics on
 hypersurfaces of cotangent bundles. Let a hypersurface of `T^*Q` bound a relatively compact domain
 `U`, with projection `π_U : U → Q`. Their criterion asks for a class in the kernel of the constant
 loops of `Q` outside the kernel of the Umkehr map `π_{U!}`. The second case is this statement for a
-domain which is a sublevel of a closed manifold, on all of which the projection is defined.
+domain which is a sublevel of a closed connected manifold, on all of which the projection is
+defined, and for the constructed data.
 
 **The proof.** Under the hypothesis on `Y` the kernel of `i_*` contains a nonzero class. The Umkehr
 maps do not kill it: in the first case `j_* j_! = d · Id` with `d = 1`
 (`TauCeti.DGMorseDatum.MapDatum.homologyMap_umkehrHom_comp_directHom_eq_smul`), and in the second
-case `(j|_W)_!` is injective
+case `(j|_W)_!` is injective for the constructed map datum
 (`TauCeti.IsMorse.exists_mapDatum_homologyMap_sublevelUmkehrHom_injective_zmod_two`). For fixed
 Morse data, the first case and its form over `ℤ` are in
 `TauCeti.Geometry.Manifold.Morse.DG.Umkehr.ConstantLoop`.
@@ -52,8 +55,9 @@ The direct map `i_*` is computed by a Brown model `N` of `𝓛₀Y`, which exist
 every `N`, a Brown model `B` of `Y` with the cocycle of the opposite datum, `ψ` and `κ` exist by
 `TauCeti.DGMorseDatum.exists_rowFiniteContinuationCocycle_map_homotopy`.
 
-The hypotheses on `j` and `j ∘ u` are that they do not vanish on the top mod 2 homology, and `M` in
-the first case and `S` in the second need not be connected.
+The hypotheses on `j` and `j ∘ u` are that they do not vanish on the top mod 2 homology. In the
+first case `M` need not be connected. In the second case `M` is assumed connected, and `S` need not
+be.
 
 ## Main results
 
