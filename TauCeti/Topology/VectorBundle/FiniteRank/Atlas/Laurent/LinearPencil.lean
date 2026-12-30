@@ -250,6 +250,8 @@ theorem pencilOperator_comp_of_comp_eq {a b : E ⟶ F} {a' b' : E' ⟶ F'}
   rw [← cancel_mono (a' + b'), Category.assoc, Category.assoc, pencilOperator_comp_add, ← h,
     pencilOperator_comp_add_assoc, ha]
 
+-- The left side needs that `pullbackMap h a + pullbackMap h b` is an isomorphism, which is the
+-- instance `isIso_pullbackMap_add_pullbackMap`.
 /-- The operator of the pulled-back pencil is the pullback of the operator. -/
 @[simp] theorem pencilOperator_pullbackMap {Y : Type w} [TopologicalSpace Y] (h : C(Y, X))
     (a b : E ⟶ F) [IsIso (a + b)] :
@@ -257,6 +259,8 @@ theorem pencilOperator_comp_of_comp_eq {a b : E ⟶ F} {a' b' : E' ⟶ F'}
   (eq_pencilOperator_iff.2 (by
     rw [← pullbackMap_add, ← pullbackMap_comp, pencilOperator_comp_add])).symm
 
+-- The left side needs that `biprod.map a a' + biprod.map b b'` is an isomorphism, which is the
+-- instance `Preadditive.isIso_biprod_map_add_biprod_map`.
 /-- The operator of a direct sum of pencils is the direct sum of the operators. -/
 @[simp] theorem pencilOperator_biprodMap (a b : E ⟶ F) (a' b' : E' ⟶ F')
     [IsIso (a + b)] [IsIso (a' + b')] :
