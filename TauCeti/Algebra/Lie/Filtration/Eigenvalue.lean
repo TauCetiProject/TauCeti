@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Filtration.Basic
+public import TauCeti.Algebra.Lie.InvariantForm.Basic
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.WeightFiltration
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.Eigenspace.Smul
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Order.SupIndep
 
 /-!
@@ -40,6 +42,10 @@ This is the descending counterpart, for the adjoint module, of the increasing we
 * `TauCeti.LieFiltration.isCompl_ofEigenspaceAd_layer_layer_neg`: the layer `i + 1` of `h` and the
   layer `-i` of `-h` are complementary if the eigenspaces of `ad h` at the integers span `L`, for a
   torsion-free `L` over a domain of characteristic zero.
+* `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_ofEigenspaceAd_layer`: an invariant form
+  pairs the layers `i` and `j` to zero if `0 < i + j`, and
+  `LinearMap.BilinForm.lieInvariant.baseChange_apply_eq_zero_of_mem_ofEigenspaceAd_layer` is the
+  same statement after extension of scalars.
 * `IsSl2Triple.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot`: the filtration of the neutral element
   of an `sl₂` triple is exhaustive and separated.
 * `IsSl2Triple.isCompl_ofEigenspaceAd_layer_layer_neg`: these layers are complementary for the
@@ -144,6 +150,42 @@ theorem isCompl_ofEigenspaceAd_layer_layer_neg [IsDomain R] [CharZero R] [Module
 end LieFiltration
 
 end TauCeti
+
+open TauCeti in
+/-- **An invariant form pairs weights with positive sum to zero**: `Φ x y = 0` if `x` has weight at
+least `i` and `y` has weight at least `j` for `ad h`, where `0 < i + j`. -/
+theorem LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_ofEigenspaceAd_layer {R L : Type*}
+    [CommRing R] [IsDomain R] [CharZero R] [LieRing L] [LieAlgebra R L]
+    {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L) {h x y : L} {i j : ℤ} (hij : 0 < i + j)
+    (hx : x ∈ (LieFiltration.ofEigenspaceAd R h).layer i)
+    (hy : y ∈ (LieFiltration.ofEigenspaceAd R h).layer j) : Φ x y = 0 := by
+  suffices hle : (LieFiltration.ofEigenspaceAd R h).layer i ≤
+      Φ.flip.orthogonal ((LieFiltration.ofEigenspaceAd R h).layer j) from hle hx y hy
+  refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun m hm u hu v hv ↦ ?_
+  suffices hle : (LieFiltration.ofEigenspaceAd R h).layer j ≤ LinearMap.ker (Φ u) from hle hv
+  refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun n hn v hv ↦ ?_
+  exact (hΦ.isSkewAdjoint_toEnd h).apply_eq_zero_of_mem_genEigenspace
+    (.of_ne_zero (by exact_mod_cast (by omega : m + n ≠ 0))) hu hv
+
+open TauCeti TensorProduct in
+/-- **An invariant form pairs weights with positive sum to zero, after extension of scalars**: the
+extension of `Φ` to `A ⊗[R] L` vanishes on the extensions of the layers `i` and `j` if
+`0 < i + j`. -/
+theorem LinearMap.BilinForm.lieInvariant.baseChange_apply_eq_zero_of_mem_ofEigenspaceAd_layer
+    {R L A : Type*} [CommRing R] [IsDomain R] [CharZero R] [LieRing L] [LieAlgebra R L]
+    [CommRing A] [Algebra R A] {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L) {h : L}
+    {i j : ℤ} (hij : 0 < i + j) {x y : A ⊗[R] L}
+    (hx : x ∈ ((LieFiltration.ofEigenspaceAd R h).layer i).baseChange A)
+    (hy : y ∈ ((LieFiltration.ofEigenspaceAd R h).layer j).baseChange A) :
+    Φ.baseChange A x y = 0 := by
+  suffices hle : ((LieFiltration.ofEigenspaceAd R h).layer i).baseChange A ≤
+      LinearMap.ker (LinearMap.flip (Φ.baseChange A) y) from LinearMap.mem_ker.1 (hle hx)
+  refine Submodule.baseChange_le_iff_le_comap.2 fun u hu ↦ ?_
+  suffices hle : ((LieFiltration.ofEigenspaceAd R h).layer j).baseChange A ≤
+      LinearMap.ker (Φ.baseChange A (1 ⊗ₜ u)) from LinearMap.mem_ker.1 (hle hy)
+  refine Submodule.baseChange_le_iff_le_comap.2 fun v hv ↦ ?_
+  simp [LinearMap.BilinForm.baseChange_tmul,
+    hΦ.apply_eq_zero_of_mem_ofEigenspaceAd_layer hij hu hv]
 
 open TauCeti in
 /-- For the neutral element `h` of an `sl₂` triple in a finite-dimensional Lie algebra over a field

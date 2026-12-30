@@ -77,6 +77,9 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
   principal triple reads `𝔟 = [f, 𝔫] ⊕ ker (ad e)`.
 * `IsSl2Triple.mem_baseChange_layer_add_two_of_lie_mem`: on positive weights, bracketing with `f`
   lowers the weight by at most `2`, so a lower bound for the weight of `⁅y, f⁆` gives one for `y`.
+* `IsSl2Triple.exists_mem_layer_inf_range_ad_e_add_lie_mem_ker_ad_e` and
+  `IsSl2Triple.mem_baseChange_layer_add_two_of_mem_range_ad_e_of_lie_mem`: on `[e, 𝔤]`, bracketing
+  with `f` satisfies the same statements in all weights, not only in the positive ones.
 * `IsSl2Triple.exists_add_lie_sub_sub_mem_ker_ad_e`: `B ⊗ ker (ad e)` is transverse to the image of
   `x ↦ ⁅x, f⁆ - δ x - c x`, for every derivation `δ` of `B` and every scalar `c`.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e`: the normal form for an
@@ -348,6 +351,60 @@ theorem mem_baseChange_layer_add_two_of_lie_mem (t : IsSl2Triple h e f) {B : Typ
     (fun _ ↦ t.eq_zero_of_mem_layer_one_of_lie_mem_ker_ad_e)
     (add_mem hy (Submodule.baseChange_mono B (LieFiltration.antitone _ hi) hz)) hyz)]
   exact neg_mem hz
+
+/-- **The decomposition `𝔤 = [e, 𝔤] ⊕ ker (ad f)` is compatible with the weights**: an element of
+weight at least `i` is the sum of an element of `[e, 𝔤]` of weight at least `i` and of an element of
+the centralizer of `f`. -/
+theorem ofEigenspaceAd_layer_le_inf_range_ad_e_sup_ker_ad_f (t : IsSl2Triple h e f) (i : ℤ) :
+    (LieFiltration.ofEigenspaceAd K h).layer i ≤
+      (LieFiltration.ofEigenspaceAd K h).layer i ⊓ (ad K 𝔤 e).range ⊔ (ad K 𝔤 f).ker := by
+  refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun j hj ↦ ?_
+  have hdecomp := t.eigenspace_add_two_le_map_toEnd_e_sup_ker_toEnd_f (K := K) (M := 𝔤)
+    ((j - 2 : ℤ) : K)
+  have hj' : ((j - 2 : ℤ) : K) + 2 = j := by push_cast; ring
+  simp only [← ad_eq_toEnd, hj'] at hdecomp
+  refine hdecomp.trans (sup_le_sup (le_inf ?_ LinearMap.map_le_range) inf_le_left)
+  rintro _ ⟨y, hy, rfl⟩
+  exact LieFiltration.antitone _ (by omega) <|
+    (LieFiltration.ofEigenspaceAd K h).lie_mem t.e_mem_ofEigenspaceAd_layer_two
+      (LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl hy)
+
+/-- **Transversality of the slice, existence in `[e, 𝔤]`.** In
+`IsSl2Triple.exists_mem_layer_add_lie_mem_ker_ad_e` the element `y` can be chosen in `[e, 𝔤]`. -/
+theorem exists_mem_layer_inf_range_ad_e_add_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {i : ℤ}
+    {b : 𝔤} (hb : b ∈ (LieFiltration.ofEigenspaceAd K h).layer i) :
+    ∃ y ∈ (LieFiltration.ofEigenspaceAd K h).layer (i + 2) ⊓ (ad K 𝔤 e).range,
+      b + ⁅y, f⁆ ∈ (ad K 𝔤 e).ker := by
+  obtain ⟨y, hy, hby⟩ := t.exists_mem_layer_add_lie_mem_ker_ad_e hb
+  -- Split off the part of `y` in the centralizer of `f`.
+  obtain ⟨y', hy', z, hz, rfl⟩ :=
+    Submodule.mem_sup.1 (t.ofEigenspaceAd_layer_le_inf_range_ad_e_sup_ker_ad_f _ hy)
+  rw [LinearMap.mem_ker, ad_apply] at hz
+  exact ⟨y', hy', by rwa [add_lie, ← lie_skew z f, hz, neg_zero, add_zero] at hby⟩
+
+/-- **Transversality of the slice, uniqueness in `[e, 𝔤]`.** An element `y` of `[e, 𝔤]` vanishes if
+`⁅y, f⁆` lies in the centralizer of `e`. -/
+theorem eq_zero_of_mem_range_ad_e_of_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {y : 𝔤}
+    (hy : y ∈ (ad K 𝔤 e).range) (hyf : ⁅y, f⁆ ∈ (ad K 𝔤 e).ker) : y = 0 := by
+  refine Submodule.disjoint_def.1 t.isCompl_range_ad_e_ker_ad_f.disjoint y hy ?_
+  refine Submodule.disjoint_def.1 (t.disjoint_map_ad_f_ker_ad_e ⊤) _ ⟨y, trivial, rfl⟩ ?_
+  rwa [ad_apply, ← lie_skew, neg_mem_iff]
+
+/-- **Bracketing with `f` lowers the weights on `[e, 𝔤]` by at most `2`.** If `y ∈ B ⊗ [e, 𝔤]` and
+`⁅y, f⁆` has weight at least `i`, then `y` has weight at least `i + 2`. -/
+theorem mem_baseChange_layer_add_two_of_mem_range_ad_e_of_lie_mem (t : IsSl2Triple h e f)
+    {B : Type*} [CommRing B] [Algebra K B] {i : ℤ} {y : B ⊗[K] 𝔤}
+    (hy : y ∈ (ad K 𝔤 e).range.baseChange B)
+    (hyf : ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B) :
+    y ∈ ((LieFiltration.ofEigenspaceAd K h).layer (i + 2)).baseChange B := by
+  -- Correct `⁅y, f⁆` into the centralizer of `e` by some `z ∈ B ⊗ [e, 𝔤]` of weight `≥ i + 2`.
+  obtain ⟨z, hz, hyz⟩ := Submodule.exists_mem_baseChange_add_lie_mem
+    (fun _ ↦ t.exists_mem_layer_inf_range_ad_e_add_lie_mem_ker_ad_e) hyf
+  rw [← add_lie] at hyz
+  rw [eq_neg_of_add_eq_zero_left (Submodule.eq_zero_of_mem_baseChange_of_lie_mem
+    (fun _ ↦ t.eq_zero_of_mem_range_ad_e_of_lie_mem_ker_ad_e)
+    (add_mem hy (Submodule.baseChange_mono B inf_le_right hz)) hyz)]
+  exact neg_mem (Submodule.baseChange_mono B inf_le_left hz)
 
 /-- **The Drinfeld–Sokolov normal form for an arbitrary `sl₂` triple.** Let `(h, e, f)` be an `sl₂`
 triple in a finite-dimensional Lie algebra `𝔤` over a field of characteristic zero, and let `δ` be a

@@ -54,6 +54,8 @@ of an invariant symmetric form `κ` is the cocycle attached here to `Φ = -κ`.
   residue product pairing on currents of orders summing to a nonnegative integer.
 * `TauCeti.CurrentAlgebra.residuePairing_eq_zero_of_mem_truncSubmodule`: vanishing on polynomial
   currents of orders below `M` and `N` with `M + N ≤ 1`.
+* `TauCeti.CurrentAlgebra.residueProductPairing_tmul_right`: the residue product pairing with
+  `f ⊗ x` is the residue product pairing of two Laurent series.
 * `TauCeti.CurrentAlgebra.residueProductPairing_single_tmul_right`: the residue product pairing
   with a mode reads off a coefficient.
 * `TauCeti.CurrentAlgebra.residuePairing_lie`: the 2-cocycle identity for an invariant form.
@@ -132,6 +134,14 @@ theorem residueProductPairing_apply_eq_coeff_baseChange (u v : currentAlgebra R 
     | tmul f' y =>
       rw [residueProductPairing_tmul, LinearMap.BilinForm.baseChange_tmul,
         LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_smul, smul_eq_mul, mul_comm]
+
+/-- The residue product pairing of a current `u` with `f ⊗ x` is the residue product pairing of the
+Laurent series `Φ(u, x)` with `f`. -/
+theorem residueProductPairing_tmul_right (u : currentAlgebra R L) (f : R⸨X⸩) (x : L) :
+    residueProductPairing R L Φ u (f ⊗ₜ x) = LaurentSeries.residueProductPairing R
+      (LinearMap.BilinForm.baseChange R⸨X⸩ Φ u (1 ⊗ₜ x)) f := by
+  rw [residueProductPairing_apply_eq_coeff_baseChange, LaurentSeries.residueProductPairing_apply,
+    mul_comm, ← smul_eq_mul, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 /-- Multiplication by a Laurent series is self-adjoint for the residue product pairing:
 `Res(f u, v) = Res(u, f v)`. -/

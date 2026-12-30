@@ -44,6 +44,9 @@ conclusion holds for `B ⊗ 𝔤`, with the derivation `δ ⊗ 1`, for every fla
 
 ## Main results
 
+* `LieDerivation.adConnection_sub_lie_mem_layer` and `LieDerivation.adConnection_mem_layer`: the
+  adjoint connection of `D + a` agrees with the bracket with `f` up to terms which do not lower the
+  layer, so it maps layer `i` into layer `i - d`.
 * `LieDerivation.expGauge_sub_expGauge_sub_lie_mem_layer`: the leading term of the difference of two
   gauge transforms.
 * `LieDerivation.exists_mem_layer_expGauge_eq_expGauge_expGauge`: the gauge transformations by the
@@ -54,10 +57,13 @@ conclusion holds for `B ⊗ 𝔤`, with the derivation `δ ⊗ 1`, for every fla
   the slice come from the same element, so the action is free and the slice meets each orbit at most
   once.
 * `LieDerivation.existsUnique_mem_layer_expGauge_sub_mem`: the slice theorem.
+* `TauCeti.adConnection_sub_lie_mem_baseChange_layer` and
+  `TauCeti.adConnection_mem_baseChange_layer`: the statements on the adjoint connection after
+  extension of scalars to a differential algebra.
 * `TauCeti.expGauge_sub_mem_baseChange_layer_zero_iff`,
   `TauCeti.eq_of_expGauge_sub_expGauge_mem_baseChange` and
-  `TauCeti.existsUnique_mem_baseChange_expGauge_sub_mem`: the previous three statements after
-  extension of scalars to a differential algebra.
+  `TauCeti.existsUnique_mem_baseChange_expGauge_sub_mem`: the last three statements on gauge
+  transformations after extension of scalars to a differential algebra.
 * `TauCeti.exists_mem_smul_top_add_lie_sub_mem_baseChange_layer_zero`: for a filtration with a full
   layer, if for `i < 0` every element of layer `i` is moved into layer `i + 1` by adding `⁅y, a⁆`
   for some `y` in layer `i + 1`, then infinitesimal gauge transformations with
@@ -83,6 +89,26 @@ variable {K A L : Type*} [CommRing K] [Algebra ℚ K] [CommRing A] [Algebra K A]
   [LieAlgebra K L] [LieAlgebra A L] [IsScalarTower K A L] (D : LieDerivation K L L)
   {F : LieFiltration ℤ A L} {d : ℤ} {f : L}
 
+omit [Algebra ℚ K] [Algebra K A] [IsScalarTower K A L] in
+/-- **The leading term of the adjoint connection.** Let `D` preserve the layers of `F` and let
+`a - f` lie in layer `0`. On layer `i`, the adjoint connection of `D + a` agrees with the bracket
+with `f` modulo layer `i`. -/
+theorem adConnection_sub_lie_mem_layer (hD : ∀ i, ∀ x ∈ F.layer i, D x ∈ F.layer i) {a x : L}
+    (ha : a - f ∈ F.layer 0) {i : ℤ} (hx : x ∈ F.layer i) :
+    D.adConnection a x - ⁅f, x⁆ ∈ F.layer i := by
+  rw [adConnection_apply, add_sub_assoc, ← sub_lie]
+  exact add_mem (hD i x hx) (zero_add i ▸ F.lie_mem ha hx)
+
+omit [Algebra ℚ K] [Algebra K A] [IsScalarTower K A L] in
+/-- Let `D` preserve the layers of `F`, let `f` lie in layer `-d` for `d ≥ 0`, and let `a - f` lie
+in layer `0`. The adjoint connection of `D + a` maps layer `i` into layer `i - d`. -/
+theorem adConnection_mem_layer (hD : ∀ i, ∀ x ∈ F.layer i, D x ∈ F.layer i) (hd : 0 ≤ d)
+    (hf : f ∈ F.layer (-d)) {a x : L} (ha : a - f ∈ F.layer 0) {i : ℤ} (hx : x ∈ F.layer i) :
+    D.adConnection a x ∈ F.layer (i - d) := by
+  rw [← sub_add_cancel (D.adConnection a x) ⁅f, x⁆]
+  exact add_mem (F.antitone (by omega) (D.adConnection_sub_lie_mem_layer hD ha hx))
+    (neg_add_eq_sub d i ▸ F.lie_mem hf hx)
+
 /-- **The leading term of the difference of two gauge transforms.** Let `d ≥ 0`, let `D` preserve
 the layers of `F`, and let `f` lie in layer `-d` and `a - f` in layer `0`. If `x` and `y` are
 `ad`-nilpotent elements of layer `d` and `x - y` lies in layer `m`, then the gauge transforms of `a`
@@ -95,8 +121,10 @@ theorem expGauge_sub_expGauge_sub_lie_mem_layer (hD : ∀ i, ∀ x ∈ F.layer i
   -- `v z = ⁅z, a⁆ - D z` agrees with `⁅z, f⁆` up to the layer of `z`.
   let v (z : L) : L := ⁅z, a⁆ - D z
   have hv {z : L} {i : ℤ} (hz : z ∈ F.layer i) : v z - ⁅z, f⁆ ∈ F.layer i := by
-    have h := sub_mem (add_zero i ▸ F.lie_mem hz ha) (hD i z hz)
-    rwa [lie_sub, sub_right_comm] at h
+    convert neg_mem (D.adConnection_sub_lie_mem_layer hD ha hz) using 1
+    rw [adConnection_apply, ← lie_skew a z, ← lie_skew f z]
+    simp only [v]
+    abel
   have hv' {z : L} {i : ℤ} (hz : z ∈ F.layer i) : v z ∈ F.layer (i - d) := by
     rw [← sub_add_cancel (v z) ⁅z, f⁆]
     exact add_mem (F.antitone (by omega) (hv hz)) (sub_eq_add_neg i d ▸ F.lie_mem hz hf)
@@ -320,6 +348,33 @@ theorem expGauge_sub_mem_baseChange_layer_zero_iff (hd : 0 ≤ d) (hf : f ∈ F.
   refine LieDerivation.expGauge_sub_mem_layer_zero_iff _ (fun i x hx ↦ ?_) hd ?_ hx
   · rw [LieFiltration.baseChange_layer] at hx ⊢
     exact Lie.Derivation.ofDerivation_mem_baseChange δ hx
+  · rw [LieFiltration.baseChange_layer]
+    exact Submodule.tmul_mem_baseChange_of_mem _ hf
+
+omit [Algebra ℚ K] in
+/-- If `a - f` lies in the extension of layer `0`, then on the extension of layer `i` the adjoint
+connection of `δ + a` agrees with the bracket with `f` modulo the extension of layer `i`. -/
+theorem adConnection_sub_lie_mem_baseChange_layer {B : Type*} [CommRing B] [Algebra K B]
+    (δ : Derivation K B B) {a x : B ⊗[K] 𝔤} (ha : a - 1 ⊗ₜ f ∈ (F.layer 0).baseChange B) {i : ℤ}
+    (hx : x ∈ (F.layer i).baseChange B) :
+    (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x - ⁅(1 : B) ⊗ₜ[K] f, x⁆ ∈
+      (F.layer i).baseChange B := by
+  rw [← F.baseChange_layer B] at ha hx ⊢
+  refine LieDerivation.adConnection_sub_lie_mem_layer _ (fun j y hy ↦ ?_) ha hx
+  rw [LieFiltration.baseChange_layer] at hy ⊢
+  exact Lie.Derivation.ofDerivation_mem_baseChange δ hy
+
+omit [Algebra ℚ K] in
+/-- If `f` lies in layer `-d`, for `d ≥ 0`, and `a - f` in the extension of layer `0`, then the
+adjoint connection of `δ + a` maps the extension of layer `i` into that of layer `i - d`. -/
+theorem adConnection_mem_baseChange_layer (hd : 0 ≤ d) (hf : f ∈ F.layer (-d)) {B : Type*}
+    [CommRing B] [Algebra K B] (δ : Derivation K B B) {a x : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ (F.layer 0).baseChange B) {i : ℤ} (hx : x ∈ (F.layer i).baseChange B) :
+    (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x ∈ (F.layer (i - d)).baseChange B := by
+  rw [← F.baseChange_layer B] at ha hx ⊢
+  refine LieDerivation.adConnection_mem_layer _ (fun j y hy ↦ ?_) hd ?_ ha hx
+  · rw [LieFiltration.baseChange_layer] at hy ⊢
+    exact Lie.Derivation.ofDerivation_mem_baseChange δ hy
   · rw [LieFiltration.baseChange_layer]
     exact Submodule.tmul_mem_baseChange_of_mem _ hf
 

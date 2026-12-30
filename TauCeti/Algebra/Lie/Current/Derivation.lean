@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.BaseChange.Cancel
 public import TauCeti.Algebra.Lie.Current.LeftIdeal
 public import TauCeti.Algebra.Lie.Derivation.Basic
+public import TauCeti.Algebra.Lie.Derivation.Gauge.Basic
 public import TauCeti.RingTheory.LaurentSeries.Derivative
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
 -- Private: the dual numbers appear only in the construction below, never in a statement.
@@ -74,6 +75,10 @@ the dual numbers, as in `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation
   the residue pairing.
 * `TauCeti.CurrentAlgebra.residuePairing_eq_residueProductPairing`: the residue pairing is the
   residue product pairing against the derivative `d/dt`.
+* `TauCeti.CurrentAlgebra.residueProductPairing_vectorFieldDerivation_one_left` and
+  `TauCeti.CurrentAlgebra.residueProductPairing_adConnection_left`: the derivative, and for an
+  invariant form the covariant derivative `u ↦ u' + [A, u]`, are skew-adjoint for the residue
+  product pairing.
 * `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_envelopingι`: the lift acts by `h d/dt`
   on the current generators.
 * `TauCeti.CurrentAlgebra.lie_vectorFieldDerivation` and
@@ -244,6 +249,34 @@ theorem residuePairing_eq_residueProductPairing (Φ : LinearMap.BilinForm R L) (
     | tmul g y =>
       rw [vectorFieldDerivation_tmul, one_mul, residuePairing_tmul, residueProductPairing_tmul,
         LaurentSeries.residuePairing_eq_residueProductPairing]
+
+/-- **The derivative is skew-adjoint for the residue pairing** of any bilinear form:
+`Res Φ(u', v) dt = -Res Φ(u, v') dt`. -/
+theorem residueProductPairing_vectorFieldDerivation_one_left (Φ : LinearMap.BilinForm R L)
+    (u v : C) :
+    residueProductPairing R L Φ (vectorFieldDerivation R L 1 u) v =
+      -residueProductPairing R L Φ u (vectorFieldDerivation R L 1 v) := by
+  induction u using TensorProduct.inductionOn with
+  | add u₁ u₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂, neg_add]
+  | tmul f x =>
+    induction v using TensorProduct.inductionOn with
+    | add v₁ v₂ h₁ h₂ => simp only [map_add, h₁, h₂, neg_add]
+    | tmul g y =>
+      rw [vectorFieldDerivation_tmul, vectorFieldDerivation_tmul, one_mul, one_mul,
+        residueProductPairing_tmul, residueProductPairing_tmul,
+        ← LaurentSeries.residuePairing_eq_residueProductPairing, ← neg_mul,
+        ← LaurentSeries.residuePairing_eq_neg_swap, LaurentSeries.residuePairing_apply,
+        LaurentSeries.residueProductPairing_apply, mul_comm (LaurentSeries.derivative R f) g]
+
+/-- **The covariant derivative is skew-adjoint for the residue pairing** of an invariant form:
+`Res Φ(u' + [A, u], v) dt = -Res Φ(u, v' + [A, v]) dt`. The form need not be symmetric. -/
+theorem residueProductPairing_adConnection_left {Φ : LinearMap.BilinForm R L}
+    (hΦ : Φ.lieInvariant L) (A u v : C) :
+    residueProductPairing R L Φ ((vectorFieldDerivation R L 1).adConnection A u) v =
+      -residueProductPairing R L Φ u ((vectorFieldDerivation R L 1).adConnection A v) := by
+  rw [LieDerivation.adConnection_apply, LieDerivation.adConnection_apply, map_add, map_add,
+    LinearMap.add_apply, residueProductPairing_vectorFieldDerivation_one_left,
+    lieInvariant_residueProductPairing R L hΦ A u v, neg_add]
 
 /-- **Monomial vector fields on modes**: `tᵐ d/dt` sends `x_n = r tⁿ ⊗ x` to `n x_{m + n - 1}`. -/
 theorem vectorFieldDerivation_single_single_tmul (m n : ℤ) (r : R) (x : L) :

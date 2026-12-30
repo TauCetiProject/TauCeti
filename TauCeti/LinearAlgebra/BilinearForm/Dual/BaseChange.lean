@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
 # Scalar extension of dual lattices
@@ -28,6 +29,11 @@ the `B`-dual bases (`LinearMap.BilinForm.equivFun_baseChange_apply_of_transpose`
 `B_R x y = ∑ᵢ xᵢ yᵢ` in the coordinates of a base-changed `B`-dual pair of bases
 (`LinearMap.BilinForm.baseChange_eq_sum_dualBasis`). Here `R` need not be a field or a domain, for
 instance the adele ring of a number field.
+
+For a basis `p` of a subspace `W`, the extension of the orthogonal complement of `W` consists of the
+`x` with `B_R x (1 ⊗ p j) = 0` for all `j`
+(`LinearMap.BilinForm.mem_baseChange_orthogonal_flip_iff`), and if `B` maps `V` onto its dual these
+pairings can be prescribed (`LinearMap.BilinForm.exists_forall_baseChange_apply_one_tmul_eq`).
 
 Applied to a trace form, this compares complementary modules under scalar extension,
 including the semilocal scalar extensions used to study differents at completed places.
@@ -116,6 +122,60 @@ theorem baseChange_eq_sum_dualBasis {κ : Type*} [Fintype κ] [DecidableEq κ]
   conv_lhs => rw [← ((B.dualBasis hB b).baseChange R).sum_equivFun x]
   simp only [_root_.map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
     Basis.baseChange_apply, baseChange_one_tmul_dualBasis, smul_eq_mul, Basis.equivFun_apply]
+
+omit [Finite ι] [DecidableEq ι] in
+/-- **The orthogonal complement of a subspace after base change**: for a basis `p` of a subspace `W`
+of `V`, an element `x` of `R ⊗[K] V` lies in the extension of `{v | ∀ w ∈ W, B v w = 0}` exactly
+when `B_R (x, 1 ⊗ p j) = 0` for all `j`, over any commutative `K`-algebra `R`. -/
+theorem mem_baseChange_orthogonal_flip_iff (B : LinearMap.BilinForm K V) {W : Submodule K V}
+    (p : Basis ι K W) {x : R ⊗[K] V} :
+    x ∈ (B.flip.orthogonal W).baseChange R ↔ ∀ j, B.baseChange R x (1 ⊗ₜ (p j : V)) = 0 := by
+  refine ⟨fun hx j ↦ ?_, fun h ↦ ?_⟩
+  · suffices hle : (B.flip.orthogonal W).baseChange R ≤
+        LinearMap.ker (LinearMap.flip (B.baseChange R) (1 ⊗ₜ (p j : V))) from
+      LinearMap.mem_ker.1 (hle hx)
+    refine Submodule.baseChange_le_iff_le_comap.2 fun v hv ↦ ?_
+    have hv' : B v (p j) = 0 := hv _ (p j).property
+    simp [baseChange_tmul, hv']
+  · -- Expand `x` in a basis of `R` over `K`; the coefficients are orthogonal to `W`.
+    let b := Basis.ofVectorSpace K R
+    obtain ⟨c, rfl⟩ := TensorProduct.eq_repr_basis_left b x
+    rw [Finsupp.sum]
+    refine sum_mem fun i _ ↦
+      Submodule.tmul_mem_baseChange_of_mem _ fun w hw ↦ ?_
+    have hc : B (c i) ∘ₗ W.subtype = 0 := p.ext fun j ↦ by
+      have hj := h j
+      simp only [Finsupp.sum, map_sum, LinearMap.sum_apply, baseChange_tmul] at hj
+      by_cases hi : i ∈ c.support
+      · simpa using linearIndependent_iff'.1 b.linearIndependent c.support
+          (fun i ↦ B (c i) (p j)) (by simpa using hj) i hi
+      · simp [Finsupp.notMem_support_iff.1 hi]
+    exact LinearMap.congr_fun hc ⟨w, hw⟩
+
+omit [Finite ι] [DecidableEq ι] in
+/-- **Prescribed pairings with a linearly independent family**: if `B` maps `V` onto its dual and
+`p` is a linearly independent family in `V`, then the values of `B_R (x, 1 ⊗ p j)` can be
+prescribed, over any commutative `K`-algebra `R`. The assumption on `B` implies that `V` has finite
+dimension. -/
+theorem exists_forall_baseChange_apply_one_tmul_eq {B : LinearMap.BilinForm K V}
+    (hB : Function.Surjective B) {p : ι → V} (hp : LinearIndependent K p) (q : ι → R) :
+    ∃ x : R ⊗[K] V, ∀ j, B.baseChange R x (1 ⊗ₜ p j) = q j := by
+  classical
+  -- By the theorem of Erdős and Kaplansky, `V` has finite dimension, so the family is finite.
+  have : FiniteDimensional K V := by
+    rw [FiniteDimensional, ← Module.rank_lt_aleph0_iff]
+    by_contra! h
+    exact (Cardinal.lift_strictMono (lift_rank_lt_rank_dual h)).not_ge
+      (by simpa using LinearMap.lift_rank_le_of_surjective B hB)
+  have := hp.finite
+  have := Fintype.ofFinite ι
+  have hu (i : ι) : ∃ u, ∀ j, B u (p j) = if i = j then 1 else 0 := by
+    obtain ⟨φ, hφ⟩ := ((Basis.span hp).coord i).exists_extend
+    obtain ⟨u, rfl⟩ := hB φ
+    exact ⟨u, fun j ↦ by simpa [Finsupp.single_apply, eq_comm, Basis.span_apply] using
+      LinearMap.congr_fun hφ (Basis.span hp j)⟩
+  choose u hu using hu
+  exact ⟨∑ i, q i ⊗ₜ u i, fun j ↦ by simp [baseChange_tmul, hu]⟩
 
 end Ring
 

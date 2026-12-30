@@ -49,6 +49,8 @@ eigenspaces:
   (`LinearMap.IsAdjointPair.apply_ne_zero_of_rootMultiplicity_eq_one`). For the dot product this
   says that a left and a right eigenvector of a simple eigenvalue of a square matrix are not
   orthogonal;
+* over a field, if `y ↦ B (·) y` is bijective onto the dual, the vectors orthogonal to `ker g` form
+  the range of `f` (`LinearMap.IsAdjointPair.orthogonal_flip_ker`);
 * over a field, for nondegenerate `B` on a finite-dimensional space, `B` conjugates `g` to the
   transpose of `f` (`LinearMap.IsAdjointPair.conj_toDual_flip`). Hence `ker g` and `ker f` have
   the same dimension, so do all generalized eigenspaces of `f` and `g`
@@ -364,6 +366,23 @@ theorem conj_toDual_flip (hB : B.Nondegenerate) (h : IsAdjointPair B B f g) :
   obtain ⟨y, rfl⟩ := (B.flip.toDual hB.flip).surjective φ
   simp only [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, dualMap_apply]
   exact (h x y).symm
+
+omit [FiniteDimensional K V] in
+/-- **The orthogonal complement of the kernel of an adjoint is the range.** Let `f`, `g` be an
+adjoint pair for a form `B` over a field, such that `y ↦ B (·) y` identifies the space with its
+dual. Then `B x y = 0` for all `y ∈ ker g` exactly when `x` lies in the range of `f`. The form need
+not be symmetric. -/
+theorem orthogonal_flip_ker (hB : Function.Bijective B.flip) (h : IsAdjointPair B B f g) :
+    BilinForm.orthogonal B.flip (ker g) = range f := by
+  refine le_antisymm (fun x hx ↦ by_contra fun hxf ↦ ?_) ?_
+  · -- A functional which kills the range of `f` but not `x` is `B (·) y` for some `y ∈ ker g`.
+    obtain ⟨φ, hφx, hφ⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hxf inferInstance
+    obtain ⟨y, rfl⟩ := hB.surjective φ
+    refine hφx (hx y (hB.injective.eq_iff' (map_zero _) |>.1 (ext fun z ↦ ?_)))
+    exact (h z y).symm.trans <| (Submodule.mem_bot K).1 <|
+      hφ ▸ Submodule.mem_map_of_mem (mem_range_self f z)
+  · rintro _ ⟨x, rfl⟩ y hy
+    exact (h x y).trans (by rw [mem_ker.1 hy, map_zero])
 
 /-- For a nondegenerate bilinear form on a finite-dimensional space, adjoint endomorphisms have
 kernels of the same dimension: `B` identifies `g` with the transpose of `f`. -/

@@ -61,6 +61,9 @@ it vanishes on the level set, and then it lies in the ideal
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.evalFirstOrder_restrictSlice`,
+  `TauCeti.CurrentAlgebra.gradient_restrictSlice`: the first-order deformations and the gradient of
+  the restriction of a function to a slice.
 * `TauCeti.CurrentAlgebra.extendSlice_restrictSlice_sub_mem_levelIdeal`: an invariant function
   agrees on the level set with the invariant extension of its restriction to the slice.
 * `TauCeti.CurrentAlgebra.eval_drinfeldSokolovEquiv`: the value of a class at a connection in the
@@ -139,6 +142,35 @@ theorem eval_restrictSlice (q : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q N)
   refine (AlgHom.congr_fun (evalConnection_eq_eval c κ (funext fun i ↦ ?_) _) g).symm
   rw [← connectionCoordinates_map, map_sliceConnection]
   simp only [HahnSeries.mapAlgHom_apply, map_stageEval_genericTuple hN]
+
+/-- **Evaluation at a first-order deformation in the slice**: the value of the restriction of `g` at
+`q + ε r` is the value of `g` at `d + (f + ∑ j, q j ⊗ p j + ε ∑ j, r j ⊗ p j) dt`. -/
+theorem evalFirstOrder_restrictSlice {q r : ν → K⸨X⸩} (hq : ∃ N, IsPoleBound q N)
+    (hr : ∃ N, IsPoleBound r N) (g : LaurentCoordinateAlgebra ι K) :
+    LaurentCoordinateAlgebra.evalFirstOrder q r hq hr (restrictSlice c κ f p g) =
+      evalFirstOrder c κ (sliceConnection f p q) (∑ j, r j ⊗ₜ p j) g := by
+  let _ : TopologicalSpace (DualNumber K) := ⊥
+  have : DiscreteTopology (DualNumber K) := ⟨rfl⟩
+  refine AlgHom.congr_fun (algHom_ext_of_continuous
+    (φ := (LaurentCoordinateAlgebra.evalFirstOrder q r hq hr).comp (restrictSlice c κ f p))
+    ((LaurentCoordinateAlgebra.continuous_evalFirstOrder hq hr).comp
+      (continuous_restrictSlice c κ f p)) (continuous_evalFirstOrder c κ _ _) fun i j ↦ ?_) g
+  rcases eq_or_ne j 0 with rfl | hj <;> ext <;>
+    simp [sliceConnection_def, HahnSeries.coeff_one, mul_comm, algebraMap_eq_inl, fst_sum, snd_sum,
+      *]
+
+/-- **The gradient of the restriction to the slice**: the gradient at `q` of the restriction of `g`
+consists of the pairings `κ(X, p j)` of the gradient current `X` of `g` at the connection
+`d + (f + ∑ j, q j ⊗ p j) dt` with the vectors `p j`. -/
+theorem gradient_restrictSlice [Fintype ι] [DecidableEq ι] [DecidableEq ν] (hκs : κ.IsSymm)
+    {q : ν → K⸨X⸩} (hq : ∃ N, IsPoleBound q N) (g : LaurentCoordinateAlgebra ι K) (j : ν) :
+    gradient q hq (restrictSlice c κ f p g) j =
+      κ.baseChange K⸨X⸩ (gradientCurrent c κ (sliceConnection f p q) g) (1 ⊗ₜ p j) := by
+  ext n
+  rw [coeff_gradient, evalFirstOrder_restrictSlice, snd_evalFirstOrder,
+    Fintype.sum_eq_single j fun i hi ↦ by rw [Pi.single_eq_of_ne hi, TensorProduct.zero_tmul],
+    Pi.single_eq_same, ← (isSymm_residueProductPairing K 𝔤 hκs).eq,
+    residueProductPairing_single_tmul_right, one_mul, sub_sub_cancel, coeff_baseChange_one_tmul]
 
 end Restrict
 
