@@ -115,6 +115,7 @@ theorem translationAtlas_rotate : (T.rotate η).translationAtlas ≍
     (rotation η).toContinuousLinearEquiv.toHomeomorph.chartedSpaceComp ↥T.conePointsᶜ :=
   HEq.rfl
 
+omit [CompactSpace X] [ConnectedSpace X] [T2Space X] in
 /-- Following the charts of equal atlases on the complements of equal sets with the same
 homeomorphism gives equal atlases. -/
 private theorem chartedSpaceComp_heq {S S' : Set X} (hS : S = S') {a : ChartedSpace ℂ ↥Sᶜ}
