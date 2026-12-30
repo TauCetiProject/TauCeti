@@ -244,6 +244,21 @@ theorem mk_mul (b b' : AlgebraicCocycle S H) : mk (b * b') = mk b * mk b' :=
 theorem mk_inv (b : AlgebraicCocycle S H) : mk b⁻¹ = (mk b)⁻¹ :=
   map_inv (mkHom S H) b
 
+/-- The class of a quotient is the quotient of the classes. -/
+@[simp]
+theorem mk_div (b b' : AlgebraicCocycle S H) : mk (b / b') = mk b / mk b' :=
+  map_div (mkHom S H) b b'
+
+/-- The class of a power is the power of the class. -/
+@[simp]
+theorem mk_pow (b : AlgebraicCocycle S H) (n : ℕ) : mk (b ^ n) = mk b ^ n :=
+  map_pow (mkHom S H) b n
+
+/-- The class of an integral power is the power of the class. -/
+@[simp]
+theorem mk_zpow (b : AlgebraicCocycle S H) (n : ℤ) : mk (b ^ n) = mk b ^ n :=
+  map_zpow (mkHom S H) b n
+
 /-- Functoriality is compatible with products of classes. -/
 @[simp]
 protected theorem map_mul (φ : H' →ₐc[k] H) (x y : AlgebraicH1 S H) :
@@ -287,7 +302,8 @@ namespace AlgebraicCocycle
 theorem newtonPoint_pow (b : AlgebraicCocycle S H) (n : ℕ) :
     (b ^ n).newtonPoint = b.newtonPoint.powCocharacter n := by
   apply WithConv.toConv_injective
-  simpa using map_pow ((AlgebraicH1.newtonPointHom S H).comp (AlgebraicH1.mkHom S H)) b n
+  rw [← AlgebraicH1.newtonPointHom_mk, AlgebraicH1.mk_pow, map_pow, AlgebraicH1.newtonPointHom_mk,
+    BialgHom.toConv_powCocharacter]
 
 @[simp]
 theorem newtonPoint_zpow (b : AlgebraicCocycle S H) (n : ℤ) :
@@ -321,8 +337,8 @@ theorem newtonPointHom_div (x y : AlgebraicH1 S H) :
 theorem newtonPointHom_zpow (x : AlgebraicH1 S H) (n : ℤ) :
     newtonPointHom S H (x ^ n) = toConv ((newtonPointHom S H x).ofConv.powCocharacter n) := by
   induction x using induction_on
-  rw [← mkHom_apply, ← map_zpow, mkHom_apply, mkHom_apply, newtonPointHom_mk, newtonPointHom_mk,
-    AlgebraicCocycle.newtonPoint_zpow, ofConv_toConv]
+  rw [← mk_zpow, newtonPointHom_mk, newtonPointHom_mk, AlgebraicCocycle.newtonPoint_zpow,
+    ofConv_toConv]
 
 /-- **The Newton point of a class is Galois-invariant** if the group is commutative. -/
 @[simp]

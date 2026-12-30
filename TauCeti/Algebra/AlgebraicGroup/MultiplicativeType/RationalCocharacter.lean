@@ -201,6 +201,13 @@ theorem cocharacterAut_eq_neg_of_smul_eq_inv {σ : L ≃ₐ[k] L}
   rw [← ofMul_toMul x, cocharacterAut_apply_ofMul, h, ofMul_inv, map_neg,
     AddEquiv.neg_apply, LinearMap.neg_apply]
 
+/-- If `σ` acts on the cocharacters by `-1`, it fixes only the trivial cocharacter. -/
+theorem eq_zero_of_cocharacterAut_eq_neg {σ : L ≃ₐ[k] L}
+    (hneg : cocharacterAut H σ = AddEquiv.neg _) {l : CocharacterGroup k L H}
+    (hl : cocharacterAut H σ l = l) : l = 0 := by
+  rw [hneg, AddEquiv.neg_apply] at hl
+  exact LinearMap.ext fun x ↦ neg_eq_self.mp (DFunLike.congr_fun hl x)
+
 /-- The map on cocharacters induced by a morphism of coordinate rings commutes with `σ`. -/
 @[simp]
 theorem cocharacterMap_cocharacterAut {H' : Type*} [CommSemiring H'] [HopfAlgebra k H']

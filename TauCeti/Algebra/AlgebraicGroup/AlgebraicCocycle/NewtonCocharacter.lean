@@ -35,6 +35,9 @@ Newton point.
 * `TauCeti.AlgebraicH1.newtonCocharacter_bijective`: if `L` has no zero divisors, `L ⊗[k] H` is
   torsion-free, `T` splits over `L` and `Gal(L/k)` is trivial, a class is the same as an element of
   `Hom(X, ℤ)`.
+* `TauCeti.AlgebraicH1.ofNonabelianH1_bijective_of_forall_cocharacterAut_eq`: if `T` splits over
+  `L`, `Gal(L/k)` is discrete and fixes only the trivial cocharacter, every class comes from
+  `H¹(Gal(L/k), T(L))`.
 * `TauCeti.AlgebraicH1.ofNonabelianH1_bijective_of_cocharacterAut_eq_neg`: if `T` splits over `L`,
   `Gal(L/k)` is discrete and one of its elements acts on `Hom(X, ℤ)` by `-1`, every class comes from
   `H¹(Gal(L/k), T(L))`.
@@ -91,13 +94,18 @@ theorem cocharacterAut_newtonCocharacter (σ : L ≃ₐ[k] L) (x : AlgebraicH1 S
   rw [newtonCocharacter_apply, cocharacterOfBialgHomMonoidHom_apply, toAdd_ofAdd,
     ← cocharacterOfBialgHom_scalarConjCocharacter, scalarConjCocharacter_newtonPointHom]
 
+/-- If `Gal(L/k)` fixes only the trivial element of `Hom(X, ℤ)`, all Newton points vanish. -/
+theorem newtonCocharacter_eq_one_of_forall_cocharacterAut_eq
+    (h : ∀ l : CocharacterGroup k L H, (∀ σ : L ≃ₐ[k] L, cocharacterAut H σ l = l) → l = 0) :
+    newtonCocharacter S H = 1 :=
+  MonoidHom.ext fun x ↦ Multiplicative.toAdd.injective <|
+    h _ fun σ ↦ cocharacterAut_newtonCocharacter σ x
+
 /-- If an element of `Gal(L/k)` acts on the cocharacters by `-1`, all Newton points vanish. -/
 theorem newtonCocharacter_eq_one_of_cocharacterAut_eq_neg {σ : L ≃ₐ[k] L}
-    (hneg : cocharacterAut H σ = AddEquiv.neg _) : newtonCocharacter S H = 1 := by
-  refine MonoidHom.ext fun x ↦ Multiplicative.toAdd.injective ?_
-  have h := cocharacterAut_newtonCocharacter σ x
-  rw [hneg, AddEquiv.neg_apply, neg_eq_iff_add_eq_zero, ← two_zsmul] at h
-  exact (smul_eq_zero.mp h).resolve_left two_ne_zero
+    (hneg : cocharacterAut H σ = AddEquiv.neg _) : newtonCocharacter S H = 1 :=
+  newtonCocharacter_eq_one_of_forall_cocharacterAut_eq fun _ hl ↦
+    eq_zero_of_cocharacterAut_eq_neg hneg (hl σ)
 
 /-- Let `L` have no zero divisors and let `L ⊗[k] H` be torsion-free over `L`, for instance let `L`
 be a field. If `Spec H` splits over `L` and `Gal(L/k)` is trivial, for instance if `L = k`, a class
@@ -133,17 +141,31 @@ theorem ker_newtonCocharacter [DiscreteTopology (L ≃ₐ[k] L)] (hsplit : Split
 
 end Semiring
 
-/-- If `Spec H` splits over `L`, `Gal(L/k)` is discrete and one of its elements acts on the
-cocharacters by `-1`, every class comes from `H¹(Gal(L/k), T(L))`. -/
-theorem ofNonabelianH1_bijective_of_cocharacterAut_eq_neg {H : Type*} [CommRing H]
-    [HopfAlgebra k H] [DiscreteTopology (L ≃ₐ[k] L)] (hsplit : SplitsOver k L H) {σ : L ≃ₐ[k] L}
-    (hneg : cocharacterAut H σ = AddEquiv.neg _) :
+section Ring
+
+variable {H : Type*} [CommRing H] [HopfAlgebra k H] [DiscreteTopology (L ≃ₐ[k] L)]
+
+/-- If `T = Spec H` splits over `L`, `Gal(L/k)` is discrete and fixes only the trivial cocharacter,
+every class comes from a unique class in `H¹(Gal(L/k), T(L))`. For a torus `T` the last condition
+says that `T` is anisotropic, if `L/k` is a finite Galois extension. -/
+theorem ofNonabelianH1_bijective_of_forall_cocharacterAut_eq (hsplit : SplitsOver k L H)
+    (h : ∀ l : CocharacterGroup k L H, (∀ σ : L ≃ₐ[k] L, cocharacterAut H σ l = l) → l = 0) :
     Function.Bijective (ofNonabelianH1 : _ → AlgebraicH1 S H) := by
   have := hsplit.isCocomm
   refine ⟨ofNonabelianH1_injective S H, fun x ↦ ?_⟩
-  have h : x ∈ (newtonCocharacter S H).ker := by
-    rw [newtonCocharacter_eq_one_of_cocharacterAut_eq_neg hneg, MonoidHom.ker_one]
+  have hx : x ∈ (newtonCocharacter S H).ker := by
+    rw [newtonCocharacter_eq_one_of_forall_cocharacterAut_eq h, MonoidHom.ker_one]
     exact Subgroup.mem_top x
-  simpa [ker_newtonCocharacter hsplit] using h
+  simpa [ker_newtonCocharacter hsplit] using hx
+
+/-- If `T = Spec H` splits over `L`, `Gal(L/k)` is discrete and one of its elements acts on the
+cocharacters by `-1`, every class comes from a unique class in `H¹(Gal(L/k), T(L))`. -/
+theorem ofNonabelianH1_bijective_of_cocharacterAut_eq_neg (hsplit : SplitsOver k L H)
+    {σ : L ≃ₐ[k] L} (hneg : cocharacterAut H σ = AddEquiv.neg _) :
+    Function.Bijective (ofNonabelianH1 : _ → AlgebraicH1 S H) :=
+  ofNonabelianH1_bijective_of_forall_cocharacterAut_eq hsplit fun _ hl ↦
+    eq_zero_of_cocharacterAut_eq_neg hneg (hl σ)
+
+end Ring
 
 end TauCeti.AlgebraicH1

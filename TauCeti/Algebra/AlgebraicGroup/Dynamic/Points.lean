@@ -633,6 +633,13 @@ theorem _root_.BialgHom.toConv_oppositeCocharacter_mul_toConv [Coalgebra.IsCocom
   simp only [map_mul, map_one, BialgHom.convToAlgHom_apply, ← BialgHom.genericPoint_self,
     genericPoint_oppositeCocharacter_mul_genericPoint]
 
+/-- For a cocommutative bialgebra, the opposite of a cocharacter is its right inverse for the
+convolution product. -/
+@[simp]
+theorem _root_.BialgHom.toConv_mul_toConv_oppositeCocharacter [Coalgebra.IsCocomm R H]
+    (l : H →ₐc[R] LaurentPolynomial R) : toConv l * toConv l.oppositeCocharacter = 1 := by
+  rw [mul_comm, BialgHom.toConv_oppositeCocharacter_mul_toConv]
+
 /-- For a cocommutative bialgebra, the powers of a cocharacter are its powers for the convolution
 product. -/
 @[simp]
