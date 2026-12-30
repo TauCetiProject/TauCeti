@@ -13,10 +13,10 @@ public import TauCeti.MeasureTheory.Group.Convolution.Power
 Let `f ≥ 0` be a measurable real function on a monoid with `f (x * y) ≤ K * f x * f y` for a
 constant `K`, such as `x ↦ exp (c * |x|)` with `c ≥ 0` or `x ↦ max 1 (|x| ^ p)` with `p ≥ 0` on the
 additive group `ℝ`. If `f` is integrable for `μ` and for `ν`, it is integrable for `μ ∗ₘ ν`, and
-hence for every convolution power of `μ`. If `μ` and `ν` are s-finite, the integral is at most
-`K * ∫ f ∂μ * ∫ f ∂ν`, and `∫ f ∂μ^{*(n+1)} ≤ K ^ n * (∫ f ∂μ) ^ (n + 1)` when `K ≥ 0`. In a group
-the converse holds as well: a convolution of two nonzero s-finite measures integrates `f` only if
-both factors do, since `f y ≤ K * f x⁻¹ * f (x * y)`.
+hence for every convolution power of `μ`, with `∫ f ∂μ^{*(n+1)} ≤ K ^ n * (∫ f ∂μ) ^ (n + 1)`. If
+`μ` and `ν` are s-finite, `∫ f ∂(μ ∗ₘ ν) ≤ K * ∫ f ∂μ * ∫ f ∂ν`. In a group the converse holds as
+well: a convolution of two nonzero s-finite measures integrates `f` only if both factors do, since
+`f y ≤ K * f x⁻¹ * f (x * y)`.
 
 In probabilistic terms, for independent `X` and `Y` with values in a group, `f (X * Y)` is
 integrable if and only if `f X` and `f Y` are.
@@ -33,10 +33,10 @@ integrable if and only if `f X` and `f Y` are.
 Each result has an additive counterpart, such as
 `MeasureTheory.Measure.integrable_conv_iff_of_le_mul`.
 
-The proofs of `MeasureTheory.Measure.integrable_mconv_of_le_mul` and
-`MeasureTheory.Measure.integrable_mconvolutionPower_of_le_mul` are modelled on that of
+If `ℓ ≥ 0` is subadditive, then `1 + ℓ` is submultiplicative with `K = 1`. In this way
 `MeasureTheory.Measure.integrable_mconvolutionPower_of_le_add`, the corresponding result for
-subadditive functions.
+subadditive functions and finite measures, is deduced from
+`MeasureTheory.Measure.integrable_mconvolutionPower_of_le_mul`.
 
 ## References
 
@@ -94,19 +94,29 @@ theorem integrable_mconvolutionPower_of_le_mul (hfm : Measurable f)
     rw [mconvolutionPower_succ]
     exact integrable_mconv_of_le_mul hfm hf0 hf ih hμ
 
-/-- For a measurable `f ≥ 0` with `f (x * y) ≤ K * f x * f y`, `K ≥ 0`, that is integrable for `μ`,
+/-- For a measurable `f ≥ 0` with `f (x * y) ≤ K * f x * f y` that is integrable for `μ`,
 `∫ f ∂μ^{*(n+1)} ≤ K ^ n * (∫ f ∂μ) ^ (n + 1)`. -/
 @[to_additive integral_convolutionPower_succ_le_of_le_mul
-  /-- For a measurable `f ≥ 0` with `f (x + y) ≤ K * f x * f y`, `K ≥ 0`, that is integrable for
-  `μ`, `∫ f ∂μ^{*(n+1)} ≤ K ^ n * (∫ f ∂μ) ^ (n + 1)`. -/]
-theorem integral_mconvolutionPower_succ_le_of_le_mul [SFinite μ] (hfm : Measurable f)
-    (hf0 : ∀ x, 0 ≤ f x) (hK : 0 ≤ K) (hf : ∀ x y, f (x * y) ≤ K * f x * f y)
-    (hμ : Integrable f μ) (n : ℕ) :
+  /-- For a measurable `f ≥ 0` with `f (x + y) ≤ K * f x * f y` that is integrable for `μ`,
+  `∫ f ∂μ^{*(n+1)} ≤ K ^ n * (∫ f ∂μ) ^ (n + 1)`. -/]
+theorem integral_mconvolutionPower_succ_le_of_le_mul (hfm : Measurable f)
+    (hf0 : ∀ x, 0 ≤ f x) (hf : ∀ x y, f (x * y) ≤ K * f x * f y) (hμ : Integrable f μ) (n : ℕ) :
     ∫ x, f x ∂μ.mconvolutionPower (n + 1) ≤ K ^ n * (∫ x, f x ∂μ) ^ (n + 1) := by
+  rcases lt_or_ge K 0 with hK | hK
+  · -- For `K < 0` the hypotheses force `f = 0`.
+    have h0 (x : M) : f x = 0 := (hf0 x).antisymm' <| by
+      simpa using (hf x 1).trans (mul_nonpos_of_nonpos_of_nonneg
+        (mul_nonpos_of_nonpos_of_nonneg hK.le (hf0 x)) (hf0 1))
+    simp [h0]
+  have hI : 0 ≤ ∫ x, f x ∂μ := integral_nonneg hf0
+  by_cases hsf : SFinite μ
+  swap
+  · -- The powers of a measure that is not s-finite vanish.
+    rw [mconvolutionPower_succ_of_not_sfinite hsf, integral_zero_measure]
+    positivity
   induction n with
   | zero => simp
   | succ n ih =>
-    have hI : 0 ≤ ∫ x, f x ∂μ := integral_nonneg hf0
     rw [mconvolutionPower_succ]
     refine (integral_mconv_le_of_le_mul hfm hf0 hf
       (integrable_mconvolutionPower_of_le_mul hfm hf0 hf hμ (n + 1)) hμ).trans ?_

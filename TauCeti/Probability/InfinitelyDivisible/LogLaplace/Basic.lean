@@ -18,7 +18,7 @@ import TauCeti.Probability.InfinitelyDivisible.Poisson
 import TauCeti.Probability.Moments.Basic
 
 /-!
-# The Laplace exponent of an infinitely divisible law without negative jumps
+# The Laplace exponent of an infinitely divisible law
 
 The Laplace exponent of a measure `μ` on `ℝ` is `ψ_μ(s) = log ∫ e^{-s x} μ(dx)` (`logLaplace`),
 Mathlib's cumulant-generating function `cgf id μ (-s)`. For a Lévy–Khintchine triplet
@@ -63,6 +63,8 @@ Poisson with exponential jumps of mean `1`, the law of `1 - C` has `∫ e^{-s x}
   `s ≥ 0` when `ν` is carried by `[0, ∞)`.
 * `TauCeti.LevyTriplet.integrableOn_levyLaplaceIntegrand_Icc`: the integrand is `ν`-integrable over
   `[-1, 1]` for every real `s`.
+* `TauCeti.LevyTriplet.integrable_levyLaplaceIntegrand_iff`: the integrand at `s` is `ν`-integrable
+  if and only if `∫_{|x| > 1} e^{-s x} dν < ∞`.
 * `TauCeti.tripletLogLaplace_smul`: `ψ_{c • T} = c ψ_T`.
 * `TauCeti.tripletLogLaplace_add`: `ψ_{T + S}(s) = ψ_T(s) + ψ_S(s)` if the Laplace integrand at `s`
   is integrable for both Lévy measures.
@@ -77,8 +79,10 @@ Poisson with exponential jumps of mean `1`, the law of `1 - C` has `∫ e^{-s x}
   measure, `e^{-s x}` is `μ`-integrable if the Laplace integrand at `s` is `ν`-integrable.
 * `TauCeti.HasLevyTriplet.integrable_exp_neg_mul`: if `ν` is carried by `[0, ∞)`, then `e^{-s x}` is
   `μ`-integrable for `s ≥ 0`.
-* `TauCeti.HasLevyTriplet.mgf_id_neg`: `∫ e^{-s x} μ(dx) = exp ψ_T(s)` for `s ≥ 0`.
-* `TauCeti.HasLevyTriplet.logLaplace_eq`: `ψ_μ(s) = ψ_T(s)` for `s ≥ 0`.
+* `TauCeti.HasLevyTriplet.logLaplace_eq_of_integrable`: `ψ_μ(s) = ψ_T(s)` for every real `s` and
+  every Lévy measure such that the Laplace integrand at `s` is `ν`-integrable.
+* `TauCeti.HasLevyTriplet.mgf_id_neg`, `TauCeti.HasLevyTriplet.logLaplace_eq`: if `ν` is carried by
+  `[0, ∞)`, then `∫ e^{-s x} μ(dx) = exp ψ_T(s)` and `ψ_μ(s) = ψ_T(s)` for `s ≥ 0`.
 
 ## References
 
@@ -204,14 +208,28 @@ theorem integrableOn_levyLaplaceIntegrand_Icc (T : LevyTriplet) (s : ℝ) :
       exact mul_le_of_le_one_right (abs_nonneg s) hx1
     _ = s ^ 2 / 2 * Real.exp |s| * x ^ 2 := by ring
 
+/-- The Laplace integrand at `s` is integrable against a Lévy measure `ν` if and only if
+`∫_{|x| > 1} e^{-s x} dν < ∞`, for every real `s`. -/
+theorem integrable_levyLaplaceIntegrand_iff (T : LevyTriplet) (s : ℝ) :
+    Integrable (levyLaplaceIntegrand s) T.levyMeasure ↔
+      IntegrableOn (fun x ↦ Real.exp (-s * x)) (Icc (-1) 1)ᶜ T.levyMeasure := by
+  have := T.isFiniteMeasure_restrict_compl_Icc one_pos
+  rw [← integrableOn_univ, ← union_compl_self (Icc (-1 : ℝ) 1), integrableOn_union,
+    and_iff_right (T.integrableOn_levyLaplaceIntegrand_Icc s)]
+  -- Beyond `[-1, 1]` the integrand is `e^{-s x} - 1`, and `ν` is finite there.
+  refine (integrableOn_congr_fun (fun x hx ↦ ?_) measurableSet_Icc.compl).trans
+    (integrable_add_const_iff (c := (-1 : ℝ)))
+  rw [levyLaplaceIntegrand_def, Real.truncate_of_lt_abs (mem_compl_Icc_neg_self_iff.1 hx), mul_zero,
+    add_zero, sub_eq_add_neg]
+
 end LevyTriplet
 
 /-- The **Laplace exponent of a triplet** `T = (b, σ², ν)`,
 `ψ_T(s) = -b s + σ² s² / 2 + ∫ (e^{-s x} - 1 + s x 1_{|x| ≤ 1}) ν(dx)`. It is the Laplace
 exponent of the law with triplet `T` for `s ≥ 0` when `ν` is carried by `[0, ∞)`
 (`TauCeti.HasLevyTriplet.logLaplace_eq`), and whenever the integrand is integrable
-(`TauCeti.HasLevyTriplet.mgf_id_neg_of_integrable`); otherwise the Bochner integral takes the value
-`0`. -/
+(`TauCeti.HasLevyTriplet.logLaplace_eq_of_integrable`); otherwise the Bochner integral takes the
+value `0`. -/
 def tripletLogLaplace (T : LevyTriplet) (s : ℝ) : ℝ :=
   -T.drift * s + T.gaussVar * s ^ 2 / 2 + ∫ x, levyLaplaceIntegrand s x ∂T.levyMeasure
 
@@ -440,6 +458,15 @@ theorem HasLevyTriplet.integrable_exp_neg_mul_of_integrable (h : HasLevyTriplet 
   simpa only [id_eq] using
     (mgf_pos_iff (X := id)).1 (h.mgf_id_neg_of_integrable hint ▸ Real.exp_pos _)
 
+/-- **The Laplace exponent from the Lévy measure.** If the Laplace integrand
+`e^{-s x} - 1 + s x 1_{|x| ≤ 1}` is integrable against the Lévy measure of `T`, then the law with
+triplet `T` has Laplace exponent `ψ_μ(s) = ψ_T(s)`. The sign of `s` and of the jumps is
+arbitrary. -/
+theorem HasLevyTriplet.logLaplace_eq_of_integrable (h : HasLevyTriplet μ T)
+    (hint : Integrable (levyLaplaceIntegrand s) T.levyMeasure) :
+    logLaplace μ s = tripletLogLaplace T s := by
+  rw [logLaplace_eq_log_mgf, h.mgf_id_neg_of_integrable hint, Real.log_exp]
+
 /-- **No negative jumps give exponential moments.** If the Lévy measure of `T` is carried by
 `[0, ∞)`, then the law with triplet `T` integrates `e^{-s x}` for every `s ≥ 0`. -/
 theorem HasLevyTriplet.integrable_exp_neg_mul (h : HasLevyTriplet μ T)
@@ -458,7 +485,7 @@ theorem HasLevyTriplet.mgf_id_neg (h : HasLevyTriplet μ T) (hν : ∀ᵐ x ∂T
 carried by `[0, ∞)`, then the law with triplet `T` has Laplace exponent `ψ_μ(s) = ψ_T(s)` for every
 `s ≥ 0`. -/
 theorem HasLevyTriplet.logLaplace_eq (h : HasLevyTriplet μ T)
-    (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (hs : 0 ≤ s) : logLaplace μ s = tripletLogLaplace T s := by
-  rw [logLaplace_eq_log_mgf, h.mgf_id_neg hν hs, Real.log_exp]
+    (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (hs : 0 ≤ s) : logLaplace μ s = tripletLogLaplace T s :=
+  h.logLaplace_eq_of_integrable (T.integrable_levyLaplaceIntegrand hν hs)
 
 end TauCeti

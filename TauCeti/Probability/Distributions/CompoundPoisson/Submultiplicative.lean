@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
 import TauCeti.MeasureTheory.Group.Convolution.Submultiplicative
-import TauCeti.Probability.Distributions.Mixture.Basic
+import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # Submultiplicative moments of compound Poisson laws
@@ -25,9 +25,9 @@ are examples. For the exponential of an additive function,
 ## Main results
 
 * `TauCeti.Probability.integrable_compoundPoissonMeasure_of_le_mul`: a submultiplicative function
-  that is integrable for the s-finite jump measure is integrable for the compound Poisson law.
+  that is integrable for the jump measure is integrable for the compound Poisson law.
 * `TauCeti.Probability.integrable_compoundPoissonMeasure_iff_of_le_mul`: the converse holds at
-  positive rate.
+  positive rate if the jump measure is s-finite.
 
 ## References
 
@@ -43,10 +43,10 @@ open scoped NNReal
 namespace TauCeti.Probability
 
 variable {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α] {μ : Measure α}
-  [SFinite μ] {f : α → ℝ} {K : ℝ}
+  {f : α → ℝ} {K : ℝ}
 
-/-- A measurable `f ≥ 0` with `f (x + y) ≤ K * f x * f y` that is integrable for the s-finite
-jump measure is integrable for the compound Poisson law, at every rate. -/
+/-- A measurable `f ≥ 0` with `f (x + y) ≤ K * f x * f y` that is integrable for the jump
+measure is integrable for the compound Poisson law, at every rate. -/
 theorem integrable_compoundPoissonMeasure_of_le_mul (r : ℝ≥0) (hfm : Measurable f)
     (hf0 : ∀ x, 0 ≤ f x) (hf : ∀ x y, f (x + y) ≤ K * f x * f y) (hμ : Integrable f μ) :
     Integrable f (compoundPoissonMeasure r μ) := by
@@ -59,9 +59,6 @@ theorem integrable_compoundPoissonMeasure_of_le_mul (r : ℝ≥0) (hfm : Measura
   have hm : 0 ≤ m := integral_nonneg hf0
   set M := |K| * m + 1
   have hM1 : 1 ≤ M := le_add_of_nonneg_left (by positivity)
-  have hf' (x y : α) : f (x + y) ≤ |K| * f x * f y :=
-    (hf x y).trans (mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_right (le_abs_self K) (hf0 x)) (hf0 y))
   have hpow : Integrable (fun n : ℕ ↦ (f 0 + m) * M ^ n) (poissonMeasure r) :=
     (integrable_poissonMeasure_iff.2 (by
       simpa only [Real.norm_of_nonneg (pow_nonneg (zero_le_one.trans hM1) _)] using
@@ -74,8 +71,10 @@ theorem integrable_compoundPoissonMeasure_of_le_mul (r : ℝ≥0) (hfm : Measura
     simpa using hm
   | succ n =>
     calc ∫ x, f x ∂μ.convolutionPower (n + 1)
-        ≤ |K| ^ n * m ^ (n + 1) :=
-          Measure.integral_convolutionPower_succ_le_of_le_mul hfm hf0 (abs_nonneg K) hf' hμ n
+        ≤ K ^ n * m ^ (n + 1) :=
+          Measure.integral_convolutionPower_succ_le_of_le_mul hfm hf0 hf hμ n
+      _ ≤ |K| ^ n * m ^ (n + 1) :=
+          mul_le_mul_of_nonneg_right ((le_abs_self _).trans_eq (abs_pow K n)) (pow_nonneg hm _)
       _ = m * (|K| * m) ^ n := by ring
       _ ≤ (f 0 + m) * M ^ (n + 1) := by
         gcongr
@@ -87,7 +86,7 @@ theorem integrable_compoundPoissonMeasure_of_le_mul (r : ℝ≥0) (hfm : Measura
 /-- **Submultiplicative moments of a compound Poisson law.** Let `f ≥ 0` be measurable with
 `f (x + y) ≤ K * f x * f y`. A compound Poisson law of positive rate with s-finite jump measure
 integrates `f` if and only if its jump measure does. -/
-theorem integrable_compoundPoissonMeasure_iff_of_le_mul {r : ℝ≥0} (hr : r ≠ 0)
+theorem integrable_compoundPoissonMeasure_iff_of_le_mul [SFinite μ] {r : ℝ≥0} (hr : r ≠ 0)
     (hfm : Measurable f) (hf0 : ∀ x, 0 ≤ f x) (hf : ∀ x y, f (x + y) ≤ K * f x * f y) :
     Integrable f (compoundPoissonMeasure r μ) ↔ Integrable f μ :=
   ⟨fun h ↦ h.of_compoundPoissonMeasure hr,

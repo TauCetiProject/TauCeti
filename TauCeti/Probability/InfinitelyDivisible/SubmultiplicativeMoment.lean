@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
-import TauCeti.Algebra.Order.Interval.Set.Group
+import TauCeti.Analysis.Normed.Group.MaxOneNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.MaxOneNorm
 import TauCeti.MeasureTheory.Group.Convolution.Submultiplicative
 import TauCeti.MeasureTheory.Group.SubmultiplicativeGrowth
 import TauCeti.Probability.ConditionalProbability
@@ -114,35 +115,10 @@ theorem HasLevyTriplet.integrable_exp_mul_iff (h : HasLevyTriplet μ T) (θ : �
 theorem HasLevyTriplet.memLp_id_iff (h : HasLevyTriplet μ T) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp id p μ ↔ MemLp id p (T.levyMeasure.restrict (Icc (-1) 1)ᶜ) := by
   have := h.isProbabilityMeasure
-  rcases eq_or_ne p 0 with rfl | hp0
-  · have := T.isFiniteMeasure_restrict_compl_Icc one_pos
-    exact iff_of_true (memLp_zero_iff.2 ⟨aestronglyMeasurable_id, measure_lt_top _ _⟩)
-      (memLp_zero_iff.2 ⟨aestronglyMeasurable_id, measure_lt_top _ _⟩)
-  set q := p.toReal with hqp
-  have hq : 0 ≤ q := ENNReal.toReal_nonneg
-  -- `x ↦ max 1 |x| ^ q` is submultiplicative with constant `2 ^ q`.
-  have hm (x : ℝ) : 0 ≤ max 1 |x| := zero_le_one.trans (le_max_left _ _)
-  have hf (x y : ℝ) : max 1 |x + y| ^ q ≤ 2 ^ q * max 1 |x| ^ q * max 1 |y| ^ q := by
-    rw [← Real.mul_rpow zero_le_two (hm x), ← Real.mul_rpow (by positivity) (hm y)]
-    refine Real.rpow_le_rpow (hm _) ?_ hq
-    have hx1 := le_max_left 1 |x|
-    have hy1 := le_max_left 1 |y|
-    have hx := le_max_right 1 |x|
-    have hy := le_max_right 1 |y|
-    refine max_le (by nlinarith) ((abs_add_le x y).trans ?_)
-    nlinarith
-  have key := h.integrable_iff_of_le_mul (by fun_prop) (fun x ↦ Real.rpow_nonneg (hm x) q) hf
-  rw [← integrable_norm_rpow_iff aestronglyMeasurable_id hp0 hp,
-    ← integrable_norm_rpow_iff aestronglyMeasurable_id hp0 hp]
-  simp only [id, Real.norm_eq_abs, ← hqp]
-  -- The two functions agree for `|x| > 1`, and on a finite measure the constant `1` is integrable.
-  refine Iff.trans ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩ (key.trans (integrableOn_congr_fun (fun x hx ↦ ?_)
-    measurableSet_Icc.compl))
-  · simp_rw [Real.rpow_max zero_le_one (abs_nonneg _) hq, Real.one_rpow]
-    exact (integrable_const (1 : ℝ)).sup hx
-  · refine hx.mono' (by fun_prop) (ae_of_all _ fun x ↦ ?_)
-    rw [Real.norm_of_nonneg (Real.rpow_nonneg (abs_nonneg x) q)]
-    exact Real.rpow_le_rpow (abs_nonneg x) (le_max_right _ _) hq
-  · simp only [max_eq_right (mem_compl_Icc_neg_self_iff.1 hx).le]
+  have := T.isFiniteMeasure_restrict_compl_Icc one_pos
+  rw [memLp_iff_integrable_max_one_norm_rpow aestronglyMeasurable_id hp,
+    memLp_iff_integrable_max_one_norm_rpow aestronglyMeasurable_id hp]
+  exact h.integrable_iff_of_le_mul (by fun_prop) (fun _ ↦ by positivity)
+    (max_one_norm_add_rpow_le ENNReal.toReal_nonneg)
 
 end TauCeti

@@ -39,6 +39,7 @@ namespace TauCeti.Probability
 variable {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α]
   {μ : Measure α} [SFinite μ] {f : α →+ ℝ}
 
+omit [SFinite μ] in
 /-- Every exponential moment of a jump law remains finite under Poisson compounding, for
 any measurable additive real observable. -/
 theorem integrable_exp_mul_compoundPoissonMeasure (r : ℝ≥0) (hf : Measurable f) {t : ℝ}

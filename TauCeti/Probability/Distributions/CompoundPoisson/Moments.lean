@@ -9,6 +9,9 @@ public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
 public import TauCeti.Probability.Moments.ConvolutionPower
 public import TauCeti.Probability.Moments.Mixture
 public import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Analysis.Normed.Group.MaxOneNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.MaxOneNorm
+import TauCeti.Probability.Distributions.CompoundPoisson.Submultiplicative
 import TauCeti.Probability.HasLaw
 
 /-!
@@ -24,11 +27,12 @@ In particular, its scalar variance is `r * ∫ x, x ^ 2 ∂μ`.
 
 Every finite jump moment remains finite under Poisson compounding; at positive
 rate the converse holds because the one-jump component has positive weight. This includes orders
-below one, where the absolute-moment bound for convolution powers is linear in the count.
+below one. It is the criterion for submultiplicative functions
+(`TauCeti.Probability.integrable_compoundPoissonMeasure_of_le_mul`) applied to
+`x ↦ max 1 ‖x‖ ^ p`.
 
-The first and second moment hypotheses concern only the jump law. Polynomial absolute-moment
-bounds for convolution powers justify integration over the Poisson count, so these results also
-apply to jump laws without exponential moments. Rate zero is included throughout.
+The first and second moment hypotheses concern only the jump law, so these results also apply to
+jump laws without exponential moments. Rate zero is included throughout.
 
 ## References
 
@@ -59,32 +63,10 @@ theorem memLp_id_compoundPoissonMeasure {p : ℝ≥0∞} (hp_top : p ≠ ∞)
     rw [compoundPoissonMeasure_eq_sum]
     exact AEStronglyMeasurable.sum_measure fun n ↦
       (μ.memLp_id_convolutionPower hμ n).aestronglyMeasurable.smul_measure _
-  rcases eq_or_ne p 0 with rfl | hp
-  · exact memLp_zero_iff.2 ⟨hmeas, measure_lt_top _ _⟩
-  have hp_real : 0 < p.toReal := ENNReal.toReal_pos hp hp_top
-  rw [← integrable_norm_rpow_iff hmeas hp hp_top]
-  simp only [id_eq]
-  rw [compoundPoissonMeasure_def, Measure.integrable_bind_iff Measurable.of_discrete.aemeasurable
-    (by simpa only [compoundPoissonMeasure_def, id_eq] using
-      (hmeas.norm.aemeasurable.pow_const p.toReal).aestronglyMeasurable)]
-  simp only [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
-  refine ⟨.of_forall fun n ↦ ?_, ?_⟩
-  · simpa only [id_eq] using
-      (μ.memLp_id_convolutionPower hμ n).integrable_norm_rpow'
-  · have hmoment : 0 ≤ ∫ x, ‖x‖ ^ p.toReal ∂μ :=
-      integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _
-    apply (((integrable_natCast_rpow_poissonMeasure r p.toReal).add
-      (integrable_natCast_poissonMeasure r)).mul_const
-      (∫ x, ‖x‖ ^ p.toReal ∂μ)).mono' (by fun_prop)
-    filter_upwards [] with n
-    rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)]
-    by_cases hp1 : 1 ≤ p.toReal
-    · exact (μ.integral_norm_rpow_convolutionPower_le hp1
-        (by rwa [ENNReal.ofReal_toReal hp_top]) n).trans
-        (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (Nat.cast_nonneg n)) hmoment)
-    · exact (μ.integral_norm_rpow_convolutionPower_le_of_le_one hp_real (le_of_not_ge hp1)
-        (by rwa [ENNReal.ofReal_toReal hp_top]) n).trans
-        (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (by positivity)) hmoment)
+  rw [memLp_iff_integrable_max_one_norm_rpow hmeas hp_top]
+  exact integrable_compoundPoissonMeasure_of_le_mul r (by fun_prop) (fun _ ↦ by positivity)
+    (max_one_norm_add_rpow_le ENNReal.toReal_nonneg)
+    ((memLp_iff_integrable_max_one_norm_rpow hμ.aestronglyMeasurable hp_top).1 hμ)
 
 /-- At positive rate, a compound Poisson law has a finite moment exactly
 when its jump law does. The one-jump component gives the reverse implication. -/
