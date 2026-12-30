@@ -13,7 +13,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Deriv
 
 /-!
-# Derivatives of bounded-below real analytic convex functions
+# Derivatives of real analytic convex functions
 
 If the derivative of a real analytic convex function takes the same value at two distinct
 points, it is constant between them. Analytic uniqueness extends that equality to the whole
@@ -36,11 +36,11 @@ public section
 open Filter Set
 open scoped Topology
 
-/-- A nonconstant real analytic convex function on the real line that is bounded below has a
-strictly increasing derivative. -/
-theorem ConvexOn.strictMono_deriv_of_analyticOnNhd_of_bddBelow {f : ℝ → ℝ}
+/-- A non-affine real analytic convex function on the real line has a strictly increasing
+derivative. -/
+theorem ConvexOn.strictMono_deriv_of_analyticOnNhd_of_not_affine {f : ℝ → ℝ}
     (hconv : ConvexOn ℝ univ f) (hf : AnalyticOnNhd ℝ f univ)
-    (hb : BddBelow (range f)) (hnc : ¬ f.IsConst) : StrictMono (deriv f) := by
+    (hna : ¬ ∃ m a : ℝ, f = fun x ↦ m * x + a) : StrictMono (deriv f) := by
   have hd := differentiableOn_univ.mp hf.differentiableOn
   have hmono := monotoneOn_univ.mp (hconv.monotoneOn_deriv fun z _ ↦ hd z)
   intro x y hxy
@@ -54,8 +54,16 @@ theorem ConvexOn.strictMono_deriv_of_analyticOnNhd_of_bddBelow {f : ℝ → ℝ}
     isPreconnected_univ hd.differentiableOn
     ((differentiable_const _).mul differentiable_id).differentiableOn
     (fun t _ ↦ (congrFun hderiv t).trans (deriv_const_mul_id _).symm)
-  rw [(eqOn_univ _ _).mp haff] at hnc hb
-  have hm : deriv f x ≠ 0 := fun hzero ↦ hnc (fun u v ↦ by simp [hzero])
-  have hsurj : Function.Surjective (fun t ↦ deriv f x * t + a) :=
-    ((AddGroup.addRight_bijective a).comp (mulLeft_bijective₀ _ hm)).surjective
+  exact hna ⟨deriv f x, a, (eqOn_univ _ _).mp haff⟩
+
+/-- A nonconstant real analytic convex function on the real line that is bounded below has a
+strictly increasing derivative. -/
+theorem ConvexOn.strictMono_deriv_of_analyticOnNhd_of_bddBelow {f : ℝ → ℝ}
+    (hconv : ConvexOn ℝ univ f) (hf : AnalyticOnNhd ℝ f univ)
+    (hb : BddBelow (range f)) (hnc : ¬ f.IsConst) : StrictMono (deriv f) := by
+  apply hconv.strictMono_deriv_of_analyticOnNhd_of_not_affine hf
+  rintro ⟨m, a, rfl⟩
+  have hm : m ≠ 0 := fun hzero ↦ hnc (Function.IsConst.of_forall_eq a (by simp [hzero]))
+  have hsurj : Function.Surjective (fun t ↦ m * t + a) :=
+    ((AddGroup.addRight_bijective a).comp (mulLeft_bijective₀ m hm)).surjective
   exact not_bddBelow_univ (hsurj.range_eq ▸ hb)
