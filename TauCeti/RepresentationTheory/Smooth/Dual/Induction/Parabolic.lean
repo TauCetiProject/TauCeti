@@ -73,6 +73,14 @@ variable [SeparatelyContinuousMul M] {φ : P →ₜ* M} (hφ : IsQuotientMap φ)
   (hδ : IsSmoothCharacter δ) (hδ' : IsSmoothCharacter δ')
   (h : δ * δ' = relativeModulus A hU₀ hA hP)
 
+/-- Twisting by `δ⁻¹` and then by `δ_P / δ_G` is twisting by `δ'`. -/
+private noncomputable def twistInvCompTwistRelativeModulusIso :
+    twist.{max u v w} δ⁻¹ hδ.inv ⋙
+        twist (relativeModulus A hU₀ hA hP) (isSmoothCharacter_relativeModulus hU₀ hA hP) ≅
+      twist δ' hδ' :=
+  twistCompTwistIso (isSmoothCharacter_relativeModulus hU₀ hA hP) hδ.inv ≪≫
+    twistCongr (MonoidHom.ext fun p ↦ by simp [← h, mul_comm (δ p)])
+
 /-- The two representations of `P` that are induced to `G` in the duality theorem: the twist by
 `δ_P / δ_G` of the smooth dual of `δ ⊗ W`, and `δ' ⊗ W^∨`. -/
 private noncomputable def twistSmoothDualIso (W : SmoothRep.{max u v w} A M) :
@@ -80,8 +88,7 @@ private noncomputable def twistSmoothDualIso (W : SmoothRep.{max u v w} A M) :
         (smoothDualObj.{max v w} ((twist δ hδ).obj ((resFunctor A φ).obj W))) ≅
       (twist δ' hδ').obj ((resFunctor A φ).obj (smoothDualObj.{max v w} W)) :=
   (twist _ _).mapIso (smoothDualTwistIso.{max v w} hδ ((resFunctor A φ).obj W)) ≪≫
-    (twistCompTwistIso (isSmoothCharacter_relativeModulus hU₀ hA hP) hδ.inv ≪≫
-      twistCongr (MonoidHom.ext fun p ↦ by simp [← h, mul_comm (δ p)])).app _ ≪≫
+    (twistInvCompTwistRelativeModulusIso.{w} hU₀ hA hP hδ hδ' h).app _ ≪≫
     (twist δ' hδ').mapIso (smoothDualResIso.{max v w} hφ W)
 
 private theorem twistSmoothDualIso_hom_apply_val (W : SmoothRep.{max u v w} A M)
@@ -108,26 +115,16 @@ private theorem twistSmoothDualIso_hom_naturality {V W : SmoothRep.{max u v w} A
         (smoothDualObjMap.{max v w} ((twist δ hδ).map ((resFunctor A φ).map t))) ≫
           (twistSmoothDualIso.{w} hU₀ hA hP hφ hδ hδ' h V).hom =
       (twistSmoothDualIso.{w} hU₀ hA hP hφ hδ hδ' h W).hom ≫
-        (twist δ' hδ').map ((resFunctor A φ).map (smoothDualObjMap.{max v w} t)) :=
-  hom_ext_apply fun l ↦ Subtype.ext <| LinearMap.ext fun x ↦ by
-    let T := twistSmoothDualIso.{w} hU₀ hA hP hφ hδ hδ' h
-    let t' := (twist δ hδ).map ((resFunctor A φ).map t)
-    -- Both sides are the linear form `l ∘ t`.
-    have h₁ := twistSmoothDualIso_hom_apply_val.{w} hU₀ hA hP hφ hδ hδ' h V
-      (((twist (relativeModulus A hU₀ hA hP) (isSmoothCharacter_relativeModulus hU₀ hA hP)).map
-        (smoothDualObjMap.{max v w} t')).hom.hom l)
-    have h₂ := twist_map_hom_hom_apply (relativeModulus A hU₀ hA hP)
-      (isSmoothCharacter_relativeModulus hU₀ hA hP) (smoothDualObjMap.{max v w} t') l
-    have h₃ := smoothDualObjMap_hom_hom_apply_val_apply.{max v w} t' l x
-    have h₄ := twist_map_hom_hom_apply δ hδ ((resFunctor A φ).map t) x
-    have h₅ := twist_map_hom_hom_apply δ' hδ' ((resFunctor A φ).map (smoothDualObjMap.{max v w} t))
-      ((T W).hom.hom.hom l)
-    have h₆ := smoothDualObjMap_hom_hom_apply_val_apply.{max v w} t ((T W).hom.hom.hom l) x
-    have h₇ := twistSmoothDualIso_hom_apply_val.{w} hU₀ hA hP hφ hδ hδ' h W l
-    exact ((LinearMap.congr_fun (h₁.trans (congrArg Subtype.val h₂)) x).trans
-      (h₃.trans (congrArg l.val h₄))).trans
-        ((LinearMap.congr_fun (congrArg Subtype.val h₅) x).trans
-          (h₆.trans (LinearMap.congr_fun h₇ _))).symm
+        (twist δ' hδ').map ((resFunctor A φ).map (smoothDualObjMap.{max v w} t)) := by
+  -- Each of the three factors of `twistSmoothDualIso` is natural.
+  have h₁ := (twist (relativeModulus A hU₀ hA hP) (isSmoothCharacter_relativeModulus hU₀ hA hP)
+    ).map_commSq ⟨smoothDualObjMap_twist_comp_smoothDualTwistIso_hom.{max v w} hδ
+      ((resFunctor A φ).map t)⟩
+  have h₂ := CommSq.mk <| (twistInvCompTwistRelativeModulusIso.{w} hU₀ hA hP hδ hδ' h).hom.naturality
+    (smoothDualObjMap.{max v w} ((resFunctor A φ).map t))
+  have h₃ := (twist δ' hδ').map_commSq
+    ⟨smoothDualObjMap_resFunctor_comp_smoothDualResIso_hom.{max v w} hφ t⟩
+  exact (h₁.vert_comp (h₂.vert_comp h₃)).w
 
 variable [CompactSpace (G ⧸ P)]
 
@@ -196,14 +193,10 @@ theorem smoothDualObjMap_twistedParabolicInd_comp_smoothDualTwistedParabolicIndI
     smoothDualObjMap.{max v w} ((twistedParabolicInd.{u, v, v', max u w} A P φ hδ).map t) ≫
         (smoothDualTwistedParabolicIndIso.{w} hU₀ hA hP hφ hδ hδ' h V).hom =
       (smoothDualTwistedParabolicIndIso.{w} hU₀ hA hP hφ hδ hδ' h W).hom ≫
-        (twistedParabolicInd.{u, v, v', max u w} A P φ hδ').map (smoothDualObjMap.{max v w} t) := by
-  have h₁ := smoothDualObjMap_ind_comp_smoothDualIndIso_hom_assoc.{w} hU₀ hA hP
-    ((twist δ hδ).map ((resFunctor A φ).map t))
-    ((indFunctor.{u, v, max u w} A P).map (twistSmoothDualIso.{w} hU₀ hA hP hφ hδ hδ' h V).hom)
-  have h₂ := congrArg (indFunctor.{u, v, max u w} A P).map
-    (twistSmoothDualIso_hom_naturality.{w} hU₀ hA hP hφ hδ hδ' h t)
-  rw [Functor.map_comp, Functor.map_comp] at h₂
-  exact h₁.trans ((congrArg (_ ≫ ·) h₂).trans (Category.assoc _ _ _).symm)
+        (twistedParabolicInd.{u, v, v', max u w} A P φ hδ').map (smoothDualObjMap.{max v w} t) :=
+  ((CommSq.mk (smoothDualObjMap_indFunctor_comp_smoothDualIndIso_hom.{w} hU₀ hA hP
+    ((twist δ hδ).map ((resFunctor A φ).map t)))).vert_comp <|
+      Functor.map_commSq _ ⟨twistSmoothDualIso_hom_naturality.{w} hU₀ hA hP hφ hδ hδ' h t⟩).w
 
 /-- **The smooth dual commutes with twisted parabolic induction**, up to the change of the twist:
 the isomorphisms `Ind_P^G(δ ⊗ W)^∨ ≅ Ind_P^G(δ' ⊗ W^∨)` as an isomorphism of contravariant

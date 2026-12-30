@@ -162,6 +162,7 @@ theorem leviProjection_comp_blockDiagonalHom_surjective [Fintype α] :
   rwa [ker_diagBlocks, ← ker_leviProjection, MonoidHom.mem_ker, map_mul, map_inv,
     leviProjection_inclusion, mul_inv_eq_one] at h
 
+omit [LinearOrder α] in
 /-- Over a field, a homomorphism from the block diagonal Levi subgroup to a torsion-free commutative
 monoid, such as `ℚ≥0`, is trivial as soon as it is trivial on the centre. -/
 theorem monoidHom_leviSubgroup_eq_one_of_center {K : Type*} [Field K] {N : Type*} [CommMonoid N]
@@ -175,6 +176,8 @@ theorem monoidHom_leviSubgroup_eq_one_of_center {K : Type*} [Field K] {N : Type*
     rw [← hb]
     exact fun hf ↦ this hf inferInstance
   have := Fintype.ofFinite α
+  -- The projection onto the Levi subgroup needs an order on the labels. Any order will do.
+  let : LinearOrder α := LinearOrder.lift' (Fintype.equivFin α) (Fintype.equivFin α).injective
   let ψ := (leviProjection b K).comp (blockDiagonalHom K b)
   have hψ : Function.Surjective ψ := leviProjection_comp_blockDiagonalHom_surjective
   -- It suffices to consider one block, where the scalar matrices map to the centre.

@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.LocalField.Haar.GeneralLinear
 public import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 public import TauCeti.RepresentationTheory.Smooth.Dual.Induction.Parabolic
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GeneralLinear
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Modulus
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 /-!
 # The smooth dual of normalized parabolic induction for `GL m F`
@@ -71,7 +73,7 @@ noncomputable abbrev smoothDualNormalizedParabolicIndGLIso
   have : LocallyCompactSpace (leviSubgroup b F) := isClosed_leviSubgroup.locallyCompactSpace
   smoothDualNormalizedParabolicIndIso.{w, u, max v v', max v v'} hU₀ hA
     isClosed_blockTriangularGroup
-    (rightTranslationCharacter_eq_one hU₀ hA modulus_conj_generalLinearGroup)
+    (rightTranslationCharacter_eq_one hU₀ hA GeneralLinearGroup.modulus_conj)
     modulus_conj_leviSubgroup (unitriangularSubgroup_le_blockTriangularGroup _)
     isOpenQuotientMap_continuousLeviProjection
     (fun p ↦ by rw [continuousLeviProjection_apply, leviProjection_eq_one_iff]) _ _ _ hr W
@@ -114,7 +116,7 @@ noncomputable abbrev normalizedParabolicIndGLCompSmoothDualIso :
   have : LocallyCompactSpace (leviSubgroup b F) := isClosed_leviSubgroup.locallyCompactSpace
   normalizedParabolicIndCompSmoothDualIso.{w, u, max v v', max v v'} hU₀ hA
     isClosed_blockTriangularGroup
-    (rightTranslationCharacter_eq_one hU₀ hA modulus_conj_generalLinearGroup)
+    (rightTranslationCharacter_eq_one hU₀ hA GeneralLinearGroup.modulus_conj)
     modulus_conj_leviSubgroup (unitriangularSubgroup_le_blockTriangularGroup _)
     isOpenQuotientMap_continuousLeviProjection
     (fun p ↦ by rw [continuousLeviProjection_apply, leviProjection_eq_one_iff]) _ _ _ hr

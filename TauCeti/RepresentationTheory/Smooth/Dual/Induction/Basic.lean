@@ -52,9 +52,40 @@ namespace TauCeti.SmoothRep
 universe w u v
 
 variable {A : Type u} {G : Type v} [CommRing A] [Group G] [TopologicalSpace G]
-  [IsTopologicalGroup G] [TotallyDisconnectedSpace G] {H : Subgroup G} [CompactSpace (G ⧸ H)]
+  [IsTopologicalGroup G] [TotallyDisconnectedSpace G] {H : Subgroup G}
   {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUnitProOrder A U₀)
   (hH : IsClosed (H : Set G))
+
+/-- The duality theorem for compact induction, as an isomorphism in the smooth category. -/
+private noncomputable def smoothDualCIndIso (V : SmoothRep.{max u v w} A H) :
+    smoothDualObj.{max v w} ((cIndFunctor.{u, v, max u w} A H).obj V) ≅
+      (indFunctor.{u, v, max u w} A H).obj ((twist (relativeModulus A hU₀ hA hH)
+        (isSmoothCharacter_relativeModulus hU₀ hA hH)).obj (smoothDualObj.{max v w} V)) :=
+  mkIso (smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH).toLinearEquiv
+    (smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH).toIntertwiningMap.isIntertwining'
+
+/-- The duality for compact induction is natural
+(`Representation.smoothDualCompactInductionEquiv_smoothDualMap`). -/
+private theorem smoothDualObjMap_cIndFunctor_comp_smoothDualCIndIso_hom
+    {V W : SmoothRep.{max u v w} A H} (t : V ⟶ W) :
+    smoothDualObjMap.{max v w} ((cIndFunctor.{u, v, max u w} A H).map t) ≫
+        (smoothDualCIndIso.{w} hU₀ hA hH V).hom =
+      (smoothDualCIndIso.{w} hU₀ hA hH W).hom ≫ (indFunctor.{u, v, max u w} A H).map
+        ((twist (relativeModulus A hU₀ hA hH) (isSmoothCharacter_relativeModulus hU₀ hA hH)).map
+          (smoothDualObjMap.{max v w} t)) := by
+  refine hom_ext_apply fun l ↦ indFunctor_obj_ext.{u, v, max u w} fun g ↦ ?_
+  have h₁ := smoothDualCompactInductionEquiv_smoothDualMap (σ := V.obj.ρ) (τ := W.obj.ρ) hU₀ hA hH
+    t.hom.hom l g
+  -- Both functors on the right act on values by the transpose of `t`.
+  have h₂ := indFunctor_map_hom_hom_apply_val_val.{u, v, max u w}
+    ((twist (relativeModulus A hU₀ hA hH) (isSmoothCharacter_relativeModulus hU₀ hA hH)).map
+      (smoothDualObjMap.{max v w} t)) ((smoothDualCIndIso.{w} hU₀ hA hH W).hom.hom.hom l) g
+  have h₃ := twist_map_hom_hom_apply (relativeModulus A hU₀ hA hH)
+    (isSmoothCharacter_relativeModulus hU₀ hA hH) (smoothDualObjMap.{max v w} t)
+    (((smoothDualCIndIso.{w} hU₀ hA hH W).hom.hom.hom l).val.val g)
+  exact h₁.trans (h₂.trans h₃).symm
+
+variable [CompactSpace (G ⧸ H)]
 
 /-- **The smooth dual of an induced representation.** If `G ⧸ H` is compact, the smooth dual of
 `Ind_H^G V` is `Ind_H^G (V^∨ ⊗ δ_H / δ_G)`, where `δ_H / δ_G` is the relative modulus. -/
@@ -64,8 +95,7 @@ noncomputable def smoothDualIndIso (V : SmoothRep.{max u v w} A H) :
         (isSmoothCharacter_relativeModulus hU₀ hA hH)).obj (smoothDualObj.{max v w} V)) :=
   ((smoothDualFunctor.{max v w} A G).mapIso
       (cIndFunctorIsoIndFunctor.{max u w, u, v}.app V)).unop ≪≫
-    mkIso (smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH).toLinearEquiv
-      (smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH).toIntertwiningMap.isIntertwining'
+    smoothDualCIndIso.{w} hU₀ hA hH V
 
 /-- The isomorphism `smoothDualIndIso` is the duality for compact induction, applied to the
 restriction of a linear form along `c-Ind V ≅ Ind V`. -/
@@ -144,7 +174,7 @@ theorem smoothDualIndIso_inv_hom_hom_apply_val (V : SmoothRep.{max u v w} A H)
 
 /-- **The isomorphism `(Ind_H^G V)^∨ ≅ Ind_H^G (V^∨ ⊗ δ_H / δ_G)` is natural in `V`.** -/
 @[reassoc]
-theorem smoothDualObjMap_ind_comp_smoothDualIndIso_hom {V W : SmoothRep.{max u v w} A H}
+theorem smoothDualObjMap_indFunctor_comp_smoothDualIndIso_hom {V W : SmoothRep.{max u v w} A H}
     (t : V ⟶ W) :
     smoothDualObjMap.{max v w} ((indFunctor.{u, v, max u w} A H).map t) ≫
         (smoothDualIndIso.{w} hU₀ hA hH V).hom =
@@ -152,33 +182,13 @@ theorem smoothDualObjMap_ind_comp_smoothDualIndIso_hom {V W : SmoothRep.{max u v
         ((twist (relativeModulus A hU₀ hA hH) (isSmoothCharacter_relativeModulus hU₀ hA hH)).map
           (smoothDualObjMap.{max v w} t)) := by
   let ι := cIndFunctorIsoIndFunctor.{max u w, u, v} (A := A) (H := H)
-  refine hom_ext_apply fun l ↦ indFunctor_obj_ext.{u, v, max u w} fun g ↦ ?_
-  let l' := (smoothDualObjMap.{max v w} (ι.hom.app W)).hom.hom l
-  -- Restriction along `ι : c-Ind ≅ Ind` is natural, and so is the duality for compact induction.
-  have h₁ : (smoothDualObjMap.{max v w} (ι.hom.app V)).hom.hom
-      ((smoothDualObjMap.{max v w} ((indFunctor.{u, v, max u w} A H).map t)).hom.hom l) =
-        (compactInductionMap t.hom.hom).smoothDualMap l' := by
-    refine Subtype.ext <| LinearMap.ext fun f ↦ ?_
-    have e₁ := smoothDualObjMap_hom_hom_apply_val_apply.{max v w} (ι.hom.app V)
-      ((smoothDualObjMap.{max v w} ((indFunctor.{u, v, max u w} A H).map t)).hom.hom l) f
-    have e₂ := smoothDualObjMap_hom_hom_apply_val_apply.{max v w}
-      ((indFunctor.{u, v, max u w} A H).map t) l ((ι.hom.app V).hom.hom f)
-    have e₃ := smoothDualObjMap_hom_hom_apply_val_apply.{max v w}
-      ((cIndFunctor.{u, v, max u w} A H).map t) l' f
-    have e₄ := smoothDualObjMap_hom_hom_apply_val_apply.{max v w} (ι.hom.app W) l
-      (((cIndFunctor.{u, v, max u w} A H).map t).hom.hom f)
-    exact (e₁.trans e₂).trans <| (congrArg (fun x ↦ l.val (x.hom.hom f))
-      (ι.hom.naturality t).symm).trans (e₃.trans e₄).symm
-  have h₂ := smoothDualCompactInductionEquiv_smoothDualMap (σ := V.obj.ρ) (τ := W.obj.ρ) hU₀ hA hH
-    t.hom.hom l' g
-  have h₃ := twist_map_hom_hom_apply (relativeModulus A hU₀ hA hH)
-    (isSmoothCharacter_relativeModulus hU₀ hA hH) (smoothDualObjMap.{max v w} t)
-    (((smoothDualIndIso.{w} hU₀ hA hH W).hom.hom.hom l).val.val g)
-  have h₄ := indFunctor_map_hom_hom_apply_val_val.{u, v, max u w}
-    ((twist (relativeModulus A hU₀ hA hH) (isSmoothCharacter_relativeModulus hU₀ hA hH)).map
-      (smoothDualObjMap.{max v w} t)) ((smoothDualIndIso.{w} hU₀ hA hH W).hom.hom.hom l) g
-  exact ((congrArg (fun x ↦ (smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH x).val.val g)
-    h₁).trans h₂).trans (h₄.trans h₃).symm
+  -- The isomorphism is the transpose of `ι : c-Ind ≅ Ind` followed by the duality for `c-Ind`.
+  have hι : smoothDualObjMap.{max v w} ((indFunctor.{u, v, max u w} A H).map t) ≫
+      smoothDualObjMap.{max v w} (ι.hom.app V) = smoothDualObjMap.{max v w} (ι.hom.app W) ≫
+        smoothDualObjMap.{max v w} ((cIndFunctor.{u, v, max u w} A H).map t) := by
+    rw [← smoothDualObjMap_comp.{max v w}, ← smoothDualObjMap_comp.{max v w}, ι.hom.naturality]
+  exact ((CommSq.mk hι).vert_comp
+    ⟨smoothDualObjMap_cIndFunctor_comp_smoothDualCIndIso_hom.{w} hU₀ hA hH t⟩).w
 
 /-- **The smooth dual commutes with induction**, up to the relative modulus: the isomorphisms
 `(Ind_H^G V)^∨ ≅ Ind_H^G (V^∨ ⊗ δ_H / δ_G)` as an isomorphism of contravariant functors of `V`. -/
@@ -188,7 +198,7 @@ noncomputable def indCompSmoothDualIso :
         (isSmoothCharacter_relativeModulus hU₀ hA hH) ⋙ indFunctor.{u, v, max u w} A H).op :=
   NatIso.ofComponents (fun V ↦ (smoothDualIndIso.{w} hU₀ hA hH V).symm.op) fun t ↦
     Quiver.Hom.unop_inj <| (Iso.inv_comp_eq _).2 <| ((Iso.eq_comp_inv _).2
-      (smoothDualObjMap_ind_comp_smoothDualIndIso_hom.{w} hU₀ hA hH t)).trans (Category.assoc _ _ _)
+      (smoothDualObjMap_indFunctor_comp_smoothDualIndIso_hom.{w} hU₀ hA hH t)).trans (Category.assoc _ _ _)
 
 /-- The components of `indCompSmoothDualIso` are the inverses of `smoothDualIndIso`. -/
 @[simp]

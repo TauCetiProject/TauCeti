@@ -303,7 +303,7 @@ end Character
 
 section Modulus
 
-variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] [CommSemiring A]
+variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] [Semiring A]
   {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (h : HasUnitProOrder A U₀)
 
 /-- **The character of right translation in terms of the modulus of conjugation.** If conjugation by

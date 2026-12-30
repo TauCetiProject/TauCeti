@@ -28,7 +28,7 @@ the inclusion of the trivial subgroup every linear form is smooth.
 
 ## Main results
 
-* `TauCeti.SmoothRep.smoothDualObjMap_res_comp_smoothDualResIso_hom`: naturality in `V`.
+* `TauCeti.SmoothRep.smoothDualObjMap_resFunctor_comp_smoothDualResIso_hom`: naturality in `V`.
 -/
 
 public section
@@ -70,7 +70,7 @@ theorem smoothDualResIso_inv_hom_hom_apply_val (V : SmoothRep.{max u w} A G)
 /-- The isomorphism between the smooth dual of an inflation and the inflation of the smooth dual is
 natural. -/
 @[reassoc]
-theorem smoothDualObjMap_res_comp_smoothDualResIso_hom {V W : SmoothRep.{max u w} A G}
+theorem smoothDualObjMap_resFunctor_comp_smoothDualResIso_hom {V W : SmoothRep.{max u w} A G}
     (f : V ⟶ W) :
     smoothDualObjMap ((resFunctor A φ).map f) ≫ (smoothDualResIso.{w} hφ V).hom =
       (smoothDualResIso.{w} hφ W).hom ≫ (resFunctor A φ).map (smoothDualObjMap f) :=
