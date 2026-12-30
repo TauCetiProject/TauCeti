@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Module.LinearMap.EndQuotient
+import TauCeti.Algebra.Module.LinearMap.Pullback
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.Exact
@@ -391,11 +392,10 @@ theorem mem_baseChange_comap_map_of_smul_top_le
     (hg' : ∀ x, g' (1 ⊗ₜ x) = κ (g x)) (hφ' : ∀ x, φ' (1 ⊗ₜ x) = κ (φ x)) {W : Submodule R P}
     (hW : I • ⊤ ≤ W) {y : A ⊗[R] N} (hy : ∀ u, φ' u = g' y → u ∈ W.baseChange A) :
     y ∈ ((W.map φ).comap g).baseChange A := by
-  -- Lift `y` to the extension of the fibre product `E` of `g` and `φ`.
-  let E := LinearMap.eqLocus (g ∘ₗ LinearMap.fst R N P) (φ ∘ₗ LinearMap.snd R N P)
-  let p₁ : E →ₗ[R] N := LinearMap.fst R N P ∘ₗ E.subtype
-  let p₂ : E →ₗ[R] P := LinearMap.snd R N P ∘ₗ E.subtype
-  have hE (e : E) : g (p₁ e) = φ (p₂ e) := e.property
+  -- Lift `y` to the extension of the fibre product of `g` and `φ`.
+  let p₁ := g.pullbackFst φ
+  let p₂ := g.pullbackSnd φ
+  have hE (e : g.pullback φ) : g (p₁ e) = φ (p₂ e) := g.pullback_comm_sq_apply φ e
   have hp₁ : Function.Surjective p₁ := fun x ↦ by
     obtain ⟨d, hd⟩ := hg x
     exact ⟨⟨(x, d), hd.symm⟩, rfl⟩

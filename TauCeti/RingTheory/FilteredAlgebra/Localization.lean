@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Localization.Ideal
 public import TauCeti.RingTheory.FilteredAlgebra.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.Ideal.Colon
 
 /-!
 # Filtrations and localization
@@ -21,7 +22,8 @@ A filtration of `A` is *saturated* if it is the preimage of its extension to an 
 Membership in its terms can be tested in `B` (`TauCeti.AlgFiltration.algebraMap_mem_map_ideal_iff`),
 and elements of `A` that become units in `B` can be cancelled
 (`TauCeti.AlgFiltration.mul_mem_ideal_iff_of_isUnit_algebraMap`,
-`TauCeti.AlgFiltration.mul_mem_ideal_sup_span_mul_iff_of_isUnit_algebraMap`).
+`TauCeti.AlgFiltration.mul_mem_ideal_sup_span_mul_iff_of_isUnit_algebraMap`,
+`TauCeti.AlgFiltration.ideal_inf_sup_span_singleton_of_isUnit_algebraMap`).
 -/
 
 public section
@@ -64,6 +66,21 @@ theorem mul_mem_ideal_sup_span_mul_iff_of_isUnit_algebraMap {A B : Type*} [CommR
     linear_combination -h
   · rintro ⟨x, hx, _, ⟨t, rfl⟩, rfl⟩
     exact ⟨s * x, Ideal.mul_mem_left _ _ hx, s * b * t, ⟨t, rfl⟩, by ring⟩
+
+omit hF in
+/-- Let `s` become a unit in `B` and let `W` be an ideal contained in the `n`-th term `Fⁿ` of a
+saturated filtration. The elements of `Fⁿ` that lie in `W` modulo `s` lie in `W` modulo `s Fⁿ`. -/
+theorem ideal_inf_sup_span_singleton_of_isUnit_algebraMap {A B : Type*} [CommRing A]
+    [CommSemiring B] [Algebra A B] {F : AlgFiltration A}
+    (hF : (F.map (algebraMap A B)).comap (algebraMap A B) = F) {s : A}
+    (hs : IsUnit (algebraMap A B s)) {W : Ideal A} (hW : W ≤ F.ideal n) :
+    F.ideal n ⊓ (W ⊔ Ideal.span {s}) = W ⊔ Ideal.span {s} * F.ideal n := by
+  have hcolon : (F.ideal n).colon {s} = F.ideal n := by
+    ext a
+    rw [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm,
+      mul_mem_ideal_iff_of_isUnit_algebraMap hF hs]
+  rw [inf_comm, sup_inf_assoc_of_le _ hW, inf_comm,
+    Ideal.inf_span_singleton_eq_span_singleton_mul_colon, hcolon]
 
 end Saturated
 
