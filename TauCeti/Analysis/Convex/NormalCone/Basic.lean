@@ -49,6 +49,8 @@ gives a functional `(v, t) ↦ ℓ v + λ t` separating the two sets. Testing at
   functionals of a pointed cone at one of its points `u` are the functionals nonpositive on the
   cone that vanish at `u` (`TauCeti.mem_normalCone_pointedCone_iff`);
   `TauCeti.normalCone_closure` says that closing the set does not change the cone.
+* `Convex.setOf_normalCone_eq`: the points of a convex set with a given normal cone form a convex
+  set.
 * `TauCeti.normalCone_eq_bot_of_mem_interior`: the normal cone at an interior point is `{0}`; for a
   convex set with nonempty interior this characterizes the interior
   (`Convex.normalCone_eq_bot_iff`).
@@ -244,6 +246,31 @@ theorem mem_normalCone_pointedCone_iff {K : PointedCone ℝ V} {u : V} (hu : u �
     exact ⟨fun v hv ↦ by simpa [hfu] using mem_normalCone_iff.1 hf v hv, hfu⟩
   · rintro ⟨hf, hfu⟩
     exact mem_normalCone_iff.2 fun v hv ↦ by simpa [hfu] using hf v hv
+
+/-- **The points of a convex set with a given normal cone form a convex set.** A functional is
+normal to `C` at an interior point of a segment in `C` exactly when it is normal at both ends, so
+the normal cone is constant along a segment whose ends have the same normal cone. For a polytope
+these sets are the relative interiors of the faces. -/
+theorem _root_.Convex.setOf_normalCone_eq {C : Set V} (hC : Convex ℝ C)
+    (K : PointedCone ℝ (StrongDual ℝ V)) : Convex ℝ {u ∈ C | normalCone C u = K} := by
+  refine convex_iff_openSegment_subset.2 ?_
+  rintro x ⟨hx, rfl⟩ y ⟨hy, hxy⟩ _ ⟨a, b, ha, hb, hab, rfl⟩
+  refine ⟨hC hx hy ha.le hb.le hab, SetLike.ext fun f ↦ ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩⟩
+  · have hfx := mem_normalCone_iff.1 hf x hx
+    have hfy := mem_normalCone_iff.1 hf y hy
+    refine mem_normalCone_iff.2 fun v hv ↦ ?_
+    have hfv := mem_normalCone_iff.1 hf v hv
+    simp only [map_sub, map_add, map_smul, smul_eq_mul] at hfx hfy hfv ⊢
+    -- `f` is at most `f (a x + b y)` at `x` and `y`, so it takes this value at `x`.
+    obtain rfl : b = 1 - a := by linarith
+    nlinarith
+  · have hfy := mem_normalCone_iff.1 (hxy ▸ hf)
+    refine mem_normalCone_iff.2 fun v hv ↦ ?_
+    have h₁ := mem_normalCone_iff.1 hf v hv
+    have h₂ := hfy v hv
+    simp only [map_sub, map_add, map_smul, smul_eq_mul] at h₁ h₂ ⊢
+    obtain rfl : b = 1 - a := by linarith
+    nlinarith
 
 /-- The normal cone is closed for any topology on the dual in which evaluations are
 continuous. -/

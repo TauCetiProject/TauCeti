@@ -14,16 +14,18 @@ import TauCeti.LinearAlgebra.QuadraticForm.Signature
 # The orthogonal complement of a pair of null vectors
 
 Let `b` be a bilinear form and let `x`, `y` be vectors with `b x x = b y y = 0` and `b x y ≠ 0`.
-They are linearly independent; if `b` is reflexive, it is nondegenerate on the plane they span, and
-if `b` is symmetric this plane has inertia indices `(1, 1)`. So, if a symmetric `b` has indices
-`(p, q)`, the orthogonal complement of the plane has indices `(p - 1, q - 1)`, and a reflexive `b`
-is nondegenerate on it as soon as `b` is. For a Lorentzian form the complement is positive
-definite; it is the tangent space of the spheres of a double null foliation. The form `b` itself
-may be degenerate.
+They are linearly independent, for which `b x x = 0` suffices; if `b` is reflexive, it is
+nondegenerate on the plane they span, and if `b` is symmetric this plane has inertia indices
+`(1, 1)`. So, if a symmetric `b` has indices `(p, q)`, the orthogonal complement of the plane has
+indices `(p - 1, q - 1)`, and a reflexive `b` is nondegenerate on it as soon as `b` is. For a
+Lorentzian form the complement is positive definite; it is the tangent space of the spheres of a
+double null foliation. The form `b` itself may be degenerate.
 
 ## Main results
 
-* `LinearMap.BilinForm.linearIndependent_pair_of_null`: `x` and `y` are linearly independent.
+* `LinearMap.BilinForm.linearIndependent_pair_of_null` and
+  `LinearMap.BilinForm.finrank_span_pair_eq_two_of_null`: `x` and `y` are linearly independent, so
+  they span a plane.
 * `LinearMap.BilinForm.restrict_span_pair_nondegenerate_of_null` and
   `LinearMap.BilinForm.sigPos_sigNeg_restrict_span_pair_of_null`: the plane of `x` and `y`.
 * `LinearMap.BilinForm.restrict_orthogonal_span_pair_nondegenerate_of_null` and
@@ -40,18 +42,25 @@ namespace LinearMap.BilinForm
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {b : LinearMap.BilinForm K V}
   {x y : V}
 
-/-- Two null vectors that are not orthogonal are linearly independent. -/
-theorem linearIndependent_pair_of_null (hx : b x x = 0) (hy : b y y = 0) (hxy : b x y ≠ 0) :
+/-- A null vector `x` and a vector `y` with `b x y ≠ 0` are linearly independent. -/
+theorem linearIndependent_pair_of_null (hx : b x x = 0) (hxy : b x y ≠ 0) :
     LinearIndependent K ![x, y] := by
   rw [LinearIndependent.pair_iff]
   intro s t h
-  -- Pair `s x + t y` with `x` on the left and with `y` on the right.
+  -- Pair `s x + t y` with `x` on the left, and then with `y` on the right.
   have h1 := congrArg (b x) h
   have h2 := congrArg (fun v ↦ b v y) h
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hx, hy, smul_eq_mul,
-    map_zero, LinearMap.zero_apply, mul_zero, zero_add, add_zero, mul_eq_zero, hxy,
-    or_false] at h1 h2
+  simp only [map_add, map_smul, hx, smul_eq_mul, map_zero, mul_zero, zero_add, mul_eq_zero, hxy,
+    or_false] at h1
+  simp only [h1, zero_smul, add_zero, map_smul, LinearMap.smul_apply, smul_eq_mul, map_zero,
+    LinearMap.zero_apply, mul_eq_zero, hxy, or_false] at h2
   exact ⟨h2, h1⟩
+
+/-- A null vector `x` and a vector `y` with `b x y ≠ 0` span a two-dimensional subspace. -/
+theorem finrank_span_pair_eq_two_of_null (hx : b x x = 0) (hxy : b x y ≠ 0) :
+    finrank K (Submodule.span K {x, y}) = 2 := by
+  rw [← Matrix.range_cons_cons_empty x y ![],
+    finrank_span_eq_card (linearIndependent_pair_of_null hx hxy), Fintype.card_fin]
 
 /-- A reflexive form is nondegenerate on the plane spanned by two null vectors that are not
 orthogonal. -/
@@ -89,9 +98,7 @@ theorem sigPos_sigNeg_restrict_span_pair_of_null (hs : b.IsSymm) (hx : b x x = 0
     QuadraticForm.sigPos_add_sigNeg_of_nondegenerate _
       ((restrict_span_pair_nondegenerate_of_null hs.isRefl hx hy hxy).toQuadraticMap
         (isSymm_iff_flip.mp (hs.restrict P)))
-  have hdim : finrank K P = 2 := by
-    have h := finrank_span_eq_card (linearIndependent_pair_of_null hx hy hxy)
-    rwa [Matrix.range_cons_cons_empty, Fintype.card_fin] at h
+  have hdim : finrank K P = 2 := finrank_span_pair_eq_two_of_null hx hxy
   have : FiniteDimensional K P := FiniteDimensional.of_finrank_pos (by omega)
   -- The vector `x + t y` has square `2 t b(x, y)`, of either sign.
   have hval (t : K) : ∃ v : P, Q v = t := by

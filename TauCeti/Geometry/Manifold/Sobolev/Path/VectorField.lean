@@ -40,6 +40,8 @@ the linearization of the field on `N` at this zero.
 * `TauCeti.IsPathTube.contDiffOn_pathTubeField`: the field in a tube is as regular as the field on
   the manifold.
 * `TauCeti.IsPathTube.hasMFDerivAt_snd_apply_iff`: the integral curves of the two fields correspond.
+* `TauCeti.IsPathTube.hasDerivAt_symm_apply_snd`: a trajectory on the manifold, read in a tube
+  containing its graph, is a trajectory of the field in the tube.
 * `TauCeti.IsPathTube.pathTubeField_transition`: the transformation law under a change of tube.
 * `TauCeti.IsPathTube.exists_forall_isStationaryAtEnds_pathTubeField`: the field in a tube is
   stationary near `±∞` and vanishes at the origin there.
@@ -181,6 +183,24 @@ theorem hasMFDerivAt_snd_apply_iff (h : IsPathTube J x y Θ) {ξ : ℝ → E}
   · intro hξ'
     have h₁ := h.hasMFDerivAt_snd_apply hs hξ'
     rwa [h.mfderiv_apply_pathTubeField hs, timeDependentSuspensionField_snd, ht] at h₁
+
+/-- In a tube, a trajectory of a vector field on the manifold is a trajectory of the field read in
+the tube. -/
+theorem hasDerivAt_symm_apply_snd (h : IsPathTube J x y Θ) {β : ℝ → N}
+    (hβΘ : ∀ s, (s, β s) ∈ Θ.target)
+    (hβ : ∀ s, HasMFDerivAt 𝓘(ℝ, ℝ) J β s ((1 : ℝ →L[ℝ] ℝ).smulRight (X s (β s)))) (s : ℝ) :
+    HasDerivAt (fun t ↦ (Θ.symm (t, β t)).2)
+      (pathTubeField J Θ X (s, (Θ.symm (s, β s)).2)) s := by
+  have hmem (t : ℝ) : (t, (Θ.symm (t, β t)).2) ∈ Θ.source :=
+    h.symm_apply_mk (hβΘ t) ▸ Θ.map_target (hβΘ t)
+  have hval (t : ℝ) : (Θ (t, (Θ.symm (t, β t)).2)).2 = β t := by
+    rw [← h.symm_apply_mk (hβΘ t), Θ.right_inv (hβΘ t)]
+  have key : ∀ γ : ℝ → N, γ = β →
+      HasMFDerivAt 𝓘(ℝ, ℝ) J γ s ((1 : ℝ →L[ℝ] ℝ).smulRight (X s (γ s))) := by
+    rintro _ rfl
+    exact hβ s
+  exact (h.hasMFDerivAt_snd_apply_iff (ξ := fun t ↦ (Θ.symm (t, β t)).2) (.of_forall hmem)).1
+    (key _ (funext hval))
 
 /-- Where a tube does not depend on the time, the derivative of its time slice sends the field in
 the tube to the field on the manifold. -/

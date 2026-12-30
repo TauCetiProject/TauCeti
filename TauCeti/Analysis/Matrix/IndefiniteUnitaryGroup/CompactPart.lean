@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Accretive
-public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Polar
+import TauCeti.Analysis.Matrix.Resolvent.Basic
+import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Strict accretivity of `a_g⁻¹ g` in an indefinite unitary group
@@ -32,6 +35,10 @@ strictly accretive one is what makes the products of principal minors
 
 * `Matrix.isStrictlyAccretive_inv_compactPart_mul`: if `gᴴ * J * g = J`, then
   `(compactPart ε g)⁻¹ * g` is strictly accretive.
+* `Matrix.IsStrictlyAccretive.eventually_nhds_inv_compactPart_mul`: this normalization is
+  strictly accretive near any matrix where it is strictly accretive.
+* `Matrix.PosDef.det_compactPart_eq_prod`: for positive definite `z` preserving `J` over `ℝ` or `ℂ`,
+  `(compactPart ε z).det = ∏ x, (λ x + (λ x)⁻¹) / 2` for the eigenvalues `λ` of `z`.
 * `Matrix.sq_le_norm_det_compactPart`: for `g` preserving `J` over `ℝ` or `ℂ`,
   `(‖g‖ / 2) ^ 2 ≤ ‖(compactPart ε g).det‖` in the `L²` operator norm.
 
@@ -50,7 +57,7 @@ strictly accretive one is what makes the products of principal minors
 
 public section
 
-open scoped ComplexOrder Matrix.Norms.L2Operator
+open scoped ComplexOrder
 
 namespace Matrix
 
@@ -81,118 +88,88 @@ theorem isStrictlyAccretive_inv_compactPart_mul (ε : n → ℤˣ) {g : Matrix n
     exact (PosDef.one.add_posSemidef (posSemidef_conjTranspose_mul_self _)).smul (by norm_num)
   exact isStrictlyAccretive_inv_mul_comm.mp hpos.isStrictlyAccretive
 
-/-- Spectral factorization of the inverse of a positive definite matrix. -/
-private theorem posDef_inv_eq_spectral {𝕜 : Type*} [RCLike 𝕜] {z : Matrix n n 𝕜}
-    (hz : z.PosDef) :
-    z⁻¹ = (hz.1.eigenvectorUnitary : Matrix n n 𝕜) *
-      diagonal (fun x ↦ ((hz.1.eigenvalues x)⁻¹ : 𝕜)) *
-      star (hz.1.eigenvectorUnitary : Matrix n n 𝕜) := by
-  let U := hz.1.eigenvectorUnitary
-  let ev : n → ℝ := hz.1.eigenvalues
-  have hz_eq : z = (U : Matrix n n 𝕜) * diagonal (RCLike.ofReal ∘ ev) *
-      star (U : Matrix n n 𝕜) := by
-    simpa [U, ev, Unitary.conjStarAlgAut_apply] using hz.1.spectral_theorem
-  refine inv_eq_right_inv ?_
-  calc z * ((U : Matrix n n 𝕜) * diagonal (fun x ↦ ((ev x)⁻¹ : 𝕜)) * star (U : Matrix n n 𝕜))
-      = (U : Matrix n n 𝕜) * diagonal (RCLike.ofReal ∘ ev) * star (U : Matrix n n 𝕜) *
-          ((U : Matrix n n 𝕜) * diagonal (fun x ↦ ((ev x)⁻¹ : 𝕜)) * star (U : Matrix n n 𝕜)) := by
-        rw [hz_eq]
-    _ = (U : Matrix n n 𝕜) * (diagonal (RCLike.ofReal ∘ ev) *
-          (star (U : Matrix n n 𝕜) * (U : Matrix n n 𝕜)) *
-          diagonal (fun x ↦ ((ev x)⁻¹ : 𝕜))) * star (U : Matrix n n 𝕜) := by
-        simp only [Matrix.mul_assoc]
-    _ = (U : Matrix n n 𝕜) * diagonal (fun _ ↦ (1 : 𝕜)) * star (U : Matrix n n 𝕜) := by
-        rw [Unitary.coe_star_mul_self, Matrix.mul_one, diagonal_mul_diagonal]
-        congr 2; congr 1; funext x
-        simp only [Function.comp_apply, ← map_inv₀, ← map_mul]
-        rw [mul_inv_cancel₀ (hz.eigenvalues_pos x).ne', map_one]
-    _ = 1 := by rw [diagonal_one, Matrix.mul_one, (Unitary.mem_iff.1 U.property).2]
+open scoped Matrix.Norms.Operator Topology in
+/-- Strict accretivity of the compact-part normalization persists in a neighborhood. -/
+theorem IsStrictlyAccretive.eventually_nhds_inv_compactPart_mul {ε : n → ℤˣ} {g : Matrix n n ℂ}
+    (hg : ((compactPart ε g)⁻¹ * g).IsStrictlyAccretive) :
+    ∀ᶠ x in 𝓝 g, ((compactPart ε x)⁻¹ * x).IsStrictlyAccretive := by
+  have hc : Continuous (compactPart ε : Matrix n n ℂ → Matrix n n ℂ) := by
+    simp only [funext (compactPart_eq_inv_two_smul ε)]
+    fun_prop
+  exact ((ContinuousAt.matrix_inv hc.continuousAt hg.det_ne_zero_of_inv_mul).mul
+    continuousAt_id).eventually hg.eventually_nhds
 
-/-- For positive definite `z` preserving `J = diagonal (fun i ↦ (ε i : 𝕜))`, `compactPart ε z`
-has determinant norm `∏ x, 2⁻¹ * (ev x + (ev x)⁻¹)` in terms of the eigenvalues `ev` of `z`. -/
-private theorem norm_det_compactPart_of_posDef {𝕜 : Type*} [RCLike 𝕜] (ε : n → ℤˣ) {z : GL n 𝕜}
-    (hz_mem : z ∈ unitaryGroupOf (diagonal fun i ↦ (ε i : 𝕜)))
-    (hz_pos : (z : Matrix n n 𝕜).PosDef) :
-    ‖(compactPart ε (z : Matrix n n 𝕜)).det‖ =
-      ∏ x : n, (2 : ℝ)⁻¹ * (hz_pos.1.eigenvalues x + (hz_pos.1.eigenvalues x)⁻¹) := by
-  set J : Matrix n n 𝕜 := diagonal fun i ↦ (ε i : 𝕜)
-  have hz_herm : (z : Matrix n n 𝕜).IsHermitian := hz_pos.1
-  let U := hz_herm.eigenvectorUnitary
-  let ev : n → ℝ := hz_herm.eigenvalues
-  have hz_eq : (z : Matrix n n 𝕜) = (U : Matrix n n 𝕜) * diagonal (RCLike.ofReal ∘ ev) *
-      star (U : Matrix n n 𝕜) := by
-    simpa [U, ev, Unitary.conjStarAlgAut_apply] using hz_herm.spectral_theorem
-  have hz_inv_J : (z : Matrix n n 𝕜)⁻¹ = J * (z : Matrix n n 𝕜) * J := by
-    have h1 := diagonal_mul_conjTranspose_mul_diagonal_mul_self ε (mem_unitaryGroupOf_iff.1 hz_mem)
-    rw [hz_herm.eq] at h1
-    exact inv_eq_left_inv h1
-  have h_block : compactPart ε (z : Matrix n n 𝕜) = (U : Matrix n n 𝕜) *
-      diagonal (fun x ↦ (((2 : ℝ)⁻¹ * (ev x + (ev x)⁻¹) : ℝ) : 𝕜)) * star (U : Matrix n n 𝕜) := by
-    have hz_inv : (z : Matrix n n 𝕜)⁻¹ = (U : Matrix n n 𝕜) *
-        diagonal (fun x ↦ ((ev x)⁻¹ : 𝕜)) * star (U : Matrix n n 𝕜) :=
-      posDef_inv_eq_spectral hz_pos
-    rw [compactPart_eq_inv_two_smul, ← hz_inv_J, hz_inv, hz_eq,
-      ← Matrix.add_mul, ← Matrix.mul_add, diagonal_add, ← smul_mul_assoc,
-      ← mul_smul_comm, ← diagonal_smul]
-    congr 2; congr 1; funext x
-    simp [Function.comp_apply, map_ofNat]
-  rw [h_block, det_mul, det_mul, mul_right_comm, ← det_mul, (Unitary.mem_iff.1 U.property).2,
-    det_one, one_mul, det_diagonal, norm_prod]
-  exact Finset.prod_congr rfl fun x _ ↦ by
-    rw [RCLike.norm_ofReal, abs_of_pos (mul_pos (by positivity)
-      (add_pos (hz_pos.eigenvalues_pos x) (inv_pos.2 (hz_pos.eigenvalues_pos x))))]
+/-- **The determinant of the compact part of a positive definite matrix.** For positive definite `z`
+preserving `J = diagonal (fun i ↦ (ε i : 𝕜))` (`zᴴ * J * z = J`), the determinant of
+`compactPart ε z` is the product of `(λ x + (λ x)⁻¹) / 2` over the eigenvalues `λ` of `z`. -/
+theorem PosDef.det_compactPart_eq_prod {𝕜 : Type*} [RCLike 𝕜] {ε : n → ℤˣ} {z : Matrix n n 𝕜}
+    (hz : z.PosDef)
+    (hz_form : zᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * z = diagonal (fun i ↦ (ε i : 𝕜))) :
+    (compactPart ε z).det =
+      ((∏ x, (hz.1.eigenvalues x + (hz.1.eigenvalues x)⁻¹) / 2 : ℝ) : 𝕜) := by
+  have hJ : diagonal (fun i ↦ (ε i : 𝕜)) * z * diagonal (fun i ↦ (ε i : 𝕜)) = z⁻¹ := by
+    have h := diagonal_mul_conjTranspose_mul_diagonal_mul_self ε hz_form
+    rw [hz.1.eq] at h
+    exact (inv_eq_left_inv h).symm
+  have hinv := hz.1.inv_sub_smul_one_eq_conjStarAlgAut_diagonal (spectrum.zero_notMem 𝕜 hz.isUnit)
+  simp only [zero_smul, sub_zero] at hinv
+  have hcompact : compactPart ε z = Unitary.conjStarAlgAut 𝕜 _ hz.1.eigenvectorUnitary
+      (diagonal fun x ↦ (((hz.1.eigenvalues x + (hz.1.eigenvalues x)⁻¹) / 2 : ℝ) : 𝕜)) := by
+    calc compactPart ε z = (2 : 𝕜)⁻¹ • (z + z⁻¹) := by rw [compactPart_eq_inv_two_smul, hJ]
+      _ = (2 : 𝕜)⁻¹ • (Unitary.conjStarAlgAut 𝕜 _ hz.1.eigenvectorUnitary
+            (diagonal (RCLike.ofReal ∘ hz.1.eigenvalues)) + z⁻¹) :=
+          congrArg (fun M ↦ (2 : 𝕜)⁻¹ • (M + z⁻¹)) hz.1.spectral_theorem
+      _ = _ := by
+          rw [hinv, ← map_add, ← map_smul, diagonal_add, ← diagonal_smul]
+          congr 2
+          funext x
+          simp [div_eq_inv_mul, map_ofNat]
+  rw [hcompact, Unitary.conjStarAlgAut_apply,
+    det_conj_of_mul_eq_one (Unitary.coe_mul_star_self _) (Unitary.coe_star_mul_self _),
+    det_diagonal, RCLike.ofReal_prod]
+
+section OperatorNorm
+
+open scoped Matrix.Norms.L2Operator
 
 /-- Positive-definite case of `Matrix.sq_le_norm_det_compactPart`: both `‖z‖` and `‖z‖⁻¹` are
-eigenvalues of `z`, and every factor `(ev x + (ev x)⁻¹) / 2` is at least `1`. -/
+eigenvalues of `z`, and every factor `(λ x + (λ x)⁻¹) / 2` is at least `1`. -/
 private theorem sq_le_norm_det_compactPart_of_posDef {𝕜 : Type*} [RCLike 𝕜] [Nonempty n]
     (ε : n → ℤˣ) {z : GL n 𝕜}
     (hz_mem : z ∈ unitaryGroupOf (diagonal fun i ↦ (ε i : 𝕜)))
     (hz_pos : (z : Matrix n n 𝕜).PosDef) :
     (‖(z : Matrix n n 𝕜)‖ / 2) ^ 2 ≤ ‖(compactPart ε (z : Matrix n n 𝕜)).det‖ := by
-  set J : Matrix n n 𝕜 := diagonal fun i ↦ (ε i : 𝕜)
-  have hJ_u : J ∈ unitary (Matrix n n 𝕜) := by
-    rw [Unitary.mem_iff, star_eq_conjTranspose, diagonal_conjTranspose,
-      show diagonal (star fun i : n ↦ (ε i : 𝕜)) = J from by ext i j; simp [J, diagonal_apply],
-      TauCeti.diagonal_intCast_units_mul_self ε, and_self]
+  have hJ_u : diagonal (fun i ↦ (ε i : 𝕜)) ∈ unitary (Matrix n n 𝕜) :=
+    TauCeti.diagonal_intCast_units_mem_unitary ε
   let ev : n → ℝ := hz_pos.1.eigenvalues
-  obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_sup Finset.univ Finset.univ_nonempty (fun x ↦ ‖ev x‖₊)
-  have hi' : ‖(z : Matrix n n 𝕜)‖ = ev i := by
-    rw [hz_pos.1.l2_opNorm_eq_norm_eigenvalues, Pi.norm_def, hi, coe_nnNorm, Real.norm_eq_abs,
-      abs_of_pos (hz_pos.eigenvalues_pos i)]
-  have hinv : ‖(z : Matrix n n 𝕜)⁻¹‖ = ‖(z : Matrix n n 𝕜)‖ := by
-    simpa [Units.val_inv_eq_inv_val] using norm_val_inv_of_mem_unitaryGroupOf hJ_u hz_mem
-  have hdiag : ‖(z : Matrix n n 𝕜)‖ = ‖fun x ↦ ((ev x)⁻¹ : 𝕜)‖ := by
-    rw [← hinv, posDef_inv_eq_spectral hz_pos, ← Unitary.coe_star,
-      CStarRing.norm_mul_coe_unitary, CStarRing.norm_coe_unitary_mul, l2_opNorm_diagonal]
-  obtain ⟨j, -, hj⟩ :=
-    Finset.exists_mem_eq_sup Finset.univ Finset.univ_nonempty (fun x ↦ ‖((ev x)⁻¹ : 𝕜)‖₊)
-  have hj' : ev j = ‖(z : Matrix n n 𝕜)‖⁻¹ := by
-    have h1 : ‖(z : Matrix n n 𝕜)‖ = (ev j)⁻¹ := by
-      rw [hdiag, Pi.norm_def, hj, coe_nnNorm, ← map_inv₀, RCLike.norm_ofReal,
-        abs_of_pos (inv_pos.2 (hz_pos.eigenvalues_pos j))]
-    rw [h1, inv_inv]
-  have h_factor (x : n) : 1 ≤ (2 : ℝ)⁻¹ * (ev x + (ev x)⁻¹) := by
-    have hx := hz_pos.eigenvalues_pos x
-    have hmul : 2 * ev x ≤ (ev x + (ev x)⁻¹) * ev x := by
-      rw [add_mul, inv_mul_cancel₀ hx.ne']; nlinarith [sq_nonneg (ev x - 1)]
-    linarith [le_of_mul_le_mul_right hmul hx]
-  have hz_pos_norm : 0 < ‖(z : Matrix n n 𝕜)‖ :=
-    zero_lt_one.trans_le (one_le_norm_val_of_mem_unitaryGroupOf hJ_u hz_mem)
-  rw [norm_det_compactPart_of_posDef ε hz_mem hz_pos]
-  refine (pow_le_pow_left₀ (by positivity)
-    (div_le_div_of_nonneg_right (le_add_of_nonneg_right (inv_nonneg.2 hz_pos_norm.le))
-      zero_le_two) 2).trans ?_
+  have hev (x : n) : 0 < ev x := hz_pos.eigenvalues_pos x
+  obtain ⟨i, hi⟩ := Pi.exists_norm_apply_eq_norm ev
+  rw [Real.norm_of_nonneg (hev i).le, ← hz_pos.1.l2_opNorm_eq_norm_eigenvalues] at hi
+  obtain ⟨j, hj⟩ := Pi.exists_norm_apply_eq_norm fun x ↦ ((ev x : 𝕜) - 0)⁻¹
+  rw [← hz_pos.1.l2_opNorm_inv_sub_smul_one (spectrum.zero_notMem 𝕜 hz_pos.isUnit), zero_smul,
+    sub_zero, sub_zero, norm_inv, RCLike.norm_of_nonneg (hev j).le, ← coe_units_inv,
+    norm_val_inv_of_mem_unitaryGroupOf hJ_u hz_mem] at hj
+  have h_factor (x : n) : 1 ≤ (ev x + (ev x)⁻¹) / 2 := by
+    linarith [two_mul_le_add_mul_sq (a := (1 : ℝ)) (b := 1) (hev x)]
+  have hz_one : 1 ≤ ‖(z : Matrix n n 𝕜)‖ := one_le_norm_val_of_mem_unitaryGroupOf hJ_u hz_mem
+  rw [hz_pos.det_compactPart_eq_prod (mem_unitaryGroupOf_iff.1 hz_mem), RCLike.norm_ofReal,
+    abs_of_nonneg (Finset.prod_nonneg fun x _ ↦ zero_le_one.trans (h_factor x))]
   rcases eq_or_ne i j with rfl | hne
   · have h1 : ‖(z : Matrix n n 𝕜)‖ = 1 := by
-      have hsq : ‖(z : Matrix n n 𝕜)‖ ^ 2 = 1 := by
-        rw [sq, mul_eq_one_iff_eq_inv₀ hz_pos_norm.ne']; exact hi'.trans hj'
-      nlinarith
-    rw [h1, inv_one, show ((1 + 1) / 2 : ℝ) ^ 2 = 1 by norm_num]
-    exact Finset.one_le_prod₀ fun x _ ↦ h_factor x
-  · calc ((‖(z : Matrix n n 𝕜)‖ + ‖(z : Matrix n n 𝕜)‖⁻¹) / 2) ^ 2
-        = ∏ x ∈ ({i, j} : Finset n), (2 : ℝ)⁻¹ * (ev x + (ev x)⁻¹) := by
-          rw [Finset.prod_pair hne, ← hi', hj', inv_inv, add_comm (‖(z : Matrix n n 𝕜)‖⁻¹)]; ring
-      _ ≤ ∏ x : n, (2 : ℝ)⁻¹ * (ev x + (ev x)⁻¹) :=
+      have hle := inv_le_one_of_one_le₀ hz_one
+      rw [← hi, hj] at hle
+      exact le_antisymm hle hz_one
+    rw [h1]
+    exact (by norm_num : ((1 : ℝ) / 2) ^ 2 ≤ 1).trans (Finset.one_le_prod₀ fun x _ ↦ h_factor x)
+  · calc (‖(z : Matrix n n 𝕜)‖ / 2) ^ 2
+        ≤ ((ev i + (ev i)⁻¹) / 2) * ((ev j + (ev j)⁻¹) / 2) := by
+          rw [hj, hi, sq]
+          have := (hev j).le
+          have := inv_nonneg.2 (norm_nonneg (z : Matrix n n 𝕜))
+          gcongr <;> linarith
+      _ = ∏ x ∈ ({i, j} : Finset n), (ev x + (ev x)⁻¹) / 2 := by
+          rw [Finset.prod_pair hne]
+      _ ≤ ∏ x, (ev x + (ev x)⁻¹) / 2 :=
           Finset.prod_le_prod_of_subset_of_one_le₀ (Finset.subset_univ _)
             (fun x _ ↦ zero_le_one.trans (h_factor x)) fun x _ _ ↦ h_factor x
 
@@ -203,38 +180,26 @@ theorem sq_le_norm_det_compactPart {𝕜 : Type*} [RCLike 𝕜] (ε : n → ℤ�
     {g : Matrix n n 𝕜}
     (hg : gᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * g = diagonal (fun i ↦ (ε i : 𝕜))) :
     (‖g‖ / 2) ^ 2 ≤ ‖(compactPart ε g).det‖ := by
-  by_cases hne : Nonempty n
-  · set J : Matrix n n 𝕜 := diagonal fun i ↦ (ε i : 𝕜)
-    have hJJ : J * J = 1 := TauCeti.diagonal_intCast_units_mul_self ε
-    have hleft : J * gᴴ * J * g = 1 := diagonal_mul_conjTranspose_mul_diagonal_mul_self ε hg
-    let gu : GL n 𝕜 := ⟨g, J * gᴴ * J, mul_eq_one_comm.1 hleft, hleft⟩
-    have hgu_mem : gu ∈ unitaryGroupOf J := mem_unitaryGroupOf_iff.2 hg
-    obtain ⟨k, hk_mem, hk_u, z, hz_mem, hz_pos, hkz⟩ :=
-      unitaryGroupOf.exists_unitary_mul_posDef_eq hJJ hgu_mem
-    have hgkz : g = (k : Matrix n n 𝕜) * (z : Matrix n n 𝕜) := by
-      simpa [gu, Units.val_mul] using congrArg (fun u : GL n 𝕜 ↦ (u : Matrix n n 𝕜)) hkz
-    have hk_comm : (k : Matrix n n 𝕜) * J = J * (k : Matrix n n 𝕜) := by
-      have hk1 : (k : Matrix n n 𝕜)ᴴ * J * (k : Matrix n n 𝕜) = J := mem_unitaryGroupOf_iff.1 hk_mem
-      have hk2 : (k : Matrix n n 𝕜) * (k : Matrix n n 𝕜)ᴴ = 1 := mem_unitaryGroup_iff.1 hk_u
-      calc (k : Matrix n n 𝕜) * J
-          = (k : Matrix n n 𝕜) * ((k : Matrix n n 𝕜)ᴴ * J * (k : Matrix n n 𝕜)) := by rw [hk1]
-        _ = ((k : Matrix n n 𝕜) * (k : Matrix n n 𝕜)ᴴ) * J * (k : Matrix n n 𝕜) := by
-            simp only [Matrix.mul_assoc]
-        _ = J * (k : Matrix n n 𝕜) := by rw [hk2, Matrix.one_mul]
-    have hk_compact : compactPart ε (k : Matrix n n 𝕜) = (k : Matrix n n 𝕜) := by
-      rw [compactPart_eq_inv_two_smul, ← hk_comm, Matrix.mul_assoc, hJJ, Matrix.mul_one,
-        ← two_smul 𝕜, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
-    have hk_unitary : (k : Matrix n n 𝕜) ∈ unitary (Matrix n n 𝕜) :=
-      Unitary.mem_iff.2 ⟨mem_unitaryGroup_iff'.1 hk_u, mem_unitaryGroup_iff.1 hk_u⟩
-    have h_norm : ‖g‖ = ‖(z : Matrix n n 𝕜)‖ := by
-      rw [hgkz, CStarRing.norm_coe_unitary_mul ⟨(k : Matrix n n 𝕜), hk_unitary⟩]
-    have h_det : ‖(compactPart ε g).det‖ = ‖(compactPart ε (z : Matrix n n 𝕜)).det‖ := by
-      rw [hgkz, compactPart_mul_of_compactPart_eq_left hk_compact, det_mul, norm_mul,
-        CStarRing.norm_of_mem_unitary (Matrix.det_of_mem_unitary hk_u), one_mul]
-    rw [h_norm, h_det]
-    exact sq_le_norm_det_compactPart_of_posDef ε hz_mem hz_pos
-  · have : IsEmpty n := not_nonempty_iff.1 hne
-    rw [Subsingleton.elim g 0, norm_zero, zero_div, zero_pow two_ne_zero]
-    exact norm_nonneg _
+  cases isEmpty_or_nonempty n
+  · simp [Subsingleton.elim g 0]
+  set J : Matrix n n 𝕜 := diagonal fun i ↦ (ε i : 𝕜)
+  have hJJ : J * J = 1 := TauCeti.diagonal_intCast_units_mul_self ε
+  have hleft : J * gᴴ * J * g = 1 := diagonal_mul_conjTranspose_mul_diagonal_mul_self ε hg
+  let gu : GL n 𝕜 := ⟨g, J * gᴴ * J, mul_eq_one_comm.1 hleft, hleft⟩
+  obtain ⟨k, hk_mem, hk_u, z, hz_mem, hz_pos, hkz⟩ :=
+    unitaryGroupOf.exists_unitary_mul_posDef_eq hJJ
+      (show gu ∈ unitaryGroupOf J from mem_unitaryGroupOf_iff.2 hg)
+  have hgkz : g = (k : Matrix n n 𝕜) * (z : Matrix n n 𝕜) := congrArg Units.val hkz
+  have hk_comm : (k : Matrix n n 𝕜) * J = J * (k : Matrix n n 𝕜) :=
+    ((commute_unitary_iff_star_left_conjugate hk_u).2 (mem_unitaryGroupOf_iff.1 hk_mem)).eq
+  have hk_compact : compactPart ε (k : Matrix n n 𝕜) = (k : Matrix n n 𝕜) := by
+    rw [compactPart_eq_inv_two_smul, ← hk_comm, Matrix.mul_assoc, hJJ, Matrix.mul_one,
+      ← two_smul 𝕜, inv_smul_smul₀ two_ne_zero]
+  rw [hgkz, CStarRing.norm_mem_unitary_mul _ hk_u,
+    compactPart_mul_of_compactPart_eq_left hk_compact, det_mul, norm_mul,
+    CStarRing.norm_of_mem_unitary (det_of_mem_unitary hk_u), one_mul]
+  exact sq_le_norm_det_compactPart_of_posDef ε hz_mem hz_pos
+
+end OperatorNorm
 
 end Matrix
