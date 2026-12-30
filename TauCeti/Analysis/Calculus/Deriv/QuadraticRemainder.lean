@@ -120,19 +120,22 @@ theorem exists_sq_bounds_of_isLittleO_of_contDiffOn {K : ℝ → ℝ} {C D : ℝ
     rw [heq, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * s), div_le_iff₀ (by positivity)]
     nlinarith [mul_nonneg hM0 (sq_nonneg s)]
 
-/-- If `f` is C² on `[0, 1]` and differentiable at `0`, then `t ↦ f |t|` has the expansion at
-`0` with slope `-f' 0` and the regularity on `(0, 1]` required for quadratic variations. -/
+/-- If `f` is C² on `[0, 1]`, then `t ↦ f |t|` has an expansion at zero given by the right
+derivative of `f`, and the regularity on `(0, 1]` required for quadratic variations. -/
 theorem isLittleO_contDiffOn_bounded_comp_abs {f : ℝ → ℝ}
-    (hf : ContDiffOn ℝ 2 f (Icc 0 1)) (h₀ : DifferentiableAt ℝ f 0) :
-    (fun t ↦ f |t| - (f 0 - -deriv f 0 * |t|)) =o[𝓝 0] (fun t ↦ t) ∧
+    (hf : ContDiffOn ℝ 2 f (Icc 0 1)) :
+    (fun t ↦ f |t| - (f 0 - -derivWithin f (Icc 0 1) 0 * |t|)) =o[𝓝 0] (fun t ↦ t) ∧
       ContDiffOn ℝ 2 (fun t ↦ f |t|) (Ioc 0 1) ∧
       ∃ M, ∀ t ∈ Ioc (0 : ℝ) 1, |iteratedDerivWithin 2 (fun t ↦ f |t|) (Ioc 0 1) t| ≤ M := by
   have heq : Set.EqOn (fun t ↦ f |t|) f (Ioc 0 1) := fun t ht ↦ congrArg f (abs_of_pos ht.1)
   refine ⟨?_, (hf.mono Set.Ioc_subset_Icc_self).congr heq, ?_⟩
-  · have h := h₀.hasDerivAt.isLittleO
+  · have h := (hf.differentiableOn two_ne_zero 0 (by simp)).hasDerivWithinAt.isLittleO
     have habs : Tendsto (fun t : ℝ ↦ |t|) (𝓝 0) (𝓝 0) := by
       simpa using (continuous_abs (G := ℝ)).tendsto 0
-    refine ((h.comp_tendsto habs).congr (fun t ↦ ?_) fun t ↦ ?_).of_abs_right
+    have ht : Tendsto (fun t : ℝ ↦ |t|) (𝓝 0) (𝓝[Icc 0 1] 0) :=
+      tendsto_nhdsWithin_iff.2 ⟨habs, (habs.eventually (gt_mem_nhds zero_lt_one)).mono
+        fun t ht ↦ ⟨abs_nonneg t, le_of_lt ht⟩⟩
+    refine ((h.comp_tendsto ht).congr (fun t ↦ ?_) fun t ↦ ?_).of_abs_right
     · simp only [Function.comp_apply, sub_zero, smul_eq_mul]
       ring
     · simp

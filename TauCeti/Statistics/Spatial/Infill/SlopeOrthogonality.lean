@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomField.GaussianField.Law
 public import TauCeti.Statistics.Spatial.Infill.QuadraticVariation
+import Mathlib.Algebra.Order.Field.Pointwise
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.Calculus.Deriv.QuadraticRemainder
 import TauCeti.Analysis.PositiveDefinite.RealValued
@@ -30,9 +31,9 @@ The statistic only reads the path on `[0, 1]`, and constant shifts cancel in eac
   constant mean and covariance `K (s - t)`.
 * `Matrix.PosSemidef.gaussianFieldLaw_mutuallySingular_of_slope_ne_of_contDiffOn` shows
   that two such laws with different slopes are mutually singular, even for different means.
-* `Matrix.PosSemidef.gaussianFieldLaw_mutuallySingular_of_deriv_ne` treats covariances `f |t|`
-  with `f` of class C² near `0`, for any index set that contains an interval of positive length:
-  the laws are mutually singular if the derivatives of the two functions `f` at `0` differ.
+* `Matrix.PosSemidef.gaussianFieldLaw_mutuallySingular_of_derivWithin_ne` treats covariances `f |t|`
+  with `f` C² from the right at zero on any index set containing a nondegenerate interval:
+  the laws are mutually singular if the right derivatives of the two functions `f` at `0` differ.
 
 No explicit positivity hypothesis is needed. The slopes are automatically nonnegative,
 and zero is allowed.
@@ -50,7 +51,7 @@ B. Braams, `lean-MSSS`, <https://github.com/bjbraams/lean-MSSS>, which assume `D
 public section
 
 open MeasureTheory ProbabilityTheory Finset Filter Topology Asymptotics
-open Set (Icc Ioc)
+open Set (Icc Ioc Ici)
 
 namespace TauCeti
 
@@ -128,19 +129,22 @@ theorem _root_.Matrix.PosSemidef.gaussianFieldLaw_mutuallySingular_of_slope_ne_o
     (.of_forall fun _ ↦ hne)
 
 /-- **Different one-sided derivatives at lag zero give orthogonal laws.** Let `f₀` and `f₁` be of
-class C² near `0`, with `f₀ |s - t|` and `f₁ |s - t|` positive semidefinite kernels on `ℝ`. If
-`f₀' 0 ≠ f₁' 0`, the Gaussian laws with constant means `m₀`, `m₁` and these covariances are mutually
-singular on every index set `S` that contains an interval of positive length. -/
-theorem _root_.Matrix.PosSemidef.gaussianFieldLaw_mutuallySingular_of_deriv_ne {f₀ f₁ : ℝ → ℝ}
+class C² from the right at `0`, with positive semidefinite kernels `f₀ |s - t|` and `f₁ |s - t|`
+on `ℝ`. If their right derivatives differ, the Gaussian laws with constant means and these
+covariances are mutually singular on every index set containing an interval of positive length. -/
+theorem _root_.Matrix.PosSemidef.gaussianFieldLaw_mutuallySingular_of_derivWithin_ne
+    {f₀ f₁ : ℝ → ℝ}
     (hK₀ : (Matrix.of fun s t : ℝ ↦ f₀ |s - t|).PosSemidef)
     (hK₁ : (Matrix.of fun s t : ℝ ↦ f₁ |s - t|).PosSemidef) (m₀ m₁ : ℝ)
-    (hf₀ : ContDiffAt ℝ 2 f₀ 0) (hf₁ : ContDiffAt ℝ 2 f₁ 0) (hne : deriv f₀ 0 ≠ deriv f₁ 0)
+    (hf₀ : ContDiffWithinAt ℝ 2 f₀ (Ici 0) 0) (hf₁ : ContDiffWithinAt ℝ 2 f₁ (Ici 0) 0)
+    (hne : derivWithin f₀ (Ici 0) 0 ≠ derivWithin f₁ (Ici 0) 0)
     {S : Set ℝ} {a b : ℝ} (hab : a < b) (hS : Icc a b ⊆ S) :
     gaussianFieldLaw (D := S) (fun _ ↦ m₀) (fun s t ↦ f₀ |(s : ℝ) - t|) ⟂ₘ
       gaussianFieldLaw (D := S) (fun _ ↦ m₁) (fun s t ↦ f₁ |(s : ℝ) - t|) := by
   -- Restrict to a subinterval whose lags lie in both smooth neighborhoods.
-  obtain ⟨δ, hδ, hs⟩ := mem_nhdsGE_iff_exists_Icc_subset.mp (nhdsWithin_le_nhds
-    ((hf₀.eventually (by simp)).and (hf₁.eventually (by simp))))
+  obtain ⟨δ, hδ, hs⟩ := mem_nhdsGE_iff_exists_Icc_subset.mp
+    (nhdsWithin_mono _ (Set.subset_insert _ _)
+      ((hf₀.eventually (by simp)).and (hf₁.eventually (by simp))))
   let c := min b (a + δ)
   have hac : a < c := lt_min hab (lt_add_of_pos_right _ hδ)
   have hL : 0 < c - a := sub_pos.2 hac
@@ -164,18 +168,19 @@ theorem _root_.Matrix.PosSemidef.gaussianFieldLaw_mutuallySingular_of_deriv_ne {
     convert hK.submatrix fun t ↦ (c - a) * t using 1
     ext s t
     simp [← mul_sub, abs_mul, abs_of_pos hL]
-  have hder (f : ℝ → ℝ) : deriv (fun t ↦ f ((c - a) * t)) 0 = (c - a) * deriv f 0 := by
-    simp [deriv_comp_mul_left]
+  have hder (f : ℝ → ℝ) : derivWithin (fun t ↦ f ((c - a) * t)) (Icc 0 1) 0 =
+      (c - a) * derivWithin f (Ici 0) 0 := by
+    rw [derivWithin_comp_mul_left, LinearOrderedField.smul_Icc hL, mul_zero, mul_one,
+      derivWithin_congr_set (nhdsWithin_eq_iff_eventuallyEqSet.mp (nhdsWithin_Icc_eq_nhdsGE hL)),
+      smul_eq_mul]
   have hmul : ContDiff ℝ 2 fun t ↦ (c - a) * t := by fun_prop
   have hlag (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) : (c - a) * t ∈ Icc 0 δ :=
     ⟨mul_nonneg hL.le ht.1, (mul_le_of_le_one_right hL.le ht.2).trans
       (sub_le_iff_le_add'.2 (min_le_right _ _))⟩
   have hg₀ := isLittleO_contDiffOn_bounded_comp_abs (f := fun t ↦ f₀ ((c - a) * t))
-    (fun t ht ↦ ((hs (hlag t ht)).1.comp t hmul.contDiffAt).contDiffWithinAt)
-    (((hs (hlag 0 (by simp))).1.comp 0 hmul.contDiffAt).differentiableAt two_ne_zero)
+    (fun t ht ↦ (hs (hlag t ht)).1.comp t hmul.contDiffWithinAt fun u hu ↦ (hlag u hu).1)
   have hg₁ := isLittleO_contDiffOn_bounded_comp_abs (f := fun t ↦ f₁ ((c - a) * t))
-    (fun t ht ↦ ((hs (hlag t ht)).2.comp t hmul.contDiffAt).contDiffWithinAt)
-    (((hs (hlag 0 (by simp))).2.comp 0 hmul.contDiffAt).differentiableAt two_ne_zero)
+    (fun t ht ↦ (hs (hlag t ht)).2.comp t hmul.contDiffWithinAt fun u hu ↦ (hlag u hu).1)
   refine .of_map hr.aemeasurable hr.aemeasurable ?_
   rw [hmap f₀ hK₀, hmap f₁ hK₁]
   refine (hpos f₀ hK₀).gaussianFieldLaw_mutuallySingular_of_slope_ne_of_contDiffOn (hpos f₁ hK₁)
