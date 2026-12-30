@@ -254,14 +254,8 @@ theorem IsAdmissible.finiteDimensional_fixedTypeHom (hA : A.IsAdmissible)
     (hJ : IsCompact (J : Set G)) (I : Ideal Z) :
     FiniteDimensional k (A.fixedTypeHom σ J.toSubgroup I) := by
   let P := A.invariants J.toSubgroup
-  have hi : Function.Injective P.incl.toIntertwiningMap := by
-    rw [Hom.coe_toIntertwiningMap]
-    exact P.incl_injective
-  let e := P.incl.toIntertwiningMap.equivOfRange (P := P.toSubrepresentation) hi <| by
-    ext v
-    simp
-  have := ((hA.hasFiniteMultiplicities_invariants J hJ).of_injective e.symm.toIntertwiningMap
-    e.symm.injective).finiteDimensional σ
+  have := ((M.hasFiniteMultiplicities_submodule_iff P).1
+    (hA.hasFiniteMultiplicities_invariants J hJ)).finiteDimensional σ
   let r : A.fixedTypeHom σ J.toSubgroup I →ₗ[k]
       IntertwiningMap σ P.toSubrepresentation.toRepresentation :=
     { toFun f := f.val.codRestrict P.toSubrepresentation fun s ↦
