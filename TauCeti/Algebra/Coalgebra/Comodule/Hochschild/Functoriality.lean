@@ -52,21 +52,20 @@ variable {R H} {M N : Type (max v w)}
 
 /-- The map of cobar resolutions induced by a morphism of coefficient comodules. -/
 noncomputable def cobarResolutionMap (f : Hom R H M N) :
-    cobarResolution.{u, v, max v w} R H M ⟶ cobarResolution.{u, v, max v w} R H N where
-  f n := ComoduleCat.ofHom (R := R) (C := H) (Hom.cofreeMap (cochainsMap f n))
-  comm' n _ h := by
-    obtain rfl : n + 1 = _ := h
+    cobarResolution.{u, v, max v w} R H M ⟶ cobarResolution.{u, v, max v w} R H N :=
+  CochainComplex.ofHom
+    (fun n ↦ ComoduleCat.ofHom (R := R) (C := H) (Hom.cofreeMap (cochainsMap f n))) fun n ↦ by
     rw [cobarResolution_d, cobarResolution_d]
     apply ComoduleCat.hom_ext R H
     intro x
     -- The cofree term in degree `n` is the tensor module of degree `n + 1`.
     change hochschildCochains.{u, v, max v w} R H M (n + 1) at x
     -- Evaluate the two bundled morphisms on the underlying tensor.
-    change cobarHom R H N n (Hom.cofreeMap (cochainsMap f n) x) =
-      Hom.cofreeMap (cochainsMap f (n + 1)) (cobarHom R H M n x)
+    change Hom.cofreeMap (cochainsMap f (n + 1)) (cobarHom R H M n x) =
+      cobarHom R H N n (Hom.cofreeMap (cochainsMap f n) x)
     rw [cobarHom_apply, cobarHom_apply, Hom.cofreeMap_apply, Hom.cofreeMap_apply,
       ← cochainsMap_succ, ← cochainsMap_succ]
-    exact cobarDifferential_cochainsMap_apply f (n + 1) x
+    exact (cobarDifferential_cochainsMap_apply f (n + 1) x).symm
 
 /-- The map in degree `n` is the cofree map of the coefficient map on Hochschild cochains. -/
 @[simp]
@@ -170,9 +169,7 @@ noncomputable def cobarResolutionAugmentation :
     CochainComplex.single₀ _ ⟶ cobarResolutionFunctor.{u, v, w} R H where
   app M := toCobarResolution.{u, v, max v w} R H M
   naturality {M N} f := by
-    apply (CochainComplex.fromSingle₀Equiv _ _).injective
-    apply Subtype.ext
-    rw [CochainComplex.fromSingle₀Equiv_apply_coe, CochainComplex.fromSingle₀Equiv_apply_coe]
+    apply HomologicalComplex.from_single_hom_ext
     -- Unfold the components of the augmentation before computing their composites.
     change (((CochainComplex.single₀ _).map f) ≫ toCobarResolution.{u, v, max v w} R H N).f 0 =
       (toCobarResolution.{u, v, max v w} R H M ≫
