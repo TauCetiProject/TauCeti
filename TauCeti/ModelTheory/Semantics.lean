@@ -34,6 +34,8 @@ trailing bound variables under `Sum.elim` and `Fin.snoc`.
 `FirstOrder.Language.Term.realize_sumElim_var_inl`, and
 `FirstOrder.Language.Term.realize_liftSubst` express the valuation of substituted and
 lifted-substitution terms under `Sum.elim`.
+`FirstOrder.Language.Term.realize_relabel_option` relates realization of a term in
+`(α ⊕ Fin 1) ⊕ Fin 0` under `Sum.elim` and `Fin.snoc` to its relabelling into `Option α`.
 
 `FirstOrder.Language.Formula.realize_all` characterizes realization of a formula `∀'φ`, with `φ`
 in one bound variable, as realization of `φ` at every value of the bound variable.
@@ -136,6 +138,21 @@ theorem realize_liftSubst {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) (v 
   induction i using Fin.lastCases with
   | last => simp
   | cast i => simp [Sum.elim_comp_map]
+
+/-- Relabelling a term in `(α ⊕ Fin 1) ⊕ Fin 0` to `Option α` (sending the `Fin 1` variable to
+`none`) preserves realization at `(v, c)`. -/
+theorem realize_relabel_option (t : L.Term ((α ⊕ Fin 1) ⊕ Fin 0)) (v : α → M) (c : M)
+    (xs ys : Fin 0 → M) :
+    t.realize (Sum.elim (Sum.elim v (Fin.snoc xs c)) ys) =
+      (t.relabel (Sum.elim (Sum.elim some fun _ => none) Fin.elim0)).realize
+        (Option.elim' c v) := by
+  rw [realize_relabel]
+  congr 1
+  ext x
+  rcases x with (a | i) | i
+  · rfl
+  · simp [Fin.snoc, Fin.eq_zero i]
+  · exact i.elim0
 
 end Term
 

@@ -9,7 +9,9 @@ public import TauCeti.ModelTheory.Algebra.Group.Basic
 public import TauCeti.ModelTheory.Order
 public import Mathlib.Algebra.Group.PUnit
 public import Mathlib.Algebra.Order.Monoid.Defs
+public import Mathlib.Algebra.Order.Monoid.TypeTags
 import Mathlib.Algebra.Order.Group.Basic
+import Mathlib.Data.Int.Cast.Lemmas
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -21,12 +23,15 @@ orderedGroup.Constants`). A type with group operations and an order is a structu
 through `TauCeti.orderedGroupStructure`: the group symbols denote the operations and `≤` denotes
 the order. Conversely, a structure whose symbols are interpreted by the operations and the order is
 `TauCeti.orderedGroupStructure` (`TauCeti.orderedGroupStructure_eq`). The trivial group embeds into
-every group with a preorder (`TauCeti.orderedGroupPUnitEmbedding`). Terms and inequalities in
-parameters `α` and one distinguished variable `none : Option α` normalize uniformly to
-`g(v) * c ^ k` (`TauCeti.OrderedGroup.exists_realize_eq_lift_mul_zpow`,
-`TauCeti.OrderedGroup.exists_realize_le_iff`). This is the language in which ordered abelian
-groups, and in particular the value groups of valued fields, are compared up to elementary
-equivalence.
+every group with a preorder (`TauCeti.orderedGroupPUnitEmbedding`), and `Multiplicative ℤ` embeds
+into every ordered abelian group with a specified element `ϖ > 1`
+(`TauCeti.orderedGroupIntEmbedding`). In commutative groups, terms in parameters `α` and one
+distinguished variable `none : Option α` normalize to `g(v) * c ^ k`
+(`FirstOrder.Language.Term.exists_realize_eq_lift_mul_zpow`); in commutative groups with a
+right-monotone order (in particular, ordered abelian groups), inequalities between such terms
+normalize to `g(v) * c ^ k ≤ 1` (`FirstOrder.Language.Term.exists_realize_le_iff`). This is the
+language in which ordered abelian groups, and in particular the value groups of valued fields, are
+compared up to elementary equivalence.
 -/
 
 public section
@@ -136,11 +141,48 @@ theorem orderedGroupPUnitEmbedding_apply (Γ : Type*) [Group Γ] [Preorder Γ] (
 
 end PUnit
 
-namespace OrderedGroup
+section IntEmbedding
+
+attribute [local instance] Group.structureOfGroup orderedGroupStructure
+
+/-- The `orderedGroup`-embedding `Multiplicative ℤ ↪[orderedGroup] Γ` sending
+`ofAdd m ↦ ϖ ^ m`, for any element `ϖ > 1` of a partially ordered abelian group `Γ`. -/
+def orderedGroupIntEmbedding (Γ : Type*) [CommGroup Γ] [PartialOrder Γ] [IsOrderedMonoid Γ]
+    {ϖ : Γ} (hϖ : 1 < ϖ) : Multiplicative ℤ ↪[orderedGroup] Γ where
+  toFun := zpowersHom Γ ϖ
+  inj' _ _ h := Multiplicative.toAdd.injective ((zpow_right_strictMono hϖ).injective h)
+  map_fun' {n} f xs := by
+    rcases f with f | f
+    · rw [orderedGroupStructure_funMap, orderedGroupStructure_funMap]
+      simpa only [MonoidHom.coe_groupLanguageHom] using
+        (zpowersHom Γ ϖ).groupLanguageHom.map_fun f xs
+    · exact isEmptyElim f
+  map_rel' {n} r xs := by
+    rcases r with r | r
+    · exact isEmptyElim r
+    · cases r
+      exact (relMap_leSymb (L := orderedGroup) (M := Γ) _).trans <|
+        (zpow_le_zpow_iff_right hϖ).trans
+          (relMap_leSymb (L := orderedGroup) (M := Multiplicative ℤ) _).symm
+
+/-- The embedding `orderedGroupIntEmbedding` sends `x` to `ϖ ^ x.toAdd`. -/
+@[simp]
+theorem orderedGroupIntEmbedding_apply (Γ : Type*) [CommGroup Γ] [PartialOrder Γ]
+    [IsOrderedMonoid Γ] {ϖ : Γ} (hϖ : 1 < ϖ) (x : Multiplicative ℤ) :
+    orderedGroupIntEmbedding Γ hϖ x = ϖ ^ Multiplicative.toAdd x :=
+  zpowersHom_apply Γ ϖ x
+
+end IntEmbedding
+
+end TauCeti
+
+namespace FirstOrder.Language.Term
+
+open TauCeti
 
 universe u
 
-section Terms
+section OrderedGroupTerms
 
 attribute [local instance] Group.structureOfGroup orderedGroupStructure
 
@@ -174,21 +216,19 @@ theorem exists_realize_eq_lift_mul_zpow (t : orderedGroup.Term (Option α)) :
     · exact isEmptyElim f
 
 /-- An inequality between two terms of `orderedGroup` in parameters `some a` and one distinguished
-variable `none` is, in every ordered abelian group, an inequality `g(v) * c ^ k ≤ 1` for a word `g`
-and an integer `k` depending only on the terms. -/
+variable `none` is, in every commutative group with a right-monotone order, an inequality
+`g(v) * c ^ k ≤ 1` for a word `g` and an integer `k` depending only on the terms. -/
 theorem exists_realize_le_iff (t t' : orderedGroup.Term (Option α)) :
-    ∃ s : FreeGroup α × ℤ, ∀ (Γ : Type u) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
+    ∃ s : FreeGroup α × ℤ, ∀ (Γ : Type u) [CommGroup Γ] [LE Γ] [MulRightMono Γ]
       (v : α → Γ) (c : Γ),
       t.realize (Option.elim' c v) ≤ t'.realize (Option.elim' c v) ↔
         FreeGroup.lift v s.1 * c ^ s.2 ≤ 1 := by
-  obtain ⟨s, hs⟩ := exists_realize_eq_lift_mul_zpow.{u} t
-  obtain ⟨s', hs'⟩ := exists_realize_eq_lift_mul_zpow.{u} t'
+  obtain ⟨s, hs⟩ := t.exists_realize_eq_lift_mul_zpow.{u}
+  obtain ⟨s', hs'⟩ := t'.exists_realize_eq_lift_mul_zpow.{u}
   refine ⟨(s.1 * s'.1⁻¹, s.2 - s'.2), fun Γ _ _ _ v c => ?_⟩
   rw [hs, hs', ← div_le_one']
   simp only [map_mul, map_inv, zpow_sub, div_eq_mul_inv, mul_inv, mul_mul_mul_comm]
 
-end Terms
+end OrderedGroupTerms
 
-end OrderedGroup
-
-end TauCeti
+end FirstOrder.Language.Term

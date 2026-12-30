@@ -42,6 +42,9 @@ monoid.
   trivial homomorphism into a torsion-free monoid.
 * `Function.Injective.of_comp_eq_nsmul`: transfer injectivity when `v (a x) = n • l x` with
   `n ≠ 0`, `l` injective, and unique division on the codomain.
+* `TauCeti.exists_pow_eq_iff_exists_pow_mul_natAbs_eq_zpow` and its additive form: with unique
+  roots, an `m`-th root of `x` exists iff an `(m * |r|)`-th root of `x ^ r` exists, for any
+  nonzero integer `r`.
 -/
 
 public section
@@ -120,3 +123,19 @@ lemma Function.Injective.of_comp_eq_nsmul {A B C : Type*} [AddMonoid C] [HasUniq
     (hl : Function.Injective l) : Function.Injective a :=
   Function.Injective.of_comp (f := v) <|
     (funext h : v ∘ a = fun x ↦ n • l x) ▸ (nsmul_right_injective hn).comp hl
+
+/-- In a group with unique roots, `x` is an `m`-th power if and only if `x ^ r` is an
+`(m * |r|)`-th power, for any nonzero integer `r`. -/
+@[to_additive /-- In an additive group with unique division, `x` is an `m`-th multiple if and only
+if `r • x` is an `(m * |r|)`-th multiple, for any nonzero integer `r`. -/]
+theorem TauCeti.exists_pow_eq_iff_exists_pow_mul_natAbs_eq_zpow {G : Type*} [Group G]
+    [HasUniqueRoots G] (x : G) (m : ℕ) {r : ℤ} (hr : r ≠ 0) :
+    (∃ y : G, y ^ m = x) ↔ ∃ y : G, y ^ (m * r.natAbs) = x ^ r := by
+  have ha : r.natAbs ≠ 0 := Int.natAbs_ne_zero.2 hr
+  rcases r.eq_nat_or_neg with ⟨n, rfl | rfl⟩
+  · have hn : n ≠ 0 := by simpa using ha
+    simp only [Int.natAbs_natCast, zpow_natCast, pow_mul, pow_left_inj hn]
+  · have hn : n ≠ 0 := by simpa using ha
+    simp only [Int.natAbs_neg, Int.natAbs_natCast, zpow_neg, zpow_natCast]
+    refine Iff.trans ?_ (inv_surjective.exists (p := fun y => y ^ (m * n) = (x ^ n)⁻¹)).symm
+    simp only [inv_pow, pow_mul, inv_inj, pow_left_inj hn]

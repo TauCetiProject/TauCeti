@@ -61,20 +61,6 @@ section Terms
 
 variable {α : Type*}
 
-/-- Relabelling a term in `(α ⊕ Fin 1) ⊕ Fin 0` to `Option α` (sending the `Fin 1` variable to
-`none`) preserves realization at `(v, c)`. -/
-private theorem realize_relabel_option {Γ : Type u} [One Γ] [Inv Γ] [Mul Γ] [LE Γ]
-    (v : α → Γ) (c : Γ) (t : orderedGroup.Term ((α ⊕ Fin 1) ⊕ Fin 0)) :
-    (t.relabel (Sum.elim (Sum.elim some fun _ => none) Fin.elim0)).realize (Option.elim' c v) =
-      t.realize (Sum.elim (Sum.elim v (Fin.snoc default c)) default) := by
-  rw [Term.realize_relabel]
-  congr 1
-  ext x
-  rcases x with (a | i) | i
-  · rfl
-  · simp [Fin.snoc, Subsingleton.elim i 0]
-  · exact i.elim0
-
 /-- The truth of a quantifier-free formula in the variables `α` and one further variable is
 determined, uniformly in all ordered abelian groups, by finitely many inequalities
 `g(v) * c ^ k ≤ 1`, for words `g` in the variables `α` and integers `k`. -/
@@ -93,9 +79,14 @@ private theorem exists_finset_realize_iff {φ : orderedGroup.Formula (α ⊕ Fin
       Term.relabel (Sum.elim (Sum.elim some fun _ => none) Fin.elim0)
     cases h with
     | equal t t' =>
-      obtain ⟨s, hs⟩ := OrderedGroup.exists_realize_le_iff.{u} (relabel t) (relabel t')
-      obtain ⟨s', hs'⟩ := OrderedGroup.exists_realize_le_iff.{u} (relabel t') (relabel t)
-      simp only [relabel, realize_relabel_option] at hs hs'
+      obtain ⟨s, hs⟩ := (relabel t).exists_realize_le_iff.{u} (relabel t')
+      obtain ⟨s', hs'⟩ := (relabel t').exists_realize_le_iff.{u} (relabel t)
+      have hrel (Γ : Type u) [One Γ] [Inv Γ] [Mul Γ] [LE Γ] (v : α → Γ) (c : Γ)
+          (u : orderedGroup.Term ((α ⊕ Fin 1) ⊕ Fin 0)) :
+          (relabel u).realize (Option.elim' c v) =
+            u.realize (Sum.elim (Sum.elim v (Fin.snoc default c)) default) :=
+        (Term.realize_relabel_option u v c default default).symm
+      simp only [hrel] at hs hs'
       refine ⟨{s, s'}, fun x b y c h => ?_⟩
       simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq] at h
       simp only [Formula.Realize, realize_bdEqual, le_antisymm_iff, hs, hs', h.1, h.2]
@@ -103,8 +94,8 @@ private theorem exists_finset_realize_iff {φ : orderedGroup.Formula (α ⊕ Fin
       rcases R with R | R
       · exact isEmptyElim R
       · cases R
-        obtain ⟨s, hs⟩ := OrderedGroup.exists_realize_le_iff.{u} (relabel (ts 0)) (relabel (ts 1))
-        simp only [relabel, realize_relabel_option] at hs
+        obtain ⟨s, hs⟩ := (relabel (ts 0)).exists_realize_le_iff.{u} (relabel (ts 1))
+        simp only [relabel, ← Term.realize_relabel_option (xs := default) (ys := default)] at hs
         have hs' (Γ : Type u) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ] (v : α → Γ)
             (c : Γ) : BoundedFormula.Realize ((leSymb : orderedGroup.Relations 2).boundedFormula ts)
               (Sum.elim v (Fin.snoc default c)) default ↔
