@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Category
 public import TauCeti.Algebra.DirectSum.Supported
+import TauCeti.RepresentationTheory.Basic
 
 /-!
 # Projections onto Galois orbits of weights
@@ -20,6 +21,7 @@ and preserves membership in the set. The lemmas `weightProj_apply_of_mem` and
 The equality `weightProj_idem` gives idempotence in the category of gerb representations.
 The formula `weightProj_comp_weightProj` identifies composition with intersection.
 The projection `orbitProj` is the case of one orbit, as stated by `orbitProj_eq_weightProj`.
+The stability proof is `Representation.apply_mem_orbit_iff`.
 Both constructions commute with morphisms by `weightProj_naturality` and
 `orbitProj_naturality`.
 -/
@@ -109,20 +111,10 @@ theorem weightProj_naturality {W : GerbRep S ρ} (f : V ⟶ W) :
   exact map_supportedProj (ℳ := V.grading.piece) (𝒩 := W.grading.piece) (S := s) (T := s)
     f.hom.hom (e := id) (fun i _ h ↦ f.mapsTo i h) (fun _ ↦ Iff.rfl) v
 
-omit [DecidableEq X] in
-/-- Transporting a weight by the action preserves membership in a fixed Galois orbit. -/
-private theorem orbit_stable (x : X) (σ : K ≃ₐ[F] K) (y : X) :
-    letI := MulAction.compHom X ρ
-    ρ σ y ∈ orbit (K ≃ₐ[F] K) x ↔ y ∈ orbit (K ≃ₐ[F] K) x := by
-  let := MulAction.compHom X ρ
-  have h : σ • y = ρ σ y :=
-    (MulAction.compHom_smul_def ρ σ y).trans (Module.End.smul_def _ _)
-  rw [← h, ← orbit_eq_iff, orbit_smul, orbit_eq_iff]
-
 /-- Projection onto the sum of the weight spaces in the Galois orbit of `x`. -/
 noncomputable def orbitProj (x : X) : V ⟶ V :=
   letI := MulAction.compHom X ρ
-  V.weightProj (orbit (K ≃ₐ[F] K) x) (orbit_stable (ρ := ρ) x)
+  V.weightProj (orbit (K ≃ₐ[F] K) x) (ρ.apply_mem_orbit_iff x)
 
 /-- The orbit projection is the stable-set projection for any proof of orbit stability. -/
 -- The stability proof on the right cannot be inferred by simplification.
@@ -137,7 +129,7 @@ theorem orbitProj_hom_hom (x : X) :
     letI := MulAction.compHom X ρ
     letI := MulSemiringAction.compHom K S.rightHom
     (V.orbitProj x).hom.hom = supportedProj V.grading.piece (orbit (K ≃ₐ[F] K) x) := by
-  rw [V.orbitProj_eq_weightProj x (orbit_stable (ρ := ρ) x), weightProj_hom_hom]
+  rw [V.orbitProj_eq_weightProj x (ρ.apply_mem_orbit_iff x), weightProj_hom_hom]
 
 /-- The orbit projection fixes homogeneous vectors with weight in the orbit. -/
 -- Simplification first rewrites the underlying linear map with `orbitProj_hom_hom`.
@@ -147,7 +139,7 @@ theorem orbitProj_apply_of_mem (x : X) {i : X} {v : V.toEquivariant}
     letI := MulSemiringAction.compHom K S.rightHom
     i ∈ orbit (K ≃ₐ[F] K) x → (V.orbitProj x).hom.hom v = v := by
   intro hi
-  rw [V.orbitProj_eq_weightProj x (orbit_stable (ρ := ρ) x),
+  rw [V.orbitProj_eq_weightProj x (ρ.apply_mem_orbit_iff x),
     weightProj_apply_of_mem _ _ _ hv hi]
 
 /-- The orbit projection kills homogeneous vectors with weight outside the orbit. -/
@@ -158,21 +150,21 @@ theorem orbitProj_apply_of_notMem (x : X) {i : X} {v : V.toEquivariant}
     letI := MulSemiringAction.compHom K S.rightHom
     i ∉ orbit (K ≃ₐ[F] K) x → (V.orbitProj x).hom.hom v = 0 := by
   intro hi
-  rw [V.orbitProj_eq_weightProj x (orbit_stable (ρ := ρ) x),
+  rw [V.orbitProj_eq_weightProj x (ρ.apply_mem_orbit_iff x),
     weightProj_apply_of_notMem _ _ _ hv hi]
 
 /-- Projection onto the Galois orbit of a weight is idempotent. -/
 @[reassoc (attr := simp)]
 theorem orbitProj_idem (x : X) : V.orbitProj x ≫ V.orbitProj x = V.orbitProj x := by
-  rw [V.orbitProj_eq_weightProj x (orbit_stable (ρ := ρ) x), weightProj_idem]
+  rw [V.orbitProj_eq_weightProj x (ρ.apply_mem_orbit_iff x), weightProj_idem]
 
 /-- Morphisms of gerb representations commute with projection onto any Galois orbit. -/
 -- Naturality moves the projection across a morphism without reducing the composite.
 @[reassoc]
 theorem orbitProj_naturality (x : X) {W : GerbRep S ρ} (f : V ⟶ W) :
     V.orbitProj x ≫ f = f ≫ W.orbitProj x := by
-  rw [V.orbitProj_eq_weightProj x (orbit_stable (ρ := ρ) x),
-    W.orbitProj_eq_weightProj x (orbit_stable (ρ := ρ) x),
+  rw [V.orbitProj_eq_weightProj x (ρ.apply_mem_orbit_iff x),
+    W.orbitProj_eq_weightProj x (ρ.apply_mem_orbit_iff x),
     weightProj_naturality]
 
 end GroupExtension.GerbRep

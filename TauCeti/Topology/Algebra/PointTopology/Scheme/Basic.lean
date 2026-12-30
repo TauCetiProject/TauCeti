@@ -300,6 +300,15 @@ theorem mem_range_chartPoint_iff_closedPoint [IsLocalRing R]
   rw [chartPoint_eq_map_comp_homEquivAlgHom_symm, EquivLike.range_comp,
     mem_range_map_iff_closedPoint]
 
+/-- Over a local ring, a point comes from the chart of an affine open `W` over `Spec k` exactly when
+it sends the closed point of its source into `W`. -/
+theorem mem_range_chartPoint_fromSpec_iff [IsLocalRing R] {W : X.Opens} (hW : IsAffineOpen W)
+    [Algebra k Γ(X, W)] (hi : hW.fromSpec ≫ f = Spec.algebraMap k (CommAlgCat.of k Γ(X, W)))
+    (x : Points (R := R) f) :
+    x ∈ Set.range (chartPoint f (.of k Γ(X, W)) hW.fromSpec hi) ↔
+      x.val (IsLocalRing.closedPoint R) ∈ W := by
+  rw [mem_range_chartPoint_iff_closedPoint, hW.opensRange_fromSpec]
+
 /-- Every point over a local ring factors through an affine open chart over the base.
 In particular the affine chart point spaces cover the entire space of scheme-valued points. -/
 theorem exists_mem_range_chartPoint [IsLocalRing R] (x : Points (R := R) f) :
@@ -326,8 +335,7 @@ theorem sectionValue_algebraMap_eq_aeval [IsLocalRing R] {W : X.Opens} (hW : IsA
         (fun i ↦ x.val.sectionValue (algebraMap (MvPolynomial σ k) Γ(X, W) (.X i))) P := by
   -- `x` is the chart point of `W` given by a `k`-algebra map `a : Γ(X, W) → R`, which takes
   -- section values, so it evaluates the images of polynomials.
-  obtain ⟨a, rfl⟩ := (mem_range_chartPoint_iff_closedPoint f (.of k Γ(X, W)) hW.fromSpec hi
-    x).2 (by rwa [hW.opensRange_fromSpec])
+  obtain ⟨a, rfl⟩ := (mem_range_chartPoint_fromSpec_iff f hW hi x).2 hx
   simp only [chartPoint_val, Scheme.Hom.sectionValue_specMap_comp_fromSpec]
   exact DFunLike.congr_fun (MvPolynomial.aeval_unique
     (a.comp (IsScalarTower.toAlgHom k (MvPolynomial σ k) Γ(X, W)))) P

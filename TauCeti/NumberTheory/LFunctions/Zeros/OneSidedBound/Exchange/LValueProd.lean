@@ -97,10 +97,6 @@ theorem exchangeLValueProd_def {j : ℕ} (hj : j ≤ 2 ^ D.e)
           (↑D.auxiliaryPrimePlaces ∪ ↑T) (D.signPoint false) :=
   (rfl)
 
-variable {ϖ}
-  (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion (P.hostField (22 * D.e))) = WithZero.exp (-1))
-include hϖ
-
 /-- At the trivial character of modulus `∅`,
 `Γ_j(1) = L_*(𝒞, ν_*, z_*) · L_*(𝒞, ν₊, z₊) · L_*(𝒞, ν₋, z₋)`. -/
 theorem exchangeLValueProd_one {j : ℕ} (hj : j ≤ 2 ^ D.e) :
@@ -111,14 +107,11 @@ theorem exchangeLValueProd_one {j : ℕ} (hj : j ≤ 2 ^ D.e) :
           D.auxiliaryPrimePlaces (D.signPoint true) *
         normOnePartialLValueProd (D.signExchangePair W false j).automorphicCharacter ϖ
           D.auxiliaryPrimePlaces (D.signPoint false) := by
-  have h (p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces (5 * 3 ^ D.e') (4 * D.b)) :
-      normOnePartialLValueProd p.automorphicCharacter⁻¹ ϖ D.auxiliaryPrimePlaces p.point =
-        normOnePartialLValueProd p.automorphicCharacter ϖ D.auxiliaryPrimePlaces p.point :=
-    normOnePartialLValueProd_inv p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one
-      p.weightToDefault_negWeight_ne_zero hϖ D.auxiliaryPrimePlaces.finite_toSet _
-  simpa [exchangeLValueProd_def] using
-    congr($(h (D.mainExchangePair W hj)) * $(h (D.signExchangePair W true j)) *
-      $(h (D.signExchangePair W false j)))
+  simp [exchangeLValueProd_def]
+
+variable {ϖ}
+  (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion (P.hostField (22 * D.e))) = WithZero.exp (-1))
+include hϖ
 
 /-- **`Γ_j` of a twist.** For uniformizers `ϖ` and a weight-zero tame character `ϑ` whose modulus
 `T` is disjoint from the auxiliary places of `D`,
@@ -134,7 +127,7 @@ theorem exchangeLValueProd_eq_mul {j : ℕ} (hj : j ≤ 2 ^ D.e)
         ((D.mainExchangePair W hj).ratioProd ϖ ϑ * (D.signExchangePair W true j).ratioProd ϖ ϑ *
           normOnePartialLRatioProd (D.signExchangePair W false j).automorphicCharacter ϖ
             D.auxiliaryPrimePlaces ϑ.automorphicCharacter⁻¹ T (D.signPoint false)) ^ 2 := by
-  rw [D.exchangeLValueProd_one W hϖ hj, exchangeLValueProd_def,
+  rw [D.exchangeLValueProd_one W ϖ hj, exchangeLValueProd_def,
     ← signExchangePair_point D W true j, ← signExchangePair_point D W false j,
     ← mainExchangePair_point D W hj,
     CriticalPair.normOnePartialLValueProd_union_mul_inv hϖ _ ϑ hT,
@@ -161,7 +154,7 @@ theorem exchangeLValueProd_pos {j : ℕ} (hj : j ≤ 2 ^ D.e)
               (P.hostCMType s).weightToDefault (fun w ↦ -(p.negWeight w : ℤ)) w) (z : ℕ) :
       0 < normOnePartialLValueProd (p.automorphicCharacter * ξ)⁻¹ ϖ
         (↑D.auxiliaryPrimePlaces ∪ ↑T) z := by
-    rw [normOnePartialLValueProd_inv he p.weightToDefault_negWeight_ne_zero hϖ hS]
+    rw [normOnePartialLValueProd_inv]
     exact normOnePartialLValueProd_pos he p.weightToDefault_negWeight_ne_zero hϖ hS z
   rw [exchangeLValueProd_def]
   exact mul_pos (mul_pos
