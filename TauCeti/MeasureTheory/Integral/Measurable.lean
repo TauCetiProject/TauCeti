@@ -113,8 +113,8 @@ theorem MeasureTheory.StronglyMeasurable.aestronglyMeasurable_integral_of_aemeas
 /-- For a family of measures `μ` with `ν`-almost everywhere measurable values on measurable sets and
 `ν`-almost everywhere finite total mass, the section measures `a ↦ μ a (Prod.mk a ⁻¹' t)` of a
 measurable set `t ⊆ α × β` are `ν`-almost everywhere measurable. The proof adapts Mathlib's
-`ProbabilityTheory.Kernel.measurable_kernel_prodMk_left_of_finite`, the case of a measurable
-kernel all of whose slices are finite. -/
+`ProbabilityTheory.Kernel.measurable_kernel_prodMk_left_of_finite`, the analogous result for a
+measurable kernel all of whose slices are finite. -/
 theorem MeasurableSet.aemeasurable_measure_prodMk_left {t : Set (α × β)} (ht : MeasurableSet t)
     (hμ : ∀ s, MeasurableSet s → AEMeasurable (fun a ↦ μ a s) ν)
     (hμfin : ∀ᵐ a ∂ν, μ a univ ≠ ∞) :
