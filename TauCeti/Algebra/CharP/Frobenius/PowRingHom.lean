@@ -27,6 +27,8 @@ vanish in `R`.
 * `TauCeti.powRingHom_eq_frobenius`: when `R` has exponential characteristic `p`, it is
   `frobenius R p`.
 * `TauCeti.powRingHom_injective`: it is injective when `R` is a reduced ring.
+* `TauCeti.pow_expChar_pow_injective_of_ringHom`: `x ↦ x ^ p ^ n` is injective on a reduced ring
+  that receives a ring map from a semiring of exponential characteristic `p`.
 -/
 
 public section
@@ -63,5 +65,18 @@ theorem powRingHom_injective {A : Type*} [CommRing A] [IsReduced A] (h : (p : A)
     Function.Injective (powRingHom A p h) :=
   (injective_iff_map_eq_zero _).mpr fun _ hx ↦
     eq_zero_of_pow_eq_zero ((powRingHom_apply h _).symm.trans hx)
+
+/-- **Elements of a reduced ring are determined by their `p ^ n`-th powers**, if the ring receives
+a ring map from a semiring of exponential characteristic `p`. For `p = 1` the target can have any
+characteristic, and `p ^ n = 1`. -/
+theorem pow_expChar_pow_injective_of_ringHom {S A : Type*} [NonAssocSemiring S] [CommRing A]
+    [IsReduced A] (φ : S →+* A) (p : ℕ) [hS : ExpChar S p] (n : ℕ) :
+    Function.Injective fun x : A ↦ x ^ p ^ n := by
+  cases hS with
+  | zero => exact fun x y h ↦ by simpa using h
+  | prime hp =>
+    have : Fact p.Prime := ⟨hp⟩
+    have h : (p : A) = 0 := by rw [← map_natCast φ, CharP.cast_eq_zero, map_zero]
+    simpa only [← iterate_powRingHom h] using (powRingHom_injective h).iterate n
 
 end TauCeti

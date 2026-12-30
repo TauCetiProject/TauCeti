@@ -8,8 +8,8 @@ module
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.CategoryTheory.Preadditive.Projective.Resolution
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-public import TauCeti.Algebra.Homology.HomotopyCofiber
 public import TauCeti.CategoryTheory.ObjectProperty.Syzygy
+import TauCeti.Algebra.Homology.HomologicalComplex.Replacement
 
 /-!
 # Projective cycles and contractible complexes
@@ -33,7 +33,8 @@ shape, possibly unbounded in both directions or cyclic.
 * With enough projectives, and when every index is both the source and the target of a relation
   of the shape, every complex receives a degreewise epimorphism from a contractible complex with
   projective terms, the mapping cone of the identity of a complex with zero differential made of
-  projective presentations of the terms.
+  projective presentations of the terms. This is the case of projective presentations in
+  `HomologicalComplex.exists_contractible_epi_f`.
 
 Iterating the last two points replaces an acyclic complex by acyclic complexes whose cycles have
 smaller and smaller projective dimension, until the cycles are projective.
@@ -118,30 +119,14 @@ lemma CategoryTheory.ShortComplex.ShortExact.hasProjectiveDimensionLT_cycles_X�
   exact hT.hasProjectiveDimensionLT_X₁ n h₂ hZ
 
 /-- In an abelian category with enough projectives, every complex is the target of a morphism
-which is an epimorphism in every degree, from a contractible complex with projective terms. The
-source is the mapping cone of the identity of a complex with zero differential, whose term in
-degree `j` is a projective presentation of `Lᵢ` for the relation `i → j`. Every index must be
-both the source and the target of a relation of the shape. -/
+which is an epimorphism in every degree, from a contractible complex with projective terms. Every
+index must be both the source and the target of a relation of the shape. -/
 theorem HomologicalComplex.exists_projective_contractible_epi_f [EnoughProjectives C]
     (hc : ∀ i, ∃ j, c.Rel i j) (hc' : ∀ j, ∃ i, c.Rel i j) (L : HomologicalComplex C c) :
     ∃ (Q : HomologicalComplex C c) (π : Q ⟶ L), (∀ i, Projective (Q.X i)) ∧
       (∀ i, Epi (π.f i)) ∧ Nonempty (Homotopy (𝟙 Q) 0) := by
-  classical
-  let G : HomologicalComplex C c :=
-    { X j := Projective.over (L.X (c.prev j))
-      d _ _ := 0 }
-  let h (j i : ι) (hij : c.Rel i j) : G.X j ⟶ L.X i :=
-    Projective.π _ ≫ (L.XIsoOfEq (c.prev_eq' hij)).hom
-  let hα : Homotopy (𝟙 G ≫ Homotopy.nullHomotopicMap' h) 0 :=
-    (Homotopy.ofEq (Category.id_comp _)).trans (Homotopy.nullHomotopy' h)
-  refine ⟨homotopyCofiber (𝟙 G), homotopyCofiber.desc _ _ hα, fun i ↦ ?_, fun i ↦ ?_,
-    ⟨homotopyCofiber.homotopyToZeroOfId G hc'⟩⟩
-  · obtain ⟨j, hij⟩ := hc i
-    exact Projective.of_iso (homotopyCofiber.XIsoBiprod (𝟙 G) i j hij).symm inferInstance
-  · obtain ⟨j, hij⟩ := hc i
-    -- On the summand `G.X j`, the morphism is the projective presentation of `L.X i`.
-    refine epi_of_epi_fac (f := homotopyCofiber.inlX (𝟙 G) j i hij) (h := h j i hij) ?_
-    simp [hα, h, dite_eq_left hij]
+  obtain ⟨Q, π, e, hπ, h⟩ := L.exists_contractible_epi_f hc hc' fun i ↦ Projective.π (L.X i)
+  exact ⟨Q, π, fun i ↦ .of_iso (e i).some.symm inferInstance, hπ, h⟩
 
 /-- **Dimension shifting for the cycles**: if `K` has projective terms in degrees
 `j, …, j + k - 1` and is exact in degrees `j + 1, …, j + k`, then the cycles of `K` in degree `j`

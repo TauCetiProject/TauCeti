@@ -182,7 +182,7 @@ the cylinder `w_{R'} + ξ_{R'}` is a translate of `w_R + ξ_R` only if `R = R'`.
 theorem exists_forall_eq_of_preglue_add_continuousValue_comp_add_eq
     (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
+    (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
     (hu : ω.IsConnectingTrajectory H J K x₀ x u) (hv : ω.IsConnectingTrajectory H J K x x₁ v)
@@ -218,8 +218,8 @@ theorem exists_forall_eq_of_preglue_add_continuousValue_comp_add_eq
   have hwv (n : ℕ) : ω.IsConnectingTrajectory H J K x₀ x₁ fun z ↦ g (R' n) (z + (R' n, 0)) :=
     (hR₁ _ (hge hR' n)).1.comp_add_right _
   have hα0 : ∀ᶠ n in atTop, a n - R n + R' n = 0 := by
-    refine (IsConnectingTrajectory.tendstoLocallyUniformly_fderiv hwu hH hHper hJ hJper hK hJt hx₀
-      hx₁ (hu.contDiff_nat 1) fun z ↦ ?_).eventually_eq_zero_of_apply_add_smul_eq
+    refine (IsConnectingTrajectory.tendstoLocallyUniformly_fderiv hwu hH hHper hJ hK hJt hx₀ hx₁
+      fun z ↦ ?_).eventually_eq_zero_of_apply_add_smul_eq
       ((hu.contDiff_nat 1).continuous_fderiv one_ne_zero).continuousAt hlu hα
       (.of_forall fun n ↦ ?_)
     · refine ((hgu.tendsto_at z).comp (htop hR')).congr fun n ↦ ?_
@@ -231,8 +231,8 @@ theorem exists_forall_eq_of_preglue_add_continuousValue_comp_add_eq
       have h₃ : zu + (a n - R n, 0) = zu - (R n, 0) + (a n, 0) := by ext <;> simp; ring
       simp only [h₁, h₂, h₃, ha, (hlevel (hge hR n)).1, (hlevel (hge hR' n)).1]
   have hβ0 : ∀ᶠ n in atTop, a n + R n - R' n = 0 := by
-    have hd := IsConnectingTrajectory.tendstoLocallyUniformly_fderiv hwv hH hHper hJ hJper hK hJt
-      hx₀ hx₁ (hv.contDiff_nat 1) fun z ↦ (hgv.tendsto_at z).comp (htop hR')
+    have hd := IsConnectingTrajectory.tendstoLocallyUniformly_fderiv hwv hH hHper hJ hK hJt hx₀ hx₁
+      fun z ↦ (hgv.tendsto_at z).comp (htop hR')
     refine hd.eventually_eq_zero_of_apply_add_smul_eq
       ((hv.contDiff_nat 1).continuous_fderiv one_ne_zero).continuousAt hlv hβ
       (.of_forall fun n ↦ ?_)
