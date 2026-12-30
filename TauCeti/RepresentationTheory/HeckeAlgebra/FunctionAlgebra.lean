@@ -215,13 +215,9 @@ theorem isHeckeFunction (f : K.HeckeFunctionAlgebra A) : K.IsHeckeFunction f :=
 /-- For a Hecke function `f` of level `K`, a subgroup `H` and `g : G`, only finitely many cosets of
 `H ∩ K` in `H` contribute to the sum of `f (g * h)` over `h ∈ H ⧸ (H ∩ K)`. -/
 theorem finite_support_apply_mul_out (f : K.HeckeFunctionAlgebra A) (H : Subgroup G) (g : G) :
-    (Function.support fun h : H ⧸ K.subgroupOf H ↦ f (g * (h.out : G))).Finite := by
-  refine ((QuotientGroup.finite_support_comp_inv_mul (fun x k hk ↦ f.isHeckeFunction.mul_right x hk)
-    f.isHeckeFunction.finite_support g⁻¹).preimage
-    (quotientSubgroupOfToQuotient_injective K H).injOn).subset fun h hh ↦ ?_
-  have hj : K.quotientSubgroupOfToQuotient H h = ((h.out : G) : G ⧸ K) := by
-    rw [← quotientSubgroupOfToQuotient_apply_mk, QuotientGroup.out_eq']
-  simpa [hj, f.isHeckeFunction.apply_mul_out] using hh
+    (Function.support fun h : H ⧸ K.subgroupOf H ↦ f (g * (h.out : G))).Finite :=
+  Subgroup.finite_support_apply_mul_out (fun x _ hk ↦ f.isHeckeFunction.mul_right x hk)
+    f.isHeckeFunction.finite_support H g
 
 instance : Zero (K.HeckeFunctionAlgebra A) := ⟨⟨0, K.isHeckeFunction_zero⟩⟩
 

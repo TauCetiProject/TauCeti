@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.LinearAlgebra.Quotient.Pi.SpanSingleton
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
+import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
 # Matrices over a discrete valuation ring
@@ -23,18 +23,22 @@ An entry of minimal additive valuation (`ENat.exists_eq_iInf`) divides every ent
 the entry `1` at the same place (`TauCeti.exists_eq_smul_of_forall_dvd`). The entry is a unit
 times a power of `ϖ` (`IsDiscreteValuationRing.eq_unit_mul_pow_irreducible`).
 
-It also computes the valuations of the entries of `ϖ ^ a * g`, for an invertible matrix `g` over the
-fraction field and a tuple `a` of integers.
+It also computes the valuations of the entries of `ϖ ^ a * M`, for a matrix `M` over the fraction
+field and a tuple `a` of integers.
 
 ## Main results
 
 * `Matrix.exists_eq_pow_smul_and_isUnit_apply`: over a discrete valuation ring with an irreducible
   `ϖ`, every nonzero matrix `A` is `ϖ ^ k • B` for some `k` and a matrix `B` with a unit entry.
-* `Matrix.GeneralLinearGroup.valuation_diagonal_zpow_mul_apply`: multiplying `g` on the left by the
-  diagonal matrix of the powers `ϖ ^ a i` multiplies the valuations in row `i` by `exp (-a i)`.
+* `Matrix.valuation_diagonal_zpow_mul_apply`: if `v π = exp (-1)`, multiplying a matrix on the left
+  by the diagonal matrix of the powers `π ^ a i` multiplies the valuations in row `i` by
+  `exp (-a i)`. The form for invertible matrices over the fraction field of a discrete valuation
+  ring is `Matrix.GeneralLinearGroup.valuation_diagonal_zpow_mul_apply`.
 -/
 
 public section
+
+open scoped WithZero
 
 namespace Matrix
 
@@ -67,18 +71,40 @@ theorem exists_eq_pow_smul_and_isUnit_apply [IsDomain R] [IsDiscreteValuationRin
   · rw [of_apply, hw1, mul_one]
     exact u.isUnit
 
+/-- **Valuations of a matrix scaled by rows.** If `v π = exp (-1)`, multiplying a matrix on the left
+by the diagonal matrix with entries `π ^ a i` multiplies the valuation of the entry at `(i, j)` by
+`exp (-a i)`. -/
+theorem valuation_diagonal_zpow_mul_apply {K : Type*} [DivisionRing K] [Fintype m] [DecidableEq m]
+    (v : Valuation K ℤᵐ⁰) {π : K} (hπ : v π = WithZero.exp (-1)) (a : m → ℤ) (M : Matrix m n K)
+    (i : m) (j : n) :
+    v ((diagonal (fun i ↦ π ^ a i) * M) i j) = WithZero.exp (-a i) * v (M i j) := by
+  rw [diagonal_mul, map_mul, v.map_zpow_of_eq_exp_neg_one hπ]
+
+namespace GeneralLinearGroup
+
+variable [IsDomain R] [IsDiscreteValuationRing R] {K : Type*} [Field K] [Algebra R K]
+  [IsFractionRing R K] [Fintype m] [DecidableEq m] {ϖ : R} {π : Kˣ}
+
 /-- For an irreducible `ϖ` of a discrete valuation ring, multiplying an invertible matrix over the
 fraction field on the left by the diagonal matrix with entries `ϖ ^ a i` multiplies the valuation of
 the entry at `(i, j)` by `exp (-a i)`. -/
-theorem GeneralLinearGroup.valuation_diagonal_zpow_mul_apply [IsDomain R]
-    [IsDiscreteValuationRing R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-    [Fintype m] [DecidableEq m] {ϖ : R} {π : Kˣ} (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+theorem valuation_diagonal_zpow_mul_apply (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (a : m → ℤ) (g : GL m K) (i j : m) :
     (IsDiscreteValuationRing.maximalIdeal R).valuation K
         ((GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * g) i j) =
       WithZero.exp (-a i) * (IsDiscreteValuationRing.maximalIdeal R).valuation K (g i j) := by
-  simp only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_mul, map_mul,
-    Units.val_zpow_eq_zpow_val, ← hπ,
-    TauCeti.IsDiscreteValuationRing.valuation_algebraMap_zpow_of_irreducible K hϖ]
+  simpa only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, Units.val_zpow_eq_zpow_val]
+    using Matrix.valuation_diagonal_zpow_mul_apply _
+      (hπ ▸ TauCeti.IsDiscreteValuationRing.valuation_algebraMap_of_irreducible K hϖ) a g.val i j
+
+/-- If the diagonal entry of `g` at `i` is `1`, for instance if `g` is unitriangular, then the
+diagonal entry of `ϖ ^ a * g` at `i` has valuation `exp (-a i)`. -/
+theorem valuation_diagonal_zpow_mul_apply_self (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    (a : m → ℤ) {g : GL m K} {i : m} (hg : g i i = 1) :
+    (IsDiscreteValuationRing.maximalIdeal R).valuation K
+        ((GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * g) i i) = WithZero.exp (-a i) := by
+  rw [valuation_diagonal_zpow_mul_apply hϖ hπ, hg, map_one, mul_one]
+
+end GeneralLinearGroup
 
 end Matrix

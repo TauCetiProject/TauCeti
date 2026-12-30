@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Composition
 public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.Algebra.Group.Subgroup.Conjugates
-import TauCeti.GroupTheory.Commensurable
 import TauCeti.LinearAlgebra.Basis.OfTriangular
 import TauCeti.LinearAlgebra.Finsupp.Supported
+import TauCeti.NumberTheory.HeckeRing.Commensurated
+import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandPair
 
 /-!
 # Triangularity of the constant terms of spherical functions on `GL_n`
@@ -74,24 +75,26 @@ namespace HeckeRing.GLn
 variable {R K A : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   [Field K] [Algebra R K] [IsFractionRing R K] {n : ℕ} [CommSemiring A] {ϖ : R} {π : Kˣ}
 
-/-- **Cartan decomposition**: a spherical function takes the same value at `g` as at the diagonal
-matrix of the Cartan exponents of `g`. -/
+/-- **Cartan decomposition**: a function on `GL_n(K)` which is bi-invariant under the image of
+`GL_n(R)` takes the same value at `g` as at the diagonal matrix of the Cartan exponents of `g`. -/
 theorem apply_eq_apply_diagonal_cartanExponents (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
-    (f : (integralGL R K (Fin n)).HeckeFunctionAlgebra A) (g : GL (Fin n) K) :
+    {X : Type*} {f : GL (Fin n) K → X} (hf : (integralGL R K (Fin n)).BiInvariant f)
+    (g : GL (Fin n) K) :
     f g = f (GeneralLinearGroup.diagonal fun i ↦ π ^ g.cartanExponents R i) := by
   obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
   conv_lhs =>
-    rw [hg, f.isHeckeFunction.mul_right _ ⟨y, rfl⟩, f.isHeckeFunction.mul_left _ ⟨x, rfl⟩]
+    rw [hg, hf.mul_right _ ⟨y, rfl⟩, hf.mul_left _ ⟨x, rfl⟩]
 
-/-- A spherical function is determined by its values at the diagonal matrices `ϖ ^ a` with `a`
-monotone. -/
+/-- A function on `GL_n(K)` which is bi-invariant under the image of `GL_n(R)` is determined by its
+values at the diagonal matrices `ϖ ^ a` with `a` monotone. -/
 theorem eq_of_apply_diagonal_eq (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
-    {f f' : (integralGL R K (Fin n)).HeckeFunctionAlgebra A}
+    {X : Type*} {f f' : GL (Fin n) K → X} (hf : (integralGL R K (Fin n)).BiInvariant f)
+    (hf' : (integralGL R K (Fin n)).BiInvariant f')
     (h : ∀ a : Fin n → ℤ, Monotone a → f (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) =
       f' (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)) : f = f' :=
-  DFunLike.ext _ _ fun g ↦ by
-    rw [apply_eq_apply_diagonal_cartanExponents hϖ hπ f,
-      apply_eq_apply_diagonal_cartanExponents hϖ hπ f',
+  funext fun g ↦ by
+    rw [apply_eq_apply_diagonal_cartanExponents hϖ hπ hf,
+      apply_eq_apply_diagonal_cartanExponents hϖ hπ hf',
       h _ (GeneralLinearGroup.monotone_cartanExponents g)]
 
 /-- If the constant term of `f` at `a` is nonzero, then `f` is nonzero at `ϖ ^ b` for some monotone
@@ -103,7 +106,7 @@ theorem exists_monotone_of_constantTerm_ne_zero (hϖ : Irreducible ϖ) (hπ : al
       f (GeneralLinearGroup.diagonal fun i ↦ π ^ b i) ≠ 0 := by
   rw [constantTerm_apply] at h
   obtain ⟨u, hu⟩ := exists_ne_zero_of_finsum_ne_zero h
-  rw [apply_eq_apply_diagonal_cartanExponents hϖ hπ] at hu
+  rw [apply_eq_apply_diagonal_cartanExponents hϖ hπ f.isHeckeFunction.biInvariant] at hu
   exact ⟨_, GeneralLinearGroup.monotone_cartanExponents _,
     GeneralLinearGroup.majorizes_cartanExponents_diagonal_zpow_mul hϖ hπ a u.out.property, hu⟩
 
@@ -133,8 +136,8 @@ theorem constantTerm_add_apply_eq (hϖ : Irreducible ϖ) (hπ : algebraMap R K �
         f' (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * (u.out : GL (Fin n) K)) := by
     have hmono := GeneralLinearGroup.monotone_cartanExponents (R := R)
       (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * (u.out : GL (Fin n) K))
-    rw [apply_eq_apply_diagonal_cartanExponents hϖ hπ f,
-      apply_eq_apply_diagonal_cartanExponents hϖ hπ f']
+    rw [apply_eq_apply_diagonal_cartanExponents hϖ hπ f.isHeckeFunction.biInvariant,
+      apply_eq_apply_diagonal_cartanExponents hϖ hπ f'.isHeckeFunction.biInvariant]
     refine h _ hmono
       (GeneralLinearGroup.majorizes_cartanExponents_diagonal_zpow_mul hϖ hπ a u.out.property)
       fun he ↦ hu (QuotientGroup.out_mem_iff.1 (Subgroup.mem_subgroupOf.2 ?_))
@@ -160,16 +163,19 @@ not be invertible in the coefficients. -/
 theorem eq_of_constantTerm_eq [IsCancelAdd A] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     {f f' : (integralGL R K (Fin n)).HeckeFunctionAlgebra A}
     (h : ∀ a, Monotone a → constantTerm π f a = constantTerm π f' a) : f = f' := by
-  refine eq_of_apply_diagonal_eq hϖ hπ ?_
+  refine DFunLike.coe_injective (eq_of_apply_diagonal_eq hϖ hπ f.isHeckeFunction.biInvariant
+    f'.isHeckeFunction.biInvariant ?_)
   by_contra! hne
   obtain ⟨a₀, ha₀⟩ := hne
   -- Among the exponents where `f` and `f'` differ, take one that is maximal for majorization.
   let S := {a : Fin n → ℤ | Monotone a ∧ f (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) ≠
     f' (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)}
+  have hfin (F : (integralGL R K (Fin n)).HeckeFunctionAlgebra A) :=
+    finite_setOf_apply_diagonal_ne_zero hϖ.not_isUnit hπ
+      (fun g _ hk ↦ F.isHeckeFunction.mul_right g hk) F.isHeckeFunction.finite_support
   have hS : S.Finite :=
-    ((finite_setOf_apply_diagonal_ne_zero hϖ.not_isUnit hπ f).union
-      (finite_setOf_apply_diagonal_ne_zero hϖ.not_isUnit hπ f')).subset fun a ⟨_, hfa⟩ ↦
-        or_iff_not_imp_left.2 fun h0 h0' ↦ hfa ((not_not.1 h0).trans h0'.symm)
+    ((hfin f).union (hfin f')).subset fun a ⟨_, hfa⟩ ↦
+      or_iff_not_imp_left.2 fun h0 h0' ↦ hfa ((not_not.1 h0).trans h0'.symm)
   obtain ⟨a, ⟨ha, hfa⟩, hmax⟩ := hS.exists_minimalFor (fun a k ↦ prefixSum k a) S ⟨a₀, ha₀⟩
   have key := constantTerm_add_apply_eq hϖ hπ (f := f) (f' := f') fun b hb hab hba ↦ by
     by_contra hfb
@@ -239,11 +245,6 @@ private theorem constantTermMonotone_bijective [Ring.HasFiniteQuotients R] (hϖ 
     Function.Bijective (constantTermMonotone (A := A) (n := n) hϖ hπ) := by
   refine ⟨fun f f' h ↦ eq_of_constantTerm_eq hϖ hπ fun a ha ↦ ?_, LinearMap.range_eq_top.1 ?_⟩
   · simpa only [constantTermMonotone_apply] using DFunLike.congr_fun h ⟨a, ha⟩
-  have (b : {a : Fin n → ℤ // Monotone a}) :
-      (ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ b.val i) •
-        integralGL R K (Fin n)).IsFiniteRelIndex (integralGL R K (Fin n)) := by
-    rw [Subgroup.toConjAct_smul_eq_mulAut_conj_smul]
-    exact Subgroup.Commensurable.commensurator_eq_top_iff.1 commensurator_integralGL_eq_top _
   -- The indicator of the double coset of `ϖ ^ b` has constant term `1` at `b`. Its other nonzero
   -- constant terms at monotone exponents are at exponents which majorize fewer tuples than `b`.
   let v (b : {a : Fin n → ℤ // Monotone a}) := constantTermMonotone hϖ hπ

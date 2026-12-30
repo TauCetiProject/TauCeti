@@ -284,28 +284,14 @@ section Unitriangular
 
 variable {ϖ : R} {π : Kˣ} {u : GL (Fin n) K}
 
-private theorem isUpperTriangular_diagonal_mul (d : Fin n → Kˣ)
-    (hu : u ∈ upperUnitriangularGroup (Fin n) K) :
-    ((GeneralLinearGroup.diagonal d * u : GL (Fin n) K) :
-      Matrix (Fin n) (Fin n) K).IsUpperTriangular :=
-  UpperTriangularGroup.mem_iff.1 <| Subgroup.mul_mem _ (diagGL_mem_upperTriangularGroup d)
-    (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu)
-
-private theorem valuation_diagonal_zpow_mul_apply_self (hϖ : Irreducible ϖ)
-    (hπ : algebraMap R K ϖ = π) (a : Fin n → ℤ) (hu : u ∈ upperUnitriangularGroup (Fin n) K)
-    (i : Fin n) :
-    (IsDiscreteValuationRing.maximalIdeal R).valuation K
-        ((GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u) i i) = WithZero.exp (-a i) := by
-  rw [valuation_diagonal_zpow_mul_apply hϖ hπ, UpperUnitriangularGroup.apply_diag ⟨u, hu⟩,
-    map_one, mul_one]
-
 /-- For `u` upper unitriangular, the exponents `a` are majorized by the Cartan exponents of
 `ϖ ^ a * u`: if `ϖ ^ a N(K)` meets `GL_n(R) ϖ ^ b GL_n(R)`, then `a` is majorized by `b`. -/
 theorem majorizes_cartanExponents_diagonal_zpow_mul (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (a : Fin n → ℤ) (hu : u ∈ upperUnitriangularGroup (Fin n) K) :
     Majorizes a ((GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u).cartanExponents R) :=
-  majorizes_cartanExponents_of_isUpperTriangular (isUpperTriangular_diagonal_mul _ hu)
-    (valuation_diagonal_zpow_mul_apply_self hϖ hπ a hu)
+  majorizes_cartanExponents_of_isUpperTriangular
+    (UpperTriangularGroup.mem_iff.1 (diagGL_mul_mem_upperTriangularGroup _ hu)) fun i ↦
+      valuation_diagonal_zpow_mul_apply_self hϖ hπ a (UpperUnitriangularGroup.apply_diag ⟨u, hu⟩ i)
 
 /-- For increasing exponents `a` and `u` upper unitriangular, the Cartan exponents of `ϖ ^ a * u`
 are `a` exactly when `u` is integral: `ϖ ^ a N(K) ∩ GL_n(R) ϖ ^ a GL_n(R) = ϖ ^ a N(R)`. -/
@@ -317,8 +303,10 @@ theorem cartanExponents_diagonal_zpow_mul_eq_iff (hϖ : Irreducible ϖ)
   refine ⟨fun h ↦ ?_, ?_⟩
   · have hint (i j : Fin n) :
         (IsDiscreteValuationRing.maximalIdeal R).valuation K (u i j) ≤ 1 := by
-      have := valuation_apply_le_of_isUpperTriangular (isUpperTriangular_diagonal_mul _ hu)
-        (fun i ↦ by rw [h, valuation_diagonal_zpow_mul_apply_self hϖ hπ a hu]) i j
+      have := valuation_apply_le_of_isUpperTriangular
+        (UpperTriangularGroup.mem_iff.1 (diagGL_mul_mem_upperTriangularGroup _ hu))
+        (fun i ↦ by rw [h, valuation_diagonal_zpow_mul_apply_self hϖ hπ a
+          (UpperUnitriangularGroup.apply_diag ⟨u, hu⟩ i)]) i j
       rw [h, valuation_diagonal_zpow_mul_apply hϖ hπ] at this
       exact le_of_mul_le_mul_left (this.trans_eq (mul_one _).symm)
         (pos_iff_ne_zero.2 WithZero.exp_ne_zero)
