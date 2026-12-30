@@ -14,7 +14,7 @@ public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
-import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.DoubleCoset.RelPosition
 import TauCeti.NumberTheory.HeckeRing.Associativity
 import TauCeti.RepresentationTheory.Basic
 import TauCeti.RepresentationTheory.Coset
@@ -226,6 +226,11 @@ theorem heckeOperator_sum {ι : Type*} (T : Finset ι) (c : ι → A) (F : ι �
   rw [finsum_sum_comm T _ hF']
   exact Finset.sum_congr rfl fun i hi ↦
     (smul_finsum' (c i) ((hF i hi).subset fun q hq ↦ left_ne_zero_of_smul hq)).symm
+
+/-- For a function `f` supported on finitely many cosets, `ρ(c f) = c ρ(f)`. -/
+theorem heckeOperator_const_mul (c : A) (hf : (support fun q : G ⧸ K ↦ f q.out).Finite) :
+    ρ.heckeOperator K (fun x ↦ c * f x) = c • ρ.heckeOperator K f := by
+  simpa using heckeOperator_sum (ρ := ρ) {()} (fun _ ↦ c) (fun _ ↦ f) fun _ _ ↦ hf
 
 variable (ρ K) in
 /-- **An element of the group algebra acts on `W^K` through its coset function.** For
@@ -608,28 +613,17 @@ theorem doubleCosetOperator_doubleCosetOperator_apply_eq_multiplicity_nsmul {g g
   -- the convolution vanishes outside `K g g' K`, as `K g K g' K ⊆ K g g' K`
   have hzero {x : G} (hx : x ∉ DoubleCoset.doubleCoset (g * g') (K : Set G) K)
       (c : DoubleCoset.DecompQuotient K K g) :
-      ((c.out : G) * g)⁻¹ * x ∉ DoubleCoset.doubleCoset g' (K : Set G) K := fun hc ↦ hx <| by
-    obtain ⟨k₁, hk₁, k₂, hk₂, h₁⟩ := DoubleCoset.mem_doubleCoset.1 (hr.mem_doubleCoset c)
-    obtain ⟨k₃, hk₃, k₄, hk₄, h₂⟩ := DoubleCoset.mem_doubleCoset.1 hc
-    obtain ⟨a, b, hab, ha, hb⟩ := h _ (K.mul_mem hk₂ hk₃)
-    refine DoubleCoset.mem_doubleCoset.2
-      ⟨k₁ * (g * a * g⁻¹), K.mul_mem hk₁ ha, g'⁻¹ * b * g' * k₄, K.mul_mem hb hk₄, ?_⟩
-    calc x = k₁ * g * (k₂ * k₃) * g' * k₄ := by
-          rw [← mul_inv_cancel_left ((c.out : G) * g) x, h₂, h₁]
-          simp only [mul_assoc]
-      _ = _ := by simp [hab, mul_assoc]
+      ((c.out : G) * g)⁻¹ * x ∉ DoubleCoset.doubleCoset g' (K : Set G) K := fun hc ↦
+    hx <| DoubleCoset.mul_subset_doubleCoset_mul_of_forall_exists_eq_mul h
+      ⟨_, hr.mem_doubleCoset c, _, hc, mul_inv_cancel_left _ x⟩
   have hfin : (ConjAct.toConjAct (g * g') • K).IsFiniteRelIndex K := by
     refine ⟨Subgroup.relIndex_ne_zero_trans (K := ConjAct.toConjAct g • K) ?_
       Subgroup.relIndex_ne_zero⟩
     rw [ConjAct.toConjAct_mul, mul_smul, Subgroup.relIndex_pointwise_smul]
     exact Subgroup.relIndex_ne_zero
-  have hsum := heckeOperator_sum (ρ := ρ) (K := K) {()}
-    (fun _ ↦ (DoubleCoset.multiplicity K K K g g' (g * g') : A))
-    (fun _ ↦ (DoubleCoset.doubleCoset (g * g') (K : Set G) K).indicator 1) fun _ _ ↦
-      (Subgroup.isCosetSystem_out_mul K K (g * g')).finite_support_indicator 1
-  simp only [Finset.sum_singleton] at hsum
   rw [doubleCosetOperator_doubleCosetOperator_apply hr hv, doubleCosetOperator_def,
-    ← Nat.cast_smul_eq_nsmul A, ← LinearMap.smul_apply, ← hsum]
+    ← Nat.cast_smul_eq_nsmul A, ← LinearMap.smul_apply, ← heckeOperator_const_mul _
+      ((Subgroup.isCosetSystem_out_mul K K (g * g')).finite_support_indicator 1)]
   refine congrArg (ρ.heckeOperator K · v) (funext fun x ↦ ?_)
   by_cases hx : x ∈ DoubleCoset.doubleCoset (g * g') (K : Set G) K
   · rw [Set.indicator_of_mem hx, Pi.one_apply, mul_one,
@@ -686,30 +680,8 @@ theorem doubleCosetOperator_doubleCosetOperator_apply_of_relIndex_eq_mul {g g' :
     obtain hg | hg' := mul_eq_zero.1 (hdeg.symm.trans h₀)
     · simp [doubleCosetOperator_eq_zero_of_relIndex_eq_zero hg]
     · simp [doubleCosetOperator_eq_zero_of_relIndex_eq_zero hg']
-  obtain ⟨hg, hg'⟩ := mul_ne_zero_iff.1 (hdeg ▸ h₀)
-  let H := ConjAct.toConjAct g • K
-  let L := ConjAct.toConjAct (g * g') • K
-  have hL : L.relIndex H = (ConjAct.toConjAct g' • K).relIndex K := by
-    simp only [L, H, ConjAct.toConjAct_mul, mul_smul, Subgroup.relIndex_pointwise_smul]
-  -- As the numbers multiply, `H ∩ K` meets as many cosets of `L` as `H`, so it meets all of them.
-  have hle : L.relIndex H ≤ L.relIndex (H ⊓ K) := by
-    refine Nat.le_of_mul_le_mul_right ?_ (Nat.pos_of_ne_zero hg)
-    rw [hL, Subgroup.relIndex_inf_mul_relIndex, mul_comm, ← hdeg]
-    exact Subgroup.relIndex_le_of_le_left inf_le_left (Subgroup.relIndex_inf_ne_zero h₀ hg)
-  have : L.IsFiniteRelIndex H := ⟨hL.trans_ne hg'⟩
-  simp only [Subgroup.relIndex, Subgroup.index_eq_card] at hle
-  have hsurj := ((Subgroup.quotientSubgroupOfEmbeddingOfLE L
-    (inf_le_left : H ⊓ K ≤ H)).injective.bijective_of_nat_card_le hle).surjective
-  have h (c : G) (hc : c ∈ K) :
-      ∃ a b : G, c = a * b ∧ g * a * g⁻¹ ∈ K ∧ g'⁻¹ * b * g' ∈ K := by
-    obtain ⟨q, hq⟩ := hsurj (QuotientGroup.mk ⟨g * c * g⁻¹, Subgroup.mem_conjAct_smul_iff.2
-      (by simpa [mul_assoc] using hc)⟩)
-    induction q using QuotientGroup.induction_on with | H x => ?_
-    rw [Subgroup.quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq,
-      Subgroup.mem_subgroupOf, Subgroup.mem_conjAct_smul_iff] at hq
-    exact ⟨g⁻¹ * x * g, g⁻¹ * (x : G)⁻¹ * g * c, by simp [mul_assoc],
-      by simpa [mul_assoc] using x.property.2, by simpa [mul_assoc] using hq⟩
-  obtain ⟨m, hm, hmul⟩ := exists_doubleCosetOperator_doubleCosetOperator_apply_eq_nsmul (ρ := ρ) h
+  obtain ⟨m, hm, hmul⟩ := exists_doubleCosetOperator_doubleCosetOperator_apply_eq_nsmul (ρ := ρ)
+    fun _ ↦ DoubleCoset.exists_eq_mul_of_relIndex_conjAct_smul_eq_mul h₀ hdeg
   rw [hmul v hv, Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero h₀)
     (hm.trans (hdeg.symm.trans (one_mul _).symm)), one_nsmul]
 

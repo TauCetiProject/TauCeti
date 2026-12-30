@@ -51,8 +51,6 @@ If `A` is artinian and `ρ` is admissible, then every endomorphism of `V^K` is s
 
 ## Main results
 
-* `Representation.IntertwiningMap.ker_invariantsComap_eq_iSup_ker_invariantsDoubleCosetOperator_pow`:
-  the kernel of `pr` on `V^K`.
 * `Representation.IntertwiningMap.isCompl_ker_iInf_range_invariantsDoubleCosetOperator_pow`: the
   decomposition of `V^K`.`
 * `Representation.IntertwiningMap.invariantsComap_surjective_of_range_pow_succ_eq`,
@@ -324,8 +322,8 @@ theorem eventually_range_invariantsDoubleCosetOperator_mul_pow_eq :
       smul_mul_smul_comm, LinearMap.range_smul_of_isUnit _ (Group.isUnit _)]
   rw [h, Module.End.mul_eq_comp, LinearMap.range_comp, ← hn]
   exact SetLike.coe_injective <| (Submodule.map_coe _ _).trans
-    (pr.bijOn_invariantsDoubleCosetOperator_iInf_range_pow_of_commute hker hK hKo hf ha haK hT hb hbK
-      hab).image_eq
+    (pr.bijOn_invariantsDoubleCosetOperator_iInf_range_pow_of_commute hker hK hKo hf ha haK hT hb
+      hbK hab).image_eq
 
 end Stable
 
