@@ -180,6 +180,39 @@ theorem continuous_map {N' G' : Type*} [Group N'] [Group G']
     (hfn : Continuous fn) (hfg : Continuous fg) : Continuous (map fn fg h) :=
   (continuous_map_iff fn fg h).mpr ⟨hfn, hfg⟩
 
+/-- Compatible isomorphisms of topological groups between the factors give an isomorphism of
+topological groups between the semidirect products. The underlying group isomorphism is
+`SemidirectProduct.congr`. -/
+def continuousMulEquivCongr {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    (fn : N ≃ₜ* N') (fg : G ≃ₜ* G')
+    (h : ∀ g : G, (φ g).trans (fn : N ≃* N') = (fn : N ≃* N').trans (φ' (fg g))) :
+    (N ⋊[φ] G) ≃ₜ* (N' ⋊[φ'] G') where
+  toMulEquiv := congr fn fg h
+  continuous_toFun := (fn.continuous.comp continuous_left).semidirectProduct_mk
+    (fg.continuous.comp continuous_right)
+  continuous_invFun := (fn.symm.continuous.comp continuous_left).semidirectProduct_mk
+    (fg.symm.continuous.comp continuous_right)
+
+/-- The isomorphism of semidirect products acts by the given isomorphisms on the coordinates. -/
+@[simp]
+theorem continuousMulEquivCongr_apply {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    (fn : N ≃ₜ* N') (fg : G ≃ₜ* G')
+    (h : ∀ g : G, (φ g).trans (fn : N ≃* N') = (fn : N ≃* N').trans (φ' (fg g)))
+    (x : N ⋊[φ] G) : continuousMulEquivCongr fn fg h x = ⟨fn x.left, fg x.right⟩ :=
+  (rfl)
+
+/-- The inverse isomorphism of semidirect products acts by the inverses on the coordinates. -/
+@[simp]
+theorem continuousMulEquivCongr_symm_apply {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    (fn : N ≃ₜ* N') (fg : G ≃ₜ* G')
+    (h : ∀ g : G, (φ g).trans (fn : N ≃* N') = (fn : N ≃* N').trans (φ' (fg g)))
+    (x : N' ⋊[φ'] G') :
+    (continuousMulEquivCongr fn fg h).symm x = ⟨fn.symm x.left, fg.symm x.right⟩ :=
+  (rfl)
+
 /-- Compatible open quotient homomorphisms induce an open quotient map on semidirect products. -/
 theorem isOpenQuotientMap_map {N' G' : Type*} [Group N'] [Group G']
     [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}

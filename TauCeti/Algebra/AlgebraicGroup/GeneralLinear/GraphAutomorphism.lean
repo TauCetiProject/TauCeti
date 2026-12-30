@@ -80,9 +80,8 @@ theorem pointsMulEquiv_comp_typeAGraphCoordinateIso (A : Type v) [CommRing A] [A
   let x := toConv (f.ofConv.comp ((inverseTransposeCoordinateIso R (r + 1)).hom.hom : H →ₐ[R] H))
   have hcomp : toConv (f.ofConv.comp ((typeAGraphCoordinateIso R r).hom.hom : H →ₐ[R] H)) =
       toConv (x.ofConv.comp (HopfAlgebra.pointConjugationAlgHom c)) := by
-    rw [← CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
-    -- Composition of the coordinate maps is associative by definition.
-    rfl
+    rw [← CommHopfAlgCat.innerConjugationIso_hom_toAlgHom, typeAGraphCoordinateIso, Iso.trans_hom,
+      CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, ofConv_toConv, AlgHom.comp_assoc]
   have hc : pointsMulEquiv (r + 1) (AlgHom.mapValue (Algebra.ofId R A) c) =
       typeAGraphConjugator r A := by
     rw [pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
@@ -128,8 +127,8 @@ private theorem typeAGraphCoordinateIso_hom_comp_rootSubgroupCoordinateMap_of_tr
       BialgHom.mapDomain_apply]
   have hx := pointsMulEquiv_comp_typeAGraphCoordinateIso R r A
     (toConv (x.ofConv.comp (rootSubgroupCoordinateMap (R := R) hij).hom.toAlgHom))
-  rw [hroot, h, ← hroot] at hx
-  exact hx
+  rw [CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, ← AlgHom.comp_assoc,
+    ← ofConv_toConv (x.ofConv.comp _), hx, hroot, hroot, h]
 
 /-- The graph automorphism exchanges the root subgroups of the positive simple roots `i` and
 `i.rev` without changing their parameters. -/
@@ -154,19 +153,16 @@ theorem typeAGraphCoordinateIso_hom_comp_rootSubgroupCoordinateMap_lower (i : Fi
 private theorem typeAGraphCoordinateIso_hom_mem_definingHopfIdeal
     {x : coordinateHopfAlgebra R (r + 1)} (hx : x ∈ UpperTriangular.definingHopfIdeal R (r + 1)) :
     (typeAGraphCoordinateIso R r).hom.hom x ∈ UpperTriangular.definingHopfIdeal R (r + 1) := by
-  let I := UpperTriangular.definingHopfIdeal R (r + 1)
   -- Test on the universal point of the upper triangular subgroup.
-  let q : coordinateHopfAlgebra R (r + 1) ⟶ CommHopfAlgCat.quotient _ I :=
-    CommHopfAlgCat.mkQuotient _ I
-  have hq := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ I
-    (CommAlgCat.of R (CommHopfAlgCat.quotient _ I)) (toConv q.hom.toAlgHom)).mpr
-      fun y hy ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ y).mpr hy
+  have hq := CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup _
+    (UpperTriangular.definingHopfIdeal R (r + 1))
   rw [UpperTriangular.mem_definingPointsSubgroup_iff,
     ← typeAGraphAutomorphism_mem_upperTriangularGroup_iff,
     ← pointsMulEquiv_comp_typeAGraphCoordinateIso,
     ← UpperTriangular.mem_definingPointsSubgroup_iff] at hq
-  exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mp
-    ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp hq x hx)
+  have h := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp hq x hx
+  rwa [ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
+    CommHopfAlgCat.universalPoint_apply_eq_zero_iff] at h
 
 /-- **The graph automorphism preserves the upper triangular subgroup** as a subgroup scheme, over
 every commutative ring. -/

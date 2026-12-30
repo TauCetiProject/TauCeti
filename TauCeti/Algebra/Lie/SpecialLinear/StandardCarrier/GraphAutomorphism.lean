@@ -16,8 +16,8 @@ type-`A_r` Chevalley carrier. This file descends it to an automorphism of
 `TauCeti.SlStd.groupScheme r`. On the chosen pinning it reverses the Bourbaki numbering without
 changing root-subgroup parameters, and on the split torus it reverses the coordinates.
 
-The proof first recovers the ambient coordinate Hopf-algebra automorphism from its natural action
-on matrix points. The root subgroups are permuted among themselves and the weight torus is carried
+The ambient coordinate Hopf-algebra automorphism is the case `ℤ` of
+`TauCeti.GeneralLinear.typeAGraphCoordinateIso`. The root subgroups are permuted among themselves and the weight torus is carried
 to itself up to relabelling, so the largest Hopf ideal killed by all those coordinate maps is
 invariant. The automorphism therefore descends to the quotient.
 

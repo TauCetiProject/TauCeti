@@ -168,10 +168,9 @@ def PinnedAction.map {a : Q →* b.basedAut} (L : M.PinnedAction a) (e : P.Equiv
     subst hN
     obtain ⟨i, hi⟩ : ∃ i : b.support, e.indexEquiv i = j := by
       classical
-      have hj : (j : ι') ∈ (b.map e).support := h ▸ j.property
-      rw [RootPairing.Base.support_map_eq, Finset.mem_image] at hj
-      obtain ⟨i, hi, hij⟩ := hj
-      exact ⟨⟨i, hi⟩, hij⟩
+      subst h
+      obtain ⟨i, rfl⟩ := (b.supportMapEquiv e).surjective j
+      exact ⟨i, (b.supportMapEquiv_apply_coe e i).symm⟩
     rw [M.map_simpleRootVector e h i j hi, L.dualCotangentMap_simpleRootVector]
     refine (M.map_simpleRootVector e h _ _ ?_).symm
     rw [RootPairing.Base.coe_basedAutSupportPerm_apply,

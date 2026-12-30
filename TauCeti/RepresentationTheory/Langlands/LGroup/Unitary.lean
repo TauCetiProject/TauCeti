@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.GraphAutomorphism
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
@@ -64,12 +65,21 @@ theorem isTopologicalGroup_unitary [TopologicalSpace W] [IsTopologicalGroup W]
     IsTopologicalGroup (LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A) :=
   isTopologicalGroup (Subgroup.isOpen_mono (fun w hw ↦ by simp [MonoidHom.mem_ker.mp hw]) hε) A
 
+/-- The identification of points with matrices intertwines the two actions of `W`. The statement
+has the form of the compatibility hypothesis of `SemidirectProduct.congr`. -/
+private theorem pointsAction_trans_pointsMulEquiv (w : W) :
+    (pointsAction ((GeneralLinear.typeAGraphAction R n).comp ε) A w).trans
+        (GeneralLinear.pointsMulEquiv (n + 1)) =
+      (GeneralLinear.pointsMulEquiv (n + 1)).trans
+        ((typeAGraphMulAut n A).comp ε (MulEquiv.refl W w)) :=
+  MulEquiv.ext fun x ↦ GeneralLinear.pointsMulEquiv_pointsAction_typeAGraphAction_comp ε A w x
+
 /-- **The L-group of a quasi-split unitary group** in `n + 1` variables is `GL_{n+1}(A) ⋊ W`, where
 `w` acts by the graph automorphism `g ↦ Q (g⁻¹)ᵀ Q⁻¹` if `ε w = -1`, and trivially if `ε w = 1`. -/
 def unitaryMulEquiv : LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A ≃*
     Matrix.GeneralLinearGroup (Fin (n + 1)) A ⋊[(typeAGraphMulAut n A).comp ε] W :=
-  SemidirectProduct.congr (GeneralLinear.pointsMulEquiv (n + 1)) (.refl W) fun w ↦
-    MulEquiv.ext fun x ↦ GeneralLinear.pointsMulEquiv_pointsAction_typeAGraphAction_comp ε A w x
+  SemidirectProduct.congr (GeneralLinear.pointsMulEquiv (n + 1)) (.refl W)
+    (pointsAction_trans_pointsMulEquiv R n ε A)
 
 @[simp]
 theorem unitaryMulEquiv_left (x : LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A) :
@@ -102,36 +112,30 @@ variable [TopologicalSpace W] [TopologicalSpace A] [IsTopologicalRing A]
 /-- **The L-group of a quasi-split unitary group as a topological group**: the isomorphism
 `unitaryMulEquiv` is a homeomorphism for the product topologies. -/
 def unitaryContinuousMulEquiv : LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A ≃ₜ*
-    Matrix.GeneralLinearGroup (Fin (n + 1)) A ⋊[(typeAGraphMulAut n A).comp ε] W where
-  toMulEquiv := unitaryMulEquiv R n ε A
-  continuous_toFun := SemidirectProduct.continuous_iff.mpr
-    ⟨((GeneralLinear.pointsContinuousMulEquiv (n + 1)).continuous.comp continuous_left).congr
-      fun x ↦ (GeneralLinear.pointsContinuousMulEquiv_apply _ _).trans
-        (unitaryMulEquiv_left R n ε A x).symm,
-      continuous_right.congr fun x ↦ (unitaryMulEquiv_right R n ε A x).symm⟩
-  continuous_invFun := SemidirectProduct.continuous_iff.mpr
-    ⟨((GeneralLinear.pointsContinuousMulEquiv (n + 1)).symm.continuous.comp continuous_left).congr
-      fun x ↦ (GeneralLinear.pointsContinuousMulEquiv_symm_apply _ _).trans
-        (unitaryMulEquiv_symm_left R n ε A x).symm,
-      continuous_right.congr fun x ↦ (unitaryMulEquiv_symm_right R n ε A x).symm⟩
+    Matrix.GeneralLinearGroup (Fin (n + 1)) A ⋊[(typeAGraphMulAut n A).comp ε] W :=
+  continuousMulEquivCongr (GeneralLinear.pointsContinuousMulEquiv (n + 1)) (.refl W) <| by
+    rw [GeneralLinear.coe_pointsContinuousMulEquiv]
+    exact pointsAction_trans_pointsMulEquiv R n ε A
+
+@[simp]
+theorem unitaryContinuousMulEquiv_apply
+    (x : LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A) :
+    unitaryContinuousMulEquiv R n ε A x = unitaryMulEquiv R n ε A x := by
+  ext1 <;> simp [unitaryContinuousMulEquiv]
 
 /-- The underlying group isomorphism of `unitaryContinuousMulEquiv` is `unitaryMulEquiv`. -/
 @[simp]
 theorem coe_unitaryContinuousMulEquiv :
     (unitaryContinuousMulEquiv R n ε A : _ ≃* _) = unitaryMulEquiv R n ε A :=
-  (rfl)
-
-@[simp]
-theorem unitaryContinuousMulEquiv_apply
-    (x : LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A) :
-    unitaryContinuousMulEquiv R n ε A x = unitaryMulEquiv R n ε A x :=
-  (rfl)
+  MulEquiv.ext (unitaryContinuousMulEquiv_apply R n ε A)
 
 @[simp]
 theorem unitaryContinuousMulEquiv_symm_apply
     (x : Matrix.GeneralLinearGroup (Fin (n + 1)) A ⋊[(typeAGraphMulAut n A).comp ε] W) :
-    (unitaryContinuousMulEquiv R n ε A).symm x = (unitaryMulEquiv R n ε A).symm x :=
-  (rfl)
+    (unitaryContinuousMulEquiv R n ε A).symm x = (unitaryMulEquiv R n ε A).symm x := by
+  apply (unitaryContinuousMulEquiv R n ε A).injective
+  rw [ContinuousMulEquiv.apply_symm_apply, unitaryContinuousMulEquiv_apply,
+    MulEquiv.apply_symm_apply]
 
 end Topology
 
@@ -145,11 +149,8 @@ theorem not_commute_inr_inl_scalar {w : W} (hw : ε w = -1) {u : Aˣ} (hu : u ^ 
       (inl ((GeneralLinear.pointsMulEquiv (n + 1)).symm
         (Matrix.GeneralLinearGroup.scalar (Fin (n + 1)) u))) := by
   intro h
-  -- An element of the section that commutes with a point acts trivially on it.
-  have hfix := inl_injective (φ := pointsAction ((GeneralLinear.typeAGraphAction R n).comp ε) A) <|
-    (inl_aut w _).trans <| (congrArg _ (map_inv inr w)).trans h.mul_inv_cancel
-  have hl := congrArg (GeneralLinear.pointsMulEquiv (n + 1)) hfix
-  rw [GeneralLinear.pointsMulEquiv_pointsAction_typeAGraphAction_comp, hw, typeAGraphMulAut_neg_one,
+  have hl := congrArg (GeneralLinear.pointsMulEquiv (n + 1)) (commute_inr_iff.mp h.symm).1
+  rw [left_inl, GeneralLinear.pointsMulEquiv_pointsAction_typeAGraphAction_comp, hw, typeAGraphMulAut_neg_one,
     MulEquiv.apply_symm_apply, typeAGraphAutomorphism_scalar] at hl
   have hu' := Matrix.GeneralLinearGroup.scalar_injective hl
   exact hu (by rw [sq, ← inv_eq_iff_mul_eq_one, hu'])
