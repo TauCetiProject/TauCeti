@@ -43,9 +43,8 @@ and the *good forms* `e₀ · 𝒜(V)` cut out by the good idempotent
   character sum `∑_h χ⁻¹(det h) h` with `χ ^ M = 1` annihilates the good forms.
 * `TauCeti.FramedHermitianSpace.range_tupleIdempotent_le_goodForms`: the image of the tuple
   element of a good tuple consists of good forms.
-* `TauCeti.FramedHermitianSpace.finiteDimensional_principalForms_of_forall_eq` and
-  `TauCeti.FramedHermitianSpace.finiteDimensional_goodForms_of_forall_eq`: over a definite space
-  both `𝒜(V)` and the good forms are finite-dimensional.
+* `TauCeti.FramedHermitianSpace.finiteDimensional_principalForms_of_forall_eq`: over a definite
+  space `𝒜(V)` is finite-dimensional.
 
 Specializing the good forms to the space `Y₀` gives the target space for chains of theta lifts.
 
@@ -284,20 +283,6 @@ theorem finiteDimensional_principalForms_of_forall_eq [Finite σ] (V : FramedHer
   rw [Module.Finite.equiv_iff (V.principalFormsEquiv μ e w)]
   exact V.finiteDimensional_formsOfTypeOfLevel_of_forall_eq hs he
     ⟨residueLevel E ι w ⊥, (isUnitaryLevel_residueLevel (Set.finite_range _)).isOpen⟩
-
-/-- **The good forms on a definite space make up a finite-dimensional space.** They are the range
-of the good idempotent on the forms of principal level, which are finite-dimensional over a
-definite space by
-`TauCeti.FramedHermitianSpace.finiteDimensional_principalForms_of_forall_eq`. -/
-theorem finiteDimensional_goodForms_of_forall_eq [Fintype σ] {w : σ → HeightOneSpectrum (𝓞 E)}
-    {K : σ → Type*} [∀ i, Field (K i)]
-    [∀ i, Algebra (ResidueField ((w i).adicCompletionIntegers E)) (K i)] {J : Type*}
-    (V : FramedHermitianSpace E s) {u : ℤˣ} (hs : ∀ i, s i = u) (he : Integrable e μ)
-    (hsurj : Function.Surjective (residuePi E ι w)) (T : ∀ i, MulChar (K i) ℂ) (π : σ → J)
-    (M : ℕ) :
-    Module.Finite ℂ (V.goodForms μ e hsurj T π M) :=
-  letI := V.finiteDimensional_principalForms_of_forall_eq hs he w
-  V.goodForms_def hsurj T π M ▸ Module.Finite.range _
 
 end FiniteDimensional
 

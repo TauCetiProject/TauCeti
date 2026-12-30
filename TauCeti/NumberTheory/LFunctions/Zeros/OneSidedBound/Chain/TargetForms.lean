@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Triangle.Space
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Descent.Parameter
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Good.Forms
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.DiscreteSeriesKernel
 import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Gap
@@ -30,15 +31,15 @@ and the target side of the seesaw identity.
   `i ↦ (-1) ^ (i + 1 - k)` on `Fin (3 ^ D.e')`.
 * `TauCeti.OneSidedBound.AdmissibleData.targetSpace`: the first lower space `Y₀` reindexed to
   `Fin (3 ^ D.e')` with signs `targetSign`, obtained from `D.gridSpace W 0 false 0 0`.
-* `TauCeti.OneSidedBound.AdmissibleData.targetParam`: the doubled target row `2 ς` on
-  `Fin (3 ^ D.e')`, read from `D.gridParam false 0 0 0`.
-* `TauCeti.OneSidedBound.AdmissibleData.targetKernel`: the discrete-series kernel of `2 ς` on
-  `G_∞(targetSign)`.
+* `TauCeti.OneSidedBound.AdmissibleData.targetKernel`: the discrete-series kernel of `2 ς`
+  (`TauCeti.OneSidedBound.AdmissibleData.paramW`) on `G_∞(targetSign)`.
 * `TauCeti.OneSidedBound.AdmissibleData.targetForms`: the target forms `𝒯 = e₀ · 𝒜(Y₀)`.
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.hasGap_targetParam`: `targetParam` has gap `2 r ^ 8` for
+* `TauCeti.OneSidedBound.AdmissibleData.gridParam_targetIndexEquiv_symm`: `targetIndexEquiv`
+  identifies the parameter of the node `(0, 0)` of `Y` with `paramW`.
+* `TauCeti.OneSidedBound.AdmissibleData.hasGap_targetSign_paramW`: `paramW` has gap `2 r ^ 8` for
   `targetSign`.
 * `TauCeti.OneSidedBound.AdmissibleData.continuous_targetKernel`: `targetKernel` is continuous.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_targetForms_iff`: for characters injective on the
@@ -119,29 +120,21 @@ def targetSpace (W : WeilData (P.hostCMType (22 * D.e))) :
   ((D.gridSpace W 0 false 0 0).reindex D.targetIndexEquiv).castSigns
     D.gridSign_comp_symm_targetIndexEquiv
 
-/-- The doubled target row `2 ς` on `Fin (3 ^ D.e')`, read from the node `(0, 0)` of the grid
-`Y`. -/
-def targetParam (τ : InfinitePlace E) (i : Fin (3 ^ D.e')) : ℤ :=
-  D.gridParam false 0 0 0 τ (D.targetIndexEquiv.symm i)
-
-/-- `targetParam` is twice `targetParameter` for the source rank `k = 3 ^ D.e' + 1 - 2 ^ D.e`,
-base weight `D.cutoffWeight` and half-gap `(3 ^ D.e') ^ 8`. -/
-theorem targetParam_eq (τ : InfinitePlace E) (i : Fin (3 ^ D.e')) :
-    D.targetParam τ i = 2 * targetParameter (3 ^ D.e' + 1 - 2 ^ D.e)
-      (D.cutoffWeight (P.hostPlaceEquiv (22 * D.e) τ)) ((3 ^ D.e') ^ 8) i.val := by
-  rw [targetParam, gridParam_def, ThetaLift.gridParam_apply, targetIndexEquiv_symm,
-    ThetaLift.gridEntry_inl]
+/-- `targetIndexEquiv` carries the parameter of the node `(0, 0)` of `Y` to `paramW`. -/
+theorem gridParam_targetIndexEquiv_symm (τ : InfinitePlace E) (i : Fin (3 ^ D.e')) :
+    D.gridParam false 0 0 0 τ (D.targetIndexEquiv.symm i) = D.paramW τ i := by
+  rw [gridParam_def, ThetaLift.gridParam_apply, targetIndexEquiv_symm, ThetaLift.gridEntry_inl,
+    paramW_def, targetRow_def]
   simp
 
-/-- For the alternating signs `targetSign`, the doubled target row `targetParam` has gap
-`2 r ^ 8`. -/
-theorem hasGap_targetParam (τ : InfinitePlace E) :
-    HasGap (2 * (3 ^ D.e') ^ 8) D.targetSign (D.targetParam τ) := by
+/-- For the alternating signs `targetSign`, the doubled target row `paramW` has gap `2 r ^ 8`. -/
+theorem hasGap_targetSign_paramW (τ : InfinitePlace E) :
+    HasGap (2 * (3 ^ D.e') ^ 8) D.targetSign (D.paramW τ) := by
   have hκ := D.rank_le_cutoffWeight (P.hostPlaceEquiv (22 * D.e) τ)
   have hm := Nat.one_le_two_pow (n := D.e)
-  have hparam : D.targetParam τ = fun i ↦ 2 * targetParameter (3 ^ D.e' + 1 - 2 ^ D.e)
+  have hparam : D.paramW τ = fun i ↦ 2 * targetParameter (3 ^ D.e' + 1 - 2 ^ D.e)
       (D.cutoffWeight (P.hostPlaceEquiv (22 * D.e) τ)) ((3 ^ D.e') ^ 8) i.val :=
-    funext (D.targetParam_eq τ)
+    funext fun i ↦ by rw [paramW_def, targetRow_def]
   rw [hparam]
   exact hasGap_targetParameter_alternating (Odd.pow (by decide)) (by positivity) (by omega)
 
@@ -153,16 +146,16 @@ variable [MeasurableSpace (Fock.unitaryGroup D.targetSign)]
 
 /-- The discrete-series kernel of the doubled target row `2 ς` on `G_∞(D.targetSign)`. -/
 def targetKernel : infiniteAdelicUnitaryGroup E D.targetSign → ℂ :=
-  (P.hostCMType (22 * D.e)).discreteSeriesKernel D.targetSign D.targetParam
+  (P.hostCMType (22 * D.e)).discreteSeriesKernel D.targetSign D.paramW
 
 /-- Unfolding lemma for `targetKernel`. -/
 theorem targetKernel_def :
-    D.targetKernel = (P.hostCMType (22 * D.e)).discreteSeriesKernel D.targetSign D.targetParam :=
+    D.targetKernel = (P.hostCMType (22 * D.e)).discreteSeriesKernel D.targetSign D.paramW :=
   (rfl)
 
 /-- The discrete-series kernel `targetKernel` is continuous. -/
 theorem continuous_targetKernel : Continuous D.targetKernel :=
-  (P.hostCMType (22 * D.e)).continuous_discreteSeriesKernel D.targetSign D.targetParam
+  (P.hostCMType (22 * D.e)).continuous_discreteSeriesKernel D.targetSign D.paramW
 
 variable (W : WeilData (P.hostCMType (22 * D.e)))
   [MeasurableSpace (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) D.targetSign)]
