@@ -27,11 +27,10 @@ polyhedral cone, cut out by the half-spaces with normals `e_j - e_i`
 maximal coordinates of `z - x`, the translate `x + Ω^i` agrees with the open half-space
 `{y | ⟪y, e_j - e_i⟫ < ⟪x, e_j - e_i⟫}`
 (`TauCeti.translatedModelCell_eventuallyEq_halfSpace_of_simpleTie`). For a fixed apex the
-translates are pairwise disjoint and cover the space up to the null set of ties. For `2 ≤ q` each
-translate has finite Gaussian perimeter
-(`TauCeti.gaussianPerimeter_translatedModelCell_lt_top`). Together they form the Gaussian
-cluster `TauCeti.modelCluster`; the cells themselves are plain cones, and the Gaussian enters
-only through the weight of the cluster.
+translates are pairwise disjoint and cover the space up to the null set of ties. Each translate
+has finite Gaussian perimeter (`TauCeti.gaussianPerimeter_translatedModelCell_lt_top`). For
+`2 ≤ q` they together form the Gaussian cluster `TauCeti.modelCluster`; the cells themselves are
+plain cones, and the Gaussian enters only through the weight of the cluster.
 
 This is the canonical model to which simplicial clusters in a Euclidean space reduce.
 
