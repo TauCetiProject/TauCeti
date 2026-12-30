@@ -113,6 +113,19 @@ private theorem toProd_proj_of_isVisit {x : X} {s : ℝ} {m k : ℕ} (hv : IsVis
 private def lowSection (h : IsSuspensionRoof T r) : Set (SuspensionSpace h) :=
   {q | q.toProd.2 < 1}
 
+private theorem mem_lowSection_iff {q : SuspensionSpace h} :
+    q ∈ lowSection h ↔ q.toProd.2 < 1 := Iff.rfl
+
+/-- The projection of `(x, s)` for `s ≥ 0`, together with the bounds which say that it is a point
+of the suspension space. -/
+private theorem exists_toProd_proj_eq_and_bounds (h : IsSuspensionRoof T r) (x : X) {s : ℝ}
+    (hs : 0 ≤ s) :
+    ∃ m : ℕ, (proj h (x, s)).toProd = (T^[m] x, s - birkhoffSum T r m x) ∧
+      0 ≤ s - birkhoffSum T r m x ∧ s - birkhoffSum T r m x < r (T^[m] x) := by
+  obtain ⟨m, hm⟩ := exists_toProd_proj_eq (h := h) (x := x) hs
+  exact ⟨m, hm, by simpa only [hm] using (proj h (x, s)).snd_nonneg,
+    by simpa only [hm] using (proj h (x, s)).snd_lt⟩
+
 private theorem iterate_one_vadd (k : ℕ) (q : SuspensionSpace h) :
     ((1 : ℝ) +ᵥ · : SuspensionSpace h → SuspensionSpace h)^[k] q =
       proj h (q.toProd.1, q.toProd.2 + k) := by
@@ -123,14 +136,11 @@ private theorem iterate_mem_lowSection_iff {q : SuspensionSpace h} {k : ℕ} :
       ∃ m, IsVisit T r q.toProd.1 q.toProd.2 m k := by
   rw [iterate_one_vadd]
   refine ⟨fun hk ↦ ?_, fun ⟨m, hv⟩ ↦ ?_⟩
-  · obtain ⟨m, hm⟩ := exists_toProd_proj_eq (h := h) (x := q.toProd.1)
+  · obtain ⟨m, hm, h₁, h₂⟩ := exists_toProd_proj_eq_and_bounds h q.toProd.1
       (add_nonneg q.snd_nonneg k.cast_nonneg)
-    have h₁ := (proj h (q.toProd.1, q.toProd.2 + k)).snd_nonneg
-    have h₂ := (proj h (q.toProd.1, q.toProd.2 + k)).snd_lt
-    rw [lowSection, mem_ofPred_eq, hm] at hk
-    rw [hm] at h₁ h₂
+    rw [mem_lowSection_iff, hm] at hk
     exact ⟨m, h₁, hk, h₂⟩
-  · rw [lowSection, mem_ofPred_eq, toProd_proj_of_isVisit hv]
+  · rw [mem_lowSection_iff, toProd_proj_of_isVisit hv]
     exact hv.lt_one
 
 /-- Every orbit of the time-one map meets the low section at a positive time. -/
@@ -143,10 +153,8 @@ private theorem exists_pos_iterate_mem_lowSection (q : SuspensionSpace h) :
   have h₂ := Nat.ceil_lt_add_one hpos.le
   refine ⟨⌈r q.toProd.1 - q.toProd.2⌉₊, Nat.ceil_pos.2 hpos, ?_⟩
   set k := ⌈r q.toProd.1 - q.toProd.2⌉₊
-  obtain ⟨m, hm⟩ := exists_toProd_proj_eq (h := h) (x := q.toProd.1)
+  obtain ⟨m, hm, -, hlt⟩ := exists_toProd_proj_eq_and_bounds h q.toProd.1
     (add_nonneg q.snd_nonneg k.cast_nonneg)
-  have hlt := (proj h (q.toProd.1, q.toProd.2 + k)).snd_lt
-  rw [hm] at hlt
   have hm0 : 1 ≤ m := by
     rw [Nat.one_le_iff_ne_zero]
     rintro rfl
@@ -154,7 +162,7 @@ private theorem exists_pos_iterate_mem_lowSection (q : SuspensionSpace h) :
     linarith
   have h₃ := monotone_birkhoffSum (T := T) (fun y ↦ (h.pos y).le) q.toProd.1 hm0
   simp only [birkhoffSum_one] at h₃
-  rw [iterate_one_vadd, lowSection, mem_ofPred_eq, hm]
+  rw [iterate_one_vadd, mem_lowSection_iff, hm]
   dsimp only
   linarith
 
@@ -222,12 +230,8 @@ private theorem exists_iterate_mem_circleSection (h : IsSuspensionRoof T r)
     (p : X × UnitAddCircle) : ∃ m, (circleExt T r)^[m] p ∈ circleSection r := by
   obtain ⟨x, z⟩ := p
   obtain ⟨s, hs, rfl⟩ := AddCircle.eq_coe_Ico z
-  obtain ⟨m, hm⟩ := exists_toProd_proj_eq (h := h) (x := x) hs.1
-  have h₁ := (proj h (x, s)).snd_nonneg
-  have h₂ := (proj h (x, s)).snd_lt
-  rw [hm] at h₁ h₂
+  obtain ⟨m, -, h₁, h₂⟩ := exists_toProd_proj_eq_and_bounds h x hs.1
   have hS := birkhoffSum_nonneg (T := T) (fun y ↦ (h.pos y).le) m x
-  dsimp only at h₁ h₂
   exact ⟨m, (iterate_circleExt_mem_iff h hs.2).2 ⟨0, by simpa using h₁,
     by simp only [Nat.cast_zero, add_zero]; linarith [hs.2], by simpa using h₂⟩⟩
 
@@ -250,12 +254,12 @@ private noncomputable def ofCircle (h : IsSuspensionRoof T r) (p : X × UnitAddC
 private theorem ofCircle_toCircle {q : SuspensionSpace h} (hq : q ∈ lowSection h) :
     ofCircle h (toCircle q) = q := by
   rw [ofCircle, toCircle, AddCircle.equivIco_coe_of_mem
-    ⟨q.snd_nonneg, by simpa [lowSection] using hq⟩, Prod.mk.eta, proj_toProd]
+    ⟨q.snd_nonneg, by simpa using mem_lowSection_iff.1 hq⟩, Prod.mk.eta, proj_toProd]
 
 private theorem toCircle_mem {q : SuspensionSpace h} (hq : q ∈ lowSection h) :
     toCircle q ∈ circleSection r := by
   rw [toCircle, circleSection, mem_ofPred_eq, AddCircle.equivIco_coe_of_mem
-    ⟨q.snd_nonneg, by simpa [lowSection] using hq⟩]
+    ⟨q.snd_nonneg, by simpa using mem_lowSection_iff.1 hq⟩]
   exact q.snd_lt
 
 private theorem toProd_ofCircle {p : X × UnitAddCircle} (hp : p ∈ circleSection r) :
@@ -284,9 +288,9 @@ private theorem toCircle_inducedMap {q : SuspensionSpace h} (hq : q ∈ lowSecti
   set k := Nat.find hex
   obtain ⟨m, hv⟩ := iterate_mem_lowSection_iff.1 hkA
   have hv0 : IsVisit T r q.toProd.1 q.toProd.2 0 0 :=
-    ⟨by simpa using q.snd_nonneg, by simpa [lowSection] using hq, by simpa using q.snd_lt⟩
+    ⟨by simpa using q.snd_nonneg, by simpa using mem_lowSection_iff.1 hq, by simpa using q.snd_lt⟩
   have hm : 0 < m := (hv0.lt_iff_lt h hv).2 hk
-  have hq1 : q.toProd.2 < 1 := hq
+  have hq1 : q.toProd.2 < 1 := mem_lowSection_iff.1 hq
   have hG : inducedMap (circleExt T r) (circleSection r) (toCircle q) =
       (circleExt T r)^[m] (toCircle q) := by
     refine inducedMap_eq_iterate_of_first_return hm
@@ -348,13 +352,6 @@ private theorem measurePreserving_toCircle [SFinite μ] (h : IsSuspensionRoof T 
 
 /-! ### Abramov's formula -/
 
-private theorem measurePreserving_circleExt [IsProbabilityMeasure μ] (hT : MeasurePreserving T μ μ)
-    (hr : Measurable r) :
-    MeasurePreserving (circleExt T r) (μ.prod AddCircle.haarAddCircle)
-      (μ.prod AddCircle.haarAddCircle) := by
-  rw [circleExt_eq]
-  exact measurePreserving_circleExtension hT (AddCircle.measurable_mk'.comp hr.neg)
-
 /-- The mass of the low section. -/
 private theorem suspensionProbability_lowSection [SFinite μ] (hr : Integrable r μ) :
     suspensionProbability h μ (lowSection h) = (ENNReal.ofReal (∫ x, r x ∂μ))⁻¹ *
@@ -381,7 +378,8 @@ private theorem measurePreserving_toCircle_cond [SFinite μ] [NeZero μ] (h : Is
         (suspensionMeasure h μ).restrict (lowSection h) := by
     rw [ProbabilityTheory.cond, suspensionProbability_lowSection hr, suspensionProbability_eq hr,
       Measure.restrict_smul, smul_smul, ENNReal.mul_inv (.inl (by simp)) (.inl (by simp [hc0])),
-      inv_inv, mul_right_comm, ENNReal.mul_inv_cancel hc0 ENNReal.ofReal_ne_top, one_mul]
+      inv_inv, mul_right_comm (ENNReal.ofReal _),
+      ENNReal.mul_inv_cancel hc0 ENNReal.ofReal_ne_top, one_mul]
   rw [hcond, ProbabilityTheory.cond]
   exact (measurePreserving_toCircle h).smul_measure _
 
@@ -399,7 +397,11 @@ private theorem measureEntropy_inducedMap_lowSection [IsProbabilityMeasure μ]
   have hB := measurableSet_circleSection h.measurable
   have hUA := measurePreserving_inducedMap_smul
     (measurePreserving_vadd (1 : ℝ) (suspensionProbability h μ)) hA
-  have hUB := measurePreserving_inducedMap_smul (measurePreserving_circleExt hT h.measurable) hB
+  have hG : MeasurePreserving (circleExt T r) (μ.prod AddCircle.haarAddCircle)
+      (μ.prod AddCircle.haarAddCircle) :=
+    circleExt_eq T r ▸
+      measurePreserving_circleExtension hT (AddCircle.measurable_mk'.comp h.measurable.neg)
+  have hUB := measurePreserving_inducedMap_smul hG hB
   have hj := measurePreserving_toCircle_cond h hr
   have hAae := ae_cond_mem (μ := suspensionProbability h μ) hA
   have hBae := ae_cond_mem (μ := μ.prod AddCircle.haarAddCircle) hB
@@ -440,18 +442,26 @@ theorem measureEntropy_one_vadd_suspensionProbability [IsProbabilityMeasure μ]
     hφ.quasiMeasurePreserving.measure_ne_zero_of_iUnion_preimage_iterate (by simp [hsatA])
   have hπAB : π A = (ENNReal.ofReal (∫ x, r x ∂μ))⁻¹ * ν B := suspensionProbability_lowSection hr
   have hνB : ν B ≠ 0 := fun h0 ↦ hπA (by rw [hπAB, h0, mul_zero])
-  have hGT : measureEntropy ν (circleExt T r) = measureEntropy μ T := by
-    rw [circleExt_eq]
-    exact measureEntropy_circleExtension_prod hT (AddCircle.measurable_mk'.comp h.measurable.neg)
+  have hf : Measurable fun x ↦ ((-r x : ℝ) : UnitAddCircle) :=
+    AddCircle.measurable_mk'.comp h.measurable.neg
+  have hG : MeasurePreserving (circleExt T r) ν ν :=
+    circleExt_eq T r ▸ measurePreserving_circleExtension hT hf
+  have hGT : measureEntropy ν (circleExt T r) = measureEntropy μ T :=
+    circleExt_eq T r ▸ measureEntropy_circleExtension_prod hT hf
   -- Abramov's formula for induced maps, on both sides.
   have hind : measureEntropy π[|A] (inducedMap φ A) =
       measureEntropy ν[|B] (inducedMap (circleExt T r) B) :=
     measureEntropy_inducedMap_lowSection h hT hr
   rw [measureEntropy_inducedMap hφ measurableSet_lowSection hsatA,
-    measureEntropy_inducedMap (measurePreserving_circleExt hT h.measurable)
-      (measurableSet_circleSection h.measurable) hsatB, hGT] at hind
-  rw [← ENNReal.div_mul_cancel hπA (measure_ne_top π A) (b := measureEntropy π φ), hind, hπAB,
-    mul_left_comm, ENNReal.div_mul_cancel hνB (measure_ne_top ν B), mul_comm, div_eq_mul_inv]
+    measureEntropy_inducedMap hG (measurableSet_circleSection h.measurable) hsatB, hGT] at hind
+  calc measureEntropy π φ
+    _ = measureEntropy π φ / π A * π A := (ENNReal.div_mul_cancel hπA (measure_ne_top π A)).symm
+    _ = measureEntropy μ T / ν B * ((ENNReal.ofReal (∫ x, r x ∂μ))⁻¹ * ν B) := by rw [hind, hπAB]
+    _ = (ENNReal.ofReal (∫ x, r x ∂μ))⁻¹ * (measureEntropy μ T / ν B * ν B) :=
+      mul_left_comm _ _ _
+    _ = (ENNReal.ofReal (∫ x, r x ∂μ))⁻¹ * measureEntropy μ T := by
+      rw [ENNReal.div_mul_cancel hνB (measure_ne_top ν B)]
+    _ = measureEntropy μ T / ENNReal.ofReal (∫ x, r x ∂μ) := ENNReal.div_eq_inv_mul.symm
 
 /-- **Abramov's formula for suspension flows.** Let `T` preserve the probability measure `μ` and let
 `r` be an integrable roof over `T`. The time-`t` map of the suspension flow has entropy
