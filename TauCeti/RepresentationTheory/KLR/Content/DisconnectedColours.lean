@@ -249,11 +249,12 @@ private theorem exists_corner_rows :
     rw [← map_sum, hsum, IsIdempotentElem.compressAlgHom_self]
 
 open scoped Classical in
-/-- **Quiver Hecke algebras of disconnected contents are matrix algebras.** Let `β` and `ν` be
-contents of heights `n` and `m` such that `A.cartan c d = 0` for every colour `c` of `β` and every
-colour `d` of `ν`. Then `R(β + ν)` is the algebra of square matrices over `R(β) ⊗ R(ν)` indexed by
+/-- **Quiver Hecke algebras of disconnected contents are matrix algebras.** Let `β` have
+height `n` and suppose `A.cartan c d = 0` for every colour `c` of `β` and every colour `d`
+of `ν`. Then `R(β + ν)` is the algebra of square matrices over `R(β) ⊗ R(ν)` indexed by
 the `(n, m)`-shuffles, of which there are `(n + m).choose n`
-(`TauCeti.card_isMinimalCosetRep_blockParabolicSet`).
+(`TauCeti.card_isMinimalCosetRep_blockParabolicSet`). If `ν` has height different from `m`,
+both algebras vanish.
 
 The isomorphism is left multiplication in coordinates: for a choice of reduced words `ω u` of the
 shuffles, column `v` of the matrix of `x` consists of the coordinates of `x ψ_(ω v) e(β, ν)` on the
@@ -427,9 +428,10 @@ theorem contentMatrixAlgEquiv_contentConcat
     contentMatrixAlgEquiv_compress_psi_prod_mul_contentConcat P h hβ ω hω hprod ⟨1, hone⟩ t
 
 include h hβ in
-/-- **Matrices of size a binomial coefficient.** For contents `β` and `ν` of heights `n` and `m`
-with pairwise disconnected colours, `R(β + ν)` is isomorphic to the algebra of square matrices of
-size `(n + m).choose n` over `R(β) ⊗ R(ν)`. -/
+/-- **Matrices of size a binomial coefficient.** For disconnected contents `β` and `ν`
+with `β` of height `n`, the corner of `β + ν` on `n + m` strands is a matrix algebra of
+size `(n + m).choose n` over the tensor product of the corners of `β` on `n` strands
+and `ν` on `m` strands. -/
 theorem nonempty_algEquiv_matrix_choose :
     Nonempty ((isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner ≃ₐ[k]
       Matrix (Fin ((n + m).choose n)) (Fin ((n + m).choose n))
