@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.NoncommProd
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
+import TauCeti.Algebra.Group.Idempotent
 
 /-!
 # Finitely generated projective right modules from column ranges of idempotent matrices
@@ -17,6 +19,11 @@ file proves projectivity of the column range of an idempotent matrix
 (`IsIdempotentElem.mem_range_mulVecBilin_iff`,
 `IsIdempotentElem.projective_range_mulVecBilin`, `IsIdempotentElem.eq_sum_smul_col`) and the
 projective presentation `Module.Finite.exists_linearEquiv_range_mulVecBilin`.
+
+For a finite pairwise commuting family of idempotent matrices, the fixed vectors of their product
+are the vectors fixed by every factor (`Matrix.noncommProd_mulVec_eq_self_iff`), and over a
+commutative semiring the column range of the product is the intersection of the column ranges
+(`Matrix.range_mulVecLin_noncommProd`).
 
 ## References
 
@@ -57,6 +64,42 @@ theorem IsIdempotentElem.eq_sum_smul_col {e : Matrix ι ι R} (he : IsIdempotent
   exact (he.mem_range_mulVecBilin_iff.mp v.property).symm.trans (Matrix.mulVec_eq_sum _ _)
 
 end ColumnRange
+
+section NoncommProd
+
+open Function
+
+variable {n ι R : Type*} [Fintype n] [DecidableEq n]
+
+/-- A vector is fixed by a finite product of pairwise commuting idempotent matrices iff it is fixed
+by every factor. -/
+theorem Matrix.noncommProd_mulVec_eq_self_iff [Semiring R] (s : Finset ι)
+    (P : ι → Matrix n n R) (hP : ∀ i ∈ s, IsIdempotentElem (P i))
+    (hC : (s : Set ι).Pairwise (Commute on P)) (v : n → R) :
+    s.noncommProd P hC *ᵥ v = v ↔ ∀ i ∈ s, P i *ᵥ v = v :=
+  ⟨fun hv i hi => by rw [← hv, mulVec_mulVec, TauCeti.mul_noncommProd_of_mem s P hC hi (hP i hi)],
+   fun hv => Finset.noncommProd_induction s P hC (fun X => X *ᵥ v = v)
+     (fun _ _ ha hb => by rw [← mulVec_mulVec, hb, ha]) (one_mulVec v) hv⟩
+
+/-- The column range of a finite product of pairwise commuting idempotent matrices over a
+commutative semiring is the intersection of the column ranges of the factors. -/
+theorem Matrix.range_mulVecLin_noncommProd [CommSemiring R] (s : Finset ι)
+    (P : ι → Matrix n n R) (hP : ∀ i ∈ s, IsIdempotentElem (P i))
+    (hC : (s : Set ι).Pairwise (Commute on P)) :
+    LinearMap.range (s.noncommProd P hC).mulVecLin =
+      ⨅ i ∈ s, LinearMap.range (P i).mulVecLin := by
+  ext v
+  simp only [LinearMap.mem_range, mulVecLin_apply, Submodule.mem_iInf]
+  rw [← (by simp [mulVecBilin_apply] :
+      v ∈ LinearMap.range ((s.noncommProd P hC).mulVecBilin R Rᵐᵒᵖ) ↔
+        ∃ w, s.noncommProd P hC *ᵥ w = v),
+    (TauCeti.isIdempotentElem_noncommProd s P hP hC).mem_range_mulVecBilin_iff,
+    Matrix.noncommProd_mulVec_eq_self_iff s P hP hC]
+  refine forall₂_congr fun i hi => ?_
+  rw [← (hP i hi).mem_range_mulVecBilin_iff]
+  simp [mulVecBilin_apply]
+
+end NoncommProd
 
 namespace Module.Finite
 

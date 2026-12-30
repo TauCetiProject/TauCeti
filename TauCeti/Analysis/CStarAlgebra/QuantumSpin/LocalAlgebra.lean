@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Data.Finset.Pi
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 import TauCeti.Data.Finset.Pi
+import TauCeti.LinearAlgebra.Matrix.Unique
 
 /-!
 # Local algebras of a quantum spin system
@@ -27,7 +28,8 @@ sites of `Λ'` outside `Λ`, `QuantumSpin.configurationEquiv`. Under this splitt
 otherwise, `QuantumSpin.inclusion_apply`. The inclusions are unital ⋆-algebra homomorphisms,
 injective when there is at least one basis state, and compatible:
 `ι_{Λ' Λ''} ∘ ι_{Λ Λ'} = ι_{Λ Λ''}`. Observables localized in disjoint regions commute,
-`QuantumSpin.commute_inclusion_inclusion`, and the trace of their product in the local algebra of
+`QuantumSpin.commute_inclusion_inclusion`, inclusions reflect commutation,
+`QuantumSpin.commute_of_commute_inclusion`, and the trace of their product in the local algebra of
 the union of the two regions is the product of their traces,
 `QuantumSpin.trace_inclusion_mul_inclusion`.
 
@@ -251,6 +253,20 @@ theorem commute_inclusion_inclusion {Λ₁ Λ₂ : Finset L} (h₁ : Λ₁ ⊆ �
   rw [inclusion_mul_inclusion_apply h₁ h₂ hd, inclusion_mul_inclusion_apply h₂ h₁ hd.symm,
     mul_comm (x _ _)]
   exact if_congr ⟨fun H i hi₂ hi₁ => H i hi₁ hi₂, fun H i hi₁ hi₂ => H i hi₂ hi₁⟩ rfl rfl
+
+/-- The inclusion of local algebras reflects commutation. -/
+theorem commute_of_commute_inclusion (h : Λ ⊆ Λ')
+    {x y : Matrix (Λ → S) (Λ → S) R} (hc : Commute (inclusion h x) (inclusion h y)) :
+    Commute x y := by
+  by_cases hS : Nonempty S
+  · exact hc.of_map (inclusion_injective h)
+  · have hSempty : IsEmpty S := not_nonempty_iff.1 hS
+    by_cases hΛ : Λ.Nonempty
+    · have : IsEmpty (Λ → S) := isEmpty_fun.mpr ⟨Finset.nonempty_coe_sort.mpr hΛ, hSempty⟩
+      exact Subsingleton.elim _ _
+    · rw [Finset.not_nonempty_iff_eq_empty] at hΛ
+      subst hΛ
+      exact Matrix.commute_of_unique x y
 
 /-- The trace of the product of observables `x` and `y` localized in disjoint regions `Λ₁` and
 `Λ₂`, taken in the local algebra of `Λ₁ ∪ Λ₂`, is the product of their traces:

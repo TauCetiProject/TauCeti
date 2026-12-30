@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
 public import TauCeti.Analysis.Normed.Algebra.Spectrum
+import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import TauCeti.Topology.Algebra.Indicator
 
 /-!
@@ -41,6 +42,8 @@ wherever the spectrum of `a` avoids the frontier of `Ω`.
   whose frontier is contained in `{0}` is continuous on the spectrum;
 * `TauCeti.cfc_indicator_Ioi_add_cfc_indicator_Iio` — for invertible self-adjoint `a`, the
   positive and negative spectral projectors add up to `1`;
+* `IsStarProjection.cfc_indicator_zero_eq_one_sub` — for a star projection `p`, the zero spectral
+  projector is `1 - p`;
 * `TauCeti.cfc_indicator_neg` — the spectral projector of `-a` for `Ω` is that of `a` for `-Ω`;
 * `IsSelfAdjoint.continuousWithinAt_cfc_indicator` — the spectral projector depends continuously
   on the self-adjoint element when the frontier of the set avoids the spectrum.
@@ -112,6 +115,15 @@ theorem cfc_indicator_Ioi_add_cfc_indicator_Iio {a : A} (ha : IsUnit a)
   refine cfc_congr fun x hx ↦ ?_
   rcases lt_or_gt_of_ne (ne_of_mem_of_not_mem hx (spectrum.zero_notMem ℝ ha)) with hx | hx <;>
     simp [hx, hx.not_gt]
+
+/-- For a star projection `p` in an algebra with a real continuous functional calculus, the
+spectral projector for `{0}` is `1 - p`. -/
+theorem _root_.IsStarProjection.cfc_indicator_zero_eq_one_sub {p : A} (hp : IsStarProjection p) :
+    cfc (Set.indicator {0} (1 : ℝ → ℝ)) p = 1 - p := by
+  have heq : cfc (Set.indicator {0} (1 : ℝ → ℝ)) p = cfc (fun x : ℝ ↦ 1 - x) p :=
+    cfc_congr fun x hx ↦ by rcases hp.isIdempotentElem.spectrum_subset ℝ hx with rfl | rfl <;> simp
+  rw [heq, cfc_sub (fun _ ↦ (1 : ℝ)) (fun x ↦ x) p continuousOn_const continuousOn_id,
+    cfc_const_one ℝ p hp.isSelfAdjoint, cfc_id' ℝ p hp.isSelfAdjoint]
 
 open scoped Pointwise in
 /-- The spectral projector of `-a` for `Ω` is the spectral projector of `a` for `-Ω`. -/

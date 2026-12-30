@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.StarProjection
+public import Mathlib.Data.Finset.NoncommProd
 
 /-!
 # Commuting star projections
@@ -21,6 +22,9 @@ element of the corner of `p` produces a factorization `a = star g * g` with `g` 
 
 In a star ring, a star projection `p` commutes with a self-adjoint `s` exactly when
 `(1 - p) * s * p = 0` (`IsStarProjection.mul_comm_iff_one_sub_mul_mul_eq_zero`).
+
+In a monoid with a multiplicative star, a finite product of pairwise commuting star projections is
+again a star projection (`TauCeti.isStarProjection_noncommProd`).
 -/
 
 public section
@@ -73,3 +77,29 @@ theorem mul_comm_iff_one_sub_mul_mul_eq_zero (hp : IsStarProjection p) (hs : IsS
     (hs.conjugate_self hp.isSelfAdjoint) hsp).eq.symm
 
 end IsStarProjection
+
+section NoncommProd
+
+open Function
+
+/-- A finite product of pairwise commuting star projections in a monoid with multiplicative star
+is a star projection. -/
+theorem TauCeti.isStarProjection_noncommProd {ι R : Type*} [Monoid R] [StarMul R]
+    (s : Finset ι) (P : ι → R) (hP : ∀ i ∈ s, IsStarProjection (P i))
+    (hC : (s : Set ι).Pairwise (Commute on P)) :
+    IsStarProjection (s.noncommProd P hC) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [IsStarProjection.one]
+  | insert a s ha ih =>
+    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha]
+    have hPa := hP a (Finset.mem_insert_self a s)
+    have hQ := ih (fun i hi => hP i (Finset.mem_insert_of_mem hi))
+      (hC.mono (by simp [Set.subset_insert]))
+    have hcomm : Commute (P a) (s.noncommProd P (hC.mono (by simp [Set.subset_insert]))) :=
+      Finset.noncommProd_commute s P _ (P a) fun i hi =>
+        hC (Finset.mem_insert_self a s) (Finset.mem_insert_of_mem hi) (by rintro rfl; exact ha hi)
+    exact ⟨hPa.isIdempotentElem.mul_of_commute hcomm hQ.isIdempotentElem,
+      (IsSelfAdjoint.commute_iff hPa.isSelfAdjoint hQ.isSelfAdjoint).mp hcomm⟩
+
+end NoncommProd

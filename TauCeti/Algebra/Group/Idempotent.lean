@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.Algebra.Group.Opposite
 public import Mathlib.Algebra.Group.Prod
+public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.Data.Set.Finite.Basic
 
 /-!
@@ -36,6 +37,11 @@ If `x ^ n = x` in a monoid, then `x ^ (n - 1)` is idempotent
 
 If the families `f` and `g` differ from a family of idempotents `e` at finitely many places, so does
 their product `f * g` (`Set.Finite.mul_ne_of_isIdempotentElem`).
+
+In a monoid, a finite noncommutative product of pairwise commuting idempotents is idempotent
+(`TauCeti.isIdempotentElem_noncommProd`), is absorbed by any idempotent factor
+(`TauCeti.mul_noncommProd_of_mem`, `TauCeti.noncommProd_mul_of_mem`), and absorbs any subproduct
+of idempotents (`TauCeti.noncommProd_mul_noncommProd_of_subset`).
 -/
 
 public section
@@ -149,5 +155,55 @@ theorem map_eq_self_and_map_eq_self_of_mul_eq_of_mul_eq {F : Type*} [FunLike F M
   exact ⟨h1.symm, h2.symm⟩
 
 end CommSemigroup
+
+section NoncommProd
+
+open Function
+
+variable {ι M : Type*} [Monoid M]
+
+/-- A finite product of pairwise commuting idempotents in a monoid is idempotent. -/
+theorem isIdempotentElem_noncommProd (s : Finset ι) (P : ι → M)
+    (hP : ∀ i ∈ s, IsIdempotentElem (P i)) (hC : (s : Set ι).Pairwise (Commute on P)) :
+    IsIdempotentElem (s.noncommProd P hC) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [IsIdempotentElem.one]
+  | insert a s ha ih =>
+    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha]
+    refine (hP a (Finset.mem_insert_self a s)).mul_of_commute ?_
+      (ih (fun i hi => hP i (Finset.mem_insert_of_mem hi))
+        (hC.mono (by simp [Set.subset_insert])))
+    exact Finset.noncommProd_commute s P _ (P a) fun i hi =>
+      hC (Finset.mem_insert_self a s) (Finset.mem_insert_of_mem hi) (by rintro rfl; exact ha hi)
+
+/-- Left absorption of an idempotent factor in a finite product of pairwise commuting elements. -/
+theorem mul_noncommProd_of_mem (s : Finset ι) (P : ι → M)
+    (hC : (s : Set ι).Pairwise (Commute on P)) {i : ι} (hi : i ∈ s)
+    (hPi : IsIdempotentElem (P i)) :
+    P i * s.noncommProd P hC = s.noncommProd P hC := by
+  classical
+  rw [← Finset.mul_noncommProd_erase s hi P hC, ← mul_assoc, hPi.eq]
+
+/-- Right absorption of an idempotent factor in a finite product of pairwise commuting elements. -/
+theorem noncommProd_mul_of_mem (s : Finset ι) (P : ι → M)
+    (hC : (s : Set ι).Pairwise (Commute on P)) {i : ι} (hi : i ∈ s)
+    (hPi : IsIdempotentElem (P i)) :
+    s.noncommProd P hC * P i = s.noncommProd P hC := by
+  classical
+  rw [← Finset.noncommProd_erase_mul s hi P hC, mul_assoc, hPi.eq]
+
+/-- Multiplying a product of pairwise commuting elements by a subproduct of idempotents leaves the
+larger product unchanged. -/
+theorem noncommProd_mul_noncommProd_of_subset {s t : Finset ι} (ht : t ⊆ s) (P : ι → M)
+    (hP : ∀ i ∈ t, IsIdempotentElem (P i)) (hC : (s : Set ι).Pairwise (Commute on P)) :
+    s.noncommProd P hC * t.noncommProd P (hC.mono (Finset.coe_subset.2 ht)) =
+      s.noncommProd P hC :=
+  Finset.noncommProd_induction t P _ (fun X => s.noncommProd P hC * X = s.noncommProd P hC)
+    (fun _ _ ha hb => by rw [← mul_assoc, ha, hb])
+    (mul_one _)
+    (fun i hi => noncommProd_mul_of_mem s P hC (ht hi) (hP i hi))
+
+end NoncommProd
 
 end TauCeti

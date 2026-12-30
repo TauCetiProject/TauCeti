@@ -23,6 +23,7 @@ when no separate `Fintype m` is in scope.
 ## Main definitions
 
 * `Matrix.uniqueStarRingEquiv`: the `⋆`-ring equivalence `Matrix m m A ≃⋆+* A` for `[Unique m]`.
+* `Matrix.commute_of_unique`: any two `1 × 1` matrices over a commutative multiplication commute.
 -/
 
 public section
@@ -50,3 +51,10 @@ theorem uniqueStarRingEquiv_symm_apply (a : A) :
   (rfl)
 
 end Matrix
+
+/-- Any two `1 × 1` matrices over an additive commutative monoid with commutative multiplication
+commute. -/
+theorem Matrix.commute_of_unique {m R : Type*} [Fintype m] [Unique m] [AddCommMonoid R]
+    [CommMagma R] (a b : Matrix m m R) : Commute a b := by
+  ext i j
+  simp [Matrix.mul_apply, Unique.eq_default i, Unique.eq_default j, mul_comm]

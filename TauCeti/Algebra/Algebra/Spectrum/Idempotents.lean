@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.RingTheory.Idempotents.Combination
+import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.RingTheory.Idempotents.Refinement
 
 /-!
 # Spectra of combinations of complete orthogonal idempotents
@@ -57,6 +59,8 @@ general a proper subset of the pairwise sums of the spectra of `T` and `S`.
   `CompleteOrthogonalIdempotents.spectrum_sum_smul_add_sum_smul_of_commute`,
   `CompleteOrthogonalIdempotents.spectrum_sum_smul_add_sum_smul_eq_image_of_commute`: the spectrum
   of the sum of two commuting combinations.
+* `TauCeti.spectrum_sum_subset_natCast_of_isIdempotentElem`: the spectrum of a finite sum of
+  pairwise commuting idempotents consists of natural numbers at most the number of summands.
 -/
 
 public section
@@ -223,3 +227,50 @@ theorem spectrum_sum_smul_add_sum_smul_eq_image_of_commute (hP : CompleteOrthogo
     exact ⟨c i, d j, ⟨i, rfl, j, rfl, hij⟩, rfl⟩
 
 end CompleteOrthogonalIdempotents
+
+/-- The spectrum of a finite sum of pairwise commuting idempotents in a unital algebra over a
+field consists of natural numbers at most the number of summands. -/
+theorem TauCeti.spectrum_sum_subset_natCast_of_isIdempotentElem
+    {𝕜 A ι : Type*} [Field 𝕜] [Ring A] [Algebra 𝕜 A]
+    (s : Finset ι) {P : ι → A} (hP : ∀ i ∈ s, IsIdempotentElem (P i))
+    (hC : (s : Set ι).Pairwise (Function.onFun Commute P)) :
+    ∀ lam ∈ spectrum 𝕜 (∑ i ∈ s, P i), ∃ k : ℕ, k ≤ s.card ∧ lam = k := by
+  classical
+  let R : Subalgebra 𝕜 A := Algebra.adjoin 𝕜 (P '' (s : Set ι))
+  have : IsMulCommutative R := Algebra.isMulCommutative_adjoin 𝕜 fun _ hx _ hy hxy ↦ by
+    obtain ⟨i, hi, rfl⟩ := hx
+    obtain ⟨j, hj, rfl⟩ := hy
+    exact hC hi hj (fun h ↦ hxy (congrArg P h))
+  let : CommRing R := { (inferInstance : Ring R) with mul_comm := fun a b ↦ mul_comm' a b }
+  let e : {i // i ∈ s} → R := fun i ↦ ⟨P i.val, Algebra.subset_adjoin ⟨i.val, i.property, rfl⟩⟩
+  have he : ∀ i, IsIdempotentElem (e i) := fun i ↦ Subtype.ext (hP i.val i.property).eq
+  let atom : ({i // i ∈ s} → Bool) → R := fun σ ↦ ∏ i, if σ i then e i else 1 - e i
+  have hatom : CompleteOrthogonalIdempotents atom :=
+    TauCeti.completeOrthogonalIdempotents_prod_ite he
+  have hterm (σ : {i // i ∈ s} → Bool) (i : {i // i ∈ s}) :
+      e i * atom σ = if σ i = true then atom σ else 0 := by
+    have h1 := TauCeti.ite_mul_prod_ite (s := Finset.univ) (e := e) σ (Finset.mem_univ i) (he i)
+    cases hσ : σ i
+    · have h1' : (1 - e i) * atom σ = atom σ := by simpa [atom, hσ] using h1
+      simp only [Bool.false_eq_true, ↓reduceIte]
+      rw [← h1', ← mul_assoc, (he i).mul_one_sub_self, zero_mul]
+    · simpa [atom, hσ] using h1
+  have hR : ∑ i : {i // i ∈ s}, e i =
+      ∑ σ : {i // i ∈ s} → Bool,
+        (((Finset.univ.filter fun i ↦ σ i = true).card : ℕ) : 𝕜) • atom σ :=
+    calc ∑ i, e i = ∑ i, e i * ∑ σ, atom σ := by simp [hatom.complete]
+      _ = ∑ σ, ∑ i, e i * atom σ := by simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]
+      _ = _ := Finset.sum_congr rfl fun σ _ ↦ by
+          simp_rw [hterm, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul,
+            Algebra.smul_def, map_natCast]
+  have hsum : ∑ i ∈ s, P i =
+      ∑ σ : {i // i ∈ s} → Bool,
+        (((Finset.univ.filter fun i ↦ σ i = true).card : ℕ) : 𝕜) • (atom σ : A) := by
+    simpa [e, map_sum, map_smul, Finset.sum_attach] using congrArg (R.val : R → A) hR
+  intro lam hlam
+  have hatomA : CompleteOrthogonalIdempotents (fun σ ↦ (atom σ : A)) :=
+    hatom.map (R.val : R →+* A)
+  rw [hsum, hatomA.spectrum_sum_smul] at hlam
+  obtain ⟨σ, -, rfl⟩ := hlam
+  exact ⟨(Finset.univ.filter fun i : {i // i ∈ s} ↦ σ i = true).card,
+    (Finset.card_filter_le _ _).trans_eq (by simp), rfl⟩

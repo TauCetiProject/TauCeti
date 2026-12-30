@@ -144,6 +144,9 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   eigenvalues.
 * `Matrix.spectrum_real_diagonal_ofReal`: the real spectrum of the diagonal matrix of real
   numbers `d i`, read in `𝕜`, is the range of `d`.
+* `Matrix.IsHermitian.exists_orthonormalBasis_toEuclideanLin_apply_eq_smul_of_pairwise_commute`:
+  a pairwise commuting family of Hermitian matrices shares an orthonormal eigenbasis with real
+  eigenvalues.
 
 ## References
 
@@ -449,6 +452,26 @@ theorem exists_orthonormalBasis_toEuclideanLin_apply_eq_smul_of_commute
       hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.mpr (he k i), e.toBasis.ne_zero i⟩
   exact ⟨e, fun i => RCLike.re (d false i), fun i => RCLike.re (d true i),
     fun i => by rw [hre]; exact he false i, fun i => by rw [hre]; exact he true i⟩
+
+/-- A pairwise commuting family of Hermitian matrices admits a common orthonormal eigenbasis with
+real eigenvalues. -/
+theorem exists_orthonormalBasis_toEuclideanLin_apply_eq_smul_of_pairwise_commute
+    {κ : Type*} {G : κ → Matrix ι ι 𝕜} (hG : ∀ i, (G i).IsHermitian)
+    (hC : Pairwise (Function.onFun Commute G)) :
+    ∃ (e : OrthonormalBasis ι 𝕜 (EuclideanSpace 𝕜 ι)) (lam : κ → ι → ℝ),
+      ∀ i j, toEuclideanLin (G i) (e j) = (lam i j : 𝕜) • e j := by
+  let T (i : κ) : EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 ι := toEuclideanLin (G i)
+  have hs (i : κ) : (T i).IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr (hG i)
+  have hc : Pairwise (Function.onFun Commute T) := fun i j hij =>
+    (hC hij).map (Matrix.toLpLinAlgEquiv 2)
+  obtain ⟨e, d, he⟩ :=
+    LinearMap.IsSymmetric.exists_orthonormalBasis_apply_eq_smul_of_pairwise_commute
+      hs hc finrank_euclideanSpace.symm
+  have hre (i j) : ((RCLike.re (d i j) : ℝ) : 𝕜) = d i j :=
+    RCLike.conj_eq_iff_re.mp <| (hs i).conj_eigenvalue_eq_self <|
+      Module.End.hasEigenvalue_of_hasEigenvector
+        ⟨Module.End.mem_eigenspace_iff.mpr (he i j), e.toBasis.ne_zero j⟩
+  exact ⟨e, fun i j => RCLike.re (d i j), fun i j => by rw [hre]; exact he i j⟩
 
 /-- If the kernel of `B` lies in the kernel of the Hermitian matrix `A`, then an eigenvector of `B`
 with eigenvalue zero is orthogonal to every eigenvector of `A` with nonzero eigenvalue: a nonzero

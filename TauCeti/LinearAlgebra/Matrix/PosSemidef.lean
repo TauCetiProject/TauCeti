@@ -108,6 +108,9 @@ in this way is how the McKay graph with its affine node removed is shown to be o
   `-2 s t xᵀ A y ≤ s² xᵀ A x + t² yᵀ A y`.
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
   `A` when `A` and `B - A` are positive semidefinite.
+* `Matrix.sum_mulVec_eq_zero_iff_of_posSemidef` and `Matrix.ker_mulVecLin_sum_of_posSemidef`:
+  null vectors and the kernel of a finite sum of positive-semidefinite matrices are the common null
+  vectors and intersection of kernels of the summands.
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
 * `Matrix.PosSemidef.trace_pos`, `Matrix.PosSemidef.re_trace_pos`: a nonzero
   positive-semidefinite matrix over an `RCLike` field has positive trace.
@@ -524,6 +527,28 @@ theorem mulVec_eq_zero_of_posSemidef_sub [Fintype ι] {A B : Matrix ι ι R} (hA
   have h := hBA.dotProduct_mulVec_le_of_sub x
   rw [hx, dotProduct_zero] at h
   exact hA.dotProduct_mulVec_zero_iff.1 (le_antisymm h (hA.dotProduct_mulVec_nonneg x))
+
+/-- A vector lies in the kernel of a finite sum of positive semidefinite matrices iff it lies in
+the kernel of each summand. -/
+theorem _root_.Matrix.sum_mulVec_eq_zero_iff_of_posSemidef {α : Type*} [Fintype ι] (s : Finset α)
+    {G : α → Matrix ι ι R} (hG : ∀ i ∈ s, (G i).PosSemidef) (v : ι → R) :
+    (∑ i ∈ s, G i) *ᵥ v = 0 ↔ ∀ i ∈ s, G i *ᵥ v = 0 := by
+  classical
+  refine ⟨fun h i hi => ?_, fun h => by rw [sum_mulVec]; exact Finset.sum_eq_zero h⟩
+  have hsum : ∑ j ∈ s, star v ⬝ᵥ G j *ᵥ v = 0 := by
+    rw [← dotProduct_sum, ← sum_mulVec, h, dotProduct_zero]
+  exact (hG i hi).dotProduct_mulVec_zero_iff.1 <|
+    (Finset.sum_eq_zero_iff_of_nonneg fun j hj => (hG j hj).dotProduct_mulVec_nonneg v).1
+      hsum i hi
+
+/-- The kernel of a finite sum of positive semidefinite matrices is the intersection of the
+kernels of its summands. -/
+theorem _root_.Matrix.ker_mulVecLin_sum_of_posSemidef {α : Type*} [Fintype ι] (s : Finset α)
+    {G : α → Matrix ι ι R} (hG : ∀ i ∈ s, (G i).PosSemidef) :
+    LinearMap.ker (∑ i ∈ s, G i).mulVecLin = ⨅ i ∈ s, LinearMap.ker (G i).mulVecLin := by
+  ext v
+  simp only [LinearMap.mem_ker, mulVecLin_apply, Submodule.mem_iInf]
+  exact Matrix.sum_mulVec_eq_zero_iff_of_posSemidef s hG v
 
 /-- A null vector of a positive semidefinite matrix annihilates it by left multiplication. -/
 theorem star_vecMul_eq_zero_of_dotProduct_mulVec_eq_zero [Fintype ι] {A : Matrix ι ι R}
