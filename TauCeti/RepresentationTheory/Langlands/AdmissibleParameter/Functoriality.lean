@@ -76,7 +76,9 @@ def map (ρ : AdmissibleParameter σ I) : AdmissibleParameter σ' I where
       ρ.finite_image_left.image (BialgHom.mapDomain φ.hom)
   isSemisimple_toMonoidHom w := (ρ.isSemisimple_toMonoidHom w).map (f := .id W) h
     (σ'.range.natCast_orderOf_ne_zero ⟨_, rfl⟩ (NeZero.ne _))
-  isAlgebraic_comp_inr := ρ.isAlgebraic_comp_inr.map (f := .id W) h
+  isAlgebraic_comp_inr := by
+    rw [MonoidHom.comp_assoc]
+    exact ρ.isAlgebraic_comp_inr.map (f := .id W) h
 
 @[simp]
 theorem map_apply (ρ : AdmissibleParameter σ I) (x : W × SL(2, k)) :
@@ -146,14 +148,13 @@ theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective 
     exact ⟨(ρ x).left, by simp⟩
   · have hinj := BialgHom.mapDomain_injective_of_surjective (A := k) φ.hom hφ
     obtain ⟨θ, hθ, hcont, halg⟩ := LGroup.exists_continuous_map_comp_eq_of_surjective h hφ
-      (ρ := ρ'.toMonoidHom) (map_continuous ρ') hρ'
+      (ρ := ρ'.toMonoidHom) ρ'.continuous_toMonoidHom (by simpa using hρ')
     have hθ' (x : W × SL(2, k)) : LGroup.map φ (.id W) h k (θ x) = ρ' x := by
       simpa using DFunLike.congr_fun hθ x
     have hr (x : W × SL(2, k)) : (θ x).right = x.1 := by
       simpa using congrArg SemidirectProduct.right (hθ' x)
     have hss (w : W) : LGroup.IsSemisimple (LGroup.map φ (.id W) h k (θ (w, 1))) := by
-      rw [hθ']
-      exact ρ'.isSemisimple_toMonoidHom w
+      simpa [hθ'] using ρ'.isSemisimple_weil w
     have hfin : ((fun w ↦ (θ (w, 1)).left) '' (I : Set W)).Finite := by
       refine Set.Finite.of_finite_image (f := BialgHom.mapDomain (A := k) φ.hom) ?_ hinj.injOn
       simpa [Set.image_image, ← hθ', -BialgHom.mapDomain_apply] using ρ'.finite_image_left
@@ -161,7 +162,8 @@ theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective 
       (LGroup.isSemisimple_map_iff_of_surjective (f := .id W) h hφ
         (σ'.range.natCast_orderOf_ne_zero ⟨_, rfl⟩ (NeZero.ne _))).mp (hss w)
     have halg' := (halg (.inr W SL(2, k))).mpr ρ'.isAlgebraic_comp_inr
-    exact ⟨⟨θ, MonoidHom.ext hr, hcont, hfin, hss', halg'⟩, ext hθ'⟩
+    -- The coercion of the constructed parameter to functions is `θ` by definition.
+    exact ⟨⟨θ, MonoidHom.ext fun x ↦ by simp [hr], hcont, hfin, hss', halg'⟩, ext hθ'⟩
 
 /-- **Functoriality preserves tempered parameters.** -/
 theorem IsTempered.map [R1Space k] {ρ : AdmissibleParameter σ I} (hρ : ρ.IsTempered) :

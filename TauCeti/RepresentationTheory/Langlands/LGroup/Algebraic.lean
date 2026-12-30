@@ -245,8 +245,9 @@ theorem exists_continuous_map_comp_eq_of_surjective [Infinite k] [TopologicalSpa
     (BialgHom.mapDomain_injective_of_surjective φ.hom hφ) Function.injective_id).mpr
       fun x ↦ ⟨hmem x, _, rfl⟩
   refine ⟨θ, rfl, (isEmbedding_map φ (.id W) h k
-    (BialgHom.isEmbedding_mapDomain_of_surjective _ hφ) .id).continuous_iff.mpr hρ, fun j ↦
-      ⟨fun hθ ↦ hθ.map (f := .id W) h, fun hθ ↦ ?_⟩⟩
+    (BialgHom.isEmbedding_mapDomain_of_surjective _ hφ) .id).continuous_iff.mpr hρ, fun j ↦ ?_⟩
+  rw [MonoidHom.comp_assoc]
+  refine ⟨fun hθ ↦ hθ.map (f := .id W) h, fun hθ ↦ ?_⟩
   exact (isAlgebraic_map_comp_iff_of_surjective (f := .id W) h hφ
     fun s ↦ by simpa using hθ.right_apply s).mp hθ
 

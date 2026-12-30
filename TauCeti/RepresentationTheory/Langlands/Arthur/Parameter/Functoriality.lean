@@ -72,8 +72,12 @@ def map (ψ : ArthurParameter σ I) : ArthurParameter σ' I where
   finite_image_left := by
     simpa [-BialgHom.mapDomain_apply] using (ψ.restrict.map h).finite_image_left
   isSemisimple_toMonoidHom w := by simpa using (ψ.restrict.map h).isSemisimple_toMonoidHom w
-  isAlgebraic_comp_inl_comp_inr := ψ.isAlgebraic_comp_inl_comp_inr.map (f := .id W) h
-  isAlgebraic_comp_inr := ψ.isAlgebraic_comp_inr.map (f := .id W) h
+  isAlgebraic_comp_inl_comp_inr := by
+    rw [MonoidHom.comp_assoc]
+    exact ψ.isAlgebraic_comp_inl_comp_inr.map (f := .id W) h
+  isAlgebraic_comp_inr := by
+    rw [MonoidHom.comp_assoc]
+    exact ψ.isAlgebraic_comp_inr.map (f := .id W) h
 
 @[simp]
 theorem map_apply (ψ : ArthurParameter σ I) (x : (W × SL(2, k)) × SL(2, k)) :
@@ -152,7 +156,7 @@ theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective 
   · have hφ' := BialgHom.mapDomain_injective_of_surjective (A := k) φ.hom hφ
     have hinj := LGroup.map_injective φ (.id W) h k hφ' Function.injective_id
     obtain ⟨θ, hθ, hcont, halg⟩ := LGroup.exists_continuous_map_comp_eq_of_surjective h hφ
-      (ρ := ψ'.toMonoidHom) (map_continuous ψ') hψ'
+      (ρ := ψ'.toMonoidHom) ψ'.continuous_toMonoidHom (by simpa using hψ')
     have hθ' (x : (W × SL(2, k)) × SL(2, k)) : LGroup.map φ (.id W) h k (θ x) = ψ' x := by
       simpa using DFunLike.congr_fun hθ x
     have hr (x : (W × SL(2, k)) × SL(2, k)) : (θ x).right = x.1.1 := by
@@ -164,14 +168,14 @@ theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective 
       simpa [hθ'] using (DFunLike.congr_fun hρ x).symm
     have hρθ' (x : W × SL(2, k)) : θ (x, 1) = ρ x := by
       simpa using DFunLike.congr_fun hρθ x
+    -- The coercion of the constructed parameter to functions is `θ` by definition.
     exact ⟨{
       toMonoidHom := θ
-      rightHom_comp_toMonoidHom := MonoidHom.ext hr
+      rightHom_comp_toMonoidHom := MonoidHom.ext fun x ↦ by simp [hr]
       continuous_toMonoidHom := hcont
       finite_image_left := by simpa [hρθ'] using ρ.finite_image_left
       isSemisimple_toMonoidHom := fun w ↦ by
-        rw [hρθ']
-        exact ρ.isSemisimple_toMonoidHom w
+        simpa [hρθ'] using ρ.isSemisimple_weil w
       isAlgebraic_comp_inl_comp_inr := by
         rw [← MonoidHom.comp_assoc, hρθ]
         exact ρ.isAlgebraic_comp_inr
@@ -249,8 +253,8 @@ theorem IsBounded.map [R1Space k] {c : ArthurParameterClass σ I} (hc : c.IsBoun
   induction c using Quotient.inductionOn with
   | h ψ => simpa using ((isBounded_mk ψ).mp hc).map h
 
-/-- If `G(k) → G'(k)` is proper, then a class of Arthur parameters of `G` is bounded exactly when its
-image is. -/
+/-- If `G(k) → G'(k)` is proper, then a class of Arthur parameters of `G` is bounded exactly when
+its image is. -/
 theorem isBounded_map_iff (hp : IsProperMap (BialgHom.mapDomain (A := k) φ.hom))
     {c : ArthurParameterClass σ I} : (c.map h).IsBounded ↔ c.IsBounded := by
   induction c using Quotient.inductionOn with

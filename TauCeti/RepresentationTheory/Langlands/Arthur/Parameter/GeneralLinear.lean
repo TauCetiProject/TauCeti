@@ -150,7 +150,8 @@ theorem map_injective_of_postcomp_subtype_injective
   rw [map_mk, map_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ] at hψ
   exact (ArthurParameter.mk_eq_mk_iff_exists_mem hτ h hS hφ).mpr <|
     MonoidHom.ConjugacyClass.postcomp_subtype_injective_iff.mp hinj _ _
-      (ψ.toGeneralLinear_map_mem hτ h hS) (ψ'.toGeneralLinear_map_mem hτ h hS) hψ
+      (fun x ↦ by simpa using ψ.toGeneralLinear_map_mem hτ h hS x)
+      (fun x ↦ by simpa using ψ'.toGeneralLinear_map_mem hτ h hS x) hψ
 
 include hS in
 /-- Let `G` be a closed subgroup of `GLₙ` and `S` the group of its points in `GLₙ(k)`, for an
@@ -288,7 +289,7 @@ theorem isSelfDual_mk_iff {ψ : ArthurParameter τ I} :
   have := MonoidHom.neZero_natCard_range_of_eq_one (R := k) hτ
   rw [isSelfDual_iff, dual_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ]
   exact Eq.congr_left <| congrArg MonoidHom.conjugacyClass <|
-    MonoidHom.ext (ψ.toGeneralLinear_map_inverseTranspose hτ)
+    MonoidHom.ext fun x ↦ by simpa using ψ.toGeneralLinear_map_inverseTranspose hτ x
 
 /-- **Parameters preserving a form are self-dual.** If the `GLₙ(k)`-coordinates `g` of the values of
 `ψ` satisfy `g C gᵀ = C` for an invertible matrix `C`, then the class of `ψ` is self-dual. -/

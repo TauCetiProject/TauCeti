@@ -65,9 +65,9 @@ theorem eq_of_forall_algHom_apply_eq {k : Type*} [Field k] [Infinite k] {n : ℕ
     {x y : coordinateHopfAlgebra k n}
     (h : ∀ p : coordinateHopfAlgebra k n →ₐ[k] k, p x = p y) : x = y := by
   obtain ⟨ρ, hρ⟩ := exists_coordinateMap_comp_eq_id k n
-  have hxy : ρ x = ρ y := GeneralLinear.eq_of_forall_generalLinearToPoint_apply_eq fun g ↦
-    h ((GeneralLinear.generalLinearToPoint n g).ofConv.comp ρ)
-  simpa using (DFunLike.congr_fun hρ x).symm.trans
-    ((congrArg (coordinateMap k n).hom hxy).trans (DFunLike.congr_fun hρ y))
+  have hρ' (z) : (coordinateMap k n).hom (ρ z) = z := by simpa using DFunLike.congr_fun hρ z
+  have hxy : ρ x = ρ y := GeneralLinear.eq_of_forall_generalLinearToPoint_apply_eq fun g ↦ by
+    simpa using h ((GeneralLinear.generalLinearToPoint n g).ofConv.comp ρ)
+  rw [← hρ' x, hxy, hρ' y]
 
 end TauCeti.SpecialLinear
