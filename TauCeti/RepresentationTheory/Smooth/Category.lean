@@ -46,6 +46,7 @@ smooth representation `V` gives the morphism `A[G] ⟶ V`, `x ↦ x • v`.
 
 ## Main results
 
+* `TauCeti.SmoothRep.hom_ext_apply`: morphisms that agree on vectors are equal.
 * `TauCeti.SmoothRep.isIso_counit_app_iff`: the counit `ι (V^∞) ⟶ V` is an isomorphism exactly
   when `V` is smooth.
 * `TauCeti.SmoothRep.coreflectiveι`: over a ring, `SmoothRep A G` is a coreflective subcategory
@@ -106,6 +107,11 @@ abbrev ι : SmoothRep.{w} A G ⥤ Rep.{w} A G :=
 abbrev of {V : Type w} [AddCommGroup V] [Module A V] (ρ : Representation A G V) [IsSmooth ρ] :
     SmoothRep.{w} A G :=
   ⟨Rep.of ρ, ‹_›⟩
+
+/-- Two morphisms of smooth representations are equal if they agree on vectors. -/
+theorem hom_ext_apply {V W : SmoothRep.{w} A G} {f g : V ⟶ W}
+    (h : ∀ v, f.hom.hom v = g.hom.hom v) : f = g :=
+  ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext h
 
 /-- The isomorphism of smooth representations given by a linear equivalence of the underlying
 modules that intertwines the actions. -/

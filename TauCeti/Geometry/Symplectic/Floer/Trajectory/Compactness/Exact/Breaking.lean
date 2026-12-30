@@ -8,21 +8,19 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
-import Mathlib.Topology.Compactification.OnePoint.Basic
 import Mathlib.Topology.Metrizable.ContinuousMap
 import Mathlib.Topology.UniformSpace.CompactConvergence
-import Mathlib.Topology.UniformSpace.OfCompactT2
 import TauCeti.Dynamics.Flow.BrokenOrbit
 import TauCeti.Dynamics.Flow.Lyapunov
+import TauCeti.Dynamics.Flow.OrbitType
 import TauCeti.Dynamics.Flow.Translation
-import TauCeti.Geometry.Manifold.MFDeriv.Curve.Convergence
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path.Convergence
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.Exact
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet
 import TauCeti.Topology.CompactOpen
-import TauCeti.Topology.Separation.Hausdorff
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -138,6 +136,10 @@ private noncomputable def cylinderFlow (ω : SmoothTwoForm I M) (H : ℝ → M �
     Flow ℝ (cylinders ω H J Q) :=
   (translationFlow ((1, 0) : ℝ × ℝ)).restrict isInvariant_cylinders
 
+private theorem val_cylinderFlow (c : ℝ) (u : cylinders ω H J Q) :
+    (cylinderFlow ω H J Q c u).val = translationFlow ((1, 0) : ℝ × ℝ) c u.val :=
+  Flow.coe_restrict_apply _ _ c u
+
 private theorem cylinderFlow_apply (c : ℝ) (u : cylinders ω H J Q) (z : ℝ × ℝ) :
     (cylinderFlow ω H J Q c u).val z = u.val (z + (c, 0)) := by
   simp [cylinderFlow]
@@ -157,13 +159,9 @@ private theorem forall_cylinderFlow_eq_iff {u : cylinders ω H J Q} :
 /-- The loops of a Floer cylinder converge along `l` when its translates do. -/
 private theorem tendsto_of_tendsto_cylinderFlow {l : Filter ℝ} {u v : cylinders ω H J Q}
     (h : Tendsto (fun c ↦ cylinderFlow ω H J Q c u) l (𝓝 v)) (t : ℝ) :
-    Tendsto u.val (l ×ˢ 𝓝 t) (𝓝 (v.val (0, t))) := by
-  have h₁ : Tendsto (fun z : ℝ × ℝ ↦ ((cylinderFlow ω H J Q z.1 u).val, ((0 : ℝ), z.2)))
-      (l ×ˢ 𝓝 t) (𝓝 (v.val, (0, t))) :=
-    (((continuous_subtypeVal.tendsto v).comp h).comp tendsto_fst).prodMk_nhds
-      (tendsto_const_nhds.prodMk_nhds tendsto_snd)
-  exact ((continuous_eval.tendsto (v.val, ((0 : ℝ), t))).comp h₁).congr fun z ↦ by
-    simp [cylinderFlow_apply]
+    Tendsto u.val (l ×ˢ 𝓝 t) (𝓝 (v.val (0, t))) :=
+  ContinuousMap.tendsto_of_tendsto_translationFlow (by
+    simpa only [comp_def, val_cylinderFlow] using (continuous_subtypeVal.tendsto v).comp h) t
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
 
@@ -242,29 +240,17 @@ private theorem continuous_action (hω : ω.IsNondegenerate)
     ).firstCountableTopology
   have := I.locallyCompactSpace
   have := ChartedSpace.locallyCompactSpace G M
+  have hH' : Continuous fun p : cylinders ω H J Q × ℝ ↦ H p.2 (p.1.val (0, p.2)) :=
+    hH.continuous.comp (by fun_prop : Continuous fun p : cylinders ω H J Q × ℝ ↦
+      (p.2, p.1.val (0, p.2)))
+  refine .sub ?_ (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hH' 0 1)
   refine continuous_iff_seqContinuous.2 fun u v huv ↦ ?_
-  -- The one-point compactification of `M` has a uniform structure, inducing the topology of `M`.
-  let : UniformSpace (OnePoint M) := uniformSpaceOfCompactR1
-  let c : C(M, OnePoint M) := ⟨(↑), OnePoint.continuous_coe⟩
-  have huv' : Tendsto (fun n ↦ c.comp (u n).val) atTop (𝓝 (c.comp v.val)) :=
-    (((ContinuousMap.continuous_postcomp c).comp continuous_subtypeVal).tendsto v).comp huv
-  have hconv := tendstoLocallyUniformlyOn_univ.2 <|
-    ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 huv'
   have hC1 (w : cylinders ω H J Q) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w.val :=
     w.property.contMDiff.of_le (by simp)
-  have hvel (t : ℝ) := tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformlyOn
-    (I := I) (e := c) (u := fun n ↦ (u n).val) (g := v.val)
-    OnePoint.isOpenEmbedding_coe.isInducing isOpen_univ
-    (.of_forall fun n ↦ ((hC1 (u n)).mdifferentiable one_ne_zero).mdifferentiableOn)
-    (hC1 v).contMDiffOn hconv (s₀ := 0) (t₀ := t) (mem_univ _)
-    (by
-      simpa only [univ_inter] using hω.tendstoLocallyUniformlyOn_fderiv_of_tendsto hα hQ hH hJ
-        hJt hf hf_inj huv (v.property.mem (0, t)))
-  have hloop (w : cylinders ω H J Q) : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t ↦ w.val (0, t) :=
-    (hC1 w).comp (contDiff_const.prodMk contDiff_id).contMDiff
-  exact tendsto_neg_pathIntegral_sub_integral (u := fun z : ℕ × ℝ ↦ (u z.1).val (0, z.2))
-    (α.isSmoothForm.of_le (by simp)) hH.continuous (.of_forall fun n ↦ hloop (u n))
-    fun t _ ↦ (hvel t).mono_left (prod_mono_right _ nhdsWithin_le_nhds)
+  exact ((α.isSmoothForm.of_le (by simp)).tendsto_pathIntegral_apply_prodMk
+    (.of_forall fun n ↦ hC1 (u n)) (hC1 v) ((continuous_subtypeVal.tendsto v).comp huv) fun t _ ↦
+      hω.tendstoLocallyUniformlyOn_fderiv_of_tendsto hα hQ hH hJ hJt hf hf_inj huv
+        (v.property.mem (0, t))).neg
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **The action does not increase along a Floer cylinder.** -/
@@ -333,22 +319,16 @@ private theorem finite_setOf_cylinderFlow_eq [CompactSpace (cylinders ω H J Q)]
       ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         (∀ t, x' t ∈ Q) → x' 0 = p → x' = x) :
     {u : cylinders ω H J Q | ∀ c, cylinderFlow ω H J Q c u = u}.Finite := by
-  have hclosed : IsClosed {u : cylinders ω H J Q | ∀ c, cylinderFlow ω H J Q c u = u} :=
-    TauCeti.isClosed_forall_eq (fun c ↦ (cylinderFlow ω H J Q).continuous_toFun c)
-      fun _ ↦ continuous_id
   -- Near a rest point `u`, every rest point has the same orbit, hence is `u`.
-  have hloc (u : cylinders ω H J Q) (hu : ∀ c, cylinderFlow ω H J Q c u = u) :
-      {v | (∀ c, cylinderFlow ω H J Q c v = v) → v = u} ∈ 𝓝 u := by
-    have hev := (((continuous_eval_const ((0 : ℝ), (0 : ℝ))).comp
-      continuous_subtypeVal).tendsto u).eventually
-        (hiso _ (mem_periodicSolutions_of_cylinderFlow_eq hu) fun t ↦ u.property.mem _)
-    filter_upwards [hev] with v hv hvfix
-    have h := hv _ (mem_periodicSolutions_of_cylinderFlow_eq hvfix) (fun t ↦ v.property.mem _) rfl
-    refine Subtype.ext (ContinuousMap.ext fun ⟨s, t⟩ ↦ ?_)
-    rw [forall_cylinderFlow_eq_iff.1 hvfix, forall_cylinderFlow_eq_iff.1 hu]
-    exact congrFun h t
-  exact hclosed.isCompact.finite (.of_nhdsWithin fun u hu ↦
-    le_pure_iff.2 (eventually_nhdsWithin_iff.2 (hloc u hu)))
+  refine Flow.finite_setOf_forall_apply_eq _ fun u hu ↦ ?_
+  have hev := (((continuous_eval_const ((0 : ℝ), (0 : ℝ))).comp
+    continuous_subtypeVal).tendsto u).eventually
+      (hiso _ (mem_periodicSolutions_of_cylinderFlow_eq hu) fun t ↦ u.property.mem _)
+  filter_upwards [hev] with v hv hvfix
+  have h := hv _ (mem_periodicSolutions_of_cylinderFlow_eq hvfix) (fun t ↦ v.property.mem _) rfl
+  refine Subtype.ext (ContinuousMap.ext fun ⟨s, t⟩ ↦ ?_)
+  rw [forall_cylinderFlow_eq_iff.1 hvfix, forall_cylinderFlow_eq_iff.1 hu]
+  exact congrFun h t
 
 omit [I.Boundaryless] in
 /-- **A Floer cylinder runs between two rest points**, if there are finitely many of them: the
@@ -364,17 +344,16 @@ private theorem exists_mem_unstableSet_inter_stableSet [CompactSpace (cylinders 
     (hx₁ : ∀ t, Tendsto (fun s ↦ u.val (s, t)) atTop (𝓝 (x₁ t))) :
     ∃ p q : cylinders ω H J Q, (∀ z, p.val z = x₀ z.2) ∧ (∀ z, q.val z = x₁ z.2) ∧
       u ∈ (cylinderFlow ω H J Q).unstableSet p ∩ (cylinderFlow ω H J Q).stableSet q := by
-  have hanti := hω.antitone_action_cylinderFlow hα hH hJt u
-  have hrest := hω.cylinderFlow_eq_of_forall_action_eq (J := J) (Q := Q) hα hH hJt
-  obtain ⟨p, hp, hup⟩ := Flow.exists_tendsto_atBot_of_finite hcont hanti hrest hfin
-  obtain ⟨q, hq, huq⟩ := Flow.exists_tendsto_atTop_of_finite hcont hanti hrest hfin
-  refine ⟨p, q, fun z ↦ ?_, fun z ↦ ?_, Flow.mem_unstableSet.2 hup, Flow.mem_stableSet.2 huq⟩
+  obtain ⟨p, q, hp, hq, hmem⟩ := Flow.exists_mem_unstableSet_inter_stableSet_of_finite hcont
+    (hω.antitone_action_cylinderFlow hα hH hJt u)
+    (hω.cylinderFlow_eq_of_forall_action_eq (J := J) (Q := Q) hα hH hJt) hfin
+  refine ⟨p, q, fun z ↦ ?_, fun z ↦ ?_, hmem⟩
   · exact (forall_cylinderFlow_eq_iff.1 hp z.1 z.2).trans (tendsto_nhds_unique
-      ((tendsto_of_tendsto_cylinderFlow hup z.2).comp (tendsto_id.prodMk tendsto_const_nhds))
-      (hx₀ z.2))
+      ((tendsto_of_tendsto_cylinderFlow (Flow.mem_unstableSet.1 hmem.1) z.2).comp
+        (tendsto_id.prodMk tendsto_const_nhds)) (hx₀ z.2))
   · exact (forall_cylinderFlow_eq_iff.1 hq z.1 z.2).trans (tendsto_nhds_unique
-      ((tendsto_of_tendsto_cylinderFlow huq z.2).comp (tendsto_id.prodMk tendsto_const_nhds))
-      (hx₁ z.2))
+      ((tendsto_of_tendsto_cylinderFlow (Flow.mem_stableSet.1 hmem.2) z.2).comp
+        (tendsto_id.prodMk tendsto_const_nhds)) (hx₁ z.2))
 
 /-- **Floer cylinders in a compact subset of an exact manifold converge to broken trajectories.**
 Let `ω = dα` be a nondegenerate exact two-form on `M` and let `Q ⊆ M` be compact. Let `H` be a
@@ -466,6 +445,9 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_mextDeriv_eq
   have hcoe (c : ℝ) (k : ℕ) :
       ⇑(cylinderFlow ω H J Q c (v k)).val = fun z ↦ u k (z + (c, 0)) :=
     funext fun z ↦ cylinderFlow_apply c (v k) z
+  have hconv' (j : Fin (ℓ + 1)) : Tendsto
+      (fun n ↦ translationFlow ((1, 0) : ℝ × ℝ) (τ j n) (v (φ n)).val) atTop (𝓝 (g j).val) := by
+    simpa only [comp_def, val_cylinderFlow] using (continuous_subtypeVal.tendsto _).comp (hconv j)
   refine ⟨φ, hφ, ℓ, τ, fun j ↦ (g j).val, fun i t ↦ (y i).val (0, t),
     funext fun t ↦ by simp only [hy0, hp], funext fun t ↦ by simp only [hyl, hq],
     fun i ↦ ⟨mem_periodicSolutions_of_cylinderFlow_eq (hy i), fun t ↦ (y i).property.mem _⟩,
@@ -475,12 +457,9 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_mextDeriv_eq
       ⟨tendsto_of_tendsto_cylinderFlow (Flow.mem_unstableSet.1 (hg j).1) t,
         tendsto_of_tendsto_cylinderFlow (Flow.mem_stableSet.1 (hg j).2) t⟩,
     fun j ↦ ⟨(hlt j).1.trans (hlt j).2, ?_⟩⟩
-  · have h := ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1
-      ((((ContinuousMap.continuous_postcomp ⟨e, he⟩).comp continuous_subtypeVal).tendsto _).comp
-        (hconv j))
-    simpa only [comp_def, ContinuousMap.coe_comp, ContinuousMap.coe_mk, hcoe] using h
-  · have h := (((continuous_eval_const z).comp continuous_subtypeVal).tendsto (g j)).comp (hconv j)
-    simpa only [comp_def, hcoe] using h
+  · simpa [v] using
+      ContinuousMap.tendstoLocallyUniformly_comp_of_tendsto_translationFlow (hconv' j) he
+  · simpa [v] using ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow (hconv' j) z
   · simpa only [hcoe] using
       hω.tendstoLocallyUniformlyOn_fderiv_of_tendsto hα hQ hH hJ hJt hf hf_inj (hconv j) hx
   · exact hω.lintegral_floerEnergyDensity_cylinder hα hH hJt (g j)
