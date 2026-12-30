@@ -27,7 +27,8 @@ that appears in the definition of a `(𝔤, K)`-module (`TauCeti.GKModule`).
 
 * `TauCeti.Lie.toLieHom_complexAd`: `g` acts by the extension of scalars of the automorphism
   `tangentAd g` of `𝔤₀`.
-* `TauCeti.Lie.instIsTrivialComplexAd`: a commutative Lie group acts trivially.
+* `TauCeti.Lie.instIsTrivialComplexAd`, `TauCeti.Lie.instIsTrivialComplexAdComp`: a commutative Lie
+  group acts trivially, and so does every group mapping to it.
 -/
 
 public section
@@ -88,5 +89,10 @@ instance instIsTrivialComplexAd [IsMulCommutative G] : (complexAd I G).IsTrivial
     induction x with
     | tmul c Y => simp [tangentAd_apply]
     | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- A group mapping to a commutative Lie group acts trivially on the complexified Lie algebra. -/
+instance instIsTrivialComplexAdComp [IsMulCommutative G] {K : Type*} [Monoid K] (j : K →* G) :
+    Representation.IsTrivial ((complexAd I G).comp j) where
+  out a := Representation.IsTrivial.out (ρ := complexAd I G) (j a)
 
 end TauCeti.Lie

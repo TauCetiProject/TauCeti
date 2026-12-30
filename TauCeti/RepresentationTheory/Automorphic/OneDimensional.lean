@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Automorphic.CharacterTwist
+public import TauCeti.RepresentationTheory.Automorphic.FiniteDimensional
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Character
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Lie.BaseChange.Module
-import TauCeti.Analysis.ODE.ScalarLinear
-import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
@@ -47,6 +46,8 @@ and right translation by `D`. No growth condition is used.
 
 * `TauCeti.adelicSmoothFunctions.exists_smoothCharacter_of_mem_eigenfunctions`: a nonzero joint
   eigenfunction is a multiple of a smooth character.
+* `TauCeti.adelicSmoothFunctions.isGFinite_of_mem_leftInvariant`: for commutative groups, finiteness
+  under the centre and left invariance under a large enough subgroup imply finiteness under `D`.
 * `TauCeti.adelicSmoothFunctions.isIrreducibleAdmissibleSubquotientOf_ofCharacter`,
   `TauCeti.adelicSmoothFunctions.multiplicity_ofCharacter_eq_one`: a smooth character in a space of
   functions defines an irreducible admissible subquotient, of multiplicity one.
@@ -80,25 +81,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 attribute [local instance] isLieAbelian_of_commRing
 attribute [local instance] instLieGroupOne ContMDiffMul.boundarylessManifold
 
-/-! ### Integration of eigenfunctions -/
-
-/-- An eigenfunction of right differentiation along `X` is an eigenfunction of right translation by
-`exp X`, and the eigenvalues are related by the exponential. -/
-theorem apply_mul_mulInvariantExp_of_derivedAction_eq_smul {X : GroupLieAlgebra I G}
-    {f : adelicSmoothFunctions I G D} {c : ℂ} (h : derivedAction I G D (1 ⊗ₜ[ℝ] X) f = c • f)
-    (x : G) (t : D) :
-    let _ : T2Space G := I.t2Space_of_lieGroup ∞
-    f.val (x * mulInvariantExp (I := I) (G := G) X, t) = Complex.exp c * f.val (x, t) := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have hd (s : ℝ) := hasDerivAt_apply_mul_mulInvariantExp_smul X f x t s
-  have hA (s : ℝ) : HasDerivAt (fun s : ℝ ↦ (s : ℂ) * c) c s := by
-    simpa using (Complex.ofRealCLM.hasDerivAt (x := s)).mul_const c
-  have := _root_.IsPreconnected.eq_exp_sub_smul_of_hasDerivWithinAt (k := fun _ ↦ c)
-    isPreconnected_univ (fun s _ ↦ (hA s).hasDerivWithinAt)
-    (fun s _ ↦ ((hd s).congr_deriv (by simp [h])).hasDerivWithinAt)
-    (Set.mem_univ (0 : ℝ)) (Set.mem_univ 1)
-  simpa [mulInvariantExp_zero] using this
-
 variable {K : Type*} [Group K] [ContinuousConstSMul (ConjAct D) D]
 
 /-- If `K` meets every connected component of `G`, then a joint eigenfunction of right
@@ -111,36 +93,16 @@ theorem exists_rightTranslate_eq_smul [IsTopologicalGroup G] [FiniteDimensional 
     (hK : ∀ a, ∃ c : ℂ, rightTranslate I G D (j a, 1) f = c • f)
     (hD : ∀ t, ∃ c : ℂ, rightTranslate I G D (1, t) f = c • f) (y : G × D) :
     ∃ c : ℂ, rightTranslate I G D y f = c • f := by
-  have _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have hmul {y z : G × D} (hy : ∃ c : ℂ, rightTranslate I G D y f = c • f)
-      (hz : ∃ c : ℂ, rightTranslate I G D z f = c • f) :
-      ∃ c : ℂ, rightTranslate I G D (y * z) f = c • f := by
-    obtain ⟨⟨c, hc⟩, d, hd⟩ := hy, hz
-    exact ⟨d * c, by rw [map_mul, mul_apply_eq_comp, hd, map_smul, hc, smul_smul]⟩
-  suffices h : ∀ x ∈ Subgroup.closure (Set.range (lieExp (I := I) (G := G))) ⊔ j.range,
-      ∃ c : ℂ, rightTranslate I G D (x, 1) f = c • f by
-    rw [closure_range_lieExp_eq_connectedComponentOfOne, hj] at h
-    simpa using hmul (h y.1 (Subgroup.mem_top _)) (hD y.2)
-  intro x hx
-  rw [← Subgroup.closure_eq j.range, ← Subgroup.closure_union] at hx
-  have hexp (X : LeftInvariantDerivation I G) :
-      ∃ c : ℂ, rightTranslate I G D (lieExp X, 1) f = c • f := by
-    obtain ⟨c, hc⟩ := h𝔤 (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-      BoundarylessManifold.isInteriorPoint X)
-    refine ⟨Complex.exp c, Subtype.ext (funext fun p ↦ ?_)⟩
-    simpa [lieExp_eq_mulInvariantExp] using
-      apply_mul_mulInvariantExp_of_derivedAction_eq_smul hc p.1 p.2
-  induction hx using Subgroup.closure_induction'' with
-  | mem x hx =>
-    obtain ⟨X, rfl⟩ | ⟨a, rfl⟩ := hx
-    exacts [hexp X, hK a]
-  | inv_mem x hx =>
-    obtain ⟨X, rfl⟩ | ⟨a, rfl⟩ := hx
-    · rw [← lieExp_neg]
-      exact hexp _
-    · simpa using hK a⁻¹
-  | one => exact ⟨1, by simp [← Prod.one_eq_mk]⟩
-  | mul x y _ _ hx hy => simpa using hmul hx hy
+  -- The line of `f` is stable under every operator that has `f` as an eigenvector.
+  have hS {T : Module.End ℂ (adelicSmoothFunctions I G D)} (hT : ∃ c : ℂ, T f = c • f) :
+      ∀ g ∈ Submodule.span ℂ {f}, T g ∈ Submodule.span ℂ {f} := fun g hg ↦ by
+    obtain ⟨⟨a, rfl⟩, c, hc⟩ := Submodule.mem_span_singleton.1 hg, hT
+    rw [map_smul, hc]
+    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self f))
+  have hy := rightTranslate_mem_of_derivedAction_mem hj (fun X ↦ hS (h𝔤 X)) (fun a ↦ hS (hK a)) y.1
+    _ (hS (hD y.2) f (Submodule.mem_span_singleton_self f))
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hy
+  exact ⟨c, by rw [hc, ← mul_apply_eq_comp, ← map_mul]; simp⟩
 
 /-! ### Joint eigenfunctions -/
 
@@ -176,7 +138,7 @@ theorem characterUnit_mem_eigenfunctions (χ : smoothCharacters I G D) :
   refine mem_eigenfunctions.2 ⟨fun X ↦ ?_, fun a ↦ ?_, fun t ↦ ?_⟩
   · rw [derivedAction_characterUnit_eq_smul, pairCharacter_toLieCharacter]
   · rw [rightTranslate_characterUnit, pairCharacter_toMonoidHom_apply]
-  · rw [← rightTranslate_one_mk, rightTranslate_characterUnit, finitePart_apply]
+  · rw [finiteRightTranslate_characterUnit, finitePart_apply]
 
 section Connected
 
@@ -309,6 +271,29 @@ theorem multiplicity_ofCharacter_eq_one (χ : smoothCharacters I G D)
   rw [multiplicity_ofCharacter, h, ← Module.finrank_eq_rank, finrank_span_singleton hv0]
   simp
 
+/-- **Finiteness under the finite adelic points is automatic** for commutative `G` and `D`: let `K`
+meet every connected component of `G`, and let `Γ` be a subgroup of `G × D` whose projection to `D`
+has finite index modulo every open subgroup of `D`. Then a left `Γ`-invariant function in a space
+of functions that is finite under the centre of the enveloping algebra is finite under translation
+by `D`. -/
+theorem isGFinite_of_mem_leftInvariant [IsMulCommutative G] [IsMulCommutative D]
+    {Γ : Subgroup (G × D)}
+    (hΓ : ∀ J : OpenSubgroup D, (Γ.map (MonoidHom.snd G D) ⊔ J).FiniteIndex) {v : V}
+    (hv : UniversalEnvelopingAlgebra.IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) v)
+    (hvΓ : r v ∈ leftInvariant I Γ) : A.ρ.IsGFinite v := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  obtain ⟨S, _, hvS, h𝔤, hKS⟩ := exists_finiteDimensional_lie_mem_ρ_mem M hv
+  have h := isGFinite_finiteRightTranslate_of_mem_leftInvariant (S := S.map r.toLinearMap) hΓ
+    (rightTranslate_mem_of_derivedAction_mem hj
+      (by
+        rintro X _ ⟨w, hw, rfl⟩
+        exact ⟨_, h𝔤 (1 ⊗ₜ X) w hw, by simp [lie_eq_derivedAction]⟩)
+      (by
+        rintro a _ ⟨w, hw, rfl⟩
+        exact ⟨_, hKS a w hw, hK a w⟩))
+    ⟨v, hvS, rfl⟩ hvΓ
+  exact h.of_injective ⟨r.toLinearMap, fun t ↦ LinearMap.ext (hD t)⟩ hr
+
 /-- **The irreducible admissible subquotients of a space of functions on a commutative group are its
 characters.** Let `G` and `D` be commutative, let `K` meet every connected component of `G`, and let
 `A` be a space of smooth functions of finite level on `G × D` that are finite under the centre of
@@ -326,8 +311,6 @@ theorem isIrreducibleAdmissibleSubquotientOf_iff_existsUnique_smoothCharacter
             (ofCharacter (pairCharacter j χ) (finitePart χ)).ρ.IsIntertwiningMap B.ρ
               q.toLieModuleHom.toLinearMap ∧ Function.Bijective q := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : Representation.IsTrivial ((Lie.complexAd I G).comp j) :=
-    ⟨fun a ↦ Representation.IsTrivial.out (ρ := Lie.complexAd I G) (j a)⟩
   -- `K` acts through the commutative group `G`.
   have hcomm (a b : K) : Commute (M.ρ a) (M.ρ b) := LinearMap.ext fun v ↦ hr <| by
     simp only [mul_apply_eq_comp, hK]

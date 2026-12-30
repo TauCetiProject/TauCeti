@@ -10,10 +10,8 @@ public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Multiplicity
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Twist
 public import TauCeti.RepresentationTheory.GKModule.Trivial
 import TauCeti.Algebra.Lie.UniversalEnveloping.Abelian
-import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.RepresentationTheory.Charpoly
-import TauCeti.RepresentationTheory.GKModule.CommutingAction.CentralTranslation
 import TauCeti.RepresentationTheory.ScalarAction
 
 /-!
@@ -117,6 +115,28 @@ def jointEigenspace (A : CommutingAction M G) (χ : PairCharacter Ad) (ω : G �
 variable {A : CommutingAction M G} {B : CommutingAction N G} {χ ψ : PairCharacter Ad}
   {ω η : G →* kˣ}
 
+omit [IsLieAction Ad] in
+/-- The Lie algebra acts on the one-dimensional module of `χ` through `χ`. -/
+@[simp]
+theorem lie_ofCharacter (x : 𝔤)
+    (w : LieCharacterTwist χ.toLieCharacter (TrivialLieModule k 𝔤 k)) :
+    ⁅x, w⁆ = χ.toLieCharacter x • w :=
+  ofTwist_injective (by simp [trivial_lie_zero])
+
+/-- `K` acts on the one-dimensional module of `χ` through `χ`. -/
+@[simp]
+theorem trivial_twist_ρ_apply (a : K)
+    (w : LieCharacterTwist χ.toLieCharacter (TrivialLieModule k 𝔤 k)) :
+    ((GKModule.trivial Ad k).twist χ).ρ a w = (χ.toMonoidHom a : k) • w :=
+  ofTwist_injective (by simp)
+
+/-- `G` acts on the one-dimensional module of `χ` and `ω` through `ω`. -/
+@[simp]
+theorem ofCharacter_ρ_apply (g : G)
+    (w : LieCharacterTwist χ.toLieCharacter (TrivialLieModule k 𝔤 k)) :
+    (ofCharacter χ ω).ρ g w = (ω g : k) • w :=
+  ofTwist_injective (by rw [ofCharacter, ofTwist_twist_ρ]; simp)
+
 @[simp]
 theorem mem_jointEigenspace {v : V} : v ∈ A.jointEigenspace χ ω ↔
     (∀ x : 𝔤, ⁅x, v⁆ = χ.toLieCharacter x • v) ∧
@@ -150,9 +170,8 @@ theorem eq_and_eq_of_mem_jointEigenspace {v : V} (hv0 : v ≠ 0) (hv : v ∈ A.j
 /-- Every vector of the one-dimensional module of `χ` and `ω` is a joint eigenvector. -/
 @[simp]
 theorem jointEigenspace_ofCharacter : (ofCharacter χ ω).jointEigenspace χ ω = ⊤ :=
-  eq_top_iff.2 fun v _ ↦ ⟨fun x ↦ ofTwist_injective (by simp [trivial_lie_zero]),
-    fun a ↦ ofTwist_injective (by simp),
-    fun g ↦ ofTwist_injective (by rw [ofCharacter, ofTwist_twist_ρ]; simp)⟩
+  eq_top_iff.2 fun w _ ↦
+    ⟨fun x ↦ lie_ofCharacter x w, fun a ↦ trivial_twist_ρ_apply a w, fun g ↦ ofCharacter_ρ_apply g w⟩
 
 omit [IsLieAction Ad] in
 variable (χ) in
@@ -172,25 +191,34 @@ def ofCharacterCoord :
     LieCharacterTwist χ.toLieCharacter (TrivialLieModule k 𝔤 k) ≃ₗ[k] k :=
   (LieCharacterTwist.linearEquiv χ.toLieCharacter _).trans (TrivialLieModule.equiv k 𝔤 k)
 
+omit [IsLieAction Ad] in
+@[simp]
+theorem ofCharacterCoord_apply (w : LieCharacterTwist χ.toLieCharacter (TrivialLieModule k 𝔤 k)) :
+    ofCharacterCoord χ w = TrivialLieModule.equiv k 𝔤 k (ofTwist w) := by
+  simp [ofCharacterCoord]
+
+omit [IsLieAction Ad] in
+@[simp]
+theorem ofCharacterCoord_symm_apply (c : k) :
+    (ofCharacterCoord χ).symm c =
+      toTwist χ.toLieCharacter ((TrivialLieModule.equiv k 𝔤 k).symm c) := by
+  simp [ofCharacterCoord]
+
 /-- **Evaluation at the generator** identifies the joint intertwiners from the one-dimensional
 module of `χ` and `ω` to `A` with the joint eigenspace of `A`. -/
 def jointHomOfCharacterEquiv (A : CommutingAction M G) (χ : PairCharacter Ad) (ω : G →* kˣ) :
     (ofCharacter χ ω).jointHom A ≃ₗ[k] A.jointEigenspace χ ω where
   toFun f := ⟨jointHom.toHom f ((ofCharacterCoord χ).symm 1),
     map_mem_jointEigenspace (jointHom.isIntertwiningMap_toHom f)
-      (jointEigenspace_ofCharacter (χ := χ) (ω := ω) ▸ Submodule.mem_top)⟩
+      (by simp only [jointEigenspace_ofCharacter, Submodule.mem_top])⟩
   map_add' f g := Subtype.ext (by simp)
   map_smul' c f := Subtype.ext (by simp)
   invFun v :=
-    have h (w) := mem_jointEigenspace.1
-      (jointEigenspace_ofCharacter (χ := χ) (ω := ω) ▸ Submodule.mem_top (x := w))
+    have hv := mem_jointEigenspace.1 v.property
     ⟨{ toLinearMap := (LinearMap.toSpanSingleton k V v).comp (ofCharacterCoord χ).toLinearMap
-       map_lie' := fun {x w} ↦ by
-        simp [(h w).1, (mem_jointEigenspace.1 v.property).1, smul_smul, mul_comm] },
-      mem_jointHom.2 ⟨fun a w ↦ by
-        simp [(h w).2.1, (mem_jointEigenspace.1 v.property).2.1, smul_smul, mul_comm],
-        fun g w ↦ by
-        simp [(h w).2.2, (mem_jointEigenspace.1 v.property).2.2, smul_smul, mul_comm]⟩⟩
+       map_lie' := fun {x w} ↦ by simp [hv.1, smul_smul, mul_comm] },
+      mem_jointHom.2 ⟨fun a w ↦ by simp [hv.2.1, smul_smul, mul_comm],
+        fun g w ↦ by simp [hv.2.2, smul_smul, mul_comm]⟩⟩
   left_inv f := by
     refine Subtype.ext (LieModuleHom.ext fun w ↦ ?_)
     obtain ⟨c, rfl⟩ := (ofCharacterCoord χ).symm.surjective w
@@ -199,6 +227,19 @@ def jointHomOfCharacterEquiv (A : CommutingAction M G) (χ : PairCharacter Ad) (
     rw [this]
     simp
   right_inv v := Subtype.ext (by simp)
+
+/-- The joint eigenvector of an intertwiner is its value at the generator. -/
+@[simp]
+theorem coe_jointHomOfCharacterEquiv_apply (f : (ofCharacter χ ω).jointHom A) :
+    (jointHomOfCharacterEquiv A χ ω f : V) = jointHom.toHom f ((ofCharacterCoord χ).symm 1) :=
+  (rfl)
+
+/-- The intertwiner of a joint eigenvector `v` sends the vector with coordinate `c` to `c • v`. -/
+@[simp]
+theorem jointHomOfCharacterEquiv_symm_apply (v : A.jointEigenspace χ ω)
+    (w : LieCharacterTwist χ.toLieCharacter (TrivialLieModule k 𝔤 k)) :
+    ((jointHomOfCharacterEquiv A χ ω).symm v : _ →ₗ⁅k,𝔤⁆ V) w = ofCharacterCoord χ w • (v : V) :=
+  (rfl)
 
 /-- **The multiplicity of a one-dimensional joint module** is the dimension of the joint
 eigenspace. -/
@@ -260,33 +301,43 @@ theorem commute_operator [IsLieAbelian 𝔤] [Ad.IsTrivial] [IsMulCommutative G]
   · simp [A.map_ρ]
   · simp [← map_mul, mul_comm' g h]
 
-/-- If the actions of `𝔤`, `K` and `G` are commutative and `K` acts trivially on `𝔤`, then a vector
-finite under the centre of `U(𝔤)` lies in a finite-dimensional subspace stable under the joint
-action, provided that `G` acts locally finitely. -/
-theorem exists_finiteDimensional_forall_operator_mem
-    [IsLieAbelian 𝔤] [Ad.IsTrivial] [IsMulCommutative G] (hK : ∀ a b, Commute (M.ρ a) (M.ρ b))
-    {v : V} (hv : IsCenterFinite k 𝔤 v) (hG : ∀ w, A.ρ.IsGFinite w) :
-    ∃ S : Submodule k V, FiniteDimensional k S ∧ v ∈ S ∧ ∀ i, ∀ w ∈ S, A.operator i w ∈ S := by
-  -- `U(𝔤)` is its own centre, so `U(𝔤) v` is finite-dimensional. Enlarge it for `K`, then for `G`.
+omit [Monoid G] in
+/-- If `𝔤` is commutative and `K` acts trivially on it, then a vector finite under the centre of
+`U(𝔤)` lies in a finite-dimensional subspace stable under `𝔤` and `K`. -/
+theorem exists_finiteDimensional_lie_mem_ρ_mem [IsLieAbelian 𝔤] [Ad.IsTrivial] (M : GKModule Ad V)
+    {v : V} (hv : IsCenterFinite k 𝔤 v) :
+    ∃ S : Submodule k V, FiniteDimensional k S ∧ v ∈ S ∧ (∀ x : 𝔤, ∀ w ∈ S, ⁅x, w⁆ ∈ S) ∧
+      ∀ a, ∀ w ∈ S, M.ρ a w ∈ S := by
+  -- `U(𝔤)` is its own centre, so `U(𝔤) v` is finite-dimensional. Enlarge it for `K`.
   let S₁ := LinearMap.range ((centralAction k 𝔤 V).toLinearMap.flip v)
   have : FiniteDimensional k S₁ := Module.Finite.iff_fg.2 (isCenterFinite_iff_fg_range.1 hv)
-  have h₁ (x : 𝔤) : S₁ ≤ S₁.comap (A.operator (.inl x)) := by
+  have h₁ (x : 𝔤) : S₁ ≤ S₁.comap (LieModule.toEnd k 𝔤 V x) := by
     rintro _ ⟨z, rfl⟩
     exact ⟨⟨_root_.UniversalEnvelopingAlgebra.ι k x,
       Subalgebra.mem_center_iff.2 fun u ↦ mul_comm _ _⟩ * z, by simp [centralAction_apply]⟩
-  have hK' (i) (a : K) : Commute (A.operator i) (M.ρ a) := by
-    simpa using A.commute_operator hK i (.inr (.inl a))
-  have hG' (i) (g : G) : Commute (A.operator i) (A.ρ g) := by
-    simpa using A.commute_operator hK i (.inr (.inr g))
-  obtain ⟨S₂, _, h₁₂, h₂⟩ := exists_finiteDimensional_subrepresentation_ge (ρ := M.ρ) S₁
+  obtain ⟨S₂, hS₂, h₁₂, h₂⟩ := exists_finiteDimensional_subrepresentation_ge (ρ := M.ρ) S₁
     fun w _ ↦ M.isGFinite w
-  obtain ⟨S₃, hS₃, h₂₃, h₃⟩ := exists_finiteDimensional_subrepresentation_ge (ρ := A.ρ)
-    S₂.toSubmodule fun w _ ↦ hG w
-  refine ⟨S₃.toSubmodule, hS₃, h₂₃ (h₁₂ ⟨1, by simp⟩), fun i w hw ↦ ?_⟩
+  have hK (x : 𝔤) (a : K) : Commute (LieModule.toEnd k 𝔤 V x) (M.ρ a) :=
+    LinearMap.ext fun w ↦ by simp [M.map_lie, isTrivial_apply]
+  exact ⟨S₂.toSubmodule, hS₂, h₁₂ ⟨1, by simp⟩, fun x _ hw ↦ h₂ _ (hK x) (h₁ x) hw,
+    fun a _ hw ↦ S₂.apply_mem_toSubmodule a hw⟩
+
+/-- If `𝔤` is commutative, `K` acts trivially on it and `G` acts locally finitely, then a vector
+finite under the centre of `U(𝔤)` lies in a finite-dimensional subspace stable under the joint
+action. -/
+theorem exists_finiteDimensional_forall_operator_mem [IsLieAbelian 𝔤] [Ad.IsTrivial]
+    (A : CommutingAction M G) {v : V} (hv : IsCenterFinite k 𝔤 v) (hG : ∀ w, A.ρ.IsGFinite w) :
+    ∃ S : Submodule k V, FiniteDimensional k S ∧ v ∈ S ∧ ∀ i, ∀ w ∈ S, A.operator i w ∈ S := by
+  obtain ⟨S₁, _, hvS, h𝔤, hK⟩ := exists_finiteDimensional_lie_mem_ρ_mem M hv
+  obtain ⟨S₂, hS₂, h₁₂, h₂⟩ := exists_finiteDimensional_subrepresentation_ge (ρ := A.ρ) S₁
+    fun w _ ↦ hG w
+  refine ⟨S₂.toSubmodule, hS₂, h₁₂ hvS, fun i w hw ↦ ?_⟩
   obtain x | a | g := i
-  · exact h₃ _ (hG' _) (h₂ _ (hK' _) (h₁ x)) hw
-  · exact h₃ _ (hG' _) (fun w hw ↦ by simpa using S₂.apply_mem_toSubmodule a hw) hw
-  · simpa using S₃.apply_mem_toSubmodule g hw
+  · exact h₂ _ (fun g ↦ LinearMap.ext fun w ↦ by simp [A.map_lie])
+      (fun w hw ↦ by simpa using h𝔤 x w hw) hw
+  · exact h₂ _ (fun g ↦ LinearMap.ext fun w ↦ by simp [A.map_ρ])
+      (fun w hw ↦ by simpa using hK a w hw) hw
+  · simpa using S₂.apply_mem_toSubmodule g hw
 
 /-- **One-dimensional subquotients come from joint eigenvectors**, for commuting actions. Let the
 actions of `𝔤`, `K` and `G` be commutative, with `K` acting trivially on `𝔤`, let every vector be
@@ -306,11 +357,8 @@ theorem isSubquotientOf_ofCharacter_iff
   let η : 𝔤 ⊕ K ⊕ G → k :=
     Sum.elim χ.toLieCharacter (Sum.elim (fun a ↦ χ.toMonoidHom a) fun g ↦ ω g)
   have hη (i) (w) : (ofCharacter χ ω).operator i w = η i • w := by
-    have h := mem_jointEigenspace.1
-      (jointEigenspace_ofCharacter (χ := χ) (ω := ω) ▸ Submodule.mem_top (x := w))
-    obtain x | a | g := i
-    exacts [by simpa [η] using h.1 x, by simpa [η] using h.2.1 a, by simpa [η] using h.2.2 g]
-  obtain ⟨S, _, huS, hS⟩ := A.exists_finiteDimensional_forall_operator_mem hK (h𝔤 u) hG
+    obtain x | a | g := i <;> simp [η]
+  obtain ⟨S, _, huS, hS⟩ := A.exists_finiteDimensional_forall_operator_mem (h𝔤 u) hG
   have : FiniteDimensional k U.subtype.ker := by rw [U.ker_subtype]; infer_instance
   obtain ⟨y, -, hy0, hy⟩ := exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap
     (S := S.comap U.subtype) (f := fun i ↦ (A.operator i).restrict (hU i))
@@ -334,7 +382,7 @@ theorem IsIrreducible.finrank_eq_one_of_isSubquotientOf [IsAlgClosed k]
   obtain ⟨w, hw⟩ := exists_ne (0 : W)
   obtain ⟨u, rfl⟩ := hs w
   -- The image of a finite-dimensional stable subspace is stable and nonzero, so it is all of `W`.
-  obtain ⟨S, _, huS, hS⟩ := A.exists_finiteDimensional_forall_operator_mem hK (h𝔤 u) hG
+  obtain ⟨S, _, huS, hS⟩ := A.exists_finiteDimensional_forall_operator_mem (h𝔤 u) hG
   have : FiniteDimensional k U.subtype.ker := by rw [U.ker_subtype]; infer_instance
   have hW : (S.comap U.subtype).map f = ⊤ := by
     refine htop _ ?_ ((Submodule.ne_bot_iff _).2 ⟨f u, ⟨u, huS, rfl⟩, hw⟩)
@@ -367,10 +415,9 @@ theorem exists_jointEigenspace_eq_top {K : Type*} [Group K] {Ad : Representation
     ∃ (χ : PairCharacter Ad) (ω : G →* kˣ), A.jointEigenspace χ ω = ⊤ := by
   have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ h
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have hμ (a : K) (v : V) : M.ρ a v = (M.ρ.detChar a : k) • v := by
-    rw [coe_detChar_apply, LinearMap.apply_eq_det_smul_of_finrank_eq_one h]
-  have hω (g : G) (v : V) : A.ρ g v = (A.ρ.detChar g : k) • v := by
-    rw [coe_detChar_apply, LinearMap.apply_eq_det_smul_of_finrank_eq_one h]
+  have : FiniteDimensional k V := Module.finite_of_finrank_eq_succ h
+  have hμ := M.ρ.apply_eq_detChar_smul_of_finrank_le_one h.le
+  have hω := A.ρ.apply_eq_detChar_smul_of_finrank_le_one h.le
   let e := LinearEquiv.smul_id_of_finrank_eq_one h
   let c : 𝔤 →ₗ[k] k := e.symm.toLinearMap ∘ₗ (LieModule.toEnd k 𝔤 V).toLinearMap
   have hc (x : 𝔤) (v : V) : ⁅x, v⁆ = c x • v :=
@@ -388,19 +435,16 @@ variable [TopologicalSpace G] {χ : PairCharacter Ad} {ω : G →* kˣ}
 /-- **The one-dimensional joint module of a smooth character is admissible**, and conversely. -/
 @[simp]
 theorem isAdmissible_ofCharacter_iff : (ofCharacter χ ω).IsAdmissible ↔ IsSmoothCharacter ω := by
-  have hsmul (g : G) (v) : (ofCharacter χ ω).ρ g v = (ω g : k) • v :=
-    (mem_jointEigenspace.1 (jointEigenspace_ofCharacter (χ := χ) (ω := ω) ▸
-      Submodule.mem_top (x := v))).2.2 g
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have := h.isSmooth
     have := (isIrreducible_ofCharacter (χ := χ) (ω := ω)).nontrivial
-    exact isSmoothCharacter_of_forall_apply_eq_smul hsmul
+    exact isSmoothCharacter_of_forall_apply_eq_smul (ofCharacter_ρ_apply (χ := χ) (ω := ω))
   · have : FiniteDimensional k (LieCharacterTwist χ.toLieCharacter (TrivialLieModule k 𝔤 k)) :=
       Module.finite_of_finrank_eq_succ (finrank_ofCharacter χ)
     have : (ofCharacter χ ω).ρ.IsSmooth := ⟨fun v ↦ by
       obtain rfl | hv := eq_or_ne v 0
       · simp [stabilizer_zero]
-      · rw [← ker_eq_stabilizer_of_forall_apply_eq_smul (ω := ω) hsmul hv]
+      · rw [← ker_eq_stabilizer_of_forall_apply_eq_smul ofCharacter_ρ_apply hv]
         exact isSmoothCharacter_iff.1 h⟩
     exact isAdmissible_of_finiteDimensional _
 

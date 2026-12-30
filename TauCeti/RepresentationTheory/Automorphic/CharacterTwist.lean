@@ -11,7 +11,7 @@ import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 import TauCeti.Geometry.Lie.AutomaticSmoothness
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Analysis.Asymptotics.ModerateGrowth
@@ -157,6 +157,18 @@ theorem rightTranslate_characterUnit [ContMDiffMul I ∞ G] [ContinuousConstSMul
       (χ.val y : ℂ) • (characterUnit χ : adelicSmoothFunctions I G D) := by
   refine Subtype.ext (funext fun p ↦ ?_)
   have h : χ.val (p.1 * y.1, p.2 * y.2) = χ.val p * χ.val y := map_mul χ.val p y
+  simp [h, mul_comm]
+
+/-- The function `χ` is an eigenvector of right translation by the finite group `D`, with
+eigenvalue the finite part of `χ`. -/
+@[simp]
+theorem finiteRightTranslate_characterUnit [ContinuousConstSMul (ConjAct D) D]
+    (χ : smoothCharacters I G D) (t : D) :
+    finiteRightTranslate I G D t (characterUnit χ : adelicSmoothFunctions I G D) =
+      (χ.val (1, t) : ℂ) • (characterUnit χ : adelicSmoothFunctions I G D) := by
+  refine Subtype.ext (funext fun p ↦ ?_)
+  have h : χ.val (p.1, p.2 * t) = χ.val p * χ.val (1, t) := by
+    simp [← map_mul, Prod.mul_def]
   simp [h, mul_comm]
 
 /-! ### The differential of a character -/
@@ -414,15 +426,13 @@ theorem mem_smoothCharacters_iff_continuous [FiniteDimensional ℝ E] [LieGroup 
     have h₁ : ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x : G ↦ χ (x, 1) :=
       Lie.contMDiff_of_continuous_monoidHom (χ.comp (MonoidHom.inl G D))
         (h.comp (.prodMk_left 1))
-    -- The units of `ℂ` have no small subgroups, so `χ` is trivial on an open subgroup of `D`.
     let f : D →ₜ* ℂˣ := ⟨χ.comp (MonoidHom.inr G D), h.comp (.prodMk_right 1)⟩
-    obtain ⟨N, hN, hNf⟩ := f.exists_mem_nhds_one_forall_le_ker
-    obtain ⟨J, hJ⟩ := NonarchimedeanGroup.is_nonarchimedean N hN
+    let J : OpenSubgroup D := ⟨f.ker, isSmoothCharacter_iff.1 f.isSmoothCharacter⟩
     refine mem_smoothCharacters.2 (mem_iff.2 ⟨J, mem_level_iff.2 ⟨fun t ↦ ?_, fun x t ht ↦ ?_⟩⟩)
     · rw [funext fun x ↦ congrArg Units.val (hχ (x, t))]
       simp only [Units.val_mul]
       exact (Units.contMDiff_val.comp h₁).mul contMDiff_const
-    · have h1 : χ (1, t) = 1 := MonoidHom.mem_ker.1 (hNf J hJ ht)
+    · have h1 : χ (1, t) = 1 := MonoidHom.mem_ker.1 ht
       refine mem_rightTranslationStabilizer.2 fun s ↦ ?_
       rw [show (x, s * t) = (x, s) * (1, t) by simp, map_mul, h1, mul_one]
 

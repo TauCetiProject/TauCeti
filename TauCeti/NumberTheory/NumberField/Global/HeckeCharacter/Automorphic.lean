@@ -22,17 +22,17 @@ ideles it is smooth of finite level and left invariant under `Kˣ`, and the line
 one-dimensional module for the Lie algebra, the maximal compact subgroup and the finite ideles.
 
 The main result says that these lines are the automorphic representations of `GL₁`. It is proved for
-every space `A` of functions on `Kˣ \ 𝔸_Kˣ` that are smooth of finite level, finite under the centre
-of the enveloping algebra and finite under translation by the finite ideles: the irreducible
-admissible subquotients of `A` are the one-dimensional modules of the Hecke characters in `A`, and
-each of them comes from exactly one Hecke character. By
-`TauCeti.adelicSmoothFunctions.multiplicity_ofCharacter_eq_one` it has multiplicity one in `A`.
+every space `A` of functions on `Kˣ \ 𝔸_Kˣ` that are smooth of finite level and finite under the
+centre of the enveloping algebra: the irreducible admissible subquotients of `A` are the
+one-dimensional modules of the Hecke characters in `A`, and each of them comes from exactly one
+Hecke character. By `TauCeti.adelicSmoothFunctions.multiplicity_ofCharacter_eq_one` it has
+multiplicity one in `A`. The arithmetic of `K` enters through the finiteness of the class group,
+which makes the functions in `A` finite under translation by the finite ideles.
 
 ## Main definitions
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.toSmoothCharacter`: a Hecke character as a smooth
   character of the units of the mixed space times the finite ideles.
-* `TauCeti.GlobalNumberFields.principalMixedSubgroup`: the image of `Kˣ` in that group.
 
 ## Main results
 
@@ -57,21 +57,7 @@ open scoped ContDiff Manifold NumberField TensorProduct
 
 namespace TauCeti.GlobalNumberFields
 
-variable (K : Type*) [Field K] [NumberField K]
-
-/-- The image of the principal ideles `Kˣ` in the units of the mixed space times the finite
-ideles. -/
-def principalMixedSubgroup :
-    Subgroup ((mixedEmbedding.mixedSpace K)ˣ × (FiniteAdeleRing (𝓞 K) K)ˣ) :=
-  (IdeleGroup.principalSubgroup (𝓞 K) K).map (ideleEquivMixedSpace K : _ →* _)
-
-variable {K}
-
-@[simp]
-theorem ideleEquivMixedSpace_mem_principalMixedSubgroup {x : IdeleGroup (𝓞 K) K} :
-    ideleEquivMixedSpace K x ∈ principalMixedSubgroup K ↔
-      x ∈ IdeleGroup.principalSubgroup (𝓞 K) K :=
-  Subgroup.mem_map_iff_mem (ideleEquivMixedSpace K).injective
+variable {K : Type*} [Field K] [NumberField K]
 
 namespace HeckeCharacter
 
@@ -93,6 +79,16 @@ open scoped Classical in
 theorem toSmoothCharacter_ideleEquivMixedSpace (χ : HeckeCharacter K) (x : IdeleGroup (𝓞 K) K) :
     (toSmoothCharacter χ).val (ideleEquivMixedSpace K x) = χ (QuotientGroup.mk x) :=
   congrArg (fun y ↦ χ (QuotientGroup.mk y)) ((ideleEquivMixedSpace K).symm_apply_apply x)
+
+open scoped Classical in
+/-- The archimedean part of the smooth character is the character on the archimedean ideles. -/
+@[simp]
+theorem toSmoothCharacter_mk_one (χ : HeckeCharacter K) (u : (mixedEmbedding.mixedSpace K)ˣ) :
+    (toSmoothCharacter χ).val (u, 1) =
+      χ (QuotientGroup.mk (IdeleGroup.ofInfiniteIdele (𝓞 K) K
+        (Units.map ((InfiniteAdeleRing.ringEquiv_mixedSpace K).symm : _ →* _) u))) := by
+  rw [← (ideleEquivMixedSpace K).apply_symm_apply (u, 1), toSmoothCharacter_ideleEquivMixedSpace,
+    ideleEquivMixedSpace_symm_apply, map_one, mul_one]
 
 open scoped Classical in
 /-- The two notions of finite part of a Hecke character agree. -/
@@ -126,11 +122,13 @@ theorem mem_range_toSmoothCharacter_iff
     let ψ : IdeleGroup (𝓞 K) K →* ℂˣ := χ.val.comp (ideleEquivMixedSpace K : _ →* _)
     have hψ : Continuous ψ :=
       (mem_smoothCharacters_iff_continuous.1 χ.property).comp (ideleEquivMixedSpace K).continuous
-    refine ⟨⟨QuotientGroup.lift _ ψ fun x hx ↦
-      h (ideleEquivMixedSpace_mem_principalMixedSubgroup.2 hx), hψ.quotient_lift _⟩, ?_⟩
+    have hker : IdeleGroup.principalSubgroup (𝓞 K) K ≤ ψ.ker := fun x hx ↦
+      h (ideleEquivMixedSpace_mem_principalMixedSubgroup.2 hx)
+    refine ⟨⟨QuotientGroup.lift _ ψ hker, hψ.quotient_lift _⟩, ?_⟩
     refine Subtype.ext (MonoidHom.ext fun p ↦ ?_)
     obtain ⟨x, rfl⟩ := (ideleEquivMixedSpace K).surjective p
-    exact toSmoothCharacter_ideleEquivMixedSpace _ x
+    -- Both sides are the value of `ψ` at the representative `x`.
+    exact (toSmoothCharacter_ideleEquivMixedSpace _ x).trans (QuotientGroup.lift_mk _ hker x)
 
 section Automorphic
 
@@ -142,12 +140,14 @@ variable {C : Type*} [Group C] {j : C →* (mixedEmbedding.mixedSpace K)ˣ}
 
 open scoped Classical in
 /-- **The automorphic representations of `GL₁` are the Hecke characters.** Let `C` be a group
-mapping to the units of the mixed space of `K`, whose image contains the elements of square one,
-such as the maximal compact subgroup. Let `r` realize the joint module `A` as a space of smooth
-functions of finite level on the ideles that are left invariant under `Kˣ`, finite under the centre
-of the enveloping algebra and finite under translation by the finite ideles. Then the irreducible
-admissible subquotients of `A` are the one-dimensional modules of the Hecke characters that lie in
-this space of functions, and each comes from a unique Hecke character. -/
+mapping to the units of the mixed space of `K`, whose image meets every connected component, such as
+the maximal compact subgroup or the group of signs at the real places (see
+`TauCeti.NumberField.mixedEmbedding.connectedComponentOfOne_sup_eq_top_of_forall_sign_mem`). Let `r`
+realize the joint module `A` as a space of smooth functions of finite level on the ideles that are
+left invariant under `Kˣ` and finite under the centre of the enveloping algebra. Then the
+irreducible admissible subquotients of `A` are the one-dimensional modules of the Hecke characters
+that lie in this space of functions, and each comes from a unique Hecke character. No growth
+condition is assumed, and finiteness under the finite ideles is a consequence. -/
 theorem isIrreducibleAdmissibleSubquotientOf_iff_existsUnique_heckeCharacter
     {V : Type*} [AddCommGroup V] [Module ℂ V]
     [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, mixedEmbedding.mixedSpace K)
@@ -171,11 +171,10 @@ theorem isIrreducibleAdmissibleSubquotientOf_iff_existsUnique_heckeCharacter
     (hr : Function.Injective r)
     (hC : ∀ a v, r (M.ρ a v) = rightTranslate _ _ _ (j a, 1) (r v))
     (hD : ∀ t v, r (A.ρ t v) = finiteRightTranslate _ _ _ t (r v))
-    (hj : ∀ u, u ^ 2 = 1 → u ∈ j.range)
+    (hj : Subgroup.connectedComponentOfOne (mixedEmbedding.mixedSpace K)ˣ ⊔ j.range = ⊤)
     (hinv : ∀ v, r v ∈ leftInvariant _ (principalMixedSubgroup K))
     (h𝔤 : ∀ v : V, UniversalEnvelopingAlgebra.IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra
-      𝓘(ℝ, mixedEmbedding.mixedSpace K) (mixedEmbedding.mixedSpace K)ˣ) v)
-    (hfin : ∀ v, A.ρ.IsGFinite v) :
+      𝓘(ℝ, mixedEmbedding.mixedSpace K) (mixedEmbedding.mixedSpace K)ˣ) v) :
     B.IsIrreducibleAdmissibleSubquotientOf A ↔
       ∃! χ : HeckeCharacter K,
         (characterUnit (toSmoothCharacter χ) : adelicSmoothFunctions _ _ _) ∈ r.range ∧
@@ -185,8 +184,11 @@ theorem isIrreducibleAdmissibleSubquotientOf_iff_existsUnique_heckeCharacter
             (ofCharacter (pairCharacter j (toSmoothCharacter χ))
               (adelicSmoothFunctions.finitePart (toSmoothCharacter χ))).ρ.IsIntertwiningMap B.ρ
                 q.toLieModuleHom.toLinearMap ∧ Function.Bijective q := by
-  refine (isIrreducibleAdmissibleSubquotientOf_iff_existsUnique_smoothCharacter hr hC hD
-    (connectedComponentOfOne_sup_eq_top_of_forall_sq_eq_one_mem hj) h𝔤 hfin).trans ?_
+  -- Finiteness under the finite ideles comes from the finiteness of the class group.
+  have hfin (v) : A.ρ.IsGFinite v := isGFinite_of_mem_leftInvariant hr hC hD hj
+    finiteIndex_map_snd_principalMixedSubgroup_sup (h𝔤 v) (hinv v)
+  refine (isIrreducibleAdmissibleSubquotientOf_iff_existsUnique_smoothCharacter hr hC hD hj h𝔤
+    hfin).trans ?_
   -- A smooth character in the space of functions is trivial on `Kˣ`, so it is a Hecke character.
   refine toSmoothCharacter_injective.existsUnique_iff_of_forall_mem_range fun φ hφ ↦ ?_
   obtain ⟨v, hv⟩ := (LieModuleHom.mem_range _ _).1 hφ.1
