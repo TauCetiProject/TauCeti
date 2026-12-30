@@ -90,20 +90,6 @@ example (x₀ : EuclideanSpace ℝ ι) {t : ℝ} (ht : 0 ≤ t) (y : EuclideanSp
     integral_add_measure, integral_dirac, sq_sqrt ht, one_smul, sub_neg_eq_add]
   simp [div_eq_inv_mul]
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- The symmetric two-point law `(δ_{x₀} + δ_{-x₀}) / 2` is a probability measure. -/
-theorem isProbabilityMeasure_smul_dirac_add_dirac_neg (x₀ : EuclideanSpace ℝ ι) :
-    IsProbabilityMeasure ((2⁻¹ : ℝ≥0∞) • (Measure.dirac x₀ + Measure.dirac (-x₀))) := by
-  constructor
-  simp only [smul_apply, add_apply, measure_univ, smul_eq_mul]
-  rw [one_add_one_eq_two, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]
-
-omit [DecidableEq ι] in
-/-- The symmetric two-point law `(δ_{x₀} + δ_{-x₀}) / 2` has a finite second moment. -/
-theorem memLp_id_smul_dirac_add_dirac_neg (x₀ : EuclideanSpace ℝ ι) :
-    MemLp id 2 ((2⁻¹ : ℝ≥0∞) • (Measure.dirac x₀ + Measure.dirac (-x₀))) :=
-  ((memLp_dirac (by simp)).add_measure (memLp_dirac (by simp))).smul_measure (by simp)
-
 /-- In positive dimension, along the heat flow of the symmetric two-point law the differential
 entropy tends to `⊥` as `t → 0⁺`, the entropy of the law itself, which has no density. -/
 example [Nonempty ι] (x₀ : EuclideanSpace ℝ ι) :
@@ -111,9 +97,11 @@ example [Nonempty ι] (x₀ : EuclideanSpace ℝ ι) :
         (((2⁻¹ : ℝ≥0∞) • (Measure.dirac x₀ + Measure.dirac (-x₀))) ∗
           multivariateGaussian 0 (t • 1)))
       (𝓝[>] 0) (𝓝 ⊥) := by
-  have := isProbabilityMeasure_smul_dirac_add_dirac_neg x₀
-  convert tendsto_differentialEntropy_conv_nhdsGT_zero
-    (memLp_id_smul_dirac_add_dirac_neg x₀) using 2
+  have : IsProbabilityMeasure ((2⁻¹ : ℝ≥0∞) • (Measure.dirac x₀ + Measure.dirac (-x₀))) :=
+    ⟨by simp [ENNReal.inv_two_add_inv_two]⟩
+  have hμ : MemLp id 2 ((2⁻¹ : ℝ≥0∞) • (Measure.dirac x₀ + Measure.dirac (-x₀))) :=
+    ((memLp_dirac (by simp)).add_measure (memLp_dirac (by simp))).smul_measure (by simp)
+  convert tendsto_differentialEntropy_conv_nhdsGT_zero hμ using 2
   refine (differentialEntropy_eq_bot_of_countable (Set.countable_singleton x₀) ?_).symm
   simp
 
@@ -123,8 +111,10 @@ example (x₀ : EuclideanSpace ℝ ι) {t : ℝ} (ht : 0 < t) :
     differentialEntropy
         (((2⁻¹ : ℝ≥0∞) • (Measure.dirac x₀ + Measure.dirac (-x₀))) ∗
           multivariateGaussian 0 (t • 1)) ≠ ⊥ := by
-  have := isProbabilityMeasure_smul_dirac_add_dirac_neg x₀
-  rw [differentialEntropy_conv_multivariateGaussian (memLp_id_smul_dirac_add_dirac_neg x₀) ht]
+  have : IsProbabilityMeasure ((2⁻¹ : ℝ≥0∞) • (Measure.dirac x₀ + Measure.dirac (-x₀))) :=
+    ⟨by simp [ENNReal.inv_two_add_inv_two]⟩
+  rw [differentialEntropy_conv_multivariateGaussian
+    (((memLp_dirac (by simp)).add_measure (memLp_dirac (by simp))).smul_measure (by simp)) ht]
   exact EReal.coe_ne_bot _
 
 /-- In positive dimension, along the heat flow of the symmetric two-point law the differential
@@ -134,8 +124,10 @@ example [Nonempty ι] (x₀ : EuclideanSpace ℝ ι) :
         (((2⁻¹ : ℝ≥0∞) • (Measure.dirac x₀ + Measure.dirac (-x₀))) ∗
           multivariateGaussian 0 (t • 1)))
       (Set.Ioi 0) := by
-  have := isProbabilityMeasure_smul_dirac_add_dirac_neg x₀
-  exact strictMonoOn_differentialEntropy_conv (memLp_id_smul_dirac_add_dirac_neg x₀)
+  have : IsProbabilityMeasure ((2⁻¹ : ℝ≥0∞) • (Measure.dirac x₀ + Measure.dirac (-x₀))) :=
+    ⟨by simp [ENNReal.inv_two_add_inv_two]⟩
+  exact strictMonoOn_differentialEntropy_conv
+    (((memLp_dirac (by simp)).add_measure (memLp_dirac (by simp))).smul_measure (by simp))
 
 /-! ### Stam's inequality for Gaussian laws -/
 
