@@ -8,8 +8,6 @@ module
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Measure.Regular
 public import Mathlib.Topology.Algebra.ProperAction.Basic
-public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
-import TauCeti.MeasureTheory.Group.Action
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
@@ -20,33 +18,18 @@ The orbit space `MulAction.orbitRel.Quotient H X` carries the quotient topology 
 σ-algebra. This file shows that the quotient σ-algebra is the Borel σ-algebra, and that a measure on
 the orbit space that is finite on compact sets is regular, so it is a Radon measure.
 
-For a subgroup `Γ` of a topological group `G`, the right translations of `Γ \ G` are measurable.
-
 ## Main results
 
 * `MulAction.borelSpace_orbitRel_quotient`: the quotient σ-algebra is the Borel σ-algebra.
 * `MeasureTheory.Measure.regular_of_isFiniteMeasureOnCompacts_orbitRel_quotient`: measures finite on
   compact sets are regular.
-* `MulAction.measurableConstSMul_mulOpposite_orbitRel_quotient`: right translations of `Γ \ G` are
-  measurable.
 
-All have additive versions.
+Both have additive versions.
 -/
 
 public section
 
 open MeasureTheory MulAction
-
-/-- For a subgroup `Γ` of a topological group `G` with its Borel σ-algebra, the right translations
-of `Γ \ G` are measurable. The general instances imply this one. Recording it for this shape of
-action keeps instance search short when `G` is a concrete group with many structures, such as the
-units of a quaternion algebra over the adeles. -/
-@[to_additive /-- For an additive subgroup `Γ` of a topological additive group `G` with its Borel
-σ-algebra, the right translations of `Γ \ G` are measurable. -/]
-instance MulAction.measurableConstSMul_mulOpposite_orbitRel_quotient {G : Type*} [Group G]
-    [TopologicalSpace G] [ContinuousMul G] [MeasurableSpace G] [BorelSpace G] (Γ : Subgroup G) :
-    MeasurableConstSMul Gᵐᵒᵖ (orbitRel.Quotient Γ G) :=
-  inferInstance
 
 variable {H X : Type*} [Group H] [MulAction H X] [TopologicalSpace H] [TopologicalSpace X]
   [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X] [MeasurableSpace X]

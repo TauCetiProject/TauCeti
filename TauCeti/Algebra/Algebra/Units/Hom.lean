@@ -20,8 +20,8 @@ scalars are central.
 
 * `AlgHom.units_map_units_map_of_comp_eq`: a commutative square of algebra homomorphisms
   induces a commutative square on units.
-* `Subgroup.subgroupOf_range_unitsMap_algebraMap_le_center`: the scalar units in a subgroup of `Aˣ` are
-  central in it.
+* `Subgroup.subgroupOf_range_unitsMap_algebraMap_le_center`: the scalar units in a subgroup of
+  `Aˣ` are central in it.
 -/
 
 public section

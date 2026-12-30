@@ -74,8 +74,11 @@ theorem unitsMap_mapAlgHom :
         adelicUnitEmbedding a b :=
   MonoidHom.ext fun γ ↦ Units.ext (by simp)
 
-/-- The rational units `ℍ[F,a,b]ˣ` as a subgroup of the units of `ℍ[𝔸_F,a,b]` of norm one, which
-contain them by the product formula. -/
+/-- The rational units `ℍ[F,a,b]ˣ` as a subgroup of the units of `ℍ[𝔸_F,a,b]` of norm one. No
+rational unit is lost: the image of each has norm one by the product formula, which is
+`TauCeti.GlobalNumberFields.unitsMap_mem_normOneUnits` for the base change
+`TauCeti.QuaternionAlgebra.isBaseChange_mapAlgHom`, rewritten with
+`TauCeti.QuaternionAlgebra.unitsMap_mapAlgHom`. -/
 noncomputable abbrev rationalUnitsSubgroupOf :
     Subgroup (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :=
   (adelicUnitEmbedding a b).range.subgroupOf _
