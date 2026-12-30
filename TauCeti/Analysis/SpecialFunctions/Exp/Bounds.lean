@@ -57,6 +57,8 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
   for every real `t`, and
   `TauCeti.one_div_sub_one_div_two_le_exp_neg_div_one_sub_exp_neg_sq`:
   `(1 / t - 1) / 2 ≤ exp (-t) / (1 - exp (-t) ^ 2)` for every real `t`.
+* `TauCeti.abs_one_div_sub_one_div_one_sub_exp_neg_le`: `|1 / t - 1 / (1 - exp (-t))| ≤ 1` for
+  every real `t`.
 * `TauCeti.mul_inv_one_sub_exp_neg_le`: `x / (1 - exp (-x)) ≤ 2 ^ x` for `0 < x`.
 * `TauCeti.sq_add_add_half_div_sq_sub_add_half_le_exp_two_div`:
   the quadratic quotient `(t² + t + 1/2) / (t² - t + 1/2)` is bounded by `exp (2 / t)`
@@ -371,6 +373,23 @@ theorem one_div_sub_one_le_exp_neg_div_one_sub_exp_neg (t : ℝ) :
   rcases ht.lt_or_gt with ht | ht
   · exact one_div_le_one_div_of_neg_of_le ht hle
   · exact one_div_le_one_div_of_le (sub_pos.2 (exp_lt_one_iff.2 (neg_lt_zero.2 ht))) hle
+
+/-- For every real `t`, `|1 / t - 1 / (1 - exp (-t))| ≤ 1`: for `t ≠ 0` the difference lies in
+`[-1, 0]`, and at `t = 0` it is `0`. The two bounds are
+`one_div_sub_one_le_exp_neg_div_one_sub_exp_neg` at `t` and at `-t`. -/
+theorem abs_one_div_sub_one_div_one_sub_exp_neg_le (t : ℝ) :
+    |1 / t - 1 / (1 - exp (-t))| ≤ 1 := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  have h₁ := one_div_sub_one_le_exp_neg_div_one_sub_exp_neg t
+  have h₂ := one_div_sub_one_le_exp_neg_div_one_sub_exp_neg (-t)
+  have hne := Real.one_sub_exp_neg_ne_zero ht
+  have hne' := Real.one_sub_exp_neg_ne_zero (neg_ne_zero.2 ht)
+  rw [show exp (-t) / (1 - exp (-t)) = 1 / (1 - exp (-t)) - 1 by field_simp; ring] at h₁
+  rw [show exp (- -t) / (1 - exp (- -t)) = -(1 / (1 - exp (-t))) by
+    rw [← neg_div, div_eq_div_iff hne' hne, mul_sub, ← exp_add, neg_add_cancel, exp_zero]
+    ring, one_div_neg_eq_neg_one_div] at h₂
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- For every real `t`, `(1 / t - 1) / 2 ≤ exp (-t) / (1 - exp (-t) ^ 2)`. -/
 theorem one_div_sub_one_div_two_le_exp_neg_div_one_sub_exp_neg_sq (t : ℝ) :
