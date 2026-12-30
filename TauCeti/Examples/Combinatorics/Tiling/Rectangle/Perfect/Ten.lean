@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.SpanningTree
 public import TauCeti.Combinatorics.Tiling.Rectangle.SmithNetwork
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.Tiling.Rectangle.IncMatrix
+import TauCeti.Combinatorics.Tiling.Rectangle.SpanningTree
 
 /-!
 # Moroń's squared rectangle with sides 65 and 47
@@ -21,6 +22,9 @@ of its Smith network.
   (`level_eq`).
 * It has `130` spanning trees (`numSpanningTrees_smithNetwork`), and its spanning forests rooted at
   the top and the bottom edge have total weight `94` (`sum_rootedForests_smithNetwork`).
+* The paths from the top to the bottom edge in the spanning trees cross the wire of a square
+  downwards, net of upward crossings, as many times as twice the side of the square
+  (`sum_pathCrossing_smithNetwork`).
 
 So the full sides of the rectangle in the sense of Brooks, Smith, Stone and Tutte, `130` and `94`,
 are twice its sides.
@@ -165,6 +169,18 @@ theorem sum_rootedForests_smithNetwork :
   rw [tiling.sum_rootedForests_smithNetwork (by norm_num) (by simp),
     sum_prod_edgeCond_smithNetwork, tiling_W, tiling_H]
   norm_num
+
+/-- **Full sides.** Add up over the spanning trees of the Smith network the signed crossings of the
+wire of a square by the path from the top to the bottom edge, a downward crossing counting `1` and
+an upward one `-1`. The total is twice the side of the square. -/
+theorem sum_pathCrossing_smithNetwork (i : Fin 10) :
+    ((∑ T ∈ tiling.smithNetwork.graph.spanningTrees, pathCrossing T (tiling.topOf 9)
+      (tiling.bottomOf 0) (tiling.topOf i) (tiling.bottomOf i) : ℤ) : ℝ) = 2 * tiling.a i := by
+  have h := tiling.a_mul_numSpanningTrees_eq_sum_pathCrossing_mul_W (fun i => by simp)
+    injective_tiling_a (i₀ := 9) (j₀ := 0) (by norm_num) (by simp) i
+  rw [numSpanningTrees_smithNetwork, tiling_W] at h
+  push_cast at h ⊢
+  linarith
 
 end SpanningTrees
 

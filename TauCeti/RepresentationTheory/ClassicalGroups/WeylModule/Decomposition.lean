@@ -28,7 +28,7 @@ Young symmetrizer in `(kⁿ)^{⊗|μ|}`. This is `TauCeti.schurWeylEquiv`, an eq
 representations of `S_d × GL n k`; the summand `a ⊗ w` goes to `a · w`, with `w` read in
 `(kⁿ)^{⊗d}` by relabeling its tensor factors.
 
-Two inputs are combined. The decomposition `⨁_μ k[S_d] c_μ ⊗ c_μ M ≅ M` of any finite-dimensional
+Two inputs are combined. The decomposition `⨁_μ k[S_d] c_μ ⊗ c_μ M ≅ M` of any
 representation of `S_d` (`Representation.youngSymmetrizerEquiv`) applies to `M = (kⁿ)^{⊗d}`, and is
 `GL n k`-equivariant because `GL n k` commutes with `k[S_d]` and so acts on each image `c_μ M`.
 That image is the Weyl module of the shape of `μ`, once the labels `Fin |μ|` of the diagram are
@@ -223,7 +223,8 @@ private theorem schurWeylDecompositionLinearEquiv_lof_tmul
     schurWeylDecompositionLinearEquiv n d (DirectSum.lof ℂ _ _ μ (s ⊗ₜ w)) =
       schurWeylEquiv ℂ n d (DirectSum.lof ℂ d.Partition _ μ.val
         (μ.val.spanYoungSymmetrizerEquivSpechtModuleℂ.symm s ⊗ₜ w)) := by
-  simp [schurWeylDecompositionLinearEquiv, DirectSum.coe_congrLinearEquiv]
+  simp [schurWeylDecompositionLinearEquiv, DirectSum.coe_congrLinearEquiv,
+    Representation.Equiv.coe_invFun]
 
 /-- The linear equivalence `schurWeylDecompositionLinearEquiv` intertwines the actions of
 `S_d × GL n ℂ`. -/

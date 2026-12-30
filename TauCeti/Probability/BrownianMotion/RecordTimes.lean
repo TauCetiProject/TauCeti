@@ -46,7 +46,9 @@ probability is `(2 / π) arctan √(ε / a)`.
 The record times are the zero set of `M - B`, where `M` is the running maximum. Lévy's theorem,
 which identifies `M - B` with `|B|` in law as processes, explains why the last probability is also
 that of a zero of `B` in the window. It also transfers the lower bound on the dimension to the zero
-set of Brownian motion (Bishop–Peres, Theorem 6.10.6); that transfer is not carried out here.
+set of Brownian motion (Bishop–Peres, Theorem 6.10.6). That transfer is not carried out here; the
+dimension of the zero set is computed by another route in
+`ProbabilityTheory.IsBrownianReal.ae_dimH_levelSet_zero_eq`.
 
 ## Main results
 

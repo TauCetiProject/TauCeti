@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Young.LittlewoodRichardson.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Algebra
 import TauCeti.LinearAlgebra.Basis.NonnegRepr.Map
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.LittlewoodRichardson
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
 
 /-!
 # The Littlewood–Richardson rule in the symmetric functions
@@ -29,9 +30,13 @@ to the alphabets `Fin d`.
 
 * `TauCeti.SymmetricFunction.of_stableSchur_mul_of_stableSchur_eq_sum_natCard_lrTableau`: **the
   Littlewood–Richardson rule** `s_λ s_μ = ∑_ν c^ν_(λμ) s_ν` in `Λ_R`.
+* `TauCeti.SymmetricFunction.schurBasis_repr_of_stableSchur_mul_of_stableSchur`: the rule in
+  coordinates, the coefficient of `s_ν` in `s_λ s_μ` being `c^ν_(λμ)` for every Young diagram `ν`.
 * `TauCeti.SymmetricFunction.schurBasis_repr_mul_nonneg`: over an ordered commutative ring, the
   product of two symmetric functions with nonnegative Schur coordinates has nonnegative Schur
   coordinates.
+* `TauCeti.natCard_lrTableau_comm`: the symmetry `c^ν_(λμ) = c^ν_(μλ)` of the
+  Littlewood–Richardson coefficients.
 
 ## References
 
@@ -82,4 +87,36 @@ theorem schurBasis_repr_mul_nonneg {R : Type*} [CommRing R] [PartialOrder R] [Is
   rw [map_nsmul, _root_.smul_apply, ← schurBasis_apply ⟨_, ν⟩]
   exact nsmul_nonneg ((schurBasis R).repr_self_nonneg _ κ) _
 
+/-- **The Littlewood–Richardson rule in coordinates**: over a commutative ring, the coordinate of
+`s_λ s_μ` at `s_ν` in the Schur basis of `Λ_R` is the Littlewood–Richardson coefficient
+`c^ν_(λμ) = Nat.card (LRTableau λ ν μ)`, for all Young diagrams `λ`, `μ` and `ν`. If
+`|ν| ≠ |λ| + |μ|`, both sides vanish. -/
+theorem schurBasis_repr_of_stableSchur_mul_of_stableSchur {R : Type*} [CommRing R]
+    (lam μ ν : YoungDiagram) :
+    (schurBasis R).repr (of _ lam.card (stableSchur R (shapePartition lam)) *
+        of _ μ.card (stableSchur R (shapePartition μ))) ⟨ν.card, shapePartition ν⟩ =
+      Nat.card (LRTableau lam ν μ) := by
+  rw [schurBasis_repr_apply, ← hallInner_of_stableSchur_right, hallInner_comm,
+    of_stableSchur_mul_of_stableSchur_eq_sum_natCard_lrTableau]
+  by_cases hcard : ν.card = lam.card + μ.card
+  · simp only [← Nat.cast_smul_eq_nsmul R]
+    rw [← of_stableSchur_toPartition ν hcard, hallInner_of_stableSchur_sum_smul,
+      ite_eq_left (Finset.mem_univ _), ofPartition_toPartition]
+  · have := isEmpty_lrTableau_of_card_ne hcard
+    simp only [map_sum, map_nsmul, hallInner_of_of_of_ne hcard, smul_zero, Finset.sum_const_zero,
+      Nat.card_of_isEmpty, Nat.cast_zero]
+
 end TauCeti.SymmetricFunction
+
+namespace TauCeti
+
+/-- **Symmetry of the Littlewood–Richardson coefficients**: `c^ν_(λμ) = c^ν_(μλ)`, that is, there
+are as many Littlewood–Richardson tableaux of shape `ν/λ` and content `μ` as of shape `ν/μ` and
+content `λ`. -/
+theorem natCard_lrTableau_comm (lam μ ν : YoungDiagram) :
+    Nat.card (LRTableau lam ν μ) = Nat.card (LRTableau μ ν lam) := by
+  rw [← Nat.cast_inj (R := ℤ),
+    ← SymmetricFunction.schurBasis_repr_of_stableSchur_mul_of_stableSchur, mul_comm,
+    SymmetricFunction.schurBasis_repr_of_stableSchur_mul_of_stableSchur]
+
+end TauCeti

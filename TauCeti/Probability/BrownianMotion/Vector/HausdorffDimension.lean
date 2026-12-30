@@ -48,7 +48,8 @@ instance closed) set of times has nonzero `α`-capacity for every `α < dimH A`
 and letting `α` increase to `min (dimH A) (d / 2)` gives the bound.
 
 The null set of the lower bound depends on `A`: in dimension `d = 1` the zero set of the path is
-mapped to a point.
+mapped to a point, although it almost surely has dimension `1 / 2`
+(`ProbabilityTheory.IsBrownianReal.ae_exists_isClosed_dimH_image_ne_two_mul`).
 
 *Sets of times with nonempty interior.* Such a set has dimension `1` and contains a member of any
 basis of the topology of `ℝ≥0`. Applying the lower bound to one compact set with nonempty interior

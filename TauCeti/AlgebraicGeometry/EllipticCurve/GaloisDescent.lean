@@ -7,8 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 public import Mathlib.FieldTheory.Galois.Infinite
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.FieldTheory.Galois.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 
 /-!
@@ -34,7 +34,9 @@ describes curves, changes of variables and points:
 `WeierstrassCurve.mem_range_baseChange_iff_fixed`,
 `WeierstrassCurve.VariableChange.mem_range_baseChange_iff_fixed` and
 `WeierstrassCurve.Affine.Point.mem_range_baseChange_iff_fixed` say that such data over `L` is the
-base change of data over `K` exactly when every automorphism of `L/K` fixes it. The quadratic
+base change of data over `K` exactly when every automorphism of `L/K` fixes it, and
+`WeierstrassCurve.Affine.Point.mem_range_mapAlong_iff_fixed` is the criterion for points of a curve
+over `K` in terms of the transport of points along `K → L`. The quadratic
 results for changes of variables and for points are derived from these general criteria.
 
 These are the descent steps for quadratic twists: the twist point isomorphism and the
@@ -120,6 +122,18 @@ theorem mem_range_baseChange_iff_fixed (P : (W⁄L).toAffine.Point) :
     simpa using InfiniteGalois.mem_range_algebraMap_iff_fixed x
   simp only [Set.mem_range, exists_map_eq_iff, h, map_eq_self_iff, forall_and,
     AlgEquiv.toAlgHom_apply]
+
+omit [DecidableEq K] in
+/-- **Galois descent for points, in terms of `Affine.Point.mapAlong`.** For a curve `V` over `K` and
+a Galois extension `L/K`, possibly infinite, a point of `V` over `L` is the transport of a point of
+`V` exactly when every `K`-automorphism of `L` fixes it. -/
+theorem mem_range_mapAlong_iff_fixed {V : WeierstrassCurve K} (P : (V⁄L).toAffine.Point) :
+    P ∈ Set.range (mapAlong (W := V) (algebraMap K L) (algebraMap K L).injective) ↔
+      ∀ σ : Gal(L/K), map σ.toAlgHom P = P := by
+  classical
+  rw [← mem_range_baseChange_iff_fixed]
+  -- The points of `V` are those of `V⁄K`, since `V⁄K` unfolds to `V`.
+  exact exists_congr fun Q ↦ by rw [mapAlong_eq_map]; rfl
 
 end Affine.Point
 

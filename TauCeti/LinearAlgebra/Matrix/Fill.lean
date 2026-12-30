@@ -354,31 +354,29 @@ theorem exists_posDefMatrix_cholesky_pattern {n : ℕ} (G : SimpleGraph (Fin n))
 
 /-- **Equivalent reorderings, matrix form.** If a permutation `σ` numbers every vertex of the
 elimination tree of `matrixGraph A` before its parent, as a postordering of the tree does, then
-the Cholesky factor of the relabelled matrix `B`, with `B (σ i) (σ j) = A i j`, is the Cholesky
-factor of `A` relabelled by `σ`. In particular `B` has the relabelled Cholesky pattern. -/
-theorem cholesky_eq_reindex_of_isTopological {n : ℕ} {A B : PosDefMatrix n}
-    {σ : Equiv.Perm (Fin n)}
-    (hB : (B.val : Matrix (Fin n) (Fin n) ℝ) =
-      Matrix.reindex σ σ (A.val : Matrix (Fin n) (Fin n) ℝ))
+the Cholesky factor of `A.reindex σ` is the Cholesky factor of `A` relabelled by `σ`. In
+particular `A.reindex σ` has the relabelled Cholesky pattern. -/
+theorem cholesky_eq_reindex_of_isTopological {n : ℕ} (A : PosDefMatrix n)
+    (σ : Equiv.Perm (Fin n))
     (hσ : ∀ i j,
       (Matrix.matrixGraph (A.val : Matrix (Fin n) (Fin n) ℝ)).IsEtreeParent j i → σ j < σ i) :
-    (cholesky B).val = Matrix.reindex σ σ (cholesky A).val :=
+    (cholesky (A.reindex σ)).val = Matrix.reindex σ σ (cholesky A).val :=
   -- by Liu's theorem `σ` keeps the order along the filled graph, which carries the factor
-  (cholesky_eq_reindex_iff hB).2 fun i j hji hij ↦
-    forall_isEtreeParent_lt_iff.1 hσ j i hji (cholesky_ne_zero_adj_filledGraph A hji hij).symm
+  (cholesky_eq_reindex_iff (A := A) (B := A.reindex σ) (σ := σ) (by
+    rw [Matrix.reindex_apply, PosDefMatrix.coe_reindex])).2
+    fun i j hji hij ↦
+      forall_isEtreeParent_lt_iff.1 hσ j i hji (cholesky_ne_zero_adj_filledGraph A hji hij).symm
 
 open Finset in
 /-- **Fill counts.** A reordering by a topological ordering `σ` of the elimination tree of
 `matrixGraph A` does not change the number of nonzero entries of the Cholesky factor. -/
-theorem card_filter_cholesky_ne_zero_eq_of_isTopological {n : ℕ} {A B : PosDefMatrix n}
-    {σ : Equiv.Perm (Fin n)}
-    (hB : (B.val : Matrix (Fin n) (Fin n) ℝ) =
-      Matrix.reindex σ σ (A.val : Matrix (Fin n) (Fin n) ℝ))
+theorem card_filter_cholesky_ne_zero_eq_of_isTopological {n : ℕ} (A : PosDefMatrix n)
+    (σ : Equiv.Perm (Fin n))
     (hσ : ∀ i j,
       (Matrix.matrixGraph (A.val : Matrix (Fin n) (Fin n) ℝ)).IsEtreeParent j i → σ j < σ i) :
-    #{p : Fin n × Fin n | (cholesky B).val p.1 p.2 ≠ 0} =
+    #{p : Fin n × Fin n | (cholesky (A.reindex σ)).val p.1 p.2 ≠ 0} =
       #{p : Fin n × Fin n | (cholesky A).val p.1 p.2 ≠ 0} := by
   refine card_equiv (σ.symm.prodCongr σ.symm) fun p ↦ ?_
-  simp [cholesky_eq_reindex_of_isTopological hB hσ]
+  simp [cholesky_eq_reindex_of_isTopological A σ hσ]
 
 end TauCeti

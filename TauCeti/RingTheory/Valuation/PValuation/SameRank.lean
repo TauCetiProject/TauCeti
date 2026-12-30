@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Henselian
+public import TauCeti.RingTheory.Valuation.Away
 public import TauCeti.RingTheory.Valuation.PValuation.Basic
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
@@ -36,6 +37,11 @@ of some `t ∈ L` with `tⁿ ∈ K`. These radicals are what Prestel–Roquette'
 closed subfields of p-adically closed fields, and of the radical structure of their algebraic
 extensions, is built from.
 
+Same p-rank also constrains the value groups. The largest value below `1` is the same in `K` and
+in `L`, so an element of `K` with that value is not a proper power in `L`. A value of `L` between
+two integer powers of `|p|`, that is, the value of a unit of `W[1/p]`, is unchanged by
+approximation modulo a high power of `p`, so it is a value of `K`.
+
 Over a henselian `V`, an algebraic extension `(L, W)` of the same p-rank with the same value group
 is `K` itself (Lemma 3.7). For a finite extension of degree `n`, an element `x` of trace zero is
 `0`. Otherwise `x = c z` with `c ∈ K` and `z` a unit of `W`. Since `K` and `L` have the same
@@ -62,6 +68,10 @@ of `K` plus an element of trace zero. An algebraic extension reduces to the fini
   `tⁿ ∈ K`.
 * `TauCeti.IsPValuation.valuation_le_valuation_algebraMap_of_comap_eq`: an element of `K` with
   the largest value below `1` in `K` has the largest value below `1` in `L`.
+* `TauCeti.IsPValuation.pow_ne_algebraMap_of_forall_valuation_le`: such an element of `K` is not
+  an `n`-th power in `L` for any `n > 1`.
+* `TauCeti.IsPValuation.exists_valuation_eq_algebraMap_of_valuation_away_eq_one`: the value of a
+  unit of `W[1/p]` is the value of an element of `K`.
 * `TauCeti.IsPValuation.algebraMap_surjective_of_forall_exists_valuation_eq`: an algebraic
   extension of the same p-rank of a henselian p-valued field, with the same value group, is
   trivial (Lemma 3.7).
@@ -234,6 +244,68 @@ theorem valuation_le_valuation_algebraMap_of_comap_eq (hV : IsPValuation p d V)
   rw [Valuation.map_add_eq_of_lt_left _ hpa] at hz hlt
   rw [← W.valuation.map_one, ← map_one (algebraMap K L), hlt_iff, Valuation.map_one] at hz
   exact ((hlt_iff _ _).mp hlt).not_ge (hπ a hz)
+
+/-- **The largest value below `1` is not a proper power in an extension of the same p-rank.** Let
+`W` prolong `V` along `K → L`, both p-valuations of p-rank `d`, and let `π ∈ K` have the largest
+value below `1`. Then `π` is not an `n`-th power in `L`, for any `n > 1`. -/
+theorem pow_ne_algebraMap_of_forall_valuation_le (hV : IsPValuation p d V)
+    (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V) {π : K}
+    (hπ1 : V.valuation π < 1) (hπ : ∀ a : K, V.valuation a < 1 → V.valuation a ≤ V.valuation π)
+    {n : ℕ} (hn : 1 < n) (z : L) : z ^ n ≠ algebraMap K L π := by
+  intro hz
+  have hn0 : n ≠ 0 := by omega
+  -- `π` is nonzero, as its value is at least `|p|`.
+  have hπ0 : π ≠ 0 := by
+    rintro rfl
+    have := hV.charZero
+    have hp := hπ p hV.valuation_natCast_lt_one
+    rw [Valuation.map_zero, nonpos_iff_eq_zero, Valuation.zero_iff] at hp
+    exact hV.prime.ne_zero (Nat.cast_eq_zero.mp hp)
+  have hπW : W.valuation z ^ n < 1 := by
+    rw [← map_pow, hz]
+    simpa only [not_le, map_one, Valuation.map_one] using
+      (ValuationSubring.valuation_algebraMap_le_iff hVW 1 π).not.mpr hπ1.not_ge
+  have hz0 : 0 < W.valuation z := W.valuation.pos_iff.mpr fun h ↦ hπ0 <|
+    (map_eq_zero (algebraMap K L)).mp <| by simpa [h, hn0] using hz.symm
+  have hz1 : W.valuation z < 1 := (pow_lt_one_iff_of_nonneg zero_le hn0).mp hπW
+  -- The value of `z` would lie strictly between `|π|` and `1`.
+  have hmax := hV.valuation_le_valuation_algebraMap_of_comap_eq hW hVW hπ hz1
+  rw [← hz, map_pow] at hmax
+  exact (pow_lt_self_of_lt_one₀ hz0 hz1 hn).not_ge hmax
+
+/-- **Values commensurable with `|p|` are unchanged in an extension of the same p-rank.** Let `W`
+prolong `V` along `K → L`, both p-valuations of p-rank `d`. If `y` is a unit of `W[1/p]`, that is,
+if `|y|` lies between two integer powers of `|p|`, then `|y|` is the value of an element of `K`. -/
+theorem exists_valuation_eq_algebraMap_of_valuation_away_eq_one (hV : IsPValuation p d V)
+    (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V) {y : L}
+    (hy : (W.away p).valuation y = 1) :
+    ∃ c : K, W.valuation y = W.valuation (algebraMap K L c) := by
+  have := hW.charZero
+  have hp0 : (p : L) ≠ 0 := Nat.cast_ne_zero.mpr hW.prime.ne_zero
+  have hy0 : y ≠ 0 := by rintro rfl; simp at hy
+  obtain ⟨hy1, hy2⟩ := ((W.away p).valuation_eq_one_iff_mem_and_inv_mem hy0).mp hy
+  obtain ⟨m, hm⟩ := ValuationSubring.mem_away_iff.mp hy1
+  obtain ⟨n, hn⟩ := ValuationSubring.mem_away_iff.mp hy2
+  -- So `|p| ^ (m + n) ≤ |p ^ m y| ≤ 1`; approximate `p ^ m y` modulo `p ^ (m + n + 1)`.
+  obtain ⟨c, -, z, hz, hyz⟩ :=
+    hV.exists_eq_algebraMap_add_pow_mul_of_comap_eq hW hVW (m + n + 1) hm
+  push_cast at hn hyz
+  have hle : W.valuation (p : L) ^ (m + n) ≤ W.valuation ((p : L) ^ m * y) := by
+    rw [← W.valuation_le_one_iff, map_mul, map_inv₀, ← div_eq_mul_inv,
+      div_le_one₀ (W.valuation.pos_iff.mpr hy0), map_pow] at hn
+    rw [pow_add, map_mul, map_pow]
+    exact mul_le_mul_right hn _
+  have hlt : W.valuation ((p : L) ^ m * y - algebraMap K L c) <
+      W.valuation ((p : L) ^ m * y) := by
+    refine lt_of_lt_of_le ?_ hle
+    rw [hyz, add_sub_cancel_left, map_mul, map_pow]
+    exact (mul_le_of_le_one_right' ((W.valuation_le_one_iff z).mpr hz)).trans_lt
+      (pow_lt_pow_right_of_lt_one₀ (W.valuation.pos_iff.mpr hp0) hW.valuation_natCast_lt_one
+        (Nat.lt_succ_self _))
+  refine ⟨c / p ^ m, ?_⟩
+  rw [Valuation.map_sub_swap] at hlt
+  rw [map_div₀, map_pow, map_natCast, map_div₀, W.valuation.map_eq_of_sub_lt hlt, map_mul,
+    mul_div_cancel_left₀ _ (W.valuation.ne_zero_iff.mpr (pow_ne_zero m hp0))]
 
 /-- The key step of `TauCeti.IsPValuation.algebraMap_surjective_of_forall_exists_valuation_eq`:
 in a finite extension satisfying its hypotheses, an element of trace zero is zero. -/
