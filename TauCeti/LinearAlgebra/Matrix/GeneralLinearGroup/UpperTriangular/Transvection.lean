@@ -22,7 +22,11 @@ Over a commutative ring, `TauCeti.transvectionUnit_mem_upperUnitriangularCongrue
 characterizes membership of any transvection `x_{ij}(a)` (`i ≠ j`) in the upper-unitriangular
 congruence subgroup modulo an ideal `I` as `i < j ∨ a ∈ I`; this underlies the pro-`p` Iwahori
 transvection criterion in
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation`.
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation`. The same
+condition characterizes membership in the upper-triangular congruence subgroup
+(`TauCeti.transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff`). If `I` lies in the Jacobson
+radical, a transvection at any position off the diagonal splits off from an element of this subgroup
+(`TauCeti.exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup`).
 -/
 
 public section
@@ -73,5 +77,33 @@ theorem transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff [CommRing 
     · exact transvectionUnit_mem_upperUnitriangularGroup hlt _
     · rw [Ideal.Quotient.eq_zero_iff_mem.mpr ha, transvectionUnit_zero]
       exact one_mem _
+
+/-- A transvection `x_{ij}(a)` (`i ≠ j`) over a commutative ring lies in the upper-triangular
+congruence subgroup modulo `I` iff `i < j` or `a ∈ I`. -/
+theorem transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff [CommRing R]
+    {I : Ideal R} {i j : m} (hij : i ≠ j) (a : R) :
+    transvectionUnit hij a ∈ upperTriangularCongruenceSubgroup m I ↔ i < j ∨ a ∈ I := by
+  refine ⟨fun h ↦ hij.lt_or_gt.imp_right fun hgt ↦ ?_, fun h ↦
+    upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup
+      ((transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff hij a).2 h)⟩
+  simpa [coe_transvectionUnit_apply_same] using
+    mem_upperTriangularCongruenceSubgroup_iff.1 h hgt
+
+/-- Let `I` be an ideal in the Jacobson radical and let `a ≠ b`. An element of the upper-triangular
+congruence subgroup modulo `I` is the product of an element of this subgroup whose entry at
+`(a, b)` vanishes and a transvection `x_{ab}(c)`. -/
+theorem exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup [CommRing R]
+    {I : Ideal R} (hI : I ≤ Ring.jacobson R) {a b : m} (hab : a ≠ b) {g : GL m R}
+    (hg : g ∈ upperTriangularCongruenceSubgroup m I) :
+    ∃ y ∈ upperTriangularCongruenceSubgroup m I, y a b = 0 ∧
+      ∃ c, g = y * transvectionUnit hab c := by
+  obtain ⟨e, he⟩ := isUnit_diag_of_mem_upperTriangularCongruenceSubgroup hI hg a
+  refine ⟨g * transvectionUnit hab (-(↑e⁻¹ * g a b)), mul_mem hg ?_, ?_, ↑e⁻¹ * g a b, ?_⟩
+  · refine (transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff hab _).2 ?_
+    exact hab.lt_or_gt.imp_right fun h ↦ neg_mem
+      (Ideal.mul_mem_left _ _ (mem_upperTriangularCongruenceSubgroup_iff.1 hg h))
+  · rw [coe_mul_transvectionUnit_apply, ite_eq_left rfl, ← he]
+    simp
+  · rw [← transvectionUnit_inv, inv_mul_cancel_right]
 
 end TauCeti

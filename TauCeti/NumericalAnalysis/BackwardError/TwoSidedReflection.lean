@@ -18,7 +18,9 @@ known to vanish in the **final** exact product.
 
 `TauCeti.IsComputedTwoSidedReflection.exists_eq` applies the unitary estimate
 `TauCeti.exists_eq_conj_of_two_sided_step` to two passes of rank-one updates with a
-perturbed Householder vector.
+perturbed Householder vector. The zero-replacement test uses
+`unitaryGroupOf.reflection`, which equals `I - v vᵀ` when `vᵀ v = 2`.
+`TauCeti.IsComputedTwoSidedReflection.norm_sub_le` gives the corresponding forward bound.
 
 ## References
 
@@ -37,7 +39,9 @@ variable {rnd : ℝ → ℝ} {u η : ℝ} {n : ℕ} {v : Fin n → ℝ} {B B' : 
 
 /-- Both passes use the same computed vector `v'`, with entrywise relative error at most
 `η`. The first pass updates the columns of `B`, the second the rows of the intermediate
-matrix `C`. An output entry may be set to zero if it vanishes in the exact similarity. -/
+matrix `C`. An output entry may be set to zero if it vanishes in `P B P`, where `P` is
+`unitaryGroupOf.reflection isHermitian_one v`. The normalization `vᵀ v = 2` giving
+`P = I - v vᵀ` is assumed only in the error bounds. -/
 def IsComputedTwoSidedReflection (rnd : ℝ → ℝ) (u η : ℝ) {n : ℕ} (v : Fin n → ℝ)
     (B B' : Matrix (Fin n) (Fin n) ℝ) : Prop :=
   let P := ((unitaryGroupOf.reflection isHermitian_one v : GL (Fin n) ℝ) :
@@ -96,5 +100,22 @@ theorem IsComputedTwoSidedReflection.exists_eq (h : IsComputedTwoSidedReflection
   have hstep := exists_eq_conj_of_two_sided_step (P := P)
     (unitaryGroupOf.val_reflection_one_mem_unitary v) hC hD' hB'
   simpa only [hP] using hstep
+
+/-- **Forward error of a computed two-sided reflection.** For `vᵀ v = 2` and `(n + 2) u < 1`,
+the computed `B'` satisfies `‖B' - P B P‖ ≤ (2 K + K²) ‖B‖` in the Frobenius norm, where
+`P = I - v vᵀ` and `K = 2 η (2 + η) + (1 + 2 (1 + η)²) γ_(n+2)`. -/
+theorem IsComputedTwoSidedReflection.norm_sub_le (h : IsComputedTwoSidedReflection rnd u η v B B')
+    (hv : v ⬝ᵥ v = 2) (hn : ((n + 2 : ℕ) : ℝ) * u < 1) :
+    let P := ((unitaryGroupOf.reflection isHermitian_one v : GL (Fin n) ℝ) :
+      Matrix (Fin n) (Fin n) ℝ)
+    let K := 2 * η * (2 + η) + (1 + 2 * (1 + η) ^ 2) * roundingGamma u (n + 2)
+    ‖B' - P * B * P‖ ≤ (2 * K + K ^ 2) * ‖B‖ := by
+  intro P K
+  obtain ⟨E, hE, hbound⟩ := h.exists_eq hv hn
+  have hnorm := frobenius_norm_conj_unitary P E (unitaryGroupOf.val_reflection_one_mem_unitary v)
+  have hP : Pᴴ = P := unitaryGroupOf.conjTranspose_val_reflection_one v
+  rw [hP] at hnorm
+  rw [hE, Matrix.mul_add, Matrix.add_mul, add_sub_cancel_left, hnorm]
+  exact hbound
 
 end TauCeti

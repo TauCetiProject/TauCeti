@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
 
 import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Pullback.Immersion
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
@@ -341,10 +342,6 @@ theorem Scheme.Opens.isClosedImmersion_pullbackLift_inf {X Y S : Scheme.{u}} (V 
   have : UniversallyClosed graph := by
     rw [hgraph]
     infer_instance
-  have : IsImmersion (graph ≫ pullback.snd f (W.ι ≫ g)) := by
-    rw [pullback.lift_snd (f := f)]
-    infer_instance
-  have := IsImmersion.of_comp graph (pullback.snd f (W.ι ≫ g))
   exact IsClosedImmersion.of_isPreimmersion graph graph.isClosedMap.isClosed_range
 
 /-- A section of any morphism is an immersion. -/
