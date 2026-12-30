@@ -30,6 +30,8 @@ derivation-based Lie-group exponential `lieExp`.
 * `mulInvariantExp_nsmul`: natural scaling of a tangent vector becomes a group power.
 * `mulInvariantExp_zero`, `mulInvariantExp_neg`: the identity and inverse laws.
 * `lieExp`: the exponential map on Mathlib's Lie algebra of left-invariant derivations.
+* `lieExp_smul_eq_mulInvariantExp`: the exponential along the line of a derivation, in terms of the
+  tangent-space exponential.
 * `lieExp_nsmul`, `lieExp_zsmul`: natural and integer scaling of a derivation become group
   powers.
 * `lieExp_inv_natCast_smul_pow`: the `n`-th power of the exponential of `X / n` is that of `X`.
@@ -169,6 +171,15 @@ theorem lieExp_eq_mulInvariantExp (X : LeftInvariantDerivation I G) :
         (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
           BoundarylessManifold.isInteriorPoint X) :=
   by rw [lieExp]
+
+/-- The exponential along the line of a left-invariant derivation is the tangent-space exponential
+along the line of its value at the identity. -/
+theorem lieExp_smul_eq_mulInvariantExp (X : LeftInvariantDerivation I G) (t : ℝ) :
+    lieExp (t • X) =
+      mulInvariantExp
+        (t • leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint X) := by
+  rw [lieExp_eq_mulInvariantExp, map_smul]
 
 /-- The Lie-group exponential sends the zero derivation to the group identity. -/
 @[simp]

@@ -10,8 +10,6 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Preorder.Chain
 public import TauCeti.Order.Partition.Finpartition
 
-import TauCeti.Order.Hom.Set
-import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Order.Interval.Set.Pi
 import TauCeti.Order.Partition.Fin
 import TauCeti.Order.Partition.MaxChain
@@ -155,17 +153,9 @@ theorem isExponentialStructure_iff :
     refine ⟨hfin, h0, htop, fun n hn C hC => hchain n hn C hC, fun n π => hupper n π,
       fun n π ρ hρ hρπ => ?_⟩
     obtain ⟨m, b, hb, hsum, ⟨f⟩⟩ := hlower n π
-    let ρ' : Set.Iic π := ⟨ρ, hρπ⟩
-    -- the image of `ρ` in the product has minimal coordinates, above which each factor is known
-    have hfρ : IsMin (f ρ') := (OrderIso.isMin_apply f).2 (Set.Iic.isMin_coe.1 hρ)
-    have key (j : Fin m) :
-        Nonempty (Set.Ici (f ρ' j) ≃o Finpartition (univ : Finset (Fin (b j)))) := by
-      obtain ⟨k, ⟨e⟩⟩ := hupper (b j) (f ρ' j)
-      exact e.nonempty_orderIso_Ici_of_ncard_eq (hfρ.apply j) (hchain (b j) (hb j).ne')
-    let i : Set.Icc ρ π ≃o Set.Ici (f ρ') :=
-      (OrderIso.iciSubtypeIic ρ').symm.trans (f.subtypeEquiv fun _ => f.le_iff_le.symm)
-    exact ⟨m, b, hb, hsum,
-      ⟨(i.trans (Pi.iciOrderIso _)).trans (.piCongrRight fun j => (key j).some)⟩, ⟨f⟩⟩
+    refine ⟨m, b, hb, hsum, f.nonempty_orderIso_Icc_pi_of_isMin hρ hρπ fun j σ hσ => ?_, ⟨f⟩⟩
+    obtain ⟨k, ⟨e⟩⟩ := hupper (b j) σ
+    exact e.nonempty_orderIso_Ici_of_ncard_eq hσ (hchain (b j) (hb j).ne')
 
 /-- The lattices of partitions of `Fin n`, ordered by refinement, form an exponential structure. -/
 theorem isExponentialStructure_finpartition :

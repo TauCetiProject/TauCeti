@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import Mathlib.GroupTheory.Torsion
+import Mathlib.Data.Nat.Factorization.Basic
 import TauCeti.Algebra.Group.Primary.Basic
 import TauCeti.RingTheory.Ideal.Colon
 
@@ -54,6 +55,8 @@ independence is Mathlib's `Ideal.iSupIndep_primaryComponent`.
 
 ## Main statements
 
+* `TauCeti.mem_pPowerTorsion_of_isOfFinAddOrder`: when multiplication by every natural number not
+  divisible by `p` is injective, elements of finite additive order are `p`-power torsion;
 * `TauCeti.mapsTo_pPowerTorsion`: a linear map sends `p`-power torsion into `p`-power torsion;
 * `TauCeti.map_pPowerTorsion_of_exact`: in an exact sequence `0 → M → N → P` with `P` free of
   `p`-power torsion, the `p`-power torsion of `N` is that of `M`;
@@ -117,6 +120,16 @@ variable {p A M}
 @[simp]
 theorem mem_pPowerTorsion_iff {x : M} : x ∈ pPowerTorsion p A M ↔ ∃ k : ℕ, p ^ k • x = 0 :=
   .rfl
+
+/-- If multiplication by every natural number not divisible by `p` is injective on `M`, an element
+of finite additive order is killed by a power of `p`. -/
+theorem mem_pPowerTorsion_of_isOfFinAddOrder (hp : p ≠ 1)
+    (hreg : ∀ n : ℕ, ¬p ∣ n → IsSMulRegular M n) {x : M} (hx : IsOfFinAddOrder x) :
+    x ∈ pPowerTorsion p A M := by
+  obtain ⟨n, hn, hnx⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp hx
+  obtain ⟨k, m, hm, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hn.ne' p hp
+  exact mem_pPowerTorsion_iff.mpr ⟨k, hreg m hm <| by
+    simpa only [smul_zero, ← mul_nsmul] using hnx⟩
 
 variable (p A M)
 
