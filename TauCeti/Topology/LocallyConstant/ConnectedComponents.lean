@@ -45,8 +45,8 @@ infinitely many components.
 * `TauCeti.isLocallyConstant_domRestrict_indicator_add_indicator`: if `s` is the union of disjoint
   open sets `U` and `V`, the function equal to `c` on `U` and to `d` on `V` is locally constant on
   `s`.
-* `isLocallyConstant_connectedComponentsMk`: on a locally connected space, the map to the connected
-  components is locally constant.
+* `TauCeti.isLocallyConstant_connectedComponentsMk`: on a locally connected space, the map to the
+  connected components is locally constant.
 * `LocallyConstant.exists_eq_comp_connectedComponentsMk`: a locally constant function factors
   through the connected components.
 * `LocallyConstant.connectedComponentsLinearEquiv`: on a locally connected space, the functions on
@@ -131,14 +131,13 @@ theorem isLocallyConstant_domRestrict_indicator_add_indicator [AddZeroClass β] 
     simp only [domRestrict_apply, hd.indicator_add_indicator_apply_of_mem_right _ _ hw,
       hd.indicator_add_indicator_apply_of_mem_right _ _ hz]
 
-end TauCeti
-
 /-- On a locally connected space, whose connected components are open, the map sending a point to
 its connected component is locally constant. -/
-theorem isLocallyConstant_connectedComponentsMk {X : Type*} [TopologicalSpace X]
-    [LocallyConnectedSpace X] :
+theorem isLocallyConstant_connectedComponentsMk [LocallyConnectedSpace X] :
     IsLocallyConstant (ConnectedComponents.mk : X → ConnectedComponents X) :=
   (IsLocallyConstant.iff_continuous _).2 ConnectedComponents.continuous_coe
+
+end TauCeti
 
 namespace LocallyConstant
 
@@ -163,7 +162,7 @@ constant functions. -/
 noncomputable def connectedComponentsLinearEquiv :
     (ConnectedComponents X → M) ≃ₗ[A] LocallyConstant X M :=
   LinearEquiv.ofBijective
-    (isLocallyConstant_connectedComponentsMk.funLeft A M)
+    (TauCeti.isLocallyConstant_connectedComponentsMk.funLeft A M)
     ⟨IsLocallyConstant.funLeft_injective _ ConnectedComponents.surjective_coe A M, fun f ↦
       (exists_eq_comp_connectedComponentsMk f).imp fun _ hg ↦ ext fun x ↦ by
         rw [IsLocallyConstant.coe_funLeft]

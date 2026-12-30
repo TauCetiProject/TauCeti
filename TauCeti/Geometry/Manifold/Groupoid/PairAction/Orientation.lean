@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Groupoid.PairAction
+public import TauCeti.Geometry.Manifold.Groupoid.PairAction.Basic
 public import TauCeti.Geometry.Manifold.Instances.MoebiusBand
 import TauCeti.Geometry.Manifold.Instances.MappingTorus.Submersion
 import TauCeti.Geometry.Manifold.Orientation.AddCircle

@@ -34,9 +34,10 @@ equivariant maps are the maps over `M` commuting with these identifications
 (`TauCeti.GroupoidAction.isEquivariant_codiscrete_iff`).
 
 The smooth versions of the trivialisation and of both correspondences are in
-`TauCeti.Geometry.Manifold.Groupoid.PairAction`, that of the trivialisation with one base point for
-each piece of the base is in `TauCeti.Geometry.Manifold.Groupoid.PairAction.Components`, and the
-independence of the fibre functors from the base point is in
+`TauCeti.Geometry.Manifold.Groupoid.PairAction.Basic`, that of the trivialisation with one base
+point for each piece of the base is in
+`TauCeti.Geometry.Manifold.Groupoid.PairAction.Components`, and the independence of the fibre
+functors from the base point is in
 `TauCeti.Geometry.Manifold.Groupoid.PairAction.FiberIdentification`.
 
 ## Main definitions

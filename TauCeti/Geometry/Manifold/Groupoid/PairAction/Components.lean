@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Groupoid.PairAction
+public import TauCeti.Geometry.Manifold.Groupoid.PairAction.Basic
 public import TauCeti.Geometry.Manifold.Instances.Sigma
 public import TauCeti.Geometry.Manifold.Topology
 public import TauCeti.Topology.LocallyConstant.ConnectedComponents
@@ -28,13 +28,13 @@ component `c`, the product of the identity with its restriction to the fibre ove
 
 The components play no role beyond being open: the statement holds for the decomposition of `M` into
 the fibres of any locally constant function `π : M → ι` and any choice of points `b : ι → M`
-(`TauCeti.PairGroupoid.diffeomorphSigmaFiber`). In particular `b c` need not lie in `c`. This is
+(`TauCeti.PairGroupoid.diffeomorphSigmaProdFiber`). In particular `b c` need not lie in `c`. This is
 special to the pair groupoid, which has an arrow between any two points of `M`, also in different
 components, so that all fibres of `p` are diffeomorphic.
 
 ## Main definitions
 
-* `TauCeti.PairGroupoid.diffeomorphSigmaFiber`: the trivialisation of a smooth action over each
+* `TauCeti.PairGroupoid.diffeomorphSigmaProdFiber`: the trivialisation of a smooth action over each
   piece of a decomposition of the base into open sets, with one base point for each piece.
 * `TauCeti.PairGroupoid.diffeomorphSigmaComponents`: the trivialisation over each connected
   component, with one base point for each component.
@@ -74,7 +74,7 @@ variable {ι : Type*} {π : M → ι} (hπ : IsLocallyConstant π) (b : ι → M
 choose a point `b i` for every `i`. For a smooth action of the pair groupoid of `M` on `p : X → M`,
 the diffeomorphism `x ↦ (p x, (b i, p x) · x)`, `i = π (p x)`, from `X` onto the disjoint union of
 the products `π⁻¹(i) × p⁻¹(b i)`, with inverse `(m, y) ↦ (m, b i) · y`. -/
-def diffeomorphSigmaFiber :
+def diffeomorphSigmaProdFiber :
     letI (i : ι) := IsLieGroupoidAction.fiberChartedSpace I (I.prod I)
       (isRegularValue_anchor I K p (Codiscrete.mk (b i)))
     X ≃ₘ^∞⟮K, I.prod 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ)⟯
@@ -108,19 +108,19 @@ def diffeomorphSigmaFiber :
 
 /-- Over the piece `π⁻¹(i)` the diffeomorphism is the trivialisation with base point `b i`. -/
 @[simp]
-theorem diffeomorphSigmaFiber_apply (x : X) :
+theorem diffeomorphSigmaProdFiber_apply (x : X) :
     letI (i : ι) := IsLieGroupoidAction.fiberChartedSpace I (I.prod I)
       (isRegularValue_anchor I K p (Codiscrete.mk (b i)))
-    diffeomorphSigmaFiber I K p hπ b x = GroupoidAction.equivSigmaProdFiber p π b x :=
+    diffeomorphSigmaProdFiber I K p hπ b x = GroupoidAction.equivSigmaProdFiber p π b x :=
   (rfl)
 
 /-- The inverse of the diffeomorphism sends `(m, y)` in `π⁻¹(i) × p⁻¹(b i)` to `(m, b i) · y`. -/
 @[simp]
-theorem diffeomorphSigmaFiber_symm_apply
+theorem diffeomorphSigmaProdFiber_symm_apply
     (z : Σ i, (⟨π ⁻¹' {i}, hπ.isOpen_fiber i⟩ : Opens M) × {x : X // p x = Codiscrete.mk (b i)}) :
     letI (i : ι) := IsLieGroupoidAction.fiberChartedSpace I (I.prod I)
       (isRegularValue_anchor I K p (Codiscrete.mk (b i)))
-    (diffeomorphSigmaFiber I K p hπ b).symm z =
+    (diffeomorphSigmaProdFiber I K p hπ b).symm z =
       (GroupoidAction.equivProdFiber p (b z.1)).symm (z.2.1, z.2.2) :=
   GroupoidAction.equivSigmaProdFiber_symm_apply π b z
 
@@ -133,7 +133,7 @@ one base point for each component.** For a choice of points `b c : M`, one for e
 component `c` of `M`, the diffeomorphism `x ↦ (p x, (b c, p x) · x)`, for `p x` in the component
 `c`, from `X` onto the disjoint union of the products `c × p⁻¹(b c)`. -/
 abbrev diffeomorphSigmaComponents (b : ConnectedComponents M → M) :=
-  diffeomorphSigmaFiber I K p
+  diffeomorphSigmaProdFiber I K p
     (haveI := I.locallyPathConnectedSpace_of_chartedSpace M
      isLocallyConstant_connectedComponentsMk) b
 
