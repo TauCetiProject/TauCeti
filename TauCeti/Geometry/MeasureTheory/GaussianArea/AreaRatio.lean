@@ -41,6 +41,9 @@ Bounded area ratios are `MeasureTheory.Measure.HasBoundedAreaRatios`, defined in
 * `MeasureTheory.Measure.coldingMinicozziEntropy_lt_top_iff` and
   `MeasureTheory.Measure.hasBoundedAreaRatios_iff_iSup_coldingMinicozziEntropy_lt_top`: finite
   entropy is bounded area ratios, for a measure and for a family.
+* `AffineSubspace.not_hasBoundedAreaRatios_euclideanHausdorffMeasure_restrict` and
+  `MeasureTheory.Measure.not_hasBoundedAreaRatios_volume`: a nonempty affine subspace, and Lebesgue
+  measure, have unbounded area ratios in every dimension other than their own.
 
 ## References
 
@@ -172,8 +175,28 @@ when there is `Λ < ∞` with `μ (B_R(y)) ≤ Λ Rᵏ` for every centre `y` and
 theorem coldingMinicozziEntropy_lt_top_iff [OpensMeasurableSpace X] {μ : Measure X} :
     μ.coldingMinicozziEntropy k < ∞ ↔
       ∃ Λ : ℝ≥0, ∀ y R, μ (ball y R) ≤ Λ * ENNReal.ofReal R ^ k := by
-  simpa [hasBoundedAreaRatios_iff] using
-    (hasBoundedAreaRatios_iff_iSup_coldingMinicozziEntropy_lt_top (μ := fun _ : Unit ↦ μ)
-      (k := k)).symm
+  rw [← hasBoundedAreaRatios_const_iff (ι := Unit),
+    hasBoundedAreaRatios_iff_iSup_coldingMinicozziEntropy_lt_top, iSup_const]
+
+/-- Lebesgue measure on a Euclidean space, read in a dimension other than that of the space, has
+unbounded area ratios. -/
+theorem not_hasBoundedAreaRatios_volume {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nonempty ι]
+    (hk : k ≠ finrank ℝ E) : ¬ HasBoundedAreaRatios (fun _ : ι ↦ (volume : Measure E)) k := by
+  rw [hasBoundedAreaRatios_const_iff, ← coldingMinicozziEntropy_lt_top_iff,
+    coldingMinicozziEntropy_volume_eq_top hk]
+  exact lt_irrefl _
 
 end MeasureTheory.Measure
+
+/-- A nonempty affine subspace, read in a dimension other than its own, has unbounded area
+ratios. -/
+theorem AffineSubspace.not_hasBoundedAreaRatios_euclideanHausdorffMeasure_restrict {ι : Sort*}
+    [Nonempty ι] {V Q : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace Q]
+    [NormedAddTorsor V Q] [MeasurableSpace Q] [BorelSpace Q] (P : AffineSubspace ℝ Q) [Nonempty P]
+    [FiniteDimensional ℝ P.direction] {k : ℕ} (hk : k ≠ finrank ℝ P.direction) :
+    ¬ Measure.HasBoundedAreaRatios
+      (fun _ : ι ↦ μHE[finrank ℝ P.direction].restrict (P : Set Q)) k := by
+  rw [Measure.hasBoundedAreaRatios_const_iff, ← Measure.coldingMinicozziEntropy_lt_top_iff,
+    P.coldingMinicozziEntropy_euclideanHausdorffMeasure_restrict_eq_top hk]
+  exact lt_irrefl _

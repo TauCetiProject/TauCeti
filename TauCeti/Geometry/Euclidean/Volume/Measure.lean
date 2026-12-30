@@ -94,13 +94,11 @@ For a linear subspace `T` of dimension `k` of a finite-dimensional real inner pr
 (`Submodule.euclideanHausdorffMeasure_restrict_eq_map`). It is locally finite, gives balls about
 points of `T` the volume of the balls of the same radius in `EuclideanSpace ℝ (Fin k)`
 (`Submodule.euclideanHausdorffMeasure_restrict_apply_ball`,
-`Submodule.euclideanHausdorffMeasure_restrict_apply_closedBall`), hence gives every ball of
-radius `R` mass at most `ω_k Rᵏ` (`Submodule.euclideanHausdorffMeasure_restrict_apply_ball_le`),
-gives spheres of nonzero radius about points of `T` measure zero
-(`Submodule.euclideanHausdorffMeasure_restrict_apply_sphere`), and determines `T`
-(`Submodule.eq_of_euclideanHausdorffMeasure_restrict_eq`). Translating by a base point, the same
-bound `ω_k Rᵏ` holds for every ball and the measure `μHE[k]⌞s` of an affine subspace `s` of
-dimension `k`, including the empty one
+`Submodule.euclideanHausdorffMeasure_restrict_apply_closedBall`), gives spheres of nonzero radius
+about points of `T` measure zero (`Submodule.euclideanHausdorffMeasure_restrict_apply_sphere`), and
+determines `T` (`Submodule.eq_of_euclideanHausdorffMeasure_restrict_eq`). For an affine subspace `s`
+with a finite-dimensional direction of dimension `k`, including the empty one, in a space of any
+dimension, the measure `μHE[k]⌞s` gives every ball of radius `R` mass at most `ω_k Rᵏ`
 (`AffineSubspace.euclideanHausdorffMeasure_restrict_apply_ball_le`).
 
 The intrinsic Lᵖ seminorm comparisons for Lipschitz images and inverse-Lipschitz pullbacks
@@ -614,27 +612,6 @@ theorem euclideanHausdorffMeasure_restrict_apply_ball {T : Submodule ℝ E} {x :
   rw [T.euclideanHausdorffMeasure_restrict_apply measurableSet_ball,
     ← Subtype.coe_mk x hx, isometry_subtypeVal.preimage_ball,
     TauCeti.volume_ball_eq_of_finrank_eq finrank_euclideanSpace_fin.symm _ 0 r]
-
-/-- The measure `μHE[k]⌞T` of a `k`-dimensional subspace `T` satisfies the bound
-`μHE[k]⌞T (B_R(x)) ≤ ω_k Rᵏ` for every radius `R` and every point `x` of the space, with equality
-about the points of `T` for `R > 0`: the ball about `x` meets `T` inside the ball of the same radius
-about the orthogonal projection of `x` to `T`. -/
-theorem euclideanHausdorffMeasure_restrict_apply_ball_le (T : Submodule ℝ E) (x : E) (R : ℝ) :
-    μHE[finrank ℝ T].restrict (T : Set E) (Metric.ball x R) ≤
-      TauCeti.unitBallVolume (finrank ℝ T) * ENNReal.ofReal R ^ finrank ℝ T := by
-  rcases le_or_gt R 0 with hR | hR
-  · simp [Metric.ball_eq_empty.2 hR]
-  have hsub : Metric.ball x R ∩ T ⊆ Metric.ball (T.starProjection x) R ∩ T := fun t ⟨htx, ht⟩ ↦ by
-    refine ⟨?_, ht⟩
-    rw [Metric.mem_ball, dist_eq_norm, ← T.starProjection_eq_self_iff.2 ht, ← map_sub]
-    exact (T.norm_starProjection_apply_le _).trans_lt (dist_eq_norm t x ▸ htx)
-  calc μHE[finrank ℝ T].restrict (T : Set E) (Metric.ball x R)
-      ≤ μHE[finrank ℝ T].restrict (T : Set E) (Metric.ball (T.starProjection x) R) := by
-        rw [Measure.restrict_apply measurableSet_ball, Measure.restrict_apply measurableSet_ball]
-        exact measure_mono hsub
-    _ = _ := by
-        rw [euclideanHausdorffMeasure_restrict_apply_ball (T.starProjection_apply_mem x),
-          TauCeti.volume_ball_eq_unitBallVolume_mul _ hR, finrank_euclideanSpace_fin]
 
 /-- The measure `μHE[k]⌞T`, with `k` the dimension of the subspace `T`, gives a closed ball about a
 point of `T` the volume of the closed ball of the same radius in `k`-dimensional Euclidean
