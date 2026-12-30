@@ -15,23 +15,25 @@ import TauCeti.Analysis.SpecialFunctions.Exp.RpowMul
 
 This module provides uniform cutoff scale inequalities on `(ℤ / Lℤ)^D`, equips
 `TauCeti.QuantumSpin.LocalDecomposition` with the `(J, μ, α)`-decay predicate
-`TauCeti.QuantumSpin.LocalDecomposition.IsDecaying`, and proves its quantitative locality bounds:
+`TauCeti.QuantumSpin.LocalDecomposition.IsDecaying`, and proves its quantitative locality bounds.
+These estimates control truncation tail errors and collar-padding growth, and provide the uniform
+weighted per-site interaction sums used in finite-volume Lieb–Robinson bounds.
 
 * Uniform scale inequalities (`TauCeti.QuantumSpin.add_two_lt_of_le_mul`,
-  `TauCeti.QuantumSpin.half_mul_le_floor_mul`,
-  `TauCeti.QuantumSpin.half_mul_le_floor_mul_sub_two`) ensuring proper collars and linear lower
-  bounds after rounding down.
-* Closure of `IsDecaying` under linear operations, `star`, Hermitian/skew-Hermitian parts,
-  region restriction, truncation, and tail.
+  `TauCeti.QuantumSpin.div_two_lt_floor_sub_two`) ensuring proper collars and linear lower bounds
+  after rounding down (for the unshifted half-floor bound, see Mathlib's `Nat.div_two_lt_floor`).
+* Closure of `IsDecaying` under linear operations (including real and complex scalar
+  multiplication), `star`, Hermitian/skew-Hermitian parts, label filtering (`filter`), region
+  restriction, truncation, and tail.
 * The one-site collar padding estimate `IsDecaying.padOneCollar` (BHM Lemma 4.3).
-* The degree-increment trade-off `IsDecaying.degreeIncrement` (BHM Lemma 4.2).
+* The degree-increment trade-off `IsDecaying.degree_add` (BHM Lemma 4.2).
 * Finite-sum and exponential cutoff tail bounds (`IsDecaying.norm_toMatrix_tail_le_sum`,
   `IsDecaying.norm_toMatrix_tail_le`, `IsDecaying.norm_toMatrix_le_sum`).
 * Conversion of a Hermitian decomposition over any `CommSemiring` with `StarRing` to a
   `TauCeti.QuantumSpin.Interaction` (`toInteraction`) with uniform per-site weighted sum bounds
   over `ℂ` for general weights, general diameter-like bounds, periodic `ℓ∞` and `ℓ¹` diameters,
   and elementary `r = 2` cube terms.
-* Concrete Hermitian and skew-Hermitian witnesses verifying non-vacuity of the predicates.
+* Existence of nonzero Hermitian and skew-Hermitian `(exp μ, μ, α)`-decaying decompositions.
 
 ## References
 
@@ -58,49 +60,18 @@ around an `r`-cube remains a proper block of the torus. -/
 theorem add_two_lt_of_le_mul {r L : ℕ} {c : ℝ} (hc : c ≤ 1 / 4) (hL : 3 ≤ L)
     (hr : (r : ℝ) ≤ c * L) : r + 2 < L := by
   have hLreal : (3 : ℝ) ≤ L := by exact_mod_cast hL
-  have hmul : c * (L : ℝ) ≤ (1 / 4 : ℝ) * L := mul_le_mul_of_nonneg_right hc (by positivity)
-  have hreal : (r : ℝ) + 2 < L := by
-    have hquarter : (2 : ℝ) < (3 / 4 : ℝ) * L := by
-      calc (2 : ℝ) < (3 / 4 : ℝ) * 3 := by norm_num
-        _ ≤ (3 / 4 : ℝ) * L := mul_le_mul_of_nonneg_left hLreal (by norm_num)
-    have hsplit : (1 / 4 : ℝ) * L + (3 / 4 : ℝ) * L = L := by
-      rw [← add_mul]; norm_num
-    calc (r : ℝ) + 2 ≤ (1 / 4 : ℝ) * L + 2 := add_le_add_left (hr.trans hmul) 2
-      _ < (1 / 4 : ℝ) * L + (3 / 4 : ℝ) * L := add_lt_add_right hquarter _
-      _ = L := hsplit
-  exact_mod_cast hreal
+  have hmul : c * (L : ℝ) ≤ (1 / 4 : ℝ) * L := mul_le_mul_of_nonneg_right hc L.cast_nonneg
+  exact_mod_cast (by linarith : (r : ℝ) + 2 < L)
 
-/-- If `2 ≤ c * L`, rounding `c * L` down retains at least half its linear size:
-`c / 2 * L ≤ ⌊c * L⌋₊`. -/
-theorem half_mul_le_floor_mul {L : ℕ} {c : ℝ} (hL : 2 ≤ c * L) :
-    c / 2 * L ≤ (⌊c * L⌋₊ : ℝ) := by
-  have h1 : c * L - 1 < (⌊c * L⌋₊ : ℝ) := Nat.sub_one_lt_floor (c * L)
-  have hsplit : c * L = c / 2 * L + c / 2 * L := by rw [← add_mul, add_halves]
-  have hhalf : (1 : ℝ) ≤ c / 2 * L := by
-    rw [hsplit] at hL
-    exact le_of_not_gt fun hlt =>
-      (add_lt_add hlt hlt).not_ge (by simpa [one_add_one_eq_two] using hL)
-  have h2 : c / 2 * L ≤ c * L - 1 :=
-    le_sub_iff_add_le.2 (by rw [hsplit]; exact add_le_add_right hhalf _)
-  exact h2.trans h1.le
-
-/-- If `6 ≤ c * L`, rounding `c * L` down and subtracting a two-site collar margin still retains
-at least half its linear size: `c / 2 * L ≤ ⌊c * L⌋₊ - 2`. -/
-theorem half_mul_le_floor_mul_sub_two {L : ℕ} {c : ℝ} (hL : 6 ≤ c * L) :
-    c / 2 * L ≤ ((⌊c * L⌋₊ - 2 : ℕ) : ℝ) := by
-  have h1 : c * L - 1 < (⌊c * L⌋₊ : ℝ) := Nat.sub_one_lt_floor (c * L)
-  have h2 : 2 ≤ ⌊c * L⌋₊ :=
-    Nat.le_floor (by norm_num; exact (show (2 : ℝ) ≤ 6 by norm_num).trans hL)
-  rw [Nat.cast_sub h2, Nat.cast_ofNat]
-  have hsplit : c * L = c / 2 * L + c / 2 * L := by rw [← add_mul, add_halves]
-  have hhalf : (3 : ℝ) ≤ c / 2 * L := by
-    rw [hsplit] at hL
-    exact le_of_not_gt fun hlt =>
-      (add_lt_add hlt hlt).not_ge (by simpa [show (3 : ℝ) + 3 = 6 by norm_num] using hL)
-  have h3 : c / 2 * L ≤ c * L - 1 - 2 := by
-    rw [sub_sub, show (1 : ℝ) + 2 = 3 by norm_num, le_sub_iff_add_le, hsplit]
-    exact add_le_add_right hhalf _
-  exact h3.trans (sub_le_sub_right h1.le 2)
+/-- If `5 ≤ x`, rounding `x` down and subtracting a two-site collar margin still retains more than
+half its size: `x / 2 < ⌊x⌋₊ - 2`. -/
+theorem div_two_lt_floor_sub_two {x : ℝ} (hx : 5 ≤ x) :
+    x / 2 < ((⌊x⌋₊ - 2 : ℕ) : ℝ) := by
+  have h1 : x - 1 < (⌊x⌋₊ : ℝ) := Nat.sub_one_lt_floor x
+  have h2 : 5 ≤ ⌊x⌋₊ := Nat.le_floor (by simpa using hx)
+  have h2' : (5 : ℝ) ≤ (⌊x⌋₊ : ℝ) := by exact_mod_cast h2
+  rw [Nat.cast_sub (by omega), Nat.cast_ofNat]
+  linarith
 
 end Scale
 
@@ -196,6 +167,8 @@ theorem isDecaying_iff {O : LocalDecomposition ℂ D L S} {J μ α : ℝ} :
         ‖O.term r h1 hL x‖ * (r : ℝ) ^ α * Real.exp (μ * r) ≤ J :=
   Iff.rfl
 
+/-- Pointwise norm form of `IsDecaying`: every term satisfies
+`‖O.term r h1 hL x‖ ≤ J * r ^ (-α) * exp (-(μ * r))`. -/
 theorem isDecaying_iff_norm_le {O : LocalDecomposition ℂ D L S} {J μ α : ℝ} :
     O.IsDecaying J μ α ↔
       ∀ r (h1 : 1 ≤ r) (hL : r ≤ L) (x : Fin D → ZMod L),
@@ -246,6 +219,7 @@ theorem IsDecaying.add {O₁ O₂ : LocalDecomposition ℂ D L S} {J₁ J₂ μ 
     (h₁ : O₁.IsDecaying J₁ μ α) (h₂ : O₂.IsDecaying J₂ μ α) :
     (O₁ + O₂).IsDecaying (J₁ + J₂) μ α := by
   intro r h1 hL x
+  rw [add_term]
   calc ‖O₁.term r h1 hL x + O₂.term r h1 hL x‖ * (r : ℝ) ^ α * Real.exp (μ * r)
       ≤ (‖O₁.term r h1 hL x‖ + ‖O₂.term r h1 hL x‖) * (r : ℝ) ^ α * Real.exp (μ * r) :=
         mul_le_mul_of_nonneg_right
@@ -257,7 +231,7 @@ theorem IsDecaying.add {O₁ O₂ : LocalDecomposition ℂ D L S} {J₁ J₂ μ 
 
 theorem IsDecaying.neg {O : LocalDecomposition ℂ D L S} {J μ α : ℝ}
     (hO : O.IsDecaying J μ α) : (-O).IsDecaying J μ α :=
-  fun r h1 hL x => by simpa [norm_neg] using hO r h1 hL x
+  fun r h1 hL x => by simpa [neg_term, norm_neg] using hO r h1 hL x
 
 theorem IsDecaying.sub {O₁ O₂ : LocalDecomposition ℂ D L S} {J₁ J₂ μ α : ℝ}
     (h₁ : O₁.IsDecaying J₁ μ α) (h₂ : O₂.IsDecaying J₂ μ α) :
@@ -265,13 +239,17 @@ theorem IsDecaying.sub {O₁ O₂ : LocalDecomposition ℂ D L S} {J₁ J₂ μ 
   rw [sub_eq_add_neg]
   exact h₁.add h₂.neg
 
-theorem IsDecaying.smul {O : LocalDecomposition ℂ D L S} {J μ α : ℝ}
-    (hO : O.IsDecaying J μ α) (c : ℂ) : (c • O).IsDecaying (‖c‖ * J) μ α := by
+theorem IsDecaying.smul {𝕜 : Type*} [SeminormedAddCommGroup 𝕜] [SMulZeroClass 𝕜 ℂ]
+    [IsScalarTower 𝕜 ℂ ℂ] [IsBoundedSMul 𝕜 ℂ]
+    {O : LocalDecomposition ℂ D L S} {J μ α : ℝ}
+    (hO : O.IsDecaying J μ α) (c : 𝕜) : (c • O).IsDecaying (‖c‖ * J) μ α := by
   intro r h1 hL x
-  calc ‖c • O.term r h1 hL x‖ * (r : ℝ) ^ α * Real.exp (μ * r)
-      = ‖c‖ * (‖O.term r h1 hL x‖ * (r : ℝ) ^ α * Real.exp (μ * r)) := by
+  rw [smul_term, ← smul_one_smul ℂ c (O.term r h1 hL x)]
+  have hc : ‖c • (1 : ℂ)‖ ≤ ‖c‖ := by simpa using norm_smul_le c (1 : ℂ)
+  calc ‖(c • (1 : ℂ)) • O.term r h1 hL x‖ * (r : ℝ) ^ α * Real.exp (μ * r)
+      = ‖c • (1 : ℂ)‖ * (‖O.term r h1 hL x‖ * (r : ℝ) ^ α * Real.exp (μ * r)) := by
         rw [norm_smul]; ac_rfl
-    _ ≤ ‖c‖ * J := mul_le_mul_of_nonneg_left (hO r h1 hL x) (norm_nonneg c)
+    _ ≤ ‖c‖ * J := mul_le_mul hc (hO r h1 hL x) (by positivity) (norm_nonneg c)
 
 theorem IsDecaying.sum {ι : Type*} (s : Finset ι) (f : ι → LocalDecomposition ℂ D L S)
     (J : ι → ℝ) (μ α : ℝ) (hf : ∀ i ∈ s, (f i).IsDecaying (J i) μ α) :
@@ -307,30 +285,36 @@ theorem IsDecaying.skewHermitianPart {O : LocalDecomposition ℂ D L S} {J μ α
   rw [skewHermitianPart_term]
   simpa only [smul_term, sub_term, star_term, hJ] using h
 
+theorem IsDecaying.filter {O : LocalDecomposition ℂ D L S} {J μ α : ℝ}
+    (hO : O.IsDecaying J μ α) (p : ℕ → (Fin D → ZMod L) → Prop) [∀ r x, Decidable (p r x)] :
+    (O.filter p).IsDecaying J μ α := by
+  intro r h1 hL x
+  rw [filter_term]
+  split_ifs
+  · exact hO r h1 hL x
+  · simpa using hO.nonneg
+
 theorem IsDecaying.restrict {O : LocalDecomposition ℂ D L S} {J μ α : ℝ}
     (hO : O.IsDecaying J μ α) (B : Finset (Fin D → ZMod L)) :
     (O.restrict B).IsDecaying J μ α := by
-  intro r h1 hL x
-  rw [restrict_term]
-  split_ifs
-  · exact hO r h1 hL x
-  · simpa using hO.nonneg
+  rw [restrict_def]
+  exact hO.filter _
 
 theorem IsDecaying.truncate {O : LocalDecomposition ℂ D L S} {J μ α : ℝ}
     (hO : O.IsDecaying J μ α) (m : ℕ) : (O.truncate m).IsDecaying J μ α := by
-  intro r h1 hL x
-  rw [truncate_term]
-  split_ifs
-  · exact hO r h1 hL x
-  · simpa using hO.nonneg
+  rw [truncate_def]
+  exact hO.filter _
 
 theorem IsDecaying.tail {O : LocalDecomposition ℂ D L S} {J μ α : ℝ}
     (hO : O.IsDecaying J μ α) (m : ℕ) : (O.tail m).IsDecaying J μ α := by
-  intro r h1 hL x
-  rw [tail_term]
-  split_ifs
-  · exact hO r h1 hL x
-  · simpa using hO.nonneg
+  rw [tail_def]
+  exact hO.filter _
+
+/-- For `1 ≤ x ≤ y` and any real exponent `s`, `x ^ s ≤ y ^ max s 0`. -/
+private theorem rpow_le_rpow_max_zero {x y s : ℝ} (hx : 1 ≤ x) (hxy : x ≤ y) :
+    x ^ s ≤ y ^ max s 0 :=
+  (Real.rpow_le_rpow_of_exponent_le hx (le_max_left s 0)).trans
+    (Real.rpow_le_rpow (by positivity) hxy (le_max_right s 0))
 
 /-- **One-site collar padding estimate** (BHM Lemma 4.3): padding a `(J, μ, α)`-decaying
 decomposition into one-site collars yields a `(3 ^ max α 0 * exp (2 * μ) * J, μ, α)`-decaying
@@ -348,30 +332,19 @@ theorem IsDecaying.padOneCollar {O : LocalDecomposition ℂ D L S} {J μ α : �
     have hr_eq : (r : ℝ) = (q : ℝ) + 2 := by exact_mod_cast (show r = q + 2 by omega)
     have hratio_le : (r : ℝ) / q ≤ 3 := by
       rw [div_le_iff₀ hqpos]
-      have hq1' : (1 : ℝ) ≤ q := by exact_mod_cast hq1
-      calc (r : ℝ) = (q : ℝ) + 2 := hr_eq
-        _ ≤ (q : ℝ) + 2 * q := add_le_add_right
-            (by simpa using mul_le_mul_of_nonneg_left hq1' (by norm_num : (0 : ℝ) ≤ 2)) _
-        _ = 3 * q := by rw [← one_add_mul]; norm_num
+      have : (1 : ℝ) ≤ q := by exact_mod_cast hq1
+      linarith
     have hratio_ge : (1 : ℝ) ≤ (r : ℝ) / q := by
       rw [one_le_div hqpos, hr_eq]
       exact le_add_of_nonneg_right (by norm_num)
     have hrpow : (r : ℝ) ^ α ≤ (3 : ℝ) ^ max α 0 * (q : ℝ) ^ α := by
-      have hdiv : ((r : ℝ) / q) ^ α ≤ (3 : ℝ) ^ max α 0 := by
-        by_cases hα : 0 ≤ α
-        · rw [max_eq_left hα]
-          exact Real.rpow_le_rpow (by positivity) hratio_le hα
-        · rw [max_eq_right (le_of_not_ge hα), Real.rpow_zero]
-          exact Real.rpow_le_one_of_one_le_of_nonpos hratio_ge (le_of_not_ge hα)
       calc (r : ℝ) ^ α = ((r : ℝ) / q) ^ α * (q : ℝ) ^ α := by
             rw [Real.div_rpow (by positivity) hqpos.le, div_mul_cancel₀ _ (by positivity)]
         _ ≤ (3 : ℝ) ^ max α 0 * (q : ℝ) ^ α :=
-            mul_le_mul_of_nonneg_right hdiv (by positivity)
+            mul_le_mul_of_nonneg_right (rpow_le_rpow_max_zero hratio_ge hratio_le) (by positivity)
     have hexp : Real.exp (μ * r) = Real.exp (2 * μ) * Real.exp (μ * q) := by
-      rw [hr_eq, ← Real.exp_add]
-      congr 1
-      rw [mul_add, mul_comm μ 2, add_comm]
-    calc ‖inclusion (periodicCube_subset_oneCollar_right h3 z) (O.term q hq1 hqL (z + 1))‖ *
+      rw [hr_eq, ← Real.exp_add]; congr 1; ring
+    calc ‖inclusion (periodicCube_sub_two_add_one_subset z) (O.term q hq1 hqL (z + 1))‖ *
             (r : ℝ) ^ α * Real.exp (μ * r)
         ≤ ‖O.term q hq1 hqL (z + 1)‖ * ((3 : ℝ) ^ max α 0 * (q : ℝ) ^ α) *
             (Real.exp (2 * μ) * Real.exp (μ * q)) := by
@@ -389,7 +362,7 @@ theorem IsDecaying.padOneCollar {O : LocalDecomposition ℂ D L S} {J μ α : �
 /-- **Degree-increment trade-off** (BHM Lemma 4.2): for any real parameter `ε` and `a > 0`, a
 `(J, μ, β)`-decaying decomposition is also
 `((a / e) ^ a * J ^ (1 - ε), μ - J ^ (ε / a), β + a)`-decaying. -/
-theorem IsDecaying.degreeIncrement {O : LocalDecomposition ℂ D L S} {J μ β a ε : ℝ}
+theorem IsDecaying.degree_add {O : LocalDecomposition ℂ D L S} {J μ β a ε : ℝ}
     (hO : O.IsDecaying J μ β) (ha : 0 < a) :
     O.IsDecaying ((a / Real.exp 1) ^ a * J ^ (1 - ε)) (μ - J ^ (ε / a)) (β + a) := by
   rcases hO.nonneg.eq_or_lt with rfl | hJ
@@ -409,8 +382,7 @@ theorem IsDecaying.degreeIncrement {O : LocalDecomposition ℂ D L S} {J μ β a
     calc ‖O.term r h1 hL x‖ * (r : ℝ) ^ (β + a) * Real.exp ((μ - t) * r)
         = (‖O.term r h1 hL x‖ * (r : ℝ) ^ β * Real.exp (μ * r)) *
             ((r : ℝ) ^ a * Real.exp (-(t * r))) := by
-          rw [Real.rpow_add hr, show (μ - t) * r = μ * r + -(t * r) by
-            rw [sub_mul, sub_eq_add_neg], Real.exp_add]
+          rw [Real.rpow_add hr, show (μ - t) * r = μ * r + -(t * r) by ring, Real.exp_add]
           ac_rfl
       _ ≤ J * (a / (Real.exp 1 * t)) ^ a :=
           mul_le_mul (hO r h1 hL x) hmax (by positivity) hJ.le
@@ -473,11 +445,8 @@ theorem IsDecaying.norm_toMatrix_tail_le {O : LocalDecomposition ℂ D L S} {J �
     have hr1 : (1 : ℝ) ≤ r := by exact_mod_cast (show 1 ≤ r by omega)
     have hrL' : (r : ℝ) ≤ L := by exact_mod_cast hrL
     have hrpow : (r : ℝ) ^ (-α) ≤ (L : ℝ) ^ max 0 (-α) := by
-      by_cases hα : 0 ≤ -α
-      · rw [max_eq_right hα]
-        exact Real.rpow_le_rpow (by positivity) hrL' hα
-      · rw [max_eq_left (le_of_not_ge hα), Real.rpow_zero]
-        exact Real.rpow_le_one_of_one_le_of_nonpos hr1 (le_of_not_ge hα)
+      rw [max_comm]
+      exact rpow_le_rpow_max_zero hr1 hrL'
     have hexp : Real.exp (-(μ * r)) ≤ Real.exp (-(μ * (c_tail * L))) := by
       apply Real.exp_le_exp.2
       have hcm : c_tail * L ≤ (r : ℝ) := hc.trans (by exact_mod_cast hmr.le)
@@ -544,10 +513,40 @@ private theorem norm_toInteraction_mul_le {O : LocalDecomposition ℂ D L S} (hO
         (hM r.val (Finset.mem_Icc.1 r.property).1 (Finset.mem_Icc.1 r.property).2 x))
   · simp [h]
 
+/-- Per-site sum over `Z ∋ u` of the `r`-cube multiplicities at a single scale `r`. -/
+private theorem sum_filter_cube_eq_le (B : Finset (Fin D → ZMod L)) (u : Fin D → ZMod L)
+    (r : ℕ) {c : ℝ} (hc : 0 ≤ c) :
+    ∑ Z ∈ B.powerset.filter (u ∈ ·), ∑ x : Fin D → ZMod L,
+        (if periodicCube D L r x = Z then c else 0) ≤
+      (r : ℝ) ^ D * c := by
+  have hsub : B.powerset.filter (u ∈ ·) ⊆ Finset.univ.filter (u ∈ ·) :=
+    Finset.filter_subset_filter _ (Finset.subset_univ _)
+  calc ∑ Z ∈ B.powerset.filter (u ∈ ·), ∑ x : Fin D → ZMod L,
+          (if periodicCube D L r x = Z then c else 0)
+      = ∑ Z ∈ B.powerset.filter (u ∈ ·),
+          ∑ _x ∈ Finset.univ.filter fun x : Fin D → ZMod L =>
+            periodicCube D L r x = Z, c := by
+          simp_rw [Finset.sum_filter]
+    _ ≤ ∑ Z ∈ Finset.univ.filter (u ∈ ·),
+          ∑ _x ∈ Finset.univ.filter fun x : Fin D → ZMod L =>
+            periodicCube D L r x = Z, c :=
+        Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => Finset.sum_nonneg fun _ _ => hc
+    _ = ∑ _x ∈ Finset.univ.filter fun x : Fin D → ZMod L =>
+          u ∈ periodicCube D L r x, c := by
+        rw [Finset.sum_fiberwise_eq_sum_filter (s := Finset.univ)
+          (t := Finset.univ.filter (u ∈ ·)) (g := periodicCube D L r) (f := fun _ => c)]
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    _ ≤ (r : ℝ) ^ D * c := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+        have hcard : ((Finset.univ.filter fun x : Fin D → ZMod L =>
+            u ∈ periodicCube D L r x).card : ℝ) ≤ (r : ℝ) ^ D := by
+          exact_mod_cast card_corners_mem_periodicCube_le u
+        exact mul_le_mul_of_nonneg_right hcard hc
+
 /-- Master per-site weighted sum bound for `O.toInteraction hO` from scale-wise norm bounds `M r`
 and weight bounds `W r`. -/
-theorem sum_norm_toInteraction_le_of_norm_le {O : LocalDecomposition ℂ D L S} (hO : O.IsHermitian)
-    (B : Finset (Fin D → ZMod L)) (u : Fin D → ZMod L)
+theorem sum_norm_toInteraction_mul_le_of_norm_le {O : LocalDecomposition ℂ D L S}
+    (hO : O.IsHermitian) (B : Finset (Fin D → ZMod L)) (u : Fin D → ZMod L)
     (w : Finset (Fin D → ZMod L) → ℝ) (M W : ℕ → ℝ)
     (hw : ∀ Z, 0 ≤ w Z)
     (hM : ∀ r (h1 : 1 ≤ r) (hL : r ≤ L) x, ‖O.term r h1 hL x‖ ≤ M r)
@@ -560,37 +559,13 @@ theorem sum_norm_toInteraction_le_of_norm_le {O : LocalDecomposition ℂ D L S} 
         Finset.sum_le_sum fun Z _ => norm_toInteraction_mul_le hO w M W hw hM hW Z
     _ = ∑ r ∈ (Finset.Icc 1 L).attach, ∑ Z ∈ B.powerset.filter (u ∈ ·), ∑ x : Fin D → ZMod L,
           if periodicCube D L r.val x = Z then M r.val * W r.val else 0 := Finset.sum_comm
-    _ ≤ ∑ r ∈ (Finset.Icc 1 L).attach, (r.val : ℝ) ^ D * (M r.val * W r.val) := by
-        refine Finset.sum_le_sum fun r _ => ?_
-        have hr1 : 1 ≤ r.val := (Finset.mem_Icc.1 r.property).1
-        have hrL : r.val ≤ L := (Finset.mem_Icc.1 r.property).2
-        have hMr : 0 ≤ M r.val := (norm_nonneg _).trans (hM r.val hr1 hrL 0)
-        have hWr : 0 ≤ W r.val := (hw _).trans (hW r.val hr1 hrL 0)
-        have hsub : B.powerset.filter (u ∈ ·) ⊆ Finset.univ.filter (u ∈ ·) :=
-          Finset.filter_subset_filter _ (Finset.subset_univ _)
-        calc ∑ Z ∈ B.powerset.filter (u ∈ ·), ∑ x : Fin D → ZMod L,
-                (if periodicCube D L r.val x = Z then M r.val * W r.val else 0)
-            = ∑ Z ∈ B.powerset.filter (u ∈ ·),
-                ∑ _x ∈ Finset.univ.filter fun x : Fin D → ZMod L =>
-                  periodicCube D L r.val x = Z, M r.val * W r.val := by
-                simp_rw [Finset.sum_filter]
-          _ ≤ ∑ Z ∈ Finset.univ.filter (u ∈ ·),
-                ∑ _x ∈ Finset.univ.filter fun x : Fin D → ZMod L =>
-                  periodicCube D L r.val x = Z, M r.val * W r.val :=
-              Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ =>
-                Finset.sum_nonneg fun _ _ => mul_nonneg hMr hWr
-          _ = ∑ _x ∈ Finset.univ.filter fun x : Fin D → ZMod L =>
-                u ∈ periodicCube D L r.val x, M r.val * W r.val := by
-              rw [Finset.sum_fiberwise_eq_sum_filter (s := Finset.univ)
-                (t := Finset.univ.filter (u ∈ ·)) (g := periodicCube D L r.val)
-                (f := fun _ => M r.val * W r.val)]
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          _ ≤ (r.val : ℝ) ^ D * (M r.val * W r.val) := by
-              rw [Finset.sum_const, nsmul_eq_mul]
-              have hcard : ((Finset.univ.filter fun x : Fin D → ZMod L =>
-                  u ∈ periodicCube D L r.val x).card : ℝ) ≤ (r.val : ℝ) ^ D := by
-                exact_mod_cast card_corners_mem_periodicCube_le u
-              exact mul_le_mul_of_nonneg_right hcard (mul_nonneg hMr hWr)
+    _ ≤ ∑ r ∈ (Finset.Icc 1 L).attach, (r.val : ℝ) ^ D * (M r.val * W r.val) :=
+        Finset.sum_le_sum fun r _ => by
+          have hr1 : 1 ≤ r.val := (Finset.mem_Icc.1 r.property).1
+          have hrL : r.val ≤ L := (Finset.mem_Icc.1 r.property).2
+          exact sum_filter_cube_eq_le B u r.val
+            (mul_nonneg ((norm_nonneg _).trans (hM r.val hr1 hrL 0))
+              ((hw _).trans (hW r.val hr1 hrL 0)))
     _ = ∑ r ∈ Finset.Icc 1 L, (r : ℝ) ^ D * (M r * W r) :=
         Finset.sum_attach (Finset.Icc 1 L) fun r => (r : ℝ) ^ D * (M r * W r)
 
@@ -598,14 +573,14 @@ theorem sum_norm_toInteraction_le_of_norm_le {O : LocalDecomposition ℂ D L S} 
 decomposition: if `w` is nonnegative and bounded by `W r` on every `r`-cube, then at every site
 `u` and region `B`, `∑_{u ∈ Z ⊆ B} ‖O.toInteraction hO Z‖ * w Z` is bounded by
 `J * ∑_{1 ≤ r ≤ L} r ^ (D - α) * exp (-μ r) * W r`. -/
-theorem sum_norm_toInteraction_le {O : LocalDecomposition ℂ D L S} (hO : O.IsHermitian)
+theorem sum_norm_toInteraction_mul_le {O : LocalDecomposition ℂ D L S} (hO : O.IsHermitian)
     {J μ α : ℝ} (hdec : O.IsDecaying J μ α) (B : Finset (Fin D → ZMod L))
     (u : Fin D → ZMod L) (w : Finset (Fin D → ZMod L) → ℝ) (W : ℕ → ℝ)
     (hw : ∀ Z, 0 ≤ w Z)
     (hW : ∀ r, 1 ≤ r → r ≤ L → ∀ x, w (periodicCube D L r x) ≤ W r) :
     ∑ Z ∈ B.powerset.filter (u ∈ ·), ‖O.toInteraction hO Z‖ * w Z ≤
       J * ∑ r ∈ Finset.Icc 1 L, (r : ℝ) ^ ((D : ℝ) - α) * Real.exp (-(μ * r)) * W r := by
-  have h := sum_norm_toInteraction_le_of_norm_le hO B u w
+  have h := sum_norm_toInteraction_mul_le_of_norm_le hO B u w
     (fun r => J * (r : ℝ) ^ (-α) * Real.exp (-(μ * r))) W hw hdec.norm_term_le hW
   refine h.trans_eq ?_
   rw [Finset.mul_sum]
@@ -629,7 +604,7 @@ private theorem card_mul_exp_periodicCube_le {ν : ℝ} (hν : 0 ≤ ν)
 
 /-- Per-site weighted sum bound for any diameter-like function `δ` bounded by `b r` on every
 periodic `r`-cube (`1 ≤ r ≤ L`) and any `ν ≥ 0`. -/
-theorem sum_norm_toInteraction_mul_card_exp_le {O : LocalDecomposition ℂ D L S}
+theorem sum_norm_toInteraction_mul_card_mul_exp_le {O : LocalDecomposition ℂ D L S}
     (hO : O.IsHermitian) {J μ ν α : ℝ} (hdec : O.IsDecaying J μ α) (hν : 0 ≤ ν)
     (δ : Finset (Fin D → ZMod L) → ℕ) (b : ℕ → ℝ)
     (hδ : ∀ r, 1 ≤ r → r ≤ L → ∀ x, (δ (periodicCube D L r x) : ℝ) ≤ b r)
@@ -637,7 +612,7 @@ theorem sum_norm_toInteraction_mul_card_exp_le {O : LocalDecomposition ℂ D L S
     ∑ Z ∈ B.powerset.filter (u ∈ ·),
         ‖O.toInteraction hO Z‖ * ((Z.card : ℝ) * Real.exp (ν * δ Z)) ≤
       J * ∑ r ∈ Finset.Icc 1 L, (r : ℝ) ^ (2 * (D : ℝ) - α) * Real.exp (ν * b r - μ * r) := by
-  have h := sum_norm_toInteraction_le hO hdec B u
+  have h := sum_norm_toInteraction_mul_le hO hdec B u
     (fun Z => (Z.card : ℝ) * Real.exp (ν * δ Z))
     (fun r => (r : ℝ) ^ D * Real.exp (ν * b r))
     (fun _ => by positivity)
@@ -652,18 +627,20 @@ theorem sum_norm_toInteraction_mul_card_exp_le {O : LocalDecomposition ℂ D L S
         rw [Real.rpow_natCast]; ac_rfl
     _ = (r : ℝ) ^ (2 * (D : ℝ) - α) * Real.exp (ν * b r - μ * r) := by
         rw [← Real.rpow_add hrpos, ← Real.exp_add, ← sub_eq_add_neg,
-          show (D : ℝ) - α + D = 2 * D - α by rw [two_mul, add_sub_right_comm]]
+          show (D : ℝ) - α + D = 2 * D - α by ring]
 
 /-- **Per-site `ℓ∞`-weighted sum bound**: for a `(J, μ, α)`-decaying Hermitian decomposition with
 `0 ≤ μ`, the `ℓ∞`-weighted per-site sum of `O.toInteraction hO` over any region `B` is at most
 `J * ∑_{1 ≤ r ≤ L} r ^ (2D - α)`. -/
-theorem sum_norm_toInteraction_mul_card_exp_diamInf_le {O : LocalDecomposition ℂ D L S}
-    (hO : O.IsHermitian) {J μ α : ℝ} (hdec : O.IsDecaying J μ α) (hμ : 0 ≤ μ)
+theorem sum_norm_toInteraction_mul_card_mul_exp_periodicDiamInf_le
+    {O : LocalDecomposition ℂ D L S} (hO : O.IsHermitian) {J μ α : ℝ}
+    (hdec : O.IsDecaying J μ α) (hμ : 0 ≤ μ)
     (B : Finset (Fin D → ZMod L)) (u : Fin D → ZMod L) :
     ∑ Z ∈ B.powerset.filter (u ∈ ·),
         ‖O.toInteraction hO Z‖ * ((Z.card : ℝ) * Real.exp (μ * periodicDiamInf Z)) ≤
       J * ∑ r ∈ Finset.Icc 1 L, (r : ℝ) ^ (2 * (D : ℝ) - α) := by
-  have h := sum_norm_toInteraction_mul_card_exp_le hO hdec hμ periodicDiamInf (fun r => (r : ℝ))
+  have h := sum_norm_toInteraction_mul_card_mul_exp_le hO hdec hμ periodicDiamInf
+    (fun r => (r : ℝ))
     (fun r _ _ x => by exact_mod_cast (periodicDiamInf_periodicCube_le x).trans (Nat.sub_le r 1))
     B u
   simpa using h
@@ -671,29 +648,30 @@ theorem sum_norm_toInteraction_mul_card_exp_diamInf_le {O : LocalDecomposition �
 /-- **Per-site `ℓ¹`-weighted sum bound**: for a `(J, μ, α)`-decaying Hermitian decomposition and
 `0 ≤ ν`, the `ℓ¹`-weighted per-site sum of `O.toInteraction hO` over any region `B` is at most
 `J * ∑_{1 ≤ r ≤ L} r ^ (2D - α) * exp (ν * D * (r - 1) - μ * r)`. -/
-theorem sum_norm_toInteraction_mul_card_exp_diamOne_le {O : LocalDecomposition ℂ D L S}
-    (hO : O.IsHermitian) {J μ ν α : ℝ} (hdec : O.IsDecaying J μ α) (hν : 0 ≤ ν)
+theorem sum_norm_toInteraction_mul_card_mul_exp_periodicDiamOne_le
+    {O : LocalDecomposition ℂ D L S} (hO : O.IsHermitian) {J μ ν α : ℝ}
+    (hdec : O.IsDecaying J μ α) (hν : 0 ≤ ν)
     (B : Finset (Fin D → ZMod L)) (u : Fin D → ZMod L) :
     ∑ Z ∈ B.powerset.filter (u ∈ ·),
         ‖O.toInteraction hO Z‖ * ((Z.card : ℝ) * Real.exp (ν * periodicDiamOne Z)) ≤
       J * ∑ r ∈ Finset.Icc 1 L,
         (r : ℝ) ^ (2 * (D : ℝ) - α) * Real.exp (ν * (D * ((r - 1 : ℕ) : ℝ)) - μ * r) :=
-  sum_norm_toInteraction_mul_card_exp_le hO hdec hν periodicDiamOne
+  sum_norm_toInteraction_mul_card_mul_exp_le hO hdec hν periodicDiamOne
     (fun r => (D : ℝ) * ((r - 1 : ℕ) : ℝ))
     (fun _ _ _ x => by exact_mod_cast periodicDiamOne_periodicCube_le x) B u
 
 /-- **Per-site `ℓ¹`-weighted sum bound for elementary `2`-cube terms**: if `O` is supported solely
 on `r = 2` cubes with operator norms at most `g ≥ 0`, then for `ν ≥ 0` the `ℓ¹`-weighted per-site
 sum of `O.toInteraction hO` is at most `4 ^ D * g * exp (ν * D)`. -/
-theorem sum_norm_toInteraction_elementary_cube_le {O : LocalDecomposition ℂ D L S}
-    (hO : O.IsHermitian) {g ν : ℝ} (hg : 0 ≤ g) (hν : 0 ≤ ν)
+theorem sum_norm_toInteraction_mul_card_mul_exp_periodicDiamOne_le_of_term_eq_zero
+    {O : LocalDecomposition ℂ D L S} (hO : O.IsHermitian) {g ν : ℝ} (hg : 0 ≤ g) (hν : 0 ≤ ν)
     (hsupp : ∀ r (h1 : 1 ≤ r) (hL : r ≤ L) x, r ≠ 2 → O.term r h1 hL x = 0)
     (hnorm : ∀ (h1 : 1 ≤ 2) (hL : 2 ≤ L) x, ‖O.term 2 h1 hL x‖ ≤ g)
     (B : Finset (Fin D → ZMod L)) (u : Fin D → ZMod L) :
     ∑ Z ∈ B.powerset.filter (u ∈ ·),
         ‖O.toInteraction hO Z‖ * ((Z.card : ℝ) * Real.exp (ν * periodicDiamOne Z)) ≤
       (4 : ℝ) ^ D * g * Real.exp (ν * D) := by
-  have h := sum_norm_toInteraction_le_of_norm_le hO B u
+  have h := sum_norm_toInteraction_mul_le_of_norm_le hO B u
     (fun Z => (Z.card : ℝ) * Real.exp (ν * periodicDiamOne Z))
     (fun r => if r = 2 then g else 0)
     (fun r => (r : ℝ) ^ D * Real.exp (ν * (D * ((r - 1 : ℕ) : ℝ))))
@@ -732,12 +710,13 @@ section Witnesses
 
 variable {S : Type*} {D L : ℕ} [NeZero L] [Fintype S] [DecidableEq S]
 
-/-- Concrete Hermitian, `(exp μ, μ, α)`-decaying local decomposition placing the identity matrix
-on the unit cube at the origin. -/
-theorem exists_hermitian_isDecaying_witness [Nonempty S] (μ α : ℝ) :
+/-- For nonempty `S` and any real `μ`, `α`, there is a termwise Hermitian `(exp μ, μ, α)`-decaying
+local decomposition whose full-volume operator `toMatrix` is nonzero. -/
+theorem exists_isHermitian_isDecaying_toMatrix_ne_zero [Nonempty S] (μ α : ℝ) :
     ∃ O : LocalDecomposition ℂ D L S,
       O.IsHermitian ∧ O.IsDecaying (Real.exp μ) μ α ∧ O.toMatrix ≠ 0 := by
   have h1L : 1 ≤ L := Nat.one_le_iff_ne_zero.2 (NeZero.ne L)
+  -- Place the identity matrix on the unit cube at the origin.
   let O : LocalDecomposition ℂ D L S := single 1 0 1
   refine ⟨O, ?_, ?_, ?_⟩
   · rw [isHermitian_iff]
@@ -760,12 +739,14 @@ theorem exists_hermitian_isDecaying_witness [Nonempty S] (μ α : ℝ) :
   · rw [toMatrix_single 1 le_rfl h1L 0 1, map_one]
     exact one_ne_zero
 
-/-- Concrete skew-Hermitian, `(exp μ, μ, α)`-decaying local decomposition obtained by scaling the
-Hermitian witness by `I`. -/
-theorem exists_skewHermitian_isDecaying_witness [Nonempty S] (μ α : ℝ) :
+/-- For nonempty `S` and any real `μ`, `α`, there is a termwise skew-Hermitian
+`(exp μ, μ, α)`-decaying local decomposition whose full-volume operator `toMatrix` is nonzero. -/
+theorem exists_isSkewHermitian_isDecaying_toMatrix_ne_zero [Nonempty S] (μ α : ℝ) :
     ∃ O : LocalDecomposition ℂ D L S,
       O.IsSkewHermitian ∧ O.IsDecaying (Real.exp μ) μ α ∧ O.toMatrix ≠ 0 := by
-  obtain ⟨O, hH, hdec, hne⟩ := exists_hermitian_isDecaying_witness (D := D) (L := L) (S := S) μ α
+  -- Scale the Hermitian witness by `I`.
+  obtain ⟨O, hH, hdec, hne⟩ :=
+    exists_isHermitian_isDecaying_toMatrix_ne_zero (D := D) (L := L) (S := S) μ α
   refine ⟨I • O, ?_, ?_, ?_⟩
   · exact isSkewHermitian_iff_mem_skewAdjoint.2 <|
       Complex.I_smul_mem_skewAdjoint_iff_isSelfAdjoint.2 (isHermitian_iff_isSelfAdjoint.1 hH)
