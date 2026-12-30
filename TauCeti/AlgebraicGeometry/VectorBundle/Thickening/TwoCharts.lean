@@ -86,7 +86,7 @@ theorem exists_lift_of_pair [Mono f] [Mono g] [Mono f'] [Mono g']
     (Scheme.Modules.pullback q).mapIso t ≪≫ eM
   refine (Descent.nonempty_iso_of_pair h' hf'
     ⟨_, Scheme.Modules.isQuasicoherent_pullback i F.obj⟩ ⟨E.obj, hE⟩ s' t' ?_).map
-      (ObjectProperty.ι (SheafOfModules.isQuasicoherent X.ringCatSheaf)).mapIso
+      (QuasicoherentSheaf.toModules X).mapIso
   -- Pull back the gluing equation. The cube and naturality of its face comparisons
   -- move it to the overlap of the original two charts.
   have hR := congrArg ((Scheme.Modules.pullback r).map) hs

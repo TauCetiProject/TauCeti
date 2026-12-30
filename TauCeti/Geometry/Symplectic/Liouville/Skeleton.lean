@@ -235,7 +235,7 @@ theorem flowOf_mem_liouvilleSkeleton_iff (hZ : ContMDiff I I.tangent 1 (T% Z)) (
         exact Or.inr (he ▸ htrap (t - r) (sub_nonneg.mpr ht))
       · rw [flowOf_of_notMem ht']
         exact mem_insert _ _
-    refine ⟨back hs, fun hx ↦ back (neg_mem_flowDomain_flowOf hZ hs) ?_⟩
+    refine ⟨back hs, fun hx ↦ back (neg_mem_flowDomain_flowOf hs) ?_⟩
     rwa [flowOf_neg_flowOf hZ hs]
   · rw [flowOf_of_notMem hs]
 
