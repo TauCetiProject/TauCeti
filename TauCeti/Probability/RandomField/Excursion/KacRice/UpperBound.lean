@@ -16,9 +16,9 @@ import TauCeti.MeasureTheory.Integral.Average.Tendsto
 # The Kac–Rice upper bound
 
 Let `F` be a random field on a finite-dimensional real inner product space `E`, with values in
-`E` and `C¹` paths, and let `g` be a random mark with continuous paths. Fix a compact set `T`, an
-open set `B` of marks and a level `u`. Suppose that the weighted law of `F t` has a kernel `q t`:
-for every measurable `φ ≥ 0`,
+`E` and `C¹` paths, and let `g` be a random mark with continuous paths. Fix a compact set `T`, a
+measurable set `B` of marks and a level `u`. Suppose that the weighted law of `F t` has a kernel
+`q t`: for every measurable `φ ≥ 0`,
 
 `E[φ(F t) |det DF(t)| 1_B(g t)] = ∫ φ(v) q t v dv`.
 
@@ -47,6 +47,8 @@ semicontinuity bounds in the limit by `∫_T q t u dt`.
 * `TauCeti.lintegral_setLIntegral_bump_eq_setLAverage`: the Tonelli step, which writes the mean of
   the integral `N^ε` of Kac's counting formula as the average over `B(u, ε)` of
   `v ↦ ∫_T q t v dt`.
+* `TauCeti.aemeasurable_setLIntegral_bump`: the integral `N^ε` is almost everywhere measurable in
+  the sample.
 
 ## References
 
@@ -65,9 +67,9 @@ namespace TauCeti
 
 variable {Ω E Y : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [TopologicalSpace Y]
-  [MeasurableSpace Y] [OpensMeasurableSpace Y]
+  [MeasurableSpace Y]
 
-omit [TopologicalSpace Y] [OpensMeasurableSpace Y] in
+omit [TopologicalSpace Y] in
 /-- Joint measurability of the integrand of Kac's counting formula in the point and the sample. -/
 private theorem aemeasurable_bump_integrand {P : Measure Ω} {ν : Measure E} {F : E → Ω → E}
     {g : E → Ω → Y} (hFm : Measurable (Function.uncurry F)) (hgm : Measurable (Function.uncurry g))
@@ -85,7 +87,21 @@ private theorem aemeasurable_bump_integrand {P : Measure Ω} {ν : Measure E} {F
       hD).aemeasurable.ennreal_ofReal).mul
     ((measurable_const.indicator hB).comp hg').aemeasurable
 
-omit [TopologicalSpace Y] [OpensMeasurableSpace Y] in
+omit [TopologicalSpace Y] in
+/-- The normalized integral `|B(u, ε)|⁻¹ ∫⁻_T 1_{B(u, ε)}(F t) |det DF(t)| 1_B(g t) dt` of Kac's
+counting formula is almost everywhere measurable in the sample. -/
+theorem aemeasurable_setLIntegral_bump {P : Measure Ω} {F : E → Ω → E} {g : E → Ω → Y}
+    (hFm : Measurable (Function.uncurry F)) (hgm : Measurable (Function.uncurry g))
+    (hF : ∀ ω, Differentiable ℝ fun t ↦ F t ω) (T : Set E) {B : Set Y} (hB : MeasurableSet B)
+    (u : E) (ε : ℝ) :
+    AEMeasurable (fun ω ↦ (volume (ball u ε))⁻¹ * ∫⁻ t in T,
+      (ball u ε).indicator (fun _ ↦ (1 : ℝ≥0∞)) (F t ω) *
+        ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s ω) t).det| *
+          B.indicator (fun _ ↦ 1) (g t ω)) P :=
+  (aemeasurable_bump_integrand hFm hgm hF hB
+    (measurable_const.indicator measurableSet_ball)).lintegral_prod_right'.const_mul _
+
+omit [TopologicalSpace Y] in
 /-- The mean of the integral of Kac's counting formula is an average of the kernel: if the weighted
 law of `F t` has the kernel `q t` for `t ∈ T`, that is
 `E[φ(F t) |det DF(t)| 1_B(g t)] = ∫ φ(v) q t v dv` for all measurable `φ ≥ 0`, then by Tonelli's
@@ -122,8 +138,9 @@ theorem lintegral_setLIntegral_bump_eq_setLAverage {P : Measure Ω} [SFinite P] 
 
 /-- **The Kac–Rice upper bound**, for a random self-map of a finite-dimensional real inner product
 space. Let `F` have `C¹` paths and the mark `g` continuous paths, both jointly measurable, let `T`
-be compact and `B` an open set of marks. Suppose that almost surely every solution of `F t = u` in
-`T` is an interior point of `T` with `det DF(t) ≠ 0` and with its mark off the frontier of `B`;
+be compact and `B` a measurable set of marks. Suppose that almost surely every solution of
+`F t = u` in `T` is an interior point of `T` with `det DF(t) ≠ 0` and with its mark off the
+frontier of `B`;
 that for `t ∈ T` the weighted law of `F t` has the kernel `q t`, that is
 `E[φ(F t) |det DF(t)| 1_B(g t)] = ∫ φ(v) q t v dv` for all measurable `φ ≥ 0`; and that
 `v ↦ ∫_T q t v dt` is upper semicontinuous at `u`. Then the expected number of solutions of
@@ -132,7 +149,7 @@ theorem lintegral_encard_levelSet_le_of_abs_det_fderiv {P : Measure Ω} [SFinite
     {F : E → Ω → E} {g : E → Ω → Y} (hFm : Measurable (Function.uncurry F))
     (hgm : Measurable (Function.uncurry g)) (hF : ∀ ω, ContDiff ℝ 1 fun t ↦ F t ω)
     (hg : ∀ ω, Continuous fun t ↦ g t ω) {T : Set E} (hT : IsCompact T) {B : Set Y}
-    (hB : IsOpen B) (u : E)
+    (hB : MeasurableSet B) (u : E)
     (hreg : ∀ᵐ ω ∂P, ∀ t ∈ T, F t ω = u → t ∈ interior T ∧ g t ω ∉ frontier B ∧
       (fderiv ℝ (fun s ↦ F s ω) t).det ≠ 0)
     {q : E → E → ℝ≥0∞} (hq : Measurable (Function.uncurry q))
@@ -150,22 +167,22 @@ theorem lintegral_encard_levelSet_le_of_abs_det_fderiv {P : Measure Ω} [SFinite
           ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s ω) t).det| * B.indicator (fun _ ↦ 1) (g t ω))
         (𝓝[>] 0) := by
     filter_upwards [hreg] with ω hω
-    rw [liminf_congr (lintegral_bump_abs_det_fderiv_eq_encard_levelSet (hF ω) (hg ω) hT hB hω),
+    rw [liminf_congr (lintegral_bump_abs_det_fderiv_eq_encard_levelSet (hF ω) (hg ω) hT
+      (hgm.of_uncurry_right hB) hω),
       liminf_const]
   -- Fatou's lemma, then the means of the `N^ε` are averages of `v ↦ ∫_T q t v dt` over balls.
   calc ∫⁻ ω, ({t ∈ T | F t ω = u ∧ g t ω ∈ B}.encard : ℝ≥0∞) ∂P
       = _ := lintegral_congr_ae hpath
-    _ ≤ _ := lintegral_liminf_le' fun ε ↦ (aemeasurable_bump_integrand hFm hgm hF'
-          hB.measurableSet (measurable_const.indicator measurableSet_ball)).lintegral_prod_right'
-          |>.const_mul _
+    _ ≤ _ := lintegral_liminf_le' fun ε ↦
+        aemeasurable_setLIntegral_bump hFm hgm hF' T hB u ε
     _ = liminf (fun ε ↦ ⨍⁻ v in ball u ε, ∫⁻ t in T, q t v) (𝓝[>] 0) := by
         simp only [lintegral_setLIntegral_bump_eq_setLAverage hFm hgm hF' hT.measurableSet
-          hB.measurableSet hq hlaw]
+          hB hq hlaw]
     _ ≤ limsup (fun ε ↦ ⨍⁻ v in ball u ε, ∫⁻ t in T, q t v) (𝓝[>] 0) := liminf_le_limsup
     _ ≤ ∫⁻ t in T, q t u := hq_usc.limsup_setLAverage_ball_le volume
 
 /-- **The Kac–Rice upper bound** on `ℝⁿ`. Let `F : ℝⁿ → ℝⁿ` have `C¹` paths and the mark `g`
-continuous paths, both jointly measurable, let `T` be compact and `B` an open set of marks.
+continuous paths, both jointly measurable, let `T` be compact and `B` a measurable set of marks.
 Suppose that almost surely every solution of `F t = u` in `T` is an interior point of `T` at which
 the matrix `TauCeti.derivMatrix` of partial derivatives is nonsingular and whose mark lies off the
 frontier of `B`; that for `t ∈ T` the weighted law of `F t` has the kernel `q t`, that is
@@ -177,7 +194,7 @@ theorem lintegral_encard_levelSet_le {n : ℕ} {P : Measure Ω} [SFinite P]
     {g : EuclideanSpace ℝ (Fin n) → Ω → Y} (hFm : Measurable (Function.uncurry F))
     (hgm : Measurable (Function.uncurry g)) (hF : ∀ ω, ContDiff ℝ 1 fun t ↦ F t ω)
     (hg : ∀ ω, Continuous fun t ↦ g t ω) {T : Set (EuclideanSpace ℝ (Fin n))} (hT : IsCompact T)
-    {B : Set Y} (hB : IsOpen B) (u : EuclideanSpace ℝ (Fin n))
+    {B : Set Y} (hB : MeasurableSet B) (u : EuclideanSpace ℝ (Fin n))
     (hreg : ∀ᵐ ω ∂P, ∀ t ∈ T, F t ω = u → t ∈ interior T ∧ g t ω ∉ frontier B ∧
       (Matrix.of (derivMatrix (fun s ↦ F s ω) t)).det ≠ 0)
     {q : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) → ℝ≥0∞}

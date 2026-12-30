@@ -40,9 +40,12 @@ respectively outside, the set `B`.
 * `TauCeti.integral_bump_eq_ncard_levelSet`: the same for maps of `ℝⁿ`, with the determinant of
   the matrix `TauCeti.derivMatrix F t` of partial derivatives.
 * `TauCeti.lintegral_bump_abs_det_fderiv_eq_encard_levelSet`: the lower-integral form of
-  `TauCeti.integral_bump_abs_det_fderiv_eq_ncard_levelSet` for a `C¹` map and a continuous mark
-  with an open set of marks, equal to the `Set.encard` of the marked solutions, the form used by
-  the Kac–Rice formula.
+  `TauCeti.integral_bump_abs_det_fderiv_eq_ncard_levelSet` for a `C¹` map, a continuous mark
+  and a set `B` of marks with measurable preimage, equal to the `Set.encard` of the
+  marked solutions, the form used by the Kac–Rice formula.
+* `TauCeti.lintegral_bump_abs_det_fderiv_eq_setLAverage_encard`: for every ball `B(u, ε)` this lower
+  integral is the average over `v` in the ball of the number of marked solutions of `F t = v`. The
+  map only has to be differentiable at the points of `T`.
 
 ## References
 
@@ -190,11 +193,41 @@ theorem integral_bump_abs_det_fderiv_eq_ncard_levelSet (hT : IsCompact T)
   rw [hrestrict, integral_const_mul, setIntegral_abs_det_fderiv_smul_indicator_eq
     hS.nullMeasurableSet (fun t ht ↦ ht.2.2) hfib, inv_mul_cancel_left₀ hpos.ne']
 
+omit [TopologicalSpace Y] in
+/-- **The integral of Kac's counting formula is an average of counts.** If `F` is differentiable at
+every point of a null-measurable set `T` and the points with mark in `B` form a measurable set, then
+`|B(u, ε)|⁻¹ ∫⁻_T 1_{B(u, ε)}(F t) |det DF(t)| 1_B(g t) dt` is the average over `v` in the ball
+`B(u, ε)` of the number of solutions of `F t = v` in `T` with mark in `B`, by the area formula. -/
+theorem lintegral_bump_abs_det_fderiv_eq_setLAverage_encard
+    (hF : ∀ t ∈ T, DifferentiableAt ℝ F t) (hT : NullMeasurableSet T)
+    (hB : MeasurableSet (g ⁻¹' B))
+    (u : E) (ε : ℝ) :
+    (volume (ball u ε))⁻¹ * ∫⁻ t in T, (ball u ε).indicator (fun _ ↦ (1 : ℝ≥0∞)) (F t) *
+        ENNReal.ofReal |(fderiv ℝ F t).det| * B.indicator (fun _ ↦ 1) (g t) =
+      ⨍⁻ v in ball u ε, ({t ∈ T | F t = v ∧ g t ∈ B}.encard : ℝ≥0∞) := by
+  have harea := setLIntegral_abs_det_fderiv_mul_comp_eq_lintegral_encard_mul
+    (hB.nullMeasurableSet.inter hT) (fun t ht ↦ hF t ht.2)
+    (measurable_const.indicator (measurableSet_ball (x := u) (ε := ε))
+      (f := fun _ ↦ (1 : ℝ≥0∞))).aemeasurable
+  rw [← setLIntegral_indicator hB] at harea
+  rw [setLAverage_eq, ENNReal.div_eq_inv_mul, ← lintegral_indicator measurableSet_ball]
+  congr 1
+  refine (lintegral_congr fun t ↦ ?_).trans (harea.trans (lintegral_congr fun v ↦ ?_))
+  · by_cases h : g t ∈ B <;> simp [h, mul_comm]
+  · have hset : {t ∈ T | F t = v ∧ g t ∈ B} = g ⁻¹' B ∩ T ∩ F ⁻¹' {v} := by
+      ext t
+      simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_singleton_iff]
+      tauto
+    by_cases hv : v ∈ ball u ε
+    · rw [indicator_of_mem hv, indicator_of_mem hv, mul_one, hset]
+    · simp [hv]
+
+omit [TopologicalSpace Y] in
 /-- The integral of Kac's counting formula, as a lower integral: for `ε > 0`, the real integral
-`∫_T |B(u, ε)|⁻¹ 1_{B(u, ε)}(F t) 1_B(g t) |det DF(t)| dt` of a `C¹` map `F` and a continuous mark
-`g` is `|B(u, ε)|⁻¹ ∫⁻_T 1_{B(u, ε)}(F t) |det DF(t)| 1_B(g t) dt`. -/
-private theorem ofReal_setIntegral_bump_eq {ε : ℝ} (hF : ContDiff ℝ 1 F) (hg : Continuous g)
-    (hT : IsCompact T) (hB : IsOpen B) (hε : 0 < ε) :
+`∫_T |B(u, ε)|⁻¹ 1_{B(u, ε)}(F t) 1_B(g t) |det DF(t)| dt` of a `C¹` map `F` and a mark `g` with
+`g ⁻¹' B` measurable is `|B(u, ε)|⁻¹ ∫⁻_T 1_{B(u, ε)}(F t) |det DF(t)| 1_B(g t) dt`. -/
+private theorem ofReal_setIntegral_bump_eq {ε : ℝ} (hF : ContDiff ℝ 1 F)
+    (hT : IsCompact T) (hB : MeasurableSet (g ⁻¹' B)) (hε : 0 < ε) :
     ENNReal.ofReal (∫ t in T, (volume.real (ball u ε))⁻¹ *
         (ball u ε).indicator (fun _ ↦ (1 : ℝ)) (F t) * B.indicator (fun _ ↦ (1 : ℝ)) (g t) *
           |(fderiv ℝ F t).det|) =
@@ -211,9 +244,9 @@ private theorem ofReal_setIntegral_bump_eq {ε : ℝ} (hF : ContDiff ℝ 1 F) (h
     (ContinuousLinearMap.continuous_det.comp (hF.continuous_fderiv one_ne_zero)).abs
   have hmF : Measurable fun t ↦ (ball u ε).indicator (fun _ ↦ (1 : ℝ)) (F t) :=
     (measurable_const.indicator measurableSet_ball).comp hF.continuous.measurable
-  -- The indicator of `B` along `g` is the indicator of the open set `g ⁻¹' B`.
+  -- The indicator of `B` along `g` is the indicator of the set `g ⁻¹' B`.
   have hmg : Measurable fun t ↦ B.indicator (fun _ ↦ (1 : ℝ)) (g t) :=
-    measurable_const.indicator (hB.preimage hg).measurableSet
+    measurable_const.indicator hB
   -- The integrand is bounded by the integrable function `c |det DF|` on the compact set `T`.
   have hint : IntegrableOn (fun t ↦ c * (ball u ε).indicator (fun _ ↦ (1 : ℝ)) (F t) *
       B.indicator (fun _ ↦ (1 : ℝ)) (g t) * |(fderiv ℝ F t).det|) T := by
@@ -234,11 +267,12 @@ private theorem ofReal_setIntegral_bump_eq {ε : ℝ} (hF : ContDiff ℝ 1 F) (h
 
 /-- **Kac's counting formula** for a `C¹` map, in the form of a lower integral. Let `T` be compact,
 `F` a `C¹` self-map of a finite-dimensional real inner product space, `g` a continuous mark and
-`B` an open set of marks. If every solution of `F t = u` in `T` is an interior point of `T` whose
-mark lies off the frontier of `B` and at which `det DF(t) ≠ 0`, then for every small `ε > 0` the
-number of them with mark in `B` is `|B(u, ε)|⁻¹ ∫⁻_T 1_{B(u, ε)}(F t) |det DF(t)| 1_B(g t) dt`. -/
+`B` a set of marks such that `g ⁻¹' B` is measurable. If every solution of `F t = u` in `T` is an
+interior point of `T` whose mark lies off the frontier of `B` and at which `det DF(t) ≠ 0`, then for
+every small `ε > 0` the number of them with mark in `B` is
+`|B(u, ε)|⁻¹ ∫⁻_T 1_{B(u, ε)}(F t) |det DF(t)| 1_B(g t) dt`. -/
 theorem lintegral_bump_abs_det_fderiv_eq_encard_levelSet (hF : ContDiff ℝ 1 F)
-    (hg : Continuous g) (hT : IsCompact T) (hB : IsOpen B)
+    (hg : Continuous g) (hT : IsCompact T) (hB : MeasurableSet (g ⁻¹' B))
     (hreg : ∀ t ∈ T, F t = u → t ∈ interior T ∧ g t ∉ frontier B ∧ (fderiv ℝ F t).det ≠ 0) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), (volume (ball u ε))⁻¹ * ∫⁻ t in T,
         (ball u ε).indicator (fun _ ↦ (1 : ℝ≥0∞)) (F t) * ENNReal.ofReal |(fderiv ℝ F t).det| *
@@ -247,7 +281,7 @@ theorem lintegral_bump_abs_det_fderiv_eq_encard_levelSet (hF : ContDiff ℝ 1 F)
   obtain ⟨hfin, hev⟩ := integral_bump_abs_det_fderiv_eq_ncard_levelSet hT hF.continuous.continuousOn
     hF.contDiffOn hg.continuousOn hreg
   filter_upwards [hev, self_mem_nhdsWithin] with ε hε hε0
-  rw [← ofReal_setIntegral_bump_eq hF hg hT hB hε0, hε, ENNReal.ofReal_natCast,
+  rw [← ofReal_setIntegral_bump_eq hF hT hB hε0, hε, ENNReal.ofReal_natCast,
     ← (hfin.subset (t := {t ∈ T | F t = u ∧ g t ∈ B}) fun t ht ↦ ⟨ht.1, ht.2.1⟩).cast_ncard_eq,
     ENat.toENNReal_coe]
 
