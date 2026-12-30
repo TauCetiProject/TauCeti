@@ -14,6 +14,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # The Weyl translates of the big cell cover a Chevalley group scheme
@@ -118,10 +119,8 @@ theorem exists_comp_blockBigCellι_eq_iff
       apply Spec.map_injective
       rw [Spec.map_comp, Spec.map_preimage, ← cancel_mono (eqToHom D.groupScheme_X_left.symm),
         Category.assoc, hq]
-    have h := (IsLocalization.Away.algebraMap_isUnit (S := D.BlockBigCellCoordinateAlgebra ρ)
-      (D.blockBigCellDenominator ρ)).map (Spec.preimage q).hom
-    rwa [← RingHom.comp_apply, ← CommRingCat.hom_ofHom (algebraMap _ _), ← CommRingCat.hom_comp,
-      hq'] at h
+    exact Localization.isUnit_of_comp_algebraMap _ (ψ := (Spec.preimage q).hom)
+      (ConcreteCategory.congr_hom hq')
   · intro h
     refine ⟨Spec.map (CommRingCat.ofHom (IsLocalization.Away.lift _ h)), ?_⟩
     rw [← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp,

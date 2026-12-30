@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Field
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Borel
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Generation
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Multiplication
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Parabolic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.RankOne
 import TauCeti.RingTheory.Spectrum.Prime.Point
@@ -125,18 +126,11 @@ private theorem exists_weylElement_mul_rootSubgroupPoints_eq (i : Fin t.rank) (r
     have hr0 : r ≠ 0 := by
       rintro rfl
       exact hr (IsLocalization.isInteger_zero)
-    refine ⟨D.rootSubgroupPoints (t.simpleIndex ht i) L (ofAdd (-r⁻¹)) *
-      D.simpleCorootPoints i L (-(Units.mk0 r hr0)⁻¹), ?_, _,
-      mul_mem (mul_mem hnA (hxA (-a))) (inv_mem hnA), ?_⟩
-    · rw [D.simpleCorootPoints_eq_torusPoints]
-      refine mul_mem (D.positivePoints_le_borelSubgroup L ?_)
-        (D.range_torusPoints_le_borelSubgroup L ⟨_, rfl⟩)
-      exact D.rootSubgroupPoints_mem_positivePoints L (simpleIndex_mem_posRoots i) _
-    · -- After right multiplication by `n` this is the rank-one exchange identity.
-      have h := D.weylElement_mul_rootSubgroup_mul_weylElement i L (Units.mk0 r hr0)
-      simp only [Units.val_inv_eq_inv_val, Units.val_mk0] at h
-      simp only [map_mul, map_inv, hn, hx, map_neg, ha]
-      rw [← mul_assoc, ← mul_assoc, eq_mul_inv_iff_mul_eq, h]
+    obtain ⟨b, hb, h⟩ :=
+      D.exists_mem_borelSubgroup_weylElement_mul_rootSubgroupPoints_eq L i (Units.mk0 r hr0)
+    refine ⟨b, hb, _, mul_mem (mul_mem hnA (hxA (-a))) (inv_mem hnA), ?_⟩
+    simpa only [map_mul, map_inv, hn, hx, map_neg, ha, Units.val_inv_eq_inv_val,
+      Units.val_mk0] using h
 
 /-- Left multiplication by a simple Weyl element carries `B(L)` into `B(L) E(A)`. -/
 private theorem exists_weylElement_mul_eq (i : Fin t.rank) {b : D.points L}
@@ -154,9 +148,7 @@ private theorem exists_weylElement_mul_eq (i : Fin t.rank) {b : D.points L}
     simpa only [map_inv, coe_simpleWeylLift] using
       D.weylSubgroup_conj_torusPoints_mem_borelSubgroup L (D.simpleWeylLift L i) s⁻¹
   have hV : n * v * n⁻¹ ∈ D.borelSubgroup L :=
-    D.positivePoints_le_borelSubgroup L <| D.puncturedPositivePoints_le_positivePoints L i <|
-      (Subgroup.mem_normalizer_iff.mp
-        (D.weylElement_mem_normalizer_puncturedPositivePoints L i 1) v).mp hv
+    D.weylElement_conj_mem_borelSubgroup_of_mem_puncturedPositivePoints L i hv
   refine ⟨_, mul_mem (mul_mem hT hV) hb₁, k, hk, ?_⟩
   rw [ofAdd_toAdd] at h
   rw [mul_assoc _ b₁, ← h, ← inv_inv b, ← hs, mul_inv_rev, hr]
