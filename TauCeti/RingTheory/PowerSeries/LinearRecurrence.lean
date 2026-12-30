@@ -45,7 +45,7 @@ the coefficient of `X ^ (n + d)` in this product. No condition on the coefficien
 * `PowerSeries.aeval_funLeft_succ_reflect_tail_eq_zero_iff`: if `(∑ f(n) Xⁿ) * Q = P`, then the
   recurrence read off from `Q` holds from index `k` on if and only if `P` has degree less than
   `d + k`.
-* `PowerSeries.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt`: over a commutative
+* `Finset.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt`: over a commutative
   ring, `∏ i ∈ s, (X - a i) ^ m i`, evaluated at the shift, annihilates `f` if and only if
   `(∑ f(n) Xⁿ) * ∏ i ∈ s, (1 - a i X) ^ m i` is a polynomial of degree less than `∑ i ∈ s, m i`.
 * `PowerSeries.coeff_one_sub_C_mul_X_add_C_mul_X_sq_of_three_le`: over a ring, the coefficients of
@@ -71,7 +71,7 @@ the coefficient of `X ^ (n + d)` in this product. No condition on the coefficien
   `aeval_funLeft_succ_reflect_tail_eq_zero_iff`; and `apply_eq_neg_sum_add_coeff_of_mk_mul_eq` is
   adapted as `coe_mul_mk_eq_iff`. The equivalence of the fraction and the recurrence in
   `tfae_mk_mul_eq_satisfiesRecurrence_expPolySum` in `ExpPolySum.lean` is adapted as
-  `aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt`.
+  `Finset.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt`.
 -/
 
 public section
@@ -228,7 +228,7 @@ variable [CommRing R]
 /-- The product `∏ i ∈ s, (X - a i) ^ m i`, evaluated at the shift of sequences, annihilates `f` if
 and only if `(∑ f(n) Xⁿ) * ∏ i ∈ s, (1 - a i X) ^ m i` is a polynomial of degree less than
 `∑ i ∈ s, m i`. The `a i` need not be distinct or nonzero. -/
-theorem aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt {ι : Type*}
+theorem _root_.Finset.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt {ι : Type*}
     (s : Finset ι) (a : ι → R) (m : ι → ℕ) (f : ℕ → R) :
     Polynomial.aeval (LinearMap.funLeft R R Nat.succ)
         (∏ i ∈ s, (Polynomial.X - Polynomial.C (a i)) ^ m i) f = 0 ↔

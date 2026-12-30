@@ -56,10 +56,10 @@ so it has the same dimension, and the map is onto.
 * `LinearRecurrence.exists_eq_sum_eval_mul_pow`: the closed form of a solution.
 * `LinearRecurrence.isSolution_iff_exists_eq_sum_eval_mul_pow`: the solutions of `E` are
   exactly these exponential polynomials.
-* `TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff`: for nonzero `θ`, in characteristic
-  zero, the sequences annihilated by `∏ θ ∈ s, (X - θ) ^ m θ`, evaluated at the forward shift, are
-  exactly the exponential polynomials with bases `θ ∈ s` and coefficient polynomials of degree less
-  than `m θ`.
+* `TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_eq_sum_eval_mul_pow`: for
+  nonzero `θ`, in characteristic zero, the sequences annihilated by `∏ θ ∈ s, (X - θ) ^ m θ`,
+  evaluated at the forward shift, are exactly the exponential polynomials with bases `θ ∈ s` and
+  coefficient polynomials of degree less than `m θ`.
 * `LinearRecurrence.exists_eq_sum_mul_pow`, `LinearRecurrence.isSolution_iff_exists_eq_sum_mul_pow`:
   the closed form with constant coefficients when the characteristic polynomial splits with
   distinct roots, over any field.
@@ -71,8 +71,9 @@ so it has the same dimension, and the map is onto.
 * J.-H. Evertse, *Diophantine Approximation*, lecture notes (2019), §8.4, Theorem 8.17.
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 1, second edition, Theorem 4.1.1,
   pp. 535–536.
-* The statement of `TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff` is adapted from
-  AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache 2.0), commit
+* The statement of
+  `TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_eq_sum_eval_mul_pow` is adapted
+  from AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache 2.0), commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: it is the equivalence of the recurrence and the closed
   form in `tfae_mk_mul_eq_satisfiesRecurrence_expPolySum` in
   `EnumerativeCombinatorics/RationalSeries/ExpPolySum.lean`.
@@ -233,8 +234,8 @@ private theorem expPolyMap_injective {s : Finset K} (m : K → ℕ) (hs : ∀ θ
 characteristic zero, let `s` be a finite set of nonzero elements. The polynomial
 `∏ θ ∈ s, (X - θ) ^ m θ`, evaluated at the forward shift, annihilates `u` if and only if `u` is an
 exponential polynomial `u n = ∑ θ ∈ s, (P θ).eval n * θ ^ n` with `deg (P θ) < m θ`. -/
-theorem _root_.TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff {s : Finset K}
-    (hs : ∀ θ ∈ s, θ ≠ 0) {m : K → ℕ} {u : ℕ → K} :
+theorem _root_.TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_eq_sum_eval_mul_pow
+    {s : Finset K} (hs : ∀ θ ∈ s, θ ≠ 0) {m : K → ℕ} {u : ℕ → K} :
     aeval (LinearMap.funLeft K K Nat.succ) (∏ θ ∈ s, (X - C θ) ^ m θ) u = 0 ↔
       ∃ P : K → K[X], (∀ θ ∈ s, (P θ).degree < m θ) ∧
         ∀ n : ℕ, u n = ∑ θ ∈ s, (P θ).eval (n : K) * θ ^ n := by
@@ -286,7 +287,7 @@ theorem isSolution_iff_exists_eq_sum_eval_mul_pow (hsplit : E.charPoly.Splits)
     exact hsplit.eq_prod_roots_of_monic E.charPoly_monic
   have hne : ∀ θ ∈ E.charPoly.roots.toFinset, θ ≠ 0 := fun θ hθ ↦
     ne_zero_of_dvd_ne_zero h0 (isRoot_of_mem_roots (Multiset.mem_toFinset.mp hθ)).dvd_coeff_zero
-  have h := TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff hne
+  have h := TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_eq_sum_eval_mul_pow hne
     (m := fun θ ↦ E.charPoly.rootMultiplicity θ) (u := u)
   rw [← hprod] at h
   simpa only [isSolution_iff_aeval_charPoly_apply, Multiset.mem_toFinset] using h

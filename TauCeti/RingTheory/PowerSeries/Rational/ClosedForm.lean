@@ -43,7 +43,7 @@ field with two elements, `X² - X` vanishes at every natural number, and the coe
 
 * `PowerSeries.exists_degree_lt_iff_exists_eq_sum_eval_mul_pow`: the closed form of the
   coefficients of the fractions with a numerator of degree less than that of `Q`.
-* `PowerSeries.exists_eventually_eq_sum_eval_mul_pow_iff`: for every fraction with denominator `Q`,
+* `PowerSeries.exists_eventually_eq_sum_eval_mul_pow`: for every fraction with denominator `Q`,
   existence and uniqueness of the closed form that holds for all large `n`.
 * `PowerSeries.eventually_eq_sum_eval_mul_pow_iff`,
   `PowerSeries.setOf_ne_sum_eval_mul_pow_eq_support_exceptionalCorrection`: the indices at which
@@ -89,8 +89,8 @@ theorem exists_degree_lt_iff_exists_eq_sum_eval_mul_pow [CharZero K]
     rw [pow_one] at h
     rw [Polynomial.degree_pow, Polynomial.degree_eq_natDegree
       (Polynomial.one_sub_C_mul_X_ne_zero γ), h, Nat.cast_one, nsmul_one]
-  rw [hdeg, hQ, ← aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt s (fun γ ↦ γ),
-    TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff hs]
+  rw [hdeg, hQ, ← s.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt (fun γ ↦ γ),
+    TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_eq_sum_eval_mul_pow hs]
 
 /-- Let `∑ f(n) Xⁿ` be the fraction of `P` by a nonzero polynomial `Q`, and let `s` consist of
 nonzero elements. The closed form `f(n) = ∑ γ ∈ s, p γ (n) * γ ^ n` holds for all large `n` if and
@@ -157,7 +157,7 @@ characteristic zero, let `∑ f(n) Xⁿ` be the fraction of `P` by `Q = ∏ γ �
 nonzero `γ`. There are polynomials `p γ`, of degree less than `m γ`, such that
 `f(n) = ∑ γ ∈ s, p γ (n) * γ ^ n` for all large `n`, and they are the only polynomials, of any
 degree, for which this holds. -/
-theorem exists_eventually_eq_sum_eval_mul_pow_iff (hs : ∀ γ ∈ s, γ ≠ 0)
+theorem exists_eventually_eq_sum_eval_mul_pow (hs : ∀ γ ∈ s, γ ≠ 0)
     (hQ : Q = ∏ γ ∈ s, (1 - Polynomial.C γ * Polynomial.X) ^ m γ) (hf : mk f * (Q : K⟦X⟧) = P) :
     ∃ p : K → K[X], (∀ γ ∈ s, (p γ).degree < m γ) ∧ ∀ q : K → K[X],
       (∀ᶠ n in atTop, f n = ∑ γ ∈ s, (q γ).eval (n : K) * γ ^ n) ↔ ∀ γ ∈ s, q γ = p γ := by
@@ -194,7 +194,7 @@ theorem degree_lt_of_eventually_eq_sum_eval_mul_pow (hs : ∀ γ ∈ s, γ ≠ 0
   have hmk : mk (fun n ↦ φ (f n)) = PowerSeries.map φ (mk f) := by
     ext n
     simp only [coeff_map, coeff_mk]
-  obtain ⟨q, hq, h⟩ := exists_eventually_eq_sum_eval_mul_pow_iff (s := s.map ⟨φ, hφ⟩) (m := m')
+  obtain ⟨q, hq, h⟩ := exists_eventually_eq_sum_eval_mul_pow (s := s.map ⟨φ, hφ⟩) (m := m')
     (f := fun n ↦ φ (f n)) (P := P.map φ) (Q := Q.map φ)
     (by simpa [map_eq_zero_iff φ hφ] using hs)
     (by simp [hQ, Polynomial.map_prod, hm'])
@@ -238,8 +238,8 @@ theorem one_sub_C_mul_X_pow_dvd_iff_degree_lt (hs : ∀ γ ∈ s, γ ≠ 0)
     -- The series of the closed form is a fraction with denominator `Q'`, and it differs from
     -- `∑ f(n) Xⁿ` by a polynomial `L`.
     let e (n : ℕ) : R := ∑ δ ∈ s, (p δ).eval (n : R) * δ ^ n
-    obtain ⟨A, -, hA⟩ := (aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt
-      s (fun δ ↦ δ) m' e).1 <| TauCeti.aeval_funLeft_succ_sum_eval_mul_pow_eq_zero hdeg fun δ hδ ↦
+    obtain ⟨A, -, hA⟩ := (s.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt
+      (fun δ ↦ δ) m' e).1 <| TauCeti.aeval_funLeft_succ_sum_eval_mul_pow_eq_zero hdeg fun δ hδ ↦
         Finset.dvd_prod_of_mem (fun δ ↦ (Polynomial.X - Polynomial.C δ) ^ m' δ) hδ
     obtain ⟨N, hN⟩ := eventually_atTop.1 hp
     obtain ⟨L, hL⟩ := (exists_coe_eq_iff (φ := mk f - mk e)).2
