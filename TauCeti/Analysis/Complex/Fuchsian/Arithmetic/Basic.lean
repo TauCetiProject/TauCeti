@@ -240,5 +240,4 @@ theorem exists_integral_scaling
   rw [hEc]
   exact MulAction.mem_orbit_self D.cusp
 
-
 end TauCeti.Subgroup.CuspDatum

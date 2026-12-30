@@ -470,7 +470,6 @@ theorem exists_continuous_extension_of_tendsto_cusp (Γ : Subgroup PSL(2, ℝ))
   · intro C
     simp only [F, equivSum_ofCusp, Sum.elim_inr]
 
-
 end CompactifiedQuotient
 
 end Subgroup

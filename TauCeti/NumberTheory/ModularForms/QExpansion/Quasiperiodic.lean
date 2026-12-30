@@ -175,7 +175,6 @@ theorem eq_of_periodic_norm_le_cusp_limit {h : ℝ} (hh₀ : h ≠ 0) {φ : Uppe
       Function.Periodic.norm_qParam_lt_one hh z.im_pos
   rw [← hΦeq z, hΦconst hqmem, hΦ0, Function.const_apply]
 
-
 end
 
 end TauCeti.UpperHalfPlane
