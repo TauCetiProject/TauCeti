@@ -33,10 +33,9 @@ theorem span_eq_top_of_mapsTo_baseChange {R A ι : Type*} [CommSemiring R] [Semi
   rw [← Set.range_sigma_eq_iUnion_range (fun x : Σ i, V i ↦ f x.1 x.2)] at hspan
   rw [eq_top_iff, ← span_one_tmul_eq_top (A := A) hspan, Submodule.span_le]
   rintro _ ⟨⟨i, x⟩, rfl⟩
-  change (1 : A) ⊗ₜ[R] f i x ∈ Submodule.span A t
-  rw [← LinearMap.baseChange_tmul (f i) (1 : A) x]
-  apply Submodule.mapsTo_span (hf i)
-  rw [hs i]
-  exact Submodule.mem_top
+  have hx : (1 : A) ⊗ₜ[R] x ∈ Submodule.span A (s i) := by
+    rw [hs i]
+    exact Submodule.mem_top
+  simpa only [LinearMap.baseChange_tmul] using Submodule.mapsTo_span (hf i) hx
 
 end TauCeti
