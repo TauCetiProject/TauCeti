@@ -114,8 +114,7 @@ integrally closed. -/
 theorem IsIntegrallyClosed.of_monoidAlgebra (R M : Type*) [CommRing R] [CommMonoid M]
     [IsIntegrallyClosed (MonoidAlgebra R M)] : IsIntegrallyClosed R := by
   refine Function.LeftInverse.isIntegrallyClosed_of_nonZeroDivisors_le
-    (i := algebraMap R (MonoidAlgebra R M))
-    (π := (Bialgebra.counitAlgHom R (MonoidAlgebra R M)).toRingHom)
+    (π := (Bialgebra.counitAlgHom R (MonoidAlgebra R M)).toLinearMap)
     (Bialgebra.counitAlgHom R (MonoidAlgebra R M)).commutes fun r hr ↦ ?_
   rw [Submonoid.mem_comap, mem_nonZeroDivisors_iff_left]
   intro x hx
