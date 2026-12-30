@@ -152,6 +152,7 @@ variable [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [∀ x, Module ℂ (V x)]
 sections of a complex vector bundle `V`: the almost complex structure
 `TauCeti.SquareChartPartition.sobolevAlmostComplexStructure` is the one which
 `TauCeti.SquareChartPartition.sobolevSpaceComplexStructure` associates to it. -/
+@[simp]
 theorem sobolevSpaceComplexStructure_ofComplexModule
     (h : (AlmostComplexStructure.ofComplexModule Cₛ^∞⟮𝓘(ℝ, E); F, V⟯).toLinearMap ∈
       differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0) (s : ℝ) :

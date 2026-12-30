@@ -27,8 +27,9 @@ connected `X` the exponent is `(1 - b₁ + b₂⁺) / 2`.
 
 The proof goes through homology orientations. The canonical orientation of `det ℒ_ψ` has the sign of
 the orientation given by the canonical orientation of `det T`, where `T θ = (2 div θ♯, d⁺θ)`
-(`TauCeti.SpinCStructure.detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq`). The
-orientation of `det T` depends only on `J` and on the metric, so it is preserved by charge
+(`TauCeti.SpinCStructure.`
+`detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq_gaugeFixedLinearizationOrientation`).
+The orientation of `det T` depends only on `J` and on the metric, so it is preserved by charge
 conjugation (`TauCeti.SpinCStructure.`
 `map_abelianDeformationDetLineChargeConjEquiv_abelianDeformationCanonicalOrientation`). The sign is
 therefore the one for a fixed homology orientation.
@@ -37,7 +38,7 @@ At a large multiple `√c u` of a nowhere-vanishing spinor `u` with `c(J v) u = 
 canonical spinor, the sign for `s` is `1`. So the sign for `s'` at the conjugate configuration is
 `(-1) ^ ((1 - b₁ + b₂⁺) / 2)`
 (`TauCeti.SpinCStructure.`
-`exists_forall_detLineSign_gaugeFixedLinearizationCanonicalOrientation_chargeConj_sqrt_smul`).
+`exists_detLineSign_gaugeFixedLinearizationCanonicalOrientation_chargeConj_sqrt_smul_eq_negOnePow`).
 
 ## Main results
 
@@ -50,8 +51,8 @@ canonical spinor, the sign for `s` is `1`. So the sign for `s'` at the conjugate
   `detLineSign_gaugeFixedLinearizationCanonicalOrientation_chargeConj_of_connectedSpace`: the same
   for connected `X`.
 * `TauCeti.SpinCStructure.`
-  `exists_forall_detLineSign_gaugeFixedLinearizationCanonicalOrientation_chargeConj_sqrt_smul`: the
-  sign at the conjugate of a large spinor.
+  `exists_detLineSign_gaugeFixedLinearizationCanonicalOrientation_chargeConj_sqrt_smul_eq_negOnePow`
+  gives the sign at the conjugate of a large spinor.
 
 ## References
 
@@ -204,10 +205,12 @@ private theorem sobolevDifferentialOperatorCLM_abelianDeformationHomotopySection
   | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
   | ih θ => simp [s.abelianDeformationHomotopySection_chargeConj hs hso hJo]
 
-/-- **Charge conjugation preserves the canonical homology orientation.** The isomorphism
+/-- **Charge conjugation preserves the orientation of `det T` given by `J`.** The isomorphism
 `det T ≃ det T'` of the determinant lines of the abelian deformation operators of a `Spinᶜ`
 structure and of its charge conjugate, induced by `(f, ω) ↦ (f, κ ω)`, carries the canonical
-orientation given by the almost complex structure `J` to the canonical orientation given by `J`. -/
+orientation given by the almost complex structure `J` through `T₁`
+(`TauCeti.SpinCStructure.abelianDeformationCanonicalOrientation`) to the canonical orientation given
+by `J`. -/
 theorem map_abelianDeformationDetLineChargeConjEquiv_abelianDeformationCanonicalOrientation
     (h : t + (1 : ℕ) = r) :
     Module.Ray.map (s.abelianDeformationDetLineChargeConjEquiv P₁ P₃ P₃' hs h.le)
@@ -294,10 +297,10 @@ private theorem detLineSign_chargeConj_aux {κ₂ κ₂' κ₄ κ₄' : Type*} [
         (s.gaugeFixedLinearizationCanonicalOrientation hs hso hJo hA' P P' ψ h).detLineSign := by
   obtain ⟨x, hx, hox, hox'⟩ :=
     s.exists_rayOfNeZero_eq_abelianDeformationCanonicalOrientation P₁ P₃ P₃' hs hso hJo h
-  rw [s.detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq hs P₁ P₂ P₃ P₄ hso hJo hA' P P' ψ
-      h hx hox,
-    s.chargeConj.detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq _ P₁ P₂' P₃' P₄' _ hJo _
-      R R' _ h _ hox']
+  rw [detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq_gaugeFixedLinearizationOrientation
+      s hs P₁ P₂ P₃ P₄ hso hJo hA' P P' ψ h hx hox,
+    detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq_gaugeFixedLinearizationOrientation
+      s.chargeConj _ P₁ P₂' P₃' P₄' _ hJo _ R R' _ h _ hox']
   exact s.detLineSign_gaugeFixedLinearizationOrientation_chargeConj j hj P₁ P₂ P₂' P₃ P₃' P₄ P₄' hs
     hA' oX hso ψ h hx
 
@@ -370,10 +373,13 @@ theorem detLineSign_gaugeFixedLinearizationCanonicalOrientation_chargeConj_of_co
 
 /-- **The canonical sign at the conjugate of a large spinor.** Let `u` be a nowhere-vanishing smooth
 positive spinor with `c(J v) u = i c(v) u` for all tangent vectors `v`, on a connected closed almost
-Hermitian four-manifold. For all large `c`, the linearization of the Seiberg–Witten equations of the
-charge conjugate structure at `(Ā, Θ (√c u))` has the canonical sign `(-1) ^ ((1 - b₁ + b₂⁺) / 2)`,
-whereas at `(A, √c u)` the canonical sign is `1`. -/
-theorem exists_forall_detLineSign_gaugeFixedLinearizationCanonicalOrientation_chargeConj_sqrt_smul
+Hermitian four-manifold whose positive half-spinors have complex dimension `2`. For all large `c`,
+the linearization of the Seiberg–Witten equations of the charge conjugate structure at
+`(Ā, Θ (√c u))` has the canonical sign `(-1) ^ ((1 - b₁ + b₂⁺) / 2)`. The proof uses that at
+`(A, √c u)` the canonical sign is `1` (`TauCeti.SpinCStructure.`
+`exists_forall_detLineSign_gaugeFixedLinearizationCanonicalOrientation_sqrt_smul_eq_one`). -/
+theorem
+    exists_detLineSign_gaugeFixedLinearizationCanonicalOrientation_chargeConj_sqrt_smul_eq_negOnePow
     [ConnectedSpace X] (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (u : Γ(W⁺))
     (hu₀ : ∀ x, u x ≠ 0)
     (hu : ∀ x v, s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) (ε' := -1) rfl x (J x v) (u x) =

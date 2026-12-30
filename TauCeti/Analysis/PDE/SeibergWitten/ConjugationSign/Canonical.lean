@@ -73,31 +73,6 @@ variable {M N P Q : Type*}
   {JM : AlmostComplexStructure M} {JN : AlmostComplexStructure N}
   {J : AlmostComplexStructure P} {JQ : AlmostComplexStructure Q}
 
-/-- At the split end the orientation of `det (T ⊕ D)` given by a vector `x` of the canonical
-orientation of `det T` and a complex positive element `z` of `det D` is the canonical orientation of
-`T ⊕ D`. The Koszul sign of the direct sum is `1`, since the cokernel of `D` has even dimension. -/
-private theorem map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap_right
-    (hT₁ : IsComplexLinearMap JM JN (T₁ : M →ₗ[ℝ] N)) (hT₁F : T₁.IsFredholm)
-    (hT : IsCompactOperator ⇑(T - T₁)) (hD : IsComplexLinearMap J JQ (D : P →ₗ[ℝ] Q))
-    (hDF : D.IsFredholm) (hTD : IsCompactOperator ⇑(T.prodMap D - T₁.prodMap D))
-    [FiniteDimensional ℝ (LinearMap.ker (T : M →ₗ[ℝ] N))]
-    [FiniteDimensional ℝ (N ⧸ LinearMap.range (T : M →ₗ[ℝ] N))]
-    [FiniteDimensional ℝ (LinearMap.ker (D : P →ₗ[ℝ] Q))]
-    [FiniteDimensional ℝ (Q ⧸ LinearMap.range (D : P →ₗ[ℝ] Q))]
-    {x : T.detLine} (hx : x ≠ 0)
-    (hox : rayOfNeZero ℝ x hx = hT₁.canonicalDetLineOrientation hT₁F hT)
-    {z : (D : P →ₗ[ℝ] Q).detLine} (hz : hD.IsComplexPositiveDetLine z) (hz₀ : z ≠ 0) :
-    Module.Ray.map (detLineCongrOfEq (ContinuousLinearMap.coe_prodMap T D))
-        ((hT₁.prodMap hD).canonicalDetLineOrientation (hT₁F.prodMap hDF) hTD) =
-      rayOfNeZero ℝ ((detLineProdMapEquiv (T : M →ₗ[ℝ] N) (D : P →ₗ[ℝ] Q)).symm (x ⊗ₜ z))
-        (detLineProdMapEquiv_symm_tmul_ne_zero _ _ hx hz₀) := by
-  have hDD : IsCompactOperator ⇑(D - D) := by
-    rw [sub_self]
-    exact isCompactOperator_zero
-  have h := hT₁.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap hT₁F hT hD hDF hDD hx hz₀
-    hox (by rw [hD.canonicalDetLineOrientation_self hDF, hD.complexDetLineOrientation_eq hz hz₀])
-  simpa only [(hD.even_finrank_quotient_range.mul_left _).neg_one_pow, one_smul] using h
-
 /-- **The orientation from the split end is the canonical orientation.** Let `L` be a Fredholm
 deformation of `T ⊕ D` with `D` complex linear, let `T` be a compact perturbation of a
 complex-linear Fredholm operator `T₁`, and let `L` be a compact perturbation of `T₁ ⊕ D`. If `x ≠ 0`
@@ -135,7 +110,7 @@ theorem splitDetLineOrientation_eq_canonicalDetLineOrientation
     continuousOn_const (Continuous.continuousOn (by fun_prop))
     (fun _ _ ↦ hT₁.prodMap H.isComplexLinearMap) (fun _ _ ↦ hAF) (fun c _ ↦ hK c)
   rw [splitDetLineOrientation_eq H hx hz hz₀,
-    ← map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap_right hT₁ hT₁F hT
+    ← hT₁.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap_complexDetLine hT₁F hT
       H.isComplexLinearMap H.isFredholm_right hTD hx hox hz hz₀,
     map_detLineCongrOfEq_map_detLineCongrOfEq,
     (hT₁.prodMap H.isComplexLinearMap).map_detLineCongrOfEq_canonicalDetLineOrientation hAF hTD

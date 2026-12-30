@@ -25,7 +25,6 @@ determinant lines, correspond. In contrast, charge conjugation of spinors is con
 
 ## Main results
 
-* `TauCeti.SpinCStructure.selfDualTwoVector_chargeConj`: `κ` is the identity on two-vectors.
 * `TauCeti.SpinCStructure.abelianDeformationHomotopySection_chargeConj`: `T_t` for `s'`.
 * `TauCeti.SpinCStructure.abelianDeformationTargetComplexStructure_chargeConj`: `J_S` for `s'`.
 
@@ -66,32 +65,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 /-- The dimension `Fact` makes the model four-space finite-dimensional. -/
 local instance finiteDimensional_abelianDeformationChargeConjModel : FiniteDimensional ℝ V :=
   .of_fact_finrank_eq_succ 3
-
-section Fibre
-
-variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
-  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
-
-/-- **The identification `κ` of self-dual two-forms is the identity on two-vectors**: `α` in `Λ⁺_s`
-and `κ α` in `Λ⁺_{s'}` are the same element of `⋀² E x`. -/
-@[simp]
-theorem selfDualTwoVector_chargeConj (s : SpinCStructure F E 4) {x : X}
-    [∀ x, FiniteDimensional ℝ (E x)] (α : s.selfDualTwoFormBundle o hQ b x) :
-    s.chargeConj.selfDualTwoVector o hQ b x (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x α) =
-      s.selfDualTwoVector o hQ b x α := by
-  obtain ⟨p, α, rfl⟩ := AssociatedBundle.exists_mk α
-  -- The two-vector of a vector `v` of the two-form bundle is that of its alternating form.
-  have key (s : SpinCStructure F E 4) (v : s.twoFormBundle hQ b x) :
-      (s.twoFormEquiv hQ b x).symm v =
-        (alternatingFormEquiv (E x) 2).symm (s.twoFormBundleEquivAlternatingForm hQ b x v) := by
-    rw [LinearEquiv.symm_apply_eq, ← twoFormBundleEquivAlternatingForm_symm_apply,
-      LinearEquiv.symm_apply_apply]
-  rw [selfDualTwoFormBundleChargeConjEquiv_mk, selfDualTwoVector_apply, selfDualTwoVector_apply,
-    selfDualTwoFormBundleInclusion_mk, selfDualTwoFormBundleInclusion_mk, key, key,
-    twoFormBundleEquivAlternatingForm_chargeConj_mk_chargeConjInl]
-
-end Fibre
 
 variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}

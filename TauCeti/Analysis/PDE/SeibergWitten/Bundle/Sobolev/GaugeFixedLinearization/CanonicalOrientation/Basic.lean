@@ -28,9 +28,12 @@ spinor `ψ` has two orientations.
 The almost complex structure also orients `det T`, since `T` is a compact perturbation of the
 complex-linear operator `T₁`, the end of the homotopy `T_t` of abelian deformation operators. This
 is `TauCeti.SpinCStructure.abelianDeformationCanonicalOrientation`. The main result
-(`TauCeti.SpinCStructure.detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq`) says that
-**the two orientations of `det ℒ_ψ` give the same sign when `x` lies in this canonical orientation
-of `det T`**. So a sign computed with `j` is the sign for the homology orientation given by `j`.
+(`TauCeti.SpinCStructure.`
+`detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq_gaugeFixedLinearizationOrientation`)
+says that **the two orientations of `det ℒ_ψ` give the same sign when `x` lies in this canonical
+orientation of `det T`**. So a sign computed with `j` is the sign for the homology orientation given
+by `j` through `T₁`. Its identification with `TauCeti.SeibergWitten.canonicalHomologyOrientation` is
+not proved here.
 
 The two orientations are defined on different realizations of `ℒ_ψ`: the first on pairs of Sobolev
 sections of `Λ¹` and `W⁺`, the second on Sobolev sections of `Λ¹ ⊕ W⁺`. They are compared through
@@ -48,8 +51,9 @@ the isomorphism of these spaces, which intertwines the two realizations
   perturbation of `T₁` on Sobolev spaces.
 * `TauCeti.SpinCStructure.sobolevGaugeFixedLinearizationL_sobolevSpaceProdEquiv`: the two
   realizations of `ℒ_ψ` correspond.
-* `TauCeti.SpinCStructure.detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq`: the two
-  orientations of `det ℒ_ψ` have the same determinant sign.
+* `TauCeti.SpinCStructure.`
+  `detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq_gaugeFixedLinearizationOrientation`:
+  the two orientations of `det ℒ_ψ` have the same determinant sign.
 
 ## References
 
@@ -169,22 +173,22 @@ variable {oX : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) X (Fin (2 + 2))
 /-! ### The canonical orientation of the abelian deformation operator -/
 
 /-- The operator `T : H^r(Λ¹) → H^t(ℝ ⊕ Λ⁺)` is a compact perturbation of `T₁`. -/
-theorem isCompactOperator_sobolevAbelianDeformationL_sub (h : t + (1 : ℕ) = r) :
-    IsCompactOperator ⇑(s.sobolevAbelianDeformationL hs P₁ P₃ h.le -
+theorem isCompactOperator_sobolevAbelianDeformationL_sub (h : t + (1 : ℕ) ≤ r) :
+    IsCompactOperator ⇑(s.sobolevAbelianDeformationL hs P₁ P₃ h -
       P₁.sobolevDifferentialOperatorCLM P₃
-        (s.abelianDeformationHomotopySection_mem_differentialOperators_one hs hso hjo 1) h.le) := by
+        (s.abelianDeformationHomotopySection_mem_differentialOperators_one hs hso hjo 1) h) := by
   rw [sobolevAbelianDeformationL_def]
   exact P₁.isCompactOperator_sobolevDifferentialOperatorCLM_sub P₃ _ _
     (sub_mem_comm_iff.1
       (s.abelianDeformationHomotopySection_sub_mem_differentialOperators_zero hs hso hjo 1))
-    h.le h.le (by simp [← h])
+    h h (by push_cast at h ⊢; linarith)
 
 /-- **The canonical orientation of the determinant line of the abelian deformation operator** `T`,
 given by an almost complex structure `j`: the operator `T θ = (2 div θ♯, d⁺θ)` on Sobolev spaces is
 a compact perturbation of the operator `T₁` at the end of Taubes's homotopy, which is complex linear
 and Fredholm, and the complex orientation of `det T₁` is transported to `det T`. Since `dim ker T =
-b₁` and `dim coker T = b₀ + b₂⁺`, this is the homology orientation of the almost complex manifold.
--/
+b₁` and `dim coker T = b₀ + b₂⁺`, this is a homology orientation given by `j` through `T₁`; its
+identification with `TauCeti.SeibergWitten.canonicalHomologyOrientation` is not proved here. -/
 def abelianDeformationCanonicalOrientation (h : t + (1 : ℕ) = r) :
     ContinuousLinearMap.DetLineOrientation (E := P₁.sobolevSpace r) (F := P₃.sobolevSpace t)
       (s.sobolevAbelianDeformationL hs P₁ P₃ h.le) :=
@@ -196,7 +200,7 @@ def abelianDeformationCanonicalOrientation (h : t + (1 : ℕ) = r) :
       (s.isComplexLinearMap_abelianDeformationHomotopySection_one hs hso hjo) h.le)
     ((s.isSectionElliptic_abelianDeformationHomotopySection hs hso hjo 1
       ).isFredholm_sobolevDifferentialOperatorCLM P₁ P₃ h)
-    (s.isCompactOperator_sobolevAbelianDeformationL_sub hs P₁ P₃ hso hjo h)
+    (s.isCompactOperator_sobolevAbelianDeformationL_sub hs P₁ P₃ hso hjo h.le)
 
 /-- The canonical orientation of `det T` is the canonical orientation
 (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`) of `T` as a compact perturbation of the
@@ -212,7 +216,7 @@ theorem abelianDeformationCanonicalOrientation_def (h : t + (1 : ℕ) = r) :
           (s.isComplexLinearMap_abelianDeformationHomotopySection_one hs hso hjo) h.le)
         ((s.isSectionElliptic_abelianDeformationHomotopySection hs hso hjo 1
           ).isFredholm_sobolevDifferentialOperatorCLM P₁ P₃ h)
-        (s.isCompactOperator_sobolevAbelianDeformationL_sub hs P₁ P₃ hso hjo h) :=
+        (s.isCompactOperator_sobolevAbelianDeformationL_sub hs P₁ P₃ hso hjo h.le) :=
   (rfl)
 
 /-! ### The two realizations of the linearization -/
@@ -242,13 +246,6 @@ theorem sobolevGaugeFixedLinearizationL_sobolevSpaceProdEquiv (ψ : Γ(W⁺)) (h
 
 The spaces, the operators and the complex structures of the realization on direct sums are given
 short private names. Unification then compares these names, and not the instances on the bundles. -/
-
-/-- `e₁` and `e₂` intertwine two operators. -/
-private def Intertwines {E F E' F' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup E'] [NormedSpace ℝ E']
-    [NormedAddCommGroup F'] [NormedSpace ℝ F'] (A : E →L[ℝ] F) (A' : E' →L[ℝ] F')
-    (e₁ : E ≃L[ℝ] E') (e₂ : F ≃L[ℝ] F') : Prop :=
-  A' ∘L (e₁ : E →L[ℝ] E') = (e₂ : F →L[ℝ] F') ∘L A
 
 /-- The isomorphism `H^r(Λ¹ ⊕ W⁺) ≃ H^r(Λ¹) × H^r(W⁺)`. -/
 private def pairDomainEquiv (r : ℝ) :
@@ -294,8 +291,9 @@ private def pairL (ψ : Γ(W⁺)) (h : t + (1 : ℕ) ≤ r) :
 
 /-- The canonical orientation of `det ℒ_ψ`, on sections of the direct sums, is that of a compact
 perturbation of the complex-linear operator `L₁` at the zero spinor. -/
-private theorem detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq_of_forall (ψ : Γ(W⁺))
-    (h : t + (1 : ℕ) = r) {σ : SignType}
+private theorem
+    detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq_of_forall_canonicalDetLineOrientation
+    (ψ : Γ(W⁺)) (h : t + (1 : ℕ) = r) {σ : SignType}
     (hσ : ∀ (hA : IsComplexLinearMap (s.pairDomainJ (j := j) P r)
           (s.pairCodomainJ hs hso hjo P' t) (s.pairL₁ hs hso hjo hA' P P' h.le).toLinearMap)
         (hAF : (s.pairL₁ hs hso hjo hA' P P' h.le).IsFredholm)
@@ -350,35 +348,42 @@ private theorem prodMap_sobolevSpaceProdEquiv (h : t + (1 : ℕ) ≤ r) (h' : t 
   simp
 
 /-- At the zero spinor the isomorphisms with pairs of sections intertwine `L₁` and `T₁ ⊕ D_A⁺`. -/
-private theorem intertwines_pairL₁ (h : t + (1 : ℕ) ≤ r) (h' : t + 1 ≤ r) :
-    Intertwines (s.pairL₁ hs hso hjo hA' P P' h)
-      ((s.abelianL₁ hs P₁ P₃ hso hjo h).prodMap
+private theorem prodMap_comp_pairDomainEquiv (h : t + (1 : ℕ) ≤ r) (h' : t + 1 ≤ r) :
+    (s.abelianL₁ hs P₁ P₃ hso hjo h).prodMap
         (sobolevDiracL hs h' (leviCivitaConnection I₀ X)
-          (isMetricCompatible_leviCivitaConnection I₀) hA' rfl P₂ P₄))
-      (s.pairDomainEquiv P₁ P₂ P r) (s.pairCodomainEquiv P₃ P₄ P' t) :=
+          (isMetricCompatible_leviCivitaConnection I₀) hA' rfl P₂ P₄) ∘L
+        (s.pairDomainEquiv P₁ P₂ P r : P.sobolevSpace r →L[ℝ] _) =
+      (s.pairCodomainEquiv P₃ P₄ P' t : P'.sobolevSpace t →L[ℝ] _) ∘L
+        s.pairL₁ hs hso hjo hA' P P' h :=
   ContinuousLinearMap.ext (s.prodMap_sobolevSpaceProdEquiv hs P₁ P₂ P₃ P₄ hso hjo hA' P P' h h')
 
 /-- The two realizations of `ℒ_ψ` correspond. -/
-private theorem intertwines_pairL (ψ : Γ(W⁺)) (h : t + (1 : ℕ) ≤ r) :
-    Intertwines (s.pairL hs hA' P P' ψ h)
-      (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h)
-      (s.pairDomainEquiv P₁ P₂ P r) (s.pairCodomainEquiv P₃ P₄ P' t) :=
+private theorem sobolevGaugeFixedLinearizationL_comp_pairDomainEquiv (ψ : Γ(W⁺))
+    (h : t + (1 : ℕ) ≤ r) :
+    s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h ∘L
+        (s.pairDomainEquiv P₁ P₂ P r : P.sobolevSpace r →L[ℝ] _) =
+      (s.pairCodomainEquiv P₃ P₄ P' t : P'.sobolevSpace t →L[ℝ] _) ∘L
+        s.pairL hs hA' P P' ψ h :=
   ContinuousLinearMap.ext
     (s.sobolevGaugeFixedLinearizationL_sobolevSpaceProdEquiv hs P₁ P₂ P₃ P₄ hA' P P' ψ h)
 
-/-- **The canonical orientation is the orientation given by the canonical homology orientation.**
-Let `x ≠ 0` be an element of the determinant line of the abelian deformation operator `T` which lies
-in the canonical orientation given by the almost complex structure `j`. Then the determinant sign of
-the canonical orientation of the gauge-fixed linearization `ℒ_ψ`, which is transported from the
-complex-linear end of Taubes's homotopy, is that of the orientation of `det ℒ_ψ` given by `x` and by
-the complex orientation of the Dirac operator. -/
-theorem detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq (ψ : Γ(W⁺))
-    (h : t + (1 : ℕ) = r) {x : (s.sobolevAbelianDeformationL hs P₁ P₃ h.le).detLine} (hx : x ≠ 0)
+/-- **The canonical orientation and the orientation given by the orientation of `det T` from `j`
+have the same determinant sign.** Let `x ≠ 0` be an element of the determinant line of the abelian
+deformation operator `T` which lies in the orientation of `det T` given by the almost complex
+structure `j` through `T₁` (`TauCeti.SpinCStructure.abelianDeformationCanonicalOrientation`). Then
+the determinant sign of the canonical orientation of the gauge-fixed linearization `ℒ_ψ`, which is
+transported from the complex-linear end of Taubes's homotopy, is that of the orientation of
+`det ℒ_ψ` given by `x` and by the complex orientation of the Dirac operator. -/
+theorem
+    detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq_gaugeFixedLinearizationOrientation
+    (ψ : Γ(W⁺)) (h : t + (1 : ℕ) = r) {x : (s.sobolevAbelianDeformationL hs P₁ P₃ h.le).detLine}
+    (hx : x ≠ 0)
     (hox : rayOfNeZero ℝ x hx = s.abelianDeformationCanonicalOrientation hs P₁ P₃ hso hjo h) :
     (s.gaugeFixedLinearizationCanonicalOrientation hs hso hjo hA' P P' ψ h).detLineSign =
       (s.gaugeFixedLinearizationOrientation hs P₁ P₂ P₃ P₄ hA' ψ h hx).detLineSign := by
-  refine s.detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq_of_forall hs hso hjo hA' P P'
-    ψ h fun hA hAF hB ↦ ?_
+  refine
+    detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq_of_forall_canonicalDetLineOrientation
+      s hs hso hjo hA' P P' ψ h fun hA hAF hB ↦ ?_
   rw [abelianDeformationCanonicalOrientation_def] at hox
   rw [gaugeFixedLinearizationOrientation_def]
   -- The four spaces are given, so that unification does not have to compare their instances.
@@ -394,7 +399,7 @@ theorem detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq (ψ : Γ(W⁺
     ((isComplexLinearMap_iff_apply _ _ _).1 (s.isComplexLinearMap_pairDomainEquiv P₁ P₂ P))
     ((isComplexLinearMap_iff_apply _ _ _).1
       (s.isComplexLinearMap_pairCodomainEquiv hs P₃ P₄ hso hjo P'))
-    (s.intertwines_pairL₁ hs P₁ P₂ P₃ P₄ hso hjo hA' P P' h.le _)
-    (s.intertwines_pairL hs P₁ P₂ P₃ P₄ hA' P P' ψ h.le)
+    (s.prodMap_comp_pairDomainEquiv hs P₁ P₂ P₃ P₄ hso hjo hA' P P' h.le _)
+    (s.sobolevGaugeFixedLinearizationL_comp_pairDomainEquiv hs P₁ P₂ P₃ P₄ hA' P P' ψ h.le)
 
 end TauCeti.SpinCStructure

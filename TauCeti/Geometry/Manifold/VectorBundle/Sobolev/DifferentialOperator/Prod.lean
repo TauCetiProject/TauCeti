@@ -151,59 +151,6 @@ theorem sobolevSpaceProdEquiv_symm_ofContMDiffSection (u : Cₛ^∞⟮𝓘(ℝ, 
   rw [ContinuousLinearEquiv.symm_apply_eq]
   simp
 
-/-- **The isomorphism `H^s(V ⊕ W) ≃ H^s(V) × H^s(W)` is complex linear**, for the extensions to
-Sobolev spaces of almost complex structures `J₁` and `J₂` of order zero on the smooth sections of
-`V` and `W` and of their direct sum on the smooth sections of `V ⊕ W`. -/
-theorem sobolevSpaceProdEquiv_sobolevSpaceComplexStructure
-    {J₁ : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, E); F, V⟯}
-    {J₂ : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, E); G, W⟯}
-    {J : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, E); F × G, V ×ᵇ W⟯}
-    (hJ : J = prodAlmostComplexStructure J₁ J₂)
-    (h₁ : J₁.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0)
-    (h₂ : J₂.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0)
-    (h : J.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0)
-    (u : C.sobolevSpace s) :
-    A.sobolevSpaceProdEquiv B C s (C.sobolevSpaceComplexStructure h s u) =
-      ((A.sobolevSpaceComplexStructure h₁ s).prod (B.sobolevSpaceComplexStructure h₂ s))
-        (A.sobolevSpaceProdEquiv B C s u) := by
-  subst hJ
-  induction u using (C.denseRange_ofContMDiffSection s).induction_on with
-  | hp =>
-    refine isClosed_eq
-      ((A.sobolevSpaceProdEquiv B C s).continuous.comp
-        (C.continuous_sobolevSpaceComplexStructure h s)) ?_
-    exact (((A.continuous_sobolevSpaceComplexStructure h₁ s).comp continuous_fst).prodMk
-      ((B.continuous_sobolevSpaceComplexStructure h₂ s).comp continuous_snd)).comp
-        (A.sobolevSpaceProdEquiv B C s).continuous
-  | ih u =>
-    rw [sobolevSpaceComplexStructure_ofContMDiffSection, sobolevSpaceProdEquiv_ofContMDiffSection,
-      sobolevSpaceProdEquiv_ofContMDiffSection, AlmostComplexStructure.prod_apply,
-      sobolevSpaceComplexStructure_ofContMDiffSection,
-      sobolevSpaceComplexStructure_ofContMDiffSection]
-    congr 2 <;> ext x <;> simp
-
-/-- **The isomorphism `H^s(V ⊕ W) ≃ H^s(V) × H^s(W)` is complex linear when `W` is a complex vector
-bundle**: the direct sum of an almost complex structure `J₁` of order zero on the smooth sections of
-`V` and of multiplication by `i` on those of `W` corresponds to the direct sum of `J₁` on `H^s(V)`
-and of multiplication by `i` on `H^s(W)`
-(`TauCeti.SquareChartPartition.sobolevAlmostComplexStructure`). -/
-theorem sobolevSpaceProdEquiv_sobolevSpaceComplexStructure_ofComplexModule
-    [NormedSpace ℂ G] [IsScalarTower ℝ ℂ G] [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
-    [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
-    [∀ x, ContinuousConstSMul ℂ (W x)] [VectorBundle ℂ G W]
-    {J₁ : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, E); F, V⟯}
-    {J : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, E); F × G, V ×ᵇ W⟯}
-    (hJ : J = prodAlmostComplexStructure J₁ (.ofComplexModule Cₛ^∞⟮𝓘(ℝ, E); G, W⟯))
-    (h₁ : J₁.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0)
-    (h : J.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0)
-    (u : C.sobolevSpace s) :
-    A.sobolevSpaceProdEquiv B C s (C.sobolevSpaceComplexStructure h s u) =
-      ((A.sobolevSpaceComplexStructure h₁ s).prod (B.sobolevAlmostComplexStructure s))
-        (A.sobolevSpaceProdEquiv B C s u) := by
-  rw [← B.sobolevSpaceComplexStructure_ofComplexModule
-    ofComplexModule_mem_differentialOperators_zero s]
-  exact A.sobolevSpaceProdEquiv_sobolevSpaceComplexStructure B C hJ h₁ _ h u
-
 /-! ### Operators between direct sums -/
 
 variable {ι' κ' ν' : Type*} [Fintype ι'] [Fintype κ'] [Fintype ν']
@@ -294,6 +241,58 @@ theorem sobolevDifferentialOperatorProdCLM_add_smul_sub
           A.sobolevDifferentialOperatorProdCLM B A' B' hP h) := by
   subst hc
   exact continuousLinearMap_prod_ext fun u v ↦ by simp
+
+/-! ### Almost complex structures -/
+
+/-- **The isomorphism `H^s(V ⊕ W) ≃ H^s(V) × H^s(W)` is complex linear**, for the extensions to
+Sobolev spaces of almost complex structures `J₁` and `J₂` of order zero on the smooth sections of
+`V` and `W` and of their direct sum on the smooth sections of `V ⊕ W`. -/
+theorem sobolevSpaceProdEquiv_sobolevSpaceComplexStructure
+    {J₁ : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, E); F, V⟯}
+    {J₂ : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, E); G, W⟯}
+    {J : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, E); F × G, V ×ᵇ W⟯}
+    (hJ : J = prodAlmostComplexStructure J₁ J₂)
+    (h₁ : J₁.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0)
+    (h₂ : J₂.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0)
+    (h : J.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0)
+    (u : C.sobolevSpace s) :
+    A.sobolevSpaceProdEquiv B C s (C.sobolevSpaceComplexStructure h s u) =
+      ((A.sobolevSpaceComplexStructure h₁ s).prod (B.sobolevSpaceComplexStructure h₂ s))
+        (A.sobolevSpaceProdEquiv B C s u) := by
+  subst hJ
+  have h₀ : s + ((0 : ℕ) : ℝ) ≤ s := by simp
+  -- The direct sum `J` is diagonal, so on pairs it acts as `J₁ × J₂`.
+  have key : A.sobolevDifferentialOperatorProdCLM B A B h h₀ =
+      (A.sobolevDifferentialOperatorCLM A h₁ h₀).prodMap
+        (B.sobolevDifferentialOperatorCLM B h₂ h₀) :=
+    continuousLinearMap_prod_ext fun v w ↦ by simp [prodAlmostComplexStructure_toLinearMap]
+  rw [C.sobolevSpaceComplexStructure_apply h h₀,
+    A.sobolevSpaceProdEquiv_sobolevDifferentialOperatorCLM B C A B C h h₀ u, key,
+    AlmostComplexStructure.prod_apply, A.sobolevSpaceComplexStructure_apply h₁ h₀,
+    B.sobolevSpaceComplexStructure_apply h₂ h₀]
+  rfl
+
+/-- **The isomorphism `H^s(V ⊕ W) ≃ H^s(V) × H^s(W)` is complex linear when `W` is a complex vector
+bundle**: the direct sum of an almost complex structure `J₁` of order zero on the smooth sections of
+`V` and of multiplication by `i` on those of `W` corresponds to the direct sum of `J₁` on `H^s(V)`
+and of multiplication by `i` on `H^s(W)`
+(`TauCeti.SquareChartPartition.sobolevAlmostComplexStructure`). -/
+theorem sobolevSpaceProdEquiv_sobolevSpaceComplexStructure_ofComplexModule
+    [NormedSpace ℂ G] [IsScalarTower ℝ ℂ G] [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
+    [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+    [∀ x, ContinuousConstSMul ℂ (W x)] [VectorBundle ℂ G W]
+    {J₁ : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, E); F, V⟯}
+    {J : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, E); F × G, V ×ᵇ W⟯}
+    (hJ : J = prodAlmostComplexStructure J₁ (.ofComplexModule Cₛ^∞⟮𝓘(ℝ, E); G, W⟯))
+    (h₁ : J₁.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0)
+    (h : J.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0)
+    (u : C.sobolevSpace s) :
+    A.sobolevSpaceProdEquiv B C s (C.sobolevSpaceComplexStructure h s u) =
+      ((A.sobolevSpaceComplexStructure h₁ s).prod (B.sobolevAlmostComplexStructure s))
+        (A.sobolevSpaceProdEquiv B C s u) := by
+  rw [← B.sobolevSpaceComplexStructure_ofComplexModule
+    ofComplexModule_mem_differentialOperators_zero s]
+  exact A.sobolevSpaceProdEquiv_sobolevSpaceComplexStructure B C hJ h₁ _ h u
 
 /-! ### Isomorphisms of the summands -/
 
