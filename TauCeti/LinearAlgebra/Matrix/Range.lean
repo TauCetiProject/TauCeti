@@ -17,6 +17,7 @@ public import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Dual
+import Mathlib.LinearAlgebra.Matrix.RowCol
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Data.Matrix.Composition
@@ -106,6 +107,8 @@ vanishing on the range is a dot product with such a `z`.
   preimage of `Sⁿ` under `w⁻¹`.
 * `Matrix.span_col_mul_map_algebraMap` and `Matrix.span_row_map_algebraMap_mul`: invertible
   changes of generators preserve column and row spans over the coefficient ring.
+* `Matrix.GeneralLinearGroup.span_range_map_mulVec`: the one-column case preserves the span
+  of the entries of a vector.
 * `Matrix.exists_eq_mul_map_of_span_col_eq` and
   `Matrix.GeneralLinearGroup.exists_eq_mul_map_of_span_col_eq`: a left-invertible matrix is
   determined up to `GL(S)` on the right by the `S`-span of its columns.
@@ -393,6 +396,19 @@ theorem span_row_map_algebraMap_mul {R A m n : Type*} [CommSemiring R] [Semiring
     rw [hrow, ← V.span_range_row_eq_top, Submodule.map_span, Set.range_comp]
   simpa only [Units.val_one, Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul] using
     (he U).trans (he 1).symm
+
+/-- A change of coordinates over the base ring preserves the span of the entries of a
+vector with coefficients in an algebra. -/
+theorem GeneralLinearGroup.span_range_map_mulVec {n K L : Type*} [DecidableEq n] [Fintype n]
+    [CommSemiring K] [Semiring L] [Algebra K L]
+    (g : GL n K) (v : n → L) :
+    Submodule.span K (Set.range (g.val.map (algebraMap K L) *ᵥ v)) =
+      Submodule.span K (Set.range v) := by
+  have h := congrArg (Submodule.map (LinearMap.proj (R := K) (φ := fun _ : Unit => L) ()))
+    (Matrix.span_row_map_algebraMap_mul g (replicateCol Unit v))
+  rw [← replicateCol_mulVec, Submodule.map_span, Submodule.map_span,
+    ← Set.range_comp, ← Set.range_comp] at h
+  simpa only [Function.comp_def, LinearMap.proj_apply, Matrix.row_apply, replicateCol_apply] using h
 
 end ChangeOfGenerators
 

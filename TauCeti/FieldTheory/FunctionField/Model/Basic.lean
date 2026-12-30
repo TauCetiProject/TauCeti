@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.Ratio
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
+public import TauCeti.LinearAlgebra.Matrix.Range
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
@@ -58,7 +58,7 @@ instance (x : Model k F n) : Module.Finite k x.coordSpan :=
 theorem coordSpan_le_iff (x : Model k F n) {V : Submodule k F} :
     x.coordSpan ≤ V ↔ ∀ i, x.coords i ∈ V := by
   rw [coordSpan_eq, Submodule.span_le, Set.range_subset_iff]
-  rfl
+  simp only [SetLike.mem_coe]
 
 theorem finrank_coordSpan_le (x : Model k F n) :
     Module.finrank k x.coordSpan ≤ n + 1 := by
@@ -133,7 +133,7 @@ theorem exists_transcendental_div [Algebra.Transcendental k F] :
   apply TauCeti.IntermediateField.isAlgebraic_of_adjoin_eq_top x.generates
   rintro _ ⟨i, j, hj, rfl⟩
   apply IsAlgebraic.isIntegral
-  simpa [Transcendental] using h i j hj
+  exact h i j hj
 
 /-- Every birational model of a function field has positive degree, including degenerate
 models contained in a hyperplane. -/
@@ -196,7 +196,7 @@ theorem coordSpan_le_riemannRochSpace :
   x.coordSpan_le_iff.mpr (x.coords_mem_riemannRochSpace hF)
 
 /-- The ratios of arbitrary elements of the coordinate span generate the function field. -/
-theorem adjoin_div_coordSpan :
+theorem adjoin_div_coordSpan_eq_top :
     adjoin k {z : F | ∃ a ∈ x.coordSpan,
       ∃ b ∈ x.coordSpan, b ≠ 0 ∧ z = a / b} = ⊤ := by
   rw [coordSpan_eq, TauCeti.IntermediateField.adjoin_div_span_range, x.generates]
@@ -222,10 +222,12 @@ instance : SMul (GL (Fin (n + 1)) k) (Model k F n) where
   smul B y := by
     let C := GeneralLinearGroup.map (algebraMap k F) B
     refine ⟨B.val.map (algebraMap k F) *ᵥ y.coords, ?_, ?_⟩
-    · exact (smul_ne_zero_iff_ne C).mpr y.coords_ne_zero
+    · -- The action of C reduces through Units.map and RingHom.mapMatrix to multiplication
+      -- by B with the algebra map applied entrywise.
+      exact (smul_ne_zero_iff_ne C).mpr y.coords_ne_zero
     · rw [← TauCeti.IntermediateField.adjoin_div_span_range,
         GeneralLinearGroup.span_range_map_mulVec, ← coordSpan_eq]
-      exact y.adjoin_div_coordSpan
+      exact y.adjoin_div_coordSpan_eq_top
 
 @[simp]
 theorem coords_smul_matrix :
@@ -279,8 +281,8 @@ theorem isComplete_smul_matrix_iff (A : GL (Fin (n + 1)) k) :
     (A • x).IsComplete hF ↔ x.IsComplete hF := by
   rw [isComplete_iff, coordSpan_smul_matrix, divisor_smul_matrix, isComplete_iff]
 
-/-- If the coordinates span the sections of `D`, removing its base divisor leaves the
-space of sections unchanged. -/
+/-- If the coordinates span all sections of `D`, the model is complete because they also
+span all sections of the model divisor. -/
 theorem isComplete_of_coordSpan_eq {D : Divisor k F} (h : x.coordSpan = riemannRochSpace D) :
     x.IsComplete hF := by
   have hle : x.divisor hF ≤ D := (x.divisor_le_iff hF).mpr (x.coordSpan_le_iff.mp h.le)

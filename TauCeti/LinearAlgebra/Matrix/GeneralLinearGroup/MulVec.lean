@@ -7,8 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.LinearAlgebra.Matrix.RowCol
-import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Elements of the general linear group acting on vectors
@@ -62,18 +60,6 @@ since multiplication by an invertible matrix is injective
 (`Matrix.vecMul_injective_of_isUnit`). -/
 theorem vecMul_ne_zero (g : GL n R) {v : n → R} (hv : v ≠ 0) : v ᵥ* (g : Matrix n n R) ≠ 0 := by
   simpa only [zero_vecMul] using (vecMul_injective_of_isUnit g.isUnit).ne hv
-
-/-- A change of coordinates over the base ring preserves the span of the entries of a
-vector with coefficients in an algebra. -/
-theorem span_range_map_mulVec {K L : Type*} [CommSemiring K] [Semiring L] [Algebra K L]
-    (g : GL n K) (v : n → L) :
-    Submodule.span K (Set.range (g.val.map (algebraMap K L) *ᵥ v)) =
-      Submodule.span K (Set.range v) := by
-  have h := congrArg (Submodule.map (LinearMap.proj (R := K) (φ := fun _ : Unit => L) ()))
-    (Matrix.span_row_map_algebraMap_mul g (replicateCol Unit v))
-  rw [← replicateCol_mulVec, Submodule.map_span, Submodule.map_span,
-    ← Set.range_comp, ← Set.range_comp] at h
-  simpa only [Function.comp_def, LinearMap.proj_apply, Matrix.row_apply, replicateCol_apply] using h
 
 /-- The coordinates of `A • v`, for `A ∈ GL₂(R)` and a vector `v ∈ R²`. This is the `GL₂` version
 of `Matrix.SpecialLinearGroup.smul_fin_two_apply`. -/
