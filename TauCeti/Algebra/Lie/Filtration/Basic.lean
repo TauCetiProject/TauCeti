@@ -18,8 +18,9 @@ the Lie-algebra analogue of the group filtrations in Green–Tao–Ziegler,
 `TauCeti.LieFiltration.layerLieIdeal` identifies each layer as a `LieIdeal`
 when degree zero is full.
 `TauCeti.LieFiltration.strictUpperLayer` sums the layers strictly above an index.
-When the positive layers span the algebra, a layer with vanishing strict upper layer
-is central (`TauCeti.LieFiltration.layer_le_center_of_strictUpperLayer_eq_bot`).
+When left addition preserves strict inequalities on indices and the positive layers span
+the algebra, a layer with vanishing strict upper layer is central
+(`TauCeti.LieFiltration.layer_le_center_of_strictUpperLayer_eq_bot`).
 For natural-number indices with a full degree-one layer, `TauCeti.LieFiltration.lie_mem_succ`
 gives the successor bound, and `TauCeti.LieFiltration.layer_le_center_of_layer_succ_eq_bot`
 puts a layer with zero successor in `LieAlgebra.center`.
@@ -295,7 +296,8 @@ theorem lie_mem_strictUpperLayer [AddRightStrictMono I] (hb : 0 < b)
     (hx : x ∈ F.layer b) (hy : y ∈ F.layer a) : ⁅x, y⁆ ∈ F.strictUpperLayer a :=
   F.layer_le_strictUpperLayer (lt_add_of_pos_left a hb) (F.lie_mem hx hy)
 
-/-- A maximal layer is central if the positive layers span the whole algebra. -/
+/-- A maximal layer is central if left addition preserves strict inequalities on indices
+and the positive layers span the whole algebra. -/
 theorem layer_le_center_of_strictUpperLayer_eq_bot [AddLeftStrictMono I]
     (hpos : F.strictUpperLayer 0 = ⊤)
     (ha : F.strictUpperLayer a = ⊥) :

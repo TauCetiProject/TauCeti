@@ -303,7 +303,7 @@ section Reindex
 variable {J : Type*} [Preorder I] [Add I] [Preorder J] [Add J]
 
 /-- Pull a filtration back along a monotone additive map of indices. -/
-def comapIndex (ν : I →ₙ+ J) (hν : Monotone ν) (G : LieFiltration J R L) :
+def comapIndex (G : LieFiltration J R L) (ν : I →ₙ+ J) (hν : Monotone ν) :
     LieFiltration I R L where
   layer i := G.layer (ν i)
   antitone _ _ h := G.antitone (hν h)
@@ -311,15 +311,15 @@ def comapIndex (ν : I →ₙ+ J) (hν : Monotone ν) (G : LieFiltration J R L) 
     rw [map_add]
     exact G.lie_mem hx hy
 
-variable (ν : I →ₙ+ J) (hν : Monotone ν) (F : LieFiltration I R L) (G : LieFiltration J R L)
-
 /-- A pulled-back layer is the original layer at the image index. -/
-@[simp] theorem comapIndex_layer (i : I) :
+@[simp] theorem comapIndex_layer (G : LieFiltration J R L) (ν : I →ₙ+ J)
+    (hν : Monotone ν) (i : I) :
     (G.comapIndex ν hν).layer i = G.layer (ν i) := (rfl)
 
 /-- Layerwise comparison with a mapped filtration reduces to the image indices,
 even when the index map is not monotone. -/
-theorem mapIndex_le_iff [AddLeftMono J] [AddRightMono J] :
+theorem mapIndex_le_iff [AddLeftMono J] [AddRightMono J] (F : LieFiltration I R L)
+    (ν : I →ₙ+ J) (G : LieFiltration J R L) :
     (∀ j, (F.mapIndex ν).layer j ≤ G.layer j) ↔ ∀ i, F.layer i ≤ G.layer (ν i) := by
   simp only [mapIndex_layer, iSup_le_iff]
   exact ⟨fun h i ↦ h _ i le_rfl, fun h _ i hi ↦ (h i).trans (G.antitone hi)⟩
