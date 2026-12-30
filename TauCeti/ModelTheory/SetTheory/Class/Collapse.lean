@@ -21,11 +21,11 @@ an isomorphism of structures between two transitive classes is the identity.
 
 For a class of sets `X` that satisfies Extensionality, the collapse `ZFClass.collapseEquiv` is an
 isomorphism onto a transitive class (or a transitive set `ZFClass.collapseSetEquiv` when `X` is
-small). Consequently, an elementary embedding from `X` into a model of Extensionality induces an
-elementary embedding from the collapse of `X` into that model, fixing every element of any
-transitive subclass of `X`. Applying this to a countable elementary substructure of the universe
-yields countable transitive models of `Theory.zfc` containing any prescribed countable transitive
-set.
+small). Consequently, an elementary embedding `f` from `X` into a model of Extensionality induces
+an elementary embedding from the collapse of `X` into that model that agrees with `f` on every
+element of any transitive subclass of `X` (and therefore fixes every such element when `f` is the
+inclusion). Applying this to a countable elementary substructure of the universe yields countable
+transitive models of `Theory.zfc` containing any prescribed countable transitive set.
 
 ## Main declarations
 
