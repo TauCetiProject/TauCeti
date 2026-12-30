@@ -39,11 +39,14 @@ group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
 * `TauCeti.AdelicPoints.isOpen_productLevel_of_mem_nhds`: a product level is open if its factors
   are open and at almost all places contain the components of a neighbourhood of `1`.
 * `TauCeti.IntegralModel.SIntegerModel.isOpen_productLevel`,
-  `TauCeti.IntegralModel.SIntegerModel.isCompact_productLevel`: openness and compactness of a
+  `TauCeti.IntegralModel.SIntegerModel.isCompact_productLevel`,
+  `TauCeti.IntegralModel.SIntegerModel.isCompact_productLevel_iff`: openness and compactness of a
   product level.
 * `TauCeti.IntegralModel.SIntegerModel.exists_productLevel_le`,
   `TauCeti.IntegralModel.SIntegerModel.exists_le_productLevel`: every compact open subgroup contains
   a compact open product level and is contained in one.
+* `TauCeti.AdelicPoints.map_finiteLocalProjection_productLevel`,
+  `TauCeti.AdelicPoints.productLevel_inj`: a product level determines its factors.
 
 ## References
 
@@ -79,11 +82,36 @@ theorem mem_productLevel {U : ∀ v, Subgroup (LocalPoints R K H v)}
     x ∈ productLevel U ↔ ∀ v, finiteLocalProjection R K H v x ∈ U v := by
   simp [productLevel, Subgroup.mem_iInf]
 
+/-- The component at `v` of the product level `∏_v U_v` is its factor `U_v`. -/
+@[simp]
+theorem map_finiteLocalProjection_productLevel (U : ∀ v, Subgroup (LocalPoints R K H v))
+    (v : HeightOneSpectrum R) : (productLevel U).map (finiteLocalProjection R K H v) = U v := by
+  refine le_antisymm ?_ fun g hg ↦ ?_
+  · rintro _ ⟨x, hx, rfl⟩
+    exact mem_productLevel.1 hx v
+  · obtain ⟨x, rfl, hx⟩ := exists_finiteLocalProjection_eq_and_forall_ne 1 v g
+    refine ⟨x, mem_productLevel.2 fun w ↦ ?_, rfl⟩
+    obtain rfl | hw := eq_or_ne w v
+    · exact hg
+    · simp [hx w hw, one_mem]
+
+/-- One product level is contained in another exactly when each of its factors is. -/
+theorem productLevel_le_productLevel_iff {U V : ∀ v, Subgroup (LocalPoints R K H v)} :
+    productLevel U ≤ productLevel V ↔ ∀ v, U v ≤ V v :=
+  ⟨fun h v ↦ by simpa using Subgroup.map_mono (f := finiteLocalProjection R K H v) h,
+    fun h _ hx ↦ mem_productLevel.2 fun v ↦ h v (mem_productLevel.1 hx v)⟩
+
+/-- A product level determines its factors. -/
+@[simp]
+theorem productLevel_inj {U V : ∀ v, Subgroup (LocalPoints R K H v)} :
+    productLevel U = productLevel V ↔ U = V := by
+  simp only [le_antisymm_iff, productLevel_le_productLevel_iff, Pi.le_def]
+
 /-- The product level `∏_v U_v` is monotone in the family `U`. -/
 @[gcongr]
 theorem productLevel_mono {U V : ∀ v, Subgroup (LocalPoints R K H v)} (h : ∀ v, U v ≤ V v) :
     productLevel U ≤ productLevel V :=
-  fun _ hx ↦ mem_productLevel.2 fun v ↦ h v (mem_productLevel.1 hx v)
+  productLevel_le_productLevel_iff.2 h
 
 /-- A product level `∏_v U_v` is open if every `U_v` is open and there is a neighbourhood `W` of `1`
 whose points have their component at `v` in `U_v`, for almost all places `v`. -/
@@ -140,6 +168,15 @@ theorem isCompact_productLevel (hS : S.Finite) {U : ∀ v, Subgroup (LocalPoints
   rw [← M.comap_integralSubgroupOf_level hS]
   exact (M.restrictedProductContinuousMulEquiv hS).toHomeomorph.isCompact_preimage.2
     (isCompact_integralSubgroupOf_of_eventually_le M.level U hU hUM)
+
+/-- A product level `∏_v U_v` is compact exactly when every `U_v` is compact and, at almost all
+places, is contained in the integral points of an integral model away from a finite set of
+places. -/
+theorem isCompact_productLevel_iff (hS : S.Finite) {U : ∀ v, Subgroup (LocalPoints R K H v)} :
+    IsCompact (productLevel U : Set (FiniteAdelicPoints R K H)) ↔
+      (∀ v, IsCompact (U v : Set (LocalPoints R K H v))) ∧ ∀ᶠ v in cofinite, U v ≤ M.level v := by
+  rw [← M.comap_integralSubgroupOf_level hS, ← isCompact_integralSubgroupOf_iff M.isOpen_level]
+  exact (M.restrictedProductContinuousMulEquiv hS).toHomeomorph.isCompact_preimage
 
 /-- **Compact open subgroups contain product levels.** Every compact open subgroup of the finite
 adelic points `G(𝔸_{K,f})` contains a product level `∏_v U_v` with every `U_v` compact and open and
