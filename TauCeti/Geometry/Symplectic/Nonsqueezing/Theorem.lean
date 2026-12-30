@@ -178,19 +178,18 @@ private theorem exists_differentiableOn (hf : ContDiffOn ℝ 1 f (ball 0 r))
       ← ContinuousLinearMap.comp_assoc, hcomp, ContinuousLinearMap.id_comp]
   have huc : ContinuousOn u Ω := hg.continuousOn.comp hZ.continuousOn fun z hz ↦ hz
   have hdiff : DifferentiableOn ℂ u Ω := by
-    refine HasWeakConjWirtingerDerivOn.differentiableOn (μ := volume) ?_ huc
-    convert hweak.hasWeakConjWirtingerDerivOn using 1
-    ext z
-    simp only [Pi.zero_apply, wirtingerPartsCLM_apply, one_smul, map_one, smul_zero, add_zero,
-      conj_I, smul_smul, I_mul_I, neg_smul, add_neg_cancel]
+    refine (hweak.hasWeakConjWirtingerDerivOn.congr_ae_deriv
+      (.of_forall fun z ↦ ?_)).differentiableOn huc
+    simp [smul_smul]
   refine ⟨hU, u, hdiff, hu, ?_⟩
   filter_upwards [hweak.ae_eq_fderiv_of_differentiableAt,
     ae_restrict_mem hU.measurableSet] with z hz hzU
   have hdz : DifferentiableAt ℂ u z := hdiff.differentiableAt (hU.mem_nhds hzU)
   have h1 : deriv u z = H z := by
-    have := congrArg (· 1) (hz (hdz.restrictScalars ℝ))
-    simpa only [hdz.fderiv_restrictScalars ℝ, coe_restrictScalars', fderiv_eq_smul_deriv, one_smul,
-      wirtingerPartsCLM_apply, map_one, smul_zero, add_zero] using this.symm
+    have h := hz (hdz.restrictScalars ℝ)
+    rw [fderiv_eq_wirtingerPartsCLM, wirtingerPartsCLM_inj, hdz.wirtingerDeriv_eq_fderiv,
+      fderiv_apply_one_eq_deriv] at h
+    exact h.1.symm
   obtain ⟨x, hx, hxz⟩ := hzU
   rw [h1, ← hxz, hD x hx,
     ← norm_sq_ringInverse_complexLinearPart_apply (hsympl x hx)
@@ -212,7 +211,7 @@ theorem nonsqueezing_of_injOn {e : E} (he : ‖e‖ = 1) {R : ℝ} (hr : 0 < r)
   rcases le_or_gt s 0 with hs0 | hs0
   · exact hs0.trans hR
   obtain ⟨D, a, hD, ha, hDa, hDW, hDf⟩ := exists_cutoff_coefficient hf hinj hsympl hsr
-  obtain ⟨Z, G, hZ, hZ0, hZG, hbdd, harea⟩ := hD.exists_entire_quasilinear_beltrami ha hDa he hR
+  obtain ⟨Z, G, hZ, hZ0, hZG, hbdd, harea⟩ := hD.exists_entire_quasilinear_beltrami ha hDa he
     (fun y hy ↦ by obtain ⟨x, hx, rfl⟩ := hDW y hy; exact hcylinder x hx) (f 0)
   have hsub : ball (0 : E) s ⊆ ball 0 r := ball_subset_ball hsr.le
   obtain ⟨hU, u, hu, huZ, hderiv⟩ := exists_differentiableOn (hf.mono hsub) (hinj.mono hsub)

@@ -101,8 +101,9 @@ private theorem integral_mul_sq_norm_one_add_beurlingLp_sub_eq_of_contDiff {h : 
   filter_upwards [hc.wirtingerDeriv_cauchyTransform_ae_eq_beurlingLp hh hP hP'] with z hz
   rw [(hd z).fderiv, ContinuousLinearMap.det, det_wirtingerPartsCLM, hz, smul_eq_mul, mul_comm]
 
-/-- The density `‖1 + B u‖² - ‖u‖²`: the Jacobian determinant of the curve `z + b + T u`, whose
-derivative has the parts `∂ = 1 + B u` and `∂bar = u`. -/
+/-- The formal density `‖1 + B u‖² - ‖u‖²` of data `u ∈ Lᵖ`. When `p > 2` and `u` vanishes outside a
+disc, it is the Jacobian determinant of the curve `z + b + T u`, whose weak derivative has the parts
+`∂ = 1 + B u` and `∂bar = u`. For general `u` the Cauchy integral `T u` need not converge. -/
 private def jacobianDensity (P : ℝ≥0∞) [Fact (1 ≤ P)] (hP : 2 ≤ P) (hP' : P ≠ ⊤)
     (u : Lp ℂ P (volume : Measure ℂ)) (z : ℂ) : ℝ :=
   ‖1 + beurlingLp P (ENNReal.one_lt_two.trans_le hP) hP' u z‖ ^ 2 - ‖u z‖ ^ 2
@@ -281,8 +282,8 @@ private theorem integrable_and_integral_transverse_eq_zero (e : E)
     rw [integral_sub (hi v) (hi' v), Lp.integral_norm_sq_eq_norm_sq,
       Lp.norm_sq_eq_integral_of_ae_eq ((innerSL ℂ e).coeFn_compLp' v)]
   refine ⟨(hT _).sub (hT _), ?_⟩
-  rw [integral_sub (hT _) (hT _), hn, hn, ← (innerSL ℂ e).beurlingL2_compLp,
-    Lp.norm_beurlingL2_apply, Lp.norm_beurlingL2_apply, sub_self]
+  rw [integral_sub (hT _) (hT _)]
+  simp only [hn, ← ContinuousLinearMap.beurlingL2_compLp, Lp.norm_beurlingL2_apply, sub_self]
 
 /-- **The area inequality for a curve with values in an inner product space.** Let `p > 2`, let
 `h ∈ Lᵖ(ℂ, E)` vanish outside a disc, let `e` be a unit vector and let `v(z) = z + b + T⟪e, h⟫(z)`

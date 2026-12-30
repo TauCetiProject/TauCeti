@@ -71,12 +71,9 @@ family of units is `C^n` and computes the iterated derivatives of the inverse of
   vector curve.
 * `DifferentiableAt.of_clm_apply_of_isInvertible`: recover a differentiable vector curve from its
   image under a differentiable family of operators invertible at the evaluation point.
-* `ContinuousLinearMap.ringInverse_one_sub_comp_apply_eq` and
-  `ContinuousLinearMap.continuousAt_ringInverse_one_sub_comp_apply`: the solution
-  `x = (1 - A S)⁻¹ (A e)` of the linear equation `x = A (e + S x)`, and its continuous dependence
-  on the operator `A`.
 * `ContDiffAt.inverse` and `ContDiff.inverse`: the ring inverse of a `C^n` family of units
-  is `C^n`; `ContinuousAt.ringInverse` is the continuous version, on any topological domain.
+  is `C^n`; `ContinuousAt.ringInverse` in `TauCeti.Analysis.Normed.Ring.Units` is the continuous
+  version, on any topological domain.
 * `TauCeti.iteratedDeriv_ringInverse_add_smul`: all derivatives of the ring inverse of an
   affine pencil, at any parameter where the pencil is a unit;
   `TauCeti.iteratedDeriv_ringInverse_one_sub_smul` is the commutative form for `1 - r • P`, and
@@ -490,29 +487,6 @@ theorem ContDiffAt.inverse {f : X → R} {x : X} (hf : ContDiffAt 𝕜 n f x)
   have hi := contDiffAt_ringInverse (n := n) 𝕜 u
   rw [hu] at hi
   exact hi.comp x hf
-
-/-- The ring inverse of a family continuous at a point where it takes a unit value is continuous
-there. -/
-theorem ContinuousAt.ringInverse {Y : Type*} [TopologicalSpace Y] {f : Y → R} {y : Y}
-    (hf : ContinuousAt f y) (hfy : IsUnit (f y)) :
-    ContinuousAt (fun y' => Ring.inverse (f y')) y :=
-  (NormedRing.inverse_continuousAt hfy.unit).comp_of_eq hf hfy.unit_spec.symm
-
-/-- When `1 - A S` is invertible, `x = (1 - A S)⁻¹ (A e)` solves the linear equation
-`x = A (e + S x)`. -/
-theorem ContinuousLinearMap.ringInverse_one_sub_comp_apply_eq (A : F →L[𝕜] E) (S : E →L[𝕜] F)
-    (e : F) (h : IsUnit (1 - A ∘L S)) :
-    Ring.inverse (1 - A ∘L S) (A e) = A (e + S (Ring.inverse (1 - A ∘L S) (A e))) := by
-  have h1 := apply_ringInverse_apply h (A e)
-  rwa [sub_apply, one_apply_eq_self, comp_apply, sub_eq_iff_eq_add, ← map_add] at h1
-
-/-- The solution `(1 - A S)⁻¹ (A e)` of the linear equation `x = A (e + S x)` depends continuously
-on the operator `A` where `1 - A S` is invertible. -/
-theorem ContinuousLinearMap.continuousAt_ringInverse_one_sub_comp_apply [CompleteSpace E]
-    (A : F →L[𝕜] E) (S : E →L[𝕜] F) (e : F) (h : IsUnit (1 - A ∘L S)) :
-    ContinuousAt (fun A : F →L[𝕜] E ↦ Ring.inverse (1 - A ∘L S) (A e)) A :=
-  (ContinuousAt.ringInverse (f := fun A : F →L[𝕜] E ↦ 1 - A ∘L S) (by fun_prop) h).clm_apply
-    (by fun_prop)
 
 /-- The ring inverse of a `C^n` family of units is `C^n`. -/
 theorem ContDiff.inverse {f : X → R} (hf : ContDiff 𝕜 n f) (hfu : ∀ x, IsUnit (f x)) :

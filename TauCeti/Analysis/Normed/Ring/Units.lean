@@ -23,7 +23,9 @@ inversion (`NormedRing.instIsOpenUnits`), so the results of
 `Ring.inverse` is continuous wherever the nonunits form an open set, and the Jacobson radical is
 closed. Inversion is continuous on the set of units of any seminormed ring
 (`NormedRing.continuousOn_inverse`), so the units have the subspace topology
-(`NormedRing.isEmbedding_unitsVal`).
+(`NormedRing.isEmbedding_unitsVal`). When geometric series are summable, the ring inverse of a
+family continuous at a point where it takes a unit value is continuous there
+(`ContinuousAt.ringInverse`).
 
 The Neumann series also gives explicit bounds: `‖(1 - x)⁻¹‖ ≤ ‖1‖ - 1 + (1 - ‖x‖)⁻¹` when
 `‖x‖ < 1`, and `‖(u + t)⁻¹‖ ≤ ‖u⁻¹‖ / (1 - ‖u⁻¹‖ * ‖t‖)` for a unit `u` with
@@ -302,6 +304,13 @@ theorem norm_mul_sub_one_le_of_mul_eq_one {U V P Q : R} (hUV : U * V = 1) {η : 
     _ = η * (‖U‖ + ‖V‖ + η) := by ring
 
 end NormedRing
+
+/-- The ring inverse of a family continuous at a point where it takes a unit value is continuous
+there. -/
+theorem ContinuousAt.ringInverse {R Y : Type*} [NormedRing R] [HasSummableGeomSeries R]
+    [TopologicalSpace Y] {f : Y → R} {y : Y} (hf : ContinuousAt f y) (hfy : IsUnit (f y)) :
+    ContinuousAt (fun y' ↦ Ring.inverse (f y')) y :=
+  (NormedRing.inverse_continuousAt hfy.unit).comp_of_eq hf hfy.unit_spec.symm
 
 open scoped commutatorElement
 

@@ -189,8 +189,7 @@ theorem coeFn_extendZeroHolderL (B : F →L[𝕜] F' →L[𝕜] G) (hs : NullMea
 /-- Pairing with `u` under `B` has operator norm at most `‖B‖ ‖u‖` on `Lᵖ`. -/
 theorem norm_extendZeroHolderL_apply_le (B : F →L[𝕜] F' →L[𝕜] G) (hs : NullMeasurableSet s μ)
     (p : ℝ≥0∞) [Fact (1 ≤ p)] (u : C(s, F)) : ‖B.extendZeroHolderL hs p u‖ ≤ ‖B‖ * ‖u‖ :=
-  opNorm_le_bound _ (by positivity) fun v ↦ (B.norm_holder_apply_apply_le _ v).trans <| by
-    gcongr
-    exact ContinuousMap.norm_extendZeroToLpTopL_apply_le 𝕜 hs u
+  (B.holderL μ ∞ p p).le_of_opNorm_le_of_le B.norm_holderL_le
+    (ContinuousMap.norm_extendZeroToLpTopL_apply_le 𝕜 hs u)
 
 end ContinuousLinearMap

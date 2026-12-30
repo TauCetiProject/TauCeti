@@ -26,7 +26,7 @@ For bounded data the transform is moreover continuous on the whole plane
 (`TauCeti.continuous_cauchyTransform_of_norm_le`), since moving the pole moves the reciprocal
 kernel continuously in `L¹` on the support disc. On supercritical data supported in discs the
 transform is subtractive (`TauCeti.cauchyTransform_sub_of_memLp`), commutes with continuous
-complex-linear maps of the coefficients
+complex-linear maps between complete coefficient spaces
 (`ContinuousLinearMap.cauchyTransform_comp_comm_of_memLp`), and is continuous
 (`TauCeti.continuous_cauchyTransform_of_memLp`): cutting off the large values of the data leaves
 bounded data, and changes the transform uniformly on each disc by at most the pointwise bound
@@ -131,7 +131,7 @@ theorem cauchyTransform_sub_of_memLp [p.HolderConjugate q] (hq : q < 2) {g : ℂ
     (integrable_sub_inv_smul_of_memLp hq hg hgs w), smul_sub]
 
 /-- The Cauchy transform of supercritical data supported in a closed disc commutes with continuous
-complex-linear maps of the coefficients, at every point. -/
+complex-linear maps between complete coefficient spaces, at every point. -/
 theorem _root_.ContinuousLinearMap.cauchyTransform_comp_comm_of_memLp [p.HolderConjugate q]
     (hq : q < 2) {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace F]
     [CompleteSpace G] (L : F →L[ℂ] G) (hf : MemLp f p volume) (hs : support f ⊆ closedBall c r)
@@ -276,7 +276,7 @@ theorem cauchyTransform_sub_of_memLp_of_two_lt (hp : 2 < p) {g : ℂ → F} {c' 
     hf hfs hg hgs
 
 /-- The Cauchy transform of `Lᵖ` data supported in a closed disc, for `p > 2`, commutes with
-continuous complex-linear maps of the coefficients, at every point. -/
+continuous complex-linear maps between complete coefficient spaces, at every point. -/
 theorem _root_.ContinuousLinearMap.cauchyTransform_comp_comm_of_memLp_of_two_lt (hp : 2 < p)
     {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace F] [CompleteSpace G]
     (L : F →L[ℂ] G) (hf : MemLp f p volume) (hs : support f ⊆ closedBall c r) (w : ℂ) :

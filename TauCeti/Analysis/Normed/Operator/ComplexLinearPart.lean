@@ -18,9 +18,9 @@ import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Normed.Module.RCLike.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Ring.Units
 
 /-!
 # The complex-linear part of a real-linear operator
@@ -709,6 +709,7 @@ theorem pushforwardBeltramiCoeff_apply (M : E →L[ℝ] E) (w : E) :
   simp [pushforwardBeltramiCoeff]
 
 /-- The pushforward Beltrami coefficient is complex-antilinear. -/
+@[simp]
 theorem pushforwardBeltramiCoeff_apply_smul (M : E →L[ℝ] E) (c : ℂ) (w : E) :
     pushforwardBeltramiCoeff M (c • w) = (starRingEnd ℂ) c • pushforwardBeltramiCoeff M w := by
   simp only [pushforwardBeltramiCoeff_apply, map_smul, map_smulₛₗ]
@@ -721,7 +722,9 @@ theorem pushforwardBeltramiCoeff_restrictScalars (L : E →L[ℂ] E) :
   simp [pushforwardBeltramiCoeff_apply]
 
 /-- When the complex-linear part `P` is a unit, the pushforward Beltrami coefficient `D` satisfies
-`D (P v) = A v`, where `A` is the complex-antilinear part. -/
+`D (P v) = A v`, where `A` is the complex-antilinear part. The simp lemma is tried before `P v` is
+expanded. -/
+@[simp↓]
 theorem _root_.IsUnit.pushforwardBeltramiCoeff_apply_complexLinearPart {M : E →L[ℝ] E}
     (hM : IsUnit M.complexLinearPart) (v : E) :
     pushforwardBeltramiCoeff M (M.complexLinearPart v) = M.complexAntilinearPart v := by

@@ -15,7 +15,7 @@ import TauCeti.Analysis.Complex.Wirtinger.Beurling.Lp
 import TauCeti.Analysis.Complex.Wirtinger.Beurling.NearTwo
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Integral.CompactlySupported
+import TauCeti.MeasureTheory.Integral.CompactlySupported.Disc
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
@@ -40,7 +40,7 @@ The curve is a solution of the equation cut off to a disc of radius `ρ`
 `Z(z) = q + z • e + (T h(z) - T h(0))` with the Cauchy transform `T`. The area inequality
 (`TauCeti.integrable_and_integral_mul_sq_norm_add_beurlingLp_sub_le`) bounds `h` in `L²`
 independently of `ρ`, and the linear theory bounds it in `Lᵖ` by a multiple of `ρ^(2/p)`.
-Interpolation between the two (`TauCeti.exists_nonneg_norm_cauchyTransform_sub_zero_le_rpow`) shows
+Interpolation between the two (`TauCeti.exists_nonneg_norm_cauchyTransform_sub_le_rpow`) shows
 that `Z(z) - z • e` is `O(‖z‖^(1/2))` for `‖z‖ ≥ ρ` uniformly in `ρ`. So for large `ρ` the curve has
 left the cylinder when `‖z‖ ≥ ρ`, where the coefficient vanishes, and the cutoff has no effect.
 
@@ -64,19 +64,6 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-/-- A cutoff function equal to one on the disc of radius `R`, with integral at most the area of the
-disc of radius `R + ε`. -/
-private theorem exists_cutoff_integral_le {R ε : ℝ} (hR : 0 ≤ R) (hε : 0 < ε) :
-    ∃ β : ℂ → ℝ, Continuous β ∧ HasCompactSupport β ∧ (∀ v, 0 ≤ β v) ∧ (∀ v, β v ≤ 1) ∧
-      (∀ v, ‖v‖ ≤ R → β v = 1) ∧ ∫ v, β v ≤ Real.pi * (R + ε) ^ 2 := by
-  obtain ⟨β, h1, -, h01, hβ⟩ :=
-    (isCompact_closedBall (0 : ℂ) R).exists_compactlySupported_eqOn_one_integral_le isOpen_ball
-      (closedBall_subset_ball (lt_add_of_pos_right R hε))
-  exact ⟨β, β.continuous, β.hasCompactSupport, fun v ↦ (h01 v).1, fun v ↦ (h01 v).2,
-    fun v hv ↦ h1 (by simpa using hv),
-    ((ENNReal.ofReal_le_iff_le_toReal measure_ball_lt_top.ne).1 (hβ volume)).trans_eq
-      (Complex.volume_real_ball 0 (by positivity))⟩
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
 
 variable {p : ℝ} [Fact (1 ≤ ENNReal.ofReal p)]
@@ -86,22 +73,6 @@ private abbrev beurling [CompleteSpace E] (hp : 2 < p) :
     Lp E (ENNReal.ofReal p) (volume : Measure ℂ) →L[ℂ]
       Lp E (ENNReal.ofReal p) (volume : Measure ℂ) :=
   beurlingLp _ (ENNReal.one_lt_ofReal.2 (one_lt_two.trans hp)) ENNReal.ofReal_ne_top
-
-omit [InnerProductSpace ℂ E] [FiniteDimensional ℂ E] [Fact (1 ≤ ENNReal.ofReal p)] in
-/-- The `Lᵖ` norm of the constant function with value a unit vector on the disc of radius `ρ`. -/
-private theorem norm_indicatorConstLp_closedBall (hp : 0 < p) {e : E} (he : ‖e‖ = 1) {ρ : ℝ}
-    (hρ : 0 ≤ ρ) :
-    ‖indicatorConstLp (μ := volume) (ENNReal.ofReal p)
-      (measurableSet_closedBall (x := (0 : ℂ)) (ε := ρ)) measure_closedBall_lt_top.ne e‖ =
-        Real.pi ^ (1 / p) * ρ ^ (2 / p) := by
-  have hpow : (ρ ^ 2) ^ (1 / p) = ρ ^ (2 / p) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hρ]
-    congr 1
-    push_cast
-    ring
-  rw [norm_indicatorConstLp (by simpa using hp) ENNReal.ofReal_ne_top, he, one_mul,
-    Complex.volume_real_closedBall 0 hρ, ENNReal.toReal_ofReal hp.le,
-    Real.mul_rpow Real.pi_pos.le (by positivity), hpow]
 
 omit [FiniteDimensional ℂ E] [Fact (1 ≤ ENNReal.ofReal p)] in
 /-- The component along `e` of the curve `q + z • e + (T h(z) - T h(0))` is a plane curve of the
@@ -150,7 +121,9 @@ private theorem eLpNorm_le (H : IsDiscSolution hp D a e q ρ h hh) (he : ‖e‖
       (a * Real.pi ^ (1 / p) / (1 - a * ‖beurling (E := E) hp‖) * ρ ^ (2 / p)) := by
   rw [← ENNReal.ofReal_toReal hh.eLpNorm_ne_top, ← Lp.norm_toLp h hh]
   refine ENNReal.ofReal_le_ofReal (H.norm_toLp_le.trans_eq ?_)
-  rw [norm_indicatorConstLp_closedBall (two_pos.trans hp) he hρ.le]
+  have hp0 : 0 < p := two_pos.trans hp
+  rw [Complex.norm_indicatorConstLp_closedBall (by simpa using hp0) ENNReal.ofReal_ne_top 0 e hρ.le,
+    he, one_mul, ENNReal.toReal_ofReal hp0.le]
   ring
 
 /-- The area inequality for a solution, tested with a cutoff `β` equal to one on the disc of radius
@@ -176,7 +149,7 @@ private theorem integrable_and_integral_le (H : IsDiscSolution hp D a e q ρ h h
 
 /-- The energy bound `‖h‖₂² ≤ π (R + 1)² / (1 - a²)`, which does not depend on the disc. -/
 private theorem eLpNorm_two_le (H : IsDiscSolution hp D a e q ρ h hh)
-    (he : ‖e‖ = 1) (hR : 0 ≤ R) (hDR : ∀ y, D y ≠ 0 → ‖innerSL ℂ e y‖ ≤ R)
+    (he : ‖e‖ = 1) (hDR : ∀ y, D y ≠ 0 → ‖innerSL ℂ e y‖ ≤ R)
     (ha1 : a < 1) (hDa : ∀ y, ‖D y‖ ≤ a) :
     eLpNorm h 2 volume ≤ ENNReal.ofReal (√(Real.pi * (R + 1) ^ 2 / (1 - a ^ 2))) := by
   have := FiniteDimensional.completeSpace ℂ E
@@ -184,8 +157,11 @@ private theorem eLpNorm_two_le (H : IsDiscSolution hp D a e q ρ h hh)
   have hh2 : MemLp h 2 volume := hh.mono_exponent_of_measure_support_ne_top (s := closedBall 0 ρ)
     (fun z hz ↦ notMem_support.1 fun h ↦ hz (H.support_subset h)) measure_closedBall_lt_top.ne
     (by simpa using ENNReal.ofReal_le_ofReal hp.le)
-  obtain ⟨β, hβ, hβc, hβ0, hβ1, hβR, hβi⟩ := exists_cutoff_integral_le hR one_pos
-  obtain ⟨hi, hle⟩ := H.integrable_and_integral_le he hDR hβ hβc hβ1 hβR
+  obtain ⟨β, hβR, -, hβ, hβi⟩ :=
+    exists_compactlySupported_eqOn_one_closedBall_integral_le 0 (lt_add_one R)
+  replace hβR (v : ℂ) (hv : ‖v‖ ≤ R) : β v = 1 := hβR (by simpa using hv)
+  obtain ⟨hi, hle⟩ := H.integrable_and_integral_le (β := β) he hDR β.continuous
+    β.hasCompactSupport (fun v ↦ (hβ v).2) hβR
   have ha2 : a ^ 2 < 1 := by nlinarith
   have hh2' := (memLp_two_iff_integrable_sq_norm hh2.aestronglyMeasurable).1 hh2
   have h1 : (1 - a ^ 2) * ∫ z, ‖h z‖ ^ 2 ≤ Real.pi * (R + 1) ^ 2 := by
@@ -194,7 +170,7 @@ private theorem eLpNorm_two_le (H : IsDiscSolution hp D a e q ρ h hh)
     filter_upwards [H.ae_eq, H.ae_norm_le hDa] with z h1 h2
     by_cases h0 : h z = 0
     · simp only [h0, norm_zero]
-      have := hβ0 (innerSL ℂ e (q + z • e + (cauchyTransform h z - cauchyTransform h 0)))
+      have := (hβ <| innerSL ℂ e (q + z • e + (cauchyTransform h z - cauchyTransform h 0))).1
       simpa using mul_nonneg this (sq_nonneg _)
     · rw [hβR _ (hDR _ fun hD ↦ h0 ?_)]
       · have h3 := pow_le_pow_left₀ (norm_nonneg _) h2 2
@@ -211,14 +187,14 @@ private theorem eLpNorm_two_le (H : IsDiscSolution hp D a e q ρ h hh)
 /-- For `ρ` large, in terms of constants independent of the solution, the curve has left the
 cylinder `‖⟪e, y⟫‖ ≤ R` when `‖z‖ ≥ ρ`. -/
 private theorem lt_norm_inner_curve (H : IsDiscSolution hp D a e q ρ h hh)
-    (he : ‖e‖ = 1) (hR : 0 ≤ R) (hDR : ∀ y, D y ≠ 0 → ‖innerSL ℂ e y‖ ≤ R)
+    (he : ‖e‖ = 1) (hDR : ∀ y, D y ≠ 0 → ‖innerSL ℂ e y‖ ≤ R)
     (ha1 : a < 1) (hDa : ∀ y, ‖D y‖ ≤ a) (hρ : 0 < ρ)
     (ha : a * ‖beurling (E := E) hp‖ < 1)
     {C : ℝ} (hC : ∀ {h : ℂ → E} {A B ρ : ℝ}, 0 < ρ → 0 ≤ A → 0 ≤ B →
       eLpNorm h 2 volume ≤ ENNReal.ofReal A →
       eLpNorm h (ENNReal.ofReal p) volume ≤ ENNReal.ofReal (B * ρ ^ (2 / p)) →
-      ∀ z, ρ ≤ ‖z‖ → ‖cauchyTransform h z - cauchyTransform h 0‖ ≤
-        C * (A ^ (1 / 2 : ℝ) * B ^ (1 / 2 : ℝ)) * ‖z‖ ^ (1 / 2 : ℝ))
+      ∀ z w, ρ ≤ ‖z - w‖ → ‖cauchyTransform h z - cauchyTransform h w‖ ≤
+        C * (A ^ (1 / 2 : ℝ) * B ^ (1 / 2 : ℝ)) * ‖z - w‖ ^ (1 / 2 : ℝ))
     (hρR : ∀ t, ρ ≤ t → R + ‖q‖ + C * ((√(Real.pi * (R + 1) ^ 2 / (1 - a ^ 2))) ^ (1 / 2 : ℝ) *
       (a * Real.pi ^ (1 / p) / (1 - a * ‖beurling (E := E) hp‖)) ^ (1 / 2 : ℝ)) *
         t ^ (1 / 2 : ℝ) < t)
@@ -226,7 +202,9 @@ private theorem lt_norm_inner_curve (H : IsDiscSolution hp D a e q ρ h hh)
     R < ‖innerSL ℂ e (q + z • e + (cauchyTransform h z - cauchyTransform h 0))‖ := by
   have ha0 : 0 ≤ a := (norm_nonneg _).trans (hDa 0)
   have h1 := hC hρ (Real.sqrt_nonneg _) (div_nonneg (by positivity) (sub_pos.2 ha).le)
-    (H.eLpNorm_two_le he hR hDR ha1 hDa) (H.eLpNorm_le he hρ) z hz
+    (H.eLpNorm_two_le he hDR ha1 hDa) (H.eLpNorm_le he hρ) z 0
+    (by rwa [sub_zero])
+  rw [sub_zero] at h1
   have h2 := hρR ‖z‖ hz
   have hn (w : E) : ‖innerSL ℂ e w‖ ≤ ‖w‖ := by
     simpa [he] using norm_inner_le_norm (𝕜 := ℂ) e w
@@ -266,7 +244,7 @@ private theorem isBounded_inner_curve (H : IsDiscSolution hp D a e q ρ h hh)
 /-- The area of the curve in the cylinder is at most `π R²`: let the cutoffs decrease to the
 indicator function of the disc of radius `R`. -/
 private theorem setLIntegral_le (H : IsDiscSolution hp D a e q ρ h hh)
-    (he : ‖e‖ = 1) (hR : 0 ≤ R) (hDR : ∀ y, D y ≠ 0 → ‖innerSL ℂ e y‖ ≤ R)
+    (he : ‖e‖ = 1) (hDR : ∀ y, D y ≠ 0 → ‖innerSL ℂ e y‖ ≤ R)
     (ha1 : a < 1) (hDa : ∀ y, ‖D y‖ ≤ a) :
     ∫⁻ z in {z | ‖innerSL ℂ e (q + z • e + (cauchyTransform h z - cauchyTransform h 0))‖ ≤ R},
       ENNReal.ofReal (‖e + beurling hp (hh.toLp h) z‖ ^ 2 -
@@ -282,8 +260,11 @@ private theorem setLIntegral_le (H : IsDiscSolution hp D a e q ρ h hh)
       ENNReal.continuous_ofReal.continuousAt.comp (by fun_prop)
     simpa using this.tendsto.mono_left nhdsWithin_le_nhds
   refine ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun ε hε ↦ ?_)
-  obtain ⟨β, hβ, hβc, hβ0, hβ1, hβR, hβi⟩ := exists_cutoff_integral_le hR hε
-  obtain ⟨hi, hle⟩ := H.integrable_and_integral_le he hDR hβ hβc hβ1 hβR
+  obtain ⟨β, hβR, -, hβ, hβi⟩ :=
+    exists_compactlySupported_eqOn_one_closedBall_integral_le 0 (lt_add_of_pos_right R hε)
+  replace hβR (v : ℂ) (hv : ‖v‖ ≤ R) : β v = 1 := hβR (by simpa using hv)
+  obtain ⟨hi, hle⟩ := H.integrable_and_integral_le (β := β) he hDR β.continuous
+    β.hasCompactSupport (fun v ↦ (hβ v).2) hβR
   have hJ : ∀ᵐ z, 0 ≤ ‖e + beurling hp (hh.toLp h) z‖ ^ 2 -
       ‖h z‖ ^ 2 := by
     filter_upwards [H.ae_norm_le hDa] with z hz
@@ -296,7 +277,7 @@ private theorem setLIntegral_le (H : IsDiscSolution hp D a e q ρ h hh)
         (‖e + beurling hp (hh.toLp h) z‖ ^ 2 - ‖h z‖ ^ 2)) :=
         setLIntegral_le_lintegral _ _
     _ ≤ ENNReal.ofReal (Real.pi * (R + ε) ^ 2) := by
-        rw [← ofReal_integral_eq_lintegral_ofReal hi (hJ.mono fun z hz ↦ mul_nonneg (hβ0 _) hz)]
+        rw [← ofReal_integral_eq_lintegral_ofReal hi (hJ.mono fun z hz ↦ mul_nonneg (hβ _).1 hz)]
         exact ENNReal.ofReal_le_ofReal (hle.trans hβi)
 
 /-- The weak derivative of the curve has the parts `∂ = e + B h` and `∂bar = h`. -/
@@ -324,7 +305,7 @@ point `q` there is a continuous curve `Z : ℂ → E` with a weak derivative wit
 `∫_{‖⟪e, Z⟫‖ ≤ R} (‖G‖² - ‖D(Z) G‖²) ≤ π R²`. -/
 theorem _root_.Continuous.exists_entire_quasilinear_beltrami {D : E → E →L[ℝ] E}
     (hD : Continuous D) {a : ℝ} (ha1 : a < 1) (hDa : ∀ y, ‖D y‖ ≤ a) {e : E} (he : ‖e‖ = 1)
-    {R : ℝ} (hR : 0 ≤ R) (hDR : ∀ y, D y ≠ 0 → ‖innerSL ℂ e y‖ ≤ R) (q : E) :
+    {R : ℝ} (hDR : ∀ y, D y ≠ 0 → ‖innerSL ℂ e y‖ ≤ R) (q : E) :
     ∃ Z G : ℂ → E, Continuous Z ∧ Z 0 = q ∧
       HasWeakFDerivOn volume ⊤ Z (fun z ↦ wirtingerPartsCLM (G z) (D (Z z) (G z))) ∧
       (∀ ρ, Bornology.IsBounded {z | ‖innerSL ℂ e (Z z)‖ ≤ ρ}) ∧
@@ -332,7 +313,7 @@ theorem _root_.Continuous.exists_entire_quasilinear_beltrami {D : E → E →L[�
         ENNReal.ofReal (Real.pi * R ^ 2) := by
   have := FiniteDimensional.completeSpace ℂ E
   obtain ⟨p, hfact, hp, ha⟩ := exists_two_lt_mul_norm_beurlingLp_lt_one E ha1
-  obtain ⟨C, -, hC⟩ := exists_nonneg_norm_cauchyTransform_sub_zero_le_rpow hp
+  obtain ⟨C, -, hC⟩ := exists_nonneg_norm_cauchyTransform_sub_le_rpow hp
   -- Choose the disc so large that the curve leaves the strip `‖⟪e, y⟫‖ ≤ R` outside it.
   set C' := C * ((√(Real.pi * (R + 1) ^ 2 / (1 - a ^ 2))) ^ (1 / 2 : ℝ) *
     (a * Real.pi ^ (1 / p) / (1 - a * ‖beurling (E := E) hp‖)) ^ (1 / 2 : ℝ))
@@ -347,7 +328,7 @@ theorem _root_.Continuous.exists_entire_quasilinear_beltrami {D : E → E →L[�
   set Z : ℂ → E := fun z ↦ q + z • e + (cauchyTransform h z - cauchyTransform h 0) with hZ
   set G : ℂ → E := fun z ↦ e + beurling hp (hh.toLp h) z
   have hout (z : ℂ) (hz : ρ ≤ ‖z‖) : R < ‖innerSL ℂ e (Z z)‖ :=
-    H.lt_norm_inner_curve he hR hDR ha1 hDa hρ ha hC hρR hz
+    H.lt_norm_inner_curve he hDR ha1 hDa hρ ha hC hρR hz
   -- Outside the disc the coefficient vanishes, so the cutoff has no effect.
   have hDG : h =ᵐ[volume] fun z ↦ D (Z z) (G z) := by
     filter_upwards [hae] with z hz
@@ -364,7 +345,7 @@ theorem _root_.Continuous.exists_entire_quasilinear_beltrami {D : E → E →L[�
   · filter_upwards [hDG] with z hz
     rw [← hz]
   · refine le_of_eq_of_le (lintegral_congr_ae (ae_restrict_of_ae ?_))
-      (H.setLIntegral_le he hR hDR ha1 hDa)
+      (H.setLIntegral_le he hDR ha1 hDa)
     filter_upwards [hDG] with z hz
     rw [← hz]
 

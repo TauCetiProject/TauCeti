@@ -9,9 +9,10 @@ public import TauCeti.Analysis.Complex.Wirtinger.Beurling.Basic
 public import TauCeti.Analysis.Complex.Pompeiu.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Complex.Pompeiu.Holder.Compact
 import TauCeti.Analysis.Convex.SchauderFixedPoint
+import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Operator.Spectrum
 import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 
 /-!
@@ -126,9 +127,11 @@ private theorem exists_discCurve_eq (hp : 2 < p) {D : E → E →L[ℝ] E} (hD :
     (ContinuousLinearMap.norm_extendZeroHolderL_apply_le _ _ _ _).trans <|
       (mul_le_of_le_one_left (norm_nonneg _) ContinuousLinearMap.norm_id_le).trans <|
         (ContinuousMap.norm_le _ ha0).2 fun z ↦ hDa _
-  have hAS (ψ) : IsUnit (1 - A ψ ∘L S) := isUnit_one_sub_of_norm_lt_one <|
-    ((ContinuousLinearMap.opNorm_comp_le _ _).trans
-      (mul_le_mul_of_nonneg_right (hA ψ) (norm_nonneg _))).trans_lt (by rwa [hS])
+  have haS : a * ‖S‖ < 1 := by rwa [hS]
+  have hASn (ψ) : ‖A ψ ∘L S‖ ≤ a * ‖S‖ :=
+    (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr; exact hA ψ)
+  have hAS (ψ) : IsUnit (1 - A ψ ∘L S) :=
+    isUnit_one_sub_of_norm_lt_one (x := A ψ ∘L S) ((hASn ψ).trans_lt haS)
   let ε : Lp E (ENNReal.ofReal p) (volume : Measure ℂ) := indicatorConstLp (ENNReal.ofReal p)
     (measurableSet_closedBall (x := (0 : ℂ)) (ε := ρ)) measure_closedBall_lt_top.ne e
   let u := fun ψ ↦ Ring.inverse (1 - A ψ ∘L S) (A ψ ε)
@@ -136,13 +139,10 @@ private theorem exists_discCurve_eq (hp : 2 < p) {D : E → E →L[ℝ] E} (hD :
     ((A ψ).continuousAt_ringInverse_one_sub_comp_apply S ε (hAS ψ)).comp hAc.continuousAt
   have hu (ψ) : u ψ = A ψ (ε + S (u ψ)) := (A ψ).ringInverse_one_sub_comp_apply_eq S ε (hAS ψ)
   have hub (ψ) : ‖u ψ‖ ≤ a * ‖ε‖ / (1 - a * ‖S‖) := by
-    have h1 : ‖u ψ‖ ≤ a * (‖ε‖ + ‖S‖ * ‖u ψ‖) := by
-      conv_lhs => rw [hu ψ]
-      refine (ContinuousLinearMap.le_of_opNorm_le _ (hA ψ) _).trans ?_
-      gcongr
-      exact (norm_add_le _ _).trans (by gcongr; exact S.le_opNorm _)
-    rw [le_div_iff₀ (by rw [hS]; linarith)]
-    linarith
+    have h := ContinuousLinearMap.norm_inverse_one_sub_le (hASn ψ) haS
+    rw [← ContinuousLinearMap.ringInverse_eq_inverse] at h
+    rw [div_eq_inv_mul]
+    exact ContinuousLinearMap.le_of_opNorm_le_of_le _ h ((A ψ).le_of_opNorm_le (hA ψ) ε)
   obtain ⟨ψ, -, hψ⟩ := schauderFixedPoint_closedConvex_continuousOn isClosed_univ convex_univ
     univ_nonempty ((continuous_discCurve hp ρ e q).comp huc).continuousOn (mapsTo_univ _ _)
     (by rw [image_univ]; exact isCompact_closure_range_discCurve hp ρ e q hub)
@@ -173,7 +173,7 @@ theorem exists_ae_eq_indicator_apply_add_beurlingLp (hp : 2 < p) {D : E → E �
   obtain ⟨u, ψ, hψ, hu, hun⟩ := exists_discCurve_eq hp hD hDa ha e q ρ
   set B := beurlingLp (F := E) (ENNReal.ofReal p) (ENNReal.one_lt_ofReal.2 (one_lt_two.trans hp))
     ENNReal.ofReal_ne_top
-  set v := (closedBall 0 ρ).indicator u with hv
+  set v := (closedBall 0 ρ).indicator u
   have hK : MeasurableSet (closedBall (0 : ℂ) ρ) := measurableSet_closedBall
   have hfix : u =ᵐ[volume] (closedBall 0 ρ).indicator fun z ↦
       D (q + z • e + (cauchyTransform v z - cauchyTransform v 0)) (e + B u z) := by
@@ -195,10 +195,9 @@ theorem exists_ae_eq_indicator_apply_add_beurlingLp (hp : 2 < p) {D : E → E �
     · rw [indicator_of_notMem hz, indicator_of_notMem hz,
         ContinuousMap.extendZero_of_notMem _ hz, zero_apply]
   have hind : v =ᵐ[volume] u := by
-    filter_upwards [hfix] with z hz
-    by_cases h : z ∈ closedBall 0 ρ
-    · rw [hv, indicator_of_mem h]
-    · rw [hv, indicator_of_notMem h, hz, indicator_of_notMem h]
+    have h := hfix.indicator (s := closedBall 0 ρ)
+    rw [indicator_indicator, inter_self] at h
+    exact h.trans hfix.symm
   have hh : MemLp v (ENNReal.ofReal p) volume := (Lp.memLp u).indicator hK.nullMeasurableSet
   have hhu : hh.toLp v = u := Lp.ext (hh.coeFn_toLp.trans hind)
   refine ⟨v, hh, support_indicator_subset, ?_, ?_⟩ <;> rw [hhu]

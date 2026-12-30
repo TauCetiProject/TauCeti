@@ -84,7 +84,7 @@ integrable `f` it is holomorphic off the closed support `tsupport f`, with compl
 * `ContinuousLinearEquiv.cauchyTransform_comp_comm`: it commutes with complex-linear equivalences
   of the codomain, for arbitrary data.
 * `ContinuousLinearMap.cauchyTransform_comp_comm`: it commutes with continuous complex-linear maps
-  of the codomain at every point where the integral converges absolutely.
+  between complete codomains at every point where the integral converges absolutely.
 * `HasCompactSupport.fderiv_apply_one_add_I_smul_apply_I_two_pi_inv_smul_integral_sub_inv_smul`:
   `D = 2 \bar∂` of the Cauchy transform of a compactly supported `C¹` map `f` is `f`.
 * `HasCompactSupport.conjWirtingerDeriv_integral_sub_inv_smul_apply_one`:
@@ -304,8 +304,8 @@ theorem _root_.ContinuousLinearEquiv.cauchyTransform_comp_comm {G : Type*} [Norm
     cauchyTransform (fun z ↦ A (f z)) w = A (cauchyTransform f w) := by
   simp only [cauchyTransform_apply, ← map_smul, A.integral_comp_comm]
 
-/-- The Cauchy transform commutes with a continuous complex-linear map of the codomain at every
-point where its integral converges absolutely. -/
+/-- The Cauchy transform commutes with a continuous complex-linear map between complete codomains at
+every point where its integral converges absolutely. -/
 theorem _root_.ContinuousLinearMap.cauchyTransform_comp_comm {G : Type*} [NormedAddCommGroup G]
     [NormedSpace ℂ G] [CompleteSpace F] [CompleteSpace G] (L : F →L[ℂ] G) {f : ℂ → F} {w : ℂ}
     (hf : Integrable fun z ↦ (w - z)⁻¹ • f z) :
