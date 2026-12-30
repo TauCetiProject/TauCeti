@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Transfer.Basic
 import Mathlib.RingTheory.Complex
 import TauCeti.Analysis.Complex.Euclidean.DotProduct
 import TauCeti.Analysis.Complex.Euclidean.Matrix
-import all TauCeti.LinearAlgebra.Matrix.Realify
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 
@@ -36,9 +35,9 @@ coordinates of `y` to those of `2 conj (A y)`, and `|det B|^{1/2} = 2 ^ n |det A
 
 * `QuadraticMap.sigNeg_traceTransfer_complex`, `QuadraticMap.sigNeg_realTraceTransfer`: the two
   indices of inertia agree.
-* `QuadraticMap.toMatrix'_realTraceTransfer_mulVec`, `QuadraticMap.toMatrix'_realTraceTransfer`: the
-  Gram matrix of the polar form.
-* `QuadraticMap.sqrt_abs_det_toMatrix'_realTraceTransfer`: its determinant.
+* `QuadraticMap.toMatrix'_polarBilin_realTraceTransfer_mulVec`,
+  `QuadraticMap.toMatrix'_polarBilin_realTraceTransfer`: the Gram matrix of the polar form.
+* `QuadraticMap.sqrt_abs_det_toMatrix'_polarBilin_realTraceTransfer`: its determinant.
 * `QuadraticMap.nondegenerate_polarBilin_realTraceTransfer_iff`: the polar form is nondegenerate
   exactly when that of `Q` is.
 -/
@@ -108,7 +107,7 @@ variable [Fintype ι] [DecidableEq ι]
 
 /-- The Gram matrix `B` of the polar form of the trace transfer in real coordinates satisfies
 `B y = 2 conj (A y)`, for `A` the Gram matrix of the polar form of `Q`. -/
-theorem toMatrix'_realTraceTransfer_mulVec (Q : QuadraticForm ℂ (ι → ℂ)) (y : ι → ℂ) :
+theorem toMatrix'_polarBilin_realTraceTransfer_mulVec (Q : QuadraticForm ℂ (ι → ℂ)) (y : ι → ℂ) :
     LinearMap.BilinForm.toMatrix' (polarBilin Q.realTraceTransfer) *ᵥ complexToRealPi ι y =
       (2 : ℝ) • complexToRealPi ι
         (star (LinearMap.BilinForm.toMatrix' (polarBilin Q) *ᵥ y)) := by
@@ -127,27 +126,24 @@ theorem toMatrix'_realTraceTransfer_mulVec (Q : QuadraticForm ℂ (ι → ℂ)) 
 
 /-- The Gram matrix of the polar form of the trace transfer in real coordinates is twice the
 realification of that of `Q`, with the signs of the imaginary rows reversed. -/
-theorem toMatrix'_realTraceTransfer (Q : QuadraticForm ℂ (ι → ℂ)) :
+theorem toMatrix'_polarBilin_realTraceTransfer (Q : QuadraticForm ℂ (ι → ℂ)) :
     LinearMap.BilinForm.toMatrix' (polarBilin Q.realTraceTransfer) =
       (2 : ℝ) • (realifyReflection ι *
         (LinearMap.BilinForm.toMatrix' (polarBilin Q)).realify) := by
   refine Matrix.mulVec_injective (funext fun x ↦ ?_)
   obtain ⟨y, rfl⟩ := (complexToRealPi ι).surjective x
-  rw [toMatrix'_realTraceTransfer_mulVec, smul_mulVec, ← mulVec_mulVec, ← complexToRealPi_mulVec,
-    realifyReflection, fromBlocks_mulVec]
-  congr 1
-  ext (i | i) <;> simp [neg_mulVec]
+  rw [toMatrix'_polarBilin_realTraceTransfer_mulVec, smul_mulVec, ← mulVec_mulVec,
+    ← complexToRealPi_mulVec, realifyReflection_mulVec_complexToRealPi]
 
 /-- `|det B|^{1/2} = 2 ^ n |det A|` for the Gram matrices `B` of the polar form of the trace
 transfer in real coordinates and `A` of the polar form of `Q`. -/
-theorem sqrt_abs_det_toMatrix'_realTraceTransfer (Q : QuadraticForm ℂ (ι → ℂ)) :
+theorem sqrt_abs_det_toMatrix'_polarBilin_realTraceTransfer (Q : QuadraticForm ℂ (ι → ℂ)) :
     √|(LinearMap.BilinForm.toMatrix' (polarBilin Q.realTraceTransfer)).det| =
       2 ^ Fintype.card ι * ‖(LinearMap.BilinForm.toMatrix' (polarBilin Q)).det‖ := by
-  have hJ : |(realifyReflection ι).det| = 1 := by
-    simp [realifyReflection, det_fromBlocks_zero₂₁, det_neg]
+  have hJ : |(realifyReflection ι).det| = 1 := by simp
   have hsq : |(LinearMap.BilinForm.toMatrix' (polarBilin Q.realTraceTransfer)).det| =
       (2 ^ Fintype.card ι * ‖(LinearMap.BilinForm.toMatrix' (polarBilin Q)).det‖) ^ 2 := by
-    rw [toMatrix'_realTraceTransfer, det_smul, det_mul, det_realify]
+    rw [toMatrix'_polarBilin_realTraceTransfer, det_smul, det_mul, det_realify]
     simp only [abs_mul, hJ, one_mul, Fintype.card_sum, RCLike.normSq_eq_def', abs_pow, abs_norm,
       Nat.abs_ofNat]
     ring

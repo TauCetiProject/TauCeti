@@ -134,7 +134,7 @@ theorem tendsto_integral_complexTraceChar_mul {Q : QuadraticForm ℂ (ι → ℂ
       (𝓝 (‖(LinearMap.BilinForm.toMatrix' (polarBilin Q)).det‖ : ℂ)⁻¹) := by
   have h := (Real.tendsto_integral_fourierChar_mul
     (nondegenerate_polarBilin_realTraceTransfer_iff.mpr hQ)).const_mul ((2 : ℂ) ^ Fintype.card ι)
-  rw [weilIndex_realTraceTransfer hQ, sqrt_abs_det_toMatrix'_realTraceTransfer] at h
+  rw [weilIndex_realTraceTransfer hQ, sqrt_abs_det_toMatrix'_polarBilin_realTraceTransfer] at h
   convert h using 2 with ε
   · rw [pi_two_smul_volume_complex, integral_smul_nnreal_measure,
       ← (volume_preserving_complexToRealPi (ι := ι)).integral_comp
@@ -216,7 +216,7 @@ theorem integral_mul_fourierIntegral_eq_complexWeilIndex_mul {Q : QuadraticForm 
   simp only [hh] at hF
   have hinv (w : ι → ℂ) : B⁻¹ *ᵥ ((2 : ℝ) • complexToRealPi ι (star w)) =
       complexToRealPi ι (A⁻¹ *ᵥ w) := by
-    have := toMatrix'_realTraceTransfer_mulVec Q (A⁻¹ *ᵥ w)
+    have := toMatrix'_polarBilin_realTraceTransfer_mulVec Q (A⁻¹ *ᵥ w)
     rw [mulVec_nonsing_inv_mulVec hA] at this
     rw [← this, nonsing_inv_mulVec_mulVec hB]
   have hμ : μ = (2 : NNReal) ^ Fintype.card ι • volume := pi_two_smul_volume_complex
@@ -229,7 +229,7 @@ theorem integral_mul_fourierIntegral_eq_complexWeilIndex_mul {Q : QuadraticForm 
       rw [← (volume_preserving_complexToRealPi (ι := ι)).integrable_comp_emb he]
       refine Integrable.congr ?_ (Eventually.of_forall fun z ↦ (hF z).symm)
       exact (hvol hf).smul ((2 : ℝ) ^ Fintype.card ι))
-  rw [weilIndex_realTraceTransfer hQ, sqrt_abs_det_toMatrix'_realTraceTransfer,
+  rw [weilIndex_realTraceTransfer hQ, sqrt_abs_det_toMatrix'_polarBilin_realTraceTransfer,
     ← (volume_preserving_complexToRealPi (ι := ι)).integral_comp he,
     integral_eq_two_pow_smul_integral_complexToRealPi_star] at key
   simp only [hF, hh, B, hinv, AddChar.map_neg_eq_inv,
