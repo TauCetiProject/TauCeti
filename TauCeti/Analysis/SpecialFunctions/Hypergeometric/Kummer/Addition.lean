@@ -21,7 +21,7 @@ parameters. The regularized proofs cover all complex `a`, `b`, including the pol
 * With no condition: `𝐌(a, b, x + y) = ∑ₙ (a)ₙ yⁿ/n! 𝐌(a + n, b + n, x)` (13.13.1) and
   `𝐌(a, b, x + y) = e^y ∑ₙ (b − a)ₙ (−y)ⁿ/n! 𝐌(a, b + n, x)` (13.13.4).
 * For `‖y‖ < ‖x‖`: the expansions in `𝐌(a, b − n, x)` (13.13.2) and `𝐌(a − n, b − n, x)`
-  (13.13.6), with the prefactor `(1 + y/x)^{1−b}`.
+  (13.13.6) both have the factor `(1 + y/x)^{1−b}`. The latter also has the factor `e^y`.
 * For `‖y‖ < ‖x + y‖`, which for `x ≠ 0` is DLMF's condition `Re(y/x) > −1/2`: the expansions in
   `𝐌(a + n, b, x)` (13.13.3) and `𝐌(a − n, b, x)` (13.13.5), in powers of `y/(x + y)`.
 

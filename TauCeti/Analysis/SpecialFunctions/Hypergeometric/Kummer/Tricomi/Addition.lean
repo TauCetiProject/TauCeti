@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Taylor.EulerTower
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Contiguous
 
 /-!
@@ -69,7 +69,7 @@ private theorem branchU_contiguous (a b : ℂ) {w z : ℂ} (hz : z / exp w ≠ 0
 private theorem hasDerivAt_branchU (a b : ℂ) {w z : ℂ} (hz : z / exp w ∈ slitPlane) :
     HasDerivAt (branchU w a b) (-a * branchU w (a + 1) (b + 1) z) z := by
   have hz₀ := (div_ne_zero_iff.mp (slitPlane_ne_zero hz)).1
-  have hd := (((hasDerivAt_id' z).div_const (exp w)).clog hz).const_add w
+  have hd := (hasDerivAt_log_div_const z hz).const_add w
   refine ((hasDerivAt_kummerULog a b _).comp z hd).congr_deriv ?_
   rw [exp_add, exp_log (slitPlane_ne_zero hz), mul_div_cancel₀ _ (exp_ne_zero w)]
   unfold branchU
