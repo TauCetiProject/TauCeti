@@ -123,6 +123,13 @@ theorem isQuotientMap_restrictNormalHom :
 
 end TauCeti
 
+/-- Restriction along an embedding of a normal extension `M/F` into any extension `E/F` is
+continuous. -/
+theorem AlgHom.continuous_restrictNormalHom {F M E : Type*} [Field F] [Field M] [Field E]
+    [Algebra F M] [Algebra F E] [Normal F M] (f : M →ₐ[F] E) : Continuous f.restrictNormalHom :=
+  f.restrictNormalHom_eq_autCongr_comp ▸
+    f.equivFieldRange.symm.continuous_autCongr.comp (InfiniteGalois.restrictNormalHom_continuous _)
+
 /-- Restricting along an embedding of a normal extension induces the quotient Krull topology
 on its Galois group. -/
 theorem AlgHom.isQuotientMap_restrictNormalHom {F M E : Type*} [Field F] [Field M] [Field E]

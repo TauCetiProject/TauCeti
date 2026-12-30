@@ -8,10 +8,9 @@ module
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
-import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
+import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
-import TauCeti.FieldTheory.KrullTopology
 
 /-!
 # Restriction to the abelianized absolute Galois group
@@ -133,11 +132,10 @@ variable (K M) in
 theorem continuous_absoluteGaloisGroupAbelianizationRestrict :
     Continuous (absoluteGaloisGroupAbelianizationRestrict K M) := by
   let τ : AlgebraicClosure K →ₐ[K] M := IsAlgClosed.lift
-  have hτ : Continuous τ.restrictNormalHom := τ.restrictNormalHom_eq_autCongr_comp ▸
-    τ.equivFieldRange.symm.continuous_autCongr.comp (InfiniteGalois.restrictNormalHom_continuous _)
   exact ((QuotientGroup.continuous_mk
-    (N := (commutator (Field.absoluteGaloisGroup K)).topologicalClosure)).comp hτ).congr fun σ ↦
-      (τ.absoluteGaloisGroupAbelianizationRestrict_eq_mk σ).symm
+    (N := (commutator (Field.absoluteGaloisGroup K)).topologicalClosure)).comp
+      τ.continuous_restrictNormalHom).congr fun σ ↦
+        (τ.absoluteGaloisGroupAbelianizationRestrict_eq_mk σ).symm
 
 end
 

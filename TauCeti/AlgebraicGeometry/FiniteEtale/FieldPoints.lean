@@ -9,8 +9,8 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 import TauCeti.AlgebraicGeometry.FiniteEtale.Limits
-import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Examples
-import TauCeti.RingTheory.Etale.Splitting
+import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Points of finite étale schemes with values in a separably closed field
@@ -45,9 +45,8 @@ immersions correspond to injections on rational points
 public section
 
 open CategoryTheory AlgebraicGeometry MonoidalCategory CartesianMonoidalCategory MonObj
-open Opposite
 open CategoryTheory.Over (AlgPoints)
-open TauCeti.AlgebraicGeometry (specOverMap)
+open TauCeti.AlgebraicGeometry (specOverMap specOverMap_left)
 open scoped MonObj
 
 universe u
@@ -60,47 +59,36 @@ section AlgPoints
 
 variable {K : Type u} [CommRing K] {X Y : FiniteEtaleScheme (Spec (.of K))}
 
-/-- The coordinate algebra of a finite étale scheme over `K`. -/
-private noncomputable abbrev coordinateAlg (X : FiniteEtaleScheme (Spec (.of K))) :
-    CommAlgCat.FiniteEtale.{u} K :=
-  ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).inverse.obj X).unop
-
-/-- A finite étale scheme over `K` is the spectrum of its coordinate algebra. -/
-private noncomputable def isoSpecCoordinateAlg (X : FiniteEtaleScheme (Spec (.of K))) :
-    X.obj ≅ (algSpec (.of K)).obj (op (coordinateAlg X).obj) :=
-  (finiteEtaleSchemeProperty (Spec (.of K))).ι.mapIso
-    ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).counitIso.app X).symm ≪≫
-      (eqToIso (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι (.of K))).app _
-
-/-- The points of a finite étale `K`-scheme are the points of its coordinate algebra. The source
-`algSpec` of `N` is `Spec N` with its structure morphism by definition. -/
-private noncomputable def coordinateEquiv (X : FiniteEtaleScheme (Spec (.of K))) (N : Type u)
-    [CommRing N] [Algebra K N] : AlgPoints X.obj N ≃ (coordinateAlg X →ₐ[K] N) :=
-  CommAlgCat.pointsFunctorObjEquivAlgHomOfIso (isoSpecCoordinateAlg X) (.of K N)
-
-private theorem coordinateEquiv_map {M N : Type u} [CommRing M] [Algebra K M] [CommRing N]
-    [Algebra K N] (τ : M →ₐ[K] N) (P : AlgPoints X.obj M) :
-    coordinateEquiv X N (specOverMap τ ≫ P) = τ.comp (coordinateEquiv X M P) := by
-  rw [← TauCeti.AlgebraicGeometry.algSpec_map_ofHom_op]
-  exact CommAlgCat.pointsFunctorObjEquivAlgHomOfIso_map _ (CommAlgCat.ofHom τ) P
-
-/-- A finite étale `K`-scheme has finitely many points in every domain over `K`. -/
-instance {M : Type u} [CommRing M] [Algebra K M] [IsDomain M] : Finite (AlgPoints X.obj M) :=
-  have := TauCeti.Algebra.Etale.finite_algHom K (coordinateAlg X) M
-  .of_equiv _ (coordinateEquiv X M).symm
+variable (X) in
+/-- For an injective homomorphism `τ : M → N` of `K`-algebras, the map `X(M) → X(N)` is
+injective. -/
+theorem specOverMap_comp_injective {M N : Type u} [CommRing M] [Algebra K M] [CommRing N]
+    [Algebra K N] {τ : M →ₐ[K] N} (hτ : Function.Injective τ) :
+    Function.Injective (fun P : AlgPoints X.obj M ↦ (specOverMap τ ≫ P : AlgPoints X.obj N)) := by
+  have : IsDominant (specOverMap τ).left := by
+    rw [specOverMap_left]
+    exact ⟨RingHom.denseRange_comap_of_injective _ hτ⟩
+  exact fun P Q h ↦ Over.OverMorphism.ext <|
+    ext_of_isDominant_of_isSeparated_of_formallyUnramified X.obj.hom
+      ((Over.w P).trans (Over.w Q).symm) (specOverMap τ).left congr($(h).left)
 
 variable (X) in
 /-- **The points of a finite étale `K`-scheme do not change beyond a separably closed field.** For a
 `K`-homomorphism `τ : Ω → M` from a separably closed field `Ω` over `K` to a domain `M`, the map
-`X(Ω) → X(M)` is bijective. -/
+`X(Ω) → X(M)` is bijective. For a field `M` this is
+`AlgebraicGeometry.bijective_homMk_comp_of_formallyUnramified`. -/
 theorem specOverMap_comp_bijective {Ω M : Type u} [Field Ω] [Algebra K Ω] [IsSepClosed Ω]
     [CommRing M] [Algebra K M] [IsDomain M] (τ : Ω →ₐ[K] M) :
     Function.Bijective (fun P : AlgPoints X.obj Ω ↦ (specOverMap τ ≫ P : AlgPoints X.obj M)) := by
-  have h : coordinateEquiv X M ∘ (specOverMap τ ≫ ·) = τ.comp ∘ coordinateEquiv X Ω :=
-    funext fun P ↦ coordinateEquiv_map τ P
-  rw [← (coordinateEquiv X M).bijective.of_comp_iff', h,
-    (coordinateEquiv X Ω).bijective.of_comp_iff]
-  exact TauCeti.Algebra.Etale.comp_algHom_bijective K _ τ
+  -- Compare with the points in the field of fractions `F` of `M`.
+  let F := FractionRing M
+  let j : M →ₐ[K] F := IsScalarTower.toAlgHom K M F
+  have h : Function.Bijective fun P : AlgPoints X.obj Ω ↦
+      (specOverMap j ≫ specOverMap τ ≫ P : AlgPoints X.obj F) := by
+    simpa only [Over.homMk_eta, TauCeti.AlgebraicGeometry.specOverMap_comp, Category.assoc] using
+      bijective_homMk_comp_of_formallyUnramified X.obj (specOverMap (j.comp τ)).left
+        (Spec.algebraMap K Ω) (t := Spec.algebraMap K F) (Over.w (specOverMap (j.comp τ)))
+  exact h.of_comp_left (specOverMap_comp_injective X (IsFractionRing.injective M F))
 
 variable (M : Type u) [Field M] [Algebra K M] [IsSepClosed M]
 
@@ -123,6 +111,15 @@ theorem fiberEquivAlgPoints_map (f : X ⟶ Y) (y : (fiber (Spec.algebraMap K M))
     fiberEquivAlgPoints Y M ((fiber (Spec.algebraMap K M)).map f y) =
       fiberEquivAlgPoints X M y ≫ f.hom := by
   rw [fiberEquivAlgPoints_apply, fiberEquivAlgPoints_apply, fiberCompInclIso_hom_app_map]
+
+/-- A finite étale `K`-scheme has finitely many points in every domain over `K`. -/
+instance {M : Type u} [CommRing M] [Algebra K M] [IsDomain M] : Finite (AlgPoints X.obj M) :=
+  -- The points in `M` are points in an algebraic closure `Ω` of the field of fractions of `M`.
+  let Ω := AlgebraicClosure (FractionRing M)
+  have : Finite (AlgPoints X.obj Ω) := .of_equiv _ (fiberEquivAlgPoints X Ω)
+  have : FaithfulSMul M Ω := .trans M (FractionRing M) Ω
+  .of_injective _ (specOverMap_comp_injective X (τ := IsScalarTower.toAlgHom K M Ω)
+    (FaithfulSMul.algebraMap_injective M Ω))
 
 variable (X) in
 /-- **The number of points of a finite étale `K`-scheme in a separably closed field** `M` is its
