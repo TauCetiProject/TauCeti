@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Exact.Basic
-public import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
+public import TauCeti.AlgebraicGeometry.CartierDivisor.Excision
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Units
 import TauCeti.AlgebraicGeometry.Scheme.Regular
 
@@ -54,6 +53,11 @@ Exactness at `Pic(X)` and the quotient form `Pic(X) / ⟨[D₁], …, [D_r]⟩ �
 `TauCeti.AlgebraicGeometry.LineBundleClass.exact_weilToLineBundleClassHom_pullbackHom` and
 `TauCeti.AlgebraicGeometry.LineBundleClass.quotientRangeWeilToLineBundleClassHomEquiv` in
 `TauCeti.AlgebraicGeometry.CartierDivisor.Excision`.
+
+* `LineBundleClass.boundaryDivisorEquiv`: if every unit on `U` extends to a global unit and
+  `Pic(U)` is trivial, then the boundary prime divisors freely generate `Pic(X)`.
+* `LineBundleClass.primeDivisorClassEquiv`: for one boundary prime divisor, this gives
+  `ℤ ≃+ Pic(X)` sending one to its class.
 
 ## References
 
@@ -191,3 +195,74 @@ theorem exact_unitBoundaryDivisor_weilToLineBundleClassHom
 end
 
 end AlgebraicGeometry.Scheme
+
+namespace TauCeti.AlgebraicGeometry.LineBundleClass
+
+open _root_.AlgebraicGeometry Scheme.CartierDivisor
+
+noncomputable section
+
+variable {X : Scheme.{u}} [IsIntegral X] [IsNoetherian X]
+  [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+  {U : X.Opens} [Nonempty U] [Subsingleton (LineBundleClass U.toScheme)]
+  {ι : Type*} {D : ι → CodimensionOnePoint X}
+  (hD : Function.Injective D)
+  (hU : ∀ x : CodimensionOnePoint X, (x : X) ∉ U ↔ x ∈ Set.range D)
+  (hunits : Function.Surjective (Units.map
+    ((X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op).hom : Γ(X, ⊤) →* Γ(X, U))))
+
+/-- If the Picard group of a nonempty open is trivial and every unit on it extends to a global
+unit, the boundary prime divisors freely generate the Picard group of a locally factorial
+integral Noetherian scheme. The family `D` lists the codimension-one points outside `U` once. -/
+def boundaryDivisorEquiv
+    (hD : Function.Injective D)
+    (hU : ∀ x : CodimensionOnePoint X, (x : X) ∉ U ↔ x ∈ Set.range D)
+    (hunits : Function.Surjective (Units.map
+      ((X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op).hom : Γ(X, ⊤) →* Γ(X, U)))) :
+    WeilDivisor ι ≃+ Additive (LineBundleClass X) :=
+  AddEquiv.ofBijective ((weilToLineBundleClassHom X).comp (WeilDivisor.pushforward D)) (by
+    have := IsNormalScheme.of_uniqueFactorizationMonoid_stalk (X := X)
+    constructor
+    · refine (injective_iff_map_eq_zero _).mpr fun a ha ↦ ?_
+      obtain ⟨f, hf⟩ := (X.exact_unitBoundaryDivisor_weilToLineBundleClassHom hD hU a).mp ha
+      rw [← hf]
+      obtain ⟨g, hg⟩ := hunits f.toMul
+      exact (X.exact_units_unitBoundaryDivisor hD (fun x ↦ (hU x).mp) f).mpr
+        ⟨Additive.ofMul g, congrArg Additive.ofMul hg⟩
+    · exact fun a ↦ (exact_weilToLineBundleClassHom_pullbackHom hU a).mp
+        (Subsingleton.elim _ _))
+
+/-- The boundary equivalence sends a divisor to the class of its push-forward on `X`. -/
+@[simp]
+theorem boundaryDivisorEquiv_apply (a : WeilDivisor ι) :
+    boundaryDivisorEquiv hD hU hunits a =
+      weilToLineBundleClassHom X (WeilDivisor.pushforward D a) :=
+  (rfl)
+
+variable (η : CodimensionOnePoint X)
+  (hη : ∀ x : CodimensionOnePoint X, (x : X) ∉ U ↔ x = η)
+
+/-- With one boundary prime divisor, trivial Picard group on the open and extension of units,
+the class of that divisor identifies the integers with the Picard group of the scheme. -/
+def primeDivisorClassEquiv
+    (hunits : Function.Surjective (Units.map
+      ((X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op).hom : Γ(X, ⊤) →* Γ(X, U))))
+    (η : CodimensionOnePoint X)
+    (hη : ∀ x : CodimensionOnePoint X, (x : X) ∉ U ↔ x = η) :
+    ℤ ≃+ Additive (LineBundleClass X) :=
+  (Finsupp.uniqueAddEquiv ()).symm.trans
+    (boundaryDivisorEquiv (D := fun _ : Unit ↦ η) (Function.injective_of_subsingleton _)
+      (fun x ↦ by simp [hη]) hunits)
+
+/-- The integer `n` corresponds to the `n`th power of the boundary prime divisor class. -/
+@[simp]
+theorem primeDivisorClassEquiv_apply (n : ℤ) :
+    primeDivisorClassEquiv hunits η hη n = Additive.ofMul (primeDivisorClass η ^ n) := by
+  simp only [primeDivisorClassEquiv, AddEquiv.trans_apply, boundaryDivisorEquiv_apply]
+  rw [Finsupp.uniqueAddEquiv_symm_apply, WeilDivisor.single_eq_zsmul_ofPoint]
+  rw [map_zsmul, WeilDivisor.pushforward_ofPoint, map_zsmul, weilToLineBundleClassHom_ofPoint,
+    ofMul_zpow]
+
+end
+
+end TauCeti.AlgebraicGeometry.LineBundleClass

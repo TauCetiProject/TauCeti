@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 
 /-!
-# Continuity of weakly parameter-dependent symbols in the parameter
+# Continuity and differentiability of weakly parameter-dependent symbols in the parameter
 
 A weakly parameter-dependent symbol `a(x, ξ, r)` (`TauCeti.WeakParameterSymbol`) is holomorphic in
 the reciprocal spectral parameter `r ∈ R`, and its derivative `∂_r a` is a symbol of order `m + d`
@@ -19,7 +20,10 @@ every segment in `R`, with a Lipschitz constant that costs `d` frequency orders:
 `‖∂ₓ^α ∂_ξ^β a(x, ξ, r) - ∂ₓ^α ∂_ξ^β a(x, ξ, r₀)‖ ≤ C ⟨ξ⟩ ^ (m + d - |β|) ‖r - r₀‖`
 
 for `x` in a compact set (`TauCeti.WeakParameterSymbol.exists_norm_mixedDeriv_eval_sub_le`).
-Two consequences are recorded here.
+Applied to `∂_r a`, this bounds the error of the first-order Taylor polynomial of `a` in `r` by
+`C ⟨ξ⟩ ^ (m + 2 d - |β|) ‖r - r₀‖ ^ 2`
+(`TauCeti.WeakParameterSymbol.exists_norm_mixedDeriv_eval_sub_sub_le`).
+Two consequences of the Lipschitz estimate are recorded here.
 
 * `TauCeti.WeakParameterSymbol.continuousOn_coefficient`: the coefficient is jointly continuous in
   `(x, ξ)` and `r ∈ R`, although no joint regularity is part of the definition of the class.
@@ -32,6 +36,12 @@ Two consequences are recorded here.
   strongly parameter-dependent class. With `TauCeti.Symbol.continuous_quantizeSobolev` it makes
   the quantizations `Op(a(r)) : H^s → H^{s - m'}` continuous in `r` in operator norm, which is
   what integrating them against the parameter needs.
+
+The Taylor estimate gives the differentiability of the values in a symbol class of higher order:
+
+* `TauCeti.WeakParameterSymbol.hasDerivAt_clm_inclusion_eval`: for `M ≥ m, m + 2 d`, the values
+  `a(·, ·, r)`, viewed as symbols of order `M`, are complex differentiable in `r ∈ R` under every
+  continuous linear map to a normed space, with derivative `∂_r a(·, ·, r)`.
 
 ## References
 
@@ -107,6 +117,33 @@ theorem continuousOn_coefficient (a : WeakParameterSymbol n R V W d m) :
   simp only [sub_add_cancel, zero_add] at h
   exact h
 
+/-- The values of `a` agree with their first-order Taylor polynomials in the parameter along
+segments in `R`, up to `C ⟨ξ⟩ ^ (m + 2 d)` times the square of the increment, on a compact set of
+positions. -/
+private theorem exists_norm_coefficient_sub_sub_le (a : WeakParameterSymbol n R V W d m)
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ K, ∀ (ξ : CoordinateSpace n) (r₀ r : ℂ), segment ℝ r₀ r ⊆ R →
+      ‖a.coefficient (x, ξ) r - a.coefficient (x, ξ) r₀ -
+          (r - r₀) • iteratedDeriv 1 (a.coefficient (x, ξ)) r₀‖ ≤
+        C * (1 + ‖ξ‖ ^ 2) ^ ((m + 2 * d) / 2) * ‖r - r₀‖ ^ 2 := by
+  -- The quadratic mean value inequality, from the Lipschitz estimate for `∂_r a`.
+  obtain ⟨C, hC0, hC⟩ := (parameterDeriv a).exists_norm_coefficient_sub_le hK
+  refine ⟨C / 2, by positivity, fun x hx ξ r₀ r hseg ↦ ?_⟩
+  set f := a.coefficient (x, ξ)
+  have hr₀ := left_mem_segment ℝ r₀ r
+  have h := (convex_segment r₀ r).norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le
+    (f := f) (f' := fun z ↦ .toSpanSingleton ℂ (deriv f z)) (φ := .toSpanSingleton ℂ (deriv f r₀))
+    (z := r₀) (L := C * (1 + ‖ξ‖ ^ 2) ^ ((m + 2 * d) / 2))
+    (fun z hz ↦ ((a.differentiableOn_coefficient (x, ξ) z (hseg hz)).differentiableAt
+      (R.isOpen.mem_nhds (hseg hz))).hasDerivAt.hasFDerivAt.hasFDerivWithinAt)
+    (fun z hz ↦ ?_) hr₀ (right_mem_segment ℝ r₀ r)
+  · rw [iteratedDeriv_one]
+    exact h.trans_eq (by rw [sub_self, norm_zero]; ring)
+  · have h := hC x hx ξ r₀ z (((convex_segment r₀ r).segment_subset hr₀ hz).trans hseg)
+    rw [coefficient_parameterDeriv _ _ (hseg hz), coefficient_parameterDeriv _ _ (hseg hr₀)] at h
+    rw [← ContinuousLinearMap.toSpanSingleton_sub, ContinuousLinearMap.norm_toSpanSingleton]
+    exact h.trans_eq (by ring_nf)
+
 variable [CompleteSpace W]
 
 /-- **Lipschitz estimates.** On a compact set `K` of positions, the derivatives
@@ -135,6 +172,40 @@ theorem exists_norm_mixedDeriv_eval_sub_le (a : WeakParameterSymbol n R V W d m)
     refine ⟨C, hC0, fun x hx ξ r₀ r hseg ↦ ?_⟩
     simp only [← Symbol.mixedDeriv_spatialDeriv, ← eval_spatialDeriv]
     exact hC x hx ξ r₀ r hseg
+
+/-- **Taylor estimates.** On a compact set `K` of positions, the derivatives
+`∂ₓ^α ∂_ξ^β a(x, ξ, r)` agree with their first-order Taylor polynomials in the parameter along every
+segment in `R`, up to `C ⟨ξ⟩ ^ (m + 2 d - |β|)` times the square of the increment. -/
+theorem exists_norm_mixedDeriv_eval_sub_sub_le (a : WeakParameterSymbol n R V W d m)
+    (α β : List (Fin n)) {K : Set (CoordinateSpace n)} (hK : IsCompact K) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ K, ∀ (ξ : CoordinateSpace n) (r₀ r : ℂ) (hr₀ : r₀ ∈ R),
+      segment ℝ r₀ r ⊆ R →
+        ‖mixedDeriv α β (a.eval r).coefficient x ξ - mixedDeriv α β (a.eval r₀).coefficient x ξ -
+            (r - r₀) • mixedDeriv α β (a.iteratedDerivSymbol 1 hr₀).coefficient x ξ‖ ≤
+          C * (1 + ‖ξ‖ ^ 2) ^ ((m + 2 * d - β.length) / 2) * ‖r - r₀‖ ^ 2 := by
+  induction α using List.reverseRecOn generalizing a with
+  | nil =>
+    induction β using List.reverseRecOn generalizing m a with
+    | nil =>
+      obtain ⟨C, hC0, hC⟩ := a.exists_norm_coefficient_sub_sub_le hK
+      exact ⟨C, hC0, fun x hx ξ r₀ r _ hseg ↦ by
+        simpa [mixedDeriv_nil_nil] using hC x hx ξ r₀ r hseg⟩
+    | append_singleton β j ih =>
+      -- One more frequency derivative is a frequency derivative of order `m - 1`.
+      obtain ⟨C, hC0, hC⟩ := ih (frequencyDeriv j a)
+      refine ⟨C, hC0, fun x hx ξ r₀ r hr₀ hseg ↦ ?_⟩
+      have h := hC x hx ξ r₀ r hr₀ hseg
+      rw [iteratedDerivSymbol_frequencyDeriv, Symbol.coefficient_inclusion] at h
+      simp only [eval_frequencyDeriv, Symbol.mixedDeriv_frequencyDeriv] at h
+      refine h.trans_eq ?_
+      simp only [List.length_append, List.length_singleton, Nat.cast_add, Nat.cast_one]
+      ring_nf
+  | append_singleton α j ih =>
+    -- One more position derivative is a position derivative of the same order.
+    obtain ⟨C, hC0, hC⟩ := ih (spatialDeriv j a)
+    refine ⟨C, hC0, fun x hx ξ r₀ r hr₀ hseg ↦ ?_⟩
+    simpa only [iteratedDerivSymbol_spatialDeriv, eval_spatialDeriv,
+      Symbol.mixedDeriv_spatialDeriv] using hC x hx ξ r₀ r hr₀ hseg
 
 /-- **Bounded frequencies.** Near a parameter `r₀ ∈ R`, the derivatives `∂ₓ^α ∂_ξ^β a(x, ξ, r)` and
 `∂ₓ^α ∂_ξ^β a(x, ξ, r₀)` differ by at most `ε ⟨ξ⟩ ^ (m' - |β|)` at the positions of a compact set
@@ -193,6 +264,57 @@ theorem continuousOn_inclusion_eval (a : WeakParameterSymbol n R V W d m) (h : m
       a.eventually_norm_mixedDeriv_eval_sub_le_of_norm_le K.isCompact α β hr₀ hε ρ)
   obtain ⟨C, -, hC⟩ := a.exists_bound_eval K.isCompact α β
   exact ⟨C, .of_forall fun r ↦ hC r⟩
+
+/-! ### Differentiability in the parameter -/
+
+/-- In every seminorm of the symbols of an order `M ≥ m, m + 2 d`, the values `a(·, ·, r)`
+agree with their first-order Taylor polynomials at `r₀ ∈ R` up to a multiple of the square of the
+increment. -/
+private theorem exists_eventually_seminorm_eval_sub_sub_le (a : WeakParameterSymbol n R V W d m)
+    {M : ℝ} (h₀ : m ≤ M) (h₁ : m + 2 * d ≤ M) {r₀ : ℂ} (hr₀ : r₀ ∈ R)
+    (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
+    ∃ C : ℝ, ∀ᶠ r in 𝓝 r₀,
+      Symbol.seminorm K α β (Symbol.inclusion h₀ (a.eval r) - Symbol.inclusion h₀ (a.eval r₀) -
+        (r - r₀) • Symbol.inclusion (by push_cast; linarith) (a.iteratedDerivSymbol 1 hr₀)) ≤
+          C * ‖r - r₀‖ ^ 2 := by
+  obtain ⟨C, hC0, hC⟩ := a.exists_norm_mixedDeriv_eval_sub_sub_le α β K.isCompact
+  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 R.isOpen r₀ hr₀
+  refine ⟨C, ?_⟩
+  filter_upwards [ball_mem_nhds r₀ hδ] with r hr
+  refine Symbol.seminorm_le_bound K α β _ (by positivity) fun x hx ξ ↦ ?_
+  have h := hC x hx ξ r₀ r hr₀
+    (((convex_ball r₀ δ).segment_subset (mem_ball_self hδ) hr).trans hball)
+  have hw : (1 + ‖ξ‖ ^ 2) ^ ((m + 2 * d - β.length) / 2) ≤
+      (1 + ‖ξ‖ ^ 2) ^ ((M - β.length) / 2) := rpow_weight_le_rpow_weight ξ (by linarith)
+  calc _ = _ := by
+        rw [← Symbol.mixedDerivCLM_apply, map_sub, map_sub, map_smul]
+        simp only [Symbol.mixedDerivCLM_apply, Symbol.coefficient_inclusion]
+    _ ≤ _ := h
+    _ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((M - β.length) / 2) * ‖r - r₀‖ ^ 2 := by gcongr
+    _ = _ := by ring
+
+/-- **Differentiability in the parameter.** Viewed as a symbol of an order `M ≥ m, m + 2 d`, the
+value `a(·, ·, r)` is complex differentiable in `r ∈ R` under every continuous linear map `Λ` to a
+normed space, and its derivative is the symbol `∂_r a(·, ·, r)`. For `d > 0` the order `m` itself
+is not enough in general, since `∂_r a` only has order `m + d`. -/
+theorem hasDerivAt_clm_inclusion_eval {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (a : WeakParameterSymbol n R V W d m) {M : ℝ} (h₀ : m ≤ M) (h₁ : m + 2 * d ≤ M)
+    (Λ : Symbol n V W M →L[ℂ] E) {r₀ : ℂ} (hr₀ : r₀ ∈ R) :
+    HasDerivAt (fun r ↦ Λ (Symbol.inclusion h₀ (a.eval r)))
+      (Λ (Symbol.inclusion (by push_cast; linarith) (a.iteratedDerivSymbol 1 hr₀))) r₀ := by
+  obtain ⟨s, C, hC, h⟩ := Symbol.exists_le_sum_seminorm_of_continuous
+    ((normSeminorm ℂ E).comp Λ.toLinearMap) (continuous_norm.comp Λ.continuous)
+  choose D hD using fun i : TopologicalSpace.Compacts (CoordinateSpace n) × List (Fin n) ×
+    List (Fin n) ↦ a.exists_eventually_seminorm_eval_sub_sub_le h₀ h₁ hr₀ i.1 i.2.1 i.2.2
+  rw [hasDerivAt_iff_isLittleO]
+  refine Asymptotics.IsBigO.trans_isLittleO (g := fun r ↦ ‖r - r₀‖ ^ 2)
+    (.of_bound (C * ∑ i ∈ s, D i) ?_) ?_
+  · filter_upwards [(eventually_all_finset s).2 fun i _ ↦ hD i] with r hr
+    rw [← map_sub, ← map_smul, ← map_sub, Real.norm_of_nonneg (by positivity), mul_assoc,
+      Finset.sum_mul]
+    exact (h _).trans (mul_le_mul_of_nonneg_left (Finset.sum_le_sum hr) hC)
+  · exact Asymptotics.isLittleO_norm_left.1 (by
+      simpa using Asymptotics.isLittleO_pow_sub_sub r₀ (one_lt_two))
 
 end WeakParameterSymbol
 

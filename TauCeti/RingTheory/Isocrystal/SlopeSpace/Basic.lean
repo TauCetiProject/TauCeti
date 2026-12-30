@@ -9,10 +9,12 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.Module.LinearMap.Iterate
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Basis.Span.Extend
 import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.Order.Monotone.FiberCard
 import TauCeti.Order.SupIndep
@@ -48,8 +50,14 @@ of an affine group.
 
 ## Main results
 
+* `LinearMap.slopeSpace_zero`: the slope space of slope `0` is spanned by the periodic vectors of
+  `Φ`, and does not depend on `π`.
+* `LinearMap.slopeSpace_zero_eq_span_fixedPoints`: if `σ` has elements of every period, then the
+  slope space of slope `0` is spanned by the fixed vectors.
 * `LinearMap.map_mem_slopeSpaceₛₗ`, `LinearMap.map_mem_slopeSpace`: maps that intertwine two
   semilinear endomorphisms preserve slopes.
+* `LinearMap.eq_mul_of_iterate_eq_zpow_smul`: if `Φ` shifts a filtration by `q`, then `q` is the
+  slope of every eigenvector of an iterate of `Φ` that lies in some but not all steps.
 * `LinearMap.apply_apply_mem_slopeSpace_add`: if `σ` fixes `π ≠ 0`, slopes add under bilinear maps.
 * `LinearMap.slopeSpace_tensorProductMap`: if `σ` fixes `π ≠ 0` and the slope spaces of `Ψ` span,
   the slope spaces of `Φ ⊗ Ψ` are the sums of the tensor products of those of `Φ` and `Ψ`.
@@ -114,6 +122,15 @@ theorem mem_slopeSpace_of_iterate_eq {r : ℕ} {a : ℤ} {x : V} (hr : 0 < r) (h
     (hx : Φ^[r] x = π ^ a • x) : x ∈ Φ.slopeSpace π q :=
   Submodule.subset_span ⟨r, a, hr, ha, hx⟩
 
+/-- The slope space of slope `0` is the span of the vectors `x` with `Φ ^ r x = x` for some `r > 0`.
+In particular it does not depend on `π`. -/
+theorem slopeSpace_zero (Φ : V →ₛₗ[σ] V) (π : L) :
+    Φ.slopeSpace π 0 = Submodule.span L (periodicPts Φ) := by
+  rw [slopeSpace_def]
+  congr 1
+  ext x
+  simp [mem_periodicPts, IsPeriodicPt, IsFixedPt]
+
 /-- A vector with `Φ x = π ^ m • x` has slope `m`. -/
 theorem mem_slopeSpace_intCast_of_apply_eq {m : ℤ} {x : V} (hx : Φ x = π ^ m • x) :
     x ∈ Φ.slopeSpace π m :=
@@ -128,6 +145,45 @@ theorem slopeSpace_le_iff {U : Submodule L V} : Φ.slopeSpace π q ≤ U ↔
     ∀ (r : ℕ) (a : ℤ) (x : V), 0 < r → (a : ℚ) = r * q → Φ^[r] x = π ^ a • x → x ∈ U :=
   Submodule.span_le.trans
     ⟨fun h r a _ hr ha hx ↦ h ⟨r, a, hr, ha, hx⟩, fun h x ⟨r, a, hr, ha, hx⟩ ↦ h r a x hr ha hx⟩
+
+/-- **Slopes from a filtration.** Let `F` be a decreasing family of subsets of `V` indexed by `ℚ`,
+such that `π • x ∈ F (t + 1)` if and only if `x ∈ F t`, and `Φ x ∈ F (t + q)` if and only if
+`x ∈ F t`. If a vector `x` lies in some but not all members of `F` and satisfies
+`Φ ^ r x = π ^ a • x`, then `a = r * q`. So if every nonzero vector lies in some but not all
+members, `q` is the only possible slope of `Φ`. The members need not be stable under addition. -/
+theorem eq_mul_of_iterate_eq_zpow_smul {F : ℚ → Set V} (hF : Antitone F)
+    (hπF : ∀ t x, π • x ∈ F (t + 1) ↔ x ∈ F t) (hΦF : ∀ t x, Φ x ∈ F (t + q) ↔ x ∈ F t) {x : V}
+    (hx : ∃ t, x ∈ F t) (hx' : ∃ t, x ∉ F t) {r : ℕ} {a : ℤ} (h : Φ^[r] x = π ^ a • x) :
+    (a : ℚ) = r * q := by
+  -- The property `x ∈ F t` of `t` is antitone and not constant, so it has no nonzero period.
+  have hper {d : ℚ} (hd : ∀ t, x ∈ F (t + d) ↔ x ∈ F t) : d = 0 := by
+    obtain ⟨t, ht⟩ := hx
+    obtain ⟨t', ht'⟩ := hx'
+    by_contra hd₀
+    have hP : Periodic (x ∈ F ·) d := fun t ↦ propext (hd t)
+    exact ht' ((hP.apply_eq_of_antitone (fun _ _ h h' ↦ hF h h') hd₀ t t').mp ht)
+  have hπ : π ≠ 0 := by
+    rintro rfl
+    -- otherwise `x ∈ F (t + 1)` and `x ∈ F t` are both equivalent to `0 ∈ F (t + 1)`
+    refine one_ne_zero (hper fun t ↦ ?_)
+    rw [← hπF t x, ← hπF (t + 1) x, zero_smul, ← hπF (t + 1) 0, smul_zero]
+  have hstep (t : ℚ) (m : ℤ) : π ^ (m + 1) • x ∈ F (t + (m + 1 : ℤ)) ↔ π ^ m • x ∈ F (t + m) := by
+    have ht : t + (m + 1 : ℤ) = t + m + 1 := by push_cast; ring
+    rw [zpow_add_one₀ hπ, mul_comm (π ^ m) π, mul_smul, ht, hπF]
+  have hπF' (t : ℚ) (a : ℤ) : π ^ a • x ∈ F (t + a) ↔ x ∈ F t := by
+    induction a with
+    | zero => simp
+    | succ n ih => exact (hstep t n).trans ih
+    | pred n ih => exact (hstep t (-n - 1)).symm.trans (by rwa [sub_add_cancel])
+  have hΦF' (t : ℚ) (r : ℕ) : Φ^[r] x ∈ F (t + r * q) ↔ x ∈ F t := by
+    induction r with
+    | zero => simp
+    | succ r ih =>
+      have ht : t + (r + 1 : ℕ) * q = t + r * q + q := by push_cast; ring
+      rw [iterate_succ_apply', ht, hΦF, ih]
+  refine (sub_eq_zero.1 (hper fun t ↦ ?_)).symm
+  have ht : t + (r * q - a) + a = t + r * q := by ring
+  rw [← hπF' _ a, ← h, ht, hΦF']
 
 /-- The slope spaces of `Φ` together span the span of the vectors `x` with `Φ ^ r x = π ^ c • x`
 for some `r > 0` and `c ∈ ℤ`. -/
@@ -289,6 +345,18 @@ section AddCommGroup
 
 variable {L V : Type*} [Field L] [AddCommGroup V] [Module L V] {σ : L →+* L} {Φ : V →ₛₗ[σ] V}
   {π : L} {q : ℚ}
+
+/-- **The slope space of slope `0` is spanned by the fixed vectors**, if `σ` has an element of every
+minimal period `n > 0`. This assumption cannot be dropped. If `σ = id` and `Φ = -1` on `V = L`, with
+`2 ≠ 0` in `L`, then the slope space is `V` and `0` is the only fixed vector. -/
+theorem slopeSpace_zero_eq_span_fixedPoints (hper : ∀ n ≠ 0, ∃ x, minimalPeriod σ x = n) :
+    Φ.slopeSpace π 0 = Submodule.span L (fixedPoints Φ) := by
+  rw [slopeSpace_zero]
+  refine le_antisymm (Submodule.span_le.2 fun v hv ↦ ?_) (Submodule.span_mono fun v hv ↦
+    mk_mem_periodicPts one_pos ((mem_fixedPoints.1 hv).isPeriodicPt 1))
+  obtain ⟨n, hn, hv⟩ := mem_periodicPts.1 hv
+  obtain ⟨c, rfl⟩ := hper n hn.ne'
+  exact mem_span_fixedPoints_of_isPeriodicPt (minimalPeriod_pos_iff_mem_periodicPts.1 hn) hv
 
 /-! ### Subobjects -/
 

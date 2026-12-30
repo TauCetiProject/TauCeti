@@ -49,13 +49,17 @@ criteria the domains are real inner product spaces and the codomains seminormed 
 
 * `ContinuousLinearMap.informationComplexity_closedBall_le_add_tsum_div`: for `ε ≠ 0` and every `m`,
   `n(ε) ≤ m + ε^{-r} ∑_{j ≥ m} a_j(S)^r`.
+* `ContinuousLinearMap.informationComplexity_closedBall_mul_rpow_le`: for `r ≥ 0`, every `m` and
+  every `ε`, `n(ε) ε^r ≤ m ε^r + ∑_{j ≥ m} a_j(S)^r`.
 * `ContinuousLinearMap.singularValue_le_rpow_of_forall_informationComplexity_le`,
   `ContinuousLinearMap.tsum_singularValue_rpow_le_of_forall_informationComplexity_le`: on an
   inner product space, assume `n(ε) ≤ D ε^{-P}` for all `ε ∈ (0, 1)`. If `D ≥ 0`, then
   `a_j(S) ≤ (D / j)^{1/P}` for `j > D`. If `P > 0`, then
   `∑_{j + 1 ≥ N} a_j(S)^{2P} ≤ 2 D` for `N > D + 1`.
-* `TauCeti.tailConstant_le_iff`, `TauCeti.tsum_le_tailConstant_rpow_mul`: the tail constant
-  bounds each tail sum by `C₂^τ d^{q₂ τ}`.
+* `TauCeti.tailConstant_le_iff`, `TauCeti.le_tailConstant`: the tail constant is the least upper
+  bound of the contributions of the dimensions `d ≥ 1`.
+* `TauCeti.tsum_le_tailConstant_rpow_mul`: the tail constant bounds each tail sum by
+  `C₂^τ d^{q₂ τ}`.
 * `TauCeti.linearComplexity_le_of_tailConstant`: the bound
   `n(d, ε) ≤ (C₁ + C₂^τ) d^{max(q₁, q₂τ)} ε^{-2τ}`.
 * `TauCeti.exists_tailConstant_ne_top_of_forall_le`: a polynomial bound on `n(d, ε)` gives a
@@ -106,11 +110,34 @@ theorem informationComplexity_closedBall_le_add_tsum_div (S : E →L[ℝ] G) (r 
         (S.antitone_singularValue.add_one_mul_rpow_le_tsum r m k h)
     exact h2.not_gt (by simpa using (ENat.floor_le (ENat.natCast_ne_top k)).mp hk.ge)
   calc _ ≤ ((m + k : ℕ) : ℝ≥0∞) := by
-        exact_mod_cast TauCeti.informationComplexity_le_of_minimalError_lt
-          ((S.minimalError_closedBall_le_singularValue _).trans_lt hlt)
+        exact_mod_cast S.informationComplexity_closedBall_le_of_singularValue_lt hlt
     _ ≤ _ := by
         push_cast
         gcongr
+
+/-- **Chebyshev bound for the information complexity.** For `r ≥ 0`, every `m` and every tolerance
+`ε`, the information complexity of `S` on the unit ball satisfies
+`n(ε) ε^r ≤ m ε^r + ∑_{j ≥ m} a_j(S)^r`. This is
+`ContinuousLinearMap.informationComplexity_closedBall_le_add_tsum_div` multiplied by `ε^r`, and it
+also holds for `ε = 0`. -/
+theorem informationComplexity_closedBall_mul_rpow_le (S : E →L[ℝ] G) (m : ℕ) {r : ℝ}
+    (hr : 0 ≤ r) (ε : ℝ≥0∞) :
+    (TauCeti.informationComplexity S (closedBall 0 1) univ ε : ℝ≥0∞) * ε ^ r ≤
+      m * ε ^ r + ∑' j, if m ≤ j then (S.singularValue j : ℝ≥0∞) ^ r else 0 := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · rcases hr.eq_or_lt with rfl | hr
+    · -- the tail sum has infinitely many terms equal to `1`
+      have hT : ∑' j : ℕ, (if m ≤ j then (1 : ℝ≥0∞) else 0) = ⊤ := by
+        refine top_le_iff.1 ?_
+        rw [← ENNReal.tsum_const_eq_top_of_ne_zero (α := ℕ) one_ne_zero]
+        simpa using tsum_comp_le_tsum_of_injective (add_left_injective m)
+          fun j ↦ if m ≤ j then (1 : ℝ≥0∞) else 0
+      simp [hT]
+    · simp [ENNReal.zero_rpow_of_pos hr]
+  · calc _ ≤ _ := mul_le_mul_left (S.informationComplexity_closedBall_le_add_tsum_div r m hε) _
+      _ ≤ _ := by
+        rw [add_mul]
+        exact add_le_add_right (ENNReal.mul_le_of_le_div le_rfl) _
 
 /-- **Approximation numbers from a power bound on the complexity.** For a bounded linear map `S`
 from a real inner product space to a seminormed space, on the unit ball with any class of
@@ -241,6 +268,13 @@ theorem tailConstant_le_iff {S : ∀ d, E' d →L[ℝ] G' d} {C₁ q₁ q₂ τ 
         ((S d).singularValue j : ℝ≥0∞) ^ (2 * τ) else 0) ^ (1 / τ) * (d : ℝ≥0∞) ^ (-q₂) ≤ c := by
   rw [tailConstant_def, iSup₂_le_iff]
 
+/-- Every dimension `d ≥ 1` contributes at most the tail constant. -/
+theorem le_tailConstant {S : ∀ d, E' d →L[ℝ] G' d} {C₁ q₁ q₂ τ : ℝ} {d : ℕ} (hd : 1 ≤ d) :
+    (∑' j : ℕ, if ⌈C₁ * (d : ℝ) ^ q₁⌉₊ ≤ j + 1 then
+        ((S d).singularValue j : ℝ≥0∞) ^ (2 * τ) else 0) ^ (1 / τ) * (d : ℝ≥0∞) ^ (-q₂) ≤
+      tailConstant E' G' S C₁ q₁ q₂ τ :=
+  tailConstant_le_iff.1 le_rfl d hd
+
 /-- For `d ≥ 1` and `τ > 0`, the tail sum is at most `C₂^τ d^{q₂ τ}`. -/
 theorem tsum_le_tailConstant_rpow_mul (S : ∀ d, E' d →L[ℝ] G' d) {C₁ q₁ q₂ τ : ℝ} (hτ : 0 < τ)
     {d : ℕ} (hd : 1 ≤ d) :
@@ -248,7 +282,7 @@ theorem tsum_le_tailConstant_rpow_mul (S : ∀ d, E' d →L[ℝ] G' d) {C₁ q�
         ((S d).singularValue j : ℝ≥0∞) ^ (2 * τ) else 0) ≤
       tailConstant E' G' S C₁ q₁ q₂ τ ^ τ * (d : ℝ≥0∞) ^ (q₂ * τ) := by
   exact (ENNReal.rpow_one_div_mul_rpow_neg_le_iff hτ (Nat.cast_ne_zero.mpr (Nat.ne_of_gt hd))
-    (ENNReal.natCast_ne_top d)).1 (tailConstant_le_iff.1 le_rfl d hd)
+    (ENNReal.natCast_ne_top d)).1 (le_tailConstant hd)
 
 /-- **The tractability bound** (Novak–Wozniakowski, Theorem 5.1). For `τ > 0`, `d ≥ 1` and
 `ε ∈ (0, 1]`, `n(d, ε) ≤ (C₁ + C₂^τ) d^{max(q₁, q₂τ)} ε^{-2τ}`, where `C₁` enters as
