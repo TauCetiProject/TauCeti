@@ -19,9 +19,11 @@ import TauCeti.GroupTheory.Index.Pi
 
 For admissible data `D` with chain length `m = 2 ^ D.e`, base rank `r = 3 ^ D.e'` and step length
 `t = 5 * r`, the lower chain `lowerChainAtLevel` sends principal forms on `Y_0` to algebraic
-modular forms on the definite terminal space `Y_m = D.gridSpace W 0 false 0 m` of level
-`D.chainLevel (D.lowerChainBlockNumber m) ξ` and character
-`D.chainLevelChar (D.lowerChainBlockNumber m) ξ`.
+modular forms on the definite terminal space `Y_m = D.gridSpace W 0 false 0 m` of last level
+`J_ξ^last := D.chainLevel (D.lowerChainBlockNumber m) ξ` and character
+`D.chainLevelChar (D.lowerChainBlockNumber m) ξ`. Throughout,
+`J_ξ(Y_j) := D.lowerChainStepLevel ξ j` denotes the step level at stage `j` (identity reduction at
+both auxiliary and twist places), with index `g_j := [K₀ : J_ξ(Y_j)]`.
 
 This file supplies two concrete ingredients connecting the lower chain to the Gram operator of the
 chain of theta lifts:
@@ -29,23 +31,27 @@ chain of theta lifts:
 * **Class inner product and kernel reduction**: because `Y_m` is definite
   (`gridSign_lastPath_eq_one`) and the last level is free (`mackeySubgroup_chainLevel_eq_bot`),
   the class inner product of two images under `lowerChainAtLevel` equals
-  `dim(W') · [K₀ : J_ξ(Y_m)]` times the Petersson inner product of their `lowerChainUpTo` scalar
-  forms (`inner_lowerChainAtLevel`). Since `dim(W')`, `[K₀ : J_ξ(Y_m)]`, and the Petersson form on
-  bounded automorphic functions are nondegenerate, `lowerChainAtLevel` has the same kernel and
-  injectivity as `lowerChainUpTo` at the final stage `2 ^ D.e` (`lowerChainAtLevel_eq_zero_iff`,
+  `dim(W') · [K₀ : J_ξ^last]` times the Petersson inner product of their `lowerChainUpTo` scalar
+  forms (`inner_lowerChainAtLevel`). Since `lowerChainAtLevel` is `lowerChain` restricted to its
+  level and `lowerChain` is determined by its scalar coefficient `lowerChainUpTo`
+  (`lowerChain_eq_iff`), `lowerChainAtLevel` has the same kernel and injectivity as
+  `lowerChainUpTo` at the final stage `2 ^ D.e` (`lowerChainAtLevel_eq_zero_iff`,
   `lowerChainAtLevel_injective_iff`).
-* **Normalized last-level index**: specializing
-  `ThetaLift.relIndex_residueLevel_mul_div_eq_prod_rallisResidueFactor` to `D.chainLevel` and
-  `D.lowerChainStepLevel` expresses `[K₀ : J_ξ(Y_m)] · g₀ · g₁^m / g_m / D_mat^m` as an explicit
-  chosen-place constant times `(∏_{w ∈ Q(ξ)} rallisResidueFactor r t q_w)^m / Nm(Q(ξ))^e`
+* **Normalized last-level index**: let `Q(ξ) := ξ.modulus`, `q_w := Nat.card (𝔽_w)` be the residue
+  field cardinality at a place `w`, and `D_mat` be the number of `Y_1 × Y_0` matrices modulo
+  `D.triangleRayModulus false ξ`. Specializing
+  `ThetaLift.relIndex_residueLevel_mul_div_eq_prod_rallisResidueFactor` to `J_ξ^last` and
+  `J_ξ(Y_j)` expresses `[K₀ : J_ξ^last] · g_0 · g_1^m / g_m / D_mat^m` as an explicit
+  chosen-place constant times
+  `(∏_{w ∈ Q(ξ)} rallisResidueFactor r t q_w)^m / (∏_{w ∈ Q(ξ)} q_w)^(m * r * t + m.choose 2 * t ^ 2)`
   (`relIndex_chainLevel_mul_div_eq_prod_rallisResidueFactor`), and over `ℂ` in terms of
   `O.twistFactor` for any descent pair `O` with twist places `ξ.modulus` and ranks `(r, r + t)`
   (`relIndex_chainLevel_mul_div_eq_twistFactor`).
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.finite_quotient_chainLevel_last`: the terminal space `Y_m`
-  has finitely many double-coset classes at `D.chainLevel`.
+* `TauCeti.OneSidedBound.AdmissibleData.finite_quotient_chainLevel_last`: every last-path node
+  `D.gridSpace W 0 z j (2 ^ D.e)` has finitely many double-coset classes at `D.chainLevel blocks ξ`.
 * `TauCeti.OneSidedBound.AdmissibleData.inner_lowerChainAtLevel`: the class inner product of
   `lowerChainAtLevel` in terms of the Petersson product of `lowerChainUpTo`.
 * `TauCeti.OneSidedBound.AdmissibleData.lowerChainAtLevel_eq_zero_iff`,
@@ -53,8 +59,6 @@ chain of theta lifts:
   of `lowerChainAtLevel` reduce to `lowerChainUpTo` at stage `2 ^ D.e`.
 * `TauCeti.OneSidedBound.AdmissibleData.relIndex_lowerChainStepLevel`: the relative index of
   `D.lowerChainStepLevel ξ j` as a product of `GL` orders over the auxiliary and twist places.
-* `TauCeti.OneSidedBound.AdmissibleData.natCard_matrix_quotient_triangleRayModulus_false`: the
-  number of `Y_1 × Y_0` matrices modulo `D.triangleRayModulus false ξ` as a product over places.
 * `TauCeti.OneSidedBound.AdmissibleData.relIndex_chainLevel_mul_div_eq_prod_rallisResidueFactor`,
   `TauCeti.OneSidedBound.AdmissibleData.relIndex_chainLevel_mul_div_eq_twistFactor`: the normalized
   last-level index factorization for `D.chainLevel`.
@@ -92,65 +96,23 @@ variable [IsCMField (P.hostField (22 * D.e))]
 
 section InnerProduct
 
-/-- Helper transferring `Finite` on double-coset classes across an equality `s = 1` of signs. -/
-private theorem finite_quotient_chainLevel_of_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {s : ι → ℤˣ} (hs : s = 1) (V : FramedHermitianSpace E s) (blocks : ι → ℕ)
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) :
-    Finite (DoubleCoset.Quotient
-      (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
-      (D.chainLevel blocks ξ : Set (finiteAdelicUnitaryGroup E ι))) := by
-  subst hs
-  exact D.finite_quotient_chainLevel V blocks ξ
-
-/-- Helper computing the class inner product via the Petersson product across `s = 1`. -/
-private theorem levelClassInnerProductSpace_inner_eq_mul_petersson_of_eq_one
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ} (hs : s = 1)
-    [CompactSpace (infiniteAdelicUnitaryGroup E s)]
-    (V : FramedHermitianSpace E s) {W' : Type*} [NormedAddCommGroup W'] [InnerProductSpace ℂ W']
-    [FiniteDimensional ℂ W'] (π : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E s) W')
-    (hπ : ∀ w : W', Continuous fun z : infiniteAdelicUnitaryGroup E s ↦ (π z w : W'))
-    (hu : π.IsUnitary) (hi : π.toRepresentation.IsIrreducible) {v : W'} (hv : ‖v‖ = 1)
-    (blocks : ι → ℕ) (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
-    [Fintype (DoubleCoset.Quotient
-      (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
-      (D.chainLevel blocks ξ : Set (finiteAdelicUnitaryGroup E ι)))]
-    (f g : V.algebraicModularFormsOfLevel (A := ℂ) (W := W') π.toRepresentation
-      (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)) :
-    letI := V.levelClassNormedAddCommGroup π.toRepresentation
-      (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-    letI := V.levelClassInnerProductSpace π.toRepresentation
-      (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-    ⟪f, g⟫_ℂ =
-      (finrank ℂ W' : ℂ) *
-        ((D.chainLevel blocks ξ).relIndex (integralAdelicUnitaryGroup E ι) : ℂ) *
-        adelicUnitaryGroup.petersson (V.rationalPoints.cutoffMeasure
-            (adelicUnitaryGroup.prodHaar E s (haarProb (infiniteAdelicUnitaryGroup E s))))
-          (Representation.adelicFunction π.toRepresentation (innerSL ℂ v).toLinearMap f.val.val)
-          (Representation.adelicFunction π.toRepresentation
-            (innerSL ℂ v).toLinearMap g.val.val) := by
-  subst hs
-  let := V.levelClassNormedAddCommGroup π.toRepresentation
-    (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-  let := V.levelClassInnerProductSpace π.toRepresentation
-    (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-  rw [V.levelClassInnerProductSpace_inner_eq_doubleCosetClassSum π.toRepresentation
-      (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ) f g (fun q ↦ by
-        rw [D.mackeySubgroup_chainLevel_eq_bot V blocks ξ q.out, Subgroup.card_bot])]
-  exact V.doubleCosetClassSum_inner_eq_mul_petersson π hπ hu hi hv
-    (ThetaLift.isUnitaryLevel_lastLevel D.auxiliaryPrimePlaces ξ.modulus blocks) f.prop g.prop
-
-/-- On the terminal definite space `Y_m = D.gridSpace W 0 false 0 (2 ^ D.e)`, the last level
-`D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ` has finitely many double-coset classes. -/
+/-- On any last-path definite space `D.gridSpace W 0 z j (2 ^ D.e)`, every last level
+`D.chainLevel blocks ξ` has finitely many double-coset classes. -/
 instance finite_quotient_chainLevel_last
-    (W : WeilData (P.hostCMType (22 * D.e)))
+    (W : WeilData (P.hostCMType (22 * D.e))) (z : Bool) (j : ℕ)
+    (blocks : D.GridIndex z j (2 ^ D.e) → ℕ)
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) :
     Finite (DoubleCoset.Quotient
-      ((D.gridSpace W 0 false 0 (2 ^ D.e)).finiteRationalPoints :
-        Set (finiteAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e))))
-      (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ :
-        Set (finiteAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e))))) :=
-  D.finite_quotient_chainLevel_of_eq_one (D.gridSign_lastPath_eq_one false 0)
-    (D.gridSpace W 0 false 0 (2 ^ D.e)) (D.lowerChainBlockNumber (2 ^ D.e)) ξ
+      ((D.gridSpace W 0 z j (2 ^ D.e)).finiteRationalPoints :
+        Set (finiteAdelicUnitaryGroup E (D.GridIndex z j (2 ^ D.e))))
+      (D.chainLevel blocks ξ :
+        Set (finiteAdelicUnitaryGroup E (D.GridIndex z j (2 ^ D.e))))) :=
+  (show ∀ {s : D.GridIndex z j (2 ^ D.e) → ℤˣ}, s = 1 →
+      ∀ (V : FramedHermitianSpace E s), Finite (DoubleCoset.Quotient
+        (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (D.GridIndex z j (2 ^ D.e))))
+        (D.chainLevel blocks ξ : Set (finiteAdelicUnitaryGroup E (D.GridIndex z j (2 ^ D.e)))))
+    from fun hs V ↦ by subst hs; exact D.finite_quotient_chainLevel V blocks ξ)
+    (D.gridSign_lastPath_eq_one z j) (D.gridSpace W 0 z j (2 ^ D.e))
 
 variable {ζ₄ ζ₇ : P.hostField (22 * D.e)} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   (W : WeilData (P.hostCMType (22 * D.e))) [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
@@ -158,8 +120,9 @@ variable {ζ₄ ζ₇ : P.hostField (22 * D.e)} (h₄ : IsPrimitiveRoot ζ₄ 4)
 
 /-- **Class inner product of `lowerChainAtLevel`.** On the definite terminal space `Y_m`, the class
 inner product of `lowerChainAtLevel x` and `lowerChainAtLevel y` equals
-`dim(W') · [K₀ : J_ξ(Y_m)]` times the Petersson inner product of their `lowerChainUpTo` scalar
-forms at the final stage `2 ^ D.e`. -/
+`dim(W') · [K₀ : J_ξ^last]` times the Petersson inner product of their `lowerChainUpTo` scalar
+forms at the final stage `2 ^ D.e`, where
+`J_ξ^last = D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ`. -/
 theorem inner_lowerChainAtLevel
     {W' : Type*} [NormedAddCommGroup W'] [InnerProductSpace ℂ W'] [FiniteDimensional ℂ W']
     {v : W'}
@@ -201,22 +164,42 @@ theorem inner_lowerChainAtLevel
         adelicUnitaryGroup.petersson (triangleMeasure W T false 0 (2 ^ D.e))
           (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) x).val
           (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) y).val := by
-  let := (D.gridSpace W 0 false 0 (2 ^ D.e)).levelClassNormedAddCommGroup π.toRepresentation
-    (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
-    (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
-  let := (D.gridSpace W 0 false 0 (2 ^ D.e)).levelClassInnerProductSpace π.toRepresentation
-    (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
-    (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
-  have h := D.levelClassInnerProductSpace_inner_eq_mul_petersson_of_eq_one
-    (D.gridSign_lastPath_eq_one false 0) (D.gridSpace W 0 false 0 (2 ^ D.e))
-    π hπ hu hi hv (D.lowerChainBlockNumber (2 ^ D.e)) ξ
-    (lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ x)
+  let J := D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ
+  let χ := D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ
+  let := (D.gridSpace W 0 false 0 (2 ^ D.e)).levelClassNormedAddCommGroup π.toRepresentation J χ
+  let := (D.gridSpace W 0 false 0 (2 ^ D.e)).levelClassInnerProductSpace π.toRepresentation J χ
+  have hinner : ∀ {s : D.GridIndex false 0 (2 ^ D.e) → ℤˣ} (_ : s = 1)
+      [CompactSpace (infiniteAdelicUnitaryGroup E s)] (V : FramedHermitianSpace E s)
+      (π' : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E s) W')
+      (_ : ∀ w : W', Continuous fun z : infiniteAdelicUnitaryGroup E s ↦ (π' z w : W'))
+      (_ : π'.IsUnitary) (_ : π'.toRepresentation.IsIrreducible)
+      [Fintype (DoubleCoset.Quotient
+        (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e))))
+        (J : Set (finiteAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e)))))]
+      (f g : V.algebraicModularFormsOfLevel (A := ℂ) (W := W') π'.toRepresentation J χ),
+      letI := V.levelClassNormedAddCommGroup π'.toRepresentation J χ
+      letI := V.levelClassInnerProductSpace π'.toRepresentation J χ
+      ⟪f, g⟫_ℂ = (finrank ℂ W' : ℂ) *
+        (J.relIndex (integralAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e))) : ℂ) *
+        adelicUnitaryGroup.petersson (V.rationalPoints.cutoffMeasure
+            (adelicUnitaryGroup.prodHaar E s (haarProb (infiniteAdelicUnitaryGroup E s))))
+          (Representation.adelicFunction π'.toRepresentation (innerSL ℂ v).toLinearMap f.val.val)
+          (Representation.adelicFunction π'.toRepresentation
+            (innerSL ℂ v).toLinearMap g.val.val) := by
+    intro s hs _ V π' hπ' hu' hi' _ f g
+    subst hs
+    let := V.levelClassNormedAddCommGroup π'.toRepresentation J χ
+    let := V.levelClassInnerProductSpace π'.toRepresentation J χ
+    rw [V.levelClassInnerProductSpace_inner_eq_doubleCosetClassSum π'.toRepresentation J χ f g
+        (fun q ↦ by rw [D.mackeySubgroup_chainLevel_eq_bot V _ ξ q.out, Subgroup.card_bot])]
+    exact V.doubleCosetClassSum_inner_eq_mul_petersson π' hπ' hu' hi' hv
+      (ThetaLift.isUnitaryLevel_lastLevel D.auxiliaryPrimePlaces ξ.modulus _) f.prop g.prop
+  have h := hinner (D.gridSign_lastPath_eq_one false 0) (D.gridSpace W 0 false 0 (2 ^ D.e))
+    π hπ hu hi (lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ x)
     (lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ y)
-  have hcoeff (z : (D.gridSpace W 0 false 0 0).principalForms (T.μ false 0 0) (T.e false 0 0)
-      (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
-      Representation.adelicFunction π.toRepresentation (innerSL ℂ v).toLinearMap
-          (lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ z).val.val =
-        (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) z).val := by
+  have hcoeff (z) : Representation.adelicFunction π.toRepresentation (innerSL ℂ v).toLinearMap
+        (lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ z).val.val =
+      (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) z).val := by
     rw [coe_lowerChainAtLevel_apply,
       ← FramedHermitianSpace.scalarCoefficient_apply (D.gridSpace W 0 false 0 (2 ^ D.e)) π v,
       scalarCoefficient_lowerChain]
@@ -233,6 +216,7 @@ theorem inner_lowerChainAtLevel
 
 /-- `lowerChainAtLevel` vanishes on `x` if and only if `lowerChainUpTo` at stage `2 ^ D.e` vanishes
 on `x`. -/
+@[simp]
 theorem lowerChainAtLevel_eq_zero_iff
     {W' : Type*} [NormedAddCommGroup W'] [InnerProductSpace ℂ W'] [FiniteDimensional ℂ W']
     {v : W'}
@@ -257,34 +241,18 @@ theorem lowerChainAtLevel_eq_zero_iff
       (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
     lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ x = 0 ↔
       lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) x = 0 := by
-  classical
-  have : Fintype (DoubleCoset.Quotient
-      ((D.gridSpace W 0 false 0 (2 ^ D.e)).finiteRationalPoints :
-        Set (finiteAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e))))
-      (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ :
-        Set (finiteAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e))))) :=
-    Fintype.ofFinite _
-  let := (D.gridSpace W 0 false 0 (2 ^ D.e)).levelClassNormedAddCommGroup π.toRepresentation
-    (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
-    (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
-  let := (D.gridSpace W 0 false 0 (2 ^ D.e)).levelClassInnerProductSpace π.toRepresentation
-    (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
-    (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
-  have hdim : (finrank ℂ W' : ℂ) ≠ 0 := Representation.IsIrreducible.natCast_finrank_ne_zero hi
-  have hidx : ((D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ).relIndex
-      (integralAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e))) : ℂ) ≠ 0 :=
-    Nat.cast_ne_zero.2
-      (ThetaLift.isUnitaryLevel_lastLevel D.auxiliaryPrimePlaces ξ.modulus _).relIndex_ne_zero
-  rw [← inner_self_eq_zero (𝕜 := ℂ),
-    inner_lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ x x]
-  simp only [mul_eq_zero, hdim, hidx, false_or]
-  rw [← FramedHermitianSpace.peterssonForm_apply]
-  dsimp only [triangleMeasure]
-  rw [FramedHermitianSpace.peterssonForm_cutoffMeasure_self_eq_zero_iff]
-  exact ⟨fun h ↦ Subtype.ext h, fun h ↦ by rw [h]; rfl⟩
+  have heq : lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ x =
+        lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ 0 ↔
+      lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) x =
+        lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) 0 := by
+    rw [Subtype.ext_iff, coe_lowerChainAtLevel_apply, coe_lowerChainAtLevel_apply,
+      ← Subtype.ext_iff, lowerChain_eq_iff, scalarCoefficient_lowerChain]
+    simp only [DFunLike.coe_injective.eq_iff, Subtype.val_injective.eq_iff]
+  simpa only [map_zero] using heq
 
 /-- `lowerChainAtLevel` is injective if and only if `lowerChainUpTo` at stage `2 ^ D.e` is
 injective. -/
+@[simp]
 theorem lowerChainAtLevel_injective_iff
     {W' : Type*} [NormedAddCommGroup W'] [InnerProductSpace ℂ W'] [FiniteDimensional ℂ W']
     {v : W'}
@@ -307,32 +275,15 @@ theorem lowerChainAtLevel_injective_iff
       ((D.gridSpace W 0 false 0 j).hom (D.gridSpace W 0 false 0 (j + 1))).rationalVectors (θ j)) :
     Function.Injective (lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ) ↔
       Function.Injective (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e)) := by
-  let f := lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ
-  let g := lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e)
-  have hfg : ∀ z, f z = 0 ↔ g z = 0 :=
-    lowerChainAtLevel_eq_zero_iff h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ
-  have hadd_zero (a b : (D.gridSpace W 0 false 0 0).principalForms (T.μ false 0 0) (T.e false 0 0)
-      (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
-      (g a = g b ↔ g (a + (-1 : ℂ) • b) = 0) ∧ (f a = f b ↔ f (a + (-1 : ℂ) • b) = 0) := by
-    refine ⟨⟨fun h ↦ by
-        rw [map_add, map_smul, h]; nth_rw 1 [← one_smul ℂ (g b)]
-        rw [← add_smul, add_neg_cancel, zero_smul],
-      fun h ↦ by
-        calc g a = g a + ((-1 : ℂ) • g b + (1 : ℂ) • g b) := by
-              rw [← add_smul, neg_add_cancel, zero_smul, add_zero]
-          _ = g (a + (-1 : ℂ) • b) + g b := by rw [one_smul, ← add_assoc, map_add, map_smul]
-          _ = g b := by rw [h, zero_add]⟩,
-      ⟨fun h ↦ by
-        rw [map_add, map_smul, h]; nth_rw 1 [← one_smul ℂ (f b)]
-        rw [← add_smul, add_neg_cancel, zero_smul],
-      fun h ↦ by
-        calc f a = f a + ((-1 : ℂ) • f b + (1 : ℂ) • f b) := by
-              rw [← add_smul, neg_add_cancel, zero_smul, add_zero]
-          _ = f (a + (-1 : ℂ) • b) + f b := by rw [one_smul, ← add_assoc, map_add, map_smul]
-          _ = f b := by rw [h, zero_add]⟩⟩
-  constructor <;> intro hinj a b hab
-  · exact hinj ((hadd_zero a b).2.2 ((hfg _).2 ((hadd_zero a b).1.1 hab)))
-  · exact hinj ((hadd_zero a b).1.2 ((hfg _).1 ((hadd_zero a b).2.1 hab)))
+  have heq (a b) :
+      lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ a =
+          lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ b ↔
+        lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) a =
+          lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) b := by
+    rw [Subtype.ext_iff, coe_lowerChainAtLevel_apply, coe_lowerChainAtLevel_apply,
+      ← Subtype.ext_iff, lowerChain_eq_iff, scalarCoefficient_lowerChain]
+    simp only [DFunLike.coe_injective.eq_iff, Subtype.val_injective.eq_iff]
+  exact ⟨fun h a b hab ↦ h ((heq a b).2 hab), fun h a b hab ↦ h ((heq a b).1 hab)⟩
 
 end InnerProduct
 
@@ -343,36 +294,8 @@ section IndexFactorization
 /-- Canonical equivalence reindexing `D.GridIndex false 0 j` to
 `D.GridIndex false 0 0 ⊕ Fin j × Fin (5 * 3 ^ D.e')`. -/
 private def lowerChainGridEquivBlock (j : ℕ) :
-    D.GridIndex false 0 j ≃ D.GridIndex false 0 0 ⊕ Fin j × Fin (5 * 3 ^ D.e') where
-  toFun
-    | .inl n => .inl (.inl n)
-    | .inr (.inl ⟨p, _⟩) => p.elim0
-    | .inr (.inr ⟨l, b⟩) => .inr (l, b)
-  invFun
-    | .inl (.inl n) => .inl n
-    | .inl (.inr (.inl ⟨p, _⟩)) => p.elim0
-    | .inl (.inr (.inr ⟨p, _⟩)) => p.elim0
-    | .inr (l, b) => .inr (.inr (l, b))
-  left_inv
-    | .inl _ => rfl
-    | .inr (.inl ⟨p, _⟩) => p.elim0
-    | .inr (.inr _) => rfl
-  right_inv
-    | .inl (.inl _) => rfl
-    | .inl (.inr (.inl ⟨p, _⟩)) => p.elim0
-    | .inl (.inr (.inr ⟨p, _⟩)) => p.elim0
-    | .inr _ => rfl
-
-/-- The places `ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus` are pairwise
-non-conjugate. -/
-private theorem conjPlace_ne_columnFixingPlaces {m : ℕ}
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
-    (i j : D.auxiliaryPrimePlaces ⊕ ξ.modulus) :
-    (ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus i).conjPlace ≠
-      ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus j :=
-  D.conjPlace_ne_of_mem_union ξ
-    (by cases i with | inl w => exact Or.inl w.prop | inr w => exact Or.inr w.prop)
-    (by cases j with | inl w => exact Or.inl w.prop | inr w => exact Or.inr w.prop)
+    D.GridIndex false 0 j ≃ D.GridIndex false 0 0 ⊕ Fin j × Fin (5 * 3 ^ D.e') :=
+  Equiv.sumCongr (Equiv.sumEmpty _ _).symm (Equiv.emptySum _ _)
 
 /-- The relative index of the step level `D.lowerChainStepLevel ξ j` in `K₀` is the product of
 `|GL(Y_j, 𝔽_w)|` over the auxiliary places and the twist places `ξ.modulus`. -/
@@ -388,108 +311,45 @@ theorem relIndex_lowerChainStepLevel {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p�
       (D.conjPlace_ne_columnFixingPlaces ξ),
     Subgroup.index_bot, Nat.card_pi]
 
-/-- The number of `Y_1 × Y_0` matrices modulo `D.triangleRayModulus false ξ` is the product of the
-corresponding matrix counts over the auxiliary places and the twist places `ξ.modulus`. -/
-theorem natCard_matrix_quotient_triangleRayModulus_false {m : ℕ}
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
-    Nat.card (Matrix (D.GridIndex false 0 1) (D.GridIndex false 0 0)
-        (integralAdeles (𝓞 E) E ⧸
-          completedIdeal E (D.triangleRayModulus false ξ).finitePart)) =
-      ∏ i : D.auxiliaryPrimePlaces ⊕ ξ.modulus,
-        Nat.card (Matrix (D.GridIndex false 0 1) (D.GridIndex false 0 0)
-          (𝔽 (ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus i))) := by
-  classical
-  have hmod : (D.triangleRayModulus false ξ).finitePart =
-      ∏ w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus, w.asIdeal := by
-    rw [triangleRayModulus_finitePart, triangleModulus_eq_twistModulus]
-    exact D.twistModulus_one_eq_prod ξ
-  have hcard : Nat.card (integralAdeles (𝓞 E) E ⧸
-        completedIdeal E (D.triangleRayModulus false ξ).finitePart) =
-      ∏ i : D.auxiliaryPrimePlaces ⊕ ξ.modulus,
-        Nat.card (𝔽 (ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus i)) := by
-    rw [natCard_quotient_completedIdeal E (D.triangleRayModulus false ξ).finitePart_ne_bot,
-      hmod, map_prod, Finset.prod_union (D.disjoint_auxiliaryPrimePlaces_modulus ξ),
-      Fintype.prod_sum_type,
-      ← Finset.prod_coe_sort D.auxiliaryPrimePlaces (fun w ↦ Ideal.absNorm w.asIdeal),
-      ← Finset.prod_coe_sort ξ.modulus (fun w ↦ Ideal.absNorm w.asIdeal)]
-    simp only [HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm,
-      ThetaLift.columnFixingPlaces_inl, ThetaLift.columnFixingPlaces_inr]
-  simp only [Matrix, Nat.card_fun, hcard, Finset.prod_pow]
-
-/-- `D.chainLevel (D.lowerChainBlockNumber m) ξ` as a `residueLevel` for a product of local
-subgroups over `D.auxiliaryPrimePlaces ⊕ ξ.modulus`. -/
-private theorem chainLevel_eq_residueLevel_pi
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) :
-    let m := 2 ^ D.e
-    let w := ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus
-    let H₀ : ∀ i, Subgroup (GL (D.GridIndex false 0 m) (𝔽 (w i))) :=
-      Sum.rec (fun _ ↦ ⊥) (fun b ↦ blockTriangularGroup (𝔽 (w (.inr b)))
-        (D.lowerChainBlockNumber m))
-    D.chainLevel (D.lowerChainBlockNumber m) ξ =
-      residueLevel E (D.GridIndex false 0 m) w (Subgroup.pi Set.univ H₀) := by
-  intro m w H₀
-  ext g
-  rw [mem_chainLevel_iff, mem_residueLevel_iff]
-  refine ⟨?_, ?_⟩
-  · rintro ⟨h, rfl, hC, hQ⟩
-    refine ⟨h.prop, (Subgroup.mem_pi _).2 fun i _ ↦ ?_⟩
-    cases i with
-    | inl a =>
-      rw [Subgroup.mem_bot, integralAdelicUnitaryGroup.residuePi_apply]
-      exact hC a.val a.prop
-    | inr b =>
-      rw [mem_blockTriangularGroup_iff, integralAdelicUnitaryGroup.residuePi_apply]
-      exact hQ b.val b.prop
-  · rintro ⟨hg, hpi⟩
-    refine ⟨⟨g, hg⟩, rfl, fun a ha ↦ ?_, fun b hb ↦ ?_⟩
-    · have h1 := (Subgroup.mem_pi _).1 hpi (.inl ⟨a, ha⟩) (Set.mem_univ _)
-      rwa [Subgroup.mem_bot, integralAdelicUnitaryGroup.residuePi_apply] at h1
-    · have h2 := (Subgroup.mem_pi _).1 hpi (.inr ⟨b, hb⟩) (Set.mem_univ _)
-      rwa [mem_blockTriangularGroup_iff, integralAdelicUnitaryGroup.residuePi_apply] at h2
+omit [IsCMField (P.hostField (22 * D.e))] in
+/-- Reindexing `Nat.card (GL (D.GridIndex false 0 j) R)` along `lowerChainGridEquivBlock j`. -/
+private theorem natCard_GL_gridIndex_eq (j : ℕ) (R : Type*) [CommRing R] :
+    Nat.card (GL (D.GridIndex false 0 j) R) =
+      Nat.card (GL (D.GridIndex false 0 0 ⊕ Fin j × Fin (5 * 3 ^ D.e')) R) :=
+  Nat.card_congr (GeneralLinearGroup.reindex R (D.lowerChainGridEquivBlock j)).toEquiv
 
 omit [IsCMField (P.hostField (22 * D.e))] in
-/-- Reindexing along `lowerChainGridEquivBlock m` preserves the index of the block upper triangular
+/-- Reindexing `Nat.card (Matrix (D.GridIndex false 0 1) (D.GridIndex false 0 0) R)` along
+`lowerChainGridEquivBlock 1`. -/
+private theorem natCard_matrix_gridIndex_eq (R : Type*) :
+    Nat.card (Matrix (D.GridIndex false 0 1) (D.GridIndex false 0 0) R) =
+      Nat.card (Matrix (D.GridIndex false 0 0 ⊕ Fin 1 × Fin (5 * 3 ^ D.e'))
+        (D.GridIndex false 0 0) R) :=
+  Nat.card_congr (Matrix.reindex (D.lowerChainGridEquivBlock 1) (Equiv.refl _))
+
+omit [IsCMField (P.hostField (22 * D.e))] in
+/-- Reindexing along `lowerChainGridEquivBlock j` preserves the index of the block upper triangular
 group at every place. -/
-private theorem index_blockTriangularGroup_lowerChainBlockNumber (R : Type*) [CommRing R] :
-    let m := 2 ^ D.e
+private theorem index_blockTriangularGroup_lowerChainBlockNumber (j : ℕ) (R : Type*) [CommRing R] :
     let N := D.GridIndex false 0 0
     let T := Fin (5 * 3 ^ D.e')
-    (blockTriangularGroup R (D.lowerChainBlockNumber m)).index =
+    (blockTriangularGroup R (D.lowerChainBlockNumber j)).index =
       (blockTriangularGroup R
-        (Sum.elim (fun _ ↦ 0) (·.1.succ) : N ⊕ Fin m × T → Fin (m + 1))).index := by
-  intro m N T
-  let eGL : GL (D.GridIndex false 0 m) R ≃* GL (N ⊕ Fin m × T) R :=
-    Units.mapEquiv
-      (Matrix.reindexAlgEquiv R R (D.lowerChainGridEquivBlock m)).toRingEquiv.toMulEquiv
-  have hval (x : N ⊕ Fin m × T) :
-      D.lowerChainBlockNumber m ((D.lowerChainGridEquivBlock m).symm x) =
-        ((Sum.elim (fun _ ↦ 0) (·.1.succ) : N ⊕ Fin m × T → Fin (m + 1)) x).val := by
-    rcases x with (nx | ⟨px, _⟩ | ⟨px, _⟩) | ⟨lx, bx⟩
-    · dsimp only [lowerChainGridEquivBlock, Equiv.coe_fn_symm_mk]
+        (Sum.elim (fun _ ↦ 0) (·.1.succ) : N ⊕ Fin j × T → Fin (j + 1))).index := by
+  intro N T
+  have hval (x : D.GridIndex false 0 j) :
+      ((Sum.elim (fun _ ↦ 0) (·.1.succ) : N ⊕ Fin j × T → Fin (j + 1))
+          (D.lowerChainGridEquivBlock j x)).val = D.lowerChainBlockNumber j x := by
+    rcases x with n | ⟨p, _⟩ | ⟨l, b⟩
+    · simp only [lowerChainGridEquivBlock, Equiv.sumCongr_apply, Sum.map_inl, Sum.elim_inl]
       rw [lowerChainBlockNumber_inl]
       rfl
-    · exact px.elim0
-    · exact px.elim0
-    · dsimp only [lowerChainGridEquivBlock, Equiv.coe_fn_symm_mk]
+    · exact p.elim0
+    · simp only [lowerChainGridEquivBlock, Equiv.sumCongr_apply, Sum.map_inr,
+        Equiv.emptySum_apply_inr, Sum.elim_inr, Fin.val_succ]
       rw [lowerChainBlockNumber_inr_inr]
-      rfl
-  have hmap : (blockTriangularGroup R (D.lowerChainBlockNumber m)).map (eGL : _ →* _) =
-      blockTriangularGroup R (Sum.elim (fun _ ↦ 0) (·.1.succ) : N ⊕ Fin m × T → Fin (m + 1)) := by
-    ext g
-    rw [Subgroup.mem_map]
-    constructor
-    · rintro ⟨u, hu, rfl⟩
-      rw [mem_blockTriangularGroup_iff] at hu ⊢
-      exact fun x y hxy ↦ hu (by rw [hval, hval]; exact hxy)
-    · intro hg
-      rw [mem_blockTriangularGroup_iff] at hg
-      refine ⟨eGL.symm g, ?_, eGL.apply_symm_apply g⟩
-      rw [mem_blockTriangularGroup_iff]
-      intro x y hxy
-      exact hg (by
-        rw [Fin.lt_def, ← hval, ← hval, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
-        exact hxy)
-  rw [← hmap, Subgroup.index_map_equiv]
+  exact BlockTriangularGroup.index_eq_of_lt_iff (D.lowerChainGridEquivBlock j) fun x y ↦ by
+    rw [Fin.lt_def, hval, hval]
 
 /-- Transporting the relative index of `D.chainLevel (D.lowerChainBlockNumber m) ξ` along
 `lowerChainGridEquivBlock m` matches the standard flag level of
@@ -510,32 +370,18 @@ private theorem relIndex_chainLevel_eq_flagLevel
   intro m N T w H
   have hw := ThetaLift.columnFixingPlaces_injective (D.disjoint_auxiliaryPrimePlaces_modulus ξ)
   have hc := D.conjPlace_ne_columnFixingPlaces ξ
-  rw [D.chainLevel_eq_residueLevel_pi ξ, relIndex_residueLevel hw hc, relIndex_residueLevel hw hc,
-    subgroup_index_pi_univ, subgroup_index_pi_univ]
+  rw [chainLevel, ThetaLift.lastLevel_eq_residueLevel_pi, relIndex_residueLevel hw hc,
+    relIndex_residueLevel hw hc, subgroup_index_pi_univ, subgroup_index_pi_univ]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   cases i with
   | inl a =>
     simp only [H, Subgroup.index_bot]
-    exact Nat.card_congr (Units.mapEquiv (Matrix.reindexAlgEquiv (𝔽 (w (.inl a))) (𝔽 (w (.inl a)))
-      (D.lowerChainGridEquivBlock m)).toRingEquiv.toMulEquiv).toEquiv
-  | inr b => exact D.index_blockTriangularGroup_lowerChainBlockNumber (𝔽 (w (.inr b)))
-
-omit [IsCMField (P.hostField (22 * D.e))] in
-/-- Reindexing `Nat.card (GL (D.GridIndex false 0 j) R)` along `lowerChainGridEquivBlock j`. -/
-private theorem natCard_GL_gridIndex_eq (j : ℕ) (R : Type*) [CommRing R] :
-    Nat.card (GL (D.GridIndex false 0 j) R) =
-      Nat.card (GL (D.GridIndex false 0 0 ⊕ Fin j × Fin (5 * 3 ^ D.e')) R) :=
-  Nat.card_congr (Units.mapEquiv (Matrix.reindexAlgEquiv R R
-    (D.lowerChainGridEquivBlock j)).toRingEquiv.toMulEquiv).toEquiv
-
-omit [IsCMField (P.hostField (22 * D.e))] in
-/-- Reindexing `Nat.card (Matrix (D.GridIndex false 0 1) (D.GridIndex false 0 0) R)` along
-`lowerChainGridEquivBlock 1`. -/
-private theorem natCard_matrix_gridIndex_eq (R : Type*) :
-    Nat.card (Matrix (D.GridIndex false 0 1) (D.GridIndex false 0 0) R) =
-      Nat.card (Matrix (D.GridIndex false 0 0 ⊕ Fin 1 × Fin (5 * 3 ^ D.e'))
-        (D.GridIndex false 0 0) R) :=
-  Nat.card_congr (Matrix.reindex (D.lowerChainGridEquivBlock 1) (Equiv.refl _))
+    exact D.natCard_GL_gridIndex_eq m _
+  | inr b =>
+    -- `w (.inr b)` reduces definitionally to `b.val` (`columnFixingPlaces_inr`), and the
+    -- residue-group type depends on the place so it cannot be rewritten.
+    simp only [H]
+    exact D.index_blockTriangularGroup_lowerChainBlockNumber m (𝔽 (w (.inr b)))
 
 /-- Rewriting the products over `columnFixingPlaces` on the right-hand side of
 `ThetaLift.relIndex_residueLevel_mul_div_eq_prod_rallisResidueFactor` into explicit products over
@@ -595,10 +441,12 @@ private theorem prod_columnFixingPlaces_rallis_eq
   rw [hc0, hc1, hqr, hq]
 
 /-- **Normalized last-level index of the lower chain (rational form).** For every `m`-fold twist
-`ξ`, the last-level index `[K₀ : J_ξ(Y_m)]` multiplied by `g₀ · g₁^m / g_m / D_mat^m` equals an
-explicit chosen-place constant times
-`(∏_{w ∈ ξ.modulus} rallisResidueFactor r t q_w)^m / Nm(ξ.modulus)^e`, where `r = 3 ^ D.e'`,
-`t = 5 * r`, `m = 2 ^ D.e`, and `e = m * r * t + m.choose 2 * t ^ 2`. -/
+`ξ` with `m = 2 ^ D.e`, `r = 3 ^ D.e'`, and `t = 5 * r`, let
+`J_ξ^last = D.chainLevel (D.lowerChainBlockNumber m) ξ`,
+`g_j = [K₀ : D.lowerChainStepLevel ξ j]`, `D_mat` be the number of `Y_1 × Y_0` matrices modulo
+`D.triangleRayModulus false ξ`, and `q_w = Nat.card (𝔽_w)` be the residue field cardinality at `w`.
+Then `[K₀ : J_ξ^last] · g_0 · g_1^m / g_m / D_mat^m` equals an explicit chosen-place constant times
+`(∏_{w ∈ ξ.modulus} rallisResidueFactor r t q_w)^m / (∏_{w ∈ ξ.modulus} q_w)^(m * r * t + m.choose 2 * t ^ 2)`. -/
 theorem relIndex_chainLevel_mul_div_eq_prod_rallisResidueFactor
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) :
     let m := 2 ^ D.e

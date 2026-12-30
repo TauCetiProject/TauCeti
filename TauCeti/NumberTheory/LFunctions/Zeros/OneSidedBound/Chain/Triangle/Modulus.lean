@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.LastLevel.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ConjFreeModulus
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Nonempty
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # The modulus of the triangles of the theta chain
@@ -28,6 +31,9 @@ the places of `ξ'`. No two of these places are conjugate, so this modulus is co
 
 * `TauCeti.OneSidedBound.AdmissibleData.mem_support_triangleRayModulus_iff`: its places.
 * `TauCeti.OneSidedBound.AdmissibleData.isConjFree_triangleRayModulus`: it is conjugation-free.
+* `TauCeti.OneSidedBound.AdmissibleData.natCard_matrix_quotient_triangleRayModulus_false`: the
+  number of `Y_1 × Y_0` matrices modulo `D.triangleRayModulus false ξ` as a product over the
+  auxiliary and twist places.
 -/
 
 public section
@@ -100,5 +106,38 @@ theorem isConjFree_triangleRayModulus {m : ℕ} (z : Bool)
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) : (D.triangleRayModulus z ξ).IsConjFree :=
   (D.isConjFree_ofIdeal_twistModulus _ _).of_finitePart_le (by
     rw [triangleRayModulus_finitePart, Modulus.ofIdeal_finitePart, triangleModulus_eq_twistModulus])
+
+/-- The number of `Y_1 × Y_0` matrices modulo `D.triangleRayModulus false ξ` is the product of the
+corresponding matrix counts over the auxiliary places and the twist places `ξ.modulus`. -/
+theorem natCard_matrix_quotient_triangleRayModulus_false {m : ℕ}
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
+    Nat.card (Matrix (D.GridIndex false 0 1) (D.GridIndex false 0 0)
+        (FiniteAdeleRing.integralAdeles (𝓞 E) E ⧸
+          FiniteAdeleRing.completedIdeal E (D.triangleRayModulus false ξ).finitePart)) =
+      ∏ i : D.auxiliaryPrimePlaces ⊕ ξ.modulus,
+        Nat.card (Matrix (D.GridIndex false 0 1) (D.GridIndex false 0 0)
+          (IsLocalRing.ResidueField
+            ((ThetaLift.columnFixingPlaces
+              D.auxiliaryPrimePlaces ξ.modulus i).adicCompletionIntegers E))) := by
+  classical
+  have hmod : (D.triangleRayModulus false ξ).finitePart =
+      ∏ w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus, w.asIdeal := by
+    rw [triangleRayModulus_finitePart, triangleModulus_eq_twistModulus]
+    exact D.twistModulus_one_eq_prod ξ
+  have hcard : Nat.card (FiniteAdeleRing.integralAdeles (𝓞 E) E ⧸
+        FiniteAdeleRing.completedIdeal E (D.triangleRayModulus false ξ).finitePart) =
+      ∏ i : D.auxiliaryPrimePlaces ⊕ ξ.modulus,
+        Nat.card (IsLocalRing.ResidueField
+          ((ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus i).adicCompletionIntegers
+            E)) := by
+    rw [FiniteAdeleRing.natCard_quotient_completedIdeal E
+        (D.triangleRayModulus false ξ).finitePart_ne_bot,
+      hmod, map_prod, Finset.prod_union (D.disjoint_auxiliaryPrimePlaces_modulus ξ),
+      Fintype.prod_sum_type,
+      ← Finset.prod_coe_sort D.auxiliaryPrimePlaces (fun w ↦ Ideal.absNorm w.asIdeal),
+      ← Finset.prod_coe_sort ξ.modulus (fun w ↦ Ideal.absNorm w.asIdeal)]
+    simp only [HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm,
+      ThetaLift.columnFixingPlaces_inl, ThetaLift.columnFixingPlaces_inr]
+  simp only [Matrix, Nat.card_fun, hcard, Finset.prod_pow]
 
 end TauCeti.OneSidedBound.AdmissibleData

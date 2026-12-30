@@ -231,6 +231,24 @@ theorem lastLevel_eq_columnFixingLevel (C Q : Finset (HeightOneSpectrum (𝓞 E)
     lastLevel C Q b = columnFixingLevel C Q Set.univ b := by
   rw [lastLevel]
 
+/-- The last level is the residue level of the place-by-place subgroup that is trivial at the
+chosen places `C` and `blockTriangularGroup` at the twist places `Q`. -/
+theorem lastLevel_eq_residueLevel_pi (C Q : Finset (HeightOneSpectrum (𝓞 E))) (b : ι → β) :
+    lastLevel C Q b =
+      residueLevel E ι (columnFixingPlaces C Q) (Subgroup.pi Set.univ fun
+        | .inl _ => ⊥
+        | .inr w =>
+          blockTriangularGroup (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) b) := by
+  rw [lastLevel_eq_columnFixingLevel, columnFixingLevel_eq_residueLevel]
+  congr 1
+  ext h
+  rw [mem_columnFixingResidueSubgroup_iff, Subgroup.mem_pi]
+  simp only [Set.mem_univ, true_implies, Sum.forall, columnRowFixingSubgroup_univ_left]
+  -- `columnFixingPlaces C Q` reduces definitionally on `.inl`/`.inr` (`columnFixingPlaces_inl`,
+  -- `columnFixingPlaces_inr`), and the residue-group type depends on the place so it cannot be
+  -- rewritten.
+  exact Iff.rfl
+
 /-- For an integral point, no choice of a lift to integral coordinates is needed to test
 membership in the last level. -/
 @[simp] theorem coe_mem_lastLevel_iff {C Q : Finset (HeightOneSpectrum (𝓞 E))} {b : ι → β}

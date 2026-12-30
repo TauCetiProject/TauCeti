@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LiftWeightCompatibility
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetLattice
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.LastLevel.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ConjFreeModulus
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AutomorphicOfTame
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.ModulusIdeal
@@ -155,6 +156,17 @@ theorem conjPlace_ne_of_mem_union {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ 
     v.conjPlace ≠ w := fun h ↦
   HeightOneSpectrum.conjPlace_notMem_of_disjoint
     (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ) hv (h.symm ▸ hw)
+
+/-- The places `ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus` are pairwise
+non-conjugate. -/
+theorem conjPlace_ne_columnFixingPlaces {m : ℕ}
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (i j : D.auxiliaryPrimePlaces ⊕ ξ.modulus) :
+    (ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus i).conjPlace ≠
+      ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus j :=
+  D.conjPlace_ne_of_mem_union ξ
+    (by cases i with | inl w => exact Or.inl w.prop | inr w => exact Or.inr w.prop)
+    (by cases j with | inl w => exact Or.inl w.prop | inr w => exact Or.inr w.prop)
 
 /-- For `c ≠ 0`, the prime ideals dividing `D.twistModulus ξ c` are precisely the auxiliary
 places of `D` together with the places in `ξ.modulus`. -/

@@ -1035,18 +1035,12 @@ private theorem exists_integral_extendGL_one {m : ℕ} (ξ : MFoldTwist E (D.p�
       (∀ w : D.auxiliaryPrimePlaces,
         residueProj E _ w.val k = (D.lowerChainFirstBlock (2 ^ D.e)).extendGL _ (s w)) ∧
       (∀ w ∈ ξ.modulus, residueProj E _ w k = 1) := by
-  have hmem (i : D.auxiliaryPrimePlaces ⊕ ξ.modulus) :
-      ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus i ∈
-        (D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _) := by
-    rcases i with w | w
-    · exact Set.mem_union_left _ w.prop
-    · exact Set.mem_union_right _ w.prop
   have hsurj : Function.Surjective
       (residuePi E (D.GridIndex false 0 (2 ^ D.e))
         (ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus)) :=
     integralAdelicUnitaryGroup.residuePi_surjective
       (ThetaLift.columnFixingPlaces_injective (D.disjoint_auxiliaryPrimePlaces_modulus ξ))
-      fun v w ↦ D.conjPlace_ne_of_mem_union ξ (hmem v) (hmem w)
+      (D.conjPlace_ne_columnFixingPlaces ξ)
   let g : ∀ i : D.auxiliaryPrimePlaces ⊕ ξ.modulus,
       GL (D.GridIndex false 0 (2 ^ D.e))
         (ResidueField
