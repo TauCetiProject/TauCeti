@@ -17,8 +17,9 @@ import TauCeti.RingTheory.KrullSchmidt.DirectSum
 
 Characters detect decompositions of finite-dimensional semisimple representations in
 characteristic zero. For irreducible summands, the module multiplicity theorem and
-Krull–Schmidt uniqueness apply via the monoid algebra. Every finite-dimensional semisimple
-representation is a finite direct sum of irreducible subrepresentations.
+Krull–Schmidt uniqueness apply via the monoid algebra. Every semisimple representation that is
+finitely generated over the monoid algebra is a finite direct sum of irreducible
+subrepresentations.
 -/
 
 public section
@@ -45,14 +46,14 @@ theorem nonempty_equiv_directSum_iff_character_eq_sum [CharZero k] [Fintype ι]
   exact ⟨fun ⟨e⟩ ↦ char_iso e, nonempty_equiv_of_character_eq_of_isSemisimpleRepresentation _ _⟩
 
 variable (ρ) in
-/-- **A finite-dimensional semisimple representation is a finite direct sum of irreducible
-subrepresentations.** The monoid need not be finite, and the field is arbitrary. -/
-theorem exists_nonempty_equiv_directSum_isIrreducible [FiniteDimensional k V]
+/-- **A finitely generated semisimple representation is a finite direct sum of irreducible
+subrepresentations.** Finite generation is over the monoid algebra, so it holds in particular for a
+finite-dimensional representation. The monoid need not be finite, and the field is arbitrary. -/
+theorem exists_nonempty_equiv_directSum_isIrreducible [Module.Finite k[G] ρ.asModule]
     [ρ.IsSemisimpleRepresentation] :
     ∃ (m : ℕ) (S : Fin m → Subrepresentation ρ), (∀ i, (S i).toRepresentation.IsIrreducible) ∧
       Nonempty (ρ.Equiv (directSum fun i ↦ (S i).toRepresentation)) := by
   have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
-  have : Module.Finite k[G] ρ.asModule := .of_restrictScalars_finite k k[G] ρ.asModule
   obtain ⟨m, N, e, hN⟩ := IsSemisimpleModule.exists_linearEquiv_fin_dfinsupp k[G] ρ.asModule
   -- The simple submodules are carried by subrepresentations.
   obtain ⟨S, rfl⟩ : ∃ S : Fin m → Subrepresentation ρ, (fun i ↦ (S i).asSubmodule) = N :=

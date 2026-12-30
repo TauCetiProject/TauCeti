@@ -249,9 +249,7 @@ theorem IsPolynomialRep.nonneg_of_weightSpace_ne_bot (h : IsPolynomialRep ρ) {l
     (hl : weightSpace ρ l ≠ ⊥) (i : Fin n) : 0 ≤ l i := by
   obtain ⟨w, hw, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hl
   obtain ⟨b, P, hP⟩ := (isPolynomialRep_iff ρ).mp h
-  obtain ⟨j, hj⟩ : ∃ j, b.repr w j ≠ 0 := by
-    by_contra! h0
-    exact hw0 (b.ext_elem fun j ↦ by rw [h0 j, map_zero, zero_apply])
+  obtain ⟨j, hj⟩ := Finsupp.ne_iff.mp (b.repr.map_ne_zero_iff.mpr hw0)
   by_contra! hi
   -- The entries of `diag(1, …, X, …, 1)` specialize at `X = z` to those of `diag(1, …, z, …, 1)`.
   let D : Matrix (Fin n) (Fin n) (Polynomial ℂ) := diagonal (Pi.mulSingle i Polynomial.X)
@@ -272,13 +270,13 @@ theorem IsPolynomialRep.nonneg_of_weightSpace_ne_bot (h : IsPolynomialRep ρ) {l
       (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle i z))) w) j
     rw [apply_of_mem_weightSpace hw, weightChar_apply, torusCharacter_mulSingle] at hw'
     simpa [p, Polynomial.eval_finsetSum, hentry, mulVec, dotProduct] using hw'
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, l i = -((k + 1 : ℕ) : ℤ) := ⟨(-l i - 1).toNat, by lia⟩
+  obtain ⟨k, hk⟩ := Int.eq_negSucc_of_lt_zero hi
   have hX : Polynomial.X ^ (k + 1) * p = Polynomial.C (b.repr w j) := by
     refine Polynomial.eq_of_infinite_eval_eq _ _
       ((Set.finite_singleton (0 : ℂ)).infinite_compl.mono fun z hz ↦ ?_)
     have hz' : z ≠ 0 := hz
     have := hp (Units.mk0 z hz')
-    rw [Units.val_mk0, hk, _root_.zpow_neg, zpow_natCast] at this
+    rw [Units.val_mk0, hk, zpow_negSucc] at this
     simp [this, hz']
   exact hj (by simpa using (congrArg (Polynomial.eval 0) hX).symm)
 

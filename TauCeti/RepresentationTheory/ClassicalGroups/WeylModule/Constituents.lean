@@ -7,10 +7,10 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Classification
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Laurent
+import TauCeti.RepresentationTheory.ClassicalGroups.Rational.Multiplicity
 import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Decomposition
 import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
-import TauCeti.RepresentationTheory.Rep.DirectSum.Character
 import TauCeti.RepresentationTheory.Rep.DirectSum.Decomposition
 
 /-!
@@ -33,18 +33,15 @@ in `n` variables, so their coefficients are arbitrary. Rationality cannot be dro
 representation of `GL 1 ℂ = ℂˣ` on `ℂ²` by the matrices `!![1, log |t|; 0, 1]` has character `2`,
 twice the trivial one, but the trivial representation has multiplicity one in it.
 
-The proof compares `ρ` with the direct sum of `c_λ` copies of each `V_λ`. The two have the same
-torus character, so they are equivalent
-(`TauCeti.IsRationalRep.nonempty_equiv_of_forall_character_diagGL_eq`), and in a direct sum of
-irreducible representations the multiplicity is the number of summands of the given class. This
-gives the uniqueness of the coefficients as well. For existence, a polynomial representation has
-only nonnegative weights (`TauCeti.IsPolynomialRep.nonneg_of_weightSpace_ne_bot`), so only the
-`V_λ` with `λ` the weight of a Young diagram occur in it.
+The multiplicity formulas are the case of the Weyl modules in
+`TauCeti.IsRationalRep.finrank_intertwiningMap_eq_of_character_diagonal_eq_sum`, which holds for any
+family of pairwise non-isomorphic irreducible rational representations. They give the uniqueness of
+the coefficients as well. For existence, a polynomial representation has only nonnegative weights
+(`TauCeti.IsPolynomialRep.nonneg_of_weightSpace_ne_bot`), so only the `V_λ` with `λ` the weight of a
+Young diagram occur in it.
 
 ## Main results
 
-* `TauCeti.IsRationalRep.finrank_intertwiningMap_eq_of_character_diagonal_eq_sum`: the multiplicity
-  formula for an arbitrary family of pairwise non-isomorphic irreducible rational representations.
 * `TauCeti.IsRationalRep.existsUnique_character_diagonal_eq_sum_rationalWeylFDRep` and
   `TauCeti.IsRationalRep.finrank_intertwiningMap_rationalWeylFDRep`: the unique expansion of the
   torus character of a rational representation, and its coefficients as multiplicities.
@@ -74,6 +71,7 @@ only nonnegative weights (`TauCeti.IsPolynomialRep.nonneg_of_weightSpace_ne_bot`
 public section
 
 open CategoryTheory Matrix Representation
+open scoped MonoidAlgebra
 
 namespace TauCeti
 
@@ -84,46 +82,14 @@ variable {n : ℕ} {W : Type*} [AddCommGroup W] [Module ℂ W]
 
 namespace IsRationalRep
 
-/-- **Multiplicities are coordinates of the torus character.** Let `Z i` be pairwise non-isomorphic
-simple rational representations of `GL n ℂ`. If the character of a rational representation `ρ` is
-`∑ i, c i * χ_{Z i}` on the diagonal torus, with natural coefficients `c`, then `Z i` has
-multiplicity `c i` in `ρ`. -/
-theorem finrank_intertwiningMap_eq_of_character_diagonal_eq_sum (hρ : IsRationalRep ρ)
-    {κ : Type*} (Z : κ → FDRep ℂ (GL (Fin n) ℂ)) [∀ i, Simple (Z i)]
-    (hZ : ∀ i, IsRationalRep (Z i).ρ) (hne : ∀ i j, Nonempty (Z i ≅ Z j) → i = j) (c : κ →₀ ℕ)
-    (hc : ∀ t : Fin n → ℂˣ, ρ.character (GeneralLinearGroup.diagonal t) =
-      c.sum fun i m ↦ (m : ℂ) * (Z i).character (GeneralLinearGroup.diagonal t)) (i : κ) :
-    Module.finrank ℂ (IntertwiningMap (Z i).ρ ρ) = c i := by
-  classical
-  have (i : κ) : Representation.IsIrreducible (Z i).ρ := FDRep.isIrreducible_of_simple _
-  -- `ρ` has the character of the direct sum of `c i` copies of each `Z i`.
-  obtain ⟨e⟩ : Nonempty (ρ.Equiv
-      (Representation.directSum fun p : Σ i : c.support, Fin (c i) ↦ (Z p.1).ρ)) := by
-    refine hρ.nonempty_equiv_of_forall_character_diagGL_eq
-      (IsRationalRep.directSum fun p ↦ hZ p.1) fun t ↦ ?_
-    simp only [hc, char_directSum, Fintype.sum_sigma, FDRep.character_ρ, Finset.sum_const,
-      Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    exact (Finset.sum_coe_sort c.support fun i ↦
-      (c i : ℂ) * (Z i).character (GeneralLinearGroup.diagonal t)).symm
-  have hiff (j : κ) : Nonempty (Representation.Equiv (Z i).ρ (Z j).ρ) ↔ i = j := by
-    rw [← nonempty_fdRepIso_iff]
-    exact ⟨hne i j, fun h ↦ h ▸ ⟨Iso.refl _⟩⟩
-  -- Count the summands isomorphic to `Z i`.
-  simp only [e.finrank_intertwiningMap_eq_natCard, hiff]
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter, Fintype.sum_sigma]
-  have hsum (j : c.support) : (∑ _x : Fin (c j), if i = j then 1 else 0) =
-      if i = j then c j else 0 := by
-    split_ifs <;> simp
-  refine (Finset.sum_congr rfl fun j _ ↦ hsum j).trans ?_
-  rw [Finset.sum_coe_sort c.support fun j ↦ if i = j then c j else 0, Finset.sum_ite_eq]
-  simp [eq_comm]
-
 /-- **A rational representation of `GL n ℂ` is a finite direct sum of rational Weyl modules.** -/
 theorem exists_nonempty_equiv_directSum_rationalWeylRep (hρ : IsRationalRep ρ) :
     ∃ (m : ℕ) (l : Fin m → DominantWeight n),
       Nonempty (ρ.Equiv (Representation.directSum fun i ↦ rationalWeylRep ℂ n (l i))) := by
   have := hρ.finite
   have := hρ.isSemisimpleRepresentation
+  have : Module.Finite ℂ[GL (Fin n) ℂ] ρ.asModule :=
+    .of_restrictScalars_finite ℂ ℂ[GL (Fin n) ℂ] ρ.asModule
   obtain ⟨m, S, hS, ⟨e⟩⟩ := ρ.exists_nonempty_equiv_directSum_isIrreducible
   -- Each summand is a quotient of `ρ`, by an equivariant projection, so it is rational.
   have hrat (i : Fin m) : IsRationalRep (S i).toRepresentation := by
@@ -188,10 +154,8 @@ theorem finrank_intertwiningMap_schurFunctor (hρ : IsRationalRep ρ) (c : Young
     simp only [char_weylFDRepOfShape_diagonal_eq_eval_diagramSchurPoly]
     exact (hc t).trans (Finsupp.sum_subtypeDomain_index hsupp).symm
   · rw [Finsupp.notMem_support_iff.mp fun h ↦ hμ (hsupp μ h)]
-    have : Subsingleton (weylModuleOfShape ℂ n μ).toSubmodule := by
-      rw [(weylModuleOfShape_eq_bot_iff ℂ n μ).mpr (not_le.mp hμ),
-        Subrepresentation.toSubmodule_bot]
-      infer_instance
+    have : Subsingleton (weylModuleOfShape ℂ n μ).toSubmodule :=
+      not_nontrivial_iff_subsingleton.mp fun h ↦ hμ ((nontrivial_weylModuleOfShape_iff ℂ n μ).mp h)
     have : Subsingleton (IntertwiningMap (schurFunctor n μ).ρ ρ) :=
       (IntertwiningMap.toLinearMap_injective _ _).subsingleton
     exact Module.finrank_zero_of_subsingleton
@@ -271,9 +235,12 @@ theorem finrank_hom_rationalWeylFDRep (V : FDRep ℂ (GL (Fin n) ℂ)) (hV : IsR
       c.sum fun l m ↦ (m : ℂ) *
         (rationalWeylFDRep ℂ n l).character (GeneralLinearGroup.diagonal t))
     (l : DominantWeight n) :
-    Module.finrank ℂ (rationalWeylFDRep ℂ n l ⟶ V) = c l :=
-  ((forget₂HomLinearEquiv _ V).symm ≪≫ₗ Rep.homLinearEquiv _ _).finrank_eq.trans
-    (hV.finrank_intertwiningMap_rationalWeylFDRep c hc l)
+    Module.finrank ℂ (rationalWeylFDRep ℂ n l ⟶ V) = c l := by
+  have h := ((forget₂HomLinearEquiv (rationalWeylFDRep ℂ n l) V).symm ≪≫ₗ
+    Rep.homLinearEquiv _ _).finrank_eq
+  rw [forget₂_ρ, forget₂_ρ] at h
+  exact h.trans (hV.finrank_intertwiningMap_rationalWeylFDRep c
+    (by simpa only [character_ρ] using hc) l)
 
 /-- **Multiplicities are Schur coordinates, in `FDRep`.** If `V` is rational, for example
 polynomial, and its character on the diagonal torus is `∑_ν c_ν s_ν(t₁, …, tₙ)`, with natural
@@ -284,9 +251,12 @@ theorem finrank_hom_schurFunctor (V : FDRep ℂ (GL (Fin n) ℂ)) (hV : IsRation
     (hc : ∀ t : Fin n → ℂˣ, V.character (GeneralLinearGroup.diagonal t) =
       c.sum fun ν m ↦ (m : ℂ) *
         MvPolynomial.eval (fun i ↦ (t i : ℂ)) (diagramSchurPoly n ℂ ν)) (μ : YoungDiagram) :
-    Module.finrank ℂ (schurFunctor n μ ⟶ V) = c μ :=
-  ((forget₂HomLinearEquiv _ V).symm ≪≫ₗ Rep.homLinearEquiv _ _).finrank_eq.trans
-    (hV.finrank_intertwiningMap_schurFunctor c hsupp hc μ)
+    Module.finrank ℂ (schurFunctor n μ ⟶ V) = c μ := by
+  have h := ((forget₂HomLinearEquiv (schurFunctor n μ) V).symm ≪≫ₗ
+    Rep.homLinearEquiv _ _).finrank_eq
+  rw [forget₂_ρ, forget₂_ρ] at h
+  exact h.trans (hV.finrank_intertwiningMap_schurFunctor c hsupp
+    (by simpa only [character_ρ] using hc) μ)
 
 end FDRep
 
