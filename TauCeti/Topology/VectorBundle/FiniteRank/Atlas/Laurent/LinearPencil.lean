@@ -116,19 +116,21 @@ theorem linearPencilHom_eq_laurentHom (a b : E ⟶ F) :
 /-- The fibre map of the pencil `z a + b` over `(x, z)` is its value at `z`. -/
 @[simp] theorem fiberMap_linearPencilHom (a b : E ⟶ F) (x : X) (z : Circle) :
     (linearPencilHom a b).fiberMap (x, z) = (z : ℂ) • a.fiberMap x + b.fiberMap x := by
-  rw [linearPencilHom_def, fiberMap_add]
-  -- The fibre over `(x, z)` is that over `x` only by unfolding `pullback`, so the lemmas are
-  -- applied by unification.
-  refine congrArg₂ (· + ·) ((fiberMap_smul _ _ _).trans <| congrArg₂ (· • ·) ?_
-    (fiberMap_pullbackMap .fst a (x, z))) (fiberMap_pullbackMap .fst b (x, z))
-  rw [circlePow_apply, zpow_one]
+  have h : ((.single 1 a + .single 0 b : ℤ →₀ (E ⟶ F)).sum fun k f ↦ (z : ℂ) ^ k • f.fiberMap x) =
+      (z : ℂ) • a.fiberMap x + b.fiberMap x := by
+    rw [Finsupp.sum_add_index' (by simp) (by simp)]
+    simp
+  rw [linearPencilHom_eq_laurentHom]
+  -- The fibre over `(x, z)` is that over `x` only by unfolding `pullback`, so the lemma is applied
+  -- by unification.
+  exact (fiberMap_laurentHom _ x z).trans h
 
 /-- The value of the pencil `z a + b` at a point `z` of the circle. -/
 @[simp] theorem sliceHom_linearPencilHom (z : Circle) (a b : E ⟶ F) :
-    sliceHom z (linearPencilHom a b) = algebraMap ℂ C(X, ℂ) z • a + b :=
-  -- As above, the fibres over `(x, z)` and over `x` agree by unfolding `pullback`.
-  hom_ext fun x ↦ (fiberMap_sliceHom z _ x).trans <| (fiberMap_linearPencilHom a b x z).trans <| by
-    rw [fiberMap_add, fiberMap_smul, algebraMap_apply, Algebra.algebraMap_self_apply]
+    sliceHom z (linearPencilHom a b) = algebraMap ℂ C(X, ℂ) z • a + b := by
+  rw [linearPencilHom_eq_laurentHom, sliceHom_laurentHom,
+    Finsupp.sum_add_index' (by simp) (by simp)]
+  simp
 
 /-- A pencil is invertible exactly when all its values are bijective. -/
 theorem isIso_linearPencilHom_iff {a b : E ⟶ F} :
@@ -156,20 +158,18 @@ instance isIso_add_of_isIso_linearPencilHom (a b : E ⟶ F) [IsIso (linearPencil
 theorem linearPencilHom_comp_pullbackMap {a b : E ⟶ F} {a' b' : E' ⟶ F'} {g : E ⟶ E'}
     {g' : F ⟶ F'} (ha : a ≫ g' = g ≫ a') (hb : b ≫ g' = g ≫ b') :
     linearPencilHom a b ≫ pullbackMap .fst g' = pullbackMap .fst g ≫ linearPencilHom a' b' := by
-  simp only [linearPencilHom_def, Preadditive.add_comp, Preadditive.comp_add, Linear.smul_comp,
-    Linear.comp_smul, ← pullbackMap_comp, ha, hb]
+  simp [linearPencilHom_eq_laurentHom, Finsupp.mapRange_add, ha, hb, -map_add]
 
 /-- Pulling a pencil back along `h : Y → X` pulls back its coefficients. -/
 @[simp] theorem pullbackMap_linearPencilHom {Y : Type w} [TopologicalSpace Y] (h : C(Y, X))
     (a b : E ⟶ F) :
     pullbackMap (h.prodMap (.id Circle)) (linearPencilHom a b) =
       linearPencilHom (pullbackMap h a) (pullbackMap h b) := by
+  rw [linearPencilHom_eq_laurentHom, linearPencilHom_eq_laurentHom]
   -- Both sides are maps between the pullbacks of `E` and `F` along `(y, z) ↦ h y`, which agree
-  -- literally by `pullback_comp`.
-  refine hom_ext fun ⟨y, z⟩ ↦ ?_
-  have hr := fiberMap_linearPencilHom (pullbackMap h a) (pullbackMap h b) y z
-  rw [fiberMap_pullbackMap, fiberMap_pullbackMap] at hr
-  exact (fiberMap_pullbackMap _ _ _).trans <| (fiberMap_linearPencilHom a b (h y) z).trans hr.symm
+  -- literally by `pullback_comp`, so the lemma is applied by unification.
+  refine (pullbackMap_laurentHom h _).trans (congrArg laurentHom ?_)
+  rw [Finsupp.mapRange_add (pullbackMap_add h), Finsupp.mapRange_single, Finsupp.mapRange_single]
 
 /-- The pullback of an invertible pencil is invertible. -/
 instance isIso_linearPencilHom_pullbackMap {Y : Type w} [TopologicalSpace Y] (h : C(Y, X))
@@ -323,11 +323,12 @@ theorem spectralProjector_pencilOperator_eq_ball [IsIso (linearPencilHom a b)] [
       spectralProjector (-(b ≫ inv a)) (ball 0 1)
         (spectrumAvoids_neg_comp_inv_frontier_ball a b) := by
   -- The operator `S` has inverse `1 - T`, where `T = -a⁻¹ b`.
+  have hT : 𝟙 E - -(b ≫ inv a) = (a + b) ≫ inv a := by simp
   have h₁ : pencilOperator a b ≫ (𝟙 E - -(b ≫ inv a)) = 𝟙 E := by
-    rw [sub_neg_eq_add, ← IsIso.hom_inv_id a, ← Preadditive.add_comp, pencilOperator_comp_add_assoc]
+    rw [hT, pencilOperator_comp_add_assoc, IsIso.hom_inv_id]
   have h₂ : (𝟙 E - -(b ≫ inv a)) ≫ pencilOperator a b = 𝟙 E := by
-    rw [sub_neg_eq_add, ← IsIso.hom_inv_id a, ← Preadditive.add_comp, pencilOperator_def,
-      Category.assoc, IsIso.inv_hom_id_assoc, IsIso.hom_inv_id, IsIso.hom_inv_id]
+    rw [hT, pencilOperator_def]
+    simp [-Preadditive.add_comp]
   refine spectralProjector_eq_of_maxGenEigenspace_le _ _ fun x ν _ ↦ ?_
   let g : LinearMap.GeneralLinearGroup ℂ (E.Fiber x) :=
     ⟨(pencilOperator a b).fiberMap x, (𝟙 E - -(b ≫ inv a)).fiberMap x,
@@ -352,16 +353,12 @@ private theorem exists_smul_add_moebius {t : ℝ} (ht : |t| ≠ 1) (z : Circle) 
   have hc : 1 + (t : ℂ) * z ≠ 0 := by
     intro h
     have := congrArg norm (eq_neg_of_add_eq_zero_right h)
-    rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_real, Real.norm_eq_abs, norm_neg,
-      norm_one] at this
-    exact ht this
+    exact ht (by simpa using this)
   have hm : ‖((z : ℂ) + t) / (1 + t * z)‖ = 1 := by
     rw [norm_div, div_eq_one_iff_eq (norm_ne_zero_iff.2 hc)]
     have h := (Complex.norm_one_sub_conj_mul_comm z (-t)).trans
       (Complex.norm_one_sub_conj_mul z.norm_coe)
-    rw [norm_sub_rev (-(t : ℂ)), map_neg, Complex.conj_ofReal, neg_mul, sub_neg_eq_add,
-      sub_neg_eq_add] at h
-    exact h.symm
+    simpa [norm_sub_rev (-(t : ℂ))] using h.symm
   refine ⟨Units.mk0 _ hc, ⟨_, mem_sphere_zero_iff_norm.2 hm⟩, fun a b ↦ ?_⟩
   have h1 := congrArg (algebraMap ℂ C(X, ℂ)) (mul_div_cancel₀ ((z : ℂ) + t) hc)
   simp only [map_mul, map_add, map_one] at h1
@@ -394,8 +391,9 @@ theorem smul_pencilOperator_moebius [IsIso (linearPencilHom a b)] {t : ℝ}
       algebraMap ℂ C(X, ℂ) (1 + t) • (a + b) := by
     simp only [map_add, map_one]
     module
-  rw [← cancel_mono (a + b), Linear.smul_comp, ← Linear.comp_smul, ← h', h, Preadditive.add_comp,
-    Linear.smul_comp, Linear.smul_comp, pencilOperator_comp_add, Category.id_comp, map_sub, map_one]
+  rw [← cancel_mono (a + b), Linear.smul_comp, ← Linear.comp_smul, ← h', h]
+  simp only [Preadditive.add_comp, Linear.smul_comp, pencilOperator_comp_add, Category.id_comp,
+    map_sub, map_one]
   module
 
 /-- The Möbius reparametrizations `z (a + t b) + (t a + b)` of an invertible pencil `z a + b`, for
@@ -414,8 +412,9 @@ theorem spectralProjector_pencilOperator_moebius [IsIso (linearPencilHom a b)] {
   refine (spectralProjector_eq_of_maxGenEigenspace_le _ _ fun x ν _ ↦
     ⟨(1 + t : ℂ)⁻¹ * ((1 - t) * ν + t), ?_, ?_⟩).symm
   · have : ((1 + t : ℂ)⁻¹ * ((1 - t) * ν + t)).re = (1 + t)⁻¹ * ((1 - t) * ν.re + t) := by
-      rw [← Complex.ofReal_one, ← Complex.ofReal_add, ← Complex.ofReal_sub, ← Complex.ofReal_inv,
-        Complex.re_ofReal_mul, Complex.add_re, Complex.re_ofReal_mul, Complex.ofReal_re]
+      have h : (1 + t : ℂ)⁻¹ * ((1 - t) * ν + t) =
+          ((1 + t)⁻¹ : ℝ) * (((1 - t : ℝ) : ℂ) * ν + t) := by simp
+      simp [h, -Complex.ofReal_inv, -Complex.ofReal_sub]
     simp only [Set.mem_ofPred_eq, this]
     rw [lt_inv_mul_iff₀ (by linarith)]
     constructor <;> intro h <;> nlinarith
@@ -433,8 +432,11 @@ theorem isOpen_setOf_isIso_add_smul [CompactSpace X] :
   let ψ : E.pullback (ContinuousMap.fst : C(X × ℂ, X)) ⟶ F.pullback ContinuousMap.fst :=
     pullbackMap .fst a + (.snd : C(X × ℂ, ℂ)) • pullbackMap .fst b
   have h (t : ℂ) : sliceHom t ψ = a + algebraMap ℂ C(X, ℂ) t • b := by
-    rw [map_add, sliceHom_smul, sliceHom_pullbackMap, sliceHom_pullbackMap]
-    congr 2
+    have ht : (.snd : C(X × ℂ, ℂ)).comp ((ContinuousMap.id X).prodMk (.const X t)) =
+        algebraMap ℂ C(X, ℂ) t := by
+      ext x
+      simp
+    rw [map_add, sliceHom_smul, sliceHom_pullbackMap, sliceHom_pullbackMap, ht]
   simpa only [h] using isOpen_setOf_isIso_sliceHom ψ
 
 /-- Over a compact base, the leading coefficient `a + t b` of `z (a + t b) + (t a + b)` is an

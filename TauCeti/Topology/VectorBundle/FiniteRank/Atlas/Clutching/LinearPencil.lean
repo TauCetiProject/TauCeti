@@ -136,7 +136,7 @@ private theorem nonempty_sphereClutchingFunctor_obj_iso_of_one_half_lt {V : Fini
   have key : (ζ : ℂ) ^ k • ((ζ : ℂ) • S.fiberMap x v + (𝟙 V - S).fiberMap x v) =
       (1 - w : ℂ) • S.fiberMap x ((ζ : ℂ) ^ (k + 1) • v) + (w : ℂ) • (ζ : ℂ) ^ (k + 1) • v := by
     have hζ : (ζ : ℂ) ≠ 0 := ζ.coe_ne_zero
-    rw [fiberMap_sub, fiberMap_id, map_smul, zpow_add_one₀ hζ, coe_circleToClosedBall,
+    simp only [fiberMap_sub, fiberMap_id, map_smul, zpow_add_one₀ hζ, w, coe_circleToClosedBall,
       Circle.coe_inv, LinearMap.sub_apply, LinearMap.id_apply]
     match_scalars
     · field_simp
@@ -164,7 +164,8 @@ private theorem nonempty_sphereClutchingFunctor_obj_iso_of_lt_one_half {W : Fini
     (P := ⟨W, W, f⟩) (Q := ⟨W, W, q⟩)).2 ⟨α, .refl _, fun x ζ v ↦ ?_⟩
   have key : (circleToClosedBall zero_le_one ζ - 1 : ℂ) • S.fiberMap x v + (1 : ℂ) • v =
       (ζ : ℂ) • S.fiberMap x v + (𝟙 W - S).fiberMap x v := by
-    rw [fiberMap_sub, fiberMap_id, coe_circleToClosedBall, LinearMap.sub_apply, LinearMap.id_apply]
+    simp only [fiberMap_sub, fiberMap_id, coe_circleToClosedBall, LinearMap.sub_apply,
+      LinearMap.id_apply]
     module
   rw [hf, hq, Iso.refl_hom, fiberMap_id]
   exact (fiberMap_circlePow_smul_id_apply k x ζ _).trans <|
@@ -222,15 +223,16 @@ theorem nonempty_sphereClutchingFunctor_obj_linearPencil_iso_biprod (a b : E ⟶
     (Q := ⟨_, _, q ≪≫ circlePowIso _ k⟩) (spectralSplitting h) c
     (by
       rw [hc₁, spectralSplitting_hom, biprod.lift_fst]
-      exact pullbackMap_spectralRetract_r_comp_trans_circlePowIso_hom hφ h rfl k)
+      exact pullbackMap_spectralRetract_r_comp_trans_circlePowIso_hom hφ h (asIso_hom _) k)
     (by
       rw [hc₂, spectralSplitting_hom, biprod.lift_snd]
-      exact pullbackMap_spectralRetract_r_comp_trans_circlePowIso_hom hφ h.frontier_compl rfl k)
+      exact pullbackMap_spectralRetract_r_comp_trans_circlePowIso_hom hφ h.frontier_compl
+        (asIso_hom _) k)
   -- Replace the two pencils by `z` and `1`.
   obtain ⟨e₁⟩ := nonempty_sphereClutchingFunctor_obj_iso_of_one_half_lt hV
-    (trans_circlePowIso_hom_eq (φ := p) rfl k) (circlePowIso_hom _ (k + 1))
+    (trans_circlePowIso_hom_eq (asIso_hom _) k) (circlePowIso_hom _ (k + 1))
   obtain ⟨e₂⟩ := nonempty_sphereClutchingFunctor_obj_iso_of_lt_one_half hW
-    (trans_circlePowIso_hom_eq (φ := q) rfl k) (circlePowIso_hom _ k)
+    (trans_circlePowIso_hom_eq (asIso_hom _) k) (circlePowIso_hom _ k)
   exact ⟨e ≪≫ biprod.mapIso e₁ e₂⟩
 
 /-- **Splitting of the bundle clutched by a linear pencil**, without a power of `z`. The bundle over
