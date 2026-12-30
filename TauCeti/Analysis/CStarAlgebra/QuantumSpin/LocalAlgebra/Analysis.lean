@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import Mathlib.Analysis.Matrix.PosDef
-public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
+public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra.Basic
 import Mathlib.Analysis.CStarAlgebra.Unitization
 import TauCeti.Analysis.Matrix.PosSemidef.Cone
 import TauCeti.LinearAlgebra.Matrix.Range
@@ -15,7 +14,8 @@ import TauCeti.LinearAlgebra.Matrix.Range
 /-!
 # Analytic and positivity properties of local quantum spin algebras
 
-Over an `RCLike` field `𝕜`, this module extends `TauCeti.QuantumSpin.LocalAlgebra` with:
+Over an `RCLike` field `𝕜`, this module extends
+`TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra.Basic` with:
 
 * **Norm contractivity** (`TauCeti.QuantumSpin.l2_opNorm_inclusion_le`): the inclusion of local
   algebras `inclusion hA` is contractive in the Euclidean operator norm.

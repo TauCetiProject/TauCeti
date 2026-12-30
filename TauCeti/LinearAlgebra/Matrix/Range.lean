@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Unique
 public import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -135,6 +136,11 @@ vanishing on the range is a dot product with such a `z`.
   of `A` if and only if `z ⬝ᵥ v = 0` whenever `z ᵥ* A = 0`.
 * `Matrix.mem_range_mulVecLin_transpose_iff`: over a field, the row space of `A` (the range of
   `Aᵀ`) consists of the vectors orthogonal to the kernel of `A` for the dot product.
+* `Matrix.mem_range_mulVecLin_conjTranspose_iff`,
+  `Matrix.ker_mulVecLin_le_iff_range_conjTranspose_le`, and
+  `Matrix.ker_mulVecLin_eq_iff_range_conjTranspose_eq`: over a field with an involution, the
+  range of `Aᴴ` is the sesquilinear orthogonal complement of `ker A`, so kernel inclusions and
+  equalities reverse to range inclusions and equalities of conjugate transposes.
 * `Matrix.forall_mulVec_mem_span_singleton_iff`: the column range of `A` lies in the line spanned
   by `y` if and only if `A` is an outer product `vecMulVec y ξ`.
 * `TauCeti.mem_span_col_fromBlocks_zero_iff`, `TauCeti.mem_span_col_fromBlocks_neg_iff`: the
@@ -527,6 +533,46 @@ theorem mem_range_mulVecLin_transpose_iff (A : Matrix m n K) (f : n → K) :
     f ∈ LinearMap.range Aᵀ.mulVecLin ↔ ∀ g ∈ LinearMap.ker A.mulVecLin, f ⬝ᵥ g = 0 := by
   simp_rw [mem_range_mulVecLin_iff_forall_vecMul_eq_zero, LinearMap.mem_ker, mulVecLin_apply,
     vecMul_transpose, dotProduct_comm _ f]
+
+/-- Over a field with an involution, a vector lies in the range of `Aᴴ` if and only if it is
+orthogonal to `ker A` under the sesquilinear pairing `(w, v) ↦ star w ⬝ᵥ v`. -/
+theorem mem_range_mulVecLin_conjTranspose_iff [StarRing K] (A : Matrix m n K) (v : n → K) :
+    v ∈ LinearMap.range Aᴴ.mulVecLin ↔ ∀ w ∈ LinearMap.ker A.mulVecLin, star w ⬝ᵥ v = 0 := by
+  rw [mem_range_mulVecLin_iff_forall_vecMul_eq_zero]
+  constructor
+  · intro h w hw
+    exact h (star w) (by rw [← star_mulVec, ← mulVecLin_apply, LinearMap.mem_ker.1 hw, star_zero])
+  · intro h z hz
+    have hker : star z ∈ LinearMap.ker A.mulVecLin := by
+      rw [LinearMap.mem_ker, mulVecLin_apply]
+      have hs := congrArg star hz
+      rwa [star_vecMul, conjTranspose_conjTranspose, star_zero] at hs
+    simpa only [star_star] using h (star z) hker
+
+/-- Over a field with an involution, two matrices with the same column index type satisfy
+`ker A ≤ ker B` if and only if `range Bᴴ ≤ range Aᴴ`. -/
+theorem ker_mulVecLin_le_iff_range_conjTranspose_le [StarRing K] {k : Type*} [Fintype k]
+    (A : Matrix m n K) (B : Matrix k n K) :
+    LinearMap.ker A.mulVecLin ≤ LinearMap.ker B.mulVecLin ↔
+      LinearMap.range Bᴴ.mulVecLin ≤ LinearMap.range Aᴴ.mulVecLin := by
+  constructor
+  · exact fun h _ hy ↦ (mem_range_mulVecLin_conjTranspose_iff A _).2 fun w hw ↦
+      (mem_range_mulVecLin_conjTranspose_iff B _).1 hy w (h hw)
+  · intro h w hw
+    classical
+    refine LinearMap.mem_ker.2 (funext fun i ↦ ?_)
+    have hcol : Bᴴ.col i ∈ LinearMap.range Aᴴ.mulVecLin := h (Bᴴ.col_mem_range_mulVecLin i)
+    have h0 := (mem_range_mulVecLin_conjTranspose_iff A _).1 hcol w hw
+    rw [← mulVec_single_one, dotProduct_mulVec, ← star_mulVec, dotProduct_single_one] at h0
+    simpa only [Pi.zero_apply, Pi.star_apply, star_eq_zero, mulVecLin_apply] using h0
+
+/-- Over a field with an involution, two matrices with the same column index type have the same
+kernel if and only if their conjugate transposes have the same range. -/
+theorem ker_mulVecLin_eq_iff_range_conjTranspose_eq [StarRing K] {k : Type*} [Fintype k]
+    (A : Matrix m n K) (B : Matrix k n K) :
+    LinearMap.ker A.mulVecLin = LinearMap.ker B.mulVecLin ↔
+      LinearMap.range Aᴴ.mulVecLin = LinearMap.range Bᴴ.mulVecLin := by
+  simp only [le_antisymm_iff, ker_mulVecLin_le_iff_range_conjTranspose_le, and_comm]
 
 omit [Fintype n] in
 /-- A matrix over a field with linearly independent columns has a left inverse. -/

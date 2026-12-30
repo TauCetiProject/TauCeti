@@ -14,6 +14,7 @@ import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -54,8 +55,9 @@ rather than restricting scalars, so that no algebra diamond arises.
   matrix-vector product.
 * `Matrix.l2_opNorm_single`: the norm of a rectangular matrix unit.
 * `Matrix.l2_opNorm_one_le`: an identity bound that also applies to empty matrices.
-* `Matrix.norm_trace_le_card_mul_l2_opNorm` and `Matrix.norm_normalized_trace_le_l2_opNorm`:
-  trace and normalized trace bounds.
+* `Matrix.norm_trace_le_card_mul_l2_opNorm`, `Matrix.norm_normalized_trace_le_l2_opNorm`, and
+  `Matrix.PosSemidef.norm_trace_mul_le_re_trace_mul_l2_opNorm`: trace, normalized trace, and
+  positive-semidefinite trace-pairing bounds.
 * `Matrix.l2_opNorm_mul_conjTranspose_self`: the operator norm of `A * Aᴴ` is `‖A‖ * ‖A‖`.
 * `Matrix.l2_opNorm_eq_of_mul_eq_mul`: if `A * V = W * B`, where `V * Vᴴ = c • 1` and
   `Wᴴ * W = c • 1` with `c ≠ 0`, then `‖A‖ = ‖B‖`. So
@@ -638,6 +640,36 @@ theorem sum_sum_norm_sq_mul_le {m l : Type*} [Fintype m] [Fintype l] (A : Matrix
   rw [Finset.sum_comm, Finset.sum_comm (f := fun i j ↦ ‖X i j‖ ^ 2), Finset.mul_sum]
   refine Finset.sum_le_sum fun j _ ↦ ?_
   simpa only [← col_mul_eq_mulVec_col, col_apply] using sum_norm_sq_mulVec_le A (X.col j)
+
+open scoped ComplexOrder in
+/-- For a positive semidefinite matrix `P` and any matrix `X`, the trace of `P * X` is bounded
+in norm by `RCLike.re P.trace * ‖X‖` in the Euclidean operator norm. -/
+theorem PosSemidef.norm_trace_mul_le_re_trace_mul_l2_opNorm {P : Matrix n n 𝕜}
+    (hP : P.PosSemidef) (X : Matrix n n 𝕜) :
+    ‖(P * X).trace‖ ≤ RCLike.re P.trace * ‖X‖ := by
+  obtain ⟨S, rfl⟩ := posSemidef_iff_eq_conjTranspose_mul_self.1 hP
+  have hS : ∑ i, ∑ j, ‖Sᴴ i j‖ ^ 2 = RCLike.re (Sᴴ * S).trace := by
+    rw [trace_mul_comm, re_trace_mul_conjTranspose_self, Finset.sum_comm]
+    simp [conjTranspose_apply]
+  have hSX : ∑ i, ∑ j, ‖(S * X) i j‖ ^ 2 ≤ ‖X‖ ^ 2 * RCLike.re (Sᴴ * S).trace := by
+    have heq : ∑ i, ∑ j, ‖(S * X) i j‖ ^ 2 = ∑ i, ∑ j, ‖(Xᴴ * Sᴴ) i j‖ ^ 2 := by
+      rw [← conjTranspose_mul, Finset.sum_comm]
+      simp [conjTranspose_apply]
+    rw [heq, ← hS, ← l2_opNorm_conjTranspose X]
+    exact sum_sum_norm_sq_mul_le Xᴴ Sᴴ
+  have htr : 0 ≤ RCLike.re (Sᴴ * S).trace := by
+    rw [← hS]
+    exact Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  calc ‖(Sᴴ * S * X).trace‖
+      = ‖(Sᴴ * (S * X)).trace‖ := by rw [Matrix.mul_assoc]
+    _ ≤ √(∑ i, ∑ j, ‖Sᴴ i j‖ ^ 2) * √(∑ i, ∑ j, ‖(S * X) i j‖ ^ 2) :=
+        norm_trace_mul_le_sqrt_mul_sqrt Sᴴ (S * X)
+    _ ≤ √(RCLike.re (Sᴴ * S).trace) * √(‖X‖ ^ 2 * RCLike.re (Sᴴ * S).trace) := by
+        rw [hS]; gcongr
+    _ = √(RCLike.re (Sᴴ * S).trace) * (‖X‖ * √(RCLike.re (Sᴴ * S).trace)) := by
+        rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
+    _ = RCLike.re (Sᴴ * S).trace * ‖X‖ := by
+        rw [mul_left_comm, Real.mul_self_sqrt htr, mul_comm]
 
 /-- The dot-product form of `Matrix.sum_norm_sq_mulVec_le` for real matrices:
 `(A *ᵥ x) ⬝ᵥ (A *ᵥ x) ≤ ‖A‖² (x ⬝ᵥ x)`. -/

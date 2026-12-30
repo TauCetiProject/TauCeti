@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
+public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra.Basic
 public import TauCeti.InformationTheory.Coding.Quantum.Distance
 import TauCeti.Data.Finset.Update
 

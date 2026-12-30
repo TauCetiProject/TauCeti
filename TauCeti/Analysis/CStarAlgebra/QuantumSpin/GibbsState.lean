@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.Gibbs
-public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
+public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra.Basic
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 
 /-!

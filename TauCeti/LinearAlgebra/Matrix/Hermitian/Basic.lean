@@ -133,17 +133,7 @@ variable {n R : Type*} [Fintype n] [Field R] [StarRing R]
 only if it is orthogonal to `ker A` under the sesquilinear pairing `(w, v) ↦ star w ⬝ᵥ v`. -/
 theorem IsHermitian.mem_range_mulVecLin_iff {A : Matrix n n R} (hA : A.IsHermitian) {v : n → R} :
     v ∈ LinearMap.range A.mulVecLin ↔ ∀ w ∈ LinearMap.ker A.mulVecLin, star w ⬝ᵥ v = 0 := by
-  rw [mem_range_mulVecLin_iff_forall_vecMul_eq_zero]
-  constructor
-  · intro h w hw
-    exact h (star w) (by rw [← hA.eq, ← star_mulVec, ← mulVecLin_apply, LinearMap.mem_ker.1 hw,
-      star_zero])
-  · intro h z hz
-    have hker : star z ∈ LinearMap.ker A.mulVecLin := by
-      rw [LinearMap.mem_ker, mulVecLin_apply]
-      have hs := congrArg star hz
-      rwa [star_vecMul, hA.eq, star_zero] at hs
-    simpa only [star_star] using h (star z) hker
+  simpa only [hA.eq] using mem_range_mulVecLin_conjTranspose_iff A v
 
 /-- Over a field with an involution, two Hermitian matrices satisfy `ker A ≤ ker B` if and only if
 `range B ≤ range A`. -/
@@ -151,17 +141,7 @@ theorem IsHermitian.ker_mulVecLin_le_iff_range_le {A B : Matrix n n R} (hA : A.I
     (hB : B.IsHermitian) :
     LinearMap.ker A.mulVecLin ≤ LinearMap.ker B.mulVecLin ↔
       LinearMap.range B.mulVecLin ≤ LinearMap.range A.mulVecLin := by
-  constructor
-  · exact fun h _ hy ↦ hA.mem_range_mulVecLin_iff.2 fun w hw ↦
-      hB.mem_range_mulVecLin_iff.1 hy w (h hw)
-  · intro h w hw
-    classical
-    refine LinearMap.mem_ker.2 (funext fun i ↦ ?_)
-    have hcol : B.col i ∈ LinearMap.range A.mulVecLin := h (B.col_mem_range_mulVecLin i)
-    have h0 := hA.mem_range_mulVecLin_iff.1 hcol w hw
-    rw [← mulVec_single_one, dotProduct_mulVec, ← hB.eq, ← star_mulVec,
-      dotProduct_single_one] at h0
-    simpa only [Pi.zero_apply, Pi.star_apply, star_eq_zero, mulVecLin_apply] using h0
+  simpa only [hA.eq, hB.eq] using ker_mulVecLin_le_iff_range_conjTranspose_le A B
 
 /-- Over a field with an involution, two Hermitian matrices have the same kernel if and only if
 they have the same range. -/
@@ -169,8 +149,7 @@ theorem IsHermitian.ker_mulVecLin_eq_iff_range_eq {A B : Matrix n n R} (hA : A.I
     (hB : B.IsHermitian) :
     LinearMap.ker A.mulVecLin = LinearMap.ker B.mulVecLin ↔
       LinearMap.range A.mulVecLin = LinearMap.range B.mulVecLin := by
-  simp only [le_antisymm_iff, hA.ker_mulVecLin_le_iff_range_le hB,
-    hB.ker_mulVecLin_le_iff_range_le hA, and_comm]
+  simpa only [hA.eq, hB.eq] using ker_mulVecLin_eq_iff_range_conjTranspose_eq A B
 
 end FieldStar
 
