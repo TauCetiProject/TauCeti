@@ -57,6 +57,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
 * `apply_smul_eq`, `contMDiff_apply`, `contMDiff_toContinuousLinearMap`: `μ` is invariant under
   `G`, so it descends to `P / K`, and it is smooth.
 * `ker_bilinFormAt`: the null directions of `σ` are exactly the directions `ξ_P(x)`, `dπ ξ = 0`.
+* `mvfderiv_toContinuousLinearMap_apply`: the derivative of `μ` along `dπ ξ` is `σ(ξ_P, ·)`.
 * `mem_criticalPoints_iff`: the component `⟨μ, τ⟩` is critical at `x` exactly when `τ` is the
   image of an element of the isotropy algebra `𝔤_x`.
 * `eq_zero_of_forall_apply_eq`: the component `⟨μ, τ⟩` is constant only for `τ = 0`.
@@ -207,6 +208,21 @@ theorem contMDiff_toContinuousLinearMap (h : σ.IsToricOrbifoldPresentation I π
       fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET) :=
   -- The evaluations of `LinearMap.toContinuousLinearMap (μ x)` are the components of `μ x`.
   fun _ ↦ contMDiffAt_clm_apply.2 fun τ ↦ (h.contMDiff_apply τ).contMDiffAt
+
+omit [LieGroup IT ∞ T] in
+/-- **The moment map equation of a toric orbifold presentation**, for the moment map read in the
+continuous dual of `𝔱`: the derivative of `μ` in the direction `v`, evaluated at `dπ ξ`, is
+`σ(ξ_P, v)`. -/
+theorem mvfderiv_toContinuousLinearMap_apply (h : σ.IsToricOrbifoldPresentation I π μ)
+    (x : P) (v : TangentSpace IP x) (ξ : GroupLieAlgebra I G) :
+    mvfderiv IP (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) x v
+        (π.groupLieAlgebraMap I IT ξ) = σ.eval₂ x (fundamentalVectorField IP ξ x) v := by
+  -- `GroupLieAlgebra IT T` is the model space `ET` by definition, so `dπ ξ` is a vector of `ET`.
+  let τ : ET := π.groupLieAlgebraMap I IT ξ
+  have hm := h.isEquivariantMomentMap.toIsMomentMap.eval₂_apply ξ x v
+  rw [InfinitesimalAction.fundamental_apply] at hm
+  exact ((ContinuousLinearMap.apply ℝ ℝ τ).mvfderiv_comp_apply
+    (h.contMDiff_toContinuousLinearMap.mdifferentiableAt (by simp)) v).symm.trans hm.symm
 
 omit [FiniteDimensional ℝ ET] [LieGroup IT ∞ T] in
 /-- **Critical points of the components of the moment map.** The component `y ↦ ⟨μ y, τ⟩` of the
