@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.RingTheory.MvPowerSeries.Basic
+import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Algebra.BigOperators.FinsumAntidiagonal
 
 /-!
 # Power series of operators applied to a vector
@@ -135,23 +137,17 @@ hypothesis is needed. -/
 theorem mul_monomial_sumSMul (Z : MvPowerSeries σ S) (ν : σ →₀ ℕ) (s : S) (m : M) :
     (Z * monomial ν s).sumSMul m = Z.sumSMul (s • m) := by
   classical
-  have hs : (support fun μ => coeff μ (Z * monomial ν s) • m) ⊆ Set.range (· + ν) := by
-    refine fun μ hμ => by_contra fun hne => hμ ?_
-    have hle : ¬ν ≤ μ := fun hle => hne ⟨μ - ν, tsub_add_cancel_of_le hle⟩
-    simp only [coeff_mul_monomial, ite_eq_right hle, zero_smul]
-  rw [sumSMul_def, sumSMul_def, ← Set.indicator_eq_self.2 hs, ← finsum_mem_def,
-    finsum_mem_range (add_left_injective ν)]
-  exact finsum_congr fun μ => by rw [coeff_add_mul_monomial, mul_smul]
+  rw [sumSMul_def, sumSMul_def, ← TauCeti.finsum_ite_le_tsub (fun μ => coeff μ Z • s • m) ν]
+  exact finsum_congr fun μ => by simp only [coeff_mul_monomial, ite_smul, zero_smul, mul_smul]
 
 /-- `(s t^ν · Z) m = s (Z m)`, if `Z_μ m = 0` for all but finitely many `μ`. -/
 theorem monomial_mul_sumSMul {Z : MvPowerSeries σ S} {m : M} (ν : σ →₀ ℕ) (s : S)
     (h : (support fun μ => coeff μ Z • m).Finite) :
     (monomial ν s * Z).sumSMul m = s • Z.sumSMul m := by
   classical
-  rw [mul_sumSMul h, monomial_sumSMul]
-  refine (h.image fun μ => (ν, μ)).subset fun p hp => ?_
-  have hp1 : p.1 = ν := by_contra fun hne => hp (by simp [coeff_monomial_ne hne])
-  exact ⟨p.2, fun h0 => hp (by simp only [h0, smul_zero]), by rw [← hp1]⟩
+  rw [sumSMul_def, sumSMul_def, smul_finsum' s h,
+    ← TauCeti.finsum_ite_le_tsub (fun μ => s • coeff μ Z • m) ν]
+  exact finsum_congr fun μ => by simp only [coeff_monomial_mul, ite_smul, zero_smul, mul_smul]
 
 /-- `(Z s) m = Z (s m)`. -/
 @[simp]
@@ -176,13 +172,11 @@ theorem sumSMul_add_smul_of_semiconjBy {Z : MvPowerSeries σ S} {m : M} {a a' b 
   classical
   -- The coefficients of degree `ν + κ` show that `Z_ν` kills `b m` for all but finitely many `ν`.
   have hb : (support fun ν => coeff ν Z • b • m).Finite := by
-    have hκ : Set.InjOn (· + κ) ((· + κ) ⁻¹' support fun ν => coeff ν Z • m) :=
-      (add_left_injective κ).injOn
-    have hκ' : Set.InjOn (· + κ) ((· + κ) ⁻¹' support fun ν => coeff ν Z • a • m) :=
-      (add_left_injective κ).injOn
-    refine ((hm.union (hm.preimage hκ)).union (ha.preimage hκ')).subset fun ν hν => ?_
+    have hm' := HasFiniteSupport.fun_comp_of_injective (add_left_injective κ) hm
+    have ha' := HasFiniteSupport.fun_comp_of_injective (add_left_injective κ) ha
+    refine ((hm.union hm').union ha').subset fun ν hν => ?_
     by_contra hc
-    simp only [Set.mem_union, Set.mem_preimage, mem_support, not_or, not_not] at hc
+    simp only [Set.mem_union, mem_support, not_or, not_not] at hc
     have h0 := congrArg (coeff (ν + κ) · • m) h.eq
     simp only [mul_add, add_mul, map_add, coeff_mul_C, coeff_C_mul, coeff_mul_monomial,
       coeff_monomial_mul, le_add_self, ite_true, add_tsub_cancel_right, add_smul, mul_smul, hc.1.1,
@@ -191,21 +185,15 @@ theorem sumSMul_add_smul_of_semiconjBy {Z : MvPowerSeries σ S} {m : M} {a a' b 
   have h1 : (support fun ν => coeff ν (Z * C a) • m).Finite := by
     simpa only [coeff_mul_C, mul_smul] using ha
   have h2 : (support fun ν => coeff ν (Z * monomial κ b) • m).Finite := by
-    refine (hb.image (· + κ)).subset fun ν hν => ?_
-    rw [mem_support, coeff_mul_monomial] at hν
-    split_ifs at hν with hle
-    · exact ⟨ν - κ, by rwa [mul_smul] at hν, tsub_add_cancel_of_le hle⟩
-    · simp at hν
-  have h3 : (support fun ν => coeff ν (C a' * Z) • m).Finite :=
-    hm.subset fun ν hν (h0 : coeff ν Z • m = 0) => hν <| by
-      simp only [coeff_C_mul, mul_smul, h0, smul_zero]
+    simp only [coeff_mul_monomial, ite_smul, zero_smul, mul_smul]
+    exact HasFiniteSupport.ite_le_tsub hb κ
+  have h3 : (support fun ν => coeff ν (C a' * Z) • m).Finite := by
+    simp only [coeff_C_mul, mul_smul]
+    exact HasFiniteSupport.fun_comp hm (g := (a' • ·)) (smul_zero a')
   have h4 : (support fun ν => coeff ν (monomial κ b' * Z) • m).Finite := by
-    refine (hm.image (· + κ)).subset fun ν hν => ?_
-    rw [mem_support, coeff_monomial_mul] at hν
-    split_ifs at hν with hle
-    · exact ⟨ν - κ, fun (h0 : coeff (ν - κ) Z • m = 0) => hν (by rw [mul_smul, h0, smul_zero]),
-        tsub_add_cancel_of_le hle⟩
-    · simp at hν
+    simp only [coeff_monomial_mul, ite_smul, zero_smul, mul_smul]
+    exact HasFiniteSupport.ite_le_tsub
+      (HasFiniteSupport.fun_comp hm (g := (b' • ·)) (smul_zero b')) κ
   have key := congrArg (·.sumSMul m) h.eq
   simp only [mul_add, add_mul] at key
   rwa [add_sumSMul h1 h2, add_sumSMul h3 h4, mul_C_sumSMul, mul_monomial_sumSMul,
