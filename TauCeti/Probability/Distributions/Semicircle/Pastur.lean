@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.IterateContraction
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Ward
+import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 
 /-!
 # The Pastur equation
@@ -373,20 +374,9 @@ theorem IsPasturSolution.tendsto_of_tendsto_sub {ι : Type*} {l : Filter ι}
   have hc₀ := im_add_mul_pos (t := t) hz hc.2
   have hu : Tendsto u U (𝓝 (z + t * c)) :=
     tendsto_add_mul (hts.mono_left hU) (hzs.mono_left hU) hUc
-  have h₁ : Tendsto (fun i ↦ resolventTransform (νs i : Measure ℝ) (u i) -
-      resolventTransform (νs i : Measure ℝ) (z + t * c)) U (𝓝 0) := by
-    have hui := (continuous_im.tendsto _).comp hu
-    have hbound := (((hu.sub_const (z + t * c)).norm.div
-      (hui.abs.mul_const |(z + t * c).im|) (by positivity)).mul (hmass.mono_left hU))
-    simp only [sub_self, norm_zero, zero_div, zero_mul] at hbound
-    refine squeeze_zero_norm' ?_ hbound
-    filter_upwards [hui.eventually_const_lt hc₀] with i hi
-    exact norm_resolventTransform_sub_le hi.ne' hc₀.ne'
-  have h₂ := FiniteMeasure.tendsto_integral_of_continuous_of_norm_le _
-    (Complex.continuous_resolvent_real hc₀.ne') (Complex.norm_resolvent_real_le _ · hc₀.ne')
-    (hν.mono_left hU)
   have hlim : Tendsto w U (𝓝 (resolventTransform (ν : Measure ℝ) (z + t * c))) := by
-    simpa [u, resolventTransform_apply] using ((hsub.mono_left hU).add h₁).add h₂
+    simpa [u] using (hsub.mono_left hU).add
+      (FiniteMeasure.tendsto_resolventTransform_of_tendsto (hν.mono_left hU) hu hc₀.ne')
   have hceq := tendsto_nhds_unique hUc hlim
   refine IsPasturSolution.unique ⟨?_, hceq⟩ h hz
   rw [hceq]

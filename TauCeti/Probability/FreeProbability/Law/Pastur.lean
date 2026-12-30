@@ -271,6 +271,7 @@ theorem existsUnique_forall_isPasturSolution_resolventTransform (ν : Measure �
       ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1 hνlim)
       tendsto_const_nhds tendsto_const_nhds
       (.of_forall fun k ↦ (hsol k).im_pos.le) (tendsto_const_nhds.congr fun k ↦ ?_)
+    simp only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure]
     exact (sub_eq_zero.2 (hsol k).eq_resolventTransform).symm
   have htight : IsTightMeasureSet (Set.range fun k ↦ (μs k : Measure ℝ)) :=
     isTightMeasureSet_range_of_tendsto_resolventTransform

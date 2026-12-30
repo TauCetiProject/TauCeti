@@ -187,6 +187,28 @@ theorem tendsto_resolventTransform_of_subset_closure {μ : ι → Measure ℝ}
   tendsto_resolventTransform_of_mem_closure h hz.ne'
     (analyticOnNhd_resolventTransform_setOf_im_pos z hz).continuousAt.continuousWithinAt (hD hz)
 
+/-- Weak convergence of finite measures on `ℝ` gives convergence of their resolvent
+transforms at varying spectral parameters with a nonreal limit. -/
+theorem FiniteMeasure.tendsto_resolventTransform_of_tendsto {μs : ι → FiniteMeasure ℝ}
+    {μ : FiniteMeasure ℝ} (h : Tendsto μs l (𝓝 μ)) {zs : ι → ℂ} {z : ℂ}
+    (hzs : Tendsto zs l (𝓝 z)) (hz : z.im ≠ 0) :
+    Tendsto (fun i ↦ resolventTransform (μs i : Measure ℝ) (zs i)) l
+      (𝓝 (resolventTransform (μ : Measure ℝ) z)) := by
+  have hmass : Tendsto (fun i ↦ (μs i : Measure ℝ).real univ) l (𝓝 (μ.mass : ℝ)) :=
+    NNReal.tendsto_coe.2 h.mass
+  have hdiff : Tendsto (fun i ↦ resolventTransform (μs i : Measure ℝ) (zs i) -
+      resolventTransform (μs i : Measure ℝ) z) l (𝓝 0) := by
+    have him := (continuous_im.tendsto z).comp hzs
+    have hbound := (((hzs.sub_const z).norm.div
+      (him.abs.mul_const |z.im|) (by positivity)).mul hmass)
+    simp only [sub_self, norm_zero, zero_div, zero_mul] at hbound
+    refine squeeze_zero_norm' ?_ hbound
+    filter_upwards [him.eventually_ne hz] with i hi
+    exact norm_resolventTransform_sub_le hi hz
+  have hfixed := FiniteMeasure.tendsto_integral_of_continuous_of_norm_le _
+    (Complex.continuous_resolvent_real hz) (Complex.norm_resolvent_real_le _ · hz) h
+  simpa [resolventTransform_apply] using hdiff.add hfixed
+
 namespace ProbabilityMeasure
 
 /-- Weak convergence of probability measures on `ℝ` gives convergence of their resolvent
@@ -195,10 +217,9 @@ theorem tendsto_resolventTransform_of_tendsto {μs : ι → ProbabilityMeasure �
     {μ : ProbabilityMeasure ℝ} (h : Tendsto μs l (𝓝 μ)) {z : ℂ} (hz : z.im ≠ 0) :
     Tendsto (fun i ↦ resolventTransform (μs i : Measure ℝ) z) l
       (𝓝 (resolventTransform (μ : Measure ℝ) z)) := by
-  rw [tendsto_iff_forall_integral_rclike_tendsto ℂ] at h
-  simpa only [resolventTransform_apply, BoundedContinuousFunction.coe_ofNormedAddCommGroup] using
-    h (BoundedContinuousFunction.ofNormedAddCommGroup _ (Complex.continuous_resolvent_real hz) _
-      (Complex.norm_resolvent_real_le z · hz))
+  simpa only [Function.comp_apply, toMeasure_comp_toFiniteMeasure_eq_toMeasure] using
+    FiniteMeasure.tendsto_resolventTransform_of_tendsto
+      ((tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1 h) tendsto_const_nhds hz
 
 /-- If the resolvent transforms of a tight family of probability measures on `ℝ` converge on
 a set with an accumulation point in the upper half-plane, the family has a unique weak limit.
