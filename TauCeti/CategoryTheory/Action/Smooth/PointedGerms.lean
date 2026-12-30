@@ -67,18 +67,16 @@ private theorem openCosets_lift ⦃X : SmoothSet G⦄ (S : Sieve X)
     MulAction.mem_fixedPoints.mpr fun k ↦ by
       have hk : (k : G) ∈ MulAction.stabilizer G y := (inf_le_right : V ≤ K) k.property
       exact MulAction.mem_stabilizer_iff.mp hk
-  let a : (openCosets h).obj V ⟶ Y := ⟨Action.Hom.ofMulActionHom
-    (X := ofMulAction G (G ⧸ (V : Subgroup G))) ((V : Subgroup G).quotientLift y fixed)⟩
-  refine ⟨Y, g, hg, V, homOfLE inf_le_left, a, ?_⟩
-  apply ObjectProperty.hom_ext
-  apply Action.homEquivMulActionHom.injective
-  apply Subgroup.quotientHom_ext
-  simp only [Action.homEquivMulActionHom_apply, ObjectProperty.FullSubcategory.comp_hom]
-  have ha : a.hom.hom (QuotientGroup.mk 1) = y :=
-    (Action.Hom.ofMulActionHom_hom_apply _ _).trans
-      ((Subgroup.quotientLift_mk 1).trans (one_smul G y))
-  refine (congrArg (fun z ↦ g.hom.hom z) ha).trans (hy.trans ?_)
-  exact (congrArg (fun z ↦ f.hom.hom z) (openCosets_map_apply_mk h _ 1)).symm
+  refine ⟨Y, g, hg, V, homOfLE inf_le_left, cosetLift (h V) (Y := Y) y fixed, ?_⟩
+  apply cosetHom_ext (h V)
+  -- Match the carriers of the forgetful functor with the underlying action types.
+  erw [forgetToType_map_apply g, forgetToType_map_apply f, Action.Hom.toMulActionHom_apply g.hom,
+    Action.Hom.toMulActionHom_apply f.hom] at hy
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Action.comp_hom]
+  -- The carriers of the open coset actions reduce to the corresponding quotients.
+  erw [types_comp_apply _ g.hom.hom, types_comp_apply _ f.hom.hom, cosetLift_apply_mk, one_smul,
+    openCosets_map_apply_mk h (homOfLE inf_le_left : V ⟶ U) 1]
+  exact hy
 
 /-- The point of the jointly surjective smooth site given by the open coset diagram. -/
 noncomputable def openCosetsPoint :
