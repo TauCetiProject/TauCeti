@@ -433,7 +433,6 @@ theorem exists_continuous_seminorm_forall_le_of_isContMDiff
         (W := W) (F := F) m), Continuous q ∧
       ∀ g P Q, (∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, (∀ x, v x = Φ g x (u (g⁻¹ • x))) →
         ∀ x, Q.val v x = Ψ g x (P.val u (g⁻¹ • x))) → p Q ≤ q P := by
-  have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n) ∞ G M := ContMDiffSMul.contMDiffConstSMul IG
   obtain ⟨T, hTc, hT⟩ :=
     exists_continuousLinearMap_of_isContMDiff (m := m) hΦ hΨ
   obtain ⟨q, hq, hpq⟩ := Seminorm.exists_continuous_forall_comp_le (isCompact_univ (X := G))

@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.Compact.Intertwiner.NormContinuous
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Bochner
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.JointContinuity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Compact
-import TauCeti.Geometry.Diffeomorphism.Action
 
 /-!
 # Conjugation by a compact group is continuous in the Sobolev operator norms

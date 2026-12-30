@@ -887,8 +887,6 @@ theorem exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_re
           Φ Ψ hμG hR hRe hΦ.exists_contMDiffSection_apply_eq hRG
           (hΦ.continuous_lpSectionRepresentation_apply hμG ENNReal.ofNat_ne_top)
           (hΨ.continuous_lpSectionRepresentation_apply hμG ENNReal.ofNat_ne_top) := by
-  have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞ G (M₁ × M₂) :=
-    ContMDiffSMul.contMDiffConstSMul IG
   borelize G
   -- Synthesizing these once, outside the applications below, keeps their elaboration cheap.
   have : MeasurableMul G := inferInstance
