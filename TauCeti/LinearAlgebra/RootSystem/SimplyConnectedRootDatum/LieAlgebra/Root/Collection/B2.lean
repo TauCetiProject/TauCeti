@@ -7,8 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.Commutator.DoublyLaced
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Positive
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Rational
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Transport
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.Rational
 import TauCeti.Algebra.Group.Subgroup.OrderedProduct
 
 /-!
@@ -149,7 +149,7 @@ theorem mem_biSup_posRoots_b2_iff_exists_list_prod_map (A : CommAlgCat ℤ)
         ((b2Index_mem_posRoots_iff _).mpr i.isLt) le_rfl
   have hjoin' := (congrArg (fun S : Set (Fin (B 2).numRoots) =>
     ⨆ γ ∈ S, (chevalleyRootSubgroup ρ M hM hnil γ A).range)
-      (posRoots_rationalRootSystem_B_two ht)).trans hjoin
+      (posRoots_rationalRootSystem_B 2 ht)).trans hjoin
   rw [hjoin']
   let X := fun i : Fin 4 =>
     chevalleyRootSubgroup ρ M hM hnil (b2Index (Fin.castAdd 4 i)) A

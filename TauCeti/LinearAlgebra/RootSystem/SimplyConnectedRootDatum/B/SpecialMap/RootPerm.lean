@@ -7,8 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.SpecialMap
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Positive
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Rational
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Transport
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.Rational
 public import TauCeti.LinearAlgebra.RootSystem.SpecialNodePermutations
 import Mathlib.Algebra.CharP.Two
 
@@ -109,7 +109,7 @@ theorem b2SpecialRootPerm_mem_posRoots_iff (ht : (B 2).Valid) {γ : Fin (B 2).nu
     rw [b2SpecialIsogenyTableIndex_def]
     decide
   obtain ⟨a, rfl⟩ := b2RootIndex_surjective γ
-  rw [posRoots_rationalRootSystem_B_two, b2SpecialRootPerm_b2RootIndex, b2RootIndex_def,
+  rw [posRoots_rationalRootSystem_B, b2SpecialRootPerm_b2RootIndex, b2RootIndex_def,
     b2RootIndex_def]
   exact (b2Index_mem_posRoots_iff _).trans ((htable a).trans (b2Index_mem_posRoots_iff a).symm)
 
