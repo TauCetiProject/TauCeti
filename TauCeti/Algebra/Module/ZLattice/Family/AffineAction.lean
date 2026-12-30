@@ -47,7 +47,8 @@ vector lift `β : Y → E`, its `k`-th iterate is `[y, v] ↦ [g ^ k • y, v + 
 `birkhoffSum (g • ·) β k y`. So if `g ^ m = 1` the orbit sum `∑ j < m, β (g ^ j • y)` is a
 period at `y` (`TauCeti.birkhoffSum_translation_mem_range_of_pow_eq_one`). For a continuous
 family of discrete lattices over a preconnected base, if `g` acts continuously on the base and the
-lift `β` is continuous, it is the same period at every point: there is one `l : Λ` with `∑ j < m, β (g ^ j • y) = P y l` for all `y`
+lift `β` is continuous, it is the same period at every point: there is one `l : Λ` with
+`∑ j < m, β (g ^ j • y) = P y l` for all `y`
 (`TauCeti.exists_birkhoffSum_translation_eq_period`).
 
 ## Main definitions
