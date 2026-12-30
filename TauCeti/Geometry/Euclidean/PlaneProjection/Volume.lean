@@ -25,11 +25,14 @@ widths `a` and `b` whose directions make the angle `φ - θ` meet in a parallelo
 
 * `TauCeti.volume_preimage_planeLineProj_inter`: the area of
   `planeLineProj θ ⁻¹' s ∩ planeLineProj φ ⁻¹' t`.
+* `TauCeti.measurePreserving_planeLineProj_prodMk`: the projections in two orthogonal directions are
+  volume-preserving coordinates.
 -/
 
 public section
 
 open MeasureTheory Set
+open scoped Real
 
 namespace TauCeti
 
@@ -50,5 +53,15 @@ theorem volume_preimage_planeLineProj_inter {θ φ : ℝ} (h : Real.sin (φ - θ
   rw [hpre, (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp _).measure_preimage_equiv,
     Measure.addHaar_preimage_linearMap _ (by rwa [hdet]), hdet, volume_pi_pi, abs_inv]
   simp [Fin.prod_univ_two]
+
+/-- The projections in two orthogonal directions are coordinates on the plane that preserve
+volume. -/
+theorem measurePreserving_planeLineProj_prodMk (θ : ℝ) :
+    MeasurePreserving fun x => (planeLineProj θ x, planeLineProj (θ + π / 2) x) := by
+  have hm : Measurable fun x => (planeLineProj θ x, planeLineProj (θ + π / 2) x) := by fun_prop
+  refine ⟨hm, (Measure.prod_eq fun s t hs ht => ?_).symm⟩
+  rw [Measure.map_apply hm (hs.prod ht), mk_preimage_prod,
+    volume_preimage_planeLineProj_inter (by simp)]
+  simp
 
 end TauCeti

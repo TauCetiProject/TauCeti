@@ -29,6 +29,8 @@ theorems of Marstrand, Kaufman and Mattila, which describe the dimension and the
 * `TauCeti.dimH_image_planeLineProj_le`: `dimH (planeLineProj θ '' A) ≤ min (dimH A) 1`.
 * `TauCeti.planeLineProj_polar`, `TauCeti.exists_planeLineProj_eq_norm_mul_cos`: in polar
   coordinates, the projection of `r (cos φ, sin φ)` in direction `θ` is `r cos (θ - φ)`.
+* `TauCeti.image_planeLineProj_closedBall`, `TauCeti.image_planeLineProj_ball`: the projection of a
+  disk is the interval of the same radius about the projection of its centre.
 * `TauCeti.planeLineProj_add_pi`: `planeLineProj (θ + π) = -planeLineProj θ`, so the images in
   the directions `θ` and `θ + π` are reflections of each other and have the same Hausdorff
   dimension and length (`TauCeti.dimH_image_planeLineProj_add_pi`,
@@ -88,6 +90,44 @@ theorem dimH_image_planeLineProj_le (θ : ℝ) (A : Set (EuclideanSpace ℝ (Fin
     dimH (planeLineProj θ '' A) ≤ min (dimH A) 1 :=
   le_min ((lipschitzWith_planeLineProj θ).dimH_image_le A)
     ((dimH_mono (subset_univ _)).trans Real.dimH_univ.le)
+
+/-- A point of the plane is recovered from its projections in two orthogonal directions. -/
+theorem toLp_planeLineProj_planeLineProj_add_pi_div_two (θ : ℝ) (x : EuclideanSpace ℝ (Fin 2)) :
+    !₂[planeLineProj θ x * Real.cos θ - planeLineProj (θ + π / 2) x * Real.sin θ,
+      planeLineProj θ x * Real.sin θ + planeLineProj (θ + π / 2) x * Real.cos θ] = x := by
+  ext i
+  fin_cases i <;> simp [Real.cos_add_pi_div_two, Real.sin_add_pi_div_two]
+  · linear_combination x 0 * Real.sin_sq_add_cos_sq θ
+  · linear_combination x 1 * Real.sin_sq_add_cos_sq θ
+
+/-- Every `t` is the projection of a point whose distance from a given point `c` is the distance of
+`t` from the projection of `c`. -/
+private theorem exists_planeLineProj_eq_dist_eq (θ : ℝ) (c : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
+    ∃ x, planeLineProj θ x = t ∧ dist x c = dist t (planeLineProj θ c) := by
+  have he : planeLineProj θ !₂[Real.cos θ, Real.sin θ] = 1 := by simp [← sq]
+  have hn : ‖(!₂[Real.cos θ, Real.sin θ] : EuclideanSpace ℝ (Fin 2))‖ = 1 := by
+    simp [EuclideanSpace.norm_eq, Fin.sum_univ_two]
+  refine ⟨c + (t - planeLineProj θ c) • !₂[Real.cos θ, Real.sin θ], ?_, ?_⟩
+  · rw [map_add, map_smul, he, smul_eq_mul, mul_one, add_sub_cancel]
+  · rw [dist_self_add_left, norm_smul, hn, mul_one, ← dist_eq_norm]
+
+/-- The projection of a closed disk is the closed interval of the same radius about the projection
+of its centre. -/
+theorem image_planeLineProj_closedBall (θ : ℝ) (c : EuclideanSpace ℝ (Fin 2)) (r : ℝ) :
+    planeLineProj θ '' Metric.closedBall c r = Metric.closedBall (planeLineProj θ c) r := by
+  refine Subset.antisymm (image_subset_iff.2 fun x hx => ?_) fun t ht => ?_
+  · exact ((lipschitzWith_planeLineProj θ).dist_le_mul x c).trans (by simpa using hx)
+  · obtain ⟨x, rfl, hd⟩ := exists_planeLineProj_eq_dist_eq θ c t
+    exact mem_image_of_mem _ (hd.trans_le ht)
+
+/-- The projection of an open disk is the open interval of the same radius about the projection of
+its centre. -/
+theorem image_planeLineProj_ball (θ : ℝ) (c : EuclideanSpace ℝ (Fin 2)) (r : ℝ) :
+    planeLineProj θ '' Metric.ball c r = Metric.ball (planeLineProj θ c) r := by
+  refine Subset.antisymm (image_subset_iff.2 fun x hx => ?_) fun t ht => ?_
+  · exact ((lipschitzWith_planeLineProj θ).dist_le_mul x c).trans_lt (by simpa using hx)
+  · obtain ⟨x, rfl, hd⟩ := exists_planeLineProj_eq_dist_eq θ c t
+    exact mem_image_of_mem _ (hd.trans_lt ht)
 
 /-- In polar coordinates, the projection of `r (cos φ, sin φ)` in the direction `θ` is
 `r cos (θ - φ)`. -/
