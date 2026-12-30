@@ -15,8 +15,8 @@ import TauCeti.Probability.Gibbs.Potential.Quasilocal
 /-!
 # Georgii's oscillation criterion and uniqueness at high temperature
 
-Let `Φ` be a potential on countably many sites that is admissible for a σ-finite a priori measure
-`ρ` on an arbitrary measurable spin space. Suppose that
+Let `Φ` be a potential on countably many sites that is admissible for a nonzero σ-finite a priori
+measure `ρ` on an arbitrary measurable spin space. Suppose that
 
 `sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2`,
 
@@ -28,8 +28,8 @@ unbounded.
 
 The criterion for the potential `βΦ` is `|β| sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2`, which holds at
 high temperature, that is for small `|β|`, if the supremum is finite. For a standard Borel spin
-space, a finite a priori measure and an absolutely summable potential with bounded energies there is
-also a Gibbs measure, which is then unique.
+space, a finite nonzero a priori measure and an absolutely summable potential with bounded
+measurable energies, a Gibbs measure also exists and is therefore unique.
 
 ## Main results
 
@@ -45,6 +45,11 @@ also a Gibbs measure, which is then unique.
 
 * H.-O. Georgii, *Gibbs Measures and Phase Transitions*, 2nd ed., de Gruyter (2011),
   Theorem (8.7) and Proposition (8.8), pp. 142–144, and Theorem (4.23)(a), p. 72.
+
+M. Cipollina previously formalized the general-spin criterion in
+[GibbsMeasure](https://github.com/or4nge19/GibbsMeasure/blob/5700da9/GibbsMeasure/Specification/Dobrushin.lean)
+as `Dobrushin.isDobrushin_gibbsSpecificationOfSigmaFiniteAdmissible`. The proof here is
+independent of that implementation and combines Tau Ceti's oscillation and quasilocality bounds.
 
 For a finite a priori measure and an absolutely summable potential, the criterion is
 `gibbsSet_subsingleton_of_oscillation` in B. Braams, `lean-MSSS`
