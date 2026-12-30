@@ -13,9 +13,7 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
 public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
-import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.Topology.Algebra.Module.LatticeTopology
 
 /-!
 # Lattices over a nonarchimedean local field
@@ -104,25 +102,11 @@ variable {E V : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsValuat
   [AddCommGroup V] [Module E V] [Module 𝒪[E] V] [IsScalarTower 𝒪[E] E V]
   [TopologicalSpace V] [IsModuleTopology E V]
 
-open TauCeti Topology Filter in
 /-- **A spanning submodule is open.** An `𝒪[E]`-submodule of `V` that spans `V` over `E` is open.
 Neither the submodule nor `V` need be finitely generated. -/
 theorem isOpen_of_span_eq_top {M : Submodule 𝒪[E] V} (hM : span E (M : Set V) = ⊤) :
-    IsOpen (M : Set V) := by
-  -- the module topology is finer than the lattice topology for the discrete topology on `M`
-  let S := nonZeroDivisors 𝒪[E]
-  have := M.isLocalizedModule_subtype_of_span_eq_top S hM
-  let _ : TopologicalSpace M := ⊥
-  have : DiscreteTopology M := ⟨rfl⟩
-  have := isTopologicalAddGroup_latticeTopology S M.subtype
-  have := continuousSMul_latticeTopology S M.subtype E <|
-    mem_of_superset (Valuation.isOpen_integer.mem_nhds (zero_mem 𝒪[E])) fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩
-  have hle : moduleTopology E V ≤ latticeTopology S M.subtype :=
-    moduleTopology_le (τA := latticeTopology S M.subtype) E V
-  have h : IsOpen[latticeTopology S M.subtype] (range M.subtype) :=
-    isOpen_range_latticeTopology fun _ ↦ isOpen_discrete _
-  rw [eq_moduleTopology E V]
-  simpa using h.mono hle
+    IsOpen (M : Set V) :=
+  IsModuleTopology.isOpen_of_span_eq_top Valuation.isOpen_integer hM
 
 /-- The `𝒪[E]`-span of an `E`-basis of `V` is open. -/
 theorem _root_.Module.Basis.isOpen_span_range {ι : Type*} (b : Basis ι E V) :

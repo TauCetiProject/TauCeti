@@ -90,6 +90,8 @@ submodule.
   a module over a commutative semiring, or of an additive commutative group, is everything.
 * `AddSubgroup.torsionBy_zero_ne_bot`: the `0`-torsion of a nontrivial additive group is not
   trivial.
+* `AddSubgroup.finite_of_finite_torsionBy_zero`: an additive commutative group with finite
+  `0`-torsion is finite.
 * `AddSubgroup.mem_torsionBy_two_iff`: an element is `2`-torsion exactly when `x + x = 0`.
 * `AddSubgroup.torsionBy_pow_succ_le_zmultiples`: if `A[n] ≤ ⟨n ^ k • y⟩`, then
   `A[n ^ (k + 1)] ≤ ⟨y⟩`.
@@ -274,6 +276,13 @@ theorem torsionBy_zero_ne_bot (A : Type*) [AddCommGroup A] [Nontrivial A] :
     torsionBy A (0 : ℤ) ≠ ⊥ := by
   rw [TauCeti.AddSubgroup.torsionBy_zero]
   exact top_ne_bot
+
+/-- The `0`-torsion subgroup of an additive commutative group is the whole group, so if it is
+finite, so is the group. -/
+theorem finite_of_finite_torsionBy_zero (A : Type*) [AddCommGroup A] [Finite A[(0 : ℤ)]] :
+    Finite A :=
+  Finite.of_equiv _ ((AddEquiv.addSubgroupCongr (TauCeti.AddSubgroup.torsionBy_zero A)).trans
+    AddSubgroup.topEquiv).toEquiv
 
 /-- An element lies in the `2`-torsion subgroup exactly when it is its own negative, that is,
 when `x + x = 0`. -/
