@@ -45,9 +45,10 @@ dual numbers this gives tangent vectors of `Z` at `t^y`: for `ξ` in the root sp
 deformation `(1 + ε f ξ) t^y` lies in `Z` if the exponents of `f` are at least
 `⟨α_i, y⟩ - k_{α_i}`. Indeed it is the class of `t^y x_i(ε t^(-⟨α_i, y⟩) f)`, up to a scalar.
 
-The affine line is the forgetful functor of commutative `k`-algebras. The Schubert variety of `μ` is
-the closure of the orbit of `t^μ`. It is not constructed here, and the bounds are statements about
-the orbits and about closed subfunctors which contain them.
+The affine line is the forgetful functor of commutative `k`-algebras. The bounds here are statements
+about the orbits and about closed subfunctors which contain them. The smallest closed subfunctor
+which contains the orbit of `t^μ` is the affine Schubert variety of `μ`. The curves lie in it by
+`TauCeti.SplitMaximalTorus.RootGroups.range_affineRootCurve_le_positiveLoopOrbitClosure`.
 
 ## Main definitions
 
