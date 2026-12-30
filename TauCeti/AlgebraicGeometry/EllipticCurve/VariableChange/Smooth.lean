@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Representable
-public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 
 /-!
@@ -60,15 +60,6 @@ instance faithfullyFlat : Module.FaithfullyFlat B (ChangeRing B) := by
     lift_comp_algebraMap _
   refine Module.FaithfullyFlat.of_comap_surjective fun p ↦ ⟨PrimeSpectrum.comap e p, ?_⟩
   rw [← PrimeSpectrum.comap_comp_apply, he, PrimeSpectrum.comap_id]
-
-/-- The projection from the scheme of coordinate changes is smooth of relative dimension
-four. -/
-instance smoothOfRelativeDimension_specMap :
-    SmoothOfRelativeDimension 4
-      (Spec.map (CommRingCat.ofHom (algebraMap B (ChangeRing B)))) := by
-  rw [HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension 4)]
-  exact RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso _
-    ((RingHom.isStandardSmoothOfRelativeDimension_algebraMap 4).mpr inferInstance)
 
 /-- The projection from the scheme of coordinate changes is smooth. -/
 instance smooth_specMap :

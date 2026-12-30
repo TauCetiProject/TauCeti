@@ -102,13 +102,6 @@ private lemma smoothOfRelativeDimension_affineBlowupι_comp {d : ℕ}
       ((coordinateBlowupChartHom (R := Γ(S, W)) Set.univ i Γ(X, V)).commutes r).symm
   rw [hchartMap]
   have := etale_coordinateBlowupChartMap (R := Γ(S, W)) Set.univ i Γ(X, V)
-  have : SmoothOfRelativeDimension d (Spec.map (CommRingCat.ofHom
-      (algebraMap Γ(S, W) (MvPolynomial (Fin d) Γ(S, W))))) := by
-    rw [HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension d)]
-    apply RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso
-    apply (RingHom.isStandardSmoothOfRelativeDimension_algebraMap _).mpr
-    simpa only [Nat.card_fin] using
-      Algebra.IsStandardSmoothOfRelativeDimension.mvPolynomial Γ(S, W) (Fin d)
   have := IsAffineOpen.isOpenImmersion_fromSpec W.property
   refine (congrArg (fun n ↦ SmoothOfRelativeDimension n _) (Nat.zero_add d)).mp ?_
   exact smoothOfRelativeDimension_comp 0 d _ _
