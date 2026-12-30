@@ -206,8 +206,9 @@ theorem map_universalTuple_lift (h : Matrix ι ι' (S ⊗[k] B)) (hh : frobenius
     AlgHom.coe_restrictScalars', lift, FrobeniusFixedTupleAlgebra.map_universalMatrix_lift]
 
 /-- Two algebra maps out of the algebra of fixed tuples agree if they agree on the universal
-matrix. -/
-@[ext]
+matrix. The priority is above that of the lemma for `Matrix.FrobeniusFixedTupleAlgebra`, of which
+this algebra is an abbreviation. -/
+@[ext high]
 theorem algHom_ext {f g : FixedTupleAlgebra ι' b A →ₐ[R] S}
     (h : (universalTuple ι' b A).map (rTensor B (f.restrictScalars k)) =
       (universalTuple ι' b A).map (rTensor B (g.restrictScalars k))) : f = g := by
@@ -330,8 +331,8 @@ theorem map_universalFrame_lift (h : Matrix ι ι (S ⊗[k] B)) (hh : frobeniusM
   rw [map_universalFrame, h₁, FixedTupleAlgebra.map_universalTuple_lift]
 
 /-- Two algebra maps out of the algebra of fixed frames agree if they agree on the universal
-matrix. -/
-@[ext]
+matrix. The priority is above that of the lemma for localizations, of which this algebra is one. -/
+@[ext high]
 theorem algHom_ext {f g : FixedFrameAlgebra b A →ₐ[R] S}
     (h : (universalFrame b A).map (rTensor B (f.restrictScalars k)) =
       (universalFrame b A).map (rTensor B (g.restrictScalars k))) : f = g := by
