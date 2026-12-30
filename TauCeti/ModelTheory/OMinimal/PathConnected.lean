@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Connected.PathConnected
 public import TauCeti.ModelTheory.OMinimal.Cell.Basic
 public import TauCeti.ModelTheory.OMinimal.RealExpansion
-import Mathlib.Analysis.Convex.Basic
 import TauCeti.ModelTheory.OMinimal.Cell.Chart
 import TauCeti.ModelTheory.OMinimal.Cell.Decomposition.Existence
 import TauCeti.ModelTheory.OMinimal.CurveSelection

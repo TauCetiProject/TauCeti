@@ -12,11 +12,11 @@ import TauCeti.ModelTheory.Definability.Basic
 /-!
 # Definability transfer from the language of ordered rings
 
-Let `R` be a partially ordered ring with its usual structure in the language of ordered rings
-`Language.ring.sum Language.order`. In any first-order structure on `R` in which `<`, `+`, and `*`
-are definable with parameters from `A`, the remaining symbols `0`, `1`, `-`, and `≤` are also
-definable with parameters from `A`, so every subset of `σ → R` definable in the language of ordered
-rings with parameters from `A` is definable in the target structure with parameters from `A`
+Let `R` be a partially ordered non-associative ring with its usual structure in the language of
+ordered rings `Language.ring.sum Language.order`. In any first-order structure on `R` in which `<`,
+`+`, and `*` are definable with parameters from `A`, the remaining symbols `0`, `1`, `-`, and `≤`
+are also definable with parameters from `A`, so every subset of `σ → R` definable in the language of
+ordered rings with parameters from `A` is definable in the target structure with parameters from `A`
 (`Set.Definable.of_definable_lt_add_mul`).
 
 ## Main results
@@ -31,14 +31,14 @@ open FirstOrder FirstOrder.Language
 
 namespace Set
 
-private theorem definable_eq_zero_of_definable_add {R : Type*} [Ring R]
+private theorem definable_eq_zero_of_definable_add {R : Type*} [AddGroup R]
     {L : FirstOrder.Language} [L.Structure R] {A : Set R}
     (hadd : A.Definable L {x : Fin 3 → R | x 0 + x 1 = x 2}) :
     A.Definable L {z : Option (Fin 0) → R | z none = 0} := by
   convert hadd.preimage_comp (![none, none, none] : Fin 3 → Option (Fin 0)) using 1
   ext z; simp
 
-private theorem definable_eq_one_of_definable_mul {R : Type*} [Ring R]
+private theorem definable_eq_one_of_definable_mul {R : Type*} [MulOneClass R]
     {L : FirstOrder.Language} [L.Structure R] {A : Set R}
     (hmul : A.Definable L {x : Fin 3 → R | x 0 * x 1 = x 2}) :
     A.Definable L {z : Option (Fin 0) → R | z none = 1} := by
@@ -49,7 +49,7 @@ private theorem definable_eq_one_of_definable_mul {R : Type*} [Ring R]
   ext z
   exact ⟨fun hz y => by rw [hz, one_mul], fun hz => by simpa using hz 1⟩
 
-private theorem definable_eq_neg_of_definable_add {R : Type*} [Ring R]
+private theorem definable_eq_neg_of_definable_add {R : Type*} [AddGroup R]
     {L : FirstOrder.Language} [L.Structure R] {A : Set R}
     (hadd : A.Definable L {x : Fin 3 → R | x 0 + x 1 = x 2}) :
     A.Definable L {z : Option (Fin 1) → R | z none = -z (some 0)} := by
@@ -64,9 +64,10 @@ private theorem definable_eq_neg_of_definable_add {R : Type*} [Ring R]
     fun ⟨_, hy, h⟩ => eq_neg_of_add_eq_zero_right (by rw [h]; exact add_eq_right.1 hy)⟩
 
 /-- If `<`, `+`, and `*` are definable with parameters in `A` in an `L`-structure on a partially
-ordered ring `R`, then every subset of `σ → R` definable with parameters in `A` in the language of
-ordered rings `Language.ring.sum Language.order` is definable in `L` with parameters in `A`. -/
-theorem Definable.of_definable_lt_add_mul {R : Type*} [Ring R]
+ordered non-associative ring `R`, then every subset of `σ → R` definable with parameters in `A` in
+the language of ordered rings `Language.ring.sum Language.order` is definable in `L` with parameters
+in `A`. -/
+theorem Definable.of_definable_lt_add_mul {R : Type*} [NonAssocRing R]
     [FirstOrder.Ring.CompatibleRing R] [PartialOrder R] [Language.order.Structure R]
     [(Language.ring.sum Language.order).OrderedStructure R]
     {L : FirstOrder.Language} [L.Structure R] {A : Set R} {σ : Type*} {s : Set (σ → R)}
