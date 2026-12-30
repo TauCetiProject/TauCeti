@@ -32,6 +32,10 @@ matrix-vector and matrix products.
 * `TauCeti.IsComputedDot.exists_eq_sum_mul_perturbed`: **backward error**,
   `s = (x + Δx)ᵀ y = xᵀ (y + Δy)` with `|Δx| ≤ γₙ |x|` and `|Δy| ≤ γₙ |y|`.
 * `TauCeti.IsComputedDot.abs_sub_le`: **forward error**, `|s - xᵀ y| ≤ γₙ |x|ᵀ |y|`.
+* `TauCeti.abs_roundedEval_sub_dotProduct_le_of_isRoundToNearest`: **the bound `n u`**. With
+  rounding to nearest in a floating-point format, products that are numbers of the format or
+  lie in the normal range and no overflow in the additions, the computed value `s` satisfies
+  `|s - xᵀ y| ≤ n u |x|ᵀ |y|` on every summation tree, for every `n`.
 * `TauCeti.IsComputedMulVec.exists_eq`: `y = (A + ΔA) x` with `|ΔA| ≤ γₙ |A|`, and
   `|y - A x| ≤ γₙ |A| |x|`.
 * `TauCeti.IsComputedMul.abs_sub_le`: each column of `C` is `(A + ΔA) bⱼ` with `|ΔA| ≤ γₙ |A|`,
@@ -59,6 +63,10 @@ they construct relative perturbations using `FreeAddMagma.exists_roundedEval_eq_
 
 * N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 1st ed., SIAM, 1996,
   (3.4)–(3.5), p. 69, (3.10)–(3.11), p. 76, and (3.12) with the following display, p. 78.
+* J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed., Birkhäuser, 2018,
+  §5.1, p. 172 (the bound `n u`).
+* C.-P. Jeannerod and S. M. Rump, *Improved error bounds for inner products in floating-point
+  arithmetic*, SIAM J. Matrix Anal. Appl. 34 (2013), 338–344.
 -/
 
 public section
@@ -192,6 +200,36 @@ theorem abs_sub_le (h : IsComputedDot rnd u x y s) (hn : (n : ℝ) * u < 1) :
   exact mul_le_mul_of_nonneg_right (hθ i) (by positivity)
 
 end IsComputedDot
+
+/-- **The bound `n u` for inner products with rounding to nearest.** Let `rnd` round to nearest,
+with any tie rule, in a format `F` with unit roundoff `u`. If every product `xᵢ yᵢ` is a number of
+the format or lies in the normal range (for instance, is zero or neither underflows nor
+overflows), and no addition overflows, then the inner product computed by rounding the `n`
+products and adding them on any tree whose leaves are a permutation of `0, …, n - 1` is a value
+`s` with `|s - xᵀ y| ≤ n u |x|ᵀ |y|`, for every `n`. This improves the bound `γₙ |x|ᵀ |y|` of
+the standard model and requires no condition such as `n u < 1`. -/
+theorem abs_roundedEval_sub_dotProduct_le_of_isRoundToNearest {F : FloatingPointFormat}
+    (h : F.IsRoundToNearest rnd) (t : FreeAddMagma (Fin n))
+    (hperm : t.leaves.Perm (List.finRange n)) {x y : Fin n → ℝ}
+    (hxy : ∀ i, x i * y i ∈ F.numbers ∨ x i * y i ∈ F.normalRange)
+    (hΩ : t.SumsBoundedBy rnd (fun i ↦ rnd (x i * y i)) F.maxFinite) :
+    |t.roundedEval rnd (fun i ↦ rnd (x i * y i)) - x ⬝ᵥ y| ≤
+      n * F.unitRoundoff .nearest * ∑ i, |x i| * |y i| := by
+  have hu := F.unitRoundoff_pos .nearest
+  have hlen : t.length = n := by
+    rw [← FreeAddMagma.length_leaves, hperm.length_eq, List.length_finRange]
+  have hn : ((n - 1 : ℕ) : ℝ) * F.unitRoundoff .nearest + F.unitRoundoff .nearest =
+      n * F.unitRoundoff .nearest := by
+    have := hlen ▸ t.length_pos
+    rw [Nat.cast_sub this, Nat.cast_one]
+    ring
+  have := FreeAddMagma.abs_roundedEval_sub_sum_map_leaves_le_of_hasRelativeError h le_rfl
+    (fun i _ ↦ h.mem_numbers _)
+    (fun i _ ↦ (h.hasRelativeError_div_one_add (hxy i)).mono (div_le_self hu.le (by linarith)))
+    hΩ
+  rw [FreeAddMagma.sum_map_leaves_eq_sum hperm, FreeAddMagma.sum_map_leaves_eq_sum hperm,
+    hlen, hn] at this
+  simpa only [dotProduct, abs_mul] using this
 
 /-- **Backward and forward error of a matrix-vector product.** For `n u < 1` the computed
 product is `(A + ΔA) x` with `|ΔA| ≤ γₙ |A|` entrywise, and `|y - A x| ≤ γₙ |A| |x|`. -/

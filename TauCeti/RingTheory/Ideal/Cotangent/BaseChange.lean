@@ -96,6 +96,7 @@ theorem isBaseChange_mapCotangent (hI : Function.Injective (I.subtype.lTensor S)
     IsBaseChange S
       (I.mapCotangent (I.map (algebraMap R S)) (Algebra.ofId R S) le_comap_map) :=
   (Algebra.ofId R S).isBaseChange_mapCotangent (fun _ ↦ rfl)
-    ((I.isBaseChange_idealMap_iff S).2 hI)
+    (IsBaseChange.iff_liftBaseChange_bijective.2
+      (I.liftBaseChange_idealMap_bijective_of_injective S hI))
 
 end Ideal

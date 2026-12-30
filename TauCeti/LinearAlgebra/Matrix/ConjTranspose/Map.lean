@@ -39,4 +39,14 @@ theorem map_mul_conjTranspose_map {m n α β F : Type*} [Fintype n] [NonUnitalNo
     A.map f * (A.map f)ᴴ = (A * Aᴴ).map f := by
   rw [Matrix.map_mul, conjTranspose_map f (map_star f)]
 
+/-- Applying a star-preserving ring homomorphism to a matrix preserves invertibility of its
+entrywise adjoint. -/
+theorem isUnit_map_star_map {n A B : Type*} [Fintype n] [DecidableEq n]
+    [Semiring A] [Semiring B] [Star A] [Star B] (M : Matrix n n A) (f : A →+* B)
+    (hf : Function.Semiconj f star star) (hM : IsUnit (M.map star)) :
+    IsUnit ((M.map f).map star) := by
+  have h : (M.map star).map f = (M.map f).map star := Matrix.ext fun i j ↦ hf (M i j)
+  rw [← h, ← RingHom.mapMatrix_apply]
+  exact hM.map f.mapMatrix
+
 end Matrix

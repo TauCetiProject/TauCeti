@@ -44,6 +44,8 @@ tests are the sections of an external tensor product.
 * `ContMDiffSection.externalTensor s t`: the section `(x, y) ↦ s x ⊗ t y`.
 * `TauCeti.ExternalTensor.rTensor φ`: the fibrewise isomorphism `φ ⊗ id : V ⊠ W ≅ V' ⊠ W` induced
   by fibrewise linear equivalences `φ x : V x ≃ V' x`.
+* `TauCeti.ExternalTensor.mapL f g`: the tensor product `f ⊗ g` of continuous linear maps between
+  fibres, a continuous linear map between fibres of external tensor products.
 
 ## References
 
@@ -243,6 +245,43 @@ theorem ExternalTensor.rTensor_symm_tmul {p : M × N} (v' : V' p.1) (w : W p.2) 
   rTensor_tmul (fun x ↦ (φ x).symm) v' w
 
 end RTensor
+
+section MapL
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {M N M' N' : Type*} [TopologicalSpace M]
+  [TopologicalSpace N] [TopologicalSpace M'] [TopologicalSpace N']
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
+  {W : N → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module 𝕜 (W y)] [∀ y, TopologicalSpace (W y)]
+  {V' : M' → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module 𝕜 (V' x)]
+  [∀ x, TopologicalSpace (V' x)]
+  {W' : N' → Type*} [∀ y, AddCommGroup (W' y)] [∀ y, Module 𝕜 (W' y)]
+  [∀ y, TopologicalSpace (W' y)]
+
+/-- The tensor product `f ⊗ g` of continuous linear maps `f : V x → V' x'` and `g : W y → W' y'`
+between fibres, a continuous linear map from the fibre of `V ⊠ W` over `(x, y)` to the fibre of
+`V' ⊠ W'` over `(x', y')`. It is continuous because the fibres of external tensor products carry
+their module topology. -/
+def ExternalTensor.mapL {p : M × N} {q : M' × N'} (f : V p.1 →L[𝕜] V' q.1)
+    (g : W p.2 →L[𝕜] W' q.2) : ExternalTensor 𝕜 V W p →L[𝕜] ExternalTensor 𝕜 V' W' q where
+  toLinearMap := TensorProduct.map (f : V p.1 →ₗ[𝕜] V' q.1) (g : W p.2 →ₗ[𝕜] W' q.2)
+  cont := IsModuleTopology.continuous_of_linearMap _
+
+/-- As a linear map, `f ⊗ g` is `TensorProduct.map` of the underlying linear maps. -/
+theorem ExternalTensor.mapL_apply {p : M × N} {q : M' × N'} (f : V p.1 →L[𝕜] V' q.1)
+    (g : W p.2 →L[𝕜] W' q.2) (z : ExternalTensor 𝕜 V W p) :
+    ExternalTensor.mapL f g z = (TensorProduct.map (f : V p.1 →ₗ[𝕜] V' q.1)
+      (g : W p.2 →ₗ[𝕜] W' q.2) z : ExternalTensor 𝕜 V' W' q) :=
+  (rfl)
+
+/-- `f ⊗ g` maps `v ⊗ w` to `f v ⊗ g w`. -/
+@[simp]
+theorem ExternalTensor.mapL_tmul {p : M × N} {q : M' × N'} (f : V p.1 →L[𝕜] V' q.1)
+    (g : W p.2 →L[𝕜] W' q.2) (v : V p.1) (w : W p.2) :
+    ExternalTensor.mapL f g (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) =
+      (f v ⊗ₜ[𝕜] g w : ExternalTensor 𝕜 V' W' q) :=
+  TensorProduct.map_tmul ..
+
+end MapL
 
 end TauCeti
 

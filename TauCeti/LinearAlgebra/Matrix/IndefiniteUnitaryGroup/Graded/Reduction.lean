@@ -68,7 +68,7 @@ private theorem exists_skew_lift {N : R} (hN : IsUnit N) (hN' : star N = N)
     apply ((isUnit_iff_isUnit_det _).2 (isUnit_det_gradedGram (hN.map f))).mul_left_cancel
     rw [he, mul_neg, ← add_eq_zero_iff_eq_neg]
     exact hskew
-  refine ⟨Ring.inverse 2 • (A - A'), (hA.sub hA').smul _, ?_, ?_⟩
+  refine ⟨Ring.inverse (2 : R) • (A - A'), (hA.sub hA').smul _, ?_, ?_⟩
   · have hadd' : star A' * J = J * A := by
       simpa only [star_mul, star_eq_conjTranspose J, hJh.eq, star_star] using congrArg star hadd
     calc

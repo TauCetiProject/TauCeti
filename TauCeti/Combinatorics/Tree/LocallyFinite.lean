@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.MetricSpace.Polish
+import Mathlib.Data.ENat.BigOperators
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.List.Forall2
 import TauCeti.Data.Set.Card
@@ -500,6 +501,13 @@ theorem isVertex_append_iff_foldl_child {u v : List ℕ} :
   have h : (u.foldl child T).val = fun w ↦ T.val (u ++ w) := funext (val_foldl_child_apply T u)
   rw [isVertex_iff, isVertex_iff, isVertex_iff, isAddress_append, h]
 
+/-- A word has infinitely many descendants in `T` exactly when it is a vertex of `T` and the subtree
+at this vertex is infinite. -/
+theorem infinite_setOf_isVertex_append_iff {x : List ℕ} :
+    {y | T.IsVertex (x ++ y)}.Infinite ↔ T.IsVertex x ∧ ¬(x.foldl child T).IsFinite := by
+  rw [isFinite_iff, Set.not_finite]
+  by_cases hx : T.IsVertex x <;> simp [isVertex_append_iff_foldl_child, hx]
+
 /-- The subtree of `prune d` at an address `u` of `d` is the pruning of the degree function of the
 subtree of `d` at `u`. -/
 theorem foldl_child_prune {d : List ℕ → ℕ} {u : List ℕ} (hu : IsAddress d u) :
@@ -847,6 +855,13 @@ theorem IsFinite.child (hT : T.IsFinite) (j : ℕ) : (T.child j).IsFinite := by
     exact (hT.preimage List.cons_injective.injOn).subset fun u hu ↦
       isVertex_cons.2 ⟨hj.1, hj.2, hu⟩
   · simpa using isFinite_foldl_child_of_not_isVertex hj
+
+/-- A tree is finite exactly when the subtrees at all the children of its root are finite. -/
+theorem isFinite_iff_forall_child :
+    T.IsFinite ↔ ∀ j ∈ Finset.Icc 1 T.rootDegree, (T.child j).IsFinite := by
+  simp only [← vertexCount_ne_top_iff]
+  rw [vertexCount_eq_one_add_sum, ← ENat.sum_ne_top]
+  simp
 
 end LocallyFiniteTree
 

@@ -15,7 +15,6 @@ import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential.Complexific
 import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential.FormalAdjoint
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complexification
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.AlternatingForm.Complexification
-import TauCeti.MeasureTheory.Function.LpSection.Dense
 
 /-!
 # The formal adjoint of the Dolbeault operator
@@ -26,18 +25,21 @@ Hodge star defines the operator `∂bar* = -⋆ ∂ ⋆` on complex-valued forms
 (`TauCeti.SmoothAlmostComplexStructure.delBarCodifferential`). It is read here on the smooth
 sections of the complexified form bundles `ℂ ⊗ Λᵏ T*M`, the carrier on which differential and
 pseudodifferential operators between complex bundles act, as
-`TauCeti.SmoothAlmostComplexStructure.delBarCodifferentialSection`. If `M` is compact without
-boundary, this file proves that it is the formal adjoint of `∂bar`:
+`TauCeti.SmoothAlmostComplexStructure.delBarCodifferentialSection`. If `M` has no boundary, this
+file proves that it is the formal adjoint of `∂bar`:
 
 `∫ ⟪∂bar u, v⟫ d(vol_g) = ∫ ⟪u, ∂bar* v⟫ d(vol_g)`
 
-for the Hermitian metrics on `ℂ ⊗ Λᵏ T*M` complexifying the Gram metrics of real forms.
+for the Hermitian metrics on `ℂ ⊗ Λᵏ T*M` complexifying the Gram metrics of real forms, whenever
+`u` or `v` has compact support. `M` need not be compact; if it is, the identity holds for all
+smooth sections.
 
 The proof does not use Stokes' theorem again. With `π^{p,q}` the projection onto the component of
 type `(p,q)`, one has `∂bar = ∑ π^{p,q+1} d π^{p,q}` by definition, and
 `∂bar* = ∑ π^{p,q} d* π^{p,q+1}` because the star intertwines the types. The projections `π^{p,q}`
-are fibrewise orthogonal, and `d*` is the formal adjoint of `d`, so the two sums are formally
-adjoint term by term. No integrability of `J` is needed.
+are fibrewise orthogonal and do not enlarge supports, and `d*` is the formal adjoint of `d`, so the
+two sums are formally adjoint term by term. Each term is integrable, since one of its two factors
+has compact support. No integrability of `J` is needed.
 
 ## Main definitions
 
@@ -56,7 +58,9 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
   order at most one.
 * `delBarCodifferentialSection_comp_delBarCodifferentialSection`: `∂bar* ∘ ∂bar* = 0` for
   integrable `J`.
-* `integral_inner_delBarSection`: `∂bar*` is the formal adjoint of `∂bar`.
+* `integral_inner_delBarSection_of_isCompact_tsupport`: `∂bar*` is the formal adjoint of `∂bar`,
+  on pairs of sections one of which has compact support.
+* `integral_inner_delBarSection`: on a compact manifold, the same for all smooth sections.
 
 ## References
 
@@ -180,12 +184,79 @@ theorem inner_typeProjectionSection_left_eq_right (p q : ℕ)
   exact complexAlternatingFormInner_typeProjection_left_eq_right (hJ x) (J.apply_apply x) p q _ _
 
 include hJ in
+/-- **`∂bar*` is the Hermitian formal adjoint of `∂bar`, on compactly supported sections.** On an
+oriented Riemannian manifold without boundary, of real dimension `2d` and not necessarily compact,
+let `J` be a smooth almost complex structure that is skew-adjoint for the metric at every point.
+For the Riemannian volume and the Hermitian metrics of `ℂ ⊗ Λᵏ T*M` and `ℂ ⊗ Λᵏ⁺¹ T*M`
+complexifying the Gram metrics of forms, `∫ ⟪∂bar u, v⟫ = ∫ ⟪u, ∂bar* v⟫` for all smooth sections
+`u` and `v` one of which has compact support. No integrability of `J` is needed. -/
+theorem integral_inner_delBarSection_of_isCompact_tsupport [T2Space M] [SigmaCompactSpace M]
+    [BoundarylessManifold I M] [MeasurableSpace M] [BorelSpace M] :
+    letI := (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
+      k).complexificationNormedAddCommGroup
+    letI := (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
+      k).complexificationInnerProductSpace
+    letI := (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
+      (k + 1)).complexificationNormedAddCommGroup
+    letI := (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
+      (k + 1)).complexificationInnerProductSpace
+    ∀ u v, IsCompact u.tsupport ∨ IsCompact v.tsupport →
+      ∫ x, ⟪J.delBarSection k u x, v x⟫_ℂ ∂riemannianVolume I M =
+        ∫ x, ⟪u x, J.delBarCodifferentialSection o hkl v x⟫_ℂ ∂riemannianVolume I M := by
+  let g (j : ℕ) := alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞ j
+  let _ := fun j x ↦ (g j).complexificationNormedAddCommGroup x
+  let _ := fun j x ↦ (g j).complexificationInnerProductSpace x
+  -- `d` and `d*`, and so their complexifications, do not enlarge supports, nor do the type
+  -- projections.
+  have hd : ∀ s, (mextDerivSection I M k s).tsupport ⊆ s.tsupport :=
+    tsupport_mextDerivSection_apply_subset
+  have hd' : ∀ s, (codifferentialSection o hkl s).tsupport ⊆ s.tsupport :=
+    tsupport_codifferentialSection_apply_subset o hkl
+  have hdc {σ} (hσ : IsCompact σ.tsupport) :
+      IsCompact (complexifyLinearMap (mextDerivSection I M k) σ).tsupport :=
+    hσ.of_isClosed_subset (isClosed_tsupport _) (tsupport_complexifyLinearMap_apply_subset hd σ)
+  have hdc' {σ} (hσ : IsCompact σ.tsupport) :
+      IsCompact (complexifyLinearMap (codifferentialSection o hkl) σ).tsupport :=
+    hσ.of_isClosed_subset (isClosed_tsupport _) (tsupport_complexifyLinearMap_apply_subset hd' σ)
+  have hπ {j : ℕ} (p q : ℕ) {σ : Cₛ^∞⟮I; Complexification (E [⋀^Fin j]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯}
+      (hσ : IsCompact σ.tsupport) : IsCompact (J.typeProjectionSection j p q σ).tsupport :=
+    hσ.of_isClosed_subset (isClosed_tsupport _)
+      (tsupport_complexDifferentialOperators_section_apply_subset
+        (J.typeProjectionSection_mem_differentialOperators_zero p q) σ)
+  -- `d*_ℂ` is the Hermitian formal adjoint of `d_ℂ` when one of the supports is compact.
+  have hD (a : Cₛ^∞⟮I; Complexification (E [⋀^Fin k]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)⟯)
+      (b : Cₛ^∞⟮I; Complexification (E [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯)
+      (hab : IsCompact a.tsupport ∨ IsCompact b.tsupport) :=
+    (isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric
+      (I := I) (M := M) o hkl).integral_inner_complexifyLinearMap_of_tsupport_subset
+      (μ := riemannianVolume I M) hd hd' hab
+  intro u v huv
+  rw [J.delBarSection_eq_sum_typeProjectionSection,
+    J.delBarCodifferentialSection_eq_sum_typeProjectionSection o hkl hJ]
+  simp only [LinearMap.sum_apply, LinearMap.comp_apply, ContMDiffSection.coe_sum,
+    Finset.sum_apply, sum_inner, inner_sum]
+  -- Each term pairs two smooth sections one of which has compact support, so it is integrable.
+  rw [integral_finsetSum _ fun pq _ ↦ integrable_inner_complexification (g (k + 1))
+      (huv.imp_left fun hu ↦ hπ _ _ (hdc (hπ _ _ hu))),
+    integral_finsetSum _ fun pq _ ↦ integrable_inner_complexification (g k)
+      (huv.imp_right fun hv ↦ hπ _ _ (hdc' (hπ _ _ hv)))]
+  refine Finset.sum_congr rfl fun pq _ ↦ ?_
+  -- Move the outer type projection, then `d_ℂ`, then the inner type projection across.
+  simp_rw [J.inner_typeProjectionSection_left_eq_right hJ pq.1 (pq.2 + 1)]
+  rw [hD _ _ (huv.imp (hπ pq.1 pq.2) (hπ pq.1 (pq.2 + 1)))]
+  simp_rw [← J.inner_typeProjectionSection_left_eq_right hJ pq.1 pq.2]
+
+include hJ in
 /-- **`∂bar*` is the Hermitian formal adjoint of `∂bar`.** On a compact oriented Riemannian manifold
 without boundary, of real dimension `2d`, let `J` be a smooth almost complex structure that is
 skew-adjoint for the metric at every point. For the Riemannian volume and the Hermitian metrics of
 `ℂ ⊗ Λᵏ T*M` and `ℂ ⊗ Λᵏ⁺¹ T*M` complexifying the Gram metrics of forms,
 `∫ ⟪∂bar u, v⟫ = ∫ ⟪u, ∂bar* v⟫` for all smooth sections `u` and `v`. No integrability of `J` is
-needed. -/
+needed. This is the case of `integral_inner_delBarSection_of_isCompact_tsupport` in which every
+support is compact. -/
 theorem integral_inner_delBarSection [CompactSpace M] [T2Space M] [BoundarylessManifold I M]
     [MeasurableSpace M] [BorelSpace M] :
     letI := (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
@@ -197,53 +268,9 @@ theorem integral_inner_delBarSection [CompactSpace M] [T2Space M] [BoundarylessM
     letI := (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
       (k + 1)).complexificationInnerProductSpace
     ∀ u v, ∫ x, ⟪J.delBarSection k u x, v x⟫_ℂ ∂riemannianVolume I M =
-      ∫ x, ⟪u x, J.delBarCodifferentialSection o hkl v x⟫_ℂ ∂riemannianVolume I M := by
-  have hD := LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1
-    (isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric
-      (I := I) (M := M) o hkl)
-  rw [J.delBarSection_eq_sum_typeProjectionSection,
-    J.delBarCodifferentialSection_eq_sum_typeProjectionSection o hkl hJ]
-  have _ := I.secondCountableTopology
-  have _ := ChartedSpace.secondCountable_of_sigmaCompact H M
-  let _ := fun j x ↦ (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
-    j).complexificationNormedAddCommGroup x
-  let _ := fun j x ↦ (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
-    j).complexificationInnerProductSpace x
-  -- `ContMDiffSection.integral_inner_sum_comp_comp` asks for `VectorBundle ℝ` for the real
-  -- structure that the fibres get from their complex inner product space structure
-  -- (`NormedSpace.complexToReal`), which `VectorBundle.restrictScalars` provides. On
-  -- `ℂ ⊗[ℝ] Λʲ T*ₓM` this real structure agrees definitionally, but not reducibly, with the
-  -- tensor-product `Module ℝ`, so it is installed in its place.
-  let _ : ∀ j (x : M), Module ℝ (ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin j]→L[ℝ] ℝ)) :=
-    fun j x ↦ (NormedSpace.complexToReal
-      (E := ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin j]→L[ℝ] ℝ))).toModule
-  have _ (j : ℕ) : VectorBundle ℝ (Complexification (E [⋀^Fin j]→L[ℝ] ℝ))
-      (fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin j]→L[ℝ] ℝ)) :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  have _ (j : ℕ) := (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
-    j).continuousFiberNorm_complexification
-  -- The type projections are formally self-adjoint, since they are so fibrewise.
-  have hπ (j p q : ℕ) (u v) :
-      ∫ x, ⟪J.typeProjectionSection j p q u x, v x⟫_ℂ ∂riemannianVolume I M =
-        ∫ x, ⟪u x, J.typeProjectionSection j p q v x⟫_ℂ ∂riemannianVolume I M :=
-    integral_congr_ae (.of_forall fun x ↦ J.inner_typeProjectionSection_left_eq_right hJ p q u v x)
-  intro u v
-  have h := ContMDiffSection.integral_inner_sum_comp_comp (μ := riemannianVolume I M)
-    (ι := Finset.antidiagonal k)
-    (FX := fun _ ↦ Complexification (E [⋀^Fin k]→L[ℝ] ℝ))
-    (X := fun _ x ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))
-    (FY := fun _ ↦ Complexification (E [⋀^Fin (k + 1)]→L[ℝ] ℝ))
-    (Y := fun _ x ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x))
-    (L := fun pq ↦ J.typeProjectionSection (k + 1) pq.val.1 (pq.val.2 + 1))
-    (T := fun _ ↦ complexifyLinearMap (mextDerivSection I M k))
-    (R := fun pq ↦ J.typeProjectionSection k pq.val.1 pq.val.2)
-    (fun pq ↦ hπ (k + 1) pq.val.1 (pq.val.2 + 1)) (fun _ ↦ hD) (fun pq ↦ hπ k pq.val.1 pq.val.2) u v
-  rwa [Finset.sum_coe_sort (Finset.antidiagonal k) fun pq ↦
-      J.typeProjectionSection (k + 1) pq.1 (pq.2 + 1) ∘ₗ
-        complexifyLinearMap (mextDerivSection I M k) ∘ₗ J.typeProjectionSection k pq.1 pq.2,
-    Finset.sum_coe_sort (Finset.antidiagonal k) fun pq ↦
-      J.typeProjectionSection k pq.1 pq.2 ∘ₗ complexifyLinearMap (codifferentialSection o hkl) ∘ₗ
-        J.typeProjectionSection (k + 1) pq.1 (pq.2 + 1)] at h
+      ∫ x, ⟪u x, J.delBarCodifferentialSection o hkl v x⟫_ℂ ∂riemannianVolume I M :=
+  fun u v ↦ J.integral_inner_delBarSection_of_isCompact_tsupport o hkl hJ u v
+    (.inl (isClosed_tsupport u).isCompact)
 
 end SmoothAlmostComplexStructure
 

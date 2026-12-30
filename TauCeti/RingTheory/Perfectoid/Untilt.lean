@@ -43,6 +43,8 @@ same holds without the nonzerodivisor hypothesis, and the sharp map induces
   compatible sequence `f (n + 1) ^ p = f n` in `A` (`PreTilt.untilt_iterate_ofRoots`). Every
   tilt element is `ofRoots` of the untilts of its `p`-power roots
   (`PreTilt.ofRoots_untilt_iterate`).
+* `PreTilt.exists_pow_eq_self_and_untilt_eq`: a solution of `t ^ (p ^ f) = t` in `A`, `f ≠ 0`,
+  is the untilt of a solution in the tilt.
 * `PreTilt.untilt_surjective`: the untilt is onto when every element of `A` has a `p`-th root.
 * `PreTilt.coeff_eq_mk_untilt_iterate`, `PreTilt.untilt_iterate_frobeniusEquiv_symm_succ_pow`:
   the `n`-th `ModP A p` coordinate of `x : PreTilt A p` is the reduction modulo `p` of
@@ -198,6 +200,18 @@ theorem ofRoots_untilt_iterate (x : PreTilt A p) :
     ofRoots (fun n ↦ (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x).untilt)
       (untilt_iterate_frobeniusEquiv_symm_succ_pow x) = x :=
   ext_untilt_iterate fun n ↦ untilt_iterate_ofRoots _ _ n
+
+/-- An element `t` of `A` with `t ^ (p ^ f) = t`, for `f ≠ 0`, is the untilt of an element of the
+tilt satisfying the same equation. -/
+theorem exists_pow_eq_self_and_untilt_eq {f : ℕ} (hf : f ≠ 0) {t : A} (ht : t ^ p ^ f = t) :
+    ∃ a : PreTilt A p, a ^ p ^ f = a ∧ a.untilt = t := by
+  -- The `p`-power roots of `t` are its powers `t ^ p ^ ((f - 1) * n)`.
+  have hroot (n : ℕ) : (t ^ p ^ ((f - 1) * (n + 1))) ^ p = t ^ p ^ ((f - 1) * n) := by
+    have h : (f - 1) * (n + 1) + 1 = f + (f - 1) * n := by
+      rw [mul_add, mul_one, add_assoc, Nat.sub_add_cancel (Nat.pos_of_ne_zero hf), add_comm]
+    rw [← pow_mul, ← pow_succ, h, pow_add, pow_mul, ht]
+  refine ⟨ofRoots (fun n ↦ t ^ p ^ ((f - 1) * n)) hroot, PreTilt.ext fun n ↦ ?_, by simp⟩
+  rw [map_pow, coeff_ofRoots, ← map_pow, pow_right_comm, ht]
 
 end ofRoots
 

@@ -27,12 +27,9 @@ affine opens `U` of `S` with Weierstrass curves over `Γ(S, U)` and the chosen p
 
 The usual definition (Katz and Mazur, 2.1) asks instead for a smooth proper morphism with
 geometrically connected fibres of genus one and a section, and proves the local Weierstrass form as
-a theorem (2.2). Here the local form is the definition. That a family in the usual sense has it is
-proved in the library when `S` is the spectrum of a field
-(`TauCeti.AlgebraicGeometry.nonempty_pointedWeierstrassAtlas_of_genus_eq_one`) or of a Noetherian
-local ring
-(`TauCeti.AlgebraicGeometry.nonempty_pointedWeierstrassAtlas_of_isLocalRing_of_genus_eq_one`), but
-not over a general base.
+a theorem (2.2). Here the local form is the definition. That a family in the usual sense has it,
+over an arbitrary base, is
+`TauCeti.AlgebraicGeometry.nonempty_pointedWeierstrassAtlas_of_forall_genus_eq_one`.
 
 ## Main definitions
 
@@ -739,10 +736,8 @@ relative dimension one and proper and that `zero` is a section of it
 (`EllipticCurveGeom.smooth`, `EllipticCurveGeom.proper`, `EllipticCurveGeom.zero_comp`).
 
 The usual definition asks for a smooth proper morphism with geometrically connected fibres of genus
-one and a section. That such a family has a pointed Weierstrass atlas is proved in the library over
-the spectrum of a field (`nonempty_pointedWeierstrassAtlas_of_genus_eq_one`) and of a Noetherian
-local ring (`nonempty_pointedWeierstrassAtlas_of_isLocalRing_of_genus_eq_one`). Over a general base
-the equivalence of the two definitions is not proved. -/
+one and a section. Such a family has a pointed Weierstrass atlas over an arbitrary base
+(`nonempty_pointedWeierstrassAtlas_of_forall_genus_eq_one`). -/
 structure EllipticCurveGeom (S : Scheme.{u}) where
   /-- The total space. -/
   carrier : Scheme.{u}

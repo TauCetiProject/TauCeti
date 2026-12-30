@@ -35,10 +35,11 @@ Scaling by a constant `c ≥ 0` multiplies the `Lᵖ` norm by `c`
 (`MeasureTheory.lpNorm_const_smul_of_nonneg`). More generally, scalar multiplication by a function
 bounded by `c` multiplies the `Lᵖ` norm by at most `c`
 (`MeasureTheory.lpNorm_smul_le_mul_lpNorm_of_ae_le`), and keeps an `Lᵖ` function in `Lᵖ` when it
-is measurable (`MeasureTheory.memLp_smul_and_lpNorm_smul_le_of_ae_le`). For `1 ≤ p`, the
-lower-order terms `⟪b, G⟫ + c V` of a second-order operator over `ℝ` or `ℂ`, with `‖b‖ ≤ β` and
-`‖c‖ ≤ γ`, lie in `Lᵖ` with norm at most `β ‖G‖ + γ ‖V‖`
-(`MeasureTheory.memLp_inner_add_mul_and_lpNorm_le`), so
+is measurable (`MeasureTheory.memLp_smul_and_lpNorm_smul_le_of_ae_le`). In particular, a cutoff
+with values in `[0, 1]` does not increase the `Lᵖ` norm
+(`MeasureTheory.lpNorm_smul_le_of_range_subset_Icc`). For `1 ≤ p`, the lower-order terms
+`⟪b, G⟫ + c V` of a second-order operator over `ℝ` or `ℂ`, with `‖b‖ ≤ β` and `‖c‖ ≤ γ`, lie in
+`Lᵖ` with norm at most `β ‖G‖ + γ ‖V‖` (`MeasureTheory.memLp_inner_add_mul_and_lpNorm_le`), so
 they can be moved to the right-hand side of an equation
 (`MeasureTheory.Lp.exists_ae_eq_norm_le_of_add_inner_add_mul_ae_eq`).
 
@@ -47,6 +48,12 @@ strongly measurable function is the integral of `‖f‖ⁿ`
 (`MeasureTheory.lpNorm_natCast_pow_eq_integral_norm_pow`); for `n = 2` this is the squared `L²`
 norm as the integral of the squared pointwise norm, the analogue of Mathlib's
 `MeasureTheory.lpNorm_one_eq_integral_norm`.
+
+For `p ≠ 0`, a function in `Lᵖ` that is nonzero on a set of positive measure has a positive `Lᵖ`
+norm (`MeasureTheory.MemLp.lpNorm_pos_of_frequently_ne_zero`). For positive real-valued norms,
+comparing their logarithms is the same as comparing the extended norms `eLpNorm`
+(`MeasureTheory.log_lpNorm_le_log_lpNorm_iff`). The two functions may live on different measure
+spaces and have different exponents.
 
 For a natural number `k` and `g, h ∈ Lᵏ⁺¹`, Hölder's inequality reads `∫ ‖g‖ᵏ ‖h‖ ≤ ‖g‖ᵏ ‖h‖` with
 the `Lᵏ⁺¹` norms on the right (`MeasureTheory.MemLp.integral_norm_pow_mul_norm_le`). For
@@ -81,7 +88,12 @@ An `eLpNorm` bound by a finite constant `C` gives both `f ∈ Lᵖ(μ)` and
 `lpNorm f p μ ≤ C.toReal` (`MeasureTheory.memLp_and_lpNorm_le_of_eLpNorm_le`).
 
 An almost everywhere bound `‖g x‖ ≤ β` bounds the real `L^∞` norm,
-`(eLpNorm g ⊤ μ).toReal ≤ max β 0` (`MeasureTheory.toReal_eLpNorm_top_le_max_of_ae_bound`).
+`(eLpNorm g ⊤ μ).toReal ≤ max β 0` (`MeasureTheory.toReal_eLpNorm_top_le_max_of_ae_bound`). So a
+function within `S` of an essentially bounded `g` is essentially bounded, with `L^∞` norm at most
+`S + ‖g‖_∞` (`MeasureTheory.memLp_top_and_toReal_eLpNorm_top_le_of_ae_norm_sub_le`). On a finite
+measure space, for `f ∈ L^q`, `1 ≤ q`, a scalar coefficient `‖c‖ ≤ Γ` and an essentially bounded
+`u`, `‖f - c • u‖_q ≤ ‖f‖_q + Γ μ(X)^{1/q} ‖u‖_∞`
+(`MeasureTheory.memLp_sub_smul_and_toReal_eLpNorm_le`).
 -/
 
 public section
@@ -180,6 +192,50 @@ theorem toReal_eLpNorm_top_le_max_of_ae_bound {g : α → F} (hg : AEStronglyMea
   exact ENNReal.toReal_le_of_le_ofReal (le_max_right _ _)
     ((eLpNormEssSup_le_of_ae_bound hgβ).trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
 
+/-- A function within `S` of an essentially bounded function is essentially bounded: if
+`g ∈ L^∞(μ)` and `‖u x - g x‖ ≤ S` almost everywhere, with `0 ≤ S`, then `u ∈ L^∞(μ)` and
+`‖u‖_∞ ≤ S + ‖g‖_∞`. -/
+theorem memLp_top_and_toReal_eLpNorm_top_le_of_ae_norm_sub_le {u g : α → F} {S : ℝ}
+    (hu : AEStronglyMeasurable u μ) (hg : MemLp g ⊤ μ) (hS : 0 ≤ S)
+    (h : ∀ᵐ x ∂μ, ‖u x - g x‖ ≤ S) :
+    MemLp u ⊤ μ ∧ (eLpNorm u ⊤ μ).toReal ≤ S + (eLpNorm g ⊤ μ).toReal := by
+  have hub : ∀ᵐ x ∂μ, ‖u x‖ ≤ S + (eLpNorm g ⊤ μ).toReal := by
+    filter_upwards [h, ae_le_lpNorm_exponent_top hg] with x hx hgx
+    rw [← toReal_eLpNorm] at hgx
+    linarith [norm_sub_norm_le (u x) (g x)]
+  exact ⟨memLp_top_of_bound hu _ hub,
+    (toReal_eLpNorm_top_le_max_of_ae_bound hu hub).trans_eq (max_eq_left (by positivity))⟩
+
+/-- **Multiplication by a bounded coefficient.** On a finite measure space, if `f ∈ L^q`, `1 ≤ q`,
+the scalar coefficient `c` is measurable with `‖c‖ ≤ Γ` almost everywhere and `u` is essentially
+bounded, then `f - c • u ∈ L^q` with `‖f - c • u‖_q ≤ ‖f‖_q + Γ μ(X)^{1/q} ‖u‖_∞`. -/
+theorem memLp_sub_smul_and_toReal_eLpNorm_le [IsFiniteMeasure μ] {q : ℝ≥0∞} (hq : 1 ≤ q)
+    {𝕜 : Type*} [NormedAddCommGroup 𝕜] [SMulZeroClass 𝕜 F] [IsBoundedSMul 𝕜 F] {c : α → 𝕜}
+    {f u : α → F} {Γ : ℝ} (hf : MemLp f q μ) (hc : AEStronglyMeasurable c μ)
+    (hcΓ : ∀ᵐ x ∂μ, ‖c x‖ ≤ Γ) (hu : MemLp u ⊤ μ) :
+    MemLp (fun x => f x - c x • u x) q μ ∧
+      (eLpNorm (fun x => f x - c x • u x) q μ).toReal ≤
+        (eLpNorm f q μ).toReal + Γ * (μ Set.univ).toReal ^ q.toReal⁻¹ * (eLpNorm u ⊤ μ).toReal := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simp
+  have hΓ : 0 ≤ Γ := by
+    obtain ⟨x, hx⟩ := hcΓ.exists
+    exact (norm_nonneg _).trans hx
+  set U := (eLpNorm u ⊤ μ).toReal
+  -- `‖c • u‖ ≤ Γ ‖u‖_∞` almost everywhere.
+  have hcu : ∀ᵐ x ∂μ, ‖c x • u x‖ ≤ Γ * U := by
+    filter_upwards [hcΓ, ae_le_lpNorm_exponent_top hu] with x hcx hux
+    rw [← toReal_eLpNorm] at hux
+    exact (norm_smul_le _ _).trans (mul_le_mul hcx hux (norm_nonneg _) hΓ)
+  have hcum : AEStronglyMeasurable (fun x => c x • u x) μ := hc.smul hu.aestronglyMeasurable
+  refine ⟨hf.sub (MemLp.of_bound hcum _ hcu), ?_⟩
+  have hle := (eLpNorm_sub_le (f := f) (g := fun x => c x • u x) hq).trans
+    (add_le_add le_rfl (eLpNorm_le_of_ae_bound (p := q) hcum hcu))
+  refine (ENNReal.toReal_mono (by finiteness) hle).trans_eq ?_
+  rw [ENNReal.toReal_add hf.eLpNorm_ne_top (by finiteness), ENNReal.toReal_mul,
+    ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (by positivity)]
+  ring
+
 /-- Scaling by a nonnegative real `c` multiplies `lpNorm` by `c`: the form of Mathlib's
 `MeasureTheory.lpNorm_const_smul` without the norm of the scalar. -/
 theorem lpNorm_const_smul_of_nonneg [Module ℝ F] [NormSMulClass ℝ F] {c : ℝ} (hc : 0 ≤ c)
@@ -212,6 +268,16 @@ theorem memLp_smul_and_lpNorm_smul_le_of_ae_le {𝕜 : Type*} [NormedAddCommGrou
   ⟨hf.of_le_mul (hψ.smul hf.aestronglyMeasurable) (h.mono fun _ hx =>
       (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))),
     lpNorm_smul_le_mul_lpNorm_of_ae_le hf h⟩
+
+/-- **Multiplying by a cutoff.** Scalar multiplication by a real function with values in `[0, 1]`
+does not increase the `Lᵖ` norm of an `Lᵖ` function. -/
+theorem lpNorm_smul_le_of_range_subset_Icc [SMulZeroClass ℝ F] [IsBoundedSMul ℝ F] {ζ : α → ℝ}
+    {f : α → F} (hζ : Set.range ζ ⊆ Set.Icc 0 1) (hf : MemLp f p μ) :
+    lpNorm (fun x => ζ x • f x) p μ ≤ lpNorm f p μ := by
+  refine (lpNorm_smul_le_mul_lpNorm_of_ae_le hf (c := 1)
+    (Eventually.of_forall fun x => ?_)).trans_eq (one_mul _)
+  rw [Real.norm_of_nonneg (hζ ⟨x, rfl⟩).1]
+  exact (hζ ⟨x, rfl⟩).2
 
 /-- **The lower-order terms lie in `Lᵖ`.** For `1 ≤ p`, let `G ∈ Lᵖ(μ)` take values in an inner
 product space over `𝕜 = ℝ` or `ℂ` and `V ∈ Lᵖ(μ)` be `𝕜`-valued, and let `b` and `c` be
@@ -284,6 +350,26 @@ theorem log_lpNorm_eq_log_integral_norm_rpow_div {f : α → F}
   · simp [← hzero, hp.ne']
   · rw [Real.log_rpow hpos]
     ring
+
+/-- For `p ≠ 0`, a function in `Lᵖ` that is nonzero on a set of positive measure has a positive
+real-valued `Lᵖ` norm. If `f` vanishes nowhere and the measure is nonzero, the hypothesis follows
+from `Filter.Frequently.of_forall`. -/
+theorem MemLp.lpNorm_pos_of_frequently_ne_zero {f : α → F} (hf : MemLp f p μ) (hp : p ≠ 0)
+    (hf0 : ∃ᵐ x ∂μ, f x ≠ 0) : 0 < lpNorm f p μ :=
+  lpNorm_nonneg.lt_of_ne' fun h ↦
+    hf0 (((lpNorm_eq_zero hf hp).mp h).mono fun _ hx ↦ not_not.mpr hx)
+
+/-- If the real-valued norms of `f` and `g` are positive, their logarithms compare in the same way
+as the extended norms. The functions may have different domains, codomains and exponents. Positivity
+makes both extended norms finite, so no `Lᵖ` hypothesis is needed. -/
+theorem log_lpNorm_le_log_lpNorm_iff {β : Type*} {mβ : MeasurableSpace β} {ν : Measure β}
+    {q : ℝ≥0∞} {f : α → F} {g : β → G} (hf : 0 < lpNorm f p μ) (hg : 0 < lpNorm g q ν) :
+    Real.log (lpNorm f p μ) ≤ Real.log (lpNorm g q ν) ↔ eLpNorm f p μ ≤ eLpNorm g q ν := by
+  rw [Real.log_le_log_iff hf hg]
+  rw [← toReal_eLpNorm] at hf hg ⊢
+  rw [← toReal_eLpNorm]
+  exact ENNReal.toReal_le_toReal (ENNReal.toReal_pos_iff.mp hf).2.ne
+    (ENNReal.toReal_pos_iff.mp hg).2.ne
 
 /-- **Cauchy–Schwarz for pointwise norms.** The integral of the product of the norms of two
 square-integrable functions is bounded by the product of their `L²` norms. -/
