@@ -151,12 +151,14 @@ theorem centerToModuleEnd_vacuum_mem_center
 variable {Φ hΦ hΦs a}
 
 /-- The action of a central state `z` sends the vacuum to `z`. -/
+@[simp]
 theorem centerToEnd_vacuum (z : (vacuumFormalVertexAxioms Φ hΦ hΦs a).center) :
     (vacuumFormalVertexAxioms Φ hΦ hΦs a).centerToEnd z (vacuum Φ hΦ hΦs a) = z := by
   rw [← vacuumFormalVertexAxioms_vacuum, FormalVertexAxioms.centerToEnd_apply_vacuum]
 
 /-- **The action of the center is linear over the enveloping algebra**: for a central state `z`, the
 operator `v ↦ z₍₋₁₎ v` commutes with the action of `U = U(ĝ) / (ι K - a)`. -/
+@[simp]
 theorem centerToEnd_smul (z : (vacuumFormalVertexAxioms Φ hΦ hΦs a).center)
     (u : CentralQuotient R (centralElement c) a) (v : VacuumModule Φ hΦ hΦs a) :
     (vacuumFormalVertexAxioms Φ hΦ hΦs a).centerToEnd z (u • v) =

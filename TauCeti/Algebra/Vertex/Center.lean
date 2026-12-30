@@ -164,11 +164,11 @@ def centerToEnd : A.center →ₐ[R] Module.End R V :=
       rw [huv, hc, hv]
 
 /-- A central state `u` acts by `v ↦ u₍₋₁₎ v`. -/
-@[simp]
 theorem centerToEnd_apply (u : A.center) : A.centerToEnd u = (A.field u)[[-1]] :=
   (rfl)
 
 /-- A central state is recovered from its action on the vacuum. -/
+@[simp]
 theorem centerToEnd_apply_vacuum (u : A.center) : A.centerToEnd u A.vacuum = u := by
   rw [centerToEnd_apply, A.ncoeff_neg_one_field_apply_vacuum]
 
