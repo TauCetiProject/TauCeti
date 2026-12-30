@@ -131,6 +131,7 @@ theorem laurent_eval₂_injective_iff_transcendental {R S : Type*} [CommRing R] 
 ring with no zero divisors and infinitely many units must be equal. -/
 theorem val_zpow_injective_of_infinite (R : Type*) [CommRing R] [NoZeroDivisors R] [Infinite Rˣ] :
     Function.Injective (fun n : ℤ ↦ fun t : Rˣ ↦ ((t ^ n : Rˣ) : R)) := by
+  have : Nontrivial R := Units.val_injective.nontrivial
   intro m n h
   have he : (LaurentPolynomial.T m : LaurentPolynomial R) = LaurentPolynomial.T n := by
     apply RingHom.laurent_eval₂_family_injective (RingHom.id R) Function.injective_id id
