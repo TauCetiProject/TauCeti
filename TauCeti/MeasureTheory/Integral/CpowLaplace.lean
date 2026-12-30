@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.MellinTransform
 import TauCeti.MeasureTheory.Integral.RpowLaplace
-import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Marginal
 
 /-!
 # Complex powers as Gamma mixtures of exponentials
@@ -97,19 +97,16 @@ theorem integral_Ioi_cpow_neg_smul (hα : -1 < α.re)
     ∫ x in Ioi (0 : ℝ), (x : ℂ) ^ (-(α + 1)) • g x =
       (Gamma (α + 1))⁻¹ •
         ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ α • ∫ x in Ioi (0 : ℝ), Real.exp (-(x * s)) • g x := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simp [integral_of_not_completeSpace hE]
   have hΓ : Gamma (α + 1) ≠ 0 := Gamma_ne_zero_of_re_pos (by simp; linarith)
   calc
     _ = ∫ x in Ioi (0 : ℝ), (Gamma (α + 1))⁻¹ •
-          ∫ s in Ioi (0 : ℝ), ((s : ℂ) ^ α * (Real.exp (-(x * s)) : ℂ)) • g x := by
+          (∫ s in Ioi (0 : ℝ), (s : ℂ) ^ α * (Real.exp (-(x * s)) : ℂ)) • g x := by
       refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
-      rw [integral_smul_const, integral_Ioi_cpow_mul_exp_neg_mul hα hx.le, smul_smul,
+      rw [integral_Ioi_cpow_mul_exp_neg_mul hα hx.le, smul_smul,
         mul_left_comm, inv_mul_cancel₀ hΓ, mul_one]
     _ = (Gamma (α + 1))⁻¹ • ∫ s in Ioi (0 : ℝ), ∫ x in Ioi (0 : ℝ),
           ((s : ℂ) ^ α * (Real.exp (-(x * s)) : ℂ)) • g x := by
-      rw [integral_smul, integral_integral_swap
+      rw [integral_smul, Integrable.integral_smul_eq_integral_integral_smul
         (integrable_cpow_mul_exp_neg_mul_smul_prod hα hint)]
     _ = _ := by
       congr 1

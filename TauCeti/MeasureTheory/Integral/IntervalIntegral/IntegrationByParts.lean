@@ -38,7 +38,7 @@ from `lean-DLMF`, `DLMF/Gamma/IntegralRepresentations/PrymAndOscillatory.lean`.
 
 ## Main declarations
 
-* `TauCeti.intervalIntegral.integral_rpow_mul_eq_integral_comp_pow`
+* `TauCeti.intervalIntegral.integral_rpow_smul_eq_integral_comp_pow`
 * `TauCeti.intervalIntegral.tendsto_integral_comp_pow`
 
 * `TauCeti.intervalIntegral.integral_two_mul_smul_comp_sq`
@@ -171,7 +171,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The substitution `u = tⁿ`: for `n > 0` and `R ≥ 0`,
 `∫₀^(Rⁿ) u^(1/n - 1) • g u du = n • ∫₀^R g(tⁿ) dt`. -/
-theorem integral_rpow_mul_eq_integral_comp_pow {n : ℕ} (hn : 0 < n) {R : ℝ} (hR : 0 ≤ R)
+theorem integral_rpow_smul_eq_integral_comp_pow {n : ℕ} (hn : 0 < n) {R : ℝ} (hR : 0 ≤ R)
     (g : ℝ → E) :
     ∫ u in (0 : ℝ)..R ^ n, u ^ ((1 : ℝ) / n - 1) • g u =
       (n : ℝ) • ∫ t in (0 : ℝ)..R, g (t ^ n) := by
@@ -198,7 +198,7 @@ theorem tendsto_integral_comp_pow {n : ℕ} (hn : 0 < n) {g : ℝ → E} {L : E}
     Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, g (t ^ n)) atTop (𝓝 ((n : ℝ)⁻¹ • L)) := by
   refine ((hg.comp (tendsto_pow_atTop hn.ne')).const_smul (n : ℝ)⁻¹).congr' ?_
   filter_upwards [eventually_ge_atTop 0] with R hR
-  rw [Function.comp_apply, integral_rpow_mul_eq_integral_comp_pow hn hR,
+  rw [Function.comp_apply, integral_rpow_smul_eq_integral_comp_pow hn hR,
     inv_smul_smul₀ (by positivity)]
 
 end intervalIntegral

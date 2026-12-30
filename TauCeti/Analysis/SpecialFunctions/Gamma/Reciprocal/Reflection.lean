@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
@@ -60,10 +62,7 @@ private theorem Gamma_mul_cos_sin_half {z : ℂ} (hz : ∀ n : ℤ, z ≠ n) :
     (π : ℂ) / (2 * Gamma (1 - z) * cos (π * z / 2)) = Gamma z * sin (π * z / 2) := by
   have hΓ : Gamma (1 - z) ≠ 0 := Gamma_ne_zero fun m hm ↦
     hz (1 + m) (by push_cast; linear_combination -hm)
-  have hΓz : Gamma z ≠ 0 := Gamma_ne_zero fun m hm ↦ hz (-m) (by simpa using hm)
-  -- `sin (π z) ≠ 0`, since `Γ(z) Γ(1 - z) = π / sin (π z)` does not vanish
-  have h2 : sin (π * z) ≠ 0 := fun h ↦ mul_ne_zero hΓz hΓ (by
-    rw [Gamma_mul_Gamma_one_sub, h, div_zero])
+  have h2 := sin_pi_mul_ne_zero (mem_integerComplement_of_forall_ne_intCast hz)
   rw [show (π : ℂ) * z = 2 * (π * z / 2) by ring, sin_two_mul] at h2
   have hs : sin (π * z / 2) ≠ 0 := (mul_ne_zero_iff.1 (mul_ne_zero_iff.1 h2).1).2
   have hc : cos (π * z / 2) ≠ 0 := (mul_ne_zero_iff.1 h2).2
