@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.KacMoody.HighestWeight
 public import TauCeti.Algebra.Lie.KacMoody.Reflection
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Lie.InnerAutomorphism.LocallyNilpotent
 import TauCeti.Algebra.Lie.Sl2.Weyl.ExtremeVector
 import TauCeti.LinearAlgebra.Eigenspace.Transport
@@ -129,9 +130,8 @@ theorem map_simpleWeylIntertwiner_weightSpace (μ : Dual K H) :
 theorem simpleWeylIntertwiner_apply_mem_weightSpace_iff (μ : Dual K H) (m : M) :
     simpleWeylIntertwiner he hf m ∈
       weightSpace R M (R.simpleReflection (CartanRealization.diag_map_intCast hdiag) i μ) ↔
-        m ∈ weightSpace R M μ := by
-  rw [← map_simpleWeylIntertwiner_weightSpace he hf hdiag, Submodule.mem_map_equiv,
-    LinearEquiv.symm_apply_apply]
+        m ∈ weightSpace R M μ :=
+  Submodule.map_equiv_eq_iff.mp (map_simpleWeylIntertwiner_weightSpace he hf hdiag μ) m
 
 end Simple
 
@@ -149,11 +149,10 @@ private theorem exists_pow_toEnd_weylAut_apply_eq_zero (i : I) {x : PresentedLie
   let S := simpleWeylIntertwiner (he i) (hf i)
   obtain ⟨v, rfl⟩ := S.surjective m
   obtain ⟨n, hn⟩ := hx v
-  have hS : Function.Semiconj S (ρ x) (ρ (weylAut R i x)) :=
+  have hS : Function.Semiconj S.toLinearMap (ρ x) (ρ (weylAut R i x)) :=
     simpleWeylIntertwiner_apply_lie (he i) (hf i) x
-  refine ⟨n, ?_⟩
-  rw [pow_apply_eq_iterate] at hn ⊢
-  rw [← hS.iterate_right n v, hn, map_zero]
+  exact ⟨n, LinearMap.mem_ker.mp (Module.End.ker_pow_le_comap_ker_pow hS n
+    (LinearMap.mem_ker.mpr hn))⟩
 
 include he hf in
 private theorem locallyNilpotent_toEnd_of_mem_weyl_smul_rootSpace
