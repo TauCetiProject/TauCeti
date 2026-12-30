@@ -11,7 +11,6 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Analysis.Complex.OperatorNorm
-import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.Complex.RealChart.LocalInverse
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Shift
 import Mathlib.MeasureTheory.Function.Floor

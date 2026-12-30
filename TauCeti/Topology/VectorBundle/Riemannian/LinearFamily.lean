@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
+import TauCeti.Analysis.Normed.Group.TwoSidedBound
 
 /-!
 # Two-sided norm bounds for families of linear maps into a Riemannian bundle
@@ -17,30 +18,13 @@ continuous and `φ y₀` is injective, then `a ‖v‖ ≤ ‖φ y v‖ ≤ b �
 (`TauCeti.exists_pos_eventually_mul_norm_le_norm_le_mul_norm`). Over a compact set of parameters the
 constants are uniform (`IsCompact.exists_pos_forall_mul_norm_le_norm_le_mul_norm`), and bounds over
 finitely many sets of parameters give bounds over their union
-(`TauCeti.exists_pos_forall_mul_norm_le_norm_le_mul_norm_iUnion`).
+(`TauCeti.exists_pos_forall_mul_norm_le_norm_le_mul_norm_iUnion`, in
+`TauCeti.Analysis.Normed.Group.TwoSidedBound`).
 -/
 
 public section
 
 open Bundle Filter Metric Set Topology
-
-/-- **Two-sided norm bounds over a finite union.** If maps `φ y` between normed spaces satisfy
-`a ‖v‖ ≤ ‖φ y v‖ ≤ b ‖v‖` over each of finitely many sets of parameters `y`, with constants `a > 0`
-and `b` depending on the set, then they do over the union, with one pair of constants. -/
-theorem TauCeti.exists_pos_forall_mul_norm_le_norm_le_mul_norm_iUnion {κ Y G : Type*} [Finite κ]
-    [SeminormedAddCommGroup G] {V : Y → Type*} [∀ y, SeminormedAddCommGroup (V y)]
-    {φ : ∀ y, G → V y} {S : κ → Set Y}
-    (h : ∀ k, ∃ a > 0, ∃ b, ∀ y ∈ S k, ∀ v, a * ‖v‖ ≤ ‖φ y v‖ ∧ ‖φ y v‖ ≤ b * ‖v‖) :
-    ∃ a > 0, ∃ b, ∀ y ∈ ⋃ k, S k, ∀ v, a * ‖v‖ ≤ ‖φ y v‖ ∧ ‖φ y v‖ ≤ b * ‖v‖ := by
-  choose a ha b hab using h
-  obtain ⟨A, hA⟩ := (finite_range fun k ↦ (a k)⁻¹).bddAbove
-  obtain ⟨B, hB⟩ := (finite_range b).bddAbove
-  refine ⟨(max A 1)⁻¹, by positivity, B, fun y hy v ↦ ?_⟩
-  obtain ⟨k, hk⟩ := mem_iUnion.1 hy
-  have hAk : (max A 1)⁻¹ ≤ a k :=
-    inv_le_of_inv_le₀ (ha k) ((hA (mem_range_self k)).trans (le_max_left _ _))
-  exact ⟨(mul_le_mul_of_nonneg_right hAk (norm_nonneg v)).trans (hab k y hk v).1,
-    (hab k y hk v).2.trans (mul_le_mul_of_nonneg_right (hB (mem_range_self k)) (norm_nonneg v))⟩
 
 variable {B F : Type*} [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]

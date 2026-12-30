@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.CylindricalEnds
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Frame.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 
 /-!
 # The coefficients of the Floer equation in exponential charts along a pair of pants
@@ -66,21 +65,6 @@ open SmoothTwoForm
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-
-/-- **The ends of the pair of pants are cylindrical ends.** The positive end charts parametrise
-cylindrical ends of the pair of pants with its cylindrical weight. -/
-theorem isCylindricalEndChart_positiveEndChart (q : Puncture) :
-    IsCylindricalEndChart thricePuncturedSphereReal cylindricalWeight (positiveEndChart q) where
-  contDiff := contDiff_positiveEndChart q ∞
-  mem _ hζ := positiveEndChart_mem_thricePuncturedSphereReal hζ
-  exists_localInverse ζ _ := by
-    obtain ⟨ψ, hψζ, hψ, L, hL, hLe⟩ := exists_localInverse_positiveEndChart q ζ
-    have key {c : ℝ} (hc : |c| ≤ (positiveEndChartScale q ζ)⁻¹) :
-        |(√(cylindricalWeight (positiveEndChart q ζ)))⁻¹ * c| ≤ 1 := by
-      rw [abs_mul, abs_of_nonneg (by positivity)]
-      exact (mul_le_mul_of_nonneg_left hc (by positivity)).trans
-        (inv_sqrt_cylindricalWeight_mul_inv_positiveEndChartScale_le_one q ζ)
-    exact ⟨ψ, hψζ, hψ, L, hL, fun e he ↦ ⟨key (hLe e he).1, key (hLe e he).2⟩⟩
 
 variable [IsManifold I ∞ M] [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]

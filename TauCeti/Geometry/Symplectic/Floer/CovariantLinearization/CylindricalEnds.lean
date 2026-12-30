@@ -8,8 +8,9 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Frame.Chart
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization
-public import TauCeti.Geometry.Symplectic.Floer.Pullback
+public import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd.Chart
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Normed.Group.TwoSidedBound
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.LinearFamily
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.ParametrizedChart
 import TauCeti.Geometry.Symplectic.Floer.Cylinder.Coefficient
@@ -32,17 +33,13 @@ perturbation datum `(J, K_s, K_t)` has the coefficients
 For the nonlinear Floer operator to be differentiable on Sobolev spaces of the metric `ρ |dz|²`, the
 derivatives in `y` of `A` and of `ρ^{-1/2} G` must be bounded uniformly in `z`. This file proves the
 bounds when `U` is the union of a compact set and finitely many cylindrical ends
-(`TauCeti.Floer.IsCylindricalEndChart`), on which the data do not depend on the longitudinal
-coordinate and `u` converges with its first derivatives. The pair of pants `ℂ ∖ {0, 1}` and the
-plane `ℂ`, with their cylindrical weights, are examples.
+(`TauCeti.Floer.IsCylindricalEndChart`, defined in
+`TauCeti.Geometry.Symplectic.Floer.CylindricalEnd.Chart`), on which the data do not depend on the
+longitudinal coordinate and `u` converges with its first derivatives. The pair of pants
+`ℂ ∖ {0, 1}` and the plane `ℂ`, with their cylindrical weights, are examples.
 
 ## Main results
 
-* `TauCeti.Floer.IsCylindricalEndChart`: parametrisations of cylindrical ends of `U`.
-* `TauCeti.Floer.IsCylindricalEndChart.contMDiff_comp`: a `Cⁿ` map on `U × M` is `Cⁿ` read at a
-  fixed height of an end.
-* `TauCeti.Floer.IsCylindricalEndChart.contMDiff_uncurry_of_perturbationPullback_eq`: where a `Cⁿ`
-  perturbation is `h(t) dt` on an end, the Hamiltonian `h` is `Cⁿ`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_iteratedFDeriv_riemannianExpChart_le`:
   the bounds.
 * `TauCeti.Floer.exists_pos_forall_mul_norm_le_norm_le_mul_norm_of_ends`: a frame along `u` which
@@ -87,55 +84,7 @@ namespace Floer
 
 /-! ### Cylindrical ends -/
 
-/-- **Parametrisations of a cylindrical end.** A smooth map `θ` of the cylinder coordinates `(s, t)`
-into the plane parametrises an end of the domain `U` with the weight `ρ` if it maps the half-plane
-`s > 0` into `U` and has a differentiable local right inverse near the image of every point of the
-half-plane, whose derivative has components at most `ρ^{1/2}` on the two coordinate vectors: the
-metric `ρ |dz|²` of the domain is bounded below on the end by the metric `ds² + dt²` of the
-cylinder. -/
-structure IsCylindricalEndChart (U : Set (ℝ × ℝ)) (ρ : ℝ × ℝ → ℝ) (θ : ℝ × ℝ → ℝ × ℝ) : Prop where
-  /-- The parametrisation is smooth. -/
-  contDiff : ContDiff ℝ ∞ θ
-  /-- The half-plane `s > 0` is mapped into the domain. -/
-  mem : ∀ ζ : ℝ × ℝ, 0 < ζ.1 → θ ζ ∈ U
-  /-- There are local right inverses whose derivatives are bounded for the weight. -/
-  exists_localInverse : ∀ ζ : ℝ × ℝ, 0 < ζ.1 → ∃ ψ : ℝ × ℝ → ℝ × ℝ, ψ (θ ζ) = ζ ∧
-    (∀ᶠ w in 𝓝 (θ ζ), θ (ψ w) = w) ∧ ∃ L : ℝ × ℝ →L[ℝ] ℝ × ℝ, HasFDerivAt ψ L (θ ζ) ∧
-      ∀ e ∈ ({stdComplexLineReal, stdComplexLineImag} : Set (ℝ × ℝ)),
-        |(√(ρ (θ ζ)))⁻¹ * (L e).1| ≤ 1 ∧ |(√(ρ (θ ζ)))⁻¹ * (L e).2| ≤ 1
-
 namespace IsCylindricalEndChart
-
-/-- A regular function on `U × M`, read at a fixed height of an end, is a regular function of the
-angle and the point of `M`. -/
-theorem contMDiff_comp {EN GN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN]
-    [TopologicalSpace GN] {IN : ModelWithCorners ℝ EN GN} [TopologicalSpace N] [ChartedSpace GN N]
-    {n : ℕ∞} {f : (ℝ × ℝ) × M → N} (hθ : IsCylindricalEndChart U ρ θ)
-    (hf : ∀ z ∈ U, ∀ x, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) IN n f (z, x)) {s : ℝ} (hs : 0 < s) :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) IN n fun p : ℝ × M ↦ f (θ (s, p.1), p.2) := fun p ↦
-  (hf _ (hθ.mem (s, p.1) hs) p.2).comp p
-    (((((hθ.contDiff.of_le (mod_cast le_top)).comp
-      (contDiff_const.prodMk contDiff_id)).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd) p)
-
-/-- Where the perturbation is `h(t) dt` beyond some height of an end, the Hamiltonian `h` is as
-regular as the components of the perturbation. This is the form for functions on a manifold, and
-the chart of an end, of `TauCeti.Floer.contDiff_uncurry_of_perturbationPullback_eq`. -/
-theorem contMDiff_uncurry_of_perturbationPullback_eq {Ks Kt : ℝ × ℝ → M → ℝ} {h : ℝ → M → ℝ}
-    {n : ℕ∞} {T₀ : ℝ} (hθ : IsCylindricalEndChart U ρ θ)
-    (hKs : ∀ z ∈ U, ∀ x, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry Ks) (z, x))
-    (hKt : ∀ z ∈ U, ∀ x, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry Kt) (z, x))
-    (hKh : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → ∀ v x, perturbationPullback θ Ks Kt v ζ x = h ζ.2 x * v.2) :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) n (uncurry h) := by
-  have hs : 0 < max T₀ 1 := zero_lt_one.trans_le (le_max_right _ _)
-  have hv : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ × ℝ) n
-      fun p : ℝ × M ↦ fderiv ℝ θ (max T₀ 1, p.1) stdComplexLineImag :=
-    ((((hθ.contDiff.fderiv_right (m := n) (mod_cast le_top)).comp
-      (contDiff_const.prodMk contDiff_id)).clm_apply contDiff_const).contMDiff.comp contMDiff_fst)
-  refine (((contDiff_fst.contMDiff.comp hv).mul (hθ.contMDiff_comp hKs hs)).add
-    ((contDiff_snd.contMDiff.comp hv).mul (hθ.contMDiff_comp hKt hs))).congr fun p ↦ ?_
-  have := hKh (max T₀ 1, p.1) (le_max_left _ _) stdComplexLineImag p.2
-  rw [perturbationPullback_apply, stdComplexLineImag_snd, mul_one] at this
-  exact this.symm
 
 /-- Rescaled by the weight, the derivatives of a map on an end are bounded by its derivatives in the
 cylinder coordinates. -/

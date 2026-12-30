@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.CylindricalEnds
 public import TauCeti.Geometry.Symplectic.Floer.Plane.End.HeightChart
 public import TauCeti.Geometry.Symplectic.Floer.Plane.UnitaryFrame
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
