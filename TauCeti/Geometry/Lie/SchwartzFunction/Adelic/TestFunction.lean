@@ -35,6 +35,7 @@ functions (`TauCeti.AdelicSchwartzFunction.testFunctionEquiv`).
 
 ## Main results
 
+* `TauCeti.AdelicSchwartzFunction.induction_on_tmul`: induction on pure tensors `a ⊗ f`.
 * `TauCeti.AdelicSchwartzFunction.mem_range_ofTestFunction_iff`: the adelic test functions are the
   adelic Schwartz functions with compact support.
 

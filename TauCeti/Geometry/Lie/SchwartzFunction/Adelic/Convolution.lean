@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Operations
 public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Seminorm
 public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.TestFunction
 public import TauCeti.Geometry.Lie.SchwartzFunction.Convolution
@@ -13,7 +12,6 @@ public import TauCeti.Geometry.Lie.TestFunction.Adelic.Convolution
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Integrable
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution.Integral
-import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 
 /-!
 # Convolution of adelic Schwartz functions
@@ -50,6 +48,8 @@ topology.
   the product group.
 * `TauCeti.AdelicSchwartzFunction.slices_convolution_mem`: the support and the level of a
   convolution.
+* `TauCeti.AdelicSchwartzFunction.slices_convolution_mem_of_subgroup`: the functions supported in a
+  subgroup of `Gf` are closed under convolution.
 * `TauCeti.adelicSchwartzStage.exists_forall_seminorm_convolution_le`,
   `TauCeti.adelicSchwartzStage.continuous_convolution`: the estimate and joint continuity on the
   stages.
@@ -381,22 +381,21 @@ theorem exists_forall_seminorm_convolution_le (r : ℕ) :
   refine ⟨‖c‖ * (t.card * |B|), N, fun w v φ ψ ↦ ?_⟩
   have hφ := mem_biInvariantSupportedIn.1 φ.property
   have hψ := mem_biInvariantSupportedIn.1 ψ.property
-  have hS (φ : adelicSchwartzStage I H (C : Set Gf) (J : Subgroup Gf)) (y : Gf) :
+  have hS {C : Compacts Gf} {J : OpenSubgroup Gf}
+      (φ : adelicSchwartzStage I H (C : Set Gf) (J : Subgroup Gf)) (y : Gf) :
       slice I H y (ofStage C J φ) = φ.val y := by rw [slice_eq_slices, slices_ofStage]
-  have hS' (ψ : adelicSchwartzStage I H (C' : Set Gf) (J' : Subgroup Gf)) (y : Gf) :
-      slice I H y (ofStage C' J' ψ) = ψ.val y := by rw [slice_eq_slices, slices_ofStage]
   rw [seminorm_apply (C.isCompact.mul C'.isCompact) (J ⊓ J').isOpen]
   refine ciSup_le fun h ↦ ?_
   rw [coe_convolution, ← slice_eq_slices, slice_convolution, ht _ (fun y hy ↦ by
       simp [-coe_slice, hS, hφ.1 y hy]) fun u hu y ↦ by
-      simp only [convolutionIntegrand_apply, hS, hS', mul_inv_rev, mul_assoc,
+      simp only [convolutionIntegrand_apply, hS, mul_inv_rev, mul_assoc,
         hφ.2.mul_right y hu.1, hψ.2.mul_left _ (inv_mem hu.2)],
     map_smul_eq_mul, mul_assoc, mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg c)
   refine (Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) t _).trans ?_
   rw [mul_assoc, ← nsmul_eq_mul]
   refine Finset.sum_le_card_nsmul _ _ _ fun y _ ↦ ?_
-  rw [convolutionIntegrand_apply, hS, hS']
+  rw [convolutionIntegrand_apply, hS, hS]
   refine (hB w v _ _).trans ?_
   rw [mul_assoc]
   refine mul_le_mul (le_abs_self B) (mul_le_mul

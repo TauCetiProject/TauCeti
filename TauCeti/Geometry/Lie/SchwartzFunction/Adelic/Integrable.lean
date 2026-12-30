@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Prod
-public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Basic
 public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Seminorm
 public import TauCeti.MeasureTheory.Group.Height
-import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Operations
 import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.TestFunction
 import TauCeti.Geometry.Lie.SchwartzFunction.Convolution
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
@@ -34,6 +32,8 @@ weighted integral of a derivative is at most a seminorm of the function times
   derivatives, with the weight `H g ^ r`.
 * `TauCeti.AdelicSchwartzFunction.integrable_height_prod_pow_mul_invariantDeriv`: the same with the
   weight `K (g, h) ^ r`.
+* `TauCeti.AdelicSchwartzFunction.integrable_pow_mul_norm`: the function `K ^ k * ‖Φ‖` is
+  integrable.
 * `TauCeti.AdelicSchwartzFunction.integrable`: adelic Schwartz functions are integrable.
 * `TauCeti.AdelicSchwartzFunction.integrable_mul_inv_mul`: the convolution integrand
   `q ↦ Φ q * Ψ (q⁻¹ * p)` is integrable.
@@ -50,7 +50,7 @@ weighted integral of a derivative is at most a seminorm of the function times
 public section
 
 open Function LocallyConstant MeasureTheory Set
-open scoped ContDiff Manifold TensorProduct
+open scoped ContDiff Manifold
 
 namespace TauCeti
 
