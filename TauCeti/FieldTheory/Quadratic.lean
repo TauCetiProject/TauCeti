@@ -5,17 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Field.Rat
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
 import Mathlib.Algebra.Polynomial.SpecificDegree
-import Mathlib.Data.Fintype.Card
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.RingTheory.Localization.Module
-import Mathlib.Tactic.FieldSimp
+import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Field.Basic
 import TauCeti.FieldTheory.Finite.Irreducible
 
 /-!
@@ -36,11 +32,6 @@ for Dickson polynomials. That statement is adapted from the Dickson criterion of
 These roots supply the elliptic conjugacy normal forms of `GL₂(F)`. Their trace and norm are
 computed in `TauCeti.RingTheory.Norm.Quadratic`, where the formulas apply to arbitrary quadratic
 algebras over a field.
-
-In any ring `K` that is a `ℚ`-vector space of dimension at most two, every element is a root of a
-quadratic polynomial with integer coefficients and nonzero leading coefficient
-(`TauCeti.exists_int_quadratic_eq_zero`). This makes the Hirzebruch–Jung streams of reduced
-elements of degree-two fields purely periodic.
 
 ## References
 
@@ -77,8 +68,6 @@ end Polynomial
 
 namespace TauCeti
 
-section FiniteField
-
 variable {F : Type*} [Field F]
 
 /-- Over a finite field `F`, every monic quadratic has a root in every finite field extension `E`
@@ -107,46 +96,7 @@ theorem FiniteField.exists_add_div_eq {E : Type*} [Field E] [Algebra F E] [Finit
     (hE : 2 ∣ Module.finrank F E) {a : F} (ha : a ≠ 0) (b : F) :
     ∃ u : E, u ≠ 0 ∧ u + algebraMap F E a / u = algebraMap F E b := by
   obtain ⟨u, hu⟩ := exists_mul_self_eq_of_two_dvd_finrank hE b a
-  have hu0 : u ≠ 0 := by
-    rintro rfl
-    exact ha (by simpa using hu)
-  refine ⟨u, hu0, ?_⟩
-  field_simp
-  linear_combination hu
-
-end FiniteField
-
-/-- In a ring that is a `ℚ`-vector space of dimension at most two, every element `x` is a root of
-an integral quadratic polynomial with nonzero leading coefficient. -/
-theorem exists_int_quadratic_eq_zero {K : Type*} [Ring K] [Module ℚ K] [Module.Finite ℚ K]
-    (hK : Module.finrank ℚ K ≤ 2) (x : K) :
-    ∃ A B C : ℤ, A ≠ 0 ∧ (A : K) * x ^ 2 + B * x + C = 0 := by
-  -- The three elements `1, x, x²` are linearly dependent over `ℚ`, hence over `ℤ`.
-  have hdep : ¬LinearIndependent ℤ ![(1 : K), x, x ^ 2] := by
-    rw [LinearIndependent.iff_fractionRing ℤ ℚ]
-    intro hli
-    have := hli.fintype_card_le_finrank
-    simp only [Fintype.card_fin] at this
-    omega
-  obtain ⟨g, hg, i, hi⟩ := Fintype.not_linearIndependent_iff.1 hdep
-  simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.head_cons, Matrix.tail_cons, zsmul_eq_mul, mul_one] at hg
-  by_cases h₂ : g 2 = 0
-  · simp only [h₂, Int.cast_zero, zero_mul, add_zero] at hg
-    by_cases h₁ : g 1 = 0
-    · simp only [h₁, Int.cast_zero, zero_mul, add_zero] at hg
-      have hg0 : g 0 ≠ 0 := by
-        fin_cases i <;> simp_all
-      have h10 : (1 : K) = 0 :=
-        (smul_eq_zero.1 (by rwa [Int.cast_smul_eq_zsmul ℚ, zsmul_eq_mul, mul_one])).resolve_left
-          (Int.cast_ne_zero.2 hg0)
-      have : Subsingleton K := subsingleton_of_zero_eq_one h10.symm
-      exact ⟨1, 0, 0, one_ne_zero, Subsingleton.elim _ _⟩
-    · -- Otherwise `x` is a root of the linear polynomial `g 1 X + g 0`, and of `(g 1 X + g 0) X`.
-      refine ⟨g 1, g 0, 0, h₁, ?_⟩
-      have hmul : ((g 0 : K) + g 1 * x) * x = 0 := by rw [hg, zero_mul]
-      rw [add_mul, mul_assoc, ← sq, add_comm] at hmul
-      simpa only [Int.cast_zero, add_zero] using hmul
-  · exact ⟨g 2, g 1, g 0, h₂, by abel_nf at hg ⊢; exact hg⟩
+  have ha' : algebraMap F E a ≠ 0 := by simpa using ha
+  exact ⟨u, ((sq_sub_mul_add_eq_zero_iff ha').1 (by linear_combination hu)).imp_right Eq.symm⟩
 
 end TauCeti

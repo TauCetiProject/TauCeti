@@ -25,7 +25,7 @@ import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.CharZero.RatCast
 import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Dynamics.PeriodicPts.Finite
-import TauCeti.FieldTheory.Quadratic
+import TauCeti.RingTheory.Algebraic.LinearIndependent
 
 /-!
 # Hirzebruch–Jung continued fractions of quadratic irrationals

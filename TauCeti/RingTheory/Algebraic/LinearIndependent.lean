@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Rat
 public import Mathlib.Algebra.Polynomial.Basis
 public import Mathlib.FieldTheory.Minpoly.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Algebraic.Basic
--- Proof-only: the rank of the span of a linearly independent family.
+-- Proof-only: the rank of the span of a linearly independent family and rank under localization.
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dimension.Localization
 -- Proof-only: products of linearly independent families in a tower, and powers below the degree.
 import Mathlib.RingTheory.AlgebraTower
 import Mathlib.RingTheory.PowerBasis
@@ -18,6 +20,10 @@ import Mathlib.RingTheory.PowerBasis
 import Mathlib.RingTheory.FiniteType
 -- Proof-only: integral multiples of algebraic elements and finiteness of `R[x]` for integral `x`.
 import Mathlib.RingTheory.Algebraic.Integral
+-- Proof-only: `IsFractionRing ℤ ℚ`, triple linear dependence, and additive normalization.
+import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.Tactic.Abel
+import TauCeti.LinearAlgebra.LinearIndependent.Triple
 
 /-!
 # Linear independence of powers and transcendence
@@ -48,6 +54,12 @@ root of a nonzero polynomial of degree at most `q ^ m - 1`.
 * `TauCeti.exists_natDegree_le_aeval_eq_zero_of_sum_smul_pow_pow_eq_zero`: a nontrivial linear
   relation among the powers `f ^ q ^ j`, `j ≤ m`, makes `f ≠ 0` a root of a nonzero polynomial of
   degree at most `q ^ m - 1`.
+* `TauCeti.exists_int_quadratic_eq_zero_of_rank_le_two`: in any ring of `ℤ`-rank at most two,
+  every element is a root of a quadratic polynomial with integer coefficients and nonzero leading
+  coefficient.
+* `TauCeti.exists_int_quadratic_eq_zero`: specialization to a ring that is a finite-dimensional
+  `ℚ`-vector space of dimension at most two (making Hirzebruch–Jung streams of reduced elements in
+  degree-two fields purely periodic).
 -/
 
 public section
@@ -147,5 +159,41 @@ theorem exists_natDegree_le_aeval_eq_zero_of_sum_smul_pow_pow_eq_zero [NoZeroDiv
   simp [Polynomial.aeval_monomial, ← Algebra.smul_def, ← pow_succ, Nat.sub_add_cancel (hqj j)]
 
 end Semiring
+
+/-- In a ring of `ℤ`-rank at most two, every element `x` is a root of an integral quadratic
+polynomial with nonzero leading coefficient. -/
+theorem exists_int_quadratic_eq_zero_of_rank_le_two {K : Type*} [Ring K]
+    (hK : Module.rank ℤ K ≤ 2) (x : K) :
+    ∃ A B C : ℤ, A ≠ 0 ∧ (A : K) * x ^ 2 + B * x + C = 0 := by
+  have hdep : ¬LinearIndependent ℤ ![(1 : K), x, x ^ 2] := fun hli ↦ by
+    have hcard : (3 : Cardinal) ≤ 2 := by
+      simpa using hli.cardinal_lift_le_rank.trans (Cardinal.lift_le.2 hK)
+    have hnat : (3 : ℕ) ≤ 2 := by exact_mod_cast hcard
+    omega
+  rw [LinearIndependent.triple_iff] at hdep
+  push Not at hdep
+  obtain ⟨c, b, a, hrel, hne⟩ := hdep
+  simp only [zsmul_eq_mul, mul_one] at hrel
+  rcases ne_or_eq a 0 with ha | rfl
+  · exact ⟨a, b, c, ha, by abel_nf at hrel ⊢; exact hrel⟩
+  simp only [Int.cast_zero, zero_mul, add_zero] at hrel
+  rcases ne_or_eq b 0 with hb | rfl
+  · refine ⟨b, c, 0, hb, ?_⟩
+    have hmul : ((c : K) + b * x) * x = 0 := by rw [hrel, zero_mul]
+    rw [add_mul, mul_assoc, ← sq, add_comm] at hmul
+    simpa only [Int.cast_zero, add_zero] using hmul
+  · simp only [Int.cast_zero, zero_mul, add_zero] at hrel
+    exact ⟨c, 0, 0, fun hc ↦ hne hc rfl rfl, by simp [hrel]⟩
+
+/-- In a ring that is a `ℚ`-vector space of dimension at most two, every element `x` is a root of
+an integral quadratic polynomial with nonzero leading coefficient. -/
+theorem exists_int_quadratic_eq_zero {K : Type*} [Ring K] [Module ℚ K] [Module.Finite ℚ K]
+    (hK : Module.finrank ℚ K ≤ 2) (x : K) :
+    ∃ A B C : ℤ, A ≠ 0 ∧ (A : K) * x ^ 2 + B * x + C = 0 :=
+  exists_int_quadratic_eq_zero_of_rank_le_two
+    (by
+      rw [← IsLocalization.rank_eq ℚ (nonZeroDivisors ℤ) le_rfl, ← Module.finrank_eq_rank]
+      exact_mod_cast hK)
+    x
 
 end TauCeti
