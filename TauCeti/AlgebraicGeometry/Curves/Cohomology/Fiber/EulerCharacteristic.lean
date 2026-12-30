@@ -7,8 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
+import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
-import TauCeti.AlgebraicGeometry.Curves.Cohomology.Disconnected.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # Euler characteristics on smooth proper curve fibres
@@ -51,7 +53,11 @@ theorem isLocallyConstant_eulerCharBelow_two_fiber_of_smoothOfRelativeDimension_
     inferInstanceAs (IsProper (pullback.snd f ξ))
   have : SmoothOfRelativeDimension 1 (Limits.pullback f ξ ↘ Spec (.of p.asIdeal.ResidueField)) :=
     inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.snd f ξ))
-  exact Scheme.Modules.subsingleton_cohomology_of_two_le_of_smooth
-    p.asIdeal.ResidueField _ n hn
+  have : IsNoetherian (Limits.pullback f ξ) :=
+    TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType
+      (Limits.pullback f ξ ↘ Spec (.of p.asIdeal.ResidueField))
+  exact subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _
+    ((TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_of_field
+      (Limits.pullback f ξ ↘ Spec (.of p.asIdeal.ResidueField))).mp inferInstance) n hn
 
 end AlgebraicGeometry.Scheme.Modules

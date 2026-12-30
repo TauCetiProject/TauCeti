@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.IntersectionNumber.ProjectionFormula
@@ -169,29 +170,28 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_ker_pullback_of_comp_eq
     LineBundleClass.pullback_id]
 
 /-- **A section meets the fibre over a rational point once.** Let `f : X ⟶ C` be a morphism from
-a proper scheme over `k` to an integral scheme `C` of dimension at most one with
-finite-dimensional `H⁰(C, 𝒪)` and `H¹(C, 𝒪)`, and let `σ` be a section of `f` as in
+a proper scheme over `k` to an integral scheme `C` of dimension at most one, and let `σ` be a
+section of `f` as in
 `Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf_ker_pullback_of_comp_eq_id`. If `I` is an
 effective Cartier divisor of `C` cutting out a `k`-rational point `P`, whose inverse image
 `F = f⁻¹(P)` is an effective Cartier divisor, then `σ(C) · F = 1`. -/
 theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_ker_comap_eq_one_of_comp_eq_id
-    [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C).obj 0)]
-    [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C).obj 1)]
     (σ : C ⟶ X) [IsClosedImmersion σ] [σ.IsOver (Spec (.of k))] (hΓ : σ.ker.IsEffectiveCartier)
     {f : X ⟶ C} (hσ : σ ≫ f = 𝟙 C) (hC : topologicalKrullDim C ≤ 1) {I : C.IdealSheafData}
     [IsIso (I.subschemeι ≫ C ↘ Spec (.of k))] (hI : I.IsEffectiveCartier)
     (hF : (I.comap f).IsEffectiveCartier) :
     classIntersectionNumber k X (LineBundleClass.mk hΓ.toInvertibleSheaf)⁻¹
       (LineBundleClass.mk hF.toInvertibleSheaf)⁻¹ = 1 := by
+  -- `C` is a closed subscheme of `X`, so it is proper and `𝒪_C` has finite cohomology.
+  have : IsProper (C ↘ Spec (.of k)) := by
+    rw [← comp_over σ (Spec (.of k))]
+    infer_instance
+  have (n : ℕ) := Scheme.Modules.finite_cohomology_of_isProper k (InvertibleSheaf.trivial C).obj n
   rw [← hI.pullback_mk_toInvertibleSheaf hF, ← LineBundleClass.pullback_inv,
     classIntersectionNumber_inv_mk_toInvertibleSheaf_ker_pullback_of_comp_eq_id k σ hΓ hσ hC,
     hI.eulerDegree_inv_mk_toInvertibleSheaf_eq_one_of_isIso k I]
 
 variable [IsIntegral C'] [IsProper (C' ↘ Spec (.of k))] [RelativeDimensionLE 1 (C' ↘ Spec (.of k))]
-  [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C).obj 0)]
-  [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C).obj 1)]
-  [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C').obj 0)]
-  [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C').obj 1)]
 
 /-- **A curve covering `C'` meets pulled-back classes in a multiple of their degree.** Let `X` be a
 proper scheme over `k` with a morphism `g : X ⟶ C'` over `k` to an integral proper curve, and
@@ -205,6 +205,12 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_ker_pullback_of_finrank
     [Flat (i ≫ g)] {n : ℕ} (hn : ∀ x, (i ≫ g).finrank x = n) (b : LineBundleClass C') :
     classIntersectionNumber k X (LineBundleClass.mk hΓ.toInvertibleSheaf)⁻¹
       (LineBundleClass.pullback g b) = n * LineBundleClass.eulerDegree k b := by
+  -- `C` is a closed subscheme of `X`, so it is proper and `𝒪_C` has finite cohomology.
+  have : IsProper (C ↘ Spec (.of k)) := by
+    rw [← comp_over i (Spec (.of k))]
+    infer_instance
+  have (n : ℕ) := Scheme.Modules.finite_cohomology_of_isProper k (InvertibleSheaf.trivial C).obj n
+  have (n : ℕ) := Scheme.Modules.finite_cohomology_of_isProper k (InvertibleSheaf.trivial C').obj n
   rw [classIntersectionNumber_inv_mk_ker k i (comp_over i (Spec (.of k))).symm hΓ hC,
     LineBundleClass.intersectionNumber_pullback_of_finrank_eq k (i ≫ g) (𝟙 C') hn g
       (Category.comp_id _).symm,
@@ -222,6 +228,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_ker_comap_eq_of_finrank
     (hF : (I'.comap g).IsEffectiveCartier) :
     classIntersectionNumber k X (LineBundleClass.mk hΓ.toInvertibleSheaf)⁻¹
       (LineBundleClass.mk hF.toInvertibleSheaf)⁻¹ = n := by
+  have (n : ℕ) := Scheme.Modules.finite_cohomology_of_isProper k (InvertibleSheaf.trivial C').obj n
   rw [← hI'.pullback_mk_toInvertibleSheaf hF, ← LineBundleClass.pullback_inv,
     classIntersectionNumber_inv_mk_toInvertibleSheaf_ker_pullback_of_finrank_eq k i hΓ hC g hn,
     hI'.eulerDegree_inv_mk_toInvertibleSheaf_eq_one_of_isIso k I', mul_one]
@@ -275,14 +282,11 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_self_eq_zero_of_isPullb
 
 /-- **The two fibre classes of a product meet once.** Let `X = C ×_k C'` be a proper scheme over
 `k`, the fibre product of `C` and `C'` over `k` with projections `f` and `g`, where `C'` has
-dimension at most one and finite-dimensional `H⁰(C', 𝒪)` and `H¹(C', 𝒪)`. Let `I` cut out a
-`k`-rational point `P` of `C`, and let `I'` be an effective Cartier divisor of `C'` cutting out a
-`k`-rational point `P'`. If the fibres `F₁ = f⁻¹(P) = {P} × C'` and `F₂ = g⁻¹(P') = C × {P'}` are
-effective Cartier divisors, then `F₁ · F₂ = 1`: they meet transversally in the single rational point
-`(P, P')`. -/
+dimension at most one. Let `I` cut out a `k`-rational point `P` of `C`, and let `I'` be an effective
+Cartier divisor of `C'` cutting out a `k`-rational point `P'`. If the fibres
+`F₁ = f⁻¹(P) = {P} × C'` and `F₂ = g⁻¹(P') = C × {P'}` are effective Cartier divisors, then
+`F₁ · F₂ = 1`: they meet transversally in the single rational point `(P, P')`. -/
 theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_comap_comap_eq_one_of_isPullback
-    [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C').obj 0)]
-    [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C').obj 1)]
     (h : IsPullback f g (C ↘ Spec (.of k)) (C' ↘ Spec (.of k))) [g.IsOver (Spec (.of k))]
     {I : C.IdealSheafData} [IsIso (I.subschemeι ≫ C ↘ Spec (.of k))]
     {I' : C'.IdealSheafData} [IsIso (I'.subschemeι ≫ C' ↘ Spec (.of k))]
@@ -290,6 +294,14 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_comap_comap_eq_one_of_i
     (hF' : (I'.comap g).IsEffectiveCartier) (hC' : topologicalKrullDim C' ≤ 1) :
     classIntersectionNumber k X (LineBundleClass.mk hF.toInvertibleSheaf)⁻¹
       (LineBundleClass.mk hF'.toInvertibleSheaf)⁻¹ = 1 := by
+  -- `C'` is isomorphic to the closed subscheme `F₁` of `X`, so it is proper and `𝒪_{C'}` has finite
+  -- cohomology.
+  have := I.isIso_comap_subschemeι_comp_of_isPullback h
+  have : IsProper (C' ↘ Spec (.of k)) := by
+    rw [← MorphismProperty.cancel_left_of_respectsIso @IsProper ((I.comap f).subschemeι ≫ g),
+      Category.assoc, comp_over g (Spec (.of k))]
+    infer_instance
+  have (n : ℕ) := Scheme.Modules.finite_cohomology_of_isProper k (InvertibleSheaf.trivial C').obj n
   rw [← hI'.pullback_mk_toInvertibleSheaf hF',
     classIntersectionNumber_inv_mk_toInvertibleSheaf_pullback_inv_of_isPullback k h hF hC',
     LineBundleClass.eulerDegree_mk, hI'.eulerDegree_toInvertibleSheaf_eq_neg_one_of_isIso k I',

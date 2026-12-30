@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Power
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Truncation
-import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # The Euler characteristic of line bundles on a surface is a numerical polynomial
@@ -36,8 +35,9 @@ smoothness. In particular, if `a · a > 0` then `χ(aⁿ)` grows quadratically, 
 first step of the proof of the Hodge index theorem (Hartshorne, *Algebraic Geometry*, V.1.8).
 
 The definition truncates the Euler characteristic below degree `3`. Cohomology vanishes above the
-dimension, so on every proper scheme of dimension at most two all truncations below `n ≥ 3` agree,
-and each of them computes the intersection number as a second mixed difference.
+dimension, so on every quasi-compact quasi-separated scheme of dimension at most two all truncations
+below `n ≥ 3` agree, and each of them computes the intersection number as a second mixed
+difference.
 
 ## Main declarations
 
@@ -49,8 +49,8 @@ and each of them computes the intersection number as a second mixed difference.
 * `Chow.tendsto_eulerCharBelow_pow_atTop` and
   `Chow.tendsto_finrank_cohomology_zero_add_finrank_cohomology_two`: if `a · a > 0` then `χ(aⁿ)`
   and `dim H⁰(X, Lⁿ) + dim H²(X, Lⁿ)` tend to infinity.
-* `Chow.classIntersectionNumber_eq_of_three_le`: on a proper scheme of dimension at most two, the
-  truncations below any `n ≥ 3` compute the intersection number.
+* `Chow.classIntersectionNumber_eq_of_three_le`: on a quasi-compact quasi-separated scheme of
+  dimension at most two, the truncations below any `n ≥ 3` compute the intersection number.
 
 ## References
 
@@ -71,11 +71,10 @@ namespace TauCeti.AlgebraicGeometry.Chow
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
-variable [IsProper (X ↘ Spec (.of k))]
-
 section QuadraticFunction
 
-variable [IsIntegral X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+variable [IsProper (X ↘ Spec (.of k))] [IsIntegral X]
+  [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
 
 /-- **The intersection number is the second mixed difference of the Euler characteristic.**
 `χ(ab) = χ(a) + χ(b) - χ(1) + a · b` for line-bundle classes `a`, `b` on a surface. -/
@@ -199,16 +198,15 @@ theorem tendsto_finrank_cohomology_zero_add_finrank_cohomology_two
 
 end QuadraticFunction
 
-/-- **Intersection numbers from longer truncations.** On a proper scheme of dimension at most two,
-the surface intersection number is the second mixed difference of the Euler characteristics
-truncated below any `n ≥ 3`. -/
-theorem classIntersectionNumber_eq_of_three_le (hdim : topologicalKrullDim X ≤ 2) {n : ℕ}
-    (hn : 3 ≤ n) (a b : LineBundleClass X) :
+/-- **Intersection numbers from longer truncations.** On a quasi-compact quasi-separated scheme of
+dimension at most two, the surface intersection number is the second mixed difference of the Euler
+characteristics truncated below any `n ≥ 3`. -/
+theorem classIntersectionNumber_eq_of_three_le [CompactSpace X] [QuasiSeparatedSpace X]
+    (hdim : topologicalKrullDim X ≤ 2) {n : ℕ} (hn : 3 ≤ n) (a b : LineBundleClass X) :
     classIntersectionNumber k X a b =
       LineBundleClass.eulerCharBelow k (1 : LineBundleClass X) n -
         LineBundleClass.eulerCharBelow k a⁻¹ n - LineBundleClass.eulerCharBelow k b⁻¹ n +
         LineBundleClass.eulerCharBelow k (a⁻¹ * b⁻¹) n := by
-  have := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   have h (c : LineBundleClass X) :=
     c.eulerCharBelow_eq_of_topologicalKrullDim_lt k (m := 3) (hdim.trans_lt (by decide)) hn
   rw [classIntersectionNumber_eq, h, h, h, h]

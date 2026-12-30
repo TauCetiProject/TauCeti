@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.Trace.Connected
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.SerreDuality.Quasicoherent
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 
 /-!
 # Residue duality over the ground field of a connected curve

@@ -19,10 +19,6 @@ Let `X` be a scheme over `Spec R`, let `φ : R →+* S` be a surjective ring hom
 For `φ` the residue homomorphism of a local ring, `X₀` is the closed fibre.
 
 This reduces questions on the cohomology of `M` to the scheme `X₀`.
-
-The elements of a ring acting on `M` through global functions which annihilate `M` form an ideal,
-the kernel of the action (`Scheme.Modules.mem_ker_globalSectionsAction_comp_iff`), so annihilation
-by an ideal can be tested on generators.
 -/
 
 public section
@@ -32,14 +28,6 @@ open CategoryTheory
 universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
-
-/-- For a ring homomorphism `ψ : R →+* Γ(X, ⊤)`, an element `r` lies in the kernel of the action of
-`R` on `M` through `ψ` exactly when multiplication by `ψ r` is zero on `M`. -/
-theorem mem_ker_globalSectionsAction_comp_iff {R : Type*} [Semiring R] {X : Scheme.{u}}
-    (M : X.Modules) (ψ : R →+* Γ(X, ⊤)) (r : R) :
-    r ∈ RingHom.ker (M.globalSectionsAction.comp ψ) ↔ M.globalSectionsSmul (ψ r) = 0 := by
-  rw [RingHom.mem_ker, RingHom.comp_apply, globalSectionsAction_apply]
-  exact ⟨fun h ↦ congrArg End.asHom h, fun h ↦ End.ext h⟩
 
 variable {R S : Type u} [CommRing R] [CommRing S] {φ : R →+* S} {X X₀ : Scheme.{u}}
   [X.Over (Spec (.of R))] {i : X₀ ⟶ X} {f₀ : X₀ ⟶ Spec (.of S)}

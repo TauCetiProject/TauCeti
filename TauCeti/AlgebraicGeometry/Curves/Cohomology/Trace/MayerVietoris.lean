@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.Trace.Connected
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Trace.MayerVietoris
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 
 /-!
 # The ground-field residue trace of a Mayer–Vietoris class

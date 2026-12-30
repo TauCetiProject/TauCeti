@@ -14,6 +14,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Semicontinuity
 import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # Intersection numbers in families of surfaces are locally constant
@@ -28,7 +29,8 @@ constant on the fibres of a proper flat family. The Euler characteristic enterin
 truncated: it is the alternating sum of the dimensions of `H⁰`, `H¹` and `H²`. Local constancy holds
 for the alternating sum over all degrees in which some fibre has cohomology. The two agree
 because the cohomology of the fibres vanishes in degrees at least three, so every truncation below
-`n ≥ 3` computes the intersection number on a proper scheme of dimension at most two
+`n ≥ 3` computes the intersection number on a quasi-compact quasi-separated scheme of dimension at
+most two
 (`TauCeti.AlgebraicGeometry.Chow.classIntersectionNumber_eq_of_three_le`).
 
 ## Main results
@@ -77,6 +79,8 @@ theorem isLocallyConstant_classIntersectionNumber_fiber [SmoothOfRelativeDimensi
     f.isProper_fiberToSpecResidueField s
   have : SmoothOfRelativeDimension 2 (f.fiber s ↘ Spec (.of (S.residueField s))) :=
     Scheme.Hom.smoothOfRelativeDimension_fiberToSpecResidueField 2 f s
+  have : IsNoetherian (f.fiber s) :=
+    isNoetherian_of_finiteType (f.fiber s ↘ Spec (.of (S.residueField s)))
   have hdim := topologicalKrullDim_eq_of_smoothOfRelativeDimension (n := 2)
     (f.fiber s ↘ Spec (.of (S.residueField s)))
   rw [classIntersectionNumber_eq_of_three_le _ hdim.le hn₃]
