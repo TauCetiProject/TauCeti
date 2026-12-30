@@ -108,6 +108,16 @@ private theorem piCoordinateMap_includeFactor_single (k : κ) (χ : G k) (a : R)
   (_root_.CommHopfAlgCat.iteratedTensorProductDesc_includeFactor_apply R _ _ k _).trans
     (coordinateMap_single R _ χ a)
 
+private theorem piCoordinateMap_prod_includeFactor_single {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {G : κ → FGCommGrpCat.{v}} (e : (∀ k, G k) ≃* G') (χ : G') :
+    (piCoordinateMap R e).hom (∏ k, (_root_.CommHopfAlgCat.includeFactor.{u, v} R
+      (fun k ↦ (coordinateRing R (G k)).obj) k).hom (_root_.MonoidAlgebra.single (e.symm χ k) 1)) =
+      _root_.MonoidAlgebra.single χ 1 := by
+  refine (map_prod _ _ _).trans ((Finset.prod_congr rfl fun k _ ↦
+    piCoordinateMap_includeFactor_single R e k (e.symm χ k) 1).trans ?_)
+  simp only [← _root_.MonoidAlgebra.of_apply, ← map_prod, Finset.univ_prod_mulSingle,
+    MulEquiv.apply_symm_apply]
+
 private theorem piCoordinateMap_bijective : Function.Bijective (piCoordinateMap R e).hom := by
   have := Fintype.ofFinite κ
   let F := fun k ↦ (coordinateRing R (G k)).obj
@@ -136,10 +146,10 @@ private theorem piCoordinateMap_bijective : Function.Bijective (piCoordinateMap 
       exact MonoidHom.comp_apply _ _ _
   have hright : ((piCoordinateMap R e).hom : _root_.CommHopfAlgCat.iteratedTensorProduct.{u, v} R F
       →ₐ[R] _root_.MonoidAlgebra R G').comp g = AlgHom.id R _ :=
-    _root_.MonoidAlgebra.algHom_ext (single_one_left := Subsingleton.elim _ _) fun χ ↦ by
-      refine (congrArg (piCoordinateMap R e).hom (hg χ)).trans ((map_prod _ _ _).trans ?_)
-      simp only [hF, ← map_prod, Finset.univ_prod_mulSingle, MulEquiv.apply_symm_apply]
-      rw [_root_.MonoidAlgebra.of_apply, AlgHom.id_apply]
+    _root_.MonoidAlgebra.algHom_ext (single_one_left := Subsingleton.elim _ _) fun χ ↦
+      -- By definition, `c k` sends a character of the factor `k` to its monomial there.
+      (congrArg (piCoordinateMap R e).hom (hg χ)).trans
+        (piCoordinateMap_prod_includeFactor_single R e χ)
   exact ⟨Function.LeftInverse.injective (g := g) fun x ↦ DFunLike.congr_fun hleft x,
     Function.RightInverse.surjective (g := g) fun x ↦ DFunLike.congr_fun hright x⟩
 
@@ -182,12 +192,9 @@ theorem piCoordinateRingIso_inv_single_one {κ : Type*} [Fintype κ] [DecidableE
         k).hom (_root_.MonoidAlgebra.single (e.symm χ k) 1) := by
   have h : (piCoordinateRingIso R e).hom.hom (∏ k, (_root_.CommHopfAlgCat.includeFactor.{u, v} R
       (fun k ↦ (coordinateRing R (G k)).obj) k).hom (_root_.MonoidAlgebra.single (e.symm χ k) 1)) =
-        _root_.MonoidAlgebra.of R G' χ := by
-    rw [map_prod, Finset.prod_congr rfl fun k _ ↦
-      (piCoordinateRingIso_hom_includeFactor_single R e k (e.symm χ k) 1).trans
-        (_root_.MonoidAlgebra.of_apply _ _ _).symm,
-      ← map_prod, ← map_prod, Finset.univ_prod_mulSingle, MulEquiv.apply_symm_apply]
-  rw [← _root_.MonoidAlgebra.of_apply, ← h]
+        _root_.MonoidAlgebra.single χ 1 :=
+    piCoordinateMap_prod_includeFactor_single R e χ
+  rw [← h]
   simp
 
 /-- The coordinate map of the projection of the product of the character groups to the factor `k` is

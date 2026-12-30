@@ -35,6 +35,9 @@ disjoint union of the coordinates of the factors. For `κ = Fin m` one can take 
   `TauCeti.DynkinType.ChevalleyDatum.piRootDatum_coroot_apply`: the roots and coroots of the product
   in coordinates. The pairing and the reflections of `piRootDatum` are likewise given by those of
   the factors.
+* `TauCeti.DynkinType.ChevalleyDatum.piRootGroups_rootPoints` and
+  `TauCeti.DynkinType.ChevalleyDatum.piSplitMaximalTorus_corootPoints`: the root groups and coroots
+  of the product on points.
 
 ## References
 
@@ -188,5 +191,31 @@ theorem piRootGroups_rootHom (k : κ) (γ : Fin (t k).numRoots) :
   have h := SplitMaximalTorus.RootGroups.pi_rootHom (fun k ↦ (D k).rootGroups)
     (piRootDatumEquiv D e) k γ
   rwa [piRootDatumEquiv_indexEquiv, rootGroups_rootHom] at h
+
+section Points
+
+variable {A : Type*} [CommRing A] [Algebra ℤ A]
+
+/-- On points, the root group of `⟨k, γ⟩` is the root group of `γ` in the factor `k`, embedded in
+the product. -/
+theorem piRootGroups_rootPoints (k : κ) (γ : Fin (t k).numRoots) (a : Multiplicative A) :
+    (piRootGroups D e).rootPoints ⟨k, γ⟩ a =
+      (CommHopfAlgCat.projectFactor.{0, 0} ℤ (fun k ↦ (D k).coordinateHopfAlgebra) k).hom.mapDomain
+        ((D k).rootGroups.rootPoints γ a) := by
+  have h := SplitMaximalTorus.RootGroups.pi_rootPoints (fun k ↦ (D k).rootGroups)
+    (piRootDatumEquiv D e) k γ a
+  rwa [piRootDatumEquiv_indexEquiv] at h
+
+/-- On points, the coroot of `⟨k, γ⟩` is the coroot of `γ` in the factor `k`, embedded in the
+product. -/
+theorem piSplitMaximalTorus_corootPoints (k : κ) (γ : Fin (t k).numRoots) (c : Aˣ) :
+    (piSplitMaximalTorus D e).corootPoints (piRootDatum D e) ⟨k, γ⟩ c =
+      (CommHopfAlgCat.projectFactor.{0, 0} ℤ (fun k ↦ (D k).coordinateHopfAlgebra) k).hom.mapDomain
+        ((D k).splitMaximalTorus.corootPoints (D k).coordinateRootDatum γ c) := by
+  have h := SplitMaximalTorus.corootPoints_pi (fun k ↦ (D k).splitMaximalTorus)
+    (piRootDatumEquiv D e) k γ c
+  rwa [piRootDatumEquiv_indexEquiv] at h
+
+end Points
 
 end TauCeti.DynkinType.ChevalleyDatum

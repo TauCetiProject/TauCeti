@@ -95,15 +95,10 @@ private theorem mapDomain_mul_mapDomain_projectFactor_comp_rootHom {A : Type v} 
     have hroot : (SplitTorus.piInclusion e.weightEquiv.toAddEquiv j).hom.hom
         (.ofAdd ((P j).root i)) = .ofAdd (Q.root (e.indexEquiv ⟨j, i⟩)) :=
       (SplitTorus.piInclusion_ofAdd _ j _).trans (congrArg Multiplicative.ofAdd he)
-    have ht : (DiagonalizableGroup.pointsMap
-        (SplitTorus.piInclusion e.weightEquiv.toAddEquiv j).hom.hom t).ofConv
-          (MonoidAlgebra.single (.ofAdd ((P j).root i)) 1) =
-        t.ofConv (MonoidAlgebra.single (.ofAdd (Q.root (e.indexEquiv ⟨j, i⟩))) 1) := by
-      rw [DiagonalizableGroup.pointsMap, BialgHom.mapDomain_apply_apply]
-      exact congrArg t.ofConv
-        (MonoidAlgebra.mapDomain_single.trans (congrArg (MonoidAlgebra.single · 1) hroot))
-    rw [Pi.mulSingle_eq_same, Pi.mulSingle_eq_same,
-      ((D j).hasConjugationWeight i).mapDomain_mul_mapDomain, ht]
+    have h := (((D j).hasConjugationWeight i).mapDomainBialgHom_comp
+      (SplitTorus.piInclusion e.weightEquiv.toAddEquiv j).hom.hom).mapDomain_mul_mapDomain t a
+    rw [hroot, BialgHom.mapDomain_comp, MonoidHom.comp_apply] at h
+    rwa [Pi.mulSingle_eq_same, Pi.mulSingle_eq_same, DiagonalizableGroup.pointsMap]
   · rw [Pi.mulSingle_eq_of_ne h, Pi.mulSingle_eq_of_ne h, one_mul, mul_one]
 
 /-- The product torus acts on a root group of a factor through the root. -/
@@ -148,11 +143,8 @@ noncomputable def pi : (SplitMaximalTorus.pi T e.weightEquiv.toAddEquiv).RootGro
     (D (e.indexEquiv.symm i).1).rootHom (e.indexEquiv.symm i).2
   rootHom_surjective i := by
     rw [CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
-    exact ((D _).rootHom_surjective _).comp fun x ↦
-      ⟨(CommHopfAlgCat.includeFactor.{u, u} R H _).hom x,
-      by rw [← BialgHom.comp_apply, ← CommHopfAlgCat.hom_comp,
-        CommHopfAlgCat.includeFactor_projectFactor_self,
-        TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.id_apply]⟩
+    exact ((D _).rootHom_surjective _).comp <| CommHopfAlgCat.Hom.surjective_of_comp_eq_id
+      (CommHopfAlgCat.includeFactor_projectFactor_self.{u, u} R H _)
   hasConjugationWeight i := by
     obtain ⟨⟨k, i⟩, rfl⟩ := e.indexEquiv.surjective i
     rw [Equiv.symm_apply_apply]
@@ -197,8 +189,8 @@ theorem pi_rootPoints {A : Type v} [CommRing A] [Algebra R A] (k : κ) (i : ι k
     mapDomain_projectFactor_comp_rootHom]
 
 /-- The components of a point of a root group of the product: the root group of a root of the factor
-`k` lies in this factor. -/
-@[simp]
+`k` lies in this factor. The rule fires before the evaluation of the tuple at an index. -/
+@[simp↓]
 theorem iteratedTensorProductPointsMulEquiv_pi_rootPoints {A : Type v} [CommRing A] [Algebra R A]
     (k : κ) (i : ι k) (a : Multiplicative A) :
     CommHopfAlgCat.iteratedTensorProductPointsMulEquiv.{u, v, u} R (CommAlgCat.of R A) H
