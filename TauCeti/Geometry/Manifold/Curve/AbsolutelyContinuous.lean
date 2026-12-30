@@ -211,10 +211,6 @@ theorem of_forall_Icc
   rcases (hct.trans htd).eq_or_lt with rfl | hcd
   · refine ⟨Icc c c, hnhds, ?_⟩
     rw [← uIcc_of_le le_rfl, locallyAbsolutelyContinuousOn_uIcc_iff]
-    -- On a single point every function is Lipschitz.
-    refine LipschitzOnWith.absolutelyContinuousOnInterval (K := 0) fun x hx y hy ↦ ?_
-    rw [uIcc_self, mem_singleton_iff] at hx hy
-    simp [hx, hy]
   · obtain ⟨U, hU, hac⟩ := (h c hc d hd hcd).2 t ⟨hct, htd⟩
     exact ⟨U, nhdsWithin_le_of_mem hnhds hU, hac⟩
 

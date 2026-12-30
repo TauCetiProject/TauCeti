@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Lipschitz.Curve.Velocity
 public import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 public import TauCeti.Geometry.Manifold.Curve.AbsolutelyContinuous
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Chart
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.ChangeOfParameter.Primitive
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.IntegrableDeriv
 import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
@@ -58,45 +59,10 @@ namespace TauCeti.Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {γ δ : ℝ → M} {s : Set ℝ} {a b t₀ : ℝ}
-
-/-- A curve with nonzero velocity at `t` is differentiable there. -/
-theorem mdifferentiableAt_of_curveVelocity_ne_zero {t : ℝ} (h : curveVelocity I γ t ≠ 0) :
-    MDifferentiableAt 𝓘(ℝ, ℝ) I γ t :=
-  not_imp_comm.1 curveVelocity_eq_zero_of_not_mdifferentiableAt h
-
-variable [IsManifold I 1 M]
-
-/-- The inverse of the trivialization at `x` maps the derivative of a curve read in the chart at `x`
-to the velocity of the curve. Differentiability is not needed: otherwise both sides vanish. -/
-theorem _root_.ContinuousAt.symmL_deriv_extChartAt_comp {t : ℝ} {x : M} (hγ : ContinuousAt γ t)
-    (hx : γ t ∈ (extChartAt I x).source) :
-    (trivializationAt E (TangentSpace I) x).symmL ℝ (γ t) (deriv (extChartAt I x ∘ γ) t) =
-      curveVelocity I γ t := by
-  rw [curveVelocity_apply, ← fderiv_apply_one_eq_deriv]
-  exact hγ.symmL_fderiv_extChartAt_comp_apply hx 1
-
-/-- The derivative of a curve read in the chart at `x` is the coordinate vector of its velocity in
-the trivialization at `x`. -/
-theorem _root_.ContinuousAt.deriv_extChartAt_comp {t : ℝ} {x : M} (hγ : ContinuousAt γ t)
-    (hx : γ t ∈ (extChartAt I x).source) :
-    deriv (extChartAt I x ∘ γ) t =
-      (trivializationAt E (TangentSpace I) x).continuousLinearMapAt ℝ (γ t)
-        (curveVelocity I γ t) := by
-  rw [← hγ.symmL_deriv_extChartAt_comp hx, Trivialization.continuousLinearMapAt_symmL]
-  rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
-
-/-- A chart whose domain contains the point `γ t` of a differentiable curve gives a differentiable
-coordinate curve. -/
-private theorem differentiableAt_extChartAt_comp {t : ℝ} {x : M}
-    (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) (hx : γ t ∈ (extChartAt I x).source) :
-    DifferentiableAt ℝ (extChartAt I x ∘ γ) t :=
-  mdifferentiableAt_iff_differentiableAt.1
-    ((mdifferentiableAt_extChartAt (by rwa [← extChartAt_source I])).comp t hγ)
-
-variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  {γ δ : ℝ → M} {s : Set ℝ} {a b t₀ : ℝ}
 
 namespace IsLocallyAbsolutelyContinuousCurveOn
 
@@ -123,7 +89,7 @@ theorem locallyIntegrableOn_norm_curveVelocity (h : IsLocallyAbsolutelyContinuou
     filter_upwards [hd] with r hr hrpq
     rw [uIoc_of_le hpq] at hrpq
     have hrpq' := Ioc_subset_Icc_self hrpq
-    exact differentiableAt_extChartAt_comp (hr (hsub hrpq')) (hmaps hrpq').2
+    exact (hr (hsub hrpq')).differentiableAt_extChartAt_comp (hmaps hrpq').2
   rw [integrableOn_Icc_iff_integrableOn_Ioo] at hint ⊢
   refine (hint.norm.const_mul C).mono' ?_ ?_
   · -- The norm of the vector with coordinates `v` over `γ r` is continuous in `(r, v)`.
@@ -134,13 +100,14 @@ theorem locallyIntegrableOn_norm_curveVelocity (h : IsLocallyAbsolutelyContinuou
       · exact ((continuousOn_iff_continuous_domRestrict.1
           (h.continuousOn.mono hsub)).Icc_extend'.comp continuous_fst).continuousAt
       · rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
-        exact (hmaps (projIcc p q hpq z.1).2).2
+        exact (hmaps (projIcc p q hpq z.1).property).2
     refine (hG.comp_aestronglyMeasurable
       (aestronglyMeasurable_id.prodMk hint.aestronglyMeasurable)).congr ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with r hr
     have hr' := Ioo_subset_Icc_self hr
-    simp only [id_eq, IccExtend_of_mem _ _ hr', domRestrict_apply]
-    rw [(hcont r hr).symmL_deriv_extChartAt_comp (hmaps hr').2]
+    rw [← (hcont r hr).symmL_deriv_extChartAt_comp (hmaps hr').2]
+    exact congrArg (fun x ↦ ‖T.symmL ℝ x (deriv (extChartAt I (γ t) ∘ γ) r)‖)
+      (IccExtend_of_mem hpq ((Icc p q).domRestrict γ) hr')
   · filter_upwards [ae_restrict_mem measurableSet_Ioo] with r hr
     have hr' := hmaps (Ioo_subset_Icc_self hr)
     rw [norm_norm, ← (hcont r hr).symmL_deriv_extChartAt_comp hr'.2]
@@ -216,7 +183,7 @@ theorem isLocallyLipschitzCurveOn_of_ae_norm_curveVelocity_le
     have hr' : r ∈ Icc p q := uIcc_of_le hpq ▸ uIcc_subset_uIcc hx hy (uIoc_subset_uIcc hr)
     have hrs := hsub hr'
     have hcont := h.continuousOn.continuousAt (mem_interior_iff_mem_nhds.1 (hir hrs))
-    rw [(differentiableAt_extChartAt_comp (hdr hrs) (hmaps hr').2).hasDerivAt.metricDerivative_eq,
+    rw [((hdr hrs).differentiableAt_extChartAt_comp (hmaps hr').2).hasDerivAt.metricDerivative_eq,
       hcont.deriv_extChartAt_comp (hmaps hr').2, ← ofReal_norm]
     refine ENNReal.ofReal_le_ofReal (((hmaps hr').1 _).trans ?_)
     exact mul_le_mul (le_abs_self C) (hKr hrs) (norm_nonneg _) (abs_nonneg C)
@@ -295,7 +262,7 @@ theorem exists_unitSpeed_reparametrization (h : IsLocallyAbsolutelyContinuousCur
   have hunit := h.ae_norm_curveVelocity_eq_one hs h0 ht₀ hδ
   refine ⟨γ ∘ ψ, hδ, ?_, hunit⟩
   have hac := (IsOrientedReparametrization.isLocallyAbsolutelyContinuousCurveOn_iff (I := I)
-    ⟨_, hσ, hδ⟩).1 h
+    (isOrientedReparametrization_iff.2 ⟨_, hσ, hδ⟩)).1 h
   refine hac.isLocallyLipschitzCurveOn_of_ae_norm_curveVelocity_le hσ.ordConnected_right ?_
     (hunit.mono fun _ hy hmem ↦ (hy hmem).le)
   filter_upwards [hunit] with y hy hmem
@@ -328,7 +295,8 @@ theorem exists_unitSpeed_reparametrization_velocityIn {C : Set (TangentBundle I 
   have hσ := h.isOrientedChangeOfParameter_integral_norm_curveVelocity hs h0 ht₀
   obtain ⟨δ, hδ, hlip, hunit⟩ := h.exists_unitSpeed_reparametrization hs h0 ht₀
   have hrep : IsOrientedReparametrization γ s δ
-      ((fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) '' s) := ⟨_, hσ, hδ⟩
+      ((fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) '' s) :=
+    isOrientedReparametrization_iff.2 ⟨_, hσ, hδ⟩
   refine ⟨δ, hδ, hrep, fun c hc d hd hcd ↦ ?_, hunit⟩
   have hsub := hσ.ordConnected_right.out hc hd
   refine ⟨hcd, hlip.mono hsub, (ae_restrict_iff' measurableSet_Icc).2 ?_⟩

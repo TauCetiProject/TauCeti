@@ -65,7 +65,7 @@ theorem _root_.MDifferentiableAt.metricDerivative_eq_eNorm_curveVelocity {t : �
   let A : E →L[ℝ] TangentSpace I (γ t) :=
     (trivializationAt E (fun x : M ↦ TangentSpace I x) (γ t)).symmL ℝ (γ t)
   have hA : HasDerivAt (A ∘ extChartAt I (γ t) ∘ γ) (curveVelocity I γ t) t :=
-    (A.hasFDerivAt.comp_hasDerivAt t
+    (HasFDerivAt.comp_hasDerivAt t A.hasFDerivAt
       (hasDerivAt_extChartAt_comp_curve (hasMFDerivAt_curveVelocity h))).congr_deriv
       (symmL_trivializationAt_self (I := I) (γ t) _)
   rw [← hA.metricDerivative_eq]
@@ -126,7 +126,8 @@ theorem edist_le_pathELength (h : IsLocallyAbsolutelyContinuousCurveOn I γ (Icc
         filter_upwards [hd] with r hr hmem
         rw [uIoc_of_le hab] at hmem
         rw [← (hr (Ioc_subset_Icc_self hmem)).metricDerivative_eq_eNorm_curveVelocity]
-        simpa using (lipschitzWith_toReal_edist (γ a)).metricDerivative_comp_le γ r
+        simpa [Function.comp_def] using
+          (lipschitzWith_toReal_edist (γ a)).metricDerivative_comp_le γ r
     _ = Manifold.pathELength I γ a b := by
         rw [uIoc_of_le hab, restrict_Ioc_eq_restrict_Icc,
           pathELength_eq_setLIntegral_enorm_curveVelocity_Icc]

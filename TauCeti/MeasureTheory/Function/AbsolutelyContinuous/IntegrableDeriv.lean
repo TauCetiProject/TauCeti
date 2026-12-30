@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
@@ -37,10 +38,11 @@ theorem AbsolutelyContinuousOnInterval.intervalIntegrable_deriv_of_ae_differenti
     IntervalIntegrable (deriv γ) volume a b := by
   let ι : F →ₗᵢ[ℝ] Completion F := Completion.toComplₗᵢ
   have hι : IntervalIntegrable (fun t ↦ ι (deriv γ t)) volume a b := by
-    refine (ι.lipschitz.comp_absolutelyContinuousOnInterval hγ).intervalIntegrable_of_ae_hasDerivAt
-      ?_
+    refine (ι.lipschitzWith.comp_absolutelyContinuousOnInterval
+      hγ).intervalIntegrable_of_ae_hasDerivAt ?_
     filter_upwards [hd] with t ht hmem
-    exact ι.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t (ht hmem).hasDerivAt
+    exact HasFDerivAt.comp_hasDerivAt t ι.toContinuousLinearMap.hasFDerivAt (ht hmem).hasDerivAt
   rw [intervalIntegrable_iff] at hι ⊢
-  refine hι.mono (ι.isometry.isEmbedding.aestronglyMeasurable_comp_iff.1 hι.aestronglyMeasurable)
+  refine Integrable.mono hι
+    (ι.isometry.isEmbedding.aestronglyMeasurable_comp_iff.1 hι.aestronglyMeasurable)
     (.of_forall fun t ↦ (ι.norm_map _).ge)

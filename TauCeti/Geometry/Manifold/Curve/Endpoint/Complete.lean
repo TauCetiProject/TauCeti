@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.EMetricSpace.Defs
 public import TauCeti.Geometry.Manifold.Curve.Endpoint.Basic
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Topology.EMetricSpace.Cauchy
 
 /-!
 # Endpoints of curves of finite length in complete spaces
@@ -26,21 +27,9 @@ inextendible at both ends and has length `1`.
 
 public section
 
-open Filter Set
-open scoped Topology Uniformity
+open Set
 
 namespace TauCeti
-
-/-- If `σ` converges along a filter and controls the distances between the values of `γ`, then `γ`
-converges in a complete space. -/
-private theorem exists_tendsto_of_edist_le {ι X Y : Type*} [PseudoEMetricSpace X] [CompleteSpace X]
-    [PseudoEMetricSpace Y] {γ : ι → X} {σ : ι → Y} {l : Filter ι} [l.NeBot] {c : Y}
-    (h : ∀ x y, edist (γ x) (γ y) ≤ edist (σ x) (σ y)) (hσ : Tendsto σ l (𝓝 c)) :
-    ∃ p, Tendsto γ l (𝓝 p) := by
-  refine cauchy_map_iff_exists_tendsto.1 (cauchy_map_iff'.2 ?_)
-  have hc := cauchy_map_iff'.1 hσ.cauchy_map
-  rw [uniformity_basis_edist.tendsto_right_iff] at hc ⊢
-  exact fun ε hε ↦ (hc ε hε).mono fun p hp ↦ (h p.1 p.2).trans_lt hp
 
 variable {α X : Type*} [LinearOrder α] [Nonempty α] [PseudoEMetricSpace X]
   [CompleteSpace X] {γ : α → X} {σ : α → ℝ} {s : Set α}
@@ -52,11 +41,12 @@ theorem IsFutureInextendible.not_bddAbove_image (hγ : IsFutureInextendible γ s
     (hσ : MonotoneOn σ s) (h : ∀ x ∈ s, ∀ y ∈ s, edist (γ x) (γ y) ≤ edist (σ x) (σ y)) :
     ¬BddAbove (σ '' s) := fun hb ↦ by
   have := hγ.nonempty.to_subtype
-  have hlim := tendsto_atTop_ciSup (f := fun x : s ↦ σ x) (fun x y hxy ↦ hσ x.2 y.2 hxy)
+  have hlim := tendsto_atTop_ciSup (f := fun x : s ↦ σ x)
+    (fun x y hxy ↦ hσ x.property y.property hxy)
     (by rwa [← image_eq_range])
-  obtain ⟨p, hp⟩ := exists_tendsto_of_edist_le (γ := fun x : s ↦ γ x)
-    (fun x y ↦ h x x.2 y y.2) hlim
-  exact hγ p hp
+  obtain ⟨p, hp⟩ := hlim.exists_tendsto_of_edist_le (g := fun x : s ↦ γ x)
+    fun x y ↦ h x x.property y y.property
+  exact isFutureInextendible_iff.1 hγ ⟨p, hasFutureEndpoint_iff.2 hp⟩
 
 /-- **Past inextendible curves in a complete space have infinite length.** If the nondecreasing
 function `σ` on the parameter set of a past inextendible curve controls the distances along the
@@ -65,10 +55,11 @@ theorem IsPastInextendible.not_bddBelow_image (hγ : IsPastInextendible γ s)
     (hσ : MonotoneOn σ s) (h : ∀ x ∈ s, ∀ y ∈ s, edist (γ x) (γ y) ≤ edist (σ x) (σ y)) :
     ¬BddBelow (σ '' s) := fun hb ↦ by
   have := hγ.nonempty.to_subtype
-  have hlim := tendsto_atBot_ciInf (f := fun x : s ↦ σ x) (fun x y hxy ↦ hσ x.2 y.2 hxy)
+  have hlim := tendsto_atBot_ciInf (f := fun x : s ↦ σ x)
+    (fun x y hxy ↦ hσ x.property y.property hxy)
     (by rwa [← image_eq_range])
-  obtain ⟨p, hp⟩ := exists_tendsto_of_edist_le (γ := fun x : s ↦ γ x)
-    (fun x y ↦ h x x.2 y y.2) hlim
-  exact hγ p hp
+  obtain ⟨p, hp⟩ := hlim.exists_tendsto_of_edist_le (g := fun x : s ↦ γ x)
+    fun x y ↦ h x x.property y y.property
+  exact isPastInextendible_iff.1 hγ ⟨p, hasPastEndpoint_iff.2 hp⟩
 
 end TauCeti
