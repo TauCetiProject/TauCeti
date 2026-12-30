@@ -115,7 +115,8 @@ end Seminormed
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- Test a single power against the differentiated bump in finite dimension. -/
+/-- In finite dimension, a form `Q x = ∑ k, c k * ⟪b k, x⟫ ^ m` vanishing on `Ω` also vanishes
+at any `w` for which `x ↦ ⟪w, x⟫ ^ m` lies in the closure of `ridgeSpan Ω` on compact sets. -/
 private theorem sum_mul_inner_pow_eq_zero_of_mem_closureOnCompacts_ridgeSpan_of_finiteDimensional
     [FiniteDimensional ℝ E] {κ : Type*} [Fintype κ] (c : κ → ℝ) (b : κ → E) (m : ℕ) {Ω : Set E}
     (hΩ : ∀ a ∈ Ω, ∑ k, c k * ⟪b k, a⟫ ^ m = 0)
@@ -143,6 +144,7 @@ private theorem sum_mul_inner_pow_eq_zero_of_mem_closureOnCompacts_ridgeSpan_of_
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [real_inner_comm, neg_pow]
     ring
+  -- Test the power at w against the differentiated bump ψ.
   have hzero := Integrable.integral_smul_eq_zero_of_mem_closureOnCompacts_ridgeSpan (μ := μ)
     (ψ.continuous.integrable_of_hasCompactSupport ψ.hasCompactSupport) ψ.hasCompactSupport
     (fun a ha s => by

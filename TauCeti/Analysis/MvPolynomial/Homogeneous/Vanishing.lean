@@ -13,6 +13,10 @@ import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 /-!
 # Vanishing of homogeneous polynomials on a set of directions
 
+The theorem of Vostrecov and Kreines characterizes when the linear span of ridge functions
+`x ↦ h ⟪a, x⟫` with continuous `h` and `a ∈ Ω` is dense on compact sets. This happens exactly
+when no nonzero homogeneous polynomial vanishes on `Ω`.
+
 ## Main definitions
 
 * `u.NoHomogeneousVanishingOn Ω`: no nonzero homogeneous polynomial in the coordinates of
@@ -65,7 +69,7 @@ theorem NoHomogeneousVanishingOn.mono (h : NoHomogeneousVanishingOn u Ω) (hs : 
     NoHomogeneousVanishingOn u Ω' :=
   fun m q hq hz => h m q hq fun a ha => hz a (hs ha)
 
-/-- The constant polynomial one rules out the empty set of directions. -/
+/-- A set of directions on which no nonzero homogeneous polynomial vanishes is nonempty. -/
 theorem NoHomogeneousVanishingOn.nonempty (h : NoHomogeneousVanishingOn u Ω) : Ω.Nonempty := by
   by_contra he
   exact one_ne_zero (h 0 1 (isHomogeneous_one ι ℝ) fun a ha => (he ⟨a, ha⟩).elim)

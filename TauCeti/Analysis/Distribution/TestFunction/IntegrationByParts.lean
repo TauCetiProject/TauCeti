@@ -12,8 +12,10 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Basic
 /-!
 # Integration by parts along a linear coordinate
 
-`ContDiff.integral_iteratedLineDerivOp_smul_comp_clm` transfers mixed line derivatives
-from a test function to a smooth profile composed with a continuous linear functional.
+These formulas compute integrals of ridge functions `x ↦ h (L x)` against derivatives of
+test functions. `ContDiff.integral_iteratedLineDerivOp_smul_comp_clm` transfers mixed line
+derivatives to the profile `h`. For repeated differentiation in a single direction `v`,
+`ContDiff.integral_iterate_lineDerivOp_smul_comp_clm` gives the factor `(-L v) ^ n`.
 -/
 
 public section
