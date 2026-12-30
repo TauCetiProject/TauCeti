@@ -11,7 +11,7 @@ public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.MapEquiv
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 
 /-!
 # The Witt vector affine flag variety of `GL_n`

@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.FieldIntersectio
 import TauCeti.Algebra.Module.ProjectiveLattice.Descent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.Valuation.Kernel
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
