@@ -5,17 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Expect
 public import TauCeti.RepresentationTheory.Compact.ConjClasses
 public import TauCeti.RepresentationTheory.Compact.PeterWeyl
-import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Order.Filter.ZeroAndBoundedAtFilter
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
-import TauCeti.RepresentationTheory.Compact.Averaging
 import TauCeti.RepresentationTheory.Compact.ConjugationMean
 import TauCeti.RepresentationTheory.Compact.Invariants
 import TauCeti.RepresentationTheory.Continuous.Invariants
-import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # The Weyl criterion on conjugacy classes of a compact group
@@ -67,7 +64,7 @@ private theorem tendsto_expect_integral_conj_matrixCoeff (m : IrrepModel ℂ G)
   rw [integral_conj, integral_const_mul]
   refine (continuous_star.tendsto _ |>.comp (h.const_mul a)).congr' ?_
   filter_upwards with k
-  simp [Finset.expect_eq_sum_div_card, Finset.mul_sum, map_sum, ← mul_div_assoc]
+  simp only [Function.comp_apply, Finset.mul_expect, ← starRingEnd_apply, map_expect]
 
 private theorem tendsto_expect_integral_conj
     (hs : ∀ᶠ k in l, (s k).Nonempty)
@@ -78,11 +75,11 @@ private theorem tendsto_expect_integral_conj
       (𝓝 (∫ g, f g ∂haarProb G)) := by
   let H : C(G, ℂ) →L[ℂ] ℂ := haarAverage G
   let A (k : κ) : C(G, ℂ) →L[ℂ] ℂ :=
-    ((s k).card : ℂ)⁻¹ • ∑ i ∈ s k, H.comp
+    𝔼 i ∈ s k, H.comp
       (ContinuousMap.compCLM ℂ ℂ (⟨fun y ↦ y⁻¹ * x i * y, by fun_prop⟩ : C(G, G)))
   have hA (k : κ) (u : C(G, ℂ)) :
       A k u = 𝔼 i ∈ s k, ∫ y, u (y⁻¹ * x i * y) ∂haarProb G := by
-    simp [A, H, haarAverage_apply, Finset.expect_eq_sum_div_card, div_eq_inv_mul]
+    simp [A, H, haarAverage_apply, Finset.expect]
   have hbound : ∀ᶠ k in l, ‖A k‖ ≤ 1 := hs.mono fun k hk ↦
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u ↦ by
       rw [hA, one_mul]
@@ -93,16 +90,14 @@ private theorem tendsto_expect_integral_conj
     refine ContinuousLinearMap.tendsto_apply_of_dense
       (isIrrepSkeleton_model ℂ G).dense_modelSubmodule hbound ?_ f
     let V : Submodule ℂ C(G, ℂ) :=
-      { carrier := {u | Tendsto (fun k ↦ A k u) l (𝓝 (H u))}
-        zero_mem' := by simp [tendsto_const_nhds]
-        add_mem' := fun hu hv ↦ by simpa only [Set.mem_ofPred_eq, map_add] using hu.add hv
-        smul_mem' := fun c _ hu ↦ by
-          simpa only [Set.mem_ofPred_eq, map_smul] using hu.const_smul c }
+      (zeroAtFilterSubmodule ℂ l).comap (LinearMap.pi fun k ↦ (A k - H).toLinearMap)
     intro u hu
+    apply tendsto_sub_nhds_zero_iff.mp
     refine (modelSubmodule_le_iff (N := V)).mpr ?_ hu
     intro i v w
     -- Membership in the local submodule V has no named rewrite lemma.
-    change Tendsto (fun k ↦ A k _) l (𝓝 (H _))
+    change Tendsto (fun k ↦ A k _ - H _) l (𝓝 0)
+    apply tendsto_sub_nhds_zero_iff.mpr
     simp only [hA, H, haarAverage_apply]
     exact tendsto_expect_integral_conj_matrixCoeff _ (h i.model) v w
   simpa only [hA, H, haarAverage_apply] using ht
@@ -124,29 +119,33 @@ theorem tendsto_expect_conjClasses_iff (s : κ → Finset ι) (x : ι → G)
         m.isIrreducible.invariants_eq_bot hm)
   constructor
   · intro h m hm
-    let χ : ClassFunction ℂ G := ⟨m.rep.character m.continuous_rep,
-      ClassFunction.mem_iff.mpr (m.rep.character_conj m.continuous_rep)⟩
-    have hc : Continuous χ.val := (m.rep.character m.continuous_rep).continuous
+    let χ := ClassFunction.ofCharacter m.rep.toRepresentation
+    have hχ : χ.val = m.rep.character m.continuous_rep := by
+      rw [ContRepresentation.coe_character]
+      exact funext (ClassFunction.ofCharacter_apply _)
+    have hc : Continuous χ.val := hχ.symm ▸ (m.rep.character m.continuous_rep).continuous
     have ht := h ⟨ClassFunction.toConjClasses χ, ClassFunction.continuous_toConjClasses_iff.mpr hc⟩
     rw [← hzero m hm]
     simpa only [ContinuousMap.coe_mk, ClassFunction.toConjClasses_mk,
-      ClassFunction.integral_toConjClasses χ hc] using ht
+      ClassFunction.integral_toConjClasses χ hc, hχ] using ht
   · intro h f
-    let u : C(G, ℂ) := ⟨fun g ↦ f (ConjClasses.mk g),
-      f.continuous.comp ConjClasses.continuous_mk⟩
+    let u : C(G, ℂ) := ⟨(ClassFunction.ofConjClasses f).val,
+      ClassFunction.continuous_toConjClasses_iff.mp (by
+        rw [ClassFunction.toConjClasses_ofConjClasses]
+        exact f.continuous)⟩
     have ht := tendsto_expect_integral_conj (x := x) hs (fun m ↦ ?_) u
     · have hu (g y : G) : u (y⁻¹ * g * y) = f (ConjClasses.mk g) := by
         simpa only [u, ContinuousMap.coe_mk, inv_inv, ClassFunction.ofConjClasses_apply] using
           ClassFunction.apply_conj (ClassFunction.ofConjClasses f) y⁻¹ g
-      rw [toMeasure_conjLaw, integral_map ConjClasses.continuous_mk.measurable.aemeasurable
-        f.continuous.aestronglyMeasurable_of_compactSpace]
+      have hint := ClassFunction.integral_toConjClasses (ClassFunction.ofConjClasses f) u.continuous
+      rw [ClassFunction.toConjClasses_ofConjClasses] at hint
+      rw [hint]
       simp only [hu, integral_const, probReal_univ, one_smul] at ht
       exact ht
     · by_cases hm : m.rep.toRepresentation = Representation.trivial ℂ G _
       · have htriv (g : G) : ContRepresentation.toRepresentation ℂ G _ m.rep g = 1 := by
           rw [hm]
-          ext
-          simp [Representation.trivial_apply]
+          exact Representation.isTrivial_def (Representation.trivial ℂ G _) g
         simp only [ContRepresentation.coe_character, Representation.character, htriv]
         exact tendsto_const_nhds.congr' (hs.mono fun k hk ↦ by simp [Finset.expect_const hk])
       · rw [hzero m hm]
