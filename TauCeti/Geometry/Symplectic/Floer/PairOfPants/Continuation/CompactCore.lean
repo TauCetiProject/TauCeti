@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
+import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
 # Core perturbations of pairs of pants with continuation necks
@@ -27,7 +28,8 @@ In the namespace `TauCeti.Floer`:
 * **The ends.** Beyond the height `2 + ∑ q, |L_q|` on each end `q`, the perturbed datum `K_L + δ` is
   still `H_q(t) dt` (`pairOfPantsContinuationPerturbation_add_eq_smul_endAngularForm`), and it is
   `C^n` on `S × M` when the Hamiltonians and `δ` are
-  (`contMDiffAt_pairOfPantsContinuationPerturbation_add`).
+  (`contMDiffAt_pairOfPantsContinuationPerturbation_add`, and
+  `contMDiffAt_uncurry_pairOfPantsContinuationPerturbation_add` for its components).
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
@@ -43,7 +45,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
   compact parameter set and `u` mapping that set into a compact window of the target, one such `C`
   serves every member of the family and every map
   (`IsNondegenerate.exists_lintegral_enorm_hamiltonianCurvature_le_of_isCompact`), so the bound is
-  uniform over the family as well as over the neck positions.
+  uniform over the family as well as over the neck positions
+  (`IsNondegenerate.exists_forall_abs_setIntegral_hamiltonianCurvature_pantsContinuation_add_le`,
+  on a compact manifold).
 * **Integrability.** For a nondegenerate two-form on a finite-dimensional manifold and a `C¹`
   perturbation with compact support, the curvature of `K_L + δ` is integrable over `S` along every
   map continuous on `S`
@@ -103,6 +107,27 @@ theorem contMDiffAt_pairOfPantsContinuationPerturbation_add {E F : Type*} [Norme
         perturbationOfComponents δs δt p.1 p.2) ((w : ℂ), x) :=
   (contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs hHs L w x).add
     (contMDiff_perturbationOfComponents hδs hδt).contMDiffAt
+
+/-- In the real coordinates of `S`, the components of a core-perturbed continuation datum `K_L + δ`
+are `C^n` jointly in the domain point and the target point, when the inner and outer Hamiltonians
+and the components of `δ` are. -/
+theorem contMDiffAt_uncurry_pairOfPantsContinuationPerturbation_add {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace F] {I : ModelWithCorners ℝ E F}
+    [TopologicalSpace M] [ChartedSpace F M] {n : ℕ∞} (hG : ∀ q, Periodic (G q) 1)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (H q))) (L : Puncture → ℝ)
+    {δs δt : ℝ × ℝ → M → ℝ} (hδs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry δs))
+    (hδt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry δt)) {z : ℝ × ℝ}
+    (hz : z ∈ thricePuncturedSphereReal) (x : M) (v : ℂ) :
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
+      (uncurry fun z x ↦ (pairOfPantsContinuationPerturbation G H L
+        (Complex.equivRealProdCLM.symm z) x +
+          perturbationOfComponents δs δt (Complex.equivRealProdCLM.symm z) x) v) (z, x) :=
+  ((contMDiffAt_pairOfPantsContinuationPerturbation_add hG hH hGs hHs L hδs hδt
+    ⟨_, mem_thricePuncturedSphereReal_iff.1 hz⟩ x).comp (z, x)
+      ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp contMDiff_fst).prodMk
+        contMDiff_snd).contMDiffAt).clm_apply contMDiffAt_const
 
 /-- The components of the continuation datum vanish on a set `U` on which the signed
 longitudinal coordinate of every end is at most `1`. -/
@@ -189,6 +214,49 @@ theorem abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation
   exact (eNorm_integral_le_lintegral_eNorm _).trans ((setLIntegral_le_lintegral _ _).trans
     ((ω.lintegral_enorm_hamiltonianCurvature_pairOfPantsContinuationPerturbation_add_le hG hH hGs
       hHs hGB hHB hD L hY hU hYU hcore hs ht u).trans (add_le_add le_rfl hC)))
+
+/-- **The integrated curvature of compact families of core-perturbed continuation data.** On a
+compact manifold with a nondegenerate two-form, let `G_q` and `H_q` be period-one `C¹` Hamiltonians
+and let `δ_p = δ_{p,s} ds + δ_{p,t} dt` be perturbations which are `C¹` jointly in `p` and the
+points of the domain and the target. Let `A` be a compact set of parameters, and suppose that for
+`p ∈ A` the perturbation `δ_p` vanishes off one compact set `Y` of the core. Then one constant
+bounds the integrals over `S` of the curvature of `K_L + δ_p` along all maps, for all neck
+positions `L` and all `p ∈ A`. As in
+`SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_pairOfPantsContinuationPerturbation_add_le`, the
+open set `U` lies in the core and contains `Y`. -/
+theorem IsNondegenerate.exists_forall_abs_setIntegral_hamiltonianCurvature_pantsContinuation_add_le
+    [FiniteDimensional ℝ E] [CompactSpace M] (hω : ω.IsNondegenerate) {E' F' N : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace F'] {I' : ModelWithCorners ℝ E' F'}
+    [TopologicalSpace N] [ChartedSpace F' N] [IsManifold I' 1 N] {δs δt : N → ℝ × ℝ → M → ℝ}
+    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    (hδs : ContMDiff ((I'.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
+      (fun r : (N × (ℝ × ℝ)) × M ↦ δs r.1.1 r.1.2 r.2))
+    (hδt : ContMDiff ((I'.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
+      (fun r : (N × (ℝ × ℝ)) × M ↦ δt r.1.1 r.1.2 r.2)) {A : Set N} (hA : IsCompact A)
+    (hY : IsCompact Y) (hU : IsOpen U) (hYU : Y ⊆ U)
+    (hcore : ∀ z ∈ U, ∀ q : Puncture, (positiveEndCoord q z).1 ≤ 1)
+    (hs : ∀ p ∈ A, ∀ z ∉ Y, δs p z = 0) (ht : ∀ p ∈ A, ∀ z ∉ Y, δt p z = 0) :
+    ∃ C : ℝ, ∀ (L : Puncture → ℝ), ∀ p ∈ A, ∀ u : ℝ × ℝ → M,
+      |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+        (fun z x ↦ (pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x +
+          perturbationOfComponents (δs p) (δt p) (Complex.equivRealProdCLM.symm z) x) 1)
+        (fun z x ↦ (pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x +
+          perturbationOfComponents (δs p) (δt p) (Complex.equivRealProdCLM.symm z) x) Complex.I)
+        z (u z)| ≤ C := by
+  choose BG hBG using fun q ↦ (hG q).exists_bound_of_continuous_uncurry one_ne_zero
+    (hGs q).continuous
+  choose BH hBH using fun q ↦ (hH q).exists_bound_of_continuous_uncurry one_ne_zero
+    (hHs q).continuous
+  obtain ⟨C, hC₀, hC⟩ := hω.exists_lintegral_enorm_hamiltonianCurvature_le_of_isCompact hδs hδt hA
+    hY isCompact_univ hs ht
+  refine ⟨∑ q, (max (BG q) (BH q) + (BH q + BG q)) + C, fun L p hp u ↦ ?_⟩
+  simpa using ω.abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_add_le
+    hG hH hGs hHs (fun q t x ↦ (hBG q t x).trans (le_max_left _ _))
+    (fun q t x ↦ (hBH q t x).trans (le_max_right _ _))
+    (fun q t x ↦ (abs_sub _ _).trans (add_le_add (hBH q t x) (hBG q t x))) L hY.isClosed hU hYU
+    hcore (hs p hp) (ht p hp) u hC₀ (hC p hp u fun _ _ ↦ mem_univ _) thricePuncturedSphereReal
 
 /-- **The curvature of a core-perturbed continuation datum is integrable.** For a nondegenerate
 two-form on a finite-dimensional manifold, the curvature of the pair-of-pants perturbation with

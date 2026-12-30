@@ -48,6 +48,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 
 ## Main results
 
+* `TauCeti.Langlands.LGroup.conj_inl_left`: conjugation by `G(K)` on the component of `w` is
+  twisted conjugation on `G(K)`.
 * `TauCeti.Langlands.LGroup.isTopologicalGroup`: the L-group is a topological group if an open
   subgroup of `W` acts trivially.
 * `TauCeti.Langlands.LGroup.map_injective`: functoriality preserves injectivity.
@@ -84,6 +86,14 @@ abbrev LGroup (σ : W →* Aut H) (K : Type w) [CommRing K] [Algebra k K] : Type
 
 namespace LGroup
 
+/-- Conjugation by `g : G(K)` on the component of `w` in the L-group is twisted conjugation
+`x ↦ g x w(g)⁻¹` on `G(K)`. -/
+theorem conj_inl_left {σ : W →* Aut H} {K : Type w} [CommRing K] [Algebra k K] (x : LGroup σ K)
+    (g : WithConv (H →ₐ[k] K)) :
+    (inl g * x * (inl g)⁻¹).left =
+      g * x.left * (BialgHom.mapDomain ((σ x.right)⁻¹).asIso.hom.hom g)⁻¹ := by
+  rw [← MulAut.conj_apply, SemidirectProduct.conj_inl_left, map_inv, pointsAction_apply]
+
 section Topology
 
 /-- **The L-group is a topological group** if an open subgroup of `W` acts trivially, for example if
@@ -114,6 +124,12 @@ extension this is the restriction of the L-group to the extension. -/
 def map : LGroup σ K →* LGroup σ' K :=
   SemidirectProduct.map (BialgHom.mapDomain φ.hom) f fun w ↦
     MonoidHom.ext (mapDomain_pointsAction φ (h w))
+
+/-- The definition of `map`: it is the homomorphism of semidirect products given by the homomorphism
+on points and `f`. -/
+theorem map_def : map φ f h K = SemidirectProduct.map (BialgHom.mapDomain φ.hom) f
+    (fun w ↦ MonoidHom.ext (mapDomain_pointsAction φ (h w))) :=
+  (rfl)
 
 @[simp]
 theorem map_left (x : LGroup σ K) : (map φ f h K x).left = BialgHom.mapDomain φ.hom x.left :=

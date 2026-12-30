@@ -9,7 +9,10 @@ public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.GroupTheory.FiniteAbelian.Duality
+import TauCeti.GroupTheory.Index.Exact
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
@@ -32,6 +35,11 @@ cotype `μ` in the group of type `λ`. These numbers are the structure constants
   roles of the subgroup and the quotient does not change the count:
   `hallNumber G A B = hallNumber G B A`.
 * `TauCeti.hallCoeff_comm`: `G^λ_{μν}(p) = G^λ_{νμ}(p)`.
+* `TauCeti.sum_map_min_parts_le_add_of_hallCoeff_ne_zero`: if `G^λ_{μν}(p) ≠ 0`, then `λ` has at
+  most as many cells in its first `k` columns as `μ` and `ν` have together.
+* `TauCeti.hallCoeff_eq_natCard_addSubgroup_of_forall_eq`: if every subgroup of
+  type `ν` in the group of type `λ` has cotype `μ`, then `G^λ_{μν}(p)` is the number of all
+  subgroups of type `ν`.
 * `TauCeti.hallNumber_quotient_eq_natCard`, `TauCeti.hallNumber_addSubgroup_eq_natCard`: the
   correspondence theorems for Hall numbers. The Hall number of `G ⧸ K` counts the subgroups `L`
   of `G` containing `K`, with the conditions read off `G ⧸ L` and `L ⧸ K`, and that of a
@@ -292,6 +300,52 @@ theorem hallCoeff_zero_right {p : ℕ} (hp : 1 < p) (lam mu : FinAbPGroupClass) 
     hallCoeff p lam mu 0 = if lam = mu then 1 else 0 := by
   have : NeZero p := ⟨by omega⟩
   rw [hallCoeff_comm, hallCoeff_zero_left hp]
+
+/-- **Column bound for Hall numbers.** If `G^λ_{μν}(p) ≠ 0`, then for every `k` the first `k`
+columns of the Young diagram of `λ` have at most as many cells as those of `μ` and `ν` together:
+`∑ᵢ min k λᵢ ≤ ∑ᵢ min k μᵢ + ∑ᵢ min k νᵢ`. For `k = 1` this bounds the number of parts of `λ`, the
+rank of `A_λ`, by the sum of the ranks of a subgroup and its quotient. -/
+theorem sum_map_min_parts_le_add_of_hallCoeff_ne_zero {p : ℕ} (hp : 1 < p)
+    {lam mu nu : FinAbPGroupClass} (h : hallCoeff p lam mu nu ≠ 0) (k : ℕ) :
+    (lam.2.parts.map (min k)).sum ≤
+      (mu.2.parts.map (min k)).sum + (nu.2.parts.map (min k)).sum := by
+  have : NeZero p := ⟨by omega⟩
+  rw [hallCoeff_def, hallNumber_def] at h
+  obtain ⟨H, ⟨e⟩, ⟨f⟩⟩ := (Nat.card_ne_zero.1 h).1
+  -- The `p ^ k`-torsion of `H → A_λ → A_λ ⧸ H` is exact, so `|A_λ[p^k]|` divides the product of
+  -- the orders of `H[p^k]` and `(A_λ ⧸ H)[p^k]`.
+  have hdvd := AddMonoidHom.card_dvd_card_mul_card_of_ker_le_range
+    (torsionByMap ((p ^ k : ℕ) : ℤ) H.toIntSubmodule.subtype).toAddMonoidHom
+    (torsionByMap ((p ^ k : ℕ) : ℤ) H.toIntSubmodule.mkQ).toAddMonoidHom
+    fun x hx ↦ (exact_torsionByMap (LinearMap.exact_subtype_mkQ _)
+      H.toIntSubmodule.injective_subtype x).1 hx
+  have hG := FinAbPGroupClass.card_torsionBy_pow (p := p) lam k
+  have hH := (Nat.card_congr (f.torsionByCongr ((p ^ k : ℕ) : ℤ)).toEquiv).trans
+    (FinAbPGroupClass.card_torsionBy_pow nu k)
+  have hQ := (Nat.card_congr (e.torsionByCongr ((p ^ k : ℕ) : ℤ)).toEquiv).trans
+    (FinAbPGroupClass.card_torsionBy_pow mu k)
+  rw [add_comm, ← Nat.pow_dvd_pow_iff_le_right hp, pow_add, ← hG, ← hH, ← hQ]
+  -- `hdvd` is about the submodule `H.toIntSubmodule` and `Submodule.torsionBy ℤ`, the goal about
+  -- `H` and `AddSubgroup.torsionBy`, which is defined as the underlying additive subgroup.
+  exact hdvd
+
+/-- If every subgroup of type `ν` in the group of type `λ` has cotype `μ`, then `G^λ_{μν}(p)` is
+the number of all subgroups of type `ν`. The hypothesis is stated through the Hall coefficients:
+`G^λ_{κν}(p)` can be nonzero only for `κ = μ`. If there is no subgroup of type `ν`, both sides
+are `0`. -/
+theorem hallCoeff_eq_natCard_addSubgroup_of_forall_eq {p : ℕ} (hp : p.Prime)
+    {lam mu nu : FinAbPGroupClass} (h : ∀ κ, hallCoeff p lam κ nu ≠ 0 → κ = mu) :
+    hallCoeff p lam mu nu =
+      Nat.card {H : AddSubgroup (lam.toGroup p) // Nonempty (H ≃+ nu.toGroup p)} := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  rw [hallCoeff_def, hallNumber_def]
+  refine Nat.card_congr (Equiv.subtypeEquivRight fun H ↦ and_iff_right_of_imp fun hH ↦ ?_)
+  obtain ⟨κ, hκ⟩ := FinAbPGroupClass.exists_nonempty_addEquiv_toGroup hp (lam.toGroup p ⧸ H)
+    ((IsAddPGroup.of_card (FinAbPGroupClass.card_toGroup p lam)).to_quotient H)
+  have hne : hallCoeff p lam κ nu ≠ 0 := by
+    rw [hallCoeff_def, hallNumber_def]
+    exact Nat.card_ne_zero.2 ⟨⟨⟨H, hκ, hH⟩⟩, inferInstance⟩
+  exact h κ hne ▸ hκ
 
 open Classical in
 /-- Sorting by type: the Hall number of a commutative group `Q` with respect to the

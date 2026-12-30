@@ -52,6 +52,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `morseContinuationPath_eq_map_of_apply_eq`: when `φ` sends the end of the first half-trajectory to
   the critical point of the target, the Moore path is the image of that half-trajectory.
+* `symm_morseLatourPath_neg_morseLatourCellComp`: read backwards, the Moore path of a composite
+  half-trajectory of `-X₁` is that of the half-trajectory followed by that of the trajectory.
 * `morseContinuationPath_morseContinuationSpaceSourceComp` and
   `morseContinuationPath_morseContinuationSpaceTargetComp`: the Moore paths concatenate along the
   composition maps.
@@ -191,6 +193,36 @@ theorem morseContinuationPath_morseContinuationSpaceSourceComp (x y : criticalPo
     hX₀.morseLatourPath_morseLatourCellComp hf₀ hc₀ hdense₀ a u.val.1 h₀, MoorePath.map_trans]
   exact MoorePath.trans_assoc _ _ _ _ _
 
+/-- **The Moore path of a composite half-trajectory of `-X₁`, read backwards.** For a broken
+trajectory `b` of `X₁` from `y` to `z` and a half-trajectory `w` of `-X₁` leaving `y`, the reversed
+Moore path of the composite of `b`, read backwards, and `w` is the reversed Moore path of `w`
+followed by the Moore path of `b`, parametrized by the values of `f₁`. -/
+theorem symm_morseLatourPath_neg_morseLatourCellComp (y z : criticalPoints 𝓘(ℝ, E') f₁)
+    (w : (hX₁.neg hf₁).morseLatourCell (-c₁) y) (b : hX₁.morseBrokenTrajectorySpace c₁ y z) :
+    ((hX₁.neg hf₁).morseLatourPath (h₁.neg hf₁) hf₁.neg
+      (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+      (Ioo_neg_apply_subset_closure_range_neg hdense₁ z)
+      ((hX₁.neg hf₁).morseLatourCellComp (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+        (Set.equivOfEq criticalPoints_neg.symm z) (Set.equivOfEq criticalPoints_neg.symm y)
+        (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ y z b, w))).symm =
+      ((hX₁.neg hf₁).morseLatourPath (h₁.neg hf₁) hf₁.neg
+        (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+        (Ioo_neg_apply_subset_closure_range_neg hdense₁ y) w).symm.trans
+        ((hX₁.morseLevelPath hf₁ (subset_closure_range_domRestrict_preimage isOpen_Ioo
+          (hdense₁ y z))).comp (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _))
+          b)
+        (by rw [MoorePath.target_symm, source_morseLatourPath, ContinuousMap.comp_apply,
+          source_morseLevelPath]) := by
+  refine (congrArg MoorePath.symm ((hX₁.neg hf₁).morseLatourPath_morseLatourCellComp hf₁.neg
+    (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+    (fun x ↦ Ioo_neg_apply_subset_closure_range_neg hdense₁ (Set.equivOfEq criticalPoints_neg x))
+    (x := Set.equivOfEq criticalPoints_neg.symm z) (q := Set.equivOfEq criticalPoints_neg.symm y)
+    (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ y z b) w (h₁.neg hf₁))).trans ?_
+  simp only [MoorePath.symm_trans]
+  -- The backward reading of `b` runs along the reversal of the Moore path of `b`.
+  congr 1
+  exact symm_morseLevelPath_morseBrokenTrajectorySpaceNegHomeomorph hX₁ hf₁ (hdense₁ y z) b
+
 /-- **The half-trajectory of `-X₁` of a composite breaking at the target, read backwards.** For a
 configuration from `p` to `y` followed by a broken trajectory of `X₁` from `y` to `z`, the reversed
 Moore path of the half-trajectory of `-X₁` of the composite is the reversed Moore path of that of
@@ -215,15 +247,7 @@ theorem symm_morseLatourPath_snd_morseContinuationSpaceTargetComp
   -- The half-trajectory of `-X₁` of the composite is the backward reading of `b`, followed by the
   -- half-trajectory of `u`.
   simp only [coe_morseContinuationSpaceTargetComp_apply]
-  refine (congrArg MoorePath.symm ((hX₁.neg hf₁).morseLatourPath_morseLatourCellComp hf₁.neg
-    (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
-    (fun x ↦ Ioo_neg_apply_subset_closure_range_neg hdense₁ (Set.equivOfEq criticalPoints_neg x))
-    (x := Set.equivOfEq criticalPoints_neg.symm z) (q := Set.equivOfEq criticalPoints_neg.symm y)
-    (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ y z b) u.val.2 (h₁.neg hf₁))).trans ?_
-  simp only [MoorePath.symm_trans]
-  -- The backward reading of `b` runs along the reversal of the Moore path of `b`.
-  congr 1
-  exact symm_morseLevelPath_morseBrokenTrajectorySpaceNegHomeomorph hX₁ hf₁ (hdense₁ y z) b
+  exact hX₁.symm_morseLatourPath_neg_morseLatourCellComp h₁ hf₁ hc₁ hdense₁ y z u.val.2 b
 
 /-- **The Moore paths of continuation configurations concatenate when breaking at the target**:
 the Moore path of a configuration from `p` to `y` followed by a broken trajectory of `X₁` from `y`

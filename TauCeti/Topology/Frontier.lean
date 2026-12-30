@@ -17,8 +17,8 @@ import TauCeti.Topology.Closure
 /-!
 # Elementary frontier lemmas
 
-Facts about `frontier` that carry no structure of their own: straddling, splitting a domain in
-two, clinging to it from inside, and the frontier of an image.
+This file covers straddling, splitting a domain in two, clinging to it from inside,
+the frontier of an image and first exit from a set.
 Each is the topological core of a step that a boundary argument would otherwise carry out inside
 a concrete space. The list is open-ended; nothing below depends on how many entries it has.
 
@@ -46,6 +46,15 @@ The proof is the standard clopen argument: the complement of `frontier V` is the
 the two open sets `interior V` and `interior Vᶜ` (`compl_frontier_eq_union_interior`), so a
 preconnected set avoiding the frontier lies inside one of them, and then it misses `V` entirely or
 is contained in `V` entirely.
+
+## First exit from a set
+
+Consider an increasing family of connected sets. If one stage lies in `C` and the next
+leaves `C`, the next stage meets the frontier of `C`. In rescaling arguments for expanding
+maps, the stages are images of successive iterates of a compact connected set.
+Suppose each fixed stage eventually lies in `C` and, for each fixed `m`, stage `j i - m`
+eventually leaves `C`. Then the last stage `T i` in `C` and the gap `j i - T i` both
+tend to infinity.
 
 ## Where the boundary of the image of one side of a split domain can lie
 
@@ -93,6 +102,9 @@ needs any further hypothesis: `D` need not be closed, and `f` need only be conti
 
 ## Consumers
 
+`TauCeti/Topology/Homeomorph/Iterate.lean` uses the first exit result to find a point
+on the frontier after rescaling by iterates of a homeomorphism.
+
 The straddling, splitting and clinging lemmas serve Carathéodory's boundary correspondence for
 conformal maps. The first does so through `TauCeti/Analysis/Normed/Module/DiamFrontier.lean`: a
 ray leaving a bounded set crosses its frontier, which is what makes the frontier of such a set as
@@ -106,6 +118,11 @@ coordinate space. Nothing here is specific to any of those uses; no lemma mentio
 let alone a holomorphic map.
 
 ## Main results
+
+* `Filter.Eventually.exists_tendsto_atTop_and_inter_frontier_nonempty` locates the first exit
+  of increasing families of connected sets and gives a frontier point at that stage.
+* `Continuous.exists_tendsto_atTop_and_mem_frontier_of_subset_image` gives the corresponding
+  scales and frontier points for images of iterates.
 
 * `TauCeti.notMem_frontier_iff_eventually` — a point lies off the frontier of a set exactly when
   membership in the set is constant near the point.
@@ -287,9 +304,11 @@ theorem _root_.Filter.Eventually.exists_tendsto_atTop_and_inter_frontier_nonempt
       ⟨x, hm (Nat.le_succ _) hx, hs hx⟩ (Set.not_subset.mp he)⟩
 
 /-- Let `D` be a continuous self-map and `B` a compact connected set with `B ⊆ D '' B`.
-The maps `f i` are eventually continuous along `l`. They eventually send each compact set
-into `C`, but escape on the iterates of `B` at each fixed distance from the last index.
-Eventually, at the first exit, some point of the iterate maps to the frontier of `C`. -/
+Suppose the maps `f i` are eventually continuous along `l` and eventually send each compact
+set into `C`. For each fixed `m`, suppose `f i` eventually sends some point of
+`D^[j i - m] '' B` outside `C`. Then there are scales `T i` such that both `T i` and
+`j i - T i` tend to infinity. Eventually `f i` maps `D^[T i] '' B` into `C`, and the
+image of `D^[T i + 1] '' B` leaves `C` for the first time and meets its frontier. -/
 theorem _root_.Continuous.exists_tendsto_atTop_and_mem_frontier_of_subset_image
     {ι X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {l : Filter ι}
     {D : X → X} {B : Set X} {f : ι → X → Y} {C : Set Y} {j : ι → ℕ}

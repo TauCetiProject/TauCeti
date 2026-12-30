@@ -54,12 +54,16 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
   covering numbers of a subset of a closed ball.
 * `TauCeti.coveringNumber_le_mul_inv_rpow_of_subset_closedBall`: the covering bound in the form
   `(3 r) ^ n ε ^ (-n)` at scales `ε ≤ r`.
+* `TauCeti.coveringNumber_le_of_subset_closedBall_mul_rpow`: at a scale `ε ≤ 1`, a subset of a
+  closed ball of radius `C ε ^ γ` has covering number at most `(1 + 2 C) ^ n ε ^ (-n (1 - γ))`.
 * `TauCeti.exists_finset_isCover_of_subset_closedBall`: a subset of a closed ball of radius `r`
   has an `ε`-net consisting of at most `(1 + 2 r / ε) ^ n` of its points.
 * `TauCeti.exists_finset_subset_forall_dist_le_of_subset_closedBall`: the same with real radii,
   stated with distances; `TauCeti.exists_finset_subset_closedBall_forall_dist_le` and
   `TauCeti.exists_finset_subset_sphere_forall_dist_le` are its cases of a closed ball and of a
   sphere.
+* `TauCeti.exists_finset_subset_sphere_natCast_mul_forall_dist_le`: for a natural number `c ≠ 0`,
+  the sphere of radius `c δ` has a net at distance `δ` of at most `(1 + 2 c) ^ n` of its points.
 * `TauCeti.exists_finset_isCover_of_forall_exists_sum`: a set of sums of vectors of norm at most
   `R i` from finite-dimensional subspaces `W i` has a cover of radius `∑ ε i` consisting of at most
   `∏ (1 + 2 R i / ε i) ^ dim (W i)` points.
@@ -313,6 +317,40 @@ theorem coveringNumber_le_mul_inv_rpow_of_subset_closedBall (hA : A ⊆ closedBa
         rw [ENNReal.div_add_div_same, ← one_add_mul, div_eq_mul_inv]
         norm_num [mul_pow]
 
+/-- At a scale `ε ≤ 1`, the covering number of a subset of a closed ball of radius `C ε ^ γ` in a
+real seminormed space of finite dimension `n` is at most `(1 + 2 C) ^ n ε ^ (-n (1 - γ))`. The
+subtraction is truncated at `0`. For `γ = 0` this bounds the covering numbers of a fixed bounded
+set. -/
+theorem coveringNumber_le_of_subset_closedBall_mul_rpow {C γ : ℝ≥0} (hε : ε ≤ 1)
+    (hA : A ⊆ closedBall x (C * ε ^ (γ : ℝ) : ℝ≥0)) :
+    (coveringNumber ε A : ℝ≥0∞) ≤
+      (1 + 2 * C) ^ finrank ℝ E * (ε : ℝ≥0∞)⁻¹ ^ ((finrank ℝ E * (1 - γ) : ℝ≥0) : ℝ) := by
+  have h1 : (1 : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ := ENNReal.one_le_inv.2 (by exact_mod_cast hε)
+  have hγ : 1 - (γ : ℝ) ≤ ((1 - γ : ℝ≥0) : ℝ) := by
+    rw [sub_le_iff_le_add]; exact_mod_cast le_tsub_add
+  have hpow : (ε : ℝ≥0∞) ^ (γ : ℝ) / ε ≤ (ε : ℝ≥0∞)⁻¹ ^ ((1 - γ : ℝ≥0) : ℝ) := by
+    rcases eq_or_ne ε 0 with rfl | h0
+    · rcases eq_or_ne γ 0 with rfl | hγ0
+      · simp
+      · simp [ENNReal.zero_rpow_of_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hγ0))]
+    calc (ε : ℝ≥0∞) ^ (γ : ℝ) / ε = (ε : ℝ≥0∞)⁻¹ ^ (1 - (γ : ℝ)) := by
+          rw [ENNReal.inv_rpow, ← ENNReal.rpow_neg, neg_sub,
+            ENNReal.rpow_sub _ _ (ENNReal.coe_ne_zero.2 h0) ENNReal.coe_ne_top, ENNReal.rpow_one]
+      _ ≤ _ := ENNReal.rpow_le_rpow_of_exponent_le h1 hγ
+  have h2 : (1 : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ ((1 - γ : ℝ≥0) : ℝ) := by
+    simpa using ENNReal.rpow_le_rpow h1 (1 - γ : ℝ≥0).coe_nonneg
+  calc (coveringNumber ε A : ℝ≥0∞)
+      ≤ (1 + 2 * ((C * ε ^ (γ : ℝ) : ℝ≥0) : ℝ≥0∞) / ε) ^ finrank ℝ E :=
+        coveringNumber_le_of_subset_closedBall hA
+    _ ≤ ((1 + 2 * C) * (ε : ℝ≥0∞)⁻¹ ^ ((1 - γ : ℝ≥0) : ℝ)) ^ finrank ℝ E := by
+        gcongr
+        rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ γ.coe_nonneg, add_mul, one_mul,
+          ← mul_assoc, mul_div_assoc]
+        gcongr
+    _ = _ := by
+        rw [mul_pow, NNReal.coe_mul, mul_comm (_ : ℝ), NNReal.coe_natCast, ENNReal.rpow_mul,
+          ENNReal.rpow_natCast]
+
 /-- A subset `A` of a closed ball of radius `r` in a finite-dimensional real seminormed space has
 an `ε`-net, for `ε > 0`, consisting of at most `(1 + 2 r / ε) ^ dim E` points of `A`. -/
 theorem exists_finset_isCover_of_subset_closedBall (hε : ε ≠ 0) (hA : A ⊆ closedBall x r) :
@@ -362,6 +400,24 @@ theorem exists_finset_subset_sphere_forall_dist_le {y : E} {R δ : ℝ} (hR : 0 
       (N.card : ℝ) ≤ (1 + 2 * R / δ) ^ finrank ℝ E ∧
       ∀ z ∈ sphere y R, ∃ w ∈ N, dist z w ≤ δ :=
   exists_finset_subset_forall_dist_le_of_subset_closedBall sphere_subset_closedBall hR hδ
+
+/-- For a natural number `c ≠ 0` and a real number `δ`, the sphere of radius `c * δ` about `y` in a
+finite-dimensional real seminormed space contains at most `(1 + 2 * c) ^ dim E` points such that
+every point of the sphere lies within distance `δ` of one of them. The bound does not depend on
+`δ`. For `δ < 0` the sphere is empty. -/
+theorem exists_finset_subset_sphere_natCast_mul_forall_dist_le {c : ℕ} (hc : c ≠ 0) (y : E)
+    (δ : ℝ) :
+    ∃ N : Finset E, (N : Set E) ⊆ sphere y (c * δ) ∧ N.card ≤ (1 + 2 * c) ^ finrank ℝ E ∧
+      ∀ z ∈ sphere y (c * δ), ∃ w ∈ N, dist z w ≤ δ := by
+  have hc' : (0 : ℝ) < c := by positivity
+  rcases lt_trichotomy δ 0 with hδ | rfl | hδ
+  · exact ⟨∅, by simp [sphere_eq_empty_of_neg (mul_neg_of_pos_of_neg hc' hδ)]⟩
+  · exact ⟨{y}, by simp, by simpa using Nat.one_le_pow _ _ (by lia),
+      fun z hz ↦ ⟨y, by simp, by simpa using (mem_sphere.1 hz).le⟩⟩
+  · obtain ⟨N, hN, hcard, hdist⟩ := exists_finset_subset_sphere_forall_dist_le (y := y)
+      (mul_pos hc' hδ).le hδ
+    rw [← mul_assoc, mul_div_cancel_right₀ _ hδ.ne'] at hcard
+    exact ⟨N, hN, mod_cast hcard, hdist⟩
 
 /-- **Covering sums of vectors from finite-dimensional subspaces.** Suppose every point of `A` is
 a sum `∑ i ∈ s, v i` of vectors `v i` of norm at most `R i` in finite-dimensional subspaces `W i`.

@@ -14,9 +14,6 @@ import TauCeti.Topology.Frontier
 /-!
 # Connected neighborhoods and first exit under iteration
 
-If a continuous map sends each point of a compact set back to its interior
-at a positive time, a finite union of successive images is compact and stable.
-
 Suppose every inverse orbit of a homeomorphism tends to a point `p`. In a weakly
 locally compact, locally connected space, each compact set lies in the interior
 of a compact connected neighborhood of `p` that is stable under the inverse.
@@ -30,7 +27,6 @@ its frontier.
   over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §5, pp. 359–362,
   Lemma 6.1, pp. 362–363, the condition before Lemma 6.7, p. 367, and Lemma 6.8,
   pp. 369–370. The rescaling argument motivates the first exit result.
-  The proof here uses a finite cover by sets of points that return to a compact neighborhood.
 -/
 
 public section
