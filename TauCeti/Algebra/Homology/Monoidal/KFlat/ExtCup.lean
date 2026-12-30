@@ -22,8 +22,8 @@ The cup product `CategoryTheory.ShiftedHom.derivedCup` has values in the cohomol
 tensor product. This file composes it with the morphism `A[0] ⊗ᴸ B[0] ⟶ (A ⊗ B)[0]`
 (`TauCeti.derivedTensorSingle`) to define
 `Hⁱ(A) × Hʲ(B) → Hⁿ(A ⊗ B)` for `i + j = n`, on Mathlib's groups `Ext`, and proves that it is
-bilinear, associative, graded commutative, natural in `A` and `B`, compatible with exact monoidal functors, and
-given in degree `0` by the tensor product of morphisms.
+bilinear, associative, graded commutative, natural in `A` and `B`, compatible with exact monoidal
+functors, and given in degree `0` by the tensor product of morphisms.
 
 ## Main declarations
 

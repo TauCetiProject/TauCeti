@@ -220,6 +220,8 @@ lemma mapBifunctorSingleIso_hom_comp_associator
   have hι (M N : C) : ιTensorObj (K M) (K N) 0 0 0 rfl ≫ (s M N).hom.f 0 =
       ((e M).hom ⊗ₘ (e N).hom) ≫ (e (M ⊗ N)).inv :=
     ιTensorObj_mapBifunctorSingleIso_hom_f M N 0 0
+  -- All complexes are concentrated in degree `0`, where the claim is naturality of the associator
+  -- of `C` for the identifications `e`.
   have hα := ι_ι_associator_hom (K A) (K B) (K D) 0 0 0 0 0 0 rfl rfl rfl rfl
   have h₁ : (s (A ⊗ B) D).inv.f 0 ≫ ((s A B).inv ▷ K D).f 0 =
       (e ((A ⊗ B) ⊗ D)).hom ≫ (((e A).inv ⊗ₘ (e B).inv) ⊗ₘ (e D).inv) ≫
