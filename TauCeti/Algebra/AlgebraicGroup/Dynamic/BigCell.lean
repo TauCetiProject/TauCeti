@@ -54,7 +54,8 @@ the dynamic Levi subgroup. The product with three factors has the coordinate mor
 compares it with the product with two factors
 (`BialgHom.tripleBigCellAlgEquiv_parabolicBigCellCoordinateMap`). A point factors through it exactly
 when it is a product of points of the three subgroups in that order
-(`BialgHom.exists_comp_tripleBigCellCoordinateMap_eq_iff`).
+(`BialgHom.exists_comp_tripleBigCellCoordinateMap_eq_iff`), and the three factors are unique
+(`TauCeti.Cocharacter.eq_of_unipotent_mul_levi_mul_unipotent_eq`).
 
 For formally smooth groups over any base ring all three multiplication maps are formally étale; see
 `TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FormallyEtale`. For smooth groups over any base

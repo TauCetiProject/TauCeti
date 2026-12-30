@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Valuation.Extension
 import Mathlib.RingTheory.Valuation.Algebraic
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.GroupTheory.Index.CommutePow
 import TauCeti.RingTheory.Valuation.LinearIndependent
 import TauCeti.RingTheory.Valuation.ValueGroupTransport
 
@@ -46,6 +47,8 @@ positive power of the value of an algebraic `x ∈ L` is the value of an element
 * `Valuation.isFiniteRelIndex_valueGroup_comap`, `Valuation.ramificationIdx_le_finrank`,
   `Valuation.le_finrank_of_dvd_ramificationIdx`, and `Valuation.ramificationIdx_eq_finrank_of_dvd`:
   finiteness, `[Γ_w : Γ_{w|_K}] ≤ [L : K]`, and total ramification.
+* `Valuation.exists_map_algebraMap_eq_pow_of_ramificationIdx_dvd`: if the index divides `n`, then
+  `n`-th powers of values of `w` are values of elements of `K`.
 * `Valuation.isMulTorsion_quotient_valueGroup`, with the pointwise
   `Valuation.isOfFinOrder_mk_valueGroup_of_isAlgebraic`: for `L / K` algebraic, `Γ_w / Γ_{w|_K}`
   is a torsion group.
@@ -218,6 +221,20 @@ theorem isOfFinOrder_mk_valueGroup_of_isAlgebraic [Ring L] [Algebra K L] (w : Va
   refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, ?_⟩
   rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
   exact MonoidWithZeroHom.mem_valueGroup _ ⟨r, by simp [← hr, hg]⟩
+
+/-- If the ramification index of `w` divides `n`, then the `n`-th power of every value of `w` is the
+value of an element of `K`. -/
+theorem exists_map_algebraMap_eq_pow_of_ramificationIdx_dvd [Ring L] [Algebra K L]
+    (w : Valuation L Γ) (x : L) {n : ℕ} (hn : w.ramificationIdx K ∣ n) :
+    ∃ a : K, w (algebraMap K L a) = w x ^ n := by
+  rcases eq_or_ne (w x) 0 with hx | hx
+  · rcases eq_or_ne n 0 with rfl | hn0
+    exacts [⟨1, by simp⟩, ⟨0, by simp [hx, hn0]⟩]
+  let g : w.valueGroup := ⟨Units.mk0 (w x) hx, mem_valueGroup _ ⟨x, rfl⟩⟩
+  have hg : g ^ n ∈ ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup :=
+    Subgroup.pow_mem_of_index_dvd _ hn g
+  obtain ⟨a, ha⟩ := mem_valueGroup_iff.1 (Subgroup.mem_subgroupOf.1 hg)
+  exact ⟨a, by simpa [g] using ha⟩
 
 /-- **In an algebraic extension the value-group quotient is torsion**: `Γ_w / Γ_{w|_K}` is a
 torsion group. -/

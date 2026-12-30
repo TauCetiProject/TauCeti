@@ -158,6 +158,12 @@ protected theorem sub [Sub E] [ContinuousSub E] (hX : AEStronglyAdapted X 𝓕 P
     (hY : AEStronglyAdapted Y 𝓕 P) : AEStronglyAdapted (X - Y) 𝓕 P :=
   continuous_sub.comp_aestronglyAdapted₂ hX hY
 
+/-- The increments from `⊥` of an a.e. strongly adapted process are a.e. strongly adapted. -/
+theorem sub_bot [OrderBot ι] [Sub E] [ContinuousSub E] (hX : AEStronglyAdapted X 𝓕 P) :
+    AEStronglyAdapted (fun t ω ↦ X t ω - X ⊥ ω) 𝓕 P :=
+  hX.sub ⟨fun _ ↦ hX.mk X ⊥, fun _ ↦ (hX.stronglyAdapted_mk ⊥).mono (𝓕.mono bot_le),
+    hX.indist_mk.mono fun _ hω _ ↦ hω ⊥⟩
+
 protected theorem const_smul {𝕜 : Type*} [SMul 𝕜 E] [ContinuousConstSMul 𝕜 E] (c : 𝕜)
     (hX : AEStronglyAdapted X 𝓕 P) : AEStronglyAdapted (c • X) 𝓕 P :=
   (continuous_const_smul c).comp_aestronglyAdapted hX
