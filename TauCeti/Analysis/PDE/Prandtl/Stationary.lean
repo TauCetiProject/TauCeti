@@ -32,10 +32,12 @@ at the wall and `U → U_E` as `y → ∞` are not part of the definition.
 * `TauCeti.IsStationaryPrandtlSolution.rescale`,
   `TauCeti.isStationaryPrandtlSolution_iff_viscosity_one`: the change of variables
   `Y = y / √ν`, `V' = V / √ν` converts the system to viscosity one.
-* `TauCeti.IsStationaryPrandtlSolution.snd_eq_sub_intervalIntegral`: the normal velocity is
-  recovered from its limit at the lower end of a vertical segment and `∂ₓU`. If `{x} × (0, y]` lies
-  in the domain, `∂ₓU(x, ·)` is integrable on it and `V(x, s) → 0` as `s ↓ 0`, then
-  `V(x, y) = -∫₀^y ∂ₓU(x, s) ds`.
+* `TauCeti.IsStationaryPrandtlSolution.snd_eq_sub_intervalIntegral`, and
+  `TauCeti.snd_eq_sub_intervalIntegral_of_deriv_add_deriv_eq_zero` for every velocity field that
+  satisfies the divergence equation, stationary or not: the normal velocity is recovered from its
+  limit at the lower end of a vertical segment and `∂ₓU`. If `∂ₓU(x, ·)` is integrable on `(0, y]`
+  and `V(x, s) → 0` as `s ↓ 0`, then `V(x, y) = -∫₀^y ∂ₓU(x, s) ds`. For a stationary solution the
+  segment `{x} × (0, y]` has to lie in the domain.
 
 ## References
 
@@ -89,6 +91,24 @@ theorem isStationaryPrandtlSolution_const (ν : ℝ) (hD : IsOpen D) (c : ℝ ×
   continuousOn_deriv_deriv := by simpa using continuousOn_const
   momentum z _ := by simp
   divergence z _ := by simp
+
+/-- **The normal velocity from the divergence equation.** Let `w = (U, V)` satisfy
+`∂ₓU + ∂_yV = 0` on a vertical segment `{x} × (a, b]`, with `V(x, ·)` differentiable there. If
+`V(x, y) → v` as `y ↓ a` and `∂ₓU(x, ·)` is integrable on the segment, then
+`V(x, b) = v - ∫_a^b ∂ₓU(x, s) ds`. No momentum equation is assumed, so this also applies to an
+unsteady flow at a fixed time. -/
+theorem snd_eq_sub_intervalIntegral_of_deriv_add_deriv_eq_zero {x a b v : ℝ} (hab : a < b)
+    (hV : ∀ y ∈ Ioc a b, DifferentiableAt ℝ (fun y ↦ (w (x, y)).2) y)
+    (hdiv : ∀ y ∈ Ioc a b,
+      deriv (fun x' ↦ (w (x', y)).1) x + deriv (fun y ↦ (w (x, y)).2) y = 0)
+    (hv : Tendsto (fun y ↦ (w (x, y)).2) (𝓝[>] a) (𝓝 v))
+    (hint : IntervalIntegrable (fun y ↦ deriv (fun x' ↦ (w (x', y)).1) x) volume a b) :
+    (w (x, b)).2 = v - ∫ y in a..b, deriv (fun x' ↦ (w (x', y)).1) x := by
+  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto_nhdsGT hab
+    (fun y hy ↦ (hV y hy).hasDerivAt.congr_deriv (eq_neg_of_add_eq_zero_right (hdiv y hy)))
+    hint.neg hv
+  rw [_root_.intervalIntegral.integral_neg] at hFTC
+  linarith
 
 namespace IsStationaryPrandtlSolution
 
@@ -161,7 +181,7 @@ theorem rescale (h : IsStationaryPrandtlSolution ν dpE D w) {c : ℝ} (hc : c �
       deriv_comp_mul_left c (fun y ↦ (w (z.1, y)).2) z.2
     rw [deriv_div_const, hV, mul_div_cancel_left₀ _ hc, ← h.divergence _ hz]
 
-/-- **The normal velocity from the divergence equation.** If a vertical segment `{x} × (a, b]` lies
+/-- **The normal velocity of a stationary solution.** If a vertical segment `{x} × (a, b]` lies
 in the domain of a solution, `V(x, y) → v` as `y ↓ a`, and `∂ₓU(x, ·)` is integrable on the
 segment, then `V(x, b) = v - ∫_a^b ∂ₓU(x, s) ds`. For a wall at `a = 0` with no penetration,
 `v = 0`, this is `V(x, b) = -∫₀^b ∂ₓU(x, s) ds`. -/
@@ -170,16 +190,11 @@ theorem snd_eq_sub_intervalIntegral (h : IsStationaryPrandtlSolution ν dpE D w)
     (hv : Tendsto (fun y ↦ (w (x, y)).2) (𝓝[>] a) (𝓝 v))
     (hint : IntervalIntegrable (fun y ↦ deriv (fun x' ↦ (w (x', y)).1) x) volume a b) :
     (w (x, b)).2 = v - ∫ y in a..b, deriv (fun x' ↦ (w (x', y)).1) x := by
-  have hd (y : ℝ) (hy : y ∈ Ioc a b) :
-      HasDerivAt (fun y ↦ (w (x, y)).2) (-deriv (fun x' ↦ (w (x', y)).1) x) y := by
-    have hw : DifferentiableAt ℝ w (x, y) :=
-      (h.contDiffOn.contDiffAt (h.isOpen.mem_nhds (hD y hy))).differentiableAt one_ne_zero
-    have hV : DifferentiableAt ℝ (fun y ↦ (w (x, y)).2) y :=
-      (hw.comp y ((differentiableAt_const x).prodMk differentiableAt_id)).snd
-    exact hV.hasDerivAt.congr_deriv (eq_neg_of_add_eq_zero_right (h.divergence _ (hD y hy)))
-  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto_nhdsGT hab hd hint.neg hv
-  rw [_root_.intervalIntegral.integral_neg] at hFTC
-  linarith
+  refine snd_eq_sub_intervalIntegral_of_deriv_add_deriv_eq_zero hab (fun y hy ↦ ?_)
+    (fun y hy ↦ h.divergence _ (hD y hy)) hv hint
+  have hw : DifferentiableAt ℝ w (x, y) :=
+    (h.contDiffOn.contDiffAt (h.isOpen.mem_nhds (hD y hy))).differentiableAt one_ne_zero
+  exact (hw.comp y ((differentiableAt_const x).prodMk differentiableAt_id)).snd
 
 end IsStationaryPrandtlSolution
 
