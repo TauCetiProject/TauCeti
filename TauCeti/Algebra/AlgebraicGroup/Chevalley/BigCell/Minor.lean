@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Gauss
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Blocks
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Basic
+import TauCeti.Algebra.Algebra.Operations
 
 /-!
 # The leading weight-block minors as highest weight functions
@@ -242,13 +243,8 @@ theorem coroot'_leadingBlockWeight_nonneg {γ : Fin t.numRoots}
       (D.rootSubgroupPoints_mem_negativePoints ℚ hδ _), leadingBlockMinor_torusPoints,
     ← corootParameter_eq_fullWeightTorusRestriction, torusCharacter_corootParameter,
     hint, hint, ← map_mul, leadingBlockMinor_map, eq_intCast] at h
-  by_contra! hneg
-  obtain ⟨n, hn⟩ := Int.exists_eq_neg_ofNat hneg.le
-  rw [hn, zpow_neg, zpow_natCast, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val,
-    Units.val_mk0, ← mul_eq_one_iff_eq_inv₀ (by positivity)] at h
-  have h2 : (2 : ℤ) ^ n ∣ 1 := Dvd.intro_left _ (by exact_mod_cast h)
-  have := Int.isUnit_iff.mp ((isUnit_pow_iff (by omega)).mp (isUnit_of_dvd_one h2))
-  omega
+  exact (Submodule.algebraMap_zpow_mem_one_iff (O := ℤ) (E := ℚ) two_ne_zero
+    (by simp [Int.isUnit_iff])).mp (Submodule.mem_one.mpr ⟨_, by simpa [u] using h⟩)
 
 /-- **The weights of the leading weight-block minors separate cocharacters.** -/
 theorem eq_of_forall_dotProduct_leadingBlockWeight_eq {l l' : Fin t.rank → ℤ}
@@ -275,14 +271,9 @@ theorem eq_of_forall_dotProduct_leadingBlockWeight_eq {l l' : Fin t.rank → ℤ
     rw [Finset.sum_congr rfl hconst, ← Finset.sum_filter, Finset.sum_const, smul_eq_zero] at hsum
     refine hsum.resolve_left (Finset.card_ne_zero_of_mem (a := j) ?_)
     simpa using ⟨hj.le, hj⟩
-  refine sub_eq_zero.mp (dotProduct_eq_zero d fun x ↦ ?_)
-  have hx : x ∈ Submodule.span ℤ (Set.range D.coordinateWeight) := by
-    rw [D.span_range_coordinateWeight_eq_top]; trivial
-  induction hx using Submodule.span_induction with
-  | mem x hx => obtain ⟨j, rfl⟩ := hx; exact hd j
-  | zero => simp
-  | add x y _ _ hx hy => rw [dotProduct_add, hx, hy, add_zero]
-  | smul c x _ hx => rw [dotProduct_smul, hx, smul_zero]
+  have h0 : dotProductEquiv ℤ _ d = 0 :=
+    LinearMap.ext_on_range D.span_range_coordinateWeight_eq_top fun j ↦ by simpa using hd j
+  exact sub_eq_zero.mp ((dotProductEquiv ℤ _).map_eq_zero_iff.mp h0)
 
 /-- **The weights of the leading weight-block minors are jointly regular**: every positive coroot is
 positive on one of them. -/

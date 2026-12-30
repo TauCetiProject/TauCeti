@@ -14,11 +14,12 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Minor
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Generation
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Iwasawa
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.RingTheory.Valuation.Discrete.AddVal
 import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
-# The Cartan decomposition of a split reductive group
+# The Cartan decomposition of a split semisimple Chevalley group
 
 Let `D` be a Chevalley datum with group scheme `𝒢` over `ℤ` and torus `T`, let `O` be a discrete
 valuation ring with fraction field `K`, and let `π` be a uniformizer of `O`. This file proves the
@@ -154,17 +155,6 @@ private theorem exists_torusPoints_mul_negativePoints_eq {v : D.points A}
 
 end MinorProd
 
-/-- An integral element `π ^ m * u`, for a unit `u` and a nonunit `π`, has `m ≥ 0`. -/
-private theorem nonneg_of_map_eq_zpow_mul {O K : Type*} [CommRing O] [Field K] {f : O →+* K}
-    (hf : Function.Injective f) {p : O} (hp : ¬IsUnit p) {π : Kˣ} (hπ : (π : K) = f p) {m : ℤ}
-    {c : O} {u : Oˣ} (h : f c = (π ^ m : Kˣ) * f u) : 0 ≤ m := by
-  by_contra! hm
-  obtain ⟨n, rfl⟩ := Int.exists_eq_neg_ofNat hm.le
-  have h' : c * p ^ n = u := hf (by
-    rw [map_mul, map_pow, h, ← hπ, zpow_neg, zpow_natCast, mul_right_comm,
-      ← Units.val_pow_eq_pow_val, Units.inv_mul, one_mul])
-  exact hp ((isUnit_pow_iff (by omega)).mp (isUnit_of_dvd_unit (Dvd.intro_left c h') u.isUnit))
-
 /-! ### Uniqueness -/
 
 section Uniqueness
@@ -190,9 +180,8 @@ private theorem dotProduct_leadingBlockWeight_le [IsLocalRing O] (hf : Function.
     D.mem_extendedElementarySubgroup_iff_exists_inv_weylWord_mul_mem_range_bigCellMul.mp
       (inv_mem hk')
   set n := (w.map fun i ↦ D.weylElement (t.simpleIndex ht i) O 1).prod
-  have hn : ψ n = (w.map fun i ↦ D.weylElement (t.simpleIndex ht i) K 1).prod := by
-    rw [← coe_list_prod_simpleWeylLift, ← D.weylSubgroupMap_list_prod_simpleWeylLift O,
-      coe_weylSubgroupMap, coe_list_prod_simpleWeylLift]
+  have hn : ψ n = (w.map fun i ↦ D.weylElement (t.simpleIndex ht i) K 1).prod :=
+    D.map_list_prod_weylElement f w
   have hconj := (D.isCharacterMap_conj_inv_weylWord w K).map_apply fun i ↦ π ^ l' i
   rw [← hn] at hconj
   -- Evaluate `Δ_a` on `n⁻¹ π^l' n y = n⁻¹ k π^l`.
@@ -209,10 +198,18 @@ private theorem dotProduct_leadingBlockWeight_le [IsLocalRing O] (hf : Function.
   refine le_trans ?_
     (D.dotProduct_list_prod_simpleReflectionCharacterMap_le_of_mem_dominantCocharacters hl'
       (fun i ↦ ?_) w)
-  · rw [← sub_nonneg]
-    refine nonneg_of_map_eq_zpow_mul hf hp hπ (c := D.leadingBlockMinor a (n⁻¹ * k)) (u := u) ?_
-    rw [hu, zpow_sub, Units.val_mul, mul_right_comm, Units.eq_mul_inv_iff_mul_eq]
-    exact key.symm
+  · -- The difference `m` of the two sides has `f p ^ m = f (Δ_a (n⁻¹ k) u⁻¹)`, so `0 ≤ m`.
+    let := f.toAlgebra
+    have := (faithfulSMul_iff_algebraMap_injective O K).mpr hf
+    have hp0 : p ≠ 0 := by rintro rfl; exact π.ne_zero (by rw [hπ, map_zero])
+    rw [← sub_nonneg, ← Submodule.algebraMap_zpow_mem_one_iff (E := K) hp0 hp, Submodule.mem_one]
+    refine ⟨D.leadingBlockMinor a (n⁻¹ * k) * ↑u⁻¹, ?_⟩
+    have hu' : f u * f ↑u⁻¹ = 1 := by rw [← map_mul, Units.mul_inv, map_one]
+    rw [← hu] at key
+    push_cast at key
+    rw [RingHom.algebraMap_toAlgebra, ← hπ, zpow_sub₀ π.ne_zero, eq_div_iff (by simp), map_mul]
+    simp only [dotProduct]
+    linear_combination -f ↑u⁻¹ * key + (π : K) ^ (∑ i, l' i * _) * hu'
   · simpa only [weightLatticeEmbedding_repr, t.coroot'_simpleIndex_apply ht] using
       D.coroot'_leadingBlockWeight_nonneg a (simpleIndex_mem_posRoots i)
 
@@ -262,20 +259,12 @@ local notation "φ" => GeneralLinear.IntegralPointsPresentation.map (D.pointsPre
 
 variable (O K) in
 /-- The fraction field of a discrete valuation ring has a real valuation whose elements of
-nonnegative value are integral. -/
+nonnegative value are integral, as the Iwasawa decompositions below require. -/
 private theorem exists_addValuation :
     ∃ ω : AddValuation K (WithTop ℝ), ∀ c : K, 0 ≤ ω c → c ∈ (algebraMap O K).range := by
   let v := (IsDiscreteValuationRing.maximalIdeal O).valuation K
   exact ⟨v.normalizedRealAddVal, fun c hc ↦
     IsDiscreteValuationRing.exists_lift_of_le_one (v.normalizedRealAddVal_nonneg_iff.mp hc)⟩
-
-/-- A nonempty set of elements of a discrete valuation ring has an element dividing all others. -/
-private theorem exists_mem_forall_dvd {S : Set O} (hS : S.Nonempty) :
-    ∃ c ∈ S, ∀ c' ∈ S, c ∣ c' := by
-  obtain ⟨c, hc, hmin⟩ := (wellFounded_dvdNotUnit (α := O)).has_min S hS
-  refine ⟨c, hc, fun c' hc' ↦ ?_⟩
-  by_contra h
-  exact hmin c' hc' (dvdNotUnit_of_dvd_of_not_dvd ((ValuationRing.dvd_total c c').resolve_left h) h)
 
 /-! ### Existence -/
 
@@ -339,15 +328,18 @@ private theorem exists_minorProd_ne_zero_forall_dvd {g : D.points K}
           algebraMap O K c * D.minorProd (φ k * g * φ k') := by
   obtain ⟨b, hb, hint⟩ := D.exists_forall_algebraMap_eq_mul_minorProd (O := O) g
   have hb' : algebraMap O K b ≠ 0 := by simpa using hb
-  obtain ⟨c, ⟨k, hk, k', hk', hc⟩, hdvd⟩ := exists_mem_forall_dvd (S := {c : O |
+  -- Take a value of least valuation.
+  obtain ⟨c, ⟨k, hk, k', hk', hc⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT (fun c : O ↦
     ∃ k ∈ D.extendedElementarySubgroup O, ∃ k' ∈ D.extendedElementarySubgroup O,
-      algebraMap O K c = algebraMap O K b * D.minorProd (φ k * g * φ k')})
+      algebraMap O K c = algebraMap O K b * D.minorProd (φ k * g * φ k'))
+    (IsDiscreteValuationRing.addVal O)
     ((hint 1 1).imp fun c hc ↦ ⟨1, one_mem _, 1, one_mem _, hc⟩)
   have hmul {e e' : D.points O} (he : e ∈ D.extendedElementarySubgroup O)
       (he' : e' ∈ D.extendedElementarySubgroup O) : ∃ d : O, D.minorProd (φ e * g * φ e') =
         algebraMap O K d * D.minorProd (φ k * g * φ k') := by
     obtain ⟨c', hc'⟩ := hint e e'
-    obtain ⟨d, rfl⟩ := hdvd c' ⟨e, he, e', he', hc'⟩
+    obtain ⟨d, rfl⟩ := IsDiscreteValuationRing.addVal_le_iff_dvd.mp
+      ((le_total _ _).elim id (hmin ⟨e, he, e', he', hc'⟩))
     exact ⟨d, mul_left_cancel₀ hb' (by rw [← hc', map_mul, hc]; ring)⟩
   refine ⟨k, hk, k', hk', fun h0 ↦ ?_, fun e he e' he' ↦ ?_⟩
   · -- By the Iwasawa decomposition the product of the minors is nonzero somewhere.
@@ -452,17 +444,14 @@ private theorem exists_algebraMap_eq_torusCharacter_simpleRoot_zpow_neg {s : Fin
       (torusCharacter s (D.coordinateRoot (t.simpleIndex ht i)) ^ (-n) : Kˣ) := by
   have hn := D.weylElement_simpleIndex_one_mem_weylSubgroup O i
   have hnE := D.weylSubgroup_le_extendedElementarySubgroup O hn
-  have hmap : φ (D.weylElement (t.simpleIndex ht i) O 1) =
-      D.weylElement (t.simpleIndex ht i) K 1 := by
-    rw [← coe_simpleWeylLift, ← coe_weylSubgroupMap, weylSubgroupMap_simpleWeylLift,
-      coe_simpleWeylLift]
   have hchar : D.minorChar (D.simpleReflectionTorusParameter i K s) = D.minorChar s /
       torusCharacter s (D.coordinateRoot (t.simpleIndex ht i)) ^
         ∑ a, (D.leadingBlockWeight a : Fin t.rank → ℤ) i := by
     simp only [minorChar, torusCharacter_simpleReflectionTorusParameter, Finset.prod_div_distrib,
       Finset.prod_zpow_eq_zpow_sum]
   obtain ⟨c, hc⟩ := hdvd _ hnE _ (inv_mem hnE)
-  rw [map_inv, hmap, weylElement_conj_torusPoints, minorProd_torusPoints, hchar] at hc
+  rw [map_inv, map_weylElement_one, weylElement_conj_torusPoints, minorProd_torusPoints,
+    hchar] at hc
   refine ⟨∑ a, (D.leadingBlockWeight a : Fin t.rank → ℤ) i, ?_, c, ?_⟩
   · -- All `μ_a` are nonnegative on the simple coroot, and one of them is positive.
     simp only [← t.coroot'_simpleIndex_apply ht i]
@@ -470,7 +459,7 @@ private theorem exists_algebraMap_eq_torusCharacter_simpleRoot_zpow_neg {s : Fin
     exact Finset.sum_pos' (fun a _ ↦ D.coroot'_leadingBlockWeight_nonneg a
       (simpleIndex_mem_posRoots i)) ⟨a, Finset.mem_univ a, ha⟩
   · refine (mul_right_cancel₀ (D.minorChar s).ne_zero ?_).symm
-    rw [← hc, zpow_neg, div_eq_mul_inv, mul_comm, Units.val_mul]
+    simp [← hc, div_eq_mul_inv, mul_comm]
 
 /-- **The Cartan decomposition: existence.** Let `π` be a uniformizer of a discrete valuation ring
 `O` with fraction field `K`. Every element of the subgroup `E(K)` of `𝒢(K)` generated by the root
@@ -494,11 +483,17 @@ theorem exists_eq_map_mul_torusPoints_zpow_mul_map {p : O} (hp : Irreducible p) 
     D.torusPoints O r⁻¹ * k⁻¹,
     mul_mem (D.torusPoints_mem_extendedElementarySubgroup O _) (inv_mem hk), ?_⟩
   · obtain ⟨n, hn, c, hc⟩ := D.exists_algebraMap_eq_torusCharacter_simpleRoot_zpow_neg hdvd i
-    have h := nonneg_of_map_eq_zpow_mul (IsFractionRing.injective O K) hp.not_isUnit hπ (c := c)
-      (m := (l ⬝ᵥ D.coordinateRoot (t.simpleIndex ht i)) * -n)
-      (u := torusCharacter r (D.coordinateRoot (t.simpleIndex ht i)) ^ (-n)) (by
-        rw [hc, torusCharacter_mul, torusCharacter_zpow, ← map_torusCharacter, mul_zpow, ← map_zpow,
-          ← zpow_mul, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, dotProduct])
+    have h : 0 ≤ (l ⬝ᵥ D.coordinateRoot (t.simpleIndex ht i)) * -n := by
+      rw [← Submodule.algebraMap_zpow_mem_one_iff (E := K) hp.ne_zero hp.not_isUnit,
+        Submodule.mem_one]
+      -- Cancel the unit part of the character.
+      lift n to ℕ using hn.le
+      have hr0 := ((torusCharacter r (D.coordinateRoot (t.simpleIndex ht i))).isUnit.map
+        (algebraMap O K)).ne_zero
+      refine ⟨c * (torusCharacter r (D.coordinateRoot (t.simpleIndex ht i)) : O) ^ n, ?_⟩
+      rw [map_mul, map_pow, hc, torusCharacter_mul, torusCharacter_zpow, ← map_torusCharacter, ← hπ]
+      simp [dotProduct, zpow_mul, mul_pow]
+      field_simp
     rw [neg_dotProduct]
     nlinarith
   · have hT : D.torusPoints K (fun i ↦ π ^ (-l) i) * φ (D.torusPoints O r⁻¹) =
@@ -516,10 +511,10 @@ end Existence
 
 section DoubleCoset
 
-/-- **The Cartan decomposition of a split reductive group.** Let `π` be a uniformizer of a discrete
-valuation ring `O` with fraction field `K`, and suppose that `𝒢(K)` is generated by its root
-subgroups and `T(K)`. Then every point of `𝒢(K)` lies in the double coset `𝒢(O) π^l 𝒢(O)` of exactly
-one dominant cocharacter `l`. The generation hypothesis holds in characteristic zero, by
+/-- **The Cartan decomposition of a split semisimple Chevalley group.** Let `π` be a uniformizer of
+a discrete valuation ring `O` with fraction field `K`, and suppose that `𝒢(K)` is generated by its
+root subgroups and `T(K)`. Then every point of `𝒢(K)` lies in the double coset `𝒢(O) π^l 𝒢(O)` of
+exactly one dominant cocharacter `l`. The generation hypothesis holds in characteristic zero, by
 `TauCeti.DynkinType.ChevalleyDatum.extendedElementarySubgroup_eq_top`. -/
 theorem existsUnique_dominantCocharacters_mem_doubleCoset
     (hK : D.extendedElementarySubgroup K = ⊤) {p : O} (hp : Irreducible p) {π : Kˣ}
@@ -568,6 +563,19 @@ theorem dominantCocharactersEquivDoubleCosetQuotient_apply
       DoubleCoset.mk (φ).range (φ).range
         (D.torusPoints K fun i ↦ π ^ (l : Fin t.rank → ℤ) i) :=
   (rfl)
+
+/-- The inverse of the bijection of the Cartan decomposition sends the double coset of `g` to the
+dominant cocharacter `l` with `g ∈ 𝒢(O) π^l 𝒢(O)`. -/
+theorem dominantCocharactersEquivDoubleCosetQuotient_symm_mk_eq_iff
+    (hK : D.extendedElementarySubgroup K = ⊤) {p : O} (hp : Irreducible p) {π : Kˣ}
+    (hπ : (π : K) = algebraMap O K p) {g : D.points K} {l : D.dominantCocharacters} :
+    (D.dominantCocharactersEquivDoubleCosetQuotient hK hp hπ).symm
+        (DoubleCoset.mk (φ).range (φ).range g) = l ↔
+      g ∈ DoubleCoset.doubleCoset (D.torusPoints K fun i ↦ π ^ (l : Fin t.rank → ℤ) i)
+        (φ).range (φ).range := by
+  rw [Equiv.symm_apply_eq, dominantCocharactersEquivDoubleCosetQuotient_apply, eq_comm,
+    DoubleCoset.eq]
+  simp only [DoubleCoset.mem_doubleCoset, SetLike.mem_coe]
 
 end DoubleCoset
 

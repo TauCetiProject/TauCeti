@@ -143,7 +143,9 @@ theorem map_list_prod_simpleWeylLift (A : Type v) [CommRing A]
     RootPairing.Base.wordProd_def, List.map_map]
   simp only [Function.comp_def, coe_simpleSupportEquivSimplyConnectedBase_apply, hf]
 
-private theorem map_weylElement_one {A : Type*} {B : Type*} [CommRing A] [CommRing B]
+/-- Scalar extension along a ring homomorphism preserves the pinned simple Weyl representatives. -/
+@[simp]
+theorem map_weylElement_one {A : Type*} {B : Type*} [CommRing A] [CommRing B]
     (f : A →+* B) (i : Fin t.rank) :
     (D.pointsPresentation A).map (D.pointsPresentation B) f
         (D.weylElement (t.simpleIndex ht i) A 1) =
@@ -151,6 +153,15 @@ private theorem map_weylElement_one {A : Type*} {B : Type*} [CommRing A] [CommRi
   apply Subtype.ext
   rw [GeneralLinear.IntegralPointsPresentation.coe_map]
   simpa only [map_one] using D.map_weylElement f (t.simpleIndex ht i) 1
+
+/-- Scalar extension along a ring homomorphism preserves words in the pinned simple Weyl
+representatives. -/
+theorem map_list_prod_weylElement {A : Type*} {B : Type*} [CommRing A] [CommRing B]
+    (f : A →+* B) (l : List (Fin t.rank)) :
+    (D.pointsPresentation A).map (D.pointsPresentation B) f
+        (l.map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod =
+      (l.map fun i => D.weylElement (t.simpleIndex ht i) B 1).prod := by
+  simp only [map_list_prod, List.map_map, Function.comp_def, D.map_weylElement_one]
 
 /-- Scalar extension along a ring homomorphism preserves the Weyl subgroup. -/
 theorem weylSubgroup_le_comap (A : Type*) [CommRing A] {B : Type*} [CommRing B]
