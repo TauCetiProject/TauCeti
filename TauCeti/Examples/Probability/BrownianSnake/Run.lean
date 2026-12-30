@@ -1,0 +1,57 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.BrownianSnake.Run
+public import TauCeti.Topology.ContinuousMap.Polish
+public import TauCeti.Topology.PathSpace.Moore.Metric
+public import TauCeti.Topology.PathSpace.Moore.Truncate
+
+/-!
+# Examples: continuous explorations by Moore paths
+
+Real runs form a Polish space. The run constantly equal to a path of length one is coherent and its
+lifetime never vanishes, yet its duration is `0`: in `ℝ≥0`, the supremum of the unbounded set of
+times of positive lifetime is `0`. Exploring a fixed path along any continuous lifetime, by
+truncating it, gives a coherent run whose lifetime is not constant.
+-/
+
+public section
+
+open TauCeti TauCeti.BrownianSnake
+open scoped NNReal
+
+namespace TauCeti.Examples.BrownianSnakeRun
+
+/-- Real runs form a Polish space. -/
+example : PolishSpace (Run ℝ) :=
+  inferInstance
+
+/-- The run constantly equal to a path of length one is coherent and its lifetime never vanishes:
+its first zero is `∞`. -/
+example : Run.Coherent (.const ℝ≥0 (MoorePath.constOfLength (0 : ℝ) 1)) ∧
+    Run.firstZero (.const ℝ≥0 (MoorePath.constOfLength (0 : ℝ) 1)) = ⊤ :=
+  ⟨Run.coherent_const _, Run.firstZero_eq_top_iff.2 fun _ ↦ by simp⟩
+
+/-- The duration of the run constantly equal to a path of length one is `0`, although its lifetime
+never returns to `0`. -/
+example : Run.duration (.const ℝ≥0 (MoorePath.constOfLength (0 : ℝ) 1)) = 0 := by
+  have h : {s : ℝ≥0 | 0 < Run.life (.const ℝ≥0 (MoorePath.constOfLength (0 : ℝ) 1)) s} =
+      Set.univ :=
+    Set.eq_univ_of_forall fun _ ↦ by simp
+  rw [Run.duration_def, h, csSup_of_not_bddAbove not_bddAbove_univ, sSup_empty, bot_eq_zero]
+
+/-- Exploring a path `w` along a continuous lifetime `f`, by truncating `w` at `f s`, gives a
+coherent run. -/
+example {X : Type*} [TopologicalSpace X] (w : MoorePath X) (f : C(ℝ≥0, ℝ≥0)) :
+    Run.Coherent (⟨fun s ↦ w.truncate (f s), by fun_prop⟩ : Run X) := by
+  refine Run.coherent_def.2 fun s t u hu ↦ ?_
+  have hs := hu.trans (Run.trunk_le_life_left _ s t)
+  have ht := hu.trans (Run.trunk_le_life_right _ s t)
+  simp only [Run.life_apply, ContinuousMap.coe_mk, MoorePath.length_truncate, le_min_iff] at hs ht
+  simp [min_eq_left hs.1, min_eq_left ht.1]
+
+end TauCeti.Examples.BrownianSnakeRun

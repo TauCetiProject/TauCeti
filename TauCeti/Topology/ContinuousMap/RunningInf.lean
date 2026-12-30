@@ -17,7 +17,8 @@ intervals, such as `[0, 1]` or `[0, ∞)`, with values in a conditionally comple
 as `ℝ`. The running infimum `t ↦ inf_{s ≤ t} f s` is again a continuous map,
 `ContinuousMap.runningInf f`, and it depends continuously on `f` for the compact-open topology. By
 the continuous mapping theorem, limits in distribution of random paths therefore pass to the pairs
-of a path and its running infimum.
+of a path and its running infimum. More generally, the infimum of `f` on the interval between two
+times depends continuously on `f` and on both times (`ContinuousMap.continuous_sInf_image_uIcc`).
 
 The running minimum of a finite real sequence, linearly interpolated, is close to the running
 infimum of the interpolated sequence if the sequence has no large downward step
@@ -31,6 +32,7 @@ the running infimum only does so once the interpolation is below that minimum.
 * `ContinuousMap.le_runningInf_iff`: its characterization as a greatest lower bound, attained by
   `ContinuousMap.exists_le_apply_eq_runningInf`.
 * `ContinuousMap.continuous_runningInf`: its continuity as a function of the path.
+* `ContinuousMap.continuous_sInf_image_uIcc`: continuity of the infimum between two times.
 * `TauCeti.dist_runningInf_interpolate_le`: the comparison with running minima of sequences.
 -/
 
@@ -44,24 +46,46 @@ namespace ContinuousMap
 variable {T E : Type*} [LinearOrder T] [TopologicalSpace T] [OrderClosedTopology T] [OrderBot T]
   [CompactIccSpace T] [ConditionallyCompleteLinearOrder E] [TopologicalSpace E] [OrderTopology E]
 
+omit [OrderBot T] in
+/-- The infimum of a continuous map on the interval between two times depends continuously on the
+map, for the compact-open topology, and on both times. -/
+theorem continuous_sInf_image_uIcc :
+    Continuous fun p : C(T, E) × T × T ↦ sInf (p.1 '' uIcc p.2.1 p.2.2) := by
+  -- Each time has a compact interval `[l, u]` as a neighbourhood, so `T` is locally compact.
+  have hnhds (t : T) : ∃ l u, ∀ᶠ r in 𝓝 t, r ∈ Icc l u :=
+    let ⟨u, hu⟩ := isBounded_le_nhds t
+    let ⟨l, hl⟩ := isBounded_ge_nhds t
+    ⟨l, u, hl.and hu⟩
+  have : WeaklyLocallyCompactSpace T := ⟨fun t ↦
+    let ⟨l, u, h⟩ := hnhds t
+    ⟨Icc l u, isCompact_Icc, h⟩⟩
+  refine continuous_iff_continuousAt.2 fun p ↦ ?_
+  -- Near `p`, both times lie in a common compact interval `[l, u]`, and clamping `[l, u]` onto the
+  -- interval between the two times turns the infimum into one over the fixed set `[l, u]`.
+  obtain ⟨l₁, u₁, h₁⟩ := hnhds p.2.1
+  obtain ⟨l₂, u₂, h₂⟩ := hnhds p.2.2
+  have hcont : Continuous fun q : C(T, E) × T × T ↦
+      sInf ((fun r ↦ q.1 (max (min r (max q.2.1 q.2.2)) (min q.2.1 q.2.2))) '' Icc (min l₁ l₂)
+        (max u₁ u₂)) :=
+    isCompact_Icc.continuous_sInf (by fun_prop)
+  refine hcont.continuousAt.congr ?_
+  filter_upwards [(continuous_fst.comp continuous_snd).continuousAt.eventually h₁,
+    (continuous_snd.comp continuous_snd).continuousAt.eventually h₂] with q hq₁ hq₂
+  rw [← image_image q.1]
+  congr 2
+  ext r
+  refine ⟨fun ⟨x, _, hx⟩ ↦ hx ▸ ⟨le_max_right _ _, max_le (min_le_right _ _) (min_le_max)⟩,
+    fun hr ↦ ⟨r, ⟨?_, ?_⟩, ?_⟩⟩
+  · exact (min_le_min hq₁.1 hq₂.1).trans hr.1
+  · exact hr.2.trans (max_le_max hq₁.2 hq₂.2)
+  · dsimp only
+    rw [min_eq_left hr.2, max_eq_left hr.1]
+
 private theorem continuous_sInf_image_Iic :
     Continuous fun p : C(T, E) × T ↦ sInf (p.1 '' Iic p.2) := by
-  -- The compact sets `Iic u` are neighbourhoods, so `T` is locally compact.
-  have : WeaklyLocallyCompactSpace T := ⟨fun t ↦
-    let ⟨u, hu⟩ := isBounded_le_nhds t
-    ⟨Iic u, TauCeti.isCompact_Iic, hu⟩⟩
-  refine continuous_iff_continuousAt.2 fun p ↦ ?_
-  -- Near `p`, the time is at most `u`, and the infimum is over the compact set `Iic u`.
-  obtain ⟨u, hu : Iic u ∈ 𝓝 p.2⟩ := isBounded_le_nhds p.2
-  have hcont : Continuous fun q : C(T, E) × T ↦ sInf ((fun s ↦ q.1 (min s q.2)) '' Iic u) :=
-    TauCeti.isCompact_Iic.continuous_sInf
-      (f := fun (q : C(T, E) × T) s ↦ q.1 (min s q.2)) (by fun_prop)
-  refine hcont.continuousAt.congr ?_
-  filter_upwards [continuousAt_snd hu] with q hq
-  congr 1
-  ext y
-  exact ⟨fun ⟨s, _, h⟩ ↦ ⟨_, min_le_right s q.2, h⟩,
-    fun ⟨s, hs, h⟩ ↦ ⟨s, le_trans hs hq, by simpa [min_eq_left (mem_Iic.1 hs)] using h⟩⟩
+  simpa only [Function.comp_def, uIcc_of_le bot_le, Icc_bot] using
+    continuous_sInf_image_uIcc.comp (continuous_fst.prodMk (continuous_const.prodMk continuous_snd)
+      : Continuous fun p : C(T, E) × T ↦ (p.1, (⊥ : T), p.2))
 
 /-- The **running infimum** `t ↦ inf_{s ≤ t} f s` of a continuous map `f` on a linearly
 ordered space with a first time and compact intervals, such as `[0, 1]` or `[0, ∞)`. -/
