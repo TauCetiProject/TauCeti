@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Bialgebra.Primitive
 public import TauCeti.Combinatorics.Enumerative.Partition.Small
 public import TauCeti.RepresentationTheory.Symmetric.Stable.Kronecker.Mul
 
@@ -97,10 +98,9 @@ private theorem comul_hsymm_one_sq :
       (of _ 1 (stableHsymm R 1) ^ 2) ⊗ₜ 1 +
         2 • (of _ 1 (stableHsymm R 1) ⊗ₜ of _ 1 (stableHsymm R 1)) +
           1 ⊗ₜ (of _ 1 (stableHsymm R 1) ^ 2) := by
-  rw [Bialgebra.comul_pow, ← stablePsum_one,
-    (isPrimitiveElem_of_stablePsum R one_ne_zero).comul_eq_tmul_add_tmul, sq, sq]
-  simp only [add_mul, mul_add, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one, two_smul]
-  abel
+  rw [← stablePsum_one,
+    TauCeti.Bialgebra.comul_pow_of_primitive _ (comul_of_stablePsum R one_ne_zero) 2]
+  simp [Finset.Nat.antidiagonal_succ', add_assoc]
 
 /-- **The two coproducts differ** over a nontrivial ring: `δ(h₁²) ≠ Δ(h₁²)`. Contracting the first
 factor against the counit `ε` of `Δ` gives `ε(h₁²) h₁² = 0` on `δ(h₁²)` and `h₁²` on `Δ(h₁²)`. -/
@@ -113,9 +113,8 @@ example [Nontrivial R] :
       (isPrimitiveElem_of_stablePsum R one_ne_zero).counit_eq_zero, zero_pow two_ne_zero]
   have h' := congrArg (TensorProduct.lid R (SymmetricFunction R))
     (congrArg ((Coalgebra.counit (R := R)).rTensor (SymmetricFunction R)) h)
-  rw [Coalgebra.rTensor_counit_comul, internalComul_hsymm_one_sq, LinearMap.rTensor_tmul, hε,
-    TensorProduct.lid_tmul, TensorProduct.lid_tmul, zero_smul, one_smul] at h'
-  simpa using congrArg (internalCounit R) h'
+  rw [Coalgebra.rTensor_counit_comul, internalComul_hsymm_one_sq] at h'
+  simpa [hε] using congrArg (internalCounit R) h'
 
 /-! ### Power sums in characteristic two -/
 

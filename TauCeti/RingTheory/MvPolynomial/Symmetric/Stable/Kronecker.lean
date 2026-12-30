@@ -282,8 +282,8 @@ private theorem tmul_hallInner_lTensor_mul' {ι : Type*} {z : SymmetricFunction 
 /-- **The internal product distributes over the ordinary product along the comultiplication**: if
 `Δ z = ∑ᵢ z₁ᵢ ⊗ z₂ᵢ`, then `(x y) ∗ z = ∑ᵢ (x ∗ z₁ᵢ) (y ∗ z₂ᵢ)`. It is dual to the distributivity of
 the internal coproduct over the comultiplication. -/
-theorem internalMul_mul_left {ι : Type*} {z : SymmetricFunction R}
-    (𝓡 : Coalgebra.Repr R z ι) (x y : SymmetricFunction R) :
+theorem internalMul_mul_left {ι : Type*} (x y : SymmetricFunction R) {z : SymmetricFunction R}
+    (𝓡 : Coalgebra.Repr R z ι) :
     internalMul R (x * y) z =
       ∑ i ∈ 𝓡.index, internalMul R x (𝓡.left i) * internalMul R y (𝓡.right i) := by
   refine (eq_internalMul_iff.2 fun w => ?_).symm
@@ -293,18 +293,18 @@ theorem internalMul_mul_left {ι : Type*} {z : SymmetricFunction R}
   induction t using TensorProduct.inductionOn with
   | tmul a b =>
     rw [TensorProduct.map_tmul, tmul_hallInner_lTensor_mul' 𝓡]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [LinearMap.BilinForm.tensorDistrib_tmul, hallInner_internalMul, hallInner_internalMul,
-      AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, smul_eq_mul, mul_comm]
+    simp only [LinearMap.BilinForm.tensorDistrib_tmul, hallInner_internalMul,
+      AlgHom.toLinearMap_apply, smul_eq_mul]
+    exact Finset.sum_congr rfl fun i _ => mul_comm _ _
   | add t t' ht ht' => simp only [map_add, Finset.sum_add_distrib, ht, ht']
 
 /-- **The internal product distributes over the ordinary product along the comultiplication**, in
 the second factor: if `Δ x = ∑ᵢ x₁ᵢ ⊗ x₂ᵢ`, then `x ∗ (y z) = ∑ᵢ (x₁ᵢ ∗ y) (x₂ᵢ ∗ z)`. -/
-theorem internalMul_mul_right {ι : Type*} {x : SymmetricFunction R}
-    (𝓡 : Coalgebra.Repr R x ι) (y z : SymmetricFunction R) :
+theorem internalMul_mul_right {ι : Type*} (y z : SymmetricFunction R) {x : SymmetricFunction R}
+    (𝓡 : Coalgebra.Repr R x ι) :
     internalMul R x (y * z) =
       ∑ i ∈ 𝓡.index, internalMul R (𝓡.left i) y * internalMul R (𝓡.right i) z := by
-  simp only [internalMul_comm x, internalMul_mul_left 𝓡, internalMul_comm y, internalMul_comm z]
+  simp only [internalMul_comm x, internalMul_mul_left _ _ 𝓡, internalMul_comm y, internalMul_comm z]
 
 /-- **The internal product with a product whose first factor is homogeneous**: for `u` of degree
 `n`, `(u x) ∗ y = ∑_μ (u ∗ s_μ) (x ∗ s_μ^⊥ y)`, the sum over the partitions `μ` of `n`, where
@@ -327,7 +327,7 @@ theorem internalMul_of_mul {n : ℕ} (u : stableSymmetricSubmodule R n)
             using hk
         rw [schurBasis_apply]
         exact hN k (le_of_max_le_left hNk) _).symm }
-  rw [internalMul_mul_left 𝓡, Finset.sum_sigma, Finset.sum_eq_single_of_mem n
+  rw [internalMul_mul_left _ _ 𝓡, Finset.sum_sigma, Finset.sum_eq_single_of_mem n
     (Finset.mem_range.mpr (Nat.lt_of_succ_le (le_max_right _ _)))]
   · simp [𝓡]
   · exact fun k _ hk => Finset.sum_eq_zero fun κ _ => by simp [𝓡, hk.symm]

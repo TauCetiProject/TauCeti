@@ -98,7 +98,7 @@ coefficients of the coproduct of a Schur function in the Schur basis:
   `h_1^⊥ s_λ = ∑_c s_(λ - c)` over the corners `c` of `λ`.
 * `TauCeti.SymmetricFunction.skew_of_stableHsymm_one_apply_skewSchur`:
   `h_1^⊥ s_(λ/μ) = ∑_c s_((λ - c)/μ)` over the corners `c` of `λ`.
-* `TauCeti.SymmetricFunction.hallInner_skew_of_stableHsymm_one_self`,
+* `YoungDiagram.hallInner_skew_of_stableHsymm_one_self`,
   `TauCeti.SymmetricFunction.hallInner_skew_of_stableHsymm_one_of_ne`: the pairings
   `⟨h_1^⊥ s_μ, h_1^⊥ s_ν⟩` for diagrams `μ` and `ν` of the same size.
 * `TauCeti.SymmetricFunction.hallInner_skewSchur_of_stableHsymm_one_pow`: `⟨s_(λ/μ), h_1ⁿ⟩` is the
@@ -404,7 +404,7 @@ private theorem hallInner_skew_stableHsymm_one_eq_sum (μ ν : YoungDiagram) :
 
 /-- **The square length of `h_1^⊥ s_μ` is the number of corners of `μ`**, as `h_1^⊥ s_μ` is the sum
 of the distinct Schur functions `s_(μ - c)` over the corners `c` of `μ`. -/
-theorem hallInner_skew_of_stableHsymm_one_self (μ : YoungDiagram) :
+theorem _root_.YoungDiagram.hallInner_skew_of_stableHsymm_one_self (μ : YoungDiagram) :
     hallInner R
         (skew R (of _ 1 (stableHsymm R 1)) (of _ μ.card (stableSchur R (shapePartition μ))))
         (skew R (of _ 1 (stableHsymm R 1)) (of _ μ.card (stableSchur R (shapePartition μ)))) =
@@ -428,9 +428,7 @@ theorem hallInner_skew_of_stableHsymm_one_of_ne {μ ν : YoungDiagram} (hne : μ
       (h : μ.erase c = ν.erase d) : μ.erase c = μ ⊓ ν := by
     have hcμ := (mem_corners.mp hc).erase_covBy
     have hcν : μ.erase c ⋖ ν := h ▸ (mem_corners.mp hd).erase_covBy
-    refine ((hcμ.eq_or_eq (le_inf hcμ.le hcν.le) inf_le_left).resolve_right fun hμ => hne ?_).symm
-    exact YoungDiagram.ext (Finset.eq_of_subset_of_card_le
-      (cells_subset_iff.mpr (inf_eq_left.mp hμ)) hcard.ge)
+    exact (hcμ.wcovBy.inf_eq hcν.wcovBy hne).symm
   rw [hallInner_skew_stableHsymm_one_eq_sum]
   split_ifs with h
   · obtain ⟨c, hc, hce⟩ := exists_isCorner_erase_eq_of_le inf_le_left h

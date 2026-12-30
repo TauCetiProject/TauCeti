@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.Kronecker.Basic
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.JacobiTrudi
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Schur
 
 /-!
@@ -42,7 +41,7 @@ with the Specht module of `(a + 1, 1)` (`Nat.Partition.kroneckerCoeff_eq_finrank
   `(h_m h_n) ∗ s_λ = ∑_(μ ⊢ m) s_μ s_(λ/μ)`.
 * `TauCeti.SymmetricFunction.internalMul_of_stableSchur_singletonSecondRow`:
   `s_((a+1,1)) ∗ f = h_1 (h_1^⊥ f) - f` for `f` of degree `a + 2`;
-  `TauCeti.SymmetricFunction.internalMul_of_stableSchur_singletonSecondRow_of_stableSchur`: for
+  `Nat.Partition.internalMul_of_stableSchur_singletonSecondRow_of_stableSchur`: for
   `f = s_μ` this is `∑_c h_1 s_(μ - c) - s_μ`, over the corners `c` of `μ`.
 * `Nat.Partition.kroneckerCoeff_singletonSecondRow_self`,
   `Nat.Partition.kroneckerCoeff_singletonSecondRow_of_ne`: the Kronecker coefficients
@@ -70,14 +69,14 @@ variable {R : Type*} [CommRing R]
 
 /-- **The internal product with `hₙ x`**: `(hₙ x) ∗ y = ∑_μ s_μ (x ∗ s_μ^⊥ y)`, the sum over the
 partitions `μ` of `n`, since `hₙ` is the unit of the internal product in degree `n`. -/
-theorem internalMul_of_stableHsymm_mul (n : ℕ) (x y : SymmetricFunction R) :
+theorem internalMul_of_stableHsymm_mul (x y : SymmetricFunction R) (n : ℕ) :
     internalMul R (of _ n (stableHsymm R n) * x) y = ∑ μ : n.Partition,
       of _ n (stableSchur R μ) * internalMul R x (skew R (of _ n (stableSchur R μ)) y) := by
   simp [internalMul_of_mul]
 
 /-- **The internal product with `eₙ x`**: `(eₙ x) ∗ y = ∑_μ s_(μᵗ) (x ∗ s_μ^⊥ y)`, the sum over the
 partitions `μ` of `n`, since `eₙ` acts on the symmetric functions of degree `n` as `ω`. -/
-theorem internalMul_of_stableEsymm_mul (n : ℕ) (x y : SymmetricFunction R) :
+theorem internalMul_of_stableEsymm_mul (x y : SymmetricFunction R) (n : ℕ) :
     internalMul R (of _ n (stableEsymm R n) * x) y = ∑ μ : n.Partition,
       of _ n (stableSchur R μ.conjugate) *
         internalMul R x (skew R (of _ n (stableSchur R μ)) y) := by
@@ -93,7 +92,7 @@ theorem internalMul_of_stableHsymm_one_mul (x y : SymmetricFunction R) :
 /-- **The internal product of a Schur function with `h_m h_n`**: for a diagram `λ` with `m + n`
 cells, `(h_m h_n) ∗ s_λ = ∑_μ s_μ s_(λ/μ)`, the sum over the partitions `μ` of `m`. -/
 theorem internalMul_of_stableHsymm_mul_of_stableHsymm_of_stableSchur {m n : ℕ}
-    (outer : YoungDiagram) (h : m + n = outer.card) :
+    {outer : YoungDiagram} (h : m + n = outer.card) :
     internalMul R (of _ m (stableHsymm R m) * of _ n (stableHsymm R n))
         (of _ outer.card (stableSchur R (shapePartition outer))) =
       ∑ μ : m.Partition, of _ m (stableSchur R μ) * skewSchur R (ofPartition μ) outer := by
@@ -104,7 +103,7 @@ theorem internalMul_of_stableHsymm_mul_of_stableHsymm_of_stableSchur {m n : ℕ}
 
 /-- **The internal product with the Schur function of `(a + 1, 1)`**: for `f` of degree `a + 2`,
 `s_((a+1,1)) ∗ f = h_1 (h_1^⊥ f) - f`. -/
-theorem internalMul_of_stableSchur_singletonSecondRow (a : ℕ)
+theorem internalMul_of_stableSchur_singletonSecondRow {a : ℕ}
     (f : stableSymmetricSubmodule R (a + 2)) :
     internalMul R (of _ (a + 2) (stableSchur R (Nat.Partition.singletonSecondRow a)))
         (of _ (a + 2) f) =
@@ -113,14 +112,13 @@ theorem internalMul_of_stableSchur_singletonSecondRow (a : ℕ)
   have h : of _ (a + 1) (skew R (of _ 1 (stableHsymm R 1)) (of _ (a + 2) f) (a + 1)) =
       skew R (of _ 1 (stableHsymm R 1)) (of _ (a + 2) f) :=
     of_skew_of_of_apply (stableHsymm R 1) f
-  rw [of_stableSchur_singletonSecondRow_eq_hsymm, mul_comm, map_sub, LinearMap.sub_apply,
-    internalMul_of_stableHsymm_one_mul, internalMul_of_stableHsymm, internalMul_of_stableHsymm,
-    of_eq_same, h]
+  rw [of_stableSchur_singletonSecondRow_eq_hsymm, mul_comm]
+  simp [internalMul_of_stableHsymm_one_mul, internalMul_of_stableHsymm, h]
 
 /-- **The internal product of a Schur function with that of `(a + 1, 1)`**: for a partition `μ` of
 `a + 2`, `s_((a+1,1)) ∗ s_μ = ∑_c h_1 s_(μ - c) - s_μ`, the sum over the corners `c` of the diagram
 of `μ`, where `μ - c` is the diagram with the cell `c` erased. -/
-theorem internalMul_of_stableSchur_singletonSecondRow_of_stableSchur {a : ℕ}
+theorem _root_.Nat.Partition.internalMul_of_stableSchur_singletonSecondRow_of_stableSchur {a : ℕ}
     (μ : (a + 2).Partition) :
     internalMul R (of _ (a + 2) (stableSchur R (Nat.Partition.singletonSecondRow a)))
         (of _ (a + 2) (stableSchur R μ)) =
