@@ -8,6 +8,7 @@ module
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Center
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.CenterQuotient
 
 /-!
@@ -80,40 +81,25 @@ example (x : KottwitzSet E (SpecialLinear.coordinateHopfAlgebra E 2)) :
     AlgHom.TwistedConjClasses.mapDomain _ (SpecialLinear.conjugationMap 2 E).hom x ≠
       .mk _ (ProjectiveGeneralLinear.pointOfMatrix 2 b) := by
   obtain ⟨s, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
-  rw [AlgHom.TwistedConjClasses.mapDomain_mk, SpecialLinear.mapDomain_conjugationMap, ne_eq,
-    MonoidHom.TwistedConjClasses.mk_eq_mk_iff]
+  rw [AlgHom.TwistedConjClasses.mapDomain_mk, ne_eq, MonoidHom.TwistedConjClasses.mk_eq_mk_iff]
   rintro ⟨y, hy⟩
   obtain ⟨g, rfl⟩ := ProjectiveGeneralLinear.pointOfMatrix_surjective 2 y
-  let S := SpecialLinearGroup.toGL (SpecialLinear.pointsMulEquiv (R := E) (A := Breve E) 2 s)
-  have h : ProjectiveGeneralLinear.pointOfMatrix (R := E) 2
-      (g * b * (GeneralLinearGroup.map (frobenius E : Breve E →+* Breve E) g)⁻¹ * S⁻¹) = 1 := by
-    rw [map_mul, map_inv, mul_inv_eq_one, ← hy, map_mul, map_mul, map_inv,
-      ProjectiveGeneralLinear.mapValue_pointOfMatrix]
-    -- What remains is that the two coercions of `σ` to a ring homomorphism agree.
-    rfl
-  rw [ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff,
-    GeneralLinearGroup.mem_center_iff_val_mem_range_scalar] at h
-  obtain ⟨c, hc⟩ := h
-  -- Up to elements of valuation `1`, the determinant `-π` of `b` is the square of `c`.
-  have hd := congrArg (fun M ↦ valuation (Breve E) M.det) hc
-  have hg : valuation (Breve E) (GeneralLinearGroup.map (frobenius E : Breve E →+* Breve E) g :
-      Matrix (Fin 2) (Fin 2) (Breve E)).det =
-        valuation (Breve E) (g : Matrix (Fin 2) (Fin 2) (Breve E)).det :=
-    (congrArg _ ((frobenius E : Breve E →+* Breve E).map_det _).symm).trans
-      (frobenius_valuation_eq _)
-  have hg₀ : valuation (Breve E) (g : Matrix (Fin 2) (Fin 2) (Breve E)).det ≠ 0 := by
-    simpa using g.det_ne_zero
-  have hS : (S : Matrix (Fin 2) (Fin 2) (Breve E)).det = 1 :=
-    (SpecialLinear.pointsMulEquiv (R := E) (A := Breve E) 2 s).det_coe
-  simp only [scalar_apply, det_diagonal, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-    map_pow, Units.val_mul, det_mul, map_mul, coe_units_inv, det_nonsing_inv,
-    Ring.inverse_eq_inv', map_inv₀, hb, hS, hg, inv_one, mul_one, det_fin_two_of,
-    zero_mul, zero_sub, Valuation.map_neg] at hd
-  rw [mul_right_comm, mul_inv_cancel₀ hg₀, one_mul] at hd
-  have hu : (valuation (Breve E)).IsUniformizer (c * c) :=
-    ((map_mul ..).trans (sq _).symm).trans (hd.trans hπ.isUniformizer_algebraMap_breve)
-  have hc1 : valuation (Breve E) c ≤ 1 := by
-    refine (pow_le_one_iff_of_nonneg zero_le two_ne_zero).1 ?_
-    exact hd ▸ hπ.valuation_algebraMap_breve_lt_one.le
-  let c₀ : 𝒪[Breve E] := ⟨c, hc1⟩
-  exact (isUniformizer_valuation_coe_iff (ϖ := c₀ * c₀)).1 hu |>.not_isSquare ⟨c₀, rfl⟩
+  -- A `σ`-conjugate of `b` lifts to `SL₂`, so its determinant is a square.
+  obtain ⟨c, hc⟩ := (SpecialLinear.pointOfMatrix_mem_range_mapDomain_conjugationMap_iff (R := E)
+      (g := g * b * (GeneralLinearGroup.map (frobenius E : Breve E →+* Breve E) g)⁻¹)).1 <| by
+    refine ⟨s, ?_⟩
+    rw [← hy, ProjectiveGeneralLinear.mapValue_pointOfMatrix, AlgEquiv.toAlgHom_toRingHom, map_mul,
+      map_mul, map_inv]
+  -- The order of the determinant does not change under `σ`-conjugation.
+  have hκ := congrArg
+    (MonoidHom.TwistedConjClasses.kottwitzInvariant (discreteNormalization_frobenius E))
+    (MonoidHom.TwistedConjClasses.mk_mul_mul_inv (σ := GeneralLinearGroup.map
+      (frobenius E : Breve E →+* Breve E)) g b)
+  have hdet : (valuation (Breve E)).discreteNormalization.ord
+      (b : Matrix (Fin 2) (Fin 2) (Breve E)).det = 1 := by
+    rw [hb, det_fin_two_of, zero_mul, mul_one, zero_sub, Valuation.ord_neg]
+    exact hπ.isUniformizer_algebraMap_breve.ord_discreteNormalization
+  rw [MonoidHom.TwistedConjClasses.kottwitzInvariant_mk,
+    MonoidHom.TwistedConjClasses.kottwitzInvariant_mk, hdet, ← GeneralLinearGroup.val_det_apply,
+    ← hc, Units.val_pow_eq_pow_val, Valuation.ord_pow] at hκ
+  omega

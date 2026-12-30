@@ -322,7 +322,7 @@ theorem mk_mapDomain_mem_newtonKernel_iff {b : WithConv (K →ₐ[E] Breve E)} :
     (.mk _ (BialgHom.mapDomain f.hom b) : KottwitzSet E H) ∈ newtonKernel E H ↔
       ∀ x ∈ CommHopfAlgCat.kernelHopfIdeal f, newtonHom b (1 ⊗ₜ x) = 0 := by
   rw [mk_mem_newtonKernel_iff, ← newtonHom_comp_map]
-  exact CommHopfAlgCat.comp_map_id_eq_unitBialgHom_comp_counitBialgHom_iff f _
+  exact f.comp_map_id_eq_unitBialgHom_comp_counitBialgHom_iff _
 
 /-- **Basic classes and the quotient by the center.** Let `f` be the coordinate map of a
 homomorphism `G → G'` whose scheme-theoretic kernel is the center of `G`, for instance

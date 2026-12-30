@@ -37,9 +37,9 @@ direction.
 
 ## Main results
 
-* `TauCeti.CommHopfAlgCat.exists_isGalois_mapDomain_eq_mapValue`: if the kernel is smooth, rational
+* `CommHopfAlgCat.Hom.exists_isGalois_mapDomain_eq_mapValue`: if the kernel is smooth, rational
   points lift over a finite Galois extension.
-* `TauCeti.CommHopfAlgCat.exists_mapDomain_eq_of_forall_exists_eq_inv_mul_mapValue`: a rational
+* `CommHopfAlgCat.Hom.exists_mapDomain_eq_of_forall_exists_eq_inv_mul_mapValue`: a rational
   point that lifts over a Galois extension `L` lifts over the base if the `1`-cocycles in the
   `L`-points of the kernel are coboundaries.
 
@@ -61,7 +61,7 @@ universe u v w
 /-- **Rational points lift over a finite Galois extension.** Let `f : G → G'` be a faithfully flat
 homomorphism of affine groups over a field `k` with smooth kernel. Every rational point `x` of `G'`
 lifts to a point of `G` with values in a finite Galois extension of `k`. -/
-theorem exists_isGalois_mapDomain_eq_mapValue {k : Type u} [Field k]
+theorem _root_.CommHopfAlgCat.Hom.exists_isGalois_mapDomain_eq_mapValue {k : Type u} [Field k]
     {H K : _root_.CommHopfAlgCat.{v} k} (f : H ⟶ K)
     (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat)
     [Algebra.Smooth k (K ⧸ (kernelHopfIdeal f).toIdeal)] (x : WithConv (H →ₐ[k] k)) :
@@ -75,8 +75,7 @@ theorem exists_isGalois_mapDomain_eq_mapValue {k : Type u} [Field k]
   obtain ⟨L, _, _, hfin, hgal, ⟨φ⟩⟩ :=
     Algebra.Smooth.exists_isGalois_nonempty_algHom k (k ⊗[H] K)
   let y : K →ₐ[k] L := (φ.restrictScalars k).comp
-    { toRingHom := (Algebra.TensorProduct.includeRight : K →ₐ[H] k ⊗[H] K).toRingHom
-      commutes' := fun r ↦ by simp }
+    ((Algebra.TensorProduct.includeRight : K →ₐ[H] k ⊗[H] K).restrictScalars k)
   refine ⟨L, inferInstance, inferInstance, hfin, hgal, toConv y, ?_⟩
   ext h
   have h₁ : (1 : k) ⊗ₜ[H] f.hom h = algebraMap k (k ⊗[H] K) (x.ofConv h) :=
@@ -89,9 +88,9 @@ be an extension of `R` such that `R` is the ring of invariants of `Gal(L/R)`, fo
 extension of fields. Suppose that every `1`-cocycle of `Gal(L/R)` in the `L`-points of the kernel of
 `f` is a coboundary. If a rational point `x` of `G'` lifts to a point `y` of `G(L)`, it lifts to a
 rational point of `G`. The cocycle is `γ ↦ y⁻¹ * γ(y)`. -/
-theorem exists_mapDomain_eq_of_forall_exists_eq_inv_mul_mapValue {R : Type u} [CommRing R]
-    {H K : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) {L : Type w} [CommRing L] [Algebra R L]
-    [FaithfulSMul R L] [Algebra.IsInvariant R L Gal(L/R)]
+theorem _root_.CommHopfAlgCat.Hom.exists_mapDomain_eq_of_forall_exists_eq_inv_mul_mapValue
+    {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) {L : Type w}
+    [CommRing L] [Algebra R L] [FaithfulSMul R L] [Algebra.IsInvariant R L Gal(L/R)]
     (hH : ∀ c : Gal(L/R) → WithConv (CommHopfAlgCat.quotient K (kernelHopfIdeal f) →ₐ[R] L),
       (∀ γ δ, c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[R] L) (c δ)) →
         ∃ b, ∀ γ, c γ = b⁻¹ * AlgHom.mapValue (γ : L →ₐ[R] L) b)
@@ -102,26 +101,40 @@ theorem exists_mapDomain_eq_of_forall_exists_eq_inv_mul_mapValue {R : Type u} [C
     (_root_.CommHopfAlgCat.mkQuotient K (kernelHopfIdeal f)).hom
   have hi : Function.Injective i := BialgHom.mapDomain_injective_of_surjective _
     (_root_.CommHopfAlgCat.mkQuotient_surjective K (kernelHopfIdeal f))
+  have hiq (c) : i c = quotientPointsHom K (kernelHopfIdeal f) (.of R L) c :=
+    (BialgHom.mapDomain_apply _ _).trans (quotientPointsHom_apply K _ (.of R L) c).symm
   -- The points `y⁻¹ * γ(y)` are killed by `f`, so they form a cocycle in the kernel.
   have hc (γ : Gal(L/R)) : ∃ c, i c = y⁻¹ * AlgHom.mapValue (γ : L →ₐ[R] L) y := by
+    simp only [hiq]
     refine (mapPointsFunctor_app_eq_one_iff f (.of R L) _).1 ?_
-    rw [← BialgHom.mapDomain_apply, map_mul, map_inv, BialgHom.mapDomain_mapValue_apply, hy,
-      ← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, Algebra.comp_ofId, inv_mul_cancel]
+    rw [← BialgHom.mapDomain_apply]
+    simp only [map_mul, map_inv, BialgHom.mapDomain_mapValue_apply, hy,
+      AlgHom.mapValue_mapValue_ofId, inv_mul_cancel]
   choose c hc using hc
-  obtain ⟨b, hb⟩ := hH c fun γ δ ↦ hi <| by
-    rw [map_mul, BialgHom.mapDomain_mapValue_apply, hc, hc, hc, map_mul, map_inv, mul_assoc,
-      mul_inv_cancel_left]
-    exact congrArg _ (DFunLike.congr_fun (AlgHom.mapValue_comp (γ : L →ₐ[R] L) (δ : L →ₐ[R] L)) y)
+  have hcoc (γ δ : Gal(L/R)) : c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[R] L) (c δ) := by
+    have h : AlgHom.mapValue ((γ * δ : Gal(L/R)) : L →ₐ[R] L) y =
+        AlgHom.mapValue (γ : L →ₐ[R] L) (AlgHom.mapValue (δ : L →ₐ[R] L) y) := by
+      ext a
+      simp
+    apply hi
+    simp only [map_mul, i, BialgHom.mapDomain_mapValue_apply] at hc ⊢
+    simp only [hc, h, map_mul, map_inv]
+    group
+  obtain ⟨b, hb⟩ := hH c hcoc
   have hfix (γ : Gal(L/R)) : AlgHom.mapValue (γ : L →ₐ[R] L) (y * (i b)⁻¹) = y * (i b)⁻¹ := by
-    have h := congrArg i (hb γ)
-    rw [hc, map_mul, map_inv, BialgHom.mapDomain_mapValue_apply] at h
-    rw [map_mul, map_inv, mul_inv_eq_iff_eq_mul, mul_assoc, ← h, mul_inv_cancel_left]
+    have h : y⁻¹ * AlgHom.mapValue (γ : L →ₐ[R] L) y =
+        (i b)⁻¹ * AlgHom.mapValue (γ : L →ₐ[R] L) (i b) := by
+      rw [← hc, hb, map_mul, map_inv, BialgHom.mapDomain_mapValue_apply]
+    rw [map_mul, map_inv, eq_mul_of_inv_mul_eq h]
+    group
   obtain ⟨z, hz⟩ := GaloisPoints.mem_range_ofRational_iff.2 fun γ ↦
     (GaloisPoints.smul_equiv γ _).trans (congrArg (GaloisPoints.equiv R K L) (hfix γ))
-  have hib : BialgHom.mapDomain f.hom (i b) = 1 :=
-    mapDomain_quotientPointsHom_eq_one f le_rfl (.of R L) b
+  have hib : BialgHom.mapDomain f.hom (i b) = 1 := by
+    rw [hiq]
+    exact mapDomain_quotientPointsHom_eq_one f le_rfl (.of R L) b
   refine ⟨z, GaloisPoints.ofRational_injective R H L ?_⟩
-  rw [← GaloisPoints.map_ofRational, hz, GaloisPoints.map_equiv, map_mul, map_inv, hib, inv_one,
-    mul_one, hy, GaloisPoints.ofRational_apply]
+  rw [← GaloisPoints.map_ofRational, hz]
+  simp only [GaloisPoints.map_equiv, map_mul, map_inv, hib, map_one, inv_one, mul_one,
+    hy, GaloisPoints.ofRational_apply]
 
 end TauCeti.CommHopfAlgCat

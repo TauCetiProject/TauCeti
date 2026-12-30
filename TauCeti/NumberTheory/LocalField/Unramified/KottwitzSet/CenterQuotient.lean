@@ -20,9 +20,10 @@ extension `E^{ur}`, and `G` an affine group of finite type over `E` with scheme-
 quotient `G / Z(G)`, which is the adjoint group if `G` is reductive.
 
 *Quotients by tori.* Let `f : G → G'` be a surjective (that is, faithfully flat) homomorphism whose
-scheme-theoretic kernel is a torus. By Steinberg's theorem on tori, `G(Breve E) → G'(Breve E)` is
-surjective, so `B(G) → B(G')` is surjective. If the torus is central and `G` is geometrically
-connected, then the image of the basic classes is the set of basic classes.
+scheme-theoretic kernel is a torus. The first Galois cohomology of a torus over `Breve E` vanishes,
+by a theorem of Steinberg in characteristic `0`, and of Borel and Springer in general. Therefore
+`G(Breve E) → G'(Breve E)` is surjective, and so is `B(G) → B(G')`. If the torus is central and `G`
+is geometrically connected, then the image of the basic classes is the set of basic classes.
 
 *The adjoint class.* A class in `B(G)` is basic exactly when its image in `B(G / Z(G))` has trivial
 Newton morphism. If `G / Z(G)` is smooth, for instance if `G` is smooth, then such an image comes
@@ -33,8 +34,9 @@ class, and two basic classes have the same adjoint class exactly when they have 
 differ by an element of `Z(G)(Breve E)`. Smoothness of `Z(G)` matters in characteristic `p`, where
 the center `μ_p` of `SL_p` is connected but not a torus.
 
-The hypothesis on the center cannot be dropped: the image of `!![0, π; 1, 0]` in `PGL₂(Breve E)`
-represents a basic class of `PGL₂` that is not in the image of `B(SL₂)`.
+The hypothesis on the center cannot be dropped: for a uniformizer `π` of `E`, the image of
+`!![0, π; 1, 0]` in `PGL₂(Breve E)` represents a basic class of `PGL₂` that is not in the image of
+`B(SL₂)`.
 
 ## Main definitions
 
@@ -65,7 +67,9 @@ The names are in the namespace `TauCeti`.
 * R. Kottwitz, *`B(G)` for all local and global fields*, arXiv:1401.5728, Proposition 10.4.
 * R. E. Kottwitz, *Isocrystals with additional structure*, Compositio Math. 56 (1985), §5.
 * R. Steinberg, *Regular elements of semisimple algebraic groups*, Publ. Math. IHÉS 25 (1965),
-  49–80, Theorem 1.9.
+  49–80, Theorem 1.9, for perfect fields.
+* A. Borel and T. A. Springer, *Rationality properties of linear algebraic groups II*, Tôhoku
+  Math. J. 20 (1968), 443–497, §8.6, for general fields.
 -/
 
 public section
@@ -94,7 +98,7 @@ include hT hf
 is a torus, then `G(Breve E) → G'(Breve E)` is surjective. -/
 theorem torusCommHopfAlgProperty.mapDomain_breve_surjective :
     Function.Surjective (BialgHom.mapDomain (A := Breve E) f.hom) :=
-  hT.mapDomain_surjective_of_isAlgClosed_residueField_of_algebra 𝒪[Breve E] hf
+  hT.mapDomain_surjective_of_isAlgClosed_residueField 𝒪[Breve E] hf
 
 /-- **`B(G) → B(G')` is surjective for a quotient by a torus.** Here `G → G'` is a surjective
 homomorphism of affine groups of finite type over `E` whose kernel is a torus. -/
