@@ -38,14 +38,13 @@ example : ¬ Function.Injective (torus3Map ((2 : ℤ) • 1)) := by
       torus3Map ((2 : ℤ) • 1) 0 := by
     simp only [torus3Map_apply, map_zero]
     simp [← AddCircle.coe_zsmul, AddCircle.coe_period]
-  -- The point `1/2` of the circle is not `0`, since `1/2` is not an integer.
-  obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.mp
-    ((AddCircle.coe_eq_zero_iff _).mp (congrArg Prod.fst (h hx)))
-  have hk' : ((k * 2 : ℤ) : ℝ) = ((1 : ℤ) : ℝ) := by
-    push_cast
-    linear_combination 2 * (by simpa using hk : (k : ℝ) = 1 / 2)
-  have := Int.cast_inj.mp hk'
-  omega
+  -- The point `1/2` of the circle is not `0`, since both `1/2` and `0` lie in `[0, 1)`.
+  have h0 : ((1 / 2 : ℝ) : UnitAddCircle) = ((0 : ℝ) : UnitAddCircle) := by
+    rw [AddCircle.coe_zero]
+    exact congrArg Prod.fst (h hx)
+  have := (AddCircle.coe_eq_coe_iff_of_mem_Ico (a := 0) ⟨by norm_num, by norm_num⟩
+    ⟨le_rfl, by norm_num⟩).mp h0
+  norm_num at this
 
 /-- Doubling every coordinate of the three-torus acts on first homology with determinant `8`. -/
 example :
