@@ -95,32 +95,6 @@ end Ray
 
 /-! ### The two boundary points -/
 
-/-- A real sequence defines the same point of the Gromov boundary as `n ↦ n` if and only if it tends
-to `+∞`. -/
-theorem GromovBoundary.mk_eq_mk_natCast_iff {x : ℕ → ℝ} {hx : ConvergesAtInfinity x}
-    {hn : ConvergesAtInfinity fun n : ℕ ↦ (n : ℝ)} :
-    mk x hx = mk (fun n : ℕ ↦ (n : ℝ)) hn ↔ Tendsto x atTop atTop := by
-  refine ⟨fun h ↦ ?_, fun h ↦
-    mk_eq_mk (equivalentAtInfinity_real_of_tendsto_atTop h tendsto_natCast_atTop_atTop)⟩
-  have h := ((mk_eq_mk_iff isHyperbolicWith_real.isGromovHyperbolic).1 h).tendsto 0
-  -- A positive Gromov product `(x n | n)_0` is at most `x n`.
-  refine tendsto_atTop_mono' _ ?_ h
-  filter_upwards [h.eventually_gt_atTop 0] with n hn
-  grind [gromovProduct_real, Nat.cast_nonneg (α := ℝ) n]
-
-/-- A real sequence defines the same point of the Gromov boundary as `n ↦ -n` if and only if it
-tends to `-∞`. -/
-theorem GromovBoundary.mk_eq_mk_neg_natCast_iff {x : ℕ → ℝ} {hx : ConvergesAtInfinity x}
-    {hn : ConvergesAtInfinity fun n : ℕ ↦ -(n : ℝ)} :
-    mk x hx = mk (fun n : ℕ ↦ -(n : ℝ)) hn ↔ Tendsto x atTop atBot := by
-  have hbot : Tendsto (fun n : ℕ ↦ -(n : ℝ)) atTop atBot :=
-    tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop
-  refine ⟨fun h ↦ (convergesAtInfinity_real_iff.1 hx).resolve_left fun hx' ↦ ?_, fun h ↦
-    mk_eq_mk (equivalentAtInfinity_real_of_tendsto_atBot h hbot)⟩
-  have hn' := convergesAtInfinity_real_iff.2 (.inl tendsto_natCast_atTop_atTop)
-  exact hbot.not_tendsto disjoint_atBot_atTop
-    ((mk_eq_mk_natCast_iff (hn := hn')).1 (h.symm.trans (mk_eq_mk_natCast_iff.2 hx')))
-
 namespace GromovBoundary
 
 /-- The positive end of the real line, represented by the natural numbers. -/
@@ -132,21 +106,53 @@ def negInfty : GromovBoundary ℝ :=
   mk (fun n : ℕ ↦ -(n : ℝ)) (convergesAtInfinity_real_iff.2
     (.inr (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)))
 
+/-- A sequence represents the positive end exactly when it tends to positive infinity. -/
+@[simp]
+theorem mk_eq_posInfty_iff {x : ℕ → ℝ} {hx : ConvergesAtInfinity x} :
+    mk x hx = posInfty ↔ Tendsto x atTop atTop := by
+  unfold posInfty
+  refine ⟨fun h ↦ ?_, fun h ↦
+    mk_eq_mk (equivalentAtInfinity_real_of_tendsto_atTop h tendsto_natCast_atTop_atTop)⟩
+  have h := ((mk_eq_mk_iff isHyperbolicWith_real.isGromovHyperbolic).1 h).tendsto 0
+  -- A positive Gromov product `(x n | n)_0` is at most `x n`.
+  refine tendsto_atTop_mono' _ ?_ h
+  filter_upwards [h.eventually_gt_atTop 0] with n hn
+  grind [gromovProduct_real, Nat.cast_nonneg (α := ℝ) n]
+
+/-- The positive and negative ends of the real line are distinct. -/
+@[simp]
+theorem posInfty_ne_negInfty : posInfty ≠ negInfty := by
+  have hbot : Tendsto (fun n : ℕ ↦ -(n : ℝ)) atTop atBot :=
+    tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop
+  exact fun h ↦ hbot.not_tendsto disjoint_atBot_atTop (mk_eq_posInfty_iff.1 h.symm)
+
+/-- The negative end is distinct from the positive end. -/
+@[simp]
+theorem negInfty_ne_posInfty : negInfty ≠ posInfty :=
+  posInfty_ne_negInfty.symm
+
+/-- A sequence represents the negative end exactly when it tends to negative infinity. -/
+@[simp]
+theorem mk_eq_negInfty_iff {x : ℕ → ℝ} {hx : ConvergesAtInfinity x} :
+    mk x hx = negInfty ↔ Tendsto x atTop atBot := by
+  refine ⟨fun h ↦ (convergesAtInfinity_real_iff.1 hx).resolve_left fun ht ↦
+    posInfty_ne_negInfty ((mk_eq_posInfty_iff.2 ht).symm.trans h), fun h ↦ ?_⟩
+  exact mk_eq_mk (equivalentAtInfinity_real_of_tendsto_atBot h
+    (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop))
+
 /-- Every point at infinity of the real line is one of its two ends. -/
 theorem eq_posInfty_or_eq_negInfty (ξ : GromovBoundary ℝ) : ξ = posInfty ∨ ξ = negInfty := by
   cases ξ with | mk x hx
-  exact (convergesAtInfinity_real_iff.1 hx).imp mk_eq_mk_natCast_iff.2 mk_eq_mk_neg_natCast_iff.2
+  exact (convergesAtInfinity_real_iff.1 hx).imp mk_eq_posInfty_iff.2 mk_eq_negInfty_iff.2
 
 end GromovBoundary
 
 open GromovBoundary GromovBordification
 
 /-- The Gromov boundary of the real line has exactly two points. -/
-theorem natCard_gromovBoundary_real : Nat.card (GromovBoundary ℝ) = 2 := by
-  refine Nat.card_eq_two_iff.2 ⟨posInfty, negInfty, fun h ↦ ?_,
+theorem natCard_gromovBoundary_real : Nat.card (GromovBoundary ℝ) = 2 :=
+  Nat.card_eq_two_iff.2 ⟨posInfty, negInfty, posInfty_ne_negInfty,
     Set.eq_univ_of_forall eq_posInfty_or_eq_negInfty⟩
-  have htop : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-  exact htop.not_tendsto disjoint_atTop_atBot (mk_eq_mk_neg_natCast_iff.1 h)
 
 /-- The product with the positive end measures displacement towards that end from the base point. -/
 @[simp]
@@ -164,13 +170,10 @@ theorem extGromovProduct_posInfty_ofSpace (p x : ℝ) :
 @[simp]
 theorem extGromovProduct_negInfty_ofSpace (p x : ℝ) :
     extGromovProduct p (ofBoundary negInfty) (ofSpace x) = ENNReal.ofReal (p - x) := by
-  unfold negInfty
-  rw [isHyperbolicWith_real.extGromovProduct_eq_liminf (isRepresentedBy_mk _)
-    (isRepresentedBy_const x)]
-  refine Tendsto.liminf_eq (tendsto_const_nhds.congr' ?_)
-  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (max (-x) (-p))] with n hn
-  rw [show gromovProduct p (-(n : ℝ)) x = max (p - x) 0 by grind [gromovProduct_real]]
-  simp
+  have h := (IsometryEquiv.neg ℝ).extGromovProduct_ofBoundary_map_ofSpace_apply
+    (-p) posInfty (-x)
+  rw [extGromovProduct_posInfty_ofSpace, neg_sub_neg] at h
+  simpa [posInfty, negInfty, GromovBoundary.map_mk, Function.comp_def] using h
 
 /-- Every real base point lies between the two ends, so their product vanishes. -/
 @[simp]
@@ -219,8 +222,7 @@ theorem hasBasis_nhds_negInfty :
     (𝓝 (ofBoundary negInfty)).HasBasis (fun R : ℝ≥0∞ ↦ R < ∞) fun R ↦
       insert (ofBoundary negInfty) (ofSpace '' Set.Iio (-R.toReal)) := by
   refine (hasBasis_nhds_real_end negInfty).congr (fun _ ↦ Iff.rfl) fun R hR ↦ ?_
-  have hneg (x : ℝ) : R.toReal < -x ↔ x < -R.toReal := by
-    rw [← neg_lt_neg_iff, neg_neg]
+  have hneg (x : ℝ) : R.toReal < -x ↔ x < -R.toReal := lt_neg
   simp [ENNReal.lt_ofReal_iff_toReal_lt hR.ne, Set.Iio, hneg]
 
 end GromovBordification
