@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.PosetPolytope.Volume
 public import Mathlib.Algebra.BigOperators.Finprod
 import Mathlib.Data.Set.Finite.Lemmas
-import Mathlib.LinearAlgebra.Pi
 import TauCeti.Order.Chain.Maximal
 
 /-!
