@@ -11,8 +11,9 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 /-!
 # Unimodality of `x exp (1 - x)`
 
-The function `x ↦ x exp (1 - x)` increases up to `1` and decreases thereafter. This controls
-powers of the same function in the rescaled profile of Gamma kernels.
+The function `x ↦ x exp (1 - x)` increases up to `1` and decreases thereafter, so outside an
+interval `(a, b)` containing `1` it is at most the larger of its values at `a` and `b`. This
+controls powers of the same function in the rescaled profile of Gamma kernels.
 -/
 
 public section
@@ -47,5 +48,13 @@ theorem strictAntiOn_mul_exp_one_sub : StrictAntiOn (fun x : ℝ ↦ x * exp (1 
   rw [interior_Ici, mem_Ioi] at hx
   rw [(hasDerivAt_mul_exp_one_sub x).deriv]
   exact mul_neg_of_neg_of_pos (sub_neg.mpr hx) (exp_pos _)
+
+/-- For `a ≤ 1 ≤ b`, the function `x exp (1 - x)` is at most the larger of its values at `a` and `b`
+at every `x` with `x ≤ a` or `b ≤ x`. -/
+theorem mul_exp_one_sub_le_max {a b x : ℝ} (ha : a ≤ 1) (hb : 1 ≤ b) (hx : x ≤ a ∨ b ≤ x) :
+    x * exp (1 - x) ≤ max (a * exp (1 - a)) (b * exp (1 - b)) := by
+  rcases hx with hx | hx
+  · exact (strictMonoOn_mul_exp_one_sub.monotoneOn (hx.trans ha) ha hx).trans (le_max_left _ _)
+  · exact (strictAntiOn_mul_exp_one_sub.antitoneOn hb (hb.trans hx) hx).trans (le_max_right _ _)
 
 end TauCeti

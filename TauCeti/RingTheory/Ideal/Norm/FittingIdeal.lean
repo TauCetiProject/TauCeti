@@ -7,14 +7,21 @@ module
 
 public import Mathlib.RingTheory.Ideal.Norm.RelNorm
 public import TauCeti.RingTheory.FittingIdeal.Basic
+import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import Mathlib.RingTheory.Ideal.MonicSpan
+import TauCeti.GroupTheory.Index.Exact
 import TauCeti.RingTheory.FittingIdeal.Projective.Determinant
 import TauCeti.RingTheory.FittingIdeal.Prod
+import TauCeti.RingTheory.FittingIdeal.PruferDomain
 import TauCeti.RingTheory.Norm.IntegralRestrict
+import TauCeti.RingTheory.PruferDomain.Dedekind
 import TauCeti.RingTheory.RamificationInertia.Inertia
 
 /-!
-# Relative ideal norms as Fitting ideals
+# Ideal norms and Fitting ideals
+
+Over an infinite Dedekind domain, the absolute norm of the zeroth Fitting ideal of a finitely
+generated module equals its cardinality (`TauCeti.absNorm_fittingIdeal_zero_eq_natCard`).
 
 For a finite torsion-free extension of Dedekind domains the relative norm of an ideal is
 the zeroth Fitting ideal of its quotient. If the base ring maps onto the quotient,
@@ -29,6 +36,25 @@ public section
 
 open TauCeti Module
 open scoped nonZeroDivisors
+
+/-- Over an infinite Dedekind domain, the absolute norm of the zeroth Fitting ideal of a
+finitely generated module equals its cardinality, interpreted as zero for an infinite module. -/
+theorem TauCeti.absNorm_fittingIdeal_zero_eq_natCard {R M : Type*} [CommRing R]
+    [IsDedekindDomain R] [Infinite R] [AddCommGroup M] [Module R M] [Module.Finite R M] :
+    (fittingIdeal R M 0).absNorm = Nat.card M := by
+  induction ‹Module.Finite R M› using
+    IsNoetherianRing.induction_on_isQuotientEquivQuotientPrime R with
+  | subsingleton N =>
+    rw [fittingIdeal_zero_eq_top_iff.mpr inferInstance, Ideal.absNorm_top,
+      Nat.card_of_subsingleton 0]
+  | quotient N p e =>
+    rw [fittingIdeal_congr e, fittingIdeal_quotient_zero, Ideal.absNorm_eq_natCard]
+    exact Nat.card_congr e.toEquiv.symm
+  | exact N₁ N₂ N₃ f g hf hg hfg h₁ h₃ =>
+    rw [fittingIdeal_zero_eq_mul_of_exact_of_isPruferDomain hf hg hfg, map_mul, h₁, h₃]
+    refine (AddMonoidHom.card_eq_card_mul_card_of_exact f.toAddMonoidHom g.toAddMonoidHom
+      hf ?_ hg).symm
+    rw [← LinearMap.range_toAddSubgroup, ← LinearMap.ker_toAddSubgroup, hfg.linearMap_ker_eq]
 
 namespace Ideal
 

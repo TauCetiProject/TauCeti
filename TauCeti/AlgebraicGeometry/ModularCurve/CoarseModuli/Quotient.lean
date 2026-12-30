@@ -8,9 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Atlas
 public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.TransitiveAction
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 import TauCeti.AlgebraicGeometry.ModularCurve.YFull
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.FieldPoints
-import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Restrict
+import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.BaseChange
 
 /-!
 # Coarse moduli schemes as quotients of rigidified moduli schemes
@@ -30,6 +31,11 @@ has the coarse moduli scheme `𝕄(𝒫, [Γ(N)]^naive)/GL₂(ℤ/N)`.
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isCoarseAtlas_projection`: the projection
   `𝕄(𝒫, 𝒬) ⟶ 𝕄(𝒫, 𝒬)/G` is a coarse atlas for `𝒫`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.isUniversalOver_projection`: this projection is universal
+  over every flat scheme over the quotient, and over every one on which the order of `G` is
+  invertible.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.exists_isCoarseAtlas_of_natCast_ne_zero`: a coarse atlas
+  with these properties exists if some `N ≥ 3` is invertible on `B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.exists_coarseModuliData_of_natCast_ne_zero`: the coarse
   moduli scheme exists, and is affine over `B`, if some `N ≥ 3` is invertible on `B`.
 
@@ -50,6 +56,36 @@ open InvariantQuotient
 
 variable {B : Scheme.{u}} {P Q : ModuliProblem B} {V : EllObj B}
   (R : (P ⊗ Q).RepresentableBy V) {G : Type v} [Group G] [Finite G] {ρ : G →* Aut Q}
+
+/-- Let `V` represent `(𝒫, 𝒬)`, with an action of a finite group `G` on `𝒬`, and let
+`i : O ⟶ V.base/G` be a morphism. If `i` is flat, or if the order of `G` is invertible on `O`, then
+the projection `V.base ⟶ V.base/G` is universal over `i` for the `𝒫`-structure of `V`. -/
+theorem isUniversalOver_projection (hσ : HasInvariantAffineCover (simultaneousBaseAction R ρ))
+    {O : Scheme.{u}} {i : O ⟶ quotient (simultaneousBaseAction R ρ)}
+    (hi : Flat i ∨ Scheme.IsInvertibleOn (Nat.card G) O) :
+    IsUniversalOver (R.homEquiv (𝟙 V)).1 (projection (simultaneousBaseAction R ρ) hσ) i := by
+  refine isUniversalOver_iff.mpr fun Z h hh ↦ ?_
+  let q := projection (simultaneousBaseAction R ρ) hσ
+  let p := V.baseChangeFunctorHom (Over.mk (pullback.fst q i))
+  have hp : p.base = pullback.fst q i := EllObj.baseChangeFunctorHom_base _
+  have hg (g : G) : pullback.fst q i ≫ (simultaneousBaseAction R ρ g).asIso.hom ≫ q =
+      pullback.snd q i ≫ i := by rw [asIso_hom_projection, pullback.condition]
+  refine existsUnique_comp_eq_of_isPullback_projection hσ hi (IsPullback.of_hasPullback q i)
+    (σ' := fun g ↦ pullback.lift (pullback.fst q i ≫ (simultaneousBaseAction R ρ g).asIso.hom)
+      (pullback.snd q i) (by rw [Category.assoc, hg])) (fun g ↦ pullback.lift_fst _ _ _)
+    (fun g ↦ pullback.lift_snd _ _ _) h fun g ↦ ?_
+  have hpg : (p ≫ (simultaneousAction R ρ g).asIso.hom).base =
+      pullback.fst q i ≫ (simultaneousBaseAction R ρ g).asIso.hom := by
+    rw [EllObj.comp_base, hp, simultaneousBaseAction_asIso_hom]
+    -- the two sides differ in the base of `V.baseChangeFunctor.obj T`, which is `T.left` by
+    -- definition of `baseChangeFunctor`
+    rfl
+  have := hh (p ≫ (simultaneousAction R ρ g).asIso.hom) p (pullback.snd q i)
+    (by rw [hpg]; exact (Category.assoc _ _ _).trans (hg g))
+    (by rw [hp]; exact pullback.condition)
+    (by rw [map_fst_homEquiv_id, map_fst_homEquiv_id, homEquiv_comp_simultaneousAction_hom])
+  simp only [hpg, hp] at this
+  exact this.trans ((congrArg (· ≫ h) (pullback.lift_fst_snd _ _)).trans (Category.id_comp h))
 
 /-- **The quotient of the rigidified moduli scheme is a coarse moduli scheme.** Let `V` represent
 `(𝒫, 𝒬)`, where `𝒬` is étale and surjective over `Ell/B` with an action `ρ` of a finite group `G`
@@ -72,28 +108,7 @@ theorem isCoarseAtlas_projection (D : Q.RelRepData) (he : D.HasProperty @Etale)
     refine hρ.base_comp_eq D he R _ (fun g ↦ ?_) k l ?_
     · rw [← simultaneousBaseAction_asIso_hom, asIso_hom_projection]
     · rwa [map_fst_homEquiv_id, map_fst_homEquiv_id] at hkl
-  existsUnique_comp_eq {O Z} i _ h hh := by
-    let q := projection (simultaneousBaseAction R ρ) hσ
-    let p := V.baseChangeFunctorHom (Over.mk (pullback.fst q i))
-    have hp : p.base = pullback.fst q i := EllObj.baseChangeFunctorHom_base _
-    have hg (g : G) : pullback.fst q i ≫ (simultaneousBaseAction R ρ g).asIso.hom ≫ q =
-        pullback.snd q i ≫ i := by rw [asIso_hom_projection, pullback.condition]
-    refine existsUnique_comp_eq_of_isPullback_projection hσ (IsPullback.of_hasPullback q i)
-      (σ' := fun g ↦ pullback.lift (pullback.fst q i ≫ (simultaneousBaseAction R ρ g).asIso.hom)
-        (pullback.snd q i) (by rw [Category.assoc, hg])) (fun g ↦ pullback.lift_fst _ _ _) h
-      fun g ↦ ?_
-    have hpg : (p ≫ (simultaneousAction R ρ g).asIso.hom).base =
-        pullback.fst q i ≫ (simultaneousBaseAction R ρ g).asIso.hom := by
-      rw [EllObj.comp_base, hp, simultaneousBaseAction_asIso_hom]
-      -- the two sides differ in the base of `V.baseChangeFunctor.obj T`, which is `T.left` by
-      -- definition of `baseChangeFunctor`
-      rfl
-    have := hh (p ≫ (simultaneousAction R ρ g).asIso.hom) p (pullback.snd q i)
-      (by rw [hpg]; exact (Category.assoc _ _ _).trans (hg g))
-      (by rw [hp]; exact pullback.condition)
-      (by rw [map_fst_homEquiv_id, map_fst_homEquiv_id, homEquiv_comp_simultaneousAction_hom])
-    simp only [hpg, hp] at this
-    exact this.trans ((congrArg (· ≫ h) (pullback.lift_fst_snd _ _)).trans (Category.id_comp h))
+  isUniversalOver _ _ := isUniversalOver_projection R hσ (.inl inferInstance)
   exists_comp_eq t := (projection (simultaneousBaseAction R ρ) hσ).exists_comp_eq_of_isIntegralHom t
   exists_lifts {K _ _ x y} hxy := by
     obtain ⟨g, hg⟩ := exists_comp_eq_of_comp_projection_eq hσ hxy
@@ -103,15 +118,18 @@ theorem isCoarseAtlas_projection (D : Q.RelRepData) (he : D.HasProperty @Etale)
     · rw [EllObj.id_base, Category.comp_id]
     · rw [← simultaneousBaseAction_asIso_hom, hg]
 
-/-- A relatively representable moduli problem `𝒫` which is affine over `Ell/B` has a coarse moduli
-scheme, affine over `B`, if there is a rigidifier `𝒬`: a problem represented by an elliptic curve
-over an affine `B`-scheme, étale and surjective over `Ell/B`, with an action of a finite group
-transitive on geometric points. -/
-theorem exists_coarseModuliData_of_actsTransitivelyOnGeometricPoints (D : P.RelRepData)
+/-- A relatively representable moduli problem `𝒫` which is affine over `Ell/B` has a coarse atlas
+`q : V.base ⟶ M`, with `M` affine over `B`, if there is a rigidifier `𝒬`: a problem represented by
+an elliptic curve over an affine `B`-scheme, étale and surjective over `Ell/B`, with an action of a
+finite group `G` transitive on geometric points. Moreover `q` is universal over every flat `O ⟶ M`,
+and over every `O ⟶ M` such that the order of `G` is invertible on `O`. -/
+theorem exists_isCoarseAtlas_of_actsTransitivelyOnGeometricPoints (D : P.RelRepData)
     (hD : D.HasProperty @IsAffineHom) (DQ : Q.RelRepData) (he : DQ.HasProperty @Etale)
     (hs : DQ.HasProperty @Surjective) (hρ : ActsTransitivelyOnGeometricPoints ρ) {U : EllObj B}
     (RQ : Q.RepresentableBy U) [IsAffineHom U.structureMap] :
-    ∃ C : CoarseModuliData P, IsAffineHom C.structureMap ∧ C.IsZariskiLocal := by
+    ∃ (V : EllObj B) (s : P.obj (op V)) (M : Scheme.{u}) (q : V.base ⟶ M) (f : M ⟶ B),
+      IsCoarseAtlas s q f ∧ IsAffineHom f ∧ ∀ {O : Scheme.{u}} {i : O ⟶ M},
+        Flat i ∨ Scheme.IsInvertibleOn (Nat.card G) O → IsUniversalOver s q i := by
   let R := D.tensorRepresentableBy RQ
   have hB := simultaneousBaseAction_asIso_hom_comp_structureMap R ρ
   have : IsAffineHom (U.baseChangeFunctor.obj (D.rep U)).structureMap := by
@@ -121,10 +139,30 @@ theorem exists_coarseModuliData_of_actsTransitivelyOnGeometricPoints (D : P.RelR
     -- the base of `U.baseChangeFunctor.obj T` is `T.left`, by definition of `baseChangeFunctor`
     exact inferInstanceAs (IsAffineHom (f ≫ U.structureMap))
   have hσ := hasInvariantAffineCover_of_isAffineHom _ hB
-  have h := isCoarseAtlas_projection R DQ he hs hρ hσ
-  refine ⟨h.coarseModuliData, ?_, h.isZariskiLocal_coarseModuliData⟩
-  rw [h.coarseModuliData_structureMap]
-  exact isAffineHom_desc _ hB
+  exact ⟨_, _, _, _, _, isCoarseAtlas_projection R DQ he hs hρ hσ, isAffineHom_desc _ hB,
+    isUniversalOver_projection R hσ⟩
+
+/-- **Coarse atlases where some `N ≥ 3` is invertible.** A relatively representable moduli problem
+`𝒫` which is affine over `Ell/B` has a coarse atlas `q : V.base ⟶ M`, with `M` affine over `B`.
+Moreover `q` is universal over every flat `O ⟶ M`, and over every `O ⟶ M` such that the order of
+`GL₂(ℤ/N)` is invertible on `O`. -/
+theorem exists_isCoarseAtlas_of_natCast_ne_zero {N : ℕ} (h3 : 3 ≤ N)
+    (hN : ∀ b : B, (N : B.residueField b) ≠ 0) (D : P.RelRepData)
+    (hD : D.HasProperty @IsAffineHom) :
+    ∃ (V : EllObj B) (s : P.obj (op V)) (M : Scheme.{u}) (q : V.base ⟶ M) (f : M ⟶ B),
+      IsCoarseAtlas s q f ∧ IsAffineHom f ∧ ∀ {O : Scheme.{u}} {i : O ⟶ M},
+        Flat i ∨ Scheme.IsInvertibleOn (Nat.card (GL (Fin 2) (ZMod N))) O →
+          IsUniversalOver s q i := by
+  have : NeZero N := ⟨by omega⟩
+  have : Finite (GL (Fin 2) (ZMod N))ᵐᵒᵖ :=
+    have : Finite (GL (Fin 2) (ZMod N)) :=
+      inferInstanceAs (Finite (Matrix (Fin 2) (Fin 2) (ZMod N))ˣ)
+    .of_equiv _ MulOpposite.opEquiv
+  rw [Nat.card_congr (MulOpposite.opEquiv (α := GL (Fin 2) (ZMod N)))]
+  exact exists_isCoarseAtlas_of_actsTransitivelyOnGeometricPoints D hD
+    (gammaNaiveRelRepData (B := B) (N := N)) hasProperty_etale_gammaNaiveRelRepData
+    (hasProperty_surjective_gammaNaiveRelRepData hN)
+    actsTransitivelyOnGeometricPoints_gammaNaiveAction (gammaNaiveRepresentableBy B h3)
 
 /-- **Coarse moduli schemes where some `N ≥ 3` is invertible** (Katz–Mazur 8.1.1). A relatively
 representable moduli problem `𝒫` which is affine over `Ell/B` has a coarse moduli scheme, affine
@@ -133,14 +171,7 @@ theorem exists_coarseModuliData_of_natCast_ne_zero {N : ℕ} (h3 : 3 ≤ N)
     (hN : ∀ b : B, (N : B.residueField b) ≠ 0) (D : P.RelRepData)
     (hD : D.HasProperty @IsAffineHom) :
     ∃ C : CoarseModuliData P, IsAffineHom C.structureMap ∧ C.IsZariskiLocal := by
-  have : NeZero N := ⟨by omega⟩
-  have : Finite (GL (Fin 2) (ZMod N))ᵐᵒᵖ :=
-    have : Finite (GL (Fin 2) (ZMod N)) :=
-      inferInstanceAs (Finite (Matrix (Fin 2) (Fin 2) (ZMod N))ˣ)
-    .of_equiv _ MulOpposite.opEquiv
-  exact exists_coarseModuliData_of_actsTransitivelyOnGeometricPoints D hD
-    (gammaNaiveRelRepData (B := B) (N := N)) hasProperty_etale_gammaNaiveRelRepData
-    (hasProperty_surjective_gammaNaiveRelRepData hN)
-    actsTransitivelyOnGeometricPoints_gammaNaiveAction (gammaNaiveRepresentableBy B h3)
+  obtain ⟨_, _, _, _, _, h, hf, -⟩ := exists_isCoarseAtlas_of_natCast_ne_zero h3 hN D hD
+  exact ⟨h.coarseModuliData, hf, h.isZariskiLocal_coarseModuliData⟩
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

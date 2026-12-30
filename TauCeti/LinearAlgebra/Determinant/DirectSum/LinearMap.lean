@@ -64,6 +64,7 @@ given by bijectivity multiply
 * `LinearMap.detLineProdMapEquiv_detLineCongr_prodCongr`: naturality under products of commuting
   squares.
 * `LinearMap.detLineProdMapEquiv_detLineCongrOfEq`,
+  `LinearMap.detLineCongrOfEq_detLineProdMapEquiv_symm_tmul`,
   `LinearMap.detLineCongrOfEq_neg_one_pow_smul_detLineProdMapEquiv_symm_tmul`: compatibility with
   the identifications of the determinant lines of equal maps.
 * `LinearMap.detLineEquivOfBijective_detLineProdMapEquiv_symm_tmul`: for bijective maps the
@@ -805,6 +806,18 @@ theorem detLineProdMapEquiv_detLineCongrOfEq (hf : f = f₁) (hg : g = g₁)
     detLineProdMapEquiv f₁ g₁ (detLineCongrOfEq (congrArg₂ prodMap hf hg) x) =
       TensorProduct.congr (detLineCongrOfEq hf) (detLineCongrOfEq hg)
         (detLineProdMapEquiv f g x) := by
+  subst hf hg
+  simp
+
+variable {f g} in
+/-- **The direct sum of elements of determinant lines of equal maps.** For `f = f₁` and `g = g₁`,
+the direct sum of `x` and `y`, read in the determinant line of a map `l` equal to `f.prodMap g`, is
+the direct sum of the identifications of `x` and `y` in the determinant lines of `f₁` and `g₁`. -/
+theorem detLineCongrOfEq_detLineProdMapEquiv_symm_tmul {l : M × M' →ₗ[K] N × N'} (hf : f = f₁)
+    (hg : g = g₁) (h : f.prodMap g = l) (x : f.detLine) (y : g.detLine) :
+    detLineCongrOfEq h ((detLineProdMapEquiv f g).symm (x ⊗ₜ y)) =
+      detLineCongrOfEq ((congrArg₂ prodMap hf hg).symm.trans h)
+        ((detLineProdMapEquiv f₁ g₁).symm (detLineCongrOfEq hf x ⊗ₜ detLineCongrOfEq hg y)) := by
   subst hf hg
   simp
 

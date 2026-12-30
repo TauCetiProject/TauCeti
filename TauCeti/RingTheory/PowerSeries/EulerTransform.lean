@@ -68,6 +68,8 @@ calculation in these proofs uses the existing `PowerSeries.coeff_expand` and
   `PowerSeries.expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow`,
   `PowerSeries.expand_invOneSubPow_zpow_natCast`: the factor
   `expand r _ ↑(invOneSubPow R 1 ^ e)` is `(1 - X ^ r) ^ (-e)`.
+* `PowerSeries.one_add_X_pow_pow_mul_expand_two_expand_invOneSubPow_zpow_natCast`:
+  `(1 + X ^ r) ^ k (1 - X ^ (2 r)) ^ (-k) = (1 - X ^ r) ^ (-k)`.
 * `PowerSeries.X_pow_dvd_expand_invOneSubPow_zpow_sub`: `(1 - X ^ r) ^ (-k) = 1 + k X ^ r` modulo
   `X ^ (r + 1)`.
 * `PowerSeries.hasProd_expand_invOneSubPow_one` and
@@ -147,6 +149,25 @@ theorem expand_invOneSubPow_zpow_natCast (r : ℕ) (hr : r ≠ 0) (k : ℕ) :
     expand r hr (↑(invOneSubPow R 1 ^ (k : ℤ)) : R⟦X⟧) = invOfUnit (1 - X ^ r) 1 ^ k := by
   refine left_inv_eq_right_inv (expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow r hr k) ?_
   rw [← mul_pow, mul_invOfUnit _ _ (by simp [hr]), one_pow]
+
+/-- Multiplying the integral Euler factor `(1 - X ^ (2 r)) ^ (-k)` by `(1 + X ^ r) ^ k` gives the
+factor `(1 - X ^ r) ^ (-k)`. The factor `(1 - X ^ (2 r)) ^ (-k)` is written as
+`(1 - X ^ r) ^ (-k)` with `X ^ 2` substituted for `X`. -/
+theorem one_add_X_pow_pow_mul_expand_two_expand_invOneSubPow_zpow_natCast (r : ℕ) (hr : r ≠ 0)
+    (k : ℕ) :
+    (1 + X ^ r) ^ k *
+        expand 2 two_ne_zero (expand r hr (↑(invOneSubPow R 1 ^ (k : ℤ)) : R⟦X⟧)) =
+      expand r hr (↑(invOneSubPow R 1 ^ (k : ℤ)) : R⟦X⟧) := by
+  have h := expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow (R := R) r hr k
+  have h2 := congrArg (expand 2 two_ne_zero) h
+  simp only [map_mul, map_pow, map_sub, map_one, expand_X] at h2
+  refine left_inv_eq_right_inv ?_ ((mul_comm _ _).trans h)
+  calc
+    _ = expand 2 two_ne_zero (expand r hr (↑(invOneSubPow R 1 ^ (k : ℤ)) : R⟦X⟧)) *
+        ((1 + X ^ r) * (1 - X ^ r)) ^ k := by rw [mul_pow]; ring
+    _ = expand 2 two_ne_zero (expand r hr (↑(invOneSubPow R 1 ^ (k : ℤ)) : R⟦X⟧)) *
+        (1 - (X ^ 2) ^ r) ^ k := by congr 2; ring
+    _ = 1 := h2
 
 /-- `(1 - X ^ r) ^ (-k)` is `1` modulo `X ^ r`. -/
 theorem X_pow_dvd_expand_invOneSubPow_zpow_sub_one (r : ℕ) (hr : r ≠ 0) (k : ℤ) :

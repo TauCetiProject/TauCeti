@@ -66,7 +66,8 @@ The fibers of `pi F` for `I : Type w` and `F i` with values in `Cat.{v', u'}` li
 * `TauCeti.Stack.terminal`: the terminal pseudofunctor, with `terminal.lift`, `terminal.homMk`,
   `terminal.hom_ext` and `terminal.isEquivalence_lift_app`.
 * `TauCeti.Stack.terminal.point`: the strong transformation from the terminal pseudofunctor given by
-  a family of objects of the fibers that is compatible with pullback.
+  a family of objects of the fibers that is compatible with pullback, with
+  `TauCeti.Stack.terminal.pointIso` for isomorphisms between such transformations.
 -/
 
 open CategoryTheory Bicategory Opposite
@@ -600,6 +601,42 @@ lemma point_naturality_inv_app {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
   rfl
 
 end point
+
+section pointIso
+
+variable {φ ψ : terminal ⟶ K}
+  (e : ∀ X (x : (terminal (C := C)).obj X), (φ.app X).toFunctor.obj x ≅ (ψ.app X).toFunctor.obj x)
+  (he : ∀ {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (x : (terminal (C := C)).obj X),
+    (e Y ((terminal.map f).toFunctor.obj x)).hom ≫ (ψ.naturality f).hom.toNatTrans.app x =
+      (φ.naturality f).hom.toNatTrans.app x ≫ (K.map f).toFunctor.map (e X x).hom)
+
+/-- An isomorphism between two strong transformations from the terminal pseudofunctor to `K`, given
+by isomorphisms between their values which are compatible with the naturality isomorphisms.
+Naturality in the fibers is automatic, because their only morphisms are identities. -/
+def pointIso : φ ≅ ψ :=
+  Pseudofunctor.StrongTrans.isoMk
+    (fun X ↦ Cat.Hom.isoMk (NatIso.ofComponents (e X) fun {x y} g ↦ by
+      obtain rfl : x = y := Subsingleton.elim (α := (terminal (C := C)).obj X) x y
+      rw [show g = 𝟙 _ from (instIsThinObj X x x).elim _ _, CategoryTheory.Functor.map_id,
+        CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]))
+    fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ (he f)
+
+/-- The components of `terminal.pointIso` are the given isomorphisms. -/
+@[simp]
+lemma pointIso_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
+    (x : (terminal (C := C)).obj X) :
+    ((pointIso e he).hom.as.app X).toNatTrans.app x = (e X x).hom :=
+  rfl
+
+/-- The components of the inverse of `terminal.pointIso` are the inverses of the given
+isomorphisms. -/
+@[simp]
+lemma pointIso_inv_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
+    (x : (terminal (C := C)).obj X) :
+    ((pointIso e he).inv.as.app X).toNatTrans.app x = (e X x).inv :=
+  rfl
+
+end pointIso
 
 end terminal
 
