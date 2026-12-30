@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.BaseChange
+public import TauCeti.Algebra.Category.ModuleCat.BaseChangeTwist.Basic
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Mixed
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Twist
 
 /-!
 # Base change of first-order and mixed restrictions of scalars
@@ -37,6 +38,9 @@ the derivations by inner derivations. No flatness is assumed.
   changes of the derivations by inner derivations.
 * `CommAlgCat.restrictScalarsCongr_trans_moduleCatBaseChangeCompFirstOrder`: compatibility with
   replacing the derivations by equal ones.
+* `CommAlgCat.isLeftLinear_moduleCatBaseChangeCompFirstOrder_hom`: if a monoid acts compatibly on
+  `R ⊗[k] Λ` and `S ⊗[k] Λ`, and `P` and `Q` have compatible inner corrections, then the comparison
+  for `1 + e P` is equivariant for the twists of modules.
 -/
 
 public section
@@ -63,6 +67,13 @@ variable {e f : R} (he : e * e = 0) (hf : f * f = 0) {e' f' : S}
       ((P' : Module.End R (R ⊗[k] Λ)) x) =
     (Q' : Module.End S (S ⊗[k] Λ)) (Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) x))
 
+include hge in
+/-- The map `g ⊗ id` carries multiplication by `e` to multiplication by `e' = g e`. -/
+private lemma tensorProductMap_smul (x : R ⊗[k] Λ) :
+    Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (e • x) =
+      e' • Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) x := by
+  simp [Algebra.smul_def, Algebra.TensorProduct.algebraMap_apply, hge]
+
 /-- Base change commutes with restriction of scalars along first-order automorphisms `1 + e P` over
 `R` and `1 + g(e) Q` over `S`, for derivations `P` and `Q` which are intertwined by `g ⊗ id`. -/
 noncomputable def moduleCatBaseChangeCompFirstOrder :
@@ -72,8 +83,8 @@ noncomputable def moduleCatBaseChangeCompFirstOrder :
       ModuleCat.restrictScalars.{u} (firstOrderAlgEquiv e he P).toRingHom ⋙
         moduleCatBaseChange Λ g :=
   moduleCatBaseChangeCompRestrictScalars (firstOrderAlgEquiv e he P).commutes
-    (firstOrderAlgEquiv e' _ Q).commutes (map_firstOrderAlgEquiv_apply he _ (fun x => by
-      simp [Algebra.smul_def, Algebra.TensorProduct.algebraMap_apply, hge]) hP)
+    (firstOrderAlgEquiv e' _ Q).commutes (map_firstOrderAlgEquiv_apply he _
+      (tensorProductMap_smul g hge) hP)
 
 /-- The comparison sends `s ⊗ m` to `s ⊗ m`. -/
 theorem moduleCatBaseChangeCompFirstOrder_hom_app_hom_tmul (M : ModuleCat.{u} (R ⊗[k] Λ))
@@ -140,8 +151,7 @@ theorem firstOrderRestrictionInnerIso_trans_moduleCatBaseChangeCompFirstOrder {b
       ModuleCat.hom_comp]
     have hu : (1 + e' • b' : S ⊗[k] Λ) =
         Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (1 + e • b) := by
-      rw [map_add, map_one, Algebra.smul_def, Algebra.smul_def, map_mul, hb', ← hge]
-      simp [Algebra.TensorProduct.algebraMap_apply]
+      rw [map_add, map_one, tensorProductMap_smul g hge, hb']
     -- Both composites send `s ⊗ m` to `s ⊗ (1 + e • b) • m`.
     have h₁ := (firstOrderRestrictionInnerIso_hom_app_apply
       (by rw [← hge, ← map_mul, he, map_zero]) b' hQ
@@ -269,5 +279,99 @@ theorem mixedRestrictionInnerIso_trans_moduleCatBaseChangeCompMixed
     Iso.trans_assoc, mixedRestrictionIso_trans_moduleCatBaseChangeCompMixed, ← Iso.trans_assoc, hF,
     Iso.trans_assoc, ← Functor.isoWhiskerRight_trans, ← hP₁, Functor.isoWhiskerRight_trans,
     ← Iso.trans_assoc, ← mixedRestrictionIso_trans_moduleCatBaseChangeCompMixed, Iso.trans_assoc]
+
+section Twist
+
+open MonoidalCategory MonoidalLeftAction Functor.LaxLeftLinear
+
+variable {H : Type*} [Monoid H]
+  {aR : H →* RingAut (R ⊗[k] Λ)} {aS : H →* RingAut (S ⊗[k] Λ)}
+  (hR : ∀ h r, aR h (algebraMap R (R ⊗[k] Λ) r) = algebraMap R (R ⊗[k] Λ) r)
+  (hS : ∀ h s, aS h (algebraMap S (S ⊗[k] Λ) s) = algebraMap S (S ⊗[k] Λ) s)
+  (hg : ∀ h x, Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (aR h x) =
+    aS h (Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) x))
+  {b : H → R ⊗[k] Λ} {b' : H → S ⊗[k] Λ} (hb : IsInnerCorrection aR P b)
+  (hb' : IsInnerCorrection aS Q b')
+
+include hge hg in
+/-- The units `1 - e (a h)⁻¹ (b h)` which define the lineators over `R` go to those over `S`. -/
+private lemma map_one_sub_smul_symm (h : H) {y : R ⊗[k] Λ} {y' : S ⊗[k] Λ}
+    (hy : Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) y = y') :
+    Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (1 - e • (aR h).symm y) =
+      1 - e' • (aS h).symm y' := by
+  have hs : Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) ((aR h).symm y) =
+      (aS h).symm y' := by
+    rw [RingEquiv.eq_symm_apply, ← hg, RingEquiv.apply_symm_apply, hy]
+  rw [map_sub, map_one, tensorProductMap_smul g hge, hs]
+
+/-- A morphism out of the twist of a base change, after a restriction of scalars along an
+endomorphism `σ` of `S ⊗[k] Λ`, is determined by its values on the twisted tensors `s ⊗ m`. -/
+private lemma twist_restrictScalars_moduleCatBaseChange_hom_ext {σ : S ⊗[k] Λ →+* S ⊗[k] Λ}
+    (c : Discrete H) {M : ModuleCat.{u} (R ⊗[k] Λ)} {N : ModuleCat.{u} (S ⊗[k] Λ)}
+    {φ ψ : letI := aS.restrictScalarsMonoidalLeftAction.{u}
+      c ⊙ₗ (moduleCatBaseChange Λ g ⋙ ModuleCat.restrictScalars.{u} σ).obj M ⟶ N}
+    (h : ∀ (s : S) (m : M), φ.hom (aS.twistElem c (moduleCatBaseChangeTmul Λ g s m)) =
+      ψ.hom (aS.twistElem c (moduleCatBaseChangeTmul Λ g s m))) : φ = ψ := by
+  let := aS.restrictScalarsMonoidalLeftAction.{u}
+  refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+  obtain ⟨x, rfl⟩ := aS.exists_twistElem_eq c x
+  -- Restriction of scalars does not change the underlying group, so induction on elements of the
+  -- base change applies.
+  induction x using moduleCatBaseChange_obj_inductionOn with
+  | add x y hx hy =>
+    have hφ := φ.hom.map_add (aS.twistElem c x) (aS.twistElem c y)
+    have hψ := ψ.hom.map_add (aS.twistElem c x) (aS.twistElem c y)
+    exact hφ.trans (.trans (congrArg₂ _ hx hy) hψ.symm)
+  | tmul s m => exact h s m
+
+/-- **The base-change comparison of first-order restrictions is equivariant.** Let a monoid `H` act
+on `R ⊗[k] Λ` and `S ⊗[k] Λ` compatibly with `g`, and let the inner corrections `b` of `P` and `b'`
+of `Q` be compatible with `g`. Then the comparison is compatible with the equivariant structures on
+base change and on the restrictions of scalars. -/
+theorem isLeftLinear_moduleCatBaseChangeCompFirstOrder_hom
+    (hbb' : ∀ h, Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (b h) = b' h) :
+    letI := aR.restrictScalarsMonoidalLeftAction.{u}
+    letI := aS.restrictScalarsMonoidalLeftAction.{u}
+    letI := moduleCatBaseChangeLeftLinear hR hS hg
+    letI := leftLinearRestrictScalarsFirstOrder.{u} he hR hb
+    letI := leftLinearRestrictScalarsFirstOrder.{u}
+      (show e' * e' = 0 by rw [← hge, ← map_mul, he, map_zero]) hS hb'
+    NatTrans.IsLeftLinear (moduleCatBaseChangeCompFirstOrder g he hge hP).hom (Discrete H) := by
+  have he' : e' * e' = 0 := by rw [← hge, ← map_mul, he, map_zero]
+  let := aR.restrictScalarsMonoidalLeftAction.{u}
+  let := aS.restrictScalarsMonoidalLeftAction.{u}
+  let := moduleCatBaseChangeLeftLinear hR hS hg
+  let := leftLinearRestrictScalarsFirstOrder.{u} he hR hb
+  let := leftLinearRestrictScalarsFirstOrder.{u} he' hS hb'
+  refine ⟨fun c M ↦ ?_⟩
+  rw [Functor.LaxLeftLinear.comp_μₗ, Functor.LaxLeftLinear.comp_μₗ]
+  refine twist_restrictScalars_moduleCatBaseChange_hom_ext g c fun s m ↦ ?_
+  set r : R ⊗[k] Λ := 1 - e • (aR c.as).symm (b c.as)
+  -- Both composites send `s ⊗ m` to `s ⊗ r m`. They are evaluated one factor at a time, and the
+  -- lemmas are applied as terms, since `rw` does not identify the underlying types of a module and
+  -- of its restriction of scalars.
+  have h₁ := (leftLinearRestrictScalarsFirstOrder_μₗ_twistElem he' hS hb' c
+    ((moduleCatBaseChange Λ g).obj M) (moduleCatBaseChangeTmul Λ g s m)).trans <|
+      congrArg (aS.twistElem c) <| (congrArg (· • moduleCatBaseChangeTmul Λ g s m)
+        (map_one_sub_smul_symm g hge hg c.as (hbb' c.as)).symm).trans
+          (tensorProductMap_smul_moduleCatBaseChangeTmul Λ g r s m)
+  have h₂ := moduleCatBaseChangeLeftLinear_μₗ_hom_twistElem hR hS hg c M s (r • m)
+  have h₃ := moduleCatBaseChangeCompFirstOrder_hom_app_hom_tmul g he hge hP (c ⊙ₗ M) s
+    (aR.twistElem c (r • m))
+  have h₄ := congrArg (aS.twistElem c)
+    (moduleCatBaseChangeCompFirstOrder_hom_app_hom_tmul g he hge hP M s m)
+  have h₅ := moduleCatBaseChangeLeftLinear_μₗ_hom_twistElem hR hS hg c
+    ((ModuleCat.restrictScalars (firstOrderAlgEquiv e he P).toRingHom).obj M) s m
+  have h₆ := (moduleCatBaseChange_map_hom_tmul Λ g (μₗ (ModuleCat.restrictScalars.{u}
+    (firstOrderAlgEquiv e he P).toRingHom) c M) s (aR.twistElem c
+      (X := (ModuleCat.restrictScalars (firstOrderAlgEquiv e he P).toRingHom).obj M) m)).trans <|
+    congrArg _ (leftLinearRestrictScalarsFirstOrder_μₗ_twistElem he hR hb c M m)
+  refine .trans (congrArg ((moduleCatBaseChangeCompFirstOrder g he hge hP).hom.app (c ⊙ₗ M)).hom
+    ((congrArg (μₗ (moduleCatBaseChange Λ g) c M).hom h₁).trans h₂)) (h₃.trans (.symm ?_))
+  exact (congrArg ((moduleCatBaseChange Λ g).map (μₗ (ModuleCat.restrictScalars.{u}
+    (firstOrderAlgEquiv e he P).toRingHom) c M)).hom
+      ((congrArg (μₗ (moduleCatBaseChange Λ g) c _).hom h₄).trans h₅)).trans h₆
+
+end Twist
 
 end CommAlgCat
