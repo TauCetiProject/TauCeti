@@ -58,6 +58,26 @@ theorem kerCotangentEquivTensorKaehler_toCotangent
   let := s.toAlgebra
   exact KaehlerDifferential.kerCotangentToTensor_toCotangent R A R x
 
+/-- The inverse of `kerCotangentEquivTensorKaehler` sends `1 ⊗ d a` to the conormal class of
+`a - s a`. -/
+@[simp]
+theorem kerCotangentEquivTensorKaehler_symm_one_tmul_D (a : A) :
+    letI := s.toAlgebra
+    s.kerCotangentEquivTensorKaehler.symm (1 ⊗ₜ[A] KaehlerDifferential.D R A a) =
+      (RingHom.ker (s : A →+* R)).toCotangent
+        ⟨a - algebraMap R A (s a), by simp [RingHom.mem_ker]⟩ := by
+  let := s.toAlgebra
+  apply s.kerCotangentEquivTensorKaehler.injective
+  rw [LinearEquiv.apply_symm_apply, kerCotangentEquivTensorKaehler_toCotangent]
+  simp
+
+/-- Projectivity of relative differentials implies projectivity of the conormal at every
+section. -/
+instance instProjectiveKerCotangent [Module.Projective A Ω[A⁄R]] :
+    Module.Projective R (RingHom.ker (s : A →+* R)).Cotangent := by
+  let := s.toAlgebra
+  exact Module.Projective.of_equiv s.kerCotangentEquivTensorKaehler.symm
+
 /-- Finiteness of relative differentials implies finiteness of the conormal at every section. -/
 instance instFiniteKerCotangent [Module.Finite A Ω[A⁄R]] :
     Module.Finite R (RingHom.ker (s : A →+* R)).Cotangent := by
