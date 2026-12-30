@@ -21,10 +21,13 @@ by every internal construction in models of `RCA₀`: pairing, finite-set and se
 primitive recursion, and the coded number systems.
 
 Each lemma takes the hypotheses `hB : M ⊨ basicAxioms` and `hI : M ⊨ sigma0kInd 0` that it
-uses; the operations are `L2.add`, `L2.mul`, `L2.lt` and `L2.le` interpreted in `N`. Every
-induction is an instance of the `Σ⁰₀` induction scheme for an explicit bounded formula, applied
-through `TauCeti.SecondOrderArithmetic.induction_of_models_sigma0kInd`; no induction over
-arbitrary predicates on `N` is used.
+uses; the operations are `L2.add`, `L2.mul`, `L2.lt` and `L2.le` interpreted in `N`. In the
+elementary arithmetic lemmas, every induction is an instance of the `Σ⁰₀` induction scheme for an
+explicit bounded formula, applied through
+`TauCeti.SecondOrderArithmetic.induction_of_models_sigma0kInd`; no induction over arbitrary
+predicates on `N` is used. The predicate-level minimization theorem
+`TauCeti.SecondOrderArithmetic.exists_least_of_induction` instead takes induction for the
+initial-segment property `fun b => ∀ y, L2.lt y b → ¬ P y` as a hypothesis.
 
 The Mathlib structures `L2.commSemiring` and `L2.linearOrder` (which depend on `hB` and `hI` and
 are installed locally via `letI := commSemiring hB hI` and `letI := linearOrder hB hI`) are
@@ -48,8 +51,9 @@ ordered-semiring and canonical-addition API (`L2.isStrictOrderedRing`,
   quotient and remainder.
 * `L2.commSemiring`, `L2.linearOrder`, `L2.isStrictOrderedRing`, and `L2.canonicallyOrderedAdd`:
   local Mathlib ordered-semiring and canonical-addition structures on `N`.
-* `TauCeti.SecondOrderArithmetic.exists_least_of_models_sigma0kInd_zero`: `Σ⁰₀` minimization
-  (least-number principle) in models of `basicAxioms` and `Σ⁰₀` induction.
+* `TauCeti.SecondOrderArithmetic.exists_least_of_induction`: predicate-level minimization
+  (least-number principle) in any model of `basicAxioms`, given induction for the
+  initial-segment property `fun b => ∀ y, L2.lt y b → ¬ P y`.
 * `TauCeti.SecondOrder.BoundedFormula.realize_boundExN_mono` and `realize_iff_exists_boundExN`:
   monotonicity and semantic equivalence of single-witness bounded truncation (`boundExN`) for
   arbitrary formulas in models of `basicAxioms` and `Σ⁰₀` induction.
@@ -680,32 +684,18 @@ namespace TauCeti.SecondOrderArithmetic
 open TauCeti.SecondOrder
 open scoped FirstOrder TauCeti.SecondOrder
 
-/-- `Σ⁰₀` minimization (least-number principle): in a model of the basic axioms and `Σ⁰₀`
-induction, every nonempty predicate on `N` defined by a `Σ⁰₀` formula (with number parameters
-`ρ` and set parameters `σ`) has an `L2.lt`-least element. -/
-theorem exists_least_of_models_sigma0kInd_zero {N : Type w} [L2.Structure N]
-    {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) {n s : ℕ}
-    (φ : BareFormula L2 (n + 1) s) (hφ : φ.IsSigma00) (ρ : Fin n → N)
-    (σ : Fin s → CodedSet M) {P : N → Prop}
-    (hP : ∀ x, φ.Realize M (Fin.snoc ρ x) σ ↔ P x) (hx : ∃ x, P x) :
+/-- Predicate-level minimization from induction for the initial-segment property
+`fun b => ∀ y, L2.lt y b → ¬ P y` in any model of `basicAxioms`. -/
+theorem exists_least_of_induction {N : Type w} [L2.Structure N]
+    {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) {P : N → Prop}
+    (hind : (∀ y, L2.lt y L2.zero → ¬ P y) →
+      (∀ b, (∀ y, L2.lt y b → ¬ P y) → ∀ y, L2.lt y (L2.add b L2.one) → ¬ P y) →
+      ∀ b y, L2.lt y b → ¬ P y)
+    (hx : ∃ x, P x) :
     ∃ x, P x ∧ ∀ y, L2.lt y x → ¬ P y := by
   by_contra hno
-  let φ' : BareFormula L2 (n + 2) s :=
-    φ.substBoundN (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc)) (&(Fin.last (n + 1))))
-  have hφ' : (L2.allLtN (&(Fin.last n)) (∼φ')).IsSigma0 0 :=
-    .of_isSigma00 (by simp [φ', hφ.substBoundN])
-  have hall : ∀ b : N, ∀ y : N, L2.lt y b → ¬ P y := by
-    refine induction_of_models_sigma0kInd hI (n := n) (s := s)
-      (L2.allLtN (&(Fin.last n)) (∼φ')) hφ' ρ σ ?_ ?_ ?_
-    · intro b
-      simp only [BareFormula.Realize, L2.realize_allLtN, BoundedFormula.realize_not,
-        FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr, Fin.snoc_last]
-      refine forall₂_congr fun y _ => not_congr ?_
-      refine (BoundedFormula.realize_substBoundN_snoc _ _ φ).trans ?_
-      simpa [BareFormula.Realize, Fin.snoc_castSucc] using hP y
-    · intro y hy
-      exact absurd hy (L2.not_lt_zero hB y)
-    · intro b ih y hy
+  have hall : ∀ b y, L2.lt y b → ¬ P y :=
+    hind (fun y hy => absurd hy (L2.not_lt_zero hB y)) fun b ih y hy => by
       rcases (L2.le_def y b).mp ((L2.lt_add_one_iff hB).mp hy) with hlt | rfl
       · exact ih y hlt
       · exact fun hb => hno ⟨y, hb, ih⟩
