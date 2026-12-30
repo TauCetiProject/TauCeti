@@ -25,12 +25,23 @@ locate the possible marked letters between successive cuts on a Frobenius orbit.
 
 ## Main results
 
+* `Equiv.Perm.isOrbitCut_iff`: a cut excludes marks at the next `J` iterates.
 * `Equiv.Perm.isOrbitCut_zpow_iff`: a cut at offset `a` excludes marks in `(a, a + J]`.
 * `Equiv.Perm.exists_isOrbitCut_zpow_neg`: with no three marks separated by two positive gaps
   at most `J`, there is a cut between one and `2 * J + 1` steps back from every point.
-* `Equiv.Perm.eq_add_one_or_eq_endpoint_of_mem_of_no_orbitCut_between`: under the same
+* `Equiv.Perm.eq_add_one_or_eq_of_isOrbitCut_of_not_isOrbitCut_of_mem`: under the same
   sparsity condition, after a cut and through an endpoint with no intervening cuts, marks
   occur only at offset `J + 1` or at the endpoint.
+
+## References
+
+The cut selection follows the sparse-cut step of
+`New.Lift.KummerChart.PairingSide.SidePairing.isScaledCupCoboundary_sparse_thick`
+in `grh/src/New/Congruences/Lifting/CutExponentBounds.lean` at the cited
+[ShortProof revision][source] (Apache 2.0, Copyright 2026 Anthropic, PBC). It uses integer offsets
+of an arbitrary permutation in place of Frobenius iterates on letters.
+
+[source]: https://github.com/lsernau/grh-lean/commit/72fead102f663d5c7a407964a13dc0cf9d977207
 -/
 
 public section
@@ -43,10 +54,14 @@ variable {α : Type*} {σ : Perm α} {T : Set α} {J : ℕ} {x : α}
 def IsOrbitCut (σ : Perm α) (T : Set α) (J : ℕ) (x : α) : Prop :=
   ∀ i ∈ Set.Ioc (0 : ℤ) (J : ℤ), (σ ^ i) x ∉ T
 
+/-- At a cut, no iterate at an offset in `(0, J]` belongs to the marked set. -/
+theorem isOrbitCut_iff :
+    σ.IsOrbitCut T J x ↔ ∀ i ∈ Set.Ioc (0 : ℤ) (J : ℤ), (σ ^ i) x ∉ T := Iff.rfl
+
 /-- At offset `a`, being a cut means there are no marks at offsets in `(a, a + J]`. -/
 theorem isOrbitCut_zpow_iff (a : ℤ) :
     σ.IsOrbitCut T J ((σ ^ a) x) ↔ ∀ b ∈ Set.Ioc a (a + J), (σ ^ b) x ∉ T := by
-  rw [IsOrbitCut]
+  rw [isOrbitCut_iff]
   constructor
   · intro h b hb
     obtain ⟨hba, hbJ⟩ := hb
@@ -86,7 +101,7 @@ theorem exists_isOrbitCut_zpow_neg (σ : Perm α) (T : Set α) (J : ℕ) (x : α
 /-- Suppose three marked positions on the orbit of `x` cannot have both positive gaps at most
 `J`. After a cut at `x`, if no offset strictly between zero and `n` is a cut, any mark at
 offset `0 < i ≤ n` has `i = J + 1` or `i = n`. -/
-theorem eq_add_one_or_eq_endpoint_of_mem_of_no_orbitCut_between
+theorem eq_add_one_or_eq_of_isOrbitCut_of_not_isOrbitCut_of_mem
     (h_sparse : ∀ {a b c : ℤ},
       b - a ∈ Set.Ioc (0 : ℤ) J → c - b ∈ Set.Ioc (0 : ℤ) J →
       (σ ^ a) x ∈ T → (σ ^ b) x ∈ T → (σ ^ c) x ∉ T)
@@ -98,7 +113,7 @@ theorem eq_add_one_or_eq_endpoint_of_mem_of_no_orbitCut_between
   left
   by_contra hne
   have hJ : (J : ℤ) + 1 < i := by
-    rw [IsOrbitCut] at hx
+    rw [isOrbitCut_iff] at hx
     have hiJ : ¬ i ≤ (J : ℤ) := fun hle ↦ hx i ⟨hi.1, hle⟩ hTi
     omega
   -- The two failed cuts show that this interior mark has a nearby mark on both sides.
