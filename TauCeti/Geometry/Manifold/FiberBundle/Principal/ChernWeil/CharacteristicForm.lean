@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.InvariantPolynomial.Characteristic
-public import TauCeti.Geometry.Lie.FundamentalVectorField.Character
+public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.Whitney
 import Mathlib.LinearAlgebra.Matrix.Unique
 import TauCeti.Geometry.Lie.AutomaticSmoothness

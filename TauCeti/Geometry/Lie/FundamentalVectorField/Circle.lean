@@ -51,6 +51,8 @@ rotations of the phase space of a planar mechanical system.
   at `v` is the real span of `i v`, a line when `v ≠ 0`.
 * `ContinuousMonoidHom.groupLieAlgebraWeight`: the real weight `ξ ↦ Im (ι_* (dχ ξ))` of a
   continuous character `χ : G → U(1)` on the tangent Lie algebra of `G`.
+* `ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`: the real weight of a
+  character is invariant under the adjoint action.
 -/
 
 public section
@@ -258,5 +260,18 @@ theorem groupLieAlgebraWeight_apply {IG : ModelWithCorners ℝ EG HG} (χ : G �
     χ.groupLieAlgebraWeight IG ξ =
       imCircleLieAlgebra ((χ : G →* Circle).groupLieAlgebraMap IG (𝓡 1) ξ) :=
   (rfl)
+
+/-- **The real weight of a character is invariant under the adjoint action**: for a continuous
+character `χ : G → U(1)` of a Lie group, `ξ ↦ Im (ι_* (dχ ξ))` is unchanged by `Ad_g`, because the
+adjoint action of the circle is trivial. -/
+@[simp]
+theorem groupLieAlgebraWeight_adjointContinuousLinearMap {IG : ModelWithCorners ℝ EG HG}
+    [LieGroup IG 1 G] (χ : G →ₜ* Circle) (g : G) (ξ : EG) :
+    χ.groupLieAlgebraWeight IG (Lie.adjointContinuousLinearMap (I := IG) g ξ) =
+      χ.groupLieAlgebraWeight IG ξ :=
+  (χ.groupLieAlgebraWeight_apply _).trans <| (congrArg imCircleLieAlgebra <|
+    ((χ : G →* Circle).groupLieAlgebraMap_adjointContinuousLinearMap (I := 𝓡 1) g ξ).trans
+      (Lie.adjointContinuousLinearMap_apply_of_isMulCommutative _ _)).trans
+    (χ.groupLieAlgebraWeight_apply ξ).symm
 
 end ContinuousMonoidHom
