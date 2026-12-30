@@ -60,7 +60,12 @@ their generators, in increasing order, generate a monochromatic `(m, p, c)`-set.
 * `TauCeti.mpcRowMonoNumber_zero_left`: `mpcRowMonoNumber (m + 1) 0 c κ = c` for nonempty `κ`.
 * `TauCeti.mpcRowMonoNumber_succ_le`:
   `mpcRowMonoNumber (m + 1) p c κ ≤ c * vdWNumber (2 * m * p * mpcRowMonoNumber m p c κ + 1) κ`.
-  Check: `TauCeti.mpcRowMonoNumber_two_one_one_fin_two_le`, the case `(2, 1, 1)` with two colours.
+* `TauCeti.IsMPCRowMonoBound.isVdWBound`: the first row of a row-monochromatic
+  `(m + 2, p, c)`-set contains a monochromatic progression of length `2 * p + 1`.
+* `TauCeti.isMPCRowMonoBound_two_one_iff`, `TauCeti.mpcRowMonoNumber_two_one`: the
+  row-monochromatic `(2, p, 1)` bounds are the van der Waerden bounds for progressions of length
+  `2 * p + 1`, so `mpcRowMonoNumber 2 p 1 κ = vdWNumber (2 * p + 1) κ` and the recursive bound is
+  attained for `m = 1`, `c = 1`.
 * `TauCeti.IsMPCRowMonoBound.isMPCBound`: for finitely many colours, a row-monochromatic
   `(M, p, c)` bound with `Nat.card κ * m < M` is an `(m + 1, p, c)` bound.
 * `TauCeti.isMPCBound_iff_mpcNumber_le`: for finitely many colours and `c ≥ 1`,
@@ -70,6 +75,8 @@ their generators, in increasing order, generate a monochromatic `(m, p, c)`-set.
 * `TauCeti.mpcNumber_le_mpcRowMonoNumber`: for finitely many colours,
   `mpcNumber m p c κ ≤ mpcRowMonoNumber (Nat.card κ * m + 1) p c κ`.
 * `TauCeti.mpcNumber_one`: `mpcNumber 1 p c κ = c` for nonempty `κ`.
+* `TauCeti.isMPCBound_two_one_one_iff`: the `(2, 1, 1)` bounds are the lengths `n` such that every
+  colouring has `0 < y < x` with `x + y ≤ n` and `x - y`, `x`, `x + y`, `y` of one colour.
 * `TauCeti.exists_mono_mpcSet`: **Deuber's theorem**, every finite colouring of the positive
   integers has a monochromatic `(m, p, c)`-set of positive integers.
 * `TauCeti.exists_mono_ap_and_diff`: **Brauer's theorem**, every finite colouring has `a, d ≥ 1`
@@ -352,10 +359,94 @@ theorem mpcRowMonoNumber_succ_le (m p c : ℕ) :
   rw [mpcRowMonoNumber_eq_sInf, hS, Nat.sInf_empty]
   exact Nat.zero_le _
 
-/-- Check: with two colours, the row-monochromatic `(2, 1, 1)` number is at most `vdWNumber 3`. -/
-theorem mpcRowMonoNumber_two_one_one_fin_two_le :
-    mpcRowMonoNumber 2 1 1 (Fin 2) ≤ vdWNumber 3 (Fin 2) := by
-  simpa [mpcRowMonoNumber_one] using mpcRowMonoNumber_succ_le (κ := Fin 2) 1 1 1
+/-- The first row of a row-monochromatic `(m + 2, p, c)`-set contains the monochromatic
+progression `c * x 0 + l * x 1`, `-p ≤ l ≤ p`, of length `2 * p + 1` and difference `x 1`, so a
+row-monochromatic `(m + 2, p, c)` bound is a van der Waerden bound for progressions of length
+`2 * p + 1`. -/
+theorem IsMPCRowMonoBound.isVdWBound (h : IsMPCRowMonoBound (m + 2) p c κ n) :
+    IsVdWBound (2 * p + 1) κ n := by
+  refine isVdWBound_iff.2 fun χ ↦ ?_
+  obtain ⟨x, hx, hχ⟩ := isMPCRowMonoBound_iff.1 h χ
+  -- The first row contains `c * x 0 + l * x 1` for `|l| ≤ p`.
+  have hrow (l : ℤ) (hl : |l| ≤ p) : (c : ℤ) * x 0 + l * x 1 ∈ mpcRow p c x 0 := by
+    refine mem_mpcRow_zero.2 ⟨Pi.single 0 l, fun i ↦ ?_, ?_⟩
+    · rcases eq_or_ne i 0 with rfl | hi
+      · simpa using hl
+      · simp [hi]
+    · rw [Fintype.sum_eq_single 0 fun i hi ↦ by simp [hi]]
+      simp
+  have hmem (l : ℤ) (hl : |l| ≤ p) := hx _ (mpcRow_subset_mpcSet x 0 (hrow l hl))
+  obtain ⟨-, hx1, -, -⟩ := one_le_and_le_of_forall_mem_mpcSet hx 1
+  have ha := (hmem (-p) (by simp)).1
+  -- The progression starts at `c * x 0 - p * x 1` and has difference `x 1`.
+  have hap (j : ℕ) : (((c * x 0 - p * x 1).toNat + j * (x 1).toNat : ℕ) : ℤ) =
+      c * x 0 + (j - p) * x 1 := by
+    push_cast
+    rw [Int.toNat_of_nonneg (by linarith), Int.toNat_of_nonneg (by omega)]
+    ring
+  have hl (j : ℕ) (hj : j < 2 * p + 1) : |(j : ℤ) - p| ≤ p := abs_le.2 ⟨by omega, by omega⟩
+  refine ⟨(c * x 0 - p * x 1).toNat, (x 1).toNat, by omega, fun j hj ↦ ?_, fun j hj j' hj' ↦ ?_⟩
+  · have := hmem _ (hl j hj)
+    rw [← hap] at this
+    exact Finset.mem_Icc.2 ⟨by exact_mod_cast this.1, by exact_mod_cast this.2⟩
+  · have := hχ 0 _ (hrow _ (hl j hj)) _ (hrow _ (hl j' hj'))
+    rwa [← hap, ← hap, Int.toNat_natCast, Int.toNat_natCast] at this
+
+/-- With two generators and `c = 1`, the row-monochromatic `(2, p, 1)` bounds are exactly the van
+der Waerden bounds for progressions of length `2 * p + 1`: the first row is the progression
+`x 0 + l * x 1`, `-p ≤ l ≤ p`, and the second row is the single number `x 1`. -/
+theorem isMPCRowMonoBound_two_one_iff :
+    IsMPCRowMonoBound 2 p 1 κ n ↔ IsVdWBound (2 * p + 1) κ n := by
+  refine ⟨IsMPCRowMonoBound.isVdWBound (m := 0), fun h ↦ isMPCRowMonoBound_iff.2 fun χ ↦ ?_⟩
+  obtain ⟨a, d, hd, hmem, hχ⟩ := isVdWBound_iff.1 h χ
+  have ha := Finset.mem_Icc.1 (hmem 0 (by omega))
+  have h2p := Finset.mem_Icc.1 (hmem (2 * p) (by omega))
+  -- The generators are the middle term `a + p * d` and the difference `d`; for `p = 0` the
+  -- difference plays no role and is replaced by `a`, which lies in `[1, n]`.
+  set e : ℕ := if p = 0 then a else d with he
+  have he1 : 1 ≤ e ∧ e ≤ n := by
+    rcases Nat.eq_zero_or_pos p with hp | hp
+    · rw [he, ite_eq_left hp]
+      omega
+    · rw [he, ite_eq_right hp.ne']
+      exact ⟨hd, by nlinarith⟩
+  -- Every element of the first row is a term of the progression.
+  have hrow (l : ℤ) (hl : |l| ≤ p) :
+      ((a + p * d : ℕ) : ℤ) + l * e = ((a + (l + p).toNat * d : ℕ) : ℤ) := by
+    rw [abs_le] at hl
+    rcases Nat.eq_zero_or_pos p with hp | hp
+    · obtain rfl : l = 0 := by omega
+      simp [hp]
+    · rw [he, ite_eq_right hp.ne']
+      push_cast
+      rw [Int.toNat_of_nonneg (by omega)]
+      ring
+  have hj (l : ℤ) (hl : |l| ≤ p) : (l + p).toNat < 2 * p + 1 := by
+    rw [abs_le] at hl
+    omega
+  refine ⟨![((a + p * d : ℕ) : ℤ), e], fun z hz ↦ ?_, Fin.forall_fin_two.2 ⟨?_, ?_⟩⟩
+  · rcases mem_mpcSet_fin_two.1 hz with ⟨l, hl, rfl⟩ | rfl
+    · have := Finset.mem_Icc.1 (hmem _ (hj l hl))
+      simp only [Nat.cast_one, one_mul, Matrix.cons_val_zero, Matrix.cons_val_one]
+      rw [hrow l hl]
+      exact ⟨by exact_mod_cast this.1, by exact_mod_cast this.2⟩
+    · simp only [Nat.cast_one, one_mul, Matrix.cons_val_one, Matrix.cons_val_zero]
+      exact ⟨by exact_mod_cast he1.1, by exact_mod_cast he1.2⟩
+  · rintro z hz z' hz'
+    obtain ⟨l, hl, rfl⟩ := mem_mpcRow_fin_two_zero.1 hz
+    obtain ⟨l', hl', rfl⟩ := mem_mpcRow_fin_two_zero.1 hz'
+    simp only [Nat.cast_one, one_mul, Matrix.cons_val_zero, Matrix.cons_val_one]
+    rw [hrow l hl, hrow l' hl', Int.toNat_natCast, Int.toNat_natCast]
+    exact hχ _ (hj l hl) _ (hj l' hl')
+  · rintro z hz z' hz'
+    rw [mem_mpcRow_fin_two_one.1 hz, mem_mpcRow_fin_two_one.1 hz']
+
+/-- The row-monochromatic `(2, p, 1)` number is the van der Waerden number for progressions of
+length `2 * p + 1`, for every `κ`. In particular `TauCeti.mpcRowMonoNumber_succ_le` holds with
+equality for `m = 1` and `c = 1`. -/
+theorem mpcRowMonoNumber_two_one (p : ℕ) (κ : Type*) :
+    mpcRowMonoNumber 2 p 1 κ = vdWNumber (2 * p + 1) κ := by
+  simp only [mpcRowMonoNumber_eq_sInf, vdWNumber_eq_sInf, isMPCRowMonoBound_two_one_iff]
 
 /-! ### Monochromatic `(m, p, c)`-sets: Deuber's theorem -/
 
@@ -438,6 +529,26 @@ theorem mpcNumber_succ_zero (m p : ℕ) (κ : Type*) : mpcNumber (m + 1) p 0 κ 
       Set.eq_empty_of_forall_notMem fun n hn ↦ by
         simpa using (IsMPCRowMonoBound.mem_Icc hn.isMPCRowMonoBound).1
     rw [mpcNumber_eq_sInf, hS, Nat.sInf_empty]
+
+/-- The `(2, 1, 1)` bounds: a length `n` is a `(2, 1, 1)` bound exactly when every colouring has
+positive integers `y < x` with `x + y ≤ n` such that `x - y`, `x`, `x + y` and `y` have one colour.
+These four numbers form the `(2, 1, 1)`-set with generators `x, y`. -/
+theorem isMPCBound_two_one_one_iff : IsMPCBound 2 1 1 κ n ↔ ∀ χ : ℕ → κ, ∃ x y : ℕ,
+    0 < y ∧ y < x ∧ x + y ≤ n ∧ χ (x - y) = χ x ∧ χ (x + y) = χ x ∧ χ y = χ x := by
+  simp only [isMPCBound_iff, mpcSet_one_one_fin_two, Set.mem_insert_iff, Set.mem_singleton_iff,
+    forall_eq_or_imp, forall_eq]
+  refine forall_congr' fun χ ↦ ⟨fun ⟨x, hx, hχ⟩ ↦ ?_, fun ⟨x, y, hy, hyx, hxy, h₁, h₂, h₃⟩ ↦ ?_⟩
+  · -- The generators `x 0 > x 1` are positive integers.
+    refine ⟨(x 0).toNat, (x 1).toNat, by omega, by omega, by omega, ?_, ?_, ?_⟩
+    · rw [show (x 0).toNat - (x 1).toNat = (x 0 - x 1).toNat by omega]
+      exact hχ.1.2.1
+    · rw [show (x 0).toNat + (x 1).toNat = (x 0 + x 1).toNat by omega]
+      exact hχ.2.2.1.2.1
+    · exact hχ.2.2.2.2.1
+  · refine ⟨![(x : ℤ), y], by simp; omega, ?_⟩
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Int.toNat_natCast,
+      show ((x : ℤ) - y).toNat = x - y by omega, show ((x : ℤ) + y).toNat = x + y by omega]
+    grind
 
 /-- **Deuber's pigeonhole step.** For finitely many colours, a row-monochromatic
 `(M, p, c)` bound with `Nat.card κ * m < M` is an `(m + 1, p, c)` bound: some colour is taken by
