@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Coinduced
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Stable
+public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.AbsDet
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 /-!
@@ -27,6 +28,8 @@ smoothness or growth.
   are the elements of a coinduced representation.
 * `TauCeti.IsWhittakerFunction.mul_apply_mul`: if the characters of `W` and `W'` are opposite, then
   `W(diag(g', I) g) W'(g')` depends only on the coset of `g'` modulo upper-unitriangular matrices.
+* `TauCeti.IsWhittakerFunction.absDet_cpow_mul`: over a locally compact commutative ring, twists of
+  Whittaker functions by powers of `|det|` are Whittaker functions.
 
 ## References
 
@@ -90,5 +93,15 @@ theorem IsWhittakerFunction.mul_apply_mul {m : ℕ} {W' : GL (Fin (m + 1)) R →
   rw [UpperUnitriangularGroup.adjacentChar_stabilizeGL, Pi.one_comp] at hu
   rw [hu, hW', mul_mul_mul_comm, UpperUnitriangularGroup.adjacentChar_mul_adjacentChar_inv,
     one_mul]
+
+/-- Twisting a Whittaker function by a power of `|det|` gives a Whittaker function for the same
+character. -/
+theorem IsWhittakerFunction.absDet_cpow_mul {F : Type*} [CommRing F] [TopologicalSpace F]
+    [IsTopologicalRing F] [LocallyCompactSpace F] {ψ : AddChar F ℂ} {W : GL (Fin (n + 1)) F → ℂ}
+    (hW : IsWhittakerFunction ψ W) (t : ℂ) :
+    IsWhittakerFunction ψ fun g ↦ ((GeneralLinearGroup.absDet g : ℝ) : ℂ) ^ t * W g :=
+  fun u g ↦ by
+    dsimp only
+    rw [hW, map_mul, GeneralLinearGroup.absDet_coe_upperUnitriangularGroup, one_mul, mul_left_comm]
 
 end TauCeti

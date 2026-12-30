@@ -10,9 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 /-!
 # The quotient of the general linear group by the upper-unitriangular matrices
 
-For a ring `R` this file introduces the quotient `Uₘ(R) \ GLₘ(R)` by left multiplication. The last
-row of an invertible matrix depends only on its class in this quotient, because left multiplication
-by an element of `Uₘ(R)` keeps the last row.
+For a ring `R` this file introduces the quotient `Uₘ(R) \ GLₘ(R)` by left multiplication.
 
 ## Main definitions
 
@@ -20,8 +18,6 @@ by an element of `Uₘ(R)` keeps the last row.
 
 ## Main results
 
-* `TauCeti.UpperUnitriangularGroup.row_coe_mul_of_isTop`: left multiplication by an element of
-  `Uₘ(R)` keeps the last row.
 * `TauCeti.UpperUnitriangularQuotient.out_mk_of_subsingleton`: for `m` with at most one element, the
   representative of a coset is its only element.
 -/
@@ -43,14 +39,6 @@ abbrev UpperUnitriangularQuotient : Type _ :=
   MulAction.orbitRel.Quotient (upperUnitriangularGroup m R) (GL m R)
 
 end Quotient
-
-/-- Left multiplication by an element of `Uₘ(R)` does not change the row at a greatest index. -/
-theorem UpperUnitriangularGroup.row_coe_mul_of_isTop {m R : Type*} [Fintype m] [LinearOrder m]
-    [Ring R] {n : Type*} (g : upperUnitriangularGroup m R) (X : Matrix m n R)
-    {j : m} (hj : IsTop j) : (((g : GL m R) : Matrix m m R) * X).row j = X.row j := by
-  funext k
-  rw [Matrix.row_apply, Matrix.row_apply, ← Matrix.col_apply (_ * X), Matrix.col_mul_eq_mulVec_col,
-    coe_mulVec_apply_of_isTop g _ hj, Matrix.col_apply]
 
 /-- If `m` has at most one element, then `Uₘ(R)` is trivial, and the representative of a coset is
 its only element. -/

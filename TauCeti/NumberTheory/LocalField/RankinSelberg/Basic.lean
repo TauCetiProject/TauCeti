@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Quotient
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.AbsDet
-public import TauCeti.RepresentationTheory.Whittaker.Function
 
 /-!
 # Block matrices for the local Rankin–Selberg integrals
@@ -32,8 +30,6 @@ equivariance of `W` and `W'` is `TauCeti.IsWhittakerFunction`, and `g ↦ |det g
 * `TauCeti.RankinSelberg.stabilizeGL_mul_blockEmbedding`,
   `TauCeti.RankinSelberg.blockEmbedding_mul_stabilizeGL`: multiplying the block matrix by
   `diag(k, I)` on the left and on the right.
-* `TauCeti.IsWhittakerFunction.absDet_cpow_mul`: twists of Whittaker functions by powers of `|det|`
-  are Whittaker functions.
 
 ## References
 
@@ -102,17 +98,12 @@ theorem coe_blockEmbedding_apply (h : m + j ≤ n) (g : GL (Fin m) R)
       rw [dite_eq_left hb, dite_eq_right (by omega), dite_eq_right ha, one_apply_ne (by omega)]
     · rw [dite_eq_right hb]
 
-/-- The matrix `diag(k, I)` of size `n`, as `diag(diag(k, I_j), I)`. -/
-private theorem stabilizeGL_eq_stabilizeGL_reindexGL (h : m + j ≤ n) (k : GL (Fin m) R) :
-    stabilizeGL R ((Nat.le_add_right m j).trans h) k =
-      stabilizeGL R h (finSumFinEquiv.reindexGL R (fromBlocksGL (k, 1))) := by
-  rw [← stabilizeGL_eq_reindexGL_fromBlocksGL, stabilizeGL_stabilizeGL]
-
 /-- For `x = 0`, and in particular for `j = 0`, the block embedding is `g ↦ diag(g, I)`. -/
 @[simp]
 theorem blockEmbedding_zero (h : m + j ≤ n) (g : GL (Fin m) R) :
     blockEmbedding h g 0 = stabilizeGL R ((Nat.le_add_right m j).trans h) g := by
-  rw [blockEmbedding_def, lowerBlockGL_zero, mul_one, stabilizeGL_eq_stabilizeGL_reindexGL h]
+  rw [blockEmbedding_def, lowerBlockGL_zero, mul_one, ← stabilizeGL_eq_reindexGL_fromBlocksGL,
+    stabilizeGL_stabilizeGL]
 
 /-- Left multiplication by `diag(u, I)` multiplies `g` by `u` and leaves `x` unchanged. -/
 theorem stabilizeGL_mul_blockEmbedding (h : m + j ≤ n) (u g : GL (Fin m) R)
@@ -123,7 +114,8 @@ theorem stabilizeGL_mul_blockEmbedding (h : m + j ≤ n) (u g : GL (Fin m) R)
       (fromBlocksGL (u * g, 1) * lowerBlockGL x : GL (Fin m ⊕ Fin j) R) := by
     ext1
     simp [coe_lowerBlockGL, coe_fromBlocksGL, fromBlocks_multiply]
-  simp only [stabilizeGL_eq_stabilizeGL_reindexGL h, blockEmbedding_def, ← map_mul, key]
+  rw [← stabilizeGL_stabilizeGL (Nat.le_add_right m j) h, stabilizeGL_eq_reindexGL_fromBlocksGL,
+    blockEmbedding_def, blockEmbedding_def, ← map_mul, ← map_mul, key]
 
 /-- Right multiplication by `diag(k, I)` multiplies both `g` and `x` by `k`. -/
 theorem blockEmbedding_mul_stabilizeGL (h : m + j ≤ n) (g k : GL (Fin m) R)
@@ -135,7 +127,8 @@ theorem blockEmbedding_mul_stabilizeGL (h : m + j ≤ n) (g k : GL (Fin m) R)
         GL (Fin m ⊕ Fin j) R) := by
     ext1
     simp [coe_lowerBlockGL, coe_fromBlocksGL, fromBlocks_multiply]
-  simp only [stabilizeGL_eq_stabilizeGL_reindexGL h, blockEmbedding_def, ← map_mul, key]
+  rw [← stabilizeGL_stabilizeGL (Nat.le_add_right m j) h, stabilizeGL_eq_reindexGL_fromBlocksGL,
+    blockEmbedding_def, blockEmbedding_def, ← map_mul, ← map_mul, key]
 
 /-- Right multiplication by the lower unipotent matrix of `y` translates `x` by `y`. -/
 theorem blockEmbedding_mul_blockEmbedding_one (h : m + j ≤ n) (g : GL (Fin m) R)
@@ -160,15 +153,5 @@ theorem absDet_blockEmbedding {F : Type*} [CommRing F] [TopologicalSpace F] [IsT
     [LocallyCompactSpace F] {m j n : ℕ} (h : m + j ≤ n) (g : GL (Fin m) F)
     (x : Matrix (Fin j) (Fin m) F) : absDet (blockEmbedding h g x) = absDet g := by
   rw [absDet_apply, absDet_apply, det_blockEmbedding]
-
-/-- Twisting a Whittaker function by a power of `|det|` gives a Whittaker function for the same
-character. -/
-theorem _root_.TauCeti.IsWhittakerFunction.absDet_cpow_mul {F : Type*} [CommRing F]
-    [TopologicalSpace F] [IsTopologicalRing F] [LocallyCompactSpace F] {n : ℕ} {ψ : AddChar F ℂ}
-    {W : GL (Fin (n + 1)) F → ℂ} (hW : IsWhittakerFunction ψ W) (t : ℂ) :
-    IsWhittakerFunction ψ fun g ↦ ((absDet g : ℝ) : ℂ) ^ t * W g := by
-  refine isWhittakerFunction_iff.2 fun u g ↦ ?_
-  rw [isWhittakerFunction_iff.1 hW, map_mul, absDet_coe_upperUnitriangularGroup, one_mul,
-    mul_left_comm]
 
 end TauCeti.RankinSelberg

@@ -268,6 +268,13 @@ theorem coe_mulVec_apply_of_isTop (g : upperUnitriangularGroup m R) (v : m → R
   · rw [apply_diag, Matrix.one_apply_eq]
   · rw [isUpperTriangular g ((hj k).lt_of_ne hk), Matrix.one_apply_ne hk.symm]
 
+/-- Left multiplication by an element of `Uₙ(R)` does not change the row at a greatest index. -/
+theorem row_coe_mul_of_isTop {n : Type*} (g : upperUnitriangularGroup m R) (X : Matrix m n R)
+    {j : m} (hj : IsTop j) : (((g : GL m R) : Matrix m m R) * X).row j = X.row j := by
+  funext k
+  rw [Matrix.row_apply, Matrix.row_apply, ← Matrix.col_apply (_ * X), Matrix.col_mul_eq_mulVec_col,
+    coe_mulVec_apply_of_isTop g _ hj, Matrix.col_apply]
+
 end Ring
 
 section CommRing

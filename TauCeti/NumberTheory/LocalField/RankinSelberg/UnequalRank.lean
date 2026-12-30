@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Prod
-public import TauCeti.NumberTheory.LocalField.RankinSelberg.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Quotient
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
+public import TauCeti.NumberTheory.LocalField.RankinSelberg.Basic
+public import TauCeti.RepresentationTheory.Whittaker.Function
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.LinearEquiv
 import TauCeti.Topology.Algebra.Module.ModuleTopology
