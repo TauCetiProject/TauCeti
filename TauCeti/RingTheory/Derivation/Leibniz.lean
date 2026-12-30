@@ -116,4 +116,17 @@ theorem pow_leibniz_of_nsmul_eq_zero {f : Module.End R A}
     (f ^ p) (x * y) = (f ^ p) x * y + x * (f ^ p) y :=
   pow_apply_of_leibniz_of_nsmul_eq_zero (B := (· * ·)) hf hA x y
 
+/-- **Iterated `p`-th powers of a Leibniz endomorphism in characteristic `p`.** If `p` is prime
+and `p • x = 0` for every `x : A`, then `f ^ (p ^ k)` satisfies the Leibniz rule for every
+`k : ℕ`. -/
+theorem pow_prime_pow_leibniz_of_nsmul_eq_zero {f : Module.End R A}
+    (hf : ∀ x y : A, f (x * y) = f x * y + x * f y) {p : ℕ} [Fact p.Prime]
+    (hA : ∀ x : A, p • x = 0) (k : ℕ) (x y : A) :
+    (f ^ (p ^ k)) (x * y) = (f ^ (p ^ k)) x * y + x * (f ^ (p ^ k)) y := by
+  induction k generalizing x y with
+  | zero => simpa using hf x y
+  | succ k ih =>
+    rw [pow_succ, pow_mul]
+    exact pow_leibniz_of_nsmul_eq_zero ih hA x y
+
 end Module.End
