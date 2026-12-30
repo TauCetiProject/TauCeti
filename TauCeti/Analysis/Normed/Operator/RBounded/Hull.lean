@@ -24,6 +24,8 @@ Passing from a family `S` of operators `X →L[𝕜] Y` to a hull does not chang
   scalar test `‖f (F x)‖ₑ ≤ ⨆ G ∈ S, ‖f (G x)‖ₑ` for every continuous linear functional `f`,
   which is equivalent to the hull condition by the bipolar theorem
   (`StrongDual.mem_closedAbsConvexHull_insert_zero_iff`).
+  `TauCeti.RBounded.familyBound_le_of_forall_norm_apply_le` states the test in terms of bounds:
+  every bound for the numbers `‖f (G x)‖`, `G ∈ S`, is one for the numbers `‖f (F x)‖`, `F ∈ T`.
 * `TauCeti.RBounded.familyBound_balancedHull` and `TauCeti.RBounded.familyBound_absConvexHull`:
   adjoining all multiples of the operators by scalars of norm at most one, or passing to the
   absolutely convex hull, does not change the bound of a field-symmetric law. In particular,
@@ -180,6 +182,25 @@ theorem familyBound_le_of_forall_enorm_apply_le [IsProbabilityMeasure ν]
   refine StrongDual.mem_closedAbsConvexHull_insert_zero_iff.2 fun f ↦ ?_
   rw [iSup_image]
   exact hT F hF x f
+
+/-- **Scalar test in terms of bounds.** For a field-symmetric probability law `ν` and `1 ≤ p`,
+suppose that for every input `x` and every continuous linear functional `f`, each bound `C ≥ 0`
+for the numbers `‖f (G x)‖` with `G ∈ S` is also a bound for the numbers `‖f (F x)‖` with
+`F ∈ T`. Then the bound of `T` is at most that of `S`. This is the form in which a maximum
+principle for scalar functions passes to families of operators. -/
+theorem familyBound_le_of_forall_norm_apply_le [IsProbabilityMeasure ν]
+    (hν : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p)
+    (hT : ∀ x (f : StrongDual 𝕜 Y) (C : ℝ), 0 ≤ C → (∀ G ∈ S, ‖f (G x)‖ ≤ C) →
+      ∀ F ∈ T, ‖f (F x)‖ ≤ C) :
+    familyBound ν p q T ≤ familyBound ν p q S := by
+  refine familyBound_le_of_forall_enorm_apply_le hν hp fun F hF x f ↦ ?_
+  rcases eq_or_ne (⨆ G ∈ S, ‖f (G x)‖ₑ) ∞ with hC | hC
+  · exact hC ▸ le_top
+  rw [← ofReal_norm]
+  refine ENNReal.ofReal_le_of_le_toReal
+    (hT x f _ ENNReal.toReal_nonneg (fun G hG ↦ ?_) F hF)
+  rw [← toReal_eNorm]
+  exact ENNReal.toReal_mono hC (le_iSup₂ (f := fun G _ ↦ ‖f (G x)‖ₑ) G hG)
 
 /-- For a field-symmetric probability law and `1 ≤ p`, adjoining to a family all multiples of its
 operators by scalars of norm at most one does not change its bound. In particular, replacing

@@ -12,7 +12,7 @@ import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Projections of processes
@@ -70,7 +70,8 @@ The σ-algebra `S.past τ` depends on the proof of `τ ∈ S.times`, since the �
 stopping time (`MeasureTheory.IsStoppingTime.measurableSpace`) does.
 
 The conditions of `IsCompatible` do not include any section theorem. Those are only needed for the
-uniqueness and the monotonicity of the projection up to evanescence, not for its existence.
+uniqueness and the monotonicity of the projection up to evanescence
+(`MeasureTheory.IsProjection.indist`, `MeasureTheory.IsProjection.ae_le`), not for its existence.
 
 ## References
 

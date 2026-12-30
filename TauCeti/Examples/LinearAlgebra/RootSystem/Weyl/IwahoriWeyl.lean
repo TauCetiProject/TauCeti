@@ -173,23 +173,8 @@ end Length
 /-- The coroot lattice of `GL₂` is the lattice of the cocharacters with coordinate sum `0`. -/
 theorem mem_corootSpan_diagonalRootDatum_two_iff {x : ULift.{0} (Fin 2) → ℤ} :
     x ∈ (diagonalRootDatum 2).corootSpan ℤ ↔ x (.up 0) + x (.up 1) = 0 := by
-  constructor
-  · intro hx
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨⟨⟨⟨i⟩, ⟨j⟩⟩, h⟩, rfl⟩ := hx
-      fin_cases i <;> fin_cases j <;> simp_all
-    | zero => simp
-    | add x y _ _ hx hy => simp only [Pi.add_apply]; omega
-    | smul a x _ hx => simp [← mul_add, hx]
-  · intro hx
-    have h : x = x (.up 0) • (diagonalRootDatum 2).coroot ⟨(.up 0, .up 1), by simp⟩ := by
-      ext ⟨i⟩
-      fin_cases i
-      · simp
-      · simpa using (by omega : x (.up 1) = -x (.up 0))
-    rw [h]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))
+  rw [mem_corootSpan_diagonalRootDatum_iff, ← Equiv.ulift.symm.sum_comp]
+  simp
 
 section Parahoric
 

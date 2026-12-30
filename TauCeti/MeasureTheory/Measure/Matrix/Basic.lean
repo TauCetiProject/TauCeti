@@ -135,4 +135,11 @@ theorem ae_rank_eq_min_matrix (μ : Measure (Matrix m n K)) (hμ : μ ≪ volume
   refine hμ.ae_le (hmatrix.mono fun X hX ↦ ?_)
   simpa only [Matrix.ofMeasurableEquiv_symm_apply, Equiv.apply_symm_apply] using hX
 
+/-- A square matrix whose law is absolutely continuous with respect to product volume has nonzero
+determinant almost surely. -/
+theorem ae_det_ne_zero [DecidableEq n] (μ : Measure (Matrix n n K)) (hμ : μ ≪ volume) :
+    ∀ᵐ X ∂μ, X.det ≠ 0 := by
+  filter_upwards [μ.ae_rank_eq_min_matrix hμ] with X hX
+  exact X.rank_eq_card_iff_det_ne_zero.1 (hX.trans (min_self _))
+
 end MeasureTheory.Measure

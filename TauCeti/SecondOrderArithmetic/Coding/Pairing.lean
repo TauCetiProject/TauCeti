@@ -28,8 +28,9 @@ the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operati
 
 ## Main results
 
-* `TauCeti.SecondOrderArithmetic.L2.left_le_pair` and `L2.right_le_pair`: `i ≤ (i, j)` and
-  `j ≤ (i, j)`.
+* `TauCeti.SecondOrderArithmetic.L2.left_le_pair`, `L2.right_le_pair`, and
+  `L2.lt_add_one_of_eq_pair_pair`: `i ≤ (i, j)`, `j ≤ (i, j)`, and every coordinate of a nested
+  pair `c = (k, (m, n))` lies strictly below `c + 1`.
 * `TauCeti.SecondOrderArithmetic.L2.pair_lt_pair_of_add_lt_add`:
   `i + j < i' + j' → (i, j) < (i', j')`.
 * `TauCeti.SecondOrderArithmetic.L2.pair_inj`: `(i, j) = (i', j') ↔ i = i' ∧ j = j'`.
@@ -111,6 +112,16 @@ theorem right_le_pair (i j : N) : le j (pair i j) := by
     exact zero_le hB hI _
   · exact le_trans hB hI (le_add_left hB hI i j)
       (le_trans hB hI (le_mul_of_ne_zero_right hB hI h) (le_add_right hB hI _ i))
+
+/-- Every coordinate of a nested pair code `c = (k, (m, n))` is strictly below `c + 1`. -/
+theorem lt_add_one_of_eq_pair_pair {c k m n : N} (hc : c = pair k (pair m n)) :
+    lt k (add c one) ∧ lt m (add c one) ∧ lt n (add c one) := by
+  subst hc
+  exact ⟨(lt_add_one_iff hB).mpr (left_le_pair hB hI k (pair m n)),
+    (lt_add_one_iff hB).mpr
+      (le_trans hB hI (left_le_pair hB hI m n) (right_le_pair hB hI k (pair m n))),
+    (lt_add_one_iff hB).mpr
+      (le_trans hB hI (right_le_pair hB hI m n) (right_le_pair hB hI k (pair m n)))⟩
 
 /-- Pairing is strictly monotone in the sum of its coordinates:
 `i + j < i' + j' → (i, j) < (i', j')`. -/
