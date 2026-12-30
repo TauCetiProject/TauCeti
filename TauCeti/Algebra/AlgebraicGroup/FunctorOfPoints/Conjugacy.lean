@@ -43,10 +43,11 @@ open AlgHom
 
 namespace WithConv
 
-/-- A point of an affine group of finite type over a nonzero algebra is defined over a subalgebra
-that has a homomorphism to any algebraically closed extension of the base field. -/
+/-- Let `H` be a bialgebra of finite type. A point of `Spec H` over a nonzero algebra is defined
+over a subalgebra that has a homomorphism to any algebraically closed extension of the base field.
+No antipode is needed. -/
 theorem exists_subalgebra_mapValue_val_eq {k H R : Type*} (K : Type*) [Field k] [Field K]
-    [Algebra k K] [IsAlgClosed K] [Semiring H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+    [Algebra k K] [IsAlgClosed K] [Semiring H] [Bialgebra k H] [Algebra.FiniteType k H]
     [CommSemiring R] [Algebra k R] [Nontrivial R] (g : WithConv (H →ₐ[k] R)) :
     ∃ (S : Subalgebra k R) (s : WithConv (H →ₐ[k] S)), mapValue S.val s = g ∧
       Nonempty (S →ₐ[k] K) := by
@@ -88,8 +89,8 @@ open WithConv
 universe u v w
 
 /-- **Descent of conjugacy to an algebraically closed field.** Let `G = Spec H` be of finite type
-over an algebraically closed field `K`. Two elements of `G(K)` are conjugate over some nonzero `K`-algebra
-exactly when they are conjugate in `G(K)`. -/
+over an algebraically closed field `K`. Two elements of `G(K)` are conjugate over some nonzero
+`K`-algebra exactly when they are conjugate in `G(K)`. -/
 theorem isConj_mapValue_ofId_iff {K : Type u} {H : Type v} [Field K] [IsAlgClosed K]
     [Semiring H] [_root_.HopfAlgebra K H] [Algebra.FiniteType K H] {g g' : WithConv (H →ₐ[K] K)}
     (A : Type w) [CommSemiring A] [Nontrivial A] [Algebra K A] :
@@ -101,8 +102,8 @@ theorem isConj_mapValue_ofId_iff {K : Type u} {H : Type v} [Field K] [IsAlgClose
   exact isConj_iff.2 ⟨y, by simpa [Algebra.ofId_self, AlgHom.mapValue_id] using hy g g' hx⟩
 
 /-- **The conjugacy classes over an algebraically closed field inject into those over an
-extension.** Let `G = Spec H` be of finite type over an algebraically closed field `K`, and let
-`A` be a nonzero `K`-algebra. Then the map from the conjugacy classes of `G(K)` to those of `G(A)` is
+extension.** Let `G = Spec H` be of finite type over an algebraically closed field `K`, and let `A`
+be a nonzero `K`-algebra. Then the map from the conjugacy classes of `G(K)` to those of `G(A)` is
 injective. -/
 theorem conjClasses_map_mapValue_ofId_injective {K : Type u} {H : Type v} [Field K] [IsAlgClosed K]
     [Semiring H] [_root_.HopfAlgebra K H] [Algebra.FiniteType K H] (A : Type w) [CommSemiring A]
