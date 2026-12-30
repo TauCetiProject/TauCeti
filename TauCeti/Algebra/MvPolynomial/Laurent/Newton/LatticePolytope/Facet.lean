@@ -78,6 +78,7 @@ theorem exists_isPrimitive_forall_sum_mul_eq {B : Set (K → ℝ)}
   obtain ⟨α, rfl⟩ := hB ha
   obtain ⟨β, rfl⟩ := hB hb
   have h := hνT (fun i ↦ α i - β i) ⟨_, ha, _, hb, by ext; simp [LaurentRing.latticePoint_apply]⟩
+  rw [dotProduct] at h
   have h' : ∑ i, (ν i : ℝ) * ((α i : ℝ) - β i) = 0 := by exact_mod_cast h
   simpa [LaurentRing.latticePoint_apply, mul_sub, sub_eq_zero] using h'
 

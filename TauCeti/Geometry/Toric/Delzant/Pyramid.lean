@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Toric.Delzant.Edge
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.MeasureTheory.Measure.Lebesgue.Cone.Unimodular
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
@@ -323,15 +324,15 @@ theorem volume_setOf_forall_le_eq_sum_volume_convexJoin {K : Type*} [Fintype K] 
   set i := AddMonoidHom.id (K → ℝ)
   -- The coordinates `E y k = y (e k)`, in which the pairing with a vector is the dot product.
   set E : StrongDual ℝ (K → ℝ) ≃L[ℝ] (K → ℝ) := ContinuousLinearEquiv.piRing K
-  have hE (y : StrongDual ℝ (K → ℝ)) (v : K → ℝ) : y (i v) = ∑ k, v k * E y k :=
-    y.apply_eq_sum_smul_single v
+  have hE (y : StrongDual ℝ (K → ℝ)) (v : K → ℝ) : y (i v) = ∑ k, v k * E y k := by
+    simp only [i, E, AddMonoidHom.id_apply, ContinuousLinearEquiv.piRing_apply,
+      y.apply_eq_sum_smul_single v, smul_eq_mul]
   have hPE : facetPolyhedron i u c = E ⁻¹' P := by
     ext y
     simp [hP, hE]
   have hFE (j : ι) : facetFace i u c {j} = E ⁻¹' {y ∈ P | ∑ k, u j k * y k = c j} := by
     ext y
-    rw [mem_facetFace_singleton, hPE, hE]
-    rfl
+    simp only [mem_facetFace_singleton, hPE, hE, mem_preimage, mem_ofPred_eq]
   have hEJ (F : Set (StrongDual ℝ (K → ℝ))) :
       E '' convexJoin ℝ {E.symm p} F = convexJoin ℝ {p} (E '' F) := by
     simpa using AffineMap.image_convexJoin E.toLinearMap.toAffineMap {E.symm p} F
