@@ -24,7 +24,7 @@ four approximation statements for such real parts.
   `Q z` in the circle variable `z = toCircle x`. Such a real part is the boundary value of a
   harmonic function on the disc, and of the logarithm of the modulus of `exp Q`.
 * `ContinuousOn.exists_le_exp_re_polynomial_eval_le`: nonnegative continuous data on the unit
-  circle can be approximated uniformly from above by squared moduli of exponentials of polynomials.
+  circle can be approximated uniformly from above by moduli of exponentials of polynomials.
 * `MeasureTheory.MemLp.exists_pos_re_sum_fourier_eLpNorm_sub_lt`: for `p < ∞`, every almost
   everywhere nonnegative function in `Lᵖ` of a finite measure is an `Lᵖ` limit of everywhere
   strictly positive real trigonometric polynomials.
@@ -82,12 +82,12 @@ end ContinuousMap
 
 open Metric Real in
 /-- A nonnegative continuous function on the unit circle is dominated, up to an arbitrarily small
-error, by the squared modulus `|exp Q| ^ 2` of the exponential of a polynomial. -/
+error, by the modulus `|exp Q|` of the exponential of a polynomial. -/
 theorem ContinuousOn.exists_le_exp_re_polynomial_eval_le {F : ℂ → ℝ}
     (hF : ContinuousOn F (sphere 0 1))
     (hF0 : ∀ z ∈ sphere (0 : ℂ) 1, 0 ≤ F z) {ε : ℝ} (hε : 0 < ε) :
     ∃ Q : ℂ[X], ∀ z ∈ sphere (0 : ℂ) 1,
-      F z ≤ exp ((2 : ℕ) * (Q.eval z).re) ∧ exp ((2 : ℕ) * (Q.eval z).re) ≤ F z + ε := by
+      F z ≤ exp (Q.eval z).re ∧ exp (Q.eval z).re ≤ F z + ε := by
   have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
   have hmem (x : AddCircle (2 * π)) : (AddCircle.toCircle x : ℂ) ∈ sphere (0 : ℂ) 1 := by simp
   obtain ⟨M, hM⟩ := (isCompact_sphere (0 : ℂ) 1).exists_bound_of_continuousOn hF
@@ -97,18 +97,16 @@ theorem ContinuousOn.exists_le_exp_re_polynomial_eval_le {F : ℂ → ℝ}
   have hη : 0 < η := log_pos (lt_add_of_pos_right 1 (by positivity))
   have hexpη : Real.exp η = 1 + ε / max M 1 := exp_log (by positivity)
   let g : C(AddCircle (2 * π), ℝ) :=
-    ⟨fun x ↦ (Real.log (F (AddCircle.toCircle x) + ε) - η / 2) / 2, by
+    ⟨fun x ↦ Real.log (F (AddCircle.toCircle x) + ε) - η / 2, by
       have hc : Continuous fun x : AddCircle (2 * π) ↦ F (AddCircle.toCircle x) :=
         hF.comp_continuous (by fun_prop) hmem
-      exact (((hc.add_const ε).log fun x ↦ by linarith [hF0 _ (hmem x)]).sub
-        continuous_const).div_const _⟩
-  obtain ⟨Q, hQ⟩ := g.exists_abs_re_polynomial_eval_sub_lt (ε := η / 4) (by positivity)
+      exact ((hc.add_const ε).log fun x ↦ by linarith [hF0 _ (hmem x)]).sub continuous_const⟩
+  obtain ⟨Q, hQ⟩ := g.exists_abs_re_polynomial_eval_sub_lt (ε := η / 2) (by positivity)
   refine ⟨Q, fun z hz ↦ ?_⟩
   have hzx := AddCircle.toCircle_arg_of_mem_sphere hz
   have hpos : 0 < F z + ε := by linarith [hF0 z hz]
   have hQz := abs_lt.1 (hQ (Complex.arg z : AddCircle (2 * π)))
   simp only [hzx, g, ContinuousMap.coe_mk] at hQz
-  push_cast
   constructor
   · rw [← mul_le_mul_iff_of_pos_right (exp_pos η), ← exp_add]
     calc F z * Real.exp η ≤ F z + ε := by

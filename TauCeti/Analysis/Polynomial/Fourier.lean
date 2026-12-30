@@ -6,34 +6,34 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Polynomial.Fourier
-public import Mathlib.RingTheory.PowerSeries.Exp
-import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Complex.MeanValue
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Analysis.Polynomial.Majorant
-import TauCeti.RingTheory.PowerSeries.Exp.Trunc
+import TauCeti.MeasureTheory.Group.Circle
 
 /-!
 # Circle means of polynomials
 
 Mathlib's `Polynomial.sum_sq_norm_coeff_eq_circleAverage` sums the squared norms of the
 coefficients over the support of a complex polynomial. This file gives the same identity for a
-sum over `range N`, for every `N` above which all coefficients vanish. Comparing coefficients by
-Cauchy–Schwarz then bounds the quadratic mean of a product `P (a z) R (b z)` of dilated polynomials
-by the product of the quadratic means of `P` and `R` whenever `‖a‖ ^ 2 + ‖b‖ ^ 2 ≤ 1`.
+sum over `range N`, for every `N` above which all coefficients vanish, and uses it to study the
+dilations `P (c z)` of polynomials on the unit circle.
 
-Estimates for the circle means of polynomials pass to the exponential of a polynomial `Q`, because
-the circle means of the powers of `‖Tₙ (Q z)‖`, for the Taylor polynomials `Tₙ` of `exp`, converge
-to those of `‖exp (Q z)‖ = exp (re (Q z))`.
+Comparing coefficients, the quadratic mean of a dilation by `‖c‖ ≤ 1` is at most the convex
+combination, with weight `‖c‖ ^ 2`, of the value at `0` and the quadratic mean. By Cauchy–Schwarz,
+the quadratic mean of a product `P (a z) R (b z)` of dilated polynomials is at most the product of
+the quadratic means of `P` and `R` whenever `‖a‖ ^ 2 + ‖b‖ ^ 2 ≤ 1`. Dilations by `c` and by
+`conj c` are adjoint in `L²` of the circle, both on polynomials and on their real parts.
 
 ## Main statements
 
 * `Polynomial.sum_range_sq_norm_coeff_eq_circleAverage`: if `p.coeff i = 0` for every `N ≤ i`,
   then `∑ i < N, ‖p.coeff i‖ ^ 2` is the circle average of `‖p z‖ ^ 2` over the unit circle.
+* `Polynomial.circleAverage_norm_sq_eval_mul_le`: the mean square of a dilation.
+* `Polynomial.circleAverage_eval_mul_mul_conj_eval`,
+  `Polynomial.circleAverage_re_eval_mul_mul_re_eval`: the adjoint of a dilation.
 * `Polynomial.circleAverage_norm_sq_eval_mul_eval_le`: the contractive product estimate.
-* `Polynomial.circleAverage_norm_eval_mul_pow_le`: the iterated estimate for a single polynomial.
-* `Polynomial.tendsto_circleAverage_norm_eval_trunc_exp_comp_pow`: convergence of the circle means
-  of the Taylor polynomials of `exp`, composed with a polynomial.
 -/
 
 public section
@@ -52,6 +52,110 @@ theorem sum_range_sq_norm_coeff_eq_circleAverage (p : ℂ[X]) {N : ℕ}
   · by_contra h
     exact mem_support_iff.1 hi (hp i (not_lt.1 h))
   · rw [notMem_support_iff.1 hi, norm_zero, sq, mul_zero]
+
+/-- **Mean squares of dilated polynomials.** For `‖c‖ ≤ 1`, the mean of `‖P (c z)‖ ^ 2` over the
+unit circle is at most the convex combination, with weight `‖c‖ ^ 2`, of the value `‖P 0‖ ^ 2` and
+the mean of `‖P z‖ ^ 2`. -/
+theorem circleAverage_norm_sq_eval_mul_le (P : ℂ[X]) {c : ℂ} (hc : ‖c‖ ≤ 1) :
+    Real.circleAverage (fun z ↦ ‖P.eval (c * z)‖ ^ 2) 0 1 ≤
+      (1 - ‖c‖ ^ 2) * ‖P.eval 0‖ ^ 2 +
+        ‖c‖ ^ 2 * Real.circleAverage (fun z ↦ ‖P.eval z‖ ^ 2) 0 1 := by
+  set S := P.comp (.C c * .X)
+  have hS : (fun z ↦ ‖P.eval (c * z)‖ ^ 2) = fun z ↦ ‖S.eval z‖ ^ 2 := by
+    ext z
+    simp [S]
+  have hcoeff (n : ℕ) : S.coeff n = P.coeff n * c ^ n := comp_C_mul_X_coeff
+  have hP (i : ℕ) (hi : P.natDegree + 1 ≤ i) : P.coeff i = 0 := coeff_eq_zero_of_natDegree_lt hi
+  have hle : ∑ i ∈ range P.natDegree, ‖S.coeff (i + 1)‖ ^ 2 ≤
+      ‖c‖ ^ 2 * ∑ i ∈ range P.natDegree, ‖P.coeff (i + 1)‖ ^ 2 := by
+    rw [mul_sum]
+    refine sum_le_sum fun i _ ↦ ?_
+    rw [hcoeff, norm_mul, norm_pow, mul_pow, mul_comm]
+    gcongr
+    exact pow_le_of_le_one (norm_nonneg c) hc i.succ_ne_zero
+  have hS0 (i : ℕ) (hi : P.natDegree + 1 ≤ i) : S.coeff i = 0 := by rw [hcoeff, hP i hi, zero_mul]
+  rw [hS, ← S.sum_range_sq_norm_coeff_eq_circleAverage hS0,
+    ← P.sum_range_sq_norm_coeff_eq_circleAverage hP, sum_range_succ', sum_range_succ',
+    ← coeff_zero_eq_eval_zero, hcoeff 0, pow_zero, mul_one]
+  linarith
+
+open ComplexConjugate in
+/-- Dilation by `c` and dilation by `conj c` are adjoint for the inner product of `L²` of the unit
+circle on polynomials. -/
+theorem circleAverage_eval_mul_mul_conj_eval (P R : ℂ[X]) (c : ℂ) :
+    Real.circleAverage (fun z ↦ P.eval (c * z) * conj (R.eval z)) 0 1 =
+      Real.circleAverage (fun z ↦ P.eval z * conj (R.eval (conj c * z))) 0 1 := by
+  have hint (P R : ℂ[X]) (a b : ℂ) :
+      CircleIntegrable (fun z ↦ P.eval (a * z) * conj (R.eval (b * z))) 0 1 :=
+    (Continuous.continuousOn (by fun_prop)).circleIntegrable'
+  have hL (P R : ℂ[X]) := hint P R c 1
+  have hR (P R : ℂ[X]) := hint P R 1 (conj c)
+  simp only [one_mul] at hL hR
+  induction P using Polynomial.induction_on' with
+  | add P₁ P₂ h₁ h₂ =>
+    simp only [eval_add, add_mul]
+    rw [Real.circleAverage_fun_add (hL _ _) (hL _ _), Real.circleAverage_fun_add (hR _ _) (hR _ _),
+      h₁, h₂]
+  | monomial n a =>
+    induction R using Polynomial.induction_on' with
+    | add R₁ R₂ h₁ h₂ =>
+      simp only [eval_add, map_add, mul_add]
+      rw [Real.circleAverage_fun_add (hL _ _) (hL _ _),
+        Real.circleAverage_fun_add (hR _ _) (hR _ _), h₁, h₂]
+    | monomial m b =>
+      -- Both integrands are multiples of `z ^ (n - m)`, whose mean vanishes unless `n = m`.
+      have key (d : ℂ) : Real.circleAverage (fun z ↦ d * (z ^ n * conj z ^ m)) 0 1 =
+          d * if (n : ℤ) - m = 0 then 1 else 0 := by
+        rw [← TauCeti.circleAverage_sub_zpow (c := 0) (R := 1), ← smul_eq_mul,
+          ← Real.circleAverage_fun_smul]
+        refine Real.circleAverage_congr_sphere fun z hz ↦ ?_
+        have hz1 : ‖z‖ = 1 := by simpa using hz
+        have hz0 : z ≠ 0 := norm_ne_zero_iff.1 (by simp [hz1])
+        simp only [smul_eq_mul, sub_zero]
+        rw [← Complex.inv_eq_conj hz1, zpow_sub₀ hz0, zpow_natCast, zpow_natCast, inv_pow,
+          div_eq_mul_inv]
+      have h₁ := key (a * c ^ n * conj b)
+      have h₂ := key (a * c ^ m * conj b)
+      have hnm : (a * c ^ n * conj b * if (n : ℤ) - m = 0 then 1 else 0) =
+          a * c ^ m * conj b * if (n : ℤ) - m = 0 then 1 else 0 := by
+        split_ifs with h
+        · rw [show n = m by omega]
+        · simp
+      simp only [eval_monomial, map_mul, map_pow, Complex.conj_conj, mul_pow]
+      refine Eq.trans ?_ ((h₁.trans (hnm.trans h₂.symm)).trans ?_) <;>
+        (congr 1; funext z; ring)
+
+open ComplexConjugate in
+/-- Dilation by `c` and dilation by `conj c` are adjoint for the real inner product of `L²` of the
+unit circle on the real parts of polynomials. -/
+theorem circleAverage_re_eval_mul_mul_re_eval (P R : ℂ[X]) (c : ℂ) :
+    Real.circleAverage (fun z ↦ (P.eval (c * z)).re * (R.eval z).re) 0 1 =
+      Real.circleAverage (fun z ↦ (P.eval z).re * (R.eval (conj c * z)).re) 0 1 := by
+  -- Split `re u * re v = re (u * v + u * conj v) / 2`; the means of `u * v` are values at `0`.
+  have key (F G : ℂ → ℂ) (hF : Differentiable ℂ F) (hG : Differentiable ℂ G) :
+      Real.circleAverage (fun z ↦ (F z).re * (G z).re) 0 1 =
+        ((F 0 * G 0).re + (Real.circleAverage (fun z ↦ F z * conj (G z)) 0 1).re) / 2 := by
+    have hFc := hF.continuous
+    have hGc := hG.continuous
+    have h₁ : CircleIntegrable (fun z ↦ F z * G z) 0 1 :=
+      (Continuous.continuousOn (by fun_prop)).circleIntegrable'
+    have h₂ : CircleIntegrable (fun z ↦ F z * conj (G z)) 0 1 :=
+      (Continuous.continuousOn (by fun_prop)).circleIntegrable'
+    have hmean : Real.circleAverage (fun z ↦ F z * G z) 0 1 = F 0 * G 0 :=
+      (hF.mul hG).diffContOnCl.circleAverage
+    rw [← hmean, ← Complex.add_re, ← Real.circleAverage_fun_add h₁ h₂, div_eq_inv_mul,
+      ← Complex.reCLM_apply, ← Complex.reCLM.circleAverage_comp_comm
+        (f := fun z ↦ F z * G z + F z * conj (G z)) (h₁.add h₂), ← smul_eq_mul,
+      ← Real.circleAverage_fun_smul]
+    congr 1
+    funext z
+    simp only [Function.comp_apply, Complex.reCLM_apply, Complex.add_re, Complex.mul_re,
+      Complex.conj_re, Complex.conj_im, smul_eq_mul]
+    ring
+  rw [key (fun z ↦ P.eval (c * z)) (fun z ↦ R.eval z) (by fun_prop) (by fun_prop),
+    key (fun z ↦ P.eval z) (fun z ↦ R.eval (conj c * z)) (by fun_prop) (by fun_prop),
+    circleAverage_eval_mul_mul_conj_eval]
+  simp
 
 /-- **Contractive products of dilated polynomials.** If `‖a‖ ^ 2 + ‖b‖ ^ 2 ≤ 1`, then the mean of
 `‖P (a z) R (b z)‖ ^ 2` over the unit circle is at most the product of the means of
@@ -76,60 +180,5 @@ theorem circleAverage_norm_sq_eval_mul_eval_le (P R : ℂ[X]) {a b : ℂ}
   rw [Finset.Nat.sum_range_sum_antidiagonal fun i j ↦ ‖P.coeff i‖ ^ 2 * ‖R.coeff j‖ ^ 2]
   exact sum_le_sum fun i _ ↦ sum_le_sum_of_subset_of_nonneg
     (range_subset_range.2 (Nat.sub_le N i)) fun _ _ _ ↦ by positivity
-
-open Real
-
-/-- If `k ‖c‖ ^ 2 ≤ 1`, the mean of `‖P (c z)‖ ^ (2 k)` on the unit circle is at most the
-`k`-th power of the mean of `‖P z‖ ^ 2`. -/
-theorem circleAverage_norm_eval_mul_pow_le (P : ℂ[X]) {k : ℕ} {c : ℂ}
-    (hc : k * ‖c‖ ^ 2 ≤ 1) :
-    circleAverage (fun z ↦ ‖P.eval (c * z)‖ ^ (2 * k)) 0 1 ≤
-      circleAverage (fun z ↦ ‖P.eval z‖ ^ 2) 0 1 ^ k := by
-  induction k generalizing c with
-  | zero => simp [circleAverage_const]
-  | succ k ih =>
-    rcases eq_or_ne k 0 with rfl | hk
-    · simpa [circleAverage_const] using
-        P.circleAverage_norm_sq_eval_mul_eval_le 1 (a := c) (b := 0) (by simpa using hc)
-    have hk' : (0 : ℝ) < k := by positivity
-    -- Split `P (c z) ^ (k + 1)` as `V (√k c z) * P (c z)`, where `V z = P (z / √k) ^ k`.
-    let V : ℂ[X] := P.comp (.C ((√k : ℝ) : ℂ)⁻¹ * .X) ^ k
-    have hV (z : ℂ) : V.eval z = P.eval (((√k : ℝ) : ℂ)⁻¹ * z) ^ k := by simp [V]
-    have hsqrt : ((√k : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (sqrt_pos.2 hk').ne'
-    have hsplit := V.circleAverage_norm_sq_eval_mul_eval_le P (a := (√k : ℝ) * c) (b := c) (by
-      rw [norm_mul, mul_pow, Complex.norm_real, norm_eq_abs, sq_abs, sq_sqrt hk'.le]
-      push_cast at hc
-      linarith)
-    simp only [hV, mul_assoc, inv_mul_cancel_left₀ hsqrt, ← pow_succ, norm_pow, ← pow_mul,
-      mul_comm _ 2] at hsplit
-    refine hsplit.trans ?_
-    rw [pow_succ]
-    gcongr
-    · exact circleAverage_nonneg_of_nonneg fun _ _ ↦ by positivity
-    · refine ih ?_
-      rw [norm_inv, Complex.norm_real, norm_eq_abs, inv_pow, sq_abs, sq_sqrt hk'.le,
-        mul_inv_cancel₀ hk'.ne']
-
-open Filter Topology in
-/-- The circle means of the `j`-th powers of the norms of the Taylor polynomials of `exp`, composed
-with a polynomial `Q`, converge to the circle mean of `‖exp (Q z)‖ ^ j = exp (j * re (Q z))`. -/
-theorem tendsto_circleAverage_norm_eval_trunc_exp_comp_pow (Q : ℂ[X]) (w : ℂ) (R : ℝ) (j : ℕ) :
-    Tendsto (fun n ↦ circleAverage
-        (fun z ↦ ‖((PowerSeries.trunc n (PowerSeries.exp ℂ)).comp Q).eval z‖ ^ j) w R)
-      atTop (𝓝 (circleAverage (fun z ↦ exp (j * (Q.eval z).re)) w R)) := by
-  simp only [eval_comp, TauCeti.eval_trunc_exp, circleAverage_def]
-  refine Tendsto.const_smul (intervalIntegral.tendsto_integral_filter_of_dominated_convergence
-    (fun θ ↦ exp ‖Q.eval (circleMap w R θ)‖ ^ j) (.of_forall fun n ↦ ?_)
-    (.of_forall fun n ↦ .of_forall fun θ _ ↦ ?_) ?_ (.of_forall fun θ _ ↦ ?_)) _
-  · exact Continuous.aestronglyMeasurable (by fun_prop)
-  · rw [norm_pow, norm_norm]
-    gcongr
-    refine (norm_sum_le _ _).trans ((sum_le_sum fun m _ ↦ ?_).trans
-      (sum_le_exp_of_nonneg (norm_nonneg (Q.eval (circleMap w R θ))) n))
-    simp
-  · exact Continuous.intervalIntegrable (by fun_prop) _ _
-  · have h := (NormedSpace.expSeries_div_hasSum_exp (Q.eval (circleMap w R θ))).tendsto_sum_nat
-    rw [← Complex.exp_eq_exp_ℂ] at h
-    simpa only [exp_natCast_mul, ← Complex.norm_exp] using h.norm.pow j
 
 end Polynomial
