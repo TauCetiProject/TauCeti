@@ -24,6 +24,8 @@ restriction. They are the coefficients which a `G`-torsor `P` twists into a shea
   its action of `G`. It needs the forgetful functor to preserve the sheaf condition, which holds for
   every `Λ` on a small site, and on every site if `Λ` is small, by
   `TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable`.
+* `CategoryTheory.Sheaf.LinearMulActionSheaf.smulEnd`: multiplication by a scalar, as an equivariant
+  endomorphism of the underlying sheaf of sets.
 -/
 
 public section
@@ -74,6 +76,28 @@ lemma toMulActionSheaf_sheaf [J.HasSheafCompose (forget (ModuleCat.{w} Λ))]
     (M : LinearMulActionSheaf Λ G) :
     M.toMulActionSheaf.sheaf = (sheafCompose J (forget (ModuleCat.{w} Λ))).obj M.sheaf :=
   rfl
+
+/-- Multiplication by a scalar `r : Λ` on a sheaf of `Λ`-modules `M` with a linear action of `G`, as
+an endomorphism of the underlying sheaf of sets with an action of `G`. It is equivariant because the
+action of `G` is `Λ`-linear. -/
+def smulEnd [J.HasSheafCompose (forget (ModuleCat.{w} Λ))] (M : LinearMulActionSheaf Λ G) (r : Λ) :
+    M.toMulActionSheaf ⟶ M.toMulActionSheaf where
+  hom := ObjectProperty.homMk
+    { app U := ↾fun m : M.sheaf.obj.obj U ↦ r • m
+      naturality U V f := by
+        ext m
+        exact ((M.sheaf.obj.map f).hom.map_smul r m).symm }
+  -- The sections of `M.toMulActionSheaf` are by definition those of `M`. The ascription presents
+  -- `m` as a section of the sheaf of modules, where instance search finds the action of `Λ`.
+  map_smul U g m := (smul_comm g r (show M.sheaf.obj.obj U from m)).symm
+
+/-- `M.smulEnd r` sends a section `m` of `M` to `r • m`. -/
+-- Apply before `simp` unfolds the sections of `M.toMulActionSheaf`.
+@[simp↓]
+lemma smulEnd_hom_hom_app_apply [J.HasSheafCompose (forget (ModuleCat.{w} Λ))]
+    (M : LinearMulActionSheaf Λ G) (r : Λ) {U : Cᵒᵖ} (m : M.sheaf.obj.obj U) :
+    (M.smulEnd r).hom.hom.app U m = r • m :=
+  (rfl)
 
 end LinearMulActionSheaf
 

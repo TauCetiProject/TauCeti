@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
 public import TauCeti.Algebra.Category.ModuleCat.Limits.Forget
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ConstantSheaf
 

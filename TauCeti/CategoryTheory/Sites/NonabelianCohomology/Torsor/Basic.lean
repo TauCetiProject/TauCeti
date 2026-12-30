@@ -549,7 +549,7 @@ lemma nonempty_sections_of_isTerminal_of_id_mem (P : Torsor G) {T : C} (hT : IsT
 /-- **Sections of a sheaf can be compared where a torsor has a section.** Two sections `y` and `z`
 of a sheaf of sets over `U` are equal as soon as their restrictions along every `f : U ⟶ V` such
 that the torsor `P` has a section over `V` are equal, because these `V` cover `U`. -/
-lemma eq_of_forall_map_eq (P : Torsor G) {F : Sheaf J (Type w)} {U : Cᵒᵖ} {y z : F.obj.obj U}
+lemma eq_of_forall_map_eq (P : Torsor G) {F : Sheaf J (Type*)} {U : Cᵒᵖ} {y z : F.obj.obj U}
     (h : ∀ (V : Cᵒᵖ) (f : U ⟶ V), P.sheaf.obj.obj V → F.obj.map f y = F.obj.map f z) : y = z :=
   P.coversTop.ext_of_sheaf (U := U.unop) F fun V f i b ↦
     h (op V) f.op (P.sheaf.obj.map b.op i.property.some)

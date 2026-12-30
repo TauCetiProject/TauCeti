@@ -182,30 +182,19 @@ private lemma cls_zero (p : P.sheaf.obj.obj U) : cls p (0 : M.sheaf.obj.obj U) =
 private lemma map_zero_twist (f : U ⟶ V) : (twist P M).obj.map f 0 = 0 :=
   (exists_zero P M).choose.property f
 
-variable (M) in
-/-- Multiplication by `r` on `M`, which is `G`-equivariant. -/
-private def smulEnd (r : Λ) : M.toMulActionSheaf ⟶ M.toMulActionSheaf where
-  hom := ObjectProperty.homMk
-    { app U := ↾fun m : M.sheaf.obj.obj U ↦ r • m
-      naturality U V f := by
-        ext m
-        exact ((M.sheaf.obj.map f).hom.map_smul r m).symm }
-  -- The sections of `M.toMulActionSheaf` are by definition those of `M`. The ascription presents
-  -- `m` as a section of the sheaf of modules, where instance search finds the action of `Λ`.
-  map_smul U g m := (smul_comm g r (show M.sheaf.obj.obj U from m)).symm
-
 private instance : SMul Λ ((twist P M).obj.obj U) where
-  smul r y := (contractedProductMap (P := P) (smulEnd M r)).hom.app U y
+  smul r y := (contractedProductMap (P := P) (M.smulEnd r)).hom.app U y
 
 private lemma cls_smul_scalar (r : Λ) (p : P.sheaf.obj.obj U) (m : M.sheaf.obj.obj U) :
     cls p (r • m) = r • cls p m := by
   rw [cls_apply, cls_apply]
-  exact (contractedProductMap_hom_app_contractedProductMk (smulEnd M r) p m).symm
+  exact ((contractedProductMap_hom_app_contractedProductMk (M.smulEnd r) p m).trans
+    congr(contractedProductMk (X := M.toMulActionSheaf) p $(M.smulEnd_hom_hom_app_apply r m))).symm
 
 omit [J.WEqualsLocallyBijective (Type w)] in
 private lemma map_smul_twist (f : U ⟶ V) (r : Λ) (y : (twist P M).obj.obj U) :
     (twist P M).obj.map f (r • y) = r • (twist P M).obj.map f y :=
-  (NatTrans.naturality_apply (contractedProductMap (P := P) (smulEnd M r)).hom f y).symm
+  (NatTrans.naturality_apply (contractedProductMap (P := P) (M.smulEnd r)).hom f y).symm
 
 private instance : Neg ((twist P M).obj.obj U) where
   neg y := (-1 : Λ) • y
