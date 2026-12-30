@@ -34,8 +34,9 @@ the rank of `x` has predecessors (`ZFSet.card_rank_le_card_transitiveClosure`).
 * `ZFSet.transitiveClosure_eq_self_iff`: a set is its own transitive closure exactly when it is
   transitive.
 * `ZFSet.transitiveClosure_mono`, `ZFSet.transitiveClosure_union`,
-  `ZFSet.transitiveClosure_singleton`, `ZFSet.transitiveClosure_insert`: monotonicity and the
-  interaction with unions, singletons and `insert`.
+  `ZFSet.transitiveClosure_singleton`, `ZFSet.transitiveClosure_insert`,
+  `ZFSet.transitiveClosure_sUnion_subset`, `ZFSet.transitiveClosure_powerset`: monotonicity and the
+  interaction with unions, singletons, `insert`, `⋃₀` and power sets.
 * `ZFSet.notMem_transitiveClosure_self`: no set is a member of its own transitive closure.
 * `ZFSet.rank_transitiveClosure`: the transitive closure of `x` has the rank of `x`.
 * `ZFSet.image_rank_transitiveClosure`, `ZFSet.card_rank_le_card_transitiveClosure`: the ranks of
@@ -174,6 +175,29 @@ theorem transitiveClosure_insert (y x : ZFSet.{u}) :
   rw [insert_eq, transitiveClosure_union, transitiveClosure_singleton]
   ext
   simp [or_assoc]
+
+/-- The transitive closure of the union of a set is included in the transitive closure of the
+set. -/
+theorem transitiveClosure_sUnion_subset (x : ZFSet.{u}) :
+    transitiveClosure (⋃₀ x) ⊆ transitiveClosure x := by
+  refine transitiveClosure_subset (isTransitive_transitiveClosure x) fun z hz ↦ ?_
+  obtain ⟨y, hy, hzy⟩ := mem_sUnion.1 hz
+  exact isTransitive_transitiveClosure x y (subset_transitiveClosure x hy) hzy
+
+/-- The transitive closure of the power set of `x` consists of the power set of `x` and the
+transitive closure of `x`. -/
+@[simp]
+theorem transitiveClosure_powerset (x : ZFSet.{u}) :
+    transitiveClosure (powerset x) = powerset x ∪ transitiveClosure x := by
+  refine (transitiveClosure_subset ?_ fun _ hz ↦ mem_union.2 (.inl hz)).antisymm ?_
+  · intro y hy z hz
+    rcases mem_union.1 hy with hy | hy
+    · exact mem_union.2 (.inr (subset_transitiveClosure x (mem_powerset.1 hy hz)))
+    · exact mem_union.2 (.inr (isTransitive_transitiveClosure x y hy hz))
+  · intro z hz
+    rcases mem_union.1 hz with hz | hz
+    · exact subset_transitiveClosure (powerset x) hz
+    · exact transitiveClosure_subset_transitiveClosure_of_mem (mem_powerset.2 subset_rfl) hz
 
 /-! ### Rank -/
 
