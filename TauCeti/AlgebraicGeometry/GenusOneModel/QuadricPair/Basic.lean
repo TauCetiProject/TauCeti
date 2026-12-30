@@ -81,6 +81,7 @@ noncomputable def rep :
 
 variable {R}
 
+/-- Row `i` combines the two polynomials after substitution by the second matrix. -/
 @[simp]
 theorem rep_apply (g : GL (Fin 2) R × GL (Fin 4) R) (Q : Fin 2 → MvPolynomial (Fin 4) R)
     (i : Fin 2) :
@@ -100,6 +101,7 @@ noncomputable def models : Subrepresentation (rep R) where
       (mem_homogeneousSubmodule 2 _).mpr <|
         ((mem_homogeneousSubmodule 2 _).mp (hQ j (Set.mem_univ j))).polynomialAction _
 
+/-- A pair belongs to the model space exactly when both entries are homogeneous of degree two. -/
 @[simp]
 theorem mem_models_iff {Q : Fin 2 → MvPolynomial (Fin 4) R} :
     Q ∈ models R ↔ ∀ i, (Q i).IsHomogeneous 2 :=
@@ -112,6 +114,7 @@ noncomputable def scalar : Rˣ →* GL (Fin 2) R × GL (Fin 4) R :=
   ((GeneralLinearGroup.scalar (Fin 2)).comp ((powMonoidHom 2).comp (MonoidHom.id Rˣ)⁻¹)).prod
     (GeneralLinearGroup.scalar (Fin 4))
 
+/-- The central parameter `t` scales equations by `t⁻²` and variables by `t`. -/
 @[simp]
 theorem scalar_apply (t : Rˣ) :
     scalar R t =
@@ -153,6 +156,7 @@ noncomputable def det : GL (Fin 2) R × GL (Fin 4) R →* Rˣ :=
 
 variable {R}
 
+/-- The character multiplies the determinants of the equation and variable changes. -/
 @[simp]
 theorem det_apply (g : GL (Fin 2) R × GL (Fin 4) R) :
     det R g = GeneralLinearGroup.det g.1 * GeneralLinearGroup.det g.2 :=
