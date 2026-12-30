@@ -47,7 +47,7 @@ theorem existsUnique_transvection_iff (hf : Function.Surjective f) (T : V →ₗ
     have ha : f ↑a = 0 := map_coe_ker f a
     constructor
     · intro x hx
-      exact LinearEquiv.ker_le_fixedSubmodule_transvection ha hx
+      simp [transvection.apply, hx]
     · ext x
       simp [transvection.apply, ha]
   · rintro ⟨hfix, hpres⟩
