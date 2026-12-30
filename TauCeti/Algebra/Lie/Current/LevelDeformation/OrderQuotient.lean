@@ -38,18 +38,31 @@ intertwines the action of `A_ℏ` with that of `Û_a` through the specialization
 kernel is `ℏ Q̂_{N,ℏ}`. All this holds over any commutative ring. Over a field and for `N ≥ 0`, the
 parameter `ℏ` acts injectively, by the Poincaré--Birkhoff--Witt theorem for `U(ĝ) / J_N`.
 
+**The universal property.** The image of `1` generates `Q̂_{N,ℏ}` over `A_ℏ`, and its annihilator in
+`A_ℏ` is the closure of the image of `J_N`. So the `A_ℏ`-linear maps from `Q̂_{N,ℏ}` to a T₁
+topological `A_ℏ`-module are given by the vectors which the currents of order at least `N` kill
+(`TauCeti.CurrentAlgebra.levelOrderQuotientHomEquiv`).
+
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.LevelOrderQuotient`: the deformation `Q̂_{N,ℏ}`, with its action of `A_ℏ`.
 * `TauCeti.CurrentAlgebra.toLevelOrderQuotient`: the canonical `U(ĝ)`-linear map `U(ĝ) → Q̂_{N,ℏ}`.
 * `TauCeti.CurrentAlgebra.levelOrderQuotientSpecialization`: the specialization
   `Q̂_{N,ℏ} → U / I_N`.
+* `TauCeti.CurrentAlgebra.levelOrderQuotientLift`: the `A_ℏ`-linear map out of `Q̂_{N,ℏ}` sending
+  the image of `1` to a given vector killed by the currents of order at least `N`.
+* `TauCeti.CurrentAlgebra.levelOrderQuotientHomEquiv`: the universal property of `Q̂_{N,ℏ}`.
 
 ## Main results
 
 * `TauCeti.CurrentAlgebra.toLevelDeformation_smul`, `TauCeti.CurrentAlgebra.levelParameter_smul`,
   `TauCeti.CurrentAlgebra.ι_centralElement_smul`: the action of `A_ℏ` extends that of `U(ĝ)`, its
   parameter acts as `ℏ`, and `K` acts as `a + ℏ`.
+* `TauCeti.CurrentAlgebra.exists_smul_toLevelOrderQuotient_one_eq`,
+  `TauCeti.CurrentAlgebra.levelOrderQuotient_hom_ext`: the image of `1` generates `Q̂_{N,ℏ}` over
+  `A_ℏ`, so `A_ℏ`-linear maps out of it are determined by their value there.
+* `TauCeti.CurrentAlgebra.levelDeformation_smul_toLevelOrderQuotient_one_eq_zero_iff`: the
+  annihilator of the image of `1` in `A_ℏ` is the closure of the image of `J_N`.
 * `TauCeti.CurrentAlgebra.summable_levelParameter_pow_smul`,
   `TauCeti.CurrentAlgebra.tsum_levelParameter_pow_smul_eq_sum_add`,
   `TauCeti.CurrentAlgebra.eq_zero_of_forall_exists_levelParameter_pow_smul_eq`: the deformation is
@@ -82,6 +95,8 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 namespace TauCeti.CurrentAlgebra
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+
+local notation "C" => currentAlgebra R L
 
 section Extension
 
@@ -142,6 +157,27 @@ theorem toLevelOrderQuotient_eq_zero_iff {b : UE} :
     toLevelOrderQuotient Φ hΦ hΦs a N b = 0 ↔ ∀ r, b ∈ ModuleTower.supPow J_N (ℏ) r := by
   rw [← LinearMap.mem_ker, toLevelOrderQuotient_def, ModuleTower.ker_toLimQuotients,
     Submodule.mem_iInf]
+
+/-- The canonical map `U(ĝ) → Q̂_{N,ℏ}` is the orbit map of the image of `1`. -/
+@[simp]
+theorem smul_toLevelOrderQuotient_one (b : UE) :
+    b • toLevelOrderQuotient Φ hΦ hΦs a N 1 = toLevelOrderQuotient Φ hΦ hΦs a N b := by
+  rw [← map_smul, smul_eq_mul, mul_one]
+
+/-- **The left ideal `J_N` is killed by the canonical map** `U(ĝ) → Q̂_{N,ℏ}`. -/
+theorem toLevelOrderQuotient_eq_zero_of_mem {b : UE}
+    (hb : b ∈ extensionOrderLeftIdeal Φ hΦ hΦs N) : toLevelOrderQuotient Φ hΦ hΦs a N b = 0 :=
+  toLevelOrderQuotient_eq_zero_iff.2 fun r ↦ ModuleTower.le_supPow r hb
+
+/-- **The currents of order at least `N` kill the image of `1`** in the deformation of
+`U / I_N`. -/
+-- A pre-simplification rule, since `UniversalEnvelopingAlgebra.ι_apply` unfolds `ι` in the
+-- left-hand side.
+@[simp↓]
+theorem ι_ofProd_smul_toLevelOrderQuotient_one {u : C} (hu : u ∈ orderSubmodule R L N) :
+    ιE (ofProd c (u, 0)) • toLevelOrderQuotient Φ hΦ hΦs a N 1 = 0 := by
+  rw [smul_toLevelOrderQuotient_one,
+    toLevelOrderQuotient_eq_zero_of_mem (ι_ofProd_mem_extensionOrderLeftIdeal hu)]
 
 /-! ### The action of the deformation of the completed enveloping algebra -/
 
@@ -231,6 +267,155 @@ theorem levelParameter_pow_smul (n : ℕ) (v : LevelOrderQuotient Φ hΦ hΦs a 
 theorem ι_centralElement_smul (v : LevelOrderQuotient Φ hΦ hΦs a N) :
     ιE (centralElement c) • v = a • v + levelParameter Φ hΦ hΦs a • v := by
   rw [levelParameter_smul, ← algebraMap_smul UE a v, ← add_smul, add_sub_cancel]
+
+/-! ### Generation over the deformation of the completed enveloping algebra -/
+
+/-- A point `x` of `A_ℏ` acts on the image of `1` through its coordinates: if `b` represents the
+coordinate of `x` of an index `m ≥ max N r`, then `b` represents the coordinate of index `r` of the
+image of `1` under `x`. -/
+theorem limπ_smul_toLevelOrderQuotient_one {x : LevelDeformation Φ hΦ hΦs a} {r m : ℕ}
+    (hN : N ≤ m) (hr : r ≤ m) {b : UE}
+    (hb : ModuleTower.quotientsπ _ _ m b = (levelDeformationTower Φ hΦ hΦs a).limπ m x) :
+    (levelOrderQuotientTower Φ hΦ hΦs a N).limπ r (x • toLevelOrderQuotient Φ hΦ hΦs a N 1) =
+      ModuleTower.quotientsπ _ (ModuleTower.supPow_antitone (ℏ) (antitone_const : Antitone J_N))
+        r b := by
+  rw [limπ_levelDeformation_smul, limπ_toLevelOrderQuotient,
+    ModuleTower.limSmul_quotientsπ _ (fun y hy ↦ ?_) hb, mul_one]
+  rw [mul_one]
+  refine ModuleTower.supPow_antitone (ℏ) (antitone_const : Antitone J_N) hr ?_
+  rw [ModuleTower.supPow_def] at hy ⊢
+  exact sup_le_sup_right (extensionOrderLeftIdeal_antitone Φ hΦ hΦs hN) _ hy
+
+variable (Φ hΦ hΦs a N) in
+/-- **The image of `1` generates the deformation of `U / I_N` over `A_ℏ`**: every vector is the
+image of it under some `x ∈ A_ℏ`. -/
+theorem exists_smul_toLevelOrderQuotient_one_eq (v : LevelOrderQuotient Φ hΦ hΦs a N) :
+    ∃ x : LevelDeformation Φ hΦ hΦs a, x • toLevelOrderQuotient Φ hΦ hΦs a N 1 = v := by
+  simp only [levelDeformation_smul_eq_limSmulLim, toLevelOrderQuotient_def]
+  exact ModuleTower.exists_limSmulLim_toLimQuotients_one_eq _
+    (ModuleTower.supPow_const_le_sup _) v
+
+variable (Φ hΦ hΦs a N) in
+/-- **The image of `1` spans the deformation of `U / I_N` over `A_ℏ`.** -/
+theorem span_toLevelOrderQuotient_one_eq_top :
+    Submodule.span (LevelDeformation Φ hΦ hΦs a) {toLevelOrderQuotient Φ hΦ hΦs a N 1} = ⊤ :=
+  (Submodule.span_singleton_eq_top_iff _ _).2 (exists_smul_toLevelOrderQuotient_one_eq Φ hΦ hΦs a N)
+
+/-- **The annihilator of the image of `1` in `A_ℏ`** is the closure of the image of `J_N`. -/
+theorem levelDeformation_smul_toLevelOrderQuotient_one_eq_zero_iff
+    {x : LevelDeformation Φ hΦ hΦs a} :
+    x • toLevelOrderQuotient Φ hΦ hΦs a N 1 = 0 ↔
+      x ∈ closure (toLevelDeformation Φ hΦ hΦs a '' extensionOrderLeftIdeal Φ hΦ hΦs N) := by
+  rw [levelDeformation_smul_eq_limSmulLim, toLevelOrderQuotient_def, coe_toLevelDeformation]
+  refine ModuleTower.limSmulLim_toLimQuotients_one_eq_zero_iff _
+    (fun r ↦ ModuleTower.le_supPow (J := J_N) r) fun r ↦ ?_
+  rw [ModuleTower.supPow_def, ModuleTower.supPow_def, sup_comm]
+  exact sup_le_sup_right le_sup_right _
+
+/-! ### The universal property -/
+
+section Lift
+
+variable {M : Type*} [AddCommGroup M] [Module (LevelDeformation Φ hΦ hΦs a) M]
+
+/-- `A_ℏ`-linear maps out of the deformation of `U / I_N` are determined by their value on the image
+of `1`. -/
+@[ext]
+theorem levelOrderQuotient_hom_ext
+    {f g : LevelOrderQuotient Φ hΦ hΦs a N →ₗ[LevelDeformation Φ hΦ hΦs a] M}
+    (h : f (toLevelOrderQuotient Φ hΦ hΦs a N 1) = g (toLevelOrderQuotient Φ hΦ hΦs a N 1)) :
+    f = g :=
+  LinearMap.ext_on_range (v := fun _ : Unit ↦ toLevelOrderQuotient Φ hΦ hΦs a N 1)
+    (by rw [Set.range_const, span_toLevelOrderQuotient_one_eq_top]) fun _ ↦ h
+
+variable [TopologicalSpace M] [T1Space M] [ContinuousSMul (LevelDeformation Φ hΦ hΦs a) M]
+
+/-- A vector of a T₁ topological `A_ℏ`-module which the currents of order at least `N` kill is
+killed by the annihilator of the image of `1` in the deformation of `U / I_N`. -/
+private theorem ker_toSpanSingleton_toLevelOrderQuotient_one_le {m : M}
+    (hm : ∀ u ∈ orderSubmodule R L N,
+      toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) • m = 0) :
+    LinearMap.ker (LinearMap.toSpanSingleton (LevelDeformation Φ hΦ hΦs a) _
+        (toLevelOrderQuotient Φ hΦ hΦs a N 1)) ≤
+      LinearMap.ker (LinearMap.toSpanSingleton (LevelDeformation Φ hΦ hΦs a) M m) := by
+  intro x hx
+  rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply,
+    levelDeformation_smul_toLevelOrderQuotient_one_eq_zero_iff] at hx
+  rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply]
+  -- The annihilator of `m` in `A_ℏ` is closed, and its preimage in `U(ĝ)` is a left ideal.
+  refine closure_minimal (Set.image_subset_iff.2 ?_)
+    (isClosed_singleton.preimage (continuous_id.smul (continuous_const (y := m)))) hx
+  exact extensionOrderLeftIdeal_le_iff
+    (I := (LinearMap.ker (LinearMap.toSpanSingleton (LevelDeformation Φ hΦ hΦs a) M m)).comap
+      (toLevelDeformation Φ hΦ hΦs a : UE →+* LevelDeformation Φ hΦ hΦs a).toSemilinearMap) |>.2 hm
+
+/-- The orbit map of the image of `1` is surjective. -/
+private theorem toSpanSingleton_toLevelOrderQuotient_one_surjective : Function.Surjective
+    (LinearMap.toSpanSingleton (LevelDeformation Φ hΦ hΦs a) (LevelOrderQuotient Φ hΦ hΦs a N)
+      (toLevelOrderQuotient Φ hΦ hΦs a N 1)) := fun v ↦ by
+  simpa only [LinearMap.toSpanSingleton_apply] using
+    exists_smul_toLevelOrderQuotient_one_eq Φ hΦ hΦs a N v
+
+/-- The `A_ℏ`-linear map from the deformation of `U / I_N` to a T₁ topological `A_ℏ`-module which
+sends the image of `1` to a vector `m` killed by the currents of order at least `N`. -/
+def levelOrderQuotientLift (m : M) (hm : ∀ u ∈ orderSubmodule R L N,
+      toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) • m = 0) :
+    LevelOrderQuotient Φ hΦ hΦs a N →ₗ[LevelDeformation Φ hΦ hΦs a] M :=
+  LinearMap.liftOfSurjective toSpanSingleton_toLevelOrderQuotient_one_surjective
+    ⟨LinearMap.toSpanSingleton (LevelDeformation Φ hΦ hΦs a) M m,
+      ker_toSpanSingleton_toLevelOrderQuotient_one_le hm⟩
+
+/-- The lift sends the image of `1` under `x ∈ A_ℏ` to `x m`. -/
+theorem levelOrderQuotientLift_smul_toLevelOrderQuotient_one (m : M)
+    (hm : ∀ u ∈ orderSubmodule R L N,
+      toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) • m = 0)
+    (x : LevelDeformation Φ hΦ hΦs a) :
+    levelOrderQuotientLift m hm (x • toLevelOrderQuotient Φ hΦ hΦs a N 1) = x • m := by
+  rw [levelOrderQuotientLift, ← LinearMap.toSpanSingleton_apply (LevelDeformation Φ hΦ hΦs a) _
+      (toLevelOrderQuotient Φ hΦ hΦs a N 1) x,
+    LinearMap.equivOfSurjective_apply, LinearMap.toSpanSingleton_apply]
+
+/-- The lift sends the image of `b ∈ U(ĝ)` to `b m`. -/
+@[simp]
+theorem levelOrderQuotientLift_toLevelOrderQuotient (m : M)
+    (hm : ∀ u ∈ orderSubmodule R L N,
+      toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) • m = 0) (b : UE) :
+    levelOrderQuotientLift m hm (toLevelOrderQuotient Φ hΦ hΦs a N b) =
+      toLevelDeformation Φ hΦ hΦs a b • m := by
+  rw [← levelOrderQuotientLift_smul_toLevelOrderQuotient_one m hm, toLevelDeformation_smul,
+    smul_toLevelOrderQuotient_one]
+
+/-- **The universal property of the deformation of `U / I_N`.** For a T₁ topological module `M` over
+`A_ℏ`, evaluation at the image of `1` identifies the `A_ℏ`-linear maps `Q̂_{N,ℏ} → M` with the
+vectors of `M` killed by the currents of order at least `N`. -/
+def levelOrderQuotientHomEquiv :
+    (LevelOrderQuotient Φ hΦ hΦs a N →ₗ[LevelDeformation Φ hΦ hΦs a] M) ≃
+      {m : M // ∀ u ∈ orderSubmodule R L N,
+        toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) • m = 0} where
+  toFun f := ⟨f (toLevelOrderQuotient Φ hΦ hΦs a N 1), fun u hu ↦ by
+    rw [← map_smul, toLevelDeformation_smul, ι_ofProd_smul_toLevelOrderQuotient_one hu, map_zero]⟩
+  invFun m := levelOrderQuotientLift m.val m.property
+  left_inv f := levelOrderQuotient_hom_ext (by
+    rw [levelOrderQuotientLift_toLevelOrderQuotient, map_one, one_smul])
+  right_inv m := Subtype.ext <|
+    (levelOrderQuotientLift_toLevelOrderQuotient m.val m.property 1).trans (by
+      rw [map_one, one_smul])
+
+/-- The universal property evaluates at the image of `1`. -/
+@[simp]
+theorem levelOrderQuotientHomEquiv_apply_coe
+    (f : LevelOrderQuotient Φ hΦ hΦs a N →ₗ[LevelDeformation Φ hΦ hΦs a] M) :
+    (levelOrderQuotientHomEquiv f : M) = f (toLevelOrderQuotient Φ hΦ hΦs a N 1) :=
+  (rfl)
+
+/-- The inverse of the universal property is `levelOrderQuotientLift`. -/
+@[simp]
+theorem levelOrderQuotientHomEquiv_symm_apply (m : {m : M // ∀ u ∈ orderSubmodule R L N,
+      toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) • m = 0}) :
+    levelOrderQuotientHomEquiv.symm m = levelOrderQuotientLift m.val m.property :=
+  (rfl)
+
+end Lift
 
 /-! ### Completeness in the parameter -/
 

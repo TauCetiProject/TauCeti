@@ -86,9 +86,9 @@ the currents of high order are not two-sided.
   family of left ideals, on representatives.
 * `TauCeti.ModuleTower.continuous_limSmulLim`: the action on limits is jointly continuous.
 * `TauCeti.ModuleTower.exists_limSmulLim_toLimQuotients_one_eq`: the image of `1` generates
-  `lim A ⧸ J'ₙ` over `lim A ⧸ Jₙ` if `Jₙ ⊆ J'ₙ ⊆ Jₙ + J'ₙ₊₁`.
+  `lim A ⧸ J'ₙ` over `lim A ⧸ Jₙ` if `J'ₙ ⊆ Jₙ + J'ₙ₊₁`.
 * `TauCeti.ModuleTower.limSmulLim_toLimQuotients_one_eq_zero_iff`: its annihilator is the closure of
-  the image of `I` if `J'ₙ = Jₙ + I`.
+  the image of `I` if `I ⊆ J'ₙ ⊆ Jₙ + I`.
 * `TauCeti.ModuleTower.limSmul_limMul`, `TauCeti.ModuleTower.limSmulLim_limMul`: the action of a
   product is the composite of the actions.
 * `TauCeti.ModuleTower.limπ_limMul_eq_zero`,
@@ -400,49 +400,59 @@ theorem limπ_limSmulLim_toLimQuotients {x : (quotients J hJ).lim} {k m : ℕ} {
       quotientsπ J' hJ' k (b * c) := by
   rw [limπ_limSmulLim, limπ_apply, coe_toLimQuotients_apply, limSmul_quotientsπ _ hc hb]
 
-/-- **The image of `1` generates a second completion.** If `Jₙ ⊆ J'ₙ ⊆ Jₙ + J'ₙ₊₁` for every `n`,
+include hJJ' in
+/-- Smoothness of the quotients `A ⧸ J'ₖ` bounds the family `J` by `J'`: every `J'ₖ` contains some
+`Jₘ`, with `m` as large as desired. -/
+private theorem exists_ge_le_of_smoothModules_quotients_obj (hJ : Antitone J) (k n : ℕ) :
+    ∃ m, n ≤ m ∧ J m ≤ J' k := by
+  obtain ⟨m, hm⟩ := smoothModules_iff.1 (hJJ' k) (quotientsπ J' hJ' k 1)
+  refine ⟨max n m, le_max_left n m, fun c hc ↦ ?_⟩
+  rw [← quotientsπ_eq_zero_iff J' hJ', ← mul_one c, ← smul_eq_mul, map_smul]
+  exact hm c (hJ (le_max_right n m) hc)
+
+/-- **The image of `1` generates a second completion.** If `J'ₙ ⊆ Jₙ + J'ₙ₊₁` for every `n`,
 then every point of `lim A ⧸ J'ₙ` is `x • 1` for some `x` in `lim A ⧸ Jₙ`. -/
-theorem exists_limSmulLim_toLimQuotients_one_eq (hle : ∀ n, J n ≤ J' n)
+theorem exists_limSmulLim_toLimQuotients_one_eq
     (hsup : ∀ n, J' n ≤ J n ⊔ J' (n + 1)) (y : (quotients J' hJ').lim) :
     ∃ x : (quotients J hJ).lim, limSmulLim _ hJJ' x (toLimQuotients J' hJ' 1) = y := by
-  -- Representatives of the coordinates of `y` can be chosen compatible modulo the smaller `Jₙ`.
+  -- Representatives of the coordinates of `y` can be chosen compatible modulo `Jₙ`.
   obtain ⟨a, ha, ha'⟩ :=
     exists_seq_quotientsπ_eq_limπ LinearMap.id Function.surjective_id (I := J) hsup y
   let x : (quotients J hJ).lim := ⟨fun n ↦ quotientsπ J hJ n (a n), (mem_lim _).2 fun n ↦ by
     rw [transition_quotientsπ, quotientsπ_eq_quotientsπ_iff]
     exact ha' n⟩
-  refine ⟨x, lim_ext _ fun n ↦ ?_⟩
-  rw [limπ_limSmulLim_toLimQuotients hJJ' (m := n) (b := a n)
-    (fun c hc ↦ by rw [mul_one]; exact hle n hc) (limπ_apply _ n x).symm, mul_one]
-  exact ha n
+  refine ⟨x, lim_ext _ fun k ↦ ?_⟩
+  obtain ⟨m, hkm, hm⟩ := exists_ge_le_of_smoothModules_quotients_obj hJJ' hJ k k
+  rw [limπ_limSmulLim_toLimQuotients hJJ' (m := m) (b := a m)
+    (fun c hc ↦ by rw [mul_one]; exact hm hc) (limπ_apply _ m x).symm, mul_one]
+  exact quotientsπ_eq_limπ_of_le hkm (ha m)
 
 /-- **The annihilator of the image of `1` in a second completion.** If `I` is a left ideal with
-`Jₙ + I = J'ₙ` for every `n`, the points of `lim A ⧸ Jₙ` which kill the image of `1` in
+`I ⊆ J'ₙ ⊆ Jₙ + I` for every `n`, the points of `lim A ⧸ Jₙ` which kill the image of `1` in
 `lim A ⧸ J'ₙ` are those of the closure of the image of `I`. -/
 theorem limSmulLim_toLimQuotients_one_eq_zero_iff {I : Submodule A A}
-    (hI : ∀ n, J n ⊔ I = J' n) {x : (quotients J hJ).lim} :
+    (hI : ∀ n, I ≤ J' n) (hJ'I : ∀ n, J' n ≤ J n ⊔ I) {x : (quotients J hJ).lim} :
     limSmulLim _ hJJ' x (toLimQuotients J' hJ' 1) = 0 ↔
       x ∈ closure (toLimQuotients J hJ '' I) := by
-  -- Both sides say that every coordinate of `x` is represented by an element of `I`.
-  have key (n : ℕ) : (quotients J' hJ').limπ n (limSmulLim _ hJJ' x (toLimQuotients J' hJ' 1)) = 0 ↔
-      ∃ i ∈ I, quotientsπ J hJ n i = (quotients J hJ).limπ n x := by
-    obtain ⟨b, hb⟩ := quotientsπ_surjective J hJ n ((quotients J hJ).limπ n x)
-    rw [limπ_limSmulLim_toLimQuotients hJJ' (m := n)
-      (fun c hc ↦ by rw [mul_one, ← hI n]; exact Submodule.mem_sup_left hc) hb, mul_one,
-      quotientsπ_eq_zero_iff, ← hI n, sup_comm, Submodule.mem_sup]
-    refine exists_congr fun i ↦ and_congr_right fun _ ↦ ?_
-    rw [← hb, eq_comm, quotientsπ_eq_quotientsπ_iff]
-    exact ⟨fun ⟨j, hj, hij⟩ ↦ by rwa [← hij, add_sub_cancel_left],
-      fun h ↦ ⟨b - i, h, add_sub_cancel _ _⟩⟩
   rw [mem_closure_iff_nhds_basis ((quotients J hJ).hasBasis_nhds x)]
-  refine ⟨fun hx n _ ↦ ?_, fun hx ↦ lim_ext _ fun n ↦ ?_⟩
-  · obtain ⟨i, hi, hin⟩ := (key n).1 (by rw [hx, map_zero])
-    exact ⟨_, ⟨i, hi, rfl⟩, by
-      rwa [Set.mem_ofPred_eq, limπ_apply, coe_toLimQuotients_apply]⟩
-  · obtain ⟨_, ⟨i, hi, rfl⟩, hin⟩ := hx n trivial
-    rw [Set.mem_ofPred_eq, limπ_apply, coe_toLimQuotients_apply] at hin
-    rw [map_zero, key n]
-    exact ⟨i, hi, hin⟩
+  refine ⟨fun hx n _ ↦ ?_, fun hx ↦ lim_ext _ fun k ↦ ?_⟩
+  · -- A representative of a late coordinate of `x` lies in `J'ₙ`, hence in `Jₙ + I`.
+    obtain ⟨m, hnm, hm⟩ := exists_ge_le_of_smoothModules_quotients_obj hJJ' hJ n n
+    obtain ⟨b, hb⟩ := quotientsπ_surjective J hJ m ((quotients J hJ).limπ m x)
+    have hbn : b ∈ J' n := by
+      rw [← quotientsπ_eq_zero_iff J' hJ', ← mul_one b, ← limπ_limSmulLim_toLimQuotients hJJ'
+        (fun c hc ↦ by rw [mul_one]; exact hm hc) hb, hx, map_zero]
+    obtain ⟨j, hj, i, hi, rfl⟩ := Submodule.mem_sup.1 (hJ'I n hbn)
+    refine ⟨_, ⟨i, hi, rfl⟩, ?_⟩
+    rw [Set.mem_ofPred_eq, limπ_apply, coe_toLimQuotients_apply, ← quotientsπ_eq_limπ_of_le hnm hb,
+      map_add, (quotientsπ_eq_zero_iff J hJ).2 hj, zero_add]
+  · -- A late coordinate of `x` is represented by an element of `I`, hence of `J'ₖ`.
+    obtain ⟨m, -, hm⟩ := exists_ge_le_of_smoothModules_quotients_obj hJJ' hJ k k
+    obtain ⟨_, ⟨i, hi, rfl⟩, him⟩ := hx m trivial
+    rw [Set.mem_ofPred_eq, limπ_apply, coe_toLimQuotients_apply] at him
+    rw [limπ_limSmulLim_toLimQuotients hJJ' (fun c hc ↦ by rw [mul_one]; exact hm hc) him, mul_one,
+      map_zero, quotientsπ_eq_zero_iff]
+    exact hI k hi
 
 end Quotients
 

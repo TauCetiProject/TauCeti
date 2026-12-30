@@ -26,8 +26,7 @@ Poincaré--Birkhoff--Witt theorem), and the **vacuum family** is its `ℏ`-adic 
 `V̂_ℏ = lim_r U(ĝ) / (J₀ + ℏʳ U(ĝ))`
 
 (`TauCeti.CurrentAlgebra.LevelVacuumFamily`), with the **deformed vacuum** `|0⟩_ℏ`, the image of
-`1` (`TauCeti.CurrentAlgebra.levelVacuum`), which the currents of nonnegative order kill. It is the
-case `N = 0` of the deformation of `U / I_N`
+`1` (`TauCeti.CurrentAlgebra.levelVacuum`). It is the case `N = 0` of the deformation of `U / I_N`
 (`TauCeti.CurrentAlgebra.LevelOrderQuotient`), whose general properties apply: `V̂_ℏ` is an
 `A_ℏ`-module which is `ℏ`-adically complete and separated, over a field `ℏ` acts injectively on it,
 and its specialization at `ℏ = 0` (`TauCeti.CurrentAlgebra.levelOrderQuotientSpecialization`) is
@@ -35,29 +34,22 @@ surjective onto `V_a` with kernel `ℏ V̂_ℏ`. The specialization sends `b |0�
 For `Φ = -κ₀` and `a` the critical value, this is the family of vacuum modules at the levels
 `κ_c + ℏ κ₀`.
 
-**The universal property.** The vectors `b |0⟩_ℏ` for `b ∈ U(ĝ)` are dense, and every vector is
-`x |0⟩_ℏ` for some `x ∈ A_ℏ`. The annihilator of `|0⟩_ℏ` in `A_ℏ` is the closure of the image of
-`J₀`. So the `A_ℏ`-linear maps from `V̂_ℏ` to a T₁ topological `A_ℏ`-module are given by the vectors
-which the currents of nonnegative order kill
-(`TauCeti.CurrentAlgebra.levelVacuumHomEquiv`).
+**The universal property.** It is also the case `N = 0` of the general one. The currents of
+nonnegative order kill `|0⟩_ℏ`
+(`TauCeti.CurrentAlgebra.ι_ofProd_smul_toLevelOrderQuotient_one`), every vector is `x |0⟩_ℏ` for
+some `x ∈ A_ℏ` (`TauCeti.CurrentAlgebra.exists_smul_toLevelOrderQuotient_one_eq`), and the
+annihilator of `|0⟩_ℏ` in `A_ℏ` is the closure of the image of `J₀`
+(`TauCeti.CurrentAlgebra.levelDeformation_smul_toLevelOrderQuotient_one_eq_zero_iff`). So the
+`A_ℏ`-linear maps from `V̂_ℏ` to a T₁ topological `A_ℏ`-module are given by the vectors which the
+currents of nonnegative order kill (`TauCeti.CurrentAlgebra.levelOrderQuotientHomEquiv`).
 
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.LevelVacuumFamily`: the vacuum family `V̂_ℏ`, with its action of `A_ℏ`.
 * `TauCeti.CurrentAlgebra.levelVacuum`: the deformed vacuum `|0⟩_ℏ`.
-* `TauCeti.CurrentAlgebra.levelVacuumLift`: the `A_ℏ`-linear map out of `V̂_ℏ` sending `|0⟩_ℏ` to a
-  given vector killed by the currents of nonnegative order.
-* `TauCeti.CurrentAlgebra.levelVacuumHomEquiv`: the universal property of the vacuum family.
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.smul_levelVacuum_eq_zero_iff`: the annihilator of the deformed vacuum in
-  `U(ĝ)` is the intersection of the `J₀ + ℏʳ U(ĝ)`; in particular `J₀` kills it.
-* `TauCeti.CurrentAlgebra.levelDeformation_smul_levelVacuum_eq_zero_iff`: its annihilator in `A_ℏ`
-  is the closure of the image of `J₀`.
-* `TauCeti.CurrentAlgebra.exists_smul_levelVacuum_eq`,
-  `TauCeti.CurrentAlgebra.levelVacuumFamily_hom_ext`: the deformed vacuum generates the vacuum
-  family over `A_ℏ`, so `A_ℏ`-linear maps out of it are determined by their value there.
 * `TauCeti.CurrentAlgebra.levelOrderQuotientSpecialization_levelVacuum`: the specialization sends
   the deformed vacuum to the vacuum.
 
@@ -72,7 +64,7 @@ public section
 
 noncomputable section
 
-open LieAlgebra TauCeti.UniversalEnvelopingAlgebra Topology
+open LieAlgebra TauCeti.UniversalEnvelopingAlgebra
 open LieAlgebra.ofTwoCocycle (centralElement)
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -81,17 +73,12 @@ namespace TauCeti.CurrentAlgebra
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 
-local notation "C" => currentAlgebra R L
-
 variable (Φ : LinearMap.BilinForm R L) (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a : R)
 
 local notation "c" => twoCocycleOfBilinear R L Φ hΦ hΦs
 local notation "E" => ofTwoCocycle c
 local notation "UE" => UniversalEnvelopingAlgebra R E
 local notation "UK" => CentralQuotient R (centralElement c) a
-local notation "ιE" => UniversalEnvelopingAlgebra.ι R (L := E)
-local notation "ℏ" => ιE (centralElement c) - algebraMap R UE a
-local notation "J₀" => fun _ : ℕ ↦ extensionOrderLeftIdeal Φ hΦ hΦs 0
 local notation "mk" => (CentralQuotient.mk (centralElement c) a : UE →+* UK)
 
 /-! ### The vacuum family -/
@@ -109,209 +96,23 @@ is that vacuum module. -/
 abbrev LevelVacuumFamily : Type _ :=
   LevelOrderQuotient Φ hΦ hΦs a 0
 
-/-- **The deformed vacuum** `|0⟩_ℏ` of the vacuum family, the image of `1`. -/
-def levelVacuum : LevelVacuumFamily Φ hΦ hΦs a :=
+/-- **The deformed vacuum** `|0⟩_ℏ` of the vacuum family, the image of `1`. The lemmas of
+`TauCeti.CurrentAlgebra.LevelOrderQuotient` about the image of `1` apply to it. -/
+abbrev levelVacuum : LevelVacuumFamily Φ hΦ hΦs a :=
   toLevelOrderQuotient Φ hΦ hΦs a 0 1
 
-/-- The deformed vacuum is the image of `1` in the completion `lim_r U(ĝ) / (J₀ + ℏʳ U(ĝ))`. -/
-private theorem levelVacuum_eq_toLimQuotients : levelVacuum Φ hΦ hΦs a =
-    ModuleTower.toLimQuotients _
-      (ModuleTower.supPow_antitone (ℏ) (antitone_const : Antitone J₀)) 1 := by
-  rw [levelVacuum, toLevelOrderQuotient_def]
+/-! ### The specialization -/
 
 variable {Φ hΦ hΦs a}
-
-/-- The coordinate of index `r` of the deformed vacuum is the class of `1`. -/
-theorem limπ_levelVacuum (r : ℕ) :
-    (levelOrderQuotientTower Φ hΦ hΦs a 0).limπ r (levelVacuum Φ hΦ hΦs a) =
-      ModuleTower.quotientsπ _ (ModuleTower.supPow_antitone (ℏ) (antitone_const : Antitone J₀))
-        r 1 := by
-  rw [levelVacuum, limπ_toLevelOrderQuotient]
-
-/-- The canonical map `U(ĝ) → V̂_ℏ` sends `b` to `b |0⟩_ℏ`. -/
-@[simp]
-theorem toLevelOrderQuotient_zero_apply (b : UE) :
-    toLevelOrderQuotient Φ hΦ hΦs a 0 b = b • levelVacuum Φ hΦ hΦs a := by
-  rw [levelVacuum, ← map_smul, smul_eq_mul, mul_one]
-
-/-- **The annihilator of the deformed vacuum** in `U(ĝ)` is the intersection of the left ideals
-`J₀ + ℏʳ U(ĝ)`. -/
-theorem smul_levelVacuum_eq_zero_iff {b : UE} :
-    b • levelVacuum Φ hΦ hΦs a = 0 ↔ ∀ r, b ∈ ModuleTower.supPow J₀ (ℏ) r := by
-  rw [← toLevelOrderQuotient_zero_apply, toLevelOrderQuotient_eq_zero_iff]
-
-/-- **The left ideal `J₀` kills the deformed vacuum.** -/
-theorem smul_levelVacuum_eq_zero_of_mem {b : UE} (hb : b ∈ extensionOrderLeftIdeal Φ hΦ hΦs 0) :
-    b • levelVacuum Φ hΦ hΦs a = 0 :=
-  smul_levelVacuum_eq_zero_iff.2 fun r ↦ ModuleTower.le_supPow r hb
-
-/-- **The currents of nonnegative order kill the deformed vacuum.** -/
--- A pre-simplification rule, since `UniversalEnvelopingAlgebra.ι_apply` unfolds `ι` in the
--- left-hand side.
-@[simp↓]
-theorem ι_ofProd_smul_levelVacuum {u : C} (hu : u ∈ orderSubmodule R L 0) :
-    ιE (ofProd c (u, 0)) • levelVacuum Φ hΦ hΦs a = 0 :=
-  smul_levelVacuum_eq_zero_of_mem (ι_ofProd_mem_extensionOrderLeftIdeal hu)
-
-variable (Φ hΦ hΦs a) in
-/-- **The deformed vacuum generates the vacuum family topologically**: the vectors `b |0⟩_ℏ` with
-`b ∈ U(ĝ)` are dense. -/
-theorem denseRange_smul_levelVacuum :
-    DenseRange fun b : UE ↦ b • levelVacuum Φ hΦ hΦs a := by
-  simpa only [← toLevelOrderQuotient_zero_apply] using denseRange_toLevelOrderQuotient Φ hΦ hΦs a 0
-
-/-! ### Generation over the deformation of the completed enveloping algebra -/
-
-/-- The left ideal `J_r + ℏʳ U(ĝ)` defining `A_ℏ` and `J₀` generate the left ideal `J₀ + ℏʳ U(ĝ)`
-defining the vacuum family. -/
-private theorem supPow_sup_extensionOrderLeftIdeal_zero (r : ℕ) :
-    ModuleTower.supPow (fun n : ℕ ↦ extensionOrderLeftIdeal Φ hΦ hΦs n) (ℏ) r ⊔
-      extensionOrderLeftIdeal Φ hΦ hΦs 0 = ModuleTower.supPow J₀ (ℏ) r := by
-  rw [ModuleTower.supPow_def, ModuleTower.supPow_def, sup_right_comm,
-    sup_eq_right.2 (extensionOrderLeftIdeal_antitone Φ hΦ hΦs (Nat.cast_nonneg r))]
-
-/-- The deformed vacuum is acted on by a point `x` of `A_ℏ` through its coordinates: if `b`
-represents the coordinate of `x` of index `r`, then `b` represents that of `x |0⟩_ℏ`. -/
-theorem limπ_smul_levelVacuum {x : LevelDeformation Φ hΦ hΦs a} {r : ℕ} {b : UE}
-    (hb : ModuleTower.quotientsπ _ _ r b = (levelDeformationTower Φ hΦ hΦs a).limπ r x) :
-    (levelOrderQuotientTower Φ hΦ hΦs a 0).limπ r (x • levelVacuum Φ hΦ hΦs a) =
-      ModuleTower.quotientsπ _ (ModuleTower.supPow_antitone (ℏ) (antitone_const : Antitone J₀))
-        r b := by
-  rw [limπ_levelDeformation_smul, limπ_levelVacuum, ModuleTower.limSmul_quotientsπ _ (m := r)
-    (fun y hy ↦ ?_) hb, mul_one]
-  rw [mul_one, ← supPow_sup_extensionOrderLeftIdeal_zero]
-  exact Submodule.mem_sup_left hy
-
-variable (Φ hΦ hΦs a) in
-/-- **The deformed vacuum generates the vacuum family over `A_ℏ`**: every vector is `x |0⟩_ℏ` for
-some `x ∈ A_ℏ`. -/
-theorem exists_smul_levelVacuum_eq (v : LevelVacuumFamily Φ hΦ hΦs a) :
-    ∃ x : LevelDeformation Φ hΦ hΦs a, x • levelVacuum Φ hΦ hΦs a = v := by
-  simp only [levelDeformation_smul_eq_limSmulLim, levelVacuum_eq_toLimQuotients]
-  exact ModuleTower.exists_limSmulLim_toLimQuotients_one_eq _
-    (fun r ↦ le_sup_left.trans (supPow_sup_extensionOrderLeftIdeal_zero r).le)
-    (ModuleTower.supPow_const_le_sup _) v
-
-variable (Φ hΦ hΦs a) in
-/-- **The deformed vacuum spans the vacuum family over `A_ℏ`.** -/
-theorem span_levelVacuum_eq_top :
-    Submodule.span (LevelDeformation Φ hΦ hΦs a) {levelVacuum Φ hΦ hΦs a} = ⊤ :=
-  (Submodule.span_singleton_eq_top_iff _ _).2 (exists_smul_levelVacuum_eq Φ hΦ hΦs a)
-
-/-- **The annihilator of the deformed vacuum in `A_ℏ`** is the closure of the image of `J₀`. -/
-theorem levelDeformation_smul_levelVacuum_eq_zero_iff {x : LevelDeformation Φ hΦ hΦs a} :
-    x • levelVacuum Φ hΦ hΦs a = 0 ↔
-      x ∈ closure (toLevelDeformation Φ hΦ hΦs a '' extensionOrderLeftIdeal Φ hΦ hΦs 0) := by
-  rw [levelDeformation_smul_eq_limSmulLim, levelVacuum_eq_toLimQuotients, coe_toLevelDeformation]
-  exact ModuleTower.limSmulLim_toLimQuotients_one_eq_zero_iff _
-    supPow_sup_extensionOrderLeftIdeal_zero
-
-/-! ### The universal property -/
-
-section Lift
-
-variable {M : Type*} [AddCommGroup M] [Module (LevelDeformation Φ hΦ hΦs a) M]
-
-/-- `A_ℏ`-linear maps out of the vacuum family are determined by their value on the deformed
-vacuum. -/
-@[ext]
-theorem levelVacuumFamily_hom_ext
-    {f g : LevelVacuumFamily Φ hΦ hΦs a →ₗ[LevelDeformation Φ hΦ hΦs a] M}
-    (h : f (levelVacuum Φ hΦ hΦs a) = g (levelVacuum Φ hΦ hΦs a)) : f = g :=
-  LinearMap.ext_on_range (v := fun _ : Unit ↦ levelVacuum Φ hΦ hΦs a)
-    (by rw [Set.range_const, span_levelVacuum_eq_top]) fun _ ↦ h
-
-variable [TopologicalSpace M] [T1Space M] [ContinuousSMul (LevelDeformation Φ hΦ hΦs a) M]
-
-/-- A vector of a T₁ topological `A_ℏ`-module which the currents of nonnegative order kill is
-killed by the annihilator of the deformed vacuum. -/
-private theorem ker_toSpanSingleton_levelVacuum_le {m : M} (hm : ∀ u ∈ orderSubmodule R L 0,
-      toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) • m = 0) :
-    LinearMap.ker (LinearMap.toSpanSingleton (LevelDeformation Φ hΦ hΦs a) _
-        (levelVacuum Φ hΦ hΦs a)) ≤
-      LinearMap.ker (LinearMap.toSpanSingleton (LevelDeformation Φ hΦ hΦs a) M m) := by
-  intro x hx
-  rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply,
-    levelDeformation_smul_levelVacuum_eq_zero_iff] at hx
-  rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply]
-  -- The annihilator of `m` in `A_ℏ` is closed, and its preimage in `U(ĝ)` is a left ideal.
-  refine closure_minimal (Set.image_subset_iff.2 ?_)
-    (isClosed_singleton.preimage (continuous_id.smul (continuous_const (y := m)))) hx
-  exact extensionOrderLeftIdeal_le_iff
-    (I := (LinearMap.ker (LinearMap.toSpanSingleton (LevelDeformation Φ hΦ hΦs a) M m)).comap
-      (toLevelDeformation Φ hΦ hΦs a : UE →+* LevelDeformation Φ hΦ hΦs a).toSemilinearMap) |>.2 hm
-
-/-- The orbit map `x ↦ x |0⟩_ℏ` is surjective. -/
-private theorem toSpanSingleton_levelVacuum_surjective : Function.Surjective
-    (LinearMap.toSpanSingleton (LevelDeformation Φ hΦ hΦs a) (LevelVacuumFamily Φ hΦ hΦs a)
-      (levelVacuum Φ hΦ hΦs a)) := fun v ↦ by
-  simpa only [LinearMap.toSpanSingleton_apply] using exists_smul_levelVacuum_eq Φ hΦ hΦs a v
-
-/-- The `A_ℏ`-linear map from the vacuum family to a T₁ topological `A_ℏ`-module which sends
-`|0⟩_ℏ` to a vector `m` killed by the currents of nonnegative order. -/
-def levelVacuumLift (m : M) (hm : ∀ u ∈ orderSubmodule R L 0,
-      toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) • m = 0) :
-    LevelVacuumFamily Φ hΦ hΦs a →ₗ[LevelDeformation Φ hΦ hΦs a] M :=
-  LinearMap.liftOfSurjective toSpanSingleton_levelVacuum_surjective
-    ⟨LinearMap.toSpanSingleton (LevelDeformation Φ hΦ hΦs a) M m,
-      ker_toSpanSingleton_levelVacuum_le hm⟩
-
-/-- The lift sends `x |0⟩_ℏ` to `x m`. -/
-theorem levelVacuumLift_smul_levelVacuum (m : M) (hm : ∀ u ∈ orderSubmodule R L 0,
-      toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) • m = 0)
-    (x : LevelDeformation Φ hΦ hΦs a) :
-    levelVacuumLift m hm (x • levelVacuum Φ hΦ hΦs a) = x • m := by
-  rw [levelVacuumLift,
-    ← LinearMap.toSpanSingleton_apply (LevelDeformation Φ hΦ hΦs a) _ (levelVacuum Φ hΦ hΦs a) x,
-    LinearMap.equivOfSurjective_apply, LinearMap.toSpanSingleton_apply]
-
-/-- The lift sends the deformed vacuum to `m`. -/
-@[simp]
-theorem levelVacuumLift_levelVacuum (m : M) (hm : ∀ u ∈ orderSubmodule R L 0,
-      toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) • m = 0) :
-    levelVacuumLift m hm (levelVacuum Φ hΦ hΦs a) = m := by
-  simpa only [one_smul] using levelVacuumLift_smul_levelVacuum m hm 1
-
-/-- **The universal property of the vacuum family.** For a T₁ topological module `M` over
-`A_ℏ`, evaluation at the deformed vacuum identifies the `A_ℏ`-linear maps `V̂_ℏ → M` with the
-vectors of `M` killed by the currents of nonnegative order. -/
-def levelVacuumHomEquiv :
-    (LevelVacuumFamily Φ hΦ hΦs a →ₗ[LevelDeformation Φ hΦ hΦs a] M) ≃
-      {m : M // ∀ u ∈ orderSubmodule R L 0,
-        toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) • m = 0} where
-  toFun f := ⟨f (levelVacuum Φ hΦ hΦs a), fun u hu ↦ by
-    rw [← map_smul, toLevelDeformation_smul, ι_ofProd_smul_levelVacuum hu, map_zero]⟩
-  invFun m := levelVacuumLift m.val m.property
-  left_inv f := levelVacuumFamily_hom_ext (levelVacuumLift_levelVacuum _ _)
-  right_inv m := Subtype.ext (levelVacuumLift_levelVacuum _ _)
-
-/-- The universal property evaluates at the deformed vacuum. -/
-@[simp]
-theorem levelVacuumHomEquiv_apply_coe
-    (f : LevelVacuumFamily Φ hΦ hΦs a →ₗ[LevelDeformation Φ hΦ hΦs a] M) :
-    (levelVacuumHomEquiv f : M) = f (levelVacuum Φ hΦ hΦs a) :=
-  (rfl)
-
-/-- The inverse of the universal property is `levelVacuumLift`. -/
-@[simp]
-theorem levelVacuumHomEquiv_symm_apply (m : {m : M // ∀ u ∈ orderSubmodule R L 0,
-      toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) • m = 0}) :
-    levelVacuumHomEquiv.symm m = levelVacuumLift m.val m.property :=
-  (rfl)
-
-end Lift
-
-/-! ### The specialization -/
 
 /-- **The specialization sends `b |0⟩_ℏ` to `b |0⟩`.** -/
 theorem levelOrderQuotientSpecialization_smul_levelVacuum (b : UE) :
     levelOrderQuotientSpecialization Φ hΦ hΦs a 0 (b • levelVacuum Φ hΦ hΦs a) =
       mk b • vacuum Φ hΦ hΦs a := by
-  rw [← toLevelOrderQuotient_zero_apply, levelOrderQuotientSpecialization_toLevelOrderQuotient,
+  rw [smul_toLevelOrderQuotient_one, levelOrderQuotientSpecialization_toLevelOrderQuotient,
     mk_eq_smul_vacuum]
 
 /-- **The specialization sends the deformed vacuum to the vacuum.** -/
-@[simp]
 theorem levelOrderQuotientSpecialization_levelVacuum :
     levelOrderQuotientSpecialization Φ hΦ hΦs a 0 (levelVacuum Φ hΦ hΦs a) =
       vacuum Φ hΦ hΦs a := by
