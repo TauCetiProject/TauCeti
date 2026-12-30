@@ -50,7 +50,9 @@ For a family that is jointly `C²` at the graph of `x` the remainder is quadrati
 `K`, in the two-point form
 `‖F p (x p + a) - F p (x p + b) - fderiv ℝ (F p) (x p) (a - b)‖ ≤ L max ‖a‖ ‖b‖ ‖a - b‖`
 (`IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul`). This is the bound on the nonlinear
-part of a map that a Newton iteration needs.
+part of a map that a Newton iteration needs. For a single map that is `C²` at the points of a
+compact set `K`, the remainder truncated at `1` is at most `C ‖v‖²` for all base points in `K` and
+increments `v` of any size (`IsCompact.exists_min_eNorm_add_sub_sub_fderiv_le`).
 
 All of these compact-family results assume regularity only at the points `(p, x p)`, `p ∈ K`.
 Since `C^k` regularity at a point holds near it, it then holds on a neighbourhood of uniform radius
@@ -328,6 +330,32 @@ theorem ContDiffAt.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul {f : E → G
       simpa [Function.uncurry_def, Function.comp_def] using hf.comp (p, x₀) contDiffAt_snd)
     continuousOn_const
   exact ⟨δ, hδ, L, hL 0 (mem_singleton 0)⟩
+
+/-- Let `f` be `C²` at every point of a compact set `K`. For base points in `K`, the first-order
+Taylor remainder of `f`, truncated at `1`, is at most a constant multiple of the squared increment,
+for increments of any size. -/
+theorem IsCompact.exists_min_eNorm_add_sub_sub_fderiv_le {f : E → G} {K : Set E} (hK : IsCompact K)
+    (hf : ∀ x ∈ K, ContDiffAt ℝ 2 f x) :
+    ∃ C : ℝ≥0, ∀ x ∈ K, ∀ v, min ‖f (x + v) - f x - fderiv ℝ f x v‖ₑ 1 ≤ C * ‖v‖ₑ ^ 2 := by
+  -- The constant family `fun _ ↦ f`, with base points given by the identity of `K`.
+  obtain ⟨δ, hδ, L, hL⟩ := hK.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul
+    (F := fun _ : E ↦ f) (x := id) (fun p hp ↦ (hf p hp).comp (p, p) contDiffAt_snd)
+    continuousOn_id
+  refine ⟨max L.toNNReal (δ⁻¹ ^ 2).toNNReal, fun x hx v ↦ ?_⟩
+  have key {c : ℝ} (hc : min ‖f (x + v) - f x - fderiv ℝ f x v‖ 1 ≤ c * ‖v‖ ^ 2) :
+      min ‖f (x + v) - f x - fderiv ℝ f x v‖ₑ 1 ≤ c.toNNReal * ‖v‖ₑ ^ 2 := by
+    rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_one, ← ENNReal.ofReal_min,
+      ← ENNReal.ofReal_pow (norm_nonneg v), ← ENNReal.ofReal, ← ENNReal.ofReal_mul' (by positivity)]
+    exact ENNReal.ofReal_le_ofReal hc
+  rcases le_total ‖v‖ δ with hv | hv
+  · -- Small increments: the quadratic bound at the points of `K`.
+    refine (key (c := L) ((min_le_left _ _).trans ?_)).trans (by gcongr; exact le_max_left _ _)
+    simpa [mul_assoc, sq] using hL x hx v 0 hv (by simpa using hδ.le)
+  · -- Large increments: `1 ≤ (‖v‖ / δ)²`.
+    refine (key (c := δ⁻¹ ^ 2) ((min_le_right _ _).trans ?_)).trans
+      (by gcongr; exact le_max_right _ _)
+    rw [← mul_pow]
+    exact one_le_pow₀ (by rwa [inv_mul_eq_div, one_le_div hδ])
 
 end CompactFamily
 
