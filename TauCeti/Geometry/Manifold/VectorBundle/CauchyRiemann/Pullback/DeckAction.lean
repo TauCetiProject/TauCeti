@@ -118,7 +118,7 @@ theorem apply_deckSectionRepresentation_of_eq_cauchyRiemannOperatorPullback
   have := FiniteDimensional.completeSpace ℝ F
   ext v
   apply (Ψ x).injective
-  rw [hD' _ x (mdifferentiableAt_deckSectionRepresentation hφ hΨ (by simp) g hs),
+  rw [hD' _ x (mdifferentiableAt_deckSectionRepresentation hφ (by simp) g (hΨ _) (hΨ _) hs),
     deckFormRepresentation_apply, apply_deckFiberEquiv, hD' s _ hs]
   have hΨs := ((hΨ _).mdifferentiableAt (by simp)).mdifferentiableAt_clm_bundle_apply hs
   let a : C^∞⟮I, M; I, M⟯ := ⟨fun x ↦ g⁻¹ • x, contMDiff_const_smul g⁻¹⟩

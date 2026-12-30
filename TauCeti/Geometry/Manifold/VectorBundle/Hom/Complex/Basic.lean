@@ -41,8 +41,8 @@ smooth complex bundle a smooth vector bundle over the real base.
   the versions at a point, on a set and everywhere follow.
 * `MDifferentiableAt.mdifferentiableAt_clm_bundle_apply` and
   `ContMDiffAt.mdifferentiableAt_clm_bundle_symm_apply`: an isomorphism which is differentiable at a
-  point, and the inverse of one which is `C^n` there for some `n ≠ 0`, carry sections differentiable
-  at that point to such sections.
+  point, and the inverse of one which is `C^n` there for some `n ≠ 0`, carry families of vectors
+  differentiable at that point to such families, over any base map.
 
 The proof of the first result writes each complex Hom transition as the complex-linear part
 (`ContinuousLinearMap.complexLinearPartL`) of the real Hom transition applied to the scalar
@@ -288,6 +288,33 @@ theorem ContMDiff.contMDiff_clm_bundle_symm_apply [CompleteSpace F]
       TotalSpace.mk' F (b p) ((Φ p).symm (v p))) :=
   fun p ↦ (hΦ p).contMDiffAt_clm_bundle_symm_apply (hv p)
 
+/-- If a family of complex linear isomorphisms over a base map `b` is differentiable at a point,
+then it carries families of vectors that are differentiable there to such families. -/
+theorem MDifferentiableAt.mdifferentiableAt_clm_bundle_apply
+    (hΦ : MDifferentiableAt K (I.prod 𝓘(ℝ, F →L[ℝ] G)) (fun p ↦
+      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b p)
+        ((Φ p).restrictScalars' ℝ : V (b p) →L[ℝ] W (b p))) p₀)
+    {v : ∀ p, V (b p)}
+    (hv : MDifferentiableAt K (I.prod 𝓘(ℝ, F)) (fun p ↦ TotalSpace.mk' F (b p) (v p)) p₀) :
+    MDifferentiableAt K (I.prod 𝓘(ℝ, G)) (fun p ↦
+      TotalSpace.mk' G (b p) (Φ p (v p))) p₀ := by
+  simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] using
+    hΦ.clm_bundle_apply hv
+
+/-- If a family of complex linear isomorphisms over a base map `b` is `C^n` at a point, `n ≠ 0`,
+then the inverses carry families of vectors that are differentiable there to such families. -/
+theorem ContMDiffAt.mdifferentiableAt_clm_bundle_symm_apply [CompleteSpace F]
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+    (hΦ : ContMDiffAt K (I.prod 𝓘(ℝ, F →L[ℝ] G)) n (fun p ↦
+      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b p)
+        ((Φ p).restrictScalars' ℝ : V (b p) →L[ℝ] W (b p))) p₀)
+    (hn : n ≠ 0) {v : ∀ p, W (b p)}
+    (hv : MDifferentiableAt K (I.prod 𝓘(ℝ, G)) (fun p ↦ TotalSpace.mk' G (b p) (v p)) p₀) :
+    MDifferentiableAt K (I.prod 𝓘(ℝ, F)) (fun p ↦
+      TotalSpace.mk' F (b p) ((Φ p).symm (v p))) p₀ := by
+  simpa only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe] using
+    (hΦ.clm_bundle_coe_symm_restrictScalars.mdifferentiableAt hn).clm_bundle_apply hv
+
 end BaseMap
 
 /-- If the real linear isomorphisms underlying a family `Φ` of complex linear isomorphisms form a
@@ -302,31 +329,6 @@ theorem ContMDiff.clm_bundle_coe_symm_restrictScalars [CompleteSpace F]
       TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] V x) x
         (((Φ x).symm : W x →L[ℂ] V x).restrictScalars ℝ) :=
   fun x ↦ (hΦ x).clm_bundle_coe_symm_restrictScalars
-
-/-- A complex bundle isomorphism which is differentiable at a point carries sections differentiable
-at that point to such sections. -/
-theorem MDifferentiableAt.mdifferentiableAt_clm_bundle_apply {Φ : ∀ x, V x ≃L[ℂ] W x} {x : B}
-    (hΦ : MDifferentiableAt I (I.prod 𝓘(ℝ, F →L[ℝ] G)) (fun x ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
-        ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x)) x)
-    {s : ∀ x, V x}
-    (hs : MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (s y)) x) :
-    MDifferentiableAt I (I.prod 𝓘(ℝ, G)) (fun y ↦ TotalSpace.mk' G y (Φ y (s y))) x := by
-  simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] using
-    hΦ.clm_bundle_apply hs
-
-/-- The inverse of a complex bundle isomorphism which is `C^n` at a point, `n ≠ 0`, carries sections
-differentiable at that point to such sections. -/
-theorem ContMDiffAt.mdifferentiableAt_clm_bundle_symm_apply [CompleteSpace F]
-    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] {Φ : ∀ x, V x ≃L[ℂ] W x}
-    {x : B} (hΦ : ContMDiffAt I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n (fun x ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
-        ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x)) x)
-    (hn : n ≠ 0) {s : ∀ x, W x}
-    (hs : MDifferentiableAt I (I.prod 𝓘(ℝ, G)) (fun y ↦ TotalSpace.mk' G y (s y)) x) :
-    MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y ((Φ y).symm (s y))) x := by
-  simpa only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe] using
-    (hΦ.clm_bundle_coe_symm_restrictScalars.mdifferentiableAt hn).clm_bundle_apply hs
 
 /-- The complex linear parts of a smooth family of real linear maps between complex vector
 bundles form a smooth family. -/
