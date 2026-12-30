@@ -267,6 +267,7 @@ theorem algebraPointsFunctor_map_isoOfPointsIso_hom (e : F ≅ (algebraPointsFun
 
 /-- The isomorphism `isoOfPointsIso e e'` sends the point of `X` given by an element of `F` to the
 point of `Y` given by the same element. -/
+@[simp]
 theorem hom_app_comp_isoOfPointsIso_hom (e : F ≅ (algebraPointsFunctor R).obj X)
     (e' : F ≅ (algebraPointsFunctor R).obj Y) {A : CommAlgCat.{u} R} (x : F.obj A) :
     dsimp% e.hom.app A x ≫ (isoOfPointsIso e e').hom = e'.hom.app A x :=
@@ -274,6 +275,16 @@ theorem hom_app_comp_isoOfPointsIso_hom (e : F ≅ (algebraPointsFunctor R).obj 
   ConcreteCategory.congr_hom (NatTrans.congr_app
     ((e.hom ≫= algebraPointsFunctor_map_isoOfPointsIso_hom e e').trans
       (e.hom_inv_id_assoc e'.hom)) A) x
+
+/-- If `X` represents the functor `F` by the isomorphism `e`, then a morphism from `X` is determined
+by its effect on the points of `X` given by the elements of `F`. In particular,
+`isoOfPointsIso e e'` is the only isomorphism that satisfies `hom_app_comp_isoOfPointsIso_hom`. -/
+theorem hom_ext_of_pointsIso (e : F ≅ (algebraPointsFunctor R).obj X) {f g : X ⟶ Y}
+    (h : ∀ (A : CommAlgCat.{u} R) (x : F.obj A),
+      dsimp% e.hom.app A x ≫ f = dsimp% e.hom.app A x ≫ g) : f = g :=
+  (fullyFaithfulAlgebraPointsFunctor R).map_injective <| (cancel_epi e.hom).1 <|
+    -- The functor of points acts on morphisms by composition.
+    NatTrans.ext <| funext fun A ↦ ConcreteCategory.hom_ext _ _ (h A)
 
 @[simp]
 theorem isoOfPointsIso_refl (e : F ≅ (algebraPointsFunctor R).obj X) :

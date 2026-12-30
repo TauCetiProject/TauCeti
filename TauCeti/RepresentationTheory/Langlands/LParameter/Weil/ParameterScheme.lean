@@ -59,9 +59,9 @@ scheme represents the L-parameters with values in the base change of `G`. So one
   gauge if `Q` is discrete.
 * `TauCeti.LParameter.exists_comp_ι_eq_weilParameterSchemePointsIso_hom_app_iff`: the finite-wild
   piece of `N` represents the L-parameters that are trivial on `N`.
-* `TauCeti.LParameter.weilParameterSchemePointsIso_hom_app_comp` and
-  `TauCeti.LParameter.parameterSchemeIsoOfGenerators_trans`: the isomorphisms for the choices of
-  generators fix every L-parameter and are compatible with each other.
+* `weilParameterSchemePointsIso_hom_app_comp_parameterSchemeIsoOfGenerators_hom` and
+  `parameterSchemeIsoOfGenerators_trans`, in `TauCeti.LParameter`: the isomorphisms for the choices
+  of generators fix every L-parameter and are compatible with each other.
 
 ## References
 
@@ -123,6 +123,8 @@ theorem weilFunctorIso_hom_app_apply {A : CommAlgCat.{w'} R} (ψ : LParameter ρ
     (x : WeilDiscretization Δ) :
     DFunLike.coe (F := CrossedCocycle (pointsAction ρ' A))
       ((weilFunctorIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A ψ).val x = ψ (toWeil Δ x) :=
+  -- By definition, `weilFunctorIso` is `comapNatTrans`, followed by
+  -- `functorIsoLocallyConstantCocycles`.
   (functorIsoLocallyConstantCocycles_hom_app_apply hρ _
     ((comapNatTrans ρ η (continuousToWeil Δ)).app A ψ) x).trans <|
       (DFunLike.congr_fun (F := LParameter ρ (η.comp (continuousToWeil Δ)) A)
@@ -150,6 +152,8 @@ theorem weilFunctorIso_hom_app_smul [DiscreteTopology Q] {A : CommAlgCat.{w'} R}
     hc ▸ weilFunctorIso_hom_app_apply hρ hf hp hη hφ hηφ hτ hΔ ψ x
   refine CrossedCocycle.ext (α := pointsAction ρ' A) fun x ↦
     (weilFunctorIso_hom_app_apply hρ hf hp hη hφ hηφ hτ hΔ (g • ψ) x).trans ?_
+  -- The same equation in terms of L-parameters and crossed cocycles. In the goal, their types are
+  -- values of functors, where `rw` does not find the coercions to functions.
   have key : (g • ψ) (toWeil Δ x) = (g • c) x := by
     rw [smul_apply, CrossedCocycle.smul_apply, hc', pointsAction_congr (hρ x)]
     simp
@@ -220,17 +224,18 @@ noncomputable def parameterSchemeIsoOfGenerators :
     parameterScheme ρ' hp ≅ parameterScheme σ hp :=
   (weilParameterSchemePointsIso hρ hf hp hη hφ hηφ hτ hΔ).isoOfPointsIso
     (weilParameterSchemePointsIso hσ hf hp hη hφ'
-      (isOfFinOrder_apply_of_isArithFrobeniusLift hη hφ hηφ φ') hτ' hΔ')
+      (isOfFinOrder_apply_of_isArithFrobeniusLift_of_isOfFinOrder hη hφ hηφ φ') hτ' hΔ')
 
 /-- The isomorphism `parameterSchemeIsoOfGenerators` sends the point of an L-parameter `ψ` to the
 point of `ψ`. -/
 @[simp]
-theorem weilParameterSchemePointsIso_hom_app_comp {A : CommAlgCat.{u} R}
-    (ψ : (functor ρ η).obj A) :
+theorem weilParameterSchemePointsIso_hom_app_comp_parameterSchemeIsoOfGenerators_hom
+    {A : CommAlgCat.{u} R} (ψ : (functor ρ η).obj A) :
     dsimp% (weilParameterSchemePointsIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A ψ ≫
         (parameterSchemeIsoOfGenerators hρ hf hp hη hφ hηφ hτ hΔ hσ hφ' hτ' hΔ').hom =
       (weilParameterSchemePointsIso hσ hf hp hη hφ'
-        (isOfFinOrder_apply_of_isArithFrobeniusLift hη hφ hηφ φ') hτ' hΔ').hom.app A ψ :=
+        (isOfFinOrder_apply_of_isArithFrobeniusLift_of_isOfFinOrder hη hφ hηφ φ')
+        hτ' hΔ').hom.app A ψ :=
   Iso.hom_app_comp_isoOfPointsIso_hom _ _ ψ
 
 @[simp]
@@ -242,7 +247,8 @@ theorem parameterSchemeIsoOfGenerators_refl :
 theorem parameterSchemeIsoOfGenerators_symm :
     (parameterSchemeIsoOfGenerators hρ hf hp hη hφ hηφ hτ hΔ hσ hφ' hτ' hΔ').symm =
       parameterSchemeIsoOfGenerators hσ hf hp hη hφ'
-        (isOfFinOrder_apply_of_isArithFrobeniusLift hη hφ hηφ φ') hτ' hΔ' hρ hφ hτ hΔ :=
+        (isOfFinOrder_apply_of_isArithFrobeniusLift_of_isOfFinOrder hη hφ hηφ φ')
+        hτ' hΔ' hρ hφ hτ hΔ :=
   Iso.isoOfPointsIso_symm _ _
 
 /-- The isomorphisms `parameterSchemeIsoOfGenerators` for three choices of generators are
@@ -257,7 +263,8 @@ theorem parameterSchemeIsoOfGenerators_trans {Δ'' : Subgroup (tameQuotient K)}
       {toTameQuotient K τ'', toTameQuotient K (weilToAbsolute K φ'')}) :
     parameterSchemeIsoOfGenerators hρ hf hp hη hφ hηφ hτ hΔ hσ hφ' hτ' hΔ' ≪≫
         parameterSchemeIsoOfGenerators hσ hf hp hη hφ'
-          (isOfFinOrder_apply_of_isArithFrobeniusLift hη hφ hηφ φ') hτ' hΔ' hυ hφ'' hτ'' hΔ'' =
+          (isOfFinOrder_apply_of_isArithFrobeniusLift_of_isOfFinOrder hη hφ hηφ φ')
+          hτ' hΔ' hυ hφ'' hτ'' hΔ'' =
       parameterSchemeIsoOfGenerators hρ hf hp hη hφ hηφ hτ hΔ hυ hφ'' hτ'' hΔ'' :=
   Iso.isoOfPointsIso_trans _ _ _
 
@@ -313,14 +320,6 @@ theorem weilFunctorBaseChangeIso_inv_app_apply_toWeil {A : CommAlgCat.{w'} R}
         ((weilFunctorBaseChangeIso hρ hf hp hη hφ hηφ hτ hΔ).inv.app A c) (toWeil Δ x) =
       DFunLike.coe (F := CrossedCocycle (pointsAction (baseChangeAction R ρ') A)) c.val x :=
   weilFunctorIso_inv_app_apply_toWeil _ _ _ _ _ _ _ _ c x
-
-/-- Gauge by a point of the base change of `Spec H`. This is the gauge action of L-parameters for the
-Hopf algebra `baseChange H`. Instance search does not find the general instance, which is stated for
-the underlying type of a bundled Hopf algebra, because that of `baseChange H` reduces to a tensor
-product. -/
-noncomputable instance [DiscreteTopology Q] {A : Type*} [CommRing A] [Algebra R A] :
-    MulAction (WithConv (baseChange (K := R) H →ₐ[R] A)) (LParameter (baseChangeAction R ρ) η A) :=
-  instMulActionWithConvAlgHomX (H := baseChange (K := R) H)
 
 /-- The comparison `weilFunctorBaseChangeIso` is equivariant for gauge if `Q` is discrete: if `ψ`
 corresponds to `c`, then `g • ψ` corresponds to `g • c`. -/

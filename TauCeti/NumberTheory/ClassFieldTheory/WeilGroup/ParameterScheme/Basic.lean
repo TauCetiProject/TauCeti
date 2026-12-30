@@ -179,8 +179,9 @@ theorem exists_comp_ι_eq_parameterSchemePointsIso_hom_app_iff {B : CommAlgCat.{
     (∃ g, g ≫ (parameterFiltration ρ hp).ι N = (parameterSchemePointsIso hp hρ).hom.app B c) ↔
       (N.ofDual : Subgroup (WeilDiscretization Δ)) ≤
         CrossedCocycle.ker (α := pointsAction ρ B) c.val :=
+  -- By definition, `parameterSchemePointsIso` sends `c` to its image under `unionPointsIso`.
   ((parameterFiltration ρ hp).exists_comp_ι_eq_unionPointsIso_hom_app_iff _ N).trans <|
-    (mem_wildFiltration_piece_iff _ _ _).trans (and_iff_right trivial)
+    (mem_wildFiltration_piece_iff _ _ _).trans (and_iff_right (Set.mem_univ _))
 
 include hρ in
 /-- **Quasi-compactness of the parameter scheme.** The parameter scheme is quasi-compact exactly

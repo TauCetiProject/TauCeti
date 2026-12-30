@@ -42,7 +42,9 @@ noncomputable abbrev locallyConstantCocycles [Monoid Γ] (ρ : Γ →* Aut H) :
     Subfunctor (cocycleFunctor.{u, v, w, w'} ρ) :=
   crossedCocycleFunctor.locallyConstant _ _ _
 
-/-- Membership in `TauCeti.CommHopfAlgCat.locallyConstantCocycles`. -/
+/-- Membership in `TauCeti.CommHopfAlgCat.locallyConstantCocycles`, for a crossed cocycle for the
+action on points. The general lemma `crossedCocycleFunctor.mem_locallyConstant_iff` is about the
+values of a functor to groups, and unification does not find this functor from the type of `c`. -/
 theorem mem_locallyConstantCocycles_iff [Monoid Γ] {ρ : Γ →* Aut H} {B : CommAlgCat.{w'} k}
     {c : CrossedCocycle (pointsAction ρ B)} :
     c ∈ (locallyConstantCocycles ρ).obj B ↔ IsLocallyConstant c :=

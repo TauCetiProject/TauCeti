@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
@@ -325,6 +326,16 @@ theorem splittingEquiv_smul (g : WithConv (H →ₐ[R] A)) (φ : LParameter ρ �
 /-- The gauge action of `G(A)` on the L-parameters with values in `G(A)`. -/
 noncomputable instance : MulAction (WithConv (H →ₐ[R] A)) (LParameter ρ η A) :=
   toCrossedCocycle_injective.mulAction _ toCrossedCocycle_smul
+
+/-- Gauge by a point of the base change of an affine group `Spec H` over `k` to `R`. This is the
+gauge action above for the Hopf algebra `baseChange H`. Instance search does not find it, because it
+is stated for the underlying type of a bundled Hopf algebra, and that of `baseChange H` reduces to a
+tensor product. -/
+noncomputable instance {k : Type*} [CommRing k] [Algebra k R] {H : _root_.CommHopfAlgCat k}
+    {ρ : Q →* Aut H} :
+    MulAction (WithConv (CommHopfAlgCat.baseChange (K := R) H →ₐ[R] A))
+      (LParameter (CommHopfAlgCat.baseChangeAction R ρ) η A) :=
+  instMulActionWithConvAlgHomX (H := CommHopfAlgCat.baseChange (K := R) H)
 
 /-- Change of coefficients commutes with gauge. -/
 @[simp]

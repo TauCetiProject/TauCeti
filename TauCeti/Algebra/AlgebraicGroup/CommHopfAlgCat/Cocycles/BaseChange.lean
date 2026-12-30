@@ -70,6 +70,8 @@ noncomputable def cocycleFunctorBaseChangeIso :
       fun (c : CrossedCocycle (pointsAction (baseChangeAction K ρ) A)) ↦
         CrossedCocycle.ext (α := pointsAction ρ (_root_.CommAlgCat.restrictScalarsObj
           (algebraMap k K) B)) fun γ ↦
+          -- Both sides are the image under `f` of the point of `Spec H` given by `c γ`. By
+          -- definition, `cocycleFunctor` acts on morphisms by `CrossedCocycle.map`.
           (baseChangeCocycleEquiv_symm_apply_eq K ρ _ γ).trans <|
             (congrArg _ (CrossedCocycle.map_apply _ _ c γ)).trans <|
               (baseChangePointsMulEquiv_mapValue H f (c γ)).trans <|

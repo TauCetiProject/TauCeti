@@ -69,12 +69,15 @@ noncomputable def pullbackParameterSchemePointsIso :
 /-- The point of the base change of the parameter scheme given by a crossed cocycle `c` lies over
 the point of the parameter scheme given by `c`, regarded as a crossed cocycle with values in
 `Spec H`. -/
-theorem pullbackParameterSchemePointsIso_hom_app_apply {A : CommAlgCat.{u} R}
+theorem algebraPointsFunctorBaseChangeIso_hom_app_pullbackParameterSchemePointsIso_hom_app
+    {A : CommAlgCat.{u} R}
     (c : (locallyConstantCocycles (baseChangeAction R ρ)).toFunctor.obj A) :
     (algebraPointsFunctorBaseChangeIso R (parameterScheme ρ hp)).hom.app A
         ((pullbackParameterSchemePointsIso R hp hρ).hom.app A c) =
       (parameterSchemePointsIso hp hρ).hom.app _
         ((locallyConstantCocyclesBaseChangeIso R ρ).hom.app A c) :=
+  -- By definition, the last factor of `pullbackParameterSchemePointsIso` is the inverse of
+  -- `algebraPointsFunctorBaseChangeIso`.
   ConcreteCategory.congr_hom
     ((algebraPointsFunctorBaseChangeIso R (parameterScheme ρ hp)).inv_hom_id_app A) _
 
@@ -89,7 +92,8 @@ noncomputable def pullbackParameterSchemeIso :
 /-- The comparison of the base change of the parameter scheme with the parameter scheme of the base
 change sends the point given by a crossed cocycle to the point given by the same crossed cocycle. -/
 @[simp]
-theorem pullbackParameterSchemePointsIso_hom_app_comp {A : CommAlgCat.{u} R}
+theorem pullbackParameterSchemePointsIso_hom_app_comp_pullbackParameterSchemeIso_hom
+    {A : CommAlgCat.{u} R}
     (c : (locallyConstantCocycles (baseChangeAction R ρ)).toFunctor.obj A) :
     dsimp% (pullbackParameterSchemePointsIso R hp hρ).hom.app A c ≫
         (pullbackParameterSchemeIso R hp hρ).hom =

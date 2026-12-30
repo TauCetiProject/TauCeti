@@ -96,10 +96,14 @@ theorem algebraPointsFunctorBaseChangeIso_hom_app_left {Y : Over (Spec (CommRing
         ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y)) :
     dsimp% Over.Hom.left ((algebraPointsFunctorBaseChangeIso k Y).hom.app A y) =
       y.left ≫ pullback.fst Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))) := by
+  -- By definition, the component at `A` is that of the inverse of `algPointsFunctorIso` at
+  -- `op (op A)`.
   refine (congrArg Over.Hom.left
     (algPointsFunctorIso_inv_app_app_apply (A := op (op A)) y)).trans ?_
   simp only [Adjunction.homEquiv_counit, Over.comp_left, Over.mapPullbackAdj_counit_app,
     algSpecCompOverMapIso_inv_app_left]
+  -- The first factor is the identity of `Spec A`, written as a morphism between two objects that
+  -- agree by definition but not syntactically, so `simp` does not remove it.
   exact Category.id_comp _
 
 end TauCeti.CommAlgCat
