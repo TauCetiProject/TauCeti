@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Hopf.FiniteType
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Spherical
 public import
   TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.WeylModule.FiniteType
@@ -17,14 +18,14 @@ Let `Rep_q(G)` be the category of finite-dimensional type-1 modules over the spe
 form `U_k`, over a field `k` and at any `q ∈ kˣ`. A finite-dimensional Weyl module `Δ(λ)` is an
 object of it. In finite type every `Δ(λ)` is finite-dimensional (`finite_weylModule`).
 
-Suppose that the Cartan datum is of finite type, that `λ` is dominant and that `U_k` is a Hopf
-algebra (`IsIntegralFormTensorSeparated D k`). Then the quantum dimension of `Δ(λ)`, for the
-pivotal structure of the coweight `2ρ`, is the value `d_λ(q)` of the quantum Weyl dimension, and so
-are its left and right dimensions. The condition on `k` is that the kernel of `ℤ[v, v⁻¹] → k` is not
-a maximal ideal. It holds in characteristic zero at every `q ∈ kˣ`, roots of unity included
-(`RingHom.not_isMaximal_ker_algebraMap_of_charZero`), and in characteristic `p` if `q` is not a root
-of unity. The remaining fields are those of characteristic `p` with `q` a root of unity. There the
-character of `Δ(λ)` is not computed in this library.
+Suppose that the Cartan datum is of finite type and that `λ` is dominant. Then `U_k` is a Hopf
+algebra (`CartanDatum.IsFiniteType.isIntegralFormTensorSeparated`), and the quantum dimension of
+`Δ(λ)`, for the pivotal structure of the coweight `2ρ`, is the value `d_λ(q)` of the quantum Weyl
+dimension. So are its left and right dimensions. The condition on `k` is that the kernel of
+`ℤ[v, v⁻¹] → k` is not a maximal ideal. It holds in characteristic zero at every `q ∈ kˣ`, roots of
+unity included (`RingHom.not_isMaximal_ker_algebraMap_of_charZero`), and in characteristic `p` if
+`q` is not a root of unity. The remaining fields are those of characteristic `p` with `q` a root of
+unity. There the character of `Δ(λ)` is not computed in this library.
 
 For `λ` not dominant, `Δ(λ) = 0`, while `d_λ(q)` can be nonzero.
 
@@ -40,6 +41,10 @@ In the namespace `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat`:
 
 * H. H. Andersen, P. Polo, K. Wen, *Representations of quantum algebras*, Invent. Math. 104 (1991),
   1--59: §1.20 and Proposition 1.22.
+* `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.simpleObject` and
+  `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.simpleObjectEquiv`, in the file
+  `IntegralForm/TypeOne/Simple.lean` of this library: the construction of the object `L(λ)`, which
+  `weylObject` and `weylObjectEquiv` follow.
 -/
 
 public noncomputable section
@@ -78,7 +83,7 @@ theorem formalCharacter_grading_weylObject :
 
 end Object
 
-variable {D k} [Fintype ι] [IsIntegralFormTensorSeparated D k] {lam : X}
+variable {D k} [Fintype ι] {lam : X}
 
 /-- **The quantum dimension of `Δ(λ)` is the quantum Weyl dimension `d_λ(q)`**, for a datum of
 finite type, `λ` dominant and the pivotal structure of the coweight `2ρ`, if the kernel of
@@ -87,12 +92,14 @@ of unity included (`RingHom.not_isMaximal_ker_algebraMap_of_charZero`). -/
 theorem quantumDim_weylObject (hD : D.IsFiniteType) (hlam : D.IsDominant lam)
     (hk : ¬ (RingHom.ker (algebraMap ℤ[T;T⁻¹] k)).IsMaximal) {d : hD.toRealisation.idx → ℕ}
     (hd : hD.toRootPairing.IsSymmetrizer d) (hs : ∀ i, d (hD.baseIdx i) = D.symmetrizer i) :
+    haveI := hD.isIntegralFormTensorSeparated k
     haveI := finite_weylModule k hD lam
     letI := pivotalCategory k hD.isTwoRho_twoRho.pairing_root
     haveI := sphericalCategory_of_isFiniteType k hD
     quantumDim (weylObject D k lam) =
       algebraMap ℤ[T;T⁻¹] k (hD.toRootPairing.qWeylDimension hD.base d lam) •
         𝟙 (𝟙_ (TypeOneModuleCat D k)) := by
+  have := hD.isIntegralFormTensorSeparated k
   have := finite_weylModule k hD lam
   exact quantumDim_eq_smul_qWeylDimension hD hd hs _
     ((formalCharacter_grading_weylObject D k lam).trans
@@ -103,11 +110,13 @@ theorem quantumDim_weylObject (hD : D.IsFiniteType) (hlam : D.IsDominant lam)
 theorem leftDim_weylObject (hD : D.IsFiniteType) (hlam : D.IsDominant lam)
     (hk : ¬ (RingHom.ker (algebraMap ℤ[T;T⁻¹] k)).IsMaximal) {d : hD.toRealisation.idx → ℕ}
     (hd : hD.toRootPairing.IsSymmetrizer d) (hs : ∀ i, d (hD.baseIdx i) = D.symmetrizer i) :
+    haveI := hD.isIntegralFormTensorSeparated k
     haveI := finite_weylModule k hD lam
     letI := pivotalCategory k hD.isTwoRho_twoRho.pairing_root
     leftDim (weylObject D k lam) =
       algebraMap ℤ[T;T⁻¹] k (hD.toRootPairing.qWeylDimension hD.base d lam) •
         𝟙 (𝟙_ (TypeOneModuleCat D k)) := by
+  have := hD.isIntegralFormTensorSeparated k
   have := finite_weylModule k hD lam
   let := pivotalCategory k hD.isTwoRho_twoRho.pairing_root
   have := sphericalCategory_of_isFiniteType k hD
@@ -118,11 +127,13 @@ of `quantumDim_weylObject`. -/
 theorem rightDim_weylObject (hD : D.IsFiniteType) (hlam : D.IsDominant lam)
     (hk : ¬ (RingHom.ker (algebraMap ℤ[T;T⁻¹] k)).IsMaximal) {d : hD.toRealisation.idx → ℕ}
     (hd : hD.toRootPairing.IsSymmetrizer d) (hs : ∀ i, d (hD.baseIdx i) = D.symmetrizer i) :
+    haveI := hD.isIntegralFormTensorSeparated k
     haveI := finite_weylModule k hD lam
     letI := pivotalCategory k hD.isTwoRho_twoRho.pairing_root
     rightDim (weylObject D k lam) =
       algebraMap ℤ[T;T⁻¹] k (hD.toRootPairing.qWeylDimension hD.base d lam) •
         𝟙 (𝟙_ (TypeOneModuleCat D k)) := by
+  have := hD.isIntegralFormTensorSeparated k
   have := finite_weylModule k hD lam
   let := pivotalCategory k hD.isTwoRho_twoRho.pairing_root
   have := sphericalCategory_of_isFiniteType k hD
