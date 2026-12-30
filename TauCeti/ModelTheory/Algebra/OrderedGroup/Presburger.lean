@@ -37,6 +37,10 @@ than `1` and, for every `n : ℕ`, a unary divisibility predicate `TauCeti.dvdRe
 * `FirstOrder.Language.Term.exists_realize_zGroupStructure_eq_lift_mul_zpow` and
   `FirstOrder.Language.Term.exists_realize_zGroupStructure_le_iff`: normalization of
   `zGroupLang`-terms and inequalities in parameters `α` and one distinguished variable `none`.
+* `FirstOrder.Language.BoundedFormula.IsQF.exists_finset_realize_zGroupStructure_iff`: the truth of
+  a quantifier-free `zGroupLang`-formula in parameters `α` and one further variable is determined,
+  uniformly in partially ordered abelian groups with right-monotone multiplication, by finitely many
+  inequalities and power conditions.
 * `FirstOrder.Language.Theory.hasQuantifierElimination_presburgerGroup`: quantifier elimination for
   `Theory.presburgerGroup` in `zGroupLang`.
 * `FirstOrder.Language.Theory.isModelComplete_presburgerGroup`: model completeness of
@@ -300,25 +304,25 @@ theorem eq_zGroupIntEmbedding (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOr
     e = zGroupIntEmbedding Γ hϖ := by
   let := intZGroupStructure
   let := zGroupStructure Γ ϖ
+  let e' : Multiplicative ℤ ↪[orderedGroup] Γ :=
+    { toFun := e
+      inj' := e.injective
+      map_fun' := fun f xs => by
+        rw [← zGroupStructure_funMap_inl (Multiplicative.ofAdd 1) f, ← intZGroupStructure_def,
+          ← zGroupStructure_funMap_inl ϖ f]
+        exact e.map_fun' (.inl f) xs
+      map_rel' := fun r xs => by
+        rw [← zGroupStructure_relMap_inl (Multiplicative.ofAdd 1) r, ← intZGroupStructure_def,
+          ← zGroupStructure_relMap_inl ϖ r]
+        exact e.map_rel' (.inl r) xs }
+  have hpi : e' (Multiplicative.ofAdd 1) = ϖ := by
+    change e (Multiplicative.ofAdd 1) = ϖ
+    simpa only [intZGroupStructure_def, zGroupStructure_constantMap_pi] using
+      e.map_constants piConst
+  have he' := eq_orderedGroupIntEmbedding Γ hϖ.1 e' hpi
   refine Embedding.ext fun x => ?_
-  let t : zGroupLang.Term (Empty ⊕ Fin 0) :=
-    wordTermOption (FreeGroup.of (none : Option Empty) ^ Multiplicative.toAdd x)
-  have he := HomClass.realize_term e (t := t) (v := Sum.elim Empty.elim default)
-  have hz := HomClass.realize_term (zGroupIntEmbedding Γ hϖ) (t := t)
-    (v := Sum.elim Empty.elim default)
-  have htx : Term.realize (Sum.elim Empty.elim default) t = x := by
-    have h := realize_wordTermOption (Γ := Multiplicative ℤ) (Multiplicative.ofAdd (1 : ℤ))
-      Empty.elim (FreeGroup.of (none : Option Empty) ^ Multiplicative.toAdd x)
-    rw [← intZGroupStructure_def,
-      Subsingleton.elim (Sum.elim Empty.elim _) (Sum.elim Empty.elim default)] at h
-    have hval : FreeGroup.lift (Option.elim' (Multiplicative.ofAdd (1 : ℤ)) Empty.elim)
-        (FreeGroup.of (none : Option Empty) ^ Multiplicative.toAdd x) = x := by
-      simp [map_zpow, ← ofAdd_zsmul]
-    exact h.trans hval
-  rw [Subsingleton.elim (⇑e ∘ Sum.elim Empty.elim default)
-      (⇑(zGroupIntEmbedding Γ hϖ) ∘ Sum.elim Empty.elim default), htx] at he
-  rw [htx] at hz
-  exact he.symm.trans hz
+  exact (congrArg (fun f : Multiplicative ℤ ↪[orderedGroup] Γ => f x) he').trans
+    ((orderedGroupIntEmbedding_apply Γ hϖ.1 x).trans (zGroupIntEmbedding_apply Γ hϖ x).symm)
 
 end PrimeEmbeddings
 
@@ -579,13 +583,12 @@ variable {α : Type*}
 /-- Translate a term of `zGroupLang` in `Option α` to an `orderedGroup` term with parameter `none`
 for `piConst` and `some a` for `a : α`, putting the distinguished variable at the outer
 `none : Option (Option α)`. -/
-private def zGroupTermToOrderedGroup :
-    zGroupLang.Term (Option α) → orderedGroup.Term (Option (Option α))
-  | .var (some a) => .var (some (some a))
-  | .var none => .var none
-  | .func (.inl f) ts => .func f fun i => zGroupTermToOrderedGroup (ts i)
-  | .func (l := 0) (.inr _) _ => .var (some none)
-  | .func (l := _ + 1) (.inr f) _ => PEmpty.elim f
+private def zGroupTermToOrderedGroup (t : zGroupLang.Term (Option α)) :
+    orderedGroup.Term (Option (Option α)) :=
+  (t.substFunc fun {n} f =>
+    Functions.term (L := orderedGroup[[Unit]]) (n := n)
+      (match f with | .inl f => .inl f | .inr f => .inr f)).constantsToVars.relabel
+    (Sum.elim (fun _ => some none) (Option.map some))
 
 /-- `zGroupTermToOrderedGroup` preserves realization when `piConst` is assigned to `some none`. -/
 private theorem realize_zGroupTermToOrderedGroup {Γ : Type u} [One Γ] [Inv Γ] [Mul Γ] [LE Γ]
@@ -593,18 +596,23 @@ private theorem realize_zGroupTermToOrderedGroup {Γ : Type u} [One Γ] [Inv Γ]
     @Term.realize orderedGroup Γ (orderedGroupStructure Γ) _
         (Option.elim' c (Option.elim' ϖ v)) (zGroupTermToOrderedGroup t) =
       @Term.realize zGroupLang Γ (zGroupStructure Γ ϖ) _ (Option.elim' c v) t := by
-  let := orderedGroupStructure Γ
-  let := zGroupStructure Γ ϖ
-  induction t with
-  | var x => cases x <;> rfl
-  | @func n f ts ih =>
-    rcases f with f | f
-    · exact (congrArg _ (funext ih)).trans (congrFun (zGroupStructure_funMap_inl ϖ f) _).symm
-    · cases n with
-      | zero =>
-        cases f
-        exact (zGroupStructure_funMap_pi ϖ _).symm
-      | succ _ => exact PEmpty.elim f
+  let : orderedGroup.Structure Γ := orderedGroupStructure Γ
+  let : (constantsOn Unit).Structure Γ := constantsOn.structure fun _ => ϖ
+  let : zGroupLang.Structure Γ := zGroupStructure Γ ϖ
+  have hcomp : Option.elim' c (Option.elim' ϖ v) ∘
+      Sum.elim (fun _ : Unit => some none) (Option.map some) =
+      Sum.elim (fun a : Unit => (orderedGroup.con a : Γ)) (Option.elim' c v) := by
+    ext x
+    rcases x with ⟨⟩ | (_ | a) <;> rfl
+  rw [zGroupTermToOrderedGroup, Term.realize_relabel, hcomp, Term.realize_constantsToVars]
+  refine Term.realize_substFunc (fun {n} g y => ?_) (Option.elim' c v) t
+  rw [Term.realize_function_term, Term.realize_function_term]
+  rcases g with f | f
+  · exact (congrFun (zGroupStructure_funMap_inl ϖ f) y).trans
+      (withConstants_funMap_sumInl (L := orderedGroup)).symm
+  · cases n with
+    | zero => cases f; exact zGroupStructure_funMap_pi ϖ y
+    | succ _ => exact PEmpty.elim f
 
 /-- A term of `zGroupLang` in parameters `some a` and one distinguished variable `none` has, in
 every commutative group carrying `zGroupStructure Γ ϖ`, the value `g(ϖ, v) * c ^ k` at
@@ -638,21 +646,21 @@ end ZGroupTerms
 
 end FirstOrder.Language.Term
 
-namespace TauCeti.OrderedGroup
+namespace FirstOrder.Language.BoundedFormula.IsQF
 
-open FirstOrder FirstOrder.Language BoundedFormula Structure
+open TauCeti TauCeti.OrderedGroup Structure
 
-section Terms
+section ZGroupFormulas
 
 variable {α : Type*}
 
-/-- Atomic case of `exists_finset_realize_iff`: every atomic `zGroupLang`-formula in `α` and one
-further variable is determined by finitely many inequalities and power conditions. -/
-private theorem exists_finset_realize_iff_of_isAtomic {φ : zGroupLang.Formula (α ⊕ Fin 1)}
-    (h : φ.IsAtomic) :
+/-- Atomic case of `exists_finset_realize_zGroupStructure_iff`: every atomic `zGroupLang`-formula
+in `α` and one further variable is determined by finitely many inequalities and power conditions. -/
+private theorem exists_finset_realize_zGroupStructure_iff_of_isAtomic
+    {φ : zGroupLang.Formula (α ⊕ Fin 1)} (h : φ.IsAtomic) :
     ∃ (S : Finset (FreeGroup (Option α) × ℤ)) (T : Finset (ℕ × FreeGroup (Option α) × ℤ)),
-      ∀ {M N : Type u} [CommGroup M] [LinearOrder M] [IsOrderedMonoid M]
-        [CommGroup N] [LinearOrder N] [IsOrderedMonoid N]
+      ∀ {M N : Type u} [CommGroup M] [PartialOrder M] [MulRightMono M]
+        [CommGroup N] [PartialOrder N] [MulRightMono N]
         (ϖM : M) (ϖN : N) (x : α → M) (b : M) (y : α → N) (c : N),
         (∀ s ∈ S, FreeGroup.lift (Option.elim' ϖM x) s.1 * b ^ s.2 ≤ 1 ↔
           FreeGroup.lift (Option.elim' ϖN y) s.1 * c ^ s.2 ≤ 1) →
@@ -683,7 +691,7 @@ private theorem exists_finset_realize_iff_of_isAtomic {φ : zGroupLang.Formula (
       simp only [relabel, ← Term.realize_relabel_option (xs := default) (ys := default)] at hs
       refine ⟨{s}, ∅, fun {M N} _ _ _ _ _ _ ϖM ϖN x b y c hS _ => ?_⟩
       simp only [Finset.mem_singleton, forall_eq] at hS
-      have hreal (Γ : Type u) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
+      have hreal (Γ : Type u) [CommGroup Γ] [PartialOrder Γ] [MulRightMono Γ]
           (ϖ : Γ) (v : α → Γ) (d : Γ) :
           @Formula.Realize zGroupLang Γ (zGroupStructure Γ ϖ) _
               ((leSymb : zGroupLang.Relations 2).boundedFormula ts)
@@ -699,7 +707,7 @@ private theorem exists_finset_realize_iff_of_isAtomic {φ : zGroupLang.Formula (
         simp only [relabel, ← Term.realize_relabel_option (xs := default) (ys := default)] at hs
         refine ⟨∅, {(k, s)}, fun {M N} _ _ _ _ _ _ ϖM ϖN x b y c _ hT => ?_⟩
         simp only [Finset.mem_singleton, forall_eq] at hT
-        have hreal (Γ : Type u) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
+        have hreal (Γ : Type u) [CommGroup Γ] [PartialOrder Γ] [MulRightMono Γ]
             (ϖ : Γ) (v : α → Γ) (d : Γ) :
             @Formula.Realize zGroupLang Γ (zGroupStructure Γ ϖ) _
                 ((dvdRel k : zGroupLang.Relations 1).boundedFormula ts)
@@ -711,12 +719,14 @@ private theorem exists_finset_realize_iff_of_isAtomic {φ : zGroupLang.Formula (
         exact (hreal M ϖM x b).trans (hT.trans (hreal N ϖN y c).symm)
 
 /-- The truth of a quantifier-free `zGroupLang`-formula in `α` and one further variable is
-determined, uniformly in all `zGroupStructure Γ ϖ` on ordered abelian groups, by finitely many
-inequalities `g(ϖ, v) * c ^ k ≤ 1` and power conditions `∃ y, y ^ m = g(ϖ, v) * c ^ k`. -/
-private theorem exists_finset_realize_iff {φ : zGroupLang.Formula (α ⊕ Fin 1)} (hφ : φ.IsQF) :
+determined, uniformly in all `zGroupStructure Γ ϖ` on partially ordered abelian groups with
+right-monotone multiplication, by finitely many inequalities `g(ϖ, v) * c ^ k ≤ 1` and power
+conditions `∃ y, y ^ m = g(ϖ, v) * c ^ k`. -/
+theorem exists_finset_realize_zGroupStructure_iff {φ : zGroupLang.Formula (α ⊕ Fin 1)}
+    (hφ : φ.IsQF) :
     ∃ (S : Finset (FreeGroup (Option α) × ℤ)) (T : Finset (ℕ × FreeGroup (Option α) × ℤ)),
-      ∀ {M N : Type u} [CommGroup M] [LinearOrder M] [IsOrderedMonoid M]
-        [CommGroup N] [LinearOrder N] [IsOrderedMonoid N]
+      ∀ {M N : Type u} [CommGroup M] [PartialOrder M] [MulRightMono M]
+        [CommGroup N] [PartialOrder N] [MulRightMono N]
         (ϖM : M) (ϖN : N) (x : α → M) (b : M) (y : α → N) (c : N),
         (∀ s ∈ S, FreeGroup.lift (Option.elim' ϖM x) s.1 * b ^ s.2 ≤ 1 ↔
           FreeGroup.lift (Option.elim' ϖN y) s.1 * c ^ s.2 ≤ 1) →
@@ -730,7 +740,7 @@ private theorem exists_finset_realize_iff {φ : zGroupLang.Formula (α ⊕ Fin 1
   classical
   induction hφ with
   | falsum => exact ⟨∅, ∅, fun _ _ _ _ _ _ _ _ => Iff.rfl⟩
-  | of_isAtomic h => exact exists_finset_realize_iff_of_isAtomic h
+  | of_isAtomic h => exact exists_finset_realize_zGroupStructure_iff_of_isAtomic h
   | imp _ _ ih ih' =>
     obtain ⟨S, T, hST⟩ := ih
     obtain ⟨S', T', hST'⟩ := ih'
@@ -745,7 +755,13 @@ private theorem exists_finset_realize_iff {φ : zGroupLang.Formula (α ⊕ Fin 1
     rw [Formula.Realize, Formula.Realize] at h₁ h₂ ⊢
     rw [realize_imp, realize_imp, h₁, h₂]
 
-end Terms
+end ZGroupFormulas
+
+end FirstOrder.Language.BoundedFormula.IsQF
+
+namespace TauCeti.OrderedGroup
+
+open FirstOrder FirstOrder.Language BoundedFormula Structure
 
 /-- If two tuples `(ϖM, x)` and `(ϖN, y)` in `ℤ`-groups satisfy the same quantifier-free
 `zGroupLang`-formulas, then every quantifier-free formula with parameters `x` realized in `M` is
@@ -763,7 +779,7 @@ private theorem exists_realize_of_isQF {α : Type*} {M N : Type u}
       (Sum.elim x (Fin.snoc default b))) :
     ∃ c : N, @Formula.Realize zGroupLang N (zGroupStructure N ϖN) _ φ
       (Sum.elim y (Fin.snoc default c)) := by
-  obtain ⟨S, T, hST⟩ := exists_finset_realize_iff.{u} hφ
+  obtain ⟨S, T, hST⟩ := hφ.exists_finset_realize_zGroupStructure_iff.{u}
   let p : FreeGroup (Option α) →* M := FreeGroup.lift (Option.elim' ϖM x)
   let q : FreeGroup (Option α) →* N := FreeGroup.lift (Option.elim' ϖN y)
   have hle (g : FreeGroup (Option α)) : p g ≤ 1 ↔ q g ≤ 1 := by

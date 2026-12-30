@@ -340,8 +340,9 @@ private theorem IsPresburgerGroup.exists_coset_and_cmp_eq {G M N : Type*} [Group
     refine ⟨(q π) ^ r₀ * (OrderDual.ofDual η) ^ L, ⟨OrderDual.ofDual η, rfl⟩, fun u hu => ?_⟩
     have hlt_u := lt_of_le_of_ne (le_of_not_gt fun h => hgt ⟨u, Finset.mem_filter.2 ⟨hu, h⟩⟩)
       (heq u hu)
-    have hqu : q u < (q π) ^ r₀ * (OrderDual.ofDual η) ^ L :=
-      hη _ (Finset.mem_image_of_mem _ hu)
+    have hqu : q u < (q π) ^ r₀ * (OrderDual.ofDual η) ^ L := by
+      simpa only [ofDual_mul, ofDual_pow, OrderDual.ofDual_toDual] using
+        OrderDual.lt_toDual.mp (hη _ (Finset.mem_image_of_mem _ hu))
     rw [(cmp_eq_lt_iff _ _).2 hlt_u, (cmp_eq_lt_iff _ _).2 hqu]
   -- Case 4: `b₀` lies strictly between the maximum of `Ult` and the minimum of `Ugt`.
   obtain ⟨u₁, hu₁mem, hu₁max⟩ := Finset.exists_max_image Ult p hlt

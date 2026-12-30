@@ -14,6 +14,7 @@ import Mathlib.Algebra.Order.Group.Basic
 import Mathlib.Data.Int.Cast.Lemmas
 import Mathlib.Tactic.FinCases
 import TauCeti.ModelTheory.Algebra.Group.TermWord
+import TauCeti.ModelTheory.Semantics
 
 /-!
 # The language of ordered groups
@@ -31,9 +32,12 @@ into every ordered abelian group with a specified element `ϖ > 1`
 distinguished variable `none : Option α` normalize to `g(v) * c ^ k`
 (`FirstOrder.Language.Term.exists_realize_eq_lift_mul_zpow`); in commutative groups with a
 right-monotone order (in particular, ordered abelian groups), inequalities between such terms
-normalize to `g(v) * c ^ k ≤ 1` (`FirstOrder.Language.Term.exists_realize_le_iff`). This is the
-language in which ordered abelian groups, and in particular the value groups of valued fields, are
-compared up to elementary equivalence.
+normalize to `g(v) * c ^ k ≤ 1` (`FirstOrder.Language.Term.exists_realize_le_iff`), and the truth
+of a quantifier-free `orderedGroup`-formula in parameters `α` and one further variable is
+determined by finitely many such inequalities
+(`FirstOrder.Language.BoundedFormula.IsQF.exists_finset_realize_orderedGroupStructure_iff`). This
+is the language in which ordered abelian groups, and in particular the value groups of valued
+fields, are compared up to elementary equivalence.
 -/
 
 public section
@@ -258,3 +262,68 @@ theorem exists_realize_le_iff (t t' : orderedGroup.Term (Option α)) :
 end OrderedGroupTerms
 
 end FirstOrder.Language.Term
+
+namespace FirstOrder.Language.BoundedFormula.IsQF
+
+open TauCeti Structure
+
+universe u
+
+section OrderedGroupFormulas
+
+attribute [local instance] Group.structureOfGroup orderedGroupStructure
+
+variable {α : Type*}
+
+/-- The truth of a quantifier-free `orderedGroup`-formula in the variables `α` and one further
+variable is determined, uniformly in all `orderedGroupStructure Γ` on partially ordered abelian
+groups with right-monotone multiplication, by finitely many inequalities `g(v) * c ^ k ≤ 1`,
+for words `g` in the variables `α` and integers `k`. -/
+theorem exists_finset_realize_orderedGroupStructure_iff
+    {φ : orderedGroup.Formula (α ⊕ Fin 1)} (hφ : φ.IsQF) :
+    ∃ S : Finset (FreeGroup α × ℤ), ∀ {M N : Type u} [CommGroup M] [PartialOrder M]
+      [MulRightMono M] [CommGroup N] [PartialOrder N] [MulRightMono N]
+      (x : α → M) (b : M) (y : α → N) (c : N),
+      (∀ s ∈ S, FreeGroup.lift x s.1 * b ^ s.2 ≤ 1 ↔ FreeGroup.lift y s.1 * c ^ s.2 ≤ 1) →
+        (φ.Realize (Sum.elim x (Fin.snoc default b)) ↔
+          φ.Realize (Sum.elim y (Fin.snoc default c))) := by
+  classical
+  induction hφ with
+  | falsum => exact ⟨∅, fun _ _ _ _ _ => Iff.rfl⟩
+  | of_isAtomic h =>
+    let relabel : orderedGroup.Term ((α ⊕ Fin 1) ⊕ Fin 0) → orderedGroup.Term (Option α) :=
+      Term.relabel (Sum.elim (Sum.elim some fun _ => none) Fin.elim0)
+    cases h with
+    | equal t t' =>
+      obtain ⟨s, hs⟩ := (relabel t).exists_realize_le_iff.{u} (relabel t')
+      obtain ⟨s', hs'⟩ := (relabel t').exists_realize_le_iff.{u} (relabel t)
+      simp only [relabel, ← Term.realize_relabel_option (xs := default) (ys := default)] at hs hs'
+      refine ⟨{s, s'}, fun x b y c h => ?_⟩
+      simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq] at h
+      simp only [Formula.Realize, realize_bdEqual, le_antisymm_iff, hs, hs', h.1, h.2]
+    | rel R ts =>
+      rcases R with R | R
+      · exact isEmptyElim R
+      · cases R
+        obtain ⟨s, hs⟩ := (relabel (ts 0)).exists_realize_le_iff.{u} (relabel (ts 1))
+        simp only [relabel, ← Term.realize_relabel_option (xs := default) (ys := default)] at hs
+        have hs' (Γ : Type u) [CommGroup Γ] [PartialOrder Γ] [MulRightMono Γ] (v : α → Γ)
+            (c : Γ) : BoundedFormula.Realize ((leSymb : orderedGroup.Relations 2).boundedFormula ts)
+              (Sum.elim v (Fin.snoc default c)) default ↔
+                FreeGroup.lift v s.1 * c ^ s.2 ≤ 1 := by
+          rw [realize_rel, relMap_leSymb, hs]
+        refine ⟨{s}, fun x b y c h => ?_⟩
+        simp only [Finset.mem_singleton, forall_eq] at h
+        exact (hs' _ x b).trans (h.trans (hs' _ y c).symm)
+  | imp _ _ ih ih' =>
+    obtain ⟨S, hS⟩ := ih
+    obtain ⟨S', hS'⟩ := ih'
+    refine ⟨S ∪ S', fun x b y c h => ?_⟩
+    have h₁ := hS x b y c fun s hs => h s (Finset.mem_union_left _ hs)
+    have h₂ := hS' x b y c fun s hs => h s (Finset.mem_union_right _ hs)
+    rw [Formula.Realize, Formula.Realize] at h₁ h₂ ⊢
+    rw [realize_imp, realize_imp, h₁, h₂]
+
+end OrderedGroupFormulas
+
+end FirstOrder.Language.BoundedFormula.IsQF

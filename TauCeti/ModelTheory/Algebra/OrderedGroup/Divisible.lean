@@ -57,59 +57,6 @@ open FirstOrder FirstOrder.Language BoundedFormula Structure
 
 attribute [local instance] Group.structureOfGroup orderedGroupStructure
 
-section Terms
-
-variable {α : Type*}
-
-/-- The truth of a quantifier-free formula in the variables `α` and one further variable is
-determined, uniformly in all ordered abelian groups, by finitely many inequalities
-`g(v) * c ^ k ≤ 1`, for words `g` in the variables `α` and integers `k`. -/
-private theorem exists_finset_realize_iff {φ : orderedGroup.Formula (α ⊕ Fin 1)} (hφ : φ.IsQF) :
-    ∃ S : Finset (FreeGroup α × ℤ), ∀ {M N : Type u} [CommGroup M] [LinearOrder M]
-      [IsOrderedMonoid M] [CommGroup N] [LinearOrder N] [IsOrderedMonoid N]
-      (x : α → M) (b : M) (y : α → N) (c : N),
-      (∀ s ∈ S, FreeGroup.lift x s.1 * b ^ s.2 ≤ 1 ↔ FreeGroup.lift y s.1 * c ^ s.2 ≤ 1) →
-        (φ.Realize (Sum.elim x (Fin.snoc default b)) ↔
-          φ.Realize (Sum.elim y (Fin.snoc default c))) := by
-  classical
-  induction hφ with
-  | falsum => exact ⟨∅, fun _ _ _ _ _ => Iff.rfl⟩
-  | of_isAtomic h =>
-    let relabel : orderedGroup.Term ((α ⊕ Fin 1) ⊕ Fin 0) → orderedGroup.Term (Option α) :=
-      Term.relabel (Sum.elim (Sum.elim some fun _ => none) Fin.elim0)
-    cases h with
-    | equal t t' =>
-      obtain ⟨s, hs⟩ := (relabel t).exists_realize_le_iff.{u} (relabel t')
-      obtain ⟨s', hs'⟩ := (relabel t').exists_realize_le_iff.{u} (relabel t)
-      simp only [relabel, ← Term.realize_relabel_option (xs := default) (ys := default)] at hs hs'
-      refine ⟨{s, s'}, fun x b y c h => ?_⟩
-      simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq] at h
-      simp only [Formula.Realize, realize_bdEqual, le_antisymm_iff, hs, hs', h.1, h.2]
-    | rel R ts =>
-      rcases R with R | R
-      · exact isEmptyElim R
-      · cases R
-        obtain ⟨s, hs⟩ := (relabel (ts 0)).exists_realize_le_iff.{u} (relabel (ts 1))
-        simp only [relabel, ← Term.realize_relabel_option (xs := default) (ys := default)] at hs
-        have hs' (Γ : Type u) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ] (v : α → Γ)
-            (c : Γ) : BoundedFormula.Realize ((leSymb : orderedGroup.Relations 2).boundedFormula ts)
-              (Sum.elim v (Fin.snoc default c)) default ↔
-                FreeGroup.lift v s.1 * c ^ s.2 ≤ 1 := by
-          rw [realize_rel, relMap_leSymb, hs]
-        refine ⟨{s}, fun x b y c h => ?_⟩
-        simp only [Finset.mem_singleton, forall_eq] at h
-        exact (hs' _ x b).trans (h.trans (hs' _ y c).symm)
-  | imp _ _ ih ih' =>
-    obtain ⟨S, hS⟩ := ih
-    obtain ⟨S', hS'⟩ := ih'
-    refine ⟨S ∪ S', fun x b y c h => ?_⟩
-    have h₁ := hS x b y c fun s hs => h s (Finset.mem_union_left _ hs)
-    have h₂ := hS' x b y c fun s hs => h s (Finset.mem_union_right _ hs)
-    rw [Formula.Realize, Formula.Realize] at h₁ h₂ ⊢
-    rw [realize_imp, realize_imp, h₁, h₂]
-
-end Terms
-
 /-- If two tuples `x` and `y` in ordered abelian groups satisfy the same quantifier-free formulas,
 and the group of `y` is nontrivial and divisible, then every quantifier-free formula with
 parameters `x` that has a solution has one with parameters `y`. -/
@@ -120,7 +67,7 @@ private theorem exists_realize_of_isQF {α : Type*} {M N : Type u} [CommGroup M]
     {φ : orderedGroup.Formula (α ⊕ Fin 1)} (hφ : φ.IsQF) {b : M}
     (hb : φ.Realize (Sum.elim x (Fin.snoc default b))) :
     ∃ c : N, φ.Realize (Sum.elim y (Fin.snoc default c)) := by
-  obtain ⟨S, hS⟩ := exists_finset_realize_iff.{u} hφ
+  obtain ⟨S, hS⟩ := hφ.exists_finset_realize_orderedGroupStructure_iff.{u}
   -- The inequality `g ≤ 1` for a word `g` in the parameters is a quantifier-free formula.
   have hg (g : FreeGroup α) : FreeGroup.lift x g ≤ 1 ↔ FreeGroup.lift y g ≤ 1 := by
     have := orderedGroupStructure_isExpansionOn (Γ := M)
