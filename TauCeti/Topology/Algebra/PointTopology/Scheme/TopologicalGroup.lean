@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.FiberProduct
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 
 /-!
 # The topological group of points of a group scheme
@@ -136,10 +137,9 @@ omit [TopologicalSpace R] in
 private theorem mapMulEquiv_trans_overHomMulEquiv_apply (x : WithConv (H →ₐ[k] R)) :
     (Spec.mapMulEquiv.trans (overHomMulEquiv R ((Spec (.of H)).asOver (Spec (.of k))))) x =
       Spec.homEquivAlgHom.symm x.ofConv :=
-  -- `Spec.mapMulEquiv` is defined by `Spec.map`; Mathlib has no lemma for its values.
   Subtype.ext <| (congrArg Subtype.val (congrFun (coe_overHomMulEquiv _) _)).trans <|
-    (overHomEquiv_apply_val (Spec.mapMulEquiv x)).trans
-      (Spec.homEquivAlgHom_symm_apply_val x.ofConv).symm
+    (overHomEquiv_apply_val (Spec.mapMulEquiv x)).trans <|
+      (CommHopfAlgCat.mapMulEquiv_left x).trans (Spec.homEquivAlgHom_symm_apply_val x.ofConv).symm
 
 /-- **The two models of the points of an affine monoid scheme**: for a bialgebra `H` over `k`, the
 functor `Spec` is an isomorphism of topological monoids from the algebra homomorphisms `H →ₐ[k] R`
