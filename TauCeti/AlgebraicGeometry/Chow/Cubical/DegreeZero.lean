@@ -320,16 +320,11 @@ private lemma ker_cyclesHomologyClass : (cyclesHomologyClass X j k).ker = RatEqu
   -- the `0`-cubes of `cubicalCycleModule k X j` are by definition the cubical cycles
   exact (cubicalCyclesZeroEquiv X j).eq_symm_apply
 
-/-- The class map descends to an isomorphism from the Chow group. -/
-private lemma bijective_lift_cyclesHomologyClass : Function.Bijective
-    (ChowGroup.lift (cyclesHomologyClass X j k) (ker_cyclesHomologyClass k).ge) := by
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun c hc ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨β, rfl⟩ := cycleClass_surjective c
-    rw [ChowGroup.lift_cycleClass, ← AddMonoidHom.mem_ker, ker_cyclesHomologyClass] at hc
-    exact cycleClass_eq_zero_iff.mpr hc
-  · obtain ⟨α, rfl⟩ := (cubicalCycleModule k X j).homologyZeroClass_surjective h
-    exact ⟨cycleClass (cubicalCyclesZeroEquiv X j α),
-      (ChowGroup.lift_cycleClass _ _ _).trans (cyclesHomologyClass_cubicalCyclesZeroEquiv k α)⟩
+omit [IsLocallyNoetherian X] in
+/-- Every homology class in degree zero is the class of a cycle on `X`. -/
+private lemma cyclesHomologyClass_surjective : Function.Surjective (cyclesHomologyClass X j k) :=
+  (cubicalCycleModule k X j).homologyZeroClass_surjective.comp
+    (cubicalCyclesZeroEquiv X j).symm.surjective
 
 /-- **The cubical higher Chow group in degree zero is the Chow group**: the homology in degree zero
 of the cubical cycle complex of `X` in dimension grading `j` is `CH_j(X)`, by sending the class of a
@@ -337,17 +332,16 @@ of the cubical cycle complex of `X` in dimension grading `j` is `CH_j(X)`, by se
 def cubicalCycleComplexHomologyZeroEquiv (X : Scheme.{u}) [IsLocallyNoetherian X]
     [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))] (j : ℤ) :
     (cubicalCycleComplex k X j).homology 0 ≃+ ChowGroup X j :=
-  (AddEquiv.ofBijective _ (bijective_lift_cyclesHomologyClass k)).symm
+  (ChowGroup.liftEquiv _ (ker_cyclesHomologyClass k) (cyclesHomologyClass_surjective k)).symm
 
 /-- The comparison sends the homology class of a `0`-cube to the class of the cycle on `X`. -/
 @[simp]
 theorem cubicalCycleComplexHomologyZeroEquiv_homologyZeroClass (α : cubicalCycles X j 0) :
     cubicalCycleComplexHomologyZeroEquiv k X j
       ((cubicalCycleModule k X j).homologyZeroClass α) =
-        cycleClass (cubicalCyclesZeroEquiv X j α) :=
-  (AddEquiv.symm_apply_eq _).mpr
-    ((ChowGroup.lift_cycleClass _ _ _).trans
-      (cyclesHomologyClass_cubicalCyclesZeroEquiv k α)).symm
+        cycleClass (cubicalCyclesZeroEquiv X j α) := by
+  rw [← cyclesHomologyClass_cubicalCyclesZeroEquiv]
+  exact ChowGroup.liftEquiv_symm_apply _ _ _ _
 
 /-- The inverse of the comparison sends the class of a cycle on `X` to the homology class of the
 corresponding `0`-cube. -/
