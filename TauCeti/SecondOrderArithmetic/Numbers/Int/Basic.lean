@@ -133,9 +133,9 @@ theorem intEq_add {m₁ n₁ m₁' n₁' m₂ n₂ m₂' n₂' : N}
   rw [intEq_def] at h₁ h₂ ⊢
   simp only [add_eq] at h₁ h₂ ⊢
   calc
-    m₁ + m₂ + (n₁' + n₂') = (m₁ + n₁') + (m₂ + n₂') := by ring
+    m₁ + m₂ + (n₁' + n₂') = (m₁ + n₁') + (m₂ + n₂') := add_add_add_comm m₁ m₂ n₁' n₂'
     _ = (m₁' + n₁) + (m₂' + n₂) := by rw [h₁, h₂]
-    _ = m₁' + m₂' + (n₁ + n₂) := by ring
+    _ = m₁' + m₂' + (n₁ + n₂) := add_add_add_comm m₁' n₁ m₂' n₂
 
 /-- Swapping coordinates (negation of formal differences) respects `IntEq`. -/
 theorem intEq_swap {m₁ n₁ m₂ n₂ : N} (h : IntEq m₁ n₁ m₂ n₂) : IntEq n₁ m₁ n₂ m₂ := by

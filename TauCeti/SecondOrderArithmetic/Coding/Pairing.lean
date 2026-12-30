@@ -301,10 +301,10 @@ theorem exists_codedSet_pair_pair_rel {n s : ℕ} (φ : BareFormula L2 (n + 3) s
     have hreal : φ'.Realize M (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc ρ w) z₃) z₁) z₂) σ ↔
         φ.Realize M (Fin.snoc (Fin.snoc (Fin.snoc ρ z₁) z₂) z₃) σ := by
       refine (SecondOrder.BoundedFormula.realize_substBoundN_snoc_snoc _ _ _ φ).trans ?_
-      change SecondOrder.BoundedFormula.Realize φ M Empty.elim
-          (Fin.snoc (Fin.snoc (FirstOrder.Language.Term.realize _ ∘ Fin.snoc _ _) _) _)
-          Empty.elim σ ↔ _
-      rw [Fin.comp_snoc]
+      refine (iff_of_eq (congrArg
+        (fun ys => SecondOrder.BoundedFormula.Realize φ M Empty.elim
+          (Fin.snoc (Fin.snoc ys _) _) Empty.elim σ)
+        (Fin.comp_snoc (FirstOrder.Language.Term.realize (Sum.elim Empty.elim _)) _ _))).trans ?_
       simp [BareFormula.Realize, Function.comp_def, Fin.snoc_castSucc, Fin.snoc_last]
     exact hreal.trans (hR z₁ z₂ z₃)
   obtain ⟨G, hG⟩ := exists_codedSet_pair_rel hB hI hCA ψ hψ ρ σ hRψ

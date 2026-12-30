@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.MinimalAxioms
 public import TauCeti.SecondOrderArithmetic.Numbers.Int.Basic
 import Mathlib.Algebra.Order.Ring.Abs
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
@@ -105,31 +104,37 @@ theorem mkPair_spec (m n : N) :
     ∃ m' n' : N, (mkPair hB hI m n).val = pair m' n' ∧ IntEq m n m' n' :=
   (Classical.choose_spec (existsUnique_isCodedInt hB hI m n)).1.2
 
+/-- Eliminate an existential pair witness for a canonical coded integer in favor of `rep`. -/
+private theorem exists_val_eq_pair_iff (x : CodedInt N) (P : N → N → Prop) :
+    (∃ m n : N, x.val = pair m n ∧ P m n) ↔ P (rep x).1 (rep x).2 := by
+  constructor
+  · rintro ⟨m, n, hx, hP⟩
+    obtain ⟨rfl, rfl⟩ := (pair_inj hB hI).mp (hx.symm.trans (rep_spec x))
+    exact hP
+  · exact fun hP => ⟨(rep x).1, (rep x).2, rep_spec x, hP⟩
+
 theorem mkPair_eq_of_eq_pair {x : CodedInt N} {m n : N} (hx : x.val = pair m n) :
-    mkPair hB hI m n = x := by
-  apply CodedInt.ext
-  have hu := existsUnique_isCodedInt hB hI m n
-  exact ((Classical.choose_spec hu).2 x.val ⟨x.isCodedInt, m, n, hx, intEq_refl m n⟩).symm
+    mkPair hB hI m n = x :=
+  CodedInt.ext <| (existsUnique_isCodedInt hB hI m n).unique
+    ⟨(mkPair hB hI m n).isCodedInt, mkPair_spec hB hI m n⟩
+    ⟨x.isCodedInt, m, n, hx, intEq_refl m n⟩
 
 /-- Two pairs yield the same canonical coded integer iff they are `IntEq`. -/
 @[simp] theorem mkPair_eq_iff {m₁ n₁ m₂ n₂ : N} :
     mkPair hB hI m₁ n₁ = mkPair hB hI m₂ n₂ ↔ IntEq m₁ n₁ m₂ n₂ := by
+  have h₂ : IntEq m₂ n₂ (rep (mkPair hB hI m₂ n₂)).1 (rep (mkPair hB hI m₂ n₂)).2 :=
+    (exists_val_eq_pair_iff hB hI _ (IntEq m₂ n₂)).mp (mkPair_spec hB hI m₂ n₂)
   constructor
   · intro h
-    obtain ⟨a₁, b₁, h₁, heq₁⟩ := mkPair_spec hB hI m₁ n₁
-    obtain ⟨a₂, b₂, h₂, heq₂⟩ := mkPair_spec hB hI m₂ n₂
-    have hval : pair a₁ b₁ = pair a₂ b₂ := by rw [← h₁, ← h₂, h]
-    obtain ⟨rfl, rfl⟩ := (pair_inj hB hI).mp hval
-    exact intEq_trans hB hI heq₁ (intEq_symm heq₂)
+    have h₁ : IntEq m₁ n₁ (rep (mkPair hB hI m₁ n₁)).1 (rep (mkPair hB hI m₁ n₁)).2 :=
+      (exists_val_eq_pair_iff hB hI _ (IntEq m₁ n₁)).mp (mkPair_spec hB hI m₁ n₁)
+    rw [h] at h₁
+    exact intEq_trans hB hI h₁ (intEq_symm h₂)
   · intro heq
-    apply CodedInt.ext
-    have hu := existsUnique_isCodedInt hB hI m₁ n₁
-    have h₂ : IsCodedInt (mkPair hB hI m₂ n₂).val ∧
-        ∃ m' n' : N, (mkPair hB hI m₂ n₂).val = pair m' n' ∧ IntEq m₁ n₁ m' n' := by
-      refine ⟨(mkPair hB hI m₂ n₂).isCodedInt, ?_⟩
-      obtain ⟨m', n', hm', heq'⟩ := mkPair_spec hB hI m₂ n₂
-      exact ⟨m', n', hm', intEq_trans hB hI heq heq'⟩
-    exact ((Classical.choose_spec hu).2 _ h₂).symm
+    exact CodedInt.ext <| (existsUnique_isCodedInt hB hI m₁ n₁).unique
+      ⟨(mkPair hB hI m₁ n₁).isCodedInt, mkPair_spec hB hI m₁ n₁⟩
+      ⟨(mkPair hB hI m₂ n₂).isCodedInt,
+        (exists_val_eq_pair_iff hB hI _ (IntEq m₁ n₁)).mpr (intEq_trans hB hI heq h₂)⟩
 
 theorem exists_eq_mkPair (x : CodedInt N) : ∃ m n : N, x = mkPair hB hI m n := by
   obtain ⟨m, n, hx, -⟩ := (isCodedInt_def x.val).mp x.isCodedInt
@@ -185,16 +190,12 @@ noncomputable def mul (x y : CodedInt N) : CodedInt N :=
 @[simp] theorem lt_mkPair_iff {m₁ n₁ m₂ n₂ : N} :
     lt (mkPair hB hI m₁ n₁) (mkPair hB hI m₂ n₂) ↔ IntLt m₁ n₁ m₂ n₂ := by
   rw [lt_def, intLtRel_def]
-  constructor
-  · rintro ⟨-, -, a₁, b₁, a₂, b₂, h₁, h₂, hlt⟩
-    have he₁ : IntEq a₁ b₁ m₁ n₁ := (mkPair_eq_iff hB hI).mp (mkPair_eq_of_eq_pair hB hI h₁)
-    have he₂ : IntEq a₂ b₂ m₂ n₂ := (mkPair_eq_iff hB hI).mp (mkPair_eq_of_eq_pair hB hI h₂)
-    exact (intLt_congr hB hI he₁ he₂).mp hlt
-  · intro hlt
-    obtain ⟨a₁, b₁, h₁, he₁⟩ := mkPair_spec hB hI m₁ n₁
-    obtain ⟨a₂, b₂, h₂, he₂⟩ := mkPair_spec hB hI m₂ n₂
-    exact ⟨(mkPair hB hI m₁ n₁).isCodedInt, (mkPair hB hI m₂ n₂).isCodedInt,
-      a₁, b₁, a₂, b₂, h₁, h₂, (intLt_congr hB hI he₁ he₂).mp hlt⟩
+  simp only [(mkPair hB hI m₁ n₁).isCodedInt, (mkPair hB hI m₂ n₂).isCodedInt,
+    true_and, exists_and_left]
+  rw [exists_val_eq_pair_iff hB hI, exists_val_eq_pair_iff hB hI]
+  exact intLt_congr hB hI
+    ((mkPair_eq_iff hB hI).mp (mkPair_rep hB hI _))
+    ((mkPair_eq_iff hB hI).mp (mkPair_rep hB hI _))
 
 /-! ### `CommRing`, `LinearOrder`, `IsStrictOrderedRing`, and `IsDomain` -/
 
@@ -334,9 +335,8 @@ private theorem add_le_add_left_aux (a b c : CodedInt N) :
   have := L2.isStrictOrderedRing hB hI
   let : CompatibleArith N := compatibleArithOfStructure (N := N)
   simp only [L2.le_iff, L2.add_eq] at hab ⊢
-  rw [show m₃ + m₁ + (n₃ + n₂) = (m₁ + n₂) + (m₃ + n₃) by ring,
-    show m₃ + m₂ + (n₃ + n₁) = (m₂ + n₁) + (m₃ + n₃) by ring]
-  exact _root_.add_le_add_left hab _
+  rw [add_add_add_comm m₃ m₁ n₃ n₂, add_add_add_comm m₃ m₂ n₃ n₁]
+  exact _root_.add_le_add_right hab _
 
 private theorem mul_pos_aux (a b : CodedInt N) :
     letI := commRing hB hI; letI := linearOrder hB hI; 0 < a → 0 < b → 0 < a * b := by
@@ -387,15 +387,6 @@ theorem isDomain :
   infer_instance
 
 /-! ### Graph correspondences -/
-
-/-- Eliminate an existential pair witness for a canonical coded integer in favor of `rep`. -/
-private theorem exists_val_eq_pair_iff (x : CodedInt N) (P : N → N → Prop) :
-    (∃ m n : N, x.val = pair m n ∧ P m n) ↔ P (rep x).1 (rep x).2 := by
-  constructor
-  · rintro ⟨m, n, hx, hP⟩
-    obtain ⟨rfl, rfl⟩ := (pair_inj hB hI).mp (hx.symm.trans (rep_spec x))
-    exact hP
-  · exact fun hP => ⟨(rep x).1, (rep x).2, rep_spec x, hP⟩
 
 /-- The semantic addition graph `L2.IntAddRel` on canonical codes corresponds to addition on
 `CodedInt N`. -/
@@ -593,8 +584,8 @@ theorem add_one_le_iff {x y : CodedInt N} :
   have := isStrictOrderedRing hB hI
   refine ⟨fun h => _root_.lt_of_lt_of_le (_root_.lt_add_one x) h, fun h => ?_⟩
   by_contra hnot
-  have hlt : y - x < 1 := by linarith [lt_of_not_ge hnot]
-  exact not_zero_lt_and_lt_one hB hI (y - x) ⟨sub_pos.mpr h, hlt⟩
+  exact not_zero_lt_and_lt_one hB hI (y - x)
+    ⟨sub_pos.mpr h, sub_lt_iff_lt_add'.mpr (lt_of_not_ge hnot)⟩
 
 /-- Helper for Euclidean division by a positive `ofNat d`. -/
 private theorem exists_eq_ofNat_mul_add (a : CodedInt N) {d : N} (hd : d ≠ L2.zero) :
