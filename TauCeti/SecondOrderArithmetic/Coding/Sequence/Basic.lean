@@ -294,9 +294,7 @@ theorem IsSeqPrefix.trans {s t u : N} (hst : IsSeqPrefix s t) (htu : IsSeqPrefix
 theorem IsSeqPrefix.antisymm {s t : N} (hst : IsSeqPrefix s t) (hts : IsSeqPrefix t s) :
     s = t := by
   obtain ⟨l₁, l₂, hs, ht, h12, hst_eq⟩ := hst
-  obtain ⟨l₂', l₁', ht', hs', h21, -⟩ := hts
-  obtain rfl := hs.unique_length hB hI hs'
-  obtain rfl := ht.unique_length hB hI ht'
+  have h21 := ((isSeqPrefix_iff_of_isSeqCode hB hI ht hs).mp hts).1
   obtain rfl := le_antisymm hB hI h12 h21
   exact hs.ext hB hI ht hst_eq
 

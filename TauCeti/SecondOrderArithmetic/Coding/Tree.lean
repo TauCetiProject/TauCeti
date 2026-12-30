@@ -221,11 +221,6 @@ theorem IsBinaryTree.exists_isBinarySeqCode {T : CodedSet M} (hT : T.IsBinaryTre
     (hs : s ∈ T) : ∃ l : N, L2.IsBinarySeqCode s l :=
   hT.1 s hs
 
-/-- A coded binary tree is closed downward under `L2.IsSeqPrefix`. -/
-theorem IsBinaryTree.mem_of_isSeqPrefix {T : CodedSet M} (hT : T.IsBinaryTree) {s t : N}
-    (ht : t ∈ T) (hp : L2.IsSeqPrefix s t) : s ∈ T :=
-  hT.2 s t ht hp
-
 /-- Every coded binary tree is a coded tree in `N^{<N}`. -/
 theorem IsBinaryTree.isNatTree {T : CodedSet M} (hT : T.IsBinaryTree) : T.IsNatTree :=
   ⟨fun s hs => let ⟨l, hl⟩ := hT.1 s hs; ⟨l, hl.isSeqCode⟩, hT.2⟩
@@ -250,16 +245,6 @@ theorem IsInfiniteBinaryTree.isBinaryTree {T : CodedSet M} (hT : T.IsInfiniteBin
 theorem IsInfiniteBinaryTree.isInfiniteNatTree {T : CodedSet M} (hT : T.IsInfiniteBinaryTree) :
     T.IsInfiniteNatTree :=
   ⟨hT.1.isNatTree, fun k => let ⟨s, hs, hsk⟩ := hT.2 k; ⟨s, hs, hsk.isSeqCode⟩⟩
-
-/-- Every infinite coded binary tree is finitely branching. -/
-theorem IsInfiniteBinaryTree.isFinitelyBranchingTree (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {T : CodedSet M} (hT : T.IsInfiniteBinaryTree) : T.IsFinitelyBranchingTree :=
-  hT.1.isFinitelyBranchingTree hB hI
-
-/-- Every infinite coded binary tree contains the empty sequence `0`. -/
-theorem IsInfiniteBinaryTree.zero_mem (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {T : CodedSet M} (hT : T.IsInfiniteBinaryTree) : (L2.zero : N) ∈ T :=
-  hT.isInfiniteNatTree.zero_mem hB hI
 
 /-- The underlying coded tree path of a binary path. -/
 theorem IsPath.isNatPath {f T : CodedSet M} (h : f.IsPath T) : f.IsNatPath T :=
