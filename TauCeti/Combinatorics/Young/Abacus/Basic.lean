@@ -10,7 +10,7 @@ import Mathlib.Algebra.Group.Nat.Range
 import Mathlib.Data.Int.CardIntervalMod
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Range
-import TauCeti.Data.Nat.ModEq
+import TauCeti.Data.Finset.ResidueQuotients
 
 /-!
 # The abacus and cores of Young diagrams
@@ -122,60 +122,35 @@ theorem card_runnerLevels_add_mul (hμ : μ.colLen 0 ≤ r) (k : ℕ) (i : Fin p
     card_union_of_disjoint (disjoint_range_addRightEmbedding _ _), card_range, card_map,
     Nat.add_comm]
 
-private def runnerPosition : (Σ _ : Fin p, ℕ) ↪ ℕ where
-  toFun a := a.1.val + p * a.2
-  inj' := by
-    rintro ⟨i, x⟩ ⟨j, y⟩ h
-    dsimp only at h
-    rw [Nat.add_comm i.val, Nat.add_comm j.val,
-      Nat.mul_add_eq_mul_add_iff_of_lt i.isLt j.isLt] at h
-    obtain ⟨rfl, rfl⟩ : i = j ∧ x = y := ⟨Fin.ext h.2, h.1⟩
-    rfl
-
-private theorem runnerPosition_apply (i : Fin p) (x : ℕ) :
-    runnerPosition ⟨i, x⟩ = i.val + p * x := rfl
-
-private def betaSetOfRunnerLevels (levels : Fin p → Finset ℕ) : Finset ℕ :=
-  (univ.sigma levels).map runnerPosition
-
-private theorem mem_betaSetOfRunnerLevels_iff (levels : Fin p → Finset ℕ) (i : Fin p) (x : ℕ) :
-    i.val + p * x ∈ betaSetOfRunnerLevels levels ↔ x ∈ levels i := by
-  rw [← runnerPosition_apply, betaSetOfRunnerLevels, mem_map']
-  simp only [mem_sigma, mem_univ, true_and]
-
-private theorem card_betaSetOfRunnerLevels (levels : Fin p → Finset ℕ) :
-    (betaSetOfRunnerLevels levels).card = ∑ i, (levels i).card := by
-  rw [betaSetOfRunnerLevels, card_map, card_sigma]
-
-private theorem betaSet_eq_betaSetOfRunnerLevels (hp : 0 < p) (μ : YoungDiagram) (r : ℕ) :
-    μ.betaSet r = betaSetOfRunnerLevels (μ.runnerLevels r : Fin p → Finset ℕ) := by
+private theorem betaSet_eq_ofResidueQuotients (hp : 0 < p) (μ : YoungDiagram) (r : ℕ) :
+    μ.betaSet r = ofResidueQuotients (μ.runnerLevels r : Fin p → Finset ℕ) := by
   ext x
   let i : Fin p := ⟨x % p, Nat.mod_lt _ hp⟩
   have hx : i.val + p * (x / p) = x := Nat.mod_add_div _ _
-  rw [← hx, mem_betaSetOfRunnerLevels_iff, mem_runnerLevels]
+  rw [← hx, mem_ofResidueQuotients, mem_runnerLevels]
 
 /-- A family of levels on the runners of an abacus with `r` beads encodes a diagram
 with at most `r` rows. -/
 theorem exists_runnerLevels_eq (levels : Fin p → Finset ℕ) (hr : ∑ i, (levels i).card = r) :
     ∃ μ : YoungDiagram, μ.colLen 0 ≤ r ∧ ∀ i, μ.runnerLevels r i = levels i := by
-  let s := betaSetOfRunnerLevels levels
-  have hs : s.card = r := (card_betaSetOfRunnerLevels levels).trans hr
+  let s := ofResidueQuotients levels
+  have hs : s.card = r := (card_ofResidueQuotients levels).trans hr
   refine ⟨ofBetaSet s, hs ▸ colLen_zero_ofBetaSet_le s, fun i ↦ ?_⟩
   ext x
-  rw [← hs, mem_runnerLevels, betaSet_ofBetaSet, mem_betaSetOfRunnerLevels_iff]
+  rw [← hs, mem_runnerLevels, betaSet_ofBetaSet, mem_ofResidueQuotients]
 
 /-- Summing the bead positions is equivalent to summing their residue and level contributions
 runner by runner. -/
 theorem sum_betaSet_eq_sum_runnerLevels (hp : 0 < p) (μ : YoungDiagram) (r : ℕ) :
     ∑ b ∈ μ.betaSet r, b =
       ∑ i : Fin p, ((μ.runnerLevels r i).card * i.val + p * ∑ x ∈ μ.runnerLevels r i, x) := by
-  rw [betaSet_eq_betaSetOfRunnerLevels hp, betaSetOfRunnerLevels, sum_map, sum_sigma]
-  simp [runnerPosition_apply, sum_add_distrib, mul_sum]
+  rw [betaSet_eq_ofResidueQuotients hp, ofResidueQuotients_eq_map, sum_map, sum_sigma]
+  simp [sum_add_distrib, mul_sum]
 
 /-- For a positive number of runners, their bead counts sum to the display's bead count. -/
 theorem sum_card_runnerLevels (hp : 0 < p) (μ : YoungDiagram) (r : ℕ) :
     ∑ i : Fin p, (μ.runnerLevels r i).card = r := by
-  rw [← card_betaSetOfRunnerLevels, ← betaSet_eq_betaSetOfRunnerLevels hp, card_betaSet]
+  rw [← card_ofResidueQuotients, ← betaSet_eq_ofResidueQuotients hp, card_betaSet]
 
 /-- The number of levels on a runner counts the beta-numbers of that residue. -/
 theorem card_runnerLevels (μ : YoungDiagram) (r : ℕ) (i : Fin p) :
