@@ -39,6 +39,9 @@ normed spaces:
   satisfy `‖u i‖ ≤ C` (or perturbations satisfy `‖u i - v i‖ ≤ δ`) on `s`, the scalar-weighted sum
   `∑ i ∈ s, a i • u i` (or difference `∑ i ∈ s, a i • u i - ∑ i ∈ s, a i • v i`) has norm at most
   `(∑ i ∈ s, ‖a i‖) * C` (respectively `(∑ i ∈ s, ‖a i‖) * δ`).
+* `TauCeti.norm_sub_sum_smul_le`: if `a = ∑ i ∈ s, χ i • a` with `∑ i ∈ s, ‖χ i‖ ≤ 1`, then
+  `∑ i ∈ s, g i • b i` is close to `a` when `b i` is close to `a` wherever `χ i ≠ 0`, and `g i` is
+  close to `χ i`.
 * `TauCeti.norm_sum_smul_le_add_of_norm_sub_le`: moving each coefficient by at most `r`
   changes the norm of the finite sum by at most `r ∑ i ∈ s, ‖x i‖`.
 * `TauCeti.norm_sum_range_smul_le_of_bounded_prefix` bounds a weighted sum by the prefix bound
@@ -205,6 +208,32 @@ theorem norm_sum_smul_sub_smul_le {ι A E : Type*} [SeminormedAddGroup A]
     ‖∑ i ∈ s, a i • u i - ∑ i ∈ s, a i • v i‖ ≤ (∑ i ∈ s, ‖a i‖) * δ := by
   simpa only [smul_sub, Finset.sum_sub_distrib] using
     norm_sum_smul_le_sum_norm_mul (a := a) huv
+
+/-- **Approximation by a subpartition of unity with perturbed coefficients.** Let
+`a = ∑ i ∈ s, χ i • a` with `∑ i ∈ s, ‖χ i‖ ≤ 1`. If `‖a - b i‖ ≤ ε` whenever `χ i ≠ 0`, and
+`‖χ i - g i‖ * ‖b i‖ ≤ δ` for all `i ∈ s`, then `∑ i ∈ s, g i • b i` is within `ε + #s * δ` of
+`a`. -/
+theorem norm_sub_sum_smul_le {ι A E : Type*} [SeminormedRing A] [SeminormedAddCommGroup E]
+    [Module A E] [IsBoundedSMul A E] {s : Finset ι} {a : E} {b : ι → E} {χ g : ι → A} {ε δ : ℝ}
+    (hε : 0 ≤ ε) (hχ : ∑ i ∈ s, ‖χ i‖ ≤ 1) (ha : ∑ i ∈ s, χ i • a = a)
+    (hb : ∀ i ∈ s, χ i ≠ 0 → ‖a - b i‖ ≤ ε) (hg : ∀ i ∈ s, ‖χ i - g i‖ * ‖b i‖ ≤ δ) :
+    ‖a - ∑ i ∈ s, g i • b i‖ ≤ ε + s.card * δ := by
+  have h : a - ∑ i ∈ s, g i • b i = ∑ i ∈ s, χ i • (a - b i) + ∑ i ∈ s, (χ i - g i) • b i := by
+    simp only [smul_sub, sub_smul, Finset.sum_sub_distrib, ha]
+    abel
+  rw [h]
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · calc ‖∑ i ∈ s, χ i • (a - b i)‖ ≤ ∑ i ∈ s, ‖χ i‖ * ε := norm_sum_le_of_le _ fun i hi ↦ by
+          rcases eq_or_ne (χ i) 0 with h₀ | h₀
+          · simp [h₀]
+          · exact (norm_smul_le _ _).trans
+              (mul_le_mul_of_nonneg_left (hb i hi h₀) (norm_nonneg _))
+      _ ≤ ε := by
+          rw [← Finset.sum_mul]
+          exact mul_le_of_le_one_left hε hχ
+  · calc ‖∑ i ∈ s, (χ i - g i) • b i‖ ≤ ∑ _i ∈ s, δ :=
+          norm_sum_le_of_le _ fun i hi ↦ (norm_smul_le _ _).trans (hg i hi)
+      _ = s.card * δ := by simp
 
 /-- Moving coefficients by at most `r` changes the norm of their finite sum by at most
 `r ∑ i ∈ s, ‖x i‖`. -/
