@@ -24,12 +24,13 @@ subgroup of `G(K_v)` is hyperspecial when it is the group of `𝒪_v`-points of 
 If `𝓗` is a reductive integral model of `G` away from `S`, then `𝓗(𝒪_v)` is hyperspecial for every
 `v ∉ S`, because `𝒪_v ⊗ 𝓗` is a reductive model over `𝒪_v`. A connected reductive group over a
 field `K` of characteristic zero has a reductive model away from some finite set of places, and any
-two integral models have the same `𝒪_v`-points at almost all places. Hence the integral points of
-*every* integral model, and the components of *every* compact open subgroup of `G(𝔸_{K,f})`, are
-hyperspecial at almost all places. In particular a compact open subgroup of the form `∏_v K_v` has
-`K_v` hyperspecial at almost all `v`, such subgroups exist, and by
-`AdelicPoints.eventually_eq_of_productLevel` any two of them agree at almost all places. This is
-what makes the unramified components of an automorphic representation independent of the choice of a
+two integral models away from finite sets of places have the same `𝒪_v`-points at almost all places.
+Hence the integral points of *every* integral model away from a finite set of places, and the
+components of *every* compact open subgroup of `G(𝔸_{K,f})`, are hyperspecial at almost all places.
+In particular a compact open subgroup of the form `∏_v K_v` has `K_v` hyperspecial at almost all
+`v`, and by `AdelicPoints.eventually_eq_of_productLevel` any two of them agree at almost all places.
+Such subgroups exist when every `𝒪_v` is compact, for instance over a number field. This is what
+makes the unramified components of an automorphic representation independent of the choice of a
 maximal compact subgroup, up to finitely many places.
 
 ## Main declarations
@@ -38,16 +39,19 @@ maximal compact subgroup, up to finitely many places.
 * `TauCeti.AdelicPoints.IsHyperspecial.isOpen`, `TauCeti.AdelicPoints.IsHyperspecial.isCompact`,
   `TauCeti.AdelicPoints.IsHyperspecial.map_conj`: they are open, compact when `𝒪_v` is, and
   stable under conjugation.
+* `TauCeti.AdelicPoints.isHyperspecial_comap_mapDomain`: an isomorphism over `K_v` of `G` with a
+  group `G'` pulls hyperspecial subgroups of `G'(K_v)` back to hyperspecial subgroups of `G(K_v)`.
 * `TauCeti.AdelicPoints.isHyperspecial_comap_generalLinear`: an isomorphism of `G` with `GLₙ` over
   `K_v` gives a hyperspecial subgroup, the preimage of `GLₙ(𝒪_v)`.
 * `TauCeti.IntegralModel.SIntegerModel.IsReductive.isHyperspecial_localPoints`: the integral points
   of a reductive model are hyperspecial.
 * `TauCeti.IntegralModel.SIntegerModel.eventually_isHyperspecial_level`: the integral points of any
-  model of a connected reductive group are hyperspecial at almost all places.
+  model, away from a finite set of places, of a connected reductive group over `K` of characteristic
+  zero are hyperspecial at almost all places.
 * `TauCeti.AdelicPoints.eventually_isHyperspecial_map_finiteLocalProjection`: so are the components
   of a compact open subgroup.
 * `TauCeti.AdelicPoints.exists_productLevel_isHyperspecial`: compact open subgroups `∏_v K_v` with
-  `K_v` hyperspecial at almost all places exist.
+  `K_v` hyperspecial at almost all places exist when every `𝒪_v` is compact.
 
 ## References
 
@@ -99,53 +103,52 @@ theorem IsHyperspecial.map_conj {P : Subgroup (LocalPoints R K H v)} (hP : IsHyp
   rw [Subgroup.map_map, Subgroup.map_map]
   congr 1
   ext1 x
-  exact (map_mul e _ _).trans (by
-    rw [map_mul, map_inv]
-    exact (MulAut.conj_apply (e g) (e x)).symm)
+  simp [e]
 
-/-- A hyperspecial subgroup corresponds to the integral points of a smooth model. -/
-private theorem IsHyperspecial.exists_preimage_eq {P : Subgroup (LocalPoints R K H v)}
-    (hP : IsHyperspecial P) :
-    ∃ 𝒢 : IntegralModel.SmoothModel (v.adicCompletionIntegers K) (v.adicCompletion K)
-        (FiniteTypeCommHopfAlgCat.baseChange (K := v.adicCompletion K)
-          (FiniteTypeCommHopfAlgCat.of K H)),
-      (P : Set (LocalPoints R K H v)) =
-        (PointTopology.baseChangePointsContinuousMulEquiv (k := K) (K := v.adicCompletion K)
-          (A := H) (R := v.adicCompletion K)).toHomeomorph ⁻¹'
-            (𝒢.pointsIn (⊥ : Subalgebra (v.adicCompletionIntegers K) (v.adicCompletion K))) := by
-  obtain ⟨𝒢, -, h𝒢⟩ := (IntegralModel.isHyperspecialSubgroup_iff _ _).1 (isHyperspecial_iff.1 hP)
-  refine ⟨𝒢, ?_⟩
-  rw [← 𝒢.integralPoints_eq_pointsIn_bot, h𝒢]
+omit [Algebra.FiniteType K H] in
+/-- A subgroup of `G(K_v)` is the preimage of its image under the homeomorphism with the points of
+the base change of `G` to `K_v`. -/
+private theorem coe_eq_preimage_map (P : Subgroup (LocalPoints R K H v)) :
+    (P : Set (LocalPoints R K H v)) =
+      (PointTopology.baseChangePointsContinuousMulEquiv (k := K) (K := v.adicCompletion K)
+        (A := H) (R := v.adicCompletion K)).toHomeomorph ⁻¹'
+          (P.map (AlgHom.baseChangePointsMulEquiv (k := K) (K := v.adicCompletion K) (A := H)
+            (R := v.adicCompletion K)).toMonoidHom) := by
   ext g
-  let e := AlgHom.baseChangePointsMulEquiv (k := K) (K := v.adicCompletion K) (A := H)
-    (R := v.adicCompletion K)
-  refine (Subgroup.mem_map_iff_mem (f := e.toMonoidHom) e.injective).symm.trans ?_
-  exact iff_of_eq (congrArg (· ∈ P.map e.toMonoidHom)
-    (PointTopology.baseChangePointsContinuousMulEquiv_apply (K := v.adicCompletion K) g).symm)
-
-variable (K v) in
-/-- The image of `𝒪_v` in `K_v`, as a set. -/
-private theorem coe_bot_adicCompletionIntegers :
-    ((⊥ : Subalgebra (v.adicCompletionIntegers K) (v.adicCompletion K)) :
-      Set (v.adicCompletion K)) = v.adicCompletionIntegers K := by
-  rw [Algebra.coe_bot]
-  exact Subtype.range_coe
+  simp [PointTopology.coe_baseChangeConvHomeomorph_symm]
 
 /-- Hyperspecial subgroups are open. -/
 theorem IsHyperspecial.isOpen {P : Subgroup (LocalPoints R K H v)} (hP : IsHyperspecial P) :
     IsOpen (P : Set (LocalPoints R K H v)) := by
-  obtain ⟨𝒢, h𝒢⟩ := hP.exists_preimage_eq
-  rw [h𝒢, Homeomorph.isOpen_preimage]
-  exact 𝒢.isOpen_pointsIn (coe_bot_adicCompletionIntegers K v ▸ Valued.isOpen_valuationSubring _)
+  have hO : Set.range (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) =
+      v.adicCompletionIntegers K := Set.ext fun _ ↦ by simp
+  rw [coe_eq_preimage_map, Homeomorph.isOpen_preimage]
+  exact (isHyperspecial_iff.1 hP).isOpen (hO ▸ Valued.isOpen_valuationSubring _)
 
 /-- Hyperspecial subgroups are compact when `𝒪_v` is, for instance over a number field. -/
 theorem IsHyperspecial.isCompact [CompactSpace (v.adicCompletionIntegers K)]
     {P : Subgroup (LocalPoints R K H v)} (hP : IsHyperspecial P) :
     IsCompact (P : Set (LocalPoints R K H v)) := by
-  obtain ⟨𝒢, h𝒢⟩ := hP.exists_preimage_eq
-  rw [h𝒢, Homeomorph.isCompact_preimage]
-  exact 𝒢.isCompact_pointsIn
-    (coe_bot_adicCompletionIntegers K v ▸ isCompact_iff_compactSpace.mpr inferInstance)
+  have hO : Set.range (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) =
+      v.adicCompletionIntegers K := Set.ext fun _ ↦ by simp
+  rw [coe_eq_preimage_map, Homeomorph.isCompact_preimage]
+  exact (isHyperspecial_iff.1 hP).isCompact (hO ▸ isCompact_iff_compactSpace.2 inferInstance)
+
+/-- **Hyperspecial subgroups are transported along isomorphisms over `K_v`.** For an isomorphism
+`φ : G_{K_v} ≅ G'` over `K_v`, given on coordinate algebras by `e`, and a hyperspecial subgroup `P`
+of `G'(K_v)`, the subgroup `φ⁻¹(P)` of `G(K_v)` is hyperspecial. -/
+theorem isHyperspecial_comap_mapDomain
+    {H' : FiniteTypeCommHopfAlgCat.{u, u} (v.adicCompletion K)}
+    {P : Subgroup (WithConv (H' →ₐ[v.adicCompletion K] v.adicCompletion K))}
+    (hP : IntegralModel.IsHyperspecialSubgroup (v.adicCompletionIntegers K) P)
+    (e : H' ≅ FiniteTypeCommHopfAlgCat.baseChange (K := v.adicCompletion K)
+      (FiniteTypeCommHopfAlgCat.of K H)) :
+    IsHyperspecial (R := R) ((P.comap
+      (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom e.hom))).comap
+        (AlgHom.baseChangePointsMulEquiv (k := K) (K := v.adicCompletion K) (A := H)
+          (R := v.adicCompletion K)).toMonoidHom) := by
+  rw [isHyperspecial_iff, Subgroup.map_comap_eq_self_of_surjective (MulEquiv.surjective _)]
+  exact hP.comap_mapDomain e
 
 /-- **A splitting gives a hyperspecial subgroup.** For an isomorphism `φ` over `K_v` of `G` with
 `GLₙ`, given on coordinate algebras by `e`, the subgroup `φ⁻¹(GLₙ(𝒪_v))` of `G(K_v)` is
@@ -158,9 +161,9 @@ theorem isHyperspecial_comap_generalLinear {n : ℕ}
         (v.adicCompletion K) n).integralPoints.comap
       (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom e.hom))).comap
         (AlgHom.baseChangePointsMulEquiv (k := K) (K := v.adicCompletion K) (A := H)
-          (R := v.adicCompletion K)).toMonoidHom) := by
-  rw [isHyperspecial_iff, Subgroup.map_comap_eq_self_of_surjective (MulEquiv.surjective _)]
-  exact (IntegralModel.SmoothModel.isHyperspecialSubgroup_generalLinear _ _ n).comap_mapDomain e
+          (R := v.adicCompletion K)).toMonoidHom) :=
+  isHyperspecial_comap_mapDomain
+    (IntegralModel.SmoothModel.isHyperspecialSubgroup_generalLinear _ _ n) e
 
 end AdelicPoints
 
@@ -168,35 +171,7 @@ namespace IntegralModel.SIntegerModel
 
 open AdelicPoints
 
-variable {S : Set (HeightOneSpectrum R)} (M : SIntegerModel R K H S)
-
-/-- An integral model with smooth coordinate algebra, as a smooth model of `G` over the
-`S`-integers. -/
-noncomputable def toSmoothModel (hM : Algebra.Smooth (S.integer K) M.coord) :
-    SmoothModel (S.integer K) K (FiniteTypeCommHopfAlgCat.of K H) where
-  coord := ⟨M.coord, have := M.finitePresentation
-    inferInstanceAs (Algebra.FiniteType (S.integer K) M.coord)⟩
-  smooth := hM
-  genericFiberIso := ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk M.genericFiberEquiv)
-
-/-- The coordinate algebra of the smooth model is that of the integral model. -/
-@[simp]
-theorem toSmoothModel_coord (hM : Algebra.Smooth (S.integer K) M.coord) :
-    (M.toSmoothModel hM).coord = M.finiteTypeCoord :=
-  ObjectProperty.FullSubcategory.ext M.finiteTypeCoord_obj.symm
-
-/-- The points of the smooth model with values in `𝒪_v` are the integral points at `v`. -/
-@[simp]
-theorem pointsIn_toSmoothModel (hM : Algebra.Smooth (S.integer K) M.coord)
-    {v : HeightOneSpectrum R} (hv : v ∉ S) :
-    (M.toSmoothModel hM).pointsIn (v.adicCompletionIntegersSubalgebra K hv) =
-      M.localPoints v hv := by
-  ext g
-  rw [SmoothModel.mem_pointsIn_iff, mem_localPoints_iff]
-  -- Both sides run over the coordinate algebra `M.coord`, with the same generic fibre map.
-  exact forall_congr' fun _ ↦ v.mem_adicCompletionIntegersSubalgebra K hv
-
-variable {M}
+variable {S : Set (HeightOneSpectrum R)} {M : SIntegerModel R K H S}
 
 /-- **The integral points of a reductive model are hyperspecial** at every place outside `S`. -/
 theorem IsReductive.isHyperspecial_localPoints (hM : M.IsReductive) {v : HeightOneSpectrum R}
@@ -212,7 +187,7 @@ theorem IsReductive.isHyperspecial_localPoints (hM : M.IsReductive) {v : HeightO
     ext x
     simp
   have hsmooth := ((isReductive_iff M).1 hM).1
-  rw [← M.pointsIn_toSmoothModel hsmooth hv, ← hrange]
+  rw [← M.pointsIn_toSmoothModel hsmooth hv, ← hrange, isHyperspecial_iff]
   exact SmoothModel.isHyperspecialSubgroup_map_pointsIn_range _ _
     (M.toSmoothModel_coord hsmooth ▸ (isReductive_def M).1 hM)
 

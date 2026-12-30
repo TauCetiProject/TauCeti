@@ -25,18 +25,19 @@ smooth model over `B` of the base change `G_L`. For a model over the `S`-integer
 
 The points of `G_L` with values in `L` are the points of `G` with values in `L`. When `B → L` is
 injective, the integral points of the base-changed model correspond to the points of `𝒢` with values
-in the image of `B`. If `𝒢` is a reductive group scheme over `O`, then the base-changed model is
-reductive, so these points form a hyperspecial subgroup.
+in the image of `B`. If moreover `B` is local, `L` is a field and `𝒢` is a reductive group scheme
+over `O`, then the base-changed model is reductive, so these points form a hyperspecial subgroup.
 
 ## Main declarations
 
 * `TauCeti.IntegralModel.SmoothModel.baseChange`: the base change of a smooth model.
 * `TauCeti.IntegralModel.SmoothModel.map_pointsIn_range_eq_integralPoints_baseChange`: its integral
-  points.
-* `TauCeti.IntegralModel.SmoothModel.isReductive_baseChange`: the base change of a reductive group
-  scheme is a reductive model.
+  points, when `B → L` is injective.
+* `TauCeti.IntegralModel.SmoothModel.isReductive_baseChange`: for `B` local and `L` a field, the
+  base change of a reductive group scheme is a reductive model.
 * `TauCeti.IntegralModel.SmoothModel.isHyperspecialSubgroup_map_pointsIn_range`: the points of a
-  reductive group scheme over `O` with values in a local `O`-algebra `B` are hyperspecial.
+  reductive group scheme over `O` with values in a local `O`-algebra `B` embedded in a field `L`
+  are hyperspecial.
 -/
 
 public section
@@ -80,45 +81,47 @@ theorem baseChange_genericFiberIso_hom_tmul_tmul (s : L) (b : B) (a : 𝒢.coord
     FiniteTypeCommHopfAlgCat.toBialgHom (𝒢.baseChange B L).genericFiberIso.hom
         (s ⊗ₜ[B] (b ⊗ₜ[O] a : B ⊗[O] 𝒢.coord)) =
       (b • s) ⊗ₜ[K] FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a) := by
-  simp only [baseChange, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom,
-    FiniteTypeCommHopfAlgCat.toBialgHom_comp]
-  refine (congrArg _ (congrArg _ (FiniteTypeCommHopfAlgCat.baseChangeTowerIso_hom_apply
-    O L 𝒢.coord s b a))).trans ((congrArg _
-      (FiniteTypeCommHopfAlgCat.baseChangeTowerIso_inv_apply O L 𝒢.coord (b • s) a)).trans ?_)
-  exact FiniteTypeCommHopfAlgCat.baseChangeMap_apply_tmul _ _ _
+  have h : FiniteTypeCommHopfAlgCat.toBialgHom
+      (FiniteTypeCommHopfAlgCat.baseChangeMap (K := L) 𝒢.genericFiberIso.hom)
+        (FiniteTypeCommHopfAlgCat.toBialgHom
+          (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K) O L 𝒢.coord).inv
+          (FiniteTypeCommHopfAlgCat.toBialgHom
+            (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := B) O L 𝒢.coord).hom
+              (s ⊗ₜ[B] (b ⊗ₜ[O] a)))) =
+      (b • s) ⊗ₜ[K] FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a) := by
+    rw [FiniteTypeCommHopfAlgCat.baseChangeTowerIso_hom_apply,
+      FiniteTypeCommHopfAlgCat.baseChangeTowerIso_inv_apply,
+      FiniteTypeCommHopfAlgCat.baseChangeMap_apply_tmul]
+  -- By definition `(𝒢.baseChange B L).genericFiberIso.hom` is the composite of these three maps.
+  -- `rw` cannot unfold it with `BialgHom.comp_apply`: its domain is stated through
+  -- `(𝒢.baseChange B L).coord`, which is `B ⊗[O] 𝒢.coord` only after unfolding `baseChange`.
+  exact h
 
-/-- A point `g` of `G` with values in `L`, seen as a point of `G_L`, is integral for the base change
-of `𝒢` to `B` exactly when it takes values in the image of `B` on the coordinate algebra of `𝒢`. -/
+/-- When `B → L` is injective, a point `g` of `G` with values in `L`, seen as a point of `G_L`, is
+integral for the base change of `𝒢` to `B` exactly when it takes values in the image of `B` on the
+coordinate algebra of `𝒢`. -/
 theorem baseChangePointsMulEquiv_mem_integralPoints_baseChange_iff [FaithfulSMul B L]
     (g : WithConv (H →ₐ[K] L)) :
     AlgHom.baseChangePointsMulEquiv (k := K) (K := L) (A := H) (R := L) g ∈
         (𝒢.baseChange B L).integralPoints ↔
       g ∈ 𝒢.pointsIn (IsScalarTower.toAlgHom O B L).range := by
-  have key (b : B) (a : 𝒢.coord) : AlgHom.baseChangePointsMulEquiv (k := K) (K := L) (A := H)
-      (R := L) g (FiniteTypeCommHopfAlgCat.toBialgHom (𝒢.baseChange B L).genericFiberIso.hom
-        (1 ⊗ₜ[B] (b ⊗ₜ[O] a : B ⊗[O] 𝒢.coord))) =
-      algebraMap B L b * g (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom
-        (1 ⊗ₜ[O] a)) := by
+  have hs : Algebra.adjoin B (A := (𝒢.baseChange B L).coord)
+      ((fun a : 𝒢.coord ↦ (1 : B) ⊗ₜ[O] a) '' Set.univ) = ⊤ :=
+    Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _ (Algebra.adjoin_univ _ _)
+  have key (a : 𝒢.coord) : AlgHom.baseChangePointsMulEquiv (k := K) (K := L) (A := H) (R := L) g
+      (FiniteTypeCommHopfAlgCat.toBialgHom (𝒢.baseChange B L).genericFiberIso.hom
+        (1 ⊗ₜ[B] (1 ⊗ₜ[O] a : B ⊗[O] 𝒢.coord))) =
+      g (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a)) := by
     rw [baseChange_genericFiberIso_hom_tmul_tmul, AlgHom.baseChangePointsMulEquiv_apply_tmul,
-      smul_eq_mul, Algebra.smul_def, mul_one]
-  rw [mem_integralPoints_iff, mem_pointsIn_iff]
-  refine ⟨fun h a ↦ ?_, fun h a ↦ ?_⟩
-  · obtain ⟨c, hc⟩ := h (1 ⊗ₜ[O] a : B ⊗[O] 𝒢.coord)
-    exact ⟨c, hc.trans (by rw [key, map_one, one_mul])⟩
-  · induction a using TensorProduct.inductionOn with
-    | tmul b a =>
-      obtain ⟨c, hc⟩ := h a
-      exact key b a ▸ mul_mem ⟨b, rfl⟩ ⟨c, hc⟩
-    | add a₁ a₂ h₁ h₂ =>
-      have h := add_mem h₁ h₂
-      rw [← map_add, ← map_add] at h
-      exact (congrArg (fun t ↦ AlgHom.baseChangePointsMulEquiv (k := K) (K := L) (A := H) (R := L) g
-        (FiniteTypeCommHopfAlgCat.toBialgHom (𝒢.baseChange B L).genericFiberIso.hom t) ∈
-          (algebraMap B L).range) (tmul_add (1 : L) a₁ a₂)).mpr h
+      one_smul, one_smul]
+  rw [integralPoints_eq_pointsIn_bot, mem_pointsIn_iff_of_adjoin_eq_top _ _ hs, mem_pointsIn_iff]
+  refine Set.forall_mem_image.trans <| forall_congr' fun a ↦ ?_
+  simp only [Set.mem_univ, true_implies, key]
+  simp [Algebra.mem_bot]
 
-/-- **The integral points of a base-changed model.** Under the identification of the points of `G`
-and of `G_L` with values in `L`, the integral points of the base change of `𝒢` to `B` are the points
-of `𝒢` with values in the image of `B`. -/
+/-- **The integral points of a base-changed model.** When `B → L` is injective, the integral points
+of the base change of `𝒢` to `B` are the points of `𝒢` with values in the image of `B`, under the
+identification of the points of `G` and of `G_L` with values in `L`. -/
 theorem map_pointsIn_range_eq_integralPoints_baseChange [FaithfulSMul B L] :
     (𝒢.pointsIn (IsScalarTower.toAlgHom O B L).range).map
         (AlgHom.baseChangePointsMulEquiv (k := K) (K := L) (A := H) (R := L)).toMonoidHom =
@@ -136,8 +139,8 @@ section Reductive
 variable {𝒢} (B L : Type u) [CommRing B] [IsLocalRing B] [Field L] [Algebra B L] [Algebra O B]
   [Algebra O L] [IsScalarTower O B L] [Algebra K L] [IsScalarTower O K L]
 
-/-- The base change to a local ring of a model which is a reductive group scheme is a reductive
-model. -/
+/-- For `B` a local ring and `L` a field, the base change to `B` of a model which is a reductive
+group scheme is a reductive model. -/
 theorem isReductive_baseChange (h𝒢 : reductiveCommHopfAlgPropertyOver O 𝒢.coord) :
     (𝒢.baseChange B L).IsReductive :=
   isReductive_of_reductiveCommHopfAlgPropertyOver (𝒢.baseChange_coord B L ▸ h𝒢.baseChange B)

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SpreadingOut
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
+public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.RingTheory.DedekindDomain.SInteger.AdicCompletion
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
@@ -59,6 +59,8 @@ into a general linear group (`TauCeti.CommHopfAlgCat.exists_flat_bialgEquiv_base
   (`SIntegerModel.localPoints_enlarge`, `SIntegerModel.level_enlarge`).
 * `TauCeti.IntegralModel.SIntegerModel.finiteTypeCoord`: the coordinate algebra of a model, as a
   Hopf algebra of finite type, with its generic fibre `SIntegerModel.finiteTypeGenericFiberIso`.
+* `TauCeti.IntegralModel.SIntegerModel.toSmoothModel`: a model with smooth coordinate algebra, as a
+  smooth model over the `S`-integers, with points `SIntegerModel.pointsIn_toSmoothModel` over `𝒪_v`.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_nonempty`,
   `TauCeti.IntegralModel.SIntegerModel.nonempty`: existence of integral models.
 
@@ -274,6 +276,40 @@ theorem finiteTypeGenericFiberIso_hom_hom [Algebra.FiniteType K H] :
       eqToHom (congrArg (CommHopfAlgCat.baseChange (K := K)) M.finiteTypeCoord_obj) ≫
         (_root_.CommHopfAlgCat.isoMk M.genericFiberEquiv).hom := by
   simp [finiteTypeGenericFiberIso]
+
+/-- An integral model with smooth coordinate algebra, as a smooth model of `G` over the
+`S`-integers. -/
+@[expose, simps coord genericFiberIso]
+noncomputable def toSmoothModel [Algebra.FiniteType K H]
+    (hM : Algebra.Smooth (S.integer K) M.coord) :
+    SmoothModel (S.integer K) K (FiniteTypeCommHopfAlgCat.of K H) where
+  coord := M.finiteTypeCoord
+  smooth := by rwa [← M.finiteTypeCoord_obj] at hM
+  genericFiberIso := M.finiteTypeGenericFiberIso
+
+/-- The points of the smooth model with values in `𝒪_v` are the integral points at `v`. -/
+@[simp]
+theorem pointsIn_toSmoothModel [Algebra.FiniteType K H]
+    (hM : Algebra.Smooth (S.integer K) M.coord) {v : HeightOneSpectrum R} (hv : v ∉ S) :
+    (M.toSmoothModel hM).pointsIn (v.adicCompletionIntegersSubalgebra K hv) =
+      M.localPoints v hv := by
+  -- `finiteTypeCoord_obj` identifies the coordinate algebras; state the claim for any algebra `C`
+  -- equal to `M.coord`, so that the equality can be eliminated.
+  have key {C : CommHopfAlgCat.{u} (S.integer K)} (h : C = M.coord)
+      (g : AdelicPoints.LocalPoints R K H v) :
+      (∀ a : C, g ((eqToHom (congrArg (CommHopfAlgCat.baseChange (K := K)) h) ≫
+        (_root_.CommHopfAlgCat.isoMk M.genericFiberEquiv).hom).hom (1 ⊗ₜ a)) ∈
+          v.adicCompletionIntegers K) ↔
+      ∀ a : M.coord, g (M.genericFiberEquiv (1 ⊗ₜ a)) ∈ v.adicCompletionIntegers K := by
+    subst h
+    simp
+  ext g
+  rw [SmoothModel.mem_pointsIn_iff, mem_localPoints_iff, ← key M.finiteTypeCoord_obj g,
+    ← finiteTypeGenericFiberIso_hom_hom]
+  simp only [toSmoothModel_genericFiberIso, HeightOneSpectrum.mem_adicCompletionIntegersSubalgebra]
+  -- The coordinate algebra of `M.toSmoothModel hM` is `M.finiteTypeCoord` by definition; `rw`
+  -- cannot use `toSmoothModel_coord`, since the types depend on it.
+  rfl
 
 end FiniteType
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Basic
+public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Reductive
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.PointTopology.Functoriality
 public import TauCeti.Topology.Algebra.PointTopology.Group
@@ -48,6 +48,9 @@ compact open subgroup of `G(E)` for the point topology.
   bundled as a `TauCeti.CompactOpenSubgroup` of `G(E)`.
 * `TauCeti.IntegralModel.SmoothModel.integralPointsCompactOpenSubgroup_toSubgroup`:
   the underlying subgroup is `𝒢.integralPoints`.
+* `TauCeti.IntegralModel.IsHyperspecialSubgroup.isOpen`,
+  `TauCeti.IntegralModel.IsHyperspecialSubgroup.isCompact`: for `O → K` injective, a hyperspecial
+  subgroup over `O` is open, respectively compact, when the image of `O` in `K` is.
 -/
 
 public section
@@ -250,5 +253,30 @@ theorem isCompact_pointsIn [IsTopologicalRing L] [T1Space L] (hB : IsCompact (B 
 end PointsIn
 
 end SmoothModel
+
+namespace IsHyperspecialSubgroup
+
+universe u
+
+variable {O K : Type u} [CommRing O] [IsLocalRing O] [Field K] [Algebra O K] [FaithfulSMul O K]
+  [TopologicalSpace K] {H : FiniteTypeCommHopfAlgCat.{u, u} K}
+  {P : Subgroup (WithConv (H →ₐ[K] K))}
+
+/-- When `O → K` is injective with open image, hyperspecial subgroups over `O` are open. -/
+theorem isOpen (hP : IsHyperspecialSubgroup O P) (hO : IsOpen (Set.range (algebraMap O K))) :
+    IsOpen (P : Set (WithConv (H →ₐ[K] K))) := by
+  obtain ⟨𝒢, -, rfl⟩ := (isHyperspecialSubgroup_iff O P).1 hP
+  rw [𝒢.integralPoints_eq_pointsIn_bot]
+  exact 𝒢.isOpen_pointsIn (by rwa [Algebra.coe_bot])
+
+/-- When `O → K` is injective with compact image, hyperspecial subgroups over `O` are compact. -/
+theorem isCompact [IsTopologicalRing K] [T1Space K] (hP : IsHyperspecialSubgroup O P)
+    (hO : IsCompact (Set.range (algebraMap O K))) :
+    IsCompact (P : Set (WithConv (H →ₐ[K] K))) := by
+  obtain ⟨𝒢, -, rfl⟩ := (isHyperspecialSubgroup_iff O P).1 hP
+  rw [𝒢.integralPoints_eq_pointsIn_bot]
+  exact 𝒢.isCompact_pointsIn (by rwa [Algebra.coe_bot])
+
+end IsHyperspecialSubgroup
 
 end TauCeti.IntegralModel

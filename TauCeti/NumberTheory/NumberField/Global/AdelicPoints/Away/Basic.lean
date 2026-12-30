@@ -50,6 +50,9 @@ places is `TauCeti.AdelicPoints.prodContinuousMulEquiv`.
   of diagonals.
 * `TauCeti.AdelicPoints.isOpenQuotientMap_finiteAwayProjection`: for every `S`, finite or not, the
   projection `G(𝔸_{K,f}) → G(𝔸_{K,f}^S)` is an open quotient map.
+* `TauCeti.AdelicPoints.exists_finiteLocalProjection_eq_and_forall_ne`,
+  `TauCeti.AdelicPoints.finiteLocalProjection_surjective`: every point of `G(K_v)` is the component
+  at `v` of a finite adelic point, which can be chosen trivial at the other places.
 * `TauCeti.AdelicPoints.finiteAwayProjection_empty_bijective`,
   `TauCeti.AdelicPoints.awayProjection_empty_bijective`: splitting off no places.
 
@@ -243,6 +246,32 @@ theorem awayContinuousMulEquiv_diagonal (g : WithConv (H →ₐ[K] K)) :
       (fun v : S ↦ AlgHom.mapValue (Algebra.ofId K (v.val.adicCompletion K)) g,
         awayDiagonal R K H S g) := by
   ext v : 2 <;> simp
+
+/-! ### Finite adelic points supported at one place -/
+
+/-- Every local point is the component at `v` of a finite adelic point whose other components are
+trivial. -/
+theorem exists_finiteLocalProjection_eq_and_forall_ne (v : HeightOneSpectrum R)
+    (g : LocalPoints R K H v) :
+    ∃ x : FiniteAdelicPoints R K H, finiteLocalProjection R K H v x = g ∧
+      ∀ w ≠ v, finiteLocalProjection R K H w x = 1 := by
+  classical
+  let p : (∀ w : ({v} : Set (HeightOneSpectrum R)), LocalPoints R K H w.val) ×
+    FiniteAwayPoints R K H {v} := (Pi.mulSingle ⟨v, rfl⟩ g, 1)
+  refine ⟨(finiteAwayContinuousMulEquiv R K H (Set.finite_singleton v)).symm p, ?_, fun w hw ↦ ?_⟩
+  · rw [← finiteAwayContinuousMulEquiv_apply_fst (Set.finite_singleton v) _ ⟨v, rfl⟩,
+      ContinuousMulEquiv.apply_symm_apply]
+    exact Pi.mulSingle_eq_same (M := fun w : ({v} : Set (HeightOneSpectrum R)) ↦
+      LocalPoints R K H w.val) ⟨v, rfl⟩ g
+  · refine WithConv.ext (AlgHom.ext fun h ↦ ?_)
+    rw [finiteLocalProjection_apply_apply,
+      finiteAwayContinuousMulEquiv_symm_apply_apply_of_notMem (hv := by simpa using hw)]
+    simp [p, AlgHom.convOne_apply, HeightOneSpectrum.algebraMap_adicCompletion]
+
+/-- The projection `G(𝔸_{K,f}) → G(K_v)` is surjective. -/
+theorem finiteLocalProjection_surjective (v : HeightOneSpectrum R) :
+    Function.Surjective (finiteLocalProjection R K H v) := fun g ↦
+  (exists_finiteLocalProjection_eq_and_forall_ne v g).imp fun _ ↦ And.left
 
 /-! ### The projection away from a set of places -/
 

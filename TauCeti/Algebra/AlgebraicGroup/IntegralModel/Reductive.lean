@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
-import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 
 /-!
 # Reductive models and hyperspecial subgroups
@@ -88,10 +88,11 @@ theorem IsReductive.hasConnectedFibers (h𝒢 : 𝒢.IsReductive) : 𝒢.HasConn
   (hasConnectedFibers_iff 𝒢).2 ⟨h𝒢.1.geometricallyConnected, h𝒢.2.geometricallyConnected⟩
 
 /-- Reductivity of a model does not depend on the identification of its generic fiber. -/
-theorem IsReductive.ofIso {H' : FiniteTypeCommHopfAlgCat.{u, u} K} (h𝒢 : 𝒢.IsReductive)
-    (e : H ≅ H') : (𝒢.ofIso e).IsReductive :=
-  (isReductive_iff _).2
-    ⟨(reductiveCommHopfAlgProperty K).prop_of_iso e h𝒢.genericFiber, h𝒢.specialFiber⟩
+@[simp]
+theorem isReductive_ofIso_iff {H' : FiniteTypeCommHopfAlgCat.{u, u} K} (e : H ≅ H') :
+    (𝒢.ofIso e).IsReductive ↔ 𝒢.IsReductive := by
+  rw [isReductive_iff, isReductive_iff, (reductiveCommHopfAlgProperty K).prop_iff_of_iso e,
+    specialFiber, ofIso_coord]
 
 /-- A smooth model whose coordinate algebra is a reductive group scheme over `O` is a reductive
 model. -/
@@ -134,7 +135,8 @@ theorem IsHyperspecialSubgroup.comap_mapDomain {H H' : FiniteTypeCommHopfAlgCat.
       (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom e.hom) :
         WithConv (H' →ₐ[K] K) →* WithConv (H →ₐ[K] K))) := by
   obtain ⟨𝒢, h𝒢, rfl⟩ := (isHyperspecialSubgroup_iff O P).1 hP
-  exact (isHyperspecialSubgroup_iff O _).2 ⟨𝒢.ofIso e, h𝒢.ofIso e, 𝒢.integralPoints_ofIso e⟩
+  exact (isHyperspecialSubgroup_iff O _).2
+    ⟨𝒢.ofIso e, (SmoothModel.isReductive_ofIso_iff e).2 h𝒢, 𝒢.integralPoints_ofIso e⟩
 
 /-- **Conjugates of hyperspecial subgroups are hyperspecial.** -/
 theorem IsHyperspecialSubgroup.map_conj {H : FiniteTypeCommHopfAlgCat.{u, u} K}
@@ -143,11 +145,12 @@ theorem IsHyperspecialSubgroup.map_conj {H : FiniteTypeCommHopfAlgCat.{u, u} K}
     IsHyperspecialSubgroup O (P.map (MulAut.conj g).toMonoidHom) := by
   -- `gPg⁻¹` is the preimage of `P` under conjugation by `g⁻¹`, an automorphism of the group `G`.
   convert hP.comap_mapDomain (CategoryTheory.ObjectProperty.isoMk _
-    (_root_.CommHopfAlgCat.isoMk (HopfAlgebra.pointConjugationBialgEquiv g⁻¹))) using 1
+    (CommHopfAlgCat.innerConjugationIso H.obj g⁻¹)) using 1
   ext x
-  rw [Subgroup.mem_map_equiv, Subgroup.mem_comap]
-  refine iff_of_eq (congrArg (· ∈ P) (Eq.trans ?_
-    (HopfAlgebra.mapDomain_pointConjugationBialgEquiv_self g⁻¹ x).symm))
+  rw [Subgroup.mem_map_equiv, Subgroup.mem_comap, FiniteTypeCommHopfAlgCat.toBialgHom,
+    CategoryTheory.ObjectProperty.isoMk_hom, CategoryTheory.ObjectProperty.homMk_hom,
+    CommHopfAlgCat.innerConjugationIso_hom_hom,
+    HopfAlgebra.mapDomain_pointConjugationBialgEquiv_self]
   simp
 
 end TauCeti.IntegralModel
