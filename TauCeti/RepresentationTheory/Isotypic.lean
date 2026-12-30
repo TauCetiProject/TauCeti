@@ -44,10 +44,11 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
   everything exactly when `ρ` is semisimple and isotypic of type `σ`.
 * `Representation.isotypicComponent_eq_top_of_injective`: a representation embedding into one that
   is its own `σ`-isotypic component is its own `σ`-isotypic component.
-* `Representation.exists_intertwiningMap_apply_ne_zero_of_isotypicComponent_eq_top`: the
-  equivariant maps to `σ` separate the vectors of such a representation.
+* `Representation.exists_intertwiningMap_apply_ne_zero_of_isotypicComponent_eq_top`: for
+  irreducible `σ`, the equivariant maps to `σ` separate the vectors of such a representation.
 * `Representation.isotypicComponent_comp_eq_top`: the restriction of an irreducible representation
-  to a factor of the group is isotypic.
+  to a factor of the group is its own `σ`-isotypic component for every `σ` that maps nontrivially
+  to it.
 * `Representation.evalIntertwiningMap_injective`: for irreducible `σ` and `w ≠ 0`, evaluation at
   `w` embeds `Hom_G(σ, ρ)` into the isotypic component `V(σ)`.
 * `Representation.multiplicity_le_rank_isotypicComponent`: for irreducible `σ`, the multiplicity
@@ -253,10 +254,12 @@ theorem exists_intertwiningMap_apply_ne_zero_of_isotypicComponent_eq_top [σ.IsI
   rwa [IntertwiningMap.equivLinearMapAsModule_symm_apply, σ.asModuleEquiv.map_ne_zero_iff,
     LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply]
 
-/-- **The restriction of an irreducible representation to a factor is isotypic.** Let `τ` be an
-irreducible representation of a group `G'` which is the product of the image of `φ : G →* G'` and
-its centralizer. If `σ` maps nontrivially to the restriction of `τ` along `φ`, then this
-restriction is its own `σ`-isotypic component. -/
+/-- **The restriction of an irreducible representation to a factor is the sum of the images of any
+`σ` that maps nontrivially to it.** Let `τ` be an irreducible representation of a monoid `G'` which
+is the product of the centralizer of the image of `φ : G →* G'` and this image. If `σ` maps
+nontrivially to the restriction of `τ` along `φ`, then this restriction is its own `σ`-isotypic
+component. For irreducible `σ` this means that the restriction is semisimple and isotypic of type
+`σ` (`Representation.isotypicComponent_eq_top_iff`). -/
 theorem isotypicComponent_comp_eq_top {G' : Type*} [Monoid G'] {τ : Representation k G' V}
     [τ.IsIrreducible] {φ : G →* G'}
     (hφ : ∀ x, ∃ y g, x = y * φ g ∧ ∀ h, Commute y (φ h))
