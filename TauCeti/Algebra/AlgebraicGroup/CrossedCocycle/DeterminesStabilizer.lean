@@ -175,7 +175,7 @@ theorem pointAct_ofId_comp_eq_iff {Δ : Type w'} [Monoid Δ] (η : Δ →* Q)
     congrArg CommAlgCat.Hom.hom ((e.homEquiv_symm_comp c (CommAlgCat.ofHom _)).trans <|
       congrArg (e.homEquiv (Y := T)).symm <| map_ofId_eq_mapCocycle N (fun R ↦ (φ R).comp η)
         (fun _ _ f δ n ↦ hφ f (η δ) n) c T)
-  rw [h, NaturalAction.pointAct_toComoduleAlgebra, gaugeAction_act_homEquiv_symm]
+  rw [h, pointAct_homEquiv_symm]
   refine (CommAlgCat.hom_ext_iff.symm.trans (e.homEquiv (Y := T)).symm.injective.eq_iff).trans ?_
   exact (inv_smul_eq_iff (g := (ν.app T).hom g) (a := d) (b := d)).trans eq_comm
 

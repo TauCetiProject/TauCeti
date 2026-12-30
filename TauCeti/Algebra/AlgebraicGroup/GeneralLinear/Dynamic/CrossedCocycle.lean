@@ -7,9 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RepresentationTheory.Semisimple
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CrossedCocycle.ClosedOrbit
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CrossedCocycle.Semisimple
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.CartanDecomposition
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.GL2.Subgroups
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Semisimple
 
@@ -22,10 +24,15 @@ proves that the crossed cocycle is semisimple exactly when the representation is
 example, a nontrivial homomorphism from `Γ` to the upper unitriangular subgroup of `GL_2(k)` is not
 semisimple. This example works over every commutative ring `k`.
 
+If a finitely generated group acts on `GL_n` through a finite group, in any way, then the semisimple
+crossed cocycles over an algebraically closed field have closed gauge orbits.
+
 ## Main results
 
 * `TauCeti.CrossedCocycle.isSemisimple_iff_isSemisimpleRepresentation_ofGL`: the comparison.
 * `TauCeti.CrossedCocycle.not_isSemisimple_of_upperRightHom`: the unipotent example.
+* `TauCeti.CrossedCocycle.IsSemisimple.hasClosedGaugeOrbit_generalLinear`: semisimple crossed
+  cocycles with values in `GL_n` have closed gauge orbits.
 
 ## References
 
@@ -37,6 +44,7 @@ semisimple. This example works over every commutative ring `k`.
 public section
 
 open CategoryTheory TauCeti.CommHopfAlgCat TauCeti.GeneralLinear TauCeti.GeneralLinear.Dynamic
+open TauCeti.crossedCocycleFunctor
 
 namespace TauCeti.CrossedCocycle
 
@@ -79,5 +87,22 @@ theorem not_isSemisimple_of_upperRightHom [CommRing k]
   rw [hc, map_eq_one_iff _ (MulEquiv.injective _)] at h1
   exact hγ (Matrix.GeneralLinearGroup.injective_upperRightHom
     (h1.trans (AddChar.map_zero_eq_one _).symm))
+
+/-- The functor of points of the affine group `Spec K`, on commutative `k`-algebras. -/
+local notation "𝐏[" k ", " K "]" => HopfAlgebra.pointsFunctor (R := k) (H := K)
+
+/-- The action of `Q` on the points of `Spec H` is natural in the algebra of values. -/
+local notation "natural[" ρ "]" =>
+  fun _ _ f q x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) q x
+
+/-- **Semisimple crossed cocycles with values in `GLₙ` have closed gauge orbits.** Here `k` is an
+algebraically closed field, and `Γ` is a finitely generated group that acts on `GLₙ` through a
+finite group, by any automorphisms of the algebraic group. -/
+theorem IsSemisimple.hasClosedGaugeOrbit_generalLinear [Field k] [IsAlgClosed k] [Group.FG Γ]
+    {n : ℕ} {ρ : Q →* Aut (coordinateHopfAlgebra k n)}
+    {c : CrossedCocycle ((pointsAction ρ k).comp η)} (hc : c.IsSemisimple) :
+    HasClosedGaugeOrbit 𝐏[k, coordinateHopfAlgebra k n]
+      (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) (θ := η) c :=
+  hc.hasClosedGaugeOrbit (hasCartanDecomposition_diagonalTorusCoordinateMap k n)
 
 end TauCeti.CrossedCocycle

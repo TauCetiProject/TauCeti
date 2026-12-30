@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CartanDecomposition
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CrossedCocycle.Semisimple
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.PointLimit
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Scheme
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.CrossedCocycle
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.CartanDecomposition
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.HilbertMumford
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
@@ -27,7 +25,7 @@ group.
 
 This file proves that a semisimple crossed cocycle has a closed orbit, if a torus of `G` has a
 Cartan decomposition over valuation rings (`BialgHom.HasCartanDecomposition`). The general linear
-group has this property, and for it the action of `Q` can be arbitrary.
+group has this property (`TauCeti.GeneralLinear.hasCartanDecomposition_diagonalTorusCoordinateMap`).
 
 ## Outline of the proof
 
@@ -46,9 +44,10 @@ must be in `U(λ)`.
   limits of points of the representing scheme.
 * `TauCeti.CrossedCocycle.hasClosedGaugeOrbit_iff_forall_isCocharacterLimit`: a gauge orbit is
   closed if and only if it contains each limit along a cocharacter.
+* `TauCeti.CrossedCocycle.IsCocharacterLimit.exists_smul_eq_of_hasClosedGaugeOrbit`: a closed gauge
+  orbit contains its limits, without a Cartan decomposition.
 * `TauCeti.CrossedCocycle.IsSemisimple.hasClosedGaugeOrbit`: semisimple crossed cocycles have closed
   gauge orbits.
-* `TauCeti.CrossedCocycle.IsSemisimple.hasClosedGaugeOrbit_generalLinear`: the case of `GLₙ`.
 
 ## References
 
@@ -90,17 +89,30 @@ private theorem comp_homEquiv_symm_hom_eq_iff (f : S →ₐ[k] T)
     {d : CrossedCocycle ((pointsAction ρ T).comp η)} :
     f.comp ((e.homEquiv (Y := .of k S)).symm c).hom = ((e.homEquiv (Y := .of k T)).symm d).hom ↔
       ∀ γ, AlgHom.mapValue f (c γ) = d γ :=
-  CommAlgCat.hom_ext_iff.symm.trans (homEquiv_symm_comp_eq_iff _ _ _ e (CommAlgCat.ofHom f))
+  CommAlgCat.hom_ext_iff.symm.trans <|
+    (homEquiv_symm_comp_eq_iff _ _ _ e (CommAlgCat.ofHom f)).trans <| forall_congr' fun γ ↦
+      Eq.congr_left (HopfAlgebra.pointsFunctor_map_eq_mapValue (CommAlgCat.ofHom f) (c γ))
 
 /-- The group acts on the points of `Spec A` by the inverse of the gauge action. -/
 private theorem pointAct_homEquiv_symm_hom (c : CrossedCocycle ((pointsAction ρ S).comp η))
     (g : WithConv (H →ₐ[k] S)) :
     letI := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
     ((e.homEquiv (Y := .of k S)).symm c).hom.pointAct g =
-      ((e.homEquiv (Y := .of k S)).symm (g⁻¹ • c)).hom := by
-  rw [ComoduleAlgebra.NaturalAction.pointAct_toComoduleAlgebra]
-  exact gaugeAction_act_homEquiv_symm (S := .of k S) 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ]
-    (𝟙 _) η e c g
+      ((e.homEquiv (Y := .of k S)).symm (g⁻¹ • c)).hom :=
+  -- The component of the identity `𝟙 _` at `S` sends `g` to `g`, by definition.
+  pointAct_homEquiv_symm (S := .of k S) 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e c g
+
+/-- The point of `d` is a translate of the point of `c` if and only if `d` is a gauge transform of
+`c`. -/
+private theorem exists_pointAct_homEquiv_symm_hom_eq_iff
+    {c d : CrossedCocycle ((pointsAction ρ S).comp η)} :
+    letI := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
+    (∃ g : WithConv (H →ₐ[k] S), ((e.homEquiv (Y := .of k S)).symm c).hom.pointAct g =
+      ((e.homEquiv (Y := .of k S)).symm d).hom) ↔ ∃ g : WithConv (H →ₐ[k] S), g • c = d := by
+  let := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
+  refine (Equiv.inv _).exists_congr fun g ↦ ?_
+  rw [pointAct_homEquiv_symm_hom, Equiv.inv_apply]
+  exact CommAlgCat.hom_ext_iff.symm.trans (e.homEquiv (Y := .of k S)).symm.injective.eq_iff
 
 /-- **Limits of crossed cocycles and limits of points.** Let `Spec A` represent the crossed cocycles
 of `Γ` with values in `Spec H`. The crossed cocycle `d` is the limit of `c` along the cocharacter
@@ -152,19 +164,36 @@ end CommRing
 section Field
 
 variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k H] {X : Type x} [CommGroup X] [Module.Free ℤ (Additive X)]
+  [Algebra.FiniteType k H]
+
+/-- **A closed gauge orbit contains its limits.** Let `G = Spec H` be of finite type over an
+algebraically closed field. If a crossed cocycle with values in `G` has a closed gauge orbit, then
+each limit of it along a cocharacter of `G` is a gauge transform of it. -/
+theorem IsCocharacterLimit.exists_smul_eq_of_hasClosedGaugeOrbit {Γ : Type w} [Monoid Γ]
+    {Q : Type v} [Monoid Q] {ρ : Q →* Aut H} {η : Γ →* Q} {l : H →ₐc[k] LaurentPolynomial k}
+    {c d : CrossedCocycle ((pointsAction ρ k).comp η)} (hd : IsCocharacterLimit l c d)
+    (hc : HasClosedGaugeOrbit 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) (θ := η) c) :
+    ∃ g : WithConv (H →ₐ[k] k), g • c = d := by
+  obtain ⟨A, e, x, hx, h⟩ := (hasClosedGaugeOrbit_def _ _ _ _).mp hc
+  let := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
+  exact (exists_pointAct_homEquiv_symm_hom_eq_iff e).mp
+    (((isCocharacterLimit_homEquiv_symm_iff e).mpr hd).exists_pointAct_eq_of_isClosed_orbit hx h)
+
+variable {X : Type x} [CommGroup X] [Group.FG X]
   {π : H →ₐc[k] MonoidAlgebra k X} {Γ : Type w} [Group Γ] [Group.FG Γ]
 
 /-- **Closed gauge orbits and limits.** Let `G = Spec H` be of finite type over an algebraically
-closed field, let a torus of `G` have a Cartan decomposition, and let `Γ` be a finitely generated
-group. The gauge orbit of a crossed cocycle of `Γ` with values in `G` is closed if and only if it
-contains each limit of the crossed cocycle along a cocharacter of `G`. -/
+closed field, let `D(X) → G` have a Cartan decomposition, for example the diagonal torus of
+`GLₙ`, and let `Γ` be a finitely generated group. The gauge orbit of a crossed cocycle of `Γ` with
+values in `G` is closed if and only if it contains each limit of the crossed cocycle along a
+cocharacter of `G`. -/
 theorem hasClosedGaugeOrbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDecomposition)
     {Q : Type v} [Monoid Q] {ρ : Q →* Aut H} {η : Γ →* Q}
     {c : CrossedCocycle ((pointsAction ρ k).comp η)} :
     HasClosedGaugeOrbit 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) (θ := η) c ↔
       ∀ (l : H →ₐc[k] LaurentPolynomial k) (d : CrossedCocycle ((pointsAction ρ k).comp η)),
         IsCocharacterLimit l c d → ∃ g : WithConv (H →ₐ[k] k), g • c = d := by
+  refine ⟨fun h l d hd ↦ hd.exists_smul_eq_of_hasClosedGaugeOrbit h, fun h ↦ ?_⟩
   obtain ⟨A, hA, ⟨e⟩⟩ := exists_finiteType_corepresentableBy (P := 𝐏[k, H])
     (fun R ↦ (pointsAction ρ R).comp η)
     (fun _ _ f γ x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) (η γ) x)
@@ -172,24 +201,18 @@ theorem hasClosedGaugeOrbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDec
   let := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
   obtain ⟨x, hx, -⟩ :=
     existsUnique_toUnit_comp_eq_algSpec_map k ((e.homEquiv (Y := .of k k)).symm c)
-  refine (hasClosedGaugeOrbit_iff _ _ _ _ e hx).trans
-    ((ComoduleAlgebra.isClosed_orbit_iff_forall_isCocharacterLimit hπ hx).trans ?_)
-  have key (d : CrossedCocycle ((pointsAction ρ k).comp η)) :
-      (∃ g : WithConv (H →ₐ[k] k), ((e.homEquiv (Y := .of k k)).symm c).hom.pointAct g =
-        ((e.homEquiv (Y := .of k k)).symm d).hom) ↔ ∃ g : WithConv (H →ₐ[k] k), g • c = d := by
-    refine (Equiv.inv _).exists_congr fun g ↦ ?_
-    rw [pointAct_homEquiv_symm_hom, Equiv.inv_apply]
-    exact CommAlgCat.hom_ext_iff.symm.trans (e.homEquiv (Y := .of k k)).symm.injective.eq_iff
-  refine ⟨fun h l d hd ↦ (key d).mp (h _ _ ((isCocharacterLimit_homEquiv_symm_iff e).mpr hd)),
-    fun h l r hr ↦ ?_⟩
+  refine (hasClosedGaugeOrbit_iff _ _ _ _ e hx).mpr
+    ((ComoduleAlgebra.isClosed_orbit_iff_forall_isCocharacterLimit hπ hx).mpr fun l r hr ↦ ?_)
   obtain ⟨d, hd⟩ := (e.homEquiv (Y := .of k k)).symm.surjective (CommAlgCat.ofHom r)
   obtain rfl : r = ((e.homEquiv (Y := .of k k)).symm d).hom := congrArg CommAlgCat.Hom.hom hd.symm
   rw [← BialgHom.oppositeCocharacter_oppositeCocharacter l] at hr
-  exact (key d).mpr (h _ d ((isCocharacterLimit_homEquiv_symm_iff e).mp hr))
+  exact (exists_pointAct_homEquiv_symm_hom_eq_iff e).mpr
+    (h _ d ((isCocharacterLimit_homEquiv_symm_iff e).mp hr))
 
 /-- **Semisimple crossed cocycles have closed gauge orbits.** Here `G = Spec H` is of finite type
-over an algebraically closed field and a torus of `G` has a Cartan decomposition, the group `Γ` is
-finitely generated, and it acts on `G` through a finite group. -/
+over an algebraically closed field and `D(X) → G` has a Cartan decomposition, for example the
+diagonal torus of `GLₙ`. The group `Γ` is finitely generated, and it acts on `G` through a finite
+group. -/
 theorem IsSemisimple.hasClosedGaugeOrbit (hπ : π.HasCartanDecomposition)
     {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H} {η : Γ →* Q}
     {c : CrossedCocycle ((pointsAction ρ k).comp η)} (hc : c.IsSemisimple) :
@@ -197,15 +220,6 @@ theorem IsSemisimple.hasClosedGaugeOrbit (hπ : π.HasCartanDecomposition)
   (hasClosedGaugeOrbit_iff_forall_isCocharacterLimit hπ).mpr fun l d hd ↦
     let ⟨u, _, hu⟩ := isSemisimple_iff_exists_smul_eq.mp hc l d hd
     ⟨u, hu⟩
-
-/-- **Semisimple crossed cocycles with values in `GLₙ` have closed gauge orbits**, for each action
-of a finite group on `GLₙ` by automorphisms of the algebraic group. -/
-theorem IsSemisimple.hasClosedGaugeOrbit_generalLinear {n : ℕ} {Q : Type u} [Group Q] [Finite Q]
-    {ρ : Q →* Aut (GeneralLinear.coordinateHopfAlgebra k n)} {η : Γ →* Q}
-    {c : CrossedCocycle ((pointsAction ρ k).comp η)} (hc : c.IsSemisimple) :
-    HasClosedGaugeOrbit 𝐏[k, GeneralLinear.coordinateHopfAlgebra k n]
-      (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) (θ := η) c :=
-  hc.hasClosedGaugeOrbit (GeneralLinear.hasCartanDecomposition_diagonalTorusCoordinateMap k n)
 
 end Field
 

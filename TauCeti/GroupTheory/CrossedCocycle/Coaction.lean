@@ -34,7 +34,8 @@ The gauge action is a left action. The right action which gives the coaction is
 * `TauCeti.crossedCocycleFunctor.homEquiv_gaugeAction_act` and
   `TauCeti.crossedCocycleFunctor.gaugeAction_act_homEquiv_symm`: the action on points is
   `c · g = (ν g)⁻¹ • c`, for a crossed cocycle that is given by a point of `Spec A`, and for a point
-  that is given by a crossed cocycle.
+  that is given by a crossed cocycle. `TauCeti.crossedCocycleFunctor.pointAct_homEquiv_symm` is the
+  same formula for the comodule algebra of the gauge action.
 * `TauCeti.crossedCocycleFunctor.gaugeAction_coactAlgHom_of_homEquiv_symm_eq_id`: the coaction
   classifies the gauge transform of the universal crossed cocycle by the inverse of the universal
   point.
@@ -161,6 +162,16 @@ theorem gaugeAction_act_homEquiv_symm {S : CommAlgCat.{a} k} (c : CrossedCocycle
     (homEquiv_gaugeAction_act N φ hφ ν η e _ g).trans <|
       congrArg (fun d : CrossedCocycle ((φ S).comp η) ↦ ((ν.app S).hom g)⁻¹ • d)
         ((e.homEquiv (Y := S)).apply_symm_apply c)
+
+/-- For the comodule algebra of the gauge action, the translate by `g` of the point of `Spec A` of a
+crossed cocycle `c` is the point of `(ν g)⁻¹ • c`. -/
+theorem pointAct_homEquiv_symm {S : CommAlgCat.{a} k} (c : CrossedCocycle ((φ S).comp η))
+    (g : WithConv (H →ₐ[k] S)) :
+    letI := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
+    ((e.homEquiv (Y := S)).symm c).hom.pointAct g =
+      ((e.homEquiv (Y := S)).symm (((ν.app S).hom g)⁻¹ • c)).hom :=
+  (NaturalAction.pointAct_toComoduleAlgebra _ _ g).trans
+    (gaugeAction_act_homEquiv_symm N φ hφ ν η e c g)
 
 /-- Let `c` be the universal crossed cocycle, whose point is the identity of `A`. The coaction is
 the point of `Spec A` with values in `A ⊗[k] H` of the crossed cocycle `(ν g)⁻¹ • c`, where `g` is

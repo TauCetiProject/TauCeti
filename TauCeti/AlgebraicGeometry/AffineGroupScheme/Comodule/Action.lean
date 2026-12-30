@@ -31,8 +31,9 @@ points (`specModObj_smul_map`) use `algSpec`.
 
 * `TauCeti.ComoduleAlgebra.specModObj`: the action of `Spec H` on `Spec A` of a coaction.
 * `TauCeti.ComoduleAlgebra.specModObj_smul_map`: this action on points with values in an algebra.
-* `TauCeti.ComoduleAlgebra.toUnit_comp_smul` and
-  `TauCeti.ComoduleAlgebra.smul_eq_iff_pointAct_inv_eq`: this action on rational points.
+* `TauCeti.ComoduleAlgebra.toUnit_comp_smul`,
+  `TauCeti.ComoduleAlgebra.smul_eq_iff_pointAct_inv_eq` and
+  `TauCeti.ComoduleAlgebra.exists_smul_eq_iff_exists_pointAct_eq`: this action on rational points.
 * `AlgHom.specModObj_isModHom_iff`: a morphism of affine schemes is equivariant if
   and only if the algebra homomorphism is colinear.
 * `TauCeti.ComoduleAlgebra.specModObjEquiv`: actions of `Spec H` on `Spec A` are comodule algebra
@@ -168,6 +169,23 @@ theorem smul_eq_iff_pointAct_inv_eq
         (h.symm.trans hy)))
   · rintro rfl
     exact (existsUnique_toUnit_comp_eq_algSpec_map R _).unique h hy
+
+/-- Let the rational points `x` and `y` correspond to `p` and `q`. Then `y` is a translate of `x` if
+and only if `q` is a translate of `p`. -/
+theorem exists_smul_eq_iff_exists_pointAct_eq
+    (hx : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ x =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom p).op)
+    (hy : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ y =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op) :
+    (∃ g : 𝟙_ (Over (AlgebraicGeometry.Spec (CommRingCat.of R))) ⟶
+      ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))).X,
+        g • x = y) ↔ ∃ g : WithConv (H →ₐ[R] R), p.pointAct g = q := by
+  refine ⟨fun ⟨g, hg⟩ ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩
+  · obtain ⟨u, hu⟩ := exists_toUnit_comp_eq_algSpec_map R g
+    exact ⟨_, (smul_eq_iff_pointAct_inv_eq hx hy hu).mp hg⟩
+  · obtain ⟨g, hg, -⟩ := existsUnique_toUnit_comp_eq_algSpec_map R (CommAlgCat.ofHom u⁻¹.ofConv)
+    exact ⟨g, (smul_eq_iff_pointAct_inv_eq hx hy hg).mpr
+      (by rwa [WithConv.toConv_ofConv, inv_inv])⟩
 
 end RationalPoints
 

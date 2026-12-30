@@ -22,6 +22,9 @@ however, its signs are those of an integer-valued character
 theorem over `ℤ`, the obstruction would be a nontrivial relation with natural-number coefficients
 among positive elements of `R`.
 
+If `f` is nonnegative on the finite set, then the signs also agree on the submonoid that the set
+generates (`AddMonoidHom.exists_int_sign_apply_eq_on_closure_of_nonneg`).
+
 ## References
 
 * A. W. Tucker, *Dual systems of homogeneous linear relations*, in *Linear Inequalities and
@@ -67,5 +70,30 @@ theorem exists_int_sign_apply_eq {A R : Type*} [AddCommGroup A] [IsAddFG A] [Add
   · have hpos := hμ a ha h.ne'
     rw [abs_of_pos h] at hpos
     rw [sign_pos h, sign_pos hpos]
+
+/-- **Integer characters with prescribed signs on a submonoid.** If the character `f` is nonnegative
+on a finite set, then some integer-valued character has the signs of `f` on the submonoid that this
+set generates. -/
+theorem exists_int_sign_apply_eq_on_closure_of_nonneg {A R : Type*} [AddCommGroup A] [IsAddFG A]
+    [AddCommGroup R] [LinearOrder R] [IsOrderedAddMonoid R] (f : A →+ R) {S : Set A}
+    (hS : S.Finite) (hf : ∀ a ∈ S, 0 ≤ f a) :
+    ∃ g : A →+ ℤ, ∀ a ∈ AddSubmonoid.closure S, SignType.sign (g a) = SignType.sign (f a) := by
+  obtain ⟨g, hg⟩ := f.exists_int_sign_apply_eq hS
+  have key (a : A) (ha : a ∈ AddSubmonoid.closure S) :
+      0 ≤ g a ∧ 0 ≤ f a ∧ (g a = 0 ↔ f a = 0) := by
+    induction ha using AddSubmonoid.closure_induction with
+    | mem a ha =>
+      exact ⟨sign_nonneg_iff.mp (hg a ha ▸ sign_nonneg_iff.mpr (hf a ha)), hf a ha,
+        by rw [← sign_eq_zero_iff, hg a ha, sign_eq_zero_iff]⟩
+    | zero => simp
+    | add a b _ _ ha hb =>
+      rw [map_add, map_add, add_eq_zero_iff_of_nonneg_left ha.1 hb.1,
+        add_eq_zero_iff_of_nonneg_left ha.2.1 hb.2.1, ha.2.2, hb.2.2]
+      exact ⟨add_nonneg ha.1 hb.1, add_nonneg ha.2.1 hb.2.1, Iff.rfl⟩
+  refine ⟨g, fun a ha ↦ ?_⟩
+  obtain ⟨h₁, h₂, h₀⟩ := key a ha
+  rcases h₂.eq_or_lt with h | h
+  · rw [← h, h₀.mpr h.symm, sign_zero, sign_zero]
+  · rw [sign_pos h, sign_pos (h₁.lt_of_ne' (h₀.not.mpr h.ne'))]
 
 end AddMonoidHom

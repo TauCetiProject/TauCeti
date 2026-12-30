@@ -24,7 +24,10 @@ map of its diagonal torus. The valuation of `V` can have any rank.
 
 ## References
 
-* F. Bruhat, J. Tits, *Groupes réductifs sur un corps local*, Publ. Math. IHÉS 41 (1972), §4.4.
+* I. Kaplansky, *Elementary divisors and modules*, Trans. Amer. Math. Soc. 66 (1949), 464–491, for
+  the diagonal form of matrices over valuation rings.
+* F. Bruhat, J. Tits, *Groupes réductifs sur un corps local*, Publ. Math. IHÉS 41 (1972), §4.4, for
+  real-valued valuations.
 -/
 
 public section
@@ -43,25 +46,19 @@ in the diagonal torus. -/
 theorem hasCartanDecomposition_diagonalTorusCoordinateMap :
     (diagonalTorusCoordinateMap (R := k) (N := N)).hom.HasCartanDecomposition := by
   refine BialgHom.hasCartanDecomposition_iff.mpr fun K _ _ V _ _ g ↦ ?_
-  obtain ⟨a, b, d, h⟩ := V.exists_eq_mul_diagonal_mul (pointsMulEquiv N g).val
-  have hd (i : Fin N) : d i ≠ 0 := by
-    have hdet := (pointsMulEquiv N g).det_ne_zero
-    rw [h, det_mul, det_mul, det_diagonal] at hdet
-    exact Finset.prod_ne_zero_iff.mp (right_ne_zero_of_mul (left_ne_zero_of_mul hdet)) i
-      (Finset.mem_univ i)
-  let t : ULift.{u} (Fin N) → Kˣ := fun i ↦ Units.mk0 (d i.down) (hd i.down)
-  let c := (SplitTorus.pointsMulEquiv (R := k)).symm t
-  have hc : BialgHom.mapDomain (diagonalTorusCoordinateMap (R := k) (N := N)).hom c =
-      diagonalTorusPoints c :=
-    mapPointsFunctor_diagonalTorusCoordinateMap_app (.of k K) c
-  refine ⟨(pointsMulEquiv N).symm a, (pointsMulEquiv N).symm b, c, ?_⟩
-  apply (pointsMulEquiv (R := k) (A := K) N).injective
-  rw [hc, map_mul, map_mul, pointsMulEquiv_diagonalTorusPoints, MulEquiv.apply_symm_apply,
-    mapValue_pointsMulEquiv_symm_apply, mapValue_pointsMulEquiv_symm_apply,
-    MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
+  obtain ⟨a, b, u, h⟩ := V.exists_eq_map_mul_diagonal_mul_map (pointsMulEquiv N g)
+  let c := (SplitTorus.pointsMulEquiv (R := k)).symm fun i : ULift.{u} (Fin N) ↦ u i.down
+  have hc : pointsMulEquiv N
+      (BialgHom.mapDomain (diagonalTorusCoordinateMap (R := k) (N := N)).hom c) =
+        GeneralLinearGroup.diagonal u := by
+    rw [mapDomain_diagonalTorusCoordinateMap, pointsMulEquiv_diagonalTorusPoints]
+    ext
+    simp [c]
+  -- Both sides are the inclusion of `V` into `K`.
   have hi : (IsScalarTower.toAlgHom k V K : V →+* K) = V.subtype := RingHom.ext fun _ ↦ rfl
-  have hdt : diagonal d = (GeneralLinearGroup.diagonal (diagonalTorusCoordinates t)).val := by
-    simp [t]
-  exact Units.ext (by rw [Units.val_mul, Units.val_mul, hi, ← hdt, h])
+  refine ⟨(pointsMulEquiv N).symm a, (pointsMulEquiv N).symm b, c,
+    (pointsMulEquiv (R := k) (A := K) N).injective ?_⟩
+  rw [map_mul, map_mul, hc, h]
+  simp only [mapValue_pointsMulEquiv_symm_apply, MulEquiv.apply_symm_apply, hi]
 
 end TauCeti.GeneralLinear

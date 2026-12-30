@@ -13,14 +13,16 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 # Cartan decompositions over valuation rings
 
 Let `D(X) → G` be a homomorphism from a diagonalizable group to an affine group over a field `k`,
-for example a split maximal torus of a split reductive group. Let `V` be a valuation ring of a field
-`K` over `k`. The Cartan decomposition says that `G(K) = G(V) D(X)(K) G(V)`. This file defines the
-property that this holds for all such `K` and `V`.
+for example the diagonal torus of `GLₙ`
+(`TauCeti.GeneralLinear.hasCartanDecomposition_diagonalTorusCoordinateMap`). Let `V` be a valuation
+ring of a field `K` over `k`. The Cartan decomposition says that `G(K) = G(V) D(X)(K) G(V)`. This
+file defines the property that this holds for all such `K` and `V`.
 
-It is the only input on `G` in the Hilbert–Mumford criterion: a point of `G(K)` describes a
-specialization in an orbit, and the decomposition replaces this point by a point of the torus. The
-valuation rings are arbitrary. So the property covers the valuations of rank more than one, which
-occur if the orbit has dimension more than one.
+For a group of finite type over an algebraically closed field, this property is the only other
+condition on `G` in the Hilbert–Mumford criterion, which does not ask that `G` is reductive. There a
+point of `G(K)` describes a specialization in an orbit, and the decomposition replaces this point by
+a point of the torus. The valuation rings are arbitrary, so the property covers also the valuations
+of rank more than one.
 
 ## Main definitions
 
@@ -35,7 +37,8 @@ occur if the orbit has dimension more than one.
 
 * D. Mumford, J. Fogarty, F. Kirwan, *Geometric Invariant Theory*, third edition, Springer (1994),
   Chapter 2, §1.
-* F. Bruhat, J. Tits, *Groupes réductifs sur un corps local*, Publ. Math. IHÉS 41 (1972), §4.4.
+* F. Bruhat, J. Tits, *Groupes réductifs sur un corps local*, Publ. Math. IHÉS 41 (1972), §4.4, for
+  real-valued valuations.
 -/
 
 public section
@@ -81,7 +84,7 @@ theorem hasCartanDecomposition_of_surjective (h : ∀ (K : Type v) [Field K] [Al
     exact ⟨1, 1, d, by rw [map_one, one_mul, mul_one]⟩
 
 /-- A diagonalizable group has a Cartan decomposition for itself. -/
-theorem hasCartanDecomposition_id {X : Type v} [CommGroup X] {k : Type v} [CommRing k] :
+theorem hasCartanDecomposition_id {k : Type u} [CommRing k] :
     (BialgHom.id k (MonoidAlgebra k X)).HasCartanDecomposition :=
   hasCartanDecomposition_of_surjective fun K _ _ g ↦ ⟨g, by simp⟩
 

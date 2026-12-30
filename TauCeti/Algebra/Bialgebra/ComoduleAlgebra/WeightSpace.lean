@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Operations
+import TauCeti.Algebra.Coalgebra.Subcomodule.Corestrict
 
 /-!
 # Weight submodules of comodule algebras over monoid algebras
@@ -28,6 +29,8 @@ When `M` and `A` are commutative this is an action of the diagonalizable monoid 
   that they preserve.
 * `TauCeti.ComoduleAlgebra.weightProj_mem_pow`: the weight projections preserve the powers of an
   ideal that they preserve.
+* `TauCeti.ComoduleAlgebra.weightProj_corestrict_mem`: the weight projections for the action through
+  a homomorphism `D(M) → Spec H` preserve the ideals that are stable for `Spec H`.
 * `AlgHom.pointAct_apply_of_mem_weightSpace`: the action of `D(M)` on the value of a function of a
   given weight.
 * `TauCeti.ComoduleAlgebra.coeff_orbitAlgHom`: the coefficients of the orbit map of a point.
@@ -38,6 +41,7 @@ public section
 namespace TauCeti.ComoduleAlgebra
 
 open Comodule
+open scoped TensorProduct
 
 variable {R M A : Type*} [CommSemiring R] [Monoid M] [Semiring A] [Algebra R A]
   [ComoduleAlgebra R (MonoidAlgebra R M) A]
@@ -83,12 +87,22 @@ theorem weightProj_mem_pow {I : Ideal A} (hI : ∀ m, ∀ a ∈ I, weightProj R 
     rw [Submodule.pow_succ] at ha ⊢
     exact weightProj_mem_mul (fun m _ hb ↦ ih m hb) hI m ha
 
+/-- Let `D(M)` act through a homomorphism `D(M) → Spec H`, presented by `π`. The weight projections
+map an ideal that is stable under the action of `Spec H` into itself. -/
+theorem weightProj_corestrict_mem {R H M A : Type*} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] [Monoid M] [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
+    {π : H →ₐc[R] MonoidAlgebra R M} {J : Ideal A} (hJ : ∀ a ∈ J, coact (R := R) (C := H) a ∈
+      J.map (S := A ⊗[R] H) (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H))
+    (m : M) {a : A} (ha : a ∈ J) :
+    letI := Corestrict (A := A) π
+    weightProj R M A m a ∈ J := by
+  let := Comodule.Corestrict (M := A) π.toCoalgHom
+  have h := weightProj_mem_subcomodule ((idealSubcomodule J hJ).corestrict π.toCoalgHom) m
+    ((Subcomodule.mem_corestrict _ _ a).mpr (mem_idealSubcomodule.mpr ha))
+  rw [Subcomodule.mem_corestrict, mem_idealSubcomodule] at h
+  rwa [toComodule_corestrict]
+
 /-! ### Weights and points -/
-
-section Points
-
-variable {R M A : Type*} [CommSemiring R] [CommMonoid M] [Semiring A] [Algebra R A]
-  [ComoduleAlgebra R (MonoidAlgebra R M) A]
 
 /-- A point `g` of `D(M)` multiplies the value of a function of weight `m` by the value of the
 character `m` at `g`. -/
@@ -102,13 +116,10 @@ theorem _root_.AlgHom.pointAct_apply_of_mem_weightSpace {S : Type*} [CommSemirin
 /-- The coefficients of the orbit map of a point `q` for an action of `D(M)` are the values at `q`
 of the weight components. -/
 @[simp]
-theorem coeff_orbitAlgHom (q : A →ₐ[R] R) (a : A) (m : M) :
+theorem coeff_orbitAlgHom {M : Type*} [CommMonoid M] [ComoduleAlgebra R (MonoidAlgebra R M) A]
+    (q : A →ₐ[R] R) (a : A) (m : M) :
     (orbitAlgHom (MonoidAlgebra R M) q a).coeff m = q (weightProj R M A m a) := by
-  rw [orbitAlgHom_apply, matrixCoefficient_def, weightProj_apply]
-  induction coact (R := R) (C := MonoidAlgebra R M) a with
-  | add x y hx hy => simp only [map_add, MonoidAlgebra.coeff_add, add_apply, hx, hy]
-  | tmul b f => simp [mul_comm]
-
-end Points
+  rw [orbitAlgHom_apply, ← monoidCoeff_apply, LinearMap.apply_matrixCoefficient,
+    coactComponent_apply, ← weightProj_apply, AlgHom.toLinearMap_apply]
 
 end TauCeti.ComoduleAlgebra

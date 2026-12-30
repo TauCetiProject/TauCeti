@@ -129,6 +129,17 @@ variable {Δ : Type w} [Monoid Δ] {θ : Δ →* Q} {A : CommAlgCat.{u} k}
   (e : (crossedCocycleFunctor N
     (fun R ↦ (φ R).comp θ) fun _ _ f δ n ↦ hφ f (θ δ) n).CorepresentableBy A)
 
+/-- The translate by the inverse of a rational point `u` of the point of a crossed cocycle `c` is
+the point of the gauge transform of `c` by `ν u`. -/
+private theorem pointAct_inv_homEquiv_symm (c : CrossedCocycle ((φ (.of k k)).comp θ))
+    (u : H →ₐ[k] k) :
+    letI := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
+    ((e.homEquiv (Y := .of k k)).symm c).hom.pointAct (toConv u)⁻¹ =
+      ((e.homEquiv (Y := .of k k)).symm ((ν.app (.of k k)).hom (toConv u) • c)).hom :=
+  (pointAct_homEquiv_symm N φ hφ ν θ e c (toConv u)⁻¹).trans
+    (congrArg (fun n : N.obj (.of k k) ↦ ((e.homEquiv (Y := .of k k)).symm (n • c)).hom)
+      (inv_eq_iff_eq_inv.2 (map_inv (ν.app (.of k k)).hom (toConv u))))
+
 /-- **The action on rational points is the gauge action.** Let the rational point `x` correspond to
 the crossed cocycle `c`, and let the rational point `g` of `Spec H` correspond to `u : H →ₐ[k] k`.
 Then the translate `g • x` corresponds to the gauge transform of `c` by `ν u`. -/
@@ -142,15 +153,9 @@ theorem toUnit_comp_smul {c : CrossedCocycle ((φ (.of k k)).comp θ)}
     toUnit 𝐗[k, k] ≫ (g • x) = (algSpec (CommRingCat.of k)).map
       ((e.homEquiv (Y := .of k k)).symm ((ν.app (.of k k)).hom (toConv u) • c)).op := by
   let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
-  have hν : ((ν.app (.of k k)).hom (toConv u)⁻¹)⁻¹ = (ν.app (.of k k)).hom (toConv u) :=
-    inv_eq_iff_eq_inv.2 (map_inv (ν.app (.of k k)).hom (toConv u))
-  have h : ((e.homEquiv (Y := .of k k)).symm c).hom.pointAct (toConv u)⁻¹ =
-      ((e.homEquiv (Y := .of k k)).symm ((ν.app (.of k k)).hom (toConv u) • c)).hom := by
-    rw [ComoduleAlgebra.NaturalAction.pointAct_toComoduleAlgebra]
-    exact (gaugeAction_act_homEquiv_symm N φ hφ ν θ e c (toConv u)⁻¹).trans
-      (congrArg (fun n : N.obj (.of k k) ↦ ((e.homEquiv (Y := .of k k)).symm (n • c)).hom) hν)
   exact (ComoduleAlgebra.toUnit_comp_smul hx hg).trans
-    (congrArg (fun p : A →ₐ[k] k ↦ (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom p).op) h)
+    (congrArg (fun p : A →ₐ[k] k ↦ (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom p).op)
+      (pointAct_inv_homEquiv_symm N φ hφ ν e c u))
 
 /-- Let the rational points `x`, `x'` and `g` correspond to the crossed cocycles `c`, `c'` and to
 `u : H →ₐ[k] k`. Then `g` moves `x` to `x'` if and only if `ν u` moves `c` to `c'`. -/
@@ -165,13 +170,9 @@ theorem smul_eq_iff_smul_eq {c c' : CrossedCocycle ((φ (.of k k)).comp θ)}
     letI := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
     g • x = x' ↔ (ν.app (.of k k)).hom (toConv u) • c = c' := by
   let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
-  have h := toUnit_comp_smul N φ hφ ν e hx hg
-  constructor
-  · rintro rfl
-    refine (e.homEquiv (Y := .of k k)).symm.injective (Quiver.Hom.op_inj ?_)
-    exact (algSpec.fullyFaithful (R := CommRingCat.of k)).map_injective (h.symm.trans hx')
-  · rintro rfl
-    exact (existsUnique_toUnit_comp_eq_algSpec_map k _).unique h hx'
+  exact (ComoduleAlgebra.smul_eq_iff_pointAct_inv_eq hx hx' hg).trans <|
+    (Eq.congr_left (pointAct_inv_homEquiv_symm N φ hφ ν e c u)).trans <|
+      CommAlgCat.hom_ext_iff.symm.trans (e.homEquiv (Y := .of k k)).symm.injective.eq_iff
 
 end Points
 
