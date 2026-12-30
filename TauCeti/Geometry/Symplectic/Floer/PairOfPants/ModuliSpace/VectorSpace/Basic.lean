@@ -92,6 +92,14 @@ theorem apply_mem_of_mem_floerPairOfPantsSpace (hf : f ∈ ω.floerPairOfPantsSp
   obtain ⟨u, hfu, ⟨E, hu⟩, -⟩ := hf
   exact hfu z ▸ mapsTo_of_mem_floerPairsOfPants hu z.property
 
+/-- The ends of an element of the moduli space are unique. -/
+theorem ends_unique_of_mem_floerPairOfPantsSpace {y' : Puncture → ℝ → V}
+    (hf : f ∈ ω.floerPairOfPantsSpace K J H B y) (hf' : f ∈ ω.floerPairOfPantsSpace K J H B y') :
+    y = y' := by
+  obtain ⟨u, hfu, -, hu⟩ := hf
+  have hu' := ((mem_floerPairOfPantsSpace_iff_of_forall_apply_eq hfu).1 hf').2
+  exact funext₂ fun r t ↦ tendsto_nhds_unique ((hu r).tendsto_at t) ((hu' r).tendsto_at t)
+
 /-- The moduli space of Floer pairs of pants is second countable. -/
 instance secondCountableTopology_floerPairOfPantsSpace :
     SecondCountableTopology (ω.floerPairOfPantsSpace K J H B y) :=
