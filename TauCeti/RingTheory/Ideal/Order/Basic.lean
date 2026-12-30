@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Ideal.AssociatedGraded
 public import TauCeti.RingTheory.Ideal.Order.Adic
 import Mathlib.RingTheory.Nakayama
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.RingTheory.Localization.AtPrime.Basic
 
 /-!
 # Local order of an ideal
@@ -417,18 +418,11 @@ theorem orderAt_add_le_orderAt_mul (I J : Ideal R) (p : PrimeSpectrum R) :
     I.orderAt p + J.orderAt p ≤ (I * J).orderAt p := by
   simpa only [orderAt, Ideal.map_mul] using localOrder_add_le_localOrder_mul _ _
 
-/-- In a localization at a prime `p` not containing `J`, the factor `J` becomes the unit ideal, so
-`I J` and `I` have the same extension. -/
-theorem map_mul_of_not_le (I : Ideal R) {J p : Ideal R} [p.IsPrime] (S : Type*) [CommRing S]
-    [Algebra R S] [IsLocalization.AtPrime S p] (h : ¬ J ≤ p) :
-    (I * J).map (algebraMap R S) = I.map (algebraMap R S) := by
-  rw [Ideal.map_mul, IsLocalization.AtPrime.map_eq_top_of_not_le S h, Ideal.mul_top]
-
 /-- At a prime not containing `J`, the factor `J` becomes the unit ideal after localization, so
 multiplying by `J` does not change the order. No regularity is needed. -/
 theorem orderAt_mul_of_not_le (I : Ideal R) {J : Ideal R} {p : PrimeSpectrum R}
     (h : ¬ J ≤ p.asIdeal) : (I * J).orderAt p = I.orderAt p := by
-  rw [orderAt_def, orderAt_def, map_mul_of_not_le I _ h]
+  rw [orderAt_def, orderAt_def, IsLocalization.AtPrime.map_mul_of_not_le _ I h]
 
 /-- At a prime, the `n`-th power of an ideal has at least `n` times its order. -/
 theorem nsmul_orderAt_le_orderAt_pow (I : Ideal R) (n : ℕ) (p : PrimeSpectrum R) :

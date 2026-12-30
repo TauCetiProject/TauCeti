@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MarkedIdeal.Basic
+import TauCeti.RingTheory.Localization.AtPrime.Basic
 
 /-!
 # Companions of factored marked ideals
@@ -34,8 +35,7 @@ The remaining case `c = 0`, in which `N` has order zero along the cosupport of `
 monomial case. Then the cosupport lies in the open set `D(N) = Spec R \ V(N)`, on which `N` is
 locally the unit ideal (`IsLocalization.AtPrime.map_eq_top_of_not_le`), so that `I` and `M` have
 the same localizations there (`TauCeti.MarkedIdeal.map_ideal_eq_map_of_not_le`) and the same order
-(`Ideal.orderAt_mul_of_not_le`). This needs no
-hypothesis on `R`.
+(`Ideal.orderAt_mul_of_not_le`). This needs no hypothesis on `R`.
 
 ## Main definitions
 
@@ -86,12 +86,14 @@ def companion : MarkedIdeal R :=
   else ⟨N, c, Nat.pos_of_neZero c⟩
 
 /-- For `c < b` the companion is the marked sum `(N, c) + (M, b - c)`. -/
+@[simp]
 theorem companion_of_lt (h : c < P.mark) :
     P.companion M N c =
       (⟨N, c, Nat.pos_of_neZero c⟩ : MarkedIdeal R).sum ⟨M, P.mark - c, Nat.sub_pos_of_lt h⟩ := by
   simp [companion, h]
 
 /-- For `b ≤ c` the companion is `(N, c)`. -/
+@[simp]
 theorem companion_of_le (h : P.mark ≤ c) :
     P.companion M N c = ⟨N, c, Nat.pos_of_neZero c⟩ := by
   simp [companion, h.not_gt]
@@ -221,14 +223,14 @@ section Monomial
 
 variable {P : MarkedIdeal R} {M N : Ideal R}
 
-/-- Away from the zero locus of `N`, the ideal `M N` of `(M N, b)` and the factor `M` have the same
-localization, since `N` becomes the unit ideal there. This is `Ideal.map_mul_of_not_le` for the
-ideal of a marked ideal. No hypothesis on the ring is needed. -/
-theorem map_ideal_eq_map_of_not_le (hI : P.ideal = M * N) {p : PrimeSpectrum R}
-    (hp : ¬ N ≤ p.asIdeal) :
-    P.ideal.map (algebraMap R (Localization.AtPrime p.asIdeal)) =
-      M.map (algebraMap R (Localization.AtPrime p.asIdeal)) :=
-  hI ▸ Ideal.map_mul_of_not_le M _ hp
+/-- In any localization at a prime `p` not containing `N`, the ideal `M N` of `(M N, b)` and the
+factor `M` have the same extension, since `N` becomes the unit ideal there. This is
+`IsLocalization.AtPrime.map_mul_of_not_le` for the ideal of a marked ideal. No hypothesis on the
+ring is needed. -/
+theorem map_ideal_eq_map_of_not_le (S : Type*) [CommSemiring S] [Algebra R S]
+    (hI : P.ideal = M * N) {p : Ideal R} [p.IsPrime] [IsLocalization.AtPrime S p] (hp : ¬ N ≤ p) :
+    P.ideal.map (algebraMap R S) = M.map (algebraMap R S) :=
+  hI ▸ IsLocalization.AtPrime.map_mul_of_not_le S M hp
 
 /-- Away from the zero locus of `N`, the marked ideals `(M N, b)` and `(M, b)` have the same
 cosupport. No hypothesis on the ring is needed. -/
