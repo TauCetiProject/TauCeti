@@ -138,8 +138,8 @@ include hJV hu hJW in
 /-- **Taubes's canonical connection.** Let `u₀` be the canonical spinor of the canonical `Spinᶜ`
 structure of a rank-four bundle with an orthogonal complex structure, for a unit model spinor on
 Taubes's canonical line, and let `A` be a connection form on the principal `Spinᶜ(4)`-bundle of
-that structure, assumed smooth (when the unitary frames form a smooth principal bundle,
-`TauCeti.PrincipalBundle.Extend.contMDiffFiberBundle` supplies this). Then the
+that structure, assumed smooth (which holds when the complex structure is smooth, by
+`TauCeti.OrthonormalFrameBundle.contMDiffFiberBundle_canonicalSpinCStructure`). Then the
 phase form of `u₀` for `A` is a smooth one-form `θ`, and `A₀ = A + π^* (-2 θ)~` is a connection
 form whose connection on `W⁺` is the connection adapted to `u₀`, for which `∇u₀` is Hermitian
 orthogonal to `u₀`. By `TauCeti.AssociatedBundle.`
