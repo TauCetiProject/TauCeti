@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.TwistedConj
 import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Rational points and the cocharacters fixed by an automorphism
@@ -72,7 +74,7 @@ variable {k L : Type*} (H : Type*) [CommSemiring k] [CommSemiring L] [Algebra k 
 
 /-- The group of cocharacters over `L` fixed by an automorphism `σ` of `L` over `k`, written
 multiplicatively. -/
-noncomputable abbrev fixedCocharacters (σ : L ≃ₐ[k] L) :
+noncomputable def fixedCocharacters (σ : L ≃ₐ[k] L) :
     Subgroup (Multiplicative (CocharacterGroup k L H)) :=
   fixedSubgroup (cocharacterAut H σ).toMultiplicative.toMonoidHom
 
@@ -80,6 +82,7 @@ variable {H} {σ : L ≃ₐ[k] L}
 
 /-- A cocharacter is fixed by `σ` exactly when the additive automorphism `cocharacterAut H σ` fixes
 it. -/
+@[simp]
 theorem mem_fixedCocharacters_iff {l : Multiplicative (CocharacterGroup k L H)} :
     l ∈ fixedCocharacters H σ ↔ cocharacterAut H σ l.toAdd = l.toAdd :=
   mem_fixedSubgroup.trans Multiplicative.toAdd.injective.eq_iff.symm
@@ -128,20 +131,15 @@ theorem _root_.Module.Basis.mem_fixedCocharacters_iff_of_isCycleOn
     {l : Multiplicative (CocharacterGroup k L H)} :
     l ∈ fixedCocharacters H σ ↔ ∀ i j, l.toAdd (b i) = l.toAdd (b j) := by
   have hS : Subgroup.closure (Additive.ofMul ⁻¹' Set.range b) = ⊤ := by
-    rw [← AddSubgroup.toSubgroup'_closure, ← Submodule.span_int_eq_addSubgroupClosure, b.span_eq,
-      Submodule.top_toAddSubgroup, map_top]
+    rw [← AddSubgroup.toSubgroup'_closure, b.addSubgroupClosure_range_eq_top, map_top]
   have hl : l ∈ fixedCocharacters H σ ↔ ∀ i, l.toAdd (b (e i)) = l.toAdd (b i) := by
     rw [mem_fixedCocharacters_iff_of_closure_eq_top hS]
     refine ⟨fun h i ↦ by simpa [hb] using h (b i).toMul (by simp), ?_⟩
     rintro h χ ⟨i, hi⟩
     obtain rfl : (b i).toMul = χ := by rw [hi, toMul_ofMul]
     simpa [hb] using h i
-  refine hl.trans ⟨fun h i j ↦ ?_, fun h i ↦ h _ _⟩
-  obtain ⟨n, rfl⟩ := he.2 (Set.mem_univ j) (Set.mem_univ i)
-  induction n with
-  | zero => simp
-  | succ n ih => rw [add_comm, zpow_one_add, Equiv.Perm.mul_apply, h, ih]
-  | pred n ih => rw [← ih, ← h, ← Equiv.Perm.mul_apply, ← zpow_one_add, add_sub_cancel]
+  exact hl.trans ⟨fun h i j ↦ (he.2 (Set.mem_univ i) (Set.mem_univ j)).apply_eq_of_apply_eq
+    (f := fun i ↦ l.toAdd (b i)) h, fun h i ↦ h _ _⟩
 
 /-- If `σ` permutes a basis of the character group in one cycle, the group of fixed cocharacters is
 infinite cyclic: a fixed cocharacter is given by its value on any one member of the basis. -/
@@ -182,16 +180,18 @@ variable {H' H'' : Type*} [CommSemiring H'] [HopfAlgebra k H'] [CommSemiring H''
 is, by a morphism of affine groups from `Spec H'` to `Spec H`. -/
 noncomputable def _root_.BialgHom.fixedCocharactersMap (φ : H →ₐc[k] H') (σ : L ≃ₐ[k] L) :
     fixedCocharacters H' σ →* fixedCocharacters H σ :=
-  (cocharacterMap L φ).toAddMonoidHom.toMultiplicative.fixedSubgroupMap <| MonoidHom.ext fun l ↦
-    congrArg Multiplicative.ofAdd (cocharacterMap_cocharacterAut φ σ l.toAdd)
+  ((cocharacterMap L φ).toAddMonoidHom.toMultiplicative.comp
+    (fixedCocharacters H' σ).subtype).codRestrict _ <| by
+      rintro ⟨l, hl⟩
+      simp [← cocharacterMap_cocharacterAut, mem_fixedCocharacters_iff.mp hl]
 
 @[simp]
 theorem _root_.BialgHom.toAdd_coe_fixedCocharactersMap (φ : H →ₐc[k] H')
     (l : fixedCocharacters H' σ) :
     (φ.fixedCocharactersMap σ l : Multiplicative (CocharacterGroup k L H)).toAdd =
       cocharacterMap L φ (l : Multiplicative (CocharacterGroup k L H')).toAdd := by
-  rw [BialgHom.fixedCocharactersMap, MonoidHom.coe_fixedSubgroupMap_apply,
-    AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, LinearMap.toAddMonoidHom_coe]
+  rw [BialgHom.fixedCocharactersMap, MonoidHom.codRestrict_apply]
+  simp
 
 variable (H σ) in
 /-- The identity of the coordinate ring induces the identity on fixed cocharacters. -/

@@ -82,7 +82,8 @@ end Inversion
 
 /-! ### Frobenius exchanging two characters -/
 
--- Instance search does not find this instance over `Breve E` through `Additive.addCommGroup`.
+/-- The `ℤ`-module structure of the commutative group of characters over `Breve E`. Instance search
+does not find it through `Additive.addCommGroup`. -/
 noncomputable local instance : Module ℤ (Additive (CharacterGroup E (Breve E) H)) :=
   AddCommGroup.toIntModule (Additive (CharacterGroup E (Breve E) H))
 
