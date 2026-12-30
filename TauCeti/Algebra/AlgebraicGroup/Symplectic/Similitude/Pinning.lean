@@ -20,8 +20,8 @@ This includes `ℤ` and fields of characteristic two, and `m = 0`, where `GSp₀
 simple roots.
 
 In the coordinates `e_t, e₁, …, eₘ` of the character lattice of the torus, where `e_t` is the
-multiplier, the simple roots are `eᵢ - eᵢ₊₁` for `i < m` and `2eₘ - e_t`. They are numbered as the
-simple roots of `Sp₂ₘ` in `TauCeti.Symplectic.standardPinning`.
+multiplier, the simple roots are `eᵢ - eᵢ₊₁` for `1 ≤ i < m` and `2eₘ - e_t`. They are numbered as
+the simple roots of `Sp₂ₘ` in `TauCeti.Symplectic.standardPinning`.
 
 The inclusion `Sp₂ₘ → GSp₂ₘ` compares the two pinnings. The Borel subgroup of `GSp₂ₘ` restricts to
 that of `Sp₂ₘ`
@@ -90,7 +90,8 @@ theorem standardPinning_torus : (standardPinning R m).torus = splitMaximalTorus 
 theorem standardPinning_borel : (standardPinning R m).borel = borelHopfIdeal R m :=
   SplitMaximalTorus.RootGroups.pinning_borel ..
 
-/-- **The numbering of the simple roots of `GSp₂ₘ`**: `eᵢ - eᵢ₊₁` for `i < m`, and `2eₘ - e_t`. -/
+/-- **The numbering of the simple roots of `GSp₂ₘ`**: `e₁ - e₂, …, eₘ₋₁ - eₘ, 2eₘ - e_t`, in this
+order. -/
 noncomputable def standardPinningSimpleRootEquiv :
     Fin m ≃ {α // (standardPinning R m).torus.IsSimpleRoot (standardPinning R m).borel α} :=
   (splitBaseSupportEquiv.{u} m).trans
@@ -121,8 +122,9 @@ theorem standardPinningSimpleRootEquiv_apply (i : Fin m) :
   refine ((rootGroups R m).coe_pinningSimpleRootEquiv_apply ..).trans ?_
   rw [coe_splitBaseSupportEquiv_apply, splitRootDatum_root]
 
-/-- Before the last node, the simple root is `eᵢ - eᵢ₊₁`. The coordinate `0` of the character
-lattice is that of the multiplier, and `i.succ` that of `eᵢ`. -/
+/-- Before the last node, the simple root with number `i : Fin m` is `eᵢ₊₁ - eᵢ₊₂`, because `i`
+counts from `0`. The coordinate `0` of the character lattice is that of the multiplier `e_t`, and
+`i.succ` that of `eᵢ₊₁`. -/
 theorem standardPinningSimpleRootEquiv_apply_of_lt (i : Fin m) (h : (i : ℕ) + 1 < m) :
     (standardPinningSimpleRootEquiv R m i).val =
       Finsupp.single (ULift.up i.succ) 1 -
@@ -130,7 +132,7 @@ theorem standardPinningSimpleRootEquiv_apply_of_lt (i : Fin m) (h : (i : ℕ) + 
   rw [standardPinningSimpleRootEquiv_apply, Symplectic.diagonalSimpleRootIndex_of_lt i h,
     rootWeight_difference, map_sub, weightEquiv_standardWeight, weightEquiv_standardWeight]
 
-/-- At the last node, the simple root is `2eₘ - e_t`. -/
+/-- At the last node, where `i + 1 = m`, the simple root is `2eₘ - e_t`. -/
 theorem standardPinningSimpleRootEquiv_apply_of_not_lt (i : Fin m) (h : ¬(i : ℕ) + 1 < m) :
     (standardPinningSimpleRootEquiv R m i).val =
       2 • Finsupp.single (ULift.up i.succ) 1 - Finsupp.single (ULift.up 0) 1 := by

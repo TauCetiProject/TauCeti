@@ -220,7 +220,8 @@ theorem splitBase_isPos_iff (root : RootSubgroupIndex m) :
     (gspBase.{u} m).isPos_map_iff (splitRootDatumEquiv m) root
 
 /-- **The numbering of the simple roots of `GSp₂ₘ`**: the numbers `0, …, m - 1` go to the indices
-`TauCeti.Symplectic.diagonalSimpleRootIndex` of the simple roots `eᵢ - eᵢ₊₁` and `2eₘ - e_t`. -/
+`TauCeti.Symplectic.diagonalSimpleRootIndex` of the simple roots
+`e₁ - e₂, …, eₘ₋₁ - eₘ, 2eₘ - e_t`, in this order. -/
 noncomputable def splitBaseSupportEquiv : Fin m ≃ (splitBase.{u} m).support :=
   (Equiv.Set.univ (Fin m)).symm.trans <|
     ((bijOn_diagonalSimpleRootIndex_gspBase.{u} m).equiv _).trans <|
