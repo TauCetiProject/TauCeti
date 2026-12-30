@@ -27,6 +27,8 @@ identifies it with the wedge along the fibre pairing of the corresponding sectio
 
 ## Main results
 
+* `TauCeti.AssociatedBundle.adPairingSection_apply`: the fibre pairing is the fibre map `bilinMap`
+  of `κ`.
 * `TauCeti.AssociatedBundle.adPairingSection_mk`: the fibre pairing of `[p, X]` and `[p, Y]` is
   `κ X Y`.
 * `TauCeti.AssociatedBundle.adPairingSection_comm`: for a symmetric `κ`, the fibre pairing is
@@ -81,31 +83,36 @@ def adPairingSection : Cₛ^∞⟮IB; AdjointModule IG G →L[ℝ] AdjointModule
       exact Trivial.contMDiff_mk_iff.2
         ⟨contMDiff_id, ha.bilinMap_associatedBundle (AdjointModule.adjointForm_smul_smul hκ) hb⟩⟩
 
+/-- The fibre pairing of `ad(P)` is the fibre map `bilinMap` of the form `κ` on the adjoint
+module. -/
+theorem adPairingSection_apply {b : B} (x y : AdjointBundle IG G P b) :
+    (adPairingSection (IB := IB) P hκ b x y : ℝ) =
+      bilinMap G P (AdjointModule.adjointForm IG G κ) b x y := by
+  rw [adPairingSection]
+  rfl
+
 /-- The fibre pairing of `ad(P)` evaluates on the classes `[p, X]` and `[p, Y]` as `κ X Y`. -/
 @[simp]
 theorem adPairingSection_mk {x : B} (p : P x) (X Y : EG) :
     adPairingSection (IB := IB) P hκ x (mk G p (AdjointModule.of (I := IG) (G := G) X))
-      (mk G p (AdjointModule.of (I := IG) (G := G) Y)) = κ X Y :=
-  -- The section is `bilinMap` of the form `κ` on the adjoint module, and the fibre
-  -- `Trivial B ℝ x` is `ℝ`, by definition.
-  (bilinMap_mk (AdjointModule.adjointForm_smul_smul hκ) p (AdjointModule.of X)
-    (AdjointModule.of Y)).trans (AdjointModule.adjointForm_of κ X Y)
+      (mk G p (AdjointModule.of (I := IG) (G := G) Y)) = κ X Y := by
+  rw [adPairingSection_apply, bilinMap_mk (AdjointModule.adjointForm_smul_smul hκ)]
+  -- `X` and `Y` are elements of the Lie algebra only up to unfolding `TangentSpace`.
+  exact AdjointModule.adjointForm_of κ X Y
 
 /-- The fibre pairing of `ad(P)` is symmetric when `κ` is. -/
 theorem adPairingSection_comm (hκs : ∀ u v, κ u v = κ v u) {b : B}
     (x y : AdjointBundle IG G P b) :
-    adPairingSection (IB := IB) P hκ b x y = adPairingSection (IB := IB) P hκ b y x :=
-  -- The section is `bilinMap` of the form `κ` on the adjoint module, by definition.
-  bilinMap_comm (AdjointModule.adjointForm_comm hκs) b x y
+    adPairingSection (IB := IB) P hκ b x y = adPairingSection (IB := IB) P hκ b y x := by
+  rw [adPairingSection_apply, adPairingSection_apply,
+    bilinMap_comm (AdjointModule.adjointForm_comm hκs)]
 
 /-- **The fibre pairing of `ad(P)` is invariant under the bracket**: for a symmetric `κ`, the
 pairing of `⁅x, z⁆` and `y` is antisymmetric in `x` and `y`. -/
 theorem adPairingSection_lie_swap (hκs : ∀ u v, κ u v = κ v u) {b : B}
     (x y z : AdjointBundle IG G P b) :
     adPairingSection (IB := IB) P hκ b ⁅x, z⁆ y = -adPairingSection (IB := IB) P hκ b ⁅y, z⁆ x := by
-  -- The section is `bilinMap` of the form `κ` on the adjoint module, by definition.
-  suffices h : bilinMap G P (AdjointModule.adjointForm IG G κ) b ⁅x, z⁆ y =
-      -bilinMap G P (AdjointModule.adjointForm IG G κ) b ⁅y, z⁆ x from h
+  rw [adPairingSection_apply, adPairingSection_apply]
   have hκG := AdjointModule.adjointForm_smul_smul hκ
   have hsymm := bilinMap_comm (G := G) (P := P)
     (AdjointModule.adjointForm_comm (I := IG) (G := G) hκs) b

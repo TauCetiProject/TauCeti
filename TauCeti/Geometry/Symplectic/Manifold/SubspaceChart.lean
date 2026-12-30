@@ -149,7 +149,8 @@ theorem nonempty_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {Ω : X �
     hφs.comp ℋ.subtypeL.contDiff.contDiffOn fun _ h ↦ h
   have h0' : ((0 : ℋ) : X) ∈ φ.target := by simpa [hφ0] using φ.map_source h0
   have hψ' : HasFDerivAt (φ.symm ∘ ℋ.subtypeL) ℋ.subtypeL 0 :=
-    φ.hasFDerivAt_symm_comp_subtypeL ℋ h0' (f' := .refl ℝ X) (by simpa [hψ0] using hφ')
+    (φ.hasFDerivAt_symm h0' (f' := .refl ℝ X) (by simpa [hψ0] using hφ')).comp _
+      ℋ.subtypeL.hasFDerivAt
   obtain ⟨U, hU0, hUW, hj, hsymp⟩ := SmoothTwoForm.exists_opens_isSymplectic_mpullback_const hΩ hW
     hψ (y₀ := 0) h0' fun v hv ↦ hnd v fun w ↦ by
       have h := hv w

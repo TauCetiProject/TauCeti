@@ -106,9 +106,10 @@ def adjointForm (κ : E →L[ℝ] E →L[ℝ] ℝ) : AdjointModule I G →L[ℝ]
 @[simp]
 theorem adjointForm_of (κ : E →L[ℝ] E →L[ℝ] ℝ) (X Y : GroupLieAlgebra I G) :
     adjointForm I G κ (of X) (of Y) = κ X Y := by
-  -- Unfold the composition; the Lie algebra is the model space `E` by definition.
-  change κ (of.symm (of X)) (of.symm (of Y)) = _
-  rw [ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.symm_apply_apply]
+  -- The Lie algebra is the model space `E` only up to unfolding `TangentSpace`, so the named
+  -- lemmas are applied by unification rather than by `rw`.
+  refine (κ.bilinearComp_apply _ _ (of X) (of Y)).trans ?_
+  exact congrArg₂ (fun u v ↦ κ u v) (of.symm_apply_apply X) (of.symm_apply_apply Y)
 
 /-- The form on the adjoint module is symmetric when `κ` is. -/
 theorem adjointForm_comm {κ : E →L[ℝ] E →L[ℝ] ℝ} (hκs : ∀ u v, κ u v = κ v u)

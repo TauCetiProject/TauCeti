@@ -20,11 +20,9 @@ Let `φ` be an open partial homeomorphism from `X` to `Y` and `ℋ` a subspace o
 of `φ` parametrizes it. The topological properties of `ψ` are in
 `TauCeti.Topology.OpenPartialHomeomorph.SubsetPreimage`; this file is about its derivative.
 
-* The derivative of `ψ` is that of `φ⁻¹` on `ℋ`
-  (`OpenPartialHomeomorph.hasFDerivAt_symm_comp_subtypeL`).
-* If `ℋ` is closed, and `φ` and `φ⁻¹` are differentiable at the points in question, the velocity of
-  a differentiable curve in `φ⁻¹(ℋ)` is in the image of the derivative of `ψ`
-  (`OpenPartialHomeomorph.exists_fderiv_symm_comp_subtypeL_apply_eq`).
+If `ℋ` is closed, and `φ` and `φ⁻¹` are differentiable at the points in question, the velocity of
+a differentiable curve in `φ⁻¹(ℋ)` is in the image of the derivative of `ψ`
+(`OpenPartialHomeomorph.exists_fderiv_symm_comp_subtypeL_apply_eq`).
 
 These are the charts by which the finite-dimensional models of the solutions of an elliptic equation
 are submanifolds of a function space.
@@ -39,13 +37,6 @@ namespace OpenPartialHomeomorph
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {X Y : Type*} [NormedAddCommGroup X]
   [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] (ℋ : Submodule 𝕜 Y)
   (φ : OpenPartialHomeomorph X Y)
-
-/-- If `φ` has an invertible derivative `f'` at `φ⁻¹(y)` for a point `y` of the subspace `ℋ`, then
-the restriction of `φ⁻¹` to `ℋ` has the derivative `f'⁻¹` restricted to `ℋ` at `y`. -/
-theorem hasFDerivAt_symm_comp_subtypeL {y : ℋ} (hy : (y : Y) ∈ φ.target) {f' : X ≃L[𝕜] Y}
-    (hφ : HasFDerivAt φ (f' : X →L[𝕜] Y) (φ.symm y)) :
-    HasFDerivAt (φ.symm ∘ ℋ.subtypeL) ((f'.symm : Y →L[𝕜] X) ∘L ℋ.subtypeL) y :=
-  (φ.hasFDerivAt_symm hy hφ).comp y ℋ.subtypeL.hasFDerivAt
 
 /-- Let `ψ` be the restriction of `φ⁻¹` to a closed subspace `ℋ`, and `y` a point of `ℋ` in the
 target of `φ`. If `φ` is differentiable at `φ⁻¹(y)` and `φ⁻¹` is differentiable at `y`, then the

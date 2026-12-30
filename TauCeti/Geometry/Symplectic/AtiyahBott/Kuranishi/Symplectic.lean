@@ -153,9 +153,11 @@ theorem nonempty_kuranishiSymplecticChart [IsIsometricSMul G (AdjointModule IG G
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
     (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) :
     Nonempty (KuranishiSymplecticChart hΘ B hκ o hs) := by
-  obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, hpre⟩ :=
-    exists_openPartialHomeomorph_preimage_sobolevHarmonicOneForms hΘ B hβ hF hs
-  rw [KuranishiSymplecticChart, ← hpre]
+  obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, -, hpre⟩ :=
+    exists_openPartialHomeomorph_preimage_harmonicOneForms hβ hΘ hF B hs
+  rw [← sobolevHarmonicOneForms_eq_map_harmonicOneForms hΘ B] at hpre
+  rw [KuranishiSymplecticChart,
+    ← hpre.trans (Set.ext fun _ ↦ (mem_sobolevKuranishiThickening hΘ B).symm)]
   exact SymplecticSubspaceChart.nonempty_of_openPartialHomeomorph _ φ
     (sobolevAtiyahBottForm_self hκ o B hs hκs)
     (eq_zero_of_forall_sobolevAtiyahBottForm_eq_zero hΘ B hβ hκ o hκs hs hκ' hF) h0 hφ0
