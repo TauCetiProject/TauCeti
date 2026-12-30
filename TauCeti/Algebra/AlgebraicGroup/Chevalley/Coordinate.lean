@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Datum
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 
 /-!
@@ -16,6 +17,13 @@ Its universal matrix evaluates to the matrix of a point under the existing
 `GeneralLinear.IntegralPointsPresentation.mulEquiv`. In particular, polynomial conditions on
 matrix entries can be imposed directly on the coordinate algebra, without replacing the
 scheme by its field-valued points.
+
+Let `O` be the coordinate algebra. The identity of `O` corresponds to the *universal point*
+`ChevalleyDatum.universalPoint` with values in `O`, whose matrix is the universal matrix. Every
+point `g` over a commutative ring `A` is its image under a unique ring homomorphism `O → A`,
+evaluation at `g` (`ChevalleyDatum.evalRingHom`): see
+`ChevalleyDatum.map_evalRingHom_universalPoint` and
+`ChevalleyDatum.coordinateHopfAlgebra_ringHom_ext`.
 
 The construction uses the quotient presentation of the Kostant toral closure and the
 matrix-point equivalence in
@@ -122,6 +130,89 @@ theorem map_ofConv_symm_coordinateMatrix {A : Type*} [CommRing A] [Algebra ℤ A
         (((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv =
       ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A) := by
   rw [D.map_coordinateMatrix, toConv_ofConv, MulEquiv.apply_symm_apply]
+
+/-- The universal point of the group scheme of a Chevalley datum, with values in its coordinate
+algebra: the point corresponding to the identity homomorphism. -/
+def universalPoint : D.points D.coordinateHopfAlgebra :=
+  (D.pointsPresentation _).mulEquiv (A := CommAlgCat.of ℤ D.coordinateHopfAlgebra)
+    (toConv (AlgHom.id ℤ _))
+
+/-- The matrix of the universal point is the universal matrix. -/
+@[simp]
+theorem coe_universalPoint :
+    ((D.universalPoint : Matrix.GeneralLinearGroup (Fin D.dim) D.coordinateHopfAlgebra) :
+      Matrix (Fin D.dim) (Fin D.dim) D.coordinateHopfAlgebra) = D.coordinateMatrix := by
+  rw [universalPoint, ← D.map_coordinateMatrix, AlgHom.coe_id, Matrix.map_id]
+
+/-- Specializing the universal point along `f` gives the point corresponding to `f`. -/
+theorem map_universalPoint {A : Type*} [CommRing A] [Algebra ℤ A]
+    (f : D.coordinateHopfAlgebra →ₐ[ℤ] A) :
+    (D.pointsPresentation _).map (D.pointsPresentation A) f.toRingHom D.universalPoint =
+      (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) (toConv f) := by
+  refine Subtype.ext <| Units.ext ?_
+  rw [← D.map_coordinateMatrix, GeneralLinear.IntegralPointsPresentation.coe_map,
+    Matrix.GeneralLinearGroup.val_map_apply, coe_universalPoint, AlgHom.toRingHom_eq_coe,
+    AlgHom.coe_toRingHom]
+
+/-- The ring homomorphism out of the coordinate algebra corresponding to a point: evaluation of
+regular functions at the point. -/
+def evalRingHom {A : Type*} [CommRing A] (g : D.points A) : D.coordinateHopfAlgebra →+* A :=
+  (((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv.toRingHom
+
+/-- Every point is the specialization of the universal point along evaluation at the point. -/
+@[simp↓]
+theorem map_evalRingHom_universalPoint {A : Type*} [CommRing A] (g : D.points A) :
+    (D.pointsPresentation _).map (D.pointsPresentation A) (D.evalRingHom g) D.universalPoint =
+      g := by
+  rw [evalRingHom, map_universalPoint, toConv_ofConv, MulEquiv.apply_symm_apply]
+
+/-- Homomorphisms out of the coordinate algebra agree if they agree on the universal point. -/
+theorem coordinateHopfAlgebra_ringHom_ext {A : Type*} [CommRing A]
+    {f g : D.coordinateHopfAlgebra →+* A}
+    (h : (D.pointsPresentation _).map (D.pointsPresentation A) f D.universalPoint =
+      (D.pointsPresentation _).map (D.pointsPresentation A) g D.universalPoint) : f = g := by
+  have hmap (φ : D.coordinateHopfAlgebra →+* A) :
+      (D.pointsPresentation _).map (D.pointsPresentation A) φ D.universalPoint =
+        (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) (toConv φ.toIntAlgHom') := by
+    rw [← map_universalPoint, AlgHom.toRingHom_eq_coe, RingHom.toIntAlgHom'_toRingHom]
+  rw [hmap, hmap] at h
+  have h' : f.toIntAlgHom' = g.toIntAlgHom' :=
+    toConv_injective (((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).injective h)
+  rw [← f.toIntAlgHom'_toRingHom, h', RingHom.toIntAlgHom'_toRingHom]
+
+/-- Evaluation at the universal point is the identity. -/
+@[simp↓]
+theorem evalRingHom_universalPoint : D.evalRingHom D.universalPoint = RingHom.id _ := by
+  apply D.coordinateHopfAlgebra_ringHom_ext
+  rw [map_evalRingHom_universalPoint, GeneralLinear.IntegralPointsPresentation.map_id,
+    MonoidHom.id_apply]
+
+/-- Evaluating the universal matrix at a point gives the matrix of the point. -/
+@[simp↓]
+theorem map_evalRingHom_coordinateMatrix {A : Type*} [CommRing A] (g : D.points A) :
+    D.coordinateMatrix.map (D.evalRingHom g) =
+      ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A) := by
+  conv_rhs => rw [← D.map_evalRingHom_universalPoint g]
+  rw [GeneralLinear.IntegralPointsPresentation.coe_map, Matrix.GeneralLinearGroup.val_map_apply,
+    coe_universalPoint]
+
+/-- Evaluation at a point is the homomorphism corresponding to it under the representing
+equivalence, for any `ℤ`-algebra structure on the value ring. -/
+theorem evalRingHom_eq_mulEquiv_symm {A : Type*} [CommRing A] [Algebra ℤ A] (g : D.points A) :
+    D.evalRingHom g =
+      (((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv.toRingHom := by
+  apply D.coordinateHopfAlgebra_ringHom_ext
+  rw [map_evalRingHom_universalPoint, map_universalPoint, toConv_ofConv, MulEquiv.apply_symm_apply]
+
+/-- Evaluation at a specialized point is evaluation at the point followed by the specialization. -/
+@[simp↓]
+theorem evalRingHom_map {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B) (g : D.points A) :
+    D.evalRingHom ((D.pointsPresentation A).map (D.pointsPresentation B) f g) =
+      f.comp (D.evalRingHom g) := by
+  apply D.coordinateHopfAlgebra_ringHom_ext
+  rw [map_evalRingHom_universalPoint,
+    GeneralLinear.IntegralPointsPresentation.map_comp _ (D.pointsPresentation A),
+    MonoidHom.comp_apply, map_evalRingHom_universalPoint]
 
 end
 
