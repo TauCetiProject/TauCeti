@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Algebraic.Denominator
 public import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.RingTheory.Localization.Integral
+import TauCeti.RingTheory.Localization.Integral
 
 /-!
 # Denominators of algebraic elements
@@ -73,17 +73,8 @@ theorem natDenominator_ne_zero_iff_isAlgebraic {S : Type*} [CommRing S] {x : S} 
 theorem denominator_ne_zero_iff_isAlgebraic_of_isFractionRing (R K : Type*) {S : Type*}
     [CommRing R] [IsPrincipalIdealRing R] [IsReduced R] [CommRing K] [Algebra R K]
     [IsFractionRing R K] [CommRing S] [Algebra R S] [Algebra K S] [IsScalarTower R K S] {x : S} :
-    denominator R x ≠ 0 ↔ IsAlgebraic K x := by
-  rw [denominator_ne_zero_iff_isAlgebraic]
-  constructor <;> rintro ⟨p, hp, px⟩
-  · refine ⟨p.map (algebraMap R K), ?_, by rwa [Polynomial.aeval_map_algebraMap]⟩
-    exact fun h ↦ hp (Polynomial.map_injective _ (IsFractionRing.injective R K) (by simpa using h))
-  · obtain ⟨b, hb, hbp⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors R) p
-    refine ⟨IsLocalization.integerNormalization (nonZeroDivisors R) p, fun h ↦ hp ?_,
-      IsLocalization.integerNormalization_aeval_eq_zero _ p px⟩
-    rw [h, Polynomial.map_zero, ← IsScalarTower.algebraMap_smul K] at hbp
-    have hu : IsUnit (algebraMap R K b) := IsLocalization.map_units K ⟨b, hb⟩
-    exact hu.smul_left_cancel.mp (by simpa using hbp.symm)
+    denominator R x ≠ 0 ↔ IsAlgebraic K x :=
+  denominator_ne_zero_iff_isAlgebraic.trans (IsFractionRing.isAlgebraic_iff_of_commRing R K)
 
 /-- In a `ℚ`-algebra, the natural-number denominator of `x` is nonzero iff `x` is algebraic over
 `ℚ`. -/
@@ -94,7 +85,10 @@ theorem natDenominator_ne_zero_iff_isAlgebraic_rat {S : Type*} [CommRing S] [Alg
 
 /-- Given a finite subset `T` of an `R`-algebra whose elements are algebraic over `R` (with `R`
 nontrivial and without zero divisors), there exists a nonzero scalar `y : R` such that `y • x` is
-integral over `R` for every `x ∈ T`. -/
+integral over `R` for every `x ∈ T`.
+
+The proof is adapted from Mathlib's `Algebra.IsAlgebraic.exists_integral_multiples`
+(`Mathlib/RingTheory/Algebraic/Integral.lean`), which assumes the whole algebra is algebraic. -/
 theorem exists_integral_multiples (R : Type*) {S : Type*} [CommRing R] [NoZeroDivisors R]
     [Nontrivial R] [Ring S] [Algebra R S] (T : Finset S) (hT : ∀ x ∈ T, IsAlgebraic R x) :
     ∃ y ≠ (0 : R), ∀ x ∈ T, IsIntegral R (y • x) := by

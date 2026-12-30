@@ -56,6 +56,9 @@ Mathlib's `IsLocalization.integralClosure` states this for the literal subalgebr
 * `RingHom.IsIntegralElem.exists_leadingCoeff_eq_C_eval₂_eq_zero`: for `K` the fraction ring of
   `R`, integral dependence over `K[y₁, …, y_e]` gives an equation over `R[y₁, …, y_e]` whose
   leading coefficient is a nonzerodivisor of `R`.
+* `IsLocalization.isAlgebraic_iff`, `IsFractionRing.isAlgebraic_iff_of_commRing`: an element of a
+  ring is algebraic over a commutative ring `R` iff it is algebraic over a localization of `R` at
+  nonzerodivisors (in particular, over the total ring of fractions of `R`).
 -/
 
 public section
@@ -379,5 +382,35 @@ theorem RingHom.IsIntegralElem.exists_leadingCoeff_eq_C_eval₂_eq_zero {σ R K 
       Polynomial.smul_eq_C_mul, Polynomial.leadingCoeff_mul_monic hP, Polynomial.leadingCoeff_C]
   · rw [← MvPolynomial.algebraMap_def]
     exact IsLocalization.integerNormalization_eval₂_eq_zero N f P hPz
+
+/-- An element of a ring `S` is algebraic over a commutative ring `R` iff it is algebraic over a
+localization `K` of `R` at a submonoid `M` of nonzerodivisors.
+
+The proof adapts Mathlib's `IsFractionRing.isAlgebraic_iff`
+(`Mathlib/RingTheory/Localization/Integral.lean`) from fraction fields of domains to localizations
+at nonzerodivisors of arbitrary commutative rings. -/
+theorem IsLocalization.isAlgebraic_iff {R : Type*} [CommRing R] (M : Submonoid R) (K : Type*)
+    {S : Type*} [CommRing K] [Algebra R K] [IsLocalization M K] (hM : M ≤ nonZeroDivisors R)
+    [Ring S] [Algebra R S] [Algebra K S] [IsScalarTower R K S] {x : S} :
+    IsAlgebraic R x ↔ IsAlgebraic K x := by
+  refine ⟨fun h ↦ h.extendScalars (IsLocalization.injective K hM), ?_⟩
+  rintro ⟨p, hp, px⟩
+  obtain ⟨b, hb, hbp⟩ := IsLocalization.integerNormalization_spec M p
+  refine ⟨IsLocalization.integerNormalization M p, fun h ↦ hp ?_, ?_⟩
+  · rw [h, Polynomial.map_zero, ← IsScalarTower.algebraMap_smul K] at hbp
+    have hu : IsUnit (algebraMap R K b) := IsLocalization.map_units K ⟨b, hb⟩
+    exact hu.smul_left_cancel.mp (by simpa using hbp.symm)
+  · rw [← Polynomial.aeval_map_algebraMap K, hbp, ← IsScalarTower.algebraMap_smul K,
+      map_smul, px, smul_zero]
+
+/-- An element of a ring `S` is algebraic over a commutative ring `R` iff it is algebraic over its
+total ring of fractions `K`. This generalizes Mathlib's `IsFractionRing.isAlgebraic_iff`
+(`Mathlib/RingTheory/Localization/Integral.lean`) from fraction fields of domains to total rings of
+fractions of arbitrary commutative rings. -/
+theorem IsFractionRing.isAlgebraic_iff_of_commRing (R K : Type*) {S : Type*}
+    [CommRing R] [CommRing K] [Algebra R K] [IsFractionRing R K]
+    [Ring S] [Algebra R S] [Algebra K S] [IsScalarTower R K S] {x : S} :
+    IsAlgebraic R x ↔ IsAlgebraic K x :=
+  IsLocalization.isAlgebraic_iff (nonZeroDivisors R) K le_rfl
 
 end
