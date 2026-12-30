@@ -21,16 +21,16 @@ diagonal by algebraic spaces passes to 2-fibre products and to stacks in groupoi
 algebraic spaces over a given one.
 
 Let `P` be a property of morphisms of algebraic spaces such that `f` has `P` whenever `f ≫ g` does,
-for instance being unramified. Then the representable property `P` cancels in the same way for
-morphisms `f : X ⟶ G` to an algebraic space and morphisms `g : G ⟶ H` of algebraic spaces.
+for instance being unramified. Then the representable property `P` cancels in the same way: if `g`
+is representable by algebraic spaces and `f ≫ g` has `P`, so does `f`.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpace.isRepresentableBySpaces`: morphisms between
   pseudofunctors representable by algebraic spaces.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_postcomp`: cancellation.
-* `TauCeti.AlgebraicGeometry.RepresentableProperty.of_comp_ofSheafMap`: cancellation for
-  representable properties, over algebraic spaces.
+* `TauCeti.AlgebraicGeometry.RepresentableProperty.of_postcomp`: cancellation for representable
+  properties.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_comp_fst_of_comp_snd`: a morphism to a
   2-fibre product `X ×_Z Y` is representable by algebraic spaces if its composites to `X`, `Y` and
   `Z` are.
@@ -100,14 +100,14 @@ theorem IsRepresentableBySpaces.of_postcomp {f : X ⟶ Y} {g : Y ⟶ Z}
           ((isRepresentableBySpaces_iff _).1
             (hXT.isRepresentableBySpaces hYT (twoFiberProduct.fst.{u + 1, u} p f)) s))
 
-/-- **Cancellation over algebraic spaces.** Let `P` respect isomorphisms, be tested on schemes over
-the target and have the property that, for morphisms of algebraic spaces, `f` has `P` whenever
-`f ≫ g` does; for instance `P` is being unramified. Let `f : X ⟶ G` be a morphism to an algebraic
-space and `g : G ⟶ H` a morphism of algebraic spaces. If `f ≫ g` has the representable property `P`,
-so does `f`. -/
-theorem RepresentableProperty.of_comp_ofSheafMap {P : MorphismProperty SchemePresheaf.{u}}
-    [P.RespectsIso] [Spaces.IsTestedOnSchemes P]
-    [(P.inverseImage Spaces.AlgSpace.toPresheaf.{u}).HasOfPostcompProperty ⊤]
+section RepresentableProperty
+
+variable {P : MorphismProperty SchemePresheaf.{u}} [P.RespectsIso] [Spaces.IsTestedOnSchemes P]
+  [(P.inverseImage Spaces.AlgSpace.toPresheaf.{u}).HasOfPostcompProperty ⊤]
+
+/-- Cancellation of a representable property for a morphism `f : X ⟶ G` to an algebraic space and a
+morphism `g : G ⟶ H` of algebraic spaces. -/
+private theorem RepresentableProperty.of_comp_ofSheafMap
     {G H : Sheaf Scheme.fppfTopology.{u} (Type u)} (hG : Spaces.IsAlgebraicSpace G.obj)
     (hH : Spaces.IsAlgebraicSpace H.obj) {f : X ⟶ (StackInGroupoids.ofSheaf G).toSchPseudofunctor}
     (g : G ⟶ H)
@@ -133,6 +133,46 @@ theorem RepresentableProperty.of_comp_ofSheafMap {P : MorphismProperty SchemePre
   let H' : Spaces.AlgSpace.{u} := ⟨H.obj, hH⟩
   exact MorphismProperty.of_postcomp (P.inverseImage Spaces.AlgSpace.toPresheaf) (W' := ⊤)
     (ObjectProperty.homMk α.hom : F' ⟶ G') (ObjectProperty.homMk g.hom : G' ⟶ H') trivial h'
+
+/-- **Cancellation for representable properties.** Let `P` respect isomorphisms, be tested on
+schemes over the target and have the property that, for morphisms of algebraic spaces, `f` has `P`
+whenever `f ≫ g` does; for instance `P` is being unramified. If `g : Y ⟶ Z` is representable by
+algebraic spaces and `f ≫ g : X ⟶ Z` has the representable property `P`, so does `f : X ⟶ Y`. -/
+theorem RepresentableProperty.of_postcomp {f : X ⟶ Y} {g : Y ⟶ Z} (hg : IsRepresentableBySpaces g)
+    (hfg : RepresentableProperty P (f ≫ g)) : RepresentableProperty P f := by
+  refine representableProperty_iff_forall_fst.2 fun T y ↦ ?_
+  -- `Y_T = Y ×_Z T` has a presentation `γ` by an algebraic space `G`, over `T` through `ζ`.
+  let p := twoFiberProduct.fst.{u + 1, u} g (y ≫ g)
+  let q := twoFiberProduct.snd.{u + 1, u} g (y ≫ g)
+  obtain ⟨G, γ, hG, hγ⟩ := (isRepresentableBySpace_iff _).1
+    ((hg.baseChange_snd (y ≫ g)).isRepresentableBySpace (isRepresentableBySpace_ofScheme T))
+  obtain ⟨ζ, hζ⟩ := StackInGroupoids.exists_ofSheafMap_eq
+    (G := Scheme.fppfTopology.yoneda.obj T) (γ ≫ q)
+  let E := γ.equivalenceOfIsEquivalence
+  have hE := E.isEquivalence_inv_app
+  let c := twoFiberProduct.snd.{u + 1, u} f p
+  -- By the pasting law, `X ×_Y Y_T ⟶ Y_T ⟶ T` is the base change of `f ≫ g`.
+  have hcq : RepresentableProperty P (c ≫ q) :=
+    (representableProperty_iff_of_sourceEquiv
+      (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g (y ≫ g) f)
+      (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} g (y ≫ g) f).symm).2
+        (hfg.baseChange_snd (y ≫ g))
+  -- So `X ×_Y Y_T ⟶ Y_T` has `P`, by cancellation over the algebraic space `G`.
+  have hc : RepresentableProperty P c := by
+    refine (representableProperty_comp_iff_of_isEquivalence E.inv).1
+      (.of_comp_ofSheafMap hG (.yoneda_obj T) ζ
+        ((representableProperty_iff_of_iso ?_).2 hcq))
+    -- `rfl` identifies `E.hom` with `γ`.
+    exact whiskerLeftIso _ (eqToIso hζ.symm) ≪≫ α_ _ _ _ ≪≫
+      whiskerLeftIso c ((α_ _ _ _).symm ≪≫ whiskerRightIso E.counit q ≪≫ λ_ q)
+  -- `y` factors as `T ⟶ Y_T ⟶ Y`, so `T ×_Y X ⟶ T` is a base change of `X ×_Y Y_T ⟶ Y_T`.
+  have hp : RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} p f) :=
+    (representableProperty_iff_of_sourceEquiv (twoFiberProduct.swap.{u + 1, u} p f)
+      (twoFiberProduct.swapCompSnd.{u + 1, u} p f).symm).2 hc
+  exact hp.fst_of_iso_comp
+    (twoFiberProduct.liftCompFst.{u + 1, u} g (y ≫ g) y (𝟙 _) (λ_ (y ≫ g)).symm).symm
+
+end RepresentableProperty
 
 section TwoFiberProduct
 

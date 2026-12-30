@@ -59,7 +59,7 @@ theorem unramifiedSpace_diagonal (hX : IsDeligneMumford X) :
   have h := (StackInGroupoids.representableProperty_fst_prodMap_comp_fst_iff a a).2
     ((ha.etale.baseChange a).of_le fun _ _ _ ↦ Spaces.UnramifiedSpace.of_etale)
   exact (ha.smoothAtlas.representableProperty_diagonal_iff hX.diagonal).2
-    (.of_comp_ofSheafMap (.yoneda_obj _) (.yoneda_obj _) _ h)
+    (.of_postcomp (.ofSheafMap (.yoneda_obj _) (.yoneda_obj _) _) h)
 
 /-- **Automorphism group spaces are unramified.** For an object `x` over a scheme `T` of a
 Deligne-Mumford stack, the automorphism group space `G_x ⟶ T` is unramified. -/
