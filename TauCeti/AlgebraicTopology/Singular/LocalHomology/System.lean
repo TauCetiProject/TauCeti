@@ -25,7 +25,7 @@ orientation local system of `M`: a local orientation at `x` is a generator of
 `A = ModuleCat S` for a ring `S` it is a `TauCeti.LocalCoefficientSystem`.
 
 The transport is determined by compact convex sets in charts. Let `φ : M → E` be an open
-partial homeomorphism and let `K ⊆ φ.target` be compact and convex. For every `x` with
+partial homeomorphism and let `K ⊆ φ.target` be compact and convex. For every `x ∈ φ.source` with
 `φ x ∈ K`, the restriction `Hₖ(M, M ∖ φ.symm '' K) ⟶ Hₖ(M, M ∖ {x})` is an isomorphism
 (`TauCeti.isIso_localHomologyRestriction_symm_image`). The transport along a path inside
 `φ.symm '' K` is the unique map compatible with these restrictions at its two endpoints
@@ -744,7 +744,7 @@ section Chart
 variable {M : Type w} [TopologicalSpace M] {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Local homology is constant along a compact star-convex set in a chart.** If
-`K ⊆ φ.target` is compact and star-convex about `φ x ∈ K`, then the restriction
+`x ∈ φ.source` and `K ⊆ φ.target` is compact and star-convex about `φ x ∈ K`, then the restriction
 `Hₖ(M, M ∖ φ.symm '' K) ⟶ Hₖ(M, M ∖ {x})` is an isomorphism. -/
 theorem isIso_localHomologyRestriction_symm_image [T2Space M] (φ : OpenPartialHomeomorph M E)
     {K : Set E} {x : M} (hK : StarConvex ℝ (φ x) K) (hKc : IsCompact K) (hKφ : K ⊆ φ.target)
