@@ -293,6 +293,20 @@ theorem isoOfPointsIso_trans (e : F ≅ (algebraPointsFunctor R).obj X)
     simp only [Iso.trans_hom, (algebraPointsFunctor R).map_comp,
       algebraPointsFunctor_map_isoOfPointsIso_hom, Category.assoc, Iso.hom_inv_id_assoc]
 
+/-- The composition law `isoOfPointsIso_trans` for the underlying morphisms. -/
+@[reassoc (attr := simp)]
+theorem isoOfPointsIso_hom_comp_hom (e : F ≅ (algebraPointsFunctor R).obj X)
+    (e' : F ≅ (algebraPointsFunctor R).obj Y) (e'' : F ≅ (algebraPointsFunctor R).obj Z) :
+    (isoOfPointsIso e e').hom ≫ (isoOfPointsIso e' e'').hom = (isoOfPointsIso e e'').hom :=
+  congrArg Iso.hom (isoOfPointsIso_trans e e' e'')
+
+/-- The composition law `isoOfPointsIso_trans` for the inverses. -/
+@[reassoc (attr := simp)]
+theorem isoOfPointsIso_inv_comp_inv (e : F ≅ (algebraPointsFunctor R).obj X)
+    (e' : F ≅ (algebraPointsFunctor R).obj Y) (e'' : F ≅ (algebraPointsFunctor R).obj Z) :
+    (isoOfPointsIso e' e'').inv ≫ (isoOfPointsIso e e').inv = (isoOfPointsIso e e'').inv :=
+  congrArg Iso.inv (isoOfPointsIso_trans e e' e'')
+
 @[simp]
 theorem isoOfPointsIso_symm (e : F ≅ (algebraPointsFunctor R).obj X)
     (e' : F ≅ (algebraPointsFunctor R).obj Y) :

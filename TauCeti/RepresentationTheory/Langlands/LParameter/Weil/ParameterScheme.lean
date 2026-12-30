@@ -287,22 +287,42 @@ theorem parameterSchemeIsoOfGenerators_symm :
         hτ' hΔ' hρ hφ hτ hΔ :=
   Iso.isoOfPointsIso_symm _ _
 
+variable {Δ'' : Subgroup (tameQuotient K)} {υ : WeilDiscretization Δ'' →* Aut H}
+  (hυ : ∀ x, υ x = ρ (η.comp (continuousToWeil Δ'') x)) {φ'' : WeilGroup K}
+  (hφ'' : IsArithFrobeniusLift K (weilToAbsolute K φ'')) {τ'' : inertiaSubgroup K}
+  (hτ'' : (Subgroup.zpowers (inertiaTameCharacter K τ'')).topologicalClosure = ⊤)
+  (hΔ'' : Δ'' = Subgroup.closure {toTameQuotient K τ'', toTameQuotient K (weilToAbsolute K φ'')})
+
 /-- The isomorphisms `parameterSchemeIsoOfGenerators` for three choices of an arithmetic Frobenius
 lift and a topological generator of tame inertia are compatible. -/
 @[simp]
-theorem parameterSchemeIsoOfGenerators_trans {Δ'' : Subgroup (tameQuotient K)}
-    {υ : WeilDiscretization Δ'' →* Aut H} (hυ : ∀ x, υ x = ρ (η.comp (continuousToWeil Δ'') x))
-    {φ'' : WeilGroup K} (hφ'' : IsArithFrobeniusLift K (weilToAbsolute K φ''))
-    {τ'' : inertiaSubgroup K}
-    (hτ'' : (Subgroup.zpowers (inertiaTameCharacter K τ'')).topologicalClosure = ⊤)
-    (hΔ'' : Δ'' = Subgroup.closure
-      {toTameQuotient K τ'', toTameQuotient K (weilToAbsolute K φ'')}) :
+theorem parameterSchemeIsoOfGenerators_trans :
     parameterSchemeIsoOfGenerators hρ hf hp hη hφ hηφ hτ hΔ hσ hφ' hτ' hΔ' ≪≫
         parameterSchemeIsoOfGenerators hσ hf hp hη hφ'
           (isOfFinOrder_apply_of_isArithFrobeniusLift_of_isOfFinOrder hη hφ hηφ φ')
           hτ' hΔ' hυ hφ'' hτ'' hΔ'' =
       parameterSchemeIsoOfGenerators hρ hf hp hη hφ hηφ hτ hΔ hυ hφ'' hτ'' hΔ'' :=
   Iso.isoOfPointsIso_trans _ _ _
+
+/-- The composition law `parameterSchemeIsoOfGenerators_trans` for the underlying morphisms. -/
+@[reassoc (attr := simp)]
+theorem parameterSchemeIsoOfGenerators_hom_comp_hom :
+    (parameterSchemeIsoOfGenerators hρ hf hp hη hφ hηφ hτ hΔ hσ hφ' hτ' hΔ').hom ≫
+        (parameterSchemeIsoOfGenerators hσ hf hp hη hφ'
+          (isOfFinOrder_apply_of_isArithFrobeniusLift_of_isOfFinOrder hη hφ hηφ φ')
+          hτ' hΔ' hυ hφ'' hτ'' hΔ'').hom =
+      (parameterSchemeIsoOfGenerators hρ hf hp hη hφ hηφ hτ hΔ hυ hφ'' hτ'' hΔ'').hom :=
+  Iso.isoOfPointsIso_hom_comp_hom _ _ _
+
+/-- The composition law `parameterSchemeIsoOfGenerators_trans` for the inverses. -/
+@[reassoc (attr := simp)]
+theorem parameterSchemeIsoOfGenerators_inv_comp_inv :
+    (parameterSchemeIsoOfGenerators hσ hf hp hη hφ'
+          (isOfFinOrder_apply_of_isArithFrobeniusLift_of_isOfFinOrder hη hφ hηφ φ')
+          hτ' hΔ' hυ hφ'' hτ'' hΔ'').inv ≫
+        (parameterSchemeIsoOfGenerators hρ hf hp hη hφ hηφ hτ hΔ hσ hφ' hτ' hΔ').inv =
+      (parameterSchemeIsoOfGenerators hρ hf hp hη hφ hηφ hτ hΔ hυ hφ'' hτ'' hΔ'').inv :=
+  Iso.isoOfPointsIso_inv_comp_inv _ _ _
 
 end Generators
 
