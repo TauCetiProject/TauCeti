@@ -54,6 +54,7 @@ theorem length_historyMarks (i₀ : ι a) (p : Path a b) (d : p.Degrees ι) :
   | cons p e ih => simp [ih]
 
 /-- At a cut, the second block starts with the degree reached by the first. -/
+@[simp]
 theorem historyMarks_comp (i₀ : ι a) (p : Path a b) (q : Path b c)
     (d : p.Degrees ι) (d' : q.Degrees ι) :
     (p.comp q).historyMarks mark i₀ ((degreesComp (ι := ι) p q).symm (d, d')) =
