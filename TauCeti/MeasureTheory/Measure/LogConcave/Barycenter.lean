@@ -31,7 +31,8 @@ The proof has two steps.
 * An entropy bound (`TauCeti.LogConcave.lintegral_mul_log_iSup_div_le`): with `M = sup f`,
   `∫ f log (M / f) ≤ n ∫ f`. Comparing `f` with its rescalings `x ↦ f (x₁ + t⁻¹ (x - x₁))` about
   points `x₁` gives `M ^ (t - 1) ∫ f ≤ t ^ n ∫ f ^ t` for `t ≥ 1`; differentiating at `t = 1`
-  gives the bound.
+  gives the bound. This is the argument of Bobkov and Madiman for their entropy bound
+  `h(f) ≤ n + log ‖f‖∞⁻¹` for log-concave probability densities.
 * The probability measure proportional to `f μ` is carried by the open convex set
   `interior (support f)`, which therefore contains its barycenter `b`, and Jensen's inequality
   for the concave function `log f` there (`ConcaveOn.le_map_integral_of_isOpen`) bounds
@@ -55,6 +56,8 @@ moment measures.
 
 * M. Fradelizi, *Sections of convex bodies through their centroid*, Arch. Math. (Basel) 69
   (1997), 515–522.
+* S. Bobkov and M. Madiman, *The entropy per coordinate of a random vector is highly constrained
+  under convexity conditions*, IEEE Trans. Inform. Theory 57 (2011), 4940–4954.
 * S. Brazitikos, A. Giannopoulos, P. Valettas and B.-H. Vritsiou, *Geometry of Isotropic Convex
   Bodies*, Mathematical Surveys and Monographs 196, American Mathematical Society, 2014,
   Chapter 2.
@@ -71,9 +74,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {f : E → ℝ≥0∞}
 
 /-- Comparison with the rescalings of a log-concave function: for `t ≥ 1`,
-`(sup f) ^ (t - 1) * ∫ f ≤ t ^ n * ∫ f ^ t`. At a point `x₁`, log-concavity gives
-`f x₁ ^ (t - 1) * f x ≤ f (x₁ + t⁻¹ • (x - x₁)) ^ t`, and the homothety of ratio `t⁻¹` rescales
-the integral by `t ^ n`. -/
+`(sup f) ^ (t - 1) * ∫ f ≤ t ^ n * ∫ f ^ t`, as in Bobkov and Madiman (2011). At a point `x₁`,
+log-concavity gives `f x₁ ^ (t - 1) * f x ≤ f (x₁ + t⁻¹ • (x - x₁)) ^ t`, and the homothety of
+ratio `t⁻¹` rescales the integral by `t ^ n`. -/
 private theorem iSup_rpow_mul_lintegral_le (hf : LogConcave f) {t : ℝ} (ht : 1 ≤ t) :
     (⨆ y, f y) ^ (t - 1) * ∫⁻ x, f x ∂μ ≤
       ENNReal.ofReal (t ^ finrank ℝ E) * ∫⁻ x, f x ^ t ∂μ := by
@@ -209,7 +212,8 @@ private theorem lintegral_mul_log_iSup_div_le_of_ne (hf : LogConcave f)
 finite-dimensional real normed space `E`, with `M = sup f`,
 `∫ f log (M / f) ≤ (finrank E) * ∫ f` against every additive Haar measure. Equivalently, for
 `f = e ^ (-ψ)` with `ψ` convex, `∫ (ψ - inf ψ) e ^ (-ψ) ≤ n ∫ e ^ (-ψ)`. Equality holds for
-`f (t) = e ^ (-t)` on `[0, ∞)`. -/
+`f (t) = e ^ (-t)` on `[0, ∞)`. For a probability density `f` this is the entropy bound
+`h(f) ≤ n + log ‖f‖∞⁻¹` of Bobkov and Madiman (2011), and the proof follows theirs. -/
 theorem lintegral_mul_log_iSup_div_le (hf : LogConcave f) :
     ∫⁻ x, f x * ENNReal.ofReal (Real.log ((⨆ y, f y).toReal / (f x).toReal)) ∂μ ≤
       finrank ℝ E * ∫⁻ x, f x ∂μ := by
