@@ -47,6 +47,8 @@ permutations of products and powers of automorphisms is recorded.
   the reverse order.
 * `RootPairing.Equiv.weightEquiv_comp` and `RootPairing.Equiv.coweightEquiv_comp`: the weight- and
   coweight-space equivalences of a composite.
+* `RootPairing.Equiv.weightEquiv_symm` and `RootPairing.Equiv.coweightEquiv_symm`: the weight- and
+  coweight-space equivalences of an inverse.
 * `RootPairing.Equiv.weightEquiv_autCongr_apply`,
   `RootPairing.Equiv.coweightEquiv_autCongr_apply` and
   `RootPairing.Equiv.indexEquiv_autCongr_apply`: the weight-space map, the coweight-space map and
@@ -130,6 +132,21 @@ theorem coweightEquiv_comp (e : P.Equiv Q) (f : Q.Equiv S) :
       f.coweightEquiv ≪≫ₗ e.coweightEquiv :=
   LinearEquiv.ext fun _ ↦ rfl
 
+/-- The weight-space equivalence of an inverse is the inverse of the weight-space equivalence. -/
+@[simp]
+theorem weightEquiv_symm (e : P.Equiv Q) :
+    (RootPairing.Equiv.symm P Q e).weightEquiv = e.weightEquiv.symm := by
+  ext x
+  simp
+
+/-- The coweight-space equivalence of an inverse is the inverse of the coweight-space
+equivalence. -/
+@[simp]
+theorem coweightEquiv_symm (e : P.Equiv Q) :
+    (RootPairing.Equiv.symm P Q e).coweightEquiv = e.coweightEquiv.symm := by
+  ext x
+  simp
+
 /-- The inverse of a composite of equivalences is the composite of the inverses, in the reverse
 order. -/
 @[simp]
@@ -159,6 +176,10 @@ def autCongr (e : P.Equiv Q) : Aut P ≃* Aut Q where
 
 theorem autCongr_apply (e : P.Equiv Q) (g : Aut P) :
     e.autCongr g = .comp e (.comp g (.symm P Q e)) :=
+  (rfl)
+
+/-- The unit of the automorphism group is the identity equivalence. -/
+theorem one_eq_id : (1 : Aut P) = RootPairing.Equiv.id P :=
   (rfl)
 
 /-- The inverse in the automorphism group is the inverse equivalence. -/

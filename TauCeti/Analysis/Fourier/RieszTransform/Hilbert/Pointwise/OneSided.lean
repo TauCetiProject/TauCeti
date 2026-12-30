@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Ei
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.SpecialFunctions.Integrals.HalfLineRational
 import TauCeti.Topology.Algebra.Order.Field
 
@@ -23,24 +24,30 @@ of `TauCeti.HasHilbertTransformAt`:
   where `Real.log x = log |x|`.
 
 The point `x = 0` is excluded in both: there the truncated integrals tend to `-∞` (this is not
-formalized here).
+formalized here). For the reciprocal at `x = -1` the integral is `-π⁻¹ ∫_0^∞ (1 + t)⁻² dt = -π⁻¹`,
+while the formula reads `0` by the convention for division by zero.
 
-For the exponential, the substitution `s = a (t - x)` turns the truncated integral at `x` into
-`-π⁻¹ e^{-a x}` times the integral of `e^{-s} / s` over `[-a x, ∞) \ (-a ε, a ε)`. The negative of
-this integral tends to the principal value `Ei (a x) = -⨍_{-a x}^∞ e^{-s} / s ds`
-(`TauCeti.Real.tendsto_expIntegralEi_Ici`, DLMF 6.2.5). For the reciprocal,
-`y ↦ (1 + x)⁻¹ (log (1 + y) - log (x - y))` is an antiderivative of `y ↦ 1 / ((x - y) (1 + y))`
-(by the partial fractions
+For the exponential, the substitution `s = a (x - y)` turns the truncated integral at `x` into
+`π⁻¹ e^{-a x}` times the integral of `eˢ / s` over `{s ≤ a x, |s| > a ε}`
+(`TauCeti.hilbertTruncated_indicator_exp_neg`). As `ε → 0⁺` these integrals tend to the principal
+value `Ei (a x) = ⨍_{-∞}^{a x} eˢ / s ds` (`TauCeti.Real.tendsto_expIntegralEi`, DLMF 6.2.5).
+
+For the reciprocal, `y ↦ (1 + x)⁻¹ (log (1 + y) - log (x - y))` is an antiderivative of
+`y ↦ 1 / ((x - y) (1 + y))` (by the partial fractions
 `1 / ((x - y) (1 + y)) = (1 + x)⁻¹ (1 / (x - y) + 1 / (1 + y))`); for `x < 0` the truncated
 integrals are eventually constant, and for `0 < ε < x` they are
 `π⁻¹ (1 + x)⁻¹ (log (1 + x - ε) - log (1 + x + ε) + log x)`.
 
 ## Main results
 
+* `TauCeti.hilbertTruncated_indicator_exp_neg`: the truncated Hilbert transform of the one-sided
+  exponential, for every `ε`.
 * `TauCeti.hasHilbertTransformAt_indicator_exp_neg_of_ne_zero`: the one-sided exponential at
   every `x ≠ 0`, with the value `π⁻¹ e^{-a x} Ei (a x)`.
-* `TauCeti.hasHilbertTransformAt_indicator_exp_neg`: the same, with the value written through
-  `E₁` for `x < 0`.
+* `TauCeti.hasHilbertTransformAt_indicator_exp_neg_of_neg`: the same for `x < 0`, with the value
+  `-π⁻¹ e^{a |x|} E₁ (a |x|)`.
+* `TauCeti.hasHilbertTransformAt_indicator_exp_neg`: both signs together, with the value written
+  through `Ei` for `x > 0` and through `E₁` for `x < 0`.
 * `TauCeti.hasHilbertTransformAt_indicator_inv_one_add`: the one-sided reciprocal.
 
 ## References
@@ -55,54 +62,42 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Set
-open scoped Real Topology
+open scoped Pointwise Real Topology
 
 namespace TauCeti
 
-/-- The integrand of the truncated Hilbert integral of the one-sided exponential, after the
-substitution `s = a (y - x)`, using a closed exclusion interval. -/
-private theorem mul_indicator_exp_neg_div_eq {a : ℝ} (ha : 0 < a) (x ε y : ℝ) :
-    a * (Ici (-(a * x)) \ Icc (-(a * ε)) (a * ε)).indicator (fun s => Real.exp (-s) / s)
-        (a * (y - x)) =
-      -Real.exp (a * x) * {y : ℝ | ε < |x - y|}.indicator
-        (fun y => (x - y)⁻¹ • (Ici (0 : ℝ)).indicator (fun t => Real.exp (-a * t)) y) y := by
-  have h1 : a * (y - x) ∈ Ici (-(a * x)) ↔ y ∈ Ici 0 := by
-    simp only [mem_Ici, mul_sub]
-    constructor <;> intro h <;> nlinarith
-  have h2 : a * (y - x) ∈ Icc (-(a * ε)) (a * ε) ↔ |x - y| ≤ ε := by
-    rw [mem_Icc, ← abs_le]
-    simp only [abs_mul, abs_of_pos ha, mul_le_mul_iff_right₀ ha, abs_sub_comm y x]
-  simp only [smul_eq_mul, ← Set.indicator_mul_right (Ici 0) (fun t => (x - t)⁻¹),
-    Set.indicator_indicator]
-  simp only [Set.indicator, mem_inter_iff, mem_ofPred_eq, Set.mem_sdiff, h1, h2, not_le,
-    and_comm]
-  split
-  · rw [← mul_div_assoc, mul_div_mul_left _ _ ha.ne']
-    rw [show -(a * (y - x)) = -a * y + a * x by ring, Real.exp_add, ← neg_sub x y]
-    simp only [div_eq_mul_inv, inv_neg]
-    ring
-  · simp
-
-/-- The truncated Hilbert integral of the one-sided exponential, after the substitution
-`s = a (y - x)`, for every real `ε`. -/
-private theorem hilbertTruncated_indicator_exp_neg {a : ℝ} (ha : 0 < a) (x ε : ℝ) :
-    hilbertTruncated ((Ici (0 : ℝ)).indicator fun t => Real.exp (-a * t)) ε x =
+/-- **The truncated Hilbert transform of the one-sided exponential.** For `a > 0` and every `ε`,
+the substitution `s = a (x - y)` writes the truncation of `1_{t ≥ 0} e^{-a t}` at `x` as
+`π⁻¹ e^{-a x}` times the integral of `eˢ / s` over `{s | a ε < |s|, s ≤ a x}`. -/
+theorem hilbertTruncated_indicator_exp_neg {a : ℝ} (ha : 0 < a) (ε x : ℝ) :
+    hilbertTruncated ((Ici 0).indicator fun t ↦ Real.exp (-a * t)) ε x =
       π⁻¹ * Real.exp (-a * x) *
-        -∫ s in Ici (-(a * x)) \ Ioo (-(a * ε)) (a * ε), Real.exp (-s) / s := by
-  set T := Ici (-(a * x)) \ Icc (-(a * ε)) (a * ε)
-  have hsub : ∫ s in T, Real.exp (-s) / s =
-      ∫ y, a * T.indicator (fun s => Real.exp (-s) / s) (a * (y - x)) := by
-    rw [← integral_indicator (measurableSet_Ici.diff measurableSet_Icc), integral_const_mul]
-    rw [integral_sub_right_eq_self (fun y => T.indicator (fun s => Real.exp (-s) / s) (a * y)) x,
-      Measure.integral_comp_mul_left]
-    simp only [T, abs_inv, abs_of_pos ha, smul_eq_mul, mul_inv_cancel_left₀ ha.ne']
-  have heq : Ici (-(a * x)) \ Ioo (-(a * ε)) (a * ε) =ᵐ[volume] T :=
-    ae_eq_set_sdiff (by rfl) Ioo_ae_eq_Icc
-  rw [setIntegral_congr_set heq, hsub]
-  simp only [T, mul_indicator_exp_neg_div_eq ha x ε]
-  rw [integral_const_mul, integral_indicator (measurableSet_lt measurable_const (by fun_prop))]
-  rw [hilbertTruncated_def, smul_eq_mul, neg_mul a x, Real.exp_neg]
-  field_simp
+        ∫ s in {s : ℝ | a * ε < |s|} ∩ Iic (a * x), Real.exp s / s := by
+  -- the centred integrand, written as a function of `a t` for the substitution below
+  have hfun : (fun t : ℝ ↦ (π * t)⁻¹ • (Ici 0).indicator (fun t ↦ Real.exp (-a * t)) (x - t))
+      = (Iic x).indicator fun t ↦
+        π⁻¹ * Real.exp (-a * x) * (a * (Real.exp (a * t) / (a * t))) := by
+    ext t
+    by_cases ht : t ≤ x
+    · rw [indicator_of_mem (show x - t ∈ Ici 0 from sub_nonneg.2 ht),
+        indicator_of_mem (show t ∈ Iic x from ht), smul_eq_mul, mul_div_assoc',
+        mul_div_mul_left _ _ ha.ne', mul_inv, show -a * (x - t) = -a * x + a * t by ring,
+        Real.exp_add]
+      ring
+    · rw [indicator_of_notMem (show x - t ∉ Ici 0 from fun h ↦ ht (sub_nonneg.1 h)),
+        indicator_of_notMem (show t ∉ Iic x from ht), smul_zero]
+  -- the image of the region of integration under `t ↦ a t`
+  have hset : a • ({t : ℝ | ε < |t|} ∩ Iic x) = {s : ℝ | a * ε < |s|} ∩ Iic (a * x) := by
+    ext s
+    rw [mem_smul_set_iff_inv_smul_mem₀ ha.ne', smul_eq_mul]
+    simp only [mem_inter_iff, mem_ofPred_eq, mem_Iic, abs_mul, abs_inv, abs_of_pos ha]
+    rw [lt_inv_mul_iff₀ ha, inv_mul_le_iff₀ ha]
+  rw [hilbertTruncated_eq_integral_hilbertKernel, hfun, setIntegral_indicator measurableSet_Iic,
+    integral_const_mul, integral_const_mul]
+  have hscale := Measure.setIntegral_comp_smul_of_pos volume (fun s : ℝ ↦ Real.exp s / s)
+    ({t : ℝ | ε < |t|} ∩ Iic x) ha
+  simp only [smul_eq_mul, Module.finrank_self, pow_one, hset] at hscale
+  rw [hscale, mul_inv_cancel_left₀ ha.ne']
 
 /-- **The one-sided exponential at `x ≠ 0`.** For `a > 0` and `x ≠ 0`,
 `H [e^{-a t} 1_{t ≥ 0}] (x) = π⁻¹ e^{-a x} Ei (a x)`. -/
@@ -111,9 +106,29 @@ theorem hasHilbertTransformAt_indicator_exp_neg_of_ne_zero {a : ℝ} (ha : 0 < a
     HasHilbertTransformAt ((Ici (0 : ℝ)).indicator fun t => Real.exp (-a * t))
       (π⁻¹ * Real.exp (-a * x) * Real.expIntegralEi (a * x)) x := by
   rw [hasHilbertTransformAt_iff_tendsto]
-  refine (((Real.tendsto_expIntegralEi_Ici (mul_ne_zero ha.ne' hx)).comp
-    (tendsto_const_mul_nhdsGT_zero ha)).const_mul (π⁻¹ * Real.exp (-a * x))).congr' ?_
-  exact Eventually.of_forall fun ε => (hilbertTruncated_indicator_exp_neg ha x ε).symm
+  simp only [hilbertTruncated_indicator_exp_neg ha]
+  refine (((Real.tendsto_expIntegralEi (mul_ne_zero ha.ne' hx)).comp
+    (tendsto_const_mul_nhdsGT_zero ha)).const_mul _).congr fun ε ↦ ?_
+  -- the truncated region and the region of DLMF 6.2.5 differ by the two points `± a ε`
+  have hS : {s : ℝ | a * ε < |s|} ∩ Iic (a * x) = Iic (a * x) \ Icc (-(a * ε)) (a * ε) := by
+    ext s
+    simp only [mem_inter_iff, mem_ofPred_eq, mem_Iic, Set.mem_sdiff, mem_Icc]
+    rw [← abs_le, not_le, and_comm]
+  rw [Function.comp_apply, hS, setIntegral_congr_set (EventuallyEqSet.rfl.diff Ioo_ae_eq_Icc)]
+
+/-- **The one-sided exponential to the left of the jump.** For `a > 0` and `x < 0`,
+`H [e^{-a t} 1_{t ≥ 0}] (x) = -π⁻¹ e^{a |x|} E₁ (a |x|)`. -/
+theorem hasHilbertTransformAt_indicator_exp_neg_of_neg {a : ℝ} (ha : 0 < a) {x : ℝ}
+    (hx : x < 0) :
+    HasHilbertTransformAt ((Ici (0 : ℝ)).indicator fun t => Real.exp (-a * t))
+      (-π⁻¹ * Real.exp (a * |x|) * (expIntegralE 1 ((a * |x| : ℝ) : ℂ)).re) x := by
+  have h := congrArg Complex.re
+    (Real.ofReal_expIntegralEi_neg_eq_neg_expIntegralE_one (mul_pos ha (abs_pos.2 hx.ne)))
+  rw [Complex.ofReal_re, Complex.neg_re] at h
+  convert hasHilbertTransformAt_indicator_exp_neg_of_ne_zero ha hx.ne using 1
+  rw [show a * x = -(a * |x|) by rw [abs_of_neg hx]; ring, h,
+    show -a * x = a * |x| by rw [abs_of_neg hx]; ring]
+  ring
 
 /-- **The one-sided exponential** (King (5.99)–(5.100)). For `a > 0`,
 `H [e^{-a t} 1_{t ≥ 0}] (x)` is `π⁻¹ e^{-a x} Ei (a x)` for `x > 0` and
@@ -123,14 +138,8 @@ theorem hasHilbertTransformAt_indicator_exp_neg {a : ℝ} (ha : 0 < a) :
       (π⁻¹ * Real.exp (-a * x) * Real.expIntegralEi (a * x)) x) ∧
     (∀ x : ℝ, x < 0 → HasHilbertTransformAt ((Ici (0 : ℝ)).indicator fun t => Real.exp (-a * t))
       (-π⁻¹ * Real.exp (a * |x|) * (expIntegralE 1 ((a * |x| : ℝ) : ℂ)).re) x) := by
-  refine ⟨fun x hx => hasHilbertTransformAt_indicator_exp_neg_of_ne_zero ha hx.ne', fun x hx => ?_⟩
-  have h := congrArg Complex.re
-    (Real.ofReal_expIntegralEi_neg_eq_neg_expIntegralE_one (mul_pos ha (abs_pos.2 hx.ne)))
-  rw [Complex.ofReal_re, Complex.neg_re] at h
-  convert hasHilbertTransformAt_indicator_exp_neg_of_ne_zero ha hx.ne using 1
-  rw [show a * x = -(a * |x|) by rw [abs_of_neg hx]; ring, h,
-    show -a * x = a * |x| by rw [abs_of_neg hx]; ring]
-  ring
+  exact ⟨fun _ hx => hasHilbertTransformAt_indicator_exp_neg_of_ne_zero ha hx.ne',
+    fun _ hx => hasHilbertTransformAt_indicator_exp_neg_of_neg ha hx⟩
 
 /-! ### The one-sided reciprocal -/
 

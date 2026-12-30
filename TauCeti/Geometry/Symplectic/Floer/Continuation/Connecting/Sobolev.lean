@@ -24,9 +24,9 @@ compact set `B` on which `ω` tames `J`. For `2 < q < ∞` and `ξ ∈ W^{1,q}(�
 `w + ξ` takes values in `B`, this file shows that `w + ξ` is a continuation cylinder from `x₋` to
 `x₊` exactly when it solves the Floer equation almost everywhere
 (`TauCeti.SymplecticForm.add_continuousValue_mem_connectingCylinderSet_iff_ae_floer`). Continuation
-cylinders near `w` are therefore the zeros of a section on a Banach space. The map `w` need not
-solve the Floer equation: it can be any smooth map with these ends and with `∂_s w` bounded, such as
-a pre-glued map (`TauCeti.SymplecticForm.`
+cylinders near `w` are therefore the zeros of a section on a Banach space. The same holds around any
+smooth map `w` with these ends and with `∂_s w` bounded, such as a pre-glued map
+(`TauCeti.SymplecticForm.`
 `add_continuousValue_mem_connectingCylinderSet_iff_ae_floer_of_tendstoUniformly`).
 
 A weak solution is smooth by elliptic regularity, and its loops converge to the orbits since `ξ`
@@ -182,9 +182,9 @@ include hcyl hH hJ hJper hB hJt hHper hxm hxp
 smooth homotopy and `J` a smooth family of almost complex structures, of period one in `t` and
 cylindrical near the ends, with `J` tamed by `ω` on the compact set `B`. Let `w` be a smooth map of
 period one in `t` with `∂_s w` bounded, whose loops `w(s, ·)` converge uniformly to the orbit `x₋`
-of `H₋` as `s → -∞` and to the orbit `x₊` of `H₊` as `s → ∞`. Let `ξ ∈ W^{1,q}(ℝ × S¹, V)`,
-`2 < q < ∞`, be such that `w + ξ` takes values in `B`. Then `w + ξ` is a Floer cylinder from `x₋` to
-`x₊` exactly when it solves the Floer equation almost everywhere. -/
+of `H₋` as `s → -∞` and to the orbit `x₊` of `H₊` as `s → ∞`; it need not solve the Floer equation.
+Let `ξ ∈ W^{1,q}(ℝ × S¹, V)`, `2 < q < ∞`, be such that `w + ξ` takes values in `B`. Then `w + ξ` is
+a Floer cylinder from `x₋` to `x₊` exactly when it solves the Floer equation almost everywhere. -/
 theorem add_continuousValue_mem_connectingCylinderSet_iff_ae_floer_of_tendstoUniformly
     [Fact (1 ≤ q)] (hq : 2 < q) (hqt : q ≠ ∞) {w : ℝ × ℝ → V} (hws : ContDiff ℝ (⊤ : ℕ∞) w)
     (hwper : ∀ s t, w (s, t + 1) = w (s, t)) {M : ℝ} (hwM : ∀ z, ‖fderiv ℝ w z (1, 0)‖ ≤ M)
