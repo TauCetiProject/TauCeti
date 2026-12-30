@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Ext
 public import TauCeti.Algebra.Category.ModuleCat.FirstOrderFamily.Basic
+public import TauCeti.RingTheory.Derivation.Character
 import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
 
 /-!
@@ -163,11 +164,14 @@ theorem deformationClass_sub_extClass_mem_range_mapExtAddHom
       ((ObjectProperty.ιOfLE
         (discreteCentralCharacterModules_le_discreteModules χ)).mapExtAddHom M M 1).range := by
   have hM := discreteCentralCharacterModules_le_centralCharacterModules χ _ M.property
+  have hz (z : Subalgebra.center k Λ) : χ' z = algebraMap k R (χ z) +
+      e * algebraMap k R (χ (derivationLieAlgebra.restrictCenter k Λ D z)) := by
+    rw [← hχ, Derivation.firstOrderCharacter_apply]
+    simp [Algebra.ofId_apply]
   rw [sub_mem_range_mapExtAddHom_iff_centralVariation_eq]
   refine fun z ↦ InducedCategory.hom_ext (ModuleCat.hom_ext (LinearMap.ext fun m ↦ ?_))
-  exact (h.centralVariation_deformationClass_hom_hom_apply hY θ hχ' hM
-    ((DFunLike.congr_fun hχ z).symm.trans (Derivation.firstOrderCharacter_apply ..)) m).trans
-      (DerivationExtension.centralVariation_extClass_hom_hom_apply hD hM z m).symm
+  exact (h.centralVariation_deformationClass_hom_hom_apply hY θ hχ' hM (hz z) m).trans
+    (DerivationExtension.centralVariation_extClass_hom_hom_apply hD hM z m).symm
 
 end Derivation
 

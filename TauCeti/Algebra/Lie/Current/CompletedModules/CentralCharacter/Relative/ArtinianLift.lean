@@ -379,6 +379,8 @@ theorem ArtinianLift.transportExtClass_sub_extClass_mem_range_mapExtAddHom
         DerivationExtension.extClass.{u, u} hD _ ∈
       ((ObjectProperty.ιOfLE
         (discreteCentralCharacterModules_le_discreteModules χ₀)).mapExtAddHom N N 1).range :=
+  -- The linearity is given explicitly: instance search does not identify the linear structures on
+  -- the fibers of `loopCharacterFamily` with those of `prescribedCharacterFamily`.
   L.val.transportExtClass_sub_extClass_mem_range_mapExtAddHom (hL := L.isLinear) hf hD h h' g hg
     hχ₀ hM θ
 

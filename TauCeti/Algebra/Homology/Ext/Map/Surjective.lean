@@ -107,8 +107,8 @@ theorem extClass_mem_range_mapExtAddHom_iff [F.Full] {X Y : C}
     rw [← F.map_comp, Abelian.coimage.fac, hp₀]
   have : Epi (F.map m) := epi_of_epi_fac hm
   have : IsIso (F.map m) := isIso_of_mono_of_epi _
-  have hS : (ShortComplex.mk (kernel.ι p₀) (Abelian.coimage.π p₀) (cokernel.condition _)).ShortExact :=
-    TauCeti.cokernelSequence_shortExact _
+  have hS : (ShortComplex.mk (kernel.ι p₀) (Abelian.coimage.π p₀)
+      (cokernel.condition _)).ShortExact := TauCeti.cokernelSequence_shortExact _
   obtain ⟨a, ha⟩ : ∃ a, a ≫ i = F.map (kernel.ι p₀) ≫ e.hom :=
     ⟨hT.exact.lift _ (by simp [← hp₀, ← F.map_comp]), hT.exact.lift_f _ _⟩
   have h := (hS.map_of_exact F).extClass_naturality hT ⟨a, e.hom, F.map m, ha, hm.symm⟩

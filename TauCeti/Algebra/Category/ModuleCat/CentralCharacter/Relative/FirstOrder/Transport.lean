@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.Family
 public import TauCeti.Algebra.Category.ModuleCat.FirstOrderFamily.CentralCharacter
 public import TauCeti.Algebra.Category.ModuleCat.FirstOrderFamily.DerivationClass
+import TauCeti.CategoryTheory.Category.Basic
 
 /-!
 # Extension classes of families transported by a relative lift
@@ -66,13 +67,6 @@ open scoped TensorProduct ModuleCat.Algebra
 universe w' w v u v₀ u₀ v₁ u₁ u₂
 
 namespace TauCeti
-
-/-- Pasting of two composites conjugated by isomorphisms. -/
-private theorem comp_eq_comp_comp_of_iso {C : Type*} [Category* C] {X X' Y Y' Z Z' W W' : C}
-    {c : X ⟶ Y} {c' : X' ⟶ Y'} {b : X ⟶ X'} {b' : Y ⟶ Y'} (hc : c ≫ b' = b ≫ c') (β : Z ≅ Z')
-    {t : X' ⟶ W} {t₁ : Y' ⟶ Z} {t₂ : Z ⟶ W} (ht : t = c' ≫ t₁ ≫ t₂) (w : W ⟶ W') :
-    b ≫ t ≫ w = c ≫ (b' ≫ t₁ ≫ β.hom) ≫ (β.inv ≫ t₂ ≫ w) := by
-  simp [ht, reassoc_of% hc]
 
 namespace RelativeEquivariantLift
 
@@ -176,7 +170,7 @@ theorem transportReductionIso_comp_hom_app {p'' : Γ.obj R}
   let K := relativeDiscreteCentralCharacterModulesInclusion (χ S q) ⋙
     discreteForgetCoefficients Λ (F.obj S)
   -- As above, the equations are composed as terms.
-  have hB := comp_eq_comp_comp_of_iso
+  have hB := Category.comp_eq_comp_comp_of_iso
     (((prescribedBaseChangeCharacterFamilyIso χ a hR ha hc hz hχ f h'').inv.naturality
       (((L.lift R).transportComp g g' gg' hgg').inv.app M)))
     ((prescribedBaseChangeCharacterFamilyIso χ a hR ha hc hz hχ f h').app
@@ -234,6 +228,8 @@ theorem transportExtClass_naturality (hM : IsFlatToFirstOrder hf.mul_self M.obj)
     ((relativeDiscreteCentralCharacterModulesInclusion (χ R p')).map
       (((L.lift R).transport g).map φ)) ?_
   have hnat := (L.transportReductionIso h h' g hg).hom.naturality_assoc φ θ'.hom
+  -- As the prescribed fibers are full subcategories by definition only, the composite functors and
+  -- `(iso.app M ≪≫ θ).hom` are evaluated by definition, not by rewriting.
   exact hnat.trans ((congrArg (_ ≫ ·) hφ).trans (Category.assoc _ _ _).symm)
 
 /-- Transport along the identity of `p` does not change the class of a deformation. -/
@@ -244,6 +240,8 @@ theorem transportExtClass_id (hM : IsFlatToFirstOrder hf.mul_self M.obj)
   refine hf.deformationClass_eq_of_hom _ _
     ((relativeDiscreteCentralCharacterModulesInclusion (χ R p)).map
       (((L.lift R).transportId p).hom.app M)) ?_
+  -- `(iso.app M ≪≫ θ).hom` is `iso.hom.app M ≫ θ.hom`, and the composite functor is evaluated on
+  -- morphisms, by definition.
   exact congrArg (· ≫ θ.hom) (L.transportReductionIso_id_hom_app h M).symm
 
 /-- Transport along a composite of isomorphisms, on the classes of deformations, is the composite of
@@ -341,6 +339,8 @@ theorem transportExtClass_eq_add_extClass
   refine hf.deformationClass_eq_add_extClass hD hM _ i ?_
   have := congrArg (· ≫ θ.hom) hi
   simp only [Category.assoc, Category.id_comp] at this
+  -- `(iso.app M ≪≫ θ).hom` is `iso.hom.app M ≫ θ.hom` by definition. `M` is an object of the
+  -- prescribed fiber by definition only, so this is not a rewriting step.
   exact this
 
 end Derivation

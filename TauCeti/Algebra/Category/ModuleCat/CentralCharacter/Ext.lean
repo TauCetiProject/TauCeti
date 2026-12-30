@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Basic
-public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Character
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Ext
 public import TauCeti.Algebra.Homology.Ext.SquareZeroLift
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Linear
+public import TauCeti.Algebra.Lie.Derivation.Center
 import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
 import TauCeti.Algebra.Homology.Ext.Map.Surjective
 import TauCeti.Algebra.Homology.Ext.Realization
@@ -59,7 +59,7 @@ multiplication by `χ (δ z)`.
 public section
 
 open CategoryTheory CategoryTheory.Abelian CategoryTheory.Limits
-open ModuleCat (fullSubcategory_zero_hom_hom_apply)
+open ModuleCat (fullSubcategory_comp_hom_hom_apply fullSubcategory_zero_hom_hom_apply)
 
 universe w w' v u
 
@@ -121,9 +121,12 @@ theorem centralVariation_extClass_eq_iff
   refine (NatTrans.extMul_extClass_eq_iff (subCharacter χ z) _ _ hS).trans
     ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
   · have hx := congrArg (fun q ↦ q.hom.hom x) h
+    rw [Functor.id_map, fullSubcategory_comp_hom_hom_apply,
+      fullSubcategory_comp_hom_hom_apply] at hx
     rw [← sub_eq_iff_eq_add', ← subCharacter_app_hom_hom_apply]
     exact hx.symm
   · refine InducedCategory.hom_ext (ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))
+    rw [Functor.id_map, fullSubcategory_comp_hom_hom_apply, fullSubcategory_comp_hom_hom_apply]
     exact ((subCharacter_app_hom_hom_apply χ z S.X₂ x).trans (sub_eq_iff_eq_add'.2 (h x))).symm
 
 /-- The variation of the central character respects morphisms of extensions. -/
@@ -204,7 +207,9 @@ theorem centralVariation_extClass_hom_hom_apply (hδ : Continuous (δ : Module.E
     (centralVariation hM hM z (extClass.{u, w} hδ M)).hom.hom m =
       algebraMap R A (χ (derivationLieAlgebra.restrictCenter R A δ z)) • m := by
   rw [extClass_def, ← (centralCharacterModules_iff χ _).1 hM, coe_restrictCenter_apply]
-  -- compare the first components of the two descriptions of `z • (0, m)`
+  -- Compare the first components of the two descriptions of `z • (0, m)`. The middle term of
+  -- `discreteShortComplex` is `DerivationExtension δ M.obj` by definition, and `h'` restates `h`
+  -- there.
   have h := (centralVariation_extClass_eq_iff (shortExact_discreteShortComplex hδ M) hM hM z).1 rfl
     ⟨0, m⟩
   rw [discreteShortComplex_g_hom_hom_apply] at h

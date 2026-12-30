@@ -99,8 +99,10 @@ theorem centralCharacterModules_discreteReduction {f : R ⟶ S} {χ : Subalgebra
     {χ' : Subalgebra.center k Λ →ₐ[k] R} (hχ : f.hom.comp χ' = (Algebra.ofId k S).comp χ)
     {Y : (relativeDiscreteModules.{u} k Λ R).FullSubcategory}
     (hY : relativeCentralCharacterModules χ' Y.obj) :
-    centralCharacterModules χ ((discreteReduction Λ f).obj Y).obj :=
-  (relativeCentralCharacterModules_ofId_comp_iff χ _).1
+    centralCharacterModules χ ((discreteReduction Λ f).obj Y).obj := by
+  rw [discreteReduction_obj_obj]
+  -- `forgetCoefficients` is the restriction of scalars in the criterion, by definition
+  exact (relativeCentralCharacterModules_ofId_comp_iff χ _).1
     (hχ ▸ relativeCentralCharacterModules_moduleCatBaseChange f hY)
 
 variable {χ : Subalgebra.center k Λ →ₐ[k] R} {ψ : Subalgebra.center k Λ →ₐ[k] S}
