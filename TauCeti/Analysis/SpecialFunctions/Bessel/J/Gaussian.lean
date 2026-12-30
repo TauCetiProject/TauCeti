@@ -164,12 +164,9 @@ theorem integral_besselJ_mul_exp_neg_mul_sq_mul_cpow_eq_laguerre {ν : ℂ} (a :
   have hkummer (z : ℂ) : regularizedHGFun {ν + 1 + j} {ν + 1} z =
       exp z * regularizedHGFun {-(j : ℂ)} {ν + 1} (-z) := by
     rw [regularizedHGFun_singleton_eq_exp_mul, show ν + 1 - (ν + 1 + j) = -(j : ℂ) by ring]
-  have hlag (z : ℂ) : regularizedHGFun {-(j : ℂ)} {ν + 1} z =
-      (Gamma (ν + 1 + j))⁻¹ * (j ! * (laguerre ν j).eval z) := by
-    rw [regularizedHGFun_singleton_neg_natCast_eq_inv_Gamma_mul_sum, factorial_mul_eval_laguerre]
   rw [show ν + 2 * j + 1 = ν + 2 * j + 2 - 1 by ring,
     integral_besselJ_mul_exp_neg_mul_sq_mul_cpow_eq_regularizedHGFun a hb (besselMoment_re_pos hνj),
-    hs, hkummer, hlag]
+    hs, hkummer, regularizedHGFun_singleton_neg_natCast_eq_inv_Gamma_mul_eval_laguerre]
   simp only [neg_div, neg_neg, ofNat_mul_cpow, cpow_add (ν + 1) (j : ℂ) hb0, cpow_natCast]
   field_simp
 
