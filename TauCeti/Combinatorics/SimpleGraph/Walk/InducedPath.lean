@@ -361,51 +361,35 @@ theorem IsInducedPath.isHole_concat_concat_concat {p : G.Walk u v} (hp : p.IsInd
   obtain ⟨hm, hzu, hzw⟩ := mem_interior.mp hz
   exact hzu (hnx z (by simpa [hzw] using hm) ha)
 
-/-- For an induced path of length at least three, an induced antipath between its second
-and penultimate vertices
-closes through the two ends to form a hole of length `r.length + 3` in the complement,
-provided both ends are adjacent to every interior vertex of the antipath. -/
-theorem IsInducedPath.exists_isHole_compl_of_three_le_length {p : G.Walk u v}
-    (hp : p.IsInducedPath) (hl : 3 ≤ p.length)
-    {r : Gᶜ.Walk p.snd p.penultimate} (hr : r.IsInducedPath)
-    (hu : ∀ w ∈ r.interior, G.Adj u w) (hv : ∀ w ∈ r.interior, G.Adj v w) :
-    ∃ (htu : Gᶜ.Adj p.penultimate u) (huv : Gᶜ.Adj u v) (hvs : Gᶜ.Adj v p.snd),
-      (((r.concat htu).concat huv).concat hvs).IsHole := by
-  have hnil : ¬p.Nil := not_nil_iff_lt_length.mpr (by omega)
-  have hus := p.adj_snd hnil
-  have htv := p.adj_penultimate hnil
-  have huv : Gᶜ.Adj v u := Adj.symm ((G.compl_adj _ _).mpr ⟨hp.isPath.nil_iff_eq.not.mp hnil,
-    fun h ↦ by have := hp.adj_iff_length_eq_one.mp h; omega⟩)
-  have hst : p.snd ≠ p.penultimate := fun h ↦ by
-    have := hp.isPath.getVert_injOn (by simp; omega) (by simp) h
-    omega
-  have hsv : Gᶜ.Adj p.snd v := by
-    have hn := (hp.adj_getVert_iff_succ (i := 1) (by omega) le_rfl).not.mpr (by omega)
-    exact (G.compl_adj _ _).mpr
-      ⟨G.ne_of_adj_of_not_adj hus.symm ((G.compl_adj _ _).mp huv).2, by simpa [snd] using hn⟩
-  have hut : Gᶜ.Adj u p.penultimate := by
-    have hn := (hp.adj_getVert_iff_succ (i := 0) (j := p.length - 1)
-      (by omega) (by omega)).not.mpr (by omega)
-    exact (G.compl_adj _ _).mpr
-      ⟨(G.ne_of_adj_of_not_adj htv ((G.compl_adj _ _).mp huv.symm).2).symm,
-        by simpa [penultimate] using hn⟩
-  have hrpos := not_nil_iff_lt_length.mp (hr.isPath.nil_iff_eq.not.mpr hst)
-  have outside {a b z : V} {q : Gᶜ.Walk a b}
-      (hz : ∀ w ∈ q.interior, G.Adj z w) (ha : Gᶜ.Adj z a) (hb : G.Adj z b) :
-      z ∉ q.support ∧ ∀ w ∈ q.support, Gᶜ.Adj w z → w = a := by
-    refine ⟨fun h ↦ ?_, fun w hw hadj ↦ ?_⟩
-    · rcases mem_support_iff_eq_or_mem_interior.mp h with h | h | h
-      · exact ha.ne h
-      · exact hb.ne h
-      · exact (hz z h).ne rfl
-    · rcases mem_support_iff_eq_or_mem_interior.mp hw with h | rfl | h
-      · exact h
-      · exact (((G.compl_adj _ _).mp hadj.symm).2 hb).elim
-      · exact (((G.compl_adj _ _).mp hadj.symm).2 (hz w h)).elim
-  obtain ⟨hnv, hsv'⟩ := outside (q := r) hv hsv.symm htv.symm
-  obtain ⟨hnu, hut'⟩ := outside (q := r.reverse) (by simpa using hu) hut hus
-  exact ⟨hut.symm, huv.symm, hsv.symm, hr.isHole_concat_concat_concat hrpos
-    hut.symm huv.symm hsv.symm (by simpa using hnu) hnv (by simpa using hut') hsv'⟩
+/-- Two nonadjacent vertices, each adjacent to every vertex of a nontrivial induced
+antipath except its corresponding end, close it into a hole in the complement.
+The resulting hole has length `q.length + 3`. -/
+theorem IsInducedPath.exists_isHole_compl_of_adj_iff {a b y : V} {q : Gᶜ.Walk a b}
+    (hq : q.IsInducedPath) (hn : ¬q.Nil) (hxy : ¬G.Adj x y)
+    (hx : ∀ w ∈ q.support, G.Adj x w ↔ w ≠ a)
+    (hy : ∀ w ∈ q.support, G.Adj y w ↔ w ≠ b) :
+    ∃ (hby : Gᶜ.Adj b y) (hyx : Gᶜ.Adj y x) (hxa : Gᶜ.Adj x a),
+      (((q.concat hby).concat hyx).concat hxa).IsHole := by
+  have outside {c d z : V} {r : Gᶜ.Walk c d} (hn : ¬r.Nil)
+      (hz : ∀ w ∈ r.support, G.Adj z w ↔ w ≠ c) :
+      z ∉ r.support ∧ Gᶜ.Adj z c ∧ ∀ w ∈ r.support, Gᶜ.Adj w z → w = c := by
+    have hzc : z ≠ c := by
+      rintro rfl
+      exact ((G.compl_adj _ _).mp (r.adj_snd hn)).2
+        ((hz _ (r.getVert_mem_support 1)).mpr (r.adj_snd hn).ne.symm)
+    refine ⟨fun h ↦ ((hz z h).mpr hzc).ne rfl,
+      (G.compl_adj _ _).mpr ⟨hzc, fun h ↦ (hz c r.start_mem_support).mp h rfl⟩, ?_⟩
+    exact fun w hw h ↦ by_contra fun hn ↦
+      ((G.compl_adj _ _).mp h).2 ((hz w hw).mpr hn).symm
+  obtain ⟨hnx, ha, hax⟩ := outside hn hx
+  obtain ⟨hny, hb, hby⟩ := outside (r := q.reverse) (by simpa using hn) (by simpa using hy)
+  have hab := hq.isPath.nil_iff_eq.not.mp hn
+  have hne := G.ne_of_adj_of_not_adj ((hy a q.start_mem_support).mpr hab)
+    (fun h ↦ (hx a q.start_mem_support).mp h rfl)
+  have hyx := (G.compl_adj _ _).mpr ⟨hne, fun h ↦ hxy h.symm⟩
+  exact ⟨hb.symm, hyx, ha, hq.isHole_concat_concat_concat
+    (not_nil_iff_lt_length.mp hn) hb.symm hyx ha
+    (by simpa using hny) hnx (by simpa using hby) hax⟩
 
 end Walk
 
