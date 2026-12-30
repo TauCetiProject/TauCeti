@@ -19,7 +19,7 @@ relative twisted chain complexes form a short exact sequence
 `0 ⟶ C(A,B;L|A) ⟶ C(X,B;L) ⟶ C(X,A;L) ⟶ 0`.
 Its homology sequence is the long exact sequence of the triple, natural under
 morphisms of the coefficient system. The connecting map factors through the connecting
-map of `(X,A)` and the quotient to `(A,B)`, as needed
+map of `(X,A)` and the map `Hₘ(A;L|A) ⟶ Hₘ(A,B;L|A)`, as needed
 for successive connecting maps in a filtered space. When `(X,A)` has vanishing twisted
 homology in two adjacent degrees, the inclusion `(A,B) ⟶ (X,B)` is an isomorphism in the
 lower one (`TauCeti.TopTriple.isIso_twistedHomologyMap_innerToTotal_of_isZero`).
@@ -341,7 +341,8 @@ private def outerPairToTwistedShortComplexMap :
     (TopPair.twistedChainComplexπ_comp_twistedChainComplexMap (innerToTotal.app T) L)
     (by simpa only [Category.comp_id] using T.twistedChainComplexπ_comp_totalToOuter L)
 
-/-- The triple boundary is the pair boundary followed by the quotient to `(A,B)`. -/
+/-- The triple boundary is the connecting map of the pair `(X,A)` followed by the map
+`Hₘ(A;L|A) ⟶ Hₘ(A,B;L|A)`. -/
 @[reassoc]
 lemma twistedHomologyδ_eq_comp_twistedHomologyπ (n m : ℕ) (h : m + 1 = n := by lia) :
     T.twistedHomologyδ L n m h =
