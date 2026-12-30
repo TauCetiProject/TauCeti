@@ -37,8 +37,8 @@ It also records that taking a component of `WithLp p (α × β)` commutes with `
 Mathlib's `norm_indicator_eq_indicator_norm` does for the norm, that an indexed family of pairs in
 `WithLp p (α × β)` has bounded range if and only if each coordinate family does, and that a graph
 map `x ↦ (f x, u x)` into `WithLp p (E × V)` is the sum of `f` and `u` followed by the inclusions
-of the two factors. The dimension of `WithLp p (M × M')` is the sum of the dimensions of the
-factors.
+of the two factors. For finite free modules `M` and `M'` over a ring satisfying the strong rank
+condition, the dimension of `WithLp p (M × M')` is the sum of the dimensions of the factors.
 
 Finally, it bundles the componentwise action of two continuous linear maps `f` and `g` on
 `WithLp p (α × β)` as a continuous linear map `f.withLpProdMap p g`, the continuous counterpart of
@@ -68,8 +68,8 @@ linear maps is identified with the product of their sources.
   seminormed groups.
 * `WithLp.prod_mul_norm_le_mul_norm` — componentwise bounds `c * ‖x.i‖ ≤ d * ‖y.i‖` give
   `c * ‖x‖ ≤ d * ‖y‖`.
-* `TauCeti.snd_lt_one` — a unit vector in `E × ℝ` other than `(0, 1)` has last coordinate
-  strictly less than `1`.
+* `TauCeti.snd_lt_one` — a unit vector in `WithLp 2 (E × ℝ)` other than `(0, 1)` has last
+  coordinate strictly less than `1`.
 * `WithLp.fst_indicator`, `WithLp.snd_indicator` — a component of an indicator is the indicator
   of the component.
 * `TauCeti.isBounded_range_toLp` — `Set.range (fun i ↦ WithLp.toLp p (f i, g i))` is bounded if
@@ -77,9 +77,11 @@ linear maps is identified with the product of their sources.
 * `TauCeti.toLp_prodMk_eq_add` — `x ↦ (f x, u x)` is `x ↦ ι₁ (f x) + ι₂ (u x)`.
 * `ContinuousLinearMap.withLpProdMap` — the block sum `f ⊕ g` on `WithLp p (α × β)`.
 * `LinearMap.rank_withLpMap` — lifting a linear map to `WithLp` preserves its rank.
-* `WithLp.finrank_prod` — `WithLp p (M × M')` has dimension `finrank M + finrank M'`, hence at
-  least two when both factors are nontrivial (`WithLp.two_le_finrank_prod`).
-* `ContinuousLinearMap.rank_withLpProdMap` — `rank (f ⊕ g) = rank f + rank g`.
+* `WithLp.finrank_prod` — for finite free modules over a ring satisfying the strong rank condition,
+  `WithLp p (M × M')` has dimension `finrank M + finrank M'`, hence at least two when both factors
+  are nontrivial (`WithLp.two_le_finrank_prod`).
+* `ContinuousLinearMap.rank_withLpProdMap` — `rank (f ⊕ g) = rank f + rank g` when the ranges of `f`
+  and `g` are free.
 * `ContinuousLinearMap.halfOneAdd_withLpProdMap` — `(1 + f ⊕ g) / 2` is the block sum of the
   `(1 + f) / 2` and `(1 + g) / 2`.
 * `ContinuousLinearMap.finrank_range_withLpProdMap`,
@@ -234,7 +236,8 @@ section Real
 
 variable {E : Type*} [NormedAddCommGroup E]
 
-/-- A unit vector of `E × ℝ` other than the vertical one `(0, 1)` has height less than `1`. -/
+/-- A unit vector of `WithLp 2 (E × ℝ)` other than the vertical one `(0, 1)` has height less than
+`1`. -/
 theorem snd_lt_one {u : WithLp 2 (E × ℝ)} (hnorm : ‖u‖ = 1)
     (hu : u ≠ WithLp.toLp 2 (0, 1)) : u.snd < 1 := by
   have hle : u.snd ≤ 1 := (le_abs_self _).trans ((WithLp.norm_snd_le (x := u)).trans hnorm.le)
@@ -627,7 +630,8 @@ noncomputable def kerEquivProdOfInjective : T.ker ≃ₗ[R] M₁ × M₂ :=
         exact ⟨(x, y),
           WithLp.ofLp_injective p <| Prod.ext (by simpa using hx) (by simpa using hy)⟩)).symm
 
-/-- `kerEquivProdOfInjective` sends a pair to the pair of its images under the two injections. -/
+/-- The inverse of `kerEquivProdOfInjective` sends a pair to the pair of its images under the two
+injections. -/
 @[simp]
 theorem coe_kerEquivProdOfInjective_symm_apply (q : M₁ × M₂) :
     ((kerEquivProdOfInjective T h₁ h₂ hT).symm q : WithLp p (X × Y)) =

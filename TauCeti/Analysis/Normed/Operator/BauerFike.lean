@@ -22,8 +22,9 @@ operator `Δ` each point `μ` of the spectrum of `A + Δ` lies within `‖V‖ �
 on `E` may differ from the `ℓ^p` norm, so it is a mixed condition number.
 
 Its residual form (`ContinuousLinearMap.exists_norm_sub_mul_norm_le_cond_mul_norm_apply_sub_smul`)
-says that for every vector `u` and scalar `μ` some `lam i` satisfies
-`‖lam i - μ‖ ‖u‖ ≤ ‖V‖ ‖V⁻¹‖ ‖A u - μ u‖`: a small residual places `μ` near an eigenvalue of `A`.
+says that, for nonempty `ι`, for every vector `u` and scalar `μ` some `lam i` satisfies
+`‖lam i - μ‖ ‖u‖ ≤ ‖V‖ ‖V⁻¹‖ ‖A u - μ u‖`: for `u ≠ 0`, a residual which is small relative to `‖u‖`
+and to the condition number `‖V‖ ‖V⁻¹‖` places `μ` near an eigenvalue of `A`.
 Both follow from one observation. In the coordinates `c = V⁻¹ u`, the vector `V⁻¹ (A u - μ u)`
 has coordinates `(lam i - μ) c i`, so its `ℓ^p` norm is at least `minᵢ ‖lam i - μ‖ ‖c‖`. The
 only property of the `ℓ^p` norm used is its monotonicity in the moduli of the coordinates.
@@ -44,11 +45,11 @@ namespace ContinuousLinearMap
 variable {𝕜 ι E : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Bauer–Fike theorem, residual form.** If `V : ℓ^p(ι) ≃L E` sends the `i`-th coordinate
-vector to an eigenvector of `A` with eigenvalue `lam i`, then for every vector `u` and scalar `μ`
-some `lam i` satisfies `‖lam i - μ‖ ‖u‖ ≤ ‖V‖ ‖V⁻¹‖ ‖A u - μ u‖`. For a unit vector `u` this
-bounds the distance from `μ` to the nearest `lam i` by the condition number of `V` times the
-residual `‖A u - μ u‖`. -/
+/-- **Bauer–Fike theorem, residual form.** If `ι` is nonempty and `V : ℓ^p(ι) ≃L E` sends the
+`i`-th coordinate vector to an eigenvector of `A` with eigenvalue `lam i`, then for every vector
+`u` and scalar `μ` some `lam i` satisfies `‖lam i - μ‖ ‖u‖ ≤ ‖V‖ ‖V⁻¹‖ ‖A u - μ u‖`. For a unit
+vector `u` this bounds the distance from `μ` to the nearest `lam i` by the condition number of `V`
+times the residual `‖A u - μ u‖`. -/
 theorem exists_norm_sub_mul_norm_le_cond_mul_norm_apply_sub_smul [Nonempty ι] (A : E →L[𝕜] E)
     (V : PiLp p (fun _ : ι ↦ 𝕜) ≃L[𝕜] E) {lam : ι → 𝕜}
     (hV : ∀ i, A (V (PiLp.single p i 1)) = lam i • V (PiLp.single p i 1)) (μ : 𝕜) (u : E) :
