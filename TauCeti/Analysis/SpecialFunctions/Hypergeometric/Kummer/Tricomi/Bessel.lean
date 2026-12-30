@@ -206,8 +206,9 @@ theorem hankelH1_eq_kummerULog (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
         (DifferentiableAt.cpow_const (by fun_prop) (h2 hw)))) (by fun_prop)).mul
           ((differentiableAt_const _).kummerULog (differentiableAt_const _)
             hlog)).differentiableWithinAt
-  refine (analyticOnNhd_hankelH1 ν).eqOn_slitPlane_of_ofReal_pos_eq (hR.analyticOnNhd isOpen_slitPlane)
-    (fun x hx ↦ ?_) (mem_slitPlane_iff_arg.2 ⟨by linarith [Real.pi_pos], hz⟩)
+  refine (analyticOnNhd_hankelH1 ν).eqOn_slitPlane_of_ofReal_pos_eq
+    (hR.analyticOnNhd isOpen_slitPlane) (fun x hx ↦ ?_)
+    (mem_slitPlane_iff_arg.2 ⟨by linarith [Real.pi_pos], hz⟩)
   exact hankelH1_eq_kummerULog_of_neg_pi_div_two_lt_arg ν (ofReal_ne_zero.2 hx.ne')
     (by rw [arg_ofReal_of_nonneg hx.le]; simp [Real.pi_pos])
 
