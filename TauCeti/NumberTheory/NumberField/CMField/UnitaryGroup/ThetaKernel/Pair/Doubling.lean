@@ -35,7 +35,7 @@ data `f′`, `f`, and the points `g′`, `g ∈ G(s)` by a single finite constan
   (`Matrix.CompleteSplitting.exists_lintegral_ne_top_enorm_apply_splitWeilRep_normalizedTorus_le`);
 * the sum over the rational points `γ ∈ Γ_V` of `‖c_b(f, f′; g′⁻¹ γ g)‖`, obtained from the
   summability of the operator norms of the Lagrangian zero terms of `V ⊕ V⁻`
-  (`Matrix.CompleteSplitting.exists_summable_norm_zeroTerm_comp_normalizedTorus_le`) and the
+  (`Matrix.CompleteSplitting.summable_norm_zeroTerm`) and the
   identification of the zero term along the graph of a rational isometry with the matrix
   coefficient (`TauCeti.WeilData.zeroTerm_graphSplitting_doubledDatum_pairWeilRep`).
 
@@ -80,13 +80,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   {s : n → ℤˣ} {s' : n' → ℤˣ}
   {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
 
-/-- At `(g, 1)`, the pair Weil representation `ω_{a,b}(g, 1)` does not depend on the target
-character `a`. -/
-private theorem pairWeilRep_mk_one_eq (a b : normOneAutomorphicCharacters E)
-    (g : adelicUnitaryGroup E s) (f : W.spaceOfData (pairSigns s' s)) :
-    W.pairWeilRep s s' a b h₄ h₇ (g, 1) f = W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f := by
-  simp only [pairWeilRep_apply, pairCharacter_apply, map_one, OneMemClass.coe_one, one_mul]
-
 /-- Pointwise bound on `‖conj (r • θ₀)(ω_{a,b}(g′, x) f′) · (r • θ₀)(ω_{a,b}(g, x) f)‖ₑ` from a
 bound on `Θ(ω_split(1, x) d)` at the doubled datum `d`. -/
 private theorem enorm_conj_smul_mul_le [DecidableEq (InfinitePlace E)]
@@ -108,7 +101,7 @@ private theorem enorm_conj_smul_mul_le [DecidableEq (InfinitePlace E)]
         (W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f))) =
       conj (θ₀ (W.pairWeilRep s s' a b h₄ h₇ (g', x) f')) *
         θ₀ (W.pairWeilRep s s' a b h₄ h₇ (g, x) f) := by
-    simpa only [W.pairWeilRep_mk_one_eq h₄ h₇ a b] using
+    simpa only [W.pairWeilRep_mk_one_eq a b h₄ h₇] using
       W.apply_splitWeilRep_doubledDatum hu h₄ h₇ hc a b f' f g' g x
   have hscale :
       conj ((r • θ₀) (W.pairWeilRep s s' a b h₄ h₇ (g', x) f')) *
@@ -117,7 +110,8 @@ private theorem enorm_conj_smul_mul_le [DecidableEq (InfinitePlace E)]
         θ₀ (W.pairWeilRep s s' a b h₄ h₇ (g, x) f)) := by
     simp only [_root_.smul_apply, smul_eq_mul, map_mul]
     ring
-  rw [hscale, ← hsplit, eNorm_mul, eNorm_mul, ← ofReal_norm, RCLike.norm_conj, ofReal_norm, ← sq]
+  rw [hscale, ← hsplit]
+  simp only [eNorm_mul, RCLike.eNorm_conj, ← sq]
   exact mul_le_mul_right (hker x _) _
 
 /-- **Uniform integral bound for the doubling kernel in Weil's range.** Let `θ` be a continuous
@@ -182,27 +176,6 @@ theorem exists_lintegral_enorm_conj_mul_le
         simp only [mul_assoc]
         exact le_rfl
 
-include h₄ h₇ in
-/-- At `x = 0`, the uniform torus bound gives a summable majorant for the operator norms of the
-Lagrangian zero terms. -/
-private theorem exists_summable_norm_zeroTerm_le {p : Type*} [Fintype p] [DecidableEq p]
-    {V : FramedHermitianSpace E s} (P : CompleteSplitting V.gram p)
-    (T : FramedHermitianSpace E s')
-    {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
-    (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
-    (hm : 2 * Fintype.card p < Fintype.card n') :
-    ∃ M : {L : Submodule E (n → E) // V.gram.IsLagrangian L} → ℝ≥0, Summable M ∧
-      ∀ L, ‖L.property.zeroTerm T W θ‖ ≤ M L := by
-  obtain ⟨M, hM_sum, hM⟩ :=
-    P.exists_summable_norm_zeroTerm_comp_normalizedTorus_le T W hθ h₄ h₇ hm
-  refine ⟨M, hM_sum, fun L ↦ ContinuousLinearMap.opNorm_le_bound _ (NNReal.coe_nonneg _) fun x ↦ ?_⟩
-  calc ‖L.property.zeroTerm T W θ x‖
-      = ‖(L.property.zeroTerm T W θ ∘L P.normalizedTorus W s' h₄ h₇ 0) x‖ := by
-        rw [ContinuousLinearMap.comp_apply, CompleteSplitting.normalizedTorus_zero,
-          one_apply_eq_self]
-    _ ≤ ‖L.property.zeroTerm T W θ ∘L P.normalizedTorus W s' h₄ h₇ 0‖ * ‖x‖ := le_opNorm _ x
-    _ ≤ M L * ‖x‖ := mul_le_mul_of_nonneg_right (hM L 0) (norm_nonneg x)
-
 /-- Reindexing the sum of matrix coefficients over `Γ_V` as the sum of zero terms along the graph
 Lagrangians of `V ⊕ V⁻`. -/
 private theorem tsum_enorm_weilMatrixCoeff_eq_tsum_zeroTerm [DecidableEq (InfinitePlace E)]
@@ -228,12 +201,17 @@ private theorem tsum_enorm_weilMatrixCoeff_eq_tsum_zeroTerm [DecidableEq (Infini
         (MulEquiv.subgroupCongr V.rationalPoints_def.symm)).toEquiv
   rw [← e.tsum_eq]
   refine tsum_congr fun δ ↦ ?_
+  have he : ((e δ : V.rationalPoints) : adelicUnitaryGroup E s) =
+      V.rationalEmbedding (unitaryGroupOf.negInvEquiv V.gram δ) := by
+    simp only [e, Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
+      MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]
   have hδε : ((δ : GL n E) : Matrix n n E) *
       (((unitaryGroupOf.negInvEquiv V.gram δ : GL n E) : Matrix n n E)) = -1 := by
     rw [unitaryGroupOf.coe_negInvEquiv, Units.val_neg, Matrix.mul_neg, Units.mul_inv]
   have hzero := W.zeroTerm_graphSplitting_doubledDatum_pairWeilRep hu h₄ h₇ 1 b hθ₀ hc
     hδε f' f g' g
   rw [← W.weilMatrixCoeff_def s s' b h₄ h₇] at hzero
+  rw [he]
   exact congrArg ENorm.eNorm hzero.symm
 
 /-- The `Nonempty n` case of `exists_tsum_enorm_weilMatrixCoeff_le`. -/
@@ -254,8 +232,8 @@ private theorem exists_tsum_enorm_weilMatrixCoeff_le_of_nonempty
   obtain ⟨ν₂, Θ, _, _, hΘ⟩ := W.exists_isProbabilityMeasure_isThetaFunctional
     ((V.sum (V.neg (coe_star_mul_self_eq_neg_one hu))).hom T)
   obtain ⟨c, -, hc⟩ := W.exists_norm_eq_one_apply_doubledDatum hu V T hθ₀ hΘ
-  obtain ⟨M, hM_sum, hM⟩ := W.exists_summable_norm_zeroTerm_le h₄ h₇
-    (V.graphSplitting (coe_star_mul_self_eq_neg_one hu) 1) T hΘ.isLatticeInvariant h_rank
+  have hsum := (V.graphSplitting (coe_star_mul_self_eq_neg_one hu) 1).summable_norm_zeroTerm
+    T W hΘ.isLatticeInvariant h₄ h₇ h_rank
   let lagMap : unitaryGroupOf V.gram →
       {L : Submodule E (n ⊕ n → E) //
         (V.sum (V.neg (coe_star_mul_self_eq_neg_one hu))).gram.IsLagrangian L} :=
@@ -264,10 +242,10 @@ private theorem exists_tsum_enorm_weilMatrixCoeff_le_of_nonempty
   have hlag_inj : Function.Injective lagMap := fun δ₁ δ₂ h ↦
     V.lagrangian_graphSplitting_injective (coe_star_mul_self_eq_neg_one hu)
       (congrArg Subtype.val h)
-  set Z : ℝ≥0∞ := ∑' δ : unitaryGroupOf V.gram, (M (lagMap δ) : ℝ≥0∞)
+  set Z : ℝ≥0∞ := ∑' δ : unitaryGroupOf V.gram, ‖(lagMap δ).property.zeroTerm T W Θ‖ₑ
   have hZ : Z ≠ ∞ :=
-    ((tsum_comp_le_tsum_of_injective hlag_inj fun L ↦ (M L : ℝ≥0∞)).trans_lt
-      (ENNReal.tsum_coe_ne_top_iff_summable.2 hM_sum).lt_top).ne
+    ((tsum_comp_le_tsum_of_injective hlag_inj fun L ↦ ‖L.property.zeroTerm T W Θ‖ₑ).trans_lt
+      (ENNReal.tsum_coe_ne_top_iff_summable.2 (NNReal.summable_coe.1 hsum)).lt_top).ne
   let D := W.doubledDatum (s := s) (s' := s') hu c
   refine ⟨Z * ‖D‖ₑ, ENNReal.mul_ne_top hZ eNorm_ne_top, fun b f' f g' g ↦ ?_⟩
   let d := D (W.pairWeilRep s s' 1 b h₄ h₇ (g', 1) f') (W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f)
@@ -278,16 +256,11 @@ private theorem exists_tsum_enorm_weilMatrixCoeff_le_of_nonempty
   calc ∑' γ : V.rationalPoints,
           ‖W.weilMatrixCoeff s s' b h₄ h₇ f f' (g'⁻¹ * ((γ : adelicUnitaryGroup E s) * g))‖ₑ
       = ∑' δ : unitaryGroupOf V.gram,
-          ‖(V.graphSplitting (coe_star_mul_self_eq_neg_one hu) δ).isLagrangian_lagrangian.zeroTerm
-            T W Θ d‖ₑ :=
+          ‖(lagMap δ).property.zeroTerm T W Θ d‖ₑ :=
         W.tsum_enorm_weilMatrixCoeff_eq_tsum_zeroTerm h₄ h₇ hu V T hθ₀ hc b f' f g' g
     _ ≤ Z * ‖d‖ₑ := by
         rw [← ENNReal.tsum_mul_right]
-        refine tsum_le_tsum fun δ ↦ ?_
-        rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
-          ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
-        exact ENNReal.ofReal_le_ofReal
-          ((le_opNorm _ d).trans (mul_le_mul_of_nonneg_right (hM (lagMap δ)) (norm_nonneg d)))
+        exact tsum_le_tsum fun δ ↦ ContinuousLinearMap.le_opENorm _ d
     _ ≤ Z * ‖D‖ₑ *
         (‖W.pairWeilRep s s' 1 b h₄ h₇ (g', 1) f'‖ₑ *
           ‖W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f‖ₑ) := by
@@ -319,9 +292,9 @@ theorem exists_tsum_enorm_weilMatrixCoeff_le
       (fun γ hγ ↦ absurd (Subsingleton.elim γ 1) hγ)]
     have hg' : g' = 1 := Subsingleton.elim _ _
     have hg : g = 1 := Subsingleton.elim _ _
-    rw [hg', hg, OneMemClass.coe_one, inv_one, one_mul, one_mul, weilMatrixCoeff_one,
-      Prod.mk_one_one, map_one, one_apply_eq_self, one_apply_eq_self]
-    exact (le_opENorm₂ innerSL f' f).trans_eq (mul_assoc ..)
+    simpa [hg', hg, Prod.mk_one_one, one_apply_eq_self] using
+      (le_opENorm₂ (innerSL : W.spaceOfData (pairSigns s' s) →L⋆[ℂ]
+        W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ) f' f).trans_eq (mul_assoc ..)
 
 /-- **Uniform doubling bounds in Weil's range.** Let `θ` be a continuous linear form on
 `𝒮(Hom(V, T))` invariant under the rational vectors, `μ` a left-invariant measure on `G(s′)`

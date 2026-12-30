@@ -45,6 +45,7 @@ idele with components `det g_∞` and `det g_f` (`TauCeti.adelicUnitaryGroup.det
   is `(a(det h) b(det g)⁻¹)⁻¹ · χ(det(x ↦ h x g⁻¹))`.
 * `TauCeti.WeilData.pairWeilRep_apply`: `ω_{a,b}(g, h)` is `a(det h) · b(det g)⁻¹` times the
   Weil operator of `x ↦ h x g⁻¹`.
+* `TauCeti.WeilData.pairWeilRep_mk_one_eq`: at `(g, 1)`, `ω_{a,b}(g, 1)` is independent of `a`.
 * `TauCeti.WeilData.pairWeilRep_of_isEmpty`: when one of the two spaces is zero, `ω_{a,b}(p) f` is
   the character of the pair times `f`.
 * `TauCeti.WeilData.innerSL_pairWeilRep`: `ω_{a,b}` preserves the inner product.
@@ -169,6 +170,13 @@ theorem pairWeilRep_apply (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s'
   -- `ContRepresentation.ofMonoidHom ω`.
   simp [pairWeilRep, ContinuousRep.ofContRepresentation_apply,
     ← ContRepresentation.toMonoidHom_apply]
+
+/-- At `(g, 1)`, the pair Weil representation `ω_{a,b}(g, 1)` does not depend on the target
+character `a`: `ω_{a,b}(g, 1) = ω_{1,b}(g, 1)`. -/
+theorem pairWeilRep_mk_one_eq (g : adelicUnitaryGroup E s) :
+    W.pairWeilRep s s' a b h₄ h₇ (g, 1) = W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) := by
+  ext f
+  simp only [pairWeilRep_apply, pairCharacter_apply, map_one, OneMemClass.coe_one, one_mul]
 
 /-- When one of the two spaces is zero, the Weil representation of the pair acts through the
 character of the pair: `ω_{a,b}(g, h) f = a(det h) b(det g)⁻¹ f`. -/

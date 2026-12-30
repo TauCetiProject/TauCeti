@@ -62,6 +62,8 @@ The proof runs as follows.
 
 * `Matrix.CompleteSplitting.exists_summable_norm_zeroTerm_comp_normalizedTorus_le`: for `m > 2 p`
   there is a summable `c ≥ 0` on the Lagrangians with `‖ev_L ∘ A_x‖ ≤ c(L)` for all `L` and `x`.
+* `Matrix.CompleteSplitting.summable_norm_zeroTerm`: for `m > 2 p` the operator norms `‖ev_L‖`
+  are summable over the Lagrangians of `V`.
 
 ## Provenance
 
@@ -575,6 +577,21 @@ theorem exists_summable_norm_zeroTerm_comp_normalizedTorus_le
   push_cast
   gcongr
   exact Real.le_coe_toNNReal R
+
+include P h₄ h₇ hθ in
+/-- **Summability of the zero terms.** Let `P` be a complete splitting of `V` into `p` hyperbolic
+planes and let `T` have rank greater than `2 |p|`. For a form `θ` invariant under the rational
+vectors of `Hom(V, T)`, the operator norms of the zero terms along the Lagrangians of `V` are
+summable. -/
+theorem summable_norm_zeroTerm
+    (hm : 2 * Fintype.card p < Fintype.card n') :
+    Summable fun L : {L : Submodule E (n → E) // V.gram.IsLagrangian L} ↦
+      ‖L.property.zeroTerm T W θ‖ := by
+  obtain ⟨c, hc, hle⟩ :=
+    exists_summable_norm_zeroTerm_comp_normalizedTorus_le P T W hθ h₄ h₇ hm
+  refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun L ↦ ?_) (NNReal.summable_coe.2 hc)
+  simpa only [normalizedTorus_zero, ContinuousLinearMap.one_def,
+    ContinuousLinearMap.comp_id] using hle L 0
 
 end Matrix.CompleteSplitting
 
