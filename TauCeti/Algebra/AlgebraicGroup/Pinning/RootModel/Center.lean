@@ -45,7 +45,7 @@ coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental grou
 * `TauCeti.SplitMaximalTorus.RootModel.centerPointsMulEquiv`: the central `A`-points of `G` are the
   homomorphisms `X ⧸ ℤΦ → Aˣ`.
 * `TauCeti.SplitMaximalTorus.RootModel.centerMulEquiv`: if `G(k)` is Zariski dense, the centre of
-  the abstract group `G(k)` is the group of homomorphisms `X ⧸ ℤΦ → kˣ`.
+  the abstract group `G(A)` is the group of homomorphisms `X ⧸ ℤΦ → Aˣ`.
 
 ## Main results
 
@@ -300,23 +300,24 @@ theorem mapValue_centerPointsMulEquiv {A A' : Type*} [CommRing A] [Algebra k A] 
   rw [coe_centerPointsMulEquiv_apply, coe_centerPointsMulEquiv_apply, M.mapValue_torusPoints,
     MonoidHom.comp_assoc]
 
-/-- **The centre of the group of rational points.** If the split maximal torus contains the centre
-and the rational points are Zariski dense, then the centre of the abstract group `G(k)` is the group
-of homomorphisms `X ⧸ ℤΦ → kˣ`. The density holds for reduced groups over an algebraically closed
-field, by `TauCeti.HopfIdeal.vanishingIdeal_top`. -/
-def centerMulEquiv (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥) :
-    (Multiplicative (X ⧸ P.rootSpan ℤ) →* kˣ) ≃* Subgroup.center (WithConv (H →ₐ[k] k)) :=
-  (M.centerPointsMulEquiv hZ k).trans <| MulEquiv.subgroupCongr <| Subgroup.ext fun _ ↦
+/-- **The centre of the abstract group of points.** If the split maximal torus contains the centre
+and the rational points are Zariski dense, then for every `k`-algebra `A` the centre of the abstract
+group `G(A)` is the group of homomorphisms `X ⧸ ℤΦ → Aˣ`. The density holds for reduced groups over
+an algebraically closed field, by `TauCeti.HopfIdeal.vanishingIdeal_top`. -/
+def centerMulEquiv (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
+    (A : Type*) [CommRing A] [Algebra k A] :
+    (Multiplicative (X ⧸ P.rootSpan ℤ) →* Aˣ) ≃* Subgroup.center (WithConv (H →ₐ[k] A)) :=
+  (M.centerPointsMulEquiv hZ A).trans <| MulEquiv.subgroupCongr <| Subgroup.ext fun _ ↦
     HopfAlgebra.mem_center.trans
       (HopfAlgebra.isCentralPoint_iff_mem_center_of_vanishingIdeal_top_eq_bot hk)
 
-/-- The central rational point attached to `χ : X ⧸ ℤΦ → kˣ` is the point of the torus given by `χ`
-on the classes of characters. -/
+/-- The element of the centre of `G(A)` attached to `χ : X ⧸ ℤΦ → Aˣ` is the point of the torus
+given by `χ` on the classes of characters. -/
 @[simp]
 theorem coe_centerMulEquiv_apply
     (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
-    (χ : Multiplicative (X ⧸ P.rootSpan ℤ) →* kˣ) :
-    (M.centerMulEquiv hZ hk χ : WithConv (H →ₐ[k] k)) =
+    {A : Type*} [CommRing A] [Algebra k A] (χ : Multiplicative (X ⧸ P.rootSpan ℤ) →* Aˣ) :
+    (M.centerMulEquiv hZ hk A χ : WithConv (H →ₐ[k] A)) =
       M.torusPoints (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) := by
   rw [centerMulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     coe_centerPointsMulEquiv_apply]
