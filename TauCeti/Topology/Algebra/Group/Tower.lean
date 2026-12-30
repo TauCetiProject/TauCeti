@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Maps.Proper.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
+import TauCeti.Topology.Compactness.InverseSystem
 import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!
@@ -43,6 +44,9 @@ coordinates have. The global Weil group of a number field is a limit of this kin
   the limit is compact.
 * `TauCeti.GroupTower.denseRange_iff_denseRange_proj`, `TauCeti.GroupTower.Hom.denseRange_limMap`:
   density of the range of a map into the limit, and of the map of limits induced by a morphism.
+* `TauCeti.GroupTower.exists_mul_map_inv_eq_of_isCompact`,
+  `TauCeti.GroupTower.subsingleton_limOne_of_compactSpace`: `lim¹` is trivial for towers of compact
+  Hausdorff groups with continuous transition maps.
 * `TauCeti.GroupTower.isOpenQuotientMap_proj`, `TauCeti.GroupTower.isProperMap_proj`: the
   projections from the limit are open quotient maps, or proper, if the transition maps are.
 * `TauCeti.GroupTower.locallyCompactSpace_lim`: for topological groups, the limit is locally compact
@@ -53,6 +57,9 @@ coordinates have. The global Weil group of a number field is a limit of this kin
   finite image in a T₁ group, factors through some `Gₙ`.
 * `TauCeti.GroupTower.limContinuousMulEquivConj`: changing the transition maps by suitable inner
   automorphisms does not change the limit.
+* `TauCeti.GroupTower.exists_forall_proj_eq_conj`,
+  `TauCeti.GroupTower.exists_eq_conj_of_forall_proj_eq_conj`: the universal property of the limit
+  for homomorphisms that are compatible only up to conjugation by elements of compact subgroups.
 -/
 
 public section
@@ -92,6 +99,36 @@ theorem isClosed_lim [∀ n, T2Space (G n)] (hr : ∀ n, Continuous (r n)) :
 theorem compactSpace_lim [∀ n, T2Space (G n)] [∀ n, CompactSpace (G n)]
     (hr : ∀ n, Continuous (r n)) : CompactSpace r.lim :=
   isCompact_iff_compactSpace.mp (r.isClosed_lim hr).isCompact
+
+/-- Let the `Gₙ` be Hausdorff and the transition maps continuous, and let `Aₙ ≤ Gₙ` be compact
+subgroups that the transition maps preserve. Then every family `x` with `xₙ ∈ Aₙ` is of the form
+`xₙ = yₙ rₙ(yₙ₊₁)⁻¹` with `yₙ ∈ Aₙ`. For compact groups `Gₙ` this says that `lim¹` is trivial
+(`TauCeti.GroupTower.subsingleton_limOne_of_compactSpace`). The transition maps need not be
+surjective, in contrast to `TauCeti.GroupTower.exists_mul_map_inv_eq`. -/
+theorem exists_mul_map_inv_eq_of_isCompact [∀ n, SeparatelyContinuousMul (G n)]
+    [∀ n, T2Space (G n)] (hr : ∀ n, Continuous (r n)) {A : ∀ n, Subgroup (G n)}
+    (hA : ∀ n, IsCompact (A n : Set (G n))) (hrA : ∀ n, A (n + 1) ≤ (A n).comap (r n))
+    {x : ∀ n, G n} (hx : ∀ n, x n ∈ A n) :
+    ∃ y : ∀ n, G n, (∀ n, y n ∈ A n) ∧ ∀ n, y n * (r n (y (n + 1)))⁻¹ = x n := by
+  have (n : ℕ) : CompactSpace (A n) := isCompact_iff_compactSpace.1 (hA n)
+  -- The equations say that `y` is a compatible family for the maps `g ↦ xₙ rₙ(g)`.
+  obtain ⟨y, hy⟩ := exists_forall_map_succ_eq_of_compact_t2 (S := fun n ↦ A n)
+    (fun n g ↦ ⟨x n * r n g, mul_mem (hx n) (hrA n g.property)⟩)
+    fun n ↦ (((hr n).comp continuous_subtypeVal).const_mul (x n)).subtype_mk _
+  exact ⟨fun n ↦ y n, fun n ↦ (y n).property, fun n ↦
+    mul_inv_eq_iff_eq_mul.2 (congrArg Subtype.val (hy n)).symm⟩
+
+/-- **Towers of compact Hausdorff groups have trivial `lim¹`**, if the transition maps are
+continuous. -/
+theorem subsingleton_limOne_of_compactSpace [∀ n, SeparatelyContinuousMul (G n)]
+    [∀ n, T2Space (G n)] [∀ n, CompactSpace (G n)] (hr : ∀ n, Continuous (r n)) :
+    Subsingleton r.limOne := by
+  refine subsingleton_of_forall_eq 1 fun a ↦ ?_
+  induction a using Quotient.inductionOn with | h x => ?_
+  obtain ⟨y, -, hy⟩ := r.exists_mul_map_inv_eq_of_isCompact hr (A := fun _ ↦ ⊤) (x := x.val)
+    (fun n ↦ isCompact_univ) (fun _ _ _ ↦ trivial) fun _ ↦ trivial
+  rw [one_def]
+  exact r.limOne_mk_eq_mk_iff.2 ⟨y, fun n ↦ by simpa using hy n⟩
 
 /-! ### Neighbourhoods -/
 
@@ -298,5 +335,71 @@ theorem coe_limContinuousMulEquivConj_symm_apply [∀ n, SeparatelyContinuousMul
     ((r.limContinuousMulEquivConj h).symm g : ∀ n, G n) n =
       (y n)⁻¹ * (g : ∀ n, G n) n * y n :=
   r.coe_limEquivConj_symm_apply h g n
+
+/-! ### Families that are compatible up to conjugation -/
+
+section Conj
+
+variable [∀ n, SeparatelyContinuousMul (G n)] [∀ n, T2Space (G n)] {A : ∀ n, Subgroup (G n)}
+
+/-- Let the `Gₙ` be Hausdorff and the transition maps continuous, and let `Aₙ ≤ Gₙ` be compact
+subgroups that the transition maps preserve. Let `fₙ : M → Gₙ` be continuous homomorphisms that are
+compatible with the transition maps up to conjugation by elements of the `Aₙ`. Then there is a
+continuous homomorphism from `M` to the limit whose coordinates are the `fₙ`, up to conjugation by
+elements of the `Aₙ`. -/
+theorem exists_forall_proj_eq_conj (hr : ∀ n, Continuous (r n))
+    (hA : ∀ n, IsCompact (A n : Set (G n))) (hrA : ∀ n, A (n + 1) ≤ (A n).comap (r n))
+    {M : Type*} [Monoid M] [TopologicalSpace M] (f : ∀ n, M →ₜ* G n)
+    (hf : ∀ n, ∃ a ∈ A n, ∀ x, r n (f (n + 1) x) = a * f n x * a⁻¹) :
+    ∃ φ : M →ₜ* r.lim, ∀ n, ∃ a ∈ A n, ∀ x, r.proj n (φ x) = a * f n x * a⁻¹ := by
+  choose a haA ha using hf
+  -- The `fₙ` are compatible with the transition maps conjugated by the `aₙ⁻¹`.
+  obtain ⟨y, hyA, hy⟩ := r.exists_mul_map_inv_eq_of_isCompact hr hA hrA fun n ↦ inv_mem (haA n)
+  have hlift (n : ℕ) (x : M) : r.conj (fun n ↦ (a n)⁻¹) n (f (n + 1) x) = f n x := by
+    rw [conj_apply, ha]
+    group
+  let ψ : M →ₜ* (r.conj fun n ↦ (a n)⁻¹).lim :=
+    ⟨lift _ (fun n ↦ (f n : M →* G n)) hlift, continuous_lift _ _ hlift fun n ↦ (f n).continuous⟩
+  refine ⟨(r.limContinuousMulEquivConj hy).symm.toContinuousMonoidHom.comp ψ,
+    fun n ↦ ⟨(y n)⁻¹, inv_mem (hyA n), fun x ↦ ?_⟩⟩
+  rw [inv_inv, proj_apply]
+  exact (r.coe_limContinuousMulEquivConj_symm_apply hy (ψ x) n).trans <|
+    congrArg (fun g ↦ (y n)⁻¹ * g * y n) (coe_lift_apply _ _ hlift x n)
+
+/-- Let the `Gₙ` be Hausdorff and the transition maps continuous, and let `Aₙ ≤ Gₙ` be compact
+subgroups that the transition maps preserve. If the coordinates of two maps to the limit are
+conjugate by elements of the `Aₙ`, then the two maps are conjugate by an element of the limit whose
+coordinates lie in the `Aₙ`. -/
+theorem exists_eq_conj_of_forall_proj_eq_conj (hr : ∀ n, Continuous (r n))
+    (hA : ∀ n, IsCompact (A n : Set (G n))) (hrA : ∀ n, A (n + 1) ≤ (A n).comap (r n))
+    {X : Type*} {φ ψ : X → r.lim}
+    (h : ∀ n, ∃ a ∈ A n, ∀ x, r.proj n (ψ x) = a * r.proj n (φ x) * a⁻¹) :
+    ∃ g : r.lim, (∀ n, r.proj n g ∈ A n) ∧ ∀ x, ψ x = g * φ x * g⁻¹ := by
+  simp only [proj_apply] at h ⊢
+  choose a haA ha using h
+  -- The `aₙ` are compatible up to elements of `Aₙ` that centralize the `n`-th coordinates of `φ`.
+  let Z (n : ℕ) : Subgroup (G n) := .centralizer (Set.range fun x ↦ (φ x : ∀ n, G n) n)
+  have hZ (n : ℕ) (g : G n) : g ∈ Z n ↔ ∀ x, (φ x : ∀ n, G n) n * g = g * (φ x : ∀ n, G n) n := by
+    simp only [Z, Subgroup.mem_centralizer_iff, Set.forall_mem_range]
+  have hx (n : ℕ) : (a n)⁻¹ * r n (a (n + 1)) ∈ A n ⊓ Z n := by
+    refine Subgroup.mem_inf.2
+      ⟨mul_mem (inv_mem (haA n)) (hrA n (haA (n + 1))), (hZ n _).2 fun x ↦ ?_⟩
+    have hφψ := congrArg (r n) (ha (n + 1) x)
+    rw [map_coe_succ, map_mul, map_mul, map_inv, map_coe_succ, ha, eq_mul_inv_iff_mul_eq] at hφψ
+    rw [mul_assoc, ← hφψ]
+    group
+  obtain ⟨y, hyA, hy⟩ := r.exists_mul_map_inv_eq_of_isCompact hr (A := fun n ↦ A n ⊓ Z n)
+    (fun n ↦ (hA n).inter_right (Set.isClosed_centralizer _))
+    (fun n g hg ↦ ⟨hrA n hg.1, (hZ n _).2 fun x ↦ by
+      simpa using congrArg (r n) ((hZ (n + 1) g).1 hg.2 x)⟩) hx
+  refine ⟨⟨fun n ↦ a n * y n, r.mem_lim.2 fun n ↦ ?_⟩, fun n ↦ mul_mem (haA n) (hyA n).1,
+    fun x ↦ r.lim_ext fun n ↦ ?_⟩
+  · rw [map_mul, ← inv_mul_eq_iff_eq_mul, ← mul_assoc, ← hy, inv_mul_cancel_right]
+  · have := (hZ n _).1 (hyA n).2 x
+    simp only [proj_apply, Subgroup.coe_mul, Subgroup.coe_inv, Pi.mul_apply, Pi.inv_apply, ha]
+    rw [mul_inv_rev, mul_assoc (a n) (y n), ← this]
+    group
+
+end Conj
 
 end TauCeti.GroupTower
