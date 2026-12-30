@@ -46,8 +46,8 @@ image of `N(A)`.
   map of the second trivialization `(q, n) ↦ s(q)⁻¹ n` is bijective.
 * `TauCeti.CommHopfAlgCat.sectionProductAlgHom`: the coordinate map of `(n, g) ↦ n · s(g)`.
 * `TauCeti.CommHopfAlgCat.toConv_productMap_comp_sectionProductAlgHom`: its effect on points.
-* `TauCeti.CommHopfAlgCat.sectionProductAlgHom_surjective`: a criterion for `(n, g) ↦ n · s(g)` to be
-  a closed immersion.
+* `TauCeti.CommHopfAlgCat.sectionProductAlgHom_surjective`: a criterion for `(n, g) ↦ n · s(g)` to
+  be a closed immersion.
 * `TauCeti.CommHopfAlgCat.IsShortExact.sectionProductPointsEquiv`: the bijection
   `N(A) × Q(A) ≃ G(A)`, `(n, g) ↦ n · s(g)`, for every commutative algebra `A`; the coordinates of
   a point `e` of `G` are `e · s(π(e))⁻¹` and `π(e)`

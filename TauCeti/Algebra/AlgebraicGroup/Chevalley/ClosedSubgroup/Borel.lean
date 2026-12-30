@@ -146,7 +146,8 @@ private theorem mulEquiv_comp_sectionProductAlgHom {A : Type*} [CommRing A] [Alg
 /-! ### The closed subgroup scheme -/
 
 /-- **The torus coordinates are functions on the image of `U_degree × T → G_D`.** So this
-multiplication is a closed immersion, by `TauCeti.CommHopfAlgCat.sectionProductAlgHom_surjective`. -/
+multiplication is a closed immersion, by
+`TauCeti.CommHopfAlgCat.sectionProductAlgHom_surjective`. -/
 theorem one_tmul_mem_range_sectionProductAlgHom
     (y : MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ))) :
     1 ⊗ₜ[ℤ] y ∈ (CommHopfAlgCat.sectionProductAlgHom
