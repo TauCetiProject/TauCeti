@@ -44,6 +44,14 @@ element of `k(x)`.
   `completedResidueFieldMap`.
 * `TauCeti.PreAdicSpace.Hom.completedResidueFieldMap_coe`: agreement with `f.residueFieldMap` on
   uncompleted residue fields.
+* `TauCeti.PreAdicSpace.Hom.continuous_withValMap_residueFieldMap_id` and
+  `TauCeti.PreAdicSpace.Hom.continuous_withValMap_residueFieldMap_comp`: continuity of the
+  uncompleted residue-field maps for identities and composites.
+* `TauCeti.PreAdicSpace.Hom.completedResidueFieldMap_id`,
+  `TauCeti.PreAdicSpace.Hom.completedResidueFieldMap_comp`,
+  `TauCeti.PreAdicSpace.Hom.completedValuationSubringMap_id`, and
+  `TauCeti.PreAdicSpace.Hom.completedValuationSubringMap_comp`: functoriality on completed residue
+  fields and valuation subrings.
 * `TauCeti.PreAdicSpace.Hom.isEquiv_comap_completedResidueFieldMap`: compatibility with completed
   valuations.
 * `TauCeti.PreAdicSpace.Hom.completedValuationSubringMap_bijective_of_surjective`: surjectivity on
@@ -93,6 +101,7 @@ theorem Hom.continuous_completedResidueFieldMap {X Y : PreAdicSpace.{u}} (f : X 
   exact UniformSpace.Completion.continuous_map
 
 /-- On the uncompleted residue field, `completedResidueFieldMap` agrees with `f.residueFieldMap`. -/
+@[simp]
 theorem Hom.completedResidueFieldMap_coe {X Y : PreAdicSpace.{u}} (f : X ⟶ Y) (x : X)
     (hcont : Continuous (WithVal.map (Y.valuation (f.base x)).valuation (X.valuation x).valuation
       (f.residueFieldMap x)))
@@ -101,6 +110,71 @@ theorem Hom.completedResidueFieldMap_coe {X Y : PreAdicSpace.{u}} (f : X ⟶ Y) 
       (WithVal.map (Y.valuation (f.base x)).valuation (X.valuation x).valuation
         (f.residueFieldMap x) a : (X.valuation x).valuation.Completion) :=
   UniformSpace.Completion.mapRingHom_coe hcont a
+
+private theorem withValMap_residueFieldMap_id (X : PreAdicSpace.{u}) (x : X) :
+    WithVal.map (X.valuation ((𝟙 X : X ⟶ X).base x)).valuation
+      (X.valuation x).valuation ((𝟙 X : X ⟶ X).residueFieldMap x) = RingHom.id _ := by
+  ext a
+  exact (congrArg (fun φ ↦ WithVal.map _ _ φ a) (PreAdicSpace.residueFieldMap_id X x)).trans rfl
+
+private theorem withValMap_residueFieldMap_comp {X Y Z : PreAdicSpace.{u}}
+    (f : X ⟶ Y) (g : Y ⟶ Z) (x : X) :
+    WithVal.map (Z.valuation ((f ≫ g).base x)).valuation (X.valuation x).valuation
+      ((f ≫ g).residueFieldMap x) =
+      (WithVal.map (Y.valuation (f.base x)).valuation (X.valuation x).valuation
+        (f.residueFieldMap x)).comp
+        (WithVal.map (Z.valuation (g.base (f.base x))).valuation
+          (Y.valuation (f.base x)).valuation (g.residueFieldMap (f.base x))) := by
+  ext a
+  exact (congrArg (fun φ ↦ WithVal.map _ _ φ a) (PreAdicSpace.residueFieldMap_comp f g x)).trans rfl
+
+/-- The uncompleted residue-field map of the identity morphism is continuous for the valuation
+topologies. -/
+theorem Hom.continuous_withValMap_residueFieldMap_id (X : PreAdicSpace.{u}) (x : X) :
+    Continuous (WithVal.map (X.valuation ((𝟙 X : X ⟶ X).base x)).valuation
+      (X.valuation x).valuation ((𝟙 X : X ⟶ X).residueFieldMap x)) := by
+  rw [withValMap_residueFieldMap_id]
+  exact continuous_id
+
+/-- The uncompleted residue-field map of a composite is continuous for the valuation topologies
+whenever those of the factors are. -/
+theorem Hom.continuous_withValMap_residueFieldMap_comp {X Y Z : PreAdicSpace.{u}}
+    (f : X ⟶ Y) (g : Y ⟶ Z) (x : X)
+    (hf : Continuous (WithVal.map (Y.valuation (f.base x)).valuation (X.valuation x).valuation
+      (f.residueFieldMap x)))
+    (hg : Continuous (WithVal.map (Z.valuation (g.base (f.base x))).valuation
+      (Y.valuation (f.base x)).valuation (g.residueFieldMap (f.base x)))) :
+    Continuous (WithVal.map (Z.valuation ((f ≫ g).base x)).valuation (X.valuation x).valuation
+      ((f ≫ g).residueFieldMap x)) := by
+  rw [withValMap_residueFieldMap_comp]
+  exact hf.comp hg
+
+/-- The completed residue-field map of the identity morphism is the identity. -/
+@[simp]
+theorem Hom.completedResidueFieldMap_id (X : PreAdicSpace.{u}) (x : X) :
+    (𝟙 X : X ⟶ X).completedResidueFieldMap x (Hom.continuous_withValMap_residueFieldMap_id X x) =
+      RingHom.id _ := by
+  have heq := withValMap_residueFieldMap_id X x
+  rw [Hom.completedResidueFieldMap_def]
+  exact (by congr 1 : UniformSpace.Completion.mapRingHom _ _ =
+    UniformSpace.Completion.mapRingHom (RingHom.id _) continuous_id).trans
+      UniformSpace.Completion.mapRingHom_id
+
+/-- The completed residue-field map of a composite is the composite of the completed residue-field
+maps. -/
+theorem Hom.completedResidueFieldMap_comp {X Y Z : PreAdicSpace.{u}}
+    (f : X ⟶ Y) (g : Y ⟶ Z) (x : X)
+    (hf : Continuous (WithVal.map (Y.valuation (f.base x)).valuation (X.valuation x).valuation
+      (f.residueFieldMap x)))
+    (hg : Continuous (WithVal.map (Z.valuation (g.base (f.base x))).valuation
+      (Y.valuation (f.base x)).valuation (g.residueFieldMap (f.base x)))) :
+    (f ≫ g).completedResidueFieldMap x
+      (Hom.continuous_withValMap_residueFieldMap_comp f g x hf hg) =
+      (f.completedResidueFieldMap x hf).comp (g.completedResidueFieldMap (f.base x) hg) := by
+  have heq := withValMap_residueFieldMap_comp f g x
+  rw [Hom.completedResidueFieldMap_def, Hom.completedResidueFieldMap_def,
+    Hom.completedResidueFieldMap_def, UniformSpace.Completion.mapRingHom_comp hf hg]
+  congr 1
 
 /-- `completedResidueFieldMap` is compatible with the completed valuations. -/
 theorem Hom.isEquiv_comap_completedResidueFieldMap {X Y : PreAdicSpace.{u}} (f : X ⟶ Y) (x : X)
@@ -136,6 +210,30 @@ theorem Hom.coe_completedValuationSubringMap {X Y : PreAdicSpace.{u}} (f : X ⟶
       (X.valuation x).valuation.Completion) =
       f.completedResidueFieldMap x hcont (a : (Y.valuation (f.base x)).valuation.Completion) :=
   (rfl)
+
+/-- The completed valuation-subring map of the identity morphism is the identity. -/
+@[simp]
+theorem Hom.completedValuationSubringMap_id (X : PreAdicSpace.{u}) (x : X) :
+    (𝟙 X : X ⟶ X).completedValuationSubringMap x
+      (Hom.continuous_withValMap_residueFieldMap_id X x) = RingHom.id _ :=
+  RingHom.ext fun a ↦ Subtype.ext <| by
+    rw [Hom.coe_completedValuationSubringMap, Hom.completedResidueFieldMap_id]
+    rfl
+
+/-- The completed valuation-subring map of a composite is the composite of the completed
+valuation-subring maps. -/
+theorem Hom.completedValuationSubringMap_comp {X Y Z : PreAdicSpace.{u}}
+    (f : X ⟶ Y) (g : Y ⟶ Z) (x : X)
+    (hf : Continuous (WithVal.map (Y.valuation (f.base x)).valuation (X.valuation x).valuation
+      (f.residueFieldMap x)))
+    (hg : Continuous (WithVal.map (Z.valuation (g.base (f.base x))).valuation
+      (Y.valuation (f.base x)).valuation (g.residueFieldMap (f.base x)))) :
+    (f ≫ g).completedValuationSubringMap x
+      (Hom.continuous_withValMap_residueFieldMap_comp f g x hf hg) =
+      (f.completedValuationSubringMap x hf).comp (g.completedValuationSubringMap (f.base x) hg) :=
+  RingHom.ext fun a ↦ Subtype.ext <| by
+    rw [Hom.coe_completedValuationSubringMap, Hom.completedResidueFieldMap_comp f g x hf hg]
+    rfl
 
 /-- If the induced map `K(f(x)) →+* K(x)` of completed residue fields is surjective, then it is an
 isomorphism carrying `K(f(x))⁺` bijectively onto `K(x)⁺`: compatibility with the valuations forces

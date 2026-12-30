@@ -51,6 +51,9 @@ presheaves and sheaves; when `f` is a surjective inducing map and the induced ma
   `(m)`.
 * `TopCat.Presheaf.quotientNatPresheaf_hom_ext` and `TopCat.Presheaf.quotientNatSheaf_hom_ext`:
   uniqueness of morphisms out of `quotientNatPresheaf` and `quotientNatSheaf`.
+* `TopCat.Presheaf.quotientNatPresheafMap_id`, `TopCat.Presheaf.quotientNatPresheafMap_comp`,
+  `TopCat.Presheaf.quotientNatSheafMap_id`, and `TopCat.Presheaf.quotientNatSheafMap_comp`:
+  functoriality of `quotientNatPresheafMap` and `quotientNatSheafMap`.
 * `TopCat.Presheaf.stalk_quotientNatPresheafMap_eq`: naturality of
   `quotientNatPresheafStalkEquiv` with respect to `quotientNatPresheafMap`.
 * `TopCat.Presheaf.isIso_quotientNatSheafMap_of_isInducing_of_surjective`: stalkwise isomorphism
@@ -244,6 +247,40 @@ theorem toQuotientNatPresheaf_comp_quotientNatPresheafMap
       φ ≫ (pushforward CommRingCat.{u} f).map (toQuotientNatPresheaf G m) :=
   toQuotientNatPresheaf_comp_quotientNatPresheafLift _ _
 
+/-- The quotient-presheaf map induced by the identity morphism is the identity. -/
+@[simp]
+theorem quotientNatPresheafMap_id (F : X.Presheaf CommRingCat.{u}) (m : ℕ) :
+    quotientNatPresheafMap (𝟙 X) (𝟙 F) m = 𝟙 (quotientNatPresheaf F m) := by
+  apply quotientNatPresheaf_hom_ext
+  exact (toQuotientNatPresheaf_comp_quotientNatPresheafMap (𝟙 X) (𝟙 F) m).trans
+    ((Category.id_comp _).trans (Category.comp_id _).symm)
+
+/-- `quotientNatPresheafMap` is contravariantly functorial under composition of morphisms. -/
+@[simp]
+theorem quotientNatPresheafMap_comp {Z : TopCat.{u}}
+    {F : Z.Presheaf CommRingCat.{u}} {G : Y.Presheaf CommRingCat.{u}}
+    {H : X.Presheaf CommRingCat.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    (ψ : F ⟶ (pushforward CommRingCat.{u} g).obj G)
+    (φ : G ⟶ (pushforward CommRingCat.{u} f).obj H) (m : ℕ) :
+    quotientNatPresheafMap (f ≫ g) (ψ ≫ (pushforward CommRingCat.{u} g).map φ) m =
+      quotientNatPresheafMap g ψ m ≫
+        (pushforward CommRingCat.{u} g).map (quotientNatPresheafMap f φ m) := by
+  apply quotientNatPresheaf_hom_ext
+  have hL := toQuotientNatPresheaf_comp_quotientNatPresheafMap (f ≫ g)
+    (ψ ≫ (pushforward CommRingCat.{u} g).map φ) m
+  have hG := toQuotientNatPresheaf_comp_quotientNatPresheafMap g ψ m
+  have hF := toQuotientNatPresheaf_comp_quotientNatPresheafMap f φ m
+  have hmid : (pushforward CommRingCat.{u} g).map (toQuotientNatPresheaf G m) ≫
+      (pushforward CommRingCat.{u} g).map (quotientNatPresheafMap f φ m) =
+      (pushforward CommRingCat.{u} g).map φ ≫
+        (pushforward CommRingCat.{u} (f ≫ g)).map (toQuotientNatPresheaf H m) :=
+    (Functor.map_comp _ _ _).symm.trans
+      ((congrArg (pushforward CommRingCat.{u} g).map hF).trans (Functor.map_comp _ _ _))
+  exact hL.trans (Eq.symm ((Category.assoc _ _ _).symm.trans
+    ((congrArg (· ≫ _) hG).trans
+      ((Category.assoc _ _ _).trans
+        ((congrArg (ψ ≫ ·) hmid).trans (Category.assoc _ _ _).symm)))))
+
 /-- The morphism of quotient sheaves `F ⧸ m ⟶ f_* (G ⧸ m)` induced by `φ : F ⟶ f_* G`. -/
 noncomputable def quotientNatSheafMap {F : Y.Presheaf CommRingCat.{u}}
     {G : X.Presheaf CommRingCat.{u}} (f : X ⟶ Y)
@@ -279,6 +316,40 @@ theorem toQuotientNatSheaf_comp_quotientNatSheafMap_hom
   rw [toQuotientNatSheaf_def, toQuotientNatSheaf_def, Category.assoc,
     toSheafify_comp_quotientNatSheafMap_hom, Functor.map_comp]
   exact ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) h)).trans (Category.assoc _ _ _)
+
+/-- The quotient-sheaf map induced by the identity morphism is the identity. -/
+@[simp]
+theorem quotientNatSheafMap_id (F : X.Presheaf CommRingCat.{u}) (m : ℕ) :
+    quotientNatSheafMap (𝟙 X) (𝟙 F) m = 𝟙 (quotientNatSheaf F m) := by
+  apply quotientNatSheaf_hom_ext
+  exact (toQuotientNatSheaf_comp_quotientNatSheafMap_hom (𝟙 X) (𝟙 F) m).trans
+    ((Category.id_comp _).trans (Category.comp_id _).symm)
+
+/-- `quotientNatSheafMap` is contravariantly functorial under composition of morphisms. -/
+@[simp]
+theorem quotientNatSheafMap_comp {Z : TopCat.{u}}
+    {F : Z.Presheaf CommRingCat.{u}} {G : Y.Presheaf CommRingCat.{u}}
+    {H : X.Presheaf CommRingCat.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    (ψ : F ⟶ (pushforward CommRingCat.{u} g).obj G)
+    (φ : G ⟶ (pushforward CommRingCat.{u} f).obj H) (m : ℕ) :
+    quotientNatSheafMap (f ≫ g) (ψ ≫ (pushforward CommRingCat.{u} g).map φ) m =
+      quotientNatSheafMap g ψ m ≫
+        (TopCat.Sheaf.pushforward CommRingCat.{u} g).map (quotientNatSheafMap f φ m) := by
+  apply quotientNatSheaf_hom_ext
+  have hL := toQuotientNatSheaf_comp_quotientNatSheafMap_hom (f ≫ g)
+    (ψ ≫ (pushforward CommRingCat.{u} g).map φ) m
+  have hG := toQuotientNatSheaf_comp_quotientNatSheafMap_hom g ψ m
+  have hF := toQuotientNatSheaf_comp_quotientNatSheafMap_hom f φ m
+  have hmid : (pushforward CommRingCat.{u} g).map (toQuotientNatSheaf G m) ≫
+      (pushforward CommRingCat.{u} g).map (quotientNatSheafMap f φ m).hom =
+      (pushforward CommRingCat.{u} g).map φ ≫
+        (pushforward CommRingCat.{u} (f ≫ g)).map (toQuotientNatSheaf H m) :=
+    (Functor.map_comp _ _ _).symm.trans
+      ((congrArg (pushforward CommRingCat.{u} g).map hF).trans (Functor.map_comp _ _ _))
+  exact hL.trans (Eq.symm ((Category.assoc _ _ _).symm.trans
+    ((congrArg (· ≫ _) hG).trans
+      ((Category.assoc _ _ _).trans
+        ((congrArg (ψ ≫ ·) hmid).trans (Category.assoc _ _ _).symm)))))
 
 /-- Naturality of `quotientNatPresheafStalkEquiv` with respect to `quotientNatPresheafMap`:
 under the stalk identifications, the induced stalk map of `quotientNatPresheafMap f φ m` is the

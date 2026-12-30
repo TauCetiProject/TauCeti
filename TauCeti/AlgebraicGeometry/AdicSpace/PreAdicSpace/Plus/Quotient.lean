@@ -14,18 +14,18 @@ import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Valued.ValuationSubringQuotient
 
 /-!
-# Integral structure sheaves modulo `p^n` along residue-preserving homeomorphisms
+# Integral structure sheaves modulo `m` along residue-preserving homeomorphisms
 
 For a pre-adic space `X` and `m : ℕ`, `TauCeti.PreAdicSpace.plusQuotientNatSheaf X m` is the
 quotient sheaf `𝒪_X⁺ / m`. A morphism `f : X ⟶ Y` of pre-adic spaces induces a morphism of quotient
 sheaves `𝒪_Y⁺ / m ⟶ f_* (𝒪_X⁺ / m)` (`TauCeti.PreAdicSpace.Hom.plusQuotientNatSheafMap`).
 
-On a locally affinoid pre-adic space `X`, the composite of the integral stalk identification,
+On any pre-adic space `X`, the composite of the integral stalk identification,
 reduction modulo the maximal ideal, and completion defines the completed residue map
-`(𝒪_X⁺)_x →+* K(x)⁺` (`TauCeti.PreAdicSpace.plusStalkCompletedResidue`). For any germ
-`ϖ ∈ (𝒪_X⁺)_x` whose image in `𝒪_{X,x}` is a unit, reduction modulo `ϖ` ignores the maximal ideal
-of `𝒪_{X,x}` and completion does not alter `k(x)⁺ / ϖ`, giving an isomorphism
-`(𝒪_X⁺)_x ⧸ (ϖ) ≃+* K(x)⁺ ⧸ (ϖ)`
+`(𝒪_X⁺)_x →+* K(x)⁺` (`TauCeti.PreAdicSpace.plusStalkCompletedResidue`). When `X` is locally
+affinoid, for any germ `ϖ ∈ (𝒪_X⁺)_x` whose image in `𝒪_{X,x}` is a unit, reduction modulo `ϖ`
+ignores the maximal ideal of `𝒪_{X,x}` and completion does not alter `k(x)⁺ / ϖ`, giving an
+isomorphism `(𝒪_X⁺)_x ⧸ (ϖ) ≃+* K(x)⁺ ⧸ (ϖ)`
 (`TauCeti.PreAdicSpace.plusStalkQuotientToCompletionEquiv`). This comparison is natural in `f`
 whenever the uncompleted residue-field map `k(f(x)) → k(x)` is continuous for the valuation
 topologies (`TauCeti.PreAdicSpace.Hom.plusStalkQuotientToCompletionEquiv_quotientMap`).
@@ -48,6 +48,9 @@ stalk maps of `𝒪_Y⁺ / m ⟶ f_* (𝒪_X⁺ / m)` are isomorphisms, so the s
 
 * `TauCeti.PreAdicSpace.Hom.plusQuotientNatSheafMap_def`: characterization via
   `TopCat.Presheaf.quotientNatSheafMap`.
+* `TauCeti.PreAdicSpace.Hom.plusQuotientNatSheafMap_id` and
+  `TauCeti.PreAdicSpace.Hom.plusQuotientNatSheafMap_comp`: functoriality of
+  `Hom.plusQuotientNatSheafMap`.
 * `TauCeti.PreAdicSpace.coe_plusStalkCompletedResidue` and
   `TauCeti.PreAdicSpace.Hom.plusStalkCompletedResidue_stalkPushforward_plusPresheafMap`:
   evaluation and naturality of `plusStalkCompletedResidue`.
@@ -74,7 +77,7 @@ namespace TauCeti.PreAdicSpace
 
 universe u
 
-/-! ### Integral structure sheaves modulo `m` and `p^n` -/
+/-! ### Integral structure sheaves modulo `m` -/
 
 /-- The sheaf `𝒪_X⁺ / m` on `X`, obtained by sheafifying `U ↦ 𝒪_X⁺(U) ⧸ (m)`. -/
 noncomputable abbrev plusQuotientNatSheaf (X : PreAdicSpace.{u}) (m : ℕ) :
@@ -92,6 +95,25 @@ theorem Hom.plusQuotientNatSheafMap_def {X Y : PreAdicSpace.{u}} (f : X ⟶ Y) (
     f.plusQuotientNatSheafMap m =
       TopCat.Presheaf.quotientNatSheafMap f.base f.plusPresheafMap m :=
   (rfl)
+
+/-- The quotient-sheaf map induced by the identity morphism is the identity. -/
+@[simp]
+theorem Hom.plusQuotientNatSheafMap_id (X : PreAdicSpace.{u}) (m : ℕ) :
+    (𝟙 X : X ⟶ X).plusQuotientNatSheafMap m = 𝟙 (X.plusQuotientNatSheaf m) := by
+  rw [Hom.plusQuotientNatSheafMap_def, Hom.plusPresheafMap_id]
+  exact TopCat.Presheaf.quotientNatSheafMap_id X.plusPresheaf m
+
+/-- `plusQuotientNatSheafMap` is contravariantly functorial under composition of morphisms. -/
+@[simp]
+theorem Hom.plusQuotientNatSheafMap_comp {X Y Z : PreAdicSpace.{u}}
+    (f : X ⟶ Y) (g : Y ⟶ Z) (m : ℕ) :
+    (f ≫ g).plusQuotientNatSheafMap m =
+      g.plusQuotientNatSheafMap m ≫
+        (TopCat.Sheaf.pushforward CommRingCat.{u} g.base).map (f.plusQuotientNatSheafMap m) := by
+  rw [Hom.plusQuotientNatSheafMap_def, Hom.plusQuotientNatSheafMap_def,
+    Hom.plusQuotientNatSheafMap_def, Hom.plusPresheafMap_comp]
+  exact TopCat.Presheaf.quotientNatSheafMap_comp f.base g.base
+    g.plusPresheafMap f.plusPresheafMap m
 
 /-- The canonical ring homomorphism `(𝒪_X⁺)_x →+* K(x)⁺` from the stalk of `𝒪_X⁺` at `x` to the
 valuation subring of the completed residue field `K(x)`. -/
