@@ -21,10 +21,11 @@ import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl
 Let `L` be a Lie algebra over a field `K` of characteristic zero, pinned along a realization `R` of
 an integral matrix `A` with diagonal entries `2`. If `L` is finite-dimensional, then `A` is a Cartan
 matrix of finite type; conversely, if `A` is of finite type, then `L` is reductive, and it is
-finite-dimensional as soon as `R` is. So a finite-dimensional Lie algebra with a pinning is a split
-reductive Lie algebra, and the isomorphism theorem for pinned Lie algebras of finite type applies to
-it: such Lie algebras with their pinnings are determined by their realizations, the linear form of a
-based root datum.
+finite-dimensional as soon as the ambient space of `R` is
+(`TauCeti.KacMoody.IsPinning.finiteDimensional`). So a finite-dimensional Lie algebra with a pinning
+is a split reductive Lie algebra, and the isomorphism theorem for pinned Lie algebras of finite type
+applies to it: such Lie algebras with their pinnings are determined by their realizations, the
+linear form of a based root datum.
 
 The first statement is proved with the Killing form `κ`. In a basis of weight vectors, the weights
 take integral values on the simple coroots `hᵢ`, so `κ` is a sum of squares on their integral
@@ -45,7 +46,6 @@ generate `L`. The Serre relations are then automatic, by
   algebra is a Cartan matrix of finite type.
 * `TauCeti.KacMoody.IsPinning.hasCentralRadical`: a Lie algebra with a pinning of finite type is
   reductive.
-* `TauCeti.KacMoody.IsPinning.finiteDimensional`: it is finite-dimensional if its Cartan space is.
 * `TauCeti.KacMoody.IsPinning.existsUnique_lieEquiv_of_finiteDimensional`: the isomorphism theorem
   for split reductive Lie algebras.
 
@@ -206,20 +206,6 @@ theorem hasCentralRadical (h : IsPinning R φ E F) (hA : A.IsFiniteCartan) :
   have : IsKilling K (derivedSeries K L 1) := hrange
   have : Module.Finite K (derivedSeries K L 1) := finite_of_isKilling
   exact hasCentralRadical_of_hasTrivialRadical_derivedSeries K L
-
-/-- A Lie algebra with a pinning of finite type is finite-dimensional if its Cartan space is. -/
-theorem finiteDimensional [FiniteDimensional K H] (h : IsPinning R φ E F)
-    (hA : A.IsFiniteCartan) : FiniteDimensional K L := by
-  have := hA.finite_toLieAlgebra K
-  have h1 : FiniteDimensional K (serreHom R).range.toSubmodule := by
-    rw [LieHom.range_toSubmodule]
-    exact LinearMap.finiteDimensional_range _
-  have htop : FiniteDimensional K (⊤ : Submodule K (PresentedLieAlgebra R)) := by
-    rw [← range_serreHom_sup_range_cartanElement]
-    infer_instance
-  have : FiniteDimensional K (PresentedLieAlgebra R) :=
-    Module.finite_def.2 (Module.Finite.iff_fg.1 htop)
-  exact Module.Finite.of_surjective (lift h.toSatisfiesRelations).toLinearMap h.lift_surjective
 
 end FiniteType
 

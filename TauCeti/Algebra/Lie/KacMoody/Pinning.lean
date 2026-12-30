@@ -53,6 +53,8 @@ simple coroots need not span, and to bijections of the nodes.
 
 * `TauCeti.KacMoody.SatisfiesRelations.lift_injective`: in finite type, the homomorphism out of the
   presented algebra is injective as soon as it is injective on `H`.
+* `TauCeti.KacMoody.IsPinning.finiteDimensional`: a Lie algebra with a pinning of finite type is
+  finite-dimensional if its Cartan space is.
 * `TauCeti.KacMoody.IsPinning.range_serreLift_eq_derivedSeries`: the raising and lowering generators
   generate the derived algebra.
 * `TauCeti.KacMoody.IsPinning.mem_map_rootSpace_iff`: the weight spaces of a pinned Lie algebra are
@@ -347,6 +349,20 @@ theorem presentationEquiv_symm_positive (h : IsPinning R φ E F) (hA : A.IsFinit
 theorem presentationEquiv_symm_negative (h : IsPinning R φ E F) (hA : A.IsFiniteCartan) (i : I) :
     (h.presentationEquiv hA).symm (F i) = negativeGenerator R i := by
   simp [LieEquiv.symm_apply_eq]
+
+/-- A Lie algebra with a pinning of finite type is finite-dimensional if its Cartan space is. -/
+theorem finiteDimensional [FiniteDimensional K H] (h : IsPinning R φ E F)
+    (hA : A.IsFiniteCartan) : FiniteDimensional K L := by
+  have := hA.finite_toLieAlgebra K
+  have h1 : FiniteDimensional K (serreHom R).range.toSubmodule := by
+    rw [LieHom.range_toSubmodule]
+    exact LinearMap.finiteDimensional_range _
+  have htop : FiniteDimensional K (⊤ : Submodule K (PresentedLieAlgebra R)) := by
+    rw [← range_serreHom_sup_range_cartanElement]
+    infer_instance
+  have : FiniteDimensional K (PresentedLieAlgebra R) :=
+    Module.finite_def.2 (Module.Finite.iff_fg.1 htop)
+  exact Module.Finite.of_surjective (lift h.toSatisfiesRelations).toLinearMap h.lift_surjective
 
 /-! ## The isomorphism theorem -/
 
