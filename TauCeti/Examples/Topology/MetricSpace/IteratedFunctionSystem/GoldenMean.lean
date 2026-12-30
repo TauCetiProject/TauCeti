@@ -53,35 +53,20 @@ private theorem coe_phi : (phi : ℝ) = φ := rfl
 private theorem phi_pos : 0 < phi :=
   NNReal.coe_pos.1 (by rw [coe_phi]; exact Real.goldenRatio_pos)
 
-private theorem phi_sq : phi ^ 2 = phi + 1 :=
-  NNReal.eq (by push_cast [coe_phi]; exact Real.goldenRatio_sq)
-
-private theorem half_rpow_logb : (1 / 2 : ℝ≥0) ^ Real.logb 2 φ = phi⁻¹ := by
-  refine NNReal.eq ?_
-  rw [NNReal.coe_rpow, NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat, one_div,
-    Real.inv_rpow zero_le_two, Real.rpow_logb two_pos (by norm_num) Real.goldenRatio_pos,
-    NNReal.coe_inv, coe_phi]
-
 private theorem weight_pos : ∀ v, 0 < ![phi, 1] v :=
   Fin.forall_fin_two.2 ⟨phi_pos, one_pos⟩
 
+private theorem coe_weight (v : Fin 2) : ((![phi, 1] v : ℝ≥0) : ℝ) = ![φ, 1] v := by
+  fin_cases v <;> simp [coe_phi]
+
+/-- The weights `(φ, 1)` are an eigenvector for the Perron root `1` at the exponent `logb 2 φ`. -/
 private theorem sum_ratio_rpow_mul_weight (v : Fin 2) :
     ∑ e ∈ goldenMean.outEdges v, goldenMean.ratio e ^ Real.logb 2 φ *
       ![phi, 1] (goldenMean.tgt e) = ![phi, 1] v := by
-  have hφ : phi ≠ 0 := phi_pos.ne'
-  have h₀ : goldenMean.outEdges 0 = {0, 1} := by
-    ext e
-    fin_cases e <;> simp
-  have h₁ : goldenMean.outEdges 1 = {2} := by
-    ext e
-    fin_cases e <;> simp
-  revert v
-  simp only [goldenMean_ratio, half_rpow_logb, goldenMean_tgt, Fin.forall_fin_two, h₀, h₁]
-  constructor
-  · rw [Finset.sum_pair (by decide)]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-    rw [← mul_add, ← phi_sq, sq, inv_mul_cancel_left₀ hφ]
-  · simp [hφ]
+  refine NNReal.eq ?_
+  push_cast [coe_weight]
+  rw [← GraphIFS.weightMatrix_mulVec_apply, weightMatrix_goldenMean_mulVec,
+    ← perronRoot_goldenMean, perronRoot_goldenMean_eq_one_iff.2 rfl, one_smul]
 
 /-- Both sets of the attractor of the golden-mean system have positive `s`-dimensional Hausdorff
 measure for `s = log φ / log 2`, where `φ` is the golden ratio. -/
