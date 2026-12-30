@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MarkedIdeal.Basic
-import TauCeti.RingTheory.Localization.AtPrime.Basic
 
 /-!
 # Companions of factored marked ideals
@@ -34,7 +33,7 @@ a regular ring. Throughout, `c > 0` only needs to bound the order of `N` on the 
 The remaining case `c = 0`, in which `N` has order zero along the cosupport of `(I, b)`, is the
 monomial case. Then the cosupport lies in the open set `D(N) = Spec R \ V(N)`, on which `N` is
 locally the unit ideal (`IsLocalization.AtPrime.map_eq_top_of_not_le`), so that `I` and `M` have
-the same localizations there (`TauCeti.MarkedIdeal.map_ideal_eq_map_of_not_le`) and the same order
+the same localizations there (`IsLocalization.AtPrime.map_mul_of_not_le`) and the same order
 (`Ideal.orderAt_mul_of_not_le`). This needs no hypothesis on `R`.
 
 ## Main definitions
@@ -53,8 +52,6 @@ the same localizations there (`TauCeti.MarkedIdeal.map_ideal_eq_map_of_not_le`) 
 * `TauCeti.MarkedIdeal.orderAt_companion_le_mark` and
   `TauCeti.MarkedIdeal.orderAt_companion_eq_mark`: the companion has maximal order, attained on
   its cosupport.
-* `TauCeti.MarkedIdeal.map_ideal_eq_map_of_not_le`: away from the zero locus of `N`, the ideals
-  `M N` and `M` have the same localizations.
 * `TauCeti.MarkedIdeal.cosupport_eq_inter_compl_zeroLocus`: if `N` has order zero along the
   cosupport of `(M N, b)`, this cosupport is that of `(M, b)` within `D(N)`.
 
@@ -217,15 +214,6 @@ end Regular
 section Monomial
 
 variable {P : MarkedIdeal R} {M N : Ideal R}
-
-/-- In any localization at a prime `p` not containing `N`, the ideal `M N` of `(M N, b)` and the
-factor `M` have the same extension, since `N` becomes the unit ideal there. This is
-`IsLocalization.AtPrime.map_mul_of_not_le` for the ideal of a marked ideal. No hypothesis on the
-ring is needed. -/
-theorem map_ideal_eq_map_of_not_le (S : Type*) [CommSemiring S] [Algebra R S]
-    (hI : P.ideal = M * N) {p : Ideal R} [p.IsPrime] [IsLocalization.AtPrime S p] (hp : ¬ N ≤ p) :
-    P.ideal.map (algebraMap R S) = M.map (algebraMap R S) :=
-  hI ▸ IsLocalization.AtPrime.map_mul_of_not_le S M hp
 
 /-- Away from the zero locus of `N`, the marked ideals `(M N, b)` and `(M, b)` have the same
 cosupport. No hypothesis on the ring is needed. -/
