@@ -44,8 +44,9 @@ rotation of the end at `∞` under `σ`. The main results are:
 * `TauCeti.Floer.exchangePerturbation_zero`: at `c = 0` the family is the pair-of-pants datum.
 * `TauCeti.Floer.exchangePerturbation_one`: at `c = 1` it is the pullback along `σ` of the
   pair-of-pants datum with exchanged inputs, `σ^*K'(w) = -K'(1 - w)`, since `dσ = -1`;
-  applied to this identity, `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_one_sub`
-  transfers solutions of the Floer equation for the exchanged datum to this end.
+  applied to this identity with the reflection `z ↦ (1, 0) - z`,
+  `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff` transfers
+  solutions of the Floer equation for the exchanged datum to this end.
 * `TauCeti.Floer.exchangePerturbation_cylindricalEndLift` and
   `TauCeti.Floer.exchangePerturbation_add_cylindricalEndLift_inf`: for `0 ≤ c ≤ 1` every member
   is `H_q(t) dt` far out on the input end `q`, in the end lift `φ_q`, and `H_∞(t) dt` far out on
