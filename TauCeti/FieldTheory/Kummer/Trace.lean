@@ -8,9 +8,9 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.RingTheory.Trace.Defs
 import Mathlib.Algebra.Field.GeomSum
-import Mathlib.FieldTheory.SeparableDegree
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.FieldTheory.Kummer.Extension
 
 /-!
 # Traces along radical extensions
@@ -74,24 +74,11 @@ theorem sum_trace_mul_pow_eq (hα : α ^ n = algebraMap E L a) (hα0 : α ≠ 0)
       n * z := by
   rcases n.eq_zero_or_pos with rfl | hn
   · simp
-  have hint : IsIntegral E α := .of_pow hn (hα ▸ isIntegral_algebraMap)
-  have : FiniteDimensional E L := by
-    have := adjoin.finiteDimensional hint
-    rw [htop] at this
-    exact .equiv topEquiv.toLinearEquiv
+  have := finiteDimensional_of_pow_eq_of_adjoin_eq_top hn.ne' hα htop
   by_cases hsep : Algebra.IsSeparable E L
   · exact sum_trace_mul_pow_eq_of_isSeparable hα hα0 htop z
-  -- If `n ≠ 0` in `E`, then `α` is a root of the separable polynomial `X ^ n - a`.
-  have hn0 : (n : E) = 0 := by
-    by_contra hn0
-    have ha : a ≠ 0 := by
-      rintro rfl
-      exact pow_ne_zero n hα0 (hα.trans (map_zero _))
-    have hsα : IsSeparable E α := (Polynomial.separable_X_pow_sub_C a hn0 ha).of_dvd
-      (minpoly.dvd E α (by simp [hα]))
-    have := (isSeparable_adjoin_simple_iff_isSeparable E L).2 hsα
-    rw [htop] at this
-    exact hsep (.of_algHom E ↥(⊤ : IntermediateField E L) topEquiv.symm.toAlgHom)
+  have hn0 : (n : E) = 0 := by_contra fun h ↦
+    hsep (isSeparable_of_pow_eq_of_adjoin_eq_top h hα htop)
   rw [Algebra.trace_eq_zero_of_not_isSeparable hsep, ← map_natCast (algebraMap E L), hn0]
   simp
 
