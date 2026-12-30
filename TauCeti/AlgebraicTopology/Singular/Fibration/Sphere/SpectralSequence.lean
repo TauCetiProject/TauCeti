@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Convergence
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Sphere.Basic
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
+import TauCeti.AlgebraicTopology.Singular.Fibration.SerreLocalSystem
+import TauCeti.Geometry.Sphere.Connected
 
 /-!
 # The Serre spectral sequence of a fibration over a sphere
@@ -24,6 +26,9 @@ indexing `E^r_{k,q}`, with `E¹_{k,q} = Hq+k(p⁻¹(Xᵏ), p⁻¹(Xᵏ⁻¹); R)
   `E¹_{0,q} ≅ Hq(p⁻¹(x₀); R)` (`TauCeti.TopCat.sphereSerreSpectralSequenceFirstPageXIsoPole`) while,
   for a Serre fibration, `E¹_{n,q} ≅ Hq(p⁻¹(x₁); R)`
   (`TauCeti.TopCat.sphereSerreSpectralSequenceFirstPageXIsoTopCell`);
+* for a Serre fibration over `S²` whose fibre at the pole has no homology in
+  degrees `≥ 2`, every page is supported at the four positions `(0,0)`, `(0,1)`, `(2,0)`, `(2,1)`
+  (`TauCeti.TopCat.isZero_sphereTwoSerreSpectralSequence_page_X_of_fiber`);
 * a differential `d^r` moves `r` columns to the left (`ComplexShape.snd_eq_of_up'_rel`), so before
   the page `n + 1` the differentials join the two columns only to empty columns
   (`TauCeti.TopCat.isZero_sphereSerreSpectralSequence_page_two_X_of_rel`), and the two columns
@@ -43,15 +48,18 @@ indexing `E^r_{k,q}`, with `E¹_{k,q} = Hq+k(p⁻¹(Xᵏ), p⁻¹(Xᵏ⁻¹); R)
   since then the pieces of the filtration of `Hq+n(E; R)` below the top cell, which come from the
   fibre over the pole, vanish
   (`TauCeti.TopCat.isZero_serreSpectralObject_abutmentFiltration_of_lt_sphere`).
-* for `n ≥ 1` and a Serre fibration whose fibres over the centres of the two cells are totally
-  disconnected, such as a covering map, every page vanishes outside the positions `(0, 0)` and
-  `(n, 0)`
+* for `n ≥ 1`, if the fibre over the pole has zero homology in degrees `q ≥ d`, every page of
+  a Serre fibration is supported in columns `0` and `n` and rows `0 ≤ q < d`
+  (`TauCeti.TopCat.isZero_sphereSerreSpectralSequence_page_X_of_fiber`). This gives four possible
+  positions for `n = d = 2`
+  (`TauCeti.TopCat.isZero_sphereTwoSerreSpectralSequence_page_X_of_fiber`).
+  For a totally disconnected pole fibre only the positions `(0, 0)` and `(n, 0)` remain
   (`TauCeti.TopCat.isZero_sphereSerreSpectralSequence_page_X_of_totallyDisconnectedSpace`).
 
 These are the statements of the Wang sequence of a fibration over a sphere read on the spectral
-sequence. The two columns come from the filtration alone. Only the identification of the column `n`
-on the first page, that of the corner `Eⁿ⁺¹_{0,0}` and the vanishing of the first page below the
-row `0` use that `p` is a Serre fibration.
+sequence. The two columns come from the filtration alone. The Serre fibration hypothesis gives
+the identification of column `n` on the first page, the corner `Eⁿ⁺¹_{0,0}`, vanishing below row
+`0` and transport of fibre homology from the centre of the top cell to the pole.
 
 ## Indexing
 
@@ -408,43 +416,85 @@ def sphereSerreSpectralSequencePageXIsoHomologyTop {m : ℕ}
       (fun _ hK ↦ exists_subset_preimageSkeleton_of_isCompact p.hom.continuous (subset_univ _) hK)
       m fun _ hi ↦ isZero_singularHomology_preimageSkeleton_succ_sphere h p R (by lia) m)
 
-/-! ### Fibrations with totally disconnected fibres -/
+/-! ### Support bounds from the homology of the pole fibre -/
 
 variable {p} in
-/-- **The Serre spectral sequence of a fibration over `Sⁿ` with totally disconnected fibres.** For
-`n ≥ 1` and a Serre fibration `p` over `Sⁿ` whose fibres over the two centres of cells, the pole and
-the centre `x₁` of the `n`-cell, are totally disconnected, such as a covering map, every page from
-the first one on (the pages numbered `r ≥ 2`) vanishes outside the classical positions `(0, 0)` and
-`(n, 0)`, which are `(1, -1)` and `(1 - 2n, n - 1)` in Mathlib's indexing. -/
-theorem isZero_sphereSerreSpectralSequence_page_X_of_totallyDisconnectedSpace (hn : 1 ≤ n)
-    (hp : serreFibrations p)
-    [TotallyDisconnectedSpace (p ⁻¹' {spherePolePoint h} : Set E)]
-    [TotallyDisconnectedSpace (p ⁻¹' {sphereTopCellCenter h} : Set E)] (r : ℤ) (hr : 2 ≤ r)
-    (pq : ℤ × ℤ) (h₀ : pq ≠ (1, -1)) (h₁ : pq ≠ (1 - 2 * (n : ℤ), (n : ℤ) - 1)) :
+/-- For a Serre fibration over `Sⁿ`, `n ≥ 1`, if the pole fibre has zero homology in degrees
+`q ≥ d`, each page is supported in classical positions `(0, q)` and `(n, q)` for `0 ≤ q < d`. -/
+theorem isZero_sphereSerreSpectralSequence_page_X_of_fiber (hn : 1 ≤ n)
+    (hp : serreFibrations p) (d : ℕ)
+    (hzero : ∀ q : ℕ, d ≤ q →
+      IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).obj (_root_.TopCat.of (p ⁻¹' {spherePolePoint h} : Set E))))
+    (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ)
+    (hpq : ∀ q : ℕ, q < d → pq ≠ (1 - (q : ℤ), -1) ∧
+      pq ≠ (1 - (q : ℤ) - 2 * (n : ℤ), (n : ℤ) - 1)) :
     IsZero (((sphereSerreSpectralSequence h p R).page r).X pq) := by
   let _ := sphereRelCWComplex h
   refine (sphereSerreSpectralSequence h p R).isZero_page_X_of_le le_rfl ?_ r hr
   obtain ⟨a, b⟩ := pq
-  -- Below the row `0` the first page vanishes.
   by_cases hq : 0 ≤ a + 2 * b
   · exact isZero_serreSpectralSequence_page_two_X hp R univ (a, b) hq
-  simp only [ne_eq, Prod.mk.injEq, not_and] at h₀ h₁ hq
-  rcases eq_or_ne b (-1) with rfl | hb₀
-  · -- The column `0` is the homology of the fibre over the pole, in degree `1 - a ≠ 0`.
-    exact (AlgebraicTopology.isZero_singularHomologyFunctor_of_totallyDisconnectedSpace _
-      (1 - a).toNat (ModuleCat.of R R) (_root_.TopCat.of (p ⁻¹' {spherePolePoint h} : Set E))
-      (by lia)).of_iso
-        (sphereSerreSpectralSequenceFirstPageXIsoPole h p R hn _ (a, -1) rfl (by simp; lia))
-  rcases eq_or_ne b (n - 1) with rfl | hb₁
-  · -- The column `n` is the homology of the fibre over the centre of the `n`-cell, in degree
-    -- `1 - 2n - a ≠ 0`.
-    exact (AlgebraicTopology.isZero_singularHomologyFunctor_of_totallyDisconnectedSpace _
-      (1 - 2 * n - a).toNat (ModuleCat.of R R)
-      (_root_.TopCat.of (p ⁻¹' {sphereTopCellCenter h} : Set E)) (by lia)).of_iso
-        (sphereSerreSpectralSequenceFirstPageXIsoTopCell h R hp hn _ (a, n - 1) rfl
-          (by simp; lia))
-  -- The other columns of the first page are empty.
-  exact isZero_sphereSerreSpectralSequence_page_two_X h p R (a, b) hb₀ hb₁
+  by_cases hb : b ≠ -1 ∧ b ≠ (n : ℤ) - 1
+  · exact isZero_sphereSerreSpectralSequence_page_two_X h p R (a, b) hb.1 hb.2
+  obtain ⟨q, hq'⟩ := Int.eq_ofNat_of_zero_le (by lia : 0 ≤ -(a + 2 * b) - 1)
+  have hd : d ≤ q := by
+    by_contra! hlt
+    specialize hpq q hlt
+    simp only [ne_eq, Prod.mk.injEq, not_and] at hpq
+    lia
+  rcases (by lia : b = -1 ∨ b = (n : ℤ) - 1) with rfl | rfl
+  · exact (hzero q hd).of_iso
+      (sphereSerreSpectralSequenceFirstPageXIsoPole h p R hn q (a, -1) rfl (by dsimp only; lia))
+  · refine IsZero.of_iso ?_ (sphereSerreSpectralSequenceFirstPageXIsoTopCell h R hp hn q
+      (a, n - 1) rfl (by dsimp only; lia))
+    have : PathConnectedSpace (sphere (0 : EuclideanSpace ℝ ι) 1) :=
+      TauCeti.pathConnectedSpace_sphere_of_finrank_eq (n := n - 1)
+        (by rw [finrank_euclideanSpace, h]; lia) 0 zero_le_one
+    let γ := PathConnectedSpace.somePath (sphereTopCellCenter h) (spherePolePoint h)
+    exact (hzero q hd).of_iso (asIso (fiberHomologyTransport hp (ModuleCat.of R R) q γ))
+
+variable {p} in
+/-- If the pole fibre of a Serre fibration over `Sⁿ`, `n ≥ 1`, is totally disconnected, every
+page vanishes outside the classical positions `(0, 0)` and `(n, 0)`. -/
+theorem isZero_sphereSerreSpectralSequence_page_X_of_totallyDisconnectedSpace (hn : 1 ≤ n)
+    (hp : serreFibrations p)
+    [TotallyDisconnectedSpace (p ⁻¹' {spherePolePoint h} : Set E)]
+    (r : ℤ) (hr : 2 ≤ r)
+    (pq : ℤ × ℤ) (h₀ : pq ≠ (1, -1)) (h₁ : pq ≠ (1 - 2 * (n : ℤ), (n : ℤ) - 1)) :
+    IsZero (((sphereSerreSpectralSequence h p R).page r).X pq) := by
+  refine isZero_sphereSerreSpectralSequence_page_X_of_fiber h R hn hp 1 ?_ r hr pq ?_
+  · exact fun q hq ↦ AlgebraicTopology.isZero_singularHomologyFunctor_of_totallyDisconnectedSpace
+      _ q (ModuleCat.of R R) (_root_.TopCat.of (p ⁻¹' {spherePolePoint h} : Set E)) (by lia)
+  · intro q hq
+    obtain rfl : q = 0 := by lia
+    simpa using And.intro h₀ h₁
+
+section SphereTwo
+
+variable {Y : _root_.TopCat.{0}}
+  {g : Y ⟶ _root_.TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)}
+
+/-- For a Serre fibration over `S²` whose fibre over the pole has no homology
+in degrees `≥ 2`, every page vanishes away from the classical positions `(0,0)`, `(0,1)`,
+`(2,0)`, `(2,1)`, which are `(1,-1)`, `(0,-1)`, `(-3,1)`, `(-4,1)` in Mathlib's indexing. -/
+theorem isZero_sphereTwoSerreSpectralSequence_page_X_of_fiber (K : Type) [Ring K]
+    (hg : serreFibrations g)
+    (hzero : ∀ q : ℕ, 2 ≤ q →
+      IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} K) q).obj
+        (ModuleCat.of K K)).obj (_root_.TopCat.of
+          (g ⁻¹' {spherePolePoint (rfl : Fintype.card (Fin 3) = 2 + 1)} : Set Y))))
+    (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ)
+    (hpq : pq ∉ ({(1, -1), (0, -1), (-3, 1), (-4, 1)} : Set (ℤ × ℤ))) :
+    IsZero (((sphereSerreSpectralSequence (n := 2) rfl g K).page r).X pq) := by
+  refine isZero_sphereSerreSpectralSequence_page_X_of_fiber (n := 2) rfl K (by lia) hg 2
+    hzero r hr pq ?_
+  intro q hq
+  obtain ⟨a, b⟩ := pq
+  simp only [mem_insert_iff, mem_singleton_iff, Prod.mk.injEq, not_or, not_and, ne_eq] at hpq ⊢
+  lia
+
+end SphereTwo
 
 end TopCat
 
