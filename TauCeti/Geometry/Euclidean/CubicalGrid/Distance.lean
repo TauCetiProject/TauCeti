@@ -31,9 +31,8 @@ theorem dist_uniformGrid {m n : ℕ} (x y : Fin m → Fin (n + 1)) :
   rw [dist_boxPower_pathGraph, Nat.cast_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have h : (0 : ℝ) < n := by exact_mod_cast hn
-  rw [← sub_div, abs_div, abs_of_pos h, mul_div_cancel₀ _ h.ne',
-    Nat.dist_eq_max_sub_min, Nat.cast_sub min_le_max, Nat.cast_max, Nat.cast_min,
-    max_sub_min_eq_abs']
+  rw [← sub_div, abs_div, abs_of_pos h, mul_div_cancel₀ _ h.ne']
+  simp [Nat.dist_eq_max_sub_min, Nat.cast_sub min_le_max, max_sub_min_eq_abs']
 
 /-- In the triadic grid of the unit cube, combinatorial distance is the sum of the
 absolute differences of the physical coordinates multiplied by the subdivision factor. -/
