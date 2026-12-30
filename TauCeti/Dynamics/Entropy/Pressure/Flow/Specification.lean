@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.Flow.BowenProperty
 public import TauCeti.Dynamics.Specification.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.BigOperators.Finset.PairwiseDisjoint
+import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Algebra.Order.Floor.UniformMesh
 import TauCeti.Analysis.Asymptotics.ExpGrowth
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
@@ -19,7 +20,6 @@ import TauCeti.Data.ENNReal.Mul
 import TauCeti.Dynamics.Entropy.Pressure.Perturbation
 import TauCeti.Dynamics.Expansive.Flow.Pressure
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Partition
-import TauCeti.Order.Fin.Adjacent
 
 /-!
 # Uniform bounds for flow pressure sums under specification
@@ -68,64 +68,6 @@ section Upper
 
 variable {X : Type*} [PseudoMetricSpace X]
 
-/-- Bounds on the start times of `k` segments of length `n` with consecutive gaps in `[0, τ]`. -/
-private theorem start_nonneg_and_add_le {k : ℕ} {n τ : ℝ} (hn : 0 ≤ n) (hτ : 0 ≤ τ)
-    {start : Fin k → ℝ} (hzero : ∀ i, i.val = 0 → start i = 0)
-    (hstep : ∀ i j, j.val = i.val + 1 →
-      start i + n ≤ start j ∧ start j ≤ start i + n + τ) :
-    ∀ i : Fin k, 0 ≤ start i ∧ start i + n ≤ k * (n + τ) := by
-  intro i
-  have h0 : start ⟨0, Nat.zero_lt_of_lt i.isLt⟩ = 0 := hzero _ rfl
-  have hlo : (i : ℕ) • n ≤ start i := by
-    have := Fin.zero_add_nsmul_le_apply_of_add_le (g := start) (c := n)
-      (fun j hj ↦ (hstep j ⟨j.val + 1, hj⟩ rfl).1) i
-    rwa [h0, zero_add] at this
-  have hhi : start i ≤ (i : ℕ) • (n + τ) := by
-    have := Fin.apply_le_zero_add_nsmul_of_le_add (g := start) (c := n + τ)
-      (fun j hj ↦ by have h2 := (hstep j ⟨j.val + 1, hj⟩ rfl).2; linarith) i
-    rwa [h0, zero_add] at this
-  rw [nsmul_eq_mul] at hlo hhi
-  have h1 : (i.val : ℝ) + 1 ≤ k := by exact_mod_cast i.isLt
-  exact ⟨(mul_nonneg (Nat.cast_nonneg _) hn).trans hlo, by nlinarith⟩
-
-/-- The orbit integrals of `F` over `k` segments of length `n` with gaps in `[0, τ]` add up to at
-most the orbit integral over `[0, (n + τ) * k]` plus `k * (τ * ‖F‖)`. -/
-private theorem sum_intervalIntegral_start_le [CompactSpace X] (g : Flow ℝ X) (F : C(X, ℝ))
-    {k n τ : ℕ} {start : Fin k → ℝ} (hzero : ∀ i, i.val = 0 → start i = 0)
-    (hstep : ∀ i j, j.val = i.val + 1 →
-      start i + n ≤ start j ∧ start j ≤ start i + n + τ) (y : X) :
-    ∑ i : Fin k, ∫ u in (0 : ℝ)..n, F (g (start i + u) y) ≤
-      (∫ u in (0 : ℝ)..(((n + τ) * k : ℕ) : ℝ), F (g u y)) + k * (τ * ‖F‖) := by
-  have hbnd := start_nonneg_and_add_le (n := (n : ℝ)) (τ := (τ : ℝ))
-    (Nat.cast_nonneg n) (Nat.cast_nonneg τ) hzero hstep
-  have hf : Continuous fun u : ℝ ↦ F (g u y) + ‖F‖ :=
-    (F.continuous.comp (g.continuous_eval_const y)).add continuous_const
-  have hsum := TauCeti.intervalIntegral.sum_integral_le_of_nonneg (μ := MeasureTheory.volume)
-    (f := fun u : ℝ ↦ F (g u y) + ‖F‖) (c := 0) (T := ((n + τ) * k : ℕ))
-    (Nat.cast_nonneg _)
-    (Filter.Eventually.of_forall fun u ↦ neg_le_iff_add_nonneg.1 (F.neg_norm_le_apply (g u y)))
-    (hf.intervalIntegrable _ _)
-    (a := start) (b := fun i ↦ start i + n)
-    (fun i _ ↦ (hbnd i).1)
-    (fun _ ↦ by linarith [Nat.cast_nonneg (α := ℝ) n])
-    (fun i hi ↦ (hstep i ⟨i.val + 1, hi⟩ rfl).1)
-    (fun i _ ↦ by simpa [mul_comm] using (hbnd i).2)
-  have hshift (i : Fin k) : (∫ u in start i..(start i + n), (F (g u y) + ‖F‖)) =
-      (∫ u in (0 : ℝ)..n, F (g (start i + u) y)) + n * ‖F‖ := by
-    rw [intervalIntegral.integral_add (f := fun u ↦ F (g u y)) (g := fun _ ↦ ‖F‖)
-      ((F.continuous.comp (g.continuous_eval_const y)).intervalIntegrable _ _)
-      intervalIntegrable_const, intervalIntegral.integral_const, add_sub_cancel_left, smul_eq_mul]
-    congr 1
-    simpa [add_comm] using (intervalIntegral.integral_comp_add_right
-      (fun u ↦ F (g u y)) (start i) (a := (0 : ℝ)) (b := n)).symm
-  simp only [hshift, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul] at hsum
-  rw [intervalIntegral.integral_add (f := fun u ↦ F (g u y)) (g := fun _ ↦ ‖F‖)
-    ((F.continuous.comp (g.continuous_eval_const y)).intervalIntegrable _ _)
-    intervalIntegrable_const, intervalIntegral.integral_const, sub_zero, smul_eq_mul] at hsum
-  push_cast at hsum ⊢
-  linarith
-
 /-- Two tuples of points of a flow `(n, ε)`-net must coincide if orbits `y`, `y'` `δ`-shadow them
 with start times agreeing up to `σ` (where the flow moves points by at most `α`) and a common
 point `z` lies in the `γ`-Bowen balls of both `y` and `y'` over `[0, (n + τ) * k]`, with
@@ -149,10 +91,16 @@ private theorem eq_of_flow_shadow_of_mem_ball (g : Flow ℝ X) {α γ δ ε σ :
     (hz : z ∈ (g.flowBowenEntourage {p | dist p.1 p.2 ≤ γ} (((n + τ) * k : ℕ) : ℝ)).inv.ball y)
     (hz' : z ∈ (g.flowBowenEntourage {p | dist p.1 p.2 ≤ γ} (((n + τ) * k : ℕ) : ℝ)).inv.ball y') :
     x = x' := by
-  have hbnd := start_nonneg_and_add_le (n := (n : ℝ)) (τ := (τ : ℝ))
-    (Nat.cast_nonneg n) (Nat.cast_nonneg τ) hzero hstep
-  have hbnd' := start_nonneg_and_add_le (n := (n : ℝ)) (τ := (τ : ℝ))
-    (Nat.cast_nonneg n) (Nat.cast_nonneg τ) hzero' hstep'
+  have hbnd {s : Fin k → ℝ} (h0 : ∀ i, i.val = 0 → s i = 0)
+      (hst : ∀ i j, j.val = i.val + 1 → s i + n ≤ s j ∧ s j ≤ s i + n + τ) (i : Fin k) :
+      0 ≤ s i ∧ s i + n ≤ k * (n + τ) := by
+    have hlo := Fin.zero_add_nsmul_le_apply_of_add_le (m := s)
+      (fun j hj ↦ (hst j ⟨j.val + 1, hj⟩ rfl).1) i
+    have hhi := Fin.apply_add_le_zero_add_nsmul_of_le_add (m := s) (a := (n : ℝ)) (b := (τ : ℝ))
+      (Nat.cast_nonneg τ) (by positivity)
+      (fun j hj ↦ by linarith [(hst j ⟨j.val + 1, hj⟩ rfl).2]) i
+    rw [h0 ⟨0, Nat.zero_lt_of_lt i.isLt⟩ rfl, zero_add, nsmul_eq_mul] at hlo hhi
+    exact ⟨(by positivity : (0 : ℝ) ≤ i.val * n).trans hlo, hhi⟩
   simp only [SetRel.mem_ball, SetRel.mem_inv, Flow.mem_flowBowenEntourage_iff, mem_ofPred_eq]
     at hz hz'
   have key {t₀ t : ℝ} {p w : X} (ht : 0 ≤ t ∧ t + n ≤ k * (n + τ)) (hdt : |t₀ - t| ≤ σ)
@@ -166,13 +114,12 @@ private theorem eq_of_flow_shadow_of_mem_ball (g : Flow ℝ X) {α γ δ ε σ :
       rw [← g.map_add, ← g.map_add]; congr 1; ring
     rw [h2, dist_comm]
     have h3 := hσ (t₀ - t) hdt (g (t + u) z)
-    linarith [dist_triangle (g (t₀ - t) (g (t + u) z)) (g (t + u) z) (g u p),
-      dist_triangle (g (t + u) z) (g (t + u) w) (g u p),
+    linarith [dist_triangle4 (g (t₀ - t) (g (t + u) z)) (g (t + u) z) (g (t + u) w) (g u p),
       dist_comm (g (t + u) z) (g (t + u) w), hp u hu]
   funext i
   have hσ0 : 0 ≤ σ := (abs_nonneg (start i - start' i)).trans (hdiff i)
-  have hmem₁ := key (t₀ := start i) (hbnd i) (by simpa using hσ0) (hy i) hz
-  have hmem₂ := key (t₀ := start i) (hbnd' i) (hdiff i) (hy' i) hz'
+  have hmem₁ := key (t₀ := start i) (hbnd hzero hstep i) (by simpa using hσ0) (hy i) hz
+  have hmem₂ := key (t₀ := start i) (hbnd hzero' hstep' i) (hdiff i) (hy' i) hz'
   exact hs.elim_set (hx i) (hx' i) _ hmem₁ hmem₂
 
 /-- For shadowing orbits with start times agreeing up to `σ`, the weights over a fiber of tuples
@@ -215,7 +162,31 @@ private theorem prod_ofReal_exp_le_of_flow_shadow [CompactSpace X] (g : Flow ℝ
     ∏ i, ENNReal.ofReal (Real.exp (∫ u in (0 : ℝ)..n, F (g u (x i)))) ≤
       ENNReal.ofReal (Real.exp (K + τ * ‖F‖)) ^ k *
         ENNReal.ofReal (Real.exp (∫ u in (0 : ℝ)..(((n + τ) * k : ℕ) : ℝ), F (g u y))) := by
-  have hle := sum_intervalIntegral_start_le g F hzero hstep y
+  have hle : ∑ i : Fin k, ∫ u in (0 : ℝ)..n, F (g (start i + u) y) ≤
+      (∫ u in (0 : ℝ)..(((n + τ) * k : ℕ) : ℝ), F (g u y)) + k * (τ * ‖F‖) := by
+    have hsum := TauCeti.intervalIntegral.sum_integral_le_add_mul_of_neg_le
+      (f := fun u : ℝ ↦ F (g u y)) (c := 0) (T := ((n + τ) * k : ℕ)) (M := ‖F‖)
+      (Nat.cast_nonneg _)
+      (Filter.Eventually.of_forall fun u ↦ F.neg_norm_le_apply (g u y))
+      (intervalIntegrable_comp_flow g F y _ _)
+      (a := start) (b := fun i ↦ start i + n)
+      (fun i hi ↦ (hzero i hi).ge)
+      (fun _ ↦ by linarith [Nat.cast_nonneg (α := ℝ) n])
+      (fun i hi ↦ (hstep i ⟨i.val + 1, hi⟩ rfl).1)
+      (fun i _ ↦ by
+        have hhi := Fin.apply_add_le_zero_add_nsmul_of_le_add (m := start) (a := (n : ℝ))
+          (b := (τ : ℝ)) (Nat.cast_nonneg τ) (by positivity)
+          (fun j hj ↦ by linarith [(hstep j ⟨j.val + 1, hj⟩ rfl).2]) i
+        rw [hzero ⟨0, Nat.zero_lt_of_lt i.isLt⟩ rfl, zero_add, nsmul_eq_mul] at hhi
+        simpa [mul_comm] using hhi)
+    have hshift (i : Fin k) : ∫ u in start i..(start i + n), F (g u y) =
+        ∫ u in (0 : ℝ)..n, F (g (start i + u) y) := by
+      simpa [add_comm] using (intervalIntegral.integral_comp_add_right
+        (fun u ↦ F (g u y)) (start i) (a := (0 : ℝ)) (b := n)).symm
+    simp only [hshift, add_sub_cancel_left, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul, sub_zero] at hsum
+    push_cast at hsum ⊢
+    linarith
   have hdist : ∑ i, ∫ u in (0 : ℝ)..n, F (g u (x i)) ≤
       ∑ i, ((∫ u in (0 : ℝ)..n, F (g (start i + u) y)) + K) :=
     Finset.sum_le_sum fun i _ ↦ by

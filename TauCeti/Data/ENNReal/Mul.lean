@@ -67,8 +67,8 @@ how a strict inequality between two ratios is separated by a rational number.
 * `ENNReal.iSup_mul_iSup_of_monotone`: `(⨆ i, f i) * ⨆ i, g i = ⨆ i, f i * g i` for families
   `f` and `g` monotone on a common directed preorder.
 * `ENNReal.exists_ge_one_forall_mem_Icc_of_le_mul_of_le`: combining a lower bound
-  `ofReal (g i) ≤ ofReal C₁ * Z i` with an upper bound `Z i ≤ ofReal (C₂ * g i)` into a two-sided
-  bound with constant `C ≥ 1`.
+  `ofReal (g i) ≤ ofReal C₁ * Z i` with an upper bound `Z i ≤ ofReal (C₂ * g i)` for nonnegative `g`
+  into a two-sided bound with constant `C ≥ 1`.
 
 ## References
 

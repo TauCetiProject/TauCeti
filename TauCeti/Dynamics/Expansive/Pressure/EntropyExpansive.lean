@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Dynamics.BirkhoffSum.BowenProperty
 public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Dynamics.Expansive.EntropyExpansive
@@ -89,19 +88,16 @@ theorem exists_pressureNetSum_le_mul_exp_pow_mul (hT : Continuous T) {ε η : �
   have : U.IsSymm := ⟨fun x y hxy ↦ by simpa [U, dist_comm] using hxy⟩
   obtain ⟨M, -, hMnet, hMcov⟩ := exists_subset_isDynNetIn_of_finset (T := T) (U := U) (n := n)
     (subset_univ (E : Set X)) (birkhoffSum T φ n)
-  choose f hfM hfball hfw using fun y : {y // y ∈ E} ↦ hMcov y y.property
-  let g (y : X) : X := if hy : y ∈ E then f ⟨y, hy⟩ else y
-  have hgM : ∀ y ∈ E, g y ∈ M := fun y hy ↦ by simp [g, hy, hfM ⟨y, hy⟩]
+  choose! g hgM hfball hfw using hMcov
   let w (y : X) : ℝ≥0∞ := ENNReal.ofReal (Real.exp (birkhoffSum T φ n y))
   have hfiber (z : X) : ∑ y ∈ E with g y = z, w y ≤ (C : ℝ≥0∞) * EReal.exp b ^ n * w z := by
     have hFsub : ((E.filter fun y ↦ g y = z : Finset X) : Set X) ⊆
         {y | ∀ k < n, dist (T^[k] z) (T^[k] y) ≤ ε} := fun y hy k hk ↦ by
       obtain ⟨hyE, rfl⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hy)
-      simp only [g, hyE, ↓reduceDIte]
-      obtain ⟨u, hyu, huz⟩ := mem_dynEntourage.1 (SetRel.mem_ball.1 (hfball ⟨y, hyE⟩)) k hk
+      obtain ⟨u, hyu, huz⟩ := mem_dynEntourage.1 (SetRel.mem_ball.1 (hfball y hyE)) k hk
       simp only [U, mem_ofPred_eq] at hyu huz
-      linarith [dist_triangle (T^[k] (f ⟨y, hyE⟩)) u (T^[k] y),
-        dist_comm (T^[k] (f ⟨y, hyE⟩)) u, dist_comm u (T^[k] y), hyu, huz]
+      linarith [dist_triangle (T^[k] (g y)) u (T^[k] y),
+        dist_comm (T^[k] (g y)) u, dist_comm u (T^[k] y), hyu, huz]
     have hFnet : IsDynNetIn T {y | ∀ k < n, dist (T^[k] z) (T^[k] y) ≤ ε}
         {p | dist p.1 p.2 < η} n (E.filter fun y ↦ g y = z) :=
       ⟨hFsub, (hE.of_entourage_subset (U := {p | dist p.1 p.2 < η})
@@ -109,8 +105,7 @@ theorem exists_pressureNetSum_le_mul_exp_pow_mul (hT : Continuous T) {ε η : �
     refine (hFnet.sum_le_coverMincard_mul (c := w z) fun y hy ↦ ?_).trans
       (mul_le_mul_left (hC n z) _)
     obtain ⟨hyE, rfl⟩ := Finset.mem_filter.1 hy
-    simp only [w, g, hyE, ↓reduceDIte]
-    exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (hfw ⟨y, hyE⟩))
+    exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (hfw y hyE))
   calc ∑ y ∈ E, w y
       = ∑ z ∈ M, ∑ y ∈ E with g y = z, w y := (Finset.sum_fiberwise_of_maps_to hgM w).symm
     _ ≤ ∑ z ∈ M, (C : ℝ≥0∞) * EReal.exp b ^ n * w z := Finset.sum_le_sum fun z _ ↦ hfiber z

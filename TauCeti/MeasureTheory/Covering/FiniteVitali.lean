@@ -52,6 +52,6 @@ theorem exists_disjoint_subfamily_covering_enlargement_ball_finset (I : Finset �
   obtain ⟨z, hzi, hzj⟩ : (ball (c i) (r i) ∩ ball (c j) (r j)).Nonempty :=
     hcase.elim (fun h => h ▸ ⟨y, hy, hy⟩) id
   rw [mem_ball] at hy hzi hzj ⊢
-  linarith [dist_triangle y (c i) (c j), dist_triangle (c i) z (c j), dist_comm (c i) z]
+  linarith [dist_triangle4 y (c i) z (c j), dist_comm (c i) z]
 
 end TauCeti

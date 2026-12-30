@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Floor.Ring
 public import Mathlib.Algebra.Order.Floor.Semifield
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Set.Basic
@@ -36,9 +35,9 @@ even after shifting one of them by an integer multiple of the period. On each ha
   cover `[a, a + N * h]`.
 * `TauCeti.abs_div_sub_le_one_div_of_mul_mem_Icc`: if `c * p ∈ [x, x + 1]` with `c > 0`, then `p` is
   within `1 / c` of `x / c` and of `(x + 1) / c`.
-* `TauCeti.exists_code_abs_sub_lt`: coding sequences `Fin k → K` with bounded increments into
-  `Fin k → ℕ` with alphabet size `⌊b / σ⌋₊ + 2` so that equal codes force coordinatewise
-  agreement within `σ`.
+* `TauCeti.exists_code_abs_sub_lt`: coding sequences `Fin k → K` with increments in `[a, a + b]`
+  into `Fin k → ℕ` with alphabet size `⌊b / σ⌋₊ + 2` so that equal codes on sequences sharing an
+  initial value force coordinatewise agreement within `σ`.
 -/
 
 public section

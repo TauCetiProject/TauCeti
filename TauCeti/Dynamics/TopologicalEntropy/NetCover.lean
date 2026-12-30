@@ -16,9 +16,10 @@ A `(U, n)`-dynamical net of `F` of maximal cardinality is a `(U ○ U, n)`-dynam
 `Dynamics.coverMincard_le_netMaxcard`, stated for the net itself so that weighted sums over the net
 (as in topological pressure) can be compared with weighted sums over covers.
 
-From any finite subset `E ⊆ F` with weights in a linear order, greedy selection extracts a
-`(U, n)`-dynamical net `M ⊆ E` such that every point of `E` lies in the `(U ○ U, n)`-dynamical
-ball of a point of `M` of at least as large weight (`Dynamics.exists_subset_isDynNetIn_of_finset`).
+For a reflexive symmetric relation `U`, from any finite subset `E ⊆ F` with weights in a linear
+order, greedy selection extracts a `(U, n)`-dynamical net `M ⊆ E` such that every point of `E`
+lies in the `(U ○ U, n)`-dynamical ball of a point of `M` of at least as large weight
+(`Dynamics.exists_subset_isDynNetIn_of_finset`).
 For `ℝ≥0∞`-valued weights bounded by `c`, the sum over any `(U, n)`-dynamical net in `F` is at
 most `coverMincard T F U n * c` (`Dynamics.IsDynNetIn.sum_le_coverMincard_mul`).
 -/
@@ -56,9 +57,10 @@ theorem IsDynNetIn.isDynCoverOf_comp {F : Set X} [U.IsRefl] [U.IsSymm]
   exact x_uncov x x_s (SetRel.ball_mono (dynEntourage_monotone T n SetRel.left_subset_comp) x <|
     SetRel.rfl (dynEntourage T U n))
 
-/-- **Weighted greedy selection of a dynamical net.** From any finite subset `E ⊆ F` with weights
-`w : X → β`, one can extract a `(U, n)`-dynamical net `M ⊆ E` in `F` such that every `y ∈ E` lies
-in the `(U ○ U, n)`-dynamical ball of some `z ∈ M` with `w y ≤ w z`. -/
+/-- **Weighted greedy selection of a dynamical net.** For a reflexive symmetric relation `U`, from
+any finite subset `E ⊆ F` with weights `w : X → β`, one can extract a `(U, n)`-dynamical net
+`M ⊆ E` in `F` such that every `y ∈ E` lies in the `(U ○ U, n)`-dynamical ball of some `z ∈ M` with
+`w y ≤ w z`. -/
 theorem exists_subset_isDynNetIn_of_finset [U.IsRefl] [U.IsSymm] {β : Type*} [LinearOrder β]
     {F : Set X} {E : Finset X} (hE : (E : Set X) ⊆ F) (w : X → β) :
     ∃ M ⊆ E, IsDynNetIn T F U n M ∧

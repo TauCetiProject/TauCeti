@@ -19,6 +19,10 @@ original partition.
 `TauCeti.intervalIntegral.sum_integral_le_of_nonneg` bounds the sum of the integrals of a
 nonnegative function over ordered nonoverlapping subintervals `[a i, b i]` of `[c, T]` by the
 integral over `[c, T]`.
+
+`TauCeti.intervalIntegral.sum_integral_le_add_mul_of_neg_le` extends this to a function bounded
+below by `-M` a.e. on `(c, T]` with respect to Lebesgue measure, adding `M` times the omitted
+length `(T - c) - ∑ i, (b i - a i)`.
 -/
 
 public section
@@ -100,3 +104,38 @@ theorem TauCeti.intervalIntegral.sum_integral_le_of_nonneg {μ : Measure ℝ} {f
         rw [hτlast]
         exact _root_.intervalIntegral.integral_mono_interval hcτ0
           (hτlast ▸ hτ (Fin.zero_le (Fin.last (m + 1)))) le_rfl hf hfi
+
+/-- For a function bounded below by `-M` a.e. on `(c, T]`, the sum of its integrals over ordered
+nonoverlapping subintervals `[a i, b i]` of `[c, T]` is at most the integral over `[c, T]` plus `M`
+times the omitted length `(T - c) - ∑ i, (b i - a i)`. -/
+theorem TauCeti.intervalIntegral.sum_integral_le_add_mul_of_neg_le {f : ℝ → ℝ}
+    {c T M : ℝ} (hcT : c ≤ T) (hf : ∀ᵐ u ∂volume.restrict (Set.Ioc c T), -M ≤ f u)
+    (hfi : IntervalIntegrable f volume c T) {k : ℕ} {a b : Fin k → ℝ}
+    (ha0 : ∀ i : Fin k, i.val = 0 → c ≤ a i) (hab : ∀ i : Fin k, a i ≤ b i)
+    (hstep : ∀ (i : Fin k) (hi : i.val + 1 < k), b i ≤ a ⟨i.val + 1, hi⟩)
+    (hbT : ∀ i : Fin k, i.val + 1 = k → b i ≤ T) :
+    ∑ i : Fin k, ∫ u in a i..b i, f u ≤
+      (∫ u in c..T, f u) + ((T - c) - ∑ i : Fin k, (b i - a i)) * M := by
+  have hfi_i (i : Fin k) : IntervalIntegrable f volume (a i) (b i) := by
+    rcases k with _ | m
+    · exact i.elim0
+    have ha_mono : Monotone a := Fin.monotone_iff_le_succ.2 fun j ↦
+      (hab j.castSucc).trans (hstep j.castSucc j.succ.isLt)
+    have hb_mono : Monotone b := Fin.monotone_iff_le_succ.2 fun j ↦
+      (hstep j.castSucc j.succ.isLt).trans (hab j.succ)
+    have hca : c ≤ a i := (ha0 0 rfl).trans (ha_mono (Fin.zero_le i))
+    have hbT' : b i ≤ T := (hb_mono (Fin.le_last i)).trans (hbT (Fin.last m) rfl)
+    exact hfi.mono_set (Set.uIcc_subset_uIcc
+      (Set.mem_uIcc_of_le hca ((hab i).trans hbT'))
+      (Set.mem_uIcc_of_le (hca.trans (hab i)) hbT'))
+  have hsum := sum_integral_le_of_nonneg (μ := volume) (f := fun u ↦ f u + M) hcT
+    (hf.mono fun _ hu ↦ neg_le_iff_add_nonneg.1 hu)
+    (hfi.add intervalIntegrable_const) ha0 hab hstep hbT
+  have hadd (i : Fin k) :
+      ∫ u in a i..b i, (f u + M) = (∫ u in a i..b i, f u) + (b i - a i) * M := by
+    rw [_root_.intervalIntegral.integral_add (hfi_i i) intervalIntegrable_const,
+      _root_.intervalIntegral.integral_const, smul_eq_mul]
+  simp only [hadd, Finset.sum_add_distrib, ← Finset.sum_mul] at hsum
+  rw [_root_.intervalIntegral.integral_add hfi intervalIntegrable_const,
+    _root_.intervalIntegral.integral_const, smul_eq_mul] at hsum
+  linarith
