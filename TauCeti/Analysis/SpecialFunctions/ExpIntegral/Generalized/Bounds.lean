@@ -16,7 +16,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 # The generalized exponential integral: inequalities
 
 For real `p` and `x > 0`, `E_p(x) = ∫₁^∞ e^{−xt} t^{−p} dt` is real and positive, strictly
-decreasing and strictly log-convex in `p`. With the recurrence `p E_{p+1}(x) + x E_p(x) = e^{−x}`
+decreasing in `p`, and satisfies the strict log-convexity inequality for unit steps in `p`.
+With the recurrence `p E_{p+1}(x) + x E_p(x) = e^{−x}`
 these give the inequalities DLMF 8.19.19–8.19.22, stated here for real orders (DLMF states them
 for `p = n ∈ {1, 2, …}`):
 * `(p − 1)/p · E_p(x) < E_{p+1}(x) < E_p(x)` for `p ≥ 0` (8.19.19; at `p = 0` the left side is
@@ -126,7 +127,7 @@ theorem re_expIntegralE_ofReal_quadratic_pos (p : ℝ) {x : ℝ} (hx : 0 < x) (�
   have hα : α * t - 1 ≠ 0 := fun h => hne (eq_inv_of_mul_eq_one_right (sub_eq_zero.mp h))
   exact mul_pos (mul_pos (Real.exp_pos _) (Real.rpow_pos_of_pos ht0 _)) (sq_pos_of_ne_zero hα)
 
-/-- **DLMF 8.19.20**, strict log-convexity in the order: `E_p(x)² < E_{p−1}(x) E_{p+1}(x)` for
+/-- **DLMF 8.19.20**, the strict unit-step inequality `E_p(x)² < E_{p−1}(x) E_{p+1}(x)` for
 real `p` and `x > 0`. -/
 theorem sq_re_expIntegralE_ofReal_lt (p : ℝ) {x : ℝ} (hx : 0 < x) :
     (expIntegralE p x).re ^ 2 <

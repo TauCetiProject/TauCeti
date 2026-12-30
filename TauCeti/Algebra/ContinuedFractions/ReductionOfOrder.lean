@@ -313,23 +313,6 @@ theorem IsRecurrenceSolution.div_sub_div_eq_mul_sum {a b f u : ℕ → K}
   field_simp
   linear_combination hcas
 
-/-- Scale a recurrence solution by successive products. The first factor is immaterial
-when the initial value vanishes, as it does for the denominator continuants. -/
-private theorem scaled_recurrence {R : Type*} [CommSemiring R] {a b c d f : ℕ → R}
-    (hf : IsRecurrenceSolution a b f)
-    (hd : ∀ n, 1 ≤ n → d (n + 1) = d n * c n) (h₀ : d 1 = d 0 * c 0 ∨ f 0 = 0) :
-    IsRecurrenceSolution (fun n => c (n - 1) * c n * a n) (fun n => c n * b n)
-      (fun n => d n * f n) := by
-  refine isRecurrenceSolution_iff.2 fun n hn => ?_
-  have hprev : d n * f (n - 1) = d (n - 1) * c (n - 1) * f (n - 1) := by
-    rcases hn.eq_or_lt with rfl | h
-    · rcases h₀ with h | h <;> simp [h]
-    · rw [← hd _ (by omega : 1 ≤ n - 1), Nat.sub_add_cancel hn]
-  rw [hd n hn, isRecurrenceSolution_iff.1 hf n hn]
-  rw [mul_add, ← mul_assoc (d n * c n) (a n), mul_right_comm (d n * c n) (a n),
-    mul_right_comm (d n) (c n) (f (n - 1)), hprev]
-  ring
-
 /-- **Equivalence transformation**, continuants. Multiplying each partial numerator `aₙ` by
 `cₙ₋₁ cₙ` and each partial denominator `bₙ` by `cₙ` scales `Aₙ₋₁` by `c₀ ⋯ cₙ₋₁` and
 `Bₙ₋₁` by `c₁ ⋯ cₙ₋₁`. -/
@@ -337,9 +320,9 @@ theorem contFrac_contsAux_mul_mul {a b c : ℕ → K} (n : ℕ) :
     (contFrac (fun n => c (n - 1) * c n * a n) fun n => c n * b n).contsAux n =
       ⟨(∏ k ∈ range n, c k) * ((contFrac a b).contsAux n).a,
         (∏ k ∈ Ico 1 n, c k) * ((contFrac a b).contsAux n).b⟩ := by
-  have ha := scaled_recurrence (c := c) (d := fun m => ∏ k ∈ range m, c k)
+  have ha := IsRecurrenceSolution.mul_of_succ_eq_mul (c := c) (d := fun m => ∏ k ∈ range m, c k)
     (contFrac_contsAux_a_recurrence a b) (fun m _ => prod_range_succ c m) (Or.inl (by simp))
-  have hb := scaled_recurrence (c := c) (d := fun m => ∏ k ∈ Ico 1 m, c k)
+  have hb := IsRecurrenceSolution.mul_of_succ_eq_mul (c := c) (d := fun m => ∏ k ∈ Ico 1 m, c k)
     (contFrac_contsAux_b_recurrence a b) (fun _ hm => prod_Ico_succ_top hm c) (Or.inr (by simp))
   rw [eq_contsAux_of_recurrence ha n, eq_contsAux_of_recurrence hb n]
   simp

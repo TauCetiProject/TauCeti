@@ -11,15 +11,14 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LegendreFraction
 /-!
 # The generalized exponential integral: continued fraction
 
-For `z ∈ slitPlane` and `p ∉ {0, −1, −2, …}`, the generalized exponential integral has the
+For `z ∈ slitPlane` and every `p : ℂ`, the generalized exponential integral has the
 continued fraction (DLMF 8.19.17)
 
 `E_p(z) = e^{−z} (1/(z + p/(1 + 1/(z + (p + 1)/(1 + 2/(z + ⋯))))))`,
 
 with partial numerators `1, p, 1, p + 1, 2, p + 2, …` and partial denominators `z, 1, z, 1, …`.
 It is Legendre's continued fraction for `z^{−a} e^z Γ(a, z)` (DLMF 8.9.2) at `a = 1 − p`, after
-the equivalence transformation that multiplies the odd levels by `z`. On the positive real axis
-the fraction converges for every `p`.
+the equivalence transformation that multiplies the odd levels by `z`.
 
 ## Main definitions
 
@@ -32,8 +31,8 @@ the fraction converges for every `p`.
   `TauCeti.expIntegralEContFracPartNum_two_mul_add_three`: the values `1`, `p + k`, `k + 1`, and
   `TauCeti.mul_upperIncompleteGammaContFracPartNum_one_sub`: for `z ≠ 0` they are `z` times the
   partial numerators of Legendre's fraction at `a = 1 − p`.
-* `TauCeti.tendsto_convs_expIntegralE`, `TauCeti.tendsto_convs_expIntegralE_ofReal`: the continued
-  fraction DLMF 8.19.17 on `slitPlane` for `p ∉ {0, −1, −2, …}`, and at `x > 0` for every `p`.
+* `TauCeti.tendsto_convs_expIntegralE`: the continued
+  fraction DLMF 8.19.17 on `slitPlane` for every `p`.
 * `TauCeti.contFrac_convs_expIntegralE_neg_natCast`: at order `−m`, convergent `2m + 1`
   equals `e^z E_{−m}(z)` for every `z`.
 * `TauCeti.contFrac_dens_expIntegralE_neg_natCast` has denominator `z^{m+1}` at index `2m + 1`.
@@ -151,17 +150,17 @@ theorem contFrac_convs_expIntegralE_neg_natCast (m : ℕ) (z : ℂ) :
     contFrac_convs_upperIncompleteGammaContFracPartNum_natCast_add_one, neg_add, sub_eq_add_neg]
   ring
 
-/-- Convergence of Legendre's fraction for `z^{p−1} e^z Γ(1 − p, z)` transfers to the fraction
-DLMF 8.19.17 for `e^z E_p(z)`. -/
-private theorem tendsto_convs_expIntegralE_of_upperIncompleteGamma {p z : ℂ} (hz : z ≠ 0)
-    (h : (∀ᶠ n in atTop,
-        (contFrac (upperIncompleteGammaContFracPartNum (1 - p) z) fun _ => 1).dens n ≠ 0) ∧
-      Tendsto (contFrac (upperIncompleteGammaContFracPartNum (1 - p) z) fun _ => 1).convs atTop
-        (𝓝 (z ^ (-(1 - p)) * cexp z * upperIncompleteGamma (1 - p) z))) :
+/-- **DLMF 8.19.17**: for `z ∈ slitPlane` and every `p : ℂ`, the continued fraction
+`1/(z + p/(1 + 1/(z + (p + 1)/(1 + 2/(z + ⋯)))))` has eventually nonzero denominators, and its
+convergents tend to `e^z E_p(z)`. -/
+theorem tendsto_convs_expIntegralE (p : ℂ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
     (∀ᶠ n in atTop,
         (contFrac (expIntegralEContFracPartNum p) fun n => if Odd n then z else 1).dens n ≠ 0) ∧
       Tendsto (contFrac (expIntegralEContFracPartNum p) fun n => if Odd n then z else 1).convs
         atTop (𝓝 (cexp z * expIntegralE p z)) := by
+  have h := tendsto_convs_upperIncompleteGamma (1 - p) hz
+  have hz := slitPlane_ne_zero hz
   have hc0 : (if Odd 0 then z else 1) = 1 := by simp
   have hc (k : ℕ) : (if Odd k then z else 1) ≠ 0 := by split_ifs <;> simp [hz]
   have hv :
@@ -177,29 +176,5 @@ private theorem tendsto_convs_expIntegralE_of_upperIncompleteGamma {p z : ℂ} (
   · simpa only [hc0, one_mul] using
       (contFrac_convs_mul_mul (a := upperIncompleteGammaContFracPartNum (1 - p) z)
         (b := fun _ => 1) (c := fun n => if Odd n then z else 1) (n := n) fun k _ _ => hc k).symm
-
-/-- **DLMF 8.19.17**: for `z ∈ slitPlane` and `p ∉ {0, −1, −2, …}`, the continued fraction
-`1/(z + p/(1 + 1/(z + (p + 1)/(1 + 2/(z + ⋯)))))` has eventually nonzero denominators, and its
-convergents tend to `e^z E_p(z)`. -/
-theorem tendsto_convs_expIntegralE {p : ℂ} (hp : ∀ m : ℕ, p ≠ -m) {z : ℂ}
-    (hz : z ∈ slitPlane) :
-    (∀ᶠ n in atTop,
-        (contFrac (expIntegralEContFracPartNum p) fun n => if Odd n then z else 1).dens n ≠ 0) ∧
-      Tendsto (contFrac (expIntegralEContFracPartNum p) fun n => if Odd n then z else 1).convs
-        atTop (𝓝 (cexp z * expIntegralE p z)) :=
-  tendsto_convs_expIntegralE_of_upperIncompleteGamma (slitPlane_ne_zero hz)
-    (tendsto_convs_upperIncompleteGamma (fun m h => hp m (by linear_combination -h)) hz)
-
-/-- **DLMF 8.19.17 at a positive real argument**: for `x > 0` and every `p`, the continued
-fraction `1/(x + p/(1 + 1/(x + (p + 1)/(1 + 2/(x + ⋯)))))` has eventually nonzero denominators,
-and its convergents tend to `e^x E_p(x)`. -/
-theorem tendsto_convs_expIntegralE_ofReal (p : ℂ) {x : ℝ} (hx : 0 < x) :
-    (∀ᶠ n in atTop,
-        (contFrac (expIntegralEContFracPartNum p) fun n => if Odd n then (x : ℂ) else 1).dens n ≠
-          0) ∧
-      Tendsto (contFrac (expIntegralEContFracPartNum p) fun n => if Odd n then (x : ℂ) else 1).convs
-        atTop (𝓝 (cexp x * expIntegralE p x)) :=
-  tendsto_convs_expIntegralE_of_upperIncompleteGamma (ofReal_ne_zero.2 hx.ne')
-    (tendsto_convs_upperIncompleteGamma_ofReal (1 - p) hx)
 
 end TauCeti
