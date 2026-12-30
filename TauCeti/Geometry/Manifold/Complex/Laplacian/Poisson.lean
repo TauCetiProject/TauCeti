@@ -56,7 +56,7 @@ theorem eq_neg_mean_of_complexLaplacian_sub_eq [Nonempty X] (hκ : κ.Compatible
     b = -(formPowIntegral κ f / formPowIntegral κ 1) := by
   rw [← funext hb, formPowIntegral_sub κ (hκ.continuous_complexLaplacian hu) continuous_const,
     hκ.formPowIntegral_complexLaplacian_eq_zero hdκ hu]
-  rw [zero_sub, neg_div, neg_neg, div_formPowIntegral_const κ (hκ.formPowIntegral_one_ne_zero)]
+  rw [zero_sub, neg_div, neg_neg, div_formPowIntegral_const κ hκ.formPowIntegral_one_pos.ne']
 
 variable [PreconnectedSpace X]
 
@@ -107,7 +107,7 @@ theorem existsUnique_complexLaplacian_sub_eq (hκ : κ.Compatible J) (hdκ : κ.
     have h : (1 : X → ℝ) = 0 := funext hX.elim
     apply hκ₀vol
     rw [h, formPowIntegral_zero]
-  have hκvol := hκ.formPowIntegral_one_ne_zero
+  have hκvol := hκ.formPowIntegral_one_pos.ne'
   let m := formPowIntegral κ f / formPowIntegral κ 1
   have hcenter (ρ : SmoothTwoForm 𝓘(ℝ, E) X) (hρ : formPowIntegral ρ 1 ≠ 0)
       {g : X → ℝ} (hg : Continuous g) :

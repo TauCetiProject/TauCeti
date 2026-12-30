@@ -60,10 +60,10 @@ theorem wedgePow_eq_factorial_smul_riemannianVolumeForm (hκ : κ.Compatible J) 
   rw [SmoothTwoForm.wedgePow_eq_factorial_smul_volumeForm]
   exact congrArg (((finrank ℂ E).factorial : ℝ) • ·) hκ.volumeForm_eq_riemannianVolumeForm
 
-/-- The top power of a compatible form has nonzero total volume on a nonempty compact
+/-- The top power of a compatible form has positive total volume on a nonempty compact
 complex manifold. -/
-theorem formPowIntegral_one_ne_zero [CompactSpace M] [Nonempty M] (hκ : κ.Compatible J) :
-    formPowIntegral κ 1 ≠ 0 := by
+theorem formPowIntegral_one_pos [CompactSpace M] [Nonempty M] (hκ : κ.Compatible J) :
+    0 < formPowIntegral κ 1 := by
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
     ⟨hκ.metric.toRiemannianMetric⟩
   let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
@@ -73,8 +73,8 @@ theorem formPowIntegral_one_ne_zero [CompactSpace M] [Nonempty M] (hκ : κ.Comp
   rw [formPowIntegral_def, hκ.wedgePow_eq_factorial_smul_riemannianVolumeForm]
   simp only [Pi.one_apply, one_smul]
   rw [integralTopForm_smul]
-  exact mul_ne_zero (by positivity)
-    (integralTopForm_riemannianVolumeForm_pos (complexManifoldOrientation E M)).ne'
+  exact mul_pos (by positivity)
+    (integralTopForm_riemannianVolumeForm_pos (complexManifoldOrientation E M))
 
 variable [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
 
