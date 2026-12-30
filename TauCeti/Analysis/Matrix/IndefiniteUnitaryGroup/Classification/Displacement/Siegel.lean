@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Arsinh
 public import TauCeti.Analysis.Complex.SiegelDomain.Kernel
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Siegel
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.ImInner
-import Mathlib.Analysis.SpecialFunctions.Arsinh
 
 /-!
 # Displacement estimates in the Siegel domain
@@ -59,6 +59,8 @@ open scoped InnerProductSpace
 open TauCeti.Matrix TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
 
 namespace TauCeti
+
+attribute [local instance] trivialMulDistribMulAction
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
@@ -173,6 +175,46 @@ namespace SiegelParabolic
 
 /-! ### The displacement along vertical rays -/
 
+/-- The displacement at the point `(u, v + i y)` of an element of the parabolic group with dilation
+factor `s`, as a function of `y⁻¹` which is continuous at `0`. -/
+private theorem dist_toProjective_smul_eq (p : SiegelParabolic E) {u : E} {v : ℂ} {y : ℝ}
+    (hy0 : 0 < y) {x : HyperbolicBall ℂ q} (hx : siegelCayley (e x.toBall) = (u, v + y * I)) :
+    dist (toProjective e p • x) x =
+      √2 * Real.arsinh √(‖siegelKernel (u, v) (p • (u, v)) * ((y⁻¹ : ℝ) : ℂ) +
+        ((1 + p.scale ^ 2) / 2 : ℝ)‖ ^ 2 /
+          (p.scale ^ 2 * (siegelHeight (u, v) * y⁻¹ + 1) ^ 2) - 1) := by
+  set s := p.scale with hsdef
+  set z : E × ℂ := (u, v) with hz
+  -- The kernel and the heights are affine functions of `y`.
+  have hK : siegelKernel ((u, v + y * I) : E × ℂ) (p • (u, v + y * I)) =
+      siegelKernel z (p • z) + ((1 + s ^ 2) / 2 * y : ℝ) := by
+    simp only [hz, siegelKernel_def, smul_def, ← hsdef]
+    rw [← SiegelHeisenberg.of_right_left p.left, SiegelHeisenberg.of_smul,
+      SiegelHeisenberg.of_smul]
+    simp only [map_add, map_mul, conj_ofReal, conj_I]
+    push_cast
+    linear_combination (-(y : ℂ) * (1 + (s : ℂ) ^ 2) / 2) * I_sq
+  have hρ : siegelHeight ((u, v + y * I) : E × ℂ) = siegelHeight z + y := by
+    simp [hz, siegelHeight_def]
+    ring
+  have h := sinh_dist_div_sq_eq_siegelKernel e x (toProjective e p • x)
+  rw [HyperbolicBall.toBall_smul, siegelCayley_toProjective_smul, hx, siegelHeight_smul, hK, hρ,
+    ← hsdef] at h
+  have hyC : (y : ℂ) ≠ 0 := ofReal_ne_zero.2 hy0.ne'
+  have h1 : siegelKernel z (p • z) + ((1 + s ^ 2) / 2 * y : ℝ) =
+      (siegelKernel z (p • z) * ((y⁻¹ : ℝ) : ℂ) + ((1 + s ^ 2) / 2 : ℝ)) * (y : ℂ) := by
+    push_cast
+    field_simp
+  have h2 : siegelHeight z + y = (siegelHeight z * y⁻¹ + 1) * y := by field_simp
+  have h3 (k : ℝ) : (k * y) ^ 2 / ((siegelHeight z * y⁻¹ + 1) * y *
+      (s ^ 2 * ((siegelHeight z * y⁻¹ + 1) * y))) =
+        k ^ 2 / (s ^ 2 * (siegelHeight z * y⁻¹ + 1) ^ 2) := by
+    rw [← mul_div_mul_right (k ^ 2) _ (pow_ne_zero 2 hy0.ne')]
+    congr 1 <;> ring
+  rw [h1, h2, norm_mul, norm_real, Real.norm_of_nonneg hy0.le, h3] at h
+  rw [← h, Real.sqrt_sq (Real.sinh_nonneg_iff.2 (by positivity)), Real.arsinh_sinh,
+    mul_div_cancel₀ _ (by positivity), dist_comm]
+
 /-- **The displacement along a vertical ray**: if `x y` has the coordinates `(u, v + i y)`, the
 displacement at `x y` of an element of the parabolic group with dilation factor `s` tends to
 `√2 * |log s|` as `y → ∞`. For the elements of `M ⬝ N`, and so for all parabolic ones, the limit is
@@ -182,55 +224,24 @@ theorem tendsto_dist_toProjective_smul (p : SiegelParabolic E) {u : E} {v : ℂ}
     (hx : ∀ᶠ y in atTop, siegelCayley (e (x y).toBall) = (u, v + y * I)) :
     Tendsto (fun y ↦ dist (toProjective e p • x y) (x y)) atTop (𝓝 (√2 * |Real.log p.scale|)) := by
   have hs := p.scale_pos
-  set s := p.scale with hsdef
-  set z : E × ℂ := (u, v)
-  -- The kernel and the heights are affine functions of `y`.
-  have hK (y : ℝ) : siegelKernel ((u, v + y * I) : E × ℂ) (p • (u, v + y * I)) =
-      siegelKernel z (p • z) + ((1 + s ^ 2) / 2 * y : ℝ) := by
-    simp only [z, siegelKernel_def, smul_def, ← hsdef]
-    rw [← SiegelHeisenberg.of_right_left p.left, SiegelHeisenberg.of_smul,
-      SiegelHeisenberg.of_smul]
-    simp only [map_add, map_mul, conj_ofReal, conj_I]
-    push_cast
-    linear_combination (-(y : ℂ) * (1 + (s : ℂ) ^ 2) / 2) * I_sq
-  have hρ (y : ℝ) : siegelHeight ((u, v + y * I) : E × ℂ) = siegelHeight z + y := by
-    simp [z, siegelHeight_def]
-    ring
-  have hsinh : ∀ᶠ y in atTop, dist (toProjective e p • x y) (x y) =
-      √2 * Real.arsinh √(‖siegelKernel z (p • z) * ((y⁻¹ : ℝ) : ℂ) + ((1 + s ^ 2) / 2 : ℝ)‖ ^ 2 /
-        (s ^ 2 * (siegelHeight z * y⁻¹ + 1) ^ 2) - 1) := by
-    filter_upwards [hx, eventually_gt_atTop 0] with y hy hy0
-    have h := sinh_dist_div_sq_eq_siegelKernel e (x y) (toProjective e p • x y)
-    rw [HyperbolicBall.toBall_smul, siegelCayley_toProjective_smul, hy, siegelHeight_smul, hK, hρ,
-      ← hsdef] at h
-    have hyC : (y : ℂ) ≠ 0 := ofReal_ne_zero.2 hy0.ne'
-    have h1 : siegelKernel z (p • z) + ((1 + s ^ 2) / 2 * y : ℝ) =
-        (siegelKernel z (p • z) * ((y⁻¹ : ℝ) : ℂ) + ((1 + s ^ 2) / 2 : ℝ)) * (y : ℂ) := by
-      push_cast
-      field_simp
-    have h2 : siegelHeight z + y = (siegelHeight z * y⁻¹ + 1) * y := by field_simp
-    have h3 (k : ℝ) : (k * y) ^ 2 / ((siegelHeight z * y⁻¹ + 1) * y *
-        (s ^ 2 * ((siegelHeight z * y⁻¹ + 1) * y))) =
-          k ^ 2 / (s ^ 2 * (siegelHeight z * y⁻¹ + 1) ^ 2) := by
-      rw [← mul_div_mul_right (k ^ 2) _ (pow_ne_zero 2 hy0.ne')]
-      congr 1 <;> ring
-    rw [h1, h2, norm_mul, norm_real, Real.norm_of_nonneg hy0.le, h3] at h
-    rw [← h, Real.sqrt_sq (Real.sinh_nonneg_iff.2 (by positivity)), Real.arsinh_sinh,
-      mul_div_cancel₀ _ (by positivity), dist_comm]
-  have hinv : Tendsto (fun y : ℝ ↦ y⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero
-  have hcont : ContinuousAt (fun r : ℝ ↦ √2 * Real.arsinh √(‖siegelKernel z (p • z) * (r : ℂ) +
-      ((1 + s ^ 2) / 2 : ℝ)‖ ^ 2 / (s ^ 2 * (siegelHeight z * r + 1) ^ 2) - 1)) 0 := by
+  have hcont : ContinuousAt (fun r : ℝ ↦ √2 * Real.arsinh √(‖siegelKernel (u, v) (p • (u, v)) *
+      (r : ℂ) + ((1 + p.scale ^ 2) / 2 : ℝ)‖ ^ 2 /
+        (p.scale ^ 2 * (siegelHeight (u, v) * r + 1) ^ 2) - 1)) 0 := by
     refine ContinuousAt.mul continuousAt_const (ContinuousAt.arsinh (ContinuousAt.sqrt
       ((ContinuousAt.div (by fun_prop) (by fun_prop) ?_).sub continuousAt_const)))
     simp [hs.ne']
-  refine ((hcont.tendsto.comp hinv).congr' (hsinh.mono fun y hy ↦ hy.symm)).trans (le_of_eq ?_)
   -- At `r = 0` the argument of the root is `sinh (log s) ^ 2`.
-  have hlim : ‖((1 + s ^ 2) / 2 : ℝ)‖ ^ 2 / s ^ 2 - 1 = Real.sinh |Real.log s| ^ 2 := by
+  have hlim : ‖((1 + p.scale ^ 2) / 2 : ℝ)‖ ^ 2 / p.scale ^ 2 - 1 =
+      Real.sinh |Real.log p.scale| ^ 2 := by
     rw [← Real.abs_sinh, sq_abs, Real.sinh_log hs, Real.norm_eq_abs, sq_abs]
     field_simp
     ring
-  simp only [ofReal_zero, mul_zero, zero_add, one_pow, mul_one, norm_real]
-  rw [hlim, Real.sqrt_sq (Real.sinh_nonneg_iff.2 (abs_nonneg _)), Real.arsinh_sinh]
+  have h := (hcont.tendsto.comp tendsto_inv_atTop_zero).congr' (f₂ := fun y ↦
+    dist (toProjective e p • x y) (x y)) <| by
+      filter_upwards [hx, eventually_gt_atTop 0] with y hy hy0
+      exact (dist_toProjective_smul_eq e p hy0 hy).symm
+  simpa only [ofReal_zero, mul_zero, zero_add, one_pow, mul_one, norm_real, hlim,
+    Real.sqrt_sq (Real.sinh_nonneg_iff.2 (abs_nonneg _)), Real.arsinh_sinh] using h
 
 /-! ### Points of small displacement -/
 
@@ -248,8 +259,10 @@ private theorem exists_smul_smul_eq (U : E ≃ₗᵢ[ℂ] E) (u₀ : E) (t : ℝ
   have h1 : ((U (SiegelHeisenberg.of u₀ 0 • w).1, (SiegelHeisenberg.of u₀ 0 • w).2) : E × ℂ) =
       SiegelHeisenberg.of (U u₀) 0 • (U w.1, w.2) := by
     simp [SiegelHeisenberg.of_smul]
-  rw [mul_smul, inl_smul, inr_smul, OneMemClass.coe_one, ofReal_one, one_smul, one_pow, one_mul,
-    h1, ← mul_smul, ← SiegelHeisenberg.of_zero_smul, ← hτ, ← mul_smul, mul_assoc,
+  have h2 : SiegelHeisenberg.of (0 : E) τ • ((U w.1, w.2) : E × ℂ) = (U w.1, w.2 + τ) :=
+    SiegelHeisenberg.of_zero_smul τ _
+  rw [mul_smul, inl_smul, inr_smul, Positive.val_one, ofReal_one, one_smul, one_pow, one_mul,
+    h1, ← mul_smul, ← h2, ← hτ, ← mul_smul, mul_assoc,
     mul_inv_cancel_left]
 
 /-- An element of `M ⬝ N` without fixed point in the Siegel domain moves the horizontal coordinate
@@ -297,11 +310,11 @@ private theorem exists_le_norm_sub_or_le_abs_im_siegelKernel [FiniteDimensional 
     rw [h4, abs_neg]
     linarith [min_le_right 1 (|τ| / (4 * (C + 1)))]
   · -- The horizontal displacement is the distance from `a` to a point of the range of `1 - U`.
-    have hcl : IsClosed (LinearMap.range S : Set E) := Submodule.closed_of_finiteDimensional _
+    have hcl : IsClosed (LinearMap.range S : Set E) := Submodule.isClosed_of_finiteDimensional _
     refine ⟨infDist a (LinearMap.range S), (hcl.notMem_iff_infDist_pos ⟨0, zero_mem _⟩).1 ha,
-      fun z ↦ .inl ((infDist_le_dist_of_mem ⟨z.1, rfl⟩).trans_eq ?_)⟩
+      fun z ↦ .inl ((infDist_le_dist_of_mem (LinearMap.mem_range_self S z.1)).trans_eq ?_)⟩
     rw [mul_smul, inl_smul, inr_smul, SiegelHeisenberg.of_smul, hS, dist_eq_norm]
-    simp only [OneMemClass.coe_one, ofReal_one, one_smul]
+    simp only [Positive.val_one, ofReal_one, one_smul]
     congr 1
     abel
 
@@ -362,13 +375,14 @@ theorem Matrix.ProjectiveIndefiniteUnitaryGroup.IsParabolic.exists_forall_dist_s
     (hγ : IsParabolic γ) (h : γ • b = b) (c : ℝ) :
     ∃ ε > 0, ∀ x : HyperbolicBall ℂ q, dist (γ • x) x < ε →
       (x.toBall : EuclideanSpace ℂ q) ∈ horoball ℂ (b : EuclideanSpace ℂ q) c := by
-  obtain ⟨e, rfl⟩ := exists_siegelPole_eq b
+  obtain ⟨e, he⟩ := exists_siegelPole_eq b
+  rw [← he] at h
   obtain ⟨p, rfl⟩ := (SiegelParabolic.range_toProjective e).ge h
   obtain ⟨hs, hfix⟩ := (SiegelParabolic.isParabolic_toProjective_iff e).1 hγ
   obtain ⟨ε, hε, hx⟩ := SiegelParabolic.exists_forall_dist_lt_lt_siegelHeight e hs hfix
     (lt_max_of_lt_right one_pos : 0 < max c 1)
   refine ⟨ε, hε, fun x hxε ↦ mem_horoball.2 ⟨x.norm_toBall_lt_one, ?_⟩⟩
-  rw [← siegelHeight_siegelCayley_eq_horosphericalHeight_siegelPole]
+  rw [← he, ← siegelHeight_siegelCayley_eq_horosphericalHeight_siegelPole]
   exact (le_max_left c 1).trans_lt (hx x hxε)
 
 end TauCeti

@@ -61,7 +61,8 @@ theorem finite_setOf_dist_smul_le (Δ : Subgroup (ProjectiveIndefiniteUnitaryGro
   refine ((ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := Δ)
     (isCompact_singleton (x := x.toBall)) hK).image Subtype.val).subset ?_
   rintro γ ⟨hγ, hd⟩
-  refine ⟨⟨γ, hγ⟩, Set.Nonempty.ne_empty ⟨γ • x.toBall, ⟨x.toBall, rfl, rfl⟩, γ • x, hd, ?_⟩, rfl⟩
+  refine ⟨⟨γ, hγ⟩, ⟨γ • x.toBall, mem_image_of_mem _ (mem_singleton _), γ • x,
+    mem_closedBall.2 hd, ?_⟩, rfl⟩
   rw [HyperbolicBall.homeomorphBall_apply, HyperbolicBall.toBall_smul]
 
 /-- **A criterion for discreteness**: a subgroup of `PU(1, q)` is discrete if only finitely many of
@@ -78,8 +79,9 @@ theorem discreteTopology_of_finite_setOf_dist_smul_lt
       (by simp)).dist continuous_const
   -- Remove the finitely many nontrivial elements from the neighbourhood `{d(γ • x, x) < r}` of `1`.
   refine discreteTopology_iff_isOpen_singleton_one.2 ?_
-  have hopen := ((isOpen_Iio.preimage hcont).sdiff
-    (h.subset (sdiff_subset (t := {1}))).isClosed).preimage (continuous_subtype_val (p := (· ∈ Δ)))
+  have hfin : ({γ | γ ∈ Δ ∧ dist (γ • x) x < r} \ {1}).Finite := h.subset sdiff_subset
+  have hopen := (((isOpen_Iio (a := r)).preimage hcont).sdiff hfin.isClosed).preimage
+    (continuous_subtypeVal (p := (· ∈ Δ)))
   convert hopen using 1
   ext γ
   by_cases hγ : γ = 1 <;> simp [hγ, hr]
@@ -106,28 +108,23 @@ private theorem IsParabolic.false_of_translates (hpar : IsParabolic p) (hp : p �
   have hdist (k : ℕ) : dist (c k • σ 0) (σ 0) = dist (p • σ (k * ℓ)) (σ (k * ℓ)) := by
     rw [← dist_smul (h ^ k) (c k • σ 0), ← mul_smul, ← mul_assoc, ← mul_assoc, mul_inv_cancel,
       one_mul, mul_smul, hpow]
-  have hray : Tendsto (fun k : ℕ ↦ dist (c k • σ 0) (σ 0)) atTop (𝓝 0) := by
-    have hray := hpar.tendsto_dist_smul_of_isometry hpb (hσ.comp isometry_subtype_coe)
-      (hlim.comp (tendsto_comp_val_Ici_atTop.2 tendsto_id))
-    have hk : Tendsto (fun k : ℕ ↦ (k : ℝ) * ℓ) atTop atTop :=
-      tendsto_natCast_atTop_atTop.atTop_mul_const hℓ
-    refine ((tendsto_comp_val_Ici_atTop (f := fun s ↦ dist (p • σ s) (σ s))).1 hray |>.comp
-      hk).congr fun k ↦ (hdist k).symm
-  -- So one of the finitely many elements of `Δ` moving `σ 0` at most `1` would fix it.
-  have hfin := (finite_setOf_dist_smul_le Δ (σ 0) 1).image fun γ ↦ dist (γ • σ 0) (σ 0)
-  have h0 : (0 : ℝ) ∈ (fun γ ↦ dist (γ • σ 0) (σ 0)) '' {γ | γ ∈ Δ ∧ dist (γ • σ 0) (σ 0) ≤ 1} := by
-    refine hfin.isClosed.mem_of_tendsto hray ?_
-    filter_upwards [hray.eventually_le_const zero_lt_one] with k hk
-    exact ⟨c k, ⟨mul_mem (mul_mem (inv_mem (pow_mem hh k)) hp) (pow_mem hh k), hk⟩, rfl⟩
-  obtain ⟨γ, -, hγ⟩ := h0
-  have hev := hray.eventually_mem (hfin.subset sdiff_subset |>.isClosed.isOpen_compl.mem_nhds
-    (s := ((fun γ ↦ dist (γ • σ 0) (σ 0)) '' {γ | γ ∈ Δ ∧ dist (γ • σ 0) (σ 0) ≤ 1} \ {0})ᶜ)
-    (by simp))
-  obtain ⟨k, hk, hk1⟩ := (hev.and (hray.eventually_le_const zero_lt_one)).exists
+  have hdisp : Tendsto (fun s : ℝ ↦ dist (p • σ s) (σ s)) atTop (𝓝 0) := by
+    rw [← NNReal.map_coe_atTop, tendsto_map'_iff]
+    exact hpar.tendsto_dist_smul_of_isometry hpb (hσ.comp NNReal.isometry_coe)
+      (hlim.comp (NNReal.tendsto_coe_atTop.2 tendsto_id))
+  have hray : Tendsto (fun k : ℕ ↦ dist (c k • σ 0) (σ 0)) atTop (𝓝 0) :=
+    (hdisp.comp (tendsto_natCast_atTop_atTop.atTop_mul_const hℓ)).congr fun k ↦ (hdist k).symm
+  -- The nonzero displacements at most `1` of `σ 0` form a finite set, so they stay away from `0`.
+  have hfin : ((fun γ ↦ dist (γ • σ 0) (σ 0)) ''
+      {γ | γ ∈ Δ ∧ dist (γ • σ 0) (σ 0) ≤ 1} \ {0}).Finite :=
+    ((finite_setOf_dist_smul_le Δ (σ 0) 1).image _).subset sdiff_subset
+  obtain ⟨k, hk, hk1⟩ := ((hray.eventually (hfin.isClosed.isOpen_compl.mem_nhds (by simp))).and
+    (hray.eventually_le_const zero_lt_one)).exists
   have hne : dist (c k • σ 0) (σ 0) ≠ 0 := by
     rw [hdist]
     exact (hpar.translationLength_eq_zero ▸ hpar.translationLength_lt_dist_smul _).ne'
-  exact hk ⟨⟨c k, ⟨mul_mem (mul_mem (inv_mem (pow_mem hh k)) hp) (pow_mem hh k), hk1⟩, rfl⟩, hne⟩
+  exact hk ⟨mem_image_of_mem _
+    ⟨mul_mem (mul_mem (inv_mem (pow_mem hh k)) hp) (pow_mem hh k), hk1⟩, hne⟩
 
 /-- **A parabolic and a loxodromic element of a discrete subgroup of `PU(1, q)` have no common fixed
 point** on the unit sphere. -/
@@ -182,8 +179,8 @@ theorem IsParabolic.exists_conj_eq_toProjective_mul (hpar : IsParabolic p) (hp :
     rw [mem_stabilizer_iff, ← hσ, mul_smul, mul_smul, inv_smul_smul, hδb]
   obtain ⟨x, hx⟩ := (SiegelParabolic.range_toProjective e).ge hpole
   have hs : x.scale = 1 := by
-    have h := isLoxodromic_conj_iff.not.2 (hpar.not_isLoxodromic_of_smul_eq hp hδ hpb hδb)
-      (σ := σ)
+    have h := (isLoxodromic_conj_iff (σ := σ)).not.2
+      (hpar.not_isLoxodromic_of_smul_eq hp hδ hpb hδb)
     rwa [← hx, SiegelParabolic.isLoxodromic_toProjective_iff, not_not] at h
   have hr : x.right = (x.right.1, 1) :=
     Prod.ext rfl (Subtype.ext ((SiegelParabolic.scale_def x).symm.trans hs))

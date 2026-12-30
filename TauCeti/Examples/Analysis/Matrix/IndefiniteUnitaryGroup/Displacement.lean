@@ -50,7 +50,7 @@ theorem dist_toProjective_of_smul (a : E) {y : ℝ} (hy : 0 < y) (x : Hyperbolic
     dist (SiegelHeisenberg.toProjective e (.of a 0) • x) x =
       2 * √2 * Real.arsinh (‖a‖ / (2 * √y)) := by
   have h := SiegelHeisenberg.cosh_dist_toProjective_of_smul_div_sq e a 0 x
-  set d := dist (SiegelHeisenberg.toProjective e (.of a 0) • x) x with hd
+  set d := dist (SiegelHeisenberg.toProjective e (.of a 0) • x) x
   have hsq : √y ^ 2 = y := Real.sq_sqrt hy.le
   have hsinh : Real.sinh (d / √2 / 2) = ‖a‖ / (2 * √y) := by
     have h1 : Real.cosh (d / √2) = 1 + ‖a‖ ^ 2 / (2 * y) := by
@@ -99,7 +99,7 @@ example {a : E} (ha : a ≠ 0) {ρ : ℝ} (hρ : 0 < ρ) (R : ℝ) :
       siegelHeight (siegelCayley (e x.toBall)) = ρ ∧
       (siegelCayley (e x.toBall)).1 = ((r : ℂ) * I) • a ∧
       R < dist (SiegelHeisenberg.toProjective e (.of a 0) • x) x := by
-  have ha' : 0 < ‖a‖ := norm_pos_iff.2 ha
+  have : 0 < ‖a‖ := norm_pos_iff.2 ha
   obtain ⟨r, hr⟩ := exists_gt (Real.cosh (R / √2) * ρ / (2 * ‖a‖ ^ 2))
   have hr0 : 0 < r := lt_of_le_of_lt (by positivity) hr
   rw [div_lt_iff₀ (by positivity)] at hr
@@ -114,7 +114,7 @@ example {a : E} (ha : a ≠ 0) {ρ : ℝ} (hρ : 0 < ρ) (R : ℝ) :
     rw [inner_smul_right, inner_self_eq_norm_sq_to_K, mul_assoc]
     simp [← ofReal_pow]
   rw [hx, hz, hin, eq_div_iff (by positivity)] at h
-  set d := dist (SiegelHeisenberg.toProjective e (.of a 0) • x) x with hd
+  set d := dist (SiegelHeisenberg.toProjective e (.of a 0) • x) x
   have h1 : Real.cosh (R / √2) * ρ < Real.cosh (d / √2) * ρ := by
     refine lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_
     rw [mul_pow (Real.cosh (d / √2)), h]
@@ -225,6 +225,7 @@ example (M₀ : Subgroup (E ≃ₗᵢ[ℂ] E)) [Finite M₀]
     exact ⟨U, hU, by simp [hk0]⟩
   · intro γ hγ
     obtain ⟨k, U, -, rfl⟩ := exists_eq_of_mem_closure e M₀ (hΔ ▸ hγ)
+    rw [SiegelParabolic.isLoxodromic_toProjective_iff]
     simp
 
 end TauCeti.BallDisplacementExamples

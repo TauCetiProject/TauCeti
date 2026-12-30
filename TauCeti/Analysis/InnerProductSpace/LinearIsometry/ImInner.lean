@@ -31,10 +31,10 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 `⟪u, U u⟫` is at most a constant times the square of the displacement `‖U u - u‖`. -/
 theorem LinearIsometry.exists_abs_im_inner_apply_le [FiniteDimensional 𝕜 E] (U : E →ₗᵢ[𝕜] E) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ u : E, |RCLike.im ⟪u, U u⟫_𝕜| ≤ C * ‖U u - u‖ ^ 2 := by
-  have := FiniteDimensional.complete 𝕜 E
+  have := FiniteDimensional.completeSpace 𝕜 E
   -- `S u = U u - u` has a preimage of norm at most `C * ‖S u‖`.
   let S : E →ₗ[𝕜] E := U.toLinearMap - LinearMap.id
-  have := FiniteDimensional.complete 𝕜 (LinearMap.range S)
+  have := FiniteDimensional.completeSpace 𝕜 (LinearMap.range S)
   obtain ⟨C, hC, h⟩ := (LinearMap.toContinuousLinearMap S.rangeRestrict).exists_preimage_norm_le
     S.surjective_rangeRestrict
   refine ⟨C, hC.le, fun u ↦ ?_⟩

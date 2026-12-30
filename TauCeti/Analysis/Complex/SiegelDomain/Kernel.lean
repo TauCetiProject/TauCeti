@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.Complex.SiegelDomain.Parabolic
-import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -43,6 +43,8 @@ open Complex
 open scoped ComplexConjugate InnerProductSpace
 
 namespace TauCeti
+
+attribute [local instance] trivialMulDistribMulAction
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
@@ -91,9 +93,7 @@ theorem siegelKernel_self (p : E × ℂ) : siegelKernel p p = siegelHeight p := 
 @[simp]
 theorem SiegelHeisenberg.siegelKernel_smul_smul (n : SiegelHeisenberg E) (p q : E × ℂ) :
     siegelKernel (n • p) (n • q) = siegelKernel p q := by
-  rw [← SiegelHeisenberg.of_right_left n]
-  generalize n.right.toAdd = a
-  generalize n.left.toAdd = t
+  obtain ⟨a, t, rfl⟩ : ∃ a t, n = of a t := ⟨_, _, (of_right_left n).symm⟩
   have ha : ⟪a, a⟫_ℂ = (‖a‖ : ℂ) ^ 2 := inner_self_eq_norm_sq_to_K a
   simp only [SiegelHeisenberg.of_smul, siegelKernel_def, inner_add_left, inner_add_right, ha,
     map_add, map_mul, map_pow, map_ofNat, conj_I, conj_ofReal, inner_conj_symm]

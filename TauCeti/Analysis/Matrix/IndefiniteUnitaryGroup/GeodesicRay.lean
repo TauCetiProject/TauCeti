@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HomogeneousSpace
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HyperbolicBall
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
@@ -38,12 +39,10 @@ centre and tends to `v` in the closed ball is the half `s ≥ 0` of this line.
 
 public section
 
-open Filter Metric Real Set Topology
-open scoped InnerProductSpace
+open Filter Metric Real Topology TauCeti.Matrix TauCeti.Matrix.indefiniteUnitaryGroup
+open scoped InnerProductSpace NNReal
 
 namespace TauCeti
-
-open Matrix Matrix.indefiniteUnitaryGroup
 
 /-- The action of `PU(1, q)` on the ball extends continuously to the boundary: if points of the
 ball tend to a boundary point `b`, their images under `γ` tend to `γ • b`. -/
@@ -110,27 +109,27 @@ private theorem norm_one_sub_inner_sq_eq {x y x' y' : HyperbolicBall 𝕜 q}
   rw [← dist_def, h, dist_def, h2, hx, hy] at h1
   have hpos (z : HyperbolicBall 𝕜 q) : 1 - ‖(z.toBall : EuclideanSpace 𝕜 q)‖ ^ 2 ≠ 0 := by
     nlinarith [z.norm_toBall_lt_one, norm_nonneg (z.toBall : EuclideanSpace 𝕜 q)]
-  exact ((div_left_inj' (mul_ne_zero (hpos x') (hpos y'))).1 h1).symm
+  exact ((div_left_inj₀ (mul_ne_zero (hpos x') (hpos y'))).1 h1).symm
 
 /-- **The geodesic ray from the centre to a boundary point is unique**: a geodesic ray which starts
 at the centre and tends to `v` is the radial one. -/
 theorem eq_radialLine_of_tendsto {v : sphere (0 : EuclideanSpace 𝕜 q) 1}
-    {σ : Ici (0 : ℝ) → HyperbolicBall 𝕜 q} (hσ : Isometry σ) (h0 : σ 0 = ⟨origin⟩)
+    {σ : ℝ≥0 → HyperbolicBall 𝕜 q} (hσ : Isometry σ) (h0 : σ 0 = ⟨origin⟩)
     (hlim : Tendsto (fun s ↦ ((σ s).toBall : EuclideanSpace 𝕜 q)) atTop (𝓝 v))
-    (s : Ici (0 : ℝ)) : σ s = radialLine v s := by
+    (s : ℝ≥0) : σ s = radialLine v s := by
   have hv : ‖(v : EuclideanSpace 𝕜 q)‖ = 1 := norm_eq_of_mem_sphere v
-  have htanh (t : Ici (0 : ℝ)) : 0 ≤ tanh (t / √2) := by
+  have htanh (t : ℝ≥0) : 0 ≤ tanh (t / √2) := by
     rw [tanh_eq_sinh_div_cosh]
-    exact div_nonneg (sinh_nonneg_iff.2 (div_nonneg t.2 (sqrt_nonneg 2))) (cosh_pos _).le
-  have hrad (t : Ici (0 : ℝ)) :
+    exact div_nonneg (sinh_nonneg_iff.2 (div_nonneg t.coe_nonneg (sqrt_nonneg 2))) (cosh_pos _).le
+  have hrad (t : ℝ≥0) :
       ‖((radialLine v t).toBall : EuclideanSpace 𝕜 q)‖ = tanh (t / √2) := by
     rw [coe_toBall_radialLine, norm_smul, hv, mul_one, RCLike.norm_ofReal, abs_of_nonneg (htanh t)]
   -- The norm of a point is determined by its distance from the centre.
-  have hnorm (t : Ici (0 : ℝ)) :
+  have hnorm (t : ℝ≥0) :
       ‖((σ t).toBall : EuclideanSpace 𝕜 q)‖ = ‖((radialLine v t).toBall : EuclideanSpace 𝕜 q)‖ := by
     have h := hσ.dist_eq 0 t
-    rw [h0, dist_def, coe_origin, ballDist_zero_left, Subtype.dist_eq, Real.dist_eq,
-      Set.Ici.coe_zero, zero_sub, abs_neg, abs_of_nonneg t.2] at h
+    rw [h0, dist_def, coe_origin, ballDist_zero_left, NNReal.dist_eq,
+      NNReal.coe_zero, zero_sub, abs_neg, abs_of_nonneg t.coe_nonneg] at h
     rw [hrad, ← h, mul_div_cancel_left₀ _ (by positivity), tanh_artanh
       ⟨by linarith [norm_nonneg ((σ t).toBall : EuclideanSpace 𝕜 q)], (σ t).norm_toBall_lt_one⟩]
   -- Compare the two forms at `s` and `t`, and let `t` tend to infinity.
@@ -139,9 +138,9 @@ theorem eq_radialLine_of_tendsto {v : sphere (0 : EuclideanSpace 𝕜 q) 1}
     refine tendsto_nhds_unique (((tendsto_const_nhds.inner hlim).const_sub 1).norm.pow 2) ?_
     refine Tendsto.congr (fun t ↦ (norm_one_sub_inner_sq_eq (hnorm s) (hnorm t) ?_).symm)
       (((tendsto_const_nhds.inner
-        ((tendsto_toBall_radialLine v).comp (tendsto_comp_val_Ici_atTop.2 tendsto_id))).const_sub
+        ((tendsto_toBall_radialLine v).comp (NNReal.tendsto_coe_atTop.2 tendsto_id))).const_sub
           1).norm.pow 2)
-    rw [hσ.dist_eq, (isometry_radialLine v).dist_eq, Subtype.dist_eq]
+    rw [hσ.dist_eq, (isometry_radialLine v).dist_eq, NNReal.dist_eq, Real.dist_eq]
   set τ := tanh ((s : ℝ) / √2) with hτ
   have hτ1 : τ < 1 := tanh_lt_one _
   have hrv : 1 - ⟪((radialLine v s).toBall : EuclideanSpace 𝕜 q), v⟫_𝕜 = ((1 - τ : ℝ) : 𝕜) := by
@@ -167,13 +166,13 @@ variable [DecidableEq q]
 /-- **Every geodesic ray ending at a boundary point is radial up to `PU(1, q)`**: if the geodesic
 ray `σ` tends to `b`, then `σ s = γ • radialLine v s` for an element `γ` with `γ • v = b`. -/
 theorem exists_smul_radialLine_eq {b : sphere (0 : EuclideanSpace 𝕜 q) 1}
-    {σ : Ici (0 : ℝ) → HyperbolicBall 𝕜 q} (hσ : Isometry σ)
+    {σ : ℝ≥0 → HyperbolicBall 𝕜 q} (hσ : Isometry σ)
     (hlim : Tendsto (fun s ↦ ((σ s).toBall : EuclideanSpace 𝕜 q)) atTop (𝓝 b)) :
     ∃ (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) (v : sphere (0 : EuclideanSpace 𝕜 q) 1),
       γ • v = b ∧ ∀ s, σ s = γ • radialLine v s := by
   obtain ⟨γ, hγ⟩ := MulAction.exists_smul_eq (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
     (⟨origin⟩ : HyperbolicBall 𝕜 q) (σ 0)
-  refine ⟨γ, γ⁻¹ • b, smul_inv_smul γ b, fun s ↦ eq_inv_smul_iff.1 ?_⟩
+  refine ⟨γ, γ⁻¹ • b, smul_inv_smul γ b, fun s ↦ inv_smul_eq_iff.1 ?_⟩
   refine eq_radialLine_of_tendsto (σ := fun s ↦ γ⁻¹ • σ s) ((isometry_smul _ γ⁻¹).comp hσ) ?_ ?_ s
   · rw [← hγ, inv_smul_smul]
   · simpa only [toBall_smul] using

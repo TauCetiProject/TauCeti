@@ -32,6 +32,7 @@ parabolic element the limit is `0`, although the displacement is positive everyw
 public section
 
 open Filter Metric MulAction Real Set Topology
+open scoped NNReal
 
 namespace TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
 
@@ -60,7 +61,7 @@ theorem tendsto_dist_smul_radialLine (h : γ • b = b) :
 /-- **The displacement along a geodesic ray ending at a fixed point**: if `γ` fixes the point `b` of
 the unit sphere, its displacement along every geodesic ray tending to `b` tends to its translation
 length. -/
-theorem tendsto_dist_smul_of_isometry (h : γ • b = b) {σ : Ici (0 : ℝ) → HyperbolicBall 𝕜 q}
+theorem tendsto_dist_smul_of_isometry (h : γ • b = b) {σ : ℝ≥0 → HyperbolicBall 𝕜 q}
     (hσ : Isometry σ)
     (hlim : Tendsto (fun s ↦ ((σ s).toBall : EuclideanSpace 𝕜 q)) atTop (𝓝 b)) :
     Tendsto (fun s ↦ dist (γ • σ s) (σ s)) atTop
@@ -68,15 +69,15 @@ theorem tendsto_dist_smul_of_isometry (h : γ • b = b) {σ : Ici (0 : ℝ) →
   obtain ⟨g, v, rfl, hg⟩ := HyperbolicBall.exists_smul_radialLine_eq hσ hlim
   have hv : (g⁻¹ * γ * g⁻¹⁻¹) • v = v := by
     rw [inv_inv, mul_smul, mul_smul, h, inv_smul_smul]
-  rw [← translationLength_conj g⁻¹ γ]
+  rw [← translationLength_conj (HyperbolicBall 𝕜 q) g⁻¹ γ]
   refine ((tendsto_dist_smul_radialLine hv).comp
-    (tendsto_comp_val_Ici_atTop.2 tendsto_id)).congr fun s ↦ ?_
+    (NNReal.tendsto_coe_atTop.2 tendsto_id)).congr fun s ↦ ?_
   rw [Function.comp_apply, hg, ← dist_smul g, inv_inv, mul_smul, mul_smul, smul_inv_smul, id_eq]
 
 /-- **The displacement of a parabolic element tends to zero** along every geodesic ray ending at its
 fixed point. -/
 theorem IsParabolic.tendsto_dist_smul_of_isometry (hγ : IsParabolic γ) (h : γ • b = b)
-    {σ : Ici (0 : ℝ) → HyperbolicBall 𝕜 q} (hσ : Isometry σ)
+    {σ : ℝ≥0 → HyperbolicBall 𝕜 q} (hσ : Isometry σ)
     (hlim : Tendsto (fun s ↦ ((σ s).toBall : EuclideanSpace 𝕜 q)) atTop (𝓝 b)) :
     Tendsto (fun s ↦ dist (γ • σ s) (σ s)) atTop (𝓝 0) :=
   hγ.translationLength_eq_zero ▸
