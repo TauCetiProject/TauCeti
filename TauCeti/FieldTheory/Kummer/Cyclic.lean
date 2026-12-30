@@ -63,6 +63,7 @@ characteristic `p` there is no obstruction
   `c ^ (n / [L : K]) = b`.
 * `TauCeti.finrank_eq_of_pow_eq_of_adjoin_eq_top`: `[L : K] = n` when `b` is not a `p`-th power
   for any prime `p ∣ n`.
+* `TauCeti.finrank_eq_of_prime_of_pow_eq`: `[L : K] = n` when `n` is prime and `s ∉ K`.
 * `TauCeti.X_pow_sub_C_irreducible_of_isPrimitiveRoot`: `Xⁿ - b` is then irreducible, and
   `TauCeti.X_pow_sub_C_irreducible_iff_forall_prime_of_isPrimitiveRoot`,
   `TauCeti.X_pow_sub_C_irreducible_iff_of_isPrimitiveRoot` are the resulting criteria.
@@ -315,6 +316,16 @@ theorem finrank_eq_of_pow_eq_of_adjoin_eq_top
     refine hb p hp ((Dvd.intro e he.symm).trans (Nat.div_dvd_of_dvd hdvd)) (c ^ e) ?_
     rw [← pow_mul, mul_comm, ← he, hbc]
   rw [← Nat.div_mul_cancel hdvd, h1, one_mul]
+
+/-- **A nontrivial radical extension of prime exponent has full degree.** Let `L = K(s)` with
+`s ^ n ∈ K` for a prime `n`, where `K` contains a primitive `n`-th root of unity. If `s ∉ K`, then
+`[L : K] = n`. -/
+theorem finrank_eq_of_prime_of_pow_eq (hn : n.Prime) (hs : s ^ n = algebraMap K L b)
+    (hgen : K⟮s⟯ = ⊤) (hsK : s ∉ Set.range (algebraMap K L)) : finrank K L = n := by
+  have : NeZero n := ⟨hn.ne_zero⟩
+  obtain ⟨-, -, hdvd, -⟩ := exists_forall_mem_zpowers_apply_eq hζ hs hgen
+  refine ((Nat.dvd_prime hn).1 hdvd).resolve_left fun h1 ↦ hsK ?_
+  exact IntermediateField.mem_bot.1 (bot_eq_top_iff_finrank_eq_one.2 h1 ▸ mem_top)
 
 section NeZero
 

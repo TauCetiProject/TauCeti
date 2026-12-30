@@ -92,7 +92,6 @@ theorem isFredholm_and_index_eq_add_of_tendsto_end (hρw : ConformalSobolev.IsWe
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
@@ -120,7 +119,7 @@ theorem isFredholm_and_index_eq_add_of_tendsto_end (hρw : ConformalSobolev.IsWe
   have := FiniteDimensional.completeSpace ℝ V
   obtain ⟨B, hB⟩ := hM₀.exists_ae_norm_le_and_norm_le hM
   obtain ⟨δ, hδ, R₀, hglue⟩ := Φ.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq
-    hρm hφ hφK hTr hβN hτ hβ1 hρ hM₀ hN hG₀
+    hρm hφ hφK hTr hβN hβ1 hρ hM₀ hN hG₀
     (tendstoUniformlyOn_loopInterpolation_atBot G₀ G₁ _) hD₀ hDN B
   obtain ⟨S, hS⟩ := eventually_atTop.1 ((Metric.tendstoUniformlyOn_iff.1 hG₀ δ hδ).and
     (Metric.tendstoUniformlyOn_iff.1 hG₁ δ hδ))

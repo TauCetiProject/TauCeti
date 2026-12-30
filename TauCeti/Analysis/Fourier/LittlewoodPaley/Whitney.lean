@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Fourier.Haar.Directional
 public import TauCeti.Analysis.Fourier.Haar.WhitneyCutoff
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.Duality
-import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Haar.UMDBound
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Projection
 import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Haar.Basic
@@ -250,26 +250,14 @@ theorem eLpNorm_sum_fourierInv_le_and_eLpNorm_steinhausMoment_le_of_biUnion_dyad
     (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top hX
   let Q (i : Fin n) : Set (EuclideanSpace ℝ d) :=
     WithLp.ofLp ⁻¹' ⋃ s ∈ S i, dyadicCube (k i) (dyadicWhitneyPosition s)
-  have hd : Pairwise (Disjoint on Q) := by
-    intro i j hij
-    refine disjoint_left.mpr fun ξ hi hj ↦ hij ?_
-    obtain ⟨s, hsi, hξ⟩ := mem_iUnion₂.mp (mem_preimage.mp hi)
-    obtain ⟨r, hrj, hξ'⟩ := mem_iUnion₂.mp (mem_preimage.mp hj)
-    obtain ⟨he, rfl⟩ := eq_and_eq_of_mem_dyadicCube_whitneyPosition
-      (hS i hsi) (hS j hrj) hξ hξ'
-    exact hk s (hS i hsi) hsi hrj he
-  have hi : Integrable (∑ i, a i) := integrable_finsetSum' _ fun i _ ↦ ha i
-  have he := Real.fourierInv_finsetSum Finset.univ (g := a) (fun i _ ↦ ha i)
-  have hm : MemLp (𝓕⁻ (∑ i, a i)) (.ofReal p) volume := by
-    rw [he]
-    exact memLp_finsetSum' _ fun i _ ↦ hap i
-  have hu := h.eLpNorm_steinhausMoment_biUnion_dyadicWhitney_le hB hp.le k S hS hk hi hm
+  have hd : Pairwise (Disjoint on Q) := fun _ _ hij ↦
+    Disjoint.preimage _ (pairwise_disjoint_biUnion_dyadicWhitney hS hk hij)
+  have hu := hd.eLpNorm_steinhausMoment_fourierInv_le_of_projection_bound ha hs
+    (memLp_finsetSum' _ fun i _ ↦ hap i)
+    (fun _ hg hgp ↦ h.eLpNorm_steinhausMoment_biUnion_dyadicWhitney_le hB hp.le k S hS hk hg hgp)
   have hl := h.eLpNorm_sum_fourierInv_le_steinhausMoment_of_biUnion_dyadicWhitney
     hB hp k S hS hk ha hs hap
-  have hpiece := Real.fourierInv_indicator_sum_of_pairwise_disjoint hd (a := a) hs
-  dsimp only [Q] at hpiece
-  simp only [hpiece, he] at hu
-  simp only [Finset.sum_fn, ENNReal.coe_mul, ENNReal.coe_ofNat, ENNReal.coe_natCast,
+  simp only [ENNReal.coe_mul, ENNReal.coe_ofNat, ENNReal.coe_natCast,
     ENNReal.coe_pow, ENNReal.coe_toNNReal hH, ENNReal.coe_toNNReal hβ] at hu hl
   exact ⟨hl, hu⟩
 

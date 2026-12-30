@@ -57,20 +57,13 @@ theorem D_mem_span_of_mapsTo (f : A →ₐ[R] B) {T : Set A} {T' : Set B} (hT : 
   have h := hle hx
   rwa [Submodule.mem_comap, mapSemilinear_D] at h
 
-/-- The map of free modules on differentials induced by a ring homomorphism. -/
-private noncomputable def freeMap (f : A →+* B) : (A →₀ A) →+ (B →₀ B) :=
-  (Finsupp.mapDomain.addMonoidHom f).comp (Finsupp.mapRange.addMonoidHom (f : A →+ B))
+/-- The semilinear map of free modules on differentials induced by a ring homomorphism. -/
+private noncomputable def freeMap (f : A →+* B) : (A →₀ A) →ₛₗ[f] (B →₀ B) :=
+  Finsupp.lmapDomain B B f ∘ₛₗ Finsupp.mapRange.linearMap f.toSemilinearMap
 
 private theorem freeMap_single (f : A →+* B) (a b : A) :
     freeMap f (Finsupp.single a b) = Finsupp.single (f a) (f b) := by
   simp [freeMap]
-
-private theorem freeMap_smul (f : A →+* B) (c : A) (z : A →₀ A) :
-    freeMap f (c • z) = f c • freeMap f z := by
-  induction z using Finsupp.induction_linear with
-  | zero => simp
-  | add z w hz hw => rw [smul_add, map_add, hz, hw, map_add, smul_add]
-  | single a b => simp [freeMap_single]
 
 private theorem freeMap_apply {f : A →+* B} (hf : Function.Injective f) (z : A →₀ A) (a : A) :
     freeMap f z (f a) = f (z a) := by
@@ -133,7 +126,7 @@ private theorem exists_fg_freeMap_eq {z : A →₀ A} (hz : Finsupp.linearCombin
     refine ⟨S ⊔ Algebra.adjoin R {c}, hS.sup (Subalgebra.fg_def.2 ⟨_, Set.finite_singleton c, rfl⟩),
       c' • freeMap (Subalgebra.inclusion (le_sup_left : S ≤ S ⊔ Algebra.adjoin R {c})) w, ?_, ?_⟩
     · rw [map_smul, linearCombination_freeMap, hw, map_zero, smul_zero]
-    · rw [freeMap_smul, freeMap_val_freeMap_inclusion, RingHom.coe_coe, Subalgebra.val_apply]
+    · rw [map_smulₛₗ, freeMap_val_freeMap_inclusion, RingHom.coe_coe, Subalgebra.val_apply]
 
 /-- If `dx` lies in the span of the `dt` with `t ∈ T` over `A`, then it does so over some finitely
 generated subalgebra of `A`. -/

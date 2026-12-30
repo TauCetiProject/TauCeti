@@ -37,8 +37,6 @@ a constant ranking gives the diagonal criterion
 * `LinearIndependent.of_pairwise_dual_eq_zero_ne_zero`: the diagonal specialization for pairwise
   vanishing linear forms.
 * `LinearIndependent.linearIndepOn_snd`: linear independence of `(a, i) ↦ b i` for fixed `a`.
-* `linearIndependent_withBot`: a family indexed by `WithBot ι` is linearly independent exactly when
-  its restriction to `ι` is and the vector at `⊥` is not in the span of the others.
 -/
 
 public section
@@ -118,10 +116,3 @@ theorem LinearIndependent.of_pairwise_dual_eq_zero_ne_zero [NoZeroDivisors R] (v
     (h₀ : Pairwise fun i j ↦ f i (v j) = 0) (h₁ : ∀ i, f i (v i) ≠ 0) :
     LinearIndependent R v :=
   of_dual_eq_zero_of_not_lt v f (fun _ ↦ (0 : ℕ)) (fun _ _ hij _ ↦ h₀ hij) h₁
-
-/-- Mathlib's `linearIndependent_option` for a family indexed by `WithBot ι`. By definition
-`WithBot ι` is `Option ι`, with `⊥` for `none` and the coercion for `some`. -/
-theorem linearIndependent_withBot {ι K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
-    {v : WithBot ι → V} : LinearIndependent K v ↔ LinearIndependent K (fun i : ι ↦ v i) ∧
-      v ⊥ ∉ Submodule.span K (Set.range fun i : ι ↦ v i) :=
-  linearIndependent_option

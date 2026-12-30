@@ -76,7 +76,8 @@ a ring `A`, then `L` is the fraction field of the `A`-algebra they generate.
 * `TauCeti.IntermediateField.adjoin_sup_fieldRange_eq_top`: for a tower `K ⊆ L ⊆ M` in which
   `t` generates `M` over `L`, the compositum `K(t) ⊔ L` is `⊤` inside `M`.
 * `TauCeti.IntermediateField.adjoin_image_union_eq_top`: generators of `L / K` and of `M / L`
-  together generate `M / K`.
+  together generate `M / K`; `TauCeti.IntermediateField.adjoin_list_append_eq_top` is this for
+  lists.
 * `TauCeti.IntermediateField.adjoin_image_eq_top_of_subset_range`: if `s` generates `L / K` and `t`
   generates `M / L`, then `s` generates `M` over every field between `K` and `M` that contains `t`.
 * `AlgHom.adjoin_range_eq_adjoin_image`: over any intermediate base, the image of a `K`-embedding
@@ -251,6 +252,15 @@ theorem adjoin_image_union_eq_top {K L M : Type*} [Field K] [Field L] [Field M]
     IntermediateField.adjoin K (algebraMap L M '' s ∪ t) = ⊤ := by
   rw [IntermediateField.adjoin_union, sup_comm, ← adjoin_sup_fieldRange_eq_top K L M ht,
     AlgHom.fieldRange_eq_map, ← hs, IntermediateField.adjoin_map, IsScalarTower.coe_toAlgHom']
+
+/-- **Generation in a tower, for lists.** If the list `m` generates `L / K` and the list `l`
+generates `M / L`, then the image of `m` followed by `l` generates `M / K`. -/
+theorem adjoin_list_append_eq_top {K L M : Type*} [Field K] [Field L] [Field M]
+    [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M] {m : List L} {l : List M}
+    (hm : IntermediateField.adjoin K {b | b ∈ m} = ⊤)
+    (hl : IntermediateField.adjoin L {b | b ∈ l} = ⊤) :
+    IntermediateField.adjoin K {b | b ∈ m.map (algebraMap L M) ++ l} = ⊤ := by
+  simpa [Set.ofPred_or, Set.image] using adjoin_image_union_eq_top hm hl
 
 /-- **Generators of a base-changed image.** If `s` generates `L` over `K`, then for any tower
 `K ⊆ F ⊆ M` and `K`-embedding `ι : L →ₐ[K] M`, the field generated over `F` by the image of `ι`
