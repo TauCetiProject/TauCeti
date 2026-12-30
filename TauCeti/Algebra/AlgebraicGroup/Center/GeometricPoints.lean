@@ -20,8 +20,10 @@ the target becomes reduced over an algebraically closed extension. If every poin
 source over this field maps into the abstract center, then each equation defining the
 group-scheme center pulls back to a nilpotent function on the source.
 
-For a reduced affine group of finite type over an algebraically closed field `k`, this identifies
-the `k`-points of the center with the abstract center of the group of `k`-points.
+For a reduced affine group of finite type over an algebraically closed field `k`, the `k`-points of
+the center are the abstract center of the group of `k`-points. This does not use the nilpotence
+statement: the `k`-points are Zariski dense, so centrality can be tested on them
+(`TauCeti.HopfAlgebra.isCentralPoint_iff_mem_center_of_vanishingIdeal_top_eq_bot`).
 
 ## Main declarations
 

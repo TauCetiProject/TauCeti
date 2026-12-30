@@ -90,10 +90,8 @@ theorem PinnedAction.inl_torusPoints_comp_mkQ_mem_center_iff
         χ.ker := by
   have := p.reductive.reductiveCommHopfAlgProperty.geometricallyConnected.connectedSpace
   rw [SemidirectProduct.inl_mem_center_iff, L.forall_pointsAction_torusPoints_comp_mkQ_eq_iff]
-  -- The root lattice of `P.flip` is the coroot lattice of `P` by definition, see
-  -- `RootPairing.rootSpan_flip`.
   exact and_iff_right (HopfAlgebra.center_le_center
-    (HopfAlgebra.mem_center.mpr (N.isCentralPoint_torusPoints_comp_mkQ χ)))
+    (HopfAlgebra.mem_center.mpr (N.isCentralPoint_torusPoints_comp_mkQ_corootSpan χ)))
 
 variable (hZ : p.torus.definingIdeal ≤ CommHopfAlgCat.centerDefiningIdeal H)
   (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
@@ -121,5 +119,15 @@ theorem PinnedAction.coe_comapInlCenterMulEquiv_apply {A : Type*} [CommRing A] [
       N.coinvariantsPoints (b.basedAut.subtype.comp a) A χ := by
   rw [comapInlCenterMulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     coe_coinvariantsPointsMulEquiv_apply]
+
+/-- An element of `G'(A)` that is central in the L-group is the point `coinvariantsPoints` of the
+homomorphism `(π₁)_W → Aˣ` attached to it. -/
+@[simp]
+theorem PinnedAction.coinvariantsPoints_comapInlCenterMulEquiv_symm {A : Type*} [CommRing A]
+    [Algebra k A]
+    (g : (Subgroup.center (LGroup L.coordinate A)).comap SemidirectProduct.inl) :
+    N.coinvariantsPoints (b.basedAut.subtype.comp a) A
+      ((L.comapInlCenterMulEquiv hZ hk A).symm g) = g := by
+  rw [← L.coe_comapInlCenterMulEquiv_apply hZ hk, MulEquiv.apply_symm_apply]
 
 end TauCeti.SplitMaximalTorus.RootModel

@@ -200,9 +200,10 @@ include M hZ
 contains the centre. This is an equality of closed subgroup schemes. -/
 theorem kerOfSurjective_centerCoordinateMap :
     HopfIdeal.kerOfSurjective M.centerCoordinateMap M.centerCoordinateMap_surjective =
-      CommHopfAlgCat.centerDefiningIdeal H :=
-  T.coordinateMap.hom.kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal T.surjective
-    (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) M.centerCharacter_surjective
+      CommHopfAlgCat.centerDefiningIdeal H := by
+  simp only [centerCoordinateMap_def]
+  exact T.coordinateMap.hom.kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal
+    T.surjective (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) M.centerCharacter_surjective
     M.ker_centerCharacter _
 
 /-- **The centre is diagonalizable with character group `X ⧸ ℤΦ`**, if the split maximal torus
@@ -224,6 +225,7 @@ its image under `centerCoordinateMap`. -/
 @[simp]
 theorem centerCoordinateBialgEquiv_mk (f : H) :
     M.centerCoordinateBialgEquiv hZ (Ideal.Quotient.mk _ f) = M.centerCoordinateMap f :=
+  -- By definition the equivalence is the map that `centerCoordinateMap` induces on the quotient.
   Bialgebra.Quotient.liftBialgHom_mk _ _ _ f
 
 /-- **The centre is finite exactly when the root lattice has finite index in the character
@@ -293,6 +295,15 @@ theorem coe_centerPointsMulEquiv_apply {A : Type*} [CommRing A] [Algebra k A]
   rw [← M.mapDomain_centerCoordinateMap, centerPointsMulEquiv, MulEquiv.trans_apply,
     MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]
 
+/-- A central point is the point of the torus given by the homomorphism `X ⧸ ℤΦ → Aˣ` attached to
+it. -/
+@[simp]
+theorem torusPoints_centerPointsMulEquiv_symm {A : Type*} [CommRing A] [Algebra k A]
+    (g : HopfAlgebra.center k H A) :
+    M.torusPoints (((M.centerPointsMulEquiv hZ A).symm g).comp
+      (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) = g := by
+  rw [← M.coe_centerPointsMulEquiv_apply hZ, MulEquiv.apply_symm_apply]
+
 /-- The parametrization of the central points is natural in the `k`-algebra. -/
 theorem mapValue_centerPointsMulEquiv {A A' : Type*} [CommRing A] [Algebra k A] [CommRing A']
     [Algebra k A'] (f : A →ₐ[k] A') (χ : Multiplicative (X ⧸ P.rootSpan ℤ) →* Aˣ) :
@@ -322,5 +333,15 @@ theorem coe_centerMulEquiv_apply
       M.torusPoints (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) := by
   rw [centerMulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     coe_centerPointsMulEquiv_apply]
+
+/-- An element of the centre of `G(A)` is the point of the torus given by the homomorphism
+`X ⧸ ℤΦ → Aˣ` attached to it. -/
+@[simp]
+theorem torusPoints_centerMulEquiv_symm
+    (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
+    {A : Type*} [CommRing A] [Algebra k A] (g : Subgroup.center (WithConv (H →ₐ[k] A))) :
+    M.torusPoints (((M.centerMulEquiv hZ hk A).symm g).comp
+      (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) = g := by
+  rw [← M.coe_centerMulEquiv_apply hZ hk, MulEquiv.apply_symm_apply]
 
 end TauCeti.SplitMaximalTorus.RootModel
