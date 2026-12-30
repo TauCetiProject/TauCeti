@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import TauCeti.InformationTheory.Hellinger.Integral
 
 /-!
@@ -34,6 +35,8 @@ the divergence behind Rényi differential privacy.
 * `toReal_renyiDiv`: for probability measures and `α ≥ 0`, the identity
   `(renyiDiv α P Q).toReal = log H / (α - 1)`, and `hellingerIntegral_eq_ofReal_exp`
   recovers the Hellinger integral from a finite divergence.
+* `renyiDiv_eq_toENNReal_inv_mul_log`: for probability measures and `α > 0`, the divergence is
+  `(α - 1)⁻¹ * log H` with the extended logarithm, also where `H = 0` or `H = ∞`.
 * `renyiDiv_le_iff_of_one_lt`, `renyiDiv_le_iff_of_lt_one`: for a finite bound `c`, the inequality
   `D_α(P ‖ Q) ≤ c` is equivalent to an upper bound on the Hellinger integral by `exp ((α - 1) c)`
   for `α > 1` if the integral is nonzero, and to a lower bound by it for `α < 1` if the integral is
@@ -188,6 +191,30 @@ theorem toReal_renyiDiv [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (hα :
   obtain ⟨h0, htop⟩ := not_or.mp h
   rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 htop,
     ENNReal.toReal_ofReal (log_toReal_hellingerIntegral_div_nonneg hα)]
+
+/-- For probability measures and an order `α > 0`, the Rényi divergence is `(α - 1)⁻¹ * log H` for
+`H` the Hellinger integral and `log` the extended logarithm, including the cases `H = 0` and
+`H = ∞`. At the order `1` both sides are the conventional value `0` of `renyiDiv`. -/
+theorem renyiDiv_eq_toENNReal_inv_mul_log [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    (hα : 0 < α) :
+    renyiDiv α P Q =
+      (((α - 1)⁻¹ : ℝ) * ENNReal.log (hellingerIntegral α P Q) : EReal).toENNReal := by
+  by_cases h0 : hellingerIntegral α P Q = 0
+  · -- The Hellinger integral of an order `α ≥ 1` does not vanish, since `P ≠ 0`.
+    have hα1 : α < 1 := by
+      by_contra! hα1
+      exact IsProbabilityMeasure.ne_zero P ((hellingerIntegral_eq_zero_iff_of_one_le hα1).1 h0)
+    rw [renyiDiv_eq_top_of_hellingerIntegral_eq_zero h0, h0, ENNReal.log_zero,
+      EReal.coe_mul_bot_of_neg (inv_lt_zero.2 (by linarith)), EReal.toENNReal_top]
+  by_cases htop : hellingerIntegral α P Q = ∞
+  · -- The Hellinger integral of an order `0 ≤ α ≤ 1` is finite.
+    have hα1 : 1 < α := by
+      by_contra! hα1
+      exact (hellingerIntegral_lt_top hα.le hα1).ne htop
+    rw [renyiDiv_eq_top_of_hellingerIntegral_eq_top htop, htop, ENNReal.log_top,
+      EReal.coe_mul_top_of_pos (inv_pos.2 (by linarith)), EReal.toENNReal_top]
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 htop, ENNReal.log_pos_real h0 htop,
+    ← EReal.coe_mul, EReal.real_coe_toENNReal, div_eq_inv_mul]
 
 /-- For probability measures and `α ≥ 0`, a finite Rényi divergence determines the Hellinger
 integral: `H = exp ((α - 1) D_α(P ‖ Q))`. -/

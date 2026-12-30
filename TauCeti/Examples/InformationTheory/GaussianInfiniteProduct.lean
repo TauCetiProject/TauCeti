@@ -13,6 +13,7 @@ import TauCeti.InformationTheory.KullbackLeibler.Gaussian
 import TauCeti.InformationTheory.KullbackLeibler.InfinitePi
 import TauCeti.InformationTheory.RenyiDivergence.Gaussian
 import TauCeti.InformationTheory.RenyiDivergence.InfinitePi
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Worked example: divergences of infinite products of unit Gaussian laws
@@ -22,7 +23,8 @@ products `⊗ᵢ N(0, 1)` and `⊗ᵢ N(cᵢ, 1)`, for an arbitrary index type.
 
 * Their Rényi divergence of order `α > 0`, `α ≠ 1`, is `∑ᵢ (α / 2) cᵢ²`, and their relative entropy
   is the value `∑ᵢ cᵢ² / 2` of this formula at `α = 1`.
-* The divergence is finite exactly when `∑ᵢ cᵢ² < ∞`, for every order.
+* The Rényi divergence of each order `α > 0`, `α ≠ 1`, is finite exactly when `∑ᵢ cᵢ² < ∞`, and so
+  is the relative entropy.
 * The products are mutually singular exactly when `∑ᵢ cᵢ² = ∞`, as in Kakutani's dichotomy. This is
   read off from the order `1 / 2`, since at orders `0 < α < 1` the divergence is infinite exactly
   for mutually singular measures.
@@ -61,30 +63,26 @@ theorem klDiv_infinitePi_gaussianReal_one :
   simp
   ring
 
-/-- For a constant `a > 0`, the sum `∑ᵢ a cᵢ²` is finite exactly when `∑ᵢ cᵢ²` converges. -/
-private lemma tsum_ofReal_mul_sq_ne_top_iff {a : ℝ} (ha : 0 < a) :
-    ∑' i, ENNReal.ofReal (a * c i ^ 2) ≠ ∞ ↔ Summable fun i ↦ c i ^ 2 := by
-  rw [← summable_mul_left_iff ha.ne']
-  refine ⟨fun h ↦ ?_, fun h ↦ h.tsum_ofReal_ne_top⟩
-  refine (ENNReal.summable_toReal h).congr fun i ↦ ENNReal.toReal_ofReal (by positivity)
-
 /-- The Rényi divergence of order `α` of the two products is finite exactly when `∑ᵢ cᵢ²`
 converges. -/
 theorem renyiDiv_infinitePi_gaussianReal_one_ne_top_iff {α : ℝ} (hα : 0 < α) (hα1 : α ≠ 1) :
     renyiDiv α (Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1)
         (Measure.infinitePi fun i ↦ gaussianReal (c i) 1) ≠ ∞ ↔ Summable fun i ↦ c i ^ 2 := by
   rw [renyiDiv_infinitePi_gaussianReal_one c hα hα1,
-    tsum_ofReal_mul_sq_ne_top_iff c (half_pos hα)]
+    ENNReal.tsum_ofReal_ne_top_iff fun i ↦ by positivity, summable_mul_left_iff (half_pos hα).ne']
 
 /-- The relative entropy of the two products is finite exactly when `∑ᵢ cᵢ²` converges. -/
-example : klDiv (Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1)
-    (Measure.infinitePi fun i ↦ gaussianReal (c i) 1) ≠ ∞ ↔ Summable fun i ↦ c i ^ 2 := by
-  rw [klDiv_infinitePi_gaussianReal_one, tsum_ofReal_mul_sq_ne_top_iff c one_half_pos]
+theorem klDiv_infinitePi_gaussianReal_one_ne_top_iff :
+    klDiv (Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1)
+        (Measure.infinitePi fun i ↦ gaussianReal (c i) 1) ≠ ∞ ↔ Summable fun i ↦ c i ^ 2 := by
+  rw [klDiv_infinitePi_gaussianReal_one, ENNReal.tsum_ofReal_ne_top_iff fun i ↦ by positivity,
+    summable_mul_left_iff one_half_pos.ne']
 
 /-- The two products are mutually singular exactly when `∑ᵢ cᵢ²` diverges, in agreement with
 Kakutani's dichotomy. -/
-example : (Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1) ⟂ₘ
-    (Measure.infinitePi fun i ↦ gaussianReal (c i) 1) ↔ ¬ Summable fun i ↦ c i ^ 2 := by
+theorem mutuallySingular_infinitePi_gaussianReal_one_iff :
+    (Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1) ⟂ₘ
+      (Measure.infinitePi fun i ↦ gaussianReal (c i) 1) ↔ ¬ Summable fun i ↦ c i ^ 2 := by
   rw [← renyiDiv_eq_top_iff_mutuallySingular one_half_pos one_half_lt_one,
     ← renyiDiv_infinitePi_gaussianReal_one_ne_top_iff c one_half_pos one_half_lt_one.ne, not_not]
 

@@ -28,8 +28,10 @@ The divergence of the products bounds the divergence over any finite set of coor
 the partial sum (`TauCeti.renyiDiv_pi`), by data processing. This gives `≥` for every real order.
 For a countable index type the finite sets of coordinates can be taken increasing, the σ-algebras
 they generate increase to the product σ-algebra, and
-`TauCeti.tendsto_renyiDiv_map_of_iSup_comap_eq` gives equality. In general, if the sum is finite
-then all but countably many factors agree, and the coordinates where they agree contribute nothing.
+`TauCeti.tendsto_renyiDiv_map_of_iSup_comap_eq` gives equality. For a general
+index type and `α ≠ 1`, if the sum is finite then all but countably many factors agree, and the
+coordinates where they agree contribute nothing. At the order `1` both sides are `0`, the
+conventional value of `renyiDiv`.
 
 ## Main results
 
@@ -83,9 +85,8 @@ theorem tsum_renyiDiv_le_renyiDiv_infinitePi (α : ℝ) :
 private lemma renyiDiv_infinitePi_of_countable [Countable ι] {α : ℝ} (hα : 0 < α) :
     renyiDiv α (Measure.infinitePi P) (Measure.infinitePi Q) = ∑' i, renyiDiv α (P i) (Q i) := by
   obtain ⟨s, hs, hs'⟩ := exists_seq_monotone_tendsto_atTop_atTop (Finset ι)
-  have hcover (i : ι) : ∃ n, i ∈ s n := by
-    obtain ⟨n, hn⟩ := (hs'.eventually_ge_atTop {i}).exists
-    exact ⟨n, Finset.singleton_subset_iff.1 hn⟩
+  have hcover (i : ι) : ∃ n, i ∈ s n :=
+    (hs'.eventually (eventually_finset_mem_atTop i)).exists
   -- The divergence over the coordinates in `s n` tends to the divergence of the products, and is
   -- the partial sum over `s n`.
   have h := tendsto_renyiDiv_map_of_iSup_comap_eq hα (Measure.infinitePi P) (Measure.infinitePi Q)

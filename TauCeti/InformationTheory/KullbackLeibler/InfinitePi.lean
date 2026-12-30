@@ -25,8 +25,8 @@ where both sides may be infinite.
 
 The partial sums are the relative entropies of the marginals over finitely many coordinates
 (`TauCeti.klDiv_pi`), which are at most that of the products by data processing. Conversely, the
-Rényi divergences of the products of orders `α < 1` tend to their relative entropy as `α` increases
-to `1`, and each of them is the sum over `i` of the Rényi divergences of the factors
+Rényi divergences of the products of orders `0 < α < 1` tend to their relative entropy as `α`
+increases to `1`, and each of them is the sum over `i` of the Rényi divergences of the factors
 (`TauCeti.renyiDiv_infinitePi`), which are at most their relative entropies.
 
 ## Main results
