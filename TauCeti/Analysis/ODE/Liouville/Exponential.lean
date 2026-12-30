@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Asymptotics.Integration
 import TauCeti.Analysis.ODE.Liouville.Green
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
@@ -168,44 +167,29 @@ lemma exists_solution_tendsto_exp_mul_of_re_nonneg (hk : k ≠ 0) (hkr : 0 ≤ k
 
 open Asymptotics
 
-/-- If `0 < re k`, `u⁻²` is continuous on `[b, ∞)` and `exp (k t) u(t) → 1`, then
+/-- If `0 < re k`, `u⁻²` is locally integrable on `[b, ∞)` and `exp (k t) u(t) → 1`, then
 the weighted primitive `exp (-2k x) ∫_b^x u⁻²` tends to `(2k)⁻¹`. -/
-lemma tendsto_exp_mul_intervalIntegral_inv_sq {b : ℝ} (hk : 0 < k.re) {u : ℝ → ℂ}
-    (hu : ContinuousOn (fun t ↦ (u t ^ 2)⁻¹) (Ici b))
+private lemma tendsto_exp_mul_intervalIntegral_inv_sq {b : ℝ} (hk : 0 < k.re) {u : ℝ → ℂ}
+    (hu : LocallyIntegrableOn (fun t ↦ (u t ^ 2)⁻¹) (Ici b))
     (ha : Tendsto (fun t : ℝ ↦ Complex.exp (k * t) * u t) atTop (𝓝 1)) :
     Tendsto (fun x : ℝ ↦ Complex.exp (-(2 * k) * x) * ∫ t in b..x, (u t ^ 2)⁻¹)
       atTop (𝓝 (2 * k)⁻¹) := by
-  let E (t : ℝ) := Complex.exp (2 * k * t)
-  have hn (t : ℝ) : E t ≠ 0 := Complex.exp_ne_zero _
-  have hk2 : 2 * k ≠ 0 := by
-    intro h
-    have := congrArg Complex.re h
-    simp at this
-    linarith
-  have h : (fun t ↦ (u t ^ 2)⁻¹ - E t) =o[atTop] E := by
-    refine isLittleO_of_tendsto (fun t ht ↦ (hn t ht).elim) ?_
-    have hl := ((ha.pow 2).inv₀ (by norm_num)).sub_const 1
-    simp only [one_pow, inv_one, sub_self] at hl
+  have hk2 : 0 < (2 * k).re := by simpa using hk
+  have hn : 2 * k ≠ 0 := ne_of_apply_ne Complex.re hk2.ne'
+  have h : (fun t ↦ (u t ^ 2)⁻¹) ~[atTop] fun t : ℝ ↦ Complex.exp (2 * k * t) := by
+    refine isEquivalent_of_tendsto_one ?_
+    have hl := (ha.pow 2).inv₀ (by norm_num)
+    simp only [one_pow, inv_one] at hl
     refine hl.congr fun t ↦ ?_
-    rw [sub_div, div_self (hn t), mul_pow, mul_inv_rev, div_eq_mul_inv]
-    simp only [E, ← Complex.exp_natCast_mul, Nat.cast_ofNat, mul_assoc]
-  have ht : Tendsto (fun t ↦ ‖E t‖) atTop atTop := by
-    simp only [E, Complex.norm_exp, Complex.re_mul_ofReal]
-    exact Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop (by simpa using hk))
-  have hc : (fun _ : ℝ ↦ E b / (2 * k)) =o[atTop] E := isLittleO_const_left.2 (Or.inr ht)
-  have hl := ((h.intervalIntegral_cexp (a := b) (by simpa using hk)).sub hc).tendsto_div_nhds_zero
-  rw [← zero_add (2 * k)⁻¹]
-  refine (hl.add_const _).congr' ?_
-  filter_upwards [eventually_ge_atTop b] with x hx
-  have hi : IntervalIntegrable (fun t ↦ (u t ^ 2)⁻¹) volume b x :=
-    (hu.mono (show uIcc b x ⊆ Ici b by
-      rw [uIcc_of_le hx]; exact Icc_subset_Ici_self)).intervalIntegrable
-  have he : Continuous E := by unfold E; fun_prop
-  rw [intervalIntegral.integral_sub hi (he.intervalIntegrable _ _), neg_mul, Complex.exp_neg]
-  unfold E
-  rw [integral_exp_mul_complex hk2]
-  field_simp
-  ring
+    simp only [Pi.div_apply, mul_pow, mul_inv_rev, div_eq_mul_inv,
+      ← Complex.exp_natCast_mul, Nat.cast_ofNat, mul_assoc]
+  have hl := (isEquivalent_iff_tendsto_one
+    (.of_forall fun _ ↦ div_ne_zero (Complex.exp_ne_zero _) hn)).mp
+      (h.intervalIntegral_cexp hu hk2)
+  rw [← one_div]
+  refine (hl.div_const (2 * k)).congr fun x ↦ ?_
+  rw [Pi.div_apply, div_div_eq_mul_div, div_right_comm, mul_div_cancel_right₀ _ hn,
+    neg_mul, Complex.exp_neg, div_eq_mul_inv, mul_comm]
 
 /-- **Reduction of order.** If `0 < re k` and `u` solves `u'' = q u` on `(a, ∞)` with
 `exp (k x) u(x) → 1`, then for some `b > a` the function `w = 2k u ∫_b^x u⁻²` solves the same
@@ -247,7 +231,8 @@ lemma exists_solution_tendsto_exp_neg_mul_of_re_pos (hk : 0 < k.re) {q u u' : �
     · rw [hinv]
     · rw [div_eq_mul_inv]
       ring
-  · have hw := tendsto_exp_mul_intervalIntegral_inv_sq hk hcc ha
+  · have hw := tendsto_exp_mul_intervalIntegral_inv_sq hk
+      (hcc.locallyIntegrableOn measurableSet_Ici) ha
     have h := (ha.mul hw).const_mul (2 * k)
     rw [show 2 * k * (1 * (2 * k)⁻¹) = 1 by field_simp] at h
     refine h.congr fun x ↦ ?_

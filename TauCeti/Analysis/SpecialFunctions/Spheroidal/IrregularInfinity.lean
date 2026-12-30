@@ -112,14 +112,13 @@ private lemma contDiffOn_spheroidalWeight : ContDiffOn ℝ 2 spheroidalWeight (I
     simpa using (Real.sqrt_pos.2 (lt_of_le_of_ne (by nlinarith [mem_Ioi.1 hx])
       (hq x hx).symm)).ne'
 
-private lemma inv_sqrt_eq_mul_spheroidalWeight {x : ℝ} (hx : 2 < x) :
+private lemma inv_sqrt_eq_mul_spheroidalWeight {x : ℝ} (hx : 0 < x) :
     (↑(√(1 - x ^ (-(2 : ℝ)))) : ℂ)⁻¹ = (x : ℂ) * spheroidalWeight x := by
-  have hx0 : 0 < x := by linarith
   have h : x ^ 2 - 1 = x ^ 2 * (1 - (x ^ 2)⁻¹) := by field_simp
   have hs : √(x ^ 2 - 1) = x * √(1 - x ^ (-(2 : ℝ))) := by
-    simp only [h, Real.sqrt_mul (sq_nonneg x), Real.sqrt_sq hx0.le,
-      Real.rpow_neg hx0.le, Real.rpow_two]
-  have hxC : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx0.ne'
+    simp only [h, Real.sqrt_mul (sq_nonneg x), Real.sqrt_sq hx.le,
+      Real.rpow_neg hx.le, Real.rpow_two]
+  have hxC : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
   simp only [spheroidalWeight, hs, ofReal_mul, mul_inv]
   rw [← mul_assoc, mul_inv_cancel₀ hxC, one_mul]
 
@@ -132,7 +131,7 @@ private lemma tendsto_mul_spheroidalWeight_atTop :
   have hi : Tendsto (fun x : ℝ ↦ ((√(1 - x ^ (-(2 : ℝ))))⁻¹ : ℂ)) atTop (𝓝 1) := by
     simpa using tendsto_ofReal_iff.2 (hs.inv₀ one_ne_zero)
   refine hi.congr' ?_
-  filter_upwards [eventually_gt_atTop (2 : ℝ)] with x hx
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
   exact inv_sqrt_eq_mul_spheroidalWeight hx
 
 /-- **Back from the normal form.** If `k² = -γ²` and `v` is `C²` on `(1, ∞)`, with
