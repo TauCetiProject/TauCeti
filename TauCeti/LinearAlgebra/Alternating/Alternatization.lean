@@ -8,10 +8,11 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Alternating.Curry
 public import Mathlib.LinearAlgebra.Multilinear.Curry
-import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Finsupp.ToDFinsupp
 import Mathlib.LinearAlgebra.Multilinear.DFinsupp
+import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # Alternatization: reindexing, interior products and surjectivity on projective modules
@@ -78,27 +79,27 @@ theorem alternatization_surjective [Module.Projective R M] :
       dfinsuppFamily_single, DFinsupp.lsum_single, LinearMap.id_apply]
     by_cases hq : Function.Injective q
     · rw [Finset.sum_eq_single (Tuple.sort q)]
-      · have hs : StrictMono (fun j ↦ q (Tuple.sort q j)) :=
-          (Tuple.monotone_sort q).strictMono_of_injective (hq.comp (Tuple.sort q).injective)
+      · have hs : StrictMono fun j ↦ q (Tuple.sort q j) := Tuple.strictMono_comp_sort hq
         have hperm := a'.map_perm (fun j ↦ DFinsupp.single (q j) (r j)) (Tuple.sort q)
         simpa [hs, Function.comp_def, smul_smul] using
           congr(Equiv.Perm.sign (Tuple.sort q) • $hperm)
       · intro σ _ hσ
-        have hns : ¬StrictMono (fun j ↦ q (σ j)) := fun hmono ↦ hσ <| Equiv.ext fun j ↦
-          hq (congrFun (Tuple.unique_monotone (f := q) hmono.monotone (Tuple.monotone_sort q)) j)
+        have hns : ¬StrictMono fun j ↦ q (σ j) :=
+          mt (Tuple.strictMono_comp_perm_iff_sort_eq hq σ).1 (Ne.symm hσ)
         simp [hns]
       · simp
-    · have hns (σ : Equiv.Perm (Fin (Fintype.card ι))) : ¬StrictMono (fun j ↦ q (σ j)) :=
+    · have hns (σ : Equiv.Perm (Fin (Fintype.card ι))) : ¬StrictMono fun j ↦ q (σ j) :=
         fun hmono ↦ hq <| by simpa [Function.comp_def] using hmono.injective.comp σ.symm.injective
       obtain ⟨i, j, hqij, hij⟩ : ∃ i j, q i = q j ∧ i ≠ j := by simpa [Function.Injective] using hq
-      set v : Fin (Fintype.card ι) → Π₀ _ : M, R := fun l ↦ DFinsupp.single (q l) (r l)
-      have hv (l) : v l = r l • DFinsupp.single (q l) (1 : R) := by
-        simp [v, ← DFinsupp.single_smul]
       simp only [hns, ↓reduceIte, zero_apply, smul_zero, Finset.sum_const_zero]
-      exact Eq.symm <| by
-        rw [← Function.update_eq_self j v, hv j, a'.map_update_smul,
-          ← Function.update_eq_self i (Function.update v j _), Function.update_of_ne hij, hv i,
-          hqij, a'.map_update_smul, a'.map_update_update _ hij.symm, smul_zero, smul_zero]
+      refine (a'.map_eq_zero_of_mem_span (t := {i, j})
+        ![(DFinsupp.single (q j) (1 : R) : Π₀ _ : M, R)] (by simp [hij]) fun l hl ↦ ?_).symm
+      have hmem : DFinsupp.single (q l) (r l) =
+          r l • (DFinsupp.single (q j) (1 : R) : Π₀ _ : M, R) := by
+        rcases Finset.mem_insert.1 hl with rfl | hl
+        · simp [hqij, ← DFinsupp.single_smul]
+        · simp [Finset.mem_singleton.1 hl, ← DFinsupp.single_smul]
+      exact hmem ▸ Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩)
   refine ⟨(f'.compLinearMap fun _ ↦ s').domDomCongr e.symm, ?_⟩
   ext v
   simpa [alternatization_apply, a', Function.comp_def, hps] using congr($hf' (s' ∘ v ∘ e.symm))
