@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Basic
-import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Torsion.Basic
 
@@ -111,12 +110,10 @@ theorem mem_rationalTateModule_iff_coe (n : ℕ) {x : ρ.universalCover a S} :
       ∃ k : ℕ, a ^ k • (x : ℕ → F.TopNilpotentPoint S) n = 0 := by
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule S
-  have h := pow_smul_universalCover_coe_add x 0 n
-  rw [Nat.zero_add] at h
   rw [mem_rationalTateModule]
-  refine ⟨fun ⟨k, hk⟩ ↦ ⟨k + n, ?_⟩, fun ⟨k, hk⟩ ↦ ⟨k, ?_⟩⟩
-  · rw [pow_add, mul_smul, h, hk]
-  · rw [← h, smul_comm, hk, smul_zero]
+  simpa only [← map_pow, Module.algebraMap_end_apply] using
+    (Module.End.exists_pow_apply_inverseLimit_coe_eq_zero_iff
+      ⟨x, (ρ.universalCover_eq_inverseLimit a S).le x.property⟩ n).symm
 
 /-- A set generating the Tate module, the points with zeroth coordinate `0`, over `A` generates the
 rational Tate module over `A[1/a]`. -/
@@ -152,19 +149,16 @@ theorem exists_mem_rationalTateModule_coe_zero_eq
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule S
   -- Divide by `a` repeatedly inside the submodule of points killed by a power of `a`.
-  have h' : Function.Surjective fun z : Submodule.torsion' A (F.TopNilpotentPoint S)
-      (Submonoid.powers a) ↦ a • z := by
-    rintro ⟨z, hz⟩
-    obtain ⟨l, hl⟩ := Submodule.mem_torsion'_powers_iff.1 hz
-    obtain ⟨x, hx⟩ := h l z hl
-    exact ⟨⟨x, Submodule.mem_torsion'_powers_iff.2 ⟨l + 1, by rw [pow_succ, mul_smul, hx, hl]⟩⟩,
-      Subtype.ext hx⟩
-  obtain ⟨x, hx₀, hx⟩ := exists_forall_smul_succ_eq h'
-    ⟨y, Submodule.mem_torsion'_powers_iff.2 ⟨k, hy⟩⟩
-  obtain ⟨z, hz⟩ : ∃ z : ρ.universalCover a S, (z : ℕ → F.TopNilpotentPoint S) 0 = y :=
-    ⟨⟨fun n ↦ x n, ρ.mem_universalCover.2 fun n ↦ congrArg Subtype.val (hx n)⟩,
-      congrArg Subtype.val hx₀⟩
-  exact ⟨z, mem_rationalTateModule.2 ⟨k, by rw [hz, hy]⟩, hz⟩
+  obtain ⟨z, hz⟩ := Module.End.exists_inverseLimit_coe_zero_eq
+    (φ := algebraMap A (Module.End A (F.TopNilpotentPoint S)) a)
+    (N := Submodule.torsion' A (F.TopNilpotentPoint S) (Submonoid.powers a)) (fun w hw ↦ by
+      obtain ⟨l, hl⟩ := Submodule.mem_torsion'_powers_iff.1 hw
+      obtain ⟨x, hx⟩ := h l w hl
+      exact Submodule.mem_map.2 ⟨x, Submodule.mem_torsion'_powers_iff.2
+        ⟨l + 1, by rw [pow_succ, mul_smul, hx, hl]⟩, hx⟩)
+    (Submodule.mem_torsion'_powers_iff.2 ⟨k, hy⟩)
+  exact ⟨⟨z, (ρ.universalCover_eq_inverseLimit a S).ge z.property⟩,
+    mem_rationalTateModule.2 ⟨k, by rw [hz, hy]⟩, hz⟩
 
 section Map
 

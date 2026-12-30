@@ -122,12 +122,9 @@ theorem toTopNilpotentPointEquiv_formalGroupIso_smul {f : PowerSeries O}
     letI := (hf.formalModule hπ).topNilpotentPointModule S
     letI := (hg.formalModule hπ).topNilpotentPointModule S
     (hf.formalGroupIso hg hπ u).toTopNilpotentPointEquiv S (a • x) =
-      a • (hf.formalGroupIso hg hπ u).toTopNilpotentPointEquiv S x := by
-  let _ := (hf.formalModule hπ).topNilpotentPointModule S
-  let _ := (hg.formalModule hπ).topNilpotentPointModule S
-  simpa only [FormalGroupIso.toTopNilpotentPointEquiv_apply, formalGroupIso_toHom,
-    FormalModule.Hom.toTopNilpotentPointContinuousLinearMap_apply] using
-      map_smul ((hf.formalModuleHom hg hπ u).toTopNilpotentPointContinuousLinearMap S) a x
+      a • (hf.formalGroupIso hg hπ u).toTopNilpotentPointEquiv S x :=
+  (hg.formalModule hπ).toTopNilpotentPointEquiv_smul _
+    (fun b ↦ by rw [formalGroupIso_toHom, (hf.formalModuleHom hg hπ u).comp_act]) a x
 
 /-- A point of the Lubin–Tate module of the series `g` is killed by `π ^ m` exactly when the
 isomorphism `[1]_(f, g)` to the Lubin–Tate module of a polynomial `f` carries its coordinate to a

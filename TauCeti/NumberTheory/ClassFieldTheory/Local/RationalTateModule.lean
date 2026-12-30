@@ -22,8 +22,7 @@ algebraic closure, and let `g` be a Lubin–Tate series for `π`. Let `U` be the
 `π` of the Lubin–Tate formal module of `g`. Its points `U(𝒪_C)` over the integers of `C` form a
 `K`-vector space on which the absolute Galois group of `K` acts linearly, and the action preserves
 the rational Tate module `V`, the points whose zeroth coordinate is torsion. The space `V` is a line
-in `U(𝒪_C)`. Hence `V ∖ {0}` is a torsor under `Kˣ`, and the orbits of `𝒪[K]ˣ` on it are
-distinguished by the normalized valuation.
+in `U(𝒪_C)`. Hence `V ∖ {0}` is a torsor under `Kˣ`.
 
 The character through which the Galois group acts on the torsion points over `𝒪_C` is the
 Lubin–Tate character of local class field theory, so the Galois group acts on `V` through this
@@ -167,7 +166,9 @@ variable {K : Type} [NontriviallyNormedField K] [CompleteSpace K] [IsUltrametric
   [ValuativeRel K] [IsNonarchimedeanLocalField K] {π : 𝒪[K]} (hπ : Irreducible π) {f : 𝒪[K][X]}
   (hf : IsLubinTatePolynomial π (Nat.card 𝓀[K]) f)
 
-/-- On `𝒪_C` the Lubin–Tate character of `σ` is its value on the class of `σ` in `G_K^ab`. -/
+/-- The character `TauCeti.IsLubinTatePolynomial.character` of the automorphism of `𝒪_C` induced by
+`σ`, computed from the roots in `𝒪_C` of the iterates of `f`, equals the Lubin–Tate character
+`TauCeti.ClassFieldTheory.lubinTateCharacter` at the class of `σ` in `G_K^ab`. -/
 theorem character_toCompletedIntegersEquiv (σ : Field.absoluteGaloisGroup K) :
     hf.character 𝒪[K] hπ
       (fun m ↦ IsAbsolutelyIntegrallyClosed.splits ((hf.isMonicOfDegree_iterate m).monic.map _))
