@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.GaussianSum.Basic
-public import TauCeti.Probability.Distributions.Gaussian.SingleCrossing
-import Mathlib.Analysis.Normed.Module.Seminorm.Norm
+public import TauCeti.Probability.Distributions.Gaussian.Norm.SingleCrossing
 
 /-!
 # A width–perimeter test for Gaussian moment ratios
@@ -60,13 +59,9 @@ theorem mul_lawNorm_gaussianReal_le_of_width_mul_perimeter {ι Y : Type*} [Finty
     rw [Seminorm.closedBall_comp, closedBall_normSeminorm, map_zero, ContinuousLinearMap.coe_coe]
   have hc : IsClosed (N.closedBall 0 r) := hC.symm ▸ isClosed_closedBall.preimage T.continuous
   have hv := N.convex_closedBall (0 : EuclideanSpace ℝ ι) r
-  obtain ⟨hw, hg⟩ := hv.le_infDist_compl_and_isGreatest_of_measureReal_stdGaussian_eq hc
-    (fun _ hx ↦ N.neg_mem_closedBall_zero.mpr hx) ha hm
-  have hb := ball_subset_closedBall.trans hg.1
-  have hd := (hv.differentiableWithinAt_measureReal_stdGaussian_cthickening
-    (ha.trans_le hw) hb).hasDerivWithinAt
-  refine le_trans ?_ (hv.mul_le_integral_of_hasDerivWithinAt_stdGaussian_cthickening
-    (ha.trans_le hw) hb hd)
+  obtain ⟨_, _, _, hle⟩ := hv.infDist_mul_derivWithin_le_integral_of_measureReal_stdGaussian_eq
+    hc (fun _ hx ↦ N.neg_mem_closedBall_zero.mpr hx) ha hm
+  refine le_trans ?_ hle
   rw [hC] at hm ⊢
   exact h r hr a ha hm
 

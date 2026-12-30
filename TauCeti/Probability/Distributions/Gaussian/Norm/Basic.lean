@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Group.SeparationQuotient
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 import TauCeti.Data.Finset.Lattice.Fold
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Maximum
@@ -323,16 +324,19 @@ variable {ι E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fini
 
 namespace Seminorm
 
+/-- Every seminorm on a finite-dimensional real inner product space belongs to every
+finite `Lᵖ` space for the standard Gaussian law. -/
+theorem memLp_seminorm_stdGaussian (p : Seminorm ℝ E) {q : ENNReal} (hq : q ≠ ⊤) :
+    MemLp p q (stdGaussian E) := by
+  obtain ⟨C, hC, hbound⟩ := p.bound_of_continuous_normedSpace p.continuous_of_finiteDimensional
+  exact (p.lipschitzWith_of_le_mul_norm (L := ⟨C, hC.le⟩) hbound).comp_memLp
+    (map_zero p) (IsGaussian.memLp_id _ q hq)
+
 /-- Every real seminorm on a finite-dimensional real inner product space is integrable under the
 standard Gaussian law. -/
 theorem integrable_seminorm_stdGaussian (p : Seminorm ℝ E) :
-    Integrable p (stdGaussian E) := by
-  obtain ⟨C, _, hC⟩ := p.bound_of_continuous_normedSpace p.continuous_of_finiteDimensional
-  refine (IsGaussian.integrable_id.norm.const_mul C).mono'
-    p.continuous_of_finiteDimensional.aestronglyMeasurable
-    (Filter.Eventually.of_forall fun x ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_nonneg (apply_nonneg p x)]
-  exact hC x
+    Integrable p (stdGaussian E) :=
+  memLp_one_iff_integrable.mp (p.memLp_seminorm_stdGaussian ENNReal.one_ne_top)
 
 /-- If an orthonormal basis `b` of `E` satisfies `c ≤ p (b i)` for every `i`, then the expected
 value of `p` under `stdGaussian E` is at least `c * √(log (finrank ℝ E)) / 32`. -/

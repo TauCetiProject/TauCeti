@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.SInequality
 import TauCeti.MeasureTheory.Integral.Lebesgue.TailCrossing
-import TauCeti.Probability.Distributions.Gaussian.Quantile
+import TauCeti.Probability.Distributions.Gaussian.Norm.Basic
+import TauCeti.Probability.Distributions.Gaussian.Scaling
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
-import TauCeti.Probability.Cdf
-import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -35,72 +34,8 @@ of a linear combination of linearly dependent vectors.
 
 public section
 
-open MeasureTheory ProbabilityTheory Set Filter Topology TauCeti.Probability
+open MeasureTheory ProbabilityTheory Set TauCeti.Probability
 open scoped ENNReal Pointwise
-
-namespace TauCeti.Probability
-
--- Perturb the slope of a matched strip to turn equality into strict comparison.
-private theorem strip_comparison_of_single_crossing {F : ℝ → ℝ} {D : Set ℝ}
-    (hpos : ∀ t ∈ D, 0 < t) (hn : ∀ t ∈ D, 0 ≤ F t)
-    (h : ∀ b : ℝ, 0 < b → ∀ s ∈ D, ∀ t ∈ D, s ≤ t →
-      2 * cdf (gaussianReal 0 1) (s * b) - 1 < F s →
-      2 * cdf (gaussianReal 0 1) (t * b) - 1 ≤ F t)
-    {s t : ℝ} (hs : s ∈ D) (ht : t ∈ D) {b : ℝ}
-    (he : F s = 2 * cdf (gaussianReal 0 1) (s * b) - 1) :
-    (s ≤ t → 2 * cdf (gaussianReal 0 1) (t * b) - 1 ≤ F t) ∧
-    (t ≤ s → F t ≤ 2 * cdf (gaussianReal 0 1) (t * b) - 1) := by
-  let G (r u : ℝ) := 2 * cdf (gaussianReal 0 1) (r * u) - 1
-  have hc : Continuous (G t) :=
-    ((continuous_const.mul ((lipschitzWith_cdf_gaussianReal 0 one_ne_zero).continuous.comp
-      (continuous_const.mul continuous_id'))).sub continuous_const)
-  have hm : StrictMono (G s) := by
-    intro x y hxy
-    exact sub_lt_sub_right (mul_lt_mul_of_pos_left
-      (strictMono_cdf_gaussianReal 0 one_ne_zero (mul_lt_mul_of_pos_left hxy (hpos s hs)))
-      two_pos) 1
-  have hz (r : ℝ) : G r 0 = 0 := by
-    norm_num [G, cdf_gaussianReal_self 0 one_ne_zero]
-  have hb : 0 ≤ b := hm.le_iff_le.mp ((hz s).trans_le ((hn s hs).trans_eq he))
-  constructor
-  · intro hst
-    rcases hb.eq_or_lt with rfl | hb
-    · exact (hz t).trans_le (hn t ht)
-    apply le_of_tendsto (hc.continuousWithinAt (s := Iio b) (x := b))
-    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (lt_mem_nhds hb)] with u hu hu0
-    exact h u hu0 s hs t ht hst ((hm hu).trans_eq he.symm)
-  · intro hts
-    apply ge_of_tendsto (hc.continuousWithinAt (s := Ioi b) (x := b))
-    filter_upwards [self_mem_nhdsWithin] with u (hu : b < u)
-    exact le_of_not_gt fun hu' ↦ (hm hu).not_ge
-      ((h u (hb.trans_lt hu) t ht s hs hts hu').trans_eq he)
-
--- Match the strip at the larger radius. A strict reversal there would force
--- a reversal at the smaller radius as well.
-private theorem single_crossing_of_strip_comparison {F : ℝ → ℝ} {D : Set ℝ}
-    (hpos : ∀ t ∈ D, 0 < t) (hn : ∀ t ∈ D, 0 ≤ F t)
-    (h : ∀ s ∈ D, ∀ t ∈ D, ∀ b : ℝ, F s = 2 * cdf (gaussianReal 0 1) (s * b) - 1 →
-      t ≤ s → F t ≤ 2 * cdf (gaussianReal 0 1) (t * b) - 1)
-    {b s t : ℝ} (hs : s ∈ D) (ht : t ∈ D) (hst : s ≤ t)
-    (hsmall : 2 * cdf (gaussianReal 0 1) (s * b) - 1 < F s) :
-    2 * cdf (gaussianReal 0 1) (t * b) - 1 ≤ F t := by
-  by_contra! hlarge
-  have hlevel : (1 + F t) / 2 ∈ Ioo (0 : ℝ) 1 := by
-    constructor <;> linarith [hn t ht, cdf_gaussianReal_lt_one 0 one_ne_zero (t * b)]
-  let a := (gaussianReal 0 1).quantile ((1 + F t) / 2) / t
-  have ha : F t = 2 * cdf (gaussianReal 0 1) (t * a) - 1 := by
-    unfold a
-    rw [mul_div_cancel₀ _ (hpos t ht).ne', cdf_quantile_gaussianReal 0 one_ne_zero hlevel]
-    ring
-  have hab : a < b := by
-    apply lt_of_mul_lt_mul_left _ (hpos t ht).le
-    apply (strictMono_cdf_gaussianReal 0 one_ne_zero).lt_iff_lt.mp
-    linarith
-  have hlt := strictMono_cdf_gaussianReal 0 one_ne_zero
-    (mul_lt_mul_of_pos_left hab (hpos s hs))
-  linarith [h t ht s hs a ha hst]
-
-end TauCeti.Probability
 
 namespace Seminorm
 
@@ -152,19 +87,16 @@ theorem stdGaussian_single_crossing_iff_integral (N : Seminorm ℝ E) {D : Set �
   have hi := Set.stdGaussian_smul_strip_comparison_iff_integral (N.closedBall 0 1) hD hpos
   have hd' (r : ℝ) (hr : r ∈ interior D) := hd r (interior_subset hr)
   simp +contextual only [hd, hd'] at hi
-  rw [← hi]
-  let F (r : ℝ) := (stdGaussian E).real (N.closedBall 0 r)
-  have hn : ∀ r ∈ D, 0 ≤ F r := fun _ _ ↦ measureReal_nonneg
+  have hn : ∀ r ∈ D, 0 ≤ (stdGaussian E).real (N.closedBall 0 r) :=
+    fun _ _ ↦ measureReal_nonneg
+  rw [← hi, ← gaussianReal_single_crossing_iff_strip_comparison hpos hn]
   constructor
-  · intro h s hs t ht b he
-    refine strip_comparison_of_single_crossing hpos hn ?_ hs ht he
-    intro u hu v hv w hw hvw
-    simpa only [inv_inv] using (N.tail_imp_iff (hpos v hv) (hpos w hw) (inv_pos.mpr hu)).mp
-      (h u⁻¹ (inv_pos.mpr hu) v hv w hw hvw)
+  · intro h b hb s hs t ht hst
+    simpa only [inv_inv] using (N.tail_imp_iff (hpos s hs) (hpos t ht) (inv_pos.mpr hb)).mp
+      (h b⁻¹ (inv_pos.mpr hb) s hs t ht hst)
   · intro h c hc s hs t ht hst
-    apply (N.tail_imp_iff (hpos s hs) (hpos t ht) hc).mpr
-    exact single_crossing_of_strip_comparison hpos hn
-      (fun v hv w hw b he ↦ (h v hv w hw b he).2) hs ht hst
+    exact (N.tail_imp_iff (hpos s hs) (hpos t ht) hc).mpr
+      (h c⁻¹ (inv_pos.mpr hc) s hs t ht hst)
 
 /-- If every centered ball of a seminorm satisfies the strip integral bound, its
 Gaussian moment ratios are bounded by those of one real Gaussian. This includes
@@ -177,13 +109,7 @@ theorem eLpNorm_mul_eLpNorm_stdGaussian_le_of_integral (N : Seminorm ℝ E)
     {p q : ℝ≥0∞} (hp : 0 < p) (hpq : p ≤ q) (hq : q ≠ ∞) :
     eLpNorm id p (gaussianReal 0 1) * eLpNorm N q (stdGaussian E) ≤
       eLpNorm id q (gaussianReal 0 1) * eLpNorm N p (stdGaussian E) := by
-  have hc := N.continuous_of_finiteDimensional
-  obtain ⟨C, _, hC⟩ := N.bound_of_continuous_normedSpace hc
-  have hm : MemLp N q (stdGaussian E) := by
-    refine (IsGaussian.memLp_id _ q hq).of_le_mul hc.aestronglyMeasurable
-      (c := C) (.of_forall fun x ↦ ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (apply_nonneg N x)]
-    exact hC x
+  have hm := N.memLp_seminorm_stdGaussian hq
   have hcross := (N.stdGaussian_single_crossing_iff_integral (convex_Ioi 0)
     (fun _ hr ↦ hr)).mpr (by rw [isOpen_Ioi.interior_eq]; exact h)
   refine TauCeti.eLpNorm_mul_eLpNorm_le_of_single_crossing hm.aestronglyMeasurable
