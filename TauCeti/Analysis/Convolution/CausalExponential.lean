@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convolution
-public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -14,7 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Convolution.AtInfinity
 import TauCeti.Analysis.Convolution.Young
-import TauCeti.Analysis.Normed.Group.Bounded
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Causal exponential integrals
@@ -35,26 +34,62 @@ open scoped ENNReal Interval Convolution Topology
 namespace TauCeti
 
 open Complex in
-/-- **An Abelian average.** If `g` is continuous on `[0, ∞)` and tends to `c` at infinity, then
-`∫₀^T e^{-s(T - u)} g(u) du` tends to `c / s` for `Re s > 0`. -/
+/-- **An Abelian average.** If `g` is locally integrable on `[0, ∞)` and tends to `c` at infinity,
+then `∫₀^T e^{-s(T - u)} g(u) du` tends to `c / s` for `Re s > 0`. -/
 theorem tendsto_intervalIntegral_cexp_neg_mul_sub_smul
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
     {s : ℂ} {g : ℝ → E} {c : E}
-    (hg : ContinuousOn g (Ici 0)) (hc : Tendsto g atTop (𝓝 c)) (hs : 0 < s.re) :
+    (hg : LocallyIntegrableOn g (Ici 0)) (hc : Tendsto g atTop (𝓝 c)) (hs : 0 < s.re) :
     Tendsto (fun T : ℝ ↦ ∫ u in (0 : ℝ)..T, cexp (-s * (T - u)) • g u) atTop (𝓝 (s⁻¹ • c)) := by
-  obtain ⟨C, hC⟩ := hg.exists_forall_ge_norm_le_of_tendsto hc
+  obtain ⟨b, hb⟩ := eventually_atTop.1 (hc.norm.eventually (gt_mem_nhds (lt_add_one ‖c‖)))
+  let a := max b 0
+  have ha : 0 ≤ a := le_max_right _ _
+  let tail := (Ioi a).indicator g
+  have ht : Tendsto tail atTop (𝓝 c) := hc.congr' <| by
+    filter_upwards [eventually_gt_atTop a] with t ht using (indicator_of_mem ht g).symm
   have hneg : (-s).re < 0 := by simpa using hs
-  have hlim := tendsto_posConvolution_lsmul_atTop (M := C)
+  have hlim := tendsto_posConvolution_atTop (lsmul ℝ ℂ) (M := ‖c‖ + 1)
     (integrableOn_exp_mul_complex_Ioi hneg 0)
-    ((hg.mono Ioi_subset_Ici_self).aestronglyMeasurable measurableSet_Ioi)
-    ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ hC t (le_of_lt ht)) hc
+    ((hg.mono_set Ioi_subset_Ici_self).aestronglyMeasurable.indicator measurableSet_Ioi)
+    (f := tail) (.of_forall fun t ↦ by
+      by_cases h : a < t
+      · simpa [tail, h] using (hb t ((le_max_left b 0).trans h.le)).le
+      · simp [tail, h, add_nonneg (norm_nonneg c) zero_le_one]) ht
   rw [integral_exp_mul_complex_Ioi hneg] at hlim
-  simp only [ofReal_zero, mul_zero, Complex.exp_zero, neg_div_neg_eq, one_div] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with T hT
-  rw [posConvolution, indicator_of_mem hT]
-  simpa using intervalIntegral.integral_comp_sub_left (a := 0) (b := T)
-    (fun u : ℝ ↦ cexp (-s * (T - u)) • g u) T
+  simp only [ofReal_zero, mul_zero, Complex.exp_zero, neg_div_neg_eq, one_div, lsmul_apply] at hlim
+  have hzero : Tendsto (fun T : ℝ ↦ cexp (-s * T)) atTop (𝓝 0) := by
+    simpa [Complex.tendsto_exp_nhds_zero_iff] using tendsto_const_nhds.neg_mul_atTop hneg tendsto_id
+  have h := (hzero.smul_const (∫ u in (0 : ℝ)..a, cexp (s * u) • g u)).add hlim
+  rw [zero_smul, zero_add] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop a] with T hT
+  have hpos := ha.trans_lt hT
+  let F := fun u : ℝ ↦ cexp (-s * (T - u)) • g u
+  have hint : IntervalIntegrable F volume 0 T :=
+    (hg.integrableOn_uIcc_of_Ici hpos.le).intervalIntegrable.continuousOn_smul (by fun_prop)
+  have htail : posConvolution (fun t : ℝ ↦ cexp (-s * t)) tail (lsmul ℝ ℂ) volume T =
+      ∫ u in a..T, F u := by
+    rw [posConvolution, indicator_of_mem hpos]
+    have heq := intervalIntegral.integral_comp_sub_left (a := 0) (b := T)
+      ((Ioi a).indicator F) T
+    rw [sub_self, sub_zero] at heq
+    refine Eq.trans (b := ∫ u in (0 : ℝ)..T, (Ioi a).indicator F u) ?_ ?_
+    · simpa [tail, F, indicator, smul_ite] using heq
+    rw [intervalIntegral.integral_of_le hpos.le, integral_indicator measurableSet_Ioi,
+      Measure.restrict_restrict measurableSet_Ioi, inter_comm, Ioc_inter_Ioi, sup_eq_right.mpr ha,
+      intervalIntegral.integral_of_le hT.le]
+  have h₁ : IntervalIntegrable F volume 0 a := hint.mono_set (by
+    rw [uIcc_of_le ha, uIcc_of_le hpos.le]
+    exact Icc_subset_Icc_right hT.le)
+  have h₂ : IntervalIntegrable F volume a T := hint.mono_set (by
+    rw [uIcc_of_le hT.le, uIcc_of_le hpos.le]
+    exact Icc_subset_Icc_left ha)
+  change _ + _ = ∫ u in (0 : ℝ)..T, F u
+  rw [htail, ← intervalIntegral.integral_add_adjacent_intervals h₁ h₂,
+    ← intervalIntegral.integral_smul]
+  congr 1
+  refine intervalIntegral.integral_congr fun u _ ↦ ?_
+  simp only [F, smul_smul, ← Complex.exp_add, show -s * (T - u) = -s * T + s * u by ring]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 

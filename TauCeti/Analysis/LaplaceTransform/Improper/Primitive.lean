@@ -33,7 +33,7 @@ The condition `Re s > 0` cannot be dropped: the Laplace integral of the indicato
 * `TauCeti.HasImproperLaplace.tendsto_cexp_neg_mul_smul_primitive`: `e^{-sT} Φ(T) → 0`.
 * `TauCeti.HasImproperLaplace.isLittleO_primitive`: `Φ(t) = o(e^{Re(s) t})`.
 * `TauCeti.HasImproperLaplace.primitive`: the improper transform of `Φ` at `s` is `F(s) / s`.
-* `TauCeti.HasImproperLaplace.hasLaplace_primitive`: the same at every `s` with
+* `TauCeti.ImproperLaplaceConvergent.hasLaplace_primitive`: the same at every `s` with
   `Re s > max (Re s₀) 0` for a point of convergence `s₀`, with absolute convergence.
 
 ## References
@@ -61,7 +61,8 @@ theorem HasImproperLaplace.tendsto_cexp_neg_mul_smul_primitive (h : HasImproperL
     Tendsto (fun T : ℝ ↦ cexp (-s * T) • ∫ u in (0 : ℝ)..T, f u) atTop (𝓝 0) := by
   have hs0 := Complex.ne_zero_of_re_pos hs
   have hlim := h.tendsto.sub ((tendsto_intervalIntegral_cexp_neg_mul_sub_smul
-    (h.locallyIntegrableOn.continuousOn_intervalIntegral_cexp_neg_mul_smul s) h.tendsto
+    ((h.locallyIntegrableOn.continuousOn_intervalIntegral_cexp_neg_mul_smul s).locallyIntegrableOn
+      measurableSet_Ici) h.tendsto
     hs).const_smul s)
   rw [smul_inv_smul₀ hs0, sub_self] at hlim
   refine hlim.congr' ?_
@@ -110,16 +111,17 @@ theorem HasImproperLaplace.primitive (h : HasImproperLaplace f s F) (hs : 0 < s.
 integral of `f` converges at some `s₀`, then for `Re s > max (Re s₀) 0` the Laplace
 integral of `t ↦ ∫₀^t f(u) du` converges absolutely at `s`, to `F / s`, where `F` is the value of
 the improper Laplace integral of `f` at `s`. -/
-theorem HasImproperLaplace.hasLaplace_primitive (h : HasImproperLaplace f s F)
+theorem ImproperLaplaceConvergent.hasLaplace_primitive
     (h₀ : ImproperLaplaceConvergent f s₀) (hs : 0 < s.re) (hs₀ : s₀.re < s.re) :
-    HasLaplace (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u) s (s⁻¹ • F) := by
+    HasLaplace (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u) s (s⁻¹ • improperLaplace f s) := by
   obtain ⟨r, hr, hrs⟩ := exists_between (max_lt hs₀ hs)
   obtain ⟨hr₀, hrpos⟩ := max_lt_iff.mp hr
-  have hrconv := h₀.of_re_lt (s := r) hr₀
-  obtain ⟨C, hC⟩ := hrconv.hasImproperLaplace.exists_norm_intervalIntegral_le_mul_exp hrpos
-  obtain ⟨G, hG, -⟩ := h.locallyIntegrableOn.exists_hasLaplace_primitive (s₀ := 0) (s := s)
+  have h := (h₀.of_re_lt (s := r) (by simpa only [Complex.ofReal_re] using hr₀)).hasImproperLaplace
+  obtain ⟨C, hC⟩ := h.exists_norm_intervalIntegral_le_mul_exp
+    (by simpa only [Complex.ofReal_re] using hrpos)
+  obtain ⟨G, hG, hf⟩ := h.locallyIntegrableOn.exists_hasLaplace_primitive (s₀ := 0) (s := s)
     (σ := r) (C := C) (by simpa using hC) (by simpa using hrs)
-  simp only [neg_zero, zero_mul, Complex.exp_zero, one_smul, sub_zero] at hG
-  exact (h.primitive hs).unique hG.hasImproperLaplace ▸ hG
+  rw [hf.improperLaplace_eq, sub_zero, inv_smul_smul₀ (Complex.ne_zero_of_re_pos hs)]
+  simpa only [neg_zero, zero_mul, Complex.exp_zero, one_smul, sub_zero] using hG
 
 end TauCeti
