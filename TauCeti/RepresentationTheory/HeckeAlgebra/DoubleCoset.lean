@@ -32,7 +32,7 @@ characteristic-zero semiring `A`, its support is therefore the union of the left
 (`Subgroup.HeckeFunctionAlgebra.support_pow_indicatorDoubleCoset_eq_doubleCoset_pow`).
 
 The quadratic relation below computes the two coefficients for the double coset of a simple
-reflection once its inversion, disjointness and square conditions are known.
+reflection once the finite index and square inclusion are known.
 
 ## Main definitions
 
@@ -48,8 +48,8 @@ reflection once its inversion, disjointness and square conditions are known.
 * `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset_subset`,
   `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset`: the support of `1_{K g K}` is
   contained in `K g K`, and equals `K g K` when `A` is nontrivial.
-* `Subgroup.HeckeFunctionAlgebra.sq_indicatorDoubleCoset`: for an inversion-stable double coset
-  `D = K g K` disjoint from `K` with `D² ⊆ K ∪ D`, the indicator satisfies
+* `Subgroup.HeckeFunctionAlgebra.sq_indicatorDoubleCoset`: for a double coset
+  `D = K g K` with `D² ⊆ K ∪ D`, the indicator satisfies
   `T² = (q - 1) • T + q • 1`, where `q` is the finite number of left cosets in `D`.
 * `Subgroup.HeckeFunctionAlgebra.pow_indicatorDoubleCoset_apply_of_isCosetSystem`: exact formula
   for `(1_{K g K}) ^ m` at `x : G` via a coset system of `K g K / K`.
@@ -157,12 +157,38 @@ theorem indicatorDoubleCoset_mul_apply_of_isCosetSystem {g : G}
     (mul_mem_doubleCoset_iff_right hk).mpr (hb.mem_doubleCoset c)
   simp [coe_indicatorDoubleCoset, hbk, hmem, mul_assoc, f.isHeckeFunction.mul_left _ (K.inv_mem hk)]
 
-/-- For a finite coset system whose inverse representatives belong to the double coset
-`D = K g K`, assume `D` is disjoint from `K` and `D² ⊆ K ∪ D`. At any `x ∈ D`, the sum
-of the indicator on the inverse translates of `x` counts all left cosets except `x K`. -/
+/-- For a finite coset system of `D = K g K` with `D² ⊆ K ∪ D` and `D` disjoint from `K`,
+the inverse of each element of `D` belongs to `D`. -/
+private theorem inv_mem_doubleCoset_of_mul_subset {g : G} {ι : Type*} [Finite ι] {b : ι → G}
+    (hb : IsCosetSystem K K g b) (hdisj : Disjoint (doubleCoset g K K) (K : Set G))
+    (hmul : doubleCoset g K K * doubleCoset g K K ⊆ (K : Set G) ∪ doubleCoset g K K)
+    {a : G} (ha : a ∈ doubleCoset g K K) : a⁻¹ ∈ doubleCoset g K K := by
+  let S := insert ((1 : G) : G ⧸ K) (QuotientGroup.mk '' doubleCoset g K K)
+  have hfin : S.Finite := (hb.finite_iff.mp inferInstance).insert ((1 : G) : G ⧸ K)
+  have hmap : Set.MapsTo (a • ·) S S := by
+    intro q hq
+    rcases Set.mem_insert_iff.mp hq with he | ⟨x, hx, rfl⟩
+    · simp only [he, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
+      exact Set.mem_insert_of_mem _ ⟨a, ha, rfl⟩
+    simp only [MulAction.Quotient.smul_mk, smul_eq_mul]
+    rcases hmul (Set.mul_mem_mul ha hx) with hk | hd
+    · exact Set.mem_insert_iff.mpr (Or.inl (QuotientGroup.mk_eq_one_iff.mpr hk))
+    · exact Set.mem_insert_of_mem _ ⟨a * x, hd, rfl⟩
+  have hbij := (hfin.injOn_iff_bijOn_of_mapsTo hmap).mp (MulAction.injective a).injOn
+  obtain ⟨q, hq, he⟩ := hbij.surjOn (Set.mem_insert ((1 : G) : G ⧸ K) _)
+  rw [smul_eq_iff_eq_inv_smul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one] at he
+  rw [he] at hq
+  rcases Set.mem_insert_iff.mp hq with hk | hd
+  · exact (Set.disjoint_left.mp hdisj ha
+      (K.inv_mem_iff.mp (QuotientGroup.mk_eq_one_iff.mp hk))).elim
+  exact (mk_mem_image_iff_of_forall_mul_mem (W := K) (K := doubleCoset g K K)
+    (fun _ hx _ hy ↦ mul_mem_doubleCoset_of_mem_right hx hy)).mp hd
+
+/-- For a finite coset system of `D = K g K`, assume `D` is disjoint from `K` and
+`D² ⊆ K ∪ D`. At any `x ∈ D`, the sum of the indicator on the inverse translates of `x`
+counts all left cosets except `x K`. -/
 private theorem sum_indicatorDoubleCoset_inv_mul_of_mem {A : Type*} [AddCommMonoid A] [One A]
     {g : G} {ι : Type*} [Fintype ι] {b : ι → G} (hb : IsCosetSystem K K g b)
-    (hinv : ∀ i, (b i)⁻¹ ∈ doubleCoset g K K)
     (hdisj : Disjoint (doubleCoset g K K) (K : Set G))
     (hmul : doubleCoset g K K * doubleCoset g K K ⊆ (K : Set G) ∪ doubleCoset g K K)
     {x : G} (hx : x ∈ doubleCoset g K K) :
@@ -177,29 +203,37 @@ private theorem sum_indicatorDoubleCoset_inv_mul_of_mem {A : Type*} [AddCommMono
   refine Finset.sum_eq_card_nsmul fun j hj ↦ ?_
   have hnot : (b j)⁻¹ * x ∉ K := fun hjK ↦ Finset.ne_of_mem_erase hj
     (hb.injective ((QuotientGroup.eq.mpr hjK).trans (QuotientGroup.eq.mpr hiK).symm))
-  rw [Set.indicator_of_mem ((hmul (Set.mul_mem_mul (hinv j) hx)).resolve_left hnot),
+  have hjinv := inv_mem_doubleCoset_of_mul_subset hb hdisj hmul (hb.mem_doubleCoset j)
+  rw [Set.indicator_of_mem ((hmul (Set.mul_mem_mul hjinv hx)).resolve_left hnot),
     Pi.one_apply]
 
 /-- **Quadratic relation for a double coset indicator.** Suppose `D = K g K` is a finite
-union of left cosets of `K`, is stable under inversion, is disjoint from `K` and satisfies
+union of left cosets of `K` and satisfies
 `D² ⊆ K ∪ D`. For `q = [K : K ∩ g K g⁻¹]`, its indicator `T` over a commutative semiring
 satisfies `T² = (q - 1) • T + q • 1`. -/
 theorem sq_indicatorDoubleCoset (K : Subgroup G) (A : Type*) [CommSemiring A] (g : G)
     [(ConjAct.toConjAct g • K).IsFiniteRelIndex K]
-    (hinv : (doubleCoset g K K)⁻¹ = doubleCoset g K K)
-    (hdisj : Disjoint (doubleCoset g K K) (K : Set G))
     (hsq : doubleCoset g K K ^ 2 ⊆ (K : Set G) ∪ doubleCoset g K K) :
     indicatorDoubleCoset K A g ^ 2 =
       ((ConjAct.toConjAct g • K).relIndex K - 1) • indicatorDoubleCoset K A g +
       (ConjAct.toConjAct g • K).relIndex K • (1 : K.HeckeFunctionAlgebra A) := by
   classical
+  by_cases hdisj : ¬Disjoint (doubleCoset g K K) (K : Set G)
+  · obtain ⟨x, hx, hk⟩ := Set.not_disjoint_iff.mp hdisj
+    have hD : doubleCoset g K K = (K : Set G) := by
+      rw [← doubleCoset_eq_of_mem hx, doubleCoset, subgroup_mul_singleton hk, coe_mul_coe]
+    have hg : g ∈ K := hD.le (mem_doubleCoset_self K K g)
+    have hq : (ConjAct.toConjAct g • K).relIndex K = 1 := by
+      rw [conjAct_pointwise_smul_eq_self (K.le_normalizer hg), relIndex_self]
+    have hT : indicatorDoubleCoset K A g = 1 := by
+      ext y
+      rw [coe_indicatorDoubleCoset, coe_one, hD]
+    simp only [hq, hT, Nat.sub_self, zero_smul, zero_add, one_smul, one_pow]
+  have hdisj := not_not.mp hdisj
   let b := fun i : DecompQuotient K K g ↦ (i.out : G) * g
   have hb : IsCosetSystem K K g b := isCosetSystem_out_mul K K g
   have : Finite (DecompQuotient K K g) := hb.finite_of_isFiniteRelIndex
   let : Fintype (DecompQuotient K K g) := Fintype.ofFinite _
-  have hbinv (i) : (b i)⁻¹ ∈ doubleCoset g K K := by
-    rw [← Set.mem_inv, hinv]
-    exact hb.mem_doubleCoset i
   rw [sq] at hsq ⊢
   -- Evaluate the same coset sum on the double coset, on the subgroup and off their union.
   ext x
@@ -210,11 +244,12 @@ theorem sq_indicatorDoubleCoset (K : Subgroup G) (A : Type*) [CommSemiring A] (g
   by_cases hx : x ∈ doubleCoset g K K
   · rw [Set.indicator_of_mem hx, Set.indicator_of_notMem (Set.disjoint_left.mp hdisj hx),
       smul_zero, add_zero, Pi.one_apply]
-    exact sum_indicatorDoubleCoset_inv_mul_of_mem hb hbinv hdisj hsq hx
+    exact sum_indicatorDoubleCoset_inv_mul_of_mem hb hdisj hsq hx
   rw [Set.indicator_of_notMem hx, smul_zero, zero_add, ← Finset.card_univ]
   refine Finset.sum_eq_card_nsmul fun i _ ↦ ?_
   by_cases hk : x ∈ K
-  · rw [Set.indicator_of_mem (mul_mem_doubleCoset_of_mem_right (hbinv i) hk),
+  · have hbinv := inv_mem_doubleCoset_of_mul_subset hb hdisj hsq (hb.mem_doubleCoset i)
+    rw [Set.indicator_of_mem (mul_mem_doubleCoset_of_mem_right hbinv hk),
       Set.indicator_of_mem hk, Pi.one_apply, Pi.one_apply]
   have h : (b i)⁻¹ * x ∉ doubleCoset g K K := by
     intro hi
