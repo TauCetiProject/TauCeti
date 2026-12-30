@@ -92,15 +92,48 @@ theorem coweightEquiv_pi :
     toLinearMap_weightEquiv] at h
   simpa using h.symm
 
+@[simp]
+theorem weightMap_pi_apply (x : ∀ k, M k) (k : κ) :
+    (pi e).weightMap x k = (e k).weightMap (x k) := by
+  rw [← weightEquiv_apply, weightEquiv_pi, LinearEquiv.piCongrRight_apply, weightEquiv_apply]
+
+@[simp]
+theorem coweightMap_pi_apply (y : ∀ k, N' k) (k : κ) :
+    (pi e).coweightMap y k = (e k).coweightMap (y k) := by
+  rw [← coweightEquiv_apply, coweightEquiv_pi, LinearEquiv.piCongrRight_apply,
+    coweightEquiv_apply]
+
+/-- The equivalence given by composites of equivalences of the factors is the composite of the
+equivalences of the orthogonal sums. -/
+@[simp]
+theorem pi_comp {ι'' M'' N'' : κ → Type*} [∀ k, AddCommGroup (M'' k)] [∀ k, Module R (M'' k)]
+    [∀ k, AddCommGroup (N'' k)] [∀ k, Module R (N'' k)]
+    {S : ∀ k, RootPairing (ι'' k) R (M'' k) (N'' k)} (g : ∀ k, (Q k).Equiv (S k)) :
+    pi (fun k ↦ (g k).comp (e k)) = (pi g).comp (pi e) :=
+  Equiv.ext (LinearMap.ext fun x ↦ funext fun k ↦ by simp)
+    (LinearMap.ext fun y ↦ funext fun k ↦ by simp) (_root_.Equiv.ext fun ⟨k, i⟩ ↦ by simp)
+
+/-- The equivalence given by the inverses of equivalences of the factors is the inverse of the
+equivalence of the orthogonal sums. -/
+@[simp]
+theorem pi_symm : pi (fun k ↦ Equiv.symm _ _ (e k)) = Equiv.symm _ _ (pi e) :=
+  Equiv.ext (LinearMap.ext fun x ↦ funext fun k ↦ by simp)
+    (LinearMap.ext fun y ↦ funext fun k ↦ by simp) (_root_.Equiv.ext fun ⟨k, i⟩ ↦ by
+      simp [_root_.Equiv.eq_symm_apply])
+
 end
+
+variable (P) in
+/-- The identities of the factors give the identity of the orthogonal sum. -/
+@[simp]
+theorem pi_id : pi (fun k ↦ Equiv.id (P k)) = Equiv.id (RootPairing.pi P) :=
+  Equiv.ext (LinearMap.ext fun x ↦ funext fun k ↦ by simp)
+    (LinearMap.ext fun y ↦ funext fun k ↦ by simp) (_root_.Equiv.ext fun ⟨k, i⟩ ↦ by simp)
 
 variable (P) in
 /-- **The automorphisms of the factors act on the orthogonal sum** of root pairings. -/
 noncomputable def piAut : (∀ k, (P k).Aut) →* (RootPairing.pi P).Aut :=
-  .mk' (fun f ↦ pi f) fun f g ↦ weightHom_injective _ <| LinearEquiv.ext fun x ↦ by
-    simp only [map_mul, mul_apply_eq_comp, weightHom_apply, weightEquiv_pi]
-    ext k
-    simp
+  .mk' (fun f ↦ pi f) fun f g ↦ pi_comp g f
 
 theorem piAut_apply (f : ∀ k, (P k).Aut) : piAut P f = pi f :=
   (rfl)

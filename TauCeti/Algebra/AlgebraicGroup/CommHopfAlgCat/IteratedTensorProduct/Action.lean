@@ -57,7 +57,7 @@ variable (σ : ∀ i, W →* Aut (H i))
 
 /-- An element acts on the coordinate ring of the product by the map of the family of its actions on
 the factors. -/
-theorem piAction_apply_hom (w : W) :
+theorem piAction_asIso_hom (w : W) :
     (piAction σ w).asIso.hom = iteratedTensorProductMap R fun i ↦ (σ i w).asIso.hom :=
   (rfl)
 
@@ -66,7 +66,7 @@ theorem piAction_apply_hom (w : W) :
 theorem includeFactor_piAction (w : W) (i : ι) :
     includeFactor R H i ≫ (piAction σ w).asIso.hom =
       (σ i w).asIso.hom ≫ includeFactor R H i := by
-  rw [piAction_apply_hom, includeFactor_iteratedTensorProductMap]
+  rw [piAction_asIso_hom, includeFactor_iteratedTensorProductMap]
 
 /-- The embedding of a factor into the product is equivariant. -/
 @[reassoc (attr := simp)]
@@ -90,7 +90,7 @@ theorem piAction_iteratedTensorProductMap {H' : ι → CommHopfAlgCat.{max u w} 
     (h : ∀ i, (σ' i w').asIso.hom ≫ φ i = φ i ≫ (σ i w).asIso.hom) :
     (piAction σ' w').asIso.hom ≫ iteratedTensorProductMap R φ =
       iteratedTensorProductMap R φ ≫ (piAction σ w).asIso.hom := by
-  simp only [piAction_apply_hom, iteratedTensorProductMap_comp, h]
+  simp only [piAction_asIso_hom, iteratedTensorProductMap_comp, h]
 
 /-- An element acts trivially on the product exactly when it acts trivially on every factor. -/
 theorem piAction_apply_eq_one_iff {w : W} : piAction σ w = 1 ↔ ∀ i, σ i w = 1 := by
@@ -98,7 +98,7 @@ theorem piAction_apply_eq_one_iff {w : W} : piAction σ w = 1 ↔ ∀ i, σ i w 
   · have hi := includeFactor_piAction σ w i
     rw [h] at hi
     simpa using congr($hi.symm ≫ projectFactor R H i)
-  · simp [piAction_apply_hom, h]
+  · simp [piAction_asIso_hom, h]
 
 section Group
 

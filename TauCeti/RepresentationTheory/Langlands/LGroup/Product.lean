@@ -24,9 +24,8 @@ the usual description of the L-group of a product of reductive groups. For two g
 The fibre product has the usual consequences: a homomorphism to the L-group of the product is a
 family of homomorphisms to the L-groups of the factors over the same homomorphism to `W`. If `K` is
 a topological semiring, it is continuous exactly when these homomorphisms, including the one to `W`,
-are. Let `k` be a field, let `K` be a perfect field and let `W` act on every factor through a finite
-quotient. Then an element whose `W`-coordinate acts on the factors by automorphisms of orders
-nonzero in `K` is semisimple exactly when its images in the L-groups of the factors are.
+are. If `k` is a field, `K` is a perfect field and `W` acts on every factor through a finite
+quotient, then an element is semisimple exactly when its images in the L-groups of the factors are.
 
 ## Main definitions
 
@@ -333,26 +332,36 @@ variable {k K : Type u} [Field k] [Field K] [Algebra k K] [PerfectField K] {ι :
   [∀ i, Finite (σ i).range]
 
 /-- **Semisimplicity in the L-group of a product** is tested on the projections to the L-groups of
-the factors. The orders of the automorphisms by which the `W`-coordinate `x.right` acts on the
-factors are assumed to be nonzero in `K`, which is automatic in characteristic zero. -/
-theorem isSemisimple_iff_forall_piProj {x : LGroup (piAction.{u, u} σ) K}
-    (hx : ∀ i, (orderOf (σ i x.right) : K) ≠ 0) :
+the factors. -/
+theorem isSemisimple_iff_forall_piProj {x : LGroup (piAction.{u, u} σ) K} :
     IsSemisimple x ↔ ∀ i, IsSemisimple (piProj σ K i x) := by
+  -- If `n` is the order of the action of `w = x.right` on the product, then `w ^ n` acts trivially
+  -- on every factor.
+  let n := orderOf (piAction.{u, u} σ x.right)
+  have hσ (i : ι) : σ i x.right ^ n = 1 := by
+    rw [← map_pow]
+    exact (piAction_apply_eq_one_iff.{u, u} σ).1 (by rw [map_pow, pow_orderOf_eq_one]) i
+  -- If `n` is nonzero in `K`, both sides can be tested on twisted norms of length `n`.
+  have key (hn : (n : K) ≠ 0) : IsSemisimple x ↔ ∀ i, IsSemisimple (piProj σ K i x) := by
+    rw [isSemisimple_iff_twistedNorm hn (pow_orderOf_eq_one _),
+      HopfAlgebra.isSemisimplePoint_iteratedTensorProduct_iff.{u, u, u}]
+    refine forall_congr' fun i ↦ ?_
+    rw [isSemisimple_iff_twistedNorm hn (by rw [piProj_right, hσ i]), piProj_left, piProj_right,
+      MonoidHom.map_twistedNorm _ fun g ↦ ?_]
+    exact mapDomain_includeFactor_pointsAction_piAction.{u, u, u} σ x.right g i
+  -- Each side implies that `n` is nonzero in `K`, because `n` divides the product of the orders of
+  -- the actions on the factors.
+  refine ⟨fun h ↦ (key h.natCast_orderOf_apply_right_ne_zero).1 h, fun h ↦ (key ?_).2 h⟩
   cases nonempty_fintype ι
-  -- For the product `n` of the orders, `w ^ n` acts trivially on every factor.
-  have hn : ((∏ i, orderOf (σ i x.right) : ℕ) : K) ≠ 0 := by
-    rw [Nat.cast_prod]
-    exact Finset.prod_ne_zero_iff.2 fun i _ ↦ hx i
-  have hσ (i : ι) : σ i x.right ^ ∏ i, orderOf (σ i x.right) = 1 :=
-    orderOf_dvd_iff_pow_eq_one.1 (Finset.dvd_prod_of_mem _ (Finset.mem_univ i))
-  rw [isSemisimple_iff_twistedNorm hn (by
-      rw [← map_pow, piAction_apply_eq_one_iff]
-      exact fun i ↦ (map_pow ..).trans (hσ i)),
-    HopfAlgebra.isSemisimplePoint_iteratedTensorProduct_iff.{u, u, u}]
-  refine forall_congr' fun i ↦ ?_
-  rw [isSemisimple_iff_twistedNorm hn (by rw [piProj_right, hσ i]), piProj_left, piProj_right,
-    MonoidHom.map_twistedNorm _ fun g ↦ ?_]
-  exact mapDomain_includeFactor_pointsAction_piAction.{u, u, u} σ x.right g i
+  have hdvd : n ∣ ∏ i, orderOf (σ i x.right) := by
+    refine orderOf_dvd_of_pow_eq_one ?_
+    rw [← map_pow, piAction_apply_eq_one_iff]
+    exact fun i ↦ (map_pow ..).trans <|
+      orderOf_dvd_iff_pow_eq_one.1 (Finset.dvd_prod_of_mem _ (Finset.mem_univ i))
+  refine ne_zero_of_dvd_ne_zero ?_ (Nat.cast_dvd_cast hdvd)
+  rw [Nat.cast_prod]
+  exact Finset.prod_ne_zero_iff.2 fun i _ ↦ by
+    simpa using (h i).natCast_orderOf_apply_right_ne_zero
 
 end Semisimple
 
