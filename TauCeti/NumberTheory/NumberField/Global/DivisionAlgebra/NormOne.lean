@@ -8,12 +8,12 @@ module
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
+public import TauCeti.RingTheory.Norm.Units
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.RingTheory.NormTrace.Evaluation
 import TauCeti.Topology.Algebra.Algebra.Norm.Basic
 import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
-import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -40,6 +40,8 @@ norm, so `A¹` is also the group of units whose reduced norm has idele norm `1`.
 ## Main results
 
 * `TauCeti.GlobalNumberFields.isClosed_normOneUnits`: `A¹` is closed.
+* `TauCeti.GlobalNumberFields.locallyCompactSpace_normOneUnits`: `A¹` is locally compact, for `A`
+  free of finite rank.
 * `TauCeti.GlobalNumberFields.range_unitsMap_algebraMap_sup_normOneUnits`: `𝔸[K]ˣ A¹ = Aˣ`.
 * `TauCeti.GlobalNumberFields.unitsMap_mem_normOneUnits`: the product formula, `Dˣ ≤ A¹`.
 * `TauCeti.GlobalNumberFields.finite_setOf_apply_mem_of_isCompact`: `D` meets a compact subset of
@@ -66,22 +68,23 @@ variable (K) (A : Type*) [Ring A] [Algebra 𝔸[K] A]
 
 /-- The units of an `𝔸[K]`-algebra `A` whose algebra norm is an idele of norm `1`. -/
 noncomputable def normOneUnits : Subgroup Aˣ :=
-  (ideleNorm.comp (Units.map (Algebra.norm 𝔸[K] : A →* 𝔸[K]))).ker
+  (ideleNorm.comp (Algebra.normUnits 𝔸[K])).ker
 
 variable {K A}
 
 /-- A unit lies in `normOneUnits K A` exactly when its algebra norm has idele norm `1`. -/
 @[simp]
 theorem mem_normOneUnits_iff {g : Aˣ} :
-    g ∈ normOneUnits K A ↔ ideleNorm (Units.map (Algebra.norm 𝔸[K] : A →* 𝔸[K]) g) = 1 := by
+    g ∈ normOneUnits K A ↔ ideleNorm (Algebra.normUnits 𝔸[K] g) = 1 := by
   rw [normOneUnits, MonoidHom.mem_ker, MonoidHom.comp_apply]
 
 /-- If `A` has no finite basis over the adeles, then its algebra norm is trivial, so every unit has
 norm one. -/
 theorem mem_normOneUnits_of_not_exists_basis (h : ¬∃ s : Finset A, Nonempty (Basis s 𝔸[K] A))
     (g : Aˣ) : g ∈ normOneUnits K A := by
-  rw [mem_normOneUnits_iff, show Units.map (Algebra.norm 𝔸[K] : A →* 𝔸[K]) g = 1 from
-    Units.ext (Algebra.norm_eq_one_of_not_exists_basis _ h _), map_one]
+  have hg := normUnits_mem_normGroup 𝔸[K] A g
+  rw [normGroup_eq_bot_of_not_exists_basis h, Subgroup.mem_bot] at hg
+  rw [mem_normOneUnits_iff, hg, map_one]
 
 variable (K A)
 
@@ -91,9 +94,21 @@ instance normal_normOneUnits : (normOneUnits K A).Normal :=
 
 /-- The units of norm one form a closed subgroup, for the module topology. -/
 theorem isClosed_normOneUnits [TopologicalSpace A] [IsModuleTopology 𝔸[K] A] :
-    IsClosed (normOneUnits K A : Set Aˣ) :=
-  isClosed_singleton.preimage <|
-    continuous_ideleNorm.comp (Units.continuous_map (continuous_algebraNorm 𝔸[K] A))
+    IsClosed (normOneUnits K A : Set Aˣ) := by
+  have h : Continuous (Algebra.normUnits 𝔸[K] : Aˣ → 𝔸[K]ˣ) := by
+    rw [← Algebra.unitsMap_norm_eq_normUnits]
+    exact Units.continuous_map (continuous_algebraNorm 𝔸[K] A)
+  exact isClosed_singleton.preimage (continuous_ideleNorm.comp h)
+
+/-- The units of norm one form a locally compact group, for `A` free of finite rank with the module
+topology. -/
+instance locallyCompactSpace_normOneUnits [Module.Free 𝔸[K] A] [Module.Finite 𝔸[K] A]
+    [TopologicalSpace A] [IsModuleTopology 𝔸[K] A] : LocallyCompactSpace (normOneUnits K A) := by
+  let b := Free.chooseBasis 𝔸[K] A
+  have := IsModuleTopology.isTopologicalRing 𝔸[K] A
+  have := ModuleTopology.t2Space b
+  have := ModuleTopology.locallyCompactSpace b
+  exact (isClosed_normOneUnits K A).isClosedEmbedding_subtypeVal.locallyCompactSpace
 
 /-- **Scaling into norm one.** Every unit is the product of a scalar unit and a unit of norm
 one. -/
@@ -109,26 +124,17 @@ theorem range_unitsMap_algebraMap_sup_normOneUnits :
     have : Subsingleton A := b.repr.toEquiv.subsingleton
     exact Subsingleton.elim 1 g ▸ one_mem _
   -- Take a scalar `z` whose idele norm is the `n`-th root of the idele norm of the norm of `g`.
-  set c := ideleNorm (Units.map (Algebra.norm 𝔸[K] : A →* 𝔸[K]) g) with hc
+  set c := ideleNorm (Algebra.normUnits 𝔸[K] g) with hc
   obtain ⟨z, hz⟩ := ideleNorm_surjective (K := K)
     (Units.mk0 (c.val ^ (Fintype.card s : ℝ)⁻¹) (NNReal.rpow_pos c.ne_zero.bot_lt).ne')
-  have hz' : ideleNorm (Units.map (Algebra.norm 𝔸[K] : A →* 𝔸[K])
+  have : Module.Free 𝔸[K] A := .of_basis b
+  have hz' : ideleNorm (Algebra.normUnits 𝔸[K]
       (Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A) z)) = c := by
-    rw [show Units.map (Algebra.norm 𝔸[K] : A →* 𝔸[K])
-        (Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A) z) = z ^ Fintype.card s from
-      Units.ext (by simp [Algebra.norm_algebraMap_of_basis b]), map_pow, hz]
+    rw [Algebra.normUnits_unitsMap_algebraMap, finrank_eq_card_basis b, map_pow, hz]
     exact Units.ext (NNReal.rpow_inv_natCast_pow _ hs)
   rw [← mul_inv_cancel_left (Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A) z) g]
   refine Subgroup.mul_mem_sup ⟨z, rfl⟩ (mem_normOneUnits_iff.2 ?_)
   rw [map_mul, map_mul, map_inv, map_inv, hz', ← hc, inv_mul_cancel]
-
-/-- The scalars of norm one are central in the units of norm one. -/
-theorem subgroupOf_range_unitsMap_algebraMap_le_center :
-    (Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A)).range.subgroupOf (normOneUnits K A) ≤
-      Subgroup.center (normOneUnits K A) := by
-  rintro ⟨_, _⟩ ⟨z, rfl⟩
-  refine Subgroup.mem_center_iff.2 fun g ↦ Subtype.ext (Units.ext ?_)
-  exact (Algebra.commutes (z : 𝔸[K]) ((g : Aˣ) : A)).symm
 
 end NormOne
 
@@ -150,17 +156,18 @@ theorem unitsMap_mem_normOneUnits (hf : IsBaseChange 𝔸[K] f.toLinearMap) (ξ 
     have : Module.Finite 𝔸[K] A := .of_basis c
     have := Module.Finite.finite_basis (hf.basis b)
     exact .of_basis b
-  rw [mem_normOneUnits_iff, ← ideleNorm_unitEmbedding (Units.map (Algebra.norm K : D →* K) ξ)]
+  rw [mem_normOneUnits_iff, ← ideleNorm_unitEmbedding (Algebra.normUnits K ξ)]
   let b := finBasis K D
   refine congrArg ideleNorm (Units.ext ?_)
+  rw [IdeleGroup.unitEmbedding, Units.coe_map, Algebra.coe_normUnits, Algebra.coe_normUnits]
   exact (b.map_norm_eq_norm (hf.basis b) (algebraMap K 𝔸[K]) f.toRingHom
     (fun r ↦ (f.commutes r).trans (IsScalarTower.algebraMap_apply K 𝔸[K] A r))
     (hf.basis_apply b) (ξ : D)).symm
 
 variable [FiniteDimensional K D] [TopologicalSpace A] [IsModuleTopology 𝔸[K] A]
 
-/-- If `A` is the base change of `D` to the adeles, then a compact subset of `A` contains the image
-of only finitely many elements of `D`. -/
+/-- If `A` is the base change to the adeles of a finite-dimensional `K`-algebra `D`, then a compact
+subset of `A` contains the image of only finitely many elements of `D`. -/
 theorem finite_setOf_apply_mem_of_isCompact (hf : IsBaseChange 𝔸[K] f.toLinearMap) {s : Set A}
     (hs : IsCompact s) : {d : D | f d ∈ s}.Finite := by
   let b := finBasis K D
@@ -170,8 +177,8 @@ theorem finite_setOf_apply_mem_of_isCompact (hf : IsBaseChange 𝔸[K] f.toLinea
     b.equivFun.injective.injOn).subset fun d hd ↦ ⟨_, hd, funext fun i ↦ ?_⟩
   simpa [e] using hf.basis_repr_comp_apply b d i
 
-/-- If `A` is the base change of `D` to the adeles, then the units of `D` form a discrete subgroup
-of `Aˣ`. -/
+/-- If `A` is the base change to the adeles of a finite-dimensional `K`-algebra `D`, then the units
+of `D` form a discrete subgroup of `Aˣ`. -/
 theorem discreteTopology_range_unitsMap (hf : IsBaseChange 𝔸[K] f.toLinearMap) :
     DiscreteTopology (Units.map (f : D →* A)).range := by
   let b := hf.basis (finBasis K D)

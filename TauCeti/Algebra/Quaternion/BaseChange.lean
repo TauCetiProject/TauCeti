@@ -28,8 +28,11 @@ The formula `baseChange_tmul` sends a pure tensor to the scalar multiple of the 
 image `TauCeti.QuaternionAlgebra.map`. The inverse formula `baseChange_symm_mk` expands a
 quaternion in the basis `1, i, j, k`.
 For the two-parameter notation, `baseChangeTwoParams` gives the equivalence directly with
-`ℍ[S,algebraMap R S a,algebraMap R S b]`, and `mapTwoParams` is the coefficientwise homomorphism of
-`R`-algebras into it, which satisfies `IsBaseChange` (`isBaseChange_mapTwoParams`).
+`ℍ[S,algebraMap R S a,algebraMap R S b]`.
+
+The coefficientwise map is also available as a homomorphism of `R`-algebras `mapAlgHom`, which
+satisfies `IsBaseChange` (`isBaseChange_mapAlgHom`). Its target parameters are any elements of `S`
+equal to the images of `a`, `b` and `c`, so it applies to the two-parameter notation too.
 
 An isomorphism `ℍ[R,a,b,c] ≃ ℍ[R,d,e,g]` extends along a ring homomorphism `f : R →+* S` by
 `baseChangeCongr`, which agrees with it on the quaternions coming from `R`. So isomorphic quaternion
@@ -60,21 +63,36 @@ variable {R S : Type*} [CommRing R] [CommRing S]
 
 variable (R S) [Algebra R S] (a b c : R)
 
+section MapAlgHom
+
+variable {a' b' c' : S} (ha : algebraMap R S a = a') (hb : algebraMap R S b = b')
+  (hc : algebraMap R S c = c')
+
+/-- The coefficientwise map `TauCeti.QuaternionAlgebra.map` along the algebra map `R → S`, as a
+homomorphism of `R`-algebras. It exhibits its target as the base change of `ℍ[R,a,b,c]`
+(`TauCeti.QuaternionAlgebra.isBaseChange_mapAlgHom`). -/
+def mapAlgHom : ℍ[R,a,b,c] →ₐ[R] ℍ[S,a',b',c'] :=
+  { map a b c (algebraMap R S) ha hb hc with
+    commutes' r := by
+      rw [IsScalarTower.algebraMap_apply R S ℍ[S,a',b',c']]
+      ext <;> simp [_root_.QuaternionAlgebra.algebraMap_eq] }
+
+/-- `mapAlgHom` applies the algebra map to the coefficients. -/
+@[simp]
+theorem mapAlgHom_apply (q : ℍ[R,a,b,c]) :
+    mapAlgHom R S a b c ha hb hc q = map a b c (algebraMap R S) ha hb hc q :=
+  (rfl)
+
+end MapAlgHom
+
 private noncomputable def baseChangeHom :
     S ⊗[R] ℍ[R,a,b,c] →ₐ[S]
-      ℍ[S,algebraMap R S a,algebraMap R S b,algebraMap R S c] := by
-  let f : ℍ[R,a,b,c] →ₐ[R]
       ℍ[S,algebraMap R S a,algebraMap R S b,algebraMap R S c] :=
-    { map a b c (algebraMap R S) rfl rfl rfl with
-      commutes' r := by
-        rw [IsScalarTower.algebraMap_apply R S
-          ℍ[S,algebraMap R S a,algebraMap R S b,algebraMap R S c]]
-        ext <;> simp [_root_.QuaternionAlgebra.algebraMap_eq] }
-  exact AlgHom.liftEquiv R S _ _ f
+  AlgHom.liftEquiv R S _ _ (mapAlgHom R S a b c rfl rfl rfl)
 
 private theorem baseChangeHom_tmul (s : S) (q : ℍ[R,a,b,c]) :
     baseChangeHom R S a b c (s ⊗ₜ[R] q) = s • map a b c (algebraMap R S) rfl rfl rfl q := by
-  exact AlgHom.liftEquiv_tmul _ s q
+  rw [baseChangeHom, AlgHom.liftEquiv_tmul, mapAlgHom_apply]
 
 /-- Extending scalars in a quaternion algebra applies the algebra map to its parameters. -/
 noncomputable def baseChange :
@@ -105,6 +123,14 @@ private theorem baseChange_toAlgHom :
 theorem baseChange_tmul (s : S) (q : ℍ[R,a,b,c]) :
     baseChange R S a b c (s ⊗ₜ[R] q) = s • map a b c (algebraMap R S) rfl rfl rfl q := by
   rw [← AlgEquiv.coe_toAlgHom, baseChange_toAlgHom, baseChangeHom_tmul]
+
+/-- The coefficientwise map exhibits `ℍ[S,a',b',c']` as the base change to `S` of `ℍ[R,a,b,c]`, for
+`a'`, `b'`, `c'` the images of `a`, `b`, `c`. -/
+theorem isBaseChange_mapAlgHom {a' b' c' : S} (ha : algebraMap R S a = a')
+    (hb : algebraMap R S b = b') (hc : algebraMap R S c = c') :
+    IsBaseChange S (mapAlgHom R S a b c ha hb hc).toLinearMap := by
+  subst ha hb hc
+  exact .of_equiv (baseChange R S a b c).toLinearEquiv fun q ↦ by simp
 
 /-- The inverse base-change equivalence expands a quaternion in the basis `1, i, j, k`. -/
 @[simp]
@@ -182,24 +208,6 @@ theorem baseChangeTwoParams_symm_mk (w x y z : S) :
   generalize algebraMap R S 0 = t at h ⊢
   cases h
   rfl
-
-/-- The coefficientwise map `ℍ[R,a,b] → ℍ[S,a,b]` as an `R`-algebra homomorphism. It exhibits
-`ℍ[S,a,b]` as the base change of `ℍ[R,a,b]`
-(`TauCeti.QuaternionAlgebra.isBaseChange_mapTwoParams`). -/
-noncomputable def mapTwoParams : ℍ[R,a,b] →ₐ[R] ℍ[S,algebraMap R S a,algebraMap R S b] :=
-  ((baseChangeTwoParams R S a b).toAlgHom.restrictScalars R).comp
-    Algebra.TensorProduct.includeRight
-
-/-- `mapTwoParams` applies the algebra map to the coefficients. -/
-@[simp]
-theorem mapTwoParams_apply (q : ℍ[R,a,b]) :
-    mapTwoParams R S a b q = map a 0 b (algebraMap R S) rfl (map_zero _) rfl q := by
-  cases q
-  simp [mapTwoParams]
-
-/-- `ℍ[S,a,b]` is the base change to `S` of `ℍ[R,a,b]`. -/
-theorem isBaseChange_mapTwoParams : IsBaseChange S (mapTwoParams R S a b).toLinearMap :=
-  .of_equiv (baseChangeTwoParams R S a b).toLinearEquiv fun _ ↦ rfl
 
 end TauCeti.QuaternionAlgebra
 

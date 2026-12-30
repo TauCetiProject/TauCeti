@@ -27,7 +27,7 @@ irreducible subrepresentations, each isomorphism class occurring with finite mul
 holds for the subspace on which a central subgroup acts through a given character.
 
 The scalars of norm one are such a central subgroup
-(`TauCeti.GlobalNumberFields.subgroupOf_range_unitsMap_algebraMap_le_center`). As
+(`Units.subgroupOf_range_map_algebraMap_le_center`). As
 `D(𝔸)ˣ = 𝔸ˣ D(𝔸)¹`, a function on `Dˣ \ D(𝔸)ˣ` that transforms under `𝔸ˣ` by a character `ω` is
 determined by its restriction to `D(𝔸)¹`, on which the scalars of norm one act through `ω`. For
 unitary `ω`, the irreducible constituents of the space of square integrable functions of this kind
@@ -50,10 +50,10 @@ totally definite `D` (`TauCeti.QuaternionAlgebra.isDomain_of_isTotallyDefinite`)
 * `TauCeti.QuaternionAlgebra.discreteTopology_range_adelicUnitEmbedding`: `Dˣ` is discrete in
   `D(𝔸)ˣ`, for every `D`.
 * `TauCeti.QuaternionAlgebra.compactSpace_orbitRelQuotient_rationalUnitsOfNormOne`,
-  `TauCeti.QuaternionAlgebra.compactSpace_orbitRelQuotient_adelicUnits`: `Dˣ \ D(𝔸)¹` and
-  `Dˣ 𝔸ˣ \ D(𝔸)ˣ` are compact if `D` is a division algebra.
-* `TauCeti.QuaternionAlgebra.isDiscretelyDecomposable_centralWeight`,
-  `TauCeti.QuaternionAlgebra.finiteDimensional_contIntertwiningMap_centralWeight`:
+  `compactSpace_orbitRelQuotient_range_adelicUnitEmbedding_sup_range_algebraMap`:
+  `Dˣ \ D(𝔸)¹` and `Dˣ 𝔸ˣ \ D(𝔸)ˣ` are compact if `D` is a division algebra.
+* `TauCeti.QuaternionAlgebra.isDiscretelyDecomposable_centralWeightSubrepresentation`,
+  `TauCeti.QuaternionAlgebra.finiteDimensional_contIntertwiningMap_centralWeightSubrepresentation`:
   the spectrum of `Dˣ \ D(𝔸)¹` with fixed central character is discrete, with finite
   multiplicities.
 
@@ -78,8 +78,7 @@ its reduced norm has idele norm `1`: the algebra norm is the square of the reduc
 theorem mem_normOneUnits_iff_ideleNorm_normForm {c₁ c₂ c₃ : 𝔸[F]} {g : ℍ[𝔸[F],c₁,c₂,c₃]ˣ} :
     g ∈ normOneUnits F ℍ[𝔸[F],c₁,c₂,c₃] ↔
       ideleNorm (Units.map (normFormMonoidHom c₁ c₂ c₃) g) = 1 := by
-  have h : Units.map (Algebra.norm 𝔸[F] : ℍ[𝔸[F],c₁,c₂,c₃] →* 𝔸[F]) g =
-      Units.map (normFormMonoidHom c₁ c₂ c₃) g ^ 2 :=
+  have h : Algebra.normUnits 𝔸[F] g = Units.map (normFormMonoidHom c₁ c₂ c₃) g ^ 2 :=
     Units.ext (by simp [Algebra.norm_quaternionAlgebra_apply])
   rw [mem_normOneUnits_iff, h, map_pow, ← Units.val_inj, ← Units.val_inj, Units.val_pow_eq_pow_val,
     Units.val_one, pow_eq_one_iff_of_nonneg zero_le two_ne_zero]
@@ -88,8 +87,8 @@ variable (a b : Fˣ)
 
 /-- On units, the coefficientwise algebra homomorphism `ℍ[F,a,b] → ℍ[𝔸_F,a,b]` is the diagonal
 embedding. -/
-theorem unitsMap_mapTwoParams :
-    Units.map (mapTwoParams F 𝔸[F] (a : F) (b : F) :
+theorem unitsMap_mapAlgHom :
+    Units.map (mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl :
       ℍ[F,(a : F),(b : F)] →* ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) =
         adelicUnitEmbedding a b :=
   MonoidHom.ext fun γ ↦ Units.ext (by simp)
@@ -106,13 +105,9 @@ variable [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[
 /-- **`Dˣ` is discrete in `D(𝔸)ˣ`**, for every quaternion algebra `D = ℍ[F,a,b]`. -/
 instance discreteTopology_range_adelicUnitEmbedding :
     DiscreteTopology (adelicUnitEmbedding a b).range := by
-  rw [← unitsMap_mapTwoParams]
-  exact discreteTopology_range_unitsMap (isBaseChange_mapTwoParams F 𝔸[F] (a : F) (b : F))
-
-/-- The units of `ℍ[𝔸_F,a,b]` of norm one form a locally compact group. -/
-instance locallyCompactSpace_normOneUnits : LocallyCompactSpace
-    (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :=
-  (isClosed_normOneUnits F _).isClosedEmbedding_subtypeVal.locallyCompactSpace
+  rw [← unitsMap_mapAlgHom]
+  exact discreteTopology_range_unitsMap
+    (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl)
 
 section Division
 
@@ -123,18 +118,18 @@ instance compactSpace_orbitRelQuotient_rationalUnitsOfNormOne :
     CompactSpace (orbitRel.Quotient (rationalUnitsOfNormOne a b)
       (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])) := by
   have h := compactSpace_orbitRelQuotient_normOneUnits
-    (isBaseChange_mapTwoParams F 𝔸[F] (a : F) (b : F))
-  rwa [unitsMap_mapTwoParams] at h
+    (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl)
+  rwa [unitsMap_mapAlgHom] at h
 
 /-- **`Dˣ 𝔸ˣ \ D(𝔸)ˣ` is compact** for a quaternion division algebra `D = ℍ[F,a,b]`. -/
-theorem compactSpace_orbitRelQuotient_adelicUnits :
+theorem compactSpace_orbitRelQuotient_range_adelicUnitEmbedding_sup_range_algebraMap :
     CompactSpace (orbitRel.Quotient ((adelicUnitEmbedding a b).range ⊔ (Units.map
       (algebraMap 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] : 𝔸[F] →*
         ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])).range : Subgroup _)
       ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) := by
-  have h := compactSpace_orbitRelQuotient_units
-    (isBaseChange_mapTwoParams F 𝔸[F] (a : F) (b : F))
-  rwa [unitsMap_mapTwoParams] at h
+  have h := compactSpace_orbitRelQuotient_range_unitsMap_sup_range_algebraMap
+    (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl)
+  rwa [unitsMap_mapAlgHom] at h
 
 variable [MeasurableSpace (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])]
   [BorelSpace (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])]
@@ -158,7 +153,7 @@ variable (ν : Measure (orbitRel.Quotient (rationalUnitsOfNormOne a b)
 algebra and `ν` a finite right invariant measure on `Dˣ \ D(𝔸)¹`. For a character `c` of a central
 subgroup `Z` of `D(𝔸)¹`, the functions in `L²(Dˣ \ D(𝔸)¹, ν)` on which `Z` acts through `c` form a
 Hilbert direct sum of closed irreducible subrepresentations. -/
-theorem isDiscretelyDecomposable_centralWeight (hZ : Z ≤ Subgroup.center _)
+theorem isDiscretelyDecomposable_centralWeightSubrepresentation (hZ : Z ≤ Subgroup.center _)
     (c : Z →* ℂ) :
     ((lpRightTranslation (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])
       ℂ ℂ 2 ν).centralWeightSubrepresentation hZ c).IsDiscretelyDecomposable := by
@@ -170,7 +165,7 @@ theorem isDiscretelyDecomposable_centralWeight (hZ : Z ≤ Subgroup.center _)
 be a division algebra and `ν` a finite right invariant measure on `Dˣ \ D(𝔸)¹`. For a character `c`
 of a central subgroup `Z` of `D(𝔸)¹`, every irreducible unitary representation of `D(𝔸)¹` has finite
 multiplicity in the part of `L²(Dˣ \ D(𝔸)¹, ν)` on which `Z` acts through `c`. -/
-theorem finiteDimensional_contIntertwiningMap_centralWeight
+theorem finiteDimensional_contIntertwiningMap_centralWeightSubrepresentation
     (hZ : Z ≤ Subgroup.center _) (c : Z →* ℂ) {W : Type*} [NormedAddCommGroup W]
     [InnerProductSpace ℂ W] [CompleteSpace W]
     {σ : ContRepresentation ℂ (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) W}
@@ -181,7 +176,7 @@ theorem finiteDimensional_contIntertwiningMap_centralWeight
   have := (rationalUnitsOfNormOne a b).finiteDimensional_contIntertwiningMap_lpRightTranslation
     (ν := ν) hσ hirr
   rw [ContRepresentation.centralWeightSubrepresentation_eq_subrepresentation]
-  exact ContRepresentation.finiteDimensional_contIntertwiningMap_subrepresentation _
+  exact ContRepresentation.finite_contIntertwiningMap_subrepresentation _
 
 end Division
 

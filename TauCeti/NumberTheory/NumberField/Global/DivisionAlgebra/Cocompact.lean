@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.DivisionAlgebra.NormOne
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeftMulMatrix
@@ -38,7 +37,8 @@ is that it is a domain, which for a finite-dimensional algebra means that it is 
 * `TauCeti.GlobalNumberFields.isCompact_setOf_mem_and_le_ideleNorm_algebraNorm`: the units in a
   compact subset of `A` whose norm is bounded below form a compact subset of `Aˣ`.
 * `TauCeti.GlobalNumberFields.compactSpace_orbitRelQuotient_normOneUnits`: `Dˣ \ D(𝔸)¹` is compact.
-* `TauCeti.GlobalNumberFields.compactSpace_orbitRelQuotient_units`: `Dˣ 𝔸ˣ \ D(𝔸)ˣ` is compact.
+* `TauCeti.GlobalNumberFields.compactSpace_orbitRelQuotient_range_unitsMap_sup_range_algebraMap`:
+  `Dˣ 𝔸ˣ \ D(𝔸)ˣ` is compact.
 
 ## References
 
@@ -56,26 +56,11 @@ open scoped NumberField.AdeleRing NNReal
 
 namespace TauCeti.GlobalNumberFields
 
-/-- In the coordinates of a basis, the inverse of the matrix of `a ↦ t • (g * a)` acts as
-`a ↦ t⁻¹ • (g⁻¹ * a)`. -/
-private theorem inv_scalar_mul_unitsLeftMulMatrix_mulVec {R A ι : Type*} [CommRing R] [Ring A]
-    [Algebra R A] [Fintype ι] [DecidableEq ι] (b : Basis ι R A) (t : Rˣ) (g : Aˣ) (a : A) :
-    ((GeneralLinearGroup.scalar ι t * unitsLeftMulMatrix b g)⁻¹).val *ᵥ b.equivFun a =
-      b.equivFun ((t⁻¹).val • ((g⁻¹).val * a)) := by
-  rw [GeneralLinearGroup.scalar_commute, _root_.mul_inv_rev, ← map_inv, ← map_inv,
-    GeneralLinearGroup.coe_scalar_mul, Matrix.smul_mulVec, coe_unitsLeftMulMatrix, map_smul]
-  exact congrArg _ (Algebra.leftMulMatrix_mulVec_repr b _ a)
-
 variable {K : Type*} [Field K] [NumberField K]
 
 section Compact
 
 variable {A : Type*} [Ring A] [Algebra 𝔸[K] A]
-
-private theorem det_unitsLeftMulMatrix {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Basis ι 𝔸[K] A) (u : Aˣ) : GeneralLinearGroup.det (unitsLeftMulMatrix b u) =
-      Units.map (Algebra.norm 𝔸[K] : A →* 𝔸[K]) u :=
-  Units.ext (val_det_unitsLeftMulMatrix b u)
 
 /-- **Units in a compact set with norm bounded below form a compact set.** Let `A` be an algebra
 over the adeles, free of finite rank, and let `C` be a compact subset of `A` and `c > 0`. Then the
@@ -83,15 +68,14 @@ units of `A` in `C` whose algebra norm has idele norm at least `c` form a compac
 theorem isCompact_setOf_mem_and_le_ideleNorm_algebraNorm [Module.Free 𝔸[K] A]
     [Module.Finite 𝔸[K] A] [TopologicalSpace A] [IsModuleTopology 𝔸[K] A] {C : Set A}
     (hC : IsCompact C) {c : ℝ} (hc : 0 < c) :
-    IsCompact {u : Aˣ | (u : A) ∈ C ∧
-      c ≤ ((ideleNorm (Units.map (Algebra.norm 𝔸[K] : A →* 𝔸[K]) u) : ℝ≥0) : ℝ)} := by
+    IsCompact {u : Aˣ | (u : A) ∈ C ∧ c ≤ ((ideleNorm (Algebra.normUnits 𝔸[K] u) : ℝ≥0) : ℝ)} := by
   classical
   let b := Free.chooseBasis 𝔸[K] A
   convert (isClosedEmbedding_unitsLeftMulMatrix b).isCompact_preimage
     (GeneralLinearGroup.isCompact_setOf_mem_and_le_ideleNorm_det
       (hC.image (continuous_leftMulMatrix b)) hc) using 1
   ext u
-  simp [det_unitsLeftMulMatrix, (Algebra.leftMulMatrix_injective b).eq_iff]
+  simp [(Algebra.leftMulMatrix_injective b).eq_iff]
 
 end Compact
 
@@ -99,9 +83,9 @@ variable {D A : Type*} [Ring D] [IsDomain D] [Algebra K D] [FiniteDimensional K 
   [Algebra 𝔸[K] A] [Algebra K A] [IsScalarTower K 𝔸[K] A] [TopologicalSpace A]
   [IsModuleTopology 𝔸[K] A] {f : D →ₐ[K] A}
 
-/-- **Fujisaki's lemma.** Let `D` be a division algebra over a number field `K` and let `A` be its
-base change to the adeles. There is a compact subset of `Aˣ` into which every unit of norm one is
-moved by left multiplication by some element of `Dˣ`. -/
+/-- **Fujisaki's lemma.** Let `D` be a finite-dimensional division algebra over a number field `K`
+and let `A` be its base change to the adeles. There is a compact subset of `Aˣ` into which every
+unit of norm one is moved by left multiplication by some element of `Dˣ`. -/
 theorem exists_isCompact_forall_exists_unitsMap_mul_mem (hf : IsBaseChange 𝔸[K] f.toLinearMap) :
     ∃ C : Set Aˣ, IsCompact C ∧ ∀ g ∈ normOneUnits K A, ∃ ξ : Dˣ,
       Units.map (f : D →* A) ξ * g ∈ C := by
@@ -125,13 +109,14 @@ theorem exists_isCompact_forall_exists_unitsMap_mul_mem (hf : IsBaseChange 𝔸[
       (IsModuleTopology.continuous_of_linearMap (LinearMap.lsmul 𝔸[K] A (t : 𝔸[K])))
   refine ⟨_, (isCompact_setOf_mem_and_le_ideleNorm_algebraNorm (K := K) hB one_pos).inv,
     fun g hg ↦ ?_⟩
-  let y := GeneralLinearGroup.scalar (Fin (finrank K D)) t * unitsLeftMulMatrix b g
-  have hy : ideleNorm (GeneralLinearGroup.det y) = ideleNorm t ^ finrank K D := by
-    simp only [y, map_mul, det_unitsLeftMulMatrix, mem_normOneUnits_iff.1 hg, mul_one,
-      GeneralLinearGroup.det_scalar, Fintype.card_fin, map_pow]
-  obtain ⟨x, hx0, hx⟩ := GeneralLinearGroup.exists_ne_zero_inv_mulVec_mem y (by
-    rw [hy, Fintype.card_fin, Units.val_pow_eq_pow_val]
-    exact pow_lt_pow_left₀ ht zero_le (finrank_pos (R := K) (M := D)).ne')
+  let y : Aˣ := g * Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A) t
+  have hy : ideleNorm (Algebra.normUnits 𝔸[K] y) = ideleNorm t ^ finrank K D := by
+    rw [map_mul, map_mul, mem_normOneUnits_iff.1 hg, one_mul,
+      Algebra.normUnits_unitsMap_algebraMap, finrank_eq_card_basis b, Fintype.card_fin, map_pow]
+  obtain ⟨x, hx0, hx⟩ := GeneralLinearGroup.exists_ne_zero_inv_mulVec_mem (unitsLeftMulMatrix b y)
+    (by
+      rw [det_unitsLeftMulMatrix, hy, Fintype.card_fin, Units.val_pow_eq_pow_val]
+      exact pow_lt_pow_left₀ ht zero_le (finrank_pos (R := K) (M := D)).ne')
   -- The rational vector `x` is the coordinate vector of a unit `ξ` of `D`, and `g⁻¹ ξ ∈ B`.
   let ξ : Dˣ := (FiniteDimensional.isUnit K (b₀.equivFun.symm.map_ne_zero_iff.2 hx0)).unit
   have hξ : algebraMap K 𝔸[K] ∘ x = b.equivFun (f ξ) := by
@@ -140,8 +125,10 @@ theorem exists_isCompact_forall_exists_unitsMap_mul_mem (hf : IsBaseChange 𝔸[
     rw [← b₀.equivFun_apply, IsUnit.unit_spec, LinearEquiv.apply_symm_apply] at h
     exact h.symm
   have hu : ((g⁻¹ * Units.map (f : D →* A) ξ : Aˣ) : A) ∈ B := by
-    refine ⟨(t⁻¹).val • ((g⁻¹).val * f ξ), ⟨_, ?_, e.symm_apply_apply _⟩, by simp [smul_smul]⟩
-    rw [hξ, inv_scalar_mul_unitsLeftMulMatrix_mulVec] at hx
+    refine ⟨(y⁻¹).val * f ξ, ⟨_, ?_, e.symm_apply_apply _⟩,
+      by simp [y, ← Algebra.smul_def, smul_smul]⟩
+    rw [hξ, ← map_inv, coe_unitsLeftMulMatrix, b.equivFun_apply,
+      Algebra.leftMulMatrix_mulVec_repr] at hx
     simpa [e] using Set.pi_mono (fun _ _ ↦ adeleBox_subset_closedAdeleBox 1) hx
   refine ⟨ξ⁻¹, ?_⟩
   have hinv : (Units.map (f : D →* A) ξ⁻¹ * g)⁻¹ = g⁻¹ * Units.map (f : D →* A) ξ := by
@@ -151,9 +138,9 @@ theorem exists_isCompact_forall_exists_unitsMap_mul_mem (hf : IsBaseChange 𝔸[
   rw [mem_normOneUnits_iff.1 (mul_mem (inv_mem hg) (unitsMap_mem_normOneUnits hf ξ))]
   simp
 
-/-- **Compactness of `Dˣ \ D(𝔸)¹`.** Let `D` be a division algebra over a number field `K` and let
-`A` be its base change to the adeles. The quotient of the units of `A` of norm one by the units of
-`D` is compact. -/
+/-- **Compactness of `Dˣ \ D(𝔸)¹`.** Let `D` be a finite-dimensional division algebra over a number
+field `K` and let `A` be its base change to the adeles. The quotient of the units of `A` of norm one
+by the units of `D` is compact. -/
 theorem compactSpace_orbitRelQuotient_normOneUnits (hf : IsBaseChange 𝔸[K] f.toLinearMap) :
     CompactSpace (MulAction.orbitRel.Quotient
       ((Units.map (f : D →* A)).range.subgroupOf (normOneUnits K A)) (normOneUnits K A)) := by
@@ -163,9 +150,10 @@ theorem compactSpace_orbitRelQuotient_normOneUnits (hf : IsBaseChange 𝔸[K] f.
   obtain ⟨ξ, hξ⟩ := h g g.property
   exact ⟨⟨⟨_, unitsMap_mem_normOneUnits hf ξ⟩, ξ, rfl⟩, hξ⟩
 
-/-- **Compactness modulo scalars.** Let `D` be a division algebra over a number field `K` and let
-`A` be its base change to the adeles. The quotient `Dˣ 𝔸ˣ \ Aˣ` is compact. -/
-theorem compactSpace_orbitRelQuotient_units (hf : IsBaseChange 𝔸[K] f.toLinearMap) :
+/-- **Compactness modulo scalars.** Let `D` be a finite-dimensional division algebra over a number
+field `K` and let `A` be its base change to the adeles. The quotient `Dˣ 𝔸ˣ \ Aˣ` is compact. -/
+theorem compactSpace_orbitRelQuotient_range_unitsMap_sup_range_algebraMap
+    (hf : IsBaseChange 𝔸[K] f.toLinearMap) :
     CompactSpace (MulAction.orbitRel.Quotient ((Units.map (f : D →* A)).range ⊔
       (Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A)).range : Subgroup Aˣ) Aˣ) := by
   obtain ⟨C, hC, h⟩ := exists_isCompact_forall_exists_unitsMap_mul_mem hf
