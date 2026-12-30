@@ -64,38 +64,6 @@ noncomputable section
 open Set MeasureTheory TopologicalSpace
 open scoped ENNReal Gradient InnerProductSpace Topology
 
-namespace TopologicalSpace.Opens
-
-open TauCeti
-
-variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-  {S T : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ)}
-
-variable (Ω p S) in
-/-- The subspace of `W^{1,p}(Ω)` whose elements agree almost everywhere on `Ω` with
-a function in `S`. This realizes a space of finite element representatives in Sobolev space. -/
-def submoduleW1pOf : Submodule ℝ (W1p volume Ω p) where
-  carrier := {u | ∃ v ∈ S, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v}
-  zero_mem' := ⟨0, zero_mem _, W1p.value_zero_ae⟩
-  add_mem' := by
-    rintro u w ⟨v, hv, huv⟩ ⟨v', hv', hwv⟩
-    exact ⟨v + v', add_mem hv hv', W1p.value_add_ae_of_ae_eq huv hwv⟩
-  smul_mem' := by
-    rintro c u ⟨v, hv, huv⟩
-    exact ⟨c • v, Submodule.smul_mem _ c hv, W1p.value_smul_ae_of_ae_eq c huv⟩
-
-/-- Membership in the Sobolev space represented by `S` amounts to having a representative in
-`S` almost everywhere on `Ω`. -/
-theorem mem_submoduleW1pOf_iff {u : W1p volume Ω p} :
-    u ∈ Ω.submoduleW1pOf p S ↔ ∃ v ∈ S, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v :=
-  Iff.rfl
-
-/-- Enlarging the space of representatives enlarges the corresponding Sobolev subspace. -/
-theorem submoduleW1pOf_mono (h : S ≤ T) : Ω.submoduleW1pOf p S ≤ Ω.submoduleW1pOf p T :=
-  fun _ ⟨v, hv, huv⟩ ↦ ⟨v, h hv, huv⟩
-
-end TopologicalSpace.Opens
-
 namespace TauCeti
 
 namespace SimplicialMesh
@@ -166,7 +134,7 @@ function. -/
 theorem mem_lagrangeSubmoduleW1p_iff {u : W1p volume Ω p} :
     u ∈ M.lagrangeSubmoduleW1p k Ω p ↔
       ∃ v ∈ M.lagrangeSpace k, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v :=
-  Iff.rfl
+  Opens.mem_submoduleW1pOf_iff
 
 /-- Constant Sobolev functions belong to the Lagrange space of every degree on the mesh
 domain, even though the global representatives must vanish outside the mesh. -/
@@ -222,7 +190,8 @@ instance finiteDimensional_lagrangeSubmoduleW1p :
     exact hx.trans hy.symm
   have : FiniteDimensional ℝ G := FiniteDimensional.of_injective _ hinj
   refine Submodule.finiteDimensional_of_le (S₂ := G.map (LinearMap.snd ℝ _ _)) ?_
-  rintro u ⟨v, hv, huv⟩
+  intro u hu
+  obtain ⟨v, hv, huv⟩ := M.mem_lagrangeSubmoduleW1p_iff.mp hu
   exact ⟨(⟨v, hv⟩, u), huv, rfl⟩
 
 /-- The Lagrange finite element functions in `W^{1,p}_0(Ω)` form a finite-dimensional space, for
@@ -254,7 +223,8 @@ variable (k p) in
 mesh domain. -/
 private def lagrangeToW1p :
     M.lagrangeSpace k →ₗ[ℝ] M.lagrangeSubmoduleW1p k M.domainOpens p where
-  toFun v := ⟨M.lagrangeW1p p v, v, v.property, M.value_lagrangeW1p_ae v⟩
+  toFun v := ⟨M.lagrangeW1p p v,
+    M.mem_lagrangeSubmoduleW1p_iff.mpr ⟨v, v.property, M.value_lagrangeW1p_ae v⟩⟩
   map_add' v w := Subtype.ext <| W1p.ext_value_ae <| (M.value_lagrangeW1p_ae (v + w)).trans
     (W1p.value_add_ae_of_ae_eq (M.value_lagrangeW1p_ae v) (M.value_lagrangeW1p_ae w)).symm
   map_smul' c v := Subtype.ext <| W1p.ext_value_ae <| (M.value_lagrangeW1p_ae (c • v)).trans
@@ -275,7 +245,7 @@ private theorem lagrangeToW1p_bijective : Function.Bijective (M.lagrangeToW1p k 
     have hv := M.value_lagrangeW1p_ae (p := p) v
     rw [hvw] at hv
     exact hv.symm.trans (M.value_lagrangeW1p_ae w)
-  · obtain ⟨v, hv, huv⟩ := u.property
+  · obtain ⟨v, hv, huv⟩ := M.mem_lagrangeSubmoduleW1p_iff.mp u.property
     exact ⟨⟨v, hv⟩,
       Subtype.ext (W1p.ext_value_ae ((M.value_lagrangeW1p_ae ⟨v, hv⟩).trans huv.symm))⟩
 

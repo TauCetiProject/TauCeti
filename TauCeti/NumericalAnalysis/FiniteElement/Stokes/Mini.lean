@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Bubble.Space
-public import TauCeti.NumericalAnalysis.Galerkin.Mixed.Stokes.Stability
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
-import TauCeti.Analysis.Sobolev.LipschitzDomain.Pressure
-import TauCeti.Analysis.Sobolev.W1p.Divergence.Basic
+public import TauCeti.NumericalAnalysis.Galerkin.Mixed.Stokes.LipschitzDomain
 import TauCeti.NumericalAnalysis.FiniteElement.Bubble.MiniElement
 import TauCeti.NumericalAnalysis.FiniteElement.ConnectedStars
 
@@ -20,9 +17,10 @@ The scalar velocity space consists of zero-boundary functions represented by sum
 of continuous piecewise affine functions and cell bubbles. The pressure space is the
 continuous piecewise affine space, with the mean removed in the inf-sup condition.
 
-A single coordinate direction suffices to test each pressure. The componentwise
-gradient bound of the MINI Fortin operator preserves this feature and gives one
-inf-sup constant on a shape-regular family of meshes.
+Summing the squared componentwise gradient estimates gives a uniform bound for
+the MINI Fortin operator on a shape-regular family of meshes. The criterion
+`TopologicalSpace.Opens.IsUniformStokesStable.of_fortin_of_isLipschitzDomain`
+then gives one inf-sup constant for the whole family.
 
 ## References
 
@@ -35,42 +33,12 @@ inf-sup constant on a shape-regular family of meshes.
 public section
 
 open MeasureTheory TopologicalSpace
-open scoped Distributions Gradient
 
 namespace TauCeti.SimplicialMesh
 
 variable {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ (Fin d))}
 
 local notation "X" => EuclideanSpace ℝ (Fin d)
-local notation "H" => W1p volume Ω 2
-local notation "V" => W1p0 volume Ω 2
-
--- Use the componentwise Fortin bound before taking the norm of the gradient matrix.
-omit [NeZero d] in
-private theorem sqrt_sum_sq_norm_gradient_le_of_single {i : Fin d} {u : V} {v : Fin d → V} {C : ℝ}
-    (h : ∀ j, ‖W1p.gradient (v j : H)‖ ≤ C * ‖W1p.gradient ((Pi.single i u : Fin d → V) j : H)‖) :
-    Real.sqrt (∑ j, ‖W1p.gradient (v j : H)‖ ^ 2) ≤ C * ‖W1p.gradient (u : H)‖ := by
-  have hz (j) (hj : j ≠ i) : ‖W1p.gradient (v j : H)‖ = 0 := by
-    refine le_antisymm ?_ (norm_nonneg _)
-    simpa [Pi.single_eq_of_ne hj] using h j
-  rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ _) (fun j _ hj ↦ by simp [hz j hj]),
-    Real.sqrt_sq (norm_nonneg _)]
-  simpa using h i
-
-omit [NeZero d] in
-private theorem integral_single_gradient_mul (i : Fin d) (φ : 𝓓(Ω, ℝ))
-    (u : V) (hu : W1p.gradient (u : H) = gradientTestFunctionLp 2 φ)
-    (q : Lp ℝ 2 (volume.restrict (Ω : Set X))) :
-    (∫ x in Ω, (∑ j, W1p.gradient ((Pi.single i u : Fin d → V) j : H) x j) * q x) =
-      ∫ x in Ω, q x * ∇ (φ : X → ℝ) x i := by
-  refine integral_congr_ae ?_
-  filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) 2 φ,
-    Lp.coeFn_zero X 2 (volume.restrict (Ω : Set X))] with x hx hz
-  rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ _)]
-  · rw [Pi.single_eq_same, hu, hx, mul_comm]
-  · intro j _ hj
-    rw [Pi.single_eq_of_ne hj, Submodule.coe_zero, map_zero, hz]
-    simp
 
 /-- **Uniform MINI inf-sup condition.** On any shape-regular family of meshes of a
 connected Lipschitz domain, piecewise affine velocities enriched by cell bubbles
@@ -86,35 +54,27 @@ theorem isUniformStokesStable_mini {E : Type*} [NormedAddCommGroup E] [NormedSpa
   have hb : Bornology.IsBounded (Ω : Set X) := by
     rw [← hT 0]
     exact (T 0).isCompact_domain.isBounded.subset (T 0).domainOpens_subset_domain
-  have : IsFiniteMeasure (volume.restrict (Ω : Set X)) :=
-    isFiniteMeasure_restrict.mpr hb.measure_lt_top.ne
-  obtain ⟨β, hβ, htest⟩ := hΩ.exists_lt_integral_mul_gradient hb hc
   obtain ⟨C, hC, hF⟩ := exists_mini_fortin_norm_gradient_le (d := d) (p := 2) (by simp) σ
-  refine Opens.isUniformStokesStable_iff.mpr ⟨β / (C + 1), by positivity, fun n q hq hz ↦ ?_⟩
-  by_cases h : W1p.value q = 0
-  · refine ⟨0, fun _ ↦ zero_mem _, by simp, ?_⟩
-    rw [h, ← W1p.inner_divergenceL]
-    simp
-  obtain ⟨i, φ, he, hφ⟩ := htest _ hz h (‖W1p.value q‖ / (C + 1)) (by positivity)
-  let u : V := ⟨W1p.ofTestFunctionₗ volume Ω 2 φ, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩
-  have hu : W1p.gradient (u : H) = gradientTestFunctionLp 2 φ := W1p.gradient_ofTestFunctionₗ φ
-  have hp := integral_single_gradient_mul i φ u hu (W1p.value q)
+  refine Opens.IsUniformStokesStable.of_fortin_of_isLipschitzDomain hΩ hb hc hC ?_
+  intro n u
   obtain rfl := hT n
   have hcell (j) : ((T n).cell j).cellDiam ≤ σ * ((T n).cell j).cellInball := by
     simpa only [Affine.Simplex.cellDiam_def, Affine.Simplex.cellInball_def] using
       isShapeRegular_iff.mp hσ n j
   obtain ⟨v, hv, hpair, hgrad⟩ := hF (T n) hcell
-    ((T n).hasConnectedStars_of_isLipschitzDomain hΩ) (Pi.single i u)
+    ((T n).hasConnectedStars_of_isLipschitzDomain hΩ) u
   refine ⟨v, fun j ↦ (T n).mem_miniSubmoduleW1p0_iff.mpr (hv j), ?_, ?_⟩
-  · refine (sqrt_sum_sq_norm_gradient_le_of_single hgrad).trans ?_
-    rw [hu, he, ← mul_div_assoc, div_le_iff₀ (by positivity)]
-    nlinarith [norm_nonneg (W1p.value q)]
-  · obtain ⟨f, hf, hqf⟩ := (T n).mem_lagrangeSubmoduleW1p_iff.mp hq
+  · intro q hq
+    obtain ⟨f, hf, hqf⟩ := (T n).mem_lagrangeSubmoduleW1p_iff.mp hq
     have hcongr (g : X → ℝ) :
         (∫ x in (T n).domainOpens, g x * W1p.value q x) =
           ∫ x in (T n).domainOpens, g x * f x :=
       integral_congr_ae (hqf.mono fun _ hx ↦ congrArg (_ * ·) hx)
-    rw [hcongr, hpair f hf, ← hcongr, hp]
-    exact le_of_eq_of_le (by ring) hφ.le
+    rw [hcongr, hpair f hf, ← hcongr]
+  · -- Sum the componentwise estimates for an arbitrary input velocity.
+    rw [← Real.sqrt_sq hC, ← Real.sqrt_mul (sq_nonneg C), Finset.mul_sum]
+    exact Real.sqrt_le_sqrt (Finset.sum_le_sum fun j _ ↦ by
+      rw [← mul_pow]
+      exact pow_le_pow_left₀ (norm_nonneg _) (hgrad j) 2)
 
 end TauCeti.SimplicialMesh
