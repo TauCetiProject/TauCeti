@@ -130,8 +130,7 @@ theorem exists_kottwitzInvariant_mapDomain_multiplicativeGroupComodule_eq (m : �
     rw [← Algebra.coe_normUnits, map_zpow, Units.val_zpow_eq_zpow_val, Algebra.coe_normUnits]
   refine ⟨.mk _ ((WeilRestriction.multiplicativeGroupPoints E K (Breve E)).symm u), ?_⟩
   rw [kottwitzInvariant_mapDomain_multiplicativeGroupComodule, MulEquiv.apply_symm_apply, hu, hN,
-    Valuation.ord_zpow, Valuation.ord_def, hy.discreteNormalization_eq_exp_neg_one]
-  simp
+    Valuation.ord_zpow, hy.ord_discreteNormalization, mul_one]
 
 /-- **The basic element of `B(GL_n, {μ})` comes from `Res_{K/E} 𝔾ₘ`**, for every tuple `μ` of
 integers and every extension `K/E` of degree `n`. By `isBasic_mapDomain_multiplicativeGroupComodule`
