@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Hilbertian.SeveralParameters.LocalConditions
+public import TauCeti.FieldTheory.Hilbertian.SeveralParameters.Basic
+public import Mathlib.NumberTheory.NumberField.Basic
+public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import Mathlib.RingTheory.Ideal.Int
-import Mathlib.RingTheory.MvPolynomial.Localization
+import TauCeti.FieldTheory.Hilbertian.NumberField
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.MvPolynomial.FractionRing
+import TauCeti.RingTheory.Polynomial.RationalRoot
 import TauCeti.NumberTheory.Chebotarev.Primes.WithoutRoots
 
 /-!
@@ -20,11 +25,13 @@ numbers. In particular a polynomial `H ∈ K[T_σ][Y]` that is irreducible and o
 `Y` has an irreducible specialization `H(t₀, Y)` at some `t₀ ∈ ℤ^σ`
 (`Polynomial.exists_irreducible_map_eval`).
 
-If `H(t₀, Y)` is irreducible of degree at least two, then `H(t, Y)` has no root in `K` for all `t`
+If the leading coefficient of `H` does not vanish at `t₀` and `H(t₀, Y)` is irreducible of degree
+at least two, then `H(t, Y)` has no root in `K` for all `t`
 in the residue class of `t₀` modulo suitable primes: infinitely many primes `𝔭` of `𝓞 K`, with
 `t ∈ (𝓞 K)^σ` (`TauCeti.infinite_setOf_forall_not_isRoot_map_eval`), and infinitely many rational
-primes, with `t ∈ ℤ^σ` (`TauCeti.infinite_setOf_prime_forall_not_isRoot_map_eval`). Together the
-two steps give Schinzel's lemma (`Polynomial.exists_prime_forall_not_isRoot_map_eval`): an
+primes, with `t ∈ ℤ^σ` (`TauCeti.infinite_setOf_prime_forall_not_isRoot_map_eval`). Choosing `t₀`
+with nonvanishing leading coefficient gives Schinzel's lemma
+(`Polynomial.exists_prime_forall_not_isRoot_map_eval`): an
 irreducible `H` of degree at least two in `Y` has a residue class in `ℤ^σ`, modulo a prime not
 dividing a given `N ≠ 0`, on which `H(t, Y)` never has a root in `K`.
 
@@ -33,7 +40,9 @@ dividing a given `N ≠ 0`, on which `H(t, Y)` never has a root in `K`.
 After clearing denominators `H` has coefficients in `𝓞 K`. By the Chebotarev density theorem
 `H(t₀, Y)` has no root modulo `𝔭` for infinitely many `𝔭`
 (`TauCeti.infinite_setOf_forall_eval_notMem`). Discard the finitely many `𝔭` that contain the
-leading coefficient of `H(t₀, Y)`. If `t ≡ t₀ (mod 𝔭)`, then `H(t, Y) ≡ H(t₀, Y) (mod 𝔭)`, and a
+leading coefficient of `H(t₀, Y)`. By hypothesis this specialization has the same degree as `H`,
+so its leading coefficient is that of `H` evaluated at `t₀`. Thus for `t ≡ t₀ (mod 𝔭)` the leading
+coefficient of `H(t, Y)` remains nonzero modulo `𝔭` and `H(t, Y) ≡ H(t₀, Y) (mod 𝔭)`. Any
 root of `H(t, Y)` in `K` is integral at `𝔭`, so that it reduces to a root of `H(t₀, Y)` modulo `𝔭`.
 
 ## References
@@ -49,62 +58,17 @@ root of `H(t, Y)` in `K` is integral at `𝔭`, so that it reduces to a root of 
 public section
 
 open Polynomial IsDedekindDomain
-open scoped NumberField nonZeroDivisors
-
-/-- Let `O` be integrally closed in its total ring of fractions `K` and `φ` a ring homomorphism from
-`O` to a field that does not kill the leading coefficient of `g ∈ O[X]`. If `g` has a root in `K`,
-then the image of `g` under `φ` has a root. -/
-private theorem Polynomial.exists_isRoot_map_of_isRoot_map_algebraMap {O K k : Type*} [CommRing O]
-    [IsIntegrallyClosed O] [CommRing K] [Algebra O K] [IsFractionRing O K] [Field k] (φ : O →+* k)
-    {g : O[X]} (hg : φ g.leadingCoeff ≠ 0) {z : K} (hz : (g.map (algebraMap O K)).IsRoot z) :
-    ∃ w, (g.map φ).IsRoot w := by
-  have hinj : Function.Injective (algebraMap O K) := IsFractionRing.injective O K
-  rw [IsRoot.def, eval_map] at hz
-  have hdeg : 1 ≤ g.natDegree := by
-    by_contra! h
-    rw [eq_C_of_natDegree_eq_zero (Nat.lt_one_iff.1 h), eval₂_C, map_eq_zero_iff _ hinj] at hz
-    rw [leadingCoeff, Nat.lt_one_iff.1 h, hz, map_zero] at hg
-    exact hg rfl
-  -- The product `u` of the root and the leading coefficient is a root in `O` of a monic polynomial.
-  obtain ⟨u, hu⟩ := IsIntegrallyClosed.isIntegral_iff.1 (isIntegral_leadingCoeff_smul g z hz)
-  have hu0 : g.integralNormalization.eval u = 0 := hinj <| by
-    rw [map_zero, ← eval₂_at_apply, hu, Algebra.smul_def,
-      integralNormalization_eval₂_leadingCoeff_mul hdeg, hz, mul_zero]
-  refine ⟨(φ g.leadingCoeff)⁻¹ * φ u, ?_⟩
-  have h := integralNormalization_eval₂_leadingCoeff_mul hdeg φ ((φ g.leadingCoeff)⁻¹ * φ u)
-  rw [mul_inv_cancel_left₀ hg, eval₂_at_apply, hu0, map_zero, eq_comm, mul_eq_zero] at h
-  rw [IsRoot.def, eval_map]
-  exact h.resolve_left (pow_ne_zero _ hg)
-
-attribute [local instance] MvPolynomial.algebraMvPolynomial in
-/-- Clearing denominators in a polynomial `H` over `K[T_σ]`, where `K` is the fraction field of
-`O`: for some nonzero `c ∈ O` the specializations of `c H` at points of `O^σ` are those of a
-polynomial over `O[T_σ]`. -/
-private theorem Polynomial.exists_ne_zero_map_eval_eq_C_mul (O : Type*) {K σ : Type*} [CommRing O]
-    [Nontrivial O] [CommRing K] [Algebra O K] [IsFractionRing O K] (H : (MvPolynomial σ K)[X]) :
-    ∃ c : O, c ≠ 0 ∧ ∃ G : (MvPolynomial σ O)[X], ∀ t : σ → O,
-      (G.map (MvPolynomial.eval t)).map (algebraMap O K) =
-        C (algebraMap O K c) * H.map (MvPolynomial.eval fun i ↦ algebraMap O K (t i)) := by
-  obtain ⟨_, ⟨c, hc, rfl⟩, hG⟩ := IsLocalization.integerNormalization_spec
-    (O⁰.map (MvPolynomial.C (σ := σ))) H
-  refine ⟨c, nonZeroDivisors.ne_zero hc,
-    IsLocalization.integerNormalization (O⁰.map (MvPolynomial.C (σ := σ))) H, fun t ↦ ?_⟩
-  have h := congrArg (map (MvPolynomial.eval fun i ↦ algebraMap O K (t i))) hG
-  rw [Polynomial.map_map] at h
-  rw [Polynomial.map_map]
-  convert h using 1
-  · congr 1
-    ext <;> simp
-  · rw [Algebra.smul_def, Polynomial.map_mul]
-    simp
+open scoped NumberField
 
 namespace TauCeti
 
 variable {K : Type*} [Field K] [NumberField K] {σ : Type*}
 
-/-- The case of finitely many parameters of `hilbert_irreducibility_intCast`. -/
-private theorem hilbert_irreducibility_intCast_of_finite [Finite σ]
-    {s : Finset (MvPolynomial σ K)[X]}
+/-- **Hilbert's irreducibility theorem with integral points.** Let `K` be a number field and `σ` a
+set of parameters. For every finite family `s` of polynomials in `K[T_σ][Y]` irreducible over the
+field `K(T_σ)` and every nonzero `g ∈ K[T_σ]` there is a point `t ∈ ℤ^σ` with `g(t) ≠ 0` at which
+every `f(t, Y)`, for `f ∈ s`, is irreducible of the same degree as `f`. -/
+theorem hilbert_irreducibility_intCast {s : Finset (MvPolynomial σ K)[X]}
     (hs : ∀ f ∈ s, Irreducible (f.map (algebraMap _ (FractionRing (MvPolynomial σ K)))))
     {g : MvPolynomial σ K} (hg : g ≠ 0) :
     ∃ t : σ → ℤ, MvPolynomial.eval (fun i ↦ (t i : K)) g ≠ 0 ∧
@@ -117,54 +81,6 @@ private theorem hilbert_irreducibility_intCast_of_finite [Finite σ]
   choose a ha using htD
   obtain rfl : (fun i ↦ (a i : K)) = t := funext ha
   exact ⟨a, ht⟩
-
-/-- **Hilbert's irreducibility theorem with integral points.** Let `K` be a number field and `σ` a
-set of parameters. For every finite family `s` of polynomials in `K[T_σ][Y]` irreducible over the
-field `K(T_σ)` and every nonzero `g ∈ K[T_σ]` there is a point `t ∈ ℤ^σ` with `g(t) ≠ 0` at which
-every `f(t, Y)`, for `f ∈ s`, is irreducible of the same degree as `f`. -/
-theorem hilbert_irreducibility_intCast {s : Finset (MvPolynomial σ K)[X]}
-    (hs : ∀ f ∈ s, Irreducible (f.map (algebraMap _ (FractionRing (MvPolynomial σ K)))))
-    {g : MvPolynomial σ K} (hg : g ≠ 0) :
-    ∃ t : σ → ℤ, MvPolynomial.eval (fun i ↦ (t i : K)) g ≠ 0 ∧
-      ∀ f ∈ s, (f.map (MvPolynomial.eval fun i ↦ (t i : K))).natDegree = f.natDegree ∧
-        Irreducible (f.map (MvPolynomial.eval fun i ↦ (t i : K))) := by
-  classical
-  -- Only the finite set `τ` of parameters occurs in `g` and in the members of `s`.
-  let τ : Finset σ := g.vars ∪ s.biUnion fun f ↦ f.support.biUnion fun n ↦ (f.coeff n).vars
-  let ρ : MvPolynomial τ K →+* MvPolynomial σ K :=
-    (MvPolynomial.rename ((↑) : τ → σ)).toRingHom
-  have hρ : Function.Injective ρ := MvPolynomial.rename_injective _ Subtype.val_injective
-  have hrange {p : MvPolynomial σ K} (hp : p.vars ⊆ τ) : ∃ q, ρ q = p :=
-    MvPolynomial.exists_rename_eq_of_vars_subset_range p _ Subtype.val_injective (by simpa using hp)
-  obtain ⟨g', hg'⟩ := hrange (p := g) Finset.subset_union_left
-  have hlift (f : s) : ∃ q : (MvPolynomial τ K)[X], q.map ρ = f := by
-    refine (mem_map_range ρ).2 fun n ↦ ?_
-    by_cases hn : (f : (MvPolynomial σ K)[X]).coeff n = 0
-    · exact hn ▸ zero_mem _
-    · exact hrange <| (Finset.subset_biUnion_of_mem (fun n ↦ (f.val.coeff n).vars)
-        (mem_support_iff.2 hn)).trans <| (Finset.subset_biUnion_of_mem (fun f ↦
-          f.support.biUnion fun n ↦ (f.coeff n).vars) f.property).trans Finset.subset_union_right
-  choose q hq using hlift
-  obtain ⟨t, hgt, ht⟩ := hilbert_irreducibility_intCast_of_finite (s := Finset.univ.image q) (by
-    simp only [Finset.mem_image, Finset.mem_univ, true_and, forall_exists_index,
-      forall_apply_eq_imp_iff]
-    intro f
-    let ψ := IsFractionRing.map (K := FractionRing (MvPolynomial τ K))
-      (L := FractionRing (MvPolynomial σ K)) hρ
-    have hψ : Irreducible (((q f).map (algebraMap _ (FractionRing (MvPolynomial τ K)))).map ψ) := by
-      convert hs f f.property using 1
-      rw [← hq f, Polynomial.map_map, Polynomial.map_map]
-      exact congrArg (map · (q f)) (IsLocalization.map_comp _)
-    have h0 := (Polynomial.map_ne_zero_iff ψ.injective).1 hψ.ne_zero
-    exact ((isPrimitive_iff_ne_zero _).2 h0).irreducible_of_irreducible_map_of_leadingCoeff_ne_zero
-      ((map_ne_zero ψ).2 (leadingCoeff_ne_zero.2 h0)) hψ) ((map_ne_zero_iff ρ hρ).1 (hg' ▸ hg))
-  have heval : (MvPolynomial.eval fun i ↦ ((if h : i ∈ τ then t ⟨i, h⟩ else 0 : ℤ) : K)).comp ρ =
-      MvPolynomial.eval fun i ↦ (t i : K) := by
-    ext <;> simp [ρ]
-  refine ⟨fun i ↦ if h : i ∈ τ then t ⟨i, h⟩ else 0, ?_, fun f hf ↦ ?_⟩
-  · rwa [← hg', ← RingHom.comp_apply, heval]
-  · have h := ht _ (Finset.mem_image_of_mem q (Finset.mem_univ ⟨f, hf⟩))
-    rwa [← natDegree_map_eq_of_injective hρ, hq, ← heval, ← Polynomial.map_map, hq] at h
 
 /-- **Residue classes without a root, for primes of `𝓞 K`.** Let `K` be a number field,
 `H ∈ K[T_σ][Y]` and `t₀ ∈ (𝓞 K)^σ` a point at which the leading coefficient of `H` does not vanish

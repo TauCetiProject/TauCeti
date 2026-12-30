@@ -48,9 +48,9 @@ namespace TauCeti
 
 open RationalSpecialization
 
-variable {K : Type*} [Field K] [NumberField K] {σ : Type*} [Finite σ]
+variable {K : Type*} [Field K] [NumberField K] {σ : Type*}
 
-/-- **Hilbert's irreducibility theorem** over a number field `K`, for a finite set `σ` of
+/-- **Hilbert's irreducibility theorem** over a number field `K`, for any set `σ` of
 parameters. For every finite family `s` of polynomials in `K[T_σ][Y]` irreducible over the field
 `K(T_σ)` and every nonzero `g ∈ K[T_σ]` there is a point `t ∈ K^σ` with `g(t) ≠ 0` at which every
 `f(t, Y)`, for `f ∈ s`, is irreducible of the same degree as `f`. -/
@@ -61,6 +61,8 @@ theorem hilbert_irreducibility {s : Finset (MvPolynomial σ K)[X]}
       ∀ f ∈ s, (f.map (MvPolynomial.eval t)).natDegree = f.natDegree ∧
         Irreducible (f.map (MvPolynomial.eval t)) :=
   (isHilbertian_of_numberField K).exists_eval_ne_zero_forall_irreducible_map_eval hs hg
+
+variable [Finite σ]
 
 /-- **Hilbert irreducibility in several parameters with open local conditions.** Let `K` be a number
 field, `S` a finite set of places of `K`, and `W w` a nonempty open subset of `K_w^σ` for each
@@ -95,6 +97,7 @@ theorem exists_eval_ne_zero_forall_irreducible_map_eval_forall_algebraMap_mem
       exact ⟨x, hx, hxS⟩) hs hg
   exact ⟨t, hgt, hst, fun w hw ↦ (hU w hw).2 fun i _ ↦ htD i w hw⟩
 
+omit [Finite σ] in
 /-- **Hilbert irreducibility in several parameters with local conditions.** Let `K` be a number
 field, `S` a finite set of places of `K`, `z w ∈ K^σ` targets and `ε > 0`. For every finite family
 `s` of polynomials in `K[T_σ][Y]` irreducible over the field `K(T_σ)` and every nonzero `g ∈ K[T_σ]`
