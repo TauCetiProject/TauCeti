@@ -21,7 +21,7 @@ This file introduces the two PA-degree complexity predicates on instance–solut
 It establishes the equivalence of `AdmitsPASolutions` with requiring only `Y ≤_T D`, the
 implications with `CodesJump` and `AdmitsComputableSolutions`, preservation of `CodesPA` under
 `≤_c`, preservation of `AdmitsPASolutions` under finite adaptive computable reducibility (and hence
-under `≤_c`, using PA-degree density `IsPAOver.exists_between`), and the immediate consequences for
+under `≤_c`, using PA-degree density `IsPAOver.exists_between`), and the `CodesPA` consequences for
 `Problem.tj` and `Problem.kl`.
 
 ## Main definitions
@@ -35,18 +35,15 @@ under `≤_c`, using PA-degree density `IsPAOver.exists_between`), and the immed
   requiring only `Y ≤_T D`.
 * `TauCeti.ReverseMathematics.Problem.CodesJump.codesPA`,
   `TauCeti.ReverseMathematics.Problem.CodesPA.not_admitsComputableSolutions`,
-  `TauCeti.ReverseMathematics.Problem.AdmitsComputableSolutions.admitsPASolutions`,
-  `TauCeti.ReverseMathematics.Problem.CodesJump.not_admitsPASolutions`: relations among complexity
-  predicates.
+  `TauCeti.ReverseMathematics.Problem.AdmitsComputableSolutions.admitsPASolutions`: relations among
+  complexity predicates.
 * `TauCeti.ReverseMathematics.ComputesInApps.exists_turingReducible_of_isPAOver`,
   `TauCeti.ReverseMathematics.ComputableReducibleIter.admitsPASolutions`,
   `TauCeti.ReverseMathematics.ComputableReducible.codesPA`,
   `TauCeti.ReverseMathematics.ComputableReducible.admitsPASolutions`: preservation under `≤_c`
   and finite adaptive computable reducibility.
 * `TauCeti.ReverseMathematics.Problem.tj_codesPA`,
-  `TauCeti.ReverseMathematics.Problem.kl_codesPA`,
-  `TauCeti.ReverseMathematics.Problem.tj_not_admitsPASolutions`,
-  `TauCeti.ReverseMathematics.Problem.kl_not_admitsPASolutions`: PA properties of `TJ` and `KL`.
+  `TauCeti.ReverseMathematics.Problem.kl_codesPA`: PA-coding properties of `TJ` and `KL`.
 
 ## References
 
@@ -125,16 +122,6 @@ theorem AdmitsComputableSolutions.admitsPASolutions (hP : P.AdmitsComputableSolu
   exact ⟨Y, hY, Set.join_turingReducible (hYX.trans (hXA.trans hDA.turingReducible))
     hDA.turingReducible⟩
 
-/-- No problem coding the jump admits solutions in PA degrees (using a low Scott set). -/
-theorem CodesJump.not_admitsPASolutions (hP : P.CodesJump) : ¬P.AdmitsPASolutions := by
-  intro hPA
-  obtain ⟨S, hS, hlow⟩ := exists_low_scottSet
-  obtain ⟨_, hmem⟩ := isScottSet_iff_forall_exists_isPAOver.1 hS
-  obtain ⟨D, hDS, hD⟩ := hmem ∅ hS.empty_mem
-  obtain ⟨X, hX, hXA, hsol⟩ := codesJump_iff.1 hP ∅
-  obtain ⟨Y, hY, hYD⟩ := hPA ∅ D hD X hX hXA
-  exact Set.not_low_jump ∅ ((hlow D hDS).of_turingReducible ((hsol Y hY).trans hYD))
-
 /-- The Turing jump problem codes PA degrees. -/
 theorem tj_codesPA : tj.CodesPA :=
   tj_codesJump.codesPA
@@ -142,14 +129,6 @@ theorem tj_codesPA : tj.CodesPA :=
 /-- König's lemma codes PA degrees. -/
 theorem kl_codesPA : kl.CodesPA :=
   kl_codesJump.codesPA
-
-/-- The Turing jump problem does not admit solutions in PA degrees. -/
-theorem tj_not_admitsPASolutions : ¬tj.AdmitsPASolutions :=
-  tj_codesJump.not_admitsPASolutions
-
-/-- König's lemma does not admit solutions in PA degrees. -/
-theorem kl_not_admitsPASolutions : ¬kl.AdmitsPASolutions :=
-  kl_codesJump.not_admitsPASolutions
 
 end Problem
 

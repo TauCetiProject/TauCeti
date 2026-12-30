@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.Problem.PA
 import TauCeti.SecondOrderArithmetic.OmegaModels.ConeAvoidance
+import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 import TauCeti.SecondOrderArithmetic.OmegaModels.LowBasis
 
 /-!
@@ -44,6 +45,10 @@ adaptive applications of `Problem.wkl`.
   `TauCeti.ReverseMathematics.admitsPASolutions_iff_strongComputableReducible_wkl`,
   `TauCeti.ReverseMathematics.codesPA_iff_wkl_computableReducible`: universal characterizations of
   `Problem.wkl`.
+* `TauCeti.ReverseMathematics.Problem.CodesJump.not_admitsPASolutions`,
+  `TauCeti.ReverseMathematics.Problem.tj_not_admitsPASolutions`,
+  `TauCeti.ReverseMathematics.Problem.kl_not_admitsPASolutions`: problems coding the jump (in
+  particular `TJ` and `KL`) do not admit solutions in PA degrees.
 * `TauCeti.ReverseMathematics.id_strongWeihrauchReducible_wkl`,
   `TauCeti.ReverseMathematics.not_wkl_omegaModelReducible_id`,
   `TauCeti.ReverseMathematics.wkl_computableReducible_tj`,
@@ -170,6 +175,23 @@ theorem codesPA_iff_wkl_computableReducible {P : Problem} :
         Set.turingReducible_join_right Set.turingReducible_join_left)⟩
   · intro h
     exact h.codesPA Problem.wkl_codesPA
+
+namespace Problem
+
+/-- No problem coding the jump admits solutions in PA degrees. -/
+theorem CodesJump.not_admitsPASolutions {P : Problem} (hP : P.CodesJump) :
+    ¬P.AdmitsPASolutions :=
+  fun h => wkl_not_codesJump ((admitsPASolutions_iff_computableReducible_wkl.1 h).codesJump hP)
+
+/-- The Turing jump problem does not admit solutions in PA degrees. -/
+theorem tj_not_admitsPASolutions : ¬tj.AdmitsPASolutions :=
+  tj_codesJump.not_admitsPASolutions
+
+/-- König's lemma does not admit solutions in PA degrees. -/
+theorem kl_not_admitsPASolutions : ¬kl.AdmitsPASolutions :=
+  kl_codesJump.not_admitsPASolutions
+
+end Problem
 
 /-! ### Strict `ω`-model separations -/
 

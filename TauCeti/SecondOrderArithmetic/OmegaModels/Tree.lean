@@ -624,6 +624,7 @@ theorem IsInfiniteTree.exists_isPath_turingReducible_jump {X : Set ℕ} {T : Set
 
 /-- Taking the even-indexed entries of `initialSegment h (2 * m)` yields the length-`m` initial
 segment of `fun i => h (2 * i)`. -/
+@[simp]
 theorem evenBits_initialSegment_two_mul (h : ℕ → Bool) (m : ℕ) :
     evenBits (Descriptive.Tree.initialSegment h (2 * m)) =
       Descriptive.Tree.initialSegment (fun i => h (2 * i)) m := by
@@ -634,6 +635,7 @@ theorem evenBits_initialSegment_two_mul (h : ℕ → Bool) (m : ℕ) :
 
 /-- A binary sequence `f` is an infinite path through `{w : List Bool | X.ExtendsBits w}` iff
 `pathSet f = X`. -/
+@[simp]
 theorem isPath_setOf_extendsBits_iff {X : Set ℕ} {f : ℕ → Bool} :
     IsPath f {w : List Bool | X.ExtendsBits w} ↔ pathSet f = X := by
   constructor
@@ -648,6 +650,7 @@ theorem isPath_setOf_extendsBits_iff {X : Set ℕ} {f : ℕ → Bool} :
 
 /-- The prefix tree `{w : List Bool | X.ExtendsBits w}` of any set `X : Set ℕ` is an infinite
 binary tree. -/
+@[simp]
 theorem isInfiniteBinaryTree_setOf_extendsBits (X : Set ℕ) :
     IsInfiniteBinaryTree {w : List Bool | X.ExtendsBits w} := by
   classical

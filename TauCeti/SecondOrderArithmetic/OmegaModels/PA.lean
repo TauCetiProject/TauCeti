@@ -51,9 +51,8 @@ degrees, `DNC₂` functions, or separating sets for disjoint `Σ⁰₁` pairs.
 
 ## Main results
 
-* `TauCeti.SecondOrderArithmetic.exists_isInfiniteBinaryTree_isPath_iff_isDNC2`,
-  `TauCeti.SecondOrderArithmetic.IsDNC2.isPAOver_pathSet`: tree of `DNC₂(X)` functions and PA
-  degree of their coded sets.
+* `TauCeti.SecondOrderArithmetic.IsDNC2.isPAOver_pathSet`: coded sets of `DNC₂(X)` functions have
+  PA degree over `X`.
 * `TauCeti.SecondOrderArithmetic.isPAOver_jump`,
   `TauCeti.SecondOrderArithmetic.exists_computableIn_jump_isDNC2`: the jump `X'` is PA over `X`
   and computes a `DNC₂(X)` function.
@@ -127,18 +126,6 @@ theorem IsPAOver.mono {P Q X Y : Set ℕ} (hPX : IsPAOver P X)
 theorem isPAOver_jump (X : Set ℕ) : IsPAOver X.jump X :=
   fun _ hT hTc => hT.exists_isPath_turingReducible_jump hTc
 
-/-- For every oracle `X`, there exists an infinite `X`-computable binary tree whose infinite
-paths are precisely the `DNC₂(X)` functions. -/
-theorem exists_isInfiniteBinaryTree_isPath_iff_isDNC2 (X : Set ℕ) :
-    ∃ T : Set (List Bool), IsInfiniteBinaryTree T ∧
-      TuringReducible (encodeTree T).oracle X.oracle ∧
-      ∀ f : ℕ → Bool, IsPath f T ↔ IsDNC2 X f := by
-  obtain ⟨T, hinf, hred, hbr⟩ :=
-    exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne X
-  have hTree : IsTree (T : Set (List Bool)) := isTree_def.2 T.prop
-  exact ⟨(T : Set (List Bool)), isInfiniteTree_iff.2 ⟨hTree, hinf⟩, by rwa [encodeTree_def],
-    fun f => (isPath_iff_isBranch hTree).trans ((hbr f).trans isDNC2_iff.symm)⟩
-
 /-- Every set of PA degree over `X` computes a `DNC₂(X)` function. -/
 theorem IsPAOver.exists_computableIn_isDNC2 {P X : Set ℕ} (hPX : IsPAOver P X) :
     ∃ f : ℕ → Bool, ComputableIn {P.oracle} f ∧ IsDNC2 X f := by
@@ -160,6 +147,11 @@ theorem IsPAOver.not_turingReducible {P X : Set ℕ} (hPX : IsPAOver P X) :
 
 /-! ### Equivalences characterizing `IsPAOver` -/
 
+private theorem computableIn₂_setAnswers (X : Set ℕ) :
+    ComputableIn₂ {X.oracle} (fun (_ : Unit) z => Code.setAnswers X z) :=
+  ((Primrec.option_some.computableIn.comp X.computableIn_indicator).of_eq fun z =>
+    congrArg Part.some (Code.setAnswers_apply X z).symm).comp ComputableIn.snd
+
 private theorem exists_uniform_selector_of_isDNC2 {P X : Set ℕ} {f : ℕ → Bool}
     (hf : ComputableIn {P.oracle} f) (hdnc : IsDNC2 X f) :
     ∃ h : Code × Code × ℕ → Bool, ComputableIn {P.oracle} h ∧
@@ -168,12 +160,9 @@ private theorem exists_uniform_selector_of_isDNC2 {P X : Set ℕ} {f : ℕ → B
         (h (c₀, c₁, n) = true → ¬ (Code.eval X.oracle c₁ n).Dom) := by
   let step : Code × Code × ℕ → ℕ → Option Bool := fun p s =>
     (Code.raceStage (Code.setAnswers X) s p.1 p.2.1 p.2.2).map Sum.isLeft
-  have hX : ComputableIn₂ {X.oracle} (fun (_ : Unit) z => Code.setAnswers X z) :=
-    ((Primrec.option_some.computableIn.comp X.computableIn_indicator).of_eq fun z =>
-      congrArg Part.some (Code.setAnswers_apply X z).symm).comp ComputableIn.snd
   have hev (sel : Code × Code × ℕ → Code) (hsel : Primrec sel) :
       ComputableIn₂ {X.oracle} fun p s => Code.evalStage (Code.setAnswers X) s (sel p) p.2.2 :=
-    (Code.computableIn_evalStage hX).comp <|
+    (Code.computableIn_evalStage (computableIn₂_setAnswers X)).comp <|
       (ComputableIn.const ()).pair <| ComputableIn.snd.pair <|
         (hsel.comp Primrec.fst).computableIn.pair
           (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)).computableIn
@@ -473,7 +462,7 @@ private theorem isSigma_zero_evaln_map_ne {α : Type*} [Primcodable α] {A : Set
         some (q.1.getD (idx q) false).toNat := by
   have hev : ComputableIn {A.oracle} fun q : List Bool × ℕ =>
       (Code.evaln (σ (p q)) (k q) (Code.ofNatCode q.2) q.2).map Code.Halt.output :=
-    (Primrec.option_map Primrec.id (Code.Halt.primrec_output.comp Primrec.snd).to₂).computableIn
+    (Primrec.option_map₁ Code.Halt.primrec_output).computableIn
       |>.comp ((Code.computableIn_evaln_option hσ).comp
         (hp.computableIn.pair (hk.computableIn.pair
           (((Code.ofNatCode_eq ▸ Primrec.ofNat Code).comp Primrec.snd).pair
@@ -488,15 +477,13 @@ private theorem isSigma_zero_evaln_map_ne {α : Type*} [Primcodable α] {A : Set
 private theorem turingReducible_encodeTree_dncPairTree (A : Set ℕ) :
     TuringReducible (encodeTree (dncPairTree A)).oracle A.oracle := by
   have hlen : Primrec fun q : List Bool × ℕ => q.1.length := Primrec.list_length.comp Primrec.fst
-  have hA : ComputableIn₂ {A.oracle} (fun (_ : Unit) z => Code.setAnswers A z) :=
-    ((Primrec.option_some.computableIn.comp A.computableIn_indicator).of_eq fun z =>
-      congrArg Part.some (Code.setAnswers_apply A z).symm).comp ComputableIn.snd
   have hlt (off : ℕ) : IsPi A 0 fun q : List Bool × ℕ => 2 * q.2 + off < q.1.length :=
     isPi_zero_iff.2 <| isSigma_zero_iff.2 ⟨_, (Primrec.nat_lt.decide.comp
       (Primrec.nat_add.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd)
         (Primrec.const off)) hlen).computableIn, fun _ => decide_eq_true_iff⟩
-  have hc1 := (IsSigma.imp (hlt 0) (isSigma_zero_evaln_map_ne hA (Primrec.const ()) hlen
-    (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd))).forall_lt
+  have hc1 := (IsSigma.imp (hlt 0)
+    (isSigma_zero_evaln_map_ne (computableIn₂_setAnswers A) (Primrec.const ()) hlen
+      (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd))).forall_lt
     Primrec.list_length.computableIn
   have heven : Primrec fun q : List Bool × ℕ => evenBits q.1 :=
     primrec_evenBits.comp Primrec.fst
