@@ -73,8 +73,9 @@ omit [FiniteDimensional ℂ E] in
 /-- **Hermitian metrics descend.** Let `f` be a surjective holomorphic map whose differentials are
 surjective and carry the inner products of `g` to those of `h`. If `g` is Hermitian, then so is
 `h`. -/
-theorem inner_I_smul_of_inner_mfderiv
-    {h : ContMDiffRiemannianMetric 𝓘(ℝ, F) ∞ F (fun y : N ↦ TangentSpace 𝓘(ℝ, F) y)}
+theorem inner_I_smul_of_inner_mfderiv {m n : ℕ∞ω}
+    {g : ContMDiffRiemannianMetric 𝓘(ℝ, E) m E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)}
+    {h : ContMDiffRiemannianMetric 𝓘(ℝ, F) n F (fun y : N ↦ TangentSpace 𝓘(ℝ, F) y)}
     (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
     (hfd : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, F) f) (hsurj : Function.Surjective f)
     (hdf : ∀ x, Function.Surjective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f x))

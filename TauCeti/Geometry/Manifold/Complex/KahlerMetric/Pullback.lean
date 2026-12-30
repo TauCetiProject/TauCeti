@@ -51,14 +51,14 @@ open scoped ContDiff Manifold TauCeti.ComplexManifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-  {N : Type*} [TopologicalSpace N] [ChartedSpace F N] [IsManifold 𝓘(ℂ, F) ∞ N]
-  {g : ContMDiffRiemannianMetric 𝓘(ℝ, F) ∞ F (fun y : N ↦ TangentSpace 𝓘(ℝ, F) y)}
-  {h : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)} {f : N → M}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace F N] [IsManifold 𝓘(ℂ, F) ∞ N] {f : N → M}
 
 /-- **Hermitian metrics pull back along holomorphic maps.** If `f` is holomorphic at `y`, its
 differential at `y` carries the inner product of `g` at `y` to that of `h` at `f y`, and `h` is
 Hermitian at `f y`, then `g` is Hermitian at `y`. -/
-theorem MDifferentiableAt.inner_I_smul_of_inner_mfderiv {y : N}
+theorem MDifferentiableAt.inner_I_smul_of_inner_mfderiv {m n : ℕ∞ω}
+    {g : ContMDiffRiemannianMetric 𝓘(ℝ, F) m F (fun y : N ↦ TangentSpace 𝓘(ℝ, F) y)}
+    {h : ContMDiffRiemannianMetric 𝓘(ℝ, E) n E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)} {y : N}
     (hfd : MDifferentiableAt 𝓘(ℂ, F) 𝓘(ℂ, E) f y)
     (hh : ∀ v w : E, h.inner (f y) (Complex.I • v) (Complex.I • w) = h.inner (f y) v w)
     (hinner : ∀ v w : TangentSpace 𝓘(ℝ, F) y,
@@ -73,7 +73,10 @@ theorem MDifferentiableAt.inner_I_smul_of_inner_mfderiv {y : N}
 map `f` carry the inner products of `g` to those of a Kähler metric `h`, then `g` is a Kähler
 metric. -/
 theorem TauCeti.IsKahlerMetric.comap_of_inner_mfderiv [FiniteDimensional ℂ E]
-    [FiniteDimensional ℂ F] (hK : IsKahlerMetric h) (hfd : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E) f)
+    [FiniteDimensional ℂ F]
+    {g : ContMDiffRiemannianMetric 𝓘(ℝ, F) ∞ F (fun y : N ↦ TangentSpace 𝓘(ℝ, F) y)}
+    {h : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)}
+    (hK : IsKahlerMetric h) (hfd : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E) f)
     (hinner : ∀ (y : N) (v w : TangentSpace 𝓘(ℝ, F) y),
       h.inner (f y) (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f y v) (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f y w) =
         g.inner y v w) :
@@ -89,7 +92,8 @@ section Immersion
 variable [FiniteDimensional ℂ F]
 
 /-- The pullback of a Hermitian metric along a holomorphic immersion is Hermitian. -/
-theorem Bundle.ContMDiffRiemannianMetric.pullback_inner_I_smul [CompleteSpace E]
+theorem Bundle.ContMDiffRiemannianMetric.pullback_inner_I_smul [CompleteSpace E] {n : ℕ∞ω}
+    {h : ContMDiffRiemannianMetric 𝓘(ℝ, E) n E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)}
     (hh : ∀ x (v w : E), h.inner x (Complex.I • v) (Complex.I • w) = h.inner x v w)
     (hfd : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E) f)
     (hinj : ∀ y, Function.Injective (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f y)) (y : N) (v w : F) :
@@ -100,8 +104,9 @@ theorem Bundle.ContMDiffRiemannianMetric.pullback_inner_I_smul [CompleteSpace E]
 
 /-- **Complex submanifolds of Kähler manifolds are Kähler.** The pullback of a Kähler metric along
 a holomorphic immersion, such as the inclusion of a complex submanifold, is a Kähler metric. -/
-theorem TauCeti.IsKahlerMetric.pullback [FiniteDimensional ℂ E] (hK : IsKahlerMetric h)
-    (hfd : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E) f)
+theorem TauCeti.IsKahlerMetric.pullback [FiniteDimensional ℂ E]
+    {h : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)}
+    (hK : IsKahlerMetric h) (hfd : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E) f)
     (hinj : ∀ y, Function.Injective (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f y)) :
     IsKahlerMetric (h.pullback f hfd.contMDiff_real hinj) :=
   hK.comap_of_inner_mfderiv hfd fun y v w ↦ (h.pullback_inner _ _ _ y v w).symm

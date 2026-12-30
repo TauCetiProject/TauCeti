@@ -92,13 +92,11 @@ def fundamentalForm
     rw [ofComplexManifold_apply_tangentSpace, ofComplexManifold_apply_tangentSpace]
     exact hg x u w
 
-variable (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x))
-  (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
-
 omit [FiniteDimensional ℂ E] in
 /-- At a point, a metric is invariant under the almost complex structure of the manifold exactly
 when it is invariant under multiplication by `i`. -/
-theorem forall_inner_ofComplexManifold_iff_forall_inner_I_smul (x : M) :
+theorem forall_inner_ofComplexManifold_iff_forall_inner_I_smul {n : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) n E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)) (x : M) :
     (∀ v w : TangentSpace 𝓘(ℝ, E) x,
       g.inner x (ofComplexManifold E M x v) (ofComplexManifold E M x w) = g.inner x v w) ↔
       ∀ v w : E, g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w := by
@@ -108,11 +106,16 @@ theorem forall_inner_ofComplexManifold_iff_forall_inner_I_smul (x : M) :
   rfl
 
 omit [FiniteDimensional ℂ E] in
-include hg in
 /-- A Hermitian metric is invariant under the almost complex structure of the manifold. -/
-theorem inner_ofComplexManifold_apply (x : M) (v w : TangentSpace 𝓘(ℝ, E) x) :
+theorem inner_ofComplexManifold_apply {n : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) n E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x))
+    (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w) (x : M)
+    (v w : TangentSpace 𝓘(ℝ, E) x) :
     g.inner x (ofComplexManifold E M x v) (ofComplexManifold E M x w) = g.inner x v w :=
   (g.forall_inner_ofComplexManifold_iff_forall_inner_I_smul x).2 (hg x) v w
+
+variable (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x))
+  (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
 
 /-- The fundamental form of a Hermitian metric `g` is the Kähler two-form of the almost complex
 structure of the manifold, once `g` is installed as the Riemannian bundle structure. -/
