@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Etale
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.Diagonal
-import TauCeti.AlgebraicGeometry.Descent.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 
 /-!
@@ -22,8 +21,7 @@ Stacks Project's notion does, so both are asked for.
 These two properties of morphisms of schemes are étale local on the source and on the target and
 stable under postcomposition with open immersions. So being locally quasi-finite may be tested on
 any étale chart of `f`, agrees with the notion for schemes, and is stable under composition and base
-change. Étale morphisms are locally quasi-finite, and so are monomorphisms locally of finite type,
-for instance the diagonal of an algebraic space.
+change. Étale morphisms are locally quasi-finite, and so is the diagonal of an algebraic space.
 
 As for `Spaces.EtaleLocal`, the predicate is defined for all morphisms of presheaves on schemes, and
 the results that need a chart of a presheaf ask only for an étale atlas.
@@ -42,8 +40,8 @@ the results that need a chart of a presheaf ask only for an étale atlas.
   composition and base change.
 * `TauCeti.AlgebraicGeometry.Spaces.LocallyQuasiFiniteSpace.of_etale`: étale morphisms are locally
   quasi-finite.
-* `TauCeti.AlgebraicGeometry.Spaces.LocallyQuasiFiniteSpace.of_mono`: monomorphisms locally of
-  finite type are locally quasi-finite.
+* `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.locallyQuasiFiniteSpace_diag`: the diagonal of
+  an algebraic space is locally quasi-finite.
 
 ## References
 
@@ -163,21 +161,6 @@ theorem pullback_snd {f : F ⟶ H} (hf : LocallyQuasiFiniteSpace f)
 theorem of_etale {f : F ⟶ G} (hf : IsEtaleSpace f) : LocallyQuasiFiniteSpace f :=
   EtaleLocal.mono (fun _ _ _ (_ : Etale _) ↦ ⟨inferInstance, inferInstance⟩) _
     (isEtaleSpace_def ▸ hf)
-
-/-- **Monomorphisms locally of finite type** are locally quasi-finite. -/
-theorem of_mono {f : F ⟶ G} [Mono f] (hf : LocallyOfFiniteTypeSpace f) :
-    LocallyQuasiFiniteSpace f := by
-  obtain ⟨U, V, a, b, h, ha, hb, w, hh⟩ :=
-    EtaleLocal.iff_exists_square.1 (locallyOfFiniteTypeSpace_def ▸ hf)
-  -- The base change `U ×_V U ⟶ U` of the chart `h` along itself is a monomorphism followed by an
-  -- étale morphism. So it is locally quasi-finite, and this descends to `h`.
-  obtain ⟨_, k, e, _, _, hk⟩ := exists_mono_etale_comp_eq_snd ha.etale w
-  have : LocallyOfFiniteType h := hh
-  have : LocallyOfFiniteType (k ≫ e) := hk ▸ inferInstance
-  have : LocallyOfFiniteType k := locallyOfFiniteType_of_comp k e
-  have : LocallyQuasiFinite (pullback.snd h h) := hk ▸ inferInstance
-  exact EtaleLocal.iff_exists_square.2 ⟨U, V, a, b, h, ha, hb, w, hh,
-    .of_isPullback_of_range_subset (.of_hasPullback h h) subset_rfl⟩
 
 end LocallyQuasiFiniteSpace
 

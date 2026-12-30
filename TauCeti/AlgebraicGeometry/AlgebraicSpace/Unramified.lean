@@ -45,6 +45,8 @@ the results that need a chart of a presheaf ask only for an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.UnramifiedSpace.of_etale`,
   `TauCeti.AlgebraicGeometry.Spaces.UnramifiedSpace.of_mono`: étale morphisms, and monomorphisms
   locally of finite type, are unramified.
+* `TauCeti.AlgebraicGeometry.Spaces.LocallyQuasiFiniteSpace.of_mono`: monomorphisms locally of
+  finite type are locally quasi-finite.
 
 ## References
 
@@ -203,6 +205,11 @@ theorem of_mono {f : F ⟶ G} [Mono f] (hf : LocallyOfFiniteTypeSpace f) : Unram
 
 end UnramifiedSpace
 
+/-- **Monomorphisms locally of finite type** are locally quasi-finite, since they are unramified. -/
+theorem LocallyQuasiFiniteSpace.of_mono {f : F ⟶ G} [Mono f] (hf : LocallyOfFiniteTypeSpace f) :
+    LocallyQuasiFiniteSpace f :=
+  (UnramifiedSpace.of_mono hf).locallyQuasiFiniteSpace
+
 /-- The diagonal of an algebraic space is unramified. -/
 theorem IsAlgebraicSpace.unramifiedSpace_diag (hF : IsAlgebraicSpace F) :
     UnramifiedSpace (diag F) :=
@@ -226,7 +233,7 @@ instance unramifiedSpace_isMultiplicative :
   etaleLocal_isMultiplicative _
 
 /-- If a composite `f ≫ g` of morphisms of algebraic spaces is unramified, so is `f`. -/
-instance unramifiedSpace_hasOfPostcompProperty :
+instance unramifiedSpace_hasOfPostcompProperty_top :
     (UnramifiedSpace.inverseImage toPresheaf.{u}).HasOfPostcompProperty ⊤ :=
   etaleLocal_hasOfPostcompProperty_top _
 
