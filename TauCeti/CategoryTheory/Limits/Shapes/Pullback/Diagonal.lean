@@ -24,6 +24,9 @@ For the chosen fibre products, `CategoryTheory.Limits.isPullback_mapDesc_diagona
 `CategoryTheory.Limits.isPullback_diagonal_baseChange` is the first for the chosen fibre products.
 It yields `Scheme.Pullback.mem_range_diagonal_baseChange_iff` for distinct fibre powers.
 
+For composable `f` and `g`, `CategoryTheory.Limits.pullback.diagonal_comp_eq_diagonal_mapDesc`
+factors the diagonal of `f ≫ g` through that of `f` whenever these two self-products exist.
+
 A fibre product `X₁ ×_Y X₂` of `f : X₁ ⟶ Y` and `g : X₂ ⟶ Y` is the base change of the absolute
 diagonal `Y ⟶ Y × Y` along `f × g : X₁ × X₂ ⟶ Y × Y` (`CategoryTheory.IsPullback.isPullback_diag`).
 In particular this holds for kernel pairs. The product `X₁ × X₂` is any product cone, so that the
@@ -120,6 +123,14 @@ isomorphism. -/
 instance Limits.pullback.isIso_mapDesc_of_mono (a : U ⟶ Y) (b : V ⟶ Y) (g : Y ⟶ Z)
     [Mono g] [HasPullback a b] : IsIso (pullback.mapDesc a b g) :=
   (isPullback_mapDesc_diagonal a b g).isIso_snd_of_isIso
+
+/-- For composable `f` and `g` with self-products of `f` and `f ≫ g`, the diagonal of the
+composite factors through the diagonal of `f` via the comparison of self-products. -/
+theorem Limits.pullback.diagonal_comp_eq_diagonal_mapDesc (f : X ⟶ Y) (g : Y ⟶ Z)
+    [HasPullback f f] [HasPullback (f ≫ g) (f ≫ g)] :
+    pullback.diagonal (f ≫ g) = pullback.diagonal f ≫ pullback.mapDesc f f g := by
+  -- This factorization expands a single diagonal, so it is not a simp rule.
+  apply pullback.hom_ext <;> simp [pullback.mapDesc, pullback.map]
 
 /-- The diagonal of a pullback is the pullback of the diagonal. -/
 theorem Limits.isPullback_diagonal_baseChange {C : Type*} [Category* C]
