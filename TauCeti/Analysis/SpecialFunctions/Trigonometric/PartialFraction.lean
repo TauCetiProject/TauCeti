@@ -62,6 +62,10 @@ integer complement. Differentiating the cotangent expansion gives the squared co
   the zero pole removed and the remaining poles paired.
 * `TauCeti.hasSum_one_div_sub_sq_add_one_div_add_sq_real`: the paired expansion at real
   arguments, including the removable value at zero.
+* `TauCeti.hasSum_two_mul_div_sq_add_two_pi_mul_sq`,
+  `TauCeti.hasSum_two_mul_div_sq_add_two_pi_mul_sq_real`: the expansion
+  `1 / (e^z - 1) = 1 / z - 1 / 2 + ∑_{n ≥ 1} 2 z / (z² + (2πn)²)` for `e^z ≠ 1`, which is the
+  cotangent expansion at `z / (2πi)`, and its form at real arguments.
 
 ## References
 
@@ -319,5 +323,51 @@ theorem hasSumLocallyUniformlyOn_pi_sq_div_sin_sq :
 theorem pi_sq_div_sin_sq_eq_tsum {z : ℂ} (hz : z ∈ integerComplement) :
     π ^ 2 / sin (π * z) ^ 2 = ∑' n : ℤ, 1 / (z - (n : ℂ)) ^ 2 :=
   (hasSumLocallyUniformlyOn_pi_sq_div_sin_sq.hasSum hz).tsum_eq.symm
+
+/-- **The partial-fraction expansion of `1 / (e^z - 1)`**: for `e^z ≠ 1`,
+`1 / (e^z - 1) = 1 / z - 1 / 2 + ∑_{n ≥ 1} 2 z / (z² + (2πn)²)`. -/
+theorem hasSum_two_mul_div_sq_add_two_pi_mul_sq {z : ℂ} (hz : exp z ≠ 1) :
+    HasSum (fun n : ℕ ↦ 2 * z / (z ^ 2 + (2 * π * (n + 1)) ^ 2))
+      (1 / (exp z - 1) - 1 / z + 1 / 2) := by
+  have hπ : (2 * π * I : ℂ) ≠ 0 := two_pi_I_ne_zero
+  have hz0 : z ≠ 0 := by rintro rfl; simp at hz
+  have hx : z / (2 * π * I) ∈ integerComplement := by
+    rintro ⟨n, hn⟩
+    exact hz (exp_eq_one_iff.2 ⟨n, by rw [hn, div_mul_cancel₀ _ hπ]⟩)
+  have hexp : exp (2 * π * I * (z / (2 * π * I))) = exp z := by rw [mul_div_cancel₀ _ hπ]
+  have hz1 : exp z - 1 ≠ 0 := sub_ne_zero.2 hz
+  have hz1' : 1 - exp z ≠ 0 := sub_ne_zero.2 hz.symm
+  convert (hasSumLocallyUniformlyOn_cotTerm.hasSum hx).mul_left (2 * π * I)⁻¹ using 1
+  · funext n
+    have hsq : z ^ 2 + (2 * π * (n + 1)) ^ 2 =
+        (z - 2 * π * I * (n + 1)) * (z + 2 * π * I * (n + 1)) := by
+      linear_combination (2 * π * (n + 1) : ℂ) ^ 2 * I_sq
+    have hsub : z - 2 * π * I * (n + 1) ≠ 0 := fun h ↦ hz (exp_eq_one_iff.2
+      ⟨n + 1, by push_cast; linear_combination h⟩)
+    have hadd : z + 2 * π * I * (n + 1) ≠ 0 := fun h ↦ hz (exp_eq_one_iff.2
+      ⟨-(n + 1), by push_cast; linear_combination h⟩)
+    have h₁ : z / (2 * π * I) - (n + 1) = (z - 2 * π * I * (n + 1)) / (2 * π * I) := by
+      field_simp
+    have h₂ : z / (2 * π * I) + (n + 1) = (z + 2 * π * I * (n + 1)) / (2 * π * I) := by
+      field_simp
+    rw [cotTerm, h₁, h₂, hsq, one_div_div, one_div_div]
+    field_simp
+    ring
+  · rw [cot_pi_eq_exp_ratio, hexp]
+    field_simp
+    ring_nf
+    rw [I_sq]
+    ring
+
+/-- The partial-fraction expansion of `1 / (e^t - 1)` at real `t ≠ 0`:
+`1 / (e^t - 1) = 1 / t - 1 / 2 + ∑_{n ≥ 1} 2 t / (t² + (2πn)²)`. -/
+theorem hasSum_two_mul_div_sq_add_two_pi_mul_sq_real {t : ℝ} (ht : t ≠ 0) :
+    HasSum (fun n : ℕ ↦ 2 * t / (t ^ 2 + (2 * π * (n + 1)) ^ 2))
+      (1 / (Real.exp t - 1) - 1 / t + 1 / 2) := by
+  rw [← hasSum_ofReal]
+  convert hasSum_two_mul_div_sq_add_two_pi_mul_sq (z := t)
+    (by exact_mod_cast (Real.exp_eq_one_iff t).not.2 ht) using 1
+  · simp
+  · simp
 
 end TauCeti
