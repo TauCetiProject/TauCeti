@@ -9,15 +9,19 @@ public import TauCeti.NumberTheory.NumberField.Global.Places.Weight.Reduction
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 public import Mathlib.Algebra.Group.Action.Sum
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
+public import Mathlib.Data.Finsupp.SMul
 
 /-!
 # Galois action on global weights
 
-Transport along the permutation of places preserves total degree and the parity
-condition at complex places. It commutes with the inclusion of integral weights
-and with reduction of the slopes modulo integers. The formula
-`smul_globalWeight_apply` evaluates each transported slope. The lemmas
-`smul_integralWeight` and `weightResidue_smul` compare both maps with transport.
+For a finite Galois extension, the weights of a simple object in Kottwitz's global
+category form an orbit at a level where they are defined. A field automorphism
+permutes slopes by acting on places. The map `integralWeight` identifies integral
+families of degree zero with a stable subgroup. For the negative of a weight,
+`weightResidue_smul` describes how its local invariants move along the orbit.
+
+The action on unrestricted families is Mathlib's domain action, enabled only locally
+to avoid competing with the action on coefficients.
 -/
 
 public section
@@ -27,52 +31,60 @@ open scoped Pointwise
 
 namespace TauCeti.GlobalNumberFields
 
+attribute [local instance] Finsupp.comapSMul Finsupp.comapMulAction Finsupp.comapDistribMulAction
+
 variable {F K : Type*} [Field F] [Field K] [Algebra F K]
 
-/-- Galois automorphisms transport slopes along their permutation of the places. -/
+/-- Transport of slopes by the action of field automorphisms on places. -/
 noncomputable instance globalWeightDistribMulAction :
-    DistribMulAction (K ≃ₐ[F] K) (globalWeight K) where
-  smul σ x := ⟨equivMapDomain (MulAction.toPerm σ) x.val, by
+    DistribMulAction (K ≃ₐ[F] K) (globalWeight K) := by
+  letI : SMul (K ≃ₐ[F] K) (globalWeight K) := ⟨fun σ x ↦ ⟨σ • x.val, by
     obtain ⟨hx, h⟩ := (mem_globalWeight K _).mp x.property
     refine (mem_globalWeight K _).mpr ⟨?_, fun w ↦ ?_⟩
-    · rw [equivMapDomain_eq_mapDomain, degree_mapDomain, hx]
+    · rw [comapSMul_def, degree_mapDomain, hx]
     · obtain ⟨n, hn, he⟩ := h (σ⁻¹ • w)
-      exact ⟨n, hn, fun hw ↦ he (InfinitePlace.isComplex_smul_iff.mpr hw)⟩⟩
-  one_smul x := by
-    apply Subtype.ext
-    ext v
-    exact congrArg x.val (by rw [inv_one]; exact one_smul (K ≃ₐ[F] K) v :
-      (1 : K ≃ₐ[F] K)⁻¹ • v = v)
-  mul_smul σ τ x := by
-    apply Subtype.ext
-    ext v
-    exact congrArg x.val (by rw [mul_inv_rev]; exact mul_smul τ⁻¹ σ⁻¹ v :
-      (σ * τ)⁻¹ • v = τ⁻¹ • σ⁻¹ • v)
-  smul_zero _ := Subtype.ext (Finsupp.ext fun _ ↦ rfl)
-  smul_add _ _ _ := Subtype.ext (Finsupp.ext fun _ ↦ rfl)
+      refine ⟨n, ?_, fun hw ↦ he (InfinitePlace.isComplex_smul_iff.mpr hw)⟩
+      rw [comapSMul_apply, Sum.smul_inr, hn]⟩⟩
+  exact Function.Injective.distribMulAction (globalWeight K).subtype
+    Subtype.val_injective fun _ _ ↦ rfl
 
 /-- The slope at a place comes from its inverse image. -/
 @[simp] theorem smul_globalWeight_apply (σ : K ≃ₐ[F] K) (x : globalWeight K) (v : Place K) :
-    (σ • x).val v = x.val (σ⁻¹ • v) := (rfl)
+    (σ • x).val v = x.val (σ⁻¹ • v) :=
+  comapSMul_apply σ x.val v
 
-/-- Transporting an integral family before inclusion gives the transported weight. -/
--- This expands the integral family into an explicit subtype, so it is not a simp rule.
-theorem smul_integralWeight (σ : K ≃ₐ[F] K) (x : (degree : (Place K →₀ ℤ) →+ ℤ).ker) :
-    σ • integralWeight K x = integralWeight K
-      ⟨equivMapDomain (MulAction.toPerm σ) x.val, by
-        rw [AddMonoidHom.mem_ker, equivMapDomain_eq_mapDomain, degree_mapDomain]
-        exact x.property⟩ := by
+/-- The underlying family is transported by the permutation of places. -/
+theorem coe_smul_globalWeight (σ : K ≃ₐ[F] K) (x : globalWeight K) :
+    (σ • x).val = equivMapDomain (MulAction.toPerm σ) x.val := by
+  ext v
+  rw [smul_globalWeight_apply, equivMapDomain_apply, MulAction.toPerm_symm_apply]
+
+/-- Transport of integral families preserves degree zero. -/
+noncomputable instance degreeZeroDistribMulAction :
+    DistribMulAction (K ≃ₐ[F] K) (degree : (Place K →₀ ℤ) →+ ℤ).ker := by
+  letI : SMul (K ≃ₐ[F] K) (degree : (Place K →₀ ℤ) →+ ℤ).ker := ⟨fun σ x ↦ ⟨σ • x.val, by
+    rw [AddMonoidHom.mem_ker, comapSMul_def, degree_mapDomain]
+    exact x.property⟩⟩
+  exact Function.Injective.distribMulAction (degree : (Place K →₀ ℤ) →+ ℤ).ker.subtype
+    Subtype.val_injective fun _ _ ↦ rfl
+
+/-- An integral coefficient is read at the inverse image of the place. -/
+@[simp] theorem smul_degreeZero_apply (σ : K ≃ₐ[F] K)
+    (x : (degree : (Place K →₀ ℤ) →+ ℤ).ker) (v : Place K) :
+    (σ • x).val v = x.val (σ⁻¹ • v) :=
+  comapSMul_apply σ x.val v
+
+/-- Inclusion of the integral families commutes with transport. -/
+@[simp] theorem smul_integralWeight (σ : K ≃ₐ[F] K) (x : (degree : (Place K →₀ ℤ) →+ ℤ).ker) :
+    integralWeight K (σ • x) = σ • integralWeight K x := by
   apply Subtype.ext
   ext v
-  simp only [smul_globalWeight_apply, integralWeight_apply, equivMapDomain_apply,
-    MulAction.toPerm_symm_apply]
+  simp only [integralWeight_apply, smul_degreeZero_apply, smul_globalWeight_apply]
 
 /-- Reduction modulo integers commutes with transport of places. -/
--- This introduces a permutation of the domain, so it is not a simp rule.
-theorem weightResidue_smul (σ : K ≃ₐ[F] K) (x : globalWeight K) :
-    weightResidue K (σ • x) = equivMapDomain (MulAction.toPerm σ) (weightResidue K x) := by
+@[simp] theorem weightResidue_smul (σ : K ≃ₐ[F] K) (x : globalWeight K) :
+    weightResidue K (σ • x) = σ • weightResidue K x := by
   ext v
-  simp only [equivMapDomain_apply, weightResidue_apply, smul_globalWeight_apply,
-    MulAction.toPerm_symm_apply]
+  simp only [weightResidue_apply, smul_globalWeight_apply, comapSMul_apply]
 
 end TauCeti.GlobalNumberFields
