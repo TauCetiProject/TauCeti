@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SpectralSubspace
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Stone
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralSubspace
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Topology.UniformSpace.Equicontinuity.Cauchy
 
 /-!
 # Abstract wave operators
@@ -106,15 +108,14 @@ theorem isClosed_waveDomain (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A) (l : F
     IsClosed (hB.waveDomain hA l : Set H) := by
   rcases l.eq_or_neBot with rfl | _
   · simp
-  refine isClosed_of_closure_subset fun ψ hψ ↦ CompleteSpace.complete (Metric.cauchy_iff.2
-    ⟨inferInstance, fun ε hε ↦ ?_⟩)
-  obtain ⟨ψ', ⟨φ, hφ⟩, hψ'⟩ := Metric.mem_closure_iff.1 hψ (ε / 4) (by positivity)
-  refine ⟨Metric.ball φ (ε / 2), ?_, fun x hx y hy ↦ ?_⟩
-  · refine mem_map.2 ?_
-    filter_upwards [hφ (Metric.ball_mem_nhds φ (show 0 < ε / 4 by positivity))] with t ht
-    refine (dist_triangle _ _ _).trans_lt ((add_lt_add (?_ : _ < ε / 4) ht).trans_eq (by ring))
-    rwa [dist_eq_norm, ← map_sub, ← map_sub, norm_expGroup_expGroup_neg, ← dist_eq_norm]
-  · linarith [dist_triangle_right x y φ, Metric.mem_ball.1 hx, Metric.mem_ball.1 hy]
+  have h : UniformEquicontinuous fun (t : ℝ) (ψ : H) ↦
+      (B.spectralPVM hB).expGroup t ((A.spectralPVM hA).expGroup (-t) ψ) :=
+    LipschitzWith.uniformEquicontinuous _ 1 fun t ↦ LipschitzWith.mk_one fun x y ↦ by
+      rw [dist_eq_norm, dist_eq_norm, ← map_sub, ← map_sub, norm_expGroup_expGroup_neg]
+  refine isClosed_of_closure_subset fun ψ hψ ↦ cauchy_map_iff_exists_tendsto.1 ?_
+  refine (h.equicontinuous ψ).cauchy_map_of_mem_closure (fun ψ' hψ' ↦ ?_) hψ
+  obtain ⟨φ, hφ⟩ := hψ'
+  exact hφ.cauchy_map
 
 instance instCompleteSpaceWaveDomain (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A)
     (l : Filter ℝ) : CompleteSpace (hB.waveDomain hA l) :=
@@ -214,6 +215,7 @@ theorem waveOperator_waveOperator_cancel (hB : IsSelfAdjoint B) (hA : IsSelfAdjo
   rw [hA.waveOperator_waveOperator hB hA ψ h, waveOperator_self_apply]
 
 /-- **The range of the wave operator** `Ω(B, A)` is the domain of `Ω(A, B)`. -/
+@[simp]
 theorem range_waveOperator (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A) :
     LinearMap.range (hB.waveOperator hA l).toLinearMap = hA.waveDomain hB l := by
   ext φ
@@ -300,11 +302,8 @@ theorem spectralPVM_diag_waveOperator (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint
 theorem waveOperator_mem_domain_iff (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A)
     (hl : ∀ s : ℝ, Tendsto (· + s) l l) (ψ : hB.waveDomain hA l) :
     hB.waveOperator hA l ψ ∈ B.domain ↔ (ψ : H) ∈ A.domain := by
-  have hdom {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoint T) (x : H) :
-      x ∈ T.domain ↔ ∫⁻ s : ℝ, ‖(s : ℂ)‖ₑ ^ 2 ∂(T.spectralPVM hT).diag x < ⊤ := by
-    rw [← ProjValMeasure.mem_spectralIntegral_domain_iff _ Complex.continuous_ofReal.measurable,
-      hT.spectralIntegral_ofReal_spectralPVM]
-  rw [hdom hB, hdom hA, hB.spectralPVM_diag_waveOperator hA hl]
+  rw [hB.mem_domain_iff_lintegral_lt_top, hA.mem_domain_iff_lintegral_lt_top,
+    hB.spectralPVM_diag_waveOperator hA hl]
 
 /-- **The wave operator intertwines the operators**: `B Ω(B, A) ψ = Ω(B, A) A ψ` for `ψ` in the
 domains of `Ω(B, A)` and `A`. -/
@@ -313,20 +312,18 @@ theorem apply_waveOperator (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A)
     B ⟨hB.waveOperator hA l ψ, (hB.waveOperator_mem_domain_iff hA hl ψ).2 hψ⟩ =
       hB.waveOperator hA l ⟨A ⟨ψ, hψ⟩,
         (hB.isReducing_waveDomain hA hl).isInvariant.apply_mem ⟨ψ, hψ⟩ ψ.property⟩ := by
-  -- Differentiate `exp(i t B) Ω ψ = Ω exp(i t A) ψ` at `t = 0`, with `Ω` extended by `0` to a
-  -- bounded operator `W` on `H`.
+  -- Extend `Ω` by `0` to a bounded operator `W` on `H`, which intertwines the two groups.
   let W : H →L[ℂ] H := (hB.waveOperator hA l).toContinuousLinearMap ∘L
     (hB.waveDomain hA l).orthogonalProjectionOnto
   have hW (φ : hB.waveDomain hA l) : W φ = hB.waveOperator hA l φ := by simp [W]
-  have h : HasDerivAt (fun t : ℝ ↦ (B.spectralPVM hB).expGroup t (hB.waveOperator hA l ψ))
-      (W (Complex.I • A ⟨ψ, hψ⟩)) 0 :=
-    ((W.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt (0 : ℝ)
-      (hA.hasDerivAt_expGroup_spectralPVM_apply_zero ⟨ψ, hψ⟩)).congr_of_eventuallyEq <|
-        .of_forall fun t ↦ ((hW ⟨_, hB.expGroup_apply_mem_waveDomain hA hl t ψ.property⟩).trans
-          (hB.waveOperator_expGroup_apply hA hl t ψ)).symm
-  rw [map_smul] at h
-  exact (smul_right_injective H Complex.I_ne_zero ((hB.hasDerivAt_expGroup_spectralPVM_apply_zero
-    ⟨_, (hB.waveOperator_mem_domain_iff hA hl ψ).2 hψ⟩).unique h)).trans (hW ⟨_, _⟩)
+  have hP := (hA.intertwines_iff_forall_expGroup_apply hA _).1
+    (LinearPMap.isReducing_iff_intertwines_starProjection.1 (hB.isReducing_waveDomain hA hl))
+  have h : A.Intertwines B W := (hA.intertwines_iff_forall_expGroup_apply hB W).2 fun t x ↦
+    (hB.waveOperator_expGroup_apply hA hl t _).symm.trans
+      (congrArg (hB.waveOperator hA l) (Subtype.ext (hP t x)))
+  have h' := h.apply_eq ⟨ψ, hψ⟩
+  simp only [hW] at h'
+  exact h'.symm.trans (hW ⟨_, _⟩)
 
 /-! ### Existence and completeness -/
 
@@ -355,6 +352,7 @@ theorem hasWaveOperator_iff {hB : IsSelfAdjoint B} {hA : IsSelfAdjoint A} :
 
 omit [l.NeBot] in
 /-- The wave operator comparing an operator with itself exists. -/
+@[simp]
 theorem hasWaveOperator_self (hA : IsSelfAdjoint A) (l : Filter ℝ) : hA.HasWaveOperator hA l := by
   simp [hasWaveOperator_iff]
 
@@ -377,6 +375,15 @@ structure IsWaveComplete (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A) (l : Filt
   /-- The absolutely continuous subspace of `A` is mapped onto that of `B`. -/
   map_acSubspace : (((A.spectralPVM hA).acSubspace volume).comap (hB.waveDomain hA l).subtype).map
     (hB.waveOperator hA l).toLinearMap = (B.spectralPVM hB).acSubspace volume
+
+/-- The wave operator comparing an operator with itself is complete. -/
+@[simp]
+theorem isWaveComplete_self (hA : IsSelfAdjoint A) (l : Filter ℝ) [l.NeBot] :
+    hA.IsWaveComplete hA l where
+  hasWaveOperator := hA.hasWaveOperator_self l
+  map_acSubspace := by
+    ext ψ
+    simp
 
 /-- If `Ω(B, A)` is complete, then `Ω(A, B)` exists. -/
 theorem IsWaveComplete.hasWaveOperator_symm {hB : IsSelfAdjoint B} {hA : IsSelfAdjoint A}
@@ -440,9 +447,10 @@ theorem IsWaveComplete.trans {hC : IsSelfAdjoint C} {hB : IsSelfAdjoint B} {hA :
 
 /-! ### Scalar perturbations -/
 
-/-- **A scalar perturbation has no wave operator**: for real `γ ≠ 0` the products
-`exp(i t (A - γ)) exp(-i t A) = exp(-i t γ)` have no limit, so only `ψ = 0` is in the domain of
-`Ω(A - γ, A)`. -/
+/-- **The wave operator of a scalar perturbation is defined at `0` only**: for real `γ ≠ 0` the
+products `exp(i t (A - γ)) exp(-i t A) = exp(-i t γ)` have no limit, so only `ψ = 0` is in the
+domain of `Ω(A - γ, A)`. The wave operator then exists, in the sense of
+`IsSelfAdjoint.HasWaveOperator`, only when the absolutely continuous subspace of `A` is zero. -/
 theorem waveDomain_subScalar {γ : ℝ} (hB : IsSelfAdjoint (A.subScalar (γ : ℂ)))
     (hA : IsSelfAdjoint A) (hl : ∀ s : ℝ, Tendsto (· + s) l l) (hγ : γ ≠ 0) :
     hB.waveDomain hA l = ⊥ := by

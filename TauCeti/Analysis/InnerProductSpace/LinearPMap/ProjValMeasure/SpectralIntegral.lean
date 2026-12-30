@@ -18,6 +18,7 @@ import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 The integral of the real coordinate against the canonical spectral PVM equals the original
 self-adjoint partial operator, including its full domain. Bounded spectral cuts converge in
 the graph, and maximality of self-adjoint operators identifies the two partial maps.
+`IsSelfAdjoint.mem_domain_iff_lintegral_lt_top` describes the domain by second moments.
 `IsSelfAdjoint.eq_spectralPVM_of_spectralIntegral_ofReal_eq` identifies any PVM representing
 the whole real coordinate operator with its canonical PVM.
 `IsSelfAdjoint.spectralPVM_eq_map_of_spectralIntegral_ofReal_eq` identifies the canonical PVM
@@ -103,6 +104,13 @@ theorem _root_.IsSelfAdjoint.spectralIntegral_ofReal_spectralPVM (hA : IsSelfAdj
   have hT : IsSelfAdjoint T := by
     exact P.isSelfAdjoint_spectralIntegral_ofReal (f := fun s : ℝ => s) measurable_id
   exact LinearPMap.eq_of_le_of_isSelfAdjoint hT hA hTA
+
+/-- **The second-moment domain of a self-adjoint operator**: `x` lies in the domain of `A` exactly
+when the coordinate is square integrable for the diagonal spectral measure of `A` at `x`. -/
+theorem _root_.IsSelfAdjoint.mem_domain_iff_lintegral_lt_top (hA : IsSelfAdjoint A) (x : H) :
+    x ∈ A.domain ↔ ∫⁻ s : ℝ, ‖(s : ℂ)‖ₑ ^ 2 ∂(A.spectralPVM hA).diag x < ⊤ := by
+  rw [← ProjValMeasure.mem_spectralIntegral_domain_iff _ Complex.continuous_ofReal.measurable,
+    hA.spectralIntegral_ofReal_spectralPVM]
 
 /-- A nonzero scalar multiple of a self-adjoint operator is the coordinate spectral integral
 with the coordinate multiplied by that scalar, with equality of domains. The scalar is any

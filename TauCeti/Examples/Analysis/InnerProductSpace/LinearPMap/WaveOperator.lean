@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.WaveOperator
 public import TauCeti.MeasureTheory.Function.Lp.MaximalMultiplication.ProjValMeasure
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SpectralSubspace
 
 /-!
 # Checks for the abstract wave operators
@@ -28,19 +29,14 @@ open Filter LinearPMap MeasureTheory TauCeti
 
 namespace TauCeti.Examples.WaveOperator
 
-/-- The filters `atTop` and `atBot` on `ℝ` are invariant under translations. -/
-theorem tendsto_add_const_atTop_and_atBot (s : ℝ) :
-    Tendsto (· + s) atTop (atTop : Filter ℝ) ∧ Tendsto (· + s) atBot (atBot : Filter ℝ) :=
-  ⟨tendsto_atTop_add_const_right _ s tendsto_id, tendsto_atBot_add_const_right _ s tendsto_id⟩
-
 /-- If `B = A - γ` for a real `γ ≠ 0`, then `Ω₊(B, A)` and `Ω₋(B, A)` are defined at `0` only. -/
 private theorem waveDomain_eq_bot_of_eq_subScalar {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {A B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B)
     (hA : IsSelfAdjoint A) {γ : ℝ} (hγ : γ ≠ 0) (h : B = A.subScalar (γ : ℂ)) :
     hB.waveDomain hA atTop = ⊥ ∧ hB.waveDomain hA atBot = ⊥ := by
   subst h
-  exact ⟨hB.waveDomain_subScalar hA (fun s ↦ (tendsto_add_const_atTop_and_atBot s).1) hγ,
-    hB.waveDomain_subScalar hA (fun s ↦ (tendsto_add_const_atTop_and_atBot s).2) hγ⟩
+  exact ⟨hB.waveDomain_subScalar hA (fun s ↦ tendsto_atTop_add_const_right _ s tendsto_id) hγ,
+    hB.waveDomain_subScalar hA (fun s ↦ tendsto_atBot_add_const_right _ s tendsto_id) hγ⟩
 
 /-! ### Equal operators -/
 
@@ -54,11 +50,11 @@ example {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSp
 /-! ### Zero and one on the complex numbers -/
 
 /-- The identity of `ℂ`, as a partial linear map. -/
-def idComplex : ℂ →ₗ.[ℂ] ℂ := LinearMap.id.toPMap ⊤
+def idComplex : ℂ →ₗ.[ℂ] ℂ := ((1 : ℂ →L[ℂ] ℂ) : ℂ →ₗ[ℂ] ℂ).toPMap ⊤
 
 /-- The identity of `ℂ` is self-adjoint. -/
 theorem isSelfAdjoint_idComplex : IsSelfAdjoint idComplex :=
-  isSelfAdjoint_toPMap_top (T := (1 : ℂ →L[ℂ] ℂ)) (.one _)
+  isSelfAdjoint_toPMap_top (.one _)
 
 /-- For `A = 0` and `B = 1` on `ℂ`, the wave operators are defined at `0` only. -/
 theorem waveDomain_idComplex_zero :
@@ -94,19 +90,12 @@ theorem acSubspace_position (c : ℝ) :
 /-- The absolutely continuous spectrum of multiplication by `x + c` is `ℝ`. -/
 theorem acSpectrum_position (c : ℝ) :
     ((position c).spectralPVM (isSelfAdjoint_position c)).acSpectrum volume = Set.univ := by
-  obtain ⟨hpp, hsc⟩ := (ProjValMeasure.acSubspace_eq_top_iff _ volume).1 (acSubspace_position c)
-  have h := (isSelfAdjoint_position c).spectrum_eq_union_spectrum_restrict volume
-  rw [IsSelfAdjoint.spectrum_restrict_ppSubspace, IsSelfAdjoint.spectrum_restrict_acSubspace,
-    IsSelfAdjoint.spectrum_restrict_scSubspace,
-    (ProjValMeasure.ppSpectrum_eq_empty_iff_ppSubspace_eq_bot _).2 hpp,
-    (ProjValMeasure.scSpectrum_eq_empty_iff_scSubspace_eq_bot _ _).2 hsc,
-    Set.image_empty, Set.empty_union, Set.union_empty] at h
   refine Set.eq_univ_of_forall fun t ↦ ?_
   have ht : (t : ℂ) ∈ (position c).spectrum := by
     rw [position, Lp.spectrum_maximalMultiplication_of_continuous (by fun_prop)
       (Continuous.aestronglyMeasurable (by fun_prop))]
     exact subset_closure ⟨t - c, by simp⟩
-  rw [h] at ht
+  rw [(isSelfAdjoint_position c).spectrum_eq_image_acSpectrum (acSubspace_position c)] at ht
   obtain ⟨s, hs, hst⟩ := ht
   exact Complex.ofReal_injective hst ▸ hs
 
