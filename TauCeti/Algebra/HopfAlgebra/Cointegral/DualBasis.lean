@@ -11,16 +11,16 @@ public import TauCeti.Algebra.HopfAlgebra.Opposite
 /-!
 # Basis-free Frobenius dual-basis reconstruction from integrals and cointegrals
 
-Over an arbitrary commutative semiring, normalized integrals and cointegrals on a Hopf algebra `H`
+Over an arbitrary commutative semiring, integrals and cointegrals on a Hopf algebra `H`
 satisfy explicit basis-free Frobenius dual-basis reconstruction formulas (and their partner
 formulas) without assuming finite-dimensionality, the Orzech property, or a base field.
 
 ## Main results
 
 * `TauCeti.IsRightCointegral.sum_apply_mul_smul_antipode`:
-  `∑ φ (x * t₁) • S(t₂) = x` for a right cointegral `φ` and normalized left integral `t`.
+  `∑ φ (x * t₁) • S(t₂) = φ t • x` for a right cointegral `φ` and left integral `t`.
 * `TauCeti.IsLeftCointegral.sum_apply_mul_smul_antipode`:
-  `∑ φ (t₂ * x) • S(t₁) = x` for a left cointegral `φ` and normalized right integral `t`.
+  `∑ φ (t₂ * x) • S(t₁) = φ t • x` for a left cointegral `φ` and right integral `t`.
 * `TauCeti.IsRightCointegral.sum_apply_mul_smul_eq_antipode`:
   `∑ φ (t₁ * x) • t₂ = S(x)` for a right cointegral `φ` and normalized right integral `t`.
 * `TauCeti.IsLeftCointegral.sum_apply_mul_smul_eq_antipode`:
@@ -66,27 +66,23 @@ private theorem apply_mul_of_mem_rightIntegral {φ : Module.Dual R H} {t : H}
     φ (t * y) = Coalgebra.counit (R := R) y := by
   simp [(mem_rightIntegral_iff.mp ht) y, htφ]
 
-/-- Reconstruction from a right cointegral and a normalized left integral:
-`∑ φ (x * t₁) • S(t₂) = x`. -/
+/-- Reconstruction from a right cointegral and a left integral:
+`∑ φ (x * t₁) • S(t₂) = φ t • x`. -/
 theorem IsRightCointegral.sum_apply_mul_smul_antipode {φ : Module.Dual R H}
-    (hφ : IsRightCointegral φ) {t : H} (ht : t ∈ leftIntegral R H) (htφ : φ t = 1)
+    (hφ : IsRightCointegral φ) {t : H} (ht : t ∈ leftIntegral R H)
     {ι : Type*} (r : Coalgebra.Repr R t ι) (x : H) :
-    ∑ i ∈ r.index, φ (x * r.left i) • HopfAlgebra.antipode R (r.right i) = x := by
-  classical
-  rw [← (LinearMap.isRightInvariantIntegral_iff_isRightCointegral.mpr hφ).strong_invariance
-    (ℛ R x) r]
-  simpa only [apply_mul_of_mem_leftIntegral ht htφ] using Coalgebra.sum_counit_smul (ℛ R x)
+    ∑ i ∈ r.index, φ (x * r.left i) • HopfAlgebra.antipode R (r.right i) = φ t • x :=
+  (LinearMap.isRightInvariantIntegral_iff_isRightCointegral.mpr hφ).sum_apply_mul_smul_antipode
+    ht r x
 
-/-- Reconstruction from a left cointegral and a normalized right integral:
-`∑ φ (t₂ * x) • S(t₁) = x`. -/
+/-- Reconstruction from a left cointegral and a right integral:
+`∑ φ (t₂ * x) • S(t₁) = φ t • x`. -/
 theorem IsLeftCointegral.sum_apply_mul_smul_antipode {φ : Module.Dual R H}
-    (hφ : IsLeftCointegral φ) {t : H} (ht : t ∈ rightIntegral R H) (htφ : φ t = 1)
+    (hφ : IsLeftCointegral φ) {t : H} (ht : t ∈ rightIntegral R H)
     {ι : Type*} (r : Coalgebra.Repr R t ι) (x : H) :
-    ∑ i ∈ r.index, φ (r.right i * x) • HopfAlgebra.antipode R (r.left i) = x := by
-  classical
-  rw [← (LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mpr hφ).strong_invariance
-    (ℛ R x) r]
-  simpa only [apply_mul_of_mem_rightIntegral ht htφ] using Coalgebra.sum_smul_counit (ℛ R x)
+    ∑ i ∈ r.index, φ (r.right i * x) • HopfAlgebra.antipode R (r.left i) = φ t • x :=
+  (LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mpr hφ).sum_apply_mul_smul_antipode
+    ht r x
 
 /-- Applying strong right invariance to a normalized right integral yields the antipode:
 `∑ φ (t₁ * x) • t₂ = S(x)`. -/

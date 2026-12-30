@@ -29,6 +29,9 @@ Below the threshold the cutset sums `∑_{x ∈ C} p ^ |x|` have infimum `0`, an
 
 * `TauCeti.LocallyFiniteTree.percolationProb_eq_zero_of_mul_branchingNumber_lt_one`: `θ_T(p) = 0`
   when `p * br T < 1`.
+* `TauCeti.LocallyFiniteTree.ae_isFinite_keptTree_of_mul_branchingNumber_lt_one`: when
+  `p * br T < 1`, the tree of open edges at the root is almost surely finite, for a Bernoulli random
+  set of words that need not be chosen in terms of `T`.
 * `TauCeti.LocallyFiniteTree.percolationProb_pos_of_one_lt_mul_branchingNumber`: `0 < θ_T(p)` when
   `1 < p * br T`.
 * `TauCeti.LocallyFiniteTree.ofReal_criticalProb_eq_inv_branchingNumber`: `p_c(T) = (br T)⁻¹` on
@@ -43,7 +46,7 @@ Below the threshold the cutset sums `∑_{x ∈ C} p ^ |x|` have infimum `0`, an
 
 public section
 
-open unitInterval
+open MeasureTheory ProbabilityTheory TauCeti.Probability unitInterval
 open scoped ENNReal NNReal
 
 namespace TauCeti.LocallyFiniteTree
@@ -68,6 +71,22 @@ theorem percolationProb_eq_zero_of_mul_branchingNumber_lt_one {p : I}
     (T.percolationProb_nonneg p)
   rw [← hinf, ← unitInterval.coe_toNNReal, ENNReal.ofReal_coe_nnreal]
   exact le_iInf₂ fun C hC ↦ ofReal_percolationProb_le_tsum p hC
+
+/-- **Lyons's theorem, the subcritical phase**, for the tree of open edges: if `p * br T < 1`, then
+the tree of open edges at the root of `T` is almost surely finite. The configuration is a Bernoulli
+random set of any words that include the non-root vertices of `T`, so one random set, for instance
+of all words, serves every tree at once. -/
+theorem ae_isFinite_keptTree_of_mul_branchingNumber_lt_one {u : Set (List ℕ)}
+    (hu : {x | T.IsVertex x ∧ x ≠ []} ⊆ u) {p : I}
+    (hp : ENNReal.ofReal p * T.branchingNumber < 1) :
+    ∀ᵐ ω ∂setBer(u, p), (T.keptTree ω).IsFinite := by
+  have hθ := percolationProb_eq_zero_of_mul_branchingNumber_lt_one hp
+  have hinter : Measurable fun ω : Set (List ℕ) ↦ ω ∩ {x | T.IsVertex x ∧ x ≠ []} :=
+    measurable_id'.inter measurable_const
+  rw [percolationProb_def, percolationLaw_def, ← Set.inter_eq_right.2 hu,
+    ← map_inter_setBernoulli, measureReal_eq_zero_iff,
+    Measure.map_apply hinter T.measurableSet_setOf_infinite_rootCluster] at hθ
+  simpa [ae_iff, isFinite_keptTree_iff_finite_rootCluster] using hθ
 
 /-- **Lyons's theorem, the supercritical phase** (Lyons–Peres, Theorem 5.15): if `1 < p * br T`,
 then the open cluster of the root is infinite with positive probability. -/

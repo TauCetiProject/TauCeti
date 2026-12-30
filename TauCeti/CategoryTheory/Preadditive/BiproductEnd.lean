@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.Data.Matrix.Mul
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Iso
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
@@ -35,7 +36,10 @@ is the diagonal action of pairs of endomorphisms on a biproduct of two objects.
 In the opposite case, where all summands are copies of one object `M`, the endomorphism ring of the
 biproduct is the matrix ring over `End M`
 (`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivMatrix`, and
-`CategoryTheory.Limits.Bicone.IsBilimit.endAlgEquivMatrix` as `R`-algebras).
+`CategoryTheory.Limits.Bicone.IsBilimit.endAlgEquivMatrix` as `R`-algebras). It is compatible with
+additive functors and with sums of copies of a morphism `M ⟶ N`. Automorphisms of the copies give an
+automorphism with diagonal matrix
+(`CategoryTheory.Limits.Bicone.IsBilimit.mapIso_hom_eq_endRingEquivMatrix_symm_diagonal`).
 
 The isomorphism with a product is the step in the description of the endomorphism algebra of a
 semisimple object that separates its isotypic components: the summands collecting the copies of
@@ -333,6 +337,41 @@ lemma Bicone.IsBilimit.endAlgEquivMatrix_symm_apply (R : Type*) [CommSemiring R]
     [DecidableEq J] (hb : b.IsBilimit) (A : Matrix J J (End M)) :
     (hb.endAlgEquivMatrix R).symm A = hb.endRingEquivMatrix.symm A :=
   (rfl)
+
+/-- An additive functor maps the matrix of an endomorphism entrywise. -/
+lemma Bicone.IsBilimit.endRingEquivMatrix_mapEndRingHom {D : Type*} [Category D] [Preadditive D]
+    (F : C ⥤ D) [F.Additive] (hb : b.IsBilimit) (hFb : (F.mapBicone b).IsBilimit) (φ : End b.pt) :
+    hFb.endRingEquivMatrix (F.mapEndRingHom b.pt φ) =
+      (hb.endRingEquivMatrix φ).map (F.mapEndRingHom M) := by
+  ext i j
+  -- The summands of `F.mapBicone b` are `F.obj M` only by unfolding a composite with a constant
+  -- function, so the formula for the entries is applied by unification.
+  refine (endRingEquivMatrix_apply_asHom hFb _ i j).trans (Eq.symm ?_)
+  simp only [Matrix.map_apply, Functor.mapEndRingHom_apply_asHom, endRingEquivMatrix_apply_asHom]
+  exact (F.map_comp _ _).trans (congrArg _ (F.map_comp _ _))
+
+/-- **Matrices and intertwiners.** Let `G` be the sum of copies of `g : M ⟶ N`, from a biproduct of
+copies of `M` to a biproduct of copies of `N`. If `g` intertwines the entries of two matrices, then
+`G` intertwines the endomorphisms with these matrices. -/
+lemma Bicone.IsBilimit.endRingEquivMatrix_symm_asHom_comp {N : C} {b' : Bicone fun _ : J ↦ N}
+    (hb : b.IsBilimit) (hb' : b'.IsBilimit) {g : M ⟶ N} {G : b.pt ⟶ b'.pt}
+    (hG : ∀ i, b.ι i ≫ G = g ≫ b'.ι i) {A : Matrix J J (End M)} {A' : Matrix J J (End N)}
+    (hA : ∀ i j, (A i j).asHom ≫ g = g ≫ (A' i j).asHom) :
+    (hb.endRingEquivMatrix.symm A).asHom ≫ G = G ≫ (hb'.endRingEquivMatrix.symm A').asHom := by
+  refine hb.isColimit.hom_ext fun ⟨j⟩ ↦ ?_
+  simp only [Bicone.toCocone_ι_app, ι_endRingEquivMatrix_symm_apply_asHom_assoc, reassoc_of% hG,
+    ι_endRingEquivMatrix_symm_apply_asHom, sum_comp, comp_sum, Category.assoc, hG, reassoc_of% hA]
+
+/-- An isomorphism that acts on each copy of `M` by an automorphism `φ i` has the diagonal matrix
+with entries `φ i`. -/
+lemma Bicone.IsBilimit.mapIso_hom_eq_endRingEquivMatrix_symm_diagonal [DecidableEq J]
+    (hb : b.IsBilimit) (φ : J → (M ≅ M)) :
+    (hb.mapIso hb φ).hom =
+      (hb.endRingEquivMatrix.symm (.diagonal fun i ↦ .of (φ i).hom)).asHom := by
+  refine hb.isLimit.hom_ext fun ⟨i⟩ ↦ ?_
+  rw [Bicone.toCone_π_app, mapIso_hom_π, endRingEquivMatrix_symm_apply_asHom_π,
+    Finset.sum_eq_single i (fun j _ hj ↦ by simp [Matrix.diagonal_apply_ne' _ hj]) (by simp)]
+  simp
 
 end Copies
 

@@ -45,6 +45,9 @@ what the image-measure statements need.
   `TauCeti.HardSphere.map_reversal_volume_eq_self`,
   `TauCeti.HardSphere.map_reversal_volume_restrict_hardCoreSet_eq_self`: the same for the phase
   volume of a flat position space, `0 < ε` below the injectivity radius.
+* `TauCeti.HardSphere.ae_contactPairs_append`: for `ε ≠ 0` below the injectivity radius, almost
+  every choice of further particles adds no contact to given particles; the case of the volume of
+  `MeasureTheory.Measure.ae_contactPairs_append`.
 
 ## References
 
@@ -199,6 +202,20 @@ theorem map_reversal_volume_restrict_hardCoreSet_eq_self (hε : 0 < ε)
   have := sigmaFinite_volume (d := d) (X := X)
   rw [volume_pi_prod_eq_pi]
   exact map_reversal_restrict_hardCoreSet_eq_self fun x ↦ volume_sphere_eq_zero x hε hρ
+
+/-- **Almost every choice of added particles adds no contact**, for a diameter `ε ≠ 0` below
+the injectivity radius. -/
+theorem ae_contactPairs_append {s : ℕ} (hε : ε ≠ 0) (hρ : ENNReal.ofReal ε < radius d X)
+    (Z : Fin s → X × EuclideanSpace ℝ (Fin d)) (m : ℕ) :
+    ∀ᵐ Z' : Fin m → X × EuclideanSpace ℝ (Fin d) ∂Measure.pi fun _ ↦ volume,
+      contactPairs ε (Fin.append Z Z') = Sym2.map (Fin.castAdd m) '' contactPairs ε Z := by
+  have := secondCountableTopology_of_cover (d := d) (X := X)
+  have := sigmaFinite_volume (d := d) (X := X)
+  have hSphere (x : X) : volume (sphere x ε) = 0 := by
+    rcases hε.lt_or_gt with hε | hε
+    · rw [sphere_eq_empty_of_neg hε, measure_empty]
+    · exact volume_sphere_eq_zero x hε hρ
+  exact Measure.ae_contactPairs_append volume volume hSphere Z m
 
 end Volume
 

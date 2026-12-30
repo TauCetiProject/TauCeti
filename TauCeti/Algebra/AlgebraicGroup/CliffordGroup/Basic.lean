@@ -34,7 +34,9 @@ forms. The group scheme `GSpin(q)` and its closed immersion into `GPin(q)` are i
 * `TauCeti.GeneralPin.pointsMulEquiv`: the `A`-valued points are the group `GPin(q_A)`.
 * `TauCeti.GeneralPin.unitsLeftMulMatrix_pointsMulEquiv`,
   `TauCeti.GeneralPin.coe_pointsMulEquiv_mapValue`: the matrix of a point is left multiplication by
-  the corresponding element of `C(q_A)`, and the identification of points is natural in `A`.
+  the corresponding element of `C(q_A)`, and the identification of points is natural in `A`;
+  by `TauCeti.GeneralPin.coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap` a change of `A` acts
+  through `CliffordAlgebra.baseChangeFormMap`.
 
 ## References
 
@@ -151,6 +153,17 @@ theorem coe_pointsMulEquiv_mapValue {B : Type w'} [CommRing B] [Algebra R B] (φ
           ((CliffordGroup.unitsEquiv q A).symm (pointsMulEquiv b A f))) := by
   rw [coe_pointsMulEquiv, coe_pointsMulEquiv, MulEquiv.symm_apply_apply,
     UnitGroup.coe_subgroupPointsMulEquiv_mapValue b _ (CliffordGroup.cutsOut_equations b A)]
+
+/-- **Naturality of the points identification of `GPin(q)`**: changing the value algebra along
+`φ : A → B` applies `CliffordAlgebra.baseChangeFormMap q φ : C(q_A) → C(q_B)`. -/
+theorem coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap {B : Type w'} [CommRing B]
+    [Algebra R B] (φ : A →ₐ[R] B)
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
+    (pointsMulEquiv b B (AlgHom.mapValue (H := coordinateHopfAlgebra b) φ p) :
+        (CliffordAlgebra (baseChangeForm q B))ˣ) =
+      Units.map (baseChangeFormMap q φ : CliffordAlgebra (baseChangeForm q A) →*
+        CliffordAlgebra (baseChangeForm q B)) (pointsMulEquiv b A p) := by
+  rw [coe_pointsMulEquiv_mapValue, CliffordGroup.unitsEquiv_map_unitsEquiv_symm]
 
 end Points
 
