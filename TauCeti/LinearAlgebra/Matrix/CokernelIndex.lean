@@ -19,7 +19,6 @@ import TauCeti.GroupTheory.Index.Endomorphism
 import TauCeti.GroupTheory.Index.Pi
 import TauCeti.SetTheory.Cardinal.Finite
 import Mathlib.Data.ZMod.QuotientRing
-import TauCeti.Data.Matrix.Mul
 
 /-!
 # Cokernels of square matrices: finite ideals, finite-index subrings, and orders
@@ -274,7 +273,7 @@ theorem relIndex_comap_mulVecLin_map_eq_cardQuot (hf : Function.Injective (algeb
   have h_comp : ψ.comp ιv = ιv.comp C.mulVecLin.toAddMonoidHom := AddMonoidHom.ext fun w ↦ by
     rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, hψ_apply, hιv_apply, hιv_apply,
       LinearMap.toAddMonoidHom_coe, mulVecLin_apply]
-    exact Matrix.map_mulVec_comp _ C w
+    exact funext fun i ↦ (RingHom.map_mulVec (algebraMap R T) C w i).symm
   -- `Y = {y : C' y ∈ R^ι}` is the preimage of `R^ι` under `ψ`, so `ψ` maps it onto `R^ι`
   have h_pre : Y = ιv.range.comap ψ := by
     ext y

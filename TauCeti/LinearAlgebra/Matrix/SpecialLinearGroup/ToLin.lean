@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
-import TauCeti.Data.Matrix.Mul
 
 /-!
 # The action of the special linear group on vectors
@@ -51,8 +50,9 @@ scalars. -/
 theorem map_smul_comp {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fintype n]
     [DecidableEq n] (f : R →+* S) (g : SpecialLinearGroup n R) (v : n → R) :
     map f g • (f ∘ v) = f ∘ (g • v) := by
-  simp only [SpecialLinearGroup.smul_def, smul_eq_mulVec, map_apply_coe]
-  exact Matrix.map_mulVec_comp f _ v
+  ext i
+  simp only [SpecialLinearGroup.smul_def, smul_eq_mulVec, map_apply_coe, Function.comp_apply,
+    f.map_mulVec]
 
 /-- The matrix `map f g` acts on a vector with coordinates in the image of `f` through `g`. -/
 theorem toLin'_map_comp {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fintype n]

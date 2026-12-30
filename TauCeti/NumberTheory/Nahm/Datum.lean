@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Data.Matrix.Mul
 import TauCeti.Data.Rat.NumDenDvd
 
 /-!
@@ -189,7 +188,7 @@ theorem quadraticExponent_fromBlocks (A' : Matrix κ κ K) (B' : κ → K) (C' :
 /-- The quadratic exponent commutes with ring homomorphisms between fields. -/
 theorem quadraticExponent_map {L : Type*} [Field L] (f : K →+* L) (x : ι → K) :
     quadraticExponent (A.map f) (f ∘ B) (f C) (f ∘ x) = f (quadraticExponent A B C x) := by
-  have hmv : A.map f *ᵥ (f ∘ x) = f ∘ (A *ᵥ x) := map_mulVec_comp f A x
+  have hmv : A.map f *ᵥ (f ∘ x) = f ∘ (A *ᵥ x) := funext fun i ↦ (RingHom.map_mulVec f A x i).symm
   simp [quadraticExponent_def, hmv, RingHom.map_dotProduct, map_div₀, map_ofNat]
 
 end QuadraticExponent

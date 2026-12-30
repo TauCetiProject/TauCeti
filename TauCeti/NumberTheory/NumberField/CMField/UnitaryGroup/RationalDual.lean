@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordin
 import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.Algebra.Module.Lattice
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Bound
@@ -210,7 +209,7 @@ theorem finrank_mul_discr_sq_mul_relIndex_rpow_neg_inv_le_norm_sq_of_mem_dual
     have hstar : φ ∘ star x = star (φ ∘ x) := funext fun i ↦ by
       simp [Function.comp_apply, star_eq_complexConj, complexEmbedding_complexConj]
     have hmul : φ ∘ (V.gram *ᵥ x) = V.gram.map φ *ᵥ (φ ∘ x) :=
-      (Matrix.map_mulVec_comp φ V.gram x).symm
+      funext fun i ↦ φ.map_mulVec V.gram x i
     rw [V.gramForm_apply, RingHom.map_dotProduct, hstar, hmul]
     exact (V.posDef_map_gram φ).dotProduct_mulVec_pos hne
   have hne : V.gramForm x x ≠ 0 := by

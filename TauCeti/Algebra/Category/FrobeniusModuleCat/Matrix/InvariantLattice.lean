@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.InvariantLattice
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.StableSubmodule
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Operations
-import TauCeti.Data.Matrix.Mul
 
 public import TauCeti.RingTheory.Valuation.AddValuation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
@@ -85,7 +84,7 @@ private theorem repr_frobenius_of_systemMatrix_eq_map (hρ : Semiconj (algebraMa
   have hs : (τ : K →+* K) ∘ (algebraMap R K ∘ v) = algebraMap R K ∘ (ρ ∘ v) :=
     funext fun i ↦ (hρ (v i)).symm
   rw [repr_frobenius, hB, hv, hs, ← map_inv]
-  exact map_mulVec_comp (algebraMap R K) (B⁻¹).val (ρ ∘ v)
+  exact funext fun i ↦ (RingHom.map_mulVec (algebraMap R K) (B⁻¹).val (ρ ∘ v) i).symm
 
 include hρ in
 /-- When the system matrix is invertible over `R`, the `R`-span of the ambient basis

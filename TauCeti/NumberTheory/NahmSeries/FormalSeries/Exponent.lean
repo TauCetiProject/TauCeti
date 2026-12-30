@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.Nahm.Datum
 import TauCeti.LinearAlgebra.Matrix.Block.Diag
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Data.Matrix.Mul
 
 /-!
 # The integral exponent of the formal Nahm series
@@ -32,6 +31,7 @@ The definition uses integer division, so it is meaningful only for symmetric `A`
 * `TauCeti.intCast_formalExponent`: the exponent is the quadratic exponent of the matrix `A`, the
   vector `diag(A) / 2` and the constant `0`.
 * `TauCeti.formalExponent_add_right`: the exponent at a sum of two tuples.
+* `TauCeti.formalExponent_single`: the exponent at a multiple of a coordinate vector.
 * `TauCeti.formalExponent_sub_left`: the exponent of a difference of two matrices.
 * `TauCeti.formalExponent_submatrix`, `TauCeti.formalExponent_fromBlocks`: permutations of the
   coordinates and block diagonal sums. `TauCeti.FormalNahmDatum.formalExponent_reindex` and
@@ -78,7 +78,7 @@ theorem intCast_formalExponent {K : Type*} [Field K] [NeZero (2 : K)] {A : Matri
   have h := congrArg (Int.castRingHom K) (two_mul_formalExponent hA n)
   have hmv : A.map (Int.castRingHom K) *ᵥ (Int.castRingHom K ∘ n) =
       Int.castRingHom K ∘ (A *ᵥ n) :=
-    Matrix.map_mulVec_comp _ A n
+    funext fun i ↦ (RingHom.map_mulVec (Int.castRingHom K) A n i).symm
   have hdiag : (fun i ↦ (A i i : K) / 2) ⬝ᵥ (Int.castRingHom K ∘ n) =
       Int.castRingHom K (A.diag ⬝ᵥ n) / 2 := by
     simp only [dotProduct, Function.comp_apply, diag_apply, eq_intCast, Int.cast_sum, Int.cast_mul,
@@ -104,11 +104,19 @@ theorem formalExponent_add_right {A : Matrix ι ι ℤ} (hA : A.IsSymm) (m n : �
   simp only [mulVec_add, dotProduct_add, add_dotProduct] at hmn
   linarith [two_mul_formalExponent hA m, two_mul_formalExponent hA n]
 
+/-- The formal exponent at a multiple of a coordinate vector is a multiple of the diagonal entry. -/
+theorem formalExponent_single [DecidableEq ι] (A : Matrix ι ι ℤ) (j : ι) (x : ℤ) :
+    formalExponent A (Pi.single j x) = A j j * (x * (x + 1) / 2) := by
+  rw [formalExponent_def, ← Int.mul_ediv_assoc _ (even_iff_two_dvd.1 (Int.even_mul_succ_self x))]
+  congr 1
+  simp
+  ring
+
 /-- The formal exponent at a coordinate vector is the diagonal entry. -/
 @[simp]
 theorem formalExponent_single_one [DecidableEq ι] (A : Matrix ι ι ℤ) (j : ι) :
     formalExponent A (Pi.single j 1) = A j j := by
-  simp [formalExponent_def, ← two_mul]
+  simp [formalExponent_single]
 
 /-- The formal exponent of the difference `A - B` for a symmetric matrix `B`. -/
 theorem formalExponent_sub_left (A : Matrix ι ι ℤ) {B : Matrix ι ι ℤ} (hB : B.IsSymm)

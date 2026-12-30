@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Data.Matrix.DotProduct
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -1033,7 +1032,7 @@ theorem mulVec_mem_lattice_smul_rationalEmbedding_iff (γ : unitaryGroupOf V.gra
   have hvec : algebraMap E 𝔸ᶠ[E] ∘ (((γ : GL ι E) : Matrix ι ι E) *ᵥ y) =
       (↑(GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL ι E)) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ
         (algebraMap E 𝔸ᶠ[E] ∘ y) :=
-    (Matrix.map_mulVec_comp ..).symm
+    funext fun i ↦ RingHom.map_mulVec _ _ _ i
   rw [mem_lattice_iff, mem_lattice_iff, hvec, mulVec_mulVec, ← Units.val_mul,
     frame_smul_rationalEmbedding_snd, _root_.mul_inv_rev, inv_mul_cancel_right]
 

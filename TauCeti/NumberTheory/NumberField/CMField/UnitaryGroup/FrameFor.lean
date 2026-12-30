@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
@@ -138,7 +137,7 @@ theorem IsFrameFor.exists_algebraMap_star_dotProduct_mulVec {β : Matrix n n E} 
     funext fun i ↦ algebraMap_star_comm (b i)
   have hmul : algebraMap E 𝔸ᶠ[E] ∘ (β *ᵥ a) =
       β.map (algebraMap E 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (a i) :=
-    (Matrix.map_mulVec_comp ..).symm
+    funext fun i ↦ RingHom.map_mulVec _ _ _ i
   rw [RingHom.map_dotProduct, hstar, hmul, hβ]
   simp [dotProduct_mulVec, star_mulVec, vecMul_smul, smul_dotProduct]
 

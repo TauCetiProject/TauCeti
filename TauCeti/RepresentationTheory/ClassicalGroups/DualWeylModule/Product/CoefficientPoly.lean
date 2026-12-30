@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 import TauCeti.Data.Finsupp.Weight
-import TauCeti.Data.Matrix.Mul
 
 /-!
 # Schur coefficient polynomials and Schur jet matrices
@@ -253,7 +252,7 @@ theorem linearSubst_prodSchurCoeffPoly (g : Φ → Matrix (Fin N') (Fin N') R)
     funext fun T ↦ (RingHom.map_vecMul C _ _ T).symm
   have hξ : (prodSchurMatrix μ h).map (C (σ := Φ × Fin N' × Fin N)) *ᵥ C ∘ ξ =
       C ∘ (prodSchurMatrix μ h *ᵥ ξ) :=
-    Matrix.map_mulVec_comp C _ _
+    funext fun U ↦ (RingHom.map_mulVec C _ _ U).symm
   have hS : prodSchurMatrix (N := fun _ ↦ N) (N' := fun _ ↦ N') μ
       (fun τ ↦ (g τ).map (C (σ := Φ × Fin N' × Fin N)) *
         ((Matrix.of fun (b : Fin N') (c : Fin N) ↦ X (τ, b, c)) *

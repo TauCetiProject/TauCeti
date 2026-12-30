@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.FrameAction
 import TauCeti.Algebra.Star.SelfAdjoint
-import TauCeti.Data.Matrix.Mul
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.MovedSpace
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DualBasis.Bounded
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.NormalForm
@@ -151,11 +150,11 @@ private theorem exists_forall_le_neg {j₀ : Eˣ} (hj : star (j₀ : E) = -j₀)
       (algebraMap E (InfiniteAdeleRing E) ∘ R.col j) =
         algebraMap E (InfiniteAdeleRing E) ∘ (W * R).col j := by
     rw [col_mul_eq_mulVec_col]
-    exact Matrix.map_mulVec_comp ..
+    exact funext fun k ↦ (RingHom.map_mulVec ..).symm
   have h_fin : W.map (algebraMap E 𝔸ᶠ[E]) *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ R.col j) =
       algebraMap E 𝔸ᶠ[E] ∘ (W * R).col j := by
     rw [col_mul_eq_mulVec_col]
-    exact Matrix.map_mulVec_comp ..
+    exact funext fun k ↦ (RingHom.map_mulVec ..).symm
   -- the vectors `(x g)⁻¹ (W R)_j` are the rational vectors of the moved space `V · g`
   have hrv : (MulOpposite.op g • V).rationalVectors ((W * R).col j) =
       ((((V.frame.1 * g.val.1)⁻¹ : GL n _) : Matrix n n _) *ᵥ

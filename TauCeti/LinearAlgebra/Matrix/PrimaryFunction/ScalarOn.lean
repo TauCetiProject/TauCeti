@@ -15,7 +15,6 @@ import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.LinearAlgebra.Matrix.ToLin
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Submodule.EqOn
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
@@ -323,7 +322,7 @@ theorem mul_scalarOn_of_mul_eq {A : Matrix n n K} {B : Matrix m m K}
     P.map (algebraMap K R) * A.scalarOn φ = B.scalarOn φ * P.map (algebraMap K R) := by
   refine eq_of_mulVec_comp_eq_of_iSup_maxGenEigenspace_eq_top hA fun μ v hv ↦ ?_
   have hPv : P.map (algebraMap K R) *ᵥ (algebraMap K R ∘ v) = algebraMap K R ∘ (P *ᵥ v) :=
-    Matrix.map_mulVec_comp _ P v
+    funext fun i ↦ (RingHom.map_mulVec (algebraMap K R) P v i).symm
   rw [← mulVec_mulVec, ← mulVec_mulVec,
     scalarOn_mulVec_of_mem_maxGenEigenspace hA φ hv, mulVec_smul, hPv,
     scalarOn_mulVec_of_mem_maxGenEigenspace hB φ (mulVec_mem_maxGenEigenspace_of_mul_eq hP hv)]

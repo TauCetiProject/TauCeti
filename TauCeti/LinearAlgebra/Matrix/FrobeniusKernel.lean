@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.Data.Matrix.Mul
 
 /-!
 # Iterated Frobenius kernel chains for matrices
@@ -53,6 +52,9 @@ theorem exists_dvd_pow_and_mulVec_mulVec_pow_eq_zero {d A S F : Type*} [Fintype 
     exact ⟨1, ⟨0, Subsingleton.elim _ _⟩, Subsingleton.elim _ _⟩
   · exact ⟨1, by simp, by simpa using ha⟩
   set R : S →+* F := π.comp i
+  have hmap_mulVec (M : Matrix d d F) (v : d → F) :
+      M.map frob *ᵥ (frob ∘ v) = frob ∘ (M *ᵥ v) :=
+    funext fun r ↦ (frob.map_mulVec M v r).symm
   induction n with
   | zero => exact ⟨1, by simp, by simpa [pow_one] using ha⟩
   | succ n ih =>
@@ -71,9 +73,8 @@ theorem exists_dvd_pow_and_mulVec_mulVec_pow_eq_zero {d A S F : Type*} [Fintype 
           = (Q.map π * B.map R) *ᵥ ((C.map R).map frob *ᵥ (frob ∘ (a ^ q ^ n))) := by
             rw [Matrix.map_mul, hmap, ha_pow, mulVec_mulVec, ← Matrix.mul_assoc, ← mulVec_mulVec]
         _ = ρ.map π *ᵥ ((Q.map π).map frob *ᵥ (frob ∘ (C.map R *ᵥ a ^ q ^ n))) := by
-            rw [hQB, Matrix.map_mulVec_comp frob, ← mulVec_mulVec]
-        _ = ρ.map π *ᵥ (frob ∘ (Q.map π *ᵥ (C.map R *ᵥ a ^ q ^ n))) := by
-            rw [Matrix.map_mulVec_comp frob]
+            rw [hQB, hmap_mulVec, ← mulVec_mulVec]
+        _ = ρ.map π *ᵥ (frob ∘ (Q.map π *ᵥ (C.map R *ᵥ a ^ q ^ n))) := by rw [hmap_mulVec]
         _ = 0 := by rw [hCa]; simp [Function.comp_def, ← Pi.zero_def]
     refine ⟨B * Cq, ?_, hmul⟩
     have hdetC : π (i Cq.det) = (R C.det) ^ q := by
