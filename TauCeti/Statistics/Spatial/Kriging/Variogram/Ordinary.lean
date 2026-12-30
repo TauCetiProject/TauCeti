@@ -71,8 +71,7 @@ theorem isMinOn_variogramMSE_iff_isBLUP_of_isIntrinsicallyStationary
       ← integral_sq_sub_eq_variogramMSE hZ x x₀ hw]
     refine integral_congr_ae (Filter.Eventually.of_forall fun ω ↦ ?_)
     simp only [ε, heq _ x₀, sub_zero]
-    rw [sum_mul_sub_eq_dotProduct_sub hw (fun i ↦ Z (x i) ω), sub_sub_sub_cancel_right]
-    rfl
+    rw [sum_mul_sub_eq_dotProduct_sub hw (fun i ↦ Z (x i) ω), sub_sub_sub_cancel_right, dotProduct]
   rw [isBLUP_iff_isMinOn_of_ukMSE_eq x x₀ (isUnbiasedPredictor_one_iff x x₀ hε hm) hmse,
     and_comm]
 
