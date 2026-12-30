@@ -90,4 +90,21 @@ theorem pullbackTowerLinear_injective [Module.Free R Ω[R⁄A]]
   rw [← repr_pullback_exteriorPower b ω₁ I, ← repr_pullback_exteriorPower b ω₂ I,
     ← pullbackTowerLinear_apply ω₁, ← pullbackTowerLinear_apply ω₂, h]
 
+/-- In the induced basis along a formally étale extension, the coordinates of the exterior
+derivative of a pulled-back form are the images of the coordinates of its original exterior
+derivative. -/
+theorem repr_d_pullback {n : ℕ} (ω : Forms A R n) (I : Set.powersetCard ι (n + 1)) :
+    ((kaehlerBasisOfFormallyEtale A R T b).exteriorPower (n + 1)).repr
+        (d A T n (pullback (IsScalarTower.toAlgHom A R T) n ω)) I =
+      algebraMap R T ((b.exteriorPower (n + 1)).repr (d A R n ω) I) := by
+  rw [← pullback_d, repr_pullback_exteriorPower]
+
+/-- In the induced basis along a formally étale extension, the coordinates of the logarithmic
+differential `dlog (f u)` of a unit `u : Rˣ` are the images of the coordinates of `dlog u`. -/
+theorem repr_dlogForm_map_units (u : Rˣ) (I : Set.powersetCard ι 1) :
+    ((kaehlerBasisOfFormallyEtale A R T b).exteriorPower 1).repr
+        (dlogForm A T (Units.map (IsScalarTower.toAlgHom A R T).toMonoidHom u)) I =
+      algebraMap R T ((b.exteriorPower 1).repr (dlogForm A R u) I) := by
+  rw [← pullback_dlogForm, repr_pullback_exteriorPower]
+
 end TauCeti.DeRham
