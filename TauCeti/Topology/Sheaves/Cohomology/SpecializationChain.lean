@@ -186,17 +186,20 @@ For a specialization of vertices, the stalk map sends the later germ to the earl
 -- This expands an equation of sections to a family of stalk equations, so is not a simp lemma.
 theorem cosimplicialSections_δ_eq_iff (F : (TopCat.of X).Sheaf A)
     (s : ToType (((cosimplicialSections A).obj F).obj ⦋0⦌)) :
-    let g := fun z : (specializationChainSpace X) _⦋0⦌ ↦
-      (TopCat.Sheaf.stalkPullbackIso A (firstVertex X (op ⦋0⦌)) F z).inv
-        (((TopCat.Sheaf.pullback A (firstVertex X (op ⦋0⦌))).obj F).presheaf.germ ⊤ z trivial s)
     ((cosimplicialSections A).obj F).δ (n := 0) 0 s = ((cosimplicialSections A).obj F).δ 1 s ↔
       ∀ a b : (specializationChainSpace X) _⦋0⦌,
         ∀ h : firstVertex X (op ⦋0⦌) a ⤳ firstVertex X (op ⦋0⦌) b,
+          let g := fun z : (specializationChainSpace X) _⦋0⦌ ↦
+            (TopCat.Sheaf.stalkPullbackIso A (firstVertex X (op ⦋0⦌)) F z).inv
+              (((TopCat.Sheaf.pullback A (firstVertex X (op ⦋0⦌))).obj F).presheaf.germ
+                ⊤ z trivial s)
           F.presheaf.stalkSpecializes h (g b) = g a := by
-  intro g
+  let g := fun z : (specializationChainSpace X) _⦋0⦌ ↦
+      (TopCat.Sheaf.stalkPullbackIso A (firstVertex X (op ⦋0⦌)) F z).inv
+        (((TopCat.Sheaf.pullback A (firstVertex X (op ⦋0⦌))).obj F).presheaf.germ ⊤ z trivial s)
   let G := (TopCat.Sheaf.pullback A (firstVertex X (op ⦋1⦌))).obj F
   let C := (cosimplicialSections A).obj F
-  let face (i : Fin 2) := (specializationChainSpace X).map (SimplexCategory.δ i).op
+  let face (i : Fin 2) := (specializationChainSpace X).δ i
   let v := firstVertex X (op ⦋0⦌)
   -- The stalks depend on their points. Identify the source of face one before comparing germs.
   have cancel {x a b : TopCat.of X} (ha : a = x) (h₀ : x ⤳ b) (h₁ : x ⤳ a) (h : a ⤳ b)
@@ -212,6 +215,7 @@ theorem cosimplicialSections_δ_eq_iff (F : (TopCat.of X).Sheaf A)
   have edge (e : (specializationChainSpace X) _⦋1⦌) (h : v (face 1 e) ⤳ v (face 0 e)) :
       G.presheaf.germ ⊤ e trivial (C.δ 0 s) = G.presheaf.germ ⊤ e trivial (C.δ 1 s) ↔
         F.presheaf.stalkSpecializes h (g (face 0 e)) = g (face 1 e) := by
+    simp only [CosimplicialObject.δ]
     have h₀ := germ_cosimplicialSections_obj_map_apply F (SimplexCategory.δ (0 : Fin 2)) e s
     have h₁ := germ_cosimplicialSections_obj_map_apply F (SimplexCategory.δ (1 : Fin 2)) e s
     have inj := (ConcreteCategory.bijective_of_isIso

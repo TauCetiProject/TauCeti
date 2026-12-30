@@ -164,8 +164,8 @@ theorem specializes_of_le {n : SimplexCategoryᵒᵖ} (x : (specializationChainS
 theorem exists_edge_of_specializes (a b : (specializationChainSpace X) _⦋0⦌)
     (hab : (a.val 0).ofTopology ⤳ (b.val 0).ofTopology) :
     ∃ e : (specializationChainSpace X) _⦋1⦌,
-      (specializationChainSpace X).map (SimplexCategory.δ (1 : Fin 2)).op e = a ∧
-      (specializationChainSpace X).map (SimplexCategory.δ (0 : Fin 2)).op e = b := by
+      (specializationChainSpace X).δ 1 e = a ∧
+      (specializationChainSpace X).δ 0 e = b := by
   refine ⟨⟨![a.val 0, b.val 0], mem_specializationChains_iff.mpr ?_⟩, ?_, ?_⟩
   · intro i j hij
     fin_cases i <;> fin_cases j
@@ -174,10 +174,7 @@ theorem exists_edge_of_specializes (a b : (specializationChainSpace X) _⦋0⦌)
     · exact absurd hij (by decide : ¬ (1 : Fin 2) ≤ 0)
     · exact specializes_rfl
   -- In degree zero each face has just one coordinate.
-  all_goals
-    refine ext fun i ↦ ?_
-    obtain rfl : i = 0 := Subsingleton.elim (α := Fin 1) _ _
-    rfl
+  all_goals exact (objZeroHomeomorph X).injective rfl
 
 variable [PrespectralSpace X]
 
