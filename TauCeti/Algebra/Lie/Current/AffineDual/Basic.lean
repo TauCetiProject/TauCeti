@@ -86,7 +86,7 @@ noncomputable section
 open Module LieModule.Cohomology
 open LieAlgebra (ofProd)
 open LieAlgebra.ofTwoCocycle (centralElement proj inl extendLinearMap extendLinearMap_apply
-  continuous_extendLinearMap)
+  extendLinearMap_add extendLinearMap_smul continuous_extendLinearMap)
 open scoped TensorProduct LaurentSeries
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
@@ -115,8 +115,8 @@ def affineFunctional : (S⸨X⸩ ⊗[k] L) × S →ₗ[S] (ĝ →L[k] S) where
   toFun p :=
     ⟨extendLinearMap cκ (residueFunctional κ S p.1).toLinearMap p.2,
       continuous_extendLinearMap cκ (residueFunctional κ S p.1).continuous p.2⟩
-  map_add' p q := ContinuousLinearMap.ext fun v ↦ by simp [extendLinearMap_apply]; abel
-  map_smul' r p := ContinuousLinearMap.ext fun v ↦ by simp [extendLinearMap_apply, mul_add]
+  map_add' p q := ContinuousLinearMap.coe_injective <| by simp [extendLinearMap_add]
+  map_smul' r p := ContinuousLinearMap.coe_injective <| by simp [← extendLinearMap_smul]
 
 /-- The functional of `(A, c)` in terms of the two coordinates of the extension. -/
 theorem affineFunctional_apply (p : (S⸨X⸩ ⊗[k] L) × S) (v : ĝ) :

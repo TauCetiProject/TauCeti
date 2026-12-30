@@ -387,9 +387,7 @@ theorem extendExtensionAction_ofProd (ρ : ofTwoCocycle cP →ₗ[R] Module.End 
 theorem extendExtensionAction_comp_section (ρ : ofTwoCocycle cP →ₗ[R] Module.End R M)
     (hρ : IsLoopSmooth (ρ ∘ₗ sP)) :
     extendExtensionAction ρ hρ ∘ₗ sC = extendAction (ρ ∘ₗ sP) hρ := by
-  refine LinearMap.ext fun u ↦ ?_
-  simp only [extendExtensionAction_ofProd, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearMap.inl_apply, coe_ofProdLinearEquiv, map_zero, Prod.mk_zero_zero, of_zero, add_zero]
+  rw [extendExtensionAction, ofTwoCocycle.extendLinearMap_comp_inl]
 
 /-- The extended action restricts to the given action along the embedding of the polynomial
 residue central extension. -/
