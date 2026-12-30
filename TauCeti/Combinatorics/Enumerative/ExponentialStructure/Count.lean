@@ -39,8 +39,9 @@ of type `p` times `∏ M(i)`, because `∏ M(i)` minimal elements lie below each
 
 * `TauCeti.IsExponentialStructure.map_card_parts_eq`: if the elements below `π` form the product of
   the `Q i` over the parts `i` of `p`, then every isomorphism from the elements above a minimal
-  `ρ ≤ π` onto `Π_n` sends `π` to a set partition with block sizes `p`.
-  `TauCeti.IsExponentialStructure.nonempty_orderIso_Iic_iff` is the equivalence.
+  `ρ ≤ π` onto the lattice of partitions of a set with `n` elements sends `π` to a set partition
+  with block sizes `p`. `TauCeti.IsExponentialStructure.nonempty_orderIso_Iic_iff` is the
+  equivalence.
 * `TauCeti.IsExponentialStructure.existsUnique_nonempty_orderIso_Iic`: there is exactly one such
   partition `p` of `n`: the type is well defined.
 * `TauCeti.IsExponentialStructure.natCard_nonempty_orderIso_Iic_mul_prod_denom`,
@@ -78,12 +79,14 @@ variable {Q : ℕ → Type*} [∀ n, PartialOrder (Q n)] {n : ℕ} {π ρ : Q n}
 
 /-- Suppose that the elements below `π` form the product of the `Q i` over the parts `i` of the
 partition `p` of `n`. Then every isomorphism `e` from the elements above a minimal `ρ ≤ π` onto the
-lattice of partitions of `Fin n` sends `π` to a partition whose block sizes are the parts of `p`. -/
-theorem map_card_parts_eq (hQ : IsExponentialStructure Q) (hρ : IsMin ρ) (hρπ : ρ ≤ π)
-    (e : Set.Ici ρ ≃o Finpartition (univ : Finset (Fin n)))
+lattice of partitions of a finite set with `n` elements sends `π` to a partition whose block sizes
+are the parts of `p`. -/
+theorem map_card_parts_eq {β : Type*} [DecidableEq β] {s : Finset β}
+    (hQ : IsExponentialStructure Q) (hρ : IsMin ρ) (hρπ : ρ ≤ π)
+    (e : Set.Ici ρ ≃o Finpartition s) (hs : #s = n)
     (f : Set.Iic π ≃o ((i : p.parts) → Q i)) :
     (e ⟨π, hρπ⟩).parts.val.map card = p.parts :=
-  (e.nonempty_orderIso_Icc_pi_iff hρπ (card_fin n) p).1 <|
+  (e.nonempty_orderIso_Icc_pi_iff hρπ hs p).1 <|
     f.nonempty_orderIso_Icc_pi_of_isMin hρ hρπ fun _ _ hσ => hQ.nonempty_orderIso_Ici_of_isMin hσ
 
 /-- In an exponential structure, the elements below `π` in `Q n` form the product of the `Q i` over
@@ -99,15 +102,17 @@ theorem exists_nonempty_orderIso_Iic (hQ : IsExponentialStructure Q) (π : Q n) 
   exact ⟨p, ⟨f.trans (OrderIso.piCongrLeft' (fun i : p.parts => Q i) σ.symm).symm⟩⟩
 
 /-- Let `e` be an isomorphism from the elements above a minimal `ρ ≤ π` onto the lattice of
-partitions of `Fin n`. The elements below `π` form the product of the `Q i` over the parts `i` of
-the partition `p` of `n` exactly when `p` consists of the block sizes of `e π`. -/
-theorem nonempty_orderIso_Iic_iff (hQ : IsExponentialStructure Q) (hρ : IsMin ρ) (hρπ : ρ ≤ π)
-    (e : Set.Ici ρ ≃o Finpartition (univ : Finset (Fin n))) :
+partitions of a finite set with `n` elements. The elements below `π` form the product of the `Q i`
+over the parts `i` of the partition `p` of `n` exactly when `p` consists of the block sizes of
+`e π`. -/
+theorem nonempty_orderIso_Iic_iff {β : Type*} [DecidableEq β] {s : Finset β}
+    (hQ : IsExponentialStructure Q) (hρ : IsMin ρ) (hρπ : ρ ≤ π)
+    (e : Set.Ici ρ ≃o Finpartition s) (hs : #s = n) :
     Nonempty (Set.Iic π ≃o ((i : p.parts) → Q i)) ↔
       (e ⟨π, hρπ⟩).parts.val.map card = p.parts := by
-  refine ⟨fun ⟨f⟩ => hQ.map_card_parts_eq hρ hρπ e f, fun h => ?_⟩
+  refine ⟨fun ⟨f⟩ => hQ.map_card_parts_eq hρ hρπ e hs f, fun h => ?_⟩
   obtain ⟨q, ⟨f⟩⟩ := hQ.exists_nonempty_orderIso_Iic π
-  obtain rfl : q = p := Nat.Partition.ext ((hQ.map_card_parts_eq hρ hρπ e f).symm.trans h)
+  obtain rfl : q = p := Nat.Partition.ext ((hQ.map_card_parts_eq hρ hρπ e hs f).symm.trans h)
   exact ⟨f⟩
 
 /-- **The type is well defined.** For every element `π` of the member `Q n` of an exponential
@@ -120,8 +125,8 @@ theorem existsUnique_nonempty_orderIso_Iic (hQ : IsExponentialStructure Q) (π :
   obtain ⟨e⟩ := hQ.nonempty_orderIso_Ici_of_isMin (minimal_true.1 hρ)
   obtain ⟨p, hp⟩ := hQ.exists_nonempty_orderIso_Iic π
   refine ⟨p, hp, fun q hq => Nat.Partition.ext ?_⟩
-  rw [← (hQ.nonempty_orderIso_Iic_iff (minimal_true.1 hρ) hρπ e).1 hp,
-    (hQ.nonempty_orderIso_Iic_iff (minimal_true.1 hρ) hρπ e).1 hq]
+  rw [← (hQ.nonempty_orderIso_Iic_iff (minimal_true.1 hρ) hρπ e (card_fin n)).1 hp,
+    (hQ.nonempty_orderIso_Iic_iff (minimal_true.1 hρ) hρπ e (card_fin n)).1 hq]
 
 /-- Let `ρ` be a minimal element of `Q n` and let `p` be a partition of `n`. The number of `π` above
 `ρ` for which the elements below `π` form the product of the `Q i` over the parts `i` of `p` is the
@@ -135,7 +140,7 @@ theorem natCard_le_and_nonempty_orderIso_Iic (hQ : IsExponentialStructure Q) (h�
   rw [← Finpartition.card_filter_map_card_parts_eq_bell (univ : Finset (Fin n)) hp
     (p.parts_sum.trans (card_fin n).symm), ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
   exact Nat.card_congr <| (Equiv.subtypeSubtypeEquivSubtypeInter (ρ ≤ ·) _).symm.trans <|
-    e.toEquiv.subtypeEquiv fun π => hQ.nonempty_orderIso_Iic_iff hρ π.property e
+    e.toEquiv.subtypeEquiv fun π => hQ.nonempty_orderIso_Iic_iff hρ π.property e (card_fin n)
 
 /-- **The number of elements of a given type**, in terms of set partitions. Let `p` be a partition
 of `n`, and let `N` be the number of `π` in `Q n` of type `p`, that is, for which the elements below

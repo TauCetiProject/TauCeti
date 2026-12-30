@@ -32,8 +32,8 @@ partitions with block sizes `p`, divided by the product of the `M(i)` over the p
 
 ## Main results
 
-* `TauCeti.IsExponentialStructure.algebraMap_mul_sum_eq_sum_partition`: the sum over `Q n` of any
-  weight that depends only on the type, as a sum over the partitions of `n`.
+* `TauCeti.IsExponentialStructure.one_div_denom_smul_sum_eq_sum_partition`: the sum over `Q n`
+  of any weight that depends only on the type, as a sum over the partitions of `n`.
 * `TauCeti.IsExponentialStructure.denomEGF_sum_eq_subst`: the compositional formula.
 * `TauCeti.IsExponentialStructure.denomEGF_sum_eq_exp`: the exponential formula.
 * `TauCeti.IsExponentialStructure.denomEGF_natCard_eq_exp`: the numbers of elements of the `Q n`.
@@ -143,22 +143,25 @@ theorem denomEGF_inj (hQ : IsExponentialStructure Q) {a b : ℕ → K} :
     rw [← hQ.factorial_mul_denom_mul_coeff_denomEGF a n, h,
       hQ.factorial_mul_denom_mul_coeff_denomEGF], fun h => h ▸ rfl⟩
 
-/-- If an element of `Q n` of type `p` has the weight `G p`, then the sum of the weights, divided by
-`M(n)`, is the sum over the partitions `p` of `n` of `G p / ∏ M(i)` times the number of partitions
-of `Fin n` with block sizes `p`. The product is over the parts `i` of `p`. -/
-theorem algebraMap_mul_sum_eq_sum_partition (hQ : IsExponentialStructure Q) {n : ℕ}
-    [Fintype (Q n)] (w : Q n → K) (G : n.Partition → K)
+end Semiring
+
+/-- Let the weights lie in a `ℚ`-module. If an element of `Q n` of type `p` has the weight `G p`,
+then the sum of the weights, divided by `M(n)`, is the sum over the partitions `p` of `n` of
+`G p / ∏ M(i)` times the number of partitions of `Fin n` with block sizes `p`. The product is over
+the parts `i` of `p`. -/
+theorem one_div_denom_smul_sum_eq_sum_partition {V : Type*} [AddCommMonoid V] [Module ℚ V]
+    (hQ : IsExponentialStructure Q) {n : ℕ} [Fintype (Q n)] (w : Q n → V) (G : n.Partition → V)
     (hw : ∀ π, ∃ p : n.Partition,
       Nonempty (Set.Iic π ≃o ((i : p.parts) → Q i)) ∧ w π = G p) :
-    algebraMap ℚ K (1 / denom Q n) * ∑ π, w π = ∑ p : n.Partition,
-      p.parts.bell • (algebraMap ℚ K (1 / (p.parts.map (denom Q)).prod) * G p) := by
+    (1 / denom Q n : ℚ) • ∑ π, w π =
+      ∑ p : n.Partition, p.parts.bell • (1 / (p.parts.map (denom Q)).prod : ℚ) • G p := by
   classical
   choose t ht hwt using hw
   have hiff (π : Q n) (p : n.Partition) :
       t π = p ↔ Nonempty (Set.Iic π ≃o ((i : p.parts) → Q i)) :=
     ⟨fun h => h ▸ ht π, (hQ.existsUnique_nonempty_orderIso_Iic π).unique (ht π)⟩
   simp_rw [hwt]
-  rw [← sum_card_filter_nsmul_eq_sum_comp (g := t) (fun _ _ => mem_univ _) G, mul_sum]
+  rw [← sum_card_filter_nsmul_eq_sum_comp (g := t) (fun _ _ => mem_univ _) G, smul_sum]
   refine sum_congr rfl fun p _ => ?_
   have hN := hQ.natCard_nonempty_orderIso_Iic_mul_prod_denom p
   simp_rw [← hiff] at hN
@@ -172,10 +175,7 @@ theorem algebraMap_mul_sum_eq_sum_partition (hQ : IsExponentialStructure Q) {n :
       p.parts.bell * (1 / (p.parts.map (denom Q)).prod) := by
     field_simp
     exact_mod_cast hN
-  simpa only [map_mul, map_natCast, mul_assoc, nsmul_eq_mul] using
-    congrArg (fun r : ℚ => algebraMap ℚ K r * G p) key
-
-end Semiring
+  simpa only [mul_smul, Nat.cast_smul_eq_nsmul] using congrArg (· • G p) key
 
 variable [CommRing K] [Algebra ℚ K] [∀ n, Fintype (Q n)]
 
@@ -192,7 +192,7 @@ theorem denomEGF_sum_eq_subst (hQ : IsExponentialStructure Q) (f g : ℕ → K) 
     denomEGF Q (fun n => ∑ π, w n π) = (egf g).subst (denomEGF Q f) := by
   rw [denomEGF_eq_egf, denomEGF_eq_egf, ← egf_sum_finpartition_eq_subst _ _ (by simp [hf])]
   congr 1 with n
-  rw [hQ.algebraMap_mul_sum_eq_sum_partition (w n)
+  rw [← Algebra.smul_def, hQ.one_div_denom_smul_sum_eq_sum_partition (w n)
     (fun p => g (Multiset.card p.parts) * (p.parts.map f).prod) (hw n)]
   have h := sum_finpartition_map_card_parts_eq_sum_partition (univ : Finset (Fin n))
     fun m => g (Multiset.card m) * (m.map fun i => algebraMap ℚ K (1 / denom Q i) * f i).prod
@@ -203,7 +203,7 @@ theorem denomEGF_sum_eq_subst (hQ : IsExponentialStructure Q) (f g : ℕ → K) 
   have hprod : algebraMap ℚ K (1 / (p.parts.map (denom Q)).prod) =
       (p.parts.map fun i => algebraMap ℚ K (1 / denom Q i)).prod := by
     simp [Nat.cast_multiset_prod, ← Multiset.prod_map_inv, map_multiset_prod, Multiset.map_map]
-  rw [Multiset.prod_map_mul, mul_left_comm, hprod]
+  rw [Multiset.prod_map_mul, mul_left_comm, Algebra.smul_def (R := ℚ), hprod]
 
 /-- **The exponential formula for exponential structures** (Stanley, *Enumerative Combinatorics*,
 vol. 2, Corollary 5.5.5). Let `f 0 = 0`. Suppose that every element `π` of `Q n` has the weight
