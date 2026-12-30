@@ -295,7 +295,7 @@ theorem abelianDeformationHomotopySection_eq_add_smul_sub (t : ℝ) :
     simp only [SeibergWitten.abelianDeformationHomotopy_eq_add_smul_sub oM j hjo t,
       SeibergWitten.abelianDeformationHomotopy_eq_add_smul_sub oM j hjo 1,
       SeibergWitten.abelianDeformationHomotopy_zero, one_smul, LinearMap.add_apply,
-      LinearMap.smul_apply, LinearMap.sub_apply, add_sub_cancel_left]
+      LinearMap.smul_apply, add_sub_cancel_left]
   rw [← s.abelianDeformationHomotopySection_zero hs hso hjo]
   refine LinearMap.ext fun θ ↦ s.ext_of_twoVectorEval fun x ↦ ?_
   simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sub_apply, map_add,

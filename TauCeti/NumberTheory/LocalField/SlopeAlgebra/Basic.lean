@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.CentralSimple.Degree
 public import TauCeti.Algebra.CrossedProduct.CentralSimple
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Generator
 public import TauCeti.NumberTheory.LocalField.Unramified.Existence
@@ -25,7 +26,9 @@ bundle.
 
 The definition uses `ϖ`, not only `K` and `λ`, and it makes sense for every `ϖ ∈ Kˣ`. The slope
 label has its meaning when `ϖ` is a uniformizer. The integers `d` and `h` are `λ.num` and `λ.den`.
-That `D_λ` is a division algebra, and that its local invariant is `λ` mod `ℤ`, are not proved here.
+For a uniformizer `ϖ` the local invariant of `D_λ` is `λ` mod `ℤ`
+(`TauCeti.NumberTheory.LocalField.SlopeAlgebra.Invariant`), and `D_λ` is a division algebra
+(`TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.SlopeAlgebra`).
 
 ## Main definitions
 
@@ -37,8 +40,10 @@ That `D_λ` is a division algebra, and that its local invariant is `λ` mod `ℤ
 
 * `TauCeti.SlopeAlgebra.generator_mul_inc`, `TauCeti.SlopeAlgebra.generator_pow_den`: the relations
   `Π x = φ(x) Π` and `Π ^ h = ϖ ^ d`.
-* `TauCeti.SlopeAlgebra.finrank_eq`: the dimension of `D_λ` is `h ^ 2`.
+* `TauCeti.SlopeAlgebra.finrank_eq`, `TauCeti.SlopeAlgebra.deg_eq`: the dimension of `D_λ` is
+  `h ^ 2`, and its degree is `h`.
 * `TauCeti.SlopeAlgebra.bijective_algebraMap_of_den_eq_one`: `D_λ = K` when `λ` is an integer.
+* `TauCeti.SlopeAlgebra.nonempty_neg_algEquiv_op`: `D_(-λ)` is the opposite algebra of `D_λ`.
 
 ## References
 
@@ -110,13 +115,31 @@ theorem basis_apply {ι : Type*}
     CrossedProduct.smul_def]
 
 /-- **The algebra `D_q` has dimension `h ^ 2`** over `K`, where `h` is the denominator of `q`. -/
+@[simp]
 theorem finrank_eq : Module.finrank K (SlopeAlgebra ϖ q) = q.den ^ 2 := by
   rw [CrossedProduct.finrank_eq_finrank_sq, finrank_unramifiedExtension q.den_nz]
+
+/-- **The algebra `D_q` has degree `h`**, the denominator of `q`. -/
+@[simp]
+theorem deg_eq : Algebra.deg K (SlopeAlgebra ϖ q) = q.den :=
+  Algebra.deg_eq_of_finrank_eq_sq (finrank_eq ϖ q)
 
 /-- **For an integral slope, `D_q` is `K`.** -/
 theorem bijective_algebraMap_of_den_eq_one (hq : q.den = 1) :
     Function.Bijective (algebraMap K (SlopeAlgebra ϖ q)) :=
   Module.Free.bijective_algebraMap_of_finrank_eq_one (by rw [finrank_eq, hq, one_pow])
+
+/-- **The algebra `D_(-q)` is the opposite of `D_q`.** The generator `Π` of `D_(-q)` corresponds to
+the inverse of the generator of `D_q`; see `TauCeti.CrossedProduct.cyclicOpEquiv`. -/
+theorem nonempty_neg_algEquiv_op :
+    Nonempty (SlopeAlgebra ϖ (-q) ≃ₐ[K] (SlopeAlgebra ϖ q)ᵐᵒᵖ) := by
+  -- The coefficient fields have the degrees `(-q).den` and `q.den`, which are equal.
+  suffices h : ∀ r, r = q.den → Nonempty (CrossedProduct (TwoCocycle.cyclic
+      (mem_zpowers_unramifiedExtensionFrobenius K (AlgebraicClosure K) r) (ϖ ^ (-q).num)) ≃ₐ[K]
+        (SlopeAlgebra ϖ q)ᵐᵒᵖ) from h _ q.neg_den
+  rintro _ rfl
+  rw [Rat.neg_num, zpow_neg]
+  exact ⟨CrossedProduct.cyclicOpEquiv _ _⟩
 
 /-! ### Checks -/
 

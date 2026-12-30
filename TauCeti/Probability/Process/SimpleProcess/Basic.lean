@@ -90,7 +90,9 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.memLp_integral_apply`: if `X s` is in `L^p` for every `s ≤ t`, so is
   `(V ●[B] X) t`; `TauCeti.SimpleProcess.integrable_integral_apply` is the case `p = 1`, and
   `TauCeti.SimpleProcess.memLp_integral_apply_sub` is the version for increments.
-* `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable.
+* `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable, hence
+  jointly strongly measurable in time and outcome
+  (`TauCeti.SimpleProcess.stronglyMeasurable_uncurry`).
 * `TauCeti.SimpleProcess.integral_ofFamily_apply`: the elementary integral of `ofFamily I a b c` is
   `∑ i ∈ I, B (c i) (X (b i ∧ t) - X (a i ∧ t))`.
 * `TauCeti.SimpleProcess.integral_apply_eq_sum_range`: on `ℕ`, the elementary integral at time `t`
@@ -951,6 +953,11 @@ theorem isStronglyPredictable (V : SimpleProcess E 𝓕) : IsStronglyPredictable
       fun _ hA ↦ measurableSet_predictable_singleton_bot_prod hA).add
     (Finset.stronglyMeasurable_sum _ fun q _ ↦
       𝓕.stronglyMeasurable_indicator_Ioc_predictable q.1 q.2 (V.stronglyMeasurable_value q))
+
+/-- Every simple process is jointly strongly measurable in time and outcome. -/
+theorem stronglyMeasurable_uncurry [TopologicalSpace ι] [ClosedIicTopology ι] [MeasurableSpace ι]
+    [OpensMeasurableSpace ι] (V : SimpleProcess E 𝓕) : StronglyMeasurable (Function.uncurry V) :=
+  V.isStronglyPredictable.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod
 
 /-! ### Heights held up to a common time -/
 
