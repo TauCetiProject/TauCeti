@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.Probability.Distributions.Gaussian.Support
 import TauCeti.Probability.Distributions.Tilted
 import TauCeti.Statistics.ExponentialFamily.Pi
@@ -267,6 +268,14 @@ theorem gaussianReal_eq_exponentialFamilyMeasure_volume_prodMk_sq (m : ℝ) {v :
     have hval : (-(2 * -(2 * (v : ℝ))⁻¹))⁻¹ = v := by field_simp
     rw [Real.coe_toNNReal _ (hval.symm ▸ v.coe_nonneg), hval]
 
+/-- The quadratic statistic `x ↦ (x, x²)` is integrable under every real Gaussian law. -/
+private theorem integrable_toLp_prodMk_sq_gaussianReal (m : ℝ) (v : ℝ≥0) :
+    Integrable (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) (gaussianReal m v) := by
+  apply Integrable.of_fst_of_snd_prodLp
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd]
+  exact ⟨by simpa only [pow_one] using integrable_pow_gaussianReal m v 1,
+    integrable_pow_gaussianReal m v 2⟩
+
 /-- The mean map of the single-observation two-parameter Gaussian exponential family at
 `p = (η₁, η₂)` with `η₂ < 0`. -/
 theorem integral_exponentialFamilyMeasure_volume_prodMk_sq {p : WithLp 2 (ℝ × ℝ)}
@@ -281,8 +290,7 @@ theorem integral_exponentialFamilyMeasure_volume_prodMk_sq {p : WithLp 2 (ℝ ×
   set m := -p.fst / (2 * p.snd)
   set v := (-(2 * p.snd))⁻¹.toNNReal
   have hT : Integrable (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) (gaussianReal m v) :=
-    Integrable.of_fst_of_snd_prodLp
-      ⟨(memLp_id_gaussianReal 1).integrable le_rfl, (memLp_id_gaussianReal 2).integrable_sq⟩
+    integrable_toLp_prodMk_sq_gaussianReal m v
   apply WithLp.ofLp_injective
   ext
   · rw [WithLp.ofLp_fst, fst_integral_withLp hT, WithLp.ofLp_toLp]
@@ -437,8 +445,7 @@ theorem integral_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq {p : WithLp 2
       (exponentialFamilyMeasure (volume : Measure ℝ)
         (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) p) := by
     rw [exponentialFamilyMeasure_volume_prodMk_sq hp]
-    exact Integrable.of_fst_of_snd_prodLp
-      ⟨(memLp_id_gaussianReal 1).integrable le_rfl, (memLp_id_gaussianReal 2).integrable_sq⟩
+    exact integrable_toLp_prodMk_sq_gaussianReal _ _
   simp_rw [volume_pi, prod_mk_sum, WithLp.toLp_sum]
   rw [integral_sum_exponentialFamilyMeasure_pi hT,
     integral_exponentialFamilyMeasure_volume_prodMk_sq hp]
