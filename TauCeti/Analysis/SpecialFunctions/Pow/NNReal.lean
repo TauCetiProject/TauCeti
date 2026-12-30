@@ -110,7 +110,8 @@ A common factor `r ^ a` with `0 ≤ r` in the terms of a finite product comes ou
 `ofReal (r ^ (a * #s))`, whatever the signs of the other factors; this rescales product weights.
 For `0 ≤ x` and an arbitrary real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`, extending `ENNReal.ofReal_rpow_of_pos` across
-`x = 0` where negative powers send `0` to `∞` in `ℝ≥0∞`.
+`x = 0` where negative powers send `0` to `∞` in `ℝ≥0∞`. For a nonzero natural `n`, the power
+`(n : ℝ≥0∞) ^ q` is `ENNReal.ofReal ((n : ℝ) ^ q)` for every real `q`.
 For `t > 0` and `r ≥ 0`, the power `ofReal t ^ r` times the Chebyshev factor
 `ofReal ((t / 2) ^ (-r)) * x ^ r` at half height is `(2 * x) ^ r`; this turns a weak-type bound
 used at height `t / 2` into one at height `t`.
@@ -213,6 +214,7 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.div_ofReal_rpow_of_pos`: `(a / ofReal x) ^ p = a ^ p * ofReal (x ^ (-p))` for `0 < x`
   and any real `p`.
 * `ENNReal.ofReal_rpow_le`: `ofReal (x ^ p) ≤ ofReal x ^ p` for `0 ≤ x` and any real `p`.
+* `ENNReal.natCast_rpow_eq_ofReal`: `(n : ℝ≥0∞) ^ q = ofReal ((n : ℝ) ^ q)` for a natural `n ≠ 0`.
 * `ENNReal.min_le_rpow_one_sub_mul_rpow`: `min x y ≤ x ^ (1 - p) * y ^ p` for `p ∈ [0, 1]`.
 * `ENNReal.rpow_le_rpow_of_nonpos`: `x ≤ y` gives `y ^ z ≤ x ^ z` for `z ≤ 0`.
 * `ENNReal.rpow_le_rpow_neg_mul_of_le_mul`: `a ≤ c * b` gives `b ^ s ≤ c ^ (-s) * a ^ s` for
@@ -239,6 +241,10 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.tendsto_inv_rpow_nhdsGT_zero`: `ε⁻¹ ^ d → ∞` as `ε → 0⁺` in `ℝ≥0`, for `d > 0`.
 * `ENNReal.eventually_mul_inv_rpow_le`: `c * ε⁻¹ ^ d ≤ ε⁻¹ ^ d'` for small `ε > 0`, for finite `c`
   and `d < d'`.
+* `ENNReal.coe_mul_inv_rpow`: `((a * b : ℝ≥0) : ℝ≥0∞)⁻¹ ^ d = a⁻¹ ^ d * b⁻¹ ^ d` for `a b : ℝ≥0`
+  and any real exponent `d`.
+* `ENNReal.coe_inv_rpow_ne_top`: `(a : ℝ≥0∞)⁻¹ ^ d ≠ ∞` for nonzero `a : ℝ≥0` and any real
+  exponent `d`.
 * `ENNReal.ofReal_inv_sqrt_le_enorm_rpow`: `ofReal (√x)⁻¹ ≤ ‖x‖ₑ ^ (-2⁻¹)` for every real `x`.
 * `ENNReal.ofReal_inv_sqrt_le_of_pow_three_le`: `y³ ≤ 2 |d|` gives `1 / √d ≤ √2 y^(-3/2)`.
 * `ENNReal.exists_enorm_sub_rpow_neg_half_mul_le`: for three distinct points `eᵢ`, the product of
@@ -297,6 +303,16 @@ theorem rpow_one_div_le_rpow_one_div_mul_of_le_mul_rpow {a b C : ℝ≥0∞} {δ
   (rpow_le_rpow h (one_div_pos.2 hδ).le).trans_eq <| by
     rw [mul_rpow_of_nonneg _ _ (one_div_pos.2 hδ).le, ← rpow_mul, mul_one_div_cancel hδ.ne',
       rpow_one]
+
+/-- For finite nonzero `x` and positive `τ`, the bound `a ^ (1 / τ) * x ^ (-q) ≤ c`
+is equivalent to `a ≤ c ^ τ * x ^ (q * τ)`. -/
+theorem rpow_one_div_mul_rpow_neg_le_iff {a c x : ℝ≥0∞} {q τ : ℝ} (hτ : 0 < τ)
+    (hx : x ≠ 0) (hxt : x ≠ ∞) :
+    a ^ (1 / τ) * x ^ (-q) ≤ c ↔ a ≤ c ^ τ * x ^ (q * τ) := by
+  rw [one_div, rpow_neg, ← div_eq_mul_inv,
+    ENNReal.div_le_iff (rpow_pos (pos_iff_ne_zero.2 hx) hxt).ne'
+      (rpow_ne_top_of_ne_zero hx hxt),
+    rpow_inv_le_iff hτ, mul_rpow_of_nonneg _ _ hτ.le, ← rpow_mul]
 
 /-- If `X ^ r ≤ C * X ^ (r - 1)` for a finite `X`, then `X ≤ C`. -/
 theorem le_of_rpow_le_mul_rpow_sub_one {X C : ℝ≥0∞} {r : ℝ} (hX : X ≠ ∞)
@@ -711,6 +727,13 @@ theorem ofReal_rpow_le {x p : ℝ} (hx : 0 ≤ x) :
   · rcases eq_or_ne p 0 with rfl | hp <;> simp [Real.zero_rpow, *]
   · rw [ofReal_rpow_of_pos hx_pos]
 
+/-- For a natural number `n ≠ 0` and any real exponent `q`, the power `(n : ℝ≥0∞) ^ q` is the real
+power `(n : ℝ) ^ q`, cast to `ℝ≥0∞`. For `n = 0` and `q < 0` the left side is `∞` and the right side
+is `0`. -/
+theorem natCast_rpow_eq_ofReal {n : ℕ} (hn : n ≠ 0) (q : ℝ) :
+    (n : ℝ≥0∞) ^ q = ENNReal.ofReal ((n : ℝ) ^ q) := by
+  rw [← ofReal_natCast n, ofReal_rpow_of_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hn))]
+
 /-- For `t > 0` and any real `r`, `ofReal t ^ r * (ofReal ((t / 2) ^ (-r)) * x ^ r) = (2 * x) ^ r`:
 the power `t ^ r` of a height cancels the factor `(t / 2) ^ (-r)` of Chebyshev's inequality at half
 that height, up to `2 ^ r`. -/
@@ -902,6 +925,20 @@ theorem eventually_mul_inv_rpow_le {c : ℝ≥0∞} (hc : c ≠ ∞) {d d' : ℝ
   have htop : (ε : ℝ≥0∞)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (coe_ne_zero.2 (ne_of_gt hε))
   calc c * (ε : ℝ≥0∞)⁻¹ ^ d ≤ (ε : ℝ≥0∞)⁻¹ ^ (d' - d) * (ε : ℝ≥0∞)⁻¹ ^ d := by gcongr
     _ = (ε : ℝ≥0∞)⁻¹ ^ d' := by rw [← rpow_add _ _ h0 htop, sub_add_cancel]
+
+/-- For `a, b : ℝ≥0` and any real exponent `d`, the inverse power of a product splits as the
+product of the inverse powers in `ℝ≥0∞`. -/
+theorem coe_mul_inv_rpow (a b : ℝ≥0) (d : ℝ) :
+    ((a * b : ℝ≥0) : ℝ≥0∞)⁻¹ ^ d = (a : ℝ≥0∞)⁻¹ ^ d * (b : ℝ≥0∞)⁻¹ ^ d := by
+  rw [coe_mul, ENNReal.mul_inv (.inr coe_ne_top) (.inl coe_ne_top),
+    ENNReal.mul_rpow_of_ne_zero (ENNReal.inv_ne_zero.2 coe_ne_top)
+      (ENNReal.inv_ne_zero.2 coe_ne_top)]
+
+/-- For a nonzero `a : ℝ≥0` and any real exponent `d`, `(a : ℝ≥0∞)⁻¹ ^ d` is finite. -/
+theorem coe_inv_rpow_ne_top {a : ℝ≥0} (ha : a ≠ 0) (d : ℝ) :
+    (a : ℝ≥0∞)⁻¹ ^ d ≠ ∞ :=
+  ENNReal.rpow_ne_top_of_ne_zero (ENNReal.inv_ne_zero.2 coe_ne_top)
+    (ENNReal.inv_ne_top.2 (coe_ne_zero.2 ha))
 
 /-- A quantity bounded below by `a * n ^ c` at every positive natural `n`, for some `a ≠ 0` and
 `c > 0`, is infinite. -/

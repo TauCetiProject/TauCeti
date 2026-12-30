@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
 public import TauCeti.NumberTheory.LocalField.RamificationIndex
 import TauCeti.Algebra.Group.Pow
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
+import TauCeti.RingTheory.Valuation.ValuativeRel.RingEquiv
 
 /-!
 # The residue degree of an extension of local fields, and `e · f = [L : K]`
@@ -102,11 +103,8 @@ cardinalities. -/
 theorem natCard_residueField_eq_of_vle_iff {F F' : Type*}
     [Field F] [ValuativeRel F] [Field F'] [ValuativeRel F']
     (e : F ≃+* F') (he : ∀ a b : F, e a ≤ᵥ e b ↔ a ≤ᵥ b) :
-    Nat.card 𝓀[F] = Nat.card 𝓀[F'] := by
-  have hmem (a : F) : a ∈ 𝒪[F] ↔ e a ∈ 𝒪[F'] := by
-    simp only [Valuation.mem_integer_iff, ← Valuation.vle_one_iff]
-    rw [← map_one e, he]
-  exact Nat.card_congr (ResidueField.mapEquiv (e.restrict 𝒪[F] 𝒪[F'] hmem)).toEquiv
+    Nat.card 𝓀[F] = Nat.card 𝓀[F'] :=
+  Nat.card_congr (e.residueFieldEquivOfVleIff he).toEquiv
 
 /-- **Transport of the residue degree along a valuation-preserving ring isomorphism.** Given ring
 equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` commuting with `algebraMap` such that `e` preserves

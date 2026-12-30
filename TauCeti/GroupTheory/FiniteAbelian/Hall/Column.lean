@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.FieldTheory.Finiteness
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.Combinatorics.Young.Diagram
 import TauCeti.Data.Nat.Choose.Basic
@@ -229,14 +230,12 @@ private theorem sum_exponent_add_eq {a b : ℕ → ℕ} {N : ℕ} (hba : ∀ j, 
         (b j - a (j + 1)) * (a j - b j)) + ∑ j ∈ range N, (b j).choose 2 +
         (∑ j ∈ range N, (a j - b j)).choose 2 =
       ∑ j ∈ range N, (a j).choose 2 := by
-  have hr (k : ℕ) (hk : k ≤ N) : ∑ i ∈ Ico k N, (a i - b i) ≤ a k := by
-    induction hk using Nat.decreasingInduction with
-    | self => simp
-    | of_succ k hk ih =>
-      rw [sum_eq_sum_Ico_succ_bot hk]
-      have := hba k
-      have := hab k
-      omega
+  have hr (k : ℕ) : ∑ i ∈ Ico k N, (a i - b i) ≤ a k := by
+    refine sum_Ico_decreasingInduction (P := fun k r ↦ r ≤ a k) (fun k _ ↦ Nat.zero_le _)
+      (fun k _ r ih ↦ ?_) k
+    have := hba k
+    have := hab k
+    omega
   suffices h : ∀ k ≤ N, ∑ j ∈ Ico k N, ((a (j + 1) - ∑ i ∈ Ico (j + 1) N, (a i - b i)) *
       (a j - b j) + (b j - a (j + 1)) * (a j - b j)) + ∑ j ∈ Ico k N, (b j).choose 2 +
         (∑ j ∈ Ico k N, (a j - b j)).choose 2 = ∑ j ∈ Ico k N, (a j).choose 2 by
@@ -246,7 +245,7 @@ private theorem sum_exponent_add_eq {a b : ℕ → ℕ} {N : ℕ} (hba : ∀ j, 
   | self => simp
   | of_succ k hk ih =>
     simp only [sum_eq_sum_Ico_succ_bot hk] at ih ⊢
-    have h1 := hr (k + 1) hk
+    have h1 := hr (k + 1)
     rw [← ih, Nat.add_choose_two]
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (hba k)
     obtain ⟨c, hc⟩ := Nat.exists_eq_add_of_le (hab k)
@@ -280,10 +279,8 @@ theorem hallCoeff_columnClass {K : Type*} [Semifield K] (hp : p.Prime) (hpK : (p
   have hNB : (ofPartition B.2).rowLen 0 ≤ N := (h.rowLen_le 0).trans hN
   -- the strip has `m` cells
   have hsum : ∑ j ∈ range N, ((ofPartition A.2).colLen j - (ofPartition B.2).colLen j) = m := by
-    have hA := sum_colLen_eq_card _ hN
-    have hB := sum_colLen_eq_card _ hNB
-    rw [Fin.sum_univ_eq_sum_range, card_ofPartition] at hA hB
-    rw [sum_tsub_distrib _ fun j _ ↦ hba j, hA, hB, hm, Nat.add_sub_cancel_left]
+    rw [sum_range_colLen_tsub_colLen h.le hN, card_ofPartition, card_ofPartition, hm,
+      Nat.add_sub_cancel_left]
   have hexp := sum_exponent_add_eq (N := N) hba hab
   rw [hsum, ← sum_cells_fst_eq_sum_range_choose_colLen _ hNB,
     ← sum_cells_fst_eq_sum_range_choose_colLen _ hN] at hexp

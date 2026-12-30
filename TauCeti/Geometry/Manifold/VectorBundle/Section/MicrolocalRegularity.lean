@@ -15,7 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
-import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
+import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM.Complex
 
 /-!
 # Microlocal regularity of distributions on manifolds, chart by chart
@@ -107,6 +107,8 @@ covectors read in two charts.
   `P`. It is conic (`TauCeti.BundleTest.mk_smul_mem_microlocalSingularSet_iff`), closed in the
   complement of the zero section (`TauCeti.BundleTest.isOpen_diff_microlocalSingularSet`), the
   singular set of a sum lies in the union (`TauCeti.BundleTest.microlocalSingularSet_add_subset`),
+  it is unchanged by adding a functional with empty singular set
+  (`TauCeti.BundleTest.microlocalSingularSet_eq_of_microlocalSingularSet_sub_eq_empty`),
   and that of a smooth multiple `f T` lies in that of `T` over the support of `f`
   (`TauCeti.BundleTest.microlocalSingularSet_smulLeftDualCLM_subset`) and agrees with it where
   `f` does not vanish (`TauCeti.BundleTest.mem_microlocalSingularSet_smulLeftDualCLM_iff`,
@@ -474,9 +476,8 @@ theorem isMicrolocallyAt_re_and_im_iff {T : BundleTest I F V →L_c[ℝ] ℂ}
     rw [hT', hT]
     exact ⟨h.add hP (h'.smul hP _), h.add hP (h'.smul hP _)⟩
   · rintro ⟨h, h'⟩
-    have hR' : R = (2⁻¹ : ℂ) • (T + Tc) := by
-      ext s
-      simp [hRs, hTs, re_eq_add_conj, div_eq_inv_mul, mul_add]
+    have hR' : R = (2⁻¹ : ℂ) • (T + Tc) :=
+      CompactConvergenceCLM.algebraMap_postcomp_re_postcomp T
     have hJ' : J = (-Complex.I / 2) • (T + (-1 : ℂ) • Tc) := by
       ext s
       simp only [hJs, hTs, im_eq_sub_conj, _root_.add_apply, _root_.smul_apply, smul_eq_mul]
@@ -748,6 +749,17 @@ theorem microlocalSingularSet_sub_subset (hP : IsInvariantMicrolocalRegularity P
       microlocalSingularSet I P S ∪ microlocalSingularSet I P T := by
   simpa [sub_eq_add_neg, microlocalSingularSet_neg hP] using
     microlocalSingularSet_add_subset hP S (-T)
+
+/-- For an invariant notion of microlocal regularity, functionals whose difference has empty
+singular set have the same singular set. -/
+theorem microlocalSingularSet_eq_of_microlocalSingularSet_sub_eq_empty
+    (hP : IsInvariantMicrolocalRegularity P) (h : microlocalSingularSet I P (S - T) = ∅) :
+    microlocalSingularSet I P S = microlocalSingularSet I P T := by
+  have h₁ := microlocalSingularSet_add_subset hP (S - T) T
+  have h₂ := microlocalSingularSet_sub_subset hP S (S - T)
+  rw [sub_add_cancel, h, empty_union] at h₁
+  rw [sub_sub_cancel, h, union_empty] at h₂
+  exact h₁.antisymm h₂
 
 /-- For an invariant notion of microlocal regularity, on a manifold without boundary, the zero
 functional has empty singular set. -/

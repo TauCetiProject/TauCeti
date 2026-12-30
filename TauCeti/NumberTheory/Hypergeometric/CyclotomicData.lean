@@ -38,9 +38,9 @@ This file sets up the carrier and the facts about `Φ_A`, `Φ_B` and `Q` that th
 * `TauCeti.Hypergeometric.CyclotomicData`: a cyclotomic datum, with its `degree` and the
   `swap`.
 * `TauCeti.Hypergeometric.CyclotomicData.phiA`, `phiB`: the cyclotomic products, with
-  `monic_phiA`, `natDegree_phiA`, `map_phiA` and `isCoprime_phiA_phiB`.
+  `monic_phiA`, `natDegree_phiA`, `map_phiA`, `isCoprime_phiA_phiB` and `phiA_ne_phiB`.
 * `TauCeti.Hypergeometric.CyclotomicData.multOneA`, `multOneB`: the multiplicities of `1`, with
-  `coeff_zero_phiA` and `multOneA_mul_multOneB_eq_zero`.
+  `coeff_zero_phiA`, `isUnit_coeff_zero_phiA` and `multOneA_mul_multOneB_eq_zero`.
 * `TauCeti.Hypergeometric.CyclotomicData.ratFunc`: the defining rational function, with
   `num_ratFunc`, `denom_ratFunc` and `ratFunc_swap`.
 
@@ -265,6 +265,15 @@ theorem coeff_zero_phiA : (D.phiA R).coeff 0 = (-1) ^ D.multOneA := by
 theorem coeff_zero_phiB : (D.phiB R).coeff 0 = (-1) ^ D.multOneB :=
   D.swap.coeff_zero_phiA R
 
+/-- The constant coefficient of `Φ_A` is a unit, namely `±1`. -/
+theorem isUnit_coeff_zero_phiA : IsUnit ((D.phiA R).coeff 0) := by
+  rw [coeff_zero_phiA]
+  exact isUnit_one.neg.pow _
+
+/-- The constant coefficient of `Φ_B` is a unit, namely `±1`. -/
+theorem isUnit_coeff_zero_phiB : IsUnit ((D.phiB R).coeff 0) :=
+  D.phiA_swap R ▸ D.swap.isUnit_coeff_zero_phiA R
+
 /-- Over every `ℚ`-algebra the cyclotomic products `Φ_A` and `Φ_B` are coprime: distinct
 cyclotomic polynomials are coprime over `ℚ`, and `A`, `B` have no common index. Over `ℤ` this
 fails in general. -/
@@ -276,6 +285,16 @@ theorem isCoprime_phiA_phiB [Algebra ℚ R] : IsCoprime (D.phiA R) (D.phiB R) :=
   refine IsCoprime.prod_left fun a ha ↦ IsCoprime.prod_right fun b hb ↦ IsCoprime.pow ?_
   rw [Multiset.mem_toFinset] at ha hb
   exact cyclotomic.isCoprime_rat fun hab ↦ D.notMem_B_of_mem_A ha (hab ▸ hb)
+
+/-- In characteristic zero the cyclotomic products of a nonempty datum are distinct. This fails in
+positive characteristic: `Φ_1 = Φ_2` over `ZMod 2`. -/
+theorem phiA_ne_phiB [CharZero R] (hd : 0 < D.degree) : D.phiA R ≠ D.phiB R := fun h ↦ by
+  have hZ : D.phiA ℤ = D.phiB ℤ := map_injective _ (RingHom.injective_int (Int.castRingHom R)) <| by
+    rwa [map_phiA, map_phiB]
+  have hQ : D.phiA ℚ = D.phiB ℚ := by
+    rw [← D.map_phiA ℤ (Int.castRingHom ℚ), hZ, map_phiB]
+  have hu : IsUnit (D.phiA ℚ) := (D.isCoprime_phiA_phiB ℚ).isUnit_of_dvd' dvd_rfl hQ.dvd
+  exact hd.ne' (D.natDegree_phiA ℚ ▸ natDegree_eq_zero_of_isUnit hu)
 
 /-! ### The defining rational function -/
 

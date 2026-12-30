@@ -40,7 +40,8 @@ of `AlgebraicGeometry.Proj.isClosedImmersion_map_of_grade_subset_range`.
 * `CategoryTheory.CommMon.image_basicOpen_le_preimage_relativeProjMap`: the morphism maps the
   image of `D₊(φ b)` in a chart of `Proj_X(A)` into the image of `D₊(b)` in a chart of `Proj_X(B)`.
 * `CategoryTheory.CommMon.relativeProjMap_id` and `CategoryTheory.CommMon.relativeProjMap_comp`:
-  the construction is contravariantly functorial.
+  the construction is contravariantly functorial; the irrelevant-ideal condition is stable under
+  composition (`CategoryTheory.CommMon.irrelevant_le_map_comp`).
 * `CategoryTheory.CommMon.relativeProjMapIso e`: an isomorphism `e : B ≅ A` of graded algebras
   induces an isomorphism `Proj_X(A) ≅ Proj_X(B)` of relative `Proj`s over `X`.
 * `CategoryTheory.CommMon.isPullback_relativeProjMap`: over the chart of `Proj_X(B)` above an
@@ -184,6 +185,24 @@ theorem isPullback_relativeProjMap (U : X.AffineZariskiSite) :
   exact h
 
 end Map
+
+/-- A composite of morphisms of graded algebras satisfying the irrelevant-ideal condition of
+`CategoryTheory.CommMon.relativeProjMap` satisfies it. -/
+theorem irrelevant_le_map_comp {C : CommMon (GradedObject ℕ X.Modules)} (φ : C ⟶ B) (ψ : B ⟶ A)
+    (hφ : ∀ U : X.Opens, IsAffineOpen U →
+      HomogeneousIdeal.irrelevant (B.gradedSectionsGrading U) ≤
+        (HomogeneousIdeal.irrelevant (C.gradedSectionsGrading U)).map
+          (CommMon.gradedSectionsGradedHom φ U))
+    (hψ : ∀ U : X.Opens, IsAffineOpen U →
+      HomogeneousIdeal.irrelevant (A.gradedSectionsGrading U) ≤
+        (HomogeneousIdeal.irrelevant (B.gradedSectionsGrading U)).map
+          (CommMon.gradedSectionsGradedHom ψ U)) :
+    ∀ U : X.Opens, IsAffineOpen U →
+      HomogeneousIdeal.irrelevant (A.gradedSectionsGrading U) ≤
+        (HomogeneousIdeal.irrelevant (C.gradedSectionsGrading U)).map
+          (CommMon.gradedSectionsGradedHom (φ ≫ ψ) U) := fun U hU ↦ by
+  rw [CommMon.gradedSectionsGradedHom_comp]
+  exact HomogeneousIdeal.irrelevant_le_map_comp (hφ U hU) (hψ U hU)
 
 section Functoriality
 

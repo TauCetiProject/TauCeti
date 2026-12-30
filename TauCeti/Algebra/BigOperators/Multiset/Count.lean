@@ -23,6 +23,9 @@ For multisets `s` and `s'` with multiplicity functions `m` and `m'`, the sum
 
 * `Multiset.sum_map_count_self`: `∑_{a ∈ s} m_a = ∑_q m_q²`.
 * `Multiset.two_mul_sum_map_count_le`: `2 ∑_{a ∈ s} m'_a ≤ ∑_{a ∈ s} m_a + ∑_{a ∈ s'} m'_a`.
+* `Multiset.count_map_product_sub`: the multiplicities of the differences `a - b`, for `a ∈ s` and
+  `b ∈ t`; that of `0`, for `s = t`, is the sum of the squared multiplicities
+  (`Multiset.count_zero_map_product_sub_self`).
 -/
 
 public section
@@ -55,6 +58,22 @@ theorem two_mul_sum_map_count_le (s s' : Multiset α) :
     h s' Finset.subset_union_right, Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun q _ => ?_
   nlinarith [sq_nonneg ((count q s : ℤ) - count q s')]
+
+/-- The multiplicity of `g` among the differences `a - b`, for `a ∈ s` and `b ∈ t`: it is
+`∑_{a ∈ s} m_{-g + a}`, for the multiplicity function `m` of `t`. -/
+theorem count_map_product_sub {G : Type*} [AddGroup G] [DecidableEq G] (s t : Multiset G) (g : G) :
+    count g ((s ×ˢ t).map fun p => p.1 - p.2) = (s.map fun a => count (-g + a) t).sum := by
+  have h (a : G) : count g (t.map (a - ·)) = count (-g + a) t := by
+    simpa [sub_eq_add_neg, neg_add_rev] using
+      count_map_eq_count' (a - ·) t sub_right_injective (-g + a)
+  simp only [SProd.sprod, product, map_bind, map_map, Function.comp_def, count_bind, h]
+
+/-- The multiplicity of `0` among the differences of the elements of `s` is the sum
+`∑_{a ∈ s} m_a = ∑_q m_q²` of the squared multiplicities. -/
+theorem count_zero_map_product_sub_self {G : Type*} [AddGroup G] [DecidableEq G]
+    (s : Multiset G) :
+    count 0 ((s ×ˢ s).map fun p => p.1 - p.2) = (s.map fun a => count a s).sum := by
+  simp [count_map_product_sub]
 
 end DecidableEq
 
