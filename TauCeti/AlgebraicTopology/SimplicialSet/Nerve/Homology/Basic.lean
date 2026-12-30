@@ -26,7 +26,8 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 For `M : C ⥤ A` in `A` with coproducts of size `max u v`, `TauCeti.categorySimplicialObject M` has
 `n`-simplices `∐ (σ : ComposableArrows C n), M.obj (σ.obj 0)` over `CategoryTheory.nerve C`;
 `θ : ⦋m⦌ ⟶ ⦋n⦌` sends the `σ`-summand by `M(c₀ ⟶ c_{θ(0)})` to `(nerve C).map θ.op σ`. For
-preadditive `A`, `TauCeti.categoryChainComplex M` has homology `TauCeti.categoryHomology M n`,
+preadditive `A`, this gives the chain complex `TauCeti.categoryChainComplex M`. If moreover `A` has
+homology (`CategoryWithHomology A`), its homology is `TauCeti.categoryHomology M n`. Both are
 functorial in `M` and along `F : C ⥤ D`. For abelian `A`, `TauCeti.normalizedCategoryChainComplex M`
 gives `TauCeti.normalizedCategoryHomologyIso`; under `AB4OfSize.{max u v} A`,
 `TauCeti.categoryChainComplexFunctor` is exact
