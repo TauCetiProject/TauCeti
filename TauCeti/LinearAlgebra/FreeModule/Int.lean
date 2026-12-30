@@ -47,6 +47,8 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 
 ## Main results
 
+* `LinearMap.finiteIndex_range_of_injective`: the image of an injective map between finitely
+  generated abelian groups of equal rank has finite index.
 * `LinearMap.exists_comp_eq_nsmul_id_of_injective`: an injective map between finitely generated
   abelian groups of equal rank has an inverse up to multiplication by a nonzero natural
   number.
@@ -107,20 +109,29 @@ namespace LinearMap
 
 variable {M N : Type*} [AddCommGroup M] [AddCommGroup N]
 
+/-- The image of an injective `ℤ`-linear map into a finitely generated abelian group of the same
+rank has finite index. -/
+theorem finiteIndex_range_of_injective [Module.Finite ℤ N] {f : M →ₗ[ℤ] N}
+    (hf : Function.Injective f) (hrank : Module.finrank ℤ M = Module.finrank ℤ N) :
+    (range f).toAddSubgroup.FiniteIndex := by
+  have hq := (range f).finrank_quotient_add_finrank
+  rw [(finrank_range_of_inj hf).trans hrank] at hq
+  have hq0 : Module.finrank ℤ (N ⧸ range f) = 0 := by lia
+  have : Finite (N ⧸ range f) :=
+    Module.finite_of_fg_torsion _ (Module.finrank_eq_zero_iff_isTorsion.mp hq0)
+  -- The quotient module is by definition the quotient by the underlying additive subgroup.
+  have : Finite (N ⧸ (range f).toAddSubgroup) := ‹Finite (N ⧸ range f)›
+  exact AddSubgroup.finiteIndex_of_finite_quotient
+
 /-- An injective `ℤ`-linear map into a finitely generated abelian group of the same rank
 has an inverse up to multiplication by a nonzero natural number `c`. -/
 theorem exists_comp_eq_nsmul_id_of_injective [Module.Finite ℤ N] {f : M →ₗ[ℤ] N}
     (hf : Function.Injective f) (hrank : Module.finrank ℤ M = Module.finrank ℤ N) :
     ∃ c : ℕ, c ≠ 0 ∧ ∃ g : N →ₗ[ℤ] M, f ∘ₗ g = c • LinearMap.id ∧ g ∘ₗ f = c • LinearMap.id := by
-  have : Finite (N ⧸ range f) := by
-    have hq := (range f).finrank_quotient_add_finrank
-    rw [(finrank_range_of_inj hf).trans hrank] at hq
-    have hq0 : Module.finrank ℤ (N ⧸ range f) = 0 := by lia
-    exact Module.finite_of_fg_torsion _ (Module.finrank_eq_zero_iff_isTorsion.mp hq0)
-  have : Finite (N ⧸ (range f).toAddSubgroup) := ‹Finite (N ⧸ range f)›
+  have := finiteIndex_range_of_injective hf hrank
   set c := (range f).toAddSubgroup.index
   let g := (f.toAddMonoidHom.indexInverse hf).toIntLinearMap
-  refine ⟨c, AddSubgroup.index_ne_zero_of_finite, g, ?_, ?_⟩
+  refine ⟨c, AddSubgroup.FiniteIndex.index_ne_zero, g, ?_, ?_⟩
   · ext y
     simpa [g, c, LinearMap.range_toAddSubgroup] using f.toAddMonoidHom.apply_indexInverse hf y
   · ext x
