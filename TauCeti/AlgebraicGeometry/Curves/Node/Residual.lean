@@ -10,7 +10,11 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Residual
 import TauCeti.AlgebraicGeometry.AffineSpace.Line
 import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
+import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Sites.Etale.MorphismProperty
+import TauCeti.RingTheory.Localization.Finiteness
 import TauCeti.RingTheory.Node.Residual
+import TauCeti.Topology.Irreducible
 
 /-!
 # The residual curve of a component of a nodal curve
@@ -34,6 +38,11 @@ The statements at a point of the intersection need `X` to be nodal at that point
 are finitely generated and residual to each other. So away from the intersection the curve may have
 other singularities, or be nonreduced or not Noetherian.
 
+If all points of the intersection are nodes of `X`, the scheme-theoretic intersection `V(I + J)` is
+étale over `F`, so it is a discrete set of points with finite separable residue fields. For an
+irreducible component and the closure of its complement, being residual to each other near a node is
+automatic, also when `X` is not nodal elsewhere.
+
 ## Main results
 
 In the namespace `TauCeti.AlgebraicGeometry`:
@@ -44,6 +53,14 @@ In the namespace `TauCeti.AlgebraicGeometry`:
   neighbourhood at each point where it meets the other one.
 * `IsOrdinaryNodeOrSmoothAt.mem_smoothLocus_subschemeι_comp`: if it is locally of finite
   presentation over the field, it is smooth at these points.
+* `etale_subschemeι_sup_comp_of_isOrdinaryNodeOrSmoothAt`: two residual subcurves which meet in
+  nodes only meet in a scheme étale over the field.
+* `etale_subschemeι_closure_compl_sup_comp_of_isOrdinaryNodeOrSmoothAt`: the same for an irreducible
+  component and the closure of its complement.
+* `IsOrdinaryNodeOrSmoothAt.mem_smoothLocus_vanishingIdeal`,
+  `IsOrdinaryNodeOrSmoothAt.mem_smoothLocus_vanishingIdeal_closure_compl`: an irreducible component,
+  and the closure of its complement, if locally of finite presentation over the field, are smooth at
+  the points where they meet in a node.
 * `AtWorstNodalOfRelativeDimensionOne.subschemeι_comp`: a residual subcurve of a nodal curve is at
   worst nodal.
 * `AtWorstNodalOfRelativeDimensionOne.vanishingIdeal_subschemeι_comp`,
@@ -165,6 +182,60 @@ theorem IsOrdinaryNodeOrSmoothAt.mem_smoothLocus_subschemeι_comp
   rw [Scheme.Hom.smoothLocus_eq_top]
   trivial
 
+/-! ### The intersection of residual subcurves -/
+
+/-- On an affine open `V` on which `I * J = 0`, the ideal of `I` is finitely generated if every
+common point of `V(I)` and `V(J)` is an ordinary node or a smooth point of the curve. -/
+private theorem fg_ideal_of_isOrdinaryNodeOrSmoothAt (hIJ : I.ideal V * J.ideal V = ⊥)
+    (h : ∀ x ∈ I.support, x ∈ J.support → IsOrdinaryNodeOrSmoothAt f x) : (I.ideal V).FG := by
+  have hV : IsAffineOpen V.val := V.property
+  refine Ideal.fg_of_fg_mul (hIJ ▸ Submodule.fg_bot) fun p hp hI hJ ↦ ?_
+  let y : Spec Γ(X, V) := ⟨p, hp.isPrime⟩
+  have mem {K : X.IdealSheafData} (hK : K.ideal V ≤ p) : hV.fromSpec y ∈ K.support :=
+    (K.fromSpec_preimage_support hV).ge ((PrimeSpectrum.mem_zeroLocus _ _).mpr hK)
+  obtain ⟨U, hyU, hU⟩ := (h _ (mem hI) (mem hJ)).exists_opens
+  obtain ⟨g, hgU, hg⟩ := hV.exists_basicOpen_le ⟨_, hyU⟩ (hV.fromSpec_mem y)
+  rw [← Scheme.Hom.mem_preimage, hV.fromSpec_preimage_basicOpen] at hg
+  have := hU.isLocallyNoetherian
+  have := (hV.basicOpen g).isNoetherianRing_of_le hgU
+  have := hV.isLocalization_basicOpen g
+  have : IsNoetherianRing (Localization.Away g) := isNoetherianRing_of_ringEquiv _
+    (IsLocalization.algEquiv (.powers g) Γ(X, X.basicOpen g) (Localization.Away g)).toRingEquiv
+  exact ⟨g, (PrimeSpectrum.mem_basicOpen g y).mp hg, IsNoetherian.noetherian _⟩
+
+/-- **Residual subcurves which meet in nodes meet in a scheme étale over the field.** Let `I` and
+`J` be ideal sheaves on a scheme `X` over a field `F`. If every point of the intersection of `V(I)`
+and `V(J)` is an ordinary node or a smooth point of `X`, and has an affine neighbourhood on which
+`J = (0 : I)` and `I = (0 : J)`, then the intersection is étale over `F`. -/
+theorem etale_subschemeι_sup_comp_of_isOrdinaryNodeOrSmoothAt
+    (h : ∀ x ∈ I.support, x ∈ J.support → IsOrdinaryNodeOrSmoothAt f x ∧
+      ∃ V : X.affineOpens, x ∈ V.val ∧
+        (I.ideal V).annihilator = J.ideal V ∧ (J.ideal V).annihilator = I.ideal V) :
+    Etale ((I ⊔ J).subschemeι ≫ f) := by
+  -- being étale over `F` is tested on an étale neighbourhood of each point of the intersection
+  have key (z : (I ⊔ J).subscheme) : ∃ (W : Scheme.{u}) (q : W ⟶ (I ⊔ J).subscheme), Etale q ∧
+      z ∈ Set.range q ∧ Etale (q ≫ (I ⊔ J).subschemeι ≫ f) := by
+    have hz : (I ⊔ J).subschemeι z ∈ (I ⊔ J).support := (I ⊔ J).range_subschemeι.le ⟨z, rfl⟩
+    rw [Scheme.IdealSheafData.support_sup] at hz
+    obtain ⟨hx, V, hzV, hI, hJ⟩ := h _ hz.1 hz.2
+    have hIJ : I.ideal V * J.ideal V = ⊥ := by rw [← hI, Submodule.mul_annihilator]
+    obtain ⟨T, _, _, φ, ψ, y, i, hφ, hψ, hF, hy, h₁, h₂⟩ := hx.exists_residual_chart hzV
+      (fg_ideal_of_isOrdinaryNodeOrSmoothAt hIJ fun x hI hJ ↦ (h x hI hJ).1)
+      (fg_ideal_of_isOrdinaryNodeOrSmoothAt ((mul_comm _ _).trans hIJ) fun x hJ hI ↦ (h x hI hJ).1)
+      hI hJ hz.1 hz.2
+    have hT : ((I ⊔ J).ideal V).map φ = Ideal.span {ψ (NodeAlgebra.coord 0 i)} ⊔
+        Ideal.span {ψ (NodeAlgebra.coord 0 (1 - i))} := by
+      rw [Scheme.IdealSheafData.ideal_sup, Pi.sup_apply, Ideal.map_sup, h₁, h₂]
+    obtain ⟨q, hq, hqz, hqι⟩ := (I ⊔ J).exists_etale_subscheme V.property hφ hT hy
+    refine ⟨_, q, hq, hqz, ?_⟩
+    rw [reassoc_of% hqι, hF, SpecMap_ofHom_comp (Ideal.Quotient.mk_comp_algebraMap F _),
+      HasRingHomProperty.Spec_iff (P := @Etale)]
+    exact RingHom.Etale.isStableUnderBaseChange.algebraMap_quotient_span_coord_sup hψ i
+  choose W q hq hz h using key
+  exact MorphismProperty.IsLocalAtSource.of_zeroHypercover (P := @Etale)
+    (K := Scheme.etalePrecoverage)
+    (Scheme.Cover.mkOfCovers (P := @Etale) _ W q (fun z ↦ ⟨z, hz z⟩) hq) h
+
 namespace AtWorstNodalOfRelativeDimensionOne
 
 /-- If `I = (0 : J)` on a nodal curve, then `V(I)` has a nodal étale neighbourhood at each point
@@ -235,5 +306,97 @@ theorem vanishingIdeal_closure_compl_subschemeι_comp (hf : AtWorstNodalOfRelati
   hf.subschemeι_comp Z.bot_colon_vanishingIdeal
 
 end AtWorstNodalOfRelativeDimensionOne
+
+/-! ### The points where an irreducible component meets the others -/
+
+section Component
+
+open Scheme.IdealSheafData
+
+variable {Z : Closeds X}
+
+/-- Near an ordinary node or smooth point of the curve, an irreducible component and the closure of
+its complement are residual to each other, and the curve is Noetherian. -/
+private theorem IsOrdinaryNodeOrSmoothAt.exists_annihilator_vanishingIdeal {x : X}
+    (h : IsOrdinaryNodeOrSmoothAt f x) (hZ : (Z : Set X) ∈ irreducibleComponents X) :
+    ∃ V : X.affineOpens, x ∈ V.val ∧ IsNoetherianRing Γ(X, V) ∧
+      ((vanishingIdeal (Closeds.closure (Z : Set X)ᶜ)).ideal V).annihilator =
+        (vanishingIdeal Z).ideal V ∧
+      ((vanishingIdeal Z).ideal V).annihilator =
+        (vanishingIdeal (Closeds.closure (Z : Set X)ᶜ)).ideal V := by
+  obtain ⟨U, hxU, hU⟩ := h.exists_opens
+  obtain ⟨V, hV, hxV, hVU : V ≤ U⟩ := exists_isAffineOpen_mem_and_subset hxU
+  have := hU.isLocallyNoetherian
+  have hN : IsNoetherianRing Γ(X, V) := hV.isNoetherianRing_of_le hVU
+  have := hU.isReduced
+  have : _root_.IsReduced Γ(X, V) := (affine_isReduced_iff _).mp
+    (isReduced_of_isOpenImmersion (hV.isoSpec.inv ≫ X.homOfLE hVU))
+  have : NoetherianSpace (V : Set X) := noetherianSpace_of_isAffineOpen V hV
+  refine ⟨⟨V, hV⟩, hxV, hN, (Closeds.annihilator_ideal_vanishingIdeal _ ⟨V, hV⟩).trans ?_,
+    Z.annihilator_ideal_vanishingIdeal ⟨V, hV⟩⟩
+  -- The closure of the interior of `Z` agrees with `Z` on `V`.
+  rw [vanishingIdeal_ideal, vanishingIdeal_ideal, Closeds.coe_closure, Closeds.coe_closure,
+    ← interior_eq_compl_closure_compl]
+  refine congrArg PrimeSpectrum.vanishingIdeal
+    (?_ : hV.fromSpec ⁻¹' closure (interior (Z : Set X)) = hV.fromSpec ⁻¹' Z)
+  obtain hZV | hZV := ((Z : Set X) ∩ V).eq_empty_or_nonempty
+  · have hV' {T : Set X} (hT : T ⊆ Z) : hV.fromSpec ⁻¹' T = ∅ :=
+      Set.eq_empty_of_forall_notMem fun y hy ↦
+        hZV.le ⟨hT hy, hV.range_fromSpec.le (Set.mem_range_self y)⟩
+    rw [hV' (closure_minimal interior_subset Z.isClosed), hV' subset_rfl]
+  · -- `V` has finitely many irreducible components, so `Z` has inner points.
+    rw [closure_interior_of_mem_irreducibleComponents hZ
+      (V.isOpen.nonempty_interior_of_mem_irreducibleComponents
+        NoetherianSpace.finite_irreducibleComponents hZ hZV)]
+
+/-- **An irreducible component which meets the others in nodes meets them in a scheme étale over the
+field.** Let `X` be a scheme over a field `F`, and `Z` an irreducible component of `X`. If every
+point of `Z` in the closure of its complement is an ordinary node or a smooth point of `X`, then the
+scheme-theoretic intersection of `Z` and the closure of its complement, both with their reduced
+structures, is étale over `F`. -/
+theorem etale_subschemeι_closure_compl_sup_comp_of_isOrdinaryNodeOrSmoothAt
+    (hZ : (Z : Set X) ∈ irreducibleComponents X)
+    (h : ∀ x ∈ Z, x ∈ Closeds.closure (Z : Set X)ᶜ → IsOrdinaryNodeOrSmoothAt f x) :
+    Etale ((vanishingIdeal (Closeds.closure (Z : Set X)ᶜ) ⊔ vanishingIdeal Z).subschemeι ≫ f) := by
+  refine etale_subschemeι_sup_comp_of_isOrdinaryNodeOrSmoothAt fun x hx hxZ ↦ ?_
+  rw [support_vanishingIdeal] at hx hxZ
+  obtain ⟨V, hxV, -, hV⟩ := (h x hxZ hx).exists_annihilator_vanishingIdeal hZ
+  exact ⟨h x hxZ hx, V, hxV, hV⟩
+
+/-- **The residual curve of an irreducible component is smooth where it meets the component in a
+node.** Let `X` be a scheme over a field `F`, and `Z` an irreducible component of `X`. If the
+closure of the complement of `Z`, with its reduced structure, is locally of finite presentation over
+`F`, as it is if `X` is locally of finite type, then it is smooth over `F` at each of its points
+which lies on `Z` and is an ordinary node or a smooth point of `X`. -/
+theorem IsOrdinaryNodeOrSmoothAt.mem_smoothLocus_vanishingIdeal_closure_compl
+    [LocallyOfFinitePresentation
+      ((vanishingIdeal (Closeds.closure (Z : Set X)ᶜ)).subschemeι ≫ f)]
+    {z : (vanishingIdeal (Closeds.closure (Z : Set X)ᶜ)).subscheme}
+    (h : IsOrdinaryNodeOrSmoothAt f
+      ((vanishingIdeal (Closeds.closure (Z : Set X)ᶜ)).subschemeι z))
+    (hZ : (Z : Set X) ∈ irreducibleComponents X)
+    (hz : (vanishingIdeal (Closeds.closure (Z : Set X)ᶜ)).subschemeι z ∈ Z) :
+    z ∈ ((vanishingIdeal (Closeds.closure (Z : Set X)ᶜ)).subschemeι ≫ f).smoothLocus := by
+  obtain ⟨V, hzV, _, hI, hJ⟩ := h.exists_annihilator_vanishingIdeal hZ
+  exact h.mem_smoothLocus_subschemeι_comp hzV (IsNoetherian.noetherian _)
+    (IsNoetherian.noetherian _) hI hJ (by rwa [support_vanishingIdeal])
+
+/-- **An irreducible component is smooth where it meets the others in a node.** Let `X` be a scheme
+over a field `F`, and `Z` an irreducible component of `X`. If `Z`, with its reduced structure, is
+locally of finite presentation over `F`, as it is if `X` is locally of finite type, then it is
+smooth over `F` at each of its points which lies in the closure of the complement of `Z` and is an
+ordinary node or a smooth point of `X`. -/
+theorem IsOrdinaryNodeOrSmoothAt.mem_smoothLocus_vanishingIdeal
+    [LocallyOfFinitePresentation ((vanishingIdeal Z).subschemeι ≫ f)]
+    {z : (vanishingIdeal Z).subscheme}
+    (h : IsOrdinaryNodeOrSmoothAt f ((vanishingIdeal Z).subschemeι z))
+    (hZ : (Z : Set X) ∈ irreducibleComponents X)
+    (hz : (vanishingIdeal Z).subschemeι z ∈ Closeds.closure (Z : Set X)ᶜ) :
+    z ∈ ((vanishingIdeal Z).subschemeι ≫ f).smoothLocus := by
+  obtain ⟨V, hzV, _, hI, hJ⟩ := h.exists_annihilator_vanishingIdeal hZ
+  exact h.mem_smoothLocus_subschemeι_comp hzV (IsNoetherian.noetherian _)
+    (IsNoetherian.noetherian _) hJ hI (by rwa [support_vanishingIdeal])
+
+end Component
 
 end TauCeti.AlgebraicGeometry
