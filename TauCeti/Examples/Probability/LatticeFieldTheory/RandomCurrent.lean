@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
-public import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.SimonLieb
 public import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.Switching
 
 import TauCeti.Examples.Probability.LatticeFieldTheory.IsingBlock
+import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.SimonLieb
 
 /-!
 # Random currents on two sites
