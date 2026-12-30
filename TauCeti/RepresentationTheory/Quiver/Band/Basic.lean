@@ -22,6 +22,7 @@ public section
 namespace TauCeti.PathAlgebra
 
 open _root_.Quiver
+open _root_.Quiver.Path (IsInfix isInfix_comp_left)
 
 universe u v w
 
@@ -74,5 +75,35 @@ theorem isBand_iff_of_exists_ofPath_mem
   ⟨fun h => ⟨h.primitive,
     (isString_loopPow_iff_of_exists_ofPath_mem hI h.length_ne_zero).mp h.powers⟩,
     fun ⟨hp, hs, hd, hi⟩ => ⟨hp, hs.loopPow_of_square hd hi⟩⟩
+
+/-- A mixed loop whose square is a string contains a band based at the same vertex. -/
+theorem IsString.exists_isBand_of_square (h : IsString I (p.comp p))
+    (hd : ¬ ∃ x : Path (V := Q) a a, Symmetrify.of.mapPath x = p)
+    (hi : ¬ ∃ x : Path (V := Q) a a, (Symmetrify.of.mapPath x).reverse = p) :
+    ∃ q : Path a a, IsBand I q ∧ IsInfix q p := by
+  induction hl : p.length using Nat.strong_induction_on generalizing p with
+  | ind l ih =>
+    by_cases hp : p.IsPrimitiveLoop
+    · exact ⟨p, ⟨hp, h.loopPow_of_square hd hi⟩, .refl _⟩
+    rw [Path.isPrimitiveLoop_iff] at hp
+    push Not at hp
+    obtain ⟨q, n, rfl⟩ := hp
+    have hqd : ¬ ∃ x : Path (V := Q) a a, Symmetrify.of.mapPath x = q := by
+      rintro ⟨x, rfl⟩
+      exact hd ⟨x.loopPow (n + 2), Prefunctor.mapPath_loopPow ..⟩
+    have hqi : ¬ ∃ x : Path (V := Q) a a, (Symmetrify.of.mapPath x).reverse = q := by
+      rintro ⟨x, rfl⟩
+      exact hi ⟨x.loopPow (n + 2),
+        (congrArg Path.reverse (Prefunctor.mapPath_loopPow Symmetrify.of x _)).trans
+          (Path.reverse_loopPow ..)⟩
+    have hpos : q.length ≠ 0 := fun e => hqd ⟨.nil, (q.eq_nil_of_length_zero e).symm⟩
+    have hlt : q.length < l := by
+      rw [Path.length_loopPow, Nat.add_mul, two_mul] at hl
+      omega
+    have hs := h.prefix
+    rw [Path.loopPow_add, Path.loopPow_succ, Path.loopPow_one] at hs
+    obtain ⟨r, hr, hf⟩ := ih _ hlt hs.suffix hqd hqi rfl
+    rw [Path.loopPow_succ]
+    exact ⟨r, hr, hf.trans (isInfix_comp_left _ _)⟩
 
 end TauCeti.PathAlgebra

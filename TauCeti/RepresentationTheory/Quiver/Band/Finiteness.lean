@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.Band.Class
-public import TauCeti.RepresentationTheory.Quiver.String.Inversion
+public import TauCeti.RepresentationTheory.Quiver.String.Finiteness
 import TauCeti.Combinatorics.Quiver.BoundedPaths
-import TauCeti.Combinatorics.Quiver.Prefunctor
 
 /-!
 # Finiteness of strings and the absence of bands
@@ -36,36 +35,6 @@ universe u v w
 variable {k : Type w} [Semiring k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
   {I : Ideal (pathAlgebra k Q)} {a b : Symmetrify Q}
 
-/-- A mixed loop whose square is a string contains a band based at the same vertex. -/
-theorem IsString.exists_isBand_of_square {p : Path a a} (h : IsString I (p.comp p))
-    (hd : ¬ ∃ x : Path (V := Q) a a, Symmetrify.of.mapPath x = p)
-    (hi : ¬ ∃ x : Path (V := Q) a a, (Symmetrify.of.mapPath x).reverse = p) :
-    ∃ q : Path a a, IsBand I q ∧ IsInfix q p := by
-  induction hl : p.length using Nat.strong_induction_on generalizing p with
-  | ind l ih =>
-    by_cases hp : p.IsPrimitiveLoop
-    · exact ⟨p, ⟨hp, h.loopPow_of_square hd hi⟩, .refl _⟩
-    rw [Path.isPrimitiveLoop_iff] at hp
-    push Not at hp
-    obtain ⟨q, n, rfl⟩ := hp
-    have hqd : ¬ ∃ x : Path (V := Q) a a, Symmetrify.of.mapPath x = q := by
-      rintro ⟨x, rfl⟩
-      exact hd ⟨x.loopPow (n + 2), Prefunctor.mapPath_loopPow ..⟩
-    have hqi : ¬ ∃ x : Path (V := Q) a a, (Symmetrify.of.mapPath x).reverse = q := by
-      rintro ⟨x, rfl⟩
-      exact hi ⟨x.loopPow (n + 2),
-        (congrArg Path.reverse (Prefunctor.mapPath_loopPow Symmetrify.of x _)).trans
-          (Path.reverse_loopPow ..)⟩
-    have hpos : q.length ≠ 0 := fun e => hqd ⟨.nil, (q.eq_nil_of_length_zero e).symm⟩
-    have hlt : q.length < l := by
-      rw [Path.length_loopPow, Nat.add_mul, two_mul] at hl
-      omega
-    have hs := h.prefix
-    rw [Path.loopPow_add, Path.loopPow_succ, Path.loopPow_one] at hs
-    obtain ⟨r, hr, hf⟩ := ih _ hlt hs.suffix hqd hqi rfl
-    rw [Path.loopPow_succ]
-    exact ⟨r, hr, hf.trans (isInfix_comp_left _ _)⟩
-
 /-- Powers of a band give infinitely many distinct classes even after inversion. -/
 theorem IsBand.infinite_stringClass {p : Path a a} (h : IsBand I p) :
     Infinite (StringClass I) := by
@@ -74,20 +43,6 @@ theorem IsBand.infinite_stringClass {p : Path a a} (h : IsBand I p) :
   intro m n e
   apply Nat.mul_right_cancel (Nat.pos_of_ne_zero h.length_ne_zero)
   simpa only [StringClass.length_mk, Path.length_loopPow] using congrArg StringClass.length e
-
-private theorem mixed_of_length {i j : Q}
-    {u : Path (Symmetrify.of.obj i) (Symmetrify.of.obj j)} (h : IsString I u)
-    {n : ℕ} (hn : 0 < n)
-    (hI : ∀ x : Quiver.TotalPath Q, n ≤ x.2.2.length → ofPath x ∈ I) (hl : n ≤ u.length) :
-    (¬ ∃ x : Path i j, Symmetrify.of.mapPath x = u) ∧
-      (¬ ∃ x : Path j i, (Symmetrify.of.mapPath x).reverse = u) := by
-  constructor
-  · rintro ⟨x, rfl⟩
-    rw [Prefunctor.length_mapPath] at hl
-    exact h.direct x (by omega) (.refl _) (hI _ hl)
-  · rintro ⟨x, rfl⟩
-    rw [Path.length_reverse, Prefunctor.length_mapPath] at hl
-    exact h.inverse x (by omega) (.refl _) (hI _ hl)
 
 private theorem length_lt_of_no_band_infix {p : Path a b} (h : IsString I p)
     (he : ∀ {i : Symmetrify Q} (q : Path i i), IsBand I q → ¬ IsInfix q p)
@@ -109,11 +64,11 @@ private theorem length_lt_of_no_band_infix {p : Path a b} (h : IsString I p)
         rintro ⟨v, t, rfl⟩
         rw [← Path.comp_assoc, ← Path.comp_assoc] at h he
         have huv := h.prefix.prefix
-        obtain ⟨hd, hi⟩ := mixed_of_length huv.prefix hn hI hu.ge
+        obtain ⟨hd, hi⟩ := huv.prefix.mixed_of_length hn hI hu.ge
         have hsq := h.prefix.glue huv hd hi
         rw [Path.comp_assoc (u.comp v)] at hsq
         have hlen' : n ≤ (u.comp v).length := by simp [hu]
-        obtain ⟨hd', hi'⟩ := mixed_of_length huv hn hI hlen'
+        obtain ⟨hd', hi'⟩ := huv.mixed_of_length hn hI hlen'
         obtain ⟨q, hq, hf⟩ := hsq.exists_isBand_of_square hd' hi'
         exact he q hq ((hf.trans (isInfix_comp_right _ _)).trans (isInfix_comp_right _ _))
       -- The suffix uses one fewer block of length n.
@@ -124,7 +79,7 @@ private theorem length_lt_of_no_band_infix {p : Path a b} (h : IsString I p)
         rintro e
         cases e
         exact hnr hf)
-      rw [Finset.card_erase_of_mem hm, Nat.sub_add_cancel (Finset.card_pos.mpr ⟨_, hm⟩)] at hr
+      rw [Finset.card_erase_add_one hm] at hr
       rw [Path.length_comp, hu, Nat.succ_mul]
       omega
     · rw [Nat.succ_mul]
@@ -151,18 +106,6 @@ theorem IsString.exists_isBand_of_length_ge {p : Path a b} (h : IsString I p)
     hn hI hf.toFinset ?_)
   exact fun u hu hw => hf.mem_toFinset.mpr ⟨h.infix hw, hu⟩
 
-/-- There are only finitely many string classes of length less than a given bound. -/
-theorem StringClass.finite_setOf_length_lt (I : Ideal (pathAlgebra k Q)) (n : ℕ) :
-    {s : StringClass I | s.length < n}.Finite := by
-  let (i j : Q) : Fintype (i ⟶ j) := Fintype.ofFinite (i ⟶ j)
-  have h : {x : OrientedString I | x.val.2.2.length < n}.Finite :=
-    (Quiver.finite_setOf_length_lt (V := Symmetrify Q) n).preimage
-      Subtype.val_injective.injOn
-  refine h.of_surjOn mk ?_
-  intro s hs
-  obtain ⟨x, rfl⟩ := mk_surjective s
-  exact ⟨x, by simpa only [Set.mem_ofPred_eq, length_mk] using hs, rfl⟩
-
 /-- There are only finitely many band classes of length at most a given bound. -/
 theorem BandClass.finite_setOf_length_le (I : Ideal (pathAlgebra k Q)) (n : ℕ) :
     {b : BandClass I | b.length ≤ n}.Finite := by
@@ -174,10 +117,8 @@ theorem BandClass.finite_setOf_length_le (I : Ideal (pathAlgebra k Q)) (n : ℕ)
     rfl
   have h : {x : OrientedBand I | x.word.length ≤ n}.Finite :=
     (Quiver.finite_setOf_length_le (V := Symmetrify Q) n).preimage hf.injOn
-  refine h.of_surjOn mk ?_
-  intro b hb
-  obtain ⟨x, rfl⟩ := mk_surjective b
-  exact ⟨x, by simpa only [Set.mem_ofPred_eq, length_mk] using hb, rfl⟩
+  refine Set.Finite.of_preimage ?_ mk_surjective
+  simpa only [Set.preimage_ofPred_eq, length_mk] using h
 
 /-- Over a finite quiver, if all sufficiently long paths vanish then there are
 finitely many string classes exactly when there are no band classes. -/

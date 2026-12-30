@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.String.Basic
 public import TauCeti.RepresentationTheory.Quiver.Symmetrify
+import TauCeti.Combinatorics.Quiver.Prefunctor
 
 /-!
 # Directed strings
@@ -77,6 +78,22 @@ theorem isString_toNeg_iff (I : Ideal (pathAlgebra k Q)) (u : a ⟶ b) :
     IsString I u.toNeg.toPath ↔ (ofArrow u : pathAlgebra k Q) ∉ I := by
   rw [← Hom.reverse_toPos_toPath]
   exact IsString.reverse_iff.trans (isString_toPos_iff I u)
+
+/-- If all paths of length at least `n > 0` vanish, a string of length at least `n`
+must contain both direct and inverse letters. -/
+theorem IsString.mixed_of_length {I : Ideal (pathAlgebra k Q)}
+    {u : Path (Symmetrify.of.obj i) (Symmetrify.of.obj j)} (h : IsString I u)
+    {n : ℕ} (hn : 0 < n)
+    (hI : ∀ x : Quiver.TotalPath Q, n ≤ x.2.2.length → ofPath x ∈ I) (hl : n ≤ u.length) :
+    (¬ ∃ x : Path i j, Symmetrify.of.mapPath x = u) ∧
+      (¬ ∃ x : Path j i, (Symmetrify.of.mapPath x).reverse = u) := by
+  constructor
+  · rintro ⟨x, rfl⟩
+    rw [Prefunctor.length_mapPath] at hl
+    exact h.direct x (by omega) (.refl _) (hI _ hl)
+  · rintro ⟨x, rfl⟩
+    rw [Path.length_reverse, Prefunctor.length_mapPath] at hl
+    exact h.inverse x (by omega) (.refl _) (hI _ hl)
 
 /-- Over the zero semiring no letter survives, so every string is trivial. -/
 theorem IsString.length_eq_zero_of_subsingleton [Subsingleton k] {I : Ideal (pathAlgebra k Q)}
