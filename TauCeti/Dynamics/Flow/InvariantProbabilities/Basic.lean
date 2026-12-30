@@ -79,10 +79,8 @@ theorem flowInvariantProbabilities_timeChange {κ X : Type*} [TopologicalSpace �
     [DivisionSemiring κ] [ContinuousMul κ] [TopologicalSpace X] [MeasurableSpace X]
     (ϕ : Flow κ X) {c : κ} (hc : c ≠ 0) :
     flowInvariantProbabilities (ϕ.timeChange c) = flowInvariantProbabilities ϕ := by
-  ext ν
-  simp only [mem_flowInvariantProbabilities, timeChange_apply]
-  refine ⟨fun h t ↦ ?_, fun h t ↦ h (c * t)⟩
-  simpa [mul_inv_cancel_left₀ hc] using h (c⁻¹ * t)
+  simp only [flowInvariantProbabilities, timeChange_apply]
+  exact (mul_left_surjective₀ hc).iInter_comp (fun t ↦ invariantProbabilities (ϕ t))
 
 section RealFlow
 
@@ -181,19 +179,19 @@ theorem integral_intervalIntegral_eq_mul_integral (F : C(X, ℝ)) {ν : Probabil
         simp only [smul_apply, smul_eq_mul, MeasureTheory.integral_const_mul]
 
 /-- If the orbit integral of a continuous `G` over `[0, t]`, `t ≠ 0`, is the increment
-`u (ϕ t x) - u x` of a continuous `u`, then `G` has zero integral against every flow-invariant
-probability. -/
-theorem integral_eq_zero_of_sub_eq_intervalIntegral {u G : C(X, ℝ)} {t : ℝ} (ht : t ≠ 0)
+`u (ϕ t x) - u x` of a `ν`-integrable function `u`, then `G` has zero integral against the
+flow-invariant probability `ν`. -/
+theorem integral_eq_zero_of_sub_eq_intervalIntegral {u : X → ℝ} {G : C(X, ℝ)} {t : ℝ} (ht : t ≠ 0)
     (h : ∀ x, u (ϕ t x) - u x = ∫ s in (0 : ℝ)..t, G (ϕ s x))
-    {ν : ProbabilityMeasure X} (hν : ν ∈ flowInvariantProbabilities ϕ) :
+    {ν : ProbabilityMeasure X} (hν : ν ∈ flowInvariantProbabilities ϕ)
+    (hu : Integrable u (ν : Measure X)) :
     ∫ x, G x ∂(ν : Measure X) = 0 := by
   have hm := integral_intervalIntegral_eq_mul_integral ϕ G hν t
   have hmp := mem_flowInvariantProbabilities.1 hν t
-  have hu : Integrable u (ν : Measure X) := u.continuous.integrable_of_compactSpace
   have hu' : Integrable (fun x ↦ u (ϕ t x)) (ν : Measure X) :=
     hmp.integrable_comp_of_integrable hu
   have hcomp : ∫ x, u (ϕ t x) ∂(ν : Measure X) = ∫ x, u x ∂(ν : Measure X) :=
-    hmp.hasLaw.integral_comp u.continuous.aestronglyMeasurable
+    hmp.hasLaw.integral_comp hu.aestronglyMeasurable
   simp_rw [← h] at hm
   rw [integral_sub hu' hu, hcomp, sub_self] at hm
   exact (mul_eq_zero.1 hm.symm).resolve_left ht

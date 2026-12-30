@@ -47,6 +47,8 @@ theorem intervalIntegral_comp_timeChange {E : Type*} [NormedAddCommGroup E] [Nor
   simp only [Flow.timeChange_apply, intervalIntegral.integral_smul,
     intervalIntegral.smul_integral_comp_mul_left (fun s ↦ F (g s x))]
 
+section Real
+
 variable {F : X → ℝ}
 
 /-- Shifting an orbit integral by a phase changes it by at most twice the phase length
@@ -104,9 +106,15 @@ theorem intervalIntegral_phase_lt_intervalIntegral_phase (hF : Continuous F) (T 
     (Continuous.intervalIntegrable (by fun_prop) _ _)
     (fun t ht ↦ sub_pos.2 (hpos t (Ioo_subset_Icc_self ht))) hab
 
+end Real
+
+section NormedSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {F : X → E}
+
 /-- If the continuous function `F` is the derivative of `ψ` along the flow, then the orbit integral
 of `F` over `[0, T]` is the increment of `ψ` along the orbit. -/
-theorem sub_eq_intervalIntegral_of_hasDerivAt (hF : Continuous F) {ψ : X → ℝ}
+theorem sub_eq_intervalIntegral_of_hasDerivAt (hF : Continuous F) {ψ : X → E}
     (hψ : ∀ x, HasDerivAt (fun t ↦ ψ (g t x)) (F x) 0) (T : ℝ) (x : X) :
     ψ (g T x) - ψ x = ∫ t in 0..T, F (g t x) := by
   have hc : Continuous fun t ↦ F (g t x) := by fun_prop
@@ -116,10 +124,12 @@ theorem sub_eq_intervalIntegral_of_hasDerivAt (hF : Continuous F) {ψ : X → �
 
 /-- If the continuous function `F` is the derivative of `ψ` along the flow, then its orbit integral
 over a period of a periodic point vanishes. -/
-theorem intervalIntegral_eq_zero_of_apply_eq_self_of_hasDerivAt (hF : Continuous F) {ψ : X → ℝ}
+theorem intervalIntegral_eq_zero_of_apply_eq_self_of_hasDerivAt (hF : Continuous F) {ψ : X → E}
     (hψ : ∀ x, HasDerivAt (fun t ↦ ψ (g t x)) (F x) 0) {p : ℝ} {x : X} (hp : g p x = x) :
     ∫ t in (0 : ℝ)..p, F (g t x) = 0 := by
   rw [← g.sub_eq_intervalIntegral_of_hasDerivAt hF hψ p x, hp, sub_self]
+
+end NormedSpace
 
 variable {g} in
 /-- On a compact invariant set, the time change `t ↦ ∫₀ᵗ ds / h(g^s x)` by a positive function `h`
