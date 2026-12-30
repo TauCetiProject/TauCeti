@@ -195,8 +195,7 @@ theorem mem_corners {c : Fin n × Fin n} :
       exact (a.toYoungDiagram.rowLen_anti _ _ (Fin.rev_lt_rev.mpr hj)).trans h
     · intro h
       by_cases hl : c.2.rev.val + 1 < n
-      · let j : Fin n := ⟨c.2.rev.val + 1, hl⟩
-        rw [show c.2.rev.val + 1 = j.val from rfl, rowLen_toYoungDiagram]
+      · rw [a.rowLen_toYoungDiagram ⟨_, hl⟩]
         apply h
         rw [← Fin.rev_lt_rev, Fin.rev_rev]
         exact Nat.lt_succ_self _

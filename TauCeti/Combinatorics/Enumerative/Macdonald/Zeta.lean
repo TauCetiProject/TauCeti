@@ -110,10 +110,7 @@ theorem wordParking_iff_corners_zeta {m : ℕ} (w : Fin n → Fin m) :
       ∀ c ∈ a.zeta.corners, w ((standardize a).symm c.2) < w ((standardize a).symm c.1) := by
   rw [wordParking_iff_forall_mem_columnSet (by simpa using a.apply_le)]
   simp only [Prod.forall]
-  conv_rhs =>
-    rw [(standardize a).surjective.forall]
-    enter [i]
-    rw [(standardize a).surjective.forall]
+  conv_rhs => rw [(standardize a).surjective.forall₂]
   simp only [mem_corners_zeta_iff, Equiv.symm_apply_apply]
 
 /-- Diagonal reading preserves the characteristic with arbitrary corner weights
