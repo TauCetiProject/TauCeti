@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Current.HahnModule
 public import TauCeti.Algebra.Lie.Current.ResidueCocycle
-public import TauCeti.Algebra.Lie.Current.Topology
-public import TauCeti.RingTheory.HahnSeries.TensorProduct
 public import TauCeti.RingTheory.LaurentSeries.ContinuousDual.HahnModule
-import TauCeti.Algebra.Lie.Current.ContinuousCohomology
-import TauCeti.Algebra.Lie.Current.HahnModule
+import TauCeti.Algebra.Lie.Current.PairingTopology
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -30,10 +28,12 @@ its dual and `S` is discrete, then every continuous linear map to `S` has this f
 `V = R = S` the ring of `p`-adic integers with its `p`-adic topology, the functional
 `∑ aₙ tⁿ ↦ ∑_(n ≥ 0) pⁿ aₙ` is continuous and is not of this form.
 
-For `S = R` the extension of `Φ` identifies `R⸨X⸩ ⊗[R] V` with its dual if `V` is finitely presented
-and `Φ` identifies `V` with its dual (`TauCeti.CurrentAlgebra.bijective_baseChange_of_bijective`),
-so that then the currents are their own continuous dual. For finitely generated projective `V` this
-holds over every `S`, by `LinearMap.bijective_baseChangePairing`.
+For `S = R` the extension of `Φ` identifies `R⸨X⸩ ⊗[R] V` with its dual if `V` is finitely
+generated, the currents are separated and `Φ` identifies `V` with its dual
+(`TauCeti.CurrentAlgebra.bijective_baseChange_of_bijective`), so that then the currents are their
+own continuous dual. The currents are separated for instance if `V` is finitely presented. For
+finitely generated projective `V` this holds over every `S`, by
+`LinearMap.bijective_baseChangePairing`.
 
 For `S = R` the functional of `A` is also given by the duality `HahnModule.residueDual` between
 `V((t))` and `V*((t))`: the two are compared in
@@ -67,7 +67,7 @@ section BaseChange
 variable {Φ : LinearMap.BilinForm R V}
 
 /-- The `R⸨X⸩`-bilinear extension of a form is injective as a map to the dual if the form is and the
-currents are separated, for instance if `V` is projective. -/
+currents are separated, for instance if `V` is projective or finitely presented. -/
 theorem injective_baseChange_of_injective [T0Space (currentAlgebra R V)]
     (hΦ : Function.Injective Φ) :
     Function.Injective (LinearMap.BilinForm.baseChange R⸨X⸩ Φ) := by
@@ -77,14 +77,13 @@ theorem injective_baseChange_of_injective [T0Space (currentAlgebra R V)]
   refine hΦ (LinearMap.ext fun x ↦ ?_)
   simpa [hA] using (coeff_baseChange_one_tmul R V Φ A x n).symm
 
-/-- If `V` is finitely presented and `Φ` identifies it with its dual, then the `R⸨X⸩`-bilinear
-extension of `Φ` identifies the currents `R⸨X⸩ ⊗[R] V` with their dual over `R⸨X⸩`. -/
-theorem bijective_baseChange_of_bijective [Module.FinitePresentation R V]
+/-- If `V` is finitely generated, its currents are separated and `Φ` identifies `V` with its dual,
+then the `R⸨X⸩`-bilinear extension of `Φ` identifies the currents `R⸨X⸩ ⊗[R] V` with their dual over
+`R⸨X⸩`. The currents are separated if `V` is finitely presented, so then no separate hypothesis is
+needed. -/
+theorem bijective_baseChange_of_bijective [Module.Finite R V] [T0Space (currentAlgebra R V)]
     (hΦ : Function.Bijective Φ) :
     Function.Bijective (LinearMap.BilinForm.baseChange R⸨X⸩ Φ) := by
-  have : T0Space (currentAlgebra R V) := (Topology.IsEmbedding.mk
-    (isInducing_tensorProductToHahnModule R V)
-    _root_.HahnModule.tensorProductToHahnModule_bijective.1).t0Space
   refine ⟨injective_baseChange_of_injective hΦ.1, fun g ↦ ?_⟩
   -- The coefficients of `x ↦ g (1 ⊗ x)` are elements of the dual, hence given by elements of `V`.
   let e := LinearEquiv.ofBijective Φ hΦ

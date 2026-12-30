@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Current.Congruence.Tangent
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Exponential.BCH
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Exponential.Gauge
 import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.Current.PairingTopology
 import TauCeti.Algebra.Lie.InvariantForm.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 

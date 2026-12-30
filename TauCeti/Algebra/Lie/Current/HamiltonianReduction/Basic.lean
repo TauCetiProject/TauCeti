@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.BaseChange.Subalgebra
 public import TauCeti.Algebra.Lie.Current.AffinePoisson
 public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 public import TauCeti.Algebra.Lie.Weights.Borel
-import TauCeti.Algebra.Lie.Current.ContinuousCohomology
+import TauCeti.Algebra.Lie.Current.PairingTopology
 import TauCeti.Algebra.Lie.Dual
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.Topology.Algebra.Algebra.Subalgebra

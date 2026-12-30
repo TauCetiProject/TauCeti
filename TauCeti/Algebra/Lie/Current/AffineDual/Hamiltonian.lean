@@ -136,7 +136,7 @@ theorem algHom_ext_of_forall_affineHamiltonian {S : Type*} [Semiring S] [Algebra
   algHom_ext_of_forall_hamiltonian b hφ hψ fun x ↦ by simpa using h (ofProd cκ (x, 0))
 
 variable {S : Type*} [CommRing S] [Algebra k S] [UniformSpace S] [IsUniformAddGroup S]
-  [IsLinearTopology S S] [CompleteSpace S] [IsTopologicalRing S] [T2Space S]
+  [IsLinearTopology S S] [CompleteSpace S] [T2Space S]
 
 /-- If a continuous linear map `ℓ` on the central extension has level one, then the extension of its
 restriction to the currents along `x ↦ H_x` extends `ℓ` itself: it takes `H_v` to `ℓ v`. -/

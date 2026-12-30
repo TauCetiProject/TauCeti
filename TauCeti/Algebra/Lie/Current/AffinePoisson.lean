@@ -11,9 +11,10 @@ public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Regular
 public import TauCeti.RingTheory.Poisson.LaurentCoordinateAlgebra
 public import TauCeti.RingTheory.Poisson.LiePoisson
 public import TauCeti.RingTheory.Poisson.Reduction
-import TauCeti.Algebra.Lie.Current.ContinuousCohomology
+import TauCeti.Algebra.Lie.Current.PairingTopology
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.Dual.Basis
+import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
 # The affine Poisson bracket on formal connections
@@ -253,7 +254,7 @@ end Hamiltonian
 section Lift
 
 variable {S : Type*} [CommRing S] [Algebra k S] [UniformSpace S] [IsUniformAddGroup S]
-  [IsLinearTopology S S] [CompleteSpace S] [IsTopologicalRing S] [T2Space S]
+  [IsLinearTopology S S] [CompleteSpace S] [T2Space S]
 
 section Module
 
@@ -265,6 +266,7 @@ the currents to a complete Hausdorff linearly topologized commutative `k`-algebr
 (`TauCeti.CurrentAlgebra.hamiltonianLift_hamiltonian`). It is the only continuous one, by
 `TauCeti.CurrentAlgebra.algHom_ext_of_forall_hamiltonian`. -/
 def hamiltonianLift : LaurentCoordinateAlgebra ι k →ₐ[k] S :=
+  haveI := IsLinearTopology.isTopologicalRing (R := S)
   lift (fun i j ↦ ℓ (HahnSeries.single (-1 - j) 1 ⊗ₜ b i)) fun U hU ↦ by
     obtain ⟨N, -, hN⟩ := (CurrentAlgebra.hasBasis_nhds_zero k L).mem_iff.1
       (ℓ.continuous.continuousAt.preimage_mem_nhds (t := U) (by rwa [map_zero]))
@@ -272,12 +274,14 @@ def hamiltonianLift : LaurentCoordinateAlgebra ι k →ₐ[k] S :=
 
 /-- The extension of a continuous linear map on the currents is continuous. -/
 theorem continuous_hamiltonianLift : Continuous (hamiltonianLift b ℓ) :=
+  haveI := IsLinearTopology.isTopologicalRing (R := S)
   continuous_lift _
 
 /-- The extension of `ℓ` takes the coordinate `q_(i,j)` to the value of `ℓ` at its mode. -/
 @[simp]
 theorem hamiltonianLift_coord (i : ι) (j : ℤ) :
     hamiltonianLift b ℓ (coord i j) = ℓ (HahnSeries.single (-1 - j) 1 ⊗ₜ b i) :=
+  haveI := IsLinearTopology.isTopologicalRing (R := S)
   lift_coord _ i j
 
 end Module
