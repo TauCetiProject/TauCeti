@@ -41,8 +41,8 @@ such as a flat torus, is an instance of it, treated in
 
 * `TauCeti.EuclideanOrbitSpace.metric_inner_mfderiv`: the orbit projection carries the inner product
   to this metric.
-* `TauCeti.EuclideanOrbitSpace.metric_inner_mk`: in the charts of the orbit space, this metric is
-  the inner product of `E`.
+* `TauCeti.EuclideanOrbitSpace.metric_inner_quotientMk`: in the charts of the orbit space, this
+  metric is the inner product of `E`.
 * `TauCeti.EuclideanOrbitSpace.mk_eq_mk_iff`, `TauCeti.EuclideanOrbitSpace.mk_smul`: the fibres of
   the orbit projection are the orbits.
 * `TauCeti.EuclideanOrbitSpace.isCoveringMap_mk`,
@@ -112,9 +112,9 @@ theorem metric_inner_mfderiv (x : E) (v w : TangentSpace 𝓘(ℝ, E) x) :
 /-- Read in the charts of the orbit space, whose tangent spaces are `E`, the metric is the inner
 product of `E`. This is not a `simp` lemma, since it would rewrite the left side of
 `TauCeti.EuclideanOrbitSpace.metric_inner_mfderiv`. -/
-@[to_additive /-- Read in the charts of the additive orbit space, whose tangent spaces are `E`, the
-metric is the inner product of `E`. -/]
-theorem metric_inner_mk (x v w : E) :
+@[to_additive EuclideanAddOrbitSpace.metric_inner_addQuotientMk /-- Read in the charts of the
+additive orbit space, whose tangent spaces are `E`, the metric is the inner product of `E`. -/]
+theorem metric_inner_quotientMk (x v w : E) :
     (metric Γ E).inner (Quotient.mk (MulAction.orbitRel Γ E) x) v w = ⟪v, w⟫_ℝ := by
   generalize Quotient.mk (MulAction.orbitRel Γ E) x = y
   have h := metric_inner_mfderiv Γ (chartAt E y y) v w

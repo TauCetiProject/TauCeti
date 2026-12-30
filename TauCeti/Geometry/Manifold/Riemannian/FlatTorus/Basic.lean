@@ -267,7 +267,7 @@ coordinates. -/
 theorem flatMetric_inner_mk (x v w : ℝ^n) :
     (flatMetric n).inner (mk x) v w = ⟪v, w⟫_ℝ := by
   rw [flatMetric_def, mk]
-  exact EuclideanAddOrbitSpace.metric_inner_mk (lattice n) x v w
+  exact EuclideanAddOrbitSpace.metric_inner_addQuotientMk (lattice n) x v w
 
 theorem mk_surjective : Surjective (mk : (ℝ^n) → FlatTorus n) :=
   Quotient.mk_surjective
