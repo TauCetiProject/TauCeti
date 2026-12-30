@@ -36,6 +36,10 @@ symbol identity `(2π ‖ξ‖)² = -(-4π² ‖ξ‖²)` (`TauCeti.sq_sqrtNegLa
   Fourier multiplier with symbol `TauCeti.laplacianSymbol`.
 * `SchwartzMap.fourier_laplacian_apply_eq_laplacianSymbol_smul`: pointwise on the Fourier side,
   `𝓕 (Δ u) ξ = -4π² ‖ξ‖² 𝓕 u ξ` for Schwartz functions `u`.
+* `SchwartzMap.fourier_iterate_laplacian_apply`: `𝓕 (Δᵏ u) ξ = (-4π² ‖ξ‖²)ᵏ 𝓕 u ξ` for Schwartz
+  functions `u`.
+* `SchwartzMap.integral_laplacianSymbol_pow_smul_fourier`: `∫ (-4π² ‖ξ‖²)ᵏ 𝓕 u ξ dξ = (Δᵏ u) 0` for
+  Schwartz functions `u`.
 * `TauCeti.hasTemperateGrowth_laplacianSymbol`: it has temperate growth.
 * `TauCeti.sqrtNegLaplacianSymbol`: the symbol `2π ‖ξ‖` of `√(-Δ)`.
 * `TauCeti.sq_sqrtNegLaplacianSymbol`: its square is the symbol of `-Δ`.
@@ -271,6 +275,26 @@ theorem _root_.SchwartzMap.fourier_laplacian_apply_eq_laplacianSymbol_smul (u : 
   congr 1
   push_cast [laplacianSymbol_apply]
   ring
+
+omit [CompleteSpace F] in
+/-- `𝓕 (Δᵏ u) ξ = (-4π² ‖ξ‖²)ᵏ 𝓕 u ξ` for Schwartz functions, with the symbol of the Laplacian. -/
+theorem _root_.SchwartzMap.fourier_iterate_laplacian_apply (k : ℕ) (u : 𝓢(E, F)) (ξ : E) :
+    𝓕 (Δ^[k] u) ξ = (laplacianSymbol ξ : ℂ) ^ k • 𝓕 u ξ := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', SchwartzMap.fourier_laplacian_apply_eq_laplacianSymbol_smul,
+      ih, smul_smul, pow_succ']
+
+/-- The integral of `(-4π² ‖ξ‖²)ᵏ 𝓕 u ξ` is the value of `Δᵏ u` at the origin, for Schwartz
+functions `u`. -/
+theorem _root_.SchwartzMap.integral_laplacianSymbol_pow_smul_fourier (k : ℕ) (u : 𝓢(E, F)) :
+    ∫ ξ, (laplacianSymbol ξ : ℂ) ^ k • 𝓕 u ξ = (Δ^[k] u) 0 := by
+  simp_rw [← SchwartzMap.fourier_iterate_laplacian_apply]
+  have h : (𝓕⁻ (𝓕 (Δ^[k] u))) 0 = (Δ^[k] u) 0 := by
+    rw [FourierTransform.fourierInv_fourier_eq]
+  rw [← h, SchwartzMap.fourierInv_coe, Real.fourierInv_eq']
+  simp
 
 omit [CompleteSpace F] in
 /-- **The Laplacian of a Fourier integral.** If `h` has integrable moments `‖ξ‖ⁿ ‖h ξ‖` of order

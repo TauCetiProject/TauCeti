@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Weighted
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.Pow.Norm
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
+public import TauCeti.Analysis.Contour.Residue.Basic
+public import TauCeti.Analysis.Meromorphic.Continuation
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.VerticalStrip.Basic
@@ -15,6 +18,10 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 import TauCeti.MeasureTheory.Integral.RieszPotential.Fourier
+import TauCeti.Analysis.Contour.Residue.ChangeOfVariables
+import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
+import TauCeti.Analysis.Fourier.Laplacian.Symbol
+import TauCeti.Analysis.SpecialFunctions.Gamma.Residue
 
 /-!
 # The Fourier transform of radial powers
@@ -29,6 +36,21 @@ Riesz kernel formula `TauCeti.integral_rpow_mul_eq_integral_fourier`. Holomorphy
 integrals follows from `TauCeti.differentiableOn_integral_mul_cpow` and the integrability
 of Schwartz functions against singular power weights.
 
+The integral `∫ φ(x) ‖x‖ ^ z dx` of a Schwartz function `φ` against a bare power, defined for
+`re z > -n`, is `Γ_ℝ(z + n)` times the entire function `z ↦ u_z φ`. So its meromorphic
+continuation has at most simple poles, all at the points `-n - 2k`, `k ∈ ℕ`. There the Riesz
+distribution is a multiple of `Δᵏ δ₀`, and the residue is a multiple of `(Δᵏ φ)(0)`.
+
+## Main results
+
+* `Complex.fourier_rieszDistribution`: the Fourier transform of `u_z` is `u_{-n-z}`.
+* `TauCeti.fourier_ofIntegrableWeighted_normCpow_neg`: the Fourier transform of `‖x‖ ^ (-α)`.
+* `TauCeti.rieszDistribution_neg_finrank_sub_two_mul`: `u_{-n-2k}` as a multiple of `Δᵏ δ₀`.
+* `SchwartzMap.meromorphicContinuation_integral_mul_norm_cpow_apply`: the meromorphic continuation
+  of `z ↦ ∫ φ(x) ‖x‖ ^ z dx`.
+* `SchwartzMap.residue_meromorphicContinuation_integral_mul_norm_cpow`: its residues at
+  the points `-n - 2k`.
+
 ## References
 
 * L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Definition 2.4.5 and Theorem 2.4.6,
@@ -38,7 +60,7 @@ of Schwartz functions against singular power weights.
 public noncomputable section
 
 open MeasureTheory Module Filter Topology Set
-open scoped Real SchwartzMap FourierTransform
+open scoped Real SchwartzMap FourierTransform Laplacian
 
 namespace TauCeti
 
@@ -145,15 +167,6 @@ private theorem rieszDistribution_eq_fourier_of_re_le (hz : z.re ≤ -(finrank �
     simp only [Complex.sub_re, Complex.neg_re, Complex.natCast_re]
     linarith
   rw [rieszDistribution_eq_of_lt_re hw, rieszDistribution, ite_eq_right (not_lt.mpr hz)]
-
-/-- At the endpoint of local integrability the Riesz distribution is a multiple of `δ₀`. -/
-@[simp]
-theorem rieszDistribution_neg_finrank :
-    rieszDistribution V (-(finrank ℝ V : ℂ)) =
-      ((π : ℂ) ^ ((finrank ℝ V : ℂ) / 2) / Complex.Gamma ((finrank ℝ V : ℂ) / 2)) •
-        delta (0 : V) := by
-  rw [rieszDistribution_eq_fourier_of_re_le (by simp), sub_self, rieszDistribution_zero,
-    FourierTransform.fourier_smul, ← fourierInv_delta_zero, FourierTransform.fourier_fourierInv_eq]
 
 private theorem differentiableAt_rieszDistribution_apply_of_lt_re
     (hz : -(finrank ℝ V : ℝ) < z.re) (φ : 𝓢(V, ℂ)) :
@@ -328,5 +341,215 @@ theorem fourier_ofIntegrableWeighted_normCpow_neg {α : ℂ} {k l : ℕ}
   have hΓ := Complex.Gammaℝ_ne_zero_of_re_pos (s := (finrank ℝ V : ℂ) - α)
     (by simp [sub_pos.mpr hn])
   exact (smul_right_inj (inv_ne_zero hΓ)).mp h
+
+/-! ## The poles of the integral of a radial power -/
+
+omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+private theorem laplacianSymbol_pow_eq (k : ℕ) (x : V) :
+    ((laplacianSymbol x : ℝ) : ℂ) ^ k = (-(4 * π ^ 2)) ^ k * (‖x‖ : ℂ) ^ (2 * k : ℂ) := by
+  rw [show (2 * k : ℂ) = ((2 * k : ℕ) : ℂ) by norm_num, Complex.cpow_natCast, pow_mul,
+    ← mul_pow, laplacianSymbol_apply]
+  push_cast
+  ring
+
+/-- At the points `-n - 2k`, `n = dim V`, the Riesz distribution is a multiple of `Δᵏ δ₀`:
+`u_{-n-2k} = (-1)ᵏ π^{n/2-k} (4ᵏ Γ(n/2+k))⁻¹ Δᵏ δ₀`. For `n = 0` both sides are zero. -/
+theorem rieszDistribution_neg_finrank_sub_two_mul (k : ℕ) :
+    rieszDistribution V (-(finrank ℝ V : ℂ) - 2 * k) =
+      ((-1) ^ k * (π : ℂ) ^ ((finrank ℝ V : ℂ) / 2 - k) /
+        (4 ^ k * Complex.Gamma ((finrank ℝ V : ℂ) / 2 + k))) • Δ^[k] (delta (0 : V)) := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · ext φ
+    rcases k with _ | k
+    · simp [finrank_zero_of_subsingleton]
+    · have h (u : 𝓢'(V, ℂ)) : Δ u = 0 := by
+        have : IsEmpty (Fin (finrank ℝ V)) := by
+          rw [finrank_zero_of_subsingleton]; infer_instance
+        rw [laplacian_eq_sum (stdOrthonormalBasis ℝ V), Finset.univ_eq_empty, Finset.sum_empty]
+      rw [Function.iterate_succ_apply', h, rieszDistribution_of_subsingleton]
+      simp
+  have hn : 0 < (finrank ℝ V : ℝ) := Nat.cast_pos.mpr (finrank_pos (R := ℝ) (M := V))
+  have hz : -(finrank ℝ V : ℝ) < (2 * k : ℂ).re := by
+    simp only [Complex.mul_re, Complex.re_ofNat, Complex.natCast_re, Complex.im_ofNat,
+      Complex.natCast_im, mul_zero, sub_zero]
+    have : (0 : ℝ) ≤ k := k.cast_nonneg
+    linarith
+  have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  ext φ
+  have hint : (-(4 * π ^ 2) : ℂ) ^ k * ∫ x, 𝓕 φ x * (‖x‖ : ℂ) ^ (2 * k : ℂ) = (Δ^[k] φ) 0 := by
+    rw [← φ.integral_laplacianSymbol_pow_smul_fourier, ← integral_const_mul]
+    simp only [laplacianSymbol_pow_eq, smul_eq_mul, mul_assoc, mul_comm (𝓕 φ _)]
+  rw [← Complex.fourier_rieszDistribution, TemperedDistribution.fourier_apply,
+    rieszDistribution_apply_eq_mul_integral hz, smul_apply, iterate_laplacian_apply_apply,
+    delta_apply, ← hint, smul_eq_mul, ← mul_assoc]
+  congr 1
+  have h2 : ((2 * k : ℂ) + finrank ℝ V) / 2 = (finrank ℝ V : ℂ) / 2 - k + (2 * k : ℕ) := by
+    push_cast
+    ring
+  have h3 : (finrank ℝ V : ℂ) / 2 - k + (2 * k : ℕ) = (finrank ℝ V : ℂ) / 2 + k := by
+    push_cast
+    ring
+  have h4 : (-1 : ℂ) ^ k * (-(4 * (π : ℂ) ^ 2)) ^ k = 4 ^ k * π ^ (2 * k) := by
+    rw [← mul_pow, pow_mul, ← mul_pow]
+    ring
+  rw [h2, Complex.cpow_add _ _ hπ, Complex.cpow_natCast, h3, div_mul_eq_mul_div, mul_right_comm,
+    h4, mul_assoc, mul_div_mul_left _ _ (pow_ne_zero k (by norm_num : (4 : ℂ) ≠ 0)),
+    mul_comm (_ ^ (2 * k))]
+
+/-- At the endpoint of local integrability the Riesz distribution is a multiple of `δ₀`. -/
+@[simp]
+theorem rieszDistribution_neg_finrank :
+    rieszDistribution V (-(finrank ℝ V : ℂ)) =
+      ((π : ℂ) ^ ((finrank ℝ V : ℂ) / 2) / Complex.Gamma ((finrank ℝ V : ℂ) / 2)) •
+        delta (0 : V) := by
+  simpa using rieszDistribution_neg_finrank_sub_two_mul (V := V) 0
+
+section Residue
+
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+private theorem Gammaℝ_add_finrank_ne_zero_of_lt_re (hz : -(finrank ℝ V : ℝ) < z.re) :
+    Complex.Gammaℝ (z + finrank ℝ V) ≠ 0 :=
+  Complex.Gammaℝ_ne_zero_of_re_pos (by
+    simp only [Complex.add_re, Complex.natCast_re]
+    linarith)
+
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+private theorem Gammaℝ_add_finrank_ne_zero (hz : ∀ k : ℕ, z ≠ -(finrank ℝ V : ℂ) - 2 * k) :
+    Complex.Gammaℝ (z + finrank ℝ V) ≠ 0 := by
+  rw [Ne, Complex.Gammaℝ_eq_zero_iff]
+  rintro ⟨k, hk⟩
+  exact hz k (by linear_combination hk)
+
+variable (V) in
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+private theorem meromorphic_Gammaℝ_add_finrank :
+    Meromorphic fun z ↦ Complex.Gammaℝ (z + finrank ℝ V) :=
+  Meromorphic.meromorphic_fun_comp_add_const_iff_meromorphic.mpr meromorphic_Gammaℝ
+
+variable (φ : 𝓢(V, ℂ))
+
+/-- For `re z > -dim V`, the integral of `φ` against `‖x‖ ^ z` is the entire function
+`z ↦ u_z φ` times the factor `Γ_ℝ(z + dim V)`. -/
+theorem _root_.SchwartzMap.integral_mul_norm_cpow_eq_Gammaℝ_mul (hz : -(finrank ℝ V : ℝ) < z.re) :
+    ∫ x, φ x * (‖x‖ : ℂ) ^ z = Complex.Gammaℝ (z + finrank ℝ V) * rieszDistribution V z φ := by
+  rw [rieszDistribution_apply_eq_mul_integral hz, Complex.pi_cpow_div_Gamma_eq_inv_Gammaℝ,
+    mul_inv_cancel_left₀ (Gammaℝ_add_finrank_ne_zero_of_lt_re hz)]
+
+private theorem meromorphic_Gammaℝ_mul_rieszDistribution :
+    Meromorphic fun z ↦ Complex.Gammaℝ (z + finrank ℝ V) * rieszDistribution V z φ := fun z ↦
+  (meromorphic_Gammaℝ_add_finrank V z).mul
+    (φ.differentiable_rieszDistribution_apply.analyticAt z).meromorphicAt
+
+private theorem analyticAt_Gammaℝ_mul_rieszDistribution
+    (hz : Complex.Gammaℝ (z + finrank ℝ V) ≠ 0) :
+    AnalyticAt ℂ (fun z ↦ Complex.Gammaℝ (z + finrank ℝ V) * rieszDistribution V z φ) z :=
+  (AnalyticAt.fun_comp (f := fun z : ℂ ↦ z + finrank ℝ V)
+    (Complex.analyticAt_Gammaℝ_of_ne_zero hz) (by fun_prop)).mul
+    (φ.differentiable_rieszDistribution_apply.analyticAt z)
+
+variable (V) in
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+private theorem meromorphicOrderAt_Gammaℝ_add_finrank (k : ℕ) :
+    meromorphicOrderAt (fun z ↦ Complex.Gammaℝ (z + finrank ℝ V)) (-(finrank ℝ V : ℂ) - 2 * k) =
+      -1 := by
+  rw [meromorphicOrderAt_fun_comp_add_const_eq_meromorphicOrderAt,
+    Complex.meromorphicOrderAt_Gammaℝ_eq_neg_one_iff]
+  exact ⟨k, by ring⟩
+
+private theorem analyticOnNhd_Gammaℝ_mul_rieszDistribution :
+    AnalyticOnNhd ℂ (fun z ↦ Complex.Gammaℝ (z + finrank ℝ V) * rieszDistribution V z φ)
+      {z | -(finrank ℝ V : ℝ) < z.re} := fun _ hz ↦
+  analyticAt_Gammaℝ_mul_rieszDistribution φ (Gammaℝ_add_finrank_ne_zero_of_lt_re hz)
+
+private theorem meromorphicContinuation_integral_apply
+    (hz : AnalyticAt ℂ (fun z ↦ Complex.Gammaℝ (z + finrank ℝ V) * rieszDistribution V z φ) z) :
+    meromorphicContinuation (-(finrank ℝ V : ℝ)) (fun z ↦ ∫ x, φ x * (‖x‖ : ℂ) ^ z) z =
+      Complex.Gammaℝ (z + finrank ℝ V) * rieszDistribution V z φ :=
+  meromorphicContinuation_apply (meromorphic_Gammaℝ_mul_rieszDistribution φ)
+    (analyticOnNhd_Gammaℝ_mul_rieszDistribution φ)
+    (fun _ hw ↦ (φ.integral_mul_norm_cpow_eq_Gammaℝ_mul hw).symm) hz
+
+/-- **Meromorphic continuation of the integral of a radial power.** The canonical meromorphic
+continuation of `z ↦ ∫ φ(x) ‖x‖ ^ z dx` from the half-plane `re z > -n`, `n = dim V`, has the value
+`Γ_ℝ(z + n) u_z φ` at every `z` that is not one of the points `-n - 2k`, `k ∈ ℕ`. -/
+theorem _root_.SchwartzMap.meromorphicContinuation_integral_mul_norm_cpow_apply
+    (hz : ∀ k : ℕ, z ≠ -(finrank ℝ V : ℂ) - 2 * k) :
+    meromorphicContinuation (-(finrank ℝ V : ℝ)) (fun z ↦ ∫ x, φ x * (‖x‖ : ℂ) ^ z) z =
+      Complex.Gammaℝ (z + finrank ℝ V) * rieszDistribution V z φ :=
+  meromorphicContinuation_integral_apply φ
+    (analyticAt_Gammaℝ_mul_rieszDistribution φ (Gammaℝ_add_finrank_ne_zero hz))
+
+private theorem meromorphicContinuation_integral_eventuallyEq (z : ℂ) :
+    meromorphicContinuation (-(finrank ℝ V : ℝ)) (fun z ↦ ∫ x, φ x * (‖x‖ : ℂ) ^ z) =ᶠ[𝓝[≠] z]
+      fun z ↦ Complex.Gammaℝ (z + finrank ℝ V) * rieszDistribution V z φ :=
+  meromorphicContinuation_eventuallyEq (meromorphic_Gammaℝ_mul_rieszDistribution φ)
+    (analyticOnNhd_Gammaℝ_mul_rieszDistribution φ)
+    (fun _ hw ↦ (φ.integral_mul_norm_cpow_eq_Gammaℝ_mul hw).symm) z
+
+/-- The meromorphic continuation of `z ↦ ∫ φ(x) ‖x‖ ^ z dx` agrees with the integral on the
+half-plane `re z > -dim V`. -/
+theorem _root_.SchwartzMap.meromorphicContinuation_integral_mul_norm_cpow_eq_integral
+    (hz : -(finrank ℝ V : ℝ) < z.re) :
+    meromorphicContinuation (-(finrank ℝ V : ℝ)) (fun z ↦ ∫ x, φ x * (‖x‖ : ℂ) ^ z) z =
+      ∫ x, φ x * (‖x‖ : ℂ) ^ z := by
+  rw [φ.integral_mul_norm_cpow_eq_Gammaℝ_mul hz]
+  exact meromorphicContinuation_integral_apply φ
+    (analyticOnNhd_Gammaℝ_mul_rieszDistribution φ z hz)
+
+/-- The meromorphic continuation of `z ↦ ∫ φ(x) ‖x‖ ^ z dx` is analytic at every `z` that is not
+one of the points `-n - 2k`, `n = dim V`, `k ∈ ℕ`. -/
+theorem _root_.SchwartzMap.analyticAt_meromorphicContinuation_integral_mul_norm_cpow
+    (hz : ∀ k : ℕ, z ≠ -(finrank ℝ V : ℂ) - 2 * k) :
+    AnalyticAt ℂ (meromorphicContinuation (-(finrank ℝ V : ℝ))
+      (fun z ↦ ∫ x, φ x * (‖x‖ : ℂ) ^ z)) z := by
+  have h := analyticAt_Gammaℝ_mul_rieszDistribution φ (Gammaℝ_add_finrank_ne_zero hz)
+  refine h.congr ?_
+  filter_upwards [h.eventually_analyticAt] with w hw
+  exact (meromorphicContinuation_integral_apply φ hw).symm
+
+/-- The meromorphic continuation of `z ↦ ∫ φ(x) ‖x‖ ^ z dx` has at most simple poles. -/
+theorem
+    _root_.SchwartzMap.neg_one_le_meromorphicOrderAt_meromorphicContinuation_integral_mul_norm_cpow
+    (z : ℂ) :
+    -1 ≤ meromorphicOrderAt (meromorphicContinuation (-(finrank ℝ V : ℝ))
+      (fun z ↦ ∫ x, φ x * (‖x‖ : ℂ) ^ z)) z := by
+  by_cases hz : ∀ k : ℕ, z ≠ -(finrank ℝ V : ℂ) - 2 * k
+  · exact le_trans (by decide)
+      (φ.analyticAt_meromorphicContinuation_integral_mul_norm_cpow hz).meromorphicOrderAt_nonneg
+  obtain ⟨k, rfl⟩ : ∃ k : ℕ, z = -(finrank ℝ V : ℂ) - 2 * k := by simpa using hz
+  have hu := φ.differentiable_rieszDistribution_apply.analyticAt (-(finrank ℝ V : ℂ) - 2 * k)
+  rw [meromorphicOrderAt_congr (meromorphicContinuation_integral_eventuallyEq φ _), ← Pi.mul_def,
+    meromorphicOrderAt_mul (meromorphic_Gammaℝ_add_finrank V _) hu.meromorphicAt,
+    meromorphicOrderAt_Gammaℝ_add_finrank]
+  exact le_add_of_nonneg_right hu.meromorphicOrderAt_nonneg
+
+/-- **The residues of the integral of a radial power**. The residue at `z = -n - 2k`,
+`n = dim V`, of the meromorphic continuation of `z ↦ ∫ φ(x) ‖x‖ ^ z dx` is
+`2 π^{n/2} (4ᵏ k! Γ(n/2 + k))⁻¹ (Δᵏ φ)(0)`. For `n = 0` both sides are zero. -/
+theorem _root_.SchwartzMap.residue_meromorphicContinuation_integral_mul_norm_cpow (k : ℕ) :
+    Contour.residue (meromorphicContinuation (-(finrank ℝ V : ℝ))
+        (fun z ↦ ∫ x, φ x * (‖x‖ : ℂ) ^ z)) (-(finrank ℝ V : ℂ) - 2 * k) =
+      2 * (π : ℂ) ^ ((finrank ℝ V : ℂ) / 2) /
+        (4 ^ k * k.factorial * Complex.Gamma ((finrank ℝ V : ℂ) / 2 + k)) * (Δ^[k] φ) 0 := by
+  have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  rw [Contour.residue_congr_nhdsNE (meromorphicContinuation_integral_eventuallyEq φ _),
+    Contour.residue_mul_of_neg_one_le (meromorphic_Gammaℝ_add_finrank V _)
+      (meromorphicOrderAt_Gammaℝ_add_finrank V k).ge
+      (φ.differentiable_rieszDistribution_apply.analyticAt _),
+    Contour.residue_comp_add_const,
+    show -(finrank ℝ V : ℂ) - 2 * k + finrank ℝ V = -(2 * k) by ring,
+    Complex.residue_Gammaℝ_neg_two_mul_nat, rieszDistribution_neg_finrank_sub_two_mul, smul_apply,
+    iterate_laplacian_apply_apply, delta_apply, smul_eq_mul, ← mul_assoc]
+  congr 1
+  have h1 : (-1 : ℂ) ^ k * (-1) ^ k = 1 := by rw [← mul_pow]; simp
+  have h2 : (π : ℂ) ^ k * (π : ℂ) ^ ((finrank ℝ V : ℂ) / 2 - k) =
+      (π : ℂ) ^ ((finrank ℝ V : ℂ) / 2) := by
+    rw [← Complex.cpow_natCast, ← Complex.cpow_add _ _ hπ, add_sub_cancel]
+  rw [div_mul_div_comm, ← h2]
+  congr 1
+  · linear_combination 2 * (π : ℂ) ^ k * (π : ℂ) ^ ((finrank ℝ V : ℂ) / 2 - k) * h1
+  · ring
+
+end Residue
 
 end TauCeti
