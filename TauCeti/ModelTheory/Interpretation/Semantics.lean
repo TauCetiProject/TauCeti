@@ -117,13 +117,12 @@ private theorem exists_definable_of_terms {γ δ : Type*} {n : ℕ} (ι : γ →
         simpa only [mem_preimage, hargEq v u (mem_iInter.1 hdom) i] using mem_iInter.1 hargs i
     exact hz ▸ (hPQ v z).1 hP
   · intro hQ
-    choose z hz using fun i => I.surjective ((ts i).realize (I.toFun ∘ v ∘ ι))
+    obtain ⟨z, hz⟩ := I.surjective.comp_left fun i => (ts i).realize (I.toFun ∘ v ∘ ι)
+    dsimp only at hz
     refine ⟨I.repTuple z, ⟨mem_iInter.2 fun i => (z i).property, mem_iInter.2 fun i => ?_⟩,
-      (hPQ v z).2 ?_⟩
-    · rw [mem_preimage, hargEq v (I.repTuple z) (fun k => (z k).property) i]
-      exact (hSiff i (v ∘ ι) (z i)).2 (hz i).symm
-    · have hzeq : I.toFun ∘ z = fun i => (ts i).realize (I.toFun ∘ v ∘ ι) := funext hz
-      exact hzeq.symm ▸ hQ
+      (hPQ v z).2 (hz.symm ▸ hQ)⟩
+    rw [mem_preimage, hargEq v (I.repTuple z) (fun k => (z k).property) i]
+    exact (hSiff i (v ∘ ι) (z i)).2 (congrFun hz i).symm
 
 /-- Every `L_B`-term translates to an `I.paramSet`-definable graph relation on representative
 tuples. -/
@@ -183,33 +182,17 @@ private theorem exists_definable_equal {γ : Type*} (t₁ t₂ : L_B.Term γ) :
     ∃ S : Set (γ × Fin m → A), I.paramSet.Definable L_A S ∧
       ∀ v : γ → I.domain,
         I.repTuple v ∈ S ↔ t₁.realize (I.toFun ∘ v) = t₂.realize (I.toFun ∘ v) := by
-  obtain ⟨S₁, hS₁def, hS₁iff⟩ := I.exists_definable_term t₁
-  obtain ⟨S₂, hS₂def, hS₂iff⟩ := I.exists_definable_term t₂
-  let rmap : (γ ⊕ Unit) × Fin m → γ × Fin m ⊕ Fin m :=
-    fun p => Sum.elim (fun a => .inl (a, p.2)) (fun _ => .inr p.2) p.1
-  let T : Set ((γ × Fin m ⊕ Fin m) → A) :=
-    ((fun w => w ∘ Sum.inr) ⁻¹' I.domain) ∩
-      (((fun w => w ∘ rmap) ⁻¹' S₁) ∩ ((fun w => w ∘ rmap) ⁻¹' S₂))
-  have hT : I.paramSet.Definable L_A T :=
-    (I.definable_domain.preimage_comp _).inter
-      ((hS₁def.preimage_comp _).inter (hS₂def.preimage_comp _))
-  refine ⟨{w | ∃ u : Fin m → A, Sum.elim w u ∈ T}, hT.exists_of_finite, fun v => ?_⟩
-  constructor
-  · rintro ⟨u, hdom, h₁, h₂⟩
-    let y : I.domain := ⟨u, hdom⟩
-    have hcomp : Sum.elim (I.repTuple v) u ∘ rmap = I.repTuple (Sum.elim v fun _ : Unit => y) :=
-      funext fun | ⟨.inl _, _⟩ => rfl | ⟨.inr _, _⟩ => rfl
-    exact ((hS₁iff v y).1 (hcomp ▸ h₁)).trans ((hS₂iff v y).1 (hcomp ▸ h₂)).symm
-  · intro heq
-    obtain ⟨y, hy⟩ := I.surjective (t₁.realize (I.toFun ∘ v))
-    have hcomp : Sum.elim (I.repTuple v) y.val ∘ rmap =
-        I.repTuple (Sum.elim v fun _ : Unit => y) :=
-      funext fun | ⟨.inl _, _⟩ => rfl | ⟨.inr _, _⟩ => rfl
-    refine ⟨y.val, y.property, ?_, ?_⟩
-    · rw [mem_preimage, hcomp]
-      exact (hS₁iff v y).2 hy.symm
-    · rw [mem_preimage, hcomp]
-      exact (hS₂iff v y).2 (heq.symm.trans hy.symm)
+  let ts : Fin 2 → L_B.Term γ := ![t₁, t₂]
+  choose St hSdef hSiff using fun i => I.exists_definable_term (ts i)
+  let kerIdx : Fin m ⊕ Fin m → γ × Fin m ⊕ Fin 2 × Fin m :=
+    Sum.elim (fun j => .inr (0, j)) (fun j => .inr (1, j))
+  exact I.exists_definable_of_terms id ts St hSdef hSiff
+    ((fun w => w ∘ kerIdx) ⁻¹' I.kernelSet) (I.definable_kernelSet.preimage_comp kerIdx)
+    (fun _ z => z 0 = z 1)
+    (fun _ z => by
+      simp only [mem_preimage, mem_kernelSet, kerIdx, Function.comp_def, Sum.elim_inl,
+        Sum.elim_inr, repTuple_apply, Subtype.coe_eta]
+      exact ⟨fun ⟨_, _, heq⟩ => heq, fun heq => ⟨(z 0).property, (z 1).property, heq⟩⟩)
 
 /-- Every `L_B`-bounded formula translates to an `I.paramSet`-definable set of representative
 tuples with the same realization truth value in `B`. -/
@@ -402,52 +385,25 @@ theorem flattenReps_succ (I₁ : Interpretation L_A L_B A B m₁) {k : ℕ}
     flattenReps I₁ reps = List.ofFn (reps 0).val ++ flattenReps I₁ (reps ∘ Fin.succ) := by
   simp [flattenReps, List.ofFn_succ, Function.comp_def]
 
-@[simp]
-theorem length_flattenReps (I₁ : Interpretation L_A L_B A B m₁) {k : ℕ}
-    (reps : Fin k → I₁.domain) :
-    (flattenReps I₁ reps).length = k * m₁ := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [flattenReps_succ, List.length_append, List.length_ofFn, ih, Nat.succ_mul, Nat.add_comm]
-
 /-- `flattenReps` lists the coordinates of `reps` in lexicographic order via `finProdFinEquiv`. -/
 theorem flattenReps_eq_ofFn (I₁ : Interpretation L_A L_B A B m₁) {k : ℕ}
     (reps : Fin k → I₁.domain) :
     flattenReps I₁ reps =
       List.ofFn fun p : Fin (k * m₁) =>
         (reps (finProdFinEquiv.symm p).1).val (finProdFinEquiv.symm p).2 := by
-  refine List.ext_getElem (by simp) fun n h₁ h₂ => ?_
-  induction k generalizing n with
-  | zero => simp at h₂
-  | succ k ih =>
-    have hlen : (List.ofFn (reps 0).val).length = m₁ := by simp
-    simp only [flattenReps_succ, List.getElem_ofFn]
-    by_cases hn : n < m₁
-    · rw [List.getElem_append_left (by simp [hn]), List.getElem_ofFn]
-      have hsymm : finProdFinEquiv.symm (⟨n, by simpa using h₂⟩ : Fin ((k + 1) * m₁)) =
-          (0, ⟨n, hn⟩) := by
-        apply finProdFinEquiv.injective
-        ext
-        simp [finProdFinEquiv, Nat.mod_add_div]
-      rw [hsymm]
-    · have hge : m₁ ≤ n := Nat.le_of_not_lt hn
-      have h₂' : n - m₁ < k * m₁ := by
-        simp only [List.length_ofFn] at h₂
-        rw [Nat.succ_mul] at h₂; omega
-      rw [List.getElem_append_right (by simp [hge])]
-      simp only [hlen]
-      rw [ih (reps ∘ Fin.succ) (n - m₁) (by simpa using h₂') (by simpa using h₂')]
-      have hsymm : finProdFinEquiv.symm (⟨n, by simpa using h₂⟩ : Fin ((k + 1) * m₁)) =
-          ((finProdFinEquiv.symm ⟨n - m₁, h₂'⟩).1.succ,
-            (finProdFinEquiv.symm ⟨n - m₁, h₂'⟩).2) := by
-        apply finProdFinEquiv.injective
-        have h0 := congrArg Fin.val (finProdFinEquiv.apply_symm_apply ⟨n - m₁, h₂'⟩)
-        ext
-        dsimp [finProdFinEquiv] at h0 ⊢
-        rw [Nat.mod_add_div, Nat.mul_succ]; omega
-      rw [hsymm]
-      simp only [List.getElem_ofFn, Function.comp_apply]
+  rw [flattenReps, List.flatMap_def, List.map_ofFn, List.ofFn_mul]
+  congr 1
+  simp only [Function.comp_def]
+  refine congrArg List.ofFn (funext fun i => congrArg List.ofFn (funext fun j => ?_))
+  rw [show (⟨↑i * m₁ + ↑j, _⟩ : Fin (k * m₁)) = finProdFinEquiv (i, j) from
+      Fin.ext (by simp [finProdFinEquiv_apply_val, Nat.mul_comm, Nat.add_comm]),
+    finProdFinEquiv.symm_apply_apply]
+
+@[simp]
+theorem length_flattenReps (I₁ : Interpretation L_A L_B A B m₁) {k : ℕ}
+    (reps : Fin k → I₁.domain) :
+    (flattenReps I₁ reps).length = k * m₁ := by
+  rw [flattenReps_eq_ofFn, List.length_ofFn]
 
 @[simp]
 theorem mem_flattenReps (I₁ : Interpretation L_A L_B A B m₁) {k : ℕ} (reps : Fin k → I₁.domain)
@@ -556,13 +512,13 @@ noncomputable def compWithReps (I₂ : Interpretation L_B L_C B C m₂)
         w.property.choose_spec⟩
     surjective c := by
       obtain ⟨y, rfl⟩ := I₂.surjective c
-      choose x hx using fun i => I₁.surjective (y.val i)
+      obtain ⟨x, hx⟩ := I₁.surjective.comp_left y.val
       let w : Fin (m₂ * m₁) → A := fun k =>
         (x (finProdFinEquiv.symm k).1).val (finProdFinEquiv.symm k).2
       have hw1 (i : Fin m₂) : (fun j => w (finProdFinEquiv (i, j))) ∈ I₁.domain := by
         simp only [w, Equiv.symm_apply_apply]; exact (x i).property
       have hw2 : (fun i => I₁.toFun ⟨fun j => w (finProdFinEquiv (i, j)), hw1 i⟩) = y.val := by
-        ext i; simp only [w, Equiv.symm_apply_apply]; exact hx i
+        simpa only [w, Equiv.symm_apply_apply, Subtype.coe_eta, Function.comp_def] using hx
       exact ⟨⟨w, ⟨hw1, hw2 ▸ y.property⟩⟩, congrArg I₂.toFun (Subtype.ext hw2)⟩
     definable_kernel := definable_comp_kernel I₂ I₁ hIP hP₂
     definable_rel R := definable_comp_rel I₂ I₁ hIP hP₂ R
@@ -597,15 +553,15 @@ theorem toFun_compWithReps (I₂ : Interpretation L_B L_C B C m₂) (I₁ : Inte
 `I₁ : Interpretation L_A L_B A B m₁`, choosing `I₁`-representatives for the parameters of `I₂`. -/
 noncomputable def comp (I₂ : Interpretation L_B L_C B C m₂) (I₁ : Interpretation L_A L_B A B m₁) :
     Interpretation L_A L_C A C (m₂ * m₁) :=
-  I₂.compWithReps I₁ (fun i => Classical.choose (I₁.surjective (I₂.params.get i)))
-    (fun i => Classical.choose_spec (I₁.surjective (I₂.params.get i)))
+  I₂.compWithReps I₁ (fun i => Function.surjInv I₁.surjective (I₂.params.get i))
+    (fun i => Function.surjInv_eq I₁.surjective (I₂.params.get i))
 
 /-- The parameter tuple of `I₂.comp I₁` appends the flattened chosen `I₁`-representatives of
 `I₂.params` to `I₁.params`. -/
 theorem params_comp (I₂ : Interpretation L_B L_C B C m₂) (I₁ : Interpretation L_A L_B A B m₁) :
     (I₂.comp I₁).params =
       I₁.params ++
-        flattenReps I₁ (fun i => Classical.choose (I₁.surjective (I₂.params.get i))) := by
+        flattenReps I₁ (fun i => Function.surjInv I₁.surjective (I₂.params.get i)) := by
   rw [comp, params_compWithReps]
 
 /-- Composing a parameter-free outer interpretation `I₂` with `I₁` preserves `I₁.params` (and in
@@ -613,7 +569,7 @@ particular preserves empty parameter tuples when `I₁.params = []`). -/
 theorem params_comp_of_params_nil (I₂ : Interpretation L_B L_C B C m₂)
     (I₁ : Interpretation L_A L_B A B m₁) (h₂ : I₂.params = []) :
     (I₂.comp I₁).params = I₁.params := by
-  have hlen : (flattenReps I₁ fun i => Classical.choose (I₁.surjective (I₂.params.get i))).length =
+  have hlen : (flattenReps I₁ fun i => Function.surjInv I₁.surjective (I₂.params.get i)).length =
       0 := by simp [h₂]
   rw [params_comp, List.eq_nil_of_length_eq_zero hlen, List.append_nil]
 
@@ -633,28 +589,6 @@ theorem toFun_comp (I₂ : Interpretation L_B L_C B C m₂) (I₁ : Interpretati
       I₂.toFun ⟨fun i => I₁.toFun ⟨fun j => w (finProdFinEquiv (i, j)), h₁ i⟩, h₂⟩ := (rfl)
 
 /-! ### Identity laws up to definable quotient isomorphism -/
-
-/-- If a coordinate reindexing `e : Fin m → Fin m'` characterizes membership in `J.domain` via
-`I.domain` and preserves `toFun`, then the representative graph of `J.quotientEquivQuotient I` is
-definable over `I.paramSet`. -/
-private theorem definable_quotientEquivQuotient_graph_of_reidx {m' : ℕ}
-    (J : Interpretation L_A L_B A B m') (e : Fin m → Fin m')
-    (hdom : ∀ u : Fin m' → A, u ∈ J.domain ↔ u ∘ e ∈ I.domain)
-    (hfun : ∀ (u : Fin m' → A) (hu : u ∈ J.domain),
-      J.toFun ⟨u, hu⟩ = I.toFun ⟨u ∘ e, (hdom u).1 hu⟩) :
-    I.paramSet.Definable L_A
-      {w : Fin m' ⊕ Fin m → A |
-        ∃ (hx : w ∘ Sum.inl ∈ J.domain) (hy : w ∘ Sum.inr ∈ I.domain),
-          J.quotientEquivQuotient I (Quotient.mk J.setoid ⟨w ∘ Sum.inl, hx⟩) =
-            Quotient.mk I.setoid ⟨w ∘ Sum.inr, hy⟩} := by
-  convert I.definable_kernelSet.preimage_comp (Sum.map e id) using 1
-  ext w
-  simp only [mem_ofPred_eq, mem_preimage, mem_kernelSet, quotientEquivQuotient_mk_eq_mk_iff,
-    Function.comp_def, Sum.map_inl, Sum.map_inr, id_eq]
-  exact ⟨fun ⟨hx, hy, heq⟩ =>
-      ⟨(hdom (w ∘ Sum.inl)).1 hx, hy, (hfun (w ∘ Sum.inl) hx).symm.trans heq⟩,
-    fun ⟨hx, hy, heq⟩ => ⟨(hdom (w ∘ Sum.inl)).2 hx, hy,
-      (hfun (w ∘ Sum.inl) ((hdom (w ∘ Sum.inl)).2 hx)).trans heq⟩⟩
 
 /-- The representative graph of `(I.comp (Interpretation.id L_A A)).quotientEquivQuotient I` is
 definable over `I.paramSet`. -/

@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.ModelTheory.Interpretation.Ring
 public import TauCeti.ModelTheory.Interpretation.Semantics
-import TauCeti.RingTheory.Localization.FractionRing
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Fraction fields as interpreted structures
@@ -58,7 +58,7 @@ public section
 
 universe w₁ w₂
 
-open FirstOrder FirstOrder.Language FirstOrder.Ring Set TauCeti.IsFractionRing
+open FirstOrder FirstOrder.Language FirstOrder.Ring Set TauCeti.IsLocalization
 
 namespace TauCeti.ModelTheory.Interpretation
 
@@ -91,13 +91,13 @@ private theorem definable_fractionRing_add :
   constructor
   · rintro ⟨h, hy, heq⟩
     rw [← IsLocalization.mk'_add] at heq
-    have hcross := (mk'_eq_iff_cross_mul K).1 heq
+    have hcross := (mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2).1 heq
     exact ⟨⟨⟨h 0, h 1⟩, hy⟩, by
       simpa only [Submonoid.coe_mul, mul_comm (w (.inl 1, 0)) (w (.inl 0, 1))] using hcross⟩
   · rintro ⟨⟨⟨h₀, h₁⟩, hy⟩, hcross⟩
     refine ⟨Fin.forall_fin_two.2 ⟨h₀, h₁⟩, hy, ?_⟩
     rw [← IsLocalization.mk'_add]
-    exact (mk'_eq_iff_cross_mul K).2
+    exact (mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2).2
       (by simpa only [Submonoid.coe_mul, mul_comm (w (.inl 1, 0)) (w (.inl 0, 1))] using hcross)
 
 /-- Definability of the `mul` graph in the fraction-ring interpretation. -/
@@ -124,11 +124,12 @@ private theorem definable_fractionRing_mul :
   constructor
   · rintro ⟨h, hy, heq⟩
     rw [← IsLocalization.mk'_mul] at heq
-    exact ⟨⟨⟨h 0, h 1⟩, hy⟩, (mk'_eq_iff_cross_mul K).1 heq⟩
+    exact ⟨⟨⟨h 0, h 1⟩, hy⟩,
+      (mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2).1 heq⟩
   · rintro ⟨⟨⟨h₀, h₁⟩, hy⟩, hcross⟩
     refine ⟨Fin.forall_fin_two.2 ⟨h₀, h₁⟩, hy, ?_⟩
     rw [← IsLocalization.mk'_mul]
-    exact (mk'_eq_iff_cross_mul K).2 hcross
+    exact (mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2).2 hcross
 
 /-- Definability of the `neg` graph in the fraction-ring interpretation. -/
 private theorem definable_fractionRing_neg :
@@ -150,11 +151,11 @@ private theorem definable_fractionRing_neg :
   constructor
   · rintro ⟨h, hy, heq⟩
     rw [← IsLocalization.mk'_neg] at heq
-    exact ⟨⟨h 0, hy⟩, (mk'_eq_iff_cross_mul K).1 heq⟩
+    exact ⟨⟨h 0, hy⟩, (mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2).1 heq⟩
   · rintro ⟨⟨h₀, hy⟩, hcross⟩
     refine ⟨Fin.forall_fin_one.2 h₀, hy, ?_⟩
     rw [← IsLocalization.mk'_neg]
-    exact (mk'_eq_iff_cross_mul K).2 hcross
+    exact (mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2).2 hcross
 
 /-- Definability of the `0` constant graph in the fraction-ring interpretation. -/
 private theorem definable_fractionRing_zero :
@@ -213,8 +214,10 @@ noncomputable def fractionRing : Interpretation Language.ring Language.ring R K 
     refine (empty_definable_iff.2 ⟨φ, Set.ext fun w => ?_⟩).mono (empty_subset _)
     simp only [φ, v, mem_ofPred_eq, Formula.realize_inf, Formula.realize_not, Formula.realize_equal,
       Term.realize_var, realize_mul, realize_zero, Function.comp_apply]
-    exact ⟨fun ⟨hx, hy, heq⟩ => ⟨⟨hx, hy⟩, (mk'_eq_iff_cross_mul K).1 heq⟩,
-      fun ⟨⟨hx, hy⟩, hcross⟩ => ⟨hx, hy, (mk'_eq_iff_cross_mul K).2 hcross⟩⟩
+    exact ⟨fun ⟨hx, hy, heq⟩ =>
+        ⟨⟨hx, hy⟩, (mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2).1 heq⟩,
+      fun ⟨⟨hx, hy⟩, hcross⟩ =>
+        ⟨hx, hy, (mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2).2 hcross⟩⟩
   definable_rel r := r.elim
   definable_fun f := by
     cases f with
@@ -247,7 +250,8 @@ theorem toFun_fractionRing (x : (fractionRing R K).domain) :
 @[simp high]
 theorem setoid_r_fractionRing_iff {x y : (fractionRing R K).domain} :
     (fractionRing R K).setoid.r x y ↔ x.val 0 * y.val 1 = y.val 0 * x.val 1 := by
-  rw [setoid_r_iff, toFun_fractionRing, toFun_fractionRing, mk'_eq_iff_cross_mul K]
+  rw [setoid_r_iff, toFun_fractionRing, toFun_fractionRing,
+    mk'_eq_iff_cross_mul K fun _ => isRegular_iff_mem_nonZeroDivisors.2]
 
 /-- The embedded element `r ∈ R` is represented by `(r, 1)`. -/
 @[simp]

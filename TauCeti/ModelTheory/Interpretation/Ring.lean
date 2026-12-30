@@ -12,24 +12,29 @@ public import TauCeti.ModelTheory.Interpretation.Basic
 /-!
 # Ring structures on interpreted quotients
 
-Given an interpretation `I : TauCeti.ModelTheory.Interpretation L_A Language.ring A B m` of a
-commutative ring `B` equipped with a compatible `FirstOrder.Language.ring` structure, this file
-transports the `CommRing` instance to `Quotient I.setoid`, provides the canonical ring isomorphism
-to `B`, and establishes compatibility with `I.quotientStructure`.
+Given an interpretation `I : TauCeti.ModelTheory.Interpretation L_A Language.ring A B m` of a ring
+`B` equipped with a compatible `FirstOrder.Language.ring` structure, this file transports the
+`Ring` instance to `Quotient I.setoid`, provides the canonical ring isomorphism to `B`, and
+establishes compatibility with `I.quotientStructure`. When `B` is commutative, it also transports
+the `CommRing` instance.
 
 ## Main definitions
 
-* `TauCeti.ModelTheory.Interpretation.quotientCommRing`: the `CommRing` structure on
-  `Quotient I.setoid` transported from `B` along `I.equiv`.
+* `TauCeti.ModelTheory.Interpretation.quotientRing`: the `Ring` structure on `Quotient I.setoid`
+  transported from `B` along `I.equiv`.
 * `TauCeti.ModelTheory.Interpretation.quotientRingEquiv`: the canonical ring isomorphism
   `Quotient I.setoid ≃+* B`.
 * `TauCeti.ModelTheory.Interpretation.quotientCompatibleRing`: compatibility of
-  `I.quotientStructure` with `I.quotientCommRing`.
+  `I.quotientStructure` with `I.quotientRing`.
+* `TauCeti.ModelTheory.Interpretation.quotientCommRing`: the `CommRing` structure on
+  `Quotient I.setoid` transported from a commutative ring `B` along `I.equiv`.
 
 ## Main results
 
 * `TauCeti.ModelTheory.Interpretation.quotientRingEquiv_apply`: `I.quotientRingEquiv` agrees with
   `I.equiv` on every quotient element.
+* `TauCeti.ModelTheory.Interpretation.toStructure_quotientCompatibleRing`: the underlying
+  `Language.ring`-structure of `I.quotientCompatibleRing` is `I.quotientStructure`.
 
 ## References
 
@@ -45,39 +50,40 @@ open FirstOrder FirstOrder.Language FirstOrder.Ring
 
 namespace TauCeti.ModelTheory.Interpretation
 
+section Ring
+
 variable {L_A : Language.{u₁, v₁}} {A : Type w₁} {B : Type w₂}
-  [L_A.Structure A] [CommRing B] [CompatibleRing B]
+  [L_A.Structure A] [Ring B] [CompatibleRing B]
   {m : ℕ} (I : Interpretation L_A Language.ring A B m)
 
-/-- The commutative ring structure on the interpretation quotient, transported from `B` along
-`I.equiv`. -/
+/-- The ring structure on the interpretation quotient, transported from `B` along `I.equiv`. -/
 @[instance_reducible]
-noncomputable def quotientCommRing : CommRing (Quotient I.setoid) :=
-  I.equiv.commRing
+noncomputable def quotientRing : Ring (Quotient I.setoid) :=
+  I.equiv.ring
 
 /-- The canonical ring isomorphism between the interpretation quotient and `B`. -/
 noncomputable def quotientRingEquiv :
-    letI := I.quotientCommRing
+    letI := I.quotientRing
     Quotient I.setoid ≃+* B :=
-  letI := I.quotientCommRing
+  letI := I.quotientRing
   I.equiv.ringEquiv
 
 /-- The ring isomorphism `I.quotientRingEquiv` agrees with `I.equiv` on every quotient element. -/
 @[simp]
 theorem quotientRingEquiv_apply (q : Quotient I.setoid) :
-    letI := I.quotientCommRing
+    letI := I.quotientRing
     I.quotientRingEquiv q = I.equiv q := by
-  let : CommRing (Quotient I.setoid) := I.quotientCommRing
+  let : Ring (Quotient I.setoid) := I.quotientRing
   unfold quotientRingEquiv
   exact Equiv.ringEquiv_apply I.equiv q
 
 /-- The quotient ring-language structure `I.quotientStructure` is compatible with the transported
-commutative ring structure `I.quotientCommRing`. -/
+ring structure `I.quotientRing`. -/
 @[instance_reducible]
 noncomputable def quotientCompatibleRing :
-    letI := I.quotientCommRing
+    letI := I.quotientRing
     CompatibleRing (Quotient I.setoid) :=
-  letI : CommRing (Quotient I.setoid) := I.quotientCommRing
+  letI : Ring (Quotient I.setoid) := I.quotientRing
   letI : Language.ring.Structure (Quotient I.setoid) := I.quotientStructure
   have hfun {n : ℕ} (f : Language.ring.Functions n) (x : Fin n → _) :
       I.equiv (Structure.funMap f x) = Structure.funMap f (I.equiv ∘ x) := by
@@ -96,5 +102,31 @@ noncomputable def quotientCompatibleRing :
       simpa [Equiv.zero_def] using hfun (zeroFunc : Language.ring.Constants) x
     funMap_one := fun x => I.equiv.injective <| by
       simpa [Equiv.one_def] using hfun (oneFunc : Language.ring.Constants) x }
+
+/-- The underlying `Language.ring`-structure of `I.quotientCompatibleRing` is
+`I.quotientStructure`. -/
+@[simp]
+theorem toStructure_quotientCompatibleRing :
+    letI := I.quotientRing
+    I.quotientCompatibleRing.toStructure = I.quotientStructure := (rfl)
+
+end Ring
+
+section CommRing
+
+variable {L_A : Language.{u₁, v₁}} {A : Type w₁} {B : Type w₂}
+  [L_A.Structure A] [CommRing B] [CompatibleRing B]
+  {m : ℕ} (I : Interpretation L_A Language.ring A B m)
+
+/-- The commutative ring structure on the interpretation quotient, transported from `B` along
+`I.equiv`. Its underlying `Ring` structure is definitionally `I.quotientRing`. -/
+@[expose, instance_reducible]
+noncomputable def quotientCommRing : CommRing (Quotient I.setoid) :=
+  letI : Ring (Quotient I.setoid) := I.quotientRing
+  { I.quotientRing with
+    mul_comm := fun a b => I.quotientRingEquiv.injective (by
+      rw [map_mul, map_mul, mul_comm]) }
+
+end CommRing
 
 end TauCeti.ModelTheory.Interpretation

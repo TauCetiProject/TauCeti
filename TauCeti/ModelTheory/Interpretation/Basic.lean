@@ -43,6 +43,14 @@ compared via `Interpretation.quotientEquivQuotient`.
   `L_B`-isomorphism of the target.
 * `TauCeti.ModelTheory.Interpretation.id`: the identity interpretation of a structure in itself.
 
+## Main results
+
+* `TauCeti.ModelTheory.Interpretation.definable_domain`: the domain of an interpretation is
+  definable over `I.paramSet`, derived from `definable_kernel` by reflexivity.
+* `TauCeti.ModelTheory.Interpretation.definable_quotientEquivQuotient_graph_of_reidx`:
+  definability of the representative graph of `quotientEquivQuotient` when a coordinate reindexing
+  identifies two interpretations of the same target.
+
 ## References
 
 * W. Hodges, *Model Theory*, Cambridge University Press, 1993, §5.3 (interpretations and
@@ -270,6 +278,28 @@ theorem quotientEquivQuotient_mk_eq_mk_iff
 
 end QuotientEquivQuotient
 
+/-- If a coordinate reindexing `e : Fin m → Fin m'` characterizes membership in `J.domain` via
+`I.domain` and preserves `toFun`, then the representative graph of `J.quotientEquivQuotient I` is
+definable over `I.paramSet`. -/
+theorem definable_quotientEquivQuotient_graph_of_reidx {m' : ℕ}
+    (J : Interpretation L_A L_B A B m') (e : Fin m → Fin m')
+    (hdom : ∀ u : Fin m' → A, u ∈ J.domain ↔ u ∘ e ∈ I.domain)
+    (hfun : ∀ (u : Fin m' → A) (hu : u ∈ J.domain),
+      J.toFun ⟨u, hu⟩ = I.toFun ⟨u ∘ e, (hdom u).1 hu⟩) :
+    I.paramSet.Definable L_A
+      {w : Fin m' ⊕ Fin m → A |
+        ∃ (hx : w ∘ Sum.inl ∈ J.domain) (hy : w ∘ Sum.inr ∈ I.domain),
+          J.quotientEquivQuotient I (Quotient.mk J.setoid ⟨w ∘ Sum.inl, hx⟩) =
+            Quotient.mk I.setoid ⟨w ∘ Sum.inr, hy⟩} := by
+  convert I.definable_kernelSet.preimage_comp (Sum.map e id) using 1
+  ext w
+  simp only [mem_ofPred_eq, mem_preimage, mem_kernelSet, quotientEquivQuotient_mk_eq_mk_iff,
+    Function.comp_def, Sum.map_inl, Sum.map_inr, id_eq]
+  exact ⟨fun ⟨hx, hy, heq⟩ =>
+      ⟨(hdom (w ∘ Sum.inl)).1 hx, hy, (hfun (w ∘ Sum.inl) hx).symm.trans heq⟩,
+    fun ⟨hx, hy, heq⟩ => ⟨(hdom (w ∘ Sum.inl)).2 hx, hy,
+      (hfun (w ∘ Sum.inl) ((hdom (w ∘ Sum.inl)).2 hx)).trans heq⟩⟩
+
 /-- Membership in `I.relGraph R` is invariant under replacing representatives by
 `I.setoid`-equivalent ones. -/
 theorem relGraph_congr {n : ℕ} (R : L_B.Relations n) {x y : Fin n → I.domain}
@@ -343,9 +373,7 @@ def ofQuotient (params : List A) (domain : Set (Fin m → A))
   params := params
   domain := domain
   toFun x := e (Quotient.mk s x)
-  surjective b := by
-    obtain ⟨x, hx⟩ := Quotient.exists_rep (e.symm b)
-    exact ⟨x, by simp [hx]⟩
+  surjective := e.surjective.comp Quotient.mk_surjective
   definable_kernel := by
     convert hker using 1
     ext w
@@ -386,12 +414,6 @@ theorem domain_ofQuotient :
 theorem toFun_ofQuotient (x : Fin m → A) (hx : x ∈ domain) :
     (ofQuotient params domain s e hker hrel hfun).toFun
       ⟨x, by simpa using hx⟩ = e (Quotient.mk s ⟨x, hx⟩) := (rfl)
-
-theorem setoid_r_ofQuotient_iff (x y : Fin m → A) (hx : x ∈ domain) (hy : y ∈ domain) :
-    (ofQuotient params domain s e hker hrel hfun).setoid.r
-      ⟨x, by simpa using hx⟩ ⟨y, by simpa using hy⟩ ↔ s.r ⟨x, hx⟩ ⟨y, hy⟩ := by
-  rw [setoid_r_iff, toFun_ofQuotient (hx := hx), toFun_ofQuotient (hx := hy),
-    e.injective.eq_iff, Quotient.eq]
 
 end OfQuotient
 
@@ -485,16 +507,6 @@ theorem toFun_ofDefinableGraphs (x : Fin m → A) (hx : x ∈ domain) :
     (ofDefinableGraphs params domain s hker relRep hrel_congr hrel_def funRep hfun_congr
       hfun_tot hfun_uniq hfun_def).toFun ⟨x, by simpa using hx⟩ = Quotient.mk s ⟨x, hx⟩ := (rfl)
 
-theorem setoid_r_ofDefinableGraphs_iff (x y : Fin m → A) (hx : x ∈ domain) (hy : y ∈ domain) :
-    letI := s.structureOfInvariantGraphs relRep hrel_congr funRep hfun_congr hfun_tot hfun_uniq
-    (ofDefinableGraphs params domain s hker relRep hrel_congr hrel_def funRep hfun_congr
-      hfun_tot hfun_uniq hfun_def).setoid.r ⟨x, by simpa using hx⟩ ⟨y, by simpa using hy⟩ ↔
-      s.r ⟨x, hx⟩ ⟨y, hy⟩ := by
-  let : L_B.Structure (Quotient s) :=
-    s.structureOfInvariantGraphs relRep hrel_congr funRep hfun_congr hfun_tot hfun_uniq
-  rw [setoid_r_iff, toFun_ofDefinableGraphs (hx := hx), toFun_ofDefinableGraphs (hx := hy),
-    Quotient.eq]
-
 end OfDefinableGraphs
 
 /-- Enlarge the recorded parameter tuple of an interpretation without changing its domain,
@@ -521,11 +533,6 @@ theorem domain_enlargeParams (p : List A) (hp : ∀ a ∈ I.params, a ∈ p) :
 theorem toFun_enlargeParams (p : List A) (hp : ∀ a ∈ I.params, a ∈ p)
     (x : Fin m → A) (hx : x ∈ I.domain) :
     (I.enlargeParams p hp).toFun ⟨x, by simpa using hx⟩ = I.toFun ⟨x, hx⟩ := (rfl)
-
-theorem setoid_r_enlargeParams_iff (p : List A) (hp : ∀ a ∈ I.params, a ∈ p)
-    (x y : Fin m → A) (hx : x ∈ I.domain) (hy : y ∈ I.domain) :
-    (I.enlargeParams p hp).setoid.r ⟨x, by simpa using hx⟩ ⟨y, by simpa using hy⟩ ↔
-      I.setoid.r ⟨x, hx⟩ ⟨y, hy⟩ := Iff.rfl
 
 /-- The canonical quotient isomorphism `I.quotientEquivQuotient (I.enlargeParams p hp)` acts as
 the identity on representative classes. -/
@@ -566,13 +573,6 @@ theorem domain_mapEquiv (e : B ≃[L_B] C) : (I.mapEquiv e).domain = I.domain :=
 @[simp]
 theorem toFun_mapEquiv (e : B ≃[L_B] C) (x : Fin m → A) (hx : x ∈ I.domain) :
     (I.mapEquiv e).toFun ⟨x, by simpa using hx⟩ = e (I.toFun ⟨x, hx⟩) := (rfl)
-
-theorem setoid_r_mapEquiv_iff (e : B ≃[L_B] C) (x y : Fin m → A)
-    (hx : x ∈ I.domain) (hy : y ∈ I.domain) :
-    (I.mapEquiv e).setoid.r ⟨x, by simpa using hx⟩ ⟨y, by simpa using hy⟩ ↔
-      I.setoid.r ⟨x, hx⟩ ⟨y, hy⟩ := by
-  rw [setoid_r_iff, toFun_mapEquiv (hx := hx), toFun_mapEquiv (hx := hy), e.injective.eq_iff,
-    setoid_r_iff]
 
 /-- The identity interpretation of a structure `A` in itself: arity `1`, no parameters, domain
 `Set.univ`, and equality kernel. -/
