@@ -64,6 +64,8 @@ For the frame of the powers of `ζ` these data satisfy:
   `b * conj δ` (the host case of `TauCeti.WeilData.frameMatrix_mulVec_realImage_star_smul_mem`).
 * `TauCeti.OneSidedBound.Parameters.mem_toFractionalIdeal_of_isIntegral`: every algebraic integer
   of the host lies in `𝔞₀`.
+* `TauCeti.OneSidedBound.Parameters.valuation_le_one_of_mem_toFractionalIdeal_hostWeilData`
+  gives integrality of each element of `𝔞₀` at a place above a rational prime not dividing `q₁`.
 * `TauCeti.OneSidedBound.Parameters.baseField_ringOfIntegers_mul_mem`: every additive subgroup of
   `ℂ` stable under multiplication by `cmOmega P.d` is stable under multiplication by integers of
   `ℚ(√-d)`.
@@ -312,5 +314,24 @@ theorem baseField_ringOfIntegers_mul_mem {S : Type*} [SetLike S ℂ] [AddSubgrou
       ((a : P.baseField) : ℂ)).mp ⟨a, rfl⟩) hl
 
 end Frame
+
+open IsDedekindDomain.FiniteAdeleRing in
+open scoped nonZeroDivisors in
+/-- An element of the host Weil fractional ideal is integral at a place `w` lying over
+`(p)` when the rational prime `p` does not divide the cyclotomic order `q₁`. -/
+theorem valuation_le_one_of_mem_toFractionalIdeal_hostWeilData {p : ℕ}
+    (w : HeightOneSpectrum (𝓞 (P.hostField s))) [w.asIdeal.LiesOver (Ideal.span {(p : ℤ)})]
+    (hp : ¬ p ∣ P.q₁ s) {x : P.hostField s}
+    (hx : x ∈ (toFractionalIdeal (P.hostWeilData s).α :
+      FractionalIdeal (𝓞 (P.hostField s))⁰ (P.hostField s))) :
+    w.valuation (P.hostField s) x ≤ 1 := by
+  rw [P.hostWeilData_α s] at hx
+  apply valuation_le_one_of_mem_toFractionalIdeal_finiteWeilIdele (P.hostField s) w hx
+  intro _ hc
+  have hq : (P.q₁ s : 𝓞 (P.hostField s)) ∈ w.asIdeal :=
+    Ideal.mem_of_dvd _ (P.hostCyclotomicDerivative_dvd s) hc
+  have hq' := (w.asIdeal.mem_of_liesOver (Ideal.span {(p : ℤ)}) (P.q₁ s : ℤ)).mpr
+    (by simpa only [map_natCast] using hq)
+  exact hp (Int.natCast_dvd_natCast.mp (Ideal.mem_span_singleton.mp hq'))
 
 end TauCeti.OneSidedBound.Parameters
