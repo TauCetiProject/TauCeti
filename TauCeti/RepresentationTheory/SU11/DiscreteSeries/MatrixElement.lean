@@ -71,6 +71,7 @@ theorem discreteMatrixElement_def (k j' j : ℕ) (g : SU11) :
   (rfl)
 
 /-- For `k < 2` the matrix elements vanish, since the weighted Bergman measure is zero. -/
+@[simp]
 theorem discreteMatrixElement_of_lt_two {k : ℕ} (hk : k < 2) (j' j : ℕ) (g : SU11) :
     discreteMatrixElement k j' j g = 0 := by
   rw [discreteMatrixElement_def, bergmanMeasure_eq_zero hk, integral_zero_measure, mul_zero]
@@ -86,8 +87,10 @@ theorem discreteMatrixElement_eq_inner {k : ℕ} [Fact (2 ≤ k)] (j' j : ℕ) {
   rw [discreteMatrixElement_def, Submodule.coe_inner, L2.inner_def, ← integral_const_mul]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_bergmanMonomialBasis k j', hu] with z hz hz'
+  have hs := discreteAction_smul k g (√((k - 1 + j).choose j) : ℂ) (fun w ↦ w ^ j)
+  simp only [Pi.smul_def, smul_eq_mul] at hs
   rw [hz, hz', RCLike.inner_apply, Real.sqrt_mul (Nat.cast_nonneg _), ofReal_mul, map_mul,
-    conj_ofReal, discreteAction_def, discreteAction_def]
+    conj_ofReal, hs]
   ring
 
 /-- **Matrix elements as Taylor coefficients.** For `k ≥ 2`, `D_{j'j}(g)` is the Taylor
@@ -112,6 +115,7 @@ theorem discreteMatrixElement_eq_iteratedDeriv (k j' j : ℕ) (hk : 2 ≤ k) (g 
   ring
 
 /-- At the identity the matrix elements are `δ_{j'j}`, for `k ≥ 2`. -/
+@[simp]
 theorem discreteMatrixElement_one (k j' j : ℕ) (hk : 2 ≤ k) :
     discreteMatrixElement k j' j 1 = if j' = j then 1 else 0 := by
   have := Fact.mk hk
@@ -128,8 +132,10 @@ theorem discreteMatrixElement_mul_rotation (k j' j : ℕ) (g : SU11) (γ : ℝ) 
   congr 1
   refine integral_congr_ae ?_
   filter_upwards [ae_mem_bergmanMeasure k] with z hz
+  have hs := discreteAction_smul k g (Complex.exp (((k : ℂ) / 2 + j) * γ * I)) (fun w ↦ w ^ j)
+  simp only [Pi.smul_def, smul_eq_mul] at hs
   rw [discreteAction_mul k g _ _ (circleDenominator_ne_zero g (mem_ball_zero_iff.1 hz).le),
-    (discreteAction_rotation k j γ).1, discreteAction_def, discreteAction_def]
+    (discreteAction_rotation k j γ).1, hs]
   push_cast
   ring
 
@@ -155,15 +161,6 @@ theorem discreteMatrixElement_rotation_mul (k j' j : ℕ) (α : ℝ) (g : SU11) 
       push_cast; ring, Complex.exp_add]
   ring
 
-/-- The image of `z ^ j` under a boost is the generating function
-`(cosh(t/2) z + sinh(t/2)) ^ j (sinh(t/2) z + cosh(t/2)) ^ (-(k + j))`. -/
-theorem discreteAction_boost_pow (k j : ℕ) (t : ℝ) (z : ℂ) :
-    discreteAction k (boost t) (fun w ↦ w ^ j) z =
-      ((Real.cosh (t / 2) : ℂ) * z + Real.sinh (t / 2)) ^ j *
-        ((Real.sinh (t / 2) : ℂ) * z + Real.cosh (t / 2)) ^ (-((k + j : ℕ) : ℤ)) := by
-  rw [discreteAction_pow, circleDenominator_def, entryA_boost, entryB_boost, conj_ofReal,
-    conj_ofReal]
-
 /-- **Generating function.** For `k ≥ 2`, with `C_j = (k - 1 + j).choose j`, the number
 `√(C_{j'} / C_j) D_{j'j}(b_t)` is the Taylor coefficient of order `j'` at `0` of
 `(cosh(t/2) z + sinh(t/2)) ^ j (sinh(t/2) z + cosh(t/2)) ^ (-(k + j))`. -/
@@ -175,9 +172,9 @@ theorem discreteMatrixElement_boost_coeff (k j' j : ℕ) (hk : 2 ≤ k) (t : ℝ
         j'.factorial := by
   have hC (i : ℕ) : ((k - 1 + i).choose i : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.2 (Nat.choose_pos (Nat.le_add_left _ _)).ne'
-  rw [discreteMatrixElement_eq_iteratedDeriv k j' j hk, ← mul_assoc, ← ofReal_mul,
-    ← Real.sqrt_mul (by positivity), div_mul_div_cancel₀ (hC j), div_self (hC j'), Real.sqrt_one,
-    ofReal_one, one_mul, funext (discreteAction_boost_pow k j t)]
+  rw [discreteMatrixElement_eq_iteratedDeriv k j' j hk, funext (discreteAction_boost_pow k j t)]
+  rw [← mul_assoc, ← ofReal_mul, ← Real.sqrt_mul (by positivity)]
+  simp [div_mul_div_cancel₀ (hC j), hC]
 
 /-- **Matrix elements of a boost.** For `k ≥ 2`, with `C_j = (k - 1 + j).choose j`,
 `D_{j'j}(b_t) = √(C_j / C_{j'}) 𝔓^{-k/2}_{k/2+j', k/2+j}(cosh t)`. -/
@@ -198,8 +195,8 @@ theorem discreteMatrixElement_euler (k j' j : ℕ) (hk : 2 ≤ k) (α t γ : ℝ
         (√(((k - 1 + j).choose j : ℝ) / (k - 1 + j').choose j') : ℂ) *
         boostMatrixElement (-(k : ℂ) / 2) (k / 2 + j') (k / 2 + j) t := by
   rw [euler_def, discreteMatrixElement_mul_rotation, discreteMatrixElement_rotation_mul,
-    discreteMatrixElement_boost k j' j hk, ← mul_assoc, ← mul_assoc, ← Complex.exp_add, ← add_mul,
-    ← ofReal_add, add_comm (_ * γ)]
+    discreteMatrixElement_boost k j' j hk, ofReal_add, add_mul _ _ I, Complex.exp_add]
+  ring
 
 /-- **Unitarity.** For `k ≥ 2` every column of matrix elements has norm one:
 `Σ_{j'} |D_{j'j}(g)|² = 1`. -/

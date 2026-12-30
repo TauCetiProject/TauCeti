@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
-import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
-import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
+import TauCeti.Analysis.Complex.Laurent.Darboux
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.RepresentationTheory.SU11.CircleModel
 
 /-!
 # Generating functions of the matrix elements `𝔓^τ_{mn}(cosh t)` and the degree
@@ -139,20 +139,11 @@ theorem boostMatrixElement_eq_iteratedDeriv (k : ℤ) (j' j : ℕ) (t : ℝ) :
     ((Real.sinh (t / 2) : ℂ) * z + Real.cosh (t / 2)) ^ (-(k + j)) with hB
   -- The second base does not vanish on the closed unit disc.
   have hne {z : ℂ} (hz : ‖z‖ ≤ 1) : (Real.sinh (t / 2) : ℂ) * z + Real.cosh (t / 2) ≠ 0 := by
-    intro h
-    have hn := congrArg norm (eq_neg_of_add_eq_zero_left h)
-    rw [norm_neg, norm_mul, norm_real, norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
-      abs_of_pos (Real.cosh_pos _)] at hn
-    exact ((mul_le_of_le_one_right (abs_nonneg _) hz).trans_lt
-      (Real.abs_sinh_lt_cosh _)).ne hn
+    simpa only [circleDenominator_def, entryA_boost, entryB_boost, Complex.conj_ofReal] using
+      circleDenominator_ne_zero (boost t) hz
   have hd : DifferentiableOn ℂ B (Metric.closedBall 0 1) :=
     DifferentiableOn.mul (by fun_prop) (DifferentiableOn.zpow (by fun_prop)
       (Or.inl fun z hz ↦ hne (mem_closedBall_zero_iff.1 hz)))
-  -- The `j'`-th Fourier coefficient of `B` on the unit circle is its Taylor coefficient.
-  have hTaylor := (hd.diffContOnCl_ball subset_rfl).fourierCoeffOn_circleMap_eq_of_hasSum
-    (a := fun n ↦ iteratedDeriv n B 0 / n.factorial) (fun z hz ↦ by
-      simpa [div_eq_inv_mul, mul_left_comm] using
-        hasSum_taylorSeries_on_ball (hd.mono Metric.ball_subset_closedBall) hz) j'
   -- On the unit circle the function with coefficients `𝔓` is `w ^ (-j) * B w`.
   have hgen (θ : ℝ) : generator (-(k : ℂ) / 2) (k / 2 + j) t (circleMap 0 1 θ) =
       circleMap 0 1 θ ^ (-(j : ℤ)) * B (circleMap 0 1 θ) := by
@@ -160,26 +151,22 @@ theorem boostMatrixElement_eq_iteratedDeriv (k : ℤ) (j' j : ℕ) (t : ℝ) :
     have hfac : circleMap 0 1 θ ^ (-(j : ℤ)) *
         ((Real.cosh (t / 2) : ℂ) * circleMap 0 1 θ + Real.sinh (t / 2)) ^ j =
           ((Real.cosh (t / 2) : ℂ) + Real.sinh (t / 2) * (circleMap 0 1 θ)⁻¹) ^ j := by
-      rw [zpow_neg, zpow_natCast, ← inv_pow, ← mul_pow, mul_add, mul_left_comm,
-        inv_mul_cancel₀ hw, mul_one, mul_comm _ (Real.sinh (t / 2) : ℂ)]
+      rw [zpow_neg, zpow_natCast, ← inv_pow, ← mul_pow]
+      congr 1
+      field_simp
     simp only [generator, hB]
     rw [show -(k : ℂ) / 2 + ((k / 2 + j : ℝ) : ℂ) = (j : ℕ) by push_cast; ring,
       show -(k : ℂ) / 2 - ((k / 2 + j : ℝ) : ℂ) = ((-(k + j) : ℤ) : ℂ) by push_cast; ring,
       cpow_natCast, cpow_intCast, ← mul_assoc, hfac,
       add_comm ((Real.sinh (t / 2) : ℂ) * circleMap 0 1 θ)]
-  rw [← hTaylor, show ((k : ℝ) / 2 + j') = k / 2 + j + ((j' - j : ℤ) : ℝ) by push_cast; ring,
+  have h := zpow_smul_circleLaurentCoeff_eq_fourierCoeffOn
+    (fun z ↦ (z - 0) ^ (-(j : ℤ)) • B z) 0 (R := 1) one_ne_zero (j' - j)
+  rw [circleLaurentCoeff_sub_zpow_smul_apply, sub_neg_eq_add, sub_add_cancel,
+    hd.circleLaurentCoeff_natCast_eq_iteratedDeriv one_pos j'] at h
+  rw [show ((k : ℝ) / 2 + j') = k / 2 + j + ((j' - j : ℤ) : ℝ) by push_cast; ring,
     ← fourierCoeffOn_generator_circleMap]
-  have h₁ := intervalIntegral_circleMap_zpow_mul (generator (-(k : ℂ) / 2) (k / 2 + j) t) (j - j')
-  have h₂ := intervalIntegral_circleMap_zpow_mul B (-j')
-  rw [neg_sub] at h₁
-  rw [neg_neg] at h₂
-  refine mul_left_cancel₀ (by simp [Real.pi_ne_zero] : (2 * π : ℂ) ≠ 0) ?_
-  rw [← h₁, ← h₂]
-  refine integral_congr fun θ _ ↦ ?_
   simp only [hgen]
-  rw [← mul_assoc, ← zpow_add₀ (circleMap_ne_center one_ne_zero)]
-  congr 2
-  ring
+  simpa only [sub_zero, one_zpow, one_smul, smul_eq_mul, div_eq_inv_mul] using h.symm
 
 /-! ### Row sums -/
 

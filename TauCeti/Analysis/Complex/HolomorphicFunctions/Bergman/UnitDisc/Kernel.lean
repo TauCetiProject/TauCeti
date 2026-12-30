@@ -96,7 +96,7 @@ theorem integral_kernel_mul_bergmanMeasure {k : ℕ} (hk : 2 ≤ k) {h : ℂ →
     zero_add] at hmain
   exact mul_left_cancel₀ ha hmain
 
-/-- **The Bergman kernel of the unit disc.** When the weighted Bergman measure of exponent `k` is a
+/-- **The Bergman kernel of the unit disc.** When the measure `bergmanMeasure k` is a
 Bergman measure for the disc, that is for `k ≥ 2`
 (`TauCeti.isBergmanMeasure_bergmanMeasure_iff`), the reproducing kernel of the Bergman
 space of the disc is `(1 - z conj w) ^ (-k)`. -/

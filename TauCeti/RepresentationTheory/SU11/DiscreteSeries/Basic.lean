@@ -92,9 +92,17 @@ theorem discreteAction_smul (k : ℕ) (g : SU11) (c : ℂ) (h : ℂ → ℂ) :
 theorem discreteAction_pow (k j : ℕ) (g : SU11) (z : ℂ) :
     discreteAction k g (fun w ↦ w ^ j) z =
       (entryA g * z + conj (entryB g)) ^ j * circleDenominator g z ^ (-((k + j : ℕ) : ℤ)) := by
-  rw [discreteAction_def, diskAct_def, div_pow, zpow_neg, zpow_neg, zpow_natCast, zpow_natCast,
+  simp only [discreteAction_def, diskAct_def, div_pow, zpow_neg, zpow_natCast,
     pow_add, mul_inv]
   ring
+
+/-- The image of `z ^ j` under a boost is the generating function
+`(cosh(t/2) z + sinh(t/2)) ^ j (sinh(t/2) z + cosh(t/2)) ^ (-(k + j))`. -/
+theorem discreteAction_boost_pow (k j : ℕ) (t : ℝ) (z : ℂ) :
+    discreteAction k (boost t) (fun w ↦ w ^ j) z =
+      ((Real.cosh (t / 2) : ℂ) * z + Real.sinh (t / 2)) ^ j *
+        ((Real.sinh (t / 2) : ℂ) * z + Real.cosh (t / 2)) ^ (-((k + j : ℕ) : ℤ)) := by
+  simp only [discreteAction_pow, circleDenominator_def, entryA_boost, entryB_boost, conj_ofReal]
 
 /-- The rotation `k_α` acts on functions by `h ↦ e ^ {i k α / 2} h(e ^ {i α} z)` in the holomorphic
 discrete series of weight `k`. -/

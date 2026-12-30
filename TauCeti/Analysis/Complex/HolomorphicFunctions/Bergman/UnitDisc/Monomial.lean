@@ -7,16 +7,16 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.UnitDisc.Basic
-import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Analytic.Basic
+import TauCeti.Analysis.Analytic.IteratedFDeriv
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.UnitDisc.Kernel
 
 /-!
 # The monomial basis of the weighted Bergman spaces of the unit disc
 
 For `k ≥ 2` and an integrable holomorphic function `h` on the unit disc, the integral of
-`conj (z ^ j) h(z)` for the weighted Bergman measure of exponent `k` is the Taylor coefficient of
+`conj (z ^ j) h(z)` for the weighted Bergman measure `bergmanMeasure k` is the Taylor coefficient of
 order `j` of `h` at `0`, divided by `C_j = (k - 1 + j).choose j`. Hence the functions
 `√C_j z ^ j` form a Hilbert basis of the weighted Bergman space.
 
@@ -26,7 +26,6 @@ order `j` of `h` at `0`, divided by `C_j = (k - 1 + j).choose j`. Hence the func
 
 ## Main results
 
-* `TauCeti.memLp_pow_bergmanMeasure`: the monomials lie in every `Lᵖ` space of the measure.
 * `TauCeti.integral_conj_pow_mul_bergmanMeasure`: the Taylor coefficients as integrals.
 * `TauCeti.coeFn_bergmanMonomialBasis`: the basis functions.
 * `TauCeti.inner_bergmanMonomialBasis`, `TauCeti.inner_bergmanMonomialBasis_of`: the coefficient
@@ -46,14 +45,6 @@ open Complex MeasureTheory Metric Set Topology
 open scoped ComplexConjugate ENNReal InnerProductSpace
 
 namespace TauCeti
-
-/-- The monomials belong to every `Lᵖ` space of the weighted Bergman measures. -/
-theorem memLp_pow_bergmanMeasure (k j : ℕ) (p : ℝ≥0∞) :
-    MemLp (fun z : ℂ ↦ z ^ j) p (bergmanMeasure k) := by
-  refine MemLp.of_bound (by fun_prop) 1 ?_
-  filter_upwards [ae_mem_bergmanMeasure k] with z hz
-  rw [norm_pow]
-  exact pow_le_one₀ (norm_nonneg z) (mem_ball_zero_iff.1 hz).le
 
 /-- For `k ≥ 2`, an integrable holomorphic function `h` on the disc is the sum of the power series
 with coefficients `C_j ∫ conj (z ^ j) h(z) dμ(z)`, where `C_j = (k - 1 + j).choose j`. -/
@@ -103,16 +94,12 @@ theorem integral_conj_pow_mul_bergmanMeasure {k : ℕ} (hk : 2 ≤ k) {h : ℂ �
   have h₁ := hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum (f := h) (x := 0) one_pos fun w hw ↦ by
     simpa only [zero_add, smul_eq_mul] using
       hasSum_pow_mul_integral_conj_pow_mul hk hh hint (mem_ball_zero_iff.1 (hball hw))
-  have h₂ := hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum (f := h) (x := 0)
-    (a := fun n ↦ (n.factorial : ℂ)⁻¹ * iteratedDeriv n h 0) one_pos fun w hw ↦ by
-      simpa only [zero_add, sub_zero, smul_eq_mul, mul_left_comm] using
-        hasSum_taylorSeries_on_ball hh (hball hw)
-  have hc := congrArg (fun p ↦ p.coeff j)
-    (h₁.hasFPowerSeriesAt.eq_formalMultilinearSeries h₂.hasFPowerSeriesAt)
-  simp only [coeff_mkPiRingSeries] at hc
+  have hc := h₁.hasFPowerSeriesAt.factorial_smul_coeff j
+  simp only [coeff_mkPiRingSeries, nsmul_eq_mul] at hc
   have hC : ((k - 1 + j).choose j : ℂ) ≠ 0 :=
     Nat.cast_ne_zero.2 (Nat.choose_pos (Nat.le_add_left _ _)).ne'
-  rw [eq_inv_mul_iff_mul_eq₀ hC, hc, div_eq_inv_mul]
+  rw [eq_inv_mul_iff_mul_eq₀ hC, ← hc, mul_div_cancel_left₀ _
+    (Nat.cast_ne_zero.2 j.factorial_ne_zero)]
 
 /-! ### The Hilbert basis -/
 
@@ -203,6 +190,14 @@ theorem coeFn_bergmanMonomialBasis (j : ℕ) :
         fun z ↦ (√((k - 1 + j).choose j) : ℂ) * z ^ j := by
   rw [bergmanMonomialBasis_eq]
   exact WeightedBergmanSpace.coeFn_of _ _ ((memLp_pow_bergmanMeasure k j 2).const_mul _)
+
+/-- On the open unit disc the holomorphic representative of the basis vector of index `j`
+is the normalized monomial `√C_j z ^ j`. -/
+@[simp]
+theorem representative_bergmanMonomialBasis (j : ℕ) {z : ℂ} (hz : z ∈ unitBallOpens ℂ) :
+    WeightedBergmanSpace.representative (bergmanMonomialBasis k j) z =
+      (√((k - 1 + j).choose j) : ℂ) * z ^ j :=
+  WeightedBergmanSpace.eqOn_representative (by fun_prop) (coeFn_bergmanMonomialBasis k j) hz
 
 variable {k}
 
