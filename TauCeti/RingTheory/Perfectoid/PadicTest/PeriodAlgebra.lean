@@ -74,12 +74,7 @@ theorem periodAlg_of_one_tmul_map_structureMap (c : PadicTest p R)
   have he := (CommAlgCat.algebraMap_wittVector_obj p (tilt.obj c) x).trans
     (congrArg (fun f : PreTilt R p →+* c.TiltRing ↦ WittVector.map f x) c.algebraMap_tiltRing)
   rw [← he]
-  let adj := CommAlgCat.completedExtendRestrictScalarsAdj.{u, u, u} (WittVector p (PreTilt R p)) Λ
-    (Ideal.span {(p : WittVector p (PreTilt R p))}) (Submodule.fg_span_singleton _)
-  exact (CommAlgCat.completedExtendRestrictScalarsAdj_unit_app_hom
-    (WittVector p (PreTilt R p)) Λ _ _ ((wittVectorTilt p R).obj c) _).symm.trans
-      (((adj.unit.app ((wittVectorTilt p R).obj c)).hom.commutes x).trans
-        (CommAlgCat.algebraMap_restrictScalarsObj _ _ x))
+  exact CommAlgCat.periodAlg_of_one_tmul_algebraMap p (PreTilt R p) Λ (tilt.obj c) x
 
 variable (K : Type u) [CommRing K] [Algebra Λ K]
 
