@@ -46,9 +46,10 @@ measures with uniformly bounded interval masses carries over to `ψ`.
   their lengths, the mass of `[y, y + d]` under `μ` is `d γ` up to an explicit error. Besides the
   error for `μ ∗ ρ`, it has a term `C τ`, where `C` bounds the `μ`-masses of the intervals of length
   `d` and `τ` the mass of `ρ` outside `[-r, r]`, and a term `2 r γ` from the widening by `r`.
-* `MeasureTheory.Measure.conv_Icc_le_mul_of_forall_measure_Icc_le` and
+* `MeasureTheory.Measure.conv_Icc_le_Iic_mul_of_forall_measure_Icc_le`,
+  `MeasureTheory.Measure.conv_Icc_le_mul_of_forall_measure_Icc_le` and
   `MeasureTheory.Measure.conv_Icc_le_add_of_forall_measure_Icc_le`: on `ℝ≥0`, the mass of an
-  interval of length `h` under `μ ∗ ν` is at most the total mass of `μ` times the largest
+  interval under `μ ∗ ν` is at most the mass of `μ` up to its right endpoint times the largest
   `ν`-mass of such an interval; and, splitting according to which factor is at least half the
   left endpoint `x`, at most `μ([x / 2, ∞))` times that bound for `ν` plus `ν([x / 2, ∞))` times
   the bound for `μ`.
@@ -199,18 +200,32 @@ private theorem setOf_add_mem_Icc_subset (p x h : ℝ≥0) :
   gcongr
   exact le_add_tsub
 
+/-- On `ℝ≥0`, a uniform window bound for `ν` controls the convolution using only the mass
+of `μ` up to the right endpoint of the window. In particular `μ` may have infinite total mass. -/
+theorem conv_Icc_le_Iic_mul_of_forall_measure_Icc_le (μ ν : Measure ℝ≥0) {h : ℝ≥0}
+    {B : ℝ≥0∞} (hB : ∀ z, ν (Icc z (z + h)) ≤ B) (x : ℝ≥0) :
+    (μ ∗ ν) (Icc x (x + h)) ≤ μ (Iic (x + h)) * B := by
+  by_cases hν : SFinite ν
+  swap
+  · simp [conv_eq_zero_of_not_sfinite_right μ hν]
+  rw [conv_apply_eq_lintegral_left measurableSet_Icc]
+  rw [mul_comm, ← lintegral_indicator_const measurableSet_Iic]
+  refine lintegral_mono fun p ↦ ?_
+  by_cases hp : p ∈ Iic (x + h)
+  · rw [indicator_of_mem hp]
+    exact (measure_mono (setOf_add_mem_Icc_subset p x h)).trans (hB _)
+  · have hempty : {q : ℝ≥0 | p + q ∈ Icc x (x + h)} = ∅ :=
+      eq_empty_of_forall_notMem fun q hq ↦ hp ((le_self_add : p ≤ p + q).trans hq.2)
+    rw [hempty, measure_empty]
+    exact bot_le
+
 /-- On `ℝ≥0`, if every interval of length `h` has `ν`-mass at most `B`, then every interval of
 length `h` has `(μ ∗ ν)`-mass at most `μ univ * B`. -/
 theorem conv_Icc_le_mul_of_forall_measure_Icc_le (μ ν : Measure ℝ≥0) {h : ℝ≥0}
     {B : ℝ≥0∞} (hB : ∀ z, ν (Icc z (z + h)) ≤ B) (x : ℝ≥0) :
     (μ ∗ ν) (Icc x (x + h)) ≤ μ univ * B := by
-  by_cases hν : SFinite ν
-  swap
-  · simp [conv_eq_zero_of_not_sfinite_right μ hν]
-  rw [conv_apply_eq_lintegral_left measurableSet_Icc]
-  calc ∫⁻ p, ν {q | p + q ∈ Icc x (x + h)} ∂μ ≤ ∫⁻ _, B ∂μ :=
-        lintegral_mono fun p ↦ (measure_mono (setOf_add_mem_Icc_subset p x h)).trans (hB _)
-    _ = μ univ * B := by rw [lintegral_const, mul_comm]
+  exact (conv_Icc_le_Iic_mul_of_forall_measure_Icc_le μ ν hB x).trans
+    (mul_le_mul_of_nonneg_right (measure_mono (subset_univ _)) zero_le)
 
 /-- On `ℝ≥0`, if every interval of length `h` has `μ`-mass at most `A` and `ν`-mass at most `B`,
 then `(μ ∗ ν)([x, x + h]) ≤ μ([x / 2, ∞)) B + ν([x / 2, ∞)) A`: a sum in `[x, x + h]` has a term at
