@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric.Lp
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric.Lp.Basic
 public import TauCeti.MeasureTheory.Function.LpSection.BundleMap
 public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric.Isometry
 
@@ -34,7 +34,7 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] {HB : Type*} 
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [IsContinuousRiemannianBundle F V]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContinuousFiberNorm F V]
   (μ : Measure B) (p : ℝ≥0∞) [Fact (1 ≤ p)]
   (G : ContinuousRiemannianMetric F V) (hG : ∀ x (v w : V x), G.inner x v w = ⟪v, w⟫_ℝ)
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric.Lp
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric.Lp.Basic
 
 /-!
 # Smooth forms are dense in geometric L²

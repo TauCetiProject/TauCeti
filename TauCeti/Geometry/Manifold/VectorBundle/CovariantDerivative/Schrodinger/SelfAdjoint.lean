@@ -9,8 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLa
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Schrodinger.Form
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1.Rellich
 import TauCeti.LinearAlgebra.LinearPMap.Basic
-import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.OpNorm
 
 /-!
 # Schrödinger operators on a vector bundle as self-adjoint operators on `L²` sections
@@ -40,7 +38,6 @@ such `c`.
 
 ## Main definitions
 
-* `CovariantDerivative.SobolevH1.shiftedSchrodingerForm`: the form of `∇*∇ + K + c` on `H¹(V)`.
 * `CovariantDerivative.SobolevH1.schrodinger`: the operator `∇*∇ + K` on `L²(V)`.
 
 ## Main results
@@ -54,7 +51,8 @@ All in the namespace `CovariantDerivative.SobolevH1`, with `S` as above:
 * `neg_mul_norm_sq_le_inner_schrodinger`: it is bounded below by `-k₀`.
 * `hasCompactResolvent_schrodinger`: it has compact resolvent, for a metric connection over a closed
   manifold, and its spectrum consists of eigenvalues (`mem_spectrum_schrodinger_iff`).
-* `schrodinger_toLp_ofSmooth`: on smooth sections it is `CovariantDerivative.smoothSchrodinger`.
+* `schrodinger_toLp_ofSmooth`: for a metric connection over a closed manifold it is
+  `CovariantDerivative.smoothSchrodinger` on smooth sections.
 * `schrodinger_zero`: for `K = 0` it is the rough Laplacian
   `CovariantDerivative.SobolevH1.roughLaplacian`.
 
@@ -92,63 +90,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 -- A smooth metric on the tangent bundle is continuous.
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
-/-! ### The shifted form -/
-
-/-- The form `(w, v) ↦ ∫ ⟪∇w, ∇v⟫ + ⟪K w, v⟫ + c ⟪w, v⟫ dV` of `∇*∇ + K + c` on `H¹(V)`. -/
-def shiftedSchrodingerForm (c : ℝ) : cov.SobolevH1 →L[ℝ] cov.SobolevH1 →L[ℝ] ℝ :=
-  energyForm + endomorphismForm cov K +
-    c • ((innerSL ℝ).bilinearComp (toLp cov) (toLp cov) :
-      cov.SobolevH1 →L[ℝ] cov.SobolevH1 →L[ℝ] ℝ)
-
 variable {cov K} {k₀ c : ℝ}
-
-@[simp]
-theorem shiftedSchrodingerForm_apply (w v : cov.SobolevH1) :
-    shiftedSchrodingerForm cov K c w v =
-      (energyForm + endomorphismForm cov K : cov.SobolevH1 →L[ℝ] cov.SobolevH1 →L[ℝ] ℝ) w v +
-        c * ⟪toLp cov w, toLp cov v⟫_ℝ := by
-  simp [shiftedSchrodingerForm]
-
-/-- If `⟪K x v, v⟫ ≥ -k₀ |v|²` for every `x` and `v`, then `∫ ⟪K w, w⟫ dV ≥ -k₀ ‖w‖²_{L²}`. -/
-theorem neg_mul_norm_sq_le_endomorphismForm_self
-    (hK₀ : ∀ x (v : V x), -k₀ * ‖v‖ ^ 2 ≤ ⟪K x v, v⟫_ℝ) (w : cov.SobolevH1) :
-    -k₀ * ‖toLp cov w‖ ^ 2 ≤ endomorphismForm cov K w w := by
-  induction w using induction_on with
-  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
-  | h σ =>
-    have h₁ : Continuous fun x ↦ ⟪σ x, σ x⟫_ℝ :=
-      σ.contMDiff.continuous.inner_bundle σ.contMDiff.continuous
-    have h₂ : Continuous fun x ↦ ⟪K x (σ x), σ x⟫_ℝ := by
-      simpa only [ContMDiffSection.clmApply_apply] using
-        (K.clmApply σ).contMDiff.continuous.inner_bundle σ.contMDiff.continuous
-    rw [← real_inner_self_eq_norm_sq, inner_toLp_ofSmooth, endomorphismForm_ofSmooth,
-      ← integral_const_mul]
-    refine integral_mono (h₁.integrable_of_compactSpace.const_mul _)
-      h₂.integrable_of_compactSpace fun x ↦ ?_
-    simpa only [real_inner_self_eq_norm_sq] using hK₀ x (σ x)
-
-/-- **The coercive shift.** If `⟪K x v, v⟫ ≥ -k₀ |v|²` for every `x` and `v`, then the form of
-`∇*∇ + K + c` is coercive on `H¹(V)` for every `c > k₀`. -/
-theorem isCoercive_shiftedSchrodingerForm
-    (hK₀ : ∀ x (v : V x), -k₀ * ‖v‖ ^ 2 ≤ ⟪K x v, v⟫_ℝ) (hc : k₀ < c) :
-    IsCoercive (shiftedSchrodingerForm cov K c) := by
-  refine ⟨min 1 (c - k₀), lt_min one_pos (sub_pos.2 hc), fun w ↦ ?_⟩
-  have h₁ := neg_mul_norm_sq_le_endomorphismForm_self (cov := cov) hK₀ w
-  have h₂ := mul_le_mul_of_nonneg_right (min_le_left 1 (c - k₀)) (energyForm_self_nonneg w)
-  have h₃ := mul_le_mul_of_nonneg_right (min_le_right 1 (c - k₀)) (sq_nonneg ‖toLp cov w‖)
-  rw [mul_assoc, ← sq, norm_sq_eq_energyForm_add, shiftedSchrodingerForm_apply,
-    real_inner_self_eq_norm_sq, add_apply, add_apply]
-  linarith
-
-variable (cov K) in
-/-- Over a compact manifold the form of `∇*∇ + K + c` is coercive on `H¹(V)` for some `c`. -/
-theorem exists_isCoercive_shiftedSchrodingerForm :
-    ∃ c, IsCoercive (shiftedSchrodingerForm cov K c) := by
-  obtain ⟨C, -, hC⟩ := exists_forall_opNorm_le_of_continuous_bundle K.contMDiff.continuous
-  refine ⟨C + 1, isCoercive_shiftedSchrodingerForm (fun x v ↦ ?_) (lt_add_one C)⟩
-  have h₁ := (abs_le.1 (abs_real_inner_le_norm (K x v) v)).1
-  have h₂ := mul_le_mul_of_nonneg_right ((K x).le_of_opNorm_le (hC x) v) (norm_nonneg v)
-  linarith
 
 /-! ### The operator -/
 
@@ -164,6 +106,15 @@ def schrodinger :
     LpSection ℝ F V 2 (riemannianVolume I M) →ₗ.[ℝ] LpSection ℝ F V 2 (riemannianVolume I M) :=
   (exists_isCoercive_shiftedSchrodingerForm cov K).choose_spec.formOperator (toLp cov)
     (exists_isCoercive_shiftedSchrodingerForm cov K).choose
+
+variable (cov K) in
+/-- The Schrödinger operator is the operator of the form of `∇*∇ + K + c`, shifted back by `c`, for
+the `c` chosen by `CovariantDerivative.SobolevH1.exists_isCoercive_shiftedSchrodingerForm`. -/
+theorem schrodinger_def :
+    schrodinger cov K =
+      (exists_isCoercive_shiftedSchrodingerForm cov K).choose_spec.formOperator (toLp cov)
+        (exists_isCoercive_shiftedSchrodingerForm cov K).choose :=
+  (rfl)
 
 variable [T2Space M] [ContMDiffVectorBundle ∞ F V I]
 

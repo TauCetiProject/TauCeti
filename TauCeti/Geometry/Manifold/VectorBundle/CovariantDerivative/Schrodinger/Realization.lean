@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.FormalAdjoint.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Schrodinger.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Schrodinger.SelfAdjoint
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric.LpIsometry
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric.Lp.Isometry
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2.RiemannianBundle
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.MetricAdjoint
 import TauCeti.LinearAlgebra.LinearPMap.Basic
@@ -153,8 +153,8 @@ and a smooth field `K` of endomorphisms on a bundle `V` over a closed manifold, 
 lies on the graph of the operator of the form `∫ ⟪∇w, ∇v⟫ + ⟪K w, v⟫ dV` on `H¹(V)` exactly when it
 lies on the graph of the realization of the elliptic operator `∇*∇ + K` whose domain is the Sobolev
 space `H²` of chart and frame data
-(`CovariantDerivative.SobolevH1.mem_domain_schrodinger_iff_exists_sectionChartSobolevToLpSection_eq`).
-The smooth metric `g₀` is the metric of the fibres. -/
+(`mem_domain_schrodinger_iff_exists_sectionChartSobolevToLpSection_eq`, in the namespace
+`CovariantDerivative.SobolevH1`). The smooth metric `g₀` is the metric of the fibres. -/
 theorem mem_graph_schrodinger_iff_mem_graph_realRealization (hcov : cov.IsMetricCompatible)
     {f g : LpSection ℝ F V 2 (riemannianVolume I₀ M)} :
     (f, g) ∈ (schrodinger cov K).graph ↔
@@ -209,8 +209,7 @@ theorem mem_domain_schrodinger_iff_exists_sectionChartSobolevToLpSection_eq
     exact exists_congr fun g ↦ mem_graph_schrodinger_iff_mem_graph_realRealization g₀ hg₀ he ψ t ρ
       hρ b hψ hρψ hcov
   rw [hdom, g₀.mem_domain_realRealization_iff hasSmoothPositiveDensity_riemannianVolume he ψ t ρ hρ
-    b hψ hρψ zero_le_two hL
-    (cov.isSectionLaplaceType_smoothSchrodinger K).isSectionClassicalElliptic_complexifyLinearMap]
+    b hψ hρψ zero_le_two hL]
   exact g₀.mem_domain_complexifiedRealization_iff hasSmoothPositiveDensity_riemannianVolume he ψ t ρ
     hρ b hψ hρψ _ zero_le_two
 

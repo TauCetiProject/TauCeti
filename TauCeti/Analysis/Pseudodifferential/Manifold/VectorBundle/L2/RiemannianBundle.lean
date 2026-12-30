@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.CoordinateDeriv
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2.Real
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Complexification
-public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
-public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric.LpIsometry
-public import TauCeti.MeasureTheory.Function.LpSection.Dense
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric.Lp.Isometry
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2.Real.Regularity
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.WithFiberMetric
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
@@ -57,11 +53,9 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F V] [IsContinuousRiemannianBundle F V]
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-omit [IsContMDiffRiemannianBundle I₀ ∞ F V] in
 /-- **The realization of a real elliptic operator, by weak equations**, in the fibre norms of a
 Riemannian bundle `V`. Let `P` and `Q` be real operators on the smooth sections of `V`, formally
 adjoint to each other for `μ`, such that the complexification of `Q` is an elliptic classical
@@ -69,7 +63,7 @@ pseudodifferential operator of order `m ≥ 0`, and let `g` be the smooth metric
 inner products of the fibres. For `u, w ∈ L²(V, μ)`, the pair `(u, w)` lies on the graph of the
 realization of `Q` with domain `H^m` exactly when `⟪u, P φ⟫ = ⟪w, φ⟫` for all smooth sections
 `φ`. -/
-theorem lpSectionEquiv_mem_graph_realRealization_iff_forall_inner_eq
+theorem lpSectionEquiv_mem_graph_realRealization_iff_forall_inner_eq [ContinuousFiberNorm F V]
     [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)] [∀ x, IsComplexificationTopology (V x)]
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) (g : ContMDiffRiemannianMetric I₀ ∞ F V)
     (hg : ∀ x (v w : V x), g.toContinuousRiemannianMetric.inner x v w = ⟪v, w⟫_ℝ)
@@ -96,6 +90,9 @@ theorem lpSectionEquiv_mem_graph_realRealization_iff_forall_inner_eq
       simpa only [hg] using hPQ.integral_inner_eq hst)]
   simp only [← WithFiberMetric.lpSectionEquiv_ofCompactlySupported μ 2 _ hg,
     LinearIsometryEquiv.inner_map_map]
+
+variable [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F V]
+  [IsContinuousRiemannianBundle F V]
 
 /-- **Weak solutions of real elliptic equations with smooth right-hand sides are smooth**, in the
 fibre norms of a Riemannian bundle `V`. Let `P` and `Q` be real operators on the smooth sections of

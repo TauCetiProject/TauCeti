@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
 public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Schrodinger.Basic
@@ -36,17 +37,22 @@ connection over a manifold without boundary Green's identity says that
 
 When `∇` is metric and every `K x` is symmetric, the value map `H¹(V) → L²(V)` and `Q_K` are a
 compact form pair (`CovariantDerivative.SobolevH1.schrodingerFormPair`): the value map is compact by
-the Rellich-Kondrachov theorem, and `Q_K(w, w) + (C + 1) ‖w‖²_{L²} ≥ ‖w‖²_{H¹}` when `‖K x‖ ≤ C` for
-all `x`. So the variational spectral theory of compact form pairs applies to `∇*∇ + K`.
+the Rellich-Kondrachov theorem, and the form `Q_K + c ⟪·, ·⟫_{L²}` of `∇*∇ + K + c`
+(`CovariantDerivative.SobolevH1.shiftedSchrodingerForm`) is coercive for large `c`, namely for
+`c > k₀` when `⟪K x v, v⟫ ≥ -k₀ |v|²` for all `x` and `v`. So the variational spectral theory of
+compact form pairs applies to `∇*∇ + K`.
 
 ## Main definitions
 
 * `CovariantDerivative.smoothSchrodingerForm`: the form `Q_K` on smooth sections.
 * `CovariantDerivative.SobolevH1.endomorphismForm`: the form `(w, v) ↦ ∫ ⟪K w, v⟫ dV` on `H¹(V)`.
+* `CovariantDerivative.SobolevH1.shiftedSchrodingerForm`: the form of `∇*∇ + K + c` on `H¹(V)`.
 * `CovariantDerivative.SobolevH1.schrodingerFormPair`: the compact form pair of `∇*∇ + K`.
 
 ## Main results
 
+* `CovariantDerivative.SobolevH1.isCoercive_shiftedSchrodingerForm`: the form of `∇*∇ + K + c` is
+  coercive for `c > k₀`.
 * `CovariantDerivative.smoothSchrodingerForm_eq_integral`: Green's identity, for a metric
   connection over a manifold without boundary.
 * `CovariantDerivative.isSymm_smoothSchrodingerForm`: `Q_K` is symmetric when `K` is.
@@ -150,15 +156,8 @@ theorem endomorphismForm_eq_of_forall_inner_eq
     {K' : Cₛ^∞⟮I; F →L[ℝ] F, fun x ↦ V x →L[ℝ] V x⟯}
     (hK : ∀ x v w, ⟪K x v, w⟫_ℝ = ⟪v, K' x w⟫_ℝ) (w v : cov.SobolevH1) :
     endomorphismForm cov K w v = endomorphismForm cov K' v w := by
-  induction w using induction_on with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | h σ =>
-  induction v using induction_on with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | h τ =>
-    rw [endomorphismForm_ofSmooth, endomorphismForm_ofSmooth]
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    exact (hK x (σ x) (τ x)).trans (real_inner_comm _ _)
+  rw [endomorphismForm_apply, endomorphismForm_apply]
+  exact integral_congr_ae (.of_forall fun x ↦ (hK x _ _).trans (real_inner_comm _ _))
 
 /-- The form of a symmetric endomorphism field is symmetric. -/
 theorem endomorphismForm_comm (hK : ∀ x, (K x).toLinearMap.IsSymmetric) (w v : cov.SobolevH1) :
@@ -176,6 +175,63 @@ theorem abs_endomorphismForm_self_le {C : ℝ} (hC₀ : 0 ≤ C) (hC : ∀ x, �
       gcongr
       exact (endomorphismL K).le_of_opNorm_le h _
     _ = _ := by ring
+
+/-! ### The shifted form -/
+
+variable (cov K) in
+/-- The form `(w, v) ↦ ∫ ⟪∇w, ∇v⟫ + ⟪K w, v⟫ + c ⟪w, v⟫ dV` of `∇*∇ + K + c` on `H¹(V)`. -/
+def shiftedSchrodingerForm (c : ℝ) : cov.SobolevH1 →L[ℝ] cov.SobolevH1 →L[ℝ] ℝ :=
+  (toLp cov).shiftedForm (energyForm + endomorphismForm cov K) c
+
+variable {k₀ c : ℝ}
+
+@[simp]
+theorem shiftedSchrodingerForm_apply (w v : cov.SobolevH1) :
+    shiftedSchrodingerForm cov K c w v =
+      (energyForm + endomorphismForm cov K : cov.SobolevH1 →L[ℝ] cov.SobolevH1 →L[ℝ] ℝ) w v +
+        c * ⟪toLp cov w, toLp cov v⟫_ℝ :=
+  ContinuousLinearMap.shiftedForm_apply _ _ _ _ _
+
+/-- If `⟪K x v, v⟫ ≥ -k₀ |v|²` for every `x` and `v`, then `∫ ⟪K w, w⟫ dV ≥ -k₀ ‖w‖²_{L²}`. -/
+theorem neg_mul_norm_sq_le_endomorphismForm_self
+    (hK₀ : ∀ x (v : V x), -k₀ * ‖v‖ ^ 2 ≤ ⟪K x v, v⟫_ℝ) (w : cov.SobolevH1) :
+    -k₀ * ‖toLp cov w‖ ^ 2 ≤ endomorphismForm cov K w w := by
+  induction w using induction_on with
+  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
+  | h σ =>
+    have h₁ : Continuous fun x ↦ ⟪σ x, σ x⟫_ℝ :=
+      σ.contMDiff.continuous.inner_bundle σ.contMDiff.continuous
+    have h₂ : Continuous fun x ↦ ⟪K x (σ x), σ x⟫_ℝ := by
+      simpa only [ContMDiffSection.clmApply_apply] using
+        (K.clmApply σ).contMDiff.continuous.inner_bundle σ.contMDiff.continuous
+    rw [← real_inner_self_eq_norm_sq, inner_toLp_ofSmooth, endomorphismForm_ofSmooth,
+      ← integral_const_mul]
+    refine integral_mono (h₁.integrable_of_compactSpace.const_mul _)
+      h₂.integrable_of_compactSpace fun x ↦ ?_
+    simpa only [real_inner_self_eq_norm_sq] using hK₀ x (σ x)
+
+/-- **The coercive shift.** If `⟪K x v, v⟫ ≥ -k₀ |v|²` for every `x` and `v`, then the form of
+`∇*∇ + K + c` is coercive on `H¹(V)` for every `c > k₀`. -/
+theorem isCoercive_shiftedSchrodingerForm
+    (hK₀ : ∀ x (v : V x), -k₀ * ‖v‖ ^ 2 ≤ ⟪K x v, v⟫_ℝ) (hc : k₀ < c) :
+    IsCoercive (shiftedSchrodingerForm cov K c) := by
+  refine ⟨min 1 (c - k₀), lt_min one_pos (sub_pos.2 hc), fun w ↦ ?_⟩
+  have h₁ := neg_mul_norm_sq_le_endomorphismForm_self (cov := cov) hK₀ w
+  have h₂ := mul_le_mul_of_nonneg_right (min_le_left 1 (c - k₀)) (energyForm_self_nonneg w)
+  have h₃ := mul_le_mul_of_nonneg_right (min_le_right 1 (c - k₀)) (sq_nonneg ‖toLp cov w‖)
+  rw [mul_assoc, ← sq, norm_sq_eq_energyForm_add, shiftedSchrodingerForm_apply,
+    real_inner_self_eq_norm_sq, add_apply, add_apply]
+  linarith
+
+variable (cov K) in
+/-- Over a compact manifold the form of `∇*∇ + K + c` is coercive on `H¹(V)` for some `c`. -/
+theorem exists_isCoercive_shiftedSchrodingerForm :
+    ∃ c, IsCoercive (shiftedSchrodingerForm cov K c) := by
+  obtain ⟨C, -, hC⟩ := exists_forall_opNorm_le_of_continuous_bundle K.contMDiff.continuous
+  refine ⟨C + 1, isCoercive_shiftedSchrodingerForm (fun x v ↦ ?_) (lt_add_one C)⟩
+  have h₁ := (abs_le.1 (abs_real_inner_le_norm (K x v) v)).1
+  have h₂ := mul_le_mul_of_nonneg_right ((K x).le_of_opNorm_le (hC x) v) (norm_nonneg v)
+  linarith
 
 end SobolevH1
 
@@ -274,12 +330,10 @@ def schrodingerFormPair (hcov : cov.IsMetricCompatible)
   hermitian w v := by
     simp only [add_apply, energyForm_comm w v, endomorphismForm_comm hK w v, star_trivial]
   exists_shifted_coercive := by
-    obtain ⟨C, hC₀, hC⟩ := exists_forall_opNorm_le_of_continuous_bundle K.contMDiff.continuous
-    refine ⟨1, one_pos, C + 1, fun w ↦ ?_⟩
-    have h := (abs_le.1 (abs_endomorphismForm_self_le hC₀ hC w)).1
-    rw [one_mul, norm_sq_eq_energyForm_add]
-    simp only [add_apply, RCLike.re_to_real]
-    linarith
+    obtain ⟨c, C, hC, h⟩ := exists_isCoercive_shiftedSchrodingerForm cov K
+    refine ⟨C, hC, c, fun w ↦ ?_⟩
+    simpa only [mul_assoc, ← sq, shiftedSchrodingerForm_apply, real_inner_self_eq_norm_sq,
+      RCLike.re_to_real] using h w
 
 variable {hcov : cov.IsMetricCompatible} {hK : ∀ x, (K x).toLinearMap.IsSymmetric}
 

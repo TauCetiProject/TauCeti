@@ -66,12 +66,9 @@ theorem isContinuousBundleMap_toWithFiberMetricₗᵢ :
 charts. -/
 theorem isContinuousBundleMap_toWithFiberMetricₗᵢ_symm :
     IsContinuousBundleMap ℝ F F id
-      fun x ↦ (toWithFiberMetricₗᵢ g hg x).symm.toLinearIsometry.toContinuousLinearMap :=
-  isContinuousBundleMap_id_of_continuous
-    ((continuous_totalSpaceMk_toWithFiberMetric_iff g
-      (p := fun p : TotalSpace F (WithFiberMetric g) ↦ p.proj)
-      (s := fun p ↦ (toWithFiberMetric g p.proj).symm p.snd)).1 (by
-        simp only [ContinuousLinearEquiv.apply_symm_apply]
-        exact continuous_id))
+      fun x ↦ (toWithFiberMetricₗᵢ g hg x).symm.toLinearIsometry.toContinuousLinearMap := by
+  refine isContinuousBundleMap_id_of_continuous ?_
+  simpa only [LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+    toWithFiberMetricₗᵢ_symm_apply] using continuous_totalSpaceMk_toWithFiberMetric_symm g
 
 end TauCeti.WithFiberMetric

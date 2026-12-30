@@ -26,7 +26,7 @@ For `E = E'` with Hermitian metric `h`, this identifies the class of a smooth se
 
 The file is the `Lᵖ` companion of
 `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.InducedMetric.Basic`, kept apart as
-`TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric.Lp` is for
+`TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric.Lp.Basic` is for
 `TauCeti.WithFiberMetric`.
 
 ## Main results
