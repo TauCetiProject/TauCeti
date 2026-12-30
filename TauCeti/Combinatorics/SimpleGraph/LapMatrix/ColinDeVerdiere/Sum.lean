@@ -9,8 +9,12 @@ public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.ColinDeVerdiere
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.BipartiteSpectrum
+import TauCeti.Combinatorics.SimpleGraph.Spectrum.CompleteMultipartite
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank.Block
+import TauCeti.LinearAlgebra.Matrix.ZMatrix
 
 /-!
 # The Colin de Verdière invariant of a disjoint union and of the star `K_{1,3}`
@@ -115,9 +119,7 @@ theorem hasStrongArnold_sum_fromBlocks_iff :
       (by rintro (_ | _) <;> simp) (by rintro (_ | _) (_ | _) hxy <;> simp_all)
       (by simp [fromBlocks_multiply, mul_vecMulVec, hf, hg])
     rw [← fromBlocks_zero, fromBlocks_inj] at this
-    obtain ⟨x, hx⟩ := Function.ne_iff.1 hf0
-    obtain ⟨y, hy⟩ := Function.ne_iff.1 hg0
-    exact mul_ne_zero hx hy (congrFun (congrFun this.2.1 x) y)
+    exact vecMulVec_ne_zero hf0 hg0 this.2.1
   · rintro ⟨hA, hB, hker⟩ X hX hd he h0
     obtain ⟨P, Q, R, S, rfl⟩ : ∃ P Q R S, X = fromBlocks P Q R S :=
       ⟨_, _, _, _, (fromBlocks_toBlocks X).symm⟩
@@ -129,11 +131,10 @@ theorem hasStrongArnold_sum_fromBlocks_iff :
     obtain rfl := hB S hS (fun x ↦ hd (.inr x)) (fun x y h ↦ he (.inr x) (.inr y) h) hBS
     have hQ : Q = 0 := by
       rcases hker with hker | hker
-      · ext x y
-        exact congrFun (hker (Q.col y) (by ext z; exact congrFun (congrFun hAQ z) y)) x
-      · have hR : R = 0 := by
-          ext x y
-          exact congrFun (hker (R.col y) (by ext z; exact congrFun (congrFun hBR z) y)) x
+      · exact mul_left_cancel_of_mulVec_injective ((injective_iff_map_eq_zero A.mulVecLin).2 hker)
+          (hAQ.trans (Matrix.mul_zero _).symm)
+      · have hR : R = 0 := mul_left_cancel_of_mulVec_injective
+          ((injective_iff_map_eq_zero B.mulVecLin).2 hker) (hBR.trans (Matrix.mul_zero _).symm)
         rw [← transpose_transpose Q, hQR, hR, transpose_zero]
     rw [← hQR, hQ, transpose_zero, fromBlocks_zero]
 
@@ -143,43 +144,27 @@ theorem hasStrongArnold_sum_fromBlocks_iff :
 theorem HasStrongArnold.of_card_le_rank_add_one (h : Fintype.card V ≤ M.rank + 1) :
     G.HasStrongArnold M := by
   refine hasStrongArnold_iff.2 fun X hX hd _ h0 ↦ ?_
-  have hker : finrank ℝ (LinearMap.ker M.mulVecLin) ≤ 1 := by
-    rw [finrank_ker_mulVecLin]
-    omega
-  obtain ⟨f, hf⟩ := finrank_le_one_iff.1 hker
-  have hcol (y : V) : ∃ c : ℝ, ∀ x, X x y = c * f.val x := by
-    obtain ⟨c, hc⟩ := hf ⟨X.col y, by ext z; exact congrFun (congrFun h0 z) y⟩
-    exact ⟨c, fun x ↦ (congrFun (congrArg Subtype.val hc) x).symm⟩
-  choose c hc using hcol
+  have hr := Matrix.rank_mul_ge M X
+  rw [h0, rank_zero] at hr
+  have hXr : X.rank ≤ 1 := by omega
   ext x y
-  have hsq : X x y * X x y = 0 := by
-    nth_rw 2 [← hX.apply]
-    have hx := hd x
-    rw [hc] at hx
-    rw [hc, hc]
-    linear_combination c y * f.val y * hx
-  exact mul_self_eq_zero.1 hsq
+  have hdet := rank_le_iff_forall_det_submatrix_eq_zero'.mp hXr ![x, y] ![x, y]
+  rw [det_fin_two] at hdet
+  simpa [hd, hX.apply y x] using hdet
 
 /-- For a positive semidefinite generalized Laplacian, the positive part of a kernel vector is a
 kernel vector, and the products of the entries of the two parts vanish on the edges. -/
 private theorem IsGeneralizedLaplacian.mulVec_posPart_eq_zero (hM : G.IsGeneralizedLaplacian M)
     (hpos : M.PosSemidef) {f : V → ℝ} (hf : M *ᵥ f = 0) :
     M *ᵥ f⁺ = 0 ∧ ∀ x y, G.Adj x y → f⁺ x * f⁻ y = 0 := by
-  have hle (x y : V) : f⁺ x * (M x y * f⁻ y) ≤ 0 := by
-    have hx : 0 ≤ f⁺ x := posPart_nonneg f x
-    have hy : 0 ≤ f⁻ y := negPart_nonneg f y
+  have hoff (x y : V) (hne : x ≠ y) : M x y ≤ 0 := by
     by_cases hxy : G.Adj x y
-    · have := mul_nonneg hx hy
-      nlinarith [hM.neg_of_adj hxy]
-    · rcases eq_or_ne x y with rfl | hne
-      · have h0 : f⁺ x * f⁻ x = 0 := by
-          rcases le_total (f x) 0 with h | h <;> simp [h]
-        exact (by linear_combination M x x * h0 : f⁺ x * (M x x * f⁻ x) = 0).le
-      · simp [hM.eq_zero_of_not_adj hne hxy]
+    · exact (hM.neg_of_adj hxy).le
+    · exact (hM.eq_zero_of_not_adj hne hxy).le
+  have hle := posPart_mul_entry_mul_negPart_nonpos hoff f
   have hsum : f⁺ ⬝ᵥ M *ᵥ f⁻ = ∑ x, ∑ y, f⁺ x * (M x y * f⁻ y) := by
     simp [dotProduct, mulVec, mul_sum]
-  have hle' : ∑ x, ∑ y, f⁺ x * (M x y * f⁻ y) ≤ 0 :=
-    sum_nonpos fun x _ ↦ sum_nonpos fun y _ ↦ hle x y
+  have hle' := posPart_dotProduct_mulVec_negPart_nonpos hoff f
   have hfeq : f⁺ ⬝ᵥ M *ᵥ f⁺ = f⁺ ⬝ᵥ M *ᵥ f⁻ := by
     rw [← sub_eq_zero, ← dotProduct_sub, ← mulVec_sub, posPart_sub_negPart, hf, dotProduct_zero]
   have hnonneg : 0 ≤ f⁺ ⬝ᵥ M *ᵥ f⁺ := by simpa using hpos.dotProduct_mulVec_nonneg f⁺
@@ -219,28 +204,13 @@ theorem HasStrongArnold.card_le_rank_add_one (h : G.HasStrongArnold M)
       have h2 := mul_nonneg (posPart_nonneg f x) (negPart_nonneg f y)
       have h3 := mul_nonneg (negPart_nonneg f x) (posPart_nonneg f y)
       linarith
-    have hpart : (∑ x, f⁺ x) * ∑ y, f⁻ y = 0 := by
-      rw [sum_mul_sum]
-      exact sum_eq_zero fun x _ ↦ sum_eq_zero fun y _ ↦ hprod x y
-    have hdiff : ∑ x, f⁺ x = ∑ x, f⁻ x := by
-      rw [← sub_eq_zero, ← sum_sub_distrib, ← hsf]
-      exact sum_congr rfl fun x _ ↦ congrFun (posPart_sub_negPart f) x
-    have h0 : ∑ x, f⁻ x = 0 := mul_self_eq_zero.1 (hdiff ▸ hpart)
-    have hneg := (sum_eq_zero_iff_of_nonneg fun x _ ↦ negPart_nonneg f x).1 h0
-    have hposp := (sum_eq_zero_iff_of_nonneg fun x _ ↦ posPart_nonneg f x).1 (hdiff.trans h0)
+    have hpart : vecMulVec f⁺ f⁻ = 0 := by ext x y; exact hprod x y
     ext x
-    have := congrFun (posPart_sub_negPart f) x
-    rw [Pi.sub_apply, hneg x (mem_univ x), hposp x (mem_univ x), sub_zero] at this
-    exact this.symm
+    rcases vecMulVec_eq_zero.mp hpart with hp | hn
+    · exact (sum_eq_zero_iff_of_nonpos fun y _ ↦ posPart_eq_zero.mp hp y).mp hsf x (mem_univ x)
+    · exact (sum_eq_zero_iff_of_nonneg fun y _ ↦ negPart_eq_zero.mp hn y).mp hsf x (mem_univ x)
   have := LinearMap.finrank_le_finrank_of_injective hs
   rw [finrank_ker_mulVecLin, finrank_self] at this
-  omega
-
-/-- A matrix with trivial kernel has full column rank. -/
-private theorem card_le_rank_of_ker_eq_zero (h : ∀ f, M *ᵥ f = 0 → f = 0) :
-    Fintype.card V ≤ M.rank := by
-  have hker := finrank_ker_mulVecLin M
-  rw [LinearMap.ker_eq_bot'.2 h, finrank_bot] at hker
   omega
 
 variable [DecidableEq V] [DecidableEq W]
@@ -292,21 +262,7 @@ private theorem exists_add_diagonal_mulVec_eq_zero {N : Matrix V V ℝ} (hN : N.
 theorem one_le_colinDeVerdiere [Nontrivial V] (G : SimpleGraph V) : 1 ≤ G.colinDeVerdiere := by
   classical
   obtain ⟨a, b, hab⟩ := exists_pair_ne V
-  -- the diagonal entry at `a` is `-1`, and the form is positive definite on the vectors which
-  -- vanish at `a`
-  let N := G.lapMatrix ℝ + diagonal fun x ↦ if x = a then -(G.degree a + 1 : ℝ) else 1
-  have hN : G.IsGeneralizedLaplacian N := G.isGeneralizedLaplacian_lapMatrix.add_diagonal _
-  have hNa : N a a = -1 := by simp [N, lapMatrix_apply_self]
-  have hNpos (x : V → ℝ) (hxa : x a = 0) (hx : x ≠ 0) : 0 < x ⬝ᵥ N *ᵥ x := by
-    have hd : diagonal (fun x ↦ if x = a then -(G.degree a + 1 : ℝ) else 1) *ᵥ x = x := by
-      ext y
-      rcases eq_or_ne y a with rfl | hy
-      · simp [mulVec_diagonal, hxa]
-      · simp [mulVec_diagonal, hy]
-    rw [add_mulVec, hd, dotProduct_add]
-    exact add_pos_of_nonneg_of_pos
-      (by simpa using (G.posSemidef_lapMatrix ℝ).dotProduct_mulVec_nonneg x)
-      (by simpa using dotProduct_star_self_pos_iff.2 hx)
+  obtain ⟨N, hN, hNa, hNpos⟩ := G.exists_isGeneralizedLaplacian_diag_neg_one a
   obtain ⟨t, f, hf0, hf⟩ := exists_add_diagonal_mulVec_eq_zero hN.isSymm b
     (hNa ▸ neg_one_lt_zero) hNpos
   have hM := hN.add_diagonal (Pi.single b t)
@@ -333,9 +289,7 @@ theorem one_le_colinDeVerdiere [Nontrivial V] (G : SimpleGraph V) : 1 ≤ G.coli
     rw [hM.isHermitian.rank_eq_card_non_zero_eigs, Fintype.card_subtype, ← card_union_of_disjoint
       (disjoint_filter.2 fun _ _ h ↦ h.not_gt), ← filter_or]
     simp only [ne_iff_lt_or_gt]
-  have hker : 0 < finrank ℝ (LinearMap.ker M.mulVecLin) :=
-    finrank_pos_iff_exists_ne_zero.2 ⟨⟨f, hf⟩, fun h ↦ hf0 (congrArg Subtype.val h)⟩
-  rw [finrank_ker_mulVecLin] at hker
+  have hker := M.rank_lt_card_iff_exists_mulVec_eq_zero.2 ⟨f, hf0, hf⟩
   have := card_sub_rank_le_colinDeVerdiere <| (mem_colinDeVerdiereMatrices_iff hM.isHermitian).2
     ⟨hM, by omega, .of_card_le_rank_add_one (by omega)⟩
   omega
@@ -390,9 +344,9 @@ private theorem card_add_card_sub_rank_add_rank_le (hA : A ∈ G.colinDeVerdiere
   have hB1 := hBs.card_le_rank_add_one hB <| hB.isHermitian.posSemidef_iff_eigenvalues_nonneg.2
     fun i ↦ by simpa using filter_eq_empty_iff.1 (card_eq_zero.1 hB0) (mem_univ i)
   rcases hker with h | h
-  · have := card_le_rank_of_ker_eq_zero h
+  · have := A.rank_eq_card_iff_mulVec_injective.2 ((injective_iff_map_eq_zero A.mulVecLin).2 h)
     omega
-  · have := card_le_rank_of_ker_eq_zero h
+  · have := B.rank_eq_card_iff_mulVec_injective.2 ((injective_iff_map_eq_zero B.mulVecLin).2 h)
     omega
 
 /-- **Disjoint unions**: `μ(G + H) = max (μ(G)) (μ(H))` when one of the graphs has at least two
@@ -440,13 +394,10 @@ theorem colinDeVerdiere_le_card_sub_two (hn : 3 ≤ Fintype.card V) (hG : G ≠ 
   by_contra! hrank
   -- all minors of size two vanish
   have hminor (i j k l : V) : M i j * M k l = M i l * M k j := by
-    by_contra h
-    have hdet : (M.submatrix ![i, k] ![j, l]).det ≠ 0 := by
-      rw [det_fin_two]
-      simpa using sub_ne_zero.2 h
-    have := rank_submatrix_le_of_finite_width M ![i, k] ![j, l]
-    rw [rank_of_isUnit _ ((isUnit_iff_isUnit_det _).2 hdet.isUnit), Fintype.card_fin] at this
-    omega
+    have hdet := rank_le_iff_forall_det_submatrix_eq_zero'.mp
+      (show M.rank ≤ 1 by omega) ![i, k] ![j, l]
+    rw [det_fin_two] at hdet
+    simpa [sub_eq_zero] using hdet
   -- so the diagonal entry at one of two nonadjacent vertices vanishes, and with it the row
   obtain ⟨x, hx⟩ : ∃ x, M x x = 0 := by
     obtain ⟨x, y, hxy, h⟩ := ne_top_iff_exists_not_adj.1 hG
@@ -516,33 +467,26 @@ theorem colinDeVerdiere_completeBipartiteGraph_one_three :
   set G := completeBipartiteGraph (Fin 1) (Fin 3) with hG
   have hGtop : G ≠ ⊤ := ne_top_iff_exists_not_adj.2 ⟨.inr 0, .inr 1, by simp, by simp [hG]⟩
   refine le_antisymm (colinDeVerdiere_le_card_sub_two (by simp) hGtop) ?_
-  -- minus the adjacency matrix
-  let M : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℝ := fromBlocks 0 (of fun _ _ ↦ -1)
-    (of fun _ _ ↦ -1) 0
-  have hM : G.IsGeneralizedLaplacian M := by
-    refine ⟨.fromBlocks (by simp) (by ext; simp) (by simp), ?_, ?_⟩
-    · rintro (x | x) (y | y) h <;> simp_all [M]
-    · rintro (x | x) (y | y) _ h <;> simp_all [M]
-  have hrank : M.rank ≤ 2 := by
-    rw [rank_fromBlocks_zero₁₁_zero₂₂]
-    exact add_le_add (rank_le_height _) (rank_le_width _)
-  have hneg := hM.isHermitian.one_le_card_neg_eigenvalues_of_re_dotProduct_neg (x := 1) <| by
-    simp [M, dotProduct, mulVec, Fin.sum_univ_three]
-    norm_num
-  -- the form vanishes on the vectors supported on the leaves
-  let p : (Fin 1 ⊕ Fin 3 → ℝ) →ₗ[ℝ] ℝ := LinearMap.proj (.inl 0)
-  have hpos := hM.isHermitian.card_neg_eigenvalues_add_finrank_le (W := LinearMap.ker p)
-    fun x hx ↦ by
-      have hx : x (.inl 0) = 0 := hx
-      simp [M, dotProduct, mulVec, Fin.sum_univ_three, hx]
-  have hp := p.finrank_range_add_finrank_ker
-  have hp1 := (LinearMap.range p).finrank_le
-  rw [finrank_fintype_fun_eq_card] at hp
-  rw [finrank_self] at hp1
-  rw [Fintype.card_subtype] at hpos
-  have := card_sub_rank_le_colinDeVerdiere <| (mem_colinDeVerdiereMatrices_iff hM.isHermitian).2
-    ⟨hM, by omega, hasStrongArnold_star⟩
-  simp only [Fintype.card_sum, Fintype.card_fin] at this
-  omega
+  have hM := G.isGeneralizedLaplacian_neg_adjMatrix
+  have hstar : -G.adjMatrix ℝ = fromBlocks 0 (of fun _ _ ↦ -1) (of fun _ _ ↦ -1) 0 := by
+    ext (i | i) (j | j) <;> simp [hG, adjMatrix_apply]
+  have hs : G.adjSpectrum = Real.sqrt 3 ::ₘ (-Real.sqrt 3) ::ₘ (0 : ℝ) ::ₘ 0 ::ₘ 0 := by
+    unfold G
+    rw [adjSpectrum_completeBipartiteGraph]
+    norm_num [Multiset.replicate_succ]
+  have hp : 0 < Real.sqrt 3 := by positivity
+  have hneg : #{i | hM.isHermitian.eigenvalues i < 0} = 1 := by
+    have hb : G.IsBipartite := IsBipartite.completeBipartiteGraph _ _
+    have hr := hM.isHermitian.roots_charpoly_eq_eigenvalues
+    rw [hb.charpoly_neg_adjMatrix, ← G.adjSpectrum_eq_roots_charpoly, hs] at hr
+    simpa [Multiset.countP_map, ← filter_val, hp, hp.not_gt, -Multiset.cons_zero] using
+      congrArg (Multiset.countP (· < 0)) hr.symm
+  have hc := G.count_adjSpectrum_eq_card_sub_rank 0
+  rw [hs, zero_smul, zero_sub] at hc
+  refine le_trans ?_ (card_sub_rank_le_colinDeVerdiere <|
+    (mem_colinDeVerdiereMatrices_iff hM.isHermitian).2
+      ⟨hM, hneg, by rw [hstar]; exact hasStrongArnold_star⟩)
+  rw [← hc]
+  simp [hp.ne', Ne.symm hp.ne']
 
 end SimpleGraph
