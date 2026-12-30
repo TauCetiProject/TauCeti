@@ -1,0 +1,147 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.Malliavin.Chaos.Derivative
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Probability.Malliavin.ChainRule
+import TauCeti.Probability.Malliavin.Decomposition
+
+/-!
+# Constants and indicators in `𝔻^{1,2}`
+
+For an isonormal process `W`, the constants are the only elements of `𝔻^{1,2}` with derivative
+`0`: if `DF = 0` then `F` is orthogonal to every chaos of positive order, so its chaos expansion
+reduces to the term of order `0`, the constant `E F`. Conversely, for complete `H`, a constant lies
+in the chaos of order `0`, where the derivative vanishes.
+
+For complete `H`, a functional in `𝔻^{1,2}` taking values `0` and `1` almost surely has derivative
+`0` by the chain rule applied to `φ` that fixes `0` and `1` and has derivative `0` there.
+Outside `𝔻^{1,2}`, `malliavinDeriv` is zero by convention.
+Hence the indicator of a null-measurable event `A` lies in `𝔻^{1,2}` exactly when
+`P A = 0` or `P A = 1`.
+
+## Main results
+
+* `TauCeti.IsIsonormal.eq_toL2_integral_of_malliavinDeriv_eq_zero`: an element `F` of
+  `𝔻^{1,2}` with derivative `0` is the constant `E F`; no completeness of `H` is needed.
+* `TauCeti.IsIsonormal.malliavinDeriv_eq_zero_iff`: for complete `H` and `F ∈ 𝔻^{1,2}`,
+  `DF = 0` exactly when `F` is the constant `E F`.
+* `TauCeti.IsIsonormal.malliavinDeriv_eq_zero_of_ae_eq_zero_or_one`: for complete `H`, a
+  functional with values `0` and `1` almost surely has derivative `0`.
+* `TauCeti.IsIsonormal.indicator_mem_sobolev12_iff`: for complete `H` and a null-measurable
+  event `A`, the indicator of `A` lies in `𝔻^{1,2}` exactly when `P A = 0` or `P A = 1`.
+
+## References
+
+* D. Nualart, *The Malliavin Calculus and Related Topics*, 2nd ed., Springer (2006),
+  Propositions 1.2.5 and 1.2.6, p. 30.
+* D. Nualart and E. Nualart, *Introduction to Malliavin Calculus*, Cambridge University Press
+  (2018), Proposition 4.2.6, p. 68.
+* V. I. Bogachev, *Gaussian Measures*, American Mathematical Society (1998), Examples 5.4.16
+  and 5.4.17, p. 225.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Real
+open scoped RealInnerProductSpace
+
+namespace TauCeti
+
+variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
+
+namespace IsIsonormal
+
+/-- **Zero derivative.** For an isonormal process, an element `F` of `𝔻^{1,2}` with `DF = 0` is
+the constant `E F`. -/
+theorem eq_toL2_integral_of_malliavinDeriv_eq_zero (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
+    (hF : F ∈ sobolev12 W P) (h0 : malliavinDeriv W P F = 0) :
+    F = toL2 P fun _ ↦ ∫ ω, F ω ∂P := by
+  have := hW.isProbabilityMeasure
+  -- `⟪DF, n :W(h)ⁿ⁻¹: h⟫ = n ⟪F, :W(h)ⁿ:⟫`, so `F` is orthogonal to the chaoses of positive order.
+  have hJ (n : ℕ) (hn : n ≠ 0) : chaosProj W P n F = 0 := by
+    have hle : wienerChaos W P n ≤ (ℝ ∙ F)ᗮ :=
+      wienerChaos_le (Submodule.isClosed_orthogonal _) fun h ↦ by
+        have h' := hW.inner_malliavinDeriv_toL2_wickPower hF n h
+        rw [h0, inner_zero_left, eq_comm, mul_eq_zero] at h'
+        exact Submodule.mem_orthogonal_singleton_iff_inner_right.2
+          (h'.resolve_left (Nat.cast_ne_zero.2 hn))
+    exact chaosProj_apply_eq_zero_iff.2 <| (Submodule.mem_orthogonal' _ _).2 fun X hX ↦
+      Submodule.mem_orthogonal_singleton_iff_inner_right.1 (hle hX)
+  rw [← chaosProj_zero (W := W)]
+  exact (hW.hasSum_chaosProj (hW.sobolev12_le_gaussianL2 hF)).unique (hasSum_single 0 hJ)
+
+/-- **Zero derivative.** For an isonormal process on a complete `H` and `F ∈ 𝔻^{1,2}`, `DF = 0`
+exactly when `F` is the constant `E F`. -/
+theorem malliavinDeriv_eq_zero_iff [CompleteSpace H] (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
+    (hF : F ∈ sobolev12 W P) :
+    malliavinDeriv W P F = 0 ↔ F = toL2 P fun _ ↦ ∫ ω, F ω ∂P :=
+  ⟨hW.eq_toL2_integral_of_malliavinDeriv_eq_zero hF, fun h ↦ by
+    have := hW.isProbabilityMeasure
+    -- A constant lies in the chaos of order `0`, on which `E‖DX‖² = 0 · E[X²]`.
+    have h₀ : F ∈ wienerChaos W P 0 := by
+      rw [h, wienerChaos_zero, toL2_const]
+      exact LinearMap.mem_range_self _ _
+    simpa using hW.norm_malliavinDeriv_sq_of_mem_wienerChaos h₀⟩
+
+/-- For an isonormal process on a complete `H`, a functional `F` with values `0` and `1` almost
+surely has Malliavin derivative `0`, whether or not it lies in `𝔻^{1,2}`. -/
+theorem malliavinDeriv_eq_zero_of_ae_eq_zero_or_one [CompleteSpace H] (hW : IsIsonormal W P)
+    {F : Lp ℝ 2 P} (hF : ∀ᵐ ω ∂P, F ω = 0 ∨ F ω = 1) : malliavinDeriv W P F = 0 := by
+  by_cases hmem : F ∈ sobolev12 W P
+  swap
+  · exact malliavinDeriv_of_notMem hmem
+  set p : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ := EuclideanSpace.proj 0
+  have hfd (v : EuclideanSpace ℝ (Fin 1)) :
+      fderiv ℝ (smoothTransition ∘ p) v = deriv smoothTransition (p v) • p :=
+    p.hasFDerivAt.smoothTransition.fderiv
+  have hcd : ContDiff ℝ 1 (smoothTransition ∘ p) := smoothTransition.contDiff.comp p.contDiff
+  obtain ⟨C, hC⟩ := smoothTransition.exists_forall_norm_deriv_le
+  have hbound (v : EuclideanSpace ℝ (Fin 1)) : ‖fderiv ℝ (smoothTransition ∘ p) v‖ ≤ C := by
+    rw [hfd]
+    exact (norm_smul_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _)
+      (PiLp.norm_proj_le_one 0 : ‖p‖ ≤ 1)).trans (hC _))
+  have hD := hW.malliavinDeriv_comp (F := fun _ ↦ F) (fun _ ↦ hmem) hcd hbound (G := F) <| by
+    filter_upwards [hF] with ω hω
+    rcases hω with hω | hω <;> simp [hω, p]
+  refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
+  filter_upwards [hD, hF] with ω hω h01
+  rw [hω, Fin.sum_univ_one, hfd]
+  rcases h01 with h | h <;> simp [h, p, smoothTransition.deriv_of_nonpos,
+    smoothTransition.deriv_of_one_le]
+
+/-- **Indicators.** For an isonormal process on a complete `H` and a null-measurable event `A`,
+the indicator of `A` lies in `𝔻^{1,2}` exactly when `P A = 0` or `P A = 1`. -/
+theorem indicator_mem_sobolev12_iff [CompleteSpace H] (hW : IsIsonormal W P) {A : Set Ω}
+    (hA : NullMeasurableSet A P) :
+    toL2 P (A.indicator fun _ ↦ (1 : ℝ)) ∈ sobolev12 W P ↔ P A = 0 ∨ P A = 1 := by
+  have := hW.isProbabilityMeasure
+  have hL := (memLp_indicator_const 2 hA (1 : ℝ) (.inr (measure_ne_top P A))).coeFn_toL2
+  have hconst : Filter.EventuallyConst (A.indicator fun _ ↦ (1 : ℝ)) (ae P) ↔
+      P A = 0 ∨ P A = 1 := by
+    rw [Filter.EventuallyEmptyOrUniv.indicator_const_iff_of_ne one_ne_zero,
+      Filter.eventuallyEmptyOrUniv_iff', ae_eq_empty, ae_eq_univ_iff_measure_eq hA, measure_univ]
+  rw [← hconst, Filter.eventuallyConst_iff_exists_eventuallyEq]
+  constructor
+  · intro hmem
+    have h := hW.eq_toL2_integral_of_malliavinDeriv_eq_zero hmem
+      (hW.malliavinDeriv_eq_zero_of_ae_eq_zero_or_one (by
+        filter_upwards [hL] with ω hω
+        rw [hω]
+        exact Set.indicator_eq_zero_or_self _ _ _))
+    rw [h] at hL
+    exact ⟨_, hL.symm.trans (memLp_const _).coeFn_toL2⟩
+  · rintro ⟨c, hc⟩
+    rw [toL2_congr_ae hc]
+    refine hW.wienerChaos_le_sobolev12 0 ?_
+    rw [wienerChaos_zero, toL2_const]
+    exact LinearMap.mem_range_self _ _
+
+end IsIsonormal
+
+end TauCeti

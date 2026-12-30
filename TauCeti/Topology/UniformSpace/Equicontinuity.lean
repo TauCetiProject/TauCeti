@@ -45,7 +45,8 @@ composing every member of a uniformly equicontinuous family on the left with one
 continuous map keeps it uniformly equicontinuous
 (`UniformContinuous.comp_uniformEquicontinuous`). So does replacing the members outside a set of
 indices by the constant map `1` or `0` (`UniformEquicontinuous.mulIndicator`,
-`UniformEquicontinuous.indicator`).
+`UniformEquicontinuous.indicator`). Uniform equicontinuity on a set depends only on the values of
+the members on that set (`UniformEquicontinuousOn.congr`).
 
 An equicontinuous family `F t` whose values `F t x` depend continuously on `t` is jointly
 continuous in `t` and `x` (`Equicontinuous.continuousOn_uncurry`).
@@ -119,6 +120,15 @@ theorem UniformContinuous.comp_uniformEquicontinuous {β γ : Type*} [UniformSpa
     [UniformSpace γ] {g : α → γ} (hg : UniformContinuous g) {F : ι → β → α}
     (hF : UniformEquicontinuous F) : UniformEquicontinuous fun i ↦ g ∘ F i :=
   fun _ hU ↦ hF _ (hg hU)
+
+/-- Uniform equicontinuity on a set depends only on the values of the members on that set. -/
+theorem UniformEquicontinuousOn.congr {β : Type*} [UniformSpace β] {F F' : ι → β → α} {S : Set β}
+    (hF : UniformEquicontinuousOn F S) (h : ∀ i, EqOn (F i) (F' i) S) :
+    UniformEquicontinuousOn F' S := by
+  intro U hU
+  filter_upwards [hF U hU, mem_inf_of_right (mem_principal_self (S ×ˢ S))] with xy hxy hS i
+  rw [← h i hS.1, ← h i hS.2]
+  exact hxy i
 
 /-- If the members `F i` with `i ∈ s` are uniformly equicontinuous, so is the whole family with the
 other members replaced by the constant map `1`. -/

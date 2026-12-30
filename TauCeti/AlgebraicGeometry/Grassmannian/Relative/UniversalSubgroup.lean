@@ -226,8 +226,7 @@ the universal subgroup `AlgebraicGeometry.Scheme.Hom.pullbackTildeUniversalSubgr
 @[expose] noncomputable def pullbackTildeGrassmannianHopfIdealLocusGrp :
     Grp (Over (f.pullbackTildeGrassmannianHopfIdealLocus H k).subscheme) :=
   (Over.pullback ((f.pullbackTildeGrassmannianHopfIdealLocus H k).subschemeι ≫
-      Modules.grassmannianToBase _ k)).mapGrp.obj
-    ((Over.pullback f).mapGrp.obj ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))))
+      Modules.grassmannianToBase _ k)).mapGrp.obj (GroupScheme.hopfSpecOver H f)
 
 /-- The base change along `L_X ⟶ L` of the ambient group scheme `Spec H ×_{Spec R} L` of the
 affine universal subgroup is the ambient group scheme `(Spec H ×_{Spec R} X) ×_X L_X` of the

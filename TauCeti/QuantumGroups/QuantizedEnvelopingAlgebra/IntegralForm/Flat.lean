@@ -7,11 +7,10 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
-import Mathlib.LinearAlgebra.TensorProduct.Submodule
+public import TauCeti.RingTheory.TensorProduct.TriangularLift
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basis
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
 import TauCeti.RingTheory.Flat.Domain
-import TauCeti.RingTheory.TensorProduct.TriangularLift
 
 /-!
 # The integral form is flat when its positive part is
@@ -32,6 +31,10 @@ Flatness of `U_A^+` is a hypothesis here.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.integralTriangularEquiv_toLinearMap`: the linear map
+  underlying `integralTriangularEquiv` is the multiplication map `AlgHom.triangularMap`.
+* `TauCeti.QuantizedEnvelopingAlgebra.triangularMap_inclusion_bijective`: the multiplication map
+  `U_A^- ⊗ (U_A^0 ⊗ U_A^+) → U_A` is bijective when `U_A^+` is flat over `A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.flat_integralForm`: `U_A` is flat over `A` when `U_A^+` is.
 
 ## References
@@ -67,12 +70,15 @@ local notation "U⁻" => Algebra.adjoin K (Set.range (f D (laurentParameter K)))
 local notation "U⁰" => Algebra.adjoin K (Set.range (k D (laurentParameter K)))
 local notation "U⁺" => Algebra.adjoin K (Set.range (e D (laurentParameter K)))
 
-local notation "𝒯" => Subalgebra.toSubmodule (integralFormTorus D K)
-local notation "𝒫" => Subalgebra.toSubmodule (integralFormPositive D K)
-
 /-- The multiplication map `U_A^- ⊗ (U_A^0 ⊗ U_A^+) → U_v`. -/
 local notation "μ" => AlgHom.triangularMap (Subalgebra.val (integralFormNegative D K))
   (Subalgebra.val (integralFormTorus D K)) (Subalgebra.val (integralFormPositive D K))
+
+/-- The multiplication map `U_A^- ⊗ (U_A^0 ⊗ U_A^+) → U_A`. -/
+local notation "μ_A" => AlgHom.triangularMap
+  (Subalgebra.inclusion (integralFormNegative_le_integralForm D K))
+  (Subalgebra.inclusion (integralFormTorus_le_integralForm D))
+  (Subalgebra.inclusion (integralFormPositive_le_integralForm D K))
 
 private theorem triangularMap_val_injective
     [Module.Flat ℤ[T;T⁻¹] (integralFormPositive D K)] : Function.Injective μ := by
@@ -104,16 +110,6 @@ private theorem triangularMap_val_injective
   rw [h]
   exact t.injective.comp hφ
 
-private theorem range_triangularMap_val :
-    LinearMap.range μ = Subalgebra.toSubmodule (integralForm D K) := by
-  have h : μ = Submodule.mulMap (Subalgebra.toSubmodule (integralFormNegative D K)) (𝒯 * 𝒫) ∘ₗ
-      (Submodule.mulMap' 𝒯 𝒫).lTensor _ :=
-    TensorProduct.ext_threefold' fun x t y => AlgHom.triangularMap_tmul _ _ _ x t y
-  rw [toSubmodule_integralForm_eq_mul (isGenericQuantumParameter_laurentParameter K), mul_assoc,
-    ← Submodule.mulMap_range, h]
-  exact LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2
-    (LinearMap.lTensor_surjective _ (Submodule.mulMap'_surjective _ _)))
-
 /-- **The triangular decomposition of `U_A`.** When `U_A^+` is flat over `A = ℤ[v, v⁻¹]`,
 multiplication is an isomorphism `U_A^- ⊗ (U_A^0 ⊗ U_A^+) ≃ U_A` of `A`-modules. -/
 noncomputable def integralTriangularEquiv
@@ -122,7 +118,8 @@ noncomputable def integralTriangularEquiv
       (integralFormTorus D K ⊗[ℤ[T;T⁻¹]] integralFormPositive D K) ≃ₗ[ℤ[T;T⁻¹]]
         integralForm D K :=
   (LinearEquiv.ofInjective _ (triangularMap_val_injective D K)).trans
-    ((LinearEquiv.ofEq _ _ (range_triangularMap_val D K)).trans
+    ((LinearEquiv.ofEq _ _ (range_triangularMap_val D
+      (isGenericQuantumParameter_laurentParameter K))).trans
       (Subalgebra.toSubmoduleEquiv _))
 
 @[simp]
@@ -130,6 +127,20 @@ theorem coe_integralTriangularEquiv_tmul [Module.Flat ℤ[T;T⁻¹] (integralFor
     (x : integralFormNegative D K) (t : integralFormTorus D K) (y : integralFormPositive D K) :
     (integralTriangularEquiv D K (x ⊗ₜ (t ⊗ₜ y)) : U) = (x : U) * ((t : U) * (y : U)) :=
   AlgHom.triangularMap_tmul _ _ _ x t y
+
+/-- The linear map underlying the triangular decomposition is the multiplication map
+`U_A^- ⊗ (U_A^0 ⊗ U_A^+) → U_A`. -/
+@[simp]
+theorem integralTriangularEquiv_toLinearMap [Module.Flat ℤ[T;T⁻¹] (integralFormPositive D K)] :
+    (integralTriangularEquiv D K).toLinearMap = μ_A :=
+  TensorProduct.ext_threefold' fun x t y => Subtype.ext (by simp)
+
+/-- The multiplication map `U_A^- ⊗ (U_A^0 ⊗ U_A^+) → U_A` is bijective when `U_A^+` is flat over
+`A = ℤ[v, v⁻¹]`. -/
+theorem triangularMap_inclusion_bijective [Module.Flat ℤ[T;T⁻¹] (integralFormPositive D K)] :
+    Function.Bijective μ_A := by
+  rw [← integralTriangularEquiv_toLinearMap, LinearEquiv.coe_toLinearMap]
+  exact (integralTriangularEquiv D K).bijective
 
 /-- The triangular coordinates of an ordered product `x t y` are `x ⊗ (t ⊗ y)`. -/
 @[simp]

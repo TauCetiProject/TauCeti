@@ -622,6 +622,10 @@ theorem coeff_mul_X_succ (p : OreExtension σ δ) (n : ℕ) :
   | zero => simp
   | add m a p _ _ ih => rw [add_mul, coeff_add, monomial_mul_X, coeff_monomial, ih]; simp
 
+/-- The variable of an Ore extension can be cancelled on the right. -/
+theorem isRightRegular_X : IsRightRegular (X : OreExtension σ δ) := fun p q h ↦
+  OreExtension.ext fun n ↦ by simpa using congr(coeff $h (n + 1))
+
 /-- Right multiplication by `Xᵐ` shifts left coefficients upward by `m`. -/
 @[simp]
 theorem coeff_mul_X_pow_add (p : OreExtension σ δ) (n m : ℕ) :

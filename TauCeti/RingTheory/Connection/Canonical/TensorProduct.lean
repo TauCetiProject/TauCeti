@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.BilinearMap.BaseChange
+public import TauCeti.RingTheory.Connection.BaseChange.TensorProduct
 public import TauCeti.RingTheory.Connection.Canonical
-public import TauCeti.RingTheory.Connection.TensorProduct
 
 /-!
 # Pairings of modules with canonical connection
@@ -37,15 +36,10 @@ theorem isHorizontal_canonical_baseChange₂ {R A Ω K M N P : Type*}
     (hd : ∀ k : K, d (algebraMap K A k) = 0) (B : M →ₗ[K] N →ₗ[K] P) :
     ((canonical d hd M).tensor (canonical d hd N)).IsHorizontal (canonical d hd P)
       (TensorProduct.lift (B.baseChange₂ A)) := by
-  refine (isHorizontal_lift_iff ..).2 fun x y ↦ ?_
-  induction x using TensorProduct.inductionOn with
-  | add x x' hx hx' =>
-    simp only [map_add, LinearMap.add_apply, LinearMap.rTensor_add, hx, hx', add_add_add_comm]
-  | tmul a m =>
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' =>
-      simp only [map_add, LinearMap.add_apply, LinearMap.rTensor_add, hy, hy', add_add_add_comm]
-    | tmul b n =>
-      simp [Derivation.leibniz, tmul_add, smul_tmul', add_comm]
+  rw [canonical_def, canonical_def, canonical_def]
+  apply IsHorizontal.lift_baseChange₂
+  apply (isHorizontal_lift_iff ..).2
+  intro m n
+  simp
 
 end TauCeti.ModuleConnection

@@ -34,6 +34,9 @@ to `A`.
   `0`.
 * `TauCeti.ExponentialMap.degree_coeff_add_le`: `deg (Dₙ a) + n ≤ deg a`.
 * `TauCeti.ExponentialMap.leadingCoeff_mem_invariants`: leading coefficients are invariant.
+* `TauCeti.ExponentialMap.natDegree_add_of_mem_invariants`,
+  `TauCeti.ExponentialMap.natDegree_mul_of_mem_invariants`: the degree does not change on adding an
+  invariant, or on multiplying by an invariant that is not a zero divisor.
 * `TauCeti.ExponentialMap.isFactoriallyClosed_invariants`: the ring of invariants is factorially
   closed.
 * `TauCeti.ExponentialMap.algebraMap_mem_invariants`: in a reduced ring, every field of scalars
@@ -50,7 +53,7 @@ to `A`.
 
 public section
 
-open Polynomial
+open Polynomial nonZeroDivisors
 
 namespace TauCeti
 
@@ -165,6 +168,36 @@ theorem degree_coeff_add_le (n : ℕ) (a : A) : φ.degree (φ.coeff n a) + n ≤
 theorem leadingCoeff_mem_invariants (a : A) : φ.leadingCoeff a ∈ φ.invariants := by
   rw [← natDegree_eq_zero_iff, ← coeff_natDegree]
   simpa using φ.natDegree_coeff_le (φ.natDegree a) a
+
+variable {φ} in
+/-- Adding an invariant does not change the degree. -/
+theorem natDegree_add_of_mem_invariants (a : A) {b : A} (hb : b ∈ φ.invariants) :
+    φ.natDegree (a + b) = φ.natDegree a := by
+  rw [natDegree_def, map_add, mem_invariants_iff.mp hb, natDegree_add_C, natDegree_def]
+
+variable {φ} in
+/-- Adding an invariant to an element that is not invariant does not change the leading
+coefficient. -/
+theorem leadingCoeff_add_of_mem_invariants {a b : A} (ha : a ∉ φ.invariants)
+    (hb : b ∈ φ.invariants) : φ.leadingCoeff (a + b) = φ.leadingCoeff a := by
+  rw [← coeff_natDegree, natDegree_add_of_mem_invariants a hb, map_add,
+    mem_invariants_iff_coeff.mp hb _ (φ.natDegree_eq_zero_iff.not.mpr ha), add_zero,
+    coeff_natDegree]
+
+variable {φ} in
+/-- Multiplying by an invariant that is not a zero divisor does not change the degree. -/
+theorem natDegree_mul_of_mem_invariants {u : A} (hu : u ∈ φ.invariants) (hu' : u ∈ A⁰) (a : A) :
+    φ.natDegree (u * a) = φ.natDegree a := by
+  rw [natDegree_def, map_mul, mem_invariants_iff.mp hu, ← smul_eq_C_mul,
+    natDegree_smul_of_smul_regular _ (isRegular_iff_mem_nonZeroDivisors.mpr hu').left.isSMulRegular,
+    natDegree_def]
+
+variable {φ} in
+/-- The leading coefficient is linear over the invariants that are not zero divisors. -/
+theorem leadingCoeff_mul_of_mem_invariants {u : A} (hu : u ∈ φ.invariants) (hu' : u ∈ A⁰)
+    (a : A) : φ.leadingCoeff (u * a) = u * φ.leadingCoeff a := by
+  rw [← coeff_natDegree, natDegree_mul_of_mem_invariants hu hu', coeff_mul_of_mem_invariants hu,
+    coeff_natDegree]
 
 /-! ### Extension of scalars -/
 

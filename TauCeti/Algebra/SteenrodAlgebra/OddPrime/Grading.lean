@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
 public import TauCeti.Algebra.Category.GradedModuleCat.ZMod
-public import TauCeti.Algebra.Module.GradedModule.Trivial
+public import TauCeti.Algebra.Module.GradedModule.Concentrated
 public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 public import TauCeti.RingTheory.GradedAlgebra.PositivePart
@@ -32,6 +33,8 @@ As in `TauCeti.Algebra.SteenrodAlgebra.OddPrime.Basic`, nothing in this file nee
   graded algebra.
 * `TauCeti.OddPrimeSteenrodAlgebra.gradedModuleOfOperations`: the graded `A`-module given by a
   grading by subgroups for which `β` and the `P^i` raise degrees as they should.
+* `TauCeti.OddPrimeSteenrodAlgebra.trivialGradedModule`: a vector space over `𝔽_p`, as a graded
+  `A`-module concentrated in one degree on which `A` acts through its augmentation.
 
 ## Main results
 
@@ -331,5 +334,37 @@ theorem mem_gradedModuleOfOperations_piece_iff {d : ℤ} {x : M} :
   Iff.rfl
 
 end GradedModuleOfOperations
+
+section TrivialGradedModule
+
+variable (p) [Fact p.Prime] (V : Type v) [AddCommGroup V] [Module (ZMod p) V] (d : ℤ)
+
+/-- The vector space `V` over `𝔽_p`, as a graded module over the mod `p` Steenrod algebra which is
+concentrated in degree `d` and on which the algebra acts through its augmentation. For `V = 𝔽_p`
+this is the suspension `Σ^d 𝔽_p`. Its underlying module is `V` by definition. -/
+@[expose]
+noncomputable def trivialGradedModule : GradedModuleCat.{v} (grading p) :=
+  .restrictScalarsObj counit (fun _ _ ↦ counit_mem_trivialGrading)
+    (.ofInternalGrading (.concentrated (ZMod p) V d))
+
+/-- The Steenrod algebra acts on `trivialGradedModule p V d` through its augmentation. -/
+@[simp]
+theorem trivialGradedModule_smul_def (a : OddPrimeSteenrodAlgebra p)
+    (x : trivialGradedModule p V d) : a • x = (counit a • (x : V) : V) :=
+  rfl
+
+/-- The elements of degree `e` of `trivialGradedModule p V d` are all elements if `e = d`, and only
+zero otherwise. -/
+@[simp]
+theorem mem_trivialGradedModule_piece_iff {e : ℤ} {x : V} :
+    x ∈ (trivialGradedModule p V d).grading.piece e ↔ e = d ∨ x = 0 :=
+  InternalGrading.mem_concentrated_piece (ZMod p) V
+
+/-- The graded module `trivialGradedModule p V d` is concentrated in degree `d`. -/
+theorem trivialGradedModule_piece_eq_bot {e : ℤ} (he : e ≠ d) :
+    (trivialGradedModule p V d).grading.piece e = ⊥ :=
+  InternalGrading.concentrated_piece_of_ne (ZMod p) V he
+
+end TrivialGradedModule
 
 end TauCeti.OddPrimeSteenrodAlgebra

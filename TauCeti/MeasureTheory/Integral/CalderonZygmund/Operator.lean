@@ -29,7 +29,7 @@ about this class.
 
 * **Adjoints.** The adjoint of an `L²` operator with an off-diagonal kernel `k` has the transposed
   kernel `(x, y) ↦ (k y x)†` (`ContinuousLinearMap.ae_adjoint_apply_eq_integral`, proved for any
-  proper metric measure space and operator-valued kernels bounded away from the diagonal in
+  pseudometric space with measure finite on bounded sets and kernel bounds off the diagonal in
   `TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Adjoint`). Hence the adjoint of a
   Calderón–Zygmund operator with kernel `K` is a Calderón–Zygmund operator with the kernel
   `(x, y) ↦ conj (K y x)` and the same constants (`TauCeti.HasStandardKernel.adjoint`).
@@ -76,7 +76,10 @@ about this class.
   `TauCeti.exists_continuousLinearMap_apply_ae_eq_smul_sub_of_hasStandardKernel`,
   `TauCeti.exists_eLpNorm_restrict_ball_smul_sub_le_of_hasStandardKernel_of_vmoModulus_le`,
   `TauCeti.exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub_of_hasStandardKernel`).
-  These follow from the commutator theorems on `V`
+  If `‖T‖ ≤ M` and the kernel constant is `C M`, then the `Lᵖ` bound on `V` holds with `A = D M`,
+  where `D` depends only on `p`, `C`, `δ` and `V`
+  (`TauCeti.exists_eLpNorm_smul_sub_le_mul_of_hasStandardKernel`).
+  These theorems follow from the commutator theorems on `V`
   (`TauCeti.exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow`).
 * **Linear combinations.** If `T₁` and `T₂` have the standard kernels `K₁` and `K₂`, then
   `T₁ + T₂`, `T₁ - T₂`, `c • T₁` and `-T₁` have the kernels `K₁ + K₂`, `K₁ - K₂`, `c • K₁` and `-K₁`
@@ -441,7 +444,10 @@ theorem adjoint (h : HasStandardKernel T K C δ) :
           (mul_le_mul_of_nonneg_left
             (Real.rpow_le_rpow_of_nonpos hr hxy (neg_nonpos.2 (Nat.cast_nonneg _))) C.val_nonneg)⟩
     filter_upwards [ContinuousLinearMap.ae_adjoint_apply_eq_integral T
-      h.stronglyMeasurable_opKernel hk h.ae_apply_eq_integral_opKernel g hs hg] with x hx hxs
+      (fun _ hb ↦ hb.measure_lt_top.ne) h.stronglyMeasurable_opKernel.aestronglyMeasurable
+      (fun f t hc hb ↦ h.ae_apply_eq_integral_opKernel f t
+        (Metric.isCompact_of_isClosed_isBounded hc hb)) g hs.isClosed hs.measure_lt_top.ne
+      (fun r hr _ _ ↦ (hk r hr).imp fun _ hM x _ y _ ↦ hM x y) hg] with x hx hxs
     simp_rw [hx hxs, adjoint_opKernel]
     rw [← integral_offDiag_smul (fun x y ↦ conj (K y x)) hg hxs]
     simp [opKernel]
@@ -630,6 +636,57 @@ theorem _root_.TauCeti.exists_eLpNorm_smul_sub_le_of_hasStandardKernel (C : ℝ�
   obtain ⟨hs, hp⟩ := hA T K hT h
   simpa only [ContinuousLinearMap.coe_restrictScalars', ENNReal.ofReal_toReal hp_top] using
     hA' (T.restrictScalars ℝ) h₁ h₂ h₃ h₄ hs hp hb hN f g hg
+
+/-- **The Coifman–Rochberg–Weiss theorem for Calderón–Zygmund operators, linearly in the
+constants.** Let `1 < p < ∞`. Given `C` and `δ`, there is a constant `D` with the following
+property. Let `T` be a Calderón–Zygmund operator with `‖T‖ ≤ A`, kernel constant `C A` and exponent
+`δ`, let `b : V → ℝ` be almost everywhere strongly measurable with `‖b‖_{BMO} ≤ B`, and let
+`f, g ∈ L²` with `g = b f`. Then the commutator `[b, T] f = b T f - T g` satisfies
+
+`‖[b, T] f‖_p ≤ D A B ‖f‖_p`. -/
+theorem _root_.TauCeti.exists_eLpNorm_smul_sub_le_mul_of_hasStandardKernel (C : ℝ≥0) (δ : ℝ)
+    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
+    ∃ D : ℝ≥0, ∀ (T : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V))
+      (K : V → V → ℂ) {A : ℝ≥0}, ‖T‖ ≤ A → HasStandardKernel T K (C * A) δ →
+      ∀ {b : V → ℝ} {B : ℝ≥0}, AEStronglyMeasurable b volume → bmoSeminorm b volume ≤ B →
+      ∀ f g : Lp F 2 (volume : Measure V), g =ᵐ[volume] (fun y ↦ b y • f y) →
+        eLpNorm (fun y ↦ b y • T f y - T g y) p volume ≤ D * A * B * eLpNorm f p volume := by
+  obtain ⟨D, hD⟩ := exists_eLpNorm_smul_sub_le_of_hasStandardKernel (V := V) (F := F) C δ 1 hp
+    hp_top
+  refine ⟨D, fun T K {A} hTA hTK {b B} hb hB f g hg ↦ ?_⟩
+  -- The operator `S = A⁻¹ • T` has norm at most `1` and kernel constant at most `C`.
+  set c : ℂ := (((A : ℝ)⁻¹ : ℝ) : ℂ)
+  have hc : ‖c‖₊ = A⁻¹ := by ext; simp [c]
+  have hS : HasStandardKernel (c • T) (c • K) C δ := by
+    refine (hTK.smul c).mono ?_
+    rw [hc, mul_left_comm]
+    exact mul_le_of_le_one_right' inv_mul_le_one
+  have hS1 : ‖c • T‖ ≤ 1 := by
+    refine (ContinuousLinearMap.opNorm_smul_le c T).trans ?_
+    rw [← coe_nnNorm c, hc, NNReal.coe_inv]
+    exact (mul_le_mul_of_nonneg_left hTA (by positivity)).trans inv_mul_le_one
+  have hTS : T = (A : ℂ) • c • T := by
+    rcases eq_or_ne A 0 with rfl | hA0
+    · have hT0 : T = 0 := (ContinuousLinearMap.opNorm_zero_iff T).1
+        (le_antisymm (hTA.trans_eq NNReal.coe_zero) T.opNorm_nonneg)
+      exact ContinuousLinearMap.ext fun h ↦ by simp [hT0]
+    · rw [smul_smul, ← Complex.ofReal_mul, mul_inv_cancel₀ (NNReal.coe_ne_zero.2 hA0),
+        Complex.ofReal_one, one_smul]
+  have hae (h : Lp F 2 (volume : Measure V)) : T h =ᵐ[volume] (A : ℂ) • (c • T) h := by
+    conv_lhs => rw [hTS]
+    exact Lp.coeFn_smul _ _
+  have hcomm : (fun y ↦ b y • T f y - T g y) =ᵐ[volume]
+      (A : ℂ) • fun y ↦ b y • (c • T) f y - (c • T) g y := by
+    filter_upwards [hae f, hae g] with y h₁ h₂
+    rw [h₁, h₂]
+    simp only [Pi.smul_apply, smul_sub, smul_comm (b y)]
+  rw [eLpNorm_congr_ae hcomm, eLpNorm_const_smul]
+  calc ‖(A : ℂ)‖ₑ * eLpNorm (fun y ↦ b y • (c • T) f y - (c • T) g y) p volume
+      ≤ A * (D * B * eLpNorm f p volume) := by
+        gcongr
+        · simp [← ofReal_norm]
+        · exact hD _ _ hS1 hS hb hB f g hg
+    _ = D * A * B * eLpNorm f p volume := by ring
 
 /-- **The Coifman–Rochberg–Weiss theorem for Calderón–Zygmund operators.** Let `1 < p < ∞`. There
 is a constant `A` with the following property. Let `b : V → ℝ` be almost everywhere strongly
