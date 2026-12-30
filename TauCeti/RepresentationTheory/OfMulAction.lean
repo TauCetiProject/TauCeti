@@ -55,6 +55,9 @@ Galois group.
   evaluated at a basis vector.
 * `Representation.ofMulAction_comp_subtype`: restricting a permutation representation to a
   subgroup gives the permutation representation of the subgroup.
+* `Representation.ofMulAction_subgroup_apply_eq_single_mul`,
+  `Representation.ofMulAction_subgroup_eq_mulLeft`: an element `s` of a subgroup of `G` acts on
+  `k[G]` by left multiplication by `single s 1`.
 * `Representation.IntertwiningMap.coeff_ofMulAction_single_smul`: the matrix entries of an
   intertwining map between permutation representations are invariant under the diagonal action.
 * `MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single`: on `k[X]`, `a ∈ k[G]` sends `r [x]` to
@@ -180,6 +183,21 @@ the permutation representation of `S` on `k[X]`. -/
 theorem _root_.Representation.ofMulAction_comp_subtype {G : Type*} [Group G] [MulAction G X]
     (S : Subgroup G) : (ofMulAction k G X).comp S.subtype = ofMulAction k S X :=
   MonoidHom.ext fun s ↦ (ofMulAction_subgroup S s).symm
+
+/-- An element `s` of a subgroup `S` of `G` acts on `k[G]` by left multiplication with the
+corresponding basis element: the version of `Representation.leftRegular_apply_eq_single_mul` for a
+subgroup. -/
+theorem _root_.Representation.ofMulAction_subgroup_apply_eq_single_mul {G : Type*} [Group G]
+    (S : Subgroup G) (s : S) (x : MonoidAlgebra k G) :
+    ofMulAction k S G s x = MonoidAlgebra.single (s : G) 1 * x := by
+  rw [ofMulAction_subgroup, ← leftRegular_apply_eq_single_mul]
+
+/-- The action on `k[G]` of an element `s` of a subgroup `S` of `G`, as the linear map of left
+multiplication by `single s 1`. -/
+theorem _root_.Representation.ofMulAction_subgroup_eq_mulLeft {k G : Type*} [CommSemiring k]
+    [Group G] (S : Subgroup G) (s : S) :
+    ofMulAction k S G s = LinearMap.mulLeft k (MonoidAlgebra.single (s : G) (1 : k)) :=
+  LinearMap.ext (ofMulAction_subgroup_apply_eq_single_mul S s)
 
 /-- The matrix entries `(t, s) ↦ φ(s)(t)` of an intertwining map `φ : k[X] → k[Y]` between
 permutation representations are invariant under the diagonal action of `G` on `X × Y`. -/

@@ -26,10 +26,13 @@ these identifications, the transition maps of the pulled-back cover are the incl
 images. This is the compatibility needed to glue morphisms out of `T` along this cover with
 `AlgebraicGeometry.Scheme.OpenCover.glueMorphismsOfLocallyDirected`.
 
-## Main results
+## Main declarations
 
 * `Scheme.affineAlgebraSheafEquiv`: restriction and extension for sheaves of commutative algebras
   under the structure sheaf, via `Scheme.AffineZariskiSite.sheafEquiv` and `Under.postEquiv`.
+* `Scheme.AffineZariskiSite.restrictHom`: restriction of functions between two members of the site.
+* `Scheme.AffineZariskiSite.colimitSpecDiagramIso`: `X` is glued from the spectra of the rings of
+  functions on its affine opens (`Scheme.AffineZariskiSite.specDiagram`).
 * `Scheme.AffineZariskiSite.isOpenCover_toOpens`: the affine opens of `X`, indexed by the small
   affine Zariski site, form an open cover of `X`.
 * `Scheme.AffineZariskiSite.le_basicOpen_iff`: a basic open of an affine open `U` lies below the
@@ -62,6 +65,55 @@ noncomputable abbrev AlgebraicGeometry.Scheme.affineAlgebraSheafEquiv (X : Schem
   Under.postEquiv X.sheaf (sheafEquiv (X := X) (A := CommRingCat.{u})).symm
 
 namespace AlgebraicGeometry.Scheme.AffineZariskiSite
+
+/-- Restriction of functions along `V ≤ U` in the small affine Zariski site. -/
+abbrev restrictHom {X : Scheme.{u}} {U V : X.AffineZariskiSite} (h : V ≤ U) :
+    Γ(X, U.toOpens) ⟶ Γ(X, V.toOpens) :=
+  X.presheaf.map (homOfLE (toOpens_mono h)).op
+
+section SpecDiagram
+
+variable (X : Scheme.{u})
+
+/-- The spectra of the rings of functions on the affine opens of `X`. -/
+noncomputable abbrev specDiagram : X.AffineZariskiSite ⥤ Scheme.{u} :=
+  toOpensFunctor X ⋙ X.presheaf.rightOp ⋙ Scheme.Spec
+
+instance isOpenImmersion_specDiagram_map {U V : X.AffineZariskiSite} (f : U ⟶ V) :
+    IsOpenImmersion ((specDiagram X).map f) :=
+  IsAffineOpen.isOpenImmersion_SpecMap_presheaf_map (U := V.val) (V := U.val) V.property
+    U.property _
+
+instance isLocallyDirected_specDiagram : (specDiagram X ⋙ Scheme.forget).IsLocallyDirected :=
+  -- By definition `specDiagram X` is the functor of the relative gluing data of the structure
+  -- sheaf.
+  Cover.RelativeGluingData.instIsLocallyDirectedI₀CompFunctorForgetOfIsThin
+    (d := relativeGluingData (X := X) (.of_isIso (𝟙 _)))
+
+variable {X} in
+/-- The image of the chart of a basic open `D(f)` of `U` in the chart `Spec Γ(X, U)` of `U` is
+`D(f)`. -/
+theorem opensRange_specDiagram_map (U : X.AffineZariskiSite) (f : Γ(X, U.toOpens)) :
+    ((specDiagram X).map (homOfLE (U.basicOpen_le f))).opensRange = PrimeSpectrum.basicOpen f :=
+  -- By definition `specDiagram X` is the functor of the relative gluing data of the structure
+  -- sheaf, given by the identity of the presheaf of functions on the affine opens, which sends
+  -- `f` to `f`.
+  opensRange_relativeGluingData_map _ _ (.of_isIso (𝟙 _)) f
+
+/-- The scheme glued from the spectra of the rings of functions on the affine opens of `X` is `X`.
+This is Mathlib's `AlgebraicGeometry.Scheme.AffineZariskiSite.isColimitCocone`. -/
+noncomputable def colimitSpecDiagramIso : colimit (specDiagram X) ≅ X :=
+  (colimit.isColimit (specDiagram X)).coconePointUniqueUpToIso (isColimitCocone X)
+
+variable {X} in
+/-- On the chart of an affine open `U`, the isomorphism `colimitSpecDiagramIso` is the inclusion
+`Spec Γ(X, U) ⟶ X`. -/
+@[reassoc (attr := simp)]
+theorem ι_colimitSpecDiagramIso_hom (U : X.AffineZariskiSite) :
+    colimit.ι (specDiagram X) U ≫ (colimitSpecDiagramIso X).hom = U.property.fromSpec :=
+  IsColimit.comp_coconePointUniqueUpToIso_hom _ _ _
+
+end SpecDiagram
 
 /-- The affine opens of `X` cover `X`, indexed by the small affine Zariski site. -/
 theorem isOpenCover_toOpens (X : Scheme.{u}) :

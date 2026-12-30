@@ -24,7 +24,7 @@ the label read off from its linearized return map. This file computes Taubes's w
 Write `[γ₀] ∈ H₁(Y_φ; ℤ)` for the class of the closed orbit of period `1` through the fixed point
 `0`, `j : ℤ² / (1 - A) ℤ² → H₁(Y_φ; ℤ)` for the map induced by the inclusion of the fibre
 (`TauCeti.SmoothMappingTorus.fiberCokernelHom`) and `χ : H₁(Y_φ; ℤ) → H₂(X_φ; ℤ)` for the cross
-map `c ↦ -[ℝ / ℤ] × c` (`TauCeti.SmoothMappingTorus.circleCrossHom`), which sends the class of a
+map `c ↦ [ℝ / ℤ] × c` (`TauCeti.SmoothMappingTorus.circleCrossHom`), which sends the class of a
 closed orbit to the class of its orbit torus. The count of each class of `H₁(Y_φ; ℤ)` is the
 coefficient there of the orbit zeta function
 (`TauCeti.SmoothMappingTorus.intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta`), and

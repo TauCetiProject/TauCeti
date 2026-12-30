@@ -30,6 +30,12 @@ theorem iSup_cauchyPDFReal (x₀ : ℝ) (γ : ℝ≥0) :
     exact mul_le_of_le_one_right (by positivity)
       (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _)))
   exact h.isLUB.iSup_eq
+/-- Lebesgue measure is absolutely continuous with respect to every nondegenerate Cauchy law. -/
+theorem volume_absolutelyContinuous_cauchyMeasure (x₀ : ℝ) {γ : ℝ≥0} (hγ : γ ≠ 0) :
+    volume ≪ cauchyMeasure x₀ γ := by
+  rw [cauchyMeasure_of_scale_ne_zero x₀ hγ]
+  exact withDensity_absolutelyContinuous' (measurable_cauchyPDF x₀ γ).aemeasurable
+    (.of_forall fun x ↦ (ENNReal.ofReal_pos.2 (cauchyPDF_pos x₀ hγ x)).ne')
 /-- A variable with a nondegenerate Cauchy law has a density.
 
 `γ ≠ 0` is required. The zero-scale law is `Measure.dirac x₀`, which is singular with respect to

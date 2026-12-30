@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Matrix.Lattice.Basic
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.NumberTheory.GaloisRepresentation.FromU1.Conjugation
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above.Basic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Generator
 
 /-!

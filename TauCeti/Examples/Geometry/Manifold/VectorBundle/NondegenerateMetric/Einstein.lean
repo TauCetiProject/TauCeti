@@ -40,7 +40,6 @@ example (hd : finrank ℝ E = 4)
     (h : ∀ x (u v w : TangentSpace I x),
       cov.curvatureTensor x u v w = (1 : ℝ) • (g x v w • u - g x u w • v)) :
     g.IsVacuumEinstein cov 3 := by
-  rw [g.isVacuumEinstein_iff_ricciTensor_eq_smul cov (by lia)]
-  intro x
-  rw [g.ricciTensor_eq_of_curvatureTensor_eq_smul_apply_sub (h x), hd]
+  convert g.isVacuumEinstein_of_curvatureTensor_eq_smul_apply_sub h using 1
+  rw [hd]
   norm_num
