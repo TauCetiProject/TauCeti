@@ -28,7 +28,7 @@ used in divisibility estimates over valuation rings.
 
 ## References
 
-* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], IV.4.2(b), the pullback
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], IV.4.3, the pullback
   formula for the invariant differential.
 -/
 
