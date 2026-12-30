@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Analysis.Normed.Group.InfiniteSum
-public import TauCeti.Analysis.Normed.Operator.Dense
+public import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Unconditional decompositions by projections
@@ -218,6 +218,33 @@ theorem exists_norm_partialSum_le [CompleteSpace E] (hD : D.Unconditional) :
   simpa using hx.exists_norm_sum_le
 
 end Unconditional
+
+/-- A lower estimate on a convergent series of transformed components forces the original
+projections to reconstruct every vector. Neither a density hypothesis nor an upper bound is
+needed. The transformations only have to send zero to zero, as for multiplication by random
+signs with values in a Bochner space. -/
+theorem unconditional_of_hasSum_of_lower_bound {F : Type*} [SeminormedAddCommGroup F]
+    (φ : ι → E → F) (hφ : ∀ i, φ i 0 = 0) {B : ℝ}
+    (h : ∀ x : E, ∃ y : F, HasSum (fun i ↦ φ i (D.component i x)) y ∧ ‖x‖ ≤ B * ‖y‖) :
+    D.Unconditional := by
+  classical
+  intro x
+  obtain ⟨y, hy, -⟩ := h x
+  have ht := (tendsto_iff_norm_sub_tendsto_zero.mp hy).const_mul B
+  rw [mul_zero] at ht
+  apply tendsto_iff_norm_sub_tendsto_zero.mpr
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun s ↦ ?_) ht
+  rw [← D.partialSum_apply, norm_sub_rev, norm_sub_rev _ y]
+  obtain ⟨z, hz, hle⟩ := h (x - D.partialSum s x)
+  -- Removing a finite projection deletes exactly those terms in the transformed series.
+  have htail := (hasSum_subtype_iff_indicator (s := {i | i ∉ s})
+    (f := fun i ↦ φ i (D.component i x))).mp ((s.hasSum_iff_compl).mp hy)
+  have heq : (fun i ↦ φ i (D.component i (x - D.partialSum s x))) =
+      {i | i ∉ s}.indicator (fun i ↦ φ i (D.component i x)) := by
+    funext i
+    by_cases hi : i ∈ s <;> simp [hi, hφ]
+  rw [heq] at hz
+  rwa [← tendsto_nhds_unique hz.norm htail.norm]
 
 /-- Density of finite sums of ranges and a uniform bound on the finite projections imply
 unconditional convergence to the identity. Completeness is not needed in this direction. -/

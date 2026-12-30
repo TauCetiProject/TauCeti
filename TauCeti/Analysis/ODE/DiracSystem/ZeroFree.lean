@@ -30,7 +30,10 @@ scattering data and de Branges spaces are built.
   (`TauCeti.norm_sub_I_mul_sq_sub_norm_conj_sq_diracFundamentalMatrix`).
 * `TauCeti.isHermiteBiehler_diracFundamentalMatrix`: for `t > 0`, `E(t, ·)` and `F(t, ·)` are
   Hermite–Biehler functions (`TauCeti.IsHermiteBiehler`), because the integral
-  `∫₀ᵗ |X(s, z)|² ds` is positive (`TauCeti.integral_norm_sq_diracFundamentalMatrix_pos`).
+  `∫₀ᵗ |X(s, z)|² ds` is positive (`TauCeti.integral_norm_sq_diracFundamentalMatrix_pos`). In terms
+  of `TauCeti.diracHermiteBiehler` and `TauCeti.diracHermiteBiehlerDirichlet` this is
+  `TauCeti.isHermiteBiehler_diracHermiteBiehler` and
+  `TauCeti.isHermiteBiehler_diracHermiteBiehlerDirichlet`.
 * `TauCeti.diracFundamentalMatrix_sub_I_mul_ne_zero`: for `t ≥ 0`, `E(t, ·)` and `F(t, ·)` have
   no zeros in the closed upper half-plane. In the open half-plane this is the Hermite–Biehler
   property; on the real axis `X₀` and `X₁` are real and do not vanish together. In terms of
@@ -113,6 +116,16 @@ theorem isHermiteBiehler_diracFundamentalMatrix (hq : IntegrableOn q (Icc 0 t)) 
   have hpos := mul_pos (mul_pos four_pos hz)
     (integral_norm_sq_diracFundamentalMatrix_pos hq ht z j)
   exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by linarith)
+
+/-- For `q` integrable on `[0, t]` with `t > 0`, `E(t, ·)` is a Hermite–Biehler function. -/
+theorem isHermiteBiehler_diracHermiteBiehler (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t) :
+    IsHermiteBiehler (diracHermiteBiehler q t) :=
+  funext (diracHermiteBiehler_def q t) ▸ isHermiteBiehler_diracFundamentalMatrix hq ht 0
+
+/-- For `q` integrable on `[0, t]` with `t > 0`, `E~(t, ·)` is a Hermite–Biehler function. -/
+theorem isHermiteBiehler_diracHermiteBiehlerDirichlet (hq : IntegrableOn q (Icc 0 t))
+    (ht : 0 < t) : IsHermiteBiehler (diracHermiteBiehlerDirichlet q t) :=
+  funext (diracHermiteBiehlerDirichlet_def q t) ▸ isHermiteBiehler_diracFundamentalMatrix hq ht 1
 
 /-- **The Hermite–Biehler functions have no zeros in the closed upper half-plane.** For a potential
 `q` integrable on `[0, t]`, `t ≥ 0` and `Im z ≥ 0`, the `j`-th column `X` of the

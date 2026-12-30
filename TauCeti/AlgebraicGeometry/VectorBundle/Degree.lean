@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Biproduct
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+public import TauCeti.AlgebraicGeometry.VectorBundle.LineBundleAction
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Cohomology.Skyscraper
 public import TauCeti.AlgebraicGeometry.VectorBundle.EulerCharacteristic
@@ -43,6 +44,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Devissage
 import TauCeti.AlgebraicGeometry.IdealSheaf.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.IdealSheaf.PushforwardSubscheme
+import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
 
 /-!
 # The degree of a vector bundle on a curve
@@ -215,6 +217,8 @@ Lemma 0AYZ).
   `FixedRank.vectorBundleDegree_twist`: `deg (V ⊗ 𝒪_X^r) = r · deg V`, and
   `deg (V ⊗ E) = r · deg V + s · deg E` and `deg (E ⊗ L) = deg E + r · deg L` for a line bundle `L`
   on a proper scheme of dimension at most one, reducible and nonreduced ones included;
+* `FixedRank.vectorBundleDegree_actionObj`: the last formula for the action `L ⊙ₗ E` of line bundles
+  on vector bundles;
 * `FixedRank.vectorBundleDegree_eq_mul_of_forall_isCurveOver`: on a proper scheme of dimension at
   most one, `deg V = c · deg W` as soon as `deg (V|_C) = c · deg (W|_C)` on every integral closed
   curve `C`;
@@ -907,6 +911,17 @@ theorem vectorBundleDegree_twist [IsProper (X ↘ Spec (.of k))] (hX : topologic
   push_cast at h
   linear_combination h
 
+open MonoidalCategory.MonoidalLeftAction in
+/-- **The degree under the action of a line bundle.** On a scheme `X` proper over `k` and of
+dimension at most one, acting on a vector bundle of rank `r` by a line bundle `L`, that is,
+tensoring it with `L` on the left, changes its degree by `r · deg L`. -/
+theorem vectorBundleDegree_actionObj [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1)
+    (L : InvertibleSheaf X) (E : FixedRank X r) :
+    vectorBundleDegree k (L ⊙ₗ E) = vectorBundleDegree k E + r * L.eulerDegree k := by
+  rw [← vectorBundleDegree_twist k hX]
+  exact vectorBundleDegree_congr k
+    ((ObjectProperty.ι _).mapIso ((ObjectProperty.ι _).mapIso (actionObjIsoTwist L E)))
+
 end Tensor
 
 section CurveComponents
@@ -1299,18 +1314,11 @@ theorem degree_add_degree_eq_of_shortExact_shortComplex [IsProper (X ↘ Spec (.
     {t : E₁.obj ⟶ E₂.obj} {l : E₁.obj ⟶ E₃.obj} {r : E₂.obj ⟶ E₄.obj} {b : E₃.obj ⟶ E₄.obj}
     (sq : CommSq t l r b) (h : sq.shortComplex.ShortExact) :
     degree k E₁ + degree k E₄ = degree k E₂ + degree k E₃ := by
-  have := Limits.preservesBinaryBiproducts_of_preservesBinaryProducts
-    (Scheme.Modules.isFiniteLocallyFree X).ι
-  let e : (E₂ ⊞ E₃).obj ≅ E₂.obj ⊞ E₃.obj :=
-    (Scheme.Modules.isFiniteLocallyFree X).ι.mapBiprod E₂ E₃
-  let S : ShortComplex X.Modules := .mk (sq.shortComplex.f ≫ e.inv) (e.hom ≫ sq.shortComplex.g)
-    (by rw [Category.assoc, e.inv_hom_id_assoc, sq.shortComplex.zero])
-  have hS : S.ShortExact := ShortComplex.shortExact_of_iso
-    (ShortComplex.isoMk (S₁ := sq.shortComplex) (S₂ := S) (Iso.refl E₁.obj) e.symm (Iso.refl E₄.obj)
-      (Category.id_comp _)
-      ((e.inv_hom_id_assoc _).trans (Category.comp_id _).symm)) h
   rw [← degree_biprod k E₂ E₃]
-  exact (degree_add_of_shortExact k hX hS).symm
+  exact (degree_add_of_shortExact k hX (F := E₂ ⊞ E₃)
+    (shortExact_map_shortComplex_of_bicartesianSq_hom (t := ObjectProperty.homMk t)
+      (l := ObjectProperty.homMk l) (r := ObjectProperty.homMk r) (b := ObjectProperty.homMk b)
+      (.of_shortExact_shortComplex sq h))).symm
 
 /-- On an irreducible scheme of dimension at most one, proper over `k`, a morphism `E ⟶ F` of vector
 bundles of the same rank that is a monomorphism of sheaves gives `deg E ≤ deg F`. -/

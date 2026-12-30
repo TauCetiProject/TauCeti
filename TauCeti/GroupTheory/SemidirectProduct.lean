@@ -16,6 +16,8 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.SemidirectProduct.Action
 
 /-!
@@ -64,6 +66,8 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.conj_inl_left_of_one`: the coordinate in `N` of such a conjugate, when the
   action is trivial.
 * `SemidirectProduct.inl_left_of_right_eq_one`: recover an element with trivial acting coordinate.
+* `SemidirectProduct.ker_map_of_injective_right`: the kernel of a map of semidirect products that is
+  injective on the acting groups is the kernel on the normal factors.
 * `SemidirectProduct.commute_inr_iff`: commuting with `inr a` in coordinates.
 * `SemidirectProduct.inl_mem_center_iff`: `inl n` is central exactly when `n` is central in the
   normal factor and fixed by the action.
@@ -74,12 +78,21 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.leftSubgroup`, `SemidirectProduct.leftSubgroupEquiv`: the subgroup
   `{s : N ⋊[φ] Q | s.left ∈ T}` for a `φ`-stable `T ≤ N`, and its isomorphism with `N' ⋊[φ'] Q`
   along an injective equivariant homomorphism `f : N' →* N`.
+* `SemidirectProduct.exists_inl_mul_eq_of_map_rightHom_eq_top`: if a subgroup `P` surjects onto the
+  acting group, then `N ⋊[φ] Q = N P`.
+* `SemidirectProduct.normalizer_map_inl_comap_inl_eq_self`: a subgroup `P` surjecting onto the
+  acting group, with `P ∩ N` self-normalizing in `N`, is the normalizer of `P ∩ N`.
+* `SemidirectProduct.mem_iff_left_mem_comap_inl`: if such a `P` contains the normal coordinates
+  of its elements, then `P` is the subgroup of all elements with normal coordinate in `P`.
 * `SemidirectProduct.map_mem_of_forall_mem_iff`,
   `SemidirectProduct.natCard_eq_natCard_mul_natCard_of_forall_mem_iff`: if the elements of a
   subgroup `P` are the `g` with `g.left ∈ B`, then `B` is stable under the acting group and
   `|P| = |B| · |Q|`.
 * `SemidirectProduct.lift_apply`: the external lift evaluates a pair by multiplying the
   images of its components.
+* `SemidirectProduct.liftOfInvariant`: extend an invariant homomorphism from the normal factor
+  trivially across the acting group. `SemidirectProduct.liftOfInvariant_unique` characterizes
+  the extension by its restrictions to the two factors.
 * `SemidirectProduct.range_monoidHomSubgroup`: the range of the semidirect-product
   multiplication homomorphism is `H ⊔ K`.
 * `SemidirectProduct.ker_rightHom_sup_range_inr`: the kernel of the projection to the acting group
@@ -307,6 +320,44 @@ theorem lift_apply {N D : Type*} [Group N] [Group D] {φ : G →* MulAut N}
       rw [inl_left_mul_inr_right]
     _ = f x.left * g x.right := by rw [map_mul, lift_inl, lift_inr]
 
+section LiftOfInvariant
+
+variable {N D : Type*} [Group N] [MulOneClass D] {φ : G →* MulAut N}
+  (f : N →* D) (hf : ∀ g n, f (φ g n) = f n)
+
+/-- Extend an invariant homomorphism on the normal factor trivially across the acting group. -/
+def liftOfInvariant : N ⋊[φ] G →* D where
+  toFun x := f x.left
+  map_one' := by simp
+  map_mul' x y := by simp [hf]
+
+/-- The extension of an invariant homomorphism uses only the normal coordinate. -/
+@[simp]
+theorem liftOfInvariant_apply (x : N ⋊[φ] G) :
+    liftOfInvariant f hf x = f x.left := (rfl)
+
+/-- Restriction to the normal factor recovers the given homomorphism. -/
+@[simp]
+theorem liftOfInvariant_comp_inl : (liftOfInvariant f hf).comp inl = f :=
+  MonoidHom.ext fun n ↦ by simp
+
+/-- The extension is trivial on the acting group. -/
+@[simp]
+theorem liftOfInvariant_comp_inr : (liftOfInvariant f hf).comp inr = 1 :=
+  MonoidHom.ext fun g ↦ by simp
+
+/-- The two restrictions determine the extension, even without associativity in the target. -/
+theorem liftOfInvariant_unique (F : N ⋊[φ] G →* D) (hl : F.comp inl = f)
+    (hr : F.comp inr = 1) : F = liftOfInvariant f hf := by
+  refine MonoidHom.ext fun x ↦ ?_
+  calc
+    F x = F (inl x.left * inr x.right) := by rw [inl_left_mul_inr_right]
+    _ = liftOfInvariant f hf x := by
+      rw [map_mul, ← MonoidHom.comp_apply, hl, ← MonoidHom.comp_apply, hr, one_apply,
+        mul_one, liftOfInvariant_apply]
+
+end LiftOfInvariant
+
 section ComapRightHomMap
 
 variable {N N' Q : Type*} [Group N] [Group N'] [Group Q] {φ : Q →* MulAut N}
@@ -380,6 +431,17 @@ theorem ker_map_id_left {N Q Q' : Type*} [Group N] [Group Q] [Group Q']
     (map (MonoidHom.id N) f h).ker = f.ker.map inr := by
   ext x
   simp [MonoidHom.mem_ker, Subgroup.mem_map, SemidirectProduct.ext_iff, eq_comm, and_comm]
+
+/-- If the homomorphism of acting groups is injective, then the kernel of a semidirect product map
+is the image of the kernel on the normal factor. -/
+theorem ker_map_of_injective_right {N N' Q Q' : Type*} [Group N] [Group N'] [Group Q] [Group Q']
+    {φ : Q →* MulAut N} {φ' : Q' →* MulAut N'} (fn : N →* N') {f : Q →* Q'}
+    (h : ∀ q, fn.comp (φ q).toMonoidHom = (φ' (f q)).toMonoidHom.comp fn)
+    (hf : Function.Injective f) : (map fn f h).ker = fn.ker.map inl := by
+  ext x
+  simp only [MonoidHom.mem_ker, SemidirectProduct.ext_iff, map_left, map_right, one_left, one_right,
+    map_eq_one_iff f hf, Subgroup.mem_map, left_inl, right_inl]
+  exact ⟨fun hx ↦ ⟨x.left, hx.1, rfl, hx.2.symm⟩, by rintro ⟨n, hn, rfl, hx⟩; exact ⟨hn, hx.symm⟩⟩
 
 /-- The kernel of the projection of a semidirect product to the acting group, together with the
 image of the acting group, generates the semidirect product. -/
@@ -981,6 +1043,82 @@ def leftSubgroup {N Q : Type*} [Group N] [Group Q] (φ : Q →* MulAut N) (T : S
 theorem mem_leftSubgroup {N Q : Type*} [Group N] [Group Q] (φ : Q →* MulAut N) (T : Subgroup N)
     (hT : ∀ q : Q, ∀ x ∈ T, φ q x ∈ T) (s : N ⋊[φ] Q) :
     s ∈ leftSubgroup φ T hT ↔ s.left ∈ T := Iff.rfl
+
+/-- The subgroup `{s | s.left ∈ T}` meets the normal factor in `T`. -/
+@[simp]
+theorem comap_inl_leftSubgroup {N Q : Type*} [Group N] [Group Q] (φ : Q →* MulAut N)
+    (T : Subgroup N) (hT : ∀ q : Q, ∀ x ∈ T, φ q x ∈ T) :
+    (leftSubgroup φ T hT).comap inl = T := by
+  ext
+  simp
+
+/-- The subgroup `{s | s.left ∈ T}` surjects onto the acting group. -/
+@[simp]
+theorem map_rightHom_leftSubgroup {N Q : Type*} [Group N] [Group Q] (φ : Q →* MulAut N)
+    (T : Subgroup N) (hT : ∀ q : Q, ∀ x ∈ T, φ q x ∈ T) :
+    (leftSubgroup φ T hT).map rightHom = ⊤ :=
+  eq_top_iff.mpr fun q _ ↦ ⟨inr q, by simp, by simp⟩
+
+section FullSubgroup
+
+variable {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} {P : Subgroup (N ⋊[φ] Q)}
+
+open scoped Pointwise in
+/-- Conjugation by an element of the normal factor commutes with intersecting a subgroup with the
+normal factor. -/
+@[simp]
+theorem comap_inl_conj_inl_smul (g : N) (P : Subgroup (N ⋊[φ] Q)) :
+    (MulAut.conj (inl g : N ⋊[φ] Q) • P).comap inl = MulAut.conj g • P.comap inl := by
+  simpa only [MulEquiv.toMonoidHom_eq_coe, TauCeti.map_conj_eq_conj_smul] using
+    P.comap_map_conj inl g
+
+open scoped Pointwise in
+/-- Conjugation by an element of the normal factor does not change the image of a subgroup in the
+acting group. -/
+theorem map_rightHom_conj_inl_smul (g : N) (P : Subgroup (N ⋊[φ] Q)) :
+    (MulAut.conj (inl g : N ⋊[φ] Q) • P).map rightHom = P.map rightHom := by
+  have h := P.map_map_conj rightHom (inl g : N ⋊[φ] Q)
+  simp only [MulEquiv.toMonoidHom_eq_coe, TauCeti.map_conj_eq_conj_smul] at h
+  rw [h, rightHom_inl, map_one, one_smul]
+
+/-- A subgroup of a semidirect product normalizes its intersection with the normal factor. -/
+theorem le_normalizer_map_inl_comap_inl (P : Subgroup (N ⋊[φ] Q)) :
+    P ≤ Subgroup.normalizer (((P.comap inl).map inl : Subgroup (N ⋊[φ] Q)) : Set (N ⋊[φ] Q)) := by
+  rw [Subgroup.map_comap_eq, range_inl_eq_ker_rightHom, inf_comm]
+  exact (le_inf Subgroup.le_normalizer Subgroup.le_normalizer_of_normal).trans
+    Subgroup.inf_normalizer_le_normalizer_inf
+
+/-- If a subgroup `P` of `N ⋊[φ] Q` surjects onto `Q`, then `N ⋊[φ] Q = N P`: every element is the
+product of an element of `N` and an element of `P`. -/
+theorem exists_inl_mul_eq_of_map_rightHom_eq_top (hP : P.map rightHom = ⊤) (x : N ⋊[φ] Q) :
+    ∃ g : N, ∃ p ∈ P, inl g * p = x := by
+  obtain ⟨p, hp, hpx⟩ : x.right ∈ P.map (rightHom : N ⋊[φ] Q →* Q) := hP ▸ Subgroup.mem_top _
+  refine ⟨(x * p⁻¹).left, p, hp, ?_⟩
+  rw [inl_left_of_right_eq_one (by simpa [mul_inv_eq_one] using hpx.symm), inv_mul_cancel_right]
+
+/-- Let a subgroup `P` of `N ⋊[φ] Q` surject onto `Q`. If `P ∩ N` is its own normalizer in `N`, then
+`P` is the normalizer of `P ∩ N` in `N ⋊[φ] Q`. -/
+theorem normalizer_map_inl_comap_inl_eq_self (hP : P.map rightHom = ⊤)
+    (h : Subgroup.normalizer (P.comap (inl : N →* N ⋊[φ] Q) : Set N) = P.comap inl) :
+    Subgroup.normalizer (((P.comap inl).map inl : Subgroup (N ⋊[φ] Q)) : Set (N ⋊[φ] Q)) = P := by
+  have hle := le_normalizer_map_inl_comap_inl P
+  refine le_antisymm (fun x hx ↦ ?_) hle
+  -- Modulo `P`, an element of the normalizer lies in `N`, where it normalizes `P ∩ N`.
+  obtain ⟨g, p, hp, rfl⟩ := exists_inl_mul_eq_of_map_rightHom_eq_top hP x
+  refine mul_mem (Subgroup.mem_comap.mp ?_) hp
+  rw [← h, ← Subgroup.comap_map_eq_self_of_injective (inl_injective (φ := φ)) (P.comap inl),
+    ← Subgroup.comap_normalizer_eq_of_le_range (Subgroup.map_le_range _ _), Subgroup.mem_comap]
+  exact (mul_mem_cancel_right (hle hp)).mp hx
+
+/-- Let a subgroup `P` of `N ⋊[φ] Q` surject onto `Q`. If the normal coordinates of the elements of
+`P` lie in `P`, then `P` consists of all elements whose normal coordinate lies in `P`. -/
+theorem mem_iff_left_mem_comap_inl (hP : P.map rightHom = ⊤)
+    (h : ∀ x ∈ P, x.left ∈ P.comap inl) (x : N ⋊[φ] Q) : x ∈ P ↔ x.left ∈ P.comap inl := by
+  obtain ⟨g, p, hp, rfl⟩ := exists_inl_mul_eq_of_map_rightHom_eq_top hP x
+  rw [mul_mem_cancel_right hp, mul_left, left_inl, right_inl, map_one, MulAut.one_apply,
+    mul_mem_cancel_right (h p hp), Subgroup.mem_comap]
+
+end FullSubgroup
 
 /-- The range of an equivariant homomorphism `f : N' →* N` is closed under the action `φ`. -/
 theorem _root_.MonoidHom.apply_mem_range_of_equivariant {N N' Q : Type*} [Group N] [Group N']

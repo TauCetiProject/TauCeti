@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.LocalMultiplicity
 public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Number
-import TauCeti.Geometry.Manifold.Complex.Chart
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.MovingPoints
 import TauCeti.Geometry.Manifold.SymmetricPower.Incidence
-import TauCeti.Geometry.Manifold.SymmetricPower.Quotient
 
 /-!
 # The basepoint multiplicity of a curve with one moving point
@@ -57,14 +56,11 @@ points. So the domain of such a disc, read through its basepoint multiplicities,
 
 ## Implementation notes
 
-The order is computed in the chosen elementary-symmetric chart at the tuple, where it is the order
-of the product, over the points of the tuple in a coordinate patch of `z`, of their differences
-from `z` read in the patch chart
-(`TauCeti.exists_basepointIntersectionOrder_eq_analyticOrderAt_prod`). The fixed points of `s`
-contribute a nonzero constant factor, leaving the `k`-th power of the difference between `g` and
-`z` in that chart. Both curves have the form `t ↦ F (g t)` for a holomorphic map
-`F : α → Sym α N` with `F a = replicate k a + s` as multisets, and the computation is done once in
-that form.
+Both curves are tuples of moving points, of which `k` move along `g` and the others stay at the
+points of `s`, so the order is a case of the formula for such tuples
+(`TauCeti.basepointIntersectionOrder_eq_sum_localMultiplicity`). They have the form `t ↦ F (g t)`
+for a map `F : α → Sym α N` with `F a = replicate k a + s` as multisets, and the computation is
+done once in that form.
 
 ## References
 
@@ -103,107 +99,41 @@ private theorem eq_of_mem_basepointDivisor_of_coe_eq
 
 variable [IsManifold 𝓘(ℂ) 1 α]
 
-/-- The composite of a holomorphic map `F : α → Sym α N` with a curve `g` holomorphic near `w`
-is continuous at `w` and has analytic coordinates at `w` in the chosen elementary-symmetric chart
-at `F (g w)`. -/
-private theorem continuousAt_comp_and_analyticAt_symChartAt
-    (hFd : letI := symChartedSpace (K := ℂ) (α := α) (n := N)
-      ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin N → ℂ) 1 F)
-    (hg : ∀ᶠ t in 𝓝 w, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g t) :
-    ContinuousAt (fun t => F (g t)) w ∧
-      AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (F (g w)) (F (g t))) w := by
-  obtain ⟨U, hUg, hUo, hwU⟩ := eventually_nhds_iff.1 hg
-  have hvd : letI := symChartedSpace (K := ℂ) (α := α) (n := N)
-      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin N → ℂ) (fun t => F (g t)) U := by
-    let := symChartedSpace (K := ℂ) (α := α) (n := N)
-    exact fun t ht => ((hFd.mdifferentiable one_ne_zero (g t)).comp t
-      (hUg t ht)).mdifferentiableWithinAt
-  refine ⟨?_, analyticAt_symChartAt_of_mdifferentiableOn hUo hvd hwU⟩
-  let := symChartedSpace (K := ℂ) (α := α) (n := N)
-  exact hvd.continuousOn.continuousAt (hUo.mem_nhds hwU)
-
-/-- For `k ≠ 0` and `g w ∉ s`, the intersection order of `t ↦ F (g t)` with `V_{g w}` at `w` is `k`
-times the order of vanishing of `φ ∘ g - φ (g w)` for the chart `φ` of a coordinate patch around
-`g w` given by `TauCeti.exists_basepointIntersectionOrder_eq_analyticOrderAt_prod`. -/
-private theorem exists_basepointIntersectionOrder_comp_eq (hk : k ≠ 0)
-    (hF : ∀ a, (F a : Multiset α) = Multiset.replicate k a + s)
-    (hFd : letI := symChartedSpace (K := ℂ) (α := α) (n := N)
-      ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin N → ℂ) 1 F)
-    (hzs : g w ∉ s) (hg : ∀ᶠ t in 𝓝 w, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g t) :
-    ∃ φ ∈ maximalAtlas 𝓘(ℂ) 1 α, g w ∈ φ.source ∧
-      basepointIntersectionOrder (g w) (fun t => F (g t)) w =
-        k * analyticOrderAt (fun t => φ (g t) - φ (g w)) w := by
-  classical
-  have hgc : ContinuousAt g w := hg.self_of_nhds.continuousAt
-  obtain ⟨hv, ha⟩ := continuousAt_comp_and_analyticAt_symChartAt hFd hg
-  have hmem : g w ∈ F (g w) := by
-    rw [← Sym.mem_coe, hF]
-    exact Multiset.mem_add.2 (.inl (Multiset.mem_replicate.2 ⟨hk, rfl⟩))
-  obtain ⟨V, φ, hVo, hzV, hVφ, hφ, -, h⟩ :=
-    exists_basepointIntersectionOrder_eq_analyticOrderAt_prod hv ha hmem
-  refine ⟨φ, subset_maximalAtlas hφ, hVφ hzV, h.trans ?_⟩
-  -- the points of `s` contribute the constant factor `P`, which is nonzero as `g w ∉ s`
-  set P : ℂ := ((s : Multiset α).map fun a => if a ∈ V then φ (g w) - φ a else 1).prod with hP
-  have hP0 : P ≠ 0 := Multiset.prod_ne_zero fun h0 => by
-    obtain ⟨y, hys, hy0⟩ := Multiset.mem_map.1 h0
-    split_ifs at hy0 with hyV
-    · exact hzs (φ.injOn (hVφ hzV) (hVφ hyV) (sub_eq_zero.1 hy0) ▸ Sym.mem_coe.1 hys)
-    · exact one_ne_zero hy0
-  set D : ℂ → ℂ := fun t => φ (g t) - φ (g w) with hD
-  -- the `k` moving points contribute `(φ (g w) - φ (g t)) ^ k = (-1) ^ k * D t ^ k`
-  have heq : (fun t => (((F (g t) : Sym α N) : Multiset α).map
-      fun a => if a ∈ V then φ (g w) - φ a else 1).prod) =ᶠ[𝓝 w]
-      D ^ k * fun _ => (-1) ^ k * P := by
-    filter_upwards [hgc.preimage_mem_nhds (hVo.mem_nhds hzV)] with t htV
-    rw [hF, Multiset.map_add, Multiset.prod_add, ← hP, Multiset.map_replicate,
-      Multiset.prod_replicate]
-    simp only [mem_preimage.1 htV, ↓reduceIte, Pi.mul_apply, Pi.pow_apply, hD]
-    rw [← neg_sub, neg_pow]
-    ring
-  have hFa : AnalyticAt ℂ (fun t => φ (g t)) w := by
-    simpa [chartAt_self_eq] using analyticAt_chart_comp_comp_symm (chart_mem_maximalAtlas w)
-      (subset_maximalAtlas hφ) (mem_chart_source ℂ w) (hVφ hzV) hg
-  have hDa : AnalyticAt ℂ D w := hFa.sub analyticAt_const
-  have hc : (-1 : ℂ) ^ k * P ≠ 0 := mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) hP0
-  rw [analyticOrderAt_congr heq, analyticOrderAt_mul_const (hDa.pow k), analyticOrderAt_pow hDa,
-    nsmul_eq_mul]
-  simp only [hc, ↓reduceIte]
-
 /-- The intersection order of `t ↦ F (g t)` with `V_z` at a parameter `w` with `g w = z ∉ s`, for
 `g` holomorphic and not constant near `w`, is `k` times the local multiplicity of `g` at `w`. -/
 private theorem basepointIntersectionOrder_comp_eq
     (hF : ∀ a, (F a : Multiset α) = Multiset.replicate k a + s)
-    (hFd : letI := symChartedSpace (K := ℂ) (α := α) (n := N)
-      ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin N → ℂ) 1 F)
     (hzs : z ∉ s) (hgw : g w = z) (hg : ∀ᶠ t in 𝓝 w, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g t)
     (hne : ¬EventuallyConst g (𝓝 w)) :
     basepointIntersectionOrder z (fun t => F (g t)) w =
       k * RiemannSurface.localMultiplicity g w := by
-  subst hgw
-  rcases eq_or_ne k 0 with rfl | hk
-  · -- without moving points the curve stays at `s`, off the divisor
-    rw [Nat.cast_zero, zero_mul]
-    exact basepointIntersectionOrder_eq_zero_of_notMem fun h =>
-      hzs (by simpa [Sym.mem_basepointDivisor, ← Sym.mem_coe, hF] using h)
-  have : Nonempty α := ⟨g w⟩
-  obtain ⟨φ, hφ, hzφ, h⟩ := exists_basepointIntersectionOrder_comp_eq hk hF hFd hzs hg
-  -- the order is finite, as `g` is not constant near `w`
-  have htop : analyticOrderAt (fun t => φ (g t) - φ (g w)) w ≠ ⊤ := fun htop => hne <|
-    eventuallyConst_iff_exists_eventuallyEq.2 ⟨g w, by
-      filter_upwards [analyticOrderAt_eq_top.1 htop, hg.self_of_nhds.continuousAt.preimage_mem_nhds
-        (φ.open_source.mem_nhds hzφ)] with t ht ht'
-      exact φ.injOn ht' hzφ (sub_eq_zero.1 ht)⟩
-  rw [h, ← Nat.cast_analyticOrderNatAt htop, RiemannSurface.localMultiplicity_eq_analyticOrderNatAt
-    (chart_mem_maximalAtlas w) hφ (mem_chart_source ℂ w) hzφ hg]
-  simp [chartAt_self_eq]
+  classical
+  obtain rfl : N = k + n := by simpa using congrArg Multiset.card (hF z)
+  obtain ⟨p, rfl⟩ := Sym.ofFn_surjective s
+  -- `F (g t)` is the tuple of `k` points moving along `g` and of the fixed points `p i`
+  have hFg (t : ℂ) : F (g t) = Sym.ofFn fun i =>
+      Fin.append (fun _ : Fin k => g) (fun i _ => p i) i t := by
+    have happ : (fun i => Fin.append (fun _ : Fin k => g) (fun i _ => p i) i t) =
+        Fin.append (fun _ : Fin k => g t) p := by
+      ext i
+      refine Fin.addCases (fun i => ?_) (fun i => ?_) i <;> simp
+    apply Sym.coe_injective
+    rw [happ, hF, Sym.coe_ofFn, Sym.coe_ofFn, List.ofFn_fin_append, List.ofFn_const,
+      ← Multiset.coe_add, Multiset.coe_replicate]
+  have hp (i : Fin n) : p i ≠ z := fun h => hzs (Sym.mem_ofFn.2 ⟨i, h⟩)
+  rw [basepointIntersectionOrder_eq_sum_localMultiplicity (.of_forall hFg)
+    (fun i => Fin.addCases (fun i => by simpa using hg)
+      (fun i => by simpa using .of_forall fun _ => mdifferentiableAt_const) i)
+    (fun i => Fin.addCases (fun i _ => by simpa using hne)
+      (fun i h => absurd (by simpa using h) (hp i)) i),
+    Finset.sum_filter, Fin.sum_univ_add]
+  simp [hgw, hp]
 
 /-- The basepoint intersection number of `t ↦ F (g t)` on an open set `U`, for `g` holomorphic on
 `U` and constant near none of the preimages of `z ∉ s` in `U`, is the sum of `k` times the local
 multiplicities of `g` over the preimages of `z` in `U`. -/
 private theorem basepointIntersectionNumber_comp_eq
     (hF : ∀ a, (F a : Multiset α) = Multiset.replicate k a + s)
-    (hFd : letI := symChartedSpace (K := ℂ) (α := α) (n := N)
-      ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin N → ℂ) 1 F)
     {U : Set ℂ} (hU : IsOpen U) (hzs : z ∉ s) (hg : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) g U)
     (hne : ∀ t ∈ U, g t = z → ¬EventuallyConst g (𝓝 t)) :
     basepointIntersectionNumber z (fun t => F (g t)) U =
@@ -211,15 +141,13 @@ private theorem basepointIntersectionNumber_comp_eq
   rw [basepointIntersectionNumber_eq_of_subset (W := U ∩ g ⁻¹' {z}) inter_subset_left
       fun t ht hmem => ⟨ht, eq_of_mem_basepointDivisor_of_coe_eq hF hzs hmem⟩,
     basepointIntersectionNumber_def]
-  exact finsum_mem_congr rfl fun t ht => basepointIntersectionOrder_comp_eq hF hFd hzs ht.2
+  exact finsum_mem_congr rfl fun t ht => basepointIntersectionOrder_comp_eq hF hzs ht.2
     (hg.eventually_mdifferentiableAt (hU.mem_nhds ht.1)) (hne t ht.1 ht.2)
 
 /-- If `g` is holomorphic and injective on an open set `U` and passes through `z ∉ s` there, the
 basepoint intersection number of `t ↦ F (g t)` on `U` is `k`. -/
 private theorem basepointIntersectionNumber_comp_eq_of_injOn
     (hF : ∀ a, (F a : Multiset α) = Multiset.replicate k a + s)
-    (hFd : letI := symChartedSpace (K := ℂ) (α := α) (n := N)
-      ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin N → ℂ) 1 F)
     {U : Set ℂ} (hU : IsOpen U) (hzs : z ∉ s) (hg : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) g U)
     (hinj : InjOn g U) (hz : z ∈ g '' U) :
     basepointIntersectionNumber z (fun t => F (g t)) U = k := by
@@ -234,7 +162,7 @@ private theorem basepointIntersectionNumber_comp_eq_of_injOn
   rw [basepointIntersectionNumber_eq_of_subset (singleton_subset_iff.2 ht₀) fun t ht hmem =>
       hinj ht ht₀ (eq_of_mem_basepointDivisor_of_coe_eq hF hzs hmem),
     basepointIntersectionNumber_singleton,
-    basepointIntersectionOrder_comp_eq hF hFd hzs rfl hg₀ hne, hmult, Nat.cast_one, mul_one]
+    basepointIntersectionOrder_comp_eq hF hzs rfl hg₀ hne, hmult, Nat.cast_one, mul_one]
 
 end Moving
 
@@ -257,8 +185,7 @@ local multiplicity of `g` at `w`. -/
 theorem basepointIntersectionOrder_cons_left (hzs : z ∉ s) (hgw : g w = z)
     (hg : ∀ᶠ t in 𝓝 w, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g t) (hne : ¬EventuallyConst g (𝓝 w)) :
     basepointIntersectionOrder z (fun t => g t ::ₛ s) w = RiemannSurface.localMultiplicity g w := by
-  simpa using basepointIntersectionOrder_comp_eq coe_cons_eq_replicate_one_add
-    (Sym.contMDiff_cons_left 1 s) hzs hgw hg hne
+  simpa using basepointIntersectionOrder_comp_eq coe_cons_eq_replicate_one_add hzs hgw hg hne
 
 /-- **The basepoint multiplicity of a curve with one moving point.** Let `g` be holomorphic on an
 open set `U ⊆ ℂ` and constant near none of the preimages of `z` in `U`, and let `s` be an
@@ -270,8 +197,7 @@ theorem basepointIntersectionNumber_cons_left {U : Set ℂ} (hU : IsOpen U) (hzs
     (hne : ∀ t ∈ U, g t = z → ¬EventuallyConst g (𝓝 t)) :
     basepointIntersectionNumber z (fun t => g t ::ₛ s) U =
       ∑ᶠ t ∈ U ∩ g ⁻¹' {z}, (RiemannSurface.localMultiplicity g t : ℕ∞) := by
-  simpa using basepointIntersectionNumber_comp_eq coe_cons_eq_replicate_one_add
-    (Sym.contMDiff_cons_left 1 s) hU hzs hg hne
+  simpa using basepointIntersectionNumber_comp_eq coe_cons_eq_replicate_one_add hU hzs hg hne
 
 /-- **An injective curve with one moving point meets `V_z` once.** If `g` is holomorphic and
 injective on an open set `U ⊆ ℂ` and passes through `z` there, and `s` is an unordered tuple not
@@ -279,8 +205,8 @@ containing `z`, then the basepoint intersection number of `t ↦ g t ::ₛ s` on
 theorem basepointIntersectionNumber_cons_left_eq_one {U : Set ℂ} (hU : IsOpen U) (hzs : z ∉ s)
     (hg : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) g U) (hinj : InjOn g U) (hz : z ∈ g '' U) :
     basepointIntersectionNumber z (fun t => g t ::ₛ s) U = 1 := by
-  simpa using basepointIntersectionNumber_comp_eq_of_injOn coe_cons_eq_replicate_one_add
-    (Sym.contMDiff_cons_left 1 s) hU hzs hg hinj hz
+  simpa using
+    basepointIntersectionNumber_comp_eq_of_injOn coe_cons_eq_replicate_one_add hU hzs hg hinj hz
 
 omit [IsManifold 𝓘(ℂ) 1 α] in
 /-- A curve with one moving point that misses `z`, and a fixed tuple not containing `z`, give a
@@ -318,8 +244,7 @@ theorem basepointIntersectionOrder_replicate_append (hzs : z ∉ s) (hgw : g w =
     (hg : ∀ᶠ t in 𝓝 w, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g t) (hne : ¬EventuallyConst g (𝓝 w)) :
     basepointIntersectionOrder z (fun t => (Sym.replicate k (g t)).append s) w =
       k * RiemannSurface.localMultiplicity g w :=
-  basepointIntersectionOrder_comp_eq coe_replicate_append
-    (Sym.contMDiff_replicate_append 1 k s) hzs hgw hg hne
+  basepointIntersectionOrder_comp_eq coe_replicate_append hzs hgw hg hne
 
 /-- **The basepoint multiplicity of a curve with `k` coinciding moving points.** Let `g` be
 holomorphic on an open set `U ⊆ ℂ` and constant near none of the preimages of `z` in `U`, and let
@@ -331,8 +256,7 @@ theorem basepointIntersectionNumber_replicate_append {U : Set ℂ} (hU : IsOpen 
     (hne : ∀ t ∈ U, g t = z → ¬EventuallyConst g (𝓝 t)) :
     basepointIntersectionNumber z (fun t => (Sym.replicate k (g t)).append s) U =
       ∑ᶠ t ∈ U ∩ g ⁻¹' {z}, (k * RiemannSurface.localMultiplicity g t : ℕ∞) :=
-  basepointIntersectionNumber_comp_eq coe_replicate_append
-    (Sym.contMDiff_replicate_append 1 k s) hU hzs hg hne
+  basepointIntersectionNumber_comp_eq coe_replicate_append hU hzs hg hne
 
 /-- **An injective curve with `k` coinciding moving points meets `V_z` with multiplicity `k`.** If
 `g` is holomorphic and injective on an open set `U ⊆ ℂ` and passes through `z` there, and `s` is an
@@ -341,8 +265,7 @@ unordered tuple not containing `z`, then the basepoint intersection number of
 theorem basepointIntersectionNumber_replicate_append_eq {U : Set ℂ} (hU : IsOpen U) (hzs : z ∉ s)
     (hg : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) g U) (hinj : InjOn g U) (hz : z ∈ g '' U) :
     basepointIntersectionNumber z (fun t => (Sym.replicate k (g t)).append s) U = k :=
-  basepointIntersectionNumber_comp_eq_of_injOn coe_replicate_append
-    (Sym.contMDiff_replicate_append 1 k s) hU hzs hg hinj hz
+  basepointIntersectionNumber_comp_eq_of_injOn coe_replicate_append hU hzs hg hinj hz
 
 omit [IsManifold 𝓘(ℂ) 1 α] in
 /-- A curve with `k` coinciding moving points that misses `z`, and a fixed tuple not containing

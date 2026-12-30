@@ -50,10 +50,14 @@ convex.
   `TauCeti.mem_subdifferential_iff_forall_toReal_add_le` is the same statement between real
   representatives for an `f` that is never `⊥`, whose forward direction is
   `TauCeti.toReal_add_le_toReal_of_mem_subdifferential`;
+* `TauCeti.subdifferential_subset_subdifferential_of_le` — if `g ≤ f` and the two functions agree
+  at `x`, then `∂g(x) ⊆ ∂f(x)`;
 * `TauCeti.subdifferential_coe_const_mul` — `∂(c * g)(x) = c • ∂g(x)` for `c > 0` and a real
   function `g`, for every pairing;
 * `TauCeti.mem_subdifferential_ite_iff` — for a real function extended by `⊤` off `Ω`, a
   subgradient at a point of `Ω` is a `y` satisfying the subgradient inequality on `Ω`;
+* `TauCeti.add_mem_subdifferential_of_forall_apply_sub_nonpos` — adding an outer normal of the
+  effective domain at `x` to a subgradient at `x` gives a subgradient at `x`;
 * `TauCeti.mem_subdifferential_add_affine_iff` and `TauCeti.subgradientImage_add_affine` —
   adding the affine function `z ↦ B z q + c` translates subdifferentials and subgradient images
   by `q`, `TauCeti.subdifferential_add_const` — adding a real constant does not change the
@@ -123,6 +127,14 @@ theorem ne_top_of_mem_subdifferential (h : y ∈ subdifferential B f x) : f x �
 theorem add_le_of_mem_subdifferential (h : y ∈ subdifferential B f x) (x' : E) :
     f x + (B (x' - x) y : EReal) ≤ f x' :=
   h.2.2 x'
+
+/-- Subgradients pass to larger functions with the same value: if `g ≤ f` and `f x ≤ g x`, then
+every subgradient of `g` at `x` is a subgradient of `f` at `x`. No convexity is needed. -/
+theorem subdifferential_subset_subdifferential_of_le {g : E → EReal} (hle : g ≤ f)
+    (hx : f x ≤ g x) : subdifferential B g x ⊆ subdifferential B f x := by
+  intro y hy
+  rw [mem_subdifferential_iff, le_antisymm hx (hle x)]
+  exact ⟨hy.1, hy.2.1, fun x' ↦ (hy.2.2 x').trans (hle x')⟩
 
 /-- A function with a subgradient somewhere never takes the value `⊥`: the affine minorant
 through the subgradient is real everywhere. -/
@@ -494,6 +506,19 @@ section
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
   (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) {f : E → EReal} {x : E} {y : F}
 
+/-- **Outer normals of the effective domain are recession directions of the subdifferential.** If
+`y` is a subgradient of `f` at `x` and `B (x' - x) v ≤ 0` for every `x'` in the effective domain,
+then `y + v` is a subgradient of `f` at `x`. -/
+theorem add_mem_subdifferential_of_forall_apply_sub_nonpos {v : F}
+    (hy : y ∈ subdifferential B f x) (hv : ∀ x', f x' ≠ ⊤ → B (x' - x) v ≤ 0) :
+    y + v ∈ subdifferential B f x := by
+  refine ⟨hy.1, hy.2.1, fun x' => ?_⟩
+  rcases eq_or_ne (f x') ⊤ with hx' | hx'
+  · exact hx' ▸ le_top
+  · refine le_trans (add_le_add_right (EReal.coe_le_coe_iff.2 ?_) _) (hy.2.2 x')
+    rw [map_add]
+    exact add_le_of_nonpos_right (hv x' hx')
+
 /-! ### Adding an affine function -/
 
 /-- Adding the affine function `z ↦ B z q + c` to `f` translates its subdifferential by `q`. -/
@@ -623,9 +648,8 @@ theorem mem_subdifferential_fenchelConjugate_flip_of_le {g : F → EReal}
   let : AddCommGroup F := Module.addCommMonoidToAddCommGroup ℝ
   -- Reciprocity gives `x ∈ ∂f⋆(y)`; raising `f⋆` to `g` away from `y` keeps this subgradient.
   have h' := mem_subdifferential_fenchelConjugate_of_mem_subdifferential B h
-  have hx : x ∈ subdifferential B.flip g y := by
-    rw [mem_subdifferential_iff, le_antisymm hgy (hg y)]
-    exact ⟨h'.1, h'.2.1, fun y' => (h'.2.2 y').trans (hg y')⟩
+  have hx : x ∈ subdifferential B.flip g y :=
+    subdifferential_subset_subdifferential_of_le B.flip hg hgy h'
   simpa using mem_subdifferential_fenchelConjugate_of_mem_subdifferential B.flip hx
 
 end

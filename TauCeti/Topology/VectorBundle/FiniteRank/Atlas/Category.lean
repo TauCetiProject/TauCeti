@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.CategoryTheory.Retract
 public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Topology.Algebra.Module.Equiv.Fin
@@ -25,7 +26,10 @@ from fibrewise linear equivalences with continuous forward and inverse total-spa
 maps. Conversely, applying these functors to an isomorphism gives a native
 `ModuleCat` linear equivalence and a `TopCat` homeomorphism. In particular such an
 isomorphism preserves rank. On the fibres themselves it is the continuous linear equivalence
-`CategoryTheory.Iso.finiteRankAtlasFiberEquiv`.
+`CategoryTheory.Iso.finiteRankAtlasFiberEquiv`. A retract of an atlas is, on every fibre, included
+as the range of its idempotent (`CategoryTheory.Retract.finiteRankAtlas_range_fiberMap_i`), whose
+dimension is therefore the rank of the retract
+(`CategoryTheory.Retract.finiteRankAtlas_finrank_range_fiberMap_r_comp_i`).
 
 The topology used here is the glued native vector-bundle-core topology from
 `FiniteRankAtlas.totalSpaceHomeomorph`, not the product topology on the coordinates.
@@ -257,6 +261,52 @@ def finiteRankAtlasFiberEquiv (e : A ≅ D) (x : X) : A.Fiber x ≃L[𝕜] D.Fib
   LinearMap.congr_fun (e.finiteRankAtlas_fiberMap_inv_hom_id x) v
 
 end CategoryTheory.Iso
+
+namespace CategoryTheory.Retract
+
+open TauCeti
+
+universe u v
+
+variable {𝕜 : Type v} [NontriviallyNormedField 𝕜]
+  {X : Type u} [TopologicalSpace X] {A D : FiniteRankAtlas 𝕜 X}
+
+/-- On every fibre, the retraction onto a retract of an atlas undoes the inclusion. -/
+@[simp] theorem finiteRankAtlas_fiberMap_i_r_id (h : Retract A D) (x : X) :
+    h.r.fiberMap x ∘ₗ h.i.fiberMap x = LinearMap.id := by
+  rw [← FiniteRankAtlas.fiberMap_comp, h.retract, FiniteRankAtlas.fiberMap_id]
+
+/-- The retraction onto a retract of an atlas undoes the inclusion on every vector. -/
+@[simp] theorem finiteRankAtlas_fiberMap_i_r_id_apply (h : Retract A D) (x : X) (v : A.Fiber x) :
+    h.r.fiberMap x (h.i.fiberMap x v) = v :=
+  LinearMap.congr_fun (h.finiteRankAtlas_fiberMap_i_r_id x) v
+
+/-- The inclusion of a retract of an atlas is injective on every fibre. -/
+theorem finiteRankAtlas_fiberMap_i_injective (h : Retract A D) (x : X) :
+    Function.Injective (h.i.fiberMap x) :=
+  Function.LeftInverse.injective (h.finiteRankAtlas_fiberMap_i_r_id_apply x)
+
+/-- The retraction onto a retract of an atlas is surjective on every fibre. -/
+theorem finiteRankAtlas_fiberMap_r_surjective (h : Retract A D) (x : X) :
+    Function.Surjective (h.r.fiberMap x) :=
+  Function.LeftInverse.surjective (h.finiteRankAtlas_fiberMap_i_r_id_apply x)
+
+/-- On every fibre, the inclusion of a retract of an atlas has the range of the idempotent of the
+retract. -/
+theorem finiteRankAtlas_range_fiberMap_i (h : Retract A D) (x : X) :
+    (h.i.fiberMap x).range = ((h.r ≫ h.i).fiberMap x).range := by
+  rw [FiniteRankAtlas.fiberMap_comp, LinearMap.range_comp_of_range_eq_top _
+    (LinearMap.range_eq_top.2 (h.finiteRankAtlas_fiberMap_r_surjective x))]
+
+/-- The rank of a retract of an atlas is the rank of its idempotent on every fibre. -/
+theorem finiteRankAtlas_finrank_range_fiberMap_r_comp_i (h : Retract A D) (x : X) :
+    Module.finrank 𝕜 ((h.r ≫ h.i).fiberMap x).range = A.rank x := by
+  rw [← h.finiteRankAtlas_range_fiberMap_i,
+    LinearMap.finrank_range_of_inj (h.finiteRankAtlas_fiberMap_i_injective x)]
+  -- The fibre of `A` at `x` is by definition `Fin (A.rank x) → 𝕜`.
+  exact Module.finrank_fin_fun 𝕜
+
+end CategoryTheory.Retract
 
 namespace TauCeti.FiniteRankAtlas
 

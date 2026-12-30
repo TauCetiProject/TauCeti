@@ -26,7 +26,7 @@ elementary functions. This file proves those reductions.
   `E(φ, 1) = sin φ`; hence `E(1) = 1`. The complete integral of the first kind has no finite value
   at `k = 1`: `K(k) → +∞` as `k → 1⁻`. At every fixed `|φ| < π / 2`, however,
   `F(φ, k) → artanh (sin φ)` as `k → 1⁻`.
-* **Third kind** (DLMF 19.6.11, 19.6.13). For `α2 < 1` and `|φ| < π / 2`,
+* **Third kind** (DLMF 19.6.12, 19.6.13). For `α2 < 1` and `|φ| < π / 2`,
   `Π(φ, 0, α²) = arctan (√(1 - α²) tan φ) / √(1 - α²)`, hence `Π(0, α²) = π / (2 √(1 - α²))`;
   and for `k ^ 2 < 1`,
   `Π(φ, k, k²) = (E(φ, k) - k² sin φ cos φ / √(1 - k² sin² φ)) / (1 - k²)`.
@@ -191,8 +191,9 @@ theorem tendsto_legendreK_nhdsLT_one : Tendsto legendreK (𝓝[<] 1) atTop := by
 
 /-! ### Elementary reductions of the third kind -/
 
-/-- **The integral of the third kind at modulus zero** (DLMF 19.6.11): for `α2 < 1` and
-`|φ| < π / 2`, `Π(φ, 0, α²) = arctan (√(1 - α²) tan φ) / √(1 - α²)`. -/
+/-- **The integral of the third kind at modulus zero** (the first formula of DLMF 19.6.12,
+stated there with `R_C`): for `α2 < 1` and `|φ| < π / 2`,
+`Π(φ, 0, α²) = arctan (√(1 - α²) tan φ) / √(1 - α²)`. -/
 theorem legendrePi_zero_modulus {φ α2 : ℝ} (hα : α2 < 1) (hφ : |φ| < π / 2) :
     legendrePi φ 0 α2 = arctan (√(1 - α2) * tan φ) / √(1 - α2) := by
   set c := √(1 - α2)

@@ -71,7 +71,8 @@ contribute.
 ## Main results
 
 * `TauCeti.sectionClassicalPseudodifferentialOperators.continuous_iff`: a family of operators
-  between bundles is continuous exactly when all its matrix entries are.
+  between bundles is continuous exactly when all its matrix entries are. The version for convergence
+  along a filter is `TauCeti.sectionClassicalPseudodifferentialOperators.tendsto_nhds_iff`.
 * `TauCeti.sectionClassicalPseudodifferentialOperators.eq_zero_of_forall_entry_eq_zero` and
   `TauCeti.sectionClassicalPseudodifferentialOperators.instT2Space`: for finite-dimensional fibres,
   an operator is determined by its matrix entries, and the topology is Hausdorff when `n ≠ 0`.
@@ -115,7 +116,7 @@ public section
 
 noncomputable section
 
-open Bundle Module OpenPartialHomeomorph Set TauCeti
+open Bundle Filter Module OpenPartialHomeomorph Set TauCeti
 open scoped ContDiff Manifold Distributions Topology
 
 namespace TauCeti
@@ -224,6 +225,22 @@ theorem continuous_iff
       Continuous fun y ↦ entry t ψ hψ v t' χ hχ ℓ (P y) := by
   simp only [continuous_iInf_rng, continuous_induced_rng, Function.comp_def]
 
+/-- **Convergence of pseudodifferential operators between bundles.** A family of classical
+pseudodifferential operators of order `m` between bundles converges to `P₀` along a filter exactly
+when all its matrix entries converge to those of `P₀`. -/
+theorem tendsto_nhds_iff {Y : Type*} {l : Filter Y}
+    {P : Y → sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m}
+    {P₀ : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m} :
+    Tendsto P l (𝓝 P₀) ↔ ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+      (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ),
+      Tendsto (fun y ↦ entry t ψ hψ v t' χ hχ ℓ (P y)) l
+        (𝓝 (entry t ψ hψ v t' χ hχ ℓ P₀)) := by
+  simp only [nhds_iInf, nhds_induced, tendsto_iInf, tendsto_comap_iff, Function.comp_def]
+
 /-- Each matrix entry depends continuously on the operator. -/
 theorem continuous_entry (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
     (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
@@ -231,6 +248,18 @@ theorem continuous_entry (t : Trivialization V (π V E)) [MemTrivializationAtlas
     (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ) :
     Continuous (entry (m := m) t ψ hψ v t' χ hχ ℓ) :=
   continuous_iff.1 continuous_id t ψ hψ v t' χ hχ ℓ
+
+/-- Continuity into the operators of order `m` only depends on the value of `m`, not on the way it
+is written. -/
+theorem continuous_mk_congr
+    {P : X → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    {m' : ℝ} (h : m = m') {hP : ∀ x, P x ∈ sectionClassicalPseudodifferentialOperators m}
+    (hc : Continuous fun x ↦
+      (⟨P x, hP x⟩ : sectionClassicalPseudodifferentialOperators (n := n) m)) :
+    Continuous fun x ↦
+      (⟨P x, h ▸ hP x⟩ : sectionClassicalPseudodifferentialOperators (n := n) m') := by
+  subst h
+  exact hc
 
 /-! ### The Hausdorff property -/
 

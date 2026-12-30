@@ -187,7 +187,7 @@ end IsLinearSlice
 
 namespace BalancedProduct
 
-/-- **The tube around an orbit of a proper action.** Let `G` act properly on a boundaryless
+/-- **The tube around an orbit of a proper action.** Let `G` act properly on a
 manifold `M`, let `K` be the stabilizer of `σ 0`, with a Lie group structure, and let `V` be a
 finite-dimensional representation of `K`. Let `σ : V → M` be smooth and `K`-equivariant near `0`,
 with differential at `0` injective with range a complement of the orbit tangent space `𝔤 · σ 0`.
@@ -205,7 +205,7 @@ The slice theorem `TauCeti.exists_isLinearSlice_of_finiteDimensional` makes `σ`
 restriction of a local addition, or of the Riemannian exponential map at `σ 0`, to a linear
 slice. -/
 theorem exists_partialDiffeomorph_smul_of_eventually [IsManifold IM ∞ M] [CompleteSpace EM]
-    [ProperSMul G M] [BoundarylessManifold IM M] {σ : V → M}
+    [ProperSMul G M] {σ : V → M}
     (hσ : ∀ᶠ v in 𝓝 0, ContMDiffAt 𝓘(ℝ, V) IM ∞ σ v)
     (hσK : ∀ᶠ v in 𝓝 0, ∀ k : K, σ (k • v) = (k : G) • σ v)
     (hK : (K : Set G) = MulAction.stabilizer G (σ 0)) (hinj : Injective (mfderiv 𝓘(ℝ, V) IM σ 0))

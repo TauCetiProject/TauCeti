@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.Birational.KrullDimension
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
+import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
 import TauCeti.AlgebraicGeometry.Cohomology.Spec
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Finite
@@ -76,7 +77,7 @@ Combining those general results with Čech comparison along the affine morphism 
 * J.-P. Serre, *Algebraic Groups and Class Fields*, GTM 117, Chapter IV, §1, Proposition 1.
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Chapter IV, Exercise 1.8.
 * [Stacks Project, Lemma 33.41.1](https://stacks.math.columbia.edu/tag/0C45) and
-  [Lemma 53.19.3](https://stacks.math.columbia.edu/tag/0CE4).
+  [Lemma 53.18.4](https://stacks.math.columbia.edu/tag/0CE4).
 -/
 
 public section

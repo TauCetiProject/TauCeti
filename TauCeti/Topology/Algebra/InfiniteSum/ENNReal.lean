@@ -84,6 +84,9 @@ Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the 
 Summing the residue-class sums `∑' q, f (k + q M)` over the `M + 1` representatives `k` of a
 closed interval counts every integer at most twice.
 
+A product of copies of one factor `p` in `ℝ≥0∞` always converges and is monotone in `p`, and over
+an infinite type it vanishes when `p < 1`.
+
 A finite sum in `ℝ≥0∞` has only finitely many terms at least one, so for `0 ≤ p` the `p`-th power
 sum of the distances from a real family that is not bounded above to one that is bounded above is
 infinite.
@@ -131,6 +134,7 @@ infinite.
   over the finite sets `B ∋ i, j`, then `∑_j c j ≤ ∑_{B ∋ i} (|B| - 1) e B`.
 * `ENNReal.tsum_pow_mul_le_of_le_mul_add`: summing a decay `aₖ₊₁ ≤ q (aₖ + bₖ)` against the
   weights `Mᵏ`, with `q M < 1`.
+* `ENNReal.tsum_le_add_of_add_le`: if `xₙ + uₙ₊₂ ≤ uₙ` for every `n`, then `∑ₙ xₙ ≤ u₀ + u₁`.
 * `ENNReal.add_tsum_sub_eq_of_antitone`: the decrements of an antitone sequence `b : ℕ → ℝ≥0∞`,
   together with its limit `L`, add up to `b 0`.
 * `ENNReal.add_tsum_sub_eq_of_monotone`: the increments of a monotone sequence `a : ℤ → ℝ≥0∞`
@@ -143,6 +147,8 @@ infinite.
 * `ENNReal.prod_tsum_eq_tsum_sum_piAntidiag`, `ENNReal.tsum_pow_eq_tsum_sum_piAntidiag`: the
   Cauchy product of finitely many series, and the power of a single series, grouped by the total
   degree `n = ∑ i, m i` of the multi-indices `m`.
+* `ENNReal.multipliable_const`, `ENNReal.monotone_tprod_const`,
+  `ENNReal.tprod_const_eq_zero_of_lt_one`: products of a constant factor.
 * `TauCeti.sum_Icc_tsum_add_mul_le`: the residue-class sums of `f : ℤ → ℝ≥0∞` modulo `M` over the
   representatives in `[a, a + M]` add up to at most `2 ∑' n, f n`.
 * `TauCeti.tsum_edist_rpow_eq_top_of_not_bddAbove`: `∑' i, edist (f i) (g i) ^ p = ∞` for `0 ≤ p`
@@ -710,6 +716,25 @@ theorem ENNReal.tsum_pow_mul_le_of_le_mul_add {a b : ℕ → ℝ≥0∞} {q M : 
     _ = a 0 + q * M * ∑' k, M ^ k * b k + q * M * ∑ k ∈ Finset.range (K + 1), M ^ k * a k := by
         ring
 
+/-- **Two interleaved telescoping sums.** If `x n + u (n + 2) ≤ u n` for every `n`, then
+`∑ₙ xₙ ≤ u₀ + u₁`. -/
+theorem ENNReal.tsum_le_add_of_add_le {x u : ℕ → ℝ≥0∞} (h : ∀ n, x n + u (n + 2) ≤ u n) :
+    ∑' n, x n ≤ u 0 + u 1 := by
+  -- The even and the odd terms each telescope.
+  have hpart (j : ℕ) : ∑' k, x (2 * k + j) ≤ u j := by
+    refine ENNReal.tsum_le_of_sum_range_le fun K ↦ ?_
+    have hK : ∑ k ∈ Finset.range K, x (2 * k + j) + u (2 * K + j) ≤ u j := by
+      induction K with
+      | zero => simp
+      | succ K ih =>
+        have hstep := h (2 * K + j)
+        rw [show 2 * K + j + 2 = 2 * (K + 1) + j by ring] at hstep
+        rw [Finset.sum_range_succ, add_assoc]
+        exact (add_le_add le_rfl hstep).trans ih
+    exact le_self_add.trans hK
+  rw [← tsum_even_add_odd CompleteLattice.summable CompleteLattice.summable]
+  exact add_le_add (by simpa using hpart 0) (hpart 1)
+
 /-- **Telescoping series.** If `b : ℕ → ℝ≥0∞` is antitone and tends to `L`, then `L` together with
 the decrements `b k - b (k + 1)` adds up to `b 0`. No term needs to be finite. -/
 theorem ENNReal.add_tsum_sub_eq_of_antitone {b : ℕ → ℝ≥0∞} (hb : Antitone b) {L : ℝ≥0∞}
@@ -799,6 +824,35 @@ theorem ENNReal.tsum_pow_eq_tsum_sum_piAntidiag {μ : Type*} [AddCommMonoid μ]
     [Finset.HasAntidiagonal μ] [DecidableEq μ] (f : μ → ℝ≥0∞) (d : ℕ) :
     (∑' k, f k) ^ d = ∑' n, ∑ m ∈ (Finset.univ : Finset (Fin d)).piAntidiag n, ∏ i, f (m i) := by
   simpa using ENNReal.prod_tsum_eq_tsum_sum_piAntidiag fun _ : Fin d ↦ f
+
+/-! ### Products of a constant factor -/
+
+namespace ENNReal
+
+variable {ι : Type*}
+
+/-- In `ℝ≥0∞` every product of copies of one factor converges: to the infimum of the finite
+products when the factor is at most one, and to their supremum when it is at least one. -/
+theorem multipliable_const (p : ℝ≥0∞) : Multipliable fun _ : ι ↦ p := by
+  rcases le_total p 1 with hp | hp
+  · exact ENNReal.multipliable_of_le_one fun _ ↦ hp
+  · exact ⟨_, tendsto_atTop_iSup (Finset.prod_mono_set_of_one_le fun _ ↦ hp)⟩
+
+/-- The product of copies of one factor in `ℝ≥0∞` is monotone in the factor. -/
+theorem monotone_tprod_const : Monotone fun p : ℝ≥0∞ ↦ ∏' _ : ι, p :=
+  fun p q hpq ↦ hasProd_le (fun _ ↦ hpq) (multipliable_const p).hasProd
+    (multipliable_const q).hasProd
+
+/-- Over an infinite type, the product of copies of `p < 1` vanishes. -/
+theorem tprod_const_eq_zero_of_lt_one [Infinite ι] {p : ℝ≥0∞} (hp : p < 1) :
+    ∏' _ : ι, p = 0 := by
+  rw [ENNReal.tprod_eq_iInf_prod fun _ ↦ hp.le]
+  refine le_antisymm (ge_of_tendsto' (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hp)
+    fun n ↦ ?_) bot_le
+  obtain ⟨s, -, hs⟩ := (Set.infinite_univ (α := ι)).exists_subset_card_eq n
+  exact iInf_le_of_le s (by simp [hs])
+
+end ENNReal
 
 namespace TauCeti
 

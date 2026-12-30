@@ -134,7 +134,6 @@ noncomputable def pushClassMonoidHom :
   letI : Algebra W₂.CoordinateRing φ.intermediateRing := φ.pullbackToIntermediateRing.toAlgebra
   haveI : IsScalarTower W₂.CoordinateRing φ.intermediateRing W₁.FunctionField :=
     φ.isScalarTower_intermediateRing rfl fun _ ↦ rfl
-  haveI := φ.isDedekindDomain_intermediateRing fun _ ↦ rfl
   have : Module.Finite W₂.CoordinateRing φ.intermediateRing :=
     φ.moduleFinite_intermediateRing fun _ ↦ rfl
   haveI : Module.IsTorsionFree W₁.CoordinateRing φ.intermediateRing :=
@@ -160,7 +159,6 @@ theorem pushClassMonoidHom_mk0 [IsIntegrallyClosed W₁.CoordinateRing]
     letI : Algebra W₂.CoordinateRing φ.intermediateRing := φ.pullbackToIntermediateRing.toAlgebra
     haveI : IsScalarTower W₂.CoordinateRing φ.intermediateRing W₁.FunctionField :=
       φ.isScalarTower_intermediateRing rfl fun _ ↦ rfl
-    haveI := φ.isDedekindDomain_intermediateRing fun _ ↦ rfl
     haveI : Module.Finite W₂.CoordinateRing φ.intermediateRing :=
       φ.moduleFinite_intermediateRing fun _ ↦ rfl
     haveI : Module.IsTorsionFree W₁.CoordinateRing φ.intermediateRing :=
@@ -182,7 +180,6 @@ theorem pushClassMonoidHom_mk0 [IsIntegrallyClosed W₁.CoordinateRing]
   let _ : Algebra W₂.CoordinateRing φ.intermediateRing := φ.pullbackToIntermediateRing.toAlgebra
   have : IsScalarTower W₂.CoordinateRing φ.intermediateRing W₁.FunctionField :=
     φ.isScalarTower_intermediateRing rfl fun _ ↦ rfl
-  have := φ.isDedekindDomain_intermediateRing fun _ ↦ rfl
   have : Module.Finite W₂.CoordinateRing φ.intermediateRing :=
     φ.moduleFinite_intermediateRing fun _ ↦ rfl
   have : Module.IsTorsionFree W₁.CoordinateRing φ.intermediateRing :=
@@ -209,7 +206,6 @@ theorem pushClassMonoidHom_mk0_eq_one_of_map_eq_top [IsIntegrallyClosed W₁.Coo
   let _ : Algebra W₂.CoordinateRing φ.intermediateRing := φ.pullbackToIntermediateRing.toAlgebra
   have : IsScalarTower W₂.CoordinateRing φ.intermediateRing W₁.FunctionField :=
     φ.isScalarTower_intermediateRing rfl fun _ ↦ rfl
-  have := φ.isDedekindDomain_intermediateRing fun _ ↦ rfl
   have : Module.Finite W₂.CoordinateRing φ.intermediateRing :=
     φ.moduleFinite_intermediateRing fun _ ↦ rfl
   have : Module.IsTorsionFree W₁.CoordinateRing φ.intermediateRing :=
@@ -241,7 +237,6 @@ theorem pushClassMonoidHom_apply (c : ClassGroup W₁.CoordinateRing) :
     letI : Algebra W₂.CoordinateRing φ.intermediateRing := φ.pullbackToIntermediateRing.toAlgebra
     haveI : IsScalarTower W₂.CoordinateRing φ.intermediateRing W₁.FunctionField :=
       φ.isScalarTower_intermediateRing rfl fun _ ↦ rfl
-    haveI := φ.isDedekindDomain_intermediateRing fun _ ↦ rfl
     haveI : Module.Finite W₂.CoordinateRing φ.intermediateRing :=
       φ.moduleFinite_intermediateRing fun _ ↦ rfl
     haveI : Module.IsTorsionFree W₁.CoordinateRing φ.intermediateRing :=
@@ -262,7 +257,6 @@ theorem pushClassMonoidHom_apply (c : ClassGroup W₁.CoordinateRing) :
   let _ : Algebra W₂.CoordinateRing φ.intermediateRing := φ.pullbackToIntermediateRing.toAlgebra
   have : IsScalarTower W₂.CoordinateRing φ.intermediateRing W₁.FunctionField :=
     φ.isScalarTower_intermediateRing rfl fun _ ↦ rfl
-  have := φ.isDedekindDomain_intermediateRing fun _ ↦ rfl
   have : Module.Finite W₂.CoordinateRing φ.intermediateRing :=
     φ.moduleFinite_intermediateRing fun _ ↦ rfl
   have : Module.IsTorsionFree W₁.CoordinateRing φ.intermediateRing :=
@@ -298,8 +292,6 @@ theorem pushClassMonoidHom_id (W : WeierstrassCurve.Affine F)
     (Isogeny.id W).isScalarTower_intermediateRing
       (congrArg RingHom.toAlgebra (id_pullbackToIntermediateRing W)).symm
       (id_algebraMap_eq_pullback W)
-  have : IsDedekindDomain (Isogeny.id W).intermediateRing :=
-    (Isogeny.id W).isDedekindDomain_intermediateRing (id_algebraMap_eq_pullback W)
   have : Module.Finite W.CoordinateRing (Isogeny.id W).intermediateRing :=
     (Isogeny.id W).moduleFinite_intermediateRing (id_algebraMap_eq_pullback W)
   have : Module.IsTorsionFree W.CoordinateRing (Isogeny.id W).intermediateRing :=

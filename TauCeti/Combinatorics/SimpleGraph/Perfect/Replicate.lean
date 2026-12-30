@@ -40,6 +40,9 @@ replication `G'` of a vertex `x` of a finite perfect graph `G` with `ω(G')` col
 
 ## Main results
 
+* `SimpleGraph.Colorable.induce_compl_none_replicate`: the old vertices retain an
+  `n`-colouring of the original graph.
+* `SimpleGraph.Colorable.replicate`: one additional colour suffices for the new vertex.
 * `SimpleGraph.IsPerfect.replicate`: replicating a vertex of a perfect graph gives a perfect
   graph.
 * `SimpleGraph.Embedding.replicate`: an embedding of graphs extends to an embedding of the graphs
@@ -147,6 +150,17 @@ private def induceEmbeddingGetD {s : Set (Option V)} (h : ¬(none ∈ s ∧ some
     (replicate_adj_iff_adj_getD (fun ha hb ↦ h ⟨ha ▸ a.property, hb ▸ b.property⟩)
       fun hb ha ↦ h ⟨hb ▸ b.property, ha ▸ a.property⟩).symm
 
+/-- The old vertices of a replication are colourable with the original number of colours. -/
+theorem Colorable.induce_compl_none_replicate {n : ℕ} (h : G.Colorable n) (x : V) :
+    ((G.replicate x).induce ({none} : Set (Option V))ᶜ).Colorable n :=
+  h.of_hom (induceEmbeddingGetD (s := ({none} : Set (Option V))ᶜ) (by simp)).toHom
+
+/-- Replicating a vertex requires at most one additional colour. -/
+theorem Colorable.replicate {n : ℕ} (h : G.Colorable n) (x : V) :
+    (G.replicate x).Colorable (n + 1) := by
+  have hs : (G.replicate x).IsIndepSet {none} := Set.pairwise_singleton _ _
+  exact hs.colorable_succ (h.induce_compl_none_replicate x)
+
 /-- If `x` lies in a maximum clique of a finite perfect graph `G`, then `G.replicate x` can be
 coloured with as many colours as its clique number. -/
 private theorem IsPerfect.colorable_cliqueNum_replicate_of_mem [Finite V] (hG : G.IsPerfect)
@@ -169,13 +183,7 @@ private theorem IsPerfect.colorable_cliqueNum_replicate_of_mem [Finite V] (hG : 
         · exact .inr (hs.isClique hx hv (Ne.symm hvx))
     have := hc.card_le_cliqueNum
     rwa [Finset.card_insert_of_notMem (by simp [e]), Finset.card_map, hs.card_eq] at this
-  -- a colouring of `G` with `ω(G)` colours colours the old vertices; the new vertex takes a new
-  -- colour
-  have hcol : ((G.replicate x).induce ({none} : Set (Option V))ᶜ).Colorable G.cliqueNum :=
-    hG.colorable_cliqueNum.of_hom (induceEmbeddingGetD (s := ({none} : Set (Option V))ᶜ)
-      (by simp)).toHom
-  have hsingle : (G.replicate x).IsIndepSet {none} := Set.pairwise_singleton _ _
-  exact (hsingle.colorable_succ hcol).mono hω
+  exact (hG.colorable_cliqueNum.replicate x).mono hω
 
 /-- If `x` lies in no maximum clique of a finite perfect graph `G`, then `G.replicate x` can be
 coloured with as many colours as its clique number. -/

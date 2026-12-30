@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.ImplicitAtlas.FiberProduct
 public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Prod
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Slice
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Slice.Basic
 
 /-!
 # Local orientability of transverse cuts and fiber products

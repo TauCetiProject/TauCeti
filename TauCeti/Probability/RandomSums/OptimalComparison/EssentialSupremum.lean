@@ -54,8 +54,8 @@ theorem forall_mul_lawNorm_rademacherMeasure_top_le_iff
   constructor
   · intro h
     have ht := h (ULift.{u} ℂ) 1 (fun _ ↦ ULift.up (1 : ℂ))
-    simpa only [lawNorm_of_subsingleton (0 : Fin 1), ← ofReal_norm, ULift.norm_up, norm_one,
-      ENNReal.ofReal_one, mul_one,
+    simpa only [aestronglyMeasurable_id.lawNorm_of_subsingleton (0 : Fin 1), ← ofReal_norm,
+      ULift.norm_up, norm_one, ENNReal.ofReal_one, mul_one,
       isUnitLaw_rademacherMeasure.eLpNorm_id ENNReal.top_ne_zero] using ht
   · intro hc E _ _ n x
     exact (mul_le_mul' hc le_rfl).trans (eLpNorm_mul_lawNorm_rademacherMeasure_top_le hν x)

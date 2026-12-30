@@ -67,8 +67,7 @@ noncomputable abbrev torusOver (k : Type u) [CommRing k] : Over (Spec (.of k)) :
 /-- The section `[1 : 1]` as a morphism in the over category. -/
 private noncomputable def oneOver (k : Type u) [CommRing k] :
     𝟙_ (Over (Spec (.of k))) ⟶ toOver k :=
-  Over.homMk (polynomialPoint k (RingHom.id k) 1 1) (by
-    simpa using polynomialPoint_over k (RingHom.id k) 1 1)
+  Over.homMk (polynomialPoint k (RingHom.id k) 1 1) (by simp)
 
 /-- The parameter section at one as a morphism in the over category. -/
 noncomputable def unitOver (k : Type u) [CommRing k] :

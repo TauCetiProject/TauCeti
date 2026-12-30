@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.Ideal.Height
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Zariski.Basic
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Zariski.LocalDimension
 
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.CompletedHomeomorph
+import TauCeti.Data.ENat.Lattice
 import TauCeti.RingTheory.Affinoid.MaximalSpectrum
 import TauCeti.RingTheory.Huber.LocalizationTopology.Laurent.Flat
 import TauCeti.RingTheory.Huber.LocalizationTopology.RatLoc
@@ -44,12 +46,21 @@ smaller Krull dimension than `A_m`. When `A` is an integral domain, its only min
 so the zero locus of every nonzero ideal is nowhere dense
 (`TauCeti.ValuationSpectrum.isNowhereDense_spaZeroLocus_iff_ne_bot`).
 
+The same condition is a strict drop of local dimension, compared through supports. For a ring
+surjection `φ : A → B` of affinoid algebras, the zero locus of `ker φ` in `Spa(A, A°)` is nowhere
+dense exactly when the local dimension of `Spa(B, B°)` at each point `y` is smaller than that of
+`Spa(A, A°)` at every point with support `φ⁻¹(supp y)`
+(`TauCeti.ValuationSpectrum.isNowhereDense_spaZeroLocus_ker_iff_forall_affinoidLocalDim_lt`).
+No continuity of `φ` is assumed, so this compares supports rather than points of adic spaces.
+
 The main inputs are `Huber.PairOfDefinition.flat_toCompletionLoc`,
 `Ideal.under_mem_minimalPrimes` and `spaVanishingIdeal_spaZeroLocus`, and for the
-reformulations `PrimeSpectrum.isNowhereDense_zeroLocus_iff` and
-`Ideal.forall_isMaximal_height_map_quotientMk_lt_iff`.
+reformulations `PrimeSpectrum.isNowhereDense_zeroLocus_iff`,
+`Ideal.forall_isMaximal_height_map_quotientMk_lt_iff` and
+`TauCeti.ValuationSpectrum.affinoidLocalDim_eq_iSup_minimalPrimes_ker`.
 
-See B. Conrad, *Irreducible components of rigid spaces*, §2.1.
+See B. Conrad, *Irreducible components of rigid spaces*, §2.1, and B. Bhatt and D. Hansen,
+*The six functors for Zariski-constructible sheaves in rigid geometry*, Corollary 2.10.
 -/
 
 public section
@@ -198,5 +209,73 @@ theorem isNowhereDense_spaZeroLocus_iff_ne_bot [IsDomain A]
     (hopen : IsOpen (Aplus : Set A)) (hpb : Aplus ≤ powerBoundedSubring A) {I : Ideal A} :
     IsNowhereDense (spaZeroLocus Aplus I) ↔ I ≠ ⊥ := by
   simp [isNowhereDense_spaZeroLocus_iff hA hopen hpb, IsDomain.minimalPrimes_eq_singleton_bot]
+
+section LocalDimension
+
+variable {B : Type*} [CommRing B] [TopologicalSpace B] [NonarchimedeanRing B] [Algebra K B]
+  {φ : A →+* B}
+
+/-- **Local dimension drops on a nowhere dense zero locus.** Let `φ : A → B` be a ring surjection of
+affinoid algebras such that the zero locus of `ker φ` is nowhere dense in `Spa(A, A°)`. If
+`y ∈ Spa(B, B°)` and `x ∈ Spa(A, A°)` satisfy `φ⁻¹(supp y) ≤ supp x`, a condition on supports
+only, then the local dimension of `Spa(B, B°)` at `y` is smaller than that of `Spa(A, A°)` at `x`.
+See B. Bhatt and D. Hansen, *The six functors for Zariski-constructible sheaves in rigid
+geometry*, Corollary 2.10. -/
+theorem affinoidLocalDim_lt_of_isNowhereDense (hA : IsTopologicallyFiniteType (algebraMap K A))
+    (hB : IsTopologicallyFiniteType (algebraMap K B)) (hφ : Function.Surjective φ)
+    (hZ : IsNowhereDense (spaZeroLocus (powerBoundedSubring A) (RingHom.ker φ)))
+    {x : spa (powerBoundedSubring A)} {y : spa (powerBoundedSubring B)}
+    (hxy : y.val.supp.comap φ ≤ x.val.supp) :
+    affinoidLocalDim hB y < affinoidLocalDim hA x := by
+  have : IsTateRing A := hA.isTateRing
+  have hI := (isNowhereDense_spaZeroLocus_iff hA (isOpen_powerBoundedSubring A) le_rfl).mp hZ
+  suffices 1 + (affinoidLocalDim hB y : WithBot ℕ∞) ≤ affinoidLocalDim hA x by
+    rw [add_comm] at this
+    exact_mod_cast this
+  rw [affinoidLocalDim_eq_iSup_minimalPrimes_ker hB hφ, affinoidLocalDim_eq_iSup]
+  simp_rw [WithBot.add_iSup_enat]
+  refine iSup₂_le fun P hP ↦ ?_
+  -- `P` contains a minimal prime `p` of `A`, strictly since `ker φ ≤ P` and `ker φ ≰ p`.
+  have := hP.1.1.1
+  obtain ⟨p, hp, hpP⟩ := Ideal.exists_minimalPrimes_le (J := P) bot_le
+  have := hp.1.1
+  have hlt : p < P := lt_of_le_of_ne hpP fun h ↦ hI p hp (h ▸ hP.1.1.2)
+  rw [add_comm]
+  exact (ringKrullDim_quotient_add_one_le_of_lt hlt).trans
+    (le_iSup₂_of_le p ⟨hp, hpP.trans (hP.2.trans hxy)⟩ le_rfl)
+
+/-- **The local-dimension criterion for nowhere density.** Let `φ : A → B` be a ring surjection of
+affinoid algebras. Then the zero locus of `ker φ` is nowhere dense in `Spa(A, A°)` if and only if
+the local dimension of `Spa(B, B°)` at `y` is smaller than that of `Spa(A, A°)` at `x` whenever
+`y ∈ Spa(B, B°)` and `x ∈ Spa(A, A°)` have matching supports, `φ⁻¹(supp y) = supp x`. This
+compares supports only; no map of adic spaces is assumed.
+See B. Conrad, *Irreducible components of rigid spaces*, §2.1, and B. Bhatt and D. Hansen,
+*The six functors for Zariski-constructible sheaves in rigid geometry*, Corollary 2.10. -/
+theorem isNowhereDense_spaZeroLocus_ker_iff_forall_affinoidLocalDim_lt
+    (hA : IsTopologicallyFiniteType (algebraMap K A))
+    (hB : IsTopologicallyFiniteType (algebraMap K B)) (hφ : Function.Surjective φ) :
+    IsNowhereDense (spaZeroLocus (powerBoundedSubring A) (RingHom.ker φ)) ↔
+      ∀ (x : spa (powerBoundedSubring A)) (y : spa (powerBoundedSubring B)),
+        y.val.supp.comap φ = x.val.supp → affinoidLocalDim hB y < affinoidLocalDim hA x := by
+  refine ⟨fun hZ x y hxy ↦ affinoidLocalDim_lt_of_isNowhereDense hA hB hφ hZ hxy.le, fun h ↦ ?_⟩
+  have : IsTateRing A := hA.isTateRing
+  have : ContinuousSMul K A := continuousSMul_of_algebraMap _ _ hA.continuous
+  have : ContinuousSMul K B := continuousSMul_of_algebraMap _ _ hB.continuous
+  refine (isNowhereDense_spaZeroLocus_iff_forall_height_map_quotientMk_lt hA
+    (isOpen_powerBoundedSubring A) le_rfl).mpr fun m hm hkm ↦ ?_
+  -- The classical points at `m` and at `m.map φ` have matching supports.
+  have hm' : (m.map φ).IsMaximal := Ideal.IsMaximal.map_of_surjective_of_ker_le hφ hkm
+  have hcomap : (m.map φ).comap φ = m := by
+    rw [Ideal.comap_map_of_surjective' φ hφ, sup_eq_left.mpr hkm]
+  have hlt := h (maximalSpectrumToSpa K hA ⟨m, hm⟩) (maximalSpectrumToSpa K hB ⟨m.map φ, hm'⟩)
+    (by rw [supp_maximalSpectrumToSpa, supp_maximalSpectrumToSpa, hcomap])
+  have hheight : (m.map (Ideal.Quotient.mk (RingHom.ker φ))).height = (m.map φ).height :=
+    Ideal.height_map_quotientMk_ker_of_surjective hφ m
+  have hlt' : ((m.map φ).height : WithBot ℕ∞) < m.height :=
+    (affinoidLocalDim_maximalSpectrumToSpa hB ⟨_, hm'⟩).symm.trans_lt
+      ((Nat.cast_lt.mpr hlt).trans_eq (affinoidLocalDim_maximalSpectrumToSpa hA ⟨m, hm⟩))
+  exact hheight ▸ WithBot.coe_lt_coe.mp hlt'
+
+end LocalDimension
 
 end TauCeti.ValuationSpectrum

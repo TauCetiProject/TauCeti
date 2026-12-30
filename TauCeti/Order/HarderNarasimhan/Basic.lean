@@ -54,6 +54,8 @@ truncation of automorphic forms and stacks of shtukas.
 * `TauCeti.RankDegree.Semistable.degree_inf_sub_le`: the degree bound for the meets of any element
   with the two ends of a semistable interval.
 * `TauCeti.RankDegree.exists_slope_max`: the slope over `a` attains its maximum on `(a, b]`.
+* `TauCeti.RankDegree.IsMaxDestabilizing.eq_of_rank_add_rank_eq`: the criterion by which the
+  maximal destabilizing element is stable under morphisms.
 * `TauCeti.RankDegree.IsHNSeries.isMaxDestabilizing`: each step of a Harder–Narasimhan series is
   the maximal destabilizing element of the interval from the previous step to the end.
 * `TauCeti.RankDegree.IsHNSeries.eq`: a Harder–Narasimhan series is determined by its endpoints.
@@ -274,6 +276,29 @@ theorem slope_lt (h : D.IsMaxDestabilizing a b c) (hcd : c < d) (hdb : d ≤ b) 
   have h2 := (D.le_slope_iff hcd).1 hle
   have h3 : D.slope a c ≤ D.slope a d := (D.le_slope_iff had).2 (by linarith)
   exact (h.le_of_slope_eq d had hdb (le_antisymm (h.slope_le d had hdb) h3)).not_gt hcd
+
+/-- Let `c` be the maximal destabilizing element of `[a, b]`. If `x` and `y` in `[a, b]` have
+together the rank of two copies of `c` and at least their degree, then `y = c`. For example,
+`x = c ⊓ f⁻¹ c` and `y = c ⊔ f c` for a morphism `f` that does not lower the degree; then the
+conclusion is that `c` is stable under `f`. -/
+theorem eq_of_rank_add_rank_eq (h : D.IsMaxDestabilizing a b c) (hax : a ≤ x) (hxb : x ≤ b)
+    (hay : a ≤ y) (hyb : y ≤ b) (hr : D.rank x + D.rank y = D.rank c + D.rank c)
+    (hd : D.degree c + D.degree c ≤ D.degree x + D.degree y) : y = c := by
+  have hx := D.degree_sub_le_of_forall_slope_le h.slope_le hax hxb
+  have hy := D.degree_sub_le_of_forall_slope_le h.slope_le hay hyb
+  have hc := D.degree_sub_degree_eq_slope_mul h.left_lt.le
+  have hr' : D.slope a c * D.rank x + D.slope a c * D.rank y =
+      D.slope a c * D.rank c + D.slope a c * D.rank c := by
+    rw [← mul_add, ← mul_add]
+    exact_mod_cast congrArg (fun n : ℕ ↦ D.slope a c * n) hr
+  -- `x` and `y` have the maximal slope, so they lie below `c`
+  have hle (z) (haz : a ≤ z) (hzb : z ≤ b)
+      (hz : D.slope a c * (D.rank z - D.rank a) ≤ D.degree z - D.degree a) : z ≤ c := by
+    rcases haz.eq_or_lt with rfl | haz
+    · exact h.left_lt.le
+    · exact h.le_of_slope_eq z haz hzb ((h.slope_le z haz hzb).antisymm ((D.le_slope_iff haz).2 hz))
+  have hxc := D.rank_le_rank (hle x hax hxb (by linarith))
+  exact D.eq_of_le_of_rank_le (hle y hay hyb (by linarith)) (by omega)
 
 end IsMaxDestabilizing
 

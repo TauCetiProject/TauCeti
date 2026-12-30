@@ -81,8 +81,8 @@ theorem christoffelSecondKind_smul_innerSL_apply {f : E → ℝ} {x : E}
         inner ℝ u v • gradient f x) := by
   have hinner : innerSL ℝ (E := E) =
       (InnerProductSpace.toDual ℝ E).toContinuousLinearEquiv.toContinuousLinearMap := by
-    ext a b
-    simp [innerSL_apply_apply ℝ, InnerProductSpace.toDual_apply_apply]
+    ext1 a
+    exact (InnerProductSpace.toDual_eq_innerSL a).symm
   have hinv : (innerSL ℝ (E := E)).IsInvertible :=
     InnerProductSpace.isInvertible_innerSL
   rw [christoffelSecondKind_smul_apply hf (differentiableAt_const _) hfx hinv]
