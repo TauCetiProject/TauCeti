@@ -23,6 +23,8 @@ of the tested measurable set. A countable generating π-system and a finite-inte
 allow the finite-measure integrality and extensionality criteria to be applied on each piece.
 Without countable generation, the count on one random measurable set is still almost surely a
 natural number or infinite.
+On a countably separated space, whose σ-algebra need not be countably generated, almost surely every
+atom still has mass at least one.
 
 Sigma-finite intensity also implies sigma-finiteness of almost every realization, without
 any countable-generation assumption. On a Lindelöf space, a locally finite intensity implies
@@ -131,6 +133,25 @@ theorem IsPoissonRandomMeasure.ae_exists_apply_prodMk_preimage_eq_natCast [Sigma
       sum_restrict_disjointed_spanningSets (N ω) Λ]
   rw [hsum] at hlt ⊢
   exact ENNReal.exists_tsum_eq_natCast hω hlt.ne
+
+/-- On a countably separated measurable space, almost surely every atom of a Poisson random measure
+with sigma-finite intensity has mass at least one. The σ-algebra need not be countably generated. -/
+theorem IsPoissonRandomMeasure.ae_forall_one_le_singleton [MeasurableSpace.CountablySeparated X]
+    [SigmaFinite Λ] (h : IsPoissonRandomMeasure P N Λ) :
+    ∀ᵐ ω ∂P, ∀ x, N ω {x} ≠ 0 → 1 ≤ N ω {x} := by
+  -- An injection into Cantor space passes to a countably generated σ-algebra on each spanning set.
+  obtain ⟨f, hf, hinj⟩ := MeasurableSpace.measurable_injection_nat_bool_of_countablySeparated X
+  have hpiece (n : ℕ) : ∀ᵐ ω ∂P, (((N ω).restrict (spanningSets Λ n)).map f).IsIntegerValued := by
+    have : IsFiniteMeasure (Λ.restrict (spanningSets Λ n)) :=
+      isFiniteMeasure_restrict.2 (measure_spanningSets_lt_top Λ n).ne
+    exact ((h.restrict (measurableSet_spanningSets Λ n)).map hf).ae_isIntegerValued
+  filter_upwards [ae_all_iff.2 hpiece] with ω hω x hx
+  obtain ⟨n, hn⟩ := mem_iUnion.1 ((iUnion_spanningSets Λ).symm ▸ mem_univ x)
+  have hfx : ((N ω).restrict (spanningSets Λ n)).map f {f x} = N ω {x} := by
+    rw [Measure.map_apply hf (measurableSet_singleton _), ← image_singleton,
+      hinj.preimage_image, Measure.restrict_eq_self _ (singleton_subset_iff.2 hn)]
+  rw [← hfx] at hx ⊢
+  exact (hω n).one_le_apply hx
 
 /-- On a countably generated measurable space, setwise almost-everywhere equality of a random
 measure `M` with a sigma-finite-intensity Poisson random measure `N` upgrades to almost-everywhere
