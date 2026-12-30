@@ -50,11 +50,14 @@ cocycle `c` need not be semisimple, and `G` need not be connected or reductive.
 ## Main results
 
 * `TauCeti.LocalCrossedWeilDeligneParameter.isEssentiallyTempered_iff_isMonodromyGrading`: essential
-  temperedness in terms of the `ι`-weights of the adjoint composite.
+  temperedness in terms of the `ι`-weights of the adjoint composite. One direction,
+  `TauCeti.LocalCrossedWeilDeligneParameter.IsEssentiallyTempered.isMonodromyGrading`, needs neither
+  finite type nor Frobenius semisimplicity.
 * `TauCeti.LocalCrossedWeilDeligneParameter.isEssentiallyTempered_iff_of_monodromy_eq_zero`: without
   monodromy, it says that the adjoint composite is bounded at `ι`.
-* `TauCeti.LocalCrossedWeilDeligneParameter.isEssentiallyTempered_of_isPure_adjointComp`: purity
-  implies essential temperedness at every embedding.
+* `TauCeti.LocalCrossedWeilDeligneParameter.isEssentiallyTempered_of_isPure_adjointComp`: if the
+  adjoint composite is Frobenius semisimple and pure of weight `0`, then the parameter is
+  essentially tempered at every embedding.
 * `TauCeti.LocalCrossedWeilDeligneParameter.IsEssentiallyTempered.exists_smul_eq` and
   `TauCeti.LocalCrossedWeilDeligneParameter.exists_smul_eq_of_isPure_adjointComp`: **uniqueness of
   the completion** up to gauge.
@@ -111,6 +114,26 @@ variable (D) in
 def adjointCompIso : WeilDeligneParameter.Iso D.adjointComp D.toFiniteForm.adjointComp :=
   (D.toFiniteForm.adjointComp.transportIso
     (semidirectCotangentDualLieEquiv ρ).toLinearEquiv.symm).symm
+
+variable (D) in
+/-- The isomorphism `adjointCompIso` is the isomorphism of Lie algebras. -/
+@[simp]
+theorem adjointCompIso_apply (z : E ⊗[E] 𝔤) :
+    D.adjointCompIso z = semidirectCotangentDualLieEquiv ρ z := by
+  -- `adjointComp` is by definition a transport, and `rw` does not see through this definition in the
+  -- type of the isomorphism.
+  exact congrFun (D.toFiniteForm.adjointComp.coe_transportIso_symm
+    (semidirectCotangentDualLieEquiv ρ).toLinearEquiv.symm) z
+
+variable (D) in
+/-- The inverse of `adjointCompIso` is the inverse of the isomorphism of Lie algebras. -/
+@[simp]
+theorem adjointCompIso_symm_apply
+    (d : Module.Dual E (Bialgebra.CotangentSpace E (action ρ).coordinateHopfAlgebra)) :
+    D.adjointCompIso.symm d = (semidirectCotangentDualLieEquiv ρ).symm d := by
+  refine EquivLike.injective (semidirectCotangentDualLieEquiv ρ) ?_
+  rw [← D.adjointCompIso_apply, WeilDeligneParameter.Iso.apply_symm_apply,
+    LieEquiv.apply_symm_apply]
 
 variable (D) in
 /-- An element `w` acts on the adjoint composite by `z ↦ Ad(c w) (w • z)`. -/
@@ -193,6 +216,16 @@ theorem isEssentiallyTempered_iff_of_monodromy_eq_zero (hN : D.monodromy = 0)
   exact GroupWeilDeligneParameter.isEssentiallyTempered_iff_of_N_eq_zero
     (by rw [toFiniteForm_N, hN, map_zero]) χ ((WeilDeligneParameter.sq_eq_omega_iff _).mp hχ)
 
+/-- **The weights of an essentially tempered parameter.** Let `Φ` be a geometric Frobenius lift. If
+the parameter is essentially tempered at `ι`, then the `ι`-weight parts of the action of `Φ` on the
+adjoint composite are a monodromy grading of `ad N` centred at `0`. -/
+theorem IsEssentiallyTempered.isMonodromyGrading [IsAlgClosed E] (h : D.IsEssentiallyTempered ι)
+    {Φ : WeilGroup K} (hΦ : weilDegree K Φ = Multiplicative.ofAdd (-1)) :
+    D.adjointComp.N.IsMonodromyGrading 0
+      fun k ↦ iotaWeightPart ι (Nat.card 𝓀[K]) k (D.adjointComp.r Φ) :=
+  (D.adjointCompIso.isMonodromyGrading_iotaWeightPart_iff ι Φ).mpr <|
+    (isEssentiallyTempered_def.mp h).isMonodromyGrading Finite.one_lt_card.ne' hΦ
+
 end Basic
 
 /-! ### Algebraically closed coefficients -/
@@ -217,7 +250,7 @@ theorem isEssentiallyTempered_iff_isMonodromyGrading (hs : D.adjointComp.IsFrobe
     hΦ (finite_image_ker_weilDegree _ D.toFiniteForm.adjointComp.isOpen_ker)
     (D.adjointCompIso.isFrobeniusSemisimple_iff.mp hs)
 
-/-- **Purity implies essential temperedness at every embedding.** Let the adjoint composite be
+/-- **Pure adjoint composites and essential temperedness.** Let the adjoint composite be
 pure of weight `0` (for instance let the parameter be pure) and Frobenius semisimple. Then the
 parameter is essentially tempered at every `ι`. -/
 theorem isEssentiallyTempered_of_isPure_adjointComp (h : D.adjointComp.IsPure 0)
@@ -240,7 +273,7 @@ theorem IsEssentiallyTempered.exists_smul_eq (h : D.IsEssentiallyTempered ι)
   obtain ⟨Φ, hΦ⟩ := surjective_weilDegree K (Multiplicative.ofAdd (-1))
   exact exists_smul_eq_iff_exists_conj_toFiniteForm_eq.mpr <|
     (isEssentiallyTempered_def.mp h).exists_conj_eq h' (toFiniteForm_φ_eq_iff.mpr hc)
-      Finite.one_lt_card.ne' hΦ ((action ρ).lieSubalgebra_kerOfSurjective_coordinateInl E)
+      Finite.one_lt_card.ne' hΦ ((action ρ).lieSubalgebra_kerOfSurjective_coordinateInl_eq_top E)
 
 /-- **An essentially tempered parameter for an L-group is determined by its cocycle**: two
 parameters that are essentially tempered, possibly at different embeddings, are gauge equivalent
@@ -261,7 +294,7 @@ theorem exists_smul_eq_of_isPure_adjointComp (h : D.adjointComp.IsPure 0)
   exists_smul_eq_iff_exists_conj_toFiniteForm_eq.mpr <|
     exists_conj_eq_of_isPure_adjointComp_weilGroup (D.adjointCompIso.isPure_iff.mp h)
       (D'.adjointCompIso.isPure_iff.mp h') (toFiniteForm_φ_eq_iff.mpr hc)
-      ((action ρ).lieSubalgebra_kerOfSurjective_coordinateInl E)
+      ((action ρ).lieSubalgebra_kerOfSurjective_coordinateInl_eq_top E)
 
 /-- **A parameter for an L-group with pure adjoint composite is determined by its cocycle**: two
 parameters with adjoint composites pure of weight `0` are gauge equivalent exactly when their

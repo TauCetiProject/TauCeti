@@ -171,14 +171,13 @@ theorem exists_toFiniteForm_eq_iff {D : GroupWeilDeligneParameter E (WeilGroup K
   · rintro ⟨D₀, rfl⟩
     exact D₀.right_symm_semidirectPointsMulEquiv_toFiniteForm_φ
   let s := (semidirectPointsMulEquiv ρ E).symm.toMonoidHom.comp D.φ
-  let c := CrossedCocycle.ofSemidirectHom (η := η.toMonoidHom) s (MonoidHom.ext h)
+  let c := CrossedCocycle.semidirectHomEquiv.symm
+    (⟨s, MonoidHom.ext h⟩ : {s // rightHom.comp s = η.toMonoidHom})
+  have hc : c.toSemidirectHom = s := by
+    rw [← CrossedCocycle.coe_semidirectHomEquiv_apply, Equiv.apply_symm_apply]
   have hs (w) : semidirectPoint ρ E (c.toSemidirectHom w) = D.φ w := by
-    have hc : c.toSemidirectHom w = (semidirectPointsMulEquiv ρ E).symm (D.φ w) :=
-      SemidirectProduct.ext
-        ((CrossedCocycle.left_toSemidirectHom c w).trans
-          (CrossedCocycle.ofSemidirectHom_apply s _ w))
-        ((CrossedCocycle.right_toSemidirectHom c w).trans (h w).symm)
-    rw [hc, ← semidirectPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
+    rw [hc, ← semidirectPointsMulEquiv_apply]
+    exact MulEquiv.apply_symm_apply _ _
   obtain ⟨N, hd⟩ := EquivLike.surjective (semidirectLieEquiv ρ E) D.N
   have hN (w) : semidirectAdjoint ρ E (c.toSemidirectHom w) N =
       (weilUnramifiedHom K (residueCardUnit K E E) w : E) • N := by

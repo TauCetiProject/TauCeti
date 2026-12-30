@@ -25,7 +25,7 @@ the full Lie algebra of `L`: the differential of the first inclusion is bijectiv
 
 * `TauCeti.GrpObj.Action.kerOfSurjective_coordinateInl`: the normal factor is the kernel of the
   projection to the acting factor.
-* `TauCeti.GrpObj.Action.lieSubalgebra_kerOfSurjective_coordinateInl` and
+* `TauCeti.GrpObj.Action.lieSubalgebra_kerOfSurjective_coordinateInl_eq_top` and
   `TauCeti.GrpObj.Action.derivationComp_coordinateInl_bijective`: if the acting factor is
   unramified, then the normal factor has the full Lie algebra.
 -/
@@ -84,7 +84,7 @@ section Lie
 variable (B : Type*) [CommRing B] [Algebra k B] [Algebra.FormallyUnramified k K]
 
 /-- **The normal factor has the full Lie algebra** if the acting factor is unramified. -/
-theorem lieSubalgebra_kerOfSurjective_coordinateInl :
+theorem lieSubalgebra_kerOfSurjective_coordinateInl_eq_top :
     (HopfIdeal.kerOfSurjective A.coordinateInl.hom A.coordinateInl_surjective).lieSubalgebra
       (B := B) = ⊤ := by
   have : Subsingleton (Derivation k K (Bialgebra.CounitAlgebra k K B)) :=
@@ -99,7 +99,7 @@ theorem derivationComp_coordinateInl_bijective :
   refine ⟨derivationComp_injective_of_surjective _ A.coordinateInl_surjective, fun d ↦ ?_⟩
   have hd : d ∈ (derivationCompLieHom (B := B) A.coordinateInl.hom).range := by
     rw [← BialgHom.lieSubalgebra_kerOfSurjective _ A.coordinateInl_surjective,
-      lieSubalgebra_kerOfSurjective_coordinateInl]
+      lieSubalgebra_kerOfSurjective_coordinateInl_eq_top]
     exact LieSubalgebra.mem_top d
   simpa only [LieHom.mem_range, derivationCompLieHom_apply] using hd
 
