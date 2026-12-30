@@ -12,7 +12,6 @@ import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.PowAddSelf
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
-import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -208,8 +207,7 @@ private theorem translate {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
   have hx := (add_mem_cancel_right (IntermediateField.algebraMap_mem _ a)).mp hu
   have hy := (add_mem_cancel_right (mul_mem (IntermediateField.algebraMap_mem _ (a ^ p ^ n)) hx)).mp
     ((add_mem_cancel_right (IntermediateField.algebraMap_mem _ b)).mp hw)
-  exact h.of_mem_adjoin ((transcendental_add_algebraMap_iff a).2 h.transcendental_x)
-    (h.pow_add_self_eq ha hb) hx hy
+  exact h.of_mem_adjoin (h.pow_add_self_eq ha hb) hx hy
 
 include h hq
 

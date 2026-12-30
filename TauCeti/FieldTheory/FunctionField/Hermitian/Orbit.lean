@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Hermitian.Translation
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 import Mathlib.GroupTheory.Index
 import TauCeti.Algebra.GroupWithZero.Units.Finite
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.PowAddSelf
 import TauCeti.FieldTheory.FunctionField.Hermitian.Genus
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
@@ -18,10 +19,11 @@ import TauCeti.SetTheory.Cardinal.Finite
 /-!
 # A lower bound for the automorphism group of the Hermitian function field
 
-Let `K` have exponential characteristic `p`, let `q = p ^ n > 1`, and let `x, y` be Hermitian
-coordinates on `F / K`: `F = K(x, y)` with `x` transcendental and `y ^ q + y = x ^ (q + 1)`.
-Suppose that `K` contains a field `k₀` with `q²` elements, for instance `K = 𝔽_{q²}` or `K` an
-algebraic closure of `𝔽_p`. This file proves that `F / K` has at least
+Let `x, y` be Hermitian coordinates on `F / K` with parameter `q`: `F = K(x, y)` with `x`
+transcendental and `y ^ q + y = x ^ (q + 1)`. Suppose that `K` contains a field `k₀` with `q²`
+elements, for instance `K = 𝔽_{q²}` or `K` an algebraic closure of `𝔽_p`. Then `q = p ^ n` is a
+power of the characteristic `p` of `K`, which the proofs recover. This file proves that `F / K` has
+at least
 
 `q³ (q³ + 1) (q² - 1)`
 
@@ -95,9 +97,7 @@ private theorem scale {c : K} (hc : c ^ q ^ 2 = c) (hc0 : c ≠ 0) :
     (algebraMap K F (c ^ (q + 1)) * y)
   have hw := IntermediateField.mem_adjoin_pair_right K (algebraMap K F c * x)
     (algebraMap K F (c ^ (q + 1)) * y)
-  refine h.of_mem_adjoin (fun halg ↦ h.transcendental_x ?_) ?_ ?_ ?_
-  · exact IsAlgebraic.of_smul (z := x) (mem_nonZeroDivisors_of_ne_zero hc0)
-      (by rwa [Algebra.smul_def])
+  refine h.of_mem_adjoin ?_ ?_ ?_
   · rw [mul_pow, mul_pow, ← map_pow, ← map_pow, hd]
     linear_combination algebraMap K F (c ^ (q + 1)) * h.equation
   · convert mul_mem (IntermediateField.algebraMap_mem _ c⁻¹) hu using 1
@@ -107,17 +107,11 @@ private theorem scale {c : K} (hc : c ^ q ^ 2 = c) (hc0 : c ≠ 0) :
 
 include h in
 /-- `x / y` and `1 / y` are again Hermitian coordinates. -/
-private theorem invert (hq : 1 < q) : IsHermitianCoordinates K q (x / y) y⁻¹ := by
-  have hx0 := h.transcendental_x.ne_zero
+private theorem invert : IsHermitianCoordinates K q (x / y) y⁻¹ := by
   have hy0 := h.transcendental_y.ne_zero
   have hu := IntermediateField.mem_adjoin_pair_left K (x / y) y⁻¹
   have hw := IntermediateField.mem_adjoin_pair_right K (x / y) y⁻¹
-  refine h.of_mem_adjoin ?_ ?_ ?_ ?_
-  · -- `x / y` has order `-q + (q + 1) = 1` at the pole of `x`, so it is not a constant.
-    obtain ⟨P, hP, -⟩ := h.existsUnique_ord_x_neg hq
-    refine P.transcendental_of_ord_ne_zero ?_
-    rw [P.ord_div hx0 hy0, h.ord_x_eq_of_ord_x_neg hq hP, h.ord_y_eq_of_ord_x_neg hq hP]
-    omega
+  refine h.of_mem_adjoin ?_ ?_ ?_
   · rw [div_pow, inv_pow, ← h.equation]
     field_simp
     ring
@@ -170,7 +164,7 @@ theorem scaling_inv {c : K} (hc : c ^ q ^ 2 = c) (hc0 : c ≠ 0) :
 `y⁻¹ ^ q + y⁻¹ = (y + y ^ q) / y ^ (q + 1) = (x / y) ^ (q + 1)`, the pair `(x / y, 1 / y)` again
 consists of Hermitian coordinates. -/
 noncomputable def inversion : F ≃ₐ[K] F :=
-  h.algEquiv (h.invert hq) hq
+  h.algEquiv h.invert hq
 
 /-- The inversion maps `x` to `x / y`. -/
 @[simp]
@@ -211,8 +205,16 @@ end Place
 
 section Count
 
-variable {p n : ℕ} [ExpChar K p] (h : IsHermitianCoordinates K (p ^ n) x y)
+variable {q : ℕ} (h : IsHermitianCoordinates K q x y)
 variable {k₀ : Type*} [Field k₀] [Algebra k₀ K]
+
+/-- If `K` contains a field `k₀` with `q²` elements, `q ≠ 0`, then `q = p ^ n` is a power of the
+characteristic `p` of `k₀`, which is the exponential characteristic of `K`. -/
+private theorem exists_expChar_pow_eq (hq : q ≠ 0) (hk₀ : Nat.card k₀ = q ^ 2) :
+    ∃ p n : ℕ, ExpChar K p ∧ q = p ^ n := by
+  obtain ⟨p, n, hp, _, rfl⟩ := FiniteField.exists_prime_charP_eq_pow hq two_ne_zero hk₀
+  have := ExpChar.prime (R := k₀) hp
+  exact ⟨p, n, expChar_of_injective_algebraMap (algebraMap k₀ K).injective p, rfl⟩
 
 include h
 
@@ -221,10 +223,13 @@ and `K` contains a field `k₀` with `q²` elements: the scalings by the `q² - 
 `k₀`, composed with the `q³` translations with parameters in `k₀`, are pairwise distinct and fix
 the pole. -/
 theorem le_natCard_stabilizer {P : Place K F} [Finite (MulAction.stabilizer (F ≃ₐ[K] F) P)]
-    (hk₀ : Nat.card k₀ = (p ^ n) ^ 2) (hP : P.ord x < 0) :
-    (p ^ n) ^ 3 * ((p ^ n) ^ 2 - 1) ≤ Nat.card (MulAction.stabilizer (F ≃ₐ[K] F) P) := by
-  have hq : 1 < p ^ n := one_lt_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hk₀
-  have := finite_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hk₀
+    (hk₀ : Nat.card k₀ = q ^ 2) (hP : P.ord x < 0) :
+    q ^ 3 * (q ^ 2 - 1) ≤ Nat.card (MulAction.stabilizer (F ≃ₐ[K] F) P) := by
+  rcases eq_or_ne q 0 with rfl | hq0
+  · simp
+  have hq : 1 < q := one_lt_of_natCard_eq_pow hq0 hk₀
+  have := finite_of_natCard_eq_pow hq0 hk₀
+  obtain ⟨p, n, _, rfl⟩ := exists_expChar_pow_eq (K := K) hq0 hk₀
   -- The parameters in `k₀` are parameters in `K`.
   have hpow (a : k₀) : algebraMap k₀ K a ^ (p ^ n) ^ 2 = algebraMap k₀ K a :=
     hk₀ ▸ map_pow_natCard _ a
@@ -266,10 +271,13 @@ contains a field `k₀` with `q²` elements: besides the pole itself, it contain
 `q³` translations `σ_{a,b}` with parameters in `k₀`, the image under `σ_{a,b}` and the inversion,
 at which `x + a` and `y + a ^ q x + b` vanish. -/
 theorem le_ncard_orbit {P : Place K F} [Finite (MulAction.orbit (F ≃ₐ[K] F) P)]
-    (hk₀ : Nat.card k₀ = (p ^ n) ^ 2) (hP : P.ord x < 0) :
-    (p ^ n) ^ 3 + 1 ≤ (MulAction.orbit (F ≃ₐ[K] F) P).ncard := by
-  have hq : 1 < p ^ n := one_lt_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hk₀
-  have := finite_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hk₀
+    (hk₀ : Nat.card k₀ = q ^ 2) (hP : P.ord x < 0) :
+    q ^ 3 + 1 ≤ (MulAction.orbit (F ≃ₐ[K] F) P).ncard := by
+  rcases eq_or_ne q 0 with rfl | hq0
+  · exact (Set.ncard_pos (Set.toFinite _)).mpr ⟨P, MulAction.mem_orbit_self P⟩
+  have hq : 1 < q := one_lt_of_natCard_eq_pow hq0 hk₀
+  have := finite_of_natCard_eq_pow hq0 hk₀
+  obtain ⟨p, n, _, rfl⟩ := exists_expChar_pow_eq (K := K) hq0 hk₀
   -- The translation `σ_{a,b}`, for parameters in `k₀`.
   let σ (ab : {ab : k₀ × k₀ // ab.2 ^ p ^ n + ab.2 = ab.1 ^ (p ^ n + 1)}) : F ≃ₐ[K] F :=
     h.translation hq (hk₀ ▸ map_pow_natCard _ ab.val.1)
@@ -317,10 +325,11 @@ contains a field `k₀` with `q²` elements and `F / K` has finitely many automo
 least `q³ (q² - 1) (q³ + 1)` of them, the order of `PGU₃(q)`. By the orbit-stabilizer theorem
 this is `TauCeti.IsHermitianCoordinates.le_natCard_stabilizer` times
 `TauCeti.IsHermitianCoordinates.le_ncard_orbit`. -/
-theorem le_natCard_algEquiv [Finite (F ≃ₐ[K] F)] (hk₀ : Nat.card k₀ = (p ^ n) ^ 2) :
-    (p ^ n) ^ 3 * ((p ^ n) ^ 2 - 1) * ((p ^ n) ^ 3 + 1) ≤ Nat.card (F ≃ₐ[K] F) := by
-  obtain ⟨P, hP, -⟩ := h.existsUnique_ord_x_neg
-    (one_lt_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hk₀)
+theorem le_natCard_algEquiv [Finite (F ≃ₐ[K] F)] (hk₀ : Nat.card k₀ = q ^ 2) :
+    q ^ 3 * (q ^ 2 - 1) * (q ^ 3 + 1) ≤ Nat.card (F ≃ₐ[K] F) := by
+  rcases eq_or_ne q 0 with rfl | hq0
+  · simp
+  obtain ⟨P, hP, -⟩ := h.existsUnique_ord_x_neg (one_lt_of_natCard_eq_pow hq0 hk₀)
   have := (Finite.finite_mulAction_orbit (M := F ≃ₐ[K] F) P).to_subtype
   rw [← (MulAction.stabilizer (F ≃ₐ[K] F) P).card_mul_index, MulAction.index_stabilizer]
   exact Nat.mul_le_mul (h.le_natCard_stabilizer hk₀ hP) (h.le_ncard_orbit hk₀ hP)
@@ -328,13 +337,12 @@ theorem le_natCard_algEquiv [Finite (F ≃ₐ[K] F)] (hk₀ : Nat.card k₀ = (p
 end Count
 
 /-- **The Hermitian curve `y ^ 3 + y = x ^ 4` has at least `6048` automorphisms**, the order of
-`PGU₃(3)`, when `K` has characteristic `3` and contains a field `k₀` with `9` elements, and
-`F / K` has finitely many automorphisms. This is
+`PGU₃(3)`, when `K` contains a field `k₀` with `9` elements, so that `K` has characteristic `3`,
+and `F / K` has finitely many automorphisms. This is
 `TauCeti.IsHermitianCoordinates.le_natCard_algEquiv` for `q = 3`. -/
-theorem six_thousand_forty_eight_le_natCard_algEquiv [ExpChar K 3] [Finite (F ≃ₐ[K] F)]
+theorem six_thousand_forty_eight_le_natCard_algEquiv [Finite (F ≃ₐ[K] F)]
     {k₀ : Type*} [Field k₀] [Algebra k₀ K] (h : IsHermitianCoordinates K 3 x y)
     (hk₀ : Nat.card k₀ = 9) : 6048 ≤ Nat.card (F ≃ₐ[K] F) := by
-  have h' : IsHermitianCoordinates K (3 ^ 1) x y := by rwa [pow_one]
-  simpa using h'.le_natCard_algEquiv (p := 3) (n := 1) (by rw [hk₀]; norm_num)
+  simpa using h.le_natCard_algEquiv (by rw [hk₀]; norm_num)
 
 end TauCeti.IsHermitianCoordinates

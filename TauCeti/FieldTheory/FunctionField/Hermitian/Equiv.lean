@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Hermitian.Basic
-import Mathlib.RingTheory.AdjoinRoot
+import Mathlib.RingTheory.IsAdjoinRoot
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.RatFunc.Transcendental
 
@@ -34,9 +34,8 @@ maps to `L` by `T ↦ w`, and this map is onto because `u` and `w` generate `L`.
 
 ## Main results
 
-* `TauCeti.IsHermitianCoordinates.of_mem_adjoin`: a transcendental `u` and a `w` with
-  `w ^ q + w = u ^ (q + 1)` are Hermitian coordinates on `F` as soon as `x` and `y` are
-  rational functions of them.
+* `TauCeti.IsHermitianCoordinates.of_mem_adjoin`: `u` and `w` with `w ^ q + w = u ^ (q + 1)`
+  are Hermitian coordinates on `F` as soon as `x` and `y` are rational functions of them.
 * `TauCeti.IsHermitianCoordinates.algEquiv_apply_x` and
   `TauCeti.IsHermitianCoordinates.algEquiv_apply_y`: the values on the coordinates.
 * `TauCeti.IsHermitianCoordinates.eq_algEquiv_iff`: an isomorphism is
@@ -63,58 +62,76 @@ variable {K F L M : Type*} [Field K] [Field F] [Field L] [Field M]
 variable [Algebra K F] [Algebra K L] [Algebra K M]
 variable {q : ℕ} {x y : F} {u w : L}
 
-/-- **Recognizing Hermitian coordinates**: if `u` is transcendental, `w ^ q + w = u ^ (q + 1)`,
-and the Hermitian coordinates `x, y` of `F` are rational functions of `u` and `w`, then `u, w` are
-Hermitian coordinates of `F` as well. -/
-theorem of_mem_adjoin (h : IsHermitianCoordinates K q x y) {u w : F} (hu : Transcendental K u)
+/-- **Recognizing Hermitian coordinates**: if `w ^ q + w = u ^ (q + 1)` and the Hermitian
+coordinates `x, y` of `F` are rational functions of `u` and `w`, then `u, w` are Hermitian
+coordinates of `F` as well. The transcendence of `u` is automatic: if `u` were algebraic, so would
+be `w`, and then all of `F = K(u, w)`, although `x` is transcendental. -/
+theorem of_mem_adjoin (h : IsHermitianCoordinates K q x y) {u w : F}
     (hw : w ^ q + w = u ^ (q + 1)) (hx : x ∈ K⟮u, w⟯) (hy : y ∈ K⟮u, w⟯) :
-    IsHermitianCoordinates K q u w where
-  transcendental_x := hu
-  adjoin_eq_top := by
+    IsHermitianCoordinates K q u w := by
+  have htop : K⟮u, w⟯ = ⊤ := by
     rw [eq_top_iff, ← h.adjoin_eq_top, IntermediateField.adjoin_le_iff]
     rintro z (rfl | rfl)
     exacts [hx, hy]
-  equation := hw
+  refine ⟨fun hu ↦ h.transcendental_x ?_, htop, hw⟩
+  -- `w` is algebraic, since `T ^ q + T` is nonconstant and maps `w` to the algebraic `u ^ (q + 1)`.
+  have hT : (X ^ q + X : K[X]).natDegree ≠ 0 ∧ (X ^ q + X : K[X]).leadingCoeff ≠ 0 := by
+    rcases lt_or_ge 1 q with hq | hq
+    · have hdeg : (X : K[X]).degree < q := by simpa using hq
+      rw [natDegree_add_eq_left_of_degree_lt (by simpa using hdeg), natDegree_X_pow,
+        (monic_X_pow_add hdeg).leadingCoeff]
+      exact ⟨by omega, one_ne_zero⟩
+    interval_cases q
+    · rw [pow_zero, add_comm, ← C_1, natDegree_X_add_C, leadingCoeff_X_add_C]
+      exact ⟨one_ne_zero, one_ne_zero⟩
+    · -- For `q = 1`, the Hermitian equation `2 y = x ^ 2` forces `2 ≠ 0`.
+      have h2 : (2 : K) ≠ 0 := fun h2 ↦ h.transcendental_x.ne_zero <|
+        (pow_eq_zero_iff two_ne_zero).mp <| by
+          rw [← h.equation, pow_one, ← two_mul, ← map_ofNat (algebraMap K F), h2, map_zero,
+            zero_mul]
+      rw [pow_one, ← two_mul, ← C_ofNat, natDegree_C_mul_X _ h2, leadingCoeff_C_mul_X]
+      exact ⟨one_ne_zero, h2⟩
+  have hw' : IsAlgebraic K w := .of_aeval (X ^ q + X) hT.1 (mem_nonZeroDivisors_of_ne_zero hT.2)
+    (by simpa [hw] using hu.pow (q + 1))
+  -- Hence `K(u, w)` is algebraic over `K`, and it contains `x`.
+  have := IntermediateField.isAlgebraic_adjoin (K := K) (S := {u, w}) (by
+    rintro z (rfl | rfl)
+    exacts [hu.isIntegral, hw'.isIntegral])
+  exact (Algebra.IsAlgebraic.isAlgebraic (⟨x, hx⟩ : K⟮u, w⟯)).algHom K⟮u, w⟯.val
 
 section Lift
 
 variable (h : IsHermitianCoordinates K q x y)
-include h
 
-/-- The identification of `F` with `K(x)[T] / (T ^ q + T - x ^ (q + 1))`. -/
-private noncomputable def adjoinRootEquiv : AdjoinRoot (minpoly K⟮x⟯ y) ≃ₐ[K⟮x⟯] F :=
-  (IntermediateField.adjoinRootEquivAdjoin K⟮x⟯ h.isIntegral_adjoin_x).trans
-    ((IntermediateField.equivOfEq h.adjoin_adjoin_eq_top).trans IntermediateField.topEquiv)
-
-private theorem adjoinRootEquiv_root : h.adjoinRootEquiv (AdjoinRoot.root _) = y := by
-  simp [adjoinRootEquiv, IntermediateField.adjoinRootEquivAdjoin_apply_root]
+/-- The presentation `F = K(x)[T] / (minpoly K(x) y)`, as `y` generates `F` over `K(x)`. -/
+private noncomputable abbrev isAdjoinRoot : IsAdjoinRoot F (minpoly K⟮x⟯ y) :=
+  .mkOfPrimitiveElement h.isIntegral_adjoin_x h.adjoin_adjoin_eq_top
 
 variable (hq : 1 < q) (hu : Transcendental K u) (hw : w ^ q + w = u ^ (q + 1))
+include hq hw
 
-include hq hw in
 /-- `w` is a root of the image of the minimal polynomial of `y` under `x ↦ u`. -/
 private theorem eval₂_minpoly :
     (minpoly K⟮x⟯ y).eval₂ (h.transcendental_x.algHomAdjoin hu) w = 0 := by
   simpa [h.minpoly_adjoin_x hq, sub_eq_zero, eval₂_pow] using hw
 
-/-- The `K`-algebra map `F → L` with `x ↦ u` and `y ↦ w`, before it is shown to be bijective. -/
-private noncomputable def liftAlgHom : F →ₐ[K] L :=
-  (AdjoinRoot.liftAlgHom _ _ _ (h.eval₂_minpoly hq hu hw)).comp
-    ((h.adjoinRootEquiv).symm.restrictScalars K).toAlgHom
-
-private theorem liftAlgHom_algebraMap (z : K⟮x⟯) :
-    h.liftAlgHom hq hu hw (algebraMap K⟮x⟯ F z) = h.transcendental_x.algHomAdjoin hu z := by
-  rw [← (h.adjoinRootEquiv).commutes z]
-  simp [liftAlgHom, AdjoinRoot.algebraMap_eq]
+/-- The `K`-algebra map `F → L` with `x ↦ u` and `y ↦ w`, before it is shown to be bijective: the
+lift of `x ↦ u` along the presentation `TauCeti.IsHermitianCoordinates.isAdjoinRoot`. -/
+private noncomputable def liftAlgHom : F →ₐ[K] L where
+  __ := h.isAdjoinRoot.lift _ w (h.eval₂_minpoly hq hu hw)
+  commutes' a := by
+    rw [IsScalarTower.algebraMap_apply K K⟮x⟯ F]
+    exact (h.isAdjoinRoot.lift_algebraMap _ _).trans (AlgHom.commutes _ a)
 
 private theorem liftAlgHom_apply_x : h.liftAlgHom hq hu hw x = u := by
-  have := h.liftAlgHom_algebraMap hq hu hw (IntermediateField.AdjoinSimple.gen K x)
-  rwa [IntermediateField.AdjoinSimple.algebraMap_gen, Transcendental.algHomAdjoin_gen] at this
+  have := h.isAdjoinRoot.lift_algebraMap (h.eval₂_minpoly hq hu hw)
+    (IntermediateField.AdjoinSimple.gen K x)
+  rw [IntermediateField.AdjoinSimple.algebraMap_gen] at this
+  exact this.trans (h.transcendental_x.algHomAdjoin_gen hu)
 
 private theorem liftAlgHom_apply_y : h.liftAlgHom hq hu hw y = w := by
-  have : h.liftAlgHom hq hu hw (h.adjoinRootEquiv (AdjoinRoot.root _)) = w := by
-    simp [liftAlgHom]
-  rwa [h.adjoinRootEquiv_root] at this
+  have := h.isAdjoinRoot.lift_root (h.eval₂_minpoly hq hu hw)
+  rwa [IsAdjoinRoot.mkOfAdjoinEqTop_root] at this
 
 end Lift
 
