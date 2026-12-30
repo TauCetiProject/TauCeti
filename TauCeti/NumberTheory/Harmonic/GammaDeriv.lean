@@ -155,12 +155,9 @@ theorem eulerMascheroniConstant_eq_integral_one_div_one_add_sub_exp_neg_div :
     have h := integral_Ioi_of_hasDerivAt_of_tendsto' (a := 1) (m := 0)
       (f := fun t : ℝ ↦ log t - log (t + 1)) (fun t ht ↦ by
         have ht0 : 0 < t := one_pos.trans_le ht
-        have h1 := (hasDerivAt_log ht0.ne').sub
-          (((hasDerivAt_id t).add_const 1).log (by simp; linarith))
-        convert h1 using 1
-        · ext y
-          simp
-        · rw [one_div, id, add_comm]) integrableOn_one_div_sub_one_div_one_add
+        exact ((hasDerivAt_log ht0.ne').sub (((hasDerivAt_id' t).add_const 1).log
+          (by linarith))).congr_deriv (by ring))
+        integrableOn_one_div_sub_one_div_one_add
       (by simpa using (tendsto_log_comp_add_sub_log 1).neg)
     rw [h, one_add_one_eq_two, log_one, zero_sub, zero_sub, neg_neg]
   rw [← Ioc_union_Ioi_eq_Ioi zero_le_one, setIntegral_union Ioc_disjoint_Ioi_same

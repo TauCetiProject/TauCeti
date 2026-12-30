@@ -9,8 +9,10 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import TauCeti.Analysis.SpecialFunctions.ExpIntegral.IntegralRepresentations
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
+import TauCeti.Analysis.SpecialFunctions.Integrals.Frullani.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Substitution
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -30,7 +32,7 @@ representations (DLMF 5.9.12–5.9.14 and 5.9.16)
 ```
 
 and Euler's constant is `γ = ∫₀^∞ (e^{−t}/(1 − e^{−t}) − e^{−t}/t) dt` (DLMF 5.9.18). Every
-integral converges absolutely; each formula comes with the integrability of its integrand.
+integral converges absolutely, and each formula comes with the integrability of its integrand.
 
 All of them are transforms of Gauss' integral `ψ(z) + γ = ∫_{x > 1} (x⁻¹ − x^{−z})/(x − 1) dx`
 (`Complex.digamma_add_eulerMascheroniConstant_eq_integral`). The substitutions `x = e^t`, then
@@ -38,16 +40,18 @@ All of them are transforms of Gauss' integral `ψ(z) + γ = ∫_{x > 1} (x⁻¹ 
 `∫₀^∞ (1/(1 + t) − e^{−t}) dt/t`
 (`TauCeti.eulerMascheroniConstant_eq_integral_one_div_one_add_sub_exp_neg_div`). For the second and
 third lines, the integrand of the first is the Frullani integrand `(e^{−t} − e^{−zt})/t`, whose
-integral is `log z` (`Complex.integral_Ioi_inv_mul_exp_neg_mul_sub`), plus `e^{−t} − e^{−zt}` times
-the kernel `1/(1 − e^{−t}) − 1/t`. With `K` the Laplace transform of the kernel this reads
-`ψ(z) + γ = log z + K(1) − K(z)`. The kernel takes values in `[0, 1]`, so `|K(x)| ≤ 1/x` for real
-`x > 0`; since also `ψ(x) − log x → 0`, letting `x → ∞` gives `K(1) = γ`.
+integral is `log z` (`Complex.integral_Ioi_inv_mul_exp_neg_mul_sub`), minus `e^{−t} − e^{−zt}` times
+the kernel `1/t − 1/(1 − e^{−t})`. With `L(w) = ∫₀^∞ (1/t − 1/(1 − e^{−t})) e^{−tw} dt` the Laplace
+transform of the kernel this reads `ψ(z) + γ = log z − L(1) + L(z)`. The kernel takes values in
+`[−1, 0]` (`TauCeti.abs_one_div_sub_one_div_one_sub_exp_neg_le`), so `|L(x)| ≤ 1/x` for real
+`x > 0`; since also `ψ(x) − log x → 0`, letting `x → ∞` gives `L(1) = −γ`.
 
 ## Main results
 
 * `Complex.digamma_add_eulerMascheroniConstant_eq_integral_exp_neg`,
   `Complex.digamma_add_eulerMascheroniConstant_eq_intervalIntegral`: the two forms of DLMF 5.9.16.
-* `TauCeti.eulerMascheroniConstant_eq_integral_exp_neg_div_one_sub_exp_neg_sub_exp_neg_div`:
+* `TauCeti.integrableOn_exp_neg_div_one_sub_exp_neg_sub_exp_neg_div`,
+  `TauCeti.eulerMascheroniConstant_eq_integral_exp_neg_div_one_sub_exp_neg_sub_exp_neg_div`:
   `γ = ∫₀^∞ (e^{−t}/(1 − e^{−t}) − e^{−t}/t) dt`, the last integral of DLMF 5.9.18.
 * `Complex.digamma_eq_log_add_integral`: DLMF 5.9.13.
 * `Complex.digamma_eq_integral`: Gauss' integral, DLMF 5.9.12.
@@ -79,9 +83,7 @@ private theorem exp_smul_inv_sub_cpow_neg_div_sub_one (z : ℂ) (t : ℝ) :
   rcases eq_or_ne t 0 with rfl | ht
   · simp
   have h1 : (Real.exp t : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.exp_pos t).ne'
-  have h2 : (Real.exp t : ℂ) - 1 ≠ 0 := by
-    rw [sub_ne_zero, ← ofReal_one, Ne, ofReal_inj]
-    exact (Real.exp_eq_one_iff t).not.2 ht
+  have h2 : (Real.exp t : ℂ) - 1 ≠ 0 := by exact_mod_cast Real.exp_sub_one_ne_zero ht
   rw [real_smul, TauCeti.ofReal_exp_cpow, Real.exp_neg, ofReal_inv,
     show (t : ℂ) * -z = -z * t by ring]
   field_simp
@@ -145,31 +147,13 @@ theorem digamma_add_eulerMascheroniConstant_eq_intervalIntegral {z : ℂ} (hz : 
 
 /-! ### The kernel `1/t − 1/(1 − e^{−t})` -/
 
-/-- The kernel satisfies `|1/t − 1/(1 − e^{−t})| ≤ 1`; for `t ≠ 0` its values lie in `[−1, 0]`, and
-at `t = 0` it is `0`. -/
-private theorem abs_one_div_sub_one_div_one_sub_exp_neg_le (t : ℝ) :
-    |1 / t - 1 / (1 - Real.exp (-t))| ≤ 1 := by
-  rcases eq_or_ne t 0 with rfl | ht
-  · simp
-  have hd : 0 < t * (1 - Real.exp (-t)) := by
-    rcases ht.lt_or_gt with ht | ht
-    · exact mul_pos_of_neg_of_neg ht (sub_neg.2 (Real.one_lt_exp_iff.2 (neg_pos.2 ht)))
-    · exact mul_pos ht (sub_pos.2 (Real.exp_lt_one_iff.2 (neg_lt_zero.2 ht)))
-  have h₁ := Real.add_one_le_exp (-t)
-  have h₂ : (t + 1) * Real.exp (-t) ≤ 1 := by
-    calc (t + 1) * Real.exp (-t) ≤ Real.exp t * Real.exp (-t) :=
-          mul_le_mul_of_nonneg_right (by linarith [Real.add_one_le_exp t]) (Real.exp_pos _).le
-      _ = 1 := by rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-  rw [abs_le, div_sub_div _ _ ht (right_ne_zero_of_mul hd.ne'), le_div_iff₀ hd, div_le_iff₀ hd]
-  constructor <;> nlinarith
-
 /-- The integrand `(1/t − 1/(1 − e^{−t})) e^{−tz}` is at most `e^{−t Re z}` in norm. -/
 private theorem norm_one_div_sub_one_div_one_sub_exp_neg_mul_exp_le (z : ℂ) (t : ℝ) :
     ‖((1 / t - 1 / (1 - Real.exp (-t)) : ℝ) : ℂ) * exp (-t * z)‖ ≤ Real.exp (-z.re * t) := by
   rw [norm_mul, norm_real, Real.norm_eq_abs, norm_exp]
   calc _ ≤ 1 * Real.exp (-t * z).re := by
         gcongr
-        exact abs_one_div_sub_one_div_one_sub_exp_neg_le t
+        exact TauCeti.abs_one_div_sub_one_div_one_sub_exp_neg_le t
     _ = Real.exp (-z.re * t) := by
         rw [one_mul]
         congr 1
@@ -198,8 +182,8 @@ private theorem norm_integral_one_div_sub_one_div_one_sub_exp_neg_mul_exp_le {x 
 
 /-! ### Euler's constant, DLMF 5.9.13 and Gauss' integral -/
 
-/-- The integrand of DLMF 5.9.16 splits as the Frullani integrand plus `e^{−t} − e^{−zt}` times the
-kernel `1/(1 − e^{−t}) − 1/t`. -/
+/-- The integrand of DLMF 5.9.16 splits as the Frullani integrand minus `e^{−t} − e^{−zt}` times the
+kernel `1/t − 1/(1 − e^{−t})`. -/
 private theorem exp_neg_sub_exp_neg_mul_div_eq (z : ℂ) (t : ℝ) :
     (Real.exp (-t) - exp (-z * t)) / (1 - Real.exp (-t)) =
       (t : ℂ)⁻¹ * (exp (-(1 * t)) - exp (-(z * t))) -
@@ -207,9 +191,7 @@ private theorem exp_neg_sub_exp_neg_mul_div_eq (z : ℂ) (t : ℝ) :
         ((1 / t - 1 / (1 - Real.exp (-t)) : ℝ) : ℂ) * exp (-t * z) := by
   rcases eq_or_ne t 0 with rfl | ht
   · simp
-  have h1 : (1 : ℂ) - Real.exp (-t) ≠ 0 := by
-    rw [← ofReal_one, ← ofReal_sub, ofReal_ne_zero, sub_ne_zero]
-    exact Ne.symm ((Real.exp_eq_one_iff (-t)).not.2 (neg_ne_zero.2 ht))
+  have h1 : (1 : ℂ) - Real.exp (-t) ≠ 0 := by exact_mod_cast Real.one_sub_exp_neg_ne_zero ht
   have ht' : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht
   rw [ofReal_exp, ofReal_neg] at h1 ⊢
   push_cast
@@ -264,6 +246,17 @@ end Complex
 
 namespace TauCeti
 
+/-- The integrand `e^{−t}/(1 − e^{−t}) − e^{−t}/t` of DLMF 5.9.18 is integrable on `(0, ∞)`;
+neither of its two terms is integrable near `0`. -/
+theorem integrableOn_exp_neg_div_one_sub_exp_neg_sub_exp_neg_div :
+    IntegrableOn (fun t : ℝ ↦ Real.exp (-t) / (1 - Real.exp (-t)) - Real.exp (-t) / t) (Ioi 0) := by
+  refine Integrable.mono' (exp_neg_integrableOn_Ioi 0 one_pos)
+    (Measurable.aestronglyMeasurable (by fun_prop)) (Eventually.of_forall fun t ↦ ?_)
+  rw [show Real.exp (-t) / (1 - Real.exp (-t)) - Real.exp (-t) / t =
+      -(1 / t - 1 / (1 - Real.exp (-t))) * Real.exp (-t) by ring, norm_mul, norm_neg,
+    Real.norm_eq_abs, Real.norm_of_nonneg (Real.exp_pos _).le, neg_mul, one_mul]
+  exact mul_le_of_le_one_left (Real.exp_pos _).le (abs_one_div_sub_one_div_one_sub_exp_neg_le t)
+
 /-- **Euler's constant as a Laplace-type integral** (DLMF 5.9.18):
 `γ = ∫₀^∞ (e^{−t}/(1 − e^{−t}) − e^{−t}/t) dt`. -/
 theorem eulerMascheroniConstant_eq_integral_exp_neg_div_one_sub_exp_neg_sub_exp_neg_div :
@@ -296,9 +289,7 @@ private theorem exp_neg_div_sub_exp_neg_mul_div_eq (z : ℂ) (t : ℝ) :
         ((1 / t - 1 / (1 - Real.exp (-t)) : ℝ) : ℂ) * exp (-t * 1) := by
   rcases eq_or_ne t 0 with rfl | ht
   · simp
-  have h1 : (1 : ℂ) - Real.exp (-t) ≠ 0 := by
-    rw [← ofReal_one, ← ofReal_sub, ofReal_ne_zero, sub_ne_zero]
-    exact Ne.symm ((Real.exp_eq_one_iff (-t)).not.2 (neg_ne_zero.2 ht))
+  have h1 : (1 : ℂ) - Real.exp (-t) ≠ 0 := by exact_mod_cast Real.one_sub_exp_neg_ne_zero ht
   have ht' : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht
   rw [ofReal_exp, ofReal_neg] at h1 ⊢
   push_cast
