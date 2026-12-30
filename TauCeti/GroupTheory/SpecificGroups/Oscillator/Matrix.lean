@@ -105,8 +105,7 @@ theorem toMatrix_eq_toMatrix_iff {g h : Oscillator} :
 
 /-- The matrix realization sends the identity oscillator to the identity matrix. -/
 @[simp] theorem toMatrix_one : toMatrix 1 = 1 := by
-  ext i j : 2
-  fin_cases i <;> fin_cases j <;> simp [toMatrix_def]
+  simp [toMatrix_def, Matrix.one_fin_three]
 
 /-- **Kernel of the matrix realization**: `toMatrix g = 1` exactly when `w = 0`, `δ = 0` and the
 angle is an integer multiple of `2π`. -/
