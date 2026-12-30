@@ -22,11 +22,11 @@ Let `f : X ⟶ S` be a smooth proper family of geometrically connected curves ov
 scheme, with a section `s`. The line bundle `𝒪(s)` has degree one on every fibre, so it is ample on
 every fibre, and hence relatively ample (`isRelativelyAmple_mk_sectionDivisorLineBundle`).
 
-On a smooth proper family of curves with a relatively ample class, the functor of relative effective
-Cartier divisors of degree `d` is representable for every `d`
-(`isRepresentable_relativeEffectiveCartierDegreeSubfunctor_of_isRelativelyAmple`). In particular
-this holds for a family with a section
-(`isRepresentable_relativeEffectiveCartierDegreeSubfunctor_of_section`).
+Hence the functor of relative effective Cartier divisors of degree `d` of a family with a section
+is representable for every `d`
+(`isRepresentable_relativeEffectiveCartierDegreeSubfunctor_of_section`), by the representability
+for a relatively ample class
+(`isRepresentable_relativeEffectiveCartierDegreeSubfunctor_of_isRelativelyAmple`).
 
 ## References
 
@@ -43,18 +43,7 @@ namespace TauCeti.AlgebraicGeometry
 universe u
 
 variable {X S : Scheme.{u}} {f : X ⟶ S} [IsProper f] [SmoothOfRelativeDimension 1 f]
-
-/-- **Divisors on a family of curves with a relatively ample class.** Let `f` be a proper morphism,
-smooth of relative dimension one, over an arbitrary scheme. If `f` has a relatively ample
-line-bundle class, its functor of relative effective Cartier divisors of degree `d` is representable
-for every `d`. The fibres need not be connected. -/
-theorem isRepresentable_relativeEffectiveCartierDegreeSubfunctor_of_isRelativelyAmple
-    {a : LineBundleClass X} (ha : a.IsRelativelyAmple f) (d : ℕ) :
-    (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.IsRepresentable :=
-  have := Hilbert.isRepresentable_hilbertFunctor_of_isRelativelyAmple ha d
-  isRepresentable_of_natIso _ (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor f d)
-
-variable [GeometricallyConnected f] {s : S ⟶ X}
+  [GeometricallyConnected f] {s : S ⟶ X}
 
 /-- **A section of a family of curves is relatively ample.** For a section `s` of a smooth proper
 family of geometrically connected curves, the class of `𝒪(s)` is relatively ample. -/

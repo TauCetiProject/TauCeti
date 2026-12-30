@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -38,9 +38,17 @@ the first cohomology vanishes. As long as there are two independent sections, th
 the points is not a zero, and subtracting it removes one independent section and creates no first
 cohomology.
 
+The point-subtraction induction and
+`InvertibleSheaf.exists_nonspecial_finrank_cohomology_zero_eq_one` are adapted from the Jacobian
+Challenge of A. Delaval, J. Xu and S. Xu. Choosing the point by counting zeros among finitely many
+given points is new here.
+
 ## References
 
 * J. S. Milne, *Jacobian Varieties*, in *Arithmetic Geometry*, §4.
+* A. Delaval, J. Xu and S. Xu, [Jacobian Challenge][JacobianChallenge].
+
+[JacobianChallenge]: https://github.com/frenzymath/Jacobian-Challenge
 -/
 
 public section

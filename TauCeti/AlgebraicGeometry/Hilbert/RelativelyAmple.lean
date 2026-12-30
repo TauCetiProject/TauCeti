@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Hilbert.RelativeDivisor
 public import TauCeti.AlgebraicGeometry.Hilbert.Representability
 public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple.FiniteSet
@@ -18,7 +19,10 @@ Such a morphism is separated, and over an affine open of `S` a power of the ampl
 neighborhood (`LineBundleClass.IsRelativelyAmple.exists_isAffineOpen_superset`). The affine Hilbert
 charts therefore cover, and the functor of finite locally free closed subschemes of degree `d` is
 representable for every `d`, over an arbitrary base scheme
-(`Hilbert.isRepresentable_hilbertFunctor_of_isRelativelyAmple`).
+(`Hilbert.isRepresentable_hilbertFunctor_of_isRelativelyAmple`). On a proper morphism, smooth of
+relative dimension one, this functor is the functor of relative effective Cartier divisors of degree
+`d`, which is therefore representable as well
+(`isRepresentable_relativeEffectiveCartierDegreeSubfunctor_of_isRelativelyAmple`).
 
 ## References
 
@@ -48,5 +52,16 @@ theorem Hilbert.isRepresentable_hilbertFunctor_of_isRelativelyAmple (ha : a.IsRe
       (hAs.trans (Set.preimage_mono (Set.singleton_subset_iff.mpr hsV))) (W := ⊤)
       (Set.subset_univ _)
     ⟨⟨U, hU⟩, hAU⟩
+
+omit [LocallyOfFiniteType f] in
+/-- **Divisors on a family of curves with a relatively ample class.** Let `f` be a proper morphism,
+smooth of relative dimension one, over an arbitrary scheme. If `f` has a relatively ample
+line-bundle class, its functor of relative effective Cartier divisors of degree `d` is representable
+for every `d`. The fibres need not be connected. -/
+theorem isRepresentable_relativeEffectiveCartierDegreeSubfunctor_of_isRelativelyAmple
+    [IsProper f] [SmoothOfRelativeDimension 1 f] (ha : a.IsRelativelyAmple f) (d : ℕ) :
+    (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.IsRepresentable :=
+  have := Hilbert.isRepresentable_hilbertFunctor_of_isRelativelyAmple ha d
+  isRepresentable_of_natIso _ (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor f d)
 
 end TauCeti.AlgebraicGeometry

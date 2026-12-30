@@ -19,9 +19,10 @@ then its relative Picard fppf sheaf is representable (`hasPicardScheme_of_sectio
 scheme is smooth over `S` of relative dimension `g`
 (`smoothOfRelativeDimension_picardScheme_of_sections`).
 
-A combination of the sections twists any line bundle on the base change of `f` to a field into a
-rank-one nonspecial one (`HasNonspecialTranslates.of_sections`): on that curve the sections are
-distinct rational points, and `LineBundleClass.exists_mem_closure_nonspecial` applies. A section is
+Such a family has nonspecial translates (`HasNonspecialTranslates.of_sections`): a line-bundle
+class on `X` twists any line bundle on the base change of `f` to a field into a rank-one nonspecial
+one. The twist is found as a combination of the sections: on that curve the sections are distinct
+rational points, and `LineBundleClass.exists_mem_closure_nonspecial` applies. A section is
 relatively ample, so the effective divisors of every degree are representable, and it makes the
 relative Picard presheaf an fppf sheaf. The Picard scheme is then glued from translates of the chart
 of rank-one nonspecial divisors of degree `g`
@@ -51,8 +52,8 @@ variable {X S : Scheme.{u}} {f : X ⟶ S} [IsProper f] [SmoothOfRelativeDimensio
 /-- **Disjoint sections give nonspecial translates.** Let `f : X ⟶ S` be a smooth proper family of
 geometrically connected curves of genus `d`, with a nonempty finite family of at least `2 d`
 sections which are pairwise disjoint, that is, take distinct values at every point of `S`. Then
-every line-bundle class on the base change of `f` to a field becomes rank-one nonspecial after a
-twist by a combination of the sections. -/
+`f` has nonspecial translates: every line-bundle class on the base change of `f` to a field becomes
+rank-one nonspecial after a twist by a line-bundle class on `X`. -/
 theorem HasNonspecialTranslates.of_sections {d : ℕ} (hd : f.HasGenus d) {ι : Type*}
     [Nonempty ι] {σ : ι → (S ⟶ X)} (hσ : ∀ i, σ i ≫ f = 𝟙 S)
     (hdisj : ∀ s : S, Function.Injective fun i ↦ σ i s) (hcard : 2 * d ≤ Nat.card ι) :
