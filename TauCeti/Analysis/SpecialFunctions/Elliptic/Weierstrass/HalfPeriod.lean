@@ -47,6 +47,9 @@ every prime.
   `PeriodPair.scaledDiscr_mul_pow_three_eq_eight_mul_Δ`: `s_Λ(u) ℘''(u)³ = 8 Δ(Λ)` there.
 * `PeriodPair.weierstrassP_add_sub_mul_weierstrassP_sub`: the half-period involution
   `(℘(z + t) - ℘(t)) (℘(z) - ℘(t)) = 3 ℘(t)² - g₂ / 4` at a point `t` of order two.
+* `PeriodPair.derivWeierstrassP_sq_eq_mul`: `℘'² = 4 (℘ - e₁) (℘ - e₂) (℘ - e₃)`, and
+  `PeriodPair.weierstrassP_add_sub_mul_weierstrassP_sub_eq_mul`:
+  `(℘(z + u₁) - e₁) (℘(z) - e₁) = (e₁ - e₂) (e₁ - e₃)`.
 * `PeriodPair.scaledDiscr_smul`: `s_{cΛ}(c u) = s_Λ(u)`, and `PeriodPair.scaledDiscr_add_coe`:
   `s_Λ(u + l) = s_Λ(u)` for `l ∈ Λ`.
 * `PeriodPair.scaledDiscr_add_add_eq`, `PeriodPair.scaledDiscr_mul_mul_eq`: over the three points
@@ -192,6 +195,32 @@ theorem weierstrassP_add_sub_mul_weierstrassP_sub {t z : ℂ} (ht : t ∉ L.latt
   rw [L.weierstrassP_add hz ht (sub_ne_zero.mp hne), (L.derivWeierstrassP_eq_zero_iff t).mpr h2t]
   field_simp
   linear_combination L.derivWeierstrassP_sq z hz + L.weierstrassP_cubic_eq_zero ht h2t
+
+/-- **The factored Weierstrass equation**: `℘'² = 4 (℘ - e₁) (℘ - e₂) (℘ - e₃)` off the lattice,
+where `e₁, e₂, e₃` are the values of `℘` at the three points of order two. -/
+theorem derivWeierstrassP_sq_eq_mul (hu₁ : u₁ ∉ L.lattice) (hu₂ : u₂ ∉ L.lattice)
+    (hu₃ : u₃ ∉ L.lattice) (h2u₁ : 2 * u₁ ∈ L.lattice) (h2u₂ : 2 * u₂ ∈ L.lattice)
+    (h2u₃ : 2 * u₃ ∈ L.lattice) (h₁₂ : u₁ - u₂ ∉ L.lattice) (h₁₃ : u₁ - u₃ ∉ L.lattice)
+    (h₂₃ : u₂ - u₃ ∉ L.lattice) {z : ℂ} (hz : z ∉ L.lattice) :
+    ℘'[L] z ^ 2 = 4 * (℘[L] z - ℘[L] u₁) * (℘[L] z - ℘[L] u₂) * (℘[L] z - ℘[L] u₃) := by
+  linear_combination L.derivWeierstrassP_sq_eq_sub_mul hu₁ h2u₁ hz -
+    (℘[L] z - ℘[L] u₁) * L.g₂_eq_four_mul_weierstrassP_sq_add hu₁ hu₂ h2u₁ h2u₂ h₁₂ +
+    4 * (℘[L] z - ℘[L] u₁) * (℘[L] z - ℘[L] u₂) *
+      L.weierstrassP_add_add_eq_zero hu₁ hu₂ hu₃ h2u₁ h2u₂ h2u₃ h₁₂ h₁₃ h₂₃
+
+/-- **Translation by a point of order two**:
+`(℘(z + u₁) - e₁) (℘(z) - e₁) = (e₁ - e₂) (e₁ - e₃)`, where `e₁, e₂, e₃` are the values of `℘` at
+the three points of order two. -/
+theorem weierstrassP_add_sub_mul_weierstrassP_sub_eq_mul (hu₁ : u₁ ∉ L.lattice)
+    (hu₂ : u₂ ∉ L.lattice) (hu₃ : u₃ ∉ L.lattice) (h2u₁ : 2 * u₁ ∈ L.lattice)
+    (h2u₂ : 2 * u₂ ∈ L.lattice) (h2u₃ : 2 * u₃ ∈ L.lattice) (h₁₂ : u₁ - u₂ ∉ L.lattice)
+    (h₁₃ : u₁ - u₃ ∉ L.lattice) (h₂₃ : u₂ - u₃ ∉ L.lattice) {z : ℂ} (hz : z ∉ L.lattice)
+    (hzu : z + u₁ ∉ L.lattice) :
+    (℘[L] (z + u₁) - ℘[L] u₁) * (℘[L] z - ℘[L] u₁) =
+      (℘[L] u₁ - ℘[L] u₂) * (℘[L] u₁ - ℘[L] u₃) := by
+  linear_combination L.weierstrassP_add_sub_mul_weierstrassP_sub hu₁ h2u₁ hz hzu -
+    L.g₂_eq_four_mul_weierstrassP_sq_add hu₁ hu₂ h2u₁ h2u₂ h₁₂ / 4 +
+    (℘[L] u₁ - ℘[L] u₂) * L.weierstrassP_add_add_eq_zero hu₁ hu₂ hu₃ h2u₁ h2u₂ h2u₃ h₁₂ h₁₃ h₂₃
 
 /-! ### The scaled discriminant at a point -/
 
