@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Lie.BaseChange.Module
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
 # One-dimensional representations in spaces of adelic functions
@@ -31,7 +32,7 @@ the character.
 
 For commutative groups with locally finite actions, as for the automorphic forms on a torus, these
 one-dimensional modules are all the irreducible admissible subquotients. For `GL₁` over a number
-field, this identifies the automorphic representations with the Hecke characters.
+field, the characters are Hecke characters.
 
 The space of functions is given by an injective map `r` from a joint module to the smooth functions
 of finite level that carries the three actions to right differentiation, right translation by `K`
@@ -131,6 +132,15 @@ theorem mem_eigenfunctions {f : adelicSmoothFunctions I G D} : f ∈ eigenfuncti
         ∀ t, finiteRightTranslate I G D t f = (η t : ℂ) • f :=
   Iff.rfl
 
+/-- A nonzero joint eigenfunction determines the characters. -/
+theorem eq_and_eq_of_mem_eigenfunctions {ψ' : GKModule.PairCharacter ((Lie.complexAd I G).comp j)}
+    {η' : D →* ℂˣ} {f : adelicSmoothFunctions I G D} (hf0 : f ≠ 0) (hf : f ∈ eigenfunctions j ψ η)
+    (hf' : f ∈ eigenfunctions j ψ' η') : ψ = ψ' ∧ η = η' := by
+  exact ⟨GKModule.PairCharacter.ext_of_smul_eq hf0 (fun X ↦ (hf.1 X).symm.trans (hf'.1 X))
+      fun a ↦ (hf.2.1 a).symm.trans (hf'.2.1 a),
+    MonoidHom.ext fun t ↦ Units.ext
+      (smul_left_injective ℂ hf0 ((hf.2.2 t).symm.trans (hf'.2.2 t)))⟩
+
 /-- A smooth character is an eigenfunction for its archimedean and finite parts. -/
 theorem characterUnit_mem_eigenfunctions (χ : smoothCharacters I G D) :
     (characterUnit χ : adelicSmoothFunctions I G D) ∈
@@ -169,14 +179,11 @@ theorem exists_smoothCharacter_of_mem_eigenfunctions {f : adelicSmoothFunctions 
     simp [hχ₀, hv y, mul_comm, h1]⟩
   have hfχ : f = f.val 1 • (characterUnit χ : adelicSmoothFunctions I G D) :=
     Subtype.ext (funext fun y ↦ by simp [χ, hχ₀, hv y, mul_comm])
-  have hinj {a b : ℂ} (h : a • f = b • f) : a = b := smul_left_injective ℂ hf0 h
   have hmem : f ∈ eigenfunctions j (pairCharacter j χ) (finitePart χ) := by
     rw [hfχ]
     exact Submodule.smul_mem _ _ (characterUnit_mem_eigenfunctions χ)
-  obtain ⟨g𝔤, gK, gD⟩ := mem_eigenfunctions.1 hmem
-  exact ⟨χ, GKModule.PairCharacter.ext (LieHom.ext fun X ↦ hinj ((g𝔤 X).symm.trans (h𝔤 X)))
-    (MonoidHom.ext fun a ↦ Units.ext (hinj ((gK a).symm.trans (hK a)))),
-    MonoidHom.ext fun t ↦ Units.ext (hinj ((gD t).symm.trans (hD t))), hfχ⟩
+  obtain ⟨h₁, h₂⟩ := eq_and_eq_of_mem_eigenfunctions hf0 hmem hf
+  exact ⟨χ, h₁, h₂, hfχ⟩
 
 /-- The joint eigenfunctions for the two parts of a smooth character `χ` are the multiples of
 `χ`. -/
@@ -237,8 +244,7 @@ theorem jointEigenspace_eq_comap_eigenfunctions :
     ← map_smul, hr.eq_iff]
 
 /-- **A smooth character defines an irreducible admissible subquotient** of every space of functions
-containing it. For the space of automorphic forms this is the one-dimensional automorphic
-representation of the character. -/
+containing it. -/
 theorem isIrreducibleAdmissibleSubquotientOf_ofCharacter [SeparatelyContinuousMul D]
     (χ : smoothCharacters I G D)
     (hχ : (characterUnit χ : adelicSmoothFunctions I G D) ∈ r.range) :
@@ -257,8 +263,8 @@ variable [IsTopologicalGroup G] [FiniteDimensional ℝ E]
 include hj
 
 /-- **A smooth character occurs with multiplicity one** in every space of functions containing it,
-if `K` meets every connected component of `G`. For the trivial character, the occurrence is the
-space of constants. -/
+if `K` meets every connected component of `G`. The functions on which the joint action is given by
+the character are its multiples, by `TauCeti.adelicSmoothFunctions.eigenfunctions_eq_span`. -/
 theorem multiplicity_ofCharacter_eq_one (χ : smoothCharacters I G D)
     (hχ : (characterUnit χ : adelicSmoothFunctions I G D) ∈ r.range) :
     A.multiplicity (ofCharacter (pairCharacter j χ) (finitePart χ)) = 1 := by
@@ -282,7 +288,7 @@ theorem isGFinite_of_mem_leftInvariant [IsMulCommutative G] [IsMulCommutative D]
     (hv : UniversalEnvelopingAlgebra.IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) v)
     (hvΓ : r v ∈ leftInvariant I Γ) : A.ρ.IsGFinite v := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  obtain ⟨S, _, hvS, h𝔤, hKS⟩ := exists_finiteDimensional_lie_mem_ρ_mem M hv
+  obtain ⟨S, _, hvS, h𝔤, hKS⟩ := M.exists_finiteDimensional_lie_mem_ρ_mem hv
   have h := isGFinite_finiteRightTranslate_of_mem_leftInvariant (S := S.map r.toLinearMap) hΓ
     (rightTranslate_mem_of_derivedAction_mem hj
       (by

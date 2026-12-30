@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.GKModule.Hom
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
@@ -425,6 +426,23 @@ theorem operator_inr_inl (A : CommutingAction M G) (g : K) :
 theorem operator_inr_inr (A : CommutingAction M G) (g : G) :
     A.operator (.inr (.inr g)) = A.ρ g :=
   (rfl)
+
+/-- For commutative `𝔤` and `G` and commuting operators of `K`, with `K` acting trivially on `𝔤`,
+the operators of the joint action commute. -/
+theorem commute_operator [IsLieAbelian 𝔤] [Ad.IsTrivial] [IsMulCommutative G]
+    (A : CommutingAction M G) (hK : ∀ a b, Commute (M.ρ a) (M.ρ b)) (i j : 𝔤 ⊕ K ⊕ G) :
+    Commute (A.operator i) (A.operator j) := by
+  refine LinearMap.ext fun v ↦ ?_
+  obtain x | a | g := i <;> obtain y | b | h := j
+  · simp [leibniz_lie x y v, trivial_lie_zero]
+  · simp [M.map_lie, Representation.isTrivial_apply]
+  · simp [A.map_lie]
+  · simp [M.map_lie, Representation.isTrivial_apply]
+  · simpa using LinearMap.congr_fun (hK a b).eq v
+  · simp [A.map_ρ]
+  · simp [A.map_lie]
+  · simp [A.map_ρ]
+  · simp [← map_mul, mul_comm' g h]
 
 /-- The operators of the joint action on a stable submodule are the restrictions of the operators
 on the ambient module. -/

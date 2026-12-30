@@ -159,8 +159,8 @@ theorem rightTranslate_characterUnit [ContMDiffMul I ∞ G] [ContinuousConstSMul
   have h : χ.val (p.1 * y.1, p.2 * y.2) = χ.val p * χ.val y := map_mul χ.val p y
   simp [h, mul_comm]
 
-/-- The function `χ` is an eigenvector of right translation by the finite group `D`, with
-eigenvalue the finite part of `χ`. -/
+/-- The function `χ` is an eigenvector of right translation by the group `D` of finite
+adelic points, with eigenvalue the finite part of `χ`. -/
 @[simp]
 theorem finiteRightTranslate_characterUnit [ContinuousConstSMul (ConjAct D) D]
     (χ : smoothCharacters I G D) (t : D) :
