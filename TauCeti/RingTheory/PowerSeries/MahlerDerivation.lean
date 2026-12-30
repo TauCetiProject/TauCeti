@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.PiTopology
 
 /-!
 # The Mahler derivation of power series
@@ -59,6 +60,8 @@ turned into measures.
 * `PowerSeries.one_add_mul_mahlerLogDeriv_of_coe_eq_subst`: the weighted chain rule.
 * `PowerSeries.mahlerLogDeriv_eq_smul_subst_binomialSeries`:
   `Δ (f ((1 + X) ^ r - 1)) = r (Δ f) ((1 + X) ^ r - 1)`.
+* `PowerSeries.continuous_mahlerDerivation`, `PowerSeries.continuous_mahlerLogDeriv`: `∂` and `Δ`
+  are continuous for the coefficientwise topology.
 
 ## References
 
@@ -347,5 +350,34 @@ example (f : (ZMod 3)⟦X⟧ˣ) (hf : (f : (ZMod 3)⟦X⟧) = 1 + X ^ 3) :
     simp at h3
 
 end LogDeriv
+
+/-! ## Continuity -/
+
+section Topology
+
+open scoped WithPiTopology
+
+/-- The Mahler derivation is continuous for the coefficientwise topology, since each coefficient
+of `∂ f` is a sum of natural multiples of two coefficients of `f`. -/
+@[fun_prop]
+theorem continuous_mahlerDerivation {R : Type*} [CommSemiring R] [TopologicalSpace R]
+    [ContinuousAdd R] : Continuous (mahlerDerivation R) := by
+  have h (k m : ℕ) : Continuous fun f : R⟦X⟧ ↦ (k : R) * coeff m f := by
+    simpa only [nsmul_eq_mul, Function.comp_def] using
+      (continuous_nsmul k).comp (WithPiTopology.continuous_coeff R m)
+  refine continuous_iff_continuousAt.mpr fun f ↦
+    (WithPiTopology.tendsto_iff_coeff_tendsto R _ _ _).mpr fun n ↦ ?_
+  simp only [coeff_mahlerDerivation, ← Nat.cast_succ]
+  exact ((h (n + 1) (n + 1)).add (h n n)).tendsto f
+
+/-- The Mahler logarithmic derivative is continuous from the units of `R⟦X⟧`, with their usual
+topology, to `R⟦X⟧` with the coefficientwise topology. -/
+@[fun_prop]
+theorem continuous_mahlerLogDeriv {R : Type*} [CommRing R] [TopologicalSpace R]
+    [IsTopologicalRing R] : Continuous (mahlerLogDeriv : R⟦X⟧ˣ → R⟦X⟧) :=
+  ((continuous_mahlerDerivation.comp Units.continuous_val).mul Units.continuous_coe_inv).congr
+    fun f ↦ (mahlerLogDeriv_def f).symm
+
+end Topology
 
 end PowerSeries
