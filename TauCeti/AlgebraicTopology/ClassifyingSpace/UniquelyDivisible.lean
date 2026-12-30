@@ -97,7 +97,8 @@ private theorem subsingleton_groupHomology_of_addEquiv_pi_prod (hmk : (m : k) = 
       Subsingleton (groupHomology (Rep.trivial k (Multiplicative L) k) (n + 1)) := by
     refine ModuleCat.subsingleton_of_isZero ?_
     rcases n with _ | n
-    · exact isZero_groupHomology_one_localizationAway k L hmk
+    · exact isZero_groupHomology_one_localizationAway (A := Rep.trivial k (Multiplicative L) k) m
+        fun c ↦ by rw [zsmul_eq_mul, hmk, zero_mul]
     · exact isZero_groupHomology_localizationAway (A := Rep.trivial k (Multiplicative L) k) m
         (Nat.le_add_left 2 n)
   have hfree : ∀ n, Subsingleton (groupHomology
