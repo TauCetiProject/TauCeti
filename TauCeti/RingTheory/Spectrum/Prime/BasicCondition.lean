@@ -57,7 +57,7 @@ A basic condition on a commutative ring `A` is a pair `(a, s)` of an ideal `a` a
   exactly when the coordinate ring is zero.
 * `TauCeti.BasicCondition.carrier_radical`: the carrier does not change when `a` is replaced by
   its radical, and `isReduced_coordinateRing` says that the coordinate ring of a radical ideal is
-  reduced.
+  reduced. Nor does it change when `s` is replaced by a positive power (`carrier_pow_succ`).
 * `TauCeti.BasicCondition.carrier_sup_mul`: the carrier of `(a ⊔ b, s * t)` is the intersection
   of the carriers of `(a, s)` and `(b, t)`.
 * `TauCeti.BasicCondition.compl_carrier_of_eq_span`: for `a` spanned by the family `g`, the
@@ -307,6 +307,12 @@ example (s : A) : (⟨Ideal.span {s ^ 2}, s⟩ : BasicCondition A).carrier = ∅
 theorem carrier_radical :
     (⟨c.equations.radical, c.inequation⟩ : BasicCondition A).carrier = c.carrier := by
   simp only [carrier, zeroLocus_radical]
+
+/-- Replacing the inequation by a positive power does not change the carrier. -/
+@[simp]
+theorem carrier_pow_succ (N : ℕ) :
+    (⟨c.equations, c.inequation ^ (N + 1)⟩ : BasicCondition A).carrier = c.carrier := by
+  simp only [carrier, basicOpen_pow _ _ N.succ_pos]
 
 /-- The coordinate ring of a condition with radical equations is reduced. With
 `carrier_radical`, the condition `(√a, s)` has the same carrier as `(a, s)` and a reduced

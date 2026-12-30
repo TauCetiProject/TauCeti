@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.IntegralOrder.ClassIndex.Minkowski
 import TauCeti.RingTheory.IntegralOrder.Discriminant
+import TauCeti.RingTheory.IntegralOrder.LeftOrder
 import TauCeti.RingTheory.IntegralOrder.NormBody.LowerBound
 
 /-!
@@ -29,7 +30,11 @@ This file proves the class-index bound of Masser and Wüstholz,
   `D ^ e` contains an injective image of `O ^ e` of positive finite additive index at most
   `|disc O| ^ (e / 2)`;
 * `TauCeti.IntegralOrder.IsOrder.rightClassIndex_le_floor_sqrt_pow`: the same bound for the class
-  index of right modules, that is, of left modules over the opposite order.
+  index of right modules, that is, of left modules over the opposite order;
+* `Module.Basis.exists_norm_sq_le_abs_regularDiscr`: the rank-one bound applied to the left order of
+  an arbitrary full lattice `M ⊆ D` with `ℤ`-basis `u`. Some nonzero `μ ∈ M` has
+  `N(μ) ^ 2 ≤ |disc(u)|`, where `N` is the regular norm and `disc(u)` the regular discriminant
+  of `u` over `ℚ`.
 
 In rank one the bound follows from Minkowski's estimate
 `i_1(O) ≤ 2 ^ m * √|disc O| / p(D)`, where `m = dim_ℚ D`, and the lower bound `p(D) ≥ 2 ^ m` for
@@ -57,8 +62,7 @@ division algebra, every full stable lattice in `D` contains a sublattice `O * μ
 `√|disc O|`. -/
 theorem classIndex_one_le_floor_sqrt (hO : IsOrder ℚ O) (b : Basis ι ℤ O) :
     O.classIndex 1 ≤ ⌊√|(Algebra.regularDiscr ℤ b : ℝ)|⌋₊ := by
-  have := isOrder_iff_isFullLattice.1 hO
-  have : FiniteDimensional ℚ D := Module.Finite.of_isFullLattice (A := ℚ) O.toSubmodule
+  have := hO.finiteDimensional
   refine (hO.classIndex_one_le b).trans (Nat.cast_le.2 (Nat.floor_mono ?_))
   rw [div_le_iff₀ regularNormBodyInvariant_pos, mul_comm]
   exact mul_le_mul_of_nonneg_left two_pow_finrank_le_regularNormBodyInvariant
@@ -98,10 +102,92 @@ division algebra, the class index of right `O`-modules in rank `e` is at most `�
 and in particular at most `|disc O| ^ (e / 2)`. -/
 theorem rightClassIndex_le_floor_sqrt_pow (hO : IsOrder ℚ O) (b : Basis ι ℤ O) (e : ℕ) :
     O.rightClassIndex e ≤ (⌊√|(Algebra.regularDiscr ℤ b : ℝ)|⌋₊ : ℕ∞) ^ e := by
-  have := isOrder_iff_isFullLattice.1 hO
-  have : FiniteDimensional ℚ D := Module.Finite.of_isFullLattice (A := ℚ) O.toSubmodule
+  have := hO.finiteDimensional
   rw [Subalgebra.rightClassIndex_def,
     ← hO.regularDiscr_op nondegenerate_regularTraceForm b]
   exact (isOrder_op_iff.2 hO).classIndex_le_floor_sqrt_pow _ e
 
 end TauCeti.IntegralOrder.IsOrder
+
+namespace Module.Basis
+
+open TauCeti.IntegralOrder
+
+variable {D : Type*} [DivisionRing D] [Algebra ℚ D] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The rank-one class-index bound for the left order `O` of a full lattice `M ⊆ D`, made
+explicit: with `ℤ`-bases `u` of `M` and `b` of `O`, some nonzero `μ ∈ M` satisfies
+`(N(μ) * det_u(b)) ^ 2 ≤ |disc O|`. The number `|N(μ) * det_u(b)|` is the index of `O * μ` in `M`
+(`Module.Basis.index_range_eq_abs_norm_mul`). -/
+private theorem exists_norm_mul_det_sq_le {M : Submodule ℤ D} [M.IsFullLattice ℚ]
+    (b : Basis ι ℤ M.leftOrder) (u : Basis ι ℤ M) :
+    ∃ μ ∈ M, μ ≠ 0 ∧
+      (Algebra.norm ℚ μ *
+          (u.extendOfIsFullLattice ℚ).det ((M.leftOrder_isOrder (F := ℚ)).ambientBasis b)) ^ 2 ≤
+        |(Algebra.regularDiscr ℤ b : ℚ)| := by
+  let O := M.leftOrder
+  have hO : IsOrder ℚ O := M.leftOrder_isOrder
+  have := hO.finiteDimensional
+  -- `M` as an `O`-submodule of `D`, and as an `O`-submodule of `D ^ 1`.
+  let N : Submodule O D :=
+    { M.toAddSubmonoid with
+      smul_mem' := fun o x hx => by
+        rw [Subalgebra.smul_def, smul_eq_mul]
+        exact Submodule.mem_leftOrder_iff.1 o.property x hx }
+  -- `N` has the same elements as `M`; only the scalars differ.
+  have hNM : N.restrictScalars ℤ = M := by ext; rfl
+  have hNM' : N.toAddSubgroup = M.toAddSubgroup := by ext; rfl
+  let e := LinearEquiv.funUnique (Fin 1) O D
+  have : ((N.map e.symm.toLinearMap).restrictScalars ℤ).IsFullLattice ℚ := by
+    refine (O.isFullLattice_map_funUnique_iff _).1 ?_
+    rwa [← Submodule.comap_equiv_eq_map_symm, Submodule.map_comap_eq_of_surjective e.surjective,
+      hNM]
+  have hN : Module.freeClassIndex O 1 N ≤ ⌊√|(Algebra.regularDiscr ℤ b : ℝ)|⌋₊ := by
+    rw [Module.freeClassIndex_equiv (e.symm.submoduleMap N)]
+    exact (O.freeClassIndex_le_classIndex 1 _).trans (hO.classIndex_one_le_floor_sqrt b)
+  obtain ⟨f, hf, -, hle⟩ := (Module.freeClassIndex_le_natCast_iff _).1 hN
+  have hf1 : (f 1 : D) ≠ 0 := fun h => one_ne_zero (hf (Subtype.ext h |>.trans (map_zero f).symm))
+  have hidx := b.index_range_eq_abs_norm_mul (hO.ambientBasis b) (hO.ambientBasis_apply b) N
+    (u.extendOfIsFullLattice ℚ)
+    (hNM'.trans u.toAddSubgroup_eq_closure_range_extendOfIsFullLattice) f
+  refine ⟨f 1, (f 1).property, hf1, ?_⟩
+  -- The index is at most `⌊√|disc O|⌋`, so its square is at most `|disc O|`.
+  have hR : ((LinearMap.range f).toAddSubgroup.index : ℝ) ≤ √|(Algebra.regularDiscr ℤ b : ℝ)| :=
+    (Nat.cast_le.2 hle).trans (Nat.floor_le (Real.sqrt_nonneg _))
+  have hR' : ((((LinearMap.range f).toAddSubgroup.index : ℚ) ^ 2 : ℚ) : ℝ) ≤
+      ((|(Algebra.regularDiscr ℤ b : ℚ)| : ℚ) : ℝ) := by
+    push_cast
+    exact (Real.le_sqrt (Nat.cast_nonneg _) (abs_nonneg _)).1 hR
+  rw [hidx, ← abs_mul, sq_abs] at hR'
+  exact_mod_cast hR'
+
+/-- **An element of small norm in a lattice.** Every full lattice `M` in a division `ℚ`-algebra,
+with `ℤ`-basis `u`, contains a nonzero `μ` with `N(μ) ^ 2 ≤ |disc(u)|`, where `N` is the regular
+norm and `disc(u)` is the regular discriminant of `u` over `ℚ`, the Gram determinant of the trace
+form. This is the Masser–Wüstholz rank-one class-index bound for the left order of `M`: the
+discriminant of the order cancels against its covolume in `M`. -/
+theorem exists_norm_sq_le_abs_regularDiscr {M : Submodule ℤ D} [M.IsFullLattice ℚ]
+    (u : Basis ι ℤ M) :
+    ∃ μ ∈ M, μ ≠ 0 ∧ Algebra.norm ℚ μ ^ 2 ≤ |Algebra.regularDiscr ℚ fun i ↦ (u i : D)| := by
+  have hO : IsOrder ℚ M.leftOrder := M.leftOrder_isOrder
+  have := hO.finite
+  have := hO.free
+  let cu := u.extendOfIsFullLattice ℚ
+  -- A `ℤ`-basis `b` of the left order indexed like `u`, and the rational basis `c` it gives.
+  let b₀ := Module.Free.chooseBasis ℤ M.leftOrder
+  let b := b₀.reindex ((hO.ambientBasis b₀).indexEquiv cu)
+  let c := hO.ambientBasis b
+  obtain ⟨μ, hμ, hμ0, hle⟩ := exists_norm_mul_det_sq_le b u
+  refine ⟨μ, hμ, hμ0, ?_⟩
+  -- `disc O = det_u(b) ^ 2 * disc(u)`, and `det_u(b) ≠ 0`.
+  have hd : (Algebra.regularDiscr ℤ b : ℚ) =
+      cu.det c ^ 2 * Algebra.regularDiscr ℚ fun i ↦ (u i : D) := by
+    have h := hO.algebraMap_regularDiscr_eq_det_sq_mul b cu
+    rw [algebraMap_int_eq, eq_intCast] at h
+    rw [h, show (fun i ↦ (u i : D)) = ⇑cu from
+      funext fun i => (Basis.extendOfIsFullLattice_apply ℚ u i).symm]
+  rw [hd, abs_mul, abs_sq, mul_pow, mul_comm] at hle
+  exact le_of_mul_le_mul_left hle
+    (pow_pos (abs_pos.2 (cu.isUnit_det c).ne_zero) 2 |>.trans_eq (sq_abs _))
+
+end Module.Basis
