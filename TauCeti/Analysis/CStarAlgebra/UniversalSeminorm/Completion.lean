@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.UniversalSeminorm.Basic
 public import TauCeti.Analysis.CStarAlgebra.Completion
-import Mathlib.Analysis.CStarAlgebra.Hom
+import TauCeti.Analysis.CStarAlgebra.Quotient
 
 /-!
 # Completion in the universal C*-seminorm
@@ -159,6 +159,14 @@ theorem extend_of (φ : A →⋆ₐ[ℂ] B) (a : A) : extend hA φ (of hA a) = �
   rw [← coe_equiv_eq_of]
   -- `extend` is `fromCompletion`, which is evaluated on the completion coercion.
   exact (StarAlgHom.fromCompletion_apply_coe _ _ (e a)).trans (by simp)
+
+/-- A star homomorphism with dense range extends to a surjection from the universal completion. -/
+theorem extend_surjective (φ : A →⋆ₐ[ℂ] B) (hφ : DenseRange φ) :
+    Function.Surjective (extend hA φ) := by
+  apply StarAlgHom.surjective_of_denseRange (φ := extend hA φ)
+  apply DenseRange.of_comp (g := of hA)
+  rwa [show (extend hA φ : UniversalCompletion hA → B) ∘ of hA = φ from
+    funext (extend_of hA φ)]
 
 /-- Restriction along the canonical map is a bijection, with inverse given by extension. -/
 def homEquiv : (UniversalCompletion hA →⋆ₐ[ℂ] B) ≃ (A →⋆ₐ[ℂ] B) where
