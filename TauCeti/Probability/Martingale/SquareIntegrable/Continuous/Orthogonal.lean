@@ -30,8 +30,8 @@ and `E[1_A ⟪M_s, N_t⟫] = E[1_A ⟪M_s, N_s⟫]` since `N` is a martingale.
 
 Consequently the increments of `M` and `N` are orthogonal on every event known at the beginning of
 the increment, and the sum of a compensator of `‖M‖²` and a compensator of `‖N‖²` is a compensator
-of `‖M + N‖²`. For the decomposition `X = Xᶜ + Xᵈ` and predictable compensators, the last statement is
-the identity `⟨X⟩ = ⟨Xᶜ⟩ + ⟨Xᵈ⟩` between predictable quadratic variations.
+of `‖M + N‖²`. For the decomposition `X = Xᶜ + Xᵈ` and predictable compensators, the last statement
+is the identity `⟨X⟩ = ⟨Xᶜ⟩ + ⟨Xᵈ⟩` between predictable quadratic variations.
 
 ## Main statements
 
@@ -126,8 +126,8 @@ theorem isStronglyOrthogonal_of_isPurelyDiscontinuous [SigmaFiniteFiltration P �
   rw [h2, h1]
 
 /-- The increments between `s` and `t` of an a.e. square-integrable process `M` without jumps and of
-a purely discontinuous process `N` are orthogonal on every event known at time `s`. The second
-moments of these increments add up: see `IsPurelyDiscontinuous.setLIntegral_eNorm_add_sub_add_sq`. -/
+a purely discontinuous process `N` are orthogonal on every event known at time `s`. Their second
+moments add up, by `IsPurelyDiscontinuous.setLIntegral_eNorm_add_sub_add_sq`. -/
 theorem IsPurelyDiscontinuous.setIntegral_inner_sub_sub_eq_zero [SigmaFiniteFiltration P 𝓕]
     (hN : IsPurelyDiscontinuous N 𝓕 P) (hM : IsAESquareIntegrable M 𝓕 P)
     (hMj : ∀ᵐ ω ∂P, HasNoJumps (M · ω)) {s t : ι} (hst : s ≤ t) {A : Set Ω}
