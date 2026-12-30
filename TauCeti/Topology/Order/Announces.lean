@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Sub.WithTop
 public import Mathlib.Order.CompleteLattice.Finset
 public import Mathlib.Topology.Order.Basic
 import Mathlib.Order.SuccPred.Limit
@@ -46,6 +47,7 @@ along the sequence.
   `n ↦ max_{i ≤ n} u i n` announce the least upper bound of the `t i`.
 * `TauCeti.exists_announces`: in a linear order with the order topology and a least element, every
   point with a countable neighborhood basis is announced by some sequence.
+* `TauCeti.announces_min_sub_one`: on `WithTop ℕ`, the sequence `n ↦ min (t - 1) n` announces `t`.
 
 ## References
 
@@ -261,5 +263,22 @@ theorem announces_top_of_tendsto_atTop [Preorder α] [OrderBot α] {u : ℕ → 
   exists_le v hv := by
     lift v to α using hv.ne
     exact (hlim.eventually_ge_atTop v).exists.imp fun _ ↦ WithTop.coe_le_coe.2
+
+/-- On `WithTop ℕ`, the sequence `n ↦ min (t - 1) n` announces `t`. -/
+theorem announces_min_sub_one (t : WithTop ℕ) :
+    Announces (fun n : ℕ ↦ min (t - 1) (WithTop.some n)) t := by
+  cases t with
+  | top =>
+    rw [← WithTop.coe_one, WithTop.top_sub_coe]
+    simpa only [top_inf_eq, id] using announces_top_of_tendsto_atTop monotone_id tendsto_id
+  | coe k =>
+    rw [← WithTop.coe_one, ← WithTop.coe_sub]
+    refine ⟨fun n m hnm ↦ min_le_min_left _ (WithTop.coe_le_coe.2 hnm),
+      fun n ↦ (min_le_left _ _).trans (WithTop.coe_le_coe.2 (Nat.sub_le k 1)),
+      fun hk n ↦ (min_le_left _ _).trans_lt
+        (WithTop.coe_lt_coe.2 (Nat.sub_one_lt (WithTop.coe_lt_coe.1 hk).ne')),
+      fun v hv ↦ ?_⟩
+    lift v to ℕ using hv.ne_top
+    exact ⟨v, le_min (WithTop.coe_le_coe.2 (Nat.le_sub_one_of_lt (WithTop.coe_lt_coe.1 hv))) le_rfl⟩
 
 end TauCeti

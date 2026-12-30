@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.Group.Circle
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Cayley
 import TauCeti.InformationTheory.KullbackLeibler.Reciprocal
+import TauCeti.Probability.Distributions.Cauchy.PDF
 
 /-!
 # The entropy of arc length relative to a measure on the real line
@@ -148,10 +149,8 @@ theorem rnDeriv_cayleyCircleMeasure_normalizedCircleArcLength_comp_boundaryCayle
   have hg0 (x : ℝ) : g x ≠ 0 := (ENNReal.ofReal_pos.2 (cauchyPDF_pos 0 one_ne_zero x)).ne'
   have hgt (x : ℝ) : g x ≠ ∞ := ENNReal.ofReal_ne_top
   have hac : volume ≪ volume.withDensity g := by
-    rw [← cauchyMeasure_of_scale_ne_zero 0 one_ne_zero,
-      cauchyMeasure_zero_one_eq_smul_upperHalfPlanePoissonMeasure]
-    exact volume_absolutelyContinuous_upperHalfPlanePoissonMeasure.smul_right
-      (by simp [Real.pi_pos])
+    rw [← cauchyMeasure_of_scale_ne_zero 0 one_ne_zero]
+    exact Probability.volume_absolutelyContinuous_cauchyMeasure 0 one_ne_zero
   have he := measurableEmbedding_boundaryCayley
   have hsing : β • Measure.dirac (1 : Circle) ⟂ₘ (volume.withDensity g).map boundaryCayley :=
     (mutuallySingular_dirac_of_measure_eq_zero (Measure.map_boundaryCayley_apply_one _)).smul β

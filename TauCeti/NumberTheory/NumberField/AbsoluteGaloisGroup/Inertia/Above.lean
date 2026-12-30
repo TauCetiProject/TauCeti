@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Valuation.RamificationGroup
 public import TauCeti.RingTheory.Valuation.Center
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 import TauCeti.RingTheory.Valuation.Ramification.Group
 
 /-!

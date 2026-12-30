@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.MarkedEvaluation
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Genus
 import TauCeti.Analysis.Complex.RiemannSurface.Genus
+import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Evaluation
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction
 
 /-!
@@ -26,6 +27,8 @@ its homology class alone, for every `J`.
   evaluation map (`TauCeti.markedEvaluationLinearization`) is onto. If `A · A ≤ 0`, its kernel is
   the space of infinitesimal reparametrizations `(df · a, -a y)`, for `S` of any genus. So for a
   sphere with `A · A = 0` it is an isomorphism modulo reparametrizations.
+* If `S` is a sphere and `A · A ≥ 0`, then for every `y ∈ S` the points near `f y` are the values at
+  `y` of the `J`-holomorphic spheres near `f`, since the linearized evaluation map is onto.
 
 The class `A` is that of the embedded curve
 `TauCeti.EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding f hf`. Every embedded curve `C` is of this
@@ -46,6 +49,9 @@ form, for `f = C.toSmoothEmbedding`
   `TauCeti.SmoothEmbedding.`
   `exact_markedInfinitesimalReparametrization_markedEvaluationLinearization_`
   `of_intersectionForm_nonpos`: the linearized evaluation map.
+* `TauCeti.SmoothEmbedding.`
+  `map_apply_nhdsWithin_setOf_isPseudoholomorphic_eq_of_intersectionForm_nonneg`: the evaluation map
+  is open at an embedded sphere with `A · A ≥ 0`.
 
 ## References
 
@@ -59,8 +65,8 @@ public section
 
 noncomputable section
 
-open Bundle Function Module MeasureTheory TauCeti.SmoothAlmostComplexStructure
-open scoped Manifold ContDiff ENNReal TauCeti.ComplexManifold
+open Bundle Filter Function Module MeasureTheory TauCeti.SmoothAlmostComplexStructure
+open scoped Manifold ContDiff ENNReal Topology TauCeti.ComplexManifold
 
 namespace TauCeti.SmoothEmbedding
 
@@ -159,6 +165,26 @@ theorem markedEvaluationLinearization_surjective_of_intersectionForm_nonneg
     EmbeddedPseudoholomorphicCurve.normalChernNumber_ofSmoothEmbedding] at hA
   exact f.markedEvaluationLinearization_surjective G' (P := ℂ) (by simp [hE]) hf
     (RiemannSurface.eulerChar_eq_two_of_genus_eq_zero hg) hA y
+
+omit [FiniteDimensional ℂ G'] [Fact (finrank ℝ E = 2 * finrank ℂ G')] in
+/-- **The spheres near an embedded sphere of nonnegative square sweep out a neighbourhood.** In a
+closed four-manifold oriented by an almost complex structure `J`, let `f` be a pseudoholomorphic
+embedding of a sphere `S`, in a class `A` with `A · A ≥ 0`, and let `y ∈ S`. On the smooth
+`J`-holomorphic maps `S → X` with the topology of uniform convergence, the evaluation `v ↦ v y` maps
+the neighbourhoods of `f` onto the neighbourhoods of `f y`: every point near `f y` lies on a
+`J`-holomorphic sphere near `f`. No genericity of `J` is needed. -/
+theorem map_apply_nhdsWithin_setOf_isPseudoholomorphic_eq_of_intersectionForm_nonneg
+    (hg : RiemannSurface.genus S = 0) (hA : 0 ≤ AA) (y : S) :
+    map (fun v : C(S, X) ↦ v y) (𝓝[{v | ContMDiff 𝓘(ℝ, ℂ) I ∞ v ∧
+      IsPseudoholomorphic (ofComplexManifold ℂ S) J v}] ⟨f, f.contMDiff.continuous⟩) =
+        𝓝 (f y) := by
+  have : Fact (finrank ℝ E = 2 * finrank ℂ (Fin 2 → ℂ)) := ⟨by simp [hE]⟩
+  exact map_apply_nhdsWithin_setOf_isPseudoholomorphic_eq (Fin 2 → ℂ) (u := f.toContMDiffMap) hf
+    (f.linearizedCauchyRiemannSmoothL_surjective_of_neg_one_le_intersectionForm _ hf hE hg
+      (by omega)) y
+    (exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq_of_eulerChar_eq_two _ hf
+      (RiemannSurface.eulerChar_eq_two_of_genus_eq_zero hg)
+      (f.markedEvaluationLinearization_surjective_of_intersectionForm_nonneg _ hf hE hg hA y))
 
 /-- **Deformations of a marked embedded curve fixing the image of the marked point.** In a closed
 four-manifold oriented by an almost complex structure `J`, let `f` be a pseudoholomorphic embedding

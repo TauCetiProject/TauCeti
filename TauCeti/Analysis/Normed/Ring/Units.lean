@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.IsOpenUnits
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Ring.Commutator
 
 /-!
 # Units of normed rings
@@ -315,22 +316,14 @@ theorem norm_commutator_sub_one_le {g h : Rˣ} (hg : ‖(g : R) - 1‖ < 2⁻¹)
     ‖(↑⁅g, h⁆ : R) - 1‖ ≤ 8 * ‖(g : R) - 1‖ * ‖(h : R) - 1‖ := by
   -- This adapts Mathlib's `norm_commutator_units_sub_one_le`. The estimate
   -- `Units.norm_mul_inv_le_two_mul` replaces the two inverse norm factors.
-  set a := (g : R) - 1 with ha
-  set b := (h : R) - 1 with hb
-  have hc : a * b - b * a = (g : R) * (h : R) - (h : R) * (g : R) := by
-    simp only [ha, hb, sub_one_mul, mul_sub_one]
-    abel
-  have he : (↑⁅g, h⁆ : R) - 1 =
-      (a * b - b * a) * (↑g⁻¹ : R) * (↑h⁻¹ : R) := by
-    rw [hc]
-    simp only [commutatorElement_def, Units.val_mul, sub_mul]
-    rw [mul_assoc (h : R) (g : R), Units.mul_inv, mul_one, Units.mul_inv]
+  set a := (g : R) - 1
+  set b := (h : R) - 1
   have hab := (norm_sub_le (a * b) (b * a)).trans
     (add_le_add (norm_mul_le a b) (norm_mul_le b a))
   rw [mul_comm ‖b‖ ‖a‖] at hab
   have hg' := g.norm_mul_inv_le_two_mul hg (a * b - b * a)
   have hh' := h.norm_mul_inv_le_two_mul hh ((a * b - b * a) * (↑g⁻¹ : R))
-  rw [he]
+  rw [Units.val_commutatorElement_sub_one_eq_mul_sub_mul]
   linarith only [hh', hg', hab]
 
 /-- A commutator with a first element within distance `1 / 16` of `1` contracts

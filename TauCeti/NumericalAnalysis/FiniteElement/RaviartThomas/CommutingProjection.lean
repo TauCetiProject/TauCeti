@@ -135,6 +135,13 @@ theorem hasWeakDivergenceOn_of_mem_rtDivergenceGraph {v : V} {g : W}
   exact M.hasWeakDivergenceOn_of_mem_rtFamilies hw (M.coeFn_brokenPolyFieldToL2 w)
     (M.coeFn_brokenPolyToLp 2 _)
 
+/-- A discrete flux paired with its weak divergence belongs to the discrete divergence graph. -/
+theorem mem_rtDivergenceGraph_of_hasWeakDivergenceOn {u : V} {g : W}
+    (hu : u ∈ M.rtFamiliesL2 k) (hd : HasWeakDivergenceOn volume M.domainOpens u g) :
+    (u, g) ∈ M.rtDivergenceGraph k := by
+  obtain ⟨q, hq⟩ := M.exists_mem_rtDivergenceGraph_iff.mpr hu
+  rwa [Lp.ext (hd.ae_eq (M.hasWeakDivergenceOn_of_mem_rtDivergenceGraph hq))]
+
 /-- The formal divergence of discrete fields is bounded in L² for each fixed mesh.
 Its operator norm need not be bounded under refinement. -/
 theorem exists_continuousLinearMap_rtDivergence (k : ℕ) :

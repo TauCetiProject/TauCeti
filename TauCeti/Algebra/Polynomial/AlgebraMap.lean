@@ -47,7 +47,9 @@ polynomial `g` over an `R`-algebra `A` is composing the image of `f` in `A[X]` w
 (`Polynomial.aeval_eq_map_algebraMap_comp`). Evaluating a polynomial `F : R[X]` at the image of an
 integer `m` in an `R`-algebra is the image of its value at `m`
 (`Polynomial.aeval_intCast_eq_algebraMap_eval`); for an integer polynomial this is the integer cast
-of its value (`Polynomial.aeval_intCast_eq_intCast_eval`). For rational polynomials the values at
+of its value (`Polynomial.aeval_intCast_eq_intCast_eval`); likewise, a rational polynomial at the
+image of a rational number in a characteristic-zero division ring is the rational cast of its value
+(`Polynomial.aeval_ratCast_eq_ratCast_eval`). For rational polynomials the values at
 integers are rational, so a product of them has the same image in a field `C` whether it
 is computed in one characteristic-zero field `A` or read in another coefficient field `B` of `C`
 (`Finset.algebraMap_prod_aeval_intCast_eq_algebraMap_prod_ratCast_eval`).
@@ -151,6 +153,12 @@ of the integer `F(m)`. -/
 theorem aeval_intCast_eq_intCast_eval {A : Type*} [Ring A] (F : ℤ[X]) (m : ℤ) :
     aeval (m : A) F = ((F.eval m : ℤ) : A) := by
   rw [aeval_intCast_eq_algebraMap_eval, eq_intCast, Int.cast_id]
+
+/-- Evaluating a rational polynomial `P` at the image of a rational number `x` in a
+characteristic-zero division ring `A` is the image of the rational number `P(x)`. -/
+theorem aeval_ratCast_eq_ratCast_eval {A : Type*} [DivisionRing A] [CharZero A] (P : ℚ[X])
+    (x : ℚ) : aeval (x : A) P = ((P.eval x : ℚ) : A) := by
+  rw [← eq_ratCast (algebraMap ℚ A) x, aeval_algebraMap_apply_eq_algebraMap_eval, eq_ratCast]
 
 /-- Values of rational polynomials at integers are rational: for `Pⱼ : ℚ[X]` and integers `zⱼ`,
 the image in a field `C` of `∏ⱼ Pⱼ(zⱼ)`, computed in a characteristic-zero field `A`, is
