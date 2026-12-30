@@ -85,8 +85,9 @@ with localization.
   `K` is `K`; its levels are identified with `K` by `TauCeti.ModuleTower.constComplexEvalIso`.
 * `TauCeti.ModuleTower.constDerivedLimitIso`: the derived limit of the constant tower on an object
   `M` of `D(R)` is `M`.
-* `CategoryTheory.ObjectProperty.prop_derivedLimit`: a triangulated property closed under
-  isomorphisms and countable products passes from all stages of a tower to its derived limit.
+* `CategoryTheory.ObjectProperty.prop_derivedLimit`: a property closed under isomorphisms,
+  fibres and countable products passes from all stages of a tower to its derived limit.
+  This applies in particular to any such triangulated subcategory.
 
 ## References
 
@@ -627,11 +628,12 @@ end TauCeti
 
 open CategoryTheory CategoryTheory.Limits DerivedCategory Opposite TauCeti TauCeti.ModuleTower
 
-/-- A triangulated property closed under isomorphisms and countable products holds for the
-derived limit of any tower whose stages have the property. -/
+/-- A property closed under isomorphisms, fibres and countable products holds for the derived
+limit of any tower whose stages have the property. This applies in particular to any such
+triangulated subcategory. -/
 theorem CategoryTheory.ObjectProperty.prop_derivedLimit {R : Type u} [Ring R]
     [HasDerivedCategory.{w} (ModuleTower.{v} R)] [HasDerivedCategory.{w'} (ModuleCat.{v} R)]
-    (P : ObjectProperty (DerivedCategory (ModuleCat.{v} R))) [P.IsTriangulated]
+    (P : ObjectProperty (DerivedCategory (ModuleCat.{v} R))) [P.IsTriangulatedClosed₁]
     [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderLimitsOfShape (Discrete ℕ)]
     (M : DerivedCategory (ModuleTower.{v} R))
     (h : ∀ n : ℕ, P (((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapDerivedCategory.obj M)) :
