@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Pair
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.DoubleCoset
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Tau
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
 import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.NumberTheory.HeckeRing.GroupRing
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.DoubleCoset
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Commute
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 
@@ -35,7 +35,10 @@ commute on spherical vectors. The inverse transpose enters through
 ## Main results
 
 * `TauCeti.cosetFunctionHom_tauHecke`: the image of `τ_{w,j}` in the Hecke ring is the basis element
-  of `D_{w,j}`.
+  of `D_{w,j}`;
+  `TauCeti.cosetFunctionHom_tauHecke_eq_tauHeckeRing`: it is `TauCeti.tauHeckeRing`, for every
+  uniformizer and every `j`, when `𝔑` lies neither in `w` nor in a place above the conjugate of the
+  place of `K₀` below `w`.
 * `TauCeti.commute_single_heckeElement`: the basis elements of `D_{w,i}` and `D_{u,j}` commute.
 
 ## References
@@ -212,6 +215,27 @@ theorem cosetFunctionHom_tauHecke (hj : j ≤ n) :
       ⟨_, heckeElement_minusculeDiag_mem_unitarySimilitudesPlus hw hπ n j⟩,
     HeckeCoset.mem_toSet_iff, Pi.one_apply]
   exact if_congr eq_comm rfl rfl
+
+omit h𝔑' in
+variable (K₀ S) in
+/-- **The image of `τ_{w,j}` in the Hecke ring is `TauCeti.tauHeckeRing`**, for every uniformizer
+`ϖ` of `𝒪_w` and every `j`, when `𝔑` lies neither in `w` nor in a place of `E` above the conjugate
+of the place of `K₀` below `w`, in particular at a safe place (`TauCeti.IsSafePlace`). -/
+theorem cosetFunctionHom_tauHecke_eq_tauHeckeRing (h𝔑c : ∀ v : HeightOneSpectrum (𝓞 E),
+      v.under (𝓞 K₀) = (w.under (𝓞 K₀)).conjPlace → ¬ 𝔑 ≤ v.asIdeal) :
+    Submonoid.cosetFunctionHom (unitarySimilitudesPlus E (Fin n))
+        (similitudePrincipalLevel E (Fin n) 𝔑) S
+        ⟨tauHecke K₀ hw S π j γ, tauHecke_mem_heckeRepresentatives K₀ S hw h𝔑
+          (h𝔑c _ (under_conjPlace_eq_conjPlace_under ..)) hϖ hπ γ hγ⟩ =
+      tauHeckeRing K₀ 𝔑 S n hw j := by
+  have h𝔑' : ¬ 𝔑 ≤ w.conjPlace.asIdeal := h𝔑c _ (under_conjPlace_eq_conjPlace_under ..)
+  rcases le_or_gt j n with hj | hj
+  · rw [cosetFunctionHom_tauHecke K₀ S hw h𝔑 h𝔑' hϖ hπ γ hγ hj,
+      tauHeckeRing_eq_single K₀ S hw h𝔑 h𝔑c hϖ hπ hj]
+  · -- both sides are `0` for `j > n`
+    rw [tauHeckeRing_eq_zero_of_lt K₀ 𝔑 S hw hj, ← map_zero (Submonoid.cosetFunctionHom
+      (unitarySimilitudesPlus E (Fin n)) (similitudePrincipalLevel E (Fin n) 𝔑) S)]
+    exact congrArg _ (Subtype.ext (by simp [hj]))
 
 end Tau
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.AbsoluteRelative
 public import TauCeti.Geometry.Manifold.PontryaginThom.FundamentalClass
 public import TauCeti.Geometry.Manifold.PontryaginThom.ThomCollapse
-import TauCeti.AlgebraicTopology.Cohomology.Cap.CrossRel
+import TauCeti.AlgebraicTopology.Cohomology.Cap.Cross.Rel
 import TauCeti.AlgebraicTopology.Singular.Homotopy.IntoSubspace
 
 /-!
@@ -73,7 +73,7 @@ to which excision along the tube reduces it: there
 `(o × x) ⌢ pr₂^* ψ = (-1)^(r j) o × (x ⌢ ψ)`
 
 for `ψ ∈ Hʲ(S; k)` (`TauCeti.absoluteSingularCap_singularHomologyCrossRel_tmul`, in
-`TauCeti.AlgebraicTopology.Cohomology.Cap.CrossRel`, where it is proved with the homology Thom
+`TauCeti.AlgebraicTopology.Cohomology.Cap.Cross.Rel`, where it is proved with the homology Thom
 map and the projection formula `TopPair.map_singularCap_absoluteSingularCap`).
 
 ## Main results

@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Basic
+import TauCeti.Algebra.Coalgebra.Convolution.Points
+import TauCeti.Topology.Algebra.Group.Separation
+import TauCeti.Topology.Algebra.PointTopology.Group
 
 /-!
 # Separation, countability and local compactness of the point topology
@@ -30,6 +33,9 @@ is Hausdorff, totally disconnected, locally compact and second countable
 group `G = Spec H` over `E` a Hausdorff and totally disconnected topological group, locally compact
 and second countable when `H` is of finite type.
 
+The group of `k`-points of an affine group scheme over `k` is an R₀ space for every topology on `k`,
+since translations and inversion are continuous.
+
 ## Main declarations
 
 * `TauCeti.PointTopology.instT2Space`, `TauCeti.PointTopology.instT2SpaceWithConv`.
@@ -39,6 +45,7 @@ and second countable when `H` is of finite type.
   `TauCeti.PointTopology.instSecondCountableTopologyWithConv`.
 * `TauCeti.PointTopology.instLocallyCompactSpaceWithConv`, with
   `TauCeti.PointTopology.locallyCompactSpace_of_finiteType` made an instance.
+* `TauCeti.PointTopology.instR0SpaceWithConv`: the group of `k`-points is an R₀ space.
 * `TauCeti.PointTopology.isClosed_setOf_commute_mapValue`: the centralizer of a point in the group
   of `k`-points of an affine group scheme is closed.
 * `CommHopfAlgCat.Hom.isClosed_stabilizer`: the centralizer of a homomorphism of affine group
@@ -144,16 +151,14 @@ theorem isClosed_setOf_commute_mapValue (u : WithConv (H →ₐ[k] L)) :
   have hleft (h : H) (φ : Module.Dual k L) : Continuous fun g : WithConv (H →ₐ[k] k) ↦
       φ ((AlgHom.mapValue (Algebra.ofId k L) g * u) h) := by
     refine (hsum (ℛ k h).index (ℛ k h).left (fun j ↦ u ((ℛ k h).right j)) φ).congr fun g ↦ ?_
-    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
-    simp only [map_sum, Algebra.TensorProduct.lift_tmul, AlgHom.mapValue_apply, AlgHom.coe_comp,
-      Function.comp_apply, Algebra.ofId_apply]
+    rw [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)]
+    simp only [AlgHom.mapValue_apply, AlgHom.coe_comp, Function.comp_apply, Algebra.ofId_apply]
   have hright (h : H) (φ : Module.Dual k L) : Continuous fun g : WithConv (H →ₐ[k] k) ↦
       φ ((u * AlgHom.mapValue (Algebra.ofId k L) g) h) := by
     refine (hsum (ℛ k h).index (ℛ k h).right (fun j ↦ u ((ℛ k h).left j)) φ).congr fun g ↦ ?_
-    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
+    rw [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)]
     simp_rw [mul_comm (algebraMap k L _)]
-    simp only [map_sum, Algebra.TensorProduct.lift_tmul, AlgHom.mapValue_apply, AlgHom.coe_comp,
-      Function.comp_apply, Algebra.ofId_apply]
+    simp only [AlgHom.mapValue_apply, AlgHom.coe_comp, Function.comp_apply, Algebra.ofId_apply]
   -- Linear functionals separate the points of `L`, because `L` is projective.
   have hset : {g : WithConv (H →ₐ[k] k) | Commute (AlgHom.mapValue (Algebra.ofId k L) g) u} =
       ⋂ (h : H) (φ : Module.Dual k L), {g | φ ((AlgHom.mapValue (Algebra.ofId k L) g * u) h) =
@@ -168,6 +173,12 @@ theorem isClosed_setOf_commute_mapValue (u : WithConv (H →ₐ[k] L)) :
   exact isClosed_iInter fun h ↦ isClosed_iInter fun φ ↦ isClosed_eq (hleft h φ) (hright h φ)
 
 end Centralizer
+
+/-- The `k`-points of an affine group scheme over `k` form an R₀ space, for every topology on `k`.
+Neither the addition nor the multiplication of `k` has to be continuous. -/
+instance instR0SpaceWithConv {k H : Type*} [CommSemiring k] [Semiring H] [HopfAlgebra k H]
+    [TopologicalSpace k] : R0Space (WithConv (H →ₐ[k] k)) :=
+  SeparatelyContinuousMul.r0Space
 
 end TauCeti.PointTopology
 

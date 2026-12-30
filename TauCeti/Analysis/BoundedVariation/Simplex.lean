@@ -252,4 +252,30 @@ theorem setIntegral_trace_fderiv_mul_eq_sum_sub [FiniteDimensional ℝ F] {d : �
   simp only [real_inner_smul_left, mul_comm (φ _)] at hdiv
   rw [← hdiv, add_sub_cancel_right]
 
+/-- The moment `∫_K div u φ` of the divergence of a `C¹` field `u` on a simplex `K` is determined by
+the moments of the normal components of `u` against `φ` on the facets and by `∫_K Dφ(u)`. -/
+theorem setIntegral_trace_fderiv_mul_congr [FiniteDimensional ℝ F] {n : ℕ} [NeZero n]
+    (K : Simplex ℝ F n) {φ : F → ℝ} {u v : F → F}
+    (hφ : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 φ x)
+    (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x)
+    (hv : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 v x)
+    (hfacet : ∀ i, ∫ x in (K.faceOpposite i).closedInterior,
+        ⟪u x, K.facetNormal i⟫ * φ x ∂μHE[n - 1] =
+      ∫ x in (K.faceOpposite i).closedInterior, ⟪v x, K.facetNormal i⟫ * φ x ∂μHE[n - 1])
+    (hcell : ∫ x in K.closedInterior, fderiv ℝ φ x (u x) =
+      ∫ x in K.closedInterior, fderiv ℝ φ x (v x)) :
+    ∫ x in K.closedInterior, LinearMap.trace ℝ F (fderiv ℝ u x : F →ₗ[ℝ] F) * φ x =
+      ∫ x in K.closedInterior, LinearMap.trace ℝ F (fderiv ℝ v x : F →ₗ[ℝ] F) * φ x := by
+  -- A simplex that does not span the space is a null set.
+  by_cases hK : affineSpan ℝ (Set.range K.points) = ⊤
+  swap
+  · have h0 : volume K.closedInterior = 0 :=
+      measure_mono_null K.closedInterior_subset_affineSpan (Measure.addHaar_affineSubspace _ _ hK)
+    simp [Measure.restrict_eq_zero.2 h0]
+  have hrank : finrank ℝ F = n := by
+    simpa using (K.independent.affineSpan_eq_top_iff_card_eq_finrank_add_one.1 hK).symm
+  rw [K.setIntegral_trace_fderiv_mul_eq_sum_sub hrank hu hφ,
+    K.setIntegral_trace_fderiv_mul_eq_sum_sub hrank hv hφ, hcell,
+    Finset.sum_congr rfl fun i _ ↦ hfacet i]
+
 end Affine.Simplex

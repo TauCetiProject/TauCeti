@@ -15,6 +15,9 @@ Splitting each odd reciprocal power into a positive part and a minimum expresses
 prime-power sum as an uncut geometric contribution minus the total removed by the caps.
 For this identity in the local gain argument for theta lifts, see Levent Alpöge's
 `Formalism.MainNotions.AuxBlock8.Pf.tsum_pos_add_min`.
+
+Over a normed division ring, the odd powers of `q` with `‖q‖ < 1` sum to `q / (1 - q²)`
+(`TauCeti.hasSum_pow_two_mul_add_one`).
 -/
 
 public section
@@ -23,16 +26,24 @@ namespace TauCeti
 
 open Filter
 
+/-- Over a normed division ring, `∑_{k ≥ 0} q^{2k+1} = q / (1 - q²)` for `‖q‖ < 1`. -/
+theorem hasSum_pow_two_mul_add_one {K : Type*} [NormedDivisionRing K] {q : K} (hq : ‖q‖ < 1) :
+    HasSum (fun k : ℕ ↦ q ^ (2 * k + 1)) (q / (1 - q ^ 2)) := by
+  have hq2 : ‖q ^ 2‖ < 1 := by
+    rw [norm_pow]
+    exact pow_lt_one₀ (norm_nonneg q) hq two_ne_zero
+  rw [div_eq_mul_inv]
+  exact ((hasSum_geometric_of_norm_lt_one hq2).mul_left q).congr_fun fun k ↦ by
+    rw [pow_succ', pow_mul]
+
 /-- The odd reciprocal powers of `p > 1`, scaled by `a`, have sum `a * p / (p² - 1)`. -/
 theorem hasSum_div_pow_two_mul_add_one (a : ℝ) {p : ℝ} (hp : 1 < p) :
     HasSum (fun j : ℕ ↦ a / p ^ (2 * j + 1)) (a * p / (p ^ 2 - 1)) := by
-  have hp₂ : 1 < p ^ 2 := one_lt_pow₀ hp (by decide)
-  have h := (hasSum_geometric_of_lt_one (r := (p ^ 2)⁻¹) (by positivity)
-    (inv_lt_one_of_one_lt₀ hp₂)).mul_left (a / p)
-  convert h using 1
-  · ext j
-    rw [pow_succ, pow_mul, inv_pow]
-    field_simp
+  have h : ‖p⁻¹‖ < 1 := by
+    rw [norm_inv, Real.norm_of_nonneg (by positivity)]
+    exact inv_lt_one_of_one_lt₀ hp
+  convert (hasSum_pow_two_mul_add_one h).mul_left a using 1
+  · simp only [inv_pow, div_eq_mul_inv]
   · field_simp
 
 /-- The series of minima of odd reciprocal powers and eventually nonnegative caps converges. -/

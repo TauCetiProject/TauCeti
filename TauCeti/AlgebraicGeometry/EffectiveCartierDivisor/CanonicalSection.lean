@@ -201,10 +201,9 @@ theorem IsEffectiveCartier.exists_nonvanishingLocus_eq_inf_support_compl {I : X.
   have hO : LineBundleClass.mk O = (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ ^ n := by
     rw [← LineBundleClass.inv_mk, LineBundleClass.mk_toInvertibleSheaf_pow, inv_pow]
   obtain ⟨σ, hσ⟩ := hJ.exists_nonvanishingLocus_eq_support_compl O rfl
-  obtain ⟨φ⟩ : Nonempty ((L.tensorProduct O).obj ≅ M.obj) := by
-    rw [← LineBundleClass.mk_eq_mk_iff, LineBundleClass.mk_tensorProduct, hO, hM]
-  refine ⟨φ.hom.app U ((L.tensorProductObjIso O).symm.hom.app U (Scheme.Modules.tmulRight L.obj
-    (O.obj.presheaf.map (homOfLE le_top : U ⟶ ⊤).op σ) t)), ?_⟩
+  obtain ⟨φ⟩ := (LineBundleClass.mk_eq_mul_iff (L := M) (M := L) (N := O)).mp (by rw [hO, hM])
+  refine ⟨φ.hom.app U (Scheme.Modules.tmulRight L.obj
+    (O.obj.presheaf.map (homOfLE le_top : U ⟶ ⊤).op σ) t), ?_⟩
   simp only [Scheme.Modules.nonvanishingLocus_hom_app, Scheme.Modules.nonvanishingLocus_tmulRight,
     Scheme.Modules.nonvanishingLocus_map, hσ]
   rw [support_pow _ n hn.ne', ← inf_assoc, inf_eq_left.mpr (Scheme.Modules.nonvanishingLocus_le t)]

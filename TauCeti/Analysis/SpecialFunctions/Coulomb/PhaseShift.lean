@@ -18,6 +18,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.EulerSequencePhase
 import TauCeti.Analysis.SpecialFunctions.Gamma.ModulusProduct
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Basic.Complex.Basic
+import TauCeti.Data.Nat.Factorial.NatCast
 
 /-!
 # The Coulomb phase shift and the Coulomb normalising constant
@@ -34,6 +35,8 @@ and the Coulomb normalising constant by `C_ℓ(η) = 2^ℓ e^{−πη/2} |Γ(ℓ
 
 * `TauCeti.coulombPhase_spec`: `σ_ℓ` is continuous, `σ_ℓ(0) = 0`, and
   `Γ(ℓ + 1 + iη) = |Γ(ℓ + 1 + iη)| e^{iσ_ℓ(η)}`.
+* `TauCeti.Gamma_natCast_add_one_sub_mul_I_eq_norm_mul_exp_neg_coulombPhase_mul_I`:
+  `Γ(ℓ + 1 − iη) = |Γ(ℓ + 1 + iη)| e^{−iσ_ℓ(η)}`.
 * `TauCeti.coulombPhase_succ`, `TauCeti.coulombPhase_neg`: `σ_{ℓ+1}(η) = σ_ℓ(η) + arctan(η/(ℓ + 1))`
   and `σ_ℓ(−η) = −σ_ℓ(η)`.
 * `TauCeti.coulombPhase_unique`: the normalized continuous Gamma phase is unique.
@@ -66,7 +69,7 @@ public section
 noncomputable section
 
 open Asymptotics Complex Filter Topology
-open scoped Real Nat
+open scoped Real Nat ComplexConjugate
 
 namespace TauCeti
 
@@ -180,6 +183,17 @@ theorem Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp_coulombPhase_mul_I (ℓ 
     generalize Gamma ((n : ℂ) + 1 + η * I) = g at ih ⊢
     conv_lhs => rw [← norm_mul_exp_arctan_natCast_add_one_add_mul_I n η, ih]
     ring
+
+/-- The conjugate polar form of DLMF 33.2.10:
+`Γ(ℓ + 1 − iη) = |Γ(ℓ + 1 + iη)| e^{−iσ_ℓ(η)}`. -/
+theorem Gamma_natCast_add_one_sub_mul_I_eq_norm_mul_exp_neg_coulombPhase_mul_I (ℓ : ℕ) (η : ℝ) :
+    Gamma ((ℓ : ℂ) + 1 - η * I) =
+      ‖Gamma ((ℓ : ℂ) + 1 + η * I)‖ * exp (-((coulombPhase ℓ η : ℂ) * I)) := by
+  have hc : (ℓ : ℂ) + 1 - η * I = conj ((ℓ : ℂ) + 1 + η * I) := by
+    simp [conj_ofReal, sub_eq_add_neg]
+  rw [hc, Gamma_conj, Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp_coulombPhase_mul_I, map_mul,
+    ← exp_conj]
+  simp [conj_ofReal]
 
 /-- **The Coulomb phase shift** (DLMF 33.2.10): `σ_ℓ` is continuous, vanishes at `η = 0`, and is
 a phase of `Γ(ℓ + 1 + iη)`: `Γ(ℓ + 1 + iη) = |Γ(ℓ + 1 + iη)| e^{iσ_ℓ(η)}`. -/
@@ -295,14 +309,8 @@ theorem coulombC_succ (ℓ : ℕ) (η : ℝ) :
       Real.sqrt (((ℓ : ℝ) + 1) ^ 2 + η ^ 2) / (((ℓ : ℝ) + 1) * (2 * ℓ + 3)) * coulombC ℓ η := by
   have hn : ‖(ℓ : ℂ) + 1 + η * I‖ = Real.sqrt (((ℓ : ℝ) + 1) ^ 2 + η ^ 2) := by
     simpa using Complex.norm_add_mul_I ((ℓ : ℝ) + 1) η
-  -- Increasing ℓ adds two factors to the factorial in the denominator.
-  have hfac : ((2 * (ℓ + 1) + 1)! : ℝ) =
-      (2 * ℓ + 3) * (2 * ℓ + 2) * ((2 * ℓ + 1)! : ℝ) := by
-    have hindex : 2 * (ℓ + 1) + 1 = (2 * ℓ + 1) + 1 + 1 := by omega
-    rw [hindex, Nat.factorial_succ, Nat.factorial_succ]
-    push_cast
-    ring
-  rw [coulombC_def, coulombC_def, hfac, Nat.Gamma_natCast_succ_add_one_add_mul_I, norm_mul, hn]
+  rw [coulombC_def, coulombC_def, Nat.cast_factorial_two_mul_succ_add_one,
+    Nat.Gamma_natCast_succ_add_one_add_mul_I, norm_mul, hn]
   field_simp
   ring
 

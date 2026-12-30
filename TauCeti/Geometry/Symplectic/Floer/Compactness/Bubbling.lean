@@ -544,12 +544,15 @@ theorem IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_
   -- Off the bubbling points the energy densities are locally bounded, so the solutions converge.
   obtain ⟨ψ, hψ, v, hv, hvK, hconv, hpt⟩ := hω.exists_strictMono_tendstoLocallyUniformlyOn_comp hK
     he he_inj (hΩ.sdiff Z.finite_toSet.isClosed) (u := fun n ↦ u (φ n)) (Ks := fun _ ↦ Ks)
-    (Kt := fun _ ↦ Kt) (fun n y ↦ J y (u (φ n) y)) hc
+    (Kt := fun _ ↦ Kt) (fun n y ↦ J y (u (φ n) y))
     (fun n y hy ↦ ((hu (φ n)).mdifferentiableOn (by norm_num)).mdifferentiableAt
       (hΩ.mem_nhds hy.1))
-    (fun n y hy ↦ huK (φ n) hy.1) (fun n y hy ↦ hJc y (hΩD hy.1) _ (huK _ hy.1))
-    (fun n y hy ↦ hBs y (hΩD hy.1) _ (huK _ hy.1)) (fun n y hy ↦ hBt y (hΩD hy.1) _ (huK _ hy.1))
-    (fun n y hy ↦ hfl (φ n) y hy.1) hbd
+    (fun n y hy ↦ huK (φ n) hy.1) (fun n y hy ↦ hfl (φ n) y hy.1) fun C hC hCZ ↦
+      have ⟨A', hA'⟩ := hbd C hC hCZ
+      ⟨c, hc, B, A', fun n y hy ↦
+        have hyΩ := (hCZ hy).1
+        ⟨hJc y (hΩD hyΩ) _ (huK _ hyΩ), hBs y (hΩD hyΩ) _ (huK _ hyΩ),
+          hBt y (hΩD hyΩ) _ (huK _ hyΩ), hA' n y hy⟩⟩
   exact ⟨φ ∘ ψ, hφ.comp hψ, Z, hZΩ, hcard,
     fun z hz r hr ↦ hψ.tendsto_atTop.eventually (hZ z hz r hr),
     fun C hC hCZ ↦ (hbd C hC hCZ).imp fun _ h n ↦ h (ψ n), v, hv, hvK, hconv, hpt⟩

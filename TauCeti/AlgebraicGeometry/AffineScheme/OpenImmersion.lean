@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Epi
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.RingTheory.RingHom.Flat
 import Mathlib.Algebra.Category.Ring.Epi
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
@@ -24,6 +25,15 @@ that `φ s * a = φ r` and `φ s` is not a zero divisor in `S`
 (`RingHom.exists_map_mem_nonZeroDivisors_mul_eq_of_isOpenImmersion`). Without the Noetherian
 hypothesis, but for `S` nonzero, there are such `r` and `s` with `φ s ≠ 0`
 (`RingHom.exists_map_ne_zero_mul_eq_of_isOpenImmersion`).
+
+Each point of `Spec S` has a neighbourhood that is a principal open of `Spec R`: there is `f` in
+`R`, not vanishing at the point, such that `R → R_f` factors through `φ`
+(`RingHom.exists_comp_eq_algebraMap_away_of_isOpenImmersion`).
+
+A morphism `Spec A → Spec R` factors through the open immersion as soon as its restriction to
+`Spec (A ⧸ I)` does, for an ideal `I` contained in the Jacobson radical of `A`
+(`RingHom.exists_comp_eq_of_le_jacobson_of_isOpenImmersion`). For a local ring `A` and `I` its
+maximal ideal: a morphism that sends the closed point into an open subscheme factors through it.
 
 If `R` is a domain and `S` is nonzero, then `φ` is injective
 (`RingHom.injective_of_isOpenImmersion`) and `S`, which is a domain by
@@ -71,6 +81,40 @@ theorem isEpi_of_isOpenImmersion :
     Algebra.IsEpi R S :=
   letI := φ.toAlgebra
   CommRingCat.epi_iff_epi.mp ((mono_SpecMap_iff_epi (CommRingCat.ofHom φ)).mp inferInstance)
+
+/-- **An affine open contains a principal open around each of its points.** Let
+`Spec φ : Spec S → Spec R` be an open immersion and `q` a prime of `S`. There is an element `f` of
+`R`, not in the preimage of `q`, such that `R → R_f` factors through `φ`. -/
+theorem exists_comp_eq_algebraMap_away_of_isOpenImmersion (q : Ideal S) [hq : q.IsPrime] :
+    ∃ f ∉ q.comap φ, ∃ ψ : S →+* Localization.Away f, ψ.comp φ = algebraMap R _ := by
+  let i := Spec.map (CommRingCat.ofHom φ)
+  obtain ⟨_, ⟨f, rfl⟩, hqf, hf⟩ :=
+    PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open
+      (Set.mem_range_self (f := i) ⟨q, hq⟩) i.isOpenEmbedding.isOpen_range
+  let j := Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away f)))
+  have hj : Set.range j ⊆ Set.range i :=
+    (PrimeSpectrum.localization_away_comap_range (Localization.Away f) f).trans_subset hf
+  refine ⟨f, hqf, (Spec.preimage (IsOpenImmersion.lift i j hj)).hom, ?_⟩
+  have h : CommRingCat.ofHom φ ≫ Spec.preimage (IsOpenImmersion.lift i j hj) =
+      CommRingCat.ofHom (algebraMap R (Localization.Away f)) :=
+    Spec.map_injective (by rw [Spec.map_comp, Spec.map_preimage, IsOpenImmersion.lift_fac])
+  exact congrArg CommRingCat.Hom.hom h
+
+/-- **Factoring through an affine open can be tested modulo the Jacobson radical.** Let
+`Spec φ : Spec S → Spec R` be an open immersion and `I` an ideal contained in every maximal ideal of
+`A`. If a homomorphism `g : R → A` factors through `φ` modulo `I`, by a homomorphism
+`f : S → A ⧸ I`, then `g` itself factors through `φ`, by a lift of `f`. -/
+theorem exists_comp_eq_of_le_jacobson_of_isOpenImmersion {A : Type*} [CommRing A] {I : Ideal A}
+    (hI : I ≤ Ideal.jacobson ⊥) {g : R →+* A} {f : S →+* A ⧸ I}
+    (h : f.comp φ = (Ideal.Quotient.mk I).comp g) :
+    ∃ ψ : S →+* A, ψ.comp φ = g ∧ (Ideal.Quotient.mk I).comp ψ = f := by
+  let := φ.toAlgebra
+  let := g.toAlgebra
+  have : Module.Flat R S := φ.flat_of_isOpenImmersion
+  have := φ.isEpi_of_isOpenImmersion
+  let f' : S →ₐ[R] A ⧸ I := { f with commutes' := DFunLike.congr_fun h }
+  obtain ⟨ψ, hψ⟩ := Algebra.IsEpi.exists_mkₐ_comp_eq_of_le_jacobson R hI f'
+  exact ⟨ψ, ψ.comp_algebraMap, congrArg AlgHom.toRingHom hψ⟩
 
 /-- Let `Spec φ : Spec S → Spec R` be an open immersion with `S` nonzero. For every element `a` of
 `S` there are `r` and `s` in `R` with `φ s * a = φ r` and `φ s ≠ 0`. If `S` is not a domain, `φ s`

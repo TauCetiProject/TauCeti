@@ -72,6 +72,8 @@ yields a primitive additive character when `n ≥ 1`, and `U₁(F)` is trivial.
   `adjacentChar ψ a` with no vanishing coefficient.
 * `TauCeti.UpperUnitriangularGroup.adjacentChar_comp_diagGLConj`: conjugation multiplies
   the `i`-th coefficient by `tᵢ tᵢ₊₁⁻¹`.
+* `TauCeti.UpperUnitriangularGroup.adjacentChar_comp_diagGLConj_pow`: conjugation by the diagonal
+  matrix with entries `cⁿ, …, c, 1`, for a central unit `c`, replaces `ψ` by `x ↦ ψ (c x)`.
 * `TauCeti.UpperUnitriangularGroup.exists_comp_diagGLConj_eq`: the diagonal torus acts transitively
   on the characters with invertible coefficients.
 * `TauCeti.UpperUnitriangularGroup.exists_comp_diagGLConj_eq_of_isRegularChar`: over a finite
@@ -140,11 +142,23 @@ theorem adjacentChar_transvection (ψ : AddChar R M) (a : Fin n → R) (i : Fin 
 
 end Ring
 
+/-- The characters attached to opposite additive characters are inverse to each other. -/
+theorem adjacentChar_mul_adjacentChar_inv {R : Type u} [Ring R] {n : ℕ} {M : Type v} [CommMonoid M]
+    (ψ : AddChar R M) (a : Fin n → R) (u : upperUnitriangularGroup (Fin (n + 1)) R) :
+    adjacentChar ψ a u * adjacentChar ψ⁻¹ a u = 1 := by
+  rw [adjacentChar_apply, adjacentChar_apply, ← mul_apply, mul_inv_cancel, one_apply]
+
 /-! ### Regular characters -/
 
 section
 
 variable {R : Type u} [Ring R] {n : ℕ} {M : Type v} [CommMonoid M]
+
+/-- Replacing `ψ` by `x ↦ ψ (c x)` multiplies the coefficients of a character by `c`. -/
+theorem adjacentChar_mulShift (ψ : AddChar R M) (c : R) (a : Fin n → R) :
+    adjacentChar (ψ.mulShift c) a = adjacentChar ψ (c • a) := by
+  ext u
+  simp [adjacentChar_apply, AddChar.mulShift_apply, Finset.mul_sum, mul_assoc]
 
 /-- A *character* of `Uₙ₊₁(R)`, that is, a homomorphism to a commutative monoid, is *regular*
 when it is nontrivial on the root subgroup `c ↦ eᵢ,ᵢ₊₁(c)` of every simple positive root. That it
@@ -263,6 +277,29 @@ theorem isRegularChar_iff {ψ : AddChar R M} (hψ : ψ.IsPrimitive)
 end RCLike
 
 /-! ### Conjugation by the diagonal torus -/
+
+section DiagonalRing
+
+variable {R : Type u} [Ring R] {n : ℕ} {M : Type v} [CommMonoid M]
+
+/-- Conjugating by the diagonal matrix with entries `cⁿ, …, c, 1`, for a central unit `c`, replaces
+`ψ` by `x ↦ ψ (c x)`. -/
+theorem adjacentChar_comp_diagGLConj_pow (ψ : AddChar R M) (c : Rˣ)
+    (hc : ∀ x : R, Commute (c : R) x) (a : Fin n → R) :
+    (adjacentChar ψ a).comp (diagGLConj fun i : Fin (n + 1) ↦ c ^ (n - i : ℕ)).toMonoidHom =
+      adjacentChar (ψ.mulShift (c : R)) a := by
+  have h (m : ℕ) (x : R) : ((c ^ (m + 1) : Rˣ) : R) * x * ((c ^ m)⁻¹ : Rˣ) = c * x := by
+    have hx : Commute ((c ^ m : Rˣ) : R) x := by simpa using (hc x).pow_left m
+    rw [Units.mul_inv_eq_iff_eq_mul, pow_succ', Units.val_mul, mul_assoc, hx.eq, mul_assoc]
+  ext u
+  rw [adjacentChar_mulShift, MonoidHom.comp_apply, adjacentChar_apply, adjacentChar_apply]
+  refine congrArg ψ (Finset.sum_congr rfl fun i _ ↦ ?_)
+  have hi : n - (i : ℕ) = n - (i + 1) + 1 := by omega
+  rw [← toAdd_adjacentHom_apply, MulEquiv.coe_toMonoidHom, adjacentHom_diagGLConj]
+  simp only [toAdd_adjacentHom_apply, Fin.val_castSucc, Fin.val_succ, hi, h, Pi.smul_apply,
+    smul_eq_mul, ← mul_assoc, (hc (a i)).eq]
+
+end DiagonalRing
 
 section DiagonalCommRing
 

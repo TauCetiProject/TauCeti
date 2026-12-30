@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent
 public import TauCeti.Analysis.PDE.SeibergWitten.CutoffCurrent
+public import TauCeti.Geometry.Manifold.Current.FormCurrent
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.TwistedDifferential
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.DBar
@@ -62,7 +63,9 @@ limits. The same comparison for a trivial line over a vector space is
   (`CovariantDerivative.IsHermitianLine.abs_integralTopForm_cutoffCurrent_wedge_add_le`).
 * **Equal limits.** Along a family of connections and sections for which both integrals tend to
   zero, the pairings of `Θ` with `ζ` converge exactly when those of `-f` do, to the same limit
-  (`CovariantDerivative.IsHermitianLine.tendsto_integralTopForm_cutoffCurrent_wedge_iff`).
+  (`CovariantDerivative.IsHermitianLine.tendsto_integralTopForm_cutoffCurrent_wedge_iff`). So the
+  currents `ζ ↦ ∫ Θ ∧ ζ` and `ζ ↦ -∫ f ∧ ζ` have the same weak cluster points
+  (`CovariantDerivative.IsHermitianLine.mapClusterPt_formCurrent_cutoffCurrent_iff`).
 
 The coarse estimates of the large-parameter solutions, which make the two integrals small, are
 hypotheses here.
@@ -489,5 +492,64 @@ theorem IsHermitianLine.tendsto_integralTopForm_cutoffCurrent_wedge_iff {ι : Ty
 end Bound
 
 end Integral
+
+section Current
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  [CompactSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ F V]
+  {J : Π x : M, V x →L[ℝ] V x} {j : SmoothAlmostComplexStructure I M}
+
+/-- **The cutoff and curvature currents have the same weak limits.** On a closed oriented
+Riemannian manifold with an almost complex structure `j`, let `∇ₙ` be unitary connections on a
+Hermitian line with curvature forms `fₙ`, `αₙ` smooth sections and `χ` a smooth cutoff with
+`|χ| ≤ 1` vanishing near `0`. If `∫ |1 - |αₙ|²|` and `∫ Dₙ` tend to zero, for continuous bounds
+`Dₙ` of `|∂bar αₙ|`, then the currents of the cutoff currents `Θₙ` and those of `i F_∇ₙ = -fₙ`
+have the same weak cluster points. The manifold has dimension `2 + l`, and the currents act on test
+`l`-forms. -/
+theorem IsHermitianLine.mapClusterPt_formCurrent_cutoffCurrent_iff {ι : Type*} {L : Filter ι}
+    {cov : ι → CovariantDerivative I F V} [∀ n, ContMDiffCovariantDerivative (cov n) ∞]
+    (hL : ∀ n, (cov n).IsHermitianLine J) {α : ι → Π x : M, V x} (hα : ∀ n, CMDiff ∞ (T% (α n)))
+    {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχ₁ : ∀ t, |χ t| ≤ 1)
+    {l : ℕ} (o : Manifold.Orientation I M (Fin (2 + l))) {D : ι → M → ℝ}
+    (hD : ∀ n, Continuous (D n))
+    (hDα : ∀ n x, ‖(cov n).covariantDBar J j (α n) x‖ ≤ D n x)
+    (hα₁ : Tendsto (fun n ↦ integralTopForm o
+      (fun x ↦ |1 - ‖α n x‖ ^ 2| • riemannianVolumeForm o x)) L (𝓝 0))
+    (hD₀ : Tendsto (fun n ↦ integralTopForm o (fun x ↦ D n x • riemannianVolumeForm o x)) L (𝓝 0))
+    {S : TestForm I M l → ℝ} :
+    MapClusterPt S L (fun n ↦ ⇑(o.formCurrent ((cov n).cutoffCurrent J χ (α n)))) ↔
+      MapClusterPt S L (fun n ↦ ⇑(o.formCurrent (-(cov n).lineCurvatureForm J))) := by
+  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
+    IsContinuousRiemannianBundle.toIsContMDiffZero
+  -- `χ` vanishes on some interval `[0, c)`.
+  obtain ⟨c, hc, hχc⟩ := Metric.eventually_nhds_iff.1 hχ₀
+  have hχc' (t : ℝ) (ht : 0 ≤ t) (htc : t < c) : χ t = 0 :=
+    hχc (by rwa [Real.dist_0_eq_abs, abs_of_nonneg ht])
+  -- Along an ultrafilter, both families converge on each test form to the same limit, or neither.
+  simp only [mapClusterPt_iff_ultrafilter, tendsto_pi_nhds]
+  refine exists_congr fun U ↦ and_congr_right fun hU ↦ forall_congr' fun ζ ↦ ?_
+  let ζ' : SmoothForm I M ℝ l := ⟨_, (TestForm.isSmoothForm_formEquiv ζ).mem_smoothBundleForms⟩
+  have h := IsHermitianLine.tendsto_integralTopForm_cutoffCurrent_wedge_iff j hL hα hχ hχ₀ hc hχc'
+    hχ₁ o ζ' hD hDα (hα₁.mono_left hU) (hD₀.mono_left hU) (a := S ζ)
+  have h₁ (n : ι) : o.formCurrent ((cov n).cutoffCurrent J χ (α n)) ζ =
+      integralTopForm o (((cov n).cutoffCurrent J χ (α n)).wedge ζ'.val) :=
+    Manifold.Orientation.formCurrent_apply o ((isSmoothForm_def ∞ _).1
+      ((hL n).isSmoothForm_cutoffCurrent (hα n) hχ hχ₀)).continuous ζ
+  have h₂ (n : ι) : o.formCurrent (-(cov n).lineCurvatureForm J) ζ =
+      -integralTopForm o (((cov n).lineCurvatureForm J).wedge ζ'.val) := by
+    rw [Manifold.Orientation.formCurrent_neg, _root_.neg_apply,
+      Manifold.Orientation.formCurrent_apply o ((isSmoothForm_def ∞ _).1
+        (hL n).isSmoothForm_lineCurvatureForm).continuous ζ]
+  simpa only [h₁, h₂] using h
+
+end Current
 
 end CovariantDerivative

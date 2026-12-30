@@ -37,27 +37,24 @@ dimensionless factor `(1 + (|Ω| / |B(0, R₀)|)^(1/2))`.
   `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)`, obeying the same estimate
   (`exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_isReifenbergFlat`, in the
   `TauCeti.PDE` namespace).
-* **Well-posedness on bounded domains.** If `Ω` is bounded, every solution tested against
+* **Uniqueness on bounded domains.** If `Ω` is bounded, every solution tested against
   `W^{1,q}_0(Ω)` obeys the estimate
   (`exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_isReifenbergFlat`, in the
-  `TauCeti.PDE` namespace), two such solutions with the same datum are equal
-  (`TauCeti.PDE.eq_of_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat`), and the
-  problem has exactly one solution in `W^{1,p}_0(Ω)`
-  (`TauCeti.PDE.existsUnique_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat`).
+  `TauCeti.PDE` namespace), and two such solutions with the same datum are equal
+  (`TauCeti.PDE.eq_of_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat`).
 
-Each of these statements also holds with `C` and `δ` depending on `λ` and `Λ` only through a
-bound `ratio` for `Λ / λ`, once the datum enters as `‖F‖_{Lᵖ(Ω)} / λ`: dividing `a` and `F` by `λ`
-does not change the solutions, and turns the ellipticity constants into `1, Λ / λ` and the mean
-oscillation bound `δ λ` into `δ`. These are the theorems with the suffix `_of_le_mul`, such as
-`TauCeti.PDE.exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two_of_le_mul`, giving
+Existence and uniqueness also hold with `C` and `δ` depending on `λ` and `Λ` only through a bound
+`ratio` for `Λ / λ`, once the datum enters the estimate as `‖F‖_{Lᵖ(Ω)} / λ`: dividing `a` and `F`
+by `λ` does not change the solutions, and turns the ellipticity constants into `1, Λ / λ` and the
+mean oscillation bound `δ λ` into `δ`. These are the theorems with the suffix `_of_le_mul`.
 
-`‖∇u‖_{Lᵖ(Ω)} ≤ C (1 + (|Ω| / |B(0, R₀)|)^(1/2)) ‖F‖_{Lᵖ(Ω)} / λ`.
+Well-posedness in `W^{1,p}_0(Ω)` at every exponent `1 < p < ∞`, with the estimate normalized in this
+way, is `TauCeti.PDE.existsUnique_forall_testFunction_eq_and_eLpNorm_le_of_isReifenbergFlat` in
+`TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.FullRange`. Its proof uses the existence
+and uniqueness theorems of this file.
 
-Together with the estimate for `2 < p < ∞`
-(`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat`), this gives the global
-gradient estimate on Reifenberg-flat domains for coefficients of small mean oscillation at every
-exponent `1 < p < ∞`. A domain with `C¹` graph boundary and compact frontier is `(δ, R)`-Reifenberg
-flat for every `δ > 0` and some `R > 0` (`Set.HasC1GraphBoundary.exists_isReifenbergFlat`).
+A domain with `C¹` graph boundary and compact frontier is `(δ, R)`-Reifenberg flat for every `δ > 0`
+and some `R > 0` (`Set.HasC1GraphBoundary.exists_isReifenbergFlat`).
 
 ## The argument
 
@@ -335,100 +332,14 @@ theorem eq_of_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat
       rw [ENNReal.coe_toNNReal hD]
       exact hest hb ha ham hR₀ hflat hosc hu) hu₁ hu₂
 
-/-- **Well-posedness of the Dirichlet problem on bounded Reifenberg-flat domains, `1 < p ≤ 2`.**
-Let `1 < p ≤ 2` with conjugate exponent `q`, and let `0 < λ`. There is `δ > 0`, depending only on
-`n`, `p`, `λ` and `Λ`, with the following property. Let `Ω ⊆ ℝ^{n+1}` be open, bounded and
-`(δ, R₀)`-Reifenberg flat for some `R₀ > 0`, and let `a` be as in
-`TauCeti.PDE.exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two`. For every
-`F ∈ Lᵖ(Ω; ℝ^{n+1})`, which need not be square integrable, the problem `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in
-`Ω`, `u = 0` on `∂Ω`, has exactly one solution `u ∈ W^{1,p}_0(Ω)` in the sense that
-`a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)`. It obeys the estimate
-`exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_isReifenbergFlat`, in the
-`TauCeti.PDE` namespace. -/
-theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q] (hp : 1 < p) (hp2 : p ≤ 2)
-    {lam Lam : ℝ} (hlam : 0 < lam) :
-    ∃ δ : ℝ, 0 < δ ∧
-      ∀ {Omega : Opens E} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {F : E → E} {R₀ : ℝ},
-      Bornology.IsBounded (Omega : Set E) → UniformlyEllipticOn (Omega : Set E) a lam Lam →
-      AEStronglyMeasurable a (volume.restrict (Omega : Set E)) →
-      0 < R₀ → (Omega : Set E).IsReifenbergFlat δ R₀ →
-      (∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-        UniformlyEllipticOn (Omega : Set E) (fun _ => A) lam Lam ∧
-          ⨍ w in ball z ρ, (Omega : Set E).indicator
-            (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ * lam) →
-      MemLp F p (volume.restrict (Omega : Set E)) →
-      ∃! u : W1p0 volume Omega p, ∀ v : W1p0 volume Omega q,
-        energyFormIntegral (volume.restrict (Omega : Set E)) a 0 0
-          (jetField (u : W1p volume Omega p)) (jetField (v : W1p volume Omega q)) =
-        -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p volume Omega q) x⟫_ℝ := by
-  obtain ⟨_, δ₁, hδ₁, hex⟩ :=
-    exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_isReifenbergFlat (n := n)
-      (q := q) hp hp2 (Lam := Lam) hlam
-  obtain ⟨δ₂, hδ₂, huniq⟩ :=
-    eq_of_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat (n := n) (q := q) hp hp2
-      (Lam := Lam) hlam
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun {Omega a F R₀} hb ha ham hR₀ hflat hosc hF => ?_⟩
-  obtain ⟨u, hu, -⟩ := hex ha ham hb.measure_lt_top.ne hR₀ (hflat.mono (min_le_left _ _) le_rfl)
-    (forall_exists_uniformlyEllipticOn_and_setAverage_le_of_le hlam.le (min_le_left _ _) hosc)
-    F hF
-  exact ⟨u, hu, fun w hw => huniq hb ha ham hR₀ (hflat.mono (min_le_right _ _) le_rfl)
-    (forall_exists_uniformlyEllipticOn_and_setAverage_le_of_le hlam.le (min_le_right _ _) hosc)
-    hw hu⟩
-
-/-! ### The estimates normalized by the ellipticity constant -/
-
-/-- **The global `W^{1,p}` estimate on Reifenberg-flat domains, `1 < p ≤ 2`, normalized by the
-ellipticity constant.** Let `1 < p ≤ 2` with conjugate exponent `q`, and fix `ratio`. There are
-constants `C` and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following property. Let
-`Ω ⊆ ℝ^{n+1}` be open, of finite measure and `(δ, R₀)`-Reifenberg flat for some `R₀ > 0`. Let `a`
-be measurable and uniformly elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, with mean
-oscillation at most `δ λ` relative to `Ω` on every ball `B` of radius at most `R₀`: some constant
-matrix `A_B`, uniformly elliptic on `Ω` with the same constants, has `⨍_B 1_Ω ‖a - A_B‖ ≤ δ λ`.
-Then every `u ∈ W^{1,p}_0(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in the sense that
-`∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` satisfies
-
-`‖∇u‖_{Lᵖ(Ω)} ≤ C (1 + (|Ω| / |B(0, R₀)|)^(1/2)) ‖F‖_{Lᵖ(Ω)} / λ`.
-
-Compare `TauCeti.PDE.exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two`, whose constants
-depend on `λ` and `Λ` separately. -/
-theorem exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two_of_le_mul {p q : ℝ≥0∞}
-    [Fact (1 ≤ p)] [p.HolderConjugate q] (hp : 1 < p) (hp2 : p ≤ 2) (ratio : ℝ) :
-    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
-      ∀ {Omega : Opens E} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {F : E → E}
-        {u : W1p0 volume Omega p} {R₀ lam Lam : ℝ},
-      UniformlyEllipticOn (Omega : Set E) a lam Lam → Lam ≤ ratio * lam →
-      AEStronglyMeasurable a (volume.restrict (Omega : Set E)) →
-      volume (Omega : Set E) ≠ ⊤ → 0 < R₀ → (Omega : Set E).IsReifenbergFlat δ R₀ →
-      (∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-        UniformlyEllipticOn (Omega : Set E) (fun _ => A) lam Lam ∧
-          ⨍ w in ball z ρ, (Omega : Set E).indicator
-            (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ * lam) →
-      (∀ v : W1p0 volume Omega 2,
-        MemLp (W1p.gradient (v : W1p volume Omega 2)) q (volume.restrict (Omega : Set E)) →
-        ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient (v : W1p volume Omega 2) x)
-          (W1p.gradient (u : W1p volume Omega p) x) =
-            -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ) →
-      eLpNorm (W1p.gradient (u : W1p volume Omega p)) p (volume.restrict (Omega : Set E)) ≤
-        C * (1 + (volume (Omega : Set E) / volume (ball (0 : E) R₀)) ^ (2⁻¹ : ℝ)) *
-          eLpNorm F p (volume.restrict (Omega : Set E)) / ENNReal.ofReal lam := by
-  obtain ⟨C, δ, hδ, h⟩ :=
-    exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two (n := n) (q := q) hp hp2
-      (Lam := ratio) one_pos
-  refine ⟨C, δ, hδ, fun {Omega a F u R₀ lam Lam} ha hratio ham hfin hR₀ hflat hosc hu => ?_⟩
-  obtain ⟨ha', ham', hosc'⟩ :=
-    uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul ha
-      hratio ham hosc
-  rw [mul_div_assoc, ← eLpNorm_inv_smul_of_pos ha.pos]
-  exact h ha' ham' hfin hR₀ hflat hosc' fun v hv =>
-    (integral_matrixBilinearForm_smul_eq_neg_iff _ a (inv_ne_zero ha.pos.ne') F _ _ _).2 (hu v hv)
+/-! ### Existence and uniqueness normalized by the ellipticity constant -/
 
 /-- **Existence for the Dirichlet problem on Reifenberg-flat domains, `1 < p ≤ 2`, normalized by
 the ellipticity constant.** Let `1 < p ≤ 2` with conjugate exponent `q`, and fix `ratio`. There are
 constants `C` and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following property. Let
 `Ω ⊆ ℝ^{n+1}` and `a` be as in
-`TauCeti.PDE.exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two_of_le_mul`, with ellipticity
-constants `λ ≤ Λ ≤ ratio · λ`. For every `F ∈ Lᵖ(Ω; ℝ^{n+1})` the problem `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ`
+`TauCeti.PDE.exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two`, with ellipticity constants
+`λ ≤ Λ ≤ ratio · λ`. For every `F ∈ Lᵖ(Ω; ℝ^{n+1})` the problem `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ`
 in `Ω`, `u = 0` on `∂Ω`, has a solution `u ∈ W^{1,p}_0(Ω)` in the sense that
 `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)`, with
 
@@ -465,51 +376,11 @@ theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_isReife
     (inv_ne_zero ha.pos.ne') F _).1 (hu v), ?_⟩
   rwa [mul_div_assoc, ← eLpNorm_inv_smul_of_pos ha.pos]
 
-/-- **The global `W^{1,p}` estimate on bounded Reifenberg-flat domains, `1 < p ≤ 2`, against
-`W^{1,q}_0` test functions, normalized by the ellipticity constant.** Let `1 < p ≤ 2` with
-conjugate exponent `q`, and fix `ratio`. There are constants `C` and `δ > 0`, depending only on
-`n`, `p` and `ratio`, with the following property. Let `Ω ⊆ ℝ^{n+1}` be open, bounded and
-`(δ, R₀)`-Reifenberg flat for some `R₀ > 0`, and let `a` be as in
-`TauCeti.PDE.exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two_of_le_mul`, with ellipticity
-constants `λ ≤ Λ ≤ ratio · λ`. Then every `u ∈ W^{1,p}_0(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in the
-sense that `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` satisfies
-
-`‖∇u‖_{Lᵖ(Ω)} ≤ C (1 + (|Ω| / |B(0, R₀)|)^(1/2)) ‖F‖_{Lᵖ(Ω)} / λ`. -/
-theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_isReifenbergFlat_of_le_mul
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q] (hp : 1 < p) (hp2 : p ≤ 2)
-    (ratio : ℝ) :
-    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
-      ∀ {Omega : Opens E} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {F : E → E}
-        {u : W1p0 volume Omega p} {R₀ lam Lam : ℝ},
-      Bornology.IsBounded (Omega : Set E) → UniformlyEllipticOn (Omega : Set E) a lam Lam →
-      Lam ≤ ratio * lam → AEStronglyMeasurable a (volume.restrict (Omega : Set E)) →
-      0 < R₀ → (Omega : Set E).IsReifenbergFlat δ R₀ →
-      (∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-        UniformlyEllipticOn (Omega : Set E) (fun _ => A) lam Lam ∧
-          ⨍ w in ball z ρ, (Omega : Set E).indicator
-            (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ * lam) →
-      (∀ v : W1p0 volume Omega q, energyFormIntegral (volume.restrict (Omega : Set E)) a 0 0
-          (jetField (u : W1p volume Omega p)) (jetField (v : W1p volume Omega q)) =
-        -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p volume Omega q) x⟫_ℝ) →
-      eLpNorm (W1p.gradient (u : W1p volume Omega p)) p (volume.restrict (Omega : Set E)) ≤
-        C * (1 + (volume (Omega : Set E) / volume (ball (0 : E) R₀)) ^ (2⁻¹ : ℝ)) *
-          eLpNorm F p (volume.restrict (Omega : Set E)) / ENNReal.ofReal lam := by
-  obtain ⟨C, δ, hδ, h⟩ :=
-    exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_isReifenbergFlat (n := n)
-      (q := q) hp hp2 (Lam := ratio) one_pos
-  refine ⟨C, δ, hδ, fun {Omega a F u R₀ lam Lam} hb ha hratio ham hR₀ hflat hosc hu => ?_⟩
-  obtain ⟨ha', ham', hosc'⟩ :=
-    uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul ha
-      hratio ham hosc
-  rw [mul_div_assoc, ← eLpNorm_inv_smul_of_pos ha.pos]
-  exact h hb ha' ham' hR₀ hflat hosc' fun v =>
-    (energyFormIntegral_smul_zero_zero_eq_neg_iff _ a _ _ (inv_ne_zero ha.pos.ne') F _).2 (hu v)
-
 /-- **Uniqueness for the Dirichlet problem on bounded Reifenberg-flat domains, `1 < p ≤ 2`, with a
 threshold depending on the ellipticity ratio.** Let `1 < p ≤ 2` with conjugate exponent `q`, and
 fix `ratio`. There is `δ > 0`, depending only on `n`, `p` and `ratio`, with the following property.
 Let `Ω ⊆ ℝ^{n+1}` be open, bounded and `(δ, R₀)`-Reifenberg flat for some `R₀ > 0`, and let `a` be
-as in `TauCeti.PDE.exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two_of_le_mul`, with
+as in `TauCeti.PDE.exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two`, with
 ellipticity constants `λ ≤ Λ ≤ ratio · λ`. If `u₁, u₂ ∈ W^{1,p}_0(Ω)` both solve
 `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in the sense that `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)`,
 then `u₁ = u₂`. -/
@@ -545,45 +416,6 @@ theorem eq_of_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat_of_le_
       (energyFormIntegral_smul_zero_zero_eq_neg_iff _ a _ _ (inv_ne_zero ha.pos.ne') F _).2 (hu₁ v))
     (fun v =>
       (energyFormIntegral_smul_zero_zero_eq_neg_iff _ a _ _ (inv_ne_zero ha.pos.ne') F _).2 (hu₂ v))
-
-/-- **Well-posedness of the Dirichlet problem on bounded Reifenberg-flat domains, `1 < p ≤ 2`, with
-a threshold depending on the ellipticity ratio.** Let `1 < p ≤ 2` with conjugate exponent `q`, and
-fix `ratio`. There is `δ > 0`, depending only on `n`, `p` and `ratio`, with the following property.
-Let `Ω ⊆ ℝ^{n+1}` be open, bounded and `(δ, R₀)`-Reifenberg flat for some `R₀ > 0`, and let `a` be
-as in `TauCeti.PDE.exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two_of_le_mul`, with
-ellipticity constants `λ ≤ Λ ≤ ratio · λ`. For every `F ∈ Lᵖ(Ω; ℝ^{n+1})` the problem
-`-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`, `u = 0` on `∂Ω`, has exactly one solution `u ∈ W^{1,p}_0(Ω)` in the
-sense that `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)`. It obeys the estimate
-`exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_isReifenbergFlat_of_le_mul`, in the
-`TauCeti.PDE` namespace. -/
-theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat_of_le_mul
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q] (hp : 1 < p) (hp2 : p ≤ 2)
-    (ratio : ℝ) :
-    ∃ δ : ℝ, 0 < δ ∧
-      ∀ {Omega : Opens E} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {F : E → E}
-        {R₀ lam Lam : ℝ},
-      Bornology.IsBounded (Omega : Set E) → UniformlyEllipticOn (Omega : Set E) a lam Lam →
-      Lam ≤ ratio * lam → AEStronglyMeasurable a (volume.restrict (Omega : Set E)) →
-      0 < R₀ → (Omega : Set E).IsReifenbergFlat δ R₀ →
-      (∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-        UniformlyEllipticOn (Omega : Set E) (fun _ => A) lam Lam ∧
-          ⨍ w in ball z ρ, (Omega : Set E).indicator
-            (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ * lam) →
-      MemLp F p (volume.restrict (Omega : Set E)) →
-      ∃! u : W1p0 volume Omega p, ∀ v : W1p0 volume Omega q,
-        energyFormIntegral (volume.restrict (Omega : Set E)) a 0 0
-          (jetField (u : W1p volume Omega p)) (jetField (v : W1p volume Omega q)) =
-        -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p volume Omega q) x⟫_ℝ := by
-  obtain ⟨δ, hδ, h⟩ :=
-    existsUnique_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat (n := n) (q := q) hp
-      hp2 (Lam := ratio) one_pos
-  refine ⟨δ, hδ, fun {Omega a F R₀ lam Lam} hb ha hratio ham hR₀ hflat hosc hF => ?_⟩
-  obtain ⟨ha', ham', hosc'⟩ :=
-    uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul ha
-      hratio ham hosc
-  exact (existsUnique_congr fun u => forall_congr' fun v =>
-    energyFormIntegral_smul_zero_zero_eq_neg_iff _ a _ _ (inv_ne_zero ha.pos.ne') F _).1
-      (h hb ha' ham' hR₀ hflat hosc' (hF.const_smul lam⁻¹))
 
 end PDE
 

@@ -30,6 +30,8 @@ there are two homomorphisms `u → μ₂` for a `p`-adic field and for the real 
 ## Main definitions
 
 * `TauCeti.KalethaGroup.levelHomEquiv`: Kaletha's formula (3.3).
+* `TauCeti.KalethaGroup.levelNorm`: the map `u_{E/F,n} → μ_n` that the norm `Res_{E/F} μ_n → μ_n`
+  induces, for `n ∣ [E : F]`.
 
 ## Main results
 
@@ -41,6 +43,9 @@ there are two homomorphisms `u → μ₂` for a `p`-adic field and for the real 
   `u_{E/F,n} → μ_m` when `m` divides `n` and `[E : F]`.
 * `TauCeti.KalethaGroup.natCard_hom_kummerCoeff`: there are `m` continuous equivariant homomorphisms
   `u → μ_m` when `m ≠ 0` in `F` and `F` has a finite Galois extension of degree divisible by `m`.
+* `TauCeti.KalethaGroup.levelNorm_transition`: the norms are compatible with the transition maps.
+* `TauCeti.KalethaGroup.exists_zsmul_levelNorm_eq`: every equivariant group homomorphism
+  `u_{E/F,n} → μ_n` is a multiple of the norm.
 
 ## References
 
@@ -212,5 +217,75 @@ theorem natCard_hom_kummerCoeff {m : ℕ} (hm : (m : F) ≠ 0)
     refine ⟨g₀, Subtype.ext <| DistribMulActionHom.ext fun x => ?_⟩
     simpa only [r, DistribMulActionHom.comp_apply, transition_proj] using
       DFunLike.congr_fun hg₀ (proj k x)
+
+/-! ### The norm of a finite level -/
+
+section Norm
+
+/-- **The norm of a finite level**: if `n` divides `[E : F]`, the norm `Res_{E/F} μ_n → μ_n` is
+trivial on `μ_n`, so it descends to `u_{E/F,n} = Res_{E/F} μ_n / μ_n`. -/
+def levelNorm (i : Index F) (hi : i.exponent ∣ Module.finrank F i.field) :
+    Level i →+[AbsoluteGaloisGroup F] KummerCoeff F i.exponent :=
+  CoindQuotient.liftHom (DiscreteCoind.trace (AbsoluteGaloisGroup F) i.subgroup _) fun m => by
+    obtain ⟨c, hc⟩ := hi
+    have h : i.subgroup.index = i.exponent * c := by
+      rw [← hc]
+      exact (IntermediateField.finrank_eq_fixingSubgroup_index _ i.field.toIntermediateField).symm
+    rw [DiscreteCoind.trace_unit, h, mul_comm, mul_nsmul, nsmul_additive_rootsOfUnity_eq_zero]
+
+variable {i : Index F} (hi : i.exponent ∣ Module.finrank F i.field)
+
+/-- The norm of the class of a coinduced function is its trace. -/
+@[simp]
+theorem levelNorm_mk (f : DiscreteCoind (AbsoluteGaloisGroup F) i.subgroup
+    (KummerCoeff F i.exponent)) :
+    levelNorm i hi (CoindQuotient.mk _ _ _ f) =
+      DiscreteCoind.trace (AbsoluteGaloisGroup F) i.subgroup _ f :=
+  CoindQuotient.liftHom_mk _ _ f
+
+/-- The norm of the class of the coinduced function supported on `Γ_E * g` with value `ζ` at `g`
+is `g⁻¹ ζ`. -/
+@[simp]
+theorem levelNorm_single (g : AbsoluteGaloisGroup F) (ζ : KummerCoeff F i.exponent) :
+    levelNorm i hi (Level.single i g ζ) = g⁻¹ • ζ := by
+  rw [Level.single_apply, levelNorm_mk, DiscreteCoind.trace_single]
+
+/-- The norm of a finite level is surjective. -/
+theorem levelNorm_surjective : Function.Surjective (levelNorm i hi) := fun ζ =>
+  ⟨Level.single i 1 ζ, by rw [levelNorm_single, inv_one, one_smul]⟩
+
+/-- The norms are compatible with the transition maps `u_{E'/F,n'} → u_{E/F,n}` and the power maps
+`μ_{n'} → μ_n`. -/
+@[simp]
+theorem levelNorm_transition {j : Index F} (h : i ≤ j)
+    (hj : j.exponent ∣ Module.finrank F j.field) (x : Level j) :
+    levelNorm i hi (transition h x) = kummerCoeffPow F h.2 (levelNorm j hj x) := by
+  have key : ((levelNorm i hi).comp (transition h) : Level j →+ KummerCoeff F i.exponent) =
+      ((kummerCoeffPow F h.2).comp (levelNorm j hj) : Level j →+ KummerCoeff F i.exponent) :=
+    CoindQuotient.addMonoidHom_ext_single j.isOpen_subgroup fun g ζ => by
+      rw [← Level.single_apply]
+      simp only [DistribMulActionHom.coe_fn_coe, DistribMulActionHom.comp_apply]
+      rw [transition_single, levelNorm_single, levelNorm_single, map_smul]
+  exact DFunLike.congr_fun key x
+
+/-- **Every equivariant group homomorphism `u_{E/F,n} → μ_n` is a multiple of the norm**,
+for `n ∣ [E : F]`. -/
+theorem exists_zsmul_levelNorm_eq
+    (f : Level i →+[AbsoluteGaloisGroup F] KummerCoeff F i.exponent) :
+    ∃ k : ℤ, ∀ x, f x = k • levelNorm i hi x := by
+  obtain ⟨k, hk⟩ := AddMonoidHom.map_addCyclic
+    ((f : Level i →+ KummerCoeff F i.exponent).comp (Level.single i 1))
+  have key : (f : Level i →+ KummerCoeff F i.exponent) =
+      k • (levelNorm i hi : Level i →+ KummerCoeff F i.exponent) :=
+    CoindQuotient.addMonoidHom_ext_single i.isOpen_subgroup fun g ζ => by
+      have hg : Level.single i g ζ = g⁻¹ • Level.single i 1 ζ := by
+        rw [Level.smul_single, inv_inv, one_mul]
+      rw [← Level.single_apply]
+      simp only [DistribMulActionHom.coe_fn_coe, AddMonoidHom.smul_apply]
+      rw [levelNorm_single, hg, map_smul, smul_comm k]
+      exact congrArg _ (hk ζ)
+  exact ⟨k, DFunLike.congr_fun key⟩
+
+end Norm
 
 end TauCeti.KalethaGroup

@@ -39,10 +39,14 @@ moment maps of Hamiltonian group actions are equivariant.
   the coadjoint action of a commutative Lie group is trivial.
 * `TauCeti.Lie.coadjointRepresentation_apply_comp_tangentAd`: the translate `Ad*_g ν` pulls back
   along the adjoint automorphism `Ad_g` to `ν`.
-* `TauCeti.Lie.continuous_adjointRepresentation_apply`: for a smooth real Lie group, the adjoint
+* `TauCeti.Lie.continuous_adjointRepresentation_apply`: for a `C¹` Lie group, the adjoint
   action `(g, X) ↦ Ad_g X` on `𝔤` is jointly continuous.
 * `TauCeti.Lie.contMDiff_coadjointRepresentation_apply`: for a smooth real Lie group with
   finite-dimensional model, each component `g ↦ (Ad*_g ν) ξ` of the coadjoint action is smooth.
+* `TauCeti.Lie.continuous_toContinuousLinearMap_coadjointRepresentation_apply`: for a bilinear
+  form `B`, the covector `Ad*_g (B q)` is jointly continuous in `(q, g)`.
+* `TauCeti.Lie.eventually_forall_toContinuousLinearMap_coadjointRepresentation_mem`: for a compact
+  group, `Ad*_g (B q)` is small for all `g` at once when `q` is near `0`.
 * `TauCeti.Lie.mvfderiv_coadjointRepresentation_apply_one`: the derivative at the identity of
   `g ↦ (Ad*_g ν) ξ` in the direction `η` is `ν ⁅ξ, η⁆`.
 * `TauCeti.Lie.isSemisimpleRepresentation_adjointRepresentation_comp_subtype`: the adjoint
@@ -64,7 +68,7 @@ noncomputable section
 
 namespace TauCeti.Lie
 
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -87,6 +91,12 @@ def adjointRepresentation : Representation 𝕜 G (GroupLieAlgebra I G) where
 theorem adjointRepresentation_apply (g : G) (X : GroupLieAlgebra I G) :
     adjointRepresentation 𝕜 I G g X = adjointContinuousLinearMap (I := I) g X :=
   (rfl)
+
+/-- The adjoint representation of a `C¹` Lie group acts continuously on its tangent Lie algebra. -/
+theorem continuous_adjointRepresentation_apply :
+    Continuous fun p : G × GroupLieAlgebra I G ↦ adjointRepresentation 𝕜 I G p.1 p.2 := by
+  simpa only [adjointRepresentation_apply] using
+    continuous_uncurry_adjointContinuousLinearMap (I := I) (G := G)
 
 variable (𝕜 I G) in
 /-- The **coadjoint representation** of a Lie group `G` on the dual `𝔤*` of its tangent Lie
@@ -156,15 +166,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
 
-omit [FiniteDimensional ℝ E] in
-/-- **The adjoint action on the tangent Lie algebra is jointly continuous.** For a smooth real Lie
-group, `(g, X) ↦ Ad_g X` is continuous on `G × 𝔤`. -/
-theorem continuous_adjointRepresentation_apply :
-    Continuous fun p : G × GroupLieAlgebra I G ↦ adjointRepresentation ℝ I G p.1 p.2 := by
-  simp only [adjointRepresentation_apply]
-  exact ((contMDiff_adjointContinuousLinearMap (I := I) (G := G)).continuous.comp
-    continuous_fst).clm_apply continuous_snd
-
 /-- Each component `g ↦ (Ad*_g ν) ξ = ν (Ad_{g⁻¹} ξ)` of the coadjoint action of a smooth real Lie
 group with finite-dimensional model is smooth. -/
 theorem contMDiff_coadjointRepresentation_apply (ν : Module.Dual ℝ (GroupLieAlgebra I G))
@@ -180,6 +181,42 @@ theorem contMDiff_coadjointRepresentation_apply (ν : Module.Dual ℝ (GroupLieA
   -- The two sides differ only by the `show E from` ascriptions: `ν` is applied once through the
   -- module structure of `GroupLieAlgebra I G` and once through that of `E`, which are the same.
   rfl
+
+/-- **The coadjoint action on the covectors of a bilinear form is jointly continuous.** For a
+smooth real Lie group with finite-dimensional model and a bilinear form `B` on `𝔤`, the covector
+`Ad*_g (B q)`, as a continuous functional, is continuous in `(q, g)`. -/
+theorem continuous_toContinuousLinearMap_coadjointRepresentation_apply
+    (B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)) :
+    Continuous fun z : GroupLieAlgebra I G × G ↦ (LinearMap.toContinuousLinearMap
+      (coadjointRepresentation ℝ I G z.2 (B z.1)) : StrongDual ℝ E) := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  let L : GroupLieAlgebra I G →ₗ[ℝ] StrongDual ℝ E :=
+    (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).toLinearMap ∘ₗ B
+  have hL : Continuous L := LinearMap.continuous_of_finiteDimensional L
+  have hA := (contMDiff_adjointContinuousLinearMap (I := I) (G := G)).continuous
+  have hc : Continuous fun z : GroupLieAlgebra I G × G ↦ (L z.1).comp
+      (show E →L[ℝ] E from adjointContinuousLinearMap (I := I) z.2⁻¹) :=
+    (hL.comp continuous_fst).clm_comp (hA.comp continuous_snd.inv)
+  -- The curried map is `(q, g) ↦ L q ∘ Ad_{g⁻¹}`, by definition of the coadjoint action.
+  exact hc.congr fun z ↦ ContinuousLinearMap.ext fun ξ ↦
+    (coadjointRepresentation_apply z.2 _ ξ).symm
+
+/-- **The coadjoint action of a compact group is uniformly small near zero.** For a compact smooth
+real Lie group and a bilinear form `B` on `𝔤`, if `q` is near `0`, then all the covectors
+`Ad*_g (B q)`, with `g` in the group, lie in a given neighbourhood of zero. -/
+theorem eventually_forall_toContinuousLinearMap_coadjointRepresentation_mem [CompactSpace G]
+    (B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)) {W : Set (StrongDual ℝ E)} (hW : W ∈ 𝓝 0) :
+    ∀ᶠ q in 𝓝 (0 : GroupLieAlgebra I G), ∀ g : G, (LinearMap.toContinuousLinearMap
+      (coadjointRepresentation ℝ I G g (B q)) : StrongDual ℝ E) ∈ W := by
+  refine (isCompact_univ.eventually_forall_of_forall_eventually
+    (x₀ := (0 : GroupLieAlgebra I G)) (P := fun q g ↦ (LinearMap.toContinuousLinearMap
+      (coadjointRepresentation ℝ I G g (B q)) : StrongDual ℝ E) ∈ W) fun g _ ↦ ?_).mono
+    fun q hq g ↦ hq g (Set.mem_univ g)
+  refine ((continuous_toContinuousLinearMap_coadjointRepresentation_apply B).tendsto' (0, g) 0
+    ?_).eventually_mem hW
+  have h0 : coadjointRepresentation ℝ I G g (B 0) = 0 := by rw [map_zero, map_zero]
+  exact (congrArg (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)) h0).trans
+    (map_zero _)
 
 /-- The derivative at the identity of the component `g ↦ (Ad*_g ν) ξ = ν (Ad_{g⁻¹} ξ)` of the
 coadjoint action, in the direction `η`, is `ν ⁅ξ, η⁆`. -/

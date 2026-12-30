@@ -6,11 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdjoinRoot
-public import Mathlib.Topology.Algebra.Algebra.Equiv
-public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
-public import Mathlib.Topology.Algebra.Ring.Basic
-public import Mathlib.Topology.LocallyConstant.Basic
-import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
+public import TauCeti.RingTheory.Ideal.Quotient.FamilyLimit
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -19,8 +15,9 @@ import TauCeti.RingTheory.AdjoinRoot.Basic
 For a family of polynomials `g : ι → R[X]`, the *polynomial-family limit*
 `TauCeti.PolyFamilyLimit g = lim_i R[X]/(g i)` is the algebra of families `x i ∈ R[X]/(g i)` that
 are compatible with every reduction map: whenever `g i ∣ g j`, reducing `x j` modulo `g i` gives
-`x i`. It carries the topology induced from the product of the discrete quotients, for which it
-is a complete Hausdorff topological ring.
+`x i`. It is the limit `TauCeti.IdealFamilyLimit` along the principal ideals `(g i)`, with its
+inverse-limit topology, for which it is a complete Hausdorff topological ring. Here its coordinates
+are elements of `AdjoinRoot (g i)`.
 
 Many completions of `R[X]` are of this form: the `(X - 1)`-adic completion (along the powers of
 `X - 1`), Habiro's cyclotomic completions (along products of cyclotomic polynomials, see
@@ -37,12 +34,13 @@ No hypothesis on `R` is needed; in particular `R` may have torsion or be the zer
 
 ## Main definitions
 
-* `TauCeti.polyFamilyCompat g`: the subalgebra of compatible families in `∏ i, R[X]/(g i)`.
 * `TauCeti.PolyFamilyLimit g`: the polynomial-family limit, with its inverse-limit topology.
+* `TauCeti.PolyFamilyLimit.mk`: the element of the limit with given compatible coordinates.
 * `TauCeti.PolyFamilyLimit.proj i`: the projection to `R[X]/(g i)`.
 * `TauCeti.PolyFamilyLimit.liftCompatAlgHom`: the algebra map induced by a compatible family of
   algebra maps into the quotients.
-* `TauCeti.PolyFamilyLimit.fromPoly g`: the map `R[X] → PolyFamilyLimit g`.
+* `TauCeti.PolyFamilyLimit.fromPoly g`: the map `R[X] → PolyFamilyLimit g`, which is the structure
+  map of the `R[X]`-algebra `PolyFamilyLimit g` (`TauCeti.PolyFamilyLimit.algebraMap_eq_fromPoly`).
 * `TauCeti.PolyFamilyLimit.projOfDvd`: the reduction to `R[X]/(p)` for a polynomial `p` dividing
   some member of the family; for a directed family it reduces any coordinate `x i` with
   `p ∣ g i` (`TauCeti.PolyFamilyLimit.projOfDvd_eq`).
@@ -64,8 +62,6 @@ No hypothesis on `R` is needed; in particular `R` may have torsion or be the zer
   `TauCeti.PolyFamilyLimit.liftCompatAlgHom_unique`: the universal property of the inverse limit.
 * `TauCeti.PolyFamilyLimit.continuous_iff`: maps into the limit are continuous exactly when all
   their coordinates are locally constant.
-* `TauCeti.isClosed_polyFamilyCompat`: the compatible families are closed in the product of the
-  discrete quotients, so the limit is complete for its group uniformity.
 * `TauCeti.PolyFamilyLimit.proj_reduce`: the coordinate equation of the comparison map: its
   coordinate at `j` is the reduction of the coordinate at any `i` with `h j ∣ g i`.
 * `TauCeti.PolyFamilyLimit.reduce_comp_reduce`, `TauCeti.PolyFamilyLimit.reduce_eq_id`:
@@ -88,62 +84,49 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R] {ι κ ν : Type*}
 
-/-- The compatible families in `∏ i, R[X]/(g i)`: those `x` for which, whenever `g i ∣ g j`, the
-reduction from the quotient by `g j` to the quotient by `g i` sends `x j` to `x i`. -/
-noncomputable def polyFamilyCompat (g : ι → R[X]) : Subalgebra R (∀ i, AdjoinRoot (g i)) where
-  carrier := {x | ∀ (i j : ι) (h : g i ∣ g j), AdjoinRoot.algHomOfDvd R (g j) (g i) h (x j) = x i}
-  mul_mem' hx hy i j h := by simp only [Pi.mul_apply, map_mul, hx i j h, hy i j h]
-  add_mem' hx hy i j h := by simp only [Pi.add_apply, map_add, hx i j h, hy i j h]
-  algebraMap_mem' r i j h := (AdjoinRoot.algHomOfDvd R (g j) (g i) h).commutes r
-
-theorem mem_polyFamilyCompat {g : ι → R[X]} {x : ∀ i, AdjoinRoot (g i)} :
-    x ∈ polyFamilyCompat g ↔
-      ∀ (i j : ι) (h : g i ∣ g j), AdjoinRoot.algHomOfDvd R (g j) (g i) h (x j) = x i :=
-  Iff.rfl
-
-/-- The compatible families form a closed subset of the product of the discrete quotients
-`R[X]/(g i)`. -/
-theorem isClosed_polyFamilyCompat (g : ι → R[X]) :
-    @IsClosed (∀ i, AdjoinRoot (g i)) (@Pi.topologicalSpace ι (fun i ↦ AdjoinRoot (g i)) fun _ ↦ ⊥)
-      (polyFamilyCompat g : Set (∀ i, AdjoinRoot (g i))) := by
-  let _ : ∀ i, TopologicalSpace (AdjoinRoot (g i)) := fun _ ↦ ⊥
-  have : ∀ i, DiscreteTopology (AdjoinRoot (g i)) := fun _ ↦ discreteTopology_bot _
-  have hset : (polyFamilyCompat g : Set (∀ i, AdjoinRoot (g i))) =
-      ⋂ (i : ι) (j : ι) (h : g i ∣ g j),
-        {x | AdjoinRoot.algHomOfDvd R (g j) (g i) h (x j) = x i} := by
-    ext x
-    simp [mem_polyFamilyCompat]
-  rw [hset]
-  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
-    isClosed_eq (continuous_of_discreteTopology.comp (continuous_apply j)) (continuous_apply i)
-
 /-- The polynomial-family limit `lim_i R[X]/(g i)`: the algebra of families of residues compatible
-with the reductions along divisibility in the family `g`. -/
-abbrev PolyFamilyLimit (g : ι → R[X]) := ↥(polyFamilyCompat g)
+with the reductions along divisibility in the family `g`. It is the ideal-family limit along the
+principal ideals `(g i)`, with its topology. -/
+abbrev PolyFamilyLimit (g : ι → R[X]) := IdealFamilyLimit fun i ↦ Ideal.span {g i}
 
 namespace PolyFamilyLimit
 
 variable {g : ι → R[X]} {h : κ → R[X]} {k : ν → R[X]}
 
+/-! `AdjoinRoot (g i)` is by definition the quotient of `R[X]` by the ideal `(g i)`, so the
+coordinates of `IdealFamilyLimit` are elements of `AdjoinRoot (g i)`. The declarations below restate
+its API with the constructions `AdjoinRoot.mk` and `AdjoinRoot.algHomOfDvd` of that type. -/
+
+/-- The element of the limit with the coordinates `x i`, for a family `x` such that, whenever
+`g i ∣ g j`, the reduction from the quotient by `g j` to the quotient by `g i` sends `x j` to
+`x i`. -/
+noncomputable def mk (x : ∀ i, AdjoinRoot (g i))
+    (hx : ∀ (i j : ι) (h : g i ∣ g j), AdjoinRoot.algHomOfDvd R (g j) (g i) h (x j) = x i) :
+    PolyFamilyLimit g :=
+  IdealFamilyLimit.mk x <| mem_idealFamilyCompat.2 fun i j hij ↦ by
+    have hd := Ideal.span_singleton_le_span_singleton.1 hij
+    exact (AdjoinRoot.algHomOfDvd_eq_factor hd _).symm.trans (hx i j hd)
+
 /-- The projection `lim_i R[X]/(g i) → R[X]/(g i)` to the coordinate indexed by `i`. -/
 noncomputable def proj (i : ι) : PolyFamilyLimit g →ₐ[R] AdjoinRoot (g i) :=
-  (Pi.evalAlgHom R (fun i ↦ AdjoinRoot (g i)) i).comp (polyFamilyCompat g).val
+  ((IdealFamilyLimit.proj i).restrictScalars R : PolyFamilyLimit g →ₐ[R] R[X] ⧸ Ideal.span {g i})
 
-theorem proj_apply (i : ι) (x : PolyFamilyLimit g) :
-    proj i x = (x : ∀ i, AdjoinRoot (g i)) i :=
+/-- The coordinate at `i` is the coordinate in the ideal-family limit, as an element of
+`AdjoinRoot (g i)`. -/
+theorem proj_eq (i : ι) (x : PolyFamilyLimit g) : proj i x = IdealFamilyLimit.proj i x :=
   (rfl)
 
 @[simp]
-theorem proj_mk (i : ι) (x : ∀ i, AdjoinRoot (g i)) (hx : x ∈ polyFamilyCompat g) :
-    proj i (⟨x, hx⟩ : PolyFamilyLimit g) = x i :=
-  (rfl)
+theorem proj_mk (i : ι) (x : ∀ i, AdjoinRoot (g i)) (hx) :
+    proj i (mk x hx : PolyFamilyLimit g) = x i :=
+  IdealFamilyLimit.proj_mk i x _
 
 /-- The transition equation: for `g i ∣ g j`, reducing the coordinate at `j` modulo `g i` gives
 the coordinate at `i`. -/
 @[simp]
 theorem algHomOfDvd_proj {i j : ι} (hij : g i ∣ g j) (x : PolyFamilyLimit g) :
     AdjoinRoot.algHomOfDvd R (g j) (g i) hij (proj j x) = proj i x :=
-  mem_polyFamilyCompat.mp x.property i j hij
+  (AdjoinRoot.algHomOfDvd_eq_factor hij _).trans (IdealFamilyLimit.factor_proj _ x)
 
 /-- `algHomOfDvd_proj` as an equality of algebra maps out of the limit. -/
 @[simp]
@@ -161,7 +144,7 @@ theorem dvd_sub_of_mk_eq_proj {i j : ι} (hij : g i ∣ g j) {x : PolyFamilyLimi
 /-- An element of the limit is determined by its projections. -/
 @[ext]
 theorem ext {x y : PolyFamilyLimit g} (hxy : ∀ i, proj i x = proj i y) : x = y :=
-  Subtype.ext (funext hxy)
+  IdealFamilyLimit.ext hxy
 
 section liftCompatAlgHom
 
@@ -173,14 +156,15 @@ noncomputable def liftCompatAlgHom (φ : ∀ i, A →ₐ[R] AdjoinRoot (g i))
     (hφ : ∀ (i j : ι) (hij : g i ∣ g j),
       (AdjoinRoot.algHomOfDvd R (g j) (g i) hij).comp (φ j) = φ i) :
     A →ₐ[R] PolyFamilyLimit g :=
-  (AlgHom.pi φ).codRestrict _ fun a ↦
-    mem_polyFamilyCompat.mpr fun i j hij ↦ by simpa using DFunLike.congr_fun (hφ i j hij) a
+  IdealFamilyLimit.liftCompatAlgHom φ fun i j hij a ↦ by
+    have hd := Ideal.span_singleton_le_span_singleton.1 hij
+    exact (AdjoinRoot.algHomOfDvd_eq_factor hd _).symm.trans (DFunLike.congr_fun (hφ i j hd) a)
 
 /-- The coordinate at `i` of the induced map is `φ i`. -/
 @[simp]
 theorem proj_liftCompatAlgHom (hφ) (i : ι) (a : A) :
-    proj i (liftCompatAlgHom φ hφ a) = φ i a := by
-  simp [proj_apply, liftCompatAlgHom]
+    proj i (liftCompatAlgHom φ hφ a) = φ i a :=
+  IdealFamilyLimit.proj_liftCompatAlgHom _ i a
 
 theorem proj_comp_liftCompatAlgHom (hφ) (i : ι) :
     (proj i).comp (liftCompatAlgHom φ hφ) = φ i :=
@@ -207,6 +191,17 @@ noncomputable def fromPoly : R[X] →ₐ[R] PolyFamilyLimit g :=
 theorem proj_fromPoly (i : ι) (p : R[X]) : proj i (fromPoly g p) = AdjoinRoot.mk (g i) p := by
   simp [fromPoly]
 
+/-- The map `fromPoly g` is the structure map of the `R[X]`-algebra `lim_i R[X]/(g i)`. -/
+theorem algebraMap_eq_fromPoly :
+    algebraMap R[X] (PolyFamilyLimit g) = (fromPoly g : R[X] →+* PolyFamilyLimit g) :=
+  RingHom.ext fun p ↦ ext fun i ↦ by
+    rw [RingHom.coe_coe, proj_fromPoly, proj_eq]
+    exact IdealFamilyLimit.proj_algebraMap i p
+
+@[simp]
+theorem algebraMap_apply (p : R[X]) : algebraMap R[X] (PolyFamilyLimit g) p = fromPoly g p :=
+  RingHom.congr_fun algebraMap_eq_fromPoly p
+
 theorem proj_comp_fromPoly (i : ι) : (proj i).comp (fromPoly g) = AdjoinRoot.mkₐ (g i) :=
   AlgHom.ext (proj_fromPoly i)
 
@@ -228,12 +223,11 @@ the coordinates are again a compatible family, since the reduction maps preserve
 theorem isUnit_iff_forall_isUnit_proj {x : PolyFamilyLimit g} :
     IsUnit x ↔ ∀ i, IsUnit (proj i x) := by
   refine ⟨fun hx i ↦ hx.map (proj i), fun hx ↦ ?_⟩
-  have hy : (fun i ↦ ((hx i).unit⁻¹ : (AdjoinRoot (g i))ˣ).val) ∈ polyFamilyCompat g :=
-    mem_polyFamilyCompat.mpr fun i j hij ↦ (Units.inv_eq_of_mul_eq_one_left (by
+  refine IsUnit.of_mul_eq_one (mk (fun i ↦ ((hx i).unit⁻¹ : (AdjoinRoot (g i))ˣ).val)
+    fun i j hij ↦ (Units.inv_eq_of_mul_eq_one_left (by
       rw [IsUnit.unit_spec, ← algHomOfDvd_proj hij x, ← map_mul, IsUnit.val_inv_mul,
-        map_one])).symm
-  refine IsUnit.of_mul_eq_one ⟨_, hy⟩ (ext fun i ↦ ?_)
-  rw [map_mul, map_one, proj_mk i _ hy, (hx i).mul_val_inv]
+        map_one])).symm) (ext fun i ↦ ?_)
+  rw [map_mul, map_one, proj_mk, (hx i).mul_val_inv]
 
 /-- The image of a polynomial `p` in the limit is a unit exactly when `p` is coprime to every
 `g i`, that is, invertible modulo every `g i`. -/
@@ -243,29 +237,17 @@ theorem isUnit_fromPoly_iff_forall_isCoprime {p : R[X]} :
 
 /-! ### The inverse-limit topology -/
 
-/-- The inverse-limit topology on `PolyFamilyLimit g`, induced from the product of the discrete
-quotients `R[X]/(g i)`. -/
-instance instTopologicalSpace (g : ι → R[X]) : TopologicalSpace (PolyFamilyLimit g) :=
-  TopologicalSpace.induced Subtype.val
-    (@Pi.topologicalSpace ι (fun i ↦ AdjoinRoot (g i)) (fun _ ↦ ⊥))
-
 /-- The topology on `PolyFamilyLimit g` is the initial topology of the projections into the
 discrete quotients. -/
 theorem topologicalSpace_eq_iInf_induced (g : ι → R[X]) :
-    instTopologicalSpace g = ⨅ i, TopologicalSpace.induced (proj (g := g) i) ⊥ := by
-  let _ : ∀ i, TopologicalSpace (AdjoinRoot (g i)) := fun _ ↦ ⊥
-  rw [instTopologicalSpace, Pi.topologicalSpace, induced_iInf]
-  refine iInf_congr fun i ↦ ?_
-  rw [induced_compose]
-  exact congrArg (TopologicalSpace.induced · ⊥) (funext fun x ↦ (proj_apply i x).symm)
+    IdealFamilyLimit.instTopologicalSpace (fun i ↦ Ideal.span {g i}) =
+      ⨅ i, TopologicalSpace.induced (proj (g := g) i) ⊥ :=
+  IdealFamilyLimit.topologicalSpace_eq_iInf_induced _
 
 /-- Every projection is locally constant. -/
 theorem isLocallyConstant_proj (i : ι) :
-    IsLocallyConstant (proj (g := g) i : PolyFamilyLimit g → AdjoinRoot (g i)) := by
-  let _ : TopologicalSpace (AdjoinRoot (g i)) := ⊥
-  have : DiscreteTopology (AdjoinRoot (g i)) := discreteTopology_bot _
-  rw [IsLocallyConstant.iff_continuous, continuous_iff_le_induced, topologicalSpace_eq_iInf_induced]
-  exact iInf_le _ i
+    IsLocallyConstant (proj (g := g) i : PolyFamilyLimit g → AdjoinRoot (g i)) :=
+  IdealFamilyLimit.isLocallyConstant_proj i
 
 /-- Every projection is continuous, for any topology on the quotient. -/
 @[fun_prop, continuity]
@@ -276,43 +258,8 @@ theorem continuous_proj (i : ι) [TopologicalSpace (AdjoinRoot (g i))] :
 /-- A map into `PolyFamilyLimit g` is continuous if and only if all its coordinates are locally
 constant. -/
 theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → PolyFamilyLimit g} :
-    Continuous f ↔ ∀ i, IsLocallyConstant (proj i ∘ f) := by
-  rw [topologicalSpace_eq_iInf_induced, continuous_iInf_rng]
-  refine forall_congr' fun i ↦ ?_
-  let _ : TopologicalSpace (AdjoinRoot (g i)) := ⊥
-  have : DiscreteTopology (AdjoinRoot (g i)) := discreteTopology_bot _
-  rw [continuous_induced_rng, IsLocallyConstant.iff_continuous]
-
-/-- `PolyFamilyLimit g` is a topological ring: it is a subring of the product of the discrete, hence
-topological, rings `R[X]/(g i)`, with the induced topology. -/
-instance (g : ι → R[X]) : IsTopologicalRing (PolyFamilyLimit g) := by
-  let _ : ∀ i, TopologicalSpace (AdjoinRoot (g i)) := fun _ ↦ ⊥
-  have : ∀ i, DiscreteTopology (AdjoinRoot (g i)) := fun _ ↦ discreteTopology_bot _
-  exact Subring.instIsTopologicalRing (polyFamilyCompat g).toSubring
-
-/-- `PolyFamilyLimit g` is Hausdorff: its topology is induced by the inclusion into the product
-of the discrete quotients `R[X]/(g i)`. -/
-instance (g : ι → R[X]) : T2Space (PolyFamilyLimit g) := by
-  let _ : ∀ i, TopologicalSpace (AdjoinRoot (g i)) := fun _ ↦ ⊥
-  have : ∀ i, DiscreteTopology (AdjoinRoot (g i)) := fun _ ↦ discreteTopology_bot _
-  exact inferInstance
-
-/-- The canonical additive-group uniform structure on `PolyFamilyLimit g` compatible with its
-inverse-limit topology. -/
-noncomputable instance (g : ι → R[X]) : UniformSpace (PolyFamilyLimit g) :=
-  IsTopologicalAddGroup.rightUniformSpace (PolyFamilyLimit g)
-
-instance (g : ι → R[X]) : IsUniformAddGroup (PolyFamilyLimit g) :=
-  isUniformAddGroup_of_addCommGroup
-
-/-- `PolyFamilyLimit g` is complete for its group uniformity: it is a closed additive subgroup of
-the product of the discrete, hence complete, quotients `R[X]/(g i)`. -/
-instance (g : ι → R[X]) : CompleteSpace (PolyFamilyLimit g) := by
-  let _ : ∀ i, UniformSpace (AdjoinRoot (g i)) := fun _ ↦ ⊥
-  have hind : Topology.IsInducing (polyFamilyCompat g).val := Topology.IsInducing.subtypeVal
-  have hrange : Set.range (polyFamilyCompat g).val = polyFamilyCompat g := Subtype.range_val
-  exact (AddMonoidHom.isUniformInducing_of_isInducing hind).completeSpace
-    (hrange ▸ (isClosed_polyFamilyCompat g).isComplete)
+    Continuous f ↔ ∀ i, IsLocallyConstant (proj i ∘ f) :=
+  IdealFamilyLimit.continuous_iff
 
 /-! ### Reduction from a dominating coordinate -/
 
@@ -391,8 +338,8 @@ theorem proj_comp_reduce (hg : Directed (· ∣ ·) g) (hhg : ∀ j, ∃ i, h j 
 coordinate at any `i` with `h j ∣ g i`. -/
 theorem proj_reduce (hg : Directed (· ∣ ·) g) (hhg : ∀ j, ∃ i, h j ∣ g i) {j : κ} {i : ι}
     (hji : h j ∣ g i) (x : PolyFamilyLimit g) :
-    proj j (reduce hg hhg x) = AdjoinRoot.algHomOfDvd R (g i) (h j) hji (proj i x) :=
-  projOfDvd_apply hg hji x
+    proj j (reduce hg hhg x) = AdjoinRoot.algHomOfDvd R (g i) (h j) hji (proj i x) := by
+  rw [← AlgHom.comp_apply, proj_comp_reduce, projOfDvd_apply hg hji]
 
 /-- The comparison map extends the identity of `R[X]`. -/
 @[simp]

@@ -39,6 +39,10 @@ path, with `List.insertionSort`.
 * `Digraph.IsSpanningPath.length_eq`: a spanning path has one entry for each vertex.
 * `Digraph.card_isSpanningPath_of_subsingleton`: a digraph on at most one vertex has exactly
   one spanning path, the empty path when the vertex type is empty.
+* `Digraph.isSpanningPath_iff_perm`, `Digraph.card_isSpanningPath_eq_length_filter_permutations'`:
+  given a list `L` of all vertices without repetition, the spanning paths are the permutations of
+  `L` along which each entry has an arc to the next, so they are counted by filtering
+  `L.permutations'`.
 * `Digraph.isSpanningCycle_iff_isCycle`: a spanning cycle is a cycle in the sense of
   `Equiv.Perm.IsCycle` that moves every vertex and has an arc from each vertex to its image.
 * `Digraph.not_isSpanningCycle_of_subsingleton`, `Digraph.not_isSpanningCycle_one`: a digraph on
@@ -204,5 +208,30 @@ theorem card_isSpanningPath_of_subsingleton {W : Type*} [Subsingleton W] (D : Di
   refine ⟨⟨l, hl⟩, ?_⟩
   rintro ⟨m, hm⟩
   exact Subtype.ext (List.length_injective (hm.length_eq.trans hl.length_eq.symm))
+
+/-- Given a list `L` of all the vertices without repetition, a list is a spanning path exactly
+when it is a permutation of `L` in which each entry has an arc to the next. -/
+theorem isSpanningPath_iff_perm {D : Digraph W} {L l : List W} (hL : L.Nodup)
+    (hmem : ∀ v, v ∈ L) : D.IsSpanningPath l ↔ l.Perm L ∧ l.IsChain D.Adj := by
+  refine ⟨fun hl => ⟨(List.perm_ext_iff_of_nodup hl.nodup hL).2 fun v => ?_, hl.isChain⟩,
+    fun ⟨hp, hc⟩ => ⟨hp.nodup_iff.2 hL, fun v => hp.mem_iff.2 (hmem v), hc⟩⟩
+  simp [hl.mem v, hmem v]
+
+/-- Given a list `L` of all the vertices without repetition, the spanning paths of a digraph are
+counted by the permutations of `L` in which each entry has an arc to the next. Since
+`List.permutations'` is defined by structural recursion, the right-hand side can be evaluated by
+`decide` for an explicit digraph on an explicit list of vertices. -/
+theorem card_isSpanningPath_eq_length_filter_permutations' (D : Digraph W) [DecidableRel D.Adj]
+    {L : List W} (hL : L.Nodup) (hmem : ∀ v, v ∈ L) :
+    Nat.card {l : List W // D.IsSpanningPath l} =
+      (L.permutations'.filter fun l => l.IsChain D.Adj).length := by
+  classical
+  set M := L.permutations'.filter fun l => l.IsChain D.Adj
+  have hM : M.Nodup :=
+    ((List.permutations_perm_permutations' L).nodup_iff.1 (List.nodup_permutations L hL)).filter _
+  have hmemM : ∀ l, l ∈ M.toFinset ↔ D.IsSpanningPath l := fun l => by
+    simp [M, List.mem_permutations', isSpanningPath_iff_perm hL hmem]
+  rw [← List.toFinset_card_of_nodup hM]
+  exact Nat.subtype_card _ hmemM
 
 end Digraph

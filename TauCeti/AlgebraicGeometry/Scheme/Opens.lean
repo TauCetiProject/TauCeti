@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.CategoryTheory.Thin
+import TauCeti.Topology.Irreducible
 import TauCeti.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Sheaves.SheafCondition.Sites
 
@@ -27,6 +28,11 @@ This file records general-purpose facts about open subsets of schemes.
   is preirreducible, and a nonempty open subscheme of an irreducible scheme is irreducible.
 * `AlgebraicGeometry.Scheme.Opens.isIso_ι_top`: the inclusion of the open subscheme `⊤` is an
   isomorphism.
+* `TauCeti.AlgebraicGeometry.irreducibleComponentAsOpen`: in a scheme whose irreducible components
+  are open, the open subscheme on a component. These opens cover the scheme, are pairwise disjoint
+  and irreducible (`TauCeti.AlgebraicGeometry.iSup_irreducibleComponentAsOpen_eq_top`,
+  `TauCeti.AlgebraicGeometry.pairwise_disjoint_irreducibleComponentAsOpen` and
+  `TauCeti.AlgebraicGeometry.irreducibleSpace_irreducibleComponentAsOpen`).
 * `AlgebraicGeometry.IsAffineOpen.presheaf_map_fromSpec_appIso_hom` identifies restriction of
   structure-sheaf sections along the affine chart `Spec Γ(X, U)`.
 * `AlgebraicGeometry.Scheme.Hom.disjoint_preimage` and
@@ -85,6 +91,13 @@ This file records general-purpose facts about open subsets of schemes.
   morphism on principal opens sends a numerator to its ring-map image.
 * `CategoryTheory.CommSq.appLE_comp_appLE_eq`: restriction along either path of a
   commutative square gives the same map for compatible opens.
+* `AlgebraicGeometry.Scheme.Hom.appLE_appLE_of_comp_eq`: composing maps `appLE` of `b` and `a`
+  gives the map `appLE` of any `c` equal to `a ≫ b`;
+  `AlgebraicGeometry.Scheme.Hom.appLE_app_of_comp_eq` is the case of the full preimage under `b`,
+  and `AlgebraicGeometry.Scheme.Hom.appLE_appLE_eq_app` the case with value `(a ≫ b).app`.
+* `AlgebraicGeometry.Scheme.Hom.app_mem_ker_app_of_comp_eq` and
+  `AlgebraicGeometry.Scheme.Hom.map_mem_ker_app`: functions that pull back to zero are stable under
+  pullback and under restriction.
 * `AlgebraicGeometry.Scheme.Hom.congr_appLE`: equal scheme morphisms induce equal section maps.
 * `AlgebraicGeometry.Scheme.Hom.isIso_appLE`: the section map to an open equal to the inverse
   image is an isomorphism if the section map to the inverse image is.
@@ -157,6 +170,8 @@ This file records general-purpose facts about open subsets of schemes.
   `AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_comp_eq_comp_ι`: a morphism whose preimage
   of an open `U` is everything factors through the open subscheme `U`, and this can be tested
   after composition with a surjective morphism.
+* `TauCeti.AlgebraicGeometry.le_preimage_of_preimage_le_of_comp_eq`: whether an open lies in the
+  preimage of another one can be tested after pulling back along a surjective morphism.
 * `AlgebraicGeometry.Scheme.notMem_closure_basicOpen_of_isNilpotent_germ`: a section with
   nilpotent germ at `y` has basic open whose closure misses `y`.
 * `AlgebraicGeometry.Scheme.exists_mem_opens_appTop_eq_of_germ_eq`: two global sections with the
@@ -737,6 +752,16 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_eq_top_of_comp_of_surjectiv
   obtain ⟨z, rfl⟩ := i.surjective y
   exact h.ge (Opens.mem_top z)
 
+/-- If `i` is surjective and `i ≫ b = a`, an open whose preimage under `i` lies in `a ⁻¹ᵁ V` lies in
+`b ⁻¹ᵁ V`. -/
+theorem le_preimage_of_preimage_le_of_comp_eq {T T' : Scheme.{u}} {i : T ⟶ T'} {a : T ⟶ X}
+    {b : T' ⟶ X} (hb : i ≫ b = a) [Surjective i] {V : X.Opens} {U : T'.Opens}
+    (h : i ⁻¹ᵁ U ≤ a ⁻¹ᵁ V) : U ≤ b ⁻¹ᵁ V := by
+  intro x hx
+  obtain ⟨t, rfl⟩ := i.surjective x
+  subst hb
+  exact h hx
+
 /-- If `i` is surjective and `i ≫ f` factors through the open subscheme `U` as `g ≫ U.ι`, then `f`
 factors through `U` as `w ≫ U.ι` with `i ≫ w = g`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_comp_eq_comp_ι
@@ -789,6 +814,50 @@ theorem _root_.AlgebraicGeometry.Scheme.exists_mem_opens_appTop_eq_of_germ_eq {x
     Subsingleton.elim _ _
   rw [Scheme.Opens.ι_appTop, hj, op_comp, Functor.map_comp]
   exact congrArg (X.presheaf.map (homOfLE (Scheme.Opens.ι_image_top V).le).op).hom h
+
+/-- An irreducible component as an open subscheme of a scheme whose irreducible components are
+open. -/
+def irreducibleComponentAsOpen {Z : Scheme.{u}} (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c)
+    (c : irreducibleComponents Z.carrier) : Z.Opens :=
+  ⟨c, hOpen c c.property⟩
+
+/-- The underlying set of a component open is the given irreducible component. -/
+@[simp] theorem coe_irreducibleComponentAsOpen {Z : Scheme.{u}}
+    (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c)
+    (c : irreducibleComponents Z.carrier) : (irreducibleComponentAsOpen hOpen c : Set Z) = c :=
+  (rfl)
+
+/-- A point belongs to a component open exactly when it belongs to its underlying component. -/
+@[simp] theorem mem_irreducibleComponentAsOpen {Z : Scheme.{u}}
+    (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c)
+    (c : irreducibleComponents Z.carrier) {x : Z} :
+    x ∈ irreducibleComponentAsOpen hOpen c ↔ x ∈ (c : Set Z) :=
+  Iff.rfl
+
+/-- If the irreducible components of a scheme are open, the component opens cover the scheme. -/
+theorem iSup_irreducibleComponentAsOpen_eq_top {Z : Scheme.{u}}
+    (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c) :
+    ⨆ c, irreducibleComponentAsOpen hOpen c = ⊤ :=
+  eq_top_iff.mpr fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
+    ⟨irreducibleComponentOf x, (mem_irreducibleComponentAsOpen hOpen _).mpr
+      (mem_irreducibleComponentOf x)⟩
+
+/-- If the irreducible components of a scheme are open, distinct component opens are disjoint. -/
+theorem pairwise_disjoint_irreducibleComponentAsOpen {Z : Scheme.{u}}
+    (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c) :
+    Pairwise (Function.onFun Disjoint (irreducibleComponentAsOpen hOpen)) := by
+  intro v w hvw
+  apply TopologicalSpace.Opens.coe_disjoint.mp
+  rw [coe_irreducibleComponentAsOpen, coe_irreducibleComponentAsOpen]
+  exact pairwiseDisjoint_irreducibleComponents_of_isOpen hOpen v.property w.property
+    (Subtype.coe_ne_coe.mpr hvw)
+
+/-- If the irreducible components of a scheme are open, the open subscheme on each of them is
+irreducible. -/
+theorem irreducibleSpace_irreducibleComponentAsOpen {Z : Scheme.{u}}
+    (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c) (c : irreducibleComponents Z.carrier) :
+    IrreducibleSpace (irreducibleComponentAsOpen hOpen c) :=
+  Subtype.irreducibleSpace ((coe_irreducibleComponentAsOpen hOpen c).symm ▸ c.property.1)
 
 end
 
@@ -1140,6 +1209,75 @@ lemma appTop_morphismRestrict_homOfLE_apply {Z S : Scheme.{u}} (q : S ⟶ Z)
       (S.homOfLE (q.preimage_mono h)).appTop ((q ∣_ V).appTop x) := by
   rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
     morphismRestrict_homOfLE q U V h, Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
+
+namespace Scheme.Hom
+
+/-! ### Functions pulled back along a composite -/
+
+variable {T Y Z : Scheme.{u}}
+
+/-- Pulling a function back along `b` and then along `a` is pulling it back along any `c` equal
+to `a ≫ b`. -/
+theorem appLE_appLE_of_comp_eq {a : T ⟶ Y} {b : Y ⟶ Z} {c : T ⟶ Z}
+    (h : a ≫ b = c) {U : Z.Opens} {V : Y.Opens} {W : T.Opens} (e₁ : V ≤ b ⁻¹ᵁ U)
+    (e₂ : W ≤ a ⁻¹ᵁ V) (e₃ : W ≤ c ⁻¹ᵁ U) (r : Γ(Z, U)) :
+    a.appLE V W e₂ (b.appLE U V e₁ r) = c.appLE U W e₃ r := by
+  subst h
+  rw [← CommRingCat.comp_apply, appLE_comp_appLE]
+
+/-- Pulling a function back along `b` to all of `Y` and then along `a` is pulling it back along any
+`c` equal to `a ≫ b`. -/
+theorem appTop_appLE_of_comp_eq {a : T ⟶ Y} {b : Y ⟶ Z} {c : T ⟶ Z}
+    (h : a ≫ b = c) {U : Z.Opens} (e₁ : ⊤ ≤ b ⁻¹ᵁ U) (e₂ : ⊤ ≤ c ⁻¹ᵁ U) (r : Γ(Z, U)) :
+    a.appTop (b.appLE U ⊤ e₁ r) = c.appLE U ⊤ e₂ r :=
+  -- `appTop` is `app ⊤`, and the preimage of `⊤` is `⊤` by definition
+  (ConcreteCategory.congr_hom (appLE_eq_app a (U := ⊤)).symm _).trans
+    (appLE_appLE_of_comp_eq h _ _ _ r)
+
+/-- Applying `g.appLE U V` and then `f.appLE V ((f ≫ g) ⁻¹ᵁ U)` to a section is applying
+`(f ≫ g).app U`. -/
+theorem appLE_appLE_eq_app (f : T ⟶ Y) (g : Y ⟶ Z) {U : Z.Opens} {V : Y.Opens}
+    (e₁ : V ≤ g ⁻¹ᵁ U) (e₂ : (f ≫ g) ⁻¹ᵁ U ≤ f ⁻¹ᵁ V) (x : Γ(Z, U)) :
+    f.appLE V ((f ≫ g) ⁻¹ᵁ U) e₂ (g.appLE U V e₁ x) = (f ≫ g).app U x :=
+  (appLE_appLE_of_comp_eq rfl e₁ e₂ le_rfl x).trans (by rw [appLE_eq_app])
+
+/-- If `a ≫ b = c`, an open that `c` maps into `U` is mapped into `b⁻¹ U` by `a`. -/
+theorem le_preimage_preimage_of_comp_eq {a : T ⟶ Y} {b : Y ⟶ Z} {c : T ⟶ Z}
+    (h : a ≫ b = c) {U : Z.Opens} {W : T.Opens} (e : W ≤ c ⁻¹ᵁ U) : W ≤ a ⁻¹ᵁ (b ⁻¹ᵁ U) := by
+  rwa [← comp_preimage, h]
+
+/-- Pulling a function back along `b` and then along `a` is pulling it back along any `c` equal to
+`a ≫ b`, over every open that `c` maps into the domain of the function. -/
+theorem appLE_app_of_comp_eq {a : T ⟶ Y} {b : Y ⟶ Z} {c : T ⟶ Z}
+    (h : a ≫ b = c) {U : Z.Opens} {W : T.Opens} (e : W ≤ c ⁻¹ᵁ U) (r : Γ(Z, U)) :
+    a.appLE (b ⁻¹ᵁ U) W (le_preimage_preimage_of_comp_eq h e) (b.app U r) = c.appLE U W e r := by
+  rw [app_eq_appLE]
+  exact appLE_appLE_of_comp_eq h le_rfl _ e r
+
+/-- If `a ≫ b = c`, the pullback along `b` of a function that `c` pulls back to zero is pulled back
+to zero by `a`. -/
+theorem app_mem_ker_app_of_comp_eq {a : T ⟶ Y} {b : Y ⟶ Z} {c : T ⟶ Z}
+    (h : a ≫ b = c) {U : Z.Opens} {r : Γ(Z, U)} (hr : r ∈ RingHom.ker (c.app U).hom) :
+    b.app U r ∈ RingHom.ker (a.app (b ⁻¹ᵁ U)).hom := by
+  subst h
+  exact (ConcreteCategory.congr_hom (comp_app a b U) r).symm.trans hr
+
+/-- The restriction to a smaller open of a function that `φ` pulls back to zero is pulled back to
+zero by `φ`. -/
+theorem map_mem_ker_app (φ : Y ⟶ Z) {U U' : Z.Opens} (k : U' ⟶ U) {r : Γ(Z, U)}
+    (hr : r ∈ RingHom.ker (φ.app U).hom) :
+    Z.presheaf.map k.op r ∈ RingHom.ker (φ.app U').hom := by
+  rw [RingHom.mem_ker] at hr ⊢
+  exact (ConcreteCategory.congr_hom (φ.naturality k.op) r).trans
+    ((congrArg (Y.presheaf.map _) hr).trans (map_zero (Y.presheaf.map _).hom))
+
+/-- For an open `V` equal to `φ⁻¹ U`, the maps `φ.appLE U V` and `φ.app U` have the same kernel. -/
+theorem ker_appLE_of_eq (φ : Y ⟶ Z) {U : Z.Opens} {V : Y.Opens} (hV : V = φ ⁻¹ᵁ U) :
+    RingHom.ker (φ.appLE U V hV.le).hom = RingHom.ker (φ.app U).hom := by
+  subst hV
+  rw [app_eq_appLE]
+
+end Scheme.Hom
 
 end AlgebraicGeometry
 

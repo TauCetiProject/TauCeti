@@ -44,8 +44,11 @@ connecting paths (`Flow.connectingPath_map`), for instance the projections of a 
 its factors, and the path traced by a fixed point is constant (`Flow.connectingPath_eq_refl`).
 The range of the path is the orbit of `y` together with `p` and `q`
 (`Flow.range_connectingPath`), so in a Hausdorff space this set is closed
-(`Flow.isClosed_insert_insert_orbit`): the closure of a connecting orbit adds at most its two
-limits.
+(`Flow.isClosed_insert_insert_orbit`), and it is the closure of the orbit (`Flow.closure_orbit`).
+A closed part of this closure avoiding `p` is carried into any neighbourhood of `q` by some time
+map of the flow (`Flow.exists_mapsTo_of_subset_insert_orbit`). In a Hausdorff space such closed
+connecting orbits are disjoint as soon as their pairs of limits are
+(`Flow.disjoint_insert_insert_orbit`).
 -/
 
 public section
@@ -245,11 +248,60 @@ theorem range_connectingPath (hp : y ∈ unstableSet φ p) (hq : y ∈ stableSet
 
 /-- **A connecting orbit closed up by its limits is closed.** If the trajectory of `y` converges
 to `p` in backward time and to `q` in forward time, then the orbit of `y` together with `p` and `q`
-is closed, being the range of the path `Flow.connectingPath` it traces. So the closure of the orbit
-of `y` adds at most `p` and `q`. -/
+is closed, being the range of the path `Flow.connectingPath` it traces. -/
 theorem isClosed_insert_insert_orbit [T2Space α] (hp : y ∈ unstableSet φ p)
     (hq : y ∈ stableSet φ q) : IsClosed (insert p (insert q (orbit φ y))) :=
   range_connectingPath hp hq ▸ (isCompact_range (connectingPath hp hq).continuous).isClosed
+
+/-- **The closure of a connecting orbit** consists of the orbit and its two limits. -/
+theorem closure_orbit [T2Space α] (hp : y ∈ unstableSet φ p) (hq : y ∈ stableSet φ q) :
+    closure (orbit φ y) = insert p (insert q (orbit φ y)) := by
+  refine (closure_minimal ((subset_insert _ _).trans (subset_insert _ _))
+    (isClosed_insert_insert_orbit hp hq)).antisymm
+      (insert_subset ?_ (insert_subset ?_ subset_closure))
+  · exact mem_closure_of_tendsto (mem_unstableSet.1 hp) (.of_forall fun t ↦ mem_orbit φ y t)
+  · exact mem_closure_of_tendsto (mem_stableSet.1 hq) (.of_forall fun t ↦ mem_orbit φ y t)
+
+/-- **Flowing a closed piece of a connecting orbit towards its forward limit.** If the trajectory of
+`y` runs from `p` to `q`, then a closed set contained in the orbit of `y` together with `q`, which
+does not contain `p`, is carried into any given neighbourhood of `q` by some time map of the
+flow. -/
+theorem exists_mapsTo_of_subset_insert_orbit [T2Space α] (hp : y ∈ unstableSet φ p)
+    (hq : y ∈ stableSet φ q) {C O : Set α} (hC : IsClosed C)
+    (hCy : C ⊆ insert q (orbit φ y)) (hpC : p ∉ C) (hO : O ∈ 𝓝 q) :
+    ∃ t, MapsTo (φ t) C O := by
+  obtain ⟨S, hS⟩ := eventually_atBot.1
+    ((mem_unstableSet.1 hp).eventually (hC.isOpen_compl.mem_nhds hpC))
+  obtain ⟨T, hT⟩ := eventually_atTop.1 ((mem_stableSet.1 hq).eventually hO)
+  refine ⟨T - S, fun z hz ↦ ?_⟩
+  rcases hCy hz with rfl | ⟨s, rfl⟩
+  · rw [fixed_of_mem_stableSet hq]
+    exact mem_of_mem_nhds hO
+  · have hSs : S < s := by
+      by_contra! h
+      exact hS s h hz
+    have := hT (T - S + s) (by linarith)
+    rwa [map_add] at this
+
+/-- **Closed connecting orbits with disjoint pairs of limits are disjoint.** If the trajectory of
+`y` runs from `p` to `q` and the trajectory of `y'` from `p'` to `q'`, and `{p, q}` and `{p', q'}`
+are disjoint, then the two orbits completed by their limits are disjoint: every point of the first
+has forward limit `p` or `q`, and every point of the second has forward limit `p'` or `q'`. -/
+theorem disjoint_insert_insert_orbit [T2Space α] {p' q' y' : α} (hp : y ∈ unstableSet φ p)
+    (hq : y ∈ stableSet φ q) (hp' : y' ∈ unstableSet φ p') (hq' : y' ∈ stableSet φ q')
+    (h : Disjoint ({p, q} : Set α) {p', q'}) :
+    Disjoint (insert p (insert q (orbit φ y))) (insert p' (insert q' (orbit φ y'))) := by
+  have key {a b z x : α} (ha : z ∈ unstableSet φ a) (hb : z ∈ stableSet φ b)
+      (hx : x ∈ insert a (insert b (orbit φ z))) : ∃ c ∈ ({a, b} : Set α), x ∈ stableSet φ c := by
+    rcases hx with rfl | rfl | hx
+    · exact ⟨x, mem_insert _ _, self_mem_stableSet_iff.2 (fixed_of_mem_unstableSet ha)⟩
+    · exact ⟨x, mem_insert_of_mem _ rfl, self_mem_stableSet_iff.2 (fixed_of_mem_stableSet hb)⟩
+    · obtain ⟨t, rfl⟩ := (mem_orbit_iff φ).1 hx
+      exact ⟨b, mem_insert_of_mem _ rfl, (apply_mem_stableSet_iff φ t).2 hb⟩
+  refine disjoint_left.2 fun x hx hx' ↦ ?_
+  obtain ⟨c, hc, hxc⟩ := key hp hq hx
+  obtain ⟨c', hc', hxc'⟩ := key hp' hq' hx'
+  exact disjoint_left.1 h hc (eq_of_mem_stableSet_of_mem_stableSet hxc hxc' ▸ hc')
 
 end ConnectingPath
 

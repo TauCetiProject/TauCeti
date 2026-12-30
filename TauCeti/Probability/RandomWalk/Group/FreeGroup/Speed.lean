@@ -17,6 +17,7 @@ import TauCeti.GroupTheory.FreeGroup.Reduce
 import TauCeti.GroupTheory.FreeGroup.StartsWith
 import TauCeti.MeasureTheory.Group.Convolution.Countable
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.Logic.Equiv.Set
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.RandomWalk.Group.Measure
 
@@ -60,6 +61,8 @@ recursion for the second moment needs `k ≥ 1`.
 * `TauCeti.freeWalkStep_eq_uniformOfFinset`: the step law is the uniform measure on the sphere of
   radius one.
 * `TauCeti.integral_freeWalkStep`: integrating against the step law averages over the letters.
+* `Equiv.measurePreserving_freeWalkStep`: a permutation of the free group that preserves the word
+  length preserves the step law.
 * `TauCeti.freeWalkStep_real_singleton`: the masses of `freeWalkStep α` are the coefficients of the
   group-algebra step law `TauCeti.freeGroupStep α`.
 * `TauCeti.measureReal_mconvolutionPower_freeWalkStep_singleton`: the masses of `μ^{*n}` are the
@@ -181,6 +184,16 @@ theorem freeWalkStep_singleton (g : FreeGroup α) :
     freeWalkStep α {g} = if g.norm = 1 then (2 * Fintype.card α : ℝ≥0∞)⁻¹ else 0 := by
   rw [freeWalkStep_eq_uniformOfFinset, uniformOfFinset_apply_singleton, card_sphere_one]
   simp
+
+/-- A permutation of the free group that preserves the word length, such as an automorphism that
+permutes the letters or the inversion `g ↦ g⁻¹`, preserves the step law of the simple random
+walk. -/
+theorem _root_.Equiv.measurePreserving_freeWalkStep (e : Equiv.Perm (FreeGroup α))
+    (he : ∀ g, (e g).norm = g.norm) :
+    MeasurePreserving e (freeWalkStep α) (freeWalkStep α) := by
+  refine ⟨.of_discrete, ext_of_singleton fun g ↦ ?_⟩
+  rw [map_apply .of_discrete (measurableSet_singleton g), e.preimage_singleton,
+    freeWalkStep_singleton, freeWalkStep_singleton, ← he, e.apply_symm_apply]
 
 omit [DecidableEq α] in
 /-- The masses of the measure `freeWalkStep α` are the coefficients of the step law

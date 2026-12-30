@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.Degeneracy
 public import TauCeti.AlgebraicTopology.CubicalModule.Normalized
+import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 
 /-!
 # The cubical cycle complex
@@ -41,6 +42,9 @@ contribution of the cubes `𝔸ⁿ_X` themselves in every degree.
 * `Chow.cubicalCycleComplex`: its normalized complex.
 * `Chow.cubicalCycleModulePullback`: the pullback along a flat morphism of pure relative dimension,
   with `Chow.cubicalCycleModulePullback_id` and `Chow.cubicalCycleModulePullback_comp`.
+  `Chow.cubicalCycleModulePullback_comp_eq_comp` is the version for a commutative square, and
+  `Chow.isIso_cubicalCycleModulePullback` says that the pullback along an isomorphism is an
+  isomorphism.
 * `Chow.cubicalCycleModuleMap`: the pushforward along a proper morphism, with
   `Chow.cubicalCycleModuleMap_id` and `Chow.cubicalCycleModuleMap_comp`.
 * `Chow.cubicalCycleModulePullback_comp_cubicalCycleModuleMap`: base change.
@@ -150,6 +154,14 @@ theorem coe_cubicalCycleModulePullback_f_apply (f : Y ⟶ X) [Flat f] [f.IsOver 
       (cubicalCyclesPullback k f e j n α).val :=
   (rfl)
 
+/-- In each degree the pullback to the dimension grading `j + e` is the pullback of cubical
+cycles. -/
+@[simp]
+theorem cubicalCycleModulePullback_f_apply (f : Y ⟶ X) [Flat f] [f.IsOver (Spec (.of k))]
+    (e : ℕ) [PureRelativeDimension e f] (α : cubicalCycles X j n) :
+    (cubicalCycleModulePullback k f e rfl).f n α = cubicalCyclesPullback k f e j n α :=
+  Subtype.ext (coe_cubicalCycleModulePullback_f_apply f e rfl α)
+
 /-- Along an open immersion the pullback is the restriction of cubical cycles. -/
 theorem cubicalCycleModulePullback_f_apply_eq_cubicalCyclesRestrict (f : Y ⟶ X) [IsOpenImmersion f]
     [f.IsOver (Spec (.of k))] (α : cubicalCycles X j n) :
@@ -174,6 +186,36 @@ theorem cubicalCycleModulePullback_comp (f : Y ⟶ X) [Flat f] [f.IsOver (Spec (
   subst hg
   exact CubicalModule.hom_ext fun _ ↦ LinearMap.ext fun α ↦
     Subtype.ext (coe_cubicalCyclesPullback_comp f g e e' d α)
+
+/-- Flat pullback turns commutative squares of flat morphisms into commutative squares of cubical
+abelian groups. -/
+theorem cubicalCycleModulePullback_comp_eq_comp {X' : Scheme.{u}} [X'.Over (Spec (.of k))]
+    [LocallyOfFiniteType (X' ↘ Spec (.of k))] {f : Y ⟶ X} {g : X ⟶ Z} {f' : Y ⟶ X'} {g' : X' ⟶ Z}
+    [Flat f] [Flat g] [Flat f'] [Flat g'] [f.IsOver (Spec (.of k))] [g.IsOver (Spec (.of k))]
+    [f'.IsOver (Spec (.of k))] [g'.IsOver (Spec (.of k))] (w : f ≫ g = f' ≫ g')
+    {e₁ e₂ e₁' e₂' : ℕ} [PureRelativeDimension e₁ f] [PureRelativeDimension e₂ g]
+    [PureRelativeDimension e₁' f'] [PureRelativeDimension e₂' g'] {i i' : ℤ} (hg : j + e₂ = i)
+    (hf : i + e₁ = j'') (hg' : j + e₂' = i') (hf' : i' + e₁' = j'') :
+    cubicalCycleModulePullback k g e₂ hg ≫ cubicalCycleModulePullback k f e₁ hf =
+      cubicalCycleModulePullback k g' e₂' hg' ≫ cubicalCycleModulePullback k f' e₁' hf' := by
+  have h₁ := PureRelativeDimension.comp_of_generalizingMap k f g (Flat.generalizingMap f) e₁ e₂
+  have h₂ : PureRelativeDimension (e₁ + e₂) (f' ≫ g') := w ▸ h₁
+  have hd : j + ((e₁ + e₂ : ℕ) : ℤ) = j'' := by push_cast; lia
+  rw [← cubicalCycleModulePullback_comp f g e₁ e₂ (e₁ + e₂) hd hg hf,
+    ← cubicalCycleModulePullback_comp f' g' e₁' e₂' (e₁ + e₂) hd hg' hf']
+  simp only [w]
+
+/-- Pullback of cubical cycles along an isomorphism is an isomorphism. -/
+instance isIso_cubicalCycleModulePullback (f : Y ⟶ X) [IsIso f] [f.IsOver (Spec (.of k))]
+    (h : j + (0 : ℕ) = j') : IsIso (cubicalCycleModulePullback k f 0 h) := by
+  obtain rfl : j = j' := by simpa using h
+  refine ⟨cubicalCycleModulePullback k (inv f) 0 h, ?_, ?_⟩
+  · refine (cubicalCycleModulePullback_comp_eq_comp (f := inv f) (g := f) (f' := 𝟙 X) (g' := 𝟙 X)
+      (by simp) h h h h).trans ?_
+    simp
+  · refine (cubicalCycleModulePullback_comp_eq_comp (f := f) (g := inv f) (f' := 𝟙 Y) (g' := 𝟙 Y)
+      (by simp) h h h h).trans ?_
+    simp
 
 end Pullback
 

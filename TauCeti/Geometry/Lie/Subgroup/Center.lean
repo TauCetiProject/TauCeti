@@ -53,6 +53,8 @@ nontrivial monodromy.
 
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_center_le`: `Lie(Z(G)) ≤ 𝔷(𝔤)`.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_center`: `Lie(Z(G)) = 𝔷(𝔤)` for connected `G`.
+* `TauCeti.Lie.finrank_center_conjAct`: the centre of the Lie algebra of the conjugation copy
+  `ConjAct G` has the dimension of `𝔷(𝔤)`.
 * `TauCeti.Lie.Ad_apply_eq_self_of_mem_center` and
   `TauCeti.Lie.mem_center_iff_forall_Ad_apply_eq_self`: the adjoint action of a central element
   is trivial, and for connected `G` the centre is the kernel of the adjoint representation.
@@ -528,5 +530,16 @@ theorem invariants_adjointRepresentation_le_center :
       rw [e.apply_symm_apply, tangentAd_apply, hY]
       exact (e.apply_symm_apply Y).symm
   simpa only [LieEquiv.map_lie, LieEquiv.apply_symm_apply, map_zero] using congrArg e h
+
+omit [T2Space G] in
+/-- **The centre of the Lie algebra of `ConjAct G` has the dimension of `𝔷(𝔤)`.** The conjugation
+copy `ConjAct G` has the group law and the charts of `G`, so the two Lie algebras agree. -/
+theorem finrank_center_conjAct :
+    Module.finrank ℝ (center ℝ (LeftInvariantDerivation I (ConjAct G)) :
+      LieSubalgebra ℝ (LeftInvariantDerivation I (ConjAct G))).toSubmodule =
+      Module.finrank ℝ (LieSubmodule.toSubmodule (center ℝ (GroupLieAlgebra I G))) :=
+  (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := ConjAct G)
+    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : ConjAct G))
+    ).centerCongr.toLinearEquiv.finrank_eq
 
 end TauCeti.Lie
