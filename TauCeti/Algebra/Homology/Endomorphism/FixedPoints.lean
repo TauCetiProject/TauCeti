@@ -133,22 +133,9 @@ def fixedPointsTriangleFunctor :
       hom₃ := f.f
       comm₁ := (fixedPointsComplexι.naturality f).symm
       comm₂ := (fixedPointsDifference.naturality f).symm
-      comm₃ := by
-        -- The third arrow is the cone inclusion followed by the inverse double-shift
-        -- comparison. Use naturality of that comparison and the cone triangle map.
-        let e := shiftFunctorCompIsoId (CochainComplex C ℤ) (-1 : ℤ) 1 (by omega)
-        let α := mappingCone.triangleMap _ _ f.f f.f (fixedPointsDifference.naturality f).symm
-        let S : ℤ → _ := CategoryTheory.shiftFunctor (CochainComplex C ℤ)
-        change ((mappingCone.triangle (fixedPointsDifference.app M)).mor₂ ≫ e.inv.app _) ≫
-          (S (-1) ⋙ S 1).map α.hom₃ =
-            f.f ≫ (mappingCone.triangle (fixedPointsDifference.app N)).mor₂ ≫ e.inv.app _
-        rw [Category.assoc]
-        calc
-          _ = _ ≫ (α.hom₃ ≫ e.inv.app _) :=
-            congrArg (_ ≫ ·) (e.inv.naturality α.hom₃).symm
-          _ = (_ ≫ α.hom₃) ≫ _ := (Category.assoc _ _ _).symm
-          _ = (α.hom₂ ≫ _) ≫ _ := congrArg (· ≫ _) α.comm₂
-          _ = _ := Category.assoc _ _ _ })
+      comm₃ := mappingCocone.triangle_mor₃_naturality
+        (fixedPointsDifference.app M) (fixedPointsDifference.app N) f.f f.f
+        (fixedPointsDifference.naturality f).symm })
   map_id M := by
     ext
     · exact fixedPointsFunctor.map_id M
@@ -291,10 +278,7 @@ instance isIso_fixedPointsFunctor_map {M N : Algebra (𝟭 (CochainComplex C ℤ
   let φ : M.a ⟶ M.a := fixedPointsDifference.app M
   let ψ : N.a ⟶ N.a := fixedPointsDifference.app N
   have h : φ ≫ f.f = f.f ≫ ψ := (fixedPointsDifference.naturality f).symm
-  have : QuasiIso (CochainComplex.mappingCocone.map φ ψ f.f f.f h) := by
-    rw [CochainComplex.mappingCocone.map_def]
-    exact (CochainComplex.quasiIso_shift_iff _ _).2
-      (CochainComplex.mappingCone.quasiIso_map (C := C) φ ψ f.f f.f h)
+  have : QuasiIso (CochainComplex.mappingCocone.map φ ψ f.f f.f h) := inferInstance
   -- The fixed-point map is definitionally `Q.map` of the map of mapping cocones. Giving the
   -- cochain morphism explicitly avoids unfolding forgetful carriers during instance synthesis.
   exact inferInstanceAs (IsIso (DerivedCategory.Q.map
