@@ -188,16 +188,11 @@ permuted index. -/
   intro i
   obtain ⟨i, rfl⟩ := (t.simpleSupportEquiv ht).surjective i
   rw [RootPairing.Base.toCoweightBasis_apply]
-  -- Mathlib's `equivOfCartanMatrixEq_coweightEquiv_symm_apply_coroot` is stated for the equivalence
-  -- produced by the rigidity theorem, so unfold `rationalDiagramAut` back to that form.
-  simp only [LinearEquiv.coe_toLinearMap, rationalDiagramAut]
-  rw [equivOfCartanMatrixEq_coweightEquiv_symm_apply_coroot (t.rationalBase ht) (t.rationalBase ht)
-    ((t.simpleSupportEquiv ht).permCongr σ) (cartanMatrix_rationalBase_permCongr ht hσ)
-    (t.simpleSupportEquiv ht i)]
+  rw [LinearEquiv.coe_toLinearMap, RootPairing.Equiv.coweightEquiv_symm_coroot,
+    rationalDiagramAut_indexEquiv, coe_simpleSupportEquiv, diagramRootPerm_simpleIndex]
   ext k
-  simp only [Equiv.permCongr_apply, Equiv.symm_apply_apply, coe_simpleSupportEquiv,
-    LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply, coroot_rationalRootSystem,
-    coroot_simpleIndex, Pi.single_apply]
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply,
+    coroot_rationalRootSystem, coroot_simpleIndex, Pi.single_apply]
   rcases eq_or_ne k (σ i) with h | h
   · subst h
     simp
@@ -348,9 +343,8 @@ theorem diagramAut_coweightEquiv_symm_coroot (hσ : σ ∈ t.diagramSymmetry) (j
     (RootPairing.Equiv.coweightEquiv (diagramAut ht hσ)).symm
         ((t.simplyConnectedRootDatum ht).coroot (t.simpleIndex ht j)) =
       (t.simplyConnectedRootDatum ht).coroot (t.simpleIndex ht (σ j)) := by
-  apply (RootPairing.Equiv.coweightEquiv (diagramAut ht hσ)).injective
-  rw [LinearEquiv.apply_symm_apply, diagramAut_coweightEquiv_coroot,
-    Equiv.symm_apply_apply]
+  rw [RootPairing.Equiv.coweightEquiv_symm_coroot, diagramAut_indexEquiv,
+    diagramRootPerm_simpleIndex]
 
 /-- **An automorphism of the pinned datum is the diagram automorphism as soon as its weight map is**
 the coordinate permutation, since an automorphism of a root pairing is determined by that map. -/
