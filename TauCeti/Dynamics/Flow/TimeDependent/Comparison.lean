@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.ODE.Gronwall
 public import TauCeti.Dynamics.Flow.TimeDependent
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.ODE.Gronwall.Discrete
 import TauCeti.Analysis.ODE.Gronwall.IntegralCurve
 
@@ -37,12 +35,8 @@ These statements are used to localize perturbations of a field in a tube around 
 * `TauCeti.timeDependentFlow_eq_comp_of_forall_mem`: the flow of a field modified in a slab is, at
   a point, the concatenation of the flows of the fields which it agrees with along the orbit.
 * `TauCeti.dist_timeDependentFlow_timeDependentFlow_le`: the Grönwall comparison of two flows.
-* `TauCeti.isOpen_setOf_forall_timeDependentFlow_mem`: staying in an open set during a compact set
-  of times is an open condition on the initial point.
 * `TauCeti.exists_pos_forall_timeDependentFlow_mem`: staying in an open set during a compact
   interval of times is preserved by uniformly small changes of the field.
-* `TauCeti.exists_lipschitzWith_timeDependentSuspension_of_hasCompactSupport_sub`: a compactly
-  supported `C¹` change of a field with Lipschitz suspension gives such a field.
 -/
 
 public section
@@ -52,23 +46,8 @@ open scoped NNReal Topology
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {v w : ℝ → E → E} {K K' : ℝ≥0}
-
-/-- A field `w` which differs from a field `v` with Lipschitz suspension by a compactly supported
-jointly `C¹` field has a Lipschitz suspension. -/
-theorem exists_lipschitzWith_timeDependentSuspension_of_hasCompactSupport_sub
-    (hv : LipschitzWith K (timeDependentSuspension v))
-    (hvw : ContDiff ℝ 1 fun p : ℝ × E ↦ w p.1 p.2 - v p.1 p.2)
-    (hc : HasCompactSupport fun p : ℝ × E ↦ w p.1 p.2 - v p.1 p.2) :
-    ∃ K' : ℝ≥0, LipschitzWith K' (timeDependentSuspension w) := by
-  obtain ⟨C, hC⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hc hvw one_ne_zero
-  have hv' : LipschitzWith K fun p : ℝ × E ↦ v p.1 p.2 := by
-    rintro ⟨s, x⟩ ⟨t, y⟩
-    simpa only [Function.comp_apply, timeDependentSuspension_apply, one_mul] using
-      (LipschitzWith.prod_snd.comp hv) (s, x) (t, y)
-  exact ⟨K + C, lipschitzWith_timeDependentSuspension (by simpa using hv'.add hC)⟩
-
-variable [CompleteSpace E] (hv : LipschitzWith K (timeDependentSuspension v))
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {v w : ℝ → E → E} {K K' : ℝ≥0} (hv : LipschitzWith K (timeDependentSuspension v))
   (hw : LipschitzWith K' (timeDependentSuspension w))
 
 /-- **Grönwall comparison of two time-dependent flows.** If the field `v` has a `K`-Lipschitz
@@ -126,17 +105,6 @@ theorem timeDependentFlow_eq_comp_of_forall_mem {v₁ s' v' : ℝ → E → E} {
     rw [hout t fun h ↦ h.2.not_ge ht.1]
 
 variable {W : Set (ℝ × E)} {Z : Set E}
-
-/-- The points whose orbit from time `s` stays in the open set `W` during a compact set `T` of times
-form an open set. -/
-theorem isOpen_setOf_forall_timeDependentFlow_mem (hW : IsOpen W) {T : Set ℝ} (hT : IsCompact T)
-    (s : ℝ) : IsOpen {z | ∀ t ∈ T, (t, timeDependentFlow v hv s t z) ∈ W} := by
-  refine isOpen_iff_mem_nhds.2 fun z hz ↦ ?_
-  have hc : Continuous fun q : E × ℝ ↦ (q.2, timeDependentFlow v hv s q.2 q.1) :=
-    continuous_snd.prodMk ((continuous_timeDependentFlow v hv).comp
-      (by fun_prop : Continuous fun q : E × ℝ ↦ ((s, q.2), q.1)))
-  exact hT.eventually_forall_of_forall_eventually fun t ht ↦
-    hc.continuousAt.eventually_mem (hW.mem_nhds (hz t ht))
 
 /-- **Orbits in an open set stay there for all nearby fields.** Suppose that the orbits from time
 `a` of the points of the compact set `Z` stay in the open set `W` during `[a, b]`. Then there is

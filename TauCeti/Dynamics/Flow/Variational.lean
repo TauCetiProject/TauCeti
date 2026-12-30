@@ -61,8 +61,9 @@ compute the first-order dependence of the flow on parameters of the vector field
 * `TauCeti.exists_forall_norm_fderiv_fderiv_timeDependentFlow_le`: for a jointly `C²` field the
   second derivatives of the time maps are bounded on compact sets of times and points.
 * `TauCeti.fderiv_timeDependentFlow_comp_fderiv_timeDependentFlow`,
-  `TauCeti.surjective_fderiv_timeDependentFlow`: `Dφ(s, t)(φ(t, s) x) ∘ Dφ(t, s)(x)` is the
-  identity, so every `Dφ(s, t)(x)` is onto.
+  `TauCeti.surjective_fderiv_timeDependentFlow`, `TauCeti.injective_fderiv_timeDependentFlow`:
+  `Dφ(s, t)(φ(t, s) x) ∘ Dφ(t, s)(x)` is the identity, so every `Dφ(s, t)(x)` is onto and
+  injective.
 * `ContDiffAt.hasDerivAt_fderiv_of_eventually_hasDerivAt`: the variational equation at the initial
   time holds for any family of maps of a finite-dimensional space whose curves solve the equation
   of a field which is `C¹` near the initial point, not only for a global flow. This is the form in
@@ -384,6 +385,14 @@ theorem surjective_fderiv_timeDependentFlow (s t : ℝ) (x : E) :
     (fderiv_timeDependentFlow_comp_fderiv_timeDependentFlow hv hvs s t
       (timeDependentFlow v hv s t x)) w
   simpa using h
+
+/-- The derivative of each time map of the time-dependent flow of a jointly `C¹` field is
+injective. -/
+theorem injective_fderiv_timeDependentFlow (s t : ℝ) (x : E) :
+    Function.Injective (fderiv ℝ (timeDependentFlow v hv s t) x) :=
+  Function.LeftInverse.injective
+    (g := fderiv ℝ (timeDependentFlow v hv t s) (timeDependentFlow v hv s t x))
+    (DFunLike.congr_fun (fderiv_timeDependentFlow_comp_fderiv_timeDependentFlow hv hvs t s x))
 
 /-- **The derivative of a time-dependent flow is the propagator of the linearized equation.**
 For a jointly `C¹` time-dependent field whose suspension is globally Lipschitz, the derivative
