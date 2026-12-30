@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Bernoulli.Basic
 public import TauCeti.Probability.Moments.Basic
 public import TauCeti.Probability.Quantile
 import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.Distributions.Bernoulli.Cdf
 import TauCeti.Probability.Moments.IntegrableExpMul
@@ -332,6 +333,10 @@ theorem ae_norm_eq_one_map_ofReal_rademacherMeasure :
     ∀ᵐ c ∂rademacherMeasure.map Complex.ofReal, ‖c‖ = 1 := by
   apply (ae_map_iff (by fun_prop) (measurableSet_eq_fun measurable_norm measurable_const)).2
   simpa only [Complex.norm_real, id_eq] using HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
+
+/-- Real signs, viewed as complex coefficients, have a law invariant under negation. -/
+instance : (rademacherMeasure.map Complex.ofReal).IsNegInvariant :=
+  Measure.isNegInvariant_map rademacherMeasure (f := Complex.ofRealCLM) (by fun_prop)
 
 /-- A real variable with law `rademacherMeasure` squares to one almost surely. -/
 theorem _root_.ProbabilityTheory.HasLaw.ae_sq_eq_one_of_rademacherMeasure

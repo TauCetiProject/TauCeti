@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.PiLp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.RandomSums.Bochner
 
@@ -129,6 +130,17 @@ theorem doubleNorm_two_eq {κ : Type*} [Fintype κ] (hν : MemLp id 2 ν) (h0 : 
   rw [eLpNorm_const_mul_ennreal_of_pos two_pos,
     eLpNorm_eNorm _ (hν.sum_smul_pi y).aestronglyMeasurable, ← lawNorm_def, lawNorm_two_eq hν h0,
     hy, sq, mul_assoc]
+
+/-- For a centered unimodular probability law, the double random norm at moment two of an
+array in an inner product space is its Euclidean norm. -/
+theorem doubleNorm_two_eq_ofReal_norm {κ : Type*} [Fintype κ] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1)
+    (h0 : ∫ z, z ∂ν = 0) (x : ι × κ → H) :
+    doubleNorm ν 2 x = ENNReal.ofReal ‖WithLp.toLp 2 x‖ := by
+  have h1 : eLpNorm id 2 ν = 1 := by
+    simpa using eLpNorm_eq_ofReal_of_ae_norm_eq aestronglyMeasurable_id hν two_ne_zero
+      (IsProbabilityMeasure.ne_zero ν)
+  rw [doubleNorm_two_eq (.of_bound aestronglyMeasurable_id 1 (hν.mono fun _ hz ↦ hz.le)) h0,
+    h1, one_pow, one_mul]
 
 /-- A repeated vector in any normed space has random norm at moment two equal to the `L²` norm
 `eLpNorm id 2 ν` of the law times the Euclidean norm of the repeated tuple. -/
