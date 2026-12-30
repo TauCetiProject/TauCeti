@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.FixedPointCount
 import TauCeti.RepresentationTheory.Charpoly
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.OfMulAction.Charpoly
+import TauCeti.RepresentationTheory.OfMulAction.Coinvariants
 
 /-!
 # Cycle types and orbit spaces of equivalent permutation representations
@@ -21,18 +22,21 @@ as natural numbers. These counts give an equivalence over `ℚ`, where the chara
 polynomial of each element determines its full cycle type.
 
 For a normal subgroup `I` of `D`, an equivalence `k[X] ≃ k[Y]` induces an equivalence
-`k[X/I] ≃ k[Y/I]` of the permutation representations of `D ⧸ I` on the `I`-orbits.
+`k[X/I] ≃ k[Y/I]` of the permutation representations of `D ⧸ I` on the `I`-orbits. There are
+two ways to descend to the orbit spaces.
 
-The equivalence is the composite of three maps. The orbit sums identify `k[X/I]` with the
-representation of `D ⧸ I` on the `I`-invariants of `k[X]` (`TauCeti.orbitSumEquiv`). An
+For finite `X` and `Y`, the orbit sums identify `k[X/I]` with the representation of `D ⧸ I`
+on the `I`-invariants of `k[X]` (`TauCeti.orbitSumEquiv`). An
 equivalence of representations of `D` restricts to the `I`-invariants and is an equivalence of
 the quotient representations there (`Representation.Equiv.quotientToInvariants`, built from the
 restriction `Representation.Equiv.res`). Finally the orbit sums of `Y` identify the
 `I`-invariants of `k[Y]` with `k[Y/I]`.
 
-Thus for nontrivial `k` each element of `D ⧸ I` has the same fixed-point count and full cycle
-type on `X/I` and `Y/I`. By the converse over `ℚ`, it suffices that each element of `D` fixes
-as many points of `X` as of `Y`.
+For arbitrary `X` and `Y`, the `I`-coinvariants are free on all `I`-orbits, even infinite ones
+(`Representation.ofMulActionCoinvariantsEquiv`). Thus for nontrivial `k`, as soon as the orbit
+spaces are finite, each element of `D ⧸ I` has the same full cycle type on `X/I` and `Y/I`.
+When `X` and `Y` are finite, the converse over `ℚ` shows that it suffices that each element of
+`D` fixes as many points of `X` as of `Y`.
 
 The motivating instance is the arithmetic of Gassmann triples. There `D` and `I` are the
 decomposition and inertia groups of a prime in a Galois group `G`, and `X` and `Y` are the coset
@@ -61,7 +65,7 @@ The fixed-point counts on `X` and `Y` determine the full cycle type of Frobenius
   on `X` and `Y` give equal fixed-point counts on the `I`-orbit spaces.
 * `TauCeti.fullCycleType_toPerm_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction`: over a
   nontrivial commutative ring, equivalent permutation representations of `D` induce the same
-  full cycle type on the `I`-orbit spaces for every element of `D ⧸ I`.
+  full cycle type on finite `I`-orbit spaces for every element of `D ⧸ I`.
 * `TauCeti.fullCycleType_toPerm_orbitRelQuotient_eq`: equal fixed-point counts on `X` and `Y`
   give equal full cycle types on the `I`-orbit spaces for every element of `D ⧸ I`.
 
@@ -162,12 +166,13 @@ theorem natCard_fixedBy_orbitRelQuotient_eq
   natCard_fixedBy_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction ℚ
     ((nonempty_equiv_ofMulAction_iff_forall_natCard_fixedBy_eq ℚ).2 h) I d
 
+open MonoidAlgebra in
 /-- **Cycle types on orbit spaces of equivalent permutation representations.** Over a nontrivial
 commutative ring `k`, if the permutation representations `k[X]` and `k[Y]` of `D` are equivalent
-and `X` is finite, then for every normal subgroup `I` of `D`, every element of `D ⧸ I` acts with
-the same full cycle type on the `I`-orbits of `X` and of `Y`. -/
+and a normal subgroup `I` has finitely many orbits on each set, every element of `D ⧸ I` acts
+with the same full cycle type on the two orbit spaces. The orbits themselves may be infinite. -/
 theorem fullCycleType_toPerm_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction
-    {X Y : Type*} [MulAction D X] [MulAction D Y] [Finite X]
+    {X Y : Type*} [MulAction D X] [MulAction D Y]
     (k : Type*) [CommRing k] [Nontrivial k]
     (h : Nonempty ((ofMulAction k D X).Equiv (ofMulAction k D Y)))
     (I : Subgroup D) [I.Normal]
@@ -177,9 +182,29 @@ theorem fullCycleType_toPerm_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction
     (toPerm d : Equiv.Perm (orbitRel.Quotient I X)).fullCycleType =
       (toPerm d : Equiv.Perm (orbitRel.Quotient I Y)).fullCycleType := by
   obtain ⟨e⟩ := h
-  have : Finite Y :=
-    Module.Finite.finite_basis ((MonoidAlgebra.basis Y k).map e.toLinearEquiv.symm)
-  exact (e.ofMulActionOrbitRelQuotient I).fullCycleType_toPerm_eq d
+  let f : (ofMulAction k I X).IntertwiningMap (ofMulAction k I Y) :=
+    ⟨e.toLinearMap, fun i ↦ by
+      rw [ofMulAction_subgroup I, ofMulAction_subgroup I]
+      exact e.isIntertwining' (i : D)⟩
+  let E := (ofMulActionCoinvariantsEquiv k I X).symm ≪≫ₗ
+    LinearEquiv.ofBijective _ (f.coinvariantsMap_bijective e.toLinearEquiv.bijective) ≪≫ₗ
+    ofMulActionCoinvariantsEquiv k I Y
+  have hE (x : X) : E (single ⟦x⟧ 1) =
+      mapDomainLinearMap k k (Quotient.mk (orbitRel I Y)) (f (single x 1)) := by
+    simp only [E, LinearEquiv.trans_apply, ofMulActionCoinvariantsEquiv_symm_single,
+      LinearEquiv.ofBijective_apply, Coinvariants.map_mk, ofMulActionCoinvariantsEquiv_mk]
+  refine Representation.Equiv.fullCycleType_toPerm_eq (R := k) (.mk E ?_) d
+  intro q
+  induction q using QuotientGroup.induction_on with | H g => ?_
+  refine (MonoidAlgebra.basis _ k).ext fun ω ↦ ?_
+  induction ω using Quotient.inductionOn with | h x => ?_
+  have hg : f (single (g • x) 1) = ofMulAction k D Y g (f (single x 1)) := by
+    rw [← ofMulAction_single]
+    exact e.toIntertwiningMap.isIntertwining _ _ g _
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, MonoidAlgebra.basis_apply,
+    ofMulAction_single, orbitRel.Quotient.mk_smul_mk, hE, hg]
+  generalize f (single x 1) = v
+  induction v using MonoidAlgebra.induction_linear <;> simp [*]
 
 /-- **Equal fixed-point counts imply equal cycle types on orbit spaces.** For a group `D` acting on
 finite types `X` and `Y` such that every element of `D` fixes as many points of `X` as of `Y`, and
