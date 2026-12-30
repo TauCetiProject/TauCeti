@@ -13,7 +13,7 @@ import TauCeti.Analysis.ODE.ScalarLinear
 # Positive shear from a far-field velocity
 
 For the Falkner–Skan equation at zero pressure gradient, take velocity `v = f′`, shear
-`w = f″`, and coefficient `g = -f`. The wall velocity is zero and the far-field velocity
+`w = f′′`, and coefficient `g = -f`. The wall velocity is zero and the far-field velocity
 is one. The linear equation for the shear rules out reversed flow, including zero wall
 shear. The same argument applies in the Blasius normalization with `g = -f / 2`.
 -/
