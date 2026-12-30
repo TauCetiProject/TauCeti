@@ -58,16 +58,6 @@ namespace TauCeti
 
 variable {n : ℕ} {μ : ℂ}
 
-/-- For `re μ = 0` the coefficients of `D_n(μ)` have the same absolute values as those of the
-induced representation: they differ by a power of `|det g|` with imaginary exponent. -/
-private theorem norm_inner_gl2DiscreteSeries (hμ : μ.re = 0) (g : GL (Fin 2) ℝ)
-    (f f' : gl2DiscreteSeriesSpace n) :
-    ‖⟪gl2DiscreteSeries n μ g f, f'⟫_ℂ‖ = ‖⟪induced (gl2PosDiscreteSeries n) g f, f'⟫_ℂ‖ := by
-  have hdet : 0 < |g.det.val| := abs_pos.2 g.det.ne_zero
-  rw [gl2DiscreteSeries_apply, inner_smul_left (𝕜 := ℂ) (E := gl2DiscreteSeriesSpace n), norm_mul,
-    RCLike.norm_conj, Complex.norm_cpow_eq_rpow_re_of_pos hdet, Complex.div_ofNat_re, hμ, zero_div,
-    Real.rpow_zero, one_mul]
-
 variable (ν : Measure (GL (Fin 2) ℝ ⧸ Subgroup.center (GL (Fin 2) ℝ))) [ν.IsHaarMeasure]
 
 /-- **The discrete series of `GL(2, ℝ)` is square integrable modulo the centre**: for `n ≥ 2` and
@@ -75,8 +65,16 @@ variable (ν : Measure (GL (Fin 2) ℝ ⧸ Subgroup.center (GL (Fin 2) ℝ))) [�
 `GL(2, ℝ) ⧸ Z`, for every Haar measure. -/
 theorem isSquareIntegrableMod_gl2DiscreteSeries (hn : 2 ≤ n) (hμ : μ.re = 0) :
     (gl2DiscreteSeries n μ).IsSquareIntegrableMod (Subgroup.center (GL (Fin 2) ℝ)) ν := by
-  have hirr := isTopologicallyIrreducible_gl2DiscreteSeries hn μ
-  have hu : (gl2DiscreteSeries n μ).IsUnitary := isUnitary_gl2DiscreteSeries hμ
+  -- the twist by `|det| ^ (μ / 2)` is unitary, so it is enough to treat the induced representation
+  rw [gl2DiscreteSeries_def, isSquareIntegrableMod_charTwist_iff fun g ↦ by
+    rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+      GeneralLinearGroup.norm_coe_normDetCpowCharacter_apply, Complex.div_ofNat_re, hμ, zero_div,
+      Real.rpow_zero]]
+  have hirr : (induced (gl2PosDiscreteSeries n)).IsTopologicallyIrreducible :=
+    gl2DiscreteSeries_zero n ▸ isTopologicallyIrreducible_gl2DiscreteSeries hn 0
+  have hu := isUnitary_induced (isUnitary_gl2PosDiscreteSeries (n := n))
+  have hcont := continuous_induced_apply GLPos.isOpen
+    (continuous_gl2PosDiscreteSeries_apply (n := n))
   have h := hirr.hasUnitaryCentralCharacter hu (le_refl (Subgroup.center (GL (Fin 2) ℝ)))
   have : BorelSpace (GL (Fin 2) ℝ ⧸ Subgroup.center (GL (Fin 2) ℝ)) := QuotientGroup.borelSpace
   have : ν.IsMulRightInvariant := Measure.isMulRightInvariant_of_modularCharacter_eq_one ν
@@ -87,21 +85,20 @@ theorem isSquareIntegrableMod_gl2DiscreteSeries (hn : 2 ≤ n) (hμ : μ.re = 0)
     discreteSeriesKernelI_ne_zero hn <|
       (inducedEval_inducedSingle_self (gl2PosDiscreteSeries n) 1 v).symm.trans
         ((congrArg _ h0).trans (map_zero _))
-  rw [hirr.isSquareIntegrableMod_iff_memLp hu continuous_gl2DiscreteSeries_apply h hv hv]
+  rw [hirr.isSquareIntegrableMod_iff_memLp hu hcont h hv hv]
   -- `PGL(2, ℝ)` is by definition the quotient of `GL(2, ℝ)` by its centre.
   let q : SL(2, ℝ) →* GL (Fin 2) ℝ ⧸ Subgroup.center (GL (Fin 2) ℝ) := SpecialLinearGroup.toPGL
   have hq : IsProperMap q := SpecialLinearGroup.isProperMap_toPGL
   have hrange : IsOpen (Set.range q) := SpecialLinearGroup.isOpen_range_toPGL
   refine (q.memLp_comp_iff_of_isProperMap hq hrange volume ν
-    (h.continuous_normCoeffMod continuous_gl2DiscreteSeries_apply _ _).aestronglyMeasurable
+    (h.continuous_normCoeffMod hcont _ _).aestronglyMeasurable
     fun x hx ↦ ?_).1 ?_
   · -- off the image of `GL(2, ℝ)⁺` the coefficient vanishes
     induction x using QuotientGroup.induction_on with
     | H g =>
       have hg : g ∉ GL(2, ℝ)⁺ := fun hg ↦
         hx (SpecialLinearGroup.range_toPGL.symm.subset ⟨g, hg, rfl⟩)
-      rw [h.normCoeffMod_mk, norm_inner_gl2DiscreteSeries hμ,
-        inner_induced_inducedSingle_one_of_notMem _ hg, norm_zero]
+      rw [h.normCoeffMod_mk, inner_induced_inducedSingle_one_of_notMem _ hg, norm_zero]
   · -- on `SL(2, ℝ)` it is a coefficient of `π_n`
     have hcoeff : h.normCoeffMod (inducedSingle (gl2PosDiscreteSeries n) 1 v)
         (inducedSingle (gl2PosDiscreteSeries n) 1 v) ∘ q =
@@ -109,8 +106,8 @@ theorem isSquareIntegrableMod_gl2DiscreteSeries (hn : 2 ≤ n) (hμ : μ.re = 0)
       ext g
       have hqg : q g = ((SpecialLinearGroup.toGLPos g : GL(2, ℝ)⁺) : GL (Fin 2) ℝ) := by
         rw [SpecialLinearGroup.coe_toGLPos_eq_toGL]
-        rfl
-      rw [Function.comp_apply, hqg, h.normCoeffMod_mk, norm_inner_gl2DiscreteSeries hμ,
+        rfl -- `toPGL g` is by definition the class of `toGL g` in the quotient by the centre
+      rw [Function.comp_apply, hqg, h.normCoeffMod_mk,
         inner_induced_inducedSingle_one isUnitary_gl2PosDiscreteSeries,
         gl2PosDiscreteSeries_toGLPos]
     rw [hcoeff]

@@ -57,8 +57,9 @@ is continuous and `induced π` is strongly continuous.
   preserves strong continuity.
 * `ContRepresentation.isUnitary_induced`: induction preserves unitarity.
 * `ContRepresentation.inner_induced_inducedSingle_one`,
-  `ContRepresentation.inner_induced_inducedSingle_one_of_notMem`: the coefficients on functions
-  supported on `K` are those of `π`, extended by zero.
+  `ContRepresentation.inner_induced_inducedSingle_one_of_notMem`: for unitary `π`, the
+  coefficients at elements of `K` on functions supported on `K` are those of `π`; for every `π`, the
+  coefficients on such functions vanish off `K`.
 * `ContRepresentation.hasAlmostInvariantVectors_induced`: induction preserves almost invariant
   vectors.
 * `ContRepresentation.apply_mem_invariants_of_mem_invariants_induced`: the values of a vector of
@@ -410,8 +411,8 @@ theorem inner_inducedSingle_self (hπ : π.IsUnitary) (b : G) (v w : V) :
   classical
   simp [inducedSingle, PiLp.inner_apply, PiLp.single_apply, apply_ite, hπ.inner_map_map]
 
-/-- For `k ∈ K`, the coefficient at `k` of the induced representation on functions supported on `K`
-is the coefficient of `π`. -/
+/-- For a unitary representation `π` and `k ∈ K`, the coefficient at `k` of the induced
+representation on functions supported on `K` is the coefficient of `π`. -/
 theorem inner_induced_inducedSingle_one (hπ : π.IsUnitary) (k : K) (v w : V) :
     ⟪induced π k (inducedSingle π 1 v), inducedSingle π 1 w⟫_𝕜 = ⟪π k v, w⟫_𝕜 := by
   rw [induced_inducedSingle, mul_one, ← one_mul (k : G), inducedSingle_mul,

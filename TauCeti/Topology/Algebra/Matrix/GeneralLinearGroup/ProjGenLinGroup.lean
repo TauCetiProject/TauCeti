@@ -203,6 +203,10 @@ theorem isProperMap_toPGL : IsProperMap (toPGL : SpecialLinearGroup n ℝ → PG
     rw [hrange]
     exact Subgroup.isClosed_of_isOpen _
       (hrange ▸ ProjectiveSpecialLinearGroup.isOpenEmbedding_toPGL.isOpen_range)
+  have hcomp : ⇑(toPGL : SpecialLinearGroup n ℝ →* PGL(n, ℝ)) =
+      ProjectiveSpecialLinearGroup.toPGL ∘ QuotientGroup.mk :=
+    funext fun g ↦ (ProjectiveSpecialLinearGroup.toPGL_mk g).symm
+  rw [hcomp]
   exact (Topology.IsClosedEmbedding.isProperMap
     ⟨ProjectiveSpecialLinearGroup.isOpenEmbedding_toPGL.isEmbedding, hclosed⟩).comp
       (QuotientGroup.isProperMap_mk_of_isCompact isCompact_center)

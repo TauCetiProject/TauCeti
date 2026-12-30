@@ -52,6 +52,7 @@ theorem exists_restrict_range_eq_smul_map (f : G →* H) (hf : IsProperMap f)
     ∃ c : ℝ≥0, c ≠ 0 ∧ μ.restrict (Set.range f) = c • ν.map f := by
   let R : OpenSubgroup H := ⟨f.range, hr⟩
   let q : G →* R := f.rangeRestrict
+  have hqf : ((↑) : R → H) ∘ q = f := funext f.coe_rangeRestrict
   have hq : IsProperMap q := isProperMap_of_comp_of_inj (hf.continuous.subtype_mk _)
     continuous_subtypeVal hf Subtype.val_injective
   have hR : Topology.IsOpenEmbedding ((↑) : R → H) := hr.isOpenEmbedding_subtypeVal
@@ -68,9 +69,8 @@ theorem exists_restrict_range_eq_smul_map (f : G →* H) (hf : IsProperMap f)
     _ = (haarScalarFactor (μ.comap ((↑) : R → H)) (ν.map q) • ν.map q).map ((↑) : R → H) := by
         rw [← isMulLeftInvariant_eq_smul (μ.comap ((↑) : R → H)) (ν.map q)]
     _ = haarScalarFactor (μ.comap ((↑) : R → H)) (ν.map q) • ν.map f := by
-        rw [Measure.map_smul, map_map hR.measurableEmbedding.measurable hq.continuous.measurable]
-        · rfl
-        · exact hR.measurableEmbedding.measurable.aemeasurable
+        rw [Measure.map_smul _ hR.measurableEmbedding.measurable.aemeasurable,
+          map_map hR.measurableEmbedding.measurable hq.continuous.measurable, hqf]
 
 /-- Let `f : G →* H` be a proper homomorphism with open range, where `H` is locally compact and
 second countable, and let `u` be an almost everywhere strongly measurable function on `H` vanishing
