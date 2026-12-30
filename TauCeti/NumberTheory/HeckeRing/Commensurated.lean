@@ -44,7 +44,7 @@ open MulAction DoubleCoset
 
 /-- Every subgroup forms a Hecke pair with its commensurator, the largest possible ambient
 monoid for this level. -/
-instance IsHeckeTriple.commensurator {G : Type*} [Group G] (H : Subgroup G) :
+instance Subgroup.isHeckeTriple_commensurator {G : Type*} [Group G] (H : Subgroup G) :
     IsHeckeTriple (Subgroup.Commensurable.commensurator H).toSubmonoid H H :=
   .of_diagonal (Subgroup.le_commensurator H) le_rfl
 
