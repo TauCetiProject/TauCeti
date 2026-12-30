@@ -394,6 +394,32 @@ theorem exists_padicIntPiCongruenceSubgroup_le
   exact ⟨s, m, hsub⟩
 
 omit n in
+/-- An open subgroup is a product of an open subgroup on finitely many coordinates and
+the full product on the complementary coordinates. The membership formula uses the original
+coordinates, so in particular the unrestricted factors need no change of basis. -/
+theorem _root_.OpenSubgroup.exists_finset_mem_iff_padicIntPi
+    {p : ℕ} [Fact p.Prime] {ι : Type u}
+    (H : OpenSubgroup (Multiplicative (ι → ℤ_[p]))) :
+    ∃ (s : Finset ι) (U : OpenSubgroup (Multiplicative (s → ℤ_[p]))),
+      ∀ x : Multiplicative (ι → ℤ_[p]), x ∈ H ↔ ofAdd (fun i : s ↦ x.toAdd i) ∈ U := by
+  obtain ⟨s, n, hn⟩ := exists_padicIntPiCongruenceSubgroup_le p ι H
+  let f := (padicIntPiCongruenceHom p ι n s).toMonoidHom
+  have hker : f.ker ≤ H.toSubgroup := by
+    rw [← padicIntPiCongruenceSubgroup_toSubgroup]
+    exact hn
+  -- Pass to the image in the finite quotient, then pull back along reduction on s.
+  let V : OpenSubgroup (Multiplicative (s → ZMod (p ^ n))) :=
+    ⟨H.toSubgroup.map f, isOpen_discrete _⟩
+  let g := padicIntPiToZModPow p s n
+  refine ⟨s, V.comap g.toMonoidHom g.continuous, fun x ↦ ?_⟩
+  have hx : f x = g.toMonoidHom (ofAdd fun i : s ↦ x.toAdd i) := by
+    apply Multiplicative.toAdd.injective
+    funext i
+    simp [f, g]
+  rw [OpenSubgroup.mem_comap, ← hx]
+  exact SetLike.ext_iff.mp (Subgroup.comap_map_eq_self hker).symm x
+
+omit n in
 /-- A continuous homomorphism from `ℤ_[p] ^ ι` to a discrete monoid kills a congruence
 subgroup. -/
 theorem exists_padicIntPiCongruenceSubgroup_le_ker {Q : Type*} [Monoid Q] [TopologicalSpace Q]
