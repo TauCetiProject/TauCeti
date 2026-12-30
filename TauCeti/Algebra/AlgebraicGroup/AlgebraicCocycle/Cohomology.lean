@@ -76,7 +76,7 @@ variable {S : GroupExtension Lˣ W (L ≃ₐ[k] L)} {H H' : Type*} [CommSemiring
   [HopfAlgebra k H] [CommSemiring H'] [HopfAlgebra k H']
 
 /-- The class of an algebraic 1-cocycle. -/
-noncomputable def mk (b : AlgebraicCocycle S H) : AlgebraicH1 S H := Quotient.mk _ b
+@[expose] noncomputable def mk (b : AlgebraicCocycle S H) : AlgebraicH1 S H := Quotient.mk _ b
 
 /-- The orbit of an algebraic 1-cocycle is written as its class `mk b`. -/
 @[simp]

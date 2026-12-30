@@ -27,6 +27,8 @@ As conjugation is trivial, the Newton point `ν` is fixed by `Gal(L/k)`.
   structures on algebraic 1-cocycles and on their classes.
 * `TauCeti.AlgebraicCocycle.toCrossedCocycleHom`: the underlying 1-cocycle of `W` in `T(L)` as a
   homomorphism.
+* `TauCeti.AlgebraicH1.orbitCon`: the relation of lying in the same orbit of `T(L)`, as a congruence
+  relation on the group of algebraic 1-cocycles.
 * `TauCeti.AlgebraicH1.mkHom`: the projection to classes as a homomorphism.
 * `TauCeti.AlgebraicCocycle.mapHom`, `TauCeti.AlgebraicH1.mapHom`: functoriality in `T`.
 * `TauCeti.AlgebraicH1.newtonPointHom`: the Newton point of a class, as a homomorphism to the
@@ -46,9 +48,10 @@ As conjugation is trivial, the Newton point `ν` is fixed by `Gal(L/k)`.
 
 ## Implementation notes
 
-The group structures and the homomorphisms `mkHom` and `mapHom` follow the pattern of those for
-continuous nonabelian cohomology with commutative coefficients, `TauCeti.NonabelianH1.instCommGroup`
-and the declarations around it.
+The group structure on algebraic 1-cocycles and the homomorphisms `mkHom` and `mapHom` follow the
+pattern of those for continuous nonabelian cohomology with commutative coefficients,
+`TauCeti.NonabelianH1.instCommGroup` and the declarations around it. The group structure on classes
+is Mathlib's group structure on the quotient by the congruence relation `orbitCon`.
 
 ## References
 
@@ -156,24 +159,6 @@ theorem newtonPoint_div (b b' : AlgebraicCocycle S H) :
       (toConv b.newtonPoint * toConv b'.newtonPoint.oppositeCocharacter).ofConv := by
   rw [div_eq_mul_inv, newtonPoint_mul, newtonPoint_inv]
 
-@[simp]
-theorem newtonPoint_pow (b : AlgebraicCocycle S H) (n : ℕ) :
-    (b ^ n).newtonPoint = b.newtonPoint.powCocharacter n := by
-  apply WithConv.toConv_injective
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, newtonPoint_mul, toConv_ofConv, ih, BialgHom.toConv_powCocharacter,
-      BialgHom.toConv_powCocharacter, pow_succ]
-
-@[simp]
-theorem newtonPoint_zpow (b : AlgebraicCocycle S H) (n : ℤ) :
-    (b ^ n).newtonPoint = b.newtonPoint.powCocharacter n := by
-  obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
-  · rw [zpow_natCast, newtonPoint_pow]
-  · rw [zpow_neg, zpow_natCast, newtonPoint_inv, newtonPoint_pow, ← BialgHom.powCocharacter_neg_one,
-      BialgHom.powCocharacter_powCocharacter, mul_neg_one]
-
 /-- For a point `g` of a commutative group, `(g • b) * b' = g • (b * b')`. -/
 instance instIsScalarTower :
     IsScalarTower (GaloisPoints k H L) (AlgebraicCocycle S H) (AlgebraicCocycle S H) where
@@ -223,54 +208,41 @@ namespace AlgebraicH1
 variable (S H) in
 /-- For a commutative group, lying in the same orbit of `T(L)` is a congruence relation on the group
 of algebraic 1-cocycles. By definition, `AlgebraicH1 S H` is the quotient by this relation. -/
-private noncomputable def orbitCon : Con (AlgebraicCocycle S H) where
+@[expose] noncomputable def orbitCon : Con (AlgebraicCocycle S H) where
   __ := MulAction.orbitRel (GaloisPoints k H L) (AlgebraicCocycle S H)
   mul' := by
     rintro _ b _ b' ⟨g, rfl⟩ ⟨g', rfl⟩
     exact ⟨g * g', (smul_mul_smul_comm g b g' b').symm⟩
 
-/-- The product of classes, induced by the product of algebraic 1-cocycles. -/
-@[no_expose] noncomputable instance instMul : Mul (AlgebraicH1 S H) :=
-  inferInstanceAs (Mul (orbitCon S H).Quotient)
-
-/-- The class of a product is the product of the classes. -/
+/-- Two algebraic 1-cocycles are related by `orbitCon` exactly when they have the same class. -/
 @[simp]
-theorem mk_mul (b b' : AlgebraicCocycle S H) : mk (b * b') = mk b * mk b' := by
-  simp only [← quotientMk_eq_mk]
-  -- by definition, `AlgebraicH1 S H` is `(orbitCon S H).Quotient`, with the product of the latter
-  exact (orbitCon S H).coe_mul b b'
-
-/-- The inverse of a class, induced by the inverse of algebraic 1-cocycles. -/
-@[no_expose] noncomputable instance instInv : Inv (AlgebraicH1 S H) :=
-  inferInstanceAs (Inv (orbitCon S H).Quotient)
-
-/-- The class of the inverse is the inverse of the class. -/
-@[simp]
-theorem mk_inv (b : AlgebraicCocycle S H) : mk b⁻¹ = (mk b)⁻¹ := by
-  simp only [← quotientMk_eq_mk]
-  -- by definition, `AlgebraicH1 S H` is `(orbitCon S H).Quotient`, with the inverse of the latter
-  exact map_inv (orbitCon S H).mk' b
+theorem orbitCon_iff {b b' : AlgebraicCocycle S H} : orbitCon S H b b' ↔ mk b = mk b' :=
+  (orbitCon S H).eq.symm
 
 /-- The classes of algebraic 1-cocycles in a commutative group form a commutative group, the
 quotient of the group of algebraic 1-cocycles by a congruence relation. -/
-noncomputable instance instCommGroup : CommGroup (AlgebraicH1 S H) where
-  __ := mk_surjective.commSemigroup mk mk_mul
-  __ := mk_surjective.mulOneClass mk (mk_one S H) mk_mul
-  inv_mul_cancel x := by
-    induction x using induction_on
-    rw [← mk_inv, ← mk_mul, inv_mul_cancel, mk_one]
+noncomputable instance instCommGroup : CommGroup (AlgebraicH1 S H) :=
+  inferInstanceAs (CommGroup (orbitCon S H).Quotient)
 
 variable (S H) in
 /-- The projection from algebraic 1-cocycles in a commutative group to their classes, as a
 homomorphism. -/
-noncomputable def mkHom : AlgebraicCocycle S H →* AlgebraicH1 S H where
-  toFun := mk
-  map_one' := mk_one S H
-  map_mul' := mk_mul
+noncomputable def mkHom : AlgebraicCocycle S H →* AlgebraicH1 S H :=
+  (orbitCon S H).mk'
 
 @[simp]
 theorem mkHom_apply (b : AlgebraicCocycle S H) : mkHom S H b = mk b :=
   (rfl)
+
+/-- The class of a product is the product of the classes. -/
+@[simp]
+theorem mk_mul (b b' : AlgebraicCocycle S H) : mk (b * b') = mk b * mk b' :=
+  map_mul (mkHom S H) b b'
+
+/-- The class of the inverse is the inverse of the class. -/
+@[simp]
+theorem mk_inv (b : AlgebraicCocycle S H) : mk b⁻¹ = (mk b)⁻¹ :=
+  map_inv (mkHom S H) b
 
 /-- Functoriality is compatible with products of classes. -/
 @[simp]
@@ -306,6 +278,28 @@ noncomputable def newtonPointHom :
 theorem newtonPointHom_mk (b : AlgebraicCocycle S H) :
     newtonPointHom S H (mk b) = toConv b.newtonPoint :=
   lift_mk b
+
+end AlgebraicH1
+
+namespace AlgebraicCocycle
+
+@[simp]
+theorem newtonPoint_pow (b : AlgebraicCocycle S H) (n : ℕ) :
+    (b ^ n).newtonPoint = b.newtonPoint.powCocharacter n := by
+  apply WithConv.toConv_injective
+  simpa using map_pow ((AlgebraicH1.newtonPointHom S H).comp (AlgebraicH1.mkHom S H)) b n
+
+@[simp]
+theorem newtonPoint_zpow (b : AlgebraicCocycle S H) (n : ℤ) :
+    (b ^ n).newtonPoint = b.newtonPoint.powCocharacter n := by
+  obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [zpow_natCast, newtonPoint_pow]
+  · rw [zpow_neg, zpow_natCast, newtonPoint_inv, newtonPoint_pow, ← BialgHom.powCocharacter_neg_one,
+      BialgHom.powCocharacter_powCocharacter, mul_neg_one]
+
+end AlgebraicCocycle
+
+namespace AlgebraicH1
 
 /-- The Newton point of the inverse of a class is the opposite cocharacter. This is the inverse for
 the convolution product, but the instance on morphisms of bialgebras is only a `CommMonoid`, so
