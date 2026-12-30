@@ -47,6 +47,8 @@ of height `h` leaves a column of height `n - h`.
 * `YoungDiagram.colLen_zero_ofColCounts_lt`: for `0 < n`, it has fewer than `n` rows.
 * `YoungDiagram.colLen_zero_ofColCounts_le`, `YoungDiagram.card_ofColCounts_le`: bounds on its
   rows and cells from vanishing and bounded column counts.
+* `YoungDiagram.card_filter_cells_ofColCounts_le`: a bound on its cells in columns of height
+  `k ≤ h < n` from bounded column counts at those heights.
 * `YoungDiagram.card_filter_colLen_eq_columnMultiplicity`: the column multiplicities count the
   columns of a given height.
 * `YoungDiagram.columnMultiplicity_ofColCounts`,
@@ -118,6 +120,32 @@ theorem card_ofColCounts_le {m n B : ℕ} {c : ℕ → ℕ} (hm : (ofColCounts n
   refine (sum_le_card_nsmul _ _ _ fun h hh ↦ hB h (Ioo_subset_Ioo_left (Nat.zero_le i) hh)).trans ?_
   rw [Nat.card_Ioo, smul_eq_mul]
   exact Nat.mul_le_mul_right _ (by omega)
+
+/-- If `c h ≤ B` at the positive heights `k ≤ h < n`, then at most `n * (n * B)` cells of the
+diagram of the column counts `c` lie in columns of height `k ≤ h < n`: such cells lie in the
+`n` rows and in the `rowLen (k - 1)` columns of height at least `k`. -/
+theorem card_filter_cells_ofColCounts_le {n k B : ℕ} {c : ℕ → ℕ}
+    (hB : ∀ h, k ≤ h → 0 < h → h < n → c h ≤ B) :
+    ((ofColCounts n c).cells.filter fun x ↦
+      k ≤ (ofColCounts n c).colLen x.2 ∧ (ofColCounts n c).colLen x.2 < n).card ≤
+      n * (n * B) := by
+  have hsub : ((ofColCounts n c).cells.filter fun x ↦
+      k ≤ (ofColCounts n c).colLen x.2 ∧ (ofColCounts n c).colLen x.2 < n) ⊆
+      range n ×ˢ range ((ofColCounts n c).rowLen (k - 1)) := by
+    rintro ⟨i, j⟩ hx
+    obtain ⟨hc, hk, hn⟩ := mem_filter.mp hx
+    dsimp only at hk hn
+    have hi : i < (ofColCounts n c).colLen j := mem_iff_lt_colLen.mp hc
+    exact mem_product.mpr ⟨mem_range.mpr (by omega),
+      mem_range.mpr (mem_iff_lt_rowLen.mp
+        (mem_iff_lt_colLen.mpr (show k - 1 < _ by dsimp only; omega)))⟩
+  refine (card_le_card hsub).trans ?_
+  rw [card_product, card_range, card_range, rowLen_ofColCounts]
+  refine Nat.mul_le_mul_left _ ((sum_le_card_nsmul _ _ B fun h hh ↦ ?_).trans ?_)
+  · simp only [mem_Ioo] at hh
+    exact hB h (by omega) (by omega) hh.2
+  · rw [smul_eq_mul, Nat.card_Ioo]
+    exact Nat.mul_le_mul_right _ (by omega)
 
 /-- Adding column counts adds the rows of the diagrams. (Not `@[simp]`: `rowLen_ofColCounts`
 already rewrites the left-hand side to a sum.) -/
