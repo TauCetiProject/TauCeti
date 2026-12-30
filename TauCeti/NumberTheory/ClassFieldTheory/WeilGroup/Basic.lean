@@ -44,6 +44,8 @@ as groups.
   `weilGroupEquivLocalWeilGroup K : WeilGroup K ≃* localWeilGroup K`.
 * `TauCeti.ClassFieldTheory.weilDegree K : WeilGroup K →* Multiplicative ℤ`: the degree.
 * `TauCeti.ClassFieldTheory.inertiaToWeil K : I_K →* W_K`: the inclusion of inertia.
+* `TauCeti.ClassFieldTheory.weilConj K : G_K →* MulAut (WeilGroup K)`: the action of `G_K` on `W_K`
+  by conjugation. It preserves the degree (`weilDegree_weilConj`).
 
 ## Main results
 
@@ -349,7 +351,49 @@ theorem range_inertiaToWeil :
     (inertiaToWeil K).range = (inertiaSubgroup K).comap (weilToAbsolute K) :=
   (Subgroup.inclusion_range _).trans (Subgroup.comap_subtype _ _).symm
 
+/-! ### Conjugation by the absolute Galois group -/
+
+/-- **The action of `G_K` on its normal subgroup `W_K` by conjugation.** Elements of `G_K` outside
+`W_K` give automorphisms of `W_K` that need not be inner. -/
+def weilConj : Field.absoluteGaloisGroup K →* MulAut (WeilGroup K) :=
+  (MulAut.congr (weilGroupEquivLocalWeilGroup K).symm).toMonoidHom.comp MulAut.conjNormal
+
 variable {K}
+
+/-- `weilConj K d` is conjugation by `d` in `G_K`. -/
+@[simp]
+theorem weilToAbsolute_weilConj (d : Field.absoluteGaloisGroup K) (w : WeilGroup K) :
+    weilToAbsolute K (weilConj K d w) = d * weilToAbsolute K w * d⁻¹ := by
+  simp [weilConj]
+
+/-- The inverse of `weilConj K d` is conjugation by `d⁻¹` in `G_K`. -/
+@[simp]
+theorem weilToAbsolute_weilConj_symm (d : Field.absoluteGaloisGroup K) (w : WeilGroup K) :
+    weilToAbsolute K ((weilConj K d).symm w) = d⁻¹ * weilToAbsolute K w * d := by
+  rw [← MulAut.inv_def, ← map_inv, weilToAbsolute_weilConj, inv_inv]
+
+/-- For an element of the Weil group, `weilConj` is conjugation in the Weil group. -/
+@[simp]
+theorem weilConj_weilToAbsolute (w : WeilGroup K) :
+    weilConj K (weilToAbsolute K w) = MulAut.conj w :=
+  MulEquiv.ext fun _ ↦ injective_weilToAbsolute K (by simp)
+
+open scoped IsMulCommutative in
+/-- Conjugation by an element of `G_K` preserves the degree. Since inertia is the kernel of the
+degree, it acts trivially on `W_K / I_K`. -/
+@[simp]
+theorem weilDegree_weilConj (d : Field.absoluteGaloisGroup K) (w : WeilGroup K) :
+    weilDegree K (weilConj K d w) = weilDegree K w := by
+  rw [weilDegree_eq_iff, weilToAbsolute_weilConj, map_mul, map_mul, map_inv, mul_comm,
+    inv_mul_cancel_left, restrictMaximalUnramifiedHom_weilToAbsolute]
+
+/-- Conjugation by an element of `G_K` preserves inertia. -/
+@[simp]
+theorem weilConj_inertiaToWeil (d : Field.absoluteGaloisGroup K) (σ : inertiaSubgroup K) :
+    weilConj K d (inertiaToWeil K σ) = inertiaToWeil K (MulAut.conjNormal d σ) :=
+  injective_weilToAbsolute K (by simp)
+
+/-! ### Decomposition by the degree -/
 
 /-- For `Φ` of degree one, the element `w Φ^(-deg w)` lies in inertia. -/
 theorem weilToAbsolute_mul_zpow_mem_inertiaSubgroup {Φ : WeilGroup K}

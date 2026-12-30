@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Embedding
 public import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Galois.Abelian.Maximal
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
+import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 
@@ -89,73 +90,30 @@ namespace TauCeti
 /-! ### Openness of the kernel of restriction -/
 
 /-- Let `F/K` be an extension, `Ω` an extension of `F` and `K`, and `L/K` finite normal.
-Restriction of `Gal(Ω/F)` to `Gal(L/K)` along a `K`-embedding `j : L →ₐ[K] Ω` has open kernel:
-an automorphism of `Ω/F` fixing the images under `j` of a `K`-basis of `L` fixes `j(L)`, and those
-images generate a finite extension of `F`. -/
+Restriction of `Gal(Ω/F)` to `Gal(L/K)` along a `K`-embedding `j : L →ₐ[K] Ω` has open kernel, since
+it is continuous and `Gal(L/K)` is discrete. -/
 theorem _root_.AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom
     {K F L Ω : Type*} [Field K] [Field F] [Field L] [Field Ω] [Algebra K F] [Algebra K L]
     [Algebra F Ω] [Algebra K Ω] [IsScalarTower K F Ω]
     [FiniteDimensional K L] [Normal K L] (j : L →ₐ[K] Ω) :
     IsOpen ((j.restrictNormalHom.comp
       (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K))).ker : Set Gal(Ω/F)) := by
-  let b := Module.finBasis K L
-  let E := IntermediateField.adjoin F (Set.range fun i ↦ j (b i))
-  have : FiniteDimensional F E := IntermediateField.finiteDimensional_adjoin
-    fun _ ⟨i, hi⟩ ↦ by
-      subst hi
-      exact ((Algebra.IsIntegral.isIntegral (R := K) (b i)).map j).tower_top
-  refine Subgroup.isOpen_mono (fun τ hτ ↦ ?_) E.fixingSubgroup_isOpen
-  rw [MonoidHom.mem_ker, MonoidHom.comp_apply, AlgHom.restrictNormalHom_eq_iff]
-  -- `τ ∘ j` and `j` are `K`-linear maps agreeing on the basis `b`.
-  have h : ((AlgEquiv.restrictScalars K τ : Ω ≃ₐ[K] Ω) : Ω →ₐ[K] Ω).toLinearMap ∘ₗ
-      j.toLinearMap = j.toLinearMap :=
-    b.ext fun i ↦ hτ ⟨j (b i), IntermediateField.subset_adjoin F _ ⟨i, rfl⟩⟩
-  exact fun x ↦ (LinearMap.congr_fun h x).trans (by simp)
+  rw [MonoidHom.coe_ker]
+  exact (isOpen_discrete _).preimage
+    (j.continuous_restrictNormalHom.comp (AlgEquiv.continuous_restrictScalarsHom K F Ω))
 
 /-! ### The restriction map -/
 
 variable (K F L : Type*) [Field K] [Field F] [Algebra K F] [Field L] [Algebra K L] [Normal K L]
 
 variable {K F L} in
-/-- Restriction of `G_F` to `Gal(L/K)` along `j : L →ₐ[K] Fᵃˡᵍ`, with source Mathlib's
-`Field.absoluteGaloisGroup F`. That type carries its own group instance, which is not reducibly
-the one of `Gal(Fᵃˡᵍ/F)`, so `AlgHom.restrictNormalHom_commutes` and
-`AlgHom.restrictNormalHom_eq_iff` are restated below for this source; rewriting with the originals
-would have to cross the two instances. -/
-private def restrictAlong (j : L →ₐ[K] AlgebraicClosure F) :
-    Field.absoluteGaloisGroup F →* Gal(L/K) :=
-  j.restrictNormalHom.comp (AlgEquiv.restrictScalarsHom K)
-
-variable {K F L} in
-/-- `restrictAlong j τ` is the automorphism of `L` intertwined with `τ` by `j`. -/
-private theorem restrictAlong_commutes (j : L →ₐ[K] AlgebraicClosure F)
-    (τ : Field.absoluteGaloisGroup F) (y : L) :
-    j (restrictAlong j τ y) = τ.toRingEquiv (j y) :=
-  j.restrictNormalHom_commutes _ y
-
-variable {K F L} in
-/-- `restrictAlong j τ` is the unique automorphism of `L` intertwined with `τ` by `j`. -/
-private theorem restrictAlong_eq_iff (j : L →ₐ[K] AlgebraicClosure F)
-    {τ : Field.absoluteGaloisGroup F} {σ : Gal(L/K)} :
-    restrictAlong j τ = σ ↔ ∀ y, j (σ y) = τ.toRingEquiv (j y) :=
-  ⟨fun h y ↦ h ▸ restrictAlong_commutes j τ y, fun h ↦ AlgEquiv.ext fun y ↦
-    j.injective ((restrictAlong_commutes j τ y).trans (h y).symm)⟩
-
-variable {K F L} in
-/-- Precomposing `j` with an automorphism `ρ` of `L/K` conjugates `restrictAlong j` by `ρ`. -/
-private theorem restrictAlong_comp (j : L →ₐ[K] AlgebraicClosure F) (ρ : Gal(L/K))
-    (τ : Field.absoluteGaloisGroup F) :
-    restrictAlong (j.comp (ρ : L →ₐ[K] L)) τ = ρ⁻¹ * restrictAlong j τ * ρ := by
-  rw [restrictAlong_eq_iff]
-  intro y
-  simp [AlgEquiv.mul_apply, restrictAlong_commutes]
-
-variable {K F L} in
 /-- Restriction of `G_F` to `Gal(L/K)` along `j` has open kernel. -/
-private theorem isOpen_ker_restrictAlong [FiniteDimensional K L]
+private theorem isOpen_ker_restrictAbsoluteGaloisGroup [FiniteDimensional K L]
     (j : L →ₐ[K] AlgebraicClosure F) :
-    IsOpen ((restrictAlong j).ker : Set (Field.absoluteGaloisGroup F)) :=
-  AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom j
+    IsOpen ((j.restrictAbsoluteGaloisGroup : Field.absoluteGaloisGroup F →* Gal(L/K)).ker :
+      Set (Field.absoluteGaloisGroup F)) := by
+  rw [MonoidHom.coe_ker]
+  exact (isOpen_discrete _).preimage j.restrictAbsoluteGaloisGroup.continuous
 
 /-- **Restriction of `G_F^ab` to a finite normal layer `L/K`**, for an extension `F/K`: the class
 of `τ ∈ G_F` goes to the class of the automorphism `σ` of `L/K` with `j ∘ σ = τ ∘ j`, for any
@@ -164,23 +122,23 @@ For a completion `F = K_v` of a number field the image of `G_F` in `Gal(L/K)` is
 group of the place of `L` above `v` given by `j`. -/
 def decompositionRestrict [FiniteDimensional K L] :
     Field.absoluteGaloisGroupAbelianization F →* Group.Abelianization Gal(L/K) :=
-  -- With the discrete topology on `Gal(L/K)^ab`, the restriction is continuous because its
-  -- kernel is open, so it factors through the topological abelianization.
+  -- `Gal(L/K)` is discrete, so with the discrete topology on `Gal(L/K)^ab` the restriction is
+  -- continuous, and it factors through the topological abelianization.
   letI : TopologicalSpace (Group.Abelianization Gal(L/K)) := ⊥
   haveI : DiscreteTopology (Group.Abelianization Gal(L/K)) := ⟨rfl⟩
+  let j : L →ₐ[K] AlgebraicClosure F := IsAlgClosed.lift
   (TopologicalAbelianization.lift
-    ⟨Group.Abelianization.of.comp (restrictAlong IsAlgClosed.lift),
-      (Group.Abelianization.of.comp (restrictAlong IsAlgClosed.lift)).continuous_of_isOpen_ker
-        (Subgroup.isOpen_mono (fun τ hτ ↦ by
-          rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.mem_ker.1 hτ, map_one])
-          (isOpen_ker_restrictAlong IsAlgClosed.lift))⟩).toMonoidHom
+    ⟨Group.Abelianization.of.comp
+        (j.restrictAbsoluteGaloisGroup : Field.absoluteGaloisGroup F →* Gal(L/K)),
+      (continuous_of_discreteTopology (f := Group.Abelianization.of (G := Gal(L/K)))).comp
+        j.restrictAbsoluteGaloisGroup.continuous_toFun⟩).toMonoidHom
 
 variable {K F L} in
 /-- `decompositionRestrict` on the class of `τ`, along the embedding used to define it. -/
 private theorem decompositionRestrict_mk_lift [FiniteDimensional K L]
     (τ : Field.absoluteGaloisGroup F) :
     decompositionRestrict K F L (τ : Field.absoluteGaloisGroupAbelianization F) =
-      Group.Abelianization.of (restrictAlong IsAlgClosed.lift τ) := by
+      Group.Abelianization.of (AlgHom.restrictAbsoluteGaloisGroup IsAlgClosed.lift τ) := by
   let : TopologicalSpace (Group.Abelianization Gal(L/K)) := ⊥
   have : DiscreteTopology (Group.Abelianization Gal(L/K)) := ⟨rfl⟩
   rw [decompositionRestrict]
@@ -193,11 +151,13 @@ theorem isOpen_ker_decompositionRestrict :
     IsOpen ((decompositionRestrict K F L).ker :
       Set (Field.absoluteGaloisGroupAbelianization F)) := by
   -- In `G_F` the preimage of the kernel contains the open kernel of the restriction along `j`.
-  have h : (restrictAlong (K := K) (F := F) (L := L) IsAlgClosed.lift).ker ≤
+  have h : (AlgHom.restrictAbsoluteGaloisGroup (K := K) (F := F) (E := L) IsAlgClosed.lift :
+      Field.absoluteGaloisGroup F →* Gal(L/K)).ker ≤
       (decompositionRestrict K F L).ker.comap (QuotientGroup.mk' _) := fun τ hτ ↦ by
     rw [Subgroup.mem_comap, QuotientGroup.mk'_apply, MonoidHom.mem_ker,
-      decompositionRestrict_mk_lift, MonoidHom.mem_ker.1 hτ, map_one]
-  have ho := Subgroup.isOpen_mono h (isOpen_ker_restrictAlong IsAlgClosed.lift)
+      decompositionRestrict_mk_lift]
+    exact (congrArg Group.Abelianization.of (MonoidHom.mem_ker.1 hτ)).trans (map_one _)
+  have ho := Subgroup.isOpen_mono h (isOpen_ker_restrictAbsoluteGaloisGroup IsAlgClosed.lift)
   rw [Subgroup.coe_comap, QuotientGroup.coe_mk'] at ho
   exact (QuotientGroup.isQuotientMap_mk _).isOpen_preimage.mp ho
 
@@ -210,7 +170,8 @@ theorem decompositionRestrict_mk (j : L →ₐ[K] AlgebraicClosure F)
       Group.Abelianization.of σ := by
   -- Two embeddings differ by an automorphism `ρ`, and the restrictions by conjugation by `ρ`.
   obtain ⟨ρ, rfl⟩ := (IsAlgClosed.lift : L →ₐ[K] AlgebraicClosure F).exists_comp_eq_of_normal j
-  rw [← (restrictAlong_eq_iff _).2 hσ, restrictAlong_comp]
+  rw [← (AlgHom.restrictAbsoluteGaloisGroup_eq_iff _).2 hσ,
+    AlgHom.restrictAbsoluteGaloisGroup_comp]
   simp [decompositionRestrict_mk_lift]
 
 variable (K L) in
@@ -243,8 +204,9 @@ theorem _root_.MonoidHom.finrank_eq_natCard_range_of_ker_eq_decompositionRestric
 theorem decompositionRestrict_mk_eq_restrictNormalHom (j : L →ₐ[K] AlgebraicClosure F)
     (τ : Field.absoluteGaloisGroup F) :
     decompositionRestrict K F L (τ : Field.absoluteGaloisGroupAbelianization F) =
-      Group.Abelianization.of (j.restrictNormalHom (AlgEquiv.restrictScalarsHom K τ)) :=
-  decompositionRestrict_mk j τ _ (restrictAlong_commutes j τ)
+      Group.Abelianization.of (j.restrictNormalHom (AlgEquiv.restrictScalarsHom K τ)) := by
+  rw [← j.restrictAbsoluteGaloisGroup_apply]
+  exact decompositionRestrict_mk j τ _ (j.restrictAbsoluteGaloisGroup_commutes τ)
 
 open scoped IsMulCommutative in
 /-- **Open subgroups of `G_K^ab` are kernels of restrictions.** An open subgroup `U` of `G_K^ab` is
@@ -322,10 +284,11 @@ theorem decompositionRestrict_comp {M : Type*} [Field M] [Algebra K M] [FiniteDi
       decompositionRestrict K F M := by
   refine QuotientGroup.monoidHom_ext _ (MonoidHom.ext fun τ ↦ ?_)
   let j : L →ₐ[K] AlgebraicClosure F := IsAlgClosed.lift
-  have hσ := restrictAlong_commutes j τ
+  have hσ := j.restrictAbsoluteGaloisGroup_commutes τ
   simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply]
   rw [decompositionRestrict_mk j τ _ hσ, Group.Abelianization.map_of,
-    decompositionRestrict_mk (j.comp f) τ (f.restrictNormalHom (restrictAlong j τ)) fun y ↦ by
+    decompositionRestrict_mk (j.comp f) τ
+      (f.restrictNormalHom (j.restrictAbsoluteGaloisGroup τ)) fun y ↦ by
       rw [AlgHom.comp_apply, AlgHom.comp_apply, f.restrictNormalHom_commutes, hσ]]
 
 /-- **Change of base field of the layer.** For `K ⊆ F ⊆ E`, restricting `G_E^ab` to a finite
@@ -347,10 +310,10 @@ theorem _root_.AlgHom.map_restrictNormalHom_map_restrictScalarsHom_decomposition
     refine QuotientGroup.monoidHom_ext _ (MonoidHom.ext fun τ ↦ ?_)
     let j : N →ₐ[F] AlgebraicClosure E := IsAlgClosed.lift
     simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply]
-    rw [decompositionRestrict_mk j τ _ (restrictAlong_commutes j τ), Group.Abelianization.map_of,
-      Group.Abelianization.map_of]
+    rw [decompositionRestrict_mk j τ _ (j.restrictAbsoluteGaloisGroup_commutes τ),
+      Group.Abelianization.map_of, Group.Abelianization.map_of]
     refine (decompositionRestrict_mk ((j.restrictScalars K).comp f) τ _ fun y ↦ ?_).symm
-    simp [AlgHom.restrictNormalHom_commutes, restrictAlong_commutes]
+    simp [AlgHom.restrictNormalHom_commutes, AlgHom.restrictAbsoluteGaloisGroup_commutes]
   exact DFunLike.congr_fun h x
 
 /-! ### Comparison with restriction along the separable closures -/
