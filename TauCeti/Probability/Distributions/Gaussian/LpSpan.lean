@@ -109,12 +109,9 @@ that of a standard one. -/
 theorem eLpNorm_id_gaussianReal_eq_sqrt_mul (v : ℝ≥0) (p : ℝ≥0∞) :
     eLpNorm id p (gaussianReal 0 v) =
       ENNReal.ofReal √v * eLpNorm id p (gaussianReal 0 1) := by
-  have hsmul : id ∘ (√(v : ℝ) * ·) = √(v : ℝ) • id := by
-    ext t
-    rw [Function.comp_apply, Pi.smul_apply, smul_eq_mul, id, id]
   rw [← gaussianReal_zero_one_map_const_mul _ (Real.sq_sqrt v.coe_nonneg),
-    eLpNorm_map_measure (by fun_prop) (by fun_prop), hsmul, eLpNorm_const_smul,
-    Real.eNorm_of_nonneg (Real.sqrt_nonneg _)]
+    ← Real.eNorm_of_nonneg (Real.sqrt_nonneg _)]
+  exact HasLaw.id.eLpNorm_eq_enorm_mul_of_map_mul p
 
 /-- The `Lᵖ` norm of a centered real Gaussian of variance `v` grows like `√(v p / e)`:
 divided by `√p`, it tends to `√(v / e)` as `p → ∞`. -/

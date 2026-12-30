@@ -10,7 +10,7 @@ import Mathlib.Analysis.Convex.Approximation
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Order.PartialSups
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.Lp.Order
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Integral.StopLoss
@@ -129,9 +129,7 @@ theorem ConvexOrderLE.integrable_and_integral_le_of_convexOn [IsFiniteMeasure μ
   have hint {m : Measure ℝ} [IsFiniteMeasure m] (hm : Integrable id m) (N : ℕ) :
       Integrable (partialSups g N) m := by
     have hg (i : ℕ) : Integrable (g i) m := ((l i).integrable_comp hm).add (integrable_const (c i))
-    refine (integrable_finset_sup' (Finset.nonempty_Iic (a := N)) fun i _ ↦ hg i).congr
-      (.of_forall fun x ↦ ?_)
-    rw [partialSups_apply, Finset.sup'_apply]
+    exact memLp_one_iff_integrable.1 (MemLp.partialSups fun i _ ↦ memLp_one_iff_integrable.2 (hg i))
   -- The partial suprema are at most `φ`, so their means under `μ` are at most `∫ φ dν`.
   have hD (N : ℕ) : ∫ x, partialSups g N x ∂μ ≤ ∫ x, φ x ∂ν := by
     refine (h.integral_le (hconv N) (hint h.integrable_left N) (hint h.integrable_right N)).trans
