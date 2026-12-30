@@ -9,9 +9,7 @@ public import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.MetricSpace.Holder
-import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.FDeriv.Affine
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.Topology.MetricSpace.Holder
 

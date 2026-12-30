@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Flat
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Indicator
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!

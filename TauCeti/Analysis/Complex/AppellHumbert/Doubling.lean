@@ -14,7 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Tactic.Field
 import TauCeti.Analysis.Analytic.DilationEquation.Linear
 import TauCeti.Analysis.Analytic.DilationEquation.Multiplicative
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Normed.Module.Multilinear.Curry
 import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
 
 /-!

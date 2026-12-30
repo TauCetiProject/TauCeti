@@ -102,10 +102,8 @@ theorem iteratedFDeriv_normalizedHeight (u : E → ℝ) (p : E) (R : ℝ)
     iteratedFDeriv ℝ k (normalizedHeight u p R) x =
       (R⁻¹ * R ^ k) • iteratedFDeriv ℝ k u (p + R • x) := by
   conv_lhs => simp only [funext (normalizedHeight_apply u p R), ← smul_eq_mul]
-  rw [TauCeti.iteratedFDeriv_fun_const_smul_apply]
-  simp_rw [sub_eq_add_neg]
-  rw [iteratedFDeriv_add_const hk]
-  rw [TauCeti.iteratedFDeriv_comp_const_smul_apply (fun z ↦ u (p + z)) R x k,
+  rw [TauCeti.iteratedFDeriv_fun_const_smul_apply, iteratedFDeriv_sub_const hk,
+    TauCeti.iteratedFDeriv_comp_const_smul_apply (fun z ↦ u (p + z)) R x k,
     iteratedFDeriv_comp_add_left, smul_smul]
 
 /-- Nonnegative graph dilations scale derivative norms by the corresponding factor. -/

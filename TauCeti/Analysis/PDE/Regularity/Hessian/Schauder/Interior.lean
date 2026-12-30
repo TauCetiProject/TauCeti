@@ -198,6 +198,6 @@ theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fde
     hmem hsupp hLw
   -- `ζ x₀` is one near `closedBall x₀ ρ`, so `D²(ζ x₀ u) = D²u` there.
   exact ((key.holderOnWith _).mono_const (cutoff_constant_le hlam (by positivity) (by positivity)
-      ENNReal.toReal_nonneg hL2)).iteratedFDeriv_of_mul_of_subset_interior hζ1
+      ENNReal.toReal_nonneg hL2)).iteratedFDeriv_of_mul_of_subset_interior one_mul hζ1
 
 end TauCeti.PDE

@@ -53,8 +53,9 @@ derivative of a map into the `m`-th derivative of its directional derivative in 
   `2`-multilinear maps to curried continuous bilinear maps, together with its evaluation lemmas
   (`TauCeti.continuousMultilinearCurryFin2_apply`,
   `TauCeti.continuousMultilinearCurryFin2_symm_apply`) and the left currying of the `1`- and
-  `2`-variable inverse curryings (`TauCeti.curryLeft_continuousMultilinearCurryFin1_symm`,
-  `TauCeti.curryLeft_continuousMultilinearCurryFin2_symm`).
+  `2`-variable inverse curryings
+  (`ContinuousLinearMap.curryLeft_continuousMultilinearCurryFin1_symm`,
+  `ContinuousLinearMap.curryLeft_continuousMultilinearCurryFin2_symm`).
 * `ContinuousMultilinearMap.applyLastL`: evaluation with `h` in the last argument, as a
   continuous linear map; `ContinuousMultilinearMap.norm_applyLastL_le` bounds its operator norm
   by `‖h‖`, so it is `‖h‖`-Lipschitz (`ContinuousMultilinearMap.lipschitzWith_applyLastL`), and
@@ -222,7 +223,8 @@ theorem continuousMultilinearCurryFin2_symm_apply
 variable {𝕜 E F} in
 /-- Left currying the `1`-multilinear map of a continuous linear map `L` gives back `L`, with its
 values read as `0`-multilinear maps. -/
-theorem curryLeft_continuousMultilinearCurryFin1_symm (L : E →L[𝕜] F) :
+@[simp]
+theorem _root_.ContinuousLinearMap.curryLeft_continuousMultilinearCurryFin1_symm (L : E →L[𝕜] F) :
     ((continuousMultilinearCurryFin1 𝕜 E F).symm L).curryLeft =
       (continuousMultilinearCurryFin0 𝕜 E F).symm.toLinearIsometry.toContinuousLinearMap.comp L :=
   ContinuousLinearMap.ext fun v ↦ ContinuousMultilinearMap.ext fun w ↦ by simp
@@ -230,7 +232,9 @@ theorem curryLeft_continuousMultilinearCurryFin1_symm (L : E →L[𝕜] F) :
 variable {𝕜 E F} in
 /-- Left currying the `2`-multilinear map of a curried bilinear map `B` gives back `B`, with its
 values read as `1`-multilinear maps. -/
-theorem curryLeft_continuousMultilinearCurryFin2_symm (B : E →L[𝕜] E →L[𝕜] F) :
+@[simp]
+theorem _root_.ContinuousLinearMap.curryLeft_continuousMultilinearCurryFin2_symm
+    (B : E →L[𝕜] E →L[𝕜] F) :
     ((continuousMultilinearCurryFin2 𝕜 E F).symm B).curryLeft =
       (continuousMultilinearCurryFin1 𝕜 E F).symm.toLinearIsometry.toContinuousLinearMap.comp B :=
   ContinuousLinearMap.ext fun v ↦ ContinuousMultilinearMap.ext fun w ↦ by simp

@@ -44,9 +44,9 @@ the filter:
 
 The inductive step shared by the derivative bounds of inverses and compositions, where the
 derivative of a map is a bilinear expression in maps of lower order, is
-`TauCeti.isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq`. The rules that depend on the filter,
-such as the comparison of orders, limits and compositions, are proved in the files of the two
-classes.
+`Filter.Eventually.isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq`. The rules that depend on the
+filter, such as the comparison of orders, limits and compositions, are proved in the files of the
+two classes.
 -/
 
 public section
@@ -177,7 +177,7 @@ theorem _root_.ContinuousLinearMap.isSymbolAlong (L : E →L[ℝ] F) : IsSymbolA
     refine IsBigO.of_bound ‖L‖ (Eventually.of_forall fun z ↦ ?_)
     simpa using L.le_opNorm z
   | succ j =>
-    exact isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq (g := fun _ ↦ L)
+    exact Filter.Eventually.isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq (g := fun _ ↦ L)
       (Eventually.of_forall fun _ ↦ .of_forall fun _ ↦ L.fderiv)
       ((isSymbolAlong_const (n := ⊤) L).isBigO_iteratedFDeriv le_top) (by ring)
 

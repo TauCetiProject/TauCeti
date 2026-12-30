@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.Basic
 public import TauCeti.Analysis.PDE.Parabolic.Holder.One
-public import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+public import TauCeti.Analysis.Normed.Module.Multilinear.Curry
 import Mathlib.Analysis.Calculus.Deriv.Comp
 
 /-!

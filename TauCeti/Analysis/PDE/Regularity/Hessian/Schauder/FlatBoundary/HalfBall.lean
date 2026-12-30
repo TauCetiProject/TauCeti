@@ -373,6 +373,6 @@ theorem
   -- `ζ x₀` is one near `closedBall x₀ ρ`, so `D²(ζ x₀ u) = D²u` there.
   exact ((key.mono_const (cutoff_constant_le hlam (by positivity) (by positivity)
     ENNReal.toReal_nonneg hL2)).mono Set.inter_subset_right)
-      |>.iteratedFDeriv_of_mul_of_subset_interior (Set.inter_subset_left.trans hζ1)
+      |>.iteratedFDeriv_of_mul_of_subset_interior one_mul (Set.inter_subset_left.trans hζ1)
 
 end TauCeti.PDE

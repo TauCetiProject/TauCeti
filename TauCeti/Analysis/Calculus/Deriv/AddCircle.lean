@@ -12,7 +12,6 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Topology.ContinuousMap.Defs
 
-import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Instances.Real.Lemmas

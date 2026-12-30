@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Const
+import TauCeti.Topology.Discrete
 
 /-!
 # Derivatives of locally constant functions
@@ -16,6 +17,8 @@ The derivative within any set vanishes outside the topological support, without 
 assumption on derivatives within that set. Since the derivative of `f` vanishes outside the
 topological support of `f`, scaling it by a function equal to `1` on that support does not change
 it. A function constant on an open set has vanishing first and second derivatives on that set.
+A function with discrete range has zero derivative everywhere (`IsDiscrete.fderiv_eq_zero`): at a
+point of differentiability it is continuous, hence constant near that point.
 -/
 
 public section
@@ -31,6 +34,19 @@ theorem HasFDerivAt.eq_zero_of_eventually_const {𝕜 H E : Type*}
     {f : H → E} {f' : H →L[𝕜] E} {t : H} {c : E} (hf : HasFDerivAt f f' t)
     (h : f =ᶠ[𝓝 t] fun _ ↦ c) : f' = 0 :=
   hf.unique (hasFDerivAt_zero_of_eventually_const c h)
+
+/-- A function with discrete range has zero derivative everywhere. -/
+theorem IsDiscrete.fderiv_eq_zero {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [ContinuousAdd F] [ContinuousSMul 𝕜 F]
+    {g : E → F} (hg : IsDiscrete (Set.range g)) : fderiv 𝕜 g = 0 := by
+  ext1 x
+  by_cases hd : DifferentiableAt 𝕜 g x
+  · have hconst : g =ᶠ[𝓝 x] fun _ ↦ g x :=
+      hd.continuousAt.tendsto.eventually_eq_of_isDiscrete (Set.mem_range_self x)
+        (Eventually.of_forall Set.mem_range_self) hg
+    rw [hconst.fderiv_eq, fderiv_const_apply, Pi.zero_apply]
+  · exact fderiv_zero_of_not_differentiableAt hd
 
 /-- The derivative within any set vanishes outside the topological support. No uniqueness
 hypothesis on differentiation within the set is required. -/

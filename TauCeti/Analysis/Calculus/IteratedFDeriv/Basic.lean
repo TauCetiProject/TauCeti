@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.Normed.Module.Multilinear.Curry
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
+import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -20,34 +21,37 @@ The `i`-th iterated derivative of the `m`-th iterated derivative of a function h
 and difference norms as its `(i + m)`-th iterated derivative
 (`TauCeti.norm_iteratedFDeriv_iteratedFDeriv_sub`, `TauCeti.norm_iteratedFDeriv_iteratedFDeriv`),
 extending Mathlib's `norm_iteratedFDeriv_fderiv` and transferring Hölder bounds between the two
-forms (`TauCeti.holderOnWith_iteratedFDeriv_iteratedFDeriv_iff`). The first iterated derivative,
-uncurried, is the Fréchet derivative (`TauCeti.continuousMultilinearCurryFin1_iteratedFDeriv_one`,
-`TauCeti.fderiv_eq_continuousMultilinearCurryFin1_comp`); the `(n + 1)`-st iterated derivative is
-the `n`-th iterated derivative of the Fréchet derivative, curried on the right
-(`TauCeti.iteratedFDeriv_succ_eq_comp_right'`); the second iterated derivative uncurries to
-`fderiv 𝕜 (fderiv 𝕜 f)` (`TauCeti.continuousMultilinearCurryFin2_iteratedFDeriv_two`,
-`TauCeti.norm_fderiv_fderiv`, `TauCeti.norm_fderiv_fderiv_sub`,
+forms (`TauCeti.holderOnWith_iteratedFDeriv_iteratedFDeriv_iff`). Currying the first iterated
+derivative gives the Fréchet derivative
+(`TauCeti.continuousMultilinearCurryFin1_iteratedFDeriv_one`,
+`TauCeti.fderiv_eq_continuousMultilinearCurryFin1_comp`); uncurrying the last variable of the `n`-th
+iterated derivative of the Fréchet derivative gives the `(n + 1)`-st iterated derivative
+(`TauCeti.iteratedFDeriv_succ_eq_comp_right'`); currying the second iterated derivative gives
+`fderiv 𝕜 (fderiv 𝕜 f)`, and uncurrying the latter gives back the former
+(`TauCeti.continuousMultilinearCurryFin2_iteratedFDeriv_two`,
+`TauCeti.continuousMultilinearCurryFin2_symm_fderiv_fderiv`, `TauCeti.norm_fderiv_fderiv`,
+`TauCeti.norm_fderiv_fderiv_sub`,
 `TauCeti.holderOnWith_fderiv_fderiv_iff_iteratedFDeriv_two`); and the third iterated derivative
 evaluates to the three-times curried Fréchet derivative (`TauCeti.iteratedFDeriv_three_apply`).
-Differentiating an iterated derivative evaluated on fixed directions gives the next iterated
-derivative (`TauCeti.fderiv_iteratedFDeriv_apply`), and for `f` of class `C^n` at `x` with `m < n`,
-the derivative of `D^m f` at `x` is `D^(m + 1) f x` curried on the left
-(`ContDiffAt.hasFDerivAt_iteratedFDeriv`). Evaluated iterated derivatives inherit continuity
-(`ContDiff.continuous_iteratedFDeriv_apply`) and compact support
-(`HasCompactSupport.iteratedFDeriv_apply`).
+Where the field `D^m f` is differentiable at `x`, its derivative at `x` is `D^(m + 1) f x` with its
+first variable separated (`DifferentiableAt.hasFDerivAt_iteratedFDeriv`), and the derivative at `x`
+of its evaluation on fixed directions is an evaluation of `D^(m + 1) f x`
+(`TauCeti.fderiv_iteratedFDeriv_apply`). For `f` of class `C^n` and `m ≤ n`, the evaluation of
+`D^m f` on fixed directions is continuous (`ContDiff.continuous_iteratedFDeriv_apply`); for `f` of
+compact support, it has compact support (`HasCompactSupport.iteratedFDeriv_apply`).
 
 The file also collects elementary algebraic and special-function properties of `iteratedFDeriv`:
 invariance of distances under adding a constant (`TauCeti.dist_iteratedFDeriv_add_const`),
 scalar multiples without differentiability assumptions
 (`TauCeti.iteratedFDeriv_fun_const_smul_apply`), norms under negation
 (`TauCeti.norm_iteratedFDeriv_fun_neg`), vanishing and norm bounds for functions with discrete
-range (`TauCeti.iteratedFDeriv_eq_zero_of_isDiscrete_range`,
-`TauCeti.norm_iteratedFDeriv_le_of_isDiscrete_range`) and constants
+range (`IsDiscrete.iteratedFDeriv_eq_zero`, `IsDiscrete.norm_iteratedFDeriv_le`) and constants
 (`TauCeti.norm_iteratedFDeriv_const_le`), derivative bounds for the identity and right
 translations (`TauCeti.norm_iteratedFDeriv_id_le_one`, `TauCeti.norm_iteratedFDeriv_addRight_le`),
-and constancy and additivity of positive-order derivatives of continuous linear maps
-(`ContinuousLinearMap.iteratedFDeriv_succ_eq`,
-`ContinuousLinearMap.iteratedFDeriv_succ_add_apply`,
+and constancy of the positive-order derivatives of a continuous linear map
+(`ContinuousLinearMap.iteratedFDeriv_succ_eq`). Adding a continuous linear map `L` to a function
+that is differentiable near a point adds the positive-order derivatives of `L` there, and so
+preserves Hölder bounds (`ContinuousLinearMap.iteratedFDeriv_succ_add_apply`,
 `ContinuousLinearMap.holderOnWith_iteratedFDeriv_succ_add_left_iff`).
 
 Further sections record common bounds for finitely many derivative orders
@@ -57,15 +61,14 @@ Further sections record common bounds for finitely many derivative orders
 `TauCeti.norm_iteratedFDeriv_le_max_of_norm_le`), the chain rule and asymptotic `O`-bounds
 (`TauCeti.fderiv_iteratedFDeriv_comp`, `TauCeti.norm_iteratedFDeriv_iteratedFDeriv_zero_comp`,
 `TauCeti.isBigO_iteratedFDeriv_zero_iff`, `ContDiffAt.isBigO_iteratedFDeriv_one`,
-`TauCeti.isBigO_iteratedFDeriv_succ_iff_of_eventuallyEq`,
-`TauCeti.isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq`), and locality results for Hölder
-bounds, unit cutoffs, indicators, support, local affine equivalences, and restricted domains
+`Filter.Eventually.isBigO_iteratedFDeriv_succ_iff_of_eventuallyEq`,
+`Filter.Eventually.isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq`), and locality results for
+Hölder bounds, unit cutoffs, support, local affine equivalences, and restricted domains
 (`HolderOnWith.iteratedFDeriv_congr`, `Filter.EventuallyEq.iteratedFDeriv_mul_eq`,
 `HolderOnWith.iteratedFDeriv_of_mul_of_subset_interior`,
-`TauCeti.iteratedFDeriv_indicator_of_mem_nhds`,
-`ContinuousAt.iteratedFDeriv_eq_zero_of_forall_notMem`,
+`ContinuousAt.iteratedFDeriv_eq_zero_of_eventually_of_notMem_closure`,
 `ContinuousLinearEquiv.iteratedFDeriv_add_eq_of_eventually`,
-`TauCeti.iteratedFDerivWithin_inter_eq_of_mem_nhds`).
+`TauCeti.iteratedFDerivWithin_inter_congr_set_of_mem_nhdsWithin`).
 -/
 
 public section
@@ -79,7 +82,7 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
 
 /-! ### Currying and iterated derivatives -/
 
-/-- The first iterated derivative, uncurried, is the Fréchet derivative. -/
+/-- Currying the first iterated derivative gives the Fréchet derivative. -/
 @[simp]
 theorem continuousMultilinearCurryFin1_iteratedFDeriv_one (f : E → F) (x : E) :
     continuousMultilinearCurryFin1 𝕜 E F (iteratedFDeriv 𝕜 1 f x) = fderiv 𝕜 f x := by
@@ -111,6 +114,14 @@ theorem continuousMultilinearCurryFin2_iteratedFDeriv_two (f : E → F) (x : E) 
   simp only [continuousMultilinearCurryFin2_apply, iteratedFDeriv_two_apply,
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
 
+/-- Uncurrying the Fréchet derivative of the first Fréchet derivative gives the second iterated
+derivative, including at points where these derivatives are junk-valued. -/
+@[simp]
+theorem continuousMultilinearCurryFin2_symm_fderiv_fderiv (f : E → F) (x : E) :
+    (continuousMultilinearCurryFin2 𝕜 E F).symm (fderiv 𝕜 (fderiv 𝕜 f) x) =
+      iteratedFDeriv 𝕜 2 f x := by
+  rw [LinearIsometryEquiv.symm_apply_eq, continuousMultilinearCurryFin2_iteratedFDeriv_two]
+
 /-- Evaluating the third iterated derivative on three directions gives the three-times curried
 Fréchet derivative, including at points where these derivatives are junk-valued. -/
 theorem iteratedFDeriv_three_apply (f : E → F) (x : E) (m : Fin 3 → E) :
@@ -140,25 +151,18 @@ theorem holderOnWith_fderiv_fderiv_iff_iteratedFDeriv_two {C r : ℝ≥0} {s : S
     LinearIsometryEquiv.edist_map]
 
 /-- Postcomposition with a linear isometric equivalence preserves the norm of differences of
-iterated derivatives, without differentiability assumptions. -/
+iterated derivatives, without differentiability assumptions. Mathlib's
+`LinearIsometryEquiv.norm_iteratedFDeriv_comp_left` is the case of a single derivative, and the
+proof follows that of `LinearIsometryEquiv.norm_iteratedFDerivWithin_comp_left`. -/
 theorem _root_.LinearIsometryEquiv.norm_iteratedFDeriv_comp_left_sub {G : Type*}
     [NormedAddCommGroup G] [NormedSpace 𝕜 G] (e : F ≃ₗᵢ[𝕜] G) (f g : E → F) (i : ℕ) (x y : E) :
     ‖iteratedFDeriv 𝕜 i (e ∘ f) x - iteratedFDeriv 𝕜 i (e ∘ g) y‖ =
       ‖iteratedFDeriv 𝕜 i f x - iteratedFDeriv 𝕜 i g y‖ := by
-  have hf := e.toContinuousLinearEquiv.iteratedFDeriv_comp_left (f := f) (x := x) (i := i)
-  have hg := e.toContinuousLinearEquiv.iteratedFDeriv_comp_left (f := g) (x := y) (i := i)
-  rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv] at hf hg
-  rw [hf, hg]
-  have hsub :
-      e.toContinuousLinearEquiv.toContinuousLinearMap.compContinuousMultilinearMap
-          (iteratedFDeriv 𝕜 i f x) -
-        e.toContinuousLinearEquiv.toContinuousLinearMap.compContinuousMultilinearMap
-          (iteratedFDeriv 𝕜 i g y) =
-        e.toLinearIsometry.toContinuousLinearMap.compContinuousMultilinearMap
-          (iteratedFDeriv 𝕜 i f x - iteratedFDeriv 𝕜 i g y) := by
-    ext w
-    simp
-  rw [hsub]
+  have h (u : E → F) (z : E) : iteratedFDeriv 𝕜 i (e ∘ u) z =
+      ContinuousLinearMap.compContinuousMultilinearMapL 𝕜 (fun _ : Fin i ↦ E) F G
+        e.toLinearIsometry.toContinuousLinearMap (iteratedFDeriv 𝕜 i u z) :=
+    e.toContinuousLinearEquiv.iteratedFDeriv_comp_left
+  rw [h, h, ← map_sub]
   exact e.toLinearIsometry.norm_compContinuousMultilinearMap _
 
 /-- Differences of the `i`-th iterated derivatives of the `m`-th iterated derivatives of `f` and
@@ -182,23 +186,26 @@ theorem norm_iteratedFDeriv_iteratedFDeriv_sub (f g : E → F) (i m : ℕ) (x y 
           (continuousMultilinearCurryRightEquiv' 𝕜 i E (E [×m]→L[𝕜] F)).symm
             (iteratedFDeriv 𝕜 i (fderiv 𝕜 (iteratedFDeriv 𝕜 m u)) z) :=
       iteratedFDeriv_succ_eq_comp_right
-    have he := LinearIsometryEquiv.norm_iteratedFDeriv_comp_left_sub (𝕜 := 𝕜) (E := E)
-      (F := E →L[𝕜] E [×m]→L[𝕜] F) (G := E [×m + 1]→L[𝕜] F)
-      (continuousMultilinearCurryLeftEquiv 𝕜 (fun _ : Fin (m + 1) => E) F).symm
-      (fderiv 𝕜 (iteratedFDeriv 𝕜 m f)) (fderiv 𝕜 (iteratedFDeriv 𝕜 m g)) i x y
-    rw [hL f, hL g, he,
-      ← (continuousMultilinearCurryRightEquiv' 𝕜 i E (E [×m]→L[𝕜] F)).symm.norm_map,
-      LinearIsometryEquiv.map_sub, ← hR f x, ← hR g y, ih (i + 1),
-      Nat.add_right_comm, Nat.add_assoc]
+    calc
+      _ = ‖iteratedFDeriv 𝕜 i (fderiv 𝕜 (iteratedFDeriv 𝕜 m f)) x -
+            iteratedFDeriv 𝕜 i (fderiv 𝕜 (iteratedFDeriv 𝕜 m g)) y‖ := by
+        rw [hL f, hL g]
+        exact LinearIsometryEquiv.norm_iteratedFDeriv_comp_left_sub (𝕜 := 𝕜) (E := E)
+          (F := E →L[𝕜] E [×m]→L[𝕜] F) (G := E [×m + 1]→L[𝕜] F)
+          (continuousMultilinearCurryLeftEquiv 𝕜 (fun _ : Fin (m + 1) => E) F).symm
+          (fderiv 𝕜 (iteratedFDeriv 𝕜 m f)) (fderiv 𝕜 (iteratedFDeriv 𝕜 m g)) i x y
+      _ = ‖iteratedFDeriv 𝕜 (i + 1) (iteratedFDeriv 𝕜 m f) x -
+            iteratedFDeriv 𝕜 (i + 1) (iteratedFDeriv 𝕜 m g) y‖ := by
+        rw [hR f x, hR g y, ← LinearIsometryEquiv.map_sub, LinearIsometryEquiv.norm_map]
+      _ = _ := by
+        rw [ih (i + 1), show i + 1 + m = i + (m + 1) by omega]
 
 /-- The `i`-th iterated derivative of the `m`-th iterated derivative of `f` has the same norm as
 the `(i + m)`-th iterated derivative of `f`. -/
 theorem norm_iteratedFDeriv_iteratedFDeriv (f : E → F) (i m : ℕ) (x : E) :
     ‖iteratedFDeriv 𝕜 i (iteratedFDeriv 𝕜 m f) x‖ = ‖iteratedFDeriv 𝕜 (i + m) f x‖ := by
-  have h := norm_iteratedFDeriv_iteratedFDeriv_sub (𝕜 := 𝕜) f (0 : E → F) i m x x
-  rw [iteratedFDeriv_zero, iteratedFDeriv_zero, iteratedFDeriv_zero, Pi.zero_apply, Pi.zero_apply,
-    sub_zero, sub_zero] at h
-  exact h
+  simpa only [iteratedFDeriv_zero, Pi.zero_apply, sub_zero] using
+    norm_iteratedFDeriv_iteratedFDeriv_sub (𝕜 := 𝕜) f (0 : E → F) i m x x
 
 /-- The `i`-th iterated derivative of the `m`-th iterated derivative of `f` is `r`-Hölder with
 constant `C` on a set exactly when the `(i + m)`-th iterated derivative of `f` is. -/
@@ -218,14 +225,14 @@ theorem fderiv_iteratedFDeriv_apply {f : E → F} {n : ℕ} {x : E}
   rw [fderiv_continuousMultilinear_apply_const_apply hf, iteratedFDeriv_succ_apply_left]
   simp
 
-/-- For a function of class `C^n` at `x` and `m < n`, the derivative of `D^m f` at `x` is
-`D^(m + 1) f x`, curried on the left. -/
-theorem _root_.ContDiffAt.hasFDerivAt_iteratedFDeriv {n : WithTop ℕ∞} {f : E → F} {m : ℕ} {x : E}
-    (hm : m < n) (hf : ContDiffAt 𝕜 n f x) :
+/-- Where the `m`-th iterated derivative of `f` is differentiable, its derivative is the
+`(m + 1)`-st iterated derivative, curried on the left. For `f` of class `C^n` at `x` and `m < n`,
+the hypothesis is `ContDiffAt.differentiableAt_iteratedFDeriv`. -/
+theorem _root_.DifferentiableAt.hasFDerivAt_iteratedFDeriv {f : E → F} {m : ℕ} {x : E}
+    (hf : DifferentiableAt 𝕜 (iteratedFDeriv 𝕜 m f) x) :
     HasFDerivAt (iteratedFDeriv 𝕜 m f) (iteratedFDeriv 𝕜 (m + 1) f x).curryLeft x := by
   simpa only [fderiv_iteratedFDeriv, Function.comp_apply,
-    continuousMultilinearCurryLeftEquiv_eq_curryLeft] using
-    (hf.differentiableAt_iteratedFDeriv hm).hasFDerivAt
+    continuousMultilinearCurryLeftEquiv_eq_curryLeft] using hf.hasFDerivAt
 
 /-- For a `C^n` map `f` and `m ≤ n`, the `m`-th iterated derivative evaluated on fixed directions
 `v` is continuous. -/
@@ -271,36 +278,27 @@ theorem norm_iteratedFDeriv_fun_neg (f : E → F) (n : ℕ) (x : E) :
   rw [← Pi.neg_def, iteratedFDeriv_neg_apply, norm_neg]
 
 /-- A function with discrete range has vanishing iterated derivatives of positive order. -/
-theorem iteratedFDeriv_eq_zero_of_isDiscrete_range {g : E → F} (hg : IsDiscrete (Set.range g))
+theorem _root_.IsDiscrete.iteratedFDeriv_eq_zero {g : E → F} (hg : IsDiscrete (Set.range g))
     {n : ℕ} (hn : 1 ≤ n) : iteratedFDeriv 𝕜 n g = 0 := by
-  have hderiv : fderiv 𝕜 g = 0 := by
-    funext y
-    by_cases hd : DifferentiableAt 𝕜 g y
-    · obtain ⟨u, hu, huy⟩ := nhds_inter_eq_singleton_of_mem_discrete hg (Set.mem_range_self y)
-      have hconst : g =ᶠ[𝓝 y] fun _ ↦ g y := by
-        filter_upwards [hd.continuousAt hu] with z hz
-        exact Set.mem_singleton_iff.1 (huy ▸ ⟨hz, Set.mem_range_self z⟩)
-      rw [hconst.fderiv_eq, fderiv_const_apply, Pi.zero_apply]
-    · exact fderiv_zero_of_not_differentiableAt hd
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  funext x
-  rw [iteratedFDeriv_succ_eq_comp_right, Function.comp_apply, hderiv, iteratedFDeriv_zero,
-    Pi.zero_apply, LinearIsometryEquiv.map_zero, Pi.zero_apply]
+  rw [iteratedFDeriv_succ_eq_comp_right', hg.fderiv_eq_zero]
+  ext1 x
+  simp only [Function.comp_apply, iteratedFDeriv_zero, Pi.zero_apply,
+    LinearIsometryEquiv.map_zero]
 
 /-- A function with discrete range has all its iterated derivatives bounded in norm by its norm
 at the point. -/
-theorem norm_iteratedFDeriv_le_of_isDiscrete_range {g : E → F} (hg : IsDiscrete (Set.range g))
+theorem _root_.IsDiscrete.norm_iteratedFDeriv_le {g : E → F} (hg : IsDiscrete (Set.range g))
     (n : ℕ) (x : E) : ‖iteratedFDeriv 𝕜 n g x‖ ≤ ‖g x‖ := by
   rcases n with _ | n
   · rw [norm_iteratedFDeriv_zero]
-  · rw [iteratedFDeriv_eq_zero_of_isDiscrete_range hg (Nat.succ_pos n), Pi.zero_apply, norm_zero]
+  · rw [hg.iteratedFDeriv_eq_zero (Nat.succ_pos n), Pi.zero_apply, norm_zero]
     exact norm_nonneg _
 
 /-- The iterated derivatives of a constant function `c` have norm at most `‖c‖`. -/
 theorem norm_iteratedFDeriv_const_le (n : ℕ) (c : F) (x : E) :
     ‖iteratedFDeriv 𝕜 n (fun _ : E ↦ c) x‖ ≤ ‖c‖ :=
-  norm_iteratedFDeriv_le_of_isDiscrete_range
-    ((Set.finite_singleton c).subset Set.range_const_subset).isDiscrete n x
+  ((Set.finite_singleton c).subset Set.range_const_subset).isDiscrete.norm_iteratedFDeriv_le n x
 
 /-- The iterated derivatives of positive order of the identity have norm at most one. -/
 theorem norm_iteratedFDeriv_id_le_one {n : ℕ} (hn : 1 ≤ n) (x : E) :
@@ -327,7 +325,7 @@ theorem _root_.ContinuousLinearMap.iteratedFDeriv_succ_eq (L : E →L[𝕜] F) (
     Function.comp_apply, hL]
   rcases n with _ | n
   · simp only [iteratedFDeriv_zero_eq_comp, Function.comp_apply]
-  · rw [iteratedFDeriv_succ_const, Pi.zero_apply, Pi.zero_apply]
+  · simp only [iteratedFDeriv_succ_const, Pi.zero_apply]
 
 /-- Where `f` is differentiable near `x`, the iterated derivatives of positive order of
 `y ↦ L y + f y`, for a continuous linear map `L`, are those of `L` plus those of `f`. -/
@@ -342,8 +340,8 @@ theorem _root_.ContinuousLinearMap.iteratedFDeriv_succ_add_apply (L : E →L[�
     (hD.iteratedFDeriv 𝕜 n).eq_of_nhds, hL]
   rcases n with _ | n
   · simp only [iteratedFDeriv_zero_eq_comp, Function.comp_apply, map_add, add_comm]
-  · rw [iteratedFDeriv_add_const (Nat.succ_pos n), iteratedFDeriv_succ_const, Pi.zero_apply,
-      LinearIsometryEquiv.map_zero, zero_add]
+  · rw [iteratedFDeriv_add_const (Nat.succ_pos n), iteratedFDeriv_succ_const]
+    simp only [Pi.zero_apply, LinearIsometryEquiv.map_zero, zero_add]
 
 /-- Adding a continuous linear map `L` to a function `f` that is differentiable near every point
 of `s` does not change the Hölder constants on `s` of its derivatives of positive order. -/
@@ -445,8 +443,8 @@ theorem _root_.ContDiffAt.isBigO_iteratedFDeriv_one {f : E → F} {x : E} {n : �
 open Asymptotics in
 /-- If `fderiv 𝕜 f` agrees near every point of a set in the filter `l` with a map `g`, then
 `iteratedFDeriv 𝕜 (n + 1) f` is `O(ρ)` along `l` if and only if `iteratedFDeriv 𝕜 n g` is. -/
-theorem isBigO_iteratedFDeriv_succ_iff_of_eventuallyEq {l : Filter E} {f : E → F}
-    {g : E → E →L[𝕜] F} {R : Type*} [Norm R] {ρ : E → R} {n : ℕ}
+theorem _root_.Filter.Eventually.isBigO_iteratedFDeriv_succ_iff_of_eventuallyEq {l : Filter E}
+    {f : E → F} {g : E → E →L[𝕜] F} {R : Type*} [Norm R] {ρ : E → R} {n : ℕ}
     (hf : ∀ᶠ x in l, fderiv 𝕜 f =ᶠ[𝓝 x] g) :
     iteratedFDeriv 𝕜 (n + 1) f =O[l] ρ ↔ iteratedFDeriv 𝕜 n g =O[l] ρ := by
   rw [← isBigO_norm_left, ← isBigO_norm_left (f' := iteratedFDeriv 𝕜 n g)]
@@ -458,12 +456,13 @@ open Asymptotics in
 /-- **The inductive step of power bounds on derivatives.** If `fderiv 𝕜 f` agrees near every point
 of a set of `l` with a map `g` whose `n`-th derivative is `O(‖x‖ ^ (a - n))` along `l`, then the
 `(n + 1)`-th derivative of `f` is `O(‖x‖ ^ (b - (n + 1)))` along `l`, for `b = a + 1`. -/
-theorem isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq {l : Filter E} {f : E → F}
-    {g : E → E →L[𝕜] F} {a b : ℝ} {n : ℕ} (hf : ∀ᶠ x in l, fderiv 𝕜 f =ᶠ[𝓝 x] g)
+theorem _root_.Filter.Eventually.isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq {l : Filter E}
+    {f : E → F} {g : E → E →L[𝕜] F} {a b : ℝ} {n : ℕ}
+    (hf : ∀ᶠ x in l, fderiv 𝕜 f =ᶠ[𝓝 x] g)
     (hg : iteratedFDeriv 𝕜 n g =O[l] fun x ↦ ‖x‖ ^ (a - n)) (hab : a + 1 = b) :
     iteratedFDeriv 𝕜 (n + 1) f =O[l] fun x ↦ ‖x‖ ^ (b - (n + 1 : ℕ)) := by
   rw [show b - (n + 1 : ℕ) = a - n by push_cast; linarith]
-  exact (isBigO_iteratedFDeriv_succ_iff_of_eventuallyEq hf).2 hg
+  exact hf.isBigO_iteratedFDeriv_succ_iff_of_eventuallyEq.2 hg
 
 /-! ### Locality and support -/
 
@@ -476,43 +475,37 @@ theorem _root_.HolderOnWith.iteratedFDeriv_congr {f g : E → F} {s : Set E} {K 
     (Filter.EventuallyEq.iteratedFDeriv 𝕜 (eventually_nhdsSet_iff_forall.1 hfg x hx) k).eq_of_nhds
 
 /-- Where a function `ζ` equals one on a neighbourhood of `x`, every iterated derivative of `ζ * u`
-at `x` is that of `u`. -/
-theorem _root_.Filter.EventuallyEq.iteratedFDeriv_mul_eq [MulOneClass F] {k : ℕ}
-    {ζ u : E → F} {x : E} (hζ : ζ =ᶠ[𝓝 x] 1) :
+at `x` is that of `u`. Of the multiplication only the left unit law `hone` is used; in a
+`MulOneClass` it is `one_mul`. -/
+theorem _root_.Filter.EventuallyEq.iteratedFDeriv_mul_eq [One F] [Mul F] {k : ℕ}
+    {ζ u : E → F} {x : E} (hζ : ζ =ᶠ[𝓝 x] 1) (hone : ∀ a : F, 1 * a = a) :
     iteratedFDeriv 𝕜 k (ζ * u) x = iteratedFDeriv 𝕜 k u x := by
-  have hev : ζ * u =ᶠ[𝓝 x] u := by
-    filter_upwards [hζ] with y hy
-    simp only [Pi.mul_apply, hy, Pi.one_apply, one_mul]
+  have hu : 1 * u = u := funext fun y ↦ hone (u y)
+  have hev : ζ * u =ᶠ[𝓝 x] u := by simpa only [hu] using hζ.mul_right (f₃ := u)
   exact (hev.iteratedFDeriv 𝕜 k).eq_of_nhds
 
 /-- Where a function `ζ` equals one on a neighbourhood of every point of `s`, Hölder continuity of
-an iterated derivative of `ζ * u` on `s` gives that of `u` on `s`, with the same constant. -/
-theorem _root_.HolderOnWith.iteratedFDeriv_of_mul_of_subset_interior [MulOneClass F] {k : ℕ}
+an iterated derivative of `ζ * u` on `s` gives that of `u` on `s`, with the same constant. Of the
+multiplication only the left unit law `hone` is used; in a `MulOneClass` it is `one_mul`. -/
+theorem _root_.HolderOnWith.iteratedFDeriv_of_mul_of_subset_interior [One F] [Mul F] {k : ℕ}
     {ζ u : E → F} {s : Set E} {C r : ℝ≥0}
-    (h : HolderOnWith C r (iteratedFDeriv 𝕜 k (ζ * u)) s) (hs : s ⊆ interior (ζ ⁻¹' {1})) :
-    HolderOnWith C r (iteratedFDeriv 𝕜 k u) s :=
-  h.iteratedFDeriv_congr <| eventually_nhdsSet_iff_forall.2 fun _ hx ↦ by
-    filter_upwards [mem_interior_iff_mem_nhds.1 (hs hx)] with y hy
-    simp only [Set.mem_preimage, Set.mem_singleton_iff] at hy
-    simp only [Pi.mul_apply, hy, one_mul]
+    (h : HolderOnWith C r (iteratedFDeriv 𝕜 k (ζ * u)) s) (hone : ∀ a : F, 1 * a = a)
+    (hs : s ⊆ interior (ζ ⁻¹' {1})) :
+    HolderOnWith C r (iteratedFDeriv 𝕜 k u) s := by
+  have hζ : ζ =ᶠ[𝓝ˢ s] 1 := subset_interior_iff_mem_nhdsSet.1 hs
+  have hu : 1 * u = u := funext fun y ↦ hone (u y)
+  exact h.iteratedFDeriv_congr (by simpa only [hu] using hζ.mul_right (f₃ := u))
 
-/-- At a point of which `s` is a neighbourhood, every iterated derivative of `s.indicator g` is
-that of `g`. -/
-theorem iteratedFDeriv_indicator_of_mem_nhds {s : Set E} {g : E → F} {x : E} (hs : s ∈ 𝓝 x)
-    (k : ℕ) : iteratedFDeriv 𝕜 k (s.indicator g) x = iteratedFDeriv 𝕜 k g x :=
-  (Filter.EventuallyEq.iteratedFDeriv 𝕜 (Filter.eventually_of_mem hs
-    fun _ hy ↦ Set.indicator_of_mem hy g) k).eq_of_nhds
-
-/-- **Derivatives vanish outside the closure of a coordinate set.** If `f y' = 0` whenever
-`b y' ∉ T` and `b` is continuous at `y` with `b y ∉ closure T`, then every iterated derivative of
-`f` vanishes at `y`. -/
-theorem _root_.ContinuousAt.iteratedFDeriv_eq_zero_of_forall_notMem {Y : Type*}
+/-- **Derivatives vanish outside the closure of a coordinate set.** If `f y' = 0` for all `y'` near
+`y` with `b y' ∉ T`, and `b` is continuous at `y` with `b y ∉ closure T`, then every iterated
+derivative of `f` vanishes at `y`. -/
+theorem _root_.ContinuousAt.iteratedFDeriv_eq_zero_of_eventually_of_notMem_closure {Y : Type*}
     [TopologicalSpace Y] {b : E → Y} {y : E} (hb : ContinuousAt b y) {T : Set Y} {f : E → F}
-    (hf : ∀ y', b y' ∉ T → f y' = 0) (j : ℕ) (hy : b y ∉ closure T) :
+    (hf : ∀ᶠ y' in 𝓝 y, b y' ∉ T → f y' = 0) (j : ℕ) (hy : b y ∉ closure T) :
     iteratedFDeriv 𝕜 j f y = 0 := by
-  have h : f =ᶠ[𝓝 y] 0 :=
-    Filter.mem_of_superset (hb (isClosed_closure.isOpen_compl.mem_nhds hy)) fun y' hy' ↦
-      hf y' fun hT ↦ hy' (subset_closure hT)
+  have h : f =ᶠ[𝓝 y] 0 := by
+    filter_upwards [hf, hb (isClosed_closure.isOpen_compl.mem_nhds hy)] with y' hfy' hy'
+    exact hfy' fun hT ↦ hy' (subset_closure hT)
   rw [(h.iteratedFDeriv 𝕜 j).eq_of_nhds, iteratedFDeriv_zero, Pi.zero_apply]
 
 /-- If a translate `g (· + c)` agrees near `x` with `T ∘ f` for a continuous linear equivalence
@@ -528,14 +521,12 @@ theorem _root_.ContinuousLinearEquiv.iteratedFDeriv_add_eq_of_eventually {G : Ty
   rw [← iteratedFDeriv_comp_add_right, (h'.iteratedFDeriv 𝕜 n).eq_of_nhds,
     T.iteratedFDeriv_comp_left]
 
-/-- If `s` and `t` agree on a neighbourhood `u` of `x`, then derivatives within `s ∩ u` at `x`
-are derivatives within `t`. -/
-theorem iteratedFDerivWithin_inter_eq_of_mem_nhds
+/-- If `s` and `t` agree on a neighbourhood `u` of `x` within `t`, then derivatives within `s ∩ u`
+at `x` are derivatives within `t`. -/
+theorem iteratedFDerivWithin_inter_congr_set_of_mem_nhdsWithin
     {f : E → F} {s t u : Set E} {x : E} (hts : t ∩ u ⊆ s) (hst : s ∩ u ⊆ t)
-    (hu : u ∈ 𝓝 x) (n : ℕ) :
+    (hu : u ∈ 𝓝[t] x) (n : ℕ) :
     iteratedFDerivWithin 𝕜 n f (s ∩ u) x = iteratedFDerivWithin 𝕜 n f t x := by
-  have h : s ∩ u = t ∩ u :=
-    Set.Subset.antisymm (fun _ hw ↦ ⟨hst hw, hw.2⟩) fun _ hw ↦ ⟨hts hw, hw.2⟩
-  rw [h, iteratedFDerivWithin_inter hu]
+  rw [Set.inter_eq_inter_iff_right.2 ⟨hts, hst⟩, iteratedFDerivWithin_inter' hu]
 
 end TauCeti

@@ -11,7 +11,7 @@ public import TauCeti.Analysis.PDE.Parabolic.Holder.One
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.Basic
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.TimeReversal
 public import TauCeti.Analysis.Holder.Iterated
-public import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+public import TauCeti.Analysis.Normed.Module.Multilinear.Curry
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 
