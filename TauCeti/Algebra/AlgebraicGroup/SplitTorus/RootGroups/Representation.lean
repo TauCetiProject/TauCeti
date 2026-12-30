@@ -106,7 +106,8 @@ theorem coroot'_eq_zero_of_forall_dividedPower_eq_zero {x : ULift.{u} (Fin r) �
 `|⟨y, α_i^∨⟩| ≤ 1` for all weights `y` of `V`. If `v` is a nonzero vector of weight `x` with
 `⟨x, α_i^∨⟩ = -1`, then `E_i v ≠ 0`. -/
 theorem dividedPower_one_ne_zero
-    (hV : ∀ y, weightSpace V T.coordinateMap.hom.toCoalgHom (.ofAdd y) ≠ ⊥ → |P.coroot' i y| ≤ 1)
+    (hV : ∀ y : ULift.{u} (Fin r) →₀ ℤ,
+      weightSpace V T.coordinateMap.hom.toCoalgHom (.ofAdd y) ≠ ⊥ → |P.coroot' i y| ≤ 1)
     {x : ULift.{u} (Fin r) →₀ ℤ} {v : V}
     (hv : v ∈ weightSpace V T.coordinateMap.hom.toCoalgHom (.ofAdd x)) (hv₀ : v ≠ 0)
     (hx : P.coroot' i x = -1) : dividedPower V (D.rootHom i).hom.toCoalgHom 1 v ≠ 0 := by
@@ -151,7 +152,8 @@ ring be a domain and `V` torsion-free, and suppose that `|⟨y, α_i^∨⟩| ≤
 `V`. If `v` is a nonzero vector of weight `x` with `⟨x, α_i^∨⟩ = -1`, and `ξ ≠ 0` lies in the root
 space of `α_i`, then `ξ v ≠ 0`. -/
 theorem differential_ne_zero_of_mem_adjointWeightSpace [IsDomain R] [Module.IsTorsionFree R V]
-    (hV : ∀ y, weightSpace V T.coordinateMap.hom.toCoalgHom (.ofAdd y) ≠ ⊥ → |P.coroot' i y| ≤ 1)
+    (hV : ∀ y : ULift.{u} (Fin r) →₀ ℤ,
+      weightSpace V T.coordinateMap.hom.toCoalgHom (.ofAdd y) ≠ ⊥ → |P.coroot' i y| ≤ 1)
     {x : ULift.{u} (Fin r) →₀ ℤ} {v : V}
     (hv : v ∈ weightSpace V T.coordinateMap.hom.toCoalgHom (.ofAdd x)) (hv₀ : v ≠ 0)
     (hx : P.coroot' i x = -1) {ξ : Module.Dual R (Bialgebra.CotangentSpace R H)}
