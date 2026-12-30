@@ -13,8 +13,8 @@ import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.ClosedOrbit
 # Examples: lattice points of an orbit in a Siegel domain
 
 * For a representation of `GLₙ` over `ℚ` and a real vector `w` whose orbit under `GLₙ(ℂ)` is closed
-  and whose stabilizer in `GLₙ(ℝ)` is stable under transposition, the lattice points in `Σ • w` lie
-  in `Q • w` for a compact `Q`, and are finite in number.
+  and whose stabilizer in `GLₙ(ℝ)` is stable under transposition, the lattice points in
+  `Σₙ(u, t) • w` with `t > 0` lie in `Q • w` for a compact `Q`, and are finite in number.
 * The zero vector satisfies the hypotheses in every representation.
 * The orbit has to be closed. For `GL₁` acting on `ℚ` by multiplication the orbit of `1` is the set
   of nonzero numbers, which is not closed, the stabilizer is trivial, and the Siegel domain is the
@@ -45,7 +45,8 @@ example (u : ℝ) (ht : 0 < t)
   exists_isCompact_image_standardDomain_inter_subset u ht
     (isClosed_range_matrixHom_mulVec_of_isClosed_range_complex φ hw) hstab hΓ
 
-/-- The lattice points in `Σ • w` are finite in number for a vector with closed complex orbit. -/
+/-- For `t > 0` the lattice points in `Σₙ(u, t) • w` are finite in number, for a vector `w` with
+closed complex orbit. -/
 example (u : ℝ) (ht : 0 < t)
     (hw : IsClosed (range fun g ↦
       (matrixHom φ ℂ g : Matrix (Fin m) (Fin m) ℂ) *ᵥ (Complex.ofReal ∘ w)))

@@ -21,12 +21,12 @@ import TauCeti.Topology.Instances.Matrix
 /-!
 # Lattice points of a closed orbit in a Siegel domain
 
-Let `φ` be a representation of `GLₙ` on `ℚᵐ`, let `w` be a vector of `ℝᵐ`, and let `Σ` be a standard
-Siegel domain in `GLₙ(ℝ)`. Suppose that the orbit of `w` under `GLₙ(ℝ)` is closed and that its
-stabilizer is stable under transposition. Then only finitely many vectors of a given lattice in `ℚᵐ`
-have the form `g • w` with `g` in `Σ`. This is the finiteness theorem of Borel and Harish-Chandra
-which carries reduction theory from `GLₙ` over to its reductive subgroups. The orbit under `GLₙ(ℝ)`
-is closed as soon as the orbit under `GLₙ(ℂ)` is
+Let `φ` be a representation of `GLₙ` on `ℚᵐ`, let `w` be a vector of `ℝᵐ`, and let `Σ = Σₙ(u, t)`
+be a standard Siegel domain in `GLₙ(ℝ)` with `t > 0`. Suppose that the orbit of `w` under `GLₙ(ℝ)`
+is closed and that its stabilizer is stable under transposition. Then only finitely many vectors of
+a given lattice in `ℚᵐ` have the form `g • w` with `g` in `Σ`. This is the finiteness theorem of
+Borel and Harish-Chandra which carries reduction theory from `GLₙ` over to its reductive subgroups.
+The orbit under `GLₙ(ℝ)` is closed as soon as the orbit under `GLₙ(ℂ)` is
 (`TauCeti.GeneralLinear.isClosed_range_matrixHom_mulVec_of_isClosed_range_complex`).
 
 The main point is that these lattice points lie in `Q • w` for a compact subset `Q` of `GLₙ(ℝ)`.
@@ -127,7 +127,8 @@ private theorem exists_mulVec_matrixHom_diagonal_pow_inv
     mulVec_diagonal, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val]
 
 /-- **The torus part of the weight bound.** For the lattice points `q = v a k • w` with `v a k` in a
-Siegel domain, the vectors `a⁻¹ k • w` stay in a compact set. No condition on `w` is needed. -/
+Siegel domain `Σₙ(u, t)`, `t > 0`, the vectors `a⁻¹ k • w` stay in a compact set. No condition on
+`w` is needed. -/
 private theorem exists_isCompact_diagonal_inv_mul_mulVec_mem (u : ℝ) (ht : 0 < t)
     (φ : GeneralLinear.coordinateHopfAlgebra ℚ m →ₐc[ℚ] GeneralLinear.coordinateHopfAlgebra ℚ n)
     (w : Fin m → ℝ) (hΓ : Γ.FG) :

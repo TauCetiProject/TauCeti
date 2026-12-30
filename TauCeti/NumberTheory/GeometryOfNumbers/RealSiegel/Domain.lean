@@ -42,8 +42,9 @@ matrices. Applied to an integral change of variables that reduces the form of th
   decomposition.
 * `TauCeti.RealSiegel.mul_mem_standardDomain_iff`: invariance under right translation by orthogonal
   matrices.
-* `TauCeti.RealSiegel.exists_isCompact_iwasawa_factors`: for `g = v * a * k` in a Siegel domain, `k`
-  and the conjugates `a⁻ᵉ * v * aᵉ` with `e ≤ N` stay in a compact subset of `GLₙ(ℝ)`.
+* `TauCeti.RealSiegel.exists_isCompact_iwasawa_factors`: for `g = v * a * k` in
+  `Σₙ(u, t)` with `t > 0`, the factor `k` and the conjugates `a⁻ᵉ * v * aᵉ` with `e ≤ N` stay in a
+  compact subset of `GLₙ(ℝ)`.
 * `TauCeti.RealSiegel.exists_map_mul_mem_standardDomain`: every orbit of `GLₙ(ℤ)` meets
   `Σₙ(1 / 2, 1 / √2)`.
 * `TauCeti.RealSiegel.range_map_mul_standardDomain`: `GLₙ(ℝ) = GLₙ(ℤ) · Σₙ(u, t)`.
