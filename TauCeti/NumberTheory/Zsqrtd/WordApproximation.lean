@@ -14,11 +14,12 @@ A table with two exponents gives a single alphabet for approximating every tenso
 total. Letters are positions of nonzero tensors, so equal tensors in different positions retain
 their multiplicities. A word contributes the tensor product of its letters.
 
-* `TauCeti.TwoExponentTable.exists_words_of_card_le` controls the two exponent sums separately.
-  The same set of words works at all coordinates.
-* `TauCeti.TwoExponentTable.exists_words_of_price_le` gives a linear budget for the sum of letter
-  prices when the prices are bounded by an affine function of the two exponents. This lets one
-  control the average price of the retained letters uniformly in the word length.
+* `TauCeti.TwoExponentTable.exists_finset_isPClose_prod_total_of_card_le` controls the two
+  exponent sums separately. The same set of words works at all coordinates.
+* `TauCeti.TwoExponentTable.exists_finset_sum_price_le_and_isPClose_prod_total` gives a linear
+  budget for the sum of letter prices when the prices are bounded by an affine function of the
+  two exponents. This lets one control the average price of the retained letters uniformly in
+  the word length.
 -/
 
 public section
@@ -58,7 +59,8 @@ variable [Fintype R]
 /-- If the table has at most `2 ^ b` rows, the `k`-th power of its total is `P`-close to a sum
 of words in its nonzero positions. Their row exponents sum to at most `P + b * k`, and their
 column exponents sum to at most `P`. -/
-theorem exists_words_of_card_le {b : ℝ} (hb : (Fintype.card R : ℝ) ≤ 2 ^ b) (P k : ℕ) :
+theorem exists_finset_isPClose_prod_total_of_card_le {b : ℝ}
+    (hb : (Fintype.card R : ℝ) ≤ 2 ^ b) (P k : ℕ) :
     ∃ F : Finset (Fin k → {a : R × C // T.entry a.1 a.2 ≠ 0}),
       (∀ f ∈ F, (∑ l, T.rowExp (f l).val.1) ≤ P + b * k ∧
         (∑ l, T.colExp (f l).val.2) ≤ (P : ℤ)) ∧
@@ -85,7 +87,7 @@ theorem exists_words_of_card_le {b : ℝ} (hb : (Fintype.card R : ℝ) ≤ 2 ^ b
 `c + α * rowExp + β * colExp`, with nonnegative slopes. For at most `2 ^ b` rows, the budget
 `B ≥ c + α * (p + b) + β * p` per letter suffices to approximate every power at precision
 `p * k`. The bound is on the whole word, so individual letters may cost more than `B`. -/
-theorem exists_words_of_price_le {b c α β B : ℝ} {p : ℕ}
+theorem exists_finset_sum_price_le_and_isPClose_prod_total {b c α β B : ℝ} {p : ℕ}
     (price : {a : R × C // T.entry a.1 a.2 ≠ 0} → ℝ)
     (hb : (Fintype.card R : ℝ) ≤ 2 ^ b) (hα : 0 ≤ α) (hβ : 0 ≤ β)
     (hprice : ∀ a, price a ≤ c + α * T.rowExp a.val.1 + β * T.colExp a.val.2)
@@ -94,7 +96,7 @@ theorem exists_words_of_price_le {b c α β B : ℝ} {p : ℕ}
       (∀ f ∈ F, (∑ l, price (f l)) ≤ B * k) ∧
       ∀ x : Fin k → ι, IsPClose (p * k) (∏ l, T.total (x l))
         (∑ f ∈ F, ∏ l, T.entry (f l).val.1 (f l).val.2 (x l)) := by
-  obtain ⟨F, hF, hx⟩ := T.exists_words_of_card_le hb (p * k) k
+  obtain ⟨F, hF, hx⟩ := T.exists_finset_isPClose_prod_total_of_card_le hb (p * k) k
   refine ⟨F, fun f hf ↦ ?_, hx⟩
   obtain ⟨hi, hj⟩ := hF f hf
   have hj' : (∑ l, (T.colExp (f l).val.2 : ℝ)) ≤ ↑(p * k) := by exact_mod_cast hj
