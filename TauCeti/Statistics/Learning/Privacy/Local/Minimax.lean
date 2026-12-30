@@ -38,7 +38,7 @@ measurable estimator is applied to the `n` releases. For `0 < ε ≤ 1` and `n �
   `min (1, 1 / (n ε²)) / 192` (with `1 / 0 = 0`).
 * `TauCeti.localMinimaxMeanRisk_le_one`: for `ε ≥ 0` the risk is at most `1`.
 * `TauCeti.localMinimaxMeanRisk_le_ofReal_div`: for `n ≥ 1` and `ε > 0` the risk is at most
-  `(2 + 16 / ε²) / n`, using Laplace releases of scale `2 / ε` and their sample mean.
+  `(2 + 16 / ε²) / n`.
 * `TauCeti.privateMean_minimax_local`: there are universal constants `0 < c ≤ C` such that for
   all `n ≥ 1` and `0 < ε ≤ 1` the risk lies between `c * min (1, 1 / (n ε²))` and
   `C * min (1, 1 / (n ε²))`.
@@ -47,9 +47,16 @@ measurable estimator is applied to the `n` releases. For `0 < ε ≤ 1` and `n �
 * `TauCeti.le_localMinimaxMeanRisk`: a common lower bound on these suprema bounds the
   minimax risk from below.
 
-The lower bound is Le Cam's two-point method for the laws on `{-1, 1}` with means `±δ`.
+## Proof overview
+
+The lower bound uses Le Cam's two-point method for the laws on `{-1, 1}` with means `±δ`.
 Local privacy contraction for `ε ≤ 1` and data processing for `ε > 1` bound the relative entropy
 of the two laws of the `n` releases by `16 n ε² δ²`.
+
+For the upper bounds, a constant release and the estimate `0` give risk at most `1`.
+Averaging releases with Laplace noise of scale `2 / ε` gives the bound `(2 + 16 / ε²) / n`.
+Together with the lower bound, these estimates yield the witnesses `c = 1 / 192` and `C = 18`
+in the proof of `TauCeti.privateMean_minimax_local`.
 
 ## References
 
@@ -113,8 +120,9 @@ theorem le_localMinimaxMeanRisk {n : ℕ} {ε : ℝ} {b : ℝ≥0∞}
 
 /-! ### The lower bound -/
 
-/-- Bound the divergence of a single release by privacy contraction for small budgets
-and by the divergence of the two input laws for large budgets. -/
+/-- For `0 ≤ δ ≤ 1 / 2`, let the two input laws on `{-1, 1}` have means `δ` and `-δ`.
+If `Q` is `ε`-locally private on `[-1, 1]`, the relative entropy of the first release law
+with respect to the second is at most `(4 ε δ)²`. -/
 private theorem klDiv_comp_bernoulliMeasure_le (Q : Kernel ℝ ℝ) [IsMarkovKernel Q] {ε δ : ℝ}
     (hQ : IsLocallyPrivate (fun x : Icc (-1 : ℝ) 1 ↦ Q x) ε) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2)
     {p q : I} (hp : (p : ℝ) = (1 + δ) / 2) (hq : (q : ℝ) = (1 - δ) / 2) :
@@ -241,8 +249,7 @@ theorem ofReal_min_div_le_localMinimaxMeanRisk (n : ℕ) (ε : ℝ) :
 
 /-! ### The upper bounds -/
 
-/-- For `ε ≥ 0` the local minimax risk of a private mean is at most `1`: a release that carries
-no information and the estimate `0` have mean squared error `(∫ x dP)² ≤ 1`. -/
+/-- For `ε ≥ 0` the local minimax risk of a private mean is at most `1`. -/
 theorem localMinimaxMeanRisk_le_one {n : ℕ} {ε : ℝ} (hε : 0 ≤ ε) :
     localMinimaxMeanRisk n ε ≤ 1 := by
   refine (localMinimaxMeanRisk_le_iSup (fun _ ↦ Kernel.const ℝ (Measure.dirac 0))
@@ -260,8 +267,7 @@ theorem localMinimaxMeanRisk_le_one {n : ℕ} {ε : ℝ} (hε : 0 ≤ ε) :
     rwa [zero_sub, neg_sq, sq_le_one_iff_abs_le_one]
 
 /-- **The upper bound for the local minimax risk of a private mean.** For `n ≥ 1` and `ε > 0`, the
-minimax mean squared error is at most `(2 + 16 / ε²) / n`, by releasing each
-observation with Laplace noise of scale `2 / ε` and estimating by the sample mean. -/
+minimax mean squared error is at most `(2 + 16 / ε²) / n`. -/
 theorem localMinimaxMeanRisk_le_ofReal_div {n : ℕ} (hn : 0 < n) {ε : ℝ} (hε : 0 < ε) :
     localMinimaxMeanRisk n ε ≤ ENNReal.ofReal ((2 + 16 / ε ^ 2) / n) := by
   have hb : 0 < 2 / ε := by positivity
@@ -297,8 +303,7 @@ theorem localMinimaxMeanRisk_le_ofReal_div {n : ℕ} (hn : 0 < n) {ε : ℝ} (h�
 
 /-- **The local minimax rate of a private mean.** For `0 < ε ≤ 1` and `n ≥ 1`, the minimax mean
 squared error for the mean of a law on `[-1, 1]` from `n` noninteractive `ε`-locally private
-releases is of order `min (1, 1 / (n ε²))`, with positive universal constants.
-The proof uses `1 / 192` and `18` as witnesses. -/
+releases is of order `min (1, 1 / (n ε²))`, with positive universal constants. -/
 theorem privateMean_minimax_local : ∃ c C : ℝ, 0 < c ∧ c ≤ C ∧ ∀ n : ℕ, 0 < n → ∀ ε : ℝ,
     0 < ε → ε ≤ 1 →
     ENNReal.ofReal (c * min 1 (1 / (n * ε ^ 2))) ≤ localMinimaxMeanRisk n ε ∧

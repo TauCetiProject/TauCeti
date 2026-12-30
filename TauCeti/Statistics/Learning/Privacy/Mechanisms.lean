@@ -29,6 +29,8 @@ proportional to `exp (ε u(D, r) / (2 Δu))` for a utility `u`.
   privacy*, 2014, Thm 3.6, p. 32); the general form
   `TauCeti.isDifferentiallyPrivate_laplaceMechanism_of_le` asks
   `(∑ j, |f D j - f D' j|) / b ≤ ε`.
+* `TauCeti.isLocallyPrivate_laplaceMeasure`: adding Laplace noise of scale `b > 0` to
+  `f : X → ℝ` gives `ε`-local privacy if `|f x - f x'| / b ≤ ε` for all inputs `x` and `x'`.
 * `TauCeti.isDifferentiallyPrivate_exponentialMechanism`: for `ε ≥ 0` and a utility of
   sensitivity at most `Δu` in each output, the exponential mechanism is `ε`-differentially private
   (Dwork–Roth, Thm 3.10, p. 38).
