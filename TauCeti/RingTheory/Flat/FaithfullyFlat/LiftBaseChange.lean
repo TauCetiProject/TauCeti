@@ -20,6 +20,9 @@ A surjective map `u : M → N` from a finite `R`-module is bijective as soon as 
 faithfully flat algebra `S`, any surjective map `S ⊗ N → S ⊗ M` in the other direction, since a
 surjective endomorphism of the finite module `S ⊗ M` is injective.
 
+A linear map `u : N → P` is surjective if its range contains the ranges of all maps in a set `s`
+and, over a faithfully flat algebra, some linear combination of the maps in `s` is surjective.
+
 ## Main statements
 
 * `LinearMap.surjective_liftBaseChange_of_faithfullyFlat`: generation of `P` over `B` by the image
@@ -27,6 +30,8 @@ surjective endomorphism of the finite module `S ⊗ M` is injective.
 * `LinearMap.surjective_liftBaseChange_of_faithfullyFlat_rTensor`: the case `P = B ⊗[R] N`, where
   `S ⊗[B] P` is written as `S ⊗[R] N`.
 * `LinearMap.bijective_of_surjective_of_surjective_baseChange`: the criterion for bijectivity.
+* `LinearMap.surjective_of_mem_span_image_baseChangeHom`: the criterion for surjectivity by linear
+  combinations of maps with a smaller range.
 -/
 
 public section
@@ -94,5 +99,27 @@ theorem bijective_of_surjective_of_surjective_baseChange (S : Type*) [CommRing S
     OrzechProperty.injective_of_surjective_endomorphism _
       (hφ.comp (LinearMap.lTensor_surjective S hu))
   exact .of_comp h
+
+/-- Let `S` be a faithfully flat `R`-algebra and `s` a set of linear maps `M → P` whose ranges lie
+in the range of `u : N → P`. If an `S`-linear combination `S ⊗ M → S ⊗ P` of the extensions of
+scalars of maps in `s` is surjective, then `u` is surjective. -/
+theorem surjective_of_mem_span_image_baseChangeHom {S : Type*} [CommRing S] [Algebra R S]
+    [Module.FaithfullyFlat R S] {s : Set (M →ₗ[R] P)} {u : N →ₗ[R] P}
+    (hs : ∀ v ∈ s, range v ≤ range u) {φ : S ⊗[R] M →ₗ[S] S ⊗[R] P}
+    (hφ : φ ∈ Submodule.span S (baseChangeHom R S M P '' s)) (hφ' : Function.Surjective φ) :
+    Function.Surjective u := by
+  refine (Module.FaithfullyFlat.lTensor_surjective_iff_surjective R S u).1 fun y ↦ ?_
+  obtain ⟨x, rfl⟩ := hφ' y
+  suffices h : φ ∈ Submodule.compatibleMaps ⊤ (range (u.baseChange S)) from h trivial
+  refine Submodule.span_le.2 ?_ hφ
+  rintro _ ⟨v, hv, rfl⟩ x -
+  rw [Submodule.mem_comap, baseChangeHom_apply]
+  induction x with
+  | add x y hx hy =>
+    rw [map_add]
+    exact add_mem hx hy
+  | tmul a m =>
+    obtain ⟨n, hn⟩ := hs v hv ⟨m, rfl⟩
+    exact ⟨a ⊗ₜ n, by rw [baseChange_tmul, baseChange_tmul, hn]⟩
 
 end LinearMap
