@@ -74,7 +74,7 @@ theorem eq_one_of_det_eq_one_of_pow_eq_one (f : V →ₗ[K] V) (W : Submodule K 
   have hunit : IsUnit (n : Module.End K V) := by
     rw [← map_natCast (algebraMap K (Module.End K V))]
     exact hn.isUnit.map _
-  exact sub_eq_zero.1 (TauCeti.eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero hsq hunit
+  exact sub_eq_zero.1 (TauCeti.eq_zero_of_one_add_pow_eq_one_of_isNilpotent ⟨2, hsq⟩ hunit
     (by simpa using hpow))
 
 open Module Polynomial

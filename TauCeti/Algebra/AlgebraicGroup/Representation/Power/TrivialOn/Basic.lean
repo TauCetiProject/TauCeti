@@ -40,7 +40,8 @@ whose pro-order is invertible in `R`. In the first, `T_V(A)` is the middle of a 
 triangle, and the group acts continuously on it through each leg. In the second, `T_V(A)` is compact
 and a homotopy colimit of stages on which the group acts continuously through each leg. The
 triangles and the homotopy colimit are hypotheses: this file does not assume that `T` is exact, and
-it does not construct them from an extension or from a resolution of `V`.
+it does not construct them from an extension or from a resolution of `V`. For equivariantly exact
+`T` see `TauCeti.Algebra.AlgebraicGroup.Representation.Power.TrivialOn.Resolution`.
 
 ## Main definitions
 
@@ -136,6 +137,16 @@ theorem isTrivialOn_iff_mulSingle [DecidableEq I] : T.isTrivialOn P I A V ↔
   · rintro _ ⟨x, hx, rfl⟩
     -- The two identities are of `T_V(A)`, by `Functor.mapAction_obj_V`.
     exact (actionAt_obj_ρ_asHom ..).trans (h i x hx)
+
+/-- For the image `P` of a homomorphism `φ : K →* Γ`, it is enough to test the triviality on the
+elements `φ x` for one leg at a time. -/
+theorem isTrivialOn_mrange_eq {K : Type*} [Monoid K] (φ : K →* Γ) [DecidableEq I] :
+    T.isTrivialOn (MonoidHom.mrange φ) I A =
+      (Action.trivialOnSet C (Set.range fun p : I × K ↦ Pi.mulSingle p.1 (φ p.2))).inverseImage
+        (T.actionAt I A) := by
+  ext V
+  rw [isTrivialOn_iff_actionAt, Action.trivialOnSet_pi_mrange_iff]
+  simp [Action.trivialOnSet_iff]
 
 /-- The class of the representations at which `P` acts trivially is closed under retracts. -/
 instance : (T.isTrivialOn P I A).IsStableUnderRetracts :=

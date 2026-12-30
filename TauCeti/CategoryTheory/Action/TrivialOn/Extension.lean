@@ -43,6 +43,9 @@ of `ℤ_ℓ` is invertible in `ℚ_ℓ`, and `ℤ_ℓ` acts continuously on `ℚ
 * `Action.trivialOnSet_of_exact` and `Action.trivialOnSet_of_distTriang`: a set which acts trivially
   on both ends of an extension acts trivially on the middle, if each of its elements acts on the
   middle with a finite order dividing an integer which is invertible in the endomorphisms.
+* `Action.trivialOnSet_of_distTriang_left` and `Action.trivialOnSet_of_distTriang_right`: the same
+  for the first and the third object of a distinguished triangle, if the connecting morphism is also
+  equivariant.
 * `Action.trivialOnSet_range_of_distTriang`: the same for the image of a group of invertible
   pro-order which acts continuously on the middle, over a noetherian `I`-adic ring with `I` in the
   Jacobson radical.
@@ -99,9 +102,9 @@ theorem trivialOnSet_of_exact (f : M' ⟶ M) (q : M ⟶ M'')
     (h' : trivialOnSet C S M') (h'' : trivialOnSet C S M'') : trivialOnSet C S M :=
   trivialOnSet_iff.mpr fun g hg ↦ by
     obtain ⟨n, hn, hpow⟩ := hfin g hg
-    exact sub_eq_zero.mp <| eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero
-      (ρ_sub_one_sq_eq_zero f q hex (trivialOnSet_iff.mp h' g hg) (trivialOnSet_iff.mp h'' g hg)) hn
-      (by rwa [add_sub_cancel])
+    exact sub_eq_zero.mp <| eq_zero_of_one_add_pow_eq_one_of_isNilpotent
+      ⟨2, ρ_sub_one_sq_eq_zero f q hex (trivialOnSet_iff.mp h' g hg)
+        (trivialOnSet_iff.mp h'' g hg)⟩ hn (by rwa [add_sub_cancel])
 
 end Preadditive
 
@@ -120,6 +123,45 @@ theorem trivialOnSet_of_distTriang (f : M' ⟶ M) (q : M ⟶ M'') {δ : M''.V �
     (h' : trivialOnSet C S M') (h'' : trivialOnSet C S M'') : trivialOnSet C S M :=
   trivialOnSet_of_exact f q (Triangle.coyoneda_exact₂ _ hT) hfin h' h''
 
+/-- **Triviality on the third object of a distinguished triangle.** Let all morphisms of the
+distinguished triangle `M' ⟶ M ⟶ M'' ⟶ M'⟦1⟧` be equivariant. If `S` acts trivially on `M'` and `M`,
+and each element of `S` acts on `M''` with a finite order dividing an integer which is invertible in
+the endomorphisms, then `S` acts trivially on `M''`. -/
+theorem trivialOnSet_of_distTriang_right (f : M' ⟶ M) (q : M ⟶ M'')
+    (δ : M'' ⟶ ((shiftFunctor C (1 : ℤ)).mapAction G).obj M')
+    (hT : Triangle.mk f.hom q.hom δ.hom ∈ distTriang C)
+    (hfin : ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End M''.V) ∧ M''.ρ g ^ n = 1)
+    (h' : trivialOnSet C S M') (h : trivialOnSet C S M) : trivialOnSet C S M'' :=
+  trivialOnSet_of_distTriang q δ (rot_of_distTriang _ hT) hfin h (trivialOnSet_mapAction_obj _ h')
+
+/-- **Triviality on the first object of a distinguished triangle.** Let all morphisms of the
+distinguished triangle `M' ⟶ M ⟶ M'' ⟶ M'⟦1⟧` be equivariant. If `S` acts trivially on `M` and
+`M''`, and each element of `S` acts on `M'` with a finite order dividing an integer which is
+invertible in the endomorphisms, then `S` acts trivially on `M'`. -/
+theorem trivialOnSet_of_distTriang_left (f : M' ⟶ M) (q : M ⟶ M'')
+    (δ : M'' ⟶ ((shiftFunctor C (1 : ℤ)).mapAction G).obj M')
+    (hT : Triangle.mk f.hom q.hom δ.hom ∈ distTriang C)
+    (hfin : ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End M'.V) ∧ M'.ρ g ^ n = 1)
+    (h : trivialOnSet C S M) (h'' : trivialOnSet C S M'') : trivialOnSet C S M' :=
+  trivialOnSet_iff.mpr fun g hg ↦ by
+    obtain ⟨n, hn, hpow⟩ := hfin g hg
+    refine sub_eq_zero.mp <| eq_zero_of_one_add_pow_eq_one_of_isNilpotent ⟨2, ?_⟩ hn
+      (by rwa [add_sub_cancel])
+    -- The shift of `M'.ρ g - 1` factors through `δ`, and `δ` kills it.
+    have hf : (M'.ρ g - 1).asHom ≫ f.hom = 0 := by
+      simp [Preadditive.sub_comp, f.comm, trivialOnSet_iff.mp h g hg]
+    have hδ : δ.hom ≫ (M'.ρ g - 1).asHom⟦(1 : ℤ)⟧' = 0 := by
+      have := δ.comm g
+      rw [trivialOnSet_iff_asHom.mp h'' g hg, Category.id_comp,
+        Functor.mapAction_obj_ρ_apply_asHom] at this
+      simp [Preadditive.comp_sub, ← this]
+    obtain ⟨a, ha⟩ := Triangle.coyoneda_exact₁ _ hT ((M'.ρ g - 1).asHom⟦(1 : ℤ)⟧')
+      (by rw [Triangle.mk_mor₁, ← Functor.map_comp, hf, Functor.map_zero])
+    ext
+    refine (shiftFunctor C (1 : ℤ)).map_injective ?_
+    rw [sq, End.mul_asHom, Functor.map_comp, End.zero_asHom, Functor.map_zero]
+    nth_rw 1 [ha]
+    exact (Category.assoc _ _ _).trans ((congrArg (a ≫ ·) hδ).trans comp_zero)
 /-- **A compact homotopy colimit of trivial actions is trivial.** Let `M` be a homotopy colimit of
 the underlying objects of a sequential diagram `D` of objects with an action, such that the
 morphisms `D.obj n ⟶ M` are equivariant. If `M` is compact and `S` acts trivially on each stage,

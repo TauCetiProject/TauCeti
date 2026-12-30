@@ -33,6 +33,9 @@ strong monoidal (`CategoryTheory.Equivalence.congrFullSubcategoryFunctorMonoidal
 
 * `CategoryTheory.Functor.isMonoidal_essImage`: the essential image of a monoidal functor is a
   monoidal property;
+* `CategoryTheory.ObjectProperty.isMonoidal_map` and
+  `CategoryTheory.ObjectProperty.isMonoidal_inverseImage`: essential images and inverse images of
+  monoidal properties under a monoidal functor are monoidal;
 * `CategoryTheory.ObjectProperty.monFullSubcategoryEquivalence`: monoid objects in the full
   monoidal subcategory of `P` are monoid objects of `C` whose underlying object satisfies `P`;
 * `CategoryTheory.ObjectProperty.monoidalLift` and `CategoryTheory.ObjectProperty.braidedLift`:
@@ -393,3 +396,27 @@ instance isMonoidal_essImage {C D : Type*} [Category* C]
     exact ⟨X ⊗ Y, ⟨(Functor.Monoidal.μIso F X Y).symm ≪≫ (e ⊗ᵢ e')⟩⟩
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.ObjectProperty
+
+open MonoidalCategory
+
+variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
+  (F : C ⥤ D) [F.Monoidal]
+
+/-- The essential image of a monoidal property under a monoidal functor is monoidal. -/
+instance isMonoidal_map (P : ObjectProperty C) [P.IsMonoidal] : (P.map F).IsMonoidal where
+  prop_unit := ⟨𝟙_ C, P.prop_unit, ⟨(Functor.Monoidal.εIso F).symm⟩⟩
+  prop_tensor := by
+    rintro _ _ ⟨X, hX, ⟨e⟩⟩ ⟨Y, hY, ⟨e'⟩⟩
+    exact ⟨X ⊗ Y, prop_tensor hX hY, ⟨(Functor.Monoidal.μIso F X Y).symm ≪≫ (e ⊗ᵢ e')⟩⟩
+
+/-- The inverse image of an isomorphism-invariant monoidal property under a monoidal functor is
+monoidal. -/
+instance isMonoidal_inverseImage (P : ObjectProperty D) [P.IsMonoidal]
+    [P.IsClosedUnderIsomorphisms] : (P.inverseImage F).IsMonoidal where
+  prop_unit := P.prop_of_iso (Functor.Monoidal.εIso F) P.prop_unit
+  prop_tensor X Y hX hY :=
+    P.prop_of_iso (Functor.Monoidal.μIso F X Y) (prop_tensor (P₁ := P) (P₂ := P) hX hY)
+
+end CategoryTheory.ObjectProperty

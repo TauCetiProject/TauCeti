@@ -169,7 +169,7 @@ theorem isIdempotentElem_identityIdeal {g : WithConv (H →ₐ[k] A)} {n : ℕ}
     rw [← map_one q.convPostcomp, ← map_add, ← map_pow, add_sub_cancel,
       ← AlgHom.toLinearMap_convPow, hg, AlgHom.toLinearMap_convOne]
   have h0 := Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff.mp
-    (TauCeti.eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero hsq hu h1)
+    (TauCeti.eq_zero_of_one_add_pow_eq_one_of_isNilpotent ⟨2, hsq⟩ hu h1)
   exact fun h ↦ hd h ▸ h0 h
 
 /-- The ideal of the common locus where the points `g i` of a family are the identity is idempotent,

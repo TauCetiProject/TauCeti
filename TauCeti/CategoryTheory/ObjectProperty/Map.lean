@@ -32,6 +32,8 @@ finds which values of a fully faithful functor it contains.
 * `CategoryTheory.ObjectProperty.map_sup`: the essential image of a union of classes.
 * `CategoryTheory.ObjectProperty.map_congr`: functors with isomorphic values on the objects of `P`
   have the same essential image of `P`.
+* `CategoryTheory.ObjectProperty.prop_map_ι_iff`: the essential image under the inclusion of a full
+  subcategory.
 -/
 
 public section
@@ -86,5 +88,28 @@ theorem map_congr {F G : C ⥤ D} (h : ∀ X, P X → Nonempty (F.obj X ≅ G.ob
   ext Y
   exact ⟨fun ⟨X, hX, ⟨e⟩⟩ ↦ ⟨X, hX, (h X hX).map fun i ↦ i.symm ≪≫ e⟩,
     fun ⟨X, hX, ⟨e⟩⟩ ↦ ⟨X, hX, (h X hX).map fun i ↦ i ≪≫ e⟩⟩
+
+section FullSubcategory
+
+variable {P} {Q : ObjectProperty P.FullSubcategory}
+
+/-- Let `Q` be an isomorphism-invariant property of the objects of a full subcategory. An object `X`
+of the ambient category lies in the essential image of `Q` under the inclusion exactly when `X`
+belongs to the full subcategory and satisfies `Q` there. -/
+theorem prop_map_ι_iff [P.IsClosedUnderIsomorphisms] [Q.IsClosedUnderIsomorphisms] {X : C} :
+    Q.map P.ι X ↔ ∃ h : P X, Q ⟨X, h⟩ :=
+  ⟨fun ⟨Y, hY, ⟨e⟩⟩ ↦ ⟨P.prop_of_iso e Y.property, Q.prop_of_iso (P.isoMk e) hY⟩,
+    fun ⟨_, hX⟩ ↦ Q.prop_map_obj P.ι hX⟩
+
+/-- If a full subcategory is stable under retracts, and so is a property of its objects, then the
+essential image of the property under the inclusion is stable under retracts. -/
+instance isStableUnderRetracts_map_ι [P.IsStableUnderRetracts] [Q.IsStableUnderRetracts] :
+    (Q.map P.ι).IsStableUnderRetracts where
+  of_retract r hY := by
+    obtain ⟨h, hY⟩ := prop_map_ι_iff.mp hY
+    exact prop_map_ι_iff.mpr ⟨P.prop_of_retract r h, Q.prop_of_retract (Y := ⟨_, h⟩)
+      (P.fullyFaithfulι.preimageRetract r) hY⟩
+
+end FullSubcategory
 
 end CategoryTheory.ObjectProperty

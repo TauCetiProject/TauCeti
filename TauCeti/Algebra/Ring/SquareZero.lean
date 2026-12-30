@@ -9,8 +9,11 @@ public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Cast.Basic
+public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.Algebra.Algebra.Hom
 import Mathlib.Algebra.Module.NatInt
+import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Tactic.Abel
 
 /-!
@@ -20,8 +23,8 @@ In any semiring, if `x * x = 0` and `x` commutes with `y`, then only the terms o
 one in `x` survive in the binomial expansion:
 `(x + y) ^ (n + 1) = y ^ (n + 1) + (n + 1) • (x * y ^ n)`. In particular an element `x` with
 `x ^ 2 = 0` satisfies `(1 + x) ^ n = 1 + n • x`. Hence, in a ring, `1 + x` has order dividing `n`
-only when `n • x = 0`, so `x = 0` whenever `n` is invertible. For an endomorphism `1 + N` with
-`N ∘ N = 0`, this says that a unipotent element of order invertible in the base field is the
+only when `n • x = 0`, so `x = 0` whenever `n` is invertible. The last conclusion holds for all
+nilpotent `x`: a unipotent endomorphism `1 + N` of order invertible in the base field is the
 identity.
 
 Also, in a ring, `1 + x` is a unit with inverse `1 - x` when `x * x = 0`, and its integer powers
@@ -36,8 +39,8 @@ are `(1 + x) ^ n = 1 + n • x`. For scalars `s` and `t` of square zero, the fac
 * `TauCeti.one_sub_pow_of_sq_eq_zero`: `(1 - x) ^ n = 1 - n • x` when `x ^ 2 = 0`.
 * `TauCeti.semiconjBy_one_add_one_add_pow_iff_of_sq_eq_zero`: `y` intertwines `1 + x` and
   `(1 + x) ^ n` exactly when `y * x = n • (x * y)`.
-* `TauCeti.eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero`: if `x ^ 2 = 0`, `(1 + x) ^ n = 1` and
-  `n` is a unit, then `x = 0`.
+* `TauCeti.eq_zero_of_one_add_pow_eq_one_of_isNilpotent`: if `x` is nilpotent, `(1 + x) ^ n = 1`
+  and `n` is a unit, then `x = 0`.
 * `TauCeti.one_sub_mul_one_add_of_mul_self_eq_zero`,
   `TauCeti.one_add_mul_one_sub_of_mul_self_eq_zero`: `(1 ∓ x) (1 ± x) = 1` when `x * x = 0`, so
   `1 + x` is a unit with inverse `1 - x`.
@@ -100,11 +103,24 @@ theorem semiconjBy_one_add_one_add_pow_iff_of_sq_eq_zero [Ring A] {x : A} (hx : 
   rw [SemiconjBy, one_add_pow_of_sq_eq_zero hx, mul_add, add_mul, mul_one, one_mul,
     add_right_inj, smul_mul_assoc]
 
-/-- If `x ^ 2 = 0` and `(1 + x) ^ n = 1` for some `n` invertible in `A`, then `x = 0`. -/
-theorem eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero [Ring A] {x : A} (hx : x ^ 2 = 0) {n : ℕ}
+/-- **A unipotent element of invertible finite order is `1`.** If `x` is nilpotent and
+`(1 + x) ^ n = 1` for some `n` invertible in `A`, then `x = 0`. -/
+theorem eq_zero_of_one_add_pow_eq_one_of_isNilpotent [Ring A] {x : A} (hx : IsNilpotent x) {n : ℕ}
     (hn : IsUnit (n : A)) (h : (1 + x) ^ n = 1) : x = 0 := by
-  rw [one_add_pow_of_sq_eq_zero hx, add_eq_left, nsmul_eq_mul] at h
-  exact hn.mul_right_eq_zero.1 h
+  -- `(1 + x) ^ n - 1` is the product of `x` and the sum of the powers `(1 + x) ^ i` with `i < n`.
+  -- This sum is `n` up to a multiple of `x`, so it is a unit.
+  have hsum : ∑ i ∈ Finset.range n, (1 + x) ^ i =
+      n + x * ∑ i ∈ Finset.range n, ∑ j ∈ Finset.range i, (1 + x) ^ j := by
+    have hi (i : ℕ) : (1 + x) ^ i = 1 + x * ∑ j ∈ Finset.range i, (1 + x) ^ j := by
+      simpa [sub_eq_iff_eq_add'] using (mul_geom_sum (1 + x) i).symm
+    rw [Finset.mul_sum, Finset.sum_congr rfl fun i _ ↦ hi i, Finset.sum_add_distrib]
+    simp
+  have hcomm : Commute x (∑ i ∈ Finset.range n, ∑ j ∈ Finset.range i, (1 + x) ^ j) :=
+    .sum_right _ _ _ fun _ _ ↦ .sum_right _ _ _ fun j _ ↦
+      ((Commute.one_right x).add_right (.refl x)).pow_right j
+  have hu : IsUnit (∑ i ∈ Finset.range n, (1 + x) ^ i) :=
+    hsum ▸ (hcomm.isNilpotent_mul_right hx).isUnit_add_left_of_commute hn (Nat.commute_cast _ _)
+  exact hu.mul_left_eq_zero.mp <| by simpa [h] using mul_geom_sum (1 + x) n
 
 /-- `1 - x` is a left inverse of `1 + x` when `x * x = 0`. -/
 theorem one_sub_mul_one_add_of_mul_self_eq_zero [Ring A] {x : A} (hx : x * x = 0) :

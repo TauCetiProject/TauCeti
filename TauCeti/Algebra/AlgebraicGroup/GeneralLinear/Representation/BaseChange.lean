@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
 
 /-!
@@ -30,6 +31,7 @@ over `A`. This file defines the resulting monoidal functor. No flatness of `A` i
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 namespace TauCeti.GeneralLinear
 
@@ -47,5 +49,14 @@ noncomputable abbrev extendScalars :
   FGComoduleCat.baseChange R (coordinateHopfAlgebra R n) A ⋙
     FGComoduleCat.corestrict (D := coordinateHopfAlgebra A n)
       (coordinateHopfAlgebraBaseChangeBialgEquiv R A n).toBialgHom.toCoalgHom
+
+/-- Extension of scalars preserves the representations on finite projective modules. -/
+theorem isProjective_extendScalars_obj
+    {V : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n)}
+    (hV : FGComoduleCat.isProjective R _ V) :
+    FGComoduleCat.isProjective A _ ((extendScalars R A n).obj V) :=
+  have : Module.Projective R V := (FGComoduleCat.isProjective_iff V).mp hV
+  -- The module of `(extendScalars R A n).obj V` is `A ⊗[R] V` by definition.
+  (FGComoduleCat.isProjective_iff _).mpr (inferInstanceAs (Module.Projective A (A ⊗[R] V)))
 
 end TauCeti.GeneralLinear
