@@ -445,34 +445,24 @@ end BaseChange
 `g : Y ⟶ Z` have `P`, so does `f ≫ g`. -/
 theorem SmoothLocal.comp [P.IsStableUnderComposition] {g : Y ⟶ Z} (hf : SmoothLocal P f)
     (hg : SmoothLocal P g) : SmoothLocal P (f ≫ g) := by
-  -- `W` is an atlas of `Z`, `V` one of `Y ×_Z W`, hence of `Y`, and `U` one of `X ×_Y V`.
+  -- `W` is an atlas of `Z`, and `V` one of `Y ×_Z W`.
   obtain ⟨W, w, hw, V, v, k, hv, hk, hPk⟩ := hg
   let r := twoFiberProduct.fst.{u + 1, u} g w
-  have hvr := hv.comp ((smoothAtlas_iff_representableProperty.1 hw).baseChange g)
-  obtain ⟨U, u, j, hu, hj, hPj⟩ := hvr.smoothLocal_iff.1 hf
-  -- `c : X ×_Y V ⟶ X ×_Y (Y ×_Z W)` is a base change of `v`, and its target is `X ×_Z W`.
-  let l := twoFiberProduct.pullbackLeftPullbackSnd.{u + 1, u} f r v
-  let E := l.equivalenceOfIsEquivalence
-  have hE := E.isEquivalence_inv_app
+  -- `p` is the base change of `f` along `r`, whose source is `X ×_Z W`, and `U` is an atlas of the
+  -- base change of `p` along `v`.
   let p := twoFiberProduct.snd.{u + 1, u} f r
-  let c := E.inv ≫ twoFiberProduct.fst.{u + 1, u} p v
-  have hc : RepresentableProperty (Spaces.SmoothSpace ⊓ Spaces.SurjectiveOnPoints) c :=
-    (representableProperty_iff_of_sourceEquiv E.inv (Iso.refl _)).2
-      ((smoothAtlas_iff_representableProperty.1 hv).baseChange p)
-  let ec : c ≫ p ≅ twoFiberProduct.snd.{u + 1, u} f (v ≫ r) ≫ v :=
-    α_ _ _ _ ≪≫ whiskerLeftIso E.inv (twoFiberProduct.iso.{u + 1, u} p v ≪≫
-      whiskerRightIso
-        (twoFiberProduct.pullbackLeftPullbackSndCompSnd.{u + 1, u} f r v).symm v) ≪≫
-      (α_ _ _ _).symm ≪≫
-      whiskerRightIso (invCompCompIso l _) v
+  have hp : SmoothLocal P p :=
+    (smoothLocal_snd_iff ((smoothAtlas_iff_representableProperty.1 hw).baseChange g) f).2 hf
+  obtain ⟨U, u, j, hu, hj, hPj⟩ := hv.smoothLocal_iff.1 hp
   let π := twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g w f
-  refine ⟨W, w, hw, U, (u ≫ c) ≫ π, j ≫ k, (hu.comp hc).comp_of_isEquivalence π, ?_,
-    P.comp_mem j k hPj hPk⟩
+  refine ⟨W, w, hw, U, (u ≫ twoFiberProduct.fst.{u + 1, u} p v) ≫ π, j ≫ k,
+    (hu.comp ((smoothAtlas_iff_representableProperty.1 hv).baseChange p)).comp_of_isEquivalence π,
+    ?_, P.comp_mem j k hPj hPk⟩
   rw [ofSchemeMap_comp, ← hj, ← hk]
   exact eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
-    whiskerLeftIso (u ≫ c) (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} g w f) ≪≫
-    (α_ _ _ _).symm ≪≫ whiskerRightIso (α_ _ _ _ ≪≫ whiskerLeftIso u ec ≪≫ (α_ _ _ _).symm) _ ≪≫
-    α_ _ _ _)
+    whiskerLeftIso _ (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} g w f) ≪≫
+    (α_ _ _ _).symm ≪≫ whiskerRightIso (α_ _ _ _ ≪≫
+      whiskerLeftIso u (twoFiberProduct.iso.{u + 1, u} p v) ≪≫ (α_ _ _ _).symm) _ ≪≫ α_ _ _ _)
 
 end SmoothLocal
 

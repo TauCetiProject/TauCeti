@@ -87,7 +87,8 @@ values in `Cat.{v', max u' v'}`. For pseudofunctors with values in `Cat.{u, u + 
 * `TauCeti.Stack.twoFiberProduct.pullbackRightPullbackFst`,
   `TauCeti.Stack.twoFiberProduct.isEquivalence_pullbackRightPullbackFst_app`: the pasting law
   `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β`, whose components are equivalences,
-  with `pullbackRightPullbackFstCompFst` and `pullbackRightPullbackFstCompSnd` for the projections.
+  with `pullbackRightPullbackFstCompFst` and `pullbackRightPullbackFstCompSnd` for the projections
+  and `whiskerLeft_pullbackRightPullbackFst_iso_hom` for the structure `2`-cell.
 
 ## References
 
@@ -627,6 +628,11 @@ lemma liftNatIso_hom_app (X : LocallyDiscrete Cᵒᵖ) (k : K.obj X) :
     (liftNatIso α β a b e X).hom.app k = (e.hom.as.app X).toNatTrans.app k :=
   (rfl)
 
+@[simp]
+lemma liftNatIso_inv_app (X : LocallyDiscrete Cᵒᵖ) (k : K.obj X) :
+    (liftNatIso α β a b e X).inv.app k = (e.inv.as.app X).toNatTrans.app k :=
+  (rfl)
+
 /-- The naturality of `e` along `f`, on the components `liftIso`. -/
 private lemma liftIso_hom_naturality {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (k : K.obj X) :
     (α.app Y).toFunctor.map ((a.naturality f).hom.toNatTrans.app k) ≫
@@ -717,6 +723,21 @@ def lift : K ⟶ twoFiberProduct α β where
 lemma lift_app_toFunctor (X : LocallyDiscrete Cᵒᵖ) :
     ((lift α β a b e).app X).toFunctor = liftApp α β a b e X :=
   (rfl)
+
+/-- The component of `lift a b e` over `X` is the functor to the categorical pullback given by the
+square `liftNatIso` of the components of `e`. The components of the isomorphism are identities.
+
+Together with `CategoricalPullback.isoPatchingFunctor` it identifies the components of a comparison
+defined by `lift` with a functor between categorical pullbacks. -/
+-- The fibre of `twoFiberProduct α β` over `X` is the categorical pullback of the components of `α`
+-- and `β` by definition, and both functors send `k` to `(a k, b k, e k)` and `φ` to `(a φ, b φ)`.
+-- If `α` is a composite `γ ≫ δ`, then `(α.app X).toFunctor` is `(γ.app X).toFunctor ⋙
+-- (δ.app X).toFunctor` only by definition. A functor to the categorical pullback of such a
+-- composite is therefore passed to `isoPatchingFunctor` with the legs `F := (α.app X).toFunctor`
+-- and `G := (β.app X).toFunctor` given explicitly, so that they are those of the fibre.
+def patchingFunctorIsoLiftApp (X : LocallyDiscrete Cᵒᵖ) :
+    patchingFunctor (liftNatIso α β a b e X) ≅ ((lift α β a b e).app X).toFunctor :=
+  Iso.refl _
 
 /-- The first projection of `lift a b e` is `a`. -/
 def liftCompFst : lift α β a b e ≫ fst α β ≅ a :=
@@ -971,6 +992,14 @@ components are equivalences (`isEquivalence_pullbackRightPullbackFst_app`). -/
 def pullbackRightPullbackFst : twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β :=
   lift (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)
 
+/-- The component of `pullbackRightPullbackFst` over `X` sends `k = (t, (x, y, e), e')` to
+`(t, y, α e' ≫ e)`. -/
+@[simp]
+lemma pullbackRightPullbackFst_app_toFunctor (X : LocallyDiscrete Cᵒᵖ) :
+    ((pullbackRightPullbackFst α β γ).app X).toFunctor =
+      liftApp (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ) X :=
+  (rfl)
+
 /-- The first projection after the pasting comparison `pullbackRightPullbackFst` is the first
 projection. -/
 def pullbackRightPullbackFstCompFst :
@@ -983,16 +1012,27 @@ def pullbackRightPullbackFstCompSnd :
     pullbackRightPullbackFst α β γ ≫ snd (γ ≫ α) β ≅ snd γ (fst α β) ≫ snd α β :=
   liftCompSnd (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)
 
+/-- The structure `2`-cell restricted along `pullbackRightPullbackFst` is the pasted `2`-cell
+`pullbackRightPullbackFstSquareIso`, up to the identifications of the projections. -/
+lemma whiskerLeft_pullbackRightPullbackFst_iso_hom :
+    pullbackRightPullbackFst α β γ ◁ (iso (γ ≫ α) β).hom =
+      (α_ _ _ _).inv ≫ (pullbackRightPullbackFstCompFst α β γ).hom ▷ (γ ≫ α) ≫
+        (pullbackRightPullbackFstSquareIso α β γ).hom ≫
+          (pullbackRightPullbackFstCompSnd α β γ).inv ▷ β ≫ (α_ _ _ _).hom :=
+  whiskerLeft_lift_iso_hom _ _ _ _ _
+
 /-- The component of `pullbackRightPullbackFst` over `X` is the functor of the pasting
 equivalence of categorical pullbacks. -/
 def pullbackRightPullbackFstAppIso (X : LocallyDiscrete Cᵒᵖ) :
     (CategoricalPullback.pullbackRightPullbackFstEquiv (α.app X).toFunctor (β.app X).toFunctor
       (γ.app X).toFunctor).functor ≅ ((pullbackRightPullbackFst α β γ).app X).toFunctor :=
+  -- For the explicit leg `F`, see `patchingFunctorIsoLiftApp`.
   CategoricalPullback.isoPatchingFunctor (F := ((γ ≫ α).app X).toFunctor)
     (CategoricalPullback.pullbackRightPullbackFstEquiv (α.app X).toFunctor (β.app X).toFunctor
       (γ.app X).toFunctor).functor
     (liftNatIso (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ) X)
-    (pullbackRightPullbackFstSquareIso_hom_as_app_toNatTrans_app α β γ X)
+    (pullbackRightPullbackFstSquareIso_hom_as_app_toNatTrans_app α β γ X) ≪≫
+    patchingFunctorIsoLiftApp _ _ _ _ _ X
 
 instance isEquivalence_pullbackRightPullbackFst_app (X : LocallyDiscrete Cᵒᵖ) :
     ((pullbackRightPullbackFst α β γ).app X).toFunctor.IsEquivalence :=

@@ -162,8 +162,12 @@ def isoPatchingFunctor (J : D ⥤ F ⊡ G) (e : (J ⋙ π₁ F G) ⋙ F ≅ (J �
   have w (X : D) : F.map (𝟙 (J.obj X).fst) ≫ (J.obj X).iso.hom =
       (J.obj X).iso.hom ≫ G.map (𝟙 (J.obj X).snd) := by simp
   mkNatIso (Iso.refl (J ⋙ π₁ F G)) (Iso.refl (J ⋙ π₂ F G))
-    (mkNatIso_coherence J (patchingFunctor e) (Iso.refl _) (Iso.refl _) fun X ↦
-      (congrArg (F.map (𝟙 (J.obj X).fst) ≫ ·) (h X)).trans (w X))
+    (mkNatIso_coherence J (patchingFunctor e) (Iso.refl _) (Iso.refl _) fun X ↦ by
+      rw [patchingFunctor_obj_iso, Iso.app_hom, h X]
+      -- The components of `Iso.refl (J ⋙ π₁ F G)` and `Iso.refl (J ⋙ π₂ F G)` are the identities in
+      -- `w X`, at `(π₁ F G).obj (J.obj X)`, which is `(J.obj X).fst` only by definition, and
+      -- similarly for `π₂`.
+      exact w X)
 
 section IsoPatchingFunctor
 

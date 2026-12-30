@@ -67,6 +67,14 @@ pasted `2`-cell `pullbackLeftPullbackSndSquareIso`. Its components are equivalen
 def pullbackLeftPullbackSnd : twoFiberProduct (snd α β) γ ⟶ twoFiberProduct α (γ ≫ β) :=
   lift α (γ ≫ β) _ _ (pullbackLeftPullbackSndSquareIso α β γ)
 
+/-- The component of `pullbackLeftPullbackSnd` over `X` sends `k = ((x, y, e), t, e')` to
+`(x, t, e ≫ β e')`. -/
+@[simp]
+lemma pullbackLeftPullbackSnd_app_toFunctor (X : LocallyDiscrete Cᵒᵖ) :
+    ((pullbackLeftPullbackSnd α β γ).app X).toFunctor =
+      liftApp α (γ ≫ β) _ _ (pullbackLeftPullbackSndSquareIso α β γ) X :=
+  (rfl)
+
 /-- The first projection after the pasting comparison `pullbackLeftPullbackSnd` is the composite of
 the first projections `twoFiberProduct (snd α β) γ ⟶ twoFiberProduct α β ⟶ F`. -/
 def pullbackLeftPullbackSndCompFst :
@@ -93,11 +101,13 @@ of categorical pullbacks. -/
 def pullbackLeftPullbackSndAppIso (X : LocallyDiscrete Cᵒᵖ) :
     (CategoricalPullback.pullbackLeftPullbackSndEquiv (α.app X).toFunctor (β.app X).toFunctor
       (γ.app X).toFunctor).functor ≅ ((pullbackLeftPullbackSnd α β γ).app X).toFunctor :=
+  -- For the explicit leg `G`, see `patchingFunctorIsoLiftApp`.
   CategoricalPullback.isoPatchingFunctor (G := ((γ ≫ β).app X).toFunctor)
     (CategoricalPullback.pullbackLeftPullbackSndEquiv (α.app X).toFunctor (β.app X).toFunctor
       (γ.app X).toFunctor).functor
     (liftNatIso α (γ ≫ β) _ _ (pullbackLeftPullbackSndSquareIso α β γ) X)
-    (pullbackLeftPullbackSndSquareIso_hom_as_app_toNatTrans_app α β γ X)
+    (pullbackLeftPullbackSndSquareIso_hom_as_app_toNatTrans_app α β γ X) ≪≫
+    patchingFunctorIsoLiftApp _ _ _ _ _ X
 
 instance isEquivalence_pullbackLeftPullbackSnd_app (X : LocallyDiscrete Cᵒᵖ) :
     ((pullbackLeftPullbackSnd α β γ).app X).toFunctor.IsEquivalence :=

@@ -60,6 +60,13 @@ lemma mapBaseSquareIso_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
 def mapBase : twoFiberProduct α β ⟶ twoFiberProduct (α ≫ ψ) (β ≫ ψ) :=
   lift (α ≫ ψ) (β ≫ ψ) (fst α β) (snd α β) (mapBaseSquareIso α β ψ)
 
+/-- The component of `mapBase` over `X` sends `(x, y, e)` to `(x, y, ψ e)`. -/
+@[simp]
+lemma mapBase_app_toFunctor (X : LocallyDiscrete Cᵒᵖ) :
+    ((mapBase α β ψ).app X).toFunctor =
+      liftApp (α ≫ ψ) (β ≫ ψ) (fst α β) (snd α β) (mapBaseSquareIso α β ψ) X :=
+  (rfl)
+
 /-- The comparison `mapBase` is compatible with the first projections. -/
 def mapBaseCompFst : mapBase α β ψ ≫ fst (α ≫ ψ) (β ≫ ψ) ≅ fst α β :=
   liftCompFst (α ≫ ψ) (β ≫ ψ) (fst α β) (snd α β) (mapBaseSquareIso α β ψ)
@@ -80,11 +87,13 @@ lemma whiskerLeft_mapBase_iso_hom :
 def mapBaseAppIso (X : LocallyDiscrete Cᵒᵖ) :
     CategoricalPullback.mapBase (α.app X).toFunctor (β.app X).toFunctor (ψ.app X).toFunctor ≅
       ((mapBase α β ψ).app X).toFunctor :=
+  -- For the explicit legs `F` and `G`, see `patchingFunctorIsoLiftApp`.
   CategoricalPullback.isoPatchingFunctor
     (F := ((α ≫ ψ).app X).toFunctor) (G := ((β ≫ ψ).app X).toFunctor)
     (CategoricalPullback.mapBase (α.app X).toFunctor (β.app X).toFunctor (ψ.app X).toFunctor)
     (liftNatIso (α ≫ ψ) (β ≫ ψ) _ _ (mapBaseSquareIso α β ψ) X)
-    (mapBaseSquareIso_hom_as_app_toNatTrans_app α β ψ X)
+    (mapBaseSquareIso_hom_as_app_toNatTrans_app α β ψ X) ≪≫
+    patchingFunctorIsoLiftApp _ _ _ _ _ X
 
 instance isEquivalence_mapBase_app (X : LocallyDiscrete Cᵒᵖ) [(ψ.app X).toFunctor.Full]
     [(ψ.app X).toFunctor.Faithful] : ((mapBase α β ψ).app X).toFunctor.IsEquivalence :=
