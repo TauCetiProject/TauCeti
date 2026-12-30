@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.Coalgebra.Subcomodule.Lattice
@@ -111,14 +112,20 @@ variable {ι R H A B : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [Mod
 include hφ
 
 /-- Let `H` be flat, let `φ : A → B` be an equivariant algebra map that is injective on `𝒜 i`, and
-let `a ∈ 𝒜 i` be an element whose coaction lies in the image of `𝒜 i ⊗ H`. If `φ a` is invariant,
-then so is `a`. The map `φ` need not be injective on `A`; for an injective map see
+let `a` be an element whose coaction lies in the image of `𝒜 i ⊗ H`, so that `a ∈ 𝒜 i`. If `φ a` is
+invariant, then so is `a`. The map `φ` need not be injective on `A`; for an injective map see
 `TauCeti.Comodule.Hom.mem_fixedSubcomodule_iff_of_injective`. -/
 theorem _root_.AlgHom.mem_coinvariants_of_map_mem_coinvariants {i : ι} (hi : Set.InjOn φ (𝒜 i))
-    {a : A} (ha : a ∈ 𝒜 i) (h𝒜 : Comodule.coact (R := R) (C := H) a ∈ decomposeTensor 𝒜 H i)
+    {a : A} (h𝒜 : Comodule.coact (R := R) (C := H) a ∈ decomposeTensor 𝒜 H i)
     (haφ : φ a ∈ coinvariants R H B) : a ∈ coinvariants R H A := by
   rw [decomposeTensor_apply] at h𝒜
   obtain ⟨t, ht⟩ := h𝒜
+  -- The counit projection of `𝒜 i ⊗ H` takes values in `𝒜 i`, and it sends `coact a` to `a`.
+  have ha : a ∈ 𝒜 i := by
+    have e := LinearMap.congr_fun (Comodule.cofreeCounit_comp_rTensor (C := H) (𝒜 i).subtype) t
+    simp only [LinearMap.comp_apply, ht, Comodule.cofreeCounit_def, LinearEquiv.coe_toLinearMap,
+      Comodule.rid_lTensor_counit_coact] at e
+    exact e ▸ Subtype.property _
   -- By flatness, `φ ⊗ id` is injective on `𝒜 i ⊗ H`, and it identifies `t` with `a ⊗ 1`.
   have ht' : t = ⟨a, ha⟩ ⊗ₜ[R] 1 := by
     apply Module.Flat.rTensor_preserves_injective_linearMap (φ.toLinearMap ∘ₗ (𝒜 i).subtype)
@@ -141,7 +148,7 @@ theorem _root_.AlgHom.coinvariantsMap_surjective_of_mem_one {𝒜 : ℕ → Subm
   -- Multiply the components of `a` by powers of `t` to obtain a homogeneous preimage `p`.
   obtain ⟨n, p, hp, hφp⟩ := GradedAlgebra.exists_mem_grade_and_forall_map_eq_of_mem_one 𝒜 ht a
   have hpb : φ p = b := (hφp (φ : A →+* B) hφt).trans ha
-  exact ⟨⟨p, φ.mem_coinvariants_of_map_mem_coinvariants hφ (hi n) hp (h𝒜 n p hp)
+  exact ⟨⟨p, φ.mem_coinvariants_of_map_mem_coinvariants hφ (hi n) (h𝒜 n p hp)
     (hpb ▸ b.property)⟩, Subtype.ext ((coe_coinvariantsMap φ hφ _).trans hpb)⟩
 
 end Map
