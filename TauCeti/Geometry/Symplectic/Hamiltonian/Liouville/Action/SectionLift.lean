@@ -143,7 +143,8 @@ include hstab
 /-- The case of `exists_contDiffOn_hamiltonianFlowAction_section_eq` in which the period
 parametrizations are injective. -/
 private theorem exists_contDiffOn_hamiltonianFlowAction_section_eq_of_injective
-    (hinj : ∀ c, Injective (P c)) (hdim : 2 * Fintype.card ι = finrank ℝ E) (hU : IsSimplyConnected (U : Set (ι → ℝ)))
+    (hinj : ∀ c, Injective (P c)) (hdim : 2 * Fintype.card ι = finrank ℝ E)
+    (hU : IsSimplyConnected (U : Set (ι → ℝ)))
     (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U) {n : ℕ∞} (hs' : ContMDiffOn 𝓘(ℝ, ι → ℝ) I n s' U)
     (hss' : ∀ c ∈ U, ∃ v, s' c = (hσ.hamiltonianFlowAction hF hcomm hc v).toMul (s c)) :
     ∃ h : (ι → ℝ) → ι → ℝ, ContDiffOn ℝ n h U ∧
