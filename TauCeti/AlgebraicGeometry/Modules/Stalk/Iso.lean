@@ -9,14 +9,15 @@ public import Mathlib.RingTheory.Length
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
 /-!
 # Isomorphisms of sheaves of modules on stalks
 
 A morphism of `𝒪_X`-modules on a scheme is an isomorphism exactly when all its linear stalk maps
 `AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ` are bijective. The stalk maps of an isomorphism
-and of its inverse are mutually inverse, and isomorphic modules have stalks of the same length over
-the local rings of the scheme.
+and of its inverse are mutually inverse, so they carry generators of the stalks to generators, and
+isomorphic modules have stalks of the same length over the local rings of the scheme.
 -/
 
 public section
@@ -45,6 +46,15 @@ theorem stalkₗ_inv_stalkₗ_hom {X : Scheme.{u}} {M N : X.Modules} (e : M ≅ 
 theorem stalkₗ_hom_stalkₗ_inv {X : Scheme.{u}} {M N : X.Modules} (e : M ≅ N) (x : X)
     (m : N.presheaf.stalk x) : e.hom.stalkₗ x (e.inv.stalkₗ x m) = m :=
   stalkₗ_inv_stalkₗ_hom e.symm x m
+
+/-- The stalk map of an isomorphism carries generators of the stalk exactly to generators. -/
+theorem span_singleton_stalkₗ_hom_eq_top_iff {X : Scheme.{u}} {M N : X.Modules} (e : M ≅ N)
+    (x : X) {m : M.presheaf.stalk x} :
+    Submodule.span (X.presheaf.stalk x) {e.hom.stalkₗ x m} = ⊤ ↔
+      Submodule.span (X.presheaf.stalk x) {m} = ⊤ :=
+  (LinearEquiv.ofLinearMap (e.hom.stalkₗ x) (e.inv.stalkₗ x)
+    (LinearMap.ext (stalkₗ_hom_stalkₗ_inv e x)) (LinearMap.ext (stalkₗ_inv_stalkₗ_hom e x))
+    ).span_singleton_apply_eq_top_iff
 
 /-- Isomorphic `𝒪_X`-modules have stalks of the same length over the local ring at every point. -/
 theorem length_stalk_congr {X : Scheme.{u}} {M N : X.Modules} (e : M ≅ N) (x : X) :

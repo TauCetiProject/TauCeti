@@ -135,15 +135,8 @@ theorem mk_eq_mk_iff {x : X.left} {p p' : MulRingSeminorm (X.left.residueField x
 `a` of the local ring `𝒪_{X,x}` vanishes exactly when `a` is not a unit. -/
 theorem seminorm_residue_eq_zero_iff (y : SchemeAnalytification X)
     (a : X.left.presheaf.stalk y.point) :
-    y.seminorm (X.left.residue y.point a) = 0 ↔ ¬IsUnit a := by
-  constructor
-  · intro h ha
-    exact ((ha.map (X.left.residue y.point).hom).map y.seminorm.toMonoidWithZeroHom).ne_zero h
-  · intro ha
-    have : X.left.residue y.point a = 0 := by
-      by_contra h
-      exact ha ((IsLocalRing.residue_ne_zero_iff_isUnit a).mp h)
-    rw [this, map_zero]
+    y.seminorm (X.left.residue y.point a) = 0 ↔ ¬IsUnit a :=
+  (map_eq_zero y.seminorm).trans (IsLocalRing.residue_ne_zero_iff_isUnit a).not_right
 
 /-- The value `|f(x)|` of a section `f` over an open `U` at a point `y = (x, |·|)` of the
 analytification lying over `U`. -/
