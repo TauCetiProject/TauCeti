@@ -43,8 +43,8 @@ embedding.
   `G ⧸ U` meets only finitely many orbits of `V`.
 * `TauCeti.isEmbedding_mackeyCoset_of_isLocallyClosed_range`: for `V` σ-compact, the orbit map of a
   locally closed orbit is an embedding.
-* `TauCeti.isOpenMap_mul_inv_mul`: if the orbit map is an embedding, `(u, v) ↦ u s⁻¹ v` is an open
-  map from `U × V` onto the double coset `U s⁻¹ V`.
+* `TauCeti.isOpenMap_mul_inv_mul_invCosetPreimage`: if the orbit map is an embedding,
+  `(u, v) ↦ u s⁻¹ v` is an open map from `U × V` onto the double coset `U s⁻¹ V`.
 * `TauCeti.range_mackeyCoset_subset_closure`: the closure of an orbit is a union of orbits.
 -/
 
@@ -211,7 +211,7 @@ theorem isEmbedding_mackeyCoset_of_isLocallyClosed_range [LocallyCompactSpace G]
 /-- If the orbit map `V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` is an embedding, then multiplication
 `(u, v) ↦ u s⁻¹ v` is an open map from `U × V` to the double coset `U s⁻¹ V`, which is the preimage
 of the orbit under `g ↦ g⁻¹ U`. -/
-theorem isOpenMap_mul_inv_mul (h : IsInducing (mackeyCoset s U V)) :
+theorem isOpenMap_mul_inv_mul_invCosetPreimage (h : IsInducing (mackeyCoset s U V)) :
     IsOpenMap fun p : U × V ↦ (⟨p.1 * s⁻¹ * p.2,
       mem_invCosetPreimage_range_mackeyCoset_iff.2 ⟨p.1, p.2, rfl⟩⟩ :
         U.invCosetPreimage (range (mackeyCoset s U V))) := by

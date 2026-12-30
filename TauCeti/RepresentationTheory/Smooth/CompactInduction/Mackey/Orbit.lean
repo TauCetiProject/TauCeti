@@ -40,8 +40,8 @@ smooth vectors of `σ`, while compact induction from `1` to `1` is the whole spa
 
 ## Main results
 
-* `Representation.isLocallyConstant_coindMackeyExtend`: extension by zero from a double coset
-  preserves local constancy there.
+* `Representation.isLocallyConstant_coindMackeyExtend_restrict`: extension by zero from a double
+  coset preserves local constancy there.
 * `Representation.compactInductionStratumMackeyEquiv_mk_apply`: the class of `f` goes to
   `q ↦ f (s⁻¹ q)`.
 * `Representation.compactInductionStratumMackeyEquiv_compactInductionMap`: naturality in `σ`.
@@ -94,7 +94,8 @@ private theorem exists_mk_mem_compactInduction_mackeyRep
 
 /-- For `σ` smooth, the extension by zero of a locally constant covariant function `φ` on `Q` is
 locally constant on the double coset `H s⁻¹ Q`, if the orbit map of `s H` is inducing. -/
-theorem isLocallyConstant_coindMackeyExtend [IsSmooth σ] (hs : IsInducing (mackeyCoset s H Q))
+theorem isLocallyConstant_coindMackeyExtend_restrict [IsSmooth σ]
+    (hs : IsInducing (mackeyCoset s H Q))
     {φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype}
     (hφ : IsLocallyConstant φ.val) :
     IsLocallyConstant fun x : H.invCosetPreimage (range (mackeyCoset s H Q)) ↦
@@ -104,8 +105,9 @@ theorem isLocallyConstant_coindMackeyExtend [IsSmooth σ] (hs : IsInducing (mack
   rintro ⟨x, hx⟩
   obtain ⟨h, q, rfl⟩ := mem_invCosetPreimage_range_mackeyCoset_iff.1 hx
   obtain ⟨B, hB, hqB, hBφ⟩ := (IsLocallyConstant.iff_exists_open _).1 hφ q
-  refine ⟨_, isOpenMap_mul_inv_mul hs _ (((σ.isLocallyConstant_orbit (φ.val q)).isOpen_fiber
-    (σ h (φ.val q))).prod hB), ⟨(h, q), ⟨rfl, hqB⟩, rfl⟩, ?_⟩
+  refine ⟨_, isOpenMap_mul_inv_mul_invCosetPreimage hs _
+    (((σ.isLocallyConstant_orbit (φ.val q)).isOpen_fiber (σ h (φ.val q))).prod hB),
+    ⟨(h, q), ⟨rfl, hqB⟩, rfl⟩, ?_⟩
   rintro _ ⟨⟨h', q'⟩, ⟨hh, hq⟩, rfl⟩
   rw [coindMackeyExtend_apply_mul, coindMackeyExtend_apply_mul, hBφ q' hq]
   exact hh
@@ -121,7 +123,7 @@ private theorem coindMackeyExtend_mem_compactCoindSections [IsSmooth σ]
   refine mem_compactCoindSections_iff.2 ⟨mem_coindSections_iff.2 ⟨?_, fun h x y hxy ↦
     (congrArg _ hxy).trans (mem_coindV.1 (σ.coindMackeyExtend Q s φ.val).property h x)⟩, ?_⟩
   · rw [hZ]
-    exact isLocallyConstant_coindMackeyExtend hs hl
+    exact isLocallyConstant_coindMackeyExtend_restrict hs hl
   · rw [Subtype.isCompact_iff, image_val_sectionSupport_restrict, coindSupport_coindMackeyExtend,
       hZ, inter_eq_left.2 (image_subset_range _ _)]
     exact hc.image (continuous_mackeyCoset s H Q)

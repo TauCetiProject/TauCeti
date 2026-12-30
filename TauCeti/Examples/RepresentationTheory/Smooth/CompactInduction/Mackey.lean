@@ -20,10 +20,8 @@ and `Q` have a single double coset, every vector of the compact induction from `
 extends uniquely to one from `H` to `G`.
 
 If a closed subgroup `B` has exactly two double cosets `B w B` and `B` in `G`, as a Borel subgroup
-of `GL₂` has, then listing the big cell first gives open unions of orbits. If moreover `G` is
-locally profinite, `B` is σ-compact and `σ` is smooth, the Mackey filtration of the restriction to
-`B` of `c-Ind_B^G σ` has two graded pieces: the vectors supported in the big cell form the
-subrepresentation `c-Ind_{B ∩ w B w⁻¹}^B (w · σ)`, and the quotient is `σ`.
+of `GL₂` has, then listing the big cell first gives open unions of orbits, as the Mackey filtration
+of the restriction to `B` of a representation induced from `B` requires.
 -/
 
 public section

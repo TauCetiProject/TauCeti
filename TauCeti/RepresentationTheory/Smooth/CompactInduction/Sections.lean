@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
+public import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.RepresentationTheory.Coinduced.Spherical
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
@@ -481,6 +482,14 @@ abbrev compactInductionInSubrepOf (U W : SubMulAction Q (G ⧸ H)) :
   toSubmodule := (σ.compactInductionIn (U : Set (G ⧸ H))).comap (σ.compactInductionIn W).subtype
   apply_mem_toSubmodule q f hf :=
     (σ.compactInductionInSubrep U).apply_mem_toSubmodule q (v := f.val) hf
+
+/-- The subrepresentation `Representation.compactInductionInSubrepOf` is the inverse image of the
+vectors supported in `U` under the inclusion of those supported in `W`. -/
+theorem compactInductionInSubrep_comap_subtype (U W : SubMulAction Q (G ⧸ H)) :
+    (σ.compactInductionInSubrep U).comap (σ.compactInductionInSubrep W).subtype =
+      σ.compactInductionInSubrepOf U W :=
+  Subrepresentation.toSubmodule_injective <| by
+    rw [Subrepresentation.toSubmodule_comap, Subrepresentation.toLinearMap_subtype]
 
 end Defs
 

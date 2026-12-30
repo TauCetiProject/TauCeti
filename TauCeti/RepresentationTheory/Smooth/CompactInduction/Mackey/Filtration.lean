@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Mackey.OrbitUnion
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.Orbit
-public import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
@@ -65,9 +64,9 @@ namespace Representation
 
 section Filtration
 
-variable {A G V V' : Type*} [Semiring A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
-  [AddCommMonoid V] [Module A V] [AddCommMonoid V'] [Module A V'] {H : Subgroup G}
-  (σ : Representation A H V) {τ : Representation A H V'} (Q : Subgroup G) {k : ℕ} (s : Fin k → G)
+variable {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  [AddCommMonoid V] [Module A V] {H : Subgroup G} (σ : Representation A H V) (Q : Subgroup G)
+  {k : ℕ} (s : Fin k → G)
 
 /-- **The Mackey filtration**: the `n`-th step consists of the vectors of `c-Ind_H^G σ` supported in
 the union of the orbits of `s₀ H, …, sₙ₋₁ H` under `Q`. It is a subrepresentation of the restriction
@@ -107,12 +106,6 @@ theorem compactInductionMackeyFiltration_eq_top
   rw [mackeyOrbitUnion_eq_top hs hn, SubMulAction.coe_top]
   exact subset_univ _
 
-/-- An intertwining map of inducing representations respects the Mackey filtrations. -/
-theorem compactInductionMap_mem_compactInductionMackeyFiltration (φ : σ.IntertwiningMap τ)
-    {f : σ.compactInduction.toSubmodule} (hf : f ∈ σ.compactInductionMackeyFiltration Q s n) :
-    compactInductionMap φ f ∈ τ.compactInductionMackeyFiltration Q s n :=
-  compactInductionMap_mem_compactInductionIn φ hf
-
 end Filtration
 
 section Graded
@@ -121,16 +114,6 @@ variable {A G V V' : Type*} [Ring A] [Group G] [TopologicalSpace G] [Nonarchimed
   [LocallyCompactSpace G] [AddCommGroup V] [Module A V] [AddCommGroup V'] [Module A V']
   {H Q : Subgroup G} [SigmaCompactSpace Q] {σ : Representation A H V}
   {τ : Representation A H V'} [IsSmooth σ] [IsSmooth τ] {k : ℕ} {s : Fin k → G}
-
-omit [LocallyCompactSpace G] [SigmaCompactSpace Q] [IsSmooth σ] in
-/-- As a subrepresentation of `Fᵢ₊₁`, the step `Fᵢ` consists of the vectors supported in the first
-`i` orbits. -/
-private theorem comap_subtype_compactInductionMackeyFiltration (i : ℕ) :
-    (σ.compactInductionMackeyFiltration Q s i).comap
-      (σ.compactInductionMackeyFiltration Q s (i + 1)).subtype =
-      σ.compactInductionInSubrepOf (mackeyOrbitUnion H Q s i) (mackeyOrbitUnion H Q s (i + 1)) :=
-  Subrepresentation.toSubmodule_injective <| by
-    rw [Subrepresentation.toSubmodule_comap, Subrepresentation.toLinearMap_subtype]
 
 variable (σ) in
 /-- **The graded pieces of the Mackey filtration.** Let `G` be locally profinite, `H` closed, `Q`
@@ -146,7 +129,7 @@ def compactInductionMackeyGradedEquiv (hH : IsClosed (H : Set G))
       (σ.mackeyRep Q (s i)).compactInduction.toRepresentation :=
   (IntertwiningMap.equivOfSurjectiveOfKerEq (Subrepresentation.mkQ _) (Subrepresentation.mkQ _)
     (Subrepresentation.mkQ_surjective _) (Subrepresentation.mkQ_surjective _)
-    (by rw [comap_subtype_compactInductionMackeyFiltration])).trans <|
+    (by rw [compactInductionInSubrep_comap_subtype])).trans <|
   σ.compactInductionStratumMackeyEquiv (hopen i) (hopen (i + 1)) (range_mackeyCoset_eq_sdiff hs i)
     (isEmbedding_mackeyCoset_of_isLocallyClosed_range hH
       (isLocallyClosed_range_mackeyCoset hs hopen i)).isInducing
@@ -165,7 +148,7 @@ theorem compactInductionMackeyGradedEquiv_mk_apply
       (σ.compactInductionMackeyFiltration Q s (i + 1)).subtype).mkQ
     (σ.compactInductionInSubrepOf (mackeyOrbitUnion H Q s i) (mackeyOrbitUnion H Q s (i + 1))).mkQ
     (Subrepresentation.mkQ_surjective _) (Subrepresentation.mkQ_surjective _)
-    (by rw [comap_subtype_compactInductionMackeyFiltration]) f
+    (by rw [compactInductionInSubrep_comap_subtype]) f
   rw [Subrepresentation.coe_mkQ, Subrepresentation.coe_mkQ, Submodule.mkQ_apply,
     Submodule.mkQ_apply] at h
   rw [compactInductionMackeyGradedEquiv, Equiv.trans_apply, h,
@@ -176,8 +159,7 @@ acts on the `i`-th graded piece through the map of orbit representations given b
 theorem compactInductionMackeyGradedEquiv_compactInductionMap (φ : σ.IntertwiningMap τ)
     (f : (σ.compactInductionMackeyFiltration Q s (i + 1)).toSubmodule) :
     τ.compactInductionMackeyGradedEquiv hH hs hopen i (Submodule.Quotient.mk
-        ⟨compactInductionMap φ f.val,
-          compactInductionMap_mem_compactInductionMackeyFiltration φ f.property⟩) =
+        ⟨compactInductionMap φ f.val, compactInductionMap_mem_compactInductionIn φ f.property⟩) =
       compactInductionMap (φ.res (mackeyToH (s i) H Q))
         (σ.compactInductionMackeyGradedEquiv hH hs hopen i (Submodule.Quotient.mk f)) := by
   refine Subtype.ext (Subtype.ext (funext fun q ↦ ?_))
