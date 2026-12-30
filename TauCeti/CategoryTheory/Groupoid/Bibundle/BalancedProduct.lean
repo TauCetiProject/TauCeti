@@ -32,7 +32,8 @@ exactly when `a x = a x'` and the arrow carrying `x` to `x'` carries `y` to `y'`
 action on `X` is principal over `a` and `a ∘ σ` is injective, for instance if `σ` is a section of
 `a` over a subset of `B`, then this map is injective
 (`TauCeti.GroupoidAction.IsPrincipal.sliceMap_injective`). For every `σ`, its values are the classes
-`[x, y]` with `a x = a (σ s)` for some `s` (`TauCeti.GroupoidAction.IsPrincipal.range_sliceMap`),
+`[x, y]` with `a x = a (σ s)` for some `s` (`TauCeti.GroupoidAction.IsPrincipal.range_sliceMap`; for
+this it is enough that the fibres of `a` are the orbits, `TauCeti.GroupoidAction.range_sliceMap`),
 and `[x, y]` is the image of `(s, g · y)`, where `g` is the arrow carrying `x` to `σ s`
 (`TauCeti.GroupoidAction.IsPrincipal.sliceCoord`).
 
@@ -49,8 +50,8 @@ and `[x, y]` is the image of `(s, g · y)`, where `g` is the arrow carrying `x` 
 * `TauCeti.GroupoidAction.IsPrincipal.fiberProduct`: the diagonal action is principal over the
   balanced product when the first action is principal.
 * `TauCeti.GroupoidAction.IsPrincipal.sliceMap_eq_mk_iff`: the slice map in coordinates.
-* `TauCeti.GroupoidAction.IsPrincipal.range_sliceMap`: the image of a slice is the preimage of the
-  range of `a ∘ σ` under the projection to `B`.
+* `TauCeti.GroupoidAction.range_sliceMap`, `TauCeti.GroupoidAction.IsPrincipal.range_sliceMap`: the
+  image of a slice is the preimage of the range of `a ∘ σ` under the projection to `B`.
 
 ## References
 
@@ -224,6 +225,25 @@ theorem sliceMap_apply (w : {w : S × Y // p (σ w.1) = q w.2}) :
     sliceMap p q σ w = BalancedProduct.mk p q (sliceInclusion p q σ w) :=
   (rfl)
 
+variable {p} in
+/-- **The image of a slice**: if the fibres of `a` are the orbits of the action on `X`, which need
+not be free, then the values of the slice map of `σ` are the classes `[x, y]` with `a x` in the
+range of `a ∘ σ`. -/
+theorem range_sliceMap {B : Type*} {a : X → B}
+    (ha : ∀ (g : Quiver.Total C) (x : X) (h : g.left = p x), a (act g x h) = a x)
+    (horb : ∀ x x', a x = a x' → orbitSetoid p x x') :
+    Set.range (sliceMap p q σ) = BalancedProduct.base q ha ⁻¹' Set.range (a ∘ σ) := by
+  ext b
+  obtain ⟨z, rfl⟩ := Quotient.mk_surjective b
+  constructor
+  · rintro ⟨w, hw⟩
+    exact ⟨w.val.1, by simpa using congrArg (BalancedProduct.base q ha) hw⟩
+  · rintro ⟨s, hs⟩
+    obtain ⟨g, hg, hgs⟩ := orbitSetoid_iff.1 (horb z.val.1 (σ s) (by simpa using hs.symm))
+    exact ⟨⟨(s, act g z.val.2 (hg.trans z.property)),
+        (congrArg p hgs).symm.trans ((p_act g _ hg).trans (p_act g _ _).symm)⟩,
+      (sliceMap_apply p q σ _).trans (BalancedProduct.mk_eq_mk_iff.2 ⟨g, hg, hgs, rfl⟩).symm⟩
+
 end Slice
 
 namespace IsPrincipal
@@ -277,16 +297,13 @@ theorem mk_sliceInclusion_sliceCoord (z : {z : X × Y // p z.1 = q z.2}) (s : S)
       BalancedProduct.mk p q z :=
   (hP.sliceMap_eq_mk_iff σ).2 ⟨h, rfl⟩
 
-/-- **The image of a slice**: the slice map of `σ` has as values the classes `[x, y]` with `a x` in
-the range of `a ∘ σ`. -/
+/-- **The image of a slice**, for a principal action over `a`: the values of the slice map of `σ`
+are the classes `[x, y]` with `a x` in the range of `a ∘ σ`. -/
 theorem range_sliceMap :
     Set.range (sliceMap p q σ) =
-      BalancedProduct.base q hP.apply_act ⁻¹' Set.range (a ∘ σ) := by
-  ext b
-  obtain ⟨z, rfl⟩ := Quotient.mk_surjective b
-  simp only [Set.mem_range, Set.mem_preimage, hP.sliceMap_eq_mk_iff, BalancedProduct.base_mk,
-    Function.comp_apply]
-  exact ⟨fun ⟨w, h, _⟩ ↦ ⟨w.val.1, h.symm⟩, fun ⟨s, h⟩ ↦ ⟨hP.sliceCoord σ z s h.symm, h.symm, rfl⟩⟩
+      BalancedProduct.base q hP.apply_act ⁻¹' Set.range (a ∘ σ) :=
+  GroupoidAction.range_sliceMap q σ hP.apply_act fun _ _ h ↦
+    orbitSetoid_iff.2 (hP.apply_eq_apply_iff.1 h)
 
 variable {σ} in
 include hP in

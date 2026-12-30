@@ -141,9 +141,9 @@ variable [GroupoidAction C q] [IsLieGroupoidAction I J L q]
 
 include hP I L
 
-/-- **The slice maps are open embeddings.** The slice of a local section `σ : U → X` is identified
-with the open set of classes `[x, y]` with `a x ∈ U`. -/
-theorem isOpenEmbedding_sliceMap (σ : LocalSection K IB ∞ a) :
+/-- **The slice maps are open embeddings.** The slice of a `C^n` local section `σ : U → X`, for any
+`n`, is identified with the open set of classes `[x, y]` with `a x ∈ U`. -/
+theorem isOpenEmbedding_sliceMap {n : ℕ∞ω} (σ : LocalSection K IB n a) :
     IsOpenEmbedding (sliceMap p q σ) :=
   hP.isPrincipal.isOpenEmbedding_sliceMap hP.isOpenQuotientMap.continuous hP.continuous_div
     (IsLieGroupoidAction.continuous_act I J (K := L) q) σ.contMDiff.continuous

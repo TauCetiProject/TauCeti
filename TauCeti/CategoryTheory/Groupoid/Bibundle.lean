@@ -27,8 +27,8 @@ same image under `a`. It has source `p x` and target `p y`, it carries `x` to `y
 characterized by this (`TauCeti.GroupoidAction.IsPrincipal.eq_div_iff`). It sends `(x, g · x)` to
 `g` and `(x, x)` to the identity, and it is multiplicative: the arrow from `x` to `z` is the
 arrow from `x` to `y` followed by the arrow from `y` to `z`
-(`TauCeti.GroupoidAction.IsPrincipal.div_trans`), and the arrow from `y` to `x` is the inverse
-of the arrow from `x` to `y` (`TauCeti.GroupoidAction.IsPrincipal.div_symm`).
+(`TauCeti.GroupoidAction.IsPrincipal.div_trans`), and if the arrow from `x` to `y` is invertible,
+then its inverse is the arrow from `y` to `x` (`TauCeti.GroupoidAction.IsPrincipal.div_symm`).
 
 Actions of two categories `C` and `D` on maps `p : X → C` and `q : X → D` from the same space
 form a **bibundle** (`TauCeti.GroupoidAction.IsBibundle p q`) when they commute: each action
@@ -173,9 +173,9 @@ theorem div_trans {x y z : X} (hxy : a x = a y) (hyz : a y = a z) :
   rw [act_comp _ _ _ (hP.div_left hxy)]
   simp only [act_div]
 
-/-- **The division map is compatible with inverses**: in a groupoid, the arrow from `y` to `x` is
-the inverse of the arrow from `x` to `y`. -/
-theorem div_symm [IsGroupoid C] {x y : X} (hxy : a x = a y) :
+/-- **The division map is compatible with inverses**: if the arrow from `x` to `y` is invertible,
+for instance in a groupoid, then its inverse is the arrow from `y` to `x`. -/
+theorem div_symm {x y : X} (hxy : a x = a y) [IsIso (hP.div hxy).hom] :
     hP.div hxy.symm = ⟨(hP.div hxy).right, (hP.div hxy).left, inv (hP.div hxy).hom⟩ := by
   set g := hP.div hxy
   have hg : g.left = p x := hP.div_left hxy
