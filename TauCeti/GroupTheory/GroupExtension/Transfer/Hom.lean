@@ -10,9 +10,9 @@ public import TauCeti.GroupTheory.GroupExtension.Cohomology
 public import TauCeti.GroupTheory.GroupExtension.Transfer.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 import TauCeti.GroupTheory.GroupExtension.Cohomology.Comap
+import TauCeti.GroupTheory.GroupExtension.Cohomology.Hom
 import TauCeti.GroupTheory.GroupExtension.Cohomology.Map
 import TauCeti.GroupTheory.GroupExtension.Of.Surjective
-import TauCeti.GroupTheory.GroupExtension.Over
 import TauCeti.GroupTheory.GroupExtension.Pushout
 
 /-!
@@ -142,21 +142,15 @@ theorem exists_eq_conj [MulDistribMulAction Q A] (h : S.IsTransferHom T q i φ)
     (hT : T.InducesAction) (hA : ∀ u : Q → A, IsMulCocycle₁ u → IsMulCoboundary₁ u) :
     ∃ a : A, ∀ e, φ' e = T.inl a * φ e * (T.inl a)⁻¹ := by
   have hsurj : Function.Surjective (q.comp S.rightHom) := hq.comp S.rightHom_surjective
-  -- Both homomorphisms are the transfer on the kernel of `E → Q`, so they differ by a `1`-cocycle.
-  have hker : φ.comp (ofSurjective hsurj).inl = φ'.comp (ofSurjective hsurj).inl := by
-    rw [ofSurjective_inl]
-    ext x
-    obtain ⟨a, ha, hia⟩ := h.exists_eq_inl ⟨x, x.property⟩
-    exact ha.trans ((h'.apply_eq_inl_iff hi ⟨x, x.property⟩ a).2 hia).symm
-  obtain ⟨⟨u, hu⟩, hφ, -⟩ := hT.exists_unique_cocycle_of_comp_inl_eq φ φ' hker
-    (h.rightHom_comp.trans (ofSurjective_rightHom hsurj).symm)
+  -- Both homomorphisms are the transfer on the kernel of `E → Q`, and `E` is an extension of `Q` by
+  -- this kernel.
+  refine hT.exists_eq_conj_of_comp_inl_eq (S := ofSurjective hsurj) (MonoidHom.id Q)
+    (fun _ _ ↦ rfl) hA φ φ' ?_ (h.rightHom_comp.trans (ofSurjective_rightHom hsurj).symm)
     (h'.rightHom_comp.trans (ofSurjective_rightHom hsurj).symm)
-  obtain ⟨a, ha⟩ := hA u hu
-  refine ⟨a⁻¹, fun e ↦ ?_⟩
-  have hconj : φ e * T.inl a = T.inl (q (S.rightHom e) • a) * φ e := by
-    rw [← h.rightHom_apply, ← inducesAction_iff.1 hT, T.inl_conjAct_comm, inv_mul_cancel_right]
-  rw [map_inv, inv_inv, mul_assoc, hconj, ← mul_assoc, ← map_inv, ← map_mul, ← div_eq_inv_mul]
-  rw [hφ e, ofSurjective_rightHom, MonoidHom.comp_apply, ha]
+  rw [ofSurjective_inl]
+  ext x
+  obtain ⟨a, ha, hia⟩ := h.exists_eq_inl ⟨x, x.property⟩
+  exact ha.trans ((h'.apply_eq_inl_iff hi ⟨x, x.property⟩ a).2 hia).symm
 
 variable (S) in
 /-- The identity is a transfer homomorphism over the identity. -/
