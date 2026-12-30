@@ -43,8 +43,8 @@ trivially on `π₁(G)`. In contrast, the Galois modules `X_*(T)` and `X_*(T')` 
 * `TauCeti.AbsoluteRootData.fundamentalGroupEquiv_self`,
   `TauCeti.AbsoluteRootData.fundamentalGroupEquiv_trans` and
   `TauCeti.AbsoluteRootData.fundamentalGroupEquiv_symm`: the canonical isomorphisms are compatible.
-* `TauCeti.AbsoluteRootData.cocharacterToFundamentalGroup_bijective`: for a group without roots,
-  such as a torus, `π₁(G)` is the cocharacter lattice.
+* `TauCeti.AbsoluteRootData.cocharacterToFundamentalGroup_bijective_of_isEmpty`: for a group
+  without roots, such as a torus, `π₁(G)` is the cocharacter lattice.
 
 ## References
 
@@ -102,14 +102,22 @@ theorem fundamentalGroupRepresentation_eq_galoisAction :
   rw [← h, mul_inv_rev, mul_inv_cancel_left]
   exact inv_mem hw
 
+/-- A Galois automorphism which acts trivially on the based root datum acts trivially on the
+algebraic fundamental group. -/
+theorem fundamentalGroupRepresentation_eq_one_of_galoisAction_eq_one
+    {σ : Field.absoluteGaloisGroup k} (h : D.galoisAction σ = 1) :
+    D.fundamentalGroupRepresentation σ = 1 := by
+  refine LinearMap.ext fun c ↦ ?_
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+  rw [fundamentalGroupRepresentation_eq_galoisAction, RootPairing.fundamentalGroupRepresentation_mk]
+  simp [h]
+
 /-- If the torus splits over the base field, then the Galois action on the algebraic fundamental
 group is trivial. -/
 theorem fundamentalGroupRepresentation_eq_one_of_split (h : splitTorusCommHopfAlgProperty k
-    (FiniteTypeCommHopfAlgCat.quotient H D.torus)) : D.fundamentalGroupRepresentation = 1 := by
-  refine MonoidHom.ext fun σ ↦ LinearMap.ext fun c ↦ ?_
-  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-  rw [fundamentalGroupRepresentation_mk, D.torusGaloisAction_eq_one_of_split_self h]
-  simp
+    (FiniteTypeCommHopfAlgCat.quotient H D.torus)) : D.fundamentalGroupRepresentation = 1 :=
+  MonoidHom.ext fun σ ↦ D.fundamentalGroupRepresentation_eq_one_of_galoisAction_eq_one <| by
+    rw [D.galoisAction_eq_one_of_split h, one_apply]
 
 /-! ### The projection from the cocharacters -/
 
@@ -154,7 +162,7 @@ theorem cocharacterToFundamentalGroup_cocharacterGaloisRepresentation
 
 /-- **The algebraic fundamental group of a group without roots**, such as a torus, is its
 cocharacter lattice. -/
-theorem cocharacterToFundamentalGroup_bijective [IsEmpty ι] :
+theorem cocharacterToFundamentalGroup_bijective_of_isEmpty [IsEmpty ι] :
     Function.Bijective D.cocharacterToFundamentalGroup :=
   ⟨LinearMap.ker_eq_bot.mp <| by
     rw [ker_cocharacterToFundamentalGroup, Set.range_eq_empty, Submodule.span_empty],
@@ -212,7 +220,8 @@ theorem fundamentalGroupEquiv_trans :
 /-- The canonical isomorphisms of algebraic fundamental groups compose, applied to a class. -/
 @[simp]
 theorem fundamentalGroupEquiv_fundamentalGroupEquiv_apply (c : D.fundamentalGroup) :
-    D'.fundamentalGroupEquiv D'' (D.fundamentalGroupEquiv D' c) = D.fundamentalGroupEquiv D'' c := by
+    D'.fundamentalGroupEquiv D'' (D.fundamentalGroupEquiv D' c) =
+      D.fundamentalGroupEquiv D'' c := by
   rw [← LinearEquiv.trans_apply, fundamentalGroupEquiv_trans]
 
 /-- The inverse of the canonical isomorphism is the canonical isomorphism in the other direction. -/

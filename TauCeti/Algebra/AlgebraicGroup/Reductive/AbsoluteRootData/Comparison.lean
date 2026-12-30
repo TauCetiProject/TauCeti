@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
-import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 
@@ -41,8 +40,9 @@ to a canonical isomorphism.
 
 ## Main results
 
-* `TauCeti.AbsoluteRootData.characterMulAut_mem_absoluteWeylGroup_iff`: the absolute Weyl group of
-  the torus is the Weyl group of the root datum.
+* `TauCeti.AbsoluteRootData.characterMulAut_mem_absoluteWeylGroup_iff`: an automorphism of the root
+  datum acts on the characters of the torus through the absolute Weyl group exactly when it belongs
+  to the Weyl group of the root datum.
 * `TauCeti.AbsoluteRootData.isConjugation_self_iff`: the automorphisms of one absolute root datum
   induced by conjugation are the Weyl group.
 * `TauCeti.AbsoluteRootData.existsUnique_isConjugation_map_base_eq`: exactly one equivalence is
@@ -123,26 +123,23 @@ private theorem toMulAut_autCongr_characterDatumEquiv (f : D.rootDatum.Aut) :
     LinearEquiv.congr_fun (D.rootDatum.equivMapDual_weightEquiv _ _) x
   have hsmul := (D.characterDatumEquiv.autCongr_smul f x).trans (he (f • x))
   rw [he] at hsmul
-  rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
-    ← Multiplicative.ofAdd_smul, hsmul, MulEquiv.trans_apply, MulEquiv.trans_apply,
-    MulEquiv.symm_symm, MulEquiv.multiplicativeAdditive_apply, toAdd_ofAdd, characterMulAut_apply,
-    characterMulEquiv_apply, MulEquiv.multiplicativeAdditive_symm_apply, ofMul_toMul,
-    ← Equiv.weightHom_apply, Equiv.weightHom_apply_eq_smul]
+  simp [← Multiplicative.ofAdd_smul, hsmul, ← Equiv.weightHom_apply_eq_smul]
 
 private theorem nontrivialAdjointWeights_taggedTorusRestriction :
     Derivation.nontrivialAdjointWeights D.taggedTorusRestriction =
       Set.range fun i ↦ Multiplicative.ofAdd (D.characterDatum.root i) := by
   ext χ
   obtain ⟨χ, rfl⟩ := D.characterTag.surjective χ
-  rw [(BialgHom.isConjugationEquiv_domCongr _ _).apply_mem_nontrivialAdjointWeights_iff]
-  refine ((D.torus.mem_absoluteRoots_iff D.isTorus (χ := .ofMul χ)).symm.trans
-    D.mem_absoluteRoots_iff).trans (exists_congr fun i ↦ ?_)
+  have hχ := D.torus.mem_absoluteRoots_iff D.isTorus (χ := .ofMul χ)
+  rw [toMul_ofMul] at hχ
+  rw [(BialgHom.isConjugationEquiv_domCongr _ _).apply_mem_nontrivialAdjointWeights_iff, ← hχ,
+    D.mem_absoluteRoots_iff]
+  refine exists_congr fun i ↦ ?_
   simp only [mapDual_root_apply, _root_.Equiv.refl_symm, _root_.Equiv.refl_apply,
     MulEquiv.multiplicativeAdditive_symm_apply, Multiplicative.ofAdd.injective.eq_iff]
 
-/-- **The absolute Weyl group of the torus is the Weyl group of the root datum**: an automorphism of
-the root datum acts on the characters of the torus through a point normalizing the torus exactly
-when it belongs to the Weyl group. -/
+/-- **An automorphism of the root datum acts on the characters of the torus through the absolute
+Weyl group exactly when it belongs to the Weyl group of the root datum.** -/
 theorem characterMulAut_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
     D.characterMulAut f.weightEquiv ∈ D.torus.absoluteWeylGroup D.isTorus ↔
       f ∈ D.rootDatum.weylGroup := by

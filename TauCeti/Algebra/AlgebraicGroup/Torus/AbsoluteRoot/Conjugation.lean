@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 
 /-!
@@ -113,9 +113,8 @@ theorem IsCharacterConjugation.mem_absoluteRoots_iff (h : IsCharacterConjugation
   rw [HopfIdeal.mem_absoluteRoots_iff, HopfIdeal.mem_absoluteRoots_iff, toMul_ofMul, toMul_ofMul]
   exact BialgHom.IsConjugationEquiv.apply_mem_nontrivialAdjointWeights_iff h
 
-/-- **The absolute Galois group preserves the isomorphisms induced by conjugation.** If `u` is the
-pullback of characters along conjugation by `g`, then `σ ∘ u ∘ σ⁻¹` is the pullback along
-conjugation by `σ(g)`. -/
+/-- **The absolute Galois group preserves the isomorphisms induced by conjugation**: if `u` is
+induced by conjugation, then so is `σ ∘ u ∘ σ⁻¹`. -/
 theorem IsCharacterConjugation.conj_galois (h : IsCharacterConjugation hT hT' u)
     (σ : Field.absoluteGaloisGroup k) :
     IsCharacterConjugation hT hT' (((MulDistribMulAction.toMulAut _ _ σ).symm.trans u).trans

@@ -74,19 +74,19 @@ theorem isConjugationEquiv_iff {u : X ≃* Y} :
   Iff.rfl
 
 variable (π) in
-/-- The identity of the character group is induced by conjugation by the unit. -/
+/-- The identity of the character group is induced by conjugation. -/
 theorem isConjugationEquiv_refl : π.IsConjugationEquiv π (.refl X) :=
   ⟨1, by ext; simp⟩
 
 variable (π) in
-/-- Relabelling the characters of `D(X)` along `u` is induced by conjugation by the unit. -/
+/-- Relabelling the characters of `D(X)` along `u` is induced by conjugation. -/
 theorem isConjugationEquiv_domCongr (u : X ≃* Y) :
     π.IsConjugationEquiv ((MonoidAlgebra.domCongrBialgEquiv R R u).toBialgHom.comp π) u :=
   ⟨1, by
     rw [HopfAlgebra.pointConjugationAlgHom_one, AlgHom.comp_id, comp_toAlgHom,
       MonoidAlgebra.domCongrBialgEquiv_toAlgHom]⟩
 
-/-- If `u` is induced by conjugation by `g`, then `u⁻¹` is induced by conjugation by `g⁻¹`. -/
+/-- The inverse of an isomorphism induced by conjugation is induced by conjugation. -/
 theorem IsConjugationEquiv.symm {u : X ≃* Y} (h : π.IsConjugationEquiv ρ u) :
     ρ.IsConjugationEquiv π u.symm := by
   obtain ⟨g, hg⟩ := h

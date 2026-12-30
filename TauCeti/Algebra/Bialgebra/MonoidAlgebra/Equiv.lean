@@ -49,7 +49,7 @@ reindexing as an algebra equivalence. -/]
 theorem domCongrBialgEquiv_toAlgHom (e : M ≃* N) :
     (domCongrBialgEquiv R A e).toBialgHom.toAlgHom = (domCongr R A e).toAlgHom :=
   -- The bialgebra equivalence is built with `BialgEquiv.ofAlgEquiv` from `domCongr`.
-  rfl
+  (rfl)
 
 end MonoidAlgebra
 
