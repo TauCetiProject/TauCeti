@@ -21,14 +21,16 @@ file studies the part of `F_A` with exponents `n ≡ k` modulo `m`, divided by i
   ∏ j, (q; q)_{k j} / (q; q)_{n j}`, where `n ≥ k`.
 
 It has constant coefficient `1`, and its exponents lie in `m ℕ^ι`. The sum `F_A` is recovered from
-the series with `0 ≤ k j < m`. For these `k` the series `H = t ^ k F_{A,m,k}` satisfies the system
-of `q`-difference equations of order `m`
+the series with `0 ≤ k j < m`, for every unit `q`. If moreover every `1 - q ^ n` with `n > 0` is a
+unit, then for these `k` the series `H = t ^ k F_{A,m,k}` satisfies the system of `q`-difference
+equations of order `m`
 
 `∏ s < m, (1 - q ^ (-s) σ_j) H =
   (-1) ^ (m A j j) q ^ (A j j m (m + 1) / 2) t_j ^ m σ^{m A_{*, j}} H`,
 
 one for each `j`, where `σ_j` is the `q`-shift of the variable `t j` and `A_{*, j}` is the `j`-th
-column of `A`. It is the only solution with exponents in `k + m ℕ^ι` and coefficient `1` at `t ^ k`.
+column of `A`. Under the same hypothesis it is the only solution with exponents in `k + m ℕ^ι` and
+coefficient `1` at `t ^ k`.
 For `m = 1` this is the first order system of `F_A`.
 
 The quotient `(q; q)_{k j} / (q; q)_{k j + p}` is `1 / (q ^ (k j + 1); q)_p`, and the definition
@@ -46,9 +48,10 @@ and the laws for coefficient homomorphisms, inversion of `q`, permutations and b
 * `TauCeti.coeff_monomial_mul_congruenceNahmSeries`,
   `TauCeti.sum_monomial_mul_congruenceNahmSeries`: the part of `F_A` in one residue class, and `F_A`
   as the sum of these parts.
-* `TauCeti.aeval_torusScaleAlgHom_monomial_mul_congruenceNahmSeries`: the system of order `m`.
+* `TauCeti.aeval_torusScaleAlgHom_monomial_mul_congruenceNahmSeries`: the system of order `m`,
+  when every `1 - q ^ n` with `n > 0` is a unit.
 * `TauCeti.eq_monomial_mul_congruenceNahmSeries_iff`: the system, the support and the initial
-  coefficient characterize `t ^ k F_{A,m,k}`.
+  coefficient characterize `t ^ k F_{A,m,k}`, under the same hypothesis.
 * `TauCeti.exists_expand_eq_congruenceNahmSeries`: `F_{A,m,k}` is a power series in the `t j ^ m`.
 
 ## References
@@ -132,6 +135,13 @@ theorem sum_monomial_mul_congruenceNahmSeries [DecidableEq ι] (A : Matrix ι ι
 
 /-! ### The system of order `m` -/
 
+/-- The value of the operator `(X; q⁻¹)_m` of order `m` at `q ^ (d + m)`. -/
+private theorem eval_qPochhammer_X_C_inv (q : Rˣ) (d m : ℕ) :
+    (qPochhammer Polynomial.X (Polynomial.C (↑q⁻¹ : R)) m).eval ((q : R) ^ (d + m)) =
+      qPochhammer ((q : R) ^ (d + 1)) q m := by
+  rw [Polynomial.eval_qPochhammer, Polynomial.eval_X, Polynomial.eval_C, pow_add,
+    qPochhammer_mul_pow_inv, ← pow_succ]
+
 /-- **The `q`-difference system of order `m`.** For a symmetric integral matrix `A`, a unit `q` such
 that every `1 - q ^ n` with `n > 0` is a unit, and an exponent `k` with `k j < m`, the series
 `H = t ^ k F_{A,m,k}` satisfies
@@ -170,8 +180,7 @@ theorem aeval_torusScaleAlgHom_monomial_mul_congruenceNahmSeries [DecidableEq ι
     have hdot : (m • A.col j) ⬝ᵥ (fun i ↦ (n i : ℤ)) = m * (A.col j ⬝ᵥ fun i ↦ (n i : ℤ)) := by
       rw [smul_dotProduct, nsmul_eq_mul]
     rw [mul_left_comm, hH, mul_left_comm (u : R), coeff_torusScale_eq_zpow_dotProduct,
-      mul_left_comm (u : R), hH, hdot, Polynomial.eval_qPochhammer, Polynomial.eval_X,
-      Polynomial.eval_C, add_comm m, pow_add, qPochhammer_mul_pow_inv, ← pow_succ]
+      mul_left_comm (u : R), hH, hdot, add_comm m, eval_qPochhammer_X_C_inv]
     simp only [hiff]
     split_ifs
     · exact qPochhammer_mul_coeff_single_add_formalNahmSeries hA hq j m n
@@ -216,11 +225,8 @@ theorem eq_monomial_mul_congruenceNahmSeries_iff [DecidableEq ι] {A : Matrix ι
       exact hj ((hn j).eq_of_lt_of_lt (hk j) h).symm
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le' hmj
     refine .inr ⟨j, IsUnit.isRegular ?_ |>.left⟩
-    rw [Polynomial.eval_qPochhammer, Polynomial.eval_X, Polynomial.eval_C, hd, pow_add,
-      qPochhammer_mul_pow_inv, ← pow_succ, isUnit_qPochhammer_iff]
-    intro i _
-    rw [← pow_add, add_right_comm]
-    exact hq _
+    rw [hd, eval_qPochhammer_X_C_inv]
+    exact (isUnit_qPochhammer_pow_succ_iff _ d m).2 fun i _ ↦ hq (d + i)
   · obtain ⟨i, hi⟩ := not_forall.1 hn
     exact .inl ((h2 n i hi).trans (hsupp n i hi).symm)
 

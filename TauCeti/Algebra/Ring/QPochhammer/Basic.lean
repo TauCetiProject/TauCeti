@@ -77,7 +77,8 @@ factorial.
 * `TauCeti.qFactorial_base_zero`, `TauCeti.qFactorial_dvd_of_le`, `TauCeti.isUnit_qFactorial_iff`:
   `q = 0` specialization, divisibility by index, and unit characterization for `[n]_q!`.
 * `TauCeti.qPochhammer_base_zero`, `TauCeti.qPochhammer_dvd_of_le`,
-  `TauCeti.isUnit_qPochhammer_iff`, `TauCeti.isUnit_qPochhammer_self_iff`: `q = 0` specialization,
+  `TauCeti.isUnit_qPochhammer_iff`, `TauCeti.isUnit_qPochhammer_pow_succ_iff`,
+  `TauCeti.isUnit_qPochhammer_self_iff`: `q = 0` specialization,
   divisibility by index, and unit characterizations for `(x; q)_n` and `(q; q)_n`.
 * `TauCeti.qPochhammer_inv`, `TauCeti.qPochhammer_inv_self`: for units `x` and `q`,
   `(x⁻¹; q⁻¹)_n = (-1) ^ n x⁻ⁿ q^{-n(n-1)/2} (x; q)_n`, and in particular
@@ -441,10 +442,15 @@ theorem isUnit_qPochhammer_iff (x q : R) (n : ℕ) :
     IsUnit (qPochhammer x q n) ↔ ∀ i < n, IsUnit (1 - x * q ^ i) := by
   simp [qPochhammer_def, IsUnit.prod_iff]
 
+/-- `(q ^ (m + 1); q)_n` is a unit if and only if each `1 - q ^ (m + i + 1)` (`i < n`) is a unit. -/
+theorem isUnit_qPochhammer_pow_succ_iff (q : R) (m n : ℕ) :
+    IsUnit (qPochhammer (q ^ (m + 1)) q n) ↔ ∀ i < n, IsUnit (1 - q ^ (m + i + 1)) := by
+  simp only [isUnit_qPochhammer_iff, ← pow_add, add_right_comm]
+
 /-- `(q; q)_n` is a unit if and only if each `1 - q ^ (i + 1)` (`i < n`) is a unit. -/
 theorem isUnit_qPochhammer_self_iff (q : R) (n : ℕ) :
     IsUnit (qPochhammer q q n) ↔ ∀ i < n, IsUnit (1 - q ^ (i + 1)) := by
-  simp [qPochhammer_self, IsUnit.prod_iff]
+  simpa using isUnit_qPochhammer_pow_succ_iff q 0 n
 
 end CommRing
 

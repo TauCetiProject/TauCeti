@@ -24,10 +24,11 @@ the coefficient of `t ^ n` by `q ^ (∑ i, a i * n i)`.
 
 The `q`-shifts are the operators in which linear `q`-difference equations are written. Let `P_j` be
 a polynomial for each variable. The system `P_j(σ_j) f = c_j t_j ^ m_j σ^{a_j} f`, one equation for
-each variable, is a recursion for the coefficients of `f`. With `m_j > 0` it determines `f` from the
-coefficients at those exponents `n` for which every `P_j(q ^ n_j)` is a zero divisor. For the first
-order systems `f - σ_j f = c_j t_j σ^{a_j} f` this is the constant coefficient alone, if no
-`1 - q ^ n` with `n > 0` is a zero divisor.
+each variable, says that `P_j(q ^ n_j)` times the coefficient of `f` at `n` vanishes for
+`n_j < m_j`, and that the coefficients satisfy a recursion in steps of `m_j` in the direction of
+`t_j`. With `m_j > 0` it determines `f` from the coefficients at those exponents `n` for which every
+`P_j(q ^ n_j)` is a zero divisor. For the first order systems `f - σ_j f = c_j t_j σ^{a_j} f` this
+is the constant coefficient alone, if no `1 - q ^ n` with `n > 0` is a zero divisor.
 
 If a solution `f` is invertible, its quotients `F a = σ^a f / f` satisfy the cocycle law
 `F (a + b) = F a * σ^a (F b)`, the normalization `F 0 = 1` and the equations
@@ -152,16 +153,6 @@ theorem map_torusScale (φ : R →+* S) (q : Rˣ) (a : σ → ℤ) (f : MvPowerS
   ext n
   simp [← map_zpow]
 
-/-- The exponent in the shift of the single variable `X j`. -/
-private theorem sum_single_one_mul [DecidableEq σ] (j : σ) (n : σ →₀ ℕ) :
-    (n.sum fun i m ↦ (Pi.single j 1 : σ → ℤ) i * m) = n j := by
-  simp +contextual [Finsupp.sum, Pi.single_apply, eq_comm]
-
-/-- The shift of the single variable `X j` multiplies the coefficient of `X ^ n` by `q ^ n j`. -/
-theorem coeff_torusScale_single [DecidableEq σ] (q : Rˣ) (j : σ) (f : MvPowerSeries σ R)
-    (n : σ →₀ ℕ) : coeff n (torusScale q (Pi.single j 1) f) = (q : R) ^ n j * coeff n f := by
-  rw [coeff_torusScale, sum_single_one_mul, zpow_natCast, Units.val_pow_eq_pow_val]
-
 /-- The `q`-shift by an integer vector as an `R`-algebra endomorphism. Polynomials in it are the
 constant coefficient operators of higher order `q`-difference equations. -/
 noncomputable def torusScaleAlgHom (q : Rˣ) (a : σ → ℤ) :
@@ -175,6 +166,7 @@ theorem torusScaleAlgHom_apply (q : Rˣ) (a : σ → ℤ) (f : MvPowerSeries σ 
 
 /-- A polynomial `P` in the `q`-shift by `a` multiplies the coefficient of `X ^ n` by the value of
 `P` at `q ^ (∑ i, a i * n i)`. -/
+@[simp]
 theorem coeff_aeval_torusScaleAlgHom (q : Rˣ) (a : σ → ℤ) (P : Polynomial R)
     (f : MvPowerSeries σ R) (n : σ →₀ ℕ) :
     coeff n (Polynomial.aeval (torusScaleAlgHom q a).toLinearMap P f) =
@@ -198,11 +190,21 @@ theorem coeff_aeval_torusScaleAlgHom_single [DecidableEq σ] (q : Rˣ) (j : σ) 
     (f : MvPowerSeries σ R) (n : σ →₀ ℕ) :
     coeff n (Polynomial.aeval (torusScaleAlgHom q (Pi.single j 1)).toLinearMap P f) =
       P.eval ((q : R) ^ n j) * coeff n f := by
-  rw [coeff_aeval_torusScaleAlgHom, sum_single_one_mul, zpow_natCast, Units.val_pow_eq_pow_val]
+  have h : (n.sum fun i m ↦ (Pi.single j 1 : σ → ℤ) i * m) = n j := by
+    simp +contextual [Finsupp.sum, Pi.single_apply, eq_comm]
+  rw [coeff_aeval_torusScaleAlgHom, h, zpow_natCast, Units.val_pow_eq_pow_val]
+
+/-- The shift of the single variable `X j` multiplies the coefficient of `X ^ n` by `q ^ n j`. -/
+theorem coeff_torusScale_single [DecidableEq σ] (q : Rˣ) (j : σ) (f : MvPowerSeries σ R)
+    (n : σ →₀ ℕ) : coeff n (torusScale q (Pi.single j 1) f) = (q : R) ^ n j * coeff n f := by
+  have h := coeff_aeval_torusScaleAlgHom_single q j Polynomial.X f n
+  rwa [Polynomial.aeval_X, AlgHom.toLinearMap_apply, torusScaleAlgHom_apply,
+    Polynomial.eval_X] at h
 
 /-- The `q`-difference equation `P(σ_j) f = c X_j ^ m σ^a f`, with a polynomial `P` in the shift
-`σ_j` of the variable `X_j`, is a recursion for the coefficients of `f` in steps of `m` in the
-direction of `X_j`. -/
+`σ_j` of the variable `X_j`, holds exactly when `P(q ^ n_j)` times the coefficient of `f` at `n`
+vanishes for every `n` with `n_j < m`, and the coefficients satisfy a recursion in steps of `m` in
+the direction of `X_j`. -/
 theorem aeval_torusScaleAlgHom_single_eq_iff [DecidableEq σ] {q : Rˣ} {j : σ} {P : Polynomial R}
     {c : R} {m : ℕ} {a : σ → ℤ} {f : MvPowerSeries σ R} :
     Polynomial.aeval (torusScaleAlgHom q (Pi.single j 1)).toLinearMap P f =

@@ -195,9 +195,7 @@ theorem map_congruenceNahmSeries (φ : R →+* S) (A : Matrix ι ι ℤ) {q : R�
   have h (a b : ℕ) : φ (Ring.inverse (qPochhammer ((q : R) ^ (a + 1)) q b)) =
       Ring.inverse (qPochhammer (φ q ^ (a + 1)) (φ q) b) := by
     rw [← map_pow, ← map_qPochhammer]
-    refine ((isUnit_qPochhammer_iff _ _ b).2 fun i _ ↦ ?_).map_ringInverse φ
-    rw [← pow_add, add_right_comm]
-    exact hq _
+    exact ((isUnit_qPochhammer_pow_succ_iff _ a b).2 fun i _ ↦ hq (a + i)).map_ringInverse φ
   have hu (u : Rˣ) : φ u = (Units.map (φ : R →* S) u : S) := (Units.coe_map _ u).symm
   have h1 : Units.map (φ : R →* S) (-1) = -1 := by ext; simp
   rw [coeff_map, coeff_congruenceNahmSeries, coeff_congruenceNahmSeries, apply_ite φ, map_mul,
@@ -238,15 +236,14 @@ theorem qPochhammer_mul_coeff_single_add_formalNahmSeries {A : Matrix ι ι ℤ}
   have hprod : qPochhammer ((q : R) ^ (n j + 1)) q m *
       ∏ i, Ring.inverse (qPochhammer (q : R) q ((Finsupp.single j m + n : ι →₀ ℕ) i)) =
         ∏ i, Ring.inverse (qPochhammer (q : R) q (n i)) := by
-    have hu := (isUnit_qPochhammer_self_iff (q : R) (n j + m)).2 fun i _ ↦ hq i
-    rw [← qPochhammer_self_mul_qPochhammer_pow_succ] at hu
     rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ j),
       ← Finset.mul_prod_erase Finset.univ (fun i ↦ Ring.inverse (qPochhammer (q : R) q (n i)))
         (Finset.mem_univ j), ← mul_assoc]
     congr 1
     · rw [add_apply, Finsupp.single_eq_same, add_comm m (n j),
         ← qPochhammer_self_mul_qPochhammer_pow_succ, Ring.mul_inverse_rev, ← mul_assoc,
-        Ring.mul_inverse_cancel _ (isUnit_of_mul_isUnit_right hu), one_mul]
+        Ring.mul_inverse_cancel _
+          ((isUnit_qPochhammer_pow_succ_iff _ (n j) m).2 fun i _ ↦ hq (n j + i)), one_mul]
     · refine Finset.prod_congr rfl fun i hi ↦ ?_
       simp [(Finset.ne_of_mem_erase hi).symm]
   have hunit (d e c : ℤ) :
@@ -363,18 +360,6 @@ theorem FormalNahmDatum.formalNahmSeries_blockSum (F : FormalNahmDatum ι) (F' :
 
 /-! ### Inversion of `q` and Euler products -/
 
-/-- The sign with exponent `diag(1 - A) ⬝ᵥ n` in terms of the sign with exponent `diag(A) ⬝ᵥ n`. -/
-theorem _root_.Matrix.neg_one_zpow_diag_one_sub_dotProduct [DecidableEq ι] {G : Type*} [Group G]
-    [HasDistribNeg G] (A : Matrix ι ι ℤ) (n : ι → ℕ) :
-    (-1 : G) ^ ((1 - A).diag ⬝ᵥ fun i ↦ (n i : ℤ)) =
-      (-1) ^ (A.diag ⬝ᵥ fun i ↦ (n i : ℤ)) * (-1) ^ ∑ i, n i := by
-  have h : (1 - A).diag ⬝ᵥ (fun i ↦ (n i : ℤ)) =
-      -(A.diag ⬝ᵥ fun i ↦ (n i : ℤ)) + ((∑ i, n i : ℕ) : ℤ) := by
-    rw [diag_sub, diag_one, sub_dotProduct, one_dotProduct]
-    push_cast
-    ring
-  rw [h, _root_.zpow_add, _root_.zpow_neg, ← _root_.inv_zpow, inv_neg_one, zpow_natCast]
-
 /-- **Inversion of `q`** exchanges the matrices `A` and `1 - A`:
 `F_{A,m,k}(t, q⁻¹) = F_{1 - A,m,k}(t, q)`. -/
 theorem congruenceNahmSeries_inv [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A.IsSymm) (q : Rˣ)
@@ -403,8 +388,11 @@ theorem congruenceNahmSeries_inv [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A
     have h := ringInverse_qPochhammer_inv (q ^ (k i + 1)) q (n i)
     rw [← inv_pow, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val] at h
     rw [h, pow_add _ (_ * _), pow_mul, mul_assoc ((-1 : R) ^ n i)]
-  rw [coeff_congruenceNahmSeries, coeff_congruenceNahmSeries, hexp,
-    neg_one_zpow_diag_one_sub_dotProduct]
+  have hsign : (-1 : Rˣ) ^ ((1 - A).diag ⬝ᵥ fun i ↦ (n i : ℤ)) =
+      (-1) ^ (A.diag ⬝ᵥ fun i ↦ (n i : ℤ)) * (-1) ^ ∑ i, n i := by
+    rw [diag_sub, diag_one, sub_dotProduct, one_dotProduct, ← Nat.cast_sum, _root_.zpow_sub,
+      zpow_natCast, ← _root_.inv_zpow, inv_neg_one, mul_comm]
+  rw [coeff_congruenceNahmSeries, coeff_congruenceNahmSeries, hexp, hsign]
   refine if_congr .rfl ?_ rfl
   simp only [hinv, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, _root_.zpow_add,
     zpow_natCast, _root_.inv_zpow', Units.val_mul, Units.val_pow_eq_pow_val, Units.val_neg,
