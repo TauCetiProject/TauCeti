@@ -43,6 +43,14 @@ theorem coeff_modByMonic_X_pow_half (f : R[X]) (d k : ℕ) :
   · exact coeff_modByMonic_X_pow f (by omega)
   · exact coeff_modByMonic_X_pow_of_le f (by omega)
 
+/-- Multiplying by `X ^ j` and raising the reflection bound by `2 * j` commutes with truncation
+below half the bound. -/
+theorem X_pow_mul_modByMonic_X_pow_half (f : R[X]) (j d : ℕ) :
+    (X ^ j * f) %ₘ X ^ ((2 * j + d + 1) / 2) = X ^ j * (f %ₘ X ^ ((d + 1) / 2)) := by
+  ext k
+  simp only [coeff_modByMonic_X_pow_half, coeff_X_pow_mul']
+  grind
+
 /-- At a positive reflection bound, truncation has degree strictly below half that bound,
 including when the remainder is zero. -/
 theorem two_mul_natDegree_modByMonic_X_pow_half_lt (f : R[X]) {d : ℕ} (hd : 0 < d) :
