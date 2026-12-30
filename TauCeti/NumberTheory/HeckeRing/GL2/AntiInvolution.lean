@@ -69,11 +69,9 @@ theorem bar_mem_doubleCoset_of_forall_primitive {H : Subgroup (GL (Fin 2) ℚ)}
       ι.bar x₀ hx₀ ∈ DoubleCoset.doubleCoset x₀ H H)
     (x : GL (Fin 2) ℚ) (hx : x ∈ Delta0 N) :
     ι.bar x hx ∈ DoubleCoset.doubleCoset x H H := by
-  obtain ⟨A, hA, hxdet, hAN, hAunit⟩ := (mem_Delta0_iff N).mp hx
+  obtain ⟨A, hA, -⟩ := (mem_Delta0_iff N).mp hx
+  obtain ⟨hA_det_pos, hAN, hAunit⟩ := (mem_Delta0_iff_of_coe_eq N hA).mp hx
   have hAco : Int.gcd (A 0 0) N = 1 := Int.isUnit_intCast_iff_gcd_eq_one.mp hAunit
-  have hA_det_pos : 0 < A.det := by
-    rw [← Int.cast_pos (R := ℚ), Int.cast_det, ← hA]
-    exact hxdet
   -- divide the witness by the gcd `d` of its four entries
   set d : ℕ := Nat.gcd (Nat.gcd (A 0 0).natAbs (A 0 1).natAbs)
     (Nat.gcd (A 1 0).natAbs (A 1 1).natAbs) with hd_def
@@ -89,9 +87,8 @@ theorem bar_mem_doubleCoset_of_forall_primitive {H : Subgroup (GL (Fin 2) ℚ)}
     exact_mod_cast hA₀_det_pos.ne'
   set x₀ : GL (Fin 2) ℚ := Matrix.GeneralLinearGroup.mkOfDetNeZero _ hA₀_det_ne
   have hx₀_val : (x₀ : Matrix (Fin 2) (Fin 2) ℚ) = A₀.map (Int.cast : ℤ → ℚ) := by simp [x₀]
-  have hx₀ : x₀ ∈ Delta0 N := (mem_Delta0_iff N).mpr ⟨A₀, hx₀_val,
-    by rw [hx₀_val, ← Int.cast_det]; exact_mod_cast hA₀_det_pos, hA₀N,
-    Int.isUnit_intCast_iff_gcd_eq_one.mpr hA₀co⟩
+  have hx₀ : x₀ ∈ Delta0 N := (mem_Delta0_iff_of_coe_eq N hx₀_val).mpr
+    ⟨hA₀_det_pos, hA₀N, Int.isUnit_intCast_iff_gcd_eq_one.mpr hA₀co⟩
   -- the scalar `d` lies in `Δ₀(N)` and is central
   let s : GL (Fin 2) ℚ := natDiagGL 2 (fun _ ↦ d)
   have hs : s ∈ Delta0 N := natDiagGL_mem_Delta0_of_coprime N _ fun _ ↦ hdN

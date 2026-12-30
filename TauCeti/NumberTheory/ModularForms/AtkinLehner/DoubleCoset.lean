@@ -142,9 +142,7 @@ private lemma mem_Delta0_of_eq_atkinLehnerConj {Q m a b c d p q r s : ℤ} {β :
     (hB : B = atkinLehnerConj Q m a b c d p q r s)
     (hβB : (β : Matrix (Fin 2) (Fin 2) ℚ) = B.map (Int.cast : ℤ → ℚ)) (hdet : 0 < B.det)
     (hB00 : IsCoprime (B 0 0) (Q * m)) : β ∈ Delta0 N := by
-  refine (mem_Delta0_iff N).mpr ⟨B, hβB, ?_, ?_, ?_⟩
-  · rw [hβB, ← Int.cast_det]
-    exact_mod_cast hdet
+  refine (mem_Delta0_iff_of_coe_eq N hβB).mpr ⟨hdet, ?_, ?_⟩
   · rw [hN, hB]
     simp only [atkinLehnerConj, of_apply, cons_val', cons_val_zero, cons_val_one, empty_val',
       cons_val_fin_one]
@@ -166,8 +164,7 @@ theorem IsAtkinLehnerMatrix.inv_mul_mul_mem_doubleCoset [NeZero N] (hQN : Q ∣ 
     obtain ⟨m, hm⟩ := hQN
     apply NeZero.ne N
     simpa [hQ] using hm
-  obtain ⟨A₁, hA₁, hdet_pos, ⟨r, hr⟩, hAunit⟩ := (mem_Delta0_iff N).mp hα
-  obtain rfl : A = A₁ := Matrix.map_injective Int.cast_injective (hA.symm.trans hA₁)
+  obtain ⟨hApos, ⟨r, hr⟩, hAunit⟩ := (mem_Delta0_iff_of_coe_eq N hA).mp hα
   have hsQ : IsCoprime (A 1 1) (Q : ℤ) := Int.isCoprime_iff_gcd_eq_one.mpr
     (gcd_apply_one_one_eq_one Q A (hr ▸ (Int.natCast_dvd_natCast.mpr hQN).mul_right r) hAdet)
   obtain ⟨m, hm⟩ := hQN
@@ -188,14 +185,11 @@ theorem IsAtkinLehnerMatrix.inv_mul_mul_mem_doubleCoset [NeZero N] (hQN : Q ∣ 
     rw [Matrix.det_mul, Matrix.det_mul, h.det_eq, mul_comm] at hdetB
     exact mul_right_cancel₀ hQ' hdetB
   have hBunit : (B.map (Int.cast : ℤ → ℚ)).det ≠ 0 := by
-    rw [← Int.cast_det, hdetB, Int.cast_det, ← hA]
-    exact hdet_pos.ne'
+    rw [← Int.cast_det, hdetB]
+    exact_mod_cast hApos.ne'
   have hβB : (β : Matrix (Fin 2) (Fin 2) ℚ) = B.map (Int.cast : ℤ → ℚ) :=
     val_inv_mul_mul_eq_of_mul_eq_mul hw hA hWB hBunit
   -- coprimality of the diagonal entries of `A` with the level
-  have hApos : 0 < A.det := by
-    rw [← Int.cast_pos (R := ℚ), Int.cast_det, ← hA]
-    exact hdet_pos
   have hpN : IsCoprime (A 0 0) ((Q : ℤ) * m) := by
     rw [← hN]
     exact Int.isCoprime_iff_gcd_eq_one.mpr (Int.isUnit_intCast_iff_gcd_eq_one.mp hAunit)

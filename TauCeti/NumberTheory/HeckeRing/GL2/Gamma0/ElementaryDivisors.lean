@@ -193,14 +193,9 @@ theorem mem_doubleCoset_of_det_eq_of_dvd_iff [NeZero N] {α β : GL (Fin 2) ℚ}
     (hB : (β : Matrix (Fin 2) (Fin 2) ℚ) = B.map (Int.cast : ℤ → ℚ)) (hdet : B.det = A.det)
     (hdvd : ∀ e : ℤ, (∀ i j, e ∣ A i j) ↔ ∀ i j, e ∣ B i j) :
     β ∈ DoubleCoset.doubleCoset α ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ)) := by
-  obtain ⟨A₁, hA₁, hαdet, hAN, hAunit⟩ := (mem_Delta0_iff N).mp hα
-  obtain rfl : A = A₁ := Matrix.map_injective Int.cast_injective (hA.symm.trans hA₁)
-  obtain ⟨B₁, hB₁, -, hBN, hBunit⟩ := (mem_Delta0_iff N).mp hβ
-  obtain rfl : B = B₁ := Matrix.map_injective Int.cast_injective (hB.symm.trans hB₁)
+  obtain ⟨hA_det_pos, hAN, hAunit⟩ := (mem_Delta0_iff_of_coe_eq N hA).mp hα
+  obtain ⟨-, hBN, hBunit⟩ := (mem_Delta0_iff_of_coe_eq N hB).mp hβ
   have hAco : Int.gcd (A 0 0) N = 1 := Int.isUnit_intCast_iff_gcd_eq_one.mp hAunit
-  have hA_det_pos : 0 < A.det := by
-    rw [← Int.cast_pos (R := ℚ), Int.cast_det, ← hA]
-    exact hαdet
   obtain ⟨d, A₀, B₀, hA₀_eq, hB₀_eq, hA₀_det_pos, hdet₀, hA₀N, hA₀co, hA₀_prim, hB₀N, hB₀co,
       hB₀_prim⟩ :=
     exists_primitive_quotients_of_dvd_iff N hdet hdvd hA_det_pos hAN hAco hBN

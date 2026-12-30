@@ -418,8 +418,7 @@ theorem intMatrix_toGL (A : Sigma0 N) :
 theorem toGL_mem_Delta0_iff (A : Sigma0 N) :
     toGL N A ∈ Delta0 N ↔ 0 < (A : Matrix (Fin 2) (Fin 2) ℤ).det := by
   obtain ⟨-, hAN, hAu⟩ := A.property
-  rw [mem_Delta0_iff, coe_toGL, ← Int.cast_det, Int.cast_pos]
-  refine ⟨fun ⟨_, _, h, _⟩ ↦ h, fun h ↦ ⟨A, rfl, h, hAN, hAu⟩⟩
+  simp [mem_Delta0_iff_of_coe_eq N (coe_toGL A), hAN, hAu]
 
 end Sigma0
 

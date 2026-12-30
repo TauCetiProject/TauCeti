@@ -132,15 +132,13 @@ private lemma mem_Gamma0_of_mul_mem_Delta0 (α : GL (Fin 2) ℚ) (A : Matrix (Fi
     (hτ11 : (N : ℤ) ∣ ((τ_N : Matrix (Fin 2) (Fin 2) ℤ) 1 1 - 1))
     (hmem : mapGL ℚ τ_N * α * mapGL ℚ γ₂' ∈ Delta0 N) :
     γ₂' ∈ Gamma0 N := by
-  obtain ⟨B, hB, -, hBN, -⟩ := (mem_Delta0_iff N).mp hmem
+  obtain ⟨-, hBN, -⟩ :=
+    (mem_Delta0_iff_of_coe_eq N (mapGL_mul_coe_eq_intMatrix 2 τ_N γ₂' α A hA)).mp hmem
   obtain ⟨hCN, hC11⟩ := dvd_and_gcd_of_Gamma_mul N (τ_N : Matrix (Fin 2) (Fin 2) ℤ) A
     hτ10 hτ11 hAN hA11
-  have hB_eq : B = (τ_N : Matrix (Fin 2) (Fin 2) ℤ) * A * (γ₂' : Matrix (Fin 2) (Fin 2) ℤ) :=
-    Matrix.map_injective Int.cast_injective
-      (hB.symm.trans (mapGL_mul_coe_eq_intMatrix 2 τ_N γ₂' α A hA))
   rw [mem_Gamma0_iff_dvd]
   exact dvd_apply_one_zero_of_dvd_mul N _ (γ₂' : Matrix (Fin 2) (Fin 2) ℤ)
-    (hB_eq ▸ hBN) hCN hC11
+    hBN hCN hC11
 
 /-- The hard inclusion of Lemma 3.29(3): an element `σ₁ α σ₂` of the level-one double coset
 that lies in `Δ₀(N)` already lies in the `Γ₀(N)`-double coset. -/
@@ -203,11 +201,8 @@ theorem doubleCoset_SLnZ_inter_Delta0_eq_doubleCoset_Gamma0_map
   -- the conclusion is an equation of *sets*, so the two spellings of `Γ₀(N)` may be exchanged
   -- by rewriting; the coset *types* of `CosetMap.lean` cannot (see `Gamma0Image_def`)
   rw [← Gamma0Image_def N]
-  obtain ⟨B, hB, -, hBN, -⟩ := (mem_Delta0_iff N).mp hα
-  -- `Δ₀(N)` already supplies an integral representative with `N ∣ c`, and `hA` identifies it
-  -- with `A`, so the divisibility need not be assumed
-  have hBA : B = A := Matrix.map_injective Int.cast_injective (hB.symm.trans hA)
-  have hAN : (N : ℤ) ∣ A 1 0 := hBA ▸ hBN
+  -- `N ∣ A 1 0` follows from `hα`, so it is not a hypothesis
+  obtain ⟨-, hAN, -⟩ := (mem_Delta0_iff_of_coe_eq N hA).mp hα
   have hA11 : Int.gcd (A 1 1) N = 1 := gcd_apply_one_one_eq_one N A hAN hdet
   ext x
   constructor
