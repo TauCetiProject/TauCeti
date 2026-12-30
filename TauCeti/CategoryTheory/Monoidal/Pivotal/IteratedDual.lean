@@ -105,6 +105,30 @@ private theorem parityFromZero_succ (r k : ℤ) (X : C) :
     rw [hstep]
     simp [Iso.trans_assoc]
 
+private theorem parityStep_hom_naturality (r k : ℤ) {X Y : C} (e : X ≅ Y) :
+    (parityStep r k X).hom ≫ (iteratedDualMapIso (r + 2 * (k + 1)) e).hom =
+      (iteratedDualMapIso (r + 2 * k) e).hom ≫ (parityStep r k Y).hom := by
+  simp only [parityStep, Iso.trans_hom, eqToIso.hom, Category.assoc]
+  rw [← eqToHom_iso_hom_naturality (fun n ↦ iteratedDualMapIso n e) (by omega),
+    iteratedDualPivotalIso_hom_naturality_assoc]
+
+private theorem parityFromZero_hom_naturality (r k : ℤ) {X Y : C} (e : X ≅ Y) :
+    (parityFromZero r X k).hom ≫ (iteratedDualMapIso (r + 2 * k) e).hom =
+      (iteratedDualMapIso (r + 2 * 0) e).hom ≫ (parityFromZero r Y k).hom := by
+  induction k using Int.inductionOn' (b := 0) with
+  | zero => simp [parityFromZero, Int.inductionOn'_self]
+  | succ j _ ih =>
+    simp only [parityFromZero_succ, Iso.trans_hom, Category.assoc]
+    rw [parityStep_hom_naturality, reassoc_of% ih]
+  | pred j _ ih =>
+    rw [← Iso.cancel_iso_hom_right _ _ (parityStep r (j - 1) Y), Category.assoc,
+      ← parityStep_hom_naturality, ← Category.assoc,
+      ← Iso.trans_hom (parityFromZero r X _) (parityStep r _ X), ← parityFromZero_succ,
+      Category.assoc, ← Iso.trans_hom (parityFromZero r Y _) (parityStep r _ Y),
+      ← parityFromZero_succ]
+    rw! [Int.sub_add_cancel]
+    exact ih
+
 /-- Evaluate the transport at a specified representative and integer index. -/
 private noncomputable def parityIsoAt (n r k : ℤ) (h : r + 2 * k = n) (X : C) :
     iteratedDual n X ≅ iteratedDual r X :=
@@ -122,6 +146,28 @@ noncomputable def iteratedDualParityIso (n : ℤ) (X : C) :
     iteratedDual n X ≅ iteratedDual (n : ZMod 2).val X :=
   parityIsoAt n (n : ZMod 2).val (n / 2)
     (by rw [ZMod.val_intCast]; exact Int.emod_add_mul_ediv n 2) X
+
+/-- Parity reduction commutes with isomorphisms of the generating object. -/
+@[reassoc]
+theorem iteratedDualParityIso_hom_naturality (n : ℤ) {X Y : C} (e : X ≅ Y) :
+    (iteratedDualParityIso n X).hom ≫ (iteratedDualMapIso (n : ZMod 2).val e).hom =
+      (iteratedDualMapIso n e).hom ≫ (iteratedDualParityIso n Y).hom := by
+  let r : ℤ := (n : ZMod 2).val
+  let k := n / 2
+  have hlevel : r + 2 * k = n := by
+    dsimp [r, k]
+    rw [ZMod.val_intCast]
+    exact Int.emod_add_mul_ediv n 2
+  have hinv : (parityFromZero r X k).inv ≫ (iteratedDualMapIso (r + 2 * 0) e).hom =
+      (iteratedDualMapIso (r + 2 * k) e).hom ≫ (parityFromZero r Y k).inv := by
+    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
+    exact (parityFromZero_hom_naturality r k e).symm
+  -- Both reductions use the same representative and transport index.
+  change (parityIsoAt n r k hlevel X).hom ≫ _ = _ ≫ (parityIsoAt n r k hlevel Y).hom
+  simp only [parityIsoAt, Iso.trans_hom, Iso.symm_hom, eqToIso.hom, Category.assoc]
+  rw [← eqToHom_iso_hom_naturality (fun m ↦ iteratedDualMapIso m e)
+    (show r + 2 * 0 = r by simp), reassoc_of% hinv,
+    eqToHom_iso_hom_naturality_assoc (fun m ↦ iteratedDualMapIso m e) hlevel.symm]
 
 @[simp]
 theorem iteratedDualParityIso_zero (X : C) : iteratedDualParityIso 0 X = Iso.refl X :=

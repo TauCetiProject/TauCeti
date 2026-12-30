@@ -69,6 +69,9 @@ theorem dual_def (L : ParityWord α) :
 @[simp] theorem dual_append (L M : ParityWord α) : dual (L ++ M) = dual M ++ dual L := by
   simp [dual]
 
+@[simp] theorem length_dual (L : ParityWord α) : L.dual.length = L.length := by
+  simp [dual]
+
 @[simp] theorem dual_dual (L : ParityWord α) : dual (dual L) = L := by
   have h : (1 + 1 : ZMod 2) = 0 := rfl
   simp [dual, List.map_reverse, List.map_map, Function.comp_def, add_assoc, h]
@@ -87,6 +90,10 @@ theorem dualPow_def (p : ZMod 2) (L : ParityWord α) :
 
 @[simp] theorem dualPow_one (L : ParityWord α) : dualPow 1 L = L.dual := by
   simp [dualPow]
+
+@[simp] theorem length_dualPow (p : ZMod 2) (L : ParityWord α) :
+    (dualPow p L).length = L.length := by
+  rcases p.eq_zero_or_eq_one with rfl | rfl <;> simp
 
 /-- A dual power shifts the parity used to test membership. -/
 @[simp] theorem mem_dualPow_iff (q : α × ZMod 2) (p : ZMod 2) (L : ParityWord α) :
@@ -230,6 +237,19 @@ def eval (f : α → C) (L : ParityWord α) : C :=
 @[simp] theorem eval_cons (f : α → C) (p : α × ZMod 2) (L : ParityWord α) :
     eval f (p :: L) = iteratedRightDual p.2.val (f p.1) ⊗ eval f L := (rfl)
 
+variable {f g : α → C}
+
+/-- The ordered tensor of the isomorphisms induced on the parity representatives. -/
+def evalIso (e : ∀ a, f a ≅ g a) (L : ParityWord α) : eval f L ≅ eval g L :=
+  listTensorMapIso (fun p : α × ZMod 2 ↦ iteratedRightDualMapIso p.2.val (e p.1)) L
+
+@[simp] theorem evalIso_nil (e : ∀ a, f a ≅ g a) : evalIso e [] = Iso.refl (𝟙_ C) :=
+  listTensorMapIso_nil _
+
+@[simp] theorem evalIso_cons (e : ∀ a, f a ≅ g a) (p : α × ZMod 2) (L : ParityWord α) :
+    evalIso e (p :: L) = iteratedRightDualMapIso p.2.val (e p.1) ⊗ᵢ evalIso e L :=
+  listTensorMapIso_cons _ p L
+
 /-- The tensor comparison for concatenation of evaluated parity words. -/
 def evalAppendIso (f : α → C) (L M : ParityWord α) :
     eval f (L ++ M) ≅ eval f L ⊗ eval f M :=
@@ -271,6 +291,25 @@ noncomputable def evalParityIso (f : α → C) :
 @[simp] theorem evalParityIso_cons (f : α → C) (p : α × ℤ) (L : WindingWord α) :
     evalParityIso f (p :: L) = iteratedDualParityIso p.2 (f p.1) ⊗ᵢ evalParityIso f L :=
   listTensorMapIsoReindex_cons _ _ p L
+
+/-- Parity reduction of a winding boundary commutes with isomorphisms of its generators. -/
+@[reassoc]
+theorem evalParityIso_hom_naturality {f g : α → C} (e : ∀ a, f a ≅ g a) (L : WindingWord α) :
+    (evalParityIso f L).hom ≫ (ParityWord.evalIso e L.toParity).hom =
+      (evalIso e L).hom ≫ (evalParityIso g L).hom := by
+  induction L with
+  | nil =>
+    change _ ≫ (ParityWord.evalIso e []).hom = _
+    rw [evalParityIso_nil f, ParityWord.evalIso_nil, evalIso_nil, evalParityIso_nil g]
+    rfl
+  | cons p L ih =>
+    -- The parity projection computes on cons without transporting the evaluation.
+    change _ ≫ (ParityWord.evalIso e ((p.1, (p.2 : ZMod 2)) :: toParity L)).hom = _
+    rw [evalParityIso_cons, ParityWord.evalIso_cons, evalIso_cons, evalParityIso_cons]
+    have h := congrArg₂ (fun h k ↦ h ⊗ₘ k)
+      (iteratedDualParityIso_hom_naturality p.2 (e p.1)) ih
+    simp only [iteratedDualMapIso_natCast, ← tensorHom_comp_tensorHom] at h
+    exact h
 
 /-- Parity reduction commutes with the tensor comparison for concatenation. -/
 theorem evalParityIso_trans_evalAppendIso (f : α → C) (L M : WindingWord α) :
