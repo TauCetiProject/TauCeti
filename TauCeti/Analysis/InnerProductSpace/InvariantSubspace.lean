@@ -12,7 +12,9 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 # Reducing subspaces of inner-product spaces
 
 A subspace reduces an endomorphism when both it and its orthogonal complement are invariant.
-For a symmetric endomorphism, invariance of the subspace alone is enough. When an orthogonal
+For a symmetric endomorphism, invariance of the subspace alone is enough; in particular a symmetric
+endomorphism preserves the orthogonal complement of each of its eigenvectors
+(`LinearMap.IsSymmetric.orthogonal_span_singleton_mem_invtSubmodule`). When an orthogonal
 projection exists, reduction is equivalently commutation with that projection; in particular the
 orthogonal projection onto a subspace invariant under a symmetric endomorphism commutes with it.
 More generally, an idempotent whose range and kernel are orthogonal both for the inner product and
@@ -83,6 +85,15 @@ theorem _root_.LinearMap.IsSymmetric.isReducing_iff_mem_invtSubmodule {A : Modul
     U.IsReducing A ↔ U ∈ A.invtSubmodule :=
   ⟨IsReducing.mem_invtSubmodule, fun hU ↦
     ⟨hU, hA.orthogonalComplement_mem_invtSubmodule hU⟩⟩
+
+/-- A symmetric endomorphism preserves the orthogonal complement of each of its eigenvectors. -/
+theorem _root_.LinearMap.IsSymmetric.orthogonal_span_singleton_mem_invtSubmodule
+    {A : Module.End 𝕜 E} (hA : A.IsSymmetric) {e : E} {c : 𝕜} (he : A e = c • e) :
+    (𝕜 ∙ e)ᗮ ∈ A.invtSubmodule :=
+  hA.orthogonalComplement_mem_invtSubmodule <| (mem_invtSubmodule A).2 fun x hx ↦ by
+    obtain ⟨d, rfl⟩ := mem_span_singleton.1 hx
+    rw [mem_comap, map_smul, he, smul_smul]
+    exact smul_mem _ _ (mem_span_singleton_self e)
 
 /-- A subspace admitting an orthogonal projection reduces an endomorphism exactly when its
 orthogonal projection commutes with that endomorphism. -/

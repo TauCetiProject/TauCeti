@@ -21,7 +21,10 @@ these evaluations detect whether an element of `k[A]` is zero, if `B` separates 
 support (`AddMonoidAlgebra.eq_zero_of_forall_lift_pairingChar_eq_zero`). More generally, two
 elements of a monoid algebra are equal if they have the same evaluations through a pairing that
 separates the elements of their supports (`MonoidAlgebra.eq_of_forall_lift_mul_flip_eq`, with the
-additive form `AddMonoidAlgebra.eq_of_forall_lift_mul_flip_eq`).
+additive form `AddMonoidAlgebra.eq_of_forall_lift_mul_flip_eq`). In particular, if the
+multiplicative maps from `G` to a domain separate the elements of `G`, then the algebra
+homomorphisms from `k[G]` to this domain separate the elements of `k[G]`
+(`MonoidAlgebra.eq_of_forall_algHom_apply_eq`).
 
 If `A` is a group, and `B` and `r` are trivial on a normal subgroup `T`, the evaluations factor
 through `k[A ⧸ T]`. They then detect whether the image of an element there is zero, if `B` separates
@@ -79,6 +82,17 @@ theorem MonoidAlgebra.eq_of_forall_lift_mul_flip_eq {R A G X : Type*} [CommSemir
       simpa [sub_mul, mul_assoc] using hx
   · simp only [Finset.mem_union, Finsupp.mem_support_iff, not_or, not_not] at hg
     rw [hg.1, hg.2]
+
+/-- **If characters separate the elements of a monoid, then points separate the elements of its
+monoid algebra.** Let `A` be a domain that is a faithful algebra over `R`. If the homomorphisms
+`G →* A` separate the elements of `G`, then the algebra homomorphisms `R[G] → A` separate the
+elements of `R[G]`. -/
+theorem MonoidAlgebra.eq_of_forall_algHom_apply_eq {R A G : Type*} [CommSemiring R] [CommRing A]
+    [IsDomain A] [Algebra R A] [FaithfulSMul R A] [Monoid G]
+    (hG : ∀ g g' : G, (∀ χ : G →* A, χ g = χ g') → g = g') {a b : MonoidAlgebra R G}
+    (h : ∀ f : MonoidAlgebra R G →ₐ[R] A, f a = f b) : a = b :=
+  eq_of_forall_lift_mul_flip_eq (A := A) (P := MonoidHom.eval) (r := 1) (by simp)
+    (Function.Injective.injOn fun g g' hg ↦ hG g g' (DFunLike.congr_fun hg)) fun _ ↦ h _
 
 namespace AddMonoidAlgebra
 
