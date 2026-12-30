@@ -59,22 +59,6 @@ theorem exists_diagonal_smul_mem_orbit (x : GL m K ⧸ integralGL O K m) :
   simpa [mul_assoc] using
     mul_mem (permutationGL_mem_integralGL (R := O) σ) (Subgroup.map_le_range _ _ hk)
 
-/-- An upper unitriangular matrix with entries in the image of `R` lifts to an upper unitriangular
-matrix over `R`. -/
-private theorem mem_integralGL_of_mem_upperUnitriangularGroup {R K : Type*} [CommRing R]
-    [CommRing K] [Algebra R K] {g : GL m K} (hg : g ∈ upperUnitriangularGroup m K)
-    (h : ∀ i j, (g : Matrix m m K) i j ∈ (algebraMap R K).range) : g ∈ integralGL R K m := by
-  choose a ha using h
-  replace hg := UpperUnitriangularGroup.mem_iff.1 hg
-  let A : Matrix m m R := of fun i j ↦ if i < j then a i j else if i = j then 1 else 0
-  have hA : A.IsUpperUnitriangular := (isUpperUnitriangular_iff _).2
-    ⟨fun i j hij ↦ by simp [A, not_lt.2 (le_of_lt hij), ne_of_gt hij], fun i ↦ by simp [A]⟩
-  refine mem_integralGL_iff.2 ⟨A, hA.isUnit_det, Matrix.ext fun i j ↦ ?_⟩
-  obtain hij | rfl | hij := lt_trichotomy i j
-  · simp [A, hij, ha]
-  · simp [A, hg.apply_diag]
-  · simp [A, not_lt.2 hij.le, hij.ne', hg.isUpperTriangular hij]
-
 /-- A diagonal matrix maps a point of the `N`-orbit of the base point into this orbit exactly when
 it is in `GL_m(R)`, the image of the invertible matrices over `R`. Here `R → K` can be any
 homomorphism of commutative rings. -/
@@ -105,16 +89,20 @@ theorem diagonal_smul_mem_orbit_iff {R K : Type*} [CommRing R] [CommRing K] [Alg
       obtain ⟨A, rfl⟩ := hh
       exact ⟨_, (GeneralLinearGroup.map_apply _ i j A).symm⟩
     -- `t⁻¹ g` is upper unitriangular with entries in the image of `R`, so it is integral too
-    have hw : (GeneralLinearGroup.diagonal t)⁻¹ * (g : GL m K) ∈ integralGL R K m := by
-      have huni := (UpperTriangularGroup.diag_eq_one_iff
-        (g := (UpperTriangularGroup.diagonalHom t)⁻¹ * g)).1
-          (by simp [hdiag, UpperTriangularGroup.diag_diagonalHom])
-      rw [Subgroup.coe_mul, Subgroup.coe_inv, UpperTriangularGroup.coe_diagonalHom] at huni
-      refine mem_integralGL_of_mem_upperUnitriangularGroup huni fun i j ↦ ?_
+    have huni := (UpperTriangularGroup.diag_eq_one_iff
+      (g := (UpperTriangularGroup.diagonalHom t)⁻¹ * g)).1
+        (by simp [hdiag, UpperTriangularGroup.diag_diagonalHom])
+    rw [Subgroup.coe_mul, Subgroup.coe_inv, UpperTriangularGroup.coe_diagonalHom] at huni
+    have hmem (i j : m) : (((GeneralLinearGroup.diagonal t)⁻¹ * (g : GL m K) : GL m K) :
+        Matrix m m K) i j ∈ (algebraMap R K).range := by
       rw [← map_inv, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_mul]
       refine mul_mem ?_ (hentry hg i j)
       rw [← hdiag, ← map_inv, UpperTriangularGroup.diag_apply_val, Subgroup.coe_inv]
       exact hentry (inv_mem hg) i i
+    obtain ⟨w, hw⟩ := UpperUnitriangularGroup.mem_range_map_iff (g := ⟨_, huni⟩).2
+      fun i j _ ↦ hmem i j
+    replace hw : (GeneralLinearGroup.diagonal t)⁻¹ * (g : GL m K) ∈ integralGL R K m :=
+      ⟨w, by rw [← UpperUnitriangularGroup.coe_map, hw]⟩
     simpa using mul_mem hg (inv_mem hw)
   · intro ht
     have hfix : GeneralLinearGroup.diagonal t • ((1 : GL m K) : GL m K ⧸ integralGL R K m) =
