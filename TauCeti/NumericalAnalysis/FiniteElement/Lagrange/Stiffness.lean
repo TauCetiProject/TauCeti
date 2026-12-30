@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
+public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.DiscreteNorm
 public import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
@@ -47,25 +47,28 @@ variable {d k : ℕ} (M : SimplicialMesh d)
 
 variable {ι : Type*} (hk : 0 < k) (e : ι ↪ M.globalNodes k)
 
+open Classical in
 /-- The Poisson stiffness matrix in the mesh inner product with weight `h ^ d` at each free
 node. The columns of the gradient map correspond to unit nodal data. -/
 def lagrangeStiffness : Matrix ι ι ℝ :=
   (M.meshSize ^ d)⁻¹ • Matrix.gram ℝ
     (fun i ↦
-      W1p.gradient (M.lagrangeNodalLift 2 hk e (indicator {i} (fun _ ↦ 1))).val)
+      W1p.gradient (M.lagrangeNodalLift 2 hk e (Pi.single i 1)).val)
 
+open Classical in
 theorem lagrangeStiffness_def :
     M.lagrangeStiffness hk e = (M.meshSize ^ d)⁻¹ • Matrix.gram ℝ
       (fun i ↦
-        W1p.gradient (M.lagrangeNodalLift 2 hk e (indicator {i} (fun _ ↦ 1))).val) := (rfl)
+        W1p.gradient (M.lagrangeNodalLift 2 hk e (Pi.single i 1)).val) := (rfl)
 
 /-- Each entry is the scaled inner product of two nodal gradients. -/
 @[simp]
-theorem lagrangeStiffness_apply (i j : ι) :
+theorem lagrangeStiffness_apply [DecidableEq ι] (i j : ι) :
     M.lagrangeStiffness hk e i j = (M.meshSize ^ d)⁻¹ *
-      ⟪W1p.gradient (M.lagrangeNodalLift 2 hk e (indicator {i} (fun _ ↦ 1))).val,
-        W1p.gradient (M.lagrangeNodalLift 2 hk e (indicator {j} (fun _ ↦ 1))).val⟫_ℝ := by
+      ⟪W1p.gradient (M.lagrangeNodalLift 2 hk e (Pi.single i 1)).val,
+        W1p.gradient (M.lagrangeNodalLift 2 hk e (Pi.single j 1)).val⟫_ℝ := by
   rw [lagrangeStiffness_def, Matrix.smul_apply, smul_eq_mul, gram_apply]
+  congr!
 
 /-- The matrix is positive semidefinite even if boundary nodes are free. -/
 theorem lagrangeStiffness_posSemidef : (M.lagrangeStiffness hk e).PosSemidef := by
@@ -81,13 +84,10 @@ theorem dotProduct_lagrangeStiffness_mulVec (x y : ι → ℝ) :
   classical
   let G := W1p.gradient.toLinearMap ∘ₗ (M.lagrangeSubmoduleW1p k M.domainOpens 2).subtype ∘ₗ
     M.lagrangeNodalLift 2 hk e
-  have hsum (z : ι → ℝ) : ∑ i, z i • G (indicator {i} (fun _ ↦ 1)) = G z := by
-    have hi (i : ι) : indicator {i} (fun _ ↦ (1 : ℝ)) = fun j ↦ if i = j then 1 else 0 := by
-      funext j
-      simp [indicator_apply, eq_comm]
-    simpa only [hi] using (G.pi_apply_eq_sum_univ z).symm
+  have hsum (z : ι → ℝ) : ∑ i, z i • G (Pi.single i 1) = G z := by
+    simpa only [map_sum, map_smul] using congrArg G (pi_eq_sum_univ' z).symm
   rw [lagrangeStiffness_def, smul_mulVec, dotProduct_smul, smul_eq_mul]
-  have h := star_dotProduct_gram_mulVec (fun i ↦ G (indicator {i} (fun _ ↦ 1))) x y
+  have h := star_dotProduct_gram_mulVec (fun i ↦ G (Pi.single i 1)) x y
   rw [star_trivial, hsum, hsum] at h
   simpa only [G, LinearMap.comp_apply, Submodule.subtype_apply, ContinuousLinearMap.coe_coe] using
     congrArg ((M.meshSize ^ d)⁻¹ * ·) h
