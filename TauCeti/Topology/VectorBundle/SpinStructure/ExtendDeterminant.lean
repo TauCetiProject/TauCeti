@@ -178,7 +178,8 @@ def determinantLineExtendSpinCEquiv (x : X) :
       AssociatedBundle G s.P (SpinCStructure.LiftDeterminantModel σ) x :=
   (PrincipalBundle.Extend.associatedEquivOfEquivariant (P := s.P) (σ : G →* SpinCn) σ.continuous
     (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm
-    (SpinCStructure.LiftDeterminantModel.smul_def σ) x).symm
+    (fun g w ↦ (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm_apply_eq.2
+      (SpinCStructure.LiftDeterminantModel.smul_def σ g w)) x).symm
 
 /-- The inverse identification of determinant lines sends `[p, w]` to `[[p, 1], w]`. -/
 @[simp]
@@ -188,7 +189,8 @@ theorem determinantLineExtendSpinCEquiv_symm_mk {x : X} (p : s.P x)
       AssociatedBundle.mk SpinCn (PrincipalBundle.Extend.inl (σ : G →* SpinCn) σ.continuous p)
         ((SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm w) :=
   PrincipalBundle.Extend.associatedEquivOfEquivariant_mk (σ : G →* SpinCn) σ.continuous _
-    (SpinCStructure.LiftDeterminantModel.smul_def σ) p w
+    (fun g w ↦ (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm_apply_eq.2
+      (SpinCStructure.LiftDeterminantModel.smul_def σ g w)) p w
 
 /-- The identification of determinant lines sends `[[p, 1], w]` to `[p, w]`. -/
 @[simp]
@@ -200,7 +202,9 @@ theorem determinantLineExtendSpinCEquiv_mk_inl {x : X} (p : s.P x)
       AssociatedBundle.mk G p (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ w) := by
   rw [determinantLineExtendSpinCEquiv, PrincipalBundle.Extend.inl_def]
   exact (PrincipalBundle.Extend.associatedEquivOfEquivariant_symm_mk (σ : G →* SpinCn)
-    σ.continuous _ (SpinCStructure.LiftDeterminantModel.smul_def σ) p 1 w).trans
+    σ.continuous _
+    (fun g w ↦ (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm_apply_eq.2
+      (SpinCStructure.LiftDeterminantModel.smul_def σ g w)) p 1 w).trans
     (by rw [one_smul, ContinuousLinearEquiv.symm_symm])
 
 /-- **The identification of determinant lines is continuous** on total spaces. -/
@@ -210,7 +214,9 @@ theorem continuous_determinantLineExtendSpinCEquiv :
       TotalSpace.mk' (SpinCStructure.LiftDeterminantModel σ) v.proj
         (s.determinantLineExtendSpinCEquiv σ hσρ v.proj v.snd) :=
   PrincipalBundle.Extend.continuous_associatedEquivOfEquivariant_symm (P := s.P) (σ : G →* SpinCn)
-    σ.continuous _ (SpinCStructure.LiftDeterminantModel.smul_def σ)
+    σ.continuous _
+    (fun g w ↦ (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm_apply_eq.2
+      (SpinCStructure.LiftDeterminantModel.smul_def σ g w))
 
 /-- **The first Chern class of the `Spinᶜ` structure induced by a lift** `s` along `σ` is the
 first Chern class of the line bundle `P ×_{det ∘ σ} ℂ` associated to the lift by the character
