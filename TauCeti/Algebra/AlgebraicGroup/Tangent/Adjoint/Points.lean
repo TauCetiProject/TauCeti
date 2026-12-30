@@ -122,16 +122,13 @@ theorem _root_.TauCeti.HopfAlgebra.IsUnipotentPoint.isNilpotent_adjointRepresent
   let _ := adjointComodule (R := R) (H := A)
   let e := tangentScalarExtensionEquiv (R := R) (A := A) (B := B)
   -- `Ad(u)` is the action of `u` on the adjoint comodule, which is finitely generated.
-  have hAd : adjointRepresentation R A B u - 1 = e.conjRingEquiv
-      (Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R A)) u.ofConv - 1) := by
+  have hAd : adjointRepresentation R A B u = e.conjRingEquiv
+      (Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R A)) u.ofConv) := by
     refine LinearMap.ext fun d ↦ ?_
     obtain ⟨x, rfl⟩ := e.surjective d
-    rw [LinearEquiv.conjRingEquiv_apply_apply, e.symm_apply_apply, LinearMap.sub_apply,
-      LinearMap.sub_apply, map_sub, one_apply_eq_self, one_apply_eq_self,
-      adjointRepresentation_apply]
-    exact congrArg (· - e x)
-      (tangentScalarExtensionEquiv_adjointComodule_endOfPoint (.of R B) u x).symm
-  rw [hAd]
+    rw [LinearEquiv.conjRingEquiv_apply_apply, e.symm_apply_apply, adjointRepresentation_apply]
+    exact (tangentScalarExtensionEquiv_adjointComodule_endOfPoint (.of R B) u x).symm
+  rw [hAd, ← map_one e.conjRingEquiv, ← map_sub e.conjRingEquiv]
   exact (hu.isNilpotent_endOfPoint_sub_one _).map e.conjRingEquiv
 
 end Derivation

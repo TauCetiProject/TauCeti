@@ -127,7 +127,7 @@ point that normalizes this closed subgroup. Then conjugation by `m` scales Haar 
 theorem conjModulus_eq_normalizedAbsoluteValue_stabilizerAdjointDet [Field K]
     [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [HopfAlgebra K H]
     (I : HopfIdeal K H) [Algebra.Smooth K (H ⧸ I.toIdeal)]
-    {N : Subgroup (WithConv (H →ₐ[K] K))} [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
+    {N : Subgroup (WithConv (H →ₐ[K] K))} [WeaklyLocallyCompactSpace N]
     (hN : N = CommHopfAlgCat.quotientPointsSubgroup (.of K H) I (.of K K))
     (m : Subgroup.normalizer (N : Set (WithConv (H →ₐ[K] K))))
     (hm : (m : WithConv (H →ₐ[K] K)) ∈ MulAction.stabilizer (WithConv (H →ₐ[K] K)) I) :
@@ -143,6 +143,6 @@ theorem conjModulus_eq_normalizedAbsoluteValue_stabilizerAdjointDet [Field K]
   refine Subtype.ext ?_
   rw [Subgroup.coe_normalizerConj_apply, InvMemClass.coe_inv]
   simpa only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] using
-    coe_quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv K I hI x
+    coe_quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv K I I m hI.symm x
 
 end TauCeti.HopfIdeal

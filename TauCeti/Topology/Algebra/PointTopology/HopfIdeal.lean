@@ -26,8 +26,8 @@ zero sets of the continuous evaluations at the elements of `I`.
 * `TauCeti.PointTopology.quotientPointsContinuousMulEquiv`: the points of the quotient coordinate
   algebra are the points of the closed subgroup, by a multiplicative homeomorphism.
 * `TauCeti.PointTopology.coe_quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv`:
-  under this identification, conjugation on the quotient coordinate algebra by a rational point
-  normalizing the closed subgroup is conjugation on the points with values in any algebra.
+  under these identifications, the coordinate isomorphism between a closed subgroup and its
+  conjugate by a rational point is conjugation on the points with values in any algebra.
 * `TauCeti.PointTopology.isClosed_quotientPointsSubgroup`: over a T1 ring the points of a closed
   subgroup are closed.
 * `TauCeti.PointTopology.locallyCompactSpace_quotientPointsSubgroup`: over a locally compact T1
@@ -83,24 +83,27 @@ theorem quotientPointsContinuousMulEquiv_symm_apply_mk (H : _root_.CommHopfAlgCa
   rw [ContinuousMulEquiv.symm_apply_apply, coe_quotientPointsContinuousMulEquiv_apply]
   exact (quotientPointsHom_apply_apply H I (CommAlgCat.of R A) x h).symm
 
-/-- **Conjugation on the points of a closed subgroup.** For a rational point `g` normalizing the
-closed subgroup cut out by `I`, precomposition with the automorphism of `H ⧸ I` given by conjugation
-by `g` is conjugation by `g` on the points of the closed subgroup, with values in any algebra `A`.
--/
+/-- **Conjugation on the points of a closed subgroup.** Let `I` cut out the closed subgroup `N`, and
+let `J` cut out `gNg⁻¹` for a rational point `g`. Precomposition with the coordinate isomorphism
+from `H ⧸ J` to `H ⧸ I` sends a point `x` of `N` to the point `gxg⁻¹` of `gNg⁻¹`, with values in any
+algebra `A`. -/
 theorem coe_quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv {H : Type*}
-    [CommRing H] [HopfAlgebra R H] (I : HopfIdeal R H) {g : WithConv (H →ₐ[R] R)}
-    (hg : I.conjugate g = I) (x : WithConv (H ⧸ I.toIdeal →ₐ[R] A)) :
-    (quotientPointsContinuousMulEquiv A (.of R H) I
-        (BialgHom.mapDomain (I.quotientConjugationEquiv I g hg.symm).toBialgHom x) :
+    [CommRing H] [HopfAlgebra R H] (I J : HopfIdeal R H) (g : WithConv (H →ₐ[R] R))
+    (hJ : J = I.conjugate g) (x : WithConv (H ⧸ I.toIdeal →ₐ[R] A)) :
+    (quotientPointsContinuousMulEquiv A (.of R H) J
+        (BialgHom.mapDomain (I.quotientConjugationEquiv J g hJ).toBialgHom x) :
           WithConv (H →ₐ[R] A)) =
       AlgHom.mapValue (Algebra.ofId R A) g *
         (quotientPointsContinuousMulEquiv A (.of R H) I x : WithConv (H →ₐ[R] A)) *
           (AlgHom.mapValue (Algebra.ofId R A) g)⁻¹ := by
+  have h := congrArg (fun f ↦ BialgHom.mapDomain (A := A) f x)
+    (I.quotientConjugationEquiv_toBialgHom_comp_mkBialgHom J g hJ)
+  simp only [BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    HopfAlgebra.mapDomain_pointConjugationBialgEquiv] at h
   rw [coe_quotientPointsContinuousMulEquiv_apply, coe_quotientPointsContinuousMulEquiv_apply,
-    ← HopfAlgebra.mapDomain_pointConjugationBialgEquiv, coe_quotientPointsHom,
-    CommHopfAlgCat.hom_mkQuotient, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
-    ← BialgHom.mapDomain_comp, ← BialgHom.mapDomain_comp,
-    I.quotientConjugationEquiv_toBialgHom_comp_mkBialgHom]
+    coe_quotientPointsHom, coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient,
+    CommHopfAlgCat.hom_mkQuotient]
+  exact h
 
 variable [T1Space A]
 

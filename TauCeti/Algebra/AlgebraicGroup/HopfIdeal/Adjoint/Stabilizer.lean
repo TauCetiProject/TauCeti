@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cotangent
-public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
@@ -40,8 +39,10 @@ conjugation scales Haar measure on the points of `N`; see
 
 ## Main results
 
-* `TauCeti.HopfIdeal.adjointRepresentation_apply_mem_lieSubalgebra`: a point normalizing `N`
-  preserves `Lie N`.
+* `TauCeti.HopfIdeal.adjointRepresentation_apply_mem_lieSubalgebra`: `Ad(g)` maps `Lie N`
+  into the Lie algebra of any closed subgroup containing `gNg⁻¹`.
+* `TauCeti.HopfIdeal.coe_quotientLieEquiv_derivationComp_quotientConjugationEquiv`: the differential
+  of conjugation from `N` to `gNg⁻¹` is the adjoint action of `g`.
 * `TauCeti.HopfIdeal.quotientLieEquiv_derivationComp_quotientConjugationEquiv`: the differential of
   conjugation on `N` corresponds to the adjoint action on `Lie N`.
 * `TauCeti.HopfIdeal.projectiveDet_dualCotangentMap_quotientConjugationEquiv`: the determinant of
@@ -65,14 +66,16 @@ variable {R H B : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H] [Com
   [Algebra R B] (I : HopfIdeal R H)
 
 variable {I} in
-/-- A rational point that conjugates a closed subgroup into itself preserves its Lie algebra, with
-values in any algebra, under the adjoint action. For a normal closed subgroup and points with values
-in any algebra, see `TauCeti.HopfIdeal.IsNormal.adjointRepresentation_apply_mem_lieSubalgebra`. -/
-theorem adjointRepresentation_apply_mem_lieSubalgebra {g : WithConv (H →ₐ[R] R)}
-    (hg : I ≤ I.conjugate g) {d : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+/-- If a rational point `g` conjugates the closed subgroup cut out by `I` into the one cut out by
+`J`, then `Ad(g)` maps the Lie algebra of the first into that of the second, with values in any
+algebra.
+For a normal closed subgroup and points with values in any algebra, see
+`TauCeti.HopfIdeal.IsNormal.adjointRepresentation_apply_mem_lieSubalgebra`. -/
+theorem adjointRepresentation_apply_mem_lieSubalgebra {J : HopfIdeal R H} {g : WithConv (H →ₐ[R] R)}
+    (hg : J ≤ I.conjugate g) {d : Derivation R H (Bialgebra.CounitAlgebra R H B)}
     (hd : d ∈ I.lieSubalgebra (B := B)) :
     Derivation.adjointRepresentation R H B (AlgHom.mapValue (Algebra.ofId R B) g) d ∈
-      I.lieSubalgebra (B := B) := by
+      J.lieSubalgebra (B := B) := by
   rw [d.adjointRepresentation_mapValue_ofId_apply]
   refine lieSubalgebra_antitone hg ?_
   rwa [conjugate_eq_comapOfSurjective, derivationComp_mem_lieSubalgebra_comapOfSurjective_iff]
@@ -114,6 +117,23 @@ theorem val_stabilizerAdjointDet_apply (g : MulAction.stabilizer (WithConv (H �
 
 end Det
 
+/-- **The differential of conjugation between closed subgroups is the adjoint action.** Let `N` be
+the closed subgroup cut out by `I`, and let `J` cut out `gNg⁻¹` for a rational point `g`. The
+differential of conjugation by `g` from `N` to `gNg⁻¹` is `Ad(g)` on the tangent vectors of the
+ambient group, with values in any algebra. No finiteness is assumed. -/
+theorem coe_quotientLieEquiv_derivationComp_quotientConjugationEquiv (J : HopfIdeal R H)
+    (g : WithConv (H →ₐ[R] R)) (hJ : J = I.conjugate g)
+    (d : Derivation R (H ⧸ I.toIdeal) (Bialgebra.CounitAlgebra R (H ⧸ I.toIdeal) B)) :
+    (J.quotientLieEquiv (derivationComp (B := B) (I.quotientConjugationEquiv J g hJ).toBialgHom d) :
+        Derivation R H (Bialgebra.CounitAlgebra R H B)) =
+      Derivation.adjointRepresentation R H B (AlgHom.mapValue (Algebra.ofId R B) g)
+        (I.quotientLieEquiv d) := by
+  have h := congrArg (fun f ↦ derivationComp (B := B) f d)
+    (I.quotientConjugationEquiv_toBialgHom_comp_mkBialgHom J g hJ)
+  simp only [derivationComp_comp, LinearMap.comp_apply] at h
+  simpa only [quotientLieEquiv_apply_coe, quotientLieHom_apply,
+    Derivation.adjointRepresentation_mapValue_ofId_apply] using h
+
 /-- **The differential of conjugation on a closed subgroup is the adjoint action.** For a rational
 point `g` normalizing the closed subgroup `N` cut out by `I`, the differential of conjugation by `g`
 on `N` corresponds to `Ad(g)` under the identification of the tangent vectors of `N` with `Lie N`,
@@ -123,13 +143,9 @@ theorem quotientLieEquiv_derivationComp_quotientConjugationEquiv
     (d : Derivation R (H ⧸ I.toIdeal) (Bialgebra.CounitAlgebra R (H ⧸ I.toIdeal) B)) :
     I.quotientLieEquiv (derivationComp (B := B) (I.quotientConjugationEquiv I g
         (MulAction.mem_stabilizer_iff.mp g.property).symm).toBialgHom d) =
-      I.stabilizerAdjointRepresentation g (I.quotientLieEquiv d) := by
-  refine Subtype.ext ?_
-  rw [coe_stabilizerAdjointRepresentation_apply,
-    Derivation.adjointRepresentation_mapValue_ofId_apply]
-  simp only [quotientLieEquiv_apply_coe, quotientLieHom_apply]
-  rw [← LinearMap.comp_apply, ← derivationComp_comp,
-    quotientConjugationEquiv_toBialgHom_comp_mkBialgHom, derivationComp_comp, LinearMap.comp_apply]
+      I.stabilizerAdjointRepresentation g (I.quotientLieEquiv d) :=
+  Subtype.ext <| (I.coe_quotientLieEquiv_derivationComp_quotientConjugationEquiv I g _ d).trans
+    (I.coe_stabilizerAdjointRepresentation_apply g _).symm
 
 /-- **The differential of conjugation on a closed subgroup has the determinant of the adjoint
 action.** For a rational point `g` normalizing the closed subgroup `N` cut out by `I`, conjugation
