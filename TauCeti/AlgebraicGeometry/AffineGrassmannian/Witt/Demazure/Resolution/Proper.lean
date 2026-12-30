@@ -19,9 +19,11 @@ that the Demazure resolution `D_μ → Gr_{≤μ}` in the Witt vector affine Gra
 projective and surjective, in the following relative sense. Let `Y` be a `k`-scheme with a map to
 `Gr_{≤μ}`, that is, a natural family of lattices in `Gr_{≤μ}(A)` for the points of `Y` over perfect
 `k`-algebras `A`. Then the base change `D_μ ×_{Gr_{≤μ}} Y` is the functor of points on perfect
-`k`-algebras of a `k`-scheme `Z`, and `Z → Y` is projective and surjective. Projective morphisms are
-proper, so `D_μ → Gr_{≤μ}` is proper after perfection. No representability of `Gr_{≤μ}` is needed.
-If `Y` maps to the locus `Gr_μ` of exact type, then the perfection of `Z → Y` is an isomorphism.
+`k`-algebras of a `k`-scheme `Z`, and `Z → Y` is projective and surjective. In particular every such
+base change has a proper model `Z → Y`, which induces it on points over perfect `k`-algebras. This
+does not say that the perfection of `Z → Y` is proper, as it need not be of finite type. No
+representability of `Gr_{≤μ}` is needed. If `Y` maps to the locus `Gr_μ` of exact type, then the
+perfection of `Z → Y` is an isomorphism.
 
 The proof uses a smooth projective scheme `X` with the same points as `D_μ`. Equality of two
 lattices is a closed condition, so the points of `X ×_k Y` whose two images in the Grassmannian
@@ -37,8 +39,8 @@ followed by the projection, which is a base change of `X → Spec k`.
   `Y`.
 * `TauCeti.AffineGrassmannian.surjective_of_isPullback_wittDemazureResolution`: every morphism of
   schemes `Z ⟶ Y` which represents the base change is surjective.
-* `TauCeti.AffineGrassmannian.isIso_perfection_of_isPullback_wittDemazureResolution`: if `Y` maps to
-  `Gr_μ`, the perfection of every such morphism is an isomorphism.
+* `CategoryTheory.IsPullback.isIso_perfection_wittDemazureResolution`: if `Y` maps to `Gr_μ`, the
+  perfection of every such morphism is an isomorphism.
 
 ## References
 
@@ -52,9 +54,9 @@ public section
 
 open CategoryTheory AlgebraicGeometry CommAlgCat Limits TauCeti.CommAlgCat TauCeti.ProjectiveLattice
 
-namespace TauCeti.AffineGrassmannian
-
 universe u
+
+namespace TauCeti.AffineGrassmannian
 
 variable {p n : ℕ} [Fact p.Prime] {μ : Fin n → ℕ} {k : Type u} [CommRing k]
   {Y : Over (Spec (.of k))}
@@ -103,8 +105,9 @@ variable {Z : Over (Spec (.of k))} {f : Z ⟶ Y}
   {y : (perfectPointsFunctor p k).obj Y ⟶ perfectAlgebraSchubertWittLattice p n μ k}
 
 /-- Every morphism of `k`-schemes `f : Z ⟶ Y` whose points are the base change of `D_μ → Gr_{≤μ}`
-along a map `Y → Gr_{≤μ}` is surjective, if `p = 0` on `Y`. -/
-theorem surjective_of_isPullback_wittDemazureResolution (hY : (p : Γ(Y.left, ⊤)) = 0)
+along a map `Y → Gr_{≤μ}` is surjective, if `p = 0` in all residue fields of `Y`. -/
+theorem surjective_of_isPullback_wittDemazureResolution
+    (hY : ∀ t : Y.left, (p : Y.left.residueField t) = 0)
     (h : IsPullback x ((perfectPointsFunctor p k).map f)
       (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y) : Surjective f.left :=
   surjective_left_of_isPullback hY h fun _ hK ↦
@@ -127,46 +130,30 @@ theorem exists_isProjective_surjective_isPullback_wittDemazureResolution (hk : (
   have hY : (p : Γ(Y.left, ⊤)) = 0 := Scheme.natCast_eq_zero_of_hom Y.hom <|
     ((TauCeti.AlgebraicGeometry.SchemeCharP.spec_iff_natCast_eq_zero (.of k)).2
       hk).natCast_eq_zero ⊤
-  exact ⟨Z, f, x, hf, surjective_of_isPullback_wittDemazureResolution hY h, h⟩
+  refine ⟨Z, f, x, hf, surjective_of_isPullback_wittDemazureResolution (fun t ↦ ?_) h, h⟩
+  simpa using congrArg (Y.left.Γevaluation t) hY
 
-/-- **The Demazure resolution is an isomorphism over the exact type, on points.** If `Y` maps to the
-locus `Gr_μ` of exact type, then every morphism `f : Z ⟶ Y` whose points are those of
-`D_μ ×_{Gr_{≤μ}} Y` is bijective on points over perfect `k`-algebras. -/
-theorem isIso_map_of_isPullback_wittDemazureResolution
-    (h : IsPullback x ((perfectPointsFunctor p k).map f)
-      (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y)
-    (hy : ∀ {S : PerfectFpAlgCat.{u} p k} (a : ((perfectPointsFunctor p k).obj Y).obj S),
-      (y.app S a).val ∈ (schubertCellWittLatticeSubfunctor p n μ).obj _) :
-    IsIso ((perfectPointsFunctor p k).map f) := by
-  refine (NatTrans.isIso_iff_isIso_app _).2 fun S ↦ (isIso_iff_bijective _).2
-    ⟨fun z z' hz ↦ Types.ext_of_isPullback (h.app S) ?_ hz, fun a ↦ ?_⟩
-  · have hw (z) : DemazureSublattice.lattice (x.app S z) =
-        (y.app S (((perfectPointsFunctor p k).map f).app S z)).val :=
-      (coe_perfectAlgebraWittDemazureResolutionToSchubert_app_apply _).symm.trans
-        congr(($(h.w).app S z).val)
-    exact eq_of_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor
-      ((hw z).trans <| congr((y.app S $hz).val).trans (hw z').symm) (hw z ▸ hy _)
-  · have : PerfectRing ((ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra).obj
-        ((perfectForgetToRing p k).obj S)).obj p :=
-      inferInstanceAs (PerfectRing S.obj p)
-    obtain ⟨e, he, -⟩ := existsUnique_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor (hy a)
-    obtain ⟨z, -, hz⟩ := Types.exists_of_isPullback (h.app S) e a <| Subtype.ext <|
-      (coe_perfectAlgebraWittDemazureResolutionToSchubert_app_apply _).trans he
-    exact ⟨z, hz⟩
+end Schubert
+
+end TauCeti.AffineGrassmannian
+
+namespace CategoryTheory.IsPullback
+
+open TauCeti.AffineGrassmannian
 
 /-- **The Demazure resolution is an isomorphism over the exact type.** If `Y` maps to the locus
 `Gr_μ` of exact type, then every morphism `f : Z ⟶ Y` of `k`-schemes with `p = 0` whose points are
 those of `D_μ ×_{Gr_{≤μ}} Y` becomes an isomorphism after perfection. -/
-theorem isIso_perfection_of_isPullback_wittDemazureResolution
+theorem isIso_perfection_wittDemazureResolution {p n : ℕ} [Fact p.Prime] {μ : Fin n → ℕ}
+    {k : Type u} [CommRing k] {Z Y : Over (Spec (.of k))} {f : Z ⟶ Y}
+    {x : (perfectPointsFunctor p k).obj Z ⟶ perfectAlgebraWittDemazureResolution p n μ k}
+    {y : (perfectPointsFunctor p k).obj Y ⟶ perfectAlgebraSchubertWittLattice p n μ k}
     (h : IsPullback x ((perfectPointsFunctor p k).map f)
       (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y)
     (hy : ∀ {S : PerfectFpAlgCat.{u} p k} (a : ((perfectPointsFunctor p k).obj Y).obj S),
       (y.app S a).val ∈ (schubertCellWittLatticeSubfunctor p n μ).obj _)
     (hZ : (p : Γ(Z.left, ⊤)) = 0) (hY : (p : Γ(Y.left, ⊤)) = 0) :
     IsIso (f.left.perfection p hZ hY) :=
-  (isIso_perfectPointsFunctor_map_iff f hZ hY).1 <|
-    isIso_map_of_isPullback_wittDemazureResolution h hy
+  (f.isIso_perfectPointsFunctor_map_iff hZ hY).1 (h.isIso_snd_wittDemazureResolution hy)
 
-end Schubert
-
-end TauCeti.AffineGrassmannian
+end CategoryTheory.IsPullback

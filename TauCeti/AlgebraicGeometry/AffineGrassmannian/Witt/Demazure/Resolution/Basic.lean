@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.RingTheory.WittVector.MapEquiv
 
@@ -77,6 +78,10 @@ valuative criterion for this map is
   injective over `Gr_μ`, for every reduced ring `A` with `p = 0`.
 * `TauCeti.AffineGrassmannian.isIso_whiskerLeft_fromPreimage_schubertCellWittLatticeSubfunctor`: on
   perfect rings, the map is an isomorphism over `Gr_μ`.
+* `CategoryTheory.IsPullback.isIso_snd_wittDemazureResolution`: on perfect `k`-algebras, its base
+  change along every map of functors `Y ⟶ Gr_{≤μ}` with values in `Gr_μ` is an isomorphism.
+* `TauCeti.AffineGrassmannian.perfectAlgebraWittDemazureResolutionToSchubert_ι`: on perfect
+  `k`-algebras, the map to `Gr_{≤μ}` lifts the map to the functor of lattices.
 * `TauCeti.AffineGrassmannian.awayNatCastBaseChange_lattice_eq_of_map_eq`: a map of perfect
   `k`-algebras acts on the lattice of a point by base change.
 
@@ -318,6 +323,19 @@ noncomputable def perfectAlgebraWittDemazureResolutionToSchubert :
       perfectAlgebraSchubertWittLattice p n μ k :=
   Functor.whiskerLeft _ (Functor.whiskerLeft _ (wittDemazureResolutionToSchubert p n μ))
 
+variable (p n μ k) in
+/-- On perfect `k`-algebras, the map `D_μ → Gr_{≤μ}` followed by the inclusion of `Gr_{≤μ}` is the
+map from `D_μ` to the functor of Witt vector lattices. This is not a simp lemma, because
+`CategoryTheory.Functor.whiskerLeft_twice` rewrites the inclusion. -/
+@[reassoc]
+theorem perfectAlgebraWittDemazureResolutionToSchubert_ι :
+    perfectAlgebraWittDemazureResolutionToSchubert.{v, u} p n μ k ≫
+        Functor.whiskerLeft _ (Functor.whiskerLeft _ (schubertWittLatticeSubfunctor p n μ).ι) =
+      perfectAlgebraWittDemazureResolutionToLattice p n μ k := by
+  rw [perfectAlgebraWittDemazureResolutionToSchubert, ← Functor.whiskerLeft_comp,
+    ← Functor.whiskerLeft_comp, wittDemazureResolutionToSchubert_ι,
+    perfectAlgebraWittDemazureResolutionToLattice]
+
 /-- On perfect `k`-algebras, the map to `Gr_{≤μ}` sends a point of the Demazure resolution to its
 lattice. -/
 @[simp]
@@ -332,6 +350,8 @@ theorem perfectAlgebraWittDemazureResolutionToSchubert_app_surjective
     {K : CommAlgCat.PerfectFpAlgCat.{u} p k} (hK : IsField K.obj) :
     Function.Surjective ((perfectAlgebraWittDemazureResolutionToSchubert p n μ k).app K) := by
   obtain ⟨F, _, _, _, _, hF, rfl⟩ := CommAlgCat.PerfectFpAlgCat.exists_eq_mk_of_isField hK
+  rw [perfectAlgebraWittDemazureResolutionToSchubert, Functor.whiskerLeft_app,
+    Functor.whiskerLeft_app]
   exact wittDemazureResolutionToSchubert_app_surjective (k := F) isReducedFpAlgebra_of_charP
 
 /-- If a map `χ : S ⟶ T` of perfect `k`-algebras with underlying ring map `ρ` sends the point `x` of
@@ -349,3 +369,37 @@ theorem awayNatCastBaseChange_lattice_eq_of_map_eq {S T : CommAlgCat.PerfectFpAl
   rw [← h, perfectAlgebraWittDemazureResolution_map_apply, x.lattice_awayNatCastBaseChange]
 
 end TauCeti.AffineGrassmannian
+
+namespace CategoryTheory.IsPullback
+
+open TauCeti TauCeti.AffineGrassmannian TauCeti.ProjectiveLattice
+
+universe v u
+
+/-- **The Demazure resolution is an isomorphism over the exact type, after any base change.** Let
+`Y` be a functor on perfect `k`-algebras with a map to `Gr_{≤μ}` whose values lie in the locus
+`Gr_μ` of exact type. Then the base change `D_μ ×_{Gr_{≤μ}} Y ⟶ Y` is an isomorphism. -/
+theorem isIso_snd_wittDemazureResolution {p n : ℕ} [Fact p.Prime] {μ : Fin n → ℕ} {k : Type v}
+    [CommRing k] {Z Y : CommAlgCat.PerfectFpAlgCat.{u} p k ⥤ Type u} {f : Z ⟶ Y}
+    {x : Z ⟶ perfectAlgebraWittDemazureResolution p n μ k}
+    {y : Y ⟶ perfectAlgebraSchubertWittLattice p n μ k}
+    (h : IsPullback x f (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y)
+    (hy : ∀ {S : CommAlgCat.PerfectFpAlgCat.{u} p k} (a : Y.obj S),
+      (y.app S a).val ∈ (schubertCellWittLatticeSubfunctor p n μ).obj _) :
+    IsIso f := by
+  refine (NatTrans.isIso_iff_isIso_app _).2 fun S ↦ (isIso_iff_bijective _).2
+    ⟨fun z z' hz ↦ Limits.Types.ext_of_isPullback (h.app S) ?_ hz, fun a ↦ ?_⟩
+  · have hw (z) : DemazureSublattice.lattice (x.app S z) = (y.app S (f.app S z)).val :=
+      (coe_perfectAlgebraWittDemazureResolutionToSchubert_app_apply _).symm.trans
+        congr(($(h.w).app S z).val)
+    exact eq_of_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor
+      ((hw z).trans <| congr((y.app S $hz).val).trans (hw z').symm) (hw z ▸ hy _)
+  · have : PerfectRing ((ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra).obj
+        ((CommAlgCat.perfectForgetToRing p k).obj S)).obj p :=
+      inferInstanceAs (PerfectRing S.obj p)
+    obtain ⟨e, he, -⟩ := existsUnique_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor (hy a)
+    obtain ⟨z, -, hz⟩ := Limits.Types.exists_of_isPullback (h.app S) e a <| Subtype.ext <|
+      (coe_perfectAlgebraWittDemazureResolutionToSchubert_app_apply _).trans he
+    exact ⟨z, hz⟩
+
+end CategoryTheory.IsPullback

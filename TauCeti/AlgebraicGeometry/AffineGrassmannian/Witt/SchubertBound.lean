@@ -99,9 +99,8 @@ field, since `V[t] = p [t ^ (1 / p)]` there.
   Demazure filtration of type `μ`.
 * `TauCeti.AffineGrassmannian.N_eq_pow_smul_top_of_mem_schubertCellWittLatticeSubfunctor`: over
   `Gr_μ`, every Demazure filtration of type `μ` is the `p`-adic one.
-* `TauCeti.AffineGrassmannian.exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_iff`,
-  `TauCeti.AffineGrassmannian.exists_ideal_perfectAlgebraSchubertWittLattice_map_eq_iff`: on
-  perfect `k`-algebras, equality of two lattices is a closed condition.
+* `TauCeti.AffineGrassmannian.exists_ideal_perfectAlgebraSchubertWittLattice_map_eq_iff`: on
+  perfect `k`-algebras, equality of two lattices in `Gr_{≤μ}` is a closed condition.
 
 ## References
 
@@ -621,18 +620,6 @@ theorem coe_perfectAlgebraSchubertCellWittLattice_map {k : Type v} [CommRing k]
       awayNatCastBaseChange (WittVector.map (f.hom.hom : S.obj →+* T.obj)) Λ.val :=
   (rfl)
 
-/-- **The functor of Witt vector lattices has closed diagonal.** For two lattices over a perfect
-`k`-algebra `S` there is an ideal of `S` which a map `S ⟶ T` of perfect `k`-algebras kills exactly
-when the base changes of the two lattices to `T` agree. -/
-theorem exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_iff {k : Type v} [CommRing k]
-    {S : PerfectFpAlgCat.{u} p k} (Λ Λ' : (perfectAlgebraWittLatticeFunctor p n k).obj S) :
-    ∃ I : Ideal S.obj, ∀ {T : PerfectFpAlgCat.{u} p k} (φ : S ⟶ T),
-      (perfectAlgebraWittLatticeFunctor p n k).map φ Λ =
-        (perfectAlgebraWittLatticeFunctor p n k).map φ Λ' ↔
-          I ≤ RingHom.ker (φ.hom.hom : S.obj →+* T.obj) :=
-  ⟨wittIncidenceIdeal Λ Λ' ⊔ wittIncidenceIdeal Λ' Λ, fun {T} _ ↦
-    (wittIncidenceIdeal_sup_le_ker_iff T.property.natCast_eq_zero _).symm⟩
-
 /-- The functor of points of `Gr_{≤μ}` has closed diagonal, as a subfunctor of the functor of Witt
 vector lattices. -/
 theorem exists_ideal_perfectAlgebraSchubertWittLattice_map_eq_iff {k : Type v} [CommRing k]
@@ -640,9 +627,12 @@ theorem exists_ideal_perfectAlgebraSchubertWittLattice_map_eq_iff {k : Type v} [
     ∃ I : Ideal S.obj, ∀ {T : PerfectFpAlgCat.{u} p k} (φ : S ⟶ T),
       (perfectAlgebraSchubertWittLattice p n μ k).map φ Λ =
         (perfectAlgebraSchubertWittLattice p n μ k).map φ Λ' ↔
-          I ≤ RingHom.ker (φ.hom.hom : S.obj →+* T.obj) :=
-  (exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_iff (k := k) Λ.val Λ'.val).imp
-    fun _ hI _ φ ↦ Subtype.ext_iff.trans (hI φ)
+          I ≤ RingHom.ker (φ.hom.hom : S.obj →+* T.obj) := by
+  obtain ⟨I, hI⟩ := exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_iff (k := k) Λ.val Λ'.val
+  refine ⟨I, fun φ ↦ ?_⟩
+  rw [← hI, Subtype.ext_iff, coe_perfectAlgebraSchubertWittLattice_map,
+    coe_perfectAlgebraSchubertWittLattice_map, perfectAlgebraWittLatticeFunctor_map_apply,
+    perfectAlgebraWittLatticeFunctor_map_apply]
 
 end PerfectAlgebra
 

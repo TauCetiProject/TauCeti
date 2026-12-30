@@ -130,11 +130,12 @@ theorem wittIncidenceIdeal_le_ker_iff {A' : Type*} [CommRing A'] [PerfectRing A'
   obtain ⟨_, ⟨m, rfl⟩, hm⟩ := exists_smul_mem (Submonoid.powers (p : 𝕎 A)) Λ Λ'
   exact (hiff m (hm v hv)).mpr (H m (hm v hv))
 
+open scoped WittVector in
 /-- **Equality of Witt vector lattices is a closed condition.** For a ring map `f : A → A'` to a
 perfect ring with `p = 0`, the base changes of `Λ` and `Λ'` along `W(f)` agree exactly when `f`
 kills the ideals `wittIncidenceIdeal Λ Λ'` and `wittIncidenceIdeal Λ' Λ`. -/
 theorem wittIncidenceIdeal_sup_le_ker_iff {A' : Type*} [CommRing A'] [PerfectRing A' p]
-    [FaithfulSMul (𝕎 A') (Localization.Away (p : 𝕎 A'))] (hA' : (p : A') = 0) (f : A →+* A') :
+    (hA' : (p : A') = 0) (f : A →+* A') :
     wittIncidenceIdeal Λ Λ' ⊔ wittIncidenceIdeal Λ' Λ ≤ RingHom.ker f ↔
       Λ.awayNatCastBaseChange (WittVector.map f) = Λ'.awayNatCastBaseChange (WittVector.map f) := by
   rw [sup_le_iff, wittIncidenceIdeal_le_ker_iff hA', wittIncidenceIdeal_le_ker_iff hA',
