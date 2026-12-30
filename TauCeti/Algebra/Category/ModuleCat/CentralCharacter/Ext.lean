@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Homology.Ext.SquareZeroLift
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Linear
 import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
+import TauCeti.Algebra.Homology.Ext.Map.Surjective
 import TauCeti.Algebra.Homology.Ext.Realization
 import Mathlib.CategoryTheory.Linear.FunctorCategory
 
@@ -158,25 +159,11 @@ theorem mem_range_mapExtAddHom_iff_centralVariation_eq_zero
       ∀ z, centralVariation
         (discreteCentralCharacterModules_le_centralCharacterModules χ _ M.property)
         (discreteCentralCharacterModules_le_centralCharacterModules χ _ N.property) z x = 0 := by
-  let F := ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules.{v} χ)
-  constructor
-  · rintro ⟨y, rfl⟩
-    obtain ⟨E, f, g, hfg, hS, rfl⟩ := y.exists_extClass_eq
-    rw [Functor.mapExtAddHom_apply, Ext.mapExactFunctor_extClass]
-    exact (forall_centralVariation_extClass_eq_zero_iff (hS.map_of_exact F) _ _).2
-      (discreteCentralCharacterModules_le_centralCharacterModules χ _ E.property)
-  · intro h
-    obtain ⟨E, f, g, hfg, hS, rfl⟩ := x.exists_extClass_eq
-    have hE := (forall_centralVariation_extClass_eq_zero_iff hS _ _).1 h
-    let E' : (discreteCentralCharacterModules.{v} χ).FullSubcategory :=
-      ⟨E.obj, (discreteCentralCharacterModules_iff χ _).2 ⟨E.property, hE⟩⟩
-    let S : ShortComplex (discreteCentralCharacterModules.{v} χ).FullSubcategory :=
-      .mk (X₁ := N) (X₂ := E') (X₃ := M) (ObjectProperty.homMk f.hom) (ObjectProperty.homMk g.hom)
-        (InducedCategory.hom_ext (congrArg (·.hom) hfg))
-    have hS' : S.ShortExact := ShortExact.reflects_shortExact_of_faithful F hS
-    -- `F` keeps the underlying modules and maps, so `S.map F` is the given complex by definition.
-    have hF : (hS'.map_of_exact F).extClass = hS.extClass := rfl
-    exact ⟨hS'.extClass, by rw [Functor.mapExtAddHom_apply, Ext.mapExactFunctor_extClass, hF]⟩
+  obtain ⟨E, f, g, hfg, hS, rfl⟩ := x.exists_extClass_eq
+  rw [Functor.extClass_mem_range_mapExtAddHom_iff, ObjectProperty.essImage_ιOfLE,
+    ObjectProperty.isoClosure_eq_self, ObjectProperty.prop_inverseImage_iff,
+    discreteCentralCharacterModules_iff, ObjectProperty.ι_obj, and_iff_right E.property]
+  exact (forall_centralVariation_extClass_eq_zero_iff hS _ _).symm
 
 /-- Two extension classes of discrete modules with central character `χ` differ by the class of an
 extension with central character `χ` exactly when they have the same variation of the central
