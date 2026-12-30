@@ -103,6 +103,22 @@ theorem neg_difference (c c' : RightConnection (E := E) D) :
   ext x
   simp
 
+/-- Two right connections along the same derivation have zero difference if and only if they are
+equal. -/
+@[simp]
+theorem difference_eq_zero_iff (c c' : RightConnection (E := E) D) :
+    difference c c' = 0 ↔ c = c' := by
+  refine ⟨fun h ↦ ext fun x ↦ sub_eq_zero.mp ?_, fun h ↦ h ▸ difference_self c⟩
+  simpa only [difference_apply, LinearMap.zero_apply] using LinearMap.congr_fun h x
+
+/-- The cocycle identity for differences of right connections:
+`difference c₁ c₂ + difference c₂ c₃ = difference c₁ c₃`. -/
+@[simp]
+theorem difference_add_difference (c₁ c₂ c₃ : RightConnection (E := E) D) :
+    difference c₁ c₂ + difference c₂ c₃ = difference c₁ c₃ := by
+  ext x
+  simp
+
 /-- The induced derivative on right-module endomorphisms, given by `[c,T]`. -/
 def derivativeEnd (c : RightConnection (E := E) D) (T : E →ₗ[Aᵐᵒᵖ] E) :
     E →ₗ[Aᵐᵒᵖ] E where
@@ -234,6 +250,14 @@ theorem curvature_swap (c₁ : RightConnection (E := E) D₁)
     (c₂ : RightConnection (E := E) D₂)
     (hD : Commute (D₁ : Module.End k A) (D₂ : Module.End k A)) :
     curvature c₂ c₁ hD.symm = -curvature c₁ c₂ hD := by
+  ext x
+  simp
+
+omit [IsScalarTower k Aᵐᵒᵖ E] in
+/-- The curvature of a right connection with itself is zero. -/
+@[simp]
+theorem curvature_self (c : RightConnection (E := E) D) :
+    curvature c c (Commute.refl _) = 0 := by
   ext x
   simp
 
