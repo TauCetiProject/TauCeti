@@ -143,7 +143,7 @@ omit [CompactSpace M] [FiniteDimensional ℝ G]
   [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)] in
 include hD₁e hD hsub hk in
 /-- The operators on the segment from `D₁` to `D` are elliptic of order at most `m`. -/
-private theorem exists_isSectionElliptic_add_smul_sub (r : ℝ) :
+theorem exists_isSectionElliptic_add_smul_sub (r : ℝ) :
     ∃ hr : D₁ + r • (D - D₁) ∈
       differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m,
       IsSectionElliptic ⟨D₁ + r • (D - D₁), hr⟩ := by
