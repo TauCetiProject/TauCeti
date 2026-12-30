@@ -194,7 +194,9 @@ theorem exists_units_smul_of_isOverPoint {Λ : κ → ι → k} {Qc : κ → k} 
     [Algebra k K] {v : ι → K} (hΛv : Ideal.span (Set.range (evalForms Λ v)) = ⊤)
     (hQ : Ideal.span (Set.range (algebraMap k K ∘ Qc)) = ⊤) (h : IsOverPoint Λ Qc v) :
     ∃ u : Kˣ, evalForms Λ (u • v) = algebraMap k K ∘ Qc := by
-  obtain ⟨c, hc⟩ := (forall_mul_eq_mul_iff_exists_units hΛv hQ).1 fun a b ↦
+  obtain ⟨c, hc⟩ :=
+    ((TauCeti.Module.isUnimodular_pi_of_span_range_eq_top hΛv).forall_mul_eq_mul_iff_exists_units
+      (TauCeti.Module.isUnimodular_pi_of_span_range_eq_top hQ)).1 fun a b ↦
     (mul_comm _ _).trans (isOverPoint_iff.1 h b a)
   refine ⟨c, funext fun a ↦ ?_⟩
   rw [Units.smul_def, evalForms_smul, Pi.smul_apply, smul_eq_mul, hc a]

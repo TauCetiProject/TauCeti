@@ -120,11 +120,13 @@ theorem mk_eq_mk_iff_cross_mul {A : CommRingCat.{u}} {v w : ι → A}
     {hv : Ideal.span (Set.range v) = ⊤} {hw : Ideal.span (Set.range w) = ⊤} :
     mk v hv = mk w hw ↔ ∀ a b : ι, v a * w b = w a * v b := by
   rw [mk_eq_mk_iff_exists_units]
+  have hiff :=
+    (TauCeti.Module.isUnimodular_pi_of_span_range_eq_top hv).forall_mul_eq_mul_iff_exists_units
+      (TauCeti.Module.isUnimodular_pi_of_span_range_eq_top hw)
   refine ⟨fun ⟨u, hu⟩ a b ↦ ?_, fun h ↦ ?_⟩
-  · have h' := (TauCeti.forall_mul_eq_mul_iff_exists_units hv hw).mpr
-      ⟨u, fun i ↦ (congrFun hu i).symm⟩ a b
+  · have h' := hiff.mpr ⟨u, fun i ↦ (congrFun hu i).symm⟩ a b
     exact (mul_comm (v a) (w b)).trans h'.symm
-  · obtain ⟨u, hu⟩ := (TauCeti.forall_mul_eq_mul_iff_exists_units hv hw).mp fun a b ↦
+  · obtain ⟨u, hu⟩ := hiff.mp fun a b ↦
       (h a b).symm.trans (mul_comm (v a) (w b))
     exact ⟨u, funext fun i ↦ (hu i).symm⟩
 

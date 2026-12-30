@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.C
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.LinearAlgebra.Span.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
@@ -60,7 +61,8 @@ theorem span_pointsAction_eq_iff_exists_units_matrixCoefficient
         a.ofConv (matrixCoefficient (C := H) φ m) := by
     rw [← LinearEquiv.coe_toLinearMap, pointsAction_toLinearMap]
     exact baseChange_endOfPoint_one_tmul a.ofConv φ m
-  rw [hgm.span_singleton_eq_iff]
+  rw [TauCeti.Submodule.span_singleton_eq_iff_exists_units
+    fun a ha ↦ hgm.smul_left_injective (ha.trans (one_smul _ _).symm)]
   constructor
   · rintro ⟨c, hc⟩
     refine ⟨c, fun φ ↦ ?_⟩

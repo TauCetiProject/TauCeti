@@ -74,10 +74,8 @@ theorem minorsIdeal_span_pair_le_iff {u : ι → R} (hu : IsUnimodular R u) (w :
   · -- Modulo `I` the minors vanish and `u` stays unimodular, so `w` is a multiple of `u` there.
     intro h
     let π := Ideal.Quotient.mk I
-    have hπu : Ideal.span (Set.range (π ∘ u)) = ⊤ :=
-      TauCeti.Module.isUnimodular_pi_iff_span_range_eq_top.mp (hu.ringHom_comp π)
     obtain ⟨c, hc, -⟩ :=
-      TauCeti.existsUnique_forall_eq_mul_of_mul_eq_mul hπu (b := π ∘ w) fun i j ↦ by
+      (hu.ringHom_comp π).existsUnique_forall_eq_mul_of_mul_eq_mul (b := π ∘ w) fun i j ↦ by
       have h' := Ideal.Quotient.eq_zero_iff_mem.mpr (h (j, i))
       simp only [map_sub, map_mul, sub_eq_zero] at h'
       simp only [Function.comp_apply]
