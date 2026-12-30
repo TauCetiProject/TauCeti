@@ -31,6 +31,7 @@ map for restriction in Galois cohomology.
 
 * `TauCeti.GaloisPoints.baseChangeEquiv_map`: naturality in the affine group over `k`.
 * `TauCeti.GaloisPoints.baseChangeEquiv_ofRational`: the extension of a rational point.
+* `TauCeti.GaloisPoints.baseChange_id_bijective`: `G(M)` is `G_K(M)`.
 * `TauCeti.GaloisPoints.baseChange_smul`: equivariance for automorphisms intertwined by `τ`.
 * `TauCeti.GaloisPoints.baseChange_comp_algEquiv`: change of `τ` by an automorphism of `L`.
 * `TauCeti.GaloisPoints.map_baseChange`: naturality in the group.
@@ -118,6 +119,16 @@ theorem baseChange_apply (τ : L →ₐ[k] M) (x : GaloisPoints k A L) :
     GaloisPoints.baseChange K A τ x = equiv K (K ⊗[k] A) M
       (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue τ ((equiv k A L).symm x))) :=
   (rfl)
+
+/-- **`G(M) = G_K(M)`**: for an extension `M` of `K`, the base change of `M`-valued points along the
+identity of `M` is bijective. -/
+theorem baseChange_id_bijective : Function.Bijective (GaloisPoints.baseChange K A (.id k M)) := by
+  have h : ⇑(GaloisPoints.baseChange K A (.id k M)) = fun x ↦ equiv K (K ⊗[k] A) M
+      (AlgHom.baseChangePointsMulEquiv ((equiv k A M).symm x)) := funext fun x ↦ by
+    rw [baseChange_apply, AlgHom.mapValue_id, MonoidHom.id_apply]
+  rw [h]
+  exact ((equiv k A M).symm.trans
+    (AlgHom.baseChangePointsMulEquiv.trans (equiv K (K ⊗[k] A) M))).bijective
 
 variable {A}
 

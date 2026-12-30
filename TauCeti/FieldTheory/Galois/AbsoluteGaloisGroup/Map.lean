@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.FixingSubgroupModel
 public import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Normal.FixedField
 
 /-!
@@ -60,6 +61,10 @@ which statements about absolute Galois groups transport between isomorphic field
 ## Main results
 
 * `TauCeti.absoluteGaloisGroupMap_commutes`: `τ (absoluteGaloisGroupMap τ g x) = g (τ x)`.
+* `TauCeti.mem_range_absoluteGaloisGroupMap_iff`: the image consists of the automorphisms fixing
+  the elements of `Kˢ` that `τ` maps into `L`.
+* `TauCeti.absoluteGaloisGroupMap_injective_of_adjoin_range_eq_top`: the map is injective if `L` and
+  the image of `Kˢ` generate `Lˢ`.
 * `IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap`: if `τ` maps `E` into `F`,
   automorphisms fixing `F` pull back to automorphisms fixing `E`.
 * `TauCeti.absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff`:
@@ -167,6 +172,31 @@ theorem _root_.IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap
 theorem absoluteGaloisGroupMap_eq_iff {g : AbsoluteGaloisGroup L} {h : AbsoluteGaloisGroup K} :
     absoluteGaloisGroupMap τ g = h ↔ ∀ x, g (τ x) = τ (h x) :=
   τ.restrictNormalHom_eq_iff
+
+/-- **The image of the map of absolute Galois groups**: an automorphism of `Kˢ` over `K` lies in the
+image of `G_L` exactly when it fixes the elements of `Kˢ` that `τ` maps into `L`. -/
+theorem mem_range_absoluteGaloisGroupMap_iff {h : AbsoluteGaloisGroup K} :
+    h ∈ Set.range (absoluteGaloisGroupMap τ) ↔
+      ∀ x, τ x ∈ Set.range (algebraMap L (SeparableClosure L)) → h x = x := by
+  let f : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K := absoluteGaloisGroupMap τ
+  refine ⟨?_, fun hh ↦ ?_⟩
+  · rintro ⟨g, rfl⟩ x ⟨y, hy⟩
+    exact τ.injective <| (absoluteGaloisGroupMap_commutes τ g x).trans (hy ▸ g.commutes y)
+  · -- The image is compact, hence closed, so it is the fixing subgroup of its fixed field.
+    have hf : (fixedField f.range).fixingSubgroup = f.range :=
+      InfiniteGalois.fixingSubgroup_fixedField ⟨f.range,
+        (isCompact_range (absoluteGaloisGroupMap τ).continuous).isClosed⟩
+    refine hf.le ((mem_fixingSubgroup_iff _ _).2 fun x hx ↦ hh x ?_)
+    exact (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := L) _).2 fun g ↦
+      (absoluteGaloisGroupMap_commutes τ g x).symm.trans (congrArg τ (hx ⟨f g, g, rfl⟩))
+
+/-- If `L` and the image of `Kˢ` generate `Lˢ`, for instance if `K` is dense in the complete
+nonarchimedean field `L`, then `absoluteGaloisGroupMap τ` is injective. -/
+theorem absoluteGaloisGroupMap_injective_of_adjoin_range_eq_top
+    (h : adjoin L (Set.range τ) = ⊤) : Function.Injective (absoluteGaloisGroupMap τ) :=
+  fun g g' hg ↦ IntermediateField.algEquiv_ext_of_adjoin_eq_top h <|
+    Set.forall_mem_range.2 fun x ↦ by
+      rw [← absoluteGaloisGroupMap_commutes, hg, absoluteGaloisGroupMap_commutes]
 
 /-- The restriction of an embedding `φ : Kᵃˡᵍ → Lᵃˡᵍ` over `K` to the separable closures: an element
 of `Kᵃˡᵍ` separable over `K` has image separable over `K`, hence over `L`. -/

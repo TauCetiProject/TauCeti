@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 public import TauCeti.FieldTheory.KrullTopology
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # Absolute Galois groups of isomorphic fields
@@ -36,6 +37,13 @@ also packaged as an order isomorphism between the lattices of intermediate field
   `E.separableClosureCongr e`.
 * `IsSepClosure.galEquivAbsoluteGaloisGroup`: the Galois group of any separable closure `Ω` of `K`
   is isomorphic to `AbsoluteGaloisGroup K` as a topological group.
+* `AlgHom.separableClosureAction`: the common extension to `Lˢ` of compatible actions on `L` and on
+  `Kˢ`, for an extension `L/K` and an embedding of `Kˢ` into `Lˢ`.
+
+## Main results
+
+* `AlgHom.existsUnique_extends_algEquiv_separableClosure`: compatible automorphisms of `L` and of
+  `Kˢ` have a unique common extension to `Lˢ`, if `L` and the image of `Kˢ` generate `Lˢ`.
 -/
 
 public noncomputable section
@@ -365,6 +373,94 @@ theorem mem_intermediateFieldCongr_symm {F : IntermediateField L (SeparableClosu
   Iff.rfl
 
 end RingEquiv
+
+section Extension
+
+open IntermediateField
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+
+/-- **Extension of an automorphism to the separable closure, with prescribed restriction.** Let
+`τ : Kˢ →ₐ[K] Lˢ` be an embedding such that `L` and the image of `Kˢ` generate `Lˢ`, for instance
+for `K` dense in the complete nonarchimedean field `L`. Let `σ` be an automorphism of `L` over `K`
+and `h` an automorphism of `Kˢ` over `K` which agree on the elements of `Kˢ` that `τ` maps into `L`.
+Then there is a unique automorphism of `Lˢ` that extends both `σ` and `h`. -/
+theorem AlgHom.existsUnique_extends_algEquiv_separableClosure
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure L) (hτ : adjoin L (Set.range τ) = ⊤)
+    (σ : L ≃ₐ[K] L) (h : AbsoluteGaloisGroup K)
+    (hσ : ∀ x y, τ x = algebraMap L _ y → τ (h x) = algebraMap L _ (σ y)) :
+    ∃! g : SeparableClosure L ≃ₐ[K] SeparableClosure L,
+      (∀ y, g (algebraMap L _ y) = algebraMap L _ (σ y)) ∧ ∀ x, g (τ x) = τ (h x) := by
+  refine existsUnique_of_exists_of_unique ?_ fun g g' hg hg' ↦ AlgEquiv.ext <| RingHom.congr_fun
+    (f := (g : _ →+* SeparableClosure L)) (g := (g' : _ →+* SeparableClosure L)) <|
+    IntermediateField.ringHom_ext_of_adjoin_eq_top hτ
+      (RingHom.ext fun y ↦ (hg.1 y).trans (hg'.1 y).symm)
+      (Set.forall_mem_range.2 fun x ↦ (hg.2 x).trans (hg'.2 x).symm)
+  -- Some automorphism `g₀` extends `σ`, and it acts on the normal extension `Kˢ` as some `h₀`.
+  let e : SeparableClosure L ≃+* SeparableClosure L := σ.toRingEquiv.separableClosureCongr.symm
+  have he (y : L) : e (algebraMap L _ y) = algebraMap L _ (σ y) :=
+    σ.toRingEquiv.separableClosureCongr_symm_algebraMap y
+  let g₀ : SeparableClosure L ≃ₐ[K] SeparableClosure L := .ofCommutes e fun c ↦ by
+    rw [IsScalarTower.algebraMap_apply K L (SeparableClosure L), he, σ.commutes]
+  have hg₀ (y : L) : g₀ (algebraMap L _ y) = algebraMap L _ (σ y) := he y
+  obtain ⟨h₀, hh₀⟩ := τ.exists_comp_eq_of_normal ((g₀ : _ →ₐ[K] _).comp τ)
+  replace hh₀ (x) : g₀ (τ x) = τ (h₀ x) := (DFunLike.congr_fun hh₀ x).symm
+  -- The automorphisms `h₀` and `h` agree on the elements `x` of `Kˢ` with `τ x ∈ L`, so `h` is
+  -- `h₀` followed by the restriction of an automorphism `g₁` of `Lˢ` over `L`.
+  obtain ⟨g₁, hg₁⟩ : h₀⁻¹ * h ∈ Set.range (absoluteGaloisGroupMap τ) := by
+    refine (mem_range_absoluteGaloisGroupMap_iff τ).2 fun x ⟨y, hy⟩ ↦ ?_
+    have : h x = h₀ x := τ.injective <|
+      (hσ x y hy.symm).trans ((hg₀ y).symm.trans ((congrArg g₀ hy).trans (hh₀ x)))
+    rw [AlgEquiv.mul_apply, this, ← AlgEquiv.mul_apply, inv_mul_cancel, AlgEquiv.one_apply]
+  refine ⟨(g₁.restrictScalars K).trans g₀, fun y ↦ by simp [hg₀], fun x ↦ ?_⟩
+  rw [AlgEquiv.trans_apply, AlgEquiv.restrictScalars_apply, ← absoluteGaloisGroupMap_commutes τ,
+    hh₀, hg₁, ← AlgEquiv.mul_apply, mul_inv_cancel_left]
+
+section Action
+
+variable {Γ : Type*} [Monoid Γ] (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
+  (hτ : adjoin L (Set.range τ) = ⊤) (σ : Γ →* (L ≃ₐ[K] L)) (ρ : Γ →* AbsoluteGaloisGroup K)
+  (h : ∀ γ x y, τ x = algebraMap L _ y → τ (ρ γ x) = algebraMap L _ (σ γ y))
+
+/-- **Extension of an action to the separable closure.** Let `Γ` act on `L` and on `Kˢ` over `K`,
+compatibly with an embedding `τ : Kˢ →ₐ[K] Lˢ` such that `L` and the image of `Kˢ` generate `Lˢ`.
+This is the unique action of `Γ` on `Lˢ` that extends both, see
+`AlgHom.existsUnique_extends_algEquiv_separableClosure`. -/
+def AlgHom.separableClosureAction :
+    Γ →* (SeparableClosure L ≃ₐ[K] SeparableClosure L) where
+  toFun γ := (τ.existsUnique_extends_algEquiv_separableClosure hτ (σ γ) (ρ γ) (h γ)).choose
+  map_one' := ((τ.existsUnique_extends_algEquiv_separableClosure hτ _ _ (h 1)).choose_spec.2 1
+    (by simp)).symm
+  map_mul' γ γ' := by
+    have H (γ : Γ) :=
+      (τ.existsUnique_extends_algEquiv_separableClosure hτ _ _ (h γ)).choose_spec.1
+    refine ((τ.existsUnique_extends_algEquiv_separableClosure hτ _ _ (h (γ * γ'))).choose_spec.2 _
+      ⟨fun y ↦ ?_, fun x ↦ ?_⟩).symm
+    · rw [AlgEquiv.mul_apply, (H γ').1, (H γ).1, map_mul, AlgEquiv.mul_apply]
+    · rw [AlgEquiv.mul_apply, (H γ').2, (H γ).2, map_mul, AlgEquiv.mul_apply]
+
+/-- The action on `Lˢ` extends the action on `L`. -/
+@[simp]
+theorem AlgHom.separableClosureAction_algebraMap (γ : Γ) (y : L) :
+    τ.separableClosureAction hτ σ ρ h γ (algebraMap L _ y) = algebraMap L _ (σ γ y) :=
+  (τ.existsUnique_extends_algEquiv_separableClosure hτ _ _ (h γ)).choose_spec.1.1 y
+
+/-- The action on `Lˢ` extends the action on `Kˢ`. -/
+@[simp]
+theorem AlgHom.separableClosureAction_apply (γ : Γ) (x : SeparableClosure K) :
+    τ.separableClosureAction hτ σ ρ h γ (τ x) = τ (ρ γ x) :=
+  (τ.existsUnique_extends_algEquiv_separableClosure hτ _ _ (h γ)).choose_spec.1.2 x
+
+/-- An automorphism of `Lˢ` that acts on `L` and on `Kˢ` as `γ` is the action of `γ`. -/
+theorem AlgHom.eq_separableClosureAction {γ : Γ}
+    {g : SeparableClosure L ≃ₐ[K] SeparableClosure L}
+    (hg : ∀ y, g (algebraMap L _ y) = algebraMap L _ (σ γ y)) (hg' : ∀ x, g (τ x) = τ (ρ γ x)) :
+    g = τ.separableClosureAction hτ σ ρ h γ :=
+  (τ.existsUnique_extends_algEquiv_separableClosure hτ _ _ (h γ)).choose_spec.2 g ⟨hg, hg'⟩
+
+end Action
+
+end Extension
 
 namespace IsSepClosure
 

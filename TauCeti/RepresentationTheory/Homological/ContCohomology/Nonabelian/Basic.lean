@@ -78,6 +78,8 @@ restriction. Inflation, the other named instance, is in
   is functorial.
 * `TauCeti.NonabelianH1.map_leftInverse`: a left inverse of a compatible pair induces a left
   inverse on classes.
+* `TauCeti.NonabelianH1.map_injective_of_surjective_of_bijective`: a compatible pair of a surjection
+  of groups and a bijection of coefficients induces an injective map.
 * `TauCeti.NonabelianH1.Cocycle.apply_eq_of_equiv_of_mem_center`: cohomologous cocycles have the
   same value at an element that acts trivially, if this value is central.
 * `TauCeti.NonabelianH1.Cocycle.apply_eq_one_of_res_eq_one`: a cocycle whose class restricts to
@@ -494,6 +496,17 @@ theorem map_leftInverse {ψ : G' →ₜ* G} {φ : A →ₜ* A'}
   induction x using induction_on with | mk f =>
   simp only [map_mk]
   exact congrArg mk (Cocycle.ext fun g ↦ by simp [hψ g, hφ (f g)])
+
+/-- If `ψ : G' → G` is surjective and `φ : A → A'` is bijective, then the map induced by `(ψ, φ)` is
+injective. No continuity of the inverse of `φ` is needed. -/
+theorem map_injective_of_surjective_of_bijective {ψ : G' →ₜ* G} {φ : A →ₜ* A'}
+    (h : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a) (hψ : Function.Surjective ψ)
+    (hφ : Function.Bijective φ) : Function.Injective (map ψ φ h) := fun x y hxy ↦ by
+  induction x using induction_on with | mk f =>
+  induction y using induction_on with | mk f' =>
+  obtain ⟨a', ha'⟩ := mk_eq_mk_iff.1 (by simpa only [map_mk] using hxy)
+  obtain ⟨a, rfl⟩ := hφ.2 a'
+  exact mk_eq_mk_iff.2 ⟨a, hψ.forall.2 fun g ↦ hφ.1 (by simpa [h] using ha' g)⟩
 
 /-- The bijection `H¹(G, A) ≃ H¹(G', A')` induced by a bijection of cocycles that preserves and
 reflects the cohomology relation. -/
