@@ -88,7 +88,7 @@ include hω hH hHper hJ hJper hJc hnd hreg
 /-- Between different orbits, surjectivity of the linearized operators on `W^{1,2}` gives
 surjectivity on `W^{1,q}` for every `2 ≤ q < ∞`, with kernels whose dimension is the difference of
 the degrees. -/
-private theorem surjective_floerSobolevOperator_and_finrank_ker_eq {q : ℝ≥0∞} [Fact (1 ≤ q)]
+theorem surjective_floerSobolevOperator_and_finrank_ker_eq {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (hq : 2 ≤ q) (hqt : q ≠ ∞) {y₀ y₁ : ω.periodicOrbitsIn H K} (hne : y₀ ≠ y₁) {v : ℝ × ℝ → F}
     (hv : ω.IsConnectingTrajectory H J K y₀ y₁ v) :
     Surjective (ω.floerSobolevOperator q

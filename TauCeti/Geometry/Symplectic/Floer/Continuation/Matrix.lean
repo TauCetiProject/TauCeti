@@ -75,7 +75,8 @@ above (`ω = Im ⟪·, ·⟫`, nondegenerate orbits and regular data), for data 
 cylindrical near the ends, the matrix commutes with the Floer differentials exactly when certain
 numbers of once-broken cylinders are even
 (`floerMatrix_mul_continuationMatrix_eq_iff`, in the namespace `TauCeti.SymplecticForm`). Their
-evenness, for which the bound is needed, is not proved.
+evenness, for which an a priori bound is needed, is proved in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.ChainMap`.
 
 ## References
 

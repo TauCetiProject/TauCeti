@@ -57,7 +57,8 @@ happens, and describes each kind of breaking by a filter on the space of cylinde
   for all the ends of the space.
 
 It is not shown here that every once-broken cylinder is a limit of cylinders from `x` to `z`, that
-is, that its filter is nontrivial. This is the content of gluing.
+is, that its filter is nontrivial. This is the content of gluing, which shows that every once-broken
+cylinder is exactly one end (`TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.End`).
 
 ## References
 

@@ -48,8 +48,11 @@ the input-exchange family.
 **The cylinder.** For `r(s, t) = (a - s, 1 - t)`, which maps the strip `ℝ × [0, 1]` onto itself, the
 same holds for the realizations `D_u : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)`
 (`TauCeti.SymplecticForm.floerSobolevOperator`): `D_{u ∘ r} = -R ∘ D_u ∘ R⁻¹`
-(`TauCeti.SymplecticForm.floerSobolevOperator_comp_const_sub`), so one is onto exactly when the
-other is (`TauCeti.SymplecticForm.surjective_floerSobolevOperator_comp_const_sub_iff`).
+(`TauCeti.SymplecticForm.floerSobolevOperator_comp_const_sub`). So one is onto, or bijective,
+exactly when the other is
+(`TauCeti.SymplecticForm.surjective_floerSobolevOperator_comp_const_sub_iff`,
+`TauCeti.SymplecticForm.bijective_floerSobolevOperator_comp_const_sub_iff`), and their kernels have
+the same dimension (`TauCeti.SymplecticForm.finrank_ker_floerSobolevOperator_comp_const_sub`).
 
 ## References
 
@@ -241,6 +244,37 @@ theorem surjective_floerSobolevOperator_comp_const_sub_iff (J : ℝ × ℝ → V
   rw [floerSobolevOperator_comp_const_sub]
   simp only [coe_comp, ContinuousLinearEquiv.coe_coe, EquivLike.comp_surjective,
     EquivLike.surjective_comp]
+
+/-- **Bijectivity on the cylinder is invariant under the point reflection.** For
+`r(s, t) = (a - s, 1 - t)`, the linearized operator of the pulled-back data
+`(J ∘ r, -K_s ∘ r, -K_t ∘ r)` along `u ∘ r` is bijective exactly when the original operator along
+`u` is. -/
+theorem bijective_floerSobolevOperator_comp_const_sub_iff (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) :
+    Bijective (ω.floerSobolevOperator p (fun z ↦ J ((a, 1) - z)) (fun z ↦ -Ks ((a, 1) - z))
+        (fun z ↦ -Kt ((a, 1) - z)) (fun z ↦ u ((a, 1) - z))) ↔
+      Bijective (ω.floerSobolevOperator p J Ks Kt u) := by
+  rw [floerSobolevOperator_comp_const_sub]
+  simp only [coe_comp, ContinuousLinearEquiv.coe_coe, EquivLike.comp_bijective,
+    EquivLike.bijective_comp]
+
+/-- **The kernel on the cylinder has the same dimension after a point reflection.** For
+`r(s, t) = (a - s, 1 - t)`, the point reflection of `W^{1,p}(ℝ × S¹, V)` maps the kernel of the
+linearized operator along `u` onto that of the operator of the pulled-back data
+`(J ∘ r, -K_s ∘ r, -K_t ∘ r)` along `u ∘ r`. -/
+theorem finrank_ker_floerSobolevOperator_comp_const_sub (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) :
+    Module.finrank ℝ (ω.floerSobolevOperator p (fun z ↦ J ((a, 1) - z))
+        (fun z ↦ -Ks ((a, 1) - z)) (fun z ↦ -Kt ((a, 1) - z)) (fun z ↦ u ((a, 1) - z))).ker =
+      Module.finrank ℝ (ω.floerSobolevOperator p J Ks Kt u).ker := by
+  have h : (ω.floerSobolevOperator p (fun z ↦ J ((a, 1) - z)) (fun z ↦ -Ks ((a, 1) - z))
+      (fun z ↦ -Kt ((a, 1) - z)) (fun z ↦ u ((a, 1) - z))).ker =
+        (ω.floerSobolevOperator p J Ks Kt u).ker.comap
+          ((CylinderSobolev.reflection V p a).symm.toLinearEquiv : W1p V p →ₗ[ℝ] W1p V p) := by
+    ext x
+    simp [floerSobolevOperator_comp_const_sub]
+  rw [h]
+  exact ((CylinderSobolev.reflection V p a).symm.toLinearEquiv.ofSubmodule' _).finrank_eq
 
 end Cylinder
 
