@@ -115,15 +115,15 @@ def adjointCompIso : WeilDeligneParameter.Iso D.adjointComp D.toFiniteForm.adjoi
   (D.toFiniteForm.adjointComp.transportIso
     (semidirectCotangentDualLieEquiv ρ).toLinearEquiv.symm).symm
 
--- The next two lemmas are not `@[simp]`: they are not in `simp` normal form, because `simp` rewrites
--- the carrier of `(action ρ).coordinateHopfAlgebra` in their left sides.
+-- The next two lemmas are not `@[simp]`: they are not in `simp` normal form, because `simp`
+-- rewrites the carrier of `(action ρ).coordinateHopfAlgebra` in their left sides.
 
 variable (D) in
 /-- The isomorphism `adjointCompIso` is the isomorphism of Lie algebras. -/
 theorem adjointCompIso_apply (z : E ⊗[E] 𝔤) :
     D.adjointCompIso z = semidirectCotangentDualLieEquiv ρ z := by
-  -- `adjointComp` is by definition a transport, and `rw` does not see through this definition in the
-  -- type of the isomorphism.
+  -- `adjointComp` is by definition a transport, and `rw` does not see through this definition in
+  -- the type of the isomorphism.
   exact congrFun (D.toFiniteForm.adjointComp.coe_transportIso_symm
     (semidirectCotangentDualLieEquiv ρ).toLinearEquiv.symm) z
 
