@@ -10,7 +10,6 @@ public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.Computability.TuringDegree
 import Mathlib.Data.Set.Finite.Basic
 import TauCeti.Computability.SingleOracle.Padding
-import TauCeti.Order.SuccPred.Limit
 
 /-!
 # Kleene's ordinal notation system `O`
@@ -431,6 +430,30 @@ theorem ordinalOf_of_not_kleeneO {a : ℕ} (h : ¬ KleeneO Y a) : ordinalOf Y a 
   classical
   simp only [ordinalOf, h, ↓reduceDIte]
 
+/-- The zero notation `1` denotes `0`. -/
+@[simp]
+theorem ordinalOf_one : ordinalOf Y 1 = 0 :=
+  Denotes.one.ordinalOf_eq
+
+/-- On a valid notation `a ∈ O^Y`, `ordinalOf Y (2 ^ a) = Order.succ (ordinalOf Y a)`. -/
+theorem ordinalOf_two_pow {a : ℕ} (ha : KleeneO Y a) :
+    ordinalOf Y (2 ^ a) = Order.succ (ordinalOf Y a) :=
+  (Denotes.succ (denotes_ordinalOf ha)).ordinalOf_eq
+
+/-- On a valid limit notation `3 * 5 ^ e ∈ O^Y` whose program computes `f`,
+`ordinalOf Y (3 * 5 ^ e) = ⨆ n, ordinalOf Y (f n)`. -/
+theorem ordinalOf_three_mul_five_pow {e : ℕ} {f : ℕ → ℕ}
+    (he : KleeneO Y (3 * 5 ^ e))
+    (hf : ∀ n, f n ∈ Code.eval Y.oracle (ofNat Code e) n) :
+    ordinalOf Y (3 * 5 ^ e) = ⨆ n, ordinalOf Y (f n) := by
+  obtain ⟨α, hα⟩ := he
+  obtain ⟨g, β, hg, hd, -, rfl⟩ := denotes_three_mul_five_pow_iff.mp hα
+  rw [hα.ordinalOf_eq]
+  congr 1
+  funext n
+  have hfg : f n = g n := Part.mem_unique (hf n) (hg n)
+  exact (hfg ▸ hd n).ordinalOf_eq.symm
+
 /-- Below a limit code `3 * 5 ^ e` whose program `e` computes a `<*`-increasing sequence `f`,
 `<*`-predecessors are exactly the `<*`-predecessors of terms `f n`. -/
 theorem starLT_lim_iff_exists {e : ℕ} {f : ℕ → ℕ}
@@ -564,6 +587,26 @@ noncomputable def Denotes.relIsoToType {a : ℕ} {α : Ordinal.{0}} (hα : Denot
     refine ⟨⟨b, hα.kleeneO, hba⟩, ?_⟩
     apply Ordinal.ToType.mk.symm.injective
     exact Subtype.ext (by simp [f, hb.ordinalOf_eq])
+
+/-- `Denotes.relIsoToType` sends a predecessor `x` to the element of `α.ToType` corresponding to
+`ordinalOf Y x.val`. -/
+@[simp]
+theorem Denotes.relIsoToType_apply {a : ℕ} {α : Ordinal.{0}} (hα : Denotes Y a α)
+    (x : {b // LtO Y b a}) :
+    hα.relIsoToType x =
+      Ordinal.ToType.mk ⟨ordinalOf Y x.val, hα.ordinalOf_eq ▸ x.property.ordinalOf_lt⟩ := by
+  simp [Denotes.relIsoToType]
+  rfl
+
+/-- `Denotes.relIsoToType.symm` sends `o : α.ToType` to the predecessor of `a` denoting the
+ordinal corresponding to `o`. -/
+@[simp]
+theorem Denotes.ordinalOf_relIsoToType_symm {a : ℕ} {α : Ordinal.{0}} (hα : Denotes Y a α)
+    (o : α.ToType) :
+    ordinalOf Y (hα.relIsoToType.symm o).val = (Ordinal.ToType.mk.symm o).val := by
+  have h := congrArg (fun z => (Ordinal.ToType.mk.symm z).val)
+    (hα.relIsoToType_apply (hα.relIsoToType.symm o))
+  simpa using h.symm
 
 /-- The predecessors `{b | LtO Y b a}` of a notation for `α` have order type `α`. -/
 theorem Denotes.type_subrel_ltO {a : ℕ} {α : Ordinal.{0}} (hα : Denotes Y a α) :

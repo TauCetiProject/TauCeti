@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.KleeneO.Basic
-public import TauCeti.Computability.RE
 import TauCeti.Computability.Enumeration.Domain
 import TauCeti.Computability.Primrec.Bitwise
 import TauCeti.Computability.SingleOracle.Primrec

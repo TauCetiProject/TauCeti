@@ -36,8 +36,8 @@ oracle `Y : Set ℕ` and `a ∈ O^Y`, we prove:
 * ordinal addition: `Denotes Y a α → Denotes Y b β → Denotes Y (add a b) (α + β)`;
 * strict `<*`-increase: `b ∈ O^Y → b ≠ 1 → StarLT Y a (add a b)` and
   `b ∈ O^Y → StarLT Y x b → StarLT Y (add a x) (add a b)`;
-* left injectivity on `O^Y`: `add a x = add a y → x = y`;
-* left cancellation on `O^Y`: `StarLT Y (add a x) (add a y) → StarLT Y x y`;
+* left cancellation on `O^Y`: `add a x = add a y → x = y` and
+  `StarLT Y (add a x) (add a y) → StarLT Y x y`;
 * inversion: `add a b ∈ O^Y → b ∈ O^Y ∧ ordinalOf Y b ≤ ordinalOf Y (add a b)`.
 
 ## Main definitions
@@ -57,11 +57,11 @@ oracle `Y : Set ℕ` and `a ∈ O^Y`, we prove:
   `TauCeti.KleeneO.add_three_mul_five_pow`, `TauCeti.KleeneO.add_of_malformed`: defining
   equations of `add`.
 * `TauCeti.KleeneO.Denotes.add`, `TauCeti.KleeneO.ordinalOf_add`,
-  `TauCeti.KleeneO.starLT_add`, `TauCeti.KleeneO.starLT_add_of_starLT`: ordinal addition and
+  `TauCeti.KleeneO.starLT_add`, `TauCeti.KleeneO.add_starLT_add_of_starLT`: ordinal addition and
   monotonicity.
-* `TauCeti.KleeneO.add_left_inj_of_kleeneO`, `TauCeti.KleeneO.starLT_of_add_starLT`,
+* `TauCeti.KleeneO.add_left_cancel_of_kleeneO`, `TauCeti.KleeneO.starLT_of_add_starLT_add`,
   `TauCeti.KleeneO.denotes_of_denotes_add`, `TauCeti.KleeneO.kleeneO_right_of_kleeneO_add`,
-  `TauCeti.KleeneO.ordinalOf_le_ordinalOf_add`: injectivity, cancellation, and inversion.
+  `TauCeti.KleeneO.ordinalOf_le_ordinalOf_add`: cancellation and inversion.
 
 ## References
 
@@ -194,41 +194,19 @@ private theorem primrec_limCodeOf : Primrec limCodeOf := by
 
 private theorem powTwoLog_eq_some_iff {b c : ℕ} :
     powTwoLog b = some c ↔ 1 ≤ c ∧ b = 2 ^ c := by
-  constructor
-  · intro h
-    have hmem := List.find?_some h
-    simp only [decide_eq_true_eq] at hmem
-    exact ⟨hmem.1, hmem.2.symm⟩
-  · rintro ⟨hc, rfl⟩
-    have hlt : c < 2 ^ c := Nat.lt_two_pow_self
-    have hsome : (powTwoLog (2 ^ c)).isSome := by
-      simp only [powTwoLog, List.find?_isSome, List.mem_range, decide_eq_true_eq]
-      exact ⟨c, hlt, hc, rfl⟩
-    obtain ⟨c', hc'⟩ := Option.isSome_iff_exists.mp hsome
-    have hprop := List.find?_some hc'
-    simp only [decide_eq_true_eq] at hprop
-    have heq : c' = c := Nat.pow_right_injective le_rfl hprop.2
-    rwa [heq] at hc'
+  simp only [powTwoLog, List.find?_range_eq_some, List.mem_range, Bool.not_eq_true',
+    decide_eq_true_eq, decide_eq_false_iff_not, not_and]
+  exact ⟨fun ⟨⟨hc, h⟩, _, _⟩ => ⟨hc, h.symm⟩,
+    fun ⟨hc, h⟩ => ⟨⟨hc, h.symm⟩, h ▸ Nat.lt_two_pow_self,
+      fun j hj _ hjeq => hj.ne (Nat.pow_right_injective le_rfl (hjeq.trans h))⟩⟩
 
 private theorem limCodeOf_eq_some_iff {b e : ℕ} :
     limCodeOf b = some e ↔ b = 3 * 5 ^ e := by
-  constructor
-  · intro h
-    have hmem := List.find?_some h
-    simp only [decide_eq_true_eq] at hmem
-    exact hmem.symm
-  · rintro rfl
-    have hlt : e < 3 * 5 ^ e := by
-      have : e < 5 ^ e := Nat.lt_pow_self (by omega : 1 < 5)
-      omega
-    have hsome : (limCodeOf (3 * 5 ^ e)).isSome := by
-      simp only [limCodeOf, List.find?_isSome, List.mem_range, decide_eq_true_eq]
-      exact ⟨e, hlt, rfl⟩
-    obtain ⟨e', he'⟩ := Option.isSome_iff_exists.mp hsome
-    have hprop := List.find?_some he'
-    simp only [decide_eq_true_eq] at hprop
-    have heq : e' = e := three_mul_five_pow_inj.mp hprop
-    rwa [heq] at he'
+  simp only [limCodeOf, List.find?_range_eq_some, List.mem_range, Bool.not_eq_true',
+    decide_eq_true_eq, decide_eq_false_iff_not]
+  exact ⟨fun ⟨h, _, _⟩ => h.symm,
+    fun h => ⟨h.symm, by have : e < 5 ^ e := Nat.lt_pow_self (by omega); omega,
+      fun j hj hjeq => hj.ne (three_mul_five_pow_inj.mp (hjeq.trans h))⟩⟩
 
 private theorem powTwoLog_lt {b c : ℕ} (h : powTwoLog b = some c) : c < b :=
   List.mem_range.mp (List.mem_of_find?_eq_some h)
@@ -326,22 +304,24 @@ private theorem primrec_addWith :
         have hlt : c < b := powTwoLog_lt hp
         simp [hlt]
 
-private noncomputable def cAddWith : Code :=
-  (Code.exists_code_of_computable₂
+private theorem exists_code_addWith :
+    ∃ c : Code, ∀ (O : ℕ →. ℕ) (self : Code) (a b : ℕ),
+      Code.eval O c (Nat.pair (encode self) (Nat.pair a b)) = Part.some (addWith self a b) := by
+  obtain ⟨c, hc⟩ := Code.exists_code_of_computable₂
     (f := fun (self : Code) (p : ℕ × ℕ) => addWith self p.1 p.2)
     (primrec_addWith.to_comp.comp
       ((Computable.fst.pair (Computable.fst.comp Computable.snd)).pair
-        (Computable.snd.comp Computable.snd)))).choose
+        (Computable.snd.comp Computable.snd)))
+  refine ⟨c, fun O self a b => ?_⟩
+  simpa [encode_prod_val] using hc O self (a, b)
+
+private noncomputable def cAddWith : Code :=
+  exists_code_addWith.choose
 
 private theorem eval_cAddWith (O : ℕ →. ℕ) (self : Code) (a b : ℕ) :
     Code.eval O cAddWith (Nat.pair (encode self) (Nat.pair a b)) =
-      Part.some (addWith self a b) := by
-  have h := (Code.exists_code_of_computable₂
-    (f := fun (self : Code) (p : ℕ × ℕ) => addWith self p.1 p.2)
-    (primrec_addWith.to_comp.comp
-      ((Computable.fst.pair (Computable.fst.comp Computable.snd)).pair
-        (Computable.snd.comp Computable.snd)))).choose_spec O self (a, b)
-  simpa [cAddWith, encode_prod_val] using h
+      Part.some (addWith self a b) :=
+  exists_code_addWith.choose_spec O self a b
 
 private noncomputable def addCode : Code :=
   Code.fixedPoint cAddWith
@@ -371,8 +351,7 @@ theorem computable₂_add : Computable₂ add :=
 private theorem eval_addCode (O : ℕ →. ℕ) (a b : ℕ) :
     Code.eval O addCode (Nat.pair a b) = Part.some (add a b) := by
   unfold add
-  conv_lhs => rw [addCode, Code.eval_fixedPoint, eval_cAddWith]
-  rfl
+  conv_lhs => rw [addCode, Code.eval_fixedPoint, eval_cAddWith, ← addCode]
 
 /-- `addLimIndex` is jointly injective in both arguments. -/
 @[simp]
@@ -423,6 +402,7 @@ theorem add_two_pow {c : ℕ} (hc : 1 ≤ c) (a : ℕ) : add a (2 ^ c) = 2 ^ add
   · next h' => exact absurd (h'.symm.trans hlog) (by simp)
 
 /-- Adding a limit code `3 * 5 ^ e` produces the limit code `3 * 5 ^ addLimIndex a e`. -/
+@[simp]
 theorem add_three_mul_five_pow (a e : ℕ) : add a (3 * 5 ^ e) = 3 * 5 ^ addLimIndex a e := by
   unfold add
   rw [addWith]
@@ -481,46 +461,44 @@ private theorem add_eq_seven_of_none {a b : ℕ} (h1 : b ≠ 1)
     (fun c hc heq => by have := powTwoLog_eq_some_iff.mpr ⟨hc, heq⟩; simp [hp] at this)
     (fun e heq => by have := limCodeOf_eq_some_iff.mpr heq; simp [hl] at this)
 
-/-- Adding any code to a positive code produces a positive code. -/
-theorem one_le_add {a : ℕ} (ha : 1 ≤ a) (b : ℕ) : 1 ≤ add a b := by
+/-- Four-way shape case split on the second operand `b` of `add a b`. -/
+private theorem add_shape_cases (a b : ℕ) :
+    b = 1 ∨ (∃ c, 1 ≤ c ∧ b = 2 ^ c) ∨ (∃ e, b = 3 * 5 ^ e) ∨ (b ≠ 1 ∧ add a b = 7) := by
   by_cases h1 : b = 1
-  · rwa [h1, add_one]
+  · exact Or.inl h1
   · cases hp : powTwoLog b with
-    | some c =>
-      obtain ⟨hc, rfl⟩ := powTwoLog_eq_some_iff.mp hp
-      rw [add_two_pow hc]
-      exact Nat.one_le_two_pow
+    | some c => exact Or.inr (Or.inl ⟨c, powTwoLog_eq_some_iff.mp hp⟩)
     | none =>
       cases hl : limCodeOf b with
-      | some e =>
-        obtain rfl := limCodeOf_eq_some_iff.mp hl
-        rw [add_three_mul_five_pow]
-        have := Nat.one_le_pow (addLimIndex a e) 5 (by omega)
-        omega
-      | none =>
-        rw [add_eq_seven_of_none h1 hp hl]
-        omega
+      | some e => exact Or.inr (Or.inr (Or.inl ⟨e, limCodeOf_eq_some_iff.mp hl⟩))
+      | none => exact Or.inr (Or.inr (Or.inr ⟨h1, add_eq_seven_of_none h1 hp hl⟩))
+
+/-- Adding any code to a positive code produces a positive code. -/
+theorem one_le_add {a : ℕ} (ha : 1 ≤ a) (b : ℕ) : 1 ≤ add a b := by
+  rcases add_shape_cases a b with rfl | ⟨c, hc, rfl⟩ | ⟨e, rfl⟩ | ⟨-, h7⟩
+  · rwa [add_one]
+  · rw [add_two_pow hc]
+    exact Nat.one_le_two_pow
+  · rw [add_three_mul_five_pow]
+    have := Nat.one_le_pow (addLimIndex a e) 5 (by omega)
+    omega
+  · rw [h7]
+    omega
 
 /-- Adding a code different from `1` to a positive code yields a code at least `2`. -/
 theorem two_le_add_of_ne_one {a b : ℕ} (ha : 1 ≤ a) (hb : b ≠ 1) : 2 ≤ add a b := by
-  cases hp : powTwoLog b with
-  | some c =>
-    obtain ⟨hc, rfl⟩ := powTwoLog_eq_some_iff.mp hp
-    rw [add_two_pow hc]
+  rcases add_shape_cases a b with rfl | ⟨c, hc, rfl⟩ | ⟨e, rfl⟩ | ⟨-, h7⟩
+  · exact absurd rfl hb
+  · rw [add_two_pow hc]
     have := one_le_add ha c
     exact Nat.succ_le_of_lt (Nat.one_lt_two_pow (by omega))
-  | none =>
-    cases hl : limCodeOf b with
-    | some e =>
-      obtain rfl := limCodeOf_eq_some_iff.mp hl
-      rw [add_three_mul_five_pow]
-      have := Nat.one_le_pow (addLimIndex a e) 5 (by omega)
-      omega
-    | none =>
-      rw [add_eq_seven_of_none hb hp hl]
-      omega
+  · rw [add_three_mul_five_pow]
+    have := Nat.one_le_pow (addLimIndex a e) 5 (by omega)
+    omega
+  · rw [h7]
+    omega
 
-/-! ### Ordinal addition, monotonicity, injectivity, cancellation, and inversion -/
+/-! ### Ordinal addition, monotonicity, cancellation, and inversion -/
 
 variable {Y : Set ℕ}
 
@@ -574,7 +552,7 @@ theorem Denotes.add {a b : ℕ} {α β : Ordinal.{0}} (ha : Denotes Y a α) (hb 
   (add_spec ha hb).1
 
 /-- `KleeneO Y` is closed under notation addition. -/
-theorem add_mem_kleeneO {a b : ℕ} (ha : KleeneO Y a) (hb : KleeneO Y b) : KleeneO Y (add a b) :=
+theorem kleeneO_add {a b : ℕ} (ha : KleeneO Y a) (hb : KleeneO Y b) : KleeneO Y (add a b) :=
   (Denotes.add (denotes_ordinalOf ha) (denotes_ordinalOf hb)).kleeneO
 
 /-- On valid notations, `ordinalOf` commutes with `add`. -/
@@ -588,12 +566,12 @@ theorem starLT_add {a b : ℕ} (ha : KleeneO Y a) (hb : KleeneO Y b) (hb1 : b �
   (add_spec (denotes_ordinalOf ha) (denotes_ordinalOf hb)).2.1 hb1
 
 /-- Left notation addition strictly preserves `<*` below valid notations. -/
-theorem starLT_add_of_starLT {a x b : ℕ} (ha : KleeneO Y a) (hb : KleeneO Y b)
+theorem add_starLT_add_of_starLT {a x b : ℕ} (ha : KleeneO Y a) (hb : KleeneO Y b)
     (hxb : StarLT Y x b) : StarLT Y (add a x) (add a b) :=
   (add_spec (denotes_ordinalOf ha) (denotes_ordinalOf hb)).2.2 x hxb
 
-/-- **Left injectivity** of notation addition on `O^Y`. -/
-theorem add_left_inj_of_kleeneO {a x y : ℕ} (ha : KleeneO Y a) (hx : KleeneO Y x)
+/-- **Left cancellation** of notation addition on `O^Y`: `add a x = add a y` implies `x = y`. -/
+theorem add_left_cancel_of_kleeneO {a x y : ℕ} (ha : KleeneO Y a) (hx : KleeneO Y x)
     (hy : KleeneO Y y) (h : add a x = add a y) : x = y := by
   obtain ⟨ξ, hx'⟩ := kleeneO_iff.mp hx
   obtain ⟨η, hy'⟩ := kleeneO_iff.mp hy
@@ -635,7 +613,7 @@ theorem add_left_inj_of_kleeneO {a x y : ℕ} (ha : KleeneO Y a) (hx : KleeneO Y
       rw [(addLimIndex_inj.mp heq).2]
 
 /-- **Left cancellation** for notation addition on `O^Y`: `add a x <* add a y` implies `x <* y`. -/
-theorem starLT_of_add_starLT {a x y : ℕ} (ha : KleeneO Y a) (hx : KleeneO Y x)
+theorem starLT_of_add_starLT_add {a x y : ℕ} (ha : KleeneO Y a) (hx : KleeneO Y x)
     (hy : KleeneO Y y) (h : StarLT Y (add a x) (add a y)) : StarLT Y x y := by
   obtain ⟨η, hy'⟩ := kleeneO_iff.mp hy
   clear hy
@@ -649,7 +627,7 @@ theorem starLT_of_add_starLT {a x y : ℕ} (ha : KleeneO Y a) (hx : KleeneO Y x)
   | @succ y η hy ih =>
     rw [add_two_pow hy.one_le] at h
     rcases (starLT_two_pow_iff (one_le_add ha.one_le y) (add a x)).mp h with heq | hlt
-    · rw [add_left_inj_of_kleeneO ha hx hy.kleeneO heq]
+    · rw [add_left_cancel_of_kleeneO ha hx hy.kleeneO heq]
       exact StarLT.single (StarGen.succ hy.one_le)
     · exact (ih hx hlt).trans (StarLT.single (StarGen.succ hy.one_le))
   | @lim e f η hf hd hstep ih =>
@@ -658,7 +636,7 @@ theorem starLT_of_add_starLT {a x y : ℕ} (ha : KleeneO Y a) (hx : KleeneO Y x)
         rw [eval_addLimIndex]
         exact (Part.mem_map_iff _).mpr ⟨f n, hf n, rfl⟩
     have hstep' : ∀ n, StarLT Y (add a (f n)) (add a (f (n + 1))) :=
-      fun n => starLT_add_of_starLT ha (hd (n + 1)).kleeneO (hstep n)
+      fun n => add_starLT_add_of_starLT ha (hd (n + 1)).kleeneO (hstep n)
     rw [add_three_mul_five_pow, starLT_lim_iff_exists hfe hstep'] at h
     obtain ⟨n, hn⟩ := h
     exact (starLT_lim_iff_exists hf hstep x).mpr ⟨n, ih n hx hn⟩
@@ -683,7 +661,7 @@ private theorem denotes_of_denotes_add_lim {a e e' : ℕ} {α : Ordinal.{0}} {g 
   have hβle : ∀ n, β n ≤ γ n := fun n => (hinv n).choose_spec.1
   have hβ : ∀ n, Denotes Y (f n) (β n) := fun n => (hinv n).choose_spec.2
   have hf_step : ∀ n, StarLT Y (f n) (f (n + 1)) := fun n =>
-    starLT_of_add_starLT ha.kleeneO (hβ n).kleeneO (hβ (n + 1)).kleeneO
+    starLT_of_add_starLT_add ha.kleeneO (hβ n).kleeneO (hβ (n + 1)).kleeneO
       (by rw [hfg n, hfg (n + 1)]; exact hstep n)
   exact ⟨⨆ n, β n, ciSup_mono Ordinal.bddAbove_of_small hβle, Denotes.lim hf hβ hf_step⟩
 
@@ -699,43 +677,25 @@ theorem denotes_of_denotes_add {a b : ℕ} {α γ : Ordinal.{0}} (ha : Denotes Y
     · have := two_le_add_of_ne_one ha.one_le h1
       omega
   | @succ c γ hc ih =>
-    by_cases h1 : b = 1
-    · exact ⟨0, bot_le, h1 ▸ Denotes.one⟩
-    · cases hp : powTwoLog b with
-      | some u =>
-        obtain ⟨hu, rfl⟩ := powTwoLog_eq_some_iff.mp hp
-        rw [add_two_pow hu] at hceq
-        obtain ⟨β, hβγ, hβ⟩ := ih (Nat.pow_right_injective le_rfl hceq)
-        exact ⟨Order.succ β, Order.succ_le_succ hβγ, Denotes.succ hβ⟩
-      | none =>
-        cases hl : limCodeOf b with
-        | some e =>
-          obtain rfl := limCodeOf_eq_some_iff.mp hl
-          rw [add_three_mul_five_pow] at hceq
-          exact absurd hceq.symm (two_pow_ne_three_mul_five_pow hc.one_le _)
-        | none =>
-          have h7 := add_eq_seven_of_none (a := a) h1 hp hl
-          rw [h7] at hceq
-          exact absurd (hceq ▸ (Denotes.succ hc).kleeneO) (not_kleeneO_seven Y)
+    rcases add_shape_cases a b with rfl | ⟨u, hu, rfl⟩ | ⟨e, rfl⟩ | ⟨-, h7⟩
+    · exact ⟨0, bot_le, Denotes.one⟩
+    · rw [add_two_pow hu] at hceq
+      obtain ⟨β, hβγ, hβ⟩ := ih (Nat.pow_right_injective le_rfl hceq)
+      exact ⟨Order.succ β, Order.succ_le_succ hβγ, Denotes.succ hβ⟩
+    · rw [add_three_mul_five_pow] at hceq
+      exact absurd hceq.symm (two_pow_ne_three_mul_five_pow hc.one_le _)
+    · rw [h7] at hceq
+      exact absurd (hceq ▸ (Denotes.succ hc).kleeneO) (not_kleeneO_seven Y)
   | @lim e' g γ hg' hd hstep ih =>
-    by_cases h1 : b = 1
-    · exact ⟨0, bot_le, h1 ▸ Denotes.one⟩
-    · cases hp : powTwoLog b with
-      | some u =>
-        obtain ⟨hu, rfl⟩ := powTwoLog_eq_some_iff.mp hp
-        rw [add_two_pow hu] at hceq
-        exact absurd hceq (two_pow_ne_three_mul_five_pow (one_le_add ha.one_le u) e')
-      | none =>
-        cases hl : limCodeOf b with
-        | some e =>
-          obtain rfl := limCodeOf_eq_some_iff.mp hl
-          rw [add_three_mul_five_pow] at hceq
-          exact denotes_of_denotes_add_lim ha (three_mul_five_pow_inj.mp hceq) hg' hstep
-            (fun n _ hu => ih n hu)
-        | none =>
-          have h7 := add_eq_seven_of_none (a := a) h1 hp hl
-          rw [h7] at hceq
-          exact absurd (hceq ▸ (Denotes.lim hg' hd hstep).kleeneO) (not_kleeneO_seven Y)
+    rcases add_shape_cases a b with rfl | ⟨u, hu, rfl⟩ | ⟨e, rfl⟩ | ⟨-, h7⟩
+    · exact ⟨0, bot_le, Denotes.one⟩
+    · rw [add_two_pow hu] at hceq
+      exact absurd hceq (two_pow_ne_three_mul_five_pow (one_le_add ha.one_le u) e')
+    · rw [add_three_mul_five_pow] at hceq
+      exact denotes_of_denotes_add_lim ha (three_mul_five_pow_inj.mp hceq) hg' hstep
+        (fun n _ hu => ih n hu)
+    · rw [h7] at hceq
+      exact absurd (hceq ▸ (Denotes.lim hg' hd hstep).kleeneO) (not_kleeneO_seven Y)
 
 /-- If `a ∈ O^Y` and `add a b ∈ O^Y`, then `b ∈ O^Y`. -/
 theorem kleeneO_right_of_kleeneO_add {a b : ℕ} (ha : KleeneO Y a) (hab : KleeneO Y (add a b)) :
@@ -758,14 +718,14 @@ theorem add_two (a : ℕ) : add a 2 = 2 ^ a := by
 
 /-- Adding the zero notation `1` on the left preserves the denoted ordinal. -/
 theorem ordinalOf_one_add {b : ℕ} (hb : KleeneO Y b) : ordinalOf Y (add 1 b) = ordinalOf Y b := by
-  rw [ordinalOf_add one hb, denotes_one_iff.mpr rfl |>.ordinalOf_eq, zero_add]
+  rw [ordinalOf_add one hb, ordinalOf_one, zero_add]
 
 /-- Strict increase fails for `b = 1`: `a` is not `<*`-below `add a 1 = a`. -/
 theorem not_starLT_add_one {a : ℕ} (ha : KleeneO Y a) : ¬ StarLT Y a (add a 1) := by
   simpa only [add_one] using not_starLT_self ha
 
 /-- With fallback `7`, `add 1 128 = add 1 (2 ^ 7) = 2 ^ 7 = 128`. -/
-theorem add_one_128 : add 1 128 = 128 := by
+theorem one_add_128 : add 1 128 = 128 := by
   have h128 : (128 : ℕ) = 2 ^ 7 := rfl
   have h7 : add 1 7 = 7 := add_eq_seven_of_none (by decide) (by decide) (by decide)
   rw [h128, add_two_pow (by omega : 1 ≤ 7), h7]
