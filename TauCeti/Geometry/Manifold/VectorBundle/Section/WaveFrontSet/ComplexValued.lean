@@ -51,11 +51,16 @@ the zero covector, where microlocal smoothness is smoothness near the base point
   `WF(Re T) ∪ WF(Im T) = WF(T) ∪ WF(conj T)`.
 * `TauCeti.BundleTest.singularSupport_conj_postcomp`,
   `TauCeti.BundleTest.singularSupport_re_union_singularSupport_im`: the singular supports.
+* `TauCeti.BundleTest.waveFrontSet_re_postcomp_of_waveFrontSet_im_postcomp_eq`,
+  `TauCeti.BundleTest.singularSupport_re_postcomp_of_singularSupport_im_postcomp_eq`: if the real
+  and imaginary parts have the same wave front set, it is `WF(T) ∪ -WF(T)`, and likewise for the
+  singular supports.
 * `TauCeti.BundleTest.mem_sobolevWaveFrontSet_conj_postcomp_iff`,
   `TauCeti.BundleTest.sobolevWaveFrontSet_re_union_sobolevWaveFrontSet_im`,
   `TauCeti.BundleTest.sobolevSingularSupport_conj_postcomp`,
-  `TauCeti.BundleTest.sobolevSingularSupport_re_union_sobolevSingularSupport_im`: the versions for
-  `H^s` regularity.
+  `TauCeti.BundleTest.sobolevSingularSupport_re_union_sobolevSingularSupport_im`,
+  `TauCeti.BundleTest.sobolevWaveFrontSet_re_postcomp_of_sobolevWaveFrontSet_im_postcomp_eq`: the
+  versions for `H^s` regularity.
 
 ## References
 
@@ -137,6 +142,20 @@ theorem waveFrontSet_re_union_waveFrontSet_im (T : BundleTest I F V →L_c[ℝ] 
   exact microlocalSingularSet_re_union_microlocalSingularSet_im
     isInvariantMicrolocalRegularity_isMicrolocallySmoothAt T
 
+/-- If the real and imaginary parts of a complex functional `T` have the same wave front set, it is
+the symmetrized wave front set of `T`: `WF(Re T) = WF(T) ∪ -WF(T)`. This applies to the
+complex-linear extension of a real functional, whose imaginary part is a multiple of its real
+part. -/
+theorem waveFrontSet_re_postcomp_of_waveFrontSet_im_postcomp_eq {T : BundleTest I F V →L_c[ℝ] ℂ}
+    (h : waveFrontSet I (imCLM.postcompCompactConvergenceCLM _ T) =
+      waveFrontSet I (reCLM.postcompCompactConvergenceCLM _ T)) :
+    waveFrontSet I (reCLM.postcompCompactConvergenceCLM _ T) =
+      waveFrontSet I T ∪ {p | TotalSpace.mk p.proj (-p.snd) ∈ waveFrontSet I T} := by
+  have hT := waveFrontSet_re_union_waveFrontSet_im T
+  rw [h, union_self] at hT
+  rw [hT]
+  exact congrArg _ (Set.ext fun p ↦ mem_waveFrontSet_conj_postcomp_iff)
+
 /-- If the wave front set of a complex functional `T` satisfies the wave front hypothesis for
 pulling back along `f`, then so does that of its real part. -/
 theorem comp_mfderiv_ne_zero_re_postcomp {D A X : Type*} [NormedAddCommGroup D]
@@ -205,6 +224,20 @@ theorem sobolevWaveFrontSet_re_union_sobolevWaveFrontSet_im (s : ℝ)
   exact microlocalSingularSet_re_union_microlocalSingularSet_im
     (isInvariantMicrolocalRegularity_isMicrolocallySobolevAt s) T
 
+/-- If the real and imaginary parts of a complex functional `T` have the same `H^s` wave front set,
+it is the symmetrized `H^s` wave front set of `T`: `WF_s(Re T) = WF_s(T) ∪ -WF_s(T)`. -/
+theorem sobolevWaveFrontSet_re_postcomp_of_sobolevWaveFrontSet_im_postcomp_eq (s : ℝ)
+    {T : BundleTest I F V →L_c[ℝ] ℂ}
+    (h : sobolevWaveFrontSet I s (imCLM.postcompCompactConvergenceCLM _ T) =
+      sobolevWaveFrontSet I s (reCLM.postcompCompactConvergenceCLM _ T)) :
+    sobolevWaveFrontSet I s (reCLM.postcompCompactConvergenceCLM _ T) =
+      sobolevWaveFrontSet I s T ∪
+        {p | TotalSpace.mk p.proj (-p.snd) ∈ sobolevWaveFrontSet I s T} := by
+  have hT := sobolevWaveFrontSet_re_union_sobolevWaveFrontSet_im s T
+  rw [h, union_self] at hT
+  rw [hT]
+  exact congrArg _ (Set.ext fun p ↦ mem_sobolevWaveFrontSet_conj_postcomp_iff)
+
 /-! ### Singular supports -/
 
 /-- The `H^s` singular support of `T` does not depend on the field `T` is taken to have values
@@ -269,5 +302,14 @@ theorem singularSupport_re_union_singularSupport_im (T : BundleTest I F V →L_c
     singularSupport_conj_postcomp, and_self] at h
   simp only [mem_union]
   tauto
+
+/-- If the real and imaginary parts of a complex functional `T` have the same singular support, it
+is the singular support of `T`. -/
+theorem singularSupport_re_postcomp_of_singularSupport_im_postcomp_eq
+    {T : BundleTest I F V →L_c[ℝ] ℂ}
+    (h : singularSupport I (imCLM.postcompCompactConvergenceCLM _ T) =
+      singularSupport I (reCLM.postcompCompactConvergenceCLM _ T)) :
+    singularSupport I (reCLM.postcompCompactConvergenceCLM _ T) = singularSupport I T := by
+  rw [← singularSupport_re_union_singularSupport_im, h, union_self]
 
 end TauCeti.BundleTest
