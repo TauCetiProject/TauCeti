@@ -56,9 +56,7 @@ which `(ℓ, q) : E → 𝕜 × ker ℓ` is invertible. -/
 theorem exists_isInvertible_prod_ker_of_ne_zero {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ℓ : E →L[𝕜] 𝕜} (hℓ : ℓ ≠ 0) :
     ∃ q : E →L[𝕜] ℓ.ker, (∀ k : ℓ.ker, q k = k) ∧ (ℓ.prod q).IsInvertible := by
-  obtain ⟨v, hv⟩ : ∃ v, ℓ v ≠ 0 := by
-    by_contra! h
-    exact hℓ (ContinuousLinearMap.ext h)
+  obtain ⟨v, hv⟩ := exists_ne_zero hℓ
   -- The right inverse `t ↦ t • (ℓ v)⁻¹ • v` of `ℓ`, and the projection `w ↦ w - ℓ w • e` along
   -- its range, for `e = (ℓ v)⁻¹ • v`.
   have h : Function.RightInverse (toSpanSingleton 𝕜 ((ℓ v)⁻¹ • v)) ℓ := fun t ↦ by simp [hv]
