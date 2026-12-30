@@ -15,11 +15,11 @@ import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Completion
 
 Let `E` be a nonarchimedean local field, `Breve E` the completion of its maximal unramified
 extension `E^{ur}`, and `σ` an element of the absolute Galois group of `E`. The field `Breve E` is
-not algebraic over `E`, so it is not a subextension of the algebraic closure `E^{alg}`, but both
-embed over `E^{ur}` into the completion of `E^{alg}` for the spectral norm. This file shows that `σ`
-extends to that completion, and that the extension acts on `Breve E` through the restriction of `σ`
-to `E^{ur}` (`TauCeti.MaxUnramifiedCompletion.galAction`). For an arithmetic Frobenius lift `σ` this
-is the Frobenius of `Breve E`.
+not algebraic over `E`, so it is not a subextension of the algebraic closure `E^{alg}`. This file
+shows that both embed over `E^{ur}` into some field with an automorphism which extends `σ` and which
+acts on `Breve E` through the restriction of `σ` to `E^{ur}`
+(`TauCeti.MaxUnramifiedCompletion.galAction`). For an arithmetic Frobenius lift `σ` this action is
+the Frobenius of `Breve E`. The proof uses the completion of `E^{alg}` for the spectral norm.
 
 ## Main results
 
@@ -60,12 +60,13 @@ private theorem exists_ringHom_completion {C : Type*} [NormedField C] {i : Unram
 For `σ` in the absolute Galois group of a nonarchimedean local field `E` there are a field `Ω` with
 embeddings `ι` of the algebraic closure `E^{alg}` and `j` of `Breve E`, which agree on the maximal
 unramified extension `E^{ur}`, and an automorphism `τ` of `Ω` which extends `σ` along `ι` and the
-action of `σ` on `Breve E` along `j`. One may take for `Ω` the completion of `E^{alg}`. -/
+action of `σ` on `Breve E` along `j`. -/
 theorem exists_ringEquiv_extends_galAction (σ : Field.absoluteGaloisGroup E) :
     ∃ (Ω : Type u) (_ : Field Ω) (ι : AlgebraicClosure E →+* Ω) (j : Breve E →+* Ω) (τ : Ω ≃+* Ω),
       (∀ x : Unramified E, j x = ι x) ∧
       (∀ x, τ (ι x) = ι (DFunLike.coe (F := Gal(AlgebraicClosure E/E)) σ x)) ∧
       ∀ y, τ (j y) = j (galAction (restrictMaximalUnramifiedHom E σ) y) := by
+  -- `Ω` is the completion of `E^{alg}` for the spectral norm
   let _ := normalizedNontriviallyNormedField E
   have := normalizedNormedField_completeSpace E
   have := normalizedNormedField_isUltrametricDist E
