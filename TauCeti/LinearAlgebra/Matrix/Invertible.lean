@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Diagonal
-public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Data.Matrix.Basic
 public import TauCeti.Algebra.Ring.Invertible
 
 /-!
