@@ -126,16 +126,16 @@ variable [Group G] [LieGroup I ∞ G]
 under left and right translation by `J` in the finite variable. -/
 theorem mem_range_ofStage_iff {F : AdelicTestFunction I G Gf} :
     F ∈ LinearMap.range (ofStage C Ω J) ↔
-      tsupport (toFunction I G Gf F) ⊆ (C : Set G) ×ˢ (Ω : Set Gf) ∧ ∀ u ∈ J, ∀ g h,
-        toFunction I G Gf F (g, u * h) = toFunction I G Gf F (g, h) ∧
-          toFunction I G Gf F (g, h * u) = toFunction I G Gf F (g, h) := by
+      tsupport (toFunction I G Gf F) ⊆ (C : Set G) ×ˢ (Ω : Set Gf) ∧
+        ∀ g, (J : Subgroup Gf).BiInvariant fun h ↦ toFunction I G Gf F (g, h) := by
   have := I.t2Space_of_lieGroup ∞ (G := G)
   rw [LinearMap.mem_range]
   constructor
   · rintro ⟨φ, rfl⟩
     have hφ := mem_biInvariantSupportedIn.1 φ.property
     refine ⟨closure_minimal (fun p hp ↦ ?_) (C.isCompact.isClosed.prod Ω.isCompact.isClosed),
-      fun u hu g h ↦ by simp [(hφ.2 u hu h).1, (hφ.2 u hu h).2]⟩
+      fun g ↦ Subgroup.biInvariant_iff.2 fun a b h ↦ by
+        simp [Subgroup.biInvariant_iff.1 hφ.2 a b h]⟩
     rw [mem_support, toFunction_ofStage] at hp
     exact ⟨LieTestFunction.FixedSupport.tsupport_inclusion_subset _ (subset_tsupport _ hp),
       by_contra fun h ↦ hp (by simp [hφ.1 _ h])⟩
@@ -144,11 +144,11 @@ theorem mem_range_ofStage_iff {F : AdelicTestFunction I G Gf} :
       closure_minimal (fun g hg ↦ (hs (subset_tsupport _ (by simpa using hg) : (g, h) ∈ _)).1)
         C.isCompact.isClosed
     refine ⟨⟨fun h ↦ .mk (archimedeanSlice I G h F) (hsupp h), mem_biInvariantSupportedIn.2
-      ⟨fun h hh ↦ ?_, fun u hu h ↦ ⟨?_, ?_⟩⟩⟩, ext fun p ↦ by simp⟩
+      ⟨fun h hh ↦ ?_, Subgroup.biInvariant_iff.2 fun a b h ↦ ?_⟩⟩, ext fun p ↦ by simp⟩
     · refine LieTestFunction.FixedSupport.ext (LieTestFunction.ext fun g ↦ ?_)
       simpa using image_eq_zero_of_notMem_tsupport fun hg ↦ hh (hs hg).2
-    · exact LieTestFunction.FixedSupport.ext (LieTestFunction.ext fun g ↦ by simp [(hJ u hu g h).1])
-    · exact LieTestFunction.FixedSupport.ext (LieTestFunction.ext fun g ↦ by simp [(hJ u hu g h).2])
+    · exact LieTestFunction.FixedSupport.ext <| LieTestFunction.ext fun g ↦ by
+        simp [Subgroup.biInvariant_iff.1 (hJ g) a b h]
 
 /-- **The inclusion of a stage is continuous.** -/
 @[fun_prop]
@@ -181,7 +181,8 @@ theorem exists_ofStage_eq (F : AdelicTestFunction I G Gf) :
   have hc := (hasCompactSupport_toFunction F).isCompact
   exact ⟨⟨_, hc.image continuous_fst⟩, ⟨_, hc.image continuous_snd⟩, J,
     LinearMap.mem_range.1 <| mem_range_ofStage_iff.2
-      ⟨fun p hp ↦ ⟨mem_image_of_mem _ hp, mem_image_of_mem _ hp⟩, hJ⟩⟩
+      ⟨fun p hp ↦ ⟨mem_image_of_mem _ hp, mem_image_of_mem _ hp⟩, fun g ↦
+        Subgroup.biInvariant_iff_forall_mul_eq.2 fun u hu h ↦ hJ u hu g h⟩⟩
 
 /-- **Independence of the choice of supports and levels.** The topology of the adelic test
 functions is the locally convex final topology of the inclusions of any cofinal family of stages. -/

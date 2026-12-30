@@ -254,11 +254,7 @@ theorem continuous_of_fixedSupport_lift (T : LieTestFunction I G →ₗ[ℂ] Lie
     Continuous T := by
   refine (continuous_iff_continuous_comp T).2 fun C ↦ ?_
   obtain ⟨C', T', hT'⟩ := h C
-  have hcomp : T ∘ₗ FixedSupport.inclusion I G (C : Set G) =
-      FixedSupport.inclusion I G (C' : Set G) ∘ₗ T'.toLinearMap :=
-    LinearMap.ext fun a ↦ (hT' a).symm
-  rw [hcomp]
-  exact (FixedSupport.continuous_inclusion C').comp T'.continuous
+  exact ((FixedSupport.continuous_inclusion C').comp T'.continuous).congr hT'
 
 /-- Left differentiation `L_X` is continuous for the LF topology. -/
 theorem continuous_leftDeriv (X : GroupLieAlgebra I G) :
@@ -287,13 +283,13 @@ theorem continuous_rightTranslate (g : G) :
 
 /-- Complex conjugation is continuous for the LF topology. -/
 theorem continuous_conj : Continuous (conj (I := I) (G := G)) := by
-  -- Conjugation is only real linear, so the criterion for complex linear maps does not apply.
+  -- Conjugation is only real linear, so it is viewed as a real linear map.
   let T : LieTestFunction I G →ₗ[ℝ] LieTestFunction I G :=
     conj.restrictScalarsₛₗ Complex.conj_ofReal
   have hT : ⇑T = conj := LinearMap.coe_restrictScalarsₛₗ _ _
   rw [← hT]
-  exact (FinalLocallyConvexTopology.continuous_iff_continuous_comp (inclusionFamily I G) T).2
-    fun C ↦ ((FixedSupport.continuous_inclusion C).comp (FixedSupport.conj I G C).continuous).congr
+  exact (continuous_iff_continuous_comp T).2 fun C ↦
+    ((FixedSupport.continuous_inclusion C).comp (FixedSupport.conj I G C).continuous).congr
       fun a ↦ by simp [T]
 
 /-! ### Seminorms along words in a basis -/

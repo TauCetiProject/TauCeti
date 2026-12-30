@@ -122,13 +122,16 @@ theorem continuous_iff_continuous_tmul (T : AdelicTestFunction I G Gf →ₗ[�
 
 end Criterion
 
-/-- The tensor product of a continuous linear map of test functions on `G` with an arbitrary linear
+/-- The tensor product of a continuous linear map `C_c^∞(G) → C_c^∞(G')` with an arbitrary linear
 map `C_c^∞(Gf) → C_c^∞(Gf')` is continuous. -/
-theorem continuous_map {Gf' : Type*} [TopologicalSpace Gf']
-    {T : LieTestFunction I G →ₗ[ℂ] LieTestFunction I G} (hT : Continuous T)
+theorem continuous_map {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
+    {Gf' : Type*} [TopologicalSpace Gf']
+    {T : LieTestFunction I G →ₗ[ℂ] LieTestFunction I' G'} (hT : Continuous T)
     (S : compactlySupported ℂ Gf ℂ →ₗ[ℂ] compactlySupported ℂ Gf' ℂ) :
     Continuous (TensorProduct.map T S :
-      AdelicTestFunction I G Gf →ₗ[ℂ] AdelicTestFunction I G Gf') :=
+      AdelicTestFunction I G Gf →ₗ[ℂ] AdelicTestFunction I' G' Gf') :=
   (continuous_iff_continuous_tmul _).2 fun f ↦ (continuous_tmul_const (S f)).comp hT
 
 /-- The slice `F ↦ F (·, h)` is continuous. -/

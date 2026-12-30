@@ -448,12 +448,15 @@ theorem FixedSupport.continuous_inclusion (C : Compacts G) :
 
 /-- **The continuity criterion.** A linear map from test functions to a locally convex space is
 continuous for the LF topology exactly when its restriction to the fixed-support space of every
-compact set is continuous. -/
-theorem continuous_iff_continuous_comp {F : Type*} [AddCommGroup F] [Module ℂ F] [Module ℝ F]
-    [IsScalarTower ℝ ℂ F] [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
-    [LocallyConvexSpace ℝ F] (T : LieTestFunction I G →ₗ[ℂ] F) :
-    Continuous T ↔ ∀ C : Compacts G, Continuous (T ∘ₗ FixedSupport.inclusion I G (C : Set G)) :=
-  FinalLocallyConvexTopology.continuous_iff_continuous_comp (inclusionFamily I G) T
+compact set is continuous. The map may be linear over any `ℝ`-algebra `𝕜`, for instance `ℂ`, or `ℝ`
+for conjugate-linear maps. -/
+theorem continuous_iff_continuous_comp {𝕜 F : Type*} [Semiring 𝕜] [Algebra ℝ 𝕜]
+    [Module 𝕜 (LieTestFunction I G)] [IsScalarTower ℝ 𝕜 (LieTestFunction I G)] [AddCommGroup F]
+    [Module ℝ F] [Module 𝕜 F] [IsScalarTower ℝ 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousSMul ℝ F] [LocallyConvexSpace ℝ F] (T : LieTestFunction I G →ₗ[𝕜] F) :
+    Continuous T ↔ ∀ C : Compacts G, Continuous (T ∘ FixedSupport.inclusion I G (C : Set G)) := by
+  simpa only [coe_inclusionFamily] using
+    FinalLocallyConvexTopology.continuous_iff_continuous_comp (inclusionFamily I G) T
 
 /-- Test functions form a complex topological vector space. -/
 instance instContinuousSMul : ContinuousSMul ℂ (LieTestFunction I G) :=
@@ -465,7 +468,8 @@ variable (I G) in
 LF topology. -/
 theorem continuous_toBoundedContinuousFunction : Continuous (toBoundedContinuousFunction I G) :=
   (continuous_iff_continuous_comp _).2 fun C ↦
-    (FixedSupport.withSeminorms I G C).continuous_of_isBounded (norm_withSeminorms ℂ (G →ᵇ ℂ)) _
+    (FixedSupport.withSeminorms I G C).continuous_of_isBounded (norm_withSeminorms ℂ (G →ᵇ ℂ))
+      (toBoundedContinuousFunction I G ∘ₗ FixedSupport.inclusion I G (C : Set G))
       (.of_real fun _ ↦ ⟨{[]}, 1, fun a ↦ by simp [fixedSupportSeminorm_apply]⟩)
 
 /-- **The LF topology is Hausdorff**, since it is finer than that of uniform convergence. -/

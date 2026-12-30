@@ -223,7 +223,8 @@ theorem exists_openSubgroup_forall_eq (Φ : AdelicSchwartzFunction I H Gf) :
     ∃ J : OpenSubgroup Gf, ∀ u ∈ J, ∀ g h, Φ (g, u * h) = Φ (g, h) ∧ Φ (g, h * u) = Φ (g, h) := by
   obtain ⟨_, J, hΦ⟩ := mem_adelicSchwartzSubmodule.1 (slices_mem Φ)
   rw [mem_biInvariantSupportedIn] at hΦ
-  exact ⟨J, fun u hu g h ↦ by simp only [← slices_apply_apply, hΦ.2 u hu h, and_self]⟩
+  exact ⟨J, fun u hu g h ↦ by
+    simp only [← slices_apply_apply, hΦ.2.mul_left h hu, hΦ.2.mul_right h hu, and_self]⟩
 
 /-! ### The inclusions of the stages -/
 
