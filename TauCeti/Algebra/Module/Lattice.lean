@@ -18,6 +18,7 @@ import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Finiteness.Subalgebra
 import Mathlib.RingTheory.Localization.Submodule
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.Algebra.Module.Lattice.Subspace
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
@@ -148,6 +149,8 @@ of `L`.
   powers of any two uniformizers translate submodules in the same way.
 * `Submodule.smul_eq_self_of_maximalIdeal_smul_lt`: a homothety placing a submodule `M` between
   `𝔪 N` and `N` strictly between them fixes `M`.
+* `Submodule.le_smul_or_smul_le_maximalIdeal_smul`: a homothety either enlarges `N`
+  or sends it into `𝔪 N`.
 * `Submodule.smul_le_maximalIdeal_smul_of_smul_lt`: a homothety moving a submodule `N` strictly
   inside itself moves it into `𝔪 N`.
 * `Submodule.IsFullLattice.of_maximalIdeal_smul_le`: over a discrete valuation ring, a submodule
@@ -794,17 +797,7 @@ Noetherian commutative ring gives a full lattice. -/
 theorem isFullLattice_comap_of_isLocalization (M : Submonoid R) [IsLocalization M A]
     [IsNoetherianRing R] (S : Submodule R V) [S.IsFullLattice A] (f : W →ₗ[A] V)
     (hf : Function.Injective f) : (S.comap (f.restrictScalars R)).IsFullLattice A where
-  fg := Submodule.fg_of_fg_map_injective (f.restrictScalars R)
-    (fun _ _ h ↦ hf (by simpa using h))
-    (Submodule.FG.of_le (IsLattice.fg A S) (Submodule.map_comap_le _ _))
-  linearIndepOn s hs hli := by
-    -- Transport `s` into `S`, where `R`-independence implies `A`-independence, and back.
-    have hR : LinearIndepOn R id (f '' s) :=
-      LinearIndepOn.id_image (v := f.restrictScalars R)
-        (hli.map' (f.restrictScalars R) (LinearMap.ker_eq_bot_of_injective hf))
-    have hA : LinearIndepOn A id (f '' s) :=
-      IsLattice.linearIndepOn (f '' s) (Set.image_subset_iff.mpr hs) hR
-    exact LinearIndepOn.of_comp f ((linearIndepOn_iff_image hf.injOn).mpr hA)
+  toIsLattice := IsLattice.comap S f hf
   span_eq_top :=
     Submodule.span_comap_eq_top_of_isLocalization M f _root_.Submodule.IsFullLattice.span_eq_top
 
@@ -1394,20 +1387,26 @@ theorem _root_.Submodule.smul_eq_self_of_maximalIdeal_smul_lt {a : Kˣ} {N M : S
         rw [zpow_one]
         exact Submodule.pointwise_smul_le_pointwise_smul_iff.2 hMN
 
+/-- Over a discrete valuation ring, each homothety either enlarges a submodule `N` or
+sends it into the maximal-ideal multiple of `N`. -/
+theorem _root_.Submodule.le_smul_or_smul_le_maximalIdeal_smul (a : Kˣ) (N : Submodule R V') :
+    N ≤ a • N ∨ a • N ≤ IsLocalRing.maximalIdeal R • N := by
+  obtain ⟨ϖ, π, hϖ, hπ, h𝔪⟩ := Submodule.exists_units_maximalIdeal_smul_eq R K V'
+  obtain ⟨n, ha⟩ := Submodule.exists_smul_eq_zpow_smul (V' := V') hϖ hπ a
+  rw [ha, h𝔪]
+  rcases le_or_gt n 0 with hn | hn
+  · left
+    calc N = π ^ (0 : ℤ) • N := by rw [zpow_zero, one_smul]
+      _ ≤ π ^ n • N := Submodule.zpow_smul_le_zpow_smul hπ hn N
+  · right
+    calc π ^ n • N ≤ π ^ (1 : ℤ) • N := Submodule.zpow_smul_le_zpow_smul hπ (by omega) N
+      _ = π • N := by rw [zpow_one]
+
 /-- Over a discrete valuation ring with maximal ideal `𝔪`, a homothety moving a submodule `N`
 strictly inside itself moves it into `𝔪 N`: it acts as a positive power of a uniformizer. -/
 theorem _root_.Submodule.smul_le_maximalIdeal_smul_of_smul_lt {a : Kˣ} {N : Submodule R V'}
     (h : a • N < N) : a • N ≤ IsLocalRing.maximalIdeal R • N := by
-  obtain ⟨ϖ, π, hϖ, hπ, h𝔪⟩ := Submodule.exists_units_maximalIdeal_smul_eq R K V'
-  obtain ⟨n, ha⟩ := Submodule.exists_smul_eq_zpow_smul (V' := V') hϖ hπ a
-  rw [ha] at h ⊢
-  rw [h𝔪]
-  refine (Submodule.zpow_smul_le_zpow_smul hπ (m := 1) ?_ N).trans_eq (by rw [zpow_one])
-  -- For `n ≤ 0`, `ϖⁿ N` contains `N`.
-  by_contra! hn
-  refine h.not_ge ?_
-  calc N = π ^ (0 : ℤ) • N := by rw [zpow_zero, one_smul]
-    _ ≤ π ^ n • N := Submodule.zpow_smul_le_zpow_smul hπ (by omega) N
+  exact (Submodule.le_smul_or_smul_le_maximalIdeal_smul a N).resolve_left h.not_ge
 
 variable (K) in
 /-- Over a discrete valuation ring with maximal ideal `𝔪`, every submodule between `𝔪 L` and a full

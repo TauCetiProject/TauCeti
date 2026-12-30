@@ -28,8 +28,8 @@ and `L`. The link records which of these representatives belong to a common chai
 * F. Bruhat and J. Tits, *Schémas en groupes et immeubles des groupes classiques sur un corps
   local*, 1984, §§1.9 and 2.11, pp. 268 and 283.
 * `TauCeti.LatticeClass.neighborSubspaceEquiv` gives the correspondence on vertices.
-* `Submodule.smul_eq_self_of_maximalIdeal_smul_lt` uses the same reduction of a scalar
-  to a power of a uniformizer.
+* `Submodule.le_smul_or_smul_le_maximalIdeal_smul` compares a representative
+  with its translate by a nonzero scalar.
 * OpenAI Codex (GPT-6.2 Sol and GPT-6.3 Astra) assisted with the formalization.
 -/
 
@@ -61,22 +61,13 @@ theorem graph_adj_neighbor_iff_lt_or_gt (L : fullLattices O K V)
   constructor
   · intro h
     obtain ⟨a, h₁, h₂⟩ := graph_adj_mk_iff.mp h
-    obtain ⟨ϖ, π, hϖ, hπ, h𝔪⟩ := Submodule.exists_units_maximalIdeal_smul_eq O K V
-    obtain ⟨n, ha⟩ := Submodule.exists_smul_eq_zpow_smul (V' := V) hϖ hπ a
-    rw [h𝔪, ha] at h₁
-    rw [ha] at h₂
-    -- A nonpositive power enlarges the second representative. A positive power
-    -- places it inside its uniformizer multiple, so we can cancel the uniformizer.
-    rcases le_or_gt n 0 with hn | hn
-    · right
-      have hle := Submodule.zpow_smul_le_zpow_smul hπ hn (neighborEquiv L y).val
-      rw [zpow_zero, one_smul] at hle
-      exact hle.trans_lt h₂
+    rcases Submodule.le_smul_or_smul_le_maximalIdeal_smul a (neighborEquiv L y).val with h | h
+    · exact Or.inr (h.trans_lt h₂)
     · left
-      have hle := Submodule.zpow_smul_le_zpow_smul hπ (m := 1) (n := n) (by omega)
-        (neighborEquiv L y).val
-      rw [zpow_one] at hle
-      exact Submodule.pointwise_smul_lt_pointwise_smul_iff.mp (h₁.trans_le hle)
+      obtain ⟨-, π, -, -, h𝔪⟩ := Submodule.exists_units_maximalIdeal_smul_eq O K V
+      have hlt := h₁.trans_le h
+      rw [h𝔪, h𝔪 (neighborEquiv L y).val] at hlt
+      exact Submodule.pointwise_smul_lt_pointwise_smul_iff.mp hlt
   · let rep (u : (graph O K V).neighborSet (mk L)) : fullLattices O K V :=
       ⟨neighborEquiv L u, mem_fullLattices.2 (Submodule.IsFullLattice.of_maximalIdeal_smul_le K
         (neighborEquiv L u).property.1.le (neighborEquiv L u).property.2.le)⟩
