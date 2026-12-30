@@ -137,7 +137,9 @@ theorem exists_cwComplex_natTrans_isWeakHomotopyEquivalence (G : ℕ ⥤ TopCat.
     NatTrans.ofSequence (fun k ↦ TopCat.ofHom (A k).map) fun k ↦ ?_, fun k ↦ ?_, fun k n c ↦ ?_,
     fun k ↦ (A k).isWeak⟩
   · rw [hF]
-    exact congrArg TopCat.ofHom ((A k).map_comp_incl _)
+    -- Nat.rec unfolds A (k + 1) to (A k).next (G.map (homOfLE k.le_succ)).
+    ext x
+    exact ContinuousMap.congr_fun ((A k).map_comp_incl _) x
   · rw [hF]
     exact (A k).isClosedEmbedding_incl _
   · rw [hF]
@@ -215,6 +217,8 @@ theorem nonempty_filteredCWApproximation {Y : TopCat.{u}} {X : ℤ → Set Y} (h
   have hc : IsColimit c := colimit.isColimit F
   let φ : c.pt ⟶ Y := hc.desc ((Cocone.precompose α).obj (subsetCocone hA))
   have hφ (k : ℕ) (x : F.obj k) : φ (c.ι.app k x) = (α.app k x).val :=
+    -- Cocone.precompose composes the legs pointwise with α via NatTrans.comp_app.
+    -- The leg of subsetCocone is TopCat.ofHom of the subtype inclusion.
     ConcreteCategory.congr_hom (hc.fac ((Cocone.precompose α).obj (subsetCocone hA)) k) x
   let := cwComplexOfIsColimit hF hι hc
   let S := cwComplexOfIsColimitSubcomplex hF hι hc

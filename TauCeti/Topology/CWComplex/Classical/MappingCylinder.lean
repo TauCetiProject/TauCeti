@@ -186,6 +186,7 @@ private theorem isPushout :
   have w : relCWBaseInclusion ((univ : Set X) ×ˢ (univ : Set I)) ≫ TopCat.ofHom (cylMap g) =
       TopCat.ofHom (glue g) ≫ TopCat.ofHom (endsMap g) := by
     ext p
+    -- Composition in TopCat evaluates pointwise and relCWBaseInclusion is subtype inclusion.
     exact cylMap_eq_endsMap_glue g p
   refine ⟨⟨w⟩, ⟨PushoutCocone.IsColimit.mk w (fun s ↦ TopCat.ofHom (desc g s.inl.hom s.inr.hom
     fun p ↦ ConcreteCategory.congr_hom s.condition p)) (fun s ↦ ?_) (fun s ↦ ?_)
@@ -196,6 +197,8 @@ private theorem isPushout :
     exact desc_endsMap g _ _ _ p
   · have hs p := ConcreteCategory.congr_hom s.condition p
     refine TopCat.hom_ext (hom_ext (fun q ↦ ?_) fun y ↦ ?_)
+    -- Evaluating the TopCat composites unfolds cylMap on the swapped pair (by Prod eta)
+    -- and endsMap via ContinuousMap.sigma on the true summand, giving mkCyl and mkBase.
     · exact (ConcreteCategory.congr_hom hl ⟨(q.2, q.1), mem_univ _, mem_univ _⟩).trans
         (desc_cylMap g _ _ hs _).symm
     · exact (ConcreteCategory.congr_hom hr ⟨⟨true⟩, y⟩).trans (desc_endsMap g _ _ hs _).symm
