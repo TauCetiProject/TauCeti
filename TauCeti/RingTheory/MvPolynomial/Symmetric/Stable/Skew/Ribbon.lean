@@ -101,16 +101,6 @@ theorem sizeUpTo_of_blocks_eq_append {c : Composition n} {l l' : List ℕ}
     c.sizeUpTo i = (l.take i).sum + (l'.take (i - l.length)).sum := by
   rw [sizeUpTo, h, List.take_append, List.sum_append]
 
-/-- **Merging a last block with a single block**: `(α · (a)) ⊙ (b)` has the blocks of `α`, then
-the block `a + b`. -/
-theorem append_single_nearAppend_single_blocks (α : Composition m) {a b : ℕ} (ha : 0 < a)
-    (hb : 0 < b) :
-    ((α.append (single a ha)).nearAppend (single b hb)).blocks = α.blocks ++ [a + b] := by
-  have h := nearAppend_append_single_blocks α (ones 0) ha hb
-  -- Appending the empty composition `ones 0` changes nothing.
-  rwa [show (single b hb).append (ones 0) = single b hb from Composition.ext (by simp), ones_blocks,
-    List.replicate_zero] at h
-
 end Composition
 
 namespace TauCeti.SymmetricFunction
@@ -217,20 +207,6 @@ private theorem ribbonSchur_eq_ribbonDet (α : Composition n) :
 
 /-! ### Comparison with the noncommutative ribbon functions -/
 
-/-- **The case `β = (b)` of the product rule of `NSym`**: if the parts of `α` are those of `β`
-followed by `b`, then `R_α = R_β H_b - R_(β ⊙ (b))`. -/
-private theorem ribbon_eq_ribbon_mul_hsymm_sub {m m' : ℕ} {α : Composition m} (β : Composition m')
-    (hβ : m' ≠ 0) {b : ℕ} (hb : 0 < b) (hα : α.blocks = β.blocks ++ [b]) :
-    NoncommSymmetricFunction.ribbon R α =
-      NoncommSymmetricFunction.ribbon R β * NoncommSymmetricFunction.hsymm R b -
-        NoncommSymmetricFunction.ribbon R (β.nearAppend (Composition.single b hb)) := by
-  -- `α = β · (b)` as elements of `Σ n, Composition n`, since they have the same parts.
-  rw [congrArg (fun x : Σ n, Composition n => NoncommSymmetricFunction.ribbon R x.2)
-      ((Composition.sigma_eq_iff_blocks_eq (c := ⟨m, α⟩)
-        (c' := ⟨_, β.append (Composition.single b hb)⟩)).2 (by simp [hα])),
-    ← NoncommSymmetricFunction.ribbon_single R hb]
-  exact eq_sub_of_add_eq (NoncommSymmetricFunction.ribbon_mul_ribbon R β _ hβ hb.ne').symm
-
 /-- **The case `β = (b)` of the product rule for the ribbon determinants**, for compositions given
 by their parts: the expansion `TauCeti.SymmetricFunction.ribbonDet_add_two` along the first
 column. -/
@@ -308,8 +284,8 @@ private theorem toSymmetricFunction_ribbon_eq_ribbonDet (α : Composition n) :
     rw [hγ] at hδ
     have hlen : ∀ {p : ℕ} (x : Composition p) {l : List ℕ}, x.blocks = l → x.length = l.length :=
       fun x _ h => by rw [← x.blocks_length, h]
-    rw [ribbon_eq_ribbon_mul_hsymm_sub (γ.append (Composition.single a ha)) (by omega) hb
-        (by simp [hl₀, hγ]),
+    rw [NoncommSymmetricFunction.ribbon_eq_ribbon_mul_hsymm_sub R
+        (γ.append (Composition.single a ha)) (by omega) hb (by simp [hl₀, hγ]),
       map_sub, map_mul, NoncommSymmetricFunction.toSymmetricFunction_hsymm,
       ih (l₀.length + 1) (by omega) _ ((hlen _ hβ).trans (by simp)),
       ih (l₀.length + 1) (by omega) _ ((hlen _ hδ).trans (by simp))]
@@ -370,10 +346,8 @@ theorem ribbonSchur_single (h : 0 < n) :
 `r_(1, …, 1) = e_n`. -/
 @[simp]
 theorem ribbonSchur_ones : ribbonSchur R (Composition.ones n) = of _ n (stableEsymm R n) := by
-  rw [ribbonSchur_def, skewSchur_eq_det_esymmInt (l := 1) (by simp [Composition.ribbonInner_ones])
-    Composition.rowLen_ribbonOuter_ones_le, Matrix.det_unique, Matrix.of_apply,
-    Composition.ribbonInner_ones]
-  simp
+  rw [← NoncommSymmetricFunction.toSymmetricFunction_ribbon, NoncommSymmetricFunction.ribbon_ones,
+    NoncommSymmetricFunction.toSymmetricFunction_esymm]
 
 /-- **The ribbon Schur function of the empty composition** is `1`. -/
 @[simp]

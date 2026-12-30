@@ -741,6 +741,16 @@ theorem nearAppend_append_single_blocks (α : Composition m) (β : Composition n
     Finset.mem_insert, Finset.mem_singleton]
   grind
 
+/-- **Merging a last block with a single block**: `(α · (a)) ⊙ (b)` has the blocks of `α`, then
+the block `a + b`. -/
+theorem append_single_nearAppend_single_blocks (α : Composition m) {a b : ℕ} (ha : 0 < a)
+    (hb : 0 < b) :
+    ((α.append (single a ha)).nearAppend (single b hb)).blocks = α.blocks ++ [a + b] := by
+  have h := nearAppend_append_single_blocks α (ones 0) ha hb
+  -- Appending the empty composition `ones 0` changes nothing.
+  rwa [show (single b hb).append (ones 0) = single b hb from Composition.ext (by simp), ones_blocks,
+    List.replicate_zero] at h
+
 /-- For `m ≠ 0`, the boundaries of `α.append (single b hb)` other than `0` and `m + b` are `m` and
 the boundaries of `α` other than `0` and `m`. -/
 theorem erase_boundaries_append_single (α : Composition m) {b : ℕ} (hb : 0 < b) (hm : m ≠ 0) :
