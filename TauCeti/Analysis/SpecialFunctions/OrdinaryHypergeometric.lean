@@ -22,6 +22,7 @@ import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.RingTheory.PowerSeries.EvalAt
 
 /-!
 # The ordinary hypergeometric function on the unit ball
@@ -695,7 +696,7 @@ end Scalar
 
 section FormalGaussEquation
 
-open PowerSeries
+open _root_.PowerSeries
 
 variable {K : Type*} [Field K] [CharZero K]
 
@@ -767,7 +768,7 @@ theorem taylorSeries_ordinaryHypergeometric {𝕂 : Type*} [RCLike 𝕂] (a b c 
 
 section CentralBinomSq
 
-open PowerSeries
+open _root_.PowerSeries
 
 section Semiring
 
@@ -855,5 +856,25 @@ theorem hasSum_centralBinom_sq_mul_pow {𝕂 : Type*} [RCLike 𝕂] {x : 𝕂} (
     smul_eq_mul, mul_comm (16 ^ n), mul_assoc, ← mul_pow]
 
 end CentralBinomSq
+
+open _root_.PowerSeries in
+/-- A formal identity for a power of the Gauss series gives a convergent expansion of
+the corresponding power of the Gauss function on the open unit ball. -/
+theorem hasSum_ordinaryHypergeometric_pow_of_mk_eq {𝕂 𝔸 : Type*} [RCLike 𝕂] [NormedRing 𝔸]
+    [NormedAlgebra 𝕂 𝔸] [CompleteSpace 𝔸] {a b c : 𝕂} {k : ℕ} {f : ℕ → 𝕂}
+    (h : mk (ordinaryHypergeometricCoefficient a b c) ^ k = mk f) {x : 𝔸} (hx : ‖x‖ < 1) :
+    HasSum (fun n ↦ f n • x ^ n) (₂F₁ a b c x ^ k) := by
+  let F := mk (ordinaryHypergeometricCoefficient a b c)
+  have hF : Summable fun n ↦ ‖coeff n F • x ^ n‖ := by
+    apply summable_norm_smul_pow_of_summable_norm_mul_pow
+    have hr : ‖(‖x‖ : 𝕂)‖ < 1 := by simpa using hx
+    simpa only [F, coeff_mk, norm_smul, norm_pow, RCLike.norm_ofReal, Real.norm_eq_abs,
+      abs_norm] using summable_norm_ordinaryHypergeometricCoefficient_smul_pow a b c hr
+  have he : F.evalAt x = ₂F₁ a b c x := by
+    simp only [evalAt_def, F, coeff_mk, ordinaryHypergeometric_eq_tsum,
+      ordinaryHypergeometricCoefficient]
+  have hs := hasSum_evalAt_of_summable_norm (summable_norm_coeff_pow_smul_pow hF k)
+  rw [evalAt_pow_of_summable_norm hF, he] at hs
+  simpa only [F, h, coeff_mk] using hs
 
 end TauCeti

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Gauss
 public import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.RingTheory.PowerSeries.EvalAt
+import TauCeti.Data.Nat.Choose.Central
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -47,11 +47,14 @@ is the recurrence of `(c)ₙ (2c - 1)ₙ yₙ`, and the two sides agree for `n =
 * `TauCeti.mk_ordinaryHypergeometricCoefficient_sq_eq_mk_terminatingSum`: the formula for formal
   power series over a field of characteristic zero.
 * `TauCeti.hasSum_ordinaryHypergeometric_sq_terminatingSum`: the formula on the open unit ball of a
-  complete normed division algebra over `ℝ` or `ℂ`.
+  complete normed algebra over `ℝ` or `ℂ`.
 * `Complex.hasSum_gaussHypergeometric_sq`: the formula for the function `F({a, b}; {c}; ·)`.
 
 ## References
 
+* The recurrence, finite kernel and telescoping certificate are adapted from B. Braams,
+  `DLMF/GeneralizedHypergeometric/GeneralSquare.lean` in
+  [lean-DLMF](https://github.com/bjbraams/lean-DLMF) (Apache-2.0).
 * NIST Digital Library of Mathematical Functions, 16.12.3, <https://dlmf.nist.gov/16.12.E3>.
 -/
 
@@ -87,7 +90,7 @@ theorem coeff_mk_ordinaryHypergeometricCoefficient_sq_recurrence [CharZero K] (a
   generalize mk (ordinaryHypergeometricCoefficient a b c) = u at hu ⊢
   -- The Euler operator `θ = X * d⁄dX`, as a derivation `D`
   obtain ⟨D, hD⟩ : ∃ D : Derivation K K⟦X⟧ K⟦X⟧, ∀ f, X * d⁄dX f = D f :=
-    ⟨(X : K⟦X⟧) • d⁄dX, fun f => rfl⟩
+    ⟨(X : K⟦X⟧) • d⁄dX, fun f => by rw [smul_apply, smul_eq_mul]⟩
   have hDC (k : K) : D (C k) = 0 := by rw [← hD, derivative_C, mul_zero]
   have hDX : D X = X := by rw [← hD, derivative_X, mul_one]
   have hcoeff (m : ℕ) (f : K⟦X⟧) : coeff m (D f) = m * coeff m f := by
@@ -128,7 +131,7 @@ private noncomputable def squareTerm (a b c : K) (j m : ℕ) : K :=
   (-1) ^ j * (ascPochhammer K j).eval a * (ascPochhammer K j).eval b *
       (ascPochhammer K j).eval (a + b - c + 1 / 2) * (ascPochhammer K (j + m)).eval (c - 1 / 2) *
       (ascPochhammer K m).eval (2 * a + 2 * j) * (ascPochhammer K m).eval (2 * b + 2 * j) *
-      (2 * j)! / (m ! * (j ! : K) ^ 2)
+      j.centralBinom / m !
 
 /-- The step `m → m + 1` in the terms. -/
 private theorem succ_mul_squareTerm_succ [CharZero K] (a b c : K) (j m : ℕ) :
@@ -139,8 +142,7 @@ private theorem succ_mul_squareTerm_succ [CharZero K] (a b c : K) (j m : ℕ) :
   simp only [squareTerm, ← add_assoc, ascPochhammer_succ_eval, Nat.factorial_succ, Nat.cast_mul,
     Nat.cast_add, Nat.cast_one]
   generalize (m ! : K) = M
-  generalize (j ! : K) = J
-  generalize ((2 * j)! : K) = f
+  generalize (j.centralBinom : K) = f
   generalize (ascPochhammer K j).eval a = P
   generalize (ascPochhammer K j).eval b = Q
   generalize (ascPochhammer K j).eval (a + b - c + 1 / 2) = R
@@ -148,7 +150,7 @@ private theorem succ_mul_squareTerm_succ [CharZero K] (a b c : K) (j m : ℕ) :
   generalize (ascPochhammer K m).eval (2 * a + 2 * j) = A
   generalize (ascPochhammer K m).eval (2 * b + 2 * j) = B
   generalize (-1 : K) ^ j = s
-  rw [← mul_div_assoc, ← mul_div_assoc, mul_assoc _ M, mul_div_mul_left _ _ hm]
+  rw [← mul_div_assoc, ← mul_div_assoc, mul_div_mul_left _ _ hm]
   ring
 
 /-- The factor `r` of the telescoping certificate `G(n, j + 1) = r(n, j) K(n, j)`. -/
@@ -162,34 +164,23 @@ private theorem certificateFactor_two_mul_add_add_one (a b c : K) (j m : ℕ) :
   push_cast
   ring
 
-/-- `(x)ₘ₊₁ (x + m + 1) = x (x + 1) (x + 2)ₘ`. -/
-private theorem ascPochhammer_succ_eval_mul_add (x : K) (m : ℕ) :
-    (ascPochhammer K (m + 1)).eval x * (x + m + 1) =
-      x * (x + 1) * (ascPochhammer K m).eval (x + 2) := by
-  have h := ascPochhammer_succ_eval (m + 1) x
-  rw [ascPochhammer_succ_eval_left, ascPochhammer_succ_eval_left, add_assoc,
-    one_add_one_eq_two] at h
-  push_cast at h
-  linear_combination -h
-
 /-- The step `(j, m + 1) → (j + 1, m)` in the terms. -/
 private theorem succ_mul_certificateFactor_mul_squareTerm [CharZero K] (a b c : K) (j m : ℕ) :
     (m + 1) * (certificateFactor a b c (2 * j + (m + 1)) j * squareTerm a b c j (m + 1)) =
       -((j + 1) * (2 * c + 2 * j + m) * (2 * a + 2 * j + 1) * (2 * b + 2 * j + 1) *
         squareTerm a b c (j + 1) m) := by
   have hm : (m : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero m
-  have hj : (j : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero j
+  have hj := congrArg (Nat.cast : ℕ → K) (Nat.succ_mul_centralBinom_succ j)
+  push_cast at hj
   have ha := ascPochhammer_succ_eval_mul_add (2 * a + 2 * j) m
   have hb := ascPochhammer_succ_eval_mul_add (2 * b + 2 * j) m
   have hshift (x : K) : 2 * x + 2 * ((j + 1 : ℕ) : K) = 2 * x + 2 * j + 2 := by push_cast; ring
-  have hfac : (2 * (j + 1))! = 2 * (j + 1) * ((2 * j + 1) * (2 * j)!) := by
-    rw [mul_add_one, Nat.factorial_succ, Nat.factorial_succ]
   have hsucc : j + 1 + m = j + (m + 1) := by omega
   rw [← mul_add 2 a] at ha
   rw [← mul_add 2 b] at hb
   simp only [squareTerm, certificateFactor_two_mul_add_add_one, hshift, hsucc]
-  simp only [hfac, ascPochhammer_succ_eval j, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add,
-    Nat.cast_one, Nat.cast_ofNat, pow_succ (-1 : K)]
+  simp only [ascPochhammer_succ_eval j, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add,
+    Nat.cast_one, pow_succ (-1 : K)]
   -- With every factor an atom, both sides are monomials.
   rw [← mul_add 2 a, ← mul_add 2 b]
   generalize (ascPochhammer K (m + 1)).eval (2 * (a + j)) = A at ha ⊢
@@ -204,7 +195,7 @@ private theorem succ_mul_certificateFactor_mul_squareTerm [CharZero K] (a b c : 
   generalize b + (j : K) = q at hb ⊢
   generalize a + b - c + 1 / 2 + (j : K) = ρ
   generalize 2 * c + 2 * (j : K) + m = γ
-  generalize 2 * (j : K) + 1 = δ
+  generalize 2 * (j : K) + 1 = δ at hj ⊢
   generalize (j : K) + 1 = j' at hj ⊢
   generalize (m : K) + 1 = m' at hm ⊢
   have hAB := congrArg₂ (· * ·) ha hb
@@ -212,35 +203,28 @@ private theorem succ_mul_certificateFactor_mul_squareTerm [CharZero K] (a b c : 
   generalize (ascPochhammer K j).eval b = Q
   generalize (ascPochhammer K j).eval (a + b - c + 1 / 2) = R
   generalize (ascPochhammer K (j + (m + 1))).eval (c - 1 / 2) = S
-  generalize ((2 * j)! : K) = f
+  generalize (j.centralBinom : K) = f at hj ⊢
+  generalize ((j + 1).centralBinom : K) = g at hj ⊢
   generalize (m ! : K) = M
-  generalize (j ! : K) = J
   generalize (-1 : K) ^ j = s
-  have e₁ : m' * (m' * M * J ^ 2)⁻¹ = (M * J ^ 2)⁻¹ := by
-    rw [mul_assoc, mul_inv, mul_inv_cancel_left₀ hm]
-  have e₂ : j' ^ 2 * (M * (j' * J) ^ 2)⁻¹ = (M * J ^ 2)⁻¹ := by
-    rw [mul_pow, mul_left_comm, mul_inv, mul_inv_cancel_left₀ (pow_ne_zero 2 hj)]
-  rw [div_eq_mul_inv _ (m' * M * J ^ 2), div_eq_mul_inv _ (M * (j' * J) ^ 2)]
-  generalize (m' * M * J ^ 2)⁻¹ = I₁ at e₁ ⊢
-  generalize (M * (j' * J) ^ 2)⁻¹ = I₂ at e₂ ⊢
-  generalize (M * J ^ 2)⁻¹ = I at e₁ e₂
+  rw [← mul_div_assoc, ← mul_div_assoc, mul_div_mul_left _ _ hm]
   linear_combination
-    (δ * γ * ρ / 2 * (s * P * Q * R * S * f)) * (A * x * (B * y) * e₁ + I * hAB) -
-    (2 * δ * γ * ρ * x' * y' * p * q * A' * B' * (s * P * Q * R * S * f)) * e₂
+    (δ * γ * ρ / 2 * (s * P * Q * R * S * f) / M) * hAB -
+    (γ * ρ * x' * y' * p * q * A' * B' * (s * P * Q * R * S) / M) * hj
 
 /-- The step `(j, 0) → (j + 1, 0)` in the terms. -/
-private theorem certificateFactor_mul_squareTerm_zero [CharZero K] (a b c : K) (j : ℕ) :
+private theorem certificateFactor_mul_squareTerm_zero (a b c : K) (j : ℕ) :
     certificateFactor a b c (2 * j) j * squareTerm a b c j 0 =
       -(2 * (j + 1) * squareTerm a b c (j + 1) 0) := by
-  have hj : (j : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero j
-  have hfac : (2 * (j + 1))! = (2 * j + 2) * ((2 * j + 1) * (2 * j)!) := by
-    rw [mul_add_one, Nat.factorial_succ, Nat.factorial_succ]
-  simp only [squareTerm, certificateFactor, hfac, add_zero, ascPochhammer_succ_eval,
-    ascPochhammer_zero, Polynomial.eval_one, Nat.factorial_zero, Nat.factorial_succ, Nat.cast_mul,
-    Nat.cast_add, Nat.cast_one, Nat.cast_ofNat, one_mul, mul_one]
-  generalize (j ! : K) = J
-  have e : ((j : K) + 1) ^ 2 * (((j + 1) * J) ^ 2)⁻¹ = (J ^ 2)⁻¹ := by field_simp
-  simp only [div_eq_mul_inv _ (_ ^ 2), ← e]
+  by_cases h : (2 : K) = 0
+  · simp [certificateFactor, h]
+  have hj := congrArg (Nat.cast : ℕ → K) (Nat.succ_mul_centralBinom_succ j)
+  push_cast at hj
+  simp only [squareTerm, certificateFactor, add_zero, ascPochhammer_succ_eval,
+    ascPochhammer_zero, Polynomial.eval_one, Nat.factorial_zero, Nat.cast_mul,
+    Nat.cast_add, Nat.cast_one, Nat.cast_ofNat, div_one, mul_one, pow_succ (-1 : K)]
+  rw [mul_assoc 2 ((j : K) + 1), mul_left_comm ((j : K) + 1), hj]
+  field_simp
   ring
 
 /-- The terms of the finite sum, indexed by `n` and `j`, with the value `0` for `n < 2j`. -/
@@ -379,9 +363,11 @@ private theorem squareSum_recurrence [CharZero K] (a b c : K) (n : ℕ) :
     (n + 2) * squareSum a b c (n + 2) - middleCoeff a b c (n + 1) * squareSum a b c (n + 1) +
       lastCoeff a b c n * squareSum a b c n = 0 := by
   have h := sum_congr (rfl : range (n + 3) = _) fun j _ => squareKernel_telescope a b c n j
-  rw [sum_add_distrib, sum_sub_distrib, ← mul_sum, ← mul_sum, ← mul_sum, sum_range_sub,
-    ← squareSum_eq_sum_range a b c (by omega), ← squareSum_eq_sum_range a b c (by omega),
-    ← squareSum_eq_sum_range a b c (by omega)] at h
+  rw [sum_range_sub] at h
+  simp only [sum_add_distrib, sum_sub_distrib, ← mul_sum] at h
+  rw [← squareSum_eq_sum_range a b c (n := n + 2) (N := n + 3) (by omega),
+    ← squareSum_eq_sum_range a b c (n := n + 1) (N := n + 3) (by omega),
+    ← squareSum_eq_sum_range a b c (n := n) (N := n + 3) (by omega)] at h
   rw [h, squareCertificate, squareCertificate, squareKernel_eq_zero a b c (by omega), mul_zero,
     sub_zero]
 
@@ -412,21 +398,6 @@ private theorem squareSum_eq_mul_coeff [CharZero K] (a b : K) {c : K} (hc : ∀ 
 
 /-! ### The terminating hypergeometric sum -/
 
-/-- `(-n/2)ⱼ ((1 - n)/2)ⱼ = n! / (4ʲ (n - 2j)!)` for `n = 2j + m`. -/
-private theorem ascPochhammer_eval_neg_half_mul [CharZero K] (j m : ℕ) :
-    (ascPochhammer K j).eval (-((2 * j + m : ℕ) : K) / 2) *
-        (ascPochhammer K j).eval ((1 - ((2 * j + m : ℕ) : K)) / 2) * (4 ^ j * m !) =
-      (2 * j + m)! := by
-  have h := ascPochhammer_eval_two_mul (-((2 * j + m : ℕ) : K) / 2) j
-  have h₁ : 2 * (-((2 * j + m : ℕ) : K) / 2) = -((2 * j + m : ℕ) : K) := by ring
-  have h₂ : -((2 * j + m : ℕ) : K) / 2 + 1 / 2 = (1 - ((2 * j + m : ℕ) : K)) / 2 := by ring
-  have h₃ := Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right (2 * j) m)
-  rw [Nat.add_sub_cancel_left] at h₃
-  rw [h₁, h₂, ascPochhammer_eval_neg_natCast, pow_mul, neg_one_sq, one_pow, one_mul] at h
-  rw [← h₃]
-  push_cast at h ⊢
-  linear_combination -(m ! : K) * h
-
 /-- The term of index `j` of the terminating sum, multiplied by the outer factors, for
 `n = 2j + m`. -/
 private theorem mul_terminatingSum_term_eq_squareTerm [CharZero K] {a b c : K}
@@ -453,7 +424,7 @@ private theorem mul_terminatingSum_term_eq_squareTerm [CharZero K] {a b c : K}
   have hD : (ascPochhammer K j).eval (3 / 2 - (n : K) - c) ≠ 0 := fun h0 => by
     rw [h0, mul_zero, eq_comm, mul_eq_zero] at hrefl
     exact hrefl.elim (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) hC
-  have hneg := ascPochhammer_eval_neg_half_mul (K := K) j m
+  have hneg := ascPochhammer_eval_neg_half_mul_factorial (K := K) j m
   have hhalf := ascPochhammer_eval_one_half_mul_four_pow_mul_factorial (K := K) j
   have h4 : (4 : K) ^ j ≠ 0 := pow_ne_zero _ (by norm_num)
   have hN : (n ! : K) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
@@ -465,7 +436,10 @@ private theorem mul_terminatingSum_term_eq_squareTerm [CharZero K] {a b c : K}
         (ascPochhammer K j).eval (3 / 2 - (n : K) - c)) := by
     rw [hrefl, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
   rw [← hneg] at hN
-  rw [h2, h2, squareTerm, hC', ← hneg, ← hhalf]
+  have hj : (j.centralBinom : K) = (2 * j)! / (j ! : K) ^ 2 := by
+    rw [eq_div_iff (pow_ne_zero 2 hJ), sq, ← mul_assoc, ← Nat.cast_mul, ← Nat.cast_mul,
+      Nat.centralBinom_mul_factorial_mul_factorial]
+  rw [h2, h2, squareTerm, hj, hC', ← hneg, ← hhalf]
   generalize (ascPochhammer K j).eval (-(n : K) / 2) = X at hN ⊢
   generalize (ascPochhammer K j).eval ((1 - (n : K)) / 2) = Y at hN ⊢
   generalize (ascPochhammer K j).eval (a + 1 / 2) = A at hA ⊢
@@ -514,17 +488,15 @@ theorem mk_ordinaryHypergeometricCoefficient_sq_eq_mk_terminatingSum [CharZero K
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hj
     rw [squareKernel_two_mul_add, hcancel, mul_terminatingSum_term_eq_squareTerm hc₂ ha hb rfl]
   · -- one of the first two upper parameters has a vanishing rising factorial
-    have h := ascPochhammer_eval_two_mul (-(n : K) / 2) j
-    have h₁ : 2 * (-(n : K) / 2) = -(n : K) := by ring
-    have h₂ : -(n : K) / 2 + 1 / 2 = (1 - (n : K)) / 2 := by ring
-    rw [h₁, h₂, ascPochhammer_eval_neg_natCast, Nat.choose_eq_zero_of_lt hj, Nat.cast_zero,
-      mul_zero, eq_comm, mul_assoc, mul_eq_zero_iff_left (pow_ne_zero _ (by norm_num))] at h
+    have h := ascPochhammer_eval_neg_half_mul (K := K) n j
+    rw [ascPochhammer_eval_neg_natCast_of_lt hj,
+      mul_eq_zero_iff_left (pow_ne_zero _ (by norm_num))] at h
     rw [squareKernel_eq_zero a b c hj, ← mul_assoc ((ascPochhammer K j).eval (-(n : K) / 2)), h]
     simp
 
 section Analytic
 
-variable {𝕂 𝔸 : Type*} [RCLike 𝕂] [NormedDivisionRing 𝔸] [NormedAlgebra 𝕂 𝔸] [CompleteSpace 𝔸]
+variable {𝕂 𝔸 : Type*} [RCLike 𝕂] [NormedRing 𝔸] [NormedAlgebra 𝕂 𝔸] [CompleteSpace 𝔸]
 
 /-- **The square of a Gauss function** (DLMF 16.12.3) on the open unit ball: if `2c - 1`, `a + 1/2`
 and `b + 1/2` are not in `{0, -1, -2, …}`, then `₂F₁(a, b; c; x)²` is for `‖x‖ < 1` the sum of a
@@ -538,22 +510,8 @@ theorem hasSum_ordinaryHypergeometric_sq_terminatingSum {a b c : 𝕂}
         List.terminatingSum [-(n : 𝕂) / 2, (1 - n) / 2, a + b - c + 1 / 2, 1 / 2]
           [a + 1 / 2, b + 1 / 2, 3 / 2 - n - c] n) • x ^ n)
       (₂F₁ a b c x ^ 2) := by
-  have hsq := mk_ordinaryHypergeometricCoefficient_sq_eq_mk_terminatingSum hc ha hb
-  have hF : Summable fun n =>
-      ‖PowerSeries.coeff n (PowerSeries.mk (ordinaryHypergeometricCoefficient a b c)) • x ^ n‖ := by
-    simpa only [PowerSeries.coeff_mk] using
-      summable_norm_ordinaryHypergeometricCoefficient_smul_pow a b c hx
-  have hFx : HasSum (fun n =>
-      PowerSeries.coeff n (PowerSeries.mk (ordinaryHypergeometricCoefficient a b c)) • x ^ n)
-      (₂F₁ a b c x) := by
-    simpa only [PowerSeries.coeff_mk] using hasSum_ordinaryHypergeometric a b c hx
-  generalize PowerSeries.mk (ordinaryHypergeometricCoefficient a b c) = F at hsq hF hFx
-  have hF₂ : Summable fun n => ‖PowerSeries.coeff n (F * F) • x ^ n‖ :=
-    PowerSeries.summable_norm_coeff_mul_smul_pow hF hF
-  have h := PowerSeries.hasSum_evalAt_of_summable_norm hF₂
-  rw [PowerSeries.evalAt_mul_of_summable_norm hF hF,
-    (PowerSeries.hasSum_evalAt_of_summable_norm hF).unique hFx, ← sq, ← sq] at h
-  simpa only [hsq, PowerSeries.coeff_mk] using h
+  exact hasSum_ordinaryHypergeometric_pow_of_mk_eq
+    (mk_ordinaryHypergeometricCoefficient_sq_eq_mk_terminatingSum hc ha hb) hx
 
 end Analytic
 
