@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Lower.Li
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetLattice.Definite
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms.TwistedLattice
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Reindex
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Reindex
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -134,110 +134,26 @@ private theorem isIrreducible_reindexedSchurWeightRep [DecidableEq (InfinitePlac
       (D.gridSign_lowerChain_end_comp_symm eqv)).surjective _).2
     ((P.hostCMType (22 * D.e)).isIrreducible_schurWeightRep hμ_rows e)
 
-/-! ### Transporting level forms on `Y_m` to the standard space on `Fin n` -/
-
-private theorem transportLowerChainForm_equivariant [DecidableEq (InfinitePlace E)]
-    (W : WeilData (P.hostCMType (22 * D.e))) {n : ℕ}
+private theorem reindexedSchurWeightRep_toRepresentation [DecidableEq (InfinitePlace E)] {n : ℕ}
     (eqv : D.GridIndex false 0 (2 ^ D.e) ≃ Fin n)
     (μ : InfinitePlace E → YoungDiagram) (e : InfinitePlace E → ℤ)
-    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] (ξ : Twists)
-    (φ : (D.gridSpace W 0 false 0 (2 ^ D.e)).algebraicModularFormsOfLevel
-      (D.reindexedSchurWeightRep eqv μ e).toRepresentation
-      (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
-      (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ))
-    (γ : unitaryGroupOf (FramedHermitianSpace.standard E (Fin n)).gram)
-    (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    φ.val.val ((finiteAdelicUnitaryGroup.reindexEquiv E eqv).symm
-        ((FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding γ * g)) =
-      (FramedHermitianSpace.standard E (Fin n)).coefficientRep
-        ((P.hostCMType (22 * D.e)).schurWeightRep n μ e) γ
-        (φ.val.val ((finiteAdelicUnitaryGroup.reindexEquiv E eqv).symm g)) := by
-  let γ' : unitaryGroupOf (D.gridSpace W 0 false 0 (2 ^ D.e)).gram :=
-    ⟨eqv.symm.reindexGL E γ, by
-      rw [D.gram_gridSpace_lowerChain_end W]
-      have h1 : Matrix.reindex eqv.symm eqv.symm (1 : Matrix (Fin n) (Fin n) E) = 1 := by
-        rw [Matrix.reindex_apply, Matrix.submatrix_one_equiv]
-      rw [← h1, Equiv.reindexGL_mem_unitaryGroupOf_iff]
-      simpa [FramedHermitianSpace.gram_standard] using γ.prop⟩
-  have hfin : (finiteAdelicUnitaryGroup.reindexEquiv E eqv).symm
-      ((FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding γ) =
-      (D.gridSpace W 0 false 0 (2 ^ D.e)).finiteRationalEmbedding γ' := by
-    apply Subtype.ext
-    apply Units.ext
-    ext i j
-    simp [γ', FramedHermitianSpace.coe_finiteRationalEmbedding,
-      D.frame_gridSpace_lowerChain_end W, Equiv.coe_reindexGL, GeneralLinearGroup.map_apply]
-  have hinf : infiniteAdelicUnitaryGroup.reindexEquiv E eqv
-      (D.gridSign_lowerChain_end_comp_symm eqv)
-      ((D.gridSpace W 0 false 0 (2 ^ D.e)).infiniteRationalEmbedding γ') =
-      (FramedHermitianSpace.standard E (Fin n)).infiniteRationalEmbedding γ := by
-    apply Subtype.ext
-    apply Units.ext
-    ext i j
-    simp [γ', FramedHermitianSpace.coe_infiniteRationalEmbedding,
-      D.frame_gridSpace_lowerChain_end W, Equiv.coe_reindexGL, GeneralLinearGroup.map_apply]
-  rw [map_mul, hfin, φ.val.prop γ']
-  simp only [FramedHermitianSpace.coefficientRep_apply, reindexedSchurWeightRep,
-    Representation.toContRepresentation_toRepresentation, MonoidHom.comp_apply]
-  exact congrArg (fun z ↦ (P.hostCMType (22 * D.e)).schurWeightRep n μ e z _) hinf
+    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] :
+    ((P.hostCMType (22 * D.e)).schurWeightRep n μ e).comp
+        (infiniteAdelicUnitaryGroup.reindexEquiv E eqv
+          (D.gridSign_lowerChain_end_comp_symm eqv)).toMonoidHom =
+      (D.reindexedSchurWeightRep eqv μ e).toRepresentation :=
+  (Representation.toContRepresentation_toRepresentation _).symm
 
-private theorem transportLowerChainForm_mem [DecidableEq (InfinitePlace E)]
+/-- Along `eqv`, the last space `Y_m` of the lower chain is the standard space on `Fin n`. -/
+private theorem castSigns_reindex_gridSpace_lowerChain_end
     (W : WeilData (P.hostCMType (22 * D.e))) {n : ℕ}
-    (eqv : D.GridIndex false 0 (2 ^ D.e) ≃ Fin n)
-    (μ : InfinitePlace E → YoungDiagram) (e : InfinitePlace E → ℤ)
-    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] (ξ : Twists)
-    (φ : (D.gridSpace W 0 false 0 (2 ^ D.e)).algebraicModularFormsOfLevel
-      (D.reindexedSchurWeightRep eqv μ e).toRepresentation
-      (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
-      (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ)) :
-    (⟨fun g ↦ φ.val.val ((finiteAdelicUnitaryGroup.reindexEquiv E eqv).symm g),
-      D.transportLowerChainForm_equivariant W eqv μ e ξ φ⟩ :
-      Representation.coindV
-        (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
-        ((FramedHermitianSpace.standard E (Fin n)).coefficientRep
-          ((P.hostCMType (22 * D.e)).schurWeightRep n μ e))) ∈
-      (FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevel
-        ((P.hostCMType (22 * D.e)).schurWeightRep n μ e)
-        (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm) ξ)
-        (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm) ξ) := by
-  rw [FramedHermitianSpace.mem_algebraicModularFormsOfLevel_iff]
-  obtain ⟨hsmooth, hlev⟩ :=
-    ((D.gridSpace W 0 false 0 (2 ^ D.e)).mem_algebraicModularFormsOfLevel_iff _).1 φ.prop
-  refine ⟨?_, fun k g ↦ ?_⟩
-  · rw [FramedHermitianSpace.mem_algebraicModularForms_iff] at hsmooth ⊢
-    obtain ⟨U₀, hU₀⟩ := hsmooth
-    refine ⟨⟨U₀.toSubgroup.comap (finiteAdelicUnitaryGroup.reindexEquiv E eqv).symm.toMonoidHom,
-      U₀.isOpen.preimage (finiteAdelicUnitaryGroup.reindexEquiv E eqv).symm.continuous⟩,
-      fun u hu g ↦ ?_⟩
-    dsimp only
-    rw [map_mul]
-    exact hU₀ _ hu _
-  · dsimp only
-    rw [map_mul]
-    have hk' := (D.reindexEquiv_symm_mem_chainLevel_iff eqv
-      (D.lowerChainBlockNumber (2 ^ D.e)) ξ).2 k.prop
-    rw [hlev ⟨_, hk'⟩,
-      D.chainLevelChar_reindexEquiv_symm eqv (D.lowerChainBlockNumber (2 ^ D.e)) ξ k]
-
-private def transportLowerChainForm [DecidableEq (InfinitePlace E)]
-    (W : WeilData (P.hostCMType (22 * D.e))) {n : ℕ}
-    (eqv : D.GridIndex false 0 (2 ^ D.e) ≃ Fin n)
-    (μ : InfinitePlace E → YoungDiagram) (e : InfinitePlace E → ℤ)
-    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] (ξ : Twists) :
-    (D.gridSpace W 0 false 0 (2 ^ D.e)).algebraicModularFormsOfLevel
-        (D.reindexedSchurWeightRep eqv μ e).toRepresentation
-        (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
-        (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ) →ₗ[ℂ]
-      (FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevel
-        ((P.hostCMType (22 * D.e)).schurWeightRep n μ e)
-        (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm) ξ)
-        (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm) ξ) where
-  toFun φ :=
-    ⟨⟨fun g ↦ φ.val.val ((finiteAdelicUnitaryGroup.reindexEquiv E eqv).symm g),
-      D.transportLowerChainForm_equivariant W eqv μ e ξ φ⟩,
-      D.transportLowerChainForm_mem W eqv μ e ξ φ⟩
-  map_add' _ _ := by ext g; rfl
-  map_smul' _ _ := by ext g; rfl
+    (eqv : D.GridIndex false 0 (2 ^ D.e) ≃ Fin n) :
+    ((D.gridSpace W 0 false 0 (2 ^ D.e)).reindex eqv).castSigns
+        (D.gridSign_lowerChain_end_comp_symm eqv) =
+      FramedHermitianSpace.standard E (Fin n) := by
+  apply FramedHermitianSpace.ext
+  · simp [D.gram_gridSpace_lowerChain_end W]
+  · simp [D.frame_gridSpace_lowerChain_end W, Prod.ext_iff]
 
 /-! ### The target lattice on `goodForms` -/
 
@@ -291,7 +207,12 @@ def lowerChainOnGoodForms (ξ : Twists)
         ((P.hostCMType (22 * D.e)).schurWeightRep n μ e)
         (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm) ξ)
         (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm) ξ) :=
-  (D.transportLowerChainForm W eqv μ e ξ) ∘ₗ
+  (FramedHermitianSpace.algebraicModularFormsOfLevelReindexEquiv eqv
+      (D.gridSign_lowerChain_end_comp_symm eqv)
+      (D.castSigns_reindex_gridSpace_lowerChain_end W eqv)
+      (D.reindexedSchurWeightRep_toRepresentation eqv μ e)
+      (fun _ ↦ D.reindexEquiv_symm_mem_chainLevel_iff eqv (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
+      (D.chainLevelChar_reindexEquiv_symm eqv (D.lowerChainBlockNumber (2 ^ D.e)) ξ)).toLinearMap ∘ₗ
     (lowerChainAtLevel h₄ h₇ W T
       (D.continuous_reindexedSchurWeightRep eqv μ e)
       (D.isUnitary_reindexedSchurWeightRep eqv μ e)
@@ -300,19 +221,22 @@ def lowerChainOnGoodForms (ξ : Twists)
       hυ ξ hχ θ hθ) ∘ₗ
     (D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_good).subtype
 
-private theorem lowerChainOnGoodForms_apply (ξ : Twists)
+private theorem coe_lowerChainOnGoodForms (ξ : Twists)
     (hχ : ∀ j r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true j r x = 1)
-    (y : D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_good)
-    (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    (D.lowerChainOnGoodForms h₄ h₇ W T eqv μ e hμ_rows hv hμ he hυ θ hθ T_good ξ hχ y).val.val g =
-      (lowerChainAtLevel h₄ h₇ W T
-        (D.continuous_reindexedSchurWeightRep eqv μ e)
-        (D.isUnitary_reindexedSchurWeightRep eqv μ e)
-        (D.isIrreducible_reindexedSchurWeightRep eqv hμ_rows e)
-        hv hμ (D.he_reindexedSchurWeightRep T eqv μ e he)
-        hυ ξ hχ θ hθ y.val).val.val ((finiteAdelicUnitaryGroup.reindexEquiv E eqv).symm g) :=
-  rfl
+    (y : D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_good) :
+    (D.lowerChainOnGoodForms h₄ h₇ W T eqv μ e hμ_rows hv hμ he hυ θ hθ T_good ξ hχ y).val =
+      FramedHermitianSpace.coindVReindexEquiv eqv
+        (D.gridSign_lowerChain_end_comp_symm eqv)
+        (D.castSigns_reindex_gridSpace_lowerChain_end W eqv)
+        (D.reindexedSchurWeightRep_toRepresentation eqv μ e)
+        (lowerChainAtLevel h₄ h₇ W T
+          (D.continuous_reindexedSchurWeightRep eqv μ e)
+          (D.isUnitary_reindexedSchurWeightRep eqv μ e)
+          (D.isIrreducible_reindexedSchurWeightRep eqv hμ_rows e)
+          hv hμ (D.he_reindexedSchurWeightRep T eqv μ e he)
+          hυ ξ hχ θ hθ y.val).val :=
+  FramedHermitianSpace.coe_algebraicModularFormsOfLevelReindexEquiv ..
 
 /-- The adelic scalar coefficient with `v` of `lowerChainOnGoodForms` at the reindexed adelic
 point is the scalar lower chain `lowerChainUpTo` at the original adelic point. -/
@@ -332,11 +256,10 @@ theorem adelicFunction_lowerChainOnGoodForms_reindexEquivOfEq (ξ : Twists)
     (D.isIrreducible_reindexedSchurWeightRep eqv hμ_rows e)
     hv hμ (D.he_reindexedSchurWeightRep T eqv μ e he)
     υ ξ hχ θ hθ y.val) g
-  rw [FramedHermitianSpace.scalarCoefficient_apply, Representation.adelicFunction_apply] at hsc
-  rw [Representation.adelicFunction_apply, adelicUnitaryGroup.infinitePart_reindexEquivOfEq,
-    adelicUnitaryGroup.finitePart_reindexEquivOfEq, D.lowerChainOnGoodForms_apply,
-    ContinuousMulEquiv.symm_apply_apply, coe_lowerChainAtLevel_apply, ← map_inv]
-  simpa [reindexedSchurWeightRep, Representation.toContRepresentation_toRepresentation] using hsc
+  rw [FramedHermitianSpace.scalarCoefficient_apply] at hsc
+  rw [D.coe_lowerChainOnGoodForms, FramedHermitianSpace.adelicFunction_coindVReindexEquiv,
+    coe_lowerChainAtLevel_apply]
+  exact hsc
 
 /-- The `v`-component of `lowerChainOnGoodForms` at `g` is the scalar lower chain `lowerChainUpTo`
 evaluated at the reindexed finite adelic point. -/
