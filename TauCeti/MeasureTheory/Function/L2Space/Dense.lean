@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 
 A vector space `V` of square-integrable functions is dense in `L²(μ)` as soon as the only
 square-integrable function orthogonal to all of `V` is zero almost everywhere
-(`TauCeti.dense_setOf_ae_eq_of_forall_integral_inner_eq_zero`). The criterion is stated for
+(`Submodule.dense_setOf_ae_eq_of_forall_integral_inner_eq_zero`). The criterion is stated for
 functions, not for classes, so that `V` may be given by a formula, such as the range of a
 differential operator on test functions.
 -/
@@ -22,7 +22,7 @@ public section
 open MeasureTheory
 open scoped InnerProductSpace
 
-namespace TauCeti
+namespace Submodule
 
 /-- **Density in `L²` by duality.** Let `V` be a vector space of square-integrable functions. If
 every square-integrable function `g` with `∫ ⟪f, g⟫ = 0` for all `f ∈ V` vanishes almost
@@ -46,4 +46,4 @@ theorem dense_setOf_ae_eq_of_forall_integral_inner_eq_zero {α 𝕜 E : Type*} [
     L2.inner_def]
   exact integral_congr_ae ((hV f hf).coeFn_toLp.mono fun x hx ↦ by simp only [hx])
 
-end TauCeti
+end Submodule

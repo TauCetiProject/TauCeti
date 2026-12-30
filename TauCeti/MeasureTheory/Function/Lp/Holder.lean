@@ -20,8 +20,10 @@ products. On finite-measure subsets, this gives convergence in the `L¹` distanc
 almost-everywhere representatives. For functions, if `fᵢ → f` in `Lᵖ` and `gᵢ → g` in `L^q`, then
 `B (fᵢ x) (gᵢ x) → B (f x) (g x)` in `L^r` for `1/r = 1/p + 1/q`
 (`ContinuousLinearMap.tendsto_eLpNorm_bilin_sub`), for every exponent and with no measurability
-assumption on `fᵢ` and `gᵢ`. If instead the `hᵢ` are bounded in `L^∞` and tend to `0` only in `L¹`,
-then `B (hᵢ x) (g x) → 0` in `L^q` for every fixed `g ∈ L^q` with `q < ∞`
+assumption on `fᵢ` and `gᵢ`. In particular, if `uᵢ → w` in `L^q` and `fᵢ → B(a, w)` in `L^r`, for a
+fixed `a ∈ Lᵖ`, then `fᵢ - B(a, uᵢ) → 0` in `L^r` (`ContinuousLinearMap.tendsto_eLpNorm_sub_bilin`).
+If instead the `hᵢ` are bounded in `L^∞` and tend to `0` only in `L¹`, then `B (hᵢ x) (g x) → 0` in
+`L^q` for every fixed `g ∈ L^q` with `q < ∞`
 (`ContinuousLinearMap.tendsto_eLpNorm_bilin_of_eLpNorm_top_le`).
 
 Hölder multiplication also preserves compactness. If `V : X → L^q` is a compact operator and
@@ -107,6 +109,28 @@ theorem tendsto_eLpNorm_bilin_sub {α ι 𝕜 E F G : Type*} [MeasurableSpace α
     ((eLpNorm_add_le' r).trans (mul_le_mul_right (add_le_add
       (eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm B hfi hg₀.aestronglyMeasurable)
       (eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm B hf₀.aestronglyMeasurable hgi)) _))) _)
+
+/-- Let `B` be a continuous bilinear map, `1/r = 1/p + 1/q` and `a ∈ Lᵖ`. If `uᵢ → w` in `L^q` and
+`fᵢ → B (a x) (w x)` in `L^r`, then `fᵢ x - B (a x) (uᵢ x) → 0` in `L^r`. The limit `w` need not be
+in `L^q`. -/
+theorem tendsto_eLpNorm_sub_bilin {α ι 𝕜 E F G : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] {p q r : ℝ≥0∞}
+    [ENNReal.HolderTriple p q r] (B : E →L[𝕜] F →L[𝕜] G) {l : Filter ι} {a : α → E}
+    (ha : MemLp a p μ) {u : ι → α → F} {w : α → F} {f : ι → α → G}
+    (hu : Tendsto (fun i ↦ eLpNorm (u i - w) q μ) l (𝓝 0))
+    (hf : Tendsto (fun i ↦ eLpNorm (f i - fun x ↦ B (a x) (w x)) r μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (fun x ↦ f i x - B (a x) (u i x)) r μ) l (𝓝 0) := by
+  have h₁ := B.tendsto_eLpNorm_bilin_sub (p := p) (r := r) (f := fun _ : ι ↦ a)
+    (g := fun i ↦ u i - w) (g₀ := 0) ha .zero (by simp [tendsto_const_nhds])
+    (by simpa only [sub_zero] using hu)
+  have h₂ := ENNReal.Tendsto.const_mul (hf.add h₁) (.inr (ENNReal.LpAddConst_lt_top r).ne)
+  rw [add_zero, mul_zero] at h₂
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h₂ (fun _ ↦ zero_le)
+    fun i ↦ le_trans (le_of_eq ?_) (eLpNorm_sub_le' r)
+  congr 1
+  funext x
+  simp
 
 /-- **Multiplication by a bounded family that tends to `0` in `L¹`.** Let `B` be a continuous
 bilinear map and `g ∈ L^q` with `q < ∞`. If the functions `h i` are eventually bounded in `L^∞` and

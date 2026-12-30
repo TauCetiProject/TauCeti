@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Function.Lp.Exponent
+import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
@@ -55,6 +56,9 @@ the sample measure is restricted to an s-finite piece carrying the representativ
   and `L^q` that agree almost everywhere have Bochner integrals that agree almost everywhere.
 * `MeasureTheory.SimpleFunc.coeFn_integral_Lp`: for an integrable simple function with values in
   `Lᵖ`, the samplewise integral represents the Bochner integral, for arbitrary measures.
+* `MeasureTheory.tendsto_integral_mul_of_tendsto_eLpNorm`,
+  `MeasureTheory.tendsto_integral_mul_sq_of_tendsto_eLpNorm`: convergence in `L¹` passes to
+  integrals against a bounded weight, and convergence in `L²` to integrals of squares.
 
 ## References
 
@@ -94,6 +98,23 @@ theorem tendsto_integral_mul_of_tendsto_eLpNorm {α : Type*} [MeasurableSpace α
   simp only [Pi.sub_apply, ← mul_sub, eNorm_mul]
   gcongr
   exact (Real.eNorm_eq_ofReal_abs _).le.trans (ENNReal.ofReal_le_ofReal hx)
+
+/-- Convergence in `L²` passes to the integrals of the squares against a bounded weight: if
+`uᵢ → v` in `L²(ν)` and `a` is bounded, then `∫ a uᵢ² → ∫ a v²`. The functions `uᵢ` need not be
+assumed measurable. -/
+theorem tendsto_integral_mul_sq_of_tendsto_eLpNorm {α : Type*} [MeasurableSpace α]
+    {ι : Type*} {l : Filter ι} {ν : Measure α} {u : ι → α → ℝ} {v a : α → ℝ} (hv : MemLp v 2 ν)
+    (ha : AEStronglyMeasurable a ν) {B : ℝ} (hB : ∀ᵐ x ∂ν, ‖a x‖ ≤ B)
+    (h : Tendsto (fun i ↦ eLpNorm (u i - v) 2 ν) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ x, a x * u i x ^ 2 ∂ν) l (𝓝 (∫ x, a x * v x ^ 2 ∂ν)) := by
+  have hu : ∀ᶠ i in l, Integrable (fun x ↦ u i x ^ 2) ν := by
+    filter_upwards [h.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hi
+    have hd : MemLp (u i - v) 2 ν := (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 hi
+    simpa using (hd.add hv).integrable_sq
+  refine tendsto_integral_mul_of_tendsto_eLpNorm hu hv.integrable_sq ha hB ?_
+  have h2 := (ContinuousLinearMap.mul ℝ ℝ).tendsto_eLpNorm_bilin_sub (r := 1) hv hv h h
+  simp only [ContinuousLinearMap.mul_apply', ← sq] at h2
+  exact h2
 
 variable {α Ω : Type*} [MeasurableSpace α] [MeasurableSpace Ω]
   {μ : Measure α} {P : Measure Ω}

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.InnerProductSpace.Laplacian
+public import TauCeti.Analysis.PDE.FokkerPlanck.Generator.Basic
 public import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.Analysis.Calculus.BumpFunction.Exhaustion
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
@@ -18,24 +18,26 @@ import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.MemLpLoc.Convolution
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Weak solutions of the resolvent equation of overdamped Langevin dynamics
 
 Let `V` be a `C¹` potential on a finite-dimensional real inner product space `E` and `ν` the measure
 with density `exp (-V)` with respect to a Haar measure. The generator of overdamped Langevin
-dynamics, also called the Gibbs generator or the drift Laplacian, is `L v = Δ v - ⟪∇ V, ∇ v⟫`; it is
-symmetric on `L²(ν)`. We show that a function `g ∈ L²(ν)` with `∫ (v - t L v) g dν = 0` for all
-smooth compactly supported `v`, where `t ≥ 0`, vanishes almost everywhere. By duality this says that
-`L`, defined on smooth compactly supported functions, is essentially self-adjoint; see
+dynamics, also called the Gibbs generator or the drift Laplacian, is `L v = Δ v - ⟪∇ V, ∇ v⟫`
+(`TauCeti.gibbsGenerator V v`); it is symmetric on `L²(ν)`. We show that a function `g ∈ L²(ν)` with
+`∫ (v - t L v) g dν = 0` for all smooth compactly supported `v`, where `t ≥ 0`, vanishes almost
+everywhere. By duality this says that `L`, defined on smooth compactly supported functions, is
+essentially self-adjoint; see
 `TauCeti.Analysis.PDE.FokkerPlanck.Generator.DenseRange`.
 
 ## Main results
 
-* `TauCeti.integral_sq_mul_sq_le_mul_integral_sq_norm_gradient_mul_sq`: **Caccioppoli's inequality**
+* `TauCeti.integral_sq_mul_sq_le_mul_integral_norm_gradient_sq_mul_sq`: **Caccioppoli's inequality**
   `∫ χ² g² dν ≤ 2 t ∫ ‖∇ χ‖² g² dν` for weak solutions `g` that are locally in `L²(ν)`.
-* `TauCeti.ae_eq_zero_of_forall_integral_sub_laplacian_sub_inner_gradient_eq_zero`: weak solutions
-  in `L²(ν)` vanish.
+* `TauCeti.ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero`: weak solutions in `L²(ν)`
+  vanish.
 
 ## Proof
 
@@ -73,7 +75,7 @@ convolution `W = η ⋆ w` with a test function `η` solves `W = t (Δ W + ∑�
 private theorem convolution_apply_eq_of_forall_integral_eq_zero (hV : ContDiff ℝ 1 V)
     (hw : LocallyIntegrable w μ)
     (h : ∀ v : E → ℝ, ContDiff ℝ ∞ v → HasCompactSupport v →
-      ∫ x, (v x - t * (Δ v x - ⟪∇ V x, ∇ v x⟫)) * w x ∂μ = 0)
+      ∫ x, (v x - t * gibbsGenerator V v x) * w x ∂μ = 0)
     (hη : ContDiff ℝ ∞ η) (hηc : HasCompactSupport η) (b : OrthonormalBasis ι ℝ E) (x : E) :
     (η ⋆[lsmul ℝ ℝ, μ] w) x = t * (Δ (η ⋆[lsmul ℝ ℝ, μ] w) x +
       ∑ i, fderiv ℝ (η ⋆[lsmul ℝ ℝ, μ] fun y ↦ fderiv ℝ V y (b i) * w y) x (b i)) := by
@@ -110,10 +112,10 @@ private theorem convolution_apply_eq_of_forall_integral_eq_zero (hV : ContDiff �
     rw [fderiv_comp_const_sub, inner_gradient_right]
     simp
   have key := h (fun y ↦ η (x - y)) (hη.comp (contDiff_const.sub contDiff_id)) (hcomp hηc)
-  have hint (y : E) : (η (x - y) - t * (Δ (fun z ↦ η (x - z)) y -
-      ⟪∇ V y, ∇ (fun z ↦ η (x - z)) y⟫)) * w y = η (x - y) * w y - t * (Δ η (x - y) * w y +
+  have hint (y : E) : (η (x - y) - t * gibbsGenerator V (fun z ↦ η (x - z)) y) * w y =
+      η (x - y) * w y - t * (Δ η (x - y) * w y +
         ∑ i, fderiv ℝ η (x - y) (b i) * (fderiv ℝ V y (b i) * w y)) := by
-    rw [hgrad, laplacian_comp_sub_left]
+    rw [gibbsGenerator_apply, hgrad, laplacian_comp_sub_left]
     simp only [← mul_assoc, ← Finset.sum_mul]
     ring
   simp_rw [hint] at key
@@ -235,19 +237,15 @@ omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] i
 continuous weight that vanishes off `K`. -/
 private theorem tendsto_integral_mul_sq {K : Set E} (hK : IsCompact K) {a : E → ℝ}
     (ha : Continuous a) (haK : ∀ x ∉ K, a x = 0) {u : ℕ → E → ℝ} {v : E → ℝ}
-    (hu : ∀ n, MemLp (u n) 2 (μ.restrict K)) (hv : MemLp v 2 (μ.restrict K))
+    (hv : MemLp v 2 (μ.restrict K))
     (h : Tendsto (fun n ↦ eLpNorm (u n - v) 2 (μ.restrict K)) atTop (𝓝 0)) :
     Tendsto (fun n ↦ ∫ x, a x * u n x ^ 2 ∂μ) atTop (𝓝 (∫ x, a x * v x ^ 2 ∂μ)) := by
   have hset (f : E → ℝ) : ∫ x, a x * f x ^ 2 ∂μ = ∫ x in K, a x * f x ^ 2 ∂μ :=
     (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [haK x hx]).symm
   obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn ha.continuousOn
   simp only [hset]
-  refine tendsto_integral_mul_of_tendsto_eLpNorm (.of_forall fun n ↦ (hu n).integrable_sq)
-    hv.integrable_sq ha.aestronglyMeasurable (B := B)
-    ((ae_restrict_mem hK.measurableSet).mono hB) ?_
-  have h2 := (ContinuousLinearMap.mul ℝ ℝ).tendsto_eLpNorm_bilin_sub (r := 1) hv hv h h
-  simp only [ContinuousLinearMap.mul_apply', ← sq] at h2
-  exact h2
+  exact tendsto_integral_mul_sq_of_tendsto_eLpNorm hv ha.aestronglyMeasurable
+    ((ae_restrict_mem hK.measurableSet).mono hB) h
 
 /-- **Mollifying a weak solution.** On a compact set `K`, a weak solution `w` of the adjoint
 equation `w = t (Δ w + div (w ∇ V))` and the components of the field `w ∇ V` are limits in `L²(K)`
@@ -255,7 +253,7 @@ of smooth functions `W` and `Fᵢ` that solve `W = t (Δ W + ∑ᵢ ∂ᵢ Fᵢ)
 private theorem exists_seq_tendsto_eLpNorm_sub_of_forall_integral_eq_zero (hV : ContDiff ℝ 1 V)
     (hw : MemLpLoc 2 univ w μ)
     (h : ∀ v : E → ℝ, ContDiff ℝ ∞ v → HasCompactSupport v →
-      ∫ x, (v x - t * (Δ v x - ⟪∇ V x, ∇ v x⟫)) * w x ∂μ = 0)
+      ∫ x, (v x - t * gibbsGenerator V v x) * w x ∂μ = 0)
     (b : OrthonormalBasis ι ℝ E) {K : Set E} (hK : IsCompact K) :
     ∃ (W : ℕ → E → ℝ) (F : ℕ → ι → E → ℝ), (∀ n, ContDiff ℝ 2 (W n)) ∧
       (∀ n i, ContDiff ℝ 1 (F n i)) ∧
@@ -282,32 +280,11 @@ private theorem exists_seq_tendsto_eLpNorm_sub_of_forall_integral_eq_zero (hV : 
     fun n ↦ convolution_apply_eq_of_forall_integral_eq_zero hV (hloc hw) h (φ n).contDiff_normed
       (φ n).hasCompactSupport_normed b, hlim hw, fun i ↦ hlim (hF i)⟩
 
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
-  [μ.IsAddHaarMeasure] in
-/-- If `u n → w` and `f n → a w` in `L²(K)`, with `a` bounded on `K`, then `f n - a u n → 0` in
-`L²(K)`. -/
-private theorem tendsto_eLpNorm_sub_mul {K : Set E} {a : E → ℝ} (ha : MemLp a ∞ (μ.restrict K))
-    (hw : MemLp w 2 (μ.restrict K)) {u f : ℕ → E → ℝ}
-    (hu : Tendsto (fun n ↦ eLpNorm (u n - w) 2 (μ.restrict K)) atTop (𝓝 0))
-    (hf : Tendsto (fun n ↦ eLpNorm (f n - fun x ↦ a x * w x) 2 (μ.restrict K)) atTop (𝓝 0)) :
-    Tendsto (fun n ↦ eLpNorm ((fun x ↦ f n x - a x * u n x) - 0) 2 (μ.restrict K))
-      atTop (𝓝 0) := by
-  have h1 := (ContinuousLinearMap.mul ℝ ℝ).tendsto_eLpNorm_bilin_sub (p := ∞) (r := 2)
-    (f := fun _ : ℕ ↦ a) ha hw (by simp) hu
-  simp only [ContinuousLinearMap.mul_apply'] at h1
-  have h2 := hf.add h1
-  rw [add_zero] at h2
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h2 (fun _ ↦ zero_le)
-    fun n ↦ le_trans (le_of_eq ?_) (eLpNorm_sub_le one_le_two)
-  congr 1
-  funext x
-  simp
-
 /-- The energy estimate for a weak solution `w`, in the limit of the mollifications. -/
 private theorem integral_sq_mul_exp_mul_sq_le (hV : ContDiff ℝ 1 V) (ht : 0 ≤ t)
     (hw : MemLpLoc 2 univ w μ)
     (h : ∀ v : E → ℝ, ContDiff ℝ ∞ v → HasCompactSupport v →
-      ∫ x, (v x - t * (Δ v x - ⟪∇ V x, ∇ v x⟫)) * w x ∂μ = 0)
+      ∫ x, (v x - t * gibbsGenerator V v x) * w x ∂μ = 0)
     {χ : E → ℝ} (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ) :
     ∫ x, χ x ^ 2 * Real.exp (V x) * w x ^ 2 ∂μ ≤
       t * ∫ x, 2 * (Real.exp (V x) * ‖∇ χ x‖ ^ 2) * w x ^ 2 ∂μ := by
@@ -333,15 +310,18 @@ private theorem integral_sq_mul_exp_mul_sq_le (hV : ContDiff ℝ 1 V) (ht : 0 �
     (ha.mul (hf.pow 2)).integrable_of_hasCompactSupport
       (HasCompactSupport.intro hK fun x hx ↦ by simp [ha0 x hx])
   -- Pass to the limit in the energy estimate for the mollifications.
-  refine le_of_tendsto_of_tendsto' (tendsto_integral_mul_sq hK ha ha0
-    (fun n ↦ hmem (hW n).continuous.memLpLoc) (hmem hw) hWlim) (Tendsto.const_mul t ?_) fun n ↦
+  refine le_of_tendsto_of_tendsto' (tendsto_integral_mul_sq hK ha ha0 (hmem hw) hWlim)
+    (Tendsto.const_mul t ?_) fun n ↦
     integral_sq_mul_le_of_eq_laplacian_add_sum_fderiv b hV ht (hW n) (hF n) (hWF n) hχ hχc
   have hr (n : ℕ) (i) : Continuous fun x ↦ F n i x - fderiv ℝ V x (b i) * W n x :=
     (hF n i).continuous.sub ((hdV i).mul (hW n).continuous)
-  have h2 := (tendsto_integral_mul_sq hK ha' ha0' (fun n ↦ hmem (hW n).continuous.memLpLoc)
-    (hmem hw) hWlim).add (tendsto_finsetSum Finset.univ fun i _ ↦ tendsto_integral_mul_sq hK ha ha0
-      (fun n ↦ hmem (hr n i).memLpLoc) (MemLp.zero (ε := ℝ)) (tendsto_eLpNorm_sub_mul
-        (memLpLoc_iff.1 (hdV i).memLpLoc _ (subset_univ _) hK) (hmem hw) hWlim (hFlim i)))
+  have h0 (i) : Tendsto (fun n ↦ eLpNorm ((fun x ↦ F n i x - fderiv ℝ V x (b i) * W n x) - 0) 2
+      (μ.restrict (tsupport χ))) atTop (𝓝 0) := by
+    simpa only [sub_zero, mul_apply'] using (ContinuousLinearMap.mul ℝ ℝ).tendsto_eLpNorm_sub_bilin
+      (p := ∞) (memLpLoc_iff.1 (hdV i).memLpLoc _ (subset_univ _) hK) hWlim (hFlim i)
+  have h2 := (tendsto_integral_mul_sq hK ha' ha0' (hmem hw) hWlim).add
+    (tendsto_finsetSum Finset.univ fun i _ ↦
+      tendsto_integral_mul_sq hK ha ha0 (MemLp.zero (ε := ℝ)) (h0 i))
   simp only [Pi.zero_apply, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
     integral_zero, Finset.sum_const_zero, add_zero] at h2
   refine h2.congr fun n ↦ ?_
@@ -353,11 +333,11 @@ private theorem integral_sq_mul_exp_mul_sq_le (hV : ContDiff ℝ 1 V) (ht : 0 �
 class `C¹` and `ν` the measure with density `exp (-V)`. If `g` is locally in `L²` and solves
 `g - t (Δ g - ⟪∇ V, ∇ g⟫) = 0` weakly, for some `t ≥ 0`, then
 `∫ χ² g² dν ≤ 2 t ∫ ‖∇ χ‖² g² dν` for every compactly supported `C¹` function `χ`. -/
-theorem integral_sq_mul_sq_le_mul_integral_sq_norm_gradient_mul_sq (hV : ContDiff ℝ 1 V)
+theorem integral_sq_mul_sq_le_mul_integral_norm_gradient_sq_mul_sq (hV : ContDiff ℝ 1 V)
     (ht : 0 ≤ t) {g : E → ℝ}
     (hg : MemLpLoc 2 univ g (μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (-V x))))
     (h : ∀ v : E → ℝ, ContDiff ℝ ∞ v → HasCompactSupport v →
-      ∫ x, (v x - t * (Δ v x - ⟪∇ V x, ∇ v x⟫)) * g x
+      ∫ x, (v x - t * gibbsGenerator V v x) * g x
         ∂μ.withDensity (fun x ↦ ENNReal.ofReal (Real.exp (-V x))) = 0)
     {χ : E → ℝ} (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ) :
     ∫ x, χ x ^ 2 * g x ^ 2 ∂μ.withDensity (fun x ↦ ENNReal.ofReal (Real.exp (-V x))) ≤
@@ -366,9 +346,8 @@ theorem integral_sq_mul_sq_le_mul_integral_sq_norm_gradient_mul_sq (hV : ContDif
   have hexp : Continuous fun x ↦ Real.exp (-V x) := Real.continuous_exp.comp hV.continuous.neg
   have hint (f : E → ℝ) : ∫ x, f x ∂μ.withDensity (fun x ↦ ENNReal.ofReal (Real.exp (-V x))) =
       ∫ x, Real.exp (-V x) * f x ∂μ := by
-    rw [integral_withDensity_eq_integral_toReal_smul (by
-      exact (ENNReal.continuous_ofReal.comp hexp).measurable) (by simp)]
-    simp [ENNReal.toReal_ofReal (Real.exp_nonneg _)]
+    simpa only [smul_eq_mul] using MeasureTheory.integral_withDensity_ofReal hexp.aemeasurable
+      (.of_forall fun _ ↦ Real.exp_nonneg _) f
   have hw : MemLpLoc 2 univ (fun x ↦ Real.exp (-V x) * g x) μ :=
     ((memLpLoc_withDensity_iff hexp.continuousOn fun x _ ↦ Real.exp_pos _).1 hg
       ).continuousOn_smul hexp.continuousOn
@@ -385,11 +364,11 @@ theorem integral_sq_mul_sq_le_mul_integral_sq_norm_gradient_mul_sq (hV : ContDif
 /-- **Square-integrable weak solutions vanish.** Let `V` be of class `C¹` and `ν` the measure with
 density `exp (-V)`, finite or not. If `g ∈ L²(ν)` solves `g - t (Δ g - ⟪∇ V, ∇ g⟫) = 0` weakly,
 for some `t ≥ 0`, then `g = 0` almost everywhere. No growth condition on `V` is needed. -/
-theorem ae_eq_zero_of_forall_integral_sub_laplacian_sub_inner_gradient_eq_zero
+theorem ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero
     (hV : ContDiff ℝ 1 V) (ht : 0 ≤ t) {g : E → ℝ}
     (hg : MemLp g 2 (μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (-V x))))
     (h : ∀ v : E → ℝ, ContDiff ℝ ∞ v → HasCompactSupport v →
-      ∫ x, (v x - t * (Δ v x - ⟪∇ V x, ∇ v x⟫)) * g x
+      ∫ x, (v x - t * gibbsGenerator V v x) * g x
         ∂μ.withDensity (fun x ↦ ENNReal.ofReal (Real.exp (-V x))) = 0) :
     g =ᵐ[μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (-V x))] 0 := by
   set ν := μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (-V x))
@@ -397,7 +376,7 @@ theorem ae_eq_zero_of_forall_integral_sub_laplacian_sub_inner_gradient_eq_zero
   have hg2 : Integrable (fun x ↦ g x ^ 2) ν := hg.integrable_sq
   have hle (k : ℕ) : ∫ x, ψ k x ^ 2 * g x ^ 2 ∂ν ≤
       2 * t * ((c / (k + 1)) ^ 2 * ∫ x, g x ^ 2 ∂ν) := by
-    refine (integral_sq_mul_sq_le_mul_integral_sq_norm_gradient_mul_sq hV ht
+    refine (integral_sq_mul_sq_le_mul_integral_norm_gradient_sq_mul_sq hV ht
       (hg.restrict univ).memLpLoc h ((hψ k).of_le (by simp)) (hψc k)).trans ?_
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
     rw [← integral_const_mul]
