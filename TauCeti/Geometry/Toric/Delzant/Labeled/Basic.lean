@@ -338,12 +338,11 @@ the labeled presentation `(m j • u j, m j * c j)` is Delzant exactly when ever
 every vertex cone is unimodular. This is the combinatorial shape of Lerman–Tolman's smoothness
 criterion: it concerns the presentation only, not the structure groups
 `N ⧸ labeledActiveLattice i u c m x`. -/
-theorem isDelzant_nsmul_iff [Finite ι] [FiniteDimensional ℝ V] {m : ι → ℕ}
-    (hm : ∀ j, m j ≠ 0) :
+theorem isDelzant_nsmul_iff [Finite ι] [FiniteDimensional ℝ V] {m : ι → ℕ} :
     IsDelzant i (fun j ↦ m j • u j) (fun j ↦ m j * c j) ↔ (∀ j, m j = 1) ∧
       ∀ x ∈ (facetPolyhedron i u c).extremePoints ℝ,
         Submodule.span ℤ (u '' activeSet (facetPairing i u) c x) = ⊤ := by
-  rw [TauCeti.Toric.isDelzant_nsmul_iff hm, isDelzant_iff_isRationalSimple, and_iff_right hΔ]
+  rw [TauCeti.Toric.isDelzant_nsmul_iff, isDelzant_iff_isRationalSimple, and_iff_right hΔ]
 
 /-- A rational simple polytope is nonempty. -/
 theorem nonempty : (facetPolyhedron i u c).Nonempty :=

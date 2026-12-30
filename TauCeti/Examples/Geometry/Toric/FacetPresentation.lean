@@ -203,7 +203,7 @@ theorem not_isSmoothVertex_doubled : ¬IsSmoothVertex ι₁ ![2, -2] ![0, -2] 0 
 
 /-- The doubled presentation of `[0, 1]` is not Delzant. -/
 theorem not_isDelzant_doubled : ¬IsDelzant ι₁ ![2, -2] ![0, -2] := by
-  rw [doubled_eq.1, doubled_eq.2, isDelzant_nsmul_iff fun _ ↦ two_ne_zero]
+  rw [doubled_eq.1, doubled_eq.2, isDelzant_nsmul_iff]
   rintro ⟨h, -⟩
   exact absurd (h 0) (by norm_num)
 

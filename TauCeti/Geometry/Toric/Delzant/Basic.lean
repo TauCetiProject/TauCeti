@@ -716,27 +716,12 @@ theorem isSmoothVertex_nsmul_iff (hm : ∀ j, m j ≠ 0) {y : StrongDual ℝ V} 
 
 /-- **Labelled Delzant presentations.** The labelled presentation with normals `m j • u j` and
 support constants `m j * c j` is Delzant exactly when every label is one and `(u, c)` is Delzant:
-each facet of a Delzant polytope contains a vertex, where its label must be one. -/
-theorem isDelzant_nsmul_iff [Finite ι] [FiniteDimensional ℝ V] (hm : ∀ j, m j ≠ 0) :
+the normals of a Delzant polytope are primitive, so no label can be different from one. -/
+theorem isDelzant_nsmul_iff [Finite ι] [FiniteDimensional ℝ V] :
     IsDelzant i (fun j ↦ m j • u j) (fun j ↦ m j * c j) ↔ (∀ j, m j = 1) ∧ IsDelzant i u c := by
-  have hP := facetPolyhedron_nsmul (i := i) (u := u) (c := c) hm
-  have hirr : (∀ j, ∃ y ∈ facetPolyhedron i (fun j ↦ m j • u j) (fun j ↦ m j * c j),
-      activeSet (facetPairing i (fun j ↦ m j • u j)) (fun j ↦ m j * c j) y = {j}) ↔
-      ∀ j, ∃ y ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c y = {j} := by
-    simp only [hP, activeSet_nsmul hm]
-  constructor
-  · rintro ⟨hb, hv, hj⟩
-    rw [hP] at hb hv
-    have hm1 (j : ι) : m j = 1 := by
-      -- The facet `j` is the only constraint active at some point, hence active at some vertex.
-      obtain ⟨y, hy, hjy⟩ := hirr.1 hj j
-      obtain ⟨v, hv', hjv⟩ := exists_mem_extremePoints_mem_activeSet
-        (isCompact_facetPolyhedron_of_isBounded hb) hy (hjy ▸ mem_singleton j)
-      exact ((isSmoothVertex_nsmul_iff hm).1 (hv v hv')).1 j hjv
-    exact ⟨hm1, hb, fun y hy ↦ ((isSmoothVertex_nsmul_iff hm).1 (hv y hy)).2, hirr.1 hj⟩
-  · rintro ⟨h1, hb, hv, hj⟩
-    exact ⟨hP ▸ hb, fun y hy ↦ (isSmoothVertex_nsmul_iff hm).2 ⟨fun j _ ↦ h1 j, hv y (hP ▸ hy)⟩,
-      hirr.2 hj⟩
+  refine ⟨fun h ↦ ?_, fun ⟨h1, h⟩ ↦ by simpa [h1] using h⟩
+  have h1 (j : ι) : m j = 1 := (h.isPrimitive j).eq_one_of_eq_nsmul rfl
+  exact ⟨h1, by simpa [h1] using h⟩
 
 end Label
 

@@ -36,10 +36,10 @@ constant (`TauCeti.Toric.IsIntegralLattice.dualMeasure_facetPolyhedron_add`), an
 changes of the lattice, under which the polyhedron of the mapped normals corresponds to the
 original one (`TauCeti.Toric.IsIntegralLattice.dualMeasure_facetPolyhedron_map`). The volume of a
 product polyhedron is the product of the volumes
-(`TauCeti.Toric.IsIntegralLattice.dualMeasure_facetPolyhedron_prod`). A Delzant polytope has finite
-positive volume (`TauCeti.Toric.IsDelzant.dualMeasure_facetPolyhedron_lt_top`,
-`TauCeti.Toric.IsDelzant.dualMeasure_facetPolyhedron_pos`): it is compact, and it contains the
-open set of points lying on none of its facets, which is nonempty.
+(`TauCeti.Toric.IsIntegralLattice.dualMeasure_facetPolyhedron_prod`). A bounded facet polyhedron
+has finite volume (`TauCeti.Toric.IsIntegralLattice.dualMeasure_facetPolyhedron_lt_top`), and a
+Delzant polytope has positive volume (`TauCeti.Toric.IsDelzant.dualMeasure_facetPolyhedron_pos`): it
+contains the open set of points lying on none of its facets, which is nonempty.
 
 For the standard lattices, the volume is Lebesgue measure in the coordinates `x (eⱼ)`. The
 interval `[0, a]`, the moment polytope of the two-sphere, has length `a`
@@ -74,9 +74,9 @@ point (`TauCeti.Toric.dualMeasure_facetPolyhedron_simplex_cornerChop`).
 * `TauCeti.Toric.IsIntegralLattice.dualMeasure_facetPolyhedron_map`: invariance under lattice
   isomorphisms.
 * `TauCeti.Toric.IsIntegralLattice.dualMeasure_facetPolyhedron_prod`: volumes of products.
-* `TauCeti.Toric.IsDelzant.dualMeasure_facetPolyhedron_pos`,
-  `TauCeti.Toric.IsDelzant.dualMeasure_facetPolyhedron_lt_top`: Delzant polytopes have finite
-  positive volume.
+* `TauCeti.Toric.IsIntegralLattice.dualMeasure_facetPolyhedron_lt_top`: bounded facet polyhedra have
+  finite volume.
+* `TauCeti.Toric.IsDelzant.dualMeasure_facetPolyhedron_pos`: Delzant polytopes have positive volume.
 * `TauCeti.Toric.dualMeasure_facetPolyhedron_interval`: the interval `[0, a]` has length `a`.
 * `TauCeti.Toric.dualMeasure_facetPolyhedron_hirzebruch`: the Hirzebruch trapezoid has area
   `ENNReal.ofReal (a b - k b² / 2)`.
@@ -133,13 +133,14 @@ theorem IsSmoothVertex.addHaar_edgeBasis [Finite ι] {x : StrongDual ℝ V}
     (h : IsIntegralLattice i) : (hx.edgeBasis h).addHaar = h.dualMeasure := by
   rw [hx.edgeBasis_eq_dualBasis, h.addHaar_dualBasis]
 
-namespace IsDelzant
-
-/-- A Delzant polytope has finite volume, being compact. -/
-theorem dualMeasure_facetPolyhedron_lt_top [Finite ι] (hΔ : IsDelzant i u c)
-    (h : IsIntegralLattice i) : h.dualMeasure (facetPolyhedron i u c) < ∞ := by
+/-- A bounded facet polyhedron has finite volume in an integral lattice. -/
+theorem IsIntegralLattice.dualMeasure_facetPolyhedron_lt_top (h : IsIntegralLattice i)
+    (hb : Bornology.IsBounded (facetPolyhedron i u c)) :
+    h.dualMeasure (facetPolyhedron i u c) < ∞ := by
   have := h.finiteDimensional
-  exact hΔ.isCompact.measure_lt_top
+  exact hb.measure_lt_top
+
+namespace IsDelzant
 
 /-- **A Delzant polytope has positive volume.** Its interior, the open set of its points lying on
 none of its facets, is nonempty (`TauCeti.Toric.IsDelzant.interior_nonempty`). -/
