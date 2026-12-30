@@ -38,11 +38,10 @@ space of gauge orbits is Hausdorff.
 ## Main results
 
 * The instances `ProperSMul` of the gauge group on configurations and on the irreducible ones.
+  Through Mathlib's instance `t2Space_quotient_mulAction_of_properSMul`, the quotients of all
+  configurations and of the irreducible ones are Hausdorff.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.stabilizer_eq_bot`,
   `TauCeti.SeibergWitten.SobolevGaugeGroup.stabilizer_eq_range_const`: the stabilizers.
-* `TauCeti.SeibergWitten.SobolevGaugeGroup.t2Space_quotient`,
-  `TauCeti.SeibergWitten.SobolevGaugeGroup.t2Space_quotient_irreducibleConfigurations`: the
-  quotients of all configurations and of the irreducible ones are Hausdorff.
 
 ## References
 
@@ -71,8 +70,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) ((CoordinateSpace n →L[ℝ] ℝ) →L[ℝ] ℝ)
     fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] Trivial M ℝ x) →L[ℝ]
       DensityBundle 𝓘(ℝ, CoordinateSpace n) M x} {s : ℝ}
-
-local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
 namespace SobolevGaugeGroup
 
@@ -106,11 +103,7 @@ theorem const_smul (z : Circle) (p : B.sobolevSpace s × C.sobolevSpace s) :
       ContMDiffSection.coe_add, ContMDiffSection.coe_smul, Pi.add_apply, Pi.smul_apply,
       ContMDiffSection.clmApply_apply, ContMDiffSection.coeFn_mk, ContinuousLinearEquiv.coe_coe,
       Complex.smulIEquiv_apply]
-    have h (w : ℂ) (v : W x) : w • v = w.re • v + w.im • Complex.I • v := by
-      have hw : w = w.re • (1 : ℂ) + w.im • Complex.I := by
-        simp [Complex.real_smul]
-      conv_lhs => rw [hw, add_smul, smul_assoc, smul_assoc, one_smul]
-    exact h _ _
+    exact (Complex.re_smul_add_im_smul _ _).symm
   rw [sobolevSpaceMapEquiv_ofContMDiffSection, sobolevComplexStructureL_ofContMDiffSection, hσ,
     map_add, map_smul, map_smul]
 
@@ -136,17 +129,9 @@ theorem smul_snd_eq_zero_iff {g : SobolevGaugeGroup A s}
     {p : B.sobolevSpace s × C.sobolevSpace s} : (g • p).2 = 0 ↔ p.2 = 0 := by
   have key (g : SobolevGaugeGroup A s) (p : B.sobolevSpace s × C.sobolevSpace s) (hp : p.2 = 0) :
       (g • p).2 = 0 := by
-    have hv (v : C^∞⟮I₀, M; 𝓡 1, Circle⟯) (q : B.sobolevSpace s × C.sobolevSpace s)
-        (hq : q.2 = 0) : (sobolevCircleTransform B C s v q).2 = 0 := by
-      simp only [sobolevCircleTransform_apply, hq, map_zero]
     obtain ⟨v, f, rfl⟩ := exists_eq_ofSmooth_mul_exp g
-    rw [mul_smul, exp_smul, ofSmooth_smul]
-    refine hv v _ ((denseRange_smoothToSobolev A (s + 1)).induction_on
-      (p := fun f ↦ (sobolevGaugeTransform A B C hs.out f p).2 = 0) f
-      (isClosed_eq (((contDiff_sobolevGaugeTransform (k := 0) A B C hs.out).continuous.comp
-        (Continuous.prodMk_left p)).snd) continuous_const) fun g ↦ ?_)
-    rw [← sobolevCircleTransform_circleExp]
-    exact hv _ p hp
+    simp only [mul_smul, exp_smul, ofSmooth_smul, sobolevCircleTransform_apply,
+      sobolevGaugeTransform_apply, hp, ContinuousLinearMap.affineExp_zero_right, map_zero]
   exact ⟨fun h ↦ by simpa using key g⁻¹ _ h, key g p⟩
 
 variable (A B s C) in
@@ -183,8 +168,6 @@ variable {n : ℕ} {M : Type} [TopologicalSpace M] [ChartedSpace (CoordinateSpac
     fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] Trivial M ℝ x) →L[ℝ]
       DensityBundle 𝓘(ℝ, CoordinateSpace n) M x} {s : ℝ}
 
-local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
-
 namespace SobolevGaugeGroup
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
@@ -220,11 +203,6 @@ instance : ProperSMul (SobolevGaugeGroup A s) (B.sobolevSpace s × C.sobolevSpac
     (𝒰 := 𝒰.map Prod.fst) (Filter.tendsto_map'_iff.2 hlog)
   exact ⟨g, hg⟩
 
-/-- **The quotient of the configurations by the gauge group is Hausdorff.** -/
-instance t2Space_quotient : T2Space (MulAction.orbitRel.Quotient (SobolevGaugeGroup A s)
-    (B.sobolevSpace s × C.sobolevSpace s)) :=
-  t2Space_quotient_mulAction_of_properSMul
-
 /-! ### Stabilizers -/
 
 /-- A gauge transformation fixing a configuration is constant. -/
@@ -259,12 +237,6 @@ theorem stabilizer_irreducibleConfigurations_eq_bot (p : irreducibleConfiguratio
 /-- **The gauge group acts properly on the irreducible configurations.** -/
 instance : ProperSMul (SobolevGaugeGroup A s) (irreducibleConfigurations A B s C) :=
   Topology.IsEmbedding.subtypeVal.properSMul fun _ _ ↦ rfl
-
-/-- **The quotient of the irreducible configurations by the gauge group is Hausdorff.** -/
-instance t2Space_quotient_irreducibleConfigurations :
-    T2Space (MulAction.orbitRel.Quotient (SobolevGaugeGroup A s)
-      (irreducibleConfigurations A B s C)) :=
-  t2Space_quotient_mulAction_of_properSMul
 
 end SobolevGaugeGroup
 

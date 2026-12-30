@@ -83,12 +83,8 @@ local notation "dₛ" => CovariantDerivative.sobolevCovariantDerivativeCLM
 
 variable (r) in
 /-- The inclusion of the smooth real functions into `H^r`. -/
-def smoothToSobolev : C^∞⟮I₀, M; ℝ⟯ →ₗ[ℝ] A.sobolevSpace r where
-  toFun g := A.ofContMDiffSection r (ContMDiffSection.trivialEquiv.symm g)
-  map_add' g h := by rw [map_add, map_add]
-  map_smul' c g := by
-    rw [RingHom.id_apply, ← map_smul]
-    exact congrArg _ (ContMDiffSection.ext fun x ↦ by simp)
+def smoothToSobolev : C^∞⟮I₀, M; ℝ⟯ →ₗ[ℝ] A.sobolevSpace r :=
+  A.ofContMDiffSection r ∘ₗ ContMDiffSection.trivialEquiv.symm.toLinearMap.restrictScalars ℝ
 
 variable (r) in
 /-- The element of `H^r` of a smooth function is that of the corresponding section of the trivial
@@ -125,15 +121,12 @@ theorem ofContMDiffSection_mem_span_trivialConst {σ : Cₛ^∞⟮I₀; ℝ, Tri
     (hσ : ∀ x y, σ x = σ y) :
     A.ofContMDiffSection r σ ∈
       ℝ ∙ A.ofContMDiffSection r (ContMDiffSection.trivialConst I₀ M ∞ 1) := by
-  rw [Submodule.mem_span_singleton]
-  obtain _ | ⟨⟨x₀⟩⟩ := isEmpty_or_nonempty M
-  · refine ⟨0, ?_⟩
-    rw [zero_smul, ← map_zero (A.ofContMDiffSection r)]
-    exact congrArg _ (ContMDiffSection.ext isEmptyElim)
-  · refine ⟨σ x₀, ?_⟩
-    rw [← map_smul, ← map_smul, smul_eq_mul, mul_one]
-    exact congrArg _ (ContMDiffSection.ext fun x ↦
-      (ContMDiffSection.trivialConst_apply _ x).trans (hσ x₀ x))
+  obtain ⟨c, hc⟩ := (Function.isConst_iff_exists_forall_eq (f := fun x ↦ (σ x : ℝ))).1
+    (Function.isConst_iff.2 hσ)
+  refine Submodule.mem_span_singleton.2 ⟨c, ?_⟩
+  rw [← map_smul, ← map_smul, smul_eq_mul, mul_one]
+  exact congrArg _ (ContMDiffSection.ext fun x ↦
+    (ContMDiffSection.trivialConst_apply _ x).trans (hc x).symm)
 
 /-! ### The differential of functions -/
 
