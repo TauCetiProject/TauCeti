@@ -11,8 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
-import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Family
 
 /-!
@@ -210,9 +208,7 @@ which on the part `s ≤ -T₀` of the end are `J_e(t, x)` in the end lift
 
 Suppose that the linearized operators of the negative PSS planes of `H` in `B` of energy at most `E`
 are surjective (`hreg`), and so are those of the nonstationary connecting trajectories in `B` for
-the reversed data `(-H(-t, x), J_e(-t, x))` (`hregEnd`). These are the maps `(s, t) ↦ v(-s, -t)` for
-the connecting trajectories `v` of `(H, J_e)`: the end of the negative plane is read as a positive
-end.
+`(H, J_e)` (`hregEnd`).
 
 Let `x` be an orbit of `H` with `CZ(H, x) = dim_ℂ F`. Then there are only finitely many negative PSS
 planes of `H` in `B`, of energy at most `E`, whose loops along the end converge uniformly to `x` as
@@ -235,12 +231,11 @@ theorem finite_floerPlanes_perturbation_negative_of_orbitConleyZehnderIndex_eq
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
         (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u))
-    (hregEnd : ∀ y₀ y₁ v,
-      ω.IsConnectingTrajectory (fun t x ↦ -H (-t) x) (fun t ↦ Je (-t)) B y₀ y₁ v →
+    (hregEnd : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H Je B y₀ y₁ v →
       (∃ s t, v (s, t) ≠ v (0, t)) →
       Surjective (ω.floerSobolevOperator 2
-        (fun w y ↦ (Je (-w.2) y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun w x ↦ -H (-w.2) x) v))
+        (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ H w.2) v))
     {x : ℝ → F} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
     (hindex : ω.orbitConleyZehnderIndex (hHs.of_le (by simp))
       (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) = Module.finrank ℂ F) :
@@ -248,28 +243,22 @@ theorem finite_floerPlanes_perturbation_negative_of_orbitConleyZehnderIndex_eq
         (-ω.hamiltonianAction H x) |
       TendstoUniformly (fun s t ↦ (u ∘ realChart negative.cylindricalEndLift) (s, t)) x
         atBot}.Finite := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  -- If there are any such planes, then `x` is periodic, as the limit of periodic loops.
-  by_contra hinf
-  obtain ⟨u₀, hu₀⟩ := Set.Infinite.nonempty hinf
-  have hxp : Periodic x 1 :=
-    periodic_of_tendsto_comp_realChart_cylindricalEndLift _ hu₀.2.tendsto_at
-  have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
-  have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
-  have hx' (t : ℝ) := ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_neg (t := t)
-    (G := fun y ↦ -H (-t) y) (y := x) (by simpa only [Pi.neg_def, neg_neg] using hx (-t))
-  rw [perturbation_negative] at hreg hinf
-  rw [← ω.hamiltonianAction_comp_neg hH hxp] at hinf
-  refine hinf <| (finite_floerPlanes_perturbation_positive_of_orbitConleyZehnderIndex_eq (T₀ := T₀)
-    (Je := fun t ↦ Je (-t)) hω hH' hHs.uncurry_neg_comp_neg hB
-    (fun _ hζ ↦ apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ) hL'
-    (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
-      (hHs.of_le (hle (n := 2))) hH hnd) hJ hJc hreg hregEnd (x := fun t ↦ x (-t)) hx' ?_).subset
-    fun u hu ↦ ⟨hu.1, ?_⟩
-  · -- Reversing time negates the Conley–Zehnder index.
-    exact (ω.orbitConleyZehnderIndex_comp_neg (hHs.of_le (hle (n := 2))) hH
-      (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) hxp).trans
-        (congrArg Neg.neg hindex)
-  · exact tendstoUniformly_comp_realChart_negative_iff.1 hu.2
+  -- These are the second components of the solutions of the constant family of data over a point.
+  -- The perturbation is `H(t) dt` beyond the height `2`.
+  refine ((finite_floerPlanes_family_negative_of_orbitConleyZehnderIndex_eq (P := Unit)
+    (T₀ := max T₀ 2) (K := fun _ ↦ negative.perturbation H) (J := fun _ ↦ J) hω isOpen_univ
+    (fun _ _ w x _ hw ↦ negative.perturbation_eq_smul_endAngularForm
+      (by rw [endSign_negative]; linarith [le_max_right T₀ 2]) x) hH _ hB
+    (fun _ _ ζ hζ ↦ hJeq ζ (hζ.trans (neg_le_neg (le_max_left _ _)))) hL hnd
+    ((contDiff_uncurry_perturbation (p := negative) hH hHs 1).contDiffOn.comp_prodMap_snd univ)
+    ((contDiff_uncurry_perturbation (p := negative) hH hHs
+      Complex.I).contDiffOn.comp_prodMap_snd univ)
+    (hJ.contDiffOn.comp_prodMap_snd univ) (fun _ _ ↦ hJc) isCompact_univ subset_rfl
+    (fun _ _ b u hu ↦ by
+      rw [floerPlaneExtendedOperator_const]
+      exact (hreg b u hu).comp Prod.fst_surjective) hregEnd hx
+    (by rw [hindex, Module.finrank_zero_of_subsingleton (M := Unit), Nat.cast_zero,
+      add_zero])).image Prod.snd).subset ?_
+  exact fun u hu ↦ ⟨((), u), ⟨mem_univ _, hu⟩, rfl⟩
 
 end TauCeti.SymplecticForm

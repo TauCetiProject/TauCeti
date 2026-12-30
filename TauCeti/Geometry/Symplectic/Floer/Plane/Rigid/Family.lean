@@ -184,48 +184,27 @@ private theorem forall_pos_eventually_norm_floerLinearization_add_le (hO : IsOpe
   have hL₀ := isCompact_setOf_norm_equivRealProdCLM_symm_le (Real.exp (2 * Real.pi * max T₀ 2))
   have hF {p : P} {f : ℝ × ℝ → V} (hf : f ∈ ω.floerPlanes (K p) (J p) H B E a) (z : ℝ × ℝ) :=
     (ω.floerOperator_eq_zero_iff (J p) _ _ f z).2 (isComplexLinearMap_of_mem_floerPlanes hf z)
-  have hd {p : P} {f : ℝ × ℝ → V} (hf : f ∈ ω.floerPlanes (K p) (J p) H B E a) :
-      Differentiable ℝ f := (contDiff_one_of_mem_floerPlanes hf).differentiable one_ne_zero
-  -- On the disc the difference solves the linearized equation of the family up to a small error.
-  obtain ⟨δ₁, hδ₁, h₁⟩ :=
-    ω.exists_pos_forall_mem_norm_floerLinearization_add_floerParameterDeriv_le (p := p₀) (u := v)
-      (J := fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
-      (Ks := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-      (Kt := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I)
-      isWeight_cylindricalWeight hL₀ (subset_univ _)
-      (fun z _ ↦ hJ.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
-      (fun z _ ↦ hKs.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
-      (fun z _ ↦ hKt.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
-      (contDiff_one_of_mem_floerPlanes hv).contDiffOn (fun z _ ↦ hF hv z) hε
   -- On the end the data do not depend on the parameter, and the error is quadratic.
-  obtain ⟨δ₂, hδ₂, A, h₂⟩ := exists_pos_forall_exp_lt_norm_norm_floerLinearization_le
+  obtain ⟨δ, hδ, A, h⟩ := exists_pos_forall_exp_lt_norm_norm_floerLinearization_le
     (K := fun c : O ↦ K c) (J := fun c : O ↦ J c) (fun c ↦ hKH c c.property) hH hB
     (fun c ↦ hJeq c c.property) (c₀ := ⟨p₀, hp₀⟩) ((hKs.contDiff_slice hp₀).of_le (hle (n := 3)))
     ((hKt.contDiff_slice hp₀).of_le (hle (n := 3))) ((hJ.contDiff_slice hp₀).of_le (hle (n := 2)))
     hv hC
-  filter_upwards [Metric.tendstoUniformly_iff.1 hwv (min δ₁ (min δ₂ (ε / (|A| + 1))))
-      (by positivity), Metric.tendsto_nhds.1 hpp₀ δ₁ hδ₁,
-    Metric.tendstoUniformlyOn_iff.1 (tendstoLocallyUniformly_iff_forall_isCompact.1 hdwv _ hL₀)
-      δ₁ hδ₁] with k hk hpk hdk z
-  have hξ : ‖(w k - v) z‖ ≤ min δ₁ (min δ₂ (ε / (|A| + 1))) := by
-    rw [Pi.sub_apply, ← dist_eq_norm, dist_comm]
-    exact (hk z).le
-  by_cases hzD : z ∈ {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤
-      Real.exp (2 * Real.pi * max T₀ 2)}
-  · rw [indicator_of_mem hzD]
-    refine h₁ (p k) (by rw [← dist_eq_norm]; exact hpk.le) (w k) z hzD (hd (hw k) z) (hF (hw k) z)
-      (hξ.trans (min_le_left _ _)) ?_
-    rw [fderiv_sub (hd (hw k) z) (hd hv z), ← dist_eq_norm, dist_comm]
-    exact (hdk z hzD).le
-  · have hz : Real.exp (2 * Real.pi * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖ := not_le.1 hzD
-    rw [floerParameterDeriv_eq_zero_of_exp_lt_norm hO hKH hJeq hp₀ v hz, zero_apply, add_zero,
-      indicator_of_notMem hzD, add_zero]
-    obtain ⟨hξ₂, h⟩ := le_min_iff.1 (hξ.trans (min_le_right _ _))
-    refine (h₂ ⟨p k, hp k⟩ E a (w k) (hw k) z hz hξ₂).trans ?_
-    have hA : A * ‖(w k - v) z‖ ≤ ε := by
-      rw [le_div_iff₀ (by positivity)] at h
-      nlinarith [le_abs_self A, norm_nonneg ((w k - v) z)]
-    gcongr
+  refine (ω.forall_pos_eventually_norm_floerLinearization_add_floerParameterDeriv_le
+    (J := fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
+    (Ks := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I)
+    isWeight_cylindricalWeight hL₀ (subset_univ _)
+    (fun z _ ↦ hJ.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
+    (fun z _ ↦ hKs.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
+    (fun z _ ↦ hKt.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
+    (fun _ _ hz ↦ floerParameterDeriv_eq_zero_of_exp_lt_norm hO hKH hJeq hp₀ v (not_le.1 hz))
+    (contDiff_one_of_mem_floerPlanes hv).contDiffOn (fun z _ ↦ hF hv z) hpp₀
+    (fun k z _ ↦ (contDiff_one_of_mem_floerPlanes (hw k)).differentiable one_ne_zero z)
+    (fun k z _ ↦ hF (hw k) z) (tendstoUniformlyOn_univ.2 hwv)
+    (tendstoLocallyUniformly_iff_forall_isCompact.1 hdwv _ hL₀)
+    ⟨δ, hδ, A, fun k z _ hz ↦ h ⟨p k, hp k⟩ E a (w k) (hw k) z (not_le.1 hz)⟩ hε).mono
+      fun _ h z ↦ h z (mem_univ z)
 
 /-- **Regular rigid solutions of a family are isolated.** Let `O` be an open set of parameters in a
 Banach space `P`. For every `p ∈ O` let `K_p` be equal to `H(t) dt` beyond the height `T₀` of the
