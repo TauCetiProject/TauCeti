@@ -50,9 +50,9 @@ limit is `X'`-computable and `2`-valued diagonally non-computable over `A'`.
 * `TauCeti.ReverseMathematics.isPAOver_jump_of_mem_solutions_universalCohInst`,
   `TauCeti.ReverseMathematics.isPAOver_jump_join_of_mem_solutions_universalCohInst`: any solution
   `G` to `universalCohInst A` forces `(G ⊕ A)'` to be PA over `A'`.
-* `TauCeti.ReverseMathematics.isPAOver_jump_join_iff_forall_exists_mem_solutions_coh`,
-  `TauCeti.ReverseMathematics.isPAOver_jump_iff_forall_exists_mem_solutions_coh`: the relativized
-  Jockusch–Stephan characterization of `COH`.
+* `TauCeti.ReverseMathematics.isPAOver_jump_iff_forall_exists_mem_solutions_coh`,
+  `TauCeti.ReverseMathematics.isPAOver_jump_join_iff_forall_exists_mem_solutions_coh`: the
+  relativized Jockusch–Stephan characterization of `COH`.
 * `TauCeti.ReverseMathematics.exists_universal_coh_instance`: existence of universal `COH`
   instances relative to every set `A`.
 * `TauCeti.ReverseMathematics.modelsProblem_coh_iff`: characterization of Turing ideals modelling
@@ -152,23 +152,11 @@ private theorem exists_computableIn_jump_infSlice_path {A X R : Set ℕ}
   have hchild (b : Bool) : IsPi A.jump 1 fun σ : List Bool => InfSlice R (σ ++ [b]) :=
     hpi.preimage (Primrec.list_concat.comp Primrec.id (Primrec.const b)).computableIn
   obtain ⟨nextBit, hnext, hnsel⟩ := hPA.exists_selector_of_isPi_one (hchild false) (hchild true)
-  let pref : ℕ → List Bool := Nat.rec [] fun _ σ => σ ++ [nextBit σ]
-  let f : ℕ → Bool := fun n => nextBit (pref n)
-  have hinf : ∀ n, InfSlice R (pref n) := fun n => by
-    induction n with
-    | zero => exact infSlice_nil R
-    | succ n ih =>
-      have ⟨hs0, hs1⟩ := hnsel (pref n) (infSlice_append_or R ih)
-      dsimp only [pref]
-      cases hb : nextBit (pref n) with
-      | false => exact hs0 hb
-      | true => exact hs1 hb
-  have hseg : ∀ n, pref n = Descriptive.Tree.initialSegment f n := fun n => by
-    induction n with
-    | zero => exact (Descriptive.Tree.initialSegment_zero f).symm
-    | succ n ih => rw [Descriptive.Tree.initialSegment_succ, ← ih]
-  have hpref : ComputableIn {X.jump.oracle} pref := hnext.nat_rec_append_singleton
-  exact ⟨f, hnext.comp hpref, fun n => hseg n ▸ hinf n⟩
+  exact exists_computableIn_initialSegment_of_step hnext (infSlice_nil R) fun σ hσ => by
+    have ⟨hs0, hs1⟩ := hnsel σ (infSlice_append_or R hσ)
+    cases hb : nextBit σ with
+    | false => exact hs0 hb
+    | true => exact hs1 hb
 
 /-- Search predicate for the next element of a cohesive set: `u = ⟨t, x⟩` has `t ≥ s`, `x > prev`,
 and `x` agrees with the stage-`t` approximation `g t` on every column `i < s`. -/
@@ -192,80 +180,30 @@ private theorem exists_cohStepProp {R : Set ℕ} {f : ℕ → Bool} {g : ℕ →
     rw [hget] at hs
     simpa [htge i (Finset.mem_range.2 hi)] using hs
 
-private def cohBounds (q : (ℕ × ℕ) × ℕ) : Bool :=
-  decide (q.1.1 ≤ q.2.unpair.1) && decide (q.1.2 < q.2.unpair.2)
-
-private def cohAll (decR : ℕ → Bool) (g : ℕ → ℕ → Bool) (tx : ℕ × ℕ) (s : ℕ) : Bool :=
-  (List.range s).all fun i => decR (Nat.pair i tx.2) == g tx.1 i
-
-/-- Boolean test for `CohStepProp`, parameterized by a characteristic function `decR` for `R`. -/
-private def cohStepBool (decR : ℕ → Bool) (g : ℕ → ℕ → Bool) (p : ℕ × ℕ) (u : ℕ) : Bool :=
-  cohBounds (p, u) && cohAll decR g u.unpair p.1
-
-private theorem cohStepBool_eq_true_iff {R : Set ℕ} {decR : ℕ → Bool} {g : ℕ → ℕ → Bool}
-    (hdec : ∀ z, decR z = true ↔ z ∈ R) (p : ℕ × ℕ) (u : ℕ) :
-    cohStepBool decR g p u = true ↔ CohStepProp R g p u := by
-  simp only [cohStepBool, cohBounds, cohAll, Bool.and_eq_true, decide_eq_true_eq,
-    List.all_eq_true, List.mem_range, beq_iff_eq, CohStepProp, and_assoc]
-  refine and_congr_right fun _ => and_congr_right fun _ => forall₂_congr fun i _ => ?_
-  cases g u.unpair.1 i <;> simp [← hdec]
-
-private theorem primrec_cohBounds : Primrec cohBounds :=
-  Primrec.and.comp
-    (Primrec.nat_le.decide.comp (Primrec.fst.comp Primrec.fst)
-      (Primrec.fst.comp (Primrec.unpair.comp Primrec.snd)))
-    (Primrec.nat_lt.decide.comp (Primrec.snd.comp Primrec.fst)
-      (Primrec.snd.comp (Primrec.unpair.comp Primrec.snd)))
-
-private theorem computableIn₂_cohAll {X : Set ℕ} {decR : ℕ → Bool} {g : ℕ → ℕ → Bool}
-    (hR : ComputableIn {X.oracle} decR) (hg : ComputableIn₂ {X.oracle} g) :
-    ComputableIn₂ {X.oracle} (cohAll decR g) := by
-  have hmat : ComputableIn₂ {X.oracle} fun (tx : ℕ × ℕ) (i : ℕ) =>
-      decR (Nat.pair i tx.2) == g tx.1 i :=
-    ComputableIn.comp (Primrec.beq (α := Bool)).computableIn <|
-      (ComputableIn.comp hR
-        (Primrec₂.natPair.comp Primrec.snd (Primrec.snd.comp Primrec.fst)).computableIn).pair
-      (ComputableIn.comp hg ((Primrec.fst.comp Primrec.fst).pair Primrec.snd).computableIn)
-  have hproj : Primrec fun r : ((ℕ × ℕ) × ℕ) × (ℕ × Bool) => (r.1.1, r.2.1) :=
-    (Primrec.fst.comp Primrec.fst).pair (Primrec.fst.comp Primrec.snd)
-  have hnext : ComputableIn {X.oracle} fun r : ((ℕ × ℕ) × ℕ) × (ℕ × Bool) =>
-      decR (Nat.pair r.2.1 r.1.1.2) == g r.1.1.1 r.2.1 :=
-    ComputableIn.comp (f := fun p : (ℕ × ℕ) × ℕ => decR (Nat.pair p.2 p.1.2) == g p.1.1 p.2)
-      (g := fun r : ((ℕ × ℕ) × ℕ) × (ℕ × Bool) => (r.1.1, r.2.1))
-      hmat hproj.computableIn
-  have hacc : ComputableIn {X.oracle} fun r : ((ℕ × ℕ) × ℕ) × (ℕ × Bool) => r.2.2 :=
-    (Primrec.snd.comp Primrec.snd).computableIn
-  have hstep : ComputableIn₂ {X.oracle} fun (p : (ℕ × ℕ) × ℕ) (q : ℕ × Bool) =>
-      q.2 && (decR (Nat.pair q.1 p.1.2) == g p.1.1 q.1) :=
-    ComputableIn.comp (f := fun b : Bool × Bool => b.1 && b.2)
-      (g := fun r : ((ℕ × ℕ) × ℕ) × (ℕ × Bool) =>
-        (r.2.2, decR (Nat.pair r.2.1 r.1.1.2) == g r.1.1.1 r.2.1))
-      (Primrec.and : Primrec fun b : Bool × Bool => b.1 && b.2).computableIn
-      (hacc.pair hnext)
-  refine RecursiveIn.of_eq
-    (ComputableIn.nat_rec ComputableIn.snd (ComputableIn.const true) hstep) ?_
-  rintro ⟨tx, s⟩
-  congr 1
-  induction s with
-  | zero => rfl
-  | succ s ih => simp [cohAll, List.range_succ, ih]
-
-private theorem computableIn_cohAll_comp {X : Set ℕ} {decR : ℕ → Bool} {g : ℕ → ℕ → Bool}
-    (hR : ComputableIn {X.oracle} decR) (hg : ComputableIn₂ {X.oracle} g) :
-    ComputableIn {X.oracle} fun q : (ℕ × ℕ) × ℕ => cohAll decR g q.2.unpair q.1.1 :=
-  ComputableIn.comp (f := fun p : (ℕ × ℕ) × ℕ => cohAll decR g p.1 p.2)
-    (g := fun q : (ℕ × ℕ) × ℕ => (q.2.unpair, q.1.1))
-    (computableIn₂_cohAll hR hg)
-    ((Primrec.unpair.comp Primrec.snd).pair (Primrec.fst.comp Primrec.fst)).computableIn
-
-private theorem computableIn₂_cohStepBool {X : Set ℕ} {decR : ℕ → Bool} {g : ℕ → ℕ → Bool}
-    (hR : ComputableIn {X.oracle} decR) (hg : ComputableIn₂ {X.oracle} g) :
-    ComputableIn₂ {X.oracle} (cohStepBool decR g) :=
-  ComputableIn.comp
-    (f := fun p : Bool × Bool => p.1 && p.2)
-    (g := fun q : (ℕ × ℕ) × ℕ => (cohBounds q, cohAll decR g q.2.unpair q.1.1))
-    (Primrec.and : Primrec fun p : Bool × Bool => p.1 && p.2).computableIn
-    (primrec_cohBounds.computableIn.pair (computableIn_cohAll_comp hR hg))
+private theorem isSigma_zero_cohStepProp {X R : Set ℕ} {g : ℕ → ℕ → Bool}
+    (hRX : R.oracle ≤ᵀ X.oracle) (hg : ComputableIn₂ {X.oracle} g) :
+    IsSigma X 0 fun q : (ℕ × ℕ) × ℕ => CohStepProp R g q.1 q.2 := by
+  have hmat0 : IsSigma X 0 fun a : (ℕ × ℕ) × ℕ =>
+      Nat.pair a.2 a.1.2 ∈ R ↔ g a.1.1 a.2 = true :=
+    isSigma_zero_pair_mem_iff_eq_true hRX ComputableIn.snd
+      (ComputableIn.snd.comp ComputableIn.fst)
+      (hg.comp ((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd))
+  have hmat : IsSigma X 0 fun r : ((ℕ × ℕ) × ℕ) × ℕ =>
+      Nat.pair r.2 r.1.2.unpair.2 ∈ R ↔ g r.1.2.unpair.1 r.2 = true :=
+    hmat0.preimage
+      (((Primrec.unpair.comp (Primrec.snd.comp Primrec.fst)).pair Primrec.snd).computableIn)
+  have hle : IsSigma X 0 fun q : (ℕ × ℕ) × ℕ => q.1.1 ≤ q.2.unpair.1 :=
+    isSigma_zero_iff.2 ⟨_,
+      (Primrec.nat_le.decide.comp (Primrec.fst.comp Primrec.fst)
+        (Primrec.fst.comp (Primrec.unpair.comp Primrec.snd))).computableIn,
+      fun _ => decide_eq_true_iff⟩
+  have hlt : IsSigma X 0 fun q : (ℕ × ℕ) × ℕ => q.1.2 < q.2.unpair.2 :=
+    isSigma_zero_iff.2 ⟨_,
+      (Primrec.nat_lt.decide.comp (Primrec.snd.comp Primrec.fst)
+        (Primrec.snd.comp (Primrec.unpair.comp Primrec.snd))).computableIn,
+      fun _ => decide_eq_true_iff⟩
+  exact (hle.and (hlt.and (hmat.forall_lt
+    (ComputableIn.fst.comp ComputableIn.fst)))).of_eq fun _ => Iff.rfl
 
 private theorem turingReducible_range_of_strictMono_computableIn {X : Set ℕ} {seq : ℕ → ℕ}
     (hmono : StrictMono seq) (hseq : ComputableIn {X.oracle} seq) :
@@ -316,15 +254,13 @@ theorem exists_mem_solutions_coh_of_isPAOver_jump {A X R : Set ℕ}
   classical
   obtain ⟨f, hf, hinf⟩ := exists_computableIn_jump_infSlice_path hPA hRA
   obtain ⟨g, hg, hconv⟩ := exists_computableIn_converges_of_computableIn_jump hf
-  let decR : ℕ → Bool := fun z => decide (z ∈ R)
-  have hdec : ∀ z, decR z = true ↔ z ∈ R := fun _ => decide_eq_true_iff
-  have hR : ComputableIn {X.oracle} decR :=
-    (R.turingReducible_iff_computableIn_decide_mem X.oracle).1 hRX
-  have hex : ∀ p, ∃ u, cohStepBool decR g p u = true := fun p =>
-    (exists_cohStepProp hinf hconv p).imp fun _ hu => (cohStepBool_eq_true_iff hdec p _).2 hu
+  obtain ⟨dec, hdecC, hdec⟩ := isSigma_zero_iff.1 (isSigma_zero_cohStepProp hRX hg)
+  have hex : ∀ p, ∃ u, CohStepProp R g p u := exists_cohStepProp hinf hconv
   have hfind : ComputableIn {X.oracle} fun p => Nat.find (hex p) :=
-    ComputableIn.find (P := fun p u => cohStepBool decR g p u = true)
-      ((computableIn₂_cohStepBool hR hg).of_eq fun _ => by simp) hex
+    ComputableIn.find (P := CohStepProp R g)
+      (hdecC.of_eq fun q =>
+        congrArg Part.some (Bool.eq_iff_iff.2 ((hdec q).trans decide_eq_true_iff.symm)))
+      hex
   let step : ℕ × ℕ → ℕ := fun p => (Nat.find (hex p)).unpair.2
   have hstepC : ComputableIn {X.oracle} step :=
     (Primrec.snd.comp Primrec.unpair).computableIn.comp hfind
@@ -332,8 +268,7 @@ theorem exists_mem_solutions_coh_of_isPAOver_jump {A X R : Set ℕ}
   have hseqC : ComputableIn {X.oracle} seq :=
     ComputableIn.nat_rec ComputableIn.id (ComputableIn.const 0)
       (hstepC.comp ComputableIn.snd)
-  have hspec (p : ℕ × ℕ) : CohStepProp R g p (Nat.find (hex p)) :=
-    (cohStepBool_eq_true_iff hdec p _).1 (Nat.find_spec (hex p))
+  have hspec (p : ℕ × ℕ) : CohStepProp R g p (Nat.find (hex p)) := Nat.find_spec (hex p)
   have hmono : StrictMono seq :=
     strictMono_nat_of_lt_succ fun s => (hspec (s, seq s)).2.1
   have hcoh : Set.range seq ∈ Problem.coh.solutions R :=
@@ -472,19 +407,6 @@ theorem isPAOver_jump_join_of_mem_solutions_universalCohInst {A G : Set ℕ}
   isPAOver_jump_of_mem_solutions_universalCohInst hG
     Set.turingReducible_join_left Set.turingReducible_join_right
 
-/-- **Jockusch–Stephan characterization of `COH`** (Dzhafarov–Mummert, Theorem 8.4.13): for any
-sets `A` and `X`, `(X ⊕ A)'` has PA degree over `A'` if and only if `X ⊕ A` computes a cohesive
-set for every `A`-computable instance of `COH`. -/
-theorem isPAOver_jump_join_iff_forall_exists_mem_solutions_coh (A X : Set ℕ) :
-    IsPAOver (X.join A).jump A.jump ↔
-      ∀ R : Set ℕ, R.oracle ≤ᵀ A.oracle →
-        ∃ G ∈ Problem.coh.solutions R, G.oracle ≤ᵀ (X.join A).oracle :=
-  ⟨fun hPA _ hRA => exists_mem_solutions_coh_of_isPAOver_jump hPA hRA
-      (hRA.trans Set.turingReducible_join_right),
-   fun hall =>
-      let ⟨_, hG, hGX⟩ := hall (universalCohInst A) (turingReducible_universalCohInst A)
-      isPAOver_jump_of_mem_solutions_universalCohInst hG hGX Set.turingReducible_join_right⟩
-
 /-- **Jockusch–Stephan characterization of `COH`** when `A ≤ᵀ X`: `X'` has PA degree over `A'`
 if and only if `X` computes a cohesive set for every `A`-computable instance of `COH`. -/
 theorem isPAOver_jump_iff_forall_exists_mem_solutions_coh {A X : Set ℕ}
@@ -496,6 +418,15 @@ theorem isPAOver_jump_iff_forall_exists_mem_solutions_coh {A X : Set ℕ}
    fun hall =>
       let ⟨_, hG, hGX⟩ := hall (universalCohInst A) (turingReducible_universalCohInst A)
       isPAOver_jump_of_mem_solutions_universalCohInst hG hGX hAX⟩
+
+/-- **Jockusch–Stephan characterization of `COH`** (Dzhafarov–Mummert, Theorem 8.4.13): for any
+sets `A` and `X`, `(X ⊕ A)'` has PA degree over `A'` if and only if `X ⊕ A` computes a cohesive
+set for every `A`-computable instance of `COH`. -/
+theorem isPAOver_jump_join_iff_forall_exists_mem_solutions_coh (A X : Set ℕ) :
+    IsPAOver (X.join A).jump A.jump ↔
+      ∀ R : Set ℕ, R.oracle ≤ᵀ A.oracle →
+        ∃ G ∈ Problem.coh.solutions R, G.oracle ≤ᵀ (X.join A).oracle :=
+  isPAOver_jump_iff_forall_exists_mem_solutions_coh Set.turingReducible_join_right
 
 /-- **Universal instances of `COH`** (Dzhafarov–Mummert, Corollary 8.4.14): relative to every set
 `A`, there is an `A`-computable instance `R` of `COH` such that every solution `G` to `R`, joined

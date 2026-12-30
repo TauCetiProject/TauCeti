@@ -88,16 +88,6 @@ private theorem exists_computableIn_jump_meet :
       exact Or.inl (by simpa [Part.toOption_eq_some_iff.2 hτ] using (hWc τ).2 (hmem _ τ hτ).2)
     · exact Or.inr fun τ hτ hpre => h ((hdom _).2 ⟨τ, hpre, (hWc τ).1 hτ⟩)
 
-/-- Appending to a string the answer to a membership question is computable from any oracle that
-computes the set. -/
-private theorem computableIn_concat_decide_mem {A : Set ℕ} [DecidablePred (· ∈ A)] {g : ℕ →. ℕ}
-    (hA : TuringReducible A.oracle g) {f : ℕ × List Bool → ℕ} {u : ℕ × List Bool → List Bool}
-    (hf : ComputableIn {g} f) (hu : ComputableIn {g} u) :
-    ComputableIn₂ {g} fun (_ : ℕ) q => u q ++ [decide (f q ∈ A)] :=
-  Primrec.list_concat.computableIn.comp <|
-    (hu.pair (((A.turingReducible_iff_computableIn_decide_mem g).1 hA).comp hf)).comp
-      ComputableIn.snd
-
 /-- **The construction meets every c.e. set of strings.** Let the steps `meet s` deal with all c.e.
 sets of strings, as in `exists_computableIn_jump_meet`. If stage `s + 1` of a sequence of strings
 extends `meet s` of stage `s`, then the limit of the sequence is `1`-generic. -/
@@ -162,50 +152,18 @@ theorem exists_isOneGeneric_turingJoin_jump_empty_turingEquivalent {D : Set ℕ}
     (hD : TuringReducible (∅ : Set ℕ).jump.oracle D.oracle) :
     ∃ G : Set ℕ, G.IsOneGeneric ∧
       TuringEquivalent (G.turingJoin (∅ : Set ℕ).jump).oracle D.oracle := by
-  classical
   obtain ⟨meet, hmeetc, hmeet, hW⟩ := exists_computableIn_jump_meet
-  -- stage `s` moves into the `s`-th c.e. set if possible, and then adds the bit `s ∈ D`
-  let stage (s : ℕ) : List Bool :=
-    Nat.rec (motive := fun _ => List Bool) [] (fun s σ => meet s σ ++ [decide (s ∈ D)]) s
-  have hstage_succ : ∀ s, stage (s + 1) = meet s (stage s) ++ [decide (s ∈ D)] := fun _ => rfl
-  have hstage : ∀ s, meet s (stage s) <+: stage (s + 1) := fun s =>
-    hstage_succ s ▸ List.prefix_append _ _
-  have hpref : ∀ s, stage s <+: stage (s + 1) := fun s => (hmeet s _).trans (hstage s)
-  have hlen : ∀ s, (stage s).length < (stage (s + 1)).length := fun s =>
-    (hmeet s _).length_le.trans_lt (by simp [hstage_succ])
-  have hcovers : ∀ x, ∃ s, x < (stage s).length := fun x =>
-    ⟨x + 1, (Nat.lt_succ_self x).trans_le ((strictMono_nat_of_lt_succ hlen).id_le (x + 1))⟩
+  set stage := TauCeti.bitCodingStage meet D
   set G := TauCeti.bitLimit stage
-  -- the bit added at stage `s` can be read off from `G`, given the string it was added to
-  have hcode : ∀ s, (meet s (stage s)).length ∈ G ↔ s ∈ D := fun s => by
-    have h := TauCeti.extendsBits_bitLimit hpref (s + 1)
-    rw [hstage_succ] at h
-    rw [(extendsBits_concat.1 h).2, decide_eq_true_iff]
-  refine ⟨G, isOneGeneric_bitLimit hmeet hW hstage,
-    oracle_turingJoin_turingReducible_iff.2 ⟨?_, hD⟩, ?_⟩
-  · refine TauCeti.turingReducible_bitLimit_of_computableIn hpref hcovers ?_
-    have hmeetD : ComputableIn₂ {D.oracle} meet :=
-      RecursiveIn.subst hmeetc fun _ h => (mem_singleton_iff.1 h) ▸ hD
-    exact ComputableIn.nat_rec ComputableIn.id (ComputableIn.const [])
-      (computableIn_concat_decide_mem (.refl _) ComputableIn.fst hmeetD)
-  · -- the join runs the construction again, reading each added bit from `G` instead of `D`
-    set O := (G.turingJoin (∅ : Set ℕ).jump).oracle
-    have hmeetO : ComputableIn₂ {O} meet := RecursiveIn.subst hmeetc fun _ h =>
+  have hmeetD : ComputableIn₂ {D.oracle} meet :=
+    RecursiveIn.subst hmeetc fun _ h => (mem_singleton_iff.1 h) ▸ hD
+  have hmeetO : ComputableIn₂ {(G.turingJoin (∅ : Set ℕ).jump).oracle} meet :=
+    RecursiveIn.subst hmeetc fun _ h =>
       (mem_singleton_iff.1 h) ▸ oracle_turingReducible_turingJoin_right _ _
-    have hstageO : ComputableIn {O} stage := by
-      refine (ComputableIn.nat_rec ComputableIn.id (ComputableIn.const [])
-        (computableIn_concat_decide_mem (oracle_turingReducible_turingJoin_left _ _)
-          (Primrec.list_length.computableIn.comp hmeetO) hmeetO)).of_eq fun s =>
-        congrArg Part.some ?_
-      induction s with
-      | zero => rfl
-      | succ s ih =>
-        simp only [id_eq] at ih ⊢
-        simp only [ih, hcode, hstage_succ]
-    refine (D.turingReducible_iff_computableIn_indicator O).2 <|
-      (((G.turingReducible_iff_computableIn_indicator O).1
-        (oracle_turingReducible_turingJoin_left _ _)).comp <| Primrec.list_length.computableIn.comp
-          (hmeetO.comp (ComputableIn.id.pair hstageO))).of_eq fun s => ?_
-    simp only [indicator_apply, id_eq, hcode, Pi.one_apply]
+  exact ⟨G, isOneGeneric_bitLimit hmeet hW (TauCeti.prefix_bitCodingStage_succ meet D),
+    oracle_turingJoin_turingReducible_iff.2
+      ⟨TauCeti.turingReducible_bitLimit_bitCodingStage hmeet hmeetD (.refl _), hD⟩,
+    TauCeti.turingReducible_of_bitCodingStage hmeet hmeetO
+      (oracle_turingReducible_turingJoin_left _ _)⟩
 
 end Set

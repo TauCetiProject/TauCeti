@@ -56,6 +56,9 @@ the Turing jump `X'`, so `leftmostPath T` is computable in `X'`.
   computable in `X` iff membership in the tree is decidable relative to `X`.
 * `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isPath_of_isFinitelyBranching`: König's
   lemma for finitely branching trees, with equivalence and finite-alphabet corollaries.
+* `TauCeti.SecondOrderArithmetic.exists_computableIn_initialSegment_of_step`: iterating an
+  `O`-computable sequence-extension step from `[]` yields an `O`-computable sequence all of whose
+  initial segments preserve a given predicate.
 * `TauCeti.SecondOrderArithmetic.IsInfiniteTree.isPath_leftmostPath`: the leftmost sequence of an
   infinite binary tree is an infinite path through it.
 * `TauCeti.SecondOrderArithmetic.isPi_one_isExtendable`: extendability in an `X`-computable binary
@@ -498,6 +501,27 @@ theorem leftmostPrefix_eq_initialSegment (T : Set (List Bool)) (n : ℕ) :
   induction n with
   | zero => rw [leftmostPrefix_zero, Descriptive.Tree.initialSegment_zero]
   | succ n ih => rw [leftmostPrefix_succ, ih, Descriptive.Tree.initialSegment_succ]
+
+/-- Given a predicate `Q` on finite sequences over `α` that holds at `[]` and is preserved by
+appending `next σ`, if `next` is `O`-computable then iterating `next` from `[]` produces an
+`O`-computable sequence `f : ℕ → α` all of whose initial segments satisfy `Q`. -/
+theorem exists_computableIn_initialSegment_of_step {α : Type*} [Primcodable α]
+    {O : Set (ℕ →. ℕ)} {Q : List α → Prop} {next : List α → α}
+    (hnext : ComputableIn O next) (hnil : Q [])
+    (hstep : ∀ ⦃σ : List α⦄, Q σ → Q (σ ++ [next σ])) :
+    ∃ f : ℕ → α, ComputableIn O f ∧ ∀ n, Q (Descriptive.Tree.initialSegment f n) := by
+  let pref : ℕ → List α := Nat.rec [] fun _ σ => σ ++ [next σ]
+  let f : ℕ → α := fun n => next (pref n)
+  have hQ : ∀ n, Q (pref n) := fun n => by
+    induction n with
+    | zero => exact hnil
+    | succ n ih => exact hstep ih
+  have hseg : ∀ n, pref n = Descriptive.Tree.initialSegment f n := fun n => by
+    induction n with
+    | zero => exact (Descriptive.Tree.initialSegment_zero f).symm
+    | succ n ih => rw [Descriptive.Tree.initialSegment_succ, ← ih]
+  have hpref : ComputableIn O pref := hnext.nat_rec_append_singleton
+  exact ⟨f, hnext.comp hpref, fun n => hseg n ▸ hQ n⟩
 
 /-- Every prefix `leftmostPrefix T n` of an infinite binary tree is extendable. -/
 theorem IsInfiniteTree.isExtendable_leftmostPrefix {T : Set (List Bool)}

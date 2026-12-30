@@ -37,8 +37,6 @@ then there is a countable Turing ideal `S ⊆ C` modelling `Q` and not `P`, so `
 * `TauCeti.ReverseMathematics.Problem.admitsConeAvoidance_iff_forall_admitsPreservation`,
   `TauCeti.ReverseMathematics.Problem.admitsLowSolutions_iff_forall_admitsPreservation`:
   characterizations of cone avoidance and low solutions via preservation.
-* `TauCeti.ReverseMathematics.exists_isTuringIdeal_mem_subset_of_admitsPreservation`: any
-  `A₀ ∈ C` lies in a countable Turing ideal `S ⊆ C` modelling `Q`.
 * `TauCeti.ReverseMathematics.exists_isTuringIdeal_modelsProblem_not_modelsProblem`: the general
   `ω`-model separation theorem.
 * `TauCeti.ReverseMathematics.not_omegaModelReducible_of_admitsPreservation`,
@@ -108,15 +106,6 @@ theorem admitsLowSolutions_iff_forall_admitsPreservation {P : Problem} :
 
 end Problem
 
-/-- If `C` is downward closed under Turing reducibility and `Q` admits preservation of `C`, then
-every `A₀ ∈ C` lies in a countable Turing ideal `S ⊆ C` modelling `Q`. -/
-theorem exists_isTuringIdeal_mem_subset_of_admitsPreservation {C : Set (Set ℕ)} {Q : Problem}
-    {A₀ : Set ℕ} (hA₀ : A₀ ∈ C)
-    (hdown : ∀ ⦃X Y : Set ℕ⦄, Y ∈ C → X.oracle ≤ᵀ Y.oracle → X ∈ C)
-    (hQ : Q.AdmitsPreservation C) :
-    ∃ S : Set (Set ℕ), IsTuringIdeal S ∧ S.Countable ∧ A₀ ∈ S ∧ S ⊆ C ∧ ModelsProblem S Q :=
-  exists_isTuringIdeal_mem_subset hA₀ hdown fun _ _ hA hX hXA => hQ _ hA _ hX hXA
-
 /-- **General `ω`-model separation theorem** (Dzhafarov–Mummert, Theorem 4.6.13): if `C` is
 downward closed under Turing reducibility, `Q` admits preservation of `C`, and `P` does not, then
 there is a countable Turing ideal `S ⊆ C` satisfying `Q` and failing `P`. -/
@@ -129,7 +118,7 @@ theorem exists_isTuringIdeal_modelsProblem_not_modelsProblem {P Q : Problem} {C 
   push Not at hP
   obtain ⟨A₀, hA₀, X, hX, hXA₀, hno⟩ := hP
   obtain ⟨S, hTI, hcnt, hA₀S, hSC, hQS⟩ :=
-    exists_isTuringIdeal_mem_subset_of_admitsPreservation hA₀ hdown hQ
+    exists_isTuringIdeal_mem_subset (P := Q) hA₀ hdown (fun A X hA => hQ A hA X)
   refine ⟨S, hTI, hcnt, hSC, hQS, fun hPS => ?_⟩
   obtain ⟨Y, hY, hYS⟩ := modelsProblem_iff.1 hPS X hX (hTI.mem_of_turingReducible hA₀S hXA₀)
   exact hno Y hY (hSC (hTI.join_mem hYS hA₀S))
