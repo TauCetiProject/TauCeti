@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Equalizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.GroupTheory.FixedSubgroup
@@ -21,6 +22,8 @@ For a commutative Hopf algebra `H` over `R` and endomorphisms `f : ι → (H ⟶
 
 * `TauCeti.CommHopfAlgCat.fixedPointsHopfIdeal`, `fixedPoints`, `mkFixedPoints`, `liftFixedPoints`:
   fixed-point Hopf ideal, coordinate Hopf algebra, quotient morphism, and coequalizer lift.
+* `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_fixedPointsHopfIdeal`: the fixed-point ideal
+  commutes with extension of scalars.
 * `TauCeti.CommHopfAlgCat.fixedPointsIsoOfEqId`, `fixedPointsIsoOfEqOne`: canonical isomorphisms
   `fixedPoints f ≅ H` for identity families and trivial monoid actions.
 * `TauCeti.CommHopfAlgCat.range_mapDomain_mkFixedPoints`, `fixedPointsMulEquiv`: `A`-points of
@@ -78,6 +81,35 @@ theorem sub_mem_fixedPointsHopfIdeal (f : ι → (H ⟶ H)) (i : ι) (a : H) :
 theorem fixedPointsHopfIdeal_le_iff {f : ι → (H ⟶ H)} {J : HopfIdeal R H} :
     fixedPointsHopfIdeal f ≤ J ↔ ∀ i a, (f i).hom a - a ∈ J := by
   simp [fixedPointsHopfIdeal_def, iSup, sSup_le_iff, equalizerHopfIdeal_le_iff]
+
+/-- Extending scalars in the fixed-point Hopf ideal gives the fixed-point Hopf ideal
+of the scalar extensions of the endomorphisms. -/
+@[simp]
+theorem baseChangeHopfIdeal_fixedPointsHopfIdeal {S : Type w'} [CommRing S] [Algebra R S]
+    (f : ι → (H ⟶ H)) :
+    baseChangeHopfIdeal (K := S) (fixedPointsHopfIdeal f) =
+      fixedPointsHopfIdeal fun i ↦ baseChangeMap (K := S) (f i) := by
+  apply le_antisymm
+  · rw [← HopfIdeal.toIdeal_le_toIdeal, baseChangeHopfIdeal_toIdeal,
+      fixedPointsHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap, iSup_le_iff]
+    intro i
+    apply Ideal.span_le.mpr
+    rintro _ ⟨a, rfl⟩
+    rw [SetLike.mem_coe, Ideal.mem_comap, map_sub, HopfIdeal.mem_toIdeal]
+    have ha := sub_mem_fixedPointsHopfIdeal (fun i ↦ baseChangeMap (K := S) (f i)) i
+      (TensorProduct.tmul R (1 : S) a)
+    rw [baseChangeMap_apply_tmul (f i) (1 : S) a] at ha
+    simpa only [Algebra.TensorProduct.includeRight_apply, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe] using ha
+  · apply fixedPointsHopfIdeal_le_iff.mpr
+    intro i x
+    induction x using TensorProduct.inductionOn with
+    | tmul s a =>
+      rw [baseChangeMap_apply_tmul, ← TensorProduct.tmul_sub]
+      exact tmul_mem_baseChangeHopfIdeal s (sub_mem_fixedPointsHopfIdeal f i a)
+    | add x y hx hy =>
+      rw [map_add, add_sub_add_comm]
+      exact add_mem hx hy
 
 /-- `φ : H →+* A` kills `fixedPointsHopfIdeal f` iff it equalizes every `f i` with `𝟙 H`. -/
 theorem fixedPointsHopfIdeal_le_ker_iff {A : Type*} [Ring A] (f : ι → (H ⟶ H)) (φ : H →+* A) :

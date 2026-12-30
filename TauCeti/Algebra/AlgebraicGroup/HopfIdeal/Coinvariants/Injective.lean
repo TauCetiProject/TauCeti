@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Cointegral
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Galois
@@ -17,14 +18,11 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Corestrict
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Injective
 import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Injective
-
-public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Cointegral
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Splitting
 import TauCeti.Algebra.Coalgebra.Comodule.Trivial
-import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
 
 /-!
-# The coordinate ring is injective over a normal subgroup
+# Restriction of injective comodules and linear reductivity to closed subgroups
 
 Let `G = Spec H` be an affine group over a commutative semisimple ring `k`, for example a field,
 let `N` be the closed subgroup cut out by a Hopf ideal `I`, and let `B = H^{co H/I}` be the algebra
@@ -45,8 +43,14 @@ The canonical map is the Galois map of the action of `N` on `G` by right transla
 representation `V` of `G` is a retract of `H ⊗ V` (`TauCeti.ComoduleCat.retractTensor`),
 which is a relative Hopf module over `H`.
 
+Over a field, restriction to any closed subgroup satisfying the two torsor conditions
+also preserves linear reductivity. Indeed the trivial comodule remains injective.
+
 ## Main results
 
+* `TauCeti.HopfIdeal.isLinearlyReductive_quotient_of_faithfullyFlat`: under the two torsor
+  conditions, a closed subgroup of a linearly reductive group over a field is linearly reductive.
+  This applies `TauCeti.Coalgebra.isLinearlyReductive_of_injective_trivial` from the comodule API.
 * `TauCeti.HopfIdeal.injective_corestrict_of_isRelativeHopfModule`: if `G → Spec B` is an
   `N`-torsor, every relative Hopf module over `H` is injective over `H ⧸ I`.
 * `TauCeti.HopfIdeal.preservesInjectiveObjects_corestrict`: if `G → Spec B` is an `N`-torsor,
@@ -155,32 +159,7 @@ open TauCeti.Comodule TauCeti.ComoduleCat
 
 section Restriction
 
-attribute [local instance] Comodule.cofree
-
 variable {k : Type u} [Field k]
-
-/-- An injective trivial comodule gives a normalized invariant integral. -/
-theorem isLinearlyReductive_of_injective_trivial {Q : Type u} [CommRing Q] [HopfAlgebra k Q]
-    [Comodule k Q k] (hV : CategoryTheory.Injective (ComoduleCat.of k Q k))
-    (htriv : ∀ x : k, coact (R := k) (C := Q) x = x ⊗ₜ[k] (1 : Q)) :
-    Coalgebra.IsLinearlyReductive.{u, u, u} k Q := by
-  obtain ⟨p, hp⟩ := ComoduleCat.exists_retraction_of_injective (ComoduleCat.of k Q k)
-  let r : Comodule.Hom k Q Q k := p.comp
-    (Comodule.Hom.cofreeLift (C := Q) (Coalgebra.counit (R := k) (A := Q)))
-  have hr1 : r 1 = 1 := by
-    -- Expose the cofree lift inside the composite.
-    change p (Comodule.Hom.cofreeLift (C := Q) (Coalgebra.counit (R := k) (A := Q)) 1) = 1
-    rw [Comodule.Hom.cofreeLift_apply, instSelf_coact, Coalgebra.rTensor_counit_comul,
-      ← htriv, hp]
-  have hright : r.toLinearMap.IsRightInvariantIntegral := by
-    apply LinearMap.isRightInvariantIntegral_iff.mpr
-    intro x
-    have eq := r.map_coact_apply x
-    rw [instSelf_coact, htriv] at eq
-    simpa [LinearMap.rTensor] using congrArg (TensorProduct.lid k Q) eq
-  exact Coalgebra.isLinearlyReductive_iff_exists_isLeftCointegral_apply_one_eq_one.mpr
-    ⟨r.toLinearMap, LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp
-      (hright.isLeftInvariantIntegral hr1), hr1⟩
 
 /-- Restriction to a closed subgroup preserves linear reductivity when the ambient group
 is faithfully flat over the coinvariants and the canonical map is injective. -/
@@ -203,7 +182,7 @@ theorem isLinearlyReductive_quotient_of_faithfullyFlat
       (inferInstance : CategoryTheory.Injective ((corestrict π).obj V))
   have htriv (x : k) : coact (R := k) (C := Q) x = x ⊗ₜ[k] (1 : Q) := by
     simp [π]
-  exact isLinearlyReductive_of_injective_trivial hV htriv
+  exact Coalgebra.isLinearlyReductive_of_injective_trivial hV htriv
 
 end Restriction
 

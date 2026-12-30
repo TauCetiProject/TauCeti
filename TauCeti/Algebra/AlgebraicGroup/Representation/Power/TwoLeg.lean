@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Excursion
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Excursion.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Braided
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 public import TauCeti.LinearAlgebra.Trace.Projective

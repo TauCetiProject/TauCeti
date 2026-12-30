@@ -49,6 +49,8 @@ The names without a namespace are in `CategoryTheory.Functor.CorepresentableBy`.
 * `exists_completeOrthogonalIdempotents_crossedCocycle`: the orbits are the open sets of a
   complete family of orthogonal idempotents.
 * `faithfullyFlat_lift_crossedCocycleOrbitHom`: the orbit map is faithfully flat over its orbit.
+* `faithfullyFlat_range_crossedCocycleOrbitHom`: over an algebraically closed field, the
+  coordinate ring of the group is faithfully flat over the image of the orbit map on rings.
 
 ## References
 
@@ -282,24 +284,26 @@ theorem faithfullyFlat_range_crossedCocycleOrbitHom
   obtain ⟨a, ha₀, ha⟩ := PrimeSpectrum.exists_idempotent_basicOpen_eq_of_isClopen
     (e.isClopen_range_comap_crossedCocycleOrbitHom h.ne_zero c)
   let B := Localization.Away a
-  let l : B →+* H := IsLocalization.Away.lift a
-    ((range_comap_subset_basicOpen_iff _ a).mp ha.subset)
-  have hl : l.FaithfullyFlat := e.faithfullyFlat_lift_crossedCocycleOrbitHom h c ha B
-  have hl' (x : A) : l (algebraMap A B x) = f x := IsLocalization.Away.lift_eq _ _ _
-  let p : B →+* f.range := l.codRestrict f.range fun b ↦ by
-    obtain ⟨x, rfl⟩ := IsLocalization.Away.algebraMap_surjective_of_isIdempotentElem
-      (S := B) a ha₀ b
-    exact ⟨x, (hl' x).symm⟩
-  have hp : Function.Bijective p := by
-    refine ⟨RingHom.injective_codRestrict.mpr hl.injective, ?_⟩
-    rintro ⟨_, x, rfl⟩
-    exact ⟨algebraMap A B x, Subtype.ext (hl' x)⟩
-  let i := RingEquiv.ofBijective p hp
-  have he : f.range.val.toRingHom = l.comp i.symm.toRingHom := by
-    ext x
-    exact congrArg Subtype.val (i.apply_symm_apply x).symm
-  rw [he]
-  exact RingHom.FaithfullyFlat.respectsIso.2 l i.symm hl
+  have hu : IsUnit (f a) := (range_comap_subset_basicOpen_iff _ a).mp ha.subset
+  let l : B →ₐ[k] H := IsLocalization.Away.liftAlgHom (f := f) a hu
+  have hl : l.toRingHom.FaithfullyFlat := by
+    unfold l
+    rw [IsLocalization.Away.liftAlgHom_toRingHom]
+    exact e.faithfullyFlat_lift_crossedCocycleOrbitHom h c ha B
+  have hl' (x : A) : l (algebraMap A B x) = f x := by
+    unfold l
+    rw [IsLocalization.Away.liftAlgHom_apply, IsLocalization.Away.lift_eq,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+  have hr : f.range = l.range := by
+    apply le_antisymm
+    · rintro _ ⟨x, rfl⟩
+      exact ⟨algebraMap A B x, hl' x⟩
+    · rintro _ ⟨b, rfl⟩
+      obtain ⟨x, rfl⟩ := IsLocalization.Away.algebraMap_surjective_of_isIdempotentElem
+        (S := B) a ha₀ b
+      exact ⟨x, (hl' x).symm⟩
+  rw [hr]
+  exact RingHom.faithfullyFlat_algebraMap_iff.mpr (RingHom.FaithfullyFlat.range (f := l) hl)
 
 end IsAlgClosed
 

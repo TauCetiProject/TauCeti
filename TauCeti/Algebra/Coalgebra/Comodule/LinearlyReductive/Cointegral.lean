@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Reynolds
 import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Integral
 
@@ -21,6 +22,8 @@ coaction, so every subcomodule has a complement. `H` need not be commutative.
 
 * `TauCeti.Coalgebra.isLinearlyReductive_iff_exists_isLeftCointegral_apply_one_eq_one`: the
   criterion by normalized left cointegrals.
+* `TauCeti.Coalgebra.isLinearlyReductive_of_injective_trivial`: a commutative Hopf algebra
+  over a field is linearly reductive if the trivial comodule is injective.
 
 ## References
 
@@ -66,5 +69,33 @@ theorem isLinearlyReductive_iff_exists_isLeftCointegral_apply_one_eq_one :
       exact (t v).property
     · have h := congrArg W.subtype (ht ⟨v, hv⟩)
       rwa [← Comodule.Hom.comp_apply, Subcomodule.subtype_apply] at h
+
+open scoped TensorProduct
+open TauCeti.Comodule
+
+attribute [local instance] Comodule.cofree
+
+/-- A commutative Hopf algebra over a field is linearly reductive if its trivial
+one-dimensional comodule is injective. -/
+theorem isLinearlyReductive_of_injective_trivial {Q : Type u} [CommRing Q] [HopfAlgebra k Q]
+    [Comodule k Q k] (hV : CategoryTheory.Injective (ComoduleCat.of k Q k))
+    (htriv : ∀ x : k, coact (R := k) (C := Q) x = x ⊗ₜ[k] (1 : Q)) :
+    IsLinearlyReductive.{u, u, u} k Q := by
+  obtain ⟨p, hp⟩ := ComoduleCat.exists_retraction_of_injective (ComoduleCat.of k Q k)
+  let r : Comodule.Hom k Q Q k := p.comp
+    (Comodule.Hom.cofreeLift (C := Q) (Coalgebra.counit (R := k) (A := Q)))
+  have hr1 : r 1 = 1 := by
+    simp only [r, Comodule.Hom.coe_comp, Function.comp_apply]
+    rw [Comodule.Hom.cofreeLift_apply, instSelf_coact, Coalgebra.rTensor_counit_comul,
+      ← htriv, hp]
+  have hright : r.toLinearMap.IsRightInvariantIntegral := by
+    apply LinearMap.isRightInvariantIntegral_iff.mpr
+    intro x
+    have eq := r.map_coact_apply x
+    rw [instSelf_coact, htriv] at eq
+    simpa [LinearMap.rTensor] using congrArg (TensorProduct.lid k Q) eq
+  exact isLinearlyReductive_iff_exists_isLeftCointegral_apply_one_eq_one.mpr
+    ⟨r.toLinearMap, LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp
+      (hright.isLeftInvariantIntegral hr1), hr1⟩
 
 end TauCeti.Coalgebra

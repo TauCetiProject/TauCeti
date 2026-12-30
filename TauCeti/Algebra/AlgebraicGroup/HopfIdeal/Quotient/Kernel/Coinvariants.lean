@@ -91,40 +91,11 @@ the pullbacks of functions on its target. -/
 theorem coinvariants_kernelHopfIdeal_eq_range_of_isEffective (f : H ⟶ K)
     (hf : letI := f.hom.toAlgHom.toAlgebra; Algebra.IsEffective H K) :
     (kernelHopfIdeal f).coinvariants = f.hom.toAlgHom.range := by
-  let : Algebra H K := f.hom.toAlgHom.toAlgebra
-  ext x
-  constructor
-  · intro hx
-    let A : CommAlgCat.{v} R := CommAlgCat.of R (K ⊗[H] K)
-    let g : HopfAlgebra.points (R := R) (H := K) A :=
-      toConv Algebra.TensorProduct.includeLeft
-    let g' : HopfAlgebra.points (R := R) (H := K) A :=
-      toConv (Algebra.TensorProduct.includeRight.restrictScalars R)
-    have hgg' : (CommHopfAlgCat.Hom.mapPointsFunctor f).app A g =
-      (CommHopfAlgCat.Hom.mapPointsFunctor f).app A g' := by
-      rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
-        CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
-      apply ofConv_injective
-      ext a
-      exact RingHom.congr_fun
-        (Algebra.TensorProduct.includeLeftRingHom_comp_algebraMap
-          (R := H) (A := K) (B := K)) a
-    have heq := (mem_coinvariants_kernelHopfIdeal_iff f x).mp hx A g g' hgg'
-    dsimp only [g, g', A, ofConv_toConv, AlgHom.restrictScalars_apply] at heq
-    have hx' : x ∈ Set.range (algebraMap H K) := by
-      rw [← Algebra.IsEffective.eqLocus_includeLeft_includeRight hf]
-      apply RingHom.mem_eqLocus.mpr
-      simpa only [Algebra.TensorProduct.includeLeft_apply,
-        Algebra.TensorProduct.includeLeftRingHom_apply,
-        AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using heq
-    simpa only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-      Set.mem_range, AlgHom.mem_range] using hx'
-  · rintro ⟨a, rfl⟩
-    apply (mem_coinvariants_kernelHopfIdeal_iff f _).mpr
-    intro A g g' hgg'
-    simpa only [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply, AlgHom.toRingHom_eq_coe,
-      AlgHom.coe_toRingHom, BialgHom.coe_toAlgHom] using
-      congrArg (fun p : HopfAlgebra.points (R := R) (H := H) A ↦ p.ofConv a) hgg'
+  apply HopfIdeal.coinvariants_eq_range_of_isEffective f.hom.toAlgHom hf
+  intro S g h
+  rw [← mapPointsFunctor_app_eq_one_iff f S, ← BialgHom.mapDomain_apply,
+    ← MonoidHom.mem_ker, ← MonoidHom.eq_iff, BialgHom.mapDomain_apply,
+    BialgHom.mapDomain_apply, toConv_injective.eq_iff, eq_comm]
 
 /-- The functions invariant under the kernel of a faithfully flat affine-group morphism are
 precisely the pullbacks of functions on its target. -/

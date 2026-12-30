@@ -580,6 +580,22 @@ theorem Gamma1_map_le_conjAct_scaleGL_Gamma_map (N : ℕ) [NeZero N] :
   refine ⟨conjScale N γ (N * c) hc', Gamma_mem.mpr ?_, (mapGL_conjScale γ _ hc').symm⟩
   simp [h00, h11]
 
+/-- Conjugation by `diag(d, 1)` carries `Γ(N)` into `Γ(M)` whenever `d M ∣ N`. -/
+theorem Gamma_map_le_conjAct_scaleGL_of_dvd {M d N : ℕ} [NeZero d] (h : d * M ∣ N) :
+    (Gamma N).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • (Gamma M).map (mapGL ℝ) := by
+  rintro _ ⟨γ, hγ, rfl⟩
+  rw [mem_conjAct_inv_scaleGL_iff]
+  obtain ⟨a, b, -, e⟩ := Gamma_mem.mp (Gamma_le_Gamma_of_dvd (dvd_of_mul_left_dvd h) hγ)
+  let δ := gamma0Degeneracy h ⟨γ, Gamma_le_Gamma0 _ hγ⟩
+  refine ⟨δ, Gamma_mem.mpr ⟨?_, ?_, Gamma0_mem.mp δ.property, ?_⟩, ?_⟩
+  · rw [coe_gamma0Degeneracy, coe_conjScaleGamma0]
+    exact a
+  · rw [coe_gamma0Degeneracy, coe_conjScaleGamma0]
+    simp [b]
+  · rw [coe_gamma0Degeneracy, coe_conjScaleGamma0]
+    exact e
+  · rw [coe_gamma0Degeneracy, conjScaleGamma0_apply, ← mapGL_conjScale]
+
 end Transport
 
 /-! ### The conjugate of `Γ₁(N)` by `diag(q, 1)` -/
@@ -865,12 +881,6 @@ end Slash
 
 section Descent
 
-/-- Slashing by a fixed matrix can be cancelled: it is a group action, so slashing by `A⁻¹`
-undoes it. -/
-private lemma slash_left_cancel (k : ℤ) (A : GL (Fin 2) ℝ) {f g : ℍ → ℂ}
-    (h : f ∣[k] A = g ∣[k] A) : f = g := by
-  simpa [← SlashAction.slash_mul] using congrArg (· ∣[k] A⁻¹) h
-
 /-- **Eigenvalue descent**, the converse of `ModularForm.coe_levelRaise_slash_eq_smul`. If the
 level-raise of `f` is an eigenvector of the slash by `γ` with eigenvalue `z`, then `f` itself is
 an eigenvector of the slash by the conjugate matrix `conjScale d γ`, with the same eigenvalue.
@@ -884,9 +894,9 @@ lemma slash_conjScale_eq_smul_of_slash_scaleGL [NeZero d] (f : ℍ → ℂ) (γ 
     (hf : (f ∣[k] scaleGL d) ∣[k] mapGL ℝ γ = z • (f ∣[k] scaleGL d)) :
     f ∣[k] mapGL ℝ (conjScale d γ c hc) = z • f := by
   rw [slash_scaleGL_slash_mapGL f γ hc] at hf
-  refine slash_left_cancel k (scaleGL d) ?_
-  rw [hf, _root_.ModularForm.smul_slash, σ_eq_refl_of_det_pos val_det_scaleGL_pos,
-    ContinuousAlgEquiv.refl_apply]
+  refine SlashAction.slash_injective k (scaleGL d) ?_
+  simpa only [_root_.ModularForm.smul_slash, σ_eq_refl_of_det_pos val_det_scaleGL_pos,
+    ContinuousAlgEquiv.refl_apply] using hf
 
 /-- **Holomorphy descent.** If `τ ↦ f (d τ)` is holomorphic on `ℍ`, then so is `f`. This is
 `UpperHalfPlane.mdifferentiable_comp_smul_iff` — holomorphy is invariant under any
