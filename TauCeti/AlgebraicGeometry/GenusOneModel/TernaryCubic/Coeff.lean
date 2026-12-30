@@ -1,0 +1,129 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.MvPolynomial.Finrank
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import Mathlib.LinearAlgebra.Matrix.MvPolynomial
+import Mathlib.Tactic.IntervalCases
+
+/-!
+# The ten coefficients of a ternary cubic
+
+A ternary cubic form over a commutative semiring is determined by ten coefficients. Following
+Fisher, they are listed in the order `(a, b, c, a₂, a₃, b₁, b₃, c₁, c₂, m)`, so that with
+`x = X 0`, `y = X 1` and `z = X 2` the cubic is
+
+`a x³ + b y³ + c z³ + a₂ x²y + a₃ x²z + b₁ xy² + b₃ y²z + c₁ xz² + c₂ yz² + m xyz`.
+
+The coordinates are the linear equivalence `TauCeti.GenusOneModel.TernaryCubic.coeffEquiv` between
+the ternary cubic forms and `Fin 10 → R`. They reduce identities between covariants and invariants
+of ternary cubics to identities between polynomials in ten variables.
+
+## Main definitions
+
+* `TauCeti.GenusOneModel.TernaryCubic.coeffEquiv`: the coefficients of a ternary cubic, a linear
+  equivalence with `Fin 10 → R`.
+
+## Main results
+
+* `TauCeti.GenusOneModel.TernaryCubic.coe_coeffEquiv_symm`: the cubic with given coefficients,
+  written out.
+* `TauCeti.GenusOneModel.TernaryCubic.coeffEquiv_mapHomogeneousSubmodule`: the coordinates commute
+  with base change.
+* `TauCeti.GenusOneModel.TernaryCubic.exists_mapHomogeneousSubmodule_eq`: a linear change of
+  variables in a ternary cubic is specialised from one over a domain of characteristic zero.
+
+## References
+
+* T. Fisher, *The invariants of a genus one curve*, Proc. Lond. Math. Soc. (3) 97 (2008),
+  753–782, §7.2.
+-/
+
+public section
+
+open MvPolynomial MulOpposite
+
+namespace TauCeti.GenusOneModel.TernaryCubic
+
+/-- The exponents of the cubic monomials in three variables, in Fisher's order
+`x³, y³, z³, x²y, x²z, xy², y²z, xz², yz², xyz`. -/
+private noncomputable def exponent (i : Fin 10) : Fin 3 →₀ ℕ :=
+  Finsupp.equivFunOnFinite.symm
+    (![![3, 0, 0], ![0, 3, 0], ![0, 0, 3], ![2, 1, 0], ![2, 0, 1], ![1, 2, 0], ![0, 2, 1],
+      ![1, 0, 2], ![0, 1, 2], ![1, 1, 1]] i)
+
+private theorem degree_exponent (i : Fin 10) : (exponent i).degree = 3 := by
+  fin_cases i <;> simp [Finsupp.degree_eq_sum, Fin.sum_univ_three, exponent]
+
+private theorem bijective_exponent :
+    Function.Bijective fun i ↦ (⟨exponent i, degree_exponent i⟩ :
+      {s : Fin 3 →₀ ℕ // s.degree = 3}) := by
+  refine ⟨fun i j h ↦ ?_, fun ⟨d, h⟩ ↦ ?_⟩
+  · exact (Finsupp.equivFunOnFinite.symm.injective.comp (by decide)) (congrArg Subtype.val h)
+  · rw [Finsupp.degree_eq_sum, Fin.sum_univ_three] at h
+    have key : ∀ f : Fin 3 → Fin 4, (f 0 : ℕ) + f 1 + f 2 = 3 → ∃ i : Fin 10, ∀ j,
+        ![![3, 0, 0], ![0, 3, 0], ![0, 0, 3], ![2, 1, 0], ![2, 0, 1], ![1, 2, 0], ![0, 2, 1],
+          ![1, 0, 2], ![0, 1, 2], ![1, 1, 1]] i j = (f j : ℕ) := by decide
+    obtain ⟨i, hi⟩ := key ![⟨d 0, by omega⟩, ⟨d 1, by omega⟩, ⟨d 2, by omega⟩] (by simpa using h)
+    refine ⟨i, Subtype.ext <| Finsupp.ext fun j ↦ (hi j).trans ?_⟩
+    fin_cases j <;> rfl
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S]
+
+variable (R) in
+/-- The **coefficients of a ternary cubic** in Fisher's order
+`(a, b, c, a₂, a₃, b₁, b₃, c₁, c₂, m)`, the coefficients of `x³, y³, z³, x²y, x²z, xy², y²z, xz²,
+yz², xyz`: the coordinates in the monomial basis, listed in this order. The cubic with given
+coefficients is written out in `TernaryCubic.coe_coeffEquiv_symm`. -/
+noncomputable def coeffEquiv : homogeneousSubmodule (Fin 3) R 3 ≃ₗ[R] (Fin 10 → R) :=
+  ((homogeneousMonomialBasis 3).reindex (Equiv.ofBijective _ bijective_exponent).symm).equivFun
+
+/-- The ternary cubic with given coefficients, written out. -/
+theorem coe_coeffEquiv_symm (v : Fin 10 → R) :
+    ((coeffEquiv R).symm v : MvPolynomial (Fin 3) R) =
+      C (v 0) * X 0 ^ 3 + C (v 1) * X 1 ^ 3 + C (v 2) * X 2 ^ 3 + C (v 3) * X 0 ^ 2 * X 1 +
+        C (v 4) * X 0 ^ 2 * X 2 + C (v 5) * X 0 * X 1 ^ 2 + C (v 6) * X 1 ^ 2 * X 2 +
+        C (v 7) * X 0 * X 2 ^ 2 + C (v 8) * X 1 * X 2 ^ 2 + C (v 9) * X 0 * X 1 * X 2 := by
+  simp [coeffEquiv, Fin.sum_univ_succ, smul_eq_C_mul, monomial_eq,
+    Finsupp.prod_fintype, Fin.prod_univ_three, exponent]
+  ring
+
+/-- The coefficients of a ternary cubic commute with base change along a ring homomorphism. -/
+@[simp]
+theorem coeffEquiv_mapHomogeneousSubmodule (φ : R →+* S) (U : homogeneousSubmodule (Fin 3) R 3) :
+    coeffEquiv S (mapHomogeneousSubmodule φ 3 U) = φ ∘ coeffEquiv R U := by
+  ext
+  simp [coeffEquiv, coeff_map]
+
+/-- **Reduction to characteristic zero.** Every pair of a matrix and a ternary cubic over a
+commutative ring is the base change of a pair over a domain of characteristic zero, in which the
+matrix has nonzero determinant; and this base change commutes with the substitution. -/
+theorem exists_mapHomogeneousSubmodule_eq {R : Type*} [CommRing R]
+    (M : Matrix (Fin 3) (Fin 3) R) (U : homogeneousSubmodule (Fin 3) R 3) :
+    ∃ (A : Type) (_ : CommRing A) (_ : IsDomain A) (_ : CharZero A) (φ : A →+* R)
+      (M₀ : Matrix (Fin 3) (Fin 3) A) (U₀ : homogeneousSubmodule (Fin 3) A 3),
+      M₀.det ≠ 0 ∧ φ M₀.det = M.det ∧ mapHomogeneousSubmodule φ 3 U₀ = U ∧
+        ∀ V, mapHomogeneousSubmodule φ 3 (linearSubstRep (Fin 3) A 3 (op M₀) V) =
+          linearSubstRep (Fin 3) R 3 (op M) (mapHomogeneousSubmodule φ 3 V) := by
+  let A := MvPolynomial (Fin 10) ℤ
+  let φ : MvPolynomial (Fin 3 × Fin 3) A →+* R :=
+    eval₂Hom (aeval (coeffEquiv R U) : A →ₐ[ℤ] R).toRingHom fun p ↦ M p.1 p.2
+  let U₀ := (coeffEquiv (MvPolynomial (Fin 3 × Fin 3) A)).symm fun i ↦ C (X i)
+  have hM : (Matrix.mvPolynomialX (Fin 3) (Fin 3) A).map φ = M :=
+    Matrix.mvPolynomialX_map_eval₂ _ M
+  have hU : mapHomogeneousSubmodule φ 3 U₀ = U := by
+    refine (coeffEquiv R).injective (funext fun i ↦ ?_)
+    simp only [coeffEquiv_mapHomogeneousSubmodule, U₀, LinearEquiv.apply_symm_apply,
+      Function.comp_apply, φ, eval₂Hom_C]
+    exact aeval_X (coeffEquiv R U) i
+  refine ⟨_, inferInstance, inferInstance, inferInstance, φ, Matrix.mvPolynomialX (Fin 3) (Fin 3) A,
+    U₀, Matrix.det_mvPolynomialX_ne_zero (Fin 3) A, ?_, hU,
+    fun V ↦ Subtype.ext ?_⟩
+  · rw [RingHom.map_det, RingHom.mapMatrix_apply, hM]
+  · simp [map_linearSubst, hM]
+
+end TauCeti.GenusOneModel.TernaryCubic

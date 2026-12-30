@@ -76,6 +76,12 @@ theorem coe_rep_apply (g : Rˣ × GL (Fin 3) R) (U : homogeneousSubmodule (Fin 3
       (g.1 : R) • polynomialAction (g.2 : Matrix (Fin 3) (Fin 3) R) U := by
   simp [rep]
 
+/-- The action of `[μ, M]` is `μ` times the linear change of variables along `Mᵀ`. -/
+theorem rep_eq_smul_linearSubstRep (g : Rˣ × GL (Fin 3) R) (U : homogeneousSubmodule (Fin 3) R 3) :
+    rep R g U = (g.1 : R) • linearSubstRep (Fin 3) R 3
+      (MulOpposite.op (g.2 : Matrix (Fin 3) (Fin 3) R)ᵀ) U :=
+  Subtype.ext <| by simp [polynomialAction_eq_linearSubst_transpose]
+
 variable (R) in
 /-- The **central torus** `t ↦ [t⁻³, t I₃]` of `𝒢₃(R)`. It fixes every ternary cubic
 (`TernaryCubic.rep_scalar_apply`). -/
