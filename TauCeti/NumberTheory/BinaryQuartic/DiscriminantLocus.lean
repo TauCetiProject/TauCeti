@@ -156,9 +156,7 @@ are nonzero, the binary quartic discriminant and its partial derivative in `e` h
 factor other than units. -/
 theorem isRelPrime_discPoly_pderiv {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) :
     IsRelPrime (discPoly K) (pderiv (Fin.last 4) (discPoly K)) := by
-  have h256 : (256 : K) ≠ 0 := by
-    rw [show (256 : K) = 2 ^ 8 by norm_num]
-    exact pow_ne_zero 8 h2
+  have h256 : (256 : K) ≠ 0 := by simpa [show (256 : K) = 2 ^ 8 by norm_num] using h2
   have hlead : (finSuccEquiv' K (Fin.last 4) (discPoly K)).coeff 3 = 256 * X 0 ^ 3 := by
     have := Polynomial.coeff_natDegree (p := finSuccEquiv' K (Fin.last 4) (discPoly K))
     rwa [natDegree_finSuccEquiv'_last_discPoly h256,
