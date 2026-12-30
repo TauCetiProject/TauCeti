@@ -7,15 +7,16 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.CommonFactor
-import Mathlib.Order.Preorder.Finite
 import TauCeti.Algebra.Category.ModuleCat.EssentialQuotient
 
 /-!
 # Extending maps across quotients supported on a lower set
 
-For an adapted preorder, each nonzero module receives a nonzero map from a
-standard at a maximal label in its support. This tests extension of maps across
-monomorphisms with lower-supported cokernel, even if the cokernel has infinite length.
+For an adapted preorder, a map into a module right orthogonal to a lower support
+category extends across a monomorphism with cokernel in that category if first
+extensions from the corresponding standards vanish. A nonzero obstruction would
+receive a nonzero map from a standard labelled by the lower set. The cokernel
+need not have finite length.
 -/
 
 public section
@@ -29,26 +30,6 @@ universe t u v w
 
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {D : LabelledCovers.{u, v} R I}
   {s : Set I} {M X Y : ModuleCat.{v} R}
-
-/-- A nonzero module supported on a set receives a nonzero map from a standard
-at a label in that set. -/
-theorem exists_standardQuotient_hom_ne_zero (h : IsAdapted D)
-    (hX : D.supportedOn s X) (hne : ¬ IsZero X) :
-    ∃ i ∈ s, ∃ f : standardQuotient D.P i ⟶ X, f ≠ 0 := by
-  have : Finite I := D.finite
-  let t := {i | ∃ f : D.P i ⟶ X, f ≠ 0}
-  have ht : t.Nonempty := by
-    by_contra ht
-    apply hne
-    rw [← D.supportedOn_empty]
-    exact (D.supportedOn_iff _ _).mpr fun i _ f ↦ by
-      by_contra hf
-      exact ht ⟨i, f, hf⟩
-  obtain ⟨i, hi⟩ := t.toFinite.exists_maximal ht
-  obtain ⟨g, hg⟩ := hi.prop
-  obtain ⟨f, hf, -⟩ := (existsUnique_standardQuotientπ_comp_eq_iff_supportedOn_range D i g).mpr
-    (h.supportedOn_of_maximal g fun _ ↦ hi.not_gt)
-  exact ⟨i, D.mem_of_supportedOn_of_ne_zero hX g hg, f, fun e ↦ hg (by rw [← hf, e, comp_zero])⟩
 
 variable [HasExt.{t} (ModuleCat.{v} R)]
 
@@ -70,14 +51,13 @@ theorem exists_comp_of_supportedOn_cokernel (h : IsAdapted D) (hs : IsLowerSet s
     refine ⟨Abelian.monoLift m g hz, (cancel_mono m).mp ?_⟩
     rw [Category.assoc, Abelian.monoLift_comp, w]
   -- A nonzero obstruction would give a standard mapping nontrivially to Z/M.
-  let d := cokernel.desc u (g ≫ cokernel.π m) (by
-    rw [← Category.assoc, w, Category.assoc, cokernel.condition, comp_zero])
+  let d := cokernel.map u m a g w.symm
   have hdπ : cokernel.π u ≫ d = g ≫ cokernel.π m := cokernel.π_desc ..
   by_contra hn
   have hd : d ≠ 0 := fun e ↦ hn (by rw [← hdπ, e, comp_zero])
   obtain ⟨i, hi, f, hf⟩ := h.exists_standardQuotient_hom_ne_zero
     ((D.supportedOn s).prop_of_epi (factorThruImage d) hu)
-    (fun hz ↦ hd (by rw [← image.fac d, hz.eq_of_src (image.ι d) 0, comp_zero]))
+    (fun hz ↦ image_ne_zero_of_ne_zero hd (hz.eq_of_src _ _))
   obtain ⟨b, hb⟩ : ∃ b : standardQuotient D.P i ⟶ Z, b ≫ cokernel.π m = f ≫ image.ι d :=
     ((cokernelSequence_shortExact m).mk₀_comp_extClass_eq_zero_iff (f ≫ image.ι d)).mp (he i hi _)
   have hne : b ≠ 0 := fun e ↦ hf (zero_of_comp_mono (image.ι d)

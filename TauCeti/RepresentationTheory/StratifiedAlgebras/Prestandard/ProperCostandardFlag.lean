@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.FilteredOrthogonality
 import TauCeti.Algebra.Module.ProjectiveCover.Socle
+import TauCeti.CategoryTheory.Exact.ExtOrthogonal
 import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Extension
 import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Adapted
 
@@ -80,12 +81,14 @@ theorem IsPrestandardlyStratified.hasFiniteFlag_properCostandardObjects_iff_ext_
           (ObjectProperty.ofObjOn_apply (properCostandard ι) (Set.mem_univ j)))
         (ih _ hlt (M := cokernel f) (hM.of_surjective
           ((ModuleCat.epi_iff_surjective (cokernel.π f)).mp inferInstance)) ?_ rfl)
-      -- The obstruction to lifting the extension lies in degree two.
-      intro i x
-      obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₃ (standardQuotient D.P i) hs x rfl
-        (h.ext_standardQuotient_properCostandard_eq_zero hι _)
-      have hy : y = 0 := he i y
-      rw [hy]
-      exact Ext.zero_comp _ _ _ _ _
+      -- Degree two vanishing for the submodule passes degree one vanishing to the quotient.
+      intro i
+      refine ObjectProperty.extRightOrthogonal_prop_X₃_of_shortExact
+        (P := ObjectProperty.ofObj (standardQuotient D.P)) (n := 1) hs ?_ ?_
+        (show ObjectProperty.ofObj (standardQuotient D.P) (standardQuotient D.P i) from ⟨i⟩)
+      · rintro _ ⟨k⟩
+        exact h.ext_standardQuotient_properCostandard_eq_zero hι
+      · rintro _ ⟨k⟩
+        exact he k
 
 end TauCeti.StratifiedAlgebras
