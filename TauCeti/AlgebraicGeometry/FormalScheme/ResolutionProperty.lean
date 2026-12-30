@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalBasis
 import TauCeti.Algebra.Homology.HomologicalComplex.Replacement
-import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Ample
+import TauCeti.AlgebraicGeometry.VectorBundle.ResolutionProperty.Basic
 import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 
 /-!
@@ -146,8 +146,7 @@ end TauCeti.FormalScheme
 
 open TauCeti.AlgebraicGeometry in
 /-- A scheme with an ample line bundle, for instance a quasi-projective scheme over a field, has the
-resolution property as a formal scheme: a coherent module is a quotient of a finite direct sum of
-copies of a negative power of the ample line bundle. -/
+resolution property as a formal scheme, since it has the resolution property as a scheme. -/
 theorem AlgebraicGeometry.Scheme.hasResolutionProperty_toFormalScheme_of_isAmple {S : Scheme.{u}}
     {L : InvertibleSheaf S} (hL : (LineBundleClass.mk L).IsAmple) :
     S.toFormalScheme.HasResolutionProperty where
@@ -155,14 +154,10 @@ theorem AlgebraicGeometry.Scheme.hasResolutionProperty_toFormalScheme_of_isAmple
     let F' : S.Modules := S.toFormalSchemeModulesEquiv.functor.obj F
     -- `S.toFormalScheme.Modules` is by definition `S.Modules`, and the equivalence is the identity
     have : F'.IsFinitePresentation := hF
-    obtain ⟨n, m, p, hp⟩ :=
-      (F'.eventually_exists_epi_biproduct_tensorPow_dual_of_isAmple L hL).exists
-    let E : Fin m → S.Modules := fun _ ↦ (TauCeti.tensorPow L n).dual.obj
-    have hE : Scheme.Modules.isFiniteLocallyFree S (⨁ E) :=
-      ObjectProperty.prop_of_isLimit _ (biproduct.isLimit E) fun _ ↦
-        Scheme.isInvertible_le_isFiniteLocallyFree S _ (TauCeti.tensorPow L n).dual.property
+    obtain ⟨E, p, hE, hp⟩ :=
+      (Scheme.HasResolutionProperty.of_isAmple hL).exists_epi_of_isFinitePresentation F'
     -- for the same reason, `p`, `hE` and `hp` are statements about modules on `S.toFormalScheme`
-    exact ⟨S.toFormalSchemeModulesEquiv.inverse.obj (⨁ E), p, hE, hp⟩
+    exact ⟨S.toFormalSchemeModulesEquiv.inverse.obj E, p, hE, hp⟩
 
 /-- An affine scheme has the resolution property as a formal scheme: every line bundle on it is
 ample. -/

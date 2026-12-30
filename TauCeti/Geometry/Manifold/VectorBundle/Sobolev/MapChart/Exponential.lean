@@ -49,6 +49,9 @@ neighbourhood of `u(M)`
 * `TauCeti.SobolevSection.isOpen_expChart_source`: its source is open.
 * `TauCeti.SobolevSection.hasStrictFDerivAt_comp_expChart_apply`: the derivative at `ξ = 0` of
   `f (exp_u ξ (x))` is `ξ ↦ df (ξ x)`.
+* `TauCeti.SobolevSection.expChart_ofExponentLEL`,
+  `TauCeti.SobolevSection.ofExponentLEL_mem_expChart_source_iff`: it commutes with lowering the
+  exponent `p`.
 * `TauCeti.SobolevSection.tendsto_nhds_of_eventually_coe_eq_expChart`: it is continuous at the zero
   section for the topology of uniform convergence on the maps `M → N`.
 * `TauCeti.SobolevSection.contDiffOn_expChart_trans_symm`: the transition map between the
@@ -138,6 +141,28 @@ theorem expChart_source : (expChart hu h hU hr).source =
   rw [expChart, mapChart_source]
   exact Set.ext fun ξ ↦ forall_congr' fun x ↦
     Manifold.mem_riemannianExpGraphTube_source hr hu hU
+
+/-- **The exponential chart does not depend on the exponent.** For `p ≤ q`, the exponential chart on
+`W^{1,p}(u^* TN)` takes at the image of `ξ ∈ W^{1,q}(u^* TN)` the value of the exponential chart on
+`W^{1,q}(u^* TN)` at `ξ`. -/
+@[simp]
+theorem expChart_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    (ξ : SobolevSection A volume q 1) :
+    expChart hu h hU hr (A.sectionChartData.ofExponentLEL volume 1 hpq ξ) =
+      expChart hu (h.mono hpq le_rfl) hU hr ξ := by
+  have := contMDiffVectorBundle_one_pullback hu
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  rw [expChart_eq_mapChart, expChart_eq_mapChart, mapChart_ofExponentLEL]
+
+/-- For `p ≤ q`, an element of `W^{1,q}(u^* TN)` lies in the source of the exponential chart exactly
+when its image in `W^{1,p}(u^* TN)` does. -/
+theorem ofExponentLEL_mem_expChart_source_iff {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    {ξ : SobolevSection A volume q 1} :
+    A.sectionChartData.ofExponentLEL volume 1 hpq ξ ∈ (expChart hu h hU hr).source ↔
+      ξ ∈ (expChart hu (h.mono hpq le_rfl) hU hr).source := by
+  have := contMDiffVectorBundle_one_pullback hu
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  rw [expChart_eq_mapChart, expChart_eq_mapChart, ofExponentLEL_mem_mapChart_source_iff]
 
 /-- If `u(M) ⊆ U`, then the source of the exponential chart consists of the elements of
 `W^{1,p}(u^* TN)` of pointwise norm less than `r`. -/

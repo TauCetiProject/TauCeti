@@ -128,7 +128,8 @@ theorem locallyLipschitz_affine {f g : C(Z, F)}
   rw [heq]
   exact hm.locallyLipschitz.comp (hf'.prodMk (hg'.prodMk ht))
 
-/-- The straight-line homotopy preserves local Lipschitz bounds in a convex subtype. -/
+/-- The straight-line homotopy between two locally Lipschitz maps into a convex subset of a normed
+space is locally Lipschitz. The local constants need not be those of the two maps. -/
 theorem locallyLipschitz_affineOfConvex {s : Set F} (hs : Convex ℝ s)
     {f g : C(Z, s)} (hf : LocallyLipschitz f) (hg : LocallyLipschitz g) :
     LocallyLipschitz (affineOfConvex hs f g) := by
