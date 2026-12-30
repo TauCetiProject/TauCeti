@@ -74,7 +74,7 @@ namespace TauCeti
 variable {ι : Type*} [Fintype ι]
 
 /-- The configurations of the region `Finset.univ` are the configurations of the whole register. -/
-private def univConfigEquiv : (↥(Finset.univ : Finset ι) → ZMod 2) ≃ (ι → ZMod 2) :=
+def univConfigEquiv : (↥(Finset.univ : Finset ι) → ZMod 2) ≃ (ι → ZMod 2) :=
   (Equiv.subtypeUnivEquiv Finset.mem_univ).arrowCongr (.refl _)
 
 /-- A configuration of the whole register, read on the region `Finset.univ` and restricted to `A`,
@@ -104,6 +104,20 @@ noncomputable def localOp (A : Finset ι) :
     Matrix (A → ZMod 2) (A → ZMod 2) ℂ →⋆ₐ[ℂ] Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ :=
   (reindexStarAlgEquiv ℂ ℂ univConfigEquiv).toStarAlgHom.comp
     (QuantumSpin.inclusion (Finset.subset_univ A))
+
+/-- `Finset.localOp` is `TauCeti.QuantumSpin.inclusion` transported along
+`TauCeti.univConfigEquiv`. -/
+theorem localOp_eq_reindex_inclusion (A : Finset ι) (x : Matrix (A → ZMod 2) (A → ZMod 2) ℂ) :
+    A.localOp x =
+      reindexStarAlgEquiv ℂ ℂ univConfigEquiv (QuantumSpin.inclusion (Finset.subset_univ A) x) :=
+  (rfl)
+
+/-- Reindexing `A.localOp x` back along `TauCeti.univConfigEquiv` recovers the native local
+algebra inclusion `TauCeti.QuantumSpin.inclusion (Finset.subset_univ A) x`. -/
+theorem reindex_symm_localOp (A : Finset ι) (x : Matrix (A → ZMod 2) (A → ZMod 2) ℂ) :
+    (reindexStarAlgEquiv ℂ ℂ univConfigEquiv).symm (A.localOp x) =
+      QuantumSpin.inclusion (Finset.subset_univ A) x := by
+  rw [localOp_eq_reindex_inclusion, StarAlgEquiv.symm_apply_apply]
 
 /-- The entries of `x ⊗ 1`: the entry in row `s` and column `t` is `x (s|_A) (t|_A)` when `s` and
 `t` agree outside `A`, and `0` otherwise. -/

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Basic.Complex.Basic
-public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -61,7 +60,8 @@ which undo `F i` and annihilate the other `F j Q`, together with `1 - Π`, where
 * `Submodule.isCorrectable_span_iff`: a family is correctable exactly when its span is.
 * `Submodule.isDetectable_of_finrank_le_one`, `Submodule.isCorrectable_of_finrank_le_one`: a code
   of dimension at most one detects every error and corrects every family.
-* `Submodule.isDetectable_range_mulVecLin_iff`, `Submodule.isCorrectable_range_mulVecLin_iff`:
+* `IsStarProjection.isDetectable_range_mulVecLin_iff`,
+  `IsStarProjection.isCorrectable_range_mulVecLin_iff`:
   restatements in terms of the orthogonal projection `P` onto the code.
 
 ## References
@@ -427,17 +427,17 @@ theorem isCorrectable_of_finrank_le_one (hQ : finrank ℂ Q ≤ 1) (E : κ → M
 omit [DecidableEq ι] in
 /-- A code given as the range of a star projection `P` detects `E` if and only if `P * E * P` is a
 scalar multiple of `P`. -/
-theorem isDetectable_range_mulVecLin_iff {P : Matrix ι ι ℂ} (hP : IsStarProjection P)
-    {E : Matrix ι ι ℂ} :
+theorem _root_.IsStarProjection.isDetectable_range_mulVecLin_iff {P : Matrix ι ι ℂ}
+    (hP : IsStarProjection P) {E : Matrix ι ι ℂ} :
     (LinearMap.range P.mulVecLin).IsDetectable E ↔ ∃ c : ℂ, P * E * P = c • P := by
   simp only [isDetectable_iff, hP.mul_mul_eq_smul_iff]
 
 /-- A code given as the range of a star projection `P` corrects a family `E` if and only if every
 compression `P * ((E k)ᴴ * E l) * P` is a scalar multiple of `P`. -/
-theorem isCorrectable_range_mulVecLin_iff {P : Matrix ι ι ℂ} (hP : IsStarProjection P)
-    {E : κ → Matrix ι ι ℂ} :
+theorem _root_.IsStarProjection.isCorrectable_range_mulVecLin_iff {P : Matrix ι ι ℂ}
+    (hP : IsStarProjection P) {E : κ → Matrix ι ι ℂ} :
     (LinearMap.range P.mulVecLin).IsCorrectable E ↔
       ∀ k l, ∃ c : ℂ, P * ((E k)ᴴ * E l) * P = c • P := by
-  simp only [isCorrectable_iff_isDetectable, isDetectable_range_mulVecLin_iff hP]
+  simp only [isCorrectable_iff_isDetectable, hP.isDetectable_range_mulVecLin_iff]
 
 end Submodule

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Data.Matrix.Composition
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 
 /-!
@@ -220,11 +221,10 @@ theorem _root_.IsStarProjection.mul_mul_eq_smul_iff [CommSemiring R] [StarRing R
   have hPP : P * P = P := hP.isIdempotentElem.eq
   have hform (u v : m → R) :
       star (P *ᵥ u) ⬝ᵥ (E *ᵥ (P *ᵥ v)) = star u ⬝ᵥ ((P * E * P) *ᵥ v) := by
-    rw [star_mulVec, hHP, dotProduct_mulVec, vecMul_vecMul, ← dotProduct_mulVec,
-      mulVec_mulVec, Matrix.mul_assoc]
+    simpa only [hHP] using (Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec P E P u v).symm
   have hgram (u v : m → R) :
       star (P *ᵥ u) ⬝ᵥ (P *ᵥ v) = star u ⬝ᵥ (P *ᵥ v) := by
-    rw [star_mulVec, hHP, ← dotProduct_mulVec, mulVec_mulVec, hPP]
+    simpa only [hHP, hPP] using (Matrix.star_dotProduct_conjTranspose_mul_mulVec P P u v).symm
   constructor
   · rintro h _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
     simp only [mulVecLin_apply, hform, hgram, h, smul_mulVec, dotProduct_smul, smul_eq_mul]
