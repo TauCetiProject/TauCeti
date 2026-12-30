@@ -10,6 +10,7 @@ public import Mathlib.Order.Defs.Unbundled
 public import TauCeti.Algebra.Order.AsymptoticSpectrum.StrassenPreorder
 public import TauCeti.Combinatorics.SimpleGraph.StrongProduct
 
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Sum
 
 /-!
@@ -35,6 +36,10 @@ graphs.
 * `TauCeti.antisymmRel_cohomLE_of_iso`: isomorphic graphs are equivalent for `cohomLE`.
 * `TauCeti.cohomLE_add_right`, `TauCeti.cohomLE_mul_right`: `cohomLE` is compatible with
   disjoint union and strong product.
+* `TauCeti.FinGraph.npowRecIso`: the `k`-th power of `G` is isomorphic to the strong power
+  `G^⊠k`.
+* `TauCeti.cohomLE_iff_card_le_indepNum_of_eq_bot`: an edgeless graph on `n` vertices lies below
+  `H` exactly when `H` has an independent set with `n` vertices.
 * `TauCeti.cohomLE_iff_card_le_of_eq_bot`: edgeless graphs are ordered by their numbers of
   vertices.
 * `TauCeti.isStrassenPreorder_cohomLE`: `cohomLE` is a Strassen preorder.
@@ -94,6 +99,15 @@ instance : Mul FinGraph := ⟨fun G H => ⟨G.V × H.V, G.G.strongProd H.G⟩⟩
 @[simp] theorem V_mul (G H : FinGraph) : (G * H).V = (G.V × H.V) := rfl
 @[simp] theorem G_mul (G H : FinGraph) : (G * H).G = G.G.strongProd H.G := rfl
 
+/-- The `k`-th power `npowRec k G` of a finite graph is isomorphic to the strong power `G^⊠k`;
+the last factor of `npowRec (k + 1) G` corresponds to the last letter of a word, as in
+`SimpleGraph.strongPowSuccIso`. -/
+def npowRecIso (G : FinGraph) : ∀ k : ℕ, (npowRec k G).G ≃g G.G.strongPow k
+  | 0 => ⟨Equiv.ofUnique (1 : FinGraph).V (Fin 0 → G.V), fun {a b} => by
+      rw [Subsingleton.elim (α := (1 : FinGraph).V) a b]
+      simp⟩
+  | k + 1 => (Iso.strongProdCongr (npowRecIso G k) .refl).trans (G.G.strongPowSuccIso k).symm
+
 end FinGraph
 
 /-- `cohomLE G H` means that there is a graph homomorphism from the complement of `G` to
@@ -133,6 +147,11 @@ theorem cohomLE_of_isEmpty [IsEmpty G.V] (H : FinGraph) : cohomLE G H :=
 theorem cohomLE_zero_iff : cohomLE G 0 ↔ IsEmpty G.V :=
   ⟨fun ⟨f⟩ => (⇑f).isEmpty, fun _ => cohomLE_of_isEmpty 0⟩
 
+/-- A graph with a vertex lies above the one-vertex graph. -/
+theorem one_cohomLE_of_nonempty [Nonempty G.V] : cohomLE 1 G := by
+  obtain ⟨v⟩ := ‹Nonempty G.V›
+  exact cohomLE_iff.2 ⟨⟨fun _ => v, fun {a b} hab => absurd (Subsingleton.elim a b) hab.ne⟩⟩
+
 /-- `cohomLE` is compatible with disjoint union: if `G` lies below `H`, then `G + K` lies below
 `H + K`. -/
 theorem cohomLE_add_right (h : cohomLE G H) (K : FinGraph) : cohomLE (G + K) (H + K) := by
@@ -152,13 +171,26 @@ theorem cohomLE_mul_right (h : cohomLE G H) (K : FinGraph) : cohomLE (G * K) (H 
   rw [FinGraph.G_mul, compl_strongProd_adj] at hxy ⊢
   exact hxy.imp f.map_adj id
 
+/-- An edgeless graph on `n` vertices lies below `H` exactly when `H` has an independent set with
+`n` vertices. -/
+theorem cohomLE_iff_card_le_indepNum_of_eq_bot (hG : G.G = ⊥) :
+    cohomLE G H ↔ Fintype.card G.V ≤ H.G.indepNum := by
+  classical
+  rw [cohomLE_iff, hG, compl_bot, ← cliqueNum_compl]
+  refine ⟨fun ⟨f⟩ => ?_, fun h => ?_⟩
+  · have hle := f.cliqueNum_le ⟨_, cliqueFree_of_card_lt (Nat.lt_succ_self (Fintype.card H.V))⟩
+    rwa [cliqueNum_top, Nat.card_eq_fintype_card] at hle
+  · obtain ⟨s, hs⟩ := H.Gᶜ.exists_isNClique_cliqueNum
+    obtain ⟨t, hts, htc⟩ := Finset.exists_subset_card_eq (h.trans hs.card_eq.ge)
+    let e : G.V ≃ t := Fintype.equivOfCardEq (by rw [Fintype.card_coe, htc])
+    exact ⟨⟨fun v => e v, fun {v w} hvw => hs.isClique.subset hts (e v).property (e w).property
+      (Subtype.coe_injective.ne (e.injective.ne hvw))⟩⟩
+
 /-- Edgeless graphs are ordered by their numbers of vertices. -/
 theorem cohomLE_iff_card_le_of_eq_bot (hG : G.G = ⊥) (hH : H.G = ⊥) :
     cohomLE G H ↔ Fintype.card G.V ≤ Fintype.card H.V := by
-  rw [cohomLE_iff, hG, hH, compl_bot, compl_bot]
-  refine ⟨fun ⟨f⟩ => Fintype.card_le_of_injective f (Hom.injective_of_top_hom f), fun h => ?_⟩
-  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le h
-  exact ⟨(Embedding.completeGraph e).toHom⟩
+  rw [cohomLE_iff_card_le_indepNum_of_eq_bot hG, hH, ← cliqueNum_compl, compl_bot, cliqueNum_top,
+    Nat.card_eq_fintype_card]
 
 namespace FinGraph
 
@@ -168,8 +200,7 @@ theorem G_unaryCast (n : ℕ) : (Nat.unaryCast n : FinGraph).G = ⊥ := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    change (Nat.unaryCast n + 1 : FinGraph).G = ⊥
-    rw [G_add, ih, G_one, sum_bot_bot]
+    rw [Nat.unaryCast, G_add, ih, G_one, sum_bot_bot]
 
 /-- The natural number `n` in `FinGraph` has `n` vertices. -/
 @[simp]
@@ -177,8 +208,8 @@ theorem card_V_unaryCast (n : ℕ) : Fintype.card (Nat.unaryCast n : FinGraph).V
   induction n with
   | zero => rfl
   | succ n ih =>
-    change Fintype.card ((Nat.unaryCast n : FinGraph).V ⊕ Fin 1) = n + 1
-    rw [Fintype.card_sum, ih, Fintype.card_fin]
+    rw [Nat.unaryCast, Fintype.card_congr' (V_add _ _), Fintype.card_sum, ih,
+      Fintype.card_congr' V_one, Fintype.card_fin]
 
 end FinGraph
 
