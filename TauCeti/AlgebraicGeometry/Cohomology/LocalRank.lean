@@ -10,6 +10,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
 import TauCeti.AlgebraicGeometry.Fibers
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.Topology.QuasiSeparated
 
 /-!
 # Local ranks of zeroth cohomology
@@ -113,7 +114,7 @@ theorem rankAtStalk_cohomology_zero_eq_finrank_residueFiber
   have : CompactSpace X := ⟨by
     simpa only [← TopologicalSpace.Opens.coe_sup, hUV, TopologicalSpace.Opens.coe_top] using
       hU.isCompact.union hV.isCompact⟩
-  have := Scheme.quasiSeparatedSpace_of_sup_eq_top hU.isQuasiSeparated hV.isQuasiSeparated
+  have := QuasiSeparatedSpace.of_sup_eq_top hU.isQuasiSeparated hV.isQuasiSeparated
     hInter.isCompact hUV
   have : Module.Flat R A := IsLocalization.flat A p.asIdeal.primeCompl
   have hsub : Subsingleton (LocalizedModule p.asIdeal.primeCompl (Cohomology M 1)) := by

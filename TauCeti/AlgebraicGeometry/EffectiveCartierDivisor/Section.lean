@@ -98,7 +98,7 @@ private lemma exists_ker_ideal_eq_span_singleton (hs : s ≫ f = 𝟙 S) [QuasiC
   have := V.property.isLocalization_basicOpen r
   have := IsLocalization.flat Γ(X, X.basicOpen r) (Submonoid.powers r)
   refine ⟨X.affineBasicOpen (U := V) r,
-    ((s.preimage_basicOpen_eq_iff_isUnit_appLE hsV r).mpr (hr ▸ isUnit_one)).ge hyW,
+    (s.isUnit_appLE_iff_le_preimage_basicOpen hsV.ge r).mp (hr ▸ isUnit_one) hyW,
     algebraMap Γ(X, V) Γ(X, X.basicOpen r) t,
     (hreg.of_flat : IsSMulRegular Γ(X, X.basicOpen r) _), ?_⟩
   rw [← s.ker.map_ideal_basicOpen, s.ker_ideal_eq_ker_appLE V.property hsV]
