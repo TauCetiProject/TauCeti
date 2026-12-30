@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ExternalTensor.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel
+import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.Algebra.Module.Spaces.UniformConvergenceCLM
 
 /-!
@@ -172,25 +173,27 @@ theorem ContinuousLinearMap.existsUnique_comp_externalTensorToComplexCLM_eq
       externalTensorOfComplexCLM_externalTensorComplex, map_smul, map_sub, h₁, h₂, smul_smul,
       Complex.I_mul_I, neg_one_smul]
     module
-  have hsmul (c : ℂ) Φ : K₀ (c • Φ) = c • K₀ Φ := by
-    have h : K₀ ∘L (c • ContinuousLinearMap.id ℝ
-        (BundleTest (I.prod J) (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W))) = c • K₀ :=
+  have hI Φ : K₀ (Complex.I • Φ) = Complex.I • K₀ Φ := by
+    have h : K₀ ∘L (Complex.I • ContinuousLinearMap.id ℝ
+        (BundleTest (I.prod J) (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W))) =
+          Complex.I • K₀ :=
       ext_externalTensorComplex_real fun s t ↦ by
         simp only [ContinuousLinearMap.comp_apply, _root_.smul_apply,
           ContinuousLinearMap.id_apply]
         rw [← smul_externalTensorComplex, hK₀, hK₀, h₁]
     simpa only [ContinuousLinearMap.comp_apply, _root_.smul_apply,
       ContinuousLinearMap.id_apply] using DFunLike.congr_fun h Φ
-  refine ⟨⟨{ toFun := K₀, map_add' := map_add K₀, map_smul' := hsmul }, K₀.continuous⟩,
-    ext_externalTensor fun s t ↦ ?_, fun K hK ↦ ext_externalTensorComplex fun s t ↦ ?_⟩
-  · simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
-      externalTensorToComplexCLM_externalTensor, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
-      AddHom.coe_mk] using hK₀ s t
+  refine ⟨K₀.complexOfMapISmul hI, ?_, fun K hK ↦ ext_externalTensorComplex fun s t ↦ ?_⟩
+  · beta_reduce
+    rw [ContinuousLinearMap.restrictScalars_complexOfMapISmul]
+    exact ext_externalTensor fun s t ↦ by
+      simpa only [ContinuousLinearMap.comp_apply, externalTensorToComplexCLM_externalTensor] using
+        hK₀ s t
   · have h := DFunLike.congr_fun hK (s.externalTensor t)
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
       externalTensorToComplexCLM_externalTensor] at h
-    simpa only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk] using
-      h.trans (hK₀ s t).symm
+    rw [ContinuousLinearMap.coe_complexOfMapISmul]
+    exact h.trans (hK₀ s t).symm
 
 /-! ### The kernel theorem -/
 

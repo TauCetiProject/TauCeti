@@ -61,10 +61,9 @@ def tensorOfComplex : A ⊗[ℂ] B →ₗ[ℂ] A ⊗[ℝ] B :=
           TensorProduct.mk_apply, DistribSMul.toLinearMap_apply]
       rw [← hu, ← hu]
       refine u.map_smul_of_map_I_smul (fun b ↦ ?_) c b
-      rw [hu, hu, smul_comm Complex.I (2⁻¹ : ℝ), smul_sub Complex.I,
-        TensorProduct.smul_tmul' Complex.I, TensorProduct.smul_tmul' Complex.I,
-        Complex.I_smul_I_smul, Complex.I_smul_I_smul, TensorProduct.tmul_neg,
-        TensorProduct.neg_tmul]
+      rw [hu, hu, smul_comm Complex.I (2⁻¹ : ℝ)]
+      simp only [smul_sub, TensorProduct.smul_tmul' Complex.I, Complex.I_smul_I_smul,
+        TensorProduct.tmul_neg, TensorProduct.neg_tmul]
       module)
 
 variable {A B}

@@ -176,10 +176,8 @@ theorem contMDiff_tensorOfComplex :
     have hA : A ⟨u ⊗ₜ v⟩ = (2⁻¹ : ℝ) • ((⟨u ⊗ₜ[ℝ] v⟩ : ProjectiveTensor ℝ F₁ F₂) -
         ⟨(Complex.I • u) ⊗ₜ[ℝ] (Complex.I • v)⟩) := by
       simp [A, tensorOfComplex_tmul]
-    rw [LinearMap.coe_toContinuousLinearMap', hA, map_smul, map_sub,
-      Trivialization.symmL_apply _ hx', Trivialization.symmL_apply _ hx',
-      Trivialization.symmL_apply _ hx, tensorProduct_trivializationAt_symm_apply_tmul h₁ h₂,
-      tensorProduct_trivializationAt_symm_apply_tmul h₁ h₂,
+    rw [LinearMap.coe_toContinuousLinearMap', hA, map_smul, map_sub]
+    simp only [Trivialization.symmL_apply _ hx', Trivialization.symmL_apply _ hx,
       tensorProduct_trivializationAt_symm_apply_tmul h₁ h₂, hI₁, hI₂, tensorOfComplex_tmul]
   | add u v hu hv => rw [ProjectiveTensor.mk_add, map_add, map_add, hu, hv, map_add, map_add]
 
