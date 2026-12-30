@@ -50,6 +50,8 @@ invariance of a measure `ρ` on `H \ G` is
 * `Subgroup.ae_integrable_smul_out`, `Subgroup.integrable_integral_smul_out`: for an integrable
   function, the inner integral of the formula exists almost everywhere and is integrable.
 * `Subgroup.smulInvariantMeasure_quotientMeasure`: right invariance.
+* `Subgroup.integral_out_mul_eq_self`: for a right invariant measure on `H \ G`, integrals over
+  `H \ G` of left `H`-invariant functions are invariant under right translation of the function.
 * `Subgroup.isMulRightInvariant_orbitUnfold`: conversely, a right invariant measure on `H \ G`
   unfolds to a right invariant measure on `G`, for any group with a measurable multiplication.
 * `Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure`,
@@ -84,6 +86,20 @@ instance isMulRightInvariant_orbitUnfold {G : Type*} [Group G] [MeasurableSpace 
   refine ⟨fun g ↦ ?_⟩
   simpa only [op_smul_eq_mul] using
     (measurePreserving_smul (MulOpposite.op g) (ν.orbitUnfold ρ)).map_eq
+
+/-- **Right translation of an integral over `H \ G`**: for a right invariant measure on `H \ G` and
+a left `H`-invariant function `f` on `G`, the integral over `H \ G` of a right translate of `f` is
+that of `f`. No measurability or integrability of `f` is needed. -/
+@[to_additive /-- **Right translation of an integral over `H \ G`**: for a right invariant measure
+on `H \ G` and a left `H`-invariant function `f` on `G`, the integral over `H \ G` of a right
+translate of `f` is that of `f`. No measurability or integrability of `f` is needed. -/]
+theorem integral_out_mul_eq_self {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
+    (H : Subgroup G) (ρ : Measure (orbitRel.Quotient H G))
+    [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : G → E} (hf : ∀ (h : H) (g : G), f (h * g) = f g) (k : G) :
+    ∫ q, f (q.out * k) ∂ρ = ∫ q, f q.out ∂ρ := by
+  simpa only [op_smul_eq_mul] using integral_smul_out_eq_self ρ
+    (fun h g ↦ by rw [Subgroup.smul_def, smul_eq_mul, hf]) (MulOpposite.op k)
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
