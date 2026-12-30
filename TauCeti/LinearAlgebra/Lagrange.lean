@@ -68,8 +68,9 @@ squares.
 * `Lagrange.eval_derivative_nodal_univ_eq_prod_succAbove`: for nodes `x : Fin (n + 1) → R`,
   `p'(x i) = ∏ j, (x i - x (i.succAbove j))`.
 * `Lagrange.eval_derivative_nodal_mul`: `(p q)'(x i) = p_i(x i) q(x i)` for a polynomial `q`.
-* `Lagrange.natDegree_nodal_erase` and `Lagrange.eval_nodal_erase_ne_zero`: `p_i` has degree
-  `#s - 1`, and `p_i(x i) ≠ 0` when `x i` differs from the other nodes.
+* `Lagrange.natDegree_nodal_erase`, `Lagrange.degree_nodal_erase_lt` and
+  `Lagrange.eval_nodal_erase_ne_zero`: `p_i` has degree `#s - 1 < #s`, and `p_i(x i) ≠ 0` when
+  `x i` differs from the other nodes.
 * `Lagrange.degree_prod_sub_C_prod_coeff_mul_nodal_lt`: a product of `#s` polynomials of degree
   at most one, minus `nodal s v` times the product of their coefficients of `X`, has degree less
   than `#s`.
@@ -235,6 +236,13 @@ theorem eval_derivative_nodal_univ_eq_prod_succAbove {n : ℕ} (v : Fin (n + 1) 
 theorem natDegree_nodal_erase [Nontrivial R] [DecidableEq ι] {i : ι} (hi : i ∈ s) :
     (nodal (s.erase i) v).natDegree = #s - 1 := by
   rw [natDegree_nodal, card_erase_of_mem hi]
+
+/-- Removing one node gives a nodal polynomial of degree less than the number of nodes. -/
+theorem degree_nodal_erase_lt [DecidableEq ι] {i : ι} (hi : i ∈ s) :
+    (nodal (s.erase i) v).degree < #s := by
+  nontriviality R
+  rw [degree_nodal, card_erase_of_mem hi]
+  exact_mod_cast Nat.sub_lt (card_pos.2 ⟨i, hi⟩) one_pos
 
 /-- A product of `#s` polynomials of degree at most one, minus the multiple of `nodal s v` by the
 product of their coefficients of `X`, has degree less than `#s`. This is the degree hypothesis of
