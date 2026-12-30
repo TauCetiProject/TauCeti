@@ -43,7 +43,7 @@ theorem absoluteCanonicalHeight_zero : (0 : W.toAffine.Point).absoluteCanonicalH
   simp [absoluteCanonicalHeight_def]
 
 /-- The relative canonical height is the absolute one multiplied by the field degree. -/
-theorem canonicalHeight_eq_finrank_mul_absolute (P : W.toAffine.Point) :
+theorem canonicalHeight_eq_finrank_mul_absoluteCanonicalHeight (P : W.toAffine.Point) :
     P.canonicalHeight = finrank ℚ K * P.absoluteCanonicalHeight := by
   rw [absoluteCanonicalHeight_def, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr finrank_pos.ne')]
 
@@ -96,12 +96,11 @@ theorem absoluteCanonicalHeight_map {R S : Type*} [CommRing R] [CommRing S] [Alg
     [Algebra R K] [Algebra S K] [IsScalarTower R S K]
     [Algebra R L] [Algebra S L] [IsScalarTower R S L]
     {C : WeierstrassCurve R} [(C.map (algebraMap R K)).IsElliptic]
-    [(C.map (algebraMap R L)).IsElliptic]
     (σ : K →ₐ[S] L) (P : (C⁄K).toAffine.Point) :
     (Point.map σ P).absoluteCanonicalHeight = P.absoluteCanonicalHeight := by
   -- Base change is the map along the structure homomorphism.
   let _ : (C⁄K).IsElliptic := ‹(C.map (algebraMap R K)).IsElliptic›
-  let _ : (C⁄L).IsElliptic := ‹(C.map (algebraMap R L)).IsElliptic›
+  have : (WeierstrassCurve.baseChange C L).IsElliptic := C.map_baseChange σ ▸ inferInstance
   refine tendsto_nhds_unique
     (tendsto_absLogHeight₁_two_pow_nsmul_div_four_pow _) ?_
   refine P.tendsto_absLogHeight₁_two_pow_nsmul_div_four_pow.congr' (Eventually.of_forall fun n ↦ ?_)

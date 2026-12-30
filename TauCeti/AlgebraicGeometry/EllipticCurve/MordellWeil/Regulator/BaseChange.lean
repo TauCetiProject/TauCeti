@@ -72,7 +72,7 @@ theorem normalizedRegulator_rat (W : Affine ℚ) [W.IsElliptic] :
 
 /-- If every point descends modulo torsion, the normalized
 regulator is unchanged. The embedding need not be a chosen algebra structure. -/
-theorem normalizedRegulator_baseChange {W : WeierstrassCurve K} [W.IsElliptic] (f : K →+* L)
+theorem normalizedRegulator_map {W : WeierstrassCurve K} [W.IsElliptic] (f : K →+* L)
     (hf : ∀ Q : (W.map f).toAffine.Point, ∃ P : W.toAffine.Point,
       Q - P.mapAlong f f.injective ∈ Submodule.torsion ℤ (W.map f).toAffine.Point) :
     normalizedRegulator (W.map f).toAffine = normalizedRegulator W.toAffine := by
