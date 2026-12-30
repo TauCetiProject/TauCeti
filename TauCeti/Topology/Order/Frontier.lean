@@ -14,21 +14,22 @@ import TauCeti.Topology.Frontier
 /-!
 # Subsets of a linear order with finite frontier
 
-In a densely ordered conditionally complete linear order `R` equipped with the order topology, a
-subset `s : Set R` has finite topological frontier exactly when it is a finite union of points and
-open intervals with endpoints in `R ∪ {-∞}` and `R ∪ {+∞}`
-(`TauCeti.finite_frontier_iff_exists_finset_Ioo`).
+In a linear order `R` with closed order topology, a finite union of points and open intervals with
+endpoints in `R ∪ {-∞}` and `R ∪ {+∞}` has finite topological frontier
+(`Finset.finite_frontier_setOf_mem_or_exists_lt_lt`), because the frontier of an open interval lies
+among its finite endpoints and the frontier of a point lies in the singleton itself.
 
-One direction holds in every linear order with the order topology: a finite union of points and
-open intervals has finite frontier (`TauCeti.finite_frontier_setOf_mem_or_exists_lt_lt`), because
-the frontier of an interval lies among its finite endpoints and the frontier of a point lies in the
-singleton itself. Conversely, if `frontier s` is finite, every gap between consecutive frontier
-points is an open order-connected set avoiding `frontier s`, hence contained in `s` or disjoint
-from `s`.
+Conversely, in a densely ordered conditionally complete linear order `R` equipped with the order
+topology, every subset `s : Set R` with finite topological frontier is a finite union of points and
+open intervals with endpoints in `R ∪ {-∞}` and `R ∪ {+∞}`
+(`TauCeti.finite_frontier_iff_exists_finset_Ioo`): every gap between consecutive frontier points is
+an open order-connected set avoiding `frontier s`, hence contained in `s` or disjoint from `s`.
+The finite-endpoint partition argument adapts `TauCeti.isSemialgebraic_fin_one_iff` in
+`TauCeti/Geometry/RealAlgebraic/Semialgebraic/OMinimal.lean`.
 
 ## Main results
 
-* `TauCeti.finite_frontier_setOf_mem_or_exists_lt_lt`: a finite union of points and open intervals
+* `Finset.finite_frontier_setOf_mem_or_exists_lt_lt`: a finite union of points and open intervals
   has finite frontier.
 * `TauCeti.finite_frontier_iff_exists_finset_Ioo`: in a densely ordered conditionally complete
   linear order, a subset has finite frontier if and only if it is a finite union of points and open
@@ -43,77 +44,58 @@ namespace TauCeti
 
 /-- The frontier of an open interval with endpoints in `WithBot R` and `WithTop R` is finite. -/
 private theorem finite_frontier_openInterval {R : Type*} [LinearOrder R] [TopologicalSpace R]
-    [OrderTopology R] (p : WithBot R × WithTop R) :
+    [OrderClosedTopology R] (p : WithBot R × WithTop R) :
     (frontier {x : R | p.1 < (x : WithBot R) ∧ (x : WithTop R) < p.2}).Finite := by
-  rcases p with ⟨a, b⟩
-  cases a with
-  | bot =>
-    cases b with
-    | top =>
-      have : {x : R | (⊥ : WithBot R) < (x : WithBot R) ∧ (x : WithTop R) < (⊤ : WithTop R)} =
-          univ := by ext x; simp
-      rw [this, frontier_univ]
-      exact finite_empty
+  have hl : (frontier {x : R | p.1 < (x : WithBot R)}).Finite := by
+    cases p.1 with
+    | bot => simp
+    | coe a =>
+      have heq : {x : R | (a : WithBot R) < (x : WithBot R)} = {x : R | a < x} := by ext; simp
+      rw [heq]
+      refine (finite_singleton a).subset <|
+        (frontier_lt_subset_eq continuous_const continuous_id).trans ?_
+      intro x hx
+      exact hx.symm
+  have hu : (frontier {x : R | (x : WithTop R) < p.2}).Finite := by
+    cases p.2 with
+    | top => simp
     | coe b =>
-      have : {x : R | (⊥ : WithBot R) < (x : WithBot R) ∧ (x : WithTop R) < (b : WithTop R)} =
-          Iio b := by ext x; simp
-      rw [this]
-      refine (finite_singleton b).subset fun x hx => ?_
-      have hcl : x ∈ Iic b := closure_minimal Iio_subset_Iic_self isClosed_Iic hx.1
-      have hni : x ∉ Iio b := fun h => hx.2 (isOpen_Iio.subset_interior_iff.2 Subset.rfl h)
-      exact mem_singleton_iff.2 (hcl.antisymm (not_lt.1 hni))
-  | coe a =>
-    cases b with
-    | top =>
-      have : {x : R | (a : WithBot R) < (x : WithBot R) ∧ (x : WithTop R) < (⊤ : WithTop R)} =
-          Ioi a := by ext x; simp
-      rw [this]
-      refine (finite_singleton a).subset fun x hx => ?_
-      have hcl : x ∈ Ici a := closure_minimal Ioi_subset_Ici_self isClosed_Ici hx.1
-      have hni : x ∉ Ioi a := fun h => hx.2 (isOpen_Ioi.subset_interior_iff.2 Subset.rfl h)
-      exact mem_singleton_iff.2 ((not_lt.1 hni).antisymm hcl)
-    | coe b =>
-      have : {x : R | (a : WithBot R) < (x : WithBot R) ∧ (x : WithTop R) < (b : WithTop R)} =
-          Ioo a b := by ext x; simp
-      rw [this]
-      refine ((finite_singleton b).insert a).subset fun x hx => ?_
-      have hcl : x ∈ Icc a b := closure_minimal Ioo_subset_Icc_self isClosed_Icc hx.1
-      have hni : x ∉ Ioo a b := fun h => hx.2 (isOpen_Ioo.subset_interior_iff.2 Subset.rfl h)
-      rcases hcl.1.eq_or_lt with rfl | hax
-      · exact Or.inl rfl
-      · exact Or.inr (hcl.2.antisymm (not_lt.1 fun hxb => hni ⟨hax, hxb⟩))
+      have heq : {x : R | (x : WithTop R) < (b : WithTop R)} = {x : R | x < b} := by ext; simp
+      rw [heq]
+      exact (finite_singleton b).subset (frontier_lt_subset_eq continuous_id continuous_const)
+  have heq : {x : R | p.1 < (x : WithBot R) ∧ (x : WithTop R) < p.2} =
+      {x : R | p.1 < (x : WithBot R)} ∩ {x : R | (x : WithTop R) < p.2} := rfl
+  rw [heq]
+  exact (hl.union hu).subset <|
+    (frontier_inter_subset _ _).trans (union_subset_union inter_subset_left inter_subset_right)
 
 /-- A finite union of points and open intervals with endpoints in `R ∪ {-∞}` and `R ∪ {+∞}` has
-finite topological frontier in the order topology. -/
-theorem finite_frontier_setOf_mem_or_exists_lt_lt {R : Type*} [LinearOrder R] [TopologicalSpace R]
-    [OrderTopology R] (F : Finset R) (J : Finset (WithBot R × WithTop R)) :
+finite topological frontier in any linear order with closed order topology. -/
+theorem _root_.Finset.finite_frontier_setOf_mem_or_exists_lt_lt {R : Type*} [LinearOrder R]
+    [TopologicalSpace R] [OrderClosedTopology R] (F : Finset R)
+    (J : Finset (WithBot R × WithTop R)) :
     (frontier {x : R | x ∈ F ∨ ∃ p ∈ J, p.1 < (x : WithBot R) ∧ (x : WithTop R) < p.2}).Finite := by
-  have hsub (s t : Set R) : frontier (s ∪ t) ⊆ frontier s ∪ frontier t :=
-    (frontier_union_subset s t).trans (union_subset_union inter_subset_left inter_subset_right)
   have hJ : (frontier (⋃ p ∈ J, {x : R | p.1 < (x : WithBot R) ∧ (x : WithTop R) < p.2})).Finite :=
-    by
-    classical
-    induction J using Finset.induction with
-    | empty => simp
-    | insert p J _ ih =>
-      rw [Finset.set_biUnion_insert]
-      exact ((finite_frontier_openInterval p).union ih).subset (hsub _ _)
+    (J.finite_toSet.biUnion fun p _ => finite_frontier_openInterval p).subset
+      (J.frontier_biUnion_subset _)
   have hF : (frontier (F : Set R)).Finite := F.finite_toSet.subset F.isClosed.frontier_subset
   have heq : {x : R | x ∈ F ∨ ∃ p ∈ J, p.1 < (x : WithBot R) ∧ (x : WithTop R) < p.2} =
       (F : Set R) ∪ ⋃ p ∈ J, {x : R | p.1 < (x : WithBot R) ∧ (x : WithTop R) < p.2} := by
     ext x; simp only [mem_ofPred_eq, mem_union, Finset.mem_coe, mem_iUnion, exists_prop]
   rw [heq]
-  exact (hF.union hJ).subset (hsub _ _)
+  exact (hF.union hJ).subset <|
+    (frontier_union_subset _ _).trans (union_subset_union inter_subset_left inter_subset_right)
 
 /-- In a densely ordered conditionally complete linear order with the order topology, a subset has
 finite topological frontier if and only if it is a finite union of points and open intervals with
-endpoints in `R ∪ {-∞}` and `R ∪ {+∞}`. -/
+endpoints in `R ∪ {-∞}` and `R ∪ {+∞}`. The finite-endpoint partition adapts
+`TauCeti.isSemialgebraic_fin_one_iff`. -/
 theorem finite_frontier_iff_exists_finset_Ioo {R : Type*} [ConditionallyCompleteLinearOrder R]
     [DenselyOrdered R] [TopologicalSpace R] [OrderTopology R] {s : Set R} :
     (frontier s).Finite ↔ ∃ (F : Finset R) (J : Finset (WithBot R × WithTop R)),
       s = {x : R | x ∈ F ∨ ∃ p ∈ J, p.1 < (x : WithBot R) ∧ (x : WithTop R) < p.2} := by
   classical
-  refine ⟨fun hfin => ?_, fun ⟨F, J, hs⟩ => hs ▸ finite_frontier_setOf_mem_or_exists_lt_lt F J⟩
+  refine ⟨fun hfin => ?_, fun ⟨F, J, hs⟩ => hs ▸ F.finite_frontier_setOf_mem_or_exists_lt_lt J⟩
   let Z : Finset R := hfin.toFinset
   let F : Finset R := Z.filter (· ∈ s)
   let J : Finset (WithBot R × WithTop R) :=

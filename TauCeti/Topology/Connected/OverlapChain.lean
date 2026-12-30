@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Connected.Basic
 import Mathlib.Order.Preorder.Finite
 import TauCeti.Topology.Connected.Basic
@@ -31,9 +30,7 @@ one overlapping member at a time (`IsConnected.induction_on_finite_iUnion`).
 
 For a finite cover `𝒞` whose union is preconnected (without assuming openness), any two nonempty
 members are linked by a finite chain of members where consecutive members meet in closure
-(`TauCeti.reflTransGen_closure_inter_of_isPreconnected_sUnion`). A finite cover by preconnected sets
-meets at most `𝒞.ncard` connected components of any containing set
-(`TauCeti.ncard_image_connectedComponentIn_sUnion_le`).
+(`Set.Finite.reflTransGen_closure_inter_of_isPreconnected_sUnion`).
 
 The component characterizations, except `TauCeti.connectedComponentIn_biUnion_eq`, are adapted from
 the unmerged Tau Ceti pull request 62474 by the GitHub user blakeyoung1983.
@@ -111,68 +108,27 @@ theorem connectedComponentIn_biUnion_eq (hso : ∀ i ∈ t, IsOpen (s i))
 /-- **Closure-adjacency chains in a finite cover of a preconnected set.** If a finite family `𝒞`
 has preconnected union, then any two nonempty members of `𝒞` are linked by a finite chain in `𝒞`
 whose consecutive members satisfy `(A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty`. -/
-theorem reflTransGen_closure_inter_of_isPreconnected_sUnion {𝒞 : Set (Set α)} (h𝒞 : 𝒞.Finite)
-    (hconn : IsPreconnected (⋃₀ 𝒞)) {C D : Set α} (hC : C ∈ 𝒞) (hD : D ∈ 𝒞)
+theorem _root_.Set.Finite.reflTransGen_closure_inter_of_isPreconnected_sUnion {𝒞 : Set (Set α)}
+    (h𝒞 : 𝒞.Finite) (hconn : IsPreconnected (⋃₀ 𝒞)) {C D : Set α} (hC : C ∈ 𝒞) (hD : D ∈ 𝒞)
     (hCne : C.Nonempty) (hDne : D.Nonempty) :
     ReflTransGen (fun A B => A ∈ 𝒞 ∧ B ∈ 𝒞 ∧
       ((A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty)) C D := by
-  let R : Set α → Set α → Prop := fun A B =>
-    A ∈ 𝒞 ∧ B ∈ 𝒞 ∧ ((A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty)
-  by_contra hCD
-  let 𝒜 : Set (Set α) := {E ∈ 𝒞 | ReflTransGen R C E}
-  let ℬ : Set (Set α) := {E ∈ 𝒞 | ¬ ReflTransGen R C E}
-  have hdisj : ∀ A ∈ 𝒜, ∀ B ∈ ℬ, Disjoint A (closure B) ∧ Disjoint B (closure A) := by
-    intro A hA B hB
-    refine ⟨disjoint_left.2 fun x hxA hxB => hB.2 (hA.2.tail ⟨hA.1, hB.1, .inl ⟨x, hxA, hxB⟩⟩),
-      disjoint_left.2 fun x hxB hxA => hB.2 (hA.2.tail ⟨hA.1, hB.1, .inr ⟨x, hxB, hxA⟩⟩)⟩
-  have hcl (𝒯 : Set (Set α)) (h𝒯 : 𝒯.Finite) (x : α) (hx : ∀ E ∈ 𝒯, x ∉ closure E) :
-      x ∉ closure (⋃₀ 𝒯) := by
-    rw [sUnion_eq_biUnion, h𝒯.closure_biUnion]
-    exact fun h => let ⟨E, hE, hxE⟩ := mem_iUnion₂.1 h; hx E hE hxE
-  have hU : ⋃₀ 𝒜 ⊆ (closure (⋃₀ ℬ))ᶜ := by
-    rintro x ⟨A, hA, hxA⟩
-    exact hcl ℬ (h𝒞.subset (sep_subset _ _)) x fun B hB hxB =>
-      disjoint_left.1 (hdisj A hA B hB).1 hxA hxB
-  have hV : ⋃₀ ℬ ⊆ (closure (⋃₀ 𝒜))ᶜ := by
-    rintro x ⟨B, hB, hxB⟩
-    exact hcl 𝒜 (h𝒞.subset (sep_subset _ _)) x fun A hA hxA =>
-      disjoint_left.1 (hdisj A hA B hB).2 hxB hxA
-  have hcover : ⋃₀ 𝒞 ⊆ (closure (⋃₀ ℬ))ᶜ ∪ (closure (⋃₀ 𝒜))ᶜ := by
-    rintro x ⟨E, hE, hxE⟩
-    by_cases hRE : ReflTransGen R C E
-    · exact .inl (hU ⟨E, ⟨hE, hRE⟩, hxE⟩)
-    · exact .inr (hV ⟨E, ⟨hE, hRE⟩, hxE⟩)
-  obtain ⟨c, hc⟩ := hCne
-  obtain ⟨d, hd⟩ := hDne
-  have hmemU : c ∈ ⋃₀ 𝒞 ∩ (closure (⋃₀ ℬ))ᶜ :=
-    ⟨⟨C, hC, hc⟩, hU ⟨C, ⟨hC, .refl⟩, hc⟩⟩
-  have hmemV : d ∈ ⋃₀ 𝒞 ∩ (closure (⋃₀ 𝒜))ᶜ :=
-    ⟨⟨D, hD, hd⟩, hV ⟨D, ⟨hD, hCD⟩, hd⟩⟩
-  obtain ⟨z, hz, hzU, hzV⟩ := hconn _ _ isClosed_closure.isOpen_compl isClosed_closure.isOpen_compl
-    hcover ⟨c, hmemU⟩ ⟨d, hmemV⟩
-  obtain ⟨E, hE, hzE⟩ := mem_sUnion.1 hz
-  by_cases hRE : ReflTransGen R C E
-  · exact hzV (subset_closure ⟨E, ⟨hE, hRE⟩, hzE⟩)
-  · exact hzU (subset_closure ⟨E, ⟨hE, hRE⟩, hzE⟩)
-
-/-- A finite cover `𝒞` by preconnected sets meets at most `𝒞.ncard` connected components of any
-containing set `s`. -/
-theorem ncard_image_connectedComponentIn_sUnion_le {s : Set α} {𝒞 : Set (Set α)}
-    (h𝒞 : 𝒞.Finite) (hc : ∀ t ∈ 𝒞, IsPreconnected t) (hsub : ⋃₀ 𝒞 ⊆ s) :
-    (connectedComponentIn s '' ⋃₀ 𝒞).ncard ≤ 𝒞.ncard := by
-  classical
-  rcases (⋃₀ 𝒞).eq_empty_or_nonempty with hemp | ⟨x₀, _⟩
-  · simp [hemp]
-  let f : Set α → Set α := fun t =>
-    if h : t.Nonempty then connectedComponentIn s h.some else connectedComponentIn s x₀
-  have hinc : connectedComponentIn s '' ⋃₀ 𝒞 ⊆ f '' 𝒞 := by
-    rintro _ ⟨x, ⟨t, ht, hxt⟩, rfl⟩
-    have hne : t.Nonempty := ⟨x, hxt⟩
-    refine ⟨t, ht, ?_⟩
-    simp only [f, dite_eq_left hne]
-    have hts : t ⊆ s := (subset_sUnion_of_mem ht).trans hsub
-    exact connectedComponentIn_eq ((hc t ht).subset_connectedComponentIn hne.some_mem hts hxt)
-  exact (ncard_le_ncard hinc (h𝒞.image f)).trans (ncard_image_le h𝒞)
+  have : Finite 𝒞 := h𝒞.to_subtype
+  let s : 𝒞 → Set (⋃₀ 𝒞) := fun A => Subtype.val ⁻¹' closure A.val
+  have hcov : (⋃ A : 𝒞, s A) = univ := eq_univ_of_forall fun ⟨x, hx⟩ => by
+    obtain ⟨A, hA, hxA⟩ := mem_sUnion.1 hx
+    exact mem_iUnion.2 ⟨⟨A, hA⟩, subset_closure hxA⟩
+  have hpre : IsPreconnected (⋃ A : 𝒞, s A) :=
+    hcov.symm ▸ (isPreconnected_iff_preconnectedSpace.1 hconn).isPreconnected_univ
+  have hne {A : Set α} (hA : A ∈ 𝒞) (hAne : A.Nonempty) : (s ⟨A, hA⟩).Nonempty :=
+    let ⟨x, hx⟩ := hAne; ⟨⟨x, mem_sUnion.2 ⟨A, hA, hx⟩⟩, subset_closure hx⟩
+  have hchain := (hpre.transGen_of_iUnion_of_isClosed (locallyFinite_of_finite s)
+    (fun A => isClosed_closure.preimage continuous_subtypeVal)
+    ⟨C, hC⟩ ⟨D, hD⟩ (hne hC hCne) (hne hD hDne)).to_reflTransGen
+  refine hchain.lift' Subtype.val fun A B ⟨⟨x, hx⟩, hxA, hxB⟩ => ?_
+  obtain ⟨E, hE, hxE⟩ := mem_sUnion.1 hx
+  exact (ReflTransGen.single ⟨A.property, hE, .inr ⟨x, hxE, hxA⟩⟩).tail
+    ⟨hE, B.property, .inl ⟨x, hxE, hxB⟩⟩
 
 end TauCeti
 

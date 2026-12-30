@@ -80,10 +80,14 @@ first factor are read in `Fin.append` coordinates.
   for functions `R → R`.
 * `TauCeti.OMinimalStructure.Definable.exists_isLeast_fiber`: the least elements of the vertical
   fibres of a definable set, where they exist, are the values of a definable function.
+* `TauCeti.OMinimalStructure.definable_setOf_mem_Icc`,
+  `TauCeti.OMinimalStructure.definable_setOf_mem_Ioc`: sets where a coordinate lies in a closed or
+  half-open interval are definable.
 * `TauCeti.OMinimalStructure.DefinableFunOn.comp₂`: a binary operation with definable graph
   preserves definable functions; in particular (`TauCeti.OMinimalStructure.DefinableFunOn.add`,
   `TauCeti.OMinimalStructure.DefinableFunOn.mul`) sums and products of definable functions are
-  definable once the graphs of addition and multiplication are.
+  definable once the graphs of addition and multiplication are, and so are affine functions of a
+  coordinate (`TauCeti.OMinimalStructure.definableFunOn_affine`).
 
 ## Implementation notes
 
@@ -452,6 +456,22 @@ theorem definable_setOf_const_lt (i : Fin n) (c : R) : S.Definable n {x | c < x 
   have h : S.Definable 1 {y | c < y 0} := S.definable_one_iff.2 ⟨∅, {((c : WithBot R), ⊤)}, by
     ext; simp⟩
   simpa [preimage] using h.preimage_comp fun _ => i
+
+variable (S) in
+/-- The set where a coordinate lies in a closed interval `[a, b]` is definable. -/
+theorem definable_setOf_mem_Icc (i : Fin n) (a b : R) : S.Definable n {x | x i ∈ Icc a b} := by
+  convert (S.definable_setOf_lt_const i a).compl.inter
+    (S.definable_setOf_const_lt i b).compl using 1
+  ext x
+  simp [mem_Icc, not_lt]
+
+variable (S) in
+/-- The set where a coordinate lies in a half-open interval `(a, b]` is definable. -/
+theorem definable_setOf_mem_Ioc (i : Fin n) (a b : R) : S.Definable n {x | x i ∈ Ioc a b} := by
+  convert (S.definable_setOf_const_lt i a).inter
+    (S.definable_setOf_const_lt i b).compl using 1
+  ext x
+  simp [mem_Ioc, not_lt]
 
 variable (S) in
 /-- A point is definable. -/
@@ -967,6 +987,14 @@ theorem DefinableFunOn.mul [Mul R] (hmul : S.Definable 3 {x | x 2 = x 0 * x 1})
     {f g : (Fin m → R) → R} (hf : S.DefinableFunOn f A) (hg : S.DefinableFunOn g A) :
     S.DefinableFunOn (fun x => f x * g x) A :=
   (definableFunOn_univ_iff_definable_graph.mpr hmul).comp₂ hf hg
+
+/-- An affine function `x ↦ c + s * x i` of a coordinate is definable on every definable set,
+provided the graphs of addition and multiplication are definable. -/
+theorem definableFunOn_affine [Add R] [Mul R] (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
+    (hmul : S.Definable 3 {x | x 2 = x 0 * x 1}) (hA : S.Definable m A) (i : Fin m) (c s : R) :
+    S.DefinableFunOn (fun x => c + s * x i) A :=
+  (definableFunOn_const hA c).add hadd
+    ((definableFunOn_const hA s).mul hmul (definableFunOn_apply hA i))
 
 end Functions
 

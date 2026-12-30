@@ -27,6 +27,8 @@ complementary component has frontier intersecting that set.
 
 ## Main declarations
 
+* `Set.Finite.ncard_image_connectedComponentIn_sUnion_le`: a finite cover by preconnected sets
+  meets at most as many connected components as it has members.
 * `IsCompact.finite_connectedComponents_of_frontier`: a compact frontier and finite
   local component counts give a finite global component count.
 * `IsCompact.finite_setOf_closure_carrierIn_inter_nonempty`: a local finite-component bound
@@ -47,6 +49,22 @@ open Set Topology
 namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
+
+/-- A finite cover `𝒞` by preconnected sets meets at most `𝒞.ncard` connected components of any
+containing set `s`. -/
+theorem _root_.Set.Finite.ncard_image_connectedComponentIn_sUnion_le {s : Set X} {𝒞 : Set (Set X)}
+    (h𝒞 : 𝒞.Finite) (hc : ∀ t ∈ 𝒞, IsPreconnected t) (hsub : ⋃₀ 𝒞 ⊆ s) :
+    (connectedComponentIn s '' ⋃₀ 𝒞).ncard ≤ 𝒞.ncard := by
+  classical
+  let f : Set X → Set X := fun t => if h : t.Nonempty then connectedComponentIn s h.some else ∅
+  have hinc : connectedComponentIn s '' ⋃₀ 𝒞 ⊆ f '' 𝒞 := by
+    rintro _ ⟨x, ⟨t, ht, hxt⟩, rfl⟩
+    have hne : t.Nonempty := ⟨x, hxt⟩
+    refine ⟨t, ht, ?_⟩
+    simp only [f, dite_eq_left hne]
+    have hts : t ⊆ s := (subset_sUnion_of_mem ht).trans hsub
+    exact connectedComponentIn_eq ((hc t ht).subset_connectedComponentIn hne.some_mem hts hxt)
+  exact (ncard_le_ncard hinc (h𝒞.image f)).trans (ncard_image_le h𝒞)
 
 /-- Finitely many local components near each point of a compact set imply that only finitely
 many components of `S` have closure meeting the compact set. -/

@@ -38,11 +38,14 @@ intervals.
   definable predicates.
 * `Set.definableFun_iff_definable_setOf_eq_tail`: a function of `n` variables is definable exactly
   when its graph, read in `n + 1` variables with the value as coordinate `0`, is definable.
-* `Set.definable_withConstants_univ_iff`: adding constants interpreted in `M` does not change the
-  subsets definable with all parameters from `M`.
+* `Set.definable_withConstants_iff`, `Set.definable_withConstants_univ_iff`: adding constants
+  interpreted in the parameter set (or in `M`, when all parameters are allowed) does not change
+  definability.
 * `Set.DefinableFun.ofPred_lt`: comparison of two definable functions in a definable order.
 * `Set.DefinableFun.definable_setOf_mem_or_exists_lt_lt`: the preimage of a finite union of points
   and open intervals under a definable function.
+* `Set.not_definable_lt_empty`: in the empty language, the strict order of an infinite linear order
+  is not definable with parameters.
 -/
 
 public section
@@ -124,42 +127,31 @@ theorem definableFun_iff_definable_setOf_eq_tail {n : ℕ} {f : (Fin n → M) �
     ext z
     simp [Function.tupleGraph, Fin.tail_def, Function.comp_def, eq_comm]
 
+/-- Adding constant symbols interpreted in `A` does not change the subsets definable with
+parameters in `A`. -/
+theorem definable_withConstants_iff {s : Set (α → M)} {γ : Type*} [L[[γ]].Structure M]
+    [(L.lhomWithConstants γ).IsExpansionOn M] (hγ : ∀ c : γ, (L.con c : M) ∈ A) :
+    A.Definable L[[γ]] s ↔ A.Definable L s := by
+  refine ⟨fun h => ?_, fun h => h.map_expansion (L.lhomWithConstants γ)⟩
+  rw [definable_iff_exists_formula_sum] at h ⊢
+  obtain ⟨φ, rfl⟩ := h
+  let rel : (γ ⊕ (A ⊕ α)) → (A ⊕ α) := Sum.elim (fun c => Sum.inl ⟨(L.con c : M), hγ c⟩) id
+  refine ⟨Formula.relabel rel (BoundedFormula.constantsVarsEquiv φ), ?_⟩
+  ext v
+  simp only [mem_ofPred_eq, Formula.realize_relabel]
+  have hcomp : Sum.elim (Subtype.val : A → M) v ∘ rel =
+      Sum.elim (fun c : γ => (L.con c : M)) (Sum.elim (Subtype.val : A → M) v) := by
+    ext (c | a | i) <;> rfl
+  rw [hcomp]
+  exact (BoundedFormula.realize_constantsVarsEquiv).symm
+
 /-- Adding constant symbols interpreted in `M` does not change the subsets definable with all
 parameters from `M`: every added constant can be replaced by the corresponding parameter. -/
-theorem definable_withConstants_univ_iff {γ : Type*} [L[[γ]].Structure M]
+@[simp]
+theorem definable_withConstants_univ_iff {s : Set (α → M)} {γ : Type*} [L[[γ]].Structure M]
     [(L.lhomWithConstants γ).IsExpansionOn M] :
-    (univ : Set M).Definable L[[γ]] s ↔ (univ : Set M).Definable L s := by
-  refine ⟨fun h => ?_, fun h => h.map_expansion (L.lhomWithConstants γ)⟩
-  rw [definable_iff_empty_definable_with_params] at h ⊢
-  let cval : γ → (univ : Set M) := fun c =>
-    ⟨Structure.funMap (L := L[[γ]]) (n := 0) (Sum.inr c) finZeroElim, mem_univ _⟩
-  let ψ : L[[γ]][[univ]] →ᴸ L[[univ]] :=
-    LHom.sumElim
-      (LHom.sumElim (L.lhomWithConstants univ) (LHom.sumInr.comp (LHom.constantsOnMap cval)))
-      LHom.sumInr
-  have : ψ.IsExpansionOn M := by
-    refine ⟨fun {k} f x => ?_, fun {k} r x => ?_⟩
-    · rcases f with (f | c) | a
-      · exact ((L.lhomWithConstants univ).map_onFunction f x).trans
-          ((L.lhomWithConstants γ).map_onFunction f x).symm
-      · cases k with
-        | zero =>
-          -- `constantsOn.Functions 0` is `γ` by definition, not under implicit transparency.
-          let c' : γ := c
-          exact (withConstants_funMap_sumInr (L := L) (α := (univ : Set M)) (a := cval c')
-            (x := x)).trans <|
-            (congrArg (Structure.funMap (L := L[[γ]]) (n := 0) (Sum.inr c'))
-              (Subsingleton.elim finZeroElim x)).trans
-              ((L[[γ]].lhomWithConstants (univ : Set M)).map_onFunction
-                (n := 0) (Sum.inr c') x).symm
-        | succ k => exact c.elim
-      · rfl
-    · rcases r with (r | r) | r
-      · exact ((L.lhomWithConstants univ).map_onRelation r x).trans
-          ((L.lhomWithConstants γ).map_onRelation r x).symm
-      · exact r.elim
-      · exact r.elim
-  exact h.map_expansion ψ
+    (univ : Set M).Definable L[[γ]] s ↔ (univ : Set M).Definable L s :=
+  definable_withConstants_iff fun _ => mem_univ _
 
 section Order
 
@@ -184,5 +176,33 @@ theorem DefinableFun.definable_setOf_mem_or_exists_lt_lt (hf : (univ : Set M).De
     (fun a ↦ hf.ofPred_lt (hconst a) hlt) F J
 
 end Order
+
+/-- In the empty language, the strict order of an infinite linear order is not definable with
+parameters. -/
+theorem not_definable_lt_empty [LinearOrder M] [Infinite M] [Language.empty.Structure M]
+    (A : Set M) : ¬ A.Definable Language.empty {x : Fin 2 → M | x 0 < x 1} := by
+  intro hlt
+  obtain ⟨A₀, -, hdef⟩ := Set.definable_iff_finitely_definable.1 hlt
+  obtain ⟨φ, hφ⟩ := Set.definable_iff_exists_formula_sum.1 hdef
+  obtain ⟨x, hxA, y, hyA, hxy⟩ := A₀.finite_toSet.infinite_compl.nontrivial
+  obtain ⟨a, b, hab, haA, hbA⟩ : ∃ a b : M, a < b ∧ a ∉ A₀ ∧ b ∉ A₀ :=
+    (lt_or_gt_of_ne hxy).elim (fun h => ⟨x, y, h, hxA, hyA⟩) fun h => ⟨y, x, h, hyA, hxA⟩
+  let e : M ≃[Language.empty] M :=
+    { toEquiv := Equiv.swap a b
+      map_fun' := fun f => f.elim
+      map_rel' := fun r => r.elim }
+  have hcomp : (e ∘ Sum.elim (Subtype.val : A₀ → M) ![a, b]) =
+      Sum.elim (Subtype.val : A₀ → M) ![b, a] := by
+    ext (⟨c, hc⟩ | i)
+    · exact Equiv.swap_apply_of_ne_of_ne (fun h => haA (h ▸ hc)) fun h => hbA (h ▸ hc)
+    · fin_cases i
+      · exact Equiv.swap_apply_left a b
+      · exact Equiv.swap_apply_right a b
+  have h1 : φ.Realize (Sum.elim (Subtype.val : A₀ → M) ![a, b]) :=
+    (Set.ext_iff.1 hφ ![a, b]).1 hab
+  have h2 : φ.Realize (Sum.elim (Subtype.val : A₀ → M) ![b, a]) := by
+    rw [← hcomp]
+    exact (StrongHomClass.realize_formula e φ).2 h1
+  exact hab.asymm ((Set.ext_iff.1 hφ ![b, a]).2 h2)
 
 end Set

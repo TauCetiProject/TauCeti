@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Topology.Order.Basic
 public import TauCeti.ModelTheory.OMinimal.Cell.Basic
+import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.ModelTheory.OMinimal.OneVariable
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Cells are definably connected
@@ -30,6 +32,8 @@ projection is an open map, so a separation of the cell induces one of its projec
   traces of the others.
 * `TauCeti.OMinimalStructure.IsCell.forall_lt_or_forall_lt`: two continuous definable functions on a
   cell whose values never coincide are ordered in the same way at every point.
+* `TauCeti.OMinimalStructure.IsCell.isConnected`: over a conditionally complete dense linear order
+  without endpoints equipped with the order topology, every cell is connected.
 
 ## References
 
@@ -144,5 +148,58 @@ theorem IsCell.forall_lt_or_forall_lt {C : Set (Fin n → R)} (h : S.IsCell n d 
     (fun x hx => (hne x hx).lt_or_gt.imp (.intro hx) (.intro hx)) ?_).imp
       (fun h x hx => (h hx).2) fun h x hx => (h hx).2
   exact disjoint_left.2 fun x hx hx' => hx.2.2.asymm hx'.2.2
+
+end TauCeti.OMinimalStructure
+
+namespace TauCeti.OMinimalStructure
+
+/-- Every cell of an o-minimal structure on a conditionally complete densely ordered linear order
+without endpoints is connected. The projection-openness step adapts
+`TauCeti.OMinimalStructure.IsCell.subset_or_subset`. -/
+theorem IsCell.isConnected {R : Type*} [ConditionallyCompleteLinearOrder R] [DenselyOrdered R]
+    [NoMinOrder R] [NoMaxOrder R] [TopologicalSpace R] [OrderTopology R]
+    {S : OMinimalStructure R} {n d : ℕ} {C : Set (Fin n → R)}
+    (h : S.IsCell n d C) : IsConnected C := by
+  induction n generalizing d with
+  | zero =>
+    obtain ⟨-, rfl⟩ := isCell_zero_iff.1 h
+    exact ⟨univ_nonempty, fun u v _ _ _ ⟨x, _, hxu⟩ ⟨y, _, hyv⟩ =>
+      ⟨x, mem_univ x, hxu, (Subsingleton.elim x y ▸ hyv)⟩⟩
+  | succ n ih =>
+    obtain ⟨_, hD, -⟩ := h.exists_image_tail
+    have hDconn : IsPreconnected (univ : Set (Fin.tail '' C)) :=
+      (isPreconnected_iff_preconnectedSpace.1 (ih hD).isPreconnected).isPreconnected_univ
+    have hopen : IsOpenMap (C.imageFactorization Fin.tail) := by
+      rw [isOpenMap_iff_nhds_le]
+      intro z
+      rw [← Filter.comap_map Subtype.val_injective (f := map (C.imageFactorization Fin.tail) (𝓝 z)),
+        ← Filter.comap_map Subtype.val_injective (f := 𝓝 (C.imageFactorization Fin.tail z))]
+      refine Filter.comap_mono ?_
+      rw [map_nhds_subtypeVal, Filter.map_map, imageFactorization_eq, ← Filter.map_map,
+        map_nhds_subtypeVal]
+      exact (h.map_tail_nhdsWithin z.property).ge
+    have hfib : ∀ y ∈ (univ : Set (Fin.tail '' C)),
+        IsPreconnected (C.imageFactorization Fin.tail ⁻¹' {y}) := by
+      intro y _
+      rw [← Topology.IsInducing.subtypeVal.isPreconnected_image]
+      have heq : Subtype.val '' (C.imageFactorization Fin.tail ⁻¹' {y}) =
+          (fun t : R => Fin.cons t y.val) '' {t : R | Fin.cons t y.val ∈ C} := by
+        ext x
+        constructor
+        · rintro ⟨⟨x, hxC⟩, hx, rfl⟩
+          have hxt : Fin.tail x = y.val := congrArg Subtype.val hx
+          exact ⟨x 0, by rw [mem_ofPred_eq, ← hxt, Fin.cons_self_tail]; exact hxC,
+            by dsimp only; rw [← hxt, Fin.cons_self_tail]⟩
+        · rintro ⟨t, htC, rfl⟩
+          exact ⟨⟨Fin.cons t y.val, htC⟩, Subtype.ext (by simp [Set.imageFactorization]), rfl⟩
+      rw [heq]
+      exact (h.ordConnected_setOf_cons_mem y.val).isPreconnected.image _ (by fun_prop)
+    have hpre : IsPreconnected (univ : Set C) := by
+      simpa only [preimage_univ] using
+        hopen.isPreconnected_preimage hfib hDconn
+          (imageFactorization_surjective.range_eq.symm ▸ Subset.rfl)
+    exact ⟨h.nonempty, by
+      simpa only [image_univ, Subtype.range_coe] using
+        hpre.image Subtype.val continuous_subtypeVal.continuousOn⟩
 
 end TauCeti.OMinimalStructure
