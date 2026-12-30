@@ -138,6 +138,19 @@ theorem fstToSum_subtypeL_eq_sndToSum_inclusionL
   fstToSum_interFst_eq_sndToSum_interSnd_of_embed_eq _ _ LinearMap.id (fun _ ↦ by simp)
     (fun _ ↦ by simp) x
 
+/-- Replacing a coordinate by an almost everywhere equal representative at another exponent
+preserves the ambient image of the corresponding elementary tensor in the first span. -/
+theorem sumSpaceEmbed_fstToSum_chaosTerm {p : ℝ≥0∞} [Fact (1 ≤ p)] {c : Lp 𝕜 p μ}
+    (i : ι₀) (hc : c =ᵐ[μ] a₀ i) (x : X₀) :
+    (C.firstChaosCouple a₀ a₁).sumSpaceEmbed
+        ((C.firstChaosCouple a₀ a₁).fstToSum (chaosTerm a₀ i x)) =
+      L1AddLinfty.ofLp ((toSpanSingleton 𝕜 (C.fstToSum x)).compLp c) := by
+  rw [sumSpaceEmbed_fstToSum, firstChaosCouple_embed₀_apply, coe_chaosTerm,
+    compLp_compLp, comp_toSpanSingleton, L1AddLinfty.ofLp_eq_ofLp_iff]
+  filter_upwards [hc, coeFn_compLp (toSpanSingleton 𝕜 (C.fstToSum x)) (a₀ i),
+    coeFn_compLp (toSpanSingleton 𝕜 (C.fstToSum x)) c] with ω h h₀ h₁
+  rw [h₀, h₁, h]
+
 end Basic
 
 section Matching
