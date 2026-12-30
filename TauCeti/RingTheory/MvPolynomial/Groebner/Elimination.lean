@@ -27,9 +27,10 @@ single Gröbner basis of `I` computes the elimination ideal.
 
 The lexicographic order is an elimination order for every upper set of variables: with the
 antitone variable convention, the variables of an upper set are the smallest ones. The transport
-of leading data along a relabeling, the description of polynomials whose leading monomial only
-involves the variables `e τ` for an elimination order, and this property of the lexicographic
-order are in `TauCeti.RingTheory.MvPolynomial.MonomialOrder`.
+of leading data along a relabeling and the description of polynomials whose leading monomial only
+involves the variables `e τ` for an elimination order are in
+`TauCeti.RingTheory.MvPolynomial.MonomialOrder`, and this property of the lexicographic order is
+`MonomialOrder.coe_support_subset_of_lex_le` in `TauCeti.Data.Finsupp.MonomialOrder.Basic`.
 
 ## Main results
 

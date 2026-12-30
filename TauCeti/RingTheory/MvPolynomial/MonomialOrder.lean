@@ -34,16 +34,17 @@ The product `X^a * b`, normalized to leading coefficient one when `b` has a unit
 coefficient, differs from another such product of the same degree by a monomial multiple of
 their S-polynomial. This is the cancellation of leading terms behind Buchberger's criterion.
 
-Let `yᵢ`, `i ∈ σ`, be polynomials in the variables `Xᵢ` over a ring without zero divisors. If the
-leading monomial of each `yᵢ` is the variable `Xᵢ`, then the `yᵢ` are algebraically independent:
-more generally, a family `cᵢ` over any commutative ring whose leading coefficients are
-non-zero-divisors and whose leading-exponent map `w ↦ ∑ i, w i • m.degree (c i)` is injective is
+Let `cᵢ` be a family of polynomials over a commutative ring whose leading coefficients are
+non-zero-divisors and whose leading-exponent map `w ↦ ∑ i, w i • m.degree (c i)` is injective.
+Then the images of distinct monomials under `Xᵢ ↦ cᵢ` have distinct leading exponents, and the
+non-zero-divisor leading coefficients prevent the top term from vanishing, so the `cᵢ` are
 algebraically independent
-(`MonomialOrder.algebraicIndependent_of_injective_linearCombination_degree`).
-
-This is the triangularity argument for a family such as `yₙ = cₙ Xₙ + qₙ(X₁, …, Xₙ₋₁)` with
-`cₙ ≠ 0`, ordered lexicographically with the variables of larger index more significant, as for
-the images of the generators of the Lazard ring in a polynomial ring.
+(`MonomialOrder.algebraicIndependent_of_injective_linearCombination_degree`). In particular, over
+a ring without zero divisors, polynomials `yᵢ` (`i ∈ σ`) with leading monomial `Xᵢ` are
+algebraically independent (`MonomialOrder.algebraicIndependent_of_degree_eq_single`). This is the
+triangularity argument for a family such as `yₙ = cₙ Xₙ + qₙ(X₁, …, Xₙ₋₁)` with `cₙ ≠ 0`, ordered
+lexicographically with the variables of larger index more significant, as for the images of the
+generators of the Lazard ring in a polynomial ring.
 
 ## Main results
 
@@ -124,13 +125,16 @@ the images of the generators of the Lazard ring in a polynomial ring.
   `MonomialOrder.coeff_aeval_monomial_one_linearCombination`,
   `MonomialOrder.degree_aeval_monomial_one_of_prod_ne_zero`,
   `MonomialOrder.leadingCoeff_aeval_monomial_one_of_prod_ne_zero`,
+  `MonomialOrder.degree_aeval_monomial_one_of_ne_zero`,
   `MonomialOrder.prod_leadingCoeff_pow_eq_one`,
   `MonomialOrder.prod_leadingCoeff_pow_mem_nonZeroDivisors`,
   `MonomialOrder.monic_aeval_monomial_one`, `MonomialOrder.degree_aeval_monomial_one`: leading
-  exponents and coefficients of `∏ i, c i ^ w i`, in particular for monic families and nonzero
-  families without zero divisors.
-* `MonomialOrder.coeff_aeval_of_forall_le`, `MonomialOrder.degree_aeval_le_of_forall_le`: if all
-  exponents `w` of `P` have `A w ≼ e`, then the coefficient of `X^e` in `aeval c P` is the sum of
+  exponents and coefficients of `∏ i, c i ^ w i`, in particular for monic families and (via
+  `MonomialOrder.degree_aeval_monomial_one_of_ne_zero`) the leading exponent for nonzero families
+  over a semiring without zero divisors.
+* `MonomialOrder.coeff_aeval_of_forall_le`, `MonomialOrder.degree_aeval_le_of_forall_le`: write
+  `A w = ∑ i, w i • m.degree (c i)`. If all exponents `w` of `P` have `A w ≼ e`, then the
+  coefficient of `X^e` in `aeval c P` is the sum of
   `P.coeff w * ∏ i, m.leadingCoeff (c i) ^ w i` over the `w` with `A w = e`, and `aeval c P` has
   leading exponent at most `e`. When `A` is injective on `P.support` and the `c i` for `i ∈ P.vars`
   have non-zero-divisor leading coefficients,
