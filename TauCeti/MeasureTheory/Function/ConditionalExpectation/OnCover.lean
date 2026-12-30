@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
 
 /-!
 # Conditional expectation glued along a conditioning cover
@@ -202,16 +203,6 @@ theorem isRelativeCondExp_iff_ae_eq_condExpOnCover (hm : m ≤ m0) [SigmaFinite 
   ⟨fun hg ↦ hg.ae_eq h (sigmaIntegrable_of_measure_compl_iUnion_eq_zero hA hA0 hfA),
     fun hg ↦ h.congr_right hg.symm⟩
 
-/-- The conditional expectations of the restrictions of `f` to two `m`-measurable sets agree almost
-everywhere on their intersection. -/
-private theorem indicator_condExp_indicator_ae_eq (hm : m ≤ m0) {s t : Set α}
-    (hs : MeasurableSet[m] s) (ht : MeasurableSet[m] t) (hfs : IntegrableOn f s μ)
-    (hft : IntegrableOn f t μ) :
-    s.indicator (μ[t.indicator f | m]) =ᵐ[μ] t.indicator (μ[s.indicator f | m]) := by
-  refine (condExp_indicator (hft.integrable_indicator (hm _ ht)) hs).symm.trans ?_
-  rw [indicator_indicator, inter_comm, ← indicator_indicator]
-  exact condExp_indicator (hfs.integrable_indicator (hm _ hs)) ht
-
 /-! Except for `setIntegral_condExpOnCover`, the following statements do not assume σ-finiteness of
 the trimmed measure, nor, except for the tower property, `m ≤ m0`: in those degenerate cases the
 glued function vanishes and the statements hold trivially. -/
@@ -228,7 +219,7 @@ theorem indicator_condExpOnCover_ae_eq_condExp (hA : ∀ n, MeasurableSet[m] (A 
   by_cases hm : m ≤ m0
   swap; · simp [condExpOnCover_of_not_le hm, condExp_of_not_le hm]
   have hfs' := hfs.integrable_indicator (hm _ hs)
-  have hsAn (n : ℕ) := indicator_condExp_indicator_ae_eq hm hs (hA n) hfs (hfA n)
+  have hsAn (n : ℕ) := indicator_condExp_indicator_ae_eq hs (hA n) hfs (hfA n)
   -- Off `s`, the conditional expectation of `s.indicator f` vanishes.
   have hs0 : μ[s.indicator f | m] =ᵐ[μ] s.indicator (μ[s.indicator f | m]) := by
     simpa only [indicator_indicator, inter_self] using condExp_indicator hfs' hs
@@ -301,7 +292,7 @@ theorem integrableOn_condExpOnCover (hA : ∀ n, MeasurableSet[m] (A n)) {s : Se
     ((stronglyMeasurable_condExpOnCover hA).mono hm).aestronglyMeasurable
     ((ae_restrict_iff' (hm _ hs)).2 <|
       ae_norm_condExpOnCover_le (fun n ↦ hm _ (hA n)) fun n hfn ↦ ?_)
-  filter_upwards [indicator_condExp_indicator_ae_eq hm hs (hA n) hfs hfn] with x hx hxs hxA
+  filter_upwards [indicator_condExp_indicator_ae_eq hs (hA n) hfs hfn] with x hx hxs hxA
   simpa only [indicator_of_mem hxs, indicator_of_mem hxA] using hx
 
 /-- **Pull-out property.** Let `a` be almost everywhere strongly `m`-measurable and `Bl` a
