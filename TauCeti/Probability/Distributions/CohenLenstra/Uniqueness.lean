@@ -78,38 +78,48 @@ private theorem hasSum_toReal_mul_surjCard (hp : p.Prime) {ν : FinAbPGroupClass
   simpa only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_pow,
     ENNReal.toReal_inv] using h'
 
-/-- The normalized deviation `e(X) = |X| ^ u |Aut X| ν(X) - c_{p,u}` of `ν` from `μ_{p,u}`. -/
-private def deviation (p u : ℕ) (ν : FinAbPGroupClass → ℝ≥0∞) (X : FinAbPGroupClass) : ℝ :=
-  (ν X).toReal * ((Nat.card (toGroup p X) : ℝ) ^ u * Nat.card (toGroup p X ≃+ toGroup p X)) -
-    cohenLenstraConstant p u
+/-- The power `|X| ^ u` is positive. -/
+private theorem natCard_pow_pos (hp : p.Prime) (X : FinAbPGroupClass) :
+    0 < (Nat.card (toGroup p X) : ℝ) ^ u := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  exact pow_pos (Nat.cast_pos.2 Nat.card_pos) u
 
-/-- The weights `k(A, X) = |A| ^ u |Sur(X, A)| / (|X| ^ u |Aut X|)` of the moment equations. -/
+/-- The weight `w(X) = |X| ^ u |Aut X|`, so that `μ_{p,u}(X) = c_{p,u} / w(X)`. -/
+private def weight (p u : ℕ) (X : FinAbPGroupClass) : ℝ :=
+  (Nat.card (toGroup p X) : ℝ) ^ u * Nat.card (toGroup p X ≃+ toGroup p X)
+
+private theorem weight_pos (hp : p.Prime) (X : FinAbPGroupClass) : 0 < weight p u X := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  exact mul_pos (natCard_pow_pos hp X) (Nat.cast_pos.2 (natCard_addEquiv_pos X))
+
+/-- The normalized deviation `e(X) = w(X) ν(X) - c_{p,u}` of `ν` from `μ_{p,u}`. -/
+private def deviation (p u : ℕ) (ν : FinAbPGroupClass → ℝ≥0∞) (X : FinAbPGroupClass) : ℝ :=
+  (ν X).toReal * weight p u X - cohenLenstraConstant p u
+
+/-- The weights `k(A, X) = |A| ^ u |Sur(X, A)| / w(X)` of the moment equations. -/
 private def momentKernel (p u : ℕ) (A X : FinAbPGroupClass) : ℝ :=
-  (Nat.card (toGroup p A) : ℝ) ^ u * surjCard (toGroup p X) (toGroup p A) /
-    ((Nat.card (toGroup p X) : ℝ) ^ u * Nat.card (toGroup p X ≃+ toGroup p X))
+  (Nat.card (toGroup p A) : ℝ) ^ u * surjCard (toGroup p X) (toGroup p A) / weight p u X
 
 private theorem momentKernel_nonneg (A X : FinAbPGroupClass) : 0 ≤ momentKernel p u A X := by
-  unfold momentKernel
+  unfold momentKernel weight
   positivity
 
 private theorem momentKernel_self (hp : p.Prime) (A : FinAbPGroupClass) :
     momentKernel p u A A = 1 := by
   have : NeZero p := ⟨hp.ne_zero⟩
-  have := natCard_addEquiv_pos (p := p) A
-  rw [momentKernel, surjCard_self, div_self]
-  exact mul_ne_zero (pow_ne_zero _ (Nat.cast_ne_zero.2 Nat.card_pos.ne'))
-    (Nat.cast_ne_zero.2 this.ne')
+  rw [momentKernel, surjCard_self, ← weight, div_self (weight_pos hp A).ne']
 
 /-- The moment identity of `μ_{p,u}` at `A`: `∑_X k(A, X) = c_{p,u}⁻¹`. -/
 private theorem hasSum_momentKernel (hp : p.Prime) (A : FinAbPGroupClass) :
     HasSum (momentKernel p u A) (cohenLenstraConstant p u)⁻¹ := by
   have hc := (cohenLenstraConstant_pos hp.one_lt.ne' u).ne'
-  have hA : ((Nat.card (toGroup p A) : ℝ) ^ u) ≠ 0 := by simp [hp.ne_zero]
+  have hA := (natCard_pow_pos (u := u) hp A).ne'
   have h := (hasSum_toReal_mul_surjCard hp (surjectionMoment_cohenLenstraWeight hp u A)).mul_left
     ((Nat.card (toGroup p A) : ℝ) ^ u / cohenLenstraConstant p u)
   rw [inv_pow, div_mul_eq_mul_div, mul_inv_cancel₀ hA, one_div] at h
   convert h using 2 with X
-  rw [toReal_cohenLenstraWeight, momentKernel]
+  have hX := (weight_pos (u := u) hp X).ne'
+  rw [toReal_cohenLenstraWeight, momentKernel, ← weight]
   field_simp
 
 /-- The deviation of a measure with the moments of `μ_{p,u}` satisfies the moment equations
@@ -118,16 +128,14 @@ private theorem hasSum_deviation_mul_momentKernel (hp : p.Prime) {ν : FinAbPGro
     (hν : ∀ A, surjectionMoment p ν A = (Nat.card (toGroup p A) : ℝ≥0∞)⁻¹ ^ u)
     (A : FinAbPGroupClass) :
     HasSum (fun X ↦ deviation p u ν X * momentKernel p u A X) 0 := by
-  have hA : ((Nat.card (toGroup p A) : ℝ) ^ u) ≠ 0 := by simp [hp.ne_zero]
+  have hA := (natCard_pow_pos (u := u) hp A).ne'
   have h := ((hasSum_toReal_mul_surjCard hp (hν A)).mul_left
     ((Nat.card (toGroup p A) : ℝ) ^ u)).sub
     ((hasSum_momentKernel (u := u) hp A).mul_left (cohenLenstraConstant p u))
   rw [inv_pow, mul_inv_cancel₀ hA, mul_inv_cancel₀ (cohenLenstraConstant_pos hp.one_lt.ne' u).ne',
     sub_self] at h
   convert h using 2 with X
-  have : NeZero p := ⟨hp.ne_zero⟩
-  have := natCard_addEquiv_pos (p := p) X
-  have hX : ((Nat.card (toGroup p X) : ℝ) ^ u) ≠ 0 := by simp [hp.ne_zero]
+  have hX := (weight_pos (u := u) hp X).ne'
   rw [deviation, momentKernel]
   field_simp
 
@@ -138,15 +146,15 @@ private theorem abs_deviation_le_one (hp : p.Prime) {ν : FinAbPGroupClass → �
   have : NeZero p := ⟨hp.ne_zero⟩
   -- The term `X` of the moment of `ν` at `X` is `ν(X) |Aut X| ≤ |X| ^ (-u)`.
   have h := le_hasSum (hasSum_toReal_mul_surjCard hp (hν X)) X fun Y _ ↦ by positivity
-  have hX : (0 : ℝ) < (Nat.card (toGroup p X) : ℝ) ^ u := pow_pos (Nat.cast_pos.2 Nat.card_pos) u
+  have hX := natCard_pow_pos (u := u) hp X
   rw [surjCard_self, inv_pow] at h
   replace h := mul_le_mul_of_nonneg_right h hX.le
   rw [inv_mul_cancel₀ hX.ne'] at h
-  have h₀ : 0 ≤ (ν X).toReal * ((Nat.card (toGroup p X) : ℝ) ^ u *
-      Nat.card (toGroup p X ≃+ toGroup p X)) := by positivity
+  have h₀ : 0 ≤ (ν X).toReal * weight p u X := mul_nonneg ENNReal.toReal_nonneg (weight_pos hp X).le
   have hc₀ := cohenLenstraConstant_nonneg p u
   have hc₁ := cohenLenstraConstant_lt_one hp.ne_zero u
   rw [deviation, abs_le]
+  rw [weight] at h₀ ⊢
   constructor <;> nlinarith
 
 /-- One step of the contraction: for a measure with the moments of `μ_{p,u}`, a bound
@@ -178,7 +186,6 @@ theorem eq_cohenLenstraWeight_of_surjectionMoment_eq (hp : p.Prime) (hpu : p ≠
     (hν : ∀ A, surjectionMoment p ν A = (Nat.card (toGroup p A) : ℝ≥0∞)⁻¹ ^ u) :
     ν = cohenLenstraWeight p u := by
   set c := cohenLenstraConstant p u
-  set e := deviation p u ν
   have hc := half_lt_cohenLenstraConstant hp.one_lt.ne' hpu
   have hc₁ := cohenLenstraConstant_lt_one hp.ne_zero u
   -- The contraction constant `β = c⁻¹ - 1` lies in `[0, 1)`.
@@ -189,25 +196,21 @@ theorem eq_cohenLenstraWeight_of_surjectionMoment_eq (hp : p.Prime) (hpu : p ≠
   have hβ₁ : β < 1 := by
     rw [sub_lt_iff_lt_add, one_add_one_eq_two]
     exact inv_lt_of_inv_lt₀ two_pos hc
-  have hpow (n : ℕ) (X : FinAbPGroupClass) : |e X| ≤ β ^ n := by
+  have hpow (n : ℕ) (X : FinAbPGroupClass) : |deviation p u ν X| ≤ β ^ n := by
     induction n generalizing X with
     | zero => simpa using abs_deviation_le_one hp hν X
     | succ n ih => simpa [pow_succ] using abs_deviation_le_mul hp hν ih X
-  -- Hence `e = 0`, that is `|X| ^ u |Aut X| ν(X) = c`.
+  -- Hence `e = 0`, that is `w(X) ν(X) = c`.
   funext X
-  have he : e X = 0 := abs_nonpos_iff.1 <| ge_of_tendsto'
+  have he : deviation p u ν X = 0 := abs_nonpos_iff.1 <| ge_of_tendsto'
     (tendsto_pow_atTop_nhds_zero_of_lt_one hβ₀ hβ₁) fun n ↦ hpow n X
   -- `ν(X)` is finite, being at most the total mass `⟨Sur(-, 0)⟩_ν = 1`.
   have hfin : ν X ≠ ∞ := by
     have h0 : ∑' X, ν X = 1 := by simpa [surjectionMoment_zero_right] using hν 0
     exact ne_top_of_le_ne_top ENNReal.one_ne_top (h0 ▸ le_tsum ν X)
-  have : NeZero p := ⟨hp.ne_zero⟩
-  have hw : (0 : ℝ) < (Nat.card (toGroup p X) : ℝ) ^ u * Nat.card (toGroup p X ≃+ toGroup p X) :=
-    mul_pos (pow_pos (Nat.cast_pos.2 Nat.card_pos) u) (Nat.cast_pos.2 (natCard_addEquiv_pos X))
-  rw [cohenLenstraWeight_def, ← ENNReal.ofReal_toReal hfin]
-  congr 1
-  rw [eq_div_iff hw.ne']
-  exact sub_eq_zero.1 he
+  rw [deviation, sub_eq_zero] at he
+  rw [cohenLenstraWeight_def, ← ENNReal.ofReal_toReal hfin, ← weight,
+    ← eq_div_iff (weight_pos hp X).ne' |>.2 he]
 
 /-- **The moments determine the Cohen–Lenstra distribution**, for probability mass functions: for
 a prime `p` and `u ≥ 0` with `(p, u) ≠ (2, 0)`, a law on the isomorphism classes of finite abelian
