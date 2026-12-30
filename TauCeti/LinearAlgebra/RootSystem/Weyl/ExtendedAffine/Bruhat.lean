@@ -405,7 +405,7 @@ end Simple
 
 /-- If `f = s_{αᵢ,k} g` is shorter than `g`, for an affine reflection `s_{αᵢ,k}`, then `f 0` lies in
 the convex hull of the Weyl orbit of `g 0`. -/
-theorem apply_zero_mem_convexHull_orbit_of_eq_affineCoreflection_mul
+private theorem apply_zero_mem_convexHull_orbit_of_eq_affineCoreflection_mul
     {f g : P.extendedAffineWeylGroup} {i : ι} {k : ℤ}
     (hf : (f : N ≃ᵃ[R] N) = P.affineCoreflection i k * g)
     (hl : b.extendedAffineLength f < b.extendedAffineLength g) :
