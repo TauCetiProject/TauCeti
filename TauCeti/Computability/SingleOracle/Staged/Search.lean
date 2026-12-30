@@ -177,16 +177,10 @@ input `Nat.pair n k`, relative to every total oracle `O`. -/
 theorem exists_code_answers_apply {g : ℕ × ℕ × List ℕ → ℕ} (hg : Computable g) :
     ∃ c : Code, ∀ (O : ℕ → ℕ) n k, eval (O : ℕ →. ℕ) c (Nat.pair n k) =
       Part.some (g (n, k, (List.range k).map O)) := by
-  open Primrec in
   obtain ⟨ca, hca⟩ := exists_code_answers
-  obtain ⟨cg, hcg⟩ := exists_code_of_computable (g := fun m =>
-      g (m.unpair.1.unpair.1, m.unpair.1.unpair.2, Denumerable.ofNat (List ℕ) m.unpair.2)) <|
-    hg.comp <| Primrec.to_comp <| (fst.comp (Primrec.unpair.comp (fst.comp Primrec.unpair))).pair <|
-      (snd.comp (Primrec.unpair.comp (fst.comp Primrec.unpair))).pair <|
-        (Primrec.ofNat _).comp (snd.comp Primrec.unpair)
-  refine ⟨comp cg (pair (pair left right) ca), fun O n k => ?_⟩
-  rw [eval_comp, eval_pair, eval_pair_left_right, hca]
-  simp [hcg, Seq.seq]
+  obtain ⟨cg, hcg⟩ := exists_code_of_computable₂ hg.to₂
+  refine ⟨comp cg (pair left (pair right ca)), fun O n k => ?_⟩
+  simpa [Seq.seq, hca, encode_prod_val] using hcg (O : ℕ →. ℕ) n (k, (List.range k).map O)
 
 /-- For an option-valued computable stage function `g`, there is a single program whose evaluation
 on `n`, relative to every total oracle `O`, is the partial search `Nat.rfindOpt` returning the
