@@ -11,10 +11,9 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Analysis.Convex.BoundedOverlap
 import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Local consequences of shape regularity
@@ -263,23 +262,22 @@ theorem exists_cellDiam_pow_le_mul_volume (σ : ℝ) :
         ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
         (M.cell i).cellDiam ^ d ≤ B * volume.real (M.cell j).closedInterior := by
   obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (d := d) σ
-  let V := volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1)
-  have hV : 0 < V := measureReal_ball_pos volume _ one_pos
-  have _hk := zero_le_one.trans hκ
-  refine ⟨(κ * |σ| * 2) ^ d / V, by positivity, fun M hσ hM i j h hij ↦ ?_⟩
-  have hdiam : (M.cell i).cellDiam ≤ κ * |σ| * 2 * (M.cell j).inradius := by
-    rw [mul_assoc _ 2, ← Affine.Simplex.cellInball_def, mul_assoc]
-    apply (hcmp M hσ hM h hij).trans
-    gcongr
-    exact (hσ j).trans (mul_le_mul_of_nonneg_right (le_abs_self _) (M.cell j).cellInball_pos.le)
-  have hball := ((M.cell j).ball_incenter_inradius_subset_interior
-    (M.affineSpan_cell_eq_top j)).trans (M.cell j).interior_subset_closedInterior
-  have hvol := measureReal_mono (μ := volume) hball
-    (M.cell j).isCompact_closedInterior.measure_lt_top.ne
-  rw [Measure.addHaar_real_ball_of_pos _ _ (M.cell j).inradius_pos,
-    finrank_euclideanSpace_fin] at hvol
-  apply (pow_le_pow_left₀ (M.cell i).cellDiam_nonneg hdiam d).trans
-  rw [mul_pow, div_mul_eq_mul_div, le_div_iff₀ hV, mul_assoc]
-  exact mul_le_mul_of_nonneg_left hvol (by positivity)
+  have _hκ := zero_le_one.trans hκ
+  refine ⟨κ ^ d * ((2 * |σ|) ^ d / volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1)),
+    by positivity, fun M hσ hM i j h hij ↦ ?_⟩
+  have hvol : 0 < volume.real (M.cell j).closedInterior :=
+    ENNReal.toReal_pos (Measure.measure_pos_of_nonempty_interior volume
+      ((M.cell j).interior_closedInterior_nonempty finrank_euclideanSpace_fin)).ne'
+      (M.cell j).isCompact_closedInterior.measure_lt_top.ne
+  have hj := (M.cell j).cellDiam_pow_div_measureReal_closedInterior_le volume (hσ j)
+  rw [← abs_of_pos ((M.cell j).pos_of_cellDiam_le_mul_cellInball (hσ j)),
+    div_le_iff₀ hvol] at hj
+  calc (M.cell i).cellDiam ^ d
+      ≤ (κ * (M.cell j).cellDiam) ^ d :=
+        pow_le_pow_left₀ (M.cell i).cellDiam_nonneg (hcmp M hσ hM h hij) d
+    _ = κ ^ d * (M.cell j).cellDiam ^ d := mul_pow _ _ _
+    _ ≤ _ := by
+      rw [mul_assoc]
+      gcongr
 
 end TauCeti.SimplicialMesh
