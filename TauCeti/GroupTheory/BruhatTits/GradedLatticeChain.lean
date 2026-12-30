@@ -93,8 +93,9 @@ theorem smul_mem_iff (t : Kˣ) {L : fullLattices O K V} : t • L ∈ C.chain �
 /-- On the chain, the grade reverses the order of inclusion. -/
 @[simp]
 theorem grade_le_grade_iff {L M : fullLattices O K V} (hL : L ∈ C.chain) (hM : M ∈ C.chain) :
-    C.grade L ≤ C.grade M ↔ M ≤ L :=
-  (C.isChain.le_iff_le_of_strictMonoOn C.strictAntiOn.dual_right hM hL).symm
+    C.grade L ≤ C.grade M ↔ M ≤ L := by
+  simpa only [Function.comp_apply, OrderDual.toDual_le_toDual] using
+    (C.isChain.le_iff_le_of_strictMonoOn C.strictAntiOn.dual_right hM hL).symm
 
 /-- On the chain, grades detect strict inclusion in reverse order. -/
 @[simp]
@@ -103,9 +104,8 @@ theorem grade_lt_grade_iff {L M : fullLattices O K V} (hL : L ∈ C.chain) (hM :
   simp only [lt_iff_le_not_ge, C.grade_le_grade_iff hL hM, C.grade_le_grade_iff hM hL]
 
 /-- A grade determines at most one member of the chain. -/
-theorem grade_injOn : Set.InjOn C.grade C.chain := by
-  have hinj := C.isChain.injOn_of_strictMonoOn C.strictAntiOn.dual_right
-  exact hinj
+theorem grade_injOn : Set.InjOn C.grade C.chain :=
+  (C.isChain.injOn_of_strictMonoOn C.strictAntiOn.dual_right).of_comp
 
 /-- A linear automorphism transports the chain and pulls the grade back by its inverse. -/
 instance : SMul (V ≃ₗ[K] V) (GradedLatticeChain O K V) where
