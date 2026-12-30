@@ -10,7 +10,6 @@ public import TauCeti.Examples.Analysis.Matrix.IndefiniteUnitaryGroup.Lattice
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Neat
 import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 import TauCeti.LinearAlgebra.End.FiniteOrder
-import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # Examples of neat and non-neat subgroups of `PU(1, q)`
@@ -130,8 +129,7 @@ theorem not_isNeat_zpowers_gamma : ¬ IsNeat (Subgroup.zpowers gamma) := by
   rw [isNeat_zpowers_iff]
   refine LinearMap.GeneralLinearGroup.not_isNeat_of_neg_one_mem_eigenvalueSubgroup ?_
   have h (z : ℂˣ) (hz : HasEigenvalue (innerAut gamma).toLinearMap (z : ℂ)) :
-      z ∈ LinearMap.GeneralLinearGroup.eigenvalueSubgroup
-        (LinearMap.GeneralLinearGroup.ofLinearEquiv (innerAut gamma).toLinearEquiv) :=
+      z ∈ LinearMap.GeneralLinearGroup.eigenvalueSubgroup (innerAutGL gamma) :=
     LinearMap.GeneralLinearGroup.mem_eigenvalueSubgroup_of_hasEigenvalue (by simpa using hz)
   have h1 : Complex.I / (1 / 2) ≠ 0 := by simp
   have h2 : Complex.I / 2 ≠ 0 := by simp
@@ -194,14 +192,11 @@ theorem isNeat_zpowers_gamma_sq : IsNeat (Subgroup.zpowers (gamma ^ 2)) := by
     · exact key _ (by simp) 1 (by rw [div_pow, Complex.I_sq]; norm_num)
     · exact key _ (by simp) (-1) (by rw [div_pow, Complex.I_sq]; norm_num)
     · exact key _ (by simp) 0 (by simp)
-  have hpow : LinearMap.GeneralLinearGroup.ofLinearEquiv (innerAut (gamma ^ 2)).toLinearEquiv =
-      LinearMap.GeneralLinearGroup.ofLinearEquiv (innerAut gamma).toLinearEquiv ^ 2 := by
-    refine Units.ext ?_
-    simp [map_pow, AlgEquiv.pow_toLinearMap]
-  rw [isNeat_zpowers_iff, hpow]
+  rw [isNeat_zpowers_iff, map_pow]
   refine LinearMap.GeneralLinearGroup.isNeat_pow_of_eigenvalueSubgroup_le (A := A) ?_ ?_
-  · rintro z ⟨k, hk⟩ hfin
-    have hk : u ^ k = z ^ 2 := hk
+  · intro z hz hfin
+    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (Subgroup.mem_comap.mp hz)
+    rw [powMonoidHom_apply] at hk
     have hu : ¬ IsOfFinOrder u := fun h ↦ by
       have := (Units.isOfFinOrder_val.mpr h).norm_eq_one
       norm_num [u] at this
