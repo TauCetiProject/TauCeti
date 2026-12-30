@@ -329,7 +329,7 @@ variable (D) in
 /-- The canonical equivalence of an absolute root datum with itself is the identity. -/
 @[simp]
 theorem comparison_self : D.comparison D = Equiv.id D.rootDatum :=
-  comparison_eq_iff.mpr ⟨D.isConjugation_id, by rw [← Equiv.one_eq_id, Base.map_one]⟩
+  comparison_eq_iff.mpr ⟨D.isConjugation_id, D.base.map_id⟩
 
 variable (D D' D'') in
 /-- **The canonical equivalences are compatible with composition.** -/

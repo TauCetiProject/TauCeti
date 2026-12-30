@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.Algebra.Group.FreeAbelianCharacter
+import TauCeti.LinearAlgebra.RootSystem.EquivComp
 
 /-!
 # Bases of root pairings
@@ -31,7 +32,8 @@ automorphisms of root pairings.
 * `RootPairing.Base.existsUnique_monoidHom_apply_ofAdd_root`: when the coefficient ring has
   characteristic zero and the roots span the lattice, a homomorphism out of it is freely determined
   by its values on the simple roots.
-* `RootPairing.Base.map_comp`: transport of bases along equivalences is functorial.
+* `RootPairing.Base.map_id` and `RootPairing.Base.map_comp`: transport of bases along equivalences
+  is functorial.
 * `RootPairing.Base.map_one` and `RootPairing.Base.map_mul`: transporting bases is an action of the
   automorphism group. `RootPairing.Base.map_eq_of_forall_mem_support` says an automorphism
   permuting the simple roots fixes the base, and `RootPairing.Base.mem_support_indexEquiv_iff` says
@@ -88,12 +90,17 @@ protected theorem map_comp {ι₂ M₂ N₂ ι₃ M₃ N₃ : Type*} [AddCommGro
   ext i
   simp [Finset.image_image]
 
-/-- Transporting a base along the identity automorphism does nothing. -/
+/-- Transporting a base along the identity equivalence does nothing. -/
 @[simp]
-protected theorem map_one (b : P.Base) : b.map (1 : P.Aut) = b := by
+protected theorem map_id (b : P.Base) : b.map (RootPairing.Equiv.id P) = b := by
   classical
   ext i
   simp
+
+/-- Transporting a base along the identity automorphism does nothing. -/
+@[simp]
+protected theorem map_one (b : P.Base) : b.map (1 : P.Aut) = b := by
+  rw [Equiv.one_eq_id, Base.map_id]
 
 /-- Transporting a base along a product of automorphisms transports it along each factor in turn,
 the right-hand factor first. -/
