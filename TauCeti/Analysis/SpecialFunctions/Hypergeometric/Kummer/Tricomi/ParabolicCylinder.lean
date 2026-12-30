@@ -42,6 +42,7 @@ every `a`.
 
 * `Complex.exp_two_mul_sub_log_two`: `e^{2w − log 2} = (e^w)²/2`, the argument `z²/2` on the
   logarithmic plane.
+* `Complex.log_sq_div_two`: `log (z²/2) = 2 log z − log 2` for `z ≠ 0` with `−π/2 < arg z ≤ π/2`.
 * `Complex.kummerULog_one_half_eq_parabolicCylinderU`,
   `Complex.kummerULog_three_halves_eq_parabolicCylinderU`: DLMF 13.6.12–13.6.13 on the
   logarithmic plane, for all `a` and `w`.
@@ -141,7 +142,7 @@ theorem kummerULog_three_halves_eq_parabolicCylinderU (a w : ℂ) :
 
 /-- For `z ≠ 0` with `−π/2 < arg z ≤ π/2`, the principal logarithm of `z²/2` is
 `2 log z − log 2`. -/
-private theorem log_sq_div_two {z : ℂ} (hz : z ≠ 0) (h₁ : -(π / 2) < arg z) (h₂ : arg z ≤ π / 2) :
+theorem log_sq_div_two {z : ℂ} (hz : z ≠ 0) (h₁ : -(π / 2) < arg z) (h₂ : arg z ≤ π / 2) :
     log (z ^ 2 / 2) = 2 * log z - log 2 := by
   have h := log_div_ofReal two_pos (pow_ne_zero 2 hz)
   rwa [ofReal_log zero_le_two, ofReal_ofNat, log_sq h₁ h₂] at h
