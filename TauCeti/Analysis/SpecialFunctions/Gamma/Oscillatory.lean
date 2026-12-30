@@ -12,6 +12,7 @@ import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.OneAddSq
 import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexPower
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Damped
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Integral.CpowLaplace
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 
@@ -38,7 +39,7 @@ The generalized Fresnel integrals (DLMF 5.9.8–5.9.9) follow by the substitutio
 
 For `Re z < 1` and `t > 0` the power `t^(z-1)` is a Gamma mixture of exponentials,
 `t^(z-1) = Γ(1 - z)⁻¹ ∫₀^∞ s^(-z) e^(-ts) ds`
-(`Complex.integral_Ioi_cpow_mul_exp_neg_mul` with `α = -z`).
+(`Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos` with `s = 1 - z`).
 Exchanging the integrals over `(0, R)` and `(0, ∞)` by `Complex.integral_Ioi_cpow_neg_smul`
 leaves the damped integrals `∫₀^R e^(-ts) cos t dt` and
 `∫₀^R e^(-ts) sin t dt`, which are elementary. Dominated convergence as `R → ∞` leaves the Mellin
@@ -157,15 +158,14 @@ theorem tendsto_integral_cpow_mul_cos {z : ℂ} (h₀ : 0 < z.re) (h₁ : z.re <
     ring
   have hlim := tendsto_integral_cpow_neg_mul_kernel h₁ (fun s ↦ s)
     (q := fun s R ↦ s * Real.cos R - Real.sin R) (fun _ ↦ by fun_prop)
-    (fun s R hs ↦ (abs_sub _ _).trans (add_le_add (by
-      rw [abs_mul, abs_of_pos hs]; exact mul_le_of_le_one_right hs.le (Real.abs_cos_le_one R))
-      (Real.abs_sin_le_one R)))
+    (fun s R hs ↦ by
+      simpa [abs_of_pos hs, sub_eq_add_neg] using Real.abs_mul_cos_add_mul_sin_le s (-1) R)
   rw [hM] at hlim
   rw [Gamma_mul_cos_pi_mul_div_two (z := z) fun n hn ↦
     TauCeti.ne_intCast_of_mem_Ioo_zero_one ⟨h₀, h₁⟩ n (by simp [hn])]
   refine (hlim.const_mul _).congr' ?_
   filter_upwards [eventually_ge_atTop 0] with R hR
-  rw [integral_cpow_mul_eq_integral_laplace_on_interval h₁ hR
+  rw [intervalIntegral_cpow_mul_eq_inv_Gamma_mul_integral_Ioi h₁ hR
     (integrableOn_cpow_mul_Ioc (a := 0) (by linarith)
       R Real.measurable_cos.aestronglyMeasurable
       (fun t _ ↦ by simpa using Real.abs_cos_le_one t))]
@@ -188,15 +188,14 @@ theorem tendsto_integral_cpow_mul_sin {z : ℂ} (h₀ : -1 < z.re) (h₁ : z.re 
     ring
   have hlim := tendsto_integral_cpow_neg_mul_kernel h₁ (fun _ ↦ 1)
     (q := fun s R ↦ s * Real.sin R + Real.cos R) (fun _ ↦ by fun_prop)
-    (fun s R hs ↦ (abs_add_le _ _).trans (add_le_add (by
-      rw [abs_mul, abs_of_pos hs]; exact mul_le_of_le_one_right hs.le (Real.abs_sin_le_one R))
-      (Real.abs_cos_le_one R)))
+    (fun s R hs ↦ by
+      simpa [abs_of_pos hs, add_comm] using Real.abs_mul_cos_add_mul_sin_le 1 s R)
   rw [hM] at hlim
   rw [show (π : ℂ) / (2 * Gamma (1 - z) * cos (π * z / 2)) =
     (Gamma (1 - z))⁻¹ * (π / (2 * cos (π * z / 2))) by ring]
   refine (hlim.const_mul _).congr' ?_
   filter_upwards [eventually_ge_atTop 0] with R hR
-  rw [integral_cpow_mul_eq_integral_laplace_on_interval h₁ hR
+  rw [intervalIntegral_cpow_mul_eq_inv_Gamma_mul_integral_Ioi h₁ hR
     (integrableOn_cpow_mul_Ioc (a := 1) (by linarith)
       R Real.measurable_sin.aestronglyMeasurable (fun t ht ↦ by
         simpa [abs_of_pos ht.1] using Real.abs_sin_le_abs (x := t)))]

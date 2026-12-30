@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.Analysis.MellinTransform
+import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 import TauCeti.MeasureTheory.Integral.Prod.Marginal
 
@@ -33,9 +34,7 @@ adapts B. Braams's `integral_rpow_mul_eq` from `lean-DLMF`,
 
 ## Main results
 
-* `Complex.integral_cpow_mul_eq_integral_laplace_on_interval`: the finite-interval exchange.
-* `Complex.integral_Ioi_cpow_mul_exp_neg_mul`: Euler's integral
-  `∫ s in Ioi 0, s ^ α * exp (-(x * s)) = x ^ (-(α + 1)) * Γ(α + 1)`.
+* `Complex.intervalIntegral_cpow_mul_eq_inv_Gamma_mul_integral_Ioi`: the finite-interval exchange.
 * `Complex.integrable_cpow_mul_exp_neg_mul_smul_prod`: the joint integrand of the Gamma-mixture
   representation is integrable on the product of two half-lines.
 * `Complex.integral_Ioi_cpow_neg_smul`: the exchange identity displayed above.
@@ -50,17 +49,6 @@ open MeasureTheory Set
 namespace Complex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {α : ℂ} {g : ℝ → E}
-
-/-- **Euler's integral with a complex exponent**: for `-1 < Re α` and `0 ≤ x`,
-`∫ s in Ioi 0, s ^ α * exp (-(x * s)) = x ^ (-(α + 1)) * Γ(α + 1)`. At `x = 0` both sides are `0`:
-the integral diverges, and `0 ^ (-(α + 1)) = 0`. -/
-theorem integral_Ioi_cpow_mul_exp_neg_mul (hα : -1 < α.re) {x : ℝ} (hx : 0 ≤ x) :
-    ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ α * (Real.exp (-(x * s)) : ℂ) =
-      (x : ℂ) ^ (-(α + 1)) * Gamma (α + 1) := by
-  have h := TauCeti.integral_multHaar_cpow_mul_exp_neg_mul hx (z := α + 1) (by simp; linarith)
-  have hm := TauCeti.integral_multHaar_cpow_smul (fun s ↦ (Real.exp (-(x * s)) : ℂ)) (α + 1)
-  simp only [mellin, add_sub_cancel_right, smul_eq_mul] at hm
-  exact hm.symm.trans h
 
 /-- For `-1 < Re α`, the joint integrand `(x, s) ↦ s ^ α exp (-x s) • g x` is
 integrable on the product of two positive half-lines whenever `x ↦ x ^ (-(α + 1)) • g x` is
@@ -102,8 +90,11 @@ theorem integral_Ioi_cpow_neg_smul (hα : -1 < α.re)
     _ = ∫ x in Ioi (0 : ℝ), (Gamma (α + 1))⁻¹ •
           (∫ s in Ioi (0 : ℝ), (s : ℂ) ^ α * (Real.exp (-(x * s)) : ℂ)) • g x := by
       refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
-      rw [integral_Ioi_cpow_mul_exp_neg_mul hα hx.le, smul_smul,
-        mul_left_comm, inv_mul_cancel₀ hΓ, mul_one]
+      have h := integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos (s := α + 1) (z := x)
+        (by simp; linarith) hx
+      rw [add_sub_cancel_right] at h
+      simp only [ofReal_exp, ofReal_neg, ofReal_mul]
+      rw [h, smul_smul, inv_mul_cancel_left₀ hΓ]
     _ = (Gamma (α + 1))⁻¹ • ∫ s in Ioi (0 : ℝ), ∫ x in Ioi (0 : ℝ),
           ((s : ℂ) ^ α * (Real.exp (-(x * s)) : ℂ)) • g x := by
       rw [integral_smul, Integrable.integral_smul_eq_integral_integral_smul
@@ -116,7 +107,7 @@ theorem integral_Ioi_cpow_neg_smul (hα : -1 < α.re)
 /-- For `Re z < 1`, `R ≥ 0` and `t^(z-1) g t` integrable on `(0, R]`, the Gamma mixture
 `t^(z-1) = Γ(1 - z)⁻¹ ∫₀^∞ s^(-z) e^(-ts) ds` gives
 `∫₀^R t^(z-1) g t dt = Γ(1 - z)⁻¹ ∫₀^∞ s^(-z) ∫₀^R e^(-ts) g t dt ds`. -/
-theorem integral_cpow_mul_eq_integral_laplace_on_interval {z : ℂ} (hz : z.re < 1)
+theorem intervalIntegral_cpow_mul_eq_inv_Gamma_mul_integral_Ioi {z : ℂ} (hz : z.re < 1)
     {R : ℝ} (hR : 0 ≤ R) {g : ℝ → ℝ}
     (hint : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) * g t) (Ioc 0 R)) :
     ∫ t in (0 : ℝ)..R, (t : ℂ) ^ (z - 1) * g t = (Gamma (1 - z))⁻¹ *
