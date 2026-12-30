@@ -228,6 +228,15 @@ theorem continuous_hamiltonian : Continuous (hamiltonian b) := by
     (CurrentAlgebra.hasBasis_nhds_zero k L).tendsto_iff LaurentCoordinateAlgebra.hasBasis_nhds_zero]
   exact fun N _ ↦ ⟨N, trivial, fun x hx ↦ proj_hamiltonian_eq_zero b hx⟩
 
+/-- The map `x ↦ H_x` from the currents to the functions on connections, as a continuous linear
+map. -/
+def hamiltonianCLM : currentAlgebra k L →L[k] LaurentCoordinateAlgebra ι k :=
+  ⟨hamiltonian b, continuous_hamiltonian b⟩
+
+/-- The continuous linear map `hamiltonianCLM` takes a current `x` to `H_x`. -/
+@[simp]
+theorem coe_hamiltonianCLM : ⇑(hamiltonianCLM b) = hamiltonian b := (rfl)
+
 /-- Continuous homomorphisms from the functions on connections to a Hausdorff algebra are determined
 by their values on the linear functions `H_x`. -/
 theorem algHom_ext_of_forall_hamiltonian {S : Type*} [Semiring S] [Algebra k S] [TopologicalSpace S]

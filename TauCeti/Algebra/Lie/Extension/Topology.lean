@@ -136,8 +136,8 @@ theorem continuous_extendLinearMap {N : Type*} [AddCommMonoid N] [Module R N] [T
   filter_upwards [(isLocallyConstant_snd c).eventually_eq v] with w hw
   rw [extendLinearMap_apply, hw, Function.comp_apply]
 
-/-- The continuous linear map `x + a K ↦ f x + a • n` on a central extension by `R`, for a continuous
-linear map `f` on `L` and a value `n` at the central element `K`. -/
+/-- The continuous linear map `x + a K ↦ f x + a • n` on a central extension by `R`, for a
+continuous linear map `f` on `L` and a value `n` at the central element `K`. -/
 def extendContinuousLinearMap {N : Type*} [AddCommMonoid N] [Module R N] [TopologicalSpace N]
     [SeparatelyContinuousAdd N] (c : twoCocycle R L (TrivialLieModule R L R)) (f : L →L[R] N)
     (n : N) : ofTwoCocycle c →L[R] N :=

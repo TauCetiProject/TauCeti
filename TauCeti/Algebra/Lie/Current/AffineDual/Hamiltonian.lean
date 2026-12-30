@@ -91,7 +91,7 @@ local notation "ĝ" => LieAlgebra.ofTwoCocycle cκ
 central extension of level `κ`: the restriction of the linear function `v` on the dual of the
 extension to the hyperplane of level one. -/
 def affineHamiltonian : ĝ →L[k] LaurentCoordinateAlgebra ι k :=
-  extendContinuousLinearMap cκ ⟨hamiltonian b, continuous_hamiltonian b⟩ 1
+  extendContinuousLinearMap cκ (hamiltonianCLM b) 1
 
 /-- The function of an element of the extension in terms of its two coordinates. -/
 theorem affineHamiltonian_apply (v : ĝ) :
@@ -115,7 +115,7 @@ theorem affineHamiltonian_centralElement :
 /-- The restriction of `v ↦ H_v` to the currents is `x ↦ H_x`. -/
 @[simp]
 theorem affineHamiltonian_comp_inl :
-    (affineHamiltonian b hκ hκs).comp (inl cκ) = ⟨hamiltonian b, continuous_hamiltonian b⟩ :=
+    (affineHamiltonian b hκ hκs).comp (inl cκ) = hamiltonianCLM b :=
   extendContinuousLinearMap_comp_inl cκ _ _
 
 /-- **The affine Poisson bracket is the Lie–Poisson bracket** of the dual of the central extension,
