@@ -22,6 +22,10 @@ other. If a preconnected subset `c` of `D` cuts `D` into two separated sets `a` 
 `c ∪ b` is preconnected (`IsPreconnected.union_of_sdiff_eq_union`, and
 `IsPreconnected.union_of_compl_eq_union` for a preconnected space).
 
+It also follows that, in a preconnected space, the complement of an open set `u` is preconnected as
+soon as some preconnected subset of it has a closure containing the frontier of `u`
+(`IsPreconnected.compl_of_frontier_subset_closure`).
+
 ## References
 
 * K. Kuratowski, _Topology_, Volume II, Academic Press, 1968: §46, II, Theorem 4 and §46, III,
@@ -68,6 +72,21 @@ theorem union_of_sdiff_eq_union (hD : IsPreconnected D) (hc : IsPreconnected c) 
 theorem union_of_compl_eq_union [PreconnectedSpace X] (hc : IsPreconnected c) (h : cᶜ = a ∪ b)
     (ha : Disjoint (closure a) b) (hb : Disjoint a (closure b)) : IsPreconnected (c ∪ b) :=
   isPreconnected_univ.union_of_sdiff_eq_union hc (subset_univ c) (compl_eq_univ_sdiff c ▸ h) ha hb
+
+/-- In a preconnected space, let `u` be an open set and `t` a preconnected set disjoint from `u`
+whose closure contains the frontier of `u`. Then the complement of `u` is preconnected. -/
+theorem compl_of_frontier_subset_closure [PreconnectedSpace X] {u t : Set X}
+    (ht : IsPreconnected t) (hu : IsOpen u) (hut : Disjoint u t) (h : frontier u ⊆ closure t) :
+    IsPreconnected uᶜ := by
+  -- The complement of `closure t` consists of the separated sets `u` and `(u ∪ closure t)ᶜ`.
+  have hd : Disjoint u (closure t) := hut.closure_right hu
+  have hu' : closure u ⊆ u ∪ closure t :=
+    closure_eq_self_union_frontier u ▸ union_subset_union_right u h
+  have key := ht.closure.union_of_compl_eq_union (a := u) (b := (u ∪ closure t)ᶜ) (by grind)
+    (disjoint_compl_right.mono_left hu')
+    ((disjoint_compl_right.mono_left subset_union_left).closure_right hu)
+  convert key using 1
+  grind
 
 /-- If `s` is a preconnected subset of a preconnected set `D`, then removing from `D` a connected
 component of `D \ s` leaves a preconnected set. -/

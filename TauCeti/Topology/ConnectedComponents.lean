@@ -26,6 +26,7 @@ import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Topology.Clopen
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Connected.Basic
+import TauCeti.Topology.Connected.Complement
 
 /-!
 # Connected components
@@ -1071,59 +1072,13 @@ theorem frequently_notMem_nhdsLT_of_isLeast_connectedComponentIn {α : Type*}
   obtain ⟨m, hbm, hma⟩ := exists_between hb
   exact (ha.2 (hIoc ⟨hbm, hma.le⟩)).not_gt hma
 
-/-- In a preconnected space, let `t` and `t'` be closed sets covering the complement of a set `U`
-whose frontier is nonempty, and disjoint on `Uᶜ`. If `t'` misses the frontier of `U`, then it
-misses `Uᶜ`. -/
-private theorem compl_inter_eq_empty_of_frontier_inter_eq_empty [PreconnectedSpace X] {U : Set X}
-    {p : X} (hp : p ∈ frontier U) {t t' : Set X} (ht : IsClosed t) (ht' : IsClosed t')
-    (hcov : Uᶜ ⊆ t ∪ t') (hdisj : Uᶜ ∩ (t ∩ t') = ∅) (hft' : frontier U ∩ t' = ∅) :
-    Uᶜ ∩ t' = ∅ := by
-  -- a point of `t'` in the closure of `U` lies in its interior, as `t'` misses the frontier
-  have hint {x : X} (hxt' : x ∈ t') (hxc : x ∈ closure U) : x ∈ interior U :=
-    of_not_not fun hxi ↦ (eq_empty_iff_forall_notMem.1 hft') x
-      ⟨(⟨hxc, hxi⟩ : x ∈ closure U \ interior U), hxt'⟩
-  have hcl : Uᶜ ∩ t' = (interior U)ᶜ ∩ t' := by
-    ext x
-    exact ⟨fun hx ↦ ⟨fun hxi ↦ hx.1 (interior_subset hxi), hx.2⟩,
-      fun hx ↦ ⟨fun hxU ↦ hx.1 (hint hx.2 (subset_closure hxU)), hx.2⟩⟩
-  have hop : Uᶜ ∩ t' = (closure U)ᶜ ∩ tᶜ := by
-    ext x
-    refine ⟨fun hx ↦ ⟨fun hxc ↦ hx.1 (interior_subset (hint hx.2 hxc)), fun hxt ↦ ?_⟩,
-      fun hx ↦ ?_⟩
-    · exact (eq_empty_iff_forall_notMem.1 hdisj) x ⟨hx.1, hxt, hx.2⟩
-    · have hxU : x ∉ U := fun hxU ↦ hx.1 (subset_closure hxU)
-      exact ⟨hxU, (hcov hxU).resolve_left hx.2⟩
-  have hclo : IsClopen (Uᶜ ∩ t') :=
-    ⟨hcl ▸ isOpen_interior.isClosed_compl.inter ht',
-      hop ▸ isClosed_closure.isOpen_compl.inter ht.isOpen_compl⟩
-  by_contra hne
-  have huniv := hclo.eq_univ (ne_empty_iff_nonempty.1 hne)
-  exact (eq_empty_iff_forall_notMem.1 hft') p ⟨hp, (huniv ▸ mem_univ p : p ∈ Uᶜ ∩ t').2⟩
-
 /-- **An open set with preconnected frontier has preconnected complement**, in a preconnected
 space.
 
 Openness is needed: in `ℝ` the frontier of `{0}` is `{0}`, while `{0}ᶜ` is disconnected. -/
 theorem isPreconnected_compl_of_isPreconnected_frontier [PreconnectedSpace X] {U : Set X}
-    (hU : IsOpen U) (hf : IsPreconnected (frontier U)) : IsPreconnected Uᶜ := by
-  rcases (frontier U).eq_empty_or_nonempty with h | ⟨p, hp⟩
-  · rcases frontier_eq_empty_iff.mp h with rfl | rfl
-    · simpa using isPreconnected_univ
-    · simpa using isPreconnected_empty
-  have hfU : frontier U ⊆ Uᶜ := fun x hx ↦ by rw [hU.frontier_eq] at hx; exact hx.2
-  rw [isPreconnected_closed_iff]
-  intro t t' ht ht' hcov ⟨a, haU, hat⟩ ⟨b, hbU, hbt'⟩
-  by_contra hne
-  have hdisj : Uᶜ ∩ (t ∩ t') = ∅ := not_nonempty_iff_eq_empty.1 hne
-  have hboth : ¬((frontier U ∩ t).Nonempty ∧ (frontier U ∩ t').Nonempty) := fun ⟨h1, h2⟩ ↦ by
-    obtain ⟨x, hx⟩ := isPreconnected_closed_iff.1 hf t t' ht ht' (hfU.trans hcov) h1 h2
-    exact (eq_empty_iff_forall_notMem.1 hdisj) x ⟨hfU hx.1, hx.2⟩
-  by_cases hft' : (frontier U ∩ t').Nonempty
-  · have hft : frontier U ∩ t = ∅ := not_nonempty_iff_eq_empty.1 fun h ↦ hboth ⟨h, hft'⟩
-    exact (eq_empty_iff_forall_notMem.1 (compl_inter_eq_empty_of_frontier_inter_eq_empty hp
-      ht' ht (by rwa [union_comm]) (by rwa [inter_comm t' t]) hft)) a ⟨haU, hat⟩
-  · exact (eq_empty_iff_forall_notMem.1 (compl_inter_eq_empty_of_frontier_inter_eq_empty hp
-      ht ht' hcov hdisj (not_nonempty_iff_eq_empty.1 hft'))) b ⟨hbU, hbt'⟩
+    (hU : IsOpen U) (hf : IsPreconnected (frontier U)) : IsPreconnected Uᶜ :=
+  hf.compl_of_frontier_subset_closure hU (disjoint_frontier_iff_isOpen.2 hU).symm subset_closure
 
 /-- Let `s` be a closed set and, for each `x ∈ s`, let `V x` be a neighbourhood of `x` whose
 punctured version `V x \ {x}` avoids `s`. Removing `s` from an open set `w` and adjoining the
