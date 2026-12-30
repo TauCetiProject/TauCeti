@@ -119,16 +119,16 @@ theorem one_le_depth_homology {i : ℕ} (hi : 0 < i) (hdepthi : 1 ≤ depth (C.X
       (depth_min_snd_trd_add_one_le_fst_of_exact _ _
         (LinearMap.exact_subtype_mkQ (LinearMap.ker S.g.hom))
         (Submodule.injective_subtype _) (Submodule.mkQ_surjective _))
-  -- The boundaries, the image of `Cₖ₊₂`, have depth at least `k + 2`.
+  -- The boundaries inside the cycles are isomorphic to the image of `Cₖ₊₂` in `Cₖ₊₁`, so they have
+  -- depth at least `k + 2`.
   have hboundaries : ((k + 2 : ℕ) : ℕ∞) ≤
       depth (ModuleCat.of R (LinearMap.range S.moduleCatToCycles)) := by
-    refine le_trans (le_inf (hdepth (k + 2) (by omega)) ?_)
-      (depth_min_depth_ker_sub_one_le_depth_range S.moduleCatToCycles)
-    rw [LinearMap.ker_codRestrict, HomologicalComplex.shortComplexFunctor'_obj_f,
-      ← (C.exactAt_iff_range_eq_ker (i := k + 3) (k := k + 1) (by simp) (by simp)).1
-        (hexact (k + 2) (by omega))]
-    exact ENat.le_sub_of_add_le_right ENat.one_ne_top
-      (by exact_mod_cast C.le_depth_range_d hdepth hexact (j := k + 2) (by omega))
+    have hle : LinearMap.range S.f.hom ≤ LinearMap.ker S.g.hom :=
+      LinearMap.range_le_ker_iff.2 (ModuleCat.hom_ext_iff.1 S.zero)
+    rw [LinearMap.range_codRestrict,
+      depth_eq_of_iso (Submodule.comapSubtypeEquivOfLe hle).toModuleIso,
+      HomologicalComplex.shortComplexFunctor'_obj_f]
+    exact C.le_depth_range_d hdepth hexact le_rfl
   refine le_trans (le_inf hcycles ?_)
     (depth_min_snd_fst_sub_one_le_trd_of_exact _ _
       (LinearMap.exact_subtype_mkQ (LinearMap.range S.moduleCatToCycles))
