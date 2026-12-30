@@ -46,6 +46,8 @@ Uniqueness among valid types is supplied by `TauCeti.DynkinType.eq_of_valid_of_f
 
 * `TauCeti.IsFiniteType.existsUnique_dynkinType`: every nonempty connected finite-type Cartan matrix
   has a unique valid Dynkin type.
+* `TauCeti.IsFiniteType.existsUnique_dynkinType_of_isSimplyLaced`: when the matrix is moreover
+  simply laced, it has a unique valid simply-laced Dynkin type, of type `A`, `D` or `E`.
 * `TauCeti.existsUnique_dynkinType`: the Cartan-Killing classification for irreducible reduced
   crystallographic finite root systems.
 * `TauCeti.classifiedDynkinType`: the selected type as data, with
@@ -121,6 +123,21 @@ theorem existsUnique_dynkinType (h : IsFiniteType A) (hconn : (diagramGraph A).C
         refine ⟨.A (Fintype.card B), ⟨DynkinType.valid_A.mpr hcard, e, he⟩, fun s hs ↦ ?_⟩
         exact DynkinType.eq_of_valid_of_forall_eq hs.1 (DynkinType.valid_A.mpr hcard)
           hs.2.choose e hs.2.choose_spec he
+
+/-- **The classification of simply-laced finite-type Cartan matrices.** Every nonempty connected
+finite-type simply-laced matrix agrees, after a simultaneous relabelling of its rows and columns,
+with the standard Cartan matrix of a unique valid simply-laced Dynkin type: one of type `A`, `D` or
+`E`. Uniqueness among all valid types is `TauCeti.IsFiniteType.existsUnique_dynkinType`. -/
+theorem existsUnique_dynkinType_of_isSimplyLaced (h : IsFiniteType A)
+    (hconn : (diagramGraph A).Connected) (hsl : A.IsSimplyLaced) :
+    ∃! t : DynkinType, t.Valid ∧ t.IsSimplyLaced ∧
+      ∃ e : B ≃ Fin t.rank, ∀ i j, A i j = t.cartanMatrix (e i) (e j) := by
+  obtain ⟨t, ⟨ht, e, he⟩, huniq⟩ := h.existsUnique_dynkinType hconn
+  have hsl' : t.cartanMatrix.IsSimplyLaced := fun i j hij ↦ by
+    have hentry := hsl (e.symm.injective.ne hij)
+    simpa only [he, e.apply_symm_apply] using hentry
+  exact ⟨t, ⟨ht, (DynkinType.isSimplyLaced_cartanMatrix_iff_of_valid ht).mp hsl', e, he⟩,
+    fun s hs ↦ huniq s ⟨hs.1, hs.2.2⟩⟩
 
 end IsFiniteType
 

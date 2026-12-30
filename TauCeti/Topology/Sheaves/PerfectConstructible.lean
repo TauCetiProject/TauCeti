@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
+public import TauCeti.CategoryTheory.ObjectProperty.Shift
 public import TauCeti.Topology.Sheaves.DerivedPullback
 public import TauCeti.Topology.Sheaves.Stalks.OnePoint
 public import TauCeti.Topology.Stratification.Constructible
@@ -94,6 +95,16 @@ theorem isPerfectConstant_iff {K : DerivedCategory (X.Sheaf (ModuleCat.{u} Λ))}
 instance : ObjectProperty.IsClosedUnderIsomorphisms (IsPerfectConstant (Λ := Λ) (X := X)) :=
   inferInstanceAs (ObjectProperty.IsClosedUnderIsomorphisms (ObjectProperty.map (IsPerfect Λ)
     (constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).mapDerivedCategory))
+
+instance : ObjectProperty.IsStableUnderShift (IsPerfectConstant (Λ := Λ) (X := X)) ℤ :=
+  inferInstanceAs (ObjectProperty.IsStableUnderShift (ObjectProperty.map (IsPerfect Λ)
+    (constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).mapDerivedCategory) ℤ)
+
+/-- An integral shift preserves and reflects perfect-constancy. -/
+@[simp]
+theorem isPerfectConstant_shift_iff (K : DerivedCategory (X.Sheaf (ModuleCat.{u} Λ)))
+    (n : ℤ) : IsPerfectConstant (K⟦n⟧) ↔ IsPerfectConstant K :=
+  ObjectProperty.prop_shift_iff_of_isStableUnderShift IsPerfectConstant K n
 
 instance : ObjectProperty.ContainsZero (IsPerfectConstant (Λ := Λ) (X := X)) := by
   -- With distinct ring and module universes, countable limits use small diagram shapes.
@@ -189,6 +200,24 @@ theorem isPerfectConstantOn_iff :
       ((derivedPullback (ModuleCat.{u} Λ)
         (TopCat.ofHom (ContinuousMap.subtypeVal Z) : TopCat.of Z ⟶ X)).obj K) :=
   Iff.rfl
+
+/-- An integral shift preserves and reflects perfect-constancy on a fixed subset. -/
+@[simp]
+theorem isPerfectConstantOn_shift_iff (n : ℤ) :
+    IsPerfectConstantOn (K⟦n⟧) Z ↔ IsPerfectConstantOn K Z :=
+  have h (Y : TopCat.{u}) [HasDerivedCategory.{w''} (Y.Sheaf (ModuleCat.{u} Λ))]
+      (F : DerivedCategory (X.Sheaf (ModuleCat.{u} Λ)) ⥤
+        DerivedCategory (Y.Sheaf (ModuleCat.{u} Λ))) [F.CommShift ℤ] :
+      IsPerfectConstant (F.obj (K⟦n⟧)) ↔ IsPerfectConstant (F.obj K) :=
+    ObjectProperty.prop_shift_iff_of_isStableUnderShift
+      (ObjectProperty.inverseImage IsPerfectConstant F) K n
+  h (TopCat.of Z) (derivedPullback (ModuleCat.{u} Λ)
+    (TopCat.ofHom (ContinuousMap.subtypeVal Z) : TopCat.of Z ⟶ X))
+
+/-- A shift preserves perfect-constancy on the same subset. -/
+theorem IsPerfectConstantOn.shift (hK : IsPerfectConstantOn K Z) (n : ℤ) :
+    IsPerfectConstantOn (K⟦n⟧) Z :=
+  (isPerfectConstantOn_shift_iff n).mpr hK
 
 /-- Perfect-constancy on a subset is invariant under isomorphism in the derived category. -/
 theorem IsPerfectConstantOn.of_iso (e : K ≅ L) (hK : IsPerfectConstantOn K Z) :
@@ -308,6 +337,24 @@ theorem IsPerfectConstructible.of_iso (e : K ≅ L) (hK : IsPerfectConstructible
 theorem isPerfectConstructible_iff_of_iso (e : K ≅ L) :
     IsPerfectConstructible K ↔ IsPerfectConstructible L :=
   ⟨.of_iso e, .of_iso e.symm⟩
+
+instance : ObjectProperty.IsClosedUnderIsomorphisms
+    (IsPerfectConstructible (Λ := Λ) (X := X)) where
+  of_iso e hK := hK.of_iso e
+
+/-- Every integral shift of a perfect-constructible complex is perfect-constructible. -/
+theorem IsPerfectConstructible.shift (hK : IsPerfectConstructible K) (n : ℤ) :
+    IsPerfectConstructible (K⟦n⟧) :=
+  TauCeti.HasConstructibleStratification.mono hK fun _ h ↦ h.shift n
+
+instance : ObjectProperty.IsStableUnderShift (IsPerfectConstructible (Λ := Λ) (X := X)) ℤ where
+  isStableUnderShiftBy n := ⟨fun _ h ↦ h.shift n⟩
+
+/-- An integral shift preserves and reflects perfect-constructibility. -/
+@[simp]
+theorem isPerfectConstructible_shift_iff (K : DerivedCategory (X.Sheaf (ModuleCat.{u} Λ)))
+    (n : ℤ) : IsPerfectConstructible (K⟦n⟧) ↔ IsPerfectConstructible K :=
+  ObjectProperty.prop_shift_iff_of_isStableUnderShift IsPerfectConstructible K n
 
 /-- A perfect-constant complex is perfect-constructible, using the trivial stratification.
 It has one stratum when the space is nonempty and none otherwise. -/

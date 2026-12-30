@@ -9,6 +9,7 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
@@ -31,6 +32,8 @@ values to be finite. Equality for an interior mixture holds exactly when the mea
 For absolutely continuous measures, relative entropy is the integral of
 `InformationTheory.klFun` of the Radon–Nikodym density. Strict convexity of this integrand
 on `[0, ∞)` forces those densities to agree almost everywhere in the equality case.
+`TauCeti.mul_klDiv_add_mul_klDiv_eq_lintegral_klFun` writes a weighted sum of two relative entropies
+from the same measure as a single integral of this form.
 
 `MeasureTheory.Measure.integral_log_sum_le` gives an integral log-sum inequality for a.e.
 nonnegative integrable densities when the first vanishes almost everywhere where the second does
@@ -148,15 +151,8 @@ variable [SigmaFinite μ] [SigmaFinite ν] [SigmaFinite ρ]
 /-- The entropy integrand of a mixture is the entropy integrand of the mixture of densities. -/
 private theorem klFun_rnDeriv_smul_add_smul :
     (fun x ↦ klFun ((a • μ + b • ν).rnDeriv ρ x).toReal) =ᵐ[ρ]
-      fun x ↦ klFun (a * (μ.rnDeriv ρ x).toReal + b * (ν.rnDeriv ρ x).toReal) := by
-  filter_upwards [Measure.rnDeriv_add' (a • μ) (b • ν) ρ,
-    Measure.rnDeriv_smul_left' μ ρ a, Measure.rnDeriv_smul_left' ν ρ b,
-    Measure.rnDeriv_lt_top μ ρ, Measure.rnDeriv_lt_top ν ρ] with x hadd hμ hν hμfin hνfin
-  simp only [Pi.add_apply, Pi.smul_apply, ENNReal.smul_def, smul_eq_mul] at hadd hμ hν
-  simp only [Measure.coe_nnreal_smul] at hadd hμ hν
-  rw [hadd, hμ, hν, ENNReal.toReal_add (ENNReal.mul_ne_top ENNReal.coe_ne_top hμfin.ne)
-    (ENNReal.mul_ne_top ENNReal.coe_ne_top hνfin.ne)]
-  simp
+      fun x ↦ klFun (a * (μ.rnDeriv ρ x).toReal + b * (ν.rnDeriv ρ x).toReal) :=
+  (Measure.toReal_rnDeriv_smul_add_smul μ ν ρ a b).fun_comp klFun
 
 /-- The pointwise convexity inequality for the entropy density of a mixture. -/
 private theorem klFun_rnDeriv_smul_add_smul_le (hab : a + b = 1) :
@@ -172,12 +168,18 @@ end Densities
 
 variable [IsFiniteMeasure μ] [IsFiniteMeasure ν] [IsFiniteMeasure ρ]
 
-/-- Integrating the weighted entropy densities gives the weighted endpoint entropies. -/
-private theorem lintegral_weighted_klFun_rnDeriv (hμac : μ ≪ ρ) (hνac : ν ≪ ρ) :
-    (∫⁻ x, ENNReal.ofReal
-      (a * klFun (μ.rnDeriv ρ x).toReal + b * klFun (ν.rnDeriv ρ x).toReal) ∂ρ) =
-        a * klDiv μ ρ + b * klDiv ν ρ := by
-  rw [klDiv_eq_lintegral_klFun_of_ac hμac, klDiv_eq_lintegral_klFun_of_ac hνac]
+/-- A weighted sum of two relative entropies from the same finite measure is the integral of the
+weighted sum of the entropy densities. Absolute continuity is needed only for a measure whose weight
+is not `0`. -/
+theorem mul_klDiv_add_mul_klDiv_eq_lintegral_klFun (hμac : a ≠ 0 → μ ≪ ρ) (hνac : b ≠ 0 → ν ≪ ρ) :
+    a * klDiv μ ρ + b * klDiv ν ρ = ∫⁻ x, ENNReal.ofReal
+      (a * klFun (μ.rnDeriv ρ x).toReal + b * klFun (ν.rnDeriv ρ x).toReal) ∂ρ := by
+  have key (c : ℝ≥0) (η : Measure α) [IsFiniteMeasure η] (h : c ≠ 0 → η ≪ ρ) :
+      c * klDiv η ρ = c * ∫⁻ x, ENNReal.ofReal (klFun (η.rnDeriv ρ x).toReal) ∂ρ := by
+    rcases eq_or_ne c 0 with rfl | hc
+    · simp
+    rw [klDiv_eq_lintegral_klFun_of_ac (h hc)]
+  rw [key a μ hμac, key b ν hνac]
   simp_rw [ENNReal.ofReal_add
     (mul_nonneg a.coe_nonneg (klFun_nonneg ENNReal.toReal_nonneg))
     (mul_nonneg b.coe_nonneg (klFun_nonneg ENNReal.toReal_nonneg)),
@@ -204,7 +206,7 @@ theorem klDiv_smul_add_smul_le (hab : a + b = 1) :
   have hμac := (klDiv_ne_top_iff.1 hμ).1
   have hνac := (klDiv_ne_top_iff.1 hν).1
   rw [klDiv_eq_lintegral_klFun_of_ac ((hμac.smul_left a).add_left (hνac.smul_left b)),
-    ← lintegral_weighted_klFun_rnDeriv hμac hνac]
+    mul_klDiv_add_mul_klDiv_eq_lintegral_klFun (fun _ ↦ hμac) (fun _ ↦ hνac)]
   exact lintegral_mono_ae ((klFun_rnDeriv_smul_add_smul_le hab).mono fun _ hx ↦
     ENNReal.ofReal_le_ofReal hx)
 
@@ -222,7 +224,8 @@ theorem klDiv_smul_add_smul_lt (ha : 0 < a) (hb : 0 < b) (hab : a + b = 1)
     rw [← klDiv_eq_lintegral_klFun_of_ac hac]
     exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨by finiteness, by finiteness⟩) hle
   refine lt_of_le_of_ne hle fun heq ↦ hne ?_
-  rw [klDiv_eq_lintegral_klFun_of_ac hac, ← lintegral_weighted_klFun_rnDeriv hμac hνac] at heq
+  rw [klDiv_eq_lintegral_klFun_of_ac hac,
+    mul_klDiv_add_mul_klDiv_eq_lintegral_klFun (fun _ ↦ hμac) (fun _ ↦ hνac)] at heq
   have heqae := (lintegral_eq_iff_ae_eq_of_ae_le hfin (by fun_prop)
     ((klFun_rnDeriv_smul_add_smul_le hab).mono fun _ hx ↦ ENNReal.ofReal_le_ofReal hx)).1 heq
   have hdens : μ.rnDeriv ρ =ᵐ[ρ] ν.rnDeriv ρ := by

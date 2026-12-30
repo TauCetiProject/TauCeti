@@ -39,6 +39,8 @@ the cells.
   the trivial representation.
 * `Rep.groupHyperhomologySingleIso`: for `A` placed in degree `0`, `H_n(G; A[0]) ≅ H_n(G, A)`,
   induced by the chain map `Rep.groupHyperhomologySingleToInhomogeneousChains`.
+* `HomologicalComplex.groupHyperhomologyBicomplexColumnHomologyIso`: the homology of the column `p`
+  of the bicomplex is `H_q(G, C_p)`.
 * `HomologicalComplex.groupHyperhomologySpectralSequence`: the spectral sequence of the filtration
   by the degree of `C`, with first page identified by
   `HomologicalComplex.groupHyperhomologySpectralSequenceFirstPageXIso` and abutment by
@@ -162,6 +164,32 @@ lemma groupHyperhomologyBicomplex_d (C : ChainComplex (Rep.{u} k G) ℕ) (p p' :
   ext q : 1
   simp
 
+/-- The homology of the column `p` of the bicomplex computing group hyperhomology is the group
+homology of `C_p`. -/
+def groupHyperhomologyBicomplexColumnHomologyIso (C : ChainComplex (Rep.{u} k G) ℕ) (p q : ℕ) :
+    (C.groupHyperhomologyBicomplex.X p).homology q ≅ groupHomology (C.X p) q :=
+  homologyMapIso (C.groupHyperhomologyBicomplexXIso p) q ≪≫
+    (homologyMapIso (groupHomology.inhomogeneousChainsIso (C.X p)) q).symm
+
+/-- The identification of the homology of a column with group homology is induced by the
+identifications of the column with the bar coinvariants, and of these with the inhomogeneous
+chains. -/
+lemma groupHyperhomologyBicomplexColumnHomologyIso_hom (C : ChainComplex (Rep.{u} k G) ℕ)
+    (p q : ℕ) :
+    (C.groupHyperhomologyBicomplexColumnHomologyIso p q).hom =
+      homologyMap (C.groupHyperhomologyBicomplexXIso p).hom q ≫
+        homologyMap (groupHomology.inhomogeneousChainsIso (C.X p)).inv q :=
+  (rfl)
+
+/-- The inverse of the identification of the homology of a column with group homology is induced by
+the inverses of the identifications of complexes. -/
+lemma groupHyperhomologyBicomplexColumnHomologyIso_inv (C : ChainComplex (Rep.{u} k G) ℕ)
+    (p q : ℕ) :
+    (C.groupHyperhomologyBicomplexColumnHomologyIso p q).inv =
+      homologyMap (groupHomology.inhomogeneousChainsIso (C.X p)).hom q ≫
+        homologyMap (C.groupHyperhomologyBicomplexXIso p).inv q :=
+  (rfl)
+
 /-- The **spectral sequence of group hyperhomology** obtained by filtering by the degree of `C`.
 In Mathlib's cohomological indexing, its object at `(-q - 2p, p)` on the first page (numbered `2`)
 is `H_q(G, C_p)` (`HomologicalComplex.groupHyperhomologySpectralSequenceFirstPageXIso`), and it
@@ -177,19 +205,16 @@ def groupHyperhomologySpectralSequenceFirstPageXIso (C : ChainComplex (Rep.{u} k
     (C.groupHyperhomologySpectralSequence.page 2).X (-(q : ℤ) - 2 * p, p) ≅
       groupHomology (C.X p) q :=
   C.groupHyperhomologyBicomplex.columnFiltrationSpectralSequenceFirstPageXIso p q ≪≫
-    homologyMapIso (C.groupHyperhomologyBicomplexXIso p) q ≪≫
-    (homologyMapIso (groupHomology.inhomogeneousChainsIso (C.X p)) q).symm
+    C.groupHyperhomologyBicomplexColumnHomologyIso p q
 
 /-- The identification of the first page of the spectral sequence of group hyperhomology is the
 identification `columnFiltrationSpectralSequenceFirstPageXIso` of the first page of the column
-filtration, followed by the identification of the columns with the complexes computing group
-homology. -/
+filtration, followed by the identification of the homology of the columns with group homology. -/
 lemma groupHyperhomologySpectralSequenceFirstPageXIso_eq (C : ChainComplex (Rep.{u} k G) ℕ)
     (p q : ℕ) :
     C.groupHyperhomologySpectralSequenceFirstPageXIso p q =
       C.groupHyperhomologyBicomplex.columnFiltrationSpectralSequenceFirstPageXIso p q ≪≫
-        homologyMapIso (C.groupHyperhomologyBicomplexXIso p) q ≪≫
-        (homologyMapIso (groupHomology.inhomogeneousChainsIso (C.X p)) q).symm :=
+        C.groupHyperhomologyBicomplexColumnHomologyIso p q :=
   (rfl)
 
 /-- The abutment of the spectral sequence of group hyperhomology in degree `-n` is `H_n(G; C)`. -/
