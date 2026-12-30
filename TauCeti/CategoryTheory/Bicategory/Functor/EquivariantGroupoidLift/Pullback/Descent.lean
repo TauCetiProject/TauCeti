@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.EquivariantTransport
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Linear
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Comp
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Hom
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.NatIso
@@ -57,7 +58,9 @@ categories with loop group action over it descends to one over the groupoid of l
 * `TauCeti.EquivariantGroupoidLift.pullbackInverseHomOfHom`: the morphism of lifts to the descent
   of `L` from a lift whose pullback is `L`;
 * `TauCeti.EquivariantGroupoidLift.nonempty_equivalence_pullback_inverse`: a lift whose pullback
-  is `L` is equivalent to the descent of `L`.
+  is `L` is equivalent to the descent of `L`;
+* `TauCeti.EquivariantGroupoidLift.exists_isLinear_iff_of_equivalence`: existence of a scalar-linear
+  lift along `Γ`, in terms of scalar-linear lifts along `Λ`.
 
 ## References
 
@@ -321,5 +324,39 @@ theorem nonempty_equivalence_pullback_inverse
   ⟨(L.pullbackInverseHomOfHom e M χ hχ f).equivalence⟩
 
 end Unique
+
+/-! ### Scalar-linear lifts -/
+
+section Linear
+
+variable (actions) (R : Type*) [Semiring R]
+  [∀ p, Preadditive (fiber actions p)] [∀ p, CategoryTheory.Linear R (fiber actions p)]
+
+/-- **Scalar-linear lifts along equivalent categories.** For an equivalence `e : Γ ≌ Λ`, the actions
+`actions` have a scalar-linear lift along `Γ` exactly when there is a scalar-linear lift `M` along
+`Λ` of the actions at the objects `e.inverse l`, together with scalar-linear equivariant
+equivalences from the action of `M` at the image of `p` to `actions p`, for every `p`. No
+compatibility between the equivalences at different `p` is asked for. -/
+theorem exists_isLinear_iff_of_equivalence :
+    (∃ L : EquivariantGroupoidLift Γ actions, L.IsLinear R) ↔
+      ∃ (M : EquivariantGroupoidLift Λ fun l ↦ actions (e.inverse.obj l))
+        (φ : ∀ p, actions (e.inverse.obj (e.functor.obj p)) ⟶ actions p),
+        M.IsLinear R ∧ ∀ p, ((φ p).app ⟨SingleObj.star H⟩).toFunctor.IsEquivalence ∧
+          -- The explicit fiber types keep instance search on the prescribed scalar structures.
+          Functor.Linear R (show fiber actions (e.inverse.obj (e.functor.obj p)) ⥤ fiber actions p
+            from ((φ p).app ⟨SingleObj.star H⟩).toFunctor) := by
+  constructor
+  · rintro ⟨L, hL⟩
+    exact ⟨L.pullback e.inverse,
+      fun p ↦ L.normalizedTransport.transportStrongTrans (e.unitInv.app p),
+      isLinear_pullback R L e.inverse, fun p ↦ ⟨inferInstance, by
+        rw [NormalizedTransport.transportStrongTrans_app, Functor.toCatHom_toFunctor]
+        exact hL.linear_transport _⟩⟩
+  · rintro ⟨M, φ, hM, hφ⟩
+    have (p : Γ) := (hφ p).2
+    exact ⟨(M.pullback e.functor).mapActions φ fun p ↦ (hφ p).1,
+      ((M.pullback e.functor).isLinear_mapActions_iff R φ _).2 (isLinear_pullback R M e.functor)⟩
+
+end Linear
 
 end TauCeti.EquivariantGroupoidLift

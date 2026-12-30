@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import TauCeti.Analysis.Distribution.Mass.Extension
 public import TauCeti.Analysis.Distribution.Mass.Measure
-import TauCeti.Analysis.Distribution.AELeOfIntegral
+import TauCeti.Analysis.Distribution.AELeOfIntegral.Basic
 import TauCeti.Analysis.Distribution.Mass.Polar.Density
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Integral

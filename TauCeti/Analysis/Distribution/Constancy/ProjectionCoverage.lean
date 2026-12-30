@@ -6,7 +6,7 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Constancy.Current
-public import TauCeti.Analysis.Distribution.Flat.LipschitzPushforward
+public import TauCeti.Analysis.Distribution.Flat.Lipschitz.Pushforward
 
 /-!
 # Coverage from a nonzero top-degree pushforward

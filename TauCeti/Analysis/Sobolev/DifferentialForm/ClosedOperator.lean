@@ -50,8 +50,7 @@ variable (μ Ω p k) in
 /-- The maximal exterior derivative on Lᵖ forms, with no boundary condition. -/
 def weakExtDerivPMap :
     Lp (Covector V k) p (μ.restrict Ω) →ₗ.[ℝ] Lp (Covector V (k + 1)) p (μ.restrict Ω) :=
-  WpForm.value.toLinearMap.domainOperator WpForm.extDeriv.toLinearMap
-    (fun _ _ h ↦ WpForm.ext h)
+  WpForm.value.toLinearMap.domainOperator WpForm.extDeriv.toLinearMap WpForm.value_injective
 
 /-- The graph consists exactly of weak exterior derivative pairs. -/
 theorem mem_graph_weakExtDerivPMap_iff
@@ -71,6 +70,13 @@ theorem mem_domain_weakExtDerivPMap_iff {f : Lp (Covector V k) p (μ.restrict Ω
     f ∈ (weakExtDerivPMap μ Ω p k).domain ↔ ∃ u : WpForm μ Ω p k, WpForm.value u = f := by
   unfold weakExtDerivPMap
   exact LinearMap.mem_domain_domainOperator_iff _ _ _
+
+/-- The maximal domain consists of the Lᵖ forms having an Lᵖ weak exterior derivative. -/
+theorem mem_domain_weakExtDerivPMap_iff_exists_hasWeakExtDerivOn
+    {f : Lp (Covector V k) p (μ.restrict Ω)} :
+    f ∈ (weakExtDerivPMap μ Ω p k).domain ↔
+      ∃ w : Lp (Covector V (k + 1)) p (μ.restrict Ω), HasWeakExtDerivOn μ Ω f w := by
+  simp only [LinearPMap.mem_domain_iff, mem_graph_weakExtDerivPMap_iff]
 
 @[simp]
 theorem value_mem_domain_weakExtDerivPMap (u : WpForm μ Ω p k) :
@@ -118,7 +124,7 @@ def weakExtDerivPMap₀ :
     Lp (Covector V k) p (μ.restrict Ω) →ₗ.[ℝ] Lp (Covector V (k + 1)) p (μ.restrict Ω) :=
   let i := (wpForm0Submodule μ Ω p k).toSubmodule.subtypeL
   (WpForm.value ∘L i).toLinearMap.domainOperator (WpForm.extDeriv ∘L i).toLinearMap
-    (fun _ _ h ↦ Subtype.ext (WpForm.ext h))
+    (WpForm.value_injective.comp Subtype.val_injective)
 
 /-- The minimal graph consists of the jets of zero-boundary forms. -/
 theorem mem_graph_weakExtDerivPMap₀_iff

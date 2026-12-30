@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Basic
+import Mathlib.Algebra.Algebra.Spectrum.Pi
 import Mathlib.Topology.Compactification.OnePoint.Basic
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Normed.Algebra.Spectrum
@@ -35,6 +36,8 @@ that the frontier of `U` misses the spectrum of every `f x`, is one element of t
 ## Main statements
 
 * `AlgHom.map_rieszIdempotent_spectrumClopensOf`: naturality of its Riesz idempotent.
+* `ContinuousLinearMap.comp_rieszIdempotent_spectrumClopensOf_of_comp_eq`: an operator intertwining
+  two operators intertwines their Riesz idempotents.
 * `TauCeti.continuousAt_rieszIdempotent_spectrumClopensOf` and
   `Continuous.rieszIdempotent_spectrumClopensOf`: continuity of its Riesz idempotent.
 -/
@@ -75,6 +78,13 @@ theorem spectrumClopensOf_empty (a : A) : spectrumClopensOf a ∅ = ⊥ := by
   ext x
   simp [mem_spectrumClopensOf (U := ∅) (by simp)]
 
+/-- When the frontier of `U` misses the spectrum of `a`, the part of the spectrum in the complement
+of `U` is the complement of the part in `U`. -/
+theorem spectrumClopensOf_compl (h : Disjoint (frontier U) (spectrum ℂ a)) :
+    spectrumClopensOf a Uᶜ = (spectrumClopensOf a U)ᶜ := by
+  ext x
+  simp [mem_spectrumClopensOf h, mem_spectrumClopensOf ((frontier_compl U).symm ▸ h)]
+
 /-- When the frontier of `U` misses the spectrum of `a`, the part of the spectrum in `U`, viewed in
 `ℂ`, is the set of spectral values in `U`. -/
 theorem image_coe_spectrumClopensOf (h : Disjoint (frontier U) (spectrum ℂ a)) :
@@ -104,6 +114,19 @@ theorem AlgHom.map_rieszIdempotent_spectrumClopensOf {F B : Type*} [NormedRing B
       mem_spectrumClopensOf h]
 
 namespace TauCeti
+
+/-- The Riesz idempotent of the part in `U` of the spectrum of an element of a product of Banach
+algebras is computed in each factor. -/
+theorem rieszIdempotent_prodMk_spectrumClopensOf {B : Type*} [NormedRing B] [NormedAlgebra ℂ B]
+    [CompleteSpace B] {b : B} (ha : Disjoint (frontier U) (spectrum ℂ a))
+    (hb : Disjoint (frontier U) (spectrum ℂ b)) :
+    rieszIdempotent (a, b) (spectrumClopensOf (a, b) U) =
+      (rieszIdempotent a (spectrumClopensOf a U), rieszIdempotent b (spectrumClopensOf b U)) := by
+  have h : Disjoint (frontier U) (spectrum ℂ (a, b)) := by
+    rw [Prod.spectrum_eq]
+    exact ha.sup_right hb
+  exact Prod.ext (AlgHom.map_rieszIdempotent_spectrumClopensOf (AlgHom.fst ℂ A B) continuous_fst h)
+    (AlgHom.map_rieszIdempotent_spectrumClopensOf (AlgHom.snd ℂ A B) continuous_snd h)
 
 /-- Continuity of the Riesz idempotent of the part of the spectrum in `U` in families over a compact
 space, by naturality for the evaluations of the Banach algebra `C(X, A)`. -/
@@ -168,3 +191,23 @@ theorem Continuous.rieszIdempotent_spectrumClopensOf {X : Type*} [TopologicalSpa
     (continuousAt_rieszIdempotent_spectrumClopensOf (h x)).comp hf.continuousAt
 
 end BanachAlgebra
+
+namespace ContinuousLinearMap
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+
+/-- **Riesz idempotents and intertwining operators.** If `S` intertwines the operators `T` and `T'`
+and the frontier of `U` misses their spectra, then `S` intertwines the Riesz idempotents of the
+parts of the spectra in `U`. -/
+theorem comp_rieszIdempotent_spectrumClopensOf_of_comp_eq {T : E →L[ℂ] E} {T' : F →L[ℂ] F}
+    {S : E →L[ℂ] F} {U : Set ℂ} (hT : Disjoint (frontier U) (spectrum ℂ T))
+    (hT' : Disjoint (frontier U) (spectrum ℂ T')) (hS : S.comp T = T'.comp S) :
+    S.comp (rieszIdempotent T (spectrumClopensOf T U)) =
+      (rieszIdempotent T' (spectrumClopensOf T' U)).comp S := by
+  have hP := rieszIdempotent_prodMk_spectrumClopensOf hT hT'
+  rw [rieszIdempotent_def, holomorphicCalculus_prodMk, Prod.mk.injEq] at hP
+  rw [← hP.1, ← hP.2]
+  exact comp_holomorphicCalculus_of_comp_eq hS _
+
+end ContinuousLinearMap

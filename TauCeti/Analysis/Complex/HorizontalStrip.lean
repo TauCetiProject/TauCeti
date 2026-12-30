@@ -8,8 +8,11 @@ module
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.Complex.Convex
 import TauCeti.Analysis.Complex.ReProdIm
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
 import TauCeti.Topology.Frontier
 
 /-!
@@ -20,7 +23,12 @@ onto the strips whose endpoints undergo the corresponding real affine map. These
 maps rescale logarithmic strip coordinates to arbitrary boundary heights.
 
 The symmetric strip `|Im z| < a` is open and convex (`TauCeti.isOpen_setOf_abs_im_lt`,
-`TauCeti.convex_setOf_abs_im_lt`), hence preconnected.
+`TauCeti.convex_setOf_abs_im_lt`), hence preconnected. More generally `|r Im z + c| < a` defines a
+convex set for all real `r` and `c` (`TauCeti.convex_setOf_abs_mul_im_add_lt`).
+
+On the closed strip `|Im w| ≤ π` the exponential satisfies `|arg (exp w)| = |Im w|`
+(`Complex.abs_arg_exp_of_abs_im_le`), so it maps horizontal strips about the real axis onto sectors
+without their vertex, and pairs of lines onto pairs of rays (`TauCeti.image_exp_setOf_abs_im`).
 
 A map recovered up to integer multiples of `i`, such as an exponential end lift of a
 cylindrical end, is injective on every set whose imaginary parts vary by less than one, such as a
@@ -57,11 +65,41 @@ theorem bijOn_ofReal_mul_add_horizontalStrip {s : ℝ} (hs : 0 < s) (c : ℂ) (l
 theorem isOpen_setOf_abs_im_lt (a : ℝ) : IsOpen {z : ℂ | |z.im| < a} :=
   isOpen_lt (continuous_abs.comp continuous_im) continuous_const
 
+/-- The set `|r Im z + c| < a` is convex: a horizontal strip for `r ≠ 0`, and empty or the whole
+plane for `r = 0`. -/
+theorem convex_setOf_abs_mul_im_add_lt {r c a : ℝ} : Convex ℝ {z : ℂ | |r * z.im + c| < a} := by
+  have hS : {z : ℂ | |r * z.im + c| < a} = (r • imLm) ⁻¹' Ioo (-a - c) (a - c) := by
+    ext z
+    simp [abs_lt, sub_lt_iff_lt_add, lt_sub_iff_add_lt]
+  exact hS ▸ (convex_Ioo _ _).linear_preimage _
+
 /-- The horizontal strip `|Im z| < a` is convex. -/
 theorem convex_setOf_abs_im_lt (a : ℝ) : Convex ℝ {z : ℂ | |z.im| < a} := by
-  have hS : {z : ℂ | |z.im| < a} = {z | -a < z.im} ∩ {z | z.im < a} := by
-    ext; simp [abs_lt]
-  exact hS ▸ (convex_halfSpace_im_gt _).inter (convex_halfSpace_im_lt _)
+  simpa using convex_setOf_abs_mul_im_add_lt (r := 1) (c := 0) (a := a)
+
+section Exponential
+
+open scoped Real
+
+/-- On the closed strip `|Im w| ≤ π`, the argument of `exp w` has absolute value `|Im w|`. -/
+theorem _root_.Complex.abs_arg_exp_of_abs_im_le {w : ℂ} (hw : |w.im| ≤ π) :
+    |arg (exp w)| = |w.im| := by
+  simpa only [norm_exp_mul_exp_im_mul_I] using
+    abs_arg_ofReal_mul_exp_mul_I (norm_pos_iff.2 (exp_ne_zero w)) hw
+
+/-- For a set `t` of real numbers at most `π`, the exponential maps `{w | |Im w| ∈ t}` onto
+`{z ≠ 0 | |arg z| ∈ t}`. For `t = [0, b)` and `t = {b}` these are a horizontal strip and its two
+boundary lines, mapped onto a sector without its vertex and its two boundary rays. -/
+theorem image_exp_setOf_abs_im {t : Set ℝ} (ht : t ⊆ Iic π) :
+    exp '' {w | |w.im| ∈ t} = {z | z ≠ 0 ∧ |arg z| ∈ t} := by
+  ext z
+  constructor
+  · rintro ⟨w, hw, rfl⟩
+    exact ⟨exp_ne_zero w, by rwa [abs_arg_exp_of_abs_im_le (ht hw)]⟩
+  · rintro ⟨hz₀, hz⟩
+    exact ⟨log z, by rwa [mem_ofPred_eq, log_im], exp_log hz₀⟩
+
+end Exponential
 
 section StripEnds
 

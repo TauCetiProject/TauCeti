@@ -7,10 +7,11 @@ module
 
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
-import Mathlib.Topology.Separation.Connected
+import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CondensedFamily
 import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
 # Extending L-parameters from a dense subgroup
@@ -46,7 +47,7 @@ for two points with `F * T * F⁻¹ = T ^ q`, where `q > 1` is invertible in `R`
 public section
 
 open CategoryTheory Filter Topology WithConv
-open TauCeti.CommHopfAlgCat (pointsAction)
+open TauCeti.CommHopfAlgCat (ker_le_ker_pointsAction pointsAction pointsAction_comp)
 
 namespace TauCeti.LParameter
 
@@ -62,18 +63,20 @@ theorem eq_of_denseRange {D : Type*} {ι : D → Γ} (hι : DenseRange ι) {φ �
     (φ.isCondensedFamily.isClosed_eq ψ.isCondensedFamily) h
 
 /-- **Extension of an L-parameter from a dense subgroup.** Let `ι : D →* Γ` have dense image, and
-let `N` be an open subgroup of `Γ` in the kernel of `η`. A crossed cocycle `c` on `D` is the
-restriction of an L-parameter of `Γ` if its restriction to `ι ⁻¹ N` extends to a homomorphism on `N`
-that is a condensed family of points. -/
+let `N` be an open subgroup of `Γ` on which the action `ρ ∘ η` is trivial. A crossed cocycle `c` on
+`D` is the restriction of an L-parameter of `Γ` if its restriction to `ι ⁻¹ N` extends to a
+homomorphism on `N` that is a condensed family of points. -/
 theorem exists_forall_apply_eq [IsTopologicalGroup Γ] {D : Type*} [Group D] {ι : D →* Γ}
-    (hι : DenseRange ι) {N : Subgroup Γ} (hN : IsOpen (N : Set Γ)) (hNη : N ≤ (η : Γ →* Q).ker)
+    (hι : DenseRange ι) {N : Subgroup Γ} (hN : IsOpen (N : Set Γ))
+    (hNη : N ≤ (ρ.comp (η : Γ →* Q)).ker)
     (c : CrossedCocycle ((pointsAction ρ A).comp ((η : Γ →* Q).comp ι)))
     {Φ : N →* WithConv (H →ₐ[R] A)} (hΦ : IsCondensedFamily Φ)
     (hΦc : ∀ d (hd : ι d ∈ N), Φ ⟨ι d, hd⟩ = c d) :
     ∃ φ : LParameter ρ η A, ∀ d, φ (ι d) = c d := by
-  have hη (g : Γ) {n : Γ} (hn : n ∈ N) : η (g * n) = η g := by
-    have h : η n = 1 := by simpa using hNη hn
-    rw [map_mul, h, mul_one]
+  have hη (g : Γ) {n : Γ} (hn : n ∈ N) : pointsAction ρ A (η (g * n)) = pointsAction ρ A (η g) := by
+    have h : pointsAction ρ A (η n) = 1 := by
+      simpa [pointsAction_comp] using ker_le_ker_pointsAction _ A (hNη hn)
+    rw [map_mul, map_mul, h, mul_one]
   -- The extension `x` is given on the coset `ι d * N` by `c d * η (ι d) • Φ`.
   choose d n hn hdn using hι.exists_mul_eq hN
   let x (g : Γ) : WithConv (H →ₐ[R] A) := c (d g) * pointsAction ρ A (η (ι (d g))) (Φ ⟨n g, hn g⟩)
@@ -86,7 +89,8 @@ theorem exists_forall_apply_eq [IsTopologicalGroup Γ] {D : Type*} [Group D] {ι
     have hΦk : c k * Φ ⟨n g, hn g⟩ = Φ m := by
       rw [← hΦc _ hkN, ← map_mul]
       exact congrArg Φ (Subtype.ext (by simp [hιk]))
-    have hηd : η (ι (d g)) = η (ι e) := by rw [hk, map_mul, hη _ hkN]
+    have hηd : pointsAction ρ A (η (ι (d g))) = pointsAction ρ A (η (ι e)) := by
+      rw [hk, map_mul ι, hη _ hkN]
     simp only [x, hηd]
     rw [hk, c.apply_mul, ← hΦk, map_mul, mul_assoc, MonoidHom.comp_apply, MonoidHom.comp_apply,
       MonoidHom.coe_ofClass]
@@ -101,22 +105,25 @@ theorem exists_forall_apply_eq [IsTopologicalGroup Γ] {D : Type*} [Group D] {ι
         rw [← hx, Subgroup.coe_mul, ← mul_assoc, hdn]
       exact (funext fun u ↦ congr($(hu u).ofConv h)) ▸ isCondensedFamily_iff.1 h' h
   -- The cocycle identity holds on the dense image of `D × D`, hence everywhere.
-  have hηc : IsLocallyConstant η :=
-    (η : Γ →* Q).isLocallyConstant_of_isOpen_ker (Subgroup.isOpen_mono hNη hN)
+  have hηc : IsLocallyConstant (ρ.comp (η : Γ →* Q)) :=
+    (ρ.comp (η : Γ →* Q)).isLocallyConstant_of_isOpen_ker (Subgroup.isOpen_mono hNη hN)
+  -- The action of `Q` on points comes from the action of `Aut H`.
+  have hρ : pointsAction ρ A = (pointsAction (.id (Aut H)) A).comp ρ := by
+    rw [← pointsAction_comp, MonoidHom.id_comp]
   have hmul (g h : Γ) : x (g * h) = x g * pointsAction ρ A (η g) (x h) := by
     have hcl := (hxc.comp (g := fun p : Γ × Γ ↦ p.1 * p.2) (by fun_prop)).isClosed_eq
-      ((hxc.comp continuous_fst).mul ((hxc.comp continuous_snd).pointsAction ρ
+      ((hxc.comp continuous_fst).mul ((hxc.comp continuous_snd).pointsAction (.id (Aut H))
         (hηc.comp_continuous continuous_fst)))
     refine (hι.prodMap hι).induction_on (p := fun p ↦ x (p.1 * p.2) =
-      x p.1 * pointsAction ρ A (η p.1) (x p.2)) (g, h) hcl fun p ↦ ?_
+      x p.1 * pointsAction ρ A (η p.1) (x p.2)) (g, h) (by simpa [hρ] using hcl) fun p ↦ ?_
     simp only [Prod.map_fst, Prod.map_snd, ← map_mul ι, hxι, c.apply_mul, MonoidHom.comp_apply,
       MonoidHom.coe_ofClass]
   exact ⟨⟨⟨x, hmul⟩, hxc⟩, hxι⟩
 
-omit [T2Space R] in
 /-- **Extension of an L-parameter under the tame relation.** Let the affine group be a closed
 subgroup of `GLₙ` over `R`, given by the surjection `f`, let `ι : D →* Γ` have dense image, and let
-`N` be an open subgroup of `Γ` in the kernel of `η`. Let `c` be a crossed cocycle on `D` such that
+`N` be an open subgroup of `Γ` on which the action `ρ ∘ η` is trivial. Let `c` be a crossed cocycle
+on `D` such that
 
 * on the preimage of `N`, the values of `c` are conjugates `F⁻ⁱ * T ^ k * Fⁱ` for points `F` and `T`
   with `F * T * F⁻¹ = T ^ q`, where `q > 1` is invertible in `R`;
@@ -125,20 +132,24 @@ subgroup of `GLₙ` over `R`, given by the surjection `f`, let `ι : D →* Γ` 
 
 Then `c` is the restriction of an L-parameter of `Γ`. It is unique by
 `TauCeti.LParameter.eq_of_denseRange`. -/
-theorem exists_forall_apply_eq_of_tame [TotallyDisconnectedSpace R] [IsTopologicalGroup Γ] {n : ℕ}
+theorem exists_forall_apply_eq_of_tame [IsTopologicalGroup Γ] {n : ℕ}
     {f : GeneralLinear.coordinateHopfAlgebra R n →ₐc[R] H} (hf : Function.Surjective f)
     {D : Type*} [Group D] {ι : D →* Γ} (hι : DenseRange ι) {N : Subgroup Γ}
-    (hN : IsOpen (N : Set Γ)) (hNη : N ≤ (η : Γ →* Q).ker)
+    (hN : IsOpen (N : Set Γ)) (hNη : N ≤ (ρ.comp (η : Γ →* Q)).ker)
     (c : CrossedCocycle ((pointsAction ρ A).comp ((η : Γ →* Q).comp ι))) {q : ℕ}
     (hq : IsUnit (q : R)) (hq1 : 1 < q) {F T : WithConv (H →ₐ[R] A)} (hFT : F * T * F⁻¹ = T ^ q)
     (hcN : ∀ d, ι d ∈ N → ∃ (i : ℕ) (k : ℤ), c d = (F ^ i)⁻¹ * T ^ k * F ^ i)
     (hpow : ∀ m ≠ 0, ∀ᶠ d in Filter.comap ι (𝓝 1), ∃ e, ι e ∈ N ∧ c d = c e ^ m) :
     ∃ φ : LParameter ρ η A, ∀ d, φ (ι d) = c d := by
+  -- The topology of `R` is adic, so `R` is totally disconnected.
+  have : NonarchimedeanRing R :=
+    IsNoetherianRing.isAdic_jacobson R ▸ (Ring.jacobson R).nonarchimedean
   have : WeaklyLocallyCompactSpace N :=
     (Subgroup.isClosed_of_isOpen N hN).isClosedEmbedding_subtypeVal.weaklyLocallyCompactSpace
   -- On the preimage of `N`, the cocycle is a homomorphism.
   let g : N.comap ι →* WithConv (H →ₐ[R] A) := MonoidHom.mk' (fun d ↦ c d) fun d e ↦ by
-    have h : η (ι d) = 1 := by simpa using hNη d.property
+    have h : pointsAction ρ A (η (ι d)) = 1 := by
+      simpa [pointsAction_comp] using ker_le_ker_pointsAction _ A (hNη d.property)
     simp [c.apply_mul, h]
   -- By definition: the generated simp lemma for `MonoidHom.subgroupComap` is about the preimage of
   -- `N` as a submonoid, so it does not apply here.

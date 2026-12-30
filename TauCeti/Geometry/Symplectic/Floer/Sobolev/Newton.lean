@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Operator.Splitting.Basic
 
 /-!
@@ -302,21 +303,15 @@ theorem one_sub_mul_norm_sub_le_mul_norm_of_ae_floer_add_of_quasilinearLineariza
         ω.floerZerothOrder J Ks Kt z (w z + e η z) = 0) :
     (1 - ‖S‖ * (‖e‖ * (2 * K + M * B + N)) * r) * ‖ξ - η‖ ≤ ‖S‖ * ‖ℓ (ξ - η)‖ := by
   -- The map `Q y = S (y, 0)` inverts `D` up to the kernel component `S (0, ℓ ·)`.
-  have hQ := (S.opNorm_comp_le (ContinuousLinearMap.inl ℝ (Lp V p μ) F)).trans
-    (mul_le_of_le_one_right (norm_nonneg S) (ContinuousLinearMap.norm_inl_le_one ℝ _ F))
   have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add_of_quasilinearLinearization_eq he
     hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hD
     (S.comp (ContinuousLinearMap.inl ℝ (Lp V p μ) F)) hξ hη hξF hηF
-  -- The kernel components differ by `S (0, ℓ (ξ - η))`.
-  rw [ContinuousLinearMap.sub_comp_inl_apply_eq_of_comp_prod_eq_id hS,
-    ContinuousLinearMap.sub_comp_inl_apply_eq_of_comp_prod_eq_id hS, ← map_sub, Prod.mk_sub_mk,
-    sub_zero, ← map_sub] at h
-  have hSℓ : ‖S (0, ℓ (ξ - η))‖ ≤ ‖S‖ * ‖ℓ (ξ - η)‖ := by
-    simpa [Prod.norm_mk] using S.le_opNorm (0, ℓ (ξ - η))
   have hr : 0 ≤ r := (norm_nonneg ξ).trans hξ
   have hB : 0 ≤ B := (norm_nonneg _).trans (hwB 0)
-  refine le_trans ?_ (h.trans hSℓ)
+  refine le_trans ?_
+    (h.trans (ContinuousLinearMap.norm_sub_comp_inl_sub_le_of_comp_prod_eq_id hS ξ η))
   gcongr
+  exact S.opNorm_comp_inl_le
 
 /-- **Moving the base map of a weak solution, on any space of jets.** Let `e` give continuous
 representatives of the values of the elements of a space `X` of `Lᵖ(μ)` jets. If `δ ∈ X` represents

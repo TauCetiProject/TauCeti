@@ -165,10 +165,9 @@ theorem isLiouvilleDomain_setOf_le_of_isPreconnected [LindelofSpace M] (hω : ω
   have hint : (interior {x | f x ≤ c}).Nonempty :=
     ⟨_, interior_maximal (fun _ hy ↦ le_of_lt hy) (isOpen_lt hf continuous_const)
       (hlt x₀ hx₀.le)⟩
-  have hZω : IsLiouvilleVectorField ω.val Z := by
-    have := isLiouvilleVectorField_mextDeriv_of_interior_eq (α.isSmoothForm.of_le (by simp))
-      (hZ.mdifferentiable (by simp)) (by rw [hdα, hZα])
-    rwa [hdα] at this
+  have hZω : IsLiouvilleVectorField ω.val Z :=
+    isLiouvilleVectorField_of_interior_eq (α.isSmoothForm.of_le (by simp))
+      (hZ.mdifferentiable (by simp)) hdα hZα
   exact hZω.not_mapsTo_globalFlow hω hc hZ1 hW hint one_pos fun x hx ↦ (hlt x hx).le
 
 end Domain

@@ -221,7 +221,7 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_extendRestric
         fun x hx => hMf x (ball_subset_closedBall (hth hx.1)) hx.2)
   obtain ⟨C, -, h⟩ :=
     exists_holderOnWith_preciseRepresentative_restrict_gradient_of_holderOnWith_of_memLp
-      (n := n) hα hα1 le_rfl le_top (by simpa using hα1.le) (lam := lam) (Lam := Lam)
+      (n := n) hα hα1 le_rfl ENNReal.top_ne_zero (by simpa using hα1.le) (lam := lam) (Lam := Lam)
       (M := Ka * (r / 4) ^ (α : ℝ))
   -- Extended by zero, `u` solves the equation on `B ∩ H` with datum `f` and no divergence part.
   exact ⟨_, h (U := B) (G := 0) (KG := 0) (S := S) (R := r / 4) hν hH (fun x hx => hx.2)
@@ -297,7 +297,7 @@ private theorem exists_holderOnWith_and_ae_eq_gradient {α : ℝ≥0} (hα : 0 <
 `B(y₀, r) ∩ {c₀ ≤ ⟪y, ν⟫}` and `P` is `α`-Hölder on the closed half-ball
 `S = closedBall y₀ (r / 2) ∩ {c₀ ≤ ⟪y, ν⟫}`, then the datum `G = -f e - (∂ₑa) P`, composed with the
 fold across the boundary hyperplane, is `α`-Hölder on the whole ball `B(y₀, r / 2)`. -/
-private theorem exists_holderOnWith_datum_comp_fold {α : ℝ≥0} (hα : 0 < α) {ν : E} {c₀ : ℝ}
+private theorem exists_holderOnWith_datum_comp_fold {α : ℝ≥0} {ν : E} {c₀ : ℝ}
     (hν : ν ≠ 0) {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {y₀ : E} (hy₀ : ⟪y₀, ν⟫_ℝ = c₀)
     {r : ℝ} (hr : 0 < r)
     (hda : ∀ x ∈ ball y₀ r, ∃ ρ > 0, ∃ L : ℝ≥0, ∀ i j,
@@ -313,7 +313,7 @@ private theorem exists_holderOnWith_datum_comp_fold {α : ℝ≥0} (hα : 0 < α
   have hSc : IsCompact S := (isCompact_closedBall _ _).inter_right
     (isClosed_le continuous_const (continuous_id.inner continuous_const))
   -- The datum built from `f` composed with the fold is Hölder on `S`.
-  obtain ⟨K, hG⟩ := exists_holderOnWith_smul_neg_sub_toDual_symm_matrixBilinearForm hα hda
+  obtain ⟨K, hG⟩ := exists_holderOnWith_smul_neg_sub_toDual_symm_matrixBilinearForm hda
     (holderOnWith_comp_fold_ball hν hy₀ hfH) hSc
     (inter_subset_left.trans (closedBall_subset_ball (by linarith))) hP e
   -- The fold is `1`-Lipschitz and maps `B(y₀, r / 2)` into `S`.
@@ -428,7 +428,7 @@ theorem exists_hasWeakLineDerivOn_and_holderOnWith_preciseRepresentative_restric
   obtain ⟨P, ⟨CP, hP⟩, hPV⟩ :=
     exists_holderOnWith_and_ae_eq_gradient hα hα1 hν hH hy₀ hr ha hellB hf hfH hu
   -- Step 2: the folded datum of the equation for `∂ₑu` is Hölder on `B(y₀, r / 2)`.
-  obtain ⟨KG, hG⟩ := exists_holderOnWith_datum_comp_fold hα hν hy₀ hr hda hfH hP e
+  obtain ⟨KG, hG⟩ := exists_holderOnWith_datum_comp_fold hν hy₀ hr hda hfH hP e
   -- Step 3: the Schauder estimate up to the flat boundary for the zero extension of `∂ₑu`.
   set S := closedBall y₀ (r / 4) ∩ {y : E | c₀ ≤ ⟪y, ν⟫_ℝ}
   have hth : thickening (r / 8) S ⊆ ball y₀ (r / 2) :=
@@ -515,7 +515,7 @@ private noncomputable def normalField (a : E → Matrix (Fin (n + 1)) (Fin (n + 
 /-- **The candidate field is Hölder** on a compact set `S` on which `f`, the entries of `a` and
 their derivatives, `⟪e, a e⟫⁻¹`, `P` and the `g k` are `α`-Hölder: it is built from them by sums and
 products. -/
-private theorem exists_holderOnWith_normalField {α : ℝ≥0} (hα : 0 < α) {S : Set E}
+private theorem exists_holderOnWith_normalField {α : ℝ≥0} {S : Set E}
     (hSc : IsCompact S) {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {f : E → ℝ} {P : E → E}
     {g : Fin (n + 1) → E → E} {e : E} (hf : ∃ C, HolderOnWith C α (fun x => -f x) S)
     (ha : ∀ i j, ∃ C, HolderOnWith C α (fun x => a x i j) S)
@@ -529,8 +529,8 @@ private theorem exists_holderOnWith_normalField {α : ℝ≥0} (hα : 0 < α) {S
       ∃ C, HolderOnWith C α (fun x => φ x + ψ x) S := fun ⟨_, hφ⟩ ⟨_, hψ⟩ => ⟨_, hφ.add hψ⟩
   have hmul : ∀ {φ ψ : E → ℝ}, (∃ C, HolderOnWith C α φ S) → (∃ C, HolderOnWith C α ψ S) →
       ∃ C, HolderOnWith C α (fun x => φ x * ψ x) S := fun ⟨_, hφ⟩ ⟨_, hψ⟩ =>
-    ContinuousLinearMap.exists_holderOnWith_comp₂_of_isCompact (ContinuousLinearMap.mul ℝ ℝ)
-      hSc hα hφ hψ
+    ContinuousLinearMap.exists_holderOnWith_comp₂_of_isBounded (ContinuousLinearMap.mul ℝ ℝ)
+      hSc.isBounded hφ hψ
   have hsum : ∀ {φ : Fin (n + 1) → E → ℝ}, (∀ i, ∃ C, HolderOnWith C α (φ i) S) →
       ∃ C, HolderOnWith C α (fun x => ∑ i, φ i x) S := fun h => by
     choose C hC using h
@@ -559,7 +559,7 @@ theorem on `a` and `f` near `y₀`, on the compact closed half-ball
 `S = closedBall y₀ (r / 4) ∩ {c₀ ≤ ⟪y, ν⟫}` the functions `-f`, the entries of `a` and their
 derivatives and `⟪e, a e⟫⁻¹`, for a unit vector `e`, are `α`-Hölder; so, if `P` and the `g k` are
 `α`-Hölder on `S`, then so is the candidate field `normalField a f P g e`. -/
-private theorem exists_holderOnWith_normalField_closedBall {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
+private theorem exists_holderOnWith_normalField_closedBall {α : ℝ≥0} (hα1 : α ≤ 1)
     {ν : E} {c₀ : ℝ} (hν : ν ≠ 0) {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
     {y₀ : E} (hy₀ : ⟪y₀, ν⟫_ℝ = c₀) {r : ℝ} (hr : 0 < r)
     (ha : ∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) (ball y₀ r))
@@ -577,8 +577,8 @@ private theorem exists_holderOnWith_normalField_closedBall {α : ℝ≥0} (hα :
   have hSc : IsCompact S := (isCompact_closedBall _ _).inter_right
     (isClosed_le continuous_const (continuous_id.inner continuous_const))
   have hSr : S ⊆ ball y₀ r := inter_subset_left.trans (closedBall_subset_ball (by linarith))
-  refine exists_holderOnWith_normalField hα hSc ?_ (fun i j =>
-    ((ha i j).locallyLipschitzOn (convex_ball y₀ r)).exists_holderOnWith_of_isCompact hα1.le hSc
+  refine exists_holderOnWith_normalField hSc ?_ (fun i j =>
+    ((ha i j).locallyLipschitzOn (convex_ball y₀ r)).exists_holderOnWith_of_isCompact hα1 hSc
       hSr) (fun i j => ?_) ?_ hP hg
   · -- `f` composed with the fold is Hölder near `S`, and the fold fixes `S`.
     obtain ⟨δ, hδ, L, -, hL, -⟩ := hSc.exists_holderOnWith_thickening_and_norm_le
@@ -598,7 +598,7 @@ private theorem exists_holderOnWith_normalField_closedBall {α : ℝ≥0} (hα :
     exact ⟨_, (lipschitzOnWith_inv_matrixBilinearForm_self (hellB.mono_set hSr) hK'
       he0).holderOnWith_of_norm_le (M := (lam * ‖e‖ ^ 2)⁻¹.toNNReal) (fun x hx =>
         (norm_inv_matrixBilinearForm_self_le (hellB.mono_set hSr) hx e).trans
-          (Real.le_coe_toNNReal _)) hα1.le⟩
+          (Real.le_coe_toNNReal _)) hα1⟩
 
 /-- **The gradient of the normal derivative agrees with the candidate field.** Let `e` be a unit
 normal of `H`, let `u` solve the equation on `H` with `a` `C¹` and elliptic on `B(y₀, r)`, let `d`
@@ -710,7 +710,7 @@ private theorem exists_hasWeakLineDerivOn_normal_and_ae_eq_holderOnWith {α : �
           (inv_ne_zero (norm_ne_zero_iff.2 hν)) ν (b k))
   obtain ⟨Pu, ⟨CPu, hPu⟩, hPuae⟩ :=
     exists_holderOnWith_and_ae_eq_gradient hα hα1 hν hH hy₀ hr ha hellB hf hfH hu
-  refine ⟨d, hd, _, exists_holderOnWith_normalField_closedBall hα hα1 hν hy₀ hr ha hellB hda hfH
+  refine ⟨d, hd, _, exists_holderOnWith_normalField_closedBall hα1.le hν hy₀ hr ha hellB hda hfH
     he ⟨CPu, hPu.mono (inter_subset_inter_left _ (closedBall_subset_closedBall (by linarith)))⟩
     fun k => ⟨Ct k, hCt k⟩, gradient_ae_eq_normalField he hr ha hellB hf hu hd hdt
     (ae_restrict_of_ae_restrict_of_subset

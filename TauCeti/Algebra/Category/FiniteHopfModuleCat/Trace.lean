@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Pivotal
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical.Basic
 
 /-!
 # Pivotal traces of finite-dimensional Hopf modules

@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Incidence
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.QuotientType
 public import TauCeti.RingTheory.WittVector.TypeLocus
-import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition
+import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition.Basic
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.Spectrum.Prime.RingHom
@@ -63,6 +64,8 @@ field, since `V[t] = p [t ^ (1 / p)]` there.
 * `TauCeti.AffineGrassmannian.schubertWittLatticeSubfunctor p n μ`: the bounded piece `Gr_{≤μ}`.
 * `TauCeti.AffineGrassmannian.schubertCellWittLatticeSubfunctor p n μ`: the locus `Gr_μ` of exact
   type `μ`.
+* `TauCeti.AffineGrassmannian.perfectAlgebraSchubertCellWittLattice p n μ k`: the functor of
+  points of `Gr_μ` on perfect `k`-algebras, for a commutative ring `k`.
 
 ## Main results
 
@@ -113,7 +116,7 @@ namespace TauCeti.AffineGrassmannian
 
 open ProjectiveLattice
 
-universe u
+universe v u
 
 variable {p : ℕ} [Fact p.Prime]
 
@@ -573,6 +576,30 @@ theorem exists_ideal_map_mem_schubertCellWittLatticeSubfunctor_iff
     hasWittRelativePositionLE_standard_natCast_iff] at h
   rw [mem_schubertCellWittLatticeSubfunctor, wittLatticeFunctor_map_apply,
     and_iff_right hf.1, h, and_iff_right hf.2]
+
+section PerfectAlgebra
+
+open _root_.CommAlgCat _root_.TauCeti.CommAlgCat
+
+variable (p n μ) in
+/-- **The Schubert cell on perfect `k`-algebras.** A perfect `k`-algebra `S` in which `p = 0` goes
+to the points over `S` of the Schubert cell of type `μ` in the Witt vector affine Grassmannian, and
+a map of `k`-algebras to base change of lattices. -/
+noncomputable abbrev perfectAlgebraSchubertCellWittLattice (k : Type v) [CommRing k] :
+    PerfectFpAlgCat.{u} p k ⥤ Type u :=
+  perfectForgetToRing p k ⋙ ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra ⋙
+    (schubertCellWittLatticeSubfunctor p n μ).toFunctor
+
+/-- The functor of points of the cell sends a morphism to base change of lattices along the induced
+map of Witt vectors. -/
+theorem coe_perfectAlgebraSchubertCellWittLattice_map {k : Type v} [CommRing k]
+    {S T : PerfectFpAlgCat.{u} p k} (f : S ⟶ T)
+    (Λ : (perfectAlgebraSchubertCellWittLattice p n μ k).obj S) :
+    ((perfectAlgebraSchubertCellWittLattice p n μ k).map f Λ).val =
+      awayNatCastBaseChange (WittVector.map (f.hom.hom : S.obj →+* T.obj)) Λ.val :=
+  (rfl)
+
+end PerfectAlgebra
 
 end Cell
 

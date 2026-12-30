@@ -211,7 +211,7 @@ theorem sugawaraOperCoordinate_eq_iff (h6 : (6 : K) ≠ 0) (hL : (Module.finrank
 variable {χ}
 
 /-- In characteristic three the factor `6 / dim L` vanishes, and with it every oper coordinate. -/
-private theorem sugawaraOperCoordinate_eq_zero_of_three_eq_zero (h3 : (3 : K) = 0) :
+theorem sugawaraOperCoordinate_eq_zero_of_three_eq_zero (h3 : (3 : K) = 0) :
     sugawaraOperCoordinate h χ hχ = 0 := by
   ext j
   rw [coeff_sugawaraOperCoordinate, show (6 : K) = 2 * 3 by norm_num, h3]

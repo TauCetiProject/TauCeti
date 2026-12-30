@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.Types.Products
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.AlgebraicGeometry.Modules.Sections
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Sections of products of modules on a scheme
@@ -84,9 +85,8 @@ noncomputable def sectionsLinearEquivPi (hb : b.IsBilimit) (U : X.Opens) :
   invFun t := ∑ i, (b.ι i).app U (t i)
   left_inv s := by
     -- Evaluate the identity `∑ i, π i ≫ ι i = 𝟙` at `s`.
-    let ev : (b.pt ⟶ b.pt) →+ Γ(b.pt, U) :=
-      { toFun f := f.app U s, map_zero' := by simp, map_add' f g := by simp }
-    simpa [ev, map_sum] using congrArg ev (IsBilimit.total hb)
+    simpa [map_sum] using
+      congrArg (evalAtSectionAddHom b.pt U s (N := b.pt)) (IsBilimit.total hb)
   right_inv t := by
     classical
     ext i

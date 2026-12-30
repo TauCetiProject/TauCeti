@@ -66,6 +66,14 @@ noncomputable def standardComodule :
   let _ := GeneralLinear.standardComodule R (m + m)
   Comodule.Corestrict (coordinateMap R m).hom.toCoalgHom
 
+/-- The standard comodule of `Sp₂ₘ` is the standard `GL₂ₘ`-comodule corestricted along the
+symplectic quotient map. -/
+theorem standardComodule_eq_corestrict :
+    standardComodule R m =
+      let _ := GeneralLinear.standardComodule R (m + m)
+      Comodule.Corestrict (coordinateMap R m).hom.toCoalgHom :=
+  (rfl)
+
 attribute [local instance] GeneralLinear.standardComodule standardComodule
 
 /-- The standard symplectic coaction is the standard general-linear coaction followed by the

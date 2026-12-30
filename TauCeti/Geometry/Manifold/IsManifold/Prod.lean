@@ -42,6 +42,11 @@ to be used as local instances.
   and `TauCeti.isLocalDiffeomorph_chartedSpaceOfModelProd_right_iff`: manifold derivatives of maps
   into or out of `M`, and local diffeomorphisms into `M`, do not depend on which of the two models
   is used.
+* `TauCeti.boundaryless_prod_of_boundaryless` and `TauCeti.isManifold_prod_chartedSpaceOfModelProd`:
+  for general models `I` and `I'`, the product model `I.prod I'` read in `H × H'` is boundaryless
+  when `I` and `I'` are, and `M` is a manifold for it when it is one for the charts with values in
+  `ModelProd H H'`. Instance search does not find Mathlib's instances for the synonym in this form;
+  they also cover iterated products such as `𝓘(𝕜, E).prod (𝓘(𝕜, E').prod I)`.
 * `TauCeti.chartedSpaceProd`: the product charts of `M × N`, with values in `H × H'`.
 * `TauCeti.chartedSpaceProd_chartAt` and `TauCeti.extChartAt_chartedSpaceProd`: the preferred
   (extended) chart at a point of `M × N` is the product of the preferred (extended) charts.
@@ -103,6 +108,33 @@ theorem isLocalDiffeomorph_chartedSpaceOfModelProd_right_iff {g : N → M} :
   rw [modelWithCornersSelf_prod]
 
 end ModelProd
+
+section ModelProdModel
+
+variable {𝕜 E E' H H' : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H]
+  [TopologicalSpace H'] (I : ModelWithCorners 𝕜 E H) (I' : ModelWithCorners 𝕜 E' H')
+
+/-- The product of two boundaryless models with corners is boundaryless as a model on `H × H'` with
+the product topology, rather than on Mathlib's type synonym `ModelProd H H'`. Like
+`TauCeti.chartedSpaceOfModelProd`, this is meant to be used as a local instance. -/
+theorem boundaryless_prod_of_boundaryless [I.Boundaryless] [I'.Boundaryless] :
+    @ModelWithCorners.Boundaryless 𝕜 _ (E × E') _ _ (H × H') instTopologicalSpaceProd
+      (I.prod I') :=
+  ModelWithCorners.range_eq_univ_prod I I'
+
+/-- A `C^n` manifold for the product model `I.prod I'` is one for the charts
+`TauCeti.chartedSpaceOfModelProd` with values in `H × H'`. Like `TauCeti.chartedSpaceOfModelProd`,
+this is meant to be used as a local instance. For the models `𝓘(𝕜, E)` and `𝓘(𝕜, E')` see also
+`TauCeti.isManifold_chartedSpaceOfModelProd`, which moreover replaces the product model by
+`𝓘(𝕜, E × E')`. -/
+theorem isManifold_prod_chartedSpaceOfModelProd {M : Type*} [TopologicalSpace M]
+    [ChartedSpace (ModelProd H H') M] {n : WithTop ℕ∞} [h : IsManifold (I.prod I') n M] :
+    @IsManifold 𝕜 _ (E × E') _ _ (H × H') instTopologicalSpaceProd (I.prod I') n M _
+      (chartedSpaceOfModelProd H H' M) :=
+  h
+
+end ModelProdModel
 
 section
 

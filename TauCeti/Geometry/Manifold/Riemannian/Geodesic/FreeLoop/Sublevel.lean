@@ -215,6 +215,17 @@ theorem cyclicDiscreteEnergyCocone_ι_app_hom_apply (hc : √(2 * c) < r) (n : �
     congr 1
     exact coe_cyclicDiscreteEnergyToDistanceCut_app_apply _ _ _ _ _
 
+/-- **Repeating the base vertex does not change the broken geodesic**: the leg of the cocone at the
+stage `n + 1` at `(q₀, q₀, q₁, …, qₙ)` is the leg at the stage `n` at `(q₀, …, qₙ)`. -/
+theorem cyclicDiscreteEnergyCocone_ι_app_succ_hom_cons (hc : √(2 * c) < r) (n : ℕ)
+    (q : cyclicDiscreteEnergyStrictSublevel (X := M) (1 : Fin (n + 1) → ℝ) c)
+    (h : (Fin.cons (q.val 0) q.val : Fin (n + 2) → M) ∈ cyclicDiscreteEnergyStrictSublevel 1 c) :
+    ((cyclicDiscreteEnergyCocone hr hc).ι.app (n + 1)).hom ⟨_, h⟩ =
+      ((cyclicDiscreteEnergyCocone hr hc).ι.app n).hom q := by
+  rw [← (cyclicDiscreteEnergyCocone hr hc).w (homOfLE (Nat.le_add_right n 1))]
+  exact congrArg ((cyclicDiscreteEnergyCocone hr hc).ι.app (n + 1)).hom <| Subtype.ext
+    (coe_cyclicDiscreteEnergyFunctor_map_succ_apply c n q).symm
+
 /-- The sampling map from the distance cut with `n + 1` edges at most `√(2c)` to a late enough
 energy carrier. -/
 private def sampleToCarrier (hc : √(2 * c) < r) (hpos : 0 < c) {n m : ℕ}

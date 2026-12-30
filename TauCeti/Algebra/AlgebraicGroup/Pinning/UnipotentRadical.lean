@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
@@ -46,6 +47,8 @@ ideals, and the trivial subgroup is cut out by the augmentation ideal.
   `Lie B` makes a root positive.
 * `TauCeti.SplitMaximalTorus.lieSubalgebra_eq_sup_iSup_isPositiveRoot`: `Lie B` is spanned by
   `Lie T` and the positive root spaces.
+* `TauCeti.SplitMaximalTorus.IsPositiveRoot.not_neg`: a connected solvable subgroup containing
+  the split maximal torus has no pair of opposite positive roots.
 * `TauCeti.SplitMaximalTorus.lieSubalgebra_unipotentRadical`: `Lie N` is the sum of the positive
   root spaces, for connected solvable `B`.
 * `TauCeti.Pinning.isIso_productMapOfNormal_unipotentRadical`: `B = N ⋊ T` for a pinning.
@@ -87,14 +90,14 @@ theorem isPositiveRoot_of_mem_lieSubalgebra
     (Derivation.mem_nontrivialAdjointWeights ..).mpr
       ⟨fun h ↦ hα (ofAdd_eq_one.mp h), fun h ↦ hx₀ ((Submodule.eq_bot_iff _).mp h x hx)⟩
   refine (T.isPositiveRoot_iff B α).mpr ⟨hw, fun y hy ↦ ?_⟩
-  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' ⟨x, hx⟩ (by simpa using hx₀)).mp
-    (T.finrank_adjointWeightSpace_eq_one hH hw) ⟨y, hy⟩
-  obtain rfl : c • x = y := congrArg Subtype.val hc
+  obtain ⟨c, rfl⟩ := T.exists_smul_eq_of_mem_adjointWeightSpace hH hα hx hx₀ hy
   rw [map_smul]
   exact (B.lieSubalgebra (B := k)).smul_mem c hxB
 
-/-- **The Lie algebra of a closed subgroup of a reductive group containing the maximal torus** is
-spanned by the Lie algebra of the torus and the root spaces of its positive roots. -/
+omit [IsAlgClosed k] in
+/-- **The Lie algebra of a closed subgroup of a reductive group containing the split maximal
+torus** is spanned by the Lie algebra of the torus and the root spaces of its positive roots,
+over a field of characteristic zero. -/
 theorem lieSubalgebra_eq_sup_iSup_isPositiveRoot
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {B : HopfIdeal k H} (hBT : B ≤ T.definingIdeal) :
@@ -159,6 +162,31 @@ theorem IsPositiveRoot.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical
   rw [hbr, ← map_smul] at hmem
   have h := LieSubalgebra.smul_mem _ c⁻¹ hmem
   rwa [← map_smul, inv_smul_smul₀ hc] at h
+
+/-- In a reductive group over an algebraically closed field of characteristic zero, a connected
+solvable subgroup containing the split maximal torus has no pair of opposite positive roots. -/
+theorem IsPositiveRoot.not_neg
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} (hBT : B ≤ T.definingIdeal)
+    [ConnectedSpace (PrimeSpectrum
+      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B))]
+    [Group.IsSolvable (WithConv
+      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B →ₐ[k] k))]
+    {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) : ¬ T.IsPositiveRoot B (-α) := by
+  intro hα'
+  obtain ⟨x, hx, hx₀⟩ := hα.exists_mem_ne_zero
+  obtain ⟨y, hy, hxy⟩ := T.exists_mem_adjointWeightSpace_neg_lie_ne_zero hH hα.ne_zero hx hx₀
+  have h₁ : ⁅x, y⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
+    simpa only [ofAdd_zero] using
+      Derivation.lie_mem_adjointWeightSpace_ofAdd (add_neg_cancel α) hx hy
+  have hU := LieSubalgebra.lie_mem _
+    (hα.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical hBT hx)
+    (hα'.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical hBT hy)
+  rw [← Derivation.cotangentLinearEquiv_bracket] at hU
+  exact hxy ((map_eq_zero_iff _ (LinearEquiv.injective _)).mp (Submodule.disjoint_def.mp
+    (HopfIdeal.disjoint_lieSubalgebra_unipotentRadical (G := FiniteTypeCommHopfAlgCat.of k H) B
+      (splitTorusCommHopfAlgProperty.groupLikeSpanned k _ T.splitTorus_quotient)) _ hU
+    ((T.mem_adjointWeightSpace_one_iff hH).mp h₁)))
 
 /-- **The Lie algebra of the unipotent radical is the sum of the positive root spaces.** Here `B`
 is a connected solvable closed subgroup, for example a Borel subgroup, of a reductive group, and
@@ -261,6 +289,7 @@ theorem isIso_productMapOfNormal_unipotentRadical (P : Pinning k H r) :
 
 variable [CharZero k]
 
+omit [IsAlgClosed k] in
 /-- **The Lie algebra of the Borel subgroup of a pinning** is spanned by the Lie algebra of the
 torus and the positive root spaces. -/
 theorem lieSubalgebra_borel (P : Pinning k H r) :

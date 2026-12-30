@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 import TauCeti.Algebra.Group.Periods
 import TauCeti.Data.Finsupp.Periods
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.LinearIndependent.CosetCoordinates
 
 /-!
 # The exponent of the quantum Casimir
@@ -73,19 +74,11 @@ private theorem cosetExponent_sub (mu : X) (c : ι →₀ ℤ) (i : ι) :
 
 /-- Every Cartan datum has a Casimir exponent. -/
 theorem exists_isCasimirExponent : ∃ f, D.IsCasimirExponent f := by
-  let Q := LinearMap.range (Finsupp.linearCombination ℤ D.root)
-  let s : X → X := fun lam => (Submodule.Quotient.mk (p := Q) lam).out
-  have hs (lam : X) : ∃ c, Finsupp.linearCombination ℤ D.root c = lam - s lam :=
-    (Submodule.Quotient.eq Q).mp (Quotient.out_eq _).symm
-  choose c hc using hs
-  refine ⟨fun lam => D.cosetExponent (s lam) (c lam), fun lam i => ?_⟩
-  have hsi : s (lam - D.root i) = s lam := congrArg Quotient.out <|
-    (Submodule.Quotient.eq Q).mpr ⟨-Finsupp.single i 1, by simp⟩
-  have hci : c (lam - D.root i) = c lam - Finsupp.single i 1 := by
-    apply D.linearIndependent_root
-    rw [hc, map_sub, hc, hsi, Finsupp.linearCombination_single, one_smul]
-    abel
-  simp only [hsi, hci, cosetExponent_sub, hc, add_sub_cancel]
+  obtain ⟨r, c, hrc, ht⟩ := D.linearIndependent_root.exists_coset_coordinates
+  refine ⟨fun lam => D.cosetExponent (r lam) (c lam), fun lam i => ?_⟩
+  have h := ht lam (-Finsupp.single i 1)
+  simp only [map_neg, Finsupp.linearCombination_single, one_smul, ← sub_eq_add_neg] at h
+  simp only [h.1, h.2, cosetExponent_sub, hrc]
 
 namespace IsCasimirExponent
 

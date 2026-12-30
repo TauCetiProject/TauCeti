@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Equiv.Opposite
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.Basic
 public import TauCeti.Topology.Homotopy.Covering
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Covering
+import TauCeti.Topology.Homotopy.Monodromy.FundamentalGroup
 
 /-!
 # Asphericity and covering spaces
@@ -40,7 +40,8 @@ the cover of a CW complex (`IsCoveringMap.contractibleSpace_of_isAspherical`, in
 `TauCeti.AlgebraicTopology.EilenbergMacLane.Contractible`).
 
 The `ᵐᵒᵖ` in Mathlib's `IsQuotientCoveringMap.fundamentalGroupEquiv` is invisible in the
-`K(G, 1)` statement below: being a `K(G, 1)` is invariant under `MulEquiv.inv'`, the
+`K(G, 1)` statement below, which uses its composite
+`IsQuotientCoveringMap.fundamentalGroupMulEquiv` with the inverse of `MulEquiv.inv'`, the
 isomorphism `G ≃* Gᵐᵒᵖ` sending `g` to `op g⁻¹`.
 
 ## Main declarations
@@ -143,14 +144,14 @@ space all of whose higher homotopy groups vanish is a `K(G, 1)`.**
 
 The hypotheses are packaged as a quotient covering map, which is exactly freeness together
 with the local disjointness making the orbit map a covering. The fundamental group of the
-orbit space is the opposite group `Gᵐᵒᵖ`, which is isomorphic to `G` by `MulEquiv.inv'`. -/
+orbit space is `G` by `IsQuotientCoveringMap.fundamentalGroupMulEquiv`. -/
 theorem isEilenbergMacLaneSpaceOne (hf : IsQuotientCoveringMap f G)
     [SimplyConnectedSpace E] (he : f e = x)
     (h : ∀ n : ℕ, Subsingleton (π_ (n + 2) E e)) :
     IsEilenbergMacLaneSpaceOne G X x :=
   IsEilenbergMacLaneSpaceOne.mk
     (hf.isCoveringMap.isAspherical_of_subsingleton_homotopyGroup hf.surjective he h)
-    ⟨(hf.fundamentalGroupEquiv (⟨e, he⟩ : f ⁻¹' {x})).trans (MulEquiv.inv' G).symm⟩
+    ⟨hf.fundamentalGroupMulEquiv ⟨e, he⟩⟩
 
 end IsQuotientCoveringMap
 

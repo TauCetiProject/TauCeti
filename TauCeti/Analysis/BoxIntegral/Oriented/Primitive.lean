@@ -23,6 +23,8 @@ says that `F x` is the oriented Henstock integral of `f` on `[a, x]` and forces 
   `TauCeti.BoxIntegral.hasDerivAt_henstockPrimitive_of_continuousAt`: at a point where the
   integrand is continuous, the primitive is differentiable with derivative the value of the
   integrand.
+* `TauCeti.BoxIntegral.exists_pos_sum_ediam_image_le_of_hasHenstockIntervalIntegral`: the
+  Saks–Henstock lemma for the oscillations of the primitive over tagged intervals.
 
 ## Implementation notes
 
@@ -44,6 +46,8 @@ open MeasureTheory Set Filter Topology Metric
 open BoxIntegral
 
 namespace TauCeti.BoxIntegral
+
+universe u
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f F : ℝ → E} {a b : ℝ}
 
@@ -141,5 +145,53 @@ theorem hasDerivAt_henstockPrimitive_of_continuousAt
     (hfx : ContinuousAt f x) : HasDerivAt F (f x) x :=
   (hasDerivWithinAt_henstockPrimitive_of_continuousWithinAt hF hfx.continuousWithinAt).hasDerivAt
     (Icc_mem_nhds hx.1 hx.2)
+
+/-- **The Saks–Henstock lemma for oscillations.** If `F x` is the integral of `f : ℝ → ℝ` on
+`[a, x]` for every `x ∈ [a, b]`, then for every `ε > 0` there is a positive function `δ` such that
+every finite family of nonoverlapping subintervals `[cᵢ, dᵢ]` of `[a, b]` with tags `xᵢ ∈ [cᵢ, dᵢ]`
+and `dᵢ - cᵢ ≤ δ(xᵢ)` has sum of oscillations of `F` at most
+`2 (ε + ∑ᵢ |f(xᵢ)| (dᵢ - cᵢ))`. -/
+theorem exists_pos_sum_ediam_image_le_of_hasHenstockIntervalIntegral {f F : ℝ → ℝ}
+    (hF : ∀ x ∈ Icc a b, HasHenstockIntervalIntegral f a x (F x)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ : ℝ → ℝ, (∀ x, 0 < δ x) ∧ ∀ {ι : Type u} (s : Finset ι) (x : ι → ℝ) (I : ι → ℝ × ℝ),
+      (∀ i ∈ s, x i ∈ Icc (I i).1 (I i).2 ∧ Icc (I i).1 (I i).2 ⊆ Icc a b ∧
+        (I i).2 - (I i).1 ≤ δ (x i)) →
+      (s : Set ι).PairwiseDisjoint (fun i ↦ Ioo (I i).1 (I i).2) →
+      ∑ i ∈ s, ediam (F '' Icc (I i).1 (I i).2) ≤
+        ENNReal.ofReal (2 * (ε + ∑ i ∈ s, |f (x i)| * ((I i).2 - (I i).1))) := by
+  obtain ⟨δ, hδ, hsum⟩ := exists_pos_sum_abs_sub_le_of_hasHenstockIntervalIntegral hF hε
+  refine ⟨δ, hδ, fun {ι} s x I hI hdisj ↦ ?_⟩
+  -- the value of `F` farthest from `F (x i)` on the `i`-th interval is attained at a point `y i`
+  have hex (i : ι) (hi : i ∈ s) : ∃ y ∈ Icc (I i).1 (I i).2,
+      ∀ z ∈ Icc (I i).1 (I i).2, |F z - F (x i)| ≤ |F y - F (x i)| :=
+    isCompact_Icc.exists_isMaxOn ⟨x i, (hI i hi).1⟩
+      (((continuousOn_henstockPrimitive hF).mono (hI i hi).2.1).sub continuousOn_const).abs
+  choose! y hy hmax using hex
+  have hxy (i : ι) (hi : i ∈ s) : |y i - x i| ≤ (I i).2 - (I i).1 :=
+    abs_sub_le_iff.2 ⟨by linarith [(hy i hi).2, (hI i hi).1.1],
+      by linarith [(hy i hi).1, (hI i hi).1.2]⟩
+  have hfam := hsum s x y
+    (fun i hi ↦ ⟨(hI i hi).2.1 (hI i hi).1, (hI i hi).2.1 (hy i hi),
+      (hxy i hi).trans (hI i hi).2.2⟩)
+    (hdisj.mono_on fun i hi ↦ Ioo_subset_Ioo (le_inf (hI i hi).1.1 (hy i hi).1)
+      (sup_le (hI i hi).1.2 (hy i hi).2))
+  calc ∑ i ∈ s, ediam (F '' Icc (I i).1 (I i).2)
+      ≤ ∑ i ∈ s, ENNReal.ofReal (2 * |F (y i) - F (x i)|) := by
+        refine Finset.sum_le_sum fun i hi ↦ (ediam_mono (?_ : _ ⊆
+          closedBall (F (x i)) |F (y i) - F (x i)|)).trans (ediam_closedBall_le.trans_eq ?_)
+        · rintro _ ⟨z, hz, rfl⟩
+          exact hmax i hi z hz
+        · rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+    _ = ENNReal.ofReal (2 * ∑ i ∈ s, |F (y i) - F (x i)|) := by
+        rw [Finset.mul_sum, ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity]
+    _ ≤ ENNReal.ofReal (2 * (ε + ∑ i ∈ s, |f (x i)| * ((I i).2 - (I i).1))) := by
+        refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ zero_le_two)
+        refine le_trans ?_ (add_le_add_left hfam _)
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_le_sum fun i hi ↦ ?_
+        have h₁ := abs_sub_abs_le_abs_sub (F (y i) - F (x i)) (f (x i) * (y i - x i))
+        have h₂ := mul_le_mul_of_nonneg_left (hxy i hi) (abs_nonneg (f (x i)))
+        rw [abs_mul] at h₁
+        linarith
 
 end TauCeti.BoxIntegral

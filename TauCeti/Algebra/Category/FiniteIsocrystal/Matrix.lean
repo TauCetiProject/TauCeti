@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.IsomorphismClasses
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
+public import TauCeti.LinearAlgebra.Matrix.TwistedCommutant
 
 /-!
 # Finite isocrystals and twisted conjugacy classes of matrices
@@ -31,6 +32,8 @@ When `L` is the completion of the maximal unramified extension of a nonarchimede
 * `TauCeti.FiniteIsocrystal.isoOfMatrix`: a finite isocrystal is isomorphic to the one defined by
   the matrix of its Frobenius.
 * `TauCeti.FiniteIsocrystal.isoEquivGL`: isomorphisms of finite isocrystals as invertible matrices.
+* `TauCeti.FiniteIsocrystal.endAlgEquivTwistedCommutant`: the endomorphism algebra of a finite
+  isocrystal as an algebra of matrices.
 * `TauCeti.FiniteIsocrystal.IsoClassesOfRank σ n`: the isomorphism classes of finite isocrystals of
   rank `n`.
 * `TauCeti.FiniteIsocrystal.twistedConjClassesEquiv`: the bijection between `σ`-conjugacy classes
@@ -137,6 +140,44 @@ theorem nonempty_iso_iff_mk_frobeniusMatrix_eq (e : Basis ι L D) (e' : Basis ι
   simpa only [frobeniusEquiv_apply, frobeniusMatrix] using
     LinearEquiv.exists_forall_apply_eq_iff_mk_toMatrixGLₛₗ_eq (Φ := D.frobeniusEquiv)
       (Ψ := D'.frobeniusEquiv) e e'
+
+/-- Let `A` be the matrix of the Frobenius of a finite isocrystal `D` in the basis `e`. Taking
+matrices in `e` identifies the endomorphism algebra of `D` with the algebra of all matrices `G` with
+`G A = A σ(G)`. For the isomorphisms, see `FiniteIsocrystal.isoEquivGL`. -/
+def endAlgEquivTwistedCommutant (e : Basis ι L D) {A : GL ι L} (h : D.frobeniusMatrix e = A) :
+    End D ≃ₐ[E] Matrix.twistedCommutant (σ : L →ₐ[E] L) (A : Matrix ι ι L) :=
+  -- `D` is only a vector space over `L`; its `E`-module structure is the restriction of scalars.
+  letI : Module E D := Module.compHom D (algebraMap E L)
+  haveI : IsScalarTower E L D := .of_compHom E L D
+  (D.endAlgEquivSemilinearCentralizer.trans
+    (semilinearCentralizerEquivTwistedCommutant (σ : L →ₐ[E] L) D.frobenius e)).trans
+      (Subalgebra.equivOfEq _ _ (by
+        rw [← h, coe_frobeniusMatrix]
+        -- The two sides differ in whether `σ` becomes a ring homomorphism directly or through
+        -- `L →ₐ[E] L`. By definition both have the same underlying function.
+        rfl))
+
+/-- The matrix attached to an endomorphism is the matrix of its underlying linear map. -/
+@[simp]
+theorem coe_endAlgEquivTwistedCommutant_apply (e : Basis ι L D) {A : GL ι L}
+    (h : D.frobeniusMatrix e = A) (f : End D) :
+    (endAlgEquivTwistedCommutant e h f : Matrix ι ι L) = LinearMap.toMatrix e e f.asHom.hom := by
+  let : Module E D := Module.compHom D (algebraMap E L)
+  have : IsScalarTower E L D := .of_compHom E L D
+  -- By definition `endAlgEquivTwistedCommutant` is the composite of the two equivalences below and
+  -- an equality of subalgebras, which does not change the matrix.
+  exact (coe_semilinearCentralizerEquivTwistedCommutant_apply (σ : L →ₐ[E] L) D.frobenius e
+    (D.endAlgEquivSemilinearCentralizer f)).trans
+      (congrArg (LinearMap.toMatrix e e) (coe_endAlgEquivSemilinearCentralizer_apply f))
+
+/-- The endomorphism attached to a matrix `G` is the linear map with matrix `G`. -/
+@[simp]
+theorem endAlgEquivTwistedCommutant_symm_apply_asHom_hom (e : Basis ι L D) {A : GL ι L}
+    (h : D.frobeniusMatrix e = A) (G) :
+    ((endAlgEquivTwistedCommutant e h).symm G).asHom.hom =
+      Matrix.toLin e e (G : Matrix ι ι L) := by
+  rw [← (LinearMap.toMatrix e e).injective.eq_iff, ← coe_endAlgEquivTwistedCommutant_apply e h,
+    AlgEquiv.apply_symm_apply, LinearMap.toMatrix_toLin]
 
 end FrobeniusMatrix
 

@@ -64,7 +64,10 @@ which is the number of involutory generators plus twice the number of the others
 `TauCeti.Sporadic.Thompson.cosetTableColumns` recomputes that figure from the relator list, reading
 the involutory generators off it as those carrying an explicit square relator, and
 `TauCeti.Sporadic.Thompson.generatorsWithSquareRelator_eq` identifies those five as `a, b, c, d, e`.
-A transposed or dropped power relator would show up in one of these.
+A dropped relator would show up in the counts, and a dropped generator square or a change in the
+relative order of the generator squares would show up in the list of the five. Other transpositions
+are not seen by these checks: exchanging `(ab)³` and `(bc)³` changes none of them. The order of the
+relators is compared in the read-through below.
 
 The letter counts of the compiled words are checked in the same spirit. Reading them off one relator
 at a time locates a discrepancy at the relator that carries it, rather than only in the total. Three
@@ -371,8 +374,10 @@ def generatorsWithSquareRelator : List (Fin 8) :=
     | _ => none
 
 /-- **The generators carrying a square relator are exactly `a`, `b`, `c`, `d` and `e`**, the first
-five of the eight, which are the source's involutory generators. A power relator dropped from, or
-transposed within, relators (1) would change this list. -/
+five of the eight, which are the source's involutory generators. Dropping one of the relators
+`a², b², c², d², e²`, or changing their relative order, would change this list. The list does not
+depend on the other relators: dropping `(ab)³`, or exchanging it with `(bc)³`, leaves it
+unchanged. -/
 theorem generatorsWithSquareRelator_eq : generatorsWithSquareRelator = [0, 1, 2, 3, 4] := rfl
 
 /-- **The source's column-count formula evaluates to eleven on the transcribed relators**, the

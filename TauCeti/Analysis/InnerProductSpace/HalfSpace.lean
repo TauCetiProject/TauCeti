@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Affine.Isometry
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.Sets.Opens
+
+import TauCeti.Analysis.Normed.Module.HalfSpace
 
 /-!
 # Inner-product half-spaces
@@ -48,7 +51,9 @@ set, `TauCeti.openHalfSpace e`. It depends only on the direction of `e`
 (`TauCeti.openHalfSpace_smul`). For `e ≠ 0` its closure is `{x | 0 ≤ ⟪e, x⟫}` and its frontier is
 the hyperplane `{x | ⟪e, x⟫ = 0}` (`TauCeti.closure_openHalfSpace`,
 `TauCeti.frontier_openHalfSpace`); the inclusions hold for every `e`
-(`TauCeti.closure_openHalfSpace_subset`, `TauCeti.frontier_openHalfSpace_subset`).
+(`TauCeti.closure_openHalfSpace_subset`, `TauCeti.frontier_openHalfSpace_subset`). It is convex
+(`TauCeti.convex_openHalfSpace`), and the distance from `x` to its complement is `⟪e, x⟫ / ‖e‖`, or
+`0` if this is negative (`TauCeti.infEDist_compl_openHalfSpace`).
 -/
 
 public section
@@ -236,6 +241,38 @@ theorem coe_openHalfSpace {E : Type*} [SeminormedAddCommGroup E] [InnerProductSp
     (openHalfSpace e : Set E) = {x | 0 < ⟪e, x⟫_ℝ} :=
   Set.ext fun _ ↦ mem_openHalfSpace
 
+/-- The open half-space `{x | 0 < ⟪e, x⟫}` is convex. -/
+theorem convex_openHalfSpace {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (e : E) : Convex ℝ (openHalfSpace e : Set E) :=
+  convex_of_halfSpace (ν := e) (c := 0) fun x ↦ by
+    rw [SetLike.mem_coe, mem_openHalfSpace, real_inner_comm]
+
+/-- The distance from `x` to the complement of the open half-space `{x | 0 < ⟪e, x⟫}` is
+`⟪e, x⟫ / ‖e‖`, or `0` if this is negative. For `e = 0` both sides are `0`. -/
+@[simp]
+theorem infEDist_compl_openHalfSpace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (e x : E) :
+    Metric.infEDist x (openHalfSpace e : Set E)ᶜ = ENNReal.ofReal (⟪e, x⟫_ℝ / ‖e‖) := by
+  by_cases hx : x ∈ openHalfSpace e
+  · have hx' := mem_openHalfSpace.1 hx
+    have he : e ≠ 0 := by
+      rintro rfl
+      simp at hx'
+    refine le_antisymm ?_ (Metric.le_infEDist.2 fun y hy ↦ ?_)
+    · obtain ⟨z, hz, hd⟩ := exists_inner_eq_and_dist_eq he x 0
+      rw [real_inner_comm] at hz
+      rw [sub_zero, real_inner_comm, abs_of_pos hx'] at hd
+      rw [← hd, ← edist_dist]
+      exact Metric.infEDist_le_edist_of_mem (by simp [hz])
+    · rw [edist_dist]
+      refine ENNReal.ofReal_le_ofReal (le_trans ?_ (div_norm_le_dist_of_inner_eq (ν := e) rfl))
+      have hy' : ⟪y, e⟫_ℝ ≤ 0 := by simpa [real_inner_comm] using hy
+      rw [real_inner_comm]
+      gcongr
+      linarith
+  · rw [Metric.infEDist_zero_of_mem hx, eq_comm, ENNReal.ofReal_eq_zero]
+    exact div_nonpos_of_nonpos_of_nonneg (by simpa using hx) (norm_nonneg e)
+
 /-- The closure of the open half-space `{x | 0 < ⟪e, x⟫}` lies in the closed half-space. -/
 theorem closure_openHalfSpace_subset {E : Type*} [SeminormedAddCommGroup E]
     [InnerProductSpace ℝ E] (e : E) :
@@ -253,12 +290,8 @@ theorem frontier_openHalfSpace_subset {E : Type*} [SeminormedAddCommGroup E]
 /-- For `e ≠ 0`, the closure of the open half-space `{x | 0 < ⟪e, x⟫}` is the closed half-space. -/
 theorem closure_openHalfSpace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {e : E}
     (he : e ≠ 0) : closure (openHalfSpace e : Set E) = {x | 0 ≤ ⟪e, x⟫_ℝ} := by
-  have ho : IsOpenMap (innerSL ℝ e) :=
-    (innerSL ℝ e).isOpenMap_of_ne_zero fun h ↦ he (by simpa using congr($h e))
-  have h := ho.preimage_closure_eq_closure_preimage (innerSL ℝ e).continuous (Set.Ioi 0)
-  rw [closure_Ioi] at h
   rw [coe_openHalfSpace]
-  exact h.symm
+  exact (innerSL ℝ e).closure_setOfPred_lt (fun h ↦ he (by simpa using congr($h e))) 0
 
 /-- For `e ≠ 0`, the frontier of the open half-space `{x | 0 < ⟪e, x⟫}` is its bounding
 hyperplane. -/

@@ -54,6 +54,8 @@ comparison to generators on both sides.
   commutators with each joined subgroup lie in that join.
 * `TauCeti.commutator_le_iff_map_mk'_eq_bot`: `⁅A, B⁆ ≤ N` for a normal `N` says that the images
   of `A` and `B` in `G ⧸ N` commute.
+* `Subgroup.map_mk'_le_center_iff`: the image of `H` in `G ⧸ N` is central exactly when
+  `⁅G, H⁆ ≤ N`.
 * `Subgroup.commutator_sup_sup_le`: `⁅A ⊔ N, B ⊔ N⁆ ≤ ⁅A, B⁆ ⊔ N` for a normal `N`.
 * `TauCeti.commutator_commutator_le_of_rotate`: the Three Subgroups Lemma relative to a normal
   subgroup `N`.
@@ -90,6 +92,8 @@ comparison to generators on both sides.
   factors, which do not change the commutator.
 * `TauCeti.commutatorElement_mul_left_of_commute`: `⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆` when `a`
   commutes with `⁅b, c⁆`.
+* `Commute.commutatorElement_commutatorElement_eq`: `⁅⁅f, a⁆, g⁆ = ⁅f, g⁆` when `a * f⁻¹ * a⁻¹`
+  commutes with `g`.
 * `TauCeti.commutatorElement_mul_left_eq_mul_of_mem_zpowers`: `⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆`
   when `a` commutes with `u` and both `⁅a, h⁆` and `⁅b, h⁆` are powers of `u`.
 * `TauCeti.isConj_commutatorElement_inv_inv`: `⁅a⁻¹, b⁻¹⁆` is conjugate to `⁅a, b⁆`, by `a * b`.
@@ -151,6 +155,13 @@ theorem commutatorElement_mul_mul_eq_mul_of_commute {a b c d : G}
 theorem commutatorElement_mul_left_of_commute {a b c : G} (h : Commute a ⁅b, c⁆) :
     ⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆ := by
   rw [commutatorElement_mul_left_eq_conj_mul, h.eq, mul_inv_cancel_right]
+
+/-- If the conjugate `a * f⁻¹ * a⁻¹` commutes with `g`, then `⁅⁅f, a⁆, g⁆ = ⁅f, g⁆`. -/
+theorem _root_.Commute.commutatorElement_commutatorElement_eq {f g a : G}
+    (h : Commute (a * f⁻¹ * a⁻¹) g) : ⁅⁅f, a⁆, g⁆ = ⁅f, g⁆ := by
+  rw [show ⁅f, a⁆ = f * (a * f⁻¹ * a⁻¹) by rw [commutatorElement_def]; group,
+    commutatorElement_def, commutatorElement_def, mul_assoc f, h.eq]
+  group
 
 /-- If `a` commutes with `u` and both `⁅a, h⁆` and `⁅b, h⁆` are powers of `u`, then
 `⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆`. So `a ↦ ⁅a, h⁆` is multiplicative on the elements that commute
@@ -412,6 +423,13 @@ theorem commutator_le_iff_map_mk'_eq_bot {A B : Subgroup G} [N.Normal] :
     ⁅A, B⁆ ≤ N ↔ ⁅A.map (QuotientGroup.mk' N), B.map (QuotientGroup.mk' N)⁆ = ⊥ := by
   rw [← map_commutator, Subgroup.map_eq_bot_iff, QuotientGroup.ker_mk']
 
+/-- For a normal subgroup `N`, the image of `H` in the quotient `G ⧸ N` is central exactly when the
+commutator `⁅G, H⁆` lies in `N`. -/
+theorem _root_.Subgroup.map_mk'_le_center_iff {H : Subgroup G} [N.Normal] :
+    H.map (QuotientGroup.mk' N) ≤ center (G ⧸ N) ↔ ⁅(⊤ : Subgroup G), H⁆ ≤ N := by
+  rw [commutator_le_iff_map_mk'_eq_bot, map_top_of_surjective _ (QuotientGroup.mk'_surjective N),
+    commutator_top_left_eq_bot_iff_le_center]
+
 /-- Enlarging both factors of a commutator by a normal subgroup `N` enlarges the commutator only
 by `N`: `⁅A ⊔ N, B ⊔ N⁆ ≤ ⁅A, B⁆ ⊔ N`, since modulo `N` the factors `A ⊔ N` and `B ⊔ N` have the
 same images as `A` and `B`. -/
@@ -564,11 +582,7 @@ theorem _root_.Set.commutator_top_normalClosure_eq_closure (s : Set G) :
     intro x
     obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective N x
     exact (QuotientGroup.commute_mk_iff (N := N)).mpr (hmem g ht)
-  have hle : ⁅(⊤ : Subgroup G), normalClosure s⁆ ≤ N := by
-    rwa [commutator_le_iff_map_mk'_eq_bot,
-      map_top_of_surjective _ (QuotientGroup.mk'_surjective N),
-      commutator_top_left_eq_bot_iff_le_center]
-  refine le_antisymm hle ((closure_le _).mpr ?_)
+  refine le_antisymm (map_mk'_le_center_iff.mp hcent) ((closure_le _).mpr ?_)
   rintro _ ⟨g, t, ht, rfl⟩
   exact commutator_mem_commutator (mem_top g) (subset_normalClosure ht)
 

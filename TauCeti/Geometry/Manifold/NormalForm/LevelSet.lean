@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
 public import TauCeti.Geometry.Manifold.NormalForm.Basic
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+import TauCeti.Analysis.Calculus.NormalForm.Index
+import TauCeti.Analysis.Normed.Operator.GeneralizedInverse.Operators
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.NormalForm.Theorem
 
@@ -28,6 +32,12 @@ complex Banach space has a continuous linear right inverse at `x`, then a `C^n` 
 is included. For zero sets of maps between Banach spaces, see also
 `HasStrictFDerivAt.exists_isSliceChart_preimage_zero`.
 
+When the derivative is Fredholm instead, the normal form theorem gives normal-form charts whose
+linear part is the derivative, so that its kernel and the chosen complement of its range are
+finite-dimensional, with dimensions differing by the index of the derivative. The Kuranishi map is
+then a `C^n` map between finite-dimensional spaces whose zero set models the level set through `x`:
+this is the finite-dimensional reduction of Kuranishi.
+
 ## Main results
 
 * `TauCeti.NormalFormAt.apply_eq_apply_self_iff`: on the source of the chart of `M`, `f y = f x`
@@ -37,6 +47,9 @@ is included. For zero sets of maps between Banach spaces, see also
 * `TauCeti.NormalFormAt.isSliceChart_preimage_of_cokernel_eq_bot`: when the cokernel is trivial, it
   is a slice chart of `f⁻¹ {f x}` onto the kernel of the linear part.
 * `ContMDiffOn.exists_isSliceChart_preimage`: the local regular value theorem.
+* `ContMDiffOn.exists_normalFormAt_of_isFredholm`: at a point where the derivative is Fredholm,
+  normal-form charts with finite-dimensional kernel and cokernel, of dimensions differing by the
+  index of the derivative.
 
 ## References
 
@@ -147,3 +160,34 @@ theorem ContMDiffOn.exists_isSliceChart_preimage [CompleteSpace E] [I.Boundaryle
     rw [mem_preimage, mem_preimage, mem_singleton_iff, mem_singleton_iff, Function.comp_apply]
     exact ((extChartAt J (f x)).injOn.eq_iff (by simpa using (hsource hy).2)
       (mem_extChartAt_source (f x))).symm
+
+/-- **The finite-dimensional reduction** [DR, Remark 3.4]. Let `f : M → N` be `C^n`, `1 ≤ n`, on
+an open set `s ∋ x`, between manifolds over `ℝ` or `ℂ` with boundaryless models, the model of `M`
+being a Banach space. If `mfderiv I J f x` is Fredholm, then `f` has normal-form charts at `x`
+whose charts have the identity as derivative at `x` and at `f x`, whose linear part is
+`mfderiv I J f x`, and whose kernel and cokernel are finite-dimensional, the dimension of the
+kernel minus that of the cokernel being the index of `mfderiv I J f x`.
+
+The chart of `M` flattens the level set `f⁻¹ {f x}` onto the zero set of the Kuranishi map
+(`TauCeti.NormalFormAt.isSliceChart_preimage`), which is here a `C^n` map between
+finite-dimensional spaces. -/
+theorem ContMDiffOn.exists_normalFormAt_of_isFredholm [CompleteSpace E] [I.Boundaryless]
+    [J.Boundaryless] [IsManifold I n M] [IsManifold J n N] (hf : ContMDiffOn I J n f s)
+    (hs : IsOpen s) (hx : x ∈ s) (hn : 1 ≤ n) (hT : (mfderiv I J f x).IsFredholm) :
+    ∃ h : NormalFormAt I J n f x,
+      HasMFDerivAt I 𝓘(𝕜, E) h.domChart x (.id 𝕜 E) ∧
+      HasMFDerivAt J 𝓘(𝕜, E') h.codChart (f x) (.id 𝕜 E') ∧
+      h.normalForm.linear = mfderiv I J f x ∧
+      FiniteDimensional 𝕜 h.normalForm.linear.ker ∧ FiniteDimensional 𝕜 h.normalForm.cokernel ∧
+      (Module.finrank 𝕜 h.normalForm.linear.ker : ℤ) - Module.finrank 𝕜 h.normalForm.cokernel =
+        (mfderiv I J f x).index := by
+  have hT' := hT.hasGeneralizedInverse
+  obtain ⟨C, hC⟩ := hT'.closedComplemented_ker.exists_isTopCompl
+  obtain ⟨Q, hQ⟩ := hT'.closedComplemented_range.exists_isTopCompl
+  obtain ⟨h, hdom, hcod, hlin, -⟩ := hf.exists_normalFormAt hs hx hn hT' hC hQ.symm
+  have hker : FiniteDimensional 𝕜 h.normalForm.linear.ker := hlin ▸ hT.finite_ker
+  refine ⟨h, hdom, hcod, hlin, hker,
+    h.normalForm.finiteDimensional_cokernel (hlin ▸ hT.finite_coker), ?_⟩
+  rw [← h.normalForm.index_linear_eq_finrank_sub, hlin]
+  -- The two indices differ only in the identification of the tangent spaces with `E` and `E'`.
+  rfl

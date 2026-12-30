@@ -7,10 +7,14 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
 # Broken polynomials in Lᵖ on a simplicial mesh
@@ -127,6 +131,27 @@ theorem mem_brokenPolyLp_iff {k : ℕ} {f : Lp ℝ p (volume.restrict (M.domainO
     M.brokenPolyToLp p q ∈ M.brokenPolyLp p k ↔ q ∈ M.brokenPoly k := by
   simp [brokenPolyLp_def, Submodule.mem_map, (M.brokenPolyToLp_injective p).eq_iff]
 
+/-- Extract the degree-bounded polynomial on each cell linearly from a broken Lᵖ
+function. Each polynomial agrees with the function almost everywhere on its cell. -/
+theorem exists_cell_polynomial_map (p : ℝ≥0∞) (k : ℕ) :
+    ∃ F : M.brokenPolyLp p k →ₗ[ℝ] (Fin M.numCells → polynomialsDegLE (Fin d) k),
+      ∀ (w : M.brokenPolyLp p k) i,
+        ⇑w.val =ᵐ[volume.restrict (M.cell i).closedInterior] (F w i).val := by
+  let V := Submodule.pi univ fun _ : Fin M.numCells ↦ restrictTotalDegree (Fin d) ℝ k
+  have hV : M.brokenPoly k = V := by
+    ext q
+    simp [V, Submodule.mem_pi, mem_restrictTotalDegree]
+  rw [brokenPolyLp_def, hV]
+  let e := Submodule.equivMapOfInjective (M.brokenPolyToLp p) (M.brokenPolyToLp_injective p) V
+  let F := (e.symm.trans (Submodule.piEquiv _)).trans
+    (LinearEquiv.piCongrRight fun _ ↦ restrictTotalDegreeEquivPolynomialsDegLE (Fin d) k)
+  refine ⟨F.toLinearMap, fun w i ↦ ?_⟩
+  simp only [F, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+    LinearEquiv.piCongrRight_apply, coe_restrictTotalDegreeEquivPolynomialsDegLE]
+  rw [Submodule.coe_piEquiv_apply _ (e.symm w) i,
+    ← Submodule.map_equivMapOfInjective_symm_apply _ (M.brokenPolyToLp_injective p) _ w]
+  exact M.coeFn_brokenPolyToLp p (e.symm w).val i
+
 local notation "μ" => volume.restrict (M.domainOpens : Set E)
 
 /-- The squared L² norm of a broken polynomial is the sum of its squared cell norms. -/
@@ -209,5 +234,36 @@ theorem sum_setIntegral_sub_sq_le_of_starProjection_brokenPolyLp_eq {k : ℕ} {g
   apply pow_le_pow_left₀ (norm_nonneg _)
   rw [← dist_eq_norm, ← dist_eq_norm, Submodule.dist_starProjection_eq_infDist]
   exact Metric.infDist_le_dist_of_mem (M.brokenPolyToLp_mem_brokenPolyLp.mpr hq)
+
+/-- The broken L² projection is contractive on each individual cell. This allows
+weights that vary from cell to cell, such as the inverse cell diameter. -/
+theorem lpNorm_starProjection_brokenPolyLp_le (k : ℕ) (w : Lp ℝ 2 μ) (i : Fin M.numCells) :
+    lpNorm ((M.brokenPolyLp 2 k).starProjection w) 2 (volume.restrict (M.cell i).closedInterior) ≤
+      lpNorm w 2 (volume.restrict (M.cell i).closedInterior) := by
+  let v := (M.brokenPolyLp 2 k).starProjection w
+  have hv : v ∈ M.brokenPolyLp 2 k := Submodule.starProjection_apply_mem _ _
+  rw [brokenPolyLp_def, Submodule.mem_map] at hv
+  obtain ⟨r, hr, hr'⟩ := hv
+  have heq := M.coeFn_brokenPolyToLp 2 r i
+  rw [hr'] at heq
+  -- Test orthogonality with the polynomial on this cell and zero elsewhere.
+  have hm := (M.starProjection_brokenPolyLp_eq_iff (Lp.memLp w) hr).mp
+    (by rw [Lp.toLp_coeFn]; exact hr'.symm)
+  have hi := (M.sum_setIntegral_mul_brokenPoly_eq_iff
+    (u := fun j ↦ polynomialEvalₗ (Fin d) (r j)) (v := fun _ ↦ ⇑w)).mp hm i (r i)
+      (M.mem_brokenPoly.mp hr i)
+  have hle := (Measure.restrict_mono_set volume (M.closedInterior_subset_domain i)).trans_eq
+    M.restrict_domainOpens.symm
+  have hw := (Lp.memLp w).mono_measure hle
+  have hv' := (Lp.memLp v).mono_measure hle
+  have hinner : ⟪hw.toLp w, hv'.toLp v⟫ = ⟪hv'.toLp v, hv'.toLp v⟫ := by
+    have hq := hv'.coeFn_toLp.trans heq
+    rw [L2.inner_eq_integral_mul hq, L2.inner_eq_integral_mul hq]
+    exact (integral_congr_ae (hw.coeFn_toLp.mul .rfl)).trans
+      (hi.symm.trans (integral_congr_ae (hq.symm.mul .rfl)))
+  have h : 1 * ‖hv'.toLp v‖ ≤ ‖hw.toLp w‖ := by
+    apply mul_norm_le_norm_of_mul_norm_sq_le_re_inner (𝕜 := ℝ)
+    rw [one_mul, RCLike.re_to_real, hinner, real_inner_self_eq_norm_sq]
+  simpa only [one_mul, Lp.norm_toLp, toReal_eLpNorm] using h
 
 end TauCeti.SimplicialMesh

@@ -10,7 +10,8 @@ public import TauCeti.Probability.Distributions.Steinhaus.Basic
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Analysis.Normed.Module.RademacherSum.Contraction
-import TauCeti.Probability.Process.JohnNirenberg.RademacherSum
+import TauCeti.Probability.Distributions.Steinhaus.Comparison
+import TauCeti.Probability.Process.JohnNirenberg.UnitSum
 
 /-!
 # Moments of phase sums and Rademacher moments
@@ -35,8 +36,10 @@ Rademacher moments of `x`, and every real-sign moment bound `K_p(x) ≤ κ * K_q
 constants independent of the space, the number of terms and the coefficients. With the
 Kahane–Khintchine inequality of linear growth for real signs
 (`TauCeti.rademacherMoment_le_mul_div_mul`), the constant for `1 ≤ q ≤ p` is at most
-`16e (p / q)`. In an inner product
-space the average squared norm of the signed sums is the sum of the squared norms, so
+`16e (p / q)`. For independent phases it is at most `4e (p / q)`, as for real signs: there the
+partial sums of `S` satisfy the John–Nirenberg inequality directly
+(`MeasureTheory.Measure.IsUnitLaw.lawNorm_le_mul_div_mul`), without a comparison with signs. In an
+inner product space the average squared norm of the signed sums is the sum of the squared norms, so
 `‖S‖_{L²}² = ∑ i, ‖xᵢ‖ ^ 2`.
 
 ## Main declarations
@@ -56,9 +59,10 @@ space the average squared norm of the signed sums is the sum of the squared norm
   space.
 * `TauCeti.IndependentPhases.eLpNorm_sum_smul_le_mul_eLpNorm_sum_smul_of_rademacherMoment_le`,
   `TauCeti.IndependentPhases.eLpNorm_sum_smul_le_mul_eLpNorm_sum_smul`,
-  `TauCeti.IndependentPhases.eLpNorm_sum_smul_le_mul_div_mul_eLpNorm_sum_smul` and
   `TauCeti.IndependentPhases.eLpNorm_sum_smul_two_eq`: the specializations to independent phases,
   which satisfy the sign-invariance hypothesis by `TauCeti.IndependentPhases.map_units_smul_eq`.
+* `TauCeti.IndependentPhases.eLpNorm_sum_smul_le_mul_div_mul_eLpNorm_sum_smul`: Kahane's
+  inequality for independent phases with the constant `4e (p / q)` for `1 ≤ q ≤ p`.
 
 ## References
 
@@ -347,16 +351,15 @@ theorem IndependentPhases.eLpNorm_sum_smul_le_mul_eLpNorm_sum_smul_of_rademacher
 omit [DecidableEq ι] in
 /-- **Kahane's inequality with linear growth for independent phases.** For independent phases `rᵢ`,
 vectors `xᵢ` of a complex seminormed space and exponents `1 ≤ q ≤ p`,
-`‖∑ i, rᵢ • xᵢ‖_{Lᵖ} ≤ 16e (p / q) ‖∑ i, rᵢ • xᵢ‖_{L^q}`. -/
+`‖∑ i, rᵢ • xᵢ‖_{Lᵖ} ≤ 4e (p / q) ‖∑ i, rᵢ • xᵢ‖_{L^q}`. The constant is the one for real signs in
+`TauCeti.rademacherMoment_le_mul_div_mul`. -/
 theorem IndependentPhases.eLpNorm_sum_smul_le_mul_div_mul_eLpNorm_sum_smul [NormedSpace ℂ X]
     (hr : IndependentPhases μ r) (x : ι → X) {p q : ℝ} (hq : 1 ≤ q) (hqp : q ≤ p) :
     eLpNorm (fun ω => ∑ i, (r i ω : ℂ) • x i) (ENNReal.ofReal p) μ ≤
-      ENNReal.ofReal (16 * Real.exp 1 * (p / q)) *
-        eLpNorm (fun ω => ∑ i, (r i ω : ℂ) • x i) (ENNReal.ofReal q) μ :=
-  have := hr.independent.isProbabilityMeasure
-  eLpNorm_sum_smul_le_mul_div_mul_eLpNorm_sum_smul_of_map_units_smul_eq
-    (fun i => Circle.measurable_coe.comp_aemeasurable (hr.measurable i).aemeasurable)
-    hr.map_units_smul_eq (ae_of_all _ fun ω i => Circle.norm_coe (r i ω)) x hq hqp
+      ENNReal.ofReal (4 * Real.exp 1 * (p / q)) *
+        eLpNorm (fun ω => ∑ i, (r i ω : ℂ) • x i) (ENNReal.ofReal q) μ := by
+  rw [hr.eLpNorm_sum_smul_eq_lawNorm, hr.eLpNorm_sum_smul_eq_lawNorm]
+  exact Measure.isUnitLaw_phaseLaw.lawNorm_le_mul_div_mul hq hqp x
 
 omit [DecidableEq ι] in
 /-- **Kahane's inequality for independent phases.** For independent phases `rᵢ` and vectors `xᵢ`

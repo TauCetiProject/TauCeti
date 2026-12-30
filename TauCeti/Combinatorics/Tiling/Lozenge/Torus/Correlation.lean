@@ -40,6 +40,8 @@ Half of the sum over `a, b` is the total weight of the torus tilings through the
   prescribed lozenges occur.
 * `TauCeti.torusBoltzmannMeasure_real_setOf_forall_eq_sum_det_inv`: **torus correlations from the
   inverse Kasteleyn matrices**, when all four determinants are nonzero.
+* `TauCeti.torusBoltzmannMeasure_real_setOf_forall_eq_sum_det_inv_of_mem_torusDomain`: the same for
+  edges of the fundamental domain that do not cross its seams, without twist signs.
 
 ## References
 
@@ -107,5 +109,39 @@ theorem torusBoltzmannMeasure_real_setOf_forall_eq_sum_det_inv [DecidableEq ι]
     (isUnit_iff_ne_zero.2 (hdet _ _))]
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
   ring
+
+/-- **Torus correlations off the seams.** Let the white faces of the pairwise distinct edges `e i`
+lie in the fundamental domain, outside its first row for the edges of direction `0` and outside its
+last column for those of direction `1`. Then the lozenges cross no seam and no twist sign enters
+`TauCeti.torusBoltzmannMeasure_real_setOf_forall_eq_sum_det_inv`: the products `∏ i, κ_{ab}(e i)`
+are all equal to `∏ i, w (e i)`. -/
+theorem torusBoltzmannMeasure_real_setOf_forall_eq_sum_det_inv_of_mem_torusDomain [DecidableEq ι]
+    (hw : ∀ (m₁ m₂ : ℤ) (e : TriEdge), w ((m₁ * n₁, m₂ * n₂) +ᵥ e) = w e) (hw₀ : ∀ e, 0 ≤ w e)
+    (hdet : ∀ a b, (twistedKasteleyn n₁ n₂ w a b).det ≠ 0) {e : ι → TriEdge}
+    (he : Function.Injective e) (hdom : ∀ i, (e i).whiteFace.v ∈ torusDomain n₁ n₂)
+    (hrow : ∀ i, (e i).k = 0 → (e i).whiteFace.v.2 ≠ 0)
+    (hcol : ∀ i, (e i).k = 1 → (e i).whiteFace.v.1 + 1 ≠ n₁) :
+    (torusBoltzmannMeasure n₁ n₂ w).real {ω | ∀ i, ω (e i) = true} =
+      ∑ a, ∑ b, torusDetSign n₁ n₂ a b * (twistedKasteleyn n₁ n₂ w a b).det /
+          (2 * torusPartitionFunction n₁ n₂ w) *
+        ((∏ i, w (e i)) * ((twistedKasteleyn n₁ n₂ w a b)⁻¹.submatrix
+          (fun i => torusIndex n₁ n₂ (e i).blackFace.v)
+          (fun i => torusIndex n₁ n₂ (e i).whiteFace.v)).det) := by
+  have hinj : Function.Injective fun i => (torusIndex n₁ n₂ (e i).whiteFace.v, (e i).k) :=
+    fun i j hij => by
+      obtain ⟨hv, hk⟩ := Prod.mk.inj hij
+      have hv' := congrArg torusPoint hv
+      rw [torusPoint_torusIndex_of_mem (hdom i), torusPoint_torusIndex_of_mem (hdom j)] at hv'
+      exact he (TriEdge.eq_of_whiteFace_v_eq_of_k_eq hv' hk)
+  have htw (a b : Fin 2) (i : ι) :
+      torusTwist a b (torusIndex n₁ n₂ (e i).whiteFace.v) (e i).k = 1 := by
+    have h := torusPoint_torusIndex_of_mem (hdom i)
+    rw [torusPoint_def, Prod.ext_iff] at h
+    dsimp only at h
+    have h₁ := hrow i
+    have h₂ := hcol i
+    exact torusTwist_eq_one a b (by omega) (by omega)
+  simp only [torusBoltzmannMeasure_real_setOf_forall_eq_sum_det_inv hw hw₀ hdet e hinj, htw,
+    one_mul]
 
 end TauCeti
