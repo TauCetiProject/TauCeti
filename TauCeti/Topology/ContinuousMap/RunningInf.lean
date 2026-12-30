@@ -36,10 +36,11 @@ the running infimum only does so once the interpolation is below that minimum.
 * `ContinuousMap.uIccInf`: the infimum of a continuous map on the interval between two times.
 * `ContinuousMap.le_uIccInf_iff`: its characterization as a greatest lower bound, attained by
   `ContinuousMap.exists_mem_uIcc_eq_uIccInf`.
+* `ContinuousMap.uIccInf_eq_min_of_mem_uIcc`: splitting the interval at an intermediate time.
 * `ContinuousMap.continuous_uIccInf`: its joint continuity in the map and both times.
 * `ContinuousMap.uIccInf_comp_le`, `ContinuousMap.uIccInf_comp_of_monotone`,
-  `ContinuousMap.uIccInf_stopAt`: its behaviour under a continuous change of time, a monotone one,
-  and stopping.
+  `ContinuousMap.uIccInf_comp_addLeft`, `ContinuousMap.uIccInf_stopAt`: its behaviour under a
+  continuous change of time, a monotone one, a shift of the origin of time, and stopping.
 * `TauCeti.dist_runningInf_interpolate_le`: the comparison with running minima of sequences.
 -/
 
@@ -82,6 +83,14 @@ theorem uIccInf_comp_of_monotone {S : Type*} [ConditionallyCompleteLinearOrder S
   rw [uIccInf_def, uIccInf_def, coe_comp, image_comp,
     φ.continuous.continuousOn.image_uIcc_of_monotoneOn (hφ.monotoneOn _)]
 
+/-- The infimum of a map observed from time `s` on is the infimum between the shifted times. -/
+@[simp]
+theorem uIccInf_comp_addLeft [AddCommMonoid T] [IsOrderedCancelAddMonoid T] [ExistsAddOfLE T]
+    [SeparatelyContinuousAdd T] (f : C(T, E)) (s a b : T) :
+    (f.comp (.addLeft s)).uIccInf a b = f.uIccInf (s + a) (s + b) := by
+  rw [uIccInf_def, uIccInf_def, coe_comp, image_comp, coe_addLeft, uIcc, uIcc, image_const_add_Icc,
+    min_add_add_left, max_add_add_left]
+
 /-- The infimum of a path stopped at time `s` is the infimum between the stopped times. -/
 @[simp]
 theorem uIccInf_stopAt [OrderClosedTopology T] (s : T) (f : C(T, E)) (a b : T) :
@@ -123,6 +132,17 @@ theorem uIccInf_le_left (f : C(T, E)) (s t : T) : f.uIccInf s t ≤ f s :=
 
 theorem uIccInf_le_right (f : C(T, E)) (s t : T) : f.uIccInf s t ≤ f t :=
   f.uIccInf_le right_mem_uIcc
+
+/-- For `t` between `s` and `u`, the infimum between `s` and `u` is the smaller of the infima
+between `s` and `t` and between `t` and `u`. -/
+theorem uIccInf_eq_min_of_mem_uIcc (f : C(T, E)) {s t u : T} (ht : t ∈ uIcc s u) :
+    f.uIccInf s u = min (f.uIccInf s t) (f.uIccInf t u) := by
+  refine le_antisymm (le_min (le_uIccInf_iff.2 fun r hr ↦ f.uIccInf_le
+    (uIcc_subset_uIcc_left ht hr)) (le_uIccInf_iff.2 fun r hr ↦ f.uIccInf_le
+    (uIcc_subset_uIcc_right ht hr))) (le_uIccInf_iff.2 fun r hr ↦ ?_)
+  rcases uIcc_subset_uIcc_union_uIcc hr with hr | hr
+  · exact (min_le_left _ _).trans (f.uIccInf_le hr)
+  · exact (min_le_right _ _).trans (f.uIccInf_le hr)
 
 variable [OrderClosedTopology T]
 

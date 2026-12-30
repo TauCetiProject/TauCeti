@@ -12,6 +12,8 @@ public import TauCeti.Topology.ContinuousMap.RunningInf
 public import TauCeti.Topology.ContinuousMap.Stopped
 public import TauCeti.Topology.PathSpace.Moore
 import TauCeti.Probability.Process.HittingTime
+import TauCeti.Probability.Process.SkorokhodSpace.Continuous
+import TauCeti.Probability.Process.SkorokhodSpace.Lifetime
 
 /-!
 # Continuous explorations by Moore paths
@@ -174,9 +176,7 @@ theorem tip_shift (W : Run X) (s : ℝ≥0) : (W.shift s).tip = W.tip.comp (.add
 /-- The minimal lifetime of a shifted run is the minimal lifetime between the shifted times. -/
 theorem uIccInf_life_shift (W : Run X) (s a b : ℝ≥0) :
     (W.shift s).life.uIccInf a b = W.life.uIccInf (s + a) (s + b) := by
-  have h : Monotone (ContinuousMap.addLeft s) := fun _ _ h ↦ add_le_add_right h s
-  rw [life_shift]
-  exact (W.life.uIccInf_comp_of_monotone h a b).trans (by simp only [ContinuousMap.coe_addLeft])
+  rw [life_shift, ContinuousMap.uIccInf_comp_addLeft]
 
 /-- Shifting is jointly continuous in the run and the time. -/
 theorem continuous_shift : Continuous fun p : Run X × ℝ≥0 ↦ p.1.shift p.2 :=
@@ -275,52 +275,40 @@ theorem duration_le_iff (hW : BddAbove {s | 0 < W.life s}) :
 theorem duration_eq_zero_of_not_bddAbove (hW : ¬BddAbove {s | 0 < W.life s}) : W.duration = 0 := by
   rw [duration_def, csSup_of_not_bddAbove hW, sSup_empty, bot_eq_zero]
 
+/-- If the times of positive lifetime are bounded, the duration is the lifetime of the lifetime
+path seen as a càdlàg path (`TauCeti.Cadlag.lifetime`): the supremum in `[0, ∞]` of these times. -/
+private theorem lifetime_eq_duration (hW : BddAbove {s | 0 < W.life s}) :
+    (Cadlag.ofContinuous W.life).lifetime = W.duration := by
+  rw [duration_def, ENNReal.coe_sSup hW, Cadlag.lifetime_def]
+  simp only [Cadlag.coe_ofContinuous, mem_ofPred_eq, pos_iff_ne_zero]
+
+/-- The duration is the lifetime of the lifetime path seen as a càdlàg path, truncated to `ℝ≥0`. -/
+private theorem duration_eq_toNNReal_lifetime (W : Run X) :
+    W.duration = (Cadlag.ofContinuous W.life).lifetime.toNNReal := by
+  by_cases hW : BddAbove {s | 0 < W.life s}
+  · rw [lifetime_eq_duration hW, ENNReal.toNNReal_coe]
+  · rw [duration_eq_zero_of_not_bddAbove hW, Cadlag.lifetime_eq_top_iff.2 fun s ↦ ?_,
+      ENNReal.toNNReal_top]
+    obtain ⟨t, ht, hst⟩ := not_bddAbove_iff.1 hW s
+    exact ⟨t, hst, by rw [Cadlag.coe_ofContinuous]; exact pos_iff_ne_zero.1 ht⟩
+
 /-- If the times of positive lifetime are bounded, the lifetime vanishes at the duration. -/
 theorem life_duration (hW : BddAbove {s | 0 < W.life s}) : W.life W.duration = 0 := by
-  -- The times of positive lifetime form an open set, which does not contain its supremum.
-  by_contra h
-  obtain ⟨u, hdu, hu⟩ := exists_Ico_subset_of_mem_nhds
-    ((isOpen_lt continuous_const W.life.continuous).mem_nhds (pos_iff_ne_zero.2 h)) (exists_gt _)
-  obtain ⟨v, hdv, hvu⟩ := exists_between hdu
-  exact hdv.not_ge (le_duration hW (hu ⟨hdv.le, hvu⟩))
+  simpa only [Cadlag.coe_ofContinuous] using
+    Cadlag.apply_eq_zero_of_lifetime_le (lifetime_eq_duration hW).le
 
 /-- If the times of positive lifetime are bounded, the lifetime vanishes after the duration. -/
 theorem life_eq_zero_of_duration_lt (hW : BddAbove {s | 0 < W.life s}) (hs : W.duration < s) :
     W.life s = 0 := by
-  by_contra h
-  exact hs.not_ge (le_duration hW (pos_iff_ne_zero.2 h))
-
-/-- The duration is the supremum of the rational times of positive lifetime. -/
-private theorem duration_eq_iSup_rat (W : Run X) :
-    W.duration = ⨆ q : ℚ, if 0 < W.life (q : ℝ).toNNReal then (q : ℝ).toNNReal else 0 := by
-  rcases eq_empty_or_nonempty {s | 0 < W.life s} with h | ⟨x₀, hx₀⟩
-  · have h' (q : ℚ) : ¬0 < W.life (q : ℝ).toNNReal := fun hq ↦ h.subset hq
-    rw [duration_def, h, sSup_empty, bot_eq_zero]
-    simp only [h', ↓reduceIte, ciSup_const]
-  -- The times of positive lifetime form an open set, so rational ones approximate each of them.
-  have hopen : IsOpen {s | 0 < W.life s} := isOpen_lt continuous_const W.life.continuous
-  rw [duration_def, ← sSup_range]
-  refine csSup_eq_csSup_of_forall_exists_le (fun x hx ↦ ?_) ?_
-  · obtain ⟨u, hxu, hu⟩ := exists_Ico_subset_of_mem_nhds (hopen.mem_nhds hx) (exists_gt x)
-    obtain ⟨q, -, hxq, hqu⟩ := (NNReal.lt_iff_exists_rat_btwn x u).1 hxu
-    have hq : 0 < W.life (q : ℝ).toNNReal := hu ⟨hxq.le, hqu⟩
-    refine ⟨_, mem_range_self q, ?_⟩
-    simp only [hq, ↓reduceIte]
-    exact hxq.le
-  · rintro _ ⟨q, rfl⟩
-    dsimp only
-    split_ifs with hq
-    · exact ⟨_, hq, le_rfl⟩
-    · exact ⟨x₀, hx₀, zero_le⟩
+  simpa only [Cadlag.coe_ofContinuous] using Cadlag.apply_eq_zero_of_lifetime_le
+    ((lifetime_eq_duration hW).trans_le (ENNReal.coe_le_coe.2 hs.le))
 
 /-- The duration is a Borel function of the run. -/
 @[fun_prop]
 theorem measurable_duration : Measurable (duration : Run X → ℝ≥0) := by
-  have hlife (t : ℝ≥0) : Measurable fun W : Run X ↦ W.life t :=
-    ((continuous_eval_const t).comp continuous_life).measurable
-  simp_rw [funext duration_eq_iSup_rat]
-  exact .iSup fun q ↦ .ite (measurableSet_lt measurable_const (hlife _)) measurable_const
-    measurable_const
+  simp only [funext duration_eq_toNNReal_lifetime]
+  exact (Cadlag.measurable_lifetime.comp (Cadlag.isClosedEmbedding_ofContinuous.continuous.comp
+    continuous_life).measurable).ennreal_toNNReal
 
 /-- The **first zero** of the lifetime of a run, `∞` if the lifetime never vanishes: the hitting
 time of `0` by the lifetime. -/

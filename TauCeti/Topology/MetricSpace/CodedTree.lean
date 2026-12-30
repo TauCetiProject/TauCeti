@@ -210,8 +210,7 @@ theorem min_codingMin_le_codingMin (g : C(I, ℝ)) (s t u : I) :
 /-- For `t` between `s` and `u`, `m_g(s, u) = min (m_g(s, t), m_g(t, u))`. -/
 theorem codingMin_eq_min_of_mem_uIcc (g : C(I, ℝ)) {s t u : I} (ht : t ∈ uIcc s u) :
     codingMin g s u = min (codingMin g s t) (codingMin g t u) :=
-  le_antisymm (le_min (codingMin_le_codingMin g (uIcc_subset_uIcc_left ht))
-    (codingMin_le_codingMin g (uIcc_subset_uIcc_right ht))) (min_codingMin_le_codingMin g s t u)
+  g.uIccInf_eq_min_of_mem_uIcc ht
 
 /-- **Running minima.** Every value `a` with `g r ≤ a ≤ g s` is the value of `g` at a time `u`
 between `s` and `r` where it is also the minimum of `g` between `s` and `u`. -/
