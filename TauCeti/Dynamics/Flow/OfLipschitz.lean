@@ -248,14 +248,7 @@ theorem flowOfLipschitz_apply_eq_of_eqOn {w : E → E} {K' : ℝ≥0} (hv : Lips
     (hw : LipschitzWith K' w) {y : E} {t : ℝ}
     (h : ∀ τ ∈ uIcc 0 t, v (flowOfLipschitz w hw τ y) = w (flowOfLipschitz w hw τ y)) :
     flowOfLipschitz v hv t y = flowOfLipschitz w hw t y := by
-  have hγ : IsIntegralCurveOn (fun τ ↦ flowOfLipschitz w hw τ y) (fun _ z ↦ v z) (uIcc 0 t) :=
-    fun τ hτ ↦ by
-      beta_reduce
-      rw [h τ hτ]
-      exact (hasDerivAt_flowOfLipschitz hw y τ).hasDerivWithinAt
-  have := eq_flowOfLipschitz_of_isIntegralCurveOn hv hγ le_rfl
-  rw [Flow.map_zero_apply] at this
-  exact this.symm
+  exact ((ContinuousLinearMap.id ℝ E).map_flowOfLipschitz_eq hw hv y t h).symm
 
 /-- **Displacement bound.** If the vector field is bounded by `M`, the time-`t` map moves no point
 by more than `M |t|`. -/
