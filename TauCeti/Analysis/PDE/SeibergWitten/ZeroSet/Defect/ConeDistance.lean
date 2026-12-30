@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.PositiveCone
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.ClosedManifold
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # The positivity and the mass of a curvature form with Taubes's coarse estimates
@@ -31,6 +32,8 @@ proves two consequences which concern `F` as a current.
 
 * `TauCeti.SeibergWitten.IsCoarselyBounded.infDist_positiveCone_le`: the distance to the cone.
 * `TauCeti.SeibergWitten.IsCoarselyBounded.lintegral_enorm_le`: the `L¹` bound.
+* `TauCeti.SeibergWitten.IsCoarselyBounded.mul_integral_max_le_of_defectMeasure_le`: a bound on
+  the defect energy bounds `r ∫ max (1 - |α|²) 0`.
 
 ## References
 
@@ -54,35 +57,6 @@ section FourSpace
 variable {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
   [Fact (finrank ℝ U = 4)]
   {o : Orientation ℝ U (Fin 4)} {J : AlmostComplexStructure U} {e : OrthonormalBasis (Fin 4) ℝ U}
-
-/-- **The anti-`J`-invariant part of a two-form is what its self-dual part has beside `ω`**:
-`‖D_J² F‖² = 16 ‖F⁺‖² - 8 ⟪ω, F⟫²`, where `-D_J² F / 4` is the anti-`J`-invariant part of `F` and
-`F⁺ = (F + ⋆F) / 2`. -/
-private theorem norm_lieMap_lieMap_sq_eq (h₀ : J (e 0) = e 1) (h₂ : J (e 2) = e 3)
-    (hkl : 2 + 2 = finrank ℝ U) (he : e.toBasis.orientation = o) (F : ⋀[ℝ]^2 U) :
-    ‖lieMap 2 J.toLinearMap (lieMap 2 J.toLinearMap F)‖ ^ 2 =
-      16 * ‖(2⁻¹ : ℝ) • (F + o.hodgeStar hkl F)‖ ^ 2 - 8 * ⟪J.kahlerForm, F⟫ ^ 2 := by
-  have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂
-  set Fp := (2⁻¹ : ℝ) • (F + o.hodgeStar hkl F)
-  set Fm := (2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)
-  have hF : F = Fp + Fm := by
-    simp only [Fp, Fm]
-    module
-  have hω : ⟪J.kahlerForm, Fp⟫ = ⟪J.kahlerForm, F⟫ := by
-    rw [real_inner_smul_right, inner_add_right,
-      AlmostComplexStructure.inner_kahlerForm_hodgeStar h₀ h₂ hkl he]
-    ring
-  have hD : lieMap 2 J.toLinearMap (lieMap 2 J.toLinearMap F) =
-      (2 * ⟪J.kahlerForm, F⟫) • J.kahlerForm - (4 : ℝ) • Fp := by
-    conv_lhs => rw [hF]
-    rw [map_add, AlmostComplexStructure.lieMap_of_hodgeStar_eq_neg h₀ h₂ hkl he
-      (o.hodgeStar_smul_sub_hodgeStar even_two hkl F), add_zero,
-      AlmostComplexStructure.lieMap_lieMap_of_hodgeStar_eq_self h₀ h₂ hkl he
-        (o.hodgeStar_smul_add_hodgeStar even_two hkl F), hω]
-  rw [hD, norm_sub_sq_real, norm_smul, norm_smul, real_inner_smul_left, real_inner_smul_right, hω,
-    mul_pow, mul_pow, AlmostComplexStructure.norm_kahlerForm_sq_eq_two hJ, Real.norm_eq_abs, sq_abs]
-  norm_num
-  ring
 
 /-- The arithmetic for the anti-`J`-invariant part: `p` bounds `|F⁺|`, `c = ⟨ω, F⟩ / 2`, and
 `w = max (1 - a) 0`. -/
@@ -153,7 +127,8 @@ private theorem infDist_positiveCone_le_mul_sqrt (h₀ : J (e 0) = e 1) (h₂ : 
   -- The anti-`J`-invariant part.
   have hD : ‖lieMap 2 J.toLinearMap (lieMap 2 J.toLinearMap F)‖ / 4 ≤ 2 * (1 + K) * √r := by
     refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
-    rw [div_pow, norm_lieMap_lieMap_sq_eq h₀ h₂ hkl he, mul_pow, Real.sq_sqrt hr0.le]
+    rw [div_pow, AlmostComplexStructure.norm_lieMap_lieMap_sq_eq h₀ h₂ hkl he, mul_pow,
+      Real.sq_sqrt hr0.le]
     linarith [sq_sub_two_mul_sq_le hr hK (le_max_right _ _) hw₁ (norm_nonneg _) hc' hp]
   -- The Hermitian part.
   have hB (v : U) : -(3 * K * √r * ‖v‖ ^ 2) ≤ ⟪F, ιMulti ℝ 2 ![v, J v]⟫ := by
@@ -235,5 +210,36 @@ theorem IsCoarselyBounded.lintegral_enorm_le [SigmaCompactSpace M] [MeasurableSp
   refine (lintegral_mono hpt).trans_eq ?_
   rw [lintegral_add_right _ measurable_const, lintegral_const, defectMeasure_apply,
     setLIntegral_univ, lintegral_const_mul _ hd.continuous.measurable.ennreal_ofReal]
+
+/-- **The defect energy controls the integral of `max (1 - |α|²) 0`.** Let `F` satisfy Taubes's
+coarse estimates on a compact manifold at parameter `r` with constant `K ≥ 0`, and let the
+total defect energy `(r / 4) ∫ |1 - |α|² - |β|²|` be at most `K`. Then
+`r ∫ max (1 - |α|²) 0 ≤ K (Vol(M) + 4)`. -/
+theorem IsCoarselyBounded.mul_integral_max_le_of_defectMeasure_le [CompactSpace M]
+    [MeasurableSpace M] [BorelSpace M]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (h : IsCoarselyBounded hJo F α β r K) (hK : 0 ≤ K)
+    (hdef : defectMeasure (riemannianVolume I M) r α β univ ≤ ENNReal.ofReal K) :
+    r * ∫ x, max (1 - ‖α x‖ ^ 2) 0 ∂riemannianVolume I M ≤
+      K * ((riemannianVolume I M).real univ + 4) := by
+  -- For `r ≤ 0` the left side is not positive.
+  rcases le_or_gt r 0 with hr | hr
+  · exact (mul_nonpos_of_nonpos_of_nonneg hr (integral_nonneg fun _ ↦ le_max_right _ _)).trans
+      (mul_nonneg hK (by positivity))
+  have hα := h.continuous_left
+  have hβ := h.continuous_right
+  have h₁ : ∫ x, r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ∂riemannianVolume I M ≤ K := by
+    rw [integral_const_mul, ← setIntegral_univ, ← toReal_defectMeasure_apply hr.le
+      (Continuous.aestronglyMeasurable (by fun_prop))]
+    exact ENNReal.toReal_le_of_le_ofReal hK hdef
+  have h₂ : ∫ x, r / 4 * max (1 - ‖α x‖ ^ 2) 0 ∂riemannianVolume I M ≤
+      ∫ x, (r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| + K / 4) ∂riemannianVolume I M :=
+    integral_mono (Continuous.integrable_of_compactSpace (by fun_prop))
+      (Continuous.integrable_of_compactSpace (by fun_prop)) fun x ↦
+      (div_mul_max_le_div_mul_abs_add hr.le (sq_nonneg ‖β x‖)).trans
+        (by gcongr; exact h.mul_norm_sq_le x)
+  rw [integral_const_mul, integral_add (Continuous.integrable_of_compactSpace (by fun_prop))
+    (integrable_const _), integral_const, smul_eq_mul] at h₂
+  linarith
 
 end TauCeti.SeibergWitten

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line
+public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.CliffordCompatible
@@ -16,6 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Manifold
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.ScalarOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.UnitFrame
+import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.FrameCoord
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
 
@@ -58,6 +59,10 @@ for the unit section `ν e` of the canonical line.
 
 * `TauCeti.SeibergWitten.IsCanonicalLineInclusion.apply_covariantDerivative`: the covariant
   derivative on the line is the projection of that of the spinors.
+* `TauCeti.SeibergWitten.IsCanonicalLineInclusion.norm_covariantDerivative_sq_le`: so the
+  derivative of `α` is bounded by the projected derivative of `P χ`.
+* `TauCeti.SeibergWitten.IsCanonicalLineInclusion.exists_contMDiff_apply_eq`: a smooth positive
+  spinor `χ` defines a smooth section `α` of the line with `ν α = P χ`.
 * `TauCeti.SeibergWitten.norm_covariantDBar_le_sqrt_sum_norm_sq`: the Dirac equation bounds
   `∂bar α` by `∇' β`.
 
@@ -145,6 +150,31 @@ theorem apply_covariantDerivative (hν : IsCanonicalLineInclusion o ρ cov covL 
     hν.apply_comm, map_add, map_add, hν.proj_hom_apply, zero_add, hν.proj_apply, map_smul,
     ← hν.apply_comm, hν.proj_apply]
 
+variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [ContMDiffVectorBundle 1 F V I]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
+/-- **The derivative of the section of the line is bounded by that of its image.** For
+`ν α = P χ`, `|∇ᵃα|² ≤ |∇ᴾ(P χ)|²` for `∇ᵃ = ∇^L + θ ⊗ J_L` and the projected connection `∇ᴾ` of
+`∇ + θ ⊗ J`, with the operator norm on the left and the Hilbert–Schmidt norm on the right. -/
+theorem norm_covariantDerivative_sq_le (hν : IsCanonicalLineInclusion o ρ cov covL J P JL κ ν)
+    (θ : SmoothForm I M ℝ 1) {χ : Π y : M, V y} {α : Π y : M, L y}
+    (hαχ : ∀ y, ν y (α y) = P y (χ y)) {x : M}
+    (hP : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (hχ : MDiffAt (T% χ) x) (hα : MDiffAt (T% α) x) :
+    ‖covL.addOneForm (smulRightOneForm θ JL) α x‖ ^ 2 ≤
+      ((cov.addOneForm (smulRightOneForm θ J)).projected P).innerCovariantDerivative
+        (fun y ↦ P y (χ y)) (fun y ↦ P y (χ y)) x := by
+  refine (Real.le_sqrt (norm_nonneg (covL.addOneForm (smulRightOneForm θ JL) α x))
+    (innerCovariantDerivative_self_nonneg _ _ _)).1 ?_
+  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun v ↦ ?_
+  have h : ν x (covL.addOneForm (smulRightOneForm θ JL) α x v) =
+      (cov.addOneForm (smulRightOneForm θ J)).projected P (fun y ↦ P y (χ y)) x v := by
+    rw [hν.apply_covariantDerivative θ hα v,
+      projected_apply_of_apply_eq_self _ (fun y ↦ by rw [← hαχ, hν.proj_apply]) hP
+        (hP.clm_bundle_apply hχ)]
+    simp only [hαχ]
+  rw [← hν.norm_apply, h]
+  exact norm_apply_le_sqrt_innerCovariantDerivative _ _ x v
+
 /-- The phase form `⟪J (ν e), ∇(ν e)⟫` of the image of a section `e` of the line is that of `e`. -/
 theorem phaseForm_apply_eq (hν : IsCanonicalLineInclusion o ρ cov covL J P JL κ ν)
     (hPadj : ∀ x u v, ⟪P x u, v⟫_ℝ = ⟪u, P x v⟫_ℝ)
@@ -175,31 +205,6 @@ private theorem apply_eq_inner_smul_add_inner_smul {y : M} {e : L y} (he : ‖e�
     (hL.apply_apply y) he).eq_inner_smul_add_inner_smul (hL.finrank_fiber y) a)
   rwa [map_add, map_smul, map_smul, hν.apply_comm] at h
 
-include hL in
-/-- The covariant derivative of `α` in a local unit section `e` of the line, for the coordinates
-`f = ⟪e, α⟫` and `g = ⟪J_L e, α⟫`: it is `d(f + i g) + i b (f + i g)` for the phase form `b`. -/
-private theorem frameCoordCLM_covariantDerivative_apply {e α : Π y : M, L y} {x : M}
-    (he : MDiffAt (T% e) x) (he₁ : ∀ᶠ y in 𝓝 x, ‖e y‖ = 1) (hα : MDiffAt (T% α) x)
-    (w : TangentSpace I x) :
-    frameCoordCLM (JL x) (e x) (covL α x w) =
-      ⟨mvfderiv I (fun y ↦ ⟪e y, α y⟫_ℝ) x w - covL.phaseForm JL e x w * ⟪JL x (e x), α x⟫_ℝ,
-        mvfderiv I (fun y ↦ ⟪JL y (e y), α y⟫_ℝ) x w +
-          covL.phaseForm JL e x w * ⟪e x, α x⟫_ℝ⟩ := by
-  have : IsContMDiffRiemannianBundle I 1 F' L := .of_le (n := ∞) (by simp)
-  have : ContMDiffVectorBundle 1 F' L I := .of_le (n := ∞) (by simp)
-  have hJe : MDiffAt (T% fun y ↦ JL y (e y)) x :=
-    ((hL.contMDiff x).mdifferentiableAt (by simp)).clm_bundle_apply he
-  have h := hL.frameCoord_apply_eq_mvfderiv_add he hα he₁ w
-  have hc := he.frameCoord_bundle hJe hα
-  have hre := Complex.reCLM.mvfderiv_comp_apply hc w
-  have him := Complex.imCLM.mvfderiv_comp_apply hc w
-  simp only [Function.comp_def, Complex.reCLM_apply, Complex.imCLM_apply, re_frameCoord,
-    im_frameCoord] at hre him
-  rw [frameCoordCLM_apply, h]
-  apply Complex.ext
-  · simp [← hre, sub_eq_add_neg]
-  · simp [← him]
-
 include hPadj hL hν in
 /-- `∇ + θ ⊗ J` is the connection adapted to the unit section `ν e` of the canonical line, twisted
 by the phase form of `e` for `∇^L + θ ⊗ J_L`. -/
@@ -217,6 +222,87 @@ private theorem addOneForm_apply_eq_unitSectionConnection_add (θ : SmoothForm I
   module
 
 end Line
+
+/-! ### The section of the line defined by a spinor -/
+
+section Section
+
+variable [FiniteDimensional ℂ W] {Ω : M → ⋀[ℝ]^2 U} (hQ : ∀ v, Q v = -‖v‖ ^ 2)
+  (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+  (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hkl : 2 + 2 = finrank ℝ U)
+  (hΩ : ∀ y, o.hodgeStar hkl (Ω y) = Ω y) (hκJ : ∀ y s, κ y (J y s) = Complex.I • κ y s)
+  (hPκ : ∀ y (s : V y) (ψ : positiveHalfSpinors o ρ), κ y s = ψ →
+    κ y (P y s) = cliffordProjection o ρ (Ω y) ψ)
+  (hν : IsCanonicalLineInclusion o ρ cov covL J P JL κ ν)
+
+include hQ hρ h₂ hΩ hκJ hPκ hν in
+/-- In a unit vector `e` of the line, the canonical component of a positive spinor `s` is
+`P s = ν (⟪ν e, s⟫ e + ⟪ν (J_L e), s⟫ J_L e)`. -/
+private theorem proj_apply_eq_apply_inner_smul_add_inner_smul {y : M} {e : L y} (he : ‖e‖ = 1)
+    {s : V y} (hs : κ y s ∈ positiveHalfSpinors o ρ) :
+    P y s = ν y (⟪ν y e, s⟫_ℝ • e + ⟪ν y (JL y e), s⟫_ℝ • JL y e) := by
+  set u₀ : positiveHalfSpinors o ρ := ⟨κ y (ν y e), hν.mem_positiveHalfSpinors y e⟩
+  have hu₀ : cliffordProjection o ρ (Ω y) u₀ = u₀ :=
+    Subtype.ext (by rw [← hPκ y _ u₀ rfl, hν.proj_apply])
+  have hu₁ : ‖u₀‖ = 1 := by
+    rw [← he, ← hν.norm_apply y e, ← (κ y).norm_map]
+    rfl
+  have h := cliffordProjection_apply_eq_inner_smul o hQ hkl (hΩ y) hρ h₂ hu₀ hu₁ ⟨κ y s, hs⟩
+  -- `κ` carries real inner products to the real parts of complex ones.
+  have hκ (a b : V y) : ⟪a, b⟫_ℝ = (⟪κ y a, κ y b⟫_ℂ).re := by
+    rw [real_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two,
+      ← RCLike.re_to_complex,
+      re_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two, ← map_add,
+      (κ y).norm_map, (κ y).norm_map, (κ y).norm_map]
+  have him : ⟪ν y (JL y e), s⟫_ℝ = (⟪κ y (ν y e), κ y s⟫_ℂ).im := by
+    rw [hκ, hν.apply_comm, hκJ, inner_smul_left]
+    simp
+  apply (κ y).injective
+  rw [hPκ y s ⟨_, hs⟩ rfl, h, him, map_add, map_smul, map_smul, hν.apply_comm, map_add,
+    map_smul, map_smul, hκJ, Submodule.coe_smul, Submodule.coe_inner, hκ]
+  conv_lhs => rw [← Complex.re_add_im ⟪_, _⟫_ℂ]
+  rw [add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
+
+variable [IsContMDiffRiemannianBundle I ∞ F V] [IsContMDiffRiemannianBundle I ∞ F' L]
+
+include hQ hρ h₂ hΩ hκJ hPκ hν in
+/-- **A smooth positive spinor defines a smooth section of the line.** If `ν` includes the
+Hermitian line `L` as the canonical line, then for every smooth spinor `χ` with values in the
+positive spinors there is a smooth section `α` of `L` with `ν α = P χ`. It is unique, since `ν` is
+isometric. -/
+theorem IsCanonicalLineInclusion.exists_contMDiff_apply_eq (hL : covL.IsHermitianLine JL)
+    {χ : Π y : M, V y} (hχ : CMDiff ∞ (T% χ))
+    (hχP : ∀ y, κ y (χ y) ∈ positiveHalfSpinors o ρ) :
+    ∃ α : Π y : M, L y, CMDiff ∞ (T% α) ∧ ∀ y, ν y (α y) = P y (χ y) := by
+  have hF' : 0 < finrank ℝ F' := by rw [hL.finrank_eq_two]; norm_num
+  -- A local orthonormal frame of the line near every point gives a local unit section.
+  have hloc (x : M) : ∃ N : Set M, IsOpen N ∧ x ∈ N ∧ ∃ e : Π y : M, L y,
+      CMDiffAt ∞ (T% e) x ∧ ∀ y ∈ N, ‖e y‖ = 1 := by
+    obtain ⟨N, hN, hxN, u, hu, huo⟩ :=
+      TauCeti.exists_isLocalFrameOn_orthonormal (I := I) (n := ∞) (F := F') (V := L) x
+    exact ⟨N, hN, hxN, u ⟨0, hF'⟩, hu.contMDiffAt hN hxN _, fun y hy ↦ (huo y hy).1 _⟩
+  have hex (y : M) : ∃ a, ν y a = P y (χ y) := by
+    obtain ⟨N, -, hyN, e, -, he₁⟩ := hloc y
+    exact ⟨_, (proj_apply_eq_apply_inner_smul_add_inner_smul hQ hρ h₂ hkl hΩ hκJ hPκ hν
+      (he₁ y hyN) (hχP y)).symm⟩
+  choose α hα using hex
+  refine ⟨α, fun x ↦ ?_, hα⟩
+  -- Near `x`, `α` is given by the formula in a local unit section `e`.
+  obtain ⟨N, hN, hxN, e, he, he₁⟩ := hloc x
+  have hJe : CMDiffAt ∞ (T% fun y ↦ JL y (e y)) x := (hL.contMDiff x).clm_bundle_apply he
+  have hg : CMDiffAt ∞ (T% ((fun y ↦ ⟪ν y (e y), χ y⟫_ℝ) • e +
+      (fun y ↦ ⟪ν y (JL y (e y)), χ y⟫_ℝ) • fun y ↦ JL y (e y))) x :=
+    ((((hν.contMDiff x).clm_bundle_apply he).inner_bundle (hχ x)).smul_section he).add_section
+      ((((hν.contMDiff x).clm_bundle_apply hJe).inner_bundle (hχ x)).smul_section hJe)
+  refine hg.congr_of_eventuallyEq ?_
+  filter_upwards [hN.mem_nhds hxN] with y hy
+  have hinj : Function.Injective (ν y) := fun a b hab ↦ by
+    rw [← sub_eq_zero, ← norm_eq_zero, ← hν.norm_apply y, map_sub, hab, sub_self, norm_zero]
+  rw [hinj ((hα y).trans (proj_apply_eq_apply_inner_smul_add_inner_smul hQ hρ h₂ hkl hΩ hκJ hPκ
+    hν (he₁ y hy) (hχP y)))]
+  rfl
+
+end Section
 
 /-! ### The Dirac equation -/
 
@@ -334,7 +420,7 @@ private theorem norm_frameCoordCLM_comp_covariantDBar_le (θ : SmoothForm I M �
     (by
       rw [show φ + (fun y ↦ χ y - φ y) = χ from funext fun y ↦ add_sub_cancel _ _]
       exact hD)
-    (frameCoordCLM_covariantDerivative_apply hLθ he he₁ hα)
+    (hLθ.frameCoordCLM_covariantDerivative_apply he he₁ hα)
     (L := frameCoordCLM (JL x) (e x) ∘L covL.addOneForm (smulRightOneForm θ JL) α x)
     (D := frameCoordCLM (JL x) (e x) ∘L
       (covL.addOneForm (smulRightOneForm θ JL)).covariantDBar JL j α x)

@@ -93,6 +93,7 @@ In the namespace `TauCeti.AlmostComplexStructure`:
 * `lieMap_lieMap_of_hodgeStar_eq_self`:
   `D_J² η = 2 ⟪ω, η⟫ ω - 4 η` for self-dual `η`.
 * `lieMap_of_hodgeStar_eq_neg`: `D_J η = 0` for anti-self-dual `η`.
+* `norm_lieMap_lieMap_sq_eq`: `‖D_J² F‖² = 16 ‖F⁺‖² - 8 ⟪ω, F⟫²` for every two-form `F`.
 * `ιMulti_sub_ιMulti_add_hodgeStar`: the self-dual part of `ξ ∧ J a - J ξ ∧ a` is `⟪ξ, a⟫ ω`.
 * `hodgeStar_ιMulti_apply`: `⋆(x ∧ J x) = ‖x‖² ω - x ∧ J x` for the complex orientation.
 * `eq_smul_kahlerForm_add_of_lieMap_eq_zero`: a `J`-invariant `η` is
@@ -597,6 +598,34 @@ theorem lieMap_of_hodgeStar_eq_neg {η : ⋀[ℝ]^2 V} (hη : o.hodgeStar hkl η
       hη,
     sub_neg_eq_add, map_add, LinearMap.zero_apply] at h
   rwa [← two_smul ℝ (D η), smul_eq_zero, or_iff_right two_ne_zero] at h
+
+include he h₀ h₂ in
+/-- **The anti-`J`-invariant part of a two-form is what its self-dual part has beside `ω`**:
+`‖D_J² F‖² = 16 ‖F⁺‖² - 8 ⟪ω, F⟫²`, where `-D_J² F / 4` is the anti-`J`-invariant part of `F` and
+`F⁺ = (F + ⋆F) / 2`. -/
+theorem norm_lieMap_lieMap_sq_eq (F : ⋀[ℝ]^2 V) :
+    ‖exteriorPower.lieMap 2 J.toLinearMap (exteriorPower.lieMap 2 J.toLinearMap F)‖ ^ 2 =
+      16 * ‖(2⁻¹ : ℝ) • (F + o.hodgeStar hkl F)‖ ^ 2 - 8 * ⟪J.kahlerForm, F⟫ ^ 2 := by
+  have hJ := inner_apply_apply_of_orthonormalBasis h₀ h₂
+  set Fp := (2⁻¹ : ℝ) • (F + o.hodgeStar hkl F)
+  set Fm := (2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)
+  have hF : F = Fp + Fm := by
+    simp only [Fp, Fm]
+    module
+  have hω : ⟪J.kahlerForm, Fp⟫ = ⟪J.kahlerForm, F⟫ := by
+    rw [real_inner_smul_right, inner_add_right, inner_kahlerForm_hodgeStar h₀ h₂ hkl he]
+    ring
+  have hD : exteriorPower.lieMap 2 J.toLinearMap (exteriorPower.lieMap 2 J.toLinearMap F) =
+      (2 * ⟪J.kahlerForm, F⟫) • J.kahlerForm - (4 : ℝ) • Fp := by
+    conv_lhs => rw [hF]
+    rw [map_add, lieMap_of_hodgeStar_eq_neg h₀ h₂ hkl he
+      (o.hodgeStar_smul_sub_hodgeStar even_two hkl F), add_zero,
+      lieMap_lieMap_of_hodgeStar_eq_self h₀ h₂ hkl he
+        (o.hodgeStar_smul_add_hodgeStar even_two hkl F), hω]
+  rw [hD, norm_sub_sq_real, norm_smul, norm_smul, real_inner_smul_left, real_inner_smul_right, hω,
+    mul_pow, mul_pow, norm_kahlerForm_sq_eq_two hJ, Real.norm_eq_abs, sq_abs]
+  norm_num
+  ring
 
 include he h₀ h₂ in
 /-- **The self-dual part of `ξ ∧ J a - J ξ ∧ a` is `⟪ξ, a⟫ ω`**:

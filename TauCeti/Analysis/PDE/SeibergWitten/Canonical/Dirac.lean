@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Contraction
-public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line
+public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.HalfSpinor
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 

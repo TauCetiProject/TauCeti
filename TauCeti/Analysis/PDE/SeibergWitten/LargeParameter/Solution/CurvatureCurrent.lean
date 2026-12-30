@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent
-public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.LineInclusion
+public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line.Inclusion
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Symplectic
 public import TauCeti.Geometry.Manifold.Current.FormCurrent
 public import TauCeti.Geometry.Manifold.Current.Positive.ConeDefect
@@ -243,44 +243,6 @@ private theorem exists_unitary_frame (hjo : j.IsCompatibleOrientation oM) (x : M
   obtain ⟨e, he, h₀, h₂⟩ := hjo.exists_frame x
   exact ⟨e, by simpa using h₀, by simpa using h₂, he⟩
 
-/-! ### Pointwise bounds from the gradient bound -/
-
-section Pointwise
-
-variable {W₀ : Type*} [NormedAddCommGroup W₀] [InnerProductSpace ℂ W₀]
-  {ρ₀ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W₀} {κ : Π x : M, V x ≃ₗᵢ[ℝ] W₀}
-
-variable {o} in
-omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ F V] [IsContMDiffRiemannianBundle I ∞ F' L] in
-/-- The derivative of `α` is that of `P χ` for the projected connection: for `ν α = P χ`,
-`|∇ᵃα|² ≤ |∇ᴾ(P χ)|²`, with the operator norm on the left and the Hilbert–Schmidt norm on the
-right. -/
-private theorem norm_covariantDerivative_sq_le
-    (hν : IsCanonicalLineInclusion o ρ₀ cov covL J P JL κ ν)
-    (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x)))
-    (hPP : ∀ x s, P x (P x s) = P x s)
-    (θ : SmoothForm I M ℝ 1) {χ : Π y : M, V y} (hχ : CMDiff ∞ (T% χ)) {α : Π y : M, L y}
-    (hα : CMDiff ∞ (T% α)) (hαχ : ∀ y, ν y (α y) = P y (χ y)) (x : M) :
-    ‖covL.addOneForm (smulRightOneForm θ JL) α x‖ ^ 2 ≤
-      ((cov.addOneForm (smulRightOneForm θ J)).projected P).innerCovariantDerivative
-        (fun y ↦ P y (χ y)) (fun y ↦ P y (χ y)) x := by
-  refine (Real.le_sqrt (norm_nonneg (covL.addOneForm (smulRightOneForm θ JL) α x))
-    (innerCovariantDerivative_self_nonneg _ _ _)).1 ?_
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun v ↦ ?_
-  have hσ : MDiffAt (T% fun y ↦ P y (χ y)) x :=
-    (hP.clm_bundle_apply hχ).mdifferentiableAt (by simp)
-  have h : ν x (covL.addOneForm (smulRightOneForm θ JL) α x v) =
-      (cov.addOneForm (smulRightOneForm θ J)).projected P (fun y ↦ P y (χ y)) x v := by
-    rw [hν.apply_covariantDerivative θ (hα.mdifferentiableAt (by simp)) v,
-      projected_apply_of_apply_eq_self _ (fun y ↦ hPP y (χ y)) (hP.mdifferentiableAt (by simp)) hσ]
-    simp only [hαχ]
-  rw [← hν.norm_apply, h]
-  exact norm_apply_le_sqrt_innerCovariantDerivative _ _ x v
-
-end Pointwise
-
 /-- If `r ∫ w ≤ C`, then `∫ √r (w + 1 / r) ≤ (C + Vol(M)) / √r`. -/
 private theorem integral_sqrt_mul_add_le [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
     {w : M → ℝ} (hw : Continuous w) {r C : ℝ} (hr : 0 < r)
@@ -295,31 +257,6 @@ private theorem integral_sqrt_mul_add_le [CompactSpace M] [MeasurableSpace M] [B
   calc _ ≤ √r * (C * (1 / r) + S * (1 / r)) := by gcongr
     _ = (C + S) * (√r / r) := by ring
     _ = _ := by rw [Real.sqrt_div_self, div_eq_mul_inv]
-
-/-- The bound `(r / 4) ∫ |1 - |φ|² - |β|²| ≤ K` on the defect energy and `r |β|² ≤ K` give
-`r ∫ max (1 - |φ|²) 0 ≤ K (Vol(M) + 4)`. -/
-private theorem mul_integral_max_le_of_defectMeasure_le [CompactSpace M] [MeasurableSpace M]
-    [BorelSpace M] {hjo : j.IsCompatibleOrientation oM} {G G' : Type*} [NormedAddCommGroup G]
-    [NormedAddCommGroup G'] {f : SmoothForm I M ℝ 2} {φ : M → G} {β : M → G'} {r K : ℝ}
-    (hr : 0 < r) (hK : 0 ≤ K) (h : IsCoarselyBounded hjo f φ β r K)
-    (hdef : defectMeasure (riemannianVolume I M) r φ β univ ≤ ENNReal.ofReal K) :
-    r * ∫ x, max (1 - ‖φ x‖ ^ 2) 0 ∂riemannianVolume I M ≤
-      K * ((riemannianVolume I M).real univ + 4) := by
-  have hφ := h.continuous_left
-  have hβ := h.continuous_right
-  have h₁ : ∫ x, r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| ∂riemannianVolume I M ≤ K := by
-    rw [integral_const_mul, ← setIntegral_univ, ← toReal_defectMeasure_apply hr.le
-      (Continuous.aestronglyMeasurable (by fun_prop))]
-    exact ENNReal.toReal_le_of_le_ofReal hK hdef
-  have h₂ : ∫ x, r / 4 * max (1 - ‖φ x‖ ^ 2) 0 ∂riemannianVolume I M ≤
-      ∫ x, (r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| + K / 4) ∂riemannianVolume I M :=
-    integral_mono (Continuous.integrable_of_compactSpace (by fun_prop))
-      (Continuous.integrable_of_compactSpace (by fun_prop)) fun x ↦
-      (div_mul_max_le_div_mul_abs_add hr.le (sq_nonneg ‖β x‖)).trans
-        (by gcongr; exact h.mul_norm_sq_le x)
-  rw [integral_const_mul, integral_add (Continuous.integrable_of_compactSpace (by fun_prop))
-    (integrable_const _), integral_const, smul_eq_mul] at h₂
-  linarith
 
 variable [CompactSpace M] [I.Boundaryless] [IsRiemannianManifold I M] [MeasurableSpace M]
   [BorelSpace M] [ContMDiffCovariantDerivative cov ∞]
@@ -462,7 +399,9 @@ theorem exists_forall_canonicalComponent_bounds_of_isLargeParameterSolution {Λ 
     rw [hαn]
     calc ‖P x (χ x)‖ ^ 2 ≤ 1 + K / r := by linarith [sq_nonneg ‖χ x - P x (χ x)‖]
       _ ≤ _ := by gcongr; nlinarith [mul_nonneg hK.le hA, mul_nonneg (sq_nonneg p) hK.le]
-  · have h₁ := norm_covariantDerivative_sq_le hν hP hPP θ h.contMDiff hα hαχ x
+  · have h₁ := hν.norm_covariantDerivative_sq_le θ hαχ (x := x)
+      (hP.mdifferentiableAt (by simp)) (h.contMDiff.mdifferentiableAt (by simp))
+      (hα.mdifferentiableAt (by simp))
     have h₂ := mul_nonneg hr0.le (innerCovariantDerivative_self_nonneg
       ((cov.addOneForm (smulRightOneForm θ J)).projected P) (fun y ↦ χ y - P y (χ y)) x)
     rw [hαn]
@@ -478,7 +417,7 @@ theorem exists_forall_canonicalComponent_bounds_of_isLargeParameterSolution {Λ 
     rw [hαn]
     exact h₁.trans (mul_add_mul_le_of_add_mul_le hr0 hK.le hA (le_max_right _ _) h₂ (hG x) (hβ x))
   · simp only [hαn]
-    have h₁ := mul_integral_max_le_of_defectMeasure_le hr0 hK.le hcb hdef
+    have h₁ := hcb.mul_integral_max_le_of_defectMeasure_le hK.le hdef
     simp only [norm_norm] at h₁
     refine h₁.trans (le_add_of_nonneg_left (by positivity))
 
@@ -788,8 +727,6 @@ theorem exists_forall_mapClusterPt_formCurrent_lineCurvatureForm_isPositive
       Tendsto r l atTop → ∀ {θ : ι → SmoothForm I M ℝ 1} {η : ι → SmoothForm I M ℝ 2}
       {χ : ι → Π y : M, V y}, (∀ n, IsLargeParameterSolution o ρ oM cov c J κ
         (j.kahlerTwoForm hjo.inner_apply_apply) (r n) Λ (θ n) (η n) (χ n)) →
-      ∀ {α : ι → Π y : M, L y}, (∀ n, CMDiff ∞ (T% (α n))) →
-      (∀ n y, ν y (α n y) = P y (χ n y)) →
       haveI := fun n ↦ contMDiffCovariantDerivative_addOneForm_smulRightOneForm
         (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
       ∃ T : Current I M 2,
@@ -804,7 +741,12 @@ theorem exists_forall_mapClusterPt_formCurrent_lineCurvatureForm_isPositive
   have htame := (j.compatible_kahlerTwoForm hjo.inner_apply_apply).tames
   obtain ⟨C, hC⟩ := htame.exists_mapClusterPt_formCurrent_cutoffCurrent_isPositive
     (F := F') (V := L) (J := JL) hω oM (exists_unitary_frame hjo)
-  refine ⟨C, fun {Λ} hΛ {ι l} _ {r} hr {θ η χ} h {α} hα hαχ ↦ ?_⟩
+  refine ⟨C, fun {Λ} hΛ {ι l} _ {r} hr {θ η χ} h ↦ ?_⟩
+  -- The sections of the line defined by the solutions.
+  choose α hα hαχ using fun n ↦ hν.exists_contMDiff_apply_eq hQ hρ h₂
+    (Fact.out : finrank ℝ U = 4).symm
+    (fun y ↦ hjo.hodgeStar_eq_self_of_inner_eq_kahlerTwoForm o (hτo y) (hΩω y)) hκJ hPκ hL
+    (h n).contMDiff (h n).mem_positiveHalfSpinors
   have := fun n ↦ contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
   -- A cutoff.
@@ -837,8 +779,6 @@ theorem exists_forall_isPositive_of_mapClusterPt_formCurrent_lineCurvatureForm
       Tendsto r l atTop → ∀ {θ : ι → SmoothForm I M ℝ 1} {η : ι → SmoothForm I M ℝ 2}
       {χ : ι → Π y : M, V y}, (∀ n, IsLargeParameterSolution o ρ oM cov c J κ
         (j.kahlerTwoForm hjo.inner_apply_apply) (r n) Λ (θ n) (η n) (χ n)) →
-      ∀ {α : ι → Π y : M, L y}, (∀ n, CMDiff ∞ (T% (α n))) →
-      (∀ n y, ν y (α n y) = P y (χ n y)) →
       haveI := fun n ↦ contMDiffCovariantDerivative_addOneForm_smulRightOneForm
         (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
       ∀ {T : Current I M 2},
@@ -852,10 +792,10 @@ theorem exists_forall_isPositive_of_mapClusterPt_formCurrent_lineCurvatureForm
             ((covL.lineCurvatureForm JL).wedge (j.kahlerTwoForm hjo.inner_apply_apply).val))) := by
   obtain ⟨C, hC⟩ := exists_forall_mapClusterPt_formCurrent_lineCurvatureForm_isPositive o hQ hρ h₂
     hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν
-  refine ⟨C, fun {Λ} hΛ {ι l r} hr {θ η χ} h {α} hα hαχ T hT ↦ ?_⟩
+  refine ⟨C, fun {Λ} hΛ {ι l r} hr {θ η χ} h T hT ↦ ?_⟩
   -- Along an ultrafilter the currents converge to `T`, so `T` is the limit found before.
   obtain ⟨U, hU, hUT⟩ := mapClusterPt_iff_ultrafilter.1 hT
-  obtain ⟨T', hT', hprop⟩ := hC hΛ (hr.mono_left hU) h hα hαχ
+  obtain ⟨T', hT', hprop⟩ := hC hΛ (hr.mono_left hU) h
   obtain ⟨U', hU', hUT'⟩ := mapClusterPt_iff_ultrafilter.1 hT'
   rwa [DFunLike.coe_injective (tendsto_nhds_unique (hUT.mono_left hU') hUT')]
 
