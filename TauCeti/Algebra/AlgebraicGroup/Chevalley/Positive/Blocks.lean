@@ -125,11 +125,12 @@ theorem blockUnitriangular_toDual_of_mem_negativePoints {g : D.points A}
     Matrix.BlockUnitriangular
       ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A)
       (OrderDual.toDual ∘ orderedWeightBlock (t.weightDegree ht) D.weight) := by
-  rw [D.negativePoints_eq_closure] at hg
-  induction hg using Subgroup.closure_induction with
-  | mem g hg =>
-    obtain ⟨γ, hγ, u, rfl⟩ := hg
-    rw [D.coe_rootSubgroupPoints,
+  have h : D.negativePoints A ≤ (unitriangularSubgroup
+      (OrderDual.toDual ∘ orderedWeightBlock (t.weightDegree ht) D.weight) A).subgroupOf
+        (D.points A) := by
+    rw [D.negativePoints_def]
+    refine D.subsystemPoints_le_iff.mpr fun γ hγ u ↦ ?_
+    rw [Subgroup.mem_subgroupOf, mem_unitriangularSubgroup, D.coe_rootSubgroupPoints,
       ← kostantRootSubgroupParam_chevalleySystem D.representation D.lattice
         D.representation_mem_lattice D.isNilpotent_representation_rootGenerator,
       basisMatrix_kostantRootSubgroupParam]
@@ -139,13 +140,6 @@ theorem blockUnitriangular_toDual_of_mem_negativePoints {g : D.points A}
         D.representation_mem_lattice D.isNilpotent_representation_rootGenerator)
       D.basis D.weight (t.weightDegree ht) γ _ D.isCartanWeightVector_basis
       (t.lie_lieBasis_h_chevalleySystem ht γ) (t.weightDegree_root_neg ht hγ) _
-  -- As for positive points, the characterization reconciles the order instances on the blocks.
-  | one => simpa only [Subgroup.coe_one, Units.val_one, Matrix.blockUnitriangular_iff] using
-      (Matrix.blockUnitriangular_one
-        (R := A) (b := OrderDual.toDual ∘ orderedWeightBlock (t.weightDegree ht) D.weight))
-  | mul g h _ _ hg hh =>
-    simpa only [Subgroup.coe_mul, Units.val_mul, Matrix.blockUnitriangular_iff] using hg.mul hh
-  | inv g _ hg =>
-    simpa only [Subgroup.coe_inv, Matrix.coe_units_inv, Matrix.blockUnitriangular_iff] using hg.inv
+  exact (mem_unitriangularSubgroup _).mp (Subgroup.mem_subgroupOf.mp (h hg))
 
 end TauCeti.DynkinType.ChevalleyDatum

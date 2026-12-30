@@ -109,7 +109,7 @@ private theorem apply_mem_range_of_mulEquiv_eq {A : Type*} [CommRing A] [Algebra
   have hq : AlgHom.mapValue p.range.val (SplitTorus.pointsMulEquiv.symm x) = q := by
     rw [SplitTorus.mapValue_pointsMulEquiv_symm_apply, MulEquiv.symm_apply_eq]
     exact funext hx
-  rw [← hq, AlgHom.mapValue_apply]
+  rw [← hq, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
   exact Subtype.property _
 
 /-- The point of `G_D` with factors `u` and the torus point `q`. -/
@@ -122,12 +122,34 @@ private theorem mulEquiv_mul_torusCoordinateMap {A : Type*} [CommRing A] [Algebr
         D.torusPoints A (SplitTorus.pointsMulEquiv q) := by
   rw [map_mul, D.mulEquiv_mapDomain_torusCoordinateMap]
 
+/-- A specialization of the pullback along `U_degree × T → G_D` is the product of the specialized
+points of `U_degree` and `T`. -/
+private theorem mulEquiv_comp_sectionProductAlgHom {A : Type*} [CommRing A] [Algebra ℤ A]
+    (f : CommHopfAlgCat.quotient D.coordinateHopfAlgebra (D.unipotentIdeal degree) ⊗[ℤ]
+      MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ)) →ₐ[ℤ] A) :
+    (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
+        (toConv (f.comp (CommHopfAlgCat.sectionProductAlgHom
+          (CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree))
+            D.torusCoordinateMap.hom.toAlgHom))) =
+      (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
+        (toConv ((f.comp Algebra.TensorProduct.includeLeft).comp (Ideal.Quotient.mkₐ ℤ _))) *
+          D.torusPoints A (SplitTorus.pointsMulEquiv
+            (toConv (f.comp Algebra.TensorProduct.includeRight))) := by
+  have h := CommHopfAlgCat.toConv_comp_sectionProductAlgHom
+    (CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree)) D.torusCoordinateMap.hom.toAlgHom f
+  rw [BialgHom.mapDomain_apply, CommHopfAlgCat.hom_mkQuotient,
+    Bialgebra.Quotient.mkBialgHom_toAlgHom, ofConv_toConv] at h
+  rw [← mulEquiv_mul_torusCoordinateMap, BialgHom.mapDomain_apply, ofConv_toConv]
+  -- The coordinate ring of the torus is by definition this group algebra.
+  exact congrArg _ h
+
 /-! ### The closed subgroup scheme -/
 
 /-- **The torus coordinates are functions on the image of `U_degree × T → G_D`.** So this
-multiplication is a closed immersion, by `TauCeti.HopfIdeal.mulPullback_surjective`. -/
-theorem tmul_mem_range_mulPullback (y : MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ))) :
-    1 ⊗ₜ[ℤ] y ∈ ((D.unipotentIdeal degree).mulPullback D.torusCoordinateMap.hom).range := by
+multiplication is a closed immersion, by `TauCeti.HopfIdeal.sectionProductAlgHom_surjective`. -/
+theorem one_tmul_mem_range_sectionProductAlgHom (y : MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ))) :
+    1 ⊗ₜ[ℤ] y ∈ (CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree))
+      D.torusCoordinateMap.hom.toAlgHom).range := by
   refine D.apply_mem_range_of_mulEquiv_eq degree
     (A := (D.coordinateHopfAlgebra ⧸ (D.unipotentIdeal degree).toIdeal) ⊗[ℤ]
       MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ)))
@@ -135,8 +157,7 @@ theorem tmul_mem_range_mulPullback (y : MonoidAlgebra ℤ (Multiplicative (Fin t
       (CommHopfAlgCat.toConv_comp_mkₐ_mem_quotientPointsSubgroup _ _ (CommAlgCat.of ℤ _)
         Algebra.TensorProduct.includeLeft))
     (q := toConv Algebra.TensorProduct.includeRight) ?_ y
-  rw [HopfIdeal.toConv_mulPullback]
-  exact D.mulEquiv_mul_torusCoordinateMap _ _
+  simpa only [AlgHom.id_comp] using D.mulEquiv_comp_sectionProductAlgHom degree (AlgHom.id ℤ _)
 
 /-- The torus normalizes the unipotent closed subgroup scheme `U_degree` on points. -/
 theorem range_mapDomain_torusCoordinateMap_le_normalizer (A : CommAlgCat.{v} ℤ) :
@@ -159,14 +180,14 @@ subgroup scheme `U_degree` with the torus `T` normalizing it. For the height thi
 scheme `B` with points `ChevalleyDatum.borelSubgroup`. -/
 def unipotentTorusIdeal : HopfIdeal ℤ D.coordinateHopfAlgebra :=
   (D.unipotentIdeal degree).normalizedProduct D.torusCoordinateMap.hom
-    (D.tmul_mem_range_mulPullback degree)
+    (D.one_tmul_mem_range_sectionProductAlgHom degree)
     (D.range_mapDomain_torusCoordinateMap_le_normalizer degree)
 
 /-- The Hopf ideal of `U_degree T` is the general construction `HopfIdeal.normalizedProduct`,
 applied to `U_degree` and the torus. -/
 theorem unipotentTorusIdeal_def : D.unipotentTorusIdeal degree =
     (D.unipotentIdeal degree).normalizedProduct D.torusCoordinateMap.hom
-      (D.tmul_mem_range_mulPullback degree)
+      (D.one_tmul_mem_range_sectionProductAlgHom degree)
       (D.range_mapDomain_torusCoordinateMap_le_normalizer degree) :=
   (rfl)
 
@@ -212,8 +233,8 @@ theorem unipotentTorusIdeal_le_unipotentIdeal :
 /-- The torus `T → G_D` factors through `U_degree T`: its coordinate map kills the Hopf ideal of
 `U_degree T`. -/
 theorem unipotentTorusIdeal_toIdeal_le_ker_torusCoordinateMap :
-    (D.unipotentTorusIdeal degree).toIdeal ≤ RingHom.ker (D.torusCoordinateMap.hom :
-      D.coordinateHopfAlgebra →+* MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ))) :=
+    (D.unipotentTorusIdeal degree).toIdeal ≤
+      RingHom.ker D.torusCoordinateMap.hom.toAlgHom.toRingHom :=
   HopfIdeal.normalizedProduct_toIdeal_le_ker _ _ _ _
 
 /-- **The universal property of `U_degree T`.** A closed subgroup scheme of `G_D` contains
@@ -222,10 +243,8 @@ through it. -/
 theorem le_unipotentTorusIdeal_iff {J : HopfIdeal ℤ D.coordinateHopfAlgebra} :
     J ≤ D.unipotentTorusIdeal degree ↔
       (∀ γ, 0 < degree ((t.simplyConnectedRootDatum ht).root γ) →
-        J.toIdeal ≤ RingHom.ker ((D.rootSubgroupCoordinateMap γ).hom :
-          D.coordinateHopfAlgebra →+* AdditiveGroup.coordinateHopfAlgebra ℤ)) ∧
-      J.toIdeal ≤ RingHom.ker (D.torusCoordinateMap.hom :
-        D.coordinateHopfAlgebra →+* MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ))) := by
+        J.toIdeal ≤ RingHom.ker (D.rootSubgroupCoordinateMap γ).hom.toAlgHom.toRingHom) ∧
+      J.toIdeal ≤ RingHom.ker D.torusCoordinateMap.hom.toAlgHom.toRingHom := by
   rw [← D.le_unipotentIdeal_iff degree]
   exact HopfIdeal.le_normalizedProduct_iff _ _ _ _
 
@@ -273,7 +292,8 @@ by the coordinates on `U_degree × T`. -/
 private theorem unipotentTorusCoordinateEquiv_mk (x : D.coordinateHopfAlgebra) :
     D.unipotentTorusCoordinateEquiv degree hl hmem (Ideal.Quotient.mk _ x) =
       D.unipotentTensorTorusEquiv degree hl hmem
-        ((D.unipotentIdeal degree).mulPullback D.torusCoordinateMap.hom x) := by
+        (CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree))
+          D.torusCoordinateMap.hom.toAlgHom x) := by
   rw [unipotentTorusCoordinateEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
     Ideal.quotientEquivAlgOfEq_mk, HopfIdeal.quotientNormalizedProductEquiv_mk]
 
@@ -291,7 +311,8 @@ theorem mulEquiv_comp_unipotentTorusCoordinateEquiv {A : Type*} [CommRing A] [Al
   let e := D.unipotentTensorTorusEquiv degree hl hmem
   have he : (f.comp (D.unipotentTorusCoordinateEquiv degree hl hmem).toAlgHom).comp
       (Ideal.Quotient.mkₐ ℤ _) = (f.comp e.toAlgHom).comp
-        ((D.unipotentIdeal degree).mulPullback D.torusCoordinateMap.hom) := by
+        (CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree))
+          D.torusCoordinateMap.hom.toAlgHom) := by
     ext x
     simp only [e, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, AlgEquiv.toAlgHom_apply]
     rw [unipotentTorusCoordinateEquiv_mk]
@@ -310,10 +331,7 @@ theorem mulEquiv_comp_unipotentTorusCoordinateEquiv {A : Type*} [CommRing A] [Al
     have h := D.unipotentTensorTorusEquiv_mk_tmul degree hl hmem 1 (MonoidAlgebra.single y 1)
     rw [map_one, map_one, map_one, ← Algebra.algebraMap_eq_smul_one] at h
     simp [e, h]
-  rw [he]
-  refine (congrArg _ (HopfIdeal.toConv_comp_mulPullback _ _ _)).trans
-    ((D.mulEquiv_mul_torusCoordinateMap _ _).trans ?_)
-  rw [hu, hs, mulEquiv_comp_rootProductPullback]
+  rw [he, mulEquiv_comp_sectionProductAlgHom, hu, hs, mulEquiv_comp_rootProductPullback]
   simp only [AlgHom.comp_apply, MvPolynomial.mapAlgHom_apply, Algebra.toRingHom_ofId]
 
 /-- **The closed subgroup scheme `U_degree T` is smooth over `ℤ`.** For the height this is `B`. -/

@@ -71,9 +71,13 @@ open scoped TensorProduct
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u v w
+universe u v v' w
 
-variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{v} R}
+variable {R : Type u} [CommRing R] {G N : _root_.CommHopfAlgCat.{v} R}
+
+section Product
+
+variable {Q : _root_.CommHopfAlgCat.{v'} R}
 
 /-- The coordinate map of the morphism of schemes `N × Q → G`, `(n, g) ↦ n · s(g)`, attached to
 a closed subgroup `N ⊆ G` with coordinate map `i` and a morphism of schemes `Q → G` with
@@ -98,8 +102,6 @@ theorem sectionProductAlgHom_toLinearMap (i : G ⟶ N) (s : G →ₐ[R] Q) :
     TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_eq_coe i.hom.toAlgHom,
     BialgHom.toAlgHom_toLinearMap, BialgHom.toCoalgHom_toLinearMap]
 
-section Points
-
 variable {A : Type w} [CommSemiring A] [Algebra R A]
 
 /-- On points, the morphism with coordinate map `sectionProductAlgHom i s` sends a pair `(n, g)`
@@ -120,6 +122,14 @@ theorem toConv_comp_sectionProductAlgHom (i : G ⟶ N) (s : G →ₐ[R] Q) (f : 
         toConv ((f.comp Algebra.TensorProduct.includeRight).comp s) := by
   rw [← toConv_productMap_comp_sectionProductAlgHom,
     AlgHom.productMap_comp_includeLeft_includeRight]
+
+end Product
+
+variable {Q : _root_.CommHopfAlgCat.{v} R}
+
+section Points
+
+variable {A : Type w} [CommSemiring A] [Algebra R A]
 
 /-- A regular section of a morphism of affine groups `G → Q`, with coordinate map `p`, is a
 section on points. -/
