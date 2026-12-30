@@ -9,11 +9,17 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
 public import TauCeti.InformationTheory.Coding.Quantum.KnillLaflamme
+import Mathlib.Algebra.Module.Torsion.Pi
+import Mathlib.Analysis.Matrix.Order
+import Mathlib.LinearAlgebra.Matrix.Diagonal
+import Mathlib.LinearAlgebra.Matrix.RowCol
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.PosSemidef.Cone
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
@@ -151,9 +157,7 @@ theorem IsLocallyIndistinguishable.existsUnique {hA : A ⊆ Λ} {P : Matrix (Λ 
     (hTQO : IsLocallyIndistinguishable hA P) (hP : P ≠ 0) (O : Matrix (A → S) (A → S) R) :
     ∃! c : R, P * inclusion hA O * P = c • P := by
   obtain ⟨c, hc⟩ := hTQO O
-  refine ⟨c, hc, fun d hd ↦ ?_⟩
-  have hsub : (d - c) • P = 0 := by rw [sub_smul, ← hd, ← hc, sub_self]
-  exact sub_eq_zero.1 ((smul_eq_zero.1 hsub).resolve_right hP)
+  exact ⟨c, hc, fun d hd ↦ smul_left_injective R hP (hd.symm.trans hc)⟩
 
 end CommRing
 
@@ -284,16 +288,10 @@ theorem localScalar_nonneg (hA : A ⊆ Λ) {P : Matrix (Λ → S) (Λ → S) �
   have hnum : 0 ≤ (partialTrace hA P * O).trace := by
     simpa only [conjTranspose_one, Matrix.one_mul, Matrix.mul_one] using
       (hP.quantumSpinPartialTrace hA).trace_conjTranspose_mul_mul_mul_nonneg hO 1
-  have hden : 0 ≤ P.trace := hP.trace_nonneg
+  obtain ⟨x, hx, he⟩ := RCLike.nonneg_iff_exists_ofReal.mp hP.trace_nonneg
   have hinv : 0 ≤ P.trace⁻¹ := by
-    rcases eq_or_ne P.trace 0 with h0 | hne
-    · simp [h0]
-    · have hreal : (RCLike.re P.trace : 𝕜) = P.trace :=
-        RCLike.conj_eq_iff_re.1 (RCLike.conj_eq_iff_im.2 (RCLike.nonneg_iff.1 hden).2)
-      have hpos : 0 < RCLike.re P.trace :=
-        lt_of_le_of_ne (RCLike.nonneg_iff.1 hden).1 fun h0 ↦ hne (by rw [← hreal, ← h0]; simp)
-      rw [← hreal, ← RCLike.ofReal_inv]
-      exact RCLike.nonneg_iff.2 ⟨by simp [div_nonneg hpos.le (RCLike.normSq_nonneg _)], by simp⟩
+    rw [← he, ← RCLike.ofReal_inv, RCLike.ofReal_nonneg]
+    exact inv_nonneg.mpr hx
   exact mul_nonneg hnum hinv
 
 variable [DecidableEq S]
@@ -305,11 +303,7 @@ theorem localScalar_eq_of_mul_inclusion_mul_eq_smul (hA : A ⊆ Λ)
     {O : Matrix (A → S) (A → S) 𝕜} {c : 𝕜} (hc : P * inclusion hA O * P = c • P) :
     localScalar hA P O = c := by
   have hPP : P * P = P := hP.isIdempotentElem.eq
-  have htr_ne : P.trace ≠ 0 := fun h0 ↦ by
-    have hPpsd : P.PosSemidef := by
-      have h := posSemidef_conjTranspose_mul_self P
-      rwa [← star_eq_conjTranspose, hP.isSelfAdjoint.star_eq, hP.isIdempotentElem.eq] at h
-    exact hP0 (hPpsd.trace_eq_zero_iff.1 h0)
+  have htr_ne : P.trace ≠ 0 := fun h ↦ hP0 (hP.isIdempotentElem.trace_eq_zero_iff.mp h)
   have hnum : (partialTrace hA P * O).trace = c * P.trace := by
     calc (partialTrace hA P * O).trace
         = (partialTrace hA (P * inclusion hA O)).trace := by rw [partialTrace_mul_inclusion]
@@ -338,21 +332,31 @@ theorem IsLocallyIndistinguishable.mul_inclusion_sub_localScalar_mul_eq_zero
     Matrix.mul_one, hP.isIdempotentElem.eq,
     IsLocallyIndistinguishable.mul_inclusion_mul_eq_localScalar_smul hTQO hP hP0 O, sub_self]
 
+private theorem inclusion_sub_smul_mul_eq_zero_of_commute {R : Type*} [CommRing R] [StarRing R]
+    {hA : A ⊆ Λ} {P : Matrix (Λ → S) (Λ → S) R} (hP : IsIdempotentElem P)
+    {O : Matrix (A → S) (A → S) R} {c : R}
+    (hcomm : Commute (inclusion hA O) P) (hscalar : P * inclusion hA O * P = c • P) :
+    inclusion hA (O - c • 1) * P = 0 := by
+  have hcomm' : Commute (inclusion hA (O - c • 1)) P := by
+    rw [map_sub, map_smul, map_one]
+    exact hcomm.sub_left ((Commute.one_left P).smul_left _)
+  calc inclusion hA (O - c • 1) * P
+      = inclusion hA (O - c • 1) * (P * P) := by rw [hP.eq]
+    _ = P * inclusion hA (O - c • 1) * P := by rw [← Matrix.mul_assoc, hcomm'.eq]
+    _ = P * inclusion hA O * P - c • P := by
+        rw [map_sub, map_smul, map_one, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul,
+          Matrix.smul_mul, Matrix.mul_one, hP.eq]
+    _ = 0 := sub_eq_zero.2 hscalar
+
 /-- If a local observable commutes with a nonzero star projection `P` satisfying local
 indistinguishability, subtracting its induced local scalar annihilates `P`. -/
 theorem IsLocallyIndistinguishable.inclusion_sub_localScalar_mul_eq_zero_of_commute
     {hA : A ⊆ Λ} {P : Matrix (Λ → S) (Λ → S) 𝕜} (hTQO : IsLocallyIndistinguishable hA P)
     (hP : IsStarProjection P) (hP0 : P ≠ 0) {O : Matrix (A → S) (A → S) 𝕜}
     (hcomm : Commute (inclusion hA O) P) :
-    inclusion hA (O - localScalar hA P O • 1) * P = 0 := by
-  have hsub := IsLocallyIndistinguishable.mul_inclusion_sub_localScalar_mul_eq_zero hTQO hP hP0 O
-  have hcomm' : Commute (inclusion hA (O - localScalar hA P O • 1)) P := by
-    rw [map_sub, map_smul, map_one]
-    exact hcomm.sub_left ((Commute.one_left P).smul_left _)
-  calc inclusion hA (O - localScalar hA P O • 1) * P
-      = inclusion hA (O - localScalar hA P O • 1) * (P * P) := by rw [hP.isIdempotentElem.eq]
-    _ = P * inclusion hA (O - localScalar hA P O • 1) * P := by rw [← Matrix.mul_assoc, hcomm'.eq]
-    _ = 0 := hsub
+    inclusion hA (O - localScalar hA P O • 1) * P = 0 :=
+  inclusion_sub_smul_mul_eq_zero_of_commute hP.isIdempotentElem hcomm
+    (hTQO.mul_inclusion_mul_eq_localScalar_smul hP hP0 O)
 
 /-- The induced local scalar can be read off from the expectation value in any nonzero vector of
 `range P.mulVecLin`. -/
@@ -486,21 +490,24 @@ section Field
 
 variable [Field K]
 
+private theorem ker_smul_mulVecLin {ι : Type*} [Fintype ι] {a : K} (ha : a ≠ 0)
+    (M : Matrix ι ι K) :
+    LinearMap.ker (a • M).mulVecLin = LinearMap.ker M.mulVecLin := by
+  classical
+  rw [← Matrix.toLin'_apply', Matrix.toLin'.map_smul, Matrix.toLin'_apply',
+    LinearMap.ker_smul _ _ ha]
+
 @[simp]
 theorem reducedKernelsAgree_smul_left_iff (hA : A ⊆ Λ) {a : K} (ha : a ≠ 0)
     (P Q : Matrix (Λ → S) (Λ → S) K) :
     ReducedKernelsAgree hA (a • P) Q ↔ ReducedKernelsAgree hA P Q := by
-  have hsmul : (a • partialTrace hA P).mulVecLin = a • (partialTrace hA P).mulVecLin :=
-    LinearMap.ext (smul_mulVec a _)
-  simp only [reducedKernelsAgree_iff, partialTrace_smul, hsmul, LinearMap.ker_smul _ _ ha]
+  simp only [reducedKernelsAgree_iff, partialTrace_smul, ker_smul_mulVecLin ha]
 
 @[simp]
 theorem reducedKernelsAgree_smul_right_iff (hA : A ⊆ Λ) {a : K} (ha : a ≠ 0)
     (P Q : Matrix (Λ → S) (Λ → S) K) :
     ReducedKernelsAgree hA P (a • Q) ↔ ReducedKernelsAgree hA P Q := by
-  have hsmul : (a • partialTrace hA Q).mulVecLin = a • (partialTrace hA Q).mulVecLin :=
-    LinearMap.ext (smul_mulVec a _)
-  simp only [reducedKernelsAgree_iff, partialTrace_smul, hsmul, LinearMap.ker_smul _ _ ha]
+  simp only [reducedKernelsAgree_iff, partialTrace_smul, ker_smul_mulVecLin ha]
 
 /-- Over a nonempty local basis in characteristic zero, reduced-kernel agreement is the same for
 unnormalized partial traces and for normalized conditional expectations. -/
@@ -511,12 +518,7 @@ theorem reducedKernelsAgree_iff_ker_expectation_eq [CharZero K] [Nonempty S] (hA
         LinearMap.ker (expectation hA Q).mulVecLin := by
   have hc : (Fintype.card ({i : Λ // (i : L) ∉ A} → S) : K)⁻¹ ≠ 0 :=
     inv_ne_zero (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
-  have hsmul (M : Matrix (A → S) (A → S) K) :
-      ((Fintype.card ({i : Λ // (i : L) ∉ A} → S) : K)⁻¹ • M).mulVecLin =
-        (Fintype.card ({i : Λ // (i : L) ∉ A} → S) : K)⁻¹ • M.mulVecLin :=
-    LinearMap.ext (smul_mulVec _ _)
-  rw [reducedKernelsAgree_iff, expectation_apply, expectation_apply, hsmul, hsmul,
-    LinearMap.ker_smul _ _ hc, LinearMap.ker_smul _ _ hc]
+  simp only [reducedKernelsAgree_iff, expectation_apply, ker_smul_mulVecLin hc]
 
 /-- Over a nonempty local basis in characteristic zero, reduced-kernel agreement is invariant under
 inclusion into a larger ambient volume. -/
@@ -525,16 +527,9 @@ theorem reducedKernelsAgree_inclusion_iff [CharZero K] [Nonempty S] [DecidableEq
     (hA : A ⊆ Λ) (hΛ : Λ ⊆ Λ') (P Q : Matrix (Λ → S) (Λ → S) K) :
     ReducedKernelsAgree (hA.trans hΛ) (inclusion hΛ P) (inclusion hΛ Q) ↔
       ReducedKernelsAgree hA P Q := by
-  have hc : (Fintype.card ({i : Λ' // (i : L) ∉ Λ} → S) : K) ≠ 0 :=
-    Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  have hsmul (M : Matrix (A → S) (A → S) K) :
-      ((Fintype.card ({i : Λ' // (i : L) ∉ Λ} → S) : K) • M).mulVecLin =
-        (Fintype.card ({i : Λ' // (i : L) ∉ Λ} → S) : K) • M.mulVecLin :=
-    LinearMap.ext (smul_mulVec _ _)
-  rw [reducedKernelsAgree_iff, reducedKernelsAgree_iff, ← partialTrace_partialTrace hA hΛ,
-    ← partialTrace_partialTrace hA hΛ, partialTrace_inclusion, partialTrace_inclusion,
-    partialTrace_smul, partialTrace_smul, hsmul, hsmul,
-    LinearMap.ker_smul _ _ hc, LinearMap.ker_smul _ _ hc]
+  rw [reducedKernelsAgree_iff_ker_expectation_eq, reducedKernelsAgree_iff_ker_expectation_eq,
+    ← expectation_expectation hA hΛ, ← expectation_expectation hA hΛ, expectation_inclusion,
+    expectation_inclusion]
 
 /-- Over a field with an involution, reduced-kernel agreement for Hermitian matrices is equivalent
 to equality of the ranges of their reduced operators. -/
@@ -586,9 +581,7 @@ theorem reducedKernelsAgree_iff_ker_div_trace_eq (hA : A ⊆ Λ)
   classical
   have hPt : P.trace⁻¹ ≠ 0 := inv_ne_zero fun h ↦ hP0 (hP.trace_eq_zero_iff.1 h)
   have hQt : Q.trace⁻¹ ≠ 0 := inv_ne_zero fun h ↦ hQ0 (hQ.trace_eq_zero_iff.1 h)
-  have hsmul (c : 𝕜) (M : Matrix (A → S) (A → S) 𝕜) : (c • M).mulVecLin = c • M.mulVecLin :=
-    LinearMap.ext (smul_mulVec c _)
-  rw [reducedKernelsAgree_iff, hsmul, hsmul, LinearMap.ker_smul _ _ hPt, LinearMap.ker_smul _ _ hQt]
+  rw [reducedKernelsAgree_iff, ker_smul_mulVecLin hPt, ker_smul_mulVecLin hQt]
 
 variable [DecidableEq S]
 
@@ -647,25 +640,19 @@ theorem ker_partialTrace_le_iff_forall_inclusion_mul_eq_zero (hA : A ⊆ Λ)
     exact hzero.trans hle
   · intro h v hv
     by_cases hne : Nonempty (A → S)
-    · obtain ⟨σ₀⟩ := hne
-      let O : Matrix (A → S) (A → S) 𝕜 := Matrix.of fun _ j ↦ star (v j)
-      have hrow (T : Matrix (Λ → S) (Λ → S) 𝕜) (hT : T.IsHermitian) (i j : A → S) :
-          (O * partialTrace hA T) i j = star ((partialTrace hA T *ᵥ v) j) := by
-        have hT' : (partialTrace hA T).IsHermitian := by
-          rw [IsHermitian, ← partialTrace_conjTranspose, hT.eq]
-        simp only [O, Matrix.mul_apply, of_apply, mulVec, dotProduct, star_sum, star_mul']
-        exact Finset.sum_congr rfl fun k _ ↦ by rw [← hT'.apply k j, mul_comm]
-      have hOP : O * partialTrace hA P = 0 := by
-        ext i j
-        have hPv : (partialTrace hA P *ᵥ v) j = 0 := congrFun (LinearMap.mem_ker.1 hv) j
-        rw [hrow P hP.isHermitian i j, hPv, star_zero, Matrix.zero_apply]
-      have hOQ : O * partialTrace hA Q = 0 :=
-        (inclusion_mul_eq_zero_iff_mul_partialTrace_eq_zero hA hQ O).1
-          (h O ((inclusion_mul_eq_zero_iff_mul_partialTrace_eq_zero hA hP O).2 hOP))
-      refine LinearMap.mem_ker.2 (funext fun j ↦ ?_)
-      have h0 : (O * partialTrace hA Q) σ₀ j = 0 := by rw [hOQ]; rfl
-      rw [hrow Q hQ.isHermitian σ₀ j, star_eq_zero] at h0
-      exact h0
+    · have hiff (T : Matrix (Λ → S) (Λ → S) 𝕜) (hT : T.IsHermitian) :
+          Matrix.replicateRow (A → S) (star v) * partialTrace hA T = 0 ↔
+            partialTrace hA T *ᵥ v = 0 := by
+        have hT' : (partialTrace hA T)ᴴ = partialTrace hA T := by
+          rw [← partialTrace_conjTranspose, hT.eq]
+        rw [← Matrix.replicateRow_vecMul, Matrix.replicateRow_eq_zero]
+        conv_lhs => rw [← hT']
+        rw [← Matrix.star_mulVec, star_eq_zero]
+      have hOP : inclusion hA (Matrix.replicateRow (A → S) (star v)) * P = 0 :=
+        (inclusion_mul_eq_zero_iff_mul_partialTrace_eq_zero hA hP _).2
+          ((hiff P hP.isHermitian).2 (LinearMap.mem_ker.1 hv))
+      exact LinearMap.mem_ker.2 <| (hiff Q hQ.isHermitian).1 <|
+        (inclusion_mul_eq_zero_iff_mul_partialTrace_eq_zero hA hQ _).1 (h _ hOP)
     · rw [not_nonempty_iff] at hne
       exact Subsingleton.elim _ _
 
@@ -701,14 +688,11 @@ theorem ReducedKernelsAgree.mul_inclusion_eq_zero {hA : A ⊆ Λ}
     (hP : P.PosSemidef) (hQ : Q.PosSemidef) {O : Matrix (A → S) (A → S) 𝕜}
     (hzero : P * inclusion hA O = 0) :
     Q * inclusion hA O = 0 := by
-  have hzero' : inclusion hA Oᴴ * P = 0 := by
-    rw [← conjTranspose_eq_zero (M := P * inclusion hA O), conjTranspose_mul, hP.isHermitian.eq,
-      ← star_eq_conjTranspose (inclusion hA O), ← map_star, star_eq_conjTranspose] at hzero
-    exact hzero
-  have hQ' := hker.inclusion_mul_eq_zero hP hQ hzero'
-  rw [← conjTranspose_eq_zero (M := Q * inclusion hA O), conjTranspose_mul, hQ.isHermitian.eq,
-    ← star_eq_conjTranspose (inclusion hA O), ← map_star, star_eq_conjTranspose]
-  exact hQ'
+  rw [mul_inclusion_eq_zero_iff_partialTrace_mul_eq_zero hA hP,
+    mul_eq_zero_iff_range_mulVecLin_le_ker] at hzero
+  rw [mul_inclusion_eq_zero_iff_partialTrace_mul_eq_zero hA hQ,
+    mul_eq_zero_iff_range_mulVecLin_le_ker]
+  exact hker ▸ hzero
 
 /-- **Combined consequence of local indistinguishability and reduced-kernel agreement** (BHM
 Corollary 2.1): if `O` is localized in `A`, commutes with a star projection `P`, and satisfies
@@ -719,21 +703,9 @@ theorem ReducedKernelsAgree.inclusion_sub_smul_mul_eq_zero {hA : A ⊆ Λ}
     (hP : IsStarProjection P) (hQ : Q.PosSemidef) {O : Matrix (A → S) (A → S) 𝕜} {c : 𝕜}
     (hcomm : Commute (inclusion hA O) P) (hscalar : P * inclusion hA O * P = c • P) :
     inclusion hA (O - c • 1) * Q = 0 := by
-  have hcomm' : Commute (inclusion hA (O - c • 1)) P := by
-    rw [map_sub, map_smul, map_one]
-    exact hcomm.sub_left ((Commute.one_left P).smul_left _)
-  have hzeroP : inclusion hA (O - c • 1) * P = 0 := by
-    calc inclusion hA (O - c • 1) * P
-        = inclusion hA (O - c • 1) * (P * P) := by rw [hP.isIdempotentElem.eq]
-      _ = P * inclusion hA (O - c • 1) * P := by rw [← Matrix.mul_assoc, hcomm'.eq]
-      _ = P * inclusion hA O * P - c • P := by
-          rw [map_sub, map_smul, map_one, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul,
-            Matrix.smul_mul, Matrix.mul_one, hP.isIdempotentElem.eq]
-      _ = 0 := sub_eq_zero.2 hscalar
-  have hPpsd : P.PosSemidef := by
-    have h := posSemidef_conjTranspose_mul_self P
-    rwa [← star_eq_conjTranspose, hP.isSelfAdjoint.star_eq, hP.isIdempotentElem.eq] at h
-  exact hker.inclusion_mul_eq_zero hPpsd hQ hzeroP
+  open scoped MatrixOrder in
+  exact hker.inclusion_mul_eq_zero (Matrix.nonneg_iff_posSemidef.mp hP.nonneg) hQ
+    (inclusion_sub_smul_mul_eq_zero_of_commute hP.isIdempotentElem hcomm hscalar)
 
 /-- Specialization of `ReducedKernelsAgree.inclusion_sub_smul_mul_eq_zero` to a locally
 indistinguishable nonzero star projection `P`, using its canonical scalar `localScalar hA P O`. -/
@@ -767,41 +739,12 @@ private abbrev ZeroFin (n : ℕ) [NeZero n] := ↥({0} : Finset (Fin n))
 
 private theorem pair_indicator_dot_mulVec {ι : Type*} [Fintype ι] [DecidableEq ι]
     (M : Matrix ι ι ℂ) (p q r t : ι) (hpq : p ≠ q) (hrt : r ≠ t) :
-    (fun σ ↦ if σ = p ∨ σ = q then (1 : ℂ) else 0) ⬝ᵥ
-      (M *ᵥ fun σ ↦ if σ = r ∨ σ = t then (1 : ℂ) else 0) =
+    (({p, q} : Finset ι) : Set ι).indicator (1 : ι → ℂ) ⬝ᵥ
+      (M *ᵥ (({r, t} : Finset ι) : Set ι).indicator 1) =
     M p r + M p t + M q r + M q t := by
-  have hsplit (f : ι → ℂ) (x y : ι) (hxy : x ≠ y) :
-      ∑ σ, (if σ = x ∨ σ = y then (1 : ℂ) else 0) * f σ = f x + f y := by
-    have : ∀ σ, (if σ = x ∨ σ = y then (1 : ℂ) else 0) * f σ =
-        (if σ = x then f σ else 0) + (if σ = y then f σ else 0) := fun σ ↦ by
-      by_cases hx : σ = x <;> by_cases hy : σ = y
-      · exact (hxy (hx.symm.trans hy)).elim
-      · simp [hx, hxy]
-      · simp [hy, hxy.symm]
-      · simp [hx, hy]
-    simp_rw [this, Finset.sum_add_distrib]
-    simp
-  simp only [dotProduct, mulVec]
-  rw [hsplit _ p q hpq]
-  simp_rw [mul_comm (M _ _)]
-  rw [hsplit _ r t hrt, hsplit _ r t hrt]
+  rw [Matrix.indicator_one_dotProduct, Finset.sum_pair hpq]
+  simp only [mulVec, Matrix.dotProduct_indicator_one, Finset.sum_pair hrt]
   ring
-
-private theorem sum_pair_indicator_eq_two {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (p q : ι) (hpq : p ≠ q) :
-    (fun σ ↦ if σ = p ∨ σ = q then (1 : ℂ) else 0) ⬝ᵥ
-      (fun σ ↦ if σ = p ∨ σ = q then (1 : ℂ) else 0) = 2 := by
-  have : ∀ σ, (if σ = p ∨ σ = q then (1 : ℂ) else 0) *
-      (if σ = p ∨ σ = q then (1 : ℂ) else 0) =
-      (if σ = p then (1 : ℂ) else 0) + (if σ = q then 1 else 0) := fun σ ↦ by
-    by_cases hp : σ = p <;> by_cases hq : σ = q
-    · exact (hpq (hp.symm.trans hq)).elim
-    · simp [hp, hpq]
-    · simp [hq, hpq.symm]
-    · simp [hp, hq]
-  simp only [dotProduct, this, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ,
-    ↓reduceIte]
-  norm_num
 
 /-- Local indistinguishability does not imply reduced-kernel agreement, even for nonzero star
 projections `P` and `Q` with `P * Q = P`. -/
@@ -813,21 +756,16 @@ theorem exists_isLocallyIndistinguishable_not_reducedKernelsAgree :
         ¬ ReducedKernelsAgree (Finset.subset_univ ({0} : Finset (Fin 2))) P Q := by
   let hA : ({0} : Finset (Fin 2)) ⊆ Finset.univ := Finset.subset_univ _
   let σ₀ : FullFin 2 → Fin 2 := fun _ ↦ 0
-  let P : Matrix (FullFin 2 → Fin 2) _ ℂ := Matrix.diagonal fun σ ↦ if σ = σ₀ then 1 else 0
-  have hP : IsStarProjection P :=
-    Matrix.isStarProjection_diagonal_iff.2 fun σ ↦ by
-      by_cases h : σ = σ₀ <;> simp [h, IsStarProjection.one, IsStarProjection.zero]
+  let P : Matrix (FullFin 2 → Fin 2) _ ℂ :=
+    Matrix.diagonal (({σ₀} : Set (FullFin 2 → Fin 2)).indicator 1)
+  have hP : IsStarProjection P := Matrix.isStarProjection_diagonal_indicator_one {σ₀}
   have hP0 : P ≠ 0 := fun h ↦ by
     have := congrFun (congrFun h σ₀) σ₀
     simp [P] at this
-  have hTQO : IsLocallyIndistinguishable hA P := fun O ↦ ⟨inclusion hA O σ₀ σ₀, by
-    ext σ τ
-    simp only [P, Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.smul_apply, smul_eq_mul]
-    by_cases hσ : σ = σ₀ <;> by_cases hτ : τ = σ₀
-    · simp [hσ, hτ]
-    · simp [hσ, hτ, Ne.symm hτ]
-    · simp [hσ, hτ]
-    · simp [Matrix.diagonal_apply, hσ, hτ]⟩
+  have hTQO : IsLocallyIndistinguishable hA P :=
+    isLocallyIndistinguishable_of_finrank_range_le_one hA hP <| by
+      rw [Matrix.finrank_range_mulVecLin, Matrix.rank_diagonal_indicator_one]
+      simp
   have hnotker : ¬ ReducedKernelsAgree hA P 1 := by
     intro hker
     let s₁ : ZeroFin 2 → Fin 2 := fun _ ↦ 1
@@ -841,7 +779,7 @@ theorem exists_isLocallyIndistinguishable_not_reducedKernelsAgree :
         have h0 := congrFun h ⟨0, Finset.mem_univ 0⟩
         rw [configurationEquiv_symm_apply_of_mem hA (s₁, ζ) (by simp)] at h0
         exact one_ne_zero h0
-      simp only [P, Matrix.diagonal_apply]
+      simp only [P, Matrix.diagonal_apply, Set.indicator_apply, Set.mem_singleton_iff, Pi.one_apply]
       split_ifs with heq h0
       · exact (hne (heq.symm.trans h0)).elim
       · rfl
@@ -852,40 +790,31 @@ theorem exists_isLocallyIndistinguishable_not_reducedKernelsAgree :
     exact (Nat.cast_ne_zero.2 Fintype.card_ne_zero) hQ0
   exact ⟨P, 1, hP, IsStarProjection.one _, hP0, one_ne_zero, Matrix.mul_one P, hTQO, hnotker⟩
 
-private def fin2_compl_equiv :
-    ({i : FullFin 2 // (i : Fin 2) ∉ ({0} : Finset (Fin 2))} → Fin 2) ≃ Fin 2 where
-  toFun ζ := ζ ⟨⟨1, Finset.mem_univ 1⟩, by simp⟩
-  invFun c _ := c
-  left_inv ζ := funext fun ⟨⟨val, hval⟩, hx⟩ ↦ by
-    refine congrArg ζ (Subtype.ext (Subtype.ext ?_))
+private local instance :
+    Unique {i : FullFin 2 // (i : Fin 2) ∉ ({0} : Finset (Fin 2))} where
+  default := ⟨⟨1, Finset.mem_univ 1⟩, by simp⟩
+  uniq := fun ⟨⟨val, _⟩, hx⟩ ↦ Subtype.ext <| Subtype.ext <| by
     fin_cases val
     · exact (hx (by simp)).elim
     · rfl
-  right_inv _ := rfl
-
-private def fin2_zero_equiv : (ZeroFin 2 → Fin 2) ≃ Fin 2 where
-  toFun a := a ⟨0, by simp⟩
-  invFun c _ := c
-  left_inv a := funext fun ⟨x, hx⟩ ↦ by
-    have : x = 0 := Finset.mem_singleton.1 hx
-    subst this; rfl
-  right_inv _ := rfl
 
 private noncomputable def witnessTwoProj : Matrix (FullFin 2 → Fin 2) (FullFin 2 → Fin 2) ℂ :=
-  Matrix.diagonal fun σ ↦ if σ = (fun _ ↦ 1) then 0 else 1
+  Matrix.diagonal (({fun _ ↦ 1}ᶜ : Set (FullFin 2 → Fin 2)).indicator 1)
 
-private theorem partialTrace_witnessTwoProj (a b : ZeroFin 2 → Fin 2) :
-    partialTrace (Finset.subset_univ ({0} : Finset (Fin 2))) witnessTwoProj a b =
-      if a = b then (if a = (fun _ ↦ 1) then 1 else 2) else 0 := by
+private theorem partialTrace_witnessTwoProj :
+    partialTrace (Finset.subset_univ ({0} : Finset (Fin 2))) witnessTwoProj =
+      Matrix.diagonal fun a : ZeroFin 2 → Fin 2 ↦ if a = (fun _ ↦ 1) then (1 : ℂ) else 2 := by
   let hA : ({0} : Finset (Fin 2)) ⊆ Finset.univ := Finset.subset_univ _
   let σ₁₁ : FullFin 2 → Fin 2 := fun _ ↦ 1
   let s₁ : ZeroFin 2 → Fin 2 := fun _ ↦ 1
-  rw [partialTrace_apply]
+  let e := Equiv.funUnique {i : FullFin 2 // (i : Fin 2) ∉ ({0} : Finset (Fin 2))} (Fin 2)
+  ext a b
+  rw [partialTrace_apply, Matrix.diagonal_apply]
   by_cases hab : a = b
   · subst hab
-    rw [ite_eq_left rfl, ← fin2_compl_equiv.symm.sum_comp, Fin.sum_univ_two]
+    rw [ite_eq_left rfl, ← e.symm.sum_comp, Fin.sum_univ_two]
     have hne_cfg (c : Fin 2) (h : ¬(a = s₁ ∧ c = 1)) :
-        (configurationEquiv hA).symm (a, fin2_compl_equiv.symm c) ≠ σ₁₁ := fun heq ↦ h ⟨
+        (configurationEquiv hA).symm (a, e.symm c) ≠ σ₁₁ := fun heq ↦ h ⟨
       funext fun ⟨x, hx⟩ ↦ by
         have hx0 : x = 0 := Finset.mem_singleton.1 hx
         subst hx0
@@ -898,20 +827,22 @@ private theorem partialTrace_witnessTwoProj (a b : ZeroFin 2 → Fin 2) :
         exact h1⟩
     by_cases ha : a = s₁
     · subst ha
-      have h1 : (configurationEquiv hA).symm (s₁, fin2_compl_equiv.symm 1) = σ₁₁ :=
+      have h1 : (configurationEquiv hA).symm (s₁, e.symm 1) = σ₁₁ :=
         funext fun x ↦ by
           by_cases hx : (x : Fin 2) ∈ ({0} : Finset (Fin 2))
           · rw [configurationEquiv_symm_apply_of_mem hA _ hx]
           · rw [configurationEquiv_symm_apply_of_notMem hA _ hx]; rfl
-      simp only [witnessTwoProj, Matrix.diagonal_apply_eq]
-      rw [ite_eq_right (hne_cfg 0 (by simp)), h1, ite_eq_left rfl, add_zero]
+      simp only [witnessTwoProj, Matrix.diagonal_apply_eq, Set.indicator_apply,
+        Set.mem_compl_iff, Set.mem_singleton_iff, Pi.one_apply]
+      rw [ite_eq_right (not_not.2 h1), ite_eq_left (hne_cfg 0 (by simp)), add_zero]
       exact (ite_eq_left (rfl : s₁ = fun _ ↦ 1)).symm
     · have ha' : a ≠ fun _ ↦ 1 := ha
-      have h0 : (configurationEquiv hA).symm (a, fin2_compl_equiv.symm 0) ≠ fun _ ↦ 1 :=
+      have h0 : (configurationEquiv hA).symm (a, e.symm 0) ≠ fun _ ↦ 1 :=
         hne_cfg 0 (by simp [ha])
-      have h1' : (configurationEquiv hA).symm (a, fin2_compl_equiv.symm 1) ≠ fun _ ↦ 1 :=
+      have h1' : (configurationEquiv hA).symm (a, e.symm 1) ≠ fun _ ↦ 1 :=
         hne_cfg 1 (by simp [ha])
-      simp only [witnessTwoProj, Matrix.diagonal_apply_eq, ite_eq_right h0, ite_eq_right h1',
+      simp only [witnessTwoProj, Matrix.diagonal_apply_eq, Set.indicator_apply,
+        Set.mem_compl_iff, Set.mem_singleton_iff, Pi.one_apply, ite_eq_left h0, ite_eq_left h1',
         ite_eq_right ha']
       norm_num
   · rw [ite_eq_right hab]
@@ -957,40 +888,35 @@ theorem exists_reducedKernelsAgree_not_isLocallyIndistinguishable :
           Q.trace⁻¹ • partialTrace (Finset.subset_univ ({0} : Finset (Fin 2))) Q := by
   let hA : ({0} : Finset (Fin 2)) ⊆ Finset.univ := Finset.subset_univ _
   let s₀ : ZeroFin 2 → Fin 2 := fun _ ↦ 0
-  have hP : IsStarProjection witnessTwoProj :=
-    Matrix.isStarProjection_diagonal_iff.2 fun σ ↦ by
-      by_cases h : σ = fun _ ↦ 1 <;> simp [h, IsStarProjection.one, IsStarProjection.zero]
+  have hP : IsStarProjection witnessTwoProj := Matrix.isStarProjection_diagonal_indicator_one _
   have hP0 : witnessTwoProj ≠ 0 := fun h ↦ by
     have h0 := congrFun (congrFun h (fun _ ↦ 0)) (fun _ ↦ 0)
     have hne : (fun _ : FullFin 2 ↦ (0 : Fin 2)) ≠ fun _ ↦ 1 := fun h' ↦
       zero_ne_one (congrFun h' ⟨0, Finset.mem_univ 0⟩)
     simp [witnessTwoProj, hne] at h0
   have h1PT : partialTrace hA (1 : Matrix (FullFin 2 → Fin 2) _ ℂ) = (2 : ℂ) • 1 := by
-    rw [partialTrace_one, Fintype.card_congr fin2_compl_equiv]; simp
+    rw [partialTrace_one,
+      Fintype.card_congr (Equiv.funUnique
+        {i : FullFin 2 // (i : Fin 2) ∉ ({0} : Finset (Fin 2))} (Fin 2))]
+    simp
   have hker : ReducedKernelsAgree hA witnessTwoProj 1 := by
-    ext v
-    simp only [LinearMap.mem_ker, mulVecLin_apply, h1PT, smul_mulVec, one_mulVec,
-      smul_eq_zero, OfNat.ofNat_ne_zero, false_or]
-    refine ⟨fun hv ↦ funext fun a ↦ ?_, by rintro rfl; simp⟩
-    have ha := congrFun hv a
-    simp only [mulVec, dotProduct, partialTrace_witnessTwoProj, ite_mul, zero_mul,
-      Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Pi.zero_apply] at ha
-    rw [Pi.zero_apply]
-    by_cases h1 : a = fun _ ↦ 1
-    · subst h1; simpa only [↓reduceIte, one_mul] using ha
-    · rw [ite_eq_right h1] at ha
-      simpa only [mul_eq_zero, OfNat.ofNat_ne_zero, false_or] using ha
+    have hne (a : ZeroFin 2 → Fin 2) : (if a = (fun _ ↦ 1) then (1 : ℂ) else 2) ≠ 0 := by
+      split_ifs <;> norm_num
+    rw [reducedKernelsAgree_iff, partialTrace_witnessTwoProj, Matrix.ker_mulVecLin_diagonal,
+      h1PT, ker_smul_mulVecLin two_ne_zero, Matrix.mulVecLin_one, LinearMap.ker_id]
+    simp [hne]
   have hne_norm :
       witnessTwoProj.trace⁻¹ • partialTrace hA witnessTwoProj ≠
         (1 : Matrix (FullFin 2 → Fin 2) _ ℂ).trace⁻¹ • partialTrace hA 1 := by
     intro heq
     have hval := congrFun (congrFun heq s₀) s₀
     have hPtr : witnessTwoProj.trace = 3 := by
-      rw [← trace_partialTrace hA, Matrix.trace, ← fin2_zero_equiv.symm.sum_comp, Fin.sum_univ_two]
-      have h0 : fin2_zero_equiv.symm 0 ≠ fun _ ↦ 1 := fun h ↦
+      rw [← trace_partialTrace hA, partialTrace_witnessTwoProj, Matrix.trace_diagonal,
+        ← (Equiv.funUnique (ZeroFin 2) (Fin 2)).symm.sum_comp, Fin.sum_univ_two]
+      have h0 : (Equiv.funUnique (ZeroFin 2) (Fin 2)).symm 0 ≠ fun _ ↦ 1 := fun h ↦
         zero_ne_one (congrFun h ⟨0, by simp⟩)
-      have h1 : fin2_zero_equiv.symm 1 = fun _ ↦ 1 := funext fun _ ↦ rfl
-      simp [Matrix.diag_apply, partialTrace_witnessTwoProj, h0, h1]
+      have h1 : (Equiv.funUnique (ZeroFin 2) (Fin 2)).symm 1 = fun _ ↦ 1 := funext fun _ ↦ rfl
+      rw [ite_eq_right h0, ite_eq_left h1]
       norm_num
     have h1tr : (1 : Matrix (FullFin 2 → Fin 2) _ ℂ).trace = 4 := by simp [Matrix.trace_one]
     have h01 : s₀ ≠ fun _ ↦ 1 := fun h ↦ zero_ne_one (congrFun h ⟨0, by simp⟩)
@@ -1004,11 +930,11 @@ private theorem mkCfg3_ne {f g : Fin 3 → ZMod 2} (i : Fin 3) (hi : f i ≠ g i
     mkCfg3 f ≠ mkCfg3 g :=
   fun h ↦ hi (by simpa [mkCfg3] using congrFun h ⟨i, by simp⟩)
 
-private def rankTwoVec₀ (σ : FullFin 3 → ZMod 2) : ℂ :=
-  if σ = mkCfg3 ![0, 0, 0] ∨ σ = mkCfg3 ![1, 1, 1] then 1 else 0
+private noncomputable def rankTwoVec₀ : (FullFin 3 → ZMod 2) → ℂ :=
+  (({mkCfg3 ![0, 0, 0], mkCfg3 ![1, 1, 1]} : Finset (FullFin 3 → ZMod 2)) : Set _).indicator 1
 
-private def rankTwoVec₁ (σ : FullFin 3 → ZMod 2) : ℂ :=
-  if σ = mkCfg3 ![0, 0, 1] ∨ σ = mkCfg3 ![1, 1, 0] then 1 else 0
+private noncomputable def rankTwoVec₁ : (FullFin 3 → ZMod 2) → ℂ :=
+  (({mkCfg3 ![0, 0, 1], mkCfg3 ![1, 1, 0]} : Finset (FullFin 3 → ZMod 2)) : Set _).indicator 1
 
 private noncomputable def rankTwoProj : Matrix (FullFin 3 → ZMod 2) (FullFin 3 → ZMod 2) ℂ :=
   (2 : ℂ)⁻¹ • (vecMulVec rankTwoVec₀ rankTwoVec₀ + vecMulVec rankTwoVec₁ rankTwoVec₁)
@@ -1016,17 +942,26 @@ private noncomputable def rankTwoProj : Matrix (FullFin 3 → ZMod 2) (FullFin 3
 private theorem rankTwoVec_dot :
     rankTwoVec₀ ⬝ᵥ rankTwoVec₀ = 2 ∧ rankTwoVec₁ ⬝ᵥ rankTwoVec₁ = 2 ∧
       rankTwoVec₀ ⬝ᵥ rankTwoVec₁ = 0 ∧ rankTwoVec₁ ⬝ᵥ rankTwoVec₀ = 0 := by
-  have h01 : rankTwoVec₀ ⬝ᵥ rankTwoVec₁ = 0 := Finset.sum_eq_zero fun σ _ ↦ by
-    by_cases h0 : σ = mkCfg3 ![0, 0, 0] ∨ σ = mkCfg3 ![1, 1, 1]
-    · rcases h0 with rfl | rfl
-      · simp [rankTwoVec₀, rankTwoVec₁, mkCfg3_ne (f := ![0, 0, 0]) (g := ![0, 0, 1]) 2 (by decide),
-          mkCfg3_ne (f := ![0, 0, 0]) (g := ![1, 1, 0]) 0 (by decide)]
-      · simp [rankTwoVec₀, rankTwoVec₁, mkCfg3_ne (f := ![1, 1, 1]) (g := ![0, 0, 1]) 0 (by decide),
-          mkCfg3_ne (f := ![1, 1, 1]) (g := ![1, 1, 0]) 2 (by decide)]
-    · simp [rankTwoVec₀, h0]
-  exact ⟨sum_pair_indicator_eq_two _ _ (mkCfg3_ne 0 (by decide)),
-    sum_pair_indicator_eq_two _ _ (mkCfg3_ne 0 (by decide)),
-    h01, by rw [dotProduct_comm, h01]⟩
+  have hdisj : ({mkCfg3 ![0, 0, 0], mkCfg3 ![1, 1, 1]} : Finset (FullFin 3 → ZMod 2)) ∩
+      {mkCfg3 ![0, 0, 1], mkCfg3 ![1, 1, 0]} = ∅ := by
+    ext σ
+    simp only [Finset.mem_inter, Finset.mem_insert, Finset.mem_singleton, Finset.notMem_empty,
+      iff_false, not_and]
+    rintro (rfl | rfl) (h | h)
+    · exact mkCfg3_ne (f := ![0, 0, 0]) (g := ![0, 0, 1]) 2 (by decide) h
+    · exact mkCfg3_ne (f := ![0, 0, 0]) (g := ![1, 1, 0]) 0 (by decide) h
+    · exact mkCfg3_ne (f := ![1, 1, 1]) (g := ![0, 0, 1]) 0 (by decide) h
+    · exact mkCfg3_ne (f := ![1, 1, 1]) (g := ![1, 1, 0]) 2 (by decide) h
+  have h01 : rankTwoVec₀ ⬝ᵥ rankTwoVec₁ = 0 := by
+    rw [rankTwoVec₀, rankTwoVec₁, Matrix.indicator_one_dotProduct_indicator_one, hdisj,
+      Finset.card_empty, Nat.cast_zero]
+  refine ⟨?_, ?_, h01, by rw [dotProduct_comm, h01]⟩
+  · rw [rankTwoVec₀, Matrix.indicator_one_dotProduct_self,
+      Finset.card_pair (mkCfg3_ne 0 (by decide))]
+    norm_num
+  · rw [rankTwoVec₁, Matrix.indicator_one_dotProduct_self,
+      Finset.card_pair (mkCfg3_ne 0 (by decide))]
+    norm_num
 
 private theorem isStarProjection_rankTwoProj : IsStarProjection rankTwoProj := by
   obtain ⟨h00, h11, h01, h10⟩ := rankTwoVec_dot
@@ -1039,163 +974,103 @@ private theorem isStarProjection_rankTwoProj : IsStarProjection rankTwoProj := b
     ring
   · rw [IsSelfAdjoint, star_eq_conjTranspose]
     have h0s : star rankTwoVec₀ = rankTwoVec₀ := funext fun σ ↦ by
-      by_cases h : σ = mkCfg3 ![0, 0, 0] ∨ σ = mkCfg3 ![1, 1, 1] <;> simp [rankTwoVec₀, h]
+      simp [rankTwoVec₀, Set.indicator_apply]
     have h1s : star rankTwoVec₁ = rankTwoVec₁ := funext fun σ ↦ by
-      by_cases h : σ = mkCfg3 ![0, 0, 1] ∨ σ = mkCfg3 ![1, 1, 0] <;> simp [rankTwoVec₁, h]
+      simp [rankTwoVec₁, Set.indicator_apply]
     simp [rankTwoProj, conjTranspose_smul, conjTranspose_add, conjTranspose_vecMulVec, h0s, h1s]
 
-private theorem isLocallyIndistinguishable_rankTwoProj :
-    IsLocallyIndistinguishable (Finset.subset_univ ({0} : Finset (Fin 3))) rankTwoProj := by
-  intro O
-  let hA : ({0} : Finset (Fin 3)) ⊆ Finset.univ := Finset.subset_univ _
-  let s0 : ZeroFin 3 → ZMod 2 := fun _ ↦ 0
-  let s1 : ZeroFin 3 → ZMod 2 := fun _ ↦ 1
-  let c := (O s0 s0 + O s1 s1) / 2
-  have hoff (f g : Fin 3 → ZMod 2) (i : Fin 3) (hi : i ≠ 0) (hfg : f i ≠ g i) :
-      inclusion hA O (mkCfg3 f) (mkCfg3 g) = 0 := by
-    rw [inclusion_apply, ite_eq_right]
-    exact fun h ↦ hfg (by simpa [mkCfg3] using h ⟨i, by simp⟩ (by simpa using hi))
+private theorem inclusion_mkCfg3_ne (f g : Fin 3 → ZMod 2) (i : Fin 3) (hi : i ≠ 0)
+    (hfg : f i ≠ g i) (O : Matrix (ZeroFin 3 → ZMod 2) (ZeroFin 3 → ZMod 2) ℂ) :
+    inclusion (Finset.subset_univ ({0} : Finset (Fin 3))) O (mkCfg3 f) (mkCfg3 g) = 0 := by
+  rw [inclusion_apply, ite_eq_right]
+  exact fun h ↦ hfg (by simpa [mkCfg3] using h ⟨i, by simp⟩ (by simpa using hi))
+
+private theorem rankTwoVec_inclusion_diag
+    (O : Matrix (ZeroFin 3 → ZMod 2) (ZeroFin 3 → ZMod 2) ℂ) :
+    let hA : ({0} : Finset (Fin 3)) ⊆ Finset.univ := Finset.subset_univ _
+    let s0 : ZeroFin 3 → ZMod 2 := fun _ ↦ 0
+    let s1 : ZeroFin 3 → ZMod 2 := fun _ ↦ 1
+    rankTwoVec₀ ⬝ᵥ (inclusion hA O *ᵥ rankTwoVec₀) = O s0 s0 + O s1 s1 ∧
+      rankTwoVec₁ ⬝ᵥ (inclusion hA O *ᵥ rankTwoVec₁) = O s0 s0 + O s1 s1 := by
+  intro hA s0 s1
   have hdiag (f : Fin 3 → ZMod 2) (s : ZeroFin 3 → ZMod 2) (hs : f 0 = s ⟨0, by simp⟩) :
       inclusion hA O (mkCfg3 f) (mkCfg3 f) = O s s := by
     have hr : Finset.restrict₂ (π := fun _ ↦ ZMod 2) hA (mkCfg3 f) = s := funext fun ⟨x, hx⟩ ↦ by
       have : x = 0 := Finset.mem_singleton.1 hx; subst this; exact hs
     rw [inclusion_apply, ite_eq_left (fun _ _ ↦ rfl), hr]
-  have h00 : rankTwoVec₀ ⬝ᵥ (inclusion hA O *ᵥ rankTwoVec₀) = 2 * c := by
-    unfold rankTwoVec₀
-    rw [pair_indicator_dot_mulVec _ _ _ _ _ (mkCfg3_ne 0 (by decide)) (mkCfg3_ne 0 (by decide)),
+  refine ⟨?_, ?_⟩
+  · rw [rankTwoVec₀,
+      pair_indicator_dot_mulVec _ _ _ _ _ (mkCfg3_ne 0 (by decide)) (mkCfg3_ne 0 (by decide)),
       hdiag ![0, 0, 0] s0 rfl, hdiag ![1, 1, 1] s1 rfl,
-      hoff ![0, 0, 0] ![1, 1, 1] 1 (by decide) (by decide),
-      hoff ![1, 1, 1] ![0, 0, 0] 1 (by decide) (by decide)]; dsimp only [c]; ring
-  have h11 : rankTwoVec₁ ⬝ᵥ (inclusion hA O *ᵥ rankTwoVec₁) = 2 * c := by
-    unfold rankTwoVec₁
-    rw [pair_indicator_dot_mulVec _ _ _ _ _ (mkCfg3_ne 0 (by decide)) (mkCfg3_ne 0 (by decide)),
+      inclusion_mkCfg3_ne ![0, 0, 0] ![1, 1, 1] 1 (by decide) (by decide),
+      inclusion_mkCfg3_ne ![1, 1, 1] ![0, 0, 0] 1 (by decide) (by decide)]
+    ring
+  · rw [rankTwoVec₁,
+      pair_indicator_dot_mulVec _ _ _ _ _ (mkCfg3_ne 0 (by decide)) (mkCfg3_ne 0 (by decide)),
       hdiag ![0, 0, 1] s0 rfl, hdiag ![1, 1, 0] s1 rfl,
-      hoff ![0, 0, 1] ![1, 1, 0] 1 (by decide) (by decide),
-      hoff ![1, 1, 0] ![0, 0, 1] 1 (by decide) (by decide)]; dsimp only [c]; ring
+      inclusion_mkCfg3_ne ![0, 0, 1] ![1, 1, 0] 1 (by decide) (by decide),
+      inclusion_mkCfg3_ne ![1, 1, 0] ![0, 0, 1] 1 (by decide) (by decide)]
+    ring
+
+private theorem isLocallyIndistinguishable_rankTwoProj :
+    IsLocallyIndistinguishable (Finset.subset_univ ({0} : Finset (Fin 3))) rankTwoProj := by
+  intro O
+  let hA : ({0} : Finset (Fin 3)) ⊆ Finset.univ := Finset.subset_univ _
+  obtain ⟨h00, h11⟩ := rankTwoVec_inclusion_diag O
+  let c := (O (fun _ ↦ 0) (fun _ ↦ 0) + O (fun _ ↦ 1) (fun _ ↦ 1)) / 2
   have h01 : rankTwoVec₀ ⬝ᵥ (inclusion hA O *ᵥ rankTwoVec₁) = 0 := by
-    unfold rankTwoVec₀ rankTwoVec₁
-    rw [pair_indicator_dot_mulVec _ _ _ _ _ (mkCfg3_ne 0 (by decide)) (mkCfg3_ne 0 (by decide)),
-      hoff ![0, 0, 0] ![0, 0, 1] 2 (by decide) (by decide),
-      hoff ![0, 0, 0] ![1, 1, 0] 1 (by decide) (by decide),
-      hoff ![1, 1, 1] ![0, 0, 1] 1 (by decide) (by decide),
-      hoff ![1, 1, 1] ![1, 1, 0] 2 (by decide) (by decide)]; ring
+    rw [rankTwoVec₀, rankTwoVec₁,
+      pair_indicator_dot_mulVec _ _ _ _ _ (mkCfg3_ne 0 (by decide)) (mkCfg3_ne 0 (by decide)),
+      inclusion_mkCfg3_ne ![0, 0, 0] ![0, 0, 1] 2 (by decide) (by decide),
+      inclusion_mkCfg3_ne ![0, 0, 0] ![1, 1, 0] 1 (by decide) (by decide),
+      inclusion_mkCfg3_ne ![1, 1, 1] ![0, 0, 1] 1 (by decide) (by decide),
+      inclusion_mkCfg3_ne ![1, 1, 1] ![1, 1, 0] 2 (by decide) (by decide)]
+    ring
   have h10 : rankTwoVec₁ ⬝ᵥ (inclusion hA O *ᵥ rankTwoVec₀) = 0 := by
-    unfold rankTwoVec₀ rankTwoVec₁
-    rw [pair_indicator_dot_mulVec _ _ _ _ _ (mkCfg3_ne 0 (by decide)) (mkCfg3_ne 0 (by decide)),
-      hoff ![0, 0, 1] ![0, 0, 0] 2 (by decide) (by decide),
-      hoff ![0, 0, 1] ![1, 1, 1] 1 (by decide) (by decide),
-      hoff ![1, 1, 0] ![0, 0, 0] 1 (by decide) (by decide),
-      hoff ![1, 1, 0] ![1, 1, 1] 2 (by decide) (by decide)]; ring
-  refine ⟨c, ?_⟩
+    rw [rankTwoVec₀, rankTwoVec₁,
+      pair_indicator_dot_mulVec _ _ _ _ _ (mkCfg3_ne 0 (by decide)) (mkCfg3_ne 0 (by decide)),
+      inclusion_mkCfg3_ne ![0, 0, 1] ![0, 0, 0] 2 (by decide) (by decide),
+      inclusion_mkCfg3_ne ![0, 0, 1] ![1, 1, 1] 1 (by decide) (by decide),
+      inclusion_mkCfg3_ne ![1, 1, 0] ![0, 0, 0] 1 (by decide) (by decide),
+      inclusion_mkCfg3_ne ![1, 1, 0] ![1, 1, 1] 2 (by decide) (by decide)]
+    ring
   have hmul_vv (a b d e : (FullFin 3 → ZMod 2) → ℂ) :
       vecMulVec a b * inclusion hA O * vecMulVec d e =
         (b ⬝ᵥ (inclusion hA O *ᵥ d)) • vecMulVec a e := by
     rw [Matrix.mul_assoc, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul_vecMulVec]
     ext σ τ; simp only [vecMulVec_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul]; ring
+  refine ⟨c, ?_⟩
   simp only [rankTwoProj, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.add_mul,
     Matrix.mul_add, hmul_vv, h00, h11, h01, h10, zero_smul, add_zero, zero_add]
-  ext σ τ; simp only [Matrix.smul_apply, Matrix.add_apply, smul_eq_mul]; ring
-
-private def rankTwoCfgs : Fin 4 → FullFin 3 → ZMod 2 :=
-  ![mkCfg3 ![0, 0, 0], mkCfg3 ![1, 1, 1], mkCfg3 ![0, 0, 1], mkCfg3 ![1, 1, 0]]
-
-private theorem rankTwoCfgs_snd_ne {i j : Fin 4} (hij : i ≠ j) :
-    (configurationEquiv (Finset.subset_univ ({0} : Finset (Fin 3))) (rankTwoCfgs i)).2 ≠
-      (configurationEquiv (Finset.subset_univ ({0} : Finset (Fin 3))) (rankTwoCfgs j)).2 := by
-  intro heq
-  have h1 := congrFun heq ⟨⟨1, by simp⟩, by simp⟩
-  have h2 := congrFun heq ⟨⟨2, by simp⟩, by simp⟩
-  fin_cases i <;> fin_cases j <;>
-    simp_all [rankTwoCfgs, mkCfg3, configurationEquiv_apply_snd]
-
-private theorem rankTwoProj_entry_term (a b : ZeroFin 3 → ZMod 2)
-    (ζ : {i : FullFin 3 // (i : Fin 3) ∉ ({0} : Finset (Fin 3))} → ZMod 2) :
-    let hA : ({0} : Finset (Fin 3)) ⊆ Finset.univ := Finset.subset_univ _
-    rankTwoProj ((configurationEquiv hA).symm (a, ζ)) ((configurationEquiv hA).symm (b, ζ)) =
-      (2 : ℂ)⁻¹ * ∑ k : Fin 4,
-        if (a, ζ) = configurationEquiv hA (rankTwoCfgs k) ∧
-            (b, ζ) = configurationEquiv hA (rankTwoCfgs k) then (1 : ℂ) else 0 := by
-  intro hA
-  have hiff (x : ZeroFin 3 → ZMod 2) (k : Fin 4) :
-      (configurationEquiv hA).symm (x, ζ) = rankTwoCfgs k ↔
-        (x, ζ) = configurationEquiv hA (rankTwoCfgs k) :=
-    (configurationEquiv hA).symm_apply_eq
-  have hpair_ind (i j : Fin 4) (hij : i ≠ j) :
-      (if (a, ζ) = configurationEquiv hA (rankTwoCfgs i) then (1 : ℂ) else 0) *
-        (if (b, ζ) = configurationEquiv hA (rankTwoCfgs j) then 1 else 0) = 0 := by
-    split_ifs with hi hj
-    · exact (rankTwoCfgs_snd_ne hij (by rw [← congrArg Prod.snd hi, ← congrArg Prod.snd hj])).elim
-    · ring
-    · ring
-    · ring
-  have hdiag_ind (k : Fin 4) :
-      (if (a, ζ) = configurationEquiv hA (rankTwoCfgs k) then (1 : ℂ) else 0) *
-        (if (b, ζ) = configurationEquiv hA (rankTwoCfgs k) then 1 else 0) =
-      if (a, ζ) = configurationEquiv hA (rankTwoCfgs k) ∧
-          (b, ζ) = configurationEquiv hA (rankTwoCfgs k) then 1 else 0 := by
-    by_cases h1 : (a, ζ) = configurationEquiv hA (rankTwoCfgs k) <;>
-      by_cases h2 : (b, ζ) = configurationEquiv hA (rankTwoCfgs k) <;> simp [h1, h2]
-  have hsum_ind (i j : Fin 4) (hij : i ≠ j) (x : ZeroFin 3 → ZMod 2) :
-      (if (x, ζ) = configurationEquiv hA (rankTwoCfgs i) ∨
-          (x, ζ) = configurationEquiv hA (rankTwoCfgs j) then (1 : ℂ) else 0) =
-      (if (x, ζ) = configurationEquiv hA (rankTwoCfgs i) then 1 else 0) +
-        (if (x, ζ) = configurationEquiv hA (rankTwoCfgs j) then 1 else 0) := by
-    by_cases h1 : (x, ζ) = configurationEquiv hA (rankTwoCfgs i) <;>
-      by_cases h2 : (x, ζ) = configurationEquiv hA (rankTwoCfgs j)
-    · exact (rankTwoCfgs_snd_ne hij (by rw [← congrArg Prod.snd h1, ← congrArg Prod.snd h2])).elim
-    · have hcij : rankTwoCfgs i ≠ rankTwoCfgs j := fun h ↦ rankTwoCfgs_snd_ne hij (by rw [h])
-      simp [h1, hcij]
-    · have hcji : rankTwoCfgs j ≠ rankTwoCfgs i := fun h ↦ rankTwoCfgs_snd_ne hij (by rw [h])
-      simp [h2, hcji]
-    · simp [h1, h2]
-  simp only [rankTwoProj, Matrix.smul_apply, Matrix.add_apply, vecMulVec_apply, smul_eq_mul,
-    rankTwoVec₀, rankTwoVec₁, Fin.sum_univ_four,
-    show mkCfg3 ![0, 0, 0] = rankTwoCfgs 0 from rfl,
-    show mkCfg3 ![1, 1, 1] = rankTwoCfgs 1 from rfl,
-    show mkCfg3 ![0, 0, 1] = rankTwoCfgs 2 from rfl,
-    show mkCfg3 ![1, 1, 0] = rankTwoCfgs 3 from rfl, hiff,
-    hsum_ind 0 1 (by decide), hsum_ind 2 3 (by decide)]
-  simp only [add_mul, mul_add, hpair_ind 0 1 (by decide), hpair_ind 1 0 (by decide),
-    hpair_ind 2 3 (by decide), hpair_ind 3 2 (by decide), hdiag_ind, add_zero, zero_add, add_assoc]
+  ext σ τ; simp only [Matrix.smul_apply, Matrix.add_apply, smul_eq_mul, c]; ring
 
 private theorem partialTrace_rankTwoProj :
     partialTrace (Finset.subset_univ ({0} : Finset (Fin 3))) rankTwoProj = 1 := by
   let hA : ({0} : Finset (Fin 3)) ⊆ Finset.univ := Finset.subset_univ _
-  have h1_val (k : Fin 4) : ((configurationEquiv hA (rankTwoCfgs k)).1) ⟨0, by simp⟩ =
-      if k = 0 ∨ k = 2 then 0 else 1 := by
-    fin_cases k <;> simp [rankTwoCfgs, mkCfg3, configurationEquiv_apply_fst]
-  ext a b
-  rw [partialTrace_apply, Matrix.one_apply]
-  simp_rw [rankTwoProj_entry_term a b, ← Finset.mul_sum]
-  rw [Finset.sum_comm]
-  have hcnt (k : Fin 4) :
-      ∑ ζ, (if (a, ζ) = configurationEquiv hA (rankTwoCfgs k) ∧
-          (b, ζ) = configurationEquiv hA (rankTwoCfgs k) then (1 : ℂ) else 0) =
-      if a = b ∧ a = (configurationEquiv hA (rankTwoCfgs k)).1 then 1 else 0 := by
-    by_cases h : a = b ∧ a = (configurationEquiv hA (rankTwoCfgs k)).1
-    · rcases h with ⟨rfl, ha⟩
-      simp_rw [show ∀ ζ, ((a, ζ) = configurationEquiv hA (rankTwoCfgs k) ∧
-          (a, ζ) = configurationEquiv hA (rankTwoCfgs k)) ↔
-          ζ = (configurationEquiv hA (rankTwoCfgs k)).2 from fun _ ↦ by simp [Prod.ext_iff, ha]]
-      simp [ha]
-    · rw [ite_eq_right h]
-      refine Finset.sum_eq_zero fun ζ _ ↦ ite_eq_right fun ⟨ha, hb⟩ ↦ h
-        ⟨(congrArg Prod.fst ha).trans (congrArg Prod.fst hb).symm, congrArg Prod.fst ha⟩
-  simp_rw [hcnt]
-  by_cases hab : a = b
-  · subst hab
-    have hval : a ⟨0, by simp⟩ = 0 ∨ a ⟨0, by simp⟩ = 1 :=
-      (by decide : ∀ u : ZMod 2, u = 0 ∨ u = 1) _
-    have heq_iff (k : Fin 4) : a = Finset.restrict₂ (π := fun _ ↦ ZMod 2) hA (rankTwoCfgs k) ↔
-        a ⟨0, by simp⟩ = if k = 0 ∨ k = 2 then 0 else 1 := by
-      rw [← configurationEquiv_apply_fst hA, ← h1_val k]
-      exact ⟨fun h ↦ congrFun h ⟨0, by simp⟩, fun h ↦ funext fun ⟨x, hx⟩ ↦ by
-        have : x = 0 := Finset.mem_singleton.1 hx; subst this; exact h⟩
-    rw [Fin.sum_univ_four]
-    rcases hval with h0 | h1
-    · simp [heq_iff, h0]; norm_num
-    · simp [heq_iff, h1]; norm_num
-  · simp [hab]
+  refine Matrix.ext_iff_trace_mul_right.2 fun O ↦ ?_
+  obtain ⟨h00, h11⟩ := rankTwoVec_inclusion_diag O
+  have hOtr : O.trace = O (fun _ ↦ 0) (fun _ ↦ 0) + O (fun _ ↦ 1) (fun _ ↦ 1) := by
+    rw [Matrix.trace, ← (Equiv.funUnique (ZeroFin 3) (ZMod 2)).symm.sum_comp,
+      show (Finset.univ : Finset (ZMod 2)) = {0, 1} by decide, Finset.sum_pair (by decide)]
+    have h0 : (Equiv.funUnique (ZeroFin 3) (ZMod 2)).symm 0 = fun _ ↦ 0 := funext fun _ ↦ rfl
+    have h1 : (Equiv.funUnique (ZeroFin 3) (ZMod 2)).symm 1 = fun _ ↦ 1 := funext fun _ ↦ rfl
+    simp [Matrix.diag_apply, h0, h1]
+  rw [Matrix.one_mul]
+  calc (partialTrace hA rankTwoProj * O).trace
+      = (partialTrace hA (rankTwoProj * inclusion hA O)).trace := by
+          rw [partialTrace_mul_inclusion]
+    _ = (rankTwoProj * inclusion hA O).trace := trace_partialTrace hA _
+    _ = (2 : ℂ)⁻¹ *
+          ((vecMulVec rankTwoVec₀ rankTwoVec₀ * inclusion hA O).trace +
+            (vecMulVec rankTwoVec₁ rankTwoVec₁ * inclusion hA O).trace) := by
+          simp only [rankTwoProj, Matrix.smul_mul, Matrix.add_mul, trace_smul, trace_add,
+            smul_eq_mul]
+    _ = (2 : ℂ)⁻¹ *
+          (rankTwoVec₀ ⬝ᵥ (inclusion hA O *ᵥ rankTwoVec₀) +
+            rankTwoVec₁ ⬝ᵥ (inclusion hA O *ᵥ rankTwoVec₁)) := by
+          rw [← Matrix.dotProduct_mulVec_eq_trace_vecMulVec_mul,
+            ← Matrix.dotProduct_mulVec_eq_trace_vecMulVec_mul]
+    _ = O.trace := by rw [h00, h11, hOtr]; ring
 
 /-- Local indistinguishability and reduced-kernel agreement hold jointly for a rank-two star
 projection on three qubits (the subspace spanned by `|000⟩ + |111⟩` and `|001⟩ + |110⟩` against
@@ -1208,22 +1083,14 @@ theorem exists_isLocallyIndistinguishable_and_reducedKernelsAgree_rank_two :
         ReducedKernelsAgree (Finset.subset_univ ({0} : Finset (Fin 3))) P 1 := by
   let hA : ({0} : Finset (Fin 3)) ⊆ Finset.univ := Finset.subset_univ _
   obtain ⟨h00, h11, -, -⟩ := rankTwoVec_dot
-  have hrank : rankTwoProj.rank = 2 := by
-    have htr : rankTwoProj.trace = 2 := by
+  have hrank : rankTwoProj.rank = 2 :=
+    isStarProjection_rankTwoProj.isIdempotentElem.rank_eq_of_trace_eq <| by
       simp only [rankTwoProj, trace_smul, trace_add, trace_vecMulVec, h00, h11, smul_eq_mul]
       norm_num
-    have heq := isStarProjection_rankTwoProj.isIdempotentElem.trace_eq_rank
-    rw [htr] at heq
-    exact_mod_cast heq.symm
   have hker : ReducedKernelsAgree hA rankTwoProj 1 := by
-    set c : ℂ := (Fintype.card ({i : FullFin 3 // (i : Fin 3) ∉ ({0} : Finset (Fin 3))} →
-      ZMod 2) : ℂ)
-    have hc : c ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-    have hsmul : (c • (1 : Matrix (ZeroFin 3 → ZMod 2) (ZeroFin 3 → ZMod 2) ℂ)).mulVecLin =
-        c • (1 : Matrix (ZeroFin 3 → ZMod 2) (ZeroFin 3 → ZMod 2) ℂ).mulVecLin :=
-      LinearMap.ext (smul_mulVec c _)
-    rw [reducedKernelsAgree_iff, partialTrace_rankTwoProj, partialTrace_one, hsmul,
-      LinearMap.ker_smul _ _ hc]
+    have hc : (Fintype.card ({i : FullFin 3 // (i : Fin 3) ∉ ({0} : Finset (Fin 3))} →
+        ZMod 2) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+    rw [reducedKernelsAgree_iff, partialTrace_rankTwoProj, partialTrace_one, ker_smul_mulVecLin hc]
   exact ⟨rankTwoProj, isStarProjection_rankTwoProj, hrank,
     isLocallyIndistinguishable_rankTwoProj, hker⟩
 

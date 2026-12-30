@@ -152,11 +152,8 @@ theorem IsHermitian.ker_mulVecLin_le_iff_range_le {A B : Matrix n n R} (hA : A.I
     LinearMap.ker A.mulVecLin ≤ LinearMap.ker B.mulVecLin ↔
       LinearMap.range B.mulVecLin ≤ LinearMap.range A.mulVecLin := by
   constructor
-  · rintro h _ ⟨y, rfl⟩
-    refine hA.mem_range_mulVecLin_iff.2 fun w hw ↦ ?_
-    have hBw : B *ᵥ w = 0 := LinearMap.mem_ker.1 (h hw)
-    rw [mulVecLin_apply, dotProduct_mulVec, ← hB.eq, ← star_mulVec, hBw, star_zero,
-      zero_dotProduct]
+  · exact fun h _ hy ↦ hA.mem_range_mulVecLin_iff.2 fun w hw ↦
+      hB.mem_range_mulVecLin_iff.1 hy w (h hw)
   · intro h w hw
     classical
     refine LinearMap.mem_ker.2 (funext fun i ↦ ?_)

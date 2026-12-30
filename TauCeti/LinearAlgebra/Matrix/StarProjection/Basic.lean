@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Data.Matrix.Composition
+import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 
 /-!
@@ -220,7 +222,7 @@ theorem _root_.IsStarProjection.mul_mul_eq_smul_iff [CommSemiring R] [StarRing R
   have hPH : Pᴴ = P := by rw [← star_eq_conjTranspose, hP.isSelfAdjoint.star_eq]
   have hPP : P * P = P := hP.isIdempotentElem.eq
   have hadj (x y : m → R) : star (P *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (P *ᵥ y) := by
-    rw [star_mulVec, dotProduct_mulVec, hPH]
+    rw [star_mulVec_dotProduct, hPH]
   constructor
   · rintro h _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
     simp only [mulVecLin_apply]
@@ -235,10 +237,7 @@ theorem _root_.IsStarProjection.mul_mul_eq_smul_iff [CommSemiring R] [StarRing R
       (P *ᵥ Pi.single j 1) ⟨Pi.single j 1, rfl⟩
     have hsingle (M : Matrix m m R) :
         star (Pi.single i (1 : R)) ⬝ᵥ (M *ᵥ Pi.single j 1) = M i j := by
-      have hs : star (Pi.single i (1 : R) : m → R) = Pi.single i 1 := by
-        ext k
-        by_cases hk : k = i <;> simp [hk]
-      rw [mulVec_single_one, hs, single_dotProduct, one_mul, col_apply]
+      rw [← Pi.single_star, star_one, ← Matrix.toBilin'_apply', Matrix.toBilin'_single]
     rw [hadj, mulVec_mulVec, mulVec_mulVec, hsingle, hadj, mulVec_mulVec, hPP, hsingle] at hij
     simpa only [Matrix.smul_apply, smul_eq_mul] using hij
 
