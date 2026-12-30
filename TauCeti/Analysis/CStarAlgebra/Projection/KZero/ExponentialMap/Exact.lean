@@ -329,10 +329,8 @@ theorem UnitizationKOne.map_injective_of_exact_of_comp_eq_id {s : Q →⋆ₙₐ
     (hι : Function.Injective ι) (h : Function.Exact ι π)
     (hs : π.comp s = NonUnitalStarAlgHom.id ℂ Q) : Function.Injective (map ι) := by
   have hπ : Function.Surjective π := fun q ↦ ⟨s q, DFunLike.congr_fun hs q⟩
-  have hδ (y : UnitizationKZero ℂ Q) : UnitizationKZero.exponentialMap ι π hι hπ h y = 0 := by
-    rw [← AddMonoidHom.mem_ker, ← UnitizationKZero.range_map_eq_ker_exponentialMap hι hπ h]
-    exact ⟨UnitizationKZero.map s y, by rw [UnitizationKZero.map_map, hs,
-      UnitizationKZero.map_id, AddMonoidHom.id_apply]⟩
+  have hδ (y : UnitizationKZero ℂ Q) : UnitizationKZero.exponentialMap ι π hι hπ h y = 0 :=
+    DFunLike.congr_fun (UnitizationKZero.exponentialMap_eq_zero_of_comp_eq_id hι hπ h hs) y
   refine (injective_iff_map_eq_one _).2 fun x hx ↦ ?_
   obtain ⟨y, hy⟩ : Additive.ofMul x ∈ (UnitizationKZero.exponentialMap ι π hι hπ h).range := by
     rw [UnitizationKZero.range_exponentialMap_eq_ker_map, AddMonoidHom.mem_ker,

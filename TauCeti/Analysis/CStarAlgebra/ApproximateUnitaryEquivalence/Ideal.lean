@@ -36,19 +36,20 @@ open scoped CStarAlgebra MultiplierAlgebra
 
 namespace TauCeti
 
-variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
-  {φ ψ : A →⋆ₙₐ[ℂ] B}
+variable {A B : Type*} [NonUnitalCStarAlgebra A]
 
 namespace ApproximatelyUnitarilyEquivalent
 
 open CStarPullback
 
 variable {D Q : Type*} [CStarAlgebra D] [NonUnitalCStarAlgebra Q]
-  {ι : B →⋆ₙₐ[ℂ] D} {π : D →⋆ₙₐ[ℂ] Q}
+  {π : D →⋆ₙₐ[ℂ] Q}
 
 /-- In the self-pullback of `π`, the inclusion into the first factor preserves approximate
 unitary equivalence in the ambient algebra, with unitaries of the pullback's unitization. -/
-theorem unitization_inl (h : ApproximatelyUnitarilyEquivalent (ι.comp φ) (ι.comp ψ))
+theorem unitization_inl [NonUnitalNonAssocSemiring B] [Module ℂ B] [StarAddMonoid B]
+    {φ ψ : A →⋆ₙₐ[ℂ] B} {ι : B →⋆ₙₐ[ℂ] D}
+    (h : ApproximatelyUnitarilyEquivalent (ι.comp φ) (ι.comp ψ))
     (h₀ : π.comp ι = 0) :
     ApproximatelyUnitarilyEquivalent
       ((Unitization.inrNonUnitalStarAlgHom ℂ _).comp ((inl π ι h₀).comp φ))
@@ -84,7 +85,9 @@ theorem unitization_inl (h : ApproximatelyUnitarilyEquivalent (ι.comp φ) (ι.c
 
 /-- Equality on K₀ of an ideal follows from approximate unitary equivalence in the ambient
 unital algebra, with no splitting assumption on the original extension. -/
-theorem unitizationKZero_map_eq_of_exact
+theorem unitizationKZero_map_eq_of_exact [NonUnitalRing B] [StarRing B] [Module ℂ B]
+    [IsScalarTower ℂ B B] [SMulCommClass ℂ B B] [StarModule ℂ B]
+    {φ ψ : A →⋆ₙₐ[ℂ] B} {ι : B →⋆ₙₐ[ℂ] D}
     (h : ApproximatelyUnitarilyEquivalent (ι.comp φ) (ι.comp ψ))
     (hι : Function.Injective ι) (he : Function.Exact ι π) :
     UnitizationKZero.map φ = UnitizationKZero.map ψ := by
@@ -94,11 +97,12 @@ theorem unitizationKZero_map_eq_of_exact
     (sndHom_comp_lift (φ := π) (ψ := π) (.id ℂ D) (.id ℂ D) rfl)
   have heq := (h.unitization_inl h₀).unitizationKZero_map_eq_of_unitization
   rw [UnitizationKZero.map_comp, UnitizationKZero.map_comp] at heq
-  exact AddMonoidHom.ext fun x ↦ hinj (DFunLike.congr_fun heq x)
+  exact (AddMonoidHom.cancel_left hinj).mp heq
 
 /-- Equality on K₁ of an ideal follows from approximate unitary equivalence in the ambient
 unital algebra, with no splitting assumption on the original extension. -/
-theorem unitizationKOne_map_eq_of_exact
+theorem unitizationKOne_map_eq_of_exact [NonUnitalCStarAlgebra B]
+    {φ ψ : A →⋆ₙₐ[ℂ] B} {ι : B →⋆ₙₐ[ℂ] D}
     (h : ApproximatelyUnitarilyEquivalent (ι.comp φ) (ι.comp ψ))
     (hι : Function.Injective ι) (he : Function.Exact ι π) :
     UnitizationKOne.map φ = UnitizationKOne.map ψ := by
@@ -108,11 +112,13 @@ theorem unitizationKOne_map_eq_of_exact
     (sndHom_comp_lift (φ := π) (ψ := π) (.id ℂ D) (.id ℂ D) rfl)
   have heq := (h.unitization_inl h₀).unitizationKOne_map_eq_of_unitization
   rw [UnitizationKOne.map_comp, UnitizationKOne.map_comp] at heq
-  exact MonoidHom.ext fun x ↦ hinj (DFunLike.congr_fun heq x)
+  exact (MonoidHom.cancel_left hinj).mp heq
 
 end ApproximatelyUnitarilyEquivalent
 
 namespace MultiplierApproximatelyUnitarilyEquivalent
+
+variable [NonUnitalCStarAlgebra B] {φ ψ : A →⋆ₙₐ[ℂ] B}
 
 /-- Approximate unitary equivalence with multiplier unitaries preserves the operator K₀-map. -/
 theorem unitizationKZero_map_eq (h : MultiplierApproximatelyUnitarilyEquivalent φ ψ) :
