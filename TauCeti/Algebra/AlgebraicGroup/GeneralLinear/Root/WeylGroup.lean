@@ -136,7 +136,10 @@ noncomputable def diagonalWeylGroupMulEquivCoordinateWeylGroup (n : ℕ) :
       (SplitTorus.coordinateRootDatum (ULift.{u} (Fin n))).weylGroup :=
   weylGroupMulEquivOfEq _ _ (diagonalRootDatum_eq_coordinateRootDatum n)
 
-private theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_smul_apply
+/-- Transport from coordinate Weyl elements to diagonal Weyl elements preserves their action on
+characters. -/
+@[simp]
+theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_smul_apply
     (w : (SplitTorus.coordinateRootDatum (ULift.{u} (Fin n))).weylGroup)
     (x : ULift.{u} (Fin n) →₀ ℤ) (a : ULift.{u} (Fin n)) :
     ((diagonalWeylGroupMulEquivCoordinateWeylGroup.{u} n).symm w • x) a =

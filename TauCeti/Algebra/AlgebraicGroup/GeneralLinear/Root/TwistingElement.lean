@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Staircase
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.UnitaryAut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.TwistingElement
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 
 /-!
 # Twisting elements of general linear and unitary groups
@@ -17,21 +17,21 @@ characters `(n, n - 1, …, 0) + c (1, …, 1)` for `c : ℤ`, the translates of
 powers of the determinant. There is one for every `n`, although half the sum of the positive roots
 is a character only if `n` is even.
 
-A quasi-split unitary group in `n + 1` variables has the same root datum, but here the action takes
-the two values `1` and `TauCeti.GeneralLinear.unitaryAut`, which is
+A quasi-split unitary group in `n + 1` variables has the same root datum, but here some elements act
+by the opposition automorphism `RootPairing.oppositionAut`, which is
 `(a_1, …, a_{n+1}) ↦ (-a_{n+1}, …, -a_1)`. The only possible twisting element is then half the sum
-of the positive roots, so there is one exactly when `n` is even. The existence of a twisting element
-thus depends on the action, and not only on the root datum.
+of the positive roots (`RootPairing.Base.isTwistingElement_iff_two_smul_eq_of_eq_oppositionAut`), so
+there is one exactly when `n` is even. The existence of a twisting element thus depends on the
+action, and not only on the root datum.
 
 ## Main results
 
 * `TauCeti.GeneralLinear.isTwistingElement_one_iff`: the twisting elements for the trivial action.
 * `TauCeti.GeneralLinear.exists_two_smul_eq_twoWeylVector_iff`: half the sum of the positive roots
   of `GL_{n+1}` is a character exactly when `n` is even.
-* `TauCeti.GeneralLinear.isTwistingElement_iff_of_unitary`: for the unitary action, `θ` is a
-  twisting element exactly when `2θ` is the sum of the positive roots.
-* `TauCeti.GeneralLinear.exists_isTwistingElement_iff_of_unitary`: for the unitary action, there is
-  a twisting element exactly when `n` is even.
+* `TauCeti.GeneralLinear.oppositionAut_smul_apply`: the opposition automorphism in coordinates.
+* `TauCeti.GeneralLinear.exists_isTwistingElement_iff_of_eq_oppositionAut`: for the unitary action,
+  there is a twisting element exactly when `n` is even.
 
 ## References
 
@@ -85,38 +85,21 @@ theorem exists_two_smul_eq_twoWeylVector_iff :
       Finsupp.equivFunOnFinite_symm_apply_apply]
     omega
 
-section Unitary
-
-variable {μ : Γ →* (diagonalRootDatum.{u} (n + 1)).Aut}
-
-/-- **For the unitary action, the only possible twisting element is half the sum of the positive
-roots.** The action takes the values `1` and `TauCeti.GeneralLinear.unitaryAut`, and the second
-value does occur, as for a quasi-split unitary group in `n + 1` variables. -/
-theorem isTwistingElement_iff_of_unitary (hμ : ∀ σ, μ σ = 1 ∨ μ σ = unitaryAut (n + 1))
-    (hμ' : ∃ σ, μ σ = unitaryAut (n + 1)) :
-    (diagonalRootBase n).IsTwistingElement μ θ ↔
-      (2 : ℤ) • θ = twoWeylVector (diagonalRootDatum (n + 1)) (diagonalRootBase n) := by
-  refine ⟨fun h ↦ ?_, Base.isTwistingElement_of_two_smul_eq fun σ ↦ ?_⟩
-  · obtain ⟨σ, hσ⟩ := hμ'
-    obtain ⟨c, hc⟩ := forall_coroot'_eq_one_iff.mp h.coroot'_eq_one
-    ext a
-    have ha := DFunLike.congr_fun (h.smul_eq σ) a
-    rw [hσ, unitaryAut_smul_apply, hc, hc, diagonalStaircase_apply, diagonalStaircase_apply,
-      Fin.val_rev] at ha
-    rw [twoWeylVector_diagonalRootBase_apply, smul_apply, smul_eq_mul, hc,
-      diagonalStaircase_apply]
-    omega
-  · rcases hμ σ with h | h
-    · exact h ▸ one_mem _
-    · exact h ▸ unitaryAut_mem_basedAut n
+/-- **The opposition automorphism of `GL_{n+1}`** acts on the characters of the diagonal torus by
+`(a_1, …, a_{n+1}) ↦ (-a_{n+1}, …, -a_1)`. -/
+theorem oppositionAut_smul_apply (x : ULift.{u} (Fin (n + 1)) →₀ ℤ) (a : ULift.{u} (Fin (n + 1))) :
+    (oppositionAut _ (diagonalRootBase.{u} n) • x) a = -x ⟨a.down.rev⟩ := by
+  rw [oppositionAut_smul, neg_apply, longestElement_smul_apply]
 
 /-- **A quasi-split unitary group in `n + 1` variables has a twisting element exactly when `n` is
-even**, stated for its action on the root datum of `GL_{n+1}`. -/
-theorem exists_isTwistingElement_iff_of_unitary
-    (hμ : ∀ σ, μ σ = 1 ∨ μ σ = unitaryAut (n + 1)) (hμ' : ∃ σ, μ σ = unitaryAut (n + 1)) :
+even**, stated for its action on the root datum of `GL_{n+1}`: the action preserves the standard
+base, and some element acts by the opposition automorphism, which is
+`(a_1, …, a_{n+1}) ↦ (-a_{n+1}, …, -a_1)` by `TauCeti.GeneralLinear.oppositionAut_smul_apply`. -/
+theorem exists_isTwistingElement_iff_of_eq_oppositionAut
+    {μ : Γ →* (diagonalRootDatum.{u} (n + 1)).Aut} (hμ : ∀ σ, μ σ ∈ (diagonalRootBase n).basedAut)
+    {σ : Γ} (hσ : μ σ = oppositionAut _ (diagonalRootBase n)) :
     (∃ θ, (diagonalRootBase n).IsTwistingElement μ θ) ↔ Even n := by
-  simp_rw [isTwistingElement_iff_of_unitary hμ hμ', exists_two_smul_eq_twoWeylVector_iff]
-
-end Unitary
+  simp_rw [Base.isTwistingElement_iff_two_smul_eq_of_eq_oppositionAut hμ hσ,
+    exists_two_smul_eq_twoWeylVector_iff]
 
 end TauCeti.GeneralLinear
