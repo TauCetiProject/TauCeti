@@ -123,6 +123,7 @@ theorem congruenceSubgroup_bot : D.congruenceSubgroup (⊥ : Ideal A) = ⊥ := b
 
 /-- The principal congruence subgroup of an intersection of ideals is the intersection of the
 principal congruence subgroups. -/
+@[simp]
 theorem congruenceSubgroup_iInf {ι : Sort*} (I : ι → Ideal A) :
     D.congruenceSubgroup (⨅ i, I i) = ⨅ i, D.congruenceSubgroup (I i) := by
   ext g

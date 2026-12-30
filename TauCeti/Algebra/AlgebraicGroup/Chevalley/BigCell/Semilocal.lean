@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
 import Mathlib.RingTheory.Spectrum.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Congruence
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Points
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Points of Chevalley groups over semilocal rings
@@ -65,22 +66,21 @@ theorem mem_extendedElementarySubgroup_iff_forall_maximalSpectrum [Finite (Maxim
     fun _ _ ↦ MaximalSpectrum.isCoprime_of_ne
   -- Remove the torus factors: their parameters lift to units of `A`.
   choose e he u hu using fun m ↦ (D.mem_extendedElementarySubgroup_iff _ _).1 (hg m)
-  have hlift (i : Fin t.rank) : ∃ v : Aˣ, ∀ m : MaximalSpectrum A,
-      Units.map (Ideal.Quotient.mk m.asIdeal).toMonoidHom v = u m i := by
-    obtain ⟨a, ha⟩ := Ideal.pi_quotient_surjective hI fun m ↦ (u m i : A ⧸ m.asIdeal)
-    have hau : IsUnit a := by
-      by_contra h
-      obtain ⟨M, hM, haM⟩ := exists_max_ideal_of_mem_nonunits h
-      have := ha ⟨M, hM⟩
-      rw [Ideal.Quotient.eq_zero_iff_mem.2 haM] at this
-      exact (u ⟨M, hM⟩ i).ne_zero this.symm
-    exact ⟨hau.unit, fun m ↦ Units.ext (ha m)⟩
-  choose v hv using hlift
+  let f : A →+* ∀ m : MaximalSpectrum A, A ⧸ m.asIdeal :=
+    RingHom.pi fun m ↦ Ideal.Quotient.mk m.asIdeal
+  have hf : Function.Surjective f := fun x ↦
+    (Ideal.pi_quotient_surjective hI x).imp
+      fun _ h ↦ funext fun m ↦ (RingHom.pi_apply _ _ m).trans (h m)
+  choose v hv using fun i ↦
+    f.surjective_units_map_of_surjective hf (MulEquiv.piUnits.symm fun m ↦ u m i)
+  have hvu (m : MaximalSpectrum A) (i : Fin t.rank) :
+      Units.map (Ideal.Quotient.mk m.asIdeal).toMonoidHom (v i) = u m i :=
+    Units.ext (by simpa [f] using congrFun (congrArg Units.val (hv i)) m)
   have hmem : g * (D.torusPoints A v)⁻¹ ∈ D.extendedElementarySubgroup A := by
     obtain ⟨x, hx, hxg⟩ := D.exists_mem_elementarySubgroup_inv_mul_mem_congruenceSubgroup
       (s := Finset.univ) (fun m _ n _ h ↦ hI h) (g := g * (D.torusPoints A v)⁻¹) fun m _ ↦ by
         rw [map_mul, map_inv, D.map_torusPoints, ← hu m]
-        simpa only [hv, mul_inv_cancel_right] using he m
+        simpa only [hvu, mul_inv_cancel_right] using he m
     have hJ : x⁻¹ * (g * (D.torusPoints A v)⁻¹) ∈ D.congruenceSubgroup (Ring.jacobson A) := by
       rw [Ring.jacobson_eq_sInf_isMaximal, sInf_eq_iInf', congruenceSubgroup_iInf,
         Subgroup.mem_iInf]
