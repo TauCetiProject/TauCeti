@@ -71,14 +71,13 @@ theorem val_hyperplaneMul_app_apply (U : (Proj 𝒜).Opens) (t : Γ(twistingShea
     (x : U) : (((hyperplaneMul 𝒜 hv).app U t).val x).val = Localization.mk v 1 * t.val x := by
   -- The last composite is formed in `SheafOfModules`, so `Scheme.Modules.Hom.comp_app` does not
   -- split it; the sections map of the composite is that of its factors by definition.
-  change (((sectionsLinearEquivTwistingSheafZero 𝒜 U).symm
+  change ((Scheme.Modules.Hom.app (unitIsoTwistingSheafZero 𝒜).inv U
     ((eqToHom (congrArg (twistingSheaf 𝒜) (neg_add_cancel (1 : ℤ)))).app U
       ((twistingSheaf.mulSection (-1) (toTwistingSheaf 𝒜 Nat.cast_one ⊤ ⟨v, hv⟩)).app U t))).val
         x).val = _
-  rw [sectionsLinearEquivTwistingSheafZero_symm_apply_val,
-    twistingSheaf.eqToHom_app_val (neg_add_cancel (1 : ℤ)),
-    twistingSheaf.mulSection_app, twistingSheaf.mul_apply]
-  exact mul_comm _ _
+  rw [unitIsoTwistingSheafZero_inv_app_apply, sectionsLinearEquivTwistingSheafZero_symm_apply_val,
+    twistingSheaf.eqToHom_app_val (neg_add_cancel (1 : ℤ)), twistingSheaf.mulSection_app,
+    twistingSheaf.mul_apply, res_toTwistingSheaf, toTwistingSheaf_apply_apply, mul_comm]
 
 /-- On the chart `D₊(f)` of a degree-one element `f`, multiplication by `v` sends the standard
 generator `f⁻¹` of `𝒪(-1)` to the function `v / f`. -/
