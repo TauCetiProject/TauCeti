@@ -148,4 +148,33 @@ theorem associatedLegendreP_neg_nat_order (ν : ℂ) (m : ℕ) (z : ℂ) :
   linear_combination -((ascPochhammer ℂ m).eval (ν + 1) * (ascPochhammer ℂ m).eval (-ν) *
     regularizedGaussHypergeometric (ν + 1) (-ν) (1 + m) ((1 - z) / 2)) * hpref
 
+local notation "𝐅" => regularizedGaussHypergeometric
+
+/-- The Ferrers function of the first kind of **integer order** `m` (DLMF 14.3.4), for every `ν`:
+`ferrersP ν m z =
+(-1)^m (ν - m + 1)_{2m} 2^{-m} (1 - z²)^{m/2} 𝐅(ν + m + 1, m - ν; m + 1; (1 - z)/2)`. DLMF writes
+the Pochhammer polynomial as `Γ(ν + m + 1) / Γ(ν - m + 1)`. If `1 - z ∈ slitPlane` and
+`1 + z ∉ slitPlane`, both sides have the junk value `0`. -/
+theorem ferrersP_nat_order_eq_hypergeometric (ν : ℂ) (m : ℕ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
+    ferrersP ν m z = (-1) ^ m * (ascPochhammer ℂ (2 * m)).eval (ν - m + 1) *
+      ((2 ^ m)⁻¹ * (1 - z ^ 2) ^ ((m : ℂ) / 2) *
+        𝐅 (ν + m + 1) (m - ν) (m + 1) ((1 - z) / 2)) := by
+  rw [← cpow_natCast 2 m, ← ferrersP_neg_order_eq_hypergeometric ν m hz, mul_assoc,
+    ferrersP_neg_nat_order,
+    ← mul_assoc, ← mul_pow]
+  simp
+
+/-- The associated Legendre function of the first kind of **integer order** `m` (DLMF 14.3.8), for
+every `ν`:
+`P^m_ν(z) = (ν - m + 1)_{2m} 2^{-m} (z - 1)^{m/2} (z + 1)^{m/2}
+𝐅(ν + m + 1, m - ν; m + 1; (1 - z)/2)`. DLMF writes the Pochhammer polynomial as
+`Γ(ν + m + 1) / Γ(ν - m + 1)`. -/
+theorem associatedLegendreP_nat_order_eq_hypergeometric (ν : ℂ) (m : ℕ) {z : ℂ}
+    (hz : z - 1 ∈ slitPlane) :
+    associatedLegendreP ν m z = (ascPochhammer ℂ (2 * m)).eval (ν - m + 1) *
+      ((2 ^ m)⁻¹ * ((z - 1) ^ ((m : ℂ) / 2) * (z + 1) ^ ((m : ℂ) / 2)) *
+        𝐅 (ν + m + 1) (m - ν) (m + 1) ((1 - z) / 2)) := by
+  rw [← cpow_natCast 2 m, ← associatedLegendreP_neg_order_eq_hypergeometric ν m hz,
+    associatedLegendreP_neg_nat_order]
+
 end Complex

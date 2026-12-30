@@ -65,13 +65,6 @@ namespace Complex
 
 /-! ### The doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))` -/
 
-/-- The argument `(1 - z) / 2` of the hypergeometric function in the Ferrers function of the first
-kind and in `P^μ_ν(z)` lies in its cut plane exactly when `1 + z` lies in the slit plane. -/
-theorem one_sub_one_sub_div_two_mem_slitPlane_iff {z : ℂ} :
-    1 - (1 - z) / 2 ∈ slitPlane ↔ 1 + z ∈ slitPlane := by
-  rw [show 1 - (1 - z) / 2 = (1 + z) / 2 by ring]
-  simp [mem_slitPlane_iff]
-
 /-- On the doubly cut plane, the principal power of `1 - z²` splits:
 `(1 - z²)^s = (1 - z)^s (1 + z)^s`. -/
 theorem one_sub_sq_cpow {z : ℂ} (hz₁ : 1 - z ∈ slitPlane) (hz₂ : 1 + z ∈ slitPlane) (s : ℂ) :
