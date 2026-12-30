@@ -218,12 +218,10 @@ section Action
 variable {H : _root_.CommHopfAlgCat.{v} k} {Θ : Type*} [Monoid Θ]
 
 variable (K) in
-/-- The action of `Θ` on the base change of `H` to `K` that extends an action on `H`.
-
-It unfolds in implicit arguments, because the base change of the restriction of `ρ` along `Θ' → Θ`
-has to agree there with the restriction of the base change. Otherwise a statement that compares
-objects over the two actions, such as `TauCeti.Langlands.LHom.baseChange_comap`, is not type-correct
-for `rw` and `simp`. -/
+/-- The action of `Θ` on the base change of `H` to `K` that extends an action on `H`. -/
+-- It unfolds in implicit arguments, because the base change of the restriction of `ρ` along
+-- `Θ' → Θ` has to agree there with the restriction of the base change. Otherwise a statement that
+-- compares objects over the two actions is not type-correct for `rw` and `simp`.
 @[expose, implicit_reducible]
 noncomputable def baseChangeAction (ρ : Θ →* Aut H) : Θ →* Aut (baseChange (K := K) H) :=
   ((baseChangeFunctor (K := K)).mapAut H).comp ρ

@@ -114,31 +114,23 @@ section PointHom
 
 variable [IsTopologicalSemiring E]
 
-/- The compatibility of `(f, a)` in the form required by `SemidirectProduct.lift`. -/
-omit [IsTopologicalSemiring E] in
-private theorem comp_pointsAction_eq (φ : LHom σ τ) (w : W) :
-    (inl.comp (BialgHom.mapDomain φ.hom.hom)).comp (pointsAction σ E w).toMonoidHom =
-      (MulAut.conj (φ.cocycle.toSemidirectHom (η := .id W) w)).toMonoidHom.comp
-        (inl.comp (BialgHom.mapDomain φ.hom.hom)) :=
-  MonoidHom.ext fun h ↦ SemidirectProduct.ext
-    (by simp [φ.mapDomain_pointsAction, mul_assoc, -BialgHom.mapDomain_apply]) (by simp)
-
 /-- **The point homomorphism** `(g, w) ↦ (f(g) a(w), w)` of an L-homomorphism `(f, a)`. -/
 def pointHom (φ : LHom σ τ) : LGroup σ E →ₜ* LGroup τ E where
-  toMonoidHom := SemidirectProduct.lift (inl.comp (BialgHom.mapDomain φ.hom.hom))
-    (φ.cocycle.toSemidirectHom (η := .id W)) φ.comp_pointsAction_eq
+  toMonoidHom :=
+    (φ.cocycle.semidirectProductTwistEquiv (ψ := φ.cocycle.twistAction) fun _ ↦ rfl).symm
+      |>.toMonoidHom.comp <| SemidirectProduct.map (BialgHom.mapDomain φ.hom.hom) (.id W) fun w ↦
+        MonoidHom.ext (φ.mapDomain_pointsAction w)
   continuous_toFun := by
     refine (((BialgHom.continuous_mapDomain φ.hom.hom).comp continuous_left).mul
       (φ.continuous_cocycle.comp continuous_right)).semidirectProduct_mk continuous_right
       |>.congr fun x ↦ ?_
-    exact ((SemidirectProduct.lift_apply _ _ _ x).trans <|
-      SemidirectProduct.ext (by simp) (by simp)).symm
+    exact SemidirectProduct.ext (by simp) (by simp)
 
 /-- The value of the point homomorphism at `(g, w)` is `(f(g) a(w), w)`. -/
 theorem pointHom_apply (φ : LHom σ τ) (x : LGroup σ E) :
     φ.pointHom x = ⟨BialgHom.mapDomain φ.hom.hom x.left * φ.cocycle x.right, x.right⟩ :=
-  (SemidirectProduct.lift_apply _ _ φ.comp_pointsAction_eq x).trans <|
-    SemidirectProduct.ext (by simp) (by simp)
+  SemidirectProduct.ext (CrossedCocycle.semidirectProductTwistEquiv_symm_left ..)
+    (CrossedCocycle.semidirectProductTwistEquiv_symm_right ..)
 
 @[simp]
 theorem pointHom_left (φ : LHom σ τ) (x : LGroup σ E) :
