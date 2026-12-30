@@ -12,8 +12,8 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.Flow.Suspension
 /-!
 # Worked example: the entropy of a suspension flow under a constant roof
 
-Under a constant roof `c > 0`, the time-`c` map of the suspension flow of `T` is `(x, s) ↦ (T x, s)`,
-so it should have the entropy of `T`. This is what Abramov's formula gives.
+Under a constant roof `c > 0`, the time-`c` map of the suspension flow of `T` is
+`(x, s) ↦ (T x, s)`, so it should have the entropy of `T`. This is what Abramov's formula gives.
 -/
 
 public section
