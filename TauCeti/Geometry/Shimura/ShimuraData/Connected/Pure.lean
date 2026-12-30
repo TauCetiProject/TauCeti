@@ -77,6 +77,19 @@ theorem toConnected_X (h : D.Point) :
         CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι ≫ h.val) :=
   ConnectedDatum.ofHom_X _ _
 
+/-- The composite of a member `h` of a pure Shimura datum with the projection to the adjoint group,
+as a point of the connected Shimura datum of `h`. -/
+def toConnected.point (h : D.Point) : (D.toConnected e h).Point :=
+  ConnectedDatum.ofHom.point _ _
+
+/-- The defining point of the connected Shimura datum of `h` is the composite of `h` with the
+projection to the adjoint group. -/
+@[simp]
+theorem toConnected.coe_point (h : D.Point) :
+    (toConnected.point D e h).val = CommHopfAlgCat.baseChangeMap e.hom ≫
+      CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι ≫ h.val :=
+  ConnectedDatum.ofHom.coe_point _ _
+
 /-- The connected Shimura datum of a member of `X` is unchanged under conjugation by the real points
 of `G` whose image in `G^ad(ℝ)` lies in the identity component `G^ad(ℝ)⁺`. -/
 theorem toConnected_smul
@@ -132,6 +145,20 @@ theorem toConnectedDerived_X (h : D.Point) :
       (CommHopfAlgCat.baseChangeMap D.G.property.centerQuotientDerivedIso.inv ≫
         CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι ≫ h.val) := by
   rw [toConnectedDerived_eq_toConnected, toConnected_X, Iso.symm_hom]
+
+/-- The composite of a member `h` of a pure Shimura datum with the projection to `G^ad`, as a point
+of the connected Shimura datum of `h` on the derived group. -/
+def toConnectedDerived.point (h : D.Point) : (D.toConnectedDerived h).Point :=
+  toConnected.point D _ h
+
+/-- The defining point of the connected Shimura datum of `h` on the derived group is the composite
+of `h` with the projection to `G^ad`, read in the adjoint group of the derived group. -/
+@[simp]
+theorem toConnectedDerived.coe_point (h : D.Point) :
+    (toConnectedDerived.point D h).val =
+      CommHopfAlgCat.baseChangeMap D.G.property.centerQuotientDerivedIso.inv ≫
+        CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι ≫ h.val :=
+  toConnected.coe_point D _ h
 
 end PureDatum
 

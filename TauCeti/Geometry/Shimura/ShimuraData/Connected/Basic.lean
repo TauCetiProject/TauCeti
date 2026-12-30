@@ -101,6 +101,17 @@ theorem ofHom_X (h : CommHopfAlgCat.baseChange (K := ℝ) G.obj.centerQuotient.o
     (ofHom h hh : ConnectedDatum G).X = ShimuraData.ConnectedConjugacyClass.ofHom h :=
   (rfl)
 
+/-- The homomorphism used to construct a connected Shimura datum is a point of that datum. -/
+def ofHom.point (h : CommHopfAlgCat.baseChange (K := ℝ) G.obj.centerQuotient.obj ⟶ S₀)
+    (hh : IsAdjointShimuraHom h) : (ofHom h hh : ConnectedDatum G).Point :=
+  ⟨h, ShimuraData.ConnectedConjugacyClass.mem_orbit_iff.mpr (ofHom_X h hh).symm⟩
+
+/-- The defining point has the given homomorphism as its value. -/
+@[simp]
+theorem ofHom.coe_point (h : CommHopfAlgCat.baseChange (K := ℝ) G.obj.centerQuotient.obj ⟶ S₀)
+    (hh : IsAdjointShimuraHom h) : (ofHom.point h hh : (ofHom h hh).Point).val = h :=
+  (rfl)
+
 /-- Every member of the class of a connected Shimura datum determines the datum. -/
 @[simp]
 theorem ofHom_point (D : ConnectedDatum G) (h : D.Point) :

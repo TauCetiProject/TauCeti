@@ -86,6 +86,24 @@ theorem sl2_X :
     (congrArg (fun h ↦ ShimuraData.ConnectedConjugacyClass.ofHom (_ ≫ _ ≫ h))
       PureDatum.gl2.coe_point)
 
+/-- The composite `S → GL₂ → GL₂/Z(GL₂)` of the standard homomorphism with the projection, as a
+point of the datum `sl2`. -/
+def sl2.point : sl2.Point :=
+  PureDatum.toConnected.point _ _ _
+
+/-- The base point of `sl2` is the composite `S → GL₂ → GL₂/Z(GL₂)` of the standard homomorphism
+with the projection, read in the adjoint group of `SL₂`. -/
+@[simp]
+theorem sl2.coe_point :
+    sl2.point.val =
+      CommHopfAlgCat.baseChangeMap (specialLinearGeneralLinearCenterQuotientIso 2 ℚ).hom ≫
+        CommHopfAlgCat.baseChangeMap
+          (GeneralLinear.reductiveCoordinateHopfAlgebra ℚ 2).obj.centerQuotientι ≫
+            standardHomRat :=
+  -- As in `sl2_X`, the group of the datum `gl2` is `GL₂` by definition.
+  (PureDatum.toConnected.coe_point _ _ _).trans
+    (congrArg (fun h ↦ _ ≫ _ ≫ h) PureDatum.gl2.coe_point)
+
 /-- The composite `S → GL₂ → PGL₂` over `ℝ`, read through the adjoint group of `SL₂`. -/
 private theorem baseChange_comp_standardHomRat_eq :
     ((ProjectiveGeneralLinear.coordinateHopfAlgebraBaseChangeIso 2 ℚ ℝ).inv ≫
