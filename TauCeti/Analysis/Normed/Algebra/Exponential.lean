@@ -79,13 +79,14 @@ Baker--Campbell--Hausdorff expansion.
 * `TauCeti.norm_exp_le_mul_exp_of_norm_pow_le`: if `‖x ^ n‖ ≤ M * r ^ n` for every `n`, then
   `‖exp x‖ ≤ M * Real.exp r`; in particular `‖exp x‖ ≤ Real.exp ‖x‖` when `‖1‖ ≤ 1`
   (`TauCeti.norm_exp_le_exp_norm`, with the scalar-multiple form `TauCeti.norm_exp_smul_le`), and
-  `‖exp x - 1‖ ≤ Real.exp ‖x‖ - 1` in a complete algebra (`TauCeti.norm_exp_sub_one_le`), with
-  the second-order remainder `‖exp x - 1 - x‖ ≤ ‖x‖ ^ 2 / 2 * Real.exp ‖x‖`
-  (`TauCeti.norm_exp_sub_one_sub_id_le`), and
+  `‖exp x - 1‖ ≤ Real.exp ‖x‖ - 1` in a complete algebra (`TauCeti.norm_exp_sub_one_le`), and
   power-bounded elements satisfy `‖exp (s • b)‖ ≤ M * Real.exp ‖s‖`
   (`TauCeti.norm_exp_smul_le_mul_exp_of_norm_pow_le`).
 * `TauCeti.norm_exp_smul_le_mul_exp_norm_of_norm_exp_pow_le`: if the powers of `exp x` are
   bounded by `C`, then `‖exp (t • x)‖ ≤ C * Real.exp ‖x‖` uniformly in `t ≥ 0`.
+* `TauCeti.norm_exp_mul_le`: `‖exp a * x‖ ≤ Real.exp ‖a‖ * ‖x‖`, for every value of `‖1‖`.
+* `TauCeti.norm_exp_smul_mul_le_of_norm_one_add_le_one`: if `‖1 + a‖ ≤ 1` in a complete algebra,
+  then `‖exp (t • a) * x‖ ≤ ‖x‖` for every `t ≥ 0`.
 * `TauCeti.norm_exp_smul_one_le`: `‖exp (c • 1)‖ ≤ Real.exp c` for real `c` when `‖1‖ ≤ 1`.
 * `TauCeti.exists_exp_eq_add_mul`: quadratic truncation remainder `exp x = 1 + x + x^2/2 + x * r`
   with `‖r‖ ≤ ‖x‖ ^ 2` for `‖x‖ ≤ 1 / 2`.
@@ -452,6 +453,24 @@ theorem norm_exp_le_exp_norm [NormedAlgebra ℚ 𝔸] (h_one : ‖(1 : 𝔸)‖ 
     | succ m => exact norm_pow_le' x m.succ_pos
   simpa only [one_mul] using norm_exp_le_mul_exp_of_norm_pow_le hpow
 
+/-- In a normed `ℚ`-algebra, multiplication by `exp a` increases the norm by at most the factor
+`Real.exp ‖a‖`. No bound on `‖1‖` is needed. -/
+theorem norm_exp_mul_le [NormedAlgebra ℚ 𝔸] (a x : 𝔸) : ‖exp a * x‖ ≤ Real.exp ‖a‖ * ‖x‖ := by
+  rw [exp_eq_tsum ℚ]
+  by_cases hs : Summable fun n : ℕ ↦ (n !⁻¹ : ℚ) • a ^ n
+  · have hr := (exp_series_hasSum_exp' (𝕂 := ℝ) ‖a‖).mul_right ‖x‖
+    rw [← Real.exp_eq_exp_ℝ] at hr
+    refine (hs.hasSum.mul_right x).norm_le_of_bounded hr fun n ↦ ?_
+    have hpow : ‖a ^ n * x‖ ≤ ‖a‖ ^ n * ‖x‖ := by
+      cases n with
+      | zero => simp
+      | succ n => exact norm_mul_le_of_le (norm_pow_le' a n.succ_pos) le_rfl
+    rw [smul_mul_assoc, norm_smul, smul_eq_mul, mul_assoc, ← Rat.norm_cast_real]
+    gcongr
+    simp
+  · simp only [tsum_eq_zero_of_not_summable hs, zero_mul, norm_zero]
+    positivity
+
 /-- In a complete normed `ℚ`-algebra, the exponential is within `Real.exp ‖x‖ - 1` of the unit:
 `‖exp x - 1‖ ≤ Real.exp ‖x‖ - 1`. No bound on `‖1‖` is needed, since the constant term cancels. -/
 theorem norm_exp_sub_one_le [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸] (x : 𝔸) :
@@ -463,31 +482,23 @@ theorem norm_exp_sub_one_le [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸] (x : �
   · simp
   · exact norm_pow_le' x n.succ_pos
 
-/-- In a complete normed `ℚ`-algebra, the exponential agrees with its linear truncation `1 + x` up
-to `‖exp x - 1 - x‖ ≤ ‖x‖ ^ 2 / 2 * Real.exp ‖x‖`. No bound on `‖1‖` is needed, since the
-constant term cancels. -/
-theorem norm_exp_sub_one_sub_id_le [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸] (x : 𝔸) :
-    ‖exp x - 1 - x‖ ≤ ‖x‖ ^ 2 / 2 * Real.exp ‖x‖ := by
-  have hsum : HasSum (fun n : ℕ ↦ (((n + 2)! : ℚ))⁻¹ • x ^ (n + 2)) (exp x - 1 - x) := by
-    simpa [Finset.sum_range_succ, sub_sub] using
-      (hasSum_nat_add_iff' 2).2 (exp_series_hasSum_exp' (𝕂 := ℚ) x)
-  have hreal : HasSum (fun n : ℕ ↦ ‖x‖ ^ 2 / 2 * ((n ! : ℝ)⁻¹ * ‖x‖ ^ n))
-      (‖x‖ ^ 2 / 2 * Real.exp ‖x‖) := by
-    simpa only [Real.exp_eq_exp_ℝ, smul_eq_mul] using
-      (exp_series_hasSum_exp' (𝕂 := ℝ) ‖x‖).mul_left (‖x‖ ^ 2 / 2)
-  refine hsum.norm_le_of_bounded hreal fun n ↦ ?_
-  -- `(n + 2)! ≥ 2 * n!` turns the tail of the series into `‖x‖ ^ 2 / 2` times the full series.
-  have hfact : (2 * n ! : ℝ) ≤ (n + 2)! := by
-    have h : 2 * n ! ≤ (n + 2)! := calc
-      2 * n ! ≤ (n + 2) * (n + 1)! := Nat.mul_le_mul (by omega) (Nat.factorial_le (by omega))
-      _ = (n + 2)! := (Nat.factorial_succ (n + 1)).symm
-    exact_mod_cast h
-  rw [norm_smul, ← Rat.norm_cast_real, Rat.cast_inv, Rat.cast_natCast, norm_inv,
-    RCLike.norm_natCast]
-  calc ((n + 2)! : ℝ)⁻¹ * ‖x ^ (n + 2)‖ ≤ ((2 * n ! : ℝ))⁻¹ * ‖x‖ ^ (n + 2) := by
+/-- If `‖1 + a‖ ≤ 1`, then multiplication by `exp (t a)`, `t ≥ 0`, does not increase the norm. -/
+theorem norm_exp_smul_mul_le_of_norm_one_add_le_one [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸]
+    {a : 𝔸} (ha : ‖1 + a‖ ≤ 1) {t : ℝ} (ht : 0 ≤ t) (x : 𝔸) : ‖exp (t • a) * x‖ ≤ ‖x‖ := by
+  let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ ℝ 𝔸
+  have hexp : exp (t • a) = Real.exp (-t) • exp (t • (1 + a)) := by
+    rw [← exp_add_real_smul_one]
+    congr 1
+    module
+  have hnorm : ‖t • (1 + a)‖ ≤ t := by
+    rw [norm_smul, Real.norm_of_nonneg ht]
+    exact mul_le_of_le_one_right ht ha
+  calc ‖exp (t • a) * x‖ = Real.exp (-t) * ‖exp (t • (1 + a)) * x‖ := by
+        rw [hexp, smul_mul_assoc, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+    _ ≤ Real.exp (-t) * (Real.exp t * ‖x‖) := by
         gcongr
-        exact norm_pow_le' x (by omega)
-    _ = ‖x‖ ^ 2 / 2 * ((n ! : ℝ)⁻¹ * ‖x‖ ^ n) := by ring
+        exact (norm_exp_mul_le _ x).trans (by gcongr)
+    _ = ‖x‖ := by rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
 
 section RCLike
 

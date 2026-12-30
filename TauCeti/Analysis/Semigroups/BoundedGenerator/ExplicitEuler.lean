@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Semigroups.BoundedGenerator.Basic
 public import TauCeti.Analysis.Semigroups.LaxEquivalence.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Normed.Algebra.Exponential.Remainder
 import TauCeti.Analysis.Semigroups.SchemeBounds
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Calculus.Taylor
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.Normed.Algebra.Exponential.Remainder
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 
 /-!
@@ -88,25 +88,12 @@ theorem exp_sub_sum_range_succ_eq_integral (n : ℕ) (z : ℂ) :
 is bounded in norm by `‖z‖^n / n!`. -/
 theorem norm_exp_sub_sum_range_le_of_re_nonpos (z : ℂ) (n : ℕ) (hz : z.re ≤ 0) :
     ‖exp z - ∑ k ∈ Finset.range n, z ^ k / (k ! : ℂ)‖ ≤ ‖z‖ ^ n / (n ! : ℝ) := by
-  cases n with
-  | zero => simpa [norm_exp] using Real.exp_le_one_iff.2 hz
-  | succ n =>
-    rw [exp_sub_sum_range_succ_eq_integral, norm_mul, norm_div, norm_pow, norm_natCast]
-    calc
-      _ ≤ ‖z‖ ^ (n + 1) / (n ! : ℝ) * (∫ s in (0 : ℝ)..1, (1 - s) ^ n) := by
-        apply mul_le_mul_of_nonneg_left _ (by positivity)
-        refine (intervalIntegral.norm_integral_le_integral_norm zero_le_one).trans
-          (intervalIntegral.integral_mono_on zero_le_one
-            (Continuous.intervalIntegrable (by fun_prop) 0 1)
-            (Continuous.intervalIntegrable (by fun_prop) 0 1) fun s hs ↦ ?_)
-        rw [← ofReal_one, ← ofReal_sub, norm_mul, norm_pow, norm_real, Real.norm_eq_abs,
-          abs_of_nonneg (sub_nonneg.2 hs.2), norm_exp]
-        simp only [mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero]
-        exact mul_le_of_le_one_right (pow_nonneg (sub_nonneg.2 hs.2) n)
-          (Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hz hs.1))
-      _ = _ := by
-        rw [intervalIntegral.integral_comp_sub_left (fun s : ℝ ↦ s ^ n) 1]
-        simp [Nat.factorial_succ, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc]
+  simpa [exp_eq_exp_ℂ, div_eq_inv_mul] using
+    TauCeti.norm_exp_sub_sum_range_le_of_forall_norm_pow_mul_exp_smul_le (a := z) (n := n)
+      (C := ‖z‖ ^ n) fun t ht ↦ by
+        rw [← exp_eq_exp_ℂ, norm_mul, norm_pow, norm_exp, real_smul, re_ofReal_mul]
+        exact mul_le_of_le_one_right (by positivity)
+          (Real.exp_le_one_iff.2 (mul_nonpos_of_nonneg_of_nonpos ht.1 hz))
 
 end Complex
 

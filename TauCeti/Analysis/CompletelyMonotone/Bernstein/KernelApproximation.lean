@@ -186,7 +186,8 @@ private lemma kernel_error_lt_of_mul_le (C ε : ℝ) (hε : 0 < ε) :
   -- The local error is at most `b`, and `b < ε / 2` when `x * p ≤ C`.
   have hstep : Real.exp (-(x * p)) - (1 - u) ^ m ≤ b := by
     rw [hb_def, ← hmu]
-    exact Real.exp_neg_mul_sub_one_sub_pow_le hu_nn hu_lt_1 m
+    exact (Real.exp_neg_mul_sub_one_sub_pow_le hu_nn (by linarith) m).trans
+      (div_le_div_of_nonneg_left (by positivity) (sub_pos.2 hu_lt_1) (by linarith))
   have hb_eq : b = (x * p) ^ 2 / (↑m - x * p) := by
     simp only [hb_def, hu_def]
     field_simp [hm_pos.ne']
