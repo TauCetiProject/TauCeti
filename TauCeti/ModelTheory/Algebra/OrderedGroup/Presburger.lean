@@ -88,16 +88,12 @@ namespace TauCeti
 
 open FirstOrder FirstOrder.Language
 
-/-- The function symbols added in the Presburger expansion: one constant symbol `ϖ`. -/
-inductive PiConst : ℕ → Type
-  | pi : PiConst 0
-
 /-- The Presburger expansion of `orderedGroup`: a constant `ϖ` and unary predicates `Dₙ(x)`
 interpreted as `∃ y, y ^ n = x`. -/
-abbrev zGroupLang : Language := orderedGroup.sum ⟨PiConst, NatPredicateRel⟩
+abbrev zGroupLang : Language := orderedGroup.sum ⟨Language.constantsOnFunc Unit, NatPredicateRel⟩
 
 /-- The constant symbol `ϖ` of `zGroupLang`. -/
-abbrev piConst : zGroupLang.Constants := .inr .pi
+abbrev piConst : zGroupLang.Constants := .inr ()
 
 /-- The unary divisibility predicate `Dₙ` of `zGroupLang`. -/
 abbrev dvdRel (n : ℕ) : zGroupLang.Relations 1 := .inr (.pred n)
@@ -113,8 +109,9 @@ chosen element `ϖ`. -/
 @[instance_reducible]
 def zGroupStructure (Γ : Type*) [One Γ] [Inv Γ] [Mul Γ] [LE Γ] [Pow Γ ℕ] (ϖ : Γ) :
     zGroupLang.Structure Γ :=
-  @sumStructure orderedGroup ⟨PiConst, NatPredicateRel⟩ Γ (orderedGroupStructure Γ)
-    { funMap := fun {n} f _ => match n, f with | _, .pi => ϖ
+  @sumStructure orderedGroup ⟨Language.constantsOnFunc Unit, NatPredicateRel⟩ Γ
+    (orderedGroupStructure Γ)
+    { funMap := (constantsOn.structure fun _ : Unit => ϖ).funMap
       RelMap := fun {n} r x => match n, r with | _, .pred k => ∃ y : Γ, y ^ k = x 0 }
 
 section StructureAPI
@@ -190,9 +187,12 @@ theorem zGroupStructure_eq [S : zGroupLang.Structure Γ]
       exact congrArg (fun T : orderedGroup.Structure Γ => T.funMap f xs)
         (orderedGroupStructure_eq (S := (LHom.sumInl : orderedGroup →ᴸ zGroupLang).reduct Γ)
           one inv mul le)
-    · cases f
-      rw [zGroupStructure_funMap_pi, pi]
-      exact congrArg _ (Subsingleton.elim _ _)
+    · cases n with
+      | zero =>
+        cases f
+        rw [zGroupStructure_funMap_pi, pi]
+        exact congrArg _ (Subsingleton.elim _ _)
+      | succ _ => exact PEmpty.elim f
   · funext n r xs
     rcases r with r | r
     · rw [zGroupStructure_relMap_inl]
@@ -218,6 +218,31 @@ theorem intZGroupStructure_def :
     intZGroupStructure = zGroupStructure (Multiplicative ℤ) (Multiplicative.ofAdd 1) :=
   (rfl)
 
+/-- A word in `Option α` realized as a term of `zGroupLang` over `α`, sending `none` to
+`piConst` and `some a` to the variable `a`. -/
+private noncomputable def wordTermOption {α : Type*} (g : FreeGroup (Option α)) :
+    zGroupLang.Term (α ⊕ Fin 0) :=
+  (LHom.sumInl.onTerm (LHom.sumInl.onTerm (Language.group.wordTerm g))).subst fun
+    | none => piConst.term
+    | some a => Term.var (.inl a)
+
+/-- `wordTermOption g` evaluates to `FreeGroup.lift (Option.elim' ϖ v) g` in
+`zGroupStructure Γ ϖ`. -/
+private theorem realize_wordTermOption {α : Type*} {Γ : Type u} [Group Γ] [LE Γ] (ϖ : Γ)
+    (v : α → Γ) (g : FreeGroup (Option α)) :
+    @Term.realize zGroupLang Γ (zGroupStructure Γ ϖ) _ (Sum.elim v default)
+        (wordTermOption g) = FreeGroup.lift (Option.elim' ϖ v) g := by
+  let := Group.structureOfGroup Γ
+  let := orderedGroupStructure Γ
+  let := zGroupStructure Γ ϖ
+  have := orderedGroupStructure_isExpansionOn (Γ := Γ)
+  have := zGroupStructure_isExpansionOn ϖ (Γ := Γ)
+  rw [wordTermOption, Term.realize_subst, LHom.realize_onTerm, LHom.realize_onTerm,
+    Language.group.realize_wordTerm]
+  congr 1
+  ext o
+  cases o <;> simp
+
 section PrimeEmbeddings
 
 attribute [local instance] Group.structureOfGroup orderedGroupStructure
@@ -235,9 +260,12 @@ def zGroupIntEmbedding (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMo
       rcases f with f | f
       · rw [zGroupStructure_funMap_inl, zGroupStructure_funMap_inl]
         exact (orderedGroupIntEmbedding Γ hϖ.1).map_fun' f xs
-      · cases f
-        rw [intZGroupStructure_def, zGroupStructure_funMap_pi, zGroupStructure_funMap_pi,
-          orderedGroupIntEmbedding_apply, toAdd_ofAdd, zpow_one]
+      · cases n with
+        | zero =>
+          cases f
+          rw [intZGroupStructure_def, zGroupStructure_funMap_pi, zGroupStructure_funMap_pi,
+            orderedGroupIntEmbedding_apply, toAdd_ofAdd, zpow_one]
+        | succ _ => exact PEmpty.elim f
     map_rel' := fun {n} r xs => by
       rcases r with r | r
       · rw [zGroupStructure_relMap_inl, zGroupStructure_relMap_inl]
@@ -272,28 +300,25 @@ theorem eq_zGroupIntEmbedding (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOr
     e = zGroupIntEmbedding Γ hϖ := by
   let := intZGroupStructure
   let := zGroupStructure Γ ϖ
-  let mulF : orderedGroup.Functions 2 := Sum.inl Group.mulFunc
-  let φ : Multiplicative ℤ →* Γ := MonoidHom.mk' e fun x y => by
-    have h := e.map_fun (Sum.inl mulF : zGroupLang.Functions 2) ![x, y]
-    have hmL : @Structure.funMap zGroupLang (Multiplicative ℤ) intZGroupStructure 2
-        (Sum.inl mulF) ![x, y] = x * y := by
-      rw [intZGroupStructure_def, zGroupStructure_funMap_inl,
-        orderedGroupStructure_funMap, Group.funMap_mul]; rfl
-    have hmR : @Structure.funMap zGroupLang Γ (zGroupStructure Γ ϖ) 2
-        (Sum.inl mulF) (⇑e ∘ ![x, y]) = e x * e y := by
-      rw [zGroupStructure_funMap_inl, orderedGroupStructure_funMap, Group.funMap_mul]; rfl
-    exact (congrArg e hmL.symm).trans (h.trans hmR)
-  have h1 : φ (Multiplicative.ofAdd 1) = ϖ := by
-    have h := e.map_constants piConst
-    have hL : @constantMap zGroupLang (Multiplicative ℤ) intZGroupStructure piConst =
-        Multiplicative.ofAdd 1 := by
-      rw [intZGroupStructure_def, zGroupStructure_constantMap_pi]
-    have hR : @constantMap zGroupLang Γ (zGroupStructure Γ ϖ) piConst = ϖ :=
-      zGroupStructure_constantMap_pi ϖ
-    rw [hL, hR] at h
-    exact h
   refine Embedding.ext fun x => ?_
-  rw [zGroupIntEmbedding_apply, show e x = φ x from rfl, MonoidHom.apply_mint, h1]
+  let t : zGroupLang.Term (Empty ⊕ Fin 0) :=
+    wordTermOption (FreeGroup.of (none : Option Empty) ^ Multiplicative.toAdd x)
+  have he := HomClass.realize_term e (t := t) (v := Sum.elim Empty.elim default)
+  have hz := HomClass.realize_term (zGroupIntEmbedding Γ hϖ) (t := t)
+    (v := Sum.elim Empty.elim default)
+  have htx : Term.realize (Sum.elim Empty.elim default) t = x := by
+    have h := realize_wordTermOption (Γ := Multiplicative ℤ) (Multiplicative.ofAdd (1 : ℤ))
+      Empty.elim (FreeGroup.of (none : Option Empty) ^ Multiplicative.toAdd x)
+    rw [← intZGroupStructure_def,
+      Subsingleton.elim (Sum.elim Empty.elim _) (Sum.elim Empty.elim default)] at h
+    have hval : FreeGroup.lift (Option.elim' (Multiplicative.ofAdd (1 : ℤ)) Empty.elim)
+        (FreeGroup.of (none : Option Empty) ^ Multiplicative.toAdd x) = x := by
+      simp [map_zpow, ← ofAdd_zsmul]
+    exact h.trans hval
+  rw [Subsingleton.elim (⇑e ∘ Sum.elim Empty.elim default)
+      (⇑(zGroupIntEmbedding Γ hϖ) ∘ Sum.elim Empty.elim default), htx] at he
+  rw [htx] at hz
+  exact he.symm.trans hz
 
 end PrimeEmbeddings
 
@@ -559,7 +584,8 @@ private def zGroupTermToOrderedGroup :
   | .var (some a) => .var (some (some a))
   | .var none => .var none
   | .func (.inl f) ts => .func f fun i => zGroupTermToOrderedGroup (ts i)
-  | .func (.inr .pi) _ => .var (some none)
+  | .func (l := 0) (.inr _) _ => .var (some none)
+  | .func (l := _ + 1) (.inr f) _ => PEmpty.elim f
 
 /-- `zGroupTermToOrderedGroup` preserves realization when `piConst` is assigned to `some none`. -/
 private theorem realize_zGroupTermToOrderedGroup {Γ : Type u} [One Γ] [Inv Γ] [Mul Γ] [LE Γ]
@@ -571,11 +597,14 @@ private theorem realize_zGroupTermToOrderedGroup {Γ : Type u} [One Γ] [Inv Γ]
   let := zGroupStructure Γ ϖ
   induction t with
   | var x => cases x <;> rfl
-  | func f ts ih =>
+  | @func n f ts ih =>
     rcases f with f | f
     · exact (congrArg _ (funext ih)).trans (congrFun (zGroupStructure_funMap_inl ϖ f) _).symm
-    · cases f
-      exact (zGroupStructure_funMap_pi ϖ _).symm
+    · cases n with
+      | zero =>
+        cases f
+        exact (zGroupStructure_funMap_pi ϖ _).symm
+      | succ _ => exact PEmpty.elim f
 
 /-- A term of `zGroupLang` in parameters `some a` and one distinguished variable `none` has, in
 every commutative group carrying `zGroupStructure Γ ϖ`, the value `g(ϖ, v) * c ^ k` at
@@ -715,30 +744,6 @@ private theorem exists_finset_realize_iff {φ : zGroupLang.Formula (α ⊕ Fin 1
     let := zGroupStructure M ϖM; let := zGroupStructure N ϖN
     rw [Formula.Realize, Formula.Realize] at h₁ h₂ ⊢
     rw [realize_imp, realize_imp, h₁, h₂]
-
-/-- A word in `Option α` realized as a term of `zGroupLang` over `α`, sending `none` to
-`piConst` and `some a` to the variable `a`. -/
-private noncomputable def wordTermOption (g : FreeGroup (Option α)) : zGroupLang.Term (α ⊕ Fin 0) :=
-  (LHom.sumInl.onTerm (LHom.sumInl.onTerm (Language.group.wordTerm g))).subst fun
-    | none => piConst.term
-    | some a => Term.var (.inl a)
-
-/-- `wordTermOption g` evaluates to `FreeGroup.lift (Option.elim' ϖ v) g` in
-`zGroupStructure Γ ϖ`. -/
-private theorem realize_wordTermOption {Γ : Type u} [Group Γ] [LE Γ] (ϖ : Γ) (v : α → Γ)
-    (g : FreeGroup (Option α)) :
-    @Term.realize zGroupLang Γ (zGroupStructure Γ ϖ) _ (Sum.elim v default)
-        (wordTermOption g) = FreeGroup.lift (Option.elim' ϖ v) g := by
-  let := Group.structureOfGroup Γ
-  let := orderedGroupStructure Γ
-  let := zGroupStructure Γ ϖ
-  have := orderedGroupStructure_isExpansionOn (Γ := Γ)
-  have := zGroupStructure_isExpansionOn ϖ (Γ := Γ)
-  rw [wordTermOption, Term.realize_subst, LHom.realize_onTerm, LHom.realize_onTerm,
-    Language.group.realize_wordTerm]
-  congr 1
-  ext o
-  cases o <;> simp
 
 end Terms
 
@@ -961,9 +966,9 @@ noncomputable def zGroupIntElementaryEmbedding (Γ : Type*) [CommGroup Γ] [Line
 theorem zGroupIntElementaryEmbedding_apply (Γ : Type*) [CommGroup Γ] [LinearOrder Γ]
     [IsOrderedMonoid Γ] (hΓ : IsPresburgerGroup Γ) {ϖ : Γ}
     (hϖ : IsLeast {γ : Γ | 1 < γ} ϖ) (x : Multiplicative ℤ) :
-    @ElementaryEmbedding.toFun zGroupLang (Multiplicative ℤ) Γ intZGroupStructure
-      (zGroupStructure Γ ϖ) (zGroupIntElementaryEmbedding Γ hΓ hϖ) x =
-      ϖ ^ Multiplicative.toAdd x := by
+    letI := intZGroupStructure
+    letI := zGroupStructure Γ ϖ
+    (zGroupIntElementaryEmbedding Γ hΓ hϖ) x = ϖ ^ Multiplicative.toAdd x := by
   let := intZGroupStructure
   let := zGroupStructure Γ ϖ
   have := model_presburgerGroup_multiplicative_int

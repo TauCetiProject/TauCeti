@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Order.Monoid.TypeTags
 import Mathlib.Algebra.Order.Group.Basic
 import Mathlib.Data.Int.Cast.Lemmas
 import Mathlib.Tactic.FinCases
+import TauCeti.ModelTheory.Algebra.Group.TermWord
 
 /-!
 # The language of ordered groups
@@ -25,7 +26,8 @@ the order. Conversely, a structure whose symbols are interpreted by the operatio
 `TauCeti.orderedGroupStructure` (`TauCeti.orderedGroupStructure_eq`). The trivial group embeds into
 every group with a preorder (`TauCeti.orderedGroupPUnitEmbedding`), and `Multiplicative ℤ` embeds
 into every ordered abelian group with a specified element `ϖ > 1`
-(`TauCeti.orderedGroupIntEmbedding`). In commutative groups, terms in parameters `α` and one
+(`TauCeti.orderedGroupIntEmbedding`, unique once the image of `Multiplicative.ofAdd 1` is fixed by
+`TauCeti.eq_orderedGroupIntEmbedding`). In commutative groups, terms in parameters `α` and one
 distinguished variable `none : Option α` normalize to `g(v) * c ^ k`
 (`FirstOrder.Language.Term.exists_realize_eq_lift_mul_zpow`); in commutative groups with a
 right-monotone order (in particular, ordered abelian groups), inequalities between such terms
@@ -174,6 +176,27 @@ theorem orderedGroupIntEmbedding_apply (Γ : Type*) [CommGroup Γ] [PartialOrder
     [IsOrderedMonoid Γ] {ϖ : Γ} (hϖ : 1 < ϖ) (x : Multiplicative ℤ) :
     orderedGroupIntEmbedding Γ hϖ x = ϖ ^ Multiplicative.toAdd x :=
   zpowersHom_apply Γ ϖ x
+
+/-- Every `orderedGroup`-embedding `Multiplicative ℤ ↪[orderedGroup] Γ` sending
+`Multiplicative.ofAdd 1` to `ϖ` agrees with `orderedGroupIntEmbedding Γ hϖ`. -/
+theorem eq_orderedGroupIntEmbedding (Γ : Type*) [CommGroup Γ] [PartialOrder Γ]
+    [IsOrderedMonoid Γ] {ϖ : Γ} (hϖ : 1 < ϖ)
+    (e : Multiplicative ℤ ↪[orderedGroup] Γ) (he : e (Multiplicative.ofAdd 1) = ϖ) :
+    e = orderedGroupIntEmbedding Γ hϖ := by
+  have := orderedGroupStructure_isExpansionOn (Γ := Multiplicative ℤ)
+  have := orderedGroupStructure_isExpansionOn (Γ := Γ)
+  refine Embedding.ext fun x => ?_
+  let t : orderedGroup.Term Unit :=
+    LHom.sumInl.onTerm (Language.group.wordTerm (FreeGroup.of () ^ Multiplicative.toAdd x))
+  have h := HomClass.realize_term e (t := t) (v := fun _ : Unit => Multiplicative.ofAdd 1)
+  have hcomp : (⇑e ∘ fun _ : Unit => Multiplicative.ofAdd 1) = fun _ => ϖ := funext fun _ => he
+  rw [hcomp] at h
+  simp only [t, LHom.realize_onTerm, Language.group.realize_wordTerm, map_zpow,
+    FreeGroup.lift_apply_of] at h
+  have hx : (Multiplicative.ofAdd (1 : ℤ)) ^ Multiplicative.toAdd x = x := by
+    rw [← ofAdd_zsmul, zsmul_eq_mul, Int.cast_id, mul_one, ofAdd_toAdd]
+  rw [hx] at h
+  rw [orderedGroupIntEmbedding_apply, ← h]
 
 end IntEmbedding
 
