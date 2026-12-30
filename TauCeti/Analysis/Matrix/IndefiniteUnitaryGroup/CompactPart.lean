@@ -13,7 +13,6 @@ import TauCeti.Analysis.Matrix.Resolvent.Basic
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
-import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Strict accretivity of `a_g⁻¹ g` in an indefinite unitary group

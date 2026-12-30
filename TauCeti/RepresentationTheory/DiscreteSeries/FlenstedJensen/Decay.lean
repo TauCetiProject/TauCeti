@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.CompactPart
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Polar
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.PrincipalMinor
@@ -13,7 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Splitting
 
 /-!
-# Noncompact decay of Flensted-Jensen's function
+# Decay of Flensted-Jensen's function
 
 Let `l` be an integer parameter with distinct entries of one parity and `g` a signed unitary
 matrix. If the entries of `paramAddRho l` at indices of different signs are at least `h` apart,
@@ -26,6 +27,11 @@ the square of the norm of the function at `g` is at most `|det a_g|⁻ʰ`. For a
 `g = k z`, the denominator of Flensted-Jensen's integral is at least `|det a_g| ^ (h / 2)` in norm
 (`Matrix.PosDef.norm_det_compactPart_pow_le_of_mem_unitaryGroup`).
 
+Together with `(‖g‖ / 2)² ≤ |det a_g|` in the `L²` operator norm
+(`Matrix.sq_le_norm_det_compactPart`), the same bound shows that the norm of the function at `g` is
+at most `2ʰ ‖g‖⁻ʰ` for a nonempty index type, and gives the corresponding decay of the
+discrete-series kernel.
+
 ## Main results
 
 * `TauCeti.DiscreteSeries.norm_flenstedJensen_sq_mul_det_compactPart_pow_le_one_of_shifted_gap`,
@@ -37,20 +43,29 @@ the square of the norm of the function at `g` is at most `|det a_g|⁻ʰ`. For a
   controlled by the separation of the shifted parameter at indices of different signs.
 * `TauCeti.DiscreteSeries.norm_flenstedJensen_pow_four_le_of_hasGap`: noncompact decay for a
   doubled parameter with `HasGap h`.
+* `TauCeti.DiscreteSeries.norm_flenstedJensen_mul_norm_pow_le_of_shifted_gap`,
+  `TauCeti.DiscreteSeries.norm_flenstedJensen_mul_norm_pow_le`:
+  `‖c_λ(g)‖ * ‖g‖ ^ c ≤ 2 ^ c` in the operator norm, for entries of `λ + ρ` of different signs at
+  least `c` apart, and for a parameter of gap `h ≥ c`.
+* `TauCeti.DiscreteSeries.norm_flenstedJensen_le_pow`: `‖c_λ(g)‖ ≤ (2 / ‖g‖) ^ c` for nonempty `ι`
+  and `c ≤ h`.
+* `TauCeti.DiscreteSeries.norm_flenstedJensenKernel_mul_norm_pow_le`:
+  `‖e_λ(g)‖ * ‖g‖ ^ c ≤ formalDegree ε l * 2 ^ c` for the discrete-series kernel `e_λ` and `c ≤ h`.
 
 ## References
 
 * `New.DiscreteSeries.norm_dsCoeff_pow_four_le` in `src/New/Appendix/DiscreteSeries/`
   (`Localization.lean`) of <https://github.com/leanprover-community/riemann-hypothesis>
   at `bc0e48a9c6` (Apache 2.0), descended from <https://github.com/lsernau/grh-lean>.
-* The determinant decay is adapted from `New.norm_dsCoeff_sq_mul_det_pow_le_one` in
+* The determinant decay and the operator-norm decay are adapted from
+  `New.norm_dsCoeff_sq_mul_det_pow_le_one` and `New.DiscreteSeries.norm_dsCoeff_le_pow` in
   `src/Lib/DiscreteSeries/FlenstedJensen/SquareIntegrability.lean` of the same repository.
 -/
 
 public section
 
 open Matrix TauCeti.Fock
-open scoped ComplexOrder Matrix.Norms.Frobenius
+open scoped ComplexOrder
 
 namespace TauCeti.DiscreteSeries
 
@@ -115,6 +130,12 @@ theorem norm_flenstedJensen_le_one (hl : l.Injective) (hpar : ∀ i j, Even (l i
     (fun _ _ _ ↦ abs_nonneg _) g
   rwa [pow_zero, mul_one, sq_le_one_iff₀ (norm_nonneg _)] at h
 
+/-! ### Decay in the noncompact part -/
+
+section Frobenius
+
+open scoped Matrix.Norms.Frobenius
+
 /-- Let `l` have distinct entries of one parity, and let `g` preserve the Hermitian form with
 signs `ε`. If the entries of `paramAddRho l` at indices of different signs are at least `h` apart,
 then the fourth power of the norm of the Flensted-Jensen coefficient is at most
@@ -150,5 +171,70 @@ theorem norm_flenstedJensen_pow_four_le_of_hasGap {h : ℕ} (hl : HasGap h ε l)
   norm_flenstedJensen_pow_four_le_of_shifted_gap hl.injective
     (fun i j ↦ by simpa using (hl.parity i).sub (hl.parity j))
     (fun _ _ hij ↦ hl.le_abs_paramAddRho_sub hij) g
+
+end Frobenius
+
+/-! ### Polynomial decay in the operator norm -/
+
+section L2Operator
+
+open scoped Matrix.Norms.L2Operator
+
+/-- **Weighted decay of Flensted-Jensen's function.** Let `l` have distinct entries of one parity,
+with the entries of `paramAddRho l` at indices of different signs at least `c` apart. Then
+`‖c_λ(g)‖ * ‖g‖ ^ c ≤ 2 ^ c` in the `L²` operator norm for every `g ∈ U(ε)`. -/
+theorem norm_flenstedJensen_mul_norm_pow_le_of_shifted_gap {c : ℕ} (hl : l.Injective)
+    (hpar : ∀ i j, Even (l i - l j))
+    (hgap : ∀ i j, ε i ≠ ε j → (c : ℤ) ≤ |paramAddRho l i - paramAddRho l j|)
+    (g : unitaryGroup ε) :
+    ‖flenstedJensen ε l g.val.val‖ * ‖g.val.val‖ ^ c ≤ 2 ^ c := by
+  have hform : g.val.valᴴ * diagonal (fun i ↦ (ε i : ℂ)) * g.val.val =
+      diagonal (fun i ↦ (ε i : ℂ)) := by
+    simpa only [signMatrix_eq_diagonal, star_eq_conjTranspose] using
+      mem_unitaryGroupOf_iff.1 g.property
+  have hsq : (‖flenstedJensen ε l g.val.val‖ * (‖g.val.val‖ / 2) ^ c) ^ 2 ≤ 1 :=
+    calc (‖flenstedJensen ε l g.val.val‖ * (‖g.val.val‖ / 2) ^ c) ^ 2
+        = ‖flenstedJensen ε l g.val.val‖ ^ 2 * ((‖g.val.val‖ / 2) ^ 2) ^ c := by
+          rw [mul_pow, pow_right_comm]
+      _ ≤ ‖flenstedJensen ε l g.val.val‖ ^ 2 * ‖(compactPart ε g.val.val).det‖ ^ c := by
+          gcongr
+          exact sq_le_norm_det_compactPart ε hform
+      _ ≤ 1 :=
+          norm_flenstedJensen_sq_mul_det_compactPart_pow_le_one_of_shifted_gap hl hpar hgap g
+  have hle := (sq_le_one_iff₀ (by positivity)).1 hsq
+  rwa [div_pow, ← mul_div_assoc, div_le_one₀ (by positivity)] at hle
+
+/-- For a parameter `l = 2λ` of gap `h`, a natural number `c ≤ h` and `g ∈ U(ε)`,
+`‖c_λ(g)‖ * ‖g‖ ^ c ≤ 2 ^ c` in the `L²` operator norm. -/
+theorem norm_flenstedJensen_mul_norm_pow_le {h c : ℕ} (hg : HasGap h ε l) (hc : c ≤ h)
+    (g : unitaryGroup ε) :
+    ‖flenstedJensen ε l g.val.val‖ * ‖g.val.val‖ ^ c ≤ 2 ^ c :=
+  norm_flenstedJensen_mul_norm_pow_le_of_shifted_gap hg.injective
+    (fun i j ↦ by simpa using (hg.parity i).sub (hg.parity j))
+    (fun _ _ hij ↦ (hg.mono hc).le_abs_paramAddRho_sub hij) g
+
+/-- **Polynomial decay of Flensted-Jensen's function.** For nonempty `ι`, a parameter `l = 2λ`
+of gap `h`, a natural number `c ≤ h`, and `g ∈ U(ε)`, `‖c_λ(g)‖ ≤ (2 / ‖g‖) ^ c` in the `L²`
+operator norm. -/
+theorem norm_flenstedJensen_le_pow [Nonempty ι] {h c : ℕ} (hg : HasGap h ε l)
+    (hc : c ≤ h) (g : unitaryGroup ε) :
+    ‖flenstedJensen ε l g.val.val‖ ≤ (2 / ‖g.val.val‖) ^ c := by
+  have hnorm : 0 < ‖g.val.val‖ := zero_lt_one.trans_le
+    (one_le_norm_val_of_mem_unitaryGroupOf Fock.signMatrix_mem_unitary g.property)
+  rw [div_pow, le_div_iff₀ (pow_pos hnorm c)]
+  exact norm_flenstedJensen_mul_norm_pow_le hg hc g
+
+/-- **Decay of the Flensted-Jensen kernel.** For a parameter `l = 2λ` of gap `h`, a natural number
+`c ≤ h`, and `g ∈ U(ε)`, `‖e_λ(g)‖ * ‖g‖ ^ c ≤ formalDegree ε l * 2 ^ c`. -/
+theorem norm_flenstedJensenKernel_mul_norm_pow_le {n : ℕ} {ε : Fin n → ℤˣ} {l : Fin n → ℤ}
+    [MeasurableSpace (unitaryGroup ε)] {h c : ℕ}
+    (hg : HasGap h ε l) (hc : c ≤ h) (g : unitaryGroup ε) :
+    ‖flenstedJensenKernel ε l g.val.val‖ * ‖g.val.val‖ ^ c ≤ formalDegree ε l * 2 ^ c := by
+  rw [flenstedJensenKernel_apply, norm_mul, Complex.norm_real,
+    Real.norm_of_nonneg (formalDegree_nonneg ε l), RCLike.norm_conj, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (norm_flenstedJensen_mul_norm_pow_le hg hc g)
+    (formalDegree_nonneg ε l)
+
+end L2Operator
 
 end TauCeti.DiscreteSeries

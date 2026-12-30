@@ -72,6 +72,8 @@ Bochner integral of `(2 / ‖j s‖) ^ c` for integers `c > 2 d` under either in
   or for right invariance with continuous `j`.
 * `Matrix.unitaryGroupOf.integrable_norm_rpow_neg`: for a left-invariant measure on
   `unitaryGroupOf J` that is finite on compact sets, `g ↦ ‖g‖ ^ (-A)` is integrable for `A > 2 d`.
+* `Matrix.unitaryGroupOf.integrable_of_norm_mul_rpow_le`: for such a measure, an a.e. strongly
+  measurable `f` with `‖f g‖ * ‖g‖ ^ A` bounded a.e. is integrable for `A > 2 d`.
 * `Matrix.unitaryGroupOf.exists_le_mul_measure_setOf_norm_sub_one_le`: conversely, for a
   left-invariant measure positive on open sets, the ball `{u | ‖u - 1‖ ≤ D⁻¹}` has measure at least
   a positive constant times `(9 D) ^ (-d)` for `D ≥ 1`.
@@ -93,6 +95,12 @@ may be any unitary matrix. The covering bound is stated for units of any finite-
 normed algebra. The net comes from the volumetric covering bound
 `TauCeti.exists_finset_isCover_of_subset_closedBall`, and the exponent is any real `A > 2 d`
 (`A > 4 n²` over `ℂ`).
+
+`Matrix.unitaryGroupOf.integrable_of_norm_mul_rpow_le` generalizes the integrability argument of
+`New.HCParam.HasLargeGap.integrable_mul_norm_pow` in
+`src/Lib/DiscreteSeries/FlenstedJensen/SquareIntegrability.lean` of
+<https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean, Copyright 2026 Anthropic, PBC).
 
 The one-place majorants in `Matrix.unitaryGroupOf.integral_div_norm_pow_le` and
 `Matrix.unitaryGroupOf.integrable_and_integral_rpow_mul_norm_le_of_decay` follow the factor bound in
@@ -451,6 +459,25 @@ theorem integrable_norm_rpow_neg (μ : Measure (unitaryGroupOf J)) [μ.IsMulLeft
   have hcpt := isCompact_setOf_norm_sub_le (Unitary.isUnit_coe (U := ⟨J, hJ⟩)) 1 1
   simpa using integrable_norm_mul_rpow_neg μ hJ (j := .id _) continuous_id
     hcpt.measure_ne_top 1 hA
+
+/-- **Integrability of functions of rapid polynomial decay on `unitaryGroupOf J`.** Let `J` be a
+unitary matrix and `μ` a left-invariant measure on `unitaryGroupOf J` that is finite on compact
+sets. An a.e. strongly measurable function `f` with `‖f g‖ * ‖g‖ ^ A ≤ K` for almost every `g`, in
+the operator norm, is integrable for every real `A > 2 d`, where `d` is the real dimension of the
+matrices. -/
+theorem integrable_of_norm_mul_rpow_le {E : Type*} [NormedAddCommGroup E]
+    (μ : Measure (unitaryGroupOf J)) [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+    (hJ : J ∈ unitary (Matrix n n 𝕜)) {f : unitaryGroupOf J → E} (hf : AEStronglyMeasurable f μ)
+    {A K : ℝ} (hA : 2 * finrank ℝ (Matrix n n 𝕜) < A)
+    (hK : ∀ᵐ g ∂μ, ‖f g‖ * ‖((g : GL n 𝕜) : Matrix n n 𝕜)‖ ^ A ≤ K) : Integrable f μ := by
+  cases isEmpty_or_nonempty n
+  · have : Subsingleton (unitaryGroupOf J) := ⟨fun g h ↦ Subtype.ext (Subsingleton.elim _ _)⟩
+    exact .of_finite
+  refine ((integrable_norm_rpow_neg μ hJ hA).const_mul K).mono' hf ?_
+  filter_upwards [hK] with g hg
+  have hnorm : 0 < ‖((g : GL n 𝕜) : Matrix n n 𝕜)‖ :=
+    zero_lt_one.trans_le (one_le_norm_val_of_mem_unitaryGroupOf hJ g.property)
+  rwa [Real.rpow_neg hnorm.le, ← div_eq_mul_inv, le_div_iff₀ (Real.rpow_pos_of_pos hnorm A)]
 
 /-- **Lower bound for the measure of small balls.** For a left-invariant measure `μ` on
 `unitaryGroupOf J` that is positive on open sets there is `v ≠ 0` such that, for `D ≥ 1`, the ball
