@@ -152,10 +152,14 @@ private theorem nonneg (h : StabilityBounds α T R ρ D δ X Xt XX XXt Y Yt Y' Y
     0 ≤ T ∧ 0 ≤ R ∧ 0 ≤ ρ ∧ 0 ≤ D ∧ 0 ≤ δ :=
   ⟨h.T_nonneg, h.R_nonneg, h.ρ_nonneg, h.D_nonneg, h.δ_nonneg⟩
 
-private theorem isControlled (h : StabilityBounds α T R ρ D δ X Xt XX XXt Y Yt Y' Yt')
-    (hXXt : IsHolderRoughPath α T Xt XXt) : IsControlled α T Xt Yt Yt' :=
-  .of_remainder_le hXXt.holder
+private theorem isControlled (h : StabilityBounds α T R ρ D δ X Xt XX XXt Y Yt Y' Yt') :
+    IsControlled α T Xt Yt Yt' := by
+  refine .of_remainder_le ⟨R + ρ, norm_sub_le_mul_abs_rpow_of_le (f := Xt) ?_⟩
     ⟨R, norm_sub_le_mul_abs_rpow_of_le fun _ _ ↦ h.deriv⟩ ⟨R, fun _ _ ↦ h.remainder⟩
+  intro s t hs hst ht
+  rw [add_mul]
+  exact (norm_le_norm_add_norm_sub (X t - X s) (Xt t - Xt s)).trans
+    (add_le_add (h.path hs hst ht) (h.path_sub hs hst ht))
 
 /-- The increments of the integrands differ by `O((t - s) ^ α)`. -/
 private theorem norm_sub_sub_sub_le (h : StabilityBounds α T R ρ D δ X Xt XX XXt Y Yt Y' Yt')
@@ -244,7 +248,7 @@ private theorem norm_remainder_le [CompleteSpace W]
         (show 2 * α ≤ 3 * α by linarith) (by linarith)
   have hdef := fun s u t ↦ h.norm_defect_le hα0 hXX hXXt (s := s) (u := u) (t := t)
   have hI := norm_sewing_sub_le hγ hdef hs hst ht
-  have hJ {t : ℝ} := roughIntegral_sub_eq_sewing hα hXXt (h.isControlled hXXt) hdef (t := t) le_rfl
+  have hJ {t : ℝ} := roughIntegral_sub_eq_sewing hα hXXt h.isControlled hdef (t := t) le_rfl
   have hsplit : (roughIntegral X XX Y Y' 0 t - roughIntegral X XX Y Y' 0 s - Y s (X t - X s)) -
         (roughIntegral Xt XXt Yt Yt' 0 t - roughIntegral Xt XXt Yt Yt' 0 s -
           Yt s (Xt t - Xt s)) =
@@ -252,8 +256,8 @@ private theorem norm_remainder_le [CompleteSpace W]
         (roughIncrement X XX Y Y' - roughIncrement Xt XXt Yt Yt') s t) +
       contract2 (Y' s - Yt' s) (XX s t) + contract2 (Yt' s) (XX s t - XXt s t) := by
     rw [← sub_eq_of_eq_add' (sewing_add_adjacent hγ hdef le_rfl hs hst ht).symm,
-      ← hJ (hs.trans hst) ht, ← hJ hs hsI.2, Pi.sub_apply, Pi.sub_apply, roughIncrement_def,
-      roughIncrement_def, contract2_sub_left, contract2_sub_right]
+      ← hJ (hs.trans hst) ht, ← hJ hs hsI.2]
+    simp only [Pi.sub_apply, roughIncrement_def, contract2_sub_left, contract2_sub_right]
     abel
   rw [hsplit]
   calc _ ≤ _ := norm_add₃_le.trans (add_le_add (add_le_add hI (norm_contract2_le _ _))
@@ -404,9 +408,8 @@ theorem roughIntegral_lipschitz [CompleteSpace W] {α T₀ R : ℝ} (hα : 1 / 3
     ENNReal.ofReal_ne_top, ?_⟩
   intro T X Xt XX XXt Y Yt Y' Yt' hT hXX hXXt hX hYt
   rcases le_or_gt T 0 with hT0 | hT0
-  · -- there are no pairs of times
-    refine (controlledDist_le (a := 0) (b := 0) ?_ ?_).trans (by simp) <;>
-    exact fun s t hs hst ht ↦ absurd (hs.trans_lt (hst.trans_le ht)) hT0.not_gt
+  · rw [controlledDist_of_nonpos hT0]
+    exact bot_le
   have hp : 0 < T ^ α := Real.rpow_pos_of_pos hT0 α
   have : 0 < T₀ := hT0.trans_le hT
   have hC := (ENNReal.ofReal_pos.2 (show 0 < (r + r * T₀ ^ α) *

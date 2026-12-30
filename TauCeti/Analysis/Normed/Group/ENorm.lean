@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # Extended norms: comparison with the norm, limits and suprema over tails
@@ -54,8 +55,7 @@ theorem enorm_div_ofReal_le_iff {E : Type*} [SeminormedAddGroup E] {x : E} {c : 
 theorem enorm_sub_div_triangle {E : Type*} [SeminormedAddGroup E] (a b c : E) (r : ℝ≥0∞) :
     ‖a - c‖ₑ / r ≤ ‖a - b‖ₑ / r + ‖b - c‖ₑ / r := by
   rw [ENNReal.div_add_div_same]
-  gcongr
-  simpa only [sub_add_sub_cancel] using eNorm_add_le (a - b) (b - c)
+  exact ENNReal.div_le_div_right (eNorm_sub_le_eNorm_sub_add_eNorm_sub a b c) r
 
 /-- The extended distance between two points is the extended norm of `z` exactly when their distance
 is the norm of `z`. -/

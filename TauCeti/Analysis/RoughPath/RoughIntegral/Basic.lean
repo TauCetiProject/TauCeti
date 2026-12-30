@@ -113,6 +113,20 @@ theorem controlledDist_self (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y'
     controlledDist α T X Y Y' X Y Y' = 0 := by
   simp [controlledDist_def, ← ofReal_norm]
 
+/-- Translating the first path by a constant preserves the controlled distance. -/
+@[simp]
+theorem controlledDist_const_add_left (c : W) (X Xt : ℝ → Vec d) (Y Yt : ℝ → W)
+    (Y' Yt' : ℝ → Vec d →L[ℝ] W) :
+    controlledDist α T X (fun t ↦ c + Y t) Y' Xt Yt Yt' = controlledDist α T X Y Y' Xt Yt Yt' := by
+  simp only [controlledDist, add_sub_add_left_eq_sub]
+
+/-- Translating the second path by a constant preserves the controlled distance. -/
+@[simp]
+theorem controlledDist_const_add_right (c : W) (X Xt : ℝ → Vec d) (Y Yt : ℝ → W)
+    (Y' Yt' : ℝ → Vec d →L[ℝ] W) :
+    controlledDist α T X Y Y' Xt (fun t ↦ c + Yt t) Yt' = controlledDist α T X Y Y' Xt Yt Yt' := by
+  simp only [controlledDist, add_sub_add_left_eq_sub]
+
 theorem controlledDist_comm (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W)
     (Xt : ℝ → Vec d) (Yt : ℝ → W) (Yt' : ℝ → Vec d →L[ℝ] W) :
     controlledDist α T X Y Y' Xt Yt Yt' = controlledDist α T Xt Yt Yt' X Y Y' := by
@@ -155,6 +169,15 @@ theorem controlledDist_le {X : ℝ → Vec d} {Y : ℝ → W} {Y' : ℝ → Vec 
     controlledDist α T X Y Y' Xt Yt Yt' ≤ a + b :=
   add_le_add (iSup₂_le fun s t ↦ iSup_le fun h ↦ ha s t h.1 h.2.1 h.2.2)
     (iSup₂_le fun s t ↦ iSup_le fun h ↦ hb s t h.1 h.2.1 h.2.2)
+
+/-- A nonpositive time horizon admits no strictly ordered pair of times. -/
+@[simp]
+theorem controlledDist_of_nonpos (hT : T ≤ 0) (X Xt : ℝ → Vec d) (Y Yt : ℝ → W)
+    (Y' Yt' : ℝ → Vec d →L[ℝ] W) : controlledDist α T X Y Y' Xt Yt Yt' = 0 := by
+  apply nonpos_iff_eq_zero.mp
+  rw [← add_zero (0 : ℝ≥0∞)]
+  apply controlledDist_le <;> intro s t hs hst ht <;>
+    exact absurd (hs.trans_lt hst) (ht.trans hT).not_gt
 
 /-- The triangle inequality for `controlledDist`. -/
 theorem controlledDist_triangle (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W)
@@ -299,6 +322,18 @@ theorem IsControlled.exists_norm_sub_le {α T : ℝ} {X : ℝ → Vec d} {Y : �
           constructor <;> linarith [hs.1, hs.2, ht.1, ht.2]
       _ = |Cr| * T ^ α * |t - s| ^ α := by ring
 
+/-- A controlled path has finite distance to zero for any driver. -/
+theorem IsControlled.controlledDist_ne_top {α T : ℝ} {X : ℝ → Vec d} {Y : ℝ → W}
+    {Y' : ℝ → Vec d →L[ℝ] W} (hY : IsControlled α T X Y Y') :
+    controlledDist α T X Y Y' X 0 0 ≠ ⊤ := by
+  obtain ⟨⟨Cd, hCd⟩, ⟨Cr, hCr⟩⟩ := hY
+  refine ne_top_of_le_ne_top (b := ENNReal.ofReal Cd + ENNReal.ofReal Cr) (by finiteness)
+    (controlledDist_le (fun s t hs hst ht ↦ ?_) (fun s t hs hst ht ↦ ?_))
+  · simpa using enorm_div_le_of_norm_le_mul_rpow hst.le
+      (hCd s ⟨hs, hst.le.trans ht⟩ t ⟨hs.trans hst.le, ht⟩)
+  · simpa using enorm_div_le_of_norm_le_mul_rpow hst.le
+      (hCr s ⟨hs, hst.le.trans ht⟩ t ⟨hs.trans hst.le, ht⟩)
+
 /-- Over an `α`-Hölder driver `X`, the pair `(Y, Y')` is controlled by `X` on `[0, T]` if and only
 if its controlled distance to the zero path is finite. -/
 theorem isControlled_iff_controlledDist_ne_top {α T : ℝ} {X : ℝ → Vec d} {Y : ℝ → W}
@@ -306,13 +341,7 @@ theorem isControlled_iff_controlledDist_ne_top {α T : ℝ} {X : ℝ → Vec d} 
     (hX : ∃ C, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖X t - X s‖ ≤ C * |t - s| ^ α) :
     IsControlled α T X Y Y' ↔ controlledDist α T X Y Y' X 0 0 ≠ ⊤ := by
   constructor
-  · rintro ⟨⟨Cd, hCd⟩, ⟨Cr, hCr⟩⟩
-    refine ne_top_of_le_ne_top (b := ENNReal.ofReal Cd + ENNReal.ofReal Cr) (by finiteness)
-      (controlledDist_le (fun s t hs hst ht ↦ ?_) (fun s t hs hst ht ↦ ?_))
-    · simpa using enorm_div_le_of_norm_le_mul_rpow hst.le
-        (hCd s ⟨hs, hst.le.trans ht⟩ t ⟨hs.trans hst.le, ht⟩)
-    · simpa using enorm_div_le_of_norm_le_mul_rpow hst.le
-        (hCr s ⟨hs, hst.le.trans ht⟩ t ⟨hs.trans hst.le, ht⟩)
+  · exact IsControlled.controlledDist_ne_top
   · intro h
     refine .of_remainder_le hX ⟨_, norm_sub_le_of_enorm_div_le h fun s t hs hst ht ↦ ?_⟩
       ⟨(controlledDist α T X Y Y' X 0 0).toReal, fun s t hs hst ht ↦ ?_⟩
