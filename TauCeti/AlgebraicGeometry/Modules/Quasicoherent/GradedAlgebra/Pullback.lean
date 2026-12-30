@@ -605,7 +605,7 @@ theorem pullbackDegreeIso_inv_app_comp_degree_map_pullbackComp_inv_app (g : X �
 
 /-- Pullback along equal morphisms, transported by `eqToHom`, is `Scheme.Modules.pullbackCongr` in
 each degree. -/
-private lemma eqToHom_app_pullback_hom_hom_hom {a b : X ⟶ Z} (h : a = b)
+theorem eqToHom_app_pullback_hom_hom_hom {a b : X ⟶ Z} (h : a = b)
     (A : GradedQuasicoherentAlgebra Z) (n : ℕ) :
     ((eqToHom (congrArg pullback h)).app A).hom.hom.hom n =
       eqToHom (pullback_obj_obj_X a A n) ≫
