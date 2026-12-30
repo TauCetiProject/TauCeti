@@ -56,6 +56,8 @@ function of `g`, and every matrix preserving the form is invertible.
 * `Matrix.isClosed_unitaryGroupOf`: `unitaryGroupOf A` is closed in `GL n R`.
 * `Matrix.unitaryGroupOf.continuous_val`: the coercion of `unitaryGroupOf A` to matrices is
   continuous.
+* `Matrix.unitaryGroupOf.continuous_frameEquiv`: the change-of-frame isomorphism `g ↦ b⁻¹ g b`
+  between unitary groups of congruent forms is continuous.
 * `Matrix.unitaryGroupOf.isClosedEmbedding_val`: over a commutative ring and for invertible `A`,
   the coercion of `unitaryGroupOf A` to the matrices is a closed embedding.
 -/
@@ -281,6 +283,16 @@ theorem isClosed_unitaryGroupOf {R : Type*} [Semiring R] [StarRing R] [Topologic
 theorem unitaryGroupOf.continuous_val {R : Type*} [Semiring R] [StarRing R] [TopologicalSpace R]
     {A : Matrix n n R} : Continuous fun g : unitaryGroupOf A => ((g : GL n R) : Matrix n n R) :=
   Units.continuous_val.comp continuous_subtypeVal
+
+/-- The change-of-frame isomorphism `g ↦ b⁻¹ g b` (`Matrix.unitaryGroupOf.frameEquiv`) between
+unitary groups of congruent forms is continuous. -/
+@[fun_prop]
+theorem unitaryGroupOf.continuous_frameEquiv {R : Type*} [Semiring R] [StarRing R]
+    [TopologicalSpace R] [IsTopologicalSemiring R] {A A' : Matrix n n R} {b : GL n R}
+    (hx : star (b : Matrix n n R) * A * b = A') : Continuous (frameEquiv hx) :=
+  (((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk
+    fun g ↦ inv_mul_mul_mem_unitaryGroupOf hx g.property).congr fun g ↦
+    Subtype.ext (coe_frameEquiv hx g).symm
 
 /-- The topology of `unitaryGroupOf A` is induced by its matrix entries: for an invertible
 form matrix `A`, the inverse is the continuous function `g ↦ A⁻¹ * star g * A`. -/
