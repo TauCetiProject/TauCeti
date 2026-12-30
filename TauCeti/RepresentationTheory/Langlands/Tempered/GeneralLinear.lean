@@ -62,7 +62,7 @@ theorem isTempered_iff_norm_eq_one {c : CrossedCocycle (1 : Γ →* MulAut ℂˣ
 
 /-- A complex character admits a continuous twist making it tempered exactly when its
 absolute value is continuous. The character itself need not be continuous. -/
-theorem exists_continuous_mul_isTempered_iff [TopologicalSpace Γ]
+theorem exists_continuous_isTempered_mul_iff [TopologicalSpace Γ]
     (c : CrossedCocycle (1 : Γ →* MulAut ℂˣ)) :
     (∃ a : CrossedCocycle (1 : Γ →* MulAut ℂˣ), Continuous a ∧ (a * c).IsTempered) ↔
       Continuous fun γ ↦ ‖(c γ : ℂ)‖ := by
@@ -72,19 +72,16 @@ theorem exists_continuous_mul_isTempered_iff [TopologicalSpace Γ]
     have hγ := isTempered_iff_norm_eq_one.mp h γ
     rw [mul_apply, Units.val_mul, norm_mul] at hγ
     simp only [Function.comp_apply, Pi.inv_apply, Units.val_inv_eq_inv_val, norm_inv]
-    apply mul_left_cancel₀ (norm_ne_zero_iff.mpr (a γ).ne_zero)
-    rw [mul_inv_cancel₀ (norm_ne_zero_iff.mpr (a γ).ne_zero), hγ]
+    exact inv_eq_of_mul_eq_one_right hγ
   · intro hc
-    let b := equivMonoidHom.symm
-      ((Units.map (Complex.ofRealHom.toMonoidHom.comp normHom.toMonoidHom)).comp
-        (equivMonoidHom c))
+    let b : CrossedCocycle (1 : Γ →* MulAut ℂˣ) :=
+      c.map (Units.map (Complex.ofRealHom.toMonoidHom.comp normHom.toMonoidHom))
+        (fun _ _ ↦ by simp)
     have hbγ (γ : Γ) : (b γ : ℂ) = ‖(c γ : ℂ)‖ := by
-      rw [show b γ = _ from equivMonoidHom_symm_apply _ γ, MonoidHom.comp_apply,
-        equivMonoidHom_apply]
-      rfl
+      simp [b]
     have hb : Continuous b := by
-      rw [Units.isEmbedding_val₀.continuous_iff, show Units.val ∘ b = _ from funext hbγ]
-      exact Complex.continuous_ofReal.comp hc
+      rw [Units.isEmbedding_val₀.continuous_iff]
+      simpa only [Function.comp_def, hbγ] using Complex.continuous_ofReal.comp hc
     refine ⟨b⁻¹, ?_, isTempered_iff_norm_eq_one.mpr fun γ ↦ ?_⟩
     · rw [funext (inv_apply _)]
       exact hb.inv
