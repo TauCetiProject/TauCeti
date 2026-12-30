@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Convex.Topology
 public import Mathlib.Data.List.TFAE
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Analysis.LocallyConvex.Separation
-import Mathlib.Analysis.Normed.Affine.Convex
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.TFAE
 import TauCeti.Analysis.Normed.Module.HalfSpace
@@ -30,12 +30,12 @@ The two uniformity steps have different origins. Compactness lets us shrink a co
 translates of the interior a little. Convexity lets us shorten any illuminating step from a
 point of the body, so compactness gives a common positive step for the entire body.
 
-For a convex body with nonempty interior in a real normed space of dimension `d`, the
-least cover size is attained and is at least `d + 1`. Equality holds if every frontier point
-has a unique supporting hyperplane.
+For a convex body with nonempty interior in a Hausdorff real topological vector space
+of dimension `d`, the least cover size is attained and is at least `d + 1`. Equality holds
+if every frontier point has a unique supporting hyperplane.
 The link is `Convex.mem_illuminatedRegion_iff_forall_support`. At a smooth point one only
-needs to test the sign of a single supporting functional. The vertices of any simplex
-containing zero in its interior therefore suffice as directions.
+needs to test the sign of a single supporting functional. The negatives of the basis vectors
+together with the sum of the basis vectors suffice as directions.
 
 ## References
 
@@ -79,9 +79,19 @@ theorem isCoveredBySmallerHomothets_zero :
   simp [isCoveredBySmallerHomothets_iff]
 
 @[simp]
-theorem empty_isCoveredBySmallerHomothets (m : ℕ) :
+theorem isCoveredBySmallerHomothets_empty (m : ℕ) :
     (∅ : Set E).IsCoveredBySmallerHomothets m :=
   ⟨0, fun _ ↦ 1 / 2, fun _ ↦ by norm_num, empty_subset _⟩
+
+/-- A cover by smaller homothets can be padded to any larger size. -/
+theorem IsCoveredBySmallerHomothets.mono {n : ℕ} (h : K.IsCoveredBySmallerHomothets m)
+    (hmn : m ≤ n) : K.IsCoveredBySmallerHomothets n := by
+  obtain ⟨c, t, ht, hcov⟩ := h
+  let r : Fin n → Ioo (0 : ℝ) 1 := Function.extend (Fin.castLE hmn)
+    (fun i ↦ ⟨t i, ht i⟩) (fun _ ↦ ⟨1 / 2, by norm_num⟩)
+  refine ⟨Function.extend (Fin.castLE hmn) c 0, fun i ↦ r i, fun i ↦ (r i).property,
+    hcov.trans (iUnion_mono' fun i ↦ ⟨Fin.castLE hmn i, ?_⟩)⟩
+  simp [r, (Fin.castLE_injective hmn).extend_apply]
 
 /-- A cover by `m` translates of a common contraction of `K` gives a cover by `m`
 smaller homothets. -/
@@ -117,7 +127,7 @@ theorem IsCoveredBySmallerHomothets.homothetyCoveringNumber_le
 @[simp]
 theorem homothetyCoveringNumber_empty : (∅ : Set E).homothetyCoveringNumber = 0 :=
   Nat.eq_zero_of_le_zero
-    (empty_isCoveredBySmallerHomothets 0).homothetyCoveringNumber_le
+    (isCoveredBySmallerHomothets_empty 0).homothetyCoveringNumber_le
 
 end Homothets
 
@@ -154,12 +164,17 @@ theorem isIlluminatedBy_iff :
     K.IsIlluminatedBy U ↔ ∀ x ∈ frontier K, ∃ u ∈ U, x ∈ K.illuminatedRegion u := by
   simp only [IsIlluminatedBy, subset_def, mem_iUnion, exists_prop]
 
+/-- Enlarging an illuminating family preserves illumination. -/
+theorem IsIlluminatedBy.mono {V : Finset E} (h : K.IsIlluminatedBy U) (hUV : U ⊆ V) :
+    K.IsIlluminatedBy V :=
+  h.trans (biUnion_subset_biUnion_left (Finset.coe_subset.mpr hUV))
+
 @[simp]
-theorem isIlluminatedBy_empty : K.IsIlluminatedBy ∅ ↔ frontier K = ∅ := by
+theorem isIlluminatedBy_empty_right : K.IsIlluminatedBy ∅ ↔ frontier K = ∅ := by
   simp [IsIlluminatedBy]
 
 @[simp]
-theorem empty_isIlluminatedBy (U : Finset E) : (∅ : Set E).IsIlluminatedBy U := by
+theorem isIlluminatedBy_empty_left (U : Finset E) : (∅ : Set E).IsIlluminatedBy U := by
   simp [IsIlluminatedBy]
 
 /-- Any two nonzero supporting functionals at `x` are positive multiples of one another.
@@ -360,6 +375,13 @@ theorem isCoveredBySmallerHomothets_homothetyCoveringNumber
   have he := (K.isCoveredBySmallerHomothets_tfae hi (Nat.succ_pos U.card)).out 1 4
   exact (he.mpr ⟨U, Nat.le_succ _, h⟩).isLeast_homothetyCoveringNumber.1
 
+/-- A convex body with nonempty interior admits a cover of size `m` exactly when
+its covering number is at most `m`. -/
+theorem homothetyCoveringNumber_le_iff (hi : (interior (K : Set E)).Nonempty) {m : ℕ} :
+    homothetyCoveringNumber (K : Set E) ≤ m ↔ IsCoveredBySmallerHomothets (K : Set E) m :=
+  ⟨(K.isCoveredBySmallerHomothets_homothetyCoveringNumber hi).mono,
+    fun h ↦ h.homothetyCoveringNumber_le⟩
+
 /-- For a smooth body with nonempty interior, a family illuminates the body exactly
 when every nonzero continuous linear functional is negative on some member. -/
 theorem isIlluminatedBy_iff_forall_exists_apply_neg (hi : (interior (K : Set E)).Nonempty)
@@ -421,45 +443,41 @@ theorem ConvexBody.finrank_add_one_le_homothetyCoveringNumber (K : ConvexBody E)
     exact K.nonempty.ne_empty h
   obtain ⟨U, hU, hdir⟩ := ((K.isCoveredBySmallerHomothets_tfae hi hm).out 1 4).mp h
   rcases U.eq_empty_or_nonempty with rfl | hne
-  · have hzero : IsIlluminatedBy (K : Set E) {0} := by
-      rw [IsIlluminatedBy, isIlluminatedBy_empty.mp hdir]
-      exact empty_subset _
+  · have hzero : IsIlluminatedBy (K : Set E) {0} := hdir.mono (Finset.empty_subset _)
     exact (hzero.finrank_add_one_le_card K.isCompact K.nonempty
       (Finset.singleton_nonempty _)).trans (by simpa using Nat.succ_le_of_lt hm)
   exact (hdir.finrank_add_one_le_card K.isCompact K.nonempty hne).trans hU
 
-end Bounds
-
-namespace ConvexBody
-
-variable [NormedAddCommGroup E] [NormedSpace ℝ E] (K : ConvexBody E)
-
 /-- **Levi's bound for smooth bodies.** When the supporting hyperplane at every
 frontier point is unique, the covering number is exactly one more than the dimension. -/
-theorem homothetyCoveringNumber_eq_of_hasUniqueSupportAt
+theorem ConvexBody.homothetyCoveringNumber_eq_of_hasUniqueSupportAt (K : ConvexBody E)
     (hi : (interior (K : Set E)).Nonempty)
     (hs : ∀ x ∈ frontier (K : Set E), HasUniqueSupportAt (K : Set E) x) :
     homothetyCoveringNumber (K : Set E) = finrank ℝ E + 1 := by
   classical
   refine le_antisymm ?_ (K.finrank_add_one_le_homothetyCoveringNumber hi)
+  apply (K.homothetyCoveringNumber_le_iff hi).mpr
+  apply ((K.isCoveredBySmallerHomothets_tfae hi (Nat.succ_pos (finrank ℝ E))).out 1 4).mpr
   obtain ⟨p, hp⟩ := hi
-  have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup
-    (mem_interior_iff_mem_nhds.mp hp)
-  have := FiniteDimensional.of_locallyCompactSpace ℝ (E := E)
-  obtain ⟨b, hb, -⟩ := exists_mem_interior_convexHull_affineBasis
-    (x := (0 : E)) (s := univ) univ_mem
-  let U := Finset.univ.image b
-  have hU : IsIlluminatedBy (K : Set E) U := by
-    refine (K.isIlluminatedBy_iff_forall_exists_apply_neg ⟨p, hp⟩ hs).mpr fun f hf ↦ ?_
-    by_contra! hn
-    -- A closed half-space through zero cannot contain the whole simplex.
-    have hsub : convexHull ℝ (range b) ⊆ {y | 0 ≤ f y} := by
-      refine convexHull_min ?_ (convex_halfSpace_ge f.toLinearMap.isLinear 0)
-      rintro _ ⟨i, rfl⟩
-      exact hn _ (Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩)
-    have hzero := interior_mono hsub hb
-    simp [f.interior_setOfPred_le hf] at hzero
-  have he := (K.isCoveredBySmallerHomothets_tfae ⟨p, hp⟩ (Nat.succ_pos (finrank ℝ E))).out 1 4
-  exact (he.mpr ⟨U, Finset.card_image_le.trans (by simp), hU⟩).homothetyCoveringNumber_le
+  let : UniformSpace E := IsTopologicalAddGroup.rightUniformSpace E
+  have : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
+  have := FiniteDimensional.of_totallyBounded_nhds ℝ (mem_interior_iff_mem_nhds.mp hp)
+    K.isCompact.totallyBounded
+  let b := Module.finBasis ℝ E
+  let U := insert (∑ i, b i) (Finset.univ.image fun i ↦ -b i)
+  refine ⟨U, (Finset.card_insert_le _ _).trans (Nat.succ_le_succ
+    (Finset.card_image_le.trans (by simp))), ?_⟩
+  refine (K.isIlluminatedBy_iff_forall_exists_apply_neg ⟨p, hp⟩ hs).mpr fun f hf ↦ ?_
+  by_contra! hn
+  -- Nonpositivity on the basis and nonnegativity on its sum force every value to vanish.
+  have hle (i) (_ : i ∈ Finset.univ) : f (b i) ≤ 0 := by
+    have hmem : -b i ∈ U := Finset.mem_insert_of_mem
+      (Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩)
+    simpa using hn _ hmem
+  have hsum : 0 ≤ ∑ i, f (b i) := by
+    rw [← map_sum]
+    exact hn _ (Finset.mem_insert_self _ _)
+  have hzero := (Finset.sum_eq_zero_iff_of_nonpos hle).mp ((Finset.sum_nonpos hle).antisymm hsum)
+  exact hf (ContinuousLinearMap.coe_injective (b.ext fun i ↦ hzero i (Finset.mem_univ _)))
 
-end ConvexBody
+end Bounds
