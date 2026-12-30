@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Data.ENNReal.Pow
 
 /-!
 # Almost everywhere equality from matching second moments
@@ -13,8 +14,9 @@ public import Mathlib.MeasureTheory.Function.L2Space
 Two real functions with integrable second and mixed moments, all of which agree, are almost
 everywhere equal: the function `(g₂ - g₁)²` has integral `T - 2 T + T = 0`, hence vanishes almost
 everywhere (`TauCeti.ae_eq_of_integral_mul_eq_of_integral_sq_eq`). The same holds for two
-a.e.-measurable `ℝ≥0∞`-valued functions whose moments `∫⁻ u * u`, `∫⁻ u * v`, `∫⁻ v * v` all equal
-the same finite value (`TauCeti.ae_eq_of_lintegral_mul_eq`).
+a.e.-measurable `ℝ≥0∞`-valued functions with finite mixed moment whose second moments satisfy
+`∫⁻ u * u + ∫⁻ v * v ≤ 2 * ∫⁻ u * v` (`TauCeti.ae_eq_of_lintegral_mul_self_add_le`), in particular
+when the three moments equal the same finite value (`TauCeti.ae_eq_of_lintegral_mul_eq`).
 
 For square-integrable real functions it also suffices that each second moment is at most that
 of their arithmetic mean (`TauCeti.ae_eq_of_integral_sq_le_integral_sq_midpoint`).
@@ -100,31 +102,32 @@ theorem ae_eq_of_integral_sq_le_integral_sq_midpoint {a b : Ω → ℝ}
   filter_upwards [(integral_eq_zero_iff_of_nonneg (fun ω ↦ sq_nonneg _) I3).1 h0] with ω hω
   exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hω)
 
+/-- Two almost everywhere measurable functions `u v : Ω → ℝ≥0∞` with finite mixed moment
+`∫⁻ u * v` are almost everywhere equal if the sum of their second moments is at most twice the
+mixed moment. -/
+theorem ae_eq_of_lintegral_mul_self_add_le {u v : Ω → ℝ≥0∞} (hu : AEMeasurable u μ)
+    (hv : AEMeasurable v μ) (hfin : ∫⁻ ω, u ω * v ω ∂μ ≠ ∞)
+    (h : ∫⁻ ω, u ω * u ω ∂μ + ∫⁻ ω, v ω * v ω ∂μ ≤ 2 * ∫⁻ ω, u ω * v ω ∂μ) : u =ᵐ[μ] v := by
+  have huv : AEMeasurable (fun ω ↦ u ω * v ω) μ := hu.mul hv
+  have huu : AEMeasurable (fun ω ↦ u ω * u ω) μ := hu.mul hu
+  rw [← lintegral_add_left' huu] at h
+  simp only [← sq, ENNReal.sq_add_sq_eq_two_mul_add_sq] at h
+  rw [lintegral_add_left' (huv.const_mul 2), lintegral_const_mul'' _ huv] at h
+  have hzero := (ENNReal.add_le_add_iff_left (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hfin)).1
+    (h.trans_eq (add_zero _).symm)
+  have hd : AEMeasurable (fun ω ↦ (u ω - v ω + (v ω - u ω)) ^ 2) μ :=
+    ((hu.sub hv).add (hv.sub hu)).pow_const 2
+  filter_upwards [(lintegral_eq_zero_iff' hd).1 (nonpos_iff_eq_zero.1 hzero)] with ω hω
+  simp only [Pi.zero_apply, sq_eq_zero_iff, add_eq_zero, tsub_eq_zero_iff_le] at hω
+  exact hω.1.antisymm hω.2
+
 /-- Two almost everywhere measurable functions `u v : Ω → ℝ≥0∞` whose second moments `∫⁻ u * u`,
 `∫⁻ v * v` and mixed moment `∫⁻ u * v` all equal the same finite number `T` are almost everywhere
 equal. -/
 theorem ae_eq_of_lintegral_mul_eq {u v : Ω → ℝ≥0∞} (hu : AEMeasurable u μ)
     (hv : AEMeasurable v μ) {T : ℝ≥0∞} (hT : T ≠ ∞)
     (huu : ∫⁻ ω, u ω * u ω ∂μ = T) (huv : ∫⁻ ω, u ω * v ω ∂μ = T)
-    (hvv : ∫⁻ ω, v ω * v ω ∂μ = T) : u =ᵐ[μ] v := by
-  have hI : ∀ {w w' : Ω → ℝ≥0∞}, AEMeasurable w μ → AEMeasurable w' μ →
-      ∫⁻ ω, w ω * w' ω ∂μ = T →
-      Integrable (fun ω => (w ω).toReal * (w' ω).toReal) μ ∧
-        ∫ ω, (w ω).toReal * (w' ω).toReal ∂μ = T.toReal := by
-    intro w w' hw hw' h
-    simp only [← ENNReal.toReal_mul]
-    exact ⟨integrable_toReal_of_lintegral_ne_top (hw.mul hw') (h ▸ hT),
-      h ▸ integral_toReal (hw.mul hw') (ae_lt_top' (hw.mul hw') (h ▸ hT))⟩
-  obtain ⟨i1, e1⟩ := hI hu hu huu
-  obtain ⟨-, e2⟩ := hI hu hv huv
-  obtain ⟨i3, e3⟩ := hI hv hv hvv
-  have hfin : ∀ {w : Ω → ℝ≥0∞}, AEMeasurable w μ → ∫⁻ ω, w ω * w ω ∂μ = T →
-      ∀ᵐ ω ∂μ, w ω ≠ ∞ := fun hw h => by
-    filter_upwards [ae_lt_top' (hw.mul hw) (h ▸ hT)] with ω hω hinf
-    simp [hinf] at hω
-  filter_upwards [ae_eq_of_integral_mul_eq_of_integral_sq_eq i1 i3
-    (by simpa only [mul_comm] using e2.trans e1.symm)
-    (e1.trans e3.symm), hfin hu huu, hfin hv hvv] with ω hω hu' hv'
-  exact (ENNReal.toReal_eq_toReal_iff' hu' hv').mp hω
+    (hvv : ∫⁻ ω, v ω * v ω ∂μ = T) : u =ᵐ[μ] v :=
+  ae_eq_of_lintegral_mul_self_add_le hu hv (huv ▸ hT) (by rw [huu, huv, hvv, two_mul])
 
 end TauCeti

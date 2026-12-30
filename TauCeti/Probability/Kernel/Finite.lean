@@ -20,9 +20,12 @@ everywhere finite. An almost everywhere measurable family of measures whose tota
 everywhere finite agrees almost everywhere with a kernel of finite measures
 (`TauCeti.ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq`), and one that is almost everywhere
 finite on each set of a countable measurable cover agrees almost everywhere with an s-finite kernel
-(`TauCeti.ProbabilityTheory.Kernel.exists_isSFiniteKernel_ae_eq`). This allows the parametric
-integration API to apply to random finite and σ-finite measures without artificial deterministic
-bounds.
+(`TauCeti.ProbabilityTheory.Kernel.exists_isSFiniteKernel_ae_eq`). The restrictions of a kernel to
+the sections of a jointly measurable set, within a set of almost everywhere finite mass, agree
+almost everywhere with a kernel of finite measures
+(`TauCeti.ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq_restrict`). This allows the
+parametric integration API to apply to random finite and σ-finite measures without artificial
+deterministic bounds.
 -/
 
 public section
@@ -127,5 +130,32 @@ theorem exists_isSFiniteKernel_ae_eq {κ : α → Measure β} (hκ : AEMeasurabl
     exact hmem (Set.mem_range_self a)
   · filter_upwards [hae] with a ha
     rw [Kernel.coe_mk, ha]
+
+/-- Let `A` have `μ`-almost everywhere finite mass for the kernel `κ`, and let `D` be a jointly
+measurable set. The restrictions of the measures `κ a` to the part of `A` in the section of `D` at
+`a` agree `μ`-almost everywhere with a kernel of finite measures. -/
+theorem exists_isFiniteMeasure_ae_eq_restrict (κ : Kernel α β) {A : Set β} (hA : MeasurableSet A)
+    (hfin : ∀ᵐ a ∂μ, κ a A ≠ ∞) {D : Set (α × β)} (hD : MeasurableSet D) :
+    ∃ η : Kernel α β, (∀ a, IsFiniteMeasure (η a)) ∧
+      ∀ᵐ a ∂μ, η a = (κ a).restrict (A ∩ Prod.mk a ⁻¹' D) := by
+  obtain ⟨η, hη, hηeq⟩ := exists_isFiniteMeasure_ae_eq (μ := μ) (κ := κ.restrict hA)
+    (Kernel.measurable _).aemeasurable (hfin.mono fun a ha ↦ by
+      rw [Kernel.restrict_apply, Measure.restrict_apply_univ]
+      exact ha.lt_top)
+  have := Kernel.isSFiniteKernel_of_isFiniteMeasure η
+  have hD' : Measurable (Function.uncurry fun a b ↦ D.indicator (1 : α × β → ℝ≥0∞) (a, b)) :=
+    measurable_one.indicator hD
+  have hrestrict (a : α) : η.withDensity (fun a b ↦ D.indicator 1 (a, b)) a =
+      (η a).restrict (Prod.mk a ⁻¹' D) := by
+    have hsec : (fun b ↦ D.indicator (1 : α × β → ℝ≥0∞) (a, b)) =
+        (Prod.mk a ⁻¹' D).indicator 1 := by
+      ext b
+      by_cases h : (a, b) ∈ D <;> simp [h]
+    rw [Kernel.withDensity_apply _ hD', hsec, withDensity_indicator_one (measurable_prodMk_left hD)]
+  refine ⟨η.withDensity fun a b ↦ D.indicator 1 (a, b), fun a ↦ ?_, hηeq.mono fun a ha ↦ ?_⟩
+  · rw [hrestrict]
+    infer_instance
+  · rw [hrestrict, ha, Kernel.restrict_apply,
+      Measure.restrict_restrict (measurable_prodMk_left hD), Set.inter_comm]
 
 end TauCeti.ProbabilityTheory.Kernel
