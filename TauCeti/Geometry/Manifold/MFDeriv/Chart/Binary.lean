@@ -29,9 +29,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {M N P : Type*} [TopologicalSpace M] [TopologicalSpace N] [TopologicalSpace P]
   [ChartedSpace H M] [ChartedSpace H' N] [ChartedSpace H'' P]
 
-/-- At an interior point, a map on a product of smoothness at least `minSmoothness 𝕜 1` (so `C¹` over
-`ℝ` or `ℂ`, and analytic otherwise) has strict derivative `L` in preferred charts if its two slices
-have derivatives given by the restrictions of `L` to the axes. -/
+/-- At an interior point, a map on a product of smoothness at least `minSmoothness 𝕜 1` (so `C¹`
+over `ℝ` or `ℂ`, and analytic otherwise) has strict derivative `L` in preferred charts if its two
+slices have derivatives given by the restrictions of `L` to the axes. -/
 theorem ContMDiffAt.hasStrictFDerivAt_extChartAt_of_slices
     {n : ℕ∞ω} {m : M × N → P} {x : M} {y : N} {z : P}
     (hm : ContMDiffAt (I.prod J) K n m (x, y)) (hn : minSmoothness 𝕜 1 ≤ n) (hz : m (x, y) = z)
