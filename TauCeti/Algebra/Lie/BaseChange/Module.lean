@@ -26,12 +26,28 @@ reductions modulo a prime.
 
 * `LieModuleHom.baseChange_id` and `LieModuleHom.baseChange_comp`: extension of scalars is
   functorial.
+* `LieModule.IsTrivial.baseChange`: extension of scalars preserves trivial Lie modules, and in
+  particular abelian Lie algebras.
 -/
 
 public section
 
 open LieModule
 open scoped TensorProduct
+
+/-- Extending scalars preserves trivial Lie modules. For the adjoint module, this says that the
+extension of scalars of an abelian Lie algebra is abelian. -/
+instance LieModule.IsTrivial.baseChange {R A L M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M]
+    [LieModule R L M] [LieModule.IsTrivial L M] : LieModule.IsTrivial (A ⊗[R] L) (A ⊗[R] M) where
+  trivial x m := by
+    induction x with
+    | tmul a x =>
+      induction m with
+      | tmul b m =>
+        rw [LieAlgebra.ExtendScalars.bracket_tmul, trivial_lie_zero, TensorProduct.tmul_zero]
+      | add m n hm hn => rw [lie_add, hm, hn, add_zero]
+    | add x y hx hy => rw [add_lie (M := A ⊗[R] M), hx, hy, add_zero]
 
 namespace LieModuleHom
 

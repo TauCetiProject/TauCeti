@@ -41,6 +41,9 @@ representation of a compact group, this is the space of `K`-finite vectors of ha
   lies in a finite-dimensional subrepresentation.
 * `Representation.exists_finiteDimensional_subrepresentation_of_finset`: finitely many `G`-finite
   vectors lie in a common finite-dimensional subrepresentation.
+* `Representation.exists_finiteDimensional_subrepresentation_ge`: a finite-dimensional space of
+  `G`-finite vectors lies in a finite-dimensional subrepresentation that is stable under every
+  operator commuting with `G` and preserving the given space.
 * `Representation.IsGFinite.add`, `Representation.IsGFinite.smul`, `Representation.IsGFinite.zero`:
   the `G`-finite vectors are closed under the linear operations.
 * `Representation.IsGFinite.apply` and `Representation.apply_mem_gFiniteSubmodule`: the `G`-finite
@@ -135,6 +138,30 @@ theorem exists_finiteDimensional_subrepresentation_of_finset (s : Finset V)
     · obtain rfl | hw := Finset.mem_insert.1 hw
       · exact (le_sup_left : W' ≤ W' ⊔ W) hvW'
       · exact (le_sup_right : W ≤ W' ⊔ W) (hsW w hw)
+
+variable {ρ} in
+/-- A finite-dimensional space `S` of `G`-finite vectors lies in a finite-dimensional
+subrepresentation `W` that inherits the commuting symmetries of `S`: every operator that commutes
+with `G` and preserves `S` also preserves `W`. -/
+theorem exists_finiteDimensional_subrepresentation_ge (S : Submodule k V) [FiniteDimensional k S]
+    (hS : ∀ v ∈ S, ρ.IsGFinite v) :
+    ∃ W : Subrepresentation ρ, FiniteDimensional k W.toSubmodule ∧ S ≤ W.toSubmodule ∧
+      ∀ T : Module.End k V, (∀ g, Commute T (ρ g)) → S ≤ S.comap T →
+        W.toSubmodule ≤ W.toSubmodule.comap T := by
+  obtain ⟨s, hs⟩ := Module.Finite.iff_fg.1 ‹FiniteDimensional k S›
+  obtain ⟨P, _, hP⟩ := exists_finiteDimensional_subrepresentation_of_finset s
+    fun v hv ↦ hS v (hs ▸ Submodule.subset_span hv)
+  have hSP : S ≤ P.toSubmodule := hs ▸ Submodule.span_le.2 hP
+  -- `W` is the sum of the translates of `S`.
+  refine ⟨⟨⨆ g, S.map (ρ g), fun g v hv ↦ ?_⟩, ?_, ?_, fun T hT hTS ↦ iSup_le fun g ↦ ?_⟩
+  · refine (iSup_le fun h ↦ ?_ : ⨆ g, S.map (ρ g) ≤ (⨆ g, S.map (ρ g)).comap (ρ g)) hv
+    rintro _ ⟨w, hw, rfl⟩
+    exact Submodule.mem_iSup_of_mem (g * h) ⟨w, hw, by simp⟩
+  · exact Submodule.finiteDimensional_of_le (S₂ := P.toSubmodule) <| iSup_le fun g ↦
+      Submodule.map_le_iff_le_comap.2 fun w hw ↦ P.apply_mem_toSubmodule g (hSP hw)
+  · exact fun v hv ↦ Submodule.mem_iSup_of_mem 1 ⟨v, hv, by simp⟩
+  · rintro _ ⟨w, hw, rfl⟩
+    exact Submodule.mem_iSup_of_mem g ⟨T w, hTS hw, (LinearMap.congr_fun (hT g).eq w).symm⟩
 
 variable {ρ σ}
 
