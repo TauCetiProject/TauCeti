@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Shtuka.Global.Basic
+public import TauCeti.AlgebraicGeometry.Shtuka.Global.BaseChange
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.IsoOver
 import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Opens
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # Isomorphisms of global shtukas over an open of the curve
@@ -34,6 +35,8 @@ from two shtukas and an isomorphism between them over the intersection of two op
   `TauCeti.AlgebraicGeometry.GlobalShtuka.IsoOver.symm`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.IsoOver.trans` and the restriction
   `TauCeti.AlgebraicGeometry.GlobalShtuka.IsoOver.mono` to a smaller open;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.IsoOver.pullback`: the pullback of an isomorphism over an
+  open along a morphism `S' × X' ⟶ S × X` which commutes with the partial Frobenius maps;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.isoOverTopEquiv`: isomorphisms over the whole of `X` are
   isomorphisms of shtukas;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.IsoOver.existsUnique_mono_eq`,
@@ -96,6 +99,13 @@ variable (ha) in
     partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha ⁻¹ᵁ curveOpen f S U =
       curveOpen f S U := by
   rw [curveOpen_def, ← Scheme.Hom.comp_preimage, partialFrobenius_fst]
+
+variable {S}
+
+/-- The base change map `φ × id_X` lies over `X`, so the preimage of `S × U` is `S' × U`. -/
+@[simp] theorem baseChangeMap_preimage_curveOpen {S' : Over (Spec (.of k))} (φ : S' ⟶ S)
+    (U : X.Opens) : baseChangeMap f φ ⁻¹ᵁ curveOpen f S U = curveOpen f S' U := by
+  rw [curveOpen_def, ← Scheme.Hom.comp_preimage, baseChangeMap_snd, curveOpen_def]
 
 end CurveOpen
 
@@ -263,6 +273,109 @@ theorem existsUnique_mono_eq (hU : U ≤ W) (hU' : U' ≤ W) (hW : W ≤ U ⊔ U
   · exact ext_of_app fun j ↦ by simp [hr₂]
   · exact congrArg _ (hu s.toIsoOver
       ⟨congrArg IsoOver.toIsoOver hs.1, congrArg IsoOver.toIsoOver hs.2⟩)
+
+section Pullback
+
+variable {X' : Scheme.{u}} {f' : X' ⟶ Spec (.of k)} {S' : Over (Spec (.of k))} {I' : Type*}
+  [Fintype I'] {c' : I' → Fin m} {x' : I' → (S' ⟶ Over.mk f')} {V : X'.Opens}
+
+private theorem mono_pullback_app_hom {C D : ModificationChain n (legsCompl c x)}
+    (e : ModificationChain.IsoOver (curveOpen f S U) C D)
+    (Φ : Limits.pullback S'.hom f' ⟶ Limits.pullback S.hom f)
+    (h : ∀ j, legsCompl c' x' j ≤ Φ ⁻¹ᵁ legsCompl c x j)
+    (hV : curveOpen f' S' V ≤ Φ ⁻¹ᵁ curveOpen f S U) (j : Fin (m + 1)) :
+    (((e.pullback Φ h h).mono hV).app j).hom = pullbackOpenHom Φ hV (e.app j).hom :=
+  (congrArg Iso.hom (ModificationChain.IsoOver.mono_app _ hV j)).trans <|
+    (congrArg (restrictOpenHom hV) (e.pullback_app_hom Φ h h j)).trans
+      (Scheme.Hom.restrictOpenHom_pullbackOpenHom Φ hV le_rfl _)
+
+/-- **Pullback of isomorphisms over an open.** Let `Φ : S' × X' ⟶ S × X` be a morphism which
+commutes with the partial Frobenius maps and sends `S' × V` into `S × U`. The pullback along `Φ` of
+an isomorphism of shtukas over `U` is an isomorphism over `V` of the pulled-back shtukas. -/
+protected def pullback (e : IsoOver U E F)
+    (Φ : Limits.pullback S'.hom f' ⟶ Limits.pullback S.hom f)
+    (hΦ : partialFrobenius (IsPullback.of_hasPullback S'.hom f').flip ha ≫ Φ =
+      Φ ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)
+    (h : ∀ j, legsCompl c' x' j ≤ Φ ⁻¹ᵁ legsCompl c x j)
+    (hV : curveOpen f' S' V ≤ Φ ⁻¹ᵁ curveOpen f S U) :
+    IsoOver V ((GlobalShtuka.pullback Φ hΦ h).obj E) ((GlobalShtuka.pullback Φ hΦ h).obj F) where
+  toIsoOver := (e.toIsoOver.pullback Φ h h).mono hV
+  frobeniusIso_hom_comp_app_last := by
+    have h₁ := congrArg (pullbackOpenHom Φ hV) e.frobeniusIso_hom_comp_app_last
+    simp only [Scheme.Hom.pullbackOpenHom_comp, Scheme.Hom.pullbackOpenHom_map] at h₁
+    have h₂ := CommSq.pullbackOpenHom_pullbackOpenHom ⟨hΦ.symm⟩
+      (partialFrobenius_preimage_curveOpen f S ha U).ge hV
+      (partialFrobenius_preimage_curveOpen f' S' ha V).ge hV (e.app 0).hom
+    have h₃ := (Iso.eq_comp_inv ((FiniteLocallyFreeSheaf.pullback _).mapIso
+      ((FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq ⟨hΦ⟩).app (F.chain.bundle 0).obj))).1
+        (h₂.trans (Category.assoc _ _ _).symm)
+    rw [pullback_obj_frobeniusIso, pullback_obj_frobeniusIso, mono_pullback_app_hom,
+      mono_pullback_app_hom]
+    exact (CommSq.vert_comp_w_of_eq h₃ h₁.symm (Functor.map_comp _ _ _).symm
+      (Functor.map_comp _ _ _).symm).symm
+
+variable (Φ : Limits.pullback S'.hom f' ⟶ Limits.pullback S.hom f)
+  (hΦ : partialFrobenius (IsPullback.of_hasPullback S'.hom f').flip ha ≫ Φ =
+    Φ ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)
+  (h : ∀ j, legsCompl c' x' j ≤ Φ ⁻¹ᵁ legsCompl c x j)
+  (hV : curveOpen f' S' V ≤ Φ ⁻¹ᵁ curveOpen f S U)
+
+theorem pullback_toIsoOver (e : IsoOver U E F) : (e.pullback Φ hΦ h hV).toIsoOver =
+    (e.toIsoOver.pullback Φ h h).mono hV := (rfl)
+
+@[simp] theorem pullback_app_hom (e : IsoOver U E F) (j : Fin (m + 1)) :
+    ((e.pullback Φ hΦ h hV).app j).hom = pullbackOpenHom Φ hV (e.app j).hom :=
+  mono_pullback_app_hom e.toIsoOver Φ h hV j
+
+@[simp] theorem pullback_app_inv (e : IsoOver U E F) (j : Fin (m + 1)) :
+    ((e.pullback Φ hΦ h hV).app j).inv = pullbackOpenHom Φ hV (e.app j).inv :=
+  (congrArg Iso.inv (ModificationChain.IsoOver.mono_app _ hV j)).trans <|
+    (FiniteLocallyFreeSheaf.restrictOpenHom_inv hV _).symm.trans <|
+      (congrArg (restrictOpenHom hV) ((IsIso.Iso.inv_hom _).trans
+        (e.toIsoOver.pullback_app_inv Φ h h j))).trans
+          (Scheme.Hom.restrictOpenHom_pullbackOpenHom Φ hV le_rfl _)
+
+/-! The compatibilities below hold for isomorphisms of chains over an open, for `pullback` and for
+`mono`. The chain of a pulled-back shtuka is the pulled-back chain only by unfolding
+`GlobalShtuka.pullback`, so the equations are composed as terms. -/
+
+@[simp] theorem pullback_ofIso (e : E ≅ F) : (ofIso e U).pullback Φ hΦ h hV =
+    ofIso ((GlobalShtuka.pullback Φ hΦ h).mapIso e) V :=
+  IsoOver.ext <| congrArg ModificationChain.IsoOver.app <|
+    (congrArg (·.mono hV) (ModificationChain.IsoOver.pullback_ofIso (C := E.chain) (D := F.chain)
+      ((forget ha c n x).mapIso e) (curveOpen f S U) Φ h)).trans
+        (ModificationChain.IsoOver.mono_ofIso _ hV)
+
+@[simp] theorem pullback_refl (E : GlobalShtuka ha c n x) : (refl U E).pullback Φ hΦ h hV =
+    refl V ((GlobalShtuka.pullback Φ hΦ h).obj E) :=
+  IsoOver.ext <| congrArg ModificationChain.IsoOver.app <|
+    (congrArg (·.mono hV) (ModificationChain.IsoOver.pullback_refl _ E.chain Φ h)).trans
+      (ModificationChain.IsoOver.mono_refl _ hV)
+
+@[simp] theorem pullback_symm (e : IsoOver U E F) :
+    e.symm.pullback Φ hΦ h hV = (e.pullback Φ hΦ h hV).symm :=
+  IsoOver.ext <| congrArg ModificationChain.IsoOver.app <|
+    (congrArg (·.mono hV) (e.toIsoOver.pullback_symm Φ h h)).trans
+      (ModificationChain.IsoOver.mono_symm _ hV)
+
+@[simp] theorem pullback_trans (e : IsoOver U E F) (e' : IsoOver U F G) :
+    (e.trans e').pullback Φ hΦ h hV = (e.pullback Φ hΦ h hV).trans (e'.pullback Φ hΦ h hV) :=
+  IsoOver.ext <| congrArg ModificationChain.IsoOver.app <|
+    (congrArg (·.mono hV) (e.toIsoOver.pullback_trans e'.toIsoOver (fun _ ↦ inf_le_right) Φ h h h
+      fun _ ↦ inf_le_right)).trans (ModificationChain.IsoOver.mono_trans _ _ _ hV)
+
+/-- Restricting an isomorphism over `U` to `U'` and pulling it back to an open `V'` is restricting
+its pullback to `V'`. -/
+-- Not a `simp` lemma: the left-hand side does not determine the open `V`.
+theorem pullback_mono (e : IsoOver U E F) {V' : X'.Opens} (hU : U' ≤ U) (hV' : V' ≤ V)
+    (h' : curveOpen f' S' V' ≤ Φ ⁻¹ᵁ curveOpen f S U') :
+    (e.mono hU).pullback Φ hΦ h h' = (e.pullback Φ hΦ h hV).mono hV' :=
+  IsoOver.ext <| congrArg ModificationChain.IsoOver.app <|
+    (congrArg (·.mono h') (e.toIsoOver.pullback_mono (curveOpen_mono f S hU) Φ h h)).trans <|
+      (ModificationChain.IsoOver.mono_mono _ _ _).trans
+        (ModificationChain.IsoOver.mono_mono _ hV (curveOpen_mono f' S' hV')).symm
+
+end Pullback
 
 end IsoOver
 
