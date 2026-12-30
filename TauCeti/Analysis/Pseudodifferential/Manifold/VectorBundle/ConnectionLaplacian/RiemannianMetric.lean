@@ -119,7 +119,7 @@ theorem continuous_sectionChartSobolevExtension_id_add_complexSmoothRoughLaplaci
         (cov p).complexSmoothRoughLaplacian (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M)
           (hJ p)) r (r - 2) := by
   refine continuous_sectionChartSobolevExtension_of_mem_differentialOperators (m := 2)
-    (fun p ↦ ?_) (fun u ↦ ?_) hψ hρψ (by norm_num)
+    (J := 𝓘(ℝ, Q)) (fun p ↦ ?_) (fun u ↦ ?_) hψ hρψ (by norm_num)
   · let : RiemannianBundle (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _) :=
       ⟨(g p).toRiemannianMetric⟩
     let : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)

@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Calculus.FDeriv.ConstSMul
 import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.InnerProductSpace.Dual.InnerSL
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.ODE.BoundedSlab
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -140,10 +141,7 @@ theorem frontSpacing_pos {p : ℝ × E}
 /-- If the spatial differential of `u` at `p` is `w ↦ ⟪g, w⟫`, then the spacing is `‖g‖⁻¹`. -/
 theorem frontSpacing_eq_inv_norm {W : Set (ℝ × E)} {u : ℝ × E → ℝ} {p : ℝ × E} {g : E}
     (hg : ∀ w, fderivWithin ℝ u W p (0, w) = ⟪g, w⟫) : frontSpacing W u p = ‖g‖⁻¹ := by
-  rw [frontSpacing_def, ← innerSL_apply_norm (𝕜 := ℝ) g]
-  congr 2
-  ext w
-  simpa using hg w
+  rw [frontSpacing_def, norm_comp_inr_eq hg]
 
 /-- On a set of unique differentiability, the spacing of the levels of a `C^(n+1)` function without
 critical points in space is `C^n`. -/
@@ -191,12 +189,7 @@ theorem nullGenerator_fst (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E)) (u :
 theorem nullGenerator_eq {κ : ℝ × E → ℝ × E} {W : Set (ℝ × E)} {u : ℝ × E → ℝ} {p : ℝ × E}
     {g : E} (hg : ∀ w, fderivWithin ℝ u W p (0, w) = ⟪g, w⟫) :
     nullGenerator κ W u p = (1, (κ p).2 - ((κ p).1 * ‖g‖⁻¹) • g) := by
-  have h : (toDual ℝ E).symm
-      ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)) = g := by
-    rw [LinearIsometryEquiv.symm_apply_eq]
-    ext w
-    simpa using hg w
-  rw [nullGenerator_def, h]
+  rw [nullGenerator_def, toDual_symm_comp_inr_eq hg]
 
 omit [CompleteSpace E] in
 /-- If the differentials of `u` at `p` and of `u'` at `p'` are related by `du' = a du`, then the

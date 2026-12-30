@@ -40,7 +40,7 @@ the deck group is called `t`.
 The class is computed from the based cellular complex of the lift, for any choice of lifts of the
 two cells. A lifted `1`-cell is a path in `ℝ` whose interior avoids the multiples of `P`, whose
 endpoints are multiples of `P`, and whose image covers the circle: so its endpoints are two
-consecutive multiples of `P`, at distance `P`. The cellular boundary of a `1`-cell is the
+consecutive multiples of `P`, at distance `|P|`. The cellular boundary of a `1`-cell is the
 difference of its endpoints (`TauCeti.cellularIncidence_zero`), so the differential of the based
 complex over `R[G]` is the `1 × 1` matrix `g (t - 1)` or `g (1 - t)` for a deck monomial `g`.
 The torsion of a complex of rank one in degrees `1` and `0` with differential `a` is the
@@ -118,7 +118,7 @@ variable (P : ℝ) [NeZero P]
 
 /-- **The endpoints of a lifted `1`-cell of the circle.** In the CW structure on `ℝ` lifted from the
 one on `AddCircle P`, the characteristic map of a `1`-cell sends `-1` and `1` to two multiples of
-`P` at distance `P`. -/
+`P` at distance `|P|`. -/
 private theorem map_one_mem_zmultiples_and_sub (j : letI := addCircleCWComplex P
       letI := cwComplexPreimage univ hG.isCoveringMap
       cell (((↑) : ℝ → AddCircle P) ⁻¹' univ) 1) :

@@ -17,7 +17,9 @@ any ring, to the upper-unitriangular subgroup. This lets upper transvections be 
 of the Borel subgroup `B` in the construction of the standard Tits system of `GLₙ₊₁`: they appear
 when an element of `B` is factored as a product with a transvection at a simple root, and,
 together with their conjugates by permutation matrices, in the proof that `B` and the permutation
-matrices generate `GLₙ(k)`. As elements of the upper-unitriangular group they detect its centre.
+matrices generate `GLₙ(k)`. The factorization is
+`TauCeti.UpperTriangularGroup.exists_eq_mul_transvectionUnit`. As elements of the
+upper-unitriangular group they detect its centre.
 
 Over a commutative ring, `TauCeti.transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff`
 characterizes membership of any transvection `x_{ij}(a)` (`i ≠ j`) in the upper-unitriangular
@@ -120,5 +122,14 @@ theorem exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup 
   · rw [coe_mul_transvectionUnit_apply, ite_eq_left rfl, ← he]
     simp
   · rw [← transvectionUnit_inv, inv_mul_cancel_right]
+
+/-- For `i ≠ j`, an upper-triangular matrix is a product of one whose `(i, j)` entry vanishes and a
+transvection at `(i, j)`. If `i > j`, the transvection is trivial. -/
+theorem UpperTriangularGroup.exists_eq_mul_transvectionUnit [CommRing R] {i j : m} (hij : i ≠ j)
+    {x : GL m R} (hx : x ∈ upperTriangularGroup m R) :
+    ∃ y ∈ upperTriangularGroup m R, (y : Matrix m m R) i j = 0 ∧
+      ∃ c : R, x = y * transvectionUnit hij c := by
+  rw [← upperTriangularCongruenceSubgroup_bot] at hx ⊢
+  exact exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup bot_le hij hx
 
 end TauCeti
