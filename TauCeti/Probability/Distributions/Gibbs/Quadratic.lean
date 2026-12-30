@@ -12,16 +12,12 @@ public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 public import TauCeti.Probability.Distributions.Gibbs.Potential
 
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convex.Strong
-import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Convolution
 import TauCeti.Probability.Concentration.Poincare.Gaussian.Basic
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
-import TauCeti.Probability.Distributions.Gaussian.Density
+import TauCeti.Probability.Concentration.Poincare.Linearization
 import TauCeti.Probability.Distributions.Gaussian.Isotropic
 import TauCeti.Probability.Distributions.Gibbs.Talagrand
 import TauCeti.Probability.Distributions.Gibbs.Translation
@@ -31,8 +27,8 @@ import TauCeti.Probability.Distributions.Gibbs.Translation
 
 For `κ > 0` the Gibbs law `π` of the potential `V x = (κ / 2) ‖x‖²` on a finite-dimensional real
 inner product space is the centred Gaussian law `N(0, κ⁻¹ I)`. The potential is `κ`-strongly convex,
-and this law shows that the constants in the functional inequalities for `κ`-strongly convex
-potentials cannot be improved.
+and on a nontrivial space this law shows that the constants in the functional inequalities for
+`κ`-strongly convex potentials cannot be improved.
 
 The translate `ν` of `π` by `a` has density `exp (κ ⟪a, x⟫ - (κ / 2) ‖a‖²)` against `π`, and
 
@@ -53,12 +49,13 @@ equalities at `ν`.
   the relative Fisher information of a translate.
 * `TauCeti.wassersteinEDist_sq_map_add_right_gibbsMeasure_div_two_mul_norm_sq`: equality in
   Talagrand's inequality, and
-  `TauCeti.forall_wassersteinEDist_sq_le_klDiv_gibbsMeasure_div_two_mul_norm_sq_iff`: the
-  constants `K` with `W₂² ≤ K KL` for every law are those with `2 / κ ≤ K`.
+  `TauCeti.forall_wassersteinEDist_sq_le_klDiv_gibbsMeasure_div_two_mul_norm_sq_iff`: on
+  a nontrivial space, the constants `K` with `W₂² ≤ K KL` for every law are those with
+  `2 / κ ≤ K`.
 * `TauCeti.klDiv_eq_hwi_gibbsMeasure_div_two_mul_norm_sq`: equality in the HWI inequality.
 * `TauCeti.logSobolevInequality_gibbsMeasure_div_two_mul_norm_sq_iff` and
-  `TauCeti.poincareInequality_gibbsMeasure_div_two_mul_norm_sq_iff`: the admissible logarithmic
-  Sobolev and Poincaré constants are those at least `κ⁻¹`.
+  `TauCeti.poincareInequality_gibbsMeasure_div_two_mul_norm_sq_iff`: on a nontrivial space, the
+  admissible logarithmic Sobolev and Poincaré constants are those at least `κ⁻¹`.
 
 ## References
 
@@ -78,31 +75,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-! ### The Gibbs law of a quadratic potential is Gaussian -/
 
-/-- Tilting any additive Haar measure by `-(κ / 2) ‖x‖²` gives the dilated standard Gaussian law:
-the tilt does not depend on the normalisation of the measure. -/
-private theorem tilted_neg_div_two_mul_norm_sq {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
-    (μ : Measure F) [μ.IsAddHaarMeasure] (hκ : 0 < κ) :
-    μ.tilted (fun x ↦ -(κ / 2 * ‖x‖ ^ 2)) = (stdGaussian F).map ((√κ)⁻¹ • ·) := by
-  have hc : (√κ)⁻¹ ≠ 0 := (inv_pos.2 (Real.sqrt_pos.2 hκ)).ne'
-  have hexp (x : F) : -‖x‖ ^ 2 / (2 * (√κ)⁻¹ ^ 2) = -(κ / 2 * ‖x‖ ^ 2) := by
-    rw [inv_pow, Real.sq_sqrt hκ.le]
-    field_simp
-  have h := Probability.map_smul_stdGaussian_eq_withDensity_norm F hc
-  simp_rw [hexp] at h
-  have hprob : IsProbabilityMeasure ((stdGaussian F).map ((√κ)⁻¹ • ·)) :=
-    (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
-  rw [h] at hprob ⊢
-  rw [Measure.isAddLeftInvariant_eq_smul μ volume, ← Measure.coe_nnreal_smul,
-    Measure.tilted_smul_measure _ _ (ENNReal.coe_ne_zero.2
-      (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne') ENNReal.coe_ne_top]
-  exact Measure.tilted_eq_withDensity_of_isProbabilityMeasure (by fun_prop)
-
 /-- **The Gibbs law of `(κ / 2) ‖x‖²` is Gaussian.** For `κ > 0` it is the image of the standard
 Gaussian law under the dilation by `(√κ)⁻¹`. -/
 theorem gibbsMeasure_div_two_mul_norm_sq (hκ : 0 < κ) :
     gibbsMeasure (fun x : E ↦ κ / 2 * ‖x‖ ^ 2) = (stdGaussian E).map ((√κ)⁻¹ • ·) := by
-  rw [gibbsMeasure_def, tilted_neg_div_two_mul_norm_sq volume hκ]
+  rw [gibbsMeasure_def, Measure.tilted_neg_div_two_mul_norm_sq volume hκ]
 
 /-- On Euclidean space, the Gibbs law of `(κ / 2) ‖x‖²` with `κ > 0` is the centred Gaussian law
 with covariance `κ⁻¹ I`. -/
@@ -123,10 +100,11 @@ private theorem isProbabilityMeasure_gibbsMeasure_div_two_mul_norm_sq (hκ : 0 <
 
 /-! ### Translates -/
 
-omit [FiniteDimensional ℝ E] in
+omit [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] in
 /-- The translate by `a` of the Gibbs law `π` of `(κ / 2) ‖x‖²` has density
 `exp (κ ⟪a, x⟫ - (κ / 2) ‖a‖²)` against `π`. -/
-theorem withDensity_gibbsMeasure_div_two_mul_norm_sq (κ : ℝ) (a : E) :
+theorem withDensity_gibbsMeasure_div_two_mul_norm_sq [MeasurableAdd E]
+    [(volume : Measure E).IsAddRightInvariant] (κ : ℝ) (a : E) :
     ((gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2).withDensity fun x ↦
         ENNReal.ofReal (Real.exp (κ * ⟪a, x⟫ - κ / 2 * ‖a‖ ^ 2))) =
       (gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2).map (· + a) := by
@@ -159,9 +137,11 @@ theorem klDiv_map_add_right_gibbsMeasure_div_two_mul_norm_sq (hκ : 0 < κ) (a :
     have h := (convex_univ.strongConvexOn_div_two_mul_norm_sq (H := E) κ)
       |>.integrable_norm_pow_gibbsMeasure hκ 1
     exact (integrable_norm_iff aestronglyMeasurable_id).1 (by simpa using h)
-  rw [klDiv_map_add_right_gibbsMeasure (by
+  have hinc : Integrable (fun x : E ↦ κ / 2 * ‖x + a‖ ^ 2 - κ / 2 * ‖x‖ ^ 2)
+      (gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2) := by
     simp_rw [hsub]
-    exact hi.add (integrable_const _))]
+    exact hi.add (integrable_const _)
+  rw [hinc.klDiv_map_add_right_gibbsMeasure]
   simp_rw [hsub]
   rw [integral_add hi (integrable_const _), integral_const_mul, integral_inner_gibbsMeasure hκ]
   simp
@@ -179,11 +159,15 @@ theorem relativeFisherInformation_gibbsMeasure_div_two_mul_norm_sq (hκ : 0 < κ
     rw [gradient_add_const, gradient_const_mul, gradient_inner_const_left, RCLike.conj_to_real]
   have hdiff : Differentiable ℝ fun x : E ↦ Real.exp (κ * ⟪a, x⟫ - κ / 2 * ‖a‖ ^ 2) :=
     (((innerSL ℝ a).differentiable.const_mul κ).sub_const _).exp
+  have hmass : ((gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2).map (· + a)) univ = 1 := by
+    simp [Measure.map_apply (measurable_add_const a) .univ]
+  have hnorm : ‖κ • a‖ₑ ^ 2 = ENNReal.ofReal (κ ^ 2 * ‖a‖ ^ 2) := by
+    rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+    simp [norm_smul, mul_pow]
+  -- The logarithmic gradient of the density is the constant `κ a`.
   rw [Measure.relativeFisherInformation_eq_lintegral_gradient_log _ hdiff]
   simp_rw [Real.log_exp, hgrad]
-  rw [lintegral_const, withDensity_gibbsMeasure_div_two_mul_norm_sq,
-    Measure.map_apply (by fun_prop) .univ, preimage_univ, measure_univ, mul_one, ← ofReal_norm,
-    ← ENNReal.ofReal_pow (norm_nonneg _), norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+  rw [lintegral_const, withDensity_gibbsMeasure_div_two_mul_norm_sq, hmass, hnorm, mul_one]
 
 /-! ### Transport inequalities -/
 
@@ -241,13 +225,17 @@ theorem klDiv_eq_hwi_gibbsMeasure_div_two_mul_norm_sq (hκ : 0 < κ) (a : E) :
     (klDiv ν π).toReal =
       (wassersteinEDist 2 ν π).toReal * √(π.relativeFisherInformation h).toReal -
         κ / 2 * (wassersteinEDist 2 ν π).toReal ^ 2 := by
-  dsimp only
-  rw [withDensity_gibbsMeasure_div_two_mul_norm_sq,
-    relativeFisherInformation_gibbsMeasure_div_two_mul_norm_sq hκ,
-    klDiv_map_add_right_gibbsMeasure_div_two_mul_norm_sq hκ,
-    wassersteinEDist_map_add_right_gibbsMeasure hκ, toReal_eNorm,
-    ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (by positivity), ← mul_pow,
-    Real.sqrt_sq (by positivity)]
+  intro π h ν
+  have hν : ν = π.map (· + a) := withDensity_gibbsMeasure_div_two_mul_norm_sq κ a
+  have hKL : (klDiv ν π).toReal = κ / 2 * ‖a‖ ^ 2 := by
+    rw [hν, klDiv_map_add_right_gibbsMeasure_div_two_mul_norm_sq hκ,
+      ENNReal.toReal_ofReal (by positivity)]
+  have hW : (wassersteinEDist 2 ν π).toReal = ‖a‖ := by
+    rw [hν, wassersteinEDist_map_add_right_gibbsMeasure hκ, toReal_eNorm]
+  have hI : √(π.relativeFisherInformation h).toReal = κ * ‖a‖ := by
+    rw [relativeFisherInformation_gibbsMeasure_div_two_mul_norm_sq hκ,
+      ENNReal.toReal_ofReal (by positivity), ← mul_pow, Real.sqrt_sq (by positivity)]
+  rw [hKL, hW, hI]
   ring
 
 /-! ### Logarithmic Sobolev and Poincaré inequalities -/
@@ -276,20 +264,28 @@ private theorem map_sqrt_smul_gibbsMeasure (hκ : 0 < κ) :
   funext x
   simp [smul_smul, (Real.sqrt_pos.2 hκ).ne']
 
+/-- If a functional inequality `P μ C` scales like `C ↦ c² C` under the dilation of `μ` by `c`, and
+holds for the standard Gaussian law only with constants `C ≥ 1`, then it holds for the Gibbs law of
+`(κ / 2) ‖x‖²` only with constants `C ≥ κ⁻¹`. -/
+private theorem inv_le_of_gibbsMeasure_div_two_mul_norm_sq {P : Measure E → ℝ → Prop}
+    (hsmul : ∀ {μ : Measure E} {C c : ℝ}, P μ C → P (μ.map (c • ·)) (c ^ 2 * C))
+    (hstd : ∀ {C : ℝ}, P (stdGaussian E) C → 1 ≤ C) (hκ : 0 < κ) {C : ℝ}
+    (h : P (gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2) C) : κ⁻¹ ≤ C := by
+  have h1 := hsmul (c := √κ) h
+  rw [map_sqrt_smul_gibbsMeasure hκ, Real.sq_sqrt hκ.le] at h1
+  exact (inv_le_iff_one_le_mul₀' hκ).2 (hstd h1)
+
 /-- **Sharpness of the Bakry–Émery logarithmic Sobolev constant.** On a nontrivial space and for
 `κ > 0`, the Gibbs law of `(κ / 2) ‖x‖²` satisfies the logarithmic Sobolev inequality with constant
 `C` exactly when `κ⁻¹ ≤ C`. -/
 theorem logSobolevInequality_gibbsMeasure_div_two_mul_norm_sq_iff [Nontrivial E] (hκ : 0 < κ)
     {C : ℝ} :
     (gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2).LogSobolevInequality C ↔ κ⁻¹ ≤ C := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have h1 := h.map_smul (a := √κ)
-    rw [map_sqrt_smul_gibbsMeasure hκ, Probability.logSobolevInequality_stdGaussian_iff,
-      Real.sq_sqrt hκ.le] at h1
-    exact (inv_le_iff_one_le_mul₀' hκ).2 h1
-  · rw [gibbsMeasure_div_two_mul_norm_sq hκ]
-    refine ((Probability.logSobolevInequality_stdGaussian E).map_smul (a := (√κ)⁻¹)).mono ?_
-    rwa [inv_pow, Real.sq_sqrt hκ.le, mul_one]
+  refine ⟨inv_le_of_gibbsMeasure_div_two_mul_norm_sq (·.map_smul)
+    (Probability.logSobolevInequality_stdGaussian_iff E).1 hκ, fun h ↦ ?_⟩
+  rw [gibbsMeasure_div_two_mul_norm_sq hκ]
+  refine ((Probability.logSobolevInequality_stdGaussian E).map_smul (a := (√κ)⁻¹)).mono ?_
+  rwa [inv_pow, Real.sq_sqrt hκ.le, mul_one]
 
 /-- **Sharpness of the Poincaré constant of strongly log-concave laws.** On a nontrivial space and
 for `κ > 0`, the Gibbs law of `(κ / 2) ‖x‖²` satisfies the Poincaré inequality with constant `C`
@@ -297,13 +293,9 @@ exactly when `κ⁻¹ ≤ C`. -/
 theorem poincareInequality_gibbsMeasure_div_two_mul_norm_sq_iff [Nontrivial E] (hκ : 0 < κ)
     {C : ℝ} :
     (gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2).PoincareInequality C ↔ κ⁻¹ ≤ C := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have h1 := h.map_smul (a := √κ)
-    rw [map_sqrt_smul_gibbsMeasure hκ, Probability.poincareInequality_stdGaussian_iff,
-      Real.sq_sqrt hκ.le] at h1
-    exact (inv_le_iff_one_le_mul₀' hκ).2 h1
-  · rw [gibbsMeasure_div_two_mul_norm_sq hκ]
-    refine ((Probability.poincareInequality_stdGaussian E).map_smul (a := (√κ)⁻¹)).mono ?_
-    rwa [inv_pow, Real.sq_sqrt hκ.le, mul_one]
+  have := isProbabilityMeasure_gibbsMeasure_div_two_mul_norm_sq (E := E) hκ
+  exact ⟨inv_le_of_gibbsMeasure_div_two_mul_norm_sq (·.map_smul)
+    (Probability.poincareInequality_stdGaussian_iff E).1 hκ, fun h ↦
+    ((logSobolevInequality_gibbsMeasure_div_two_mul_norm_sq_iff hκ).2 h).poincareInequality⟩
 
 end TauCeti

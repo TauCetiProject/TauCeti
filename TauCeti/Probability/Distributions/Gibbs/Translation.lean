@@ -8,6 +8,7 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Probability.Distributions.Gibbs.Potential
 
+import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -16,8 +17,8 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 Let `π = gibbsMeasure V` be the Gibbs law of a potential `V` on a group whose reference measure is
 invariant under right translations. Its translate by `a` is again a Gibbs law, with potential
 `x ↦ V (x - a)`, and its density against `π` is `exp (V x - V (x - a))`: the normalising constants
-of the two laws agree. Consequently the relative entropy of the translate is the mean increment of
-the potential,
+of the two laws agree. Consequently, when the increment `x ↦ V (x + a) - V x` of the potential is
+integrable against `π`, the relative entropy of the translate is its mean,
 
 `KL(π.map (· + a) ‖ π) = ∫ (V (x + a) - V x) dπ(x)`.
 
@@ -27,7 +28,8 @@ the potential,
   translated potential.
 * `TauCeti.withDensity_exp_sub_gibbsMeasure`: the density of the translate against the original
   law.
-* `TauCeti.klDiv_map_add_right_gibbsMeasure`: the relative entropy of the translate.
+* `MeasureTheory.Integrable.klDiv_map_add_right_gibbsMeasure`: the relative entropy of the
+  translate, for an integrable increment of the potential.
 -/
 
 public section
@@ -38,14 +40,6 @@ namespace TauCeti
 
 variable {E : Type*} [AddGroup E] [MeasureSpace E] [MeasurableAdd E]
   [(volume : Measure E).IsAddRightInvariant] {V : E → ℝ}
-
-omit [AddGroup E] [MeasurableAdd E] [(volume : Measure E).IsAddRightInvariant] in
-/-- A nonzero Gibbs law has a nonzero reference measure and an integrable weight. -/
-private theorem neZero_volume_and_integrable_of_neZero_gibbsMeasure [NeZero (gibbsMeasure V)] :
-    NeZero (volume : Measure E) ∧ Integrable fun x ↦ Real.exp (-V x) := by
-  have h := NeZero.ne (gibbsMeasure V)
-  refine ⟨⟨fun h0 ↦ h ?_⟩, by_contra fun hV ↦ h (gibbsMeasure_of_not_integrable hV)⟩
-  rw [gibbsMeasure_def, h0, tilted_zero_measure]
 
 /-- Translating a potential does not change the normalising constant of its Gibbs law. -/
 private theorem integral_exp_neg_sub (V : E → ℝ) (a : E) :
@@ -73,35 +67,34 @@ private theorem map_add_right_gibbsMeasure_eq_tilted (hV : Integrable fun x ↦ 
 private theorem integral_exp_sub_gibbsMeasure [NeZero (volume : Measure E)]
     (hV : Integrable fun x ↦ Real.exp (-V x)) (a : E) :
     ∫ x, Real.exp (V x - V (x - a)) ∂gibbsMeasure V = 1 := by
-  have hZ := (integral_exp_pos hV).ne'
-  have h (x : E) : (Real.exp (-V x) / ∫ y, Real.exp (-V y)) • Real.exp (V x - V (x - a)) =
-      Real.exp (-V (x - a)) / ∫ y, Real.exp (-V y) := by
-    rw [smul_eq_mul, div_mul_eq_mul_div, ← Real.exp_add]
-    ring_nf
-  simp_rw [integral_gibbsMeasure, h]
-  rw [integral_div, integral_exp_neg_sub, div_self hZ]
+  have h (x : E) : -V x + (V x - V (x - a)) = -V (x - a) := by ring
+  rw [gibbsMeasure_def, integral_exp_tilted]
+  simp_rw [Pi.add_apply, h]
+  rw [integral_exp_neg_sub, div_self (integral_exp_pos hV).ne']
 
 /-- **The density of a translated Gibbs law.** Against the Gibbs law `π` of `V`, the translate of
 `π` by `a` has density `exp (V x - V (x - a))`. -/
 theorem withDensity_exp_sub_gibbsMeasure (V : E → ℝ) (a : E) :
     ((gibbsMeasure V).withDensity fun x ↦ ENNReal.ofReal (Real.exp (V x - V (x - a)))) =
       (gibbsMeasure V).map (· + a) := by
-  rcases eq_zero_or_neZero (gibbsMeasure V) with h | h
+  rcases eq_or_ne (gibbsMeasure V) 0 with h | h
   · simp [h]
-  · obtain ⟨hvol, hV⟩ := neZero_volume_and_integrable_of_neZero_gibbsMeasure (V := V)
+  · obtain ⟨hvol, hV⟩ := gibbsMeasure_ne_zero_iff.1 h
+    have : NeZero (volume : Measure E) := ⟨hvol⟩
     rw [map_add_right_gibbsMeasure_eq_tilted hV, Measure.tilted, integral_exp_sub_gibbsMeasure hV]
     simp_rw [div_one]
 
-/-- **The relative entropy of a translated Gibbs law.** The relative entropy of the translate by
-`a` of the Gibbs law `π` of `V`, with respect to `π`, is the mean increment
-`∫ (V (x + a) - V x) dπ` of the potential. -/
-theorem klDiv_map_add_right_gibbsMeasure {a : E}
+/-- **The relative entropy of a translated Gibbs law.** If the increment `x ↦ V (x + a) - V x` of
+the potential is integrable against the Gibbs law `π` of `V`, then the relative entropy of the
+translate of `π` by `a`, with respect to `π`, is its mean `∫ (V (x + a) - V x) dπ`. -/
+theorem _root_.MeasureTheory.Integrable.klDiv_map_add_right_gibbsMeasure {a : E}
     (ha : Integrable (fun x ↦ V (x + a) - V x) (gibbsMeasure V)) :
     klDiv ((gibbsMeasure V).map (· + a)) (gibbsMeasure V) =
       ENNReal.ofReal (∫ x, (V (x + a) - V x) ∂gibbsMeasure V) := by
-  rcases eq_zero_or_neZero (gibbsMeasure V) with h | h
+  rcases eq_or_ne (gibbsMeasure V) 0 with h | h
   · simp [h]
-  obtain ⟨hvol, hV⟩ := neZero_volume_and_integrable_of_neZero_gibbsMeasure (V := V)
+  obtain ⟨hvol, hV⟩ := gibbsMeasure_ne_zero_iff.1 h
+  have : NeZero (volume : Measure E) := ⟨hvol⟩
   have : IsProbabilityMeasure (gibbsMeasure V) := isProbabilityMeasure_gibbsMeasure hV
   have he := (MeasurableEquiv.addRight a).measurableEmbedding
   have : IsProbabilityMeasure ((gibbsMeasure V).map (· + a)) :=
@@ -115,10 +108,8 @@ theorem klDiv_map_add_right_gibbsMeasure {a : E}
   have hllr : llr ((gibbsMeasure V).map (· + a)) (gibbsMeasure V)
       =ᵐ[(gibbsMeasure V).map (· + a)] fun x ↦ V x - V (x - a) := by
     refine hac.ae_le ?_
-    rw [map_add_right_gibbsMeasure_eq_tilted hV]
-    filter_upwards [log_rnDeriv_tilted_left_self hexp] with x hx
-    rw [llr_def]
-    exact hx.trans (by rw [integral_exp_sub_gibbsMeasure hV, Real.log_one, sub_zero])
+    rw [← withDensity_exp_sub_gibbsMeasure]
+    exact llr_withDensity_exp (Real.aemeasurable_of_aemeasurable_exp hexp.aemeasurable)
   have hint : Integrable (fun x ↦ V x - V (x - a)) ((gibbsMeasure V).map (· + a)) := by
     refine (he.integrable_map_iff (g := fun x ↦ V x - V (x - a))).2 ?_
     simpa [Function.comp_def] using ha

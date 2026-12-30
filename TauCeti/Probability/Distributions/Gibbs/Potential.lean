@@ -21,7 +21,8 @@ probability measure with density `exp (-V) / Z` against the reference measure `v
 `Z = ∫ exp (-V)`: it is Mathlib's exponential tilt `volume.tilted (-V)`
 (`TauCeti.gibbsMeasure_def`). It is a probability measure when `volume` is nonzero and
 `exp (-V)` is `volume`-integrable (`TauCeti.isProbabilityMeasure_gibbsMeasure`), the zero measure
-when `exp (-V)` is not integrable (`TauCeti.gibbsMeasure_of_not_integrable`), and it is absolutely
+when `exp (-V)` is not integrable (`TauCeti.gibbsMeasure_of_not_integrable`), so it is nonzero
+exactly in the first case (`TauCeti.gibbsMeasure_ne_zero_iff`), and it is absolutely
 continuous with respect to `volume` (`TauCeti.gibbsMeasure_absolutelyContinuous`). Measures of
 sets, integrals, integrability and the Radon-Nikodym derivative against the Gibbs law are given by
 the density `exp (-V) / Z` (`TauCeti.gibbsMeasure_apply`, `TauCeti.integral_gibbsMeasure`,
@@ -75,6 +76,17 @@ theorem gibbsMeasure_of_not_integrable (hV : ¬Integrable fun x ↦ Real.exp (-V
 theorem isProbabilityMeasure_gibbsMeasure [NeZero (volume : Measure E)]
     (hV : Integrable fun x ↦ Real.exp (-V x)) : IsProbabilityMeasure (gibbsMeasure V) :=
   isProbabilityMeasure_tilted hV
+
+/-- A Gibbs law is nonzero exactly when the reference measure `volume` is nonzero and `exp (-V)` is
+`volume`-integrable. -/
+theorem gibbsMeasure_ne_zero_iff :
+    gibbsMeasure V ≠ 0 ↔ (volume : Measure E) ≠ 0 ∧ Integrable fun x ↦ Real.exp (-V x) := by
+  refine ⟨fun h ↦ ⟨fun h0 ↦ h ?_, by_contra fun hV ↦ h (gibbsMeasure_of_not_integrable hV)⟩, ?_⟩
+  · rw [gibbsMeasure_def, h0, tilted_zero_measure]
+  · rintro ⟨h0, hV⟩
+    have : NeZero (volume : Measure E) := ⟨h0⟩
+    have := isProbabilityMeasure_gibbsMeasure hV
+    exact IsProbabilityMeasure.ne_zero _
 
 /-- A Gibbs law is either the zero measure or a probability measure. -/
 instance : IsZeroOrProbabilityMeasure (gibbsMeasure V) := by

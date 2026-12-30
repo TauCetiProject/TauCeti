@@ -20,16 +20,18 @@ the translates `N(e^{-κ t} a, κ⁻¹ I)` form a classical Fokker–Planck flow
 `π` is `(κ / 2) ‖e^{-κ t} a‖²`, which decays exactly at the rate `2 κ`.
 
 Every classical flow for this potential decays at least at the rate `2 κ`, because `π` satisfies
-the logarithmic Sobolev inequality with constant `κ⁻¹`. So `2 κ` is the optimal exponential rate
-(`TauCeti.forall_klDiv_le_exp_mul_klDiv_div_two_mul_norm_sq_iff`). In particular no rate larger
-than `2 κ` can hold for all `κ`-strongly convex potentials.
+the logarithmic Sobolev inequality with constant `κ⁻¹`. So on a nontrivial space `2 κ` is the
+optimal exponential rate (`TauCeti.forall_klDiv_le_exp_mul_klDiv_div_two_mul_norm_sq_iff`). In
+particular, on such a space no rate larger than `2 κ` can hold for all `κ`-strongly convex
+potentials.
 
 ## Main results
 
 * `TauCeti.klDiv_gaussianTranslate`: the relative entropy along the Gaussian translate flow.
 * `TauCeti.klDiv_gaussianTranslate_eq_exp_mul`: it decays exactly like `exp (-2 κ t)`.
-* `TauCeti.forall_klDiv_le_exp_mul_klDiv_div_two_mul_norm_sq_iff`: the relative entropy decays at
-  the rate `r` along every classical flow of the quadratic potential exactly when `r ≤ 2 κ`.
+* `TauCeti.forall_klDiv_le_exp_mul_klDiv_div_two_mul_norm_sq_iff`: on a nontrivial space, the
+  relative entropy decays at the rate `r` along every classical flow of the quadratic potential
+  exactly when `r ≤ 2 κ`.
 
 ## References
 
