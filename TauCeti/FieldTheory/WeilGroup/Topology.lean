@@ -246,8 +246,8 @@ theorem isOpen_ker_degree : IsOpen ((degree k F E).ker : Set (WeilGroup k F E)) 
 
 /-- **The geometric subgroup, with its Krull topology, is an open subgroup of the Weil group.** -/
 theorem isOpenEmbedding_ofGeometric : IsOpenEmbedding (ofGeometric k F E) := by
-  refine MonoidHom.isOpenEmbedding_of_isEmbedding_prod (isEmbedding_toGal_prod_degree k F E) ?_
-    (range_ofGeometric k F E)
+  refine (ofGeometric k F E).isOpenEmbedding_of_isEmbedding_prod
+    (isEmbedding_toGal_prod_degree k F E) ?_ (range_ofGeometric k F E)
   rw [MonoidHom.coe_comp,
     show toGal k F E ∘ ofGeometric k F E = Subtype.val from funext toGal_ofGeometric]
   exact .subtypeVal

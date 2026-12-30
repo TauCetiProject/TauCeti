@@ -286,7 +286,7 @@ of additive groups, with `D` discrete. A homomorphism `j : N → W` onto the ker
 embedding if `i ∘ j` is an embedding. -/]
 theorem MonoidHom.isOpenEmbedding_of_isEmbedding_prod {N W G D : Type*} [Group N]
     [TopologicalSpace N] [Group W] [TopologicalSpace W] [Group G] [TopologicalSpace G] [Group D]
-    [TopologicalSpace D] [DiscreteTopology D] {i : W →* G} {d : W →* D} {j : N →* W}
+    [TopologicalSpace D] [DiscreteTopology D] (j : N →* W) {i : W →* G} {d : W →* D}
     (h : Topology.IsEmbedding (i.prod d)) (hij : Topology.IsEmbedding (i.comp j))
     (hj : j.range = d.ker) : Topology.IsOpenEmbedding j := by
   have hi : Continuous i := continuous_fst.comp h.continuous

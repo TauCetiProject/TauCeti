@@ -147,7 +147,7 @@ theorem isOpen_inertia_weil :
 /-- **The characterization of the Weil topology, first half.** The inclusion of `I_K`, with its
 profinite topology as a closed subgroup of `G_K`, into `W_K` is an open topological embedding. -/
 theorem isOpenEmbedding_inertiaToWeil : IsOpenEmbedding (inertiaToWeil K) := by
-  refine MonoidHom.isOpenEmbedding_of_isEmbedding_prod
+  refine (inertiaToWeil K).isOpenEmbedding_of_isEmbedding_prod
     (isEmbedding_weilToAbsolute_prod_weilDegree K) ?_
     ((range_inertiaToWeil K).trans (ker_weilDegree K).symm)
   rw [MonoidHom.coe_comp,
