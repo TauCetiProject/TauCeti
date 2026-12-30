@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.FlatPullback
 public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.Restriction
-import TauCeti.AlgebraicGeometry.AlgebraicCycle.Specializing
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 
 /-!
@@ -31,7 +30,8 @@ The face maps commute with flat pullback along a morphism of bases, and so with 
 The square formed by the faces of the two cubes and the induced maps of cubes is cartesian, so this
 follows from the compatibility of restriction to a principal divisor and flat pullback
 (`Chow.principalRestriction_pullback_of_isPullback`). They also commute with pushforward along
-proper morphisms of bases, by the projection formula `Chow.map_principalIntersection_of_isProper`.
+proper morphisms of bases, by the compatibility of restriction and proper pushforward
+(`Chow.map_principalRestriction_of_isPullback`).
 
 The parameter `ε` is `false` for the face at `0` and `true` for the face at `1`. In the coordinate
 `t / (t - 1)` on `ℙ¹ \ {1}` these are the faces `t = 0` and `t = ∞`.
@@ -221,21 +221,12 @@ theorem cubicalCyclesMap_cubicalFace (f : Y ⟶ X) [IsProper f] (i : Fin (n + 1)
     (α : cubicalCycles Y j (n + 1)) :
     cubicalCyclesMap f j n (cubicalFace k j i ε α) =
       cubicalFace k j i ε (cubicalCyclesMap f j (n + 1) α) := by
-  have he : f.appTop (if ε then 1 else 0) = (if ε then 1 else 0) := by cases ε <;> simp
-  have hw := map_cubeFace (n := n) i (if ε then 1 else 0) f
-  rw [he] at hw
-  have hp (m : ℕ) : IsProper (AffineSpace.map (ULift.{u} (Fin m)) f) :=
-    MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
-  have hs {S T : Scheme.{u}} (g : S ⟶ T) [IsProper g] : SpecializingMap g :=
-    g.isClosedMap.specializingMap
+  have H := isPullback_map_cubeFace (n := n) i (if ε then 1 else 0) f
+  have he := map_appTop_cubeFaceEquation i (if ε then 1 else 0) f
+  rw [MonoidWithZeroHom.map_ite_one_zero] at H he
   apply Subtype.ext
-  refine AlgebraicCycle.map_height_injective_of_isClosedImmersion
-    (cubeFace X i (if ε then 1 else 0)) ?_
-  rw [map_cubicalFace, coe_cubicalCyclesMap, coe_cubicalCyclesMap,
-    ← AlgebraicCycle.map_height_comp_of_specializingMap _ _ (hs _) (hs _),
-    ← map_principalIntersection_of_isProper _ k, map_appTop_cubeFaceEquation, he,
-    ← map_cubicalFace k, ← AlgebraicCycle.map_height_comp_of_specializingMap _ _ (hs _) (hs _)]
-  simp only [hw]
+  rw [coe_cubicalCyclesMap, coe_cubicalFace, coe_cubicalFace, coe_cubicalCyclesMap, ← he]
+  exact map_principalRestriction_of_isPullback k H.flip _ _
 
 end Functoriality
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.Complex
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.Connection
 public import TauCeti.AlgebraicTopology.CubicalModule.Connection.Retraction
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 
 /-!
 # Refined cubical cycles
@@ -166,9 +165,6 @@ theorem cubicalCycleConnection_conn_cubicalCycleModuleMap (f : X ⟶ Y) [IsPrope
     (cubicalCycleConnection_conn_apply k i _).trans <| Eq.trans ?_ <|
       (cubicalCycleModuleMap_f_apply k f _).symm.trans
         (congrArg _ (cubicalCycleConnection_conn_apply k i α).symm)
-  -- Cycles do not refer to the structure over `k`; use the one on `X` induced by `f`.
-  refine f.induced_over (Spec (.of k)) ?_
-  intro _ _ _
   exact (cubicalCyclesMap_cubicalCyclesConn k f i α).symm
 
 /-- Flat pullback commutes with the retractions onto the refined cubical cycle complexes. -/

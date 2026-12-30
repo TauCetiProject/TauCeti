@@ -216,4 +216,11 @@ lemma simplicialCyclesZeroEquiv_apply (α : simplicialCycles X j 0)
   rw [simplicialCyclesZeroEquiv, AddEquiv.trans_apply, cubicalCyclesZeroEquiv_apply,
     AddEquiv.addSubgroupCongr_apply]
 
+/-- The `0`-simplex over `X` is the `0`-cube over `X`, and the identifications of the simplicial and
+of the cubical cycles on it with the cycles on `X` agree. -/
+lemma simplicialCyclesZeroEquiv_eq_cubicalCyclesZeroEquiv (α : simplicialCycles X j 0) :
+    simplicialCyclesZeroEquiv X j α =
+      cubicalCyclesZeroEquiv X j ⟨α.val, by simpa using α.property⟩ :=
+  (rfl)
+
 end TauCeti.AlgebraicGeometry.Chow

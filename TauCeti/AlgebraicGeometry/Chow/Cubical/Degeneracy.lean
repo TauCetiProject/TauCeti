@@ -10,7 +10,6 @@ import TauCeti.AlgebraicGeometry.AlgebraicCycle.BaseChange
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -337,17 +336,9 @@ theorem cubicalCyclesMap_cubicalCyclesDegen (f : Y ⟶ X) [UniversallyClosed f]
     [LocallyOfFiniteType f] (i : Fin (n + 1)) (α : cubicalCycles Y j n) :
     cubicalCyclesMap f j (n + 1) (cubicalCyclesDegen j i α) =
       cubicalCyclesDegen j i (cubicalCyclesMap f j n α) := by
-  have hN (S : Scheme.{u}) [IsLocallyNoetherian S] (m : ℕ) :
-      IsLocallyNoetherian 𝔸(ULift.{u} (Fin m); S) :=
-    LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin m); S) ↘ S)
-  have hF (S : Scheme.{u}) [S.Over (Spec (.of k))] [LocallyOfFiniteType (S ↘ Spec (.of k))]
-      (m : ℕ) : LocallyOfFiniteType (𝔸(ULift.{u} (Fin m); S) ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType ((𝔸(ULift.{u} (Fin m); S) ↘ S) ≫ S ↘ Spec (.of k)))
   apply Subtype.ext
   rw [coe_cubicalCyclesMap, coe_cubicalCyclesDegen, coe_cubicalCyclesDegen, coe_cubicalCyclesMap]
-  refine f.induced_over (Spec (.of k)) ?_
-  intro _ _ _
-  exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_cubeForget i f) 1 _
+  exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_cubeForget i f) _
 
 /-- **Faces of degenerate cycles in the other coordinates.** A face in a coordinate other than the
 dummy coordinate of a degeneracy commutes with the degeneracy, up to reindexing:
