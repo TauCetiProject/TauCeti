@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.RingTheory.AdicCompletion.Basic
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Algebra.Module.Torsion.ScalarAction
 import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
@@ -200,12 +201,12 @@ theorem exists_smul_inverseLimit_eq {a : R} [IsPrecomplete (Ideal.span {a}) R]
   refine ⟨b, inverseLimit_ext 0 fun n _ ↦ ?_⟩
   -- The limit `b` agrees with `c n` modulo `a ^ n`, which kills `t n`.
   have hmem := hb n
-  rw [smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow, Ideal.mem_span_singleton'] at hmem
-  obtain ⟨d, hd⟩ := hmem
+  rw [smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow] at hmem
   have htn := pow_apply_inverseLimit_coe_add t 0 n
   rw [Nat.zero_add, ht₀, ← map_pow, Module.algebraMap_end_apply] at htn
-  rw [Submodule.coe_smul, Pi.smul_apply, ← hc, ← sub_eq_zero, ← neg_sub, neg_eq_zero, ← sub_smul,
-    ← hd, mul_smul, htn, smul_zero]
+  rw [Submodule.coe_smul, Pi.smul_apply, ← hc]
+  simpa only [RingHom.id_apply] using ((RingHom.id R).smul_eq_of_sub_mem_span hmem
+    (by simpa only [Set.forall_mem_singleton, RingHom.id_apply] using htn)).symm
 
 end Precomplete
 
