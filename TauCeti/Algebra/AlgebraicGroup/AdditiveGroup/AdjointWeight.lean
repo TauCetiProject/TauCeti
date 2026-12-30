@@ -79,23 +79,34 @@ theorem mem_adjointWeightSpace_pow (hx : x.HasConjugationWeight π α) {n : ℕ}
     rw [Derivation.mapValue_cotangentLinearEquiv,
       Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearMap.comp_apply,
       AlgHom.toLinearMap_apply, hD, Algebra.ofId_apply]
+  -- Conjugation of a tangent vector by a point is the gauge action for the zero derivation. So the
+  -- claim is an equality of two convolution products.
   rw [BialgHom.mem_adjointWeightSpace_iff_adDerivation,
     Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm, ← Derivation.zero_pointGauge,
-    Derivation.pointGauge_eq_iff, Derivation.coe_zero_linearMap, LinearMap.zero_comp, toConv_zero,
-    eq_comm, sub_eq_zero]
+    Derivation.pointGauge_eq_iff]
+  rw [Derivation.coe_zero_linearMap, LinearMap.zero_comp, toConv_zero, eq_comm, sub_eq_zero]
   refine ofConv_injective (LinearMap.ext fun a ↦ ?_)
   let r := Coalgebra.Repr.arbitrary R a
   rw [LinearMap.convMul_apply, LinearMap.convMul_apply, ← r.eq]
   simp only [map_sum, TensorProduct.map_tmul, LinearMap.mul'_apply, LinearMap.comp_apply,
     Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply, AlgHom.toLinearMap_apply,
     BialgHom.coe_toAlgHom, algEquivSelf_derivation_smul_apply]
-  simp only [hE]
+  simp only [hE, mul_comm (π _) (algebraMap R _ _), mul_comm (MonoidAlgebra.single _ _)
+    (algebraMap R _ _), ← Algebra.smul_def, smul_mul_assoc]
   -- Compare the coefficients of every character `m`.
+  have key (m : X) :
+      ∑ i ∈ r.index, coeff R n (x (r.right i)) * Comodule.monoidCoeff R X m (π (r.left i)) =
+        ∑ i ∈ r.index, coeff R n (x (r.left i)) *
+          Comodule.monoidCoeff R X m (MonoidAlgebra.single (α ^ n) 1 * π (r.right i)) := by
+    have h := LinearMap.congr_fun (congrArg WithConv.ofConv
+      (hx.convPrecomp_mul_convPrecomp_coeff (Comodule.monoidCoeff R X m) n)) a
+    simp only [LinearMap.convMul_apply, ← r.eq, map_sum, TensorProduct.map_tmul,
+      LinearMap.mul'_apply, CoalgHom.convPrecomp_apply_ofConv, LinearMap.comp_apply,
+      LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom, LinearMap.mulLeft_apply] at h
+    simpa only [mul_comm (coeff R n (x (r.right _)))] using h
   ext m
-  have h := LinearMap.congr_fun (congrArg WithConv.ofConv
-    (hx.convPrecomp_mul_convPrecomp_coeff (Comodule.monoidCoeff R X m) n)) a
-  simp only [LinearMap.convMul_apply, ← r.eq] at h
-  simpa [MonoidAlgebra.coeff_sum, mul_comm, mul_assoc, mul_left_comm] using h
+  simp only [← Comodule.monoidCoeff_apply, map_sum, map_smul, smul_eq_mul]
+  exact key m
 
 /-- If a diagonalizable group acts on a homomorphism `x : 𝔾ₐ → G` through the character `α`, then
 the image of the differential of `x` lies in the weight space of `α` on `Lie G`. -/
@@ -148,18 +159,9 @@ theorem dualCotangentMap_injective [IsDomain R] (hx : x.HasConjugationWeight π 
     (hne : x ≠ (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H)) :
     Function.Injective (Derivation.dualCotangentMap x) := by
   classical
-  have h0 (a : H) : coeff R 0 (x a) = Coalgebra.counit (R := R) a := by
-    rw [coeff_zero_eq_counit, CoalgHomClass.counit_comp_apply]
   have hex : ∃ n ≠ 0, ∃ a, coeff R n (x a) ≠ 0 := by
-    by_contra! hc
-    refine hne (BialgHom.ext fun a ↦ (monomialBasis R).ext_elem fun n ↦ ?_)
-    rw [← Module.Basis.coord_apply, ← Module.Basis.coord_apply, ← coeff_eq_coord,
-      BialgHom.comp_apply, Bialgebra.counitBialgHom_apply, Bialgebra.unitBialgHom_apply]
-    by_cases hn : n = 0
-    · subst hn
-      rw [h0, coeff_zero_eq_counit, Bialgebra.counit_algebraMap]
-    · rw [hc n hn, Algebra.algebraMap_eq_smul_one, map_smul, ← pow_zero (SymmetricAlgebra.ι R R 1),
-        coeff_pow, ite_eq_right (Ne.symm hn), smul_zero]
+    simpa only [ne_eq, BialgHom.eq_unitBialgHom_comp_counitBialgHom_iff_coeff_eq_zero, not_forall,
+      exists_prop] using hne
   obtain ⟨hn, a, ha⟩ := Nat.find_spec hex
   obtain ⟨D, hD⟩ := x.exists_dual_cotangentSpace_eq_coeff hn fun m hm hlt a ↦ by
     by_contra hc

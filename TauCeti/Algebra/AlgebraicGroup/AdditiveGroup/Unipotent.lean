@@ -45,6 +45,8 @@ some `d`, the `(d + 1)`-st power of the difference vanishes.
 
 ## Main results
 
+* `BialgHom.eq_unitBialgHom_comp_counitBialgHom_iff_coeff_eq_zero`: a homomorphism `𝔾ₐ → G` is
+  trivial exactly when all its coefficients in positive degrees vanish.
 * `TauCeti.AdditiveGroup.coactComponent_coactComponent`: the divided-power components compose by
   the binomial rule `Nᵢ ∘ Nⱼ = (i + j choose i) Nᵢ₊ⱼ`.
 * `TauCeti.AdditiveGroup.exists_coactFiltration_eq_top`: the filtration of a finitely generated
@@ -140,6 +142,26 @@ in `a * b` is the sum of the products of the coefficient of `xⁱ` in `a` with t
 theorem coeff_mul (n : ℕ) (a b : SymmetricAlgebra R R) :
     coeff R n (a * b) = ∑ ij ∈ Finset.antidiagonal n, coeff R ij.fst a * coeff R ij.snd b := by
   simp_rw [← coeff_equivPolynomial, map_mul, Polynomial.coeff_mul]
+
+variable {R} in
+/-- A homomorphism `𝔾ₐ → G` is trivial exactly when all its coefficients in positive degrees
+vanish. -/
+theorem _root_.BialgHom.eq_unitBialgHom_comp_counitBialgHom_iff_coeff_eq_zero {H : Type*}
+    [Semiring H] [Bialgebra R H] {x : H →ₐc[R] SymmetricAlgebra R R} :
+    x = (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H) ↔
+      ∀ n ≠ 0, ∀ a, coeff R n (x a) = 0 := by
+  have hC (n : ℕ) (r : R) :
+      coeff R n (algebraMap R (SymmetricAlgebra R R) r) = if n = 0 then r else 0 := by
+    rw [← coeff_equivPolynomial, AlgEquiv.commutes, Polynomial.algebraMap_eq, Polynomial.coeff_C]
+  refine ⟨fun h n hn a ↦ ?_, fun h ↦ BialgHom.ext fun a ↦ equivPolynomial.injective ?_⟩
+  · rw [h, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply, Bialgebra.unitBialgHom_apply, hC,
+      ite_eq_right hn]
+  · ext n
+    rw [coeff_equivPolynomial, coeff_equivPolynomial, BialgHom.comp_apply,
+      Bialgebra.counitBialgHom_apply, Bialgebra.unitBialgHom_apply, hC]
+    split_ifs with hn
+    · rw [hn, coeff_zero_eq_counit, CoalgHomClass.counit_comp_apply]
+    · exact h n hn a
 
 /-- **The coefficient functionals are a divided-power system.** Pairing the `i`-th and `j`-th
 coefficients across the comultiplication returns `(i + j choose i)` times the `(i + j)`-th
