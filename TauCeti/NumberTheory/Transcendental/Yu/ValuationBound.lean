@@ -14,10 +14,10 @@ import TauCeti.NumberTheory.Padics.Factorial
 
 `TauCeti.Yu.exists_exp_neg_le_mul_norm_prod_zpow_sub_one_of_finrank_adjoin` bounds
 `‖Ψ‖`, `Ψ = ∏ j, σ(β_j) ^ b_j - 1`, from below at some stage `J`, provided the first analytic term
-is smaller than the arithmetic bound at every stage. Both sides of that comparison, and the lower
-bound itself, still contain `p`-adic norms of factorials and powers of the radius `c = p ^ θ`. This
-file removes them, so that the two stage inequalities assumed and the conclusion are inequalities
-between real parameters:
+is smaller than the arithmetic bound at every stage. The first analytic term in that comparison,
+and the lower bound itself, still contain `p`-adic norms of factorials and powers of the radius
+`c = p ^ θ`. This file removes them, so that the two stage inequalities assumed and the conclusion
+are inequalities between real parameters; the arithmetic exponent `Z_J` is unchanged:
 
 * **Legendre's bounds.** `p ^ (-m / (p - 1)) ≤ ‖m!‖` (`Padic.rpow_neg_div_le_norm_factorial`)
   and `‖m!‖ ≤ p ^ (Nat.log p m + 1 - m / (p - 1))`
@@ -26,9 +26,12 @@ between real parameters:
 * **The coefficient `b_n`.** The hypothesis `p ^ (-θ) ≤ Ξ ‖b_n‖` already present gives
   `‖b_n‖⁻¹ ≤ Ξ c`, so `b_n` leaves the lower bound.
 
-The result, `TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_finrank_adjoin`, says: under the
-height, Kummer-degree, root-of-unity and norm hypotheses of the lower bound, if at every stage
-`J < J₀`
+The result, `TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_finrank_adjoin`, says: under all
+the hypotheses of the lower bound, namely its height, Kummer-degree, root-of-unity and norm
+hypotheses, and its parameter inequalities (the bound `L_n < q ^ J₀`, the cross-term bounds by `A`
+and `A' J`, the monotonicity of `T`, the bounds `1 ≤ Ξ` and `p ^ (-θ) ≤ Ξ ‖b_n‖`, the last-stage
+counting inequality, the initial equation deficit with `c₀ > 1`, and the bounds on `Θ`), if at
+every stage `J < J₀`
 
 `log C + E_J log p < -ρ Z_J`, where
 `E_J = (L₀ + 1)(L₋₁ + 1)(θ + 1 / (p - 1))`
@@ -44,14 +47,16 @@ with `Z_J` the arithmetic exponent defined in the docstring of
 then `p ^ (-U) < ‖Ψ‖`. Since the norm of `K` extends that of `ℚ_p`, `-log ‖Ψ‖ / log p` is the
 valuation of `Ψ` normalized by `ord_p p = 1` (it is `ord_𝔭 Ψ / e` for a prime `𝔭` of ramification
 index `e`), so this is the conclusion `ord_p Ψ < U` of Yu's Proposition 2.1. It is obtained
-conditionally on the two stage inequalities above, which replace Yu's own parameter inequalities;
-deriving the stage inequalities from Yu's parameter inequalities is not done here.
+conditionally on the two stage inequalities above together with the inherited parameter
+inequalities just listed, which replace Yu's own parameter inequalities; deriving them from Yu's
+parameter inequalities is not done here.
 
 ## Main results
 
 * `TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_finrank_adjoin`: the conclusion
-  `ord_p Ψ < U` of Yu's Proposition 2.1, conditionally on two real stage inequalities that
-  replace Yu's parameter inequalities.
+  `ord_p Ψ < U` of Yu's Proposition 2.1, conditionally on two real stage inequalities and the
+  parameter inequalities inherited from the lower bound (counting, initial deficit, `L_n < q ^ J₀`,
+  cross terms, `Θ`), which together replace Yu's parameter inequalities.
 
 ## References
 
@@ -187,8 +192,10 @@ which bounds the first analytic term of stage `J`, and that
 
 Then `p ^ (-U) < ‖Ψ‖` for `Ψ = ∏ j, σ(β_j) ^ b_j - 1`: the valuation of `Ψ`, normalized by
 `ord_p p = 1`, is less than `U`. This is the conclusion of Yu 1990, Proposition 2.1, conditionally
-on the two stage inequalities in place of Yu's parameter inequalities; deriving the stage
-inequalities from Yu's parameter inequalities is not done here. -/
+on the two stage inequalities together with the parameter inequalities inherited from the lower
+bound (the counting inequality `hcount`, the initial deficit `hdeficit` with `c₀ > 1`,
+`L_n < q ^ J₀`, the cross-term bounds `hA` and `hA'`, and the bounds `hΘ` and `hΘe`), in place of
+Yu's parameter inequalities; deriving these from Yu's parameter inequalities is not done here. -/
 theorem rpow_neg_lt_norm_prod_zpow_sub_one_of_finrank_adjoin
     [CompleteSpace K]
     {E F : Type*} [Field E] [NumberField E] [Field F] [NumberField F] [Algebra E F]
