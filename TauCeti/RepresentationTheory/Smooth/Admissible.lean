@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Field.Basic
-public import TauCeti.RepresentationTheory.Smooth.Averaging
-public import TauCeti.RepresentationTheory.Smooth.Basic
-import Mathlib.Analysis.Normed.Group.Bounded
-import Mathlib.Analysis.Normed.MulAction
 import Mathlib.RingTheory.Finiteness.Prod
+public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
@@ -70,9 +66,6 @@ meant for locally profinite groups: a group with no compact open subgroup impose
   is admissible.
 * `Representation.IsAdmissible.of_forall_not_isCompact`: for a group with no compact open
   subgroup, every smooth representation is admissible.
-* `Representation.exists_forall_sum_norm_smoothAverage_le`: over a normed field, the compressions
-  `e_C ρ(g)` of the operators of an admissible representation to `V^C` are bounded for `g` in a
-  compact set.
 
 ## References
 
@@ -414,58 +407,5 @@ theorem isAdmissible_iff_finite_of_isTrivial [ρ.IsTrivial]
   have := h.finite_invariants U hU
   rw [Module.Finite.iff_fg, invariants_eq_top] at this
   exact Module.finite_def.2 this
-
-/-! ### Compressions to the invariants -/
-
-section Compression
-
-open Module TauCeti
-
-variable {k G V : Type*} [NormedField k] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [AddCommGroup V] [Module k V] (ρ : Representation k G V)
-
-/-- **Compressions to the invariants are bounded on compact sets.** Let `ρ` be admissible, `C` a
-compact open subgroup with averaging projector `e_C`, and `K` a compact subset of the group. There
-are vectors `x i` spanning `V^C` and a constant `B` such that, for every linear form `φ` and every
-`g ∈ K`, the sum of the `‖φ (e_C ρ(g) (x i))‖` is at most `B` times the sum of the `‖φ (x i)‖`. For
-every `v ∈ V^C`, `‖φ v‖` is at most a constant times this last sum. -/
-theorem exists_forall_sum_norm_smoothAverage_le [IsAdmissible ρ] (C : OpenSubgroup G)
-    [CompactSpace (C : Subgroup G)] (hC : HasUnitProOrder k (C : Subgroup G)) {K : Set G}
-    (hK : IsCompact K) :
-    ∃ (d : ℕ) (x : Fin d → V) (B : ℝ), 0 ≤ B ∧ (∀ i, ∀ c ∈ C, ρ c (x i) = x i) ∧
-      (∀ v, (∀ c ∈ C, ρ c v = v) → ∃ A : ℝ, 0 ≤ A ∧ ∀ φ : Dual k V, ‖φ v‖ ≤ A * ∑ i, ‖φ (x i)‖) ∧
-      ∀ φ : Dual k V, ∀ g ∈ K,
-        ∑ i, ‖φ (smoothAverage (ρ.comp (C : Subgroup G).subtype) hC (ρ g (x i)))‖ ≤
-          B * ∑ i, ‖φ (x i)‖ := by
-  set σ := ρ.comp (C : Subgroup G).subtype
-  have : Module.Finite k (invariants σ) :=
-    IsAdmissible.finite_invariants C (isCompact_iff_compactSpace.2 ‹_›)
-  -- The sum `N w` of the coordinates of `w ∈ V^C` in a basis bounds every linear form at `w`.
-  let e := finBasis k (invariants σ)
-  let N (w : invariants σ) : ℝ := ∑ j, ‖e.repr w j‖
-  have hN0 (w) : 0 ≤ N w := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  have hN (φ : Dual k V) (w : invariants σ) : ‖φ w‖ ≤ N w * ∑ j, ‖φ (e j)‖ := by
-    conv_lhs => rw [← e.sum_repr w]
-    rw [Submodule.coe_sum, map_sum, Finset.sum_mul]
-    refine norm_sum_le_of_le _ fun j _ ↦ ?_
-    rw [Submodule.coe_smul, map_smul, norm_smul]
-    exact mul_le_mul_of_nonneg_left (Finset.single_le_sum (f := fun j ↦ ‖φ (e j)‖)
-      (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ j)) (norm_nonneg _)
-  let P (g : G) (i) : invariants σ :=
-    ⟨smoothAverage σ hC (ρ g (e i)), smoothAverage_apply_mem_invariants _ _ _⟩
-  have hcont : Continuous fun g ↦ ∑ i, N (P g i) :=
-    continuous_finsetSum _ fun i _ ↦
-      ((ρ.isLocallyConstant_orbit (e i : V)).comp fun w ↦
-        N ⟨smoothAverage σ hC w, smoothAverage_apply_mem_invariants _ _ _⟩).continuous
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn hcont.continuousOn
-  refine ⟨_, fun i ↦ e i, max B 0, le_max_right _ _, fun i c hc ↦ (e i).property ⟨c, hc⟩,
-    fun v hv ↦ ⟨N ⟨v, fun c ↦ hv c c.property⟩, hN0 _, fun φ ↦ hN φ ⟨v, _⟩⟩, fun φ g hg ↦ ?_⟩
-  calc _ ≤ (∑ i, N (P g i)) * ∑ j, ‖φ (e j)‖ := by
-        rw [Finset.sum_mul]
-        exact Finset.sum_le_sum fun i _ ↦ hN φ (P g i)
-    _ ≤ _ := mul_le_mul_of_nonneg_right ((le_abs_self _).trans ((hB g hg).trans (le_max_left _ _)))
-        (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
-
-end Compression
 
 end Representation

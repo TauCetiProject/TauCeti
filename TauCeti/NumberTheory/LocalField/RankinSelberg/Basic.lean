@@ -178,7 +178,6 @@ theorem exists_mul_blockEmbedding_eq_mul_transvectionUnit (h : m + j < n + 1) (g
     ∃ u ∈ upperUnitriangularGroup (Fin (n + 1)) R,
       u * blockEmbedding h.le g x = blockEmbedding h.le g x * transvectionUnit hbp y ∧
         ∑ i : Fin n, u i.castSucc i.succ = x r a * y := by
-  have hbm : (b : ℕ) < m := hb ▸ a.isLt
   have hpv : (p.succ : ℕ) = m + r + 1 := by rw [Fin.val_succ, hp]
   set M := (blockEmbedding h.le g x : Matrix (Fin (n + 1)) (Fin (n + 1)) R) with hM
   -- From the row `p.succ` on, the rows of `M` are unit vectors.
@@ -221,12 +220,10 @@ theorem exists_mul_blockEmbedding_eq_mul_transvectionUnit (h : m + j < n + 1) (g
     · simp
     · simp [Matrix.one_apply_ne hk.symm, hk]
   · rw [Finset.sum_eq_single p (fun i _ hi ↦ ?_) (by simp)]
-    · rw [hU.coe_toGL, hUapp, Matrix.one_apply_ne p.castSucc_lt_succ.ne, ite_eq_left rfl, zero_add,
-        hM, coe_blockEmbedding_apply, dite_eq_left hbm, dite_eq_right (by simp [hp]),
-        dite_eq_left (by simp [hp])]
-      exact congr_arg (· * y) (congr_arg₂ x (Fin.ext (by simp [hp])) (Fin.ext hb))
-    · rw [hU.coe_toGL, hUapp, Matrix.one_apply_ne i.castSucc_lt_succ.ne, ite_eq_right, add_zero]
-      exact fun h ↦ hi (Fin.succ_injective _ h)
+    · have hMpb : M p.castSucc b = x r a := by
+        simp [hM, coe_blockEmbedding_apply, hp, hb]
+      simp [hUapp, hMpb, Matrix.one_apply_ne p.castSucc_lt_succ.ne]
+    · simp [hUapp, hi, Matrix.one_apply_ne i.castSucc_lt_succ.ne]
 
 end BlockEmbedding
 

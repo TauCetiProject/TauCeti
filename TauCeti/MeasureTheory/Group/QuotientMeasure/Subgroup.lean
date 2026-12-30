@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
-import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.OrbitCutoff.ModularCharacter
 import TauCeti.MeasureTheory.Measure.Haar.Unique
@@ -51,9 +50,6 @@ invariance of a measure `ρ` on `H \ G` is
 * `Subgroup.ae_integrable_smul_out`, `Subgroup.integrable_integral_smul_out`: for an integrable
   function, the inner integral of the formula exists almost everywhere and is integrable.
 * `Subgroup.smulInvariantMeasure_quotientMeasure`: right invariance.
-* `Subgroup.continuous_out_of_forall_mul_eq`, `Subgroup.continuous_uncurry_out_of_forall_mul_eq`: a
-  continuous left `H`-invariant function on `G`, possibly with a parameter, is continuous on
-  `H \ G`.
 * `Subgroup.integral_out_mul_eq_self`: for a right invariant measure on `H \ G`, integrals over
   `H \ G` of left `H`-invariant functions are invariant under right translation of the function.
 * `Subgroup.isMulRightInvariant_orbitUnfold`: conversely, a right invariant measure on `H \ G`
@@ -90,28 +86,6 @@ instance isMulRightInvariant_orbitUnfold {G : Type*} [Group G] [MeasurableSpace 
   refine ⟨fun g ↦ ?_⟩
   simpa only [op_smul_eq_mul] using
     (measurePreserving_smul (MulOpposite.op g) (ν.orbitUnfold ρ)).map_eq
-
-/-- A continuous function on `G × Y` that is left `H`-invariant in the first variable is continuous
-as a function on `(H \ G) × Y`. -/
-@[to_additive /-- A continuous function on `G × Y` that is left `H`-invariant in the first variable
-is continuous as a function on `(H \ G) × Y`. -/]
-theorem continuous_uncurry_out_of_forall_mul_eq {G X Y : Type*} [Group G] [TopologicalSpace G]
-    [ContinuousMul G] [TopologicalSpace X] [TopologicalSpace Y] (H : Subgroup G) {f : G → Y → X}
-    (hf : ∀ (h : H) (g : G), f (h * g) = f g) (hc : Continuous fun p : G × Y ↦ f p.1 p.2) :
-    Continuous fun p : orbitRel.Quotient H G × Y ↦ f p.1.out p.2 := by
-  have hq : IsOpenQuotientMap (Quotient.mk (orbitRel H G)) := isOpenQuotientMap_quotientMk
-  refine (hq.prodMap (.id (X := Y))).isQuotientMap.continuous_iff.2 (hc.congr fun p ↦ ?_)
-  exact (congr_fun (QuotientGroup.apply_out_mk_rightRel (fun h hh ↦ hf ⟨h, hh⟩) p.1) p.2).symm
-
-/-- A continuous left `H`-invariant function on `G` is continuous as a function on `H \ G`. -/
-@[to_additive /-- A continuous left `H`-invariant function on `G` is continuous as a function on
-`H \ G`. -/]
-theorem continuous_out_of_forall_mul_eq {G X : Type*} [Group G] [TopologicalSpace G]
-    [ContinuousMul G] [TopologicalSpace X] (H : Subgroup G) {f : G → X}
-    (hf : ∀ (h : H) (g : G), f (h * g) = f g) (hc : Continuous f) :
-    Continuous fun q : orbitRel.Quotient H G ↦ f q.out :=
-  isOpenQuotientMap_quotientMk.isQuotientMap.continuous_iff.2
-    (hc.congr fun g ↦ (QuotientGroup.apply_out_mk_rightRel (fun h hh ↦ hf ⟨h, hh⟩) g).symm)
 
 /-- **Right translation of an integral over `H \ G`**: for a right invariant measure on `H \ G` and
 a left `H`-invariant function `f` on `G`, the integral over `H \ G` of a right translate of `f` is

@@ -14,7 +14,6 @@ public import TauCeti.NumberTheory.LocalField.Uniformizer
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecificLimits.BilateralGeometric
 import TauCeti.Data.Int.Sign
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.LocalField.Haar.Character
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.LocalField.Units.Shell
@@ -91,20 +90,11 @@ theorem iUnion_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
   let a (i : m) : ℤ := (normalizedValuation F (t i)).toAdd
   let s (i : m) : Fˣ := t i / π ^ a i
   have hs : GeneralLinearGroup.diagonal s ∈ integralGL 𝒪[F] F m := by
-    have hv (i) : (normalizedValuation F (s i)).toAdd = 0 := by
+    refine diagonal_mem_integralGL_integer_iff.2 fun i ↦ ?_
+    have hv : (normalizedValuation F (s i)).toAdd = 0 := by
       rw [map_div, normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ)]
       simp [a]
-    have hmem (r : m → Fˣ) (hr : ∀ i, (normalizedValuation F (r i)).toAdd = 0) (i j : m) :
-        (GeneralLinearGroup.diagonal r : Matrix m m F) i j ∈ 𝒪[F] := by
-      rw [GeneralLinearGroup.coe_diagonal_apply, diagonal_apply]
-      split_ifs
-      · rw [Valuation.mem_integer_iff, valuation_eq_uniformizer_zpow, hr, zpow_zero]
-      · exact zero_mem _
-    rw [integralGL, GeneralLinearGroup.mem_range_map_iff_of_injective Subtype.val_injective]
-    refine ⟨fun i j ↦ ⟨⟨_, hmem s hv i j⟩, Algebra.algebraMap_ofSubsemiring_apply ..⟩,
-      fun i j ↦ ?_⟩
-    rw [← map_inv]
-    exact ⟨⟨_, hmem s⁻¹ (fun i ↦ by simp [hv]) i j⟩, Algebra.algebraMap_ofSubsemiring_apply ..⟩
+    rw [valuation_eq_uniformizer_zpow, hv, zpow_zero]
   refine Set.mem_iUnion.2 ⟨a, _, mul_mem hs hk, Quotient.sound ⟨⟨u, hu⟩⁻¹, ?_⟩⟩
   have : (fun i ↦ π ^ a i) * s = t := funext fun i ↦ mul_div_cancel _ _
   rw [← this, map_mul]
@@ -188,10 +178,14 @@ theorem exists_forall_lintegral_lt_top {π : Fˣ} (hπ : IsUniformizer F π)
         · rintro _ ⟨k, hk, rfl⟩
           exact hf a k hk
         · rw [setLIntegral_const]
-          calc _ ≤ _ := mul_le_mul_right ((hB a _ fun i ↦ Finset.single_le_sum
-                (f := fun i ↦ (a i).natAbs) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans
-                (mul_le_mul_left (pow_le_pow_left (ENNReal.coe_le_coe.2 (le_max_left B 1)) _) _)) _
-            _ = _ := by ring
+          have hcell : ρ (iwasawaCell π a) ≤
+              ((max B 1 : ℝ≥0) : ℝ≥0∞) ^ (∑ i, (a i).natAbs) * ρ (iwasawaCell π 0) := by
+            refine (hB a _ fun i ↦ Finset.single_le_sum_of_canonicallyOrdered
+              (f := fun i ↦ (a i).natAbs) (Finset.mem_univ i)).trans ?_
+            gcongr
+            exact le_max_left B 1
+          grw [hcell]
+          exact le_of_eq (by ring)
     _ = A * ρ (iwasawaCell π 0) * ∏ _i : m, ∑' k : ℤ,
           if c ≤ k then (((max B 1 * M) ^ k.natAbs * w ^ k : ℝ≥0) : ℝ≥0∞) else 0 := by
         rw [ENNReal.tsum_mul_left, ENNReal.prod_tsum]
@@ -229,11 +223,13 @@ theorem exists_forall_lintegral_lt_top_of_lt {π : Fˣ}
   · rw [h0]
     exact zero_le
   obtain ⟨hc, hle⟩ := hf a k hk h0
+  have hdet : GeneralLinearGroup.absDet (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) ^ σ =
+      ∏ i, (w ^ σ) ^ a i := by
+    simp only [GeneralLinearGroup.absDet_diagonal, map_zpow, ← hw, ← NNReal.finsetProd_rpow]
+    refine Finset.prod_congr rfl fun i _ ↦ ?_
+    rw [← NNReal.rpow_intCast_mul, ← NNReal.rpow_mul_intCast, mul_comm]
   refine hle.trans_eq ?_
-  simp only [hc, ↓reduceIte]
-  simp only [GeneralLinearGroup.absDet_diagonal, map_zpow]
-  rw [← hw, ← ENNReal.ofNNReal_finsetProd, ← ENNReal.coe_mul,
-    Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, mul_assoc, ← NNReal.finsetProd_rpow]
-  simp only [← NNReal.rpow_intCast, ← NNReal.rpow_mul, mul_comm]
+  simp only [hdet, hc, ↓reduceIte, ← Finset.prod_pow_eq_pow_sum, mul_assoc,
+    ← Finset.prod_mul_distrib, ENNReal.coe_mul, ENNReal.ofNNReal_finsetProd]
 
 end TauCeti.UpperUnitriangularQuotient

@@ -16,6 +16,7 @@ import TauCeti.Data.Int.Sign
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.CongruenceSubgroup
 import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.RepresentationTheory.Smooth.Admissible.Compression
 import TauCeti.RepresentationTheory.Whittaker.LocalField
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
@@ -114,13 +115,18 @@ theorem whittakerFunctionals_apply_smoothAverage_diagonal [IsSmooth ρ]
       ρ (GeneralLinearGroup.diagonal b * u * (GeneralLinearGroup.diagonal b)⁻¹)
         (ρ (GeneralLinearGroup.diagonal b) x) := by
     rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, inv_mul_cancel_right]
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, MonoidHom.comp_apply, Subgroup.subtype_apply, hc,
-    map_mul, mul_apply_eq_comp, hfix, hmove, whittakerFunctionals_apply_apply ℓ hconj,
-    AddChar.map_sum_eq_prod, Finset.prod_eq_one, Units.val_one, one_mul]
-  intro i _
-  rw [diagGL_mul_mul_inv_apply]
-  exact hb i _ (by simpa [i.castSucc_lt_succ.ne] using
-        ((mem_subringCongruenceSubgroup_inv_iff ha ha1.le).1 huC).1 i.castSucc i.succ)
+  have hphase : ψ (∑ i : Fin n, (GeneralLinearGroup.diagonal b * u *
+      (GeneralLinearGroup.diagonal b)⁻¹ : GL (Fin (n + 1)) F) i.castSucc i.succ) = 1 := by
+    rw [AddChar.map_sum_eq_prod]
+    refine Finset.prod_eq_one fun i _ ↦ ?_
+    rw [diagGL_mul_mul_inv_apply]
+    exact hb i _ (by simpa [i.castSucc_lt_succ.ne] using
+      ((mem_subringCongruenceSubgroup_inv_iff ha ha1.le).1 huC).1 i.castSucc i.succ)
+  have hcw : ρ c (ρ (GeneralLinearGroup.diagonal t) w) =
+      ρ u (ρ (GeneralLinearGroup.diagonal t) w) := by
+    rw [hc, map_mul, mul_apply_eq_comp, hfix]
+  simp only [LinearMap.comp_apply, MonoidHom.comp_apply, Subgroup.subtype_apply]
+  rw [hcw, hmove, whittakerFunctionals_apply_apply ℓ hconj, hphase, Units.val_one, one_mul]
 
 /-- Given a vector `v` and a neighbourhood `U` of `0`, there are vectors `x i` and constants `A`,
 `B` such that the sum `S(b) = ∑ᵢ ‖W_{x i}(b)‖` bounds `‖W_v(b)‖ / A`, and `S(b t) ≤ B * S(b)` for
@@ -341,7 +347,7 @@ variable {ψ : AddChar F Circle}
 omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
 /-- For a unitary character `ψ`, the absolute value of a Whittaker function is invariant on the left
 under upper unitriangular matrices. -/
-theorem norm_whittakerMap_mul_left (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
+theorem norm_whittakerMap_apply_mul_left (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
     (v : V) {u : GL (Fin (n + 1)) F} (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) F)
     (g : GL (Fin (n + 1)) F) :
     ‖(whittakerMap ℓ v).val (u * g)‖ = ‖(whittakerMap ℓ v).val g‖ := by
@@ -359,7 +365,7 @@ theorem norm_whittakerMap_apply_diagonal (ℓ : ρ.whittakerFunctionals (Circle.
       ‖(whittakerMap ℓ (ρ k v)).val (GeneralLinearGroup.diagonal (t * s))‖ := by
   have hconj := (UpperUnitriangularGroup.diagGLConj t ⟨u, hu⟩).property
   rw [UpperUnitriangularGroup.coe_diagGLConj_apply] at hconj
-  rw [← norm_whittakerMap_mul_left ℓ (ρ k v) hconj, ← whittakerMap_apply_mul_right,
+  rw [← norm_whittakerMap_apply_mul_left ℓ (ρ k v) hconj, ← whittakerMap_apply_mul_right,
     ← whittakerMap_apply_mul_right, map_mul]
   congr 2
   group
@@ -383,8 +389,8 @@ theorem exists_forall_exists_norm_whittakerMap_diagonal_le [IsAdmissible ρ]
   classical
   let S : Finset V := T.biUnion fun v ↦ (hfin (ρ.asModuleEquiv v)).toFinset
   let B₀ : ℝ := 1 + ∑ w ∈ S, B w
-  have hB₀ : 1 ≤ B₀ :=
-    le_add_of_nonneg_right <| Finset.sum_nonneg fun w _ ↦ zero_le_one.trans (hB w)
+  have hB0 (w) : 0 ≤ B w := zero_le_one.trans (hB w)
+  have hB₀ : 1 ≤ B₀ := le_add_of_nonneg_right <| Finset.sum_nonneg fun w _ ↦ hB0 w
   refine ⟨.mk B₀ (zero_le_one.trans hB₀), fun v ↦ ?_⟩
   have hv := (ρ.span_biUnion_range_apply_eq_top hT).ge (Submodule.mem_top (x := v))
   induction hv using Submodule.span_induction with
@@ -396,13 +402,15 @@ theorem exists_forall_exists_norm_whittakerMap_diagonal_le [IsAdmissible ρ]
     refine ⟨.mk (A w * B₀ ^ ∑ i, (normalizedValuation F (s i)).toAdd.natAbs)
       (mul_nonneg (hA w) (by positivity)), fun t ↦ ?_⟩
     rw [norm_whittakerMap_apply_diagonal ℓ _ hu]
+    have hBw : B w ≤ B₀ := (Finset.single_le_sum (fun w _ ↦ hB0 w) hwS).trans
+      (le_add_of_nonneg_left zero_le_one)
+    have hAw := hA w
+    have hBw0 := hB0 w
     calc _ ≤ A w * B₀ ^ ∑ i, (normalizedValuation F ((t * s) i)).toAdd.natAbs :=
-          (h w _).trans <| mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (zero_le_one.trans (hB w))
-            ((Finset.single_le_sum (f := B) (fun w _ ↦ zero_le_one.trans (hB w)) hwS).trans
-              (le_add_of_nonneg_left zero_le_one)) _) (hA w)
+          (h w _).trans (by gcongr)
       _ ≤ A w * B₀ ^ (∑ i, (normalizedValuation F (s i)).toAdd.natAbs +
             ∑ i, (normalizedValuation F (t i)).toAdd.natAbs) := by
-          refine mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hB₀ ?_) (hA w)
+          gcongr
           rw [← Finset.sum_add_distrib]
           refine Finset.sum_le_sum fun i _ ↦ ?_
           rw [Pi.mul_apply, map_mul, toAdd_mul, add_comm]

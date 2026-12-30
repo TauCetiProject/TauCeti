@@ -20,6 +20,7 @@ import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Order.Fin.Antitone
 import TauCeti.RepresentationTheory.Whittaker.Growth
 import TauCeti.Topology.Algebra.AddChar
+import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 
 /-!
@@ -191,10 +192,11 @@ theorem exists_forall_integrable_unequalRankIntegrand (hψ : ψ ≠ 1)
   refine ⟨(hW x₀ hx₀).2.1, ?_⟩
   rw [mul_right_comm (A * A'), mul_right_comm (_ * _), ENNReal.coe_mul,
     ENNReal.coe_toNNReal hD.measure_lt_top.ne, ← setLIntegral_const]
-  refine (setLIntegral_eq_lintegral_of_ae_compl_eq_zero (.of_forall fun x ↦ not_imp_comm.1 fun hx ↦
-    (hW x (left_ne_zero_of_mul (left_ne_zero_of_mul (eNorm_ne_zero.1 hx)))).1)).symm.trans_le
-      (setLIntegral_mono measurable_const fun x _ ↦ enorm_mul_mul_cpow_le (absDet_pos _) ?_ hW'
-        (by simp))
+  rw [← setLIntegral_eq_lintegral_of_ae_compl_eq_zero (s := D) (.of_forall fun x hxD ↦ by
+    by_contra hx
+    exact hxD (hW x (left_ne_zero_of_mul (left_ne_zero_of_mul (eNorm_ne_zero.1 hx)))).1)]
+  refine setLIntegral_mono measurable_const fun x _ ↦
+    enorm_mul_mul_cpow_le (absDet_pos _) ?_ hW' (by simp)
   by_cases hx : (whittakerMap ℓ v).val
       (blockEmbedding h.le (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * k) x) = 0
   · rw [hx, norm_zero]

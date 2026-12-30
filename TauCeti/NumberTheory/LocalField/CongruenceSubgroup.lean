@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.SubringCongruence
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
+import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
@@ -100,11 +101,10 @@ theorem exists_eq_mul_of_mem_subringCongruenceSubgroup [LinearOrder m] {a : F} (
     simp only [hent, ← hb]
     rw [← GeneralLinearGroup.mem_ker_map_quotientMk_iff,
       ← GeneralLinearGroup.mem_ker_map_quotientMk_iff, inv_mem_iff, and_self]
-  obtain ⟨g', rfl⟩ : g ∈ (GeneralLinearGroup.map (n := m) (algebraMap 𝒪[F] F)).range := by
-    rw [GeneralLinearGroup.mem_range_map_iff_of_injective Subtype.val_injective]
-    obtain ⟨h₁, h₂, -⟩ := mem_subringCongruenceSubgroup.1 hg
-    exact ⟨fun i j ↦ ⟨⟨_, h₁ i j⟩, Algebra.algebraMap_ofSubsemiring_apply ..⟩,
-      fun i j ↦ ⟨⟨_, h₂ i j⟩, Algebra.algebraMap_ofSubsemiring_apply ..⟩⟩
+  obtain ⟨g', rfl⟩ : g ∈ HeckeRing.GLn.integralGL 𝒪[F] F m :=
+    have h := mem_subringCongruenceSubgroup.1 hg
+    HeckeRing.GLn.mem_integralGL_integer_iff.2
+      ⟨Subring.mem_matrix.1 h.1, Subring.mem_matrix.1 h.2.1⟩
   obtain ⟨u, hu, huI, hl⟩ :=
     exists_mem_ker_map_quotientMk_isLowerTriangular_inv_mul hI ((hmem g').1 hg)
   refine ⟨GeneralLinearGroup.map (algebraMap 𝒪[F] F) u, ?_, (hmem u).2 huI,
@@ -147,8 +147,8 @@ theorem inv_diagonal_mul_mul_diagonal_mem_subringCongruenceSubgroup [LinearOrder
   · have hsub : c • ((((GeneralLinearGroup.diagonal t)⁻¹ * l * GeneralLinearGroup.diagonal t :
         GL m F) : Matrix m m F) - 1) = ((GeneralLinearGroup.diagonal t)⁻¹ : GL m F) *
           (c • ((l : Matrix m m F) - 1)) * GeneralLinearGroup.diagonal t := by
-      rw [mul_smul_comm, smul_mul_assoc, mul_sub, sub_mul, mul_one, ← Units.val_mul,
-        ← Units.val_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one]
+      simp only [Units.val_mul, mul_smul_comm, smul_mul_assoc, mul_sub, sub_mul, mul_one,
+        Units.inv_mul]
     rw [hsub]
     refine key (fun i j hij ↦ ?_) hl.2.2
     rw [Matrix.smul_apply, (hlow.sub blockTriangular_one) hij, smul_zero]
