@@ -12,15 +12,15 @@ import Mathlib.Topology.Metrizable.ContinuousMap
 import Mathlib.Topology.UniformSpace.CompactConvergence
 import TauCeti.Dynamics.Flow.BrokenOrbit
 import TauCeti.Dynamics.Flow.Lyapunov
+import TauCeti.Dynamics.Flow.OrbitType
 import TauCeti.Dynamics.Flow.Translation
-import TauCeti.Geometry.Manifold.MFDeriv.Curve.Convergence
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path.Convergence
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.Exact
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet
 import TauCeti.Topology.CompactOpen
-import TauCeti.Topology.Separation.Hausdorff
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -240,20 +240,17 @@ private theorem continuous_action (hω : ω.IsNondegenerate)
     ).firstCountableTopology
   have := I.locallyCompactSpace
   have := ChartedSpace.locallyCompactSpace G M
+  have hH' : Continuous fun p : cylinders ω H J Q × ℝ ↦ H p.2 (p.1.val (0, p.2)) :=
+    hH.continuous.comp (by fun_prop : Continuous fun p : cylinders ω H J Q × ℝ ↦
+      (p.2, p.1.val (0, p.2)))
+  refine .sub ?_ (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hH' 0 1)
   refine continuous_iff_seqContinuous.2 fun u v huv ↦ ?_
   have hC1 (w : cylinders ω H J Q) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w.val :=
     w.property.contMDiff.of_le (by simp)
-  have hvel (t : ℝ) := tendsto_tangentBundle_curveVelocity_of_tendsto
-    (u := fun n ↦ (u n).val) (s₀ := 0) (t₀ := t)
-    (fun n ↦ (hC1 (u n)).mdifferentiable one_ne_zero) (hC1 v)
-    ((continuous_subtypeVal.tendsto v).comp huv)
-    (hω.tendstoLocallyUniformlyOn_fderiv_of_tendsto hα hQ hH hJ hJt hf hf_inj huv
-      (v.property.mem (0, t)))
-  have hloop (w : cylinders ω H J Q) : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t ↦ w.val (0, t) :=
-    (hC1 w).comp (contDiff_const.prodMk contDiff_id).contMDiff
-  exact tendsto_neg_pathIntegral_sub_integral (u := fun z : ℕ × ℝ ↦ (u z.1).val (0, z.2))
-    (α.isSmoothForm.of_le (by simp)) hH.continuous (.of_forall fun n ↦ hloop (u n))
-    fun t _ ↦ (hvel t).mono_left (prod_mono_right _ nhdsWithin_le_nhds)
+  exact ((α.isSmoothForm.of_le (by simp)).tendsto_pathIntegral_apply_prodMk (fun n ↦ hC1 (u n))
+    (hC1 v) ((continuous_subtypeVal.tendsto v).comp huv) fun t _ ↦
+      hω.tendstoLocallyUniformlyOn_fderiv_of_tendsto hα hQ hH hJ hJt hf hf_inj huv
+        (v.property.mem (0, t))).neg
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **The action does not increase along a Floer cylinder.** -/
@@ -322,22 +319,16 @@ private theorem finite_setOf_cylinderFlow_eq [CompactSpace (cylinders ω H J Q)]
       ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         (∀ t, x' t ∈ Q) → x' 0 = p → x' = x) :
     {u : cylinders ω H J Q | ∀ c, cylinderFlow ω H J Q c u = u}.Finite := by
-  have hclosed : IsClosed {u : cylinders ω H J Q | ∀ c, cylinderFlow ω H J Q c u = u} :=
-    TauCeti.isClosed_forall_eq (fun c ↦ (cylinderFlow ω H J Q).continuous_toFun c)
-      fun _ ↦ continuous_id
   -- Near a rest point `u`, every rest point has the same orbit, hence is `u`.
-  have hloc (u : cylinders ω H J Q) (hu : ∀ c, cylinderFlow ω H J Q c u = u) :
-      {v | (∀ c, cylinderFlow ω H J Q c v = v) → v = u} ∈ 𝓝 u := by
-    have hev := (((continuous_eval_const ((0 : ℝ), (0 : ℝ))).comp
-      continuous_subtypeVal).tendsto u).eventually
-        (hiso _ (mem_periodicSolutions_of_cylinderFlow_eq hu) fun t ↦ u.property.mem _)
-    filter_upwards [hev] with v hv hvfix
-    have h := hv _ (mem_periodicSolutions_of_cylinderFlow_eq hvfix) (fun t ↦ v.property.mem _) rfl
-    refine Subtype.ext (ContinuousMap.ext fun ⟨s, t⟩ ↦ ?_)
-    rw [forall_cylinderFlow_eq_iff.1 hvfix, forall_cylinderFlow_eq_iff.1 hu]
-    exact congrFun h t
-  exact hclosed.isCompact.finite (.of_nhdsWithin fun u hu ↦
-    le_pure_iff.2 (eventually_nhdsWithin_iff.2 (hloc u hu)))
+  refine Flow.finite_setOf_forall_apply_eq _ fun u hu ↦ ?_
+  have hev := (((continuous_eval_const ((0 : ℝ), (0 : ℝ))).comp
+    continuous_subtypeVal).tendsto u).eventually
+      (hiso _ (mem_periodicSolutions_of_cylinderFlow_eq hu) fun t ↦ u.property.mem _)
+  filter_upwards [hev] with v hv hvfix
+  have h := hv _ (mem_periodicSolutions_of_cylinderFlow_eq hvfix) (fun t ↦ v.property.mem _) rfl
+  refine Subtype.ext (ContinuousMap.ext fun ⟨s, t⟩ ↦ ?_)
+  rw [forall_cylinderFlow_eq_iff.1 hvfix, forall_cylinderFlow_eq_iff.1 hu]
+  exact congrFun h t
 
 omit [I.Boundaryless] in
 /-- **A Floer cylinder runs between two rest points**, if there are finitely many of them: the

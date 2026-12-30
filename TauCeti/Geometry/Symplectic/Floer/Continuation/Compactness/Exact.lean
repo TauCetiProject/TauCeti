@@ -8,14 +8,16 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
-import Mathlib.Analysis.SpecialFunctions.Sigmoid
 import Mathlib.Topology.Metrizable.ContinuousMap
 import Mathlib.Topology.UniformSpace.CompactConvergence
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic.EReal
 import TauCeti.Dynamics.Flow.BrokenOrbit
 import TauCeti.Dynamics.Flow.Lyapunov
+import TauCeti.Dynamics.Flow.OrbitType
 import TauCeti.Dynamics.Flow.Translation
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Deriv
-import TauCeti.Geometry.Manifold.MFDeriv.Curve.Convergence
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path.Convergence
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Homotopy
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.Exact
@@ -26,7 +28,6 @@ import TauCeti.Topology.CompactOpen
 import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Instances.EReal.Clamp
 import TauCeti.Topology.Instances.EReal.Flow
-import TauCeti.Topology.Separation.Hausdorff
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -119,9 +120,9 @@ private theorem shiftPoint_top (z : ℝ × ℝ) : shiftPoint r ⊤ z = ((r : ℝ
 
 private theorem contDiff_shiftPoint : ContDiff ℝ (⊤ : ℕ∞) (shiftPoint r σ) := by
   induction σ with
-  | bot => exact contDiff_const.prodMk contDiff_snd
-  | coe c => exact contDiff_id.add contDiff_const
-  | top => exact contDiff_const.prodMk contDiff_snd
+  | bot => simpa only [funext shiftPoint_bot] using contDiff_const.prodMk contDiff_snd
+  | coe c => simpa only [funext (shiftPoint_coe c)] using contDiff_fun_id.add contDiff_const
+  | top => simpa only [funext shiftPoint_top] using contDiff_const.prodMk contDiff_snd
 
 private theorem shiftPoint_add_coe (c : ℝ) (z : ℝ × ℝ) :
     shiftPoint r (σ + c) z = shiftPoint r σ (z + (c, 0)) := by
@@ -537,17 +538,10 @@ private theorem IsHomotopyData.continuous_action (h : IsHomotopyData ω α r G J
   · refine continuous_iff_seqContinuous.2 fun x y hxy ↦ ?_
     have hC1 (w : cylinders ω r G J Q) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w.val.2 :=
       w.property.contMDiff.of_le (by simp)
-    have hvel (t : ℝ) := tendsto_tangentBundle_curveVelocity_of_tendsto
-      (u := fun n ↦ (x n).val.2) (s₀ := 0) (t₀ := t)
-      (fun n ↦ (hC1 (x n)).mdifferentiable one_ne_zero) (hC1 y)
+    exact ((α.isSmoothForm.of_le (by simp)).tendsto_pathIntegral_apply_prodMk
+      (fun n ↦ hC1 (x n)) (hC1 y)
       (((continuous_snd.comp continuous_subtypeVal).tendsto y).comp hxy)
-      ((h.tendstoC1 hxy).2 _ (y.property.mem (0, t)))
-    have hloop (w : cylinders ω r G J Q) : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t ↦ w.val.2 (0, t) :=
-      (hC1 w).comp (contDiff_const.prodMk contDiff_id).contMDiff
-    simpa [comp_def] using tendsto_neg_pathIntegral_sub_integral (H := fun _ _ ↦ 0)
-      (u := fun z : ℕ × ℝ ↦ (x z.1).val.2 (0, z.2)) (α.isSmoothForm.of_le (by simp))
-      continuous_const (.of_forall fun n ↦ hloop (x n))
-      fun t _ ↦ (hvel t).mono_left (prod_mono_right _ nhdsWithin_le_nhds)
+      fun t _ ↦ (h.tendstoC1 hxy).2 _ (y.property.mem (0, t))).neg
   · refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ 0 1
     simp only [apply_shiftPoint h.apply_clamp, EReal.coe_zero, zero_add]
     have h₁ : Continuous fun p : cylinders ω r G J Q × ℝ ↦
@@ -555,87 +549,74 @@ private theorem IsHomotopyData.continuous_action (h : IsHomotopyData ω α r G J
       fun_prop
     exact h.contMDiff.continuous.comp h₁
 
-/-- The sigmoid function on `[-∞, ∞]`, with the values `0` and `1` at `∓∞`. -/
-private noncomputable def sigmoidExt : EReal → ℝ := EReal.rec 0 Real.sigmoid 1
-
-private theorem sigmoidExt_coe (x : ℝ) : sigmoidExt x = Real.sigmoid x :=
-  rfl
-
-private theorem continuous_sigmoidExt : Continuous sigmoidExt :=
-  EReal.continuous_rec continuous_sigmoid Real.tendsto_sigmoid_atBot
-    Real.tendsto_sigmoid_atTop
-
-/-- The Hamiltonian `G` shifted by `σ`, plus `m` times the sigmoid function of `s + σ`. -/
+/-- The Hamiltonian `G` shifted by `σ`, plus `m` times the hyperbolic tangent of `s + σ`. -/
 private noncomputable def tilted (r : ℝ≥0) (G : ℝ × ℝ → M → ℝ) (m : ℝ) (σ : EReal) (z : ℝ × ℝ)
     (p : M) : ℝ :=
-  G (shiftPoint r σ z) p + m * sigmoidExt (z.1 + σ)
+  G (shiftPoint r σ z) p + m * EReal.tanh (z.1 + σ)
 
-private theorem contDiff_sigmoidExt_add (σ : EReal) :
-    ContDiff ℝ (⊤ : ℕ∞) fun z : ℝ × ℝ ↦ sigmoidExt (z.1 + σ) := by
+private theorem contDiff_tanh_coe_add (σ : EReal) :
+    ContDiff ℝ (⊤ : ℕ∞) fun z : ℝ × ℝ ↦ EReal.tanh (z.1 + σ) := by
   induction σ with
   | bot => simpa using contDiff_const
   | coe c =>
-    simp only [← EReal.coe_add, sigmoidExt_coe]
-    exact (contDiff_sigmoid.of_le (by simp)).comp (contDiff_fst.add contDiff_const)
+    simp only [← EReal.coe_add, EReal.tanh_coe]
+    exact Real.contDiff_tanh.comp (contDiff_fst.add contDiff_const)
   | top => simpa using contDiff_const
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M] [TopologicalSpace H] [NormedAddCommGroup E]
   [NormedSpace ℝ E] in
-/-- If the Hamiltonian `G + m sigmoid(s)` is nondecreasing in `s` at the points of `Q`, so are all
+/-- If the Hamiltonian `G + m tanh(s)` is nondecreasing in `s` at the points of `Q`, so are all
 its shifts. -/
 private theorem fderiv_tilted_nonneg {m : ℝ}
     (hm : ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 → ∀ p ∈ Q,
-      0 ≤ fderiv ℝ (fun w ↦ G w p + m * Real.sigmoid w.1) z stdComplexLineReal)
+      0 ≤ fderiv ℝ (fun w ↦ G w p + m * Real.tanh w.1) z stdComplexLineReal)
     (σ : EReal) {z : ℝ × ℝ} (hz : z.2 ∈ Icc (0 : ℝ) 1) {p : M} (hp : p ∈ Q) :
     0 ≤ fderiv ℝ (fun w ↦ tilted r G m σ w p) z stdComplexLineReal := by
   induction σ with
   | bot =>
     simp only [tilted, shiftPoint_bot, EReal.add_bot]
     exact (fderiv_cylindrical_apply_stdComplexLineReal
-      (fun t p ↦ G (-(r : ℝ), t) p + m * sigmoidExt ⊥) z p).ge
+      (fun t p ↦ G (-(r : ℝ), t) p + m * EReal.tanh ⊥) z p).ge
   | coe c =>
     have h := hm (z + (c, 0)) (by simpa using hz) p hp
     rw [← fderiv_comp_add_right] at h
-    simpa only [tilted, shiftPoint_coe, ← EReal.coe_add, sigmoidExt_coe, Prod.fst_add] using h
+    simpa only [tilted, shiftPoint_coe, ← EReal.coe_add, EReal.tanh_coe, Prod.fst_add] using h
   | top =>
     simp only [tilted, shiftPoint_top, EReal.coe_add_top]
     exact (fderiv_cylindrical_apply_stdComplexLineReal
-      (fun t p ↦ G ((r : ℝ), t) p + m * sigmoidExt ⊤) z p).ge
+      (fun t p ↦ G ((r : ℝ), t) p + m * EReal.tanh ⊤) z p).ge
 
 omit [I.Boundaryless] [T2Space M] in
-/-- For large `m` the Hamiltonian `G + m sigmoid(s)` is nondecreasing in `s` at the points of
+/-- For large `m` the Hamiltonian `G + m tanh(s)` is nondecreasing in `s` at the points of
 `Q`. -/
 private theorem IsHomotopyData.exists_forall_fderiv_nonneg (h : IsHomotopyData ω α r G J Q) :
     ∃ m₀ : ℝ, ∀ m ≥ m₀, ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 → ∀ p ∈ Q,
-      0 ≤ fderiv ℝ (fun w ↦ G w p + m * Real.sigmoid w.1) z stdComplexLineReal := by
+      0 ≤ fderiv ℝ (fun w ↦ G w p + m * Real.tanh w.1) z stdComplexLineReal := by
   have hG1 : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G) := h.contMDiff.of_le (by simp)
   have hd (z : ℝ × ℝ) (p : M) : DifferentiableAt ℝ (fun w ↦ G w p) z :=
     ((contMDiff_iff_contDiff.1 (hG1.comp (contMDiff_id.prodMk contMDiff_const))).differentiable
       one_ne_zero) z
-  have hs (z : ℝ × ℝ) : HasFDerivAt (fun w : ℝ × ℝ ↦ Real.sigmoid w.1)
-      ((Real.sigmoid z.1 * (1 - Real.sigmoid z.1)) • ContinuousLinearMap.fst ℝ ℝ ℝ) z :=
-    (Real.hasDerivAt_sigmoid z.1).comp_hasFDerivAt z hasFDerivAt_fst
+  have hs (z : ℝ × ℝ) : HasFDerivAt (fun w : ℝ × ℝ ↦ Real.tanh w.1)
+      ((1 / Real.cosh z.1 ^ 2) • ContinuousLinearMap.fst ℝ ℝ ℝ) z :=
+    (Real.hasDerivAt_tanh z.1).comp_hasFDerivAt z hasFDerivAt_fst
   have hsum (m : ℝ) (z : ℝ × ℝ) (p : M) :
-      fderiv ℝ (fun w ↦ G w p + m * Real.sigmoid w.1) z stdComplexLineReal =
+      fderiv ℝ (fun w ↦ G w p + m * Real.tanh w.1) z stdComplexLineReal =
         fderiv ℝ (fun w ↦ G w p) z stdComplexLineReal +
-          m * (Real.sigmoid z.1 * (1 - Real.sigmoid z.1)) := by
+          m * (1 / Real.cosh z.1 ^ 2) := by
     rw [((hd z p).hasFDerivAt.fun_add ((hs z).const_mul m)).fderiv]
     simp [stdComplexLineReal_eq]
-  have hpos (s : ℝ) : 0 < Real.sigmoid s * (1 - Real.sigmoid s) :=
-    mul_pos (Real.sigmoid_pos s) (sub_pos.2 (Real.sigmoid_lt_one s))
-  -- On the compact set where `∂ₛG` may be nonzero, `-∂ₛG / sigmoid'` is bounded above.
+  have hpos (s : ℝ) : 0 < 1 / Real.cosh s ^ 2 := one_div_pos.2 (pow_pos (Real.cosh_pos s) 2)
+  -- On the compact set where `∂ₛG` may be nonzero, `-∂ₛG / tanh'` is bounded above.
   have hcont : Continuous fun q : (ℝ × ℝ) × M ↦
       -fderiv ℝ (fun w ↦ G w q.2) q.1 stdComplexLineReal /
-        (Real.sigmoid q.1.1 * (1 - Real.sigmoid q.1.1)) := by
+        (1 / Real.cosh q.1.1 ^ 2) := by
     refine .div ?_ ?_ fun q ↦ (hpos q.1.1).ne'
     · have hG' := continuousOn_fderiv_of_contMDiffOn (g := G) isOpen_univ isOpen_univ
         hG1.contMDiffOn
       rw [univ_prod_univ, continuousOn_univ] at hG'
       exact (hG'.clm_apply continuous_const).neg
-    · have := continuous_sigmoid.comp (continuous_fst.comp continuous_fst :
-        Continuous fun q : (ℝ × ℝ) × M ↦ q.1.1)
-      exact this.mul (continuous_const.sub this)
+    · exact continuous_const.div (by fun_prop) fun q ↦ (pow_pos (Real.cosh_pos q.1.1) 2).ne'
   obtain ⟨m₀, hm₀⟩ := (((isCompact_Icc (a := -(r : ℝ)) (b := r)).prod
     (isCompact_Icc (a := (0 : ℝ)) (b := 1))).prod h.isCompact).bddAbove_image hcont.continuousOn
   refine ⟨max m₀ 0, fun m hm z hz p hp ↦ ?_⟩
@@ -662,32 +643,32 @@ private theorem continuous_apply_shiftPoint
     (by fun_prop : Continuous fun t : ℝ ↦ (c, t))).prodMk (by fun_prop))
 
 omit [I.Boundaryless] [T2Space M] in
-/-- **The action, tilted by a multiple of the sigmoid function of the shift, does not increase along
-a cylinder**, if the multiple is large. -/
+/-- **The action, tilted by a multiple of the hyperbolic tangent of the shift, does not increase
+along a cylinder**, if the multiple is large. -/
 private theorem IsHomotopyData.antitone_action_sub (h : IsHomotopyData ω α r G J Q) {m : ℝ}
     (hm : ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 → ∀ p ∈ Q,
-      0 ≤ fderiv ℝ (fun w ↦ G w p + m * Real.sigmoid w.1) z stdComplexLineReal)
+      0 ≤ fderiv ℝ (fun w ↦ G w p + m * Real.tanh w.1) z stdComplexLineReal)
     (x : cylinders ω r G J Q) :
     Antitone fun c ↦ action α r G (cylinderFlow ω r G J Q c x).val -
-      m * sigmoidExt (cylinderFlow ω r G J Q c x).val.1 := by
+      m * EReal.tanh (cylinderFlow ω r G J Q c x).val.1 := by
   intro a b hab
   have hsmooth : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞)
       (uncurry (tilted r G m x.val.1)) :=
     (h.contMDiff_shiftPoint _).add
-      ((contDiff_const.mul (contDiff_sigmoidExt_add x.val.1)).contMDiff.comp contMDiff_fst)
+      ((contDiff_const.mul (contDiff_tanh_coe_add x.val.1)).contMDiff.comp contMDiff_fst)
   have hle := h.isNondegenerate.neg_pathIntegral_sub_integral_le_sub_integral_Icc_of_mextDeriv_eq
     h.mextDeriv_eq (hsmooth.of_le (by simp)) (x.property.contMDiff.of_le (by simp))
     (fun z ↦ x.property.apply_add_one z.1 z.2) hab
     (fun z ↦ J (shiftPoint r x.val.1 z) (x.val.2 z)) (fun z _ ↦ h.tames _ _) fun z _ ↦ by
       have hfl := isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1
         (x.property.isComplexLinearMap z)
-      rwa [← ω.hamiltonianVectorField_add_const _ (m * sigmoidExt (z.1 + x.val.1))] at hfl
+      rwa [← ω.hamiltonianVectorField_add_const _ (m * EReal.tanh (z.1 + x.val.1))] at hfl
   have hnonneg := setIntegral_nonneg (μ := volume) (measurableSet_Icc.prod measurableSet_Icc)
     fun (z : ℝ × ℝ) (hz : z ∈ Icc a b ×ˢ Icc (0 : ℝ) 1) ↦
       fderiv_tilted_nonneg (r := r) hm x.val.1 hz.2 (x.property.mem z)
   have hint (c : ℝ) : ∫ t in 0..1, tilted r G m x.val.1 (c, t) (x.val.2 (c, t)) =
       (∫ t in 0..1, G (shiftPoint r x.val.1 (c, t)) (x.val.2 (c, t))) +
-        m * sigmoidExt (x.val.1 + c) := by
+        m * EReal.tanh (x.val.1 + c) := by
     simp only [tilted, add_comm x.val.1]
     rw [intervalIntegral.integral_add
       ((continuous_apply_shiftPoint h.contMDiff x c).intervalIntegrable _ _) (by simp)]
@@ -701,7 +682,7 @@ private theorem IsHomotopyData.antitone_action_sub (h : IsHomotopyData ω α r G
 /-- The data at `±∞` do not depend on `s`. -/
 private theorem shiftPoint_eq_of_end (hσ : σ = ⊥ ∨ σ = ⊤) (z : ℝ × ℝ) :
     shiftPoint r σ z = shiftPoint r σ (0, z.2) := by
-  rcases hσ with rfl | rfl <;> rfl
+  rcases hσ with rfl | rfl <;> simp only [shiftPoint_bot, shiftPoint_top]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 /-- Over `±∞` the cylinders solve the Floer equation of a datum that does not depend on `s`. -/
@@ -709,7 +690,7 @@ private theorem IsCylinder.isComplexLinearMap_of_end {u : ℝ × ℝ → M}
     (hu : IsCylinder ω r G J Q σ u) (hσ : σ = ⊥ ∨ σ = ⊤) (z : ℝ × ℝ) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (shiftPoint r σ (0, z.2)) (u z))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ G (shiftPoint r σ (0, w.2))) u z).toLinearMap := by
-  rcases hσ with rfl | rfl <;> exact hu.isComplexLinearMap z
+  simpa only [shiftPoint_eq_of_end hσ (_, _)] using hu.isComplexLinearMap z
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **The energy of a Floer cylinder over an end** is the difference of the limits of its
@@ -735,11 +716,11 @@ omit [I.Boundaryless] [T2Space M] in
 of zero energy is stationary, and elsewhere since the tilt is strictly monotone. -/
 private theorem IsHomotopyData.cylinderFlow_eq_of_forall_eq (h : IsHomotopyData ω α r G J Q) {m : ℝ}
     (hm : ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 → ∀ p ∈ Q,
-      0 ≤ fderiv ℝ (fun w ↦ G w p + m * Real.sigmoid w.1) z stdComplexLineReal)
+      0 ≤ fderiv ℝ (fun w ↦ G w p + m * Real.tanh w.1) z stdComplexLineReal)
     (x : cylinders ω r G J Q)
     (hx : ∀ c, action α r G (cylinderFlow ω r G J Q c x).val -
-        (m + 1) * sigmoidExt (cylinderFlow ω r G J Q c x).val.1 =
-      action α r G x.val - (m + 1) * sigmoidExt x.val.1) (c : ℝ) :
+        (m + 1) * EReal.tanh (cylinderFlow ω r G J Q c x).val.1 =
+      action α r G x.val - (m + 1) * EReal.tanh x.val.1) (c : ℝ) :
     cylinderFlow ω r G J Q c x = x := by
   by_cases hend : x.val.1 = ⊥ ∨ x.val.1 = ⊤
   · have hfix (c : ℝ) : x.val.1 + c = x.val.1 := by
@@ -764,9 +745,8 @@ private theorem IsHomotopyData.cylinderFlow_eq_of_forall_eq (h : IsHomotopyData 
     have h₀ := hx 0
     have h₁ := hx 1
     simp only [cylinderFlow_fst, ← hs, ← EReal.coe_add] at hle h₀ h₁
-    have hlt : sigmoidExt ((s + 0 : ℝ) : EReal) < sigmoidExt ((s + 1 : ℝ) : EReal) := by
-      rw [sigmoidExt_coe, sigmoidExt_coe]
-      exact Real.sigmoid_strictMono (by simp)
+    have hlt : EReal.tanh ((s + 0 : ℝ) : EReal) < EReal.tanh ((s + 1 : ℝ) : EReal) :=
+      EReal.tanh_strictMono (EReal.coe_lt_coe (by simp))
     linarith
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
@@ -792,33 +772,27 @@ private theorem finite_setOf_cylinderFlow_eq [CompactSpace (cylinders ω r G J Q
         periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G (shiftPoint r σ (0, t)))) 1,
         (∀ t, y' t ∈ Q) → y' 0 = p → y' = y) :
     {x : cylinders ω r G J Q | ∀ c, cylinderFlow ω r G J Q c x = x}.Finite := by
-  have hclosed : IsClosed {x : cylinders ω r G J Q | ∀ c, cylinderFlow ω r G J Q c x = x} :=
-    TauCeti.isClosed_forall_eq (fun c ↦ (cylinderFlow ω r G J Q).continuous_toFun c)
-      fun _ ↦ continuous_id
   -- Near a rest point `x`, every rest point lies over the same end and has the same orbit.
-  have hloc (x : cylinders ω r G J Q) (hx : ∀ c, cylinderFlow ω r G J Q c x = x) :
-      {y | (∀ c, cylinderFlow ω r G J Q c y = y) → y = x} ∈ 𝓝 x := by
-    have hx' := forall_cylinderFlow_eq_iff.1 hx
-    have hend : ∀ᶠ y : cylinders ω r G J Q in 𝓝 x,
-        (y.val.1 = ⊥ ∨ y.val.1 = ⊤) → y.val.1 = x.val.1 := by
-      have hc := (continuous_fst.comp continuous_subtypeVal).tendsto x
-      rcases hx'.1 with h | h
-      · filter_upwards [hc.eventually_ne (by simp [h] : _ ≠ (⊤ : EReal))] with y hy hy'
-        exact (hy'.resolve_right hy).trans h.symm
-      · filter_upwards [hc.eventually_ne (by simp [h] : _ ≠ (⊥ : EReal))] with y hy hy'
-        exact (hy'.resolve_left hy).trans h.symm
-    have hev := (((continuous_eval_const ((0 : ℝ), (0 : ℝ))).comp
-      (continuous_snd.comp continuous_subtypeVal)).tendsto x).eventually
-        (hiso _ hx'.1 _ (mem_periodicSolutions_of_cylinderFlow_eq hx) fun t ↦ x.property.mem _)
-    filter_upwards [hend, hev] with y hye hy hyfix
-    have hy' := forall_cylinderFlow_eq_iff.1 hyfix
-    have horb := mem_periodicSolutions_of_cylinderFlow_eq hyfix
-    rw [hye hy'.1] at horb
-    refine Subtype.ext (Prod.ext (hye hy'.1) (ContinuousMap.ext fun ⟨s, t⟩ ↦ ?_))
-    rw [hy'.2, hx'.2]
-    exact congrFun (hy _ horb (fun t ↦ y.property.mem _) rfl) t
-  exact hclosed.isCompact.finite (.of_nhdsWithin fun x hx ↦
-    le_pure_iff.2 (eventually_nhdsWithin_iff.2 (hloc x hx)))
+  refine Flow.finite_setOf_forall_apply_eq _ fun x hx ↦ ?_
+  have hx' := forall_cylinderFlow_eq_iff.1 hx
+  have hend : ∀ᶠ y : cylinders ω r G J Q in 𝓝 x,
+      (y.val.1 = ⊥ ∨ y.val.1 = ⊤) → y.val.1 = x.val.1 := by
+    have hc := (continuous_fst.comp continuous_subtypeVal).tendsto x
+    rcases hx'.1 with h | h
+    · filter_upwards [hc.eventually_ne (by simp [h] : _ ≠ (⊤ : EReal))] with y hy hy'
+      exact (hy'.resolve_right hy).trans h.symm
+    · filter_upwards [hc.eventually_ne (by simp [h] : _ ≠ (⊥ : EReal))] with y hy hy'
+      exact (hy'.resolve_left hy).trans h.symm
+  have hev := (((continuous_eval_const ((0 : ℝ), (0 : ℝ))).comp
+    (continuous_snd.comp continuous_subtypeVal)).tendsto x).eventually
+      (hiso _ hx'.1 _ (mem_periodicSolutions_of_cylinderFlow_eq hx) fun t ↦ x.property.mem _)
+  filter_upwards [hend, hev] with y hye hy hyfix
+  have hy' := forall_cylinderFlow_eq_iff.1 hyfix
+  have horb := mem_periodicSolutions_of_cylinderFlow_eq hyfix
+  rw [hye hy'.1] at horb
+  refine Subtype.ext (Prod.ext (hye hy'.1) (ContinuousMap.ext fun ⟨s, t⟩ ↦ ?_))
+  rw [hy'.2, hx'.2]
+  exact congrFun (hy _ horb (fun t ↦ y.property.mem _) rfl) t
 
 /-! ### Broken orbits of the translation flow -/
 
@@ -950,9 +924,9 @@ private theorem IsHomotopyData.exists_subseq_brokenOrbit (h : IsHomotopyData ω 
   obtain ⟨hcompact, hfirst⟩ := h.compactSpace_cylinders
   obtain ⟨m, hm⟩ := h.exists_forall_fderiv_nonneg
   have hcont : Continuous fun x : cylinders ω r G J Q ↦
-      action α r G x.val - (m + 1) * sigmoidExt x.val.1 :=
+      action α r G x.val - (m + 1) * EReal.tanh x.val.1 :=
     h.continuous_action.sub (continuous_const.mul
-      (continuous_sigmoidExt.comp (continuous_fst.comp continuous_subtypeVal)))
+      (EReal.continuous_tanh.comp (continuous_fst.comp continuous_subtypeVal)))
   have hanti := h.antitone_action_sub (hm (m + 1) (by linarith))
   have hrest := h.cylinderFlow_eq_of_forall_eq (hm m le_rfl)
   have hfin := finite_setOf_cylinderFlow_eq (J := J) hiso
@@ -1077,8 +1051,10 @@ private theorem exists_isHomotopyData (hω : ω.IsNondegenerate) (hα : mextDeri
   let r : ℝ≥0 := ⟨max |a| |b|, (abs_nonneg a).trans (le_max_left _ _)⟩
   have ha : -(r : ℝ) ≤ a := neg_le.2 ((neg_le_abs a).trans (le_max_left |a| |b|))
   have hb : b ≤ r := (le_abs_self b).trans (le_max_right |a| |b|)
-  exact ⟨r, ⟨hω, hα, hQ, hG, apply_clamp_of_ends hG₀ hG₁ ha hb, hJ,
-    apply_clamp_of_ends hJ₀ hJ₁ ha hb, hJt⟩, ⟨hG₀ _ ha, hJ₀ _ ha⟩, hG₁ _ hb, hJ₁ _ hb⟩
+  refine ⟨r, ⟨hω, hα, hQ, hG, apply_clamp_of_ends hG₀ hG₁ ha hb, hJ,
+    apply_clamp_of_ends hJ₀ hJ₁ ha hb, hJt⟩, ?_⟩
+  simp only [shiftPoint_bot, shiftPoint_top]
+  exact ⟨⟨hG₀ _ ha, hJ₀ _ ha⟩, hG₁ _ hb, hJ₁ _ hb⟩
 
 omit [T2Space M] in
 /-- The solutions of the Floer equation of `(G, J)` with values in `Q` are the cylinders at shift
