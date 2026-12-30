@@ -70,7 +70,7 @@ components of `Jᶜ`.
 
 ## References
 
-* A. Hatcher, *Algebraic Topology*, Section 2.B, Corollary 2B.2.
+* A. Hatcher, *Algebraic Topology*, Section 2.B, Proposition 2B.1(b) and the paragraph after it.
 * J. R. Munkres, *Topology*, §61–63.
 -/
 
