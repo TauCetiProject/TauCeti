@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.LocallyQuasiFinite
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SchemeLocal
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Unramified
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 
 /-!
