@@ -7,6 +7,7 @@ module
 
 public import TauCeti.SecondOrderArithmetic.Coding.Product
 import TauCeti.ModelTheory.Semantics
+import TauCeti.SecondOrderArithmetic.Subsystems.Induction
 
 /-!
 # Coded functions and minimization in models of `RCA₀`
@@ -515,7 +516,8 @@ theorem exists_minimization (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
   have hmin : ∀ n ∈ P, ∃ m : N, f m n = c ∧ ∀ i : N, L2.lt i m → f i n ≠ c := by
     intro n hn
     let ψ : BareFormula L2 3 1 := .bdMem (L2.pairTerm (L2.pairTerm (&2) (&1)) (&0)) 0
-    exact exists_least_of_models_sigma0kInd_zero hB hI ψ (by simp [ψ]) ![c, n] ![hf.graph]
+    exact exists_least_of_models_sigma0kInd hB hI ψ (.of_isSigma00 (by simp [ψ]))
+      ![c, n] ![hf.graph]
       (fun m => by simpa [ψ, eq_comm] using hf.pair_mem_graph_iff hB hI (hU m) hn) (htot n hn)
   let : Nonempty N := M.nonempty_carrier
   choose! g hg_spec using hmin
