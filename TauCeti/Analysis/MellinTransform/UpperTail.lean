@@ -12,10 +12,6 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 /-!
 # Upper Mellin tails
 
-For a kernel valued in a complex normed space with decay `O(t ^ (-r))`, the upper Mellin integral
-with weight `t ^ (z - 1)` is holomorphic on `Re z < r` for any cutoff `a > 0`. It converges
-absolutely there if the kernel is locally integrable on `[a, ∞)`.
-
 Integrating a kernel against `t ^ (-(s + 1))` over `(a, ∞)`, `a > 0`, gives a holomorphic function
 on `r < re s` when the kernel is `O(t ^ r)` at infinity. This holds even without local
 integrability: in that case all the totalized integrals vanish. Absolute convergence and
@@ -38,12 +34,6 @@ The bounded-kernel estimate is extracted from the native partial-sum norm estima
 
 ## Main results
 
-* `TauCeti.differentiableOn_integral_Ioi_cpow_smul_of_isBigO`,
-  `TauCeti.differentiableAt_integral_Ioi_cpow_smul_of_isBigO`: holomorphy of vector-valued tails.
-* `TauCeti.differentiableAt_integral_Ioc_cpow_smul_of_isBigO`: lower-tail holomorphy by inversion.
-* `TauCeti.integrableOn_Ioi_cpow_smul_of_isBigO`,
-  `TauCeti.mellinConvergent_indicator_Ioi_of_isBigO`: absolute convergence of the weighted kernel
-  and of the Mellin transform of its truncation.
 * `TauCeti.differentiableOn_integral_mul_cpow_of_isBigO`: holomorphy from an upper power bound.
 * `TauCeti.integrableOn_mul_cpow_of_isBigO` and
   `TauCeti.integrableOn_mul_log_mul_cpow_of_isBigO`: absolute convergence of the upper tail and its
@@ -70,11 +60,9 @@ open scoped Topology
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
 /-- A cutoff below `a > 0` gives Mellin convergence, log-weighted convergence, and the complex
 derivative in its strip. -/
-private theorem upperTail_mellin_regular {g : ℝ → E} {r a : ℝ} (ha : 0 < a) {s : ℂ}
+private theorem upperTail_mellin_regular {g : ℝ → ℂ} {r a : ℝ} (ha : 0 < a) {s : ℂ}
     (hg : LocallyIntegrableOn g (Ici a)) (hO : g =O[atTop] fun t ↦ t ^ r)
     (hs : r < s.re) :
     MellinConvergent ((Ici a).indicator g) (-s) ∧
@@ -100,73 +88,6 @@ private theorem upperTail_mellin_regular {g : ℝ → E} {r a : ℝ} (ha : 0 < a
   exact ⟨mellinConvergent_of_isBigO_rpow hlocal htop hstrip hbot (sub_one_lt (-s).re),
     mellin_hasDerivAt_of_isBigO_rpow hlocal htop hstrip hbot (sub_one_lt (-s).re)⟩
 
-/-- The upper Mellin integral of a kernel that is `O(t ^ (-r))` is holomorphic on
-`Re z < r`. If no weight gives convergence, the totalized integral vanishes identically. -/
-theorem differentiableOn_integral_Ioi_cpow_smul_of_isBigO {g : ℝ → E} {r a : ℝ} (ha : 0 < a)
-    (hO : g =O[atTop] fun t ↦ t ^ (-r)) :
-    DifferentiableOn ℂ (fun z : ℂ ↦ ∫ t in Set.Ioi a, (t : ℂ) ^ (z - 1) • g t)
-      {z | z.re < r} := by
-  by_cases hg : LocallyIntegrableOn g (Set.Ici a)
-  · intro z hz
-    rw [Set.mem_ofPred_eq] at hz
-    have hd := (upperTail_mellin_regular ha hg hO (s := -z)
-      (by simpa using hz)).2.2
-    rw [neg_neg] at hd
-    simpa only [funext (mellin_indicator_Ici g ha.le)] using
-      hd.differentiableAt.differentiableWithinAt (s := {z | z.re < r})
-  · have hzero (z : ℂ) : (∫ t in Set.Ioi a, (t : ℂ) ^ (z - 1) • g t) = 0 := by
-      apply integral_undef
-      intro hi
-      apply hg
-      have hi' : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • g t) (Set.Ici a) :=
-        (integrableOn_Ici_iff_integrableOn_Ioi (by finiteness)).mpr hi
-      have hm := (mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ici
-        (Ici_subset_Ioi.mpr ha)).mpr hi'
-      exact (hm.locallyIntegrableOn.mono_set (Ici_subset_Ioi.mpr ha)).congr
-        (eqOn_indicator.eventuallyEq_of_mem (ae_restrict_mem measurableSet_Ici))
-    simp_rw [hzero]
-    exact differentiableOn_const 0
-
-/-- Local integrability up to the positive cutoff and decay `O(t ^ (-r))` give absolute
-convergence of the upper Mellin integral for `Re z < r`. -/
-theorem integrableOn_Ioi_cpow_smul_of_isBigO
-    {g : ℝ → E} {r a : ℝ} (ha : 0 < a) (hg : LocallyIntegrableOn g (Set.Ici a))
-    (hO : g =O[atTop] fun t ↦ t ^ (-r)) {z : ℂ} (hz : z.re < r) :
-    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • g t) (Set.Ioi a) := by
-  have hconv := (upperTail_mellin_regular ha hg hO (s := -z) (by simpa using hz)).1
-  rw [neg_neg] at hconv
-  refine (hconv.mono_set (Set.Ioi_subset_Ioi ha.le)).congr_fun (fun t ht ↦ ?_)
-    measurableSet_Ioi
-  exact congrArg (_ • ·) (Set.indicator_of_mem (Set.mem_Ici.mpr (Set.mem_Ioi.mp ht).le) g)
-
-/-- The upper Mellin integral is complex differentiable at every point with `Re z < r`
-when the kernel is `O(t ^ (-r))` at infinity and the cutoff is positive. -/
-theorem differentiableAt_integral_Ioi_cpow_smul_of_isBigO {g : ℝ → E} {r a : ℝ} (ha : 0 < a)
-    (hO : g =O[atTop] fun t ↦ t ^ (-r)) {z : ℂ} (hz : z.re < r) :
-    DifferentiableAt ℂ (fun w : ℂ ↦ ∫ t in Ioi a, (t : ℂ) ^ (w - 1) • g t) z :=
-  (differentiableOn_integral_Ioi_cpow_smul_of_isBigO ha hO).differentiableAt
-    ((isOpen_lt continuous_re continuous_const).mem_nhds hz)
-
-/-- By inversion, a bound `O(t^{-b})` at zero makes the lower Mellin integral holomorphic on
-`b < Re z`, including when the totalized integral vanishes identically. -/
-theorem differentiableAt_integral_Ioc_cpow_smul_of_isBigO {g : ℝ → E}
-    {b : ℝ} (hg0 : g =O[𝓝[>] 0] (· ^ (-b))) {z : ℂ} (hz : b < z.re) :
-    DifferentiableAt ℂ (fun w : ℂ ↦ ∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (w - 1) • g t) z := by
-  have h : (fun t : ℝ ↦ g t⁻¹) =O[atTop] (· ^ (-(-b))) := by
-    simpa only [Function.comp_def, ← Real.rpow_neg_eq_inv_rpow] using
-      hg0.comp_tendsto tendsto_inv_atTop_nhdsGT_zero
-  simp_rw [integral_Ioc_cpow_smul_eq_integral_Ioi_comp_inv]
-  exact (differentiableAt_integral_Ioi_cpow_smul_of_isBigO one_pos h
-    (z := -z) (by simpa using hz)).comp z differentiableAt_id.neg
-
-/-- **DLMF Table 2.5.1, second row.** For a positive cutoff `a`, local integrability on
-`[a, ∞)` and decay `O(t ^ (-r))` give Mellin convergence of the truncation on `Re z < r`. -/
-theorem mellinConvergent_indicator_Ioi_of_isBigO {f : ℝ → E} {r a : ℝ} (ha : 0 < a)
-    (hf : LocallyIntegrableOn f (Ici a)) (hf1 : f =O[atTop] (· ^ (-r))) {z : ℂ} (hz : z.re < r) :
-    MellinConvergent ((Ioi a).indicator f) z :=
-  (mellinConvergent_indicator_Ioi_iff ha.le).mpr
-    (integrableOn_Ioi_cpow_smul_of_isBigO ha hf hf1 hz)
-
 /-- **Holomorphy of an integral against `t ^ (-(s + 1))`.** If `a > 0` and `g` is `O(t ^ r)` at
 infinity, then `s ↦ ∫ t in Set.Ioi a, g t * t ^ (-(s + 1))` is complex-differentiable on `r < Re s`.
 No local-integrability hypothesis is needed: if it fails, all these Bochner integrals are zero. -/
@@ -174,14 +95,32 @@ theorem differentiableOn_integral_mul_cpow_of_isBigO {g : ℝ → ℂ} {r a : �
     (hO : g =O[atTop] fun t ↦ t ^ r) :
     DifferentiableOn ℂ (fun s : ℂ ↦ ∫ t in Set.Ioi a, g t * (t : ℂ) ^ (-(s + 1)))
       {s | r < s.re} := by
-  have hd := differentiableOn_integral_Ioi_cpow_smul_of_isBigO (r := -r) ha
-    (g := g) (by simpa using hO)
-  have hm : MapsTo (fun s : ℂ ↦ -s) {s | r < s.re} {z | z.re < -r} :=
-    fun s hs ↦ by
-      simp only [Set.mem_ofPred_eq] at hs ⊢
-      simpa using hs
-  simpa only [Function.comp_def, Pi.neg_apply, id_eq, smul_eq_mul, neg_add', mul_comm] using
-    hd.comp differentiableOn_id.neg hm
+  classical
+  by_cases hg : LocallyIntegrableOn g (Set.Ici a)
+  · intro s hs
+    have hmellin : DifferentiableAt ℂ (fun z : ℂ ↦ mellin ((Set.Ici a).indicator g) (-z)) s :=
+      (upperTail_mellin_regular ha hg hO hs).2.2.differentiableAt.comp s differentiableAt_id.neg
+    simpa only [mellin_indicator_Ici _ ha.le, smul_eq_mul, neg_add', mul_comm] using
+      hmellin.differentiableWithinAt
+  · have hzero (s : ℂ) :
+        (∫ t in Set.Ioi a, g t * (t : ℂ) ^ (-(s + 1))) = 0 := by
+      apply integral_undef
+      intro hi
+      apply hg
+      have hi' : IntegrableOn (fun t : ℝ ↦ g t * (t : ℂ) ^ (-(s + 1))) (Set.Ici a) :=
+        (integrableOn_Ici_iff_integrableOn_Ioi (by finiteness)).mpr hi
+      have hc : ContinuousOn (fun t : ℝ ↦ (t : ℂ) ^ (s + 1)) (Set.Ici a) :=
+        Complex.continuous_ofReal.continuousOn.cpow_const fun t ht ↦
+          Or.inl (by simpa using (ha.trans_le (Set.mem_Ici.mp ht)))
+      refine (hi'.locallyIntegrableOn.mul_continuousOn hc isClosed_Ici.isLocallyClosed).congr ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ici] with t ht
+      rw [mul_assoc, ← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr
+        (ha.trans_le (Set.mem_Ici.mp ht)).ne')]
+      simp
+    have heq : (fun s : ℂ ↦ ∫ t in Set.Ioi a, g t * (t : ℂ) ^ (-(s + 1))) =
+        fun _ ↦ (0 : ℂ) := funext hzero
+    rw [heq]
+    exact differentiableOn_const 0
 
 /-- On `(a, ∞)`, `a > 0`, integrability of `t ^ s g(t)` gives that of `t ^ w g(t)` for
 `Re w ≤ Re s`: the factor `t ^ (w - s)` is bounded there by `a ^ (Re w - Re s)`. -/
@@ -203,9 +142,12 @@ theorem integrableOn_mul_cpow_of_isBigO {g : ℝ → ℂ} {r a : ℝ} (ha : 0 < 
     (hg : LocallyIntegrableOn g (Set.Ici a)) (hO : g =O[atTop] fun t ↦ t ^ r) {s : ℂ}
     (hs : r < s.re) :
     IntegrableOn (fun t : ℝ ↦ g t * (t : ℂ) ^ (-(s + 1))) (Set.Ioi a) := by
-  simpa only [smul_eq_mul, mul_comm, neg_add'] using
-    integrableOn_Ioi_cpow_smul_of_isBigO ha hg (r := -r)
-      (by simpa using hO) (z := -s) (by simpa using hs)
+  have hconv := (upperTail_mellin_regular ha hg hO hs).1
+  refine (hconv.mono_set (Set.Ioi_subset_Ioi ha.le)).congr_fun (fun t ht ↦ ?_)
+    measurableSet_Ioi
+  dsimp only
+  rw [Set.indicator_of_mem (Set.mem_Ici.mpr (Set.mem_Ioi.mp ht).le), smul_eq_mul, mul_comm,
+    neg_add']
 
 /-- If `g` is locally integrable on `[a, ∞)`, `a > 0`, and `O(t ^ r)` at infinity, then
 `t ↦ g t * log t * t ^ (-(s + 1))` is integrable on `(a, ∞)` for `r < Re s`. -/

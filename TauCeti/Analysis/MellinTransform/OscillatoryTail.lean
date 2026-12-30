@@ -12,7 +12,8 @@ import TauCeti.Analysis.Complex.HalfPlane.Identity
 import TauCeti.Basic.Real.Sign
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
-import TauCeti.Analysis.MellinTransform.UpperTail
+import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Mellin transforms of oscillatory tails
@@ -262,10 +263,23 @@ theorem differentiableAt_mellinContOscTop {f : ℝ → E} {κ p : ℝ} {b : ℕ 
       ∑ k ∈ range n, (t : ℂ) ^ (-β k) • b k) =O[atTop] fun t => t ^ (-a))
     {z : ℂ} (hz : z.re < a) :
     DifferentiableAt ℂ (mellinContOscTop f κ p b β n) z := by
-  have hint := differentiableAt_integral_Ioi_cpow_smul_of_isBigO one_pos hexp hz
-  refine hint.add (DifferentiableAt.const_smul (DifferentiableAt.fun_sum fun k _ =>
-    (((differentiable_oscTail κ) _).comp z
-      ((differentiableAt_id.sub_const _).div_const _)).smul_const _) _)
+  let g (t : ℝ) := f t - cexp (((κ * t ^ p : ℝ) : ℂ) * I) •
+    ∑ k ∈ range n, (t : ℂ) ^ (-β k) • b k
+  refine DifferentiableAt.add (f := fun w : ℂ => ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (w - 1) • g t) ?_
+    (DifferentiableAt.const_smul (DifferentiableAt.fun_sum fun k _ =>
+      (((differentiable_oscTail κ) _).comp z
+        ((differentiableAt_id.sub_const _).div_const _)).smul_const _) _)
+  rw [← funext (mellin_indicator_Ioi g zero_le_one)]
+  by_cases hg : LocallyIntegrableOn ((Set.Ioi 1).indicator g) (Ioi 0)
+  · have hO := hexp.congr' (eqOn_indicator (f := g) |>.eventuallyEq_of_mem
+      (Ioi_mem_atTop 1)).symm EventuallyEq.rfl
+    have hd := differentiableAt_integral_Ioi_cpow_smul_of_isBigO hg hO hz
+    rwa [← funext (mellin_indicator_Ioi _ zero_le_one), Set.indicator_indicator,
+      Set.inter_self] at hd
+  · have hzero (w : ℂ) : mellin ((Set.Ioi 1).indicator g) w = 0 :=
+      integral_undef fun hi => hg (MellinConvergent.locallyIntegrableOn (s := w) hi)
+    rw [funext hzero]
+    exact differentiableAt_const _
 
 variable [CompleteSpace E]
 
@@ -315,9 +329,15 @@ theorem mellinContOscTop_eq_integral {f : ℝ → E} {κ p : ℝ} {b : ℕ → E
     {z : ℂ} (hz : z.re < a) (hb : ∀ k < n, b k ≠ 0 → z.re < (β k).re) :
     IntegrableOn (fun t : ℝ => (t : ℂ) ^ (z - 1) • f t) (Ioi 1) ∧
       mellinContOscTop f κ p b β n z = ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z - 1) • f t := by
-  exact mellinContOscTop_eq_integral_of_integrableOn hκ hp
-    (integrableOn_Ioi_cpow_smul_of_isBigO one_pos
-      (hf.sub ((continuousOn_oscModel κ p b β n).locallyIntegrableOn measurableSet_Ici)) hexp hz) hb
+  refine mellinContOscTop_eq_integral_of_integrableOn hκ hp ?_ hb
+  have hg := hf.sub ((continuousOn_oscModel κ p b β n).locallyIntegrableOn measurableSet_Ici)
+  have hl := hg.indicator_of_isClosed measurableSet_Ici.nullMeasurableSet
+    (isOpen_Ioi (a := 0)).isLocallyClosed isClosed_Ici inter_subset_right (by
+      filter_upwards [ae_restrict_mem measurableSet_Ici] with t ht using fun h => (h ht).elim)
+  refine (integrableOn_Ioi_cpow_smul_of_isBigO hl (hexp.congr' ?_ EventuallyEq.rfl) hz).congr_fun
+    (fun t ht => congrArg (_ • ·) (Set.indicator_of_mem (Ioi_subset_Ici_self ht) _))
+    measurableSet_Ioi
+  exact (eqOn_indicator.eventuallyEq_of_mem (Ici_mem_atTop 1)).symm
 
 /-- For locally integrable `f` on `[1, ∞)`, `κ ≠ 0` and `p > 0`, two truncations agree on the
 overlap of their half-planes assuming only the two indicated remainder bounds. -/

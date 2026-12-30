@@ -15,7 +15,7 @@ import TauCeti.Analysis.Asymptotics.Sum.Dilates
 import TauCeti.Analysis.BoundedVariation.IntervalIntegral
 import TauCeti.Analysis.BoundedVariation.RiemannSum
 import TauCeti.Analysis.MellinTransform.Analytic
-import TauCeti.Analysis.MellinTransform.UpperTail
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.Continued
 import TauCeti.Analysis.MellinTransform.Series
 import TauCeti.Analysis.PSeries.Shifted
@@ -77,11 +77,11 @@ theorem HasMellin.tsum_comp_nat_add_one_mul [CompleteSpace E] {m : E} (h : HasMe
   simpa only [one_smul, mul_comm] using
     h.tsum_smul_comp_mul_right (fun n : ℕ ↦ n.cast_add_one_pos) hsum
 
-/-- Let `S` be `O(x^{-b})` at infinity, and let `S(x) - x⁻¹ F(1)`
+/-- Let `S` be locally integrable on `(0, ∞)` and `O(x^{-b})` at infinity, and let `S(x) - x⁻¹ F(1)`
 be bounded near `0`. If `𝓜S = ζ F` on `1 < Re z < b`, with `F` holomorphic on `0 < Re z < b`, then
 `ζ F` is the continuation of `𝓜S` to `0 < Re z < b`, away from the pole at `1`. -/
 private theorem mellinContAtZero_eq_riemannZeta_smul [CompleteSpace E] {S : ℝ → E} {F : ℂ → E}
-    {b : ℝ} (hb : 1 < b)
+    {b : ℝ} (hb : 1 < b) (hS : LocallyIntegrableOn S (Ioi 0))
     (hS₀ : (fun x : ℝ ↦ S x - ∑ k ∈ Finset.range 1, (x : ℂ) ^ ((k : ℂ) - 1) • F 1)
       =O[𝓝[>] 0] fun x : ℝ ↦ (x : ℂ) ^ (((1 : ℕ) : ℂ) - 1))
     (hSb : S =O[atTop] fun x : ℝ ↦ x ^ (-b))
@@ -99,7 +99,7 @@ private theorem mellinContAtZero_eq_riemannZeta_smul [CompleteSpace E] {S : ℝ 
   let Φ : ℂ → E := fun z ↦ (z - 1) • (G z - (z - 1)⁻¹ • F 1) + F 1
   let Ψ : ℂ → E := fun z ↦ riemannZeta₁ z • F z
   have hΦ : DifferentiableOn ℂ Φ U := by
-    have h := differentiableOn_mellinContAtZero_sub_sum (n := 1) hS₀ hSb
+    have h := differentiableOn_mellinContAtZero_sub_sum (n := 1) hS hS₀ hSb
     refine ((differentiableOn_id.sub_const 1).smul (h.congr fun z _ ↦ ?_)
       |>.mono fun z hz ↦ ?_).add_const (F 1)
     · simp [hG, sub_eq_add_neg]
@@ -194,13 +194,12 @@ theorem hasMellin_tsum_comp_nat_add_one_mul_sub [CompleteSpace E]
   have hdiff : DifferentiableOn ℂ (mellin f) {z | 0 < z.re ∧ z.re < b} :=
     differentiableOn_mellin fun σ hσ ↦ hF σ (by simpa using hσ.1) (by simpa using hσ.2)
   have hsb : s.re < b := hs₁.trans hb
-  have hcont := mellinContAtZero_eq_riemannZeta_smul hb (by simpa using hS₀.norm_right) hSb
+  have hcont := mellinContAtZero_eq_riemannZeta_smul hb hS (by simpa using hS₀.norm_right) hSb
     hdiff hSF hs₀ hsb (by rintro rfl; simp at hs₁)
   rw [← hcont]
   refine (hasMellin_congr fun x _ ↦ hrem x).mp (hasMellin_sub_sum_mellinContAtZero
     (integrableOn_Ioc_cpow_smul_of_isBigO (hS.sub (locallyIntegrableOn_sum_cpow_smul _ _ 1))
-      (by simpa using hS₀) hs₀) (integrableOn_Ioi_cpow_smul_of_isBigO one_pos
-        (hS.mono_set (Ici_subset_Ioi.mpr one_pos)) hSb hsb) ?_)
+      (by simpa using hS₀) hs₀) (integrableOn_Ioi_cpow_smul_of_isBigO hS hSb hsb) ?_)
   simpa using hs₁
 
 end BoundedVariationOn

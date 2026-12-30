@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Contour.Residue.Basic
 public import TauCeti.Analysis.MellinTransform.Basic
-import TauCeti.Analysis.MellinTransform.UpperTail
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.LineShift
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -174,11 +173,9 @@ theorem mellinConvergent_indicator_pairs {f : ℝ → E} {h : ℝ → F} {α b c
   have hf₁ (hz : z.re < 1 + α) : MellinConvergent ((Ioc 0 1).indicator f) (1 - z) :=
     mellinConvergent_indicator_Ioc_of_isBigO hf hf0 (by rw [hre]; linarith)
   have hf₂ (hz : 1 - b < z.re) : MellinConvergent ((Ioi 1).indicator f) (1 - z) :=
-    mellinConvergent_indicator_Ioi_of_isBigO one_pos
-      (hf.mono_set (Ici_subset_Ioi.mpr one_pos)) hf1 (by rw [hre]; linarith)
+    mellinConvergent_indicator_Ioi_of_isBigO hf hf1 (by rw [hre]; linarith)
   have hh₁ (hz : -c < z.re) := mellinConvergent_indicator_Ioc_of_isBigO hh hh0 hz
-  have hh₂ (hz : z.re < β) := mellinConvergent_indicator_Ioi_of_isBigO one_pos
-    (hh.mono_set (Ici_subset_Ioi.mpr one_pos)) hh1 hz
+  have hh₂ (hz : z.re < β) := mellinConvergent_indicator_Ioi_of_isBigO hh hh1 hz
   exact ⟨fun h1 h2 ↦ ⟨hf₁ h2, hh₁ h1⟩, fun h1 h2 ↦ ⟨hf₁ h1, hh₂ h2⟩,
     fun h1 h2 ↦ ⟨hf₂ h2, hh₁ h1⟩, fun h1 h2 ↦ ⟨hf₂ h1, hh₂ h2⟩⟩
 
