@@ -41,10 +41,15 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
 * `TauCeti.upperBoxDim_le_iff` and `TauCeti.lowerBoxDim_le_iff`: the dimension is at most `D`
   exactly when, for every exponent `d > D`, the covering numbers are eventually (respectively
   frequently) at most `ε ^ (-d)`.
-* `TauCeti.upperBoxDim_le_of_eventually_le_mul`: a bound `N(ε, A) ≤ C ε ^ (-d)` for all small
-  `ε > 0`, with a finite constant `C`, gives `upperBoxDim A ≤ d`.
-* `TauCeti.upperBoxDim_le_of_eventually_geometric_le_mul`: it is enough to have this bound at all
-  but finitely many radii `ε = c * r ^ m` of a geometric sequence, with `0 < c` and `0 < r < 1`.
+* `TauCeti.upperBoxDim_le_of_eventually_le_mul` and `TauCeti.lowerBoxDim_le_of_frequently_le_mul`:
+  a bound `N(ε, A) ≤ C ε ^ (-d)` for all small (respectively arbitrarily small) `ε > 0`, with a
+  finite constant `C`, gives `upperBoxDim A ≤ d` (respectively `lowerBoxDim A ≤ d`).
+* `TauCeti.le_lowerBoxDim_of_eventually_mul_le` and `TauCeti.le_upperBoxDim_of_frequently_mul_le`:
+  a bound `c ε ^ (-d) ≤ N(ε, A)` for all small (respectively arbitrarily small) `ε > 0`, with
+  `c ≠ 0`, gives `d ≤ lowerBoxDim A` (respectively `d ≤ upperBoxDim A`).
+* `TauCeti.upperBoxDim_le_of_eventually_geometric_le_mul`: it is enough to have the bound
+  `N(ε, A) ≤ C ε ^ (-d)`, with a finite constant `C`, at all but finitely many radii
+  `ε = c * r ^ m` of a geometric sequence, with `0 < c` and `0 < r < 1`.
 * `TauCeti.ae_upperBoxDim_le_of_lintegral_le_mul`: the first-moment method for random sets. Let
   `N m` be a.e.-measurable functions of `ω` that almost surely dominate the covering numbers of
   `A ω` at all but finitely many of these radii. If, for all but finitely many `m`, the mean of
@@ -60,11 +65,16 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
   set, although the covering number itself is not.
 * `Isometry.upperBoxDim_image` and `Isometry.lowerBoxDim_image`: isometries preserve both
   dimensions.
-* `TauCeti.upperBoxDim_union`: the upper dimension of a union is the maximum of the two dimensions,
-  using `Metric.coveringNumber_union_le`.
+* `TauCeti.upperBoxDim_union` and `TauCeti.upperBoxDim_insert`: the upper dimension of a union is
+  the maximum of the two dimensions, using `Metric.coveringNumber_union_le`, so inserting a point
+  leaves it unchanged.
 * `TauCeti.max_lowerBoxDim_le_lowerBoxDim_union`: the lower dimension of a union is at least the
   maximum of the two
   lower dimensions, by monotonicity.
+* `TauCeti.lowerBoxDim_union_eq_of_upperBoxDim_le`, `Set.Finite.lowerBoxDim_union`, and
+  `TauCeti.lowerBoxDim_insert`: taking a union with a set whose upper dimension is at most
+  `lowerBoxDim B` (in particular, a finite set or a single point) leaves the lower
+  box-counting dimension unchanged.
 * `TauCeti.coveringNumber_ne_top_of_le_mul_inv_rpow` and `TauCeti.tsum_minimalCover_rpow_le`: a
   bound `N(ε, A) ≤ C ε ^ (-d)` at one radius makes the minimal cover finite and bounds
   `t`-dimensional sums over it by `C * 2 ^ t * ε ^ (t - d)`.
@@ -175,6 +185,41 @@ theorem upperBoxDim_le_of_eventually_le_mul {C : ℝ≥0∞} (hC : C ≠ ∞) {d
     filter_upwards [h, ENNReal.eventually_mul_inv_rpow_le hC
       (NNReal.coe_lt_coe.2 (ENNReal.coe_lt_coe.1 hd'))] with ε h₁ h₂
     exact h₁.trans h₂
+
+/-- A bound `N(ε, A) ≤ C ε ^ (-d)` for arbitrarily small `ε > 0`, with a finite constant `C`,
+bounds the lower box-counting dimension by `d`. -/
+theorem lowerBoxDim_le_of_frequently_le_mul {C : ℝ≥0∞} (hC : C ≠ ∞) {d : ℝ≥0}
+    (h : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0, (coveringNumber ε A : ℝ≥0∞) ≤ C * (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)) :
+    lowerBoxDim A ≤ d :=
+  lowerBoxDim_le_iff.2 fun _ hd' =>
+    h.mp <| (ENNReal.eventually_mul_inv_rpow_le hC
+      (NNReal.coe_lt_coe.2 (ENNReal.coe_lt_coe.1 hd'))).mono fun _ h₂ h₁ => h₁.trans h₂
+
+/-- A bound `c ε ^ (-d) ≤ N(ε, A)` for all small `ε > 0`, with `c ≠ 0`, bounds the lower
+box-counting dimension from below by `d`. -/
+theorem le_lowerBoxDim_of_eventually_mul_le {c : ℝ≥0∞} (hc : c ≠ 0) {d : ℝ≥0}
+    (h : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, c * (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) ≤ (coveringNumber ε A : ℝ≥0∞)) :
+    (d : ℝ≥0∞) ≤ lowerBoxDim A := by
+  refine le_of_not_gt fun hlt => ?_
+  obtain ⟨d', hAd', hd'd⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hlt
+  obtain ⟨ε, hup, hlo, hlt'⟩ :=
+    ((frequently_coveringNumber_le_of_lowerBoxDim_lt hAd').and_eventually
+      (h.and (ENNReal.eventually_inv_rpow_lt_mul hc
+        (NNReal.coe_lt_coe.2 (ENNReal.coe_lt_coe.1 hd'd))))).exists
+  exact lt_irrefl _ (hlt'.trans_le (hlo.trans hup))
+
+/-- A bound `c ε ^ (-d) ≤ N(ε, A)` for arbitrarily small `ε > 0`, with `c ≠ 0`, bounds the upper
+box-counting dimension from below by `d`. -/
+theorem le_upperBoxDim_of_frequently_mul_le {c : ℝ≥0∞} (hc : c ≠ 0) {d : ℝ≥0}
+    (h : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0, c * (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) ≤ (coveringNumber ε A : ℝ≥0∞)) :
+    (d : ℝ≥0∞) ≤ upperBoxDim A := by
+  refine le_of_not_gt fun hlt => ?_
+  obtain ⟨d', hAd', hd'd⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hlt
+  obtain ⟨ε, hlo, hup, hlt'⟩ := (h.and_eventually
+    ((eventually_coveringNumber_le_of_upperBoxDim_lt hAd').and
+      (ENNReal.eventually_inv_rpow_lt_mul hc
+        (NNReal.coe_lt_coe.2 (ENNReal.coe_lt_coe.1 hd'd))))).exists
+  exact lt_irrefl _ (hlt'.trans_le (hlo.trans hup))
 
 /-- **Box dimension along a geometric sequence of radii.** If `N(ε, A) ≤ C ε ^ (-d)` for all but
 finitely many of the radii `ε = c * r ^ m`, with `0 < c`, `0 < r < 1` and a finite constant `C`,
@@ -333,6 +378,11 @@ theorem upperBoxDim_union (A B : Set X) :
       _ ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) := hε
   · exact max_le (upperBoxDim_mono Set.subset_union_left) (upperBoxDim_mono Set.subset_union_right)
 
+/-- Inserting a point does not change the upper box-counting dimension. -/
+@[simp]
+theorem upperBoxDim_insert (x : X) (A : Set X) : upperBoxDim (insert x A) = upperBoxDim A := by
+  rw [← singleton_union, upperBoxDim_union, upperBoxDim_singleton, max_eq_right zero_le]
+
 /-- The lower box-counting dimension is monotone in the set. -/
 @[gcongr]
 theorem lowerBoxDim_mono (hAB : A ⊆ B) : lowerBoxDim A ≤ lowerBoxDim B := by
@@ -361,6 +411,33 @@ of `A` and `B`. -/
 theorem max_lowerBoxDim_le_lowerBoxDim_union :
     max (lowerBoxDim A) (lowerBoxDim B) ≤ lowerBoxDim (A ∪ B) :=
   max_le (lowerBoxDim_mono Set.subset_union_left) (lowerBoxDim_mono Set.subset_union_right)
+
+/-- Taking a union with a set whose upper box-counting dimension is at most `lowerBoxDim B` does
+not change the lower box-counting dimension of `B`. -/
+theorem lowerBoxDim_union_eq_of_upperBoxDim_le (h : upperBoxDim A ≤ lowerBoxDim B) :
+    lowerBoxDim (A ∪ B) = lowerBoxDim B := by
+  refine le_antisymm (ENNReal.le_of_forall_nnreal_gt fun d hd => ?_)
+    (lowerBoxDim_mono Set.subset_union_right)
+  refine lowerBoxDim_le_of_frequently_le_mul (C := 2) ENNReal.ofNat_ne_top ?_
+  refine ((frequently_coveringNumber_le_of_lowerBoxDim_lt hd).and_eventually
+    (eventually_coveringNumber_le_of_upperBoxDim_lt (h.trans_lt hd))).mono fun ε ⟨hεB, hεA⟩ => ?_
+  calc (coveringNumber ε (A ∪ B) : ℝ≥0∞)
+      ≤ (coveringNumber ε A : ℝ≥0∞) + (coveringNumber ε B : ℝ≥0∞) := by
+        rw [← ENat.toENNReal_add]
+        exact ENat.toENNReal_le.2 (coveringNumber_union_le ε A B)
+    _ ≤ 2 * (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) := by
+        rw [two_mul]
+        exact add_le_add hεA hεB
+
+/-- Adding a finite set does not change the lower box-counting dimension. -/
+theorem _root_.Set.Finite.lowerBoxDim_union (hA : A.Finite) (B : Set X) :
+    lowerBoxDim (A ∪ B) = lowerBoxDim B :=
+  lowerBoxDim_union_eq_of_upperBoxDim_le (by simp [hA.upperBoxDim_eq_zero])
+
+/-- Inserting a point does not change the lower box-counting dimension. -/
+@[simp]
+theorem lowerBoxDim_insert (x : X) (A : Set X) : lowerBoxDim (insert x A) = lowerBoxDim A := by
+  rw [← singleton_union, (finite_singleton x).lowerBoxDim_union]
 
 /-- The first-moment bound of `ae_upperBoxDim_le_of_lintegral_le_mul` at an exponent `q > d`, for
 which the normalized counts `ε ^ q * N m` have summable means. -/
