@@ -147,11 +147,6 @@ theorem IsPAOver.not_turingReducible {P X : Set ℕ} (hPX : IsPAOver P X) :
 
 /-! ### Equivalences characterizing `IsPAOver` -/
 
-private theorem computableIn₂_setAnswers (X : Set ℕ) :
-    ComputableIn₂ {X.oracle} (fun (_ : Unit) z => Code.setAnswers X z) :=
-  ((Primrec.option_some.computableIn.comp X.computableIn_indicator).of_eq fun z =>
-    congrArg Part.some (Code.setAnswers_apply X z).symm).comp ComputableIn.snd
-
 private theorem exists_uniform_selector_of_isDNC2 {P X : Set ℕ} {f : ℕ → Bool}
     (hf : ComputableIn {P.oracle} f) (hdnc : IsDNC2 X f) :
     ∃ h : Code × Code × ℕ → Bool, ComputableIn {P.oracle} h ∧
@@ -162,7 +157,8 @@ private theorem exists_uniform_selector_of_isDNC2 {P X : Set ℕ} {f : ℕ → B
     (Code.raceStage (Code.setAnswers X) s p.1 p.2.1 p.2.2).map Sum.isLeft
   have hev (sel : Code × Code × ℕ → Code) (hsel : Primrec sel) :
       ComputableIn₂ {X.oracle} fun p s => Code.evalStage (Code.setAnswers X) s (sel p) p.2.2 :=
-    (Code.computableIn_evalStage (computableIn₂_setAnswers X)).comp <|
+    (Code.computableIn_evalStage (σ := fun (_ : Unit) z => Code.setAnswers X z)
+      ((Code.computableIn_setAnswers X).comp ComputableIn.snd)).comp <|
       (ComputableIn.const ()).pair <| ComputableIn.snd.pair <|
         (hsel.comp Primrec.fst).computableIn.pair
           (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)).computableIn
@@ -482,7 +478,8 @@ private theorem turingReducible_encodeTree_dncPairTree (A : Set ℕ) :
       (Primrec.nat_add.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd)
         (Primrec.const off)) hlen).computableIn, fun _ => decide_eq_true_iff⟩
   have hc1 := (IsSigma.imp (hlt 0)
-    (isSigma_zero_evaln_map_ne (computableIn₂_setAnswers A) (Primrec.const ()) hlen
+    (isSigma_zero_evaln_map_ne (σ := fun (_ : Unit) z => Code.setAnswers A z)
+      ((Code.computableIn_setAnswers A).comp ComputableIn.snd) (Primrec.const ()) hlen
       (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd))).forall_lt
     Primrec.list_length.computableIn
   have heven : Primrec fun q : List Bool × ℕ => evenBits q.1 :=

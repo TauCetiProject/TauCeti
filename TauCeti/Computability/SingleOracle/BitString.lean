@@ -63,8 +63,7 @@ This file develops the three components of that finite-extension machinery:
   which `c` halts at `x`.
 * `TauCeti.Oracle.Single.Code.findConvergentExt`: partial recursive search returning a convergent
   extension `δ` together with its `Halt` record.
-* `TauCeti.evenBits`, `TauCeti.matchesBits`: even-index projection of complete pairs from a bit
-  string, and Boolean matching of a bit string against a list of answer values.
+* `TauCeti.evenBits`: even-index projection of complete pairs from a bit string.
 * `TauCeti.bitLimit`: the limit set `{x | ∃ s, (σs s)[x]? = some true}` of a chain of bit strings.
 * `TauCeti.bitChainOracle`: the partial oracle `fun x => Nat.rfindOpt fun s => bitAnswers (σs s) x`
   formed by taking the first stage defining coordinate `x`.
@@ -102,9 +101,7 @@ This file develops the three components of that finite-extension machinery:
   `TauCeti.Oracle.Single.Code.evaln_prefixJoinAnswers_of_evaln_setAnswers_join`: bounded-run
   persistence and transfer between `prefixJoinAnswers` and `setAnswers (A.join X)`.
 * `TauCeti.length_evenBits`, `TauCeti.getElem_evenBits`, `TauCeti.evenBits_joinBits`,
-  `TauCeti.evenBits_prefix_of_prefix`, `TauCeti.primrec_evenBits`,
-  `TauCeti.matchesBits_eq_true_iff`, `TauCeti.primrec₂_matchesBits`,
-  `TauCeti.matchesBits_map_indicator_iff`: laws for `evenBits` and `matchesBits`.
+  `TauCeti.evenBits_prefix_of_prefix`, `TauCeti.primrec_evenBits`: laws for `evenBits`.
 * `TauCeti.dom_bitChainOracle_iff`, `TauCeti.dom_bitChainOracle_eq_univ_iff`,
   `TauCeti.bitChainOracle_eq_oracle_bitLimit`, `TauCeti.forall_extendsBits_iff_eq_bitLimit`,
   `TauCeti.recursiveIn_bitChainOracle`, `TauCeti.turingReducible_bitLimit_of_computableIn`:
@@ -768,7 +765,7 @@ theorem mem_eval_oracle_of_mem_findConvergentExt {c : Code} {x : ℕ} {β : List
 
 end TauCeti.Oracle.Single.Code
 
-/-! ### Even-index projection and answer matching -/
+/-! ### Even-index projection -/
 
 namespace TauCeti
 
@@ -818,36 +815,6 @@ theorem primrec_evenBits : Primrec evenBits :=
     (Primrec.list_range.comp (Primrec.nat_div.comp Primrec.list_length (Primrec.const 2)))
     (((Primrec.list_getD false).comp Primrec.fst
       (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd)).to₂)
-
-/-- Boolean test checking whether the list `τ` of natural-number oracle answers matches the bits
-of `w` at every index `z < w.length` (defaulting missing entries to `0` and `false`). -/
-def matchesBits (w : List Bool) (τ : List ℕ) : Bool :=
-  (List.range w.length).all fun z => τ.getD z 0 == (w.getD z false).toNat
-
-/-- Characterization of `matchesBits w τ = true`. -/
-theorem matchesBits_eq_true_iff {w : List Bool} {τ : List ℕ} :
-    matchesBits w τ = true ↔ ∀ z < w.length, τ.getD z 0 = (w.getD z false).toNat := by
-  simp [matchesBits, List.all_eq_true, beq_iff_eq]
-
-/-- `matchesBits` is primitive recursive. -/
-theorem primrec₂_matchesBits : Primrec₂ matchesBits :=
-  Primrec.list_all
-    (Primrec.list_range.comp (Primrec.list_length.comp Primrec.fst))
-    ((Primrec.beq.comp
-      ((Primrec.list_getD 0).comp (Primrec.snd.comp Primrec.fst) Primrec.snd)
-      (Primrec.bool_toNat.comp
-        ((Primrec.list_getD false).comp (Primrec.fst.comp Primrec.fst) Primrec.snd))).to₂)
-
-/-- `matchesBits w ((List.range m).map (X.indicator 1)) = true` holds iff `X` extends `w`,
-whenever `w.length ≤ m`. -/
-theorem matchesBits_map_indicator_iff (X : Set ℕ) (w : List Bool) {m : ℕ} (hm : w.length ≤ m) :
-    matchesBits w ((List.range m).map (X.indicator 1)) = true ↔ X.ExtendsBits w := by
-  rw [matchesBits_eq_true_iff, Set.extendsBits_iff_getElem]
-  refine forall₂_congr fun z hz => ?_
-  have hzm : z < m := hz.trans_le hm
-  simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hzm,
-    Option.map_some, Option.getD_some, List.getElem?_eq_getElem hz]
-  by_cases hmem : z ∈ X <;> cases hb : w[z] <;> simp [hmem]
 
 end TauCeti
 

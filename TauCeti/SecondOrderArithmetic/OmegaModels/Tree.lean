@@ -667,12 +667,17 @@ theorem exists_code_computesCharFun_encodeTree_extendsBits :
       TauCeti.Oracle.Single.ComputesCharFun X.oracle Φ
         (encodeTree {w : List Bool | X.ExtendsBits w}) := by
   let g : ℕ × ℕ × List ℕ → ℕ := fun q =>
-    ((Encodable.decode₂ (List Bool) q.1).elim false fun w => matchesBits w q.2.2).toNat
+    ((Encodable.decode₂ (List Bool) q.1).elim false fun w =>
+      decide (w <+: q.2.2.map (· == 1))).toNat
+  have hmap : Primrec fun p : (ℕ × ℕ × List ℕ) × List Bool => p.1.2.2.map (· == 1) :=
+    Primrec.list_map (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))
+      (Primrec.beq.comp Primrec.snd (Primrec.const 1)).to₂
+  have htest : Primrec₂ fun (q : ℕ × ℕ × List ℕ) (w : List Bool) =>
+      decide (w <+: q.2.2.map (· == 1)) :=
+    (List.primrecRel_isPrefix.comp Primrec.snd hmap).decide.to₂
   have hg : Primrec g :=
     (Primrec.bool_toNat.comp <|
-      Primrec.option_casesOn (Primrec.decode₂.comp Primrec.fst) (Primrec.const false)
-        (primrec₂_matchesBits.comp Primrec.snd
-          (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))).to₂).of_eq
+      Primrec.option_casesOn (Primrec.decode₂.comp Primrec.fst) (Primrec.const false) htest).of_eq
       fun q => by cases hd : Encodable.decode₂ (List Bool) q.1 <;> simp [g, hd]
   obtain ⟨ca, hca⟩ := TauCeti.Oracle.Single.Code.exists_code_answers_apply hg
   obtain ⟨cp, hcp⟩ := TauCeti.Oracle.Single.Code.exists_code_of_computable (g := fun n =>
@@ -697,12 +702,14 @@ theorem exists_code_computesCharFun_encodeTree_extendsBits :
     have hw : Encodable.encode w = n := Encodable.decode₂_eq_some.1 hd
     have hmem_iff : n ∈ encodeTree {v : List Bool | X.ExtendsBits v} ↔ X.ExtendsBits w := by
       rw [← hw, encode_mem_encodeTree_iff]; rfl
-    have hiff := matchesBits_map_indicator_iff X w le_rfl
-    by_cases hExt : X.ExtendsBits w
-    · simp [g, hd, hiff.2 hExt, hmem_iff.2 hExt]
-    · have hfalse : matchesBits w ((List.range w.length).map (X.indicator 1)) = false :=
-        Bool.eq_false_iff.2 (mt hiff.1 hExt)
-      simp [g, hd, hfalse, mt hmem_iff.1 hExt]
+    have hbits : ((List.range w.length).map (X.indicator 1)).map (· == 1) =
+        (List.range w.length).map fun z => decide (z ∈ X) := by
+      rw [List.map_map]
+      refine List.map_congr_left fun z _ => ?_
+      by_cases hz : z ∈ X <;> simp [hz]
+    have hiff : w <+: (List.range w.length).map (fun z => decide (z ∈ X)) ↔ X.ExtendsBits w :=
+      ⟨(X.extendsBits_map_range _).of_prefix, fun h => h.prefix_map_range le_rfl⟩
+    by_cases hExt : X.ExtendsBits w <;> simp [g, hd, hbits, hiff, hmem_iff, hExt]
 
 end LeftmostPathAndKleeneBasis
 
