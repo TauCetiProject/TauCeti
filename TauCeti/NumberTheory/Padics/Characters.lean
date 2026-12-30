@@ -85,9 +85,7 @@ variable [Module.Finite ℤ A] [Module ℤ (CharacterModule A)]
 
 private theorem bounded_character (f : A →+ D) :
     circleComp p A f ∈ (𝔭).primaryComponent (CharacterModule A) := by
-  have hD := (AddCommGroup.primaryComponent.isAddPGroup (AddCircle (1 : ℚ)) p).of_equiv
-    (ratCirclePrimaryEquivPadicQuotient p)
-  obtain ⟨n, hn⟩ := hD.exists_pow_nsmul_addMonoidHom_eq_zero f
+  obtain ⟨n, hn⟩ := (isAddPGroup_padicQuotient p).exists_pow_nsmul_addMonoidHom_eq_zero f
   refine (mem_primaryComponent_iff_exists_pow_nsmul (R := ℤ) p _).mpr ⟨n, ?_⟩
   rw [← map_nsmul, hn, map_zero]
 

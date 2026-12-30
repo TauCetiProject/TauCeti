@@ -37,8 +37,11 @@ families are linearly independent, the latter is the group of integer relations
 `∑ aᵢ [α_i] + ∑ bⱼ [β_j] = 0` between the attaching curves
 (`TauCeti.HeegaardSplitting.nonempty_homology_two_linearEquiv_ker_attachingClass`). These are the
 relations satisfied by the boundaries of the periodic domains of Ozsváth and Szabó, the integral
-two-chains of `Σ` whose boundary is a combination of whole attaching curves; periodic domains
-themselves are not treated here.
+combinations of regions of `Σ` that vanish at the basepoints and whose boundary is a combination of
+whole attaching curves. For a region system with one basepoint drawn on `Σ` by curves with the
+homology classes of the attaching curves, such that `Σ` is decomposed into the regions and every
+curve meets the other family, the resulting isomorphism of `H₂(M; ℤ)` with the group of periodic
+domains is in `TauCeti.LowDimTopology.Heegaard.AttachingCurve.PeriodicDomains`.
 
 For a genus-one splitting given by homeomorphisms onto the solid torus `D² × S¹`, the corresponding
 statements are in `TauCeti.LowDimTopology.Heegaard.FirstHomology` and

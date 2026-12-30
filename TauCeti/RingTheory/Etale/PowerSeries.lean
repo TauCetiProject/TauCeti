@@ -9,12 +9,12 @@ public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.RingHom.Etale
 import Mathlib.RingTheory.AdicCompletion.Completeness
-import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.Etale.Coordinates
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.PowerSeries.Operator
 import TauCeti.RingTheory.RingHom.Etale
+import TauCeti.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.Unramified.AdicCompletion
 
 /-!
@@ -98,21 +98,19 @@ include hφ in
 private theorem exists_extendPowerSeries :
     ∃ θ : T →ₐ[R] B⟦X⟧, (∀ s, θ (algebraMap S T s) = φ s) ∧
       ∀ t, constantCoeff (θ t) = algebraMap T B t := by
-  -- View `B⟦X⟧` as an `S`-algebra through `φ`; modulo `X` it is `B` with the `S`-structure
-  -- coming from `S → T → B`.
-  let : Algebra S B⟦X⟧ := φ.toRingHom.toAlgebra
-  have : IsScalarTower R S B⟦X⟧ := .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
-  let f : T →ₐ[S] B⟦X⟧ ⧸ Ideal.span {X} :=
-    { (Ideal.Quotient.mk (Ideal.span {X})).comp (C.comp (algebraMap T B)) with
-      commutes' := fun s ↦ by
-        have hs : algebraMap S (B⟦X⟧ ⧸ Ideal.span {X}) s = Ideal.Quotient.mk _ (φ s) := by
-          rw [IsScalarTower.algebraMap_apply S B⟦X⟧, Ideal.Quotient.algebraMap_eq,
-            RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-        simp [hs, mk_span_X_eq_iff, hφ] }
-  obtain ⟨θ, hθ⟩ := FormallySmooth.exists_mkₐ_comp_eq_of_isAdicComplete f
-  refine ⟨θ.restrictScalars R, θ.commutes, fun t ↦ ?_⟩
-  have h := mk_span_X_eq_iff.mp (AlgHom.congr_fun hθ t)
-  rwa [RingHom.comp_apply, constantCoeff_C] at h
+  let π := constantCoeffAlgHom R (S := B)
+  have : IsAdicComplete (RingHom.ker (π : B⟦X⟧ →+* B)) B⟦X⟧ := by
+    rw [ker_constantCoeffAlgHom]
+    infer_instance
+  -- The structure map `T → B` is `R`-linear, since `φ` is.
+  let g : T →ₐ[R] B :=
+    { algebraMap T B with
+      commutes' := fun r ↦ by
+        simpa [← IsScalarTower.algebraMap_apply R S T, PowerSeries.algebraMap_apply] using
+          (hφ (algebraMap R S r)).symm }
+  obtain ⟨θ, hθ, hπ⟩ := FormallySmooth.exists_algHom_lift_of_isAdicComplete (π := π)
+    (fun b ↦ ⟨C b, by simp [π]⟩) (φ := φ) (g := g) (AlgHom.ext fun s ↦ by simp [π, g, hφ])
+  exact ⟨θ, fun s ↦ congr($hθ s), fun t ↦ by simpa [π, g] using congr($hπ t)⟩
 
 /-- Let `T` be a formally étale `S`-algebra and `B` a `T`-algebra. The extension of a deformation
 `φ : S → B⟦X⟧` of the composite `S → T → B` to a deformation of the structure map `T → B`: the

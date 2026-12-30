@@ -36,7 +36,8 @@ the right, to preserve cokernels.
   `K.homology p ⊗ L.homology q ⟶ (K ⊗ L).homology n`, characterized by
   `HomologicalComplex.homologyπ_tensorHom_homologyCross` on classes of cycles.
 * `HomologicalComplex.cyclesCross_naturality` and `HomologicalComplex.homologyCross_naturality`:
-  naturality in both complexes.
+  naturality in both complexes, with `HomologicalComplex.homologyCross_naturality_left` and
+  `HomologicalComplex.homologyCross_naturality_right` for a chain map of one of them.
 * `HomologicalComplex.moduleCat_homologyCross_tmul` and
   `HomologicalComplex.moduleCat_iCycles_cyclesCross_tmul`: for complexes of modules, the cross
   product of the classes of two cycles `z` and `w` is the class of the cycle `z ⊗ w`.
@@ -209,6 +210,39 @@ lemma homologyCross_naturality
   simp [← tensorHom_comp_tensorHom_assoc, cyclesCross_naturality_assoc]
 
 end Naturality
+
+section OneSidedNaturality
+
+variable {K K' L L' : HomologicalComplex C c} (p q n : I) (h : p + q = n)
+
+/-- **Naturality of the homology cross product** in the first complex. -/
+@[reassoc]
+lemma homologyCross_naturality_left [HasTensor K L] [HasTensor K' L] (φ : K ⟶ K')
+    [K.HasHomology p] [K'.HasHomology p] [L.HasHomology q]
+    [(tensorObj K L).HasHomology n] [(tensorObj K' L).HasHomology n]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorLeft (K.homology p))]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorLeft (K'.homology p))]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.cycles q))]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.X (c.prev q)))] :
+    homologyMap φ p ▷ L.homology q ≫ homologyCross K' L p q n h =
+      homologyCross K L p q n h ≫ homologyMap (tensorHom φ (𝟙 L)) n := by
+  rw [← homologyCross_naturality, homologyMap_id, tensorHom_id]
+
+/-- **Naturality of the homology cross product** in the second complex. -/
+@[reassoc]
+lemma homologyCross_naturality_right [HasTensor K L] [HasTensor K L'] (ψ : L ⟶ L')
+    [K.HasHomology p] [L.HasHomology q] [L'.HasHomology q]
+    [(tensorObj K L).HasHomology n] [(tensorObj K L').HasHomology n]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorLeft (K.homology p))]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.cycles q))]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.X (c.prev q)))]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L'.cycles q))]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L'.X (c.prev q)))] :
+    K.homology p ◁ homologyMap ψ q ≫ homologyCross K L' p q n h =
+      homologyCross K L p q n h ≫ homologyMap (tensorHom (𝟙 K) ψ) n := by
+  rw [← homologyCross_naturality, homologyMap_id, id_tensorHom]
+
+end OneSidedNaturality
 
 section HomologyTransport
 

@@ -22,10 +22,15 @@ satisfy a monoidal property remain dual to one another after imposing that prope
 If the ambient category is rigid and the property is closed under right and left duals, then the
 full subcategory is rigid, with the ambient duals, evaluations and coevaluations.
 
+The ambient category need not be rigid: if every object with the property has a right dual that also
+has the property, then the full subcategory is right rigid, for a choice of such duals.
+
 ## Main declarations
 
 * `CategoryTheory.ObjectProperty.exactPairingFullSubcategory`: an ambient exact pairing induces
   one in a full monoidal subcategory.
+* `CategoryTheory.ObjectProperty.rightRigidCategoryOfExists`: the full subcategory on a monoidal
+  property is right rigid if each of its objects has a right dual in it.
 * `CategoryTheory.ObjectProperty.rightMate_hom` and `CategoryTheory.ObjectProperty.leftMate_hom`
   identify mates for restricted pairings with the ambient mates, without assuming rigidity.
 * `CategoryTheory.ObjectProperty.IsClosedUnderRightDuals`,
@@ -111,6 +116,20 @@ on underlying morphisms. -/
   P.ι.map_leftMate_of_evaluation (𝟙 _) (exactPairingFullSubcategory X' X)
     (exactPairingFullSubcategory Y' Y) pX pY
     (by simp) (by simp) f
+
+/-- If every object with the monoidal property `P` has a right dual with the property, then the full
+subcategory of these objects is right rigid. The ambient category need not be rigid. The duals are
+chosen, so this is not an instance. The pairing of `X` with its chosen dual gives an exact pairing
+of the underlying objects, with the same evaluation and coevaluation, by
+`CategoryTheory.Functor.mapExactPairing` for the inclusion `P.ι`. -/
+@[implicit_reducible]
+def rightRigidCategoryOfExists (h : ∀ X, P X → ∃ Y, P Y ∧ Nonempty (ExactPairing X Y)) :
+    RightRigidCategory P.FullSubcategory where
+  rightDual X :=
+    { rightDual := ⟨_, (h X.obj X.property).choose_spec.1⟩
+      exact :=
+        letI := (h X.obj X.property).choose_spec.2.some
+        exactPairingFullSubcategory _ _ }
 
 variable (P)
 

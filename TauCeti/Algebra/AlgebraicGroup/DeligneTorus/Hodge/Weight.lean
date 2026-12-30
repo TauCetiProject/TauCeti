@@ -58,10 +58,7 @@ theorem isCentralPoint_weightCocharacter_comp [Algebra.FiniteType ℝ H]
   · intro m n hmn
     exact zpow_right_injective₀ (a := (2 : ℝ)) two_pos (by norm_num)
       (by simpa [t] using congrArg Units.val hmn)
-  · have hp : Cocharacter.pointsHom ℝ (weightCocharacter.comp h.hom) t =
-        BialgHom.mapDomain h.hom (weight ℝ t) := by
-      simp only [← pointsHom_weightCocharacter, Cocharacter.pointsHom_apply,
-        BialgHom.mapDomain_comp, MonoidHom.comp_apply]
-    rw [hp, ← adjointRealAction_apply, adjointRealAction_weight hh, one_apply_eq_self]
+  · rw [pointsHom_weightCocharacter_comp, ← adjointRealAction_apply, adjointRealAction_weight hh,
+      one_apply_eq_self]
 
 end TauCeti.DeligneTorus
