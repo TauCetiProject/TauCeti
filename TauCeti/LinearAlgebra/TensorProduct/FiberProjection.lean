@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Maps
@@ -82,32 +82,6 @@ theorem isFiberProjection_toLinearMap : IsFiberProjection q q.toLinearMap where
     rw [smul_eq_mul, Ideal.mul_top]
     exact RingHom.mem_ker.symm
 
-/-- The fibre at `q` of the `A`-module `M ⊗[R] W` is `V ⊗[R] W`, where `V` is the fibre of `M`. -/
-theorem IsFiberProjection.rTensor (hπ : IsFiberProjection q π) (W : Type*) [AddCommGroup W]
-    [Module R W] :
-    IsFiberProjection q (π.rTensor W) where
-  surjective := LinearMap.rTensor_surjective W hπ.surjective
-  apply_eq_zero_iff x := by
-    refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-    · obtain ⟨y, rfl⟩ := (rTensor_exact W (LinearMap.exact_subtype_ker_map π) hπ.surjective x).mp hx
-      clear hx
-      induction y with
-      | add y y' hy hy' => exact map_add (π.ker.subtype.rTensor W) y y' ▸ add_mem hy hy'
-      | tmul n w =>
-        rw [LinearMap.rTensor_tmul, Submodule.subtype_apply]
-        refine Submodule.smul_induction_on ((hπ.apply_eq_zero_iff n).mp n.property)
-          (fun a ha m _ ↦ ?_) fun m m' hm hm' ↦ ?_
-        · exact Submodule.smul_mem_smul (N := (⊤ : Submodule A (M ⊗[R] W))) ha
-            (n := m ⊗ₜ[R] w) trivial
-        · rw [TensorProduct.add_tmul]
-          exact add_mem hm hm'
-    · refine Submodule.smul_induction_on hx (fun a ha y _ ↦ ?_) fun x y hx hy ↦ ?_
-      · have ha : q a = 0 := RingHom.mem_ker.mp ha
-        induction y with
-        | add y y' hy hy' => rw [smul_add, map_add, hy trivial, hy' trivial, add_zero]
-        | tmul m w => simp [TensorProduct.smul_tmul', hπ.map_smul, ha]
-      · rw [map_add, hx, hy, add_zero]
-
 omit [IsScalarTower R A M] in
 /-- **The fibre is a base change.** Let `A` act on `R` and on `V` through `q`. Then `π : M → V`
 identifies `V` with the fibre of `M` at `q` if and only if it exhibits `V` as the base change of `M`
@@ -129,5 +103,20 @@ theorem isFiberProjection_iff_isBaseChange (hπ : ∀ (a : A) (m : M), π (a •
   rw [IsBaseChange.iff_of_surjective_algebraMap fun r ↦ ⟨algebraMap R A r, q.commutes r⟩, hA]
   exact ⟨fun h ↦ ⟨h.surjective, Submodule.ext fun m ↦ (hπ' m).trans (h.apply_eq_zero_iff m)⟩,
     fun h ↦ ⟨h.1, fun m ↦ (hπ' m).symm.trans (SetLike.ext_iff.mp h.2 m)⟩⟩
+
+/-- The fibre at `q` of the `A`-module `M ⊗[R] W` is `V ⊗[R] W`, where `V` is the fibre of `M`. -/
+theorem IsFiberProjection.rTensor (hπ : IsFiberProjection q π) (W : Type*) [AddCommGroup W]
+    [Module R W] :
+    IsFiberProjection q (π.rTensor W) := by
+  let : Algebra A R := (q : A →+* R).toAlgebra
+  let : Module A V := .compHom V (q : A →+* R)
+  have : IsScalarTower A R V := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower R A R := .of_algebraMap_eq fun r ↦ (q.commutes r).symm
+  have : IsScalarTower R A V := .of_algebraMap_smul fun r v ↦ congrArg (· • v) (q.commutes r)
+  have h := (IsBaseChange.iff_of_surjective_algebraMap
+    (fun r ↦ ⟨algebraMap R A r, q.commutes r⟩) _).mp (isBaseChange_tensorProduct_map (R := R)
+      (P := W) R ((isFiberProjection_iff_isBaseChange hπ.map_smul).mp hπ))
+  -- The base change of `π` along `q`, tensored with `W`, is the map `π ⊗ W`.
+  exact ⟨h.1, fun x ↦ LinearMap.mem_ker.symm.trans (SetLike.ext_iff.mp h.2 x)⟩
 
 end TauCeti
