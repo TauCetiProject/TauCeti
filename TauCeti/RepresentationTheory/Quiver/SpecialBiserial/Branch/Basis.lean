@@ -48,6 +48,16 @@ noncomputable abbrev fullPath [Semiring k] {I : Ideal (pathAlgebra k Q)}
     {i j : Q} {a : i ⟶ j} (p : ArrowTail I a) : pathAlgebra k Q :=
   ofPath ⟨j, p.val.1, p.val.2⟩ * ofArrow a
 
+/-- A surviving full path determines the underlying path, including both endpoints. -/
+theorem eq_of_ofPath_eq_fullPath [Semiring k] {I : Ideal (pathAlgebra k Q)}
+    {i j : Q} {a : i ⟶ j} {p : ArrowTail I a} {r : Quiver.TotalPath Q}
+    (hr : ofPath r = p.fullPath) : r = ⟨i, p.val.1, a.toPath.comp p.val.2⟩ := by
+  have : Nontrivial (pathAlgebra k Q) := nontrivial_of_ne p.fullPath 0
+    (fun h ↦ p.property ((congrArg (· ∈ I) h).mpr I.zero_mem))
+  have := Module.nontrivial k (pathAlgebra k Q)
+  apply (pathAlgebraBasis k Q).injective
+  simp only [coe_pathAlgebraBasis, hr, fullPath, ofArrow_eq_ofPath, ofPath_mul_ofPath_of_comp]
+
 variable [Ring k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] {i j : Q} {a : i ⟶ j}
 
 /-- The nonzero class of a surviving path as an element of its arrow ideal. -/
@@ -72,6 +82,17 @@ theorem vector_ne_zero (p : ArrowTail I a) : p.vector ≠ 0 :=
 /-- The underlying class of a surviving path is nonzero in the quotient. -/
 theorem vector_val_ne_zero (p : ArrowTail I a) : p.vector.val ≠ 0 :=
   fun h ↦ p.vector_ne_zero (Subtype.ext h)
+
+/-- If a path class is a scalar multiple of another, it belongs to both initial branches. -/
+theorem mk_fullPath_mem_inf_of_sub_smul_mem {s t : Q} {b : s ⟶ t}
+    {p : ArrowTail I a} {q : ArrowTail I b} {c : k} (h : p.fullPath - c • q.fullPath ∈ I) :
+    Ideal.Quotient.mk I p.fullPath ∈ Ideal.span {Ideal.Quotient.mk I (ofArrow a)} ⊓
+      Ideal.span {Ideal.Quotient.mk I (ofArrow b)} := by
+  constructor
+  · rw [← p.vector_val]
+    exact p.vector.property
+  · rw [Ideal.Quotient.eq.mpr h, fullPath, ← smul_mul_assoc, map_mul]
+    exact Ideal.mem_span_singleton'.mpr ⟨_, rfl⟩
 
 end Ring
 

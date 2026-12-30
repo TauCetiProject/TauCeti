@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Binomial.Verte
 public import TauCeti.RingTheory.Idempotents.Socle
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import TauCeti.Algebra.Module.Injective.Socle
+import TauCeti.LinearAlgebra.FiniteDimensional.ScalarTower
 import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Vertex
 import TauCeti.RingTheory.Idempotents.Corner.Local
 import TauCeti.RingTheory.Idempotents.Projective
@@ -35,7 +36,7 @@ public section
 
 namespace TauCeti.PathAlgebra
 
-open _root_.Quiver MulOpposite
+open _root_.Quiver
 
 universe u v w
 
@@ -59,10 +60,8 @@ theorem IsBinomialPair.projective_injective {r : Quiver.TotalPath Q} {y : pathAl
   · have : ∀ i j : Q, Finite (i ⟶ j) := h.hasTwoBranches.finite_hom
     have : FiniteDimensional k A := ha.finiteDimensional_quotient
     have : IsArtinianRing A := IsArtinianRing.of_finite k A
-    let N := Ideal.span {op (π (vertexIdempotent k r.2.1))}
-    have : FiniteDimensional k N := .of_injective
-      (N.subtype.restrictScalars k) N.injective_subtype
-    obtain ⟨hP, hN⟩ := hp.vertex_socles h
+    obtain ⟨hP, hN⟩ := hp.vertex_socles ha h.hasUniqueContinuation
+      (h.hasTwoBranches.outgoing _) (h.hasTwoBranches.incoming _)
     exact he.injective_span_singleton_of_socle_eq_span hf hP hN
   · have := (ha.isLocalRing_corner_mk_vertexIdempotent_iff r.1).mpr inferInstance
     have := he.isLocalRing_end_of_isLocalRing_corner
@@ -88,7 +87,9 @@ theorem IsSpecialBiserialPresentation.binomialSocleIdeal_not_le_annihilator_iff
     obtain ⟨_, hinj, hind, _⟩ := hp.projective_injective h
     let : AddCommGroup M := Module.addCommMonoidToAddCommGroup A
     apply hM.map_socle_le_annihilator_of_not_linearEquiv hind (fun e ↦ hne ⟨r, y, hp, e⟩)
-    exact (hp.vertex_socles h).1.ge (Submodule.mem_span_singleton_self _)
+    have hP := (hp.vertex_socles h.isAdmissibleIdeal h.hasUniqueContinuation
+      (h.hasTwoBranches.outgoing _) (h.hasTwoBranches.incoming _)).1
+    exact hP.ge (Submodule.mem_span_singleton_self _)
   · rintro ⟨⟨i, j, p⟩, y, hp, ⟨e⟩⟩ hle
     rw [← e.annihilator_eq] at hle
     have hz := hle (h.hasUniqueContinuation.mem_binomialSocleIdeal.mpr hp.mk_mem_binomialSocle)
