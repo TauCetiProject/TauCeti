@@ -57,6 +57,8 @@ a commutative group, such as the dual group of a torus, it says that `N = 0`
   eigenvalue equation implies that `N` lies on the nilpotent cone.
 * `TauCeti.LocalCrossedWeilDeligneParameter.monodromy_eq_zero_of_isCocomm`: for a commutative group
   `N = 0`.
+* `TauCeti.LocalCrossedWeilDeligneParameter.exists_smul_eq_iff_of_forall_smul`: gauge equivalence of
+  parameters in terms of their cocycles, if a cocycle has only one completion up to gauge.
 * `TauCeti.LocalCrossedWeilDeligneParameter.smul_ofCocycle`,
   `TauCeti.LocalCrossedWeilDeligneParameter.mapAlgHom_ofCocycle` and
   `TauCeti.LocalCrossedWeilDeligneParameter.mapAlgHom_smul`: gauge, change of coefficients and the
@@ -237,6 +239,17 @@ theorem monodromy_smul (h : WithConv (H →ₐ[k] Λ)) (D : LocalCrossedWeilDeli
     letI := Derivation.adjointComodule (R := k) (H := H)
     (h • D).monodromy = Comodule.endOfPoint 𝔤 h.ofConv D.monodromy := by
   rw [smul_eq_gauge, CrossedWeilDeligneParameter.monodromy_gauge, semidirectAdjoint_inl]
+
+/-- Suppose that every gauge transform of `D` with the same cocycle as `D'` is gauge equivalent to
+`D'`. Then `D` and `D'` are gauge equivalent exactly when their cocycles are. -/
+theorem exists_smul_eq_iff_of_forall_smul {D D' : LocalCrossedWeilDeligneParameter K ρ η Λ}
+    (h : ∀ g : WithConv (H →ₐ[k] Λ), D'.cocycle = (g • D).cocycle →
+      ∃ g' : WithConv (H →ₐ[k] Λ), g' • g • D = D') :
+    (∃ g : WithConv (H →ₐ[k] Λ), g • D = D') ↔
+      ∃ g : WithConv (H →ₐ[k] Λ), g • D.cocycle = D'.cocycle := by
+  refine ⟨fun ⟨g, hg⟩ ↦ ⟨g, by rw [← hg, cocycle_smul]⟩, fun ⟨g, hg⟩ ↦ ?_⟩
+  obtain ⟨g', hg'⟩ := h g (by rw [cocycle_smul, hg])
+  exact ⟨g' * g, by rw [mul_smul, hg']⟩
 
 end Gauge
 
