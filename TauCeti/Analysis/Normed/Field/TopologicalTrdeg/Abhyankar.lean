@@ -21,8 +21,10 @@ topological transcendence degree of `L` over `K`. The Abhyankar inequality bound
 `Algebra.trdeg K L`, which is usually infinite when `L` is complete; here the bound is the
 transcendence degree of a dense intermediate field, because such a field has the same nonzero
 values and the same residue field as `L`. The same argument applies to a dense intermediate field
-of a valued extension `M` of `L`, so the sum also bounds the topological transcendence degree of
-`M` over `K`. This inequality is used to bound the cohomological dimension of points of diamonds.
+of a valued extension `M` of `L` whose topology is compatible with `vM` in the same sense (every
+nonzero `y : M` has a neighbourhood on which `vM (x - y) < vM y`), so the sum also bounds the
+topological transcendence degree of `M` over `K`. This inequality is used to bound the
+cohomological dimension of points of diamonds.
 
 ## Main results
 
@@ -30,7 +32,8 @@ of a valued extension `M` of `L`, so the sum also bounds the topological transce
   inequality for the topological transcendence degree.
 * `Valuation.HasExtension.toENat_rank_add_toENat_trdeg_le_topologicalTrdeg_of_hasExtension`: the
   same quantity for `L / K` bounds the topological transcendence degree over `K` of every valued
-  extension of `L`.
+  extension `M` of `L` whose topology is compatible with `vM` (every nonzero `y` has a
+  neighbourhood on which `vM (x - y) < vM y`).
 * `Valuation.HasExtension.toENat_rank_add_toENat_trdeg_le_topologicalTrdeg_of_norm`: the case of a
   normed field `L` and a valuation `vL` that refines the order of the norm.
 

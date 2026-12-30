@@ -15,6 +15,7 @@ import TauCeti.Order.KrullDimension
 import TauCeti.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.RingTheory.Valuation.Height
 import TauCeti.RingTheory.Valuation.LinearIndependent
+import TauCeti.RingTheory.Valuation.Ramification.Tower
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -294,8 +295,6 @@ theorem lift_rank_add_lift_trdeg_le_of_forall_exists_map_sub_algebraMap_lt {M : 
       Cardinal.lift.{max u v} (Algebra.trdeg K E) := by
   classical
   have := HasExtension.comp vK vL vM
-  have : IsScalarTower K₀ L₀ vM.valuationSubring := .of_algebraMap_eq fun x ↦
-    Subtype.ext (IsScalarTower.algebraMap_apply K L M x)
   rw [Module.rank_def, Algebra.trdeg, Cardinal.lift_iSup Cardinal.bddAbove_of_small,
     Cardinal.lift_iSup Cardinal.bddAbove_of_small,
     Cardinal.ciSup_add_ciSup _ Cardinal.bddAbove_of_small _ Cardinal.bddAbove_of_small]
