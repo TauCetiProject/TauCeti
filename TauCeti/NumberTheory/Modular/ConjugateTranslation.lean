@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
+public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cpow
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 import TauCeti.NumberTheory.Modular.Relations
 
@@ -21,6 +24,11 @@ vanishing lower-left entry, that is one fixing `∞` itself, is a signed transla
 and so commutes with every translation. Its class in `PSL(2, ℤ)` is then a power of `T`
 (`TauCeti.ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero`).
 
+On the upper half-plane `γ Tʲ γ⁻¹` is the translation by `j` in the coordinate `τ` of the cusp
+`γ ∞`: it carries `γ τ` to `γ (τ + j)` (`Matrix.SpecialLinearGroup.conj_T_zpow_smul_smul`). Its
+automorphy factor satisfies the cocycle relation also for principal complex powers
+(`Matrix.SpecialLinearGroup.denom_conj_T_zpow_cpow_mul`).
+
 In `PSL(2, ℤ)`, distinct integer powers of `T` are pairwise non-conjugate
 (`TauCeti.ModularGroup.eq_of_conj_coe_T_zpow_eq`), containment of a conjugate of `⟨T ^ a⟩` in
 `⟨T ^ b⟩` forces `b ∣ a` (`TauCeti.ModularGroup.dvd_of_conj_zpowers_coe_T_zpow_le`), and every
@@ -34,7 +42,7 @@ cyclic translation subgroup `⟨T ^ k⟩` has infinite index
 
 public section
 
-open Matrix
+open Matrix UpperHalfPlane
 open scoped MatrixGroups Pointwise
 
 namespace TauCeti
@@ -52,6 +60,42 @@ theorem _root_.Matrix.SpecialLinearGroup.coe_conj_T_zpow (γ : SL(2, ℤ)) (j : 
     simp [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_inv,
       ModularGroup.coe_T_zpow, adjugate_fin_two, Matrix.mul_apply, Fin.sum_univ_two] <;>
     grind
+
+/-- The conjugate `σ Tⁿ σ⁻¹` carries `σ τ` to `σ (τ + n)`. -/
+theorem _root_.Matrix.SpecialLinearGroup.conj_T_zpow_smul_smul (σ : SL(2, ℤ)) (n : ℤ) (τ : ℍ) :
+    (σ * ModularGroup.T ^ n * σ⁻¹) • σ • τ = σ • ((n : ℝ) +ᵥ τ) := by
+  rw [smul_smul, inv_mul_cancel_right, mul_smul, modular_T_zpow_smul]
+
+/-- **Complex powers of the automorphy factor of a conjugate translation.** For `γ = σ Tⁿ σ⁻¹`, the
+cocycle relation `j(γ, σ τ) j(σ, τ) = j(σ, τ + n)` for `j([a, b; c, d], τ) = c τ + d` also holds for
+the principal branches of the `w`-th powers. For a general product of two matrices it holds only up
+to a constant. -/
+theorem _root_.Matrix.SpecialLinearGroup.denom_conj_T_zpow_cpow_mul (σ : SL(2, ℤ)) (n : ℤ)
+    (w : ℂ) (τ : ℍ) :
+    denom (σ * ModularGroup.T ^ n * σ⁻¹ : SL(2, ℤ)) (σ • τ : ℍ) ^ w * denom σ τ ^ w =
+      denom σ ((n : ℝ) +ᵥ τ : ℍ) ^ w := by
+  have hd : denom σ τ ≠ 0 := denom_ne_zero σ τ
+  have hdw : denom σ τ ^ w ≠ 0 := by simp [Complex.cpow_eq_zero_iff, hd]
+  have hcoc : denom (σ * ModularGroup.T ^ n * σ⁻¹ : SL(2, ℤ)) (σ • τ : ℍ) =
+      denom σ ((n : ℝ) +ᵥ τ : ℍ) / denom σ τ := by
+    have h₁ := Matrix.SpecialLinearGroup.denom_mapGL_mul (σ * ModularGroup.T ^ n * σ⁻¹) σ τ
+    have h₂ := Matrix.SpecialLinearGroup.denom_mapGL_mul σ (ModularGroup.T ^ n) τ
+    have hT : denom (Matrix.SpecialLinearGroup.mapGL ℝ (ModularGroup.T ^ n)) τ = 1 := by
+      rw [ModularGroup.denom_mapGL, ModularGroup.coe_T_zpow]
+      simp
+    rw [inv_mul_cancel_right, h₂, hT, mul_one, modular_T_zpow_smul] at h₁
+    simp only [ModularGroup.denom_mapGL, ← ModularGroup.denom_apply] at h₁
+    exact eq_div_of_mul_eq hd h₁.symm
+  -- `c τ + d` and `c (τ + n) + d` lie on the same side of the real axis, or `c = 0`
+  have him (z : ℍ) : (denom σ z).im = σ 1 0 * z.im := by simp [ModularGroup.denom_apply]
+  rw [hcoc, ← eq_div_iff hdw]
+  rcases lt_trichotomy (σ 1 0) 0 with hc | hc | hc
+  · have h (z : ℍ) : (denom σ z).im < 0 := him z ▸ mul_neg_of_neg_of_pos (mod_cast hc) z.im_pos
+    exact div_cpow_of_im_neg (h _) (h _) w
+  · have h (z : ℍ) : denom σ z = σ 1 1 := by rw [ModularGroup.denom_apply]; simp [hc]
+    rw [h ((n : ℝ) +ᵥ τ), ← h τ, div_self hd, div_self hdw, Complex.one_cpow]
+  · have h (z : ℍ) : 0 < (denom σ z).im := him z ▸ mul_pos (mod_cast hc) z.im_pos
+    exact div_cpow_of_im_pos (h _) (h _) w
 
 /-- An element of `SL₂(ℤ)` with vanishing lower-left entry fixes the cusp `∞`, so it is a
 translation up to sign: `Tᵇ` when its diagonal entries are `1`, and `-T⁻ᵇ` when they are `-1`,
