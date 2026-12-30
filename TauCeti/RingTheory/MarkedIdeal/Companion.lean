@@ -124,6 +124,7 @@ variable {P M N c} {p : PrimeSpectrum R}
 /-- At a prime whose local ring has an associated graded ring without zero divisors, `p` lies in the
 cosupport of the companion exactly when `N` has order at least `c` and `M` has order at least
 `b - c` at `p`. The subtraction is truncated, so for `b ≤ c` the condition on `M` is trivial. -/
+@[simp high]
 theorem mem_cosupport_companion_iff_le_orderAt :
     p ∈ (P.companion M N c).cosupport ↔
       (c : ℕ∞) ≤ N.orderAt p ∧ ((P.mark - c : ℕ) : ℕ∞) ≤ M.orderAt p := by
