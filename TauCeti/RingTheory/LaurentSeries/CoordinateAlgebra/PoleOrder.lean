@@ -133,6 +133,7 @@ theorem multiProj_eq_zero_of_le {d d' : ι → ℕ} (h : d ≤ d') {x : LaurentC
   simpa [hx] using key
 
 /-- For a constant bound `N`, the projection is that to the stage `N`. -/
+@[simp]
 theorem multiProj_const (N : ℕ) : multiProj (ι := ι) (k := k) (fun _ ↦ N) = proj N :=
   algHom_ext_of_proj_eq_zero (N := N)
     (fun _ ↦ eval_eq_zero_of_proj_eq_zero _ (isPoleBound_iff.2 fun i j hj ↦ by

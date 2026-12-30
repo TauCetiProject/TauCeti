@@ -182,8 +182,8 @@ theorem degree_pos (h : HasJetSymbols P d s)
   obtain ⟨r, rfl⟩ := Submodule.mem_one.1 (pbwFiltration_zero K E ▸ hw)
   have hr : (⟨algebraMap K _ r, hw⟩ : pbwFiltration K E 0) =
       r • ⟨1, one_mem_pbwFiltration K E 0⟩ := Subtype.ext (Algebra.algebraMap_eq_smul_one r)
-  rw [hr, map_smul, pbwSymbol_one, map_smul, map_one, map_smul, map_one,
-    ← Algebra.algebraMap_eq_smul_one] at hsymb
+  simp only [hr, map_smul, pbwSymbol_one, ← Algebra.algebraMap_eq_smul_one,
+    AlgHom.commutes, AlgEquiv.commutes] at hsymb
   exact hsymb ▸ isAlgebraic_algebraMap r
 
 /-! ### Independence -/
@@ -393,8 +393,7 @@ theorem centerHom_bijective (h : HasJetSymbols P d s)
     Function.Bijective h.centerHom :=
   -- the image is closed and dense
   ⟨h.centerHom_injective hP, Set.range_eq_univ.1 <|
-    (h.isClosedEmbedding_centerHom hP).isClosed_range.closure_eq.symm.trans
-      (h.denseRange_centerHom hL).closure_range⟩
+    (h.isClosedEmbedding_centerHom hP).isClosed_range.dense_iff.1 (h.denseRange_centerHom hL)⟩
 
 /-! ### The isomorphism -/
 
@@ -488,11 +487,18 @@ theorem centralCharacter_apply (q : ι → LaurentSeries R) (z : Z) :
         ((h.centerEquiv hP hs).symm z) :=
   (rfl)
 
+/-- On the image of the coordinate algebra, `χ_q` is evaluation at `q`. -/
+@[simp]
+theorem centralCharacter_centerHom (q : ι → LaurentSeries R) (x : LaurentCoordinateAlgebra ι K) :
+    h.centralCharacter hP hs q (h.centerHom x) =
+      LaurentCoordinateAlgebra.eval q (LaurentCoordinateAlgebra.exists_isPoleBound q) x := by
+  rw [centralCharacter_apply, centerEquiv_symm_centerHom]
+
 /-- The value of `χ_q` at `s i j` is the coefficient of `q i` in degree `j`. -/
 @[simp]
 theorem centralCharacter_generator (q : ι → LaurentSeries R) (i : ι) (j : ℤ) :
     h.centralCharacter hP hs q (s i j) = (q i).coeff j := by
-  rw [centralCharacter_apply, centerEquiv_symm_generator, LaurentCoordinateAlgebra.eval_coord]
+  rw [← h.centerHom_coord, centralCharacter_centerHom, LaurentCoordinateAlgebra.eval_coord]
 
 /-- The central character `χ_q` is continuous, for every topology on `R`. -/
 theorem continuous_centralCharacter [TopologicalSpace R] (q : ι → LaurentSeries R) :

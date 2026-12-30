@@ -157,10 +157,10 @@ theorem hasJetSymbols_sugawaraMode (h : (2 * a) • Φ = killingForm K L) :
   mem_centerOrderIdeal _ N j hj := mem_centerOrderIdeal_iff_coe_mem.2 <|
     sugawaraMode_mem_completedOrderLeftIdeal (by push_cast at hj; omega)
   exists_symbol _ N k := by
-    convert exists_symbol_sugawaraMode_eq_jetCoord Φ hΦ hΦs a
-      (n := -((k : ℤ) - (2 * N : ℕ)) - 2) (N := N) (by push_cast; omega) using 5
-    push_cast
-    omega
+    obtain ⟨w, hw, hsymb⟩ := exists_symbol_sugawaraMode_eq_jetCoord Φ hΦ hΦs a
+      (n := -((k : ℤ) - (2 * N : ℕ)) - 2) (N := N) (by omega)
+    have hk : (2 * (N : ℤ) - 2 - (-((k : ℤ) - (2 * N : ℕ)) - 2)).toNat = k := by omega
+    exact ⟨w, hw, by rw [hsymb, hk]⟩
 
 /-- **The homomorphism to the critical center defined by the Segal--Sugawara modes.** At the
 critical level `2 a Φ = κ_L`, the continuous homomorphism from the coordinate algebra
@@ -272,7 +272,8 @@ theorem algebraicIndependent_sugawaraMode :
   convert ((hasJetSymbols_sugawaraMode (hΦ := hΦ) (hΦs := hΦs) h).algebraicIndependent
     (algebraicIndependent_jetCoord_unit h)).comp (fun n : ℤ ↦ ((), -n - 2))
     (fun m n hmn ↦ by have := congrArg Prod.snd hmn; dsimp only at this; omega) using 1
-  exact funext fun n ↦ Subtype.ext (congrArg _ (by simp))
+  -- the two sides are the modes with indices `n` and `-(-n - 2) - 2`
+  exact funext fun n ↦ Subtype.ext (congrArg (sugawaraMode Φ hΦ hΦs a) (by dsimp only; omega))
 
 end Critical
 

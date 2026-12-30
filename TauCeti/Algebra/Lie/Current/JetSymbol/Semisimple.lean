@@ -70,7 +70,6 @@ of `Û` have as jet symbols the coefficients in degrees `i < m` of the character
 the generic trace-zero matrix, then the homomorphism from the coordinate algebra of `m`-tuples of
 Laurent series to the center is bijective. -/
 theorem centerHom_bijective_sl {K : Type*} [Field K] [CharZero K] {m : ℕ}
-    [Invertible (Fintype.card (Fin (m + 1)) : K)]
     {Φ : LinearMap.BilinForm K (sl (Fin (m + 1)) K)} {hΦ : Φ.lieInvariant (sl (Fin (m + 1)) K)}
     {hΦs : Φ.IsSymm} {a : K} {d : Fin m → ℕ}
     {s : Fin m → ℤ → Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)}

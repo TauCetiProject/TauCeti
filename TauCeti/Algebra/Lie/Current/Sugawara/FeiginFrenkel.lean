@@ -127,9 +127,7 @@ theorem sugawaraCenterHom_surjective_of_currentInvariants_le
   replace hL : ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) ≤
       Algebra.adjoin K (Set.range fun p : Unit × ℕ ↦ jetCoord K ⊤ (symmetricCasimir K L) p.2) := by
     rwa [← (Prod.snd_surjective (α := Unit)).range_comp] at hL
-  have key := (hasJetSymbols_sugawaraMode (hΦ := hΦ) (hΦs := hΦs) h).exists_sub_centerHom_mem hL
-  have hdense := (hasJetSymbols_sugawaraMode (hΦ := hΦ) (hΦs := hΦs) h).denseRange_centerHom hL
-  rw [← sugawaraCenterHom_def h] at key hdense
+  rw [sugawaraCenterHom_def]
   rcases subsingleton_or_nontrivial L with _ | _
   · -- all currents vanish, so the ideals `Z ∩ ker (Û → U / I_N)` do not depend on `N`
     have hle {N : ℕ} {y : Û} (hy : y ∈ completedOrderLeftIdeal Φ hΦ hΦs a 0) :
@@ -140,14 +138,14 @@ theorem sugawaraCenterHom_surjective_of_currentInvariants_le
       exact (Submodule.sub_mem_iff_left _
         (toCompletedEnveloping_mem_completedOrderLeftIdeal_iff.2 hb0)).1 hb
     intro z
-    obtain ⟨x, hx⟩ := key z 0
+    obtain ⟨x, hx⟩ := (hasJetSymbols_sugawaraMode h).exists_sub_centerHom_mem hL z 0
     refine ⟨x, (sub_eq_zero.1 <| Subtype.ext <|
       (orderQuotientTower Φ hΦ hΦs a).lim_ext fun N ↦ ?_).symm⟩
     exact (mem_completedOrderLeftIdeal.1 (hle (mem_centerOrderIdeal_iff_coe_mem.1 hx))).trans
       (map_zero _).symm
-  · exact Set.range_eq_univ.1 <|
-      (isClosedEmbedding_sugawaraCenterHom h).isClosed_range.closure_eq.symm.trans
-        hdense.closure_range
+  · have := neZero_two_of_smul_eq_killingForm h
+    exact ((hasJetSymbols_sugawaraMode h).centerHom_bijective
+      ((algebraicIndependent_jetCoord_symmetricCasimir K L).comp Prod.snd Prod.snd_injective) hL).2
 
 /-- The Segal--Sugawara modes topologically generate the critical center of every Lie algebra
 isomorphic to `sl₂`, in characteristic zero. -/
