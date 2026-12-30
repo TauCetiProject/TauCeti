@@ -233,6 +233,17 @@ theorem pullbackCompIsoOfCommSq_id_inv_app {X Y : Scheme.{u}} (σ : X ⟶ Y)
   simp only [pullbackCongr, eqToIso.inv, eqToHom_app,
     Iso.inv_hom_id_app_assoc, eqToHom_trans, eqToHom_refl]
 
+/-- The comparison for the flipped square with identity sides is given by the unitors. -/
+theorem pullbackCompIsoOfCommSq_id_hom_app {X Y : Scheme.{u}} (σ : X ⟶ Y)
+    (hcomm : 𝟙 X ≫ σ = σ ≫ 𝟙 Y) (M : Y.Modules) :
+    (pullbackCompIsoOfCommSq ⟨hcomm⟩).hom.app M =
+      (pullbackId X).hom.app ((pullback σ).obj M) ≫
+        (pullback σ).map ((pullbackId Y).inv.app M) := by
+  let C : CommSq σ (𝟙 X) (𝟙 Y) σ := ⟨hcomm.symm⟩
+  have hsq : (⟨hcomm⟩ : CommSq (𝟙 X) σ σ (𝟙 Y)) = C.flip := Subsingleton.elim _ _
+  rw [hsq, ← pullbackCompIsoOfCommSq_inv_app_eq_flip C M]
+  exact pullbackCompIsoOfCommSq_id_inv_app σ hcomm M
+
 /-- Transport around a commutative square followed by a retraction of its lower edge
 equals the direct pullback comparison. -/
 lemma pullbackCompIsoOfCommSq_retraction_inv_app {A B C D : Scheme.{u}}

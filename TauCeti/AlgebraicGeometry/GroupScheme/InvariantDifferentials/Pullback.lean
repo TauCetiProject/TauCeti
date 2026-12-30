@@ -86,22 +86,7 @@ theorem invariantDifferentialsPullbackHom_id (G : Over S) [MonObj G] :
       (Over.hom_commSq G G (𝟙 G)) (by simp) =
       (Scheme.Modules.pullbackId S).hom.app (invariantDifferentials G) := by
   rw [invariantDifferentialsPullbackHom_def]
-  have key : ∀ (sq : CommSq (𝟙 S) (η[G].left) (η[G].left) (𝟙 G.left)),
-      (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app
-          G.hom.relativeDifferentials =
-        (Scheme.Modules.pullbackId S).hom.app
-            ((Scheme.Modules.pullback (η[G].left)).obj G.hom.relativeDifferentials) ≫
-          (Scheme.Modules.pullback (η[G].left)).map
-            ((Scheme.Modules.pullbackId G.left).inv.app G.hom.relativeDifferentials) := by
-    intro sq
-    let C : CommSq (η[G].left) (𝟙 S) (𝟙 G.left) (η[G].left) :=
-      ⟨by simp⟩
-    have hsq : sq = C.flip := Subsingleton.elim _ _
-    rw [hsq, ← Scheme.Modules.pullbackCompIsoOfCommSq_inv_app_eq_flip C
-      G.hom.relativeDifferentials]
-    exact Scheme.Modules.pullbackCompIsoOfCommSq_id_inv_app (η[G].left) (by simp)
-      G.hom.relativeDifferentials
-  rw [key]
+  rw [Scheme.Modules.pullbackCompIsoOfCommSq_id_hom_app (X := S) (η[G].left) (by simp)]
   have hrel : (Over.hom_commSq G G (𝟙 G)).relativeDifferentialsPullbackHom =
       (Scheme.Modules.pullbackId G.left).hom.app G.hom.relativeDifferentials :=
     CommSq.relativeDifferentialsPullbackHom_id _

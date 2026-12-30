@@ -100,14 +100,27 @@ theorem affineColieSectionsIso_hom {R B : Type u} [CommRing R] [CommRing B]
               (AlgebraicGeometry.Scheme.relativeDifferentialsOverSpecIso
                 (Spec (.of B)) R).hom ≫
               (AlgebraicGeometry.relativeDifferentialsSpecIso R (CommRingCat.of B)).hom)) := by
+  let _ : G.left.Over (Spec (.of R)) := ⟨G.hom⟩
+  have _ : chart.IsOver (Spec (.of R)) := ⟨hchart⟩
   simp only [affineColieSectionsIso, Functor.mapIso_hom, Iso.app_hom, Iso.trans_hom,
     Iso.symm_hom]
   rw [Category.assoc]
-  -- `Scheme.Hom.relativeDifferentials` is not exposed, so `rw` and `simp` cannot see that
-  -- `G.hom.relativeDifferentials` and the relative differentials of the `Over`-structure agree.
-  -- After unfolding that definition, `Iso.trans_hom` and the associativity of composition in
-  -- `ModuleCat` are definitional as well, so `rfl` closes the goal.
-  rfl
+  have hcomp :
+      (TauCeti.AlgebraicGeometry.relativeDifferentialsPullbackIsoOfFormallyEtale
+          (R := R) chart ≪≫
+        AlgebraicGeometry.Scheme.relativeDifferentialsOverSpecIso (Spec (.of B)) R ≪≫
+        AlgebraicGeometry.relativeDifferentialsSpecIso R (CommRingCat.of B)).hom =
+      (TauCeti.AlgebraicGeometry.relativeDifferentialsPullbackIsoOfFormallyEtale
+          (R := R) chart).hom ≫
+        (AlgebraicGeometry.Scheme.relativeDifferentialsOverSpecIso (Spec (.of B)) R).hom ≫
+        (AlgebraicGeometry.relativeDifferentialsSpecIso R (CommRingCat.of B)).hom := by
+    simp only [Iso.trans_hom]
+  exact congrArg
+    (fun m ↦ (AlgebraicGeometry.moduleSpecΓFunctor (R := CommRingCat.of R)).map
+      ((invariantDifferentialsIso G).inv ≫
+        (Scheme.Modules.pullbackCompIsoOfEq hu).inv.app G.hom.relativeDifferentials ≫
+        (Scheme.Modules.pullback (Spec.map (CommRingCat.ofHom (ε : B →+* R)))).map m))
+    hcomp
 
 /-- **The conormal module at the identity is the module of invariant differentials.** Let `G` be
 a monoid scheme over `Spec R` and let `chart : Spec B ⟶ G` be a formally étale affine chart
@@ -166,8 +179,8 @@ theorem affineColie_toCotangent {R B : Type u} [CommRing R] [CommRing B] [Algebr
   -- Unfold `affineColie` into its composite linear equivalence: the conormal module
   -- `ker ε / (ker ε)²`, identified with `R ⊗[B] Ω[B⁄R]` by `kerCotangentEquivTensorKaehler`,
   -- maps through `moduleSpecΓPullbackTildeIso` and the inverse of `affineColieSectionsIso`.
-  -- The two sides below are equal by unfolding the `LinearEquiv.trans` and the composite
-  -- module isomorphisms in `moduleSpecΓPullbackTildeIso` and `affineColieSectionsIso`.
+  -- The two sides agree by evaluating the composite linear equivalence and the composite
+  -- isomorphisms in `moduleSpecΓPullbackTildeIso` and `affineColieSectionsIso`.
   have hlin : ∀ y : (RingHom.ker (ε : B →+* R)).Cotangent,
       affineColie G chart hchart ε hu y =
         (affineColieSectionsIso G chart hchart ε hu).inv
@@ -176,7 +189,27 @@ theorem affineColie_toCotangent {R B : Type u} [CommRing R] [CommRing B] [Algebr
             (ε.kerCotangentEquivTensorKaehler y)) := by
     intro y
     rw [affineColie_eq]
-    rfl
+    let isoA := (CommRingCat.ofHom (ε : B →+* R)).moduleSpecΓPullbackTildeIso
+      (ModuleCat.of B Ω[B⁄R])
+    let isoB := (affineColieSectionsIso G chart hchart ε hu).symm
+    change (ε.kerCotangentEquivTensorKaehler ≪≫ₗ (isoA ≪≫ isoB).toLinearEquiv) y =
+      (affineColieSectionsIso G chart hchart ε hu).inv
+        (isoA.hom (ε.kerCotangentEquivTensorKaehler y))
+    calc
+      (ε.kerCotangentEquivTensorKaehler ≪≫ₗ (isoA ≪≫ isoB).toLinearEquiv) y
+          = (isoA ≪≫ isoB).toLinearEquiv (ε.kerCotangentEquivTensorKaehler y) :=
+            LinearEquiv.trans_apply y
+      _ = (isoA ≪≫ isoB).hom (ε.kerCotangentEquivTensorKaehler y) :=
+            Iso.toLinearEquiv_apply (isoA ≪≫ isoB) _
+      _ = (isoA.hom ≫ isoB.hom) (ε.kerCotangentEquivTensorKaehler y) :=
+            congrArg (fun m ↦ m (ε.kerCotangentEquivTensorKaehler y))
+              (Iso.trans_hom isoA isoB)
+      _ = isoB.hom (isoA.hom (ε.kerCotangentEquivTensorKaehler y)) :=
+            ModuleCat.comp_apply isoA.hom isoB.hom _
+      _ = (affineColieSectionsIso G chart hchart ε hu).inv
+            (isoA.hom (ε.kerCotangentEquivTensorKaehler y)) :=
+            congrArg (fun m ↦ m (isoA.hom (ε.kerCotangentEquivTensorKaehler y)))
+              (Iso.symm_hom (affineColieSectionsIso G chart hchart ε hu))
   rw [hlin, ε.kerCotangentEquivTensorKaehler_toCotangent]
   -- Both sides are the same morphism after unfolding the `let` algebra instance.
   rfl
