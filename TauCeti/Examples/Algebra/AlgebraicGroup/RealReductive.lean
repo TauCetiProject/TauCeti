@@ -104,7 +104,7 @@ different isomorphisms, and only one of them lies over the identity of the compl
 example : inversion ≠ BialgEquiv.refl ℝ Gm := fun h ↦ by
   have := congrArg (fun e : Gm ≃ₐc[ℝ] Gm ↦
     (e (MonoidAlgebra.of ℝ _ (Multiplicative.ofAdd 1))).coeff (Multiplicative.ofAdd (-1))) h
-  simp [inversion, MonoidAlgebra.coeff_domCongrBialgEquiv_apply, ← ofAdd_neg] at this
+  simp [inversion, ← ofAdd_neg] at this
 
 end MultiplicativeGroup
 

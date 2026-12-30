@@ -6,7 +6,9 @@ Authors: Codex
 module
 
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 
@@ -26,6 +28,9 @@ the weight-space inclusion in an eigenspace need not be an equality. On a torsio
 over a domain, equality holds whenever the tangent vector separates characters
 (`weightSpace_eq_eigenspace_differential_of_injective`); it is enough that it separates a set of
 characters containing all the weights (`weightSpace_eq_eigenspace_differential_of_injOn`).
+
+The differential of a cocharacter `ψ` of `D(X)` takes the value `⟨x, ψ⟩` on a character `x`
+(`BialgHom.algEquivSelf_derivationComp_cocharacter`).
 
 ## References
 
@@ -161,3 +166,22 @@ theorem isSemisimple_differential (π : A →ₐc[k] MonoidAlgebra k X)
   isSemisimple_of_iSup_eigenspace_eq_top (iSup_eigenspace_differential_eq_top V π d)
 
 end TauCeti.DiagonalizableGroup
+
+/-- **The differential of a cocharacter is the pairing with characters.** Let `ψ` be a cocharacter
+of `D(X)` and `π` the coordinate morphism of a homomorphism `D(X) → G`. If the function `h` on `G`
+restricts to the character `x` of `D(X)`, then the derivative of `h` along the tangent vector `b`
+of `𝔾ₘ` under `𝔾ₘ → D(X) → G` is `⟨x, ψ⟩ b`. -/
+theorem BialgHom.algEquivSelf_derivationComp_cocharacter {R H X B : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [CommGroup X] [Ring B] [Algebra R B]
+    (π : H →ₐc[R] MonoidAlgebra R X) (ψ : X →* Multiplicative ℤ) (b : B) {h : H} {x : X}
+    (hh : π h = MonoidAlgebra.single x 1) :
+    TauCeti.Bialgebra.CounitAlgebra.algEquivSelf R H B
+        (TauCeti.derivationComp (B := B) (π.cocharacter ψ)
+          (TauCeti.MultiplicativeGroup.tangentLinearEquiv.symm b) h) =
+      TauCeti.DiagonalizableGroup.pairing x ψ • b := by
+  have hc : π.cocharacter ψ h =
+      LaurentPolynomial.T (TauCeti.DiagonalizableGroup.pairing x ψ) := by
+    rw [← BialgHom.cocharacter_id_comp, BialgHom.comp_apply, hh, BialgHom.cocharacter_id_single,
+      TauCeti.DiagonalizableGroup.pairing_def, LaurentPolynomial.T]
+  rw [TauCeti.algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, hc,
+    TauCeti.MultiplicativeGroup.tangentLinearEquiv_symm_apply_T]

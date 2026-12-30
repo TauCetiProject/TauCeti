@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
+import TauCeti.Algebra.DirectSum.Module
 
 /-!
 # Weight spaces of the adjoint representation
@@ -85,6 +86,8 @@ which `Φ` is read off.
   `Spec L`.
 * `BialgHom.dualCotangentMap_mem_adjointWeightSpace_iff_of_injective`: more generally, an
   injective differential detects these weight spaces.
+* `BialgHom.dualCotangentMap_injective_iff_forall_injOn`: a differential is injective exactly when
+  it is injective on every adjoint weight space.
 * `BialgHom.nontrivialAdjointWeights_subset_comp_of_injOn`: a differential that is injective on the
   nontrivial weight spaces preserves the nontrivial adjoint weights. So those of a closed subgroup
   are among those of the whole group.
@@ -602,6 +605,29 @@ theorem _root_.BialgHom.map_dualCotangentMap_adjointWeightSpace_of_bijective (φ
   rw [← ofBijective_dualCotangentMap_toLinearMap φ hφ,
     Submodule.mem_map_equiv, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   exact (φ.dualCotangentMap_mem_adjointWeightSpace_iff_of_injective hφ.injective π α y).symm
+
+/-- **Injectivity of a differential can be tested on the weight spaces.** Let `D(M) → K → G` be
+homomorphisms. The differential `Lie K → Lie G` is injective exactly when it is injective on every
+weight space of `D(M)` on `Lie K`, because it maps weight spaces to weight spaces of the same
+weight and those of `Lie G` are independent. -/
+theorem _root_.BialgHom.dualCotangentMap_injective_iff_forall_injOn (φ : H →ₐc[R] L)
+    (π : L →ₐc[R] MonoidAlgebra R M) :
+    Function.Injective (dualCotangentMap φ) ↔
+      ∀ α, Set.InjOn (dualCotangentMap φ) (adjointWeightSpace π α) := by
+  refine ⟨fun h _ ↦ h.injOn, fun h ↦ ?_⟩
+  let f (α : M) := (dualCotangentMap φ).domRestrict (adjointWeightSpace π α)
+  have hf : Function.Injective (DirectSum.toModule R M _ f) := by
+    refine iSupIndep.directSum_toModule_injective
+      ((isInternal_adjointWeightSpace (π.comp φ)).submodule_iSupIndep.mono fun α ↦ ?_)
+      fun α ↦ Set.injOn_iff_injective.mp (h α)
+    rintro _ ⟨x, rfl⟩
+    exact φ.dualCotangentMap_mem_adjointWeightSpace π α x.property
+  have hcomp : DirectSum.toModule R M _ f =
+      dualCotangentMap φ ∘ₗ DirectSum.coeLinearMap (adjointWeightSpace π) := by
+    ext α x : 2
+    simp [f]
+  rw [hcomp, LinearMap.coe_comp] at hf
+  exact (Function.Injective.of_comp_iff' _ (isInternal_adjointWeightSpace π)).mp hf
 
 /-- A homomorphism whose differential is injective on every nontrivial adjoint weight space
 preserves the nontrivial adjoint weights of its source, indexed by the characters of the same
