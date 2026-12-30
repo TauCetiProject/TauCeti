@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.LocalProperty
 public import TauCeti.Probability.BrownianMotion.Integral.Energy.Localization
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Stopping
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.BrownianMotion.Integral.Progressive
 import TauCeti.Probability.Martingale.Local.Congruence
 import TauCeti.Probability.Martingale.Local.Plateau
@@ -34,6 +35,9 @@ stopping and localization stability (`TauCeti.Probability.IsItoIntegral.stoppedP
   `TauCeti.LocallyBrownianIntegrable.ae_monotone_integral_sq_timeMeasure`);
 * `TauCeti.Probability.IsItoIntegral.ae_forall_apply_eq_of_ae_eq_zero`: almost surely, an Itô
   integral is constant on every time interval on which its integrand vanishes almost everywhere;
+* `TauCeti.Probability.IsItoIntegral.ae_forall_nonneg_of_eq_zero_of_neg`: a process
+  `x + δ t + ∫₀ᵗ H dW` with `δ, x ≥ 0`, whose integrand vanishes where the process is negative, is
+  nonnegative;
 * `TauCeti.LocallyBrownianIntegrable.exists_isItoIntegral` and
   `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_of_isStronglyProgressive`:
   existence of a strongly progressive continuous local-martingale Itô integral for
@@ -168,11 +172,42 @@ theorem ae_forall_apply_eq_of_ae_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P
     hVI] with ω hω hVω s t hst h0
   rw [← hVω, ← hVω]
   refine (hω s t hst).1 ?_ t ⟨hst, le_rfl⟩
-  rw [← min_eq_left hst, ← integral_ite_le_timeMeasure]
-  refine integral_congr_ae (h0.mono fun u hu ↦ ?_)
-  by_cases hus : u ≤ s
-  · simp [hus]
-  · simp [hus, hu (not_le.1 hus)]
+  rw [← min_eq_left hst, ← timeMeasure_restrict_Iic]
+  exact setIntegral_eq_integral_of_ae_compl_eq_zero <| h0.mono fun u hu hus ↦ by
+    simp [hu (not_le.1 hus)]
+
+/-- **Nonnegativity of solutions.** Let `Z_t = x + δ t + I_t` for all `t` almost surely, where
+`δ, x ≥ 0` and `I` is an Itô integral of an integrand `H` which vanishes almost everywhere where
+`Z < 0`. Then almost every path of `Z` is nonnegative. In particular this holds for `H = 2 √Z`,
+because `√z = 0` for `z ≤ 0`. -/
+theorem ae_forall_nonneg_of_eq_zero_of_neg {Z : ℝ≥0 → Ω → ℝ} {δ x : ℝ}
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hI : IsItoIntegral ℱ P W H I) (hδ : 0 ≤ δ) (hx : 0 ≤ x)
+    (hH : ∀ T, ∀ᵐ p ∂(timeMeasure T).prod P, Z p.1 p.2 < 0 → H p.1 p.2 = 0)
+    (hZ : ∀ᵐ ω ∂P, ∀ t, Z t ω = x + δ * t + I t ω) : ∀ᵐ ω ∂P, ∀ t, 0 ≤ Z t ω := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hH' : ∀ᵐ ω ∂P, ∀ n : ℕ, ∀ᵐ u ∂timeMeasure n, Z u ω < 0 → H u ω = 0 :=
+    ae_all_iff.2 fun n ↦ Measure.ae_ae_snd_of_ae_prod _ _ (hH n)
+  filter_upwards [hI.ae_forall_apply_eq_of_ae_eq_zero hW, hH', hZ, hI.ae_continuous,
+    hI.eval_zero_ae_eq_zero] with ω hconst hHω hZω hc h0 t
+  have hcZ : Continuous (Z · ω) := by
+    simp only [hZω]
+    fun_prop
+  have hZ0 : 0 ≤ Z 0 ω := by simpa [hZω 0, h0] using hx
+  by_contra! hneg
+  -- the last time `s` before `t` at which the path is nonnegative
+  let S := Set.Icc 0 t ∩ (Z · ω) ⁻¹' Set.Ici 0
+  have hS : IsCompact S := isCompact_Icc.inter_right (isClosed_Ici.preimage hcZ)
+  obtain ⟨s, hsS, hs⟩ := hS.exists_isGreatest ⟨0, ⟨le_rfl, zero_le⟩, hZ0⟩
+  have hst : s ≤ t := hsS.1.2
+  obtain ⟨n, hn⟩ := exists_nat_ge t
+  have hI' := hconst s t hst <| by
+    filter_upwards [ae_mono (timeMeasure_mono hn) (hHω n), ae_mem_Ioc_timeMeasure t]
+      with u hu hut hsu
+    exact hu (not_le.1 fun h ↦ (hs ⟨⟨zero_le, hut.2⟩, h⟩).not_gt hsu)
+  have h1 : 0 ≤ Z s ω := hsS.2
+  have h2 : δ * s ≤ δ * t := mul_le_mul_of_nonneg_left (NNReal.coe_le_coe.2 hst) hδ
+  rw [hZω] at h1 hneg
+  linarith
 
 end IsItoIntegral
 

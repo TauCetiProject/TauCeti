@@ -35,9 +35,6 @@ The square root is `Real.sqrt`, which is `0` on negative reals, so the equation 
 
 ## Main results
 
-* `TauCeti.Probability.IsItoIntegral.ae_forall_nonneg_of_eq_zero_of_neg`: a process
-  `x + δ t + ∫₀ᵗ H dW` with `δ, x ≥ 0`, whose integrand vanishes where the process is negative, is
-  nonnegative.
 * `TauCeti.Probability.IsItoIntegral.isBESQLaw_of_sde`: solutions of the squared Bessel equation
   have the squared Bessel law. `TauCeti.Probability.IsStrongSolution.isBESQLaw` is the statement for
   strong solutions.
@@ -45,8 +42,9 @@ The square root is `Real.sqrt`, which is `0` on negative reals, so the equation 
 
 ## Implementation notes
 
-*Nonnegativity.* An Itô integral does not move while its integrand vanishes. So after the last time
-`s` at which `Z ≥ 0`, a negative path would satisfy `Z_t = Z_s + δ (t - s) ≥ 0`.
+*Nonnegativity.* This is `TauCeti.Probability.IsItoIntegral.ae_forall_nonneg_of_eq_zero_of_neg`. An
+Itô integral does not move while its integrand vanishes. So after the last time `s` at which
+`Z ≥ 0`, a negative path would satisfy `Z_t = Z_s + δ (t - s) ≥ 0`.
 
 *Laplace transition.* Fix a level `b` and `λ > 0`, and let `φ(s) = λ / (1 + 2λ(b - s))`, so that
 `φ' = 2 φ²` and `φ(b) = λ`. The product rule computes `∫ φ dI = φ I - ∫ φ' I ds`. The exponential
@@ -60,6 +58,18 @@ event known at time `a` agree at the times `a` and `b`. No moments of `Z` are ne
   Chapter XI, §1.
 * T. Shiga and S. Watanabe, *Bessel diffusions as a one-parameter family of diffusion processes*,
   Z. Wahrscheinlichkeitstheorie verw. Gebiete 27 (1973), 37–46.
+
+## Related formalizations
+
+PaperLib, in [google-deepmind/formal-papers](https://github.com/google-deepmind/formal-papers)
+(Apache-2.0) at commit `829bf655c57354b315b04986a4be2a6d4e7388a4`, proves nonnegativity and the
+Laplace transition for square-integrable solutions of the Feller equation
+`dX = (b X + c) dt + √(2 a max(X, 0)) dW`, of which the squared Bessel equation is the case `a = 2`,
+`b = 0`, `c = δ`. In `PaperLib/Probability/Diffusion/SquaredBesselCIR/`, the file
+`FellerBranching.lean` has nonnegativity, `ProbabilityTheory.IsFellerBranchingSDE.ae_nonneg`, and
+`FellerBranchingMartingale.lean` has the transition over an event of the past for `b = 0`,
+`ProbabilityTheory.setIntegral_fellerLaplace_eq_of_isL2ItoProcess`. The proofs here are independent
+of these and do not assume square integrability.
 -/
 
 public section
@@ -73,39 +83,6 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
   {W H I Z : ℝ≥0 → Ω → ℝ} {δ x : ℝ}
-
-/-- **Nonnegativity of solutions.** Let `Z_t = x + δ t + I_t` for all `t` almost surely, where
-`δ, x ≥ 0` and `I` is an Itô integral of an integrand `H` which vanishes almost everywhere where
-`Z < 0`. Then almost every path of `Z` is nonnegative. In particular this holds for `H = 2 √Z`,
-because `√z = 0` for `z ≤ 0`. -/
-theorem IsItoIntegral.ae_forall_nonneg_of_eq_zero_of_neg (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hI : IsItoIntegral ℱ P W H I) (hδ : 0 ≤ δ) (hx : 0 ≤ x)
-    (hH : ∀ T, ∀ᵐ p ∂(timeMeasure T).prod P, Z p.1 p.2 < 0 → H p.1 p.2 = 0)
-    (hZ : ∀ᵐ ω ∂P, ∀ t, Z t ω = x + δ * t + I t ω) : ∀ᵐ ω ∂P, ∀ t, 0 ≤ Z t ω := by
-  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hH' : ∀ᵐ ω ∂P, ∀ n : ℕ, ∀ᵐ u ∂timeMeasure n, Z u ω < 0 → H u ω = 0 :=
-    ae_all_iff.2 fun n ↦ Measure.ae_ae_snd_of_ae_prod _ _ (hH n)
-  filter_upwards [hI.ae_forall_apply_eq_of_ae_eq_zero hW, hH', hZ, hI.ae_continuous,
-    hI.eval_zero_ae_eq_zero] with ω hconst hHω hZω hc h0 t
-  have hcZ : Continuous (Z · ω) := by
-    simp only [hZω]
-    fun_prop
-  have hZ0 : 0 ≤ Z 0 ω := by simpa [hZω 0, h0] using hx
-  by_contra! hneg
-  -- the last time `s` before `t` at which the path is nonnegative
-  let S := Icc 0 t ∩ (Z · ω) ⁻¹' Ici 0
-  have hS : IsCompact S := isCompact_Icc.inter_right (isClosed_Ici.preimage hcZ)
-  obtain ⟨s, hsS, hs⟩ := hS.exists_isGreatest ⟨0, ⟨le_rfl, zero_le⟩, hZ0⟩
-  have hst : s ≤ t := hsS.1.2
-  obtain ⟨n, hn⟩ := exists_nat_ge t
-  have hI' := hconst s t hst <| by
-    filter_upwards [ae_mono (timeMeasure_mono hn) (hHω n), ae_mem_Ioc_timeMeasure t]
-      with u hu hut hsu
-    exact hu (not_le.1 fun h ↦ (hs ⟨⟨zero_le, hut.2⟩, h⟩).not_gt hsu)
-  have h1 : 0 ≤ Z s ω := hsS.2
-  have h2 : δ * s ≤ δ * t := mul_le_mul_of_nonneg_left (NNReal.coe_le_coe.2 hst) hδ
-  rw [hZω] at h1 hneg
-  linarith
 
 /-! ### The Laplace transition -/
 
@@ -129,7 +106,7 @@ private theorem continuous_laplaceExponent {lam : ℝ} (hlam : 0 < lam) (b : ℝ
 
 private theorem laplaceExponent_min (lam : ℝ) (b s : ℝ≥0) :
     laplaceExponent lam b (min b s) = laplaceExponent lam b s := by
-  rcases le_total b s with h | h <;> simp [laplaceExponent, h, tsub_eq_zero_of_le]
+  simp only [laplaceExponent, tsub_min]
 
 /-- The integral of `2 φ(s)² (x + δ s)` up to a level `t ≤ b`, for `φ' = 2 φ²`. -/
 private theorem integral_laplaceExponent {lam : ℝ} (hlam : 0 < lam) (δ x : ℝ) {b t : ℝ≥0}
@@ -193,8 +170,8 @@ private theorem laplaceExponent_exponent_eq {lam : ℝ} (hlam : 0 < lam) {b t : 
   have hint {f : ℝ≥0 → ℝ} (hf : Continuous f) : Integrable f (timeMeasure t) :=
     (hf.memLp_timeMeasure 1 t).integrable le_rfl
   have h1 : ∫ s, (if s ≤ b then 2 * laplaceExponent lam b s ^ 2 else 0) * i s ∂timeMeasure t =
-      ∫ s, 2 * laplaceExponent lam b s ^ 2 * i s ∂timeMeasure t :=
-    integral_congr_ae <| (ae_mem_Ioc_timeMeasure t).mono fun s hs ↦ by simp [hs.2.trans ht]
+      ∫ s, 2 * laplaceExponent lam b s ^ 2 * i s ∂timeMeasure t := by
+    simp only [ite_zero_mul, integral_ite_le_timeMeasure, min_eq_right ht]
   have h2 : ∫ s, (laplaceExponent lam b s * h s) ^ 2 ∂timeMeasure t =
       2 * ∫ s, 2 * laplaceExponent lam b s ^ 2 * (x + δ * s) +
         2 * laplaceExponent lam b s ^ 2 * i s ∂timeMeasure t := by
