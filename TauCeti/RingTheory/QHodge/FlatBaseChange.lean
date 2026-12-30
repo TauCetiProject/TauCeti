@@ -66,7 +66,7 @@ over `A`.
 * `TauCeti.QHodge.IsCompletedBaseChange.comap_map_completedBaseChange`: the completed base change of
   a saturated filtration is saturated.
 * `TauCeti.QHodge.IsCompletedBaseChange.naiveFiltration_completedBaseChange`: flat base change.
-* `TauCeti.QHodge.IsCompletedBaseChange.map_naiveFiltration_completedBaseChange`,
+* `TauCeti.QHodge.IsCompletedBaseChange.map_naiveFiltration_completedBaseChange_eq`,
   `TauCeti.QHodge.IsCompletedBaseChange.map_naiveFiltration_eq_of_completedBaseChange` and
   `TauCeti.QHodge.IsCompletedBaseChange.map_naiveFiltration_completedBaseChange_eq_iff`: ascent and
   descent of the property that the naive filtration is a `q`-deformation.
@@ -101,7 +101,7 @@ structure IsCompletedBaseChange (ϖ : A) (h : Q) (π : Q →ₐ[A] D) (c : Q →
   isAdicComplete : IsAdicComplete
     ((Ideal.span {algebraMap A (A' ⊗[A] Q) ϖ, 1 ⊗ₜ h}).map (ι : A' ⊗[A] Q →+* Q')) Q'
   /-- The map `ι` is bijective modulo every power of the ideal `(ϖ, h)`. -/
-  bijective (m : ℕ) : Function.Bijective (Ideal.quotientMap
+  quotientMap_bijective (m : ℕ) : Function.Bijective (Ideal.quotientMap
     ((Ideal.span {algebraMap A (A' ⊗[A] Q) ϖ, 1 ⊗ₜ h} ^ m).map (ι : A' ⊗[A] Q →+* Q'))
     (ι : A' ⊗[A] Q →+* Q') Ideal.le_comap_map)
   /-- The base change maps commute with the projections `Q → D` and `Q' → D'`. -/
@@ -175,7 +175,7 @@ theorem proj_comp : π'.comp ι = δ.comp (Algebra.TensorProduct.map (AlgHom.id 
 /-- Every element of `Q'` comes from `A' ⊗[A] Q` up to multiples of `ϖ ^ L` and `h ^ n`. -/
 theorem exists_eq_apply_add (L n : ℕ) (x : Q') : ∃ (y : A' ⊗[A] Q) (z₁ z₂ : Q'),
     x = ι y + (algebraMap A' Q' (algebraMap A A' ϖ) ^ L * z₁ + ι (1 ⊗ₜ h) ^ n * z₂) := by
-  obtain ⟨y, hy⟩ := (B.bijective (L + n)).surjective (Ideal.Quotient.mk _ x)
+  obtain ⟨y, hy⟩ := (B.quotientMap_bijective (L + n)).surjective (Ideal.Quotient.mk _ x)
   obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
   rw [Ideal.quotientMap_mk, eq_comm, Ideal.Quotient.eq] at hy
   have hle : (Ideal.span {algebraMap A (A' ⊗[A] Q) ϖ, 1 ⊗ₜ h} ^ (L + n)).map
@@ -234,7 +234,7 @@ theorem apply_mem_map_iff (H : IsRationalComparison h (π : Q →+* D) (c : Q �
     exact add_mem ((Ideal.span_singleton_le_iff_mem _).2
       (Ideal.mem_map_of_mem (ι : A' ⊗[A] Q →+* Q') hVh) hker) hw
   replace hv : v ∈ VA := by
-    rwa [← Ideal.comap_map_of_quotientMap_bijective (B.bijective (m + 1)) hJ]
+    rwa [← Ideal.comap_map_of_quotientMap_bijective (B.quotientMap_bijective (m + 1)) hJ]
   have hle : VA ≤ (W.map (includeRightRingHom : D →+* A' ⊗[A] D)).comap
       (Algebra.TensorProduct.map (AlgHom.id A' A') π : A' ⊗[A] Q →ₐ[A'] A' ⊗[A] D).toRingHom :=
     Ideal.map_le_iff_le_comap.2 fun x hx ↦ by
@@ -493,7 +493,7 @@ theorem naiveFiltration_completedBaseChange {F : AlgFiltration D} (hK : IsUnit (
 
 /-- **Ascent**: if the naive filtration of `Q` maps onto `F`, that of `Q'` maps onto the completed
 base change of `F`. -/
-theorem map_naiveFiltration_completedBaseChange {F : AlgFiltration D}
+theorem map_naiveFiltration_completedBaseChange_eq {F : AlgFiltration D}
     (hK : IsUnit (algebraMap A K ϖ))
     [IsLocalization.Away (algebraMap A' D' (algebraMap A A' ϖ)) K']
     (hF : (F.map (algebraMap D K)).comap (algebraMap D K) = F)
@@ -620,7 +620,7 @@ theorem map_naiveFiltration_completedBaseChange_eq_iff
         F.completedBaseChange ϖ δ ↔
       (naiveFiltration F (c : Q →+* K⟦X⟧)).map (π : Q →+* D) = F :=
   ⟨B.map_naiveFiltration_eq_of_completedBaseChange H H' hflat hK hF hc hc',
-    B.map_naiveFiltration_completedBaseChange H H' hflat hK hF hc'⟩
+    B.map_naiveFiltration_completedBaseChange_eq H H' hflat hK hF hc'⟩
 
 end IsCompletedBaseChange
 
