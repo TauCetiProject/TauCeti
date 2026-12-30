@@ -25,6 +25,7 @@ The *real extension* of `w ∈ ℂ^A` by `r` is the point of `ℂ^ι` whose coor
 
 * `TauCeti.coordRestrict`: the coordinates in `A` of a point of `ℂ^ι`.
 * `TauCeti.realExtension`: the extension of `w ∈ ℂ^A` by real coordinates outside `A`.
+* `TauCeti.coordExtend`: the extension by zero `ℂ^A → ℂ^ι`, as a linear map.
 
 ## Main results
 
@@ -110,6 +111,19 @@ theorem eq_realExtension {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
   · simpa [hj] using (hr j hj).1
   · simpa [hj] using (hA ⟨j, hj⟩).2
   · simpa [hj] using (hr j hj).2
+
+variable (A) in
+/-- The extension by zero `ℂ^A → ℂ^ι`, the real extension by `0`, as a linear map. -/
+def coordExtend :
+    (EuclideanSpace ℝ A × EuclideanSpace ℝ A) →ₗ[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι where
+  toFun := realExtension 0
+  map_add' z z' := by ext j <;> by_cases hj : j ∈ A <;> simp [hj]
+  map_smul' c z := by ext j <;> by_cases hj : j ∈ A <;> simp [hj]
+
+@[simp]
+theorem coordExtend_apply (z : EuclideanSpace ℝ A × EuclideanSpace ℝ A) :
+    coordExtend A z = realExtension 0 z :=
+  (rfl)
 
 /-- The real extension by a continuous function is continuous. -/
 theorem continuous_realExtension (hr : ∀ j ∉ A, Continuous (r · j)) :
