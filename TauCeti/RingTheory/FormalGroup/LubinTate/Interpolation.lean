@@ -107,11 +107,13 @@ linear problem is the case `φ = id` and `d = π`, where completeness is not nee
 * `TauCeti.IsLubinTateInterpolant.subst`: substitution of solutions into a solution in finitely many
   variables.
 * `TauCeti.IsSemilinearLubinTateInterpolant.map` and `TauCeti.IsLubinTateInterpolant.map`: change of
-  coefficients along a ring homomorphism.
+  coefficients along a ring homomorphism, which in the semilinear case intertwines the
+  endomorphisms of the two coefficient rings.
 * `TauCeti.IsLubinTateInterpolant.eq_of_irreducible` and `TauCeti.IsLubinTateInterpolant.unique`:
   uniqueness of solutions, over a torsion-free algebra and over `O`.
 * `TauCeti.IsLubinTateSeries.existsUnique_isSemilinearLubinTateInterpolant`: existence and
-  uniqueness in semilinear interpolation over a complete discrete valuation ring.
+  uniqueness in semilinear interpolation over a complete discrete valuation ring, for linear forms
+  which satisfy the equation in degree one.
 * `TauCeti.isSemilinearLubinTateInterpolant_unit_iff`: the one-variable semilinear problem in terms
   of univariate power series.
 

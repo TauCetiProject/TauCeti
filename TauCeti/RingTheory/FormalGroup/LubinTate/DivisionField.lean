@@ -93,8 +93,9 @@ on `f`.
   `f` and `g`, the homomorphism `[a]_(f, g)` maps roots of the iterates of `g` to roots of the
   iterates of `f`.
 * `TauCeti.IsLubinTatePolynomial.aeval_aevalRoot_iterate_eq_zero_iff`: a solution `θ` of the
-  one-variable semilinear interpolation problem with invertible linear coefficient maps torsion
-  points to torsion points of the same exact level.
+  one-variable semilinear interpolation problem for `φ` and two polynomials, with invertible linear
+  coefficient, maps torsion points to torsion points of the same exact level, when `φ` fixes the
+  coefficients of both polynomials.
 * `TauCeti.IsLubinTatePolynomial.map_iterate_eq_X_pow_of_not_faithfulSMul`,
   `TauCeti.IsLubinTatePolynomial.faithfulSMul_of_aeval_iterate_ne_zero`: over a domain not
   containing `O` the iterates are powers of `X`, so a domain with a primitive root contains `O`.
