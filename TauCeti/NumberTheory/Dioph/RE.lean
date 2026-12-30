@@ -144,11 +144,9 @@ theorem exists_primrec_polyCodeToCode :
         ((g (e, m)).eval (Encodable.encode (List.ofFn x))).Dom ↔
           ∃ y : Fin m → ℕ,
             eval (Nat.cast ∘ Sum.elim x y) (e.toMvPolynomial n m) = 0 := by
-  have hp : Partrec fun p : (PolyCode × ℕ) × List ℕ =>
-      Part.assert (∃ y : List ℕ, y.length = p.1.2 ∧ p.1.1.evalNat p.2 y = 0)
-        fun _ => Part.some 0 :=
-    PolyCode.rePred_exists_nat.map (Computable.const 0).to₂
-  obtain ⟨c, hc⟩ := Nat.Partrec.Code.exists_code.1 hp
+  have hre := PolyCode.rePred_exists_nat
+  unfold REPred Partrec at hre
+  obtain ⟨c, hc⟩ := Nat.Partrec.Code.exists_code.1 hre
   refine ⟨fun em => Nat.Partrec.Code.curry c (Encodable.encode em),
     Nat.Partrec.Code.primrec₂_curry.comp (Primrec.const c) Primrec.encode,
     fun n e m x => ?_⟩

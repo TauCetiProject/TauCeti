@@ -31,8 +31,8 @@ provides:
   lists), together with decoding `PolyCode.toMvPolynomial` into `MvPolynomial (Fin n ⊕ Fin m) ℤ`
   and proofs that the two agree;
 * a `Denumerable` (hence `Primcodable`) instance on `PolyCode`, primitive-recursiveness of its
-  constructors, primitive-recursive structural recursion principles `PolyCode.primrec_rec` and
-  `PolyCode.primrec_of_rec`, and
+  constructors, primitive-recursive structural recursion principles `PolyCode.primrec₂_rec` and
+  `PolyCode.primrec₂_of_rec`, and
   primitive-recursiveness of evaluation;
 * recursive normalization `PolyCode.normalize` (expanding into a sum of monomial products,
   satisfying `PolyCode.IsNormalForm`) and substitution of an integer constant for the first free
@@ -44,7 +44,7 @@ Uniform witness search and `Dioph.rePred` live in `TauCeti.NumberTheory.Dioph.RE
 
 * M. Davis, *Hilbert's tenth problem is unsolvable*, Amer. Math. Monthly 80 (1973), §§7–8.
 * `Mathlib.Computability.PartrecCode` (M. M. Carneiro): `PolyCode.encodeCode`,
-  `PolyCode.ofNatCode`, and `PolyCode.primrec_rec` are modeled on `Nat.Partrec.Code.encodeCode`,
+  `PolyCode.ofNatCode`, and `PolyCode.primrec₂_rec` are modeled on `Nat.Partrec.Code.encodeCode`,
   `Nat.Partrec.Code.ofNatCode`, and `Nat.Partrec.Code.primrec_recOn'`.
 -/
 
@@ -369,7 +369,7 @@ theorem primrec_witness : Primrec witness :=
       fun j => (encode_witness j).symm
 
 /-- The constructor `PolyCode.add` is primitive recursive. -/
-theorem primrec_add : Primrec₂ add :=
+theorem primrec₂_add : Primrec₂ add :=
   Primrec₂.encode_iff.1 <|
     (Primrec.nat_add.comp
       (Primrec.nat_mul.comp (Primrec.const 5) (Primrec.encode (α := PolyCode × PolyCode)))
@@ -377,7 +377,7 @@ theorem primrec_add : Primrec₂ add :=
         rw [encode_add, Encodable.encode_prod_val]
 
 /-- The constructor `PolyCode.mul` is primitive recursive. -/
-theorem primrec_mul : Primrec₂ mul :=
+theorem primrec₂_mul : Primrec₂ mul :=
   Primrec₂.encode_iff.1 <|
     (Primrec.nat_add.comp
       (Primrec.nat_mul.comp (Primrec.const 5) (Primrec.encode (α := PolyCode × PolyCode)))
@@ -386,13 +386,13 @@ theorem primrec_mul : Primrec₂ mul :=
 
 /-- Negation `PolyCode.neg` is primitive recursive. -/
 theorem primrec_neg : Primrec neg :=
-  primrec_mul.comp (Primrec.const (const (-1))) .id
+  primrec₂_mul.comp (Primrec.const (const (-1))) .id
 
 /-- Subtraction `PolyCode.sub` is primitive recursive. -/
-theorem primrec_sub : Primrec₂ sub :=
-  primrec_add.comp Primrec.fst (primrec_neg.comp Primrec.snd)
+theorem primrec₂_sub : Primrec₂ sub :=
+  primrec₂_add.comp Primrec.fst (primrec_neg.comp Primrec.snd)
 
-/-- One strong-recursion step for `PolyCode.primrec_rec`, decoding the tag modulo `5`. -/
+/-- One strong-recursion step for `PolyCode.primrec₂_rec`, decoding the tag modulo `5`. -/
 private def recStep {α σ : Type*} (fc : α → ℤ → σ) (ff fw : α → ℕ → σ)
     (fa fm : α → σ → σ → σ) (a : α) (L : List σ) : Option σ :=
   let q := L.length / 5
@@ -404,7 +404,7 @@ private def recStep {α σ : Type*} (fc : α → ℤ → σ) (ff fw : α → ℕ
   | _ => Option.map₂ (fm a) L[q.unpair.1]? L[q.unpair.2]?
 
 /-- The step function `recStep` is primitive recursive. -/
-private theorem primrec_recStep {α σ : Type*} [Primcodable α] [Primcodable σ]
+private theorem primrec₂_recStep {α σ : Type*} [Primcodable α] [Primcodable σ]
     {fc : α → ℤ → σ} {ff fw : α → ℕ → σ} {fa fm : α → σ → σ → σ}
     (hc : Primrec₂ fc) (hf : Primrec₂ ff) (hw : Primrec₂ fw)
     (ha : Primrec fun p : α × σ × σ => fa p.1 p.2.1 p.2.2)
@@ -441,7 +441,7 @@ private theorem primrec_recStep {α σ : Type*} [Primcodable α] [Primcodable σ
     interval_cases L.length % 5 <;> simp
 
 /-- Primitive-recursive structural recursion on `PolyCode`, with a parameter `a : α`. -/
-theorem primrec_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
+theorem primrec₂_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
     {fc : α → ℤ → σ} {ff fw : α → ℕ → σ} {fa fm : α → σ → σ → σ}
     (hc : Primrec₂ fc) (hf : Primrec₂ ff) (hw : Primrec₂ fw)
     (ha : Primrec fun p : α × σ × σ => fa p.1 p.2.1 p.2.2)
@@ -454,7 +454,7 @@ theorem primrec_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
       (fun _ _ r₁ r₂ => fa a r₁ r₂) (fun _ _ r₁ r₂ => fm a r₁ r₂)
       (Denumerable.ofNat PolyCode n)
   have hrec : Primrec₂ recOf :=
-    Primrec.nat_strong_rec recOf (primrec_recStep hc hf hw ha hm) fun a n => by
+    Primrec.nat_strong_rec recOf (primrec₂_recStep hc hf hw ha hm) fun a n => by
       have hlen : ((List.range n).map (recOf a)).length = n := by simp
       dsimp only [recStep, recOf]
       rw [hlen, ofNat_eq_ofNatCode, ofNatCode]
@@ -474,7 +474,7 @@ theorem primrec_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
 
 /-- Primitive-recursive structural recursion for a function `g : α → PolyCode → σ` specified by
 its constructor equations. -/
-theorem primrec_of_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
+theorem primrec₂_of_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
     (g : α → PolyCode → σ)
     {fc : α → ℤ → σ} {ff fw : α → ℕ → σ} {fa fm : α → σ → σ → σ}
     (hc : Primrec₂ fc) (hf : Primrec₂ ff) (hw : Primrec₂ fw)
@@ -486,7 +486,7 @@ theorem primrec_of_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
     (hadd : ∀ a p q, g a (.add p q) = fa a (g a p) (g a q))
     (hmul : ∀ a p q, g a (.mul p q) = fm a (g a p) (g a q)) :
     Primrec₂ g :=
-  (primrec_rec hc hf hw ha hm).of_eq fun a e => by
+  (primrec₂_rec hc hf hw ha hm).of_eq fun a e => by
     induction e with
     | const c => exact (hconst a c).symm
     | free i => exact (hfree a i).symm
@@ -497,7 +497,7 @@ theorem primrec_of_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
 /-- Integer evaluation of coded polynomials is primitive recursive. -/
 theorem primrec_evalInt :
     Primrec fun p : PolyCode × List ℤ × List ℤ => p.1.evalInt p.2.1 p.2.2 :=
-  (primrec_of_rec (fun (env : List ℤ × List ℤ) (e : PolyCode) => e.evalInt env.1 env.2)
+  (primrec₂_of_rec (fun (env : List ℤ × List ℤ) (e : PolyCode) => e.evalInt env.1 env.2)
     (fc := fun _ c => c)
     (ff := fun env i => env.1.getD i 0)
     (fw := fun env j => env.2.getD j 0)
@@ -843,7 +843,7 @@ theorem evalNat_normalize (e : PolyCode) (x y : List ℕ) :
   evalInt_normalize e (x.map Nat.cast) (y.map Nat.cast)
 
 /-- Primitive-recursiveness of multiplying two expanded monomial lists. -/
-private theorem primrec_mulMonomList : Primrec₂ mulMonomList := by
+private theorem primrec₂_mulMonomList : Primrec₂ mulMonomList := by
   have hmul : Primrec fun p : Monom × Monom => mulMonom p.1 p.2 :=
     (Primrec.int_mul.comp (Primrec.fst.comp Primrec.fst) (Primrec.fst.comp Primrec.snd)).pair
       ((Primrec.list_append.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))
@@ -853,7 +853,7 @@ private theorem primrec_mulMonomList : Primrec₂ mulMonomList := by
   exact (Primrec.list_map Primrec.list_product (hmul.comp Primrec.snd).to₂).to₂
 
 private theorem primrec_toMonomialList : Primrec toMonomialList :=
-  (primrec_of_rec (fun (_ : Unit) (e : PolyCode) => e.toMonomialList)
+  (primrec₂_of_rec (fun (_ : Unit) (e : PolyCode) => e.toMonomialList)
     (fc := fun _ c => if c = 0 then [] else [(c, [], [])])
     (ff := fun _ i => [(1, [i], [])])
     (fw := fun _ j => [(1, [], [j])])
@@ -873,7 +873,7 @@ private theorem primrec_toMonomialList : Primrec toMonomialList :=
         ((Primrec.const []).pair (Primrec.list_cons.comp Primrec.snd (Primrec.const []))))
       (Primrec.const [])).to₂
     (Primrec.list_append.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
-    (primrec_mulMonomList.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
+    (primrec₂_mulMonomList.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
     (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
     (fun _ _ _ => rfl) (fun _ _ _ => rfl)).comp (Primrec.const ()) .id
 
@@ -883,14 +883,14 @@ theorem primrec_normalize : Primrec normalize := by
       Primrec fun l : List ℕ =>
         l.foldr (fun (i : ℕ) (acc : PolyCode) => .mul (f i) acc) (.const 1) :=
     Primrec.list_foldr .id (Primrec.const (const 1))
-      (primrec_mul.comp (hf.comp (Primrec.fst.comp Primrec.snd))
+      (primrec₂_mul.comp (hf.comp (Primrec.fst.comp Primrec.snd))
         (Primrec.snd.comp Primrec.snd)).to₂
   have hmonom : Primrec monomToCode :=
-    primrec_mul.comp (primrec_const.comp Primrec.fst)
-      (primrec_mul.comp ((hprod free primrec_free).comp (Primrec.fst.comp Primrec.snd))
+    primrec₂_mul.comp (primrec_const.comp Primrec.fst)
+      (primrec₂_mul.comp ((hprod free primrec_free).comp (Primrec.fst.comp Primrec.snd))
         ((hprod witness primrec_witness).comp (Primrec.snd.comp Primrec.snd)))
   exact Primrec.list_foldr primrec_toMonomialList (Primrec.const (const 0))
-    (primrec_add.comp (hmonom.comp (Primrec.fst.comp Primrec.snd))
+    (primrec₂_add.comp (hmonom.comp (Primrec.fst.comp Primrec.snd))
       (Primrec.snd.comp Primrec.snd)).to₂
 
 /-- Substitutes an integer constant `c` for the first free variable (`free 0`) and shifts all
@@ -934,8 +934,8 @@ theorem substFree0_sub (c : ℤ) (p q : PolyCode) :
     (p.sub q).substFree0 c = (p.substFree0 c).sub (q.substFree0 c) := (rfl)
 
 /-- Constant substitution for the first free variable is primitive recursive. -/
-theorem primrec_substFree0 : Primrec₂ substFree0 :=
-  primrec_of_rec substFree0
+theorem primrec₂_substFree0 : Primrec₂ substFree0 :=
+  primrec₂_of_rec substFree0
     (fc := fun _ d => const d)
     (ff := fun c i => Nat.casesOn i (const c) free)
     (fw := fun _ j => witness j)
@@ -945,8 +945,8 @@ theorem primrec_substFree0 : Primrec₂ substFree0 :=
     (Primrec.nat_casesOn Primrec.snd (primrec_const.comp Primrec.fst)
       (primrec_free.comp Primrec.snd).to₂).to₂
     (primrec_witness.comp Primrec.snd).to₂
-    (primrec_add.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
-    (primrec_mul.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
+    (primrec₂_add.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
+    (primrec₂_mul.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
     (fun _ _ => rfl) (fun _ i => by cases i <;> rfl) (fun _ _ => rfl)
     (fun _ _ _ => rfl) (fun _ _ _ => rfl)
 

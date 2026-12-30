@@ -43,6 +43,8 @@ translations `TauCeti.exists_primrec_codeToPolyCode` and
 
 ## Main results
 
+* `Dioph.graph_prec_dioph`, `Dioph.graph_rfind_dioph`: closure of Diophantine graphs of partial
+  functions `ℕ →. ℕ` under primitive recursion and minimization.
 * `Nat.Partrec.dioph_graph`, `Nat.Partrec.dioph_dom`: every partial recursive function on `ℕ`
   has a Diophantine graph and domain.
 * `Partrec.diophPFun`, `Partrec.dioph_dom`, `REPred.dioph`: partial recursive functions and
@@ -64,14 +66,16 @@ public section
 
 open MvPolynomial
 
-namespace Nat.Partrec
+namespace Dioph
 
-open Dioph Vector3
+open Vector3
 
 open scoped Vector3
 
-/-- Inductive step for primitive recursion in `Nat.Partrec.dioph_graph`. -/
-private theorem dioph_graph_prec {f g : ℕ →. ℕ}
+/-- Primitive recursion preserves Diophantineness of graphs of partial functions `ℕ →. ℕ`:
+if `f` and `g` have Diophantine graphs, then so does their primitive-recursive combination
+via `Nat.unpaired` and `Nat.rec`. -/
+theorem graph_prec_dioph {f g : ℕ →. ℕ}
     (df : Dioph {v : Vector3 ℕ 2 | v &1 ∈ f (v &0)})
     (dg : Dioph {v : Vector3 ℕ 2 | v &1 ∈ g (v &0)}) :
     Dioph {v : Vector3 ℕ 2 | v &1 ∈ (Nat.unpaired fun a n =>
@@ -100,8 +104,10 @@ private theorem dioph_graph_prec {f g : ℕ →. ℕ}
     dsimp [a, n]
     exact (Nat.mem_prec_iff_exists_beta f g (v &0).unpair.1 (v &0).unpair.2 (v &1)).symm
 
-/-- Inductive step for minimization in `Nat.Partrec.dioph_graph`. -/
-private theorem dioph_graph_rfind {f : ℕ →. ℕ}
+/-- Unbounded minimization (`Nat.rfind`) preserves Diophantineness of graphs of partial
+functions `ℕ →. ℕ`: if `f` has a Diophantine graph, then so does
+`fun a => Nat.rfind fun n => (fun m => decide (m = 0)) <$> f (Nat.pair a n)`. -/
+theorem graph_rfind_dioph {f : ℕ →. ℕ}
     (df : Dioph {v : Vector3 ℕ 2 | v &1 ∈ f (v &0)}) :
     Dioph {v : Vector3 ℕ 2 | v &1 ∈ Nat.rfind fun n =>
       (fun m => decide (m = 0)) <$> f (Nat.pair (v &0) n)} := by
@@ -120,6 +126,14 @@ private theorem dioph_graph_rfind {f : ℕ →. ℕ}
   refine and_congr ?_ (forall₂_congr fun m _ => ?_)
   · simp [Part.mem_map_iff]
   · simp [Part.mem_map_iff, Nat.pos_iff_ne_zero]
+
+end Dioph
+
+namespace Nat.Partrec
+
+open Dioph Vector3
+
+open scoped Vector3
 
 /-- **Every partial recursive function has a Diophantine graph.** -/
 theorem dioph_graph {f : ℕ →. ℕ} (hf : Nat.Partrec f) :
@@ -161,9 +175,9 @@ theorem dioph_graph {f : ℕ →. ℕ} (hf : Nat.Partrec f) :
       change (∃ y, y ∈ g (v &0) ∧ v &1 ∈ f y) ↔ v &1 ∈ (g (v &0)).bind f
       exact Part.mem_bind_iff.symm
   | prec _ _ df dg =>
-    exact dioph_graph_prec df dg
+    exact Dioph.graph_prec_dioph df dg
   | rfind _ df =>
-    exact dioph_graph_rfind df
+    exact Dioph.graph_rfind_dioph df
 
 /-- Every partial recursive function on `ℕ` has a Diophantine domain. -/
 theorem dioph_dom {f : ℕ →. ℕ} (hf : Nat.Partrec f) :
@@ -230,7 +244,7 @@ theorem exists_primrec_polyCode_cons {n : ℕ} {U : Set (Fin (n + 1) → ℕ)}
   obtain ⟨m, p, hp⟩ := hU.dioph.exists_fin_mvPolynomial
   obtain ⟨e, rfl⟩ := p.exists_polyCode
   refine ⟨m, fun k => e.substFree0 (k : ℤ),
-    TauCeti.PolyCode.primrec_substFree0.comp Primrec.int_natCast (Primrec.const e),
+    TauCeti.PolyCode.primrec₂_substFree0.comp Primrec.int_natCast (Primrec.const e),
     fun k x => (hp (Fin.cons k x)).trans <| exists_congr fun y => ?_⟩
   rw [TauCeti.PolyCode.eval_toMvPolynomial_nat_substFree0]
 
