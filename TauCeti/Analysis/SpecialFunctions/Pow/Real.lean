@@ -52,9 +52,9 @@ the natural power `y ^ (d - i)`, the form in which spectral values of polynomial
 For `0 ≤ X`, a lower bound `X ^ (1 / J) ≤ x` by a root gives `X ^ (s / J) ≤ x ^ s` for every
 `s ≥ 0`.
 
-For `n` and nonnegative `x`, the `n`-th power of `x ^ (1 - 1/n)` is `x ^ (n - 1)`, the form in
-which the volume factor `V ^ (1 - 1/n)` of an isoperimetric inequality is raised to the `n`-th
-power.
+For every natural `n` and nonnegative `x`, the `n`-th power of `x ^ (1 - 1/n)` is `x ^ (n - 1)`,
+the form in which the volume factor `V ^ (1 - 1/n)` of an isoperimetric inequality is raised to
+the `n`-th power.
 For `n ≠ 0` and any real `x`, a bound `n * x ^ (1 / n) ≤ t` on an `n`-th root gives
 `x ≤ (t / n) ^ n`, the power form of an arithmetic-geometric mean inequality.
 Conversely, for `0 < b`, `0 ≤ a` and `n ≠ 0`, a bound
@@ -184,6 +184,8 @@ with the corresponding integral of `q`-th powers.
   `0 ≤ X` and `0 ≤ s`.
 * `Real.rpow_one_sub_inv_natCast_pow`: `(x ^ (1 - 1/n)) ^ n = x ^ (n - 1)` for `0 ≤ x` and
   every natural `n`.
+* `Real.rpow_nonneg_of_abs_le_half`: `0 ≤ x ^ y` for every real `x` when `|y| ≤ 1 / 2`.
+* `Real.rpow_inv_natCast_nonneg`: `0 ≤ x ^ (1 / n)` for every real `x` and natural `n ≠ 1`.
 * `Real.le_div_pow_of_mul_rpow_inv_le`: `n * x ^ (1 / n) ≤ t → x ≤ (t / n) ^ n` for every real `x`
   and `n ≠ 0`.
 * `Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le`:
@@ -460,6 +462,24 @@ theorem rpow_one_sub_inv_natCast_pow {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
   rw [← rpow_mul_natCast hx, sub_mul, inv_mul_cancel₀ (Nat.cast_ne_zero.2 hn), one_mul,
     ← Nat.cast_pred (Nat.pos_of_ne_zero hn), rpow_natCast]
 
+/-- A real power with an exponent of absolute value at most `1 / 2` is nonnegative for every real
+base: for a negative base, `x ^ y` is `|x| ^ y` times the nonnegative number `cos (y π)`. -/
+theorem rpow_nonneg_of_abs_le_half {y : ℝ} (hy : |y| ≤ 1 / 2) (x : ℝ) : 0 ≤ x ^ y := by
+  rcases le_or_gt 0 x with hx | hx
+  · exact rpow_nonneg hx y
+  obtain ⟨hy₁, hy₂⟩ := abs_le.1 hy
+  rw [rpow_def_of_neg hx]
+  exact mul_nonneg (exp_pos _).le
+    (cos_nonneg_of_mem_Icc ⟨by nlinarith [pi_pos], by nlinarith [pi_pos]⟩)
+
+/-- An `n`-th root `x ^ (1 / n)` is nonnegative for every real `x` and natural `n ≠ 1`. -/
+theorem rpow_inv_natCast_nonneg {n : ℕ} (hn : n ≠ 1) (x : ℝ) : 0 ≤ x ^ (n : ℝ)⁻¹ := by
+  refine rpow_nonneg_of_abs_le_half ?_ x
+  rcases eq_or_ne n 0 with rfl | hn0
+  · simp
+  rw [abs_of_nonneg (by positivity), one_div]
+  exact inv_anti₀ two_pos (by exact_mod_cast (by omega : 2 ≤ n))
+
 /-- If `k * x ^ (1 / k) ≤ t` for a real `x` and `k ≠ 0`, then `x ≤ (t / k) ^ k`. This turns an
 arithmetic-geometric mean bound on a `k`-th root, such as `n * (det A) ^ (1 / n) ≤ tr A`, into the
 power form `det A ≤ (tr A / n) ^ n`. -/
@@ -470,14 +490,7 @@ theorem le_div_pow_of_mul_rpow_inv_le {x t : ℝ} {k : ℕ} (hk : k ≠ 0)
     exact pow_le_pow_left₀ (rpow_nonneg hx _) ((le_div_iff₀' (by positivity)).2 h) _
   · rcases eq_or_ne k 1 with rfl | hk1
     · simpa using h
-    have hk2 : (2 : ℝ) ≤ k := by exact_mod_cast (by omega : 2 ≤ k)
-    have hpow : 0 ≤ x ^ (k : ℝ)⁻¹ := by
-      rw [rpow_def_of_neg hx]
-      refine mul_nonneg (exp_pos _).le (cos_nonneg_of_mem_Icc
-        ⟨le_trans (neg_nonpos.2 (by positivity)) (by positivity), ?_⟩)
-      rw [inv_mul_eq_div]
-      exact div_le_div_of_nonneg_left pi_pos.le zero_lt_two hk2
-    have ht : 0 ≤ t := le_trans (by positivity) h
+    have ht : 0 ≤ t := le_trans (mul_nonneg k.cast_nonneg (rpow_inv_natCast_nonneg hk1 x)) h
     exact hx.le.trans (by positivity)
 
 /-- Taking `n`-th roots in an inequality of Hermite's shape: if `0 < b`, `0 ≤ a`, `n ≠ 0` and
@@ -503,13 +516,8 @@ theorem le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le {a b m D : ℝ} {n : �
       have h1 : 0 < b ^ n.choose 2 * m ^ n := by positivity
       have h2 : a ^ n.choose 2 * D ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by positivity) hD.le
       linarith
-    have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast (by omega : 2 ≤ n)
     have hDpow : 0 ≤ D ^ (1 / (n : ℝ)) := by
-      rw [rpow_def_of_neg hD]
-      refine mul_nonneg (exp_pos _).le (cos_nonneg_of_mem_Icc
-        ⟨le_trans (neg_nonpos.2 (by positivity)) (by positivity), ?_⟩)
-      rw [one_div_mul_eq_div]
-      exact div_le_div_of_nonneg_left pi_pos.le zero_lt_two hn2
+      simpa only [one_div] using rpow_inv_natCast_nonneg hn1 D
     exact hm.trans (mul_nonneg (rpow_nonneg (div_nonneg ha hb.le) _) hDpow)
 
 /-- A natural power `b ^ n` with `1 ≤ b` and `n ≤ δ r` is at most `(b ^ δ) ^ r`. This converts a
@@ -1205,13 +1213,8 @@ theorem Real.rpow_finsum_of_pos {α : Type*} {a : ℝ} (ha : 0 < a) (f : α → 
   · rw [finsum_of_infinite_support hf, Real.rpow_zero]
     rcases eq_or_ne a 1 with rfl | ha1
     · simp
-    have hinf : (Function.mulSupport fun i ↦ a ^ f i).Infinite := by
-      have hsupp : (Function.mulSupport fun i ↦ a ^ f i) = Function.support f := by
-        ext i
-        simp only [Function.mem_mulSupport, Function.mem_support, ne_eq]
-        rw [← Real.rpow_zero a, Real.rpow_right_inj ha ha1]
-      rwa [hsupp]
-    exact (finprod_of_infinite_mulSupport hinf).symm
+    refine (finprod_of_infinite_mulSupport fun h ↦ hf (h.subset fun i hi h1 ↦ hi ?_)).symm
+    rwa [← Real.rpow_right_inj ha ha1, Real.rpow_zero]
 
 /-- A real power of a `finprod` of nonnegative reals is the `finprod` of the powers, the
 real-exponent form of `finprod_pow`; if `f` has infinite multiplicative support, both sides equal
@@ -1226,14 +1229,8 @@ theorem Real.finprod_rpow {α : Type*} {f : α → ℝ} (h0 : ∀ i, 0 ≤ f i) 
   · rw [finprod_of_infinite_mulSupport hf, Real.one_rpow]
     rcases eq_or_ne r 0 with rfl | hr
     · simp
-    have hinf : (Function.mulSupport fun i ↦ f i ^ r).Infinite := by
-      have hsupp : (Function.mulSupport fun i ↦ f i ^ r) = Function.mulSupport f := by
-        ext i
-        simp only [Function.mem_mulSupport, ne_eq]
-        nth_rw 1 [← Real.one_rpow r]
-        rw [Real.rpow_left_inj (h0 i) zero_le_one hr]
-      rwa [hsupp]
-    exact (finprod_of_infinite_mulSupport hinf).symm
+    refine (finprod_of_infinite_mulSupport fun h ↦ hf (h.subset fun i hi h1 ↦ hi ?_)).symm
+    rwa [← Real.rpow_left_inj (h0 i) zero_le_one hr, Real.one_rpow]
 
 /-- `(∏ i ∈ s, a i ^ n) ^ z = ∏ i ∈ s, a i ^ (n * z)` for a family `a` that is nonnegative on `s`,
 a natural number `n` and a real exponent `z`. -/
