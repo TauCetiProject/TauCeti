@@ -26,11 +26,12 @@ and `[5/6, 1]`, and the collared concatenation of two smooth loops based at a po
 periodic map. The collared concatenation of two constant paths is constant
 (`Path.collaredTrans_refl`). On the two halves `t ↦ t / 2` and `t ↦ (1 + t) / 2` of the unit
 interval it runs through `γ₁` and `γ₂` along `t ↦ β (3 t - 1)`
-(`Path.collaredTrans_apply_half_left`, `Path.collaredTrans_apply_half_right`); the same holds for
-every map of the unit interval which runs in this way through two maps `g₁` and `g₂`, such as a
-frame along it, on the second half when `g₁ 1 = g₂ 0`
-(`TauCeti.apply_half_left_of_collaredTrans_shape`,
-`TauCeti.apply_half_right_of_collaredTrans_shape`).
+(`Path.collaredTrans_apply_half_left`, `Path.collaredTrans_apply_half_right`). The same holds for
+a map `g` of the unit interval given by these formulas with maps `g₁` and `g₂` of the unit interval
+in place of `γ₁` and `γ₂`, such as a frame along the collared concatenation: on the first half if
+`g t = g₁ (β (6 t - 1))` for `t ≤ 1 / 2` (`TauCeti.apply_half_left_of_collaredTrans_shape`), and on
+the second half if moreover `g t = g₂ (β (6 t - 4))` for `1 / 2 < t` and `g₁ 1 = g₂ 0`
+(`TauCeti.apply_half_right_of_collaredTrans_shape`).
 
 Being a reparametrization, the collared concatenation is joined to the concatenation by the
 straight-line reparametrization homotopy `Path.reparamHomotopy`, which is continuous on the whole
