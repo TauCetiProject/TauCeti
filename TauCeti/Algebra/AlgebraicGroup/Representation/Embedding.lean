@@ -151,6 +151,18 @@ section Flat
 
 variable [CommRing k] [CommRing H] [HopfAlgebra k H] [Module.Flat k H] [Algebra.FiniteType k H]
 
+/-- Over a noetherian domain, the regular comodule of a flat commutative Hopf algebra of finite type
+has a finitely generated subcomodule whose matrix coefficients generate the algebra. It is torsion
+free, being contained in the flat module `H`. -/
+private theorem exists_finite_isTorsionFree_subcomodule_matrixCoefficientSubalgebra_eq_top
+    [IsDomain k] [IsNoetherianRing k] :
+    ∃ M : Subcomodule k H H, Module.Finite k M ∧ Module.IsTorsionFree k M ∧
+      matrixCoefficientSubalgebra (R := k) (C := H) (M := M) = ⊤ := by
+  obtain ⟨M, hMfinite, hMcoeff⟩ :=
+    exists_finite_subcomodule_matrixCoefficientSubalgebra_eq_top (k := k) (C := H)
+  exact ⟨M, .equiv M.toSubmoduleEquiv.symm,
+    M.toSubmoduleEquiv.injective.moduleIsTorsionFree _ (map_smul _), hMcoeff⟩
+
 /-- **A flat commutative Hopf algebra of finite type over a principal ideal domain is a quotient
 of the coordinate ring of some general linear group.** More precisely, it has a finitely generated
 subcomodule of its regular comodule and a basis for which the associated coordinate bialgebra
@@ -161,11 +173,9 @@ Contravariantly, the affine group scheme represented by `H` embeds as a closed s
 theorem exists_coordinateBialgHom_surjective [IsDomain k] [IsPrincipalIdealRing k] :
     ∃ (M : Subcomodule k H H) (n : ℕ) (b : Basis (Fin n) k M),
       Function.Surjective (coordinateBialgHom (H := H) b) := by
-  obtain ⟨M, hMfinite, hMcoeff⟩ :=
-    exists_finite_subcomodule_matrixCoefficientSubalgebra_eq_top (k := k) (C := H)
+  obtain ⟨M, _, _, hMcoeff⟩ :=
+    exists_finite_isTorsionFree_subcomodule_matrixCoefficientSubalgebra_eq_top (k := k) (H := H)
   let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
-  have : Module.Finite k M := hMfinite
-  have : Module.IsTorsionFree k M := inferInstanceAs (Module.IsTorsionFree k M.toSubmodule)
   have : Module.Free k M := Module.free_of_finite_type_torsion_free'
   let b := Module.finBasis k M
   refine ⟨M, Module.finrank k M, b, ?_⟩
@@ -179,11 +189,9 @@ domain the map can be taken to be the coordinate morphism of a subcomodule of th
 see `exists_coordinateBialgHom_surjective`. -/
 theorem exists_bialgHom_coordinateHopfAlgebra_surjective [IsDedekindDomain k] :
     ∃ (n : ℕ) (f : GeneralLinear.coordinateHopfAlgebra k n →ₐc[k] H), Function.Surjective f := by
-  obtain ⟨M, hMfinite, hMcoeff⟩ :=
-    exists_finite_subcomodule_matrixCoefficientSubalgebra_eq_top (k := k) (C := H)
+  obtain ⟨M, _, _, hMcoeff⟩ :=
+    exists_finite_isTorsionFree_subcomodule_matrixCoefficientSubalgebra_eq_top (k := k) (H := H)
   let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
-  have : Module.Finite k M := hMfinite
-  have : Module.IsTorsionFree k M := inferInstanceAs (Module.IsTorsionFree k M.toSubmodule)
   have : Module.FinitePresentation k M := Module.finitePresentation_of_finite k M
   have : Module.Projective k M := Module.Flat.projective_of_finitePresentation
   exact exists_bialgHom_surjective_of_matrixCoefficientSubalgebra_eq_top hMcoeff
