@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import TauCeti.Algebra.Field.LinearFractional
+import TauCeti.NumberTheory.Modular.ConjugateTranslation
 
 /-!
 # The Möbius-action conjugation at a positive determinant
@@ -471,26 +472,24 @@ theorem sq_smul_smul_eq_vadd_S_smul_vadd (g : SL(2, ℤ)) (hc : g 1 0 ≠ 0) (τ
   field_simp
   linear_combination -hdet
 
+/-- The lower-left entry of `(S T S⁻¹) ^ r` is `-r`. -/
+theorem STS_inv_pow_apply_one_zero (r : ℕ) :
+    ((S * T * S⁻¹ : SL(2, ℤ)) ^ r) 1 0 = -(r : ℤ) := by
+  rw [conj_pow, ← zpow_natCast, Matrix.SpecialLinearGroup.coe_conj_T_zpow]
+  simp [ModularGroup.coe_S]
+
+/-- The lower-right entry of `(S T S⁻¹) ^ r` is `1`. -/
+theorem STS_inv_pow_apply_one_one (r : ℕ) :
+    ((S * T * S⁻¹ : SL(2, ℤ)) ^ r) 1 1 = 1 := by
+  rw [conj_pow, ← zpow_natCast, Matrix.SpecialLinearGroup.coe_conj_T_zpow]
+  simp [ModularGroup.coe_S]
+
 open Matrix.SpecialLinearGroup in
-/-- The bottom row of `(S * T * S⁻¹) ^ r` in `SL₂(ℤ)` has entries `-r` and `1`, so its automorphy
-factor at `z` is `-r z + 1`. -/
+/-- The automorphy factor of `(S T S⁻¹) ^ r` at `z` is `-r z + 1`. -/
 theorem denom_mapGL_STS_inv_pow (r : ℕ) (z : ℍ) :
     denom (mapGL ℝ ((S * T * S⁻¹ : SL(2, ℤ)) ^ r)) z = -(r : ℂ) * z + 1 := by
-  let g : SL(2, ℤ) := (S * T * S⁻¹ : SL(2, ℤ)) ^ r
-  have hg : (S * T * S⁻¹ : SL(2, ℤ)) ^ r = g := rfl
-  have hp : g = S * T ^ r * S⁻¹ := by simp [g, conj_pow]
-  have h10 : (g : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = -(r : ℤ) := by
-    rw [hp, ← zpow_natCast]
-    simp only [Matrix.SpecialLinearGroup.coe_mul, ModularGroup.S_inv,
-      Matrix.SpecialLinearGroup.coe_neg, coe_S, coe_T_zpow]
-    norm_num [Matrix.mul_apply, Fin.sum_univ_two]
-  have h11 : (g : Matrix (Fin 2) (Fin 2) ℤ) 1 1 = 1 := by
-    rw [hp, ← zpow_natCast]
-    simp only [Matrix.SpecialLinearGroup.coe_mul, ModularGroup.S_inv,
-      Matrix.SpecialLinearGroup.coe_neg, coe_S, coe_T_zpow]
-    norm_num [Matrix.mul_apply, Fin.sum_univ_two]
-  rw [hg, denom, mapGL_coe_matrix, map_apply_coe]
-  simp only [Matrix.map_apply, h10, h11]
+  rw [denom, mapGL_coe_matrix, map_apply_coe]
+  simp only [Matrix.map_apply, STS_inv_pow_apply_one_zero, STS_inv_pow_apply_one_one]
   simp [algebraMap_int_eq]
 
 open Matrix.SpecialLinearGroup in
