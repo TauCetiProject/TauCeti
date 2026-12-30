@@ -182,10 +182,7 @@ theorem IsRelativeNormalCrossings.isReduced {D : X.IdealSheafData}
   have hpb := D.isPullback_comap_subschemeι u
   have : Etale v := MorphismProperty.of_isPullback hpb inferInstance
   have : Surjective v := MorphismProperty.of_isPullback hpb inferInstance
-  have (y : D.subscheme) : _root_.IsReduced (D.subscheme.presheaf.stalk y) := by
-    obtain ⟨y', rfl⟩ := v.surjective y
-    exact v.isReduced_stalk_of_flat y'
-  exact isReduced_of_isReduced_stalk D.subscheme
+  exact v.isReduced_of_flat_of_surjective
 
 /-- **Affine open algebraic normal crossings charts are étale charts.** If an affine open
 neighbourhood `U` of `x` carries an algebraic normal crossings chart for `D(U)` whose scalars
