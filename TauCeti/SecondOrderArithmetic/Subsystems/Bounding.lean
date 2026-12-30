@@ -24,7 +24,7 @@ arithmetical induction (`basicAxioms` and `sigma0kInd 0`, and in particular in e
 * Level-uniform and entailment forms of **Parsons's theorem** [DM, Thm. 6.1.2] over `boundAllLtN`
   and `boundExLtN`.
 * Equivalence of `BΣ⁰ₖ₊₁` and `BΠ⁰ₖ` over `basicAxioms ∪ sigma0kInd 0` [DM, Thm. 6.1.3], and the
-  semantic entailment corollaries `IΣ⁰ₖ₊₁ ⊨ BΠ⁰ₖ` and `RCA₀ ⊨ BΣ⁰₁`.
+  corollary `IΣ⁰ₖ₊₁ ⊨ BΠ⁰ₖ`.
 
 ## Main definitions
 
@@ -45,9 +45,8 @@ arithmetical induction (`basicAxioms` and `sigma0kInd 0`, and in particular in e
   `TauCeti.SecondOrderArithmetic.entailsTheory_sigma0kBound_succ`,
   `TauCeti.SecondOrderArithmetic.entailsTheory_pi0kBound_of_sigma0kBound_succ`:
   equivalence of `BΣ⁰ₖ₊₁` and `BΠ⁰ₖ` over `basicAxioms ∪ sigma0kInd 0`.
-* `TauCeti.SecondOrderArithmetic.models_pi0kBound_of_models_sigma0kInd`,
-  `TauCeti.SecondOrderArithmetic.entailsTheory_sigma0kBound_one_of_RCA0`:
-  `Π⁰ₖ` bounding from `Σ⁰ₖ₊₁` induction and `RCA₀ ⊨ BΣ⁰₁`.
+* `TauCeti.SecondOrderArithmetic.models_pi0kBound_of_models_sigma0kInd`:
+  `Π⁰ₖ` bounding from `Σ⁰ₖ₊₁` induction.
 
 ## References
 
@@ -97,6 +96,10 @@ theorem sigma0kBound_eq_boundScheme (k : ℕ) :
 /-- The `Π⁰ₖ` bounding (collection) scheme `BΠ⁰ₖ` [DM, Def. 6.1.1]. -/
 def pi0kBound (k : ℕ) : Theory L2 :=
   boundScheme (fun φ => φ.IsPi0 k)
+
+/-- Unfolding equation for `pi0kBound k` as the `Π⁰ₖ` instance of `boundScheme`. -/
+theorem pi0kBound_def (k : ℕ) : pi0kBound k = boundScheme (fun φ => φ.IsPi0 k) :=
+  (rfl)
 
 theorem mem_pi0kBound {k : ℕ} {σ : Sentence L2} :
     σ ∈ pi0kBound k ↔
@@ -160,25 +163,6 @@ theorem exists_bound_of_models_boundScheme {Γ : ∀ {n s : ℕ}, BareFormula L2
   have h := (M.satisfies_boundInstance φ).mp (models_boundScheme_iff.mp hBnd n s φ hφ) ρ σ z
   simp only [hP] at h
   exact h hz
-
-/-- Semantic `Σ⁰ₖ` bounding for a binary predicate `P`. -/
-theorem exists_bound_of_models_sigma0kBound {k : ℕ} (hBnd : M ⊨ sigma0kBound k) {n s : ℕ}
-    (φ : BareFormula L2 (n + 2) s) (hφ : φ.IsSigma0 k)
-    (ρ : Fin n → N) (σ : Fin s → CodedSet M) {P : N → N → Prop}
-    (hP : ∀ x y, φ.Realize M (Fin.snoc (Fin.snoc ρ x) y) σ ↔ P x y)
-    (z : N) (hz : ∀ x, L2.lt x z → ∃ y, P x y) :
-    ∃ w, ∀ x, L2.lt x z → ∃ y, L2.lt y w ∧ P x y := by
-  rw [sigma0kBound_eq_boundScheme] at hBnd
-  exact exists_bound_of_models_boundScheme hBnd φ hφ ρ σ hP z hz
-
-/-- Semantic `Π⁰ₖ` bounding for a binary predicate `P`. -/
-theorem exists_bound_of_models_pi0kBound {k : ℕ} (hBnd : M ⊨ pi0kBound k) {n s : ℕ}
-    (φ : BareFormula L2 (n + 2) s) (hφ : φ.IsPi0 k)
-    (ρ : Fin n → N) (σ : Fin s → CodedSet M) {P : N → N → Prop}
-    (hP : ∀ x y, φ.Realize M (Fin.snoc (Fin.snoc ρ x) y) σ ↔ P x y)
-    (z : N) (hz : ∀ x, L2.lt x z → ∃ y, P x y) :
-    ∃ w, ∀ x, L2.lt x z → ∃ y, L2.lt y w ∧ P x y :=
-  exists_bound_of_models_boundScheme hBnd φ hφ ρ σ hP z hz
 
 end Models
 
@@ -260,26 +244,6 @@ theorem realize_boundExLtN (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
   | zero => simp
   | succ k => exact realize_boundExLtN_succ hB hI hBnd t hφ
 
-/-- Semantic equivalence of `boundAllLtN k t φ` and `L2.allLtN t φ` in models of
-`basicAxioms ∪ sigma0kInd 0 ∪ sigma0kBound k`. -/
-theorem realize_boundAllLtN_iff_allLtN (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {k n s : ℕ} (hBnd : M ⊨ sigma0kBound k) (t : L2.Term (α ⊕ Fin n))
-    {φ : BoundedFormula L2 α β (n + 1) s} (hφ : φ.IsSigma0 k)
-    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
-    (boundAllLtN k t φ).Realize M v xs V Xs ↔ (L2.allLtN t φ).Realize M v xs V Xs := by
-  rw [realize_boundAllLtN hB hI hBnd t hφ]
-  exact (L2.realize_allLtN t φ).symm
-
-/-- Semantic equivalence of `boundExLtN k t φ` and `L2.exLtN t φ` in models of
-`basicAxioms ∪ sigma0kInd 0 ∪ sigma0kBound k`. -/
-theorem realize_boundExLtN_iff_exLtN (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {k n s : ℕ} (hBnd : M ⊨ sigma0kBound k) (t : L2.Term (α ⊕ Fin n))
-    {φ : BoundedFormula L2 α β (n + 1) s} (hφ : φ.IsPi0 k)
-    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
-    (boundExLtN k t φ).Realize M v xs V Xs ↔ (L2.exLtN t φ).Realize M v xs V Xs := by
-  rw [realize_boundExLtN hB hI hBnd t hφ]
-  exact (L2.realize_exLtN t φ).symm
-
 /-- Entailment form of Parsons's theorem for bounded universal quantifiers. -/
 theorem entails_boundAllLtN_iff {k n s : ℕ} (t : L2.Term (Empty ⊕ Fin n))
     (φ : BareFormula L2 (n + 1) s) (hφ : φ.IsSigma0 k) :
@@ -290,7 +254,7 @@ theorem entails_boundAllLtN_iff {k n s : ℕ} (t : L2.Term (Empty ⊕ Fin n))
   rw [Theory.model_union_iff, Theory.model_union_iff] at hM
   refine (Sentence.realize_alls _).mpr fun xs Xs => ?_
   simpa [BareFormula.Realize] using
-    realize_boundAllLtN_iff_allLtN hM.1.1 hM.1.2 hM.2 t hφ (xs := xs) (Xs := Xs)
+    realize_boundAllLtN hM.1.1 hM.1.2 hM.2 t hφ (xs := xs) (Xs := Xs)
 
 /-- Entailment form of Parsons's theorem for bounded existential quantifiers. -/
 theorem entails_boundExLtN_iff {k n s : ℕ} (t : L2.Term (Empty ⊕ Fin n))
@@ -302,7 +266,7 @@ theorem entails_boundExLtN_iff {k n s : ℕ} (t : L2.Term (Empty ⊕ Fin n))
   rw [Theory.model_union_iff, Theory.model_union_iff] at hM
   refine (Sentence.realize_alls _).mpr fun xs Xs => ?_
   simpa [BareFormula.Realize] using
-    realize_boundExLtN_iff_exLtN hM.1.1 hM.1.2 hM.2 t hφ (xs := xs) (Xs := Xs)
+    realize_boundExLtN hM.1.1 hM.1.2 hM.2 t hφ (xs := xs) (Xs := Xs)
 
 end Parsons
 
@@ -350,11 +314,6 @@ theorem models_pi0kBound_of_models_sigma0kInd (hB : M ⊨ basicAxioms) {k : ℕ}
     (hInd : M ⊨ sigma0kInd (k + 1)) : M ⊨ pi0kBound k :=
   models_pi0kBound_of_models_sigma0kBound_succ
     (models_sigma0kBound_of_models_sigma0kInd hB hInd)
-
-/-- `RCA₀` semantically entails `sigma0kBound 1` (`BΣ⁰₁`). -/
-theorem entailsTheory_sigma0kBound_one_of_RCA0 : RCA0.EntailsTheory (sigma0kBound 1) := by
-  rw [Theory.entailsTheory_def]
-  exact fun _ _ _ hM => models_sigma01Bound hM
 
 end EquivalenceAndInduction
 
