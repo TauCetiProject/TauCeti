@@ -18,7 +18,9 @@ finite exactly when the face set is. A simplex is the convex hull of the points 
 containing the vertices (`Geometry.SimplicialComplex.convexHull_inter_convexHull_eq`). If every
 point of a set `A` in the underlying space is a vertex, as for a full lattice triangulation and its
 lattice, a face with vertices in `A` contains no other points of `A`
-(`Geometry.SimplicialComplex.convexHull_inter_eq_of_inter_subset_vertices`). The underlying
+(`Geometry.SimplicialComplex.convexHull_inter_eq_of_inter_subset_vertices`). A face whose centroid
+lies in another simplex is a face of that simplex
+(`Geometry.SimplicialComplex.subset_of_centroid_mem_convexHull`). The underlying
 space lies in the affine span of the vertices, so its `vectorSpan` is finite-dimensional when there
 are finitely many of them. It is compact for a finite face set, and closed when its closed simplices
 form a locally finite family.
@@ -67,6 +69,24 @@ theorem convexHull_inter_eq_of_inter_subset_vertices {A : Set E} (hK : K.space �
     (fun _ hx => (K.vertex_mem_convexHull_iff
       (hK ⟨K.convexHull_subset_space hs hx.1, hx.2⟩) hs).1 hx.1)
     fun _ hx => ⟨subset_convexHull 𝕜 _ hx, hsA hx⟩
+
+/-- A face that contains the centroid of another face contains that face. -/
+theorem subset_of_centroid_mem_convexHull {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] {K : SimplicialComplex 𝕜 E}
+    {s t : Finset E} (hs : s ∈ K.faces) (ht : t ∈ K.faces)
+    (h : s.centroid 𝕜 id ∈ convexHull 𝕜 (t : Set E)) : s ⊆ t := by
+  intro v hv
+  by_contra hvt
+  have hne := K.nonempty_of_mem_faces hs
+  have := hne.to_subtype
+  -- The centroid lies in the span of `s ∩ t`, so its barycentric coordinate at `v` vanishes.
+  have hmem := convexHull_subset_affineSpan _
+    (K.inter_subset_convexHull hs ht ⟨s.centroid_mem_convexHull hne, h⟩)
+  rw [← Finset.centroid_univ, ← Subtype.image_preimage_coe] at hmem
+  have hzero := (K.indep hs).eq_zero_of_affineCombination_mem_affineSpan
+    (Finset.sum_centroidWeights_eq_one_of_nonempty 𝕜 _ Finset.univ_nonempty) hmem
+    (Finset.mem_univ ⟨v, hv⟩) hvt
+  simp [hne.ne_empty] at hzero
 
 /-- The underlying space of a geometric complex lies in the affine span of its vertices. -/
 theorem space_subset_affineSpan_vertices : K.space ⊆ affineSpan 𝕜 K.vertices := fun x hx => by

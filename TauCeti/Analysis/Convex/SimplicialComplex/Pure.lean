@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Pure
 import Mathlib.Algebra.Order.Field.Pi
 import TauCeti.Analysis.Convex.FeasibleDirection
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
-import TauCeti.LinearAlgebra.AffineSpace.Independent
 
 /-!
 # Triangulations of convex sets are pure
@@ -42,7 +41,7 @@ open Module
 namespace Geometry.SimplicialComplex
 
 variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
-  [Module 𝕜 E] {K : SimplicialComplex 𝕜 E} {s t : Finset E}
+  [Module 𝕜 E] {K : SimplicialComplex 𝕜 E} {s : Finset E}
 
 /-- The points of a segment that starts at `x` in a finite complex with convex underlying space
 stay for some time in a single simplex that contains `x`. -/
@@ -66,22 +65,6 @@ private theorem exists_mem_faces_add_smul_mem (hK : K.faces.Finite) (hconv : Con
   refine hδu ⟨u, hu⟩ ε hε ?_ hxu
   simpa using (hεη.trans_le (min_le_left _ _)).trans (by simpa using hηδ ⟨u, hu⟩)
 
-/-- A face that contains the centroid of another face contains that face. -/
-private theorem subset_of_centroid_mem (hs : s ∈ K.faces) (ht : t ∈ K.faces)
-    (h : s.centroid 𝕜 id ∈ convexHull 𝕜 (t : Set E)) : s ⊆ t := by
-  intro v hv
-  by_contra hvt
-  have hne := K.nonempty_of_mem_faces hs
-  have := hne.to_subtype
-  -- The centroid lies in the span of `s ∩ t`, so its barycentric coordinate at `v` vanishes.
-  have hmem := convexHull_subset_affineSpan _
-    (K.inter_subset_convexHull hs ht ⟨s.centroid_mem_convexHull hne, h⟩)
-  rw [← Finset.centroid_univ, ← Subtype.image_preimage_coe] at hmem
-  have hzero := (K.indep hs).eq_zero_of_affineCombination_mem_affineSpan
-    (Finset.sum_centroidWeights_eq_one_of_nonempty 𝕜 _ Finset.univ_nonempty) hmem
-    (Finset.mem_univ ⟨v, hv⟩) hvt
-  simp [hne.ne_empty] at hzero
-
 /-- **A facet of a triangulation of a convex set spans the set.** In a complex with finitely many
 faces and convex underlying space, the affine span of a facet is that of the underlying space. -/
 theorem affineSpan_eq_affineSpan_space_of_mem_facets (hK : K.faces.Finite)
@@ -92,7 +75,7 @@ theorem affineSpan_eq_affineSpan_space_of_mem_facets (hK : K.faces.Finite)
   have hx := s.centroid_mem_convexHull (R := 𝕜) (K.nonempty_of_mem_faces hs.1)
   obtain ⟨u, hu, hxu, ε, hε, hεu⟩ :=
     exists_mem_faces_add_smul_mem hK hconv (K.convexHull_subset_space hs.1 hx) hy
-  obtain rfl := hs.2 hu (subset_of_centroid_mem hs.1 hu hxu)
+  obtain rfl := hs.2 hu (subset_of_centroid_mem_convexHull hs.1 hu hxu)
   convert AffineMap.lineMap_mem ε⁻¹ (convexHull_subset_affineSpan _ hx)
     (convexHull_subset_affineSpan _ hεu) using 1
   simp [AffineMap.lineMap_apply, smul_smul, hε.ne']
@@ -119,10 +102,8 @@ theorem isPure_of_affineSpan_space_eq_top (hK : K.faces.Finite) (hconv : Convex 
 /-- In a complex with finitely many faces and convex underlying space, the facets are the faces of
 the dimension of the underlying space. -/
 theorem mem_facets_iff_card_eq (hK : K.faces.Finite) (hconv : Convex 𝕜 K.space) :
-    s ∈ K.facets ↔ s ∈ K.faces ∧ s.card = finrank 𝕜 (vectorSpan 𝕜 K.space) + 1 := by
-  have hpure := isPure_of_convex_space hK hconv
-  refine ⟨fun hs ↦ ⟨hs.1, hpure.card_eq_of_maximal ⟨hs.1, fun t ht hst ↦ (hs.2 ht hst).ge⟩⟩,
-    fun hs ↦ ⟨hs.1, fun t ht hst ↦ Finset.eq_of_subset_of_card_le hst ?_⟩⟩
-  exact (hpure.card_le ht).trans_eq hs.2.symm
+    s ∈ K.facets ↔ s ∈ K.faces ∧ s.card = finrank 𝕜 (vectorSpan 𝕜 K.space) + 1 :=
+  (mem_facets.trans maximal_iff.symm).trans
+    (isPure_of_convex_space hK hconv).maximal_iff_card_eq
 
 end Geometry.SimplicialComplex
