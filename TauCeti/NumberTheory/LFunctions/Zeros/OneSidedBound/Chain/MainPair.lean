@@ -200,4 +200,41 @@ theorem IsMainPair.lValueData_rowLength
     (hp.lValueData ξ).rowLength τ = p.negWeight τ - p.point :=
   ThetaLift.LValueData.ofCriticalPair_rowLength ..
 
+variable {D} in
+@[simp]
+theorem IsMainPair.lValueData_character
+    {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {j : ℕ} (hp : D.IsMainPair p j)
+    {ℓ : ℕ} (ξ : GlobalNumberFields.MFoldTwist E (D.p₀ * D.p₁ * D.N) ℓ) :
+    (hp.lValueData ξ).character = p.character * ξ.toTameCharacter.toContinuousMonoidHom :=
+  ThetaLift.LValueData.ofCriticalPair_character ..
+
+variable {D} in
+@[simp]
+theorem IsMainPair.lValueData_tamePart
+    {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {j : ℕ} (hp : D.IsMainPair p j)
+    {ℓ : ℕ} (ξ : GlobalNumberFields.MFoldTwist E (D.p₀ * D.p₁ * D.N) ℓ) :
+    (hp.lValueData ξ).tamePart =
+      CMType.extendTamePart
+          (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j) *
+        CMType.extendTamePart ξ.toTameCharacter.residueCharacter :=
+  ThetaLift.LValueData.ofCriticalPair_tamePart ..
+
+variable {D} in
+/-- The tame part of `hp.lValueData ξ` at a level place `w` is `ω_w ^ j` times the residue
+character of `ξ` at `w`; the first factor is trivial off the chosen places and the second off the
+modulus of `ξ`. -/
+theorem IsMainPair.lValueData_tamePart_apply
+    {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {j : ℕ} (hp : D.IsMainPair p j)
+    {ℓ : ℕ} (ξ : GlobalNumberFields.MFoldTwist E (D.p₀ * D.p₁ * D.N) ℓ)
+    (w : (hp.lValueData ξ).chosen.disjUnion (hp.lValueData ξ).twist (hp.lValueData ξ).disjoint) :
+    (hp.lValueData ξ).tamePart w =
+      D.completedAuxiliaryResidueChar w.val ^ j * ξ.toTameCharacter.residueCharacterAt w.val := by
+  rw [lValueData_tamePart, Pi.mul_apply]
+  congr 1
+  · by_cases hw : w.val ∈ D.auxiliaryPrimePlaces
+    · rw [CMType.extendTamePart_of_mem _ hw]
+    · rw [CMType.extendTamePart_of_notMem _ hw, D.completedAuxiliaryResidueChar_of_notMem hw,
+        one_pow]
+  · by_cases hw : w.val ∈ ξ.modulus <;> simp [hw]
+
 end TauCeti.OneSidedBound.AdmissibleData

@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.CriticalPair.Basic
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.GramFactor
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Tame
-import TauCeti.GroupTheory.Index.Pi
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.FrameIndex
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Line
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AutomorphicOfTame
 
@@ -34,12 +34,17 @@ The principal level `X.chosenLevel` of `U(1)` at the chosen places has index
 `∏_{w ∈ C} (q_w - 1)` in the integral points (`TauCeti.ThetaLift.LValueData.relIndex_chosenLevel`),
 and the level `X.descentPair.levelGroup` of `U(n)` has index
 `(∏_{w ∈ C} (q_w ^ n - 1)) · ∏_{w ∈ Q} ∑_{j < n} q_w ^ j`
-(`TauCeti.ThetaLift.LValueData.relIndex_levelGroup`). The product of local factors
-`X.blockMeanSquare = (∏_{w ∈ C} q_w ^ (-n)) · ∏_{w ∈ Q} (q_w - 1) / q_w` — the value expected to be
-the squared norm of the block datum of the rank-one theta-lift norm formula — combined with this
-index and the omitted Euler factors `(1 - q_w ^ (-n))⁻¹` at `C ∪ Q` yields
+(`TauCeti.ThetaLift.LValueData.relIndex_levelGroup`). The quantity `X.blockMeanSquare`, the block
+mass of `X.descentPair` times the index of `X.chosenLevel`, is the product of local factors
+`(∏_{w ∈ C} q_w ^ (-n)) · ∏_{w ∈ Q} (q_w - 1) / q_w`
+(`TauCeti.ThetaLift.LValueData.blockMeanSquare_eq_prod`), the value expected to be the squared norm
+of the block datum of the rank-one theta-lift norm formula. Combined with the index of the level of
+`U(n)` and the omitted Euler factors `(1 - q_w ^ (-n))⁻¹` at `C ∪ Q` it yields
 `(∏_{w ∈ Q} q_w) ^ (n - 1)`
 (`TauCeti.ThetaLift.LValueData.blockMeanSquare_mul_relIndex_mul_prod_eq_pow`).
+The level index of `U(n)` and the cancellation are the case `r = 1` of the
+results on arbitrary descent pairs in
+`TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.GramFactor`.
 
 Any critical pair `p = (ν, z)` on chosen places `C` together with a tame presentation and a
 weight-zero tame character `ξ` on a set of twist places `Q` produces lift data
@@ -53,8 +58,8 @@ conjugation-free on its own: it also forbids a twist place conjugate to a chosen
 * `TauCeti.ThetaLift.LValueData`: lift data from `U(1)` to `U(n)`.
 * `TauCeti.ThetaLift.LValueData.descentPair`: the rank-one descent pair of `X`.
 * `TauCeti.ThetaLift.LValueData.chosenLevel`: the principal level of `U(1)` at `X.chosen`.
-* `TauCeti.ThetaLift.LValueData.blockMeanSquare`: the product of local factors expected to be the
-  squared norm of the block datum.
+* `TauCeti.ThetaLift.LValueData.blockMeanSquare`: the block mass of `X.descentPair` times the index
+  of `X.chosenLevel`, expected to be the squared norm of the block datum.
 * `TauCeti.ThetaLift.LValueData.ofCriticalPair`: the lift data of a twisted critical pair.
 
 ## Main results
@@ -62,6 +67,8 @@ conjugation-free on its own: it also forbids a twist place conjugate to a chosen
 * `TauCeti.ThetaLift.LValueData.fitsParams_descentPair`: the parameter `0` fits `X.descentPair`.
 * `TauCeti.ThetaLift.LValueData.relIndex_chosenLevel`: the index `[K° : J_X]`.
 * `TauCeti.ThetaLift.LValueData.relIndex_levelGroup`: the index `[K° : K_{O_X}]`.
+* `TauCeti.ThetaLift.LValueData.blockMeanSquare_eq_prod`: `X.blockMeanSquare` as a product of local
+  factors.
 * `TauCeti.ThetaLift.LValueData.blockMeanSquare_mul_relIndex_mul_prod_eq_pow`: cancellation of
   local factors into `N(Q) ^ (n - 1)`.
 
@@ -77,7 +84,8 @@ leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). Here the level
 places are finite sets and the target basis is `Fin n`, matching `TauCeti.ThetaLift.DescentPair`,
-and the unit embedding sends `()` to `0 : Fin n`.
+and the unit embedding sends `()` to `0 : Fin n`; the level index and the cancellation identity
+are deduced from the general Gram factor of a descent pair.
 -/
 
 public noncomputable section
@@ -234,6 +242,13 @@ theorem chosenLevel_def :
     X.chosenLevel = residueLevel E Unit (fun w : X.chosen ↦ w.val) ⊥ :=
   (rfl)
 
+omit [IsCMField E] in
+/-- The order of `GL₁` over the residue field at `w` is `q_w - 1`. -/
+private theorem natCard_GL_unit_residueField (w : HeightOneSpectrum (𝓞 E)) :
+    Nat.card (GL Unit (IsLocalRing.ResidueField (w.adicCompletionIntegers E))) =
+      w.asIdeal.absNorm - 1 := by
+  simp [natCard_GL, w.natCard_residueField_adicCompletionIntegers_eq_absNorm]
+
 /-- The index `[K° : J_X]` of the principal level of `U(1)` at the chosen places is
 `∏_{w ∈ X.chosen} (q_w - 1)`, where `q_w = w.asIdeal.absNorm`. -/
 theorem relIndex_chosenLevel :
@@ -244,27 +259,7 @@ theorem relIndex_chosenLevel :
       (h ▸ X.mem_levelPlaces.mpr (.inl j.property))
   rw [chosenLevel_def, relIndex_residueLevel Subtype.val_injective hconj, Subgroup.index_bot,
     Nat.card_pi, ← Finset.prod_coe_sort X.chosen]
-  refine Finset.prod_congr rfl fun w _ ↦ ?_
-  rw [Nat.card_congr (Units.mapEquiv (Matrix.uniqueRingEquiv (m := Unit)
-      (A := IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))).toMulEquiv).toEquiv,
-    Nat.card_units, w.val.natCard_residueField_adicCompletionIntegers_eq_absNorm]
-
-/-- The residue level group of `X.descentPair` is the product of the column-row fixing subgroup at
-each chosen place and the coordinate parabolic `blockTriangularGroup` at each twist place. -/
-theorem descentPair_residueLevelGroup_eq :
-    X.descentPair.residueLevelGroup =
-      Subgroup.pi Set.univ fun
-        | .inl w => columnRowFixingSubgroup
-            (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))
-            (Set.range X.descentPair.embedding) ∅
-        | .inr w => blockTriangularGroup
-            (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))
-            (descentLabel (Set.range X.descentPair.embedding)) := by
-  classical
-  ext h
-  rw [DescentPair.residueLevelGroup, mem_columnFixingResidueSubgroup_iff, Subgroup.mem_pi]
-  simp only [Set.mem_univ, true_implies, Sum.forall]
-  exact Iff.rfl
+  exact Finset.prod_congr rfl fun w _ ↦ natCard_GL_unit_residueField w.val
 
 /-- The index `[K° : K_{O_X}]` of the level of `X.descentPair` in the integral points of `U(n)`
 has a factor `q_w ^ n - 1` at each chosen place and `∑_{j < n} q_w ^ j` at each twist place. -/
@@ -272,60 +267,75 @@ theorem relIndex_levelGroup :
     X.descentPair.levelGroup.relIndex (integralAdelicUnitaryGroup E (Fin n)) =
       (∏ w ∈ X.chosen, (w.asIdeal.absNorm ^ n - 1)) *
         ∏ w ∈ X.twist, ∑ j ∈ Finset.range n, w.asIdeal.absNorm ^ j := by
-  classical
-  have hconj (i j : X.descentPair.chosen ⊕ X.descentPair.twist) :
-      (columnFixingPlaces X.descentPair.chosen X.descentPair.twist i).conjPlace ≠
-        columnFixingPlaces X.descentPair.chosen X.descentPair.twist j :=
-    fun h ↦ X.descentPair.conjPlace_notMem_levelPlaces
-      (X.descentPair.columnFixingPlaces_mem_levelPlaces i)
-      (h ▸ X.descentPair.columnFixingPlaces_mem_levelPlaces j)
-  rw [DescentPair.levelGroup_eq_residueLevel,
-    relIndex_residueLevel (columnFixingPlaces_injective X.descentPair.disjoint) hconj,
-    X.descentPair_residueLevelGroup_eq, subgroup_index_pi_univ, Fintype.prod_sum_type]
-  dsimp only
-  rw [← Finset.prod_coe_sort X.chosen, ← Finset.prod_coe_sort X.twist]
-  have hrange : Set.range X.descentPair.embedding = {⟨0, Nat.zero_lt_of_lt X.one_lt_rank⟩} := by
-    ext i
-    simp [eq_comm]
-  congr 1
-  · refine Finset.prod_congr rfl fun w _ ↦ ?_
-    rw [hrange]
-    refine Eq.trans (congrArg Subgroup.index ?_)
-      ((index_columnRowFixingSubgroup_singleton_empty (ι := Fin n)
-          (D := IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))
-          ⟨0, Nat.zero_lt_of_lt X.one_lt_rank⟩).trans (by
-        rw [Fintype.card_fin, w.val.natCard_residueField_adicCompletionIntegers_eq_absNorm]))
-    ext g
-    simp [mem_columnRowFixingSubgroup_iff]
-  · refine Finset.prod_congr rfl fun w _ ↦ ?_
-    have hlabel : descentLabel (Set.range X.descentPair.embedding) =
-        fun i : Fin n ↦ decide (i = ⟨0, Nat.zero_lt_of_lt X.one_lt_rank⟩) := by
-      funext i
-      rw [Bool.eq_iff_iff, descentLabel_eq_true_iff, decide_eq_true_iff, hrange,
-        Set.mem_singleton_iff]
-    rw [hlabel]
-    refine Eq.trans (congrArg Subgroup.index ?_)
-      ((index_blockTriangularGroup_singleton_eq_geom_sum (n := Fin n)
-          (k := IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))
-          ⟨0, Nat.zero_lt_of_lt X.one_lt_rank⟩).trans (by
-        rw [Fintype.card_fin, w.val.natCard_residueField_adicCompletionIntegers_eq_absNorm]))
-    ext g
-    simp [mem_blockTriangularGroup_iff]
+  have hq (w : HeightOneSpectrum (𝓞 E)) : 1 < w.asIdeal.absNorm :=
+    Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top
+  have h := X.descentPair.relIndex_levelGroup_mul_natCard
+  simp only [index_stabilizer_submatrix_one, Nat.card_pi, natCard_GL_unit_residueField,
+    Fintype.card_unit, Fintype.card_fin, Finset.prod_range_one, pow_zero, Fintype.prod_sum_type,
+    columnFixingPlaces_inl, columnFixingPlaces_inr,
+    HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm] at h
+  rw [Finset.prod_coe_sort X.descentPair.twist fun w ↦ w.asIdeal.absNorm - 1,
+    Finset.prod_coe_sort X.descentPair.chosen fun w ↦ w.asIdeal.absNorm ^ n - 1,
+    Finset.prod_coe_sort X.descentPair.twist fun w ↦ w.asIdeal.absNorm ^ n - 1,
+    descentPair_chosen, descentPair_twist] at h
+  refine Nat.eq_of_mul_eq_mul_right
+    (Finset.prod_pos fun w _ ↦ Nat.sub_pos_of_lt (hq w) :
+      0 < ∏ w ∈ X.twist, (w.asIdeal.absNorm - 1)) (h.trans ?_)
+  rw [mul_assoc, ← Finset.prod_mul_distrib]
+  exact congrArg _ (Finset.prod_congr rfl fun w _ ↦ (geom_sum_mul_of_one_le (hq w).le n).symm)
 
-/-- The product of local factors expected to be the squared norm of the block datum of `X`:
-`q_w ^ (-n)` at each chosen place and `(q_w - 1) / q_w` at each twist place. This is a product of
-local factors, not a norm proved to equal them; `blockMeanSquare_mul_relIndex_mul_prod_eq_pow`
-records the cancellation these factors satisfy. -/
+/-- The block mass `X.descentPair.blockMass` times the index `[K° : J_X]` of the principal level
+of `U(1)` at the chosen places. By `blockMeanSquare_eq_prod` it is the product of the local factors
+expected to be the squared norm of the block datum of `X`; that it is this squared norm is not
+proved here. -/
 def blockMeanSquare : ℂ :=
-  (∏ w ∈ X.chosen, ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹) *
-    ∏ w ∈ X.twist, (((w.asIdeal.absNorm : ℂ) - 1) / w.asIdeal.absNorm)
+  X.descentPair.blockMass * (X.chosenLevel.relIndex (integralAdelicUnitaryGroup E Unit) : ℂ)
 
 /-- The defining formula of `blockMeanSquare`. -/
 theorem blockMeanSquare_def :
+    X.blockMeanSquare = X.descentPair.blockMass *
+      (X.chosenLevel.relIndex (integralAdelicUnitaryGroup E Unit) : ℂ) :=
+  (rfl)
+
+/-- `X.blockMeanSquare` has a factor `q_w ^ (-n)` at each chosen place and `(q_w - 1) / q_w` at each
+twist place. -/
+theorem blockMeanSquare_eq_prod :
     X.blockMeanSquare =
       (∏ w ∈ X.chosen, ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹) *
-        ∏ w ∈ X.twist, (((w.asIdeal.absNorm : ℂ) - 1) / w.asIdeal.absNorm) :=
-  (rfl)
+        ∏ w ∈ X.twist, (((w.asIdeal.absNorm : ℂ) - 1) / w.asIdeal.absNorm) := by
+  have hq (w : HeightOneSpectrum (𝓞 E)) : 1 < w.asIdeal.absNorm :=
+    Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top
+  have hq₀ (w : HeightOneSpectrum (𝓞 E)) : (w.asIdeal.absNorm : ℂ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.zero_lt_of_lt (hq w)).ne'
+  have hcard (w : HeightOneSpectrum (𝓞 E)) :
+      (Nat.card (GL Unit (IsLocalRing.ResidueField (w.adicCompletionIntegers E))) : ℂ) =
+        w.asIdeal.absNorm - 1 := by
+    rw [natCard_GL_unit_residueField, Nat.cast_sub (hq w).le, Nat.cast_one]
+  have hchosen : ∏ w ∈ X.chosen, ((w.asIdeal.absNorm : ℂ) - 1) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun w _ ↦ sub_ne_zero.mpr (mod_cast (hq w).ne')
+  have hindex : (X.chosenLevel.relIndex (integralAdelicUnitaryGroup E Unit) : ℂ) =
+      ∏ w ∈ X.chosen, ((w.asIdeal.absNorm : ℂ) - 1) := by
+    rw [relIndex_chosenLevel, Nat.cast_prod]
+    exact Finset.prod_congr rfl fun w _ ↦ by rw [Nat.cast_sub (hq w).le, Nat.cast_one]
+  rw [blockMeanSquare_def, DescentPair.blockMass_def, hindex, Nat.card_fun,
+    DescentPair.natCard_quotient_completedIdeal_levelModulus_one]
+  simp only [Nat.card_pi, Nat.cast_prod, Nat.cast_pow, hcard, Fintype.card_unit, mul_one,
+    Nat.card_eq_fintype_card (α := Fin n × Unit), Fintype.card_prod, Fintype.card_fin,
+    Fintype.prod_sum_type, columnFixingPlaces_inl, columnFixingPlaces_inr,
+    HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm]
+  rw [Finset.prod_coe_sort X.descentPair.twist fun w ↦ (w.asIdeal.absNorm : ℂ) - 1,
+    Finset.prod_coe_sort X.descentPair.chosen fun w ↦ (w.asIdeal.absNorm : ℂ) - 1,
+    Finset.prod_coe_sort X.descentPair.chosen fun w ↦ w.asIdeal.absNorm,
+    Finset.prod_coe_sort X.descentPair.twist fun w ↦ w.asIdeal.absNorm,
+    descentPair_chosen, descentPair_twist, div_mul_cancel₀ _ hchosen, Finset.prod_inv_distrib,
+    Finset.prod_pow, Finset.prod_div_distrib, Nat.cast_mul, Nat.cast_prod, Nat.cast_prod]
+  have hC : ∏ w ∈ X.chosen, (w.asIdeal.absNorm : ℂ) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun w _ ↦ hq₀ w
+  have hQ : ∏ w ∈ X.twist, (w.asIdeal.absNorm : ℂ) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun w _ ↦ hq₀ w
+  rw [mul_pow, ← mul_pow_sub_one (Nat.zero_lt_of_lt X.one_lt_rank).ne'
+    (∏ w ∈ X.twist, (w.asIdeal.absNorm : ℂ))]
+  field_simp
 
 /-- **Local-factor cancellation for a rank-one lift.** Multiplying `X.blockMeanSquare`, the level
 index `[K° : K_{O_X}]`, and the omitted Euler factors `(1 - q_w ^ (-n))⁻¹` at `C ∪ Q` cancels all
@@ -335,49 +345,33 @@ theorem blockMeanSquare_mul_relIndex_mul_prod_eq_pow :
         (X.descentPair.levelGroup.relIndex (integralAdelicUnitaryGroup E (Fin n)) : ℂ) *
         ∏ w ∈ X.levelPlaces, (1 - ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹)⁻¹ =
       (∏ w ∈ X.twist, (w.asIdeal.absNorm : ℂ)) ^ (n - 1) := by
-  have hn : n ≠ 0 := (Nat.zero_lt_of_lt X.one_lt_rank).ne'
-  have hq_gt (w : HeightOneSpectrum (𝓞 E)) : 1 < w.asIdeal.absNorm :=
+  have hq (w : HeightOneSpectrum (𝓞 E)) : 1 < w.asIdeal.absNorm :=
     Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top
-  have hq_ne (w : HeightOneSpectrum (𝓞 E)) : (w.asIdeal.absNorm : ℂ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (by have := hq_gt w; omega)
-  have hqn_ne (w : HeightOneSpectrum (𝓞 E)) : (w.asIdeal.absNorm : ℂ) ^ n - 1 ≠ 0 := by
-    refine sub_ne_zero.mpr ?_
-    exact_mod_cast (one_lt_pow₀ (hq_gt w) hn).ne'
-  have hchosen (w : HeightOneSpectrum (𝓞 E)) :
-      ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹ * ((w.asIdeal.absNorm ^ n - 1 : ℕ) : ℂ) *
-        (1 - ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹)⁻¹ = 1 := by
-    have hle : 1 ≤ w.asIdeal.absNorm ^ n := Nat.one_le_pow _ _ (by have := hq_gt w; omega)
-    rw [Nat.cast_sub hle, Nat.cast_pow, Nat.cast_one]
-    have h1 := hq_ne w
-    have h2 := hqn_ne w
+  have hn : n - 1 + 1 = n := Nat.sub_add_cancel X.one_lt_rank.le
+  have hindex : (X.chosenLevel.relIndex (integralAdelicUnitaryGroup E Unit) : ℂ) ≠ 0 := by
+    rw [relIndex_chosenLevel]
+    exact Nat.cast_ne_zero.mpr
+      (Finset.prod_ne_zero_iff.mpr fun w _ ↦ (Nat.sub_pos_of_lt (hq w)).ne')
+  have heuler : ∏ w ∈ X.levelPlaces, (1 - ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹) ≠ 0 := by
+    refine Finset.prod_ne_zero_iff.mpr fun w _ ↦ sub_ne_zero.mpr ?_
+    rw [ne_comm, Ne, inv_eq_one]
+    exact_mod_cast (one_lt_pow₀ (hq w) (Nat.zero_lt_of_lt X.one_lt_rank).ne').ne'
+  -- At rank one the general factorization of the Gram factor has the single Euler factor `i = n`.
+  have hgram : (X.descentPair.levelGroup.relIndex (integralAdelicUnitaryGroup E (Fin n)) : ℂ) *
+      X.descentPair.blockMass * X.chosenLevel.relIndex (integralAdelicUnitaryGroup E Unit) =
+      (∏ w ∈ X.twist, (w.asIdeal.absNorm : ℂ)) ^ (n - 1) *
+        ∏ w ∈ X.levelPlaces, (1 - ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹) := by
+    rw [DescentPair.relIndex_levelGroup_mul_blockMass, DescentPair.gramFactor_div_natCard,
+      DescentPair.chosenFactor_def, DescentPair.twistFactor_def, levelPlaces_def,
+      Finset.prod_disjUnion]
+    simp only [Fintype.card_unit, hn, Finset.Icc_self, Finset.prod_singleton, one_mul, inv_pow,
+      natCard_GL_unit_residueField,
+      HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm,
+      descentPair_chosen, descentPair_twist, Finset.prod_div_distrib, ← Nat.cast_prod,
+      ← relIndex_chosenLevel]
     field_simp
-  have htwist (w : HeightOneSpectrum (𝓞 E)) :
-      (((w.asIdeal.absNorm : ℂ) - 1) / w.asIdeal.absNorm) *
-        (∑ j ∈ Finset.range n, (w.asIdeal.absNorm : ℂ) ^ j) *
-        (1 - ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹)⁻¹ = (w.asIdeal.absNorm : ℂ) ^ (n - 1) := by
-    rw [div_mul_eq_mul_div, mul_geom_sum]
-    have h1 := hq_ne w
-    have h2 := hqn_ne w
-    field_simp
-    rw [mul_pow_sub_one hn]
-  rw [blockMeanSquare_def, relIndex_levelGroup, levelPlaces_def, Finset.prod_disjUnion]
-  push_cast
-  have hrearrange :
-      ((∏ w ∈ X.chosen, ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹) *
-          ∏ w ∈ X.twist, (((w.asIdeal.absNorm : ℂ) - 1) / w.asIdeal.absNorm)) *
-        ((∏ w ∈ X.chosen, ((w.asIdeal.absNorm ^ n - 1 : ℕ) : ℂ)) *
-          ∏ w ∈ X.twist, ∑ j ∈ Finset.range n, (w.asIdeal.absNorm : ℂ) ^ j) *
-        ((∏ w ∈ X.chosen, (1 - ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹)⁻¹) *
-          ∏ w ∈ X.twist, (1 - ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹)⁻¹) =
-      (∏ w ∈ X.chosen, ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹ * ((w.asIdeal.absNorm ^ n - 1 : ℕ) : ℂ) *
-          (1 - ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹)⁻¹) *
-        ∏ w ∈ X.twist, (((w.asIdeal.absNorm : ℂ) - 1) / w.asIdeal.absNorm) *
-          (∑ j ∈ Finset.range n, (w.asIdeal.absNorm : ℂ) ^ j) *
-          (1 - ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹)⁻¹ := by
-    simp only [Finset.prod_mul_distrib]
-    ring
-  rw [hrearrange, Finset.prod_eq_one fun w _ ↦ hchosen w, one_mul,
-    Finset.prod_congr rfl fun w _ ↦ htwist w, Finset.prod_pow]
+  rw [Finset.prod_inv_distrib, ← div_eq_mul_inv, div_eq_iff heuler, ← hgram, blockMeanSquare_def]
+  ring
 
 end Basic
 
@@ -463,6 +457,17 @@ theorem ofCriticalPair_character {C Q : Finset (HeightOneSpectrum (𝓞 E))} {t 
     (hconj : ∀ w ∈ C.disjUnion Q hdisj, w.conjPlace ∉ C.disjUnion Q hdisj) :
     (ofCriticalPair p ψ hψ ξ hdisj hconj).character =
       p.character * ξ.toContinuousMonoidHom :=
+  (rfl)
+
+@[simp]
+theorem ofCriticalPair_tamePart {C Q : Finset (HeightOneSpectrum (𝓞 E))} {t B : ℕ}
+    (p : CriticalPair Φ C t B)
+    (ψ : (w : C) → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* Circle)
+    (hψ : Φ.HasWeightTamePart (fun τ ↦ -(p.negWeight τ : ℤ)) ψ p.character)
+    (ξ : NormOneTameCharacter E⁺ E Q) (hdisj : Disjoint C Q)
+    (hconj : ∀ w ∈ C.disjUnion Q hdisj, w.conjPlace ∉ C.disjUnion Q hdisj) :
+    (ofCriticalPair p ψ hψ ξ hdisj hconj).tamePart =
+      CMType.extendTamePart ψ * CMType.extendTamePart ξ.residueCharacter :=
   (rfl)
 
 end CriticalPair
