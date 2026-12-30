@@ -25,6 +25,9 @@ An element of `GL n R` sends nonzero row vectors to nonzero row vectors
 `R`-linearly independent family `v : n → A` to an `R`-linearly independent family `g *ᵥ v`
 (`Matrix.GeneralLinearGroup.linearIndependent_map_mulVec`): the entries of `g` act on `v` through
 `algebraMap R A`.
+
+For `A ∈ GL₂(R)`, the coordinates of `A • v` are `A i 0 * v 0 + A i 1 * v 1`
+(`Matrix.GeneralLinearGroup.smul_fin_two_apply`).
 -/
 
 public section
@@ -78,5 +81,11 @@ theorem linearIndependent_map_mulVec {n R A : Type*} [DecidableEq n] [Fintype n]
   have hc' : c ᵥ* (g : Matrix n n R) = 0 := funext (hv _ (hsum.trans hc))
   by_contra hne
   exact vecMul_ne_zero g (fun h ↦ hne fun i ↦ congrFun h i) hc'
+
+/-- The coordinates of `A • v`, for `A ∈ GL₂(R)` and a vector `v ∈ R²`. This is the `GL₂` version
+of `Matrix.SpecialLinearGroup.smul_fin_two_apply`. -/
+theorem smul_fin_two_apply {S : Type*} [Semiring S] (A : GL (Fin 2) S) (v : Fin 2 → S) (i : Fin 2) :
+    (A • v) i = A i 0 * v 0 + A i 1 * v 1 := by
+  simp [Units.smul_def, smul_eq_mulVec, mulVec, dotProduct, Fin.sum_univ_two]
 
 end Matrix.GeneralLinearGroup
