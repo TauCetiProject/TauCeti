@@ -52,6 +52,7 @@ universe u
 
 /-- On a smooth proper family of curves, the dual of a line bundle has the opposite degree on
 every integral residue fibre. -/
+@[simp]
 theorem InvertibleSheaf.eulerDegree_fiber_dual {S X : Scheme.{u}} {f : X ⟶ S} [IsProper f]
     [SmoothOfRelativeDimension 1 f] (L : InvertibleSheaf X) (y : S) [IsIntegral (f.fiber y)] :
     letI := f.fiberOverSpecResidueField y
@@ -137,16 +138,6 @@ variable {S X : Scheme.{u}} (L : InvertibleSheaf X) (f : X ⟶ S) {s : Γ(L.obj,
 
 include hs
 
-/-- **The zero scheme of a section nonzero on every fibre is a relative effective Cartier
-divisor.** On a flat family `f` locally of finite presentation with integral fibres, the zero
-scheme of a global section of a line bundle that is nonzero on every residue fibre is a relative
-effective Cartier divisor over the base. -/
-theorem isRelativeEffectiveCartier_zeroIdealSheaf [Flat f] [LocallyOfFinitePresentation f] :
-    (L.zeroIdealSheaf s).IsRelativeEffectiveCartier f := by
-  rw [← L.imageIdealSheaf_sectionFunctional]
-  exact L.dual.isRelativeEffectiveCartier_imageIdealSheaf_of_fiber_mono _ _
-    fun y ↦ L.mono_pullback_sectionFunctional _ (hs y)
-
 variable [IsProper f] [SmoothOfRelativeDimension 1 f]
 
 /-- **The degree of the zero scheme of a section nonzero on every fibre.** On a smooth proper
@@ -191,6 +182,19 @@ noncomputable def zeroLocusSection : S ⟶ X :=
 theorem zeroLocusSection_comp : L.zeroLocusSection f hs hL ≫ f = 𝟙 S := by
   have := L.isIso_subschemeι_zeroIdealSheaf_comp f hs hL
   exact (L.zeroIdealSheaf s).sectionOfIsIso_comp f
+
+/-- The zero scheme of `s`, mapped to the base by `f` and then back by the section it cuts out,
+is its inclusion. -/
+@[reassoc (attr := simp)]
+theorem subschemeι_comp_comp_zeroLocusSection :
+    (L.zeroIdealSheaf s).subschemeι ≫ f ≫ L.zeroLocusSection f hs hL =
+      (L.zeroIdealSheaf s).subschemeι := by
+  have := L.isIso_subschemeι_zeroIdealSheaf_comp f hs hL
+  exact (L.zeroIdealSheaf s).subschemeι_comp_comp_sectionOfIsIso f
+
+instance : IsClosedImmersion (L.zeroLocusSection f hs hL) := by
+  have := L.isIso_subschemeι_zeroIdealSheaf_comp f hs hL
+  exact inferInstanceAs (IsClosedImmersion ((L.zeroIdealSheaf s).sectionOfIsIso f))
 
 /-- The divisor `[P]` of the section `P` cut out by `s` is the zero scheme of `s`. -/
 @[simp]
@@ -239,7 +243,6 @@ theorem zeroLocusSection_comp_of_isPullback {S' X' : Scheme.{u}} {f' : X' ⟶ S'
       t ≫ L.zeroLocusSection f hs hL := by
   let P := L.zeroLocusSection f hs hL
   have hP : P ≫ f = 𝟙 S := L.zeroLocusSection_comp f hs hL
-  have := P.isClosedImmersion_of_comp_eq_id hP
   let P' := H.lift (t ≫ P) (𝟙 S') (by rw [Category.assoc, hP, Category.comp_id, Category.id_comp])
   have hP' : P' ≫ f' = 𝟙 S' := H.lift_snd _ _ _
   have hP'g : P' ≫ g = t ≫ P := H.lift_fst _ _ _
