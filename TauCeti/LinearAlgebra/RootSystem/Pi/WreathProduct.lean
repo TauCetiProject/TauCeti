@@ -139,9 +139,8 @@ theorem autFlip_wreathPi_smul (a : WreathProduct P.Aut κ) (y : κ → N) :
     simp only [← weightHom_apply, weightHom_apply_eq_smul, MulEquiv.coe_toMonoidHom]
 
 /-- The wreath product acts faithfully on `P ^ κ` if the weight space of `P` is nontrivial. -/
-theorem wreathPi_injective [Nontrivial M] : Injective (wreathPi P κ) := by
-  have : FaithfulSMul P.Aut M := ⟨fun h ↦ weightHom_injective P (LinearEquiv.ext h)⟩
-  exact fun a b h ↦ eq_of_smul_eq_smul (α := κ → M) fun x ↦ by
+theorem wreathPi_injective [Nontrivial M] : Injective (wreathPi P κ) :=
+  fun a b h ↦ eq_of_smul_eq_smul (α := κ → M) fun x ↦ by
     rw [← wreathPi_smul, h, wreathPi_smul]
 
 end Equiv

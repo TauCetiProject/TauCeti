@@ -147,6 +147,12 @@ theorem changeTransversal_right (x : LGroup (inducedAction.{u, u} ρ s) K) :
     (changeTransversal ρ s s' K x).right = x.right := by
   simp [changeTransversal]
 
+/-- The change of transversal corresponds to the identity of the coinduced group. -/
+@[simp]
+theorem inducedEquivCoind_changeTransversal (x : LGroup (inducedAction.{u, u} ρ s) K) :
+    inducedEquivCoind ρ s' K (changeTransversal ρ s s' K x) = inducedEquivCoind ρ s K x := by
+  rw [changeTransversal, MulEquiv.trans_apply, MulEquiv.apply_symm_apply]
+
 /-- In coordinates the change of transversal acts on the factor `t` through `r' t⁻¹ * r t`, where
 `r` and `r'` give the representatives in the two transversals. -/
 @[simp↓]
@@ -194,8 +200,9 @@ theorem toMonoidHom_changeTransversal :
   refine (iteratedTensorProductPointsMulEquiv k (CommAlgCat.of k K) (fun _ : W ⧸ U ↦ H)).injective
     (funext fun t ↦ ?_)
   have h : ((U.monomialChangeTransversal s' s).left t)⁻¹ =
-      (U.monomialChangeTransversal s s').left t :=
-    Subtype.ext (by simp [transversalDiff_def])
+      (U.monomialChangeTransversal s s').left t := by
+    rw [← U.monomialChangeTransversal_inv s' s, PermutationWreathProduct.inv_left,
+      Subgroup.monomialChangeTransversal_right, one_smul]
   -- On points both sides restrict along the automorphism `ρ (r t⁻¹ * r' t)` of the factor `t`.
   rw [MulEquiv.coe_toMonoidHom, iteratedTensorProductPointsMulEquiv_changeTransversal_left,
     map_left, iteratedTensorProductPointsMulEquiv_mapDomain_wreathTensorPower, pointsAction_apply,

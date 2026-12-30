@@ -10,6 +10,8 @@ public import TauCeti.Topology.Algebra.Group.WreathProduct.Basic
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 public import TauCeti.Topology.Algebra.Group.TransversalWord
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+import TauCeti.GroupTheory.Index.Map
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Continuity of the monomial homomorphism
@@ -19,8 +21,9 @@ coordinate topology of the permutation wreath product when multiplication on the
 separately continuous.
 The finite-coordinate form is continuous after a chosen relabeling of the cosets by
 `Fin U.index`.
-If `U` has finite index, the kernel stays open after a homomorphism with open kernel is applied in
-every coordinate (`Subgroup.isOpen_ker_map_comp_monomialHom`).
+If `U` is open of finite index and `f : U →* D` has open kernel, then the composite of the monomial
+homomorphism with `f` in every coordinate has open kernel
+(`Subgroup.isOpen_ker_map_comp_monomialHom`).
 The public continuous maps are `Subgroup.monomialContinuousHom` and
 `Subgroup.monomialFinContinuousHom`, used as `U.monomialContinuousHom hU s`.
 -/
@@ -60,15 +63,10 @@ theorem isOpen_ker_map_comp_monomialHom [TopologicalSpace G] [SeparatelyContinuo
     [Finite (G ⧸ U)] (hU : IsOpen (U : Set G)) {D : Type*} [Group D] {f : U →* D}
     (hf : IsOpen (f.ker : Set U)) (s : U.LeftTransversal) :
     IsOpen (((WreathProduct.map f).comp (monomialHom U s)).ker : Set G) := by
-  have h : (((WreathProduct.map f).comp (monomialHom U s)).ker : Set G) =
-      ⋂ x, {g | (monomialHom U s g).left x ∈ f.ker} ∩ {g | g • x = x} := by
-    ext g
-    simp [SemidirectProduct.ext_iff, funext_iff, Equiv.ext_iff, forall_and]
-  rw [h]
-  have : DiscreteTopology (G ⧸ U) := QuotientGroup.discreteTopology hU
-  exact isOpen_iInter_of_finite fun x ↦
-    (hf.preimage ((WreathProduct.continuous_left x).comp (continuous_monomialHom U hU s))).inter
-      ((isOpen_discrete {x}).preimage (U.continuous_smul_const x))
+  have : U.FiniteIndex := finiteIndex_of_finite_quotient
+  have := finiteIndex_normalizer_map_subtype U f.ker
+  rw [ker_map_comp_monomialHom]
+  exact isOpen_normalCore (by rw [coe_map]; exact hU.isOpenMap_subtypeVal _ hf)
 
 /-- The continuous monomial homomorphism for an open subgroup and a chosen transversal. -/
 noncomputable def monomialContinuousHom [TopologicalSpace G] [SeparatelyContinuousMul G]

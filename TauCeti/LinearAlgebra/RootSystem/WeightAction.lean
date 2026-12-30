@@ -14,7 +14,8 @@ import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 # Which linear automorphisms of the weight space are automorphisms of a root pairing
 
 An automorphism of a root pairing `P` is determined by its action on the weight space
-(`RootPairing.Equiv.weightHom_injective`). This file describes the linear automorphisms `g` that
+(`RootPairing.Equiv.weightHom_injective`), so the group of automorphisms acts faithfully on it
+(`RootPairing.Equiv.faithfulSMul_aut`). This file describes the linear automorphisms `g` that
 arise, for finitely many roots.
 
 * `g` comes from an automorphism of `P` exactly when it carries each root to a root and the
@@ -50,6 +51,10 @@ namespace Equiv
 
 variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   (P : RootPairing ι R M N) (Q : RootPairing ι₂ R M₂ N₂)
+
+/-- An automorphism of a root pairing is determined by its action on the weight space. -/
+instance faithfulSMul_aut : FaithfulSMul P.Aut M :=
+  ⟨fun h ↦ weightHom_injective P (LinearEquiv.ext h)⟩
 
 /-- An equivalence of root pairings from its action on weights and on indices: a linear equivalence
 which carries roots to roots and coroot functionals to coroot functionals. In contrast to
