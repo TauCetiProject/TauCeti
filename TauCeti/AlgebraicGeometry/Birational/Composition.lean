@@ -107,7 +107,7 @@ theorem Hom.toRationalMap_comp (a : X ⟶ Y) [IsDominant a] (b : Y ⟶ Z) :
 /-- The composite of the rational map of `F` with `g` is defined at every point that `F` sends into
 the domain of definition of `g`. -/
 theorem PartialMap.mem_domain_toRationalMap_comp (F : X.PartialMap Y) [IsDominant F.hom] (g : Y ⤏ Z)
-    {x : F.domain} (hx : F.hom x ∈ g.domain) :
+    {x : F.domain.toScheme} (hx : F.hom x ∈ g.domain) :
     F.domain.ι x ∈ (F.toRationalMap.comp g).domain := by
   obtain ⟨G, hxG, rfl⟩ := RationalMap.mem_domain.mp hx
   rw [RationalMap.toRationalMap_comp]
@@ -121,7 +121,7 @@ theorem RationalMap.domain_le_domain_comp (f : X ⤏ Y) [f.IsDominant] {g : Y �
   intro x hx
   obtain ⟨F, hxF, rfl⟩ := mem_domain.mp hx
   have : IsDominant F.hom := F.isDominant_toRationalMap_iff.mp ‹_›
-  exact F.mem_domain_toRationalMap_comp g (x := ⟨x, hxF⟩) (hg ▸ TopologicalSpace.Opens.mem_top _)
+  exact F.mem_domain_toRationalMap_comp g (x := ⟨x, hxF⟩) (hg.ge (TopologicalSpace.Opens.mem_top _))
 
 /-- A composite of rational maps defined everywhere is defined everywhere. -/
 theorem RationalMap.domain_comp_eq_top {f : X ⤏ Y} [f.IsDominant] {g : Y ⤏ Z}
