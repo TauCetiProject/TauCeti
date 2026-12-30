@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.PDE.C2Domain.GreenIdentity
 import TauCeti.Analysis.PDE.FundamentalSolution.InnerProductSpace.DistributionalLaplacian
+import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.InteriorCone
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.MetricSpace.Bounded
@@ -45,12 +44,12 @@ The proof applies Green's second identity up to the boundary
 
 * For `x ∉ closure Ω`, `ψ = Φ(· - x)` is harmonic near the closure of `Ω`, so the volume integral
   `-∫_Ω u Δψ` vanishes.
-* For `x ∈ Ω`, let `ψ = (1 - η) Φ(· - x)` with a cut-off function `η` equal to `1` near `x`, and let
-  `χ` be a cut-off function with support in `Ω` and equal to `1` near the support of `η`. Since `Δψ`
-  vanishes off the support of `η`, `∫_Ω u Δψ = ∫_Ω χ u Δψ = ∫_Ω ψ Δ(χ u)`. As `Δ(χ u)` vanishes on
-  the support of `η`, this is `∫ Φ(y - x) Δ(χ u)(y) dy = -u x`, by `-ΔΦ = δ`.
+* For `x ∈ Ω`, let `χ` be a cut-off function with support in `Ω` and equal to `1` on a
+  neighbourhood `V` of `x`, and let `ψ` be a `C²` function that agrees with `Φ(· - x)` off `V`.
+  Since `Δψ` vanishes off `V`, `∫_Ω u Δψ = ∫ χ u Δψ = ∫ ψ Δ(χ u)`. As `Δ(χ u) = Δu = 0` on `V`,
+  this is `∫ Φ(y - x) Δ(χ u)(y) dy = -u x`, by `-ΔΦ = δ`.
 
-The cut-off functions replace the usual removal of a small ball about `x`.
+The functions `χ` and `ψ` replace the usual removal of a small ball about `x`.
 
 ## Main results
 
@@ -147,70 +146,49 @@ theorem singleLayerPotential_sub_doubleLayerPotential_eq_zero (hΩ : Ω.IsC2Doma
   refine setIntegral_eq_zero_of_forall_eq_zero fun y hy ↦ ?_
   rw [(hΦ y (subset_closure hy)).2.eq_of_nhds, Pi.zero_apply, mul_zero]
 
-/-- **The Laplacian is symmetric** on a `C²` function `f` with compact support in `Ω` and a `C²`
-function `ψ`: Green's second identity has no boundary terms. -/
-private theorem setIntegral_mul_laplacian_comm [Nontrivial E] (hΩ : Ω.IsC2Domain)
-    (hb : Bornology.IsBounded Ω) {f ψ : WithLp 2 (ℝ × E) → ℝ} (hf : ContDiff ℝ 2 f)
-    (hfc : HasCompactSupport f) (hfs : tsupport f ⊆ Ω) (hψ : ContDiff ℝ 2 ψ) :
-    ∫ y in Ω, f y * Δ ψ y = ∫ y in Ω, ψ y * Δ f y := by
-  have hgreen := hΩ.setIntegral_mul_laplacian_sub_mul_laplacian hb (f := f) (g := ψ)
-    (fun y _ ↦ hf.contDiffAt) fun y _ ↦ hψ.contDiffAt
-  have hbdry : ∫ y, (f y * ⟪Ω.outerUnitNormal y, ∇ ψ y⟫ - ψ y * ⟪Ω.outerUnitNormal y, ∇ f y⟫)
-      ∂boundaryMeasure Ω = 0 := by
-    refine integral_eq_zero_of_ae ?_
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 (boundaryMeasure_compl_frontier Ω)] with y hy
-    have hyf : y ∉ tsupport f := fun h ↦ (hΩ.isOpen.frontier_eq ▸ not_not.1 hy).2 (hfs h)
-    simp [image_eq_zero_of_notMem_tsupport hyf, gradient_of_notMem_tsupport hyf]
-  have hi₁ : Integrable fun y ↦ f y * Δ ψ y :=
-    (hf.continuous.mul hψ.continuous_laplacian).integrable_of_hasCompactSupport hfc.mul_right
-  have hi₂ : Integrable fun y ↦ ψ y * Δ f y :=
-    (hψ.continuous.mul hf.continuous_laplacian).integrable_of_hasCompactSupport
-      hfc.laplacian.mul_left
-  rwa [integral_sub hi₁.integrableOn hi₂.integrableOn, hbdry, sub_eq_zero] at hgreen
-
-/-- Let `χ` be a cut-off function with support in `Ω`, equal to `1` near `x`, and let `ψ` be a `C²`
-function such that near every point `χ = 1` or `ψ` is the fundamental solution with pole `x`. Then
-`∫_Ω u Δψ = -u x` for `u` harmonic in `Ω`. -/
-private theorem setIntegral_mul_laplacian_eq_neg [Nontrivial E] (hΩ : Ω.IsC2Domain)
-    (hb : Bornology.IsBounded Ω) (hdim : finrank ℝ E = 1 ∨ finrank ℝ E = 2)
-    (hu : HarmonicOnNhd u Ω) {χ ψ : WithLp 2 (ℝ × E) → ℝ} (hχ : ContDiff ℝ 2 χ)
-    (hχc : HasCompactSupport χ) (hχs : tsupport χ ⊆ Ω) (hψ : ContDiff ℝ 2 ψ)
-    (hχx : χ =ᶠ[𝓝 x] 1)
+/-- Let `χ` be a cut-off function with compact support in the open set `Ω`, and let `ψ` be a `C²`
+function such that near every point `y` either `χ = 1`, or `y ≠ x` and `ψ` is the fundamental
+solution with pole `x`. Then `∫_Ω u Δψ = -u x` for `u` harmonic in `Ω`. -/
+private theorem setIntegral_mul_laplacian_eq_neg (hΩ : IsOpen Ω)
+    (hdim : finrank ℝ E = 1 ∨ finrank ℝ E = 2) (hu : HarmonicOnNhd u Ω)
+    {χ ψ : WithLp 2 (ℝ × E) → ℝ} (hχ : ContDiff ℝ 2 χ) (hχc : HasCompactSupport χ)
+    (hχs : tsupport χ ⊆ Ω) (hψ : ContDiff ℝ 2 ψ)
     (h : ∀ y, χ =ᶠ[𝓝 y] 1 ∨ (y ≠ x ∧ ψ =ᶠ[𝓝 y] fun y ↦ laplaceFundamentalSolution _ (y - x))) :
     ∫ y in Ω, u y * Δ ψ y = -u x := by
   have hF := finrank_ambient hdim
   -- The cut-off function `f = χ u` is `C²` on the whole space.
   set f : WithLp 2 (ℝ × E) → ℝ := fun y ↦ χ y * u y
-  have hfs : tsupport f ⊆ tsupport χ := tsupport_mul_subset_left
-  have hf : ContDiff ℝ 2 f := contDiff_iff_contDiffAt.2 fun y ↦ by
-    by_cases hy : y ∈ tsupport χ
-    · exact hχ.contDiffAt.mul (hu y (hχs hy)).1
-    · refine contDiffAt_const (c := (0 : ℝ)) |>.congr_of_eventuallyEq ?_
-      filter_upwards [(isClosed_tsupport χ).isOpen_compl.mem_nhds hy] with z hz
-      simp [f, image_eq_zero_of_notMem_tsupport hz]
+  have hf : ContDiff ℝ 2 f :=
+    hu.contDiffOn.contDiff_smul_of_tsupport_subset hΩ hχ.contDiffOn hχs
   have hfc : HasCompactSupport f := hχc.mul_right
+  have hfs : tsupport f ⊆ Ω := tsupport_mul_subset_left.trans hχs
   have hf1 {y} (hy : χ =ᶠ[𝓝 y] 1) : f =ᶠ[𝓝 y] u := hy.mono fun z hz ↦ by simp [f, hz]
+  have hfx : f x = u x := (hf1 ((h x).resolve_right fun hx ↦ hx.1 rfl)).eq_of_nhds
+  have hgreen : ∫ y, f y * Δ ψ y = ∫ y, ψ y * Δ f y := by
+    simpa [integral_neg] using integral_mul_laplacian_sub_mul_laplacian (μ := volume)
+      (p := fun _ ↦ (1 : ℝ)) (fun _ _ ↦ contDiffAt_const) (fun _ _ ↦ hψ.contDiffAt) hf hfc
   -- Where `χ = 1`, the function `f = u` is harmonic; elsewhere `ψ` is the fundamental solution.
-  have hint : ∫ y in Ω, ψ y * Δ f y = -u x := by
-    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by
-        rw [laplacian_of_notMem_tsupport fun h ↦ hy (hχs (hfs h)), mul_zero],
-      ← (hf1 hχx).eq_of_nhds,
-      ← integral_laplacian_mul_laplaceFundamentalSolution_sub hF hf hfc x]
-    refine integral_congr_ae (.of_forall fun y ↦ ?_)
-    dsimp only
-    rcases h y with hy | ⟨-, hy⟩
-    · by_cases hyΩ : y ∈ Ω
-      · simp [(laplacian_congr_nhds (hf1 hy)).eq_of_nhds, (hu y hyΩ).2.eq_of_nhds]
-      · simp [laplacian_of_notMem_tsupport fun h ↦ hyΩ (hχs (hfs h))]
-    · rw [hy.eq_of_nhds, mul_comm]
-  rw [← hint, ← hΩ.setIntegral_mul_laplacian_comm hb hf hfc (hfs.trans hχs) hψ]
-  refine setIntegral_congr_fun hΩ.isOpen.measurableSet fun y _ ↦ ?_
-  rcases h y with hy | ⟨hyx, hy⟩
-  · simp [(hf1 hy).eq_of_nhds]
-  · have h0 : Δ ψ y = 0 := by
-      rw [(laplacian_congr_nhds hy).eq_of_nhds]
-      exact (harmonicOnNhd_laplaceFundamentalSolution_sub hF x y hyx).2.eq_of_nhds
-    simp [h0]
+  calc ∫ y in Ω, u y * Δ ψ y = ∫ y in Ω, f y * Δ ψ y := by
+        refine setIntegral_congr_fun hΩ.measurableSet fun y _ ↦ ?_
+        rcases h y with hy | ⟨hyx, hy⟩
+        · simp [(hf1 hy).eq_of_nhds]
+        · have h0 : Δ ψ y = 0 := by
+            rw [(laplacian_congr_nhds hy).eq_of_nhds]
+            exact (harmonicOnNhd_laplaceFundamentalSolution_sub hF x y hyx).2.eq_of_nhds
+          simp [h0]
+    _ = ∫ y, ψ y * Δ f y := by
+        rw [← hgreen]
+        refine setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ ?_
+        rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (hfs h), zero_mul]
+    _ = ∫ y, Δ f y * laplaceFundamentalSolution _ (y - x) := by
+        refine integral_congr_ae (.of_forall fun y ↦ ?_)
+        dsimp only
+        rcases h y with hy | ⟨-, hy⟩
+        · by_cases hyΩ : y ∈ Ω
+          · simp [(laplacian_congr_nhds (hf1 hy)).eq_of_nhds, (hu y hyΩ).2.eq_of_nhds]
+          · simp [laplacian_of_notMem_tsupport fun h ↦ hyΩ (hfs h)]
+        · rw [hy.eq_of_nhds, mul_comm]
+    _ = -u x := by rw [integral_laplacian_mul_laplaceFundamentalSolution_sub hF hf hfc x, hfx]
 
 /-- **Green's representation** (Kress, Chapter 6). Let `u` be harmonic in the bounded `C²` domain
 `Ω`, in the plane or in space, and continuous on its closure, with normal derivatives
@@ -225,34 +203,23 @@ theorem eq_singleLayerPotential_sub_doubleLayerPotential (hΩ : Ω.IsC2Domain)
       doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal u x := by
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   have hF := finrank_ambient hdim
-  -- `χ = 1` near the support of `η`, and `η = 1` near `x`.
+  -- `χ = 1` on the neighbourhood `V` of `x`, and `ψ = Φ(· - x)` near every point off `V`.
   obtain ⟨χ, hχ, -, hχ1, hχc, hχs⟩ :=
     isCompact_singleton.exists_contDiff_cutoff_eventuallyEq_one hΩ.isOpen
       (singleton_subset_iff.2 hx)
   obtain ⟨V, hVχ, hV, hxV⟩ := _root_.mem_nhds_iff.1 (hχ1 x rfl)
-  obtain ⟨η, hη, -, hη1, -, hηs⟩ :=
-    isCompact_singleton.exists_contDiff_cutoff_eventuallyEq_one hV (singleton_subset_iff.2 hxV)
-  set ψ : WithLp 2 (ℝ × E) → ℝ := fun y ↦ (1 - η y) * laplaceFundamentalSolution _ (y - x)
-  have hΦ (y) (hy : y ≠ x) := (harmonicOnNhd_laplaceFundamentalSolution_sub hF x y hy).1
-  have hψ : ContDiff ℝ 2 ψ := contDiff_iff_contDiffAt.2 fun y ↦ by
-    rcases eq_or_ne y x with rfl | hy
-    · refine contDiffAt_const (c := (0 : ℝ)) |>.congr_of_eventuallyEq ?_
-      filter_upwards [hη1 y rfl] with z hz
-      simp [ψ, hz]
-    · exact ((contDiff_const.sub hη).contDiffAt.of_le (by simp)).mul (hΦ y hy)
-  have hoff (y) (hy : y ∉ tsupport η) : ψ =ᶠ[𝓝 y] fun y ↦ laplaceFundamentalSolution _ (y - x) := by
-    filter_upwards [(isClosed_tsupport η).isOpen_compl.mem_nhds hy] with z hz
-    simp [ψ, image_eq_zero_of_notMem_tsupport hz]
-  have hxη : x ∈ tsupport η := subset_tsupport η (by simp [(hη1 x rfl).self_of_nhds])
   have hVΩ : V ⊆ Ω := fun y hy ↦ hχs (subset_tsupport χ (ne_of_eq_of_ne (hVχ hy) one_ne_zero))
+  obtain ⟨ψ, hψ, -, -, hψΦ⟩ := (harmonicOnNhd_laplaceFundamentalSolution_sub
+    hF x).contDiffOn.exists_contDiff_eventuallyEq_on_isClosed (n := 2) hV.isClosed_compl
+      isOpen_compl_singleton (compl_subset_compl.2 (singleton_subset_iff.2 hxV))
   rw [hΩ.singleLayerPotential_sub_doubleLayerPotential_eq_integral hb hdim hu huc hg
       (fun h ↦ (hΩ.isOpen.frontier_eq ▸ h).2 hx)
-      fun y hy ↦ hoff y fun h ↦ (hΩ.isOpen.frontier_eq ▸ hy).2 (hVΩ (hηs h)),
+      fun y hy ↦ hψΦ y fun h ↦ (hΩ.isOpen.frontier_eq ▸ hy).2 (hVΩ h),
     hΩ.integral_mul_sub_mul_inner_gradient hb hu huc hg fun y _ ↦ hψ.contDiffAt,
-    hΩ.setIntegral_mul_laplacian_eq_neg hb hdim hu (hχ.of_le (by simp)) hχc hχs hψ (hχ1 x rfl)
+    setIntegral_mul_laplacian_eq_neg hΩ.isOpen hdim hu (hχ.of_le (by simp)) hχc hχs hψ
       fun y ↦ ?_, neg_neg]
-  by_cases hy : y ∈ tsupport η
-  · exact .inl (Filter.mem_of_superset (hV.mem_nhds (hηs hy)) hVχ)
-  · exact .inr ⟨fun h ↦ hy (h ▸ hxη), hoff y hy⟩
+  by_cases hy : y ∈ V
+  · exact .inl (Filter.mem_of_superset (hV.mem_nhds hy) hVχ)
+  · exact .inr ⟨fun h ↦ hy (h ▸ hxV), hψΦ y hy⟩
 
 end Set.IsC2Domain

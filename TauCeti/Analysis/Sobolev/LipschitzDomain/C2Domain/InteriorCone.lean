@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
-import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 
 /-!
 # Moving into a `C²` domain, and balls that touch its boundary from inside
@@ -25,8 +24,10 @@ multiple of `t` along a step of length `O(t)`.
 
 There are two consequences for the normal direction. The points `y - h ν(y)` lie in `Ω` for all
 `y ∈ ∂Ω` near a given point and all small `h > 0`
-(`Set.IsC2Domain.eventually_sub_smul_outerUnitNormal_mem`). And a ball `ball z r ⊆ Ω` whose
-boundary sphere contains `y ∈ ∂Ω` is centred on the normal line at `y`, `z = y - r ν(y)`
+(`Set.IsC2Domain.eventually_sub_smul_outerUnitNormal_mem`). So a uniform limit of the normal
+derivatives `⟪ν y, ∇u(y - h ν y)⟫` as `h → 0⁺` is continuous on `∂Ω`, if `∇u` is continuous in `Ω`
+(`Set.IsC2Domain.continuousOn_of_tendstoUniformlyOn_inner_gradient`). And a ball `ball z r ⊆ Ω`
+whose boundary sphere contains `y ∈ ∂Ω` is centred on the normal line at `y`, `z = y - r ν(y)`
 (`Set.IsC2Domain.sub_eq_dist_smul_outerUnitNormal`). If `E` is finite-dimensional and `Ω` is not the
 whole space, then every point of `Ω` has a nearest boundary point, and hence lies on the normal line
 there (`Set.IsC2Domain.exists_mem_frontier_eq_sub_infDist_smul_outerUnitNormal`).
@@ -35,7 +36,11 @@ there (`Set.IsC2Domain.exists_mem_frontier_eq_sub_infDist_smul_outerUnitNormal`)
 
 * `Set.IsC2Domain.exists_eventually_closedBall_sub_smul_subset`: translates in the direction `-v`
   lie in `Ω`, at a depth proportional to the length of the step.
+* `Set.IsC2Domain.exists_eventually_forall_closedBall_sub_smul_subset`: near every point there is
+  such a direction.
 * `Set.IsC2Domain.eventually_sub_smul_outerUnitNormal_mem`: the inner parallel points.
+* `Set.IsC2Domain.continuousOn_of_tendstoUniformlyOn_inner_gradient`: a uniform limit of normal
+  derivatives along the normals is continuous on the boundary.
 * `Set.IsC2Domain.sub_eq_dist_smul_outerUnitNormal`: the normal at a point where a ball touches the
   boundary from inside.
 * `Set.IsC2Domain.exists_mem_frontier_eq_sub_infDist_smul_outerUnitNormal`: the normal line through
@@ -62,40 +67,22 @@ graph of a function with an arbitrarily small Lipschitz constant, the closure of
 above this graph, and the outer unit normal at `x` is the downward vertical direction. -/
 private theorem exists_chart (hΩ : Ω.IsC2Domain) (hx : x ∈ frontier Ω) {κ : ℝ≥0} (hκ : 0 < κ) :
     ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ),
-      (∀ v, ⟪v, Ω.outerUnitNormal x⟫ = -(e.linearIsometryEquiv v).fst) ∧
+      (∀ v, ⟪v, Ω.outerUnitNormal x⟫ = -(e.linearIsometryEquiv v).fst) ∧ LipschitzWith κ φ ∧
       ∃ r > 0, (∀ y ∈ ball x r, (y ∈ Ω ↔ φ (e y).snd < (e y).fst)) ∧
-        (∀ y ∈ ball x r, y ∈ closure Ω → φ (e y).snd ≤ (e y).fst) ∧
-        ∀ y ∈ ball x r, ∀ z ∈ ball x r,
-          φ (e y).snd ≤ φ (e z).snd + κ * ‖(e y).snd - (e z).snd‖ := by
-  obtain ⟨e, φ, a, b, hex, ha, hb, -, hφ, hdφ, hgraph⟩ := (isC2Domain_iff.1 hΩ).2 x hx
-  have hxC : e x ∈ normalCylinder a b := hex ▸ zero_mem_normalCylinder ha hb
-  -- The derivative of `φ` vanishes at the origin, so `φ` is `κ`-Lipschitz near it.
-  have hstrict := hφ.contDiffAt.hasStrictFDerivAt_fderiv (x := 0) two_ne_zero
-  rw [hdφ] at hstrict
-  obtain ⟨s, hs, hLip⟩ := hstrict.exists_lipschitzOnWith_of_nnNorm_lt κ (by simpa using hκ)
-  have hU : e ⁻¹' normalCylinder a b ∩ (fun y ↦ (e y).snd) ⁻¹' s ∈ 𝓝 x := by
-    refine inter_mem (((isOpen_normalCylinder a b).preimage e.continuous).mem_nhds hxC) ?_
-    have he := e.continuous
-    have hsnd : Continuous fun y ↦ (e y).snd := by fun_prop
-    exact hsnd.continuousAt.preimage_mem_nhds (by simpa [hex] using hs)
-  obtain ⟨r, hr, hrU⟩ := Metric.mem_nhds_iff.1 hU
-  have hmem (y) (hy : y ∈ ball x r) : y ∈ Ω ↔ φ (e y).snd < (e y).fst := by
-    simpa using hgraph (e y) (hrU hy).1
-  refine ⟨e, φ, fun v ↦ ?_, r, hr, hmem, fun y hy hyc ↦ ?_, fun y hy z hz ↦ ?_⟩
-  · have h0 : ∇ φ 0 = 0 := by simp [gradient, hdφ]
-    rw [outerUnitNormal_eq_of_symm_mem_iff hφ.continuous hgraph hxC hx
-        (hφ.differentiable two_ne_zero _),
-      ← e.linearIsometryEquiv.inner_map_map, LinearIsometryEquiv.apply_symm_apply, hex]
-    simp [h0]
-  · have hsub : Ω ∩ ball x r ⊆ {y | φ (e y).snd ≤ (e y).fst} :=
-      fun z hz ↦ ((hmem z hz.2).1 hz.1).le
-    have he := e.continuous
-    have hφc := hφ.continuous
-    exact closure_minimal hsub (isClosed_le (by fun_prop) (by fun_prop))
-      (isOpen_ball.closure_inter ⟨hyc, hy⟩)
-  · have h := hLip.dist_le_mul _ (hrU hy).2 _ (hrU hz).2
-    rw [dist_eq_norm, dist_eq_norm] at h
-    linarith [le_abs_self (φ (e y).snd - φ (e z).snd), Real.norm_eq_abs (φ (e y).snd - φ (e z).snd)]
+        ∀ y ∈ ball x r, y ∈ closure Ω → φ (e y).snd ≤ (e y).fst := by
+  obtain ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ, hdφ, hgraph⟩ := (isC2Domain_iff.1 hΩ).2 x hx
+  -- The derivative of `φ` vanishes at the origin, so near it `φ` has a `κ`-Lipschitz extension `ψ`.
+  obtain ⟨ψ, b', -, -, -, hψ⟩ := exists_isLipschitzChartWith_of_contDiffAt (L := κ) ha hb hφ0
+    (hφ.contDiffAt.of_le one_le_two) (by simpa [hdφ] using hκ) hgraph
+  have hc := hψ.toIsLipschitzChart
+  obtain ⟨r, hr, hrC⟩ := Metric.mem_nhds_iff.1 (hc.preimage_normalCylinder_mem_nhds hex)
+  refine ⟨e, ψ, fun v ↦ ?_, hc.lipschitzWith, r, hr, fun y hy ↦ hc.mem_iff (hrC hy),
+    fun y hy ↦ (hc.mem_closure_iff (hrC hy)).1⟩
+  have h0 : ∇ φ 0 = 0 := by simp [gradient, hdφ]
+  rw [outerUnitNormal_eq_of_symm_mem_iff hφ.continuous hgraph
+      (hex ▸ zero_mem_normalCylinder ha hb) hx (hφ.differentiable two_ne_zero _),
+    ← e.linearIsometryEquiv.inner_map_map, LinearIsometryEquiv.apply_symm_apply, hex]
+  simp [h0]
 
 /-- **Moving into a `C²` domain.** If `v` points out of the `C²` domain `Ω` at the boundary point
 `x`, that is `⟪v, ν x⟫ > 0`, then there is `c > 0` such that the ball of radius `c t` about
@@ -113,7 +100,7 @@ theorem exists_eventually_closedBall_sub_smul_subset (hΩ : Ω.IsC2Domain)
   let c := p / 4
   have hc : 0 < c := by positivity
   have hκ : 0 < c / (‖v‖ + c) := by positivity
-  obtain ⟨e, φ, hν, r, hr, hgraph, hgraph', hLip⟩ := hΩ.exists_chart hx (κ := ⟨_, hκ.le⟩) hκ
+  obtain ⟨e, φ, hν, hLip, r, hr, hgraph, hgraph'⟩ := hΩ.exists_chart hx (κ := ⟨_, hκ.le⟩) hκ
   refine ⟨c, hc, ?_⟩
   have h1 : ∀ᶠ y in 𝓝[closure Ω] x, y ∈ closure Ω ∧ y ∈ ball x (r / 2) :=
     eventually_mem_nhdsWithin.and (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x (half_pos hr)))
@@ -149,8 +136,8 @@ theorem exists_eventually_closedBall_sub_smul_subset (hΩ : Ω.IsC2Domain)
     calc _ ≤ c / (‖v‖ + c) * ((‖v‖ + c) * t) := by gcongr
       _ = c * t := by field_simp
   refine (hgraph w hwb).2 ?_
-  have hgr : φ (e w).snd ≤ φ (e y).snd + c / (‖v‖ + c) * ‖(e w).snd - (e y).snd‖ :=
-    hLip w hwb y hyb
+  have hgr : φ (e w).snd ≤ φ (e y).snd + c / (‖v‖ + c) * ‖(e w).snd - (e y).snd‖ := by
+    rw [← dist_eq_norm]; exact hLip.le_add_mul _ _
   have hct : 0 < c * t := by positivity
   have hpc : t * p = 4 * (c * t) := by simp only [c]; ring
   linarith [hgraph' y hyb hy]
@@ -176,6 +163,49 @@ theorem eventually_sub_smul_outerUnitNormal_mem (hΩ : Ω.IsC2Domain) (x : WithL
   rw [mem_closedBall, dist_eq_norm, sub_sub_sub_cancel_left, ← smul_sub, norm_smul,
     Real.norm_of_nonneg h0.le, mul_comm, ← dist_eq_norm, dist_comm]
   gcongr
+
+/-- Near every point there is a direction `-v` in which the points of the closure of a `C²` domain
+move into the domain, to a depth proportional to the step. At a boundary point `v` can be the outer
+unit normal, and at a point of the domain `v = 0`. Off the closure the statement is empty. -/
+theorem exists_eventually_forall_closedBall_sub_smul_subset (hΩ : Ω.IsC2Domain)
+    (x : WithLp 2 (ℝ × E)) :
+    ∃ (v : WithLp 2 (ℝ × E)) (c : ℝ) (U : Set (WithLp 2 (ℝ × E))), 0 < c ∧ IsOpen U ∧ x ∈ U ∧
+      ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ y ∈ closure Ω ∩ U, closedBall (y - t • v) (c * t) ⊆ Ω := by
+  by_cases hx : x ∈ closure Ω
+  swap
+  · exact ⟨0, 1, (closure Ω)ᶜ, one_pos, isClosed_closure.isOpen_compl, hx,
+      .of_forall fun _ _ hy ↦ (hy.2 hy.1).elim⟩
+  by_cases hxΩ : x ∈ Ω
+  · obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hΩ.isOpen x hxΩ
+    refine ⟨0, 1, ball x (r / 2), one_pos, isOpen_ball, mem_ball_self (half_pos hr), ?_⟩
+    filter_upwards [Ioo_mem_nhdsGT (half_pos hr)] with t ht y hy
+    refine (closedBall_subset_ball' ?_).trans hball
+    rw [smul_zero, sub_zero]
+    linarith [ht.2, mem_ball.1 hy.2]
+  · have hxf : x ∈ frontier Ω := hΩ.isOpen.frontier_eq ▸ ⟨hx, hxΩ⟩
+    obtain ⟨c, hc, hcone⟩ := hΩ.exists_eventually_closedBall_sub_smul_subset (x := x)
+      (v := Ω.outerUnitNormal x) (by simp [hΩ.norm_outerUnitNormal hxf])
+    obtain ⟨P, hP, Q, hQ, hPQ⟩ := eventually_prod_iff.1 hcone
+    obtain ⟨U, hU, hxU, hUP⟩ := mem_nhdsWithin.1 hP
+    exact ⟨Ω.outerUnitNormal x, c, U, hc, hU, hxU,
+      hQ.mono fun t ht y hy ↦ hPQ (hUP ⟨hy.2, hy.1⟩) ht⟩
+
+/-- **The uniform limit of the normal derivatives along the normal lines is continuous**, for a
+function whose gradient is continuous in the domain. -/
+theorem continuousOn_of_tendstoUniformlyOn_inner_gradient (hΩ : Ω.IsC2Domain)
+    {g u : WithLp 2 (ℝ × E) → ℝ} (hu : ContinuousOn (∇ u) Ω)
+    (hg : TendstoUniformlyOn (fun (h : ℝ) x ↦ ⟪Ω.outerUnitNormal x,
+      ∇ u (x - h • Ω.outerUnitNormal x)⟫) g (𝓝[>] 0) (frontier Ω)) :
+    ContinuousOn g (frontier Ω) := by
+  intro x hx
+  obtain ⟨P, hP, Q, hQ, hPQ⟩ :=
+    eventually_prod_iff.1 (hΩ.eventually_sub_smul_outerUnitNormal_mem x)
+  have hν := hΩ.continuousOn_outerUnitNormal.mono (inter_subset_left (t := {y | P y}))
+  have hcont : ContinuousOn g (frontier Ω ∩ {y | P y}) := by
+    refine (hg.mono inter_subset_left).continuousOn (Eventually.frequently ?_)
+    filter_upwards [hQ] with h hh
+    exact hν.inner (hu.comp (continuousOn_id.sub (hν.const_smul h)) fun y hy ↦ hPQ hy.2 hh)
+  exact (continuousWithinAt_inter' hP).1 (hcont x ⟨hx, hP.self_of_nhdsWithin hx⟩)
 
 /-- **A ball that touches the boundary from inside is centred on the normal line.** If the ball
 about `z` through the boundary point `y` lies in the `C²` domain `Ω`, then
