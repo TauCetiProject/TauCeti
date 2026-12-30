@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
+import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 
@@ -24,6 +25,8 @@ measure is bounded by `1`, with no measurability assumption on `f`.
 * `TauCeti.lintegral_coe_expNeg_le`: `∫⁻ x, (ENNReal.expNeg (f x) : ℝ≥0∞) ∂μ ≤ μ Set.univ`.
 * `TauCeti.lintegral_coe_expNeg_le_one`: `∫⁻ x, (ENNReal.expNeg (f x) : ℝ≥0∞) ∂μ ≤ 1` when `μ` is a
   zero or probability measure.
+* `TauCeti.lintegral_le_of_lintegral_expNeg_le`: comparison of two means through their exponential
+  transforms near `0`.
 * `AEMeasurable.tendsto_lintegral_one_sub_expNeg_mul`: `∫⁻ x, (1 - e^{-c f x}) ∂μ → 0` as `c → 0`,
   when `f` is almost everywhere finite and `min (f x) 1` has a finite integral.
 * `Filter.Tendsto.ae_lt_top_of_frequently_expNeg_le_lintegral`: a function `f` on a probability
@@ -51,6 +54,48 @@ with no measurability hypothesis on the integrand. -/
 theorem lintegral_coe_expNeg_le_one [IsZeroOrProbabilityMeasure μ] (f : α → ℝ≥0∞) :
     ∫⁻ x, (ENNReal.expNeg (f x) : ℝ≥0∞) ∂μ ≤ 1 :=
   (lintegral_coe_expNeg_le f).trans prob_le_one
+
+/-- The integral of one minus a negative exponential is the total mass minus the integral
+of the exponential. -/
+theorem lintegral_one_sub_coe_expNeg [IsFiniteMeasure μ] {u : α → ℝ≥0∞}
+    (hu : AEMeasurable u μ) :
+    ∫⁻ x, (1 - (ENNReal.expNeg (u x) : ℝ≥0∞)) ∂μ =
+      μ Set.univ - ∫⁻ x, (ENNReal.expNeg (u x) : ℝ≥0∞) ∂μ := by
+  rw [lintegral_sub' (by fun_prop) ((lintegral_coe_expNeg_le u).trans_lt (measure_lt_top μ _)).ne
+    (ae_of_all _ fun x ↦ ENNReal.coe_le_one_iff.2 (ENNReal.expNeg_le_one _)), lintegral_one]
+
+/-- Comparison of means through exponential transforms near `0`: if
+`𝔼 e^{-T a} ≤ 𝔼 e^{-S b}` along `S → 0` with `T ≤ r S` and `r → 1`, then `𝔼 b ≤ 𝔼 a`. -/
+theorem lintegral_le_of_lintegral_expNeg_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsFiniteMeasure P] {a b : Ω → ℝ≥0∞}
+    (ha : AEMeasurable a P) (hb : AEMeasurable b P) {ι : Type*} {l : Filter ι} [l.NeBot]
+    [l.IsCountablyGenerated] {S T r : ι → ℝ≥0∞} (hS₀ : ∀ᶠ n in l, S n ≠ 0)
+    (hS : Tendsto S l (𝓝 0)) (hr : Tendsto r l (𝓝 1))
+    (hT : ∀ᶠ n in l, T n ≤ r n * S n)
+    (h : ∀ᶠ n in l, ∫⁻ ω, (ENNReal.expNeg (T n * a ω) : ℝ≥0∞) ∂P ≤
+      ∫⁻ ω, (ENNReal.expNeg (S n * b ω) : ℝ≥0∞) ∂P) :
+    ∫⁻ ω, b ω ∂P ≤ ∫⁻ ω, a ω ∂P := by
+  have hlim : Tendsto (fun n ↦ r n * ∫⁻ ω, a ω ∂P) l (𝓝 (∫⁻ ω, a ω ∂P)) := by
+    simpa using ENNReal.Tendsto.mul_const hr (Or.inl one_ne_zero)
+  calc ∫⁻ ω, b ω ∂P
+      ≤ ∫⁻ ω, liminf (fun n ↦ (S n)⁻¹ * (1 - (ENNReal.expNeg (S n * b ω) : ℝ≥0∞))) l ∂P :=
+        lintegral_mono fun ω ↦ ENNReal.le_liminf_inv_mul_one_sub_expNeg hS₀ hS (b ω)
+    _ ≤ liminf (fun n ↦ ∫⁻ ω, (S n)⁻¹ * (1 - (ENNReal.expNeg (S n * b ω) : ℝ≥0∞)) ∂P) l :=
+        lintegral_liminf_le' fun n ↦ by fun_prop
+    _ ≤ liminf (fun n ↦ r n * ∫⁻ ω, a ω ∂P) l := by
+        refine liminf_le_liminf ?_
+        filter_upwards [hS₀, hT, h, hS.eventually (gt_mem_nhds zero_lt_one)] with n hn₀ ht he hn
+        rw [lintegral_const_mul'' _ (by fun_prop), lintegral_one_sub_coe_expNeg (hb.const_mul _)]
+        calc (S n)⁻¹ * (P Set.univ - ∫⁻ ω, (ENNReal.expNeg (S n * b ω) : ℝ≥0∞) ∂P)
+            ≤ (S n)⁻¹ * (P Set.univ - ∫⁻ ω, (ENNReal.expNeg (T n * a ω) : ℝ≥0∞) ∂P) := by
+              exact mul_le_mul_right (tsub_le_tsub_left he _) _
+          _ ≤ (S n)⁻¹ * (r n * S n * ∫⁻ ω, a ω ∂P) := by
+              rw [← lintegral_one_sub_coe_expNeg (ha.const_mul _), ← lintegral_const_mul'' _ ha]
+              gcongr with ω
+              exact (ENNReal.one_sub_expNeg_le _).trans (by gcongr)
+          _ = r n * ∫⁻ ω, a ω ∂P := by
+              rw [mul_comm (r n), mul_assoc, ENNReal.inv_mul_cancel_left hn₀ (ne_top_of_lt hn)]
+    _ = ∫⁻ ω, a ω ∂P := hlim.liminf_eq
 
 /-- If `f` is almost everywhere finite and `∫⁻ min (f x) 1 ∂μ < ∞`, then
 `∫⁻ (1 - e^{-c f x}) ∂μ → 0` as `c → 0`. -/

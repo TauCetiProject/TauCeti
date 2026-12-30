@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Probability.Finance.BlackScholes.Greeks
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Cdf
-import TauCeti.Probability.Distributions.Gaussian.Smooth
 
 /-!
 # Critical thresholds of the call-hedging feedback denominator
@@ -94,7 +92,7 @@ theorem callThresholdFunction_def (s : ℝ) :
   (rfl)
 
 /-- The derivative of `d ↦ Φ(d) + φ(d) / s` is `φ(d) (s - d) / s`. -/
-private theorem hasDerivAt_cdf_add_gaussianPDFReal_div (hs : s ≠ 0) (d : ℝ) :
+private theorem hasDerivAt_cdf_add_gaussianPDFReal_div_const (hs : s ≠ 0) (d : ℝ) :
     HasDerivAt (fun d => cdf (gaussianReal 0 1) d + gaussianPDFReal 0 1 d / s)
       (gaussianPDFReal 0 1 d * (s - d) / s) d := by
   convert (hasDerivAt_cdf_gaussianReal 0 one_ne_zero d).add
@@ -106,14 +104,8 @@ private theorem hasDerivAt_cdf_add_gaussianPDFReal_div (hs : s ≠ 0) (d : ℝ) 
 /-- **The derivative of the call threshold function** is `g'(s) = -φ(s) / s²` for `s ≠ 0`. -/
 theorem hasDerivAt_callThresholdFunction (hs : s ≠ 0) :
     HasDerivAt callThresholdFunction (-(gaussianPDFReal 0 1 s / s ^ 2)) s := by
-  have h := (hasDerivAt_cdf_gaussianReal 0 one_ne_zero s).add
-    ((hasDerivAt_gaussianPDFReal 0 1 s).div (hasDerivAt_id s) hs)
-  convert h using 1
-  · ext u
-    simp [callThresholdFunction_def]
-  · simp only [id_eq, sub_zero, NNReal.coe_one, div_one]
-    field_simp
-    ring
+  rw [funext callThresholdFunction_def]
+  exact hasDerivAt_cdf_add_gaussianPDFReal_div hs
 
 /-- The call threshold function is continuous on `(0, ∞)`. -/
 theorem continuousOn_callThresholdFunction : ContinuousOn callThresholdFunction (Ioi 0) :=
@@ -121,74 +113,43 @@ theorem continuousOn_callThresholdFunction : ContinuousOn callThresholdFunction 
 
 /-- The call threshold function is strictly decreasing on `(0, ∞)`. -/
 theorem strictAntiOn_callThresholdFunction : StrictAntiOn callThresholdFunction (Ioi 0) := by
-  refine strictAntiOn_of_deriv_neg (convex_Ioi 0) continuousOn_callThresholdFunction
-    fun s hs => ?_
-  rw [interior_Ioi] at hs
-  rw [(hasDerivAt_callThresholdFunction (ne_of_gt hs)).deriv, neg_neg_iff_pos]
-  have := gaussianPDFReal_pos 0 1 s one_ne_zero
-  have : 0 < s ^ 2 := pow_pos hs 2
-  positivity
+  rw [funext callThresholdFunction_def]
+  exact strictAntiOn_cdf_add_gaussianPDFReal_div
 
 /-- The call threshold function tends to `1` at `+∞`. -/
 theorem tendsto_callThresholdFunction_atTop :
     Tendsto callThresholdFunction atTop (𝓝 1) := by
-  have hφ := ((tendsto_gaussianPDFReal_cocompact 0 1).mono_left atTop_le_cocompact).mul
-    tendsto_inv_atTop_zero
-  have h := (tendsto_cdf_atTop (gaussianReal 0 1)).add hφ
-  rw [mul_zero, add_zero] at h
-  exact h.congr fun s => by rw [callThresholdFunction_def, div_eq_mul_inv]
+  rw [funext callThresholdFunction_def]
+  exact tendsto_cdf_add_gaussianPDFReal_div_atTop
 
 /-- Near zero, `s g(s) = s Φ(s) + φ(s)` tends to `φ(0) = 1 / √(2π)`. -/
 theorem tendsto_mul_callThresholdFunction_nhdsGT_zero :
     Tendsto (fun s => s * callThresholdFunction s) (𝓝[>] 0) (𝓝 (√(2 * π))⁻¹) := by
-  have hΦ : Continuous (cdf (gaussianReal 0 1)) :=
-    (contDiff_cdf_gaussianReal 0 (n := 0) one_ne_zero).continuous
-  have hφ : Continuous (gaussianPDFReal 0 1) := (contDiff_gaussianPDFReal 0 1 (n := 0)).continuous
-  have h : Tendsto (fun s => s * cdf (gaussianReal 0 1) s + gaussianPDFReal 0 1 s) (𝓝 0)
-      (𝓝 (0 * cdf (gaussianReal 0 1) 0 + gaussianPDFReal 0 1 0)) :=
-    ((continuous_id.mul hΦ).add hφ).tendsto 0
-  rw [zero_mul, zero_add, gaussianPDFReal_self, NNReal.coe_one, mul_one] at h
-  refine (h.mono_left nhdsWithin_le_nhds).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with s hs
-  rw [callThresholdFunction_def, mul_add, mul_div_cancel₀ _ (ne_of_gt hs)]
+  simpa only [callThresholdFunction_def] using
+    tendsto_mul_cdf_add_gaussianPDFReal_div_nhdsNE_zero.mono_left (nhdsGT_le_nhdsNE 0)
 
 /-- The call threshold function tends to `+∞` at `0⁺`. -/
 theorem tendsto_callThresholdFunction_nhdsGT_zero :
     Tendsto callThresholdFunction (𝓝[>] 0) atTop := by
-  have h := tendsto_mul_callThresholdFunction_nhdsGT_zero.pos_mul_atTop
-    (by positivity) tendsto_inv_nhdsGT_zero
-  refine h.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with s hs
-  rw [mul_comm s, mul_assoc, mul_inv_cancel₀ (ne_of_gt hs), mul_one]
+  rw [funext callThresholdFunction_def]
+  exact tendsto_cdf_add_gaussianPDFReal_div_nhdsGT_zero
 
 /-- The call threshold function exceeds `1` on `(0, ∞)`: this is Mills' ratio bound
 `1 - Φ(s) < φ(s)/s` rearranged. -/
 theorem one_lt_callThresholdFunction (hs : 0 < s) : 1 < callThresholdFunction s := by
-  have := one_sub_cdf_gaussianReal_lt_gaussianPDFReal_div hs
   rw [callThresholdFunction_def]
-  linarith
+  exact one_lt_cdf_add_gaussianPDFReal_div hs
 
 /-- The call threshold function maps `(0, ∞)` bijectively onto `(1, ∞)`. -/
 theorem bijOn_callThresholdFunction : BijOn callThresholdFunction (Ioi 0) (Ioi 1) := by
-  refine ⟨fun s hs => one_lt_callThresholdFunction hs, strictAntiOn_callThresholdFunction.injOn,
-    fun c hc => ?_⟩
-  -- Find `0 < a ≤ b` with `g b ≤ c ≤ g a` and apply the intermediate value theorem on `[a, b]`.
-  obtain ⟨a, ha, hac⟩ :=
-    ((tendsto_callThresholdFunction_nhdsGT_zero.eventually_ge_atTop c).and
-      self_mem_nhdsWithin).exists
-  obtain ⟨b, hbc, hab⟩ := ((tendsto_order.1 tendsto_callThresholdFunction_atTop).2 c hc |>.and
-    (eventually_ge_atTop a)).exists
-  have hcont : ContinuousOn callThresholdFunction (Icc a b) :=
-    continuousOn_callThresholdFunction.mono fun u hu => lt_of_lt_of_le hac hu.1
-  obtain ⟨u, hu, rfl⟩ := intermediate_value_Icc' hab hcont ⟨hbc.le, ha⟩
-  exact ⟨u, lt_of_lt_of_le hac hu.1, rfl⟩
+  rw [funext callThresholdFunction_def]
+  exact bijOn_cdf_add_gaussianPDFReal_div
 
 /-- Above `1`, every value of the call threshold function is taken at exactly one positive total
 volatility. -/
 theorem existsUnique_callThresholdFunction_eq {c : ℝ} (hc : 1 < c) :
     ∃! s, 0 < s ∧ callThresholdFunction s = c := by
-  obtain ⟨s, hs, rfl⟩ := bijOn_callThresholdFunction.surjOn hc
-  exact ⟨s, ⟨hs, rfl⟩, fun u hu => bijOn_callThresholdFunction.injOn hu.1 hs hu.2⟩
+  simpa only [callThresholdFunction_def] using existsUnique_cdf_add_gaussianPDFReal_div_eq hc
 
 /-- **The critical call threshold.** For feedback `0 < ρ < 1` there is exactly one critical total
 volatility `s > 0` with `g(s) = 1 / ρ`. -/
@@ -212,7 +173,7 @@ theorem cdf_add_gaussianPDFReal_div_lt_callThresholdFunction {d : ℝ} (hs : 0 <
   rw [callThresholdFunction_def]
   set m := fun d => cdf (gaussianReal 0 1) d + gaussianPDFReal 0 1 d / s
   have hm : ∀ d, HasDerivAt m (gaussianPDFReal 0 1 d * (s - d) / s) d :=
-    hasDerivAt_cdf_add_gaussianPDFReal_div (ne_of_gt hs)
+    hasDerivAt_cdf_add_gaussianPDFReal_div_const (ne_of_gt hs)
   have hcont : Continuous m := continuous_iff_continuousAt.2 fun d => (hm d).continuousAt
   have hφ := fun d => gaussianPDFReal_pos 0 1 d one_ne_zero
   -- `m` increases on `(-∞, s]` and decreases on `[s, ∞)`, so `m d < m s`.

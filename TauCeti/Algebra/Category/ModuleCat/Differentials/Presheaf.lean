@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Differentials.Presheaf
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # The universal property of a universal derivation of presheaves
@@ -22,7 +23,9 @@ is transported along adjunctions, for instance to sheaves of modules through she
 * `PresheafOfModulesOfCommRing.Derivation.postcomp_comp`: postcomposing a derivation is
   functorial;
 * `PresheafOfModulesOfCommRing.Derivation.Universal.homEquiv`: for a universal derivation
-  `d : M.Derivation φ`, the bijection `(M ⟶ N) ≃ N.Derivation φ` sending `f` to `d.postcomp f`.
+  `d : M.Derivation φ`, the bijection `(M ⟶ N) ≃ N.Derivation φ` sending `f` to `d.postcomp f`;
+* `PresheafOfModulesOfCommRing.Derivation.d_pow_eq_zero_of_natCast_eq_zero`: a derivation kills the
+  `n`-th powers of the sections over an object where `n` vanishes.
 -/
 
 public section
@@ -44,6 +47,16 @@ lemma postcomp_comp (d : M.Derivation φ)
     (f : M ⟶ N) (g : N ⟶ P) :
     d.postcomp (f ≫ g) = (d.postcomp f).postcomp g :=
   (rfl)
+
+/-- If the integer `n` vanishes in the sections of `R` over `X`, a derivation kills the `n`-th
+powers of these sections. -/
+theorem d_pow_eq_zero_of_natCast_eq_zero (d : M.Derivation φ) {X : Dᵒᵖ} {n : ℕ}
+    (hn : (n : R.obj X) = 0) (a : R.obj X) : d.d (a ^ n) = 0 := by
+  let δ : _root_.Derivation ℤ (R.obj X) (M.obj X) :=
+    .mk' (d.d (X := X)).toIntLinearMap fun a b ↦ d.d_mul a b
+  have hδ (b : R.obj X) : δ b = d.d b := congr_fun (_root_.Derivation.coe_mk' _ _) b
+  rw [← hδ]
+  exact δ.map_pow_eq_zero_of_natCast_eq_zero hn a
 
 /-- The universal property of a universal derivation `d : M.Derivation φ`: morphisms `M ⟶ N` of
 presheaves of modules correspond to derivations into `N`, by postcomposition with `d`. -/

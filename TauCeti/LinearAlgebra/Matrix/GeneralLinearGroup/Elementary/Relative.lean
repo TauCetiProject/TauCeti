@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.Algebra.Group.Prod
 import TauCeti.Algebra.Group.Subgroup.Closure
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Relative elementary subgroups of `GL n R`
@@ -201,6 +202,15 @@ theorem relativeElementarySubgroupGL_le_congruenceSubgroupGL :
   have hx' : I.ringCon.mk' x = 0 := by rwa [← mem_ker, ker_ringCon_mk']
   rw [mem_congruenceSubgroupGL_iff_map_eq_one]
   simp [RingHom.toMonoidHom_eq_coe, hx']
+
+/-- The matrices of `SLₙ(R)` lying in the relative elementary subgroup `Eₙ(R, I)` lie in the
+principal congruence subgroup `SLₙ(R, I)`, the kernel of reduction modulo `I`. -/
+theorem comap_toGL_relativeElementarySubgroupGL_le_ker_map_quotientMk {R : Type*} [CommRing R]
+    {I : Ideal R} :
+    (relativeElementarySubgroupGL n I.toTwoSided).comap SpecialLinearGroup.toGL ≤
+      (SpecialLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker := fun _ hg ↦
+  SpecialLinearGroup.toGL_mem_ker_map_iff.1 <| congruenceSubgroupGL_toTwoSided n I ▸
+    relativeElementarySubgroupGL_le_congruenceSubgroupGL (Subgroup.mem_comap.1 hg)
 
 /-- For the zero ideal, the relative elementary subgroup is trivial. -/
 @[simp]

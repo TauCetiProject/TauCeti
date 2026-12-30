@@ -47,6 +47,9 @@ cohomology of the comparison between differential graded algebras and `A∞` alg
   of its image.
 * `TauCeti.DGAlgHom.cohomologyMap_id` and `TauCeti.DGAlgHom.cohomologyMap_comp`: passage to
   cohomology preserves identities and composition.
+* `TauCeti.DGAlgHom.bijective_cohomologyMap_comp_iff` and
+  `TauCeti.DGAlgHom.bijective_cohomologyMap_comp_iff'`: the two-out-of-three property of
+  quasi-isomorphisms when one factor is a quasi-isomorphism.
 * `TauCeti.DGAlgHom.bijective_cohomologyMap_iff_forall_cycles`: the quasi-isomorphism condition
   expressed directly on cycles and boundaries.
 * `TauCeti.DGAlgHom.exists_d_eq_and_apply_eq` and `TauCeti.DGAlgHom.exists_mem_d_eq_and_apply_eq`:
@@ -181,6 +184,22 @@ theorem cohomologyMap_comp (g : DGAlgHom hB hC) (f : DGAlgHom hA hB) :
   intro x
   obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
   simp only [cohomologyMap_mk, GradedAlgHom.comp_apply, cyclesMap_comp]
+
+/-- **Two out of three** for quasi-isomorphisms: when `f` is a quasi-isomorphism, `g ∘ f` is one if
+and only if `g` is. -/
+theorem bijective_cohomologyMap_comp_iff (g : DGAlgHom hB hC) {f : DGAlgHom hA hB}
+    (hf : Function.Bijective f.cohomologyMap) :
+    Function.Bijective (g.comp f).cohomologyMap ↔ Function.Bijective g.cohomologyMap := by
+  rw [cohomologyMap_comp]
+  exact Function.Bijective.of_comp_iff _ hf
+
+/-- **Two out of three** for quasi-isomorphisms: when `g` is a quasi-isomorphism, `g ∘ f` is one if
+and only if `f` is. -/
+theorem bijective_cohomologyMap_comp_iff' {g : DGAlgHom hB hC}
+    (hg : Function.Bijective g.cohomologyMap) (f : DGAlgHom hA hB) :
+    Function.Bijective (g.comp f).cohomologyMap ↔ Function.Bijective f.cohomologyMap := by
+  rw [cohomologyMap_comp]
+  exact Function.Bijective.of_comp_iff' hg _
 
 /-- A DG morphism induces a DG morphism between the cohomology algebras equipped with
 zero differentials. -/
