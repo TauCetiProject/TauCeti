@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Trivial
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Contraction
 import TauCeti.AlgebraicGeometry.IntersectionNumber.RelativelyAmple
-import TauCeti.AlgebraicGeometry.Rigidity.Contraction
 
 /-!
 # The curves contracted by the contraction of an invertible sheaf
@@ -36,15 +35,11 @@ with `Q` proper over `S` and carrying a relatively ample class `b`, is the contr
 relatively globally generated sheaf representing `c^* b`
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_iso_contraction_of_isContraction`).
 
-The isomorphisms come from rigidity of contractions
-(`AlgebraicGeometry.Scheme.Hom.exists_iso_of_isContraction`): two contractions `c₁ : X ⟶ Q₁` and
-`c₂ : X ⟶ Q₂` of a quasi-compact `X`, over `S`, with `Q₁` and `Q₂` locally of finite type over `S`
-and carrying relatively ample classes `b₁` and `b₂`, are isomorphic under `X` as soon as `c₁^* b₁`
-and `c₂^* b₂` have degree zero on the same proper curves in the fibres of `f`
-(`TauCeti.AlgebraicGeometry.LineBundleClass.exists_iso_of_isContraction_of_isRelativelyAmple`). A
-curve in the fibre of `c₁` over a closed point `y` of `Q₁` is a proper curve in the fibre of `f`
-over the image of `y` in `S` contracted by `c₁`, so `c₁^* b₁` has degree zero on it. Hence so does
-`c₂^* b₂`, and since `b₂` is ample on the fibres of `Q₂`, the curve is contracted by `c₂`.
+The isomorphisms come from the comparison of contractions carrying relatively ample classes with
+the same curves of degree zero
+(`TauCeti.AlgebraicGeometry.LineBundleClass.exists_iso_of_isContraction_of_isRelativelyAmple`, in
+`TauCeti.AlgebraicGeometry.IntersectionNumber.RelativelyAmple`), which rests on rigidity of
+contractions (`AlgebraicGeometry.Scheme.Hom.exists_iso_of_isContraction`).
 
 ## References
 
@@ -65,48 +60,6 @@ universe u
 namespace TauCeti.AlgebraicGeometry
 
 variable {X S : Scheme.{u}}
-
-namespace LineBundleClass
-
-/-- **Contractions carrying relatively ample classes with the same curves of degree zero are
-isomorphic.** Let `X` be quasi-compact, `f : X ⟶ S` a morphism, and, for `k = 1, 2`, let
-`c_k : X ⟶ Q_k` be a contraction and `q_k : Q_k ⟶ S` a morphism locally of finite type with
-`c_k ≫ q_k = f`, and `b_k` a class on `Q_k` relatively ample for `q_k`. If, for every `s` and every
-integral curve `C` in the fibre of `f` over `s`, proper over `κ(s)`, the class `c₁^* b₁` has degree
-zero on `C` exactly when `c₂^* b₂` does, then the two contractions are isomorphic under `X` and over
-`S`. When `f` is proper, all closed integral curves in its fibres are proper. -/
-theorem exists_iso_of_isContraction_of_isRelativelyAmple [CompactSpace X] {f : X ⟶ S}
-    {Q₁ Q₂ : Scheme.{u}} {c₁ : X ⟶ Q₁} {c₂ : X ⟶ Q₂} [IsContraction c₁] [IsContraction c₂]
-    {q₁ : Q₁ ⟶ S} {q₂ : Q₂ ⟶ S} [LocallyOfFiniteType q₁] [LocallyOfFiniteType q₂]
-    (h₁ : c₁ ≫ q₁ = f) (h₂ : c₂ ≫ q₂ = f) {b₁ : LineBundleClass Q₁} {b₂ : LineBundleClass Q₂}
-    (hb₁ : b₁.IsRelativelyAmple q₁) (hb₂ : b₂.IsRelativelyAmple q₂)
-    (H : ∀ (s : S) (C : Scheme.{u}) [IsIntegral C] [C.Over (Spec (.of (S.residueField s)))]
-      [IsProper (C ↘ Spec (.of (S.residueField s)))] (i : C ⟶ f.fiber s) [IsClosedImmersion i],
-        C ↘ Spec (.of (S.residueField s)) = i ≫ f.fiberToSpecResidueField s →
-          topologicalKrullDim C = 1 →
-            (intersectionNumber (S.residueField s) i (pullback (f.fiberι s) (pullback c₁ b₁)) = 0 ↔
-              intersectionNumber (S.residueField s) i
-                (pullback (f.fiberι s) (pullback c₂ b₂)) = 0)) :
-    ∃ e : Q₁ ≅ Q₂, c₁ ≫ e.hom = c₂ ∧ e.hom ≫ q₂ = q₁ := by
-  have := hb₁.isSeparated
-  have := hb₂.isSeparated
-  -- The targets are quasi-compact, as images of `X` under surjective morphisms.
-  have : CompactSpace Q₁ := c₁.surjective.compactSpace c₁.continuous
-  have : CompactSpace Q₂ := c₂.surjective.compactSpace c₂.continuous
-  -- Each contraction contracts the curves in the closed fibres of the other.
-  refine Scheme.Hom.exists_iso_of_isContraction c₁ c₂ q₁ q₂ (h₁.trans h₂.symm)
-    (fun y hy C i _ _ hC ↦ Scheme.Hom.subsingleton_range_comp_of_forall_fiber_comp c₁ q₁ c₂ h₁
-      (fun s C _ _ _ i _ hi hC hc ↦ ?_) hy C i hC)
-    (fun y hy C i _ _ hC ↦ Scheme.Hom.subsingleton_range_comp_of_forall_fiber_comp c₂ q₂ c₁ h₂
-      (fun s C _ _ _ i _ hi hC hc ↦ ?_) hy C i hC)
-  · exact (intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple h₂ hb₂ i hi hC).mp
-      ((H s C i hi hC).mp
-        ((intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple h₁ hb₁ i hi hC).mpr hc))
-  · exact (intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple h₁ hb₁ i hi hC).mp
-      ((H s C i hi hC).mpr
-        ((intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple h₂ hb₂ i hi hC).mpr hc))
-
-end LineBundleClass
 
 namespace InvertibleSheaf
 
