@@ -376,9 +376,8 @@ theorem isSemisimple_iff_forall_piProj {x : LGroup (piAction.{u, u} σ) K} :
     rw [isSemisimple_iff_twistedNorm hn (pow_orderOf_eq_one _),
       HopfAlgebra.isSemisimplePoint_iteratedTensorProduct_iff.{u, u, u}]
     refine forall_congr' fun i ↦ ?_
-    rw [isSemisimple_iff_twistedNorm hn (by rw [piProj_right, hσ i]), piProj_left, piProj_right,
-      MonoidHom.map_twistedNorm _ fun g ↦ ?_]
-    exact mapDomain_includeFactor_pointsAction_piAction.{u, u, u} σ x.right g i
+    rw [piProj_def]
+    exact (isSemisimple_map_iff_twistedNorm _ hn (hσ i)).symm
   -- Each side implies that `n` is nonzero in `K`, because `n` divides the product of the orders of
   -- the actions on the factors.
   refine ⟨fun h ↦ (key h.natCast_orderOf_apply_right_ne_zero).1 h, fun h ↦ (key ?_).2 h⟩
