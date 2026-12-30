@@ -215,7 +215,7 @@ theorem globalUnipotentInertiaDualH1_eq_of_embedding
         (.trans (by simp [hg, mul_smul]) (v.localAction_smul_def j σ (g • m)).symm))
     (smul_zero g) (smul_add g)
   have hA (m : M) : A m = g • m := rfl
-  have hmem := @explicitCoeff1_precomp_mem_unipotentInertiaDualH1 _ _ _ _ _ p k _
+  have hmem := @explicitCoeff1_precomp_mem_unipotentInertiaDualH1 k _ _ _ _ _ _ p
     (v.localRestriction j' ρbar) M _ _ _ (v.localAction j' M) (v.continuousSMul_localAction j' M) _
     ψ.toAddEquiv (v.localRestriction j ρbar) M _ _ _ (v.localAction j M)
     (v.continuousSMul_localAction j M) _ ψ.toAddEquiv A (fun σ _ m hm ↦ by
