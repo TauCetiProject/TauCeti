@@ -74,8 +74,7 @@ theorem isPullback_iff {U V W T : SmallEtale F} {fst : U ⟶ V} {snd : U ⟶ W} 
     {g : W ⟶ T} :
     IsPullback fst snd f g ↔ IsPullback fst.left.hom snd.left.hom f.left.hom g.left.hom :=
   let G := MorphismProperty.Over.forget _ ⊤ F ⋙ CategoryTheory.Over.forget F ⋙ toPresheaf
-  ⟨fun h ↦ h.map G, fun h ↦ .of_map G (G.map_injective ((G.map_comp _ _).trans
-    (h.w.trans (G.map_comp _ _).symm))) h⟩
+  ⟨fun h ↦ h.map G, IsPullback.of_map_of_faithful G⟩
 
 end SmallEtale
 
