@@ -420,8 +420,8 @@ variable {J : ℝ → F → AlmostComplexStructure F} {H : ℝ → F → ℝ}
   [DecidableEq (ω.periodicOrbitsIn H B)]
   (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
   (hHper : Periodic H 1)
-  (hJ : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-  (hJper : Periodic J 1) (hB : IsCompact B) (hJc : ∀ t x, ω.Compatible (J t x)) {L : ℝ≥0}
+  (hJ : ContDiff ℝ 2 fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+  (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x)) {L : ℝ≥0}
   (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
   (hnd : ∀ y : ℝ → F, Periodic y 1 →
     (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
@@ -429,14 +429,14 @@ variable {J : ℝ → F → AlmostComplexStructure F} {H : ℝ → F → ℝ}
   (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H J B y₀ y₁ v →
     (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
       (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
-include hω hH hHper hJ hJper hB hJc hL hnd hreg
+include hω hH hHper hJ hJper hJc hL hnd hreg
 
 /-- **The continuation map of a constant homotopy is the identity.** Let `ω = Im ⟪·, ·⟫`. Let `H`
-and `J` be smooth and of period one in time, with `J` compatible with `ω` and the suspended vector
-field of `H` globally Lipschitz, and let the one-periodic orbits of `H` in the compact set `B` be
-nondegenerate. Suppose that the linearized operator on `W^{1,2}` of every nonstationary connecting
-trajectory in `B` is surjective. Then the continuation matrix of the data `(J_t, 0, H_t)`, which do
-not depend on `s`, is the identity matrix. -/
+be smooth and `J` jointly `C²`, both of period one in time, with `J` compatible with `ω` and the
+suspended vector field of `H` globally Lipschitz, and let the one-periodic orbits of `H` in the set
+`B` be nondegenerate. Suppose that the linearized operator on `W^{1,2}` of every nonstationary
+connecting trajectory in `B` is surjective. Then the continuation matrix of the data
+`(J_t, 0, H_t)`, which do not depend on `s`, is the identity matrix. -/
 theorem continuationMatrix_comp_snd_eq_one {hH₀ hH₁ : ContDiff ℝ 2 (uncurry H)} :
     ω.continuationMatrix (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) hH₀ hH₁ B = 1 := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
@@ -449,7 +449,7 @@ theorem continuationMatrix_comp_snd_eq_one {hH₀ hH₁ : ContDiff ℝ 2 (uncurr
       (hu : ω.IsConnectingTrajectory H J B x y u) (s t : ℝ) : u (s, t) = u (0, t) := by
     by_contra hne
     exact (lt_add_one _).not_ge ((hu.orbitConleyZehnderIndex_add_one_le ⟨s, t, hne⟩ hω
-      (hH.of_le (hle (n := 3))) hHper (hJ.of_le (hle (n := 2))) hJper hB hJc hL
+      (hH.of_le (hle (n := 3))) hHper hJ hJper hJc hL
       (periodicOrbitsIn.hasDerivAt x) (hndw x) (periodicOrbitsIn.hasDerivAt y) (hndw y)
       (hreg _ _ u hu ⟨s, t, hne⟩)).trans_eq hxy.symm)
   ext x y
@@ -487,7 +487,7 @@ theorem continuationMatrix_continuationHomotopy_self {J₀ : AlmostComplexStruct
       (continuationHomotopy H H) hH₀ hH₁ B = 1 := by
   rw [continuationHomotopy_self, show continuationAlmostComplex h₀ J J hJ₀ hJ₁ = fun z ↦ J z.2 from
     funext fun z ↦ funext (continuationAlmostComplex_self h₀ z)]
-  exact continuationMatrix_comp_snd_eq_one hω hH hHper hJ hJper hB hJc hL hnd hreg
+  exact continuationMatrix_comp_snd_eq_one hω hH hHper hJ hJper hJc hL hnd hreg
 
 end Constant
 

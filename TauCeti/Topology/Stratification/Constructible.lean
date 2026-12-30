@@ -21,6 +21,9 @@ satisfy `P`.
 ## Main declarations
 
 * `TauCeti.HasConstructibleStratification`: the predicate.
+* `TauCeti.HasConstructibleStratification.of_finite`: a partition indexed by any finite type
+  gives a constructible stratification when each piece is constructible, locally closed, and
+  satisfies the property.
 * `TauCeti.hasConstructibleStratification_iff_exists_fin`: the same condition for families indexed
   by `Fin n`, whose members may be empty.
 * `TauCeti.FiniteStratification.isConstructible_and_of_le`: for a property that passes to smaller
@@ -74,6 +77,17 @@ theorem hasConstructibleStratification_iff_exists_fin :
     · intro s hs
       obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 (FiniteStratification.mem_ofErase_parts.1 hs).2
       exact ⟨(hZ i).1, hP i⟩
+
+/-- A finite partition into constructible locally closed sets satisfying `P` gives a
+constructible stratification with property `P`. -/
+theorem HasConstructibleStratification.of_finite {ι : Type*} [Finite ι] {Z : ι → Set X}
+    (hZ : ∀ i, IsConstructible (Z i) ∧ IsLocallyClosed (Z i))
+    (hd : Pairwise (Disjoint on Z)) (hU : ⋃ i, Z i = univ)
+    (hP : ∀ i, P (Z i)) : HasConstructibleStratification P :=
+  let ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  hasConstructibleStratification_iff_exists_fin.2 ⟨n, Z ∘ e.symm, fun _ ↦ hZ _,
+    hd.comp_of_injective e.symm.injective,
+    (e.symm.surjective.iUnion_comp Z).trans hU, fun _ ↦ hP _⟩
 
 /-- **Refinement of a witness.** If the strata of `T` satisfy a property `P` that passes to smaller
 subsets, and `S` is a refinement of `T` with constructible strata, then `S` witnesses
