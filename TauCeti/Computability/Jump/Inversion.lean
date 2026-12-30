@@ -657,7 +657,7 @@ theorem exists_turingReducible_jump_jump_turingEquivalent {Z J : Set ℕ}
     shoenfield_jump_turingReducible hF hf_comp hf hJ',
     shoenfield_turingReducible_jump hf⟩
   exact TauCeti.turingReducible_bitLimit_of_computableIn (shoenfield_prefix F)
-    (TauCeti.exists_lt_length_of_lt_succ (shoenfield_length_lt F))
+    (fun x => ⟨x + 1, (Nat.lt_succ_self x).trans_le (shoenfield_le_length F (x + 1))⟩)
     (Primrec.fst.computableIn.comp (computableIn_shoenfieldState hF))
 
 end Shoenfield

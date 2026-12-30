@@ -97,7 +97,6 @@ This file develops the three components of that finite-extension machinery:
   `TauCeti.Oracle.Single.Code.rePred_exists_isSome_evaln_bitAnswers`: effectivity of
   convergent-extension search and of halting against a fixed string.
 * `TauCeti.dom_bitChainOracle_iff`, `TauCeti.dom_bitChainOracle_eq_univ_iff`,
-  `TauCeti.exists_lt_length_of_lt_succ`,
   `TauCeti.bitChainOracle_eq_oracle_bitLimit`, `TauCeti.forall_extendsBits_iff_eq_bitLimit`,
   `TauCeti.recursiveIn_bitChainOracle`, `TauCeti.turingReducible_bitLimit_of_computableIn`:
   totality, uniqueness, and Turing reducibility of the limit of a coherent covering bit chain.
@@ -802,12 +801,6 @@ iff every coordinate is covered at some stage. -/
 theorem dom_bitChainOracle_eq_univ_iff {σs : ℕ → List Bool} :
     PFun.Dom (bitChainOracle σs) = Set.univ ↔ ∀ x, ∃ s, x < (σs s).length := by
   simp only [Set.eq_univ_iff_forall, PFun.Dom, Set.mem_ofPred_eq, dom_bitChainOracle_iff]
-
-/-- Every strictly lengthening sequence of lists eventually exceeds any given length. -/
-theorem exists_lt_length_of_lt_succ {α : Type*} {σs : ℕ → List α}
-    (hlen : ∀ s, (σs s).length < (σs (s + 1)).length) (x : ℕ) :
-    ∃ s, x < (σs s).length :=
-  ⟨x + 1, (Nat.lt_succ_self x).trans_le ((strictMono_nat_of_lt_succ hlen).id_le (x + 1))⟩
 
 /-- **Coherence and totality identify `bitChainOracle σs` with `(bitLimit σs).oracle`.** -/
 theorem bitChainOracle_eq_oracle_bitLimit {σs : ℕ → List Bool}

@@ -10,7 +10,6 @@ public import TauCeti.Computability.Primrec.Pairing
 public import TauCeti.Computability.Priority.Initialization
 public import TauCeti.Computability.SingleOracle.Stage
 import TauCeti.Computability.Primrec.Bitwise
-import TauCeti.Computability.Primrec.List
 import TauCeti.Data.List.Range
 import Mathlib.Data.List.MinMax
 

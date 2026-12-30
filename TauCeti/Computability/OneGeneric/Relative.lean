@@ -251,8 +251,9 @@ theorem exists_isOneGenericRelative_turingReducible_of_prefix {Z : Set ℕ} {g :
     List.prefix_append _ _
   have hpref : ∀ s, stage s <+: stage (s + 1) := fun s =>
     ((hmeet s _).trans (hext s _)).trans (hext_stage s)
-  have hcovers := TauCeti.exists_lt_length_of_lt_succ (σs := stage) fun s =>
-    ((hmeet s _).trans (hext s _)).length_le.trans_lt (by simp [stage])
+  have hcovers (x : ℕ) : ∃ s, x < (stage s).length :=
+    ⟨x + 1, (Nat.lt_succ_self x).trans_le ((strictMono_nat_of_lt_succ fun s =>
+      ((hmeet s _).trans (hext s _)).length_le.trans_lt (by simp [stage])).id_le (x + 1))⟩
   have hlimit := TauCeti.extendsBits_bitLimit hpref
   refine ⟨TauCeti.bitLimit stage,
     isOneGenericRelative_bitLimit hmeet hW fun s => (hext s _).trans (hext_stage s), ?_,
@@ -287,8 +288,9 @@ theorem exists_isOneGenericRelative_turingJoin_jump_turingEquivalent {Z D : Set 
   have hstage : ∀ s, meet s (stage s) <+: stage (s + 1) := fun s =>
     hstage_succ s ▸ List.prefix_append _ _
   have hpref : ∀ s, stage s <+: stage (s + 1) := fun s => (hmeet s _).trans (hstage s)
-  have hcovers := TauCeti.exists_lt_length_of_lt_succ (σs := stage) fun s =>
-    (hmeet s _).length_le.trans_lt (by simp [hstage_succ])
+  have hcovers (x : ℕ) : ∃ s, x < (stage s).length :=
+    ⟨x + 1, (Nat.lt_succ_self x).trans_le ((strictMono_nat_of_lt_succ fun s =>
+      (hmeet s _).length_le.trans_lt (by simp [hstage_succ])).id_le (x + 1))⟩
   set G := TauCeti.bitLimit stage
   have hcode : ∀ s, (meet s (stage s)).length ∈ G ↔ s ∈ D := fun s => by
     have h := TauCeti.extendsBits_bitLimit hpref (s + 1)

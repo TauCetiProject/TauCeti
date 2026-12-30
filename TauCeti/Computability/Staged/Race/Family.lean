@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.RecursiveIn
-import TauCeti.Computability.Primrec.List
+import TauCeti.Data.List.Range
 
 /-!
 # Earliest-discovery races of finite families
@@ -90,22 +90,11 @@ the discoveries at that stage. -/
 theorem raceFamily_eq_some_iff :
     raceFamily D s = some (i, a) ↔ ∃ t ≤ s, D i t = some a ∧
       (∀ u < t, ∀ j, D j u = none) ∧ (∀ j < i, D j t = none) := by
-  induction s with
-  | zero => simp [raceFamily, firstAt_eq_some_iff]
-  | succ s ih =>
-    have hstep : raceFamily D (s + 1) = (raceFamily D s <|> firstAt D (s + 1)) := by
-      unfold raceFamily
-      rw [List.range_succ, List.findSome?_append, List.findSome?_singleton]
-      simp only [Option.orElse_eq_orElse, Option.orElse_eq_or]
-    rw [hstep, Option.orElse_eq_some, ih, raceFamily_eq_none_iff, firstAt_eq_some_iff]
-    constructor
-    · rintro (⟨t, ht, ha, hbefore, htie⟩ | ⟨hbefore, ha, htie⟩)
-      · exact ⟨t, ht.trans s.le_succ, ha, hbefore, htie⟩
-      · exact ⟨s + 1, le_rfl, ha, fun u hu => hbefore u (Nat.le_of_lt_succ hu), htie⟩
-    · rintro ⟨t, ht, ha, hbefore, htie⟩
-      rcases Nat.le_succ_iff.1 ht with hts | rfl
-      · exact Or.inl ⟨t, hts, ha, hbefore, htie⟩
-      · exact Or.inr ⟨fun u hu => hbefore u (Nat.lt_succ_of_le hu), ha, htie⟩
+  simp only [raceFamily, List.findSome?_range_eq_some, Nat.lt_succ_iff,
+    firstAt_eq_some_iff, firstAt_eq_none_iff]
+  exact exists_congr fun _ => and_congr_right fun _ =>
+    ⟨fun ⟨⟨ha, htie⟩, hbefore⟩ => ⟨ha, hbefore, htie⟩,
+     fun ⟨ha, hbefore, htie⟩ => ⟨⟨ha, htie⟩, hbefore⟩⟩
 
 /-- A discovered result, including its index, persists at every later stage. -/
 theorem raceFamily_mono {w : Fin k × α} (hst : s ≤ t) (h : raceFamily D s = some w) :
@@ -159,24 +148,7 @@ theorem computableIn₂_raceFamily {γ : Type*} [Primcodable α] [Primcodable γ
     tag.computableIn.comp (hD.pair ComputableIn.snd)
   have hrow : ComputableIn₂ G fun x t => firstAt (D x) t :=
     (hfind (List.finRange k)).option_bind htag
-  have hrows : ComputableIn₂ G fun x s =>
-      (List.range (s + 1)).map (firstAt (D x)) :=
-    hrow.list_range_map.comp
-      (ComputableIn.fst.pair (Primrec.succ.computableIn.comp ComputableIn.snd))
-  have hfirst : Primrec fun L : List (Option (Fin k × α)) => (L.find? Option.isSome).bind id :=
-    (Primrec.option_bind₁ Primrec.id).comp
-      (Primrec.list_find? Primrec.id (Primrec.option_isSome.comp Primrec.snd).to₂)
-  refine (hfirst.computableIn.comp hrows).of_eq fun ⟨x, s⟩ => ?_
-  simp only [Part.some_inj, raceFamily]
-  have hmap := List.findSome?_map (p := id) (f := firstAt (D x)) (l := List.range (s + 1))
-  rw [Function.id_comp] at hmap
-  rw [← hmap]
-  generalize (List.range (s + 1)).map (firstAt (D x)) = L
-  induction L with
-  | nil => rfl
-  | cons o L ih =>
-    cases o with
-    | none => simpa only [List.find?_cons, Option.isSome_none, List.findSome?_cons, id_eq] using ih
-    | some _ => rfl
+  exact hrow.list_range_findSome?.comp
+    (ComputableIn.fst.pair (Primrec.succ.computableIn.comp ComputableIn.snd))
 
 end TauCeti.Staged
