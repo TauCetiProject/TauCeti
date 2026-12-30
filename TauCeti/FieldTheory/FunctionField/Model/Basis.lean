@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.WeilDivisor.LinearSystem.FixedPart
 public import TauCeti.FieldTheory.FunctionField.Consequences.BasePointFree
 public import TauCeti.FieldTheory.FunctionField.Model.Basic
-import TauCeti.AlgebraicGeometry.WeilDivisor.LinearSystem.Addition
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -41,49 +40,15 @@ model divisor is equivalent to base-point-freeness. -/
 theorem divisor_eq_iff_isBasePointFree
     (h : riemannRochSpace (x.divisor hF) = riemannRochSpace D) :
     x.divisor hF = D ↔ D.IsBasePointFree :=
-  ⟨fun he => he ▸ x.isBasePointFree_divisor hF, fun hD =>
-    le_antisymm ((x.isBasePointFree_divisor hF).le_of_riemannRochSpace_le h.le)
-      (hD.le_of_riemannRochSpace_le h.ge)⟩
+  (x.isBasePointFree_divisor hF).eq_iff_isBasePointFree h
 
 /-- The base divisor removed by the model is the fixed part of the complete linear system,
 the greatest divisor contained in every effective representative of the class. -/
 theorem sub_divisor_eq_fixedPart
     (h : riemannRochSpace (x.divisor hF) = riemannRochSpace D) :
     D - x.divisor hF = WeilDivisor.fixedPart ((Place.orderSystem hF).completeLinearSystem D)
-      (fun _ => (Place.orderSystem hF).nonneg_of_mem_completeLinearSystem) := by
-  let S := Place.orderSystem hF
-  have hmem (z : Fˣ) (hz : (z : F) ∈ riemannRochSpace D) :
-      Divisor.principal hF z + D ∈ S.completeLinearSystem D := by
-    have he : 0 ≤ D + S.principalDivisor (Additive.ofMul z) := by
-      rw [Divisor.principalDivisor_eq, toMul_ofMul, add_comm]
-      exact (mem_riemannRochSpace_units_iff hF).mp hz
-    simpa only [S, Divisor.principalDivisor_eq, toMul_ofMul, add_comm D] using
-      S.add_principalDivisor_mem_completeLinearSystem D (Additive.ofMul z) he
-  have hcoords := fun i => h.le (x.coords_mem_riemannRochSpace hF i)
-  obtain ⟨j, hj⟩ := Function.ne_iff.mp x.coords_ne_zero
-  have hne : (S.completeLinearSystem D).Nonempty :=
-    ⟨_, hmem (Units.mk0 _ hj) (hcoords j)⟩
-  apply le_antisymm
-  · rw [WeilDivisor.le_fixedPart_iff hne]
-    intro E hE
-    obtain ⟨he, z, hz⟩ := S.mem_completeLinearSystem_iff_exists_principalDivisor.mp hE
-    rw [Divisor.principalDivisor_eq, add_comm] at hz
-    rw [hz] at he ⊢
-    have hzD := (mem_riemannRochSpace_units_iff hF (z := z.toMul) (D := D)).mpr he
-    have hzX := h.ge hzD
-    rw [mem_riemannRochSpace_units_iff hF] at hzX
-    exact sub_le_iff_le_add.mpr (by rw [add_right_comm]; exact le_add_of_nonneg_left hzX)
-  · rw [le_sub_comm, divisor_le_iff]
-    intro i
-    by_cases hi : x.coords i = 0
-    · rw [hi]
-      exact zero_mem _
-    let z := Units.mk0 _ hi
-    have hle := WeilDivisor.fixedPart_le (fun _ => S.nonneg_of_mem_completeLinearSystem)
-      (hmem z (hcoords i))
-    apply (mem_riemannRochSpace_units_iff hF (z := z)).mpr
-    rw [← add_sub_assoc, sub_nonneg]
-    exact hle
+      (fun _ => (Place.orderSystem hF).nonneg_of_mem_completeLinearSystem) :=
+  (x.isBasePointFree_divisor hF).sub_eq_fixedPart hF h
 
 section Basis
 

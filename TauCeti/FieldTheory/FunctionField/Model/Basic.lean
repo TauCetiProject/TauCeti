@@ -222,11 +222,7 @@ instance : SMul (GL (Fin (n + 1)) k) (Model k F n) where
   smul B y := by
     let C := GeneralLinearGroup.map (algebraMap k F) B
     refine ⟨B.val.map (algebraMap k F) *ᵥ y.coords, ?_, ?_⟩
-    · have hC : C.val = B.val.map (algebraMap k F) := by
-        ext i j
-        exact GeneralLinearGroup.map_apply _ i j B
-      rw [← hC]
-      simpa only [mulVec_zero] using (mulVec_injective_of_isUnit C.isUnit).ne y.coords_ne_zero
+    · exact (smul_ne_zero_iff_ne C).mpr y.coords_ne_zero
     · rw [← TauCeti.IntermediateField.adjoin_div_span_range,
         GeneralLinearGroup.span_range_map_mulVec, ← coordSpan_eq]
       exact y.adjoin_div_coordSpan
