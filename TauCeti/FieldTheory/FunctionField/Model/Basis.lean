@@ -28,62 +28,27 @@ open AlgebraicGeometry _root_.IntermediateField
 variable {k F : Type*} [Field k] [Field F] [Algebra k F] {n : ℕ}
   (hF : IsFunctionField k F) (x : Model k F n) {D : Divisor k F}
 
-/-- The coordinates of a complete model span all sections of its divisor. -/
-def IsComplete : Prop := x.coordSpan = riemannRochSpace (x.divisor hF)
-
-theorem isComplete_iff : x.IsComplete hF ↔ x.coordSpan = riemannRochSpace (x.divisor hF) :=
-  Iff.rfl
-
-/-- Common rescaling preserves completeness by transporting both spaces of sections. -/
-theorem IsComplete.smul {x : Model k F n} {hF : IsFunctionField k F}
-    (hx : x.IsComplete hF) (c : Fˣ) : (c • x).IsComplete hF := by
-  rw [isComplete_iff, coordSpan_smul, (x.isComplete_iff hF).mp hx, divisor_smul]
-  apply SetLike.coe_injective
-  rw [Submodule.coe_pointwise_smul, ← Set.image_smul]
-  simpa only [smul_eq_mul, div_eq_inv_mul, Units.val_inv_eq_inv_val, inv_inv, Divisor.principal_inv,
-    sub_eq_add_neg] using image_div_riemannRochSpace hF c⁻¹ (x.divisor hF)
-
-@[simp]
-theorem isComplete_smul_iff (c : Fˣ) : (c • x).IsComplete hF ↔ x.IsComplete hF :=
-  ⟨fun h => by simpa only [inv_smul_smul] using h.smul c⁻¹, fun h => h.smul c⟩
-
-open scoped MatrixGroups in
-@[simp]
-theorem isComplete_smul_matrix_iff (A : GL (Fin (n + 1)) k) :
-    (A • x).IsComplete hF ↔ x.IsComplete hF := by
-  rw [isComplete_iff, coordSpan_smul_matrix, divisor_smul_matrix, isComplete_iff]
-
 /-- A model divisor has no base points, even when the coordinates span a proper subsystem. -/
+@[simp]
 theorem isBasePointFree_divisor : (x.divisor hF).IsBasePointFree := by
-  rw [Divisor.isBasePointFree_iff]
+  rw [Divisor.isBasePointFree_iff_forall_exists_ord_eq hF]
   intro P
-  have hle := riemannRochSpace_mono (sub_le_self (x.divisor hF) (WeilDivisor.ofPoint_nonneg P))
-  rw [Divisor.dim_lt_dim_iff_riemannRochSpace_lt hF hle]
-  refine lt_of_le_not_ge hle fun h => ?_
-  have hsub := (x.divisor_le_iff hF).mpr fun i => h (x.coords_mem_riemannRochSpace hF i)
-  have hc := WeilDivisor.le_iff.mp hsub P
-  rw [WeilDivisor.coeff_sub, WeilDivisor.coeff_ofPoint_self] at hc
-  omega
+  obtain ⟨i, hi, hord⟩ := x.exists_coord_ord_eq hF P
+  exact ⟨_, x.coords_mem_riemannRochSpace hF i, hi, hord⟩
 
-/-- If the coordinates span the sections of `D`, removing its base divisor leaves the
-space of sections unchanged. -/
-theorem isComplete_of_coordSpan_eq (h : x.coordSpan = riemannRochSpace D) :
-    x.IsComplete hF := by
-  have hle : x.divisor hF ≤ D := (x.divisor_le_iff hF).mpr (x.coordSpan_le_iff.mp h.le)
-  exact (x.isComplete_iff hF).mpr (le_antisymm (x.coordSpan_le_riemannRochSpace hF)
-    ((riemannRochSpace_mono hle).trans h.ge))
-
-/-- The divisor cut out by a spanning family coincides with the original divisor precisely
-when the complete linear system has no base points. -/
-theorem divisor_eq_iff_isBasePointFree (h : x.coordSpan = riemannRochSpace D) :
-    x.divisor hF = D ↔ D.IsBasePointFree := by
-  refine ⟨fun he => he ▸ x.isBasePointFree_divisor hF, fun hD => ?_⟩
-  exact le_antisymm ((x.divisor_le_iff hF).mpr (x.coordSpan_le_iff.mp h.le))
-    (hD.le_of_riemannRochSpace_le (h.ge.trans (x.coordSpan_le_riemannRochSpace hF)))
+/-- Among divisors with the same sections as the model divisor, equality with the
+model divisor is equivalent to base-point-freeness. -/
+theorem divisor_eq_iff_isBasePointFree
+    (h : riemannRochSpace (x.divisor hF) = riemannRochSpace D) :
+    x.divisor hF = D ↔ D.IsBasePointFree :=
+  ⟨fun he => he ▸ x.isBasePointFree_divisor hF, fun hD =>
+    le_antisymm ((x.isBasePointFree_divisor hF).le_of_riemannRochSpace_le h.le)
+      (hD.le_of_riemannRochSpace_le h.ge)⟩
 
 /-- The base divisor removed by the model is the fixed part of the complete linear system,
 the greatest divisor contained in every effective representative of the class. -/
-theorem sub_divisor_eq_fixedPart (h : x.coordSpan = riemannRochSpace D) :
+theorem sub_divisor_eq_fixedPart
+    (h : riemannRochSpace (x.divisor hF) = riemannRochSpace D) :
     D - x.divisor hF = WeilDivisor.fixedPart ((Place.orderSystem hF).completeLinearSystem D)
       (fun _ => (Place.orderSystem hF).nonneg_of_mem_completeLinearSystem) := by
   let S := Place.orderSystem hF
@@ -94,7 +59,7 @@ theorem sub_divisor_eq_fixedPart (h : x.coordSpan = riemannRochSpace D) :
       exact (mem_riemannRochSpace_units_iff hF).mp hz
     simpa only [S, Divisor.principalDivisor_eq, toMul_ofMul, add_comm D] using
       S.add_principalDivisor_mem_completeLinearSystem D (Additive.ofMul z) he
-  have hcoords := x.coordSpan_le_iff.mp h.le
+  have hcoords := fun i => h.le (x.coords_mem_riemannRochSpace hF i)
   obtain ⟨j, hj⟩ := Function.ne_iff.mp x.coords_ne_zero
   have hne : (S.completeLinearSystem D).Nonempty :=
     ⟨_, hmem (Units.mk0 _ hj) (hcoords j)⟩
@@ -105,7 +70,7 @@ theorem sub_divisor_eq_fixedPart (h : x.coordSpan = riemannRochSpace D) :
     rw [Divisor.principalDivisor_eq, add_comm] at hz
     rw [hz] at he ⊢
     have hzD := (mem_riemannRochSpace_units_iff hF (z := z.toMul) (D := D)).mpr he
-    have hzX := x.coordSpan_le_riemannRochSpace hF (h.ge hzD)
+    have hzX := h.ge hzD
     rw [mem_riemannRochSpace_units_iff hF] at hzX
     exact sub_le_iff_le_add.mpr (by rw [add_right_comm]; exact le_add_of_nonneg_left hzX)
   · rw [le_sub_comm, divisor_le_iff]
@@ -132,7 +97,7 @@ noncomputable def ofBasis : Model k F n where
   coords i := b i
   coords_ne_zero := fun he => b.ne_zero 0 (Submodule.coe_eq_zero.mp (congrFun he 0))
   generates := by
-    rw [← adjoin_div_span_range, b.span_range_coe]
+    rw [← TauCeti.IntermediateField.adjoin_div_span_range, b.span_range_coe]
     exact hg
 
 @[simp]
@@ -144,6 +109,7 @@ theorem coordSpan_ofBasis : (ofBasis D b hg).coordSpan = riemannRochSpace D := b
   rw [coordSpan_eq, funext (coords_ofBasis D b hg), b.span_range_coe]
 
 /-- A basis gives a complete model even if the original divisor has base points. -/
+@[simp]
 theorem isComplete_ofBasis : (ofBasis D b hg).IsComplete hF :=
   (ofBasis D b hg).isComplete_of_coordSpan_eq hF (coordSpan_ofBasis D b hg)
 

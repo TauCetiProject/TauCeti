@@ -65,18 +65,18 @@ theorem vecMul_ne_zero (g : GL n R) {v : n → R} (hv : v ≠ 0) : v ᵥ* (g : M
 
 /-- A change of coordinates over the base ring preserves the span of the entries of a
 vector with coefficients in an algebra. -/
-theorem span_range_map_mulVec {K L : Type*} [CommRing K] [CommRing L] [Algebra K L]
+theorem span_range_map_mulVec {K L : Type*} [CommSemiring K] [Semiring L] [Algebra K L]
     (g : GL n K) (v : n → L) :
-    Submodule.span K (Set.range ((map (algebraMap K L) g).val *ᵥ v)) =
+    Submodule.span K (Set.range (g.val.map (algebraMap K L) *ᵥ v)) =
       Submodule.span K (Set.range v) := by
   have h := congrArg (Submodule.map (Fintype.linearCombination K v)) g.span_range_row_eq_top
   rw [Submodule.map_span, ← Set.range_comp, Submodule.map_top,
     Fintype.range_linearCombination] at h
   have he : Fintype.linearCombination K v ∘ g.val.row =
-      (map (algebraMap K L) g).val *ᵥ v := by
+      g.val.map (algebraMap K L) *ᵥ v := by
     funext i
     simp only [Function.comp_apply, Fintype.linearCombination_apply, Algebra.smul_def,
-      mulVec, dotProduct, GeneralLinearGroup.map_apply, Matrix.row_apply]
+      mulVec, dotProduct, Matrix.map_apply, Matrix.row_apply]
   rwa [he] at h
 
 /-- The coordinates of `A • v`, for `A ∈ GL₂(R)` and a vector `v ∈ R²`. This is the `GL₂` version

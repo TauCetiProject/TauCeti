@@ -17,7 +17,9 @@ one test birationality using any spanning family of a linear system.
 
 public section
 
-namespace IntermediateField
+open IntermediateField
+
+namespace TauCeti.IntermediateField
 
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
@@ -34,8 +36,8 @@ theorem adjoin_div_span_range {ι : Type*} (v : ι → F) :
     refine (Submodule.image_span_subset (LinearMap.mulRight k b⁻¹) (Set.range v)
       E.toSubalgebra.toSubmodule).mpr ?_ ⟨a, ha, rfl⟩
     rintro _ ⟨i, rfl⟩
-    change v i * b⁻¹ ∈ E
-    rw [← div_eq_mul_inv]
+    rw [LinearMap.mulRight_apply, Subalgebra.mem_toSubmodule,
+      IntermediateField.mem_toSubalgebra, ← div_eq_mul_inv]
     exact h i
   have hgen (i j) : v i / v j ∈ E := by
     by_cases hj : v j = 0
@@ -53,4 +55,4 @@ theorem adjoin_div_span_range {ι : Type*} (v : ι → F) :
     exact ⟨_, Submodule.subset_span (Set.mem_range_self i), _,
       Submodule.subset_span (Set.mem_range_self j), hj, rfl⟩
 
-end IntermediateField
+end TauCeti.IntermediateField

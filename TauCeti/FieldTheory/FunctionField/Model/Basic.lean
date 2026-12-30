@@ -52,6 +52,9 @@ def coordSpan (x : Model k F n) : Submodule k F :=
 theorem coordSpan_eq (x : Model k F n) :
     x.coordSpan = Submodule.span k (Set.range x.coords) := (rfl)
 
+instance (x : Model k F n) : Module.Finite k x.coordSpan :=
+  Module.Finite.span_of_finite k (Set.finite_range x.coords)
+
 theorem coordSpan_le_iff (x : Model k F n) {V : Submodule k F} :
     x.coordSpan ≤ V ↔ ∀ i, x.coords i ∈ V := by
   rw [coordSpan_eq, Submodule.span_le, Set.range_subset_iff]
@@ -75,11 +78,10 @@ open Classical in
 /-- The least divisor whose Riemann–Roch space contains the coordinates. Zero coordinates
 impose no constraint, even when the divisor has negative coefficients. -/
 def divisor : Divisor k F :=
-  (Finset.univ.filter fun i => x.coords i ≠ 0).sup'
-    (by
-      obtain ⟨i, hi⟩ := Function.ne_iff.mp x.coords_ne_zero
-      exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩)
-    fun i => if h : x.coords i = 0 then 0 else -Divisor.principal hF (Units.mk0 _ h)
+  letI : Nonempty (Function.support x.coords) :=
+    (Function.support_nonempty_iff.mpr x.coords_ne_zero).to_subtype
+  Finset.univ.sup' Finset.univ_nonempty fun i : Function.support x.coords =>
+    -Divisor.principal hF (Units.mk0 _ i.property)
 
 /-- The universal property of the model divisor. -/
 theorem divisor_le_iff {D : Divisor k F} :
@@ -95,15 +97,27 @@ theorem divisor_le_iff {D : Divisor k F} :
     by_cases hi : x.coords i = 0
     · rw [hi]
       exact zero_mem _
-    exact (hmem i hi).mp (by simpa only [dite_eq_right hi] using h i (by simp [hi]))
-  · intro h i hi
-    have hi' := (Finset.mem_filter.mp hi).2
-    rw [dite_eq_right hi']
-    exact (hmem i hi').mpr (h i)
+    exact (hmem i hi).mp (h ⟨i, hi⟩ (Finset.mem_univ _))
+  · intro h i _
+    exact (hmem i.val i.property).mpr (h i.val)
 
 theorem coords_mem_riemannRochSpace (i) :
     x.coords i ∈ riemannRochSpace (x.divisor hF) :=
   (x.divisor_le_iff hF).mp le_rfl i
+
+open AlgebraicGeometry in
+/-- At each place some nonzero coordinate attains the order prescribed by the divisor. -/
+theorem exists_coord_ord_eq (P : Place k F) :
+    ∃ i, x.coords i ≠ 0 ∧ P.ord (x.coords i) = -(x.divisor hF).coeff P := by
+  have hn : ¬ x.divisor hF ≤ x.divisor hF - WeilDivisor.ofPoint P := by
+    intro h
+    have hc := WeilDivisor.le_iff.mp h P
+    rw [WeilDivisor.coeff_sub, WeilDivisor.coeff_ofPoint_self] at hc
+    omega
+  rw [divisor_le_iff, not_forall] at hn
+  obtain ⟨i, hi⟩ := hn
+  exact ⟨i, fun he => hi (by rw [he]; exact zero_mem _),
+    Divisor.ord_eq_neg_coeff_of_not_mem_sub_ofPoint (x.coords_mem_riemannRochSpace hF i) hi⟩
 
 /-- The degree of the model is the degree of its bounding divisor. -/
 def degree : ℤ := Divisor.degree (x.divisor hF)
@@ -147,9 +161,8 @@ instance : SMul Fˣ (Model k F n) where
 @[simp]
 theorem coords_smul (c : Fˣ) : (c • x).coords = (c : F) • x.coords := (rfl)
 
-instance : MulAction Fˣ (Model k F n) where
-  one_smul y := by ext i; simp
-  mul_smul a b y := by ext i; simp [mul_assoc]
+instance : MulAction Fˣ (Model k F n) :=
+  Function.Injective.mulAction Model.coords (fun _ _ h => Model.ext h) (fun _ _ => rfl)
 
 open scoped Pointwise in
 /-- Rescaling transports the coordinate span by multiplication. -/
@@ -186,7 +199,7 @@ theorem coordSpan_le_riemannRochSpace :
 theorem adjoin_div_coordSpan :
     adjoin k {z : F | ∃ a ∈ x.coordSpan,
       ∃ b ∈ x.coordSpan, b ≠ 0 ∧ z = a / b} = ⊤ := by
-  rw [coordSpan_eq, adjoin_div_span_range, x.generates]
+  rw [coordSpan_eq, TauCeti.IntermediateField.adjoin_div_span_range, x.generates]
 
 /-- Every model with the same coordinate span has the same divisor. -/
 theorem divisor_eq_of_coordSpan_eq {m : ℕ} {y : Model k F m} (h : x.coordSpan = y.coordSpan) :
@@ -208,23 +221,31 @@ variable (A : GL (Fin (n + 1)) k)
 instance : SMul (GL (Fin (n + 1)) k) (Model k F n) where
   smul B y := by
     let C := GeneralLinearGroup.map (algebraMap k F) B
-    refine ⟨C.val *ᵥ y.coords, ?_, ?_⟩
-    · simpa only [mulVec_zero] using (mulVec_injective_of_isUnit C.isUnit).ne y.coords_ne_zero
-    · rw [← adjoin_div_span_range, GeneralLinearGroup.span_range_map_mulVec,
-        adjoin_div_span_range, y.generates]
+    refine ⟨B.val.map (algebraMap k F) *ᵥ y.coords, ?_, ?_⟩
+    · have hC : C.val = B.val.map (algebraMap k F) := by
+        ext i j
+        exact GeneralLinearGroup.map_apply _ i j B
+      rw [← hC]
+      simpa only [mulVec_zero] using (mulVec_injective_of_isUnit C.isUnit).ne y.coords_ne_zero
+    · rw [← TauCeti.IntermediateField.adjoin_div_span_range,
+        GeneralLinearGroup.span_range_map_mulVec, ← coordSpan_eq]
+      exact y.adjoin_div_coordSpan
 
 @[simp]
 theorem coords_smul_matrix :
-    (A • x).coords = (GeneralLinearGroup.map (algebraMap k F) A).val *ᵥ x.coords := (rfl)
+    (A • x).coords = A.val.map (algebraMap k F) *ᵥ x.coords := (rfl)
 
-instance : MulAction (GL (Fin (n + 1)) k) (Model k F n) where
-  one_smul y := by apply Model.ext; simp
-  mul_smul B C y := by apply Model.ext; simp [mulVec_mulVec]
+instance : MulAction (GL (Fin (n + 1)) k) (Model k F n) :=
+  letI : MulAction (GL (Fin (n + 1)) k) (Fin (n + 1) → F) :=
+    MulAction.compHom (Fin (n + 1) → F) (GeneralLinearGroup.map (algebraMap k F))
+  -- The transported action multiplies by the matrix obtained by mapping each entry.
+  Function.Injective.mulAction Model.coords (fun _ _ h => Model.ext h) (fun _ _ => rfl)
 
 /-- Invertible changes of coordinates preserve the linear system. -/
 @[simp]
 theorem coordSpan_smul_matrix : (A • x).coordSpan = x.coordSpan := by
-  rw [coordSpan_eq, coords_smul_matrix, GeneralLinearGroup.span_range_map_mulVec, coordSpan_eq]
+  rw [coordSpan_eq, coords_smul_matrix,
+    GeneralLinearGroup.span_range_map_mulVec, coordSpan_eq]
 
 /-- The model divisor is invariant under linear changes of coordinates. -/
 @[simp]
@@ -236,6 +257,39 @@ theorem degree_smul_matrix : (A • x).degree hF = x.degree hF := by
   rw [degree_eq, divisor_smul_matrix, degree_eq]
 
 end ChangeCoords
+
+/-- The coordinates of a complete model span all sections of its divisor. -/
+def IsComplete : Prop := x.coordSpan = riemannRochSpace (x.divisor hF)
+
+theorem isComplete_iff : x.IsComplete hF ↔ x.coordSpan = riemannRochSpace (x.divisor hF) :=
+  Iff.rfl
+
+/-- Common rescaling preserves completeness by transporting both spaces of sections. -/
+theorem IsComplete.smul {x : Model k F n} {hF : IsFunctionField k F}
+    (hx : x.IsComplete hF) (c : Fˣ) : (c • x).IsComplete hF := by
+  rw [isComplete_iff, coordSpan_smul, (x.isComplete_iff hF).mp hx, divisor_smul]
+  apply SetLike.coe_injective
+  rw [Submodule.coe_pointwise_smul, ← Set.image_smul]
+  simpa only [smul_eq_mul, div_eq_inv_mul, Units.val_inv_eq_inv_val, inv_inv, Divisor.principal_inv,
+    sub_eq_add_neg] using image_div_riemannRochSpace hF c⁻¹ (x.divisor hF)
+
+@[simp]
+theorem isComplete_smul_iff (c : Fˣ) : (c • x).IsComplete hF ↔ x.IsComplete hF :=
+  ⟨fun h => by simpa only [inv_smul_smul] using h.smul c⁻¹, fun h => h.smul c⟩
+
+open scoped MatrixGroups in
+@[simp]
+theorem isComplete_smul_matrix_iff (A : GL (Fin (n + 1)) k) :
+    (A • x).IsComplete hF ↔ x.IsComplete hF := by
+  rw [isComplete_iff, coordSpan_smul_matrix, divisor_smul_matrix, isComplete_iff]
+
+/-- If the coordinates span the sections of `D`, removing its base divisor leaves the
+space of sections unchanged. -/
+theorem isComplete_of_coordSpan_eq {D : Divisor k F} (h : x.coordSpan = riemannRochSpace D) :
+    x.IsComplete hF := by
+  have hle : x.divisor hF ≤ D := (x.divisor_le_iff hF).mpr (x.coordSpan_le_iff.mp h.le)
+  exact (x.isComplete_iff hF).mpr (le_antisymm (x.coordSpan_le_riemannRochSpace hF)
+    ((riemannRochSpace_mono hle).trans h.ge))
 
 section Line
 
@@ -269,10 +323,18 @@ theorem exists_coords_eq_pair_iff :
   rintro _ ⟨i, j, -, rfl⟩
   exact div_mem (hm i) (hm j)
 
+/-- A generator of a one-variable function field is transcendental over the base field. -/
+private theorem transcendental_generator (ht : k⟮t⟯ = ⊤) (hF : IsFunctionField k F) :
+    Transcendental k t := by
+  have : Algebra.Transcendental k F := Algebra.transcendental_def.mpr hF.exists_transcendental
+  exact transcendental_of_adjoin_simple_eq_top ht
+
 /-- In the affine chart with last coordinate one, the model divisor of the line is
 the pole divisor of its parameter. -/
-theorem divisor_ofGenerator (ht₀ : t ≠ 0) :
-    (ofGenerator t ht).divisor hF = Divisor.poles hF (Units.mk0 t ht₀) := by
+theorem divisor_ofGenerator :
+    (ofGenerator t ht).divisor hF =
+      Divisor.poles hF (Units.mk0 t (by exact (transcendental_generator t ht hF).ne_zero)) := by
+  have ht₀ := (transcendental_generator t ht hF).ne_zero
   have hm := (ofGenerator t ht).coords_mem_riemannRochSpace hF
   rw [coords_ofGenerator] at hm
   apply le_antisymm
@@ -287,9 +349,8 @@ theorem divisor_ofGenerator (ht₀ : t ≠ 0) :
 /-- The projective line has degree one in the coordinates of a field generator. -/
 @[simp]
 theorem degree_ofGenerator : (ofGenerator t ht).degree hF = 1 := by
-  have : Algebra.Transcendental k F := Algebra.transcendental_def.mpr hF.exists_transcendental
-  have htr := transcendental_of_adjoin_simple_eq_top ht
-  rw [degree_eq, divisor_ofGenerator hF t ht htr.ne_zero,
+  have htr := transcendental_generator t ht hF
+  rw [degree_eq, divisor_ofGenerator hF t ht,
     Divisor.degree_poles hF (Units.mk0 t htr.ne_zero) htr, Units.val_mk0]
   exact_mod_cast IntermediateField.finrank_eq_one_iff_eq_top.mpr ht
 
