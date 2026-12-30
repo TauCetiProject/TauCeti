@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Laurent.RatFunc
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
-public import TauCeti.FieldTheory.RatFunc.Mobius
+public import TauCeti.FieldTheory.RatFunc.Mobius.Basic
 public import TauCeti.FieldTheory.RatFunc.Specialization
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial

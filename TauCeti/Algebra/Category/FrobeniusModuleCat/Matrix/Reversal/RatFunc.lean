@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Reversal.Basic
-public import TauCeti.FieldTheory.RatFunc.Mobius
+public import TauCeti.FieldTheory.RatFunc.Mobius.Basic
 
 /-!
 # Spatial reversal of rational matrix difference systems

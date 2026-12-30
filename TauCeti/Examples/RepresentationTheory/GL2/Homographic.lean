@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.FieldTheory.RatFunc.MobiusDerivation
+public import TauCeti.FieldTheory.RatFunc.Mobius.Derivation
 public import TauCeti.RepresentationTheory.GL2.Homographic.WeightTwist
 import Mathlib.Tactic.LinearCombination
 

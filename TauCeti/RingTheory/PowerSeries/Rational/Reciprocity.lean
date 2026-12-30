@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.RatFunc.Mobius
+public import TauCeti.FieldTheory.RatFunc.Mobius.Basic
 public import TauCeti.RingTheory.PowerSeries.Rational.RatFunc
 public import TauCeti.RingTheory.PowerSeries.Reciprocity
 

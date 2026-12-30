@@ -11,7 +11,7 @@ import Mathlib.Tactic.ComputeDegree
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.FieldTheory.RatFunc.LeadingCoeff
-import TauCeti.FieldTheory.RatFunc.Mobius
+import TauCeti.FieldTheory.RatFunc.Mobius.Basic
 
 /-!
 # The exceptional function of the compact-type degeneration

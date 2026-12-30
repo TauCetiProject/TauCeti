@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.RatFunc.Derivation
-public import TauCeti.FieldTheory.RatFunc.Mobius
+public import TauCeti.FieldTheory.RatFunc.Mobius.Basic
 public import TauCeti.RingTheory.Derivation.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.FieldTheory.FunctionField.Differential.Kaehler
