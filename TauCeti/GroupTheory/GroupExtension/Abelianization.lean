@@ -202,6 +202,7 @@ theorem toSplittingModule_mul (e e' : E) :
     ρ_cochain]
   abel
 
+-- Not a `simp` lemma: `Rep.splittingModuleProj_apply` already rewrites the left-hand side.
 /-- The map from a group extension to its splitting module lifts the map `e ↦ [ē] - [1]` to the
 augmentation ideal, for `ē` the image of `e` in `G`. -/
 theorem splittingModuleProj_toSplittingModule (e : E) :
@@ -214,6 +215,7 @@ theorem splittingModuleProj_toSplittingModule (e : E) :
 
 /-- **The norm of the splitting module computes the transfer** of a group extension of a finite
 group. -/
+@[simp]
 theorem norm_toSplittingModule [Fintype G] (e : E) :
     (σ.splittingModule hσ hS).ρ.norm (σ.toSplittingModule hσ hS e) =
       σ.splittingModuleIncl hσ hS (S.transfer e) := by

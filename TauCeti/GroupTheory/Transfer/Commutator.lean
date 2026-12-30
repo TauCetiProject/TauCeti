@@ -11,7 +11,6 @@ import Mathlib.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.GroupTheory.Abelianization.Conjugation
 import TauCeti.RepresentationTheory.Homological.Augmentation.Norm
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.SplittingModule
 
 /-!
@@ -194,7 +193,9 @@ private theorem exists_coboundary_eq_factorSet : ∃ ψ : Group.Abelianization G
       (Rep.splittingModuleIncl (coefficients G) (groupCohomology.H2π _ cocycle)).hom
         (toCoeff (factorSet (σ, τ))) := by
   obtain ⟨ψ, -, hψ⟩ := Rep.exists_cochain_splittingModule (coefficients G) cocycle rfl
-  exact ⟨ψ, fun σ τ ↦ by rw [hψ, groupCohomology.coe_cocyclesOfIsMulCocycle₂]⟩
+  -- A term, because the values of the cocycle do not rewrite in the carrier of `coefficients G`.
+  exact ⟨ψ, fun σ τ ↦ (hψ σ τ).trans <| congrArg _ <|
+    groupCohomology.cocyclesOfIsMulCocycle₂_coe isMulCocycle₂_factorSet (σ, τ)⟩
 
 /-- `G' ⧸ G''` lies in `I_Q B` inside the splitting module `B`. -/
 private theorem incl_mem_coinvariantsKer (a : coefficients G) :

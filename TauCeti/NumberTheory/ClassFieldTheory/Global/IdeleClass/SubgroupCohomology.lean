@@ -48,9 +48,10 @@ private theorem res_ideleClassRep_ρ_apply [FiniteDimensional K L] (S : Subgroup
         Additive (IdeleClassGroup (𝓞 L) L)) =
       (ideleClassRep (fixedField S) L).ρ (subgroupEquivAlgEquiv S σ) (Additive.ofMul c) := by
   -- Both actions are induced by the same automorphism of the ring `L`.
-  have h : (σ : Gal(L/K)) • c = subgroupEquivAlgEquiv S σ • c :=
-    (ideleClass_smul_eq_ideleClassEquiv (σ : Gal(L/K)) c).trans
-      (ideleClass_smul_eq_ideleClassEquiv (subgroupEquivAlgEquiv S σ) c).symm
+  have he : (σ : Gal(L/K)).toRingEquiv = (subgroupEquivAlgEquiv S σ).toRingEquiv :=
+    RingEquiv.ext <| congrFun (coe_subgroupEquivAlgEquiv_apply S σ).symm
+  have h : (σ : Gal(L/K)) • c = subgroupEquivAlgEquiv S σ • c := by
+    rw [ideleClass_smul_eq_ideleClassEquiv, ideleClass_smul_eq_ideleClassEquiv, he]
   rw [Rep.coe_res_obj_ρ', Subgroup.subtype_apply]
   exact (Rep.ofMulDistribMulAction_ρ_apply_apply (σ : Gal(L/K)) (Additive.ofMul c)).trans <|
     (congrArg Additive.ofMul h).trans
