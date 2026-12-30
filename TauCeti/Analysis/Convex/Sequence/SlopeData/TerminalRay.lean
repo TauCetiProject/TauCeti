@@ -353,6 +353,15 @@ theorem expand_toTerminalRay (hd : Filter.EventuallyConst d.slope Filter.atTop) 
   · rw [TerminalRaySlopeData.expand_slope_of_le _ (by omega), toTerminalRay_raySlope]
     exact (d.slope_eq_of_stabilizationIndex_le hd (by omega)).symm
 
+/-- Translating the anchor commutes with terminal-ray normalization. -/
+@[simp]
+theorem toTerminalRay_translate (k : ℕ)
+    (hd : Filter.EventuallyConst (d.translate k).slope Filter.atTop) :
+    (d.translate k).toTerminalRay hd =
+      (d.toTerminalRay (by rwa [← funext (d.translate_slope k)])).translate k := by
+  apply TerminalRaySlopeData.expand_injective
+  rw [expand_toTerminalRay, TerminalRaySlopeData.expand_translate, expand_toTerminalRay]
+
 /-- An infinite unit-slope presentation has normalized finite-prefix-and-ray data
 exactly when its slope sequence is eventually constant. -/
 theorem exists_terminalRay_expand_eq_iff :
