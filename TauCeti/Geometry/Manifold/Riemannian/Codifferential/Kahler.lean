@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.WeilOperator
-public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex.LefschetzConnection
+public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex.Lefschetz.Connection
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Complex
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Commutator
