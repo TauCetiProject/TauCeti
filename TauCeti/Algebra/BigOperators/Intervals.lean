@@ -169,6 +169,8 @@ monoid.
   product over `k < N` of the pairs `f (-k) * f (k + 1)`.
 * `Finset.prod_Icc_neg_natCast_eq_mul_prod_Icc_one_sub`: the product over `Icc (-(N : ℤ)) N` is
   `f (-N)` times the product over `Icc (1 - (N : ℤ)) N`.
+* `Finset.sum_Ioo_sub_add_sum_Ioo`: reflecting the upper tail `(i, n)` of `(0, n)` complements the
+  reflected upper tail `(n - 1 - i, n)`.
 -/
 
 public section
@@ -887,6 +889,18 @@ theorem prod_Icc_neg_natCast_eq_mul_prod_Icc_one_sub {M : Type*} [CommMonoid M] 
     simp only [mem_Icc, mem_insert]
     omega
   rw [h, prod_insert (by simp only [mem_Icc]; omega)]
+
+/-- Reflecting the upper tail `(i, n)` of `(0, n)` complements the reflected upper tail
+`(n - 1 - i, n)`:
+`∑ h ∈ Ioo i n, f (n - h) + ∑ h ∈ Ioo (n - 1 - i) n, f h = ∑ h ∈ Ioo 0 n, f h`. -/
+theorem sum_Ioo_sub_add_sum_Ioo {M : Type*} [AddCommMonoid M] (f : ℕ → M) (i n : ℕ) :
+    ∑ h ∈ Ioo i n, f (n - h) + ∑ h ∈ Ioo (n - 1 - i) n, f h = ∑ h ∈ Ioo 0 n, f h := by
+  rcases lt_or_ge i n with hi | hi
+  · rw [← Ico_add_one_left_eq_Ioo i, sum_Ico_reflect f (i + 1) (Nat.le_succ n),
+      Nat.add_sub_cancel_left, Nat.add_sub_add_right, ← Ico_add_one_left_eq_Ioo (n - 1 - i),
+      show n - 1 - i + 1 = n - i by omega, ← Ico_add_one_left_eq_Ioo 0, zero_add]
+    exact sum_Ico_consecutive f (by omega) (Nat.sub_le n i)
+  · rw [Ioo_eq_empty_of_le hi, sum_empty, zero_add, Nat.sub_eq_zero_of_le (by omega)]
 
 end Finset
 

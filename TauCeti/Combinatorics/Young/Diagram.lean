@@ -60,9 +60,10 @@ has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`), so that Young d
 locally finite order.  Columns are monotone in
 containment as well (`YoungDiagram.colLen_le_of_le`), so the skew diagram `μ / ν` has
 `∑ⱼ (μ'ⱼ - ν'ⱼ)` cells (`YoungDiagram.sum_range_colLen_tsub_colLen`).  Every column of a diagram has
-positive height (`YoungDiagram.card_filter_colLen_eq_zero`), and its columns of height `m + 1`
+positive height (`YoungDiagram.card_filter_colLen_eq_zero`), its columns of height `m + 1`
 are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
-(`YoungDiagram.card_filter_colLen_eq_rowLen_sub`); in particular its columns all have even length
+(`YoungDiagram.card_filter_colLen_eq_rowLen_sub`), and a product over the columns groups by column
+height (`YoungDiagram.prod_colLen_eq_prod_pow`); in particular its columns all have even length
 exactly when its rows come in equal pairs, `μ_(2i+1) = μ_(2i)`
 (`YoungDiagram.forall_even_colLen_iff`).
 
@@ -470,6 +471,18 @@ theorem card_filter_colLen_eq_rowLen_sub (μ : YoungDiagram) (m : ℕ) :
     rw [mem_iff_lt_colLen] at h1' h2'
     have hc : μ.colLen c = m + 1 := by omega
     simpa only [Fin.val_mk] using hc
+
+open Finset in
+/-- Grouping a product over the columns of a Young diagram with fewer than `n` rows by column
+height:
+`∏ j : Fin (μ.rowLen 0), f (μ.colLen j) = ∏ p ∈ range n, f p ^ #{j | μ.colLen j = p}`. -/
+theorem prod_colLen_eq_prod_pow {M : Type*} [CommMonoid M] (μ : YoungDiagram) {n : ℕ}
+    (hμ : μ.colLen 0 < n) (f : ℕ → M) :
+    ∏ j : Fin (μ.rowLen 0), f (μ.colLen j) =
+      ∏ p ∈ range n, f p ^ #{j : Fin (μ.rowLen 0) | μ.colLen j = p} := by
+  rw [← prod_fiberwise_of_maps_to' (t := range n) (g := fun j : Fin (μ.rowLen 0) ↦ μ.colLen j)
+    (fun j _ ↦ mem_range.mpr ((μ.colLen_anti 0 j (Nat.zero_le _)).trans_lt hμ)) f]
+  exact prod_congr rfl fun p _ ↦ prod_const _
 
 open Finset in
 /-- **The columns of a Young diagram all have even length exactly when its rows come in equal

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Staircase
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Fock
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Edge
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Highest.Cyclic
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Fin.StrictAnti
 import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic.Exists
@@ -75,18 +76,6 @@ private theorem card_filter_decide_signs_eq_false :
     #{c : r | decide (O.signs c = 1) = false} = O.negCount := by
   rw [negCount_def, Fintype.card_subtype]
   congr 1; ext c; simp [Int.units_ne_iff_mul_eq_neg_one]
-
-/-- The numbers of basis vectors of `W` of sign `1` and of sign `-1` add up to the rank. -/
-private theorem card_signs_eq_one_add_negCount :
-    Fintype.card {c // O.signs c = 1} + O.negCount = Fintype.card r := by
-  rw [negCount_def, Fintype.card_subtype, Fintype.card_subtype]
-  simpa [Int.units_ne_iff_mul_eq_neg_one] using
-    Finset.card_filter_add_card_filter_not (s := univ) (p := fun c : r ↦ O.signs c = 1)
-
-/-- The gap of the block rule is at least the difference of the ranks. -/
-private theorem sub_le_five_hundred_mul_add_pow_three (a b : ℕ) : a - b ≤ 500 * (a + b) ^ 3 :=
-  ((Nat.sub_le _ _).trans (Nat.le_add_right _ _)).trans
-    ((Nat.le_self_pow (by decide) _).trans (Nat.le_mul_of_pos_left _ (by norm_num)))
 
 open Classical in
 /-- Applying `O.fockMatrix` to the highest vector for `O.paramV` gives the tensor of the
@@ -159,17 +148,8 @@ private theorem isKHighest_fockRowHom_staircaseProd (h : O.FitsParams l) (τ : I
       (Fintype.card r : ℂ) := by
     simpa [Fintype.card_subtype] using
       congrArg (Nat.cast : ℕ → ℂ) O.card_signs_eq_one_add_negCount
-  have hreflect : ∑ j ∈ Ioo (a : ℕ) n, (O.colsMinus τ (n - j) : ℂ) =
-      ∑ j ∈ Ico 1 (n - (a : ℕ)), (O.colsMinus τ j : ℂ) := by
-    rw [← Ico_add_one_left_eq_Ioo,
-      sum_Ico_reflect (fun j ↦ (O.colsMinus τ j : ℂ)) (a + 1) (Nat.le_succ n),
-      Nat.add_sub_cancel_left, Nat.add_sub_add_right]
-  have hsplit : ∑ j ∈ Ico 1 (n - (a : ℕ)), (O.colsMinus τ j : ℂ) +
-      ∑ j ∈ Ioo (n - 1 - (a : ℕ)) n, (O.colsMinus τ j : ℂ) =
-      ∑ j ∈ Ico 1 n, (O.colsMinus τ j : ℂ) := by
-    rw [← Ico_add_one_left_eq_Ioo (n - 1 - (a : ℕ)),
-      show n - 1 - (a : ℕ) + 1 = n - (a : ℕ) by omega]
-    exact sum_Ico_consecutive _ (by omega) (Nat.sub_le n a)
+  have hsplit := Finset.sum_Ioo_sub_add_sum_Ioo (fun j ↦ (O.colsMinus τ j : ℂ)) a n
+  rw [← Ico_add_one_left_eq_Ioo 0, zero_add] at hsplit
   rw [(O.isDoubledHCParameter_paramV τ).lowestKType_const true a, columnHighestWeight_def,
     Fintype.card_fin, (O.strictAnti_paramV τ).card_filter_lt_apply a,
     (O.strictAnti_paramV τ).card_filter_apply_lt a, O.detWeight_def,
@@ -179,7 +159,7 @@ private theorem isKHighest_fockRowHom_staircaseProd (h : O.FitsParams l) (τ : I
         ∑ j ∈ Ioo (a : ℕ) n, (O.colsMinus τ (n - j) : ℂ) := by
     rw [← sum_add_distrib]
     exact sum_congr rfl fun j _ ↦ by rw [O.columnWeight_def, Nat.cast_add]
-  simp only [↓reduceIte, Bool.false_eq_true]; push_cast; rw [hsum, hreflect]
+  simp only [↓reduceIte, Bool.false_eq_true]; push_cast; rw [hsum]
   linear_combination -(hsignsC / 2) + hsplit
 
 /-- The staircase product is termwise harmonic for the columns of `W`, because `r < n`. -/
@@ -392,23 +372,9 @@ theorem exists_fockPoly_highestVector_eq_smul_jointHarmonic (h : O.FitsParams l)
       O.fockPoly (highestVector (N := fun _ ↦ n) ℂ O.colLen_zero_weightShape_le O.paramV) =
         c • jointHarmonic (fun _ ↦ (O.negCount : ℤ))
           (fun τ ↦ ((n / 2 : ℕ) : ℤ) + O.weight τ) l O.paramV O.signs 1 := by
-  have hplace (τ : InfinitePlace E) :
-      ∃ c : ℂ, c ≠ 0 ∧
-        staircaseProd (fun c ↦ decide (O.signs c = 1)) (O.paramV τ) (l τ) ℂ
-            (fun η p ↦ if η then O.colsPlus τ p else O.colsMinus τ p) =
-          c • jointHarmonicAt (fun _ ↦ (O.negCount : ℤ))
-            (fun τ ↦ ((n / 2 : ℕ) : ℤ) + O.weight τ) l O.paramV O.signs 1 τ := by
-    have hP := h.isJointHarmonic_staircaseProd τ
-    have hQ := isJointHarmonic_jointHarmonicAt (s := O.signs) (t := (1 : Fin n → ℤˣ))
-      (fun _ ↦ (O.negCount : ℤ)) (fun τ ↦ ((n / 2 : ℕ) : ℤ) + O.weight τ) l O.paramV τ ⟨_, hP⟩
-    obtain ⟨c, hc⟩ := (h.paramsCorrespond.symm.isMatching τ).exists_eq_smul_of_isPreJointHarmonic
-      (sub_le_five_hundred_mul_add_pow_three _ _) hP.isPreJointHarmonic hQ.isPreJointHarmonic
-    exact ⟨c, fun h0 ↦ hP.ne_zero (by simp [hc, h0]), hc⟩
-  choose c hc_ne hc_eq using hplace
-  refine ⟨∏ τ, c τ, Finset.prod_ne_zero_iff.mpr fun τ _ ↦ hc_ne τ, ?_⟩
-  rw [h.fockPoly_highestVector, jointHarmonic_def, ← Finset.prod_smul]
-  refine Finset.prod_congr rfl fun τ _ ↦ ?_
-  rw [hc_eq τ, map_smul]
+  rw [h.fockPoly_highestVector]
+  exact h.paramsCorrespond.exists_prod_rename_eq_smul_jointHarmonic fun τ ↦ by
+    simpa using h.isJointHarmonic_staircaseProd τ
 
 end FitsParams
 

@@ -14,6 +14,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
+import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Data.Finset.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
 /-!
@@ -58,6 +60,8 @@ that neither `w` nor its conjugate is a level place
   `weightRep` is built, before the pullback by entrywise conjugation.
 * `TauCeti.ThetaLift.DescentPair.strictAnti_paramV`: the entries of `l_O` at an infinite place are
   strictly decreasing.
+* `TauCeti.ThetaLift.DescentPair.card_signs_eq_one_add_negCount`: the numbers of basis vectors of
+  `W` of signs `1` and `-1` add up to the rank.
 * `TauCeti.ThetaLift.DescentPair.levelChar_eq_prod_residueLevelChar`: the level character is the
   product of the residue characters of the reductions at the twist places.
 * `TauCeti.ThetaLift.DescentPair.levelGroup_eq_residueLevel`,
@@ -451,6 +455,13 @@ def negCount : ℕ := Fintype.card {c // O.signs c = -1}
 theorem negCount_def : O.negCount = Fintype.card {c // O.signs c = -1} :=
   (rfl)
 
+/-- The numbers of basis vectors of `W` of sign `1` and of sign `-1` add up to the rank. -/
+theorem card_signs_eq_one_add_negCount :
+    Fintype.card {c // O.signs c = 1} + O.negCount = Fintype.card r := by
+  rw [negCount_def, Fintype.card_subtype, Fintype.card_subtype]
+  simpa [Int.units_ne_iff_mul_eq_neg_one] using
+    Finset.card_filter_add_card_filter_not (s := Finset.univ) (p := fun c : r ↦ O.signs c = 1)
+
 /-- A doubled parameter `l` on `W` fits the pair: at every infinite place `τ`, `l` (signs `ε`) and
 `l_O` (signs `1`) satisfy the block rule for the weights `r₋` and `⌊n/2⌋ + e_μ(τ)`, with the gap
 `500 (card r + n)³`; the numbering lists the basis vectors of each sign by decreasing `±l`; and
@@ -527,15 +538,18 @@ unique vector of sign `ε`. -/
 theorem existsUnique_numbering (h : O.FitsParams l) (ε : ℤˣ) {m : ℕ}
     (hm : m < Fintype.card {c // O.signs c = ε}) :
     ∃! c : r, O.signs c = ε ∧ O.numbering c = m := by
-  obtain ⟨c, hc, hcm⟩ := Finset.surjOn_of_injOn_of_card_le (s := {c | O.signs c = ε})
-    (t := Finset.range (Fintype.card {c // O.signs c = ε})) O.numbering
-    (fun c hc ↦ by
-      obtain rfl : O.signs c = ε := by simpa using hc
-      simpa using h.numbering_lt c)
-    (by simpa using h.numbering_injOn ε) (by simp [Fintype.card_subtype])
-    (Finset.mem_coe.mpr (Finset.mem_range.mpr hm))
-  have hc : O.signs c = ε := by simpa using hc
-  exact ⟨c, ⟨hc, hcm⟩, fun c' hc' ↦ h.numbering_injOn ε hc'.1 hc (hc'.2.trans hcm.symm)⟩
+  obtain ⟨τ⟩ := (inferInstance : Nonempty (InfinitePlace E))
+  have hcard : m < (Finset.univ.filter fun c : r ↦ O.signs c = ε).card := by
+    rwa [← Fintype.card_subtype]
+  have hinj : Set.InjOn (fun c : r ↦ (ε : ℤ) * l τ c)
+      (Finset.univ.filter fun c : r ↦ O.signs c = ε) :=
+    ((mul_right_injective₀ ε.ne_zero).comp (h.isBlockRule τ).left.injective).injOn
+  obtain ⟨c, hc, hcm⟩ := Finset.exists_card_filter_apply_lt_eq hinj hcard
+  have hc' : O.signs c = ε := by simpa using hc
+  have hnum : O.numbering c = m := by
+    rw [h.numbering_eq τ c, hc', ← Finset.filter_filter]
+    exact hcm
+  exact ⟨c, ⟨hc', hnum⟩, fun c' hc'' ↦ h.numbering_injOn ε hc''.1 hc' (hc''.2.trans hnum.symm)⟩
 
 end FitsParams
 
