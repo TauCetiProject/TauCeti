@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Relative
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Composition
-import TauCeti.AlgebraicGeometry.IntersectionNumber.Ample
+import TauCeti.AlgebraicGeometry.IntersectionNumber.RelativelyAmple
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Relative
 import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple.AmpleLocus
@@ -47,7 +47,7 @@ by curve: for a morphism `φ : X ⟶ P` over `Z` and a relatively ample class `b
 of `φ^* b` on an integral curve in a fibre of `f` is zero when `φ` maps the curve to a point and
 positive otherwise
 (`LineBundleClass.intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple`,
-`LineBundleClass.intersectionNumber_pullback_pos_of_isRelativelyAmple`). So `φ`
+`LineBundleClass.intersectionNumber_pullback_pos_of_not_subsingleton_range`). So `φ`
 contracts the curves in the fibres of `f`, and rigidity
 (`AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_isContraction`) factors it as `h ∘ f` for
 some `h : Z ⟶ P(f_* L)`. Then `aⁿ = f^* (h^* 𝒪(1))`.
@@ -71,63 +71,6 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 universe u
 
 variable {X Z : Scheme.{u}}
-
-/-- **Pullbacks of relatively ample classes are positive on the curves they do not contract.**
-Let `f : X ⟶ Z` be proper and `φ : X ⟶ P` a morphism over `Z`, and let `b` be a relatively ample
-class on `P`. Let `C` be an integral curve, of dimension one, in the fibre of `f` over `z`, as a
-scheme over `κ(z)`. If `φ` does not map `C` to a single point of `P`, then `φ^* b` has positive
-degree on `C` over `κ(z)`. -/
-theorem intersectionNumber_pullback_pos_of_isRelativelyAmple {P : Scheme.{u}} {f : X ⟶ Z}
-    [IsProper f] {q : P ⟶ Z} {φ : X ⟶ P} (hφ : φ ≫ q = f) {b : LineBundleClass P}
-    (hb : b.IsRelativelyAmple q) {z : Z} {C : Scheme.{u}} [IsIntegral C]
-    [C.Over (Spec (.of (Z.residueField z)))] (i : C ⟶ f.fiber z) [IsClosedImmersion i]
-    (hi : C ↘ Spec (.of (Z.residueField z)) = i ≫ f.fiberToSpecResidueField z)
-    (hC : topologicalKrullDim C = 1) (hφC : ¬ (Set.range (i ≫ f.fiberι z ≫ φ)).Subsingleton) :
-    0 < intersectionNumber (Z.residueField z) i (pullback (f.fiberι z) (pullback φ b)) := by
-  subst hφ
-  let κ := Z.residueField z
-  have : IsProper (C ↘ Spec (.of κ)) := by rw [hi]; infer_instance
-  have : C.IsCurveOver κ := ⟨hC⟩
-  -- The curve maps into the fibre of `q` over `z` through the induced map of fibres.
-  let : (q.fiber z).Over (Spec (.of κ)) := ⟨q.fiberToSpecResidueField z⟩
-  let j := i ≫ φ.fiberCompMap q z
-  have : j.IsOver (Spec (.of κ)) :=
-    ⟨by
-      rw [Category.assoc]
-      exact (congrArg (i ≫ ·) (φ.fiberCompMap_fiberToSpecResidueField q z)).trans hi.symm⟩
-  have hj : j ≫ q.fiberι z = i ≫ (φ ≫ q).fiberι z ≫ φ := by
-    simp only [j, Category.assoc, Scheme.Hom.fiberCompMap_fiberι]
-  have hj' : ¬ Subsingleton j.image := fun _ ↦ hφC <| by
-    rw [← hj, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, ← j.toImage_imageι,
-      Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp]
-    exact (Set.subsingleton_of_subsingleton.image _).image _
-  -- The class `b` is ample on the fibre of `q`, so its degree along `j` is positive.
-  have hpos := (hb.isAmple_pullback_fiberι z).intersectionNumber_pos_of_not_subsingleton_image
-    (k := κ) j hj'
-  rwa [intersectionNumber_pullback, hj, ← Category.assoc, ← intersectionNumber_pullback,
-    ← intersectionNumber_pullback] at hpos
-
-/-- **Pullbacks of relatively ample classes vanish exactly on the curves they contract.** Let
-`f : X ⟶ Z` be proper and `φ : X ⟶ P` a morphism over `Z`, and let `b` be a relatively ample class
-on `P`. Let `C` be an integral curve, of dimension one, in the fibre of `f` over `z`, as a scheme
-over `κ(z)`. Then `φ^* b` has degree zero on `C` over `κ(z)` exactly when `φ` maps `C` to a single
-point of `P`; otherwise its degree is positive
-(`LineBundleClass.intersectionNumber_pullback_pos_of_isRelativelyAmple`). -/
-theorem intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple {P : Scheme.{u}}
-    {f : X ⟶ Z} [IsProper f] {q : P ⟶ Z} {φ : X ⟶ P} (hφ : φ ≫ q = f) {b : LineBundleClass P}
-    (hb : b.IsRelativelyAmple q) {z : Z} {C : Scheme.{u}} [IsIntegral C]
-    [C.Over (Spec (.of (Z.residueField z)))] (i : C ⟶ f.fiber z) [IsClosedImmersion i]
-    (hi : C ↘ Spec (.of (Z.residueField z)) = i ≫ f.fiberToSpecResidueField z)
-    (hC : topologicalKrullDim C = 1) :
-    intersectionNumber (Z.residueField z) i (pullback (f.fiberι z) (pullback φ b)) = 0 ↔
-      (Set.range (i ≫ f.fiberι z ≫ φ)).Subsingleton := by
-  refine ⟨fun h ↦ by_contra fun hφC ↦
-    (intersectionNumber_pullback_pos_of_isRelativelyAmple hφ hb i hi hC hφC).ne' h, fun h ↦ ?_⟩
-  -- A morphism with a single point in its image pulls every class back to the trivial class.
-  obtain ⟨x⟩ : Nonempty C := inferInstance
-  rw [intersectionNumber_pullback, intersectionNumber_pullback, Category.assoc,
-    intersectionNumber_def, pullback_eq_one_of_constant _ _
-      (fun y ↦ h (Set.mem_range_self y) (Set.mem_range_self x)), eulerDegree_one]
 
 /-- **Morphisms pulling back a relatively ample class to a numerically trivial one contract the
 curves in the fibres.** Let `f : X ⟶ Z` be proper and `φ : X ⟶ P` a morphism over `Z`, and let

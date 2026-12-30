@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Trivial
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Contraction
-public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Descent
+import TauCeti.AlgebraicGeometry.IntersectionNumber.RelativelyAmple
 import TauCeti.AlgebraicGeometry.Rigidity.Contraction
 
 /-!
@@ -23,12 +24,12 @@ integral curve `C` in a fibre `X_s` of `f` is mapped by `c` to a single point ex
 
 Consequently the contraction of `L` depends only on the numerical class of `L`, up to positive
 powers. Let `S` be locally Noetherian and `X` quasi-compact. If `L` and `L'` are relatively
-globally generated and represent positive powers `[L] = aᵐ` and `[L'] = a'ⁿ` of two classes `a` and
-`a'` that are numerically equivalent on the fibres of `f`, `a ≡_f a'`, then the contractions of `L`
-and `L'` are isomorphic under `X` and over `S`
+globally generated and have positive powers that are numerically equivalent on the fibres of `f`,
+`Lⁿ ≡_f L'ᵐ` with `m, n > 0`, then the contractions of `L` and `L'` are isomorphic under `X` and
+over `S`
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_iso_contraction_of_relNumericallyTrivial`).
 This covers numerically equivalent `L ≡_f L'` (with `m = n = 1`) and the powers `L' = Lⁿ` (with
-`a = a'`), so the contraction of a relatively semiample class does not depend on the relatively
+`m = 1`), so the contraction of a relatively semiample class does not depend on the relatively
 globally generated power used to construct it. Conversely, every contraction `c : X ⟶ Q` over `S`,
 with `Q` proper over `S` and carrying a relatively ample class `b`, is the contraction of any
 relatively globally generated sheaf representing `c^* b`
@@ -142,21 +143,20 @@ theorem not_subsingleton_range_toContraction_iff {s : S} {C : Scheme.{u}} [IsInt
   refine ⟨fun h ↦ ?_, fun h hc ↦
     h.ne' ((L.subsingleton_range_toContraction_iff f hL i hi hC).mp hc)⟩
   rw [← L.pullback_toContraction_contractionClass f hL]
-  exact LineBundleClass.intersectionNumber_pullback_pos_of_isRelativelyAmple
+  exact LineBundleClass.intersectionNumber_pullback_pos_of_not_subsingleton_range
     (L.toContraction_contractionToBase f hL) (L.isRelativelyAmple_contractionClass f hL) i hi hC h
 
 /-- **The contraction of an invertible sheaf only depends on its numerical class, up to positive
 powers.** Let `f : X ⟶ S` be a proper morphism from a quasi-compact scheme to a locally
-Noetherian scheme, and let `L` and `L'` be relatively globally generated for `f`. Suppose that `L`
-and `L'` represent positive powers `aᵐ` and `a'ⁿ` of two classes `a` and `a'` that are numerically
-equivalent on the fibres of `f`, that is, `a a'⁻¹ ≡_f 0`. Then the contractions of `L` and `L'`
-are isomorphic under `X` and over `S`. In particular this holds when `L ≡_f L'`, and when `L'`
-represents a positive power of `L`. -/
+Noetherian scheme, and let `L` and `L'` be relatively globally generated for `f`. Suppose that
+positive powers `Lⁿ` and `L'ᵐ` are numerically equivalent on the fibres of `f`, that is,
+`Lⁿ L'⁻ᵐ ≡_f 0`. Then the contractions of `L` and `L'` are isomorphic under `X` and over `S`. In
+particular this holds when `L ≡_f L'`, and when `L'` represents a positive power of `L`. -/
 theorem exists_iso_contraction_of_relNumericallyTrivial [IsLocallyNoetherian S] [CompactSpace X]
     {L' : InvertibleSheaf X} (hL' : (LineBundleClass.mk L').IsRelativelyGloballyGenerated f)
-    {a a' : LineBundleClass X} {m n : ℕ} (hm : 0 < m) (hn : 0 < n)
-    (ha : a ^ m = LineBundleClass.mk L) (ha' : a' ^ n = LineBundleClass.mk L')
-    (h : LineBundleClass.RelNumericallyTrivial f (a * a'⁻¹)) :
+    {m n : ℕ} (hm : 0 < m) (hn : 0 < n)
+    (h : LineBundleClass.RelNumericallyTrivial f
+      (LineBundleClass.mk L ^ n * (LineBundleClass.mk L' ^ m)⁻¹)) :
     ∃ e : L.contraction f hL ≅ L'.contraction f hL',
       L.toContraction f hL ≫ e.hom = L'.toContraction f hL' ∧
         e.hom ≫ L'.contractionToBase f hL' = L.contractionToBase f hL := by
@@ -164,8 +164,7 @@ theorem exists_iso_contraction_of_relNumericallyTrivial [IsLocallyNoetherian S] 
     (L.toContraction_contractionToBase f hL) (L'.toContraction_contractionToBase f hL')
     (L.isRelativelyAmple_contractionClass f hL) (L'.isRelativelyAmple_contractionClass f hL')
     fun s C _ _ i _ hi hC ↦ ?_
-  -- On the curve `C`, the degrees of `aᵐ` and `a'ⁿ` are `m` and `n` times the common degree of
-  -- `a` and `a'`.
+  -- On the curve `C`, `n` times the degree of `L` equals `m` times the degree of `L'`.
   have : IsProper (C ↘ Spec (.of (S.residueField s))) := by rw [hi]; infer_instance
   have : RelativeDimensionLE 1 (C ↘ Spec (.of (S.residueField s))) :=
     (relativeDimensionLE_iff_of_field _).mpr hC.le
@@ -173,13 +172,15 @@ theorem exists_iso_contraction_of_relNumericallyTrivial [IsLocallyNoetherian S] 
     ((LineBundleClass.relNumericallyTrivial_iff _ _).mp h s).intersectionNumber_eq_zero i hi hC
   simp only [LineBundleClass.intersectionNumber_pullback,
     LineBundleClass.intersectionNumber_mul_of_isIntegral,
-    LineBundleClass.intersectionNumber_inv_of_isIntegral] at h0
+    LineBundleClass.intersectionNumber_inv_of_isIntegral,
+    LineBundleClass.intersectionNumber_pow_of_isIntegral] at h0
   rw [L.pullback_toContraction_contractionClass f hL,
-    L'.pullback_toContraction_contractionClass f hL', ← ha, ← ha']
-  simp only [LineBundleClass.intersectionNumber_pullback,
-    LineBundleClass.intersectionNumber_pow_of_isIntegral, mul_eq_zero, Nat.cast_eq_zero, hm.ne',
-    hn.ne', false_or]
-  omega
+    L'.pullback_toContraction_contractionClass f hL']
+  simp only [LineBundleClass.intersectionNumber_pullback] at h0 ⊢
+  rw [← sub_eq_add_neg, sub_eq_zero] at h0
+  constructor <;> intro hd
+  · simpa [hd, hm.ne'] using h0.symm
+  · simpa [hd, hn.ne'] using h0
 
 end Proper
 
