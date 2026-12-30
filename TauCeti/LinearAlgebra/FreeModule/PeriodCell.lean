@@ -60,12 +60,12 @@ theorem mem_periodCell {b : Basis ι ℤ G} {N : ℕ} {x : G} :
     Fintype.linearCombination_apply]
   constructor
   · rintro ⟨m, rfl⟩ i
-    rw [repr_sum_nsmul]
+    rw [repr_sum_nsmul_self_apply]
     exact ⟨by positivity, by exact_mod_cast (m i).isLt⟩
   · intro h
     refine ⟨fun i ↦ ⟨(b.repr x i).toNat, (Int.toNat_lt (h i).1).mpr (h i).2⟩,
       b.ext_elem fun i ↦ ?_⟩
-    rw [repr_sum_nsmul]
+    rw [repr_sum_nsmul_self_apply]
     exact Int.toNat_of_nonneg (h i).1
 
 /-- The period cell with side `N` has `N ^ rank` elements. -/

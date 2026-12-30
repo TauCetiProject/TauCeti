@@ -36,8 +36,9 @@ on an orthonormal lattice of rank `d` this is `θ₄(0 | it/π) ^ d - 1`, and on
 * `Module.Basis.ionicEnergy_one_div_rockSalt_int`,
   `Module.Basis.ionicEnergy_one_div_add_one_rockSalt_int`: the energies on `ℤ` for `1 / r` and
   `1 / (r + 1)`.
-* `TauCeti.integral_Ioi_jacobiThetaFour_re_sub_one`: writing `1 / r` as a mixture of Gaussians gives
-  `∫₀^∞ (θ₄(0 | is/π) - 1) ds = -π² / 6`.
+
+As a check of `Module.Basis.ionicEnergy_eq_integral`, writing `1 / r` as a mixture of Gaussians
+gives `∫₀^∞ (θ₄(0 | is/π) - 1) ds = -π² / 6`.
 
 ## References
 
@@ -82,11 +83,16 @@ theorem rockSalt_add (b : Basis ι ℤ G) (x y : G) :
     b.rockSalt (x + y) = b.rockSalt x * b.rockSalt y := by
   simp [rockSalt_apply, Finset.sum_add_distrib, zpow_add₀]
 
-/-- Every charge of the rock-salt distribution has square `1`. -/
+/-- The product of a charge of the rock-salt distribution with itself is `1`. -/
 @[simp]
 theorem rockSalt_mul_self (b : Basis ι ℤ G) (x : G) : b.rockSalt x * b.rockSalt x = 1 := by
   rw [rockSalt_apply, ← mul_zpow]
   simp
+
+/-- Every charge of the rock-salt distribution has square `1`. -/
+@[simp]
+theorem rockSalt_sq (b : Basis ι ℤ G) (x : G) : b.rockSalt x ^ 2 = 1 := by
+  rw [sq, rockSalt_mul_self]
 
 /-- The charge at a difference of two sites is the product of their charges. -/
 theorem rockSalt_sub (b : Basis ι ℤ G) (x y : G) :
@@ -94,9 +100,14 @@ theorem rockSalt_sub (b : Basis ι ℤ G) (x y : G) :
   rw [← mul_one (b.rockSalt (x - y)), ← rockSalt_mul_self b y, ← mul_assoc, ← rockSalt_add,
     sub_add_cancel]
 
+/-- Opposite sites have the same charge. -/
+@[simp]
+theorem rockSalt_neg (b : Basis ι ℤ G) (x : G) : b.rockSalt (-x) = b.rockSalt x := by
+  rw [← zero_sub, rockSalt_sub, rockSalt_zero, one_mul]
+
 /-- Every vector of the basis has charge `-1`. -/
 @[simp]
-theorem rockSalt_basis (b : Basis ι ℤ G) (i : ι) : b.rockSalt (b i) = -1 := by
+theorem rockSalt_self (b : Basis ι ℤ G) (i : ι) : b.rockSalt (b i) = -1 := by
   classical simp [rockSalt_apply, Finsupp.single_apply]
 
 /-- The rock-salt distribution is `2`-periodic. -/
@@ -114,9 +125,9 @@ theorem isAdmissibleCharge_rockSalt [Nonempty ι] (b : Basis ι ℤ G) :
     -- A translation by a basis vector preserves the sum and changes its sign.
     obtain ⟨i⟩ := ‹Nonempty ι›
     have h := b.sum_periodCell_comp_add b (isPeriodicCharge_rockSalt b).periodic (b i)
-    simp only [rockSalt_add, rockSalt_basis, mul_neg_one, Finset.sum_neg_distrib] at h
+    simp only [rockSalt_add, rockSalt_self, mul_neg_one, Finset.sum_neg_distrib] at h
     linarith
-  sum_sq_eq := by simp [sq]
+  sum_sq_eq := by simp
 
 end Charge
 
@@ -151,7 +162,7 @@ theorem ionicEnergy_rockSalt_eq_of_hasSum (b : Basis ι ℤ Λ) (N : ℕ) [NeZer
 
 /-- If the sum of `b.rockSalt x * p (‖x‖²)` over the lattice converges absolutely, so do the site
 energies of the rock-salt distribution. -/
-theorem _root_.Summable.rockSalt_mul_interaction_sub {b : Basis ι ℤ Λ} {p : ℝ → ℝ}
+theorem _root_.Summable.rockSalt_mul_rockSalt_mul_sub {b : Basis ι ℤ Λ} {p : ℝ → ℝ}
     (h : Summable fun x ↦ b.rockSalt x * p (‖x‖ ^ 2)) (y : Λ) :
     Summable fun x : {x : Λ // x ≠ y} ↦
       b.rockSalt x * b.rockSalt y * p (‖(x : Λ) - y‖ ^ 2) := by
@@ -253,14 +264,14 @@ namespace TauCeti
 /-- The interaction `1 / r` is the mixture of the Gaussian interactions `r ↦ exp (-(s * r))` with
 respect to Lebesgue measure on `(0, ∞)`. For the alternating distribution on `ℤ` this gives
 `∫₀^∞ (θ₄(0 | is/π) - 1) ds = -π² / 6`. -/
-theorem integral_Ioi_jacobiThetaFour_re_sub_one :
+example :
     ∫ s in Set.Ioi (0 : ℝ), ((jacobiThetaFour 0 (Complex.I * (s / π : ℝ))).re - 1) =
       -(π ^ 2 / 6) := by
   have hsum : Summable fun x : ℤ ↦ (Basis.singleton Unit ℤ).rockSalt x * (1 / ‖x‖ ^ 2) :=
     (hasSum_int_neg_one_zpow_div_sq.congr_fun fun n ↦ by
       simp [Int.norm_eq_abs, div_eq_mul_inv]).summable
   have hp := fun y (_ : y ∈ (Basis.singleton Unit ℤ).periodCell 1) ↦
-    hsum.rockSalt_mul_interaction_sub (p := fun r ↦ 1 / r) y
+    hsum.rockSalt_mul_rockSalt_mul_sub (p := fun r ↦ 1 / r) y
   rw [← Basis.ionicEnergy_one_div_rockSalt_int 1,
     Basis.ionicEnergy_eq_integral _ representsLaplaceOnIoi_one_div hp,
     MeasureTheory.integral_map measurable_real_toNNReal.aemeasurable

@@ -25,7 +25,7 @@ geometric lattice series, this evaluates the full Cauchy lattice sum.
 
 * `TauCeti.tsum_exp_neg_mul_abs_int_eq_tsum_div`: the real-valued Poisson identity.
 * `TauCeti.tsum_int_inv_sq_add_sq`, `TauCeti.hasSum_int_inv_sq_add_sq`: the Cauchy lattice sum in
-  exponential form, and its convergence for `y ≠ 0`.
+  exponential form, and its convergence, for `y ≠ 0`.
 * `TauCeti.hasSum_int_neg_one_zpow_mul_inv_sq_add_sq`: the alternating Cauchy lattice sum
   `∑_{n ∈ ℤ} (-1) ^ n / (y² + n²) = π / (y sinh (π y))` for `y ≠ 0`.
 
@@ -96,9 +96,8 @@ theorem tsum_exp_neg_mul_abs_int_eq_tsum_div {y : ℝ} (hy : 0 < y) :
   simpa only [Complex.ofReal_tsum, Complex.ofReal_exp] using
     (tsum_cexp_neg_mul_abs_int_eq_tsum_div hy)
 
-/-- **Cauchy lattice sum.** For `y > 0`, the sum over integers of
-`1 / (y² + n²)` equals `(π / y) * (1 + exp (-2πy)) / (1 - exp (-2πy))`. -/
-theorem tsum_int_inv_sq_add_sq {y : ℝ} (hy : 0 < y) :
+/-- The Cauchy lattice sum for `y > 0`. -/
+private theorem tsum_int_inv_sq_add_sq_of_pos {y : ℝ} (hy : 0 < y) :
     (∑' n : ℤ, (y ^ 2 + (n : ℝ) ^ 2)⁻¹) =
       (Real.pi / y) *
         ((1 + Real.exp (-(2 * Real.pi * y))) /
@@ -157,9 +156,16 @@ theorem hasSum_int_inv_sq_add_sq {y : ℝ} (hy : y ≠ 0) :
       generalize Real.exp (-(2 * Real.pi * y)) = E at *
       field_simp
       ring
-  rw [← tsum_int_inv_sq_add_sq hy₀]
+  rw [← tsum_int_inv_sq_add_sq_of_pos hy₀]
   simpa only [add_zero, Real.rpow_neg_one, add_comm] using
     (summable_int_add_sq_add_sq_rpow_neg 0 y (s := 1) (by norm_num)).hasSum
+
+/-- **Cauchy lattice sum.** For `y ≠ 0`, the sum over integers of
+`1 / (y² + n²)` equals `(π / y) * (1 + exp (-2πy)) / (1 - exp (-2πy))`. -/
+theorem tsum_int_inv_sq_add_sq {y : ℝ} (hy : y ≠ 0) :
+    (∑' n : ℤ, (y ^ 2 + (n : ℝ) ^ 2)⁻¹) = (Real.pi / y) *
+      ((1 + Real.exp (-(2 * Real.pi * y))) / (1 - Real.exp (-(2 * Real.pi * y)))) :=
+  (hasSum_int_inv_sq_add_sq hy).tsum_eq
 
 /-- The alternating Cauchy lattice sum for `y > 0`. -/
 private theorem hasSum_int_neg_one_zpow_mul_inv_sq_add_sq_of_pos {y : ℝ} (hy : 0 < y) :

@@ -40,7 +40,8 @@ additive commutative group `Λ`, which can be any lattice `L : Submodule ℤ E` 
 * `Module.Basis.inv_mul_sum_tsum_eq_ionicEnergy_add`: for a nonzero period, normalised charges
   (`∑ ε² = N ^ d`) and absolutely convergent site energies, including the diagonal terms adds `p 0`.
 * `Module.Basis.ionicEnergy_eq_integral`: if the site energies converge absolutely, the energy for a
-  Laplace transform is the mixture of the Gaussian energies.
+  Laplace transform is the mixture of the Gaussian energies. The same for a single site is
+  `TauCeti.siteEnergy_eq_integral`.
 * `TauCeti.measure_singleton_zero_eq_zero_of_summable`: in positive rank and for a nonzero period,
   absolute convergence of the site energy at a site with nonzero charge excludes an atom of the
   representing measure at `0`.
@@ -94,6 +95,19 @@ theorem _root_.Set.EqOn.siteEnergy_eq (h : Set.EqOn p q (Set.Ioi 0)) (ε : Λ �
   rw [siteEnergy_def, siteEnergy_def]
   exact tsum_congr fun x ↦ by rw [h (pow_pos (norm_sub_pos_iff.mpr x.property) 2)]
 
+/-- The site energies are homogeneous in the interaction. -/
+theorem siteEnergy_const_mul (c : ℝ) (p : ℝ → ℝ) (ε : Λ → ℝ) (y : Λ) :
+    siteEnergy (fun r ↦ c * p r) ε y = c * siteEnergy p ε y := by
+  simp only [siteEnergy_def, mul_left_comm _ c, tsum_mul_left]
+
+/-- The site energies are additive in the interaction, on absolutely summable interactions. -/
+theorem siteEnergy_add {y : Λ}
+    (hp : Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2))
+    (hq : Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * q (‖(x : Λ) - y‖ ^ 2)) :
+    siteEnergy (fun r ↦ p r + q r) ε y = siteEnergy p ε y + siteEnergy q ε y := by
+  simp only [siteEnergy_def, mul_add]
+  exact hp.tsum_add hq
+
 /-- If the sum over all sites, `y` included, converges, the site energy at `y` is its value minus
 the diagonal term `ε y ^ 2 * p 0`. -/
 theorem _root_.HasSum.siteEnergy_eq_sub {y : Λ} {s : ℝ}
@@ -109,6 +123,79 @@ theorem _root_.HasSum.siteEnergy_eq_sub {y : Λ} {s : ℝ}
 theorem IsPeriodicCharge.siteEnergy (h : IsPeriodicCharge N ε) (p : ℝ → ℝ) :
     IsPeriodicCharge N (TauCeti.siteEnergy p ε) := isPeriodicCharge_iff.mpr fun z y ↦ by
   rw [← siteEnergy_comp_add_right, (h.periodic z).funext]
+
+section Laplace
+
+variable {ν : Measure ℝ≥0} {y : Λ}
+
+private theorem integrable_term (hν : RepresentsLaplaceOnIoi ν p) (c : ℝ)
+    (x : {x : Λ // x ≠ y}) :
+    Integrable (fun s : ℝ≥0 ↦ c * Real.exp (-(s * ‖(x : Λ) - y‖ ^ 2))) ν := by
+  simpa only [mul_comm] using
+    (hν.integrable (pow_pos (norm_sub_pos_iff.mpr x.property) 2)).const_mul c
+
+private theorem integral_term (hν : RepresentsLaplaceOnIoi ν p) (c : ℝ)
+    (x : {x : Λ // x ≠ y}) :
+    ∫ s : ℝ≥0, c * Real.exp (-(s * ‖(x : Λ) - y‖ ^ 2)) ∂ν = c * p (‖(x : Λ) - y‖ ^ 2) := by
+  rw [integral_const_mul, hν.eq_laplaceTransform (pow_pos (norm_sub_pos_iff.mpr x.property) 2),
+    laplaceTransform_apply]
+  simp only [mul_comm]
+
+private theorem summable_integral_norm_term (hν : RepresentsLaplaceOnIoi ν p)
+    (hp : Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
+    Summable fun x : {x : Λ // x ≠ y} ↦
+      ∫ s : ℝ≥0, ‖ε x * ε y * Real.exp (-(s * ‖(x : Λ) - y‖ ^ 2))‖ ∂ν := by
+  refine hp.norm.congr fun x ↦ ?_
+  simp only [norm_mul (ε x * ε y), Real.norm_of_nonneg (Real.exp_nonneg _), integral_term hν,
+    hν.eq_laplaceTransform (pow_pos (norm_sub_pos_iff.mpr x.property) 2),
+    Real.norm_of_nonneg (laplaceTransform_nonneg _ _)]
+
+private theorem siteEnergy_eq_tsum_support (q : ℝ → ℝ) :
+    siteEnergy q ε y = ∑' x : Function.support fun x : {x : Λ // x ≠ y} ↦ ε x * ε y,
+      ε x * ε y * q (‖(x : Λ) - y‖ ^ 2) := by
+  rw [siteEnergy_def]
+  exact (tsum_subtype_eq_of_support_subset
+    (f := fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * q (‖(x : Λ) - y‖ ^ 2)) fun x hx ↦
+      left_ne_zero_of_mul (Function.mem_support.mp hx)).symm
+
+/-- If the site energy at `y` converges absolutely for the transform of a nonzero measure, which is
+positive on `(0, ∞)`, only countably many sites interact with `y`. -/
+private theorem countable_support_of_summable [NeZero ν] (hν : RepresentsLaplaceOnIoi ν p)
+    (hp : Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
+    (Function.support fun x : {x : Λ // x ≠ y} ↦ ε x * ε y).Countable := by
+  refine hp.countable_support.mono fun x hx ↦ mul_ne_zero hx ?_
+  have hr := pow_pos (norm_sub_pos_iff.mpr x.property) 2
+  rw [hν.eq_laplaceTransform hr, laplaceTransform_apply]
+  exact (integral_exp_pos (hν.integrable hr)).ne'
+
+/-- If `ν` represents the interaction `p` as a Laplace transform on `(0, ∞)` and the site energy at
+`y` for `p` converges absolutely, the Gaussian site energies at `y` are `ν`-integrable. -/
+theorem integrable_siteEnergy (hν : RepresentsLaplaceOnIoi ν p)
+    (hp : Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
+    Integrable (fun s : ℝ≥0 ↦ siteEnergy (fun r ↦ Real.exp (-(s * r))) ε y) ν := by
+  rcases eq_zero_or_neZero ν with rfl | _
+  · exact integrable_zero_measure
+  have := (countable_support_of_summable hν hp).to_subtype
+  simp only [siteEnergy_eq_tsum_support]
+  exact integrable_tsum_of_summable_integral_norm (fun x ↦ integrable_term hν _ x.val)
+    ((summable_integral_norm_term hν hp).subtype _)
+
+/-- If `ν` represents the interaction `p` as a Laplace transform on `(0, ∞)` and the site energy at
+`y` for `p` converges absolutely, it is the integral over `ν` of the site energies at `y` for the
+Gaussian interactions `r ↦ exp (-(s * r))`. -/
+theorem siteEnergy_eq_integral (hν : RepresentsLaplaceOnIoi ν p)
+    (hp : Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
+    siteEnergy p ε y = ∫ s : ℝ≥0, siteEnergy (fun r ↦ Real.exp (-(s * r))) ε y ∂ν := by
+  rcases eq_zero_or_neZero ν with rfl | _
+  · have h₀ : Set.EqOn p 0 (Set.Ioi 0) := fun r hr ↦ by simp [hν.eq_laplaceTransform hr]
+    simp [h₀.siteEnergy_eq, siteEnergy_def]
+  have := (countable_support_of_summable hν hp).to_subtype
+  simp only [siteEnergy_eq_tsum_support]
+  refine .trans ?_ (integral_tsum_of_summable_integral_norm (fun x ↦ integrable_term hν _ x.val)
+    ((summable_integral_norm_term hν hp).subtype _))
+  simp only [integral_term hν]
+
+end Laplace
 
 /-- Let `Λ` be a nontrivial torsion-free group, for instance a lattice of positive rank, and let
 `N ≠ 0`. If `ν` represents the interaction `p` on `(0, ∞)` and the site energy of an `N`-periodic
@@ -141,8 +228,9 @@ theorem measure_singleton_zero_eq_zero_of_summable [Nontrivial Λ] [HasUniqueDiv
   have h0 := (mul_eq_zero.mp ((summable_const_iff _).mp hs)).resolve_left (mul_self_ne_zero.mpr hy)
   exact (measureReal_eq_zero_iff measure_singleton_lt_top.ne).mp h0
 
-/-- On a discrete subgroup of a finite-dimensional space, the site energies of a periodic charge
-distribution converge absolutely for the Gaussian interactions `r ↦ exp (-(t * r))`, `t > 0`. -/
+/-- On a discrete subgroup of a finite-dimensional space, the site energies of a charge
+distribution with a nonzero period converge absolutely for the Gaussian interactions
+`r ↦ exp (-(t * r))`, `t > 0`. -/
 theorem IsPeriodicCharge.summable_mul_exp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] {L : Submodule ℤ E} [DiscreteTopology L] [NeZero N] {ε : L → ℝ}
     (hε : IsPeriodicCharge N ε) {t : ℝ} (ht : 0 < t) (y : L) :
@@ -222,7 +310,7 @@ theorem ionicEnergy_congr (b : Basis ι ℤ Λ) (N : ℕ) (h : Set.EqOn p q (Set
 /-- The energy per site is homogeneous in the interaction. -/
 theorem ionicEnergy_const_mul (b : Basis ι ℤ Λ) (N : ℕ) (c : ℝ) (p : ℝ → ℝ) (ε : Λ → ℝ) :
     b.ionicEnergy N (fun r ↦ c * p r) ε = c * b.ionicEnergy N p ε := by
-  simp only [ionicEnergy_def, siteEnergy_def, mul_left_comm _ c, tsum_mul_left, ← Finset.mul_sum]
+  simp only [ionicEnergy_def, siteEnergy_const_mul, mul_left_comm _ c, ← Finset.mul_sum]
 
 /-- The energy per site is additive in the interaction, on absolutely summable interactions. -/
 theorem ionicEnergy_add (b : Basis ι ℤ Λ)
@@ -232,10 +320,7 @@ theorem ionicEnergy_add (b : Basis ι ℤ Λ)
       Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * q (‖(x : Λ) - y‖ ^ 2)) :
     b.ionicEnergy N (fun r ↦ p r + q r) ε = b.ionicEnergy N p ε + b.ionicEnergy N q ε := by
   rw [ionicEnergy_def, ionicEnergy_def, ionicEnergy_def, ← mul_add, ← Finset.sum_add_distrib]
-  congr 1
-  refine Finset.sum_congr rfl fun y hy ↦ ?_
-  simp only [siteEnergy_def, mul_add]
-  exact (hp y hy).tsum_add (hq y hy)
+  rw [Finset.sum_congr rfl fun y hy ↦ siteEnergy_add (hp y hy) (hq y hy)]
 
 /-- For `N ≠ 0` and a charge distribution with `∑ ε² = N ^ d` over the period cell whose site
 energies converge absolutely, including the diagonal terms `x = y` in the sums adds `p 0` to the
@@ -260,38 +345,14 @@ section Laplace
 
 variable {ν : Measure ℝ≥0}
 
-private theorem integrable_term (hν : RepresentsLaplaceOnIoi ν p) {y : Λ} (c : ℝ)
-    (x : {x : Λ // x ≠ y}) :
-    Integrable (fun s : ℝ≥0 ↦ c * Real.exp (-(s * ‖(x : Λ) - y‖ ^ 2))) ν := by
-  simpa only [mul_comm] using
-    (hν.integrable (pow_pos (norm_sub_pos_iff.mpr x.property) 2)).const_mul c
-
-private theorem integral_term (hν : RepresentsLaplaceOnIoi ν p) {y : Λ} (c : ℝ)
-    (x : {x : Λ // x ≠ y}) :
-    ∫ s : ℝ≥0, c * Real.exp (-(s * ‖(x : Λ) - y‖ ^ 2)) ∂ν = c * p (‖(x : Λ) - y‖ ^ 2) := by
-  rw [integral_const_mul, hν.eq_laplaceTransform (pow_pos (norm_sub_pos_iff.mpr x.property) 2),
-    laplaceTransform_apply]
-  simp only [mul_comm]
-
-private theorem summable_integral_norm_term (hν : RepresentsLaplaceOnIoi ν p) {y : Λ}
-    (hp : Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
-    Summable fun x : {x : Λ // x ≠ y} ↦
-      ∫ s : ℝ≥0, ‖ε x * ε y * Real.exp (-(s * ‖(x : Λ) - y‖ ^ 2))‖ ∂ν := by
-  refine hp.norm.congr fun x ↦ ?_
-  simp only [norm_mul (ε x * ε y), Real.norm_of_nonneg (Real.exp_nonneg _), integral_term hν,
-    hν.eq_laplaceTransform (pow_pos (norm_sub_pos_iff.mpr x.property) 2),
-    Real.norm_of_nonneg (laplaceTransform_nonneg _ _)]
-
 /-- If `ν` represents the interaction `p` as a Laplace transform on `(0, ∞)` and the site energies
 for `p` converge absolutely, the Gaussian energies per site are `ν`-integrable. -/
 theorem integrable_ionicEnergy (b : Basis ι ℤ Λ) (hν : RepresentsLaplaceOnIoi ν p)
     (hp : ∀ y ∈ b.periodCell N,
       Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
     Integrable (fun s : ℝ≥0 ↦ b.ionicEnergy N (fun r ↦ Real.exp (-(s * r))) ε) ν := by
-  have : Countable Λ := b.equivFun.toEquiv.countable_iff.mpr inferInstance
-  simp only [ionicEnergy_def, siteEnergy_def]
-  exact (integrable_finsetSum _ fun y hy ↦ integrable_tsum_of_summable_integral_norm
-    (fun x ↦ integrable_term hν _ x) (summable_integral_norm_term hν (hp y hy))).const_mul _
+  simp only [ionicEnergy_def]
+  exact (integrable_finsetSum _ fun y hy ↦ integrable_siteEnergy hν (hp y hy)).const_mul _
 
 /-- **The energy per site is a mixture of Gaussian energies.** If `ν` represents the interaction `p`
 as a Laplace transform on `(0, ∞)`, `p r = ∫ exp (-(s * r)) dν(s)`, and the site energies for `p`
@@ -301,15 +362,9 @@ theorem ionicEnergy_eq_integral (b : Basis ι ℤ Λ) (hν : RepresentsLaplaceOn
     (hp : ∀ y ∈ b.periodCell N,
       Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
     b.ionicEnergy N p ε = ∫ s, b.ionicEnergy N (fun r ↦ Real.exp (-(s * r))) ε ∂ν := by
-  have : Countable Λ := b.equivFun.toEquiv.countable_iff.mpr inferInstance
-  simp only [ionicEnergy_def, siteEnergy_def]
-  rw [integral_const_mul, integral_finsetSum _ fun y hy ↦ integrable_tsum_of_summable_integral_norm
-    (fun x ↦ integrable_term hν _ x) (summable_integral_norm_term hν (hp y hy))]
-  congr 1
-  refine Finset.sum_congr rfl fun y hy ↦ ?_
-  rw [← integral_tsum_of_summable_integral_norm (fun x ↦ integrable_term hν _ x)
-    (summable_integral_norm_term hν (hp y hy))]
-  simp only [integral_term hν]
+  simp only [ionicEnergy_def]
+  rw [integral_const_mul, integral_finsetSum _ fun y hy ↦ integrable_siteEnergy hν (hp y hy),
+    Finset.sum_congr rfl fun y hy ↦ siteEnergy_eq_integral hν (hp y hy)]
 
 /-- For a completely monotone interaction on `(0, ∞)` a single measure `ν` expresses all the
 absolutely convergent energies per site, for all periods, as mixtures of Gaussian energies. This is
