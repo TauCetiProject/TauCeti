@@ -36,8 +36,6 @@ be arithmetic or geometric.
 * `TauCeti.Langlands.LGroup.isGeometricHom_iff_isMixed_apply_of_isUnit_weilDegree` and
   `TauCeti.Langlands.LGroup.isGeometricHom_iff_isMixed_endOfPoint_of_isUnit_weilDegree`:
   geometricity is tested at one Frobenius lift, and there on one faithful representation.
-* `TauCeti.Langlands.LGroup.weightMultiset_endOfPoint_apply_eq_of_weilDegree_eq`: the weights do not
-  depend on the Frobenius lift.
 * `TauCeti.Langlands.LHom.isGeometric_iff_isMixed_of_isUnit_weilDegree`: the criterion for
   L-homomorphisms.
 * `TauCeti.Langlands.AdmissibleParameter.isGeometricHom_weil_iff`: the criterion for admissible
@@ -74,25 +72,6 @@ theorem finite_image_left_ker_weilDegree (U : OpenSubgroup (WeilGroup F))
   (isLocallyConstant_of_le_rightTranslationStabilizer U.isOpen fun u hu ↦
     mem_rightTranslationStabilizer.mpr fun w ↦ by simp [hU u hu]).finite_image_of_isCompact
       (isCompact_ker_weilDegree F)
-
-section Weights
-
-variable {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H} {η : W →* Q} (h : ρ.comp η = σ)
-  [Algebra ℚ K] {q : ℝ}
-
-/-- **The weights do not depend on the Frobenius lift.** If a homomorphism from the Weil group to
-the L-group has finite inertia image, then the weights of `f w` on a finite-dimensional
-representation `M` of a finite form depend only on the degree of `w`. -/
-theorem weightMultiset_endOfPoint_apply_eq_of_weilDegree_eq
-    (hf : ((fun w ↦ (f w).left) '' ((weilDegree F).ker : Set (WeilGroup F))).Finite)
-    {w w' : WeilGroup F} (hw : weilDegree F w = weilDegree F w') (M : Type*) [AddCommGroup M]
-    [Module k M] [Comodule k (ConstantGroup.action ρ).coordinateHopfAlgebra M]
-    [Module.Finite k M] :
-    weightMultiset q (Comodule.endOfPoint M (toFiniteForm h (f w)).ofConv) =
-      weightMultiset q (Comodule.endOfPoint M (toFiniteForm h (f w')).ofConv) :=
-  weightMultiset_endOfPoint_apply_eq_of_finite_image_left h hf hw M
-
-end Weights
 
 variable [Finite σ.range] [Algebra ℚ K]
 

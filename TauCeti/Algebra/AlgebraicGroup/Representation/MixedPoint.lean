@@ -250,16 +250,14 @@ to every `q > 1`. -/
 theorem isPure_endOfPoint_of_pow_eq_one {g : WithConv (H →ₐ[k] K)} (hq : 1 < q) {n : ℕ} (hn : n ≠ 0)
     (hg : g ^ n = 1) : IsPure q 0 (endOfPoint M g.ofConv) :=
   isPure_zero_of_pow_eq_one hq hn (by
-    rw [← endOfPoint_pow, hg, endOfPoint_convOne, Module.End.one_eq_id])
+    rw [← pointsRepresentation_apply, ← map_pow, hg, map_one])
 
 /-- All weights of a point of finite order are `0`, relative to every real number `q`. -/
 theorem weightMultiset_endOfPoint_of_pow_eq_one {g : WithConv (H →ₐ[k] K)} {n : ℕ} (hn : n ≠ 0)
     (hg : g ^ n = 1) :
     weightMultiset q (endOfPoint M g.ofConv) = Multiset.replicate (Module.finrank k M) 0 := by
-  rw [← Module.finrank_baseChange (R := K)]
-  obtain hq | hq := le_or_gt q 1
-  · exact weightMultiset_of_le_one hq
-  · exact (isPure_endOfPoint_of_pow_eq_one hq hn hg).weightMultiset_eq
+  rw [weightMultiset_of_pow_eq_one hn (by
+    rw [← pointsRepresentation_apply, ← map_pow, hg, map_one]), Module.finrank_baseChange]
 
 /-- The weights of the inverse of a point are the negatives of the weights of the point. -/
 @[simp]

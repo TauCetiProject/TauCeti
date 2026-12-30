@@ -24,10 +24,10 @@ condition of Ciubotaru and Harris on the image of a Frobenius element under a ge
 The notion does not depend on the finite form: if `σ` factors through a finite group `Q`, then `x`
 is mixed exactly when its image in `G ⋊ Q` is, or when it has such eigenvalues on one faithful
 representation of `G ⋊ Q`. This follows from a criterion that does not mention finite forms. If
-`w ^ n` acts trivially on `G`, for `n ≠ 0`, then `(g, w)` is mixed relative to `q` exactly when the
-twisted norm `g * w(g) * ⋯ * w ^ (n - 1)(g)` is a mixed point of `G` relative to `q ^ n`. The base
-has to change with the power. For a Frobenius element `w`, this is the passage to the unramified
-extension of degree `n`, whose residue field has `q ^ n` elements.
+`w ^ n` acts trivially on `G`, for `n ≠ 0`, and `q ≥ 0`, then `(g, w)` is mixed relative to `q`
+exactly when the twisted norm `g * w(g) * ⋯ * w ^ (n - 1)(g)` is a mixed point of `G` relative to
+`q ^ n`. The base has to change with the power. For a Frobenius element `w`, this is the passage to
+the unramified extension of degree `n`, whose residue field has `q ^ n` elements.
 
 ## Main definitions
 
@@ -160,6 +160,8 @@ theorem isMixedPoint_toFiniteForm_iff_twistedNorm (h : ρ.comp η = σ) {n : ℕ
     toFiniteForm_of_map_right_eq_one h (by rw [pow_right, map_pow, hx]), pow_left,
     isMixedPoint_mapDomain_iff_of_surjective (ConstantGroup.action ρ).coordinateInl_surjective]
 
+-- This lemma and `isMixedPoint_toFiniteForm_iff` are not `@[simp]`: `simp` rewrites the carrier of
+-- `coordinateHopfAlgebra` to a tensor product, so their left sides are not in `simp` normal form.
 /-- All weights of the element `(1, w)` of the L-group on a representation of a finite form are
 zero. -/
 theorem weightMultiset_endOfPoint_toFiniteForm_inr (h : ρ.comp η = σ) (w : W)
@@ -213,16 +215,12 @@ end FiniteForm
 
 variable {σ : W →* Aut H} [Finite σ.range]
 
-omit [Algebra ℚ K] in
-private theorem orderOf_apply_ne_zero (w : W) : orderOf (σ w) ≠ 0 :=
-  (σ.isOfFinOrder_of_finite_range (Set.toFinite (σ.range : Set (Aut H))) w).orderOf_pos.ne'
-
 /-- If `w` fixes the point `g`, then `(g, w)` is mixed exactly when `g` is. -/
 theorem isMixed_iff_of_pointsAction_eq_self {x : LGroup σ K}
     (hx : pointsAction σ K x.right x.left = x.left) : IsMixed q x ↔ IsMixedPoint q x.left := by
   by_cases hq : 1 < q
   · have hq0 := zero_le_one.trans hq.le
-    have hn := orderOf_apply_ne_zero (σ := σ) x.right
+    have hn := (σ.orderOf_apply_pos_of_finite_range x.right).ne'
     rw [isMixed_iff_twistedNorm hn hq0 (pow_orderOf_eq_one _),
       MonoidHom.twistedNorm_eq_pow_of_apply_eq_self _ hx, isMixedPoint_pow_iff hn hq0]
   · exact iff_of_false (fun hx ↦ hq hx.one_lt) fun hx ↦ hq hx.one_lt
@@ -261,8 +259,8 @@ by an equivariant homomorphism of affine groups and to restriction along a homom
 theorem IsMixed.map {x : LGroup σ K} (hx : IsMixed q x) : IsMixed q (map φ f h K x) := by
   have hq := zero_le_one.trans hx.one_lt.le
   -- For the product `n` of the two orders, `w ^ n` acts trivially on both groups.
-  have hn := mul_ne_zero (orderOf_apply_ne_zero (σ := σ) x.right)
-    (orderOf_apply_ne_zero (σ := σ') (f x.right))
+  have hn := mul_ne_zero (σ.orderOf_apply_pos_of_finite_range x.right).ne'
+    (σ'.orderOf_apply_pos_of_finite_range (f x.right)).ne'
   rw [isMixed_map_iff_twistedNorm h hn hq (by
     rw [mul_comm, pow_mul, pow_orderOf_eq_one, one_pow])]
   exact ((isMixed_iff_twistedNorm hn hq (by
@@ -274,7 +272,7 @@ theorem isMixed_map_iff_of_surjective (hφ : Function.Surjective φ.hom) {x : LG
     IsMixed q (LGroup.map φ f h K x) ↔ IsMixed q x := by
   refine ⟨fun hx ↦ ?_, fun hx ↦ hx.map h⟩
   have hq := zero_le_one.trans hx.one_lt.le
-  have hn := orderOf_apply_ne_zero (σ := σ') (f x.right)
+  have hn := (σ'.orderOf_apply_pos_of_finite_range (f x.right)).ne'
   have hw := pow_orderOf_eq_one (σ' (f x.right))
   -- A power of `w` that acts trivially on `G'` acts trivially on its closed subgroup `G`.
   have hσ : σ x.right ^ orderOf (σ' (f x.right)) = 1 := by
@@ -305,7 +303,7 @@ theorem isMixed_baseChangeMulEquiv_iff {L : Type u} [Field L] [Algebra k L] [Alg
     IsMixed q (baseChangeMulEquiv σ L K x) ↔ IsMixed q x := by
   by_cases hq : 1 < q
   · have hq0 := zero_le_one.trans hq.le
-    have hn := orderOf_apply_ne_zero (σ := σ) x.right
+    have hn := (σ.orderOf_apply_pos_of_finite_range x.right).ne'
     have hw := pow_orderOf_eq_one (σ x.right)
     rw [isMixed_iff_twistedNorm hn hq0 hw, isMixed_iff_twistedNorm hn hq0 (by
         rw [baseChangeMulEquiv_right, ← orderOf_dvd_iff_pow_eq_one,

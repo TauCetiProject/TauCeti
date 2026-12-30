@@ -153,6 +153,8 @@ section FiniteForm
 
 variable {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H} {η : W →* Q} (h : ρ.comp η = σ)
 
+-- This lemma is not `@[simp]`: `simp` rewrites the carrier of `coordinateHopfAlgebra` in the type
+-- of `toFiniteForm` to a tensor product, and then the lemma does not apply.
 /-- **Geometricity does not depend on the finite form.** If `W` acts through a finite group `Q`,
 then a homomorphism to the L-group is geometric exactly when its composite with the map to the
 points of the affine group `G ⋊ Q` is geometric. -/

@@ -26,9 +26,9 @@ itself, which can have any eigenvalues at a Frobenius element. It holds if `a` h
 values, and so for an L-homomorphism that is induced by an algebraic homomorphism of finite forms.
 If moreover `f` is a closed immersion, then geometric parameters are detected after composition.
 
-The proof uses that a power `(1, w) ^ n` that acts trivially on both groups commutes with the points
-of `G₁`. So the image of `(h, w) ^ n` is the product of two commuting elements, the image of a point
-of `G₁` and `(a(w), w) ^ n`.
+The proof uses that if `w ^ n` acts trivially on the source `G₁`, then `(a(w), w) ^ n` commutes with
+the images of the points of `G₁`. So the image of `(h, w) ^ n` is the product of two commuting
+elements, the image of a point of `G₁` and `(a(w), w) ^ n`.
 
 ## Main definitions
 
@@ -77,8 +77,7 @@ theorem isMixed_pointHom [Finite σ.range] (φ : LHom σ τ) {x : LGroup σ E}
     LGroup.IsMixed q (φ.pointHom x) := by
   have hq := zero_le_one.trans hx.one_lt.le
   -- For the order `n` of the action of `w` on the source, `x ^ n` acts trivially on the source.
-  have hn := (σ.isOfFinOrder_of_finite_range (Set.toFinite (σ.range : Set (Aut A)))
-    x.right).orderOf_pos.ne'
+  have hn := (σ.orderOf_apply_pos_of_finite_range x.right).ne'
   have hw := pow_orderOf_eq_one (σ x.right)
   rw [← LGroup.isMixed_pow_iff hn hq, pointHom_pow_eq]
   refine .mul_of_commute ?_ ((LGroup.isMixed_pow_iff hn hq _).mpr hφ)
@@ -96,8 +95,7 @@ theorem isMixed_pointHom_iff_of_surjective [Finite σ.range] (φ : LHom σ τ)
     LGroup.IsMixed q (φ.pointHom x) ↔ LGroup.IsMixed q x := by
   refine ⟨fun hx ↦ ?_, φ.isMixed_pointHom hφ⟩
   have hq := zero_le_one.trans hx.one_lt.le
-  have hn := (σ.isOfFinOrder_of_finite_range (Set.toFinite (σ.range : Set (Aut A)))
-    x.right).orderOf_pos.ne'
+  have hn := (σ.orderOf_apply_pos_of_finite_range x.right).ne'
   have hw := pow_orderOf_eq_one (σ x.right)
   have hcomm := φ.commute_pointHom_inl_pointHom_inr_pow hw (x ^ orderOf (σ x.right)).left
   rw [← LGroup.isMixed_pow_iff hn hq,
