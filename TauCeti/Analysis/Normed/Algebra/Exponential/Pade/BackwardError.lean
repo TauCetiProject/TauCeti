@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Analysis.Normed.Algebra.Exponential.Pade.Residual
 public import TauCeti.Analysis.Normed.Algebra.Exponential.ScalingSquaring
-import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.FieldTheory.IsAlgClosed.Spectrum
-import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.Algebra.Algebra.Spectrum
+import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 
 /-!
 # Backward error for scaling and squaring
@@ -35,28 +34,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- The Padé denominator evaluated in a complex algebra is invertible if no spectral
-value is a zero of the scalar denominator. The spectrum is allowed to be empty. -/
-theorem isUnit_aeval_padeDen_of_forall_ne_zero {𝔸 : Type*} [Ring 𝔸] [Algebra ℂ 𝔸]
-    {m : ℕ} {x : 𝔸} (h : ∀ z ∈ spectrum ℂ x, (padeDen m m).eval z ≠ 0) :
-    IsUnit (aeval x (padeDen m m)) := by
-  rcases le_or_gt (padeDen m m).degree 0 with hd | hd
-  · rw [eq_C_of_degree_le_zero hd, coeff_zero_eq_eval_zero, eval_zero_padeDen,
-      map_one, map_one]
-    exact isUnit_one
-  rw [← spectrum.zero_notMem_iff ℂ, spectrum.map_polynomial_aeval_of_degree_pos x _ hd]
-  rintro ⟨z, hz, he⟩
-  exact h z hz he
-
-/-- Inside the first pole the Padé denominator is invertible in any complex algebra. -/
-theorem isUnit_aeval_padeDen_of_lt_padeRadius {𝔸 : Type*} [Ring 𝔸] [Algebra ℂ 𝔸]
-    {m : ℕ} {x : 𝔸} (h : spectralRadius ℂ x < padeRadius m) :
-    IsUnit (aeval x (padeDen m m)) := by
-  apply isUnit_aeval_padeDen_of_forall_ne_zero
-  intro z hz he
-  exact hz (spectrum.mem_resolventSet_of_spectralRadius_lt
-    (h.trans_le (padeRadius_le_eNorm_of_eval_padeDen_eq_zero he)))
-
 variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸]
 
 /-- The termwise bound only needs submultiplicativity. At order zero both sides vanish. -/
@@ -75,7 +52,7 @@ theorem hasSum_padeResidualCoeff {m : ℕ} {x : 𝔸}
     (hs : Summable fun i ↦ ‖padeResidualCoeff m i • x ^ i‖) :
     HasSum (fun i ↦ padeResidualCoeff m i • x ^ i) (exp (-x) * padeApprox m x - 1) := by
   have hu : IsUnit (aeval x (padeDen m m)) := by
-    apply isUnit_aeval_padeDen_of_forall_ne_zero
+    apply (isUnit_aeval_iff_forall_mem_spectrum (padeDen_ne_zero m m)).mpr
     intro z hz he
     have hzsum : Summable fun i ↦ ‖padeResidualCoeff m i‖ * ‖z‖ ^ i := by
       refine hs.of_nonneg_of_le (fun i ↦ by positivity) fun i ↦ ?_
