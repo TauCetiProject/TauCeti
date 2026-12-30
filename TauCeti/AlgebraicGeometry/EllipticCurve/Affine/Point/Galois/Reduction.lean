@@ -11,10 +11,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Repres
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.GoodReduction
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Reduction.ResidueAction
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TorsionReduction
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
-import TauCeti.Algebra.Module.Torsion.ZMod
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Extension
 import TauCeti.RingTheory.Invariant.GeometricPoint
 import TauCeti.RingTheory.Polynomial.IsIntegral
@@ -29,14 +25,15 @@ elliptic, and let `n` be invertible in `k`. Let `L / F` be a finite Galois exten
 `W` has all its `n ^ 2` points of order dividing `n`, and let `Ω` be an algebraic closure of `k`.
 
 Reduction at a prime of the integral closure `B` of `A` in `L` above `ker π`, followed by an
-embedding `ψ` of its residue field into `Ω`, is a bijection `W(L)[n] → W_k(Ω)[n]`: it is injective
-since `n` is prime to the place, and both sides have `n ^ 2` points. It intertwines `g ∈ Gal(L/F)`
-with `σ ∈ Gal(Ω/k)` whenever `f ∘ g = σ ∘ f` on `B`, where `f : B → Ω` is the composite of
-reduction and `ψ` (`WeierstrassCurve.Affine.Point.map_cast_reductionHom_map_of_residue`). Every
-`σ` is compatible with some `g`, and when the reduction of a monic polynomial over `A` splitting in
-`L` has a Galois group over `k` at least as large as `Gal(L/F)`, every `g` is compatible with some
-`σ` (`TauCeti.Algebra.IsInvariant.exists_algEquiv_comp_eq`). The images of the mod `n`
-representations of `W` over `L` and of `W_k` over `Ω` are then conjugate.
+embedding `ψ` of its residue field into `Ω` (`WeierstrassCurve.torsionSpecialization`), is a
+bijection `W(L)[n] → W_k(Ω)[n]`: it is injective since `n` is prime to the place, and both sides
+have `n ^ 2` points. It intertwines `g ∈ Gal(L/F)` with `σ ∈ Gal(Ω/k)` whenever `f ∘ g = σ ∘ f` on
+`B`, where `f : B → Ω` is the composite of reduction and `ψ`
+(`WeierstrassCurve.torsionSpecialization_torsionGaloisAction`). Every `σ` is compatible with some
+`g`, and when the reduction of a monic polynomial over `A` splitting in `L` has a Galois group over
+`k` at least as large as `Gal(L/F)`, every `g` is compatible with some `σ`
+(`TauCeti.Algebra.IsInvariant.exists_algEquiv_comp_eq`). The images of the mod `n` representations
+of `W` over `L` and of `W_k` over `Ω` are then conjugate.
 
 ## Main results
 
@@ -78,36 +75,12 @@ variable {π : A →+* k} [((integralModel A W).map π).IsElliptic] {B : Type*} 
   [Algebra A (u.valuation L).valuationSubring] [IsScalarTower A B (u.valuation L).valuationSubring]
   [Algebra k (ResidueField (u.valuation L).valuationSubring)]
 
-omit [DecidableEq L] [DecidableEq Ω] in
-/-- If the residues of `A` at `u` are given by `π`, then `W⁄L` is integral at `u` with elliptic
-integral model, whose reduction is the base change of `W_k = π(W_A)` to the residue field. -/
-private theorem exists_isElliptic_and_map_residue_eq
-    (hres : ∀ a, residue (u.valuation L).valuationSubring (algebraMap A _ a) =
-      algebraMap k (ResidueField (u.valuation L).valuationSubring) (π a)) :
-    ∃ _ : IsIntegral (u.valuation L).valuationSubring (W⁄L),
-      (integralModel (u.valuation L).valuationSubring (W⁄L)).IsElliptic ∧
-      (integralModel _ (W⁄L)).map (residue (u.valuation L).valuationSubring) =
-        ((integralModel A W).map π).baseChange (ResidueField (u.valuation L).valuationSubring) := by
-  have hRS : (algebraMap (u.valuation L).valuationSubring L).comp
-      (algebraMap A (u.valuation L).valuationSubring) = (algebraMap F L).comp (algebraMap A F) :=
-    RingHom.ext fun a ↦ by
-      rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply A B,
-        ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply,
-        RingHom.comp_apply, ← IsScalarTower.algebraMap_apply]
-  have := IsIntegral.baseChange hRS W
-  have hmodel := integralModel_baseChange hRS W
-  refine ⟨this, ⟨?_⟩, ?_⟩
-  · rw [hmodel, map_Δ, ← notMem_maximalIdeal, ← residue_eq_zero_iff, hres]
-    exact (_root_.map_ne_zero _).mpr (by simpa using (((integralModel A W).map π).isUnit_Δ).ne_zero)
-  · rw [hmodel, map_map, baseChange, map_map]
-    exact congrArg _ (RingHom.ext hres)
-
 /-- **The `n`-torsion of `W` and of its reduction are equivariantly isomorphic.** If `W` has all
 its `n ^ 2` points of order dividing `n` over `L`, with `n` invertible in `k`, there is a
 `ZMod n`-linear isomorphism `e : W(L)[n] ≃ W_k(Ω)[n]` that conjugates the action of `g ∈ Gal(L/F)`
 to that of `σ ∈ Gal(Ω/k)` whenever `ψ (res (g b)) = σ (ψ (res b))` for `b ∈ B`. The proof takes
 for `e` reduction at `u` followed by `ψ`. -/
-theorem exists_linearEquiv_conj_torsionGaloisRepresentation_eq [IsSepClosed Ω]
+theorem exists_linearEquiv_conj_torsionGaloisRepresentation_eq
     (hres : ∀ a, residue (u.valuation L).valuationSubring (algebraMap A _ a) =
       algebraMap k (ResidueField (u.valuation L).valuationSubring) (π a))
     (ψ : ResidueField (u.valuation L).valuationSubring →ₐ[k] Ω) {n : ℕ} (hn : (n : k) ≠ 0)
@@ -121,42 +94,22 @@ theorem exists_linearEquiv_conj_torsionGaloisRepresentation_eq [IsSepClosed Ω]
         e.conj (W.torsionGaloisRepresentation L n g) =
           ((integralModel A W).map π).torsionGaloisRepresentation Ω n σ := by
   classical
-  obtain ⟨_, _, hC⟩ := exists_isElliptic_and_map_residue_eq (W := W) hres
-  have hnu : (n : B) ∉ u.asIdeal := fun h ↦ hn <| by
-    have := (u.natCast_residueField_valuationSubring_eq_zero_iff (K := L) n).mpr h
-    rwa [← map_natCast (algebraMap k _), map_eq_zero_iff _ (algebraMap k _).injective] at this
-  -- reduction followed by `ψ`, restricted to the `n`-torsion, is injective between sets of `n ^ 2`
-  -- points
-  let f := (Affine.Point.map ψ).comp ((AddEquiv.cast (M := fun V ↦ V.toAffine.Point)
-    hC).toAddMonoidHom.comp (Affine.Point.reductionHom (u.valuation L) (W := (W⁄L).toAffine)))
-  have hnΩ : ((n : ℤ) : Ω) ≠ 0 := by simpa using (_root_.map_ne_zero (algebraMap k Ω)).mpr hn
-  have := (((integralModel A W).map π)⁄Ω).finite_torsionBy (n := n)
-    (fun h ↦ hnΩ (by rw [h, Int.cast_zero]))
-  have hbij : Function.Bijective (f.torsionByZModLinearMap n) := by
-    refine Function.Injective.bijective_of_nat_card_le (fun P Q h ↦ Subtype.ext <|
-      Affine.Point.injOn_reductionHom_torsionBy u hnu P.property Q.property <|
-        (AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC).injective
-          (Affine.Point.map_injective ψ ?_)) ?_
-    · exact (by simpa only [AddMonoidHom.coe_torsionByZModLinearMap_apply] using
-        congrArg Subtype.val h : f P = f Q)
-    rw [hL]
-    -- the codomain is `(W_k⁄Ω).toAffine.Point`, written through `Affine.baseChange` by `map`
-    convert (((integralModel A W).map π)⁄Ω).natCard_torsionBy hnΩ |>.le using 3
-    exact (Int.natAbs_natCast n).symm
-  refine ⟨LinearEquiv.ofBijective (f.torsionByZModLinearMap n) hbij, fun g σ hgσ ↦ ?_⟩
-  -- reduction carries `g` to `σ`
-  have key (P : (W⁄L).toAffine.Point) :
-      f (Affine.Point.map g.toAlgHom P) = Affine.Point.map σ.toAlgHom (f P) :=
-    Affine.Point.map_cast_reductionHom_map_of_residue (u.valuation L) hC
-      (u.exists_valuation_le_one_and_residue_eq ψ (σ := σ.toAlgHom) (τ := g.toAlgHom) hgσ) P
-  refine LinearMap.ext fun P' ↦ ?_
-  obtain ⟨P, rfl⟩ := (LinearEquiv.ofBijective (f.torsionByZModLinearMap n) hbij).surjective P'
-  rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-  refine Subtype.ext ?_
-  simp only [LinearEquiv.ofBijective_apply, AddMonoidHom.coe_torsionByZModLinearMap_apply,
-    coe_torsionGaloisRepresentation_apply]
-  exact key P
+  have hRS : (algebraMap (u.valuation L).valuationSubring L).comp
+      (algebraMap A (u.valuation L).valuationSubring) = (algebraMap F L).comp (algebraMap A F) :=
+    RingHom.ext fun a ↦ by
+      rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply A B,
+        ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply,
+        RingHom.comp_apply, ← IsScalarTower.algebraMap_apply]
+  obtain ⟨_, _, hC⟩ := exists_isElliptic_integralModel_baseChange_and_map_residue_eq hRS hres W
+  have hnu : ((n : ℤ) : ResidueField (u.valuation L).valuationSubring) ≠ 0 := by
+    rwa [Int.cast_natCast, ← map_natCast (algebraMap k _), _root_.map_ne_zero]
+  obtain ⟨e, -, he⟩ := W.exists_linearEquiv_conj_torsionGaloisRepresentation_eq_of_bijective
+    ((W⁄L).torsionSpecialization (u.valuation L) hC ψ n)
+    ((W⁄L).torsionSpecialization_bijective_of_natCard (u.valuation L) hC ψ hnu
+      (by rw [hL, Int.natAbs_natCast]))
+  -- membership in the valuation ring of `u` is by definition `u.valuation L x ≤ 1`
+  exact ⟨e, fun g σ hgσ ↦ he g σ <| W.torsionSpecialization_torsionGaloisAction (u.valuation L) hC ψ
+    (u.exists_valuation_le_one_and_residue_eq ψ (σ := σ.toAlgHom) (τ := g.toAlgHom) hgσ) n⟩
 
 end Place
 
