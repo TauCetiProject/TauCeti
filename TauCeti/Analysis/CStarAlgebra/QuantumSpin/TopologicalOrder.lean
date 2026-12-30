@@ -8,17 +8,20 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra.Analysis
 public import TauCeti.InformationTheory.Coding.Quantum.KnillLaflamme
-import Mathlib.Analysis.Matrix.Order
 import TauCeti.Algebra.Order.Star.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Data.Finset.Pi
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Projectivization.HermitianProjector
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
@@ -41,7 +44,7 @@ conditions and their basic API:
   (including ambient-volume invariance over a nonempty local basis in characteristic zero, and
   nonnegativity for positive semidefinite `P` and `O` over a star-ordered field), the canonical
   compression and commuting-annihilation laws (for idempotents over a characteristic-zero star
-  field), the vector-expectation formula (for star projections over an `RCLike` field), the
+  field), the vector-expectation formula (for star projections over a star-ordered field), the
   operator-norm bound `‖localScalar hA P O‖ ≤ ‖O‖` (for any positive semidefinite matrix over an
   `RCLike` field), and the equivalence for a star projection `P` over `ℂ` with error detection and
   erasure correction for the code `range P.mulVecLin` via the Knill–Laflamme theorem.
@@ -50,19 +53,19 @@ conditions and their basic API:
   relation invariant under nonzero rescaling (over a commutative semiring without zero divisors),
   under replacing unnormalized partial traces by normalized expectations and under ambient-volume
   inclusion (over a semifield of characteristic zero with a nonempty local basis), and under
-  normalizing by the trace (over an `RCLike` field for positive semidefinite matrices). Over a
+  normalizing by the trace (over a star-ordered field for positive semidefinite matrices). Over a
   field with an involution, for Hermitian matrices it is equivalent to equality of the ranges of
   the reduced operators; over a star-ordered commutative ring with a proper star, for positive
   semidefinite matrices it is equivalent to vanishing of the reduced quadratic forms on the same
-  vectors. Over an `RCLike` field, for positive semidefinite matrices `P` and `Q`, it is
-  equivalent to having the same left-annihilating local observables
+  vectors and to having the same left-annihilating local observables
   `inclusion hA O * P = 0 ↔ inclusion hA O * Q = 0`, which gives monotonicity to smaller regions
-  (for positive semidefinite `P` and `Q`), the local left- and right-annihilation implications of
-  BHM Corollary 2.1 (`inclusion hA O * P = 0 → inclusion hA O * Q = 0` and
-  `P * inclusion hA O = 0 → Q * inclusion hA O = 0`), and the derived consequence
-  `inclusion hA (O - c • 1) * Q = 0` when `P` is a star projection,
-  `Q` is positive semidefinite, and `O` commutes with `P` and satisfies
-  `P * inclusion hA O * P = c • P`.
+  (for positive semidefinite `P` and `Q`) and the local left- and right-annihilation implications
+  of BHM Corollary 2.1 (`inclusion hA O * P = 0 → inclusion hA O * Q = 0` and
+  `P * inclusion hA O = 0 → Q * inclusion hA O = 0`), as well as
+  `inclusion hA (O - c • 1) * Q = 0` when `P` is a star projection, `Q` is positive semidefinite,
+  and `O` commutes with `P` and satisfies `P * inclusion hA O * P = c • P`. Over a star-ordered
+  field, this specializes to `inclusion hA (O - localScalar hA P O • 1) * Q = 0` when `P` is
+  locally indistinguishable.
 
 Finally, we record explicit finite witnesses showing that the two conditions are logically
 independent (even for nonzero star projections `P` and `Q` with `P * Q = P`), that reduced-kernel
@@ -369,6 +372,8 @@ theorem localScalar_nonneg [PartialOrder K] [StarRing K] [StarOrderedRing K]
     · exact StarOrderedRing.nonneg_of_mul_eq_one hP.trace_nonneg (inv_mul_cancel₀ ht)
   exact mul_nonneg hnum hinv
 
+section CharZero
+
 variable [CharZero K] [DecidableEq S] [StarRing K]
 
 private theorem mul_inclusion_sub_smul_mul {R : Type*} [CommRing R] [StarRing R]
@@ -424,23 +429,28 @@ theorem IsLocallyIndistinguishable.inclusion_sub_localScalar_mul_eq_zero_of_comm
   inclusion_sub_smul_mul_eq_zero_of_commute hP hcomm
     (hTQO.mul_inclusion_mul_eq_localScalar_smul hP O)
 
+end CharZero
+
+/-- For a locally indistinguishable star projection `P` over a star-ordered field, the induced
+local scalar can be read off from the expectation value in any nonzero vector of
+`range P.mulVecLin`. -/
+theorem IsLocallyIndistinguishable.localScalar_eq_dotProduct_div_dotProduct
+    [DecidableEq S] [PartialOrder K] [StarRing K] [StarOrderedRing K]
+    {hA : A ⊆ Λ} {P : Matrix (Λ → S) (Λ → S) K} (hTQO : IsLocallyIndistinguishable hA P)
+    (hP : IsStarProjection P) {ψ : (Λ → S) → K} (hψ : ψ ∈ LinearMap.range P.mulVecLin)
+    (hψ0 : ψ ≠ 0) (O : Matrix (A → S) (A → S) K) :
+    localScalar hA P O = (star ψ ⬝ᵥ (inclusion hA O *ᵥ ψ)) / (star ψ ⬝ᵥ ψ) := by
+  have : CharZero K := AddMonoidWithOne.toCharZero
+  have hcomp := hTQO.mul_inclusion_mul_eq_localScalar_smul hP.isIdempotentElem O
+  have hval := hP.mul_mul_eq_smul_iff.1 hcomp ψ hψ ψ hψ
+  have hnorm : star ψ ⬝ᵥ ψ ≠ 0 := fun h0 ↦ hψ0 (dotProduct_star_self_eq_zero.1 h0)
+  rw [hval, mul_div_cancel_right₀ _ hnorm]
+
 end Field
 
 section RCLike
 
 variable [RCLike 𝕜] [DecidableEq S]
-
-/-- For a locally indistinguishable star projection `P` over an `RCLike` field, the induced local
-scalar can be read off from the expectation value in any nonzero vector of `range P.mulVecLin`. -/
-theorem IsLocallyIndistinguishable.localScalar_eq_dotProduct_div_dotProduct
-    {hA : A ⊆ Λ} {P : Matrix (Λ → S) (Λ → S) 𝕜} (hTQO : IsLocallyIndistinguishable hA P)
-    (hP : IsStarProjection P) {ψ : (Λ → S) → 𝕜} (hψ : ψ ∈ LinearMap.range P.mulVecLin)
-    (hψ0 : ψ ≠ 0) (O : Matrix (A → S) (A → S) 𝕜) :
-    localScalar hA P O = (star ψ ⬝ᵥ (inclusion hA O *ᵥ ψ)) / (star ψ ⬝ᵥ ψ) := by
-  have hcomp := hTQO.mul_inclusion_mul_eq_localScalar_smul hP.isIdempotentElem O
-  have hval := hP.mul_mul_eq_smul_iff.1 hcomp ψ hψ ψ hψ
-  have hnorm : star ψ ⬝ᵥ ψ ≠ 0 := fun h0 ↦ hψ0 (dotProduct_star_self_eq_zero.1 h0)
-  rw [hval, mul_div_cancel_right₀ _ hnorm]
 
 open scoped Matrix.Norms.L2Operator in
 /-- In the Euclidean operator norm, for any positive semidefinite matrix `P`, the induced local
@@ -448,23 +458,14 @@ scalar is contractive: `‖localScalar hA P O‖ ≤ ‖O‖`. -/
 theorem norm_localScalar_le (hA : A ⊆ Λ) {P : Matrix (Λ → S) (Λ → S) 𝕜}
     (hP : P.PosSemidef) (O : Matrix (A → S) (A → S) 𝕜) :
     ‖localScalar hA P O‖ ≤ ‖O‖ := by
-  rcases eq_or_ne P 0 with rfl | hP0
-  · simp
-  · have htr_ne : P.trace ≠ 0 := mt hP.trace_eq_zero_iff.1 hP0
-    obtain ⟨hre_nonneg, him⟩ := RCLike.nonneg_iff.1 hP.trace_nonneg
-    have hre_eq : (RCLike.re P.trace : 𝕜) = P.trace := by
-      simpa [him] using RCLike.re_add_im P.trace
-    have htr_pos : 0 < RCLike.re P.trace :=
-      lt_of_le_of_ne hre_nonneg fun h0 ↦ htr_ne (by rw [← hre_eq, ← h0, RCLike.ofReal_zero])
-    have htr_norm : ‖P.trace‖ = RCLike.re P.trace := by
-      rw [← hre_eq, RCLike.norm_ofReal, abs_of_nonneg hre_nonneg, RCLike.ofReal_re]
-    have hnum : (partialTrace hA P * O).trace = (P * inclusion hA O).trace := by
-      rw [← partialTrace_mul_inclusion, trace_partialTrace]
-    have hbound : ‖(P * inclusion hA O).trace‖ ≤ RCLike.re P.trace * ‖O‖ :=
-      (hP.norm_trace_mul_le_re_trace_mul_l2_opNorm (inclusion hA O)).trans <|
-        mul_le_mul_of_nonneg_left (l2_opNorm_inclusion_le hA O) hre_nonneg
-    rw [localScalar_def, norm_div, hnum, htr_norm]
-    exact (div_le_iff₀ htr_pos).2 (by simpa [mul_comm] using hbound)
+  have hre_nonneg : 0 ≤ RCLike.re P.trace := (RCLike.nonneg_iff.1 hP.trace_nonneg).1
+  have hnum : (partialTrace hA P * O).trace = (P * inclusion hA O).trace := by
+    rw [← partialTrace_mul_inclusion, trace_partialTrace]
+  have hbound : ‖(P * inclusion hA O).trace‖ ≤ RCLike.re P.trace * ‖O‖ :=
+    (hP.norm_trace_mul_le_re_trace_mul_l2_opNorm (inclusion hA O)).trans <|
+      mul_le_mul_of_nonneg_left (l2_opNorm_inclusion_le hA O) hre_nonneg
+  rw [localScalar_def, norm_div, hnum, ← RCLike.re_eq_norm.2 hP.trace_nonneg]
+  exact div_le_of_le_mul₀ hre_nonneg (norm_nonneg O) (by simpa [mul_comm] using hbound)
 
 end RCLike
 
@@ -615,36 +616,34 @@ theorem reducedKernelsAgree_iff_forall_dotProduct_mulVec_eq_zero [CommRing R] [P
     (hP.quantumSpinPartialTrace hA).dotProduct_mulVec_zero_iff,
     (hQ.quantumSpinPartialTrace hA).dotProduct_mulVec_zero_iff]
 
-end PosSemidef
-
-section RCLike
-
-variable [RCLike 𝕜]
-
-/-- For positive semidefinite matrices, reduced-kernel agreement is equivalent to equality of the
-kernels of the trace-normalized reduced density matrices. -/
-theorem reducedKernelsAgree_iff_ker_inv_trace_smul_eq (hA : A ⊆ Λ)
-    {P Q : Matrix (Λ → S) (Λ → S) 𝕜} (hP : P.PosSemidef) (hQ : Q.PosSemidef) :
+/-- For positive semidefinite matrices over a star-ordered field, reduced-kernel agreement is
+equivalent to equality of the kernels of the trace-normalized reduced density matrices. -/
+theorem reducedKernelsAgree_iff_ker_inv_trace_smul_eq [Field K] [PartialOrder K]
+    [StarRing K] [StarOrderedRing K] (hA : A ⊆ Λ)
+    {P Q : Matrix (Λ → S) (Λ → S) K} (hP : P.PosSemidef) (hQ : Q.PosSemidef) :
     ReducedKernelsAgree hA P Q ↔
       LinearMap.ker (P.trace⁻¹ • partialTrace hA P).mulVecLin =
         LinearMap.ker (Q.trace⁻¹ • partialTrace hA Q).mulVecLin := by
   classical
-  have hker_norm {T : Matrix (Λ → S) (Λ → S) 𝕜} (hT : T.PosSemidef) :
+  have hker_norm {T : Matrix (Λ → S) (Λ → S) K} (hT : T.PosSemidef) :
       LinearMap.ker (T.trace⁻¹ • partialTrace hA T).mulVecLin =
         LinearMap.ker (partialTrace hA T).mulVecLin := by
     rcases eq_or_ne T 0 with rfl | hT0
     · simp
-    · exact Matrix.ker_mulVecLin_smul (inv_ne_zero fun h ↦ hT0 (hT.trace_eq_zero_iff.1 h)) _
+    · exact Matrix.ker_mulVecLin_smul (inv_ne_zero fun h ↦ hT0 (hT.eq_zero_of_trace_eq_zero h)) _
   rw [reducedKernelsAgree_iff, hker_norm hP, hker_norm hQ]
 
-variable [DecidableEq S]
+section StarOrderedRing
+
+variable [CommRing R] [PartialOrder R] [StarRing R] [StarOrderedRing R] [IsProperStar R]
+  [DecidableEq S]
 
 /-- For positive semidefinite matrices, reduced-kernel agreement holds if and only if the same
 local observables annihilate `P` and `Q` from the left. -/
 theorem reducedKernelsAgree_iff_forall_inclusion_mul_eq_zero (hA : A ⊆ Λ)
-    {P Q : Matrix (Λ → S) (Λ → S) 𝕜} (hP : P.PosSemidef) (hQ : Q.PosSemidef) :
+    {P Q : Matrix (Λ → S) (Λ → S) R} (hP : P.PosSemidef) (hQ : Q.PosSemidef) :
     ReducedKernelsAgree hA P Q ↔
-      ∀ O : Matrix (A → S) (A → S) 𝕜, inclusion hA O * P = 0 ↔ inclusion hA O * Q = 0 := by
+      ∀ O : Matrix (A → S) (A → S) R, inclusion hA O * P = 0 ↔ inclusion hA O * Q = 0 := by
   rw [reducedKernelsAgree_iff, le_antisymm_iff,
     ker_partialTrace_le_iff_forall_inclusion_mul_eq_zero hA hP hQ,
     ker_partialTrace_le_iff_forall_inclusion_mul_eq_zero hA hQ hP, ← forall_and]
@@ -654,8 +653,8 @@ theorem reducedKernelsAgree_iff_forall_inclusion_mul_eq_zero (hA : A ⊆ Λ)
 positive semidefinite with agreeing reduced kernels on `A`, any local observable annihilating `P`
 from the left also annihilates `Q` from the left. -/
 theorem ReducedKernelsAgree.inclusion_mul_eq_zero {hA : A ⊆ Λ}
-    {P Q : Matrix (Λ → S) (Λ → S) 𝕜} (hker : ReducedKernelsAgree hA P Q)
-    (hP : P.PosSemidef) (hQ : Q.PosSemidef) {O : Matrix (A → S) (A → S) 𝕜}
+    {P Q : Matrix (Λ → S) (Λ → S) R} (hker : ReducedKernelsAgree hA P Q)
+    (hP : P.PosSemidef) (hQ : Q.PosSemidef) {O : Matrix (A → S) (A → S) R}
     (hzero : inclusion hA O * P = 0) :
     inclusion hA O * Q = 0 :=
   ((reducedKernelsAgree_iff_forall_inclusion_mul_eq_zero hA hP hQ).1 hker O).1 hzero
@@ -663,16 +662,16 @@ theorem ReducedKernelsAgree.inclusion_mul_eq_zero {hA : A ⊆ Λ}
 /-- If `P` and `Q` are positive semidefinite with agreeing reduced kernels on `A`, a local
 observable annihilates `P` from the left if and only if it annihilates `Q` from the left. -/
 theorem ReducedKernelsAgree.inclusion_mul_eq_zero_iff {hA : A ⊆ Λ}
-    {P Q : Matrix (Λ → S) (Λ → S) 𝕜} (hker : ReducedKernelsAgree hA P Q)
-    (hP : P.PosSemidef) (hQ : Q.PosSemidef) (O : Matrix (A → S) (A → S) 𝕜) :
+    {P Q : Matrix (Λ → S) (Λ → S) R} (hker : ReducedKernelsAgree hA P Q)
+    (hP : P.PosSemidef) (hQ : Q.PosSemidef) (O : Matrix (A → S) (A → S) R) :
     inclusion hA O * P = 0 ↔ inclusion hA O * Q = 0 :=
   (reducedKernelsAgree_iff_forall_inclusion_mul_eq_zero hA hP hQ).1 hker O
 
 /-- If `P` and `Q` are positive semidefinite with agreeing reduced kernels on `A`, any local
 observable annihilating `P` from the right also annihilates `Q` from the right. -/
 theorem ReducedKernelsAgree.mul_inclusion_eq_zero {hA : A ⊆ Λ}
-    {P Q : Matrix (Λ → S) (Λ → S) 𝕜} (hker : ReducedKernelsAgree hA P Q)
-    (hP : P.PosSemidef) (hQ : Q.PosSemidef) {O : Matrix (A → S) (A → S) 𝕜}
+    {P Q : Matrix (Λ → S) (Λ → S) R} (hker : ReducedKernelsAgree hA P Q)
+    (hP : P.PosSemidef) (hQ : Q.PosSemidef) {O : Matrix (A → S) (A → S) R}
     (hzero : P * inclusion hA O = 0) :
     Q * inclusion hA O = 0 := by
   rw [mul_inclusion_eq_zero_iff_partialTrace_mul_eq_zero hA hP,
@@ -687,28 +686,37 @@ localized in `A`, commutes with a star projection `P`, and satisfies
 `P * inclusion hA O * P = c • P`, then `inclusion hA (O - c • 1)` annihilates any positive
 semidefinite `Q` whose reduced kernel on `A` agrees with that of `P`. -/
 theorem ReducedKernelsAgree.inclusion_sub_smul_mul_eq_zero {hA : A ⊆ Λ}
-    {P Q : Matrix (Λ → S) (Λ → S) 𝕜} (hker : ReducedKernelsAgree hA P Q)
-    (hP : IsStarProjection P) (hQ : Q.PosSemidef) {O : Matrix (A → S) (A → S) 𝕜} {c : 𝕜}
+    {P Q : Matrix (Λ → S) (Λ → S) R} (hker : ReducedKernelsAgree hA P Q)
+    (hP : IsStarProjection P) (hQ : Q.PosSemidef) {O : Matrix (A → S) (A → S) R} {c : R}
     (hcomm : Commute (inclusion hA O) P) (hscalar : P * inclusion hA O * P = c • P) :
     inclusion hA (O - c • 1) * Q = 0 := by
-  open scoped MatrixOrder in
-  exact hker.inclusion_mul_eq_zero (Matrix.nonneg_iff_posSemidef.mp hP.nonneg) hQ
+  have hP_psd : P.PosSemidef := by
+    have h : Pᴴ * P = P := by
+      rw [← star_eq_conjTranspose, hP.isSelfAdjoint.star_eq, hP.isIdempotentElem.eq]
+    exact h ▸ posSemidef_conjTranspose_mul_self P
+  exact hker.inclusion_mul_eq_zero hP_psd hQ
     (inclusion_sub_smul_mul_eq_zero_of_commute hP.isIdempotentElem hcomm hscalar)
 
+end StarOrderedRing
+
 /-- Specialization of `ReducedKernelsAgree.inclusion_sub_smul_mul_eq_zero` to a locally
-indistinguishable star projection `P`, using its canonical scalar `localScalar hA P O`. -/
-theorem ReducedKernelsAgree.inclusion_sub_localScalar_mul_eq_zero {hA : A ⊆ Λ}
-    {P Q : Matrix (Λ → S) (Λ → S) 𝕜} (hker : ReducedKernelsAgree hA P Q)
+indistinguishable star projection `P` over a star-ordered field, using its canonical scalar
+`localScalar hA P O`. -/
+theorem ReducedKernelsAgree.inclusion_sub_localScalar_mul_eq_zero
+    [Field K] [PartialOrder K] [StarRing K] [StarOrderedRing K] [DecidableEq S]
+    {hA : A ⊆ Λ} {P Q : Matrix (Λ → S) (Λ → S) K} (hker : ReducedKernelsAgree hA P Q)
     (hTQO : IsLocallyIndistinguishable hA P) (hP : IsStarProjection P)
-    (hQ : Q.PosSemidef) {O : Matrix (A → S) (A → S) 𝕜} (hcomm : Commute (inclusion hA O) P) :
-    inclusion hA (O - localScalar hA P O • 1) * Q = 0 :=
-  hker.inclusion_sub_smul_mul_eq_zero hP hQ hcomm
+    (hQ : Q.PosSemidef) {O : Matrix (A → S) (A → S) K} (hcomm : Commute (inclusion hA O) P) :
+    inclusion hA (O - localScalar hA P O • 1) * Q = 0 := by
+  have : CharZero K := AddMonoidWithOne.toCharZero
+  exact hker.inclusion_sub_smul_mul_eq_zero hP hQ hcomm
     (hTQO.mul_inclusion_mul_eq_localScalar_smul hP.isIdempotentElem O)
 
-end RCLike
+end PosSemidef
 
 /-- Reduced-kernel agreement for positive semidefinite matrices passes to smaller regions. -/
-theorem ReducedKernelsAgree.mono [RCLike 𝕜] {hA : A ⊆ Λ} {P Q : Matrix (Λ → S) (Λ → S) 𝕜}
+theorem ReducedKernelsAgree.mono [CommRing R] [PartialOrder R] [StarRing R] [StarOrderedRing R]
+    [IsProperStar R] {hA : A ⊆ Λ} {P Q : Matrix (Λ → S) (Λ → S) R}
     (h : A' ⊆ A) (hP : P.PosSemidef) (hQ : Q.PosSemidef) (hker : ReducedKernelsAgree hA P Q) :
     ReducedKernelsAgree (h.trans hA) P Q := by
   classical
@@ -724,21 +732,6 @@ section Witnesses
 
 private abbrev FullFin (n : ℕ) := ↥(Finset.univ : Finset (Fin n))
 private abbrev ZeroFin (n : ℕ) [NeZero n] := ↥({0} : Finset (Fin n))
-
-omit [DecidableEq L] in
-private theorem restrict₂_const {β : Type*} (hA : A ⊆ Λ) (c : β) :
-    Finset.restrict₂ (π := fun _ ↦ β) hA (fun _ ↦ c) = fun _ ↦ c := by
-  funext x
-  rw [Finset.restrict₂_def]
-
-private theorem trace_zeroFin {n : ℕ} [NeZero n] {β : Type*} [Fintype β]
-    (M : Matrix (ZeroFin n → β) (ZeroFin n → β) ℂ) :
-    M.trace = ∑ c : β, M (fun _ ↦ c) (fun _ ↦ c) := by
-  rw [Matrix.trace, ← (Equiv.funUnique (ZeroFin n) β).symm.sum_comp]
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
-  have hc : (Equiv.funUnique (ZeroFin n) β).symm c = fun _ ↦ c := funext fun _ ↦ by
-    simp [Equiv.funUnique_symm_apply, uniqueElim_const]
-  simp [Matrix.diag_apply, hc]
 
 /-- Local indistinguishability does not imply reduced-kernel agreement, even for nonzero star
 projections `P` and `Q` with `P * Q = P`. -/
@@ -771,7 +764,7 @@ theorem exists_isLocallyIndistinguishable_not_reducedKernelsAgree :
       refine Finset.sum_eq_zero fun ζ _ ↦ ?_
       have hne : (configurationEquiv hA).symm (s₁, ζ) ≠ σ₀ := fun h ↦ by
         have h1 := congrArg Prod.fst ((Equiv.symm_apply_eq (configurationEquiv hA)).1 h)
-        rw [configurationEquiv_apply_fst, restrict₂_const] at h1
+        rw [configurationEquiv_apply_fst, Finset.restrict₂_const] at h1
         exact one_ne_zero (congrFun h1 ⟨0, by simp⟩)
       simp only [P, Matrix.diagonal_apply, Set.indicator_apply, Set.mem_singleton_iff, Pi.one_apply]
       split_ifs with heq h0
@@ -803,7 +796,7 @@ private theorem partialTrace_witnessTwoProj :
   let s₁ : ZeroFin 2 → Fin 2 := fun _ ↦ 1
   let e := Equiv.funUnique {i : FullFin 2 // (i : Fin 2) ∉ ({0} : Finset (Fin 2))} (Fin 2)
   have hσ₁₁ : configurationEquiv hA σ₁₁ = (s₁, e.symm 1) :=
-    Prod.ext (by rw [configurationEquiv_apply_fst, restrict₂_const]) <| funext fun i ↦ by
+    Prod.ext (by rw [configurationEquiv_apply_fst, Finset.restrict₂_const]) <| funext fun i ↦ by
       simp [e, Equiv.funUnique_symm_apply, uniqueElim_const, σ₁₁]
   have hcfg (a : ZeroFin 2 → Fin 2) (c : Fin 2) :
       (configurationEquiv hA).symm (a, e.symm c) = (fun _ ↦ 1) ↔ a = s₁ ∧ c = 1 := by
@@ -843,7 +836,7 @@ private theorem not_isLocallyIndistinguishable_witnessTwoProj :
     (by decide : (0 : Fin 2) ≠ 1) (by simpa [σ₁₀] using congrFun h ⟨1, Finset.mem_univ 1⟩)
   have hc1 : c = 1 := by
     have := congrFun (congrFun hc σ₀₀) σ₀₀
-    simpa [witnessTwoProj, h00, σ₀₀, s₀, restrict₂_const hA (0 : Fin 2), inclusion_apply,
+    simpa [witnessTwoProj, h00, σ₀₀, s₀, inclusion_apply,
       Matrix.diagonal_mul, Matrix.mul_diagonal] using this.symm
   have hc0 : c = 0 := by
     have := congrFun (congrFun hc σ₁₀) σ₁₀
@@ -891,7 +884,8 @@ theorem exists_reducedKernelsAgree_not_isLocallyIndistinguishable :
     have hval := congrFun (congrFun heq s₀) s₀
     have h01 : s₀ ≠ fun _ ↦ 1 := fun h ↦ zero_ne_one (congrFun h ⟨0, by simp⟩)
     have hPtr : witnessTwoProj.trace = 3 := by
-      rw [← trace_partialTrace hA, partialTrace_witnessTwoProj, trace_zeroFin, Fin.sum_univ_two]
+      rw [← trace_partialTrace hA, partialTrace_witnessTwoProj, Matrix.trace_eq_sum_const,
+        Fin.sum_univ_two]
       simp [s₀, h01]
       norm_num
     have h1tr : (1 : Matrix (FullFin 2 → Fin 2) _ ℂ).trace = 4 := by simp [Matrix.trace_one]
@@ -1036,7 +1030,7 @@ private theorem partialTrace_rankTwoProj :
   refine Matrix.ext_iff_trace_mul_right.2 fun O ↦ ?_
   obtain ⟨h00, h11⟩ := rankTwoVec_inclusion_diag O
   have hOtr : O.trace = O (fun _ ↦ 0) (fun _ ↦ 0) + O (fun _ ↦ 1) (fun _ ↦ 1) := by
-    rw [trace_zeroFin, show (Finset.univ : Finset (ZMod 2)) = {0, 1} by decide,
+    rw [Matrix.trace_eq_sum_const, show (Finset.univ : Finset (ZMod 2)) = {0, 1} by decide,
       Finset.sum_pair (by decide)]
   rw [Matrix.one_mul]
   calc (partialTrace hA rankTwoProj * O).trace

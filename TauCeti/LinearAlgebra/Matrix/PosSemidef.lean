@@ -104,6 +104,8 @@ in this way is how the McKay graph with its affine node removed is shown to be o
   orders the two quadratic forms.
 * `Matrix.PosSemidef.dotProduct_mulVec_pos_iff`: the form `star x ⬝ᵥ A *ᵥ x` is positive exactly
   where `A *ᵥ x ≠ 0`.
+* `Matrix.PosSemidef.eq_zero_of_trace_eq_zero`: a positive-semidefinite matrix of trace zero over
+  a commutative star-ordered ring with a proper star is zero.
 * `Matrix.PosSemidef.neg_two_mul_dotProduct_mulVec_le`: Young's inequality
   `-2 s t xᵀ A y ≤ s² xᵀ A x + t² yᵀ A y`.
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
@@ -505,6 +507,18 @@ not annihilate. -/
 theorem dotProduct_mulVec_pos_iff [Fintype ι] {A : Matrix ι ι R} (hA : A.PosSemidef) {x : ι → R} :
     0 < star x ⬝ᵥ A *ᵥ x ↔ A *ᵥ x ≠ 0 := by
   rw [(hA.dotProduct_mulVec_nonneg x).lt_iff_ne', ne_eq, hA.dotProduct_mulVec_zero_iff]
+
+/-- A positive-semidefinite matrix of trace zero over a commutative star-ordered ring with a proper
+star is zero. -/
+theorem eq_zero_of_trace_eq_zero [Fintype ι] {A : Matrix ι ι R}
+    (hA : A.PosSemidef) (h : A.trace = 0) : A = 0 := by
+  classical
+  have hdiag : ∀ i, A i i = 0 := fun i ↦
+    (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hA.diag_nonneg (i := j)).1 h i (Finset.mem_univ i)
+  ext i j
+  have hcol : A *ᵥ Pi.single j 1 = 0 :=
+    hA.dotProduct_mulVec_zero_iff.1 (by simpa [mulVec_single_one] using hdiag j)
+  simpa [mulVec_single_one] using congrFun hcol i
 
 /-- **Young's inequality** for the bilinear form of a positive semidefinite matrix over an ordered
 commutative ring with trivial star. -/

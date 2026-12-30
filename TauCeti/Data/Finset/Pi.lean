@@ -33,6 +33,7 @@ positivity (`Finset.extendByZero₂_pos_iff`) and vanishing off a finite set
 
 ## Main results
 
+* `Finset.restrict₂_const`: restricting a constant function gives the constant function.
 * `Finset.restrict₂_pair_injective`: a function on a finite set is determined by its
   restrictions to two subsets that cover it.
 * `Finset.restrict₂_union_ext`: a function on `s ∪ t` is determined by its restrictions.
@@ -74,6 +75,13 @@ theorem restrict₂_refl : restrict₂ (π := π) (subset_refl s) = id :=
 theorem restrict₂_restrict₂ (hst : s ⊆ t) (htu : t ⊆ u) (f : ∀ i : u, π i) :
     restrict₂ hst (restrict₂ htu f) = restrict₂ (hst.trans htu) f :=
   (rfl)
+
+/-- Restricting a constant function on `t` to a subset `s ⊆ t` gives the constant function on
+`s`. -/
+@[simp]
+theorem restrict₂_const {β : Type*} (hst : s ⊆ t) (c : β) :
+    restrict₂ (π := fun _ ↦ β) hst (fun _ ↦ c) = fun _ ↦ c :=
+  rfl
 
 /-- Restricting to two subsets that cover `u` determines a dependent function on `u`. -/
 theorem restrict₂_pair_injective [DecidableEq ι] (hs : s ⊆ u) (ht : t ⊆ u)

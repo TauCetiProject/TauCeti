@@ -47,6 +47,8 @@ the sum of the entries `N a (t a)`.
   trace.
 * `Matrix.sub_single_trace_eq_sum_sum`: a matrix minus the matrix with its trace as only entry, at a
   diagonal position, as a sum of off-diagonal matrix units and differences of diagonal ones.
+* `Matrix.trace_eq_sum_const`: the trace of a matrix indexed by functions from a singleton type
+  to `β` is the sum of its diagonal entries at constant functions.
 * `Matrix.trace_sum_unique`: the trace of a matrix indexed by `m ⊕ n` with `m`, `n` singletons
   is the sum of its two diagonal entries.
 * `Matrix.sum_symmMinor_eq_two_mul_trace_sub`: double-sum identity for symmetrized `2 × 2` minors.
@@ -131,6 +133,17 @@ theorem sub_single_trace_eq_sum_sum {R n : Type*} [AddCommGroup R] [Fintype n] [
       map_sum (singleAddMonoidHom (α := R) r r) (fun i ↦ A i i) Finset.univ
   simp only [Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true, h]
   rw [← matrix_eq_sum_single A]
+
+/-- The trace of a matrix indexed by functions from a singleton type `ι` to `β` is the sum of its
+diagonal entries at constant functions. -/
+theorem trace_eq_sum_const {ι β R : Type*} [Unique ι] [Fintype (ι → β)] [Fintype β]
+    [AddCommMonoid R] (M : Matrix (ι → β) (ι → β) R) :
+    M.trace = ∑ c : β, M (fun _ ↦ c) (fun _ ↦ c) := by
+  rw [Matrix.trace, ← (Equiv.funUnique ι β).symm.sum_comp]
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
+  have hc : (Equiv.funUnique ι β).symm c = fun _ ↦ c := funext fun _ ↦ by
+    simp [Equiv.funUnique_symm_apply, uniqueElim_const]
+  simp [Matrix.diag_apply, hc]
 
 variable {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R]
 
