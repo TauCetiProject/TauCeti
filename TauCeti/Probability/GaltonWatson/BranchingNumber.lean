@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Growth
-public import TauCeti.Probability.GaltonWatson.Kernel
+public import TauCeti.Probability.GaltonWatson.Process
 public import TauCeti.Probability.GaltonWatson.Tree
 public import TauCeti.Probability.Percolation.Tree.Basic
 import TauCeti.Probability.GaltonWatson.ClusterTree
@@ -61,6 +61,8 @@ For the growth of the generations, `br T ≤ liminf |T_n| ^ (1 / n)` holds for e
   almost surely `θ_T(p) = 0` exactly when `p ≤ p_c(T)`. In particular `θ_T(p_c(T)) = 0`.
 * `MeasureTheory.Measure.ae_tendsto_generationSize`: almost surely on survival,
   `|T_n| ^ (1 / n) → m`.
+* `MeasureTheory.Measure.IsGaltonWatson.ae_tendsto_rpow_inv`: the same for every BGW process `Z`,
+  almost surely on survival `(Z n) ^ (1 / n) → m`.
 * `MeasureTheory.Measure.ae_lowerGrowth_eq_offspringMean`: almost surely on survival, the lower
   growth rate `liminf |T_n| ^ (1 / n)` is `m`.
 
@@ -191,6 +193,23 @@ theorem ae_tendsto_generationSize :
   refine tendsto_of_le_liminf_of_limsup_le ?_ hle
   rw [← hbr hinf, ← lowerGrowth_def]
   exact T.branchingNumber_le_lowerGrowth
+
+/-- **The growth rate of a BGW process.** Almost surely, if the process never dies out, then
+`(Z n) ^ (1 / n) → m`, where `Z n` is the size of generation `n` and `m ∈ [0, ∞]` is the offspring
+mean. -/
+theorem IsGaltonWatson.ae_tendsto_rpow_inv {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    {Ω : Type*} [MeasurableSpace Ω] {Z : ℕ → Ω → ℕ} {μ : Measure Ω} (h : IsGaltonWatson ν Z μ) :
+    ∀ᵐ ω ∂μ, (∀ n, Z n ω ≠ 0) →
+      Tendsto (fun n : ℕ ↦ (Z n ω : ℝ≥0∞) ^ (n : ℝ)⁻¹) atTop (𝓝 ν.offspringMean) := by
+  -- The event depends only on the path, whose law is that of the generation sizes of the BGW tree.
+  have hmeas : Measurable fun x : ℕ → ℕ ↦ (∀ n, x n ≠ 0) →
+      Tendsto (fun n : ℕ ↦ (x n : ℝ≥0∞) ^ (n : ℝ)⁻¹) atTop (𝓝 ν.offspringMean) :=
+    (Measurable.forall fun n ↦ measurableSet_setOfPred.1 (by measurability)).imp <|
+      measurableSet_setOfPred.1 <| measurableSet_tendsto _ fun n ↦ by fun_prop
+  refine ((isGaltonWatson_iff.1 h).ae_iff hmeas).2 <|
+    ((isGaltonWatson_iff.1 (isGaltonWatson_generationSize ν)).ae_iff hmeas).1 ?_
+  filter_upwards [ae_tendsto_generationSize ν] with T hT hne
+  exact hT fun hfin ↦ (isFinite_iff_exists_generationSize_eq_zero.1 hfin).elim hne
 
 /-- Almost surely, if the BGW tree is infinite, its lower growth rate is the offspring mean. -/
 theorem ae_lowerGrowth_eq_offspringMean :
