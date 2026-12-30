@@ -61,26 +61,41 @@ theorem mem_orthogonal_brokenPolyLp_iff_inner_rtDivergenceGraph_eq_zero {p : Lp 
   rw [Submodule.inner_starProjection_right_of_mem (M.rtDivergenceGraph_le_prod k hv).2,
     h v q hv, zero_mul]
 
-/-- Testing an L² pressure against all global Raviart–Thomas divergences detects
-exactly the moments of its cell representatives through the flux degree. -/
-theorem sum_setIntegral_polyDivergence_mul_eq_zero_iff {f : Lp ℝ 2 μ}
-    {u : Fin M.numCells → E → ℝ}
-    (hf : ∀ i, ⇑f =ᵐ[volume.restrict (M.cell i).closedInterior] u i) :
+/-- Every broken polynomial of degree at most `k` is the cellwise divergence of
+a conforming Raviart–Thomas field of order `k`. -/
+theorem exists_mem_rtFamilies_polyDivergence_eq {q : Fin M.numCells → P}
+    (hq : q ∈ M.brokenPoly k) :
+    ∃ τ ∈ M.rtFamilies k, (fun i ↦ polyDivergence (τ i)) = q := by
+  let D := (M.rtDivergenceGraph k).map (LinearMap.snd ℝ _ _)
+  have : Module.Finite ℝ (M.rtDivergenceGraph k) := by
+    rw [rtDivergenceGraph_def]
+    infer_instance
+  have hD : M.brokenPolyLp 2 k ≤ D := by
+    rw [← Submodule.orthogonal_le_orthogonal_iff]
+    intro p hp
+    apply M.mem_orthogonal_brokenPolyLp_iff_inner_rtDivergenceGraph_eq_zero.mpr
+    exact fun v g hv ↦ Submodule.inner_right_of_mem_orthogonal
+      (Submodule.mem_map.mpr ⟨(v, g), hv, rfl⟩) hp
+  obtain ⟨⟨v, g⟩, hv, he⟩ := Submodule.mem_map.mp (hD (M.brokenPolyToLp_mem_brokenPolyLp.mpr hq))
+  obtain ⟨τ, hτ, -, hd⟩ := M.mem_rtDivergenceGraph_iff.mp hv
+  exact ⟨τ, hτ, M.brokenPolyToLp_injective 2 (hd.trans he)⟩
+
+/-- Testing arbitrary cell functions against all global Raviart–Thomas divergences
+detects exactly their moments through the flux degree. -/
+theorem sum_setIntegral_polyDivergence_mul_eq_zero_iff {u : Fin M.numCells → E → ℝ} :
     (∀ τ ∈ M.rtFamilies k, ∑ i, ∫ x in (M.cell i).closedInterior,
       polynomialEvalₗ (Fin d) (polyDivergence (τ i)) x * u i x = 0) ↔
     ∀ i (r : P), r.totalDegree ≤ k →
       ∫ x in (M.cell i).closedInterior, u i x * polynomialEvalₗ (Fin d) r x = 0 := by
-  rw [← M.mem_orthogonal_brokenPolyLp_iff hf,
-    M.mem_orthogonal_brokenPolyLp_iff_inner_rtDivergenceGraph_eq_zero]
+  have h := M.sum_setIntegral_mul_brokenPoly_eq_iff (k := k) (u := u) (v := fun _ _ ↦ 0)
+  simp only [zero_mul, integral_zero, Finset.sum_const_zero] at h
+  rw [← h]
   constructor
-  · intro h v q hv
-    obtain ⟨τ, hτ, rfl, rfl⟩ := M.mem_rtDivergenceGraph_iff.mp hv
-    rw [M.inner_eq_sum_setIntegral_mul (M.coeFn_brokenPolyToLp 2 _) hf]
-    exact h τ hτ
-  · intro h τ hτ
-    rw [← M.inner_eq_sum_setIntegral_mul (M.coeFn_brokenPolyToLp 2
-      (fun i ↦ polyDivergence (τ i))) hf]
-    exact h _ _ (M.brokenPolyFieldToL2_mem_rtDivergenceGraph.mpr ⟨hτ, rfl⟩)
+  · intro ht q hq
+    obtain ⟨τ, hτ, rfl⟩ := M.exists_mem_rtFamilies_polyDivergence_eq hq
+    simpa only [mul_comm] using ht τ hτ
+  · intro ht τ hτ
+    simpa only [mul_comm] using ht _ (M.polyDivergence_mem_brokenPoly (M.mem_rtFamilies.mp hτ).1)
 
 /-- A nonzero pressure invisible to all conforming flux tests exists exactly when
 the mesh has a cell and the pressure degree exceeds the flux degree. -/
@@ -89,7 +104,7 @@ theorem exists_ne_zero_sum_setIntegral_polyDivergence_mul_eq_zero_iff :
       ∑ i, ∫ x in (M.cell i).closedInterior,
         polynomialEvalₗ (Fin d) (polyDivergence (τ i)) x * polynomialEvalₗ (Fin d) (q i) x = 0) ↔
       0 < M.numCells ∧ k < m := by
-  simp only [M.sum_setIntegral_polyDivergence_mul_eq_zero_iff (M.coeFn_brokenPolyToLp 2 _)]
+  simp only [M.sum_setIntegral_polyDivergence_mul_eq_zero_iff]
   constructor
   · rintro ⟨q, hq, hne, ho⟩
     obtain ⟨i, -⟩ := Function.ne_iff.mp hne
@@ -140,7 +155,7 @@ theorem exists_ne_of_mixedPoisson_flux_eq_of_lt (hM : 0 < M.numCells) (hkm : k <
   obtain ⟨q, hq, hne, ho⟩ :=
     M.exists_ne_zero_sum_setIntegral_polyDivergence_mul_eq_zero_iff.mpr ⟨hM, hkm⟩
   refine ⟨p + q, (M.brokenPoly m).add_mem hp hq, by simpa using hne, fun τ hτ ↦ ?_⟩
-  have hm := (M.sum_setIntegral_polyDivergence_mul_eq_zero_iff (M.coeFn_brokenPolyToLp 2 q)).mp ho
+  have hm := M.sum_setIntegral_polyDivergence_mul_eq_zero_iff.mp ho
   have hd := M.polyDivergence_mem_brokenPoly (M.mem_rtFamilies.mp hτ).1
   rw [← he τ hτ]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
