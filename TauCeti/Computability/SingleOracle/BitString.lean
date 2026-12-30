@@ -79,6 +79,7 @@ This file develops the three components of that finite-extension machinery:
   `TauCeti.Oracle.Single.Code.evaln_bitAnswers_of_prefix`,
   `TauCeti.Oracle.Single.Code.agreesAt_bitAnswers_of_prefix_of_le`,
   `TauCeti.Oracle.Single.Code.mem_eval_oracle_of_evaln_bitAnswers`,
+  `TauCeti.Oracle.Single.Code.exists_evaln_bitAnswers_of_mem_eval_oracle`,
   `TauCeti.Oracle.Single.Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle`: use bound,
   persistence of evaluation and agreement, soundness, and completeness of bounded evaluation on
   binary oracle strings.
@@ -96,6 +97,7 @@ This file develops the three components of that finite-extension machinery:
   `TauCeti.Oracle.Single.Code.rePred_exists_isSome_evaln_bitAnswers`: effectivity of
   convergent-extension search and of halting against a fixed string.
 * `TauCeti.dom_bitChainOracle_iff`, `TauCeti.dom_bitChainOracle_eq_univ_iff`,
+  `TauCeti.exists_lt_length_of_lt_succ`,
   `TauCeti.bitChainOracle_eq_oracle_bitLimit`, `TauCeti.forall_extendsBits_iff_eq_bitLimit`,
   `TauCeti.recursiveIn_bitChainOracle`, `TauCeti.turingReducible_bitLimit_of_computableIn`:
   totality, uniqueness, and Turing reducibility of the limit of a coherent covering bit chain.
@@ -504,6 +506,19 @@ theorem mem_eval_oracle_of_evaln_bitAnswers {A : Set ℕ} {σ : List Bool} (hA :
     d.output ∈ eval A.oracle c n :=
   evaln_sound (evaln_setAnswers_of_evaln_bitAnswers hA h) (by simp)
 
+/-- If `y ∈ eval A.oracle c n`, then there is a fuel `k` and halting record `d` with output `y`
+such that `evaln (bitAnswers σ) k c n = some d` for every finite binary string `σ` of length at
+least `k` extended by `A`. -/
+theorem exists_evaln_bitAnswers_of_mem_eval_oracle {A : Set ℕ} {c : Code} {n y : ℕ}
+    (hy : y ∈ eval A.oracle c n) :
+    ∃ (k : ℕ) (d : Halt), d.output = y ∧
+      ∀ {σ : List Bool}, A.ExtendsBits σ → k ≤ σ.length →
+        evaln (bitAnswers σ) k c n = some d := by
+  obtain ⟨k, d, hd, rfl⟩ := exists_evaln_eq_some_of_mem_eval (σ := setAnswers A) (by simp) hy
+  refine ⟨k, d, rfl, fun hA hlen => evaln_eq_some_of_eqOn hd fun z hz =>
+    setAnswers_eq_bitAnswers_of_extendsBits hA
+      ((Set.mem_Iio.1 hz).trans_le ((evaln_use_le hd).trans hlen))⟩
+
 /-- **Completeness by finite extension.** If `A` extends `σ` and `y ∈ eval A.oracle c n`, then `σ`
 has a finite suffix `δ` such that `A` extends `σ ++ δ` and `evaln (bitAnswers (σ ++ δ))` halts on
 `n` with output `y`. -/
@@ -512,18 +527,12 @@ theorem exists_append_evaln_bitAnswers_of_mem_eval_oracle {A : Set ℕ} {σ : Li
     ∃ (δ : List Bool) (k : ℕ) (d : Halt),
       A.ExtendsBits (σ ++ δ) ∧ evaln (bitAnswers (σ ++ δ)) k c n = some d ∧ d.output = y := by
   classical
-  obtain ⟨k, d, hd, rfl⟩ := exists_evaln_eq_some_of_mem_eval (σ := setAnswers A) (by simp) hy
+  obtain ⟨k, d, rfl, hrun⟩ := exists_evaln_bitAnswers_of_mem_eval_oracle hy
   let m := max σ.length k
-  let τ := (List.range m).map fun z => decide (z ∈ A)
-  have hστ : σ <+: τ := hA.prefix_map_range (le_max_left _ _)
-  obtain ⟨δ, hδ⟩ := hστ
+  obtain ⟨δ, hδ⟩ := hA.prefix_map_range (le_max_left _ _)
   have hAτ : A.ExtendsBits (σ ++ δ) := hδ.symm ▸ Set.extendsBits_map_range A m
-  refine ⟨δ, k, d, hAτ, evaln_eq_some_of_eqOn hd fun z hz => ?_, rfl⟩
-  have hzlen : z < (σ ++ δ).length := by
-    have huse := evaln_use_le hd
-    have hlen : (σ ++ δ).length = m := by simp [hδ, τ]
-    exact (Set.mem_Iio.1 hz).trans_le (huse.trans ((le_max_right _ _).trans_eq hlen.symm))
-  exact setAnswers_eq_bitAnswers_of_extendsBits hAτ hzlen
+  have hlen : k ≤ (σ ++ δ).length := by simp [hδ]
+  exact ⟨δ, k, d, hAτ, hrun hAτ hlen, rfl⟩
 
 /-- `HasConvergentExt c x β` holds when some finite binary extension `β ++ δ` makes bounded
 evaluation of `c` at `x` succeed at some fuel `k`. -/
@@ -793,6 +802,12 @@ iff every coordinate is covered at some stage. -/
 theorem dom_bitChainOracle_eq_univ_iff {σs : ℕ → List Bool} :
     PFun.Dom (bitChainOracle σs) = Set.univ ↔ ∀ x, ∃ s, x < (σs s).length := by
   simp only [Set.eq_univ_iff_forall, PFun.Dom, Set.mem_ofPred_eq, dom_bitChainOracle_iff]
+
+/-- Every strictly lengthening sequence of lists eventually exceeds any given length. -/
+theorem exists_lt_length_of_lt_succ {α : Type*} {σs : ℕ → List α}
+    (hlen : ∀ s, (σs s).length < (σs (s + 1)).length) (x : ℕ) :
+    ∃ s, x < (σs s).length :=
+  ⟨x + 1, (Nat.lt_succ_self x).trans_le ((strictMono_nat_of_lt_succ hlen).id_le (x + 1))⟩
 
 /-- **Coherence and totality identify `bitChainOracle σs` with `(bitLimit σs).oracle`.** -/
 theorem bitChainOracle_eq_oracle_bitLimit {σs : ℕ → List Bool}

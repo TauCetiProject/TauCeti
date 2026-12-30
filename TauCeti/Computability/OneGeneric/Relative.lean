@@ -12,6 +12,7 @@ import TauCeti.Computability.Enumeration.Relative.Code
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Jump.Decide
+import TauCeti.Computability.Partrec.FiniteSet
 import TauCeti.Computability.Primrec.List
 
 /-!
@@ -23,14 +24,14 @@ extension in `W`. When `Z = ∅`, this specializes to ordinary `1`-genericity
 (`Set.isOneGenericRelative_empty_iff`).
 
 This file generalizes the finite-extension construction of
-`TauCeti.Computability.OneGeneric.Existence`
-(`exists_computableIn_jump_meet`, `isOneGeneric_bitLimit`,
-`Set.exists_isOneGeneric_turingReducible_of_prefix`, and
-`Set.exists_isOneGeneric_turingJoin_jump_empty_turingEquivalent`) from c.e. sets of strings to
-`Σ⁰₁(Z)` sets of strings. At stage `s`, the current string is extended to a string in the domain of
-the `s`-th `Z`-oracle program (found via `TauCeti.Oracle.Single.Code.domStage`) if one exists, and
-is kept otherwise. The jump `Z′` decides which case holds, so any oracle computing `Z′` computes
-the construction.
+`TauCeti.Computability.OneGeneric.Existence` (whose public theorems
+`Set.exists_isOneGeneric_turingReducible_of_prefix`,
+`Set.exists_isOneGeneric_turingReducible_jump_empty`, and
+`Set.exists_isOneGeneric_turingJoin_jump_empty_turingEquivalent` now specialize this module at
+`Z = ∅`) from c.e. sets of strings to `Σ⁰₁(Z)` sets of strings. At stage `s`, the current string is
+extended to a string in the domain of the `s`-th `Z`-oracle program (found via
+`TauCeti.Oracle.Single.Code.domStage`) if one exists, and is kept otherwise. The jump `Z′` decides
+which case holds, so any oracle computing `Z′` computes the construction.
 
 A set `G` that is `1`-generic relative to `Z` is not computable from `Z`
 (`Set.IsOneGenericRelative.not_turingReducible`), and every `Σ⁰₁(Z)` set computable from `G ⊕ Z` is
@@ -46,6 +47,8 @@ computable from `Z′` produces a `Σ⁰₁(Z)`-avoiding set `G ⊕ Z` strictly 
 
 * `Set.isOneGenericRelative_def`, `Set.isOneGenericRelative_empty_iff`: unfolding and
   specialization to `Set.IsOneGeneric` at `Z = ∅`.
+* `Set.IsOneGenericRelative.antimono_oracle`, `Set.IsOneGenericRelative.isOneGeneric`:
+  oracle-weakening along Turing reducibility and implication to ordinary `1`-genericity.
 * `Set.exists_isOneGenericRelative_turingReducible_of_prefix`: an oracle `g` computing `Z′` and a
   sequence of extension steps `ext n` computes a `Z`-relative `1`-generic set `G` extending
   `ext n σ` for each `n` and some `σ`.
@@ -93,6 +96,18 @@ theorem isOneGenericRelative_empty_iff {G : Set ℕ} :
   rw [isOneGenericRelative_def, isOneGeneric_def]
   exact forall_congr' fun W => imp_congr_left (isSigma_one_empty_iff_rePred (p := (· ∈ W)))
 
+/-- Relative `1`-genericity is antitone in the oracle under Turing reducibility: if `A ≤ᵀ B`
+and `G` is `1`-generic relative to `B`, then `G` is `1`-generic relative to `A`. -/
+theorem IsOneGenericRelative.antimono_oracle {G A B : Set ℕ}
+    (hG : G.IsOneGenericRelative B) (hAB : TuringReducible A.oracle B.oracle) :
+    G.IsOneGenericRelative A :=
+  fun _ hW => hG (hW.mono_oracle hAB)
+
+/-- Every set `1`-generic relative to any oracle `Z` is `1`-generic. -/
+theorem IsOneGenericRelative.isOneGeneric {G Z : Set ℕ} (hG : G.IsOneGenericRelative Z) :
+    G.IsOneGeneric :=
+  isOneGenericRelative_empty_iff.1 (hG.antimono_oracle (Set.empty_turingReducible Z.oracle))
+
 /-! ### Finite-extension construction -/
 
 /-- Candidate test for extending `σ` into the domain of `c` relative to `Z`, decoding a pair of
@@ -123,10 +138,9 @@ private theorem computableIn₂_domExtTest (Z : Set ℕ) :
     ComputableIn₂ {Z.oracle} (domExtTest Z) := by
   have hmemStage : ComputableIn {Z.oracle} fun q : (Code × ℕ) × ℕ =>
       decide (q.2 ∈ q.1.1.domStage (Code.setAnswers Z) q.1.2) :=
-    RecursiveIn.of_eq
-      (Primrec.mem_equivBitIndices.decide.computableIn.comp
-        (((Code.computableIn_domStage_setAnswers Z).comp ComputableIn.fst).pair ComputableIn.snd))
-      fun _ => congrArg Part.some (Bool.eq_iff_iff.2 (by simp))
+    TauCeti.computableIn_mem_of_computableIn_equivBitIndices
+      (ι := Code × ℕ) (A := fun p => p.1.domStage (Code.setAnswers Z) p.2)
+      (Code.computableIn_domStage_setAnswers Z)
   have hdec : ComputableIn {Z.oracle} fun p : (Code × List Bool) × ℕ =>
       decode (α := List Bool) p.2.unpair.1 :=
     (Primrec.decode.comp (Primrec.fst.comp (Primrec.unpair.comp Primrec.snd))).computableIn
@@ -152,12 +166,8 @@ private theorem computableIn₂_domExtTest (Z : Set ℕ) :
         (Primrec.option_some.comp Primrec.snd) (Primrec.const none)).computableIn.comp
         ((hpre.pair hmem).pair ComputableIn.snd))
       fun r => congrArg Part.some <| by
-        change cond (decide (r.1.1.2 <+: r.2) &&
-            decide (encode r.2 ∈ r.1.1.1.domStage (Code.setAnswers Z) r.1.2.unpair.2))
-            (some r.2) none = _
-        by_cases h1 : r.1.1.2 <+: r.2 <;>
-          by_cases h2 : encode r.2 ∈ r.1.1.1.domStage (Code.setAnswers Z) r.1.2.unpair.2 <;>
-          simp [h1, h2]
+        dsimp only
+        rw [Bool.cond_eq_ite]
   exact RecursiveIn.of_eq (hdec.option_bind hcond) fun _ => by simp only [domExtTest]
 
 private theorem findDomExt_spec {Z : Set ℕ} {q : Code × List Bool} {τ : List Bool}
@@ -217,7 +227,8 @@ private theorem computableIn_concat_decide_mem {A : Set ℕ} [DecidablePred (· 
     (hu.pair (((A.turingReducible_iff_computableIn_decide_mem g).1 hA).comp hf)).comp
       ComputableIn.snd
 
-/-- **The construction meets every `Σ⁰₁(Z)` set of strings.** If stage `s + 1` of a sequence of
+/-- **The construction meets or avoids every `Σ⁰₁(Z)` set of strings.** Assuming `meet` supplies
+the extension property `hmeet` and decision property `hW`, if stage `s + 1` of a sequence of
 strings extends `meet s` of stage `s`, then the limit of the sequence is `1`-generic relative to
 `Z`. -/
 private theorem isOneGenericRelative_bitLimit {Z : Set ℕ} {meet : ℕ → List Bool → List Bool}
@@ -233,12 +244,6 @@ private theorem isOneGenericRelative_bitLimit {Z : Set ℕ} {meet : ℕ → List
   rcases hs (stage s) with h | h
   · exact ⟨_, (hlimit (s + 1)).of_prefix (hstage s), Or.inl h⟩
   · exact ⟨_, hlimit s, Or.inr h⟩
-
-/-- Every strictly lengthening sequence of strings covers every coordinate. -/
-private theorem exists_lt_length_of_lt_succ {stage : ℕ → List Bool}
-    (hlen : ∀ s, (stage s).length < (stage (s + 1)).length) (x : ℕ) :
-    ∃ s, x < (stage s).length :=
-  ⟨x + 1, (Nat.lt_succ_self x).trans_le ((strictMono_nat_of_lt_succ hlen).id_le (x + 1))⟩
 
 /-- **Relativized finite-extension construction of a `1`-generic set.** Let `g` be an oracle
 computing `Z′`, and let `ext n`, for `n : ℕ`, be steps computable from `g`, each sending every
@@ -256,7 +261,7 @@ theorem exists_isOneGenericRelative_turingReducible_of_prefix {Z : Set ℕ} {g :
     List.prefix_append _ _
   have hpref : ∀ s, stage s <+: stage (s + 1) := fun s =>
     ((hmeet s _).trans (hext s _)).trans (hext_stage s)
-  have hcovers := exists_lt_length_of_lt_succ (stage := stage) fun s =>
+  have hcovers := TauCeti.exists_lt_length_of_lt_succ (σs := stage) fun s =>
     ((hmeet s _).trans (hext s _)).length_le.trans_lt (by simp [stage])
   have hlimit := TauCeti.extendsBits_bitLimit hpref
   refine ⟨TauCeti.bitLimit stage,
@@ -292,7 +297,7 @@ theorem exists_isOneGenericRelative_turingJoin_jump_turingEquivalent {Z D : Set 
   have hstage : ∀ s, meet s (stage s) <+: stage (s + 1) := fun s =>
     hstage_succ s ▸ List.prefix_append _ _
   have hpref : ∀ s, stage s <+: stage (s + 1) := fun s => (hmeet s _).trans (hstage s)
-  have hcovers := exists_lt_length_of_lt_succ (stage := stage) fun s =>
+  have hcovers := TauCeti.exists_lt_length_of_lt_succ (σs := stage) fun s =>
     (hmeet s _).length_le.trans_lt (by simp [hstage_succ])
   set G := TauCeti.bitLimit stage
   have hcode : ∀ s, (meet s (stage s)).length ∈ G ↔ s ∈ D := fun s => by
@@ -407,16 +412,11 @@ theorem IsOneGenericRelative.turingReducible_of_isSigma_one {G Z W : Set ℕ}
     · rintro ⟨σ, k, hpre, hag⟩ hyW
       exact hτS.resolve_left (hno_G τ hτ) σ ⟨y, k, hyW, hag⟩ hpre
     · have hy : 0 ∈ Code.eval (G.join Z).oracle c y := by rw [hc]; simp [Set.oracle_apply, hyW]
-      obtain ⟨k, d, hd, ho⟩ := Code.exists_evaln_eq_some_of_mem_eval
-        (σ := Code.setAnswers (G.join Z)) (by simp) hy
+      obtain ⟨k, d, ho, hrun⟩ := Code.exists_evaln_bitAnswers_of_mem_eval_oracle hy
       set m := max τ.length k
       set σ := (List.range m).map fun z => decide (z ∈ G)
-      refine ⟨σ, k, hτ.prefix_map_range (le_max_left _ _), Code.agreesAt_iff.2 ⟨d, ?_, ho⟩⟩
-      refine Code.evaln_eq_some_of_eqOn hd fun z hz => ?_
-      exact Code.setAnswers_eq_bitAnswers_of_extendsBits
-        (Set.extendsBits_map_range G m).join_joinBits
-        (by rw [Set.length_joinBits]
-            have := Code.evaln_use_le hd; have := Set.mem_Iio.1 hz; simp; omega)
+      exact ⟨σ, k, hτ.prefix_map_range (le_max_left _ _), Code.agreesAt_iff.2 ⟨d,
+        hrun (Set.extendsBits_map_range G m).join_joinBits (by simp [σ, m]; omega), ho⟩⟩
   exact isSigma_zero_mem_iff_turingReducible.1
     (isDelta_one_iff_isSigma_zero.1 (isDelta_iff.2 ⟨hW, isSigma_not_iff.1 hcompl⟩))
 

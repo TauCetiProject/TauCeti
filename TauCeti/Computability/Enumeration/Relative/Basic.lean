@@ -31,7 +31,7 @@ as limits of `Z`-computable monotone finite stages, with or without single-entry
   `TauCeti.Enumeration.isSigma_one_iff_exists_serialized_stages`: relative stage characterizations
   of Σ⁰₁ predicates on `ℕ`.
 * `TauCeti.Enumeration.exists_computableIn_stabilizes`: a `J`-computable finite-prefix
-  stabilization modulus for monotone enumerations of `J` with `J`-computable stage codes.
+  stabilization modulus for monotone enumerations of `J` with `J`-computable stage membership.
 
 ## References
 
@@ -100,11 +100,11 @@ theorem isSigma_one_iff_exists_serialized_stages {Z : Set ℕ} {p : ℕ → Prop
     exact isSigma_one_iff_exists_stages.2 ⟨A, hmono, hzero, hA, hlim⟩
 
 /-- **Effective finite-prefix stabilization.** For a monotone enumeration `A` with limit `J`
-whose binary stage codes are computable from `J`, there is a `J`-computable modulus `f` such
+whose stage membership relation is computable from `J`, there is a `J`-computable modulus `f` such
 that from stage `f n` onward, `A s` agrees with `J` below `n`. -/
 theorem exists_computableIn_stabilizes {J : Set ℕ} {A : ℕ → Finset ℕ}
     (hmono : Monotone A)
-    (hA : ComputableIn {J.oracle} fun s => Finset.equivBitIndices.symm (A s))
+    (hA : ComputableIn {J.oracle} fun p : ℕ × ℕ => decide (p.2 ∈ A p.1))
     (hlim : stageLimit A = J) :
     ∃ f : ℕ → ℕ, ComputableIn {J.oracle} f ∧
       ∀ n s, f n ≤ s → ∀ x < n, x ∈ A s ↔ x ∈ J := by
@@ -113,8 +113,7 @@ theorem exists_computableIn_stabilizes {J : Set ℕ} {A : ℕ → Finset ℕ}
     (isSigma_zero_mem_iff_turingReducible.2 .rfl).preimage ComputableIn.snd
   have hmemA : IsSigma J 0 fun q : (ℕ × ℕ) × ℕ => q.2 ∈ A q.1.2 :=
     isSigma_zero_iff.2 ⟨_,
-      (TauCeti.computableIn_mem_of_computableIn_equivBitIndices hA).comp
-        ((ComputableIn.snd.comp ComputableIn.fst).pair ComputableIn.snd),
+      hA.comp ((ComputableIn.snd.comp ComputableIn.fst).pair ComputableIn.snd),
       fun q => decide_eq_true_iff⟩
   have hstab : IsSigma J 0 fun p : ℕ × ℕ => ∀ x < p.1, x ∈ J → x ∈ A p.2 :=
     (IsSigma.imp (isPi_zero_iff.2 hmemJ) hmemA).forall_lt ComputableIn.fst

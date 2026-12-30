@@ -15,6 +15,7 @@ import TauCeti.Computability.Jump.Decide
 import TauCeti.Computability.OneGeneric.Existence
 import TauCeti.Computability.OneGeneric.Jump
 import TauCeti.Computability.OneGeneric.Relative
+import TauCeti.Computability.Partrec.FiniteSet
 import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.RE
 
@@ -29,9 +30,10 @@ degrees is therefore exactly the cone above `0′`.
 The degree `b` can be taken to contain a `1`-generic set `G`. Such a set satisfies `G′ ≡ᵀ G ⊕ ∅′`,
 so it suffices to code a set of degree `d` into `G` so that `G ⊕ ∅′` recovers it.
 
-**Shoenfield's theorem** characterizes the jumps of the degrees *below* `0′` (and, relativized,
-below `Z′` for any oracle `Z`): a degree `d ≥ 0′` is the jump of a degree `b ≤ 0′` if and only if
-`d` contains a `Σ⁰₂` set (equivalently, a set c.e. in `∅′`). The construction runs computably in
+**Shoenfield's theorem** characterizes the jumps of the degrees *below* `0′`: a degree `d ≥ 0′` is
+the jump of a degree `b ≤ 0′` if and only if `d` contains a `Σ⁰₂` set (equivalently, a set c.e. in
+`∅′`). Relativized to any oracle `Z`, every degree `d ≥ Z′` containing a `Σ⁰₂(Z)` set is the jump
+of a degree `b ≤ Z′`. The construction runs computably in
 `∅′` along a monotone `∅′`-computable enumeration `J_s` of `J`: column `i` of `B` follows `i ∈ J_s`
 on the coordinates added past the settling time of the earlier requirements, while each stage tries
 to force the least unsatisfied jump condition `e ∈ B′` using an extension that respects the columns
@@ -116,67 +118,44 @@ section Shoenfield
 
 open Encodable Denumerable TauCeti.Oracle.Single
 
-/-- Boolean check that every coordinate of the suffix `δ` placed at offset `n` whose column
-`Nat.unpair.1` is below `k` agrees with the finite set coded by `F`. -/
-private def respectsSuffixBool (n F k : ℕ) (δ : List Bool) : Bool :=
-  (List.range δ.length).all fun i =>
-    !(decide ((n + i).unpair.1 < k)) ||
-      (δ[i]? == some (decide ((n + i).unpair.1 ∈ Finset.equivBitIndices F)))
-
 /-- `τ` extends `σ` and, on all newly added coordinates whose column is below `k`, agrees with the
 finite set coded by `F`. -/
 private def Respects (σ : List Bool) (F k : ℕ) (τ : List Bool) : Prop :=
   σ <+: τ ∧ ∀ z, σ.length ≤ z → z < τ.length → z.unpair.1 < k →
     τ[z]? = some (decide (z.unpair.1 ∈ Finset.equivBitIndices F))
 
-private theorem respectsSuffixBool_eq_true_iff {σ δ : List Bool} {F k : ℕ} :
-    respectsSuffixBool σ.length F k δ = true ↔ Respects σ F k (σ ++ δ) := by
-  simp only [respectsSuffixBool, List.all_eq_true, List.mem_range, Bool.or_eq_true,
-    Bool.not_eq_true', decide_eq_false_iff_not, beq_iff_eq, Respects, List.prefix_append, true_and]
-  constructor
-  · intro h z hlo hhi hcol
-    have hi : z - σ.length < δ.length := by simp at hhi; omega
-    have hadd : σ.length + (z - σ.length) = z := by omega
-    rcases h (z - σ.length) hi with hge | heq
-    · exact absurd (by simpa [hadd] using hcol) hge
-    · rw [List.getElem?_append_right hlo]; simpa [hadd] using heq
-  · intro h i hi
-    by_cases hcol : (σ.length + i).unpair.1 < k
-    · right
-      have hres := h (σ.length + i) (by omega) (by simp; omega) hcol
-      rw [List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left] at hres
-      exact hres
-    · exact Or.inl hcol
-
-private theorem primrec_respectsSuffixBool :
-    Primrec fun p : ((ℕ × ℕ) × ℕ) × List Bool =>
-      respectsSuffixBool p.1.1.1 p.1.1.2 p.1.2 p.2 := by
+private theorem primrecPred_respects :
+    PrimrecPred fun p : ((ℕ × List Bool) × ℕ) × List Bool =>
+      Respects p.1.1.2 p.1.2 p.1.1.1 p.2 := by
   open Primrec in
-  let Q := (((ℕ × ℕ) × ℕ) × List Bool) × ℕ
-  have hcol : Primrec fun q : Q => (q.1.1.1.1 + q.2).unpair.1 :=
-    fst.comp (unpair.comp (nat_add.comp (fst.comp (fst.comp (fst.comp fst))) snd))
-  have hlt : Primrec fun q : Q => decide ((q.1.1.1.1 + q.2).unpair.1 < q.1.1.2) :=
-    nat_lt.decide.comp hcol (snd.comp (fst.comp fst))
-  have hmem : Primrec fun q : Q =>
-      decide ((q.1.1.1.1 + q.2).unpair.1 ∈ Finset.equivBitIndices q.1.1.1.2) :=
-    mem_equivBitIndices.decide.comp (snd.comp (fst.comp (fst.comp fst))) hcol
-  have heq : Primrec fun q : Q =>
-      q.1.2[q.2]? ==
-        some (decide ((q.1.1.1.1 + q.2).unpair.1 ∈ Finset.equivBitIndices q.1.1.1.2)) :=
-    (Primrec.eq.decide.comp (list_getElem?.comp (snd.comp fst) snd) (option_some.comp hmem)).of_eq
-      fun q => by
-        show decide (q.1.2[q.2]? = some _) = (q.1.2[q.2]? == some _)
-        cases q.1.2[q.2]? with
-        | none => rfl
-        | some b =>
-          cases b <;> cases (decide ((q.1.1.1.1 + q.2).unpair.1 ∈ Finset.equivBitIndices q.1.1.1.2))
-            <;> rfl
-  have hbody : Primrec fun q : Q =>
-      !(decide ((q.1.1.1.1 + q.2).unpair.1 < q.1.1.2)) ||
-        (q.1.2[q.2]? ==
-          some (decide ((q.1.1.1.1 + q.2).unpair.1 ∈ Finset.equivBitIndices q.1.1.1.2))) :=
-    Primrec.or.comp (Primrec.not.comp hlt) heq
-  exact list_all (list_range.comp (list_length.comp snd)) hbody.to₂
+  let Q := ((ℕ × List Bool) × ℕ) × List Bool
+  have hpre : PrimrecPred fun p : Q => p.1.1.2 <+: p.2 :=
+    List.primrecRel_isPrefix.comp (snd.comp (fst.comp fst)) snd
+  have hle : PrimrecRel fun (z : ℕ) (p : Q) => p.1.1.2.length ≤ z :=
+    nat_le.comp (list_length.comp (snd.comp (fst.comp (fst.comp snd)))) fst
+  have hcol : Primrec fun q : ℕ × Q => q.1.unpair.1 :=
+    fst.comp (unpair.comp fst)
+  have hlt : PrimrecRel fun (z : ℕ) (p : Q) => z.unpair.1 < p.1.1.1 :=
+    nat_lt.comp hcol (fst.comp (fst.comp (fst.comp snd)))
+  have hmem : Primrec fun q : ℕ × Q =>
+      decide (q.1.unpair.1 ∈ Finset.equivBitIndices q.2.1.2) :=
+    mem_equivBitIndices.decide.comp (snd.comp (fst.comp snd)) hcol
+  have heq : PrimrecRel fun (z : ℕ) (p : Q) =>
+      p.2[z]? = some (decide (z.unpair.1 ∈ Finset.equivBitIndices p.1.2)) :=
+    Primrec.eq.comp (list_getElem?.comp (snd.comp snd) fst) (option_some.comp hmem)
+  have hbody : PrimrecRel fun (z : ℕ) (p : Q) =>
+      p.1.1.2.length ≤ z → z.unpair.1 < p.1.1.1 →
+        p.2[z]? = some (decide (z.unpair.1 ∈ Finset.equivBitIndices p.1.2)) :=
+    (PrimrecPred.or hle.not (PrimrecPred.or hlt.not heq)).of_eq fun _ => by
+      simp only [imp_iff_not_or]
+  have hall : PrimrecPred fun p : Q =>
+      ∀ z ∈ List.range p.2.length, p.1.1.2.length ≤ z → z.unpair.1 < p.1.1.1 →
+        p.2[z]? = some (decide (z.unpair.1 ∈ Finset.equivBitIndices p.1.2)) :=
+    hbody.forall_mem_list.comp (list_range.comp (list_length.comp snd)) Primrec.id
+  exact (hpre.and hall).of_eq fun p => by
+    simp only [Respects, List.mem_range]
+    exact and_congr_right fun _ => forall_congr' fun z =>
+      ⟨fun h hlo hhi hcol => h hhi hlo hcol, fun h hhi hlo hcol => h hlo hhi hcol⟩
 
 private theorem Respects.refl (σ : List Bool) (F k : ℕ) : Respects σ F k σ :=
   ⟨List.prefix_refl σ, fun _ h₁ h₂ _ => by omega⟩
@@ -204,35 +183,20 @@ private theorem Respects.concat_decide (σ : List Bool) (F k : ℕ) :
   subst hz
   simp
 
-/-- Relation selecting a column-respecting suffix `δ` on which `e` converges at `e` in some fuel. -/
+/-- Relation selecting a column-respecting extension `τ` on which `e` converges at `e` in some
+fuel. -/
 private theorem rePred_extRel :
     REPred fun p : ((ℕ × List Bool) × ℕ) × List Bool =>
-      respectsSuffixBool p.1.1.2.length p.1.2 p.1.1.1 p.2 = true ∧
-        ∃ fuel, (Code.evaln (Code.bitAnswers (p.1.1.2 ++ p.2)) fuel
-          (ofNat Code p.1.1.1) p.1.1.1).isSome := by
-  have hresp : ComputablePred fun p : ((ℕ × List Bool) × ℕ) × List Bool =>
-      respectsSuffixBool p.1.1.2.length p.1.2 p.1.1.1 p.2 = true :=
-    (Primrec.eq.comp (primrec_respectsSuffixBool.comp <|
-      (((Primrec.list_length.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst))).pair
-        (Primrec.snd.comp Primrec.fst)).pair
-        (Primrec.fst.comp (Primrec.fst.comp Primrec.fst))).pair Primrec.snd)
-      (Primrec.const true)).computablePred
-  have heval : ComputablePred fun q : (((ℕ × List Bool) × ℕ) × List Bool) × ℕ =>
-      (Code.evaln (Code.bitAnswers (q.1.1.1.2 ++ q.1.2)) q.2
-        (ofNat Code q.1.1.1.1) q.1.1.1.1).isSome :=
-    Computable.computablePred <|
-      (Primrec.option_isSome.comp <| Code.primrec_evaln_bitAnswers.comp <|
-      (Primrec.list_append.comp
-        (Primrec.snd.comp (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)))
-        (Primrec.snd.comp Primrec.fst)).pair <|
-      Primrec.snd.pair <|
-        ((Primrec.ofNat Code).comp
-          (Primrec.fst.comp (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)))).pair
-          (Primrec.fst.comp (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)))).to_comp
-  exact REPred.and hresp.to_re (ComputablePred.rePred_exists heval)
+      Respects p.1.1.2 p.1.2 p.1.1.1 p.2 ∧
+        ∃ fuel, (Code.evaln (Code.bitAnswers p.2) fuel
+          (ofNat Code p.1.1.1) p.1.1.1).isSome :=
+  REPred.and primrecPred_respects.computablePred.to_re <|
+    Code.rePred_exists_isSome_evaln_bitAnswers.comp <|
+      (((Primrec.ofNat Code).comp (Primrec.fst.comp (Primrec.fst.comp Primrec.fst))).pair <|
+        (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)).pair Primrec.snd).to_comp
 
 private noncomputable def findExt (e : ℕ) (σ : List Bool) (F : ℕ) : Part (List Bool) :=
-  (rePred_extRel.exists_partrec_choice.choose ((e, σ), F)).map (σ ++ ·)
+  rePred_extRel.exists_partrec_choice.choose ((e, σ), F)
 
 open Classical in
 private noncomputable def tryForce (e : ℕ) (σ : List Bool) (F : ℕ) : Option (List Bool) :=
@@ -240,9 +204,7 @@ private noncomputable def tryForce (e : ℕ) (σ : List Bool) (F : ℕ) : Option
 
 private theorem partrec_findExt :
     Partrec fun q : (ℕ × List Bool) × ℕ => findExt q.1.1 q.1.2 q.2 :=
-  rePred_extRel.exists_partrec_choice.choose_spec.1.map
-    (Primrec.list_append.comp
-      (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)) Primrec.snd).to_comp.to₂
+  rePred_extRel.exists_partrec_choice.choose_spec.1
 
 private theorem computableIn_tryForce (Z : Set ℕ) :
     ComputableIn {Z.jump.oracle} fun q : (ℕ × List Bool) × ℕ => tryForce q.1.1 q.1.2 q.2 := by
@@ -255,11 +217,10 @@ private theorem respects_and_exists_evaln_of_tryForce_eq_some {e : ℕ} {σ τ :
       ∃ fuel d, Code.evaln (Code.bitAnswers τ) fuel (ofNat Code e) e = some d := by
   classical
   have hτ : τ ∈ findExt e σ F := Part.toOption_eq_some_iff.1 (by simpa [tryForce] using h)
-  obtain ⟨δ, hδ, rfl⟩ := (Part.mem_map_iff (σ ++ ·)).1 hτ
   obtain ⟨hr, fuel, hs⟩ :=
-    rePred_extRel.exists_partrec_choice.choose_spec.2.2 ((e, σ), F) δ hδ
+    rePred_extRel.exists_partrec_choice.choose_spec.2.2 ((e, σ), F) τ hτ
   obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 hs
-  exact ⟨respectsSuffixBool_eq_true_iff.1 hr, fuel, d, hd⟩
+  exact ⟨hr, fuel, d, hd⟩
 
 private theorem respects_and_mem_jump_of_tryForce_eq_some {e : ℕ} {σ τ : List Bool} {F : ℕ}
     (h : tryForce e σ F = some τ) :
@@ -274,56 +235,29 @@ private theorem evaln_eq_none_of_tryForce_eq_none {e : ℕ} {σ : List Bool} {F 
   classical
   by_contra hne
   obtain ⟨d, hd⟩ := Option.ne_none_iff_exists'.1 hne
-  obtain ⟨δ, rfl⟩ := hτ.1
-  have hdom : (findExt e σ F).Dom := by
-    obtain ⟨δ, hδ⟩ := Part.dom_iff_mem.1 <|
-      (rePred_extRel.exists_partrec_choice.choose_spec.2.1 ((e, σ), F)).2
-        ⟨δ, respectsSuffixBool_eq_true_iff.2 hτ, fuel, by simp [hd]⟩
-    exact Part.dom_iff_mem.2 ⟨σ ++ δ, (Part.mem_map_iff (σ ++ ·)).2 ⟨δ, hδ, rfl⟩⟩
+  have hdom : (findExt e σ F).Dom :=
+    (rePred_extRel.exists_partrec_choice.choose_spec.2.1 ((e, σ), F)).2
+      ⟨τ, hτ, fuel, by simp [hd]⟩
   exact Part.toOption_eq_none_iff.1 (by simpa [tryForce] using h) hdom
+
+private theorem primrecRel_mem_list : PrimrecRel fun (l : List ℕ) (x : ℕ) => x ∈ l :=
+  Primrec.eq.exists_mem_list.of_eq fun _ _ => by simp
 
 /-- Search for the least unsatisfied `e < k` for which `tryForce e σ F` succeeds. -/
 private noncomputable def findReq (σ : List Bool) (sat : List ℕ) (F k : ℕ) :
     Option (ℕ × List Bool) :=
-  ((List.range k).find? fun e => !sat.any (· == e) && (tryForce e σ F).isSome).bind fun e =>
+  ((List.range k).find? fun e => !decide (e ∈ sat) && (tryForce e σ F).isSome).bind fun e =>
     (tryForce e σ F).map (e, ·)
-
-private theorem computableIn_find?_range {O : Set (ℕ →. ℕ)} {α : Type*} [Primcodable α]
-    {p : α → ℕ → Bool} (hp : ComputableIn₂ O p) :
-    ComputableIn O fun q : α × ℕ => (List.range q.2).find? (p q.1) := by
-  have htab : ComputableIn O fun q : α × ℕ => (List.range q.2).map (p q.1) :=
-    ComputableIn₂.list_range_map hp
-  have hsearch : Primrec fun r : List Bool × ℕ =>
-      (List.range r.2).find? fun e => r.1[e]?.getD false :=
-    Primrec.list_find? (Primrec.list_range.comp Primrec.snd)
-      (Primrec.option_getD.comp
-        (Primrec.list_getElem?.comp (Primrec.fst.comp Primrec.fst) Primrec.snd)
-        (Primrec.const false)).to₂
-  exact (hsearch.computableIn.comp (htab.pair ComputableIn.snd)).of_eq fun q =>
-    congrArg Part.some <| by
-      have h : ∀ l : List ℕ, (∀ e ∈ l, e < q.2) →
-          l.find? (fun e => ((List.range q.2).map (p q.1))[e]?.getD false) =
-            l.find? (p q.1) := fun l hl => by
-        induction l with
-        | nil => rfl
-        | cons a t ih =>
-          have hget : ((List.range q.2).map (p q.1))[a]?.getD false = p q.1 a := by
-            simp [hl a List.mem_cons_self]
-          rw [List.find?_cons, List.find?_cons, hget]
-          cases p q.1 a with
-          | true => rfl
-          | false => exact ih fun e he => hl e (List.mem_cons_of_mem _ he)
-      exact h _ fun e he => List.mem_range.1 he
 
 private theorem computableIn_findReq (Z : Set ℕ) :
     ComputableIn {Z.jump.oracle} fun p : ((List Bool × List ℕ) × ℕ) × ℕ =>
       findReq p.1.1.1 p.1.1.2 p.1.2 p.2 := by
   let A := (List Bool × List ℕ) × ℕ
-  let elig (a : A) (e : ℕ) : Bool := !a.1.2.any (· == e) && (tryForce e a.1.1 a.2).isSome
+  let elig (a : A) (e : ℕ) : Bool := !decide (e ∈ a.1.2) && (tryForce e a.1.1 a.2).isSome
   have helig : ComputableIn₂ {Z.jump.oracle} elig := by
-    have hany : ComputableIn {Z.jump.oracle} fun q : A × ℕ => !q.1.1.2.any (· == q.2) :=
-      (Primrec.not.comp <| Primrec.list_any (Primrec.snd.comp (Primrec.fst.comp Primrec.fst))
-        (Primrec.beq.comp Primrec.snd (Primrec.snd.comp Primrec.fst)).to₂).computableIn
+    have hnotmem : ComputableIn {Z.jump.oracle} fun q : A × ℕ => !decide (q.2 ∈ q.1.1.2) :=
+      (Primrec.not.comp <| primrecRel_mem_list.decide.comp
+        (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)) Primrec.snd).computableIn
     have htryArgs : ComputableIn {Z.jump.oracle} fun q : A × ℕ => ((q.2, q.1.1.1), q.1.2) :=
       (ComputableIn.snd.pair (ComputableIn.fst.comp (ComputableIn.fst.comp ComputableIn.fst))).pair
         (ComputableIn.snd.comp ComputableIn.fst)
@@ -331,8 +265,8 @@ private theorem computableIn_findReq (Z : Set ℕ) :
       RecursiveIn.of_eq ((computableIn_tryForce Z).comp htryArgs) fun _ => rfl
     have htry : ComputableIn {Z.jump.oracle} fun q : A × ℕ => (tryForce q.2 q.1.1.1 q.1.2).isSome :=
       (Primrec.option_isSome (α := List Bool)).computableIn.comp htf
-    exact RecursiveIn.of_eq (Primrec.and.computableIn.comp (hany.pair htry))
-      fun q => congrArg Part.some <| by cases (!q.1.1.2.any (· == q.2)) <;> rfl
+    exact RecursiveIn.of_eq (Primrec.and.computableIn.comp (hnotmem.pair htry))
+      fun q => congrArg Part.some <| by cases (!decide (q.2 ∈ q.1.1.2)) <;> rfl
   have hbind : ComputableIn₂ {Z.jump.oracle} fun (p : A × ℕ) (e : ℕ) =>
       (tryForce e p.1.1.1 p.1.2).map (e, ·) := by
     have hargs : ComputableIn {Z.jump.oracle} fun r : (A × ℕ) × ℕ =>
@@ -343,18 +277,16 @@ private theorem computableIn_findReq (Z : Set ℕ) :
         (ComputableIn.snd.comp (ComputableIn.fst.comp ComputableIn.fst))
     exact ((computableIn_tryForce Z).comp hargs).option_map
       (ComputableIn.snd.comp ComputableIn.fst |>.pair ComputableIn.snd)
-  exact (computableIn_find?_range helig).option_bind hbind
+  exact helig.list_range_find?.option_bind hbind
 
 private theorem mem_or_tryForce_eq_none_of_findReq_eq_none {σ : List Bool} {sat : List ℕ} {F k : ℕ}
     (h : findReq σ sat F k = none) {e : ℕ} (he : e < k) :
     e ∈ sat ∨ tryForce e σ F = none := by
   by_contra h'
   push Not at h'
-  have hno : sat.any (· == e) = false := List.any_eq_false.2 fun x hx hxe =>
-    h'.1 ((beq_iff_eq.1 hxe) ▸ hx)
   obtain ⟨τ, hτ⟩ := Option.ne_none_iff_exists'.1 h'.2
-  have his : ((List.range k).find? fun i => !sat.any (· == i) && (tryForce i σ F).isSome).isSome :=
-    List.find?_isSome.2 ⟨e, List.mem_range.2 he, by simp [hno, hτ]⟩
+  have his : ((List.range k).find? fun i => !decide (i ∈ sat) && (tryForce i σ F).isSome).isSome :=
+    List.find?_isSome.2 ⟨e, List.mem_range.2 he, by simp [h'.1, hτ]⟩
   obtain ⟨e', he'⟩ := Option.isSome_iff_exists.1 his
   have hcond := (List.find?_range_eq_some.1 he').1
   rw [Bool.and_eq_true, Option.isSome_iff_exists] at hcond
@@ -369,17 +301,11 @@ private theorem spec_of_findReq_eq_some {σ : List Bool} {sat : List ℕ} {F k e
   obtain ⟨w, hfind, τ', htry, heq1, heq2⟩ := h
   subst heq1 heq2
   obtain ⟨hcond, he, hmin⟩ := List.find?_range_eq_some.1 hfind
-  rw [Bool.and_eq_true, Bool.not_eq_true'] at hcond
-  have hns : w ∉ sat := fun hm => by
-    have := List.any_eq_false.1 hcond.1 w hm
-    simp at this
-  refine ⟨List.mem_range.1 he, hns, htry, fun e' he' => ?_⟩
+  rw [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at hcond
+  refine ⟨List.mem_range.1 he, hcond.1, htry, fun e' he' => ?_⟩
   have hm := hmin e' he'
-  rw [Bool.not_eq_true', Bool.and_eq_false_iff, Bool.not_eq_false'] at hm
-  rcases hm with hsat | hnone
-  · obtain ⟨x, hx, hxe⟩ := List.any_eq_true.1 hsat
-    exact Or.inl ((beq_iff_eq.1 hxe) ▸ hx)
-  · exact Or.inr (by simpa using hnone)
+  rw [Bool.not_eq_true', Bool.and_eq_false_iff, Bool.not_eq_false', decide_eq_true_iff] at hm
+  exact hm.imp_right fun hnone => by simpa using hnone
 
 /-- One step of the Shoenfield construction: try to satisfy the least eligible jump requirement
 `e ≤ s`, then append the column bit from the current approximation `F s`. -/
@@ -444,15 +370,27 @@ private theorem computableIn_shoenfieldState {Z : Set ℕ} {F : ℕ → ℕ}
     (h := fun (_ : ℕ) (q : ℕ × (List Bool × List ℕ)) => shoenfieldStep F q.1 q.2) ?_
   exact hstep
 
-private theorem shoenfield_prefix (F : ℕ → ℕ) (s : ℕ) :
-    (shoenfieldState F s).1 <+: (shoenfieldState F (s + 1)).1 := by
+private def actsAt (F : ℕ → ℕ) (s e : ℕ) : Prop :=
+  ∃ τ, findReq (shoenfieldState F s).1 (shoenfieldState F s).2 (F s) (s + 1) = some (e, τ)
+
+private theorem respects_of_forall_not_actsAt {F : ℕ → ℕ} {s k : ℕ}
+    (h : ∀ e < k, ¬actsAt F s e) :
+    Respects (shoenfieldState F s).1 (F s) k (shoenfieldState F (s + 1)).1 := by
   rw [shoenfieldState_succ]
   unfold shoenfieldStep
-  cases h : findReq (shoenfieldState F s).1 (shoenfieldState F s).2 (F s) (s + 1) with
-  | none => exact List.prefix_append _ _
+  cases hr : findReq (shoenfieldState F s).1 (shoenfieldState F s).2 (F s) (s + 1) with
+  | none => exact Respects.concat_decide _ _ _
   | some p =>
-    exact (respects_and_mem_jump_of_tryForce_eq_some (spec_of_findReq_eq_some h).2.2.1).1.1.trans
-      (List.prefix_append _ _)
+    have hke : k ≤ p.1 := not_lt.1 fun hlt => h p.1 hlt ⟨p.2, hr⟩
+    have h₁ :=
+      (respects_and_mem_jump_of_tryForce_eq_some (spec_of_findReq_eq_some hr).2.2.1).1.mono_k hke
+    have h₂ := Respects.concat_decide p.2 (F s) k
+    exact h₁.trans h₂ le_rfl (fun _ _ => Iff.rfl)
+
+private theorem shoenfield_prefix (F : ℕ → ℕ) (s : ℕ) :
+    (shoenfieldState F s).1 <+: (shoenfieldState F (s + 1)).1 :=
+  (respects_of_forall_not_actsAt (F := F) (s := s) (k := 0)
+    fun _ h => absurd h (Nat.not_lt_zero _)).1
 
 private theorem shoenfield_length_lt (F : ℕ → ℕ) (s : ℕ) :
     (shoenfieldState F s).1.length < (shoenfieldState F (s + 1)).1.length := by
@@ -505,23 +443,6 @@ private theorem shoenfield_sat_sound (F : ℕ → ℕ) (s e : ℕ)
         rw [hstep] at hB
         exact hτ _ (hB.of_prefix (List.prefix_append _ _))
       · exact ih he'
-
-private def actsAt (F : ℕ → ℕ) (s e : ℕ) : Prop :=
-  ∃ τ, findReq (shoenfieldState F s).1 (shoenfieldState F s).2 (F s) (s + 1) = some (e, τ)
-
-private theorem respects_of_forall_not_actsAt {F : ℕ → ℕ} {s k : ℕ}
-    (h : ∀ e < k, ¬actsAt F s e) :
-    Respects (shoenfieldState F s).1 (F s) k (shoenfieldState F (s + 1)).1 := by
-  rw [shoenfieldState_succ]
-  unfold shoenfieldStep
-  cases hr : findReq (shoenfieldState F s).1 (shoenfieldState F s).2 (F s) (s + 1) with
-  | none => exact Respects.concat_decide _ _ _
-  | some p =>
-    have hke : k ≤ p.1 := not_lt.1 fun hlt => h p.1 hlt ⟨p.2, hr⟩
-    have h₁ :=
-      (respects_and_mem_jump_of_tryForce_eq_some (spec_of_findReq_eq_some hr).2.2.1).1.mono_k hke
-    have h₂ := Respects.concat_decide p.2 (F s) k
-    exact h₁.trans h₂ le_rfl (fun _ _ => Iff.rfl)
 
 /-- If `n` is not satisfied at stage `s₁ + 1`, with `n ≤ s₁` and no requirement below `n` acting
 at `s₁`, then `tryForce n` fails at stage `s₁`. -/
@@ -593,6 +514,26 @@ private def shoenfieldSettle (f : ℕ → ℕ) : ℕ → ℕ :=
 private theorem shoenfieldSettle_succ (f : ℕ → ℕ) (n : ℕ) :
     shoenfieldSettle f (n + 1) = max (max (shoenfieldSettle f n) n) (f n) + 1 := rfl
 
+private theorem shoenfield_settle_unsat_persist {J : Set ℕ} {J_s : ℕ → Finset ℕ} {f : ℕ → ℕ}
+    (hf : ∀ n s, f n ≤ s → ∀ x < n, x ∈ J_s s ↔ x ∈ J) {n : ℕ}
+    (hno : ∀ t ≥ max (max (shoenfieldSettle f n) n) (f n),
+      ∀ e < n, ¬actsAt (fun s => Finset.equivBitIndices.symm (J_s s)) t e)
+    (hnsat : n ∉ (shoenfieldState (fun s => Finset.equivBitIndices.symm (J_s s))
+      (shoenfieldSettle f (n + 1))).2) :
+    let F : ℕ → ℕ := fun s => Finset.equivBitIndices.symm (J_s s)
+    let s₁ := max (max (shoenfieldSettle f n) n) (f n)
+    tryForce n (shoenfieldState F s₁).1 (F s₁) = none ∧
+      ∀ t ≥ s₁, Respects (shoenfieldState F s₁).1 (F s₁) n (shoenfieldState F t).1 ∧
+        n ∉ (shoenfieldState F t).2 ∧ ¬actsAt F t n := by
+  intro F s₁
+  rw [shoenfieldSettle_succ] at hnsat
+  have hF : ∀ t ≥ s₁, ∀ i < n,
+      i ∈ Finset.equivBitIndices (F t) ↔ i ∈ Finset.equivBitIndices (F s₁) :=
+    fun t ht i hi => by
+      simp only [F, Equiv.apply_symm_apply]
+      exact (hf n t (by omega) i hi).trans (hf n s₁ (by omega) i hi).symm
+  exact shoenfield_unsat_persist (F := F) (n := n) (s₁ := s₁) (by omega) hno hF hnsat
+
 private theorem shoenfield_settle_no_actsAt {J : Set ℕ} {J_s : ℕ → Finset ℕ} {f : ℕ → ℕ}
     (hf : ∀ n s, f n ≤ s → ∀ x < n, x ∈ J_s s ↔ x ∈ J) :
     let F : ℕ → ℕ := fun s => Finset.equivBitIndices.symm (J_s s)
@@ -601,21 +542,15 @@ private theorem shoenfield_settle_no_actsAt {J : Set ℕ} {J_s : ℕ → Finset 
   induction n with
   | zero => intro _ _ _ he; exact absurd he (Nat.not_lt_zero _)
   | succ n ih =>
-    set s₁ := max (max (shoenfieldSettle f n) n) (f n)
-    by_cases hsat : n ∈ (shoenfieldState F (s₁ + 1)).2
+    by_cases hsat : n ∈ (shoenfieldState F (shoenfieldSettle f (n + 1))).2
     · intro s hs e he
-      rw [shoenfieldSettle_succ] at hs
       rcases Nat.lt_succ_iff_lt_or_eq.1 he with he | rfl
-      · exact ih s (by omega) e he
+      · rw [shoenfieldSettle_succ] at hs
+        exact ih s (by omega) e he
       · exact fun ⟨_, hr⟩ => (spec_of_findReq_eq_some hr).2.1
-          (shoenfield_sat_mono F (by omega) hsat)
-    · have hF : ∀ t ≥ s₁, ∀ i < n,
-          i ∈ Finset.equivBitIndices (F t) ↔ i ∈ Finset.equivBitIndices (F s₁) :=
-        fun t ht i hi => by
-          simp only [F, Equiv.apply_symm_apply]
-          exact (hf n t (by omega) i hi).trans (hf n s₁ (by omega) i hi).symm
-      have hpers := (shoenfield_unsat_persist (F := F) (n := n) (s₁ := s₁) (by omega)
-        (fun t ht => ih t (by omega)) hF hsat).2
+          (shoenfield_sat_mono F hs hsat)
+    · have hpers := (shoenfield_settle_unsat_persist hf
+        (fun t ht => ih t (by omega)) hsat).2
       intro s hs e he
       rw [shoenfieldSettle_succ] at hs
       rcases Nat.lt_succ_iff_lt_or_eq.1 he with he | rfl
@@ -630,27 +565,17 @@ private theorem shoenfield_mem_jump_iff {J : Set ℕ} {J_s : ℕ → Finset ℕ}
   intro F
   refine ⟨fun hmem => ?_, shoenfield_sat_sound F _ n⟩
   by_contra hnsat
-  rw [shoenfieldSettle_succ] at hnsat
   set s₁ := max (max (shoenfieldSettle f n) n) (f n)
-  have hF : ∀ t ≥ s₁, ∀ i < n,
-      i ∈ Finset.equivBitIndices (F t) ↔ i ∈ Finset.equivBitIndices (F s₁) :=
-    fun t ht i hi => by
-      simp only [F, Equiv.apply_symm_apply]
-      exact (hf n t (by omega) i hi).trans (hf n s₁ (by omega) i hi).symm
-  obtain ⟨hnone, hpers⟩ := shoenfield_unsat_persist (F := F) (n := n) (s₁ := s₁) (by omega)
-    (fun t ht => shoenfield_settle_no_actsAt hf n t (by omega)) hF hnsat
+  obtain ⟨hnone, hpers⟩ := shoenfield_settle_unsat_persist hf
+    (fun t ht => shoenfield_settle_no_actsAt hf n t (by omega)) hnsat
   obtain ⟨_, hy⟩ := Part.dom_iff_mem.1 (mem_jump.1 hmem)
-  obtain ⟨k, d, hd, -⟩ := Code.exists_evaln_eq_some_of_mem_eval
-    (σ := Code.setAnswers (TauCeti.bitLimit fun t => (shoenfieldState F t).1)) (by simp) hy
+  obtain ⟨k, d, -, hrun⟩ := Code.exists_evaln_bitAnswers_of_mem_eval_oracle hy
   set s := max s₁ k
-  have hbit : Code.evaln (Code.bitAnswers (shoenfieldState F s).1) k (ofNat Code n) n = some d := by
-    refine Code.evaln_eq_some_of_eqOn hd fun z hz => ?_
-    have hzlen : z < (shoenfieldState F s).1.length :=
-      lt_of_lt_of_le (Set.mem_Iio.1 hz)
-        ((Code.evaln_use_le hd).trans ((le_max_right s₁ k).trans (shoenfield_le_length F s)))
-    exact Code.setAnswers_eq_bitAnswers_of_extendsBits
-      (TauCeti.extendsBits_bitLimit (shoenfield_prefix F) s) hzlen
-  simp [evaln_eq_none_of_tryForce_eq_none hnone (hpers s (le_max_left s₁ k)).1 k] at hbit
+  have hbit : Code.evaln (Code.bitAnswers (shoenfieldState F s).1) k (ofNat Code n) n = some d :=
+    hrun (TauCeti.extendsBits_bitLimit (shoenfield_prefix F) s)
+      ((le_max_right s₁ k).trans (shoenfield_le_length F s))
+  have hno_run := evaln_eq_none_of_tryForce_eq_none hnone (hpers s (le_max_left s₁ k)).1 k
+  exact Option.some_ne_none d (hbit.symm.trans hno_run)
 
 private theorem shoenfield_computableIn_settle {J : Set ℕ} {f : ℕ → ℕ}
     (hf : ComputableIn {J.oracle} f) :
@@ -680,18 +605,15 @@ private theorem shoenfield_jump_turingReducible {Z J : Set ℕ}
     (computableIn_shoenfieldState hF).subst fun _ h => (Set.mem_singleton_iff.1 h) ▸ hJ'
   have hsettle := shoenfield_computableIn_settle hf_comp
   have hdec : ComputableIn {J.oracle} fun n =>
-      (shoenfieldState F (shoenfieldSettle f (n + 1))).2.any (· == n) :=
-    (Primrec.list_any Primrec.fst (Primrec.beq.comp Primrec.snd (Primrec.snd.comp Primrec.fst)).to₂
-      ).computableIn.comp <|
-        (ComputableIn.snd.comp (hstJ.comp (hsettle.comp Primrec.succ.computableIn))).pair
-          ComputableIn.id
+      decide (n ∈ (shoenfieldState F (shoenfieldSettle f (n + 1))).2) :=
+    primrecRel_mem_list.decide.computableIn.comp <|
+      (ComputableIn.snd.comp (hstJ.comp (hsettle.comp Primrec.succ.computableIn))).pair
+        ComputableIn.id
   exact hdec.of_eq fun n => congrArg Part.some <| Bool.eq_iff_iff.2 <| by
-    have hiff : n ∈ (TauCeti.bitLimit fun t => (shoenfieldState F t).1).jump ↔
-        n ∈ (shoenfieldState F (shoenfieldSettle f (n + 1))).2 :=
+    have hiff : n ∈ B.jump ↔ n ∈ (shoenfieldState F (shoenfieldSettle f (n + 1))).2 :=
       shoenfield_mem_jump_iff hf n
     dsimp only
-    rw [decide_eq_true_eq, hiff, List.any_eq_true]
-    exact ⟨fun ⟨x, hx, hxn⟩ => (beq_iff_eq.1 hxn) ▸ hx, fun hn => ⟨n, hn, by simp⟩⟩
+    rw [decide_eq_true_eq, decide_eq_true_eq, hiff]
 
 private theorem shoenfield_turingReducible_jump {J : Set ℕ}
     {J_s : ℕ → Finset ℕ} {f : ℕ → ℕ}
@@ -740,13 +662,14 @@ theorem exists_turingReducible_jump_jump_turingEquivalent {Z J : Set ℕ}
   obtain ⟨J_s, hmono, -, hF, hlim⟩ := TauCeti.Enumeration.isSigma_one_iff_exists_stages.1 hJ1
   have hFJ : ComputableIn {J.oracle} fun s => Finset.equivBitIndices.symm (J_s s) :=
     hF.subst fun _ h => (Set.mem_singleton_iff.1 h) ▸ hJ'
-  obtain ⟨f, hf_comp, hf⟩ := TauCeti.Enumeration.exists_computableIn_stabilizes hmono hFJ hlim
+  obtain ⟨f, hf_comp, hf⟩ := TauCeti.Enumeration.exists_computableIn_stabilizes hmono
+    (TauCeti.computableIn_mem_of_computableIn_equivBitIndices hFJ) hlim
   let F : ℕ → ℕ := fun s => Finset.equivBitIndices.symm (J_s s)
   refine ⟨TauCeti.bitLimit fun s => (shoenfieldState F s).1, ?_,
     shoenfield_jump_turingReducible hF hf_comp hf hJ',
     shoenfield_turingReducible_jump hf⟩
   exact TauCeti.turingReducible_bitLimit_of_computableIn (shoenfield_prefix F)
-    (fun x => ⟨x + 1, lt_of_lt_of_le (Nat.lt_succ_self x) (shoenfield_le_length F (x + 1))⟩)
+    (TauCeti.exists_lt_length_of_lt_succ (shoenfield_length_lt F))
     (Primrec.fst.computableIn.comp (computableIn_shoenfieldState hF))
 
 end Shoenfield
