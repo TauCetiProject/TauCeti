@@ -101,6 +101,8 @@ span. This gives independence of integral toral constructions from a choice of l
   characteristic zero.
 * `TauCeti.Ring.multichoose_inv_two`: the multiset coefficients of one half are the normalized
   central binomial coefficients `(2n choose n) / 4 ^ n`, the coefficients of `(1 - y) ^ (-1/2)`.
+* `TauCeti.Ring.sum_range_multichoose`: the partial sums of the multiset coefficients of `r` are
+  the multiset coefficients of `r + 1`.
 * `Nat.add_multichoose_eq`: the Chu--Vandermonde identity for the multichoose numbers of natural
   numbers.
 
@@ -600,6 +602,32 @@ theorem add_one_nsmul_multichoose_add_one {R : Type*} [Semiring R] [BinomialRing
   simp only [_root_.Ring.factorial_nsmul_multichoose_eq_ascPochhammer,
     Polynomial.ascPochhammer_smeval_eq_eval, ascPochhammer_succ_eval]
 
+/-- The product recursion for multiset coefficients that lowers the argument:
+
+```text
+(k + 1) (r multichoose (k + 1)) = r (r + 1 multichoose k).
+```
+
+It splits the first factor, rather than the last one, off the ascending Pochhammer evaluation
+`r (r + 1) ⋯ (r + k)`; compare `add_one_nsmul_multichoose_add_one`. -/
+theorem add_one_nsmul_multichoose_add_one_eq_mul {R : Type*} [Semiring R] [BinomialRing R] (r : R)
+    (k : ℕ) :
+    (k + 1) • _root_.Ring.multichoose r (k + 1) = r * _root_.Ring.multichoose (r + 1) k := by
+  have := BinomialRing.toHasUniqueDiv (R := R)
+  rw [← nsmul_right_inj (Nat.factorial_ne_zero k), smul_smul, ← mul_smul_comm, mul_comm,
+    ← Nat.factorial_succ]
+  simp only [_root_.Ring.factorial_nsmul_multichoose_eq_ascPochhammer,
+    ascPochhammer_succ_left, Polynomial.smeval_X_mul, Polynomial.smeval_comp]
+  simp
+
+/-- The partial sums of the multiset coefficients of `r` are the multiset coefficients of `r + 1`:
+`∑_{k ≤ n} (r multichoose k) = (r + 1 multichoose n)`. -/
+theorem sum_range_multichoose {R : Type*} [Semiring R] [BinomialRing R] (r : R) (n : ℕ) :
+    ∑ k ∈ range (n + 1), _root_.Ring.multichoose r k = _root_.Ring.multichoose (r + 1) n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [sum_range_succ, ih, _root_.Ring.multichoose_succ_succ, add_comm]
+
 /-- Over a division semiring of characteristic zero, `Ring.multichoose x n` equals
 `(n!)⁻¹ * (ascPochhammer R n).eval x`. -/
 theorem multichoose_eq_inv_factorial_mul_eval_ascPochhammer {R : Type*} [DivisionSemiring R]
@@ -608,6 +636,12 @@ theorem multichoose_eq_inv_factorial_mul_eval_ascPochhammer {R : Type*} [Divisio
   have h := _root_.Ring.factorial_nsmul_multichoose_eq_ascPochhammer x n
   rw [nsmul_eq_mul, Polynomial.ascPochhammer_smeval_eq_eval] at h
   rw [← h, inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr n.factorial_ne_zero)]
+
+/-- The multiset coefficients of a positive element of an ordered field are positive. -/
+theorem multichoose_pos {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] {r : R}
+    (hr : 0 < r) (n : ℕ) : 0 < _root_.Ring.multichoose r n := by
+  rw [multichoose_eq_inv_factorial_mul_eval_ascPochhammer]
+  exact mul_pos (by positivity) (ascPochhammer_pos n r hr)
 
 /-- Over a field of characteristic zero, `Ring.choose x n` equals
 `(n!)⁻¹ * (descPochhammer R n).eval x`. -/

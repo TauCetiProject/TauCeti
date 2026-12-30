@@ -8,6 +8,7 @@ module
 public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.LocalLimit.Stable
 public import Mathlib.RingTheory.Binomial
+import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose
 import TauCeti.RingTheory.Binomial
 
@@ -129,11 +130,8 @@ theorem integral_pow_stableOffspring (hα : α ∈ Set.Ioc 1 2) {w : ℂ} (hw : 
     (by simpa using zero_lt_one.trans hα.1) hw).mul_left ((1 / α : ℝ) : ℂ)).add (hasSum_ite_eq 1 w)
   rw [stableOffspring, integral_sum_dirac fun _ ↦ ENNReal.ofReal_ne_top, add_comm w, ← h.tsum_eq]
   refine tsum_congr fun k ↦ ?_
-  have hcast : ((Ring.multichoose (-α) k : ℝ) : ℂ) = Ring.multichoose (-α : ℂ) k := by
-    simpa using Ring.map_multichoose Complex.ofRealHom (-α) k
   rw [ENNReal.toReal_ofReal (stableMass_nonneg hα k), Complex.real_smul, stableMass]
-  push_cast
-  rw [hcast]
+  push_cast [Complex.ofReal_multichoose]
   rcases eq_or_ne k 1 with rfl | hk
   · simp
     ring
