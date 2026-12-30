@@ -10,10 +10,10 @@ public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 
 /-!
-# Localizing a one-dimensional local ring
+# Localizing a one-dimensional local semiring
 
 Inverting any multiplicative set of nonzerodivisors containing a nonunit gives the
-total ring of fractions. In particular, for a local extension of discrete valuation rings,
+total semiring of fractions. In particular, for a local extension of discrete valuation rings,
 inverting the nonzero elements of the smaller ring already gives the fraction field
 of the larger ring, even if a uniformizer becomes ramified.
 -/
@@ -22,10 +22,10 @@ public section
 
 open scoped nonZeroDivisors
 
-/-- In a local ring of dimension at most one, localizing at a submonoid of nonzerodivisors
-containing a nonunit gives the total ring of fractions. -/
+/-- In a local semiring of dimension at most one, localizing at a submonoid of nonzerodivisors
+containing a nonunit gives the total semiring of fractions. -/
 theorem Submonoid.isLocalization_iff_isFractionRing_of_ringKrullDim_le_one
-    {R : Type*} [CommRing R] [IsLocalRing R] (M : Submonoid R)
+    {R : Type*} [CommSemiring R] [IsLocalRing R] (M : Submonoid R)
     (hdim : ringKrullDim R ≤ 1) (hM : M ≤ R⁰) (hu : ∃ x ∈ M, ¬ IsUnit x)
     (K : Type*) [CommSemiring K] [Algebra R K] : IsLocalization M K ↔ IsFractionRing R K := by
   obtain ⟨x, hx, hxu⟩ := hu
