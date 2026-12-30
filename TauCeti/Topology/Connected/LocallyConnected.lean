@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Connected.LocallyConnected
-public import Mathlib.Topology.Separation.Regular
+public import Mathlib.Topology.Separation.Hausdorff
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Connected.BoundaryBumping
 import TauCeti.Topology.Connected.FiniteComponents
@@ -15,7 +15,7 @@ import TauCeti.Topology.Sets.VietorisTopology
 /-!
 # Two criteria for local connectedness
 
-A regular space whose connected components are open, for instance a preconnected regular space, is
+An R₁ space whose connected components are open, for instance a preconnected Hausdorff space, is
 locally connected if every point has arbitrarily small neighbourhoods with finite frontier.
 
 If a preconnected, locally compact Hausdorff space is not locally connected, it has a closed
@@ -27,7 +27,7 @@ compact connected metric spaces this follows from the existence of a continuum o
 ## Main results
 
 * `TauCeti.locallyConnectedSpace_of_forall_finite_frontier`: finite frontiers give local
-  connectedness, in a regular space whose connected components are open.
+  connectedness, in an R₁ space whose connected components are open.
 * `TauCeti.exists_nontrivial_forall_exists_isConnected_disjoint`: what the failure of local
   connectedness gives in a preconnected, locally compact Hausdorff space.
 
@@ -45,28 +45,35 @@ namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
 
-/-- **Finite frontiers give local connectedness.** A regular space whose connected components
-are open, for instance a preconnected regular space, is locally connected if every point has
+/-- **Finite frontiers give local connectedness.** An R₁ space whose connected components
+are open, for instance a preconnected Hausdorff space, is locally connected if every point has
 arbitrarily small neighbourhoods with finite frontier. The condition on the components, stated as
 discreteness of the space of components, holds in every locally connected space.
 
 The subspace `{0} ∪ {1 / n | n ≥ 1}` of `ℝ`, where the frontiers can be taken empty, shows that the
 condition on the components is needed. If one adds to it a point whose only neighbourhood is the
 whole space, the frontiers have at most one point and the space is preconnected, but it is neither
-regular nor locally connected. -/
+R₁ nor locally connected. -/
 theorem locallyConnectedSpace_of_forall_finite_frontier
-    [DiscreteTopology (ConnectedComponents X)] [RegularSpace X]
+    [DiscreteTopology (ConnectedComponents X)] [R1Space X]
     (h : ∀ x : X, ∀ w ∈ 𝓝 x, ∃ v ∈ 𝓝 x, v ⊆ w ∧ (frontier v).Finite) :
     LocallyConnectedSpace X := by
   refine locallyConnectedSpace_iff_connected_subsets.2 fun x w hw ↦ ?_
-  -- shrink `w` to a closed neighbourhood `t` inside the component of `x`
-  obtain ⟨t, ht, htc, htw⟩ := exists_mem_nhds_isClosed_subset (inter_mem hw
+  -- a neighbourhood `a` with finite frontier inside `w` and the component of `x`
+  obtain ⟨a, ha, haw, haf⟩ := h x _ (inter_mem hw
     ((ConnectedComponents.discreteTopology_iff.1 ‹_› x).mem_nhds mem_connectedComponent))
-  obtain ⟨v, hv, hvt, hvf⟩ := h x t ht
-  have hvt' : closure v ⊆ t := closure_minimal hvt htc
+  -- separate `x` from the frontier of `a`, to find `v` whose closure lies in `a`
+  obtain ⟨s, t, hs, ht, hxs, hat, hst⟩ := SeparatedNhds.of_isCompact_isCompact_isClosed
+    isCompact_singleton haf.isCompact isClosed_frontier
+    (disjoint_singleton_left.2 fun hx ↦ hx.2 (mem_interior_iff_mem_nhds.2 ha))
+  obtain ⟨v, hv, hvs, hvf⟩ := h x _ (inter_mem ha (hs.mem_nhds (hxs rfl)))
+  have hvt : Disjoint (closure v) t :=
+    (hst.mono_left (hvs.trans inter_subset_right)).closure_left ht
+  have hva : closure v ⊆ a := fun y hy ↦ interior_subset <| closure_sdiff_frontier a ▸
+    ⟨closure_mono (hvs.trans inter_subset_left) hy, fun hya ↦ disjoint_left.1 hvt hy (hat hya)⟩
   have hvx : (ConnectedComponents.mk '' closure v).Finite :=
     (finite_singleton (x : ConnectedComponents X)).subset <| image_subset_iff.2 fun y hy ↦
-      ConnectedComponents.coe_eq_coe'.2 (htw (hvt' hy)).2
+      ConnectedComponents.coe_eq_coe'.2 (haw (hva hy)).2
   -- `closure v` has finitely many components, so that of `x` is a neighbourhood of `x`
   have hfin := finite_connectedComponents_iff_finite_image_connectedComponentIn.1
     (isClosed_closure.finite_connectedComponents_of_finite_frontier
@@ -76,7 +83,7 @@ theorem locallyConnectedSpace_of_forall_finite_frontier
     (mem_of_superset hv subset_closure)
   rw [nhdsWithin_univ, univ_inter] at hx
   exact ⟨_, hx, isPreconnected_connectedComponentIn,
-    fun y hy ↦ (htw (hvt' (connectedComponentIn_subset _ _ hy))).1⟩
+    fun y hy ↦ (haw (hva (connectedComponentIn_subset _ _ hy))).1⟩
 
 /-- A locally compact space that is not locally connected has a point `p` with a compact
 neighbourhood `f` such that points of `f` outside the component of `p` in `f` accumulate at `p`. -/
