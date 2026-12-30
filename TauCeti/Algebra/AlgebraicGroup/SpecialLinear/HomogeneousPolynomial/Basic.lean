@@ -9,9 +9,11 @@ public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Twist
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Restrict
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.PolynomialPresentation
+import TauCeti.Algebra.CharP.Interval
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Comp
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.SubOne
 
 /-!
 # Homogeneous polynomials as functions on `SLₙ`
@@ -23,7 +25,7 @@ multiplication by it shows that the image of `P_d` is contained in the image of 
 the only relation between different degrees: the maps from the `P_d` are jointly injective for
 degrees `d` which are pairwise distinct modulo `n`. It follows that every finitely generated
 submodule of the coordinate ring lies in the image of the injective map from the product of the
-`P_d` with `N - n < d ≤ N`, for some `N`.
+`P_d` with `N - n < d ≤ N`, for some `N`; for `n = 0` it is the product of all `P_d` with `d ≤ N`.
 
 ## Main definitions
 
@@ -38,8 +40,10 @@ submodule of the coordinate ring lies in the image of the injective map from the
 
 * `TauCeti.SpecialLinear.coalgHomDesc_homogeneousCoalgHom_injective`: joint injectivity for degrees
   which are distinct modulo `n`.
+* `TauCeti.SpecialLinear.coalgHomDesc_homogeneousCoalgHom_window_injective`: joint injectivity for
+  the degrees `d ≤ N` with `N - n < d` or `n = 0`.
 * `TauCeti.SpecialLinear.exists_le_range_coalgHomDesc_homogeneousCoalgHom`: finitely many coordinate
-  functions come from polynomials with degrees in a window of length `n`.
+  functions come from polynomials with degrees in such a window.
 
 ## References
 
@@ -109,11 +113,25 @@ theorem coalgHomDesc_homogeneousCoalgHom_injective {ι : Type*} [Fintype ι] [De
   rw [coalgHomDesc_homogeneousCoalgHom_apply, Finset.sum_congr rfl fun j _ ↦ hq j, ← map_sum,
     coordinateMap_polynomialCoordinateBialgHom_eq_zero_iff] at hp
   suffices h : (q i : MvPolynomial (Fin n × Fin n) R) = 0 by simpa [q] using h
-  refine eq_zero_of_sub_one_dvd_sum
+  refine IsHomogeneous.eq_zero_of_sub_one_dvd_sum
     (by simpa using Matrix.isHomogeneous_det_mvPolynomialX (R := R) (n := Fin n))
     Matrix.det_mvPolynomialX_mem_nonZeroDivisors (fun hn ↦ ?_) hd (fun j ↦ (q j).property) hp i
   subst hn
   exact Matrix.det_fin_zero
+
+/-- Homogeneous polynomials with degrees in a window `N - n < d ≤ N` of length `n` are linearly
+independent as functions on `SLₙ`. For `n = 0` the window is `d ≤ N`. -/
+theorem coalgHomDesc_homogeneousCoalgHom_window_injective (N : ℕ) :
+    Function.Injective (Pi.coalgHomDesc
+      fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦ homogeneousCoalgHom R n d) := by
+  refine coalgHomDesc_homogeneousCoalgHom_injective R fun d e h ↦ Subtype.ext (Fin.ext ?_)
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact Nat.cast_injective (R := ZMod 0) h
+  · have : NeZero n := ⟨hn⟩
+    have hd := d.property.resolve_left hn
+    have he := e.property.resolve_left hn
+    exact Nat.cast_injective <| (CharP.intCast_injOn_Ioc_iff (ZMod n) n (N - n) N).mpr (by omega)
+      (x₁ := (d : ℕ)) ⟨by omega, by omega⟩ (x₂ := (e : ℕ)) ⟨by omega, by omega⟩ (by simpa using h)
 
 /-- As functions on `SLₙ`, the homogeneous polynomials of degree `d` are among those of degree
 `d + n * k`, because `p` and `p · det ^ k` have the same restriction. -/
@@ -135,8 +153,8 @@ theorem range_homogeneousCoalgHom_le (d k : ℕ) :
 
 /-- Every finitely generated submodule of the coordinate ring of `SLₙ` consists of restrictions of
 sums of homogeneous polynomials with degrees `d` in a window `N - n < d ≤ N`, for some `N`. For
-`n = 0` the window is `d ≤ N`. By `coalgHomDesc_homogeneousCoalgHom_injective` these polynomials are
-unique. -/
+`n = 0` the window is `d ≤ N`. By `coalgHomDesc_homogeneousCoalgHom_window_injective` these
+polynomials are unique. -/
 theorem exists_le_range_coalgHomDesc_homogeneousCoalgHom
     {P : Submodule R (coordinateHopfAlgebra R n)} (hP : P.FG) :
     ∃ N : ℕ, P ≤ LinearMap.range (Pi.coalgHomDesc
@@ -182,16 +200,9 @@ twisted by `det ^ m` is the representation of `SLₙ` on these polynomials, for 
 noncomputable def restrictTwistedPolynomialComoduleIso (d : ℕ) (m : ℤ) :
     (GeneralLinear.restrictSpecialLinear R n).obj
         (GeneralLinear.twistedPolynomialComodule R n d m) ≅ homogeneousComodule R n d :=
-  FGComoduleCat.isoOfLinearEquiv
-    (M := (GeneralLinear.restrictSpecialLinear R n).obj
-      (GeneralLinear.twistedPolynomialComodule R n d m)) (N := homogeneousComodule R n d)
-    (LinearEquiv.refl R (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) <|
-      let P := (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule
-      TensorProduct.map_refl_id_comp_of_eq (R₀ := R) (C₀ := coordinateHopfAlgebra R n) (M := P) <|
-        (Comodule.corestrictCoact_comp (M := P) (GeneralLinear.twistedPolynomialCoalgHom R n d m)
-          (coordinateMap R n).hom.toCoalgHom).symm.trans <|
-            congrArg (Comodule.corestrictCoact (R := R) (M := P))
-              (coordinateMap_comp_twistedPolynomialCoalgHom R n d m)
+  ((GeneralLinear.twistedPolynomialCoalgHom R n d m).corestrictCompIsoOfEq
+    (coordinateMap R n).hom.toCoalgHom
+      (coordinateMap_comp_twistedPolynomialCoalgHom R n d m)).app _
 
 -- The next two lemmas are not `@[simp]`: in their left-hand sides, `simp` rewrites the carriers of
 -- the two comodules (`FGComoduleCat.corestrict_obj_coe`).
@@ -200,16 +211,16 @@ noncomputable def restrictTwistedPolynomialComoduleIso (d : ℕ) (m : ℤ) :
 theorem restrictTwistedPolynomialComoduleIso_hom_apply (d : ℕ) (m : ℤ)
     (p : (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) :
     (restrictTwistedPolynomialComoduleIso R n d m).hom p = p :=
-  FGComoduleCat.isoOfLinearEquiv_hom_apply
-    (M := (GeneralLinear.restrictSpecialLinear R n).obj
-      (GeneralLinear.twistedPolynomialComodule R n d m)) (N := homogeneousComodule R n d) _ _ p
+  LinearMap.congr_fun (CoalgHom.corestrictCompIsoOfEq_hom_app_toLinearMap _ _
+    (coordinateMap_comp_twistedPolynomialCoalgHom R n d m)
+      (.of (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule)) p
 
 /-- On elements, the inverse of `restrictTwistedPolynomialComoduleIso` is the identity. -/
 theorem restrictTwistedPolynomialComoduleIso_inv_apply (d : ℕ) (m : ℤ)
     (p : (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) :
     (restrictTwistedPolynomialComoduleIso R n d m).inv p = p :=
-  FGComoduleCat.isoOfLinearEquiv_inv_apply
-    (M := (GeneralLinear.restrictSpecialLinear R n).obj
-      (GeneralLinear.twistedPolynomialComodule R n d m)) (N := homogeneousComodule R n d) _ _ p
+  LinearMap.congr_fun (CoalgHom.corestrictCompIsoOfEq_inv_app_toLinearMap _ _
+    (coordinateMap_comp_twistedPolynomialCoalgHom R n d m)
+      (.of (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule)) p
 
 end TauCeti.SpecialLinear

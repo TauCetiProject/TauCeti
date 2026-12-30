@@ -30,8 +30,9 @@ direct sums of the `(E j)^∨`.
 
 * `TauCeti.FGComoduleCat.exists_isLeftResolution_biproduct_dualCorestrict`: the resolutions.
 * `TauCeti.FGComoduleCat.exists_fg_forall_exists_isLeftResolution_biproduct_dualCorestrict`: the
-  resolutions exist as soon as the image of `E` contains a finitely generated submodule of `H` which
-  depends only on the comodule.
+  same if `S` is bijective, with a condition on the image of `E`: there is a finitely generated
+  submodule of `H`, depending only on the comodule, such that the resolutions exist whenever `i` is
+  injective and its image contains this submodule.
 * `TauCeti.FGComoduleCat.exists_isLeftResolution_biproduct_dual_self_of_bijective_antipode`: if `H`
   is finite and projective over `R` and `S` is bijective, left resolutions by sums of the dual
   regular comodule.

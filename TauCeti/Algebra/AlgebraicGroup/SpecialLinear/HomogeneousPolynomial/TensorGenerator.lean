@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.HomogeneousPolynomial.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Representation.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.HomogeneousPolynomial.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Dual
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.TensorGenerator
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
 
@@ -62,19 +60,6 @@ universe u
 
 variable (R : Type u) [CommRing R] (n : ℕ)
 
-/-- Natural numbers in a window of length `n` which agree modulo `n` are equal. For `n = 0` they are
-equal without a condition on the window. -/
-private theorem natCast_zmod_injective_of_lt_add (N : ℕ) : Function.Injective
-    fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦ ((d : ℕ) : ZMod n) := by
-  intro d e h
-  refine Subtype.ext (Fin.ext ?_)
-  rcases eq_or_ne n 0 with rfl | hn
-  · exact Nat.cast_injective (R := ZMod 0) h
-  · have hd := d.property.resolve_left hn
-    have he := e.property.resolve_left hn
-    exact Nat.ModEq.eq_of_abs_lt ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
-      (abs_lt.mpr (by omega))
-
 /-- **Resolutions with bounded weights for `SLₙ`.** Let `V` be a finite projective representation of
 `SLₙ` over a commutative ring. There is a natural number `N` and a left resolution of `V`, in
 general infinite, all of whose terms are finite direct sums of the `N + 1` representations `P_dᵛ`
@@ -91,8 +76,7 @@ theorem exists_isLeftResolution_biproduct_dual_homogeneousComodule
     exists_fg_forall_exists_isLeftResolution_biproduct_dualCorestrict
       (Function.Involutive.bijective HopfAlgebra.antipode_antipode) V hV
   obtain ⟨N, hN⟩ := exists_le_range_coalgHomDesc_homogeneousCoalgHom R n hP
-  obtain ⟨K, ε, hε, hK⟩ := h _ (coalgHomDesc_homogeneousCoalgHom_injective R
-    (natCast_zmod_injective_of_lt_add n N)) hN
+  obtain ⟨K, ε, hε, hK⟩ := h _ (coalgHomDesc_homogeneousCoalgHom_window_injective R n N) hN
   refine ⟨N, K, ε, hε, fun j ↦ ?_⟩
   obtain ⟨ι, hι, d, e⟩ := hK j
   -- By definition, `(homogeneousCoalgHom R n d).dualCorestrict` is the dual of
@@ -134,26 +118,11 @@ theorem exists_forall_exists_isLeftResolution_tensorThickHull :
                   ⨁ fun x ↦ dual A _ (homogeneousComodule A n (d x))) := by
   obtain ⟨U, hU, hUd, hUP⟩ := exists_forall_tensorThickHull_homogeneousComodule R n
   refine ⟨U, hU, fun A _ _ V hV ↦ ?_⟩
-  let F := extendScalars R A n
-  have hF {X Y Z : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n)} {f : X ⟶ Y} {g : Y ⟶ Z}
-      (h : IsLinearlySplitExact f g) : IsLinearlySplitExact (F.map f) (F.map g) :=
-    (h.baseChange A).corestrict _
-  -- Extension of scalars carries `P_d` over `R` to `P_d` over `A`, because this holds for `GLₙ`.
-  let i (d : ℕ) : F.obj (homogeneousComodule R n d) ≅ homogeneousComodule A n d :=
-    F.mapIso (restrictTwistedPolynomialComoduleIso R n d 0).symm ≪≫
-      ((GeneralLinear.extendScalarsRestrictSpecialLinearIso R A n).app _).symm ≪≫
-        (GeneralLinear.restrictSpecialLinear A n).mapIso
-          (GeneralLinear.twistedPolynomialComoduleBaseChangeIso R A n d 0) ≪≫
-            restrictTwistedPolynomialComoduleIso A n d 0
   obtain ⟨N, K, ε, hε, hK⟩ := exists_isLeftResolution_biproduct_dual_homogeneousComodule A n V hV
   refine ⟨N, K, ε, hε, fun j ↦ ?_, hK⟩
   obtain ⟨ι, _, d, ⟨e⟩⟩ := hK j
-  -- The term `K.X j` is a finite sum of duals of representations in the hull.
-  refine (tensorThickHull (F.obj U)).prop_of_iso e.symm <|
-    (tensorThickHull (F.obj U)).prop_of_isLimit_fan (biproduct.isLimit _) fun x ↦ ?_
-  exact (ObjectProperty.inverseImageDual_iff _).mp <|
-    tensorThickHull_map_le_inverseImageDual F hF hUd _ <|
-      (tensorThickHull (F.obj U)).prop_of_iso (i (d x))
-        (tensorThickHull_map F hF (hUP _))
+  exact tensorThickHull_map_of_iso_biproduct_dual (extendScalars R A n)
+    (fun h ↦ (h.baseChange A).corestrict _) hUd (fun x ↦ hUP (d x))
+      (fun x ↦ homogeneousComoduleBaseChangeIso R A n (d x)) e
 
 end TauCeti.SpecialLinear

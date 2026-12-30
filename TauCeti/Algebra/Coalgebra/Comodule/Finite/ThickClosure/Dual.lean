@@ -53,6 +53,9 @@ duals.
   under duals.
 * `TauCeti.FGComoduleCat.tensorThickHull_map_le_inverseImageDual`: closure under duals is preserved
   by suitable monoidal functors, in particular by change of the coefficient ring.
+* `TauCeti.FGComoduleCat.tensorThickHull_map_of_iso_biproduct_dual`: under such a functor, finite
+  direct sums of duals of images of comodules in the hull of `U` lie in the hull of the image
+  of `U`.
 * `TauCeti.FGComoduleCat.exists_forall_tensorThickHull_symmetricPower_line`: one finite projective
   comodule generates all twisted symmetric powers of `V` and their duals.
 
@@ -224,6 +227,26 @@ theorem tensorThickHull_map_le_inverseImageDual {A : Type w} [CommRing A] {K : T
   obtain ⟨_, hUd⟩ := hU U (tensorThickHull_self U)
   exact tensorThickHull_le_iff.mpr <| ObjectProperty.inverseImageDual_of_exactPairing
     (F.mapExactPairing U (dual R H U)) (tensorThickHull_map F hF hUd)
+
+/-- Let `F` be a strong monoidal functor which preserves linearly split exact sequences, and let the
+thick tensor hull of `U` be closed under duals. If the comodules `Y i` are the images under `F` of
+finitely many comodules in the thick tensor hull of `U`, then the direct sum of the duals of the
+`Y i` lies in the thick tensor hull of the image of `U`. -/
+theorem tensorThickHull_map_of_iso_biproduct_dual {A : Type w} [CommRing A] {K : Type x}
+    [Semiring K] [HopfAlgebra A K]
+    (F : FGComoduleCat.{u, v, u} R H ⥤ FGComoduleCat.{w, x, w} A K) [F.Monoidal]
+    (hF : ∀ {X Y Z : FGComoduleCat.{u, v, u} R H} {f : X ⟶ Y} {g : Y ⟶ Z},
+      IsLinearlySplitExact f g → IsLinearlySplitExact (F.map f) (F.map g))
+    (hU : tensorThickHull U ≤ (tensorThickHull U).inverseImageDual) {ι : Type*} [Finite ι]
+    {X : ι → FGComoduleCat.{u, v, u} R H} (hX : ∀ i, tensorThickHull U (X i))
+    {Y : ι → FGComoduleCat.{w, x, w} A K} [∀ i, Module.Projective A (Y i)]
+    (e : ∀ i, F.obj (X i) ≅ Y i) {Z : FGComoduleCat.{w, x, w} A K}
+    (eZ : Z ≅ ⨁ fun i ↦ dual A K (Y i)) : tensorThickHull (F.obj U) Z :=
+  (tensorThickHull (F.obj U)).prop_of_iso eZ.symm <|
+    (tensorThickHull (F.obj U)).prop_of_isLimit_fan (biproduct.isLimit _) fun i ↦
+      (ObjectProperty.inverseImageDual_iff _).mp <|
+        tensorThickHull_map_le_inverseImageDual F hF hU _ <|
+          (tensorThickHull (F.obj U)).prop_of_iso (e i) (tensorThickHull_map F hF (hX i))
 
 /-- If the thick tensor hull of `U` is closed under duals, then the same holds for `A ⊗ U`, for
 every `R`-algebra `A`. -/

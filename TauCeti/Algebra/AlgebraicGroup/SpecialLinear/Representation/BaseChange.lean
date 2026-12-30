@@ -55,66 +55,27 @@ noncomputable abbrev SpecialLinear.extendScalars :
 namespace GeneralLinear
 
 /-- Restriction of functions from `GLₙ` to `SLₙ` commutes with extension of scalars, as an identity
-of linear maps out of `A ⊗ O` for the coordinate ring `O` of `GLₙ` over `R`. -/
+of coalgebra maps out of `A ⊗ O` for the coordinate ring `O` of `GLₙ` over `R`. -/
 private theorem coordinateMap_comp_baseChange :
-    (SpecialLinear.coordinateHopfAlgebraBaseChangeIso.{u, u} R A n).hom.hom.toCoalgHom.toLinearMap
-        ∘ₗ (Coalgebra.TensorProduct.map (CoalgHom.id A A)
-          (SpecialLinear.coordinateMap R n).hom.toCoalgHom).toLinearMap =
-      (SpecialLinear.coordinateMap A n).hom.toCoalgHom.toLinearMap ∘ₗ
-        (coordinateHopfAlgebraBaseChangeBialgEquiv R A n).toBialgHom.toCoalgHom.toLinearMap := by
-  refine LinearMap.ext fun z ↦ ?_
+    (SpecialLinear.coordinateMap A n).hom.toCoalgHom.comp
+        (coordinateHopfAlgebraBaseChangeBialgEquiv R A n).toBialgHom.toCoalgHom =
+      (SpecialLinear.coordinateHopfAlgebraBaseChangeIso.{u, u} R A n).hom.hom.toCoalgHom.comp
+        (Coalgebra.TensorProduct.map (CoalgHom.id A A)
+          (SpecialLinear.coordinateMap R n).hom.toCoalgHom) := by
+  refine CoalgHom.ext fun (z : A ⊗[R] coordinateHopfAlgebra R n) ↦ ?_
   induction z with
   | add x y hx hy => rw [map_add, map_add, hx, hy]
   | tmul a x =>
-    exact (SpecialLinear.coordinateHopfAlgebraBaseChangeIso_hom_tmul_coordinateMap.{u, u}
+    exact ((SpecialLinear.coordinateHopfAlgebraBaseChangeIso_hom_tmul_coordinateMap.{u, u}
       R A n a x).trans <| congrArg (SpecialLinear.coordinateMap A n).hom
-        (coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv.{u, u} R A n (a ⊗ₜ x))
-
-/-- The two representations of `SLₙ` over `A` on `A ⊗ M` agree, for a representation `M` of `GLₙ`
-over `R`. -/
-private theorem coact_extendScalars_restrictSpecialLinear
-    (M : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n)) :
-    Comodule.coact (R := A) (C := SpecialLinear.coordinateHopfAlgebra A n)
-        (M := (extendScalars R A n ⋙ restrictSpecialLinear A n).obj M) =
-      Comodule.coact (R := A) (C := SpecialLinear.coordinateHopfAlgebra A n)
-        (M := (restrictSpecialLinear R n ⋙ SpecialLinear.extendScalars R A n).obj M) := by
-  let f := (SpecialLinear.coordinateMap R n).hom.toCoalgHom
-  let ρ := (Comodule.baseChange (R := R) (H := coordinateHopfAlgebra R n) (M := M) A).coact
-  have key (z : (A ⊗[R] M) ⊗[A] (A ⊗[R] coordinateHopfAlgebra R n)) :
-      TensorProduct.map LinearMap.id (SpecialLinear.coordinateMap A n).hom.toCoalgHom.toLinearMap
-          (TensorProduct.map LinearMap.id
-            (coordinateHopfAlgebraBaseChangeBialgEquiv R A n).toBialgHom.toCoalgHom.toLinearMap z) =
-        TensorProduct.map LinearMap.id (SpecialLinear.coordinateHopfAlgebraBaseChangeIso.{u, u}
-          R A n).hom.hom.toCoalgHom.toLinearMap (TensorProduct.map LinearMap.id
-            (Coalgebra.TensorProduct.map (.id A A) f).toLinearMap z) := by
-    refine (TensorProduct.map_map _ _ _ _ z).trans
-      (.trans ?_ (TensorProduct.map_map _ _ _ _ z).symm)
-    rw [coordinateMap_comp_baseChange]
-  -- Both functors keep the module `A ⊗ M`. By `FGComoduleCat.corestrict_obj_coact_apply`, the two
-  -- coactions are `ρ` followed by the left side of `key`, and the coaction of the scalar extension
-  -- of the restriction of `M` followed by the comparison of coordinate rings.
-  exact LinearMap.ext fun x ↦ (key (ρ x)).trans <| congrArg
-    (fun c : Comodule A (A ⊗[R] SpecialLinear.coordinateHopfAlgebra R n) (A ⊗[R] M) ↦
-      TensorProduct.map LinearMap.id (SpecialLinear.coordinateHopfAlgebraBaseChangeIso.{u, u}
-        R A n).hom.hom.toCoalgHom.toLinearMap (c.coact x))
-    (Comodule.baseChange_corestrict (M := M) A f).symm
+        (coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv.{u, u} R A n (a ⊗ₜ x))).symm
 
 /-- Extension of scalars commutes with the restriction of representations from `GLₙ` to `SLₙ`. The
 components are the identity maps of `A ⊗ M`. -/
 noncomputable def extendScalarsRestrictSpecialLinearIso :
     extendScalars R A n ⋙ restrictSpecialLinear A n ≅
       restrictSpecialLinear R n ⋙ SpecialLinear.extendScalars R A n :=
-  NatIso.ofComponents (fun M ↦ FGComoduleCat.isoOfLinearEquiv (LinearEquiv.refl A (A ⊗[R] M))
-    (TensorProduct.map_refl_id_comp_of_eq (R₀ := A) (M := A ⊗[R] M)
-      (coact_extendScalars_restrictSpecialLinear R A n M))) fun g ↦
-    FGComoduleCat.hom_ext_toLinearMap <| by
-      refine (FGComoduleCat.toLinearMap_comp _ _).trans
-        (.trans ?_ (FGComoduleCat.toLinearMap_comp _ _).symm)
-      -- By definition, the linear maps of the components are the identity, and `corestrict` keeps
-      -- the linear maps of morphisms. So both composites are the scalar extension of `g`.
-      exact (FGComoduleCat.baseChange_map_toLinearMap R _ A g).trans
-        (FGComoduleCat.baseChange_map_toLinearMap R _ A
-          ((restrictSpecialLinear R n).map g)).symm
+  FGComoduleCat.baseChangeCompCorestrictIso A _ _ _ _ (coordinateMap_comp_baseChange R A n)
 
 /-- The components of `extendScalarsRestrictSpecialLinearIso` are the identity on the underlying
 modules. -/
@@ -122,7 +83,7 @@ modules. -/
 theorem extendScalarsRestrictSpecialLinearIso_hom_app_toLinearMap
     (M : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n)) :
     ((extendScalarsRestrictSpecialLinearIso R A n).hom.app M).hom.toLinearMap = LinearMap.id :=
-  (rfl)
+  FGComoduleCat.baseChangeCompCorestrictIso_hom_app_toLinearMap A _ _ _ _ _ M
 
 /-- The components of the inverse of `extendScalarsRestrictSpecialLinearIso` are the identity on the
 underlying modules. -/
@@ -130,7 +91,7 @@ underlying modules. -/
 theorem extendScalarsRestrictSpecialLinearIso_inv_app_toLinearMap
     (M : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n)) :
     ((extendScalarsRestrictSpecialLinearIso R A n).inv.app M).hom.toLinearMap = LinearMap.id :=
-  (rfl)
+  FGComoduleCat.baseChangeCompCorestrictIso_inv_app_toLinearMap A _ _ _ _ _ M
 
 end GeneralLinear
 
