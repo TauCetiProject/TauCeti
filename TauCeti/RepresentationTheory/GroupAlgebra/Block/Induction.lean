@@ -33,6 +33,8 @@ The basic tool is that a central character only sees the centralizer of a defect
   central character and a defect group `D` with `C_G(D) ≤ H` (Sambale, Proposition 1.11, p. 16):
   for central `z, w` the elements `(z w)_H` and `z_H w_H` agree on `C_H(D)`
   (`TauCeti.coeff_comapDomainLinearMap_mul_of_mem_centralizer`).
+* `TauCeti.brauerProjection_mapDomainRingHom_comapDomainLinearMap`: for `C_G(P) ≤ H`, `Br_P(z)`
+  only depends on `z_H`.
 * `TauCeti.IsInducedBlock.unique`, `TauCeti.IsInducedBlock.iff_centralCharacter`: uniqueness of
   `b^G`, and the defining relation for the central characters over an algebraically closed field.
 * `TauCeti.IsInducedBlock.exists_isDefectGroup_le`: every defect group of `b` lies in a defect
@@ -111,6 +113,19 @@ theorem centerComapDomain_comp {K : Type*} [Group K] (f₂ : H →* G) (hf₂ : 
     centerComapDomain (f₂.comp f₁) (hf₂.comp hf₁) z =
       centerComapDomain f₁ hf₁ (centerComapDomain f₂ hf₂ z) :=
   Subtype.ext (by simpa using comapDomainLinearMap_comp f₂ hf₂ f₁ hf₁ (z : MonoidAlgebra k G))
+
+/-- **The Brauer projection only sees the restriction to a subgroup containing the centralizer.**
+Let `f : H →* G` be injective and `P ≤ G` with `C_G(P) ≤ f(H)`. For `x ∈ k[G]`, `Br_P(x)` is the
+Brauer projection of `x_H`, read in `k[G]`. -/
+theorem brauerProjection_mapDomainRingHom_comapDomainLinearMap (f : H →* G)
+    (hf : Function.Injective f) {P : Subgroup G}
+    (hP : Subgroup.centralizer (P : Set G) ≤ f.range) (x : MonoidAlgebra k G) :
+    brauerProjection P (mapDomainRingHom k f (comapDomainLinearMap f hf x)) =
+      brauerProjection P x := by
+  ext c
+  obtain ⟨h, hh⟩ := hP c.property
+  rw [coeff_brauerProjection, coeff_brauerProjection, ← hh, mapDomainRingHom_apply,
+    coeff_mapDomain, Finsupp.mapDomain_apply_of_injective hf, coeff_comapDomainLinearMap]
 
 end CenterRestrict
 
