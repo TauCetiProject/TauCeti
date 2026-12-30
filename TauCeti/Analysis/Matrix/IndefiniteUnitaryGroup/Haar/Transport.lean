@@ -154,19 +154,16 @@ matrices `A` and `A'` with `bᴴ A b = A'` and `‖A.det‖ = ‖A'.det‖`, the
 theorem measurePreserving_frameEquiv (hA : A.IsHermitian)
     (hx : star (b : Matrix n n ℂ) * A * b = A') (hdet : ‖A.det‖ = ‖A'.det‖) :
     MeasurePreserving (frameEquiv hx) (cayleyMeasure A μ) (cayleyMeasure A' μ) := by
+  have hb : star (b : Matrix n n ℂ) * ((1 : ℝ) • A) * b = A' := by rwa [one_smul]
   by_cases hA' : IsUnit A
-  · have hb : star (b : Matrix n n ℂ) * ((1 : ℝ) • A) * b = A' := by rwa [one_smul]
-    have hab : b⁻¹ * b ∈ unitaryGroupOf A' := by rw [inv_mul_cancel]; exact one_mem _
+  · have hab : b⁻¹ * b ∈ unitaryGroupOf A' := by rw [inv_mul_cancel]; exact one_mem _
     have hfun : ⇑(transport (one_ne_zero (α := ℝ)) hb hab) = ⇑(frameEquiv hx) := funext fun g ↦ by
       rw [transport_eq_frameEquiv hx, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv]
     rw [← hfun]
     exact measurePreserving_transport μ hA hA' one_ne_zero hb hab hdet
-  · have hA'' : ¬ IsUnit A' := fun hA'' ↦ hA' <| by
-      rw [isUnit_iff_isUnit_det] at hA'' ⊢
-      have h1 : (star (b : Matrix n n ℂ) * A * b).det ≠ 0 := by
-        rw [hx]; exact hA''.ne_zero
-      simp only [det_mul, mul_ne_zero_iff] at h1
-      exact h1.1.2.isUnit
+  · have hA'' : ¬ IsUnit A' := fun h ↦ hA' <|
+      isUnit_of_star_mul_smul_mul_eq h (inv_ne_zero one_ne_zero)
+        (star_inv_mul_smul_mul_inv one_ne_zero hb)
     have hmeas : Measurable (frameEquiv hx) := (continuous_frameEquiv hx).measurable
     refine ⟨hmeas, ?_⟩
     rw [cayleyMeasure_eq_of_not_isUnit μ hA', cayleyMeasure_eq_of_not_isUnit μ hA'',
