@@ -244,8 +244,9 @@ theorem toWinding_def (L : ParityWord α) :
 
 /-- Reducing the canonical representative recovers the original parity word. -/
 @[simp] theorem toParity_toWinding (L : ParityWord α) : L.toWinding.toParity = L := by
-  exact (Function.RightInverse.prodMap (f₁ := @id α) (f₂ := id) (fun _ ↦ rfl)
-    (ZMod.intCast_rightInverse (n := 2))).list_map L
+  have h : Function.RightInverse (fun p : ZMod 2 ↦ (p.val : ℤ)) (fun n : ℤ ↦ (n : ZMod 2)) :=
+    fun p ↦ by simpa only [ZMod.cast_eq_val] using ZMod.intCast_rightInverse (n := 2) p
+  exact (Function.RightInverse.prodMap (f₁ := @id α) (f₂ := id) (fun _ ↦ rfl) h).list_map L
 
 variable {β γ : Type*}
 
