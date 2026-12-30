@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.Support
 import TauCeti.Probability.Distributions.Tilted
 import TauCeti.Statistics.ExponentialFamily.Pi
 
@@ -46,7 +47,8 @@ maximizer is then unique.
   `TauCeti.naturalParameterSpace_gaussianReal`, `TauCeti.logPartition_gaussianReal`,
   `TauCeti.exponentialFamilyMeasure_gaussianReal`,
   `TauCeti.integral_exponentialFamilyMeasure_gaussianReal`,
-  `TauCeti.isMaxOn_logLikelihood_gaussianReal_iff`: the known-variance Gaussian family.
+  `TauCeti.isMaxOn_logLikelihood_gaussianReal_iff`,
+  `TauCeti.interior_convexHull_support_gaussianReal`: the known-variance Gaussian family.
 * `TauCeti.naturalParameterSpace_volume_prodMk_sq`, `TauCeti.logPartition_volume_prodMk_sq`,
   `TauCeti.exponentialFamilyMeasure_volume_prodMk_sq`,
   `TauCeti.gaussianReal_eq_exponentialFamilyMeasure_volume_prodMk_sq`,
@@ -153,6 +155,12 @@ theorem isMaxOn_logLikelihood_gaussianReal_iff (hv : 0 < v) :
     field_simp
     ring
 
+/-- The interior of the convex hull of the support of a real Gaussian law with positive variance is
+all of `ℝ`, so every observation is interior and has a maximum likelihood natural parameter. -/
+theorem interior_convexHull_support_gaussianReal (m : ℝ) (hv : 0 < v) :
+    interior (convexHull ℝ (gaussianReal m v).support) = univ := by
+  rw [support_gaussianReal, ite_eq_right hv.ne', convexHull_univ, interior_univ]
+
 end KnownVariance
 
 /-! ### Single-observation two-parameter Gaussian natural exponential family -/
@@ -247,8 +255,9 @@ theorem gaussianReal_eq_exponentialFamilyMeasure_volume_prodMk_sq (m : ℝ) {v :
       exponentialFamilyMeasure (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2))
         (WithLp.toLp 2 (m / v, -(2 * (v : ℝ))⁻¹)) := by
   have _ : (0 : ℝ) < v := by exact_mod_cast hv
-  have hp : (WithLp.toLp 2 (m / (v : ℝ), -(2 * (v : ℝ))⁻¹)).snd < 0 :=
-    neg_lt_zero.mpr (by positivity)
+  have hp : (WithLp.toLp 2 (m / (v : ℝ), -(2 * (v : ℝ))⁻¹)).snd < 0 := by
+    simp only [WithLp.toLp_snd]
+    exact neg_lt_zero.mpr (by positivity)
   rw [exponentialFamilyMeasure_volume_prodMk_sq hp]
   congr 1
   · simp only [WithLp.toLp_fst, WithLp.toLp_snd]

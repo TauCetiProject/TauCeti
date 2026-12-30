@@ -101,6 +101,7 @@ theorem isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal {Θ : Type*} (m 
       nullSingletonClass_gaussianReal hvpos.ne'
     have hnull : ((Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)).map T) B = 0 := by
       rw [Measure.map_apply hT hB]
+      simp only [T, B, preimage_ofPred_eq, WithLp.toLp_fst, WithLp.toLp_snd]
       exact Measure.measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero _ (Classical.arbitrary ι)
     have hae : K =ᵐ[(Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)).map T] K₀ := by
       filter_upwards [compl_mem_ae_iff.mpr hnull] with q hq
@@ -146,7 +147,8 @@ private theorem nonempty_interior_range_toLp_div_neg_inv {Θ : Type*} {m : Θ �
       field_simp
     · simp only [hv', WithLp.ofLp_snd]
       field_simp
-  · exact neg_lt_zero.mpr (by positivity)
+  · simp only [mem_ofPred_eq, WithLp.toLp_snd]
+    exact neg_lt_zero.mpr (by positivity)
   · have hψa : ψ (WithLp.toLp 2 (a / (w : ℝ), -(2 * (w : ℝ))⁻¹)) = (a, w) := by
       refine Prod.ext ?_ (NNReal.coe_injective ?_)
       · simp only [ψ, WithLp.toLp_fst, WithLp.toLp_snd]
@@ -182,6 +184,7 @@ theorem isCompleteStatistic_sum_prodMk_sum_sq_pi_gaussianReal {Θ : Type*} (m : 
       fun _ ↦ nonempty_interior_range_toLp_div_neg_inv (hint ⟨θ, hv⟩)
     have _ : (0 : ℝ) < v θ := by exact_mod_cast θ.property
     rw [naturalParameterSpace_volume_sum_prodMk_sum_sq]
+    simp only [mem_ofPred_eq, WithLp.toLp_snd]
     exact neg_lt_zero.mpr (by positivity)
   exact isCompleteStatistic_iff.mp hc g hg (fun θ ↦ hzero θ) ⟨θ, hv⟩
 
