@@ -29,8 +29,8 @@ all eigenvalues of modulus one.
 * `Matrix.UnitaryGroup.isConj_coe_iff_of_ker_detCircle_le`: in a subgroup of `U(n)` containing
   `SU(n)`, conjugacy is conjugacy in `U(n)`.
 * `Matrix.UnitaryGroup.isSemisimple_toLin'`: a unitary matrix over `ℝ` or `ℂ` is semisimple.
-* `Matrix.UnitaryGroup.isConj_toUnits_iff_charpoly_eq`: a unitary matrix is conjugate in `GL_n(ℂ)`
-  to a semisimple matrix exactly when their characteristic polynomials agree.
+* `Matrix.UnitaryGroup.isConj_toUnits_iff_charpoly_eq`: over `𝕜 = ℝ` or `ℂ`, a unitary matrix is
+  conjugate in `GL_n(𝕜)` to a semisimple matrix exactly when their characteristic polynomials agree.
 * `Matrix.UnitaryGroup.isConj_toUnits_iff`: conjugacy in `U(n)` is conjugacy in `GL_n(ℂ)`.
 * `Matrix.UnitaryGroup.exists_isConj_toUnits_iff`: the elements of `GL_n(ℂ)` conjugate to a unitary
   matrix.
@@ -73,12 +73,12 @@ theorem isSemisimple_toLin' {𝕜 : Type*} [RCLike 𝕜] (g : unitaryGroup n �
     Module.End.IsSemisimple (g : Matrix n n 𝕜).toLin' :=
   isSemisimple_toLin'_of_isStarNormal _
 
-/-- A unitary matrix is conjugate in `GL_n(ℂ)` to a semisimple matrix exactly when the two have the
-same characteristic polynomial. -/
-theorem isConj_toUnits_iff_charpoly_eq {g : unitaryGroup n ℂ} {M : GL n ℂ}
-    (hM : Module.End.IsSemisimple (M : Matrix n n ℂ).toLin') :
+/-- A real or complex unitary matrix is conjugate in `GL_n(𝕜)`, for `𝕜 = ℝ` or `ℂ` respectively, to
+a semisimple matrix exactly when the two have the same characteristic polynomial. -/
+theorem isConj_toUnits_iff_charpoly_eq {𝕜 : Type*} [RCLike 𝕜] {g : unitaryGroup n 𝕜} {M : GL n 𝕜}
+    (hM : Module.End.IsSemisimple (M : Matrix n n 𝕜).toLin') :
     IsConj (Unitary.toUnits g) M ↔
-      (g : Matrix n n ℂ).charpoly = (M : Matrix n n ℂ).charpoly :=
+      (g : Matrix n n 𝕜).charpoly = (M : Matrix n n 𝕜).charpoly :=
   GeneralLinearGroup.isConj_iff_charpoly_eq_of_isSemisimple _ (isSemisimple_toLin' g) hM
 
 /-- Two unitary matrices are conjugate in `GL_n(ℂ)` exactly when they are conjugate in `U(n)`. -/
