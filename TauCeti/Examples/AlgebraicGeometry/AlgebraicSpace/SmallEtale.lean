@@ -9,8 +9,8 @@ public import TauCeti.Algebra.Polynomial.EvenComp
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleEquivRel.Examples
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.QuotientSheaf.Space
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SmallEtale.StructureSheaf
+import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import TauCeti.Algebra.Category.Ring.IsoToRingEquiv
-import TauCeti.AlgebraicGeometry.Sites.EtaleSepClosed
 
 /-!
 # Examples for the small étale site of an algebraic space
@@ -57,10 +57,8 @@ example (Ω : Type u) [Field Ω] [IsSepClosed Ω] (V : AlgSpace.{u})
     IsEtaleSpace.yoneda_map_iff.1 (hg ▸ (IsEtaleSpace.of_etale ha.etale).comp hf)
   have hgs : Surjective g := SurjectiveOnPoints.yoneda_map_iff.1 <|
     hg ▸ SurjectiveOnPoints.comp_mem _ _ ha.surjectiveOnPoints hs
-  have h := Scheme.eq_top_of_mem_etaleTopology_of_isSepClosed Ω _
-    (Precoverage.generate_mem_toGrothendieck
-      ((Scheme.singleton_mem_precoverage_iff @Etale g).2 ⟨g.surjective, hge⟩))
-  obtain ⟨W, s, _, ⟨⟩, hsg⟩ := Sieve.id_mem_iff_eq_top.2 h
+  obtain ⟨x, hx⟩ := g.surjective ((𝟙 (Spec (.of Ω))) default)
+  obtain ⟨s, hsg, -⟩ := Scheme.exists_fac_of_etale_of_isSepClosed g (𝟙 _) x hx
   exact ⟨ofScheme.map s ≫ a', by
     rw [Category.assoc, ← ofScheme.map_preimage (a' ≫ f), ← Functor.map_comp, hsg,
       CategoryTheory.Functor.map_id]⟩
