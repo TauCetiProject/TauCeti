@@ -195,7 +195,7 @@ theorem IntertwiningMap.lof_apply (i : ι) (v : V i) :
 variable (ρ : ∀ i, Representation k G (V i)) in
 /-- The projection to a summand is a left inverse of its inclusion. -/
 @[simp]
-theorem IntertwiningMap.component_comp_lof (i : ι) :
+theorem IntertwiningMap.component_comp_lof_same (i : ι) :
     (IntertwiningMap.component ρ i).comp (IntertwiningMap.lof ρ i) = IntertwiningMap.id (ρ i) := by
   ext v
   simp
