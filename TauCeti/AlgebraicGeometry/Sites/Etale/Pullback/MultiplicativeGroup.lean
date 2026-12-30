@@ -21,7 +21,7 @@ for the exact functor `f⁻¹`) followed by the comparison maps `f⁻¹ 𝔾_(m,
 `f^* : Hᵠ(Y_ét, 𝔾_m) → Hᵠ(X_ét, 𝔾_m)`, `f^* : Hᵠ(Y_ét, μ_n) → Hᵠ(X_ét, μ_n)`
 
 (`AlgebraicGeometry.Scheme.Hom.pullbackGmEtaleH`, `AlgebraicGeometry.Scheme.Hom.pullbackMuEtaleH`).
-It is functorial in `f` (`AlgebraicGeometry.Scheme.Hom.pullbackGmEtaleH_id`,
+It is functorial in `f` (`AlgebraicGeometry.Scheme.Hom.pullbackGmEtaleH_id_apply`,
 `AlgebraicGeometry.Scheme.Hom.pullbackGmEtaleH_comp_apply` and their `μ_n` versions), and it
 commutes with the map induced by `μ_n ⊂ 𝔾_m`, with the maps `ζ ↦ ζ ^ m` and with the inclusions
 between the sheaves of roots of unity of different orders
@@ -115,13 +115,14 @@ variable (X) [HasExt.{w₁} (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u})]
 
 /-- **Pullback along the identity on `Hᵠ(−, 𝔾_m)`.** -/
 @[simp]
-theorem pullbackGmEtaleH_id (q : ℕ) (x : (GmEtale X).H q) : pullbackGmEtaleH (𝟙 X) q x = x := by
+theorem pullbackGmEtaleH_id_apply (q : ℕ) (x : (GmEtale X).H q) :
+    pullbackGmEtaleH (𝟙 X) q x = x := by
   rw [pullbackGmEtaleH_apply, smallEtalePullbackToGmEtale_id]
   exact H.map_sheafPullbackId'_hom_app_pullback (smallEtaleBaseChangeId X) _ q x
 
 /-- **Pullback along the identity on `Hᵠ(−, μ_n)`.** -/
 @[simp]
-theorem pullbackMuEtaleH_id (n q : ℕ) (y : (muEtale X n).H q) :
+theorem pullbackMuEtaleH_id_apply (n q : ℕ) (y : (muEtale X n).H q) :
     pullbackMuEtaleH (𝟙 X) n q y = y := by
   rw [pullbackMuEtaleH_apply, smallEtalePullbackToMuEtale_id]
   exact H.map_sheafPullbackId'_hom_app_pullback (smallEtaleBaseChangeId X) _ q y

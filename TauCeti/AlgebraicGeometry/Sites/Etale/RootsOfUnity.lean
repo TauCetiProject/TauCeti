@@ -204,7 +204,7 @@ lemma Hom.smallEtalePullbackMuEtaleIso_hom (j : X ⟶ Y) [Etale j] (n : ℕ) :
   simp only [muEtale_map_apply Y n (j.smallEtaleMapBaseChangeAdj.counit.app V) ζ]
   rw [Hom.smallEtaleMapBaseChangeAdj_counit_app_left]
   -- The restriction of a root of unity is, as a unit, its image under `Units.map`.
-  rfl
+  exact congrArg Additive.ofMul (Units.ext (restrictRootsOfUnity_coe_apply _ _))
 
 end Pullback
 

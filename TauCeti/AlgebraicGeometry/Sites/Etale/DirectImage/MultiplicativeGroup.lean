@@ -170,15 +170,42 @@ theorem smallEtalePullbackComp_hom_app_comp_smallEtalePullbackToGmEtale (g : Y �
         (f.smallEtalePullback AddCommGrpCat.{u}).map g.smallEtalePullbackToGmEtale ≫
         f.smallEtalePullbackToGmEtale =
       (f ≫ g).smallEtalePullbackToGmEtale := by
+  -- Transpose along `(f ≫ g)⁻¹ ⊣ (f ≫ g)_*`: the right side becomes `(f ≫ g).gmEtaleRestrict`,
+  -- which is the composite of the restrictions of units along `g` and `f`.
   apply ((f ≫ g).smallEtaleAdjunction AddCommGrpCat.{u}).homEquiv _ _ |>.injective
   rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit,
-    unit_app_comp_map_smallEtalePullbackToGmEtale, gmEtaleRestrict_comp, Functor.map_comp,
-    ← Category.assoc, ← unit_conjugateEquiv, conjugateEquiv_smallEtalePullbackComp_hom,
-    Category.assoc, ← (f.smallEtalePushforwardComp g AddCommGrpCat.{u}).inv.naturality,
-    Adjunction.comp_unit_app, Functor.comp_map, Category.assoc, ← Functor.map_comp_assoc,
-    (f.smallEtalePushforward AddCommGrpCat.{u}).map_comp, Adjunction.unit_naturality_assoc,
-    unit_app_comp_map_smallEtalePullbackToGmEtale, Functor.map_comp, Category.assoc,
-    unit_app_comp_map_smallEtalePullbackToGmEtale_assoc]
+    unit_app_comp_map_smallEtalePullbackToGmEtale, gmEtaleRestrict_comp]
+  -- Under `(f ≫ g)⁻¹ ≅ f⁻¹ g⁻¹` and `(f ≫ g)_* ≅ g_* f_*`, the unit of `(f ≫ g)⁻¹ ⊣ (f ≫ g)_*` is
+  -- the unit for `g` followed by the direct image along `g` of the unit for `f`.
+  have hunit : ((f ≫ g).smallEtaleAdjunction AddCommGrpCat.{u}).unit.app (GmEtale Z) ≫
+        ((f ≫ g).smallEtalePushforward AddCommGrpCat.{u}).map
+          ((f.smallEtalePullbackComp g AddCommGrpCat.{u}).hom.app (GmEtale Z)) =
+      (g.smallEtaleAdjunction AddCommGrpCat.{u}).unit.app (GmEtale Z) ≫
+        (g.smallEtalePushforward AddCommGrpCat.{u}).map
+          ((f.smallEtaleAdjunction AddCommGrpCat.{u}).unit.app
+            ((g.smallEtalePullback AddCommGrpCat.{u}).obj (GmEtale Z))) ≫
+        (f.smallEtalePushforwardComp g AddCommGrpCat.{u}).inv.app _ := by
+    rw [← unit_conjugateEquiv, conjugateEquiv_smallEtalePullbackComp_hom,
+      Adjunction.comp_unit_app, Category.assoc]
+    simp only [Functor.comp_obj]
+  -- The transpose along `f⁻¹ ⊣ f_*` of the comparison map along `g`, pulled back along `f` and
+  -- followed by the comparison map along `f`, by naturality of transposition.
+  have hf : (f.smallEtaleAdjunction AddCommGrpCat.{u}).unit.app
+        ((g.smallEtalePullback AddCommGrpCat.{u}).obj (GmEtale Z)) ≫
+        (f.smallEtalePushforward AddCommGrpCat.{u}).map
+          ((f.smallEtalePullback AddCommGrpCat.{u}).map g.smallEtalePullbackToGmEtale ≫
+            f.smallEtalePullbackToGmEtale) =
+      g.smallEtalePullbackToGmEtale ≫ f.gmEtaleRestrict := by
+    refine ((f.smallEtaleAdjunction AddCommGrpCat.{u}).homEquiv_unit _ _ _).symm.trans ?_
+    rw [Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_unit,
+      unit_app_comp_map_smallEtalePullbackToGmEtale]
+  -- Move the identification `(f ≫ g)_* ≅ g_* f_*` to the end by naturality, then apply the
+  -- transposes along `f` and `g`.
+  have hcomp := (f.smallEtalePushforwardComp g AddCommGrpCat.{u}).inv.naturality
+    ((f.smallEtalePullback AddCommGrpCat.{u}).map g.smallEtalePullbackToGmEtale ≫
+      f.smallEtalePullbackToGmEtale)
+  rw [Functor.map_comp, reassoc_of% hunit, ← hcomp, Functor.comp_map, ← Functor.map_comp_assoc,
+    hf, Functor.map_comp_assoc, unit_app_comp_map_smallEtalePullbackToGmEtale_assoc]
 
 /-- The comparison map for `𝔾_m` commutes with the `m`-th power maps. -/
 @[reassoc]
