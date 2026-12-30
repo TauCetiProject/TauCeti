@@ -216,7 +216,8 @@ every compact subset of `U`, and let `Tr` be a far-end transfer: on `Lᵖ` jets 
 along `Φ` with a cutoff `β`, and beyond some height `b` it is the change of coordinates, on jet
 coefficients and on values. Suppose that the `W^{1,p}` jet coefficient of this transfer is
 essentially bounded, and that beyond the height `b` the conformal factor `r √ρ` read in the chart is
-at least `1`. Let the operators `D` on `U`, with coefficient field `M`, and `D_N` on the cylinder, with coefficient field `N`, match along the end, that is, `M` read in the chart as
+at least `1`. Let the operators `D` on `U`, with coefficient field `M`, and `D_N` on the cylinder,
+with coefficient field `N`, match along the end, that is, `M` read in the chart as
 `s → ∞` and `N` as `s → -∞` converge to the same limit `G`, and let them have right inverses `Q₁`
 and `Q₂`. Suppose that `D` is injective, that the kernel of `D_N` is one-dimensional, and that
 `l (y z₀) ≠ 0` for some `y` in it.

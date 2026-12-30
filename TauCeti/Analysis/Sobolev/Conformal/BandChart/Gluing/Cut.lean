@@ -31,7 +31,8 @@ bounded coefficient field `N`, and their ends match along `φ`. Sections of the 
 to `U` by a far-end transfer `Tr`, which on `L²` jets is the transfer along `φ` with a cutoff `β`
 whose jet coefficient is essentially bounded and, beyond some height `a`, is that of the cutoff
 `1`; beyond `a` the conformal scale `r` of the chart and the weight also satisfy `r √ρ ≥ 1`. The
-pieces are stabilized by bounded linear maps `ι₁ : S₁ → L²(U)` and `ι₂ : S₂ → L²`, the sections `ι₁ σ₁`
+pieces are stabilized by bounded linear maps `ι₁ : S₁ → L²(U)` and `ι₂ : S₂ → L²`, the sections
+`ι₁ σ₁`
 vanishing beyond the height `T` and the sections `ι₂ σ₂` for `s < -T`, with kernels `E₁` and `E₂`
 of the stabilized operators `A₁ (ξ, σ) = D ξ + ι₁ σ` and `A₂ (ξ, σ) = D_N ξ + ι₂ σ`. A first-order
 operator `D'` on `U` whose coefficient field is close to `M` below the height `R` and to the
