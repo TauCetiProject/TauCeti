@@ -11,13 +11,15 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.Character
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Comparison
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Ideal.Idempotent
 public import TauCeti.RepresentationTheory.Symmetric.Transpose
+import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Symmetric.Specht.DualTranspose
 
 /-!
 # The Specht module of the conjugate partition
 
-Tensoring a Specht module with the sign representation gives the Specht module of the conjugate
-partition: `S^μ ⊗ sgn ≅ S^(μᵗ)`.  This is the representation-level form of the row/column symmetry
-of Young diagrams, and its trace is the character identity `χ^(μᵗ)(σ) = sgn(σ) χ^μ(σ)`.
+Over `ℚ`, tensoring a Specht module with the sign representation gives the Specht module of the
+conjugate partition: `S^μ ⊗ sgn ≅ S^(μᵗ)`.  This is the representation-level form of the row/column
+symmetry of Young diagrams, and its trace is the character identity `χ^(μᵗ)(σ) = sgn(σ) χ^μ(σ)`.
 
 The isomorphism comes from an explicit map between the Young-symmetrizer left ideals.  Let
 `ψ = TauCeti.YoungTableau.signTransposeAlgEquiv μ` be the sign-transpose isomorphism of group
@@ -59,8 +61,8 @@ is nonzero, and Schur's lemma makes it bijective.
   the tableau-level equivalence of the row-superstandard tableau.
 * `TauCeti.spechtModuleCharTwistSignEquiv_apply`,
   `TauCeti.spechtModuleCharTwistSignEquiv_symm_apply`: the sign-twist form on elements.
-* `TauCeti.spechtModule_tensor_sign_iso`: **`S^μ ⊗ sgn ≅ S^(μᵗ)`** in
-  `FDRep ℚ (Equiv.Perm (Fin n))`.
+* `TauCeti.spechtModule_tensor_sign_iso_iff`: over any commutative ring, `S^μ ⊗ sgn ≅ S^(μᵗ)`
+  exactly when `S^(μᵗ)` is self-dual.
 * `TauCeti.spechtChar_conjugate`: **`χ^(μᵗ)(σ) = sgn(σ) χ^μ(σ)`**.
 * `TauCeti.spechtChar_eq_zero_of_conjugate_eq`: the character of a self-conjugate shape vanishes on
   the odd permutations.
@@ -392,19 +394,29 @@ theorem spechtModuleCharTwistSignEquiv_symm_apply (μ : n.Partition)
     LinearEquiv.symm_apply_apply, Representation.Equiv.apply_symm_apply,
     Representation.Equiv.apply_symm_apply]
 
-/-- **The Specht module of the conjugate partition is the sign twist**: `S^μ ⊗ sgn_n ≅ S^(μᵗ)` in
-`FDRep ℚ (Equiv.Perm (Fin n))`. -/
-theorem spechtModule_tensor_sign_iso (μ : n.Partition) :
-    Nonempty (spechtModule (R := ℚ) μ ⊗ FDRep.ofLinearCharacter (signLinearCharacter ℚ (Fin n)) ≅
-      spechtModule (R := ℚ) μ.conjugate) :=
-  ⟨spechtModuleTensorSignIso μ⟩
+/-- **The sign twist of `S^μ` is isomorphic to `S^(μᵗ)` exactly when `S^(μᵗ)` is self-dual.**
+Twisting both sides of `TauCeti.spechtModuleEquivCharTwistSignDualConjugate` by the sign identifies
+`S^μ ⊗ sgn` with the contragredient of `S^(μᵗ)`. The self-duality need not come from the tabloid
+form. -/
+theorem spechtModule_tensor_sign_iso_iff (R : Type*) [CommRing R] (μ : n.Partition) :
+    Nonempty (spechtModule (R := R) μ ⊗ FDRep.ofLinearCharacter (signLinearCharacter R (Fin n)) ≅
+      spechtModule (R := R) μ.conjugate) ↔
+    Nonempty (Representation.Equiv (spechtModule (R := R) μ.conjugate).ρ
+      (Representation.dual (spechtModule (R := R) μ.conjugate).ρ)) := by
+  obtain ⟨t⟩ := YoungTableau.nonempty (YoungDiagram.ofPartition μ)
+  have e := (spechtModuleEquivCharTwistSignDualConjugate (R := R) μ t).charTwist
+    (signLinearCharacter R (Fin n))
+  rw [Representation.charTwist_charTwist, signLinearCharacter_mul_self,
+    Representation.charTwist_one] at e
+  let tensorToDual := (Representation.tprodOfLinearCharacterEquivCharTwist _ _).trans e
+  rw [FDRep.ofLinearCharacter_def, nonempty_fdRepIso_iff]
+  exact Nonempty.congr (fun i => i.symm.trans tensorToDual) (fun j => tensorToDual.trans j.symm)
 
 /-- **The character of the Specht module of the conjugate partition**:
 `χ^(μᵗ)(σ) = sgn(σ) χ^μ(σ)`. -/
 theorem spechtChar_conjugate (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
     spechtChar μ.conjugate σ = (Equiv.Perm.sign σ : ℤ) * spechtChar μ σ := by
-  obtain ⟨e⟩ := spechtModule_tensor_sign_iso μ
-  have h := congrFun (FDRep.char_iso e) σ
+  have h := congrFun (FDRep.char_iso (spechtModuleTensorSignIso μ)) σ
   rw [FDRep.char_tensor, Pi.mul_apply, FDRep.char_ofLinearCharacter,
     coe_signLinearCharacter_apply] at h
   rw [← Int.cast_inj (α := ℚ), Int.cast_mul, spechtChar_cast, spechtChar_cast, ← h, mul_comm]
