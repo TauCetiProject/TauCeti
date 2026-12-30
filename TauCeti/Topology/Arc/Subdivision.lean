@@ -184,6 +184,16 @@ theorem union (hS : IsRelOpenExceptFinite S G) (hT : IsRelOpenExceptFinite T G) 
   · exact Or.inl ⟨closure_mono (sdiff_subset_sdiff_right subset_union_left) hz, h⟩
   · exact Or.inr ⟨closure_mono (sdiff_subset_sdiff_right subset_union_right) hz, h⟩
 
+/-- The union of a finite family of sets that are relatively open in `G` apart from finitely many
+points has the same property. -/
+theorem sUnion {𝒜 : Set (Set X)} (h𝒜 : 𝒜.Finite) (h : ∀ A ∈ 𝒜, IsRelOpenExceptFinite A G) :
+    IsRelOpenExceptFinite (⋃₀ 𝒜) G := by
+  induction 𝒜, h𝒜 using Set.Finite.induction_on with
+  | empty => simp [isRelOpenExceptFinite_iff]
+  | @insert A 𝒜 _ _ ih =>
+    rw [sUnion_insert]
+    exact (h A (mem_insert A 𝒜)).union (ih fun B hB ↦ h B (mem_insert_of_mem A hB))
+
 end IsRelOpenExceptFinite
 
 /-- In a finite family of closed sets with finite pairwise intersections, every member is relatively

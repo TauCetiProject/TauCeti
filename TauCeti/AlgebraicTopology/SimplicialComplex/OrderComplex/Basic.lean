@@ -116,6 +116,17 @@ theorem exists_isGreatest_of_mem_orderComplex {σ : Finset P} (hσ : σ ∈ orde
   have h := mem_orderComplex_iff.1 hσ
   h.2.exists_isGreatest σ.finite_toSet (Finset.coe_nonempty.2 h.1)
 
+/-- If a strictly monotone function on a partial order takes only the values `0, ..., d`, then the
+faces of the order complex have at most `d + 1` vertices. -/
+theorem card_le_of_mem_orderComplex {P : Type*} [PartialOrder P] {n : P → ℕ} (hn : StrictMono n)
+    {d : ℕ} (hd : ∀ p, n p ≤ d) {σ : Finset P} (hσ : σ ∈ orderComplex P) : σ.card ≤ d + 1 := by
+  refine (Finset.card_le_card_of_injOn (t := Finset.range (d + 1)) n
+    (fun p _ => by simpa [Nat.lt_succ_iff] using hd p) fun p hp q hq hpq => ?_).trans
+      (Finset.card_range _).le
+  by_contra hne
+  rcases le_or_le_of_mem_orderComplex hσ hp hq with h | h
+  exacts [(hn (h.lt_of_ne hne)).ne hpq, (hn (h.lt_of_ne' hne)).ne' hpq]
+
 /-- The entries of a nonempty decreasing list, not necessarily strictly decreasing, span a face of
 the order complex. For the converse in a partial order see
 `exists_pairwise_gt_of_mem_orderComplex`. -/

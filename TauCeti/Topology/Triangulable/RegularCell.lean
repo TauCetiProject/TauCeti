@@ -526,6 +526,23 @@ theorem realizationHomeomorph_mem_closedCell_iff [Finite P] [∀ p, ProperSpace 
     D.realizationHomeomorph x ∈ D.closedCell p ↔ ∀ q, x.val q ≠ 0 → q ≤ p := by
   rw [coe_realizationHomeomorph, realizationMap_mem_closedCell_iff]
 
+/-- **Unions of closed cells are full subcomplexes.** A point of the realization lies over the union
+of the closed cells `p ∈ J` exactly when its barycentric coordinates vanish outside the cells that
+are contained in one of them. -/
+theorem realizationHomeomorph_mem_biUnion_closedCell_iff [Finite P] [∀ p, ProperSpace (E p)]
+    [T2Space X] {x : Realization (orderComplex P)} {J : Set P} :
+    D.realizationHomeomorph x ∈ ⋃ p ∈ J, D.closedCell p ↔
+      ∀ q, x.val q ≠ 0 → ∃ p ∈ J, q ≤ p := by
+  simp only [mem_iUnion₂, realizationHomeomorph_mem_closedCell_iff, exists_prop]
+  refine ⟨fun ⟨p, hp, h⟩ q hq ↦ ⟨p, hp, h q hq⟩, fun h ↦ ?_⟩
+  -- The largest cell of the chain that carries `x` lies in one of the given cells.
+  obtain ⟨m, hm⟩ : ∃ m, D.realizationHomeomorph x ∈ D.openCell m :=
+    let ⟨_, h⟩ := D.exists_mem_closedCell (D.realizationHomeomorph x)
+    (D.exists_mem_openCell h).imp fun _ h ↦ h.2
+  obtain ⟨hmx, hmax⟩ := D.realizationHomeomorph_mem_openCell_iff.1 hm
+  obtain ⟨p, hp, hmp⟩ := h m hmx
+  exact ⟨p, hp, fun q hq ↦ (hmax hq).trans hmp⟩
+
 include D in
 /-- **A Hausdorff space with a finite regular cell decomposition is triangulable**, when the cells
 are unit balls of proper (that is, finite-dimensional) normed spaces. The vertices of the

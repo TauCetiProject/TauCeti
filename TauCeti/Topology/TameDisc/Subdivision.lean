@@ -37,6 +37,8 @@ is what allows one to compare the subdivisions of two overlapping discs of a sur
 * `TauCeti.IsDiscSubdivision.exists_discGrid_eq_union`: refining a subdivision along one arc.
 * `TauCeti.IsDiscSubdivision.exists_forall_inter_subset_discGrid`: refining a subdivision along
   finitely many curves that are cut into arcs by the grid.
+* `TauCeti.IsDiscSubdivision.restrict`: restricting a subdivision to a subset whose frontier lies
+  in the grid.
 * `TauCeti.IsDiscSubdivision.exists_isDiscSubdivision_union`: combining the subdivisions of two
   overlapping sets.
 -/
@@ -311,6 +313,32 @@ theorem exists_forall_inter_subset_discGrid (h𝓑 : 𝓑.Finite) (h : IsDiscSub
     · rintro C (rfl | hC)
       exacts [hB₁.trans hg₂, hB₂ C hC]
     · exact hG₂ G (fun C hC ↦ h𝓑G C (mem_insert_of_mem B hC)) (hG₁ G (h𝓑G B hB') hG)
+
+/-- **Restricting a subdivision.** Let `D` be subdivided into tame discs, and let `S ⊆ D` be the
+closure of its interior. If no interior of a member meets the frontier of `S`, then the members that
+lie in `S` subdivide `S`. -/
+theorem restrict (h : IsDiscSubdivision 𝓕 D) {S : Set X} (hS : closure (interior S) = S)
+    (hSD : S ⊆ D) (hfr : ∀ A ∈ 𝓕, Disjoint (interior A) (frontier S)) :
+    IsDiscSubdivision {A ∈ 𝓕 | A ⊆ S} S where
+  finite := h.finite.subset (sep_subset _ _)
+  isTameDisc A hA := h.isTameDisc A hA.1
+  pairwise_disjoint_interior := h.pairwise_disjoint_interior.mono (sep_subset _ _)
+  sUnion_eq := by
+    have hcl : IsClosed (⋃₀ {A ∈ 𝓕 | A ⊆ S}) :=
+      (h.finite.subset (sep_subset _ _)).isClosed_sUnion fun A hA ↦ (h.isTameDisc A hA.1).isClosed
+    refine Subset.antisymm (sUnion_subset fun A (hA : A ∈ {A ∈ 𝓕 | A ⊆ S}) ↦ hA.2)
+      (hS.symm.subset.trans (closure_minimal ?_ hcl))
+    intro x hx
+    by_contra hxn
+    -- A member through `x` has interior points in `S` near `x`, so it lies in `S`.
+    obtain ⟨A, hA, hxA⟩ := h.sUnion_eq.symm.subset (hSD (interior_subset hx))
+    have hAt := h.isTameDisc A hA
+    obtain ⟨y, hy, hyA⟩ := mem_closure_iff.1 (hAt.closure_interior.symm.subset hxA) (interior S)
+      isOpen_interior hx
+    have hAS : interior A ⊆ S := hAt.isConnected_interior.isPreconnected.subset_of_disjoint_frontier
+      (hfr A hA) ⟨y, hyA, interior_subset hy⟩
+    have hSc : IsClosed S := hS ▸ isClosed_closure
+    exact hxn ⟨A, ⟨hA, hAt.closure_interior ▸ closure_minimal hAS hSc⟩, hxA⟩
 
 /-- **Combining subdivisions.** Let `D` and `T` be subdivided into tame discs, and suppose that the
 interior of every member of the subdivision of `D` lies in `T` or is disjoint from `T`. Then some of
