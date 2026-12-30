@@ -56,8 +56,8 @@ through every point do have a ball, centred at the image of the point, as target
   (`TauCeti.Foliation.IsFoliationChart.isLeafwiseAt_symm_comp_mk`).
 * `TauCeti.Foliation.exists_isFoliationChart_of_map_mfderiv_eq_ker_snd`: a chart flattening `F`
   onto the horizontal subspace restricts to a foliation chart about any point of its domain.
-* `TauCeti.Foliation.exists_isFoliationChart`: on a finite-dimensional manifold with
-  boundaryless model, every point lies in the domain of a foliation chart whose target is a ball.
+* `TauCeti.Foliation.exists_isFoliationChart`: on a finite-dimensional manifold, every interior
+  point lies in the domain of a foliation chart whose target is a ball.
 * `TauCeti.Foliation.isFoliationChart_ofSubmodule`: a linear equivalence carrying `S` onto the
   horizontal subspace is a global foliation chart of the foliation by the translates of `S`.
 
@@ -357,14 +357,15 @@ theorem nhds_basis_isFoliationChart_of_map_mfderiv_eq_ker_snd (F : Foliation I n
   exact ⟨φ, ⟨hφ, hxφ, ⟨r, hr, hball⟩, hsub.trans inter_subset_left,
     he.trans (ψ.coe_restrOpen hU)⟩, hsub.trans inter_subset_right⟩
 
-/-- **Foliation charts exist.** On a manifold modelled on a finite-dimensional real space without
-boundary, every point `x` lies in the domain of a `C^m` foliation chart of a `C^n` foliation `F`
-of rank `k`, for `1 ≤ m ≤ n`, with values in any product `P × Q` where `P` has the leaf dimension
-`k` and `P × Q` has the dimension of the model (so `Q` has the codimension); its target is a ball
-centred at the image of `x`. -/
-theorem exists_isFoliationChart [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ P]
+/-- **Foliation charts exist.** On a manifold modelled on a finite-dimensional real space, possibly
+with boundary or corners, every interior point `x` lies in the domain of a `C^m` foliation chart of
+a `C^n` foliation `F` of rank `k`, for `1 ≤ m ≤ n`, with values in any product `P × Q` where `P` has
+the leaf dimension `k` and `P × Q` has the dimension of the model (so `Q` has the codimension); its
+target is a ball centred at the image of `x`. -/
+theorem exists_isFoliationChart [FiniteDimensional ℝ E] [FiniteDimensional ℝ P]
     [FiniteDimensional ℝ Q] (F : Foliation I n M k) {m : ℕ∞} (hm : 1 ≤ m) (hmn : (m : ℕ∞ω) ≤ n)
-    (hP : finrank ℝ P = k) (hPQ : finrank ℝ P + finrank ℝ Q = finrank ℝ E) (x : M) :
+    (hP : finrank ℝ P = k) (hPQ : finrank ℝ P + finrank ℝ Q = finrank ℝ E) {x : M}
+    (hx : I.IsInteriorPoint x) :
     ∃ (φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m) (r : ℝ),
       F.IsFoliationChart φ ∧ x ∈ φ.source ∧ 0 < r ∧ φ.target = Metric.ball (φ x) r := by
   have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
@@ -373,20 +374,27 @@ theorem exists_isFoliationChart [FiniteDimensional ℝ E] [I.Boundaryless] [Fini
   have hm0 : (m : ℕ∞ω) ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hm : (1 : ℕ∞ω) ≤ m)).ne'
   -- A flat chart `e` at `x`, carrying the tangent spaces of `F` onto a fixed subspace `W`.
   obtain ⟨e, W, he, hxe, hW, hflat⟩ := F.isInvolutiveDistribution.exists_flatChart hm
-    (by gcongr) (F.isContMDiffDistribution.of_le hmn)
-    (BoundarylessManifold.isInteriorPoint (I := I) (x := x))
+    (by gcongr) (F.isContMDiffDistribution.of_le hmn) hx
   -- A linear equivalence `L` carrying `W` onto the horizontal subspace of `P × Q`.
   obtain ⟨L₀, hL₀⟩ := W.exists_linearEquiv_map_eq_ker_snd (hW.trans hP.symm) hPQ
   let L : E ≃L[ℝ] P × Q := L₀.toContinuousLinearEquiv
   have hLW : W.map (L : E →L[ℝ] P × Q).toLinearMap = LinearMap.ker (LinearMap.snd ℝ P Q) := by
     rwa [← LinearEquiv.coe_toContinuousLinearEquiv L₀] at hL₀
-  -- The flat chart followed by `L`, as a partial diffeomorphism to `P × Q`.
-  let Φ₁ := e.toPartialDiffeomorphOfMemMaximalAtlas he
-  have hΦ₁ : (Φ₁ : M → E) = I ∘ e :=
-    funext (OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas_apply (I := I) e he)
+  -- The flat chart near the interior point `x`, as a partial diffeomorphism to `E`.
+  let Φ₁ := (e.toPartialDiffeomorph he).trans (extChartPartialDiffeomorph I m (e x))
+  have hΦ₁ : (Φ₁ : M → E) = I ∘ e := by
+    unfold Φ₁
+    rw [PartialDiffeomorph.coe_trans, coe_extChartPartialDiffeomorph, extChartAt_self_eq,
+      OpenPartialHomeomorph.coe_toPartialDiffeomorph]
+  have hΦ₁src : Φ₁.source = e.source ∩ e ⁻¹' (extChartPartialDiffeomorph I m (e x)).source := by
+    simp only [Φ₁, PartialDiffeomorph.trans_source,
+      OpenPartialHomeomorph.toPartialDiffeomorph_toPartialEquiv,
+      OpenPartialHomeomorph.coe_toPartialEquiv]
+  have hxΦ₁ : x ∈ Φ₁.source := hΦ₁src ▸ ⟨hxe, (mem_extChartPartialDiffeomorph_source I m (e x)).2
+    (((e.isLocalDiffeomorphAt_of_mem_maximalAtlas he hxe).isInteriorPoint_iff hm0).mp hx)⟩
+  -- Followed by `L`, it is a partial diffeomorphism to `P × Q`.
   let Φ := Φ₁.trans (L.toPartialDiffeomorph (n := m))
-  have hΦsrc : Φ.source = e.source := by
-    simp [Φ, Φ₁]
+  have hΦsrc : Φ.source = Φ₁.source := by simp [Φ]
   have hL (w : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, P × Q) (L.toPartialDiffeomorph (n := m)) w =
       (L : E →L[ℝ] P × Q) := by
     rw [ContinuousLinearEquiv.coe_toPartialDiffeomorph, mfderiv_eq_fderiv]
@@ -398,9 +406,9 @@ theorem exists_isFoliationChart [FiniteDimensional ℝ E] [I.Boundaryless] [Fini
     rw [PartialDiffeomorph.mfderiv_trans _ _ hm0 hy, hL, hΦ₁]
     -- The linear map underlying a composite of continuous linear maps is the composite.
     exact (Submodule.map_comp _ _ (F.distribution y)).trans
-      ((congrArg _ (hflat y (hΦsrc ▸ hy))).trans hLW)
+      ((congrArg _ (hflat y (hΦ₁src ▸ hΦsrc ▸ hy).1)).trans hLW)
   obtain ⟨φ, r, hφ, hxφ, hr, htarget, -⟩ :=
-    exists_isFoliationChart_of_map_mfderiv_eq_ker_snd F Φ hΦ (hΦsrc ▸ hxe)
+    exists_isFoliationChart_of_map_mfderiv_eq_ker_snd F Φ hΦ (hΦsrc ▸ hxΦ₁)
   exact ⟨φ, r, hφ, hxφ, hr, htarget⟩
 
 /-- **Linear foliation charts.** A linear equivalence `L : E ≃ P × Q` carrying the subspace `S`

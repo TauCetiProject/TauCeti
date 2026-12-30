@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.Foliation.Chart
+import TauCeti.Geometry.Manifold.Flow.PartialDiffeomorph
 import TauCeti.Geometry.Manifold.Flow.Straightening
 import TauCeti.Geometry.Manifold.Foliation.Flow
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.LinearAlgebra.Prod.Ker
 
 /-!
 # Foliations of rank one
@@ -23,8 +25,9 @@ tangent distribution of a foliation of rank one.
 Let `v` be a vector field that is tangent to such a foliation `F` and does not vanish. Near every
 interior point there is a *flow box*: a foliation chart with values in `ℝ × Q` that carries `v` to
 the constant field `(1, 0)`. The horizontal lines of a flow box, read back in the manifold, are
-integral curves of `v`. It follows that the leaves of `F` are exactly the trajectories of `v`. The
-field `v` need not be complete.
+integral curves of `v` (`PartialDiffeomorph.isMIntegralCurveOn_symm_prodMk`). It follows that on a
+Hausdorff, finite-dimensional manifold without boundary the leaves of `F` are exactly the
+trajectories of `v`, if `v` is `C¹`. The field `v` need not be complete.
 
 ## Main definitions
 
@@ -35,12 +38,9 @@ field `v` need not be complete.
 * `TauCeti.isInvolutiveDistribution_of_finrank_eq_one`: line fields are involutive.
 * `TauCeti.Foliation.exists_isFoliationChart_mfderiv_eq`: flow boxes for a field tangent to a
   foliation of rank one, at an interior point where the field does not vanish.
-* `TauCeti.Foliation.exists_isFoliationChart_of_isInteriorPoint`: foliation charts of a foliation of
-  rank one about the interior points of a manifold with boundary or corners.
-* `PartialDiffeomorph.isMIntegralCurveOn_symm_mk`: the horizontal lines of a flow box are integral
-  curves.
-* `TauCeti.Foliation.leaf_eq_image_flowOf`: the leaves of a foliation of rank one are the
-  trajectories of a field without zeros that is tangent to it.
+* `TauCeti.Foliation.leaf_eq_image_flowOf`: on a Hausdorff, finite-dimensional manifold without
+  boundary, the leaves of a foliation of rank one are the trajectories of a `C¹` field without zeros
+  that is tangent to it.
 
 ## References
 
@@ -56,28 +56,6 @@ open Filter Module Set
 open TauCeti.Manifold VectorField
 open scoped ContDiff Manifold Topology
 
-/-- **Horizontal lines of a flow box are integral curves.** If the differential of a partial
-diffeomorphism `φ : M → ℝ × Q` carries the vector field `v` to the constant field `(1, 0)`, then the
-curves `t ↦ φ⁻¹ (t, q)` are integral curves of `v`, for the times at which they are defined. -/
-theorem PartialDiffeomorph.isMIntegralCurveOn_symm_mk {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-    {Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℝ Q] {m : ℕ∞ω}
-    (φ : PartialDiffeomorph I 𝓘(ℝ, ℝ × Q) M (ℝ × Q) m) (hm : m ≠ 0)
-    {v : (x : M) → TangentSpace I x}
-    (hφ : ∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, ℝ × Q) φ y (v y) = ((1, 0) : ℝ × Q)) (q : Q) :
-    IsMIntegralCurveOn (fun t ↦ φ.symm (t, q)) v {t | (t, q) ∈ φ.target} := by
-  intro t ht
-  have hline : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × Q) (fun s : ℝ ↦ (s, q)) t
-      ((1 : ℝ →L[ℝ] ℝ).smulRight ((1, 0) : ℝ × Q)) :=
-    ((hasDerivAt_id t).prodMk (hasDerivAt_const t q)).hasFDerivAt.hasMFDerivAt
-  have h := (φ.symm.mdifferentiableAt hm ht).hasMFDerivAt.comp t hline
-  refine (h.congr_mfderiv ?_).hasMFDerivWithinAt
-  ext
-  exact (congrArg (mfderiv 𝓘(ℝ, ℝ × Q) I φ.symm (t, q)) (one_smul ℝ ((1, 0) : ℝ × Q))).trans
-    ((φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hm (Y := fun _ ↦ ((1, 0) : ℝ × Q)) hφ ht).trans
-      (one_smul ℝ _).symm)
-
 namespace TauCeti
 
 section LineField
@@ -89,7 +67,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- The Lie bracket at `x` of two sections of a family of lines lies in the line at `x`, if the
 first section does not vanish at `x`: the second is then a differentiable multiple of the first. -/
-private theorem mlieBracket_mem_of_finrank_eq_one [IsManifold I 1 M] [IsManifold I 2 M]
+private theorem mlieBracket_mem_of_finrank_eq_one [IsManifold I 2 M]
     {D : Π x : M, Submodule 𝕜 (TangentSpace I x)} (hD : ∀ x, finrank 𝕜 (D x) = 1)
     {V W : Π x : M, TangentSpace I x} {x : M} (hV : MDifferentiableAt I I.tangent (T% V) x)
     (hW : MDifferentiableAt I I.tangent (T% W) x) (hVD : ∀ᶠ y in 𝓝 x, V y ∈ D y)
@@ -125,7 +103,7 @@ private theorem mlieBracket_mem_of_finrank_eq_one [IsManifold I 1 M] [IsManifold
 
 /-- **Line fields are involutive.** A family of lines in the tangent spaces is involutive. It need
 not be continuous. -/
-theorem isInvolutiveDistribution_of_finrank_eq_one [IsManifold I 1 M] [IsManifold I 2 M]
+theorem isInvolutiveDistribution_of_finrank_eq_one [IsManifold I 2 M]
     {D : Π x : M, Submodule 𝕜 (TangentSpace I x)} (hD : ∀ x, finrank 𝕜 (D x) = 1) :
     IsInvolutiveDistribution I D := by
   refine isInvolutiveDistribution_iff.mpr fun U hU V W hV hW hVD hWD x hx ↦ ?_
@@ -178,18 +156,7 @@ theorem distribution_eq_span_singleton {w : TangentSpace I x} (hw : w ∈ F.dist
     (hw0 : w ≠ 0) : F.distribution x = Submodule.span ℝ {w} :=
   eq_span_singleton_of_mem_of_finrank_eq_one (F.finrank_distribution x) hw hw0
 
-variable [IsManifold I 1 M] {Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℝ Q]
-  [FiniteDimensional ℝ Q]
-
-omit [FiniteDimensional ℝ Q] in
-/-- The kernel of the second projection of `ℝ × Q` is spanned by `(1, 0)`. -/
-private theorem span_singleton_one_zero_eq_ker_snd :
-    Submodule.span ℝ {((1, 0) : ℝ × Q)} = LinearMap.ker (LinearMap.snd ℝ ℝ Q) := by
-  ext w
-  rw [Submodule.mem_span_singleton, LinearMap.mem_ker, LinearMap.snd_apply]
-  refine ⟨?_, fun hw ↦ ⟨w.1, Prod.ext (by simp) (by simp [hw])⟩⟩
-  rintro ⟨c, rfl⟩
-  simp
+variable {Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℝ Q] [FiniteDimensional ℝ Q]
 
 /-- **Flow boxes.** Let `v` be a vector field tangent to a foliation `F` of rank one, `C^m` on a
 neighbourhood `U` of an interior point `x`, with `1 ≤ m ≤ n` and `v x ≠ 0`. Then `x` lies in the
@@ -198,11 +165,13 @@ ball of `ℝ × Q` centred at `0`, and which carries `v` to the constant field `
 any space of the codimension of `F`. -/
 theorem exists_isFoliationChart_mfderiv_eq (F : Foliation I n M 1) {m : ℕ∞} (hm : 1 ≤ m)
     (hmn : (m : ℕ∞ω) ≤ n) (hQ : finrank ℝ Q + 1 = finrank ℝ E) {U : Set M} (hU : U ∈ 𝓝 x)
-    (hv : ContMDiffOn I I.tangent m (T% v) U) (hvF : ∀ y ∈ U, v y ∈ F.distribution y)
+    (hv : letI : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
+      ContMDiffOn I I.tangent m (T% v) U) (hvF : ∀ y ∈ U, v y ∈ F.distribution y)
     (hx : I.IsInteriorPoint x) (hx0 : v x ≠ 0) :
     ∃ (φ : PartialDiffeomorph I 𝓘(ℝ, ℝ × Q) M (ℝ × Q) m) (r : ℝ), F.IsFoliationChart φ ∧
       x ∈ φ.source ∧ φ x = 0 ∧ 0 < r ∧ φ.target = Metric.ball 0 r ∧ φ.source ⊆ U ∧
         ∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, ℝ × Q) φ y (v y) = ((1, 0) : ℝ × Q) := by
+  have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
   have : FiniteDimensional ℝ E := .of_finrank_pos (hQ ▸ Nat.succ_pos _)
   have hm0 : (m : ℕ∞ω) ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hm : (1 : ℕ∞ω) ≤ m)).ne'
   obtain ⟨Φ₀, u, hxΦ₀, hΦ₀x, hu, hΦ₀⟩ :=
@@ -240,7 +209,7 @@ theorem exists_isFoliationChart_mfderiv_eq (F : Foliation I n M 1) {m : ℕ∞} 
       exact congrArg _ (hΦv y hy)
     rw [distribution_eq_span_singleton (hvF y (interior_subset (hΦs ▸ hy).2)) hv0,
       Submodule.map_span, himage]
-    exact span_singleton_one_zero_eq_ker_snd
+    exact (Submodule.span_singleton_one_zero_eq_fst ℝ Q).trans (LinearMap.ker_snd ℝ ℝ Q).symm
   obtain ⟨φ, r, hφ, hxφ, hr, htarget, hsub, he⟩ :=
     F.exists_isFoliationChart_of_map_mfderiv_eq_ker_snd Φ hker
       (x := x) (hΦs ▸ ⟨hΨs ▸ hxΦ₀, mem_interior_iff_mem_nhds.2 hU⟩)
@@ -248,31 +217,19 @@ theorem exists_isFoliationChart_mfderiv_eq (F : Foliation I n M 1) {m : ℕ∞} 
   exact ⟨φ, r, hφ, hxφ, hφx, hr, hφx ▸ htarget,
     fun y hy ↦ interior_subset (hΦs ▸ hsub hy).2, fun y hy ↦ he ▸ hΦv y (hsub hy)⟩
 
-omit [IsManifold I 1 M] in
-/-- **Foliation charts about interior points.** Every interior point of a manifold with boundary or
-corners lies in the domain of a `C^m` foliation chart of a `C^n` foliation of rank one, for
-`1 ≤ m ≤ n`, whose target is a ball of `ℝ × Q`. -/
-theorem exists_isFoliationChart_of_isInteriorPoint (F : Foliation I n M 1) {m : ℕ∞} (hm : 1 ≤ m)
-    (hmn : (m : ℕ∞ω) ≤ n) (hQ : finrank ℝ Q + 1 = finrank ℝ E) (hx : I.IsInteriorPoint x) :
-    ∃ (φ : PartialDiffeomorph I 𝓘(ℝ, ℝ × Q) M (ℝ × Q) m) (r : ℝ), F.IsFoliationChart φ ∧
-      x ∈ φ.source ∧ 0 < r ∧ φ.target = Metric.ball (φ x) r := by
-  have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
-  obtain ⟨U, hU, hxU, X, hX, hspan⟩ := F.isContMDiffDistribution.exists_span_singleton_eq x
-  obtain ⟨φ, r, hφ, hxφ, hφx, hr, htarget, -⟩ :=
-    F.exists_isFoliationChart_mfderiv_eq hm hmn hQ (hU.mem_nhds hxU) (hX.of_le hmn)
-      (fun y hy ↦ (hspan y hy).1 ▸ Submodule.mem_span_singleton_self _) hx (hspan x hxU).2
-  exact ⟨φ, r, hφ, hxφ, hr, hφx ▸ htarget⟩
-
 section Leaf
 
 variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
 
 /-- Near each of its parameters, a curve tangent to a foliation of rank one moves along the
 trajectory of a tangent field without zeros. -/
-private theorem eventually_exists_flowOf_eq (hv : ContMDiff I I.tangent 1 (T% v))
+private theorem eventually_exists_flowOf_eq (hv :
+      letI : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
+      ContMDiff I I.tangent 1 (T% v))
     (hvF : ∀ y, v y ∈ F.distribution y) (hv0 : ∀ y, v y ≠ 0) {γ : ℝ → M}
     (hγ : F.IsLeafwisePath γ) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
     ∀ᶠ t in 𝓝[Icc 0 1] s, ∃ τ, (τ, γ s) ∈ flowDomain v ∧ flowOf v τ (γ s) = γ t := by
+  have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have hdim : finrank ℝ (Fin (finrank ℝ E - 1) → ℝ) + 1 = finrank ℝ E := by
     have : Nontrivial E := ⟨v (γ s), 0, hv0 _⟩
@@ -310,17 +267,21 @@ private theorem eventually_exists_flowOf_eq (hv : ContMDiff I I.tangent 1 (T% v)
     rw [htarget, ← Prod.mk_zero_zero, ← ball_prod_same]
     exact ⟨(convex_ball 0 r).ordConnected.uIcc_subset (Metric.mem_ball_self hr) h1 ha,
       Metric.mem_ball_self hr⟩
-  have hcurve := ((φ.isMIntegralCurveOn_symm_mk one_ne_zero hφv 0).mono
+  have hcurve := ((φ.isMIntegralCurveOn_symm_prodMk one_ne_zero hφv 0).mono
     fun _ ha ↦ hmem ha).mem_flowDomain_and_flowOf_eq hv (y := γ s)
       (by rw [Prod.mk_zero_zero, ← hφs, φ.symm_apply_apply hsφ])
   exact ⟨_, hcurve.1, hcurve.2.trans (by rw [hφt, φ.symm_apply_apply htφ])⟩
 
-/-- **The leaves of a foliation of rank one are trajectories.** Let `v` be a `C¹` vector field
-without zeros that is tangent to a foliation `F` of rank one. Then the leaf of `F` through `x` is
-the maximal trajectory of `v` through `x`. The field need not be complete. -/
-theorem leaf_eq_image_flowOf (hv : ContMDiff I I.tangent 1 (T% v))
+/-- **The leaves of a foliation of rank one are trajectories.** On a Hausdorff, finite-dimensional
+manifold without boundary, let `v` be a `C¹` vector field without zeros that is tangent to a
+foliation `F` of rank one. Then the leaf of `F` through `x` is the maximal trajectory of `v` through
+`x`. The field need not be complete. -/
+theorem leaf_eq_image_flowOf (hv :
+      letI : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
+      ContMDiff I I.tangent 1 (T% v))
     (hvF : ∀ y, v y ∈ F.distribution y) (hv0 : ∀ y, v y ≠ 0) (x : M) :
     F.leaf x = (fun t ↦ flowOf v t x) '' {t | (t, x) ∈ flowDomain v} := by
+  have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   -- Lying on the same trajectory is an equivalence relation.
   let R (y z : M) : Prop := ∃ t, (t, y) ∈ flowDomain v ∧ flowOf v t y = z

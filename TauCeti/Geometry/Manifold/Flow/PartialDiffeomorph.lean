@@ -41,8 +41,13 @@ This is how the flow of a vector field on a manifold is computed in a chart: nea
 the field does not vanish, a straightening chart carries it to a constant field, whose flow is
 translation, and a perturbation of the field supported in the chart is computed in the model
 space and carried to the manifold by `PartialDiffeomorph.exists_contMDiff_mfderiv_apply_eq`.
+If the chart has values in `ℝ × Q` and carries the field to `(1, 0)`, its horizontal lines are
+integral curves (`PartialDiffeomorph.isMIntegralCurveOn_symm_prodMk`).
 
 ## Main results
+
+* `PartialDiffeomorph.isMIntegralCurveOn_symm_prodMk`: if `Φ` carries `X` to the constant field
+  `(1, 0)` of `ℝ × Q`, the curves `t ↦ Φ⁻¹ (t, q)` are integral curves of `X`.
 
 * `PartialDiffeomorph.flowOf_eq_symm_flowOf`: the flow of `X` is read off the flow of `Y` while
   the trajectory of `Y` stays in the target.
@@ -74,7 +79,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
   (Φ : PartialDiffeomorph I I' M M' n) (hn : n ≠ 0)
   {X : (x : M) → TangentSpace I x} {Y : (y : M') → TangentSpace I' y}
-  [T2Space M] [T2Space M'] [IsManifold I' 1 M']
+
+/-- **Horizontal lines of a flow box are integral curves.** If the differential of a partial
+diffeomorphism `Φ : M → ℝ × Q` carries the vector field `X` to the constant field `(1, 0)`, then the
+curves `t ↦ Φ⁻¹ (t, q)` are integral curves of `X`, for the times at which they are defined. -/
+theorem isMIntegralCurveOn_symm_prodMk {Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℝ Q]
+    (Φ : PartialDiffeomorph I 𝓘(ℝ, ℝ × Q) M (ℝ × Q) n) (hn : n ≠ 0)
+    (hX : ∀ y ∈ Φ.source, mfderiv I 𝓘(ℝ, ℝ × Q) Φ y (X y) = ((1, 0) : ℝ × Q)) (q : Q) :
+    IsMIntegralCurveOn (fun t ↦ Φ.symm (t, q)) X {t | (t, q) ∈ Φ.target} := by
+  have hline : IsMIntegralCurveOn (I := 𝓘(ℝ, ℝ × Q)) (fun t : ℝ ↦ (t, q))
+      (fun _ ↦ ((1, 0) : ℝ × Q)) {t | (t, q) ∈ Φ.target} :=
+    isMIntegralCurveOn_iff_isIntegralCurveOn.2 fun t _ ↦
+      HasDerivAt.hasDerivWithinAt ((hasDerivAt_id t).prodMk (hasDerivAt_const t q))
+  exact hline.map_of_mfderiv_eq (fun t ht ↦ Φ.symm.mdifferentiableAt hn ht)
+    fun t ht ↦ Φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn (Y := fun _ ↦ ((1, 0) : ℝ × Q)) hX ht
+
+variable [T2Space M] [T2Space M'] [IsManifold I' 1 M']
 
 include hn
 

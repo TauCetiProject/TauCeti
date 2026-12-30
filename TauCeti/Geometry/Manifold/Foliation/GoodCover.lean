@@ -97,7 +97,8 @@ theorem exists_isGoodFoliationCover [T2Space M] [SigmaCompactSpace M]
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   -- First separate the regions of use of each chart from the boundary of its domain.
-  choose ψ _ hψ hxψ _ _ using F.exists_isFoliationChart hm hmn hP hPQ
+  choose ψ _ hψ hxψ _ _ using fun x : M ↦
+    F.exists_isFoliationChart hm hmn hP hPQ (BoundarylessManifold.isInteriorPoint (x := x))
   choose K hK hxK hKψ using fun x ↦ exists_compact_subset (ψ x).open_source (hxψ x)
   obtain ⟨V, hV, hcov, hfin, hVK⟩ := precise_refinement (fun x ↦ interior (K x))
     (fun _ ↦ isOpen_interior) (iUnion_eq_univ_iff.mpr fun x ↦ ⟨x, hxK x⟩)

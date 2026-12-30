@@ -76,10 +76,12 @@ variable {F} in
 /-- **Radicals of constant dimension form a distribution.** Let `F : S → M` be `C^(n+1)` and let the
 metric be of class `C^k` with `n ≤ k`. If the radicals of the induced forms all have dimension `r`,
 then they form a `C^n` distribution of rank `r` on `S`. -/
-theorem isContMDiffDistribution_ker_inducedForm [FiniteDimensional ℝ E'] [IsManifold J 1 S]
-    {n : ℕ∞ω} [IsManifold J (n + 1) S] (hF : ContMDiff J I (n + 1) F) (hn : n ≤ k) {r : ℕ}
+theorem isContMDiffDistribution_ker_inducedForm [FiniteDimensional ℝ E'] {n : ℕ∞ω}
+    [IsManifold J (n + 1) S] (hF : ContMDiff J I (n + 1) F) (hn : n ≤ k) {r : ℕ}
     (hr : ∀ y, finrank ℝ (LinearMap.ker (g.inducedForm J F y)) = r) :
+    letI : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
     IsContMDiffDistribution J n r fun y ↦ LinearMap.ker (g.inducedForm J F y) := by
+  have : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
   have := TangentBundle.contMDiffVectorBundle (n := n) (I := J) (M := S)
   -- The induced form as a bundle map from the tangent bundle to its dual.
   let φ (y : S) : TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ :=

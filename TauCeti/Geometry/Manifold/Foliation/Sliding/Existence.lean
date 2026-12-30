@@ -444,7 +444,8 @@ private theorem exists_pos_forall_isFoliationChart [FiniteDimensional ℝ E] [I.
     ∃ δ > 0, ∀ σ ∈ Icc (0 : ℝ) 1, ∃ φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) 1,
       F.IsFoliationChart φ ∧ ∀ u ∈ Icc (0 : ℝ) 1, |u - σ| < δ → γ u ∈ φ.source := by
   choose φ _ hφ hφγ _ _ using fun t : ℝ ↦
-    F.exists_isFoliationChart (P := P) (Q := Q) (m := 1) le_rfl (by simpa using hn) hP hPQ (γ t)
+    F.exists_isFoliationChart (P := P) (Q := Q) (m := 1) le_rfl (by simpa using hn) hP hPQ
+      (BoundarylessManifold.isInteriorPoint (x := γ t))
   choose O hO hOeq using fun t ↦ continuousOn_iff'.1 hγ _ (φ t).open_source
   obtain ⟨δ, hδ, hleb⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc (a := (0 : ℝ)) (b := 1))
     hO fun t ht ↦ mem_iUnion.2 ⟨t, ((hOeq t).subset ⟨hφγ t, ht⟩).1⟩

@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Generator.Foliation
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Minkowski
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
-import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski.LeviCivita
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.IntegralCurve
@@ -82,25 +81,6 @@ example {e : E} (he : ‖e‖ = 1) (p : ℝ × E) (s : ℝ) :
     (p + s • ((1, e) : ℝ × E)).1 - ⟪e, (p + s • ((1, e) : ℝ × E)).2⟫_ℝ = p.1 - ⟪e, p.2⟫_ℝ := by
   simp [inner_add_right, inner_smul_right, he]
 
-omit [FiniteDimensional ℝ E] in
-/-- The parametrization `x ↦ (⟪e, x⟫ + c, x)` of a null plane is smooth. -/
-theorem contMDiff_inner_add_const_prodMk {n : ℕ∞ω} (e : E) (c : ℝ) :
-    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ × E) n fun x : E ↦ (⟪e, x⟫_ℝ + c, x) :=
-  contMDiff_iff_contDiff.2 (((contDiff_const.inner ℝ contDiff_id).add contDiff_const).prodMk
-    contDiff_id)
-
-/-- **Null planes are null hypersurfaces.** For a unit vector `e` the null plane
-`{t = ⟪e, x⟫ + c}`, parametrized by `x ↦ (⟪e, x⟫ + c, x)`, is a null hypersurface of Minkowski
-space. -/
-theorem isNullHypersurface_inner_add_const_prodMk {e : E} (he : ‖e‖ = 1) (c : ℝ) :
-    (minkowskiMetric E k).val.IsNullHypersurface 𝓘(ℝ, E) fun x : E ↦ (⟪e, x⟫_ℝ + c, x) :=
-  (isOpticalFunctionOn_fst_sub_inner he).isNullHypersurface (fun _ ↦ mem_univ _)
-    (fun _ ↦ .of_forall fun _ ↦ by simp)
-    (ContMDiff.isImmersion_of_leftInverse (g := Prod.snd)
-      (contMDiff_inner_add_const_prodMk e c) le_rfl
-      (fun _ ↦ mdifferentiableAt_iff_differentiableAt.2 differentiableAt_snd) fun _ ↦ rfl)
-    (by simp [add_comm])
-
 /-- **The generator foliation of a null plane.** For a unit vector `e`, the leaf through `x` of the
 generator foliation of the null plane parametrized by `x ↦ (⟪e, x⟫ + c, x)` is the line through `x`
 with direction `e`, which corresponds to the null line with direction `(1, e)`. -/
@@ -126,8 +106,7 @@ theorem leaf_generatorFoliation_inner_add_const_prodMk {n : ℕ∞ω} (hn : 1 �
   refine (Foliation.leaf_eq_image_flowOf (v := fun _ : E ↦ e)
     (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const) (fun y ↦ ?_)
     (fun _ ↦ norm_ne_zero_iff.1 (he ▸ one_ne_zero)) x).trans ?_
-  · rw [hL.generatorFoliation_distribution_eq_span hF _ hn hnk (mem_univ y) (hX y)]
-    exact Submodule.mem_span_singleton_self _
+  · exact hL.mem_generatorFoliation_distribution hF _ hn hnk (mem_univ y) (hX y)
   · have huniv : {t : ℝ | (t, x) ∈ flowDomain (I := 𝓘(ℝ, E)) fun _ : E ↦ e} = univ :=
       eq_univ_of_forall fun t ↦ (isCompleteVectorField_const e).mem_flowDomain t x
     simp only [huniv, image_univ, flowOf_const]

@@ -9,9 +9,9 @@ public import TauCeti.Geometry.Manifold.Boundary.Interior
 public import TauCeti.Geometry.Manifold.Foliation.LineField
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Generator.Basic
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Screen
-import TauCeti.Geometry.Manifold.Immersion.Interior
+import TauCeti.Geometry.Manifold.Flow.PartialDiffeomorph
+import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.IntegralCurve.Velocity
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.VectorField.Immersion
 
 /-!
@@ -33,8 +33,9 @@ geodesic of the Levi-Civita connection with initial velocity `L y`.
 
 A null hypersurface with boundary or corners restricts to one on the interior of `S`, which has no
 boundary, so the last statement describes the leaves of the generator foliation of the interior.
-Through a boundary point there need not be a null generator in `S`, as for the null half-plane
-`{t = x, t ≥ 0}`, see `TauCeti.Geometry.Manifold.Lorentzian.Null.Generator.Corner`.
+At a boundary point the null generator may leave `S` at once in one direction, as for the null
+half-plane `{t = x, t ≥ 0}`, so there need not be one in `S` defined for times on both sides of `0`;
+see `TauCeti.Geometry.Manifold.Lorentzian.Null.Generator.Corner`.
 
 ## Main definitions
 
@@ -45,12 +46,11 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 ## Main results
 
 * `IsNormalOn.generatorFoliation_distribution_eq_span`: its tangent line is spanned by the tangent
-  field of a null normal.
+  field of a null normal, which is tangent to the foliation
+  (`IsNormalOn.mem_generatorFoliation_distribution`).
 * `IsNormalOn.exists_isFoliationChart_generatorFoliation`: flow boxes of null generators at interior
   points.
 * `IsNormalOn.exists_leaf_generatorFoliation_eq_image`: the leaves are null geodesics.
-* `IsNullHypersurface.comp_subtypeVal_interior`, `IsNormalOn.comp_subtypeVal_interior`: restriction
-  of null hypersurfaces and their normals to the interior.
 * `IsNormalOn.exists_leaf_generatorFoliation_interior_eq_image`: the leaves of the generator
   foliation of the interior are null geodesics.
 
@@ -91,9 +91,11 @@ private theorem finiteDimensional_model (hF : g.IsNullHypersurface J F) (y : S) 
   hF.isImmersion.finiteDimensional_tangentSpace y one_ne_zero
 
 /-- The null lines of a null hypersurface of class `C^(n+1)` form a `C^n` line field. -/
-theorem isContMDiffDistribution_ker_inducedForm [IsManifold J 1 S] (hF : g.IsNullHypersurface J F)
+theorem isContMDiffDistribution_ker_inducedForm (hF : g.IsNullHypersurface J F)
     (hF1 : ContMDiff J I (n + 1) F) (hnk : n ≤ k) :
+    letI : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
     IsContMDiffDistribution J n 1 fun y ↦ LinearMap.ker (g.inducedForm J F y) := by
+  have : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
   refine isContMDiffDistribution_iff.mpr fun y ↦ ?_
   have := hF.finiteDimensional_model y
   exact isContMDiffDistribution_iff.mp
@@ -106,9 +108,7 @@ def generatorFoliation (hF : g.IsNullHypersurface J F) (hF1 : ContMDiff J I (n +
     (hn : 1 ≤ n) (hnk : n ≤ k) : Foliation J n S 1 where
   one_le := hn
   distribution y := LinearMap.ker (g.inducedForm J F y)
-  isContMDiffDistribution :=
-    have : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
-    hF.isContMDiffDistribution_ker_inducedForm hF1 hnk
+  isContMDiffDistribution := hF.isContMDiffDistribution_ker_inducedForm hF1 hnk
   isInvolutiveDistribution := by
     have : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
     have : IsManifold J 2 S := .of_le (n := n + 1) (by rw [← one_add_one_eq_two]; gcongr)
@@ -139,6 +139,16 @@ theorem generatorFoliation_distribution_eq_span [IsManifold J (n + 1) S]
     (hF.generatorFoliation hF1 hn hnk).distribution y = Submodule.span ℝ {x} :=
   (hF.generatorFoliation_distribution hF1 hn hnk y).trans (hL.ker_inducedForm_eq_span hF hy hx)
 
+/-- A tangent vector `x` with `dF x = L y`, for a null normal `L`, is tangent to the generator
+foliation. -/
+theorem mem_generatorFoliation_distribution [IsManifold J (n + 1) S]
+    (hL : g.IsNormalOn J F L U) (hF : g.IsNullHypersurface J F) (hF1 : ContMDiff J I (n + 1) F)
+    (hn : 1 ≤ n) (hnk : n ≤ k) (hy : y ∈ U) {x : TangentSpace J y}
+    (hx : mfderiv J I F y x = L y) :
+    x ∈ (hF.generatorFoliation hF1 hn hnk).distribution y :=
+  hL.generatorFoliation_distribution_eq_span hF hF1 hn hnk hy hx ▸
+    Submodule.mem_span_singleton_self x
+
 /-- **Flow boxes of null generators.** Let `F : S → M` be a null hypersurface of class `C^(n+1)` and
 let `L` be a null normal on an open set `U`, of class `C^m`, with `1 ≤ m ≤ n ≤ k`. Every interior
 point `y` of `S` in `U` lies in the domain, contained in `U`, of a `C^m` chart `φ` of the generator
@@ -159,7 +169,6 @@ theorem exists_isFoliationChart_generatorFoliation [IsManifold J (n + 1) S] {Q :
         cov.IsPregeodesicOn (fun t ↦ F (φ.symm (t, q))) {t | (t, q) ∈ φ.target} ∧
         ∀ t, (t, q) ∈ φ.target →
           curveVelocity I (fun t ↦ F (φ.symm (t, q))) t = L (φ.symm (t, q)) := by
-  have : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
   have h2 : (2 : ℕ∞ω) ≤ n + 1 := by rw [← one_add_one_eq_two]; gcongr
   have : IsManifold J 2 S := .of_le (n := n + 1) h2
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
@@ -170,13 +179,12 @@ theorem exists_isFoliationChart_generatorFoliation [IsManifold J (n + 1) S] {Q :
     (by gcongr) hLm hX
   obtain ⟨φ, r, hφ, hyφ, hφy, hr, htarget, hφU, hφX⟩ :=
     (hF.generatorFoliation hF1 hn hnk).exists_isFoliationChart_mfderiv_eq hm hmn hQ
-      (hU.mem_nhds hy) hXm (fun z hz ↦ by
-        rw [hL.generatorFoliation_distribution_eq_span hF hF1 hn hnk hz (hX z hz)]
-        exact Submodule.mem_span_singleton_self _) hyJ
-      fun h ↦ hL.ne_zero y hy (by rw [← hX y hy, h, map_zero])
+      (hU.mem_nhds hy) hXm
+      (fun z hz ↦ hL.mem_generatorFoliation_distribution hF hF1 hn hnk hz (hX z hz)) hyJ
+      (hL.ne_zero_of_mfderiv_eq hy (hX y hy))
   refine ⟨φ, r, hφ, hyφ, hφy, hr, htarget, hφU, fun q ↦ ?_⟩
   -- The horizontal lines are integral curves of `X`, on an open set of times.
-  have hσ := φ.isMIntegralCurveOn_symm_mk (zero_lt_one.trans_le hm1).ne' hφX q
+  have hσ := φ.isMIntegralCurveOn_symm_prodMk (zero_lt_one.trans_le hm1).ne' hφX q
   have hopen : IsOpen {t : ℝ | (t, q) ∈ φ.target} :=
     φ.open_target.preimage (by fun_prop : Continuous fun t : ℝ ↦ (t, q))
   have hσU (t : ℝ) (ht : (t, q) ∈ φ.target) : φ.symm (t, q) ∈ U := hφU (φ.map_target ht)
@@ -202,7 +210,6 @@ theorem exists_leaf_generatorFoliation_eq_image [IsManifold J (n + 1) S] [T2Spac
       curveVelocityLift I (F ∘ τ) 0 = TotalSpace.mk' E (F y) (L y) ∧
       ∀ t ∈ u, (g (F (τ t))).toBilinForm.IsNull (curveVelocity I (F ∘ τ) t) ∧
         ∃ c : ℝ, 0 < c ∧ curveVelocity I (F ∘ τ) t = c • L (τ t) := by
-  have : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
   have h2 : (2 : ℕ∞ω) ≤ n + 1 := by rw [← one_add_one_eq_two]; gcongr
   have : IsManifold J 2 S := .of_le (n := n + 1) h2
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
@@ -215,10 +222,8 @@ theorem exists_leaf_generatorFoliation_eq_image [IsManifold J (n + 1) S] [T2Spac
       one_add_one_eq_two.le hL1.contMDiffOn hX
   -- The leaf is the trajectory of `X` through `y`, which reparametrizes to a geodesic.
   have hleaf := Foliation.leaf_eq_image_flowOf (F := hF.generatorFoliation hF1 hn hnk) hX1
-    (fun z ↦ by
-      rw [hL.generatorFoliation_distribution_eq_span hF hF1 hn hnk (mem_univ z) (hX z (mem_univ z))]
-      exact Submodule.mem_span_singleton_self _)
-    (fun z h ↦ hL.ne_zero z (mem_univ z) (by rw [← hX z (mem_univ z), h, map_zero])) y
+    (fun z ↦ hL.mem_generatorFoliation_distribution hF hF1 hn hnk (mem_univ z) (hX z (mem_univ z)))
+    (fun z ↦ hL.ne_zero_of_mfderiv_eq (mem_univ z) (hX z (mem_univ z))) y
   have hs : {t | (t, y) ∈ flowDomain X} = maximalIntegralCurveInterval X y :=
     Set.ext fun t ↦ mem_flowDomain
   have hσ := isMIntegralCurveOn_flowOf hX1 y
@@ -242,42 +247,6 @@ section Interior
 
 variable [FiniteDimensional ℝ E']
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-/-- The restriction of `F` to the interior of `S` has the same differential as `F`. -/
-private theorem mfderiv_comp_subtypeVal_interior [IsManifold J 1 S] (F : S → M) (y : J.interior S) :
-    mfderiv 𝓘(ℝ, E') I (F ∘ (Subtype.val : J.interior S → S)) y = mfderiv J I F y := by
-  by_cases hF : MDifferentiableAt J I F y
-  · rw [mfderiv_comp y hF (J.hasMFDerivAt_subtypeVal_interior y).mdifferentiableAt,
-      J.mfderiv_subtypeVal_interior]
-    exact ContinuousLinearMap.comp_id _
-  · exact (mfderiv_zero_of_not_mdifferentiableAt
-      (((J.isLocalDiffeomorph_subtypeVal_interior (n := 1) y).mdifferentiableAt_comp_iff
-        one_ne_zero).not.2 hF)).trans (mfderiv_zero_of_not_mdifferentiableAt hF).symm
-
-omit [FiniteDimensional ℝ E] in
-/-- **Null hypersurfaces restrict to the interior.** The restriction of a null hypersurface with
-boundary or corners to its interior is a null hypersurface without boundary. -/
-theorem IsNullHypersurface.comp_subtypeVal_interior [IsManifold J 1 S]
-    (hF : g.IsNullHypersurface J F) :
-    g.IsNullHypersurface 𝓘(ℝ, E') (F ∘ (Subtype.val : J.interior S → S)) where
-  isImmersion := hF.isImmersion.comp_subtypeVal_interior
-  finrank_add_one := hF.finrank_add_one
-  not_nondegenerate y := by
-    rw [mfderiv_comp_subtypeVal_interior]
-    exact hF.not_nondegenerate y
-
-omit [FiniteDimensional ℝ E] in
-/-- A normal of a map restricts to a normal of its restriction to the interior. -/
-theorem IsNormalOn.comp_subtypeVal_interior [IsManifold J 1 S] {L : (y : S) → TangentSpace I (F y)}
-    {U : Set S} (hL : g.IsNormalOn J F L U) :
-    g.IsNormalOn 𝓘(ℝ, E') (F ∘ (Subtype.val : J.interior S → S)) (fun y ↦ L y)
-      (Subtype.val ⁻¹' U) where
-  continuousOn := hL.continuousOn.comp continuous_subtypeVal.continuousOn fun _ hy ↦ hy
-  ne_zero y hy := hL.ne_zero y hy
-  apply_mfderiv y hy v := by
-    rw [mfderiv_comp_subtypeVal_interior]
-    exact hL.apply_mfderiv y hy v
-
 /-- **The generator foliation of the interior.** Let `F : S → M` be a null hypersurface with
 boundary or corners, of class `C^(n+1)`, with a null normal `L` that is `C¹` on the interior of `S`.
 The leaf through `y` of the generator foliation of the interior is the trace of a curve `τ` in the
@@ -285,13 +254,14 @@ interior with `τ 0 = y`, defined on an open interval around `0`, whose image in
 the Levi-Civita connection with initial velocity `L y`, and whose velocity is everywhere null, being
 a positive multiple of `L`. -/
 theorem IsNormalOn.exists_leaf_generatorFoliation_interior_eq_image [IsManifold J (n + 1) S]
-    [IsManifold J 1 S] [T2Space S] {L : (y : S) → TangentSpace I (F y)}
+    [T2Space S] {L : (y : S) → TangentSpace I (F y)}
     (hL : g.IsNormalOn J F L (J.interior S)) (hF : g.IsNullHypersurface J F)
     (hcov : g.IsLeviCivitaConnection cov) (hF1 : ContMDiff J I (n + 1) F) (hn : 1 ≤ n)
     (hnk : n ≤ k)
     (hL1 : ContMDiffOn J I.tangent 1
       (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (L y)) (J.interior S))
     (y : J.interior S) :
+    letI : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
     ∃ (τ : ℝ → J.interior S) (u : Set ℝ), IsOpen u ∧ u.OrdConnected ∧ 0 ∈ u ∧ τ 0 = y ∧
       ContinuousOn τ u ∧
       (hF.comp_subtypeVal_interior.generatorFoliation
@@ -300,6 +270,7 @@ theorem IsNormalOn.exists_leaf_generatorFoliation_interior_eq_image [IsManifold 
       curveVelocityLift I (fun t ↦ F (τ t)) 0 = TotalSpace.mk' E (F y) (L y) ∧
       ∀ t ∈ u, (g (F (τ t))).toBilinForm.IsNull (curveVelocity I (fun t ↦ F (τ t)) t) ∧
         ∃ c : ℝ, 0 < c ∧ curveVelocity I (fun t ↦ F (τ t)) t = c • L (τ t) :=
+  letI : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
   (hL.comp_subtypeVal_interior.mono fun z _ ↦ z.property).exists_leaf_generatorFoliation_eq_image
     hF.comp_subtypeVal_interior hcov (hF1.comp J.contMDiff_subtypeVal_interior) hn hnk
     (hL1.comp_contMDiff J.contMDiff_subtypeVal_interior fun z ↦ z.property) y

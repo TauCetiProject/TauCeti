@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.IsManifold.Interior.Connected
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # The interior of a manifold with corners is a manifold without boundary
@@ -78,6 +79,8 @@ For a manifold `M` that is already boundaryless as a `C¹` manifold,
   of `E`.
 * `ModelWithCorners.isLocalDiffeomorph_subtypeVal_interior`: the inclusion of the interior is a
   `C^n` local diffeomorphism.
+* `ModelWithCorners.mfderiv_comp_subtypeVal_interior`: a map out of `M` and its restriction to the
+  interior have the same differential at every interior point.
 * `ContMDiffOn.isLocalDiffeomorph_comp_subtypeVal_interior`: a map that is `C^n` on the interior,
   `1 ≤ n`, with invertible differential at every interior point is a local diffeomorphism on the
   interior.
@@ -382,6 +385,15 @@ theorem isLocalDiffeomorph_subtypeVal_interior {n : WithTop ℕ∞} [IsManifold 
   -- Near the chart image of `x`, the chart at `x` undoes its inverse.
   filter_upwards [(isOpen_extChartAt_target (I := 𝓘(𝕜, E)) x).mem_nhds hx] with v hv
   exact (extChartAt 𝓘(𝕜, E) x).right_inv hv
+
+/-- The restriction of a map `f` out of a `C¹` manifold with corners `M` to the interior of `M` has
+the same differential as `f`. No differentiability of `f` is assumed. -/
+@[simp]
+theorem mfderiv_comp_subtypeVal_interior [IsManifold I 1 M] (f : M → N) (x : I.interior M) :
+    mfderiv 𝓘(𝕜, E) J (f ∘ (Subtype.val : I.interior M → M)) x = mfderiv I J f x := by
+  rw [(I.isLocalDiffeomorph_subtypeVal_interior (n := 1) x).mfderiv_comp one_ne_zero f,
+    I.mfderiv_subtypeVal_interior]
+  exact ContinuousLinearMap.comp_id _
 
 end Derivative
 

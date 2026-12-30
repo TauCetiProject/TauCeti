@@ -93,7 +93,8 @@ private theorem IsLeafwiseHomotopy.eventually_germ_eq [FiniteDimensional ℝ E] 
     continuousOn_iff_continuous_domRestrict.1 (hΨ.isLeafwisePath s s.property).continuousOn
   -- Around each time `t`, the path `Ψ s` stays in a foliation chart `φ t` on a compact set `K t`.
   choose φ _ hφ hφt _ _ using fun t : unitInterval ↦ F.exists_isFoliationChart (m := 1) le_rfl
-    (by simpa using hn) (finrank_fin_fun ℝ) (hι.finrank_fin_fun_add_eq hm z₁) (Ψ s t)
+    (by simpa using hn) (finrank_fin_fun ℝ) (hι.finrank_fin_fun_add_eq hm z₁)
+    (BoundarylessManifold.isInteriorPoint (x := Ψ s t))
   choose K hKt hK hKφ using fun t ↦
     exists_mem_nhds_isCompact_mapsTo hΨs ((φ t).open_source.mem_nhds (hφt t))
   -- Finitely many of the sets `K t` cover the times.

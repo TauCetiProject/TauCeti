@@ -364,7 +364,8 @@ theorem IsTransversal.exists_isAdaptedChart [FiniteDimensional ℝ E] [I.Boundar
       (σ : PartialDiffeomorph J 𝓘(ℝ, Q) N Q m) (r : ℝ),
       F.IsAdaptedChart ι φ σ ∧ ι z ∈ φ.source ∧ 0 < r ∧
         φ.target = Metric.ball ((0 : P), σ z) r := by
-  obtain ⟨φ, -, hφ, hz, -⟩ := exists_isFoliationChart F hm hmn hP hPQ (ι z)
+  obtain ⟨φ, -, hφ, hz, -⟩ := exists_isFoliationChart F hm hmn hP hPQ
+    (BoundarylessManifold.isInteriorPoint (x := ι z))
   obtain ⟨φ', σ, r, h, hz', -, hr, htarget⟩ :=
     hφ.exists_isAdaptedChart hι (by exact_mod_cast hm) hz hIz
   exact ⟨φ', σ, r, h, hz', hr, htarget⟩

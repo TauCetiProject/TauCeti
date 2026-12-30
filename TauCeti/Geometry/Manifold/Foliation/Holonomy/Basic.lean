@@ -134,7 +134,7 @@ theorem IsSliding.germ_eq_of_isSliding (hs : F.IsSliding ι₀ ι₁ γ z₀ U �
   have hex (x : M) : ∃ ψ : {ψ : PartialDiffeomorph I 𝓘(ℝ, (Fin k → ℝ) × G) M _ 1 //
       F.IsFoliationChart ψ}, x ∈ ψ.val.source := by
     obtain ⟨ψ, _, hψ, hx, _, _⟩ := F.exists_isFoliationChart (m := 1) le_rfl
-      (by simpa using hn) hP hPQ x
+      (by simpa using hn) hP hPQ (BoundarylessManifold.isInteriorPoint (x := x))
     exact ⟨⟨ψ, hψ⟩, hx⟩
   have hγ : Continuous fun t : unitInterval ↦ γ t :=
     continuousOn_iff_continuous_domRestrict.1 hs.isLeafwisePath_path.continuousOn
