@@ -69,6 +69,10 @@ private def mulIntSqEmbedding : Multiplicative ℤ ↪[orderedGroup] Multiplicat
       refine (relMap_leSymb _).trans (Iff.trans ?_ (relMap_leSymb _).symm)
       exact pow_le_pow_iff_left two_ne_zero
 
+private theorem mulIntSqEmbedding_apply (x : Multiplicative ℤ) :
+    mulIntSqEmbedding x = x ^ 2 :=
+  rfl
+
 /-- The formula `1 < x ∧ ∀ y, 1 < y → x ≤ y` as a formula in one free variable, asserting that its
 argument is the least element greater than `1`. -/
 private def isLeastOneLt : orderedGroup.Formula (Fin 1) :=
@@ -86,7 +90,9 @@ private theorem exists_mulIntSqEmbedding_not_preserve_isLeastOneLt :
       isLeastOneLt.Realize ![a] ∧ ¬ isLeastOneLt.Realize (mulIntSqEmbedding ∘ ![a]) := by
   obtain ⟨a, ha⟩ := isPresburgerGroup_multiplicative_int.exists_isLeast
   refine ⟨a, (realize_isLeastOneLt ![a]).2 ha, fun h => ?_⟩
-  have hsq : IsLeast {γ : Multiplicative ℤ | 1 < γ} (a ^ 2) := (realize_isLeastOneLt _).1 h
+  have hsq : IsLeast {γ : Multiplicative ℤ | 1 < γ} (a ^ 2) := by
+    simpa only [Function.comp_apply, Matrix.cons_val_zero, mulIntSqEmbedding_apply] using
+      (realize_isLeastOneLt _).1 h
   exact not_le_of_gt (by simpa only [pow_one] using pow_lt_pow_right ha.1 (by decide : 1 < 2))
     (hsq.2 ha.1)
 
@@ -226,16 +232,25 @@ private noncomputable def exUnaryRelSentence : unaryPredicateLanguage[[PEmpty.{1
   ∃' ((unaryPredicateLanguage.lhomWithConstants PEmpty.{1}).onRelation
     unaryPredicateSymb).boundedFormula ![&0]
 
-private theorem realize_exUnaryRelSentence_unitUnaryRelModel (p : Prop) :
+private theorem realize_exUnaryRelSentence_unit (p : Prop) :
     letI : unaryPredicateLanguage.Structure PEmpty.{1} := pemptyUnaryRelStructure
-    (unitUnaryRelModel p) ⊨ exUnaryRelSentence ↔ p := by
+    letI : unaryPredicateLanguage.Structure Unit := unitUnaryRelStructure p
+    letI : (constantsOn PEmpty.{1}).Structure Unit := constantsOn.structure (pemptyToUnitEmb p)
+    Unit ⊨ exUnaryRelSentence ↔ p := by
   let : unaryPredicateLanguage.Structure PEmpty.{1} := pemptyUnaryRelStructure
   let : unaryPredicateLanguage.Structure Unit := unitUnaryRelStructure p
   let : (constantsOn PEmpty.{1}).Structure Unit := constantsOn.structure (pemptyToUnitEmb p)
-  change Unit ⊨ exUnaryRelSentence ↔ p
   simp only [exUnaryRelSentence, Sentence.Realize, Formula.Realize, BoundedFormula.realize_ex,
     BoundedFormula.realize_rel, LHom.map_onRelation]
   exact ⟨fun ⟨_, h⟩ => h, fun h => ⟨(), h⟩⟩
+
+private theorem realize_exUnaryRelSentence_unitUnaryRelModel (p : Prop) :
+    letI : unaryPredicateLanguage.Structure PEmpty.{1} := pemptyUnaryRelStructure
+    (unitUnaryRelModel p) ⊨ exUnaryRelSentence ↔ p :=
+  -- `unitUnaryRelModel p` is `Theory.Model.bundled` (`ModelType.of _ Unit`) equipped with
+  -- `unitUnaryRelStructure p` and `constantsOn.structure (pemptyToUnitEmb p)`, so its carrier
+  -- and `L[[PEmpty]]`-structure are definitionally those in `realize_exUnaryRelSentence_unit`.
+  realize_exUnaryRelSentence_unit p
 
 /-- There is a model complete theory with `PEmpty` as a model for which `T ∪ diag(PEmpty)` is not
 complete, showing that `[Nonempty M]` cannot be dropped in

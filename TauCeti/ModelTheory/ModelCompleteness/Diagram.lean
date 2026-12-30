@@ -72,13 +72,18 @@ theorem IsModelComplete.model_elementaryDiagram (h : T.IsModelComplete)
     N ⊨ L.elementaryDiagram M :=
   (h.elementarilyEquivalent_withConstants (M := M) (N := N)).theory_model
 
+private theorem model_onTheory_union_atomicDiagram_self (M : Type w) [L.Structure M] [M ⊨ T] :
+    M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
+  ((LHom.onTheory_model (L.lhomWithConstants M) T).2 inferInstance).union
+    (L.model_atomicDiagram_self M)
+
 /-- If `T` is model complete, then `T ∪ diag(M)` is complete for every nonempty model `M` of `T`,
 in any universe. -/
 theorem IsModelComplete.isComplete_union_atomicDiagram (h : T.IsModelComplete)
     (M : Type w) [L.Structure M] [M ⊨ T] [Nonempty M] :
     ((L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M).IsComplete := by
   have : M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
-    (Embedding.refl L M).model_onTheory_union_atomicDiagram T
+    model_onTheory_union_atomicDiagram_self M
   refine IsComplete.isComplete_iff_models_elementarily_equivalent.2
     ⟨Model.isSatisfiable M, fun N₁ N₂ => ?_⟩
   exact (h.elementarilyEquivalent_withConstants (M := M) (N := N₁)).symm.trans
@@ -90,7 +95,7 @@ theorem IsModelComplete.models_sentence_union_atomicDiagram_iff (h : T.IsModelCo
     {M : Type w} [L.Structure M] [M ⊨ T] [Nonempty M] {φ : L[[M]].Sentence} :
     ((L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M) ⊨ᵇ φ ↔ M ⊨ φ := by
   have : M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
-    (Embedding.refl L M).model_onTheory_union_atomicDiagram T
+    model_onTheory_union_atomicDiagram_self M
   exact ((h.isComplete_union_atomicDiagram M).realize_sentence_iff φ M).symm
 
 /-- If `M` is a nonempty model of `T` and `T ∪ diag(M)` is complete, then every `L`-embedding
@@ -103,7 +108,7 @@ theorem IsComplete.realize_embedding_of_union_atomicDiagram
   have : Nonempty N := .map f ‹_›
   let : (constantsOn M).Structure N := constantsOn.structure f
   have : M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
-    (Embedding.refl L M).model_onTheory_union_atomicDiagram T
+    model_onTheory_union_atomicDiagram_self M
   have : N ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
     f.model_onTheory_union_atomicDiagram T
   have hMN : M ≅[L[[M]]] N := h.models_elementarily_equivalent M N
