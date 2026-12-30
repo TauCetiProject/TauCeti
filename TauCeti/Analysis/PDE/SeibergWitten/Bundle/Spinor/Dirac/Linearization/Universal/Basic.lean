@@ -11,13 +11,14 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearizati
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Universal.Annihilator
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor.Basic
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Annihilator
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Surjective
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic.Stabilization
+import TauCeti.LinearAlgebra.LinearMap.Coprod
 
 /-!
 # The universal linearization of the Seiberg–Witten equations
@@ -425,7 +426,9 @@ theorem exists_forall_isCompl_range_sobolev_gaugeFixedLinearizationSection
           (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ) hk.le).range
         ((N.map (s.perturbationSection o hQ b ρ hρ)).map (P'.ofContMDiffSection t)) := by
   have hℒ := s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
-  obtain ⟨N, hN, hd, -, hc⟩ := hℒ.exists_isCompl_range_map_of_surjective_coprod hU
+  have := IsSectionElliptic.finiteDimensional_coker _ hℒ
+  rw [universalLinearizationSection_def] at hU
+  obtain ⟨N, hN, hd, -, hc⟩ := LinearMap.exists_isCompl_range_map_of_surjective_coprod _ _ hU
   exact ⟨N, hN, hd, fun hk ↦ hℒ.isCompl_range_sobolevDifferentialOperatorCLM_map P P' hk hc⟩
 
 /-- **Surjectivity of the universal linearization on Sobolev spaces is surjectivity on smooth

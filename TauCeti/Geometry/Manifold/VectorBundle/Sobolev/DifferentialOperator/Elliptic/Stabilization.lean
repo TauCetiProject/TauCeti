@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Fredholm.UniversalLevelSet
+import TauCeti.LinearAlgebra.LinearMap.Coprod
 
 /-!
 # Elliptic operators with additional directions on Sobolev spaces
@@ -25,17 +26,16 @@ is onto exactly when `Γ(V) × Γ(U) → Γ(W)` is
 bounded right inverse, since `D` is Fredholm
 (`TauCeti.IsSectionElliptic.hasRightInverse_coprod_sobolevDifferentialOperatorCLM`).
 
-Moreover finitely many smooth directions are enough: there is a finite-dimensional space `N` of
+Moreover finitely many smooth directions are enough: since the cokernel of `D` is finite-dimensional
+(`TauCeti.IsSectionElliptic.finiteDimensional_coker`), there is a finite-dimensional space `N` of
 smooth sections of `U`, of the dimension of the cokernel of `D`, on which `R` is injective and for
 which `R N` is a complement of the range of `D`
-(`TauCeti.IsSectionElliptic.exists_isCompl_range_map_of_surjective_coprod`). By
+(`LinearMap.exists_isCompl_range_map_of_surjective_coprod`). By
 `TauCeti.IsSectionElliptic.isCompl_range_sobolevDifferentialOperatorCLM_map` the same space `N`
 serves for all Sobolev orders.
 
 ## Main results
 
-* `TauCeti.IsSectionElliptic.exists_isCompl_range_map_of_surjective_coprod`: finitely many smooth
-  directions span a complement of the range.
 * `TauCeti.IsSectionElliptic.surjective_coprod_sobolevDifferentialOperatorCLM_iff`: surjectivity on
   Sobolev spaces is surjectivity on smooth sections.
 * `TauCeti.IsSectionElliptic.hasRightInverse_coprod_sobolevDifferentialOperatorCLM`: the bounded
@@ -73,38 +73,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
     Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ m}
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
-
-/-- **Finitely many smooth directions suffice.** Let `D : Γ(V) → Γ(W)` be a real elliptic
-differential operator on a compact manifold and `R` a linear map from a vector space `Y` to `Γ(W)`
-such that every smooth section of `W` is of the form `D v + R y`. Then there is a finite-dimensional
-subspace `N` of `Y`, of the dimension of the cokernel of `D`, on which `R` is injective and whose
-image is a complement of the range of `D`. -/
-theorem exists_isCompl_range_map_of_surjective_coprod (hDe : IsSectionElliptic ⟨D, hD⟩)
-    {Y : Type*} [AddCommGroup Y] [Module ℝ Y] {R : Y →ₗ[ℝ] Cₛ^∞⟮I₀; G, W⟯}
-    (hR : Function.Surjective (D.coprod R)) :
-    ∃ N : Submodule ℝ Y, FiniteDimensional ℝ N ∧
-      finrank ℝ N = finrank ℝ (Cₛ^∞⟮I₀; G, W⟯ ⧸ LinearMap.range D) ∧
-        Set.InjOn R N ∧ IsCompl (LinearMap.range D) (N.map R) := by
-  have := finiteDimensional_coker hD hDe
-  have hc : Codisjoint (LinearMap.range R) (LinearMap.range D) := by
-    rw [codisjoint_comm, codisjoint_iff, ← LinearMap.range_coprod, LinearMap.range_eq_top.2 hR]
-  obtain ⟨K, hKR, hK⟩ := hc.exists_isCompl
-  let e := Submodule.quotientEquivOfIsCompl _ _ hK.symm
-  have : FiniteDimensional ℝ K := e.finiteDimensional
-  -- Lift `K` through `R`.
-  obtain ⟨σ, hσ⟩ := Module.projective_lifting_property R.rangeRestrict (Submodule.inclusion hKR)
-    R.surjective_rangeRestrict
-  have hRσ (y : K) : R (σ y) = y := congrArg Subtype.val (LinearMap.congr_fun hσ y)
-  have hσi : Function.Injective σ := fun y y' h ↦ Subtype.ext (by rw [← hRσ, h, hRσ])
-  refine ⟨LinearMap.range σ, inferInstance, (LinearMap.finrank_range_of_inj hσi).trans
-    e.finrank_eq.symm, ?_, ?_⟩
-  · rintro _ ⟨y, rfl⟩ _ ⟨y', rfl⟩ h
-    rw [hRσ, hRσ] at h
-    rw [Subtype.ext h]
-  · have : (LinearMap.range σ).map R = K := by
-      rw [← LinearMap.range_comp, show R ∘ₗ σ = K.subtype from LinearMap.ext hRσ, K.range_subtype]
-    rw [this]
-    exact hK.symm
 
 section Sobolev
 
@@ -156,7 +124,8 @@ theorem surjective_coprod_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionEll
       exact (add_sub_cancel_right _ _).symm
     obtain ⟨w, -, hw⟩ := hDe.exists_ofContMDiffSection_eq A B h.le hvv'
     exact ⟨(w, u), by simp [hw]⟩
-  · obtain ⟨N, -, -, -, hN⟩ := hDe.exists_isCompl_range_map_of_surjective_coprod hs
+  · have := finiteDimensional_coker hD hDe
+    obtain ⟨N, -, -, -, hN⟩ := D.exists_isCompl_range_map_of_surjective_coprod R hs
     obtain ⟨_, ⟨v, rfl⟩, _, ⟨_, ⟨u, -, rfl⟩, rfl⟩, rfl⟩ := Submodule.mem_sup.1
       ((hDe.isCompl_range_sobolevDifferentialOperatorCLM_map A B h hN).sup_eq_top ▸
         Submodule.mem_top (x := f))

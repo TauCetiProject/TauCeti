@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Basic
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.GaugeVariation
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
-import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -41,19 +41,8 @@ The proof tests on three kinds of variations.
 * The one-form dual to `Re⟪χ, c(·) (i ψ)⟫` gives `Re⟪χ x, c(v) (i ψ x)⟫ = 0` for all tangent vectors
   `v`, and `v ↦ c(v) (i ψ x)` is onto `W⁻ₓ` where `ψ x ≠ 0`.
 
-## Main definitions
-
-* `TauCeti.SpinCStructure.gaugeVariation`: the variation of `(A, ψ)` along an infinitesimal gauge
-  transformation.
-
 ## Main results
 
-* `TauCeti.SpinCStructure.curvatureRow_gaugeVariation`,
-  `TauCeti.SpinCStructure.diracRow_gaugeVariation` and
-  `TauCeti.SpinCStructure.gaugeFixedLinearization_gaugeVariation`: the linearization on
-  infinitesimal gauge variations.
-* `TauCeti.SpinCStructure.eq_zero_of_forall_re_inner_cliffordMul_eq_zero`: a negative half-spinor
-  orthogonal to all `c(v) ψ`, for a nonzero positive half-spinor `ψ`, vanishes.
 * `TauCeti.SpinCStructure.forall_integral_gaugeRow_add_diracRow_eq_zero_iff`: the annihilator.
 
 ## References
@@ -105,71 +94,8 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
 local notation "Smooth[" ε "] " ψ => ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) ∞
   (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y))
 
-/-! ### Variations along the gauge action -/
-
-/-- **The variation of a configuration along the gauge action.** The infinitesimal action
-`d₀ f = (-2 df, f i ψ)` of the imaginary function `i f` on a configuration with spinor `ψ`, as a
-smooth one-form and a positive spinor. -/
-def gaugeVariation (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y) (f : C^∞⟮IB, B; ℝ⟯) :
-    SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y) :=
-  ((-2 : ℝ) • mextDerivₗ IB 0 (SmoothForm.ofFunction f), fun y ↦ f y • Complex.I • ψ y)
-
-theorem gaugeVariation_fst (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y) (f : C^∞⟮IB, B; ℝ⟯) :
-    (s.gaugeVariation ψ f).1 = (-2 : ℝ) • mextDerivₗ IB 0 (SmoothForm.ofFunction f) :=
-  (rfl)
-
-theorem gaugeVariation_snd (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y) (f : C^∞⟮IB, B; ℝ⟯) :
-    (s.gaugeVariation ψ f).2 = fun y ↦ f y • Complex.I • ψ y :=
-  (rfl)
-
-/-- The variation of a smooth spinor along the gauge action of a smooth function is smooth. -/
-theorem contMDiff_gaugeVariation_snd {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
-    (hψ : Smooth[1] ψ) (f : C^∞⟮IB, B; ℝ⟯) : Smooth[1] (s.gaugeVariation ψ f).2 :=
-  f.contMDiff.smul_section (s.contMDiff_I_smul_halfSpinorBundle hψ)
-
-variable [FiniteDimensional ℝ EB]
-
-/-- With its one-form read as a vector field, the variation along the gauge action is
-`TauCeti.SeibergWitten.gaugeDirection`. -/
-theorem metricDual_gaugeVariation (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
-    (f : C^∞⟮IB, B; ℝ⟯) :
-    (RoughForm.metricDual (s.gaugeVariation ψ f).1.val, (s.gaugeVariation ψ f).2) =
-      SeibergWitten.gaugeDirection IB ψ f := by
-  refine Prod.ext ?_ (funext fun x ↦ ?_)
-  · rw [SeibergWitten.gaugeDirection_fst, gaugeVariation_fst, Submodule.coe_smul,
-      RoughForm.metricDual_smul, mextDerivₗ_apply, SmoothForm.coe_ofFunction,
-      RoughForm.metricDual_mextDeriv_ofFunction]
-  · rw [SeibergWitten.gaugeDirection_snd, gaugeVariation_snd]
-    exact (Complex.coe_smul (f x) _).symm
-
-variable [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
-
--- The tangent spaces have the dimension of the model space.
-local instance instFactFinrankTangentSpaceAnnihilator (x : B) :
-    Fact (finrank ℝ (TangentSpace IB x) = 4) :=
-  ⟨(Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB).symm.trans
-    finrank_euclideanSpace_fin⟩
-
-/-- **The curvature row vanishes along the gauge action**: the curvature and the quadratic form `q`
-are gauge invariant. -/
-@[simp]
-theorem curvatureRow_gaugeVariation (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
-    (f : C^∞⟮IB, B; ℝ⟯) (x : B) : s.curvatureRow ψ (s.gaugeVariation ψ f) x = 0 := by
-  have hd : mextDerivₗ IB 1 (s.gaugeVariation ψ f).1 = 0 := by
-    rw [gaugeVariation_fst, _root_.map_smul,
-      show mextDerivₗ IB 1 (mextDerivₗ IB 0 (SmoothForm.ofFunction f)) = 0 from
-        LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ IB 0) _, smul_zero]
-  -- `|q'(ψ, f i ψ)|² = f Re⟪i ψ, C(q'(ψ, f i ψ)) ψ⟫ / 2 = 0`.
-  have hq : (s.twoFormEquiv hQ b x).symm (s.quadraticTwoFormPolarBundle o hQ b ρ hρ x (ψ x)
-      ((s.gaugeVariation ψ f).2 x)) = 0 := by
-    refine (inner_self_eq_zero (𝕜 := ℝ)).1 ?_
-    rw [inner_twoFormEquiv_symm_quadraticTwoFormPolarBundle, gaugeVariation_snd,
-      inner_smul_left_eq_smul, Complex.smul_re, re_inner_I_smul_cliffordRestriction_apply,
-      smul_zero, zero_div]
-  rw [curvatureRow_apply, hq, hd]
-  simp
-
-variable [T2Space B] [SigmaCompactSpace B] [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
+variable [FiniteDimensional ℝ EB] [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
+  [T2Space B] [SigmaCompactSpace B] [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
   [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
   [ContMDiffFiberBundle ∞ SpinC s.P IB IC]
   (hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞
@@ -192,82 +118,12 @@ local notation "D⁻" => SpinCStructure.halfSpinorDiracOperator o hQ b ρ hρ s 
   (leviCivitaConnection IB B) (Eq.symm (neg_neg (1 : ℂ)))
     (isMetricCompatible_leviCivitaConnection IB)
 
-/-- Clifford multiplication `c(v) : W⁺ → W⁻` at `x`. -/
-local notation "c⁺[" x "]" => SpinCStructure.cliffordMul s o hQ b ρ hρ (Eq.refl (-(1 : ℂ))) x
-
 /-- The metric dual `θ♯` of a smooth one-form. -/
 local notation:max θ "♯" => RoughForm.metricDual (Subtype.val θ)
 
-/-- The scalar identity `i + (i / 2) (-2) = 0` behind the gauge covariance of the Dirac row. -/
-private theorem I_smul_add_I_div_two_smul_neg_two_smul {E : Type*} [AddCommGroup E] [Module ℂ E]
-    [Module ℝ E] [IsScalarTower ℝ ℂ E] (z : E) :
-    Complex.I • z + (Complex.I / 2) • (-2 : ℝ) • z = 0 := by
-  rw [← algebraMap_smul ℂ (-2 : ℝ) z, smul_smul, ← add_smul]
-  simp
-
-/-- **The Dirac row along the gauge action** is `f i D_A⁺ ψ`: the Dirac equation is gauge
-covariant. -/
-theorem diracRow_gaugeVariation {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
-    (f : C^∞⟮IB, B; ℝ⟯) {x : B}
-    (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
-      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y)) x) :
-    s.diracRow hs A' ψ (s.gaugeVariation ψ f) x = f x • Complex.I • (D⁺) ψ x := by
-  have hiψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
-      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (Complex.I • ψ y)) x := by
-    simpa only [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply] using
-      ((contMDiff_smulIEquiv_bundle (n := 1) x).mdifferentiableAt one_ne_zero).clm_bundle_apply hψ
-  have h := s.halfSpinorDiracOperator_smul hs A' (leviCivitaConnection IB B) rfl
-    (isMetricCompatible_leviCivitaConnection IB)
-    ((f.contMDiff x).mdifferentiableAt (by simp)) hiψ
-  have hθ : (s.gaugeVariation ψ f).1♯ x = (-2 : ℝ) • Manifold.mgradient IB f x := by
-    have h' := congrFun (congrArg Prod.fst (s.metricDual_gaugeVariation ψ f)) x
-    rwa [SeibergWitten.gaugeDirection_fst] at h'
-  rw [diracRow_apply, hθ, gaugeVariation_snd]
-  refine (congrArg (· + _) h).trans ?_
-  -- The two terms with `c(grad f) ψ` cancel.
-  rw [s.halfSpinorDiracOperator_complex_smul hs A' _ rfl _ Complex.I hψ, _root_.map_smul,
-    _root_.map_smul, LinearMap.smul_apply, add_assoc, I_smul_add_I_div_two_smul_neg_two_smul,
-    add_zero]
-
-/-- **The gauge-fixed linearization along the gauge action.** The linearization of the
-Seiberg–Witten equations at `(A, ψ)` sends `d₀ f` to `(d₀* d₀ f, 0, f i D_A⁺ ψ)`. In particular its
-last two rows vanish on `d₀ f` when `D_A⁺ ψ = 0`. -/
-theorem gaugeFixedLinearization_gaugeVariation {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
-    (f : C^∞⟮IB, B; ℝ⟯) {x : B}
-    (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
-      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y)) x) :
-    s.gaugeFixedLinearization hs A' ψ (s.gaugeVariation ψ f) x =
-      (SeibergWitten.gaugeAdjoint IB ψ (SeibergWitten.gaugeDirection IB ψ f) x, 0,
-        f x • Complex.I • (D⁺) ψ x) := by
-  rw [gaugeFixedLinearization_apply, metricDual_gaugeVariation, curvatureRow_gaugeVariation,
-    s.diracRow_gaugeVariation hs f hψ]
-
 /-! ### The annihilator of the gauge row and the Dirac row -/
 
-omit [FiniteDimensional ℝ EB] [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
-  [T2Space B] [SigmaCompactSpace B] [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
-  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
-  [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
-/-- **Clifford multiplication on a nonzero spinor has no cokernel**: if `Re⟪χ, c(v) ψ⟫ = 0` for
-every tangent vector `v` at `x`, where `W⁺` has rank two and `ψ ≠ 0`, then `χ = 0`. -/
-theorem eq_zero_of_forall_re_inner_cliffordMul_eq_zero
-    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) {x : B} {ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x}
-    (hψ₀ : ψ ≠ 0) {χ : s.halfSpinorBundle o hQ b ρ hρ (-1) x}
-    (h : ∀ v, (⟪χ, c⁺[x] v ψ⟫_ℂ).re = 0) : χ = 0 := by
-  obtain ⟨v, rfl⟩ := (s.bijective_cliffordMul_apply rfl
-    (by rwa [← positiveHalfSpinors_eq_eigenspace]) hψ₀).2 χ
-  exact (re_inner_self_nonpos (𝕜 := ℂ)).1 (h v).le
-
 variable [IB.Boundaryless] [CompactSpace B] [MeasurableSpace B] [BorelSpace B]
-
-omit [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)] [T2Space B]
-  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)] [IB.Boundaryless] in
-/-- A continuous nonnegative function on `B` with integral zero vanishes. -/
-private theorem eq_zero_of_integral_eq_zero {u : B → ℝ} (hu : Continuous u) (hu₀ : ∀ x, 0 ≤ u x)
-    (h : ∫ x, u x ∂riemannianVolume IB B = 0) (x : B) : u x = 0 := by
-  have := isOpenPosMeasure_riemannianVolume (I := IB) (M := B)
-  exact congrFun ((hu.ae_eq_iff_eq (riemannianVolume IB B) continuous_const).1
-    ((integral_eq_zero_iff_of_nonneg hu₀ hu.integrable_of_compactSpace).1 h)) x
 
 /-- The gauge component of an annihilator vanishes: test on the variations along the gauge
 action. -/
@@ -290,8 +146,10 @@ private theorem eq_zero_of_forall_integral_gaugeRow_add_diracRow [PreconnectedSp
   simp only [metricDual_gaugeVariation, hg, Prod.mk.eta,
     s.diracRow_gaugeVariation hs g ((hψ _).mdifferentiableAt (by simp)), hDψ, smul_zero,
     inner_zero_right, Complex.zero_re, add_zero] at hint
-  exact funext fun x ↦ mul_self_eq_zero.1 (eq_zero_of_integral_eq_zero
-    (hf.continuous.mul hf.continuous) (fun x ↦ mul_self_nonneg _) hint x)
+  have := isOpenPosMeasure_riemannianVolume (I := IB) (M := B)
+  have h₀ := (hf.continuous.mul hf.continuous).eq_zero_of_integral_eq_zero_of_nonneg
+    (fun x ↦ mul_self_nonneg _) hint
+  exact funext fun x ↦ mul_self_eq_zero.1 (congrFun h₀ x)
 
 /-- **The smooth annihilator of the gauge row and the Dirac row at an irreducible solution.** On a
 closed connected Riemannian four-manifold let `ψ` be a smooth positive spinor with `D_A⁺ ψ = 0`
@@ -318,6 +176,7 @@ theorem forall_integral_gaugeRow_add_diracRow_eq_zero_iff [PreconnectedSpace B]
     (integral_congr_ae (.of_forall fun x ↦ inner_re_symm (𝕜 := ℂ) _ _)).trans
       (s.integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_compactSpace hs A' rfl hA'
         hφ hχ)
+  have := isOpenPosMeasure_riemannianVolume (I := IB) (M := B)
   constructor
   · intro h
     obtain rfl := s.eq_zero_of_forall_integral_gaugeRow_add_diracRow hs hψ hψ₀ hDψ hf h
@@ -329,27 +188,25 @@ theorem forall_integral_gaugeRow_add_diracRow_eq_zero_iff [PreconnectedSpace B]
       have h0 := h 0 _ hD
       simp only [diracRow_apply, ZeroMemClass.coe_zero, RoughForm.metricDual_zero, Pi.zero_apply,
         map_zero, LinearMap.zero_apply, smul_zero, add_zero, hadj hD] at h0
-      exact (re_inner_self_nonpos (𝕜 := ℂ)).1
-        (eq_zero_of_integral_eq_zero (s.continuous_re_inner_halfSpinorBundle hD hD)
-          (fun _ ↦ inner_self_nonneg (𝕜 := ℂ)) h0 x).le
+      exact (re_inner_self_nonpos (𝕜 := ℂ)).1 (congrFun
+        ((s.continuous_re_inner_halfSpinorBundle hD hD).eq_zero_of_integral_eq_zero_of_nonneg
+          (fun _ ↦ inner_self_nonneg (𝕜 := ℂ)) h0) x).le
     · -- Test on `(θ, 0)` for the one-form `θ = Re⟪χ, c(·) (i ψ)⟫`.
       obtain ⟨θ, hθ⟩ := s.exists_forall_inner_metricDual_eq_re_inner_cliffordMul hs
         (Eq.refl (-(1 : ℂ))) (s.contMDiff_I_smul_halfSpinorBundle hψ) hχ
       have hrow (y : B) : (⟪χ y, s.diracRow hs A' ψ (θ, 0) y⟫_ℂ).re = 2⁻¹ * ‖θ♯ y‖ ^ 2 := by
-        have hD0 : (D⁺) 0 y = 0 := by
-          simpa using s.halfSpinorDiracOperator_const_smul hs A' (leviCivitaConnection IB B) rfl
-            (isMetricCompatible_leviCivitaConnection IB) 0 ((hψ y).mdifferentiableAt (by simp))
-        rw [diracRow_apply, hD0, zero_add, ← real_inner_self_eq_norm_sq, hθ, _root_.map_smul,
-          div_eq_inv_mul, mul_smul, inner_smul_right, ← Complex.ofReal_ofNat, ← Complex.ofReal_inv,
-          Complex.re_ofReal_mul]
+        rw [diracRow_apply, halfSpinorDiracOperator_zero, zero_add, ← real_inner_self_eq_norm_sq,
+          hθ, _root_.map_smul]
+        simp [inner_smul_right, Complex.mul_re]
       have h0 := h θ 0 (contMDiff_zeroSection ℝ _)
       simp only [hrow] at h0
-      have hθ₀ : 2⁻¹ * ‖θ♯ x‖ ^ 2 = 0 := eq_zero_of_integral_eq_zero (continuous_const.mul
-        ((θ.isSmoothForm.of_le (by simp)).continuous_norm_metricDual.pow 2))
-          (fun y ↦ mul_nonneg (by positivity) (sq_nonneg _)) h0 x
-      have hθx : θ♯ x = 0 := by simpa using hθ₀
-      exact s.eq_zero_of_forall_re_inner_cliffordMul_eq_zero h₂ (smul_ne_zero Complex.I_ne_zero hx)
-        fun v ↦ by rw [← hθ, hθx, inner_zero_left]
+      have hθ₀ := (continuous_const.mul ((θ.isSmoothForm.of_le (by simp)
+        ).continuous_norm_metricDual.pow 2)).eq_zero_of_integral_eq_zero_of_nonneg
+          (fun y ↦ mul_nonneg (by positivity) (sq_nonneg _)) h0
+      have hθx : θ♯ x = 0 := by simpa using congrFun hθ₀ x
+      exact s.eq_zero_of_forall_re_inner_cliffordMul_eq_zero rfl
+        (by rwa [← positiveHalfSpinors_eq_eigenspace]) (smul_ne_zero Complex.I_ne_zero hx)
+          fun v ↦ by rw [← hθ, hθx, inner_zero_left]
   · rintro ⟨rfl, hDχ, hχψ⟩ θ φ hφ
     have hrow (x : B) : (⟪χ x, s.diracRow hs A' ψ (θ, φ) x⟫_ℂ).re = (⟪χ x, (D⁺) φ x⟫_ℂ).re := by
       by_cases hx : ψ x = 0
