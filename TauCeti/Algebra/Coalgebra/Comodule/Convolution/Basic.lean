@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.Algebra.Coalgebra.Cocommutative
 
 /-!
 # The convolution algebra acts on a comodule
@@ -124,12 +125,7 @@ theorem _root_.CoalgHom.corestrictCoact_convolutionAction_convPrecomp {D : Type*
   have h : convolutionAction (M := M) (π.convPrecomp ψ) =
       coactComponent (R := R) (C := D) ψ.ofConv := LinearMap.ext fun m ↦ by
     simp [convolutionAction_apply, coactComponent_apply, LinearMap.tensorComponent_map]
-  have hψ : (TensorProduct.lid R D).toLinearMap ∘ₗ ψ.ofConv.rTensor D ∘ₗ Coalgebra.comul =
-      LinearMap.tensorComponent ψ.ofConv ∘ₗ Coalgebra.comul := LinearMap.ext fun d ↦ by
-    rw [LinearMap.comp_apply (LinearMap.tensorComponent _), ← Coalgebra.comm_comul R d,
-      LinearMap.tensorComponent_def, LinearMap.comp_apply (TensorProduct.rid R D).toLinearMap,
-      LinearMap.lTensor_comm]
-    exact (TensorProduct.rid_comm _).symm
+  have hψ := ψ.ofConv.lid_rTensor_comp_comul_of_isCocomm
   rw [h, ← corestrict_coact]
   exact (ψ.ofConv.coactComponentEndOfCentral (M := M) hψ).coact_apply_of_toLinearMap_eq
     (LinearMap.coactComponentEndOfCentral_toLinearMap _ hψ) m
