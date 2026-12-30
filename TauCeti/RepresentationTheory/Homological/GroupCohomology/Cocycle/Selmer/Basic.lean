@@ -82,7 +82,11 @@ length*.
 * `TauCeti.sub_mem_cocycleSelmerModule`: the Selmer module is closed under subtraction, also over
   a semiring `O`.
 * `TauCeti.apply_inv_eq_neg_of_mem_cocycleSelmerModule`: a member takes opposite values at `g`
-  and `g⁻¹` when `ρ g` acts trivially.
+  and `g⁻¹` when `ρ g` fixes its values; it then vanishes at `1`
+  (`TauCeti.apply_one_eq_zero_of_mem_cocycleSelmerModule`) and takes the value `ρ h • c g` at
+  `h g h⁻¹` (`TauCeti.apply_conj_of_mem_cocycleSelmerModule`) and `ρ h • c g - c g` at `⁅h, g⁆`
+  (`TauCeti.apply_commutatorElement_of_mem_cocycleSelmerModule`), both from the formula
+  `c (h g x) = ρ h • c g + c (h x)` (`TauCeti.apply_mul_mul_of_mem_cocycleSelmerModule`).
 * `TauCeti.apply_eq_zero_of_mem_cocycleSelmerModule_of_mem_closure_zpowers`: when `ρ 1` acts
   trivially, a member vanishing at `g` vanishes on the closure of the powers of `g`.
 * `TauCeti.mem_cocycleSelmerModule_insert_iff`: adding a relation adds the condition that the
@@ -273,23 +277,51 @@ end Coboundary
 
 section Inverse
 
+open scoped commutatorElement
+
 variable {G : Type*} [Group G] [TopologicalSpace G] {O : Type*} {A : Type*} [CommSemiring O]
   [Semiring A] [Algebra O A] {V : Type*} [AddCommGroup V] [Module A V] [Module O V]
   [IsScalarTower O A V] {ρ : G → A} {X : Set G} {L : Set (G →₀ A)} {c : G → V}
 
+/-- **The value at `1`.** A member `c` of the Selmer module vanishes at `1` once some `ρ g` fixes
+`c 1`. -/
+theorem apply_one_eq_zero_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O V ρ X L)
+    {g : G} (hg : ρ g • c 1 = c 1) : c 1 = 0 := by
+  have := apply_mul_of_mem_cocycleSelmerModule hc g 1
+  rw [mul_one, hg] at this
+  simpa using this
+
 /-- **Values at inverses.** A member `c` of the Selmer module has `c g⁻¹ = -c g` at every `g` with
-`ρ g` acting trivially on `V`. -/
+`ρ g` fixing the values of `c`. -/
 theorem apply_inv_eq_neg_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O V ρ X L)
-    {g : G} (hg : ∀ x : V, ρ g • x = x) : c g⁻¹ = -c g := by
-  -- `c g = c (g * 1) = c g + c 1`, so `c 1 = 0`
-  have h1 : c 1 = 0 := by
-    have := apply_mul_of_mem_cocycleSelmerModule hc g 1
-    rw [mul_one, hg] at this
-    simpa using this
+    {g : G} (hg : ∀ h : G, ρ g • c h = c h) : c g⁻¹ = -c g := by
   -- `0 = c (g * g⁻¹) = c g + c g⁻¹`
   have := apply_mul_of_mem_cocycleSelmerModule hc g g⁻¹
-  rw [mul_inv_cancel, h1, hg] at this
+  rw [mul_inv_cancel, apply_one_eq_zero_of_mem_cocycleSelmerModule hc (hg 1), hg] at this
   exact (neg_eq_of_add_eq_zero_right this.symm).symm
+
+/-- **Values at products `h g x`.** A member `c` of the Selmer module has
+`c (h g x) = ρ h • c g + c (h x)` whenever `ρ g` fixes `c x`. -/
+theorem apply_mul_mul_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O V ρ X L)
+    {g x : G} (hg : ρ g • c x = c x) (h : G) : c (h * g * x) = ρ h • c g + c (h * x) := by
+  rw [mul_assoc, apply_mul_of_mem_cocycleSelmerModule hc h (g * x),
+    apply_mul_of_mem_cocycleSelmerModule hc g x, hg, apply_mul_of_mem_cocycleSelmerModule hc h x,
+    smul_add, add_left_comm]
+
+/-- **Values at conjugates.** A member `c` of the Selmer module has `c (h g h⁻¹) = ρ h • c g` at
+every `g` with `ρ g` fixing the values of `c`. -/
+theorem apply_conj_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O V ρ X L)
+    {g : G} (hg : ∀ h : G, ρ g • c h = c h) (h : G) : c (h * g * h⁻¹) = ρ h • c g := by
+  rw [apply_mul_mul_of_mem_cocycleSelmerModule hc (hg _), mul_inv_cancel,
+    apply_one_eq_zero_of_mem_cocycleSelmerModule hc (hg 1), add_zero]
+
+/-- **Values at commutators.** A member `c` of the Selmer module has `c ⁅h, g⁆ = ρ h • c g - c g`
+at every `g` with `ρ g` fixing the values of `c`. -/
+theorem apply_commutatorElement_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O V ρ X L)
+    {g : G} (hg : ∀ x : G, ρ g • c x = c x) (h : G) : c ⁅h, g⁆ = ρ h • c g - c g := by
+  rw [commutatorElement_def, mul_assoc (h * g),
+    apply_mul_mul_of_mem_cocycleSelmerModule hc (hg _), mul_inv_cancel_left,
+    apply_inv_eq_neg_of_mem_cocycleSelmerModule hc hg, sub_eq_add_neg]
 
 /-- **Vanishing on a procyclic subgroup.** If `ρ 1` acts trivially on `V`, a member `c` of the
 Selmer module that vanishes at `g` vanishes on the closure of the powers of `g`: the cocycle
@@ -298,9 +330,7 @@ closed. -/
 theorem apply_eq_zero_of_mem_cocycleSelmerModule_of_mem_closure_zpowers
     (hc : c ∈ cocycleSelmerModule O V ρ X L) (h1 : ∀ x : V, ρ 1 • x = x) {g : G} (hg : c g = 0)
     {h : G} (hh : h ∈ closure (Subgroup.zpowers g : Set G)) : c h = 0 := by
-  have hc1 : c 1 = 0 := by
-    have := apply_mul_of_mem_cocycleSelmerModule hc 1 1
-    rwa [one_mul, h1, left_eq_add] at this
+  have hc1 : c 1 = 0 := apply_one_eq_zero_of_mem_cocycleSelmerModule hc (h1 _)
   have hpow (n : ℕ) : c (g ^ n) = 0 := by
     induction n with
     | zero => rwa [pow_zero]
