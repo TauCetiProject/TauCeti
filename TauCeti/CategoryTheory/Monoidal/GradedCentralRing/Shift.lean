@@ -13,10 +13,12 @@ import TauCeti.Algebra.Ring.NegOnePow
 /-!
 # The graded endomorphism ring of the unit
 
-Let `C` be a monoidal category with shifts by `A` which are compatible with the monoidal
-structure. The shifts `(𝟙_ C)⟦a⟧` of the unit form a monoidal family of objects indexed by
-`A`, with structure maps `(𝟙_ C)⟦m⟧ ⊗ (𝟙_ C)⟦n⟧ ≅ (𝟙_ C)⟦m + n⟧`. The graded central ring of this
-family (`TauCeti.GradedCentralRing`) has the shifted morphisms `𝟙_ C ⟶ (𝟙_ C)⟦n⟧` in degree `n`.
+Let `C` be a monoidal category with shifts by `A` and isomorphisms `X⟦a⟧ ⊗ Y ≅ (X ⊗ Y)⟦a⟧` which
+are natural in both variables and compatible with the associator
+(`CategoryTheory.MonoidalCategory.IsCompatibleWithShift`). The shifts `(𝟙_ C)⟦a⟧` of the unit form a
+monoidal family of objects indexed by `A`, with structure maps
+`(𝟙_ C)⟦m⟧ ⊗ (𝟙_ C)⟦n⟧ ≅ (𝟙_ C)⟦m + n⟧`. The graded central ring of this family
+(`TauCeti.GradedCentralRing`) has the shifted morphisms `𝟙_ C ⟶ (𝟙_ C)⟦n⟧` in degree `n`.
 It is the graded endomorphism ring `End*(𝟙_ C)`: its product, which is defined by the tensor
 product, is the composition of shifted morphisms (`TauCeti.GradedCentralRing.homMul_unitShifts`).
 

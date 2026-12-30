@@ -39,7 +39,7 @@ namespace CategoryTheory.End
 open TauCeti
 
 /-- The right action of a scalar on `X⟦a⟧` is the shift of its action on `X`, if the tensor product
-commutes with the shifts in the first variable. -/
+commutes with the shifts in the first variable, naturally in the second. -/
 theorem scalarRightHom_shift {C A : Type*} [Category* C] [MonoidalCategory C] [AddMonoid A]
     [HasShift C A] [∀ Y : C, (tensorRight Y).CommShift A]
     [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) A]
@@ -56,7 +56,7 @@ theorem scalarRightHom_shift {C A : Type*} [Category* C] [MonoidalCategory C] [A
   simp
 
 /-- The right action of a scalar, as a central element, commutes with the shifts if the tensor
-product commutes with the shifts in the first variable. -/
+product commutes with the shifts in the first variable, naturally in the second. -/
 theorem scalarRightRingHom_app_shift {C A : Type*} [Category* C] [MonoidalCategory C]
     [Preadditive C] [(tensoringRight C).Additive] [AddMonoid A] [HasShift C A]
     [∀ Y : C, (tensorRight Y).CommShift A]
@@ -74,7 +74,8 @@ variable {C A : Type*} [Category* C] [MonoidalCategory C] [Preadditive C]
   [∀ Y : C, (tensorRight Y).CommShift A]
   [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) A]
 
-/-- The right action of a scalar is a central element commuting with the shifts. -/
+/-- The right action of a scalar is a central element commuting with the shifts, if the tensor
+product commutes with the shifts in the first variable, naturally in the second. -/
 instance commShift_scalarRightRingHom (r : End (𝟙_ C)) :
     NatTrans.CommShift (scalarRightRingHom C r).asHom A :=
   ⟨fun a ↦ by

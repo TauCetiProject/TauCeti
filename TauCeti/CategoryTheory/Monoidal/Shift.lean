@@ -43,8 +43,8 @@ in `X`, and the whiskering `X⟦a⟧ ◁ f` on a shifted object is expressed by 
   whiskerings;
 * `CategoryTheory.MonoidalCategory.IsCompatibleWithShift C A`: the comparison isomorphisms
   `X⟦a⟧ ⊗ Y ≅ (X ⊗ Y)⟦a⟧` are compatible with the associator;
-* `CategoryTheory.MonoidalCategory.commShiftIso_tensorRight_rightUnitor`: they are then compatible
-  with the right unitor;
+* `CategoryTheory.MonoidalCategory.commShiftIso_tensorRight_rightUnitor`: if they are also natural
+  in `Y`, then they are compatible with the right unitor;
 * `CategoryTheory.MonoidalCategory.commShiftIso_tensorLeft_hom_app_μ_comp` and
   `CategoryTheory.MonoidalCategory.commShiftIso_tensorRight_hom_app_μ_comp`: the compatibility of
   tensorators with the shifts passes to composites of lax monoidal functors.
@@ -126,7 +126,7 @@ variable {C A : Type*} [Category* C] [MonoidalCategory C] [AddMonoid A] [HasShif
   [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) A]
 
 /-- In a monoidal category whose tensor product commutes with the shifts in the first variable,
-whiskering on `X⟦a⟧` is conjugate to the shift of whiskering on `X`. -/
+naturally in the second, whiskering on `X⟦a⟧` is conjugate to the shift of whiskering on `X`. -/
 lemma shift_whiskerLeft (X : C) (a : A) {Y Z : C} (f : Y ⟶ Z) :
     X⟦a⟧ ◁ f = ((tensorRight Y).commShiftIso a).hom.app X ≫ (X ◁ f)⟦a⟧' ≫
       ((tensorRight Z).commShiftIso a).inv.app X := by
@@ -140,8 +140,9 @@ lemma shiftTensorUnitTensorIso_hom_naturality (a : A) {X Y : C} (f : X ⟶ Y) :
       (shiftTensorUnitTensorIso a X).hom ≫ f⟦a⟧' := by
   simp [shift_whiskerLeft, ← Functor.map_comp]
 
-/-- In a monoidal category whose tensor product commutes with the shifts in the first variable, a
-morphism `f` from the unit acts on `(𝟙_ C)⟦a⟧` as its shift `f⟦a⟧'`, up to isomorphisms. -/
+/-- In a monoidal category whose tensor product commutes with the shifts in the first variable,
+naturally in the second, a morphism `f` from the unit acts on `(𝟙_ C)⟦a⟧` as its shift `f⟦a⟧'`, up
+to isomorphisms. -/
 lemma shift_tensorUnit_whiskerLeft (a : A) {U : C} (f : 𝟙_ C ⟶ U) :
     (𝟙_ C)⟦a⟧ ◁ f = (ρ_ ((𝟙_ C)⟦a⟧)).hom ≫ f⟦a⟧' ≫ (ρ_ (U⟦a⟧)).inv ≫
       ((tensorRight (𝟙_ C)).commShiftIso a).hom.app U ≫ ((ρ_ U).hom ≫ (λ_ U).inv)⟦a⟧' ≫
@@ -208,7 +209,8 @@ export CategoryTheory.MonoidalCategory.IsCompatibleWithShift (
 variable {C A} [IsCompatibleWithShift C A]
   [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) A]
 
-/-- The right unitor commutes with the shifts. -/
+/-- The right unitor commutes with the shifts, if the isomorphisms `X⟦a⟧ ⊗ Y ≅ (X ⊗ Y)⟦a⟧` are
+natural in `Y` and compatible with the associator. -/
 @[reassoc (attr := simp)]
 theorem commShiftIso_tensorRight_rightUnitor (X : C) (a : A) :
     ((tensorRight (𝟙_ C)).commShiftIso a).hom.app X ≫ (ρ_ X).hom⟦a⟧' = (ρ_ (X⟦a⟧)).hom := by

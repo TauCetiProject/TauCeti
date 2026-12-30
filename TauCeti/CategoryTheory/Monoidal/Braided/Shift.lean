@@ -96,7 +96,8 @@ instance commShift_tensorLeftIsoTensorRight_hom (X : C) :
 variable [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) A]
 
 /-- A shift of the second factor of a triple tensor product can be moved out before or after
-applying the associator. -/
+applying the associator, if the braided monoidal structure is compatible with the shifts and the
+isomorphisms `X⟦a⟧ ⊗ Y ≅ (X ⊗ Y)⟦a⟧` are natural in `Y`. -/
 @[reassoc]
 theorem commShiftIso_tensorLeft_whiskerRight_associator (X Y Z : C) (a : A) :
     ((tensorLeft X).commShiftIso a).hom.app Y ▷ Z ≫
@@ -121,7 +122,8 @@ theorem commShiftIso_tensorLeft_whiskerRight_associator (X Y Z : C) (a : A) :
     hexagon_forward_assoc, commShiftIso_tensorRight_hom_app_comp_shift_whiskerLeft]
 
 /-- A shift of the last factor of a triple tensor product can be moved out before or after applying
-the associator. -/
+the associator, if the braided monoidal structure is compatible with the shifts and the
+isomorphisms `X⟦a⟧ ⊗ Y ≅ (X ⊗ Y)⟦a⟧` are natural in `Y`. -/
 @[reassoc]
 theorem commShiftIso_tensorLeft_associator (X Y Z : C) (a : A) :
     ((tensorLeft (X ⊗ Y)).commShiftIso a).hom.app Z ≫ (α_ X Y Z).hom⟦a⟧' =
@@ -158,7 +160,8 @@ theorem commShiftIso_tensorLeft_associator (X Y Z : C) (a : A) :
     reassoc_of% h₂, commShiftIso_tensorRight_hom_app_comp_shift_whiskerRight, reassoc_of% hβ',
     ← hexagon_reverse_assoc, h₁]
 
-/-- The left unitor commutes with the shifts. -/
+/-- The left unitor commutes with the shifts, if the braided monoidal structure is compatible with
+them and the isomorphisms `X⟦a⟧ ⊗ Y ≅ (X ⊗ Y)⟦a⟧` are natural in `Y`. -/
 @[reassoc (attr := simp)]
 theorem commShiftIso_tensorLeft_leftUnitor (X : C) (a : A) :
     ((tensorLeft (𝟙_ C)).commShiftIso a).hom.app X ≫ (λ_ X).hom⟦a⟧' = (λ_ (X⟦a⟧)).hom := by
