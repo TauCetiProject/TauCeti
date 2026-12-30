@@ -138,9 +138,7 @@ private theorem IsStandardNear.of_baseChange {M : PolarizedModuleChain.{u, w, x}
   obtain ⟨S, _, _, _, _, _, ⟨q, rfl⟩, ⟨i⟩⟩ := h
   let : Algebra R S := Algebra.compHom S (algebraMap R R')
   have : IsScalarTower R R' S := .of_algebraMap_eq' rfl
-  have : IsScalarTower O R S := .of_algebraMap_eq fun a ↦ by
-    rw [IsScalarTower.algebraMap_apply R R' S, ← IsScalarTower.algebraMap_apply O R R',
-      ← IsScalarTower.algebraMap_apply O R' S]
+  have : IsScalarTower O R S := .to₁₂₄ O R R' S
   refine ⟨S, inferInstance, inferInstance, inferInstance, inferInstance, .comp R R' S, ⟨q, ?_⟩,
     ⟨(M.baseChangeTowerIso R' S).symm.trans i⟩⟩
   rw [IsScalarTower.algebraMap_eq R R' S, PrimeSpectrum.comap_comp_apply]
@@ -164,11 +162,10 @@ private theorem exists_faithfullyFlat_etale_iso_standard (M : PolarizedModuleCha
     .equiv D.endOrderEquiv.toLinearEquiv
   have : Algebra.IsIntegral R ((D.standard R).Hom (D.standard R)) :=
     .of_surjective (standardEndEquiv hϖ R).toAlgHom (standardEndEquiv hϖ R).surjective
-  -- `D.standard R` is the periodic system of the standard chain of modules by definition
   have (Λ : D.Lattice) : Module.Finite R ((D.standard R).obj Λ) :=
-    inferInstanceAs (Module.Finite R ((ModuleChain.standard D.toELDatum R).obj Λ))
+    (D.isLocallyStandard_standard R).finite Λ
   have (Λ : D.Lattice) : Module.Projective R ((D.standard R).obj Λ) :=
-    inferInstanceAs (Module.Projective R ((ModuleChain.standard D.toELDatum R).obj Λ))
+    (D.isLocallyStandard_standard R).projective Λ
   -- transport the polarization of `M` to the standard chain
   let ψ : D.Polarization (D.standard R) R := (M.polarization.congr e).congrLine l
   have hψ (Λ : D.Lattice) (m : M.obj Λ) (n : M.obj (D.dual Λ)) :
@@ -182,6 +179,9 @@ private theorem exists_faithfullyFlat_etale_iso_standard (M : PolarizedModuleCha
   obtain ⟨S, _, _, _, _, _, _, e', he'⟩ :=
     Polarization.exists_faithfullyFlat_etale_isometry (P := D.standard R)
       (standard D R).polarization ψ h2
+  -- The polarization of an extended chain is the extended polarization by definition
+  -- (`baseChange_polarization`), and both lines are `S ⊗[R] R` by definition, so `he'` is the
+  -- equation required here. It is not rewritten, because its type depends on the line.
   let i' : (N.baseChange S).Iso ((standard D R).baseChange S) := ⟨e', .refl _ _, he'⟩
   exact ⟨S, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, ⟨((i.baseChange S).trans i').trans (standardBaseChangeIso D R S)⟩⟩
@@ -235,9 +235,7 @@ theorem nonempty_iso_standard [IsStrictlyHenselianLocalRing R]
     q.asIdeal (congrArg PrimeSpectrum.asIdeal hq)
   let : Algebra S R := τ.toAlgebra
   have : IsScalarTower R S R := .of_algebraMap_eq fun r ↦ (τ.commutes r).symm
-  have : IsScalarTower O S R := .of_algebraMap_eq fun a ↦ by
-    rw [IsScalarTower.algebraMap_apply O R S]
-    exact (τ.commutes _).symm
+  have : IsScalarTower O S R := .to₁₃₄ O R S R
   exact ⟨((M.baseChangeSelfIso.symm.trans (M.baseChangeTowerIso S R).symm).trans
     (i.baseChange R)).trans (standardBaseChangeIso D S R)⟩
 

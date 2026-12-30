@@ -92,13 +92,9 @@ theorem exists_faithfullyFlat_etale_aeval_pow_eq {R : Type u} {A : Type*} [CommR
   obtain ⟨S, _, _, _, _, q, hq⟩ :=
     exists_faithfullyFlat_etale_aeval_root_pow_eq hn hf (hf0 ▸ isUnit_one)
   refine ⟨S, inferInstance, inferInstance, inferInstance, inferInstance, q, ?_⟩
-  -- transport the root along `R[X]/(f) → A`, `x ↦ u`; `AdjoinRoot.liftAlgHom` does not apply,
-  -- since `A` need not be commutative
-  let φ : AdjoinRoot f →ₐ[R] A := Ideal.Quotient.liftₐ _ (aeval u) fun a ha ↦ by
-    obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton.1 ha
-    simp [hfu]
-  have hφ : φ (AdjoinRoot.root f) = u :=
-    (Ideal.Quotient.lift_mk _ _ _).trans (aeval_X u)
+  -- transport the root along `R[X]/(f) → A`, `x ↦ u`
+  let φ : AdjoinRoot f →ₐ[R] A := (AdjoinRoot.algHomEquiv A f).symm ⟨u, hfu⟩
+  have hφ : φ (AdjoinRoot.root f) = u := AdjoinRoot.algHomEquiv_symm_apply_root _
   let ψ := Algebra.TensorProduct.map (AlgHom.id S S) φ
   have hψ : ψ (1 ⊗ₜ AdjoinRoot.root f) = 1 ⊗ₜ u := by simp [ψ, hφ]
   rw [← hψ, aeval_algHom_apply, ← map_pow, hq]

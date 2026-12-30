@@ -7,11 +7,8 @@ module
 
 public import TauCeti.RingTheory.WeilRestriction.Smooth
 public import Mathlib.RingTheory.Etale.Basic
-public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.TensorProduct.Ideal
-import TauCeti.RingTheory.Henselian.FiniteDecomposition
 
 /-!
 # Unramifiedness and étaleness of Weil restrictions
@@ -26,11 +23,6 @@ For uniqueness of infinitesimal lifts through `WeilRestriction.homEquiv`, tensor
 by a square-zero ideal with the base algebra yields a homomorphism whose kernel is again
 square-zero (`Ideal.ker_tensorProduct_map_id_quotient`).
 
-The Weil restriction of a faithfully flat étale algebra is faithfully flat
-(`WeilRestriction.instFaithfullyFlat`). It is flat because it is étale, and the map on spectra is
-surjective because its points over an algebraically closed field `Ω` are the points of the given
-algebra over the finite `Ω`-algebra `B ⊗[A] Ω`, a product of strictly henselian local rings.
-
 ## References
 
 * S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, §7.6, Proposition 5.
@@ -39,7 +31,7 @@ algebra over the finite `Ω`-algebra `B ⊗[A] Ω`, a product of strictly hensel
 
 public section
 
-open Algebra TensorProduct
+open Algebra
 
 namespace TauCeti.Algebra.WeilRestriction
 
@@ -70,20 +62,5 @@ instance instFormallyEtale [FormallyEtale B C] :
 
 /-- Weil restriction along a finite projective algebra preserves étaleness. -/
 instance instEtale [Etale B C] : Etale A (WeilRestriction A B C) where
-
-/-- Weil restriction along a finite projective algebra takes faithfully flat étale algebras to
-faithfully flat algebras. -/
-instance instFaithfullyFlat [Etale B C] [Module.FaithfullyFlat B C] :
-    Module.FaithfullyFlat A (WeilRestriction A B C) := by
-  refine .of_comap_surjective fun p ↦ ?_
-  let Ω := AlgebraicClosure p.asIdeal.ResidueField
-  let : Algebra Ω (B ⊗[A] Ω) := Algebra.TensorProduct.rightAlgebra
-  have : Module.Finite Ω (B ⊗[A] Ω) :=
-    .equiv (Algebra.TensorProduct.commRight A Ω B).toLinearEquiv
-  obtain ⟨ψ⟩ := HenselianLocalRing.nonempty_algHom_of_etale Ω (B ⊗[A] Ω) B C
-  let g := (homEquiv A B C Ω).symm ψ
-  refine ⟨⟨RingHom.ker g.toRingHom, RingHom.ker_isPrime _⟩, PrimeSpectrum.ext ?_⟩
-  ext a
-  simp [RingHom.mem_ker, IsScalarTower.algebraMap_apply A p.asIdeal.ResidueField Ω]
 
 end TauCeti.Algebra.WeilRestriction
