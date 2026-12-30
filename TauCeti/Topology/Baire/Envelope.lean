@@ -6,49 +6,56 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Baire.BaireMeasurable
-public import TauCeti.Topology.Baire.Lemmas
-import Mathlib.Topology.Bases
-import Mathlib.Topology.MetricSpace.PiNat
+public import Mathlib.Topology.Bases
+public import Mathlib.Topology.Compactness.Lindelof
+public import TauCeti.MeasureTheory.MeasurableSpace.Souslin
+import TauCeti.Data.List.OfFn
+import TauCeti.Topology.Instances.CantorSpace
 
 /-!
-# The Baire envelope, Banach's category theorem, and Suslin closure
+# The Baire envelope, Banach's category theorem, and Souslin closure
 
-For a subset `s` of a topological space `X`, let `TauCeti.meagreOpen s` be the union of all open
-sets `V` such that `s ∩ V` is meagre. In a second-countable space, `s ∩ meagreOpen s` is itself
-meagre; taking `s = Set.univ` yields Banach's category theorem for open covers by meagre sets
+For a subset `s` of a topological space `X`, let `Set.meagreOpen s` be the union of all open
+sets `V` such that `s ∩ V` is meagre. In a hereditarily Lindelöf space (in particular, in any
+second-countable or Polish space), `s ∩ s.meagreOpen` is itself meagre; taking `s = Set.univ`
+yields Banach's category theorem for open covers by meagre sets
 (`TauCeti.isMeagre_sUnion_of_isOpen`).
 
 The **Baire envelope** (or Baire-measurable hull) of `s` is
-`TauCeti.baireEnvelope s = (TauCeti.meagreOpen s)ᶜ ∪ s`.
+`Set.baireEnvelope s = s.meagreOpenᶜ ∪ s`.
 It satisfies:
 
-* `s ⊆ baireEnvelope s ⊆ closure s`, and `baireEnvelope s = s` when `s` is closed;
-* in a second-countable space, `baireEnvelope s` differs from the closed set `(meagreOpen s)ᶜ`
-  by a meagre set, and hence has the Baire property (`TauCeti.baireMeasurableSet_baireEnvelope`);
-* **minimality modulo meagre sets** (`TauCeti.isMeagre_baireEnvelope_sdiff`): if `t ⊇ s` has the
-  Baire property, then `baireEnvelope s \ t` is meagre.
+* `s ⊆ s.baireEnvelope ⊆ closure s`, and `s.baireEnvelope = s` when `s` is closed
+  (`IsClosed.baireEnvelope_eq`);
+* in a hereditarily Lindelöf space, `s.baireEnvelope` differs from the closed set
+  `s.meagreOpenᶜ` by a meagre set, and hence has the Baire property
+  (`Set.baireMeasurableSet_baireEnvelope`);
+* **minimality modulo meagre sets** (`BaireMeasurableSet.isMeagre_baireEnvelope_sdiff`): if
+  `t ⊇ s` has the Baire property, then `s.baireEnvelope \ t` is meagre.
 
 Using the Baire envelope, the file proves **Nikodym's theorem** that the class of sets with the
-Baire property is closed under the Suslin operation `𝒜` (`TauCeti.baireMeasurableSet_suslin`), as
-well as a closure-limit variant (`TauCeti.baireMeasurableSet_of_closure_suslin`) from which it
-follows that the projection of any closed subset of `X × (ℕ → ℕ)` onto a second-countable space `X`
-has the Baire property (`IsClosed.baireMeasurableSet_image_fst`).
+Baire property is closed under the Souslin operation
+(`TauCeti.baireMeasurableSet_souslinOperation`), as well as a closure-limit variant
+(`TauCeti.baireMeasurableSet_of_closure_suslin`) from which it follows that the projection of any
+closed subset of `X × (ℕ → ℕ)` onto a hereditarily Lindelöf space `X` has the Baire property
+(`IsClosed.baireMeasurableSet_image_fst`).
 
 ## Main definitions
 
-* `TauCeti.meagreOpen`: the union of all open sets meeting `s` in a meagre set.
-* `TauCeti.baireEnvelope`: the Baire envelope `(meagreOpen s)ᶜ ∪ s` of a set `s`.
+* `Set.meagreOpen`: the union of all open sets meeting `s` in a meagre set.
+* `Set.baireEnvelope`: the Baire envelope `s.meagreOpenᶜ ∪ s` of a set `s`.
 
 ## Main results
 
-* `TauCeti.isMeagre_inter_meagreOpen`: in a second-countable space, `s ∩ meagreOpen s` is meagre.
-* `TauCeti.isMeagre_sUnion_of_isOpen`: Banach's category theorem in a second-countable space.
-* `TauCeti.baireEnvelope_subset_closure` and `IsClosed.baireEnvelope_eq`: containment in the
+* `Set.isMeagre_inter_meagreOpen`: in a hereditarily Lindelöf space, `s ∩ s.meagreOpen` is meagre.
+* `TauCeti.isMeagre_sUnion_of_isOpen`: Banach's category theorem in a hereditarily Lindelöf space.
+* `Set.baireEnvelope_subset_closure` and `IsClosed.baireEnvelope_eq`: containment in the
   closure and fixed points.
-* `TauCeti.baireMeasurableSet_baireEnvelope`: the Baire envelope has the Baire property.
-* `TauCeti.isMeagre_baireEnvelope_sdiff`: minimality of the Baire envelope modulo meagre sets.
-* `TauCeti.baireMeasurableSet_of_closure_suslin` and `TauCeti.baireMeasurableSet_suslin`:
-  Suslin-operation closure of sets with the Baire property.
+* `Set.baireMeasurableSet_baireEnvelope`: the Baire envelope has the Baire property.
+* `BaireMeasurableSet.isMeagre_baireEnvelope_sdiff`: minimality of the Baire envelope modulo
+  meagre sets.
+* `TauCeti.baireMeasurableSet_souslinOperation` and `TauCeti.baireMeasurableSet_of_closure_suslin`:
+  Souslin-operation closure of sets with the Baire property.
 * `IsClosed.baireMeasurableSet_image_fst`: projections of closed subsets of `X × (ℕ → ℕ)` have
   the Baire property.
 
@@ -65,31 +72,31 @@ open Filter Set TopologicalSpace
 
 open scoped Topology
 
-namespace TauCeti
-
 variable {X : Type*} [TopologicalSpace X]
 
 /-! ### The largest open set meeting `s` in a meagre set -/
+
+namespace Set
 
 /-- The union of all open sets `V` such that `s ∩ V` is meagre. -/
 def meagreOpen (s : Set X) : Set X :=
   ⋃₀ {V : Set X | IsOpen V ∧ IsMeagre (s ∩ V)}
 
-/-- `meagreOpen s` is open. -/
-theorem isOpen_meagreOpen (s : Set X) : IsOpen (meagreOpen s) :=
-  isOpen_sUnion fun _ hV => hV.1
+/-- Unfolding lemma for `Set.meagreOpen`. -/
+theorem meagreOpen_def (s : Set X) :
+    s.meagreOpen = ⋃₀ {V : Set X | IsOpen V ∧ IsMeagre (s ∩ V)} := (rfl)
 
-/-- Every open set meeting `s` in a meagre set is contained in `meagreOpen s`. -/
-theorem subset_meagreOpen {s V : Set X} (hV : IsOpen V) (hm : IsMeagre (s ∩ V)) :
-    V ⊆ meagreOpen s :=
-  subset_sUnion_of_mem ⟨hV, hm⟩
+/-- `s.meagreOpen` is open. -/
+@[simp]
+theorem isOpen_meagreOpen (s : Set X) : IsOpen s.meagreOpen :=
+  isOpen_sUnion fun _ hV ↦ hV.1
 
-/-- Membership characterization for `meagreOpen`. -/
+/-- Membership characterization for `Set.meagreOpen`. -/
 theorem mem_meagreOpen_iff {s : Set X} {x : X} :
-    x ∈ meagreOpen s ↔ ∃ V, IsOpen V ∧ IsMeagre (s ∩ V) ∧ x ∈ V := by
+    x ∈ s.meagreOpen ↔ ∃ V, IsOpen V ∧ IsMeagre (s ∩ V) ∧ x ∈ V := by
   simp [meagreOpen, mem_sUnion, and_assoc]
 
-/-- `meagreOpen` is antitone with respect to set inclusion. -/
+/-- `Set.meagreOpen` is antitone with respect to set inclusion. -/
 theorem meagreOpen_anti : Antitone (meagreOpen : Set X → Set X) := by
   intro s t hst x hx
   obtain ⟨V, hV, hm, hxV⟩ := mem_meagreOpen_iff.1 hx
@@ -97,285 +104,275 @@ theorem meagreOpen_anti : Antitone (meagreOpen : Set X → Set X) := by
 
 /-- The meagre open union of the empty set is the whole space. -/
 @[simp]
-theorem meagreOpen_empty : meagreOpen (∅ : Set X) = univ :=
-  eq_univ_of_univ_subset (subset_meagreOpen isOpen_univ (by simp [IsMeagre]))
+theorem meagreOpen_empty : (∅ : Set X).meagreOpen = univ :=
+  eq_univ_of_univ_subset (subset_sUnion_of_mem ⟨isOpen_univ, by simp [IsMeagre]⟩)
 
-/-- `meagreOpen s` is the union of the basic open sets meeting `s` in a meagre set. -/
-theorem meagreOpen_eq_biUnion_basis {b : Set (Set X)} (hb : IsTopologicalBasis b) (s : Set X) :
-    meagreOpen s = ⋃ V ∈ {V ∈ b | IsMeagre (s ∩ V)}, V := by
+/-- In a hereditarily Lindelöf space, `s ∩ s.meagreOpen` is meagre. -/
+theorem isMeagre_inter_meagreOpen [HereditarilyLindelofSpace X] (s : Set X) :
+    IsMeagre (s ∩ s.meagreOpen) := by
+  let 𝒰 := {V : Set X | IsOpen V ∧ IsMeagre (s ∩ V)}
+  obtain ⟨t, htc, htu⟩ := eq_open_union_countable (fun V : 𝒰 ↦ V.val) fun V ↦ V.property.1
+  have hU : s.meagreOpen = ⋃ V ∈ t, V.val := by
+    rw [htu, meagreOpen_def, sUnion_eq_iUnion]
+  rw [hU, inter_iUnion₂]
+  exact isMeagre_biUnion htc fun V _ ↦ V.property.2
+
+end Set
+
+/-- Every open set meeting `s` in a meagre set is contained in `s.meagreOpen`. -/
+theorem IsOpen.subset_meagreOpen {s V : Set X} (hV : IsOpen V) (hm : IsMeagre (s ∩ V)) :
+    V ⊆ s.meagreOpen :=
+  subset_sUnion_of_mem ⟨hV, hm⟩
+
+/-- `s.meagreOpen` is the union of the basic open sets meeting `s` in a meagre set. -/
+theorem TopologicalSpace.IsTopologicalBasis.meagreOpen_eq_biUnion {b : Set (Set X)}
+    (hb : IsTopologicalBasis b) (s : Set X) :
+    s.meagreOpen = ⋃ V ∈ {V ∈ b | IsMeagre (s ∩ V)}, V := by
   refine Subset.antisymm ?_ ?_
   · intro x hx
-    obtain ⟨U, hU, hmU, hxU⟩ := mem_meagreOpen_iff.1 hx
+    obtain ⟨U, hU, hmU, hxU⟩ := Set.mem_meagreOpen_iff.1 hx
     obtain ⟨V, hVb, hxV, hVU⟩ := hb.exists_subset_of_mem_open hxU hU
     exact mem_biUnion ⟨hVb, hmU.mono (inter_subset_inter_right s hVU)⟩ hxV
-  · exact iUnion₂_subset fun V hV => subset_meagreOpen (hb.isOpen hV.1) hV.2
-
-/-- In a second-countable space, `s ∩ meagreOpen s` is meagre. -/
-theorem isMeagre_inter_meagreOpen [SecondCountableTopology X] (s : Set X) :
-    IsMeagre (s ∩ meagreOpen s) := by
-  obtain ⟨b, hbc, -, hb⟩ := TopologicalSpace.exists_countable_basis X
-  rw [meagreOpen_eq_biUnion_basis hb s, inter_iUnion₂]
-  exact isMeagre_biUnion (hbc.mono fun _ h => (Set.mem_ofPred_eq ▸ h).1) fun _ hV => hV.2
-
-/-- **Banach's category theorem** in a second-countable space: an arbitrary union of meagre open
-sets is meagre. -/
-theorem isMeagre_sUnion_of_isOpen [SecondCountableTopology X] {U : Set (Set X)}
-    (hU : ∀ V ∈ U, IsOpen V) (hm : ∀ V ∈ U, IsMeagre V) : IsMeagre (⋃₀ U) :=
-  (isMeagre_inter_meagreOpen (univ : Set X)).mono fun x hx => by
-    obtain ⟨V, hVU, hxV⟩ := mem_sUnion.1 hx
-    exact ⟨trivial, subset_meagreOpen (hU V hVU) (by simpa using hm V hVU) hxV⟩
+  · exact iUnion₂_subset fun V hV ↦ (hb.isOpen hV.1).subset_meagreOpen hV.2
 
 /-! ### The Baire envelope -/
 
-/-- The **Baire envelope** of `s`: the union of `(meagreOpen s)ᶜ` and `s`. -/
-def baireEnvelope (s : Set X) : Set X :=
-  (meagreOpen s)ᶜ ∪ s
+namespace Set
 
-/-- Unfolding lemma for `baireEnvelope`. -/
-theorem baireEnvelope_def (s : Set X) : baireEnvelope s = (meagreOpen s)ᶜ ∪ s :=
+/-- The **Baire envelope** of `s`: the union of `s.meagreOpenᶜ` and `s`. -/
+def baireEnvelope (s : Set X) : Set X :=
+  s.meagreOpenᶜ ∪ s
+
+/-- Unfolding lemma for `Set.baireEnvelope`. -/
+theorem baireEnvelope_def (s : Set X) : s.baireEnvelope = s.meagreOpenᶜ ∪ s :=
   (rfl)
 
-/-- The Baire envelope splits into the closed set `(meagreOpen s)ᶜ` and `s ∩ meagreOpen s`. -/
+/-- Membership characterization for `Set.baireEnvelope`. -/
+theorem mem_baireEnvelope_iff {s : Set X} {x : X} :
+    x ∈ s.baireEnvelope ↔ x ∉ s.meagreOpen ∨ x ∈ s := by
+  simp [baireEnvelope_def]
+
+/-- The Baire envelope splits into the closed set `s.meagreOpenᶜ` and `s ∩ s.meagreOpen`. -/
 theorem baireEnvelope_eq_compl_union_inter (s : Set X) :
-    baireEnvelope s = (meagreOpen s)ᶜ ∪ (s ∩ meagreOpen s) := by
-  ext x
-  simp only [baireEnvelope_def, mem_union, mem_compl_iff, mem_inter_iff]
-  tauto
+    s.baireEnvelope = s.meagreOpenᶜ ∪ (s ∩ s.meagreOpen) := by
+  rw [baireEnvelope_def, ← sdiff_compl, union_sdiff_self]
 
 /-- Every set is contained in its Baire envelope. -/
-theorem subset_baireEnvelope (s : Set X) : s ⊆ baireEnvelope s :=
+theorem subset_baireEnvelope (s : Set X) : s ⊆ s.baireEnvelope :=
   subset_union_right
 
 /-- The Baire envelope is monotone with respect to set inclusion. -/
 theorem baireEnvelope_mono : Monotone (baireEnvelope : Set X → Set X) :=
-  fun _ _ hst => union_subset_union (compl_subset_compl.2 (meagreOpen_anti hst)) hst
+  fun _ _ hst ↦ union_subset_union (compl_subset_compl.2 (meagreOpen_anti hst)) hst
 
 /-- The Baire envelope of the empty set is empty. -/
-@[simp]
-theorem baireEnvelope_empty : baireEnvelope (∅ : Set X) = ∅ := by
+theorem baireEnvelope_empty : (∅ : Set X).baireEnvelope = ∅ := by
   simp [baireEnvelope_def]
 
 /-- The Baire envelope of `s` is contained in the closure of `s`. -/
-theorem baireEnvelope_subset_closure (s : Set X) : baireEnvelope s ⊆ closure s := by
-  refine union_subset (fun x hx => ?_) subset_closure
+theorem baireEnvelope_subset_closure (s : Set X) : s.baireEnvelope ⊆ closure s := by
+  refine union_subset (fun x hx ↦ ?_) subset_closure
   by_contra hxc
-  have hsub : (closure s)ᶜ ⊆ meagreOpen s :=
-    subset_meagreOpen isClosed_closure.isOpen_compl <| by
-      have hempty : s ∩ (closure s)ᶜ = ∅ :=
-        eq_empty_of_forall_notMem fun y hy => hy.2 (subset_closure hy.1)
-      simp [hempty, IsMeagre]
+  have hsub : (closure s)ᶜ ⊆ s.meagreOpen :=
+    isClosed_closure.isOpen_compl.subset_meagreOpen <| by
+      simp [(disjoint_compl_right_iff_subset.2 subset_closure).inter_eq, IsMeagre]
   exact hx (hsub hxc)
 
 /-- The Baire envelope does not change `meagreOpen`. -/
 @[simp]
 theorem meagreOpen_baireEnvelope (s : Set X) :
-    meagreOpen (baireEnvelope s) = meagreOpen s := by
-  refine Subset.antisymm (meagreOpen_anti (subset_baireEnvelope s)) ?_
+    s.baireEnvelope.meagreOpen = s.meagreOpen := by
+  refine Subset.antisymm (meagreOpen_anti s.subset_baireEnvelope) ?_
   intro x hx
   obtain ⟨V, hV, hm, hxV⟩ := mem_meagreOpen_iff.1 hx
-  have hVsub : V ⊆ meagreOpen s := subset_meagreOpen hV hm
-  have heq : baireEnvelope s ∩ V = s ∩ V := by
-    ext y
-    simp only [baireEnvelope_def, mem_inter_iff, mem_union, mem_compl_iff]
-    exact ⟨fun ⟨hy, hyV⟩ => ⟨hy.resolve_left (not_not.2 (hVsub hyV)), hyV⟩,
-      fun ⟨hys, hyV⟩ => ⟨Or.inr hys, hyV⟩⟩
+  have hVsub : V ⊆ s.meagreOpen := hV.subset_meagreOpen hm
+  have heq : s.baireEnvelope ∩ V = s ∩ V := by
+    rw [baireEnvelope_def, union_inter_distrib_right,
+      (disjoint_compl_left_iff_subset.2 hVsub).inter_eq, empty_union]
   exact mem_meagreOpen_iff.2 ⟨V, hV, heq ▸ hm, hxV⟩
 
 /-- The Baire envelope is idempotent. -/
 @[simp]
 theorem baireEnvelope_baireEnvelope (s : Set X) :
-    baireEnvelope (baireEnvelope s) = baireEnvelope s := by
+    s.baireEnvelope.baireEnvelope = s.baireEnvelope := by
   rw [baireEnvelope_def, meagreOpen_baireEnvelope, baireEnvelope_def, ← union_assoc, union_self]
 
-/-- In a second-countable space, `baireEnvelope s` equals `(meagreOpen s)ᶜ` modulo meagre sets.
--/
-theorem baireEnvelope_residualEq_compl_meagreOpen [SecondCountableTopology X] (s : Set X) :
-    baireEnvelope s =ᵇ (meagreOpen s)ᶜ := by
-  rw [eventuallyEqSet_iff]
-  filter_upwards [isMeagre_inter_meagreOpen s] with x hx
-  simp only [mem_compl_iff, mem_inter_iff, not_and] at hx
-  rw [baireEnvelope_def, mem_union, mem_compl_iff]
-  exact ⟨fun h => h.elim id fun hxs => hx hxs, Or.inl⟩
+/-- In a hereditarily Lindelöf space, `s.baireEnvelope` equals `s.meagreOpenᶜ` modulo meagre
+sets. -/
+theorem baireEnvelope_residualEq_compl_meagreOpen [HereditarilyLindelofSpace X] (s : Set X) :
+    s.baireEnvelope =ᵇ s.meagreOpenᶜ := by
+  rw [baireEnvelope_eq_compl_union_inter]
+  simpa only [union_empty] using
+    EventuallyEqSet.rfl.union (eventuallyEqSet_empty.2 s.isMeagre_inter_meagreOpen)
 
-/-- In a second-countable space, the Baire envelope of any set has the Baire property. -/
-theorem baireMeasurableSet_baireEnvelope [SecondCountableTopology X] (s : Set X) :
-    BaireMeasurableSet (baireEnvelope s) :=
-  (isOpen_meagreOpen s).baireMeasurableSet.compl.congr
-    (baireEnvelope_residualEq_compl_meagreOpen s).symm
+/-- In a hereditarily Lindelöf space, the Baire envelope of any set has the Baire property. -/
+theorem baireMeasurableSet_baireEnvelope [HereditarilyLindelofSpace X] (s : Set X) :
+    BaireMeasurableSet s.baireEnvelope :=
+  s.isOpen_meagreOpen.baireMeasurableSet.compl.congr
+    s.baireEnvelope_residualEq_compl_meagreOpen.symm
+
+end Set
 
 /-- **Minimality of the Baire envelope modulo meagre sets** (Moschovakis DST 2H.4): if `t` has the
-Baire property and contains `s`, then `baireEnvelope s \ t` is meagre. -/
-theorem isMeagre_baireEnvelope_sdiff {s t : Set X} (ht : BaireMeasurableSet t) (hst : s ⊆ t) :
-    IsMeagre (baireEnvelope s \ t) := by
-  let S : Set X := (meagreOpen s)ᶜ \ t
-  have hSeq : baireEnvelope s \ t = S := by
-    ext x
-    simp only [baireEnvelope_def, S, Set.mem_sdiff, mem_union, mem_compl_iff]
-    exact ⟨fun ⟨h, hxt⟩ => ⟨h.resolve_right fun hs => hxt (hst hs), hxt⟩,
-      fun ⟨h, hxt⟩ => ⟨Or.inl h, hxt⟩⟩
+Baire property and contains `s`, then `s.baireEnvelope \ t` is meagre. -/
+theorem BaireMeasurableSet.isMeagre_baireEnvelope_sdiff {s t : Set X} (ht : BaireMeasurableSet t)
+    (hst : s ⊆ t) : IsMeagre (s.baireEnvelope \ t) := by
+  let S : Set X := s.meagreOpenᶜ \ t
+  have hSeq : s.baireEnvelope \ t = S := by
+    rw [Set.baireEnvelope_def, union_sdiff_distrib, sdiff_eq_empty.2 hst, union_empty]
   rw [hSeq]
-  have hSbm : BaireMeasurableSet S := (isOpen_meagreOpen s).baireMeasurableSet.compl.diff ht
+  have hSbm : BaireMeasurableSet S := s.isOpen_meagreOpen.baireMeasurableSet.compl.diff ht
   obtain ⟨G, hG, hSG⟩ := hSbm.residualEq_isOpen
-  have hGS : IsMeagre (G \ S) := by
-    rw [eventuallyEqSet_iff] at hSG
-    exact mem_of_superset hSG fun x hx h => h.2 (hx.2 h.1)
-  have hGsub : G ⊆ meagreOpen s :=
-    subset_meagreOpen hG <| mem_of_superset hGS fun x h ⟨hxs, hxG⟩ =>
-      h ⟨hxG, fun hxS => hxS.2 (hst hxs)⟩
-  have hSGm : IsMeagre (S \ G) := by
-    rw [eventuallyEqSet_iff] at hSG
-    exact mem_of_superset hSG fun x hx h => h.2 (hx.1 h.1)
-  exact mem_of_superset hSGm fun x h hxS => h ⟨hxS, fun hxG => hxS.1 (hGsub hxG)⟩
-
-end TauCeti
+  have hGS : IsMeagre (G \ S) :=
+    eventuallyEqSet_empty.1 <| by
+      simpa only [Set.sdiff_self] using (EventuallyEqSet.rfl (s := G)).diff hSG
+  have hGsub : G ⊆ s.meagreOpen :=
+    hG.subset_meagreOpen <|
+      IsMeagre.mono (s := G \ S) (t := s ∩ G)
+        (fun _ ⟨hxs, hxG⟩ ↦ ⟨hxG, fun hxS ↦ hxS.2 (hst hxs)⟩) hGS
+  have hSGm : IsMeagre (S \ G) :=
+    eventuallyEqSet_empty.1 <| by
+      simpa only [Set.sdiff_self] using hSG.diff (EventuallyEqSet.rfl (s := G))
+  exact IsMeagre.mono (s := S \ G) (t := S) (fun _ hxS ↦ ⟨hxS, fun hxG ↦ hxS.1 (hGsub hxG)⟩) hSGm
 
 /-- A closed set is equal to its own Baire envelope. -/
-theorem IsClosed.baireEnvelope_eq {X : Type*} [TopologicalSpace X] {s : Set X} (hs : IsClosed s) :
-    TauCeti.baireEnvelope s = s :=
-  Set.Subset.antisymm ((TauCeti.baireEnvelope_subset_closure s).trans_eq hs.closure_eq)
-    (TauCeti.subset_baireEnvelope s)
+@[simp]
+theorem IsClosed.baireEnvelope_eq {s : Set X} (hs : IsClosed s) : s.baireEnvelope = s :=
+  Subset.antisymm (s.baireEnvelope_subset_closure.trans_eq hs.closure_eq) s.subset_baireEnvelope
+
+/-- In a hereditarily Lindelöf space, a set whose Baire envelope exceeds it only by a meagre set
+has the Baire property. -/
+theorem IsMeagre.baireMeasurableSet_of_baireEnvelope_sdiff [HereditarilyLindelofSpace X]
+    {s : Set X} (hm : IsMeagre (s.baireEnvelope \ s)) : BaireMeasurableSet s := by
+  rw [← sdiff_sdiff_cancel_left s.subset_baireEnvelope]
+  exact s.baireMeasurableSet_baireEnvelope.diff hm.baireMeasurableSet
+
+/-! ### Banach's category theorem, Suslin closure, and projections of closed sets -/
 
 namespace TauCeti
 
-variable {X : Type*} [TopologicalSpace X]
+/-- **Banach's category theorem** in a hereditarily Lindelöf space: an arbitrary union of meagre
+open sets is meagre. -/
+theorem isMeagre_sUnion_of_isOpen [HereditarilyLindelofSpace X] {U : Set (Set X)}
+    (hU : ∀ V ∈ U, IsOpen V) (hm : ∀ V ∈ U, IsMeagre V) : IsMeagre (⋃₀ U) :=
+  (univ : Set X).isMeagre_inter_meagreOpen.mono fun x hx ↦ by
+    obtain ⟨V, hVU, hxV⟩ := mem_sUnion.1 hx
+    exact ⟨trivial, (hU V hVU).subset_meagreOpen (by simpa using hm V hVU) hxV⟩
 
-/-! ### Suslin closure and projections of closed sets -/
-
-omit [TopologicalSpace X] in
-/-- Recursive branch extraction: if `x ∈ A []` and every node containing `x` has a child
-containing `x`, then some infinite branch `y : ℕ → ℕ` has all its initial segments in `{s | x ∈
-A s}`. -/
-private theorem exists_branch_of_step {A : List ℕ → Set X} {x : X}
-    (h0 : x ∈ A []) (hstep : ∀ s : List ℕ, x ∈ A s → ∃ i : ℕ, x ∈ A (s ++ [i])) :
-    ∃ y : ℕ → ℕ, ∀ n : ℕ, x ∈ A (List.ofFn fun i : Fin n => y i) := by
-  let seq : ℕ → {s : List ℕ // x ∈ A s} :=
-    Nat.rec ⟨[], h0⟩ fun _ cur =>
-      ⟨cur.val ++ [(hstep cur.val cur.property).choose],
-        (hstep cur.val cur.property).choose_spec⟩
-  let y : ℕ → ℕ := fun n => (hstep (seq n).val (seq n).property).choose
-  have hval (n : ℕ) : (seq n).val = List.ofFn fun i : Fin n => y i := by
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      have hsucc : (seq (n + 1)).val = (seq n).val ++ [y n] := rfl
-      rw [hsucc, ih, List.ofFn_succ', List.concat_eq_append]
-  exact ⟨y, fun n => hval n ▸ (seq n).property⟩
-
-/-- In a second-countable space, if a family `F : List ℕ → Set X` refines at every step and every
-branch's intersection of closures lies in `F []`, then `baireEnvelope (F []) \ F []` is meagre. -/
-theorem isMeagre_baireEnvelope_sdiff_of_closure_suslin [SecondCountableTopology X]
-    {F : List ℕ → Set X}
-    (hcov : ∀ s, F s ⊆ ⋃ i : ℕ, F (s ++ [i]))
-    (hlim : ∀ y : ℕ → ℕ, (⋂ n : ℕ, closure (F (List.ofFn fun i : Fin n => y i))) ⊆ F []) :
-    IsMeagre (baireEnvelope (F []) \ F []) := by
-  let M : Set X := ⋃ s : List ℕ, baireEnvelope (F s) \ ⋃ i : ℕ, baireEnvelope (F (s ++ [i]))
-  have hM : IsMeagre M := isMeagre_iUnion fun s =>
-    isMeagre_baireEnvelope_sdiff
-      (BaireMeasurableSet.iUnion fun i => baireMeasurableSet_baireEnvelope (F (s ++ [i])))
-      ((hcov s).trans (iUnion_mono fun i => subset_baireEnvelope (F (s ++ [i]))))
-  refine mem_of_superset hM fun x hxM ⟨hx0, hxn⟩ => ?_
-  have hstep (s : List ℕ) (hxs : x ∈ baireEnvelope (F s)) :
-      ∃ i : ℕ, x ∈ baireEnvelope (F (s ++ [i])) := by
-    by_contra hno
-    exact hxM (mem_iUnion.2 ⟨s, hxs, by simpa [mem_iUnion] using hno⟩)
-  obtain ⟨y, hy⟩ := exists_branch_of_step (A := fun s => baireEnvelope (F s)) hx0 hstep
-  exact hxn (hlim y (mem_iInter.2 fun n => baireEnvelope_subset_closure _ (hy n)))
-
-/-- In a second-countable space, a set whose Baire envelope exceeds it only by a meagre set has
-the Baire property. -/
-theorem baireMeasurableSet_of_isMeagre_baireEnvelope_sdiff [SecondCountableTopology X] {s : Set X}
-    (hm : IsMeagre (baireEnvelope s \ s)) : BaireMeasurableSet s :=
-  (baireMeasurableSet_baireEnvelope s).congr <| by
-    rw [eventuallyEqSet_iff]
-    filter_upwards [hm] with x hx
-    exact ⟨fun h => by_contra fun hnot => hx ⟨h, hnot⟩, fun h => subset_baireEnvelope _ h⟩
-
-/-- Closure-limit form of Suslin's theorem for the Baire property. -/
-theorem baireMeasurableSet_of_closure_suslin [SecondCountableTopology X] {F : List ℕ → Set X}
-    (hcov : ∀ s, F s ⊆ ⋃ i : ℕ, F (s ++ [i]))
-    (hlim : ∀ y : ℕ → ℕ, (⋂ n : ℕ, closure (F (List.ofFn fun i : Fin n => y i))) ⊆ F []) :
-    BaireMeasurableSet (F []) :=
-  baireMeasurableSet_of_isMeagre_baireEnvelope_sdiff
-    (isMeagre_baireEnvelope_sdiff_of_closure_suslin hcov hlim)
-
-/-- **Nikodym's theorem**: in a second-countable space, the class of sets with the Baire property
-is closed under the Suslin operation. -/
-theorem baireMeasurableSet_suslin [SecondCountableTopology X] {B : List ℕ → Set X}
-    (hB : ∀ s, BaireMeasurableSet (B s)) :
-    BaireMeasurableSet (⋃ y : ℕ → ℕ, ⋂ n : ℕ, B (List.ofFn fun i : Fin n => y i)) := by
-  let A : List ℕ → Set X := fun s =>
-    ⋃ y ∈ {y : ℕ → ℕ | List.ofFn (fun i : Fin s.length => y i) = s},
-      ⋂ n : ℕ, B (List.ofFn fun i : Fin n => y i)
-  have hA_nil : A [] = ⋃ y : ℕ → ℕ, ⋂ n : ℕ, B (List.ofFn fun i : Fin n => y i) := by
-    ext x
-    simp [A]
+/-- **Nikodym's theorem**: in a hereditarily Lindelöf space, the class of sets with the Baire
+property is closed under the Souslin operation. -/
+theorem baireMeasurableSet_souslinOperation [HereditarilyLindelofSpace X] {B : List ℕ → Set X}
+    (hB : ∀ s ≠ [], BaireMeasurableSet (B s)) :
+    BaireMeasurableSet (souslinOperation B) := by
+  let B' : List ℕ → Set X := fun s ↦ if s = [] then univ else B s
+  have hB' (s : List ℕ) : BaireMeasurableSet (B' s) := by
+    by_cases hs : s = []
+    · simp [B', hs, isOpen_univ.baireMeasurableSet]
+    · simpa [B', hs] using hB s hs
+  have hcongr : souslinOperation B = souslinOperation B' :=
+    souslinOperation_congr fun s hs ↦ by simp [B', hs]
+  let A : List ℕ → Set X := fun s ↦
+    ⋃ y ∈ PiNat.wordCylinder s, ⋂ n : ℕ, B' (List.ofFn fun i : Fin (n + 1) ↦ y i)
+  have hA_nil : A [] = souslinOperation B' := by
+    simp [A, souslinOperation_def]
   have hA_cov (s : List ℕ) : A s ⊆ ⋃ i : ℕ, A (s ++ [i]) := by
-    intro x hx
-    obtain ⟨y, hy, hxB⟩ := mem_iUnion₂.1 hx
-    refine mem_iUnion.2 ⟨y s.length, mem_iUnion₂.2 ⟨y, ?_, hxB⟩⟩
-    rw [mem_ofPred_eq, List.length_append, List.length_singleton, List.ofFn_succ',
-      List.concat_eq_append]
-    exact congrArg (· ++ [y s.length]) hy
-  have hA_sub (s : List ℕ) : A s ⊆ B s := by
-    intro x hx
-    obtain ⟨y, hy, hxB⟩ := mem_iUnion₂.1 hx
-    have h := mem_iInter.1 hxB s.length
-    rwa [hy] at h
+    simp only [A, ← PiNat.iUnion_wordCylinder_append_singleton s, biUnion_iUnion]
+    exact Subset.rfl
+  have hA_sub (s : List ℕ) : A s ⊆ B' s := by
+    cases s with
+    | nil => simp [B']
+    | cons a t =>
+      rintro x hx
+      obtain ⟨y, hy, hxB⟩ := mem_iUnion₂.1 hx
+      have h := mem_iInter.1 hxB t.length
+      have hof : (List.ofFn fun i : Fin (t.length + 1) ↦ y i) = a :: t :=
+        List.ext_getElem (by simp) fun i hi _ ↦ by
+          rw [List.getElem_ofFn]
+          exact PiNat.mem_wordCylinder_iff.1 hy i (by simpa using hi)
+      rwa [hof] at h
   let M : Set X :=
-    (⋃ s : List ℕ, baireEnvelope (A s) \ ⋃ i : ℕ, baireEnvelope (A (s ++ [i]))) ∪
-      (⋃ s : List ℕ, baireEnvelope (A s) \ B s)
+    (⋃ s : List ℕ, (A s).baireEnvelope \ ⋃ i : ℕ, (A (s ++ [i])).baireEnvelope) ∪
+      (⋃ s : List ℕ, (A s).baireEnvelope \ B' s)
   have hM : IsMeagre M :=
-    (isMeagre_iUnion fun s => isMeagre_baireEnvelope_sdiff
-      (BaireMeasurableSet.iUnion fun i => baireMeasurableSet_baireEnvelope (A (s ++ [i])))
-      ((hA_cov s).trans (iUnion_mono fun i => subset_baireEnvelope (A (s ++ [i]))))).union
-    (isMeagre_iUnion fun s => isMeagre_baireEnvelope_sdiff (hB s) (hA_sub s))
-  rw [← hA_nil]
-  refine baireMeasurableSet_of_isMeagre_baireEnvelope_sdiff <|
-    mem_of_superset hM fun x hxM ⟨hx0, hxn⟩ => ?_
-  have hstep (s : List ℕ) (hxs : x ∈ baireEnvelope (A s)) :
-      ∃ i : ℕ, x ∈ baireEnvelope (A (s ++ [i])) := by
+    (isMeagre_iUnion fun s ↦
+      (BaireMeasurableSet.iUnion fun i ↦
+        (A (s ++ [i])).baireMeasurableSet_baireEnvelope).isMeagre_baireEnvelope_sdiff
+        ((hA_cov s).trans (iUnion_mono fun i ↦ (A (s ++ [i])).subset_baireEnvelope))).union
+    (isMeagre_iUnion fun s ↦ (hB' s).isMeagre_baireEnvelope_sdiff (hA_sub s))
+  rw [hcongr, ← hA_nil]
+  refine IsMeagre.baireMeasurableSet_of_baireEnvelope_sdiff <|
+    hM.mono fun x ⟨hx0, hxn⟩ ↦ ?_
+  by_contra hxM
+  have hstep (s : List ℕ) (hxs : x ∈ (A s).baireEnvelope) :
+      ∃ i : ℕ, x ∈ (A (s ++ [i])).baireEnvelope := by
     by_contra hno
     exact hxM (Or.inl (mem_iUnion.2 ⟨s, hxs, by simpa [mem_iUnion] using hno⟩))
-  obtain ⟨y, hy⟩ := exists_branch_of_step (A := fun s => baireEnvelope (A s)) hx0 hstep
-  have hxy : x ∈ ⋂ n : ℕ, B (List.ofFn fun i : Fin n => y i) :=
-    mem_iInter.2 fun n => by_contra fun hnot => hxM (Or.inr (mem_iUnion.2 ⟨_, hy n, hnot⟩))
-  exact hxn (hA_nil.symm ▸ mem_iUnion.2 ⟨y, hxy⟩)
+  obtain ⟨y, hy⟩ := List.exists_forall_ofFn (P := fun s ↦ x ∈ (A s).baireEnvelope) hx0 hstep
+  have hxy : x ∈ ⋂ n : ℕ, B' (List.ofFn fun i : Fin (n + 1) ↦ y i) :=
+    mem_iInter.2 fun n ↦ by_contra fun hnot ↦ hxM (Or.inr (mem_iUnion.2 ⟨_, hy (n + 1), hnot⟩))
+  exact hxn (hA_nil.symm ▸ mem_souslinOperation_iff.2 ⟨y, fun n ↦ mem_iInter.1 hxy n⟩)
+
+/-- Closure-limit form of Souslin's theorem for the Baire property: in a hereditarily Lindelöf
+space, if each `F s` is covered by its immediate children `F (s ++ [i])` and every branch's
+intersection of closures lies in `F []`, then `F []` has the Baire property. -/
+theorem baireMeasurableSet_of_closure_suslin [HereditarilyLindelofSpace X] {F : List ℕ → Set X}
+    (hcov : ∀ s, F s ⊆ ⋃ i : ℕ, F (s ++ [i]))
+    (hlim : ∀ y : ℕ → ℕ, (⋂ n : ℕ, closure (F (List.ofFn fun i : Fin n ↦ y i))) ⊆ F []) :
+    BaireMeasurableSet (F []) := by
+  have hF_eq : F [] = closure (F []) ∩ souslinOperation (fun s ↦ closure (F s)) := by
+    refine Subset.antisymm (fun x hx ↦ ?_) ?_
+    · obtain ⟨y, hy⟩ := List.exists_forall_ofFn (P := fun s ↦ x ∈ F s) hx fun s hxs ↦
+        mem_iUnion.1 (hcov s hxs)
+      exact ⟨subset_closure hx,
+        mem_souslinOperation_iff.2 ⟨y, fun n ↦ subset_closure (hy (n + 1))⟩⟩
+    · rw [souslinOperation_def, inter_iUnion]
+      refine iUnion_subset fun y ↦ ?_
+      have h0 : closure (F (List.ofFn fun i : Fin 0 ↦ y i)) = closure (F []) := rfl
+      rw [← h0, inter_iInter_nat_succ (fun n ↦ closure (F (List.ofFn fun i : Fin n ↦ y i)))]
+      exact hlim y
+  rw [hF_eq]
+  have hcl (s : List ℕ) : BaireMeasurableSet (closure (F s)) := by
+    simpa only [compl_compl] using isClosed_closure.isOpen_compl.baireMeasurableSet.compl
+  exact (hcl []).inter (baireMeasurableSet_souslinOperation fun s _ ↦ hcl s)
+
+/-- In a hereditarily Lindelöf space, if each `F s` is covered by its immediate children
+`F (s ++ [i])` and every branch's intersection of closures lies in `F []`, then
+`(F []).baireEnvelope \ F []` is meagre. -/
+theorem isMeagre_baireEnvelope_sdiff_of_closure_suslin [HereditarilyLindelofSpace X]
+    {F : List ℕ → Set X}
+    (hcov : ∀ s, F s ⊆ ⋃ i : ℕ, F (s ++ [i]))
+    (hlim : ∀ y : ℕ → ℕ, (⋂ n : ℕ, closure (F (List.ofFn fun i : Fin n ↦ y i))) ⊆ F []) :
+    IsMeagre ((F []).baireEnvelope \ F []) :=
+  (baireMeasurableSet_of_closure_suslin hcov hlim).isMeagre_baireEnvelope_sdiff Subset.rfl
 
 end TauCeti
 
-/-- In a second-countable space `X`, the projection of any closed subset of `X × (ℕ → ℕ)` onto `X`
-has the Baire property (Moschovakis DST 2H.5). -/
+/-- In a hereditarily Lindelöf space `X`, the projection of any closed subset of `X × (ℕ → ℕ)`
+onto `X` has the Baire property (Moschovakis DST 2H.5). -/
 theorem IsClosed.baireMeasurableSet_image_fst {X : Type*} [TopologicalSpace X]
-    [SecondCountableTopology X] {F : Set (X × (ℕ → ℕ))} (hF : IsClosed F) :
+    [HereditarilyLindelofSpace X] {F : Set (X × (ℕ → ℕ))} (hF : IsClosed F) :
     BaireMeasurableSet (Prod.fst '' F) := by
-  let A : List ℕ → Set X := fun s =>
-    Prod.fst '' (F ∩ (univ ×ˢ {y : ℕ → ℕ | List.ofFn (fun i : Fin s.length => y i) = s}))
+  let A : List ℕ → Set X := fun s ↦ Prod.fst '' (F ∩ (univ ×ˢ PiNat.wordCylinder s))
   have hA_nil : A [] = Prod.fst '' F := by
-    ext x
     simp [A]
   have hA_cov (s : List ℕ) : A s ⊆ ⋃ i : ℕ, A (s ++ [i]) := by
-    rintro x ⟨⟨x', y⟩, ⟨hpF, -, hy⟩, rfl⟩
-    refine mem_iUnion.2 ⟨y s.length, (x', y), ⟨hpF, trivial, ?_⟩, rfl⟩
-    rw [mem_ofPred_eq, List.length_append, List.length_singleton, List.ofFn_succ',
-      List.concat_eq_append]
-    exact congrArg (· ++ [y s.length]) hy
+    simp only [A, ← PiNat.iUnion_wordCylinder_append_singleton s, prod_iUnion, inter_iUnion,
+      image_iUnion]
+    exact Subset.rfl
   have hA_lim (y : ℕ → ℕ) :
-      (⋂ n : ℕ, closure (A (List.ofFn fun i : Fin n => y i))) ⊆ A [] := by
+      (⋂ n : ℕ, closure (A (List.ofFn fun i : Fin n ↦ y i))) ⊆ A [] := by
     intro x hx
     rw [hA_nil]
     refine ⟨(x, y), ?_, rfl⟩
     rw [← hF.closure_eq, mem_closure_iff]
     intro W hW hxyW
     obtain ⟨U, V, hU, hV, hxU, hyV, hUV⟩ := isOpen_prod_iff.1 hW x y hxyW
-    obtain ⟨_, ⟨z, n, rfl⟩, hyz, hsubV⟩ :=
-      (PiNat.isTopologicalBasis_cylinders (fun _ : ℕ => ℕ)).exists_subset_of_mem_open hyV hV
-    have hcyl : PiNat.cylinder z n = PiNat.cylinder y n :=
-      (PiNat.mem_cylinder_iff_eq.1 hyz).symm
-    have hxn : x ∈ closure (A (List.ofFn fun i : Fin n => y i)) := mem_iInter.1 hx n
+    obtain ⟨w, hyw, hwV⟩ := PiNat.exists_wordCylinder_subset_of_mem_nhds (hV.mem_nhds hyV)
+    have hweq : w = List.ofFn fun i : Fin w.length ↦ y i :=
+      List.ext_getElem (by simp) fun i hi _ ↦ by
+        simpa using (PiNat.mem_wordCylinder_iff.1 hyw i hi).symm
+    have hxn : x ∈ closure (A w) := hweq ▸ mem_iInter.1 hx w.length
     obtain ⟨x', hx'U, ⟨⟨x'', y'⟩, ⟨hpF, -, hy'⟩, rfl⟩⟩ := mem_closure_iff.1 hxn U hU hxU
-    refine ⟨(x'', y'), hUV ⟨hx'U, hsubV ?_⟩, hpF⟩
-    rw [hcyl, PiNat.mem_cylinder_iff]
-    have hy'' := by simpa [List.length_ofFn, List.ofFn_inj, funext_iff] using hy'
-    exact fun i hi => hy'' ⟨i, hi⟩
+    exact ⟨(x'', y'), hUV ⟨hx'U, hwV hy'⟩, hpF⟩
   rw [← hA_nil]
   exact TauCeti.baireMeasurableSet_of_closure_suslin hA_cov hA_lim

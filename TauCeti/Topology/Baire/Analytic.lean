@@ -7,15 +7,16 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.Topology.Baire.BaireMeasurable
+public import Mathlib.Topology.Compactness.Lindelof
 import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 import TauCeti.Topology.Baire.Envelope
 
 /-!
 # The Baire property of analytic and coanalytic sets
 
-In a second-countable Hausdorff space — in particular, in any Polish space — every analytic set
-has the property of Baire (`MeasureTheory.AnalyticSet.baireMeasurableSet`), and therefore so does
-every coanalytic set (`MeasureTheory.AnalyticSet.baireMeasurableSet_of_compl`).
+In a hereditarily Lindelöf Hausdorff space — in particular, in any Polish space — every analytic
+set has the property of Baire (`MeasureTheory.AnalyticSet.baireMeasurableSet`), and therefore so
+does every coanalytic set (`MeasureTheory.AnalyticSet.baireMeasurableSet_of_compl`).
 
 A nonempty analytic set is the range of a continuous map `f : (ℕ → ℕ) → X` from Baire space; its
 graph `{(x, y) | x = f y}` is closed in `X × (ℕ → ℕ)` because `X` is Hausdorff, and its first
@@ -23,10 +24,10 @@ projection is the set itself, to which `IsClosed.baireMeasurableSet_image_fst` a
 
 ## Main results
 
-* `MeasureTheory.AnalyticSet.baireMeasurableSet`: every analytic subset of a second-countable
+* `MeasureTheory.AnalyticSet.baireMeasurableSet`: every analytic subset of a hereditarily Lindelöf
   Hausdorff space has the Baire property.
 * `MeasureTheory.AnalyticSet.baireMeasurableSet_of_compl`: every coanalytic subset of a
-  second-countable Hausdorff space has the Baire property.
+  hereditarily Lindelöf Hausdorff space has the Baire property.
 
 ## References
 
@@ -41,10 +42,11 @@ open Set
 
 namespace MeasureTheory
 
-/-- **Lusin–Sierpiński / Nikodym theorem**: every analytic subset of a second-countable Hausdorff
-space has the Baire property (Moschovakis DST 2H.5). -/
-theorem AnalyticSet.baireMeasurableSet {X : Type*} [TopologicalSpace X] [SecondCountableTopology X]
-    [T2Space X] {s : Set X} (hs : AnalyticSet s) : BaireMeasurableSet s := by
+/-- **Lusin–Sierpiński / Nikodym theorem**: every analytic subset of a hereditarily Lindelöf
+Hausdorff space has the Baire property (Moschovakis DST 2H.5). -/
+theorem AnalyticSet.baireMeasurableSet {X : Type*} [TopologicalSpace X]
+    [HereditarilyLindelofSpace X] [T2Space X] {s : Set X} (hs : AnalyticSet s) :
+    BaireMeasurableSet s := by
   by_cases hne : s.Nonempty
   · obtain ⟨f, hf, rfl⟩ := hs.exists_nat_nat_continuous_range_eq hne
     let F : Set (X × (ℕ → ℕ)) := {p | p.1 = f p.2}
@@ -57,9 +59,9 @@ theorem AnalyticSet.baireMeasurableSet {X : Type*} [TopologicalSpace X] [SecondC
   · rw [not_nonempty_iff_eq_empty.1 hne]
     exact isOpen_empty.baireMeasurableSet
 
-/-- Every coanalytic subset of a second-countable Hausdorff space has the Baire property. -/
+/-- Every coanalytic subset of a hereditarily Lindelöf Hausdorff space has the Baire property. -/
 theorem AnalyticSet.baireMeasurableSet_of_compl {X : Type*} [TopologicalSpace X]
-    [SecondCountableTopology X] [T2Space X] {s : Set X} (hs : AnalyticSet sᶜ) :
+    [HereditarilyLindelofSpace X] [T2Space X] {s : Set X} (hs : AnalyticSet sᶜ) :
     BaireMeasurableSet s :=
   hs.baireMeasurableSet.of_compl
 

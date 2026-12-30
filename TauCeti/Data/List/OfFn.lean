@@ -47,6 +47,9 @@ A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly
 the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
 (`List.ofFn_eq_iff_prefix_ofFn`). In particular the words of the first `m` and of the first `n ≥ m`
 terms of `ω` are comparable (`List.ofFn_prefix_ofFn`).
+
+Any predicate on lists that holds at `[]` and is closed under some one-element extension holds
+along all finite prefixes of some infinite sequence (`List.exists_forall_ofFn`).
 -/
 
 public section
@@ -272,5 +275,24 @@ theorem eraseIdx_ofFn {α : Type*} {n : ℕ} (f : Fin (n + 1) → α) (i : Fin (
   rw [getElem_eraseIdx]
   simp only [List.getElem_ofFn, Fin.succAbove, Fin.lt_def]
   split_ifs <;> simp_all
+
+/-- If a predicate `P` on lists holds on `[]` and every list satisfying `P` has a one-element
+extension satisfying `P`, then there is an infinite sequence whose finite prefixes all satisfy
+`P`. -/
+theorem exists_forall_ofFn {P : List α → Prop} (h0 : P [])
+    (hstep : ∀ s : List α, P s → ∃ a : α, P (s ++ [a])) :
+    ∃ y : ℕ → α, ∀ n : ℕ, P (ofFn fun i : Fin n ↦ y i) := by
+  let seq : ℕ → {s : List α // P s} :=
+    Nat.rec ⟨[], h0⟩ fun _ cur ↦
+      ⟨cur.val ++ [(hstep cur.val cur.property).choose],
+        (hstep cur.val cur.property).choose_spec⟩
+  let y : ℕ → α := fun n ↦ (hstep (seq n).val (seq n).property).choose
+  have hval (n : ℕ) : (seq n).val = ofFn fun i : Fin n ↦ y i := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      have hsucc : (seq (n + 1)).val = (seq n).val ++ [y n] := rfl
+      rw [hsucc, ih, ofFn_succ', concat_eq_append]
+  exact ⟨y, fun n ↦ hval n ▸ (seq n).property⟩
 
 end List
