@@ -39,7 +39,7 @@ theorem mem_ellipsoid {a θ : ι → ℝ} {C : ℝ} :
     θ ∈ ellipsoid a C ↔ ∑' j, ENNReal.ofReal (a j ^ 2 * θ j ^ 2) ≤ ENNReal.ofReal (C ^ 2) :=
   Iff.rfl
 
-/-- An ellipsoid is measurable. -/
+/-- A weighted ellipsoid is measurable when the index type is countable. -/
 @[measurability]
 theorem measurableSet_ellipsoid [Countable ι] (a : ι → ℝ) (C : ℝ) : MeasurableSet (ellipsoid a C) :=
   measurableSet_le (Measurable.tsum fun j ↦ by fun_prop) measurable_const
