@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.QuotientAddGroup
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 
 /-!
@@ -37,6 +38,8 @@ short complex of bundled representations of a group in one universe. The explici
 * `TauCeti.ContCohomology.TopologicalShortExact`: the exact sequences above.
 * `TauCeti.ContCohomology.TopologicalShortExact.ofNSMul`: the sequence `0 → M → M → N → 0` with
   first map multiplication by `n`, for `M` compact and `N` discrete.
+* `TauCeti.ContCohomology.TopologicalShortExact.ofDiscreteQuotient`: the sequence
+  `0 → ker q → B → C → 0` of a continuous surjection `q` onto a discrete module `C`.
 * `TauCeti.ContCohomology.TopologicalShortExact.explicitDelta1`: the connecting map.
 
 ## Main results
@@ -157,6 +160,38 @@ theorem ofNSMul_incl_apply (m : M) : (ofNSMul n hn q hq hqs hker).incl m = n •
 theorem ofNSMul_proj : (ofNSMul n hn q hq hqs hker).proj = q := (rfl)
 
 end OfNSMul
+
+/-- **The sequence of a discrete quotient**: `0 → ker q → B → C → 0`, for a continuous equivariant
+surjection `q` of a topological `G`-module `B` onto a discrete `G`-module `C`. -/
+def ofDiscreteQuotient {G : Type*} [Monoid G]
+    {B : Type*} [AddCommGroup B] [TopologicalSpace B] [DistribMulAction G B]
+    {C : Type*} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
+    (q : B →+[G] C) (hq : Continuous q) (hqs : Function.Surjective q) :
+    TopologicalShortExact G (q : B →+ C).ker B C where
+  incl := q.kerSubtype
+  proj := q
+  isEmbedding_incl := by simpa [funext q.kerSubtype_apply] using IsEmbedding.subtypeVal
+  continuous_proj := hq
+  exact := by
+    rw [funext q.kerSubtype_apply]
+    exact (q : B →+ C).toIntLinearMap.exact_subtype_ker_map
+  exists_continuous_section :=
+    ⟨Function.surjInv hqs, continuous_of_discreteTopology, Function.surjInv_eq hqs⟩
+
+section OfDiscreteQuotient
+
+variable {G : Type*} [Monoid G]
+  {B : Type*} [AddCommGroup B] [TopologicalSpace B] [DistribMulAction G B]
+  {C : Type*} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
+  (q : B →+[G] C) (hq : Continuous q) (hqs : Function.Surjective q)
+
+@[simp]
+theorem ofDiscreteQuotient_incl : (ofDiscreteQuotient q hq hqs).incl = q.kerSubtype := (rfl)
+
+@[simp]
+theorem ofDiscreteQuotient_proj : (ofDiscreteQuotient q hq hqs).proj = q := (rfl)
+
+end OfDiscreteQuotient
 
 section Delta
 

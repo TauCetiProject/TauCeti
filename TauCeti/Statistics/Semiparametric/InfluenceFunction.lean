@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 public import TauCeti.Statistics.Semiparametric.ModelPaths
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import TauCeti.Analysis.InnerProductSpace.Projection.Inner
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
 # Pathwise derivatives and efficient influence functions
@@ -23,6 +24,15 @@ tangent space. It depends only on the parameter values along the paths, by
 `HasPathwiseDerivative.efficientInfluence_eq`. Projecting any influence function onto the tangent
 space recovers it. The discarded component is orthogonal to the tangent space, which gives the
 Pythagorean identity for squared norms and the Loewner lower bound on second-moment matrices.
+
+## Main results
+
+* `TauCeti.PathFamily.efficientInfluence_eq_of_hasDerivWithinAt` identifies the canonical
+  gradient of a scalar parameter from its right derivatives along the paths.
+* `MeasureTheory.Measure.efficientInfluence_eq_of_hasDerivWithinAt_tiltPath`: a real functional of
+  measures whose right derivative along every bounded tilt in a direction `g` is `∫ φ g dP`, for
+  some `φ ∈ L²₀(P)`, is pathwise differentiable along the bounded tilts with canonical gradient
+  `φ`.
 
 ## References
 
@@ -162,6 +172,36 @@ theorem HasPathwiseDerivative.efficientInfluence_eq
   rw [h₂.apply_score_eq h₁ i]
   exact isInfluenceFunction_iff.mp (isInfluenceFunction_efficientInfluence F ψ') i j
 
+/-- If a tangent vector represents the right derivatives of a scalar parameter along all
+paths by inner products with the scores, the parameter is pathwise differentiable and this
+vector is its canonical gradient. -/
+theorem PathFamily.efficientInfluence_eq_of_hasDerivWithinAt (F : PathFamily 𝓜 P ν ι)
+    {value : ι → ℝ → ℝ} {φ : Lp ℝ 2 P} (hφmem : φ ∈ F.tangentSpace)
+    (h : ∀ i, HasDerivWithinAt (value i) ⟪φ, F.score i⟫_ℝ (Ici 0) 0) :
+    (∃ ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ (Fin 1), HasPathwiseDerivative F
+      (fun i t ↦ WithLp.toLp 2 fun _ ↦ value i t) ψ') ∧
+    ∀ ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ (Fin 1), HasPathwiseDerivative F
+        (fun i t ↦ WithLp.toLp 2 fun _ ↦ value i t) ψ' →
+      efficientInfluence F ψ' 0 = φ := by
+  -- the embedding `r ↦ (r)` of `ℝ` into `ℝ¹`
+  let L : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) :=
+    (PiLp.equivOfUnique 2 ℝ (fun _ : Fin 1 ↦ ℝ)).symm.toContinuousLinearMap
+  have hL r : L r = WithLp.toLp 2 fun _ ↦ r := by
+    ext i
+    simp [L, uniqueElim_const]
+  let ψ₀ : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ (Fin 1) := L ∘L innerSL ℝ φ
+  have hder : HasPathwiseDerivative F
+      (fun i t ↦ WithLp.toLp 2 fun _ ↦ value i t) ψ₀ := by
+    refine hasPathwiseDerivative_iff.mpr fun i ↦ ?_
+    rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply]
+    simpa only [Function.comp_def, hL] using L.hasFDerivAt.comp_hasDerivWithinAt 0 (h i)
+  have heff : efficientInfluence F ψ₀ = fun _ ↦ φ :=
+    (IsInfluenceFunction.eq_efficientInfluence (isInfluenceFunction_iff.mpr fun _ _ ↦ by
+      rw [ContinuousLinearMap.comp_apply, hL, innerSL_apply_apply, PiLp.toLp_apply])
+      fun _ ↦ hφmem).symm
+  refine ⟨⟨ψ₀, hder⟩, fun ψ' hψ' ↦ ?_⟩
+  rw [hψ'.efficientInfluence_eq hder, heff]
+
 /-- The squared norm of any influence function coordinate decomposes into the squared norm
 of the canonical gradient coordinate and that of the orthogonal residual. -/
 theorem norm_sq_eq_efficientInfluence_add (hφ : IsInfluenceFunction F ψ' φ) (j : κ) :
@@ -229,3 +269,43 @@ theorem isLUB_cramerRao_efficientInfluence (F : PathFamily 𝓜 P ν ι)
   exact IsGreatest.isLUB ⟨hmem, fun _ ⟨g, _, hg, hr⟩ ↦ hr ▸ hupper g hg⟩
 
 end TauCeti
+
+open TauCeti Filter
+
+namespace MeasureTheory.Measure
+
+variable {X : Type*} [MeasurableSpace X]
+
+/-- **Canonical gradients along the bounded tilts.** Let `T` be a real functional of measures
+and `φ ∈ L²₀(P)` for a probability measure `P`. Suppose that along every bounded tilt
+`dP_t = (1 + t g) dP`, in a bounded measurable direction `g` with `|g| ≤ C` and `∫ g dP = 0`, the
+value `T P_t` has right derivative `∫ φ g dP` at `t = 0`. Then the bounded tilts in all such
+directions form a path family in the nonparametric model along which `T` is pathwise
+differentiable, and the canonical gradient of every pathwise derivative is `φ`. -/
+theorem efficientInfluence_eq_of_hasDerivWithinAt_tiltPath (P : Measure X)
+    [IsProbabilityMeasure P] (T : Measure X → ℝ) {φ : Lp ℝ 2 P} (hφ : φ ∈ P.meanZeroL2 ℝ)
+    (hT : ∀ (g : X → ℝ) (C : ℝ), Measurable g → (∀ x, |g x| ≤ C) → ∫ x, g x ∂P = 0 →
+      HasDerivWithinAt (fun t ↦ T (tiltPath P g C t)) (∫ x, φ x * g x ∂P) (Ici 0) 0) :
+    ∃ F : PathFamily univ P P
+        {p : (X → ℝ) × ℝ // Measurable p.1 ∧ (∀ x, |p.1 x| ≤ p.2) ∧ ∫ x, p.1 x ∂P = 0},
+      (∀ i t, F.path i t = tiltPath P i.val.1 i.val.2 t) ∧
+      (∃ ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ (Fin 1), HasPathwiseDerivative F
+        (fun i t ↦ WithLp.toLp 2 fun _ ↦ T (F.path i t)) ψ') ∧
+      ∀ ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ (Fin 1), HasPathwiseDerivative F
+          (fun i t ↦ WithLp.toLp 2 fun _ ↦ T (F.path i t)) ψ' →
+        efficientInfluence F ψ' 0 = φ := by
+  let F := PathFamily.nonparametricTilts P
+  have hφmem : φ ∈ F.tangentSpace := by
+    rw [← ClosedSubmodule.mem_toSubmodule_iff,
+      PathFamily.toSubmodule_tangentSpace_nonparametricTilts]
+    exact hφ
+  refine ⟨F, PathFamily.nonparametricTilts_path P,
+    F.efficientInfluence_eq_of_hasDerivWithinAt (value := fun i t ↦ T (F.path i t)) hφmem ?_⟩
+  intro i
+  have hin : ⟪φ, F.score i⟫_ℝ = ∫ x, φ x * i.val.1 x ∂P :=
+    L2.inner_eq_integral_mul (PathFamily.nonparametricTilts_score P i)
+  rw [hin]
+  simp_rw [F, PathFamily.nonparametricTilts_path]
+  exact hT i.val.1 i.val.2 i.property.1 i.property.2.1 i.property.2.2
+
+end MeasureTheory.Measure

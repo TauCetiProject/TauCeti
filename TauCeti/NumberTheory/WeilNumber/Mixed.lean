@@ -68,8 +68,12 @@ exactly when its inverse is, and, for `r ≠ 0` and `0 ≤ q`, exactly when its 
 * `TauCeti.isMixed_iff_of_mul_eq_one`, `TauCeti.isPure_iff_of_mul_eq_one`,
   `TauCeti.weightMultiset_of_mul_eq_one`: inverses.
 * `TauCeti.isMixed_pow_iff`, `TauCeti.weightMultiset_pow`: powers, with `q` replaced by `q ^ r`.
+* `TauCeti.IsMixed.of_pow_left`: mixedness relative to `q ^ r`, for `r ≠ 0` and `0 ≤ q`, implies
+  mixedness relative to `q`.
 * `TauCeti.sum_weightMultiset_eq_map_aroots_prod_charpoly`: the weights of finitely many
   endomorphisms together, from the product of their characteristic polynomials.
+* `TauCeti.IsMixed.le_iSup_inf_weightPart`: a stable subspace is the sum of its intersections with
+  the weight parts.
 * `TauCeti.IsMixed.subquotient_map`: mixedness passes to subquotients.
 * `TauCeti.isMixed_iff_forall_isMixed_gradedPiece_map`,
   `TauCeti.weightMultiset_eq_sum_weightMultiset_gradedPiece_map`: finite filtrations; and
@@ -194,6 +198,19 @@ theorem IsMixed.of_injective (h : IsMixed q F) {i : V₁ →ₗ[K] V} (hi : Func
     (hF : F ∘ₗ i = i ∘ₗ F₁) : IsMixed q F₁ :=
   h.of_charpoly_dvd (LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp F₁ F i hi hF.symm)
 
+/-- A subspace stable under a mixed endomorphism `F` is the sum of its intersections with the weight
+parts of `F`. -/
+theorem IsMixed.le_iSup_inf_weightPart (h : IsMixed q F) {U : Submodule K V}
+    (hU : U ≤ U.comap F) : U ≤ ⨆ n, U ⊓ weightPart q n F := by
+  have hcomp : F ∘ₗ U.subtype = U.subtype ∘ₗ F.restrict hU := by ext; simp
+  have htop := iSup_weightPart_eq_top fun _ ↦
+    (h.of_injective U.injective_subtype hcomp).exists_isWeilNumber_of_mem_aroots
+  calc U = (⨆ n, weightPart q n (F.restrict hU)).map U.subtype := by
+        rw [htop, Submodule.map_top, Submodule.range_subtype]
+    _ ≤ ⨆ n, U ⊓ weightPart q n F := by
+        rw [Submodule.map_iSup]
+        exact iSup_mono fun n ↦ le_inf (U.map_subtype_le _) (U.subtype.map_weightPart_le hcomp)
+
 /-- If a surjective linear map `π` carries a mixed endomorphism `F` onto `F₂`, then `F₂` is
 mixed. -/
 theorem IsMixed.of_surjective (h : IsMixed q F) {π : V →ₗ[K] V₂} (hπ : Function.Surjective π)
@@ -293,6 +310,14 @@ theorem isMixed_pow_iff {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) :
   rw [IsMixed, IsMixed, LinearMap.aroots_charpoly_pow F (IsAlgClosed.splits _),
     Multiset.forall_mem_map_iff]
   simp only [isWeilNumber_pow_iff hr hq]
+
+/-- An endomorphism that is mixed relative to a power `q ^ r`, with `r ≠ 0` and `0 ≤ q`, is
+mixed relative to `q`: a weight `n` relative to `q ^ r` is the weight `r * n` relative to `q`. The
+converse fails, because a weight relative to `q` need not be divisible by `r`. -/
+theorem IsMixed.of_pow_left {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) (h : IsMixed (q ^ r) F) :
+    IsMixed q F := fun α hα ↦
+  have ⟨n, hn⟩ := h α hα
+  ⟨r * n, (isWeilNumber_pow_left_iff hr hq).1 hn⟩
 
 /-! ### The weight multiset -/
 

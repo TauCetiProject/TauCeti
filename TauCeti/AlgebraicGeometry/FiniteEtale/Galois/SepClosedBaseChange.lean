@@ -100,7 +100,7 @@ theorem mapAutFiber_bijective_of_isSepClosed_of_essSurj (H : IsPullback g p' p t
     [(pullback g).EssSurj] {x : Spec (.of Ω) ⟶ X'} {y : Spec (.of Ω) ⟶ X} (h : x ≫ g = y) :
     Function.Bijective (mapAutFiber g h) :=
   ⟨mapAutFiber_injective_of_retractClosure_eq_top g
-    (by rw [(pullback g).essSurj_iff_essImage_eq_top.1 ‹_›, ObjectProperty.retractClosure_top]) h,
+    (pullback g).retractClosure_essImage_eq_top h,
     mapAutFiber_surjective_of_isSepClosed H h⟩
 
 end TauCeti.FiniteEtaleScheme

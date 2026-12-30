@@ -36,6 +36,9 @@ facts that make the Skorokhod space of càdlàg paths workable.
 * `IsCadlag.finite_setOf_dist_leftLim_gt`: before any horizon `T`, only finitely many times
   carry a jump `dist (f.leftLim t) (f t)` larger than a given `ε > 0`, so the jumps before `T`
   are bounded (`IsCadlag.exists_forall_dist_leftLim_le`);
+  `IsCadlag.finite_setOf_dist_gt_of_tendsto_coe_Iio` is the version for jumps measured from the
+  limit along the times strictly before `t`, which is the value at the predecessor of `t` when
+  there is one;
   `IsCadlag.finite_setOf_edist_leftLim_gt`: the same finiteness for `edist`, for paths valued in a
   pseudo-emetric space;
   `IsCadlag.finite_setOf_dist_leftLim_ge`: if `f` has a limit at infinity, only finitely many
@@ -242,6 +245,29 @@ theorem finite_setOf_dist_leftLim_gt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε)
   have hTt := hN n hNn
   rw [hn, WithTop.coe_lt_coe] at hTt
   exact not_le.2 hTt htT
+
+/-- Before any horizon `T`, a càdlàg path has only finitely many jumps larger than `ε > 0`, the jump
+at `t` being measured from the left value `f' t`, the limit of the path along the times strictly
+before `t`. Unlike `IsCadlag.finite_setOf_dist_leftLim_gt`, this version counts the jumps from the
+predecessor of `t` when there is one. The hypothesis is void at `⊥`, where `f'` is arbitrary. -/
+theorem finite_setOf_dist_gt_of_tendsto_coe_Iio (hf : IsCadlag f) {f' : X → E}
+    (hf' : ∀ t, Tendsto (fun s : Iio t ↦ f s) atTop (𝓝 (f' t))) {ε : ℝ} (hε : 0 < ε) (T : X) :
+    ({t | ε < dist (f' t) (f t)} ∩ Iic T).Finite := by
+  obtain ⟨P, hP⟩ := hf.exists_finset_forall_dist_lt hε T
+  refine (P.finite_toSet.insert ⊥).subset fun t ⟨ht, htT⟩ ↦ ?_
+  by_contra h
+  obtain ⟨ht₀, htP⟩ : t ≠ ⊥ ∧ t ∉ P := by simpa using h
+  have : Nonempty (Iio t) := ⟨⟨⊥, bot_lt_iff_ne_bot.2 ht₀⟩⟩
+  -- Shortly before `t`, no point of `P` separates the time from `t`.
+  have hev : ∀ᶠ s : Iio t in atTop, ∀ p ∈ P, p ∉ Ioc (s : X) t := by
+    refine (Finset.eventually_all P).2 fun p hp ↦ ?_
+    rcases lt_or_ge p t with hpt | hpt
+    · filter_upwards [eventually_ge_atTop (⟨p, hpt⟩ : Iio t)] with s hs hps
+      exact hps.1.not_ge hs
+    · exact .of_forall fun s hps ↦ htP (le_antisymm hps.2 hpt ▸ hp)
+  refine (mem_ofPred.1 ht).not_ge (le_of_tendsto ((hf' t).dist tendsto_const_nhds) ?_)
+  filter_upwards [hev] with s hs
+  exact (hP s t (le_of_lt s.property) htT hs).le
 
 /-- Before any horizon `T`, the jumps of a càdlàg path are bounded. -/
 theorem exists_forall_dist_leftLim_le (hf : IsCadlag f) (T : X) :

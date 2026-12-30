@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Hermitian
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
+import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmallBalls
 
 /-!
@@ -59,8 +60,13 @@ Only the norms of `α` and `β` enter, so for sections of a bundle one takes the
 ## Main results
 
 * `TauCeti.SeibergWitten.IsCoarselyBounded.mono`: the constant can be enlarged.
+* `TauCeti.SeibergWitten.exists_forall_isCoarselyBounded_add`: a fixed closed form can be added to
+  the curvature.
 * `TauCeti.SeibergWitten.IsCoarselyBounded.isCurvatureDensity`: the defect density is a curvature
   density.
+* `TauCeti.SeibergWitten.IsCoarselyBounded.abs_apply_le_mul`: the curvature is `O(r)`.
+* `TauCeti.SeibergWitten.exists_forall_ofReal_mul_le_defectMeasure_closedBall`: the lower bound
+  `E_r(B_σ(z)) ≥ κ r c σ⁴` where `|1 - |α|² - |β|²| ≥ c`.
 * `TauCeti.SeibergWitten.exists_forall_ofReal_div_le_defectMeasure_closedBall`: the lower bound
   `E_r(B_{c₀ / √r}(z)) ≥ c₁ / r` where `α` is small.
 * `TauCeti.SeibergWitten.exists_forall_defectMeasure_closedBall_le`: the quadratic upper bound.
@@ -141,6 +147,44 @@ theorem IsCoarselyBounded.mono {K' : ℝ} (h : IsCoarselyBounded hJo F α β r K
   sqrt_alternatingFormInner_antiSelfDualPart_le y :=
     (h.sqrt_alternatingFormInner_antiSelfDualPart_le y).trans (by gcongr)
 
+/-- **Taubes's coarse estimates do not see a fixed closed form.** On a compact manifold, adding a
+closed two-form `Φ` to `F` keeps Taubes's coarse estimates, with a constant that is larger by an
+amount which depends only on `Φ`. -/
+theorem exists_forall_isCoarselyBounded_add [CompactSpace M] (hJo : J.IsCompatibleOrientation o)
+    {Φ : SmoothForm I M ℝ 2} (hΦ : Φ.IsClosed) :
+    ∃ B ≥ 0, ∀ {F : SmoothForm I M ℝ 2} {α : M → G} {β : M → G'} {r K : ℝ}, 0 ≤ r →
+      IsCoarselyBounded hJo F α β r K → IsCoarselyBounded hJo (F + Φ) α β r (K + B) := by
+  have hbdd (Φ₁ Φ₂ : SmoothForm I M ℝ 2) : ∃ B, ∀ y,
+      |alternatingFormInner (TangentSpace I y) 2 (Φ₁.val y) (Φ₂.val y)| ≤ B := by
+    obtain ⟨B, hB⟩ := isCompact_univ.exists_bound_of_continuousOn
+      (Φ₁.isSmoothForm.contMDiff_alternatingFormInner Φ₂.isSmoothForm).continuous.continuousOn
+    exact ⟨B, fun y ↦ hB y (Set.mem_univ y)⟩
+  obtain ⟨B₀, h₀⟩ := hbdd (J.kahlerTwoForm hJo.inner_apply_apply) Φ
+  obtain ⟨B₁, h₁⟩ := hbdd (SmoothForm.selfDualPart o Φ) (SmoothForm.selfDualPart o Φ)
+  obtain ⟨B₂, h₂⟩ := hbdd (SmoothForm.antiSelfDualPart o Φ) (SmoothForm.antiSelfDualPart o Φ)
+  refine ⟨|B₀| + √B₁ + √B₂, by positivity, fun {F α β r K} hr h ↦ ?_⟩
+  have hs₁ := Real.sqrt_nonneg B₁
+  have hs₂ := Real.sqrt_nonneg B₂
+  have hK : K ≤ K + (|B₀| + √B₁ + √B₂) := le_add_of_nonneg_right (by positivity)
+  have hm := h.mono hr hK
+  refine ⟨h.isClosed.add hΦ, h.continuous_left, h.continuous_right, fun y ↦ ?_,
+    hm.norm_sq_add_norm_sq_le, hm.mul_norm_sq_le, fun y ↦ ?_, fun y ↦ ?_⟩
+  · have h₃ := abs_le.1 (h.abs_inner_div_two_sub_le y)
+    have h₄ := abs_le.1 ((h₀ y).trans (le_abs_self B₀))
+    rw [Submodule.coe_add, Pi.add_apply, map_add, abs_le]
+    constructor <;> linarith [abs_nonneg B₀]
+  · rw [map_add, Submodule.coe_add, Pi.add_apply]
+    refine (ContinuousAlternatingMap.sqrt_alternatingFormInner_add_self_le _ _).trans ?_
+    linarith [h.sqrt_alternatingFormInner_selfDualPart_le y, abs_nonneg B₀,
+      Real.sqrt_le_sqrt ((le_abs_self _).trans (h₁ y))]
+  · rw [map_add, Submodule.coe_add, Pi.add_apply]
+    refine (ContinuousAlternatingMap.sqrt_alternatingFormInner_add_self_le _ _).trans
+      ((add_le_add (h.sqrt_alternatingFormInner_antiSelfDualPart_le y)
+        (Real.sqrt_le_sqrt ((le_abs_self _).trans (h₂ y)))).trans ?_)
+    have : r / (4 * √2) * (1 + K / √r) * max (1 - ‖α y‖ ^ 2) 0 ≤
+        r / (4 * √2) * (1 + (K + (|B₀| + √B₁ + √B₂)) / √r) * max (1 - ‖α y‖ ^ 2) 0 := by gcongr
+    linarith [abs_nonneg B₀]
+
 /-- **The norm of the curvature is bounded by the defect density**: `|F| ≤ |F⁺| + |F⁻|`, and
 `r w₊ / 4 ≤ δ + K / 4`. -/
 private theorem IsCoarselyBounded.abs_apply_le (h : IsCoarselyBounded hJo F α β r K) (hr : 1 ≤ r)
@@ -190,7 +234,8 @@ theorem IsCoarselyBounded.isCurvatureDensity (h : IsCoarselyBounded hJo F α β 
   nonneg y := by positivity
   le_inner_add y := by
     have := div_mul_abs_one_sub_sub_le_add_of_abs_sub_le (by linarith) hK (sq_nonneg _)
-      (h.norm_sq_add_norm_sq_le y) (h.abs_inner_div_two_sub_le y)
+      ((le_add_of_nonneg_right (sq_nonneg _)).trans (h.norm_sq_add_norm_sq_le y))
+      (h.abs_inner_div_two_sub_le y)
     nlinarith
   hermitianForm_apply_self_le y v := by
     have hdim := (o.fact_finrank_tangentSpace y).out
@@ -212,6 +257,25 @@ theorem IsCoarselyBounded.isCurvatureDensity (h : IsCoarselyBounded hJo F α β 
     have : K / √2 ≤ K := div_le_self hK Real.one_lt_sqrt_two.le
     nlinarith
   abs_apply_le := h.abs_apply_le hr hK
+
+/-- Under Taubes's coarse estimates with constant `K` at parameter `r ≥ 1`, the curvature is `O(r)`:
+`|F(u, v)| ≤ ((2 + K) (1 + K) + K (K + 4)) r |u| |v|`. -/
+theorem IsCoarselyBounded.abs_apply_le_mul (h : IsCoarselyBounded hJo F α β r K) (hr : 1 ≤ r)
+    (hK : 0 ≤ K) (y : M) (u v : TangentSpace I y) :
+    |F.val y ![u, v]| ≤ ((2 + K) * (1 + K) + K * (K + 4)) * r * ‖u‖ * ‖v‖ := by
+  refine (h.abs_apply_le hr hK y u v).trans ?_
+  have h₁ : |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2| ≤ 1 + K := by
+    have h₂ := h.norm_sq_add_norm_sq_le y
+    have h₃ : K / r ≤ K := div_le_self hK hr
+    rw [abs_le]
+    constructor <;> nlinarith [sq_nonneg ‖α y‖, sq_nonneg ‖β y‖]
+  have h₄ : (2 + K) * (r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) + K * (K + 4) ≤
+      ((2 + K) * (1 + K) + K * (K + 4)) * r := by
+    have h₅ : K * (K + 4) ≤ K * (K + 4) * r := le_mul_of_one_le_right (by positivity) hr
+    calc _ ≤ (2 + K) * (r * (1 + K)) + K * (K + 4) * r :=
+          add_le_add (by gcongr; linarith) h₅
+      _ = _ := by ring
+  gcongr
 
 end Pointwise
 
@@ -249,6 +313,28 @@ private theorem one_sub_div_two_le_abs_one_sub_sub {K s₀ r a a₀ b t : ℝ} (
   exact le_trans (by linarith) (le_abs_self _)
 
 variable (I M) in
+/-- **The defect energy of a ball on which `|χ|²` stays away from `1`.** On a closed Riemannian
+four-manifold there are constants `κ, R > 0` such that `E_r(closedBall z σ) ≥ κ r c σ⁴` for every
+radius `0 < σ ≤ R`, whenever `|1 - |α|² - |β|²| ≥ c` on the ball. -/
+theorem exists_forall_ofReal_mul_le_defectMeasure_closedBall (hE : finrank ℝ E = 4) :
+    ∃ κ > 0, ∃ R > 0, ∀ (r c : ℝ), 0 ≤ r → 0 ≤ c → ∀ (α : M → G) (β : M → G') (z : M) (σ : ℝ),
+      0 < σ → σ ≤ R → (∀ y ∈ closedBall z σ, c ≤ |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) →
+      ENNReal.ofReal (κ * r * c * σ ^ 4) ≤
+        defectMeasure (riemannianVolume I M) r α β (closedBall z σ) := by
+  obtain ⟨κ, hκ, R, hR, hvol⟩ :=
+    Manifold.exists_pos_mul_rpow_le_riemannianVolume_real_closedBall (I := I) (M := M)
+  refine ⟨κ / 4, by positivity, R, hR, fun r c hr hc α β z σ hσ hσR h ↦ ?_⟩
+  have hv := hvol z σ hσ hσR
+  rw [hE, Real.rpow_natCast] at hv
+  rw [defectMeasure_apply]
+  refine le_trans ?_ (setLIntegral_mono' measurableSet_closedBall fun y hy ↦
+    ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (h y hy) (by positivity : 0 ≤ r / 4)))
+  rw [setLIntegral_const, ← ofReal_measureReal (measure_ne_top _ _),
+    ← ENNReal.ofReal_mul (by positivity)]
+  exact ENNReal.ofReal_le_ofReal (le_trans (le_of_eq (by ring))
+    (mul_le_mul_of_nonneg_left hv (by positivity)))
+
+variable (I M) in
 /-- **The defect energy at the smallest scale.** Let `M` be a closed Riemannian four-manifold, and
 fix `K ≥ 0` and `s₀ < 1`. There are constants `c₀, c₁ > 0` and `r₀ ≥ 1` such that for `r ≥ r₀`
 the defect energy of the ball of radius `c₀ / √r` about `z` is at least `c₁ / r`, whenever
@@ -259,38 +345,28 @@ theorem exists_forall_ofReal_div_le_defectMeasure_closedBall (hE : finrank ℝ E
       ‖α z‖ ^ 2 ≤ s₀ → (∀ y, ‖α y‖ ≤ ‖α z‖ + K * √r * dist y z) → (∀ y, r * ‖β y‖ ^ 2 ≤ K) →
       ENNReal.ofReal (c₁ / r) ≤
         defectMeasure (riemannianVolume I M) r α β (closedBall z (c₀ / √r)) := by
-  obtain ⟨κ, hκ, R, hR, hvol⟩ :=
-    Manifold.exists_pos_mul_rpow_le_riemannianVolume_real_closedBall (I := I) (M := M)
+  obtain ⟨κ, hκ, R, hR, hball⟩ :=
+    exists_forall_ofReal_mul_le_defectMeasure_closedBall I M (G := G) (G' := G') hE
   have hs : 0 < 1 - s₀ := by linarith
   set c₀ := min R ((1 - s₀) / (16 * (K + 1)))
   have hc₀ : 0 < c₀ := by positivity
-  refine ⟨c₀, hc₀, (1 - s₀) / 8 * (κ * c₀ ^ 4), by positivity, max 1 (4 * K / (1 - s₀)),
+  refine ⟨c₀, hc₀, κ * ((1 - s₀) / 2) * c₀ ^ 4, by positivity, max 1 (4 * K / (1 - s₀)),
     le_max_left _ _, fun r hr α β z hz hα hβ ↦ ?_⟩
   have hr1 : 1 ≤ r := (le_max_left _ _).trans hr
   have hr0 : 0 < r := by linarith
   have hrK : 4 * K ≤ (1 - s₀) * r := (div_le_iff₀' hs).1 ((le_max_right _ _).trans hr)
   have hsr : 0 < √r := Real.sqrt_pos.2 hr0
-  have hv := hvol z (c₀ / √r) (by positivity)
-    ((div_le_self hc₀.le (Real.one_le_sqrt.2 hr1)).trans (min_le_left _ _))
-  rw [hE, Real.rpow_natCast] at hv
   have hδ (y : M) (hy : y ∈ closedBall z (c₀ / √r)) :
-      ENNReal.ofReal (r / 4 * ((1 - s₀) / 2)) ≤
-        ENNReal.ofReal (r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) := by
-    refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ (by positivity))
+      (1 - s₀) / 2 ≤ |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2| := by
     have hd : √r * dist y z ≤ c₀ := (le_div_iff₀' hsr).1 hy
     refine one_sub_div_two_le_abs_one_sub_sub hK hs₁ hr0 hrK (norm_nonneg _) hz
       ((hα y).trans_eq (by rw [mul_assoc])) (by positivity) ?_ (hβ y)
     exact (le_div_iff₀ (by positivity)).1 (hd.trans (min_le_right _ _))
-  rw [defectMeasure_apply]
-  refine le_trans ?_ (setLIntegral_mono' measurableSet_closedBall hδ)
-  rw [setLIntegral_const, ← ofReal_measureReal (measure_ne_top _ _),
-    ← ENNReal.ofReal_mul (by positivity)]
-  refine ENNReal.ofReal_le_ofReal (le_trans (le_of_eq ?_)
-    (mul_le_mul_of_nonneg_left hv (by positivity)))
+  refine le_trans (le_of_eq (congrArg _ ?_)) (hball r _ hr0.le (by positivity) α β z (c₀ / √r)
+    (by positivity) ((div_le_self hc₀.le (Real.one_le_sqrt.2 hr1)).trans (min_le_left _ _)) hδ)
   have h4 : √r ^ 4 = r ^ 2 := by rw [show √r ^ 4 = (√r ^ 2) ^ 2 by ring, Real.sq_sqrt hr0.le]
   rw [div_pow, h4]
   field_simp
-  ring
 
 variable {J : SmoothAlmostComplexStructure I M} {o : Manifold.Orientation I M (Fin (2 + 2))}
   (hJo : J.IsCompatibleOrientation o) (hω : (J.kahlerTwoForm hJo.inner_apply_apply).IsClosed)

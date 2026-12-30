@@ -48,7 +48,9 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
 * `Sym.count_coe_ofFn`: the multiplicity of a value in an unordered tuple is the number of entries
   of the ordered tuple taking that value.
 * `Sym.sum_single_eq_sum_single_iff`: two ordered tuples have the same letter counts
-  `∑ₜ single (f t) 1` exactly when they have the same underlying unordered tuple.
+  `∑ₜ single (f t) 1` exactly when they have the same underlying unordered tuple, and
+  `Sym.sum_single_eq_sum_single_iff_exists_perm`: exactly when one is a reindexing of the other by
+  a permutation.
 * `Sym.monotoneEquiv`: over a linear order, `ofFn` restricts to an equivalence between the weakly
   increasing words `Fin n → α` and `Sym α n`, inverted by sorting.
 * `Sym.basepointDivisor` is the set of unordered tuples containing a fixed point;
@@ -258,6 +260,13 @@ theorem sum_single_eq_sum_single_iff {f g : Fin n → α} :
       DFunLike.congr_fun h a
   · simpa only [count_coe_ofFn, Finsupp.sum_single_one_apply, Nat.cast_id] using
       congrArg (fun s : Sym α n => Multiset.count a (s : Multiset α)) h
+
+/-- Two ordered tuples have the same letter counts exactly when one is a reindexing of the other by
+a permutation. -/
+theorem sum_single_eq_sum_single_iff_exists_perm {f g : Fin n → α} :
+    (∑ t, Finsupp.single (f t) 1 : α →₀ ℕ) = ∑ t, Finsupp.single (g t) 1 ↔
+      ∃ σ : Equiv.Perm (Fin n), f ∘ σ = g :=
+  sum_single_eq_sum_single_iff.trans ofFn_eq_ofFn_iff
 
 /-! ### Adjoining a fixed point -/
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Quotient
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Submersion.Basic
+public import TauCeti.GroupTheory.Subgroup.RightMulAction
 
 /-!
 # A Lie group is a principal bundle over its homogeneous spaces
@@ -30,8 +31,7 @@ The bundle is presented by its total space `G`: the fibre over `x` is the coset 
 
 ## Main definitions
 
-* `Subgroup.rightMulAction`, `Subgroup.rightMulActionFiber`: the right action `g · k = g k` of a
-  subgroup on the ambient group and on each coset.
+* `Subgroup.rightMulActionFiber`: the restriction of `Subgroup.rightMulAction` to each coset.
 * `Subgroup.quotientFiberBundle`: the cosets of `K` as a fibre bundle over `G ⧸ K` with model
   fibre `K`.
 * `Subgroup.quotientTotalSpaceDiffeomorph`: the diffeomorphism from its charted total space onto
@@ -66,35 +66,9 @@ namespace Subgroup
 
 section Algebra
 
-variable {G : Type*} [Group G] (K : Subgroup G)
-
-/-- The right action `g · k = g k` of a subgroup `K` on the ambient group, written as an action of
-`Kᵐᵒᵖ`. It is not a global instance. -/
-@[instance_reducible]
-def rightMulAction : MulAction Kᵐᵒᵖ G :=
-  MulAction.compHom G K.subtype.op
+variable {G : Type*} [Group G] {K : Subgroup G}
 
 attribute [local instance] rightMulAction
-
-/-- The right action of `k : K` on `G` is right multiplication by `k`. -/
-@[simp]
-theorem rightMulAction_op_smul (k : K) (g : G) : op k • g = g * k :=
-  (rfl)
-
-variable {K}
-
-/-- Two elements of `G` have the same coset in `G ⧸ K` exactly when they are in one orbit of the
-right action of `K`. -/
-theorem quotientMk_eq_iff_exists_op_smul {g h : G} :
-    (QuotientGroup.mk g : G ⧸ K) = QuotientGroup.mk h ↔ ∃ k : K, op k • g = h := by
-  simp only [rightMulAction_op_smul]
-  rw [QuotientGroup.eq]
-  exact ⟨fun hgh ↦ ⟨⟨_, hgh⟩, mul_inv_cancel_left g h⟩,
-    fun ⟨k, hk⟩ ↦ by simp [← hk]⟩
-
-/-- The right action of `K` on `G` is free. -/
-theorem eq_one_of_op_smul_eq (g : G) (k : K) (h : op k • g = g) : k = 1 := by
-  simpa using h
 
 variable (K) in
 /-- The right action of `K` on the cosets, the fibres of `G → G ⧸ K`. -/
