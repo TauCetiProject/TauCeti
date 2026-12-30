@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.Mixing
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
 # The cutoff window of a family of Markov chains
@@ -24,9 +23,7 @@ a constant `C` with `⌈a i - C * w i⌉₊ ≤ t_mix(ε) ≤ ⌈a i + C * w i�
 (`ProbabilityTheory.Kernel.exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil`). This holds for
 arbitrary `a` and `w`, so by itself it does not say that there is a cutoff. If moreover `a i → ∞`
 and `w = o(a)`, then `t_mix(ε)` is asymptotic to `a` for every `0 < ε < 1`, by
-`Asymptotics.isEquivalent_toNat_of_ceil_le_of_le_ceil`. The bounds for random walks
-on the hypercube have a common shape, for which
-`ProbabilityTheory.Kernel.exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil_of_exp` is stated.
+`Asymptotics.isEquivalent_toNat_of_ceil_le_of_le_ceil`.
 
 ## References
 
@@ -40,17 +37,6 @@ open Filter MeasureTheory
 open scoped Topology
 
 namespace ProbabilityTheory.Kernel
-
-/-- If the distance to the reference measure exceeds `ε` at every time `t ≤ r`, then the mixing time
-is at least `⌈r⌉₊`. -/
-theorem ceil_le_mixingTime_of_forall_lt_tvToStationary {α : Type*} [MeasurableSpace α]
-    {κ : Kernel α α} {π : Measure α} {ε r : ℝ}
-    (h : ∀ t : ℕ, (t : ℝ) ≤ r → ε < κ.tvToStationary π t) :
-    (⌈r⌉₊ : ℕ∞) ≤ κ.mixingTime π ε := by
-  rw [mixingTime_def]
-  refine le_iInf₂ fun t ht ↦ Nat.cast_le.2 (Nat.ceil_le.2 ?_)
-  by_contra! hlt
-  exact (h t hlt.le).not_ge ht
 
 /-- **From bounds on the distance to bounds on the mixing times.** Suppose that for all large `c`,
 uniformly in `i`, the distance to the reference measure is at most `u c` after the time
@@ -72,35 +58,7 @@ theorem exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil {ι : Type*} {α
   obtain ⟨C, hCu, hCl, hu', hl'⟩ := (hupper.and (hlower.and
     ((hu.eventually_le_const hε₀).and (hl.eventually_const_lt hε₁)))).exists
   exact ⟨C, fun i ↦ ⟨ceil_le_mixingTime_of_forall_lt_tvToStationary fun t ht ↦
-    hl'.trans_le (hCl i t ht),
+    hl'.trans_le (hCl i t ht.le),
     mixingTime_le_of_tvToStationary_le ((hCu i _ (Nat.le_ceil _)).trans hu')⟩⟩
-
-/-- **Bounds on the mixing times of walks on the hypercube.** The special case of
-`exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil` for the shape that its two bounds take
-when the upper one is a sum over the Fourier coefficients of a walk on the hypercube, and the lower
-one comes from Chebyshev's inequality for the sum of the coordinate signs. The walks may mix at
-different rates `b`. -/
-theorem exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil_of_exp {ι : Type*} {α : ι → Type*}
-    [∀ i, MeasurableSpace (α i)] {κ : ∀ i, Kernel (α i) (α i)} {π : ∀ i, Measure (α i)}
-    {a w : ι → ℝ} {b : ℝ} (hb : 0 < b)
-    (hupper : ∀ c i (t : ℕ), a i + c * w i ≤ t →
-      4 * (κ i).tvToStationary (π i) t ^ 2 ≤ Real.exp (Real.exp (-(b * c))) - 1)
-    (hlower : ∀ c i (t : ℕ), t ≤ a i - c * w i →
-      1 - 8 * Real.exp (2 - b * c) ≤ (κ i).tvToStationary (π i) t)
-    {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε < 1) :
-    ∃ C : ℝ, ∀ i, (⌈a i - C * w i⌉₊ : ℕ∞) ≤ (κ i).mixingTime (π i) ε ∧
-      (κ i).mixingTime (π i) ε ≤ ⌈a i + C * w i⌉₊ := by
-  have hexp : Tendsto (fun c : ℝ ↦ Real.exp (-(b * c))) atTop (𝓝 0) := by
-    simpa using Real.tendsto_const_mul_exp_neg_mul_atTop 1 hb
-  have hu : Tendsto (fun c : ℝ ↦ √(Real.exp (Real.exp (-(b * c))) - 1) / 2) atTop (𝓝 0) :=
-    ((by fun_prop : Continuous fun x : ℝ ↦ √(Real.exp x - 1) / 2).tendsto' 0 0 (by simp)).comp hexp
-  have hl : Tendsto (fun c : ℝ ↦ 1 - 8 * Real.exp (2 - b * c)) atTop (𝓝 1) := by
-    simpa [sub_eq_add_neg, Real.exp_add, mul_assoc] using
-      (hexp.const_mul (8 * Real.exp 2)).const_sub 1
-  refine exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil hu hl
-    (.of_forall fun c i t ht ↦ ?_) (.of_forall hlower) hε₀ hε₁
-  rw [le_div_iff₀ two_pos]
-  refine Real.le_sqrt_of_sq_le ?_
-  linarith [hupper c i t ht]
 
 end ProbabilityTheory.Kernel

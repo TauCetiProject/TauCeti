@@ -11,9 +11,9 @@ import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import TauCeti.Analysis.Asymptotics.NatCeil
 import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
 import TauCeti.Analysis.SpecialFunctions.Exp.OneAddExpNegPow
+import TauCeti.Data.Nat.Choose.Sum
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.FiniteGroup.BooleanCube
-import TauCeti.Probability.MarkovChain.Mixing.Window
 
 /-!
 # Cutoff for the nearest-neighbour walk on the hypercube
@@ -41,6 +41,10 @@ mixing time is asymptotic to `(1/4) n log n`, against `(1/2) n log n` for the la
 
 ## Main results
 
+* `TauCeti.Probability.hypercubeNeighborLaw_singleton_zero`,
+  `TauCeti.Probability.hypercubeNeighborLaw_singleton_single`,
+  `TauCeti.Probability.hypercubeNeighborLaw_singleton_ne_zero_iff`: the point masses `1/(n + 1)` of
+  the increment law, and its support.
 * `TauCeti.Probability.integral_walsh_hypercubeNeighborLaw`: the Fourier coefficients
   `1 - 2 #S / (n + 1)`.
 * `TauCeti.Probability.four_mul_sq_tvToStationary_hypercubeNeighborLaw_le`: `4 d(t) ^ 2 ≤
@@ -87,6 +91,26 @@ instance (n : ℕ) : IsProbabilityMeasure (hypercubeNeighborLaw n) := by
   rw [add_comm (1 : ℝ≥0∞)]
   exact ENNReal.inv_mul_cancel (by simp) (by simp)
 
+/-- The nearest-neighbour walk stays put with probability `1/(n + 1)`. -/
+@[simp]
+theorem hypercubeNeighborLaw_singleton_zero (n : ℕ) :
+    hypercubeNeighborLaw n {0} = (n + 1 : ℝ≥0∞)⁻¹ := by
+  simp [hypercubeNeighborLaw_def]
+
+/-- The nearest-neighbour walk changes the coordinate `j` with probability `1/(n + 1)`. -/
+@[simp]
+theorem hypercubeNeighborLaw_singleton_single {n : ℕ} (j : Fin n) :
+    hypercubeNeighborLaw n {Pi.single j 1} = (n + 1 : ℝ≥0∞)⁻¹ := by
+  have h (i : Fin n) : (Pi.single i 1 : Fin n → ZMod 2) = Pi.single j 1 ↔ i = j :=
+    ⟨fun h ↦ by simpa [Pi.single_apply] using congrFun h i, fun h ↦ h ▸ rfl⟩
+  simp [hypercubeNeighborLaw_def, Pi.single_apply, h]
+
+/-- The increments of positive probability of the nearest-neighbour walk are `0` and the `n` unit
+vectors. -/
+theorem hypercubeNeighborLaw_singleton_ne_zero_iff {n : ℕ} {x : Fin n → ZMod 2} :
+    hypercubeNeighborLaw n {x} ≠ 0 ↔ x = 0 ∨ ∃ j, Pi.single j 1 = x := by
+  simp [hypercubeNeighborLaw_def, or_iff_not_imp_left, eq_comm (a := x)]
+
 /-- **The Fourier coefficients of the nearest-neighbour walk.** The increment law has the Fourier
 coefficient `1 - 2 #S / (n + 1)` at a set `S` of coordinates. -/
 @[simp]
@@ -115,60 +139,11 @@ theorem four_mul_sq_tvToStationary_hypercubeNeighborLaw_le_sum (n t : ℕ) :
     fun S _ ↦ by simp
   simpa only [Measure.tvToStationary_additiveWalk, Fintype.card_fin, ← pow_mul'] using h
 
-/-- An even power of `1 - 2 k / N` is at most the sum of the exponentials that bound it for
-`2 k ≤ N` and for `2 k ≥ N`. -/
-private theorem one_sub_pow_two_mul_le_exp_add_exp {N k : ℝ} (hN : 0 < N) (t : ℕ) :
-    (1 - 2 * k / N) ^ (2 * t) ≤
-      Real.exp (-(4 * t / N) * k) + Real.exp (-(4 * t / N) * (N - k)) := by
-  -- By symmetry it is enough to bound the power for `2 k ≤ N`.
-  have key {j : ℝ} (hj : 2 * j ≤ N) :
-      (1 - 2 * j / N) ^ (2 * t) ≤ Real.exp (-(4 * t / N) * j) := by
-    calc (1 - 2 * j / N) ^ (2 * t) ≤ Real.exp (-(2 * j / N)) ^ (2 * t) := by
-          gcongr
-          · exact sub_nonneg.2 ((div_le_one hN).2 hj)
-          · exact Real.one_sub_le_exp_neg _
-      _ = Real.exp (-(4 * t / N) * j) := by
-          rw [← Real.exp_natCast_mul]
-          push_cast
-          ring_nf
-  rcases le_total (2 * k) N with h | h
-  · exact (key h).trans (le_add_of_nonneg_right (Real.exp_pos _).le)
-  · have hsymm : (1 - 2 * k / N) ^ (2 * t) = (1 - 2 * (N - k) / N) ^ (2 * t) := by
-      rw [← (even_two_mul t).neg_pow]
-      congr 1
-      field_simp
-      ring
-    rw [hsymm]
-    exact (key (by linarith)).trans (le_add_of_nonneg_left (Real.exp_pos _).le)
-
-/-- Pairing the sizes `k` and `n + 1 - k` turns binomial coefficients of `n` into those of
-`n + 1`. -/
-private theorem sum_choose_mul_add_reflect (n : ℕ) (f : ℕ → ℝ) :
-    ∑ k ∈ Icc 1 n, n.choose k * (f k + f (n + 1 - k)) =
-      ∑ k ∈ Icc 1 n, (n + 1).choose k * f k := by
-  have hflip : ∑ k ∈ Icc 1 n, n.choose k * f (n + 1 - k) =
-      ∑ k ∈ Icc 1 n, n.choose (k - 1) * f k := by
-    refine sum_nbij' (n + 1 - ·) (n + 1 - ·) ?_ ?_ ?_ ?_ ?_ <;> intro k hk <;>
-      rw [mem_Icc] at hk
-    · exact mem_Icc.2 (by omega)
-    · exact mem_Icc.2 (by omega)
-    · omega
-    · omega
-    · rw [show n + 1 - k - 1 = n - k by omega, Nat.choose_symm hk.2]
-  simp only [mul_add, sum_add_distrib, hflip]
-  rw [← sum_add_distrib]
-  refine sum_congr rfl fun k hk ↦ ?_
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' (mem_Icc.1 hk).1
-  rw [Nat.choose_succ_succ, Nat.add_sub_cancel]
-  push_cast
-  ring
-
 /-- The distance to stationarity of the nearest-neighbour walk satisfies
 `4 d(t) ^ 2 ≤ (1 + exp (-4 t / (n + 1))) ^ (n + 1) - 1`. -/
 theorem four_mul_sq_tvToStationary_hypercubeNeighborLaw_le_one_add_exp_pow (n t : ℕ) :
     4 * (hypercubeNeighborLaw n).additiveWalk.tvToStationary (uniformOn Set.univ) t ^ 2 ≤
       (1 + Real.exp (-(4 * t / (n + 1)))) ^ (n + 1) - 1 := by
-  have hn : (0 : ℝ) < n + 1 := by positivity
   set x := Real.exp (-(4 * t / (n + 1))) with hx
   have hpow (k : ℕ) : Real.exp (-(4 * t / (n + 1)) * k) = x ^ k := by
     rw [hx, ← Real.exp_natCast_mul, mul_comm]
@@ -178,9 +153,13 @@ theorem four_mul_sq_tvToStationary_hypercubeNeighborLaw_le_one_add_exp_pow (n t 
     _ ≤ ∑ k ∈ Icc 1 n, n.choose k * (x ^ k + x ^ (n + 1 - k)) := by
         refine sum_le_sum fun k hk ↦ ?_
         gcongr
-        rw [← hpow, ← hpow, Nat.cast_sub ((mem_Icc.1 hk).2.trans n.le_succ), Nat.cast_add_one]
-        exact one_sub_pow_two_mul_le_exp_add_exp hn t
-    _ = ∑ k ∈ Icc 1 n, (n + 1).choose k * x ^ k := sum_choose_mul_add_reflect n (x ^ ·)
+        rw [← hpow, ← hpow, Nat.cast_sub ((mem_Icc.1 hk).2.trans n.le_succ), Nat.cast_add_one,
+          ← (even_two_mul t).pow_abs]
+        refine (Real.abs_one_sub_pow_le_exp_add_exp _ _).trans_eq ?_
+        push_cast
+        congr 2 <;> field_simp <;> ring
+    _ = ∑ k ∈ Icc 1 n, (n + 1).choose k * x ^ k := by
+        simpa only [nsmul_eq_mul] using Nat.sum_Icc_choose_nsmul_add_reflect n (x ^ ·)
     _ ≤ ∑ k ∈ Icc 1 (n + 1), (n + 1).choose k * x ^ k :=
         sum_le_sum_of_subset_of_nonneg (Icc_subset_Icc_right n.le_succ) fun _ _ _ ↦ by positivity
     _ = (1 + x) ^ (n + 1) - 1 := by
@@ -234,11 +213,11 @@ theorem one_sub_eight_div_le_tvToStationary_hypercubeNeighborLaw {n : ℕ} (hn :
         linear_combination this
   simpa only [Measure.tvToStationary_additiveWalk, Fintype.card_fin, ← pow_mul'] using h
 
-/-- Up to the time `((n + 1)/4) log (n + 1) - α (n + 1)`, the squared mean of the sum of the
-coordinate signs, divided by `n`, is at least `exp (4 α - 2)`. -/
-private theorem exp_le_mul_one_sub_pow_of_le {n : ℕ} (hn : 2 ≤ n) {α : ℝ} (hα : 1 / 2 < α) {t : ℕ}
-    (ht : t ≤ (n + 1) / 4 * Real.log (n + 1) - α * (n + 1)) :
-    Real.exp (4 * α - 2) ≤ n * (1 - 2 / (n + 1) : ℝ) ^ (2 * t) := by
+/-- Up to the time `((n + 1)/4) log (n + 1) - α (n + 1)`, the exponent that bounds the squared mean
+`(1 - 2/(n + 1)) ^ (2 t)` of a coordinate sign from below is at most `log n + (2 - 4 α)`. -/
+private theorem two_mul_mul_div_one_sub_le_log_add {n : ℕ} (hn : 2 ≤ n) {α : ℝ} (hα : 1 / 2 < α)
+    {t : ℕ} (ht : t ≤ (n + 1) / 4 * Real.log (n + 1) - α * (n + 1)) :
+    ((2 * t : ℕ) * (2 / (n + 1) / (1 - 2 / (n + 1))) : ℝ) ≤ Real.log n + (2 - 4 * α) := by
   have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
   have hn₁ : (0 : ℝ) < n - 1 := by linarith
   have hlog : Real.log (n + 1) ≤ n := by
@@ -248,26 +227,16 @@ private theorem exp_le_mul_one_sub_pow_of_le {n : ℕ} (hn : 2 ≤ n) {α : ℝ}
     have h := Real.log_le_sub_one_of_pos (by positivity : (0 : ℝ) < (n + 1) / n)
     rw [Real.log_div (by positivity) (by positivity), add_div, div_self (by positivity)] at h
     linarith
-  have hexp : 4 * α - 2 ≤ Real.log n - 4 * t / (n - 1) := by
-    have h₁ : 1 / (n : ℝ) * (n - 1) ≤ 1 := by
-      rw [one_div_mul_eq_div, div_le_one (by positivity)]
-      linarith
-    have h₂ : 4 * (t : ℝ) ≤ (Real.log n - (4 * α - 2)) * (n - 1) := by
-      nlinarith [mul_le_mul_of_nonneg_right hlogn hn₁.le]
-    linarith [(div_le_iff₀ hn₁).2 h₂]
-  -- `1 - 2/(n + 1) ≥ exp (-2/(n - 1))`.
-  have hbase := Real.exp_neg_mul_div_one_sub_le_one_sub_pow
-    ((div_lt_one (by positivity)).2 (by linarith) : (2 : ℝ) / (n + 1) < 1) (2 * t)
   have hrate : ((2 * t : ℕ) * (2 / (n + 1) / (1 - 2 / (n + 1))) : ℝ) = 4 * t / (n - 1) := by
     have : (n + 1 - 2 : ℝ) ≠ 0 := by linarith
     push_cast
     field_simp
     ring
-  rw [hrate] at hbase
-  calc Real.exp (4 * α - 2) ≤ Real.exp (Real.log n + -(4 * t / (n - 1))) :=
-        Real.exp_le_exp.2 (by linarith)
-    _ = n * Real.exp (-(4 * t / (n - 1))) := by rw [Real.exp_add, Real.exp_log (by positivity)]
-    _ ≤ n * (1 - 2 / (n + 1) : ℝ) ^ (2 * t) := by gcongr
+  have hinv : 1 / (n : ℝ) * (n - 1) ≤ 1 := by
+    rw [one_div_mul_eq_div, div_le_one (by positivity)]
+    linarith
+  rw [hrate, div_le_iff₀ hn₁]
+  nlinarith [mul_le_mul_of_nonneg_right hlogn hn₁.le]
 
 /-- **Lower bound for the nearest-neighbour walk.** For `t ≤ ((n + 1)/4) log (n + 1) - α (n + 1)`,
 the distance to stationarity is at least `1 - 8 exp (2 - 4 α)`. -/
@@ -289,12 +258,11 @@ theorem le_tvToStationary_hypercubeNeighborLaw (n : ℕ) {α : ℝ} {t : ℕ}
     nlinarith
   refine le_trans (sub_le_sub_left ?_ 1)
     (one_sub_eight_div_le_tvToStationary_hypercubeNeighborLaw hn t)
-  calc 8 / (n * (1 - 2 / (n + 1) : ℝ) ^ (2 * t)) ≤ 8 / Real.exp (4 * α - 2) := by
-        gcongr
-        exact exp_le_mul_one_sub_pow_of_le hn hα ht
-    _ = 8 * Real.exp (2 - 4 * α) := by
-      rw [div_eq_mul_inv, ← Real.exp_neg]
-      ring_nf
+  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  rw [div_eq_mul_inv]
+  gcongr
+  exact Real.inv_mul_one_sub_pow_le_exp ((div_lt_one (by positivity)).2 (by linarith))
+    (two_mul_mul_div_one_sub_le_log_add hn hα ht)
 
 /-! ### Cutoff -/
 
@@ -307,7 +275,7 @@ theorem mixingTime_hypercubeNeighborLaw_window {ε : ℝ} (hε₀ : 0 < ε) (hε
           (hypercubeNeighborLaw n).additiveWalk.mixingTime (uniformOn Set.univ) ε ∧
         (hypercubeNeighborLaw n).additiveWalk.mixingTime (uniformOn Set.univ) ε ≤
           ⌈(n + 1) / 4 * Real.log (n + 1) + C * (n + 1)⌉₊ :=
-  Kernel.exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil_of_exp four_pos
+  exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil_of_exp four_pos
     (fun _ n _ ht ↦ four_mul_sq_tvToStationary_hypercubeNeighborLaw_le n ht)
     (fun _ n _ ht ↦ le_tvToStationary_hypercubeNeighborLaw n ht) hε₀ hε₁
 

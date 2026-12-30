@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Analysis.Fourier.BooleanCube.Walsh
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Analysis.Fourier.BooleanCube.Plancherel
 import TauCeti.MeasureTheory.Integral.AddChar
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
@@ -161,14 +162,12 @@ theorem four_mul_sq_tvDist_div_two_le_sum_choose_mul_sq (ν : Measure (ι → ZM
       ∑ k ∈ Icc 1 (Fintype.card ι), (Fintype.card ι).choose k * f k ^ 2 := by
   refine (four_mul_sq_tvDist_div_two_le_sum_sq_integral_walsh ν).trans_eq ?_
   rw [sum_congr rfl fun S hS ↦ by rw [h S (mem_filter.1 hS).2]]
-  -- A sum over the nonempty sets is a sum over all sets with the term at `∅` replaced by `0`.
-  have hsum := sum_powerset_apply_card (fun k ↦ if 0 < k then f k ^ 2 else 0)
-    (x := (univ : Finset ι))
-  rw [powerset_univ, card_univ, sum_range_eq_add_Ico _ (Nat.succ_pos _)] at hsum
-  simp only [sum_filter, ← card_pos, hsum, lt_self_iff_false, ite_false, smul_zero, zero_add,
-    nsmul_eq_mul, Nat.succ_eq_add_one, Ico_add_one_right_eq_Icc]
-  exact sum_congr rfl fun k hk ↦ by
-    rw [ite_eq_left (Nat.pos_of_ne_zero (Nat.one_le_iff_ne_zero.1 (mem_Icc.1 hk).1))]
+  have hIcc : {k ∈ range (Fintype.card ι + 1) | 0 < k} = Icc 1 (Fintype.card ι) := by
+    ext
+    simp
+    omega
+  simpa only [powerset_univ, card_univ, card_pos, hIcc, nsmul_eq_mul] using
+    sum_powerset_filter_card (univ : Finset ι) (0 < ·) (f · ^ 2)
 
 /-- **A lower bound for the distance to the uniform law through the coordinate signs.** If every
 coordinate sign has the same mean `m ≠ 0` under a probability measure on the Boolean cube, and no

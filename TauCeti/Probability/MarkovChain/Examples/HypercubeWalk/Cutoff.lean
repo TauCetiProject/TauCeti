@@ -11,6 +11,8 @@ public import TauCeti.Data.ZMod.Two
 public import TauCeti.Probability.MarkovChain.Examples.HypercubeWalk
 public import TauCeti.Probability.MarkovChain.RandomWalk
 import TauCeti.Analysis.Asymptotics.NatCeil
+import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Exp.OneAddExpNegPow
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.FiniteGroup.BooleanCube
@@ -53,6 +55,8 @@ of two.
 * `TauCeti.Probability.one_sub_eight_div_le_tvToStationary_hypercubeWalk`,
   `TauCeti.Probability.le_tvToStationary_hypercubeWalk`: the lower bounds; the second one is
   `d(t) ≥ 1 - 8 exp (2 - 2 α)` for `t ≤ (1/2) n log n - α n`.
+* `TauCeti.Probability.exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil_of_exp`: bounds of
+  this shape on `d(t)`, for any family of chains, give bounds on the mixing times.
 * `TauCeti.Probability.mixingTime_hypercubeWalk_window`: **cutoff**: for `0 < ε < 1` the mixing time
   `t_mix(ε)` is `(1/2) n log n` up to a bounded multiple of `n`.
 * `TauCeti.Probability.isEquivalent_mixingTime_hypercubeWalk`: consequently `t_mix(ε)` is asymptotic
@@ -70,7 +74,7 @@ of two.
 public section
 
 open Asymptotics Filter Finset MeasureTheory ProbabilityTheory
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace TauCeti.Probability
 
@@ -263,31 +267,47 @@ theorem le_tvToStationary_hypercubeWalk (n : ℕ) [NeZero n] {α : ℝ} {t : ℕ
     have : (2 : ℝ) ≤ n := by exact_mod_cast hn
     linarith
   refine le_trans (sub_le_sub_left ?_ 1) (one_sub_eight_div_le_tvToStationary_hypercubeWalk hn t)
-  -- `1 - 1/n ≥ exp (-1/(n - 1))`, since `(1 - 1/n)⁻¹ = 1 + 1/(n - 1)`.
-  have hbase : Real.exp (-(1 / (n - 1))) ≤ 1 - 1 / n := by
-    have h1 : (1 - 1 / n : ℝ) = (1 / (n - 1 : ℝ) + 1)⁻¹ := by field_simp; ring
-    rw [h1, Real.exp_neg]
-    gcongr
-    exact Real.add_one_le_exp _
-  have hlog : Real.log n ≤ n - 1 := Real.log_le_sub_one_of_pos hn0
-  have hexp : 2 * α - 2 ≤ Real.log n + (2 * t : ℕ) * -(1 / (n - 1)) := by
-    have h2 : 2 * (t : ℝ) ≤ (Real.log n - (2 * α - 2)) * (n - 1) := by nlinarith
-    have h3 := (div_le_iff₀ hn1).2 h2
+  rw [div_eq_mul_inv]
+  gcongr
+  refine Real.inv_mul_one_sub_pow_le_exp ((div_lt_one hn0).2 (by linarith)) ?_
+  have hrate : ((2 * t : ℕ) * (1 / n / (1 - 1 / n)) : ℝ) = 2 * t / (n - 1) := by
     push_cast
-    rw [mul_neg, mul_one_div]
-    linarith
-  have hden : Real.exp (2 * α - 2) ≤ n * (1 - 1 / n : ℝ) ^ (2 * t) := by
-    calc Real.exp (2 * α - 2) ≤ Real.exp (Real.log n + (2 * t : ℕ) * -(1 / (n - 1))) :=
-          Real.exp_le_exp.2 hexp
-      _ = n * Real.exp (-(1 / (n - 1))) ^ (2 * t) := by
-          rw [Real.exp_add, Real.exp_log hn0, Real.exp_natCast_mul]
-      _ ≤ n * (1 - 1 / n : ℝ) ^ (2 * t) := by gcongr
-  calc 8 / (n * (1 - 1 / n : ℝ) ^ (2 * t)) ≤ 8 / Real.exp (2 * α - 2) := by gcongr
-    _ = 8 * Real.exp (2 - 2 * α) := by
-      rw [div_eq_mul_inv, ← Real.exp_neg]
-      ring_nf
+    field_simp
+  have hlog : Real.log n ≤ n - 1 := Real.log_le_sub_one_of_pos hn0
+  rw [hrate, div_le_iff₀ hn1]
+  nlinarith
 
 /-! ### Cutoff -/
+
+/-- **From exponential bounds on the distance to bounds on the mixing times.** Let `b > 0` be a
+constant, the same for all `i`. Suppose that for all `c` and `i` the distance `d(t)` of the `i`-th
+chain to its reference measure satisfies `4 d(t) ^ 2 ≤ exp (exp (-(b c))) - 1` for
+`t ≥ a i + c * w i` and `d(t) ≥ 1 - 8 exp (2 - b c)` for `t ≤ a i - c * w i`. Then for every
+`0 < ε < 1` there is a constant `C`, which does not depend on `i`, with
+`⌈a i - C * w i⌉₊ ≤ t_mix(ε) ≤ ⌈a i + C * w i⌉₊`. The lazy walk on the hypercube has `b = 2`, and
+the nearest-neighbour walk has `b = 4`. -/
+theorem exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil_of_exp {ι : Type*} {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {κ : ∀ i, Kernel (α i) (α i)} {π : ∀ i, Measure (α i)}
+    {a w : ι → ℝ} {b : ℝ} (hb : 0 < b)
+    (hupper : ∀ c i (t : ℕ), a i + c * w i ≤ t →
+      4 * (κ i).tvToStationary (π i) t ^ 2 ≤ Real.exp (Real.exp (-(b * c))) - 1)
+    (hlower : ∀ c i (t : ℕ), t ≤ a i - c * w i →
+      1 - 8 * Real.exp (2 - b * c) ≤ (κ i).tvToStationary (π i) t)
+    {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε < 1) :
+    ∃ C : ℝ, ∀ i, (⌈a i - C * w i⌉₊ : ℕ∞) ≤ (κ i).mixingTime (π i) ε ∧
+      (κ i).mixingTime (π i) ε ≤ ⌈a i + C * w i⌉₊ := by
+  have hexp : Tendsto (fun c : ℝ ↦ Real.exp (-(b * c))) atTop (𝓝 0) := by
+    simpa using Real.tendsto_const_mul_exp_neg_mul_atTop 1 hb
+  have hu : Tendsto (fun c : ℝ ↦ √(Real.exp (Real.exp (-(b * c))) - 1) / 2) atTop (𝓝 0) :=
+    ((by fun_prop : Continuous fun x : ℝ ↦ √(Real.exp x - 1) / 2).tendsto' 0 0 (by simp)).comp hexp
+  have hl : Tendsto (fun c : ℝ ↦ 1 - 8 * Real.exp (2 - b * c)) atTop (𝓝 1) := by
+    simpa [sub_eq_add_neg, Real.exp_add, mul_assoc] using
+      (hexp.const_mul (8 * Real.exp 2)).const_sub 1
+  refine Kernel.exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil hu hl
+    (.of_forall fun c i t ht ↦ ?_) (.of_forall hlower) hε₀ hε₁
+  rw [le_div_iff₀ two_pos]
+  refine Real.le_sqrt_of_sq_le ?_
+  linarith [hupper c i t ht]
 
 /-- **Cutoff for the hypercube walk.** For `0 < ε < 1` the mixing time `t_mix(ε)` of the lazy random
 walk on the hypercube of dimension `n` is `(1/2) n log n` up to an error of at most `C n`, where `C`
@@ -298,7 +318,7 @@ theorem mixingTime_hypercubeWalk_window {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : �
           (hypercubeWalk n).mixingTime (uniformOn Set.univ) ε ∧
         (hypercubeWalk n).mixingTime (uniformOn Set.univ) ε ≤
           ⌈n / 2 * Real.log n + C * n⌉₊ := by
-  obtain ⟨C, hC⟩ := Kernel.exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil_of_exp
+  obtain ⟨C, hC⟩ := exists_forall_ceil_le_mixingTime_and_mixingTime_le_ceil_of_exp
     (ι := {n : ℕ // n ≠ 0}) (κ := fun n ↦ hypercubeWalk n) (π := fun _ ↦ uniformOn Set.univ)
     (a := fun n ↦ n / 2 * Real.log n) (w := fun n ↦ n) two_pos
     (fun c ⟨n, hn⟩ t ht ↦ by
