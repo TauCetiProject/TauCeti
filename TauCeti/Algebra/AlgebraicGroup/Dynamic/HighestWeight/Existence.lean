@@ -120,11 +120,13 @@ theorem oppositeParabolicInduced_ne_bot_iff_exists_map_comul_eq_tmul_one :
   let q := (Bialgebra.Quotient.mkBialgHom (R := k)
     (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toCoalgHom
   have hf : (f : H →ₗ[k] _) = (Ideal.Quotient.mkₐ k
-      (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap :=
-    CommHopfAlgCat.mkQuotient_toLinearMap (_root_.CommHopfAlgCat.of k H) _
+      (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap := by
+    rw [← CoalgHom.toLinearMap_eq_ofClass, toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
+      Bialgebra.Quotient.mkBialgHom_toAlgHom]
   have hq : (q : H →ₗ[k] _) = (Ideal.Quotient.mkₐ k
-      (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap :=
-    CommHopfAlgCat.mkQuotient_toLinearMap (_root_.CommHopfAlgCat.of k H) _
+      (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap := by
+    rw [← CoalgHom.toLinearMap_eq_ofClass, toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
+      Bialgebra.Quotient.mkBialgHom_toAlgHom]
   have hfq := injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
   rw [← hf, ← hq] at hfq ⊢
   constructor
@@ -158,10 +160,7 @@ theorem oppositeParabolicInduced_mul_ne_bot (h : π.oppositeParabolicInduced ψ 
     π.oppositeParabolicInduced ψ (χ * χ') ≠ ⊥ := by
   have : IsRegularRing H := IsRegularRing.of_smooth (R := k)
   have : IsDomain H := IsRegularRing.isDomain_of_connectedSpace H
-  obtain ⟨a, ha, ha₀⟩ := Subcomodule.ne_bot_iff.mp h
-  obtain ⟨b, hb, hb₀⟩ := Subcomodule.ne_bot_iff.mp h'
-  exact Subcomodule.ne_bot_iff.mpr
-    ⟨a * b, GroupLike.mul_mem_leftWeightSubcomodule ha hb, mul_ne_zero ha₀ hb₀⟩
+  exact GroupLike.leftWeightSubcomodule_mul_ne_bot h h'
 
 /-- **The characters with a nonzero induced representation are saturated.** Let `G` be smooth and
 connected over a field, and `χ` a character of `P(-l)`. For `n ≠ 0`, the representation induced from
@@ -192,9 +191,7 @@ theorem oppositeParabolicInduced_pow_eq_bot_iff {n : ℕ} (hn : n ≠ 0) :
     exact key _ (π.cocharacter_inv ψ) χ h
   · have : IsRegularRing H := IsRegularRing.of_smooth (R := k)
     have : IsDomain H := IsRegularRing.isDomain_of_connectedSpace H
-    obtain ⟨a, ha, ha₀⟩ := Subcomodule.ne_bot_iff.mp h
-    exact Subcomodule.ne_bot_iff.mpr
-      ⟨a ^ n, GroupLike.pow_mem_leftWeightSubcomodule ha n, pow_ne_zero n ha₀⟩
+    exact GroupLike.leftWeightSubcomodule_pow_ne_bot h n
 
 /-- **A highest weight has a nonzero induced representation.** Let `G` be smooth and connected over
 a field, let the scheme-theoretic image of `D(X)` contain the centralizer `Z(l)` of the cocharacter
@@ -340,14 +337,14 @@ theorem oppositeParabolicInduced_ne_bot_iff_mem_dominantChamber
   refine ⟨fun h ↦ ((isHighestWeight_iff_eq_of_le_oppositeParabolicInduced_of_ne_bot hχ le_rfl
     h).mpr rfl).mem_dominantChamber hψ hπ hW, fun hν ↦ ?_⟩
   obtain ⟨U, _, _, _, J, _, bU, wt, hwt, hclosure, hperm⟩ :=
-    exists_basis_closure_range_eq_top_and_exists_perm π hπ P (s := b.support) hW
+    exists_basis_closure_range_eq_top_and_exists_perm_reflection π hπ P (s := b.support) hW
   -- A nonzero multiple `n • ν` is the weight of the trace form of `U` for a dominant `ξ`.
   obtain ⟨n, ξ, hn, hξ, h⟩ := P.exists_nsmul_eq_sum_apply_zsmul_of_forall_coroot'_nonneg
     hclosure hperm ((mem_dominantChamber P b ν).mp hν)
   rw [ne_eq, ← oppositeParabolicInduced_pow_eq_bot_iff hn]
   refine oppositeParabolicInduced_ne_bot_of_eq_prod_zpow (ξ := AddMonoidHom.toMultiplicative ξ)
     hπ hlevi (fun α hα h ↦ ?_) bU hwt ?_
-  · obtain ⟨i, hi, rfl⟩ := exists_eq_ofAdd_root_mem_posRoots hroot hψ hα h
+  · obtain ⟨i, hi, rfl⟩ := exists_mem_posRoots_eq_ofAdd_root hroot hψ hα h
     simpa [pairing_def] using
       map_nonneg_of_mem_posRootCone ξ hξ (root_mem_posRootCone_of_mem_posRoots P b hi)
   · rw [GroupLike.val_pow, map_pow, hχ, MonoidAlgebra.single_pow, one_pow, ← ofAdd_nsmul, h,

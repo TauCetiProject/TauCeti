@@ -181,7 +181,7 @@ theorem exists_nonneg_eq_add_sum_coroot'_of_forall_isHighestWeight
   have := Algebra.FiniteType.of_surjective π.toAlgHom hπ
   have : IsAddFG X := AddGroup.fg_iff_mul_fg.mpr (MonoidAlgebra.fg_of_finiteType (R := k))
   obtain ⟨U, _, _, _, J, _, bU, wt, hwt, hclosure, hperm⟩ :=
-    exists_basis_closure_range_eq_top_and_exists_perm π hπ P (s := b.support) hW
+    exists_basis_closure_range_eq_top_and_exists_perm_reflection π hπ P (s := b.support) hW
   have hstrict : ∃ μ : X →+ ℚ, ∀ i ∈ b.support, 0 < μ (P.root i) := by
     refine ⟨(Int.castAddHom ℚ).comp (AddMonoidHom.toMultiplicative.symm (P.twoWeylCocharacter b)),
       fun i hi ↦ ?_⟩

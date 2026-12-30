@@ -37,8 +37,9 @@ are in `TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule`.
   multiplicities. It is the product of the weights of any basis of weight vectors
   (`TauCeti.DiagonalizableGroup.detWeight_eq_prod`), and is computed for a sum of weight spaces in
   `TauCeti.DiagonalizableGroup.detWeight_biSup_weightSpace`, or
-  `Module.Basis.detWeight_biSup_weightSpace_eq_prod` in a basis of weight vectors, and for
-  the line of a weight vector in `TauCeti.DiagonalizableGroup.detWeight_span_singleton`.
+  `Module.Basis.detWeight_biSup_diagonalizableGroupWeightSpace_eq_prod` in a basis of weight
+  vectors, and for the line of a weight vector in
+  `TauCeti.DiagonalizableGroup.detWeight_span_singleton`.
 * `TauCeti.DiagonalizableGroup.detWeight_sup`: the determinant weight of the sum of two independent
   stable subspaces is the product of their determinant weights.
 * `TauCeti.DiagonalizableGroup.range_exteriorPower_map_subtype_le_weightSpace`: the determinant
@@ -195,8 +196,8 @@ theorem detWeight_biSup_weightSpace (s : Set X) :
 
 /-- **The determinant weight of a sum of weight spaces, in a basis of weight vectors**: the product
 of the weights in `s` of the basis vectors. -/
-theorem _root_.Module.Basis.detWeight_biSup_weightSpace_eq_prod {ι : Type*} [Fintype ι]
-    (b : Basis ι k V) {x : ι → X} (hb : ∀ i, b i ∈ weightSpace V π (x i)) (s : Set X)
+theorem _root_.Module.Basis.detWeight_biSup_diagonalizableGroupWeightSpace_eq_prod {ι : Type*}
+    [Fintype ι] (b : Basis ι k V) {x : ι → X} (hb : ∀ i, b i ∈ weightSpace V π (x i)) (s : Set X)
     [DecidablePred (· ∈ s)] :
     detWeight π (⨆ y ∈ s, weightSpace V π y) = ∏ i with x i ∈ s, x i := by
   have h : ⨆ y ∈ s, weightSpace V π y =

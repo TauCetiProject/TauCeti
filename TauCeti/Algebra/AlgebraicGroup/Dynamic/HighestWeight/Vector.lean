@@ -175,9 +175,8 @@ private theorem corestrict_coact_eq_tmul_one_iff :
         (Comodule.coact v) = v ⊗ₜ[R] 1 := by
   have hq : (Bialgebra.Quotient.mkBialgHom (R := R)
       (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toCoalgHom.toLinearMap =
-      (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap :=
-    CommHopfAlgCat.mkQuotient_toLinearMap (_root_.CommHopfAlgCat.of R H)
-      (π.cocharacter ψ).unipotentDefiningHopfIdeal
+      (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap := by
+    rw [toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap, Bialgebra.Quotient.mkBialgHom_toAlgHom]
   rw [Comodule.corestrict_coact_apply, ← LinearMap.lTensor_def, hq]
 
 /-- An injective morphism of representations preserves and reflects highest weight vectors. The

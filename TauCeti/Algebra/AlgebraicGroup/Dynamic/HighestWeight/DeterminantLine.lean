@@ -219,7 +219,7 @@ theorem _root_.Module.Basis.exists_isHighestWeight_exteriorPower_prod {J : Type*
     exists_ne_zero_range_exteriorPower_map_iSup_weightSpace_eq_span_singleton M h c
   refine ⟨_, isHighestWeight_iff.mpr ⟨w, hw₀, ?_, ?_⟩⟩
   · have hprod := (detWeight_biSup_weightSpace M π.toCoalgHom {x | c ≤ pairing x ψ'}).symm.trans
-      (b.detWeight_biSup_weightSpace_eq_prod hb _)
+      (b.detWeight_biSup_diagonalizableGroupWeightSpace_eq_prod hb _)
     simp only [Set.mem_ofPred_eq] at hprod
     rwa [hprod] at hw
   · rwa [CommHopfAlgCat.mkQuotient_toLinearMap] at hwU

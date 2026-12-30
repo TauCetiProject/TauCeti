@@ -69,6 +69,9 @@ monoid of matrices. For Hopf algebras the antipode turns these functions into th
 * `TauCeti.Comodule.counit_inducedGroupLikeHom`: evaluation at the identity is the counit.
 * `GroupLike.mul_mem_leftWeightSubcomodule` and `GroupLike.pow_mem_leftWeightSubcomodule`: weights
   add under multiplication of functions.
+* `GroupLike.leftWeightSubcomodule_mul_ne_bot` and `GroupLike.leftWeightSubcomodule_pow_ne_bot`:
+  when `C` has no zero divisors, products and powers of characters with a nonzero weight space have
+  a nonzero weight space.
 * `GroupLike.val_mem_leftWeightSubcomodule_mapGroupLike`: a character of `C`, as a function, has
   left weight its restriction along `f`.
 
@@ -236,6 +239,25 @@ theorem pow_mem_leftWeightSubcomodule {χ : GroupLike R D} {f : C →ₐc[R] D} 
   | succ n ih =>
     rw [pow_succ, pow_succ]
     exact mul_mem_leftWeightSubcomodule ih ha
+
+/-- If there are nonzero functions of left weights `χ` and `ψ`, then there is one of left weight
+`χ * ψ`, provided that `C` has no zero divisors. -/
+theorem leftWeightSubcomodule_mul_ne_bot [NoZeroDivisors C] {χ ψ : GroupLike R D} {f : C →ₐc[R] D}
+    (hχ : χ.leftWeightSubcomodule f.toCoalgHom ≠ ⊥)
+    (hψ : ψ.leftWeightSubcomodule f.toCoalgHom ≠ ⊥) :
+    (χ * ψ).leftWeightSubcomodule f.toCoalgHom ≠ ⊥ := by
+  obtain ⟨a, ha, ha₀⟩ := Subcomodule.ne_bot_iff.mp hχ
+  obtain ⟨b, hb, hb₀⟩ := Subcomodule.ne_bot_iff.mp hψ
+  exact Subcomodule.ne_bot_iff.mpr
+    ⟨a * b, mul_mem_leftWeightSubcomodule ha hb, mul_ne_zero ha₀ hb₀⟩
+
+/-- If there is a nonzero function of left weight `χ`, then there is one of left weight `χ ^ n`,
+provided that `C` has no zero divisors. -/
+theorem leftWeightSubcomodule_pow_ne_bot [NoZeroDivisors C] {χ : GroupLike R D} {f : C →ₐc[R] D}
+    (hχ : χ.leftWeightSubcomodule f.toCoalgHom ≠ ⊥) (n : ℕ) :
+    (χ ^ n).leftWeightSubcomodule f.toCoalgHom ≠ ⊥ := by
+  obtain ⟨a, ha, ha₀⟩ := Subcomodule.ne_bot_iff.mp hχ
+  exact Subcomodule.ne_bot_iff.mpr ⟨a ^ n, pow_mem_leftWeightSubcomodule ha n, pow_ne_zero n ha₀⟩
 
 /-- **Characters are weight functions.** A character `g` of `C`, as a function, has left weight
 its restriction `f g` along `f`: it satisfies `g(b x) = g(b) g(x)`. -/
