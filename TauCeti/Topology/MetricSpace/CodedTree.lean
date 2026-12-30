@@ -132,7 +132,7 @@ namespace TauCeti
 
 /-- `m_g(s, t)`: the minimum of `g` on the interval `Set.uIcc s t` between `s` and `t`. -/
 def codingMin (g : C(I, ℝ)) (s t : I) : ℝ :=
-  sInf (g '' uIcc s t)
+  g.uIccInf s t
 
 /-- `d_g(s, t) = g s + g t - 2 m_g(s, t)`, the pseudometric coded by `g`. -/
 def codingDist (g : C(I, ℝ)) (s t : I) : ℝ :=
@@ -140,7 +140,7 @@ def codingDist (g : C(I, ℝ)) (s t : I) : ℝ :=
 
 /-- The defining formula of `codingMin`. -/
 theorem codingMin_def (g : C(I, ℝ)) (s t : I) : codingMin g s t = sInf (g '' uIcc s t) :=
-  (rfl)
+  g.uIccInf_def s t
 
 /-- The defining formula of `codingDist`. -/
 theorem codingDist_def (g : C(I, ℝ)) (s t : I) :
@@ -148,32 +148,28 @@ theorem codingDist_def (g : C(I, ℝ)) (s t : I) :
   (rfl)
 
 /-- `m_g(s, t)` is at most the value of `g` at each point between `s` and `t`. -/
-theorem codingMin_le (g : C(I, ℝ)) {s t r : I} (hr : r ∈ uIcc s t) : codingMin g s t ≤ g r := by
-  rw [codingMin_def]
-  exact csInf_le (isCompact_uIcc.image g.continuous).bddBelow (mem_image_of_mem g hr)
+theorem codingMin_le (g : C(I, ℝ)) {s t r : I} (hr : r ∈ uIcc s t) : codingMin g s t ≤ g r :=
+  g.uIccInf_le hr
 
 /-- `g` attains its minimum `m_g(s, t)` between `s` and `t`. -/
 theorem exists_mem_uIcc_eq_codingMin (g : C(I, ℝ)) (s t : I) :
-    ∃ r ∈ uIcc s t, g r = codingMin g s t := by
-  rw [codingMin_def]
-  exact (isCompact_uIcc.image g.continuous).sInf_mem (nonempty_uIcc.image g)
+    ∃ r ∈ uIcc s t, g r = codingMin g s t :=
+  g.exists_mem_uIcc_eq_uIccInf s t
 
 /-- The minimum of `g` on `[s, s]` is `g s`. -/
 @[simp]
-theorem codingMin_self (g : C(I, ℝ)) (s : I) : codingMin g s s = g s := by
-  simp [codingMin_def]
+theorem codingMin_self (g : C(I, ℝ)) (s : I) : codingMin g s s = g s :=
+  g.uIccInf_self s
 
 /-- `m_g(0, t)` is the running infimum of `g` at `t`. -/
 theorem _root_.ContinuousMap.codingMin_zero_left (g : C(I, ℝ)) (t : I) :
     codingMin g 0 t = g.runningInf t := by
-  have h : uIcc 0 t = Iic t := by
-    ext r
-    simp
-  rw [codingMin_def, h, ContinuousMap.runningInf_apply]
+  rw [codingMin_def, ← ContinuousMap.uIccInf_def, show (0 : I) = ⊥ from rfl,
+    ContinuousMap.uIccInf_bot_left]
 
 /-- `m_g(s, t)` does not depend on the order of `s` and `t`. -/
-theorem codingMin_comm (g : C(I, ℝ)) (s t : I) : codingMin g s t = codingMin g t s := by
-  rw [codingMin_def, codingMin_def, uIcc_comm]
+theorem codingMin_comm (g : C(I, ℝ)) (s t : I) : codingMin g s t = codingMin g t s :=
+  g.uIccInf_comm s t
 
 /-- The key inequality behind the triangle inequality of `d_g`:
 `m_g(s, t) + m_g(t, u) ≤ m_g(s, u) + g t`. -/
@@ -186,10 +182,8 @@ theorem codingMin_add_codingMin_le (g : C(I, ℝ)) (s t u : I) :
 
 /-- `c ≤ m_g(s, t)` exactly when `c ≤ g r` for every `r` between `s` and `t`. -/
 theorem le_codingMin_iff (g : C(I, ℝ)) {s t : I} {c : ℝ} :
-    c ≤ codingMin g s t ↔ ∀ r ∈ uIcc s t, c ≤ g r := by
-  refine ⟨fun h r hr ↦ h.trans (codingMin_le g hr), fun h ↦ ?_⟩
-  obtain ⟨r, hr, hgr⟩ := exists_mem_uIcc_eq_codingMin g s t
-  exact hgr ▸ h r hr
+    c ≤ codingMin g s t ↔ ∀ r ∈ uIcc s t, c ≤ g r :=
+  ContinuousMap.le_uIccInf_iff
 
 /-- If `g` attains its minimum between `s` and `t` at `r`, then `m_g(s, t) = g r`. -/
 theorem _root_.IsMinOn.codingMin_eq {g : C(I, ℝ)} {s t r : I} (h : IsMinOn g (uIcc s t) r)
@@ -740,9 +734,8 @@ end CodedTree
 @[fun_prop]
 theorem _root_.Continuous.codingMin {X : Type*} [TopologicalSpace X] {f : X → C(I, ℝ)}
     {s t : X → I} (hf : Continuous f) (hs : Continuous s) (ht : Continuous t) :
-    Continuous fun x ↦ TauCeti.codingMin (f x) (s x) (t x) := by
-  simpa only [codingMin_def, Function.comp_def] using
-    ContinuousMap.continuous_sInf_image_uIcc.comp (hf.prodMk (hs.prodMk ht))
+    Continuous fun x ↦ TauCeti.codingMin (f x) (s x) (t x) :=
+  hf.uIccInf hs ht
 
 /-- `d_g(s, t)` is jointly continuous in the coding function `g` and the two times `s` and `t`. -/
 @[fun_prop]

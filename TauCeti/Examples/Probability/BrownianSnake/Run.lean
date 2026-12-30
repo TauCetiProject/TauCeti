@@ -15,8 +15,8 @@ public import TauCeti.Topology.PathSpace.Moore.Truncate
 
 Real runs form a Polish space. The run constantly equal to a path of length one is coherent and its
 lifetime never vanishes, yet its duration is `0`: in `ℝ≥0`, the supremum of the unbounded set of
-times of positive lifetime is `0`. Exploring a fixed path along any continuous lifetime, by
-truncating it, gives a coherent run whose lifetime is not constant.
+times of positive lifetime is `0`. Truncating a fixed path `w` at a continuously varying length
+`f s` gives a coherent run, with lifetime `min (f s) w.length` at time `s`.
 -/
 
 public section
@@ -42,8 +42,7 @@ example : Run.duration (.const ℝ≥0 (MoorePath.constOfLength (0 : ℝ) 1)) = 
   refine Run.duration_eq_zero_of_not_bddAbove fun ⟨b, hb⟩ ↦ ?_
   exact (lt_add_one b).not_ge (hb (by simp))
 
-/-- Exploring a path `w` along a continuous lifetime `f`, by truncating `w` at `f s`, gives a
-coherent run. -/
+/-- Truncating a path `w` at a continuously varying length `f s` gives a coherent run. -/
 example {X : Type*} [TopologicalSpace X] (w : MoorePath X) (f : C(ℝ≥0, ℝ≥0)) :
     Run.Coherent (⟨fun s ↦ w.truncate (f s), by fun_prop⟩ : Run X) := by
   refine Run.coherent_def.2 fun s t u hu ↦ ?_
@@ -51,5 +50,10 @@ example {X : Type*} [TopologicalSpace X] (w : MoorePath X) (f : C(ℝ≥0, ℝ�
   have ht := hu.trans (Run.lifeMin_le_life_right _ s t)
   simp only [Run.life_apply, ContinuousMap.coe_mk, MoorePath.length_truncate, le_min_iff] at hs ht
   simp [min_eq_left hs.1, min_eq_left ht.1]
+
+/-- The lifetime of the run obtained by truncating a path `w` at `f s` is `min (f s) w.length`. -/
+example {X : Type*} [TopologicalSpace X] (w : MoorePath X) (f : C(ℝ≥0, ℝ≥0)) (s : ℝ≥0) :
+    Run.life (⟨fun s ↦ w.truncate (f s), by fun_prop⟩ : Run X) s = min (f s) w.length := by
+  simp
 
 end TauCeti.Examples.BrownianSnakeRun

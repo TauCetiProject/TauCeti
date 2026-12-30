@@ -18,7 +18,7 @@ as `ℝ`. The running infimum `t ↦ inf_{s ≤ t} f s` is again a continuous ma
 `ContinuousMap.runningInf f`, and it depends continuously on `f` for the compact-open topology. By
 the continuous mapping theorem, limits in distribution of random paths therefore pass to the pairs
 of a path and its running infimum. More generally, the infimum of `f` on the interval between two
-times depends continuously on `f` and on both times (`ContinuousMap.continuous_sInf_image_uIcc`).
+times, `ContinuousMap.uIccInf f s t`, depends continuously on `f` and on both times.
 
 The running minimum of a finite real sequence, linearly interpolated, is close to the running
 infimum of the interpolated sequence if the sequence has no large downward step
@@ -32,7 +32,10 @@ the running infimum only does so once the interpolation is below that minimum.
 * `ContinuousMap.le_runningInf_iff`: its characterization as a greatest lower bound, attained by
   `ContinuousMap.exists_le_apply_eq_runningInf`.
 * `ContinuousMap.continuous_runningInf`: its continuity as a function of the path.
-* `ContinuousMap.continuous_sInf_image_uIcc`: continuity of the infimum between two times.
+* `ContinuousMap.uIccInf`: the infimum of a continuous map on the interval between two times.
+* `ContinuousMap.le_uIccInf_iff`: its characterization as a greatest lower bound, attained by
+  `ContinuousMap.exists_mem_uIcc_eq_uIccInf`.
+* `ContinuousMap.continuous_uIccInf`: its joint continuity in the map and both times.
 * `TauCeti.dist_runningInf_interpolate_le`: the comparison with running minima of sequences.
 -/
 
@@ -43,14 +46,48 @@ open scoped Topology
 
 namespace ContinuousMap
 
-variable {T E : Type*} [LinearOrder T] [TopologicalSpace T] [OrderClosedTopology T] [OrderBot T]
-  [CompactIccSpace T] [ConditionallyCompleteLinearOrder E] [TopologicalSpace E] [OrderTopology E]
+variable {T E : Type*} [LinearOrder T] [TopologicalSpace T] [ConditionallyCompleteLinearOrder E]
+  [TopologicalSpace E]
 
-omit [OrderBot T] in
+/-! ### The infimum between two times -/
+
+/-- The infimum of a continuous map `f` on the interval `Set.uIcc s t` between two times. -/
+noncomputable def uIccInf (f : C(T, E)) (s t : T) : E :=
+  sInf (f '' uIcc s t)
+
+theorem uIccInf_def (f : C(T, E)) (s t : T) : f.uIccInf s t = sInf (f '' uIcc s t) := (rfl)
+
+/-- The infimum between two times does not depend on their order. -/
+theorem uIccInf_comm (f : C(T, E)) (s t : T) : f.uIccInf s t = f.uIccInf t s := by
+  rw [uIccInf_def, uIccInf_def, uIcc_comm]
+
+@[simp]
+theorem uIccInf_self (f : C(T, E)) (s : T) : f.uIccInf s s = f s := by
+  simp [uIccInf_def]
+
+variable [CompactIccSpace T] [OrderTopology E]
+
+/-- The infimum of `f` between two times is attained. -/
+theorem exists_mem_uIcc_eq_uIccInf (f : C(T, E)) (s t : T) :
+    ∃ r ∈ uIcc s t, f r = f.uIccInf s t :=
+  (isCompact_uIcc.image f.continuous).sInf_mem (nonempty_uIcc.image f)
+
+/-- The infimum of `f` between two times is the greatest lower bound of its values there. -/
+@[simp]
+theorem le_uIccInf_iff {f : C(T, E)} {s t : T} {a : E} :
+    a ≤ f.uIccInf s t ↔ ∀ r ∈ uIcc s t, a ≤ f r := by
+  rw [uIccInf_def, le_csInf_iff (isCompact_uIcc.image f.continuous).bddBelow
+    (nonempty_uIcc.image f), forall_mem_image]
+
+theorem uIccInf_le (f : C(T, E)) {s t r : T} (hr : r ∈ uIcc s t) : f.uIccInf s t ≤ f r :=
+  le_uIccInf_iff.1 le_rfl r hr
+
+variable [OrderClosedTopology T]
+
 /-- The infimum of a continuous map on the interval between two times depends continuously on the
 map, for the compact-open topology, and on both times. -/
-theorem continuous_sInf_image_uIcc :
-    Continuous fun p : C(T, E) × T × T ↦ sInf (p.1 '' uIcc p.2.1 p.2.2) := by
+theorem continuous_uIccInf : Continuous fun p : C(T, E) × T × T ↦ p.1.uIccInf p.2.1 p.2.2 := by
+  simp only [uIccInf_def]
   -- Each time has a compact interval `[l, u]` as a neighbourhood, so `T` is locally compact.
   have hnhds (t : T) : ∃ l u, ∀ᶠ r in 𝓝 t, r ∈ Icc l u :=
     let ⟨u, hu⟩ := isBounded_le_nhds t
@@ -81,11 +118,21 @@ theorem continuous_sInf_image_uIcc :
   · dsimp only
     rw [min_eq_left hr.2, max_eq_left hr.1]
 
+/-- The infimum of a continuous family of maps between continuously varying times is continuous. -/
+@[fun_prop]
+protected theorem _root_.Continuous.uIccInf {Y : Type*} [TopologicalSpace Y] {f : Y → C(T, E)}
+    {a b : Y → T} (hf : Continuous f) (ha : Continuous a) (hb : Continuous b) :
+    Continuous fun y ↦ (f y).uIccInf (a y) (b y) :=
+  continuous_uIccInf.comp (hf.prodMk (ha.prodMk hb))
+
+/-! ### The running infimum -/
+
+variable [OrderBot T]
+
 private theorem continuous_sInf_image_Iic :
     Continuous fun p : C(T, E) × T ↦ sInf (p.1 '' Iic p.2) := by
-  simpa only [Function.comp_def, uIcc_of_le bot_le, Icc_bot] using
-    continuous_sInf_image_uIcc.comp (continuous_fst.prodMk (continuous_const.prodMk continuous_snd)
-      : Continuous fun p : C(T, E) × T ↦ (p.1, (⊥ : T), p.2))
+  simpa only [uIccInf_def, uIcc_of_le bot_le, Icc_bot] using
+    continuous_fst.uIccInf (continuous_const (y := (⊥ : T))) continuous_snd
 
 /-- The **running infimum** `t ↦ inf_{s ≤ t} f s` of a continuous map `f` on a linearly
 ordered space with a first time and compact intervals, such as `[0, 1]` or `[0, ∞)`. -/
@@ -94,6 +141,11 @@ noncomputable def runningInf (f : C(T, E)) : C(T, E) where
   continuous_toFun := continuous_sInf_image_Iic.comp (.prodMk_right f)
 
 theorem runningInf_apply (f : C(T, E)) (t : T) : f.runningInf t = sInf (f '' Iic t) := (rfl)
+
+/-- The infimum from the first time to `t` is the running infimum at `t`. -/
+@[simp]
+theorem uIccInf_bot_left (f : C(T, E)) (t : T) : f.uIccInf ⊥ t = f.runningInf t := by
+  rw [uIccInf_def, runningInf_apply, uIcc_of_le bot_le, Icc_bot]
 
 /-- The infimum of `f` up to time `t` is attained. -/
 theorem exists_le_apply_eq_runningInf (f : C(T, E)) (t : T) : ∃ s ≤ t, f s = f.runningInf t :=
