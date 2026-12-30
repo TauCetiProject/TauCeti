@@ -59,6 +59,8 @@ saturated region (`TauCeti.IsSublevelSaturated.image_preimage`).
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `regionChainSystem`: the twisting chain system of the region.
+* `regionContinuationChainSystem`: the restriction of a continuation chain system along a map of
+  saturated regions.
 * `regionBarraudCorneaCocycle`: the Barraud–Cornea cocycle of the region.
 * `dgMorseRegionComplex`, `dgMorseRegionComplexFunctor`: the DG Morse complex of the region, as a
   functor of the DG local system.
@@ -428,6 +430,62 @@ theorem exists_quasiIso_dgMorseRegionComplex_of_homotopic (hMS : hX.IsMorseSmale
     ⟨_, hX.quasiIso_dgMorseRegionComplexCollapseHom hf hdense hW hc hθ₀ hθ₁ H T hMS 𝓕⟩
 
 end Invariance
+
+/-! ### Continuation chain systems between saturated regions -/
+
+section Continuation
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
+  [CompactSpace M'] [T2Space M'] {f₀ : M → ℝ} {f₁ : M' → ℝ}
+  {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x} {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} [Countable ι]
+  (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (φ : C(M, M')) (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
+  (hf₁ : IsMorse 𝓘(ℝ, E') f₁) {c₀ c₁ : ι → ℝ} {W₀ : Set M} {W₁ : Set M'}
+  (hW₀ : IsSublevelSaturated f₀ W₀) (hW₁ : IsSublevelSaturated f₁ W₁) (hφ : MapsTo φ W₀ W₁)
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+  (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
+  (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
+  (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
+  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
+  {R : Type*} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
+  [Fintype (criticalPoints 𝓘(ℝ, E') f₁)] [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)]
+  {ind₀ : criticalPoints 𝓘(ℝ, E) f₀ → ℤ} {ind₁ : criticalPoints 𝓘(ℝ, E') f₁ → ℤ}
+  {S₀ : TwistingChainSystem ind₀ (hX₀.morseBrokenTrajectorySpaceComp hc₀) R}
+  {S₁ : TwistingChainSystem ind₁ (hX₁.morseBrokenTrajectorySpaceComp hc₁) R}
+  (T : ContinuationChainSystem
+    (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁)
+
+include hW₀ hW₁ hφ h₀ h₁ hf₀ hdense₀ hdense₁ in
+/-- **The continuation chain system between saturated regions**: a continuation chain system `T`
+along a map `φ` sending `W₀` into `W₁`, restricted to the critical points in `W₀` and in `W₁`. No
+broken trajectory and no continuation configuration leaves the regions. -/
+@[expose] def regionContinuationChainSystem : ContinuationChainSystem
+    (N := fun (x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) (r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁) ↦
+      hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r)
+    (fun (x y : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) (z : criticalPointsIn 𝓘(ℝ, E') f₁ W₁) ↦
+      hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
+    (fun (x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) (y z : criticalPointsIn 𝓘(ℝ, E') f₁ W₁) ↦
+      hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z)
+    (hX₀.regionChainSystem hf₀ hdense₀ hW₀ hc₀ S₀) (hX₁.regionChainSystem hf₁ hdense₁ hW₁ hc₁ S₁) :=
+  T.restrict (criticalPointsIn 𝓘(ℝ, E) f₀ W₀) (criticalPointsIn 𝓘(ℝ, E') f₁ W₁)
+    (hX₀.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf₀ hdense₀ hW₀)
+    (hX₁.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf₁ hdense₁ hW₁)
+    (hX₀.isEmpty_morseContinuationSpace_of_mem_of_notMem φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁
+      hdense₀ hdense₁)
+
+/-- The chains of the continuation chain system between saturated regions are those of the given
+system. -/
+@[simp]
+theorem regionContinuationChainSystem_chain (x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀)
+    (r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁) :
+    (hX₀.regionContinuationChainSystem φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁
+      T).chain x r = T.chain x r :=
+  ContinuationChainSystem.restrict_chain ..
+
+end Continuation
 
 end IsAdaptedPseudoGradient
 

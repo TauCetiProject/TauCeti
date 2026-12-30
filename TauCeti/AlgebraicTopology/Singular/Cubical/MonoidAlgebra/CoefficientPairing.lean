@@ -55,6 +55,8 @@ map (`TauCeti.BrownModel.fibrationComparison`).
 * `TauCeti.coefficientPairing_mem_cubicalChainModuleGrading`: it adds degrees.
 * `TauCeti.isHomogeneous_coefficientPairing`: it preserves degrees when each `c x` has degree
   `-ind x`.
+* `TauCeti.isHomogeneous_coefficientPairing_comp_koszulTwist`: after the Koszul sign, pairing with
+  chains `k x` of degree `-ind x - 1` lowers degrees by one.
 * `TauCeti.coefficientPairing_coefficientMap`: pairing after a continuation map.
 * `TauCeti.coefficientPairing_sub_coefficientPairing`: homotopic solutions of the cocycle equation
   have chain homotopic pairings.
@@ -171,6 +173,25 @@ theorem isHomogeneous_coefficientPairing {ind : P → ℤ} {c : P → cubicalCha
       (cubicalChainModuleGrading Z K R) 0 :=
   LinearMap.isHomogeneous_def.mpr fun _ _ hu ↦
     coefficientPairing_mem_cubicalChainModuleGrading (fun x ↦ by simpa using hc x) f hu
+
+/-- Pairing with chains `k x` of degree `-ind x - 1`, after the Koszul sign on the coefficients,
+lowers degrees by one. This is the form of the chain homotopy between the pairings with two
+homotopic solutions of the cocycle equation
+(`TauCeti.coefficientPairing_sub_coefficientPairing`). -/
+theorem isHomogeneous_coefficientPairing_comp_koszulTwist {ind : P → ℤ}
+    {k : P → cubicalChainModule Y K R}
+    (hk : ∀ x, k x ∈ cubicalChainModuleGrading Y K R (-ind x - 1)) (f : C(X × Y, Z)) :
+    LinearMap.IsHomogeneous (coefficientPairing (G := G) k f ∘ₗ Finsupp.mapRange.linearMap
+        ((InternalGrading.ofDecomposition (cubicalChainModuleGrading X G R)).koszulTwist 1))
+      (rowFiniteTotalGrading (cubicalChainModuleGrading X G R) ind)
+      (cubicalChainModuleGrading Z K R) (-1) :=
+  LinearMap.isHomogeneous_def.mpr fun n u hu ↦ by
+    have hu' (x : P) := InternalGrading.koszulTwist_mem_ofDecomposition _
+      ((mem_rowFiniteTotalGrading_iff _ _).1 hu x) 1
+    simpa only [LinearMap.comp_apply, ← sub_eq_add_neg] using
+      coefficientPairing_mem_cubicalChainModuleGrading (j := -1)
+        (fun x ↦ by simpa only [sub_eq_add_neg] using hk x) f
+        ((mem_rowFiniteTotalGrading_iff _ _).2 fun x ↦ by simpa using hu' x)
 
 variable [Monoid G] [TopologicalSpace G] [ContinuousMul G] [MulAction Gᵐᵒᵖ X]
   [ContinuousSMul Gᵐᵒᵖ X] [MulAction G Y] [ContinuousSMul G Y] {ind : P → ℤ}

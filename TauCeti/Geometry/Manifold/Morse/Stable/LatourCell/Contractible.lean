@@ -13,8 +13,10 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face
 # Latour cells are contractible
 
 Let `X` be a Morse–Smale adapted pseudo-gradient of a Morse function `f` on a compact manifold. The
-Latour cell `Ū(x)` of a critical point `x` is the compactification of its unstable manifold by
-broken half-trajectories. Its unbroken half-trajectories form a copy of the unstable manifold, a
+Latour cell `Ū(x)` of a critical point `x` records the broken half-trajectories leaving `x` on
+countably many levels `c i`. When the levels avoid the critical values and are dense between `f x`
+and every lower critical value, it is the compactification of the unstable manifold of `x` by broken
+half-trajectories. Its unbroken half-trajectories form a copy of the unstable manifold, a
 Euclidean space (`TauCeti.IsAdaptedPseudoGradient.contractibleSpace_compl_morseLatourCellBoundary`),
 and its boundary, the broken ones, is collared
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCollared_morseLatourCellBoundary`). Pushing the
@@ -43,8 +45,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {hX : IsAdaptedPseudoGradient f X} {ι : Type*} [Countable ι] {c : ι → ℝ}
 
-/-- **The Latour cells of a Morse–Smale pseudo-gradient are contractible**: the collar of the
-boundary retracts the cell into its unbroken half-trajectories, a copy of the unstable manifold. -/
+/-- **The Latour cells of a Morse–Smale pseudo-gradient are contractible.** Let `X` be
+Morse–Smale, and record broken half-trajectories on countably many levels `c i` that avoid the
+critical values and are dense between `f x` and every lower critical value. Then the Latour cell of
+`x` is contractible. -/
 theorem contractibleSpace_morseLatourCell (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x) {x : criticalPoints 𝓘(ℝ, E) f}
     (hdense : ∀ y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c)) :

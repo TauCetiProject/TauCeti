@@ -28,8 +28,9 @@ two solutions, a family of chains `k x` with
 (`TauCeti.homologyMap_coefficientPairingCochainMap_eq`).
 
 A solution `c'` over a second cocycle `m'` and a continuation cocycle `ν` from `m` to `m'` give the
-solution `x ↦ ∑_y ν_{x,y} · c'_y` over `m`, whose pairing is the continuation map of `ν` followed by
-the pairing with `c'`
+solution `x ↦ ∑_y ν_{x,y} · c'_y` over `m`
+(`TauCeti.RowFiniteContinuationCocycle.linearCombination_linearCombination_ν`), whose pairing is
+the continuation map of `ν` followed by the pairing with `c'`
 (`TauCeti.continuationHom_comp_coefficientPairingCochainMap`). So if this solution is homotopic to a
 solution `c`, the pairing with `c` agrees in homology with the continuation map followed by the
 pairing with `c'` (`TauCeti.homologyMap_continuationHom_comp_coefficientPairingCochainMap_eq`).
@@ -38,8 +39,6 @@ pairing with `c'` (`TauCeti.homologyMap_continuationHom_comp_coefficientPairingC
 
 * `TauCeti.homologyMap_coefficientPairingCochainMap_eq`: homotopic solutions of the cocycle equation
   have pairings inducing the same maps in homology.
-* `TauCeti.RowFiniteContinuationCocycle.linearCombination_linearCombination_ν`: a continuation
-  cocycle pulls solutions of the cocycle equation back.
 * `TauCeti.continuationHom_comp_coefficientPairingCochainMap`: a continuation map followed by the
   pairing.
 * `TauCeti.homologyMap_continuationHom_comp_coefficientPairingCochainMap_eq`: the same up to a
@@ -90,51 +89,12 @@ theorem homologyMap_coefficientPairingCochainMap_eq {c c' k : P → cubicalChain
     homologyMap (coefficientPairingCochainMap m hdeg hc hf) i =
       homologyMap (coefficientPairingCochainMap m hdeg' hc' hf) i := by
   -- The homotopy pairs with `k`, after the Koszul sign on the coefficients.
-  let L : (P →₀ cubicalChainModule X G R) →ₗ[R] cubicalChainModule Z K R :=
-    coefficientPairing k f ∘ₗ Finsupp.mapRange.linearMap
-      ((InternalGrading.ofDecomposition (cubicalChainModuleGrading X G R)).koszulTwist 1)
-  have hL : LinearMap.IsHomogeneous L
-      (rowFiniteTotalGrading (cubicalChainModuleGrading X G R) ind)
-      (cubicalChainModuleGrading Z K R) (-1) := LinearMap.isHomogeneous_def.mpr fun n u hu ↦ by
-    have hu' (x : P) := InternalGrading.koszulTwist_mem_ofDecomposition _
-      ((mem_rowFiniteTotalGrading_iff _ _).1 hu x) 1
-    simpa only [L, LinearMap.comp_apply, ← sub_eq_add_neg] using
-      coefficientPairing_mem_cubicalChainModuleGrading (j := -1)
-        (fun x ↦ by simpa only [sub_eq_add_neg] using hk_mem x) f
-        ((mem_rowFiniteTotalGrading_iff _ _).2 fun x ↦ by simpa using hu' x)
   refine Homotopy.homologyMap_eq (Homotopy.compRight (gradedCochainComplexHomotopy
     (isHomogeneous_coefficientPairing hdeg f) (isHomogeneous_coefficientPairing hdeg' f)
     (fun _ u ↦ (coefficientPairing_coefficientDifferential m hc hf u).symm)
-    (fun _ u ↦ (coefficientPairing_coefficientDifferential m hc' hf u).symm) L hL
-    fun _ u ↦ ?_) _) i
+    (fun _ u ↦ (coefficientPairing_coefficientDifferential m hc' hf u).symm) _
+    (isHomogeneous_coefficientPairing_comp_koszulTwist hk_mem f) fun _ u ↦ ?_) _) i
   exact sub_eq_iff_eq_add.1 (coefficientPairing_sub_coefficientPairing m hk hf u)
-
-namespace RowFiniteContinuationCocycle
-
-/-- Combining chains of degree `-ind` with the rows of a continuation cocycle gives chains of degree
-`-ind`. -/
-theorem linearCombination_ν_mem_cubicalChainModuleGrading (ν : RowFiniteContinuationCocycle m m')
-    {c : Q → cubicalChainModule Y K R}
-    (hdeg : ∀ x, c x ∈ cubicalChainModuleGrading Y K R (-indQ x)) (x : P) :
-    Finsupp.linearCombination (normalizedCubicalChainAlgebra G R) c (ν.ν x) ∈
-      cubicalChainModuleGrading Y K R (-ind x) :=
-  linearCombination_mem_of_mem_rowFiniteTotalGrading hdeg (ν.ν_mem_rowFiniteTotalGrading x)
-
-/-- **Continuation cocycles pull solutions of the cocycle equation back**: let `ν` be a continuation
-cocycle from `m` to `m'` and `c` a solution of the cocycle equation of `m'`. The combinations
-`x ↦ ∑_y ν_{x,y} · c_y` solve the cocycle equation of `m`. -/
-theorem linearCombination_linearCombination_ν (ν : RowFiniteContinuationCocycle m m')
-    {c : Q → cubicalChainModule Y K R}
-    (hc : ∀ x, Finsupp.linearCombination (normalizedCubicalChainAlgebra G R) c (m'.m x) =
-      cubicalChainModuleDifferential Y K R (c x)) (x : P) :
-    Finsupp.linearCombination (normalizedCubicalChainAlgebra G R)
-        (fun y ↦ Finsupp.linearCombination (normalizedCubicalChainAlgebra G R) c (ν.ν y)) (m.m x) =
-      cubicalChainModuleDifferential Y K R
-        (Finsupp.linearCombination (normalizedCubicalChainAlgebra G R) c (ν.ν x)) := by
-  rw [← linearCombination_rowFiniteTwistedDifferential (cubicalChainModule_isDGLeftModule G Y K R)
-    m'.m hc, ν.continuation, Finsupp.linearCombination_linearCombination]
-
-end RowFiniteContinuationCocycle
 
 /-- **A continuation map followed by a pairing.** Let `ν` be a continuation cocycle from `m` to `m'`
 and `c` a solution of the cocycle equation of `m'`. The continuation map of `ν` with coefficients in
@@ -148,8 +108,9 @@ theorem continuationHom_comp_coefficientPairingCochainMap (ν : RowFiniteContinu
     (hf : ∀ (g : G) (x : X) (y : Y), f (op g • x, y) = f (x, g • y)) :
     ν.continuationHom (cubicalChainModule_isDGRightModule X G R) ≫
         coefficientPairingCochainMap m' hdeg hc hf =
-      coefficientPairingCochainMap m (ν.linearCombination_ν_mem_cubicalChainModuleGrading hdeg)
-        (ν.linearCombination_linearCombination_ν hc) hf := by
+      coefficientPairingCochainMap m (ν.linearCombination_ν_mem hdeg)
+        (ν.linearCombination_linearCombination_ν (cubicalChainModule_isDGLeftModule G Y K R) hc)
+        hf := by
   rw [coefficientPairingCochainMap, coefficientPairingCochainMap, ← Category.assoc]
   refine congrArg (· ≫ _) ?_
   unfold coefficientPairingGradedHom

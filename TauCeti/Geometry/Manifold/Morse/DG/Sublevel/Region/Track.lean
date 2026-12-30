@@ -325,11 +325,8 @@ evaluated by `θ₀` to that of `W₁` evaluated by `θ`. -/
 def regionTrackCocycle :
     ContinuationCocycle (hX₀.regionBarraudCorneaCocycle hf₀ hdense₀ hW₀ hc₀ hθ₀ S₀)
       (hX₁.regionBarraudCorneaCocycle hf₁ hdense₁ hW₁ hc₁ hθ S₁) :=
-  (T.restrict (criticalPointsIn 𝓘(ℝ, E) f₀ W₀) (criticalPointsIn 𝓘(ℝ, E') f₁ W₁)
-    (hX₀.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf₀ hdense₀ hW₀)
-    (hX₁.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf₁ hdense₁ hW₁)
-    (hX₀.isEmpty_morseContinuationSpace_of_mem_of_notMem φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁
-      hdense₀ hdense₁)).continuationCocycle
+  (hX₀.regionContinuationChainSystem φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁
+    T).continuationCocycle
     (hX₀.regionTrackEvaluation hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ φ hφ H)
     (mooreLoopEvaluation_mul _ _ _
       (hX₀.regionLevelPath_morseBrokenTrajectorySpaceComp hf₀ hdense₀ hW₀ hc₀))
@@ -350,7 +347,7 @@ theorem regionTrackCocycle_ν (p : criticalPointsIn 𝓘(ℝ, E) f₀ W₀)
       cubicalChainSumMap R (hX₀.regionTrackEvaluation hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀
         hdense₁ hθ₀ hθ φ hφ H p r) (T.chain p r) := by
   rw [regionTrackCocycle, ContinuationChainSystem.continuationCocycle_ν,
-    ContinuationChainSystem.restrict_chain]
+    regionContinuationChainSystem_chain]
 
 end Single
 

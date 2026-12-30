@@ -161,11 +161,8 @@ def regionContinuationCocycle :
       (hX₀.regionBarraudCorneaCocycle hf₀ hdense₀ hW₀ hc₀ (θ := θ.comp (φ.mapsToRestrict hφ))
         hθφ S₀)
       (hX₁.regionBarraudCorneaCocycle hf₁ hdense₁ hW₁ hc₁ hθ S₁) :=
-  (T.restrict (criticalPointsIn 𝓘(ℝ, E) f₀ W₀) (criticalPointsIn 𝓘(ℝ, E') f₁ W₁)
-    (hX₀.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf₀ hdense₀ hW₀)
-    (hX₁.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf₁ hdense₁ hW₁)
-    (hX₀.isEmpty_morseContinuationSpace_of_mem_of_notMem φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁
-      hdense₀ hdense₁)).continuationCocycle
+  (hX₀.regionContinuationChainSystem φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁
+    T).continuationCocycle
     (hX₀.regionContinuationEvaluation φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ)
     (mooreLoopEvaluation_mul _ _ _
       (hX₀.regionLevelPath_morseBrokenTrajectorySpaceComp hf₀ hdense₀ hW₀ hc₀))
@@ -191,7 +188,7 @@ theorem regionContinuationCocycle_ν (p : criticalPointsIn 𝓘(ℝ, E) f₀ W�
       cubicalChainSumMap R (hX₀.regionContinuationEvaluation φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁
         hdense₀ hdense₁ hθφ hθ p r) (T.chain p r) := by
   rw [regionContinuationCocycle, ContinuationChainSystem.continuationCocycle_ν,
-    ContinuationChainSystem.restrict_chain]
+    regionContinuationChainSystem_chain]
 
 /-! ### The continuation cocycle of the direct map -/
 

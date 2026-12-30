@@ -37,6 +37,8 @@ homotopy pullbacks, as is proved in the file
 
 * `TauCeti.DGMorseRegionDatum.exists_isRepresenting_latourChainSystem`: the chosen chains represent
   fundamental classes.
+* `TauCeti.DGMorseRegionDatum.homologyMap_complexFunctor_map_fibrationHomologyMap`: the comparison
+  is natural in maps over `Y`.
 * `TauCeti.DGMorseRegionDatum.isIso_fibrationHomologyMap`: the comparison is an isomorphism, when
   the region is a union of path components of a strict sublevel.
 
@@ -50,7 +52,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Set
+open CategoryTheory HomologicalComplex Set
 open scoped ContDiff Manifold
 
 namespace TauCeti.DGMorseRegionDatum
@@ -117,6 +119,8 @@ def fibrationHomologyMap (p : C(Z, Y)) (n : ℕ) :
     (D.complexFunctor.obj (fibrationLocalSystem k p y₀)).homology (-n) ⟶
       ((normalizedCubicalChainComplex k).obj
         (TopCat.of (MooreReplacementPullback p D.eval))).homology n :=
+  -- The source is the DG Morse complex of the region by definition of `complexFunctor`
+  -- (`TauCeti.DGMorseRegionDatum.complexFunctor_obj`, proved by `rfl`).
   D.isAdapted.dgMorseRegionFibrationHomologyMap D.isMorse D.subset_closure_range_level
     D.isSublevelSaturated D.level_ne D.isMorseSmale D.eval_eq D.latourChainSystem p n
 
@@ -127,6 +131,22 @@ theorem fibrationHomologyMap_def (p : C(Z, Y)) (n : ℕ) :
       D.isAdapted.dgMorseRegionFibrationHomologyMap D.isMorse D.subset_closure_range_level
         D.isSublevelSaturated D.level_ne D.isMorseSmale D.eval_eq D.latourChainSystem p n :=
   (rfl)
+
+/-- **Naturality of the fibration comparison of a DG Morse datum in maps over `Y`**: for a map
+`l : Z → Z''` over `Y`, the map of DG Morse homology induced by the morphism of DG local systems of
+`l` corresponds to the map which `l` induces on the homology of the homotopy pullbacks. -/
+@[reassoc]
+theorem homologyMap_complexFunctor_map_fibrationHomologyMap {Z'' : Type} [TopologicalSpace Z'']
+    {p : C(Z, Y)} {q : C(Z'', Y)} (l : C(Z, Z'')) (hl : q.comp l = p) (n : ℕ) :
+    homologyMap (D.complexFunctor.map (fibrationLocalSystemMap k l hl)) (-n) ≫
+        D.fibrationHomologyMap q n =
+      D.fibrationHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
+        (TopCat.ofHom (MooreReplacementPullback.mapOver D.eval l hl))) n :=
+  -- `complexFunctor` is by definition the DG Morse complex functor of the region
+  -- (`TauCeti.DGMorseRegionDatum.complexFunctor_def`, proved by `rfl`).
+  D.isAdapted.homologyMap_dgMorseRegionComplexFunctor_map_dgMorseRegionFibrationHomologyMap
+    D.isMorse D.subset_closure_range_level D.isSublevelSaturated D.level_ne D.isMorseSmale
+    D.eval_eq D.latourChainSystem l hl n
 
 variable {b : ℝ} (hWb : W ⊆ {m | D.morseFunction m < b})
   (hWp : ∀ x ∈ W, pathComponentIn {m | D.morseFunction m < b} x ⊆ W)
@@ -141,6 +161,9 @@ evaluation map of the datum. -/
 theorem isIso_fibrationHomologyMap (p : C(Z, Y)) (n : ℕ) : IsIso (D.fibrationHomologyMap p n) := by
   obtain ⟨ν, hν, hΓ⟩ := D.exists_isRepresenting_latourChainSystem
   rw [fibrationHomologyMap_def]
+  -- The source of the comparison is `D.complexFunctor.obj _`, which is the DG Morse complex of the
+  -- region by `complexFunctor_obj` only up to `rfl`: rewriting it would change the type of the
+  -- morphism, so the instance is supplied by `exact`.
   exact D.isAdapted.isIso_dgMorseRegionFibrationHomologyMap_of_isRepresenting D.isMorse
     D.subset_closure_range_level D.isSublevelSaturated D.level_ne D.isMorseSmale D.eval_eq p
     D.latourChainSystem hWb hWp hν hΓ n

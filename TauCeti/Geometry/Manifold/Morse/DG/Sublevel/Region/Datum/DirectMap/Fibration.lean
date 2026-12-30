@@ -118,6 +118,10 @@ theorem homologyMap_hom_app_fibrationHomologyMap :
       D₀.fibrationHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
         (TopCat.ofHom (MooreReplacementPullback.mapTrack p T.evalHomotopy))) n := by
   rw [fibrationHomologyMap_def, fibrationHomologyMap_def, hom_app, cocycle_def]
+  -- The complexes `D₀.complexFunctor.obj _` and `D₁.complexFunctor.obj _` are the twisted complexes
+  -- of the region cocycles only by unfolding `complexFunctor_def`,
+  -- `dgMorseRegionComplexFunctor_obj` and `dgMorseRegionComplex_def`; rewriting them would change
+  -- the types of the morphisms in the square, so the region-level square is supplied by `exact`.
   exact D₀.isAdapted.homologyMap_continuationHom_dgMorseRegionFibrationHomologyMap D₁.isAdapted
     D₁.isMorse D₀.isSublevelSaturated D₁.isSublevelSaturated D₀.isMorseSmale D₁.isMorseSmale
     D₀.isMorse D₀.level_ne D₁.level_ne D₀.subset_closure_range_level D₁.subset_closure_range_level

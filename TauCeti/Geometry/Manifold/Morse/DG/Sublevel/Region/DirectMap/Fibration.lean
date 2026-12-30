@@ -285,10 +285,11 @@ private theorem source_regionNegLatourPath_trans (x : criticalPointsIn 𝓘(ℝ,
       ⟨w.val.2, hX₀.snd_val_fst_mem_of_mapsTo φ hX₁ hf₁ hW₀ hφ h₀ hf₀ hc₀ hdense₀ x.property
         w⟩).trans (hX₁.regionLatourPath hf₁ hdense₁ hW₁ hc₁ h₁ r v)
           (by rw [target_regionNegLatourPath, source_regionLatourPath])).source =
-      hX₀.regionEnd hW₀ h₀ hf₀ hc₀ hdense₀ φ hφ x w.val.1 := by
-  refine Subtype.ext ?_
-  rw [MoorePath.source_trans, source_regionNegLatourPath, coe_regionEnd_apply]
-  exact (mem_morseContinuationSpace.1 w.property).symm
+      hX₀.regionEnd hW₀ h₀ hf₀ hc₀ hdense₀ φ hφ x w.val.1 :=
+  -- `regionEnd` is by definition the mapped end of the half-trajectory.
+  (MoorePath.source_trans _ _ _).trans
+    (hX₀.mapsToRestrict_target_regionLatourPath hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ
+      x r w).symm
 
 /-- **A continuation configuration from `x` to `r` followed by a half-trajectory of `X₁` leaving
 `r`**, as a point of the extended cell of `x`: the first half of the configuration, with its second
@@ -382,28 +383,6 @@ variable {Y : Type*} [TopologicalSpace Y] {θ₀ : C(W₀, Y)} {θ : C(W₁, Y)}
   (Γ₀ : CellChainSystem (hX₀.morseLatourCellComp hc₀) S₀)
   (Γ₁ : CellChainSystem (hX₁.morseLatourCellComp hc₁) S₁)
 
-include hφ h₀ h₁ hf₀ hdense₀ hdense₁ hW₀ hW₁ in
-/-- The continuation chain system `T` restricted to the critical points in `W₀` and in `W₁`. -/
-private def regionContinuationChainSystem : ContinuationChainSystem
-    (N := fun (x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) (r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁) ↦
-      hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r)
-    (fun (x y : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) (z : criticalPointsIn 𝓘(ℝ, E') f₁ W₁) ↦
-      hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
-    (fun (x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) (y z : criticalPointsIn 𝓘(ℝ, E') f₁ W₁) ↦
-      hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z)
-    (hX₀.regionChainSystem hf₀ hdense₀ hW₀ hc₀ S₀) (hX₁.regionChainSystem hf₁ hdense₁ hW₁ hc₁ S₁) :=
-  T.restrict (criticalPointsIn 𝓘(ℝ, E) f₀ W₀) (criticalPointsIn 𝓘(ℝ, E') f₁ W₁)
-    (hX₀.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf₀ hdense₀ hW₀)
-    (hX₁.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf₁ hdense₁ hW₁)
-    (hX₀.isEmpty_morseContinuationSpace_of_mem_of_notMem φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁
-      hdense₀ hdense₁)
-
-private theorem regionContinuationChainSystem_chain (x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀)
-    (r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁) :
-    (hX₀.regionContinuationChainSystem hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ φ hφ
-      T).chain x r = T.chain x r :=
-  ContinuationChainSystem.restrict_chain ..
-
 /-- **The images of the Latour cells of `W₀` are homotopic to the Latour cells of `W₁` combined by
 the continuation cocycle.** If the chains of the Latour cells and of the continuation spaces satisfy
 the degree-zero condition at the critical points of index `0` in `W₀`, the evaluated chains of the
@@ -439,8 +418,8 @@ theorem exists_homotopy_mapTrack_evaluatedChain_regionCellEvaluation (K : Type*)
     (MooreReplacement.homotopyEquiv _).symm.contractibleSpace
   -- Two cell chain systems on the extended cells: the Latour cells of `f₀`, extended by constant
   -- paths, and the continuation spaces followed by the Latour cells of `f₁`.
-  let T' := hX₀.regionContinuationChainSystem hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ φ
-    hφ T
+  let T' := hX₀.regionContinuationChainSystem φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁
+    T
   have hq := mooreLoopEvaluation_mul (hX₀.source_regionLevelPath hf₀ hdense₀ hW₀)
     (hX₀.target_regionLevelPath hf₀ hdense₀ hW₀) hθ₀
     (hX₀.regionLevelPath_morseBrokenTrajectorySpaceComp hf₀ hdense₀ hW₀ hc₀)
@@ -575,8 +554,7 @@ theorem homologyMap_continuationHom_comp_dgMorseRegionFibrationHom (i : ℤ) :
   have hpair := (coefficientPairingCochainMap_cubicalChainModuleLinearMap_comp _
     ((hX₀.regionCellChainSystem hf₀ hdense₀ hW₀ hc₀ Γ₀).evaluatedChain_mem)
     (hX₀.linearCombination_evaluatedChain_regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀ Unit Γ₀)
-    (MoorePathPullback.mapTrack H) hdeg' hc'
-    (MooreReplacementPullback.appendFromMap_op_smul (p := p))
+    (MoorePathPullback.mapTrack H) hc' (MooreReplacementPullback.appendFromMap_op_smul (p := p))
     (fun a x y ↦ congrArg (MooreReplacementPullback.mapTrack p H)
       (MooreReplacementPullback.appendFromMap_op_smul a x y))
     (MooreReplacementPullback.mapTrack_comp_appendFromMap p H y₀).symm).trans

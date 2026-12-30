@@ -72,6 +72,7 @@ theorem cubicalChainModuleAugmentation_cubicalChainPairing (f : C(X × Y, Z))
 
 /-- **The augmentation of a pairing is the product of the augmentations**, read on the components of
 dimension zero of the direct sums of chains. -/
+@[simp]
 theorem augment_cubicalChainSumPairing_apply_zero (f : C(X × Y, Z))
     (a : normalizedCubicalChainAlgebra X R) (b : normalizedCubicalChainAlgebra Y R) :
     augment Z R (cubicalChainSumPairing R f a b 0) = augment X R (a 0) * augment Y R (b 0) := by

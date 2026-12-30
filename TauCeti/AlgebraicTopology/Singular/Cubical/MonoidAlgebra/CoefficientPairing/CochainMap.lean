@@ -147,15 +147,15 @@ chains `c x` along `k : Y → Y'`, along a map `f : X × Y' → Z`, is the pairi
 along `f ∘ (1 × k)`. -/
 theorem coefficientPairingCochainMap_cubicalChainModuleLinearMap_comp {Y' : Type*}
     [TopologicalSpace Y'] [MulAction G Y'] [ContinuousSMul G Y'] (k : C(Y, Y')) {f : C(X × Y', Z)}
-    (hdeg' : ∀ x, (cubicalChainModuleLinearMap (G' := K) R k ∘ c) x ∈
-      cubicalChainModuleGrading Y' K R (-ind x))
     (hc' : ∀ x, Finsupp.linearCombination (normalizedCubicalChainAlgebra G R)
         (cubicalChainModuleLinearMap (G' := K) R k ∘ c) (m.m x) =
       cubicalChainModuleDifferential Y' K R ((cubicalChainModuleLinearMap (G' := K) R k ∘ c) x))
     (hf : ∀ (g : G) (x : X) (y : Y'), f (op g • x, y) = f (x, g • y)) {f' : C(X × Y, Z)}
     (hf' : ∀ (g : G) (x : X) (y : Y), f' (op g • x, y) = f' (x, g • y))
     (hff' : f.comp ((ContinuousMap.id X).prodMap k) = f') :
-    coefficientPairingCochainMap m hdeg' hc' hf = coefficientPairingCochainMap m hdeg hc hf' := by
+    coefficientPairingCochainMap m (c := cubicalChainModuleLinearMap (G' := K) R k ∘ c)
+        (fun x ↦ cubicalChainModuleLinearMap_mem k (hdeg x)) hc' hf =
+      coefficientPairingCochainMap m hdeg hc hf' := by
   rw [coefficientPairingCochainMap, coefficientPairingCochainMap]
   refine congrArg (· ≫ _) ?_
   unfold coefficientPairingGradedHom

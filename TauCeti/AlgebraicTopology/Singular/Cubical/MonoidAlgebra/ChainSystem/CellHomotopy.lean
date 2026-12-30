@@ -28,7 +28,8 @@ generators of smaller index, and a cycle of augmentation zero of a contractible 
 Two constructions produce cell chain systems to compare.
 
 * The push-forward along maps of the cells compatible with the composition maps
-  (`TauCeti.CellChainSystem.map`).
+  (`TauCeti.CellChainSystem.map`, in
+  `TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CellChainSystem`).
 * The composite of a continuation chain system `T` from `S` to `S'`, on spaces `N x r`, with a cell
   chain system `σ'` over `S'` on cells `U' r`, along maps `μ x r : N x r × U' r → V x`: its chains
   are `Σ_r μ_* (T x r × σ' r)` (`TauCeti.ContinuationChainSystem.compCell`).
@@ -46,7 +47,6 @@ with the unstable manifolds of the second.
 
 ## Main definitions
 
-* `TauCeti.CellChainSystem.map`: the push-forward of a cell chain system.
 * `TauCeti.ContinuationChainSystem.compCell`: the cell chain system of a continuation chain system
   followed by a cell chain system.
 
@@ -76,42 +76,9 @@ namespace TauCeti
 open NormalizedCubicalChain
 
 variable {P : Type*} [Fintype P] {ind : P → ℤ} {M : P → P → Type*}
-  [∀ x y, TopologicalSpace (M x y)] {ι : ∀ x y z, C(M x y × M y z, M x z)} {U V : P → Type*}
-  [∀ x, TopologicalSpace (U x)] [∀ x, TopologicalSpace (V x)] {κ : ∀ x y, C(M x y × U y, U x)}
-  {l : ∀ x y, C(M x y × V y, V x)} {R : Type*} [CommRing R] {S : TwistingChainSystem ind ι R}
-
-/-! ### Push-forward of a cell chain system -/
-
-namespace CellChainSystem
-
-/-- **The push-forward of a cell chain system** along maps `j x : U x → V x` of the cells
-compatible with the composition maps, `j x (κ x y (u, v)) = l x y (u, j y v)`. -/
-def map (C : CellChainSystem κ S) (j : ∀ x, C(U x, V x))
-    (hj : ∀ x y (u : M x y) (v : U y), j x (κ x y (u, v)) = l x y (u, j y v)) :
-    CellChainSystem l S where
-  chain x := cubicalChainSumMap R (j x) (C.chain x)
-  mem_graded x := cubicalChainSumMap_mem _ (C.mem_graded x)
-  differential_chain x := by
-    rw [TauCeti.cubicalChainDifferential_cubicalChainSumMap, C.differential_chain,
-      cellChainSum_def, cellChainSum_def, map_sum]
-    refine Finset.sum_congr rfl fun y _ ↦ ?_
-    simpa using cubicalChainSumMap_cubicalChainSumPairing_of_comp (h := .id (M x y)) (h' := j y)
-      (g := j x) (f := κ x y) (f' := l x y) (hj x y) (S.chain x y) (C.chain y)
-
-/-- The chains of the push-forward are the push-forwards of the chains. -/
-@[simp]
-theorem map_chain (C : CellChainSystem κ S) (j : ∀ x, C(U x, V x))
-    (hj : ∀ x y (u : M x y) (v : U y), j x (κ x y (u, v)) = l x y (u, j y v)) (x : P) :
-    (C.map j hj).chain x = cubicalChainSumMap R (j x) (C.chain x) :=
-  (rfl)
-
-/-- Pushing a cell chain system forward preserves the augmentations of its chains. -/
-theorem augment_map_chain (C : CellChainSystem κ S) (j : ∀ x, C(U x, V x))
-    (hj : ∀ x y (u : M x y) (v : U y), j x (κ x y (u, v)) = l x y (u, j y v)) (x : P) :
-    augment (V x) R ((C.map j hj).chain x 0) = augment (U x) R (C.chain x 0) := by
-  rw [map_chain, cubicalChainSumMap_apply, ← LinearMap.comp_apply, augment_map]
-
-end CellChainSystem
+  [∀ x y, TopologicalSpace (M x y)] {ι : ∀ x y z, C(M x y × M y z, M x z)} {V : P → Type*}
+  [∀ x, TopologicalSpace (V x)] {l : ∀ x y, C(M x y × V y, V x)} {R : Type*} [CommRing R]
+  {S : TwistingChainSystem ind ι R}
 
 /-! ### A continuation chain system followed by a cell chain system -/
 
@@ -120,7 +87,7 @@ section CompCell
 variable {Q : Type*} [Fintype Q] {indQ : Q → ℤ} {M' : Q → Q → Type*}
   [∀ x y, TopologicalSpace (M' x y)] {ι' : ∀ x y z, C(M' x y × M' y z, M' x z)}
   {S' : TwistingChainSystem indQ ι' R} {N : P → Q → Type*} [∀ x y, TopologicalSpace (N x y)]
-  {ν : ∀ x y z, C(M x y × N y z, N x z)} {ν' : ∀ x y z, C(N x y × M' y z, N x z)}
+  {η : ∀ x y z, C(M x y × N y z, N x z)} {η' : ∀ x y z, C(N x y × M' y z, N x z)}
   {U' : Q → Type*} [∀ x, TopologicalSpace (U' x)] {κ' : ∀ x y, C(M' x y × U' y, U' x)}
   (μ : ∀ x r, C(N x r × U' r, V x))
 
@@ -128,12 +95,12 @@ namespace ContinuationChainSystem
 
 /-- The boundary of a term of the composite of a continuation chain system and a cell chain system:
 the two sums of the continuation equation, and the cell sum of the second factor. -/
-private theorem cubicalChainDifferential_compCell_term (T : ContinuationChainSystem ν ν' S S')
+private theorem cubicalChainDifferential_compCell_term (T : ContinuationChainSystem η η' S S')
     (C : CellChainSystem κ' S')
     (hμ : ∀ x y r (a : M x y) (w : N y r) (v : U' r),
-      μ x r (ν x y r (a, w), v) = l x y (a, μ y r (w, v)))
+      μ x r (η x y r (a, w), v) = l x y (a, μ y r (w, v)))
     (hμ' : ∀ x r t (w : N x r) (b : M' r t) (v : U' t),
-      μ x t (ν' x r t (w, b), v) = μ x r (w, κ' r t (b, v))) (x : P) (r : Q) :
+      μ x t (η' x r t (w, b), v) = μ x r (w, κ' r t (b, v))) (x : P) (r : Q) :
     cubicalChainDifferential (V x) R (cubicalChainSumPairing R (μ x r) (T.chain x r) (C.chain r)) =
       ∑ y, cubicalChainSumPairing R (l x y) (S.chain x y)
           (cubicalChainSumPairing R (μ y r) (T.chain y r) (C.chain r)) -
@@ -156,11 +123,11 @@ private theorem cubicalChainDifferential_compCell_term (T : ContinuationChainSys
 chain system from `S` to `S'` on spaces `N x r`, and `C` a cell chain system over `S'` on cells
 `U' r`. Along maps `μ x r : N x r × U' r → V x` compatible with the composition maps, the chains
 `Σ_r μ_* (T x r × C r)` form a cell chain system over `S` on the cells `V x`. -/
-def compCell (T : ContinuationChainSystem ν ν' S S') (C : CellChainSystem κ' S')
+def compCell (T : ContinuationChainSystem η η' S S') (C : CellChainSystem κ' S')
     (hμ : ∀ x y r (a : M x y) (w : N y r) (v : U' r),
-      μ x r (ν x y r (a, w), v) = l x y (a, μ y r (w, v)))
+      μ x r (η x y r (a, w), v) = l x y (a, μ y r (w, v)))
     (hμ' : ∀ x r t (w : N x r) (b : M' r t) (v : U' t),
-      μ x t (ν' x r t (w, b), v) = μ x r (w, κ' r t (b, v))) :
+      μ x t (η' x r t (w, b), v) = μ x r (w, κ' r t (b, v))) :
     CellChainSystem l S where
   chain x := ∑ r, cubicalChainSumPairing R (μ x r) (T.chain x r) (C.chain r)
   mem_graded x := Submodule.sum_mem _ fun r _ ↦ by
@@ -177,28 +144,25 @@ def compCell (T : ContinuationChainSystem ν ν' S S') (C : CellChainSystem κ' 
 
 /-- The chains of a continuation chain system followed by a cell chain system. -/
 @[simp]
-theorem compCell_chain (T : ContinuationChainSystem ν ν' S S') (C : CellChainSystem κ' S')
+theorem compCell_chain (T : ContinuationChainSystem η η' S S') (C : CellChainSystem κ' S')
     (hμ : ∀ x y r (a : M x y) (w : N y r) (v : U' r),
-      μ x r (ν x y r (a, w), v) = l x y (a, μ y r (w, v)))
+      μ x r (η x y r (a, w), v) = l x y (a, μ y r (w, v)))
     (hμ' : ∀ x r t (w : N x r) (b : M' r t) (v : U' t),
-      μ x t (ν' x r t (w, b), v) = μ x r (w, κ' r t (b, v))) (x : P) :
+      μ x t (η' x r t (w, b), v) = μ x r (w, κ' r t (b, v))) (x : P) :
     (T.compCell μ C hμ hμ').chain x =
       ∑ r, cubicalChainSumPairing R (μ x r) (T.chain x r) (C.chain r) :=
   (rfl)
 
 /-- The augmentation of the composite at `x` is the sum of the products of the augmentations of the
 chains of `T` leaving `x` and of the chains of the cells. -/
-theorem augment_compCell_chain (T : ContinuationChainSystem ν ν' S S') (C : CellChainSystem κ' S')
+theorem augment_compCell_chain (T : ContinuationChainSystem η η' S S') (C : CellChainSystem κ' S')
     (hμ : ∀ x y r (a : M x y) (w : N y r) (v : U' r),
-      μ x r (ν x y r (a, w), v) = l x y (a, μ y r (w, v)))
+      μ x r (η x y r (a, w), v) = l x y (a, μ y r (w, v)))
     (hμ' : ∀ x r t (w : N x r) (b : M' r t) (v : U' t),
-      μ x t (ν' x r t (w, b), v) = μ x r (w, κ' r t (b, v))) (x : P) :
+      μ x t (η' x r t (w, b), v) = μ x r (w, κ' r t (b, v))) (x : P) :
     augment (V x) R ((T.compCell μ C hμ hμ').chain x 0) =
       ∑ r, augment (N x r) R (T.chain x r 0) * augment (U' r) R (C.chain r 0) := by
-  rw [compCell_chain]
-  -- The component of dimension zero is additive.
-  refine (congrArg _ (DFinsupp.finsetSum_apply _ _ _)).trans ?_
-  rw [map_sum]
+  rw [compCell_chain, DirectSum.sum_apply, map_sum]
   exact Finset.sum_congr rfl fun r _ ↦ augment_cubicalChainSumPairing_apply_zero _ _ _
 
 /-- **Evaluating a continuation chain system followed by a cell chain system.** Let `N x r` be
@@ -209,19 +173,19 @@ of the second cell chain system. -/
 theorem evaluatedChain_compCell {G Y : Type*} [TopologicalSpace G] [TopologicalSpace Y] [Monoid G]
     [ContinuousMul G] [MulAction G Y] [ContinuousSMul G Y] {K : Type*} {q : ∀ x y, C(M x y, G)}
     {q' : ∀ x y, C(M' x y, G)} {ρ : ∀ x r, C(N x r, G)} {e : ∀ x, C(V x, Y)}
-    {e' : ∀ r, C(U' r, Y)} (T : ContinuationChainSystem ν ν' S S') (C : CellChainSystem κ' S')
+    {e' : ∀ r, C(U' r, Y)} (T : ContinuationChainSystem η η' S S') (C : CellChainSystem κ' S')
     (hμ : ∀ x y r (a : M x y) (w : N y r) (v : U' r),
-      μ x r (ν x y r (a, w), v) = l x y (a, μ y r (w, v)))
+      μ x r (η x y r (a, w), v) = l x y (a, μ y r (w, v)))
     (hμ' : ∀ x r t (w : N x r) (b : M' r t) (v : U' t),
-      μ x t (ν' x r t (w, b), v) = μ x r (w, κ' r t (b, v)))
+      μ x t (η' x r t (w, b), v) = μ x r (w, κ' r t (b, v)))
     (hq : ∀ x z y (u : M x z) (v : M z y), q x y (ι x z y (u, v)) = q x z u * q z y v)
     (hq' : ∀ x z y (u : M' x z) (v : M' z y), q' x y (ι' x z y (u, v)) = q' x z u * q' z y v)
-    (hν : ∀ x z y (u : M x z) (v : N z y), ρ x y (ν x z y (u, v)) = q x z u * ρ z y v)
-    (hν' : ∀ x z y (u : N x z) (v : M' z y), ρ x y (ν' x z y (u, v)) = ρ x z u * q' z y v)
+    (hη : ∀ x z y (u : M x z) (v : N z y), ρ x y (η x z y (u, v)) = q x z u * ρ z y v)
+    (hη' : ∀ x z y (u : N x z) (v : M' z y), ρ x y (η' x z y (u, v)) = ρ x z u * q' z y v)
     (he : ∀ x r (w : N x r) (v : U' r), e x (μ x r (w, v)) = ρ x r w • e' r v) (x : P) :
     (T.compCell μ C hμ hμ').evaluatedChain e K x =
       Finsupp.linearCombination (normalizedCubicalChainAlgebra G R) (C.evaluatedChain e' K)
-        ((T.continuationCocycle ρ hq hq' hν hν').toRowFinite.ν x) := by
+        ((T.continuationCocycle ρ hq hq' hη hη').toRowFinite.ν x) := by
   refine (cubicalChainModuleEquiv Y K R).injective ?_
   rw [CellChainSystem.cubicalChainModuleEquiv_evaluatedChain, compCell_chain, map_sum,
     Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp), map_sum]
@@ -259,26 +223,13 @@ private theorem cubicalChainDifferential_homotopySum
           cubicalChainSumPairing R (l x y) (S.chain x y) (C'.chain y)) -
         ∑ z, (ind y - ind z).negOnePow • cubicalChainSumPairing R (l x y) (S.chain x y)
           (cubicalChainSumPairing R (l y z) (S.chain y z) (h z)) := by
-    have hhy : cubicalChainSumPairing R (l x y) (S.chain x y)
-        (cubicalChainDifferential (V y) R (h y)) =
-          cubicalChainSumPairing R (l x y) (S.chain x y) (C.chain y - C'.chain y +
-            ∑ z, (ind y - ind z).negOnePow •
-              cubicalChainSumPairing R (l y z) (S.chain y z) (h z)) := by
-      rcases lt_or_ge (ind y) (ind x) with hyx | hxy
-      · rw [hh y hyx]
-      · rw [S.chain_eq_zero_of_le hxy, map_zero, LinearMap.zero_apply, LinearMap.zero_apply]
-    have hsign : (ind x - ind y).negOnePow * (ind y - ind x + 1).negOnePow = -1 := by
-      rw [← Int.negOnePow_add, show ind x - ind y + (ind y - ind x + 1) = 1 by ring,
-        Int.negOnePow_one]
     have hsign' (z : P) : (ind x - ind y).negOnePow * (ind x - ind z).negOnePow =
         (ind z - ind y).negOnePow := by
       rw [← Int.negOnePow_add, Int.negOnePow_eq_iff]
       exact ⟨ind x - ind z, by ring⟩
-    rw [map_zsmul_unit, cubicalChainDifferential_cubicalChainSumPairing _ (S.mem_graded x y), hhy,
-      S.twisting, twistingChainSum_def, smul_add, smul_smul, hsign]
-    simp only [map_add, map_sub, map_sum, LinearMap.sum_apply, map_zsmul_unit,
-      LinearMap.smul_apply, Finset.smul_sum, smul_smul, hsign', Units.neg_smul, one_smul,
-      cubicalChainSumPairing_assoc (hl x _ y)]
+    rw [map_zsmul_unit, cubicalChainDifferential_cubicalChainSumPairing_cell S (hl x) hh y]
+    simp only [smul_sub, Finset.smul_sum, smul_smul, hsign', sub_self, Int.negOnePow_zero, one_smul,
+      map_add, map_sub, map_sum, map_zsmul_unit]
     abel
   rw [map_add, map_sub, C.differential_chain, C'.differential_chain, map_sum,
     Finset.sum_congr rfl fun y _ ↦ hterm y, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
@@ -311,6 +262,8 @@ private theorem exists_homotopy_step [∀ x, ContractibleSpace (V x)] (hind : �
     rw [Finset.sum_eq_zero fun y _ ↦ by
       rw [S.chain_eq_zero_of_le (show ind x ≤ ind y by have := hind y; omega), map_zero,
         LinearMap.zero_apply, smul_zero], add_zero]
+    -- The chain algebra is a direct sum only up to unfolding `normalizedCubicalChainAlgebra`, so
+    -- `rw` does not find the pattern of `DirectSum.sub_apply`, which is applied as a term.
     exact (congrArg _ (DirectSum.sub_apply _ _ _)).trans
       (by rw [map_sub, haug x (by omega), sub_self])
 
@@ -347,15 +300,6 @@ theorem exists_homotopy [∀ x, ContractibleSpace (V x)] (hind : ∀ x, 0 ≤ in
 
 variable {G Y : Type*} [TopologicalSpace G] [TopologicalSpace Y] [Monoid G] [ContinuousMul G]
   [MulAction G Y] [ContinuousSMul G Y] {q : ∀ x y, C(M x y, G)} {e : ∀ x, C(V x, Y)}
-
-/-- **The push-forward of a cell chain system evaluates through the composite maps.** -/
-@[simp]
-theorem evaluatedChain_map {K : Type*} (C : CellChainSystem κ S) (j : ∀ x, C(U x, V x))
-    (hj : ∀ x y (u : M x y) (v : U y), j x (κ x y (u, v)) = l x y (u, j y v)) (x : P) :
-    (C.map j hj).evaluatedChain e K x = C.evaluatedChain (fun x ↦ (e x).comp (j x)) K x :=
-  (cubicalChainModuleEquiv Y K R).injective (by
-    rw [cubicalChainModuleEquiv_evaluatedChain, cubicalChainModuleEquiv_evaluatedChain, map_chain,
-      cubicalChainSumMap_comp, LinearMap.comp_apply])
 
 /-- **Homotopic evaluated chains.** Let two cell chain systems on contractible cells have chains of
 the same augmentation at the generators of index zero, let `q x y : M x y → G` be multiplicative
