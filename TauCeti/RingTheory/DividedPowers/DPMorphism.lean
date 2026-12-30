@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.RingTheory.DividedPowers.DPMorphism
 
 /-!
@@ -22,6 +23,8 @@ which every factorial is a regular element.
   images.
 * `DividedPowers.map_dpow_eq_inverse_mul_pow`: if `n!` is a unit of `R`, a ring map `f : A →+* R`
   sends the divided power `dpow n x` to `f x ^ n / n!`.
+* `DividedPowers.algHom_ext_of_adjoin_dpow_eq_top`: algebra maps agree when divided powers of
+  scalars generate the source and factorials act injectively in the target.
 * `DividedPowers.isDPMorphism_of_isSMulRegular_factorial`: a ring map which sends `I` into `J` is a
   divided power morphism as soon as every factorial is a regular element of the target.
 -/
@@ -61,6 +64,23 @@ theorem map_dpow_eq_inverse_mul_pow {A R : Type*} [CommSemiring A] [Semiring R] 
   have h := congrArg f (hI.factorial_mul_dpow_eq_pow (n := n) hx)
   rw [map_mul, map_natCast, map_pow] at h
   rw [eq_comm, Ring.inverse_mul_eq_iff_eq_mul _ _ _ hn, h]
+
+/-- If divided powers of scalars generate `A` over `T` and every factorial acts injectively
+on `B`, any two `T`-algebra maps from `A` to `B` are equal. -/
+theorem algHom_ext_of_adjoin_dpow_eq_top {T A B : Type*} [CommSemiring T] [CommSemiring A]
+    [Semiring B] [Algebra T A] [Algebra T B] {I : Ideal A} (γ : DividedPowers I) {U : Set T}
+    (hgen : Algebra.adjoin T
+      {a : A | ∃ x ∈ U, ∃ n : ℕ, a = γ.dpow n (algebraMap T A x)} = ⊤)
+    (hreg : ∀ n : ℕ, IsLeftRegular (n.factorial : B)) (f g : A →ₐ[T] B) : f = g := by
+  refine AlgHom.ext_of_adjoin_eq_top hgen ?_
+  rintro _ ⟨x, _, n, rfl⟩
+  by_cases hx : algebraMap T A x ∈ I
+  · apply hreg n
+    have hf := congrArg f (γ.factorial_mul_dpow_eq_pow (n := n) hx)
+    have hg := congrArg g (γ.factorial_mul_dpow_eq_pow (n := n) hx)
+    simp only [map_mul, map_natCast, map_pow, AlgHom.commutes] at hf hg
+    exact hf.trans hg.symm
+  · simp only [γ.dpow_null hx, map_zero]
 
 /-- A ring map `f` which sends `I` into `J` is a divided power morphism as soon as every factorial
 is a regular element of the target: `n!` times either side of `f (hI.dpow n x) = hJ.dpow n (f x)`
