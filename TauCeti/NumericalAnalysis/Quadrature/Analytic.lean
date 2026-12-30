@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.Analysis.Complex.Approximation.BernsteinEllipse
-public import TauCeti.NumericalAnalysis.Quadrature.ClenshawCurtis
+public import TauCeti.NumericalAnalysis.Quadrature.ClenshawCurtis.Basic
 public import TauCeti.NumericalAnalysis.Quadrature.Gauss.Symmetry
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Complex.Approximation.Chebyshev.Coeff

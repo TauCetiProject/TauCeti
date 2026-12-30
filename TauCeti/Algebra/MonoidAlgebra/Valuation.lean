@@ -24,8 +24,9 @@ least weights of its numerator and denominator. If a ring homomorphism multiplie
 value of `f` for the shifted weight `w + γ • k`
 (`AddMonoidAlgebra.weightValuation_le_fractionWeightValuation_of_map_single`).
 
-For multivariate polynomials and the weight `-degree` on exponents, the valuation is minus the total
-degree (`MvPolynomial.neg_le_weightValuation_iff_totalDegree_le`).
+For nonzero multivariate polynomials and the weight `-degree` on exponents, the valuation is minus
+the total degree (`MvPolynomial.weightValuation_eq_neg_totalDegree`,
+`MvPolynomial.neg_le_weightValuation_iff_totalDegree_le`).
 -/
 
 public section
@@ -159,3 +160,26 @@ theorem MvPolynomial.neg_le_weightValuation_iff_totalDegree_le {σ R : Type*} [C
   rw [hw, Finsupp.sum, ← Finsupp.degree_apply]
   norm_cast
   lia
+
+/-- For the weight `-degree` on exponents, the weight valuation of a nonzero multivariate polynomial
+is minus its total degree. -/
+theorem MvPolynomial.weightValuation_eq_neg_totalDegree {σ R : Type*} [CommRing R]
+    [IsDomain (MvPolynomial σ R)] {w : (σ →₀ ℕ) →+ ℤ} (hw : ∀ s, w s = -(s.degree : ℤ))
+    {p : MvPolynomial σ R} (hp : p ≠ 0) :
+    AddMonoidAlgebra.weightValuation w p = ((-p.totalDegree : ℤ) : WithTop ℤ) := by
+  have hle (n : ℕ) := neg_le_weightValuation_iff_totalDegree_le hw (p := p) (n := n)
+  refine le_antisymm ?_ ((hle _).2 le_rfl)
+  rcases Nat.eq_zero_or_pos p.totalDegree with h0 | h0
+  · -- a nonzero constant has value `0`
+    rw [totalDegree_eq_zero_iff_eq_C] at h0
+    have hc : p.coeff 0 ≠ 0 := fun h ↦ hp (by rw [h0, h, C_0])
+    rw [h0, totalDegree_C, C_apply, ← single_eq_monomial,
+      AddMonoidAlgebra.weightValuation_single w _ hc]
+    simp
+  · -- otherwise a larger value would bound the total degree by `p.totalDegree - 1`
+    by_contra! h
+    have := (hle (p.totalDegree - 1)).1 <| by
+      rw [AddMonoidAlgebra.weightValuation_eq_minDeg w hp, WithTop.coe_lt_coe] at h
+      rw [AddMonoidAlgebra.weightValuation_eq_minDeg w hp, WithTop.coe_le_coe]
+      lia
+    lia

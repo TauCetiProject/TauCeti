@@ -11,6 +11,8 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Character
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 public import TauCeti.Algebra.Group.Hom.CompatibleRoots
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
+import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Group.TypeTags.Hom
 
@@ -50,7 +52,8 @@ homomorphisms `D → 𝔾ₘ`, which are the slopes.
   `n ν` is the `n`-th power of `ν`; `TauCeti.SlopeProtorus.mapDomain_scale_natCast` is the version
   for a point of `D`.
 * `TauCeti.SlopeProtorus.scale_apply_bijective`: `D` is uniquely divisible, that is, multiplication
-  by `r ≠ 0` is an automorphism.
+  by `r ≠ 0` is an automorphism. So `ν` is determined by `r ν`
+  (`TauCeti.SlopeProtorus.scale_comp_injective`).
 * `TauCeti.SlopeProtorus.character_injective`: characters of different slopes are different.
 * `TauCeti.SlopeProtorus.val_pointsMulEquiv_apply_eq_character`: the `n`-th root in the system of a
   point is its value under the character of slope `1 / n`.
@@ -208,18 +211,27 @@ power of `z` in the group of points. -/
 theorem mapDomain_scale_natCast {A : Type*} [CommSemiring A] [Algebra R A] (n : ℕ)
     (z : WithConv (CoordinateRing R →ₐ[R] A)) :
     BialgHom.mapDomain (scale R n) z = z ^ n := by
-  -- By the Yoneda lemma it suffices to compute with the generic point of the protorus.
-  have h (φ : CoordinateRing R →ₐc[R] CoordinateRing R) := BialgHom.mapDomain_toConv φ z.ofConv
-  simp only [toConv_ofConv] at h
-  have hn := toConv_scale_natCast_comp R (BialgHom.id R (CoordinateRing R)) n
-  rw [BialgHom.comp_id] at hn
-  rw [h, hn, map_pow, ← h, BialgHom.mapDomain_id, MonoidHom.id_apply]
+  rw [← BialgHom.mapDomain_id_pow, ← toConv_scale_natCast, ofConv_toConv]
 
 /-- The slope protorus is uniquely divisible: multiplication by a nonzero rational number is an
 automorphism of it. -/
 theorem scale_apply_bijective {r : ℚ} (hr : r ≠ 0) : Function.Bijective (scale R r) := by
   refine Function.bijective_iff_has_inverse.mpr ⟨scale R r⁻¹, fun x ↦ ?_, fun x ↦ ?_⟩ <;>
     rw [← BialgHom.comp_apply, scale_comp_scale] <;> simp [hr]
+
+/-- A homomorphism `ν` from the slope protorus is determined by its multiple `r ν` with `r ≠ 0`. -/
+theorem scale_comp_injective {r : ℚ} (hr : r ≠ 0) {H : Type*} [Semiring H] [Bialgebra R H] :
+    Function.Injective fun ν : H →ₐc[R] CoordinateRing R ↦ (scale R r).comp ν := fun _ _ h ↦
+  BialgHom.ext fun x ↦ (scale_apply_bijective R hr).1 (DFunLike.congr_fun h x)
+
+/-- For `r ≠ 0`, a homomorphism `ν` from the slope protorus is trivial exactly when `r ν` is. -/
+@[simp]
+theorem scale_comp_eq_unitBialgHom_comp_counitBialgHom_iff {r : ℚ} (hr : r ≠ 0) {H : Type*}
+    [Semiring H] [Bialgebra R H] {ν : H →ₐc[R] CoordinateRing R} :
+    (scale R r).comp ν =
+        (Bialgebra.unitBialgHom R (CoordinateRing R)).comp (Bialgebra.counitBialgHom R H) ↔
+      ν = (Bialgebra.unitBialgHom R (CoordinateRing R)).comp (Bialgebra.counitBialgHom R H) :=
+  (scale_comp_injective R hr).eq_iff' (BialgHom.comp_unitBialgHom_comp_counitBialgHom _)
 
 /-! ### Characters -/
 
@@ -256,7 +268,7 @@ theorem character_zero : character R 0 =
     (Bialgebra.unitBialgHom R (CoordinateRing R)).comp
       (Bialgebra.counitBialgHom R R[T;T⁻¹]) := by
   refine AddMonoidAlgebra.bialgHom_ext (fun n ↦ ?_) (Subsingleton.elim _ _)
-  simp [MonoidAlgebra.one_def]
+  simp
 
 /-- Multiplication by `r` on the slope protorus multiplies the slope of a character by `r`. -/
 @[simp]

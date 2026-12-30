@@ -9,12 +9,14 @@ public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 public import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
+public import TauCeti.Topology.Connected.SublevelSaturated
 public import TauCeti.Topology.Order.Sublevel
 import TauCeti.Dynamics.Flow.Conjugacy
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.VectorField.ModelChart
 import TauCeti.Topology.Homotopy.DeformationRetract
+import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
 # Deformation of sublevels
@@ -45,9 +47,10 @@ of `f` and fixing the level `f⁻¹(a)` (`TauCeti.exists_bandHomeomorph`).
 
 Running such a flow for a longer time deforms the whole manifold, through maps along which `f`
 never increases, so that `M_b` ends in the open sublevel `{f < a}`
-(`TauCeti.exists_ambientSublevelDeformation`). Across a critical level `c` the same flow, built
-away from a compact neighbourhood of the critical points, deforms `{f ≤ c + ε}` into
-`{f < c - ε} ∪ U` for any open `U` containing the critical points of a compact band around `c`
+(`TauCeti.exists_ambientSublevelDeformation`). It does not leave a set saturated for the sublevels
+of `f` (`TauCeti.IsSublevelSaturated.exists_bandDeformation`). Across a critical level `c` the
+same flow, built away from a compact neighbourhood of the critical points, deforms `{f ≤ c + ε}`
+into `{f < c - ε} ∪ U` for any open `U` containing the critical points of a compact band around `c`
 (`TauCeti.exists_criticalLevelDeformation`). These critical points may be degenerate, and need
 not be finite in number. Such ambient deformations are the steps of the Lusternik–Schnirelmann
 bound on the number of critical points of a smooth function.
@@ -70,6 +73,8 @@ bound on the number of critical points of a smooth function.
 * `TauCeti.exists_bandHomeomorph`: the product structure `f⁻¹[a, b] ≃ₜ f⁻¹(a) × [a, b]` of the
   band.
 * `TauCeti.exists_ambientSublevelDeformation`: a deformation of `M` carrying `M_b` into `{f < a}`.
+* `TauCeti.IsSublevelSaturated.exists_bandDeformation`: its restriction to a set saturated for the
+  sublevels of `f`.
 * `TauCeti.exists_criticalLevelDeformation`: a deformation of `M` carrying `{f ≤ c + ε}` into
   `{f < c - ε} ∪ U`, for arbitrary, possibly degenerate, critical points in `U`.
 
@@ -348,6 +353,27 @@ theorem exists_ambientSublevelDeformation (hf : ContMDiff I 𝓘(ℝ) ∞ f)
   have h := hlt (φ (f x - a) x) (T - (f x - a)) hs.ge (hs.trans_le (hxa.trans hx))
     (by linarith [le_max_left (b - a) 0])
   rwa [← Flow.map_add, sub_add_cancel, hs] at h
+
+/-- **A saturated set deforms along with the sublevels across a band without critical points.** If
+`f` is smooth, the band `f⁻¹[a, b]` is compact and contains no critical point of `f`, and `W` is
+saturated for the sublevels of `f`, there is a deformation `Φ` of `W`, starting at the identity,
+along which `f` never increases and whose endpoint carries the part of `W` in `{f ≤ b}` into the
+open sublevel `{f < a}`. -/
+theorem IsSublevelSaturated.exists_bandDeformation {W : Set M} (hW : IsSublevelSaturated f W)
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hcompact : IsCompact (f ⁻¹' Icc a b))
+    (hreg : ∀ x, a ≤ f x → f x ≤ b → mfderiv I 𝓘(ℝ) f x ≠ 0) :
+    ∃ Φ : C(unitInterval × W, W), (∀ w, Φ (0, w) = w) ∧ (∀ t w, f (Φ (t, w)) ≤ f w) ∧
+      ∀ w : W, f w ≤ b → f (Φ (1, w)) < a := by
+  obtain ⟨Φ, hΦ₀, hΦ, hΦ₁⟩ := exists_ambientSublevelDeformation hf hcompact hreg
+  -- Restrict the deformation of `M`: it does not raise `f`, so it does not leave the saturated set
+  -- `W`.
+  have hmem (z : unitInterval × W) : Φ (z.1, z.2) ∈ W := by
+    let γ := (PathConnectedSpace.somePath (0 : unitInterval) z.1).map
+      (f := fun t ↦ Φ (t, z.2)) (by fun_prop)
+    exact isSublevelSaturated_iff.1 hW z.2 z.2.property _
+      ⟨γ.cast (hΦ₀ _).symm rfl, fun t ↦ hΦ _ _⟩
+  exact ⟨⟨fun z ↦ ⟨Φ (z.1, z.2), hmem z⟩, by fun_prop⟩, fun w ↦ Subtype.ext (hΦ₀ w),
+    fun t w ↦ hΦ t w, fun w hw ↦ hΦ₁ w hw⟩
 
 /-- **Deformation near a critical level.** Let `f` be smooth, let the band `f⁻¹[c - δ, c + δ]`,
 `δ > 0`, be compact, and let `U` be an open set containing every critical point of `f` in this
