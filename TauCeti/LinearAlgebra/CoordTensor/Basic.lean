@@ -58,6 +58,8 @@ parties, even with no party, where a tensor is a scalar.
 
 * `TauCeti.CoordTensor`: coordinate tensors with parties `ι`.
 * `TauCeti.CoordTensor.restrictLE`: restriction of tensors.
+* `TauCeti.CoordTensor.map`: a map applied to every coordinate, which carries a tensor along a
+  ring homomorphism.
 * `TauCeti.CoordTensor.HasDecomposition`: decompositions into sums of products of vectors.
 * `TauCeti.CoordTensor.tensorRank`: the tensor rank.
 
@@ -88,6 +90,8 @@ parties, even with no party, where a tensor is a scalar.
   coordinate of the Kronecker power `npowRec n t`.
 * `TauCeti.CoordTensor.coeff_npowRec_mem`: the coordinates of `npowRec n t` lie in every
   submonoid containing those of `t`.
+* `TauCeti.CoordTensor.coeff_map_eq_zero_iff`: if `f` vanishes exactly at `0`, then `t.map f` is
+  zero exactly when `t` is.
 * `TauCeti.CoordTensor.restrictLE_of_coeff_eq`: reading the coordinates of `t` through maps of
   indices gives a restriction of `t`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_of_coeff_eq`: relabelling the indices by bijections
@@ -323,6 +327,42 @@ theorem coeff_npowRec_mem [Monoid F] {S : Type*} [SetLike S F] [SubmonoidClass S
   induction n with
   | zero => exact one_mem A
   | succ n ih => exact mul_mem (ih _) (ht _)
+
+/-- The tensor `t.map f` in the format of `t`, with `f` applied to every coordinate. For a ring
+homomorphism `f : F →+* G` this carries a tensor over `F` to one over `G`. The body is exposed and
+`implicit_reducible`: an index tuple of `t.map f` is one of `t`, which statements about the
+coordinates use, and `rw` and `simp` have to see it to rewrite in them. -/
+@[expose, implicit_reducible]
+def map {G : Type*} (t : CoordTensor F ι) (f : F → G) : CoordTensor G ι where
+  dim := t.dim
+  coeff x := f (t.coeff x)
+
+@[simp]
+theorem dim_map {G : Type*} (t : CoordTensor F ι) (f : F → G) : (t.map f).dim = t.dim :=
+  rfl
+
+@[simp]
+theorem coeff_map {G : Type*} (t : CoordTensor F ι) (f : F → G)
+    (x : ∀ p, Fin ((t.map f).dim p)) :
+    (t.map f).coeff x = f (t.coeff x) :=
+  rfl
+
+@[simp]
+protected theorem map_id (t : CoordTensor F ι) : t.map id = t :=
+  ext rfl fun _ => rfl
+
+/-- Applying `f` and then `g` to the coordinates applies `g ∘ f` to them. -/
+@[simp]
+protected theorem map_map {G H : Type*} (t : CoordTensor F ι) (f : F → G) (g : G → H) :
+    (t.map f).map g = t.map (g ∘ f) :=
+  ext rfl fun _ => rfl
+
+/-- When `f` vanishes exactly at `0`, as an injective ring homomorphism does, the coordinates of
+`t.map f` vanish exactly when those of `t` do. -/
+@[simp]
+theorem coeff_map_eq_zero_iff {G : Type*} [Zero F] [Zero G] {t : CoordTensor F ι} {f : F → G}
+    (hf : ∀ a, f a = 0 ↔ a = 0) : (t.map f).coeff = 0 ↔ t.coeff = 0 := by
+  simp only [funext_iff, Pi.zero_apply, coeff_map, hf, dim_map]
 
 end Operations
 

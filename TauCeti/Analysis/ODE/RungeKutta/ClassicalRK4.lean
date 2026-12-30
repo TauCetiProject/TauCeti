@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Defect
-public import TauCeti.Analysis.ODE.RungeKutta.StabilityFunction
+public import TauCeti.Analysis.ODE.RungeKutta.Stability.Function
 import Mathlib.LinearAlgebra.Matrix.Notation
 
 /-!

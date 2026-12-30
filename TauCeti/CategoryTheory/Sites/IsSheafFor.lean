@@ -7,7 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
+public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import Mathlib.CategoryTheory.Sites.Coverage
+public import Mathlib.CategoryTheory.Sites.Subcanonical
 
 /-!
 # Compatible families over a terminal object and a meet-semilattice, and local sheaf conditions
@@ -32,7 +34,8 @@ space.
 A presheaf over a sheaf satisfies the sheaf condition for a presieve if its base changes along
 sections of the sheaf over the same object do. The argument generalizes Stacks Project,
 [Lemma 80.3.4](https://stacks.math.columbia.edu/tag/02YR), to a single presieve, using the
-shrunk Yoneda functor to allow arbitrary locally small categories.
+shrunk Yoneda functor to allow arbitrary locally small categories. For a subcanonical topology, it
+shows that a presheaf with a relatively representable morphism to a sheaf is a sheaf.
 
 ## Main results
 
@@ -48,6 +51,8 @@ shrunk Yoneda functor to allow arbitrary locally small categories.
 * `CategoryTheory.NatTrans.isSheafFor_of_isSheafFor_pullback` and
   `CategoryTheory.NatTrans.isSheaf_of_isSheaf_pullback`: descent of the sheaf condition
   from the base changes along all sections.
+* `CategoryTheory.NatTrans.isSheaf_of_relativelyRepresentable`: for a subcanonical topology, the
+  source of a relatively representable morphism to a sheaf is a sheaf.
 * `CategoryTheory.Presieve.IsSheaf.hom_ext_ofArrows` and
   `CategoryTheory.Presieve.IsSheaf.exists_ofArrows_comp_eq`: when `yoneda.obj S` is a sheaf,
   morphisms to `S` are determined by, and glue from, their restrictions to a covering family.
@@ -199,5 +204,20 @@ theorem isSheaf_of_isSheaf_pullback {J : GrothendieckTopology C} (hF : IsSheaf J
     (h : ∀ ⦃X : C⦄ (t : shrinkYoneda.{w}.obj X ⟶ F), IsSheaf J (Limits.pullback t α)) :
     IsSheaf J G :=
   fun _ S hS ↦ α.isSheafFor_of_isSheafFor_pullback (hF S hS) fun t ↦ h t S hS
+
+omit [LocallySmall.{w} C] in
+/-- For a subcanonical topology, a presheaf with a relatively representable morphism to a sheaf is
+a sheaf. -/
+theorem isSheaf_of_relativelyRepresentable {G F : Cᵒᵖ ⥤ Type v} {α : G ⟶ F}
+    {J : GrothendieckTopology C} [J.Subcanonical] (hF : IsSheaf J F)
+    (hα : yoneda.relativelyRepresentable α) : IsSheaf J G := by
+  refine α.isSheaf_of_isSheaf_pullback hF fun T t ↦ ?_
+  -- The base change of `α` along `t` is representable.
+  let e := shrinkYonedaIsoYoneda.app T
+  have hP : IsPullback (yoneda.map (hα.snd (e.inv ≫ t)) ≫ e.inv) (hα.fst (e.inv ≫ t)) t α :=
+    (hα.isPullback (e.inv ≫ t)).flip.of_iso (Iso.refl _) e.symm (Iso.refl _) (Iso.refl _)
+      (by simp) (by simp) (by simp) (by simp)
+  exact isSheaf_iso J hP.isoPullback
+    (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)
 
 end CategoryTheory.NatTrans
