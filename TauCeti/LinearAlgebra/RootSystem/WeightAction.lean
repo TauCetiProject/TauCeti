@@ -15,7 +15,9 @@ import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
 An automorphism of a root pairing `P` is determined by its action on the weight space
 (`RootPairing.Equiv.weightHom_injective`), so the group of automorphisms acts faithfully on it
-(`RootPairing.Equiv.faithfulSMul_aut`). This file describes the linear automorphisms `g` that
+(`RootPairing.Equiv.faithfulSMul_aut`). Likewise, homomorphisms and equivalences between two root
+pairings are determined by their weight maps (`RootPairing.Hom.weightMap_injective`,
+`RootPairing.Equiv.weightEquiv_injective`). This file describes the linear automorphisms `g` that
 arise, for finitely many roots.
 
 * `g` comes from an automorphism of `P` exactly when it carries each root to a root and the
@@ -50,6 +52,19 @@ open Module Set
 namespace RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- **A homomorphism of root pairings is determined by its weight map.** This is
+`RootPairing.Hom.weightHom_injective` for two different root pairings. -/
+theorem Hom.weightMap_injective {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} :
+    Function.Injective (Hom.weightMap : P.Hom Q → M →ₗ[R] M₂) := by
+  intro f g hfg
+  ext x
+  · rw [hfg]
+  · apply P.flip.toPerfPair.injective
+    simp_rw [← Hom.weight_coweight_transpose_apply, hfg]
+  · apply Q.root.injective
+    simp_rw [← Hom.root_weightMap_apply, hfg]
 
 namespace Equiv
 
@@ -90,6 +105,17 @@ theorem weightEquiv_ofWeightEquiv : (ofWeightEquiv P Q g e hroot hcoroot).weight
 @[simp]
 theorem indexEquiv_ofWeightEquiv : (ofWeightEquiv P Q g e hroot hcoroot).indexEquiv = e :=
   (rfl)
+
+/-- **An equivalence of root pairings is determined by its action on weights.** This is
+`RootPairing.Equiv.weightHom_injective` for two different root pairings. -/
+theorem weightEquiv_injective :
+    Function.Injective (weightEquiv : P.Equiv Q → M ≃ₗ[R] M₂) := by
+  intro e e' h
+  have hhom : e.toHom = e'.toHom :=
+    Hom.weightMap_injective (LinearMap.ext fun x ↦ by
+      rw [← weightEquiv_apply, ← weightEquiv_apply, h])
+  exact Equiv.ext (congrArg Hom.weightMap hhom) (congrArg Hom.coweightMap hhom)
+    (congrArg Hom.indexEquiv hhom)
 
 end Equiv
 
