@@ -18,21 +18,24 @@ the central `p`-polynomial in `U(L)` whose existence
 `TauCeti.UniversalEnvelopingAlgebra.exists_pCentralPolynomial` asserts abstractly.
 
 The computation is driven by one identity at the Lie-algebra level: the adjoint action of
-`u : AffineLine K` satisfies `T ^ n = u.1 ^ (n - 1) • T` for `n ≠ 0`
-(`TauCeti.LieAlgebra.AffineLine.ad_pow`), because `T` kills the dilation direction into the
-translation line and scales that line by the dilation coordinate `u.1`.  Taking `n = p` turns it
-into a monic linearized relation of degree `p`, so
+`u : AffineLine K` satisfies `T ^ n = u.fst ^ (n - 1) • T` for `n ≠ 0`
+(`TauCeti.LieAlgebra.AffineLine.ad_pow`), because `T` sends the dilation direction into the
+translation line and scales that line by the dilation coordinate `u.fst`.  Let `p` be the
+exponential characteristic of `K`.  Taking `n = p` turns the identity into a linearized relation,
+which for a positive prime characteristic `p` over a nontrivial `K` is monic of degree `p`, and
 
-`ι u ^ p - u.1 ^ (p - 1) • ι u`
+`ι u ^ p - u.fst ^ (p - 1) • ι u`
 
 is central in `U(L)`; having zero constant term it also lies in the augmentation ideal, by
 `TauCeti.UniversalEnvelopingAlgebra.pPolynomial_ι_mem_augmentation_toIdeal`, so it belongs to
-Hochschild's `Z(U(L)) ∩ U⁺(L)`.  At the two generators this reads
-`ι x ^ p - ι x` and `ι y ^ p`, the two shapes a linearized polynomial can take: the adjoint action
-of the dilation is idempotent, and that of the translation squares to zero.
+Hochschild's `Z(U(L)) ∩ U⁺(L)`.  In positive prime characteristic `p` this reads at the two
+generators `ι x ^ p - ι x` and `ι y ^ p`, because the adjoint action of the dilation is idempotent
+and that of the translation squares to zero.
 
-The polynomial statements assume positive characteristic, that is `p ≠ 1`: in characteristic
-zero the displayed polynomial is `ι u - ι u = 0` and would say nothing.
+In characteristic zero, that is for `p = 1`, the polynomials
+`ι u ^ p - u.fst ^ (p - 1) • ι u` and
+`ι x ^ p - ι x` are zero, so their centrality says nothing, while `ι y ^ p = ι y` is not central:
+the statement for the translation assumes `p ≠ 1`.
 
 The exponent is genuinely needed.  No nonzero element of `AffineLine K` becomes central in `U(L)`
 (`TauCeti.LieAlgebra.AffineLine.ι_mem_center_iff_eq_zero`), so the polynomials above are not
@@ -75,33 +78,33 @@ section CommRing
 variable {K : Type*} [CommRing K]
 
 /-- **The explicit central `p`-polynomial of an element of the affine line.**  For every
-`u : AffineLine K` the linearized polynomial `ι u ^ p - u.1 ^ (p - 1) • ι u` is central in
-`U(L)`, where `u.1` is the dilation coordinate of `u`.  It is monic of degree `p` and has zero
-constant term, so it is a central `p`-polynomial in the sense of
+`u : AffineLine K` the linearized polynomial `ι u ^ p - u.fst ^ (p - 1) • ι u` is central in
+`U(L)`, where `u.fst` is the dilation coordinate of `u`.  In positive characteristic it is monic of
+degree `p` and has zero constant term, so it is a central `p`-polynomial in the sense of
 `TauCeti.UniversalEnvelopingAlgebra.exists_pCentralPolynomial`, exhibited here with no
-Noetherian search.  The characteristic is positive: for `p = 1` the polynomial `T ^ p - T` is the
-zero polynomial and the statement would be empty. -/
-theorem ι_pow_sub_smul_ι_mem_center (p : ℕ) [ExpChar K p] (hp : p ≠ 1) (u : AffineLine K) :
+Noetherian search.  In characteristic zero, where `p = 1`, it is the zero polynomial and the
+statement is trivial. -/
+theorem ι_pow_sub_smul_ι_mem_center (p : ℕ) [ExpChar K p] (u : AffineLine K) :
     _root_.UniversalEnvelopingAlgebra.ι K u ^ p -
-        u.1 ^ (p - 1) • _root_.UniversalEnvelopingAlgebra.ι K u ∈
+        u.fst ^ (p - 1) • _root_.UniversalEnvelopingAlgebra.ι K u ∈
       Subalgebra.center K (_root_.UniversalEnvelopingAlgebra K (AffineLine K)) := by
-  have hp0 : p ≠ 0 := ((expChar_is_prime_or_one K p).resolve_right hp).ne_zero
   have key := UniversalEnvelopingAlgebra.mem_center_of_ad_pPolynomial_eq_zero
-    (R := K) (L := AffineLine K) (e := 1) (a := fun _ => -(u.1 ^ (p - 1))) (x := u) p ?_
+    (R := K) (L := AffineLine K) (e := 1) (a := fun _ => -(u.fst ^ (p - 1))) (x := u) p ?_
   · simpa [Fin.sum_univ_one, neg_smul, sub_eq_add_neg] using key
   · simp only [pow_one, Fin.sum_univ_one, Fin.val_zero, pow_zero, neg_smul]
-    rw [ad_pow u hp0, add_neg_cancel]
+    rw [ad_pow u (expChar_ne_zero K p), add_neg_cancel]
 
 variable (K)
 
 /-- **The central `p`-polynomial of the dilation** `x` is `ι x ^ p - ι x`: the adjoint action of
 `x` is the projection onto the translation line, hence idempotent, so the linearized relation it
-satisfies is `T ^ p = T`. -/
-theorem ι_dilation_pow_sub_ι_dilation_mem_center (p : ℕ) [ExpChar K p] (hp : p ≠ 1) :
+satisfies is `T ^ p = T`.  In characteristic zero, where `p = 1`, the element is `0` and the
+statement is trivial. -/
+theorem ι_dilation_pow_sub_ι_dilation_mem_center (p : ℕ) [ExpChar K p] :
     _root_.UniversalEnvelopingAlgebra.ι K (dilation K) ^ p -
         _root_.UniversalEnvelopingAlgebra.ι K (dilation K) ∈
       Subalgebra.center K (_root_.UniversalEnvelopingAlgebra K (AffineLine K)) := by
-  simpa using ι_pow_sub_smul_ι_mem_center p hp (dilation K)
+  simpa using ι_pow_sub_smul_ι_mem_center p (dilation K)
 
 /-- **The central `p`-polynomial of the translation** `y` is the single Frobenius power
 `ι y ^ p`: the adjoint action of `y` squares to zero, so already `T ^ p = 0` in positive
@@ -112,7 +115,7 @@ theorem ι_translation_pow_mem_center (p : ℕ) [ExpChar K p] (hp : p ≠ 1) :
     _root_.UniversalEnvelopingAlgebra.ι K (translation K) ^ p ∈
       Subalgebra.center K (_root_.UniversalEnvelopingAlgebra K (AffineLine K)) := by
   have hp1 : p - 1 ≠ 0 := by have := expChar_pos K p; omega
-  simpa [zero_pow hp1] using ι_pow_sub_smul_ι_mem_center p hp (translation K)
+  simpa [zero_pow hp1] using ι_pow_sub_smul_ι_mem_center p (translation K)
 
 /-- The canonical Lie generator attached to the translation `y` is nonzero: the adjoint
 representation of `U(L)` sends it to `LieAlgebra.ad K (AffineLine K) y`, which moves the
@@ -143,14 +146,14 @@ theorem ι_mem_center_iff_eq_zero {u : AffineLine K} :
     simpa only [UniversalEnvelopingAlgebra.representation_ι_ad, map_zero] using hrep
   -- Evaluate the adjoint actions at the dilation to read off both coordinates, without
   -- cancelling scalar multiples in the enveloping algebra.
-  have hfst := congrArg (fun f : Module.End K (AffineLine K) ↦ (f (dilation K)).2)
+  have hfst := congrArg (fun f : Module.End K (AffineLine K) ↦ (f (dilation K)).snd)
     (had (translation K))
-  have hsnd := congrArg (fun f : Module.End K (AffineLine K) ↦ (f (dilation K)).2)
+  have hsnd := congrArg (fun f : Module.End K (AffineLine K) ↦ (f (dilation K)).snd)
     (had (dilation K))
   simp only [LieAlgebra.ad_apply, snd_lie, snd_dilation, fst_dilation, snd_translation,
     fst_translation, mul_zero, mul_one, sub_zero, zero_sub, neg_neg, neg_eq_zero,
-    LinearMap.zero_apply, Prod.snd_zero] at hfst hsnd
-  exact ext hfst hsnd
+    LinearMap.zero_apply, snd_zero] at hfst hsnd
+  exact AffineLine.ext (hfst.trans fst_zero.symm) (hsnd.trans snd_zero.symm)
 
 end CommRing
 
@@ -166,7 +169,7 @@ example :
         _root_.UniversalEnvelopingAlgebra.ι (ZMod 2) (dilation (ZMod 2)) ∈
       Subalgebra.center (ZMod 2)
         (_root_.UniversalEnvelopingAlgebra (ZMod 2) (AffineLine (ZMod 2))) :=
-  ι_dilation_pow_sub_ι_dilation_mem_center (ZMod 2) 2 (by norm_num)
+  ι_dilation_pow_sub_ι_dilation_mem_center (ZMod 2) 2
 
 example :
     _root_.UniversalEnvelopingAlgebra.ι (ZMod 2) (translation (ZMod 2)) ^ 2 ∈
@@ -179,7 +182,7 @@ example :
         _root_.UniversalEnvelopingAlgebra.ι (ZMod 3) (dilation (ZMod 3)) ∈
       Subalgebra.center (ZMod 3)
         (_root_.UniversalEnvelopingAlgebra (ZMod 3) (AffineLine (ZMod 3))) :=
-  ι_dilation_pow_sub_ι_dilation_mem_center (ZMod 3) 3 (by norm_num)
+  ι_dilation_pow_sub_ι_dilation_mem_center (ZMod 3) 3
 
 example :
     _root_.UniversalEnvelopingAlgebra.ι (ZMod 3) (translation (ZMod 3)) ^ 3 ∈
