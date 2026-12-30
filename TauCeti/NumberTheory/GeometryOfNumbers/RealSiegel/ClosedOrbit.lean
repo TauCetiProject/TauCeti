@@ -92,6 +92,16 @@ variable
   {φ : GeneralLinear.coordinateHopfAlgebra ℚ m →ₐc[ℚ] GeneralLinear.coordinateHopfAlgebra ℚ n}
   {w : Fin m → ℝ} {Γ : Submodule ℤ (Fin m → ℚ)}
 
+/-- The representation `φ` as a continuous action of `GLₙ(ℝ)` on `ℝᵐ`. -/
+private theorem exists_mulAction_mulVec_matrixHom_eq_smul
+    (φ : GeneralLinear.coordinateHopfAlgebra ℚ m →ₐc[ℚ] GeneralLinear.coordinateHopfAlgebra ℚ n) :
+    ∃ _ : MulAction (GL (Fin n) ℝ) (Fin m → ℝ), ContinuousSMul (GL (Fin n) ℝ) (Fin m → ℝ) ∧
+      ∀ (g : GL (Fin n) ℝ) (v : Fin m → ℝ),
+        (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ v = g • v :=
+  ⟨MulAction.compHom _ (matrixHom φ ℝ),
+    continuousSMul_compHom (GeneralLinear.continuous_matrixHom φ), fun g v ↦ by
+      rw [compHom_smul_def (matrixHom φ ℝ), Units.smul_def, smul_eq_mulVec]⟩
+
 /-- In coordinates with respect to a suitable rational basis, the diagonal torus acts by
 monomials. The statement is for the inverses of powers of a diagonal matrix. -/
 private theorem exists_mulVec_matrixHom_diagonal_pow_inv
@@ -128,12 +138,7 @@ private theorem exists_isCompact_diagonal_inv_mul_mulVec_mem (u : ℝ) (ht : 0 <
             g = v * GeneralLinearGroup.diagonal s * k ∧ inverseTranspose k = k ∧
               (matrixHom φ ℝ ((GeneralLinearGroup.diagonal s)⁻¹ * k) :
                 Matrix (Fin m) (Fin m) ℝ) *ᵥ w ∈ K := by
-  let _ : MulAction (GL (Fin n) ℝ) (Fin m → ℝ) := MulAction.compHom _ (matrixHom φ ℝ)
-  have : ContinuousSMul (GL (Fin n) ℝ) (Fin m → ℝ) :=
-    continuousSMul_compHom (GeneralLinear.continuous_matrixHom φ)
-  have hsmul (g : GL (Fin n) ℝ) (v : Fin m → ℝ) :
-      (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ v = g • v := by
-    rw [compHom_smul_def (matrixHom φ ℝ), Units.smul_def, smul_eq_mulVec]
+  obtain ⟨_, _, hsmul⟩ := exists_mulAction_mulVec_matrixHom_eq_smul φ
   simp only [hsmul]
   -- Coordinates in a rational basis which diagonalises the diagonal torus.
   obtain ⟨p, d, hp⟩ := exists_mulVec_matrixHom_diagonal_pow_inv φ
@@ -196,12 +201,7 @@ theorem exists_isCompact_image_standardDomain_inter_subset (u : ℝ) (ht : 0 < t
       (fun g ↦ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w) '' standardDomain n u t ∩
         (fun q i ↦ (q i : ℝ)) '' (Γ : Set (Fin m → ℚ)) ⊆
           (fun g ↦ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w) '' Q := by
-  let _ : MulAction (GL (Fin n) ℝ) (Fin m → ℝ) := MulAction.compHom _ (matrixHom φ ℝ)
-  have : ContinuousSMul (GL (Fin n) ℝ) (Fin m → ℝ) :=
-    continuousSMul_compHom (GeneralLinear.continuous_matrixHom φ)
-  have hsmul (g : GL (Fin n) ℝ) (v : Fin m → ℝ) :
-      (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ v = g • v := by
-    rw [compHom_smul_def (matrixHom φ ℝ), Units.smul_def, smul_eq_mulVec]
+  obtain ⟨_, _, hsmul⟩ := exists_mulAction_mulVec_matrixHom_eq_smul φ
   obtain ⟨S, K, hS, hK, hSK⟩ := exists_isCompact_diagonal_inv_mul_mulVec_mem u ht φ w hΓ
   simp only [hsmul] at hw hstab hSK ⊢
   -- The part of `K` in the orbit lifts to a compact subset `D` of the group.
@@ -260,10 +260,7 @@ theorem finite_image_smul_standardDomain_inter (c : GL (Fin n) ℚ) (u : ℝ) (h
         (GeneralLinearGroup.map (algebraMap ℚ ℝ) c • standardDomain n u t) ∩
       (fun q i ↦ (q i : ℝ)) '' (Γ : Set (Fin m → ℚ))).Finite := by
   -- `c Σ w ∩ Γ` is the image under `c` of `Σ w ∩ c⁻¹ Γ`.
-  have hcast (h : GL (Fin n) ℚ) : matrixHom φ ℝ (GeneralLinearGroup.map (algebraMap ℚ ℝ) h) =
-      GeneralLinearGroup.map (algebraMap ℚ ℝ) (matrixHom φ ℚ h) := by
-    simpa only [Algebra.toRingHom_ofId] using
-      (GeneralLinear.map_matrixHom φ (Algebra.ofId ℚ ℝ) h).symm
+  have hcast (h : GL (Fin n) ℚ) := (GeneralLinear.map_algebraMap_matrixHom φ (B := ℝ) h).symm
   refine ((finite_image_standardDomain_inter u ht hw hstab (hΓ.map ((mulVecLin
     (matrixHom φ ℚ c⁻¹ : Matrix (Fin m) (Fin m) ℚ)).restrictScalars ℤ))).image fun v ↦
       (matrixHom φ ℝ (GeneralLinearGroup.map (algebraMap ℚ ℝ) c) : Matrix (Fin m) (Fin m) ℝ) *ᵥ

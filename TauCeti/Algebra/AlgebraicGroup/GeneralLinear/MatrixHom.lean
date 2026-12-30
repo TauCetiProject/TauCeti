@@ -28,7 +28,8 @@ matrix with entries `t j` to `p * diag (∏ j, t j ^ d i j) * p⁻¹`, for units
 * `TauCeti.GeneralLinear.matrixHom`: the homomorphism `GLₙ(A) → GLₘ(A)` of
   `φ : O(GLₘ) → O(GLₙ)`.
 * `TauCeti.GeneralLinear.matrixHom_apply_apply`: the entries of its values.
-* `TauCeti.GeneralLinear.map_matrixHom`: it is natural in `A`.
+* `TauCeti.GeneralLinear.map_matrixHom`, `TauCeti.GeneralLinear.map_algebraMap_matrixHom`: it is
+  natural in `A`, in particular compatible with extension of scalars.
 * `TauCeti.GeneralLinear.matrixHom_id`, `TauCeti.GeneralLinear.matrixHom_comp`: it is functorial in
   `φ`.
 * `TauCeti.GeneralLinear.continuous_matrixHom`: it is continuous over a topological ring.
@@ -105,14 +106,23 @@ theorem map_matrixHom {B : Type*} [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
   rw [matrixHom_pointsMulEquiv, ← pointsMulEquiv_mapValue, ← pointsMulEquiv_mapValue,
     matrixHom_pointsMulEquiv, BialgHom.mapDomain_mapValue_apply]
 
+/-- `matrixHom φ` is compatible with extension of scalars from `A` to an `A`-algebra `B`. -/
+theorem map_algebraMap_matrixHom {B : Type*} [CommRing B] [Algebra R B] [Algebra A B]
+    [IsScalarTower R A B] (g : GL (Fin n) A) :
+    GeneralLinearGroup.map (algebraMap A B) (matrixHom φ A g) =
+      matrixHom φ B (GeneralLinearGroup.map (algebraMap A B) g) := by
+  rw [← IsScalarTower.coe_toAlgHom R A B, map_matrixHom]
+
 open PointTopology in
 /-- Over a topological ring `matrixHom φ A` is continuous. -/
 @[continuity, fun_prop]
 theorem continuous_matrixHom [TopologicalSpace A] [IsTopologicalRing A] :
     Continuous (matrixHom φ A) :=
-  ((pointsContinuousMulEquiv m).continuous.comp <|
-    (BialgHom.continuous_mapDomain φ).comp (pointsContinuousMulEquiv n).symm.continuous).congr
-      fun g ↦ by simp [matrixHom_apply, -pointsMulEquiv_apply, -BialgHom.mapDomain_apply]
+  ((map_continuous (pointsContinuousMulEquiv m)).comp <|
+    (BialgHom.continuous_mapDomain φ).comp (map_continuous (pointsContinuousMulEquiv n).symm)).congr
+      fun g ↦ by
+        rw [Function.comp_apply, Function.comp_apply, pointsContinuousMulEquiv_apply,
+          pointsContinuousMulEquiv_symm_apply, matrixHom_apply]
 
 end CommRing
 

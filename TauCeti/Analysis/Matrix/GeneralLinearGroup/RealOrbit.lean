@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MatrixHom
 import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Algebra.SquareRoot
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
@@ -38,8 +38,8 @@ fixes `y`. Hence `z = ρ(g k) y`, and `g k` is real.
 
 * `TauCeti.isClosed_range_mulVec_of_isClosed_range_complex`: if the complex orbit of a real vector
   is closed, then so is its real orbit.
-* `TauCeti.GeneralLinear.isClosed_range_matrixHom_mulVec_of_isClosed_range_complex`: the case of an
-  algebraic representation of `GLₙ` defined over a subring of `ℝ`, or over any ring mapping to `ℝ`.
+
+For algebraic representations of `GLₙ` see `TauCeti.Algebra.AlgebraicGroup.GeneralLinear.RealOrbit`.
 
 ## References
 
@@ -154,24 +154,5 @@ theorem isClosed_range_mulVec_of_isClosed_range_complex (hρ' : Continuous ρ')
   refine ⟨r⁻¹ * g, ?_⟩
   dsimp only
   rw [map_mul, Units.val_mul, ← mulVec_mulVec, ← hr', map_inv, inv_mulVec_mulVec]
-
-/-- **Closed complex orbits of algebraic representations have closed real orbits.** Let `φ` be a
-representation of `GLₙ` on `Rᵐ` for a commutative ring `R` with a homomorphism to `ℝ`. If the orbit
-of a real vector `w` under `GLₙ(ℂ)` is closed in `ℂᵐ`, then its orbit under `GLₙ(ℝ)` is closed in
-`ℝᵐ`. -/
-theorem GeneralLinear.isClosed_range_matrixHom_mulVec_of_isClosed_range_complex {R : Type*}
-    [CommRing R] [Algebra R ℝ] [Algebra R ℂ] [IsScalarTower R ℝ ℂ] {m n : ℕ}
-    (φ : coordinateHopfAlgebra R m →ₐc[R] coordinateHopfAlgebra R n) {w : Fin m → ℝ}
-    (h : IsClosed (range fun g ↦
-      (matrixHom φ ℂ g : Matrix (Fin m) (Fin m) ℂ) *ᵥ (Complex.ofReal ∘ w))) :
-    IsClosed (range fun g ↦ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w) := by
-  have hconj : ((Complex.conjAe.toAlgHom.restrictScalars R : ℂ →ₐ[R] ℂ) : ℂ →+* ℂ) =
-      starRingEnd ℂ := RingHom.ext fun x ↦ by simp
-  have hreal : (IsScalarTower.toAlgHom R ℝ ℂ : ℝ →+* ℂ) = Complex.ofRealHom :=
-    RingHom.ext fun x ↦ by simp
-  refine isClosed_range_mulVec_of_isClosed_range_complex (continuous_matrixHom φ)
-    (fun g ↦ ?_) (fun g ↦ ?_) h
-  · rw [← hconj, map_matrixHom]
-  · rw [← hreal, map_matrixHom]
 
 end TauCeti

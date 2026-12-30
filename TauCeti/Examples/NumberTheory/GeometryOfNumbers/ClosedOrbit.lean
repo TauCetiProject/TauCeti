@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.Matrix.GeneralLinearGroup.RealOrbit
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.RealOrbit
 import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.ClosedOrbit
 
 /-!

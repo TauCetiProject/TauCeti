@@ -118,32 +118,6 @@ theorem standardDomain_eq_univ [Subsingleton (Fin n)] (u t : ℝ) :
   exact ⟨v, a, k, hv, ha, hk, fun i j hij ↦ (hij.ne (Subsingleton.elim i j)).elim,
     fun i j hij ↦ (hij.lt.ne (Subsingleton.elim i j)).elim, hg⟩
 
-/-- If `t ≤ aᵢ / aᵢ₊₁` for all `i`, with `0 < t`, then the ratios `aⱼ / aᵢ` for `i ≤ j` are
-bounded. -/
-theorem inv_mul_le_max_inv_pow (ht : 0 < t) {a : Fin n → ℝ} (hat : ∀ i j, i ⋖ j → t ≤ a i / a j)
-    {i j : Fin n} (hij : i ≤ j) : (a i)⁻¹ * a j ≤ max t⁻¹ 1 ^ n := by
-  have h := le_pow_sub_mul_of_forall_covBy (f := fun i ↦ |a i|⁻¹) (r := max t⁻¹ 1)
-    (by positivity) (fun i j hij ↦ ?_) hij
-  · calc (a i)⁻¹ * a j ≤ |a i|⁻¹ * |a j| := by
-          rw [← abs_inv, ← abs_mul]
-          exact le_abs_self _
-      _ ≤ max t⁻¹ 1 ^ (j.val - i.val) * |a j|⁻¹ * |a j| := by gcongr
-      _ ≤ max t⁻¹ 1 ^ (j.val - i.val) := by
-          rw [mul_assoc]
-          exact mul_le_of_le_one_right (by positivity) inv_mul_le_one
-      _ ≤ max t⁻¹ 1 ^ n := pow_le_pow_right₀ (le_max_right _ _) (by omega)
-  · have htj : t ≤ |a i| / |a j| := (hat i j hij).trans <| by
-      rw [← abs_div]
-      exact le_abs_self _
-    have hj : 0 < |a j| := (abs_nonneg _).lt_of_ne fun h0 ↦ by
-      rw [← h0, div_zero] at htj
-      exact ht.not_ge htj
-    calc |a i|⁻¹ ≤ (t * |a j|)⁻¹ := inv_anti₀ (mul_pos ht hj) ((le_div_iff₀ hj).1 htj)
-      _ = t⁻¹ * |a j|⁻¹ := mul_inv _ _
-      _ ≤ max t⁻¹ 1 * |a j|⁻¹ := by
-          gcongr
-          exact le_max_left _ _
-
 /-- **Conjugation by the torus part is bounded on a Siegel domain.** For every `N` there is a
 compact subset `S` of `GLₙ(ℝ)` such that every `g` in `Σₙ(u, t)`, with `0 < t`, has an Iwasawa
 decomposition `g = v * a * k` for which `k` and the conjugates `a⁻ᵉ * v * aᵉ` with `e ≤ N` lie in
@@ -190,7 +164,7 @@ theorem exists_isCompact_iwasawa_factors (n : ℕ) (u : ℝ) (ht : 0 < t) (N : �
             ring_nf
         _ = |v i j| * ((a i)⁻¹ * a j) ^ e := by rw [abs_mul, abs_of_nonneg (pow_nonneg hpos e)]
         _ ≤ |u| * M ^ e := mul_le_mul ((hvu i j hij).trans (le_abs_self u))
-            (pow_le_pow_left₀ hpos (inv_mul_le_max_inv_pow ht hat hij.le) e)
+            (pow_le_pow_left₀ hpos (inv_mul_le_max_inv_pow_of_forall_covBy ht hat hij.le) e)
             (pow_nonneg hpos e) (abs_nonneg u)
         _ ≤ |u| * M ^ N := by gcongr
         _ ≤ C := le_max_right _ _
