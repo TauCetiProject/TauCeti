@@ -12,6 +12,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.Diffeomorph.OpenSubset
@@ -33,6 +34,7 @@ the whole model vector space, sending the point to `0`.
 ## Main definitions
 
 * `TauCeti.unitBallDiffeomorph`: the diffeomorphism between the open unit ball and the whole space.
+* `TauCeti.ballDiffeomorph`: the radial diffeomorphism onto an open ball of positive radius.
 * `TauCeti.doubleBallDiffeomorph`: a radial diffeomorphism to the open ball of radius two
   fixing the unit sphere.
 
@@ -92,15 +94,30 @@ section
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
+/-- A radial diffeomorphism onto the open ball of positive radius `r`. -/
+def ballDiffeomorph {r : ℝ} (hr : 0 < r) :
+    E ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ ballOpens E r :=
+  (unitBallDiffeomorph E).symm.trans
+    ((Diffeomorph.smulAdd ∞ r 0 hr.ne').subtype fun x ↦ by
+      simp only [mem_unitBallOpens, mem_ballOpens, Diffeomorph.smulAdd_apply, add_zero,
+        norm_smul, Real.norm_of_nonneg hr.le]
+      exact (mul_lt_mul_iff_right₀ hr).symm.trans (by rw [mul_one]))
+
+/-- The radial diffeomorphism onto a ball is `OpenPartialHomeomorph.univBall`. -/
+@[simp]
+theorem coe_ballDiffeomorph_apply {r : ℝ} (hr : 0 < r) (x : E) :
+    (ballDiffeomorph hr x : E) = OpenPartialHomeomorph.univBall 0 r x := by
+  simp only [ballDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
+    Diffeomorph.subtype_apply_coe, Diffeomorph.smulAdd_apply, add_zero,
+    coe_unitBallDiffeomorph_symm_apply]
+  rw [OpenPartialHomeomorph.univBall_apply hr]
+  simp only [vadd_eq_add, add_zero, OpenPartialHomeomorph.univUnitBall_apply, smul_smul,
+    div_eq_mul_inv]
+
 /-- A radial diffeomorphism onto the open ball of radius two fixing the unit sphere. -/
 def doubleBallDiffeomorph : E ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ ballOpens E 2 :=
-  ((Diffeomorph.smulAdd ∞ (Real.sqrt 3)⁻¹ 0 (by positivity)).trans
-    (unitBallDiffeomorph E).symm).trans
-    ((Diffeomorph.smulAdd ∞ (2 : ℝ) 0 two_ne_zero).subtype fun x ↦ by
-      simp only [mem_unitBallOpens, mem_ballOpens, Diffeomorph.smulAdd_apply, add_zero,
-        norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
-      exact (mul_lt_mul_iff_right₀ (by norm_num : (0 : ℝ) < 2)).symm.trans
-        (by rw [mul_one]))
+  (Diffeomorph.smulAdd ∞ (Real.sqrt 3)⁻¹ 0 (by positivity)).trans
+    (ballDiffeomorph (E := E) (two_pos : 0 < (2 : ℝ)))
 
 /-- The radial formula for the diffeomorphism onto the ball of radius two. -/
 theorem coe_doubleBallDiffeomorph_apply (v : E) :
@@ -113,7 +130,7 @@ theorem coe_doubleBallDiffeomorph_apply (v : E) :
     rw [← Real.sqrt_mul (by positivity)]
     congr 1
     ring
-  simp only [doubleBallDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
+  simp only [doubleBallDiffeomorph, ballDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
     Diffeomorph.subtype_apply_coe,
     Diffeomorph.smulAdd_apply, add_zero, coe_unitBallDiffeomorph_symm_apply, univUnitBall_apply,
     hnorm, smul_smul]
@@ -161,7 +178,7 @@ theorem doubleBallDiffeomorph_symm_apply (w : ballOpens E 2) :
     rw [show (1 : ℝ) - ‖(w : E)‖ ^ 2 / 4 = (4 - ‖(w : E)‖ ^ 2) / 4 by ring,
       Real.sqrt_div hf, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num),
       div_mul_cancel₀ _ two_ne_zero]
-  simp only [doubleBallDiffeomorph, Diffeomorph.symm_trans', Diffeomorph.coe_trans,
+  simp only [doubleBallDiffeomorph, ballDiffeomorph, Diffeomorph.symm_trans', Diffeomorph.coe_trans,
     Function.comp_apply,
     Diffeomorph.subtype_symm_apply_coe, Diffeomorph.smulAdd_symm_apply, sub_zero,
     Diffeomorph.symm_symm,

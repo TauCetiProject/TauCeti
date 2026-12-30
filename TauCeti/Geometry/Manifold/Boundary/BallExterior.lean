@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.Boundary.BicollarSide
-public import TauCeti.Geometry.Manifold.Boundary.SmoothMap
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
@@ -321,79 +320,6 @@ theorem contMDiff_subtypeVal_ballExteriorChartedSpace {k : WithTop ℕ∞}
     (contMDiff_sphereBicollar hφd)
     (preimage_sphereBicollar_ballExterior hφ.injective hr) (hφ.isOpen_ballExterior_sdiff_range hr)
 
-open Function in
-/-- For an open embedding `φ` and `r > 0`, the inverse bicollar reads every boundary point of the
-ball exterior as a radial point at time zero. -/
-private theorem exists_invFunOn_sphereBicollar_boundary (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
-    letI : Nontrivial E := Module.nontrivial_of_finrank_eq_succ
-      (Fact.out : Module.finrank ℝ E = n + 1)
-    letI : Nonempty (sphere (0 : E) 1) := (NormedSpace.sphere_nonempty.mpr zero_le_one).coe_sort
-    letI := hφ.ballExteriorChartedSpace (n := n) hr
-    ∀ x : (𝓡∂ (n + 1)).boundary (ballExterior φ r), ∃ u : sphere (0 : E) 1,
-      invFunOn (sphereBicollar φ r) univ (x : X) = (u, 0) ∧ φ (r • (u : E)) = (x : X) := by
-  let : Nontrivial E := Module.nontrivial_of_finrank_eq_succ
-    (Fact.out : Module.finrank ℝ E = n + 1)
-  let : Nonempty (sphere (0 : E) 1) := (NormedSpace.sphere_nonempty.mpr zero_le_one).coe_sort
-  let := hφ.ballExteriorChartedSpace (n := n) hr
-  let hb := hφ.isBicollar_sphereBicollar hr
-  have hbnd : (𝓡∂ (n + 1)).boundary (ballExterior φ r) =
-      Subtype.val ⁻¹' range (fun u : sphere (0 : E) 1 => φ (r • (u : E))) := by
-    rw [hφ.boundary_ballExteriorChartedSpace hr, ← range_smul_coe_sphere hr, ← range_comp' φ]
-  have hmem (x : (𝓡∂ (n + 1)).boundary (ballExterior φ r)) :
-      (x : X) ∈ range (fun u : sphere (0 : E) 1 => φ (r • (u : E))) := by
-    have hx : (x : ballExterior φ r) ∈ Subtype.val ⁻¹'
-        range (fun u : sphere (0 : E) 1 => φ (r • (u : E))) := by
-      rw [← hbnd]
-      exact x.property
-    exact hx
-  have hmemb (x : (𝓡∂ (n + 1)).boundary (ballExterior φ r)) :
-      (x : X) ∈ range (sphereBicollar φ r) := by
-    obtain ⟨u, hu⟩ := hmem x
-    exact ⟨(u, 0), (hb.apply_zero u).trans hu⟩
-  have hinv (x : (𝓡∂ (n + 1)).boundary (ballExterior φ r)) :
-      invFunOn (sphereBicollar φ r) univ (x : X) = (Classical.choose (hmem x), 0) := by
-    apply hb.isOpenEmbedding.injective
-    rw [(surjOn_image (sphereBicollar φ r) univ).rightInvOn_invFunOn (by
-      simpa only [image_univ] using hmemb x)]
-    exact ((hb.apply_zero _).trans (Classical.choose_spec (hmem x))).symm
-  exact fun x => ⟨Classical.choose (hmem x), hinv x, Classical.choose_spec (hmem x)⟩
-
-open Function in
-/-- If `φ` is a `C^k` local diffeomorphism, for `k ≤ ∞`, and `r > 0`, then the inverse bicollar
-reads the boundary of the ball exterior `TauCeti.ballExterior φ r` smoothly as a point of the round
-unit sphere. -/
-private theorem contMDiff_invFunOn_sphereBicollar_boundary {k : WithTop ℕ∞}
-    [IsManifold (𝓡 (n + 1)) k X] (hφ : IsOpenEmbedding φ)
-    (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡 (n + 1)) k φ) (hk : k ≤ ∞) (hr : 0 < r) :
-    letI : Nontrivial E := Module.nontrivial_of_finrank_eq_succ
-      (Fact.out : Module.finrank ℝ E = n + 1)
-    letI : Nonempty (sphere (0 : E) 1) := (NormedSpace.sphere_nonempty.mpr zero_le_one).coe_sort
-    letI := hφ.ballExteriorChartedSpace (n := n) hr
-    ContMDiff (𝓡 n) (𝓡 n) k fun x : (𝓡∂ (n + 1)).boundary (ballExterior φ r) =>
-      (invFunOn (sphereBicollar φ r) univ (x : X)).1 := by
-  let : Nontrivial E := Module.nontrivial_of_finrank_eq_succ
-    (Fact.out : Module.finrank ℝ E = n + 1)
-  let : Nonempty (sphere (0 : E) 1) := (NormedSpace.sphere_nonempty.mpr zero_le_one).coe_sort
-  let := hφ.ballExteriorChartedSpace (n := n) hr
-  let hb := hφ.isBicollar_sphereBicollar hr
-  let hbd := isLocalDiffeomorph_sphereBicollar hφd hk hr.ne'
-  have hval : ContMDiff (𝓡 n) (𝓡 (n + 1)) k
-      ((Subtype.val : ballExterior φ r → X) ∘
-        (Subtype.val : (𝓡∂ (n + 1)).boundary (ballExterior φ r) → ballExterior φ r)) :=
-    (hφ.contMDiff_subtypeVal_ballExteriorChartedSpace hφd.contMDiff hr).comp
-      TauCeti.contMDiff_subtypeVal_boundary
-  have hinvSmooth : ContMDiffOn (𝓡 (n + 1)) ((𝓡 n).prod 𝓘(ℝ)) k
-      (invFunOn (sphereBicollar φ r) univ) (range (sphereBicollar φ r)) := by
-    simpa only [image_univ] using IsLocalDiffeomorphOn.contMDiffOn_invFunOn
-      (hbd.isLocalDiffeomorphOn univ) isOpen_univ hb.isOpenEmbedding.injective.injOn
-  intro x
-  obtain ⟨u, -, hu⟩ := hφ.exists_invFunOn_sphereBicollar_boundary hr x
-  have hx : (x : X) ∈ range (sphereBicollar φ r) := ⟨(u, 0), (hb.apply_zero u).trans hu⟩
-  exact contMDiffAt_fst.comp x
-    ((hinvSmooth.contMDiffAt (hb.isOpenEmbedding.isOpen_range.mem_nhds hx)).comp x
-      hval.contMDiffAt)
-
-open Function in
 /-- **The boundary of a ball exterior is the round sphere.** The radial parametrization
 `u ↦ φ (r • u)` identifies the intrinsic boundary of `TauCeti.ballExterior φ r` with the unit
 sphere by a `C^k` diffeomorphism when `φ` is an open embedding and a `C^k` local diffeomorphism,
@@ -410,43 +336,10 @@ def ballExteriorBoundaryDiffeomorph {k : WithTop ℕ∞} [IsManifold (𝓡 (n + 
   letI : Nontrivial E := Module.nontrivial_of_finrank_eq_succ
     (Fact.out : Module.finrank ℝ E = n + 1)
   letI : Nonempty (sphere (0 : E) 1) := (NormedSpace.sphere_nonempty.mpr zero_le_one).coe_sort
-  let hb := hφ.isBicollar_sphereBicollar hr
-  have hbnd : (𝓡∂ (n + 1)).boundary (ballExterior φ r) =
-      Subtype.val ⁻¹' range (fun u : sphere (0 : E) 1 => φ (r • (u : E))) := by
-    rw [hφ.boundary_ballExteriorChartedSpace hr, ← range_smul_coe_sphere hr, ← range_comp' φ]
-  let radial : sphere (0 : E) 1 → ballExterior φ r :=
-    Set.codRestrict (fun u : sphere (0 : E) 1 => φ (r • (u : E))) _ fun u => by
-      have hu : (u, 0) ∈ sphereBicollar φ r ⁻¹' ballExterior φ r := by
-        rw [preimage_sphereBicollar_ballExterior hφ.injective hr]
-        exact ⟨mem_univ _, le_rfl⟩
-      rw [mem_preimage, sphereBicollar_apply] at hu
-      simpa using hu
-  let radialBoundary (u : sphere (0 : E) 1) :
-      (𝓡∂ (n + 1)).boundary (ballExterior φ r) := ⟨radial u, by
-    rw [hbnd]
-    exact ⟨u, rfl⟩⟩
-  exact
-    { toFun := fun x => (invFunOn (sphereBicollar φ r) univ (x : X)).1
-      invFun := radialBoundary
-      left_inv := fun x => by
-        obtain ⟨u, hu, hux⟩ := hφ.exists_invFunOn_sphereBicollar_boundary hr x
-        apply Subtype.ext
-        apply Subtype.ext
-        -- Stripping the two subtypes leaves the radial value of the forward sphere point.
-        change φ (r • ((invFunOn (sphereBicollar φ r) univ (x : X)).1 : E)) = (x : X)
-        rw [hu]
-        exact hux
-      right_inv := fun u => by
-        -- The inverse radial construction has underlying point `φ (r • u)`.
-        change (invFunOn (sphereBicollar φ r) univ (φ (r • (u : E)))).1 = u
-        have hu := hb.isOpenEmbedding.injective.injOn.leftInvOn_invFunOn
-          (mem_univ (u, 0))
-        rw [show φ (r • (u : E)) = sphereBicollar φ r (u, 0) by simp, hu]
-      contMDiff_toFun := hφ.contMDiff_invFunOn_sphereBicollar_boundary hφd hk hr
-      contMDiff_invFun := TauCeti.contMDiff_iff_comp_subtypeVal_boundary.2
-        (hb.contMDiff_codRestrict_zero (n := n) (k := k)
-          (preimage_sphereBicollar_ballExterior hφ.injective hr)
-          (hφ.isOpen_ballExterior_sdiff_range hr)) }
+  exact (hφ.isBicollar_sphereBicollar hr).sideBoundaryDiffeomorph
+    (isLocalDiffeomorph_sphereBicollar hφd hk hr.ne')
+    (preimage_sphereBicollar_ballExterior hφ.injective hr)
+    (hφ.isOpen_ballExterior_sdiff_range hr)
 
 /-- The inverse of the ball-exterior boundary diffeomorphism is the radial embedding. -/
 @[simp]
@@ -457,9 +350,16 @@ theorem coe_ballExteriorBoundaryDiffeomorph_symm_apply {k : WithTop ℕ∞}
     letI := hφ.ballExteriorChartedSpace (n := n) hr
     ((hφ.ballExteriorBoundaryDiffeomorph hφd hk hr).symm u : X) = φ (r • (u : E)) := by
   let := hφ.ballExteriorChartedSpace (n := n) hr
-  rfl
+  let : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
+  let : Nontrivial E := Module.nontrivial_of_finrank_eq_succ
+    (Fact.out : Module.finrank ℝ E = n + 1)
+  let : Nonempty (sphere (0 : E) 1) := (NormedSpace.sphere_nonempty.mpr zero_le_one).coe_sort
+  exact (hφ.isBicollar_sphereBicollar hr).coe_sideBoundaryDiffeomorph_symm_apply
+    (isLocalDiffeomorph_sphereBicollar hφd hk hr.ne')
+    (preimage_sphereBicollar_ballExterior hφ.injective hr)
+    (hφ.isOpen_ballExterior_sdiff_range hr) u
 
-/-- The forward map of the ball-exterior boundary diffeomorphism undoes the radial embedding. -/
+/-- The radial embedding of the forward image of a boundary point is that point. -/
 theorem apply_ballExteriorBoundaryDiffeomorph {k : WithTop ℕ∞}
     [IsManifold (𝓡 (n + 1)) k X] (hφ : IsOpenEmbedding φ)
     (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡 (n + 1)) k φ) (hk : k ≤ ∞) (hr : 0 < r) :
