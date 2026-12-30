@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.Basic
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Sections.TensorProduct
-public import TauCeti.RingTheory.Etale.PartialFrobenius.FixedFrame
+public import TauCeti.RingTheory.TensorProduct.PartialFrobenius
 import TauCeti.AlgebraicGeometry.Frobenius.Affine
 
 /-!

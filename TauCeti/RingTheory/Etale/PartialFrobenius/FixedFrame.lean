@@ -9,7 +9,8 @@ public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.LinearAlgebra.Matrix.Basis.Coord
 public import TauCeti.RingTheory.Etale.FrobeniusFixedBasis
-import TauCeti.RingTheory.Localization.Away.Finite
+public import TauCeti.RingTheory.TensorProduct.PartialFrobenius
+import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Norm.NonZeroDivisors
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -38,7 +39,7 @@ faithfully flat over `R`, see `TauCeti/AlgebraicGeometry/Shtuka/Global/Lang.lean
 
 ## Main declarations
 
-* `Matrix.partialFrobeniusMul`: the semilinear map `h ↦ A * φ(h)`;
+* `Matrix.basisCoord_partialFrobeniusMul`: the semilinear map `h ↦ A * φ(h)` in coordinates;
 * `TauCeti.PartialFrobenius.FixedTupleAlgebra`: the algebra of matrices with fixed columns,
   not necessarily square or invertible, and
   `TauCeti.PartialFrobenius.FixedTupleAlgebra.homEquiv`, its universal property;
@@ -64,78 +65,16 @@ public section
 
 open Matrix
 open scoped TensorProduct
-open Algebra.TensorProduct (rTensor lTensor basis)
+open Algebra.TensorProduct (rTensor basis)
 open FiniteField (frobeniusAlgHom)
 
 noncomputable section
 
-variable {k R S T B ι ι' κ : Type*} [Field k] [Fintype k] [CommRing R] [Algebra k R]
+variable {k R S B ι ι' κ : Type*} [Field k] [Fintype k] [CommRing R] [Algebra k R]
   [CommRing S] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
-  [CommRing T] [Algebra k T] [Algebra R T] [IsScalarTower k R T]
   [CommRing B] [Algebra k B] [Fintype ι]
 
 namespace Matrix
-
-/-- The semilinear map `h ↦ A * φ(h)` on matrices over `S ⊗[k] B`, for a matrix `A` over
-`R ⊗[k] B` and `φ` the partial Frobenius `c ⊗ x ↦ c ^ q ⊗ x` of `S ⊗[k] B`. -/
-def partialFrobeniusMul (A : Matrix ι ι (R ⊗[k] B)) (h : Matrix ι ι' (S ⊗[k] B)) :
-    Matrix ι ι' (S ⊗[k] B) :=
-  A.map (rTensor B (IsScalarTower.toAlgHom k R S)) * h.map (rTensor B (frobeniusAlgHom k S))
-
-theorem partialFrobeniusMul_def (A : Matrix ι ι (R ⊗[k] B)) (h : Matrix ι ι' (S ⊗[k] B)) :
-    A.partialFrobeniusMul h = A.map (rTensor B (IsScalarTower.toAlgHom k R S)) *
-      h.map (rTensor B (frobeniusAlgHom k S)) :=
-  (rfl)
-
-@[simp]
-theorem partialFrobeniusMul_zero (A : Matrix ι ι (R ⊗[k] B)) :
-    A.partialFrobeniusMul (0 : Matrix ι ι' (S ⊗[k] B)) = 0 := by
-  rw [partialFrobeniusMul_def, Matrix.map_zero _ (map_zero _), Matrix.mul_zero]
-
-@[simp]
-theorem partialFrobeniusMul_add (A : Matrix ι ι (R ⊗[k] B)) (h h' : Matrix ι ι' (S ⊗[k] B)) :
-    A.partialFrobeniusMul (h + h') = A.partialFrobeniusMul h + A.partialFrobeniusMul h' := by
-  simp only [partialFrobeniusMul_def, Matrix.map_add _ (map_add _), Matrix.mul_add]
-
-/-- The map `h ↦ A * φ(h)` is semilinear with respect to the partial Frobenius `φ`. -/
-@[simp]
-theorem partialFrobeniusMul_smul (A : Matrix ι ι (R ⊗[k] B)) (c : S ⊗[k] B)
-    (h : Matrix ι ι' (S ⊗[k] B)) :
-    A.partialFrobeniusMul (c • h) =
-      rTensor B (frobeniusAlgHom k S) c • A.partialFrobeniusMul h := by
-  rw [partialFrobeniusMul_def, Matrix.map_smul' _ _ _ (map_mul _), Matrix.mul_smul,
-    ← partialFrobeniusMul_def]
-
-/-- Multiplying `h` on the right by `C` multiplies `A * φ(h)` on the right by `φ(C)`. -/
-theorem partialFrobeniusMul_mul {ι'' : Type*} [Fintype ι'] (A : Matrix ι ι (R ⊗[k] B))
-    (h : Matrix ι ι' (S ⊗[k] B)) (C : Matrix ι' ι'' (S ⊗[k] B)) :
-    A.partialFrobeniusMul (h * C) =
-      A.partialFrobeniusMul h * C.map (rTensor B (frobeniusAlgHom k S)) := by
-  rw [partialFrobeniusMul_def, Matrix.map_mul, ← Matrix.mul_assoc, ← partialFrobeniusMul_def]
-
-/-- The semilinear map `h ↦ A * φ(h)` commutes with base change along an `R`-algebra map. -/
-@[simp]
-theorem partialFrobeniusMul_map (A : Matrix ι ι (R ⊗[k] B)) (f : S →ₐ[R] T)
-    (h : Matrix ι ι' (S ⊗[k] B)) :
-    A.partialFrobeniusMul (h.map (rTensor B (f.restrictScalars k))) =
-      (A.partialFrobeniusMul h).map (rTensor B (f.restrictScalars k)) := by
-  have h₁ : rTensor (R := k) B (IsScalarTower.toAlgHom k R T) =
-      (rTensor (R := k) B (f.restrictScalars k)).comp
-        (rTensor B (IsScalarTower.toAlgHom k R S)) := by
-    ext <;> simp
-  have h₂ : (rTensor (R := k) B (frobeniusAlgHom k T)).comp (rTensor B (f.restrictScalars k)) =
-      (rTensor B (f.restrictScalars k)).comp (rTensor B (frobeniusAlgHom k S)) := by
-    ext <;> simp
-  simp only [partialFrobeniusMul_def, h₁, Matrix.map_map, Matrix.map_mul, ← AlgHom.coe_comp, h₂]
-
-/-- The semilinear map `h ↦ A * φ(h)` commutes with a change of the `k`-algebra `B`. -/
-@[simp]
-theorem partialFrobeniusMul_map_lTensor {C : Type*} [CommRing C] [Algebra k C]
-    (A : Matrix ι ι (R ⊗[k] B)) (g : B →ₐ[k] C) (h : Matrix ι ι' (S ⊗[k] B)) :
-    (A.map (lTensor (S := k) R g)).partialFrobeniusMul (h.map (lTensor (S := k) S g)) =
-      (A.partialFrobeniusMul h).map (lTensor (S := k) S g) := by
-  simp only [partialFrobeniusMul_def, Matrix.map_mul, Matrix.map_map, ← AlgHom.coe_comp,
-    ← Algebra.TensorProduct.map_comp, AlgHom.id_comp, AlgHom.comp_id]
 
 /-- In the coordinates of the entries, `h ↦ A * φ(h)` is the Frobenius `Matrix.frobeniusMul` of the
 block matrix over `R` of the left multiplications by the entries of `A`. -/
