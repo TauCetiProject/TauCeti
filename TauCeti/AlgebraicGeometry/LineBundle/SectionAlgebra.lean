@@ -43,8 +43,8 @@ morphisms of polarisations (`InvertibleSheaf.sectionAlgebraBaseChangeIso_hom_nat
 
 Flat base change of section algebras is compatible with pasting cartesian squares
 (`InvertibleSheaf.sectionAlgebraBaseChangeIso_paste_horiz_hom`), through the composition
-comparisons of pullback. Consequently it is compatible with gluing data: for an identification
-`g^* A_L ≅ A_M` given by base change along a cartesian square and `e : g'^* L ≅ M`, and two further
+comparisons of pullback. Consequently it is compatible with gluing data: for a morphism
+`g^* A_L ⟶ A_M` given by base change along a cartesian square and `e : g'^* L ⟶ M`, and two further
 cartesian squares over `k₁, k₂` with `k₁ ≫ g = k₂ ≫ g`, a gluing `ψ` of the two pullbacks of `M`
 that corresponds under `e` to the canonical one induces, by base change, the canonical gluing of the
 two pullbacks of `A_L` (`InvertibleSheaf.sectionAlgebraBaseChangeIso_gluing_comm`). This is the
@@ -456,28 +456,27 @@ theorem pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraBaseChan
   simp only [CategoryTheory.Functor.map_id, Category.comp_id]
 
 /-- **Flat base change of section algebras is compatible with gluing data.** Let
-`g' ≫ f = f' ≫ g` be a cartesian square with `g` flat, and let `e : g'^* L ≅ M`, so that
-`Ψ : g^* A_L ≅ A_M`, flat base change followed by the section algebra of `e`, identifies the
-section algebra of `M` with the pullback of that of `L`. Let `a, c : X'' ⟶ X'` sit in cartesian
-squares over flat `k₁, k₂ : S'' ⟶ S'` with `k₁ ≫ g = k₂ ≫ g` and `a ≫ g' = c ≫ g'`, and let
-`ψ : a^* M ⟶ c^* M` correspond under `e` to the canonical identification
-`a^* g'^* L ≅ (a ≫ g')^* L = (c ≫ g')^* L ≅ c^* g'^* L`. Then the morphism `k₁^* A_M ⟶ k₂^* A_M`
-induced by `ψ` through flat base change is the canonical identification
-`k₁^* g^* A_L ≅ k₂^* g^* A_L`, transported along `Ψ`. -/
+`g' ≫ f = f' ≫ g` be a cartesian square with `g` flat, and let `e : g'^* L ⟶ M`, so that
+`Ψ : g^* A_L ⟶ A_M` is flat base change followed by the section algebra of `e` (an isomorphism
+when `e` is one). Let `a, c : X'' ⟶ X'` sit in cartesian squares over flat `k₁, k₂ : S'' ⟶ S'`
+with `k₁ ≫ g = k₂ ≫ g` and `a ≫ g' = c ≫ g'`, and let `ψ : a^* M ⟶ c^* M` correspond under `e`
+to the canonical identification `a^* g'^* L ≅ (a ≫ g')^* L = (c ≫ g')^* L ≅ c^* g'^* L`. Then
+`Ψ` intertwines the canonical identification `k₁^* g^* A_L ≅ k₂^* g^* A_L` with the morphism
+`k₁^* A_M ⟶ k₂^* A_M` induced by `ψ` through flat base change. -/
 theorem sectionAlgebraBaseChangeIso_gluing_comm {a c : X'' ⟶ X'}
     {k₁ k₂ : S'' ⟶ S'} (H : IsPullback g' f' f g) (Ha : IsPullback a f'' f' k₁)
     (Hb : IsPullback c f'' f' k₂) (sq : CommSq k₁ k₂ g g) [Flat g] [Flat k₁] [Flat k₂]
-    {L : InvertibleSheaf X} {M : InvertibleSheaf X'} (e : (pullback g').obj L ≅ M)
+    {L : InvertibleSheaf X} {M : InvertibleSheaf X'} (e : (pullback g').obj L ⟶ M)
     (ψ : (pullback a).obj M ⟶ (pullback c).obj M) (hac : a ≫ g' = c ≫ g')
-    (hψ : (pullbackComp a g').inv.app L ≫ (pullback a).map e.hom ≫ ψ =
+    (hψ : (pullbackComp a g').inv.app L ≫ (pullback a).map e ≫ ψ =
       (eqToHom (congrArg pullback hac)).app L ≫ (pullbackComp c g').inv.app L ≫
-        (pullback c).map e.hom) :
+        (pullback c).map e) :
     (GradedQuasicoherentAlgebra.pullback k₁).map
-          ((sectionAlgebraBaseChangeIso H L).hom ≫ (sectionAlgebra f').map e.hom) ≫
+          ((sectionAlgebraBaseChangeIso H L).hom ≫ (sectionAlgebra f').map e) ≫
         (sectionAlgebraBaseChangeIso Ha M).hom ≫ (sectionAlgebra f'').map ψ =
       (GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq sq).hom.app _ ≫
         (GradedQuasicoherentAlgebra.pullback k₂).map
-            ((sectionAlgebraBaseChangeIso H L).hom ≫ (sectionAlgebra f').map e.hom) ≫
+            ((sectionAlgebraBaseChangeIso H L).hom ≫ (sectionAlgebra f').map e) ≫
           (sectionAlgebraBaseChangeIso Hb M).hom := by
   rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp, Category.assoc,
     Category.assoc, sectionAlgebraBaseChangeIso_hom_naturality_assoc,
