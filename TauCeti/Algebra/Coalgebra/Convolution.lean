@@ -23,8 +23,8 @@ canonical inclusions `c ↦ c ⊗ₜ 1` and `c ↦ 1 ⊗ₜ c` of `C` into its t
 
 For the convolution dual `Module.Dual R C` of a module carrying comultiplication and counit
 data, the element `1` is the counit and multiplication is successive contraction of
-comultiplication. Only when the counit laws hold (for a `Coalgebra`) is this `1` a
-multiplicative identity.
+comultiplication. The counit laws, which hold for a `Coalgebra`, make this `1` a multiplicative
+identity; without them it need not be one.
 
 The file also provides the exterior convolution product `WithConv.mulTensor`: linear maps
 out of modules `M` and `N`, valued in a (not necessarily unital or associative) algebra,
@@ -151,8 +151,8 @@ namespace LinearMap
 variable {R C : Type*} [CommSemiring R]
   [AddCommMonoid C] [Module R C] [CoalgebraStruct R C]
 
-/-- The element `1` of the convolution dual is the counit. It is a multiplicative identity only
-when the counit laws hold, as for a `Coalgebra`. -/
+/-- The element `1` of the convolution dual is the counit. When the counit laws hold, as for a
+`Coalgebra`, it is a multiplicative identity. -/
 @[simp]
 theorem ofConv_one_eq_counit :
     (1 : WithConv (Module.Dual R C)).ofConv = Coalgebra.counit := by
@@ -492,7 +492,11 @@ end TauCeti
 /-! ### Translated points
 
 Let `f : H →ₐ[R] B` be a point of the affine monoid `G = Spec H`, that is, a morphism `X → G` for
-`X = Spec B`. The translated morphism is `X × G → G`, `(x, g) ↦ f(x) * g`. -/
+`X = Spec B`. The translated morphism is `X × G → G`, `(x, g) ↦ f(x) * g`.
+
+The geometric language of this section, including that of its docstrings, assumes that `R`, `H`
+and `B` are commutative rings; the algebraic statements hold in the generality of their
+hypotheses. -/
 
 namespace AlgHom
 
