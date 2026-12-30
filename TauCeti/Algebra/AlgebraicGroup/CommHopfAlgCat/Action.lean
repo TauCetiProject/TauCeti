@@ -209,12 +209,19 @@ exposed, so that the automorphisms agree by definition with those of `pointsActi
     Θ →* MulAut ((HopfAlgebra.pointsFunctor (R := R) (H := H)).obj A) :=
   pointsAction ρ A
 
+/-- The automorphisms of the action on the functor of points are those of `pointsAction`. -/
+theorem pointsFunctorAction_apply (ρ : Θ →* Aut H) (A : CommAlgCat.{w'} R) (θ : Θ)
+    (x : WithConv (H →ₐ[R] A)) : pointsFunctorAction ρ A θ x = pointsAction ρ A θ x :=
+  (rfl)
+
 /-- The action on the functor of points is natural in the algebra of values. -/
 theorem map_pointsFunctorAction (ρ : Θ →* Aut H) ⦃A B : CommAlgCat.{w'} R⦄ (f : A ⟶ B) (θ : Θ)
     (x : (HopfAlgebra.pointsFunctor (R := R) (H := H)).obj A) :
     (HopfAlgebra.pointsFunctor (R := R) (H := H)).map f (pointsFunctorAction ρ A θ x) =
       pointsFunctorAction ρ B θ ((HopfAlgebra.pointsFunctor (R := R) (H := H)).map f x) :=
-  mapValue_pointsAction ρ f.hom θ x
+  (HopfAlgebra.pointsFunctor_map_eq_mapValue f _).trans <|
+    (mapValue_pointsAction ρ f.hom θ x).trans <|
+      congrArg (pointsFunctorAction ρ B θ) (HopfAlgebra.pointsFunctor_map_eq_mapValue f x).symm
 
 /-- If `Θ` acts on the coordinate ring through finitely many automorphisms, then it acts on the
 group of points through finitely many automorphisms. -/

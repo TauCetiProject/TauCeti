@@ -543,6 +543,26 @@ theorem piAlgEquiv_tprod (f : ∀ i j, A i j) (p : ∀ i, κ i) :
     piAlgEquiv R A (tprod R f) p = tprod R fun i ↦ f i (p i) := by
   rw [piAlgEquiv, AlgEquiv.ofLinearEquiv_apply, piLinearEquiv_tprod]
 
+section Single
+
+variable [∀ i, DecidableEq (κ i)] [DecidableEq (∀ i, κ i)]
+
+/-- `PiTensorProduct.piAlgEquiv` sends a pure tensor of families that are zero outside `p i` to the
+family that is zero outside `p`. -/
+@[simp]
+theorem piAlgEquiv_tprod_single (p : ∀ i, κ i) (x : ∀ i, A i (p i)) :
+    piAlgEquiv R A (tprod R fun i ↦ Pi.single (p i) (x i)) = Pi.single p (tprod R x) := by
+  rw [piAlgEquiv, AlgEquiv.ofLinearEquiv_apply, piLinearEquiv_tprod_single]
+
+/-- The inverse of `PiTensorProduct.piAlgEquiv` sends a pure tensor in the component `p` to the pure
+tensor of the families that are zero outside `p i`. -/
+@[simp]
+theorem piAlgEquiv_symm_single_tprod (p : ∀ i, κ i) (x : ∀ i, A i (p i)) :
+    (piAlgEquiv R A).symm (Pi.single p (tprod R x)) = tprod R fun i ↦ Pi.single (p i) (x i) := by
+  rw [AlgEquiv.symm_apply_eq, piAlgEquiv_tprod_single]
+
+end Single
+
 /-- The component at `p` of `PiTensorProduct.piAlgEquiv` is the tensor product of the evaluations
 at `p i`. -/
 theorem piAlgEquiv_apply (x : ⨂[R] i, ∀ j, A i j) (p : ∀ i, κ i) :

@@ -21,6 +21,7 @@ of finitely supported functions.
 
 * `PiTensorProduct.piLinearEquiv`: the linear equivalence.
 * `PiTensorProduct.piLinearEquiv_tprod`: its value at a pure tensor.
+* `PiTensorProduct.piLinearEquiv_symm_single_tprod`: the inverse at a pure tensor in one component.
 * `PiTensorProduct.piLinearEquiv_apply`: its components are the tensor products of the evaluations.
 -/
 
@@ -57,6 +58,33 @@ theorem piLinearEquiv_tprod (f : ∀ i j, M i j) (p : ∀ i, κ i) :
   -- Evaluating a `DFinsupp` built from a function is evaluating the function.
   exact congrArg (tprod R) (funext fun i ↦
     congrFun ((DFinsupp.linearEquivFunOnFintype (R := R)).apply_symm_apply (f i)) (p i))
+
+section Single
+
+variable [∀ i, DecidableEq (κ i)] [DecidableEq (∀ i, κ i)]
+
+/-- `PiTensorProduct.piLinearEquiv` sends a pure tensor of families that are zero outside `p i` to
+the family that is zero outside `p`. -/
+@[simp]
+theorem piLinearEquiv_tprod_single (p : ∀ i, κ i) (x : ∀ i, M i (p i)) :
+    piLinearEquiv R M (tprod R fun i ↦ Pi.single (p i) (x i)) = Pi.single p (tprod R x) := by
+  ext q
+  rw [piLinearEquiv_tprod]
+  obtain rfl | hq := eq_or_ne q p
+  · simp
+  · obtain ⟨i, hi⟩ := Function.ne_iff.mp hq
+    rw [Pi.single_eq_of_ne hq]
+    exact (tprod R).map_coord_zero i (Pi.single_eq_of_ne hi _)
+
+/-- The inverse of `PiTensorProduct.piLinearEquiv` sends a pure tensor in the component `p` to the
+pure tensor of the families that are zero outside `p i`. -/
+@[simp]
+theorem piLinearEquiv_symm_single_tprod (p : ∀ i, κ i) (x : ∀ i, M i (p i)) :
+    (piLinearEquiv R M).symm (Pi.single p (tprod R x)) =
+      tprod R fun i ↦ Pi.single (p i) (x i) := by
+  rw [LinearEquiv.symm_apply_eq, piLinearEquiv_tprod_single]
+
+end Single
 
 /-- The component at `p` of `PiTensorProduct.piLinearEquiv` is the tensor product of the evaluations
 at `p i`. -/

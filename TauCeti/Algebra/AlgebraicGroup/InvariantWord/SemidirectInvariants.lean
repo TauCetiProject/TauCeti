@@ -287,17 +287,6 @@ theorem semidirectInvariantsEquiv_symm_substitute_mulLast (F : semidirectInvaria
   rw [AlgEquiv.symm_apply_eq, semidirectInvariantsEquiv_mergeInvariants,
     AlgEquiv.apply_symm_apply]
 
-/-- The value at a pair `x` of the function on `Spec H ⋊ Q_R` that is the indicator function of
-`q ∈ Q` is `1` for `x.right = q` and `0` otherwise. -/
-private theorem ofConv_semidirectPoint_delta [DecidableEq Q] {A : Type u} [CommRing A] [Algebra R A]
-    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Q) (q : Q) :
-    (semidirectPoint ρ A x).ofConv ((action ρ).coordinateRightHom.hom (delta R Q q)) =
-      if x.right = q then 1 else 0 := by
-  rw [← BialgHom.mapDomain_apply_apply, mapDomain_coordinateRightHom_semidirectPoint]
-  split_ifs with h
-  · simp [← h]
-  · simp [eval_delta_of_ne R Q h]
-
 /-- The comparison sends the component idempotents to the indicator functions of the components. -/
 theorem semidirectInvariantsEquiv_componentIdempotent [DecidableEq (Fin n → Q)] (q : Fin n → Q) :
     semidirectInvariantsEquiv ρ n
@@ -308,7 +297,8 @@ theorem semidirectInvariantsEquiv_componentIdempotent [DecidableEq (Fin n → Q)
     refine (semidirectInvariantsEquiv_apply ρ _ A x).trans <|
       Eq.trans ?_ (InvariantWordAlgebra.componentFunctions_apply _ _ _ _ A x).symm
     refine (tupleEval_componentIdempotent _ q _).trans <|
-      (Finset.prod_congr rfl fun i _ ↦ ofConv_semidirectPoint_delta ρ (x i) (q i)).trans ?_
+      (Finset.prod_congr rfl fun i _ ↦
+        ofConv_semidirectPoint_coordinateRightHom_delta ρ (x i) (q i)).trans ?_
     simp [Pi.single_apply, funext_iff, Finset.prod_ite_zero]
 
 /-- The inverse of the comparison sends the indicator functions of the components to the component

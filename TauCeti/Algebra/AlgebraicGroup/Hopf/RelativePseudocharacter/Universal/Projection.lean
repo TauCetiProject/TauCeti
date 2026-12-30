@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.RelativePseudocharacter.Projection
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.RelativePseudocharacter.Universal.Basic
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # The universal algebra of pseudocharacters with prescribed finite projection
@@ -90,7 +91,7 @@ variable {hp} in
 /-- A homomorphism from the universal algebra is zero on the ideal of `η` exactly when its relative
 pseudocharacter has the projection `η`. -/
 theorem projectionIdeal_le_ker_iff {η : Γ →* Q} {ψ : UniversalAlgebra r Γ →ₐ[O] A} :
-    projectionIdeal hp η ≤ RingHom.ker ψ.toRingHom ↔ (homEquiv ψ).HasProjection hp η := by
+    projectionIdeal hp η ≤ RingHom.ker (ψ : UniversalAlgebra r Γ →+* A) ↔ (homEquiv ψ).HasProjection hp η := by
   simp only [projectionIdeal_le_iff, hasProjection_iff, RingHom.sub_mem_ker_iff_eq,
     homEquiv_toAlgHom_apply]
   simp
@@ -110,18 +111,14 @@ theorem projectionIdeal_of_subsingleton [Subsingleton Q] (η : Γ →* Q) :
 `η'` are coprime. So over a nonzero algebra no relative pseudocharacter has both projections. -/
 theorem isCoprime_projectionIdeal {η η' : Γ →* Q} (h : η ≠ η') :
     IsCoprime (projectionIdeal hp η) (projectionIdeal hp η') := by
-  obtain ⟨γ, hγ⟩ := DFunLike.ne_iff.mp h
-  let e (q : Q) := (universal r Γ).toAlgHom 1 (componentIdempotent hp fun _ ↦ q) (fun _ ↦ γ)
-  have := Fintype.ofFinite Q
-  have he : e (η γ) * e (η' γ) = 0 := by
-    have hortho := (completeOrthogonalIdempotents_componentIdempotent (ι := Fin 1) hp).ortho
-      (i := fun _ ↦ η γ) (j := fun _ ↦ η' γ) fun hq ↦ hγ (congrFun hq 0)
-    simpa [e] using congrArg (fun f ↦ (universal r Γ).toAlgHom 1 f fun _ ↦ γ) hortho
-  have hη (η : Γ →* Q) : e (η γ) - 1 ∈ projectionIdeal hp η :=
-    toAlgHom_componentIdempotent_sub_one_mem_projectionIdeal hp η γ
-  refine Ideal.isCoprime_iff_exists.mpr
-    ⟨_, neg_mem (hη η), _, neg_mem (Ideal.mul_mem_left _ (e (η γ)) (hη η')), ?_⟩
-  linear_combination -he
+  classical
+  refine Ideal.isCoprime_iff_sup_eq.mpr <| of_not_not fun hI ↦ h ?_
+  have := Ideal.Quotient.nontrivial_iff.mpr hI
+  -- Over the quotient by the sum of the ideals, the universal relative pseudocharacter has both
+  -- projections.
+  have hker := (Ideal.Quotient.mkₐ_ker O (projectionIdeal hp η ⊔ projectionIdeal hp η')).ge
+  exact (projectionIdeal_le_ker_iff.mp (le_sup_left.trans hker)).unique
+    (projectionIdeal_le_ker_iff.mp (le_sup_right.trans hker))
 
 /-- The homomorphism of universal algebras that `g : Γ → Γ'` induces sends the equations for
 `η' ∘ g` to equations for `η'`. -/
@@ -235,7 +232,7 @@ variable (hp η) in
 theorem hasProjection_projectedUniversal :
     (projectedUniversal (r := r) hp η).HasProjection hp η := by
   rw [projectedUniversal, ← homEquiv_apply, ← projectionIdeal_le_ker_iff]
-  exact (Ideal.mk_ker (I := projectionIdeal hp η)).ge
+  exact (Ideal.Quotient.mkₐ_ker O (projectionIdeal hp η)).ge
 
 variable {A B : Type*} [Semiring A] [Algebra O A] [Semiring B] [Algebra O B]
 
@@ -244,22 +241,16 @@ variable {A B : Type*} [Semiring A] [Algebra O A] [Semiring B] [Algebra O B]
 `η` to `A` are in bijection with the relative pseudocharacters of `Γ` with values in `A` that have
 the projection `η`. A homomorphism `ψ` gives the image of the universal one under `ψ`. -/
 def projectedHomEquiv : (ProjectedUniversalAlgebra (r := r) hp η →ₐ[O] A) ≃
-    {Θ : RelativePseudocharacter r Γ A // Θ.HasProjection hp η} where
-  toFun ψ := ⟨(projectedUniversal hp η).map ψ, (hasProjection_projectedUniversal hp η).map ψ⟩
-  invFun Θ := Ideal.Quotient.liftₐ (projectionIdeal hp η) (homEquiv.symm Θ.val) fun _ hb ↦
-    RingHom.mem_ker.mp <| projectionIdeal_le_ker_iff.mpr
-      ((homEquiv.apply_symm_apply Θ.val).symm ▸ Θ.property) hb
-  left_inv _ := Ideal.Quotient.algHom_ext _ <| (Ideal.Quotient.liftₐ_comp _ _ _).trans <|
-    homEquiv.symm_apply_eq.mpr ((map_map _ _ _).trans (homEquiv_apply _).symm)
-  right_inv Θ := Subtype.ext <| (map_map _ _ _).trans <|
-    (congrArg (map · (universal r Γ)) (Ideal.Quotient.liftₐ_comp _ _ _)).trans
-      (map_homEquiv_symm_universal Θ.val)
+    {Θ : RelativePseudocharacter r Γ A // Θ.HasProjection hp η} :=
+  (Ideal.Quotient.liftₐEquiv O (projectionIdeal hp η)).symm.trans
+    (homEquiv.subtypeEquiv fun _ ↦ projectionIdeal_le_ker_iff)
 
 /-- The relative pseudocharacter of `ψ` is the image under `ψ` of the universal one with the
 projection `η`. -/
 theorem coe_projectedHomEquiv (ψ : ProjectedUniversalAlgebra (r := r) hp η →ₐ[O] A) :
-    (projectedHomEquiv ψ).val = (projectedUniversal hp η).map ψ :=
-  (rfl)
+    (projectedHomEquiv ψ).val = (projectedUniversal hp η).map ψ := by
+  simp only [projectedHomEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
+    Ideal.Quotient.liftₐEquiv_symm_apply, homEquiv_comp, homEquiv_mkₐ]
 
 /-- The values of the relative pseudocharacter of `ψ` are the values of `ψ` at the universal
 values. -/
@@ -281,8 +272,9 @@ universal algebra of all relative pseudocharacters. -/
 @[simp]
 theorem projectedHomEquiv_symm_mk (Θ : {Θ : RelativePseudocharacter r Γ A // Θ.HasProjection hp η})
     (b : UniversalAlgebra r Γ) :
-    projectedHomEquiv.symm Θ (Ideal.Quotient.mk _ b) = homEquiv.symm Θ.val b :=
-  (rfl)
+    projectedHomEquiv.symm Θ (Ideal.Quotient.mk _ b) = homEquiv.symm Θ.val b := by
+  rw [projectedHomEquiv, Equiv.symm_trans_apply, Equiv.symm_symm,
+    Ideal.Quotient.liftₐEquiv_apply_mk, Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply]
 
 /-- The homomorphism of `Θ` sends the universal values to the values of `Θ`. -/
 @[simp]

@@ -38,6 +38,8 @@ at the identity section.
 * `TauCeti.ConstantGroup.semidirectPoint_conj_inl`: conjugation by a point of the normal factor.
 * `TauCeti.ConstantGroup.mapDomain_coordinateRightHom_semidirectPoint`: the projection to the acting
   factor on points.
+* `TauCeti.ConstantGroup.ofConv_semidirectPoint_coordinateRightHom_delta`: the value of a point at
+  the indicator function of an element of `Γ`.
 * `TauCeti.ConstantGroup.exists_eq_semidirectPoint_of_mapValue_eq`: descent of points along an
   injective homomorphism of algebras of values.
 * `TauCeti.ConstantGroup.exists_mapDomain_coordinateInl_eq`: a criterion for a point to be in the
@@ -160,6 +162,17 @@ theorem mapDomain_coordinateRightHom_semidirectPoint
   rw [hl, one_mul]
   ext f
   simp [(action ρ).coordinateInr_coordinateRightHom f]
+
+/-- The value at a pair `x` of the function on `Spec H ⋊ Γ_R` that is the indicator function of
+`γ ∈ Γ` is `1` for `x.right = γ` and `0` otherwise. -/
+theorem ofConv_semidirectPoint_coordinateRightHom_delta [DecidableEq Γ]
+    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Γ) (γ : Γ) :
+    (semidirectPoint ρ A x).ofConv ((action ρ).coordinateRightHom.hom (delta R Γ γ)) =
+      if x.right = γ then 1 else 0 := by
+  rw [← BialgHom.mapDomain_apply_apply, mapDomain_coordinateRightHom_semidirectPoint]
+  split_ifs with h
+  · simp [← h]
+  · simp [eval_delta_of_ne R Γ h]
 
 /-- The points of the acting factor given by elements of `Γ` are natural in the algebra of
 values. -/
