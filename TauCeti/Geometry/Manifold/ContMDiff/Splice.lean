@@ -12,9 +12,8 @@ public import TauCeti.Geometry.Manifold.ContMDiff.LineMap
 
 The splice `TauCeti.cutoffSplice β g₀ g₁` of two real functions along a cutoff `β` is the
 interpolation `(1 - β) g₀ + β g₁`. It agrees with `g₀` where `β = 0` and with `g₁` where `β = 1`,
-including at the level of germs. On a manifold, the splice of three `C^n` functions is again `C^n`
-(`ContMDiff.cutoffSplice`). This light API is independent of the critical-point and birth–death
-constructions which use it.
+including at the level of germs. On a manifold, the splice of two `C^n` functions along a `C^n`
+cutoff is `C^n` (`ContMDiff.cutoffSplice`).
 
 ## Main declarations
 
