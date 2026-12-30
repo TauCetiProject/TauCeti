@@ -44,7 +44,7 @@ theorem IsLipschitzDomainAtWith.exists_image_boxDomain_zero_one {x : F}
       IsOpen U ∧ Bornology.IsBounded U ∧ x ∈ U ∧ U ⊆ W ∧ 0 < r ∧
       LipschitzWith ((1 + L) * r) Φ ∧ LipschitzWith ((1 + L) / r) Φ.symm ∧
       Φ '' (boxDomain (ι := Fin (n + 1)) 0 1 : Set _) = U ∩ Ω := by
-  obtain ⟨A, hA⟩ := EuclideanSpace.exists_normal_coordinates b
+  let A := b.normalCoordinates
   obtain ⟨g, φ, a, d, hg, hc⟩ := (isLipschitzDomainAtWith_iff ..).mp h
   let S := graphFlattening φ hc.lipschitzWith.continuous
   let e := (A.toHomeomorph.trans S.symm).trans g.symm.toHomeomorph
@@ -63,7 +63,7 @@ theorem IsLipschitzDomainAtWith.exists_image_boxDomain_zero_one {x : F}
     rw [← he₀] at hU
     filter_upwards [e.continuous.continuousAt hU] with z hz
     rw [hc.mem_iff hz]
-    simp [he, S, hA]
+    simp [he, S, A]
   rw [← he₀] at hW ⊢
   exact e.exists_image_boxDomain_zero_one_of_orthant h₁ h₂ hΩ hW
 
@@ -85,8 +85,7 @@ theorem IsLipschitzDomainWith.exists_finset_image_boxDomain_zero_one_cover
   have himage : g.symm '' Ω = D := g.toContinuousAffineEquiv.symm_image_image D
   obtain ⟨ho, hfr⟩ := (isLipschitzDomainWith_image_iff (Omega := Ω) g.symm).mp
     (himage.symm ▸ h : (g.symm '' Ω).IsLipschitzDomainWith L)
-  obtain ⟨A, -⟩ := EuclideanSpace.exists_normal_coordinates b
-  let T := A.trans g.linearIsometryEquiv
+  let T := b.normalCoordinates.trans g.linearIsometryEquiv
   have : FiniteDimensional ℝ F := .of_surjective T.toLinearEquiv.toLinearMap T.surjective
   have hlocal (x) (hx : x ∈ closure Ω) :
       ∃ U : Set F, IsOpen U ∧ Bornology.IsBounded U ∧ x ∈ U ∧
