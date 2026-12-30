@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.FixedWeylGroup
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroupOfFixedPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Diagonalizable
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
@@ -24,9 +24,9 @@ The restriction has a further symmetry. Suppose that a point `n` of `G` with val
 `B` acts on `D(X)` through `w : X → X` and that `n σ(n)⁻¹` is the point of `D(X)` with character
 `c`. Then the restriction `q` satisfies `q(w(t) c) = q(t)` over `B`. If `w` is injective, then its
 coefficients satisfy `q_{w x} = c(x) q_x` in `B`. If `σ(n) = n`, then one can take `c = 1`. The
-automorphisms `w` that come from rational points `n` with `σ(n) = n` form the fixed Weyl group
-`fixedWeylGroup σ π`, and restriction is an algebra map from the twisted class functions to its
-invariants in `R[X ^ f]`.
+automorphisms `w` that come from rational points `n` with `σ(n) = n` form the group
+`weylGroupOfFixedPoints σ π`, and restriction is an algebra map from the twisted class functions to
+its invariants in `R[X ^ f]`.
 
 Let `G` be a connected reductive group over an algebraically closed field with a pinning, and let
 `σ` be an automorphism of `G` that preserves this pinning. For the maximal torus of the pinning this
@@ -171,11 +171,13 @@ theorem ConjugatesBy.algebraMap_coeff_apply_of_mem_twistedClassFunctions {B : Ty
 
 variable (π)
 
-/-- **Twisted class functions restrict to fixed Weyl invariants.** -/
-theorem twistedClassFunctionsRestrictFixed_mem_fixedWeylInvariants (p : twistedClassFunctions σ) :
-    twistedClassFunctionsRestrictFixed π hσ p ∈ fixedWeylInvariants σ π f := by
-  refine mem_fixedWeylInvariants_iff.mpr fun w hw ↦ ?_
-  obtain ⟨n, hn, h⟩ := mem_fixedWeylGroup_iff_exists_conjugatesBy.mp hw
+/-- **Twisted class functions restrict to invariants** of the Weyl group of the fixed points of
+`σ`. -/
+theorem twistedClassFunctionsRestrictFixed_mem_weylInvariantsOfFixedPoints
+    (p : twistedClassFunctions σ) :
+    twistedClassFunctionsRestrictFixed π hσ p ∈ weylInvariantsOfFixedPoints σ π f := by
+  refine mem_weylInvariantsOfFixedPoints_iff.mpr fun w hw ↦ ?_
+  obtain ⟨n, hn, h⟩ := mem_weylGroupOfFixedPoints_iff_exists_conjugatesBy.mp hw
   have hc : n * (σ.mapDomain n)⁻¹ = π.mapDomain (toConv (point (1 : X →* Rˣ))) := by
     rw [hn, mul_inv_cancel, ← pointsMulEquiv_symm_apply, map_one, map_one]
   rw [mapDomain_twistedClassFunctionsRestrictFixed, MonoidAlgebra.domCongr_eq_mapDomainRingHom,
@@ -183,11 +185,12 @@ theorem twistedClassFunctionsRestrictFixed_mem_fixedWeylInvariants (p : twistedC
   simpa using h.mapDomain_charTwist_of_mem_twistedClassFunctions hc p.property
 
 /-- **The twisted Chevalley restriction map**: restriction of twisted class functions to a
-diagonalizable group `D(X) → G`, as an algebra map to the fixed Weyl invariants in `R[X ^ f]`. -/
+diagonalizable group `D(X) → G`, as an algebra map to the invariants in `R[X ^ f]` of the Weyl
+group of the fixed points of `σ`. -/
 def twistedClassFunctionsRestrict :
-    twistedClassFunctions σ →ₐ[R] fixedWeylInvariants σ π f :=
+    twistedClassFunctions σ →ₐ[R] weylInvariantsOfFixedPoints σ π f :=
   (twistedClassFunctionsRestrictFixed π hσ).codRestrict _
-    (twistedClassFunctionsRestrictFixed_mem_fixedWeylInvariants π hσ)
+    (twistedClassFunctionsRestrictFixed_mem_weylInvariantsOfFixedPoints π hσ)
 
 @[simp]
 theorem coe_twistedClassFunctionsRestrict (p : twistedClassFunctions σ) :
