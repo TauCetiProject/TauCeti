@@ -45,7 +45,10 @@ theorem FG.exists_pow_smul_mem_saturation_of_height_le_one
   obtain ⟨a, ha, hax⟩ := mem_saturation_iff.mp hx
   refine mem_saturation_iff.mpr ⟨a * s, p.primeCompl.mul_mem ha
     (Ideal.mem_primeCompl_iff.mpr hs), ?_⟩
-  rw [mul_comm a, mul_smul, smul_comm a, ← mul_smul, hb, mul_comm, mul_smul]
+  have hmul : a * s * t ^ n = b * (d * a) := by
+    rw [mul_assoc, hb]
+    ac_rfl
+  rw [smul_smul, hmul, mul_smul, mul_smul]
   exact Q.smul_mem b (hdQ _ hax)
 
 end Submodule
