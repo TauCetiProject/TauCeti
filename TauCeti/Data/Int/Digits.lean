@@ -48,6 +48,9 @@ estimates behind non-divisibility statements for exponents of characters of fini
   all vanish, then `b ^ n - 1` does not divide `∑ k, c k * b ^ k`.
 * `Int.eq_of_forall_ediv_pow_emod_eq`: an integer is determined by its quotient by `q ^ J` and its
   base-`q` digits `x / q ^ J' % q` in the places `J' < J`.
+* `Int.sub_eq_pow_mul_sub_ediv_pow_of_forall_ediv_pow_emod_eq`: two integers with the same
+  base-`q` digits in the places `J' < J` differ by `q ^ J` times the difference of their quotients
+  by `q ^ J`.
 -/
 
 public section
@@ -252,5 +255,23 @@ theorem eq_of_forall_ediv_pow_emod_eq {q x y : ℤ} {J : ℕ}
       exact Int.neg_modEq_neg.1 h'
   · rw [hdiv, hdiv] at h
     exact mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) h
+
+/-- Two integers with the same base-`q` digits `x / q ^ J' % q` in the places `J' < J` differ by
+`q ^ J` times the difference of their quotients by `q ^ J`. -/
+theorem sub_eq_pow_mul_sub_ediv_pow_of_forall_ediv_pow_emod_eq {q x y : ℤ} {J : ℕ}
+    (hd : ∀ J' < J, x / q ^ J' % q = y / q ^ J' % q) :
+    x - y = q ^ J * (x / q ^ J - y / q ^ J) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · -- for `q = 0` the digit in the place `0` is the integer itself
+    rcases J with _ | J
+    · simp
+    · simpa [sub_eq_zero] using hd 0 (Nat.succ_pos J)
+  have h := eq_of_forall_ediv_pow_emod_eq (q := q) (J := J) (x := x)
+    (y := y + q ^ J * (x / q ^ J - y / q ^ J)) (fun J' hJ' ↦ by
+      obtain ⟨d, rfl⟩ : ∃ d, J = J' + (d + 1) := ⟨J - J' - 1, by omega⟩
+      rw [hd J' hJ', pow_add, mul_assoc, Int.add_mul_ediv_left _ _ (pow_ne_zero _ hq),
+        pow_succ', mul_assoc, Int.add_mul_emod_self_left])
+    (by rw [Int.add_mul_ediv_left _ _ (pow_ne_zero _ hq)]; ring)
+  linear_combination h
 
 end Int

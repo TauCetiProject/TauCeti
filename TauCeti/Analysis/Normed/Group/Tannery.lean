@@ -12,10 +12,17 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 /-!
-# Dominated convergence: `ℓ^r` norms, suprema and power series
+# Dominated convergence: eventually constant terms, `ℓ^r` norms, suprema and power series
 
 Tannery's theorem (`tendsto_tsum_of_dominated_convergence`) passes a limit through a series whose
-terms are dominated by a summable sequence. This file records its consequences in two groups.
+terms are dominated by a summable sequence. This file records its consequences in three groups.
+
+## Eventually constant terms
+
+* `TauCeti.summable_norm_and_tendsto_tsum_of_eventually_eqOn`: if the series `∑ᵢ f t i` converge
+  absolutely, `f t = a` on a set `s` eventually in `t`, and the terms outside `s` are dominated by a
+  summable sequence and tend to `a i`, then `∑ᵢ a i` converges absolutely and is the limit of the
+  sums. No dominating sequence on `s` is needed.
 
 ## `ℓ^r` norms and suprema
 
@@ -42,6 +49,34 @@ to their limiting entire functions.
 -/
 
 public section
+
+open Filter Set Topology in
+/-- **Dominated convergence for a family that is eventually constant on a set.** Let the series
+`∑ᵢ f t i` converge absolutely, eventually along `l`. Suppose that, eventually along `l`, `f t = a`
+on the set `s` and `‖f t i‖ ≤ g i` for all `i` outside `s`, where `g` is summable, and that
+`f t i → a i` for `i` outside `s`. Then `∑ᵢ a i` converges absolutely, and `∑ᵢ f t i → ∑ᵢ a i`. -/
+theorem TauCeti.summable_norm_and_tendsto_tsum_of_eventually_eqOn {α ι G : Type*}
+    [NormedAddCommGroup G] [CompleteSpace G] {l : Filter α} [l.NeBot] {f : α → ι → G} {a : ι → G}
+    {s : Set ι} {g : ι → ℝ} (hf : ∀ᶠ t in l, Summable fun i ↦ ‖f t i‖)
+    (hs : ∀ᶠ t in l, EqOn (f t) a s) (hlim : ∀ i ∉ s, Tendsto (fun t ↦ f t i) l (𝓝 (a i)))
+    (hg : Summable g) (hle : ∀ᶠ t in l, ∀ i ∉ s, ‖f t i‖ ≤ g i) :
+    Summable (fun i ↦ ‖a i‖) ∧ Tendsto (fun t ↦ ∑' i, f t i) l (𝓝 (∑' i, a i)) := by
+  obtain ⟨t₀, hf₀, hs₀⟩ := (hf.and hs).exists
+  -- On `s` the terms of index `t₀` dominate, outside `s` the sequence `g` does.
+  have hbd : Summable fun i ↦ ‖f t₀ i‖ + |g i| := hf₀.add hg.abs
+  have hdom : ∀ᶠ t in l, ∀ i, ‖f t i‖ ≤ ‖f t₀ i‖ + |g i| := by
+    filter_upwards [hs, hle] with t ht hgt i
+    by_cases hi : i ∈ s
+    · rw [ht hi, hs₀ hi]
+      exact le_add_of_nonneg_right (abs_nonneg _)
+    · exact ((hgt i hi).trans (le_abs_self _)).trans (le_add_of_nonneg_left (norm_nonneg _))
+  have hta (i : ι) : Tendsto (fun t ↦ f t i) l (𝓝 (a i)) := by
+    by_cases hi : i ∈ s
+    · exact tendsto_const_nhds.congr' (hs.mono fun t ht ↦ (ht hi).symm)
+    · exact hlim i hi
+  exact ⟨hbd.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun i ↦
+    le_of_tendsto (hta i).norm (hdom.mono fun t ht ↦ ht i),
+    tendsto_tsum_of_dominated_convergence hbd hta hdom⟩
 
 open Filter Topology in
 /-- **Dominated convergence for `ℓ^r` norms.** If `0 ≤ b t j ≤ a j` with `∑ⱼ (a j)^r < ∞`, `r > 0`,

@@ -83,6 +83,14 @@ namespace PlaneForest
     verticesFrom (t :: ts) i = t.vertices.map (i :: ·) ++ verticesFrom ts (i + 1) := by
   rw [verticesFrom]
 
+/-- The addresses of a concatenation of two forests are those of the first forest, followed by those
+of the second one with its numbering continued. -/
+@[simp] theorem verticesFrom_append (ts ts' : PlaneForest α) (i : ℕ) :
+    verticesFrom (ts ++ ts') i = verticesFrom ts i ++ verticesFrom ts' (i + ts.length) := by
+  induction ts generalizing i with
+  | nil => simp
+  | cons t ts ih => simp [ih, Nat.add_assoc, Nat.add_comm 1]
+
 /-- The addresses of a forest numbered from `i` are the words `(i + k) :: v` with `v` an address
 of the tree at position `k`. -/
 theorem mem_verticesFrom {ts : PlaneForest α} {i : ℕ} {u : List ℕ} :
@@ -251,6 +259,12 @@ theorem mem_vertices_of_append_mem {t : PlaneTree α} {u v : List ℕ}
   rw [mem_vertices_iff_isSome_fringe?, fringe?_append] at h
   exact mem_vertices_iff_isSome_fringe?.2 (Option.isSome_of_isSome_bind h)
 
+/-- The descendants of a vertex `u` are the addresses `u ++ v` for the vertices `v` of the fringe
+subtree at `u`. -/
+theorem append_mem_vertices_iff_of_fringe?_eq_some {t s : PlaneTree α} {u v : List ℕ}
+    (h : t.fringe? u = some s) : u ++ v ∈ t.vertices ↔ v ∈ s.vertices := by
+  simp [mem_vertices_iff_isSome_fringe?, fringe?_append, h]
+
 /-- A prefix of a vertex is a vertex. -/
 theorem take_mem_vertices {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) (k : ℕ) :
     u.take k ∈ t.vertices :=
@@ -410,6 +424,16 @@ theorem degreeAt_injective : Function.Injective (degreeAt : PlaneTree Unit → L
     refine ih _ (List.getElem_mem hj) (funext fun v ↦ ?_)
     simpa [List.getElem?_eq_getElem hj, List.getElem?_eq_getElem hj'] using
       congrFun h ((j + 1) :: v)
+
+/-- The vertices determine an unlabelled plane tree: two trees with the same vertices are equal. -/
+theorem eq_of_forall_mem_vertices_iff {t s : PlaneTree Unit}
+    (h : ∀ v, v ∈ t.vertices ↔ v ∈ s.vertices) : t = s := by
+  refine degreeAt_injective (funext fun v ↦ ?_)
+  have key (j : ℕ) : 1 ≤ j ∧ j ≤ t.degreeAt v ↔ 1 ≤ j ∧ j ≤ s.degreeAt v := by
+    rw [← append_singleton_mem_vertices_iff, ← append_singleton_mem_vertices_iff, h]
+  have h₁ := key (t.degreeAt v)
+  have h₂ := key (s.degreeAt v)
+  omega
 
 /-- The degree identity for a forest, from the degree identity for each of its trees. -/
 private theorem sum_flatMap_degreeAt_add_length_of_forall {f : PlaneForest α}
@@ -795,6 +819,12 @@ instance (t : PlaneTree α) : Inhabited (TreeVertex t) :=
 /-- The address of the root is `[]`. -/
 @[simp] theorem TreeVertex.val_default (t : PlaneTree α) :
     (default : TreeVertex t).val = [] := rfl
+
+/-- The root is the only vertex with address `[]`. -/
+@[simp]
+theorem TreeVertex.val_eq_nil_iff {t : PlaneTree α} {u : TreeVertex t} :
+    u.val = [] ↔ u = default := by
+  rw [Subtype.ext_iff, val_default]
 
 /-- A plane tree has `t.size` vertices. -/
 @[simp]

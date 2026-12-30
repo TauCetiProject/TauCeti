@@ -66,7 +66,7 @@ theorem _root_.TauCeti.UMD.cubeBound_iff_haarProjectionFamily_phase_bound (hp : 
     let f := hf.toLp _
     have hfrep : f =ᵐ[volume] fun x ↦ ∑ k ∈ s, haarFun k x • v k := hf.coeFn_toLp
     have hcoeff (k : ℕ) (hk : k ∈ s) : haarCoeff f k = v k := by
-      rw [haarCoeff_congr_ae hf.coeFn_toLp, haarCoeff_finsetSum_haarFun_smul s v hk]
+      rw [haarCoeff_congr_ae hf.coeFn_toLp, haarCoeff_finsetSum_haarFun_smul, ite_eq_left hk]
     let b : ℕ → 𝕜 := fun k ↦ if k ∈ s then a k else 1
     have hb (k : ℕ) : ‖b k‖ = 1 := by
       dsimp only [b]

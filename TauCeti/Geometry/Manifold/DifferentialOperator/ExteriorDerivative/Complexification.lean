@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.ComplexCoefficients
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification.Section
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ExteriorDerivative
+public import TauCeti.Topology.Algebra.Module.Alternating.Complex
 
 /-!
 # Complex-valued forms as sections of the complexified form bundles
@@ -26,7 +27,9 @@ There are two carriers for complex-valued differential `k`-forms on a real manif
 This file identifies them: `TauCeti.complexifiedFormSectionEquiv` is a complex-linear equivalence
 sending a section `σ` to the form `Re σ + i Im σ`, where `Re σ` and `Im σ` are the real and
 imaginary parts of `σ`, read as real-valued forms
-(`TauCeti.complexifiedFormSectionEquiv_apply`). It is the composite of the identifications of
+(`TauCeti.complexifiedFormSectionEquiv_apply`). In the fibre at `x` it is the equivalence
+`ContinuousAlternatingMap.complexificationEquiv`, which sends `z ⊗ α` to `z α`
+(`TauCeti.complexifiedFormSectionEquiv_val_apply`). It is the composite of the identifications of
 both carriers with the scalar extension `ℂ ⊗[ℝ] Ω^k(M)` of the real-valued forms
 (`ContMDiffSection.complexificationEquiv` and `TauCeti.SmoothForm.complexificationEquiv`). It
 intertwines the two exterior derivatives
@@ -119,6 +122,20 @@ theorem complexifiedFormSectionEquiv_symm_apply (φ : SmoothForm I M ℂ k) :
         ITmulLinearMap I _ ∞ _
           (SmoothBundleForm.toContMDiffSection (SmoothForm.mapCoeff Complex.imCLM φ)) := by
   simp [complexifiedFormSectionEquiv, complexificationEquiv_tmul_eq_smul, I_smul_oneTmulLinearMap]
+
+/-- **The identification is fibrewise**: the value at `x` of the form of a section `σ` of
+`ℂ ⊗ Λᵏ T*M` is the complex-valued alternating map of `σ x` under
+`ContinuousAlternatingMap.complexificationEquiv`, which sends `z ⊗ α` to `z α`. -/
+theorem complexifiedFormSectionEquiv_val_apply
+    (σ : Cₛ^∞⟮I; Complexification (E [⋀^Fin k]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)⟯) (x : M) :
+    (complexifiedFormSectionEquiv I M k σ).val x =
+      ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I x) (σ x) := by
+  rw [complexifiedFormSectionEquiv_apply]
+  conv_rhs => rw [← oneTmulLinearMap_realPartLinearMap_add_ITmulLinearMap_imaginaryPartLinearMap σ,
+    ContMDiffSection.coe_add, Pi.add_apply, map_add]
+  ext v
+  simp [RoughForm.mapCoeff_apply]
 
 end Carrier
 

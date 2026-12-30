@@ -194,13 +194,10 @@ private theorem exists_eventually_norm_le_and_continuousOn_preglueEnd_continuati
     (hK R 1) (hK R Complex.I) hJ (hG' R)
   refine ⟨B', CF, (eventually_ge_atTop 1).mono fun R hR ↦ (contDiff_preglueEnd
       ((ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hGs hx).of_le one_le_two) hxp hu hv
-      hvp hR).continuous.continuousOn, hB'.mono fun R hR z _ ↦ hR z, hCF, fun R ↦ ?_,
-    (hc 0).1.continuousOn, fun R ↦ (hc R).2.continuousOn,
+      hvp hR).continuous.continuousOn, hB'.mono fun R hR z _ ↦ hR z, hCF,
+    fun R ↦ (hc R).1.continuousOn, (hc 0).2.1.continuousOn, fun R ↦ (hc R).2.2.continuousOn,
     fun R z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry (hK R 1) z y,
     fun R z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry (hK R Complex.I) z y⟩
-  exact ω.continuousOn_floerConformalZerothOrder isWeight_cylindricalWeight.continuousOn
-    isWeight_cylindricalWeight.pos
-    (ω.contDiff_uncurry_floerZerothOrder hJ1 (hK R 1) (hK R Complex.I)).continuous.continuousOn
 
 /-- **The glued PSS planes with a continuation neck are transversal.** Under the hypotheses of
 `TauCeti.Floer.PSSPlane.exists_eventually_exists_floerOperator_eq_zero_preglueEnd_continuation`

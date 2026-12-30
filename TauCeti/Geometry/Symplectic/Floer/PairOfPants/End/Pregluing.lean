@@ -57,7 +57,8 @@ other end of the cylinder `v`.
   center of the end where `s > R + 1` (`TauCeti.Floer.preglueEnd_eventuallyEq_of_add_one_lt`).
 * **It is smooth.** For `R ≥ 1` the pre-glued pair of pants of `Cⁿ` data is `Cⁿ` on `S`
   (`TauCeti.Floer.contDiffOn_preglueEnd`): near each point it is the translated pre-glued
-  cylinder composed with a local inverse of the end chart.
+  cylinder composed with a local inverse of the end chart. For `R > 1` it is also `Cⁿ` in `R` and
+  the point together (`TauCeti.Floer.contDiffOn_uncurry_preglueEnd`).
 * **Its ends.** For `R > 1`, on an end `p ≠ q` it agrees with `u` near every point of positive
   longitudinal coordinate (`TauCeti.Floer.preglueEnd_eventuallyEq_of_ne`,
   `TauCeti.Floer.preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne`), and in the positive end
@@ -229,10 +230,26 @@ theorem preglueEnd_apply_eq_of_apply_eq {u' : ℝ × ℝ → V}
   rw [preglueEnd_def, preglueEnd_def]
   split_ifs
   · -- The pre-glued map reads `u` only at the point itself, through the end chart.
-    refine preglue_apply_eq_of_apply_eq ?_
+    refine preglue_congr_left ?_
     simp only [Function.comp_apply, Prod.mk_add_mk, sub_add_cancel, add_zero,
       positiveEndChart_endSign_mul_endCoord hz, h]
   · exact h
+
+/-- The pre-glued pair of pants only depends on the value of the cylinder `v` at the point
+`(s - 2R, t)`, for the positive end coordinates `(s, t)` of the end `q`. -/
+theorem preglueEnd_apply_eq_of_apply_eq_right {v' : ℝ × ℝ → V}
+    (h : v (positiveEndCoord q z - (2 * R, 0)) = v' (positiveEndCoord q z - (2 * R, 0))) :
+    preglueEnd q x u v R z = preglueEnd q x u v' R z := by
+  have hpt : ((q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re - R,
+      q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im) : ℝ × ℝ) - (R, 0) =
+        positiveEndCoord q z - (2 * R, 0) := by
+    ext <;> simp only [Prod.fst_sub, Prod.snd_sub, fst_positiveEndCoord, snd_positiveEndCoord]
+    ring
+  rw [preglueEnd_def, preglueEnd_def]
+  split_ifs
+  · -- The pre-glued map reads `v` only at the translated point.
+    rw [← sub_left_inj (a := x _), preglue_sub, preglue_sub, hpt, h]
+  · rfl
 
 /-- Near a point other than the center of the end `q`, the pre-glued pair of pants only depends on
 the germ of `u`. -/
@@ -307,6 +324,24 @@ theorem contDiffOn_preglueEnd {n : ℕ∞} (hx : ContDiff ℝ n x) (hxper : Peri
   exact (contDiffAt_preglueEnd_positiveEndChart hx hxper hvper hR
     (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)) hv.contDiffAt
     ).contDiffWithinAt
+
+/-- **The pre-glued pair of pants is smooth in the gluing parameter and the point together.** If `u`
+is `Cⁿ` on `S`, and the loop `x` and the map `v` are `Cⁿ` and of period one in `t`, then
+`(R, z) ↦ preglueEnd q x u v R z` is `Cⁿ` on `(1, ∞) × S`. -/
+theorem contDiffOn_uncurry_preglueEnd {n : ℕ∞} (hx : ContDiff ℝ n x) (hxper : Periodic x 1)
+    (hu : ContDiffOn ℝ n u thricePuncturedSphereReal) (hv : ContDiff ℝ n v)
+    (hvper : ∀ s, Periodic (fun t ↦ v (s, t)) 1) :
+    ContDiffOn ℝ n (uncurry (preglueEnd q x u v)) (Ioi 1 ×ˢ thricePuncturedSphereReal) := by
+  rintro ⟨R, z⟩ ⟨hR, hz⟩
+  have hu' := hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)
+  have hy := positiveEndChart_endSign_mul_endCoord (ne_endCenter hz q)
+  rw [← hy] at hu'
+  have h := contDiffAt_uncurry_preglueEndChart (isEndChart_positiveEndChart q)
+    (contDiff_positiveEndChart q _).contDiffAt (det_fderiv_positiveEndChart_pos q _).ne' hx hxper
+    (hu'.comp _ (contDiff_positiveEndChart q _).contDiffAt) hv.contDiffAt hvper hR
+  rw [hy] at h
+  rw [show preglueEnd q x u v = _ from funext fun R ↦ preglueEnd_eq_preglueEndChart q x u v R]
+  exact h.contDiffWithinAt
 
 /-- **The pre-glued pair of pants is smooth on the end chart.** If `u` is `Cⁿ` on `S`, the loop `x`
 and the map `v` are `Cⁿ` and of period one in `t`, and `R ≥ 1`, the pre-glued pair of pants read in

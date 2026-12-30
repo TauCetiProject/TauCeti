@@ -180,19 +180,15 @@ theorem D1p0.exists_sobolevEmbeddingL_ae_eq_of_hasWeakFDerivOn (hpstar : pstar �
       (Eventually.of_forall fun n => (v n).property)
   set u : D1p0 mu ⊤ p := ⟨hg'.toLp g, hmem⟩
   refine ⟨u, ?_, hg'.coeFn_toLp.filter_mono (Measure.ae_le_ae_restrict_coe_opens_top)⟩
-  -- The image of `u` and `f` have the same weak gradient `g`, so they differ by a constant, which
-  -- vanishes since it lies in `L^{p⋆}` for the infinite measure `mu`.
+  -- The image of `u` and `f` have the same weak gradient `g`, so their difference, which lies
+  -- in `L^{p⋆}`, vanishes.
   have hdiff := ((D1p0.hasWeakFDerivOn_sobolevEmbeddingL hpstar hexp u).congr_ae_deriv
     (hg'.coeFn_toLp.mono fun x hx => congrArg (innerSL ℝ) hx)).sub hfg
   rw [sub_self] at hdiff
-  obtain ⟨c, hc⟩ := hdiff.exists_ae_eq_const (by simpa using isPreconnected_univ)
-  have hcm : MemLp (fun _ : E => c) pstar mu :=
-    (((Lp.memLp _).sub (hf.restrict _)).ae_eq hc).mono_measure hrestr.ge
   have _ : Nontrivial E := nontrivial_of_inv_add_inv_eq_inv
     (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne' hexp
-  obtain rfl : c = 0 := ((memLp_const_iff hpstar).1 hcm).resolve_right
-      (by simp [measure_univ_of_isAddLeftInvariant mu])
-  filter_upwards [hc.filter_mono (Measure.ae_le_ae_restrict_coe_opens_top)] with x hx
+  filter_upwards [hdiff.ae_eq_zero_of_memLp hpstar
+    (((Lp.memLp _).mono_measure hrestr.ge).sub hf)] with x hx
   exact sub_eq_zero.1 hx
 
 /-- **The range of the Sobolev embedding of `D^{1,p}_0(E)`.** On the whole space, for `1 ≤ p`

@@ -21,8 +21,8 @@ makes the zeroth direct image finite locally free. Its comparison under arbitrar
 is an isomorphism, and its rank at each point is the dimension of zeroth fibre cohomology.
 
 The closed-point test is defined in `Cohomology.Fiber.BaseChange`.
-The affine inputs in `Cohomology.FiberVanishing` are
-`projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber` and
+The affine inputs are the finite projectivity of zeroth cohomology in `Cohomology.Fiber.Restrict`
+and, in `Cohomology.FiberVanishing`,
 `Scheme.Modules.bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber`.
 
 The comparison is an isomorphism in every degree: by
@@ -73,17 +73,10 @@ base-flat stalks and vanishing first cohomology on fibres over points closed in 
 affine cover have finite locally free zeroth higher direct image. -/
 theorem
     isFiniteLocallyFree_higherDirectImage_zero_of_subsingletonCohomologyAtChartClosedPoints :
-    isFiniteLocallyFree S ((f.higherDirectImage 0).obj M) := by
-  refine f.isFiniteLocallyFree_higherDirectImage_of_finite_projective_cohomology M 0 U hU hcov
-    fun i ↦ ?_
-  let := f.preimageOverAffineOpen (hU i)
-  obtain ⟨_, _, _, hN, hfin⟩ :=
-    f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M (hU i) fun x _ ↦ hM x
-  exact ⟨hfin 0, projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
-    _ hN hfin (fun I _ ↦
-      (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
-        M (hU i) 1 I).mp (h₁ i I))⟩
+    isFiniteLocallyFree S ((f.higherDirectImage 0).obj M) :=
+  f.isFiniteLocallyFree_higherDirectImage_of_finite_projective_cohomology M 0 U hU hcov fun i ↦
+    f.finite_projective_cohomology_zero_of_subsingletonCohomologyAtChartClosedPoints
+      M (fun x _ ↦ hM x) (hU i) (h₁ i)
 
 include hcov hM h₁ in
 /-- With the same properness, finiteness, flatness and vanishing hypotheses, the ordinary
@@ -129,14 +122,10 @@ pushforward commutes with base change along every `g : S' ⟶ S` whose image is 
 theorem isIso_pushforwardBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints
     {S' X' : Scheme.{u}} {g : S' ⟶ S} {f' : X' ⟶ S'} {g' : X' ⟶ X}
     (hg : ⨆ i, g ⁻¹ᵁ U i = ⊤) (H : IsPullback g' f' f g) :
-    IsIso ((Scheme.Modules.pushforwardBaseChange H.toCommSq).app M) := by
-  have :=
-    f.isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints_succ
-      M U hU hMU 0 h₁ hg H
-  refine (isIso_comp_left_iff ((Scheme.Modules.pullback g).map
-    (f.higherDirectImageZeroIso.hom.app M)) _).mp ?_
-  rw [← H.toCommSq.higherDirectImageBaseChange_zero_app_comp_higherDirectImageZeroIso_hom]
-  infer_instance
+    IsIso ((Scheme.Modules.pushforwardBaseChange H.toCommSq).app M) :=
+  (H.toCommSq.isIso_higherDirectImageBaseChange_zero_app_iff M).1
+    (f.isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints_succ
+      M U hU hMU 0 h₁ hg H)
 
 /-- Under the degree-zero local-freeness criterion, the rank at any point of the base is
 the dimension of zeroth cohomology of the scheme-theoretic fibre. -/

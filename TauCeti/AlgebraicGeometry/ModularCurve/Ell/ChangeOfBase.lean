@@ -28,11 +28,15 @@ of `p`, so it is surjective, flat or quasi-compact when `p` is.
 * `TauCeti.AlgebraicGeometry.EllObj.homOfMap`: arrows of `Ell/B` over `B'` are arrows of `Ell/B'`.
 * `TauCeti.AlgebraicGeometry.EllObj.fullyFaithfulMap`: `EllObj.map p` is fully faithful when `p` is
   a monomorphism.
+* `TauCeti.AlgebraicGeometry.EllObj.mapCompIso`: `EllObj.map` along a composite of two morphisms
+  is the composite of the two functors.
 * `TauCeti.AlgebraicGeometry.EllObj.baseChangeFunctorCompMapIso`: `EllObj.map p` commutes with base
   change along `S`-schemes.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.EllObj.isPullback_pullbackHom_base`: the base of the base change is the
+  fibre product `S ×_B B'`, through the projection.
 * `TauCeti.AlgebraicGeometry.EllObj.essImage_map_iff`: an object `(E/S)` of `Ell/B` lies in the
   essential image of `EllObj.map p` exactly when `S ⟶ B` factors through `p`.
 
@@ -66,6 +70,15 @@ def map (p : B' ⟶ B) : EllObj B' ⥤ EllObj B where
       isPullback := f.isPullback
       zero_total := f.zero_total }
 
+/-- Change of the base scheme along the identity does not change an object. -/
+theorem map_id_obj (X : EllObj B) : (map (𝟙 B)).obj X = X :=
+  congrArg (fun s ↦ (⟨X.base, s, X.curve⟩ : EllObj B)) (Category.comp_id X.structureMap)
+
+/-- Change of the base scheme along a composite `q ≫ p` is change along `q` and then along `p`. -/
+theorem map_comp_obj {B'' : Scheme.{u}} (q : B'' ⟶ B') (p : B' ⟶ B) (X : EllObj B'') :
+    (map (q ≫ p)).obj X = (map p).obj ((map q).obj X) :=
+  congrArg (fun s ↦ (⟨X.base, s, X.curve⟩ : EllObj B)) (Category.assoc X.structureMap q p).symm
+
 variable (p : B' ⟶ B)
 
 /-- Change of the base scheme is faithful, since it does not change the morphisms of total
@@ -96,6 +109,14 @@ noncomputable def pullbackHom (X : EllObj B) : (map p).obj (X.pullback p) ⟶ X 
 theorem pullbackHom_base (X : EllObj B) :
     (X.pullbackHom p).base = pullback.fst X.structureMap p :=
   baseChangeHom_base X _
+
+/-- On bases, the projection `X.pullbackHom p` exhibits the base of `X.pullback p` as the fibre
+product `S ×_B B'`. -/
+theorem isPullback_pullbackHom_base (X : EllObj B) :
+    IsPullback (X.pullbackHom p).base (X.pullback p).structureMap X.structureMap p := by
+  rw [pullbackHom_base]
+  -- `(X.pullback p).base` is the fibre product, by `pullback_base`
+  exact .of_hasPullback X.structureMap p
 
 /-- On total spaces, the projection `X.pullbackHom p` is the first projection of the fibre
 product `E ×_S (S ×_B B')`. -/
@@ -325,6 +346,45 @@ private def homOfStructureMapEq {S : Scheme.{u}} (E : EllipticCurveGeom S) {s s'
   isPullback := .of_horiz_isIso ⟨by simp⟩
   zero_total := by simp
 
+/-- Change of the base scheme along `q : B'' ⟶ B'` and then along `p : B' ⟶ B` is change along their
+composite `r`. The components are the identities on bases and on total spaces. -/
+def mapCompIso {B'' : Scheme.{u}} {q : B'' ⟶ B'} {p : B' ⟶ B} {r : B'' ⟶ B} (h : q ≫ p = r) :
+    map q ⋙ map p ≅ map r :=
+  NatIso.ofComponents
+    (fun X ↦
+      { hom := homOfStructureMapEq X.curve ((Category.assoc _ q p).trans (congrArg _ h))
+        inv := homOfStructureMapEq X.curve ((Category.assoc _ q p).trans (congrArg _ h)).symm
+        hom_inv_id := hom_ext (Category.comp_id _)
+        inv_hom_id := hom_ext (Category.comp_id _) })
+    fun _ ↦ hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
+
+section MapCompIso
+
+variable {B'' : Scheme.{u}} {q : B'' ⟶ B'} {p : B' ⟶ B} {r : B'' ⟶ B} (h : q ≫ p = r)
+  (X : EllObj B'')
+
+/-- The components of `mapCompIso` are the identity on bases. -/
+@[simp]
+theorem mapCompIso_hom_app_base : ((mapCompIso h).hom.app X).base = 𝟙 X.base :=
+  (rfl)
+
+/-- The components of `mapCompIso` are the identity on total spaces. -/
+@[simp]
+theorem mapCompIso_hom_app_total : ((mapCompIso h).hom.app X).total = 𝟙 X.curve.carrier :=
+  (rfl)
+
+/-- The components of the inverse of `mapCompIso` are the identity on bases. -/
+@[simp]
+theorem mapCompIso_inv_app_base : ((mapCompIso h).inv.app X).base = 𝟙 X.base :=
+  (rfl)
+
+/-- The components of the inverse of `mapCompIso` are the identity on total spaces. -/
+@[simp]
+theorem mapCompIso_inv_app_total : ((mapCompIso h).inv.app X).total = 𝟙 X.curve.carrier :=
+  (rfl)
+
+end MapCompIso
+
 /-- Base change of an elliptic curve along the `S`-schemes `T ⟶ S` commutes with the change of the
 base scheme along `p : B' ⟶ B`. -/
 noncomputable def baseChangeFunctorCompMapIso (X : EllObj B') :
@@ -351,6 +411,16 @@ theorem baseChangeFunctorCompMapIso_hom_app_total (X : EllObj B') (T : Over X.ba
     ((X.baseChangeFunctorCompMapIso p).hom.app T).total =
       𝟙 (X.curve.baseChange T.hom).carrier :=
   (rfl)
+
+/-- The components of `baseChangeFunctorCompMapIso` lie over the arrows to `X`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeFunctorCompMapIso_hom_app_comp_baseChangeFunctorHom (X : EllObj B')
+    (T : Over X.base) :
+    (X.baseChangeFunctorCompMapIso p).hom.app T ≫ ((map p).obj X).baseChangeFunctorHom T =
+      (map p).map (X.baseChangeFunctorHom T) :=
+  -- `(map p).obj X` and `X` have the same curve, by `map_obj_curve`
+  hom_ext <| (Category.id_comp _).trans <|
+    (baseChangeFunctorHom_total (X := (map p).obj X) T).trans (baseChangeFunctorHom_total T).symm
 
 /-- The components of the inverse of `baseChangeFunctorCompMapIso` are the identity on bases. -/
 @[simp]

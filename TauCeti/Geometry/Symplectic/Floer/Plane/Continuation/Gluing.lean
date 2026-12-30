@@ -471,8 +471,8 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_continuation
     (w := fun R ↦ preglueEnd x u v R)
     ((eventually_ge_atTop 1).mono fun R hR ↦ (contDiff_preglueEnd hxℓ hxp hu hv hvp hR).contDiffOn)
     (hB'.mono fun R hR z _ ↦ hR z) hp hpt hCF hJℓ.contDiffOn (fun R ↦ (hK R 1).contDiffOn)
-    (fun R ↦ (hK R Complex.I).contDiffOn) (hc 0).1.continuousOn (fun R ↦ (hc R).2.continuousOn) hJC
-    hJ hJ'K hJ'L hG' hG'K hG'L
+    (fun R ↦ (hK R Complex.I).contDiffOn) (hc 0).2.1.continuousOn
+    (fun R ↦ (hc R).2.2.continuousOn) hJC hJ hJ'K hJ'L hG' hG'K hG'L
     (fun R z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry
       ((hK R 1).of_le h2) z y)
     (fun R z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry

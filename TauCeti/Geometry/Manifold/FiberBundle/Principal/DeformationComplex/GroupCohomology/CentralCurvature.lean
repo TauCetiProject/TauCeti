@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward.Naturality
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.EquivariantMap
-import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
@@ -119,12 +118,12 @@ variable {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
 
 namespace IsFlatCompanion
 
-variable [PrincipalBundle G P] [PrincipalBundle H Q] [FiniteDimensional ℝ EG]
-  [FiniteDimensional ℝ EH] [IG.Boundaryless] [IH.Boundaryless] [IB.Boundaryless]
+variable [PrincipalBundle G P] [PrincipalBundle H Q] [FiniteDimensional ℝ EH]
+  [IH.Boundaryless] [IB.Boundaryless]
 
 /-! #### The horizontal lift of the universal cover -/
 
-variable [FiniteDimensional ℝ EB] [T2Space B] [LocallyPathConnectedSpace B]
+variable [FiniteDimensional ℝ EB] [LocallyPathConnectedSpace B]
   [SemilocallySimplyConnectedSpace B]
   (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A')) Hᵐᵒᵖ) {b₀ : B}
   {x₀ : ManifoldTotalSpace G P} (hx₀ : proj H Q (fiberwiseMap f x₀) = b₀)
@@ -136,21 +135,22 @@ private theorem exists_fiberwiseMap_eq (h : IsFlatCompanion β β' A A' f φ N r
     (e : UniversalCover b₀) :
     ∃ p : ManifoldTotalSpace G P,
       fiberwiseMap f p = universalCoverLift hp (fiberwiseMap f x₀) hx₀ e := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
-  have : T2Space H := IH.t2Space_of_lieGroup ∞
+  have : CompleteSpace EH := FiniteDimensional.completeSpace ℝ EH
+  have : CompleteSpace EG :=
+    ContinuousLinearMap.HasLeftInverse.completeSpace (L := N) ⟨r, h.retract⟩
   obtain ⟨c, -, hc⟩ := (PathConnectedSpace.somePath
     (basepointLift b₀ : UniversalCover b₀) e).exists_homotopic_contMDiff_extend (J := IB) ⊤
   have hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 (UniversalCover.proj ∘ c.extend) :=
     ((UniversalCover.contMDiff_proj b₀).comp hc).of_le (by simp)
   have h₁ := WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift
-    h.isConnectionForm' h.flat hp _ hx₀ (hc.of_le (by simp)) 0
-  have hx₀' : proj G P x₀ = (UniversalCover.proj ∘ c.extend) 0 := by
-    rw [comp_apply, c.extend_zero, UniversalCover.proj_basepointLift, ← hx₀, proj_fiberwiseMap]
+    h.isConnectionForm' h.flat hp _ hx₀ (hc.mdifferentiable (by simp)) 0
   refine ⟨horizontalLift A (UniversalCover.proj ∘ c.extend) 0 x₀ 1, ?_⟩
-  rw [h.isConnectionForm.fiberwiseMap_horizontalLift h.isConnectionForm' h.mpullback_eq hγ hx₀']
+  rw [h.isConnectionForm.fiberwiseMap_horizontalLift h.isConnectionForm' h.mpullback_eq hγ]
   have h₂ := congrFun h₁ 1
   rw [comp_apply, c.extend_one, c.extend_zero, universalCoverLift_basepointLift] at h₂
   exact h₂.symm
+
+variable [T2Space B]
 
 /-- The horizontal primitives of two closed forms on `Q` whose pullbacks to `P` are related by a
 coefficient map are related by the same coefficient map. -/
@@ -183,6 +183,8 @@ private theorem horizontalPrimitive_eq (h : IsFlatCompanion β β' A A' f φ N r
       map_zero T, sub_zero]
 
 /-! #### The period map -/
+
+variable [FiniteDimensional ℝ EG] [IG.Boundaryless]
 
 /-- The extension of closed forms. -/
 private def extendKer (h : IsFlatCompanion β β' A A' f φ N r) :
@@ -273,7 +275,7 @@ private theorem period_apply (h : IsFlatCompanion β β' A A' f φ N r)
       _ hx₀ (h.extendKer b) γ) :=
   rfl
 
-/-- The values of the period map on the classes of loops, in terms of `A` only. -/
+/-- The values of the period map on the classes of `C²` loops, in terms of `A` only. -/
 private theorem period_ofCurve (h : IsFlatCompanion β β' A A' f φ N r)
     (b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm)) {c : ℝ → B}
     (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
@@ -281,14 +283,12 @@ private theorem period_ofCurve (h : IsFlatCompanion β β' A A' f φ N r)
       Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
         (horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) c s t
           x₀ : EG)) := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
-  have : T2Space H := IH.t2Space_of_lieGroup ∞
-  have hx₀' : proj G P x₀ = c s := by rw [hs, ← hx₀, proj_fiberwiseMap]
-  rw [period_apply, IsConnectionForm.periodCocycle_ofCurve (hc := hc),
-    h.isConnectionForm.holonomy_fiberwiseMap h.isConnectionForm' h.mpullback_eq h.map_op_smul hc
-      hx₀' (ht.trans hs.symm)]
-  have hN := h.isConnectionForm.horizontalPeriod_fiberwiseMap h.isConnectionForm' h.mpullback_eq
-    (mpullback_extendAdTensorialForms h.contMDiff h.map_op_smul h.map_ad b.val) hc hx₀' t
+  rw [period_apply, IsConnectionForm.periodCocycle_ofCurve (hc := hc.of_le (by norm_num)),
+    h.isConnectionForm.holonomy_fiberwiseMap (φ := φ) h.isConnectionForm' h.mpullback_eq
+      (h.fiberwiseMap_op_smul x₀) hc]
+  have hN := h.isConnectionForm.horizontalPeriod_fiberwiseMap (s := s) (p := x₀)
+    h.isConnectionForm' h.mpullback_eq
+    (mpullback_extendAdTensorialForms h.contMDiff h.map_op_smul h.map_ad b.val) hc t
   refine (map_neg r _).trans (congrArg (Neg.neg (α := EG)) ((h.retract_ad _ _).trans ?_))
   exact congrArg _ ((congrArg r hN).trans (h.retract _))
 
@@ -473,14 +473,13 @@ theorem adFramedDeformationSpaceEquivAdHolonomyCocycles₁_mk_ofCurve
 `x₀`, the cocycle of a class `x` of the framed deformation space takes the value `-Ad(h) v`, where
 `v` is the period of `x` along `c`
 (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod`). -/
-theorem adFramedDeformationSpaceEquivAdHolonomyCocycles₁_ofCurve [T2Space G]
+theorem adFramedDeformationSpaceEquivAdHolonomyCocycles₁_ofCurve
     (x : adFramedDeformationSpace hβ hA x₀) {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ}
     (hs : c s = b₀) (ht : c t = b₀) :
     adFramedDeformationSpaceEquivAdHolonomyCocycles₁ hβ hA hF x₀ hx₀ x
         (FundamentalGroup.ofCurve hc.continuous hs ht) =
       Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
-        (adFramedDeformationSpace.horizontalPeriod hβ hA x₀ hc (hx₀.trans hs.symm)
-          (ht.trans hs.symm) x)) := by
+        (adFramedDeformationSpace.horizontalPeriod hβ hA x₀ hc (ht.trans hs.symm) x)) := by
   obtain ⟨b, rfl⟩ := adFramedDeformationSpace.mk_surjective hβ hA x₀ x
   rw [adFramedDeformationSpaceEquivAdHolonomyCocycles₁_mk_ofCurve (hc := hc),
     adFramedDeformationSpace.horizontalPeriod_mk]

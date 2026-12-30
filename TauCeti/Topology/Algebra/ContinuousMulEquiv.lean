@@ -42,7 +42,10 @@ A continuous bijective homomorphism from a compact space to a Hausdorff space is
 isomorphism, since its inverse is automatically continuous.
 As monoid homomorphisms, the identity topological isomorphism is the identity and a topological
 isomorphism composed with its inverse is the identity, as `MulEquiv.toMonoidHom_refl` and
-`MulEquiv.toMonoidHom_comp_toMonoidHom_symm` say without topologies.
+`MulEquiv.toMonoidHom_comp_toMonoidHom_symm` say without topologies. As multiplicative
+equivalences, taking the inverse commutes with forgetting the topologies
+(`ContinuousMulEquiv.symm_toMulEquiv`). The inverse of the identity is the identity
+(`ContinuousMulEquiv.refl_symm`).
 
 ## Main definitions
 
@@ -379,6 +382,30 @@ theorem _root_.ContinuousMulEquiv.toMonoidHom_comp_toMonoidHom_symm (e : M ≃�
   ext; simp
 
 end ToMonoidHom
+
+section ToMulEquiv
+
+variable {M N : Type*} [Mul M] [Mul N] [TopologicalSpace M] [TopologicalSpace N]
+
+/-- Taking the inverse of a topological isomorphism commutes with forgetting the topologies. This is
+the analogue of `ContinuousMulEquiv.symm_toHomeomorph` for the underlying multiplicative
+equivalence. -/
+@[to_additive (attr := simp) /-- Taking the inverse of a topological isomorphism of additive groups
+commutes with forgetting the topologies. This is the analogue of
+`ContinuousAddEquiv.symm_toHomeomorph` for the underlying additive equivalence. -/]
+theorem _root_.ContinuousMulEquiv.symm_toMulEquiv (e : M ≃ₜ* N) :
+    (e : M ≃* N).symm = (e.symm : N ≃* M) :=
+  rfl
+
+/-- The inverse of the identity topological isomorphism is the identity. This is the analogue of
+`MulEquiv.refl_symm`. -/
+@[to_additive (attr := simp) /-- The inverse of the identity topological isomorphism of additive
+groups is the identity. This is the analogue of `AddEquiv.refl_symm`. -/]
+theorem _root_.ContinuousMulEquiv.refl_symm :
+    (ContinuousMulEquiv.refl M).symm = ContinuousMulEquiv.refl M :=
+  rfl
+
+end ToMulEquiv
 
 section Inv
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.RiemannSurface
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 public import TauCeti.RingTheory.Ideal.Span.Basic
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
@@ -66,13 +66,13 @@ variable (N : ℕ)
 /-- **The component group of `1` at level `K₀(N)`** is the image of `Γ₀(N)` in `GL₂(ℚ)`. -/
 theorem componentGroup_level0 : componentGroup (level0 ℚ (Ideal.span {(N : ℤ)})) 1 =
     (Gamma0 N).map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ) :=
-  componentGroup_one_of_le_range_integralGL ((level0_mono ℚ le_top).trans (level0_top ℚ).le)
+  componentGroup_one_of_le_range_integralGL (level0_le_range_integralGL ℚ _)
     map_algebraMap_mem_level0_iff_mem_Gamma0
 
 /-- **The component group of `1` at level `K₁(N)`** is the image of `Γ₁(N)` in `GL₂(ℚ)`. -/
 theorem componentGroup_level1 : componentGroup (level1 ℚ (Ideal.span {(N : ℤ)})) 1 =
     (Gamma1 N).map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ) :=
-  componentGroup_one_of_le_range_integralGL ((level1_mono ℚ le_top).trans (level1_top ℚ).le)
+  componentGroup_one_of_le_range_integralGL (level1_le_range_integralGL ℚ _)
     map_algebraMap_mem_level1_iff_mem_Gamma1
 
 /-- The image in `GL₂(ℝ)` of the component group of `1` at level `K₀(N)` is that of `Γ₀(N)`. -/

@@ -39,6 +39,7 @@ permutations of products and powers of automorphisms is recorded.
 
 ## Main results
 
+* `RootPairing.Equiv.weightEquiv_symm_root`: the inverse of the weight-space equivalence on roots.
 * `RootPairing.Equiv.self_comp_symm` and `RootPairing.Equiv.symm_comp_self`: an equivalence
   composes with its inverse to the identity, in both orders.
 * `RootPairing.Equiv.symm_symm`: inverting an equivalence twice gives it back.
@@ -58,9 +59,9 @@ permutations of products and powers of automorphisms is recorded.
   conjugation in the automorphism group.
 * `RootPairing.Equiv.autCongr_id` and `RootPairing.Equiv.autCongr_comp`: conjugation is
   functorial.
-* `RootPairing.Equiv.indexEquiv_pow` and `RootPairing.Equiv.weightMap_pow`: the index
-  permutation and the weight map of a power of an automorphism are the powers of those of the
-  automorphism.
+* `RootPairing.Equiv.indexEquiv_pow`, `RootPairing.Equiv.weightMap_pow` and
+  `RootPairing.Equiv.coweightMap_pow`: the index permutation, the weight map and the coweight map of
+  a power of an automorphism are the powers of those of the automorphism.
 * `RootPairing.Hom.weightMap_comp_of_indexEquiv`,
   `RootPairing.Hom.indexEquiv_apply_of_weightMap_comp`,
   `RootPairing.Equiv.weightEquiv_comp_weightMap_of_indexEquiv`, and
@@ -87,6 +88,13 @@ variable {ι ι₂ ι₃ R M N M₂ N₂ M₃ N₃ : Type*} [CommRing R]
   [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃] [Module R N₃]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃}
+
+/-- The inverse of the weight-space equivalence sends the root with the image index to the original
+root. -/
+@[simp]
+theorem weightEquiv_symm_root (e : P.Equiv Q) (i : ι) :
+    e.weightEquiv.symm (Q.root (e.indexEquiv i)) = P.root i := by
+  rw [← Hom.root_weightMap_apply P Q i e.toHom, weightEquiv_symm_weightMap]
 
 /-- An equivalence of root pairings composed with its inverse is the identity of the target. -/
 @[simp]
@@ -306,6 +314,22 @@ theorem weightMap_pow (σ : Aut P) (n : ℕ) : (σ ^ n).toHom.weightMap = σ.toH
   induction n with
   | zero => simp only [pow_zero, toHom_one, Hom.weightMap_one, Module.End.one_eq_id]
   | succ n ih => ext x; rw [pow_succ, weightMap_mul_apply, ih, pow_succ, mul_apply_eq_comp]
+
+/-- The coweight map of a product of automorphisms is the composite of their coweight maps in the
+opposite order.
+
+Not a `simp` lemma: `RootPairing.Equiv.mul_eq_comp` rewrites its left-hand side. -/
+theorem coweightMap_mul (σ τ : Aut P) :
+    (σ * τ).toHom.coweightMap = τ.toHom.coweightMap ∘ₗ σ.toHom.coweightMap :=
+  Hom.coweightMap_mul P σ.toHom τ.toHom
+
+/-- The coweight map of a power of an automorphism is the power of its coweight map. -/
+@[simp]
+theorem coweightMap_pow (σ : Aut P) (n : ℕ) :
+    (σ ^ n).toHom.coweightMap = σ.toHom.coweightMap ^ n := by
+  induction n with
+  | zero => simp only [pow_zero, toHom_one, Hom.coweightMap_one, Module.End.one_eq_id]
+  | succ n ih => rw [pow_succ, coweightMap_mul, ih, pow_succ', Module.End.mul_eq_comp]
 
 end Pow
 

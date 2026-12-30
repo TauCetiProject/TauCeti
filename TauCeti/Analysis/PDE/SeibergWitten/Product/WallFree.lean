@@ -102,7 +102,7 @@ theorem curvaturePairing_notMem_exactForms_of_notMem_range_singularCohomologyMap
   refine he <| (two_smul_sub_mem_range_singularCohomologyMap_snd_addCircle_iff hκ).1 <|
     (TopCat.mem_range_singularCohomologyMap_snd_addCircle_iff_forall_singularKronecker _).2
       fun γ ↦ ?_
-  -- The periods of the exact form `F` vanish, and they are `2π` times the values of `2e - κ`.
+  -- The periods of the exact form `F` vanish, and they are `-2π` times the values of `2e - κ`.
   have h := (IsConnectionForm.closedFormHomologyPeriod_curvaturePairing_groupLieAlgebraWeight
     hβ hA χ _).symm.trans (DFunLike.congr_fun
       ((mem_exactForms_iff_closedFormHomologyPeriod_eq_zero
@@ -111,7 +111,7 @@ theorem curvaturePairing_notMem_exactForms_of_notMem_range_singularCohomologyMap
         (AddCircle.fundamentalClass p)
         (ContinuousMap.singularHomologyMap ℤ 1 γ (AddCircle.fundamentalClass 1))))
   rw [hl] at h
-  exact Int.cast_eq_zero.1 ((mul_eq_zero.1 h).resolve_left (by positivity))
+  exact Int.cast_eq_zero.1 ((mul_eq_zero.1 (neg_eq_zero.1 h)).resolve_left (by positivity))
 
 variable [ChartedSpace E Y] [ChartedSpace (ℝ × E) (AddCircle p × Y)]
   [RiemannianBundle (fun x : AddCircle p × Y ↦ TangentSpace (𝓘(ℝ).prod I) x)]

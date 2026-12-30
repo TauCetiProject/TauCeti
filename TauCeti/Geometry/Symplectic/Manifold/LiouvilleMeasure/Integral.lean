@@ -29,7 +29,9 @@ it (`TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_wedgePow`). On a none
 manifold the symplectic volume is positive
 (`TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_volumeForm_pos`). Against an arbitrary
 orientation of a compact connected manifold, which is the symplectic orientation or its opposite,
-`∫_M σⁿ / n!` is the total Liouville mass up to sign
+`∫_M σⁿ / n!` is nonzero
+(`TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_volumeForm_ne_zero`), and it is the total
+Liouville mass up to sign
 (`TauCeti.SmoothTwoForm.IsNondegenerate.abs_integralTopForm_volumeForm`), also when read through a
 diffeomorphism (`TauCeti.SmoothTwoForm.IsNondegenerate.abs_integralTopForm_mpullback_volumeForm`).
 
@@ -55,6 +57,8 @@ orientation is the orientation determined by the volume form.
   `∫_M σⁿ` is `n!` times the total Liouville mass.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_volumeForm_pos`: on a nonempty compact
   manifold of positive dimension the symplectic volume `∫_M σⁿ / n!` is positive.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_volumeForm_ne_zero`: if the manifold is
+  moreover connected, it is nonzero against every orientation.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.abs_integralTopForm_volumeForm`: on a compact connected
   manifold, `|∫_M σⁿ / n!|` is the total Liouville mass for every orientation.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.abs_integralTopForm_mpullback_volumeForm`: the same for the
@@ -93,6 +97,20 @@ theorem IsNondegenerate.integralTopForm_volumeForm_pos [CompactSpace M] [Nonempt
     0 < integralTopForm (h.volumeOrientation hn) (σ.volumeForm n).val := by
   rw [h.volumeOrientation_eq_ofTopForm]
   exact integralTopForm_ofTopForm_pos hn _ _
+
+/-- **The symplectic volume is nonzero against every orientation.** On a nonempty compact
+preconnected manifold of positive dimension, the integral of the volume form `σⁿ / n!` of a
+nondegenerate two-form `σ` against any orientation is nonzero. -/
+theorem IsNondegenerate.integralTopForm_volumeForm_ne_zero [CompactSpace M] [Nonempty M]
+    [PreconnectedSpace M] (h : σ.IsNondegenerate) (o : Manifold.Orientation I M (Fin (2 * n))) :
+    integralTopForm o (σ.volumeForm n).val ≠ 0 := by
+  have hn : finrank ℝ E = 2 * n := by simpa using o.card_eq.symm
+  have hpos := h.integralTopForm_volumeForm_pos hn
+  -- The orientation is the symplectic orientation or its opposite.
+  rcases o.eq_or_eq_neg (h.volumeOrientation hn) with rfl | rfl
+  · exact hpos.ne'
+  · rw [integralTopForm_neg]
+    exact neg_ne_zero.2 hpos.ne'
 
 end Positivity
 

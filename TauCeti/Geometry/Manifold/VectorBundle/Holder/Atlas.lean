@@ -80,6 +80,10 @@ continuous.
   are `α`-Hölder on the compact subsets of the chart images is of class `C^{0,α}`.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_of_forall_contDiffOn`: a section whose readings are
   `Cᵏ` on the chart images is of class `C^{k,0}`.
+* `TauCeti.FiniteBundleAtlas.memHolderSection_exponent_zero_iff_contMDiff`: the sections of class
+  `C^{k,0}` are the `Cᵏ` sections.
+* `TauCeti.FiniteBundleAtlas.memHolderSection_zero_of_continuous`: a continuous section is of class
+  `C^{0,0}`.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_of_forall_notMem_eq_zero`: a section vanishing off
   a closed subset of the domain of one chart, with `C^{k,α}` reading in that chart, has `C^{k,α}`
   readings in the charts of every atlas.
@@ -279,6 +283,34 @@ theorem memHolderSection_of_forall_contDiffOn [ProperSpace E] (hn : (k : WithTop
     CkHolderSpaceOn.exists_exponent_zero_apply_eq_of_contDiffOn_of_isCompact (A.image i).isOpen
       (h i) (isCompact_closedBall _ _) ((Metric.closedBall_subset_ball (half_lt_self hr)).trans hri)
       Metric.ball_subset_closedBall⟩
+
+/-- **The sections of class `C^{k,0}` are the `Cᵏ` sections**, for a `Cⁿ` vector bundle with
+`k ≤ n`: the reading of a `Cᵏ` section is `Cᵏ` near the compact image of the closure of the chart
+domain. -/
+theorem memHolderSection_exponent_zero_iff_contMDiff (hn : (k : WithTop ℕ∞) ≤ n)
+    {s : ∀ x, V x} :
+    A.MemHolderSection k 0 s ↔
+      ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) k fun x ↦ TotalSpace.mk' F x (s x) := by
+  have := IsManifold.of_le (I := 𝓘(ℝ, E)) (M := M) hn
+  have := ContMDiffVectorBundle.of_le (F := F) (E := V) (IB := 𝓘(ℝ, E)) hn
+  exact ⟨fun hs ↦ hs.contMDiff, fun hs ↦ memHolderSection_iff.2 fun i ↦
+    CkHolderSpaceOn.exists_exponent_zero_apply_eq_of_contDiffOn_of_isCompact
+      ((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet) (A.contDiffOn_coord hs i)
+      (A.isCompact_chart_image_closure_dom i) (A.chart_image_closure_dom_subset i)
+      (A.image_subset_chart_image_closure_dom i)⟩
+
+omit [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] in
+/-- **Continuous sections are of class `C^{0,0}`.** A continuous section has bounded continuous
+readings in the charts of every finite bundle atlas: each reading is continuous near the compact
+image of the closure of the chart domain. -/
+theorem memHolderSection_zero_of_continuous {s : ∀ x, V x}
+    (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) : B.MemHolderSection 0 0 s :=
+  memHolderSection_iff.2 fun i ↦
+    CkHolderSpaceOn.exists_exponent_zero_apply_eq_of_contDiffOn_of_isCompact
+      ((B.chart i).isOpen_inter_preimage_symm (B.triv i).open_baseSet)
+      (contDiffOn_zero.2 (B.continuousOn_coord_target_inter_preimage_baseSet hs i))
+      (B.isCompact_chart_image_closure_dom i) (B.chart_image_closure_dom_subset i)
+      (B.image_subset_chart_image_closure_dom i)
 
 variable (B) in
 /-- **Sections localized in one chart.** For `k + 1 ≤ n` and `α ≤ 1`, a section of a `Cⁿ` vector

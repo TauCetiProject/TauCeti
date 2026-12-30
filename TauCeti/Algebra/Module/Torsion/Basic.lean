@@ -63,6 +63,10 @@ submodule.
 ## Main definitions
 
 * `TauCeti.AddSubgroup.torsionByPiEquiv`: torsion of a product is the product of torsions.
+* `TauCeti.Submodule.torsionByFinsuppEquiv`: the submodule killed by a scalar is the direct
+  sum of the coordinate submodules killed by that scalar.
+* `TauCeti.AddSubgroup.torsionByFinsuppEquiv`: the subgroup killed by an integer `n` is the
+  direct sum of the subgroups killed by the same `n`.
 * `TauCeti.AddSubgroup.torsionByTorsionByEquiv`: nested torsion for `a ∣ b`.
 * `TauCeti.AddSubgroup.torsionBy_eq_torsionBy_gcd`: in a group killed by `n`, torsion by `m`
   equals torsion by `gcd m n`.
@@ -107,13 +111,25 @@ submodule.
 * `Module.IsTorsion.of_injective`, `Module.IsTorsion.of_surjective`, `Module.IsTorsion.prod`,
   `Module.IsTorsion.pi`: submodules, linear images, and binary and finite dependent products of
   torsion modules are torsion.
+* `Module.IsTorsion.subsingleton_of_isTorsionFree`: a module over a ring that is both torsion and
+  torsion-free is trivial.
+* `Module.isTorsionBy_pi_quotient_span_pow`: the product `∀ i, R ⧸ (r ^ e i)` is killed by
+  `r ^ n` when `e i ≤ n` for all `i`.
 * `TauCeti.isTorsion_pi_self_iff`: over a nontrivial ring `R`, the free module `ι → R` is torsion
   exactly when `ι` is empty.
+* `TauCeti.ker_toModuleEnd_pow`: the kernel of the `n`-th power of multiplication by `a` is the
+  `a ^ n`-torsion submodule.
 * `LinearEquiv.isTorsion'_iff`: being `S`-torsion is invariant under linear equivalences.
+* `LinearEquiv.smul_eq_zero_of_smul_eq_zero`: implications `s • y = 0 → t • y = 0` transfer along
+  linear equivalences.
 * `RingHom.mapsTo_torsion'_powers`: a ring map `φ` sends `f`-power torsion to `φ f`-power
   torsion.
 * `IsSMulRegular.torsion'_powers_eq_bot`: a module on which `a` acts injectively has no `a`-power
   torsion.
+* `Submodule.torsion_eq_bot_iff_isTorsionFree`: over each commutative ring, the torsion submodule is
+  trivial exactly when the module is torsion-free.
+* `Submodule.QuotientTorsion.isTorsionFree`: over each commutative ring, the quotient of a module by
+  its torsion submodule is torsion-free.
 * `Submodule.torsionBy_eq_ker_lsmul`: the `a`-torsion submodule is the kernel of
   `LinearMap.lsmul R M a`.
 * `Submodule.mem_torsionBy_self_iff`: in a commutative semiring `R`, `x ∈ R[a]` if and only if
@@ -189,6 +205,41 @@ theorem torsionBy_zero (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module 
     _root_.Submodule.torsionBy R M 0 = ⊤ :=
   (Module.isTorsionBy_iff_torsionBy_eq_top 0).mp fun x ↦ zero_smul R x
 
+/-- The submodules killed by successive powers of a scalar form an increasing family. -/
+theorem monotone_torsionBy_pow (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R M]
+    (a : R) : Monotone fun n ↦ _root_.Submodule.torsionBy R M (a ^ n) :=
+  fun _ _ h ↦ Submodule.torsionBy_le_torsionBy_of_dvd _ _ (pow_dvd_pow _ h)
+
+/-- The linear equivalence between finitely supported families in the `a`-torsion submodule
+of `M` and the `a`-torsion submodule of `ι →₀ M`, given by coordinatewise inclusion. -/
+noncomputable def torsionByFinsuppEquiv (ι R M : Type*) [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (a : R) :
+    (ι →₀ _root_.Submodule.torsionBy R M a) ≃ₗ[R]
+      _root_.Submodule.torsionBy R (ι →₀ M) a := by
+  let f := Finsupp.mapRange.linearMap (α := ι) (_root_.Submodule.torsionBy R M a).subtype
+  have hf : Function.Injective f :=
+    Finsupp.mapRange_injective _ (map_zero _) Subtype.val_injective
+  have hr : LinearMap.range f = _root_.Submodule.torsionBy R (ι →₀ M) a := by
+    rw [Finsupp.range_mapRange_linearMap _ (Submodule.ker_subtype _)]
+    ext x
+    simp [Finsupp.mem_submodule_iff, Finsupp.ext_iff, Submodule.mem_torsionBy_iff]
+  exact (LinearEquiv.ofInjective f hf).trans (LinearEquiv.ofEq _ _ hr)
+
+/-- The direct-sum equivalence for elements killed by `a` preserves each coordinate. -/
+@[simp]
+theorem torsionByFinsuppEquiv_apply_coe {ι R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (a : R) (x : ι →₀ _root_.Submodule.torsionBy R M a) (i : ι) :
+    (torsionByFinsuppEquiv ι R M a x : ι →₀ M) i = (x i : M) := by
+  rfl
+
+/-- The inverse equivalence for elements killed by `a` preserves each coordinate. -/
+@[simp]
+theorem torsionByFinsuppEquiv_symm_apply_coe {ι R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (a : R) (x : _root_.Submodule.torsionBy R (ι →₀ M) a) (i : ι) :
+    ((torsionByFinsuppEquiv ι R M a).symm x i : M) = (x : ι →₀ M) i := by
+  simpa only [LinearEquiv.apply_symm_apply] using
+    (torsionByFinsuppEquiv_apply_coe a ((torsionByFinsuppEquiv ι R M a).symm x) i).symm
+
 end Submodule
 
 namespace AddSubgroup
@@ -198,6 +249,11 @@ namespace AddSubgroup
 theorem torsionBy_zero (A : Type*) [AddCommGroup A] :
     _root_.AddSubgroup.torsionBy A (0 : ℤ) = ⊤ :=
   _root_.Submodule.toAddSubgroup_eq_top.mpr (Submodule.torsionBy_zero ℤ A)
+
+/-- The subgroups killed by successive powers of an integer form an increasing family. -/
+theorem monotone_torsionBy_pow {A : Type*} [AddCommGroup A] (p : ℤ) :
+    Monotone fun n ↦ _root_.AddSubgroup.torsionBy A (p ^ n) :=
+  _root_.Submodule.toAddSubgroup_mono.comp (Submodule.monotone_torsionBy_pow ℤ A p)
 
 end AddSubgroup
 
@@ -289,6 +345,28 @@ theorem torsionByPiEquiv_symm_apply_coe {ι : Type*} (A : ι → Type*) [∀ i, 
     (((torsionByPiEquiv A n).symm x : _root_.AddSubgroup.torsionBy (∀ i, A i) n) :
       ∀ i, A i) i = (x i).val :=
   by simp [torsionByPiEquiv]
+
+/-- The subgroup of a finitely supported direct sum killed by the integer `n` is the direct
+sum of the subgroups killed by `n`. -/
+noncomputable def torsionByFinsuppEquiv (ι A : Type*) [AddCommGroup A] (n : ℤ) :
+    (ι →₀ _root_.AddSubgroup.torsionBy A n) ≃+
+      _root_.AddSubgroup.torsionBy (ι →₀ A) n :=
+  (Submodule.torsionByFinsuppEquiv ι ℤ A n).toAddEquiv
+
+/-- The direct-sum torsion equivalence preserves each underlying coordinate. -/
+@[simp]
+theorem torsionByFinsuppEquiv_apply_coe (ι A : Type*) [AddCommGroup A] (n : ℤ)
+    (x : ι →₀ _root_.AddSubgroup.torsionBy A n) (i : ι) :
+    (torsionByFinsuppEquiv ι A n x : ι →₀ A) i = (x i : A) := by
+  rfl
+
+/-- The inverse of the direct-sum torsion equivalence preserves each underlying coordinate. -/
+@[simp]
+theorem torsionByFinsuppEquiv_symm_apply_coe (ι A : Type*) [AddCommGroup A] (n : ℤ)
+    (x : _root_.AddSubgroup.torsionBy (ι →₀ A) n) (i : ι) :
+    ((torsionByFinsuppEquiv ι A n).symm x i : A) = (x : ι →₀ A) i := by
+  simpa only [AddEquiv.apply_symm_apply] using
+    (torsionByFinsuppEquiv_apply_coe ι A n ((torsionByFinsuppEquiv ι A n).symm x) i).symm
 
 /-- Torsion by `a` inside the `b`-torsion subgroup is the ambient `a`-torsion when `a ∣ b`. -/
 def torsionByTorsionByEquiv {A : Type*} [AddCommGroup A] {a b : ℤ} (hab : a ∣ b) :
@@ -628,11 +706,28 @@ theorem pi {ι : Type*} [Finite ι] {P : ι → Type*} [∀ i, AddCommMonoid (P 
 
 end Module.IsTorsion
 
+/-- A module over a ring that is both torsion and torsion-free is trivial. -/
+theorem Module.IsTorsion.subsingleton_of_isTorsionFree {R M : Type*} [Ring R]
+    [AddCommMonoid M] [Module R M] [Module.IsTorsionFree R M] (h : Module.IsTorsion R M) :
+    Subsingleton M := by
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  obtain ⟨a, ha⟩ := @h x
+  rwa [Submonoid.smul_def, (isRegular_iff_mem_nonZeroDivisors.2 a.property).smul_eq_zero_iff_right]
+    at ha
+
 /-- An element `r` of a commutative ring `R` acts by zero on `R ⧸ (r)`. -/
 theorem Module.isTorsionBy_quotient_span_singleton {R : Type*} [CommRing R] (r : R) :
     Module.IsTorsionBy R (R ⧸ Ideal.span {r}) r :=
   (Module.isTorsionBy_quotient_iff _ r).mpr fun x =>
     Ideal.mul_mem_right x _ (Ideal.mem_span_singleton_self r)
+
+/-- If `e i ≤ n` for all `i`, the product `∀ i, R ⧸ (r ^ e i)` is killed by `r ^ n`, even when there
+are infinitely many factors. -/
+theorem Module.isTorsionBy_pi_quotient_span_pow {R ι : Type*} [CommRing R] (r : R) {e : ι → ℕ}
+    {n : ℕ} (he : ∀ i, e i ≤ n) :
+    Module.IsTorsionBy R (∀ i, R ⧸ Ideal.span {r ^ e i}) (r ^ n) := fun q => funext fun i =>
+  (Module.isTorsionBy_quotient_iff _ _).2 (fun x => Ideal.mul_mem_right x _
+    (Ideal.mem_span_singleton.2 (pow_dvd_pow r (he i)))) (x := q i)
 
 namespace TauCeti
 
@@ -643,6 +738,21 @@ theorem isTorsion_pi_self_iff {R ι : Type*} [CommSemiring R] [Nontrivial R] :
   refine ⟨fun h ↦ ⟨fun i ↦ ?_⟩, fun _ _ ↦ ⟨1, Subsingleton.elim _ _⟩⟩
   obtain ⟨c, hc⟩ := h (x := fun _ ↦ 1)
   exact nonZeroDivisors.coe_ne_zero c (by simpa [Submonoid.smul_def] using congr_fun hc i)
+
+/-- The kernel of the `n`-th power of multiplication by `a` is the `a ^ n`-torsion submodule. -/
+theorem ker_toModuleEnd_pow {R : Type*} [CommSemiring R] (a : R) (M : Type*) [AddCommMonoid M]
+    [Module R M] (n : ℕ) :
+    LinearMap.ker (DistribMulAction.toModuleEnd R M a ^ n) = Submodule.torsionBy R M (a ^ n) := by
+  ext x
+  rw [LinearMap.mem_ker, Submodule.mem_torsionBy_iff, ← map_pow,
+    DistribMulAction.toModuleEnd_apply, DistribSMul.toLinearMap_apply]
+
+/-- An element lies in the kernel of the `n`-th power of multiplication by `a` when it is killed
+by `a ^ n`. -/
+theorem mem_ker_toModuleEnd_pow_iff {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {a : R} {n : ℕ} {x : M} :
+    x ∈ LinearMap.ker (DistribMulAction.toModuleEnd R M a ^ n) ↔ a ^ n • x = 0 := by
+  rw [ker_toModuleEnd_pow, Submodule.mem_torsionBy_iff]
 
 end TauCeti
 
@@ -657,6 +767,17 @@ theorem isTorsion'_iff {R M N : Type*} [Semiring R] [AddCommMonoid M] [AddCommMo
     simpa [Submonoid.smul_def] using congrArg e ha,
   fun h x ↦ (@h (e x)).imp fun _ ha ↦ by
     simpa [Submonoid.smul_def] using congrArg e.symm ha⟩
+
+/-- Implications between annihilation by two scalars transfer along a linear equivalence: if
+`s • y = 0` implies `t • y = 0` for every `y : P`, then the same implication holds for every
+`y : Q`. With `s = r ^ n` and `t = r ^ k`, this transfers a bound on power torsion. -/
+theorem smul_eq_zero_of_smul_eq_zero {R : Type*} [Semiring R] {s t : R}
+    {P Q : Type*} [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q]
+    (e : P ≃ₗ[R] Q) (h : ∀ y : P, s • y = 0 → t • y = 0) {y : Q}
+    (hy : s • y = 0) : t • y = 0 :=
+  e.symm.injective <| by
+    rw [map_smul, map_zero]
+    exact h _ (by rw [← map_smul, hy, map_zero])
 
 end LinearEquiv
 
@@ -682,6 +803,21 @@ namespace Submodule
 section
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- The torsion submodule is trivial exactly when the module is torsion-free. This holds over each
+commutative ring, because the non-zero-divisors are the regular elements. Mathlib's
+`Submodule.isTorsionFree_iff_torsion_eq_bot` is for domains. -/
+theorem torsion_eq_bot_iff_isTorsionFree : torsion R M = ⊥ ↔ Module.IsTorsionFree R M := by
+  refine ⟨fun h ↦ ⟨fun r hr ↦ isSMulRegular_iff_right_eq_zero_of_smul.2 fun x hx ↦ ?_⟩,
+    fun _ ↦ (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_⟩
+  · exact (Submodule.eq_bot_iff _).1 h x ((mem_torsion_iff x).2 ⟨⟨r, hr.mem_nonZeroDivisors⟩, hx⟩)
+  · obtain ⟨a, ha⟩ := (mem_torsion_iff x).1 hx
+    exact (isRegular_iff_mem_nonZeroDivisors.2 a.property).smul_eq_zero_iff_right.1 ha
+
+/-- The quotient of a module by its torsion submodule is torsion-free. This holds over each
+commutative ring. Mathlib's `Submodule.QuotientTorsion.instIsTorsionFree` is for domains. -/
+instance QuotientTorsion.isTorsionFree : Module.IsTorsionFree R (M ⧸ torsion R M) :=
+  torsion_eq_bot_iff_isTorsionFree.1 QuotientTorsion.torsion_eq_bot
 
 /-- If `M ⧸ P` is torsion-free and `N ≤ P`, the inclusion of `P` induces an equivalence
 between the torsion of `M ⧸ N` and the torsion of `P ⧸ N.submoduleOf P`. -/

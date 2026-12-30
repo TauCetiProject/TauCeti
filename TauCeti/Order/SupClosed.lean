@@ -28,6 +28,8 @@ closed under binary intersections if `p` and `q` are (`InfClosed.image2_prod`). 
 under binary unions, the finite unions of such products project onto sets of `insert ∅ p`
 (`SupClosed.fst_image_mem_insert_empty_of_mem_supClosure_image2_prod`).
 
+A nonempty finite sup-closed set has a greatest element (`SupClosed.exists_isGreatest`).
+
 ## Provenance
 
 The two lemmas on products are adapted from brownian-motion
@@ -106,6 +108,13 @@ theorem iSup_of_pairwise_disjoint {α ι : Type*} [Order.Frame α] (P : α → P
 end TauCeti
 
 namespace SupClosed
+
+/-- A nonempty finite sup-closed set has a greatest element: the supremum of its elements. -/
+theorem exists_isGreatest {α : Type*} [SemilatticeSup α] {s : Set α} (hs : SupClosed s)
+    (hfin : s.Finite) (hne : s.Nonempty) : ∃ m, IsGreatest s m :=
+  ⟨hfin.toFinset.sup' (by simpa using hne) id,
+    hs.finsetSup'_mem _ fun a ha ↦ by simpa using ha,
+    fun a ha ↦ Finset.le_sup' id (by simpa using ha)⟩
 
 /-- If the family `p` is closed under binary unions, the projection of a union of a nonempty finite
 family of products `A ×ˢ K` with `A ∈ p` is empty or belongs to `p`. -/

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import Mathlib.Geometry.Manifold.VectorBundle.Hom
 
@@ -20,10 +21,18 @@ order. At every point, the tangent-bundle trivialization of an open submanifold 
 vectors as the ambient one does
 (`TauCeti.Manifold.trivializationAt_tangentSpace_opens_eq`). So a map into the tangent
 bundle of an open submanifold is `C^n` exactly when it is as a map into the ambient tangent
-bundle (`TauCeti.Manifold.contMDiffAt_tangentBundle_opens_iff`), and the same holds for native Hom
+bundle, even within a set (`TauCeti.Manifold.contMDiffWithinAt_tangentBundle_opens_iff`).
+The pointwise criterion (`TauCeti.Manifold.contMDiffAt_tangentBundle_opens_iff`) shows that
+constant vector fields on an open subset of a normed space depend smoothly on their value
+(`TauCeti.Manifold.contMDiff_tangentBundle_opens_mk`). Regularity also transfers for native Hom
 sections restricted to open products and for restricted vector fields
 (`TauCeti.Manifold.contMDiffAt_restrictOpen_vectorField`,
-`TauCeti.Manifold.contMDiff_restrictOpen_vectorField`). Likewise a field of linear maps between
+`TauCeti.Manifold.contMDiff_restrictOpen_vectorField`).
+The time-dependent version
+(`ContMDiffOn.contMDiffOn_timeDependentField_opens`) only needs joint regularity over the open
+submanifold and the chosen times. Conversely, joint regularity can be checked on an open
+submanifold over any neighborhood of the chosen parameter
+(`ContMDiffOn.contMDiffAt_timeDependentField_of_opens`). Likewise a field of linear maps between
 tangent spaces along two maps, regular on the tangent bundle pulled back along the first, stays
 regular when both maps are read as maps into open submanifolds
 (`TauCeti.Manifold.contMDiff_pullback_codRestrict`) or restricted to an open subset of their source
@@ -56,20 +65,37 @@ section RestrictOpenSection
 
 /-! ### Sections of the tangent bundle over open submanifolds -/
 
-/-- **Regularity of restrictions to open submanifolds.** A map `q ↦ (g q, V q)` into the tangent
-bundle of an open submanifold `U` is `C^n` at a point exactly when the same map into the tangent
-bundle of the ambient manifold is: the tangent spaces of `U` and `M` are the same, and so are
-their trivializations near every point. -/
+/-- A map into the tangent bundle of an open submanifold is `C^n` within a set exactly when
+its ambient representative is. The tangent spaces and their local trivializations coincide. -/
+theorem contMDiffWithinAt_tangentBundle_opens_iff {G N' : Type*} [TopologicalSpace G]
+    {J : ModelWithCorners 𝕜 F G} [TopologicalSpace N'] [ChartedSpace G N'] {n : ℕ∞ω}
+    {U : Opens M} {g : N' → U} {V : N' → E} {s : Set N'} {q : N'} :
+    ContMDiffWithinAt J I.tangent n (fun q ↦ (⟨g q, V q⟩ : TangentBundle I U)) s q ↔
+      ContMDiffWithinAt J I.tangent n (fun q ↦ (⟨(g q : M), V q⟩ : TangentBundle I M)) s q := by
+  rw [contMDiffWithinAt_totalSpace_iff, contMDiffWithinAt_totalSpace_iff]
+  simp only
+  rw [← ContMDiffWithinAt.subtypeVal_comp_iff U g s q]
+  refine and_congr_right fun _ ↦ ?_
+  exact iff_of_eq (congrArg (fun f ↦ ContMDiffWithinAt J 𝓘(𝕜, E) n f s q)
+    (funext fun y ↦ trivializationAt_tangentSpace_opens_eq (I := I) (g q) (g y) (V y)))
+
+/-- Reading a map into the tangent bundle of an open submanifold in the ambient bundle
+preserves and reflects pointwise regularity. -/
 theorem contMDiffAt_tangentBundle_opens_iff {G N' : Type*} [TopologicalSpace G]
     {J : ModelWithCorners 𝕜 F G} [TopologicalSpace N'] [ChartedSpace G N'] {n : ℕ∞ω}
     {U : Opens M} {g : N' → U} {V : N' → E} {q : N'} :
     ContMDiffAt J I.tangent n (fun q ↦ (⟨g q, V q⟩ : TangentBundle I U)) q ↔
-      ContMDiffAt J I.tangent n (fun q ↦ (⟨(g q : M), V q⟩ : TangentBundle I M)) q := by
-  rw [contMDiffAt_totalSpace_iff, contMDiffAt_totalSpace_iff]
-  simp only
-  rw [← ContMDiffAt.subtypeVal_comp_iff U g q]
-  exact and_congr_right fun _ ↦ Filter.EventuallyEq.contMDiffAt_iff <|
-    .of_forall fun y ↦ trivializationAt_tangentSpace_opens_eq (I := I) (g q) (g y) (V y)
+      ContMDiffAt J I.tangent n (fun q ↦ (⟨(g q : M), V q⟩ : TangentBundle I M)) q :=
+  contMDiffWithinAt_tangentBundle_opens_iff (s := Set.univ)
+
+/-- **Constant vector fields on an open subset `U` of a normed space depend smoothly on their
+value**: the map `(v, x) ↦ (x, v)` from `E × U` to the tangent bundle of `U` is `C^n`. -/
+theorem contMDiff_tangentBundle_opens_mk {n : ℕ∞ω} {U : Opens E} :
+    ContMDiff (𝓘(𝕜, E).prod 𝓘(𝕜, E)) 𝓘(𝕜, E).tangent n
+      (fun z : E × U ↦ (⟨z.2, z.1⟩ : TangentBundle 𝓘(𝕜, E) U)) := fun z ↦ by
+  refine contMDiffAt_tangentBundle_opens_iff.2 (contMDiffAt_totalSpace_iff.2
+    ⟨(contMDiff_subtypeVal.comp contMDiff_snd).contMDiffAt, ?_⟩)
+  simpa only [trivializationAt_model_space_apply] using contMDiff_fst.contMDiffAt
 
 /-- A field of linear maps `C q : T_(i q) M → T_(j q) N`, `C^n` on the tangent bundle pulled back
 along `i`, stays `C^n` when `i` and `j` are read as maps `i'` and `j'` into open submanifolds `W`
@@ -233,26 +259,14 @@ theorem contMDiff_restrictOpenTangentSpaceHom {n : ℕ∞ω}
   have ha := (contMDiffAt_hom_bundle _).mp ((hA.comp hinc) q)
   rw [contMDiffAt_hom_bundle]
   refine ⟨contMDiffAt_id, ha.2.congr_of_eventuallyEq ?_⟩
-  filter_upwards [(continuousAt_subtypeVal.comp continuousAt_fst).eventually
-      ((trivializationAt E (TangentSpace I : M → Type _) (q.1 : M)).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (q.1 : M))),
-    (continuousAt_subtypeVal.comp continuousAt_snd).eventually
-      ((trivializationAt F (TangentSpace I' : N → Type _) (q.2 : N)).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt F (TangentSpace I' : N → Type _) (q.2 : N))),
-    continuousAt_fst.eventually
-      ((trivializationAt E (TangentSpace I : U → Type _) q.1).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt E (TangentSpace I : U → Type _) q.1)),
-    continuousAt_snd.eventually
-      ((trivializationAt F (TangentSpace I' : V → Type _) q.2).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt F (TangentSpace I' : V → Type _) q.2))]
-      with y hyM hyN hyU hyV
+  filter_upwards with y
   -- `erw` identifies each pulled-back tangent fibre with the original model instance.
-  erw [ContinuousLinearMap.inCoordinates_pullback_of_mem
+  erw [ContinuousLinearMap.inCoordinates_pullback
     (ContMDiffMap.fst : C^∞⟮I.prod I', M × N; I, M⟯)
-    (ContMDiffMap.snd : C^∞⟮I.prod I', M × N; I', N⟯) _ _ _ hyM hyN,
-    ContinuousLinearMap.inCoordinates_pullback_of_mem
+    (ContMDiffMap.snd : C^∞⟮I.prod I', M × N; I', N⟯),
+    ContinuousLinearMap.inCoordinates_pullback
       (ContMDiffMap.fst : C^∞⟮I.prod I', U × V; I, U⟯)
-      (ContMDiffMap.snd : C^∞⟮I.prod I', U × V; I', V⟯) _ _ _ hyU hyV]
+      (ContMDiffMap.snd : C^∞⟮I.prod I', U × V; I', V⟯)]
   exact inCoordinates_openTangentSpaceHom_eq (A (y.1, y.2))
 
 section Endomorphism
@@ -344,3 +358,60 @@ theorem _root_.TopologicalSpace.Opens.restrictVectorField_apply (U : Opens M) {n
 end VectorField
 
 end TauCeti.Manifold
+
+namespace TauCeti
+
+open Set Filter
+
+variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 1 M] {U : Opens M}
+  {F H' P : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace H']
+  {J : ModelWithCorners 𝕜 F H'} [TopologicalSpace P] [ChartedSpace H' P]
+
+/-- A time-dependent field jointly `C^n` on `T × U` restricts to a jointly `C^n` field of the
+open submanifold `U` for the same parameters. The parameter space `P` can be any charted space,
+including an open time interval, and `T` need not be open in `P`. -/
+theorem _root_.ContMDiffOn.contMDiffOn_timeDependentField_opens {n : ℕ∞ω} {T : Set P}
+    {X : P → (x : M) → TangentSpace I x}
+    (hX : ContMDiffOn (J.prod I) I.tangent n
+      (fun p : P × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (T ×ˢ (U : Set M))) :
+    ContMDiffOn (J.prod I) I.tangent n
+      (fun p : P × U ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I U)) (T ×ˢ univ) := fun p hp ↦
+  Manifold.contMDiffWithinAt_tangentBundle_opens_iff.2
+    (hX.comp (s := T ×ˢ (univ : Set U)) (contMDiff_id.prodMap contMDiff_subtypeVal).contMDiffOn
+      (fun q hq ↦ ⟨hq.1, q.2.property⟩) p hp)
+
+/-- **A time-dependent vector field jointly `C^n` on `P × U` restricts to a jointly `C^n` field
+on the open submanifold `U`.** -/
+theorem _root_.ContMDiffOn.contMDiff_timeDependentField_opens {n : ℕ∞ω}
+    {X : P → (x : M) → TangentSpace I x}
+    (hX : ContMDiffOn (J.prod I) I.tangent n
+      (fun p : P × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (univ ×ˢ (U : Set M))) :
+    ContMDiff (J.prod I) I.tangent n
+      (fun p : P × U ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I U)) := by
+  simpa only [univ_prod_univ, contMDiffOn_univ] using hX.contMDiffOn_timeDependentField_opens
+
+/-- **Joint regularity of a parameterized vector field can be checked on an open submanifold.**
+Suppose that for each parameter in a neighborhood `T` of `t₀`, the field `X` agrees on `U` with
+the image of `Y` under the tangent map of the inclusion `U → M`. If `Y` is jointly `C^n` on
+`T × U`, then `X` is jointly `C^n` at `(t₀, x₀)` for every `x₀ ∈ U`. -/
+theorem _root_.ContMDiffOn.contMDiffAt_timeDependentField_of_opens {n : ℕ∞ω}
+    {X : P → (x : M) → TangentSpace I x}
+    {Y : P → (x : U) → TangentSpace I x} {T : Set P}
+    (hY : ContMDiffOn (J.prod I) I.tangent n
+      (fun q : P × U ↦ (⟨q.2, Y q.1 q.2⟩ : TangentBundle I U)) (T ×ˢ univ))
+    (hXY : ∀ t ∈ T, ∀ x : U, X t x = mfderiv I I (Subtype.val : U → M) x (Y t x))
+    {t₀ : P} (hT : T ∈ 𝓝 t₀) {x₀ : M} (hx₀ : x₀ ∈ U) :
+    ContMDiffAt (J.prod I) I.tangent n
+      (fun p : P × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (t₀, x₀) := by
+  have hi := isLocalDiffeomorph_subtype_val (I := I) (n := n) (U := U) ⟨x₀, hx₀⟩
+  refine (hi.contMDiffAt_comp_prodMap_iff le_rfl).1 ?_
+  refine Manifold.contMDiffAt_tangentBundle_opens_iff.1 ?_
+  refine (hY.congr ?_).contMDiffAt (prod_mem_nhds hT univ_mem)
+  intro q hq
+  exact congrArg (fun v : E ↦ (⟨q.2, v⟩ : TangentBundle I U))
+    ((hXY q.1 hq.1 q.2).trans (Manifold.mfderiv_subtype_val_apply q.2 _))
+
+end TauCeti

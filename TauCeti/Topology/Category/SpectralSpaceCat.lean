@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ConcreteCategory.Basic
+public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.Spectral.Basic
 public import Mathlib.Topology.Spectral.Hom
 
@@ -22,6 +23,9 @@ Spectral maps, rather than all continuous maps, are the morphisms because these 
 that pull quasi-compact open sets back to quasi-compact open sets: this is what makes the lattice
 of quasi-compact open sets a contravariant functor, under which the category is dual to bounded
 distributive lattices (Stone duality for spectral spaces).
+
+A homeomorphism of spectral spaces and its inverse are spectral, so it is an isomorphism in this
+category (`TauCeti.SpectralSpaceCat.isoOfHomeo`).
 -/
 
 public section
@@ -128,6 +132,66 @@ theorem coe_id {X : SpectralSpaceCat.{u}} : (𝟙 X : X → X) = id :=
 theorem coe_comp {X Y Z : SpectralSpaceCat.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} :
     (f ≫ g : X → Z) = g ∘ f :=
   rfl
+
+/-- A homeomorphism of spectral spaces is an isomorphism in the category of spectral spaces. -/
+def isoOfHomeo {X Y : SpectralSpaceCat.{u}} (e : X ≃ₜ Y) : X ≅ Y where
+  hom := ofHom ⟨e, e.isProperMap.isSpectralMap⟩
+  inv := ofHom ⟨e.symm, e.symm.isProperMap.isSpectralMap⟩
+  hom_inv_id := ConcreteCategory.hom_ext _ _ e.symm_apply_apply
+  inv_hom_id := ConcreteCategory.hom_ext _ _ e.apply_symm_apply
+
+@[simp]
+theorem isoOfHomeo_hom_apply {X Y : SpectralSpaceCat.{u}} (e : X ≃ₜ Y) (x : X) :
+    (isoOfHomeo e).hom x = e x :=
+  (rfl)
+
+@[simp]
+theorem isoOfHomeo_inv_apply {X Y : SpectralSpaceCat.{u}} (e : X ≃ₜ Y) (y : Y) :
+    (isoOfHomeo e).inv y = e.symm y :=
+  (rfl)
+
+/-- Forget that a spectral space is spectral and that its morphisms preserve compact opens
+under inverse image. -/
+-- Expose the object and map so that topological limits use the original carriers.
+@[expose, simps]
+def toTopCat : SpectralSpaceCat.{u} ⥤ TopCat.{u} where
+  obj X := TopCat.of X
+  map f := TopCat.ofHom f.hom.toContinuousMap
+
+/-- Forgetting to topological spaces does not change the underlying function. -/
+theorem coe_toTopCat_map {X Y : SpectralSpaceCat.{u}} (f : X ⟶ Y) :
+    ⇑(toTopCat.map f) = f := (rfl)
+
+/-- A spectral map is determined by the underlying continuous map. -/
+instance : toTopCat.{u}.Faithful where
+  map_injective {X Y} f g h := by
+    refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
+    exact ConcreteCategory.congr_hom h x
+
+/-- The underlying topological space of a spectral space is spectral. -/
+instance (X : SpectralSpaceCat.{u}) : SpectralSpace (toTopCat.obj X) :=
+  inferInstanceAs (SpectralSpace X)
+
+/-- The underlying continuous map of a spectral map is spectral. -/
+theorem isSpectralMap_toTopCat_map {X Y : SpectralSpaceCat.{u}} (f : X ⟶ Y) :
+    IsSpectralMap (toTopCat.map f) := by
+  rw [coe_toTopCat_map]
+  exact f.hom.spectral'
+
+section
+
+variable {J : Type*} [Category* J] (F : J ⥤ SpectralSpaceCat.{u})
+
+/-- The diagram underlying a diagram of spectral spaces consists of spectral spaces. -/
+instance (i : J) : SpectralSpace ((F ⋙ toTopCat).obj i) :=
+  inferInstanceAs (SpectralSpace (toTopCat.obj (F.obj i)))
+
+/-- The underlying diagram has spectral transition maps. -/
+theorem isSpectralMap_comp_toTopCat_map {i j : J} (a : i ⟶ j) :
+    IsSpectralMap ((F ⋙ toTopCat).map a) :=
+  isSpectralMap_toTopCat_map (F.map a)
+
+end
 
 end SpectralSpaceCat
 

@@ -68,6 +68,8 @@ type in `Type`.
   homeomorphic to `E / L`.
 * `AddSubgroup.firstHomologyEquivOfHomeomorph_loopClass`: the period displacement of a loop in `X`
   written through the homeomorphism.
+* `AddSubgroup.firstHomologyEquivOfHomeomorph_singularHomologyMap_of_mk`: naturality in continuous
+  maps induced by lattice-preserving maps.
 
 ## References
 
@@ -357,6 +359,32 @@ theorem firstHomologyEquivOfHomeomorph_loopClass (e : AddAction.orbitRel.Quotien
       Γ 1 - Γ 0 :=
   L.firstHomologyEquivOfHomotopyEquiv_loopClass e.toHomotopyEquiv γ Γ fun t ↦
     (e.eq_symm_apply.2 (hΓ t)).symm
+
+/-- **Naturality.** Let `e : E / L ≃ₜ X` and `e' : E' / L' ≃ₜ X'` be homeomorphisms, and let
+`ψ : X → X'` be a continuous map and `f : E → E'` a continuous additive map with
+`ψ (e [v]) = e' [f v]`. On first homology, `ψ` acts as the restriction of `f` to the lattices. -/
+theorem firstHomologyEquivOfHomeomorph_singularHomologyMap_of_mk
+    (e : AddAction.orbitRel.Quotient L E ≃ₜ X) {E' : Type} [AddCommGroup E'] [TopologicalSpace E']
+    [IsTopologicalAddGroup E'] [SimplyConnectedSpace E'] (L' : AddSubgroup E') [DiscreteTopology L']
+    {X' : Type} [TopologicalSpace X'] (e' : AddAction.orbitRel.Quotient L' E' ≃ₜ X')
+    (f : E →+ E') (hf : Continuous f) (ψ : C(X, X'))
+    (hψ : ∀ v, ψ (e (_root_.Quotient.mk _ v)) =
+      e' (_root_.Quotient.mk (AddAction.orbitRel L' E') (f v)))
+    (c : ((singularChains ℤ).obj (TopCat.of X)).homology 1) :
+    (L'.firstHomologyEquivOfHomeomorph e' (ContinuousMap.singularHomologyMap ℤ 1 ψ c) : E') =
+      f (L.firstHomologyEquivOfHomeomorph e c) := by
+  -- Read `ψ` on the orbit spaces, where it is induced by `f`.
+  let φ : C(AddAction.orbitRel.Quotient L E, AddAction.orbitRel.Quotient L' E') :=
+    e'.symm.toContinuousMap.comp (ψ.comp e.toContinuousMap)
+  have hφ (v : E) : φ (_root_.Quotient.mk _ v) =
+      _root_.Quotient.mk (AddAction.orbitRel L' E') (f v) := by
+    simp [φ, hψ]
+  have hcomp : e'.symm.toContinuousMap.comp ψ = φ.comp e.symm.toContinuousMap := by
+    ext x
+    simp [φ]
+  rw [firstHomologyEquivOfHomeomorph_apply, firstHomologyEquivOfHomeomorph_apply,
+    ← ContinuousMap.singularHomologyMap_comp, hcomp, ContinuousMap.singularHomologyMap_comp]
+  exact L.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap L' f hf φ hφ _
 
 end Homeomorph
 

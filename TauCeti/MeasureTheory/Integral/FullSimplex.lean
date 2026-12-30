@@ -40,6 +40,7 @@ These are the scalar computations behind Stokes' theorem on the standard simplex
 ## Main results
 
 * `TauCeti.volume_real_fullSimplex_zero`: `Δ⁰` has real volume `1`.
+* `TauCeti.volume_real_fullSimplex_pos`: `Δᵖ` has positive real volume.
 * `TauCeti.volume_fullSimplex_diff_interior`: the points of `Δᵖ` outside its interior form a null
   set.
 * `TauCeti.setIntegral_fullSimplex_eq_iterated`: the integral over `Δᵖ⁺¹` of a function integrable
@@ -69,6 +70,12 @@ namespace TauCeti
 theorem volume_real_fullSimplex_zero : volume.real (fullSimplex 0) = 1 := by
   rw [fullSimplex_zero_eq_univ, volume_euclideanSpace_eq_dirac]
   simp
+
+/-- The standard simplex has positive real volume. -/
+theorem volume_real_fullSimplex_pos (p : ℕ) : 0 < volume.real (fullSimplex p) :=
+  ENNReal.toReal_pos
+    (Measure.measure_pos_of_nonempty_interior _ (nonempty_interior_fullSimplex p)).ne'
+    (isCompact_fullSimplex p).measure_lt_top.ne
 
 /-- The points of the standard simplex outside its interior form a null set. -/
 theorem volume_fullSimplex_diff_interior (p : ℕ) :

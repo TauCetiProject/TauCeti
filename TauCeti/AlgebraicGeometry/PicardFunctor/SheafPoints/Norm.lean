@@ -7,8 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Norm.Pullback
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.Algebra.Group.Coprime
+import TauCeti.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Picard
+import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import TauCeti.CategoryTheory.Sites.Whiskering
 
@@ -35,7 +38,12 @@ extension `L/k` need not be separable.
 
 Consequently the cokernel of `Pic(X) → Pic_{X/k}(k)` is killed by the degree of every finite
 extension over which `X` acquires a rational point
-(`TauCeti.AlgebraicGeometry.picardSheafPoints.finrank_smul_mem_range_ofLineBundleClass`). If `X`
+(`TauCeti.AlgebraicGeometry.picardSheafPoints.finrank_smul_mem_range_ofLineBundleClass`). In
+particular, if `X` is universally closed, quasi-separated and geometrically integral over `k`, the
+residue degree `[κ(x) : k]` of every point `x` kills it, since `X` acquires the rational point
+`Spec κ(x) ⟶ X_{κ(x)}`
+(`TauCeti.AlgebraicGeometry.picardSheafPoints.residueDegree_smul_mem_range_ofLineBundleClass`;
+the residue degree is `0` when `κ(x)` is infinite over `k`). If `X`
 has rational points over two finite extensions of coprime degrees, then every `k`-rational
 divisor class is the class of a line bundle on `X`
 (`TauCeti.AlgebraicGeometry.picardSheafPoints.ofLineBundleClass_surjective_of_coprime`). For
@@ -191,6 +199,31 @@ theorem finrank_smul_mem_range_ofLineBundleClass
       (Over.homMk g (Category.comp_id g) : Over.mk g ⟶ Over.mk (𝟙 _)).op c)
   exact ⟨_, ofLineBundleClass_norm_eq_finrank_smul f σ hσ c _
     (relativePicardToFppfSheaf_app_mk_relativePicardFppfSheafObjMulEquivOfSection f _ σ hσ c')⟩
+
+/-- **The residue degree of a point kills the cokernel of `Pic(X) → Pic_{X/k}(k)`.** Let `X` be
+universally closed, quasi-separated and geometrically integral over `k`, for instance proper and
+geometrically integral, and let `x` be a point of `X`. Then for every
+`k`-rational divisor class `c ∈ Pic_{X/k}(k)`, the multiple `[κ(x) : k] • c` is the class of a
+line bundle on `X`, the norm of a line bundle on `X_{κ(x)}`, where `X` acquires a rational point.
+The residue degree is `0` when `κ(x)` is infinite over `k`. -/
+theorem residueDegree_smul_mem_range_ofLineBundleClass [UniversallyClosed f] [QuasiSeparated f]
+    [GeometricallyIntegral f] (x : X) (c : picardSheafPoints f) :
+    f.residueDegree x • c ∈ (ofLineBundleClass f).range := by
+  let : X.Over (Spec (.of k)) := ⟨f⟩
+  by_cases h : f.residueDegree x = 0
+  · rw [h, zero_smul]
+    exact zero_mem _
+  -- Over the residue field `κ(x)`, finite over `k`, the point `x` is a rational point of `X_κ(x)`.
+  have hx : f.residueDegree x = Module.finrank k (X.residueField x) :=
+    X.residueDegree_over_eq_finrank x
+  have : FiniteDimensional k (X.residueField x) := Module.finite_of_finrank_pos (by omega)
+  have hg : X.fromSpecResidueField x ≫ f =
+      Spec.map (CommRingCat.ofHom (algebraMap k (X.residueField x))) :=
+    X.fromSpecResidueField_comp_over (k := k) x
+  rw [hx]
+  exact finrank_smul_mem_range_ofLineBundleClass (L := X.residueField x) f
+    (pullback.lift (𝟙 _) (X.fromSpecResidueField x) (by rw [Category.id_comp, hg]))
+    (pullback.lift_fst _ _ _) c
 
 /-- **Rational points over extensions of coprime degrees.** If `X` acquires rational points over
 two finite field extensions `L₁/k` and `L₂/k` of coprime degrees, with each `X_{Lᵢ}` integral,

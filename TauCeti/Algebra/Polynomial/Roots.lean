@@ -94,10 +94,12 @@ large `k` forces `t(k) = 0` for large `k` when `p ≠ 0`
 
 For a predicate `P` on an integral domain `R` and `p : R[X]`, `Polynomial.rootsFactor P p` is the
 product of the linear factors `X - C a` over the roots `a` of `p` that satisfy `P`, counted with
-multiplicity. It is monic (`Polynomial.monic_rootsFactor`), it divides `p`
-(`Polynomial.rootsFactor_dvd`), its roots are exactly the roots of `p` satisfying `P`
+multiplicity. It is monic (`Polynomial.monic_rootsFactor`), it splits
+(`Polynomial.splits_rootsFactor`), it divides `p` (`Polynomial.rootsFactor_dvd`), its roots are
+exactly the roots of `p` satisfying `P`
 (`Polynomial.roots_rootsFactor`), and its degree is their number
-(`Polynomial.natDegree_rootsFactor`). The roots of its cofactor in `p` are the remaining roots
+(`Polynomial.natDegree_rootsFactor`). It turns powers into powers
+(`Polynomial.rootsFactor_pow`). The roots of its cofactor in `p` are the remaining roots
 (`Polynomial.roots_of_eq_rootsFactor_mul`), it is coprime to `B` exactly when `B` takes unit
 values at its roots (`Polynomial.isCoprime_rootsFactor_iff`), so over a field factors for
 predicates disjoint on the common roots are coprime
@@ -622,6 +624,13 @@ theorem rootsFactor_ne_zero : rootsFactor P p ≠ 0 :=
 theorem roots_rootsFactor : (rootsFactor P p).roots = p.roots.filter P :=
   roots_multiset_prod_X_sub_C _
 
+/-- The factor `rootsFactor P p` is a product of linear factors, so it splits. -/
+@[simp, aesop safe apply]
+theorem splits_rootsFactor : (rootsFactor P p).Splits :=
+  Splits.multisetProd fun f hf ↦ by
+    obtain ⟨a, -, rfl⟩ := Multiset.mem_map.1 hf
+    exact Splits.X_sub_C a
+
 /-- The points where `rootsFactor P p` vanishes are the roots of `p` satisfying `P`. -/
 theorem isRoot_rootsFactor_iff {a : R} : (rootsFactor P p).IsRoot a ↔ a ∈ p.roots ∧ P a := by
   rw [← mem_roots (rootsFactor_ne_zero P p), roots_rootsFactor, Multiset.mem_filter]
@@ -633,6 +642,12 @@ theorem natDegree_rootsFactor :
 theorem rootsFactor_dvd : rootsFactor P p ∣ p :=
   (Multiset.prod_dvd_prod_of_le (Multiset.map_le_map (Multiset.filter_le _ _))).trans
     (prod_multiset_X_sub_C_dvd p)
+
+/-- The factor of `p ^ n` for the roots satisfying `P` is the `n`-th power of that of `p`. -/
+@[simp]
+theorem rootsFactor_pow (n : ℕ) : rootsFactor P (p ^ n) = rootsFactor P p ^ n := by
+  rw [rootsFactor_def, rootsFactor_def, roots_pow, Multiset.filter_nsmul, Multiset.map_nsmul,
+    Multiset.prod_nsmul]
 
 end RootsFactor
 

@@ -11,8 +11,10 @@ public import Mathlib.FieldTheory.NormalizedTrace
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Discriminant
 public import Mathlib.RingTheory.Trace.Basic
+public import TauCeti.FieldTheory.IntermediateField.Adjoin.RestrictScalars
 import TauCeti.FieldTheory.Minpoly
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
 import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
@@ -42,6 +44,8 @@ This file collects reusable trace facts for field extensions.
   has some `y` with `Tr (x * y) ≠ 0`.
 * `TauCeti.trace_adjoin_simple_of_minpoly_mem_lifts`: field trace commutes with the descent of a
   simple extension when the minimal polynomial lifts to the smaller field.
+* `TauCeti.coe_trace_adjoin_simple_eq_of_coeff_minpoly_mem`: the same descent for intermediate
+  fields `k ≤ F` of an ambient field, comparing the traces of `F⟮x⟯ / F` and `k⟮x⟯ / k`.
 * `TauCeti.Algebra.normalizedTrace_eq_of_equiv_equiv`: normalized trace equivariance for commuting
   field isomorphisms.
 * `IntermediateField.normalizedTrace_algEquiv_apply_of_map_le`: equivariance for automorphisms
@@ -274,6 +278,44 @@ theorem trace_adjoin_simple_of_minpoly_mem_lifts {x : E}
     rw [TauCeti.Algebra.trace_eq_zero_of_not_finite hnF,
       TauCeti.Algebra.trace_eq_zero_of_not_finite hnk]
     simp
+
+/-- **Trace descent inside an ambient field.** Let `k ≤ F` be intermediate fields of `Ω`. If the
+minimal polynomial of `x` over `F` has its coefficients in `k`, then the trace of `F⟮x⟯` over `F`
+restricts on `k⟮x⟯` to the trace of `k⟮x⟯` over `k`. -/
+theorem coe_trace_adjoin_simple_eq_of_coeff_minpoly_mem {K Ω : Type*} [Field K] [Field Ω]
+    [Algebra K Ω] {k F : IntermediateField K Ω} (hkF : k ≤ F) {x : Ω}
+    (h : ∀ n, ((minpoly F x).coeff n : Ω) ∈ k) (y : k⟮x⟯) :
+    ((Algebra.trace F F⟮x⟯
+        ⟨y, IntermediateField.restrictScalars_adjoin_le_of_le hkF {x} y.property⟩ : F) : Ω) =
+      (Algebra.trace k k⟮x⟯ y : Ω) := by
+  have hy : (y : Ω) ∈ F⟮x⟯ := IntermediateField.restrictScalars_adjoin_le_of_le hkF {x} y.property
+  set B := F⟮x⟯
+  let : Algebra k F := (inclusion hkF).toAlgebra
+  let : Algebra k B := ((algebraMap F B).comp (algebraMap k F)).toAlgebra
+  have : IsScalarTower k F B := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower k B Ω := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have hlift : minpoly F (AdjoinSimple.gen F x) ∈ lifts (algebraMap k F) := by
+    rw [minpoly_gen, lifts_iff_coeff_lifts]
+    exact fun n ↦ ⟨⟨_, h n⟩, rfl⟩
+  -- Transport `k⟮gen⟯ ⊆ F⟮x⟯` to `k⟮x⟯ ⊆ Ω` along the inclusion `F⟮x⟯ → Ω`.
+  have hmap : (k⟮AdjoinSimple.gen F x⟯).map (IsScalarTower.toAlgHom k B Ω) = k⟮x⟯ := by
+    rw [adjoin_map, Set.image_singleton, IsScalarTower.toAlgHom_apply,
+      AdjoinSimple.algebraMap_gen]
+  let e : k⟮AdjoinSimple.gen F x⟯ ≃ₐ[k] k⟮x⟯ :=
+    (equivMap _ (IsScalarTower.toAlgHom k B Ω)).trans (equivOfEq hmap)
+  have hb : (⟨y, hy⟩ : B) ∈ k⟮AdjoinSimple.gen F x⟯ := by
+    have hy' : (y : Ω) ∈ (k⟮AdjoinSimple.gen F x⟯).map (IsScalarTower.toAlgHom k B Ω) := by
+      rw [hmap]
+      exact y.property
+    obtain ⟨w, hw, hwy⟩ := (mem_map _).1 hy'
+    rwa [show w = (⟨y, hy⟩ : B) from Subtype.ext hwy] at hw
+  have key := trace_adjoin_simple_of_minpoly_mem_lifts (adjoin_adjoinSimple_gen_eq_top x) hlift
+    ⟨_, hb⟩
+  have htr := Algebra.trace_eq_of_algEquiv e ⟨_, hb⟩
+  -- `e` acts on underlying elements of `Ω` as the identity.
+  rw [show e ⟨_, hb⟩ = y from Subtype.ext rfl] at htr
+  rw [htr]
+  exact congrArg Subtype.val key
 
 end SimpleBaseChange
 

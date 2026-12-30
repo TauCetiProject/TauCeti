@@ -201,9 +201,8 @@ theorem stoppedProcess_singleJump [Nonempty ι] (S τ : Ω → WithTop ι) (ξ :
     stoppedProcess (singleJump S ξ) τ = singleJump S ({ω | S ω ≤ τ ω}.indicator ξ) := by
   classical
   ext t ω
-  have hmin : min (t : WithTop ι) (τ ω) ≠ ⊤ := by simp
-  rw [stoppedProcess_apply, singleJump_apply, singleJump_apply, WithTop.untopA_eq_untop hmin,
-    WithTop.coe_untop, indicator_apply]
+  rw [stoppedProcess_apply, singleJump_apply, singleJump_apply, WithTop.coe_untopA_min,
+    indicator_apply]
   simp only [le_min_iff, mem_ofPred_eq, ite_and]
 
 /-- Stopping a single-jump process at a random time `τ`, and killing it where `τ = ⊥`, keeps the

@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteType
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Exact
 
 /-!
 # Quotients, images, and tensor products of modules of finite type
@@ -60,7 +60,13 @@ theorem isFiniteType_of_epi {M N : X.Modules} (p : M ⟶ N) [Epi p] [M.IsFiniteT
       X := q.X
       coversTop := q.coversTop
       generators := fun i ↦
-        have := epi_overFunctor_map p (q.X i)
+        -- Supply `PreservesFiniteColimits` for `overFunctor.{u}` explicitly so instance search
+        -- derives `PreservesEpimorphisms`; `X.Modules` is a `def` over
+        -- `SheafOfModules X.ringCatSheaf` whose category instance agrees only by unfolding,
+        -- so `Epi p` is restated in `SheafOfModules X.ringCatSheaf`.
+        have := SheafOfModules.preservesFiniteColimits_overFunctor.{u} (R := X.ringCatSheaf) (q.X i)
+        have : @Epi (SheafOfModules X.ringCatSheaf) _ M N p := ‹Epi p›
+        have := (SheafOfModules.overFunctor.{u} X.ringCatSheaf (q.X i)).map_epi p
         (q.generators i).ofEpi ((SheafOfModules.overFunctor.{u} _ (q.X i)).map p) }
   have hq' : q'.IsFiniteType := by
     constructor

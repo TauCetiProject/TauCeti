@@ -12,8 +12,8 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Conti
 /-!
 # The holonomy maps of the flat moduli spaces for the weak Whitney topology
 
-Let `P → B` be a smooth principal `G`-bundle over a finite-dimensional Hausdorff manifold without
-boundary. The connection forms on `P` carry the weak Whitney topology, the topology of uniform
+Let `P → B` be a smooth principal `G`-bundle with finite-dimensional base and group models.
+The connection forms on `P` carry the weak Whitney topology, the topology of uniform
 convergence of all derivatives on compact sets. Let `x₀` be a point of `P` over `b`.
 
 The value of a form at a tangent vector is jointly continuous in the form and the vector for this
@@ -23,7 +23,10 @@ topologies with this property, in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge.Continuity`, apply. This
 file records them for the weak Whitney topology.
 
-**Holonomy on the space of connections.** The holonomy along a fixed `C³` loop is a continuous
+The fixed-path results allow corners in both models. For the flat holonomy representation and
+the moduli spaces we assume both models are boundaryless.
+
+**Holonomy on the space of connections.** The holonomy along a fixed `C³` path is a continuous
 function of the connection form (`TauCeti.PrincipalBundle.continuous_holonomy_connectionForms`).
 
 **Flat connections.** The holonomy representation `hol_{x₀}(A) : π₁(B, b) →* G` of a flat
@@ -38,8 +41,8 @@ are continuous for the quotient topologies. Over a connected base they are injec
 (`TauCeti.PrincipalBundle.framedFlatModuliHolonomy_injective`,
 `TauCeti.PrincipalBundle.flatModuliHolonomy_injective`). Therefore the framed moduli space is
 Hausdorff, and so is the unbased moduli space when `G` is compact, because then the space of
-conjugacy classes of representations is Hausdorff. Over a compact connected base the inverse maps,
-from the images of the holonomy maps to the moduli spaces, are continuous too
+conjugacy classes of representations is Hausdorff. Over a compact connected Hausdorff base,
+the inverse maps from the images of the holonomy maps to the moduli spaces are continuous too
 (`TauCeti.PrincipalBundle.isOpenEmbedding_framedFlatModuliHolonomy`,
 `TauCeti.PrincipalBundle.isOpenEmbedding_flatModuliHolonomy`).
 
@@ -47,15 +50,15 @@ from the images of the holonomy maps to the moduli spaces, are continuous too
 
 * `TauCeti.PrincipalBundle.continuous_horizontalLift_connectionForms` and
   `TauCeti.PrincipalBundle.continuous_holonomy_connectionForms`: parallel transport and holonomy
-  along a fixed path are continuous on the space of connections.
+  along a fixed `C³` path are continuous on the space of connections.
 * `TauCeti.PrincipalBundle.continuous_flatHolonomy`: the holonomy representation depends
   continuously on the flat connection.
 * `TauCeti.PrincipalBundle.continuous_framedFlatModuliHolonomy_weakWhitney` and
   `TauCeti.PrincipalBundle.continuous_flatModuliHolonomy_weakWhitney`: the holonomy maps of
   the framed and the unbased moduli space are continuous.
 * `TauCeti.PrincipalBundle.t2Space_framedFlatModuli_weakWhitney` and
-  `TauCeti.PrincipalBundle.t2Space_flatModuli`: the framed moduli space, and for compact `G` the
-  unbased moduli space, are Hausdorff.
+  `TauCeti.PrincipalBundle.t2Space_flatModuli`: over a connected base the framed moduli space is
+  Hausdorff, and so is the unbased moduli space for compact `G`.
 
 ## References
 
@@ -83,7 +86,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [T2Space G] [ChartedSpace HG G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -92,12 +95,12 @@ variable {B G : Type*}
 
 section Path
 
-variable [BoundarylessManifold IG G] {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P}
+variable {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P}
 
 /-- **Parallel transport along a `C³` path is continuous on the space of connections**, for the weak
 Whitney topology. -/
 theorem continuous_horizontalLift_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ)
-    (hp : proj G P p = γ s) (t : ℝ) :
+    (t : ℝ) :
     Continuous fun A : connectionForms G P IB IG ↦
       horizontalLift (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s p t := by
   have := FiniteDimensional.proper_real (EB × EG)
@@ -105,12 +108,11 @@ theorem continuous_horizontalLift_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ
   exact continuous_horizontalLift_of_continuous_apply
     (fun A ↦ mem_connectionForms_iff.1 A.property)
     (SmoothForm.continuous_eval_weakWhitney.comp (continuous_subtypeVal.prodMap continuous_id))
-    hγ hp t
+    hγ t
 
-/-- **Holonomy along a `C³` loop is continuous on the space of connections**, for the weak Whitney
+/-- **Holonomy along a `C³` path is continuous on the space of connections**, for the weak Whitney
 topology. -/
-theorem continuous_holonomy_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ)
-    (hp : proj G P p = γ s) (hts : γ t = γ s) :
+theorem continuous_holonomy_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) :
     Continuous fun A : connectionForms G P IB IG ↦
       holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t p := by
   have := FiniteDimensional.proper_real (EB × EG)
@@ -118,7 +120,7 @@ theorem continuous_holonomy_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3
   exact continuous_holonomy_of_continuous_apply
     (fun A ↦ mem_connectionForms_iff.1 A.property)
     (SmoothForm.continuous_eval_weakWhitney.comp (continuous_subtypeVal.prodMap continuous_id))
-    hγ hp hts
+    hγ
 
 end Path
 
@@ -126,7 +128,6 @@ end Path
 
 variable [IB.Boundaryless] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
 
-omit [T2Space G] in
 /-- For the weak Whitney topology, the value of a flat connection form on a tangent vector is
 jointly continuous in both. -/
 theorem continuous_flatConnectionForms_apply_weakWhitney
@@ -136,8 +137,6 @@ theorem continuous_flatConnectionForms_apply_weakWhitney
       (q.1 : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val q.2.proj ![q.2.snd] := by
   have := FiniteDimensional.proper_real (EB × EG)
   exact SmoothForm.continuous_eval_weakWhitney.comp (continuous_subtypeVal.prodMap continuous_id)
-
-variable [T2Space B]
 
 /-- **The holonomy representation depends continuously on the flat connection**, for the weak
 Whitney topology on connections and pointwise convergence on `Hom(π₁(B, b), G)`. -/
@@ -185,7 +184,8 @@ instance t2Space_flatModuli [CompactSpace G] (hβ : ∀ a b : GroupLieAlgebra IG
       ⟨fun _ _ ↦ SmoothForm.tangentBundleMap_injective <|
         ContMDiffMap.ext fun v ↦ isEmptyElim v.proj⟩
     infer_instance
-  · have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
+  · have : T2Space G := IG.t2Space_of_lieGroup ∞
+    have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
     exact .of_injective_continuous (flatModuliHolonomy_injective hβ rfl)
       (continuous_flatModuliHolonomy_weakWhitney hβ (x₀ := x₀) rfl)
 

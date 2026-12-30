@@ -5,18 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Lp.lpSpace
+public import TauCeti.Topology.Algebra.Module.ClosedSubmodule
+import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
-# Bounded real functions and Blackwell's sufficient conditions
+# Bounded families, bounded real functions and Blackwell's sufficient conditions
 
 The Banach space `TauCeti.BoundedFn ι` of bounded real functions on `ι` with the sup norm is
 Mathlib's `lp (fun _ : ι ↦ ℝ) ∞`. Adding `c • 1` to such a function raises each of its values by
 the constant `c` (`lp.infty_coeFn_add_smul_one`). The absolute value of each value is at most the
 sup norm (`lp.infty_abs_apply_le_norm`), so the values are bounded above
-(`lp.infty_bddAbove_range`). A separable subset of `TauCeti.BoundedFn T` is normed by countably
-many coordinates (`TauCeti.BoundedFn.exists_countable_norm_sub_le_of_isSeparable`): on it the
+(`lp.infty_bddAbove_range`), and every nonnegative real below the sup norm is exceeded by the
+absolute value of some value (`lp.exists_lt_norm_apply`, for bounded families in normed groups). A
+separable subset of
+`TauCeti.BoundedFn T` is normed by countably many coordinates
+(`TauCeti.BoundedFn.exists_countable_norm_sub_le_of_isSeparable`): on it the
 supremum norm of a difference is the supremum of `|z t - w t|` over a fixed countable set of
 coordinates, and the extended norm of each element is the supremum of `‖z t‖ₑ` over such a set
 (`TauCeti.BoundedFn.exists_countable_eNorm_eq_iSup_of_isSeparable`).
@@ -40,6 +48,22 @@ limit of the suprema over finite subfamilies
 (`TauCeti.BoundedFn.tendsto_iSupAbs_finset_of_totallyBounded`). These facts give the strong
 measurability of coordinatewise running maxima of `ℓ^∞`-valued processes.
 
+For any `ρ : T → T → ℝ`, `TauCeti.BoundedFn.uniformContinuousSubmodule ρ` is the closed linear
+subspace `UC(T, ρ)` of elements of `ℓ^∞(T)` that are uniformly continuous with respect to `ρ`.
+It is monotone in `ρ` (`TauCeti.BoundedFn.uniformContinuousSubmodule_mono`), coincides with
+uniform continuity when `ρ = dist` (`TauCeti.BoundedFn.mem_uniformContinuousSubmodule_dist_iff`),
+and is separable whenever `(T, ρ)` is totally bounded
+(`TauCeti.BoundedFn.isSeparable_uniformContinuousSubmodule`). For any finite
+type `ι` and map `π : T → ι`, `TauCeti.BoundedFn.precompCLM π` is the continuous linear
+precomposition map `(ι → ℝ) →L[ℝ] ℓ^∞(T)`. On any
+totally bounded subset `K ⊆ ℓ^∞(T)`, finitely many coordinates approximate every coordinate
+simultaneously (`TauCeti.BoundedFn.exists_finset_forall_abs_sub_lt_of_totallyBounded`).
+
+For a family of normed rings `B i`, the sup norm on Mathlib's ring `lp B ∞` of bounded families is
+power-multiplicative when the norm of each `B i` is (`lp.isPowMul_norm_infty`), and it is
+ultrametric when the norm of each `B i` is. A pointwise bounded family of algebra homomorphisms
+`C → B i` is an algebra homomorphism `C → lp B ∞` (`lp.piAlgHom`).
+
 ## References
 
 * D. Blackwell, *Discounted dynamic programming*, Ann. Math. Statist. **36** (1965), 226–235,
@@ -57,6 +81,59 @@ real families with exponent `∞`. -/
 abbrev BoundedFn (ι : Type*) : Type _ := lp (fun _ : ι ↦ ℝ) ∞
 
 end TauCeti
+
+namespace lp
+
+section BoundedFamilies
+
+variable {ι : Type*}
+
+/-- The sup norm on the bounded families in ultrametric normed groups is ultrametric. -/
+instance isUltrametricDist_infty {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+    [∀ i, IsUltrametricDist (E i)] : IsUltrametricDist (lp E ∞) :=
+  IsUltrametricDist.isUltrametricDist_of_forall_norm_add_le_max_norm fun x y ↦
+    norm_le_of_forall_le (le_max_of_le_left (norm_nonneg x)) fun i ↦
+      (IsUltrametricDist.norm_add_le_max (x i) (y i)).trans <|
+        max_le_max (norm_apply_le_norm ENNReal.top_ne_zero x i)
+          (norm_apply_le_norm ENNReal.top_ne_zero y i)
+
+/-- A bounded family in normed groups has members of norm greater than any `c ≥ 0` below its sup
+norm. -/
+theorem exists_lt_norm_apply {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)] {v : lp E ∞} {c : ℝ}
+    (hc : 0 ≤ c) (h : c < ‖v‖) : ∃ i, c < ‖v i‖ := by
+  by_contra! h'
+  exact h.not_ge (norm_le_of_forall_le hc h')
+
+variable {B : ι → Type*} [∀ i, NormedRing (B i)] [∀ i, NormOneClass (B i)]
+
+/-- The sup norm on the bounded families in normed rings with power-multiplicative norms is
+power-multiplicative. -/
+theorem isPowMul_norm_infty (hB : ∀ i, IsPowMul (norm : B i → ℝ)) :
+    IsPowMul (norm : lp B ∞ → ℝ) := by
+  intro x n hn
+  rw [norm_eq_ciSup, norm_eq_ciSup,
+    Real.iSup_pow_of_ne_zero (fun i ↦ norm_nonneg (x i)) (Nat.one_le_iff_ne_zero.mp hn)]
+  exact iSup_congr fun i ↦ by simpa using hB i (x i) hn
+
+variable {𝕜 C : Type*} [NormedField 𝕜] [∀ i, NormedAlgebra 𝕜 (B i)] [Semiring C] [Algebra 𝕜 C]
+
+/-- A pointwise bounded family of algebra homomorphisms `C → B i`, as an algebra homomorphism
+into the algebra `lp B ∞` of bounded families. -/
+def piAlgHom (f : ∀ i, C →ₐ[𝕜] B i) (hf : ∀ c, Memℓp (fun i ↦ f i c) ∞) : C →ₐ[𝕜] lp B ∞ where
+  toFun c := ⟨fun i ↦ f i c, hf c⟩
+  map_one' := lp.ext (funext fun i ↦ map_one (f i))
+  map_mul' x y := lp.ext (funext fun i ↦ map_mul (f i) x y)
+  map_zero' := lp.ext (funext fun i ↦ map_zero (f i))
+  map_add' x y := lp.ext (funext fun i ↦ map_add (f i) x y)
+  commutes' r := lp.ext (funext fun i ↦ AlgHom.commutes (f i) r)
+
+@[simp]
+theorem piAlgHom_apply_apply (f : ∀ i, C →ₐ[𝕜] B i) (hf : ∀ c, Memℓp (fun i ↦ f i c) ∞) (c : C)
+    (i : ι) : piAlgHom f hf c i = f i c := (rfl)
+
+end BoundedFamilies
+
+end lp
 
 namespace lp
 
@@ -84,6 +161,14 @@ sup norm of their difference. -/
 theorem infty_abs_apply_sub_le_norm (v w : lp (fun _ : ι ↦ ℝ) ∞) (i : ι) :
     |v i - w i| ≤ ‖v - w‖ := by
   simpa using infty_abs_apply_le_norm (v - w) i
+
+/-- The oscillation of a bounded real function between `i` and `j` is bounded by the oscillation
+of another bounded real function plus twice the sup norm of their difference. -/
+theorem infty_abs_apply_sub_apply_le (v w : lp (fun _ : ι ↦ ℝ) ∞) (i j : ι) :
+    |v i - v j| ≤ |w i - w j| + 2 * ‖v - w‖ := by
+  have h1 : |v i - w i| ≤ ‖v - w‖ := infty_abs_apply_sub_le_norm v w i
+  have h2 : |w j - v j| ≤ ‖v - w‖ := by rw [abs_sub_comm]; exact infty_abs_apply_sub_le_norm v w j
+  linarith [abs_sub_le (v i) (w i) (v j), abs_sub_le (w i) (w j) (v j)]
 
 /-- The values of a bounded real function along a map `f` are bounded above. -/
 theorem infty_bddAbove_range_comp {κ : Type*} (v : lp (fun _ : ι ↦ ℝ) ∞) (f : κ → ι) :
@@ -404,5 +489,136 @@ theorem tendsto_iSupAbs_finset_of_totallyBounded {x : κ → BoundedFn ι}
   exact ⟨by linarith [iSupAbs_apply_nonneg (fun j : s ↦ x j) i], by linarith⟩
 
 end iSupAbs
+
+/-! ### Uniformly continuous bounded functions and finite coordinate nets -/
+
+/-- The closed linear subspace `UC(T, ρ)` of bounded real functions on `T` that are uniformly
+continuous with respect to `ρ : T → T → ℝ`. -/
+def uniformContinuousSubmodule (ρ : T → T → ℝ) : ClosedSubmodule ℝ (BoundedFn T) where
+  carrier := {z | ∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| < ε}
+  zero_mem' ε hε := ⟨1, one_pos, fun _ _ _ ↦ by simpa using hε⟩
+  add_mem' {z w} hz hw ε hε := by
+    obtain ⟨δ₁, hδ₁, hz₁⟩ := hz (ε / 2) (half_pos hε)
+    obtain ⟨δ₂, hδ₂, hw₂⟩ := hw (ε / 2) (half_pos hε)
+    refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun s t hst ↦ ?_⟩
+    have h1 := hz₁ s t (hst.trans_le (min_le_left _ _))
+    have h2 := hw₂ s t (hst.trans_le (min_le_right _ _))
+    have hsub : |(z + w) s - (z + w) t| = |(z s - z t) + (w s - w t)| := by
+      simp only [FunLike.coe_add, Pi.add_apply]; congr 1; ring
+    rw [hsub]
+    exact (abs_add_le _ _).trans_lt (by linarith)
+  smul_mem' c {z} hz ε hε := by
+    rcases eq_or_ne c 0 with rfl | hc
+    · exact ⟨1, one_pos, fun _ _ _ ↦ by simpa using hε⟩
+    obtain ⟨δ, hδ, hst⟩ := hz (ε / |c|) (div_pos hε (abs_pos.2 hc))
+    refine ⟨δ, hδ, fun s t hρ ↦ ?_⟩
+    have hsub : |(c • z) s - (c • z) t| = |c| * |z s - z t| := by
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ← mul_sub, abs_mul]
+    rw [hsub]
+    exact (mul_lt_mul_of_pos_left (hst s t hρ) (abs_pos.2 hc)).trans_eq
+      (mul_div_cancel₀ ε (abs_ne_zero.2 hc))
+  isClosed' := by
+    rw [← closure_subset_iff_isClosed]
+    intro z hz ε hε
+    obtain ⟨w, hw, hzw⟩ := Metric.mem_closure_iff.1 hz (ε / 3) (by positivity)
+    rw [dist_eq_norm] at hzw
+    obtain ⟨δ, hδ, hst⟩ := hw (ε / 3) (by positivity)
+    refine ⟨δ, hδ, fun s t hρ ↦ ?_⟩
+    linarith [lp.infty_abs_apply_sub_apply_le z w s t, hst s t hρ]
+
+/-- Membership in `TauCeti.BoundedFn.uniformContinuousSubmodule`. -/
+theorem mem_uniformContinuousSubmodule_iff {ρ : T → T → ℝ} {z : BoundedFn T} :
+    z ∈ uniformContinuousSubmodule ρ ↔ ∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| < ε :=
+  Iff.rfl
+
+/-- Equivalent characterization of `TauCeti.BoundedFn.uniformContinuousSubmodule` with non-strict
+inequality `|z s - z t| ≤ ε`. -/
+theorem mem_uniformContinuousSubmodule_iff_le {ρ : T → T → ℝ} {z : BoundedFn T} :
+    z ∈ uniformContinuousSubmodule ρ ↔ ∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| ≤ ε := by
+  rw [mem_uniformContinuousSubmodule_iff]
+  refine ⟨fun h ε hε ↦ (h ε hε).imp fun _ ⟨hδ, hst⟩ ↦ ⟨hδ, fun s t h ↦ (hst s t h).le⟩,
+    fun h ε hε ↦ ?_⟩
+  obtain ⟨δ, hδ, hst⟩ := h (ε / 2) (half_pos hε)
+  exact ⟨δ, hδ, fun s t h ↦ (hst s t h).trans_lt (half_lt_self hε)⟩
+
+/-- `UC(T, ρ)` is monotone in `ρ`. -/
+theorem uniformContinuousSubmodule_mono {ρ₁ ρ₂ : T → T → ℝ} (hρ : ∀ s t, ρ₁ s t ≤ ρ₂ s t) :
+    uniformContinuousSubmodule ρ₁ ≤ uniformContinuousSubmodule ρ₂ := fun _ hz ↦
+  mem_uniformContinuousSubmodule_iff.2 fun ε hε ↦
+    let ⟨δ, hδ, h⟩ := mem_uniformContinuousSubmodule_iff.1 hz ε hε
+    ⟨δ, hδ, fun s t hst ↦ h s t ((hρ s t).trans_lt hst)⟩
+
+/-- On a pseudometric space, `UC(T, dist)` consists of the uniformly continuous bounded
+functions. -/
+@[simp]
+theorem mem_uniformContinuousSubmodule_dist_iff [PseudoMetricSpace T] {z : BoundedFn T} :
+    z ∈ uniformContinuousSubmodule (dist : T → T → ℝ) ↔ UniformContinuous (z : T → ℝ) := by
+  simp only [mem_uniformContinuousSubmodule_iff, Metric.uniformContinuous_iff, Real.dist_eq]
+
+/-- Precomposition by `π : T → ι` as a continuous linear map `(ι → ℝ) →L[ℝ] ℓ^∞(T)` for a finite
+index type `ι`. -/
+noncomputable def precompCLM {ι : Type*} [Fintype ι] (π : T → ι) :
+    (ι → ℝ) →L[ℝ] BoundedFn T :=
+  ContinuousLinearMap.piLpInfty (fun t ↦ ContinuousLinearMap.proj (π t)) 1 fun t ↦
+    ContinuousLinearMap.opNNNorm_le_bound _ 1 fun v ↦ by
+      simpa only [ContinuousLinearMap.proj_apply, one_mul] using nnNorm_le_pi_nnNorm v (π t)
+
+/-- Evaluation of `TauCeti.BoundedFn.precompCLM`. -/
+@[simp]
+theorem precompCLM_apply {ι : Type*} [Fintype ι] (π : T → ι) (v : ι → ℝ) (t : T) :
+    precompCLM π v t = v (π t) := by
+  simp [precompCLM]
+
+/-- `TauCeti.BoundedFn.precompCLM` is non-expansive. -/
+theorem norm_precompCLM_apply_le {ι : Type*} [Fintype ι] (π : T → ι) (v : ι → ℝ) :
+    ‖precompCLM π v‖ ≤ ‖v‖ := by
+  have h : ‖precompCLM π‖₊ ≤ 1 := by
+    dsimp only [precompCLM]
+    exact ContinuousLinearMap.nnnorm_piLpInfty_le _ 1 _
+  simpa using (precompCLM π).le_of_opNorm_le (show ‖precompCLM π‖ ≤ 1 from by exact_mod_cast h) v
+
+/-- When `(T, ρ)` is totally bounded, `UC(T, ρ)` is separable in `ℓ^∞(T)`. -/
+theorem isSeparable_uniformContinuousSubmodule {ρ : T → T → ℝ}
+    (htb : ∀ δ > 0, ∃ S : Finset T, ∀ t, ∃ s ∈ S, ρ s t < δ) :
+    IsSeparable (uniformContinuousSubmodule ρ : Set (BoundedFn T)) := by
+  choose S hS using fun k : ℕ ↦ htb ((k : ℝ) + 1)⁻¹ (by positivity)
+  choose π hπS hπρ using fun k t ↦ hS k t
+  let f (k : ℕ) : (S k → ℝ) →L[ℝ] BoundedFn T :=
+    precompCLM fun t ↦ (⟨π k t, hπS k t⟩ : S k)
+  have hsep_union : IsSeparable (⋃ k : ℕ, range (f k)) :=
+    isSeparable_iUnion.2 fun k ↦ isSeparable_range (f k).continuous
+  refine hsep_union.closure.mono fun z hz ↦ Metric.mem_closure_iff.2 fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, hst⟩ :=
+    mem_uniformContinuousSubmodule_iff.1 (SetLike.mem_coe.1 hz) (ε / 2) (half_pos hε)
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt hδ
+  rw [one_div] at hk
+  refine ⟨f k fun s : S k ↦ z s.val, mem_iUnion.2 ⟨k, ⟨fun s : S k ↦ z s.val, rfl⟩⟩, ?_⟩
+  rw [dist_eq_norm]
+  refine (lp.norm_le_of_forall_le (half_pos hε).le fun t ↦ ?_).trans_lt (half_lt_self hε)
+  rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_comm]
+  simp only [f, precompCLM_apply]
+  exact (hst (π k t) t ((hπρ k t).trans hk)).le
+
+/-- A totally bounded subset `K` of `ℓ^∞(T)` induces a totally bounded oscillation structure on `T`:
+for every `δ > 0`, finitely many points `S : Finset T` approximate every `t : T` within `δ`
+uniformly over all `z ∈ K`. -/
+theorem exists_finset_forall_abs_sub_lt_of_totallyBounded {K : Set (BoundedFn T)}
+    (hK : TotallyBounded K) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ S : Finset T, ∀ t : T, ∃ s ∈ S, ∀ z ∈ K, |z s - z t| < δ := by
+  classical
+  have hequi : EquicontinuousOn (fun (t : T) (z : BoundedFn T) ↦ z t) (closure K) :=
+    (LipschitzWith.uniformEquicontinuous (fun (t : T) (z : BoundedFn T) ↦ z t) 1
+      (lp.lipschitzWith_one_eval ∞)).equicontinuous.equicontinuousOn (closure K)
+  have hKcl : IsCompact (closure K) :=
+    hK.closure.isCompact_of_isClosed isClosed_closure
+  have hpt : ∀ z ∈ closure K, TotallyBounded (range fun t : T ↦ z t) := fun z _ ↦
+    Metric.totallyBounded_range_of_dist_le (c := 0) (M := ‖z‖) fun t ↦ by
+      simpa only [Real.dist_0_eq_abs] using lp.infty_abs_apply_le_norm z t
+  obtain ⟨u, hufin, hcov⟩ := hequi.exists_finite_approx_of_isCompact hKcl hpt
+    (Metric.dist_mem_uniformity hδ)
+  refine ⟨hufin.toFinset, fun t ↦ ?_⟩
+  obtain ⟨s, hs, hst⟩ := hcov t
+  refine ⟨s, hufin.mem_toFinset.2 hs, fun z hzK ↦ ?_⟩
+  simpa only [mem_ofPred_eq, Real.dist_eq, abs_sub_comm] using hst z (subset_closure hzK)
 
 end TauCeti.BoundedFn

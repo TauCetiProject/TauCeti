@@ -51,7 +51,8 @@ input to the cup-length lower bound for the Lusternik–Schnirelmann category.
 * `TopPair.epi_singularCohomologyπ_of_nullhomotopic`: if the inclusion `A ⟶ X` is nullhomotopic,
   every positive-degree class of `X` comes from `Hⁿ(X, A)`.
 * `TauCeti.isZero_singularCohomology_of_isEmpty`: the singular cohomology of the empty space
-  vanishes.
+  vanishes, and so does that of the preimage of the empty set
+  (`TauCeti.isZero_singularCohomology_preimage_empty`).
 
 The cochain contraction follows the unmerged Tau Ceti pull request
 https://github.com/TauCetiProject/TauCeti/pull/20882.
@@ -281,5 +282,12 @@ theorem isZero_singularCohomology_of_isEmpty (X : TopCat.{w}) [IsEmpty X] (n : �
   (HomologicalComplex.homologyFunctor _ _ n).map_isZero
     ((ChainComplex.linearYonedaFunctor k M).map_isZero
       ((TopCat.toSSet.obj X).isZero_chainComplex R).op)
+
+/-- **The singular cohomology of the preimage of the empty set vanishes** in every degree, for
+arbitrary coefficients. -/
+theorem isZero_singularCohomology_preimage_empty {E B : TopCat.{w}} (f : E ⟶ B) (n : ℕ) :
+    IsZero ((TopCat.of (f ⁻¹' (∅ : Set B) : Set E)).singularCohomology R k M n) :=
+  have : IsEmpty (f ⁻¹' (∅ : Set B)) := Set.isEmpty_coe_sort.2 Set.preimage_empty
+  isZero_singularCohomology_of_isEmpty R k M _ n
 
 end TauCeti
