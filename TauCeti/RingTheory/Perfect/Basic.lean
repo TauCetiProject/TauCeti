@@ -34,6 +34,8 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
   perfect.
 * `Subalgebra.perfectRing_saturation`: the saturation of a perfect subalgebra of a perfect ring
   by any submonoid contained in it is perfect.
+* `TauCeti.zpow_powMulEquiv_neg_add_one_pow`: in a perfect monoid, the `p`-th power of the
+  `(i + 1)`-st iterated `p`-th root is the `i`-th one, for `i : ℤ`.
 * `TauCeti.iterateFrobeniusEquiv_symm_pow`: the `p ^ n`-th power of the `p ^ n`-th root of `x`
   is `x`.
 * `TauCeti.iterateFrobeniusEquiv_symm_add_pow`: the `p ^ n`-th power of the `p ^ (m + n)`-th root
@@ -173,6 +175,12 @@ instance Subalgebra.perfectRing_saturation {S A : Type*} [CommSemiring S] [CommS
       exact ⟨⟨y, m, hm, hty ▸ ht⟩, Subtype.ext (SubmonoidClass.coe_pow _ p)⟩
 
 namespace TauCeti
+
+/-- In a perfect monoid, the `p`-th power of the `(i + 1)`-st iterated `p`-th root is the `i`-th
+one, for `i : ℤ`. -/
+theorem zpow_powMulEquiv_neg_add_one_pow {M : Type*} [CommMonoid M] {p : ℕ} [PerfectRing M p]
+    (a : M) (i : ℤ) : ((powMulEquiv M p ^ (-(i + 1))) a) ^ p = (powMulEquiv M p ^ (-i)) a := by
+  rw [← powMulEquiv_apply, ← MulAut.mul_apply, ← zpow_one_add, neg_add_rev, add_neg_cancel_left]
 
 variable {R : Type*} [CommSemiring R] {p : ℕ} [ExpChar R p] [PerfectRing R p]
 

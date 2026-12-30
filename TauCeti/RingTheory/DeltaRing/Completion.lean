@@ -100,12 +100,8 @@ theorem delta_mem_pow_of_mem_pow_succ (hp : (p : A) ∈ I) {n : ℕ} {x : A}
 (Bhatt and Scholze, *Prisms and prismatic cohomology*, Lemma 2.17): `δ` is uniformly continuous
 for the `I`-adic topology, with modulus `n + 1`. -/
 theorem delta_sub_delta_mem_pow (hp : (p : A) ∈ I) {n : ℕ} {x y : A}
-    (h : x - y ∈ I ^ (n + 1)) : delta p x - delta p y ∈ I ^ n := by
-  have e := delta_add (p := p) (x - y) y
-  rw [sub_add_cancel] at e
-  rw [e, add_right_comm, add_sub_cancel_right]
-  exact add_mem (delta_mem_pow_of_mem_pow_succ hp h)
-    (Ideal.pow_le_pow_right n.le_succ (addCorrection_mem_of_mem_left y h))
+    (h : x - y ∈ I ^ (n + 1)) : delta p x - delta p y ∈ I ^ n :=
+  (delta_sub_mem_iff (Ideal.pow_le_pow_right n.le_succ h)).1 (delta_mem_pow_of_mem_pow_succ hp h)
 
 end Ideal
 

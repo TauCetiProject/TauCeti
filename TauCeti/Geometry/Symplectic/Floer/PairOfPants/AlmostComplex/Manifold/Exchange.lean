@@ -166,7 +166,7 @@ private theorem contMDiffAt_inputAlmostComplex {F G N : Type*} [NormedAddCommGro
         (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
         (b y) ((inputAlmostComplex h₀ J hJ (f y)).toEndomorphism (b y))) y₀ :=
   have h := periodic_and_contMDiff_update_inf (J₀ := J₀) J hJp hJs
-  contMDiffAt_endWeightedAlmostComplex h₀ _ _ (hb := hb)
+  contMDiffAt_endWeightedAlmostComplex h₀ (fun _ => _) (fun _ => _)
     (fun q => Floer.contMDiffAt_smoothTransition_endCoord_comp q hf contMDiffAt_const
       (ne_endCenter hS q))
     fun q => q.contMDiffAt_toEndomorphism_comp_im_endCoord (h q).1 (h q).2 hf hb

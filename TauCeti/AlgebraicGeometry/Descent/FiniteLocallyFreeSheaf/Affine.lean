@@ -131,7 +131,7 @@ theorem exists_finiteLocallyFree_of_coalgebra (hφ : φ.hom.FaithfullyFlat)
   let F := Comonad.comparison (pullbackPushforwardSpecMapAdjunction φ)
   let M := F.objPreimage D
   let e := F.objObjPreimageIso D
-  let e' := ((_root_.SheafOfModules.isQuasicoherent (Spec S).ringCatSheaf).ι).mapIso
+  let e' := (toModules (Spec S)).mapIso
     ((pullbackPushforwardSpecMapAdjunction φ).toComonad.forget.mapIso e)
   let e'' : (Scheme.Modules.pullback (Spec.map φ)).obj M.obj ≅ D.A.obj :=
     (eqToIso (pullback_obj_obj (Spec.map φ) M)).symm ≪≫ e'
@@ -151,7 +151,7 @@ theorem exists_invertible_of_coalgebra (hφ : φ.hom.FaithfullyFlat)
   let F := Comonad.comparison (pullbackPushforwardSpecMapAdjunction φ)
   let M := F.objPreimage D
   let e := F.objObjPreimageIso D
-  let e' := ((_root_.SheafOfModules.isQuasicoherent (Spec S).ringCatSheaf).ι).mapIso
+  let e' := (toModules (Spec S)).mapIso
     ((pullbackPushforwardSpecMapAdjunction φ).toComonad.forget.mapIso e)
   let e'' : (Scheme.Modules.pullback (Spec.map φ)).obj M.obj ≅ D.A.obj :=
     (eqToIso (pullback_obj_obj (Spec.map φ) M)).symm ≪≫ e'

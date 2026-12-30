@@ -15,11 +15,15 @@ import Mathlib.Order.Interval.Finset.Fin
 # Steps of a tuple across a value
 
 A predicate on `Fin (k + 1)` that starts false and ends true changes from false to true at
-some step (`Fin.exists_not_castSucc_and_succ`). No monotonicity is required.
+some step (`Fin.exists_not_castSucc_and_succ`); more generally, one that is false at `a` and true at
+`b ≥ a` changes at a step between `a` and `b` (`Fin.exists_not_castSucc_and_succ_of_le`). No
+monotonicity is required.
 
 Read a tuple `f : Fin (k + 1) → α` in a linear order as the path `f 0 → f 1 → ⋯ → f k`. If the
 path starts at or below `c` and ends above `c`, one of its steps crosses `c`: some `l : Fin k`
-has `f l.castSucc ≤ c < f l.succ` (`Fin.exists_castSucc_le_and_lt_succ`). Along a monotone path
+has `f l.castSucc ≤ c < f l.succ` (`Fin.exists_castSucc_le_and_lt_succ`). More generally, if
+`f a ≤ c < f b` for `a ≤ b`, such a step lies between `a` and `b`
+(`Fin.exists_castSucc_le_and_lt_succ_of_le`). Along a monotone path
 at most one step crosses `c` (`Monotone.eq_of_castSucc_le_and_lt_succ`). So such a path either has
 a decreasing step or crosses `c` in exactly one step
 (`Fin.exists_succ_lt_castSucc_or_existsUnique_castSucc_le_and_lt_succ`).
@@ -27,6 +31,10 @@ a decreasing step or crosses `c` in exactly one step
 A nondecreasing path `0 = x₀ ≤ x₁ ≤ ⋯ ≤ xₖ = n` cuts a tuple `a₁, …, aₙ` into the consecutive,
 possibly empty, blocks between the `xⱼ`; these two statements say that each input lies in
 exactly one block.
+
+For `s : Fin (n + 1) → Fin (m + 1)` and `a ≤ b`, the intervals `[s i, s (i + 1))` with
+`a ≤ i < b` therefore cover `[s a, s b)`, so bounds over them combine
+(`Fin.le_of_forall_adjacent_le`).
 
 A monotone path in finitely many values that is long enough stays at one value along a window of
 any prescribed length (`Monotone.exists_forall_apply_add_eq`): a cut of `a₁, …, aₙ` into many blocks
@@ -40,20 +48,61 @@ public section
 
 namespace Fin
 
+/-- If a predicate fails at `a` and holds at `b ≥ a`, then at some step between `a` and `b` it
+fails at the left endpoint and holds at the right endpoint. -/
+theorem exists_not_castSucc_and_succ_of_le {k : ℕ} (p : Fin (k + 1) → Prop) {a b : Fin (k + 1)}
+    (hab : a ≤ b) (ha : ¬ p a) (hb : p b) :
+    ∃ l : Fin k, a ≤ l.castSucc ∧ l.castSucc < b ∧ ¬ p l.castSucc ∧ p l.succ := by
+  induction b using Fin.induction with
+  | zero => exact absurd (Fin.le_zero_iff.mp hab ▸ hb) ha
+  | succ i ih =>
+    by_cases hai : a ≤ i.castSucc
+    · by_cases hp : p i.castSucc
+      · obtain ⟨l, h₁, h₂, h₃, h₄⟩ := ih hai hp
+        exact ⟨l, h₁, h₂.trans i.castSucc_lt_succ, h₃, h₄⟩
+      · exact ⟨i, hai, i.castSucc_lt_succ, hp, hb⟩
+    · -- Otherwise `a = b`, which contradicts `¬ p a` and `p b`.
+      obtain rfl := le_antisymm hab (Fin.castSucc_lt_iff_succ_le.mp (not_le.mp hai))
+      exact absurd hb ha
+
 /-- If a predicate fails at the first index and holds at the last, then at some step
 it fails at the left endpoint and holds at the right endpoint. -/
 theorem exists_not_castSucc_and_succ {k : ℕ} (p : Fin (k + 1) → Prop)
     (h0 : ¬ p 0) (hk : p (last k)) : ∃ l : Fin k, ¬ p l.castSucc ∧ p l.succ := by
-  by_contra! h
-  exact Fin.induction (motive := fun i ↦ ¬ p i) h0 h (last k) hk
+  obtain ⟨l, -, -, hl⟩ := exists_not_castSucc_and_succ_of_le p (Fin.zero_le _) h0 hk
+  exact ⟨l, hl⟩
+
+/-- **A path across `c` between `a` and `b` has a step across `c` between `a` and `b`.** A tuple
+`f : Fin (k + 1) → α` with `f a ≤ c < f b` for `a ≤ b` has a step `l` with `a ≤ l < b` and
+`f l.castSucc ≤ c < f l.succ`. -/
+theorem exists_castSucc_le_and_lt_succ_of_le {α : Type*} [LinearOrder α] {k : ℕ}
+    (f : Fin (k + 1) → α) {a b : Fin (k + 1)} (hab : a ≤ b) {c : α} (ha : f a ≤ c)
+    (hb : c < f b) :
+    ∃ l : Fin k, a ≤ l.castSucc ∧ l.castSucc < b ∧ f l.castSucc ≤ c ∧ c < f l.succ := by
+  obtain ⟨l, h₁, h₂, h₃, h₄⟩ :=
+    exists_not_castSucc_and_succ_of_le (fun i ↦ c < f i) hab (not_lt.mpr ha) hb
+  exact ⟨l, h₁, h₂, not_lt.mp h₃, h₄⟩
 
 /-- **A path across `c` has a step across `c`.** A tuple `f : Fin (k + 1) → α` with
 `f 0 ≤ c < f (last k)` has a step `l` with `f l.castSucc ≤ c < f l.succ`. -/
 theorem exists_castSucc_le_and_lt_succ {α : Type*} [LinearOrder α] {k : ℕ}
     (f : Fin (k + 1) → α) {c : α} (h0 : f 0 ≤ c) (hk : c < f (last k)) :
     ∃ l : Fin k, f l.castSucc ≤ c ∧ c < f l.succ := by
-  obtain ⟨l, hl, hl'⟩ := exists_not_castSucc_and_succ (fun i ↦ c < f i) (not_lt.mpr h0) hk
-  exact ⟨l, not_lt.mp hl, hl'⟩
+  obtain ⟨l, -, -, hl⟩ := exists_castSucc_le_and_lt_succ_of_le f (Fin.zero_le _) h0 hk
+  exact ⟨l, hl⟩
+
+/-- **Bounds over the intervals between adjacent values combine.** For
+`s : Fin (n + 1) → Fin (m + 1)` and `a ≤ b`, if `V i ≤ U l` for `s i ≤ l < s (i + 1)` and
+`w ≤ V i` for `a ≤ i < b`, then `w ≤ U l` for `s a ≤ l < s b`: the intervals `[s i, s (i + 1))`
+with `a ≤ i < b` cover `[s a, s b)`. -/
+theorem le_of_forall_adjacent_le {β : Type*} [Preorder β] {n m : ℕ}
+    {s : Fin (n + 1) → Fin (m + 1)} {U : Fin m → β} {V : Fin n → β}
+    (hV : ∀ i l, s i.castSucc ≤ l.castSucc → l.castSucc < s i.succ → V i ≤ U l)
+    {a b : Fin (n + 1)} (hab : a ≤ b) {w : β}
+    (hw : ∀ i : Fin n, a ≤ i.castSucc → i.castSucc < b → w ≤ V i)
+    (l : Fin m) (h₁ : s a ≤ l.castSucc) (h₂ : l.castSucc < s b) : w ≤ U l := by
+  obtain ⟨i, hi₁, hi₂, hi₃, hi₄⟩ := exists_castSucc_le_and_lt_succ_of_le s hab h₁ h₂
+  exact (hw i hi₁ hi₂).trans (hV i l hi₃ hi₄)
 
 end Fin
 
@@ -112,15 +161,8 @@ namespace Fin
 theorem exists_le_castSucc_and_succ_le_and_ne {α : Type*} {k : ℕ} (f : Fin (k + 1) → α)
     {i j : Fin (k + 1)} (hij : i ≤ j) (h : f i ≠ f j) :
     ∃ l : Fin k, i ≤ l.castSucc ∧ l.succ ≤ j ∧ f l.castSucc ≠ f l.succ := by
-  by_contra! hc
-  -- Every step from `i` to `j` preserves the value of `f`.
-  have key (m : ℕ) (hm : (i : ℕ) + m ≤ j) : f ⟨i + m, by omega⟩ = f i := by
-    induction m with
-    | zero => rfl
-    | succ m ih =>
-      have hl : (i : ℕ) + m < k := by omega
-      exact (hc ⟨i + m, hl⟩ (le_def.mpr (by simp)) (le_def.mpr (by simp; omega))).symm.trans
-        (ih (by omega))
-  exact h ((key (j - i) (by omega)).symm.trans (congrArg f (Fin.ext (by simp; omega))))
+  obtain ⟨l, h₁, h₂, h₃, h₄⟩ :=
+    exists_not_castSucc_and_succ_of_le (fun l ↦ f l ≠ f i) hij (not_not.mpr rfl) h.symm
+  exact ⟨l, h₁, Fin.castSucc_lt_iff_succ_le.mp h₂, fun he ↦ h₄ (he ▸ not_not.mp h₃)⟩
 
 end Fin

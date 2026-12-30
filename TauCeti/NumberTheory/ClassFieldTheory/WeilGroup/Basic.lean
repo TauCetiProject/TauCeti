@@ -63,6 +63,8 @@ as groups.
   generates the image of the degree.
 * `TauCeti.ClassFieldTheory.exists_isArithFrobeniusLift_weilToAbsolute`: `W_K` contains an
   arithmetic Frobenius lift.
+* `TauCeti.ClassFieldTheory.inertiaToWeil_conjNormal`: the inclusion of inertia is compatible with
+  conjugation by an element of `W_K`.
 * `TauCeti.ClassFieldTheory.range_inertiaToWeil`: the image of inertia in `W_K` is the kernel of
   the degree.
 * `TauCeti.ClassFieldTheory.exists_eq_inertiaToWeil_mul_zpow`: for `Φ` of degree `1`, each element
@@ -326,6 +328,14 @@ variable {K} in
 theorem weilToAbsolute_inertiaToWeil (σ : inertiaSubgroup K) :
     weilToAbsolute K (inertiaToWeil K σ) = σ :=
   (rfl)
+
+variable {K} in
+/-- The inclusion of inertia in the Weil group is compatible with conjugation by an element of the
+Weil group. -/
+@[simp]
+theorem inertiaToWeil_conjNormal (w : WeilGroup K) (σ : inertiaSubgroup K) :
+    inertiaToWeil K (MulAut.conjNormal (weilToAbsolute K w) σ) = w * inertiaToWeil K σ * w⁻¹ :=
+  injective_weilToAbsolute K (by simp)
 
 variable {K} in
 /-- An element of inertia has trivial degree in the Weil group. -/

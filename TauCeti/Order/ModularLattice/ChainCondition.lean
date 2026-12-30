@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.ModularLattice
 public import Mathlib.Order.WellFounded
+public import TauCeti.Order.GaloisConnection.Interval
 
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Data.Finset.Lattice.Fold
@@ -30,6 +31,9 @@ A bounded modular lattice with the ascending chain condition has the descending 
 soon as above each `a ≠ ⊤` there is some `c > a` with `[a, c]` satisfying it
 (`IsModularLattice.wellFoundedLT_of_forall_exists_wellFoundedLT_Icc`).
 
+The interval forms `IsModularLattice.wellFoundedLT_of_Iic_Ici` and
+`IsModularLattice.wellFoundedGT_of_Iic_Ici` combine chain conditions below and above one element.
+
 ## References
 
 * J. W. Fisher, *Nil subrings of endomorphism rings of modules*, Proc. Amer. Math. Soc. 34
@@ -41,6 +45,24 @@ public section
 namespace IsModularLattice
 
 variable {L : Type*} [Lattice L] [IsModularLattice L]
+
+/-- A modular lattice has the descending chain condition if both intervals below and above one
+element have it. This is the interval form of `wellFounded_lt_exact_sequence`. -/
+theorem wellFoundedLT_of_Iic_Ici (a : L) [WellFoundedLT (Set.Iic a)]
+    [WellFoundedLT (Set.Ici a)] : WellFoundedLT L :=
+  wellFounded_lt_exact_sequence (β := Set.Iic a) (γ := Set.Ici a) a
+    Subtype.val (fun x ↦ ⟨x ⊓ a, inf_le_right⟩)
+    Subtype.val (fun x ↦ ⟨x ⊔ a, le_sup_right⟩)
+    (GaloisCoinsertion.iicInf a) (GaloisInsertion.iciSup a) (fun _ ↦ rfl) (fun _ ↦ rfl)
+
+/-- A modular lattice has the ascending chain condition if both intervals below and above one
+element have it. This is the interval form of `wellFounded_gt_exact_sequence`. -/
+theorem wellFoundedGT_of_Iic_Ici (a : L) [WellFoundedGT (Set.Iic a)]
+    [WellFoundedGT (Set.Ici a)] : WellFoundedGT L :=
+  wellFounded_gt_exact_sequence (β := Set.Iic a) (γ := Set.Ici a) a
+    Subtype.val (fun x ↦ ⟨x ⊓ a, inf_le_right⟩)
+    Subtype.val (fun x ↦ ⟨x ⊔ a, le_sup_right⟩)
+    (GaloisCoinsertion.iicInf a) (GaloisInsertion.iciSup a) (fun _ ↦ rfl) (fun _ ↦ rfl)
 
 /-- In a modular lattice with the descending chain condition, let `a b : ℕ → L` satisfy
 `a i ⊔ b i = ⊤` for all `i` and `b i ≤ a n` for `i < n`. Then some `a j` is `⊤`: the meets

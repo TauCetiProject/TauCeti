@@ -23,6 +23,7 @@ orientation of the fibres of `E` induced by a class.
   isomorphism, as a function of classes.
 * `TauCeti.OrthonormalFrameLift.IsoClass.fiberOrientation`: the orientation of the fibres induced by
   a class, when the structure group acts by transformations of positive determinant.
+* `TauCeti.OrthonormalFrameLift.IsoClass.pullback`: the pullback of a class along a continuous map.
 
 ## Main results
 
@@ -113,6 +114,34 @@ theorem fiberOrientation_neg (c : IsoClass F E n G ρ)
     c.fiberOrientation hρ (-o) x = -c.fiberOrientation hρ o x := by
   obtain ⟨s, rfl⟩ := mk_surjective c
   simp
+
+section Pullback
+
+variable {Y : Type*} [TopologicalSpace Y] {K : Type*} [FunLike K Y X] [ContinuousMapClass K Y X]
+
+/-- The **pullback of a class of lifts** along a continuous map `f : Y → X`, the class of the
+pullbacks of its members (`TauCeti.OrthonormalFrameLift.pullback`). -/
+def pullback (c : IsoClass F E n G ρ) (f : K) : IsoClass F ((f : Y → X) *ᵖ E) n G ρ :=
+  c.lift (fun s ↦ mk (s.pullback f)) fun _ _ ⟨φ⟩ ↦ mk_eq_mk_iff.2 ⟨φ.pullback f⟩
+
+/-- The pullback of the class of `s` is the class of the pullback of `s`. -/
+@[simp]
+theorem pullback_mk (s : OrthonormalFrameLift F E n G ρ) (f : K) :
+    (mk s).pullback f = mk (s.pullback f) :=
+  lift_mk _ _ s
+
+/-- The orientation induced by the pullback of a class along `f` is, over `y`, the one induced by
+the class over `f y`. -/
+@[simp]
+theorem fiberOrientation_pullback (c : IsoClass F E n G ρ)
+    (hρ : ∀ g, 0 < (LinearEquiv.det (ρ g) : ℝ)) (f : K)
+    (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (y : Y) :
+    (c.pullback f).fiberOrientation hρ o y = c.fiberOrientation hρ o (f y) := by
+  obtain ⟨s, rfl⟩ := mk_surjective c
+  rw [pullback_mk, fiberOrientation_mk, fiberOrientation_mk]
+  exact s.fiberOrientation_pullback hρ f o y
+
+end Pullback
 
 end IsoClass
 

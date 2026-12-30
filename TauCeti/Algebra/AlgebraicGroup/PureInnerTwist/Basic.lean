@@ -45,7 +45,6 @@ and `L` a separable closure these are the pure inner twists of the Langlands pro
 
 ## Main results
 
-* `TauCeti.PureInnerTwist.ext`: the form, isomorphism and cocycle determine a pure inner twist.
 * `TauCeti.PureInnerTwist.hom_ext`: an isomorphism `(f, g)` is determined by `g`.
 
 ## References
@@ -87,17 +86,6 @@ structure PureInnerTwist (H : _root_.CommHopfAlgCat.{u} k) (L : Type u) [Field L
 namespace PureInnerTwist
 
 variable {L : Type u} [Field L] [Algebra k L] {H : _root_.CommHopfAlgCat.{u} k}
-
-/-- Equality of the three components suffices, even though the isomorphism depends on the form. -/
-@[ext]
-theorem ext {P Q : PureInnerTwist H L} (h : P.form = Q.form)
-    (hi : HEq P.iso Q.iso) (hc : P.cocycle = Q.cocycle) : P = Q := by
-  cases P
-  cases Q
-  cases h
-  cases eq_of_heq hi
-  cases hc
-  rfl
 
 /-- An isomorphism `(G'₁, ψ₁, z₁) ≅ (G'₂, ψ₂, z₂)` of pure inner twists: a pair `(f, g)` of an
 isomorphism `f : G'₁ ≅ G'₂` over `k` and a point `g ∈ G(L)` with `f ∘ ψ₁ = ψ₂ ∘ Ad(g)` and
@@ -267,14 +255,6 @@ theorem inv_iso (a : P ⟶ Q) : Hom.iso (inv a) = (Hom.iso a).symm := by
   rw [Iso.symm_hom, ← Iso.comp_hom_eq_id, ← Iso.trans_hom, ← comp_iso, IsIso.hom_inv_id, id_iso,
     Iso.refl_hom]
 
-/-- The relation defining a pure inner twist, for the identity of `G_L` and a point acting
-trivially. -/
-private theorem scalarConj_refl_hom {σ : L ≃ₐ[k] L} {g : GaloisPoints k H L}
-    (hg : conjIso g = Iso.refl _) :
-    (Iso.refl (baseChange (K := L) H)).hom.hom.scalarConj σ =
-      ((Iso.refl (baseChange (K := L) H)).hom ≫ (conjIso g).hom).hom := by
-  rw [hg, Iso.refl_hom, Category.comp_id, hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
-
 /-- The trivial pure inner twist `(G, id, 1)`. -/
 -- Exposed because the types of the other components depend on the component `form`.
 @[expose, simps]
@@ -284,7 +264,8 @@ noncomputable def trivial (H : _root_.CommHopfAlgCat.{u} k) (L : Type u) [Field 
   iso := Iso.refl _
   cocycle := 1
   scalarConj_iso σ := by
-    exact scalarConj_refl_hom (by rw [NonabelianH1.Cocycle.one_apply, conjIso_one])
+    exact scalarConj_refl_hom_of_conjIso_eq_refl (by
+      rw [NonabelianH1.Cocycle.one_apply, conjIso_one])
 
 noncomputable instance : Inhabited (PureInnerTwist H L) := ⟨trivial H L⟩
 
@@ -297,7 +278,7 @@ noncomputable def ofIsCocomm [Coalgebra.IsCocomm k H]
   form := H
   iso := Iso.refl _
   cocycle := z
-  scalarConj_iso _ := by exact scalarConj_refl_hom (conjIso_of_isCocomm _)
+  scalarConj_iso _ := by exact scalarConj_refl_hom_of_conjIso_eq_refl (conjIso_of_isCocomm _)
 
 end PureInnerTwist
 

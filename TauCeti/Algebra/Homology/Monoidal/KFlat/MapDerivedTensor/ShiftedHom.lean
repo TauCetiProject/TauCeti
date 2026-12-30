@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Shift.ShiftedHom
+public import TauCeti.Algebra.Homology.DerivedCategory.MapShiftedHomSingle
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Monoidal
 
 /-!
@@ -17,6 +18,9 @@ shifted morphisms `ShiftedHom 𝟙 M i = (𝟙 ⟶ M⟦i⟧)` in the derived cat
 `Hⁱ(X, M)`. An exact monoidal functor `F : C ⥤ D` sends such a class to a class in `Hⁱ(F M)`, using
 the identification `CategoryTheory.Functor.mapDerivedUnitIso` of `𝟙` with `F 𝟙`. For the inverse
 image of sheaves of `Λ`-modules along a morphism of sites, this is the pullback on hypercohomology.
+It is the pullback `CategoryTheory.Functor.mapShiftedHomSingle` along `F` with the unit comparison
+`𝟙 ⟶ F 𝟙` of `F` (`CategoryTheory.Functor.mapShiftedHomUnit_eq_mapShiftedHomSingle`), and its laws
+are those of that pullback.
 
 This map is not the functoriality of the cohomology objects of `M`, which are given by
 `DerivedCategory.homologyFunctor`.
@@ -49,42 +53,50 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [HasDerivedC
 local notation "Fᴰ" => F.mapDerivedCategory
 
 /-- The map `Hⁱ(M) → Hⁱ(F M)` induced by an exact monoidal functor `F`: apply `F` to a morphism
-`𝟙 ⟶ M⟦i⟧`, and identify `F 𝟙` with `𝟙`. -/
+`𝟙 ⟶ M⟦i⟧`, and identify `F 𝟙` with `𝟙`. It is the pullback along `F` with the unit comparison
+`𝟙 ⟶ F 𝟙` of `F`. -/
 def mapShiftedHomUnit (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) :
     ShiftedHom ((singleFunctor D 0).obj (𝟙_ D)) (Fᴰ.obj M) i :=
-  F.mapDerivedUnitIso.hom ≫ x.map Fᴰ
+  F.mapShiftedHomSingle (LaxMonoidal.ε F) M i x
+
+/-- The map `Hⁱ(M) → Hⁱ(F M)` is the pullback along `F` with the unit comparison `𝟙 ⟶ F 𝟙` of `F`,
+so the laws of `CategoryTheory.Functor.mapShiftedHomSingle` apply to it. -/
+lemma mapShiftedHomUnit_eq_mapShiftedHomSingle
+    (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) :
+    F.mapShiftedHomUnit x = F.mapShiftedHomSingle (LaxMonoidal.ε F) M i x :=
+  (rfl)
 
 /-- The formula for the map `Hⁱ(M) → Hⁱ(F M)`. -/
 lemma mapShiftedHomUnit_eq (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) :
-    F.mapShiftedHomUnit x = F.mapDerivedUnitIso.hom ≫ x.map Fᴰ :=
-  (rfl)
+    F.mapShiftedHomUnit x = F.mapDerivedUnitIso.hom ≫ x.map Fᴰ := by
+  rw [mapShiftedHomUnit_eq_mapShiftedHomSingle, mapShiftedHomSingle_apply, mapDerivedUnitIso_hom,
+    Category.assoc]
 
 /-- The map `Hⁱ(M) → Hⁱ(F M)` is additive. -/
 @[simp]
 lemma mapShiftedHomUnit_add (x y : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) :
-    F.mapShiftedHomUnit (x + y) = F.mapShiftedHomUnit x + F.mapShiftedHomUnit y := by
-  simp only [mapShiftedHomUnit_eq, ShiftedHom.map_add, Preadditive.comp_add]
+    F.mapShiftedHomUnit (x + y) = F.mapShiftedHomUnit x + F.mapShiftedHomUnit y :=
+  _root_.map_add (F.mapShiftedHomSingle (LaxMonoidal.ε F) M i) x y
 
 /-- The map `Hⁱ(M) → Hⁱ(F M)` sends `0` to `0`. -/
 @[simp]
 lemma mapShiftedHomUnit_zero :
-    F.mapShiftedHomUnit (0 : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) = 0 := by
-  simp only [mapShiftedHomUnit_eq, ShiftedHom.map_zero, Limits.comp_zero]
+    F.mapShiftedHomUnit (0 : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) = 0 :=
+  _root_.map_zero (F.mapShiftedHomSingle (LaxMonoidal.ε F) M i)
 
 /-- The map `Hⁱ(M) → Hⁱ(F M)` commutes with negation. -/
 @[simp]
 lemma mapShiftedHomUnit_neg (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) :
-    F.mapShiftedHomUnit (-x) = -F.mapShiftedHomUnit x := by
-  simp only [mapShiftedHomUnit_eq, ShiftedHom.map, Functor.map_neg, Preadditive.neg_comp,
-    Preadditive.comp_neg]
+    F.mapShiftedHomUnit (-x) = -F.mapShiftedHomUnit x :=
+  _root_.map_neg (F.mapShiftedHomSingle (LaxMonoidal.ε F) M i) x
 
 /-- The map `Hⁱ(M) → Hⁱ(F M)` is `R`-linear when `F` is. -/
 @[simp]
 lemma mapShiftedHomUnit_smul {R : Type*} [Ring R] [CategoryTheory.Linear R C]
     [CategoryTheory.Linear R D] [F.Linear R] (r : R)
     (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) :
-    F.mapShiftedHomUnit (r • x) = r • F.mapShiftedHomUnit x := by
-  simp only [mapShiftedHomUnit_eq, ShiftedHom.map_smul, Linear.comp_smul]
+    F.mapShiftedHomUnit (r • x) = r • F.mapShiftedHomUnit x :=
+  F.mapShiftedHomSingle_smul (LaxMonoidal.ε F) M r x
 
 /-- The map `Hⁱ(M) → Hⁱ(F M)` is natural in `M`. -/
 lemma mapShiftedHomUnit_comp (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) (f : M ⟶ M') :
@@ -98,8 +110,7 @@ lemma mapShiftedHomUnit_comp (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C))
 @[simp]
 lemma mapShiftedHomUnit_shiftedHomComp (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i)
     (y : ShiftedHom M M' j) (h : j + i = n) :
-    F.mapShiftedHomUnit (x.comp y h) = (F.mapShiftedHomUnit x).comp (y.map Fᴰ) h := by
-  rw [mapShiftedHomUnit_eq, mapShiftedHomUnit_eq, ShiftedHom.map_comp]
-  simp only [ShiftedHom.comp, Category.assoc]
+    F.mapShiftedHomUnit (x.comp y h) = (F.mapShiftedHomUnit x).comp (y.map Fᴰ) h :=
+  F.mapShiftedHomSingle_naturality (LaxMonoidal.ε F) x y h
 
 end CategoryTheory.Functor

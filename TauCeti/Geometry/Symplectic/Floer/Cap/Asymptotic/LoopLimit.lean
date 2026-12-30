@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Flow.Periodic
 public import TauCeti.Geometry.Symplectic.Floer.Cap.EndArea
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder.Reflection
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
@@ -44,6 +46,11 @@ ends at `-∞`, applied to the end with its height reversed.
   chart implies `C¹` convergence of the loops.
 * `TauCeti.Floer.HasLoopLimit.of_forall_lt`: the loops of an end constant at large heights
   converge.
+* `TauCeti.Floer.HasLoopLimit.of_mem_periodicSolutions`: if the points and the angular derivatives
+  of an end converge to those of a one-periodic orbit, its loops converge to the orbit, which may
+  leave every chart.
+* `TauCeti.Floer.HasLoopLimit.comp_mul_of_mem_periodicSolutions`: the same for an end read with
+  its time rescaled by a factor `ε`, such as an end whose angular coordinate runs backwards.
 * `TauCeti.Floer.HasLoopLimit.eqOn_extend` and
   `TauCeti.Floer.HasLoopLimit.intervalIntegral_eq_extend`: the limit loop is the path to which the
   loops converge pointwise, and integrals along the two agree.
@@ -224,6 +231,61 @@ theorem of_partialDiffeomorph {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ∞} {
       rw [e']
       exact congrArg (Bundle.TotalSpace.mk _)
         ((hΦd _ (Φ.mapsTo (hs p.2))).curveVelocity_comp_mfderiv hd').symm
+
+/-- **`C¹` convergence to a periodic orbit.** Let `x` be a one-periodic orbit of a smooth
+time-dependent vector field `X`. If an end `v` is `C¹` beyond some height, and its points and its
+derivatives in the angular direction converge to `x` and to `X_t (x t)` in the tangent bundle, as
+for the ends of a Floer solution, then the loops of `v` converge to `x` in `C¹`. -/
+theorem of_mem_periodicSolutions [IsManifold I ∞ M] [BoundarylessManifold I M]
+    {X : ℝ → (x : M) → TangentSpace I x}
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    {x : ℝ → M} (hx : x ∈ periodicSolutions X 1) {a : ℝ}
+    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v {z | a < z.1})
+    (h : ∀ t : ℝ, Tendsto (fun z ↦ (⟨v z, mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)⟩ : TangentBundle I M))
+      (atTop ×ˢ 𝓝 t) (𝓝 ⟨x t, X t (x t)⟩)) : HasLoopLimit I v x where
+  contMDiff := contMDiff_of_contMDiff_of_forall_hasMFDerivAt_timeDependent hX
+    (mem_periodicSolutions.1 hx).1
+  periodic := periodic_of_mem_periodicSolutions hx
+  tendsto_curveVelocity t := by
+    rw [curveVelocity_eq_of_mem_periodicSolutions hx]
+    refine (h t).congr' ?_
+    filter_upwards [(eventually_gt_atTop a).prod_inl (𝓝 t)] with z hz
+    rw [Manifold.curveVelocity_eq_mfderiv_snd (f := fun a b ↦ v (a, b))]
+    exact (hv.contMDiffAt ((isOpen_lt continuous_const continuous_fst).mem_nhds
+      hz)).mdifferentiableAt one_ne_zero
+
+/-- **`C¹` convergence to a periodic orbit, with the time rescaled.** Let `x` be a one-periodic
+orbit of a smooth time-dependent vector field `X`, and `w` a map which is `C¹` beyond some height
+and whose points and derivatives in the direction `(0, ε)` at `(s, ε t)` converge to `x t` and to
+`X_t (x t)` in the tangent bundle. Then the loops `t ↦ w (s, ε t)` converge to `x` in `C¹`. For
+`ε = ±1` this reads an end whose angular coordinate runs either way. -/
+theorem comp_mul_of_mem_periodicSolutions [IsManifold I ∞ M] [BoundarylessManifold I M]
+    {X : ℝ → (x : M) → TangentSpace I x}
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    {x : ℝ → M} (hx : x ∈ periodicSolutions X 1) {a ε : ℝ}
+    (hw : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 w {z | a < z.1})
+    (h : ∀ t : ℝ, Tendsto (fun z ↦ (⟨w z, mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (0, ε)⟩ : TangentBundle I M))
+      (atTop ×ˢ 𝓝 (ε * t)) (𝓝 ⟨x t, X t (x t)⟩)) :
+    HasLoopLimit I (fun z ↦ w (z.1, ε * z.2)) x := by
+  set R : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
+    (ContinuousLinearMap.fst ℝ ℝ ℝ).prod (ε • ContinuousLinearMap.snd ℝ ℝ ℝ)
+  have hR (z : ℝ × ℝ) : R z = (z.1, ε * z.2) := rfl
+  have hwR : (fun z ↦ w (z.1, ε * z.2)) = w ∘ R := funext fun z ↦ congrArg w (hR z).symm
+  rw [hwR]
+  refine of_mem_periodicSolutions hX hx (a := a)
+    (hw.comp R.contDiff.contMDiff.contMDiffOn fun z hz ↦ by rwa [mem_preimage, hR]) fun t ↦ ?_
+  refine ((h t).comp (tendsto_id.prodMap ((continuous_const_mul ε).tendsto t))).congr' ?_
+  filter_upwards [(eventually_gt_atTop a).prod_inl (𝓝 t)] with z hz
+  have hd : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I w (R z) :=
+    (hw.contMDiffAt ((isOpen_lt continuous_const continuous_fst).mem_nhds
+      (by rw [hR]; exact hz))).mdifferentiableAt one_ne_zero
+  have hR₁ : R (0, 1) = (0, ε) := by simp [hR]
+  rw [comp_apply, mfderiv_comp z hd R.differentiableAt.mdifferentiableAt, mfderiv_eq_fderiv,
+    R.fderiv]
+  exact congrArg (fun v ↦ (⟨w (R z), mfderiv 𝓘(ℝ, ℝ × ℝ) I w (R z) v⟩ : TangentBundle I M))
+    hR₁.symm
 
 end HasLoopLimit
 

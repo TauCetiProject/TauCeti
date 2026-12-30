@@ -18,6 +18,7 @@ import TauCeti.Analysis.Sobolev.Strip.ProductSection
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
@@ -225,9 +226,7 @@ private theorem integral_deriv_smul_add_integral_smul_eq_zero (hp : p ≠ ⊤)
     rw [h, neg_add_cancel]
   have hzero := isOpen_Ioo.ae_eq_zero_of_integral_contDiff_smul_eq_zero
     (((Lp.memLp A).locallyIntegrable Fact.out).locallyIntegrableOn _) hpair
-  have hIoo : ∀ᵐ t ∂μ₁, t ∈ Ioo (0 : ℝ) 1 := by
-    rw [Measure.restrict_congr_set (Ioo_ae_eq_Ioc (a := (0 : ℝ)) (b := 1)).symm]
-    exact ae_restrict_mem measurableSet_Ioo
+  have hIoo : ∀ᵐ t ∂μ₁, t ∈ Ioo (0 : ℝ) 1 := ae_restrict_Ioc_mem_Ioo 0 1
   exact (Lp.eq_zero_iff_ae_eq_zero).2 (by filter_upwards [hzero, hIoo] with t h₁ h₂ using h₁ h₂)
 
 /-- **The slices of a weak `s`-derivative are the weak derivative of the slices.** For

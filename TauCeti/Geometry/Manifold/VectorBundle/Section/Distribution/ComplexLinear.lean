@@ -40,6 +40,8 @@ front set of a real functional is symmetric under `ξ ↦ -ξ`, and that of `u_�
   `TauCeti.BundleDistribution.constSMulCLM_mul`, ...).
 * `TauCeti.BundleDistribution.extendComplexCLM`: the complex-linear functional with real part `u`,
   and `TauCeti.BundleDistribution.extendComplexCLM_constSMulCLM`: `(c u)_ℂ = c u_ℂ`.
+* `TauCeti.BundleDistribution.mapCLM_fiberSMulCLM_extendComplexCLM`: the bundle map `v ↦ c v` acts
+  on `u_ℂ` as multiplication of its values by `c`.
 * `TauCeti.BundleTest.mapCLM_I_smul_eq_neg`: a conjugate-linear bundle map from a bundle to its
   dual-density bundle turns multiplication of tests by `i` into minus the complex structure of
   dual-density tests.
@@ -192,6 +194,11 @@ theorem re_postcomp_extendComplexCLM (u : BundleDistribution I M F V) :
   rw [postcompCompactConvergenceCLM_apply_apply, extendComplexCLM_apply]
   simp
 
+/-- A distributional section is determined by its complex-linear extension. -/
+theorem extendComplexCLM_injective :
+    Function.Injective (extendComplexCLM : BundleDistribution I M F V →L[ℝ] _) :=
+  Function.LeftInverse.injective re_postcomp_extendComplexCLM
+
 /-- The imaginary part of `u_ℂ` is `(-i) u`. -/
 theorem im_postcomp_extendComplexCLM (u : BundleDistribution I M F V) :
     Complex.imCLM.postcompCompactConvergenceCLM _ (extendComplexCLM u) =
@@ -231,6 +238,54 @@ theorem extendComplexCLM_constSMulCLM (c : ℂ) (u : BundleDistribution I M F V)
   ext τ
   simp only [_root_.add_apply, _root_.smul_apply, Complex.real_smul, smul_eq_mul]
   ring
+
+section MapCLM
+
+variable [I.Boundaryless] [T2Space M] [LindelofSpace M] [FiniteDimensional ℂ F]
+
+/-- The bundle map `v ↦ c v` acts on `u_ℂ` as multiplication of its values by `c`. -/
+@[simp]
+theorem mapCLM_fiberSMulCLM_extendComplexCLM (c : ℂ) (u : BundleDistribution I M F V) :
+    mapCLM (contMDiff_fiberSMulCLM F V c) (extendComplexCLM u) = c • extendComplexCLM u := by
+  rw [← extendComplexCLM_constSMulCLM]
+  ext τ
+  have h : precompCLM (contMDiff_fiberSMulCLM F V Complex.I)
+      (precompCLM (contMDiff_fiberSMulCLM F V c) τ) =
+        precompCLM (contMDiff_fiberSMulCLM F V c)
+          (precompCLM (contMDiff_fiberSMulCLM F V Complex.I) τ) :=
+    BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by simp [smul_smul, mul_comm]
+  rw [mapCLM_apply, extendComplexCLM_apply, extendComplexCLM_apply, constSMulCLM_apply,
+    constSMulCLM_apply, h]
+
+/-- **The complex-linear extension through the bundle map `v ↦ i v`**: `u_ℂ = u - i (i u)`, where
+`u` is read with complex values, the inner `i` acts on the fibres and the outer one on the
+values. -/
+theorem extendComplexCLM_eq_add_smul_mapCLM (u : BundleDistribution I M F V) :
+    extendComplexCLM u =
+      ((algebraMapCLM ℝ ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ u +
+        (-Complex.I) • mapCLM (contMDiff_fiberSMulCLM F V Complex.I)
+          (((algebraMapCLM ℝ ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ u) := by
+  ext τ
+  rw [extendComplexCLM_apply, _root_.add_apply, _root_.smul_apply, mapCLM_apply,
+    postcompCompactConvergenceCLM_apply_apply, postcompCompactConvergenceCLM_apply_apply]
+  simp [sub_eq_add_neg]
+
+/-- For a complex-linear functional `R = u_ℂ`, multiplication by `i` on the fibres is multiplication
+of the values by `i`, so `R - i (i R) = 2 R`. -/
+theorem extendComplexCLM_add_smul_mapCLM (u : BundleDistribution I M F V) :
+    extendComplexCLM u + (-Complex.I) • mapCLM (contMDiff_fiberSMulCLM F V Complex.I)
+      (extendComplexCLM u) = (2 : ℂ) • extendComplexCLM u := by
+  rw [mapCLM_fiberSMulCLM_extendComplexCLM, smul_smul, neg_mul, Complex.I_mul_I, neg_neg, one_smul,
+    ← two_smul ℂ]
+
+/-- For a complex-linear functional `R = u_ℂ`, `½ (R - i (i R)) = R`, where the inner `i` acts on
+the fibres and the outer one on the values. -/
+theorem two_inv_smul_extendComplexCLM_add_smul_mapCLM (u : BundleDistribution I M F V) :
+    (2⁻¹ : ℂ) • (extendComplexCLM u + (-Complex.I) • mapCLM (contMDiff_fiberSMulCLM F V Complex.I)
+      (extendComplexCLM u)) = extendComplexCLM u := by
+  rw [extendComplexCLM_add_smul_mapCLM, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+
+end MapCLM
 
 end BundleDistribution
 

@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Divisible.Basic
-public import Mathlib.GroupTheory.Torsion
+public import TauCeti.Algebra.Group.Primary.Basic
 
-import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.GroupTheory.Divisible.Prime
 
 /-!
 # Torsion subgroups of divisible abelian groups
@@ -30,9 +30,33 @@ source.
 * `AddMonoidHom.isCompl_ker_torsion`, `AddMonoidHom.bijective_comp_subtype_torsion`: if
   `h : A →+ B` has divisible torsion-free kernel and `B` is a torsion group, then `A` is the direct
   sum of `ker h` and its torsion subgroup, which `h` maps isomorphically onto `B` when `h` is onto.
+* `IsPGroup.isRootableBy_iff_surjective_pow`,
+  `IsAddPGroup.isDivisibleBy_iff_surjective_nsmul`: if each element is killed by some power
+  of a nonzero natural number `p`, surjectivity of raising to the power `p` (multiplication by
+  `p`) characterizes rootability (divisibility).
 -/
 
 public section
+
+namespace IsPGroup
+
+/-- If each element is killed by some power of a nonzero natural number `p`, the group is
+rootable exactly when raising to the power `p` is surjective. -/
+@[to_additive /-- If each element is killed by some power of a nonzero natural number `p`, the
+additive group is divisible exactly when multiplication by `p` is surjective. -/]
+theorem isRootableBy_iff_surjective_pow {G : Type*} [Group G] {p : ℕ}
+    (hG : IsPGroup p G) (hp : p ≠ 0) :
+    IsRootableBy G ℕ ↔ Function.Surjective (fun x : G ↦ x ^ p) := by
+  rw [isRootableBy_iff_pow_surjective]
+  refine ⟨fun h ↦ h hp, fun h _ hn ↦ ?_⟩
+  refine TauCeti.surjective_pow_of_forall_prime_dvd hn fun q hq _ x ↦ ?_
+  by_cases hqp : q ∣ p
+  · obtain ⟨a, rfl⟩ := hqp
+    obtain ⟨y, rfl⟩ := h x
+    exact ⟨y ^ a, by simp only [← pow_mul _ a q, mul_comm a q]⟩
+  · exact (hG.powEquiv (hq.coprime_iff_not_dvd.mpr hqp).symm).surjective x
+
+end IsPGroup
 
 namespace TauCeti.CommGroup
 
@@ -44,17 +68,19 @@ surjective on the ambient group. -/]
 theorem isRootable_primaryComponent_of_surjective_prime_pow {G : Type*} [CommGroup G]
     (p : ℕ) (h : ∀ q : ℕ, q.Prime → q ∣ p → Function.Surjective (fun x : G ↦ x ^ q)) :
     (_root_.CommGroup.primaryComponent G p).IsRootable := by
-  refine Subgroup.isRootable_def.2 fun _ hm ↦
-    exists_mem_pow_eq_of_forall_prime (fun q hq x hx ↦ ?_) (Nat.pos_of_ne_zero hm)
-  obtain ⟨k, hk⟩ := _root_.CommGroup.mem_primaryComponent.1 hx
-  by_cases hqp : q ∣ p
-  · obtain ⟨y, rfl⟩ := h q hq hqp x
-    obtain ⟨a, rfl⟩ := hqp
-    refine ⟨y, _root_.CommGroup.mem_primaryComponent.2 ⟨k + 1, ?_⟩, rfl⟩
-    have hexp : (q * a) ^ (k + 1) = q * (q * a) ^ k * a := by ring
-    rw [hexp, pow_mul, pow_mul, hk, one_pow]
-  · obtain ⟨n, hn⟩ := exists_pow_pow_eq_of_coprime hk ((hq.coprime_iff_not_dvd.2 hqp).pow_right k)
-    exact ⟨x ^ n, Subgroup.pow_mem _ hx n, hn⟩
+  by_cases hp : p = 0
+  · subst p
+    refine Subgroup.isRootable_def.mpr fun _ hm ↦
+      exists_mem_pow_eq_of_forall_prime (fun q hq x _ ↦ ?_) (Nat.pos_of_ne_zero hm)
+    obtain ⟨y, hy⟩ := h q hq (dvd_zero q) x
+    exact ⟨y, _root_.CommGroup.mem_primaryComponent.mpr ⟨1, by simp⟩, hy⟩
+  rw [Subgroup.isRootable_iff_isRootableBy,
+    IsPGroup.isRootableBy_iff_surjective_pow _root_.CommGroup.primaryComponent.isPGroup hp]
+  rintro ⟨x, hx⟩
+  obtain ⟨y, rfl⟩ := surjective_pow_of_forall_prime_dvd hp h x
+  obtain ⟨k, hk⟩ := _root_.CommGroup.mem_primaryComponent.mp hx
+  exact ⟨⟨y, _root_.CommGroup.mem_primaryComponent.mpr ⟨k + 1, by
+    rw [pow_succ', pow_mul, hk]⟩⟩, rfl⟩
 
 end TauCeti.CommGroup
 
