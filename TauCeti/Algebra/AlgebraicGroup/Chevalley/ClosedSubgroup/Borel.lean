@@ -309,6 +309,16 @@ theorem unipotentTorusCoordinateEquiv_mk (x : D.coordinateHopfAlgebra) :
   rw [unipotentTorusCoordinateEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
     Ideal.quotientEquivAlgOfEq_mk, HopfIdeal.quotientNormalizedProductEquiv_mk]
 
+/-- Restriction of functions from `G_D` to `U_degree T`, followed by the coordinates, is pullback
+along multiplication `U_degree × T → G_D`, followed by the coordinates on `U_degree × T`. -/
+@[simp]
+theorem unipotentTorusCoordinateEquiv_comp_mkₐ :
+    (D.unipotentTorusCoordinateEquiv degree hl hmem).toAlgHom.comp (Ideal.Quotient.mkₐ ℤ _) =
+      (D.unipotentTensorTorusEquiv degree hl hmem).toAlgHom.comp
+        (CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree))
+          D.torusCoordinateMap.hom.toAlgHom) :=
+  AlgHom.ext (D.unipotentTorusCoordinateEquiv_mk degree hl hmem)
+
 /-- The point of `U_degree T` with given polynomial and torus coordinates is the ordered product of
 the root elements along `l`, followed by the element of the torus. -/
 -- With plain `simp` this lemma never applies.
@@ -323,13 +333,6 @@ theorem mulEquiv_comp_unipotentTorusCoordinateEquiv {A : Type*} [CommRing A] [Al
         D.torusPoints A (SplitTorus.pointsMulEquiv
           (toConv (f.comp (IsScalarTower.toAlgHom ℤ _ _)))) := by
   let e := D.unipotentTensorTorusEquiv degree hl hmem
-  have he : (f.comp (D.unipotentTorusCoordinateEquiv degree hl hmem).toAlgHom).comp
-      (Ideal.Quotient.mkₐ ℤ _) = (f.comp e.toAlgHom).comp
-        (CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree))
-          D.torusCoordinateMap.hom.toAlgHom) := by
-    ext x
-    simp only [e, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, AlgEquiv.toAlgHom_apply]
-    rw [unipotentTorusCoordinateEquiv_mk]
   have hu : ((f.comp e.toAlgHom).comp Algebra.TensorProduct.includeLeft).comp
       (Ideal.Quotient.mkₐ ℤ _) =
       (f.comp (MvPolynomial.mapAlgHom (Algebra.ofId ℤ _))).comp (D.rootProductPullback l) := by
@@ -345,7 +348,8 @@ theorem mulEquiv_comp_unipotentTorusCoordinateEquiv {A : Type*} [CommRing A] [Al
     have h := D.unipotentTensorTorusEquiv_mk_tmul degree hl hmem 1 (MonoidAlgebra.single y 1)
     rw [map_one, map_one, map_one, ← Algebra.algebraMap_eq_smul_one] at h
     simp [e, h]
-  rw [he, mulEquiv_comp_sectionProductAlgHom, hu, hs, mulEquiv_comp_rootProductPullback]
+  rw [AlgHom.comp_assoc, unipotentTorusCoordinateEquiv_comp_mkₐ, ← AlgHom.comp_assoc,
+    mulEquiv_comp_sectionProductAlgHom, hu, hs, mulEquiv_comp_rootProductPullback]
   simp only [AlgHom.comp_apply, MvPolynomial.mapAlgHom_apply, Algebra.toRingHom_ofId]
 
 /-- **The closed subgroup scheme `U_degree T` is smooth over `ℤ`.** For the height this is `B`. -/

@@ -141,6 +141,14 @@ theorem quotientNormalizedProductEquiv_mk (x : H) :
       CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient H I) φ.toAlgHom x :=
   TauCeti.Ideal.quotientAlgEquivOfKerEq_mk _ _ x
 
+/-- Restriction of functions from `G` to `N T`, followed by the identification of the coordinate
+ring of `N T`, is pullback along multiplication. -/
+@[simp]
+theorem quotientNormalizedProductEquiv_comp_mkₐ :
+    (I.quotientNormalizedProductEquiv φ h hnorm).toAlgHom.comp (Ideal.Quotient.mkₐ R _) =
+      CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient H I) φ.toAlgHom :=
+  AlgHom.ext (I.quotientNormalizedProductEquiv_mk φ h hnorm)
+
 /-- The closed subgroup `N` is contained in `N T`. -/
 theorem normalizedProduct_le : I.normalizedProduct φ h hnorm ≤ I :=
   (le_iff_forall_quotientPointsSubgroup_le _ _).mpr fun _ g hg ↦

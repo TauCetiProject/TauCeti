@@ -242,6 +242,27 @@ theorem unipotentCoordinateEquiv_mk (x : D.coordinateHopfAlgebra) :
       D.rootProductPullback l x :=
   TauCeti.Ideal.quotientAlgEquivOfKerEq_mk _ _ x
 
+/-- Restriction of functions from `G_D` to `U_degree`, followed by the polynomial coordinates, is
+pullback along the ordered product. -/
+@[simp]
+theorem unipotentCoordinateEquiv_comp_mkₐ :
+    (D.unipotentCoordinateEquiv degree hl hmem).toAlgHom.comp (Ideal.Quotient.mkₐ ℤ _) =
+      D.rootProductPullback l :=
+  AlgHom.ext (D.unipotentCoordinateEquiv_mk degree hl hmem)
+
+/-- The point of `U_degree` with given polynomial coordinates is the ordered product of the root
+elements along `l`. -/
+-- With plain `simp` this lemma never applies.
+@[simp↓]
+theorem mulEquiv_comp_unipotentCoordinateEquiv {A : Type*} [CommRing A] [Algebra ℤ A]
+    (f : MvPolynomial {γ // γ ∈ l} ℤ →ₐ[ℤ] A) :
+    (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
+        (toConv ((f.comp (D.unipotentCoordinateEquiv degree hl hmem).toAlgHom).comp
+          (Ideal.Quotient.mkₐ ℤ _))) =
+      (l.map fun γ ↦ D.rootSubgroupPoints γ A
+        (Multiplicative.ofAdd (f (t.universalRootParameter l γ)))).prod := by
+  rw [AlgHom.comp_assoc, unipotentCoordinateEquiv_comp_mkₐ, mulEquiv_comp_rootProductPullback]
+
 /-- The coordinates on `U_degree`, as an isomorphism of schemes over `ℤ`. Both sides are by
 definition the spectrum of a `ℤ`-algebra, with its structure morphism. -/
 private def unipotentSpecIso : (Spec (.of (MvPolynomial {γ // γ ∈ l} ℤ))).asOver (Spec (.of ℤ)) ≅
