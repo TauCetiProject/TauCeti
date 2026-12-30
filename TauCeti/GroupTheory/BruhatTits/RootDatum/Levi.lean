@@ -457,21 +457,27 @@ private theorem not_U_reflectionPerm_le_unipotentOfVector {i : ι}
   exact (hw i).lt_or_gt.elim (key i hi) fun h ↦
     key _ hi' (by simpa [RootPairing.root'_reflectionPerm_self] using h)
 
+/-- If `U (-a)` normalizes `U_v`, then `U a` does not lie in `U_v`. -/
+private theorem not_U_le_unipotentOfVector_of_le_normalizer {i : ι}
+    (hi : D.U (P.reflectionPerm i i) ≤ Subgroup.normalizer (D.unipotentOfVector v : Set G)) :
+    ¬ D.U i ≤ D.unipotentOfVector v := by
+  intro h
+  -- An element of `M (-a)` normalizes `U_v` and carries `U a` to `U (-a)`.
+  obtain ⟨m, hm, hmv⟩ := D.exists_mem_reflectionCoset_mem_of_le hi
+    (by simpa using h.trans Subgroup.le_normalizer)
+  refine not_U_reflectionPerm_le_unipotentOfVector h ?_
+  rw [← D.conj_smul_U_neg hm, ← Subgroup.conjAct_pointwise_smul_eq_self hmv]
+  exact Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr (by simpa using h)
+
 /-- The root subgroup `U a` lies in `P_v` exactly when `⟨a, v⟩ ≥ 0`. -/
 @[simp]
 theorem U_le_parabolicOfVector_iff {i : ι} :
     D.U i ≤ D.parabolicOfVector v ↔ 0 ≤ P.root' i v := by
   refine ⟨fun h ↦ ?_, U_le_parabolicOfVector⟩
   by_contra! hi
-  have hi' : D.U (P.reflectionPerm i i) ≤ D.unipotentOfVector v :=
-    U_le_unipotentOfVector (by simpa [RootPairing.root'_reflectionPerm_self] using hi)
-  -- An element of `M a` in `P_v` normalizes `U_v` and carries `U (-a)` to `U a`.
-  obtain ⟨m, hm, hmP⟩ := D.exists_mem_reflectionCoset_mem_of_le h
-    (hi'.trans unipotentOfVector_le_parabolicOfVector)
-  refine not_U_reflectionPerm_le_unipotentOfVector ?_ hi'
-  rw [← D.conj_smul_U_neg hm, ← Subgroup.conjAct_pointwise_smul_eq_self
-    (parabolicOfVector_le_normalizer_unipotentOfVector hmP)]
-  exact Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr hi'
+  exact not_U_le_unipotentOfVector_of_le_normalizer (D := D) (i := P.reflectionPerm i i)
+    (by simpa using h.trans parabolicOfVector_le_normalizer_unipotentOfVector)
+    (U_le_unipotentOfVector (by simpa [RootPairing.root'_reflectionPerm_self] using hi))
 
 /-- The root subgroup `U a` lies in `U_v` exactly when `⟨a, v⟩ > 0`. -/
 @[simp]
@@ -479,16 +485,9 @@ theorem U_le_unipotentOfVector_iff {i : ι} :
     D.U i ≤ D.unipotentOfVector v ↔ 0 < P.root' i v := by
   refine ⟨fun h ↦ (U_le_parabolicOfVector_iff.mp
     (h.trans unipotentOfVector_le_parabolicOfVector)).lt_of_ne fun hi ↦ ?_, U_le_unipotentOfVector⟩
-  -- If `⟨a, v⟩ = 0`, an element of `M (-a)` in `M_v` normalizes `U_v` and carries `U a` to
-  -- `U (-a)`.
-  obtain ⟨m, hm, hmv⟩ := D.exists_mem_reflectionCoset_mem_of_le (i := P.reflectionPerm i i)
-    (S := D.leviOfVector v)
-    (U_le_leviOfVector (by simp [RootPairing.root'_reflectionPerm_self, ← hi]))
-    (U_le_leviOfVector (by simp [← hi]))
-  refine not_U_reflectionPerm_le_unipotentOfVector h ?_
-  rw [← D.conj_smul_U_neg hm, ← Subgroup.conjAct_pointwise_smul_eq_self
-    (leviOfVector_le_normalizer_unipotentOfVector hmv)]
-  exact Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr (by simpa using h)
+  exact not_U_le_unipotentOfVector_of_le_normalizer
+    ((U_le_leviOfVector (by simp [RootPairing.root'_reflectionPerm_self, ← hi])).trans
+      leviOfVector_le_normalizer_unipotentOfVector) h
 
 /-- The root subgroup `U a` lies in `M_v` exactly when `⟨a, v⟩ = 0`. -/
 @[simp]
