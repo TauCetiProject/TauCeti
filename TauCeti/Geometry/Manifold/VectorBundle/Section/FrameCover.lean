@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Restriction
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CLMApply
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
+import TauCeti.Geometry.Manifold.VectorBundle.Section.ScalarTopology
 
 /-!
 # Independence of the frame cover for the native section topology
@@ -239,16 +240,13 @@ theorem continuous_restrict_frameTopology (W : Opens M) :
 
 omit [LocallyCompactSpace E] in
 /-- Multiplication of sections by a fixed smooth scalar function is continuous for the frame
-topology. In each frame it multiplies the coefficients by the restricted function. -/
+topology. This is the case `𝕜' = 𝕜` of
+`ContMDiffSection.continuous_smul_function_frameTopology_ofNormedAlgebra`. -/
 theorem continuous_smul_function_frameTopology (f : C^n⟮I, M; 𝕜⟯) :
     let _ := frameTopology (I := I) (n := n) e U hU
     Continuous (fun s : Cₛ^n⟮I; F, V⟯ ↦ f • s) := by
-  let A (i : ι) : C^n⟮I, U i; 𝓘(𝕜, F →L[𝕜] F), F →L[𝕜] F⟯ :=
-    ⟨fun x ↦ f x • ContinuousLinearMap.id 𝕜 F,
-      (f.contMDiff.comp contMDiff_subtypeVal).smul contMDiff_const⟩
-  refine continuous_frameTopology_of_frameCoordinates_eq_clmApplyLinearMap e U hU e hU A
-    fun i s ↦ ContMDiffMap.ext fun x ↦ ?_
-  rw [ContMDiffMap.clmApplyLinearMap_apply]
-  simp [A, ← (e i).continuousLinearMapAt_apply_of_mem 𝕜 (hU i x.property)]
+  let _ := frameTopology (I := I) (n := n) e U hU
+  exact (continuous_smul_function_frameTopology_ofNormedAlgebra (𝕜' := 𝕜) e U hU f).congr
+    fun s ↦ ContMDiffSection.ext fun x ↦ by rw [smul_apply_of_normedAlgebra, smul_apply]
 
 end ContMDiffSection
