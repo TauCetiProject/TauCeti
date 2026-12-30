@@ -37,7 +37,8 @@ half-spaces `{x | c < ⟪x, ν⟫}` and `{x | ⟪x, ν⟫ < c}`, since `⟪ρ x,
 This is the reflection used to extend functions defined on one side of a flat boundary to the
 other side, by odd or even reflection. It is Mathlib's `EuclideanGeometry.reflection` in the
 affine hyperplane `{x | ⟪x, ν⟫ = c}`, written out for the parametrisation of half-spaces by a
-normal vector and an offset.
+normal vector and an offset. The statements below that the reflection reverses the height, has no
+other fixed points or exchanges the two sides assume `ν ≠ 0`.
 
 ## Main declarations
 
@@ -84,18 +85,20 @@ normal vector and an offset.
 * `TauCeti.measurePreserving_hyperplaneReflection`: it preserves every additive Haar measure, and
   its restriction to every measurable set it maps into itself
   (`TauCeti.measurePreserving_restrict_hyperplaneReflection`).
-* `TauCeti.aestronglyMeasurable_piecewise_comp_hyperplaneReflection`: a field equal to `f` above
-  the hyperplane and to `G ∘ f ∘ ρ` below it is measurable when `f` is measurable above it.
+* `TauCeti.aestronglyMeasurable_piecewise_comp_hyperplaneReflection`: for `ν ≠ 0`, a continuous `G`
+  and a measurable set `U` that `ρ` maps into itself, a field equal to `f` on the closed half-space
+  above the hyperplane and to `G ∘ f ∘ ρ` below it is a.e. strongly measurable on `U` when `f` is
+  a.e. strongly measurable on the part of `U` strictly above the hyperplane.
 * `TauCeti.memLp_indicator_sub_indicator_comp_hyperplaneReflection` and
   `TauCeti.eLpNorm_indicator_sub_indicator_comp_hyperplaneReflection_le`: the function
   `x ↦ 1_H f x - 1_H g (ρ x)` built from two functions `f`, `g` given on one side `H` of the
-  hyperplane lies in `Lᵖ` with norm at most `‖f‖_p + ‖g‖_p`. For `g = f` this is the odd
-  reflection of `f`, of norm at most twice that of `f`.
+  hyperplane lies in `Lᵖ`, with norm at most `‖f‖_p + ‖g‖_p` for `1 ≤ p`. For `g = f` this is the
+  odd reflection of `f`, of norm at most twice that of `f`.
 * `TauCeti.memLp_indicator_sub_indicator_linearIsometry_comp_hyperplaneReflection`: for a
-  linear isometry `T`, the field `1_H G - 1_H (T ∘ G) ∘ ρ` lies in `Lᵖ` with norm at
+  linear isometry `T` and `1 ≤ p`, the field `1_H G - 1_H (T ∘ G) ∘ ρ` lies in `Lᵖ` with norm at
   most twice that of `G`; for `T` the linear part of `ρ` this is the odd reflection of a field.
-* `TauCeti.sub_comp_hyperplaneReflection_ae_eq_indicator`: for `f` vanishing off `H`, the odd
-  reflection `f - T (f ∘ ρ)` is `1_H f - 1_H (T ∘ f) ∘ ρ`.
+* `TauCeti.sub_comp_hyperplaneReflection_ae_eq_indicator`: for `f` vanishing off `H` and `T 0 = 0`,
+  the odd reflection `f - T (f ∘ ρ)` is almost everywhere `1_H f - 1_H (T ∘ f) ∘ ρ`.
 * `TauCeti.setIntegral_inner_reflection_comp_hyperplaneReflection`: the reflection moves across a
   pairing, `∫_U ⟪G, R (v ∘ ρ)⟫ = ∫_U ⟪R (G ∘ ρ), v⟫`.
 -/
@@ -112,7 +115,8 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
 /-! ### The height above a hyperplane through the origin -/
 
-/-- The height `⟪x, v⟫` above the hyperplane `⟪·, v⟫ = 0` is `1`-Lipschitz. -/
+/-- For a unit vector `v`, the height `⟪x, v⟫` above the hyperplane `⟪·, v⟫ = 0` is
+`1`-Lipschitz. -/
 theorem abs_inner_sub_inner_le {v : F} (hv : ‖v‖ = 1) (x y : F) :
     |⟪x, v⟫_ℝ - ⟪y, v⟫_ℝ| ≤ dist x y := by
   rw [← inner_sub_left, dist_eq_norm]
