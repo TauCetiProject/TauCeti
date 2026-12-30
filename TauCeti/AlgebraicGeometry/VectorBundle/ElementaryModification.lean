@@ -21,6 +21,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Pushforward
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
@@ -61,6 +62,10 @@ modifications `M₁ ⟶ M₂` and `M₁ ⟶ M₃` with the same source.
   isomorphisms of vector bundles.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.isIso_of_isIso`: along a
   preimmersion, a map of elementary modifications is an isomorphism if it is one on the targets.
+* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.isIso_pullback_map`: elementary
+  modifications along `γ` are isomorphisms over the opens that `γ` misses.
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.ExtendsToElementaryModification`: morphisms of
+  vector bundles over an open that extend to an elementary modification.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback`: stability under base
   change.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback_baseChangeMap`: the case
@@ -234,6 +239,21 @@ theorem isFiniteLocallyFree_of_isPushout_of_isElementaryModification
 
 end Disjoint
 
+/-- An elementary modification along `γ` is an isomorphism over every open whose preimage under `γ`
+is empty. -/
+theorem Hom.IsElementaryModification.isIso_pullback_map (hf : f.IsElementaryModification γ)
+    {U : Z.Opens} (hU : γ ⁻¹ᵁ U = ⊥) : IsIso ((Scheme.Modules.pullback U.ι).map f) := by
+  obtain ⟨hm, L, -, ⟨e⟩⟩ := hf
+  rw [← NatIso.isIso_map_iff (restrictFunctorIsoPullback U.ι) f]
+  have : IsEmpty ((⊥ : S.Opens) : Scheme.{u}) := Set.isEmpty_coe_sort.mpr rfl
+  have hL : IsZero (((pushforward γ).obj L).restrict U.ι) :=
+    isZero_restrict_pushforward_of_preimage_le γ L hU.le (isZero_of_isEmpty _)
+  have hc : IsZero (cokernel ((restrictFunctor U.ι).map f)) :=
+    (hL.of_iso ((restrictFunctor U.ι).mapIso e)).of_iso
+      (PreservesCokernel.iso (restrictFunctor U.ι) f).symm
+  have := Preadditive.epi_of_isZero_cokernel _ hc
+  exact isIso_of_mono_of_epi _
+
 /-- **Base change of elementary modifications.** Let `γ : Y ⟶ Z` be an affine morphism and
 `π : Z ⟶ S` a morphism such that `Y` is flat over `S`, for instance a section of a separated `π`.
 Let `Z' = Z ×[S] S'`, and let `γ' : Y' ⟶ Z'` be the base change of `γ`. If `f : M ⟶ N` is an
@@ -286,6 +306,54 @@ theorem Hom.IsElementaryModification.pullback_baseChangeMap {B X : Scheme.{u}} {
     infer_instance
   refine (Hom.isElementaryModification_pullback_map_hom_iff _ j).mpr
     (hj.pullback (isPullback_baseChangeMap f φ) (isPullback_graphSection φ x).flip)
+
+/-- A morphism `e : E|_U ⟶ F|_U` of vector bundles over an open `U` **extends to an elementary
+modification** along `γ` if it is the restriction of a morphism `E ⟶ F` that is an elementary
+modification along `γ`. For the graph `γ` of a point of a curve, `U` its complement and `e` an
+isomorphism, this says that `e` has no pole along `γ` and that the quotient of `F` by the image of
+`E` is a line bundle on the graph. -/
+def _root_.TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.ExtendsToElementaryModification
+    {E F : FiniteLocallyFreeSheaf Z} {U : Z.Opens} (γ : S ⟶ Z)
+    (e : (FiniteLocallyFreeSheaf.pullback U.ι).obj E ⟶
+      (FiniteLocallyFreeSheaf.pullback U.ι).obj F) : Prop :=
+  ∃ g : E ⟶ F, g.hom.IsElementaryModification γ ∧ (FiniteLocallyFreeSheaf.pullback U.ι).map g = e
+
+/-- A morphism over an open extends to an elementary modification exactly when it is the restriction
+of one. -/
+theorem _root_.TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.extendsToElementaryModification_iff
+    {E F : FiniteLocallyFreeSheaf Z} {U : Z.Opens}
+    {e : (FiniteLocallyFreeSheaf.pullback U.ι).obj E ⟶
+      (FiniteLocallyFreeSheaf.pullback U.ι).obj F} :
+    FiniteLocallyFreeSheaf.ExtendsToElementaryModification γ e ↔
+      ∃ g : E ⟶ F, g.hom.IsElementaryModification γ ∧
+        (FiniteLocallyFreeSheaf.pullback U.ι).map g = e :=
+  Iff.rfl
+
+/-- The restriction of an elementary modification to an open extends to an elementary modification.
+-/
+theorem Hom.IsElementaryModification.extendsToElementaryModification
+    {E F : FiniteLocallyFreeSheaf Z} {g : E ⟶ F} (hg : g.hom.IsElementaryModification γ)
+    (U : Z.Opens) : FiniteLocallyFreeSheaf.ExtendsToElementaryModification γ
+      ((FiniteLocallyFreeSheaf.pullback U.ι).map g) :=
+  ⟨g, hg, rfl⟩
+
+/-- Extending to an elementary modification is invariant under isomorphisms of the two bundles. -/
+theorem
+    _root_.TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.ExtendsToElementaryModification.of_iso
+    {E F E' F' : FiniteLocallyFreeSheaf Z} {U : Z.Opens}
+    {e : (FiniteLocallyFreeSheaf.pullback U.ι).obj E ⟶ (FiniteLocallyFreeSheaf.pullback U.ι).obj F}
+    {e' : (FiniteLocallyFreeSheaf.pullback U.ι).obj E' ⟶
+      (FiniteLocallyFreeSheaf.pullback U.ι).obj F'}
+    (he : FiniteLocallyFreeSheaf.ExtendsToElementaryModification γ e) (a : E ≅ E') (b : F ≅ F')
+    (w : e ≫ (FiniteLocallyFreeSheaf.pullback U.ι).map b.hom =
+      (FiniteLocallyFreeSheaf.pullback U.ι).map a.hom ≫ e') :
+    FiniteLocallyFreeSheaf.ExtendsToElementaryModification γ e' := by
+  obtain ⟨g, hg, rfl⟩ := he
+  refine ⟨a.inv ≫ g ≫ b.hom, ?_, ?_⟩
+  · exact (Hom.isElementaryModification_iff_of_iso ((ObjectProperty.ι _).mapIso a)
+      ((ObjectProperty.ι _).mapIso b) (by simp)).mp hg
+  · rw [Functor.map_comp, Functor.map_comp, w, ← Functor.map_comp_assoc, a.inv_hom_id,
+      CategoryTheory.Functor.map_id, Category.id_comp]
 
 /-- The ideal sheaf `I ⟶ 𝒪_X` of a closed subscheme `V(I)` is an elementary modification along the
 inclusion `V(I) ⟶ X`: its cokernel is the direct image of the structure sheaf of `V(I)`. -/

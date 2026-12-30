@@ -415,9 +415,9 @@ theorem coe_functionFieldEquiv [Fact (Irreducible W.equationPolynomial)]
 @[simp]
 theorem functionFieldHom_one [Fact (Irreducible W.equationPolynomial)] :
     (1 : CoordChange k g).functionFieldHom (one_smul _ W) = AlgHom.id k W.FunctionField := by
-  have h1 : mobiusAut (1 : GL (Fin 2) k) = 1 := (mobiusAut_eq_one_iff 1).mpr (Subgroup.one_mem _)
   obtain ⟨_, hφ⟩ := (1 : CoordChange k g).exists_functionFieldHom_eq (AlgHom.id k W.FunctionField)
-    (fun r ↦ by rw [one_M, h1, AlgEquiv.one_apply, AlgHom.id_apply]) (by simp) (by rw [one_smul])
+    (fun r ↦ by rw [one_M, mobiusAut_one, AlgEquiv.one_apply, AlgHom.id_apply]) (by simp)
+    (by rw [one_smul])
   exact hφ
 
 /-- **A product of changes of coordinates induces the composite homomorphism.** With the
@@ -430,13 +430,10 @@ theorem functionFieldHom_mul {W'' : Model k g} [Fact (Irreducible W'.equationPol
       (γ'.functionFieldHom h').comp (γ.functionFieldHom h) := by
   set φ := γ.functionFieldHom h
   set φ' := γ'.functionFieldHom h'
-  have hcomp : (mobiusAut γ.M).trans (mobiusAut γ'.M) = mobiusAut (γ' * γ).M :=
-    TauCeti.RatFunc.algEquiv_ext (by
-      rw [AlgEquiv.trans_apply, mobiusAut_X, mobiusAut_mobius, mobiusAut_X, mul_M])
   have hA (r : RatFunc k) : φ'.comp φ (algebraMap (RatFunc k) W.FunctionField r) =
       algebraMap (RatFunc k) W''.FunctionField (mobiusAut (γ' * γ).M r) := by
-    rw [AlgHom.comp_apply, functionFieldHom_algebraMap, functionFieldHom_algebraMap, ← hcomp,
-      AlgEquiv.trans_apply]
+    rw [AlgHom.comp_apply, functionFieldHom_algebraMap, functionFieldHom_algebraMap,
+      mobiusAut_mobiusAut, mul_M]
   -- With `m' = φ' x'` and `D' = c' x'' + d'`, the denominator of `γ' * γ` is `D' (c m' + d)`.
   set D₂ := algebraMap k W''.FunctionField ((γ'.M : Matrix (Fin 2) (Fin 2) k) 1 0) * W''.genX +
     algebraMap k W''.FunctionField ((γ'.M : Matrix (Fin 2) (Fin 2) k) 1 1)
@@ -603,10 +600,11 @@ private theorem exists_pow_mul_apply_eq (σ : W₁.FunctionField ≃ₐ[k] W₂.
     algebraMap k (RatFunc k) ((A : Matrix (Fin 2) (Fin 2) k) 1 1)
   have hhom : (s * DR ^ (g + 1)) ^ 2 * algebraMap k[X] (RatFunc k) W₂.weierstrassForm =
       algebraMap k[X] (RatFunc k) (W₁.weierstrassForm.homogSubst (2 * g + 2) A) := by
-    have hq := algebraMap_mobiusAut_algebraMap (L := RatFunc k) A W₁.weierstrassForm
-    have hcl := pow_mul_aeval_algebraMap_mobius (L := RatFunc k) A W₁.natDegree_weierstrassForm_le
-    simp only [Algebra.algebraMap_self, RingHom.id_apply] at hq hcl
-    rw [← hcl, ← hq, hsq]
+    have hDR : DR ≠ 0 := algebraMap_mul_add_ne_zero (L := RatFunc k) A
+    have hdiv := mobiusAut_algebraMap_eq_div A W₁.natDegree_weierstrassForm_le
+    simp only [← RatFunc.algebraMap_eq_C] at hdiv
+    rw [hsq, eq_div_iff (pow_ne_zero _ hDR)] at hdiv
+    rw [← hdiv]
     ring
   -- Both `G₂` and `G₁ ∘_{2g+2} A` are squarefree, so `s D ^ (g + 1)` is a nonzero constant.
   have hsf : Squarefree (W₁.weierstrassForm.homogSubst (2 * g + 2) A) := by

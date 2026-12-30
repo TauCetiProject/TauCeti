@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.Order.Disjointed
+import TauCeti.Order.WithBot
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.Order.WithTop
 
@@ -47,6 +49,8 @@ predictability. No right continuity or completeness of the filtration is needed.
 Stopping at a stopping time, `(t, ω) ↦ (min t (τ ω), ω)`, is measurable for the predictable
 sigma-algebra on any linearly ordered index with a bottom element, so a stopped strongly
 predictable process is strongly predictable.
+For measurable random times, without any filtration, `]]σ, τ[[` is jointly measurable
+(`MeasureTheory.measurableSet_stochIoo`).
 
 The lower integral of a nonnegative integrand cut off at `τ` is the stopped cumulative
 integral. This pathwise identity includes infinite energies and infinite stopping times;
@@ -244,6 +248,17 @@ theorem stochGraph_piecewise_top (τ : Ω → WithTop ι) (A : Set Ω) [Decidabl
   ext p
   by_cases hp : p.2 ∈ A <;> simp [hp]
 
+/-- Restricting a random time to the event that its graph meets `B` cuts its graph down
+to its intersection with `B`. -/
+theorem stochGraph_piecewise_top_snd_image_inter (τ : Ω → WithTop ι) (B : Set (ι × Ω))
+    [DecidablePred (· ∈ Prod.snd '' (stochGraph τ ∩ B))] :
+    stochGraph ((Prod.snd '' (stochGraph τ ∩ B)).piecewise τ fun _ ↦ ⊤) = stochGraph τ ∩ B := by
+  rw [stochGraph_piecewise_top, univ_prod, inter_comm]
+  refine InjOn.preimage_image_inter ?_ inter_subset_left
+  intro p hp q hq h
+  refine Prod.ext (WithTop.coe_injective ?_) h
+  rw [mem_stochGraph.mp hp, mem_stochGraph.mp hq, h]
+
 /-- Restrict the `k`-th random time of a family to the event that it differs from the `j`-th one for
 all `j < k`. The graph of this restriction is the `k`-th graph minus the `j`-th graphs for all
 `j < k`, that is, the `k`-th term of Mathlib's `disjointed`. These graphs are pairwise disjoint if
@@ -338,6 +353,14 @@ theorem stochIco_inter_stochIco (σ₁ τ₁ σ₂ τ₂ : Ω → WithTop ι) :
   ext p
   simp only [mem_inter_iff, mem_stochIco, Pi.sup_apply, Pi.inf_apply, sup_le_iff, lt_inf_iff]
   tauto
+
+/-- The open stochastic interval `]]σ, τ[[` between two measurable random times is jointly
+measurable. -/
+theorem measurableSet_stochIoo [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [MeasurableSpace ι] [BorelSpace ι] {_ : MeasurableSpace Ω} {σ τ : Ω → WithTop ι}
+    (hσ : Measurable σ) (hτ : Measurable τ) : MeasurableSet (stochIoo σ τ) :=
+  (measurableSet_lt (hσ.comp measurable_snd) measurable_fst.withTop_coe).inter
+    (measurableSet_lt measurable_fst.withTop_coe (hτ.comp measurable_snd))
 
 /-- On a second-countable linear order, one countable set `S` of times writes every open ray
 `]]σ, ∞[[` as the union over `q ∈ S` of the rectangles `(q, ∞) × {σ ≤ q}`. -/
@@ -479,19 +502,15 @@ the predictable sigma-algebra to itself. The minimum is never `⊤`, so `untopA`
 theorem IsStoppingTime.measurable_predictable_stopped (hτ : IsStoppingTime ℱ τ) :
     Measurable[ℱ.predictable, ℱ.predictable]
       (fun p : ι × Ω ↦ ((min (p.1 : WithTop ι) (τ p.2)).untopA, p.2)) := by
-  have hcoe (t : ι) (ω : Ω) :
-      (((min (t : WithTop ι) (τ ω)).untopA : ι) : WithTop ι) = min (t : WithTop ι) (τ ω) := by
-    rw [WithTop.untopA_eq_untop ((min_le_left _ _).trans_lt (WithTop.coe_lt_top t)).ne,
-      WithTop.coe_untop]
   -- The stopped time is `⊥` exactly when the time is `⊥` or `τ ω = ⊥`.
   have hbot (t : ι) (ω : Ω) :
       (min (t : WithTop ι) (τ ω)).untopA = ⊥ ↔ t = ⊥ ∨ τ ω ≤ ((⊥ : ι) : WithTop ι) := by
-    rw [← WithTop.coe_inj, hcoe]
+    rw [← WithTop.coe_inj, WithTop.coe_untopA_min]
     simp
   -- The stopped time exceeds `i` exactly when both the time and `τ ω` exceed `i`.
   have hlt (i t : ι) (ω : Ω) :
       i < (min (t : WithTop ι) (τ ω)).untopA ↔ i < t ∧ (i : WithTop ι) < τ ω := by
-    rw [← WithTop.coe_lt_coe, hcoe, lt_min_iff, WithTop.coe_lt_coe]
+    rw [← WithTop.coe_lt_coe, WithTop.coe_untopA_min, lt_min_iff, WithTop.coe_lt_coe]
   rw [measurable_iff_comap_le, MeasurableSpace.comap_le_iff_le_map]
   refine measurableSpace_le_predictable_of_measurableSet (fun A hA ↦ ?_) (fun i A hA ↦ ?_)
   · have he : (fun p : ι × Ω ↦ ((min (p.1 : WithTop ι) (τ p.2)).untopA, p.2)) ⁻¹' ({⊥} ×ˢ A) =

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant.Basic
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
 import TauCeti.AlgebraicGeometry.Frobenius.Etale
 
@@ -43,6 +43,10 @@ square of `F` is cartesian
   schemes equivariant for `φ` and those equivariant for `ψ`.
 * `TauCeti.FiniteEtaleScheme.partialFrobeniusFlipEquivalence`: the case of the two
   partial Frobenius maps of a product.
+* `TauCeti.FiniteEtaleScheme.pullbackEquivariantSnd`: base change of finite étale `Y`-schemes to
+  covers of `X ×_k Y` equivariant for `id × Frob_Y`, with its geometric fibres
+  `TauCeti.FiniteEtaleScheme.pullbackEquivariantSndCompFiberIso`. The base change from `X` is
+  `TauCeti.FiniteEtaleScheme.pullbackEquivariant`.
 
 ## References
 
@@ -238,6 +242,77 @@ noncomputable abbrev partialFrobeniusFlipEquivalence :
     ((Scheme.partialFrobenius_comm h ha).symm.trans
       ((Scheme.partialFrobenius_comp_partialFrobenius_flip h ha).trans
         (Scheme.qPowerFrobenius_eq_iterated ..)))
+
+/-- **Base change from the second factor to equivariant covers.** For a finite étale `Y`-scheme `V`,
+the base change `X ×_k V` to `X ×_k Y` is equivariant for the partial Frobenius `id × Frob_Y`,
+through the partial Frobenius `id × Frob_V`. -/
+-- Exposed, since the types of its values in later statements match only by unfolding it.
+@[expose]
+noncomputable def pullbackEquivariantSnd :
+    FiniteEtaleScheme Y ⥤ Equivariant (Scheme.partialFrobenius h ha) :=
+  pullbackEquivariant snd (Scheme.partialFrobenius_fst h.flip ha) ⋙
+    (partialFrobeniusFlipEquivalence h ha).inverse
+
+/-- Forgetting the endomorphism, `pullbackEquivariantSnd` is base change. -/
+theorem pullbackEquivariantSnd_comp_forget :
+    pullbackEquivariantSnd h ha ⋙ Equivariant.forget _ = pullback snd :=
+  (rfl)
+
+/-- The finite étale scheme underlying the value of `pullbackEquivariantSnd` at `V` is the base
+change of `V`. -/
+@[simp]
+theorem pullbackEquivariantSnd_obj_cover (V : FiniteEtaleScheme Y) :
+    ((pullbackEquivariantSnd h ha).obj V).cover = (pullback snd).obj V :=
+  (rfl)
+
+/-- The finite étale morphism underlying the value of `pullbackEquivariantSnd` at `α` is the base
+change of `α`. -/
+@[simp]
+theorem pullbackEquivariantSnd_map_hom {V V' : FiniteEtaleScheme Y} (α : V ⟶ V') :
+    ((pullbackEquivariantSnd h ha).map α).hom = (pullback snd).map α :=
+  (rfl)
+
+/-- The geometric fibre at `z` of the base change of a finite étale `Y`-scheme, as an equivariant
+scheme, is its geometric fibre at `z ≫ snd`. -/
+noncomputable def pullbackEquivariantSndCompFiberIso {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+    (z : Spec (.of Ω) ⟶ P) :
+    pullbackEquivariantSnd h ha ⋙ Equivariant.forget _ ⋙ fiber z ≅ fiber (z ≫ snd) :=
+  -- By definition the left hand side is `pullback snd ⋙ fiber z`, see
+  -- `pullbackEquivariantSnd_comp_forget`.
+  pullbackCompFiberIso snd z
+
+/-- The components of `pullbackEquivariantSndCompFiberIso` are those of `pullbackCompFiberIso`. -/
+@[simp]
+theorem pullbackEquivariantSndCompFiberIso_hom_app {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+    (z : Spec (.of Ω) ⟶ P) (V : FiniteEtaleScheme Y) :
+    (pullbackEquivariantSndCompFiberIso h ha z).hom.app V =
+      (pullbackCompFiberIso snd z).hom.app V :=
+  (rfl)
+
+/-- The components of the inverse of `pullbackEquivariantSndCompFiberIso` are those of the inverse
+of `pullbackCompFiberIso`. -/
+@[simp]
+theorem pullbackEquivariantSndCompFiberIso_inv_app {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+    (z : Spec (.of Ω) ⟶ P) (V : FiniteEtaleScheme Y) :
+    (pullbackEquivariantSndCompFiberIso h ha z).inv.app V =
+      (pullbackCompFiberIso snd z).inv.app V :=
+  (rfl)
+
+/-- The endomorphism of the base change of a finite étale `Y`-scheme `V` lies over the `q`-power
+Frobenius of `V` under the projection to `V`. -/
+@[reassoc]
+theorem pullbackEquivariantSnd_obj_act_fst (V : FiniteEtaleScheme Y) :
+    ((pullbackEquivariantSnd h ha).obj V).act ≫ pullbackFst snd V =
+      pullbackFst snd V ≫ Scheme.qPowerFrobenius k (V.obj.hom ≫ g) a ha := by
+  let T := (pullbackEquivariant snd (Scheme.partialFrobenius_fst h.flip ha)).obj V
+  let v : T.cover.obj.left ⟶ V.obj.left := pullbackFst snd V
+  have hT : T.act ≫ v = v := pullbackEquivariant_obj_act_fst ..
+  -- By definition the endomorphism in the statement is `complementAct` of `T`, see
+  -- `complementFunctor_obj_act`.
+  change T.complementAct ((Scheme.partialFrobenius_comp_partialFrobenius_flip h ha).trans
+    (Scheme.qPowerFrobenius_eq_iterated ..)) ≫ v = v ≫ _
+  conv_lhs => rw [← hT, Equivariant.complementAct_act_assoc]
+  rw [Scheme.qPowerFrobenius_eq_iterated, Scheme.iterateFrobenius_naturality]
 
 end PartialFrobenius
 

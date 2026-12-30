@@ -552,6 +552,17 @@ lemma localHomologyMap_comp (j' : C(N, P)) {S : Set M} {T : Set N} {W : Set P}
   exact congrArg (TopPair.singularHomologyMap · R k)
     (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (rfl))
 
+variable {j} in
+/-- The maps of local homology are functorial, for any continuous map `j''` agreeing pointwise with
+the composite of `j` and `j'`. -/
+@[reassoc, elementwise]
+lemma localHomologyMap_comp_of_apply_eq {j' : C(N, P)} {j'' : C(M, P)}
+    (hj : ∀ x, j' (j x) = j'' x) {S : Set M} {T : Set N} {W : Set P} (h : j ⁻¹' T ⊆ S)
+    (h' : j' ⁻¹' W ⊆ T) (h'' : j'' ⁻¹' W ⊆ S) (k : ℕ) :
+    localHomologyMap R j h k ≫ localHomologyMap R j' h' k = localHomologyMap R j'' h'' k := by
+  obtain rfl : j'.comp j = j'' := ContinuousMap.ext hj
+  exact localHomologyMap_comp R j j' h h' k
+
 /-- A homeomorphism `e : M ≃ₜ N` with `e ⁻¹' T ⊆ S` and `e.symm ⁻¹' S ⊆ T` induces a map from
 the local homology along `S` to the local homology along `T` with left inverse the map induced
 by `e.symm`. -/

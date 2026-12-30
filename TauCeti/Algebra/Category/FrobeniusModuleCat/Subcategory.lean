@@ -278,6 +278,25 @@ theorem frobeniusDual_coevaluation_hom (M : P.FullSubcategory) :
     (η_ M Mᘁ).hom = η_ M.obj M.obj.dual :=
   ObjectProperty.exactPairingFullSubcategory_coevaluation_hom M M.frobeniusDual
 
+/-- The right mate in the full subcategory forgets to the ambient Frobenius module mate. -/
+theorem frobeniusDual_rightAdjointMate_hom {M N : P.FullSubcategory} (f : M ⟶ N) :
+    (fᘁ).hom = (f.hom)ᘁ := by
+  rw [TauCeti.rightAdjointMate_eq_rightMate, TauCeti.rightAdjointMate_eq_rightMate]
+  exact ObjectProperty.rightMate_hom (X' := M.frobeniusDual) (Y' := N.frobeniusDual) f
+
+/-- The categorical right mate acts on linear forms by precomposition. -/
+@[simp] theorem rightAdjointMate_hom_hom_f {M N : P.FullSubcategory} (f : M ⟶ N) :
+    (fᘁ).hom.hom.f = ModuleCat.ofHom f.hom.hom.f.hom.dualMap := by
+  rw [frobeniusDual_rightAdjointMate_hom, rightAdjointMate_hom_f]
+
+/-- The right mate of `f` sends a linear form `φ` on `N` to its precomposition with `f`. -/
+-- Simplify the application before the bundled map, since the right dual carries its
+-- module structure through the full subcategory.
+@[simp↓] theorem rightAdjointMate_hom_hom_f_apply {M N : P.FullSubcategory} (f : M ⟶ N)
+    (φ : Module.Dual S N.obj.carrier) :
+    (fᘁ).hom.hom.f.hom φ = f.hom.hom.f.hom.dualMap φ := by
+  rw [frobeniusDual_rightAdjointMate_hom, rightAdjointMate_hom_f_apply]
+
 end CategoryTheory.ObjectProperty.FullSubcategory
 
 namespace TauCeti.FrobeniusModuleCat
@@ -299,6 +318,28 @@ noncomputable abbrev forgetFiniteProjective :
     (isFiniteProjective σ).FullSubcategory ⥤ (finiteProjectiveModules S).FullSubcategory :=
   (finiteProjectiveModules S).lift ((isFiniteProjective σ).ι ⋙ forget σ) fun M ↦
     finiteProjectiveModules_iff.mpr (isFiniteProjective_iff.mp M.property)
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal
+
+@[simp↓] theorem forgetFiniteProjective_map_hom
+    {M N : (isFiniteProjective σ).FullSubcategory} (f : M ⟶ N) :
+    ((forgetFiniteProjective σ).map f).hom = f.hom.hom.f := (rfl)
+
+@[simp↓] theorem forgetFiniteProjective_μ_hom (M N : (isFiniteProjective σ).FullSubcategory) :
+    (μ (forgetFiniteProjective σ) M N).hom = 𝟙 (M.obj.carrier ⊗ N.obj.carrier) :=
+  (ObjectProperty.lift_ι_comp_μ_hom _ _ (forget σ) _ M N).trans (forget_μ M.obj N.obj)
+
+@[simp↓] theorem forgetFiniteProjective_δ_hom (M N : (isFiniteProjective σ).FullSubcategory) :
+    (δ (forgetFiniteProjective σ) M N).hom = 𝟙 (M.obj.carrier ⊗ N.obj.carrier) :=
+  (ObjectProperty.lift_ι_comp_δ_hom _ _ (forget σ) _ M N).trans (forget_δ M.obj N.obj)
+
+@[simp↓] theorem forgetFiniteProjective_ε_hom :
+    (ε (forgetFiniteProjective σ)).hom = 𝟙 (𝟙_ (ModuleCat.{u} S)) :=
+  (ObjectProperty.lift_ι_comp_ε_hom _ _ (forget σ) _).trans forget_ε
+
+@[simp↓] theorem forgetFiniteProjective_η_hom :
+    (η (forgetFiniteProjective σ)).hom = 𝟙 (𝟙_ (ModuleCat.{u} S)) :=
+  (ObjectProperty.lift_ι_comp_η_hom _ _ (forget σ) _).trans forget_η
 
 instance : (forgetFG σ).ReflectsIsomorphisms := by
   have : (forgetFG σ ⋙ (ModuleCat.isFG S).ι).ReflectsIsomorphisms :=

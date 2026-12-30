@@ -10,10 +10,12 @@ public import Mathlib.Data.PNat.Defs
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.RingTheory.Regular.RegularSequence
 import Mathlib.Data.PNat.Basic
+import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.MvPolynomial.Flat
 import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.Regular.Pair
 
 /-!
 # Regular sequences of polynomial variables
@@ -25,6 +27,8 @@ commutative ring, and prepending a regular non-unit scalar `C r` preserves regul
 `MvPolynomial.isRegular_natCast_cons_map_X_succPNat`,
 `MvPolynomial.isRegular_natCast_cons_map_X_succPNat_int`). This is the starting regular sequence
 for transporting polynomial coordinates to a polynomial algebra and then along a flat extension.
+In the other order, a variable and a regular constant form a weakly regular pair
+(`MvPolynomial.isWeaklyRegular_X_C`).
 Constant polynomials preserve regularity (`MvPolynomial.isSMulRegular_C_iff`), hence the constant
 polynomial of a nonzerodivisor is again a nonzerodivisor (`MvPolynomial.C_mem_nonZeroDivisors`),
 and renaming variables along an injective map preserves nonzerodivisors
@@ -66,6 +70,19 @@ theorem C_mem_nonZeroDivisors {r : R} (hr : r ∈ nonZeroDivisors R) :
     C r ∈ nonZeroDivisors (MvPolynomial σ R) :=
   isRegular_iff_mem_nonZeroDivisors.1 (isLeftRegular_iff_isRegular.1
     (isSMulRegular_C_iff.2 (isRegular_iff_mem_nonZeroDivisors.2 hr).left.isSMulRegular))
+
+/-- A variable `Xᵢ` and a constant `c` which is regular on `R` form a weakly regular pair. -/
+theorem isWeaklyRegular_X_C (i : σ) {c : R} (hc : IsSMulRegular R c) :
+    IsWeaklyRegular (MvPolynomial σ R) [X i, C c] := by
+  rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff,
+    TauCeti.isSMulRegular_quotSMulTop_iff]
+  refine ⟨isRegular_X.left, fun f g hfg ↦ ?_⟩
+  -- The coefficients of `f` and `c f` vanish at the same exponents, so `Xᵢ ∣ c f` gives `Xᵢ ∣ f`.
+  have hcf : X i ∣ C c * f := ⟨g, by simpa using hfg.symm⟩
+  obtain ⟨g', rfl⟩ : X i ∣ f := X_dvd_iff.2 fun s hs ↦ X_dvd_iff.1 hcf s <| by
+    rw [mem_support_iff, coeff_C_mul] at *
+    exact fun h ↦ hs (hc (by simpa using h))
+  exact Submodule.smul_mem_pointwise_smul g' _ ⊤ trivial
 
 /-- Renaming variables along an injective map preserves nonzerodivisors over every commutative
 ring. -/

@@ -62,6 +62,8 @@ of the exterior basis vectors it involves (`Module.Basis.ι_mul_mem_span_exterio
 its effect on leading terms for the colexicographic order on index sets
 (`Module.Basis.ι_mul_sub_smul_mem_span_exteriorAlgebra_image`). Every nonzero element has a leading
 term for this order (`Module.Basis.exists_exteriorAlgebra_repr_ne_zero_and_forall_lt`).
+Another linear order on the index type changes the coordinates only by signs
+(`Module.Basis.exists_exteriorAlgebra_repr_reindex_eq_smul`).
 
 Coordinate vectors are what one differentiates: a differential form on `ℝⁿ` is a function with
 values in the coordinate space `Finset (Fin n) → ℝ`, a finite-dimensional normed space, and the
@@ -85,6 +87,53 @@ section Repr
 
 variable {R M I : Type*} [CommRing R] [AddCommGroup M] [Module R M] [LinearOrder I]
   (b : Module.Basis I R M)
+
+/-- Permuting the factors of a product of vectors in the exterior algebra changes it at most by a
+sign. -/
+theorem _root_.List.Perm.exists_prod_map_exteriorAlgebraι_eq_smul {l l' : List M} (h : l.Perm l') :
+    ∃ ε : ℤˣ, (l.map (ExteriorAlgebra.ι R)).prod = ε • (l'.map (ExteriorAlgebra.ι R)).prod := by
+  induction h with
+  | nil => exact ⟨1, by simp⟩
+  | cons m _ ih =>
+    obtain ⟨ε, h⟩ := ih
+    exact ⟨ε, by simp [h, mul_smul_comm]⟩
+  | swap m m' l =>
+    refine ⟨-1, ?_⟩
+    simp only [List.map_cons, List.prod_cons, ← mul_assoc]
+    rw [eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap m' m), Units.neg_smul, one_smul,
+      neg_mul]
+  | trans _ _ h₁ h₂ =>
+    obtain ⟨ε₁, h₁⟩ := h₁
+    obtain ⟨ε₂, h₂⟩ := h₂
+    exact ⟨ε₁ * ε₂, by rw [h₁, h₂, mul_smul]⟩
+
+/-- **Reindexing changes the exterior coordinates only by signs**, which do not depend on the
+element: the two linear orders need not correspond to each other. In particular, the coordinates for
+two linear orders on one index type agree up to signs. -/
+theorem exists_exteriorAlgebra_repr_reindex_eq_smul {J : Type*} [LinearOrder J] (e : I ≃ J)
+    (s : Finset I) : ∃ ε : ℤˣ, ∀ x, (b.reindex e).ExteriorAlgebra.repr x (s.map e.toEmbedding) =
+      ε • b.ExteriorAlgebra.repr x s := by
+  have h (t : Finset I) : ∃ ε : ℤˣ, b.ExteriorAlgebra t =
+      ε • (b.reindex e).ExteriorAlgebra (t.map e.toEmbedding) := by
+    rw [b.exteriorAlgebra_eq_prod_map_sort, (b.reindex e).exteriorAlgebra_eq_prod_map_sort]
+    refine List.Perm.exists_prod_map_exteriorAlgebraι_eq_smul ?_
+    have hp : t.sort.Perm ((t.map e.toEmbedding).sort.map e.symm) :=
+      (List.perm_ext_iff_of_nodup (t.sort_nodup _)
+        ((Finset.sort_nodup _ _).map e.symm.injective)).2 fun i ↦ by
+          simp [Equiv.symm_apply_eq]
+    simpa [Function.comp_def] using hp.map b
+  choose ε hε using h
+  refine ⟨ε s, fun x ↦ ?_⟩
+  suffices h : (b.reindex e).ExteriorAlgebra.coord (s.map e.toEmbedding) =
+      (ε s : ℤ) • b.ExteriorAlgebra.coord s by
+    simpa [Units.smul_def] using congr($h x)
+  refine b.ExteriorAlgebra.ext fun t ↦ ?_
+  rw [LinearMap.smul_apply, coord_apply, coord_apply, repr_self, hε, Units.smul_def, map_zsmul,
+    repr_self]
+  rcases eq_or_ne t s with rfl | hst
+  · simp
+  · rw [_root_.smul_apply, Finsupp.single_eq_of_ne' hst,
+      Finsupp.single_eq_of_ne' ((Finset.map_injective _).ne hst), smul_zero, smul_zero]
 
 /-- **The coordinates of an exterior creation in `Basis.repr`**: the `s`-coordinate of
 `ι (b i) * x` in `b.ExteriorAlgebra` is `basisEraseSign i s • repr x (s.erase i)` when

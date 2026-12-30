@@ -64,9 +64,9 @@ local minimum at the configurations broken at the source of sign `1` and at the 
 (`IsMorseSmalePair.exists_isOrientingCoordinates_closure_pairRecords`, by which the integral
 continuation map is a chain map). Pulled back to `N(p, r)` and then to its unbroken
 configurations, the coordinates give a homological orientation
-(`TauCeti.IsOrientingCoordinates.homologicalOrientation`), whose boundary orientation is the class
-of the point at an incoming end and minus that class at an outgoing end. It remains to compute the
-reading of the composites `u · v` and `v · w`.
+(`TauCeti.IsOrientingCoordinates.homologicalOrientation`). The boundary orientation of the opposite
+orientation is the class of the point at an incoming end and minus that class at an outgoing end.
+It remains to compute the reading of the composites `u · v` and `v · w`.
 
 Both constructions adapt their counterparts for the trajectory spaces of a single Morse–Smale
 pseudo-gradient, in the namespace `TauCeti.IsAdaptedPseudoGradient`: the orientation of the rigid
@@ -404,8 +404,10 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenPairSign_smul 
   obtain ⟨U, φ, hφ, hQ⟩ := h.exists_isOrientingCoordinates_closure_pairRecords h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁
     hind j₀.property hgap₀ (neg_lt_neg_iff.1 j₁.property) hgap₁
   have hφN := hφ.comp Ψ.continuous Ψ.injective
-  refine ⟨(hφN.comp hj.continuous hj.injective).homologicalOrientation hE₁,
-    fun a hpa u v z hz ↦ ?_, fun b hbr v w z hz ↦ ?_⟩
+  refine ⟨-(hφN.comp hj.continuous hj.injective).homologicalOrientation hE₁,
+    fun a hpa u v z hz ↦ ?_, fun b hbr v w z hz ↦ ?_⟩ <;>
+    rw [HomologicalOrientation.boundary_neg, HomologicalOrientation.neg_apply,
+      LocalOrientation.coe_neg]
   · -- At a configuration broken at the source, of sign `1` an incoming end, of sign `-1` an
     -- outgoing one.
     obtain ⟨hmem, hnot, hread⟩ := reading_morseContinuationSpaceSourceComp h hf₀ h₀ h₁ hc₀ hpa
@@ -415,13 +417,13 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenPairSign_smul 
     obtain ⟨hmin, hmax⟩ := (hQ (Ψ z) (by rw [hread]; exact hnot)).1 _ hmem hread
     rcases h.sourceBrokenPairSign_eq_one_or_eq_neg_one h₀ hf₀ hmem (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁)
       with hs | hs
-    · rw [hs, one_smul]
-      exact hφN.coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMin
-        hE₁ hj _ _ z ((hmin hs).comp_continuous Ψ.continuous.continuousAt)
-    · rw [hs, neg_one_zsmul]
+    · rw [hs, one_smul, neg_eq_iff_eq_neg]
       exact
-        hφN.coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMax
-          hE₁ hj _ _ z ((hmax hs).comp_continuous Ψ.continuous.continuousAt)
+        hφN.coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMin
+          hE₁ hj _ _ z ((hmin hs).comp_continuous Ψ.continuous.continuousAt)
+    · rw [hs, neg_one_zsmul, neg_inj]
+      exact hφN.coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMax
+        hE₁ hj _ _ z ((hmax hs).comp_continuous Ψ.continuous.continuousAt)
   · -- At a configuration broken at the target, of sign `1` an outgoing end, of sign `-1` an
     -- incoming one.
     obtain ⟨hmem, hnot, hread⟩ := reading_morseContinuationSpaceTargetComp h hf₀ h₀ h₁ hc₁
@@ -431,13 +433,13 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenPairSign_smul 
     obtain ⟨hmax, hmin⟩ := (hQ (Ψ z) (by rw [hread]; exact hnot)).2 _ hmem hread
     rcases h.targetBrokenPairSign_eq_one_or_eq_neg_one h₁ hf₀ hf₁ hmem (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁)
       with hs | hs
-    · rw [hs, one_smul]
+    · rw [hs, one_smul, neg_inj]
+      exact hφN.coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMax
+        hE₁ hj _ _ z ((hmax hs).comp_continuous Ψ.continuous.continuousAt)
+    · rw [hs, neg_one_zsmul, neg_neg, neg_eq_iff_eq_neg]
       exact
-        hφN.coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMax
-          hE₁ hj _ _ z ((hmax hs).comp_continuous Ψ.continuous.continuousAt)
-    · rw [hs, neg_one_zsmul, neg_neg]
-      exact hφN.coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMin
-        hE₁ hj _ _ z ((hmin hs).comp_continuous Ψ.continuous.continuousAt)
+        hφN.coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMin
+          hE₁ hj _ _ z ((hmin hs).comp_continuous Ψ.continuous.continuousAt)
 
 end Boundary
 

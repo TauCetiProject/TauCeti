@@ -58,7 +58,7 @@ theorem content_comp_perm (i : Fin n → I) (w : Equiv.Perm (Fin n)) :
 positions. -/
 theorem content_eq_content_iff {i j : Fin n → I} :
     content i = content j ↔ ∃ w : Equiv.Perm (Fin n), i = j ∘ w := by
-  rw [eq_comm, content_def, content_def, sum_single_eq_sum_single_iff, ofFn_eq_ofFn_iff]
+  rw [eq_comm, content_def, content_def, sum_single_eq_sum_single_iff_exists_perm]
   exact exists_congr fun _ ↦ eq_comm
 
 /-- A content is represented by a word of length `n` exactly when its degree is `n`. -/

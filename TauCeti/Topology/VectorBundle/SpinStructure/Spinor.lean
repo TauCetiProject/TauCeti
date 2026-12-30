@@ -18,6 +18,7 @@ public import TauCeti.Topology.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.Associated.Pullback
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.VectorBilinearMap
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
+import Mathlib.Analysis.Normed.Affine.MazurUlam
 import Mathlib.Topology.Algebra.Module.Star
 import TauCeti.Algebra.Lie.ExteriorPower
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -138,6 +139,7 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
   `conj (det (χ g) w) = det g (conj w)`.
 * `Orientation.HalfSpinModel.conjEquiv_smul`, `Orientation.HalfSpinModel.cliffordMul_conjEquiv`:
   `j (g • ψ) = χ(g) • j ψ` and `c(v) (j ψ) = j (c(v) ψ)` on the model half-spinors.
+* `Orientation.HalfSpinModel.contDiff_conjEquiv`: `ψ ↦ j ψ` is smooth on the model half-spinors.
 * `Orientation.HalfSpinModel.conjEquiv_conjEquiv`: if `j' ∘ j = -1` (for instance `j² = -1`), so
   is the composite of their restrictions.
 * `TauCeti.SpinCStructure.finrank_determinantLine`: `L` is a line bundle.
@@ -498,6 +500,23 @@ theorem conjEquiv_conjEquiv (j : W ≃ₗᵢ⋆[ℂ] W') (hj : ∀ v w, j (ρ (�
     conjEquiv hρ' hρ j' hj' hε' (conjEquiv hρ hρ' j hj hε ψ) = -ψ :=
   toEigenspace.injective <| Subtype.ext <| by simp [hjj]
 
+/-- Charge conjugation of the model half-spinors is `C^n` over the reals for every `n`. -/
+theorem contDiff_conjEquiv (j : W ≃ₗᵢ⋆[ℂ] W')
+    (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w)) (hε : starRingEnd ℂ ε = ε') {n : WithTop ℕ∞} :
+    ContDiff ℝ n (conjEquiv (o := o) (hQ := hQ) (b := b) hρ hρ' j hj hε) := by
+  -- By Mazur–Ulam, the isometry `j` is real-linear, with the same underlying function.
+  exact ((conjEquiv hρ hρ' j hj hε).toIsometryEquiv.toRealLinearIsometryEquivOfMapZero
+    (map_zero (conjEquiv hρ hρ' j hj hε))).contDiff
+
+/-- The inverse of charge conjugation of the model half-spinors is `C^n` over the reals for every
+`n`. -/
+theorem contDiff_conjEquiv_symm (j : W ≃ₗᵢ⋆[ℂ] W')
+    (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w)) (hε : starRingEnd ℂ ε = ε') {n : WithTop ℕ∞} :
+    ContDiff ℝ n (conjEquiv (o := o) (hQ := hQ) (b := b) hρ hρ' j hj hε).symm := by
+  -- By Mazur–Ulam, the isometry `j` is real-linear, with the same underlying function.
+  exact ((conjEquiv hρ hρ' j hj hε).toIsometryEquiv.toRealLinearIsometryEquivOfMapZero
+    (map_zero (conjEquiv hρ hρ' j hj hε))).symm.contDiff
+
 end ChargeConjugation
 
 end HalfSpinModel
@@ -759,6 +778,22 @@ theorem cliffordMul_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε
   obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
   rw [cliffordMul_mk, cliffordMul_mk, Orientation.HalfSpinModel.cliffordMul_cliffordMul,
     LinearIsometryEquiv.norm_map, AssociatedBundle.mk_smul_scalar]
+
+/-- **The polarized Clifford relation** on the half-spinor bundles:
+`c(v) c(w) + c(w) c(v) = -2 ⟪v, w⟫`. -/
+theorem cliffordMul_cliffordMul_add_swap (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) {x : X}
+    (v w : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    s.cliffordMul o hQ b ρ hρ (neg_eq_iff_eq_neg.mp hε.symm) x v
+          (s.cliffordMul o hQ b ρ hρ hε x w ψ) +
+        s.cliffordMul o hQ b ρ hρ (neg_eq_iff_eq_neg.mp hε.symm) x w
+          (s.cliffordMul o hQ b ρ hρ hε x v ψ) =
+      ((-2 * ⟪v, w⟫_ℝ : ℝ) : ℂ) • ψ := by
+  have h := s.cliffordMul_cliffordMul (o := o) (hQ := hQ) (b := b) (hρ := hρ) hε (v + w) ψ
+  simp only [map_add, LinearMap.add_apply, cliffordMul_cliffordMul] at h
+  rw [← sub_eq_zero] at h ⊢
+  rw [← h, norm_add_sq_real]
+  push_cast
+  module
 
 /-- **Clifford multiplication is skew-adjoint**: `⟪c(v) ψ, φ⟫ = -⟪ψ, c(v) φ⟫` for `ψ ∈ W^ε_x` and
 `φ ∈ W^{ε'}_x`. -/

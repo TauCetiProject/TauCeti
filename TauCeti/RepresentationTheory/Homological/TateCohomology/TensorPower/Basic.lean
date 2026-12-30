@@ -1,0 +1,98 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Homological.TateCohomology.Permutation.Monomial
+public import TauCeti.RepresentationTheory.Symmetric.TensorAction.FactorPerm
+import TauCeti.Algebra.Group.Action.End
+import TauCeti.GroupTheory.GroupAction.Orbit.PrimeOrder
+import TauCeti.RepresentationTheory.Homological.TateCohomology.CyclicTrivial
+
+/-!
+# Tate cohomology of a tensor power for a group of prime order
+
+Let a group `G` act on a finite set `ι`, and let it permute the factors of the tensor power
+`⨂[k] _ : ι, M` of a `k`-module `M`. If `G` has prime order and permutes `ι` transitively, for
+instance if `G` is cyclic of order `p` and permutes `p` factors cyclically, then the Tate
+cohomology of the tensor power of a free module is that of `M` with the trivial action.
+
+For the proof, let `b` be a basis of `M`. The tensors `⨂ₜ i, b (w i)`, for the words `w` in the
+index set of `b`, form a basis of the tensor power which `G` permutes. The constant words are fixed,
+and because `G` has prime order it acts freely on the others, which therefore do not contribute to
+Tate cohomology (`TauCeti.TateCohomology.isIso_map_of_monomialBasis`). The span of the constant
+words is a copy of `M`, through the linear map `b j ↦ ⨂ₜ i, b j`
+(`TauCeti.factorPermDiagonal`).
+
+## Main results
+
+* `TauCeti.TateCohomology.isIso_map_factorPermDiagonal`: for `G` of prime order acting
+  transitively on `ι`, the diagonal of a basis induces isomorphisms on Tate cohomology. So does its
+  retraction `TauCeti.factorPermRetraction`
+  (`TauCeti.TateCohomology.isIso_map_factorPermRetraction`).
+* `TauCeti.TateCohomology.finrank_tateCohomology_factorPermRep`: if moreover the order of `G`
+  vanishes in `k`, every Tate cohomology group of the tensor power has the rank of `M`.
+
+## References
+
+* T. Nikolaus and P. Scholze, *On topological cyclic homology*, Acta Math. **221** (2018), §III.1,
+  for the Tate diagonal, whose algebraic form this computation is.
+-/
+
+public section
+
+noncomputable section
+
+universe u
+
+open CategoryTheory Limits MulAction Module
+
+namespace TauCeti.TateCohomology
+
+variable {k : Type u} (G ι : Type u) {M : Type u} [CommRing k] [Group G] [MulAction G ι]
+  [AddCommGroup M] [Module k M] {J : Type*} (b : Basis J k M) [Nonempty ι]
+  [Fintype G] [IsPretransitive G ι]
+
+/-- **Tate cohomology of a tensor power for a group of prime order.** Let `G` be a group of prime
+order which permutes a nonempty set `ι` transitively, and let `b` be a basis of `M`. The diagonal
+`b j ↦ ⨂ₜ i, b j` induces an isomorphism from the Tate cohomology of `M` with the trivial action to
+that of the tensor power `⨂[k] _ : ι, M`, in every degree. -/
+theorem isIso_map_factorPermDiagonal (hG : (Nat.card G).Prime) (n : ℤ) :
+    IsIso ((tateCohomologyFunctor n).map (factorPermDiagonal G ι b)) := by
+  have : Finite ι := Finite.of_surjective _ (surjective_smul G (Classical.arbitrary ι))
+  let := arrowAction (G := G) (A := ι) (B := J)
+  exact isIso_map_of_monomialBasis _ b (Basis.piTensorProduct fun _ : ι ↦ b)
+    Function.const_injective (factorPermDiagonal_hom_eq_piTensorProduct G ι b)
+    (fun g w ↦ ⟨1, by
+      rw [one_smul, factorPermRep_ρ_piTensorProduct, arrowAction_smul_eq_comp, Function.comp_def]⟩)
+    (fun w hw ↦ stabilizer_arrowAction_eq_bot_of_prime_card hG hw) n
+
+/-- For `G` of prime order permuting `ι` transitively, the retraction onto the constant words
+induces isomorphisms on Tate cohomology. -/
+theorem isIso_map_factorPermRetraction [Finite ι] (hG : (Nat.card G).Prime) (n : ℤ) :
+    IsIso ((tateCohomologyFunctor n).map (factorPermRetraction G ι b)) := by
+  have := isIso_map_factorPermDiagonal G ι b hG n
+  refine IsIso.of_isIso_fac_left (f := (tateCohomologyFunctor n).map (factorPermDiagonal G ι b))
+    (h := 𝟙 _) ?_
+  rw [← Functor.map_comp, factorPermDiagonal_comp_factorPermRetraction,
+    CategoryTheory.Functor.map_id]
+
+variable (k M)
+
+/-- If the order of `G` is a prime which vanishes in `k`, and `G` permutes `ι` transitively, then
+every Tate cohomology group of the tensor power `⨂[k] _ : ι, M` of a free module has the rank
+of `M`. -/
+theorem finrank_tateCohomology_factorPermRep [Module.Free k M] (hG : (Nat.card G).Prime)
+    (hk : (Nat.card G : k) = 0) (n : ℤ) :
+    finrank k (tateCohomology (factorPermRep k G ι M) n) = finrank k M := by
+  have : Fact (Nat.card G).Prime := ⟨hG⟩
+  have := isCyclic_of_prime_card (α := G) rfl
+  have := isIso_map_factorPermDiagonal G ι (Free.chooseBasis k M) hG n
+  rw [← (asIso ((tateCohomologyFunctor n).map
+    (factorPermDiagonal G ι (Free.chooseBasis k M)))).toLinearEquiv.finrank_eq]
+  exact Rep.FiniteCyclicGroup.finrank_tateCohomology_trivial_of_isTorsionBy k M
+    (fun m ↦ by rw [hk, zero_smul]) n
+
+end TauCeti.TateCohomology

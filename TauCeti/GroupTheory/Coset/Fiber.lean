@@ -28,8 +28,8 @@ holds `f a = b` separately, and a kernel asks only `AddZeroClass` of the codomai
 consequences follow from it: a nonempty fiber is counted, every fiber is counted by whether its
 value is in the range, every fiber is made finite, and a sum over a nonempty fiber is reindexed as
 a sum over the kernel; summing `g ∘ f` along a surjective `f` counts each value of `g` as often as
-the kernel has elements; and the preimage of a set under a surjective `f` is counted as the set
-times the kernel.
+the kernel has elements; and the preimage of a set is counted as the part of the set in the range
+times the kernel, which is the whole set times the kernel for a surjective `f`.
 
 Finiteness and the count by range membership need no preimage: an empty fiber is finite as well,
 and its count is `0`, so these statements are available before any point of the fiber is known,
@@ -64,6 +64,8 @@ and the reindexing results therefore take a point in the fiber as an argument.
 * `AddMonoidHom.sum_comp_of_surjective` (and `MonoidHom.prod_comp_of_surjective`): summing
   `g ∘ f` along a surjective homomorphism counts each value of `g` as often as the kernel;
   `MonoidHom.sum_comp_of_surjective` is the same for a function with additive values.
+* `AddMonoidHom.natCard_preimage` (and `MonoidHom.natCard_preimage`): the preimage of a set has as
+  many elements as the part of the set in the range times the kernel.
 * `AddMonoidHom.natCard_preimage_of_surjective` (and `MonoidHom.natCard_preimage_of_surjective`):
   the preimage of a set under a surjective homomorphism has as many elements as the set times the
   kernel.
@@ -258,6 +260,22 @@ theorem MonoidHom.sum_comp_of_surjective {G H M : Type*} [Group G] [MulOneClass 
     simpa only [ofAdd_sum, ofAdd_nsmul] using
       f.prod_comp_of_surjective hf fun y ↦ Multiplicative.ofAdd (g y)
 
+/-- **The preimage of a set under a homomorphism** is as large as the part of the set in the range
+times the kernel: over each point of `t` in the range the fiber is a copy of the kernel, and over
+the other points it is empty. As an identity of `Nat.card`s this holds for every `t`; when both
+sides are finite it counts the preimage. -/
+@[to_additive
+/-- **The preimage of a set under a homomorphism** is as large as the part of the set in the range
+times the kernel: over each point of `t` in the range the fiber is a copy of the kernel, and over
+the other points it is empty. As an identity of `Nat.card`s this holds for every `t`; when both
+sides are finite it counts the preimage. -/]
+theorem MonoidHom.natCard_preimage {G H : Type*} [Group G] [MulOneClass H] (f : G →* H)
+    (t : Set H) : Nat.card (f ⁻¹' t) = Nat.card ↥(t ∩ Set.range f) * Nat.card f.ker := by
+  rw [← Set.preimage_inter_range, ← Nat.card_prod]
+  exact Nat.card_congr <| (Equiv.sigmaSubtypeFiberEquivSubtype f fun _ ↦ Iff.rfl).symm.trans <|
+    (Equiv.sigmaCongrRight fun y : ↥(t ∩ Set.range f) ↦
+      f.subtypeFiberEquivKer y.property.2.choose_spec).trans (Equiv.sigmaEquivProd _ _)
+
 /-- **The preimage of a set under a surjective homomorphism** is as large as the set times the
 kernel: over each point of `t` the fiber is a copy of the kernel. As an identity of `Nat.card`s
 this holds for every `t`; when both sides are finite it counts the preimage. -/
@@ -268,11 +286,7 @@ this holds for every `t`; when both sides are finite it counts the preimage. -/]
 theorem MonoidHom.natCard_preimage_of_surjective {G H : Type*} [Group G] [MulOneClass H]
     (f : G →* H) (hf : Function.Surjective f) (t : Set H) :
     Nat.card (f ⁻¹' t) = Nat.card t * Nat.card f.ker := by
-  choose s hs using hf
-  rw [← Nat.card_prod]
-  exact Nat.card_congr <| (Equiv.sigmaSubtypeFiberEquivSubtype f fun _ ↦ Iff.rfl).symm.trans <|
-    (Equiv.sigmaCongrRight fun y : t ↦ f.subtypeFiberEquivKer (hs y)).trans
-      (Equiv.sigmaEquivProd _ _)
+  rw [f.natCard_preimage, hf.range_eq, Set.inter_univ]
 
 namespace MonoidHom
 

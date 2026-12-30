@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
-import Mathlib.Algebra.Order.Floor.Semifield
+import TauCeti.Algebra.Ring.Commutator
 import TauCeti.LinearAlgebra.Matrix.EntryFiltration
 
 /-!
@@ -46,6 +47,8 @@ factor in `J`, and the weight `j - i` for its position, and the total weight has
   the level by `s`.
 * `TauCeti.exists_mem_iwahoriFiltration_coe_eq_one_add`: if `J` lies in the Jacobson radical, every
   matrix in `𝔓 ^ r` with `r ≠ 0` is `g - 1` for some `g` in the step `r`.
+* `TauCeti.exists_forall_prod_inv_mul_mem_iwahoriFiltration`: if `R` is `J`-adically complete, the
+  filtration is complete.
 
 ## References
 
@@ -273,14 +276,7 @@ theorem commutatorElement_mem_iwahoriFiltration {r s : ℕ} {g x : GL (Fin n) R}
     (hg : g ∈ iwahoriFiltration n J s) (hx : x ∈ iwahoriFiltration n J r) :
     ⁅g, x⁆ ∈ iwahoriFiltration n J (s + r) := by
   rw [mem_iwahoriFiltration_iff_sub_one_mem] at hg hx ⊢
-  have h : ⁅g, x⁆.val - 1 =
-      ((g.val - 1) * (x.val - 1) - (x.val - 1) * (g.val - 1)) * (g⁻¹.val * x⁻¹.val) := by
-    have : (g.val - 1) * (x.val - 1) - (x.val - 1) * (g.val - 1) =
-        g.val * x.val - x.val * g.val := by
-      noncomm_ring
-    rw [this, sub_mul, commutatorElement_def]
-    simp [mul_assoc]
-  rw [h]
+  rw [Units.val_commutatorElement_sub_one_eq_mul_sub_mul, mul_assoc]
   refine mul_mem_iwahoriRadicalPow_left (sub_mem (mul_mem_iwahoriRadicalPow hg hx)
     (add_comm r s ▸ mul_mem_iwahoriRadicalPow hx hg)) (mul_mem_iwahoriRadicalPow_right ?_ ?_)
   · exact inv_mem_iwahoriRadicalPow (mem_iwahoriRadicalPow_zero_of_sub_one_mem hg)
@@ -310,5 +306,67 @@ theorem exists_mem_iwahoriFiltration_coe_eq_one_add (hJ : J ≤ Ring.jacobson R)
     (fun i j hij ↦ by simpa [Matrix.one_apply_ne hij.ne'] using hA' hij.le)
     fun i ↦ by simpa using hA' le_rfl
   exact ⟨g, mem_iwahoriFiltration_iff_sub_one_mem.2 (by rwa [hg, add_sub_cancel_left]), hg⟩
+
+/-- A matrix with all entries in `J ^ (r + 1)` lies in `𝔓 ^ r`. -/
+private theorem mem_iwahoriRadicalPow_of_forall_mem_pow {r : ℕ} {A : Matrix (Fin n) (Fin n) R}
+    (hA : ∀ i j, A i j ∈ J ^ (r + 1)) : A ∈ iwahoriRadicalPow n J r := by
+  obtain rfl | hn := Nat.eq_zero_or_pos n
+  · simp
+  · refine antitone_iwahoriRadicalPow (Nat.le_mul_of_pos_left r hn)
+      (mem_iwahoriRadicalPow_mul_iff.2 fun i j ↦ Ideal.pow_le_pow_right ?_ (hA i j))
+    split_ifs <;> omega
+
+/-- **The filtration is complete** if `R` is `J`-adically complete: for a strictly increasing
+sequence `s` and elements `g k` of the steps `s k`, there is an invertible matrix that agrees with
+every product `g 0 * ⋯ * g (k - 1)` up to right multiplication by an element of the step `s k`. -/
+theorem exists_forall_prod_inv_mul_mem_iwahoriFiltration [IsAdicComplete J R] {s : ℕ → ℕ}
+    (hs : StrictMono s) {g : ℕ → GL (Fin n) R} (hg : ∀ k, g k ∈ iwahoriFiltration n J (s k)) :
+    ∃ x, ∀ k, ((List.range k).map g).prod⁻¹ * x ∈ iwahoriFiltration n J (s k) := by
+  set P : ℕ → GL (Fin n) R := fun k ↦ ((List.range k).map g).prod
+  have hP₀ (k : ℕ) : P k ∈ iwahoriFiltration n J 0 :=
+    list_prod_mem (List.forall_mem_map.2 fun j _ ↦ antitone_iwahoriFiltration (s j).zero_le (hg j))
+  have hP {k l : ℕ} (hkl : k ≤ l) : (P l).val - (P k).val ∈ iwahoriRadicalPow n J (s k) := by
+    induction l, hkl using Nat.le_induction with
+    | base => simp
+    | succ l hkl ih =>
+      have : (P (l + 1)).val - (P k).val =
+          (P l).val * ((g l).val - 1) + ((P l).val - (P k).val) := by
+        rw [show P (l + 1) = P l * g l from List.prod_range_succ g l, Units.val_mul]
+        noncomm_ring
+      have hg' := mem_iwahoriFiltration_iff_sub_one_mem.1
+        (antitone_iwahoriFiltration (hs.monotone hkl) (hg l))
+      exact this ▸ add_mem (mul_mem_iwahoriRadicalPow_right
+        (mem_iwahoriRadicalPow_zero_of_sub_one_mem
+          (mem_iwahoriFiltration_iff_sub_one_mem.1 (hP₀ l))) hg') ih
+  -- the entries of the matrices `P (n * k)` converge
+  have hentry {k l : ℕ} (hkl : k ≤ l) (i j : Fin n) :
+      (P (n * l)).val i j - (P (n * k)).val i j ∈ J ^ k := by
+    have := mem_iwahoriRadicalPow_mul_iff.1 (antitone_iwahoriRadicalPow (hs.le_apply (x := n * k))
+      (hP (Nat.mul_le_mul_left n hkl))) i j
+    refine Ideal.pow_le_pow_right ?_ this
+    split_ifs <;> omega
+  choose X hX using fun i j ↦ IsPrecomplete.prec (I := J) (M := R) inferInstance
+    (f := fun k ↦ (P (n * k)).val i j) fun {k l} hkl ↦ by
+      rw [SModEq.comm, SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
+      exact hentry hkl i j
+  have hlim (k : ℕ) : Matrix.of X - (P k).val ∈ iwahoriRadicalPow n J (s k) := by
+    obtain rfl | hn := Nat.eq_zero_or_pos n
+    · simp
+    have h₁ : Matrix.of X - (P (n * (s k + k + 1))).val ∈ iwahoriRadicalPow n J (s k) := by
+      refine mem_iwahoriRadicalPow_of_forall_mem_pow fun i j ↦ ?_
+      have := SModEq.sub_mem.1 (hX i j (s k + k + 1)).symm
+      rw [smul_eq_mul, Ideal.mul_top] at this
+      exact Ideal.pow_le_pow_right (by omega) this
+    have hk : k ≤ n * (s k + k + 1) :=
+      (by omega : k ≤ s k + k + 1).trans (Nat.le_mul_of_pos_left _ hn)
+    simpa using add_mem h₁ (hP hk)
+  -- the limit is invertible, since it is congruent to the invertible matrix `P 1`
+  have hP₁ := mem_iwahoriRadicalPow_zero_of_sub_one_mem
+    (mem_iwahoriFiltration_iff_sub_one_mem.1 (inv_mem (hP₀ 1)))
+  obtain ⟨h, -, hh⟩ := exists_mem_iwahoriFiltration_coe_eq_one_add (IsAdicComplete.le_jacobson J)
+    (hs one_pos).ne_bot (mul_mem_iwahoriRadicalPow_right hP₁ (hlim 1))
+  have hx : (P 1 * h).val = Matrix.of X := by
+    rw [Units.val_mul, hh, mul_add, mul_one, Units.mul_inv_cancel_left, add_sub_cancel]
+  exact ⟨P 1 * h, fun k ↦ inv_mul_mem_iwahoriFiltration (hP₀ k) (hx ▸ hlim k)⟩
 
 end TauCeti

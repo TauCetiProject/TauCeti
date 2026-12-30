@@ -21,11 +21,10 @@ the circle with local coefficients.
 Let `S¹` be the circle with one vertex, the base point `b`, and one edge, the loop `g` going once
 around it (`TauCeti.WedgeSum.circleCWComplex` for a single circle), and let `L` be a local
 coefficient system on it whose fibre at `b` is framed by `ε : L(b) ≅ R` and whose monodromy around
-`g` is `u` in this frame. Read the coefficients of the edge at its head, through the transport
-`T⁻¹` backwards around the loop. Then the cellular differential
-`H₁(X¹, X⁰; L) ⟶ H₀(X⁰, X⁻¹; L)` of `TauCeti.twistedCellularChainComplex`, read in the frames of
-the edge and of the vertex, is multiplication by `T⁻¹ - 1 = u - 1`
-(`TauCeti.WedgeSum.circleFramedDifferential_eq`), since `u⁻¹ = u` for `u = ±1`; so it is the
+`g` is `u` in this frame. Read the coefficients of the edge at its tail. Then the cellular
+differential `H₁(X¹, X⁰; L) ⟶ H₀(X⁰, X⁻¹; L)` of `TauCeti.twistedCellularChainComplex`, read in the
+frames of the edge and of the vertex, is multiplication by `u - 1`
+(`TauCeti.WedgeSum.circleFramedDifferential_eq`), so it is the
 nonzero component of `TauCeti.circleCellBoundary R u`
 (`TauCeti.WedgeSum.circleCellBoundary_eq_circleFramedDifferential`). For the sign local system,
 `u = -1`, this is the cellular boundary `-2` of the sign circle, which the Bott grading shift of
@@ -69,36 +68,26 @@ variable {S : Type} [Unique S] {R : Type u} [Ring R]
 
 /-- **The cellular differential of the circle in a frame.** For a frame `ε : L(b) ≅ R` of the
 fibre at the base point, the cellular differential `H₁(X¹, X⁰; L) ⟶ H₀(X⁰, X⁻¹; L)` read with the
-coefficient of the edge taken at its head and both chain groups identified with `R` through `ε`. -/
+coefficient of the edge taken at its tail and both chain groups identified with `R` through `ε`. -/
 def circleFramedDifferential : ModuleCat.of R R ⟶ ModuleCat.of R R :=
-  ε.inv ≫ L.map (inv (circleLoop default)) ≫ circleOneChain L default ≫
-    twistedCellularDifferential _ L 0 ≫ inv (circleZeroChain L) ≫ ε.hom
+  ε.inv ≫ circleOneChain L default ≫ twistedCellularDifferential _ L 0 ≫
+    inv (circleZeroChain L) ≫ ε.hom
 
 /-- Unfold `TauCeti.WedgeSum.circleFramedDifferential` to the framed composite. -/
 lemma circleFramedDifferential_def :
     circleFramedDifferential L ε =
-      ε.inv ≫ L.map (inv (circleLoop default)) ≫ circleOneChain L default ≫
-        twistedCellularDifferential _ L 0 ≫ inv (circleZeroChain L) ≫ ε.hom :=
+      ε.inv ≫ circleOneChain L default ≫ twistedCellularDifferential _ L 0 ≫
+        inv (circleZeroChain L) ≫ ε.hom :=
   (rfl)
 
 /-- **The framed cellular differential of the circle is `u - 1`** when the monodromy of `L` around
-the circle is `u = ±1` in the frame `ε`. -/
-theorem circleFramedDifferential_eq (v : ℤˣ)
-    (hv : ε.inv ≫ L.map (circleLoop default) ≫ ε.hom = (v : ℤ) • 𝟙 _) :
-    circleFramedDifferential L ε = ((v : ℤ) - 1) • 𝟙 _ := by
-  -- In the frame, the backward monodromy is the inverse of `v`, which is `v` again.
-  have hinv : ε.inv ≫ L.map (inv (circleLoop default)) ≫ ε.hom = (v : ℤ) • 𝟙 _ := by
-    have h : ε.inv ≫ L.map (inv (circleLoop default)) ≫ ε.hom =
-        inv (ε.inv ≫ L.map (circleLoop default) ≫ ε.hom) := by
-      simp [Functor.map_inv]
-    rw [h]
-    refine IsIso.inv_eq_of_hom_inv_id ?_
-    rw [hv, Preadditive.zsmul_comp, Preadditive.comp_zsmul, Category.id_comp, smul_smul,
-      ← Units.val_mul, Int.units_mul_self, Units.val_one, one_smul]
-  rw [circleFramedDifferential_def,
-    map_inv_circleLoop_comp_circleOneChain_comp_twistedCellularDifferential_zero_assoc,
+the circle is multiplication by an integer `u` in the frame `ε`. -/
+theorem circleFramedDifferential_eq (v : ℤ)
+    (hv : ε.inv ≫ L.map (circleLoop default) ≫ ε.hom = v • 𝟙 _) :
+    circleFramedDifferential L ε = (v - 1) • 𝟙 _ := by
+  rw [circleFramedDifferential_def, circleOneChain_comp_twistedCellularDifferential_zero_assoc,
     IsIso.hom_inv_id_assoc, Preadditive.sub_comp, Preadditive.comp_sub, Category.id_comp,
-    Iso.inv_hom_id, hinv, sub_smul, one_smul]
+    Iso.inv_hom_id, hv, sub_smul, one_smul]
 
 /-- **The cellular boundary of the Bott model is the twisted cellular differential of the
 circle.** If `L` has monodromy `u = ±1` around the circle in the frame `ε`, then

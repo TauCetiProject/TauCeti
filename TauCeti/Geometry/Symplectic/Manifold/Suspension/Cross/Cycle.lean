@@ -39,7 +39,7 @@ nonnegative, and positive unless `u` has zero differential. So a nonconstant `u`
 `Ω`-period, and on the image of the fundamental class `μ` with nonnegative `Ω`-period every
 period is the integral over the oriented surface. That class is the fundamental class matching
 the complex orientation under integration, in the sense of
-`TauCeti.SmoothAlmostComplexStructure.IsCurveClass`: minus the fundamental class of the homological
+`TauCeti.SmoothAlmostComplexStructure.IsCurveClass`: the fundamental class of the homological
 orientation of the complex orientation.
 
 **Horizontal components.** For a positive cycle the `ω_v`-period of each component is its
@@ -166,8 +166,8 @@ Let `μ i` be classes of the `C i` on whose images the `ω_v`-period is the vert
 `∫_(C i) (u i)^* ω_v`, as for the fundamental class of a closed surface that matches its complex
 orientation under integration, on whose image every period is the integral over the oriented
 surface (`TauCeti.closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm`). That class is
-minus the fundamental class of the homological orientation of the complex orientation
-(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm`).
+the fundamental class of the homological orientation of the complex orientation
+(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass`).
 Let `m i` be multiplicities. Suppose that `ω_v` has zero period on the class
 `∑ m i (u i)_* (μ i)` of the cycle, as it does on the cross summand `[S¹_s] × H₁(Y_φ; ℤ)`
 (`closedFormHomologyPeriod_verticalForm_singularHomologyCrossBilinear_eq_zero`) and on the Poincaré

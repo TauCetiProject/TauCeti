@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.ChangeOfVariables
 public import TauCeti.Analysis.Distribution.TestFunction.FiberIntegral
 public import TauCeti.Topology.Sets.Opens.Prod
-import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
@@ -32,7 +31,8 @@ and local: it only depends on `f` on `Ω`, and restricting `f^* T` to an open su
 the pullback of `T` along `f` on `U`. It commutes with multiplication by smooth functions,
 `f^* (g T) = (g ∘ f) f^* T`, by the projection formula for fibre integrals. Its complex-linear
 extension to complex test functions pairs `f^* T` with `φ` as `T` with the fibre integral of `φ`.
-Along a linear map `A`, the pullback has vanishing derivatives along `ker A`. The tensor product
+Along a linear map `A`, the pullback satisfies the chain rule `∂_v (A^* T) = A^* (∂_{A v} T)`, so it
+has vanishing derivatives along `ker A`. The tensor product
 commutes with pullback along a product `k₁ × k₂` of submersions, by the identity
 `(k₁ × k₂)_♯ (φ ⊗ ψ) = k₁_♯ φ ⊗ k₂_♯ ψ` of fibre integrals. Along the projections of a product,
 the pullback is the tensor product with the constant function `1`, `fst^* S = S ⊗ 1` and
@@ -63,6 +63,8 @@ constant along parallel hyperplanes, and coordinate charts followed by projectio
   restriction to it.
 * `Distribution.complexPairing_compCLMOfSubmersion`: the pairing of `f^* T` with a complex test
   function `φ` is that of `T` with the fibre integral of `φ`.
+* `Distribution.lineDerivOp_compCLMOfSubmersion`: along a linear map `A`, the pullback intertwines
+  `∂_v` with `∂_{A v}`, as fibre integration does (`TestFunction.fiberIntegralCLM_lineDerivOp`).
 * `Distribution.lineDerivOp_compCLMOfSubmersion_eq_zero`: the pullback along a linear map `A` has
   vanishing derivatives along `ker A`.
 * `Distribution.compCLMOfSubmersion_prodMap_tensorProduct`: the tensor product commutes with
@@ -211,40 +213,19 @@ variable {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTop
   [ContinuousSMul ℝ F] {A : E →L[ℝ] E'} (hf : ContDiffOn ℝ ∞ A Ω) (hAΩ : MapsTo A Ω Ω')
   (hsurj : ∀ x ∈ Ω, Function.Surjective (fderiv ℝ A x))
 
+/-- **The chain rule for the pullback along a linear map**: the derivative of `A^* T` in the
+direction `v` is the pullback of the derivative of `T` in the direction `A v`. -/
+theorem lineDerivOp_compCLMOfSubmersion (T : 𝓓'(Ω', F)) (v : E) :
+    ∂_{v} (compCLMOfSubmersion μ ν A hf hAΩ hsurj T) =
+      compCLMOfSubmersion μ ν A hf hAΩ hsurj (∂_{A v} T) := by
+  ext φ
+  simp [lineDerivOp_apply_apply, fiberIntegralCLM_lineDerivOp]
+
 /-- **Vanishing derivatives along the kernel.** The derivative of the pullback along a linear map
 `A` in the direction of every `k ∈ ker A` vanishes. -/
 theorem lineDerivOp_compCLMOfSubmersion_eq_zero (T : 𝓓'(Ω', F)) {k : E} (hk : A k = 0) :
     ∂_{k} (compCLMOfSubmersion μ ν A hf hAΩ hsurj T) = 0 := by
-  -- The fibre integral of `∂_k φ` vanishes: integrate by parts against `g ∘ A`, which is constant
-  -- along `k`.
-  have h0 (φ : 𝓓(Ω, ℝ)) : fiberIntegralCLM μ ν A hf hAΩ hsurj (∂_{k} φ) = 0 := by
-    refine ((eq_fiberIntegralCLM_iff μ ν hf hAΩ hsurj).2 fun g hg _ _ ↦ ?_).symm
-    have hgA : Continuous fun x ↦ g (A x) := hg.continuous.comp A.continuous
-    set φ' : 𝓓(Ω, ℝ) := ∂_{k} φ
-    have hibp := integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable (μ := μ)
-      (B := ContinuousLinearMap.lsmul ℝ ℝ) (f := fun x ↦ g (A x)) (f' := 0) (g := (φ : E → ℝ))
-      (g' := (φ' : E → ℝ)) (v := k)
-      (by simp) ((hgA.smul φ'.continuous).integrable_of_hasCompactSupport
-        φ'.hasCompactSupport.smul_left)
-      ((hgA.smul φ.continuous).integrable_of_hasCompactSupport φ.hasCompactSupport.smul_left)
-      (fun x _ ↦ ?_) (fun x _ ↦ ?_)
-    · simp only [ContinuousLinearMap.lsmul_apply, Pi.zero_apply, zero_smul, integral_zero,
-        neg_zero] at hibp
-      simp only [FunLike.coe_zero, Pi.zero_apply, zero_smul, integral_zero]
-      rw [← hibp]
-      exact integral_congr_ae (Filter.Eventually.of_forall fun x ↦ by simp [smul_eq_mul, mul_comm])
-    · -- `g ∘ A` is constant along `k`.
-      have hc : (fun t : ℝ ↦ g (A (x + t • k))) = fun _ ↦ g (A x) := by
-        ext t
-        simp [hk]
-      rw [HasLineDerivAt, hc]
-      exact hasDerivAt_const _ _
-    · have hφx : (∂_{k} φ : 𝓓(Ω, ℝ)) x = lineDeriv ℝ φ x k :=
-        lineDerivCLM_apply_of_le (by simp)
-      rw [hφx]
-      exact (φ.contDiff.differentiable (by simp) x).lineDifferentiableAt.hasLineDerivAt
-  ext φ
-  simp [lineDerivOp_apply_apply, compCLMOfSubmersion_apply, h0]
+  rw [lineDerivOp_compCLMOfSubmersion, hk, lineDerivOp_left_zero, map_zero]
 
 end Linear
 

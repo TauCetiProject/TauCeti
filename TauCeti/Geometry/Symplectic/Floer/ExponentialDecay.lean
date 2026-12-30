@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.Periodic
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic
 public import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Convergence
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
@@ -209,10 +210,7 @@ theorem exists_forall_norm_sub_le_mul_integral_of_forall_norm_le {P : (ℝ → V
   have hS : Continuous S := ω.continuous_fderiv_hamiltonianVectorField_comp hH hxc
   -- The linearization error `r` is at most `ε₁ ‖ξ‖`, small enough to be absorbed.
   set ε₁ : ℝ := 1 / (2 * (C₀ + 1))
-  have hC₀ε₁ : C₀ * ε₁ ≤ 1 / 2 := by
-    have hε₁ : C₀ * ε₁ = C₀ / (2 * (C₀ + 1)) := by ring
-    rw [hε₁, div_le_iff₀ (by positivity)]
-    linarith
+  have hC₀ε₁ : C₀ * ε₁ ≤ 1 / 2 := mul_le_half_of_le_div (by positivity) zero_le_one le_rfl
   obtain ⟨δ, hδ, hlin⟩ := IsCompact.exists_pos_forall_norm_sub_sub_fderiv_le
     (isCompact_Icc (a := (0 : ℝ)) (b := 1)) (fun _ _ ↦ hXc.contDiffAt) hxc.continuousOn (ε := ε₁)
     (by positivity)

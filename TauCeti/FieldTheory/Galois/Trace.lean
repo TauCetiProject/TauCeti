@@ -11,6 +11,9 @@ public import Mathlib.RingTheory.Trace.Basic
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+import TauCeti.FieldTheory.Galois.Cyclic
+import Mathlib.RingTheory.Localization.NormTrace
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
@@ -19,15 +22,22 @@ import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 Mathlib's `trace_eq_sum_automorphisms` writes the trace of a finite Galois extension as the sum of
 its automorphisms, and `Algebra.norm_eq_prod_automorphisms` writes the norm as their product. This
-file states the first for an abstract finite Galois group and records consequences for a tower
-`K ⊆ L ⊆ M`.
+file states both for an abstract finite Galois group of a free extension of domains, such as the
+rings of integers of an extension of complete discretely valued fields, and records consequences for
+a tower `K ⊆ L ⊆ M`.
 
 ## Main results
 
-* `IsGaloisGroup.algebraMap_trace_eq_sum`: for a finite Galois group `G` of `L/K`, the trace of
-  `x` is the sum of the `g • x` over `g : G`.
+* `IsGaloisGroup.algebraMap_trace_eq_sum`, `IsGaloisGroup.algebraMap_norm_eq_prod`: for a finite
+  Galois group `G` of a free extension `B/A` of domains, the trace of `x` is the sum, and the norm
+  of `x` is the product, of the `g • x` over `g : G`.
 * `AlgEquiv.algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank`: the trace of an element in a finite
-  cyclic Galois extension is the sum of the powers of a generator.
+  cyclic Galois extension is the sum of the powers of a generator;
+  `AlgEquiv.algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank` is the product formula for the norm.
+* `AlgEquiv.pow_finrank_apply_of_apply_eq_add`, `AlgEquiv.pow_finrank_apply_of_apply_eq_mul`: if an
+  automorphism `τ` of an `L`-algebra extends a generator of the Galois group of a cyclic extension
+  `L / K` and translates (or multiplies) `y` by `b ∈ L`, then `τ ^ [L : K]` translates `y` by the
+  trace of `b` (or multiplies it by the norm).
 * `Algebra.trace_eq_zero_of_apply_eq_neg`: an element negated by an automorphism of order two has
   trace zero.
 * `MonoidHom.prod_fiber_eq_prod_liftNormal_mul` (and `MonoidHom.sum_fiber_eq_sum_liftNormal_mul`):
@@ -49,17 +59,49 @@ open Module
 
 namespace IsGaloisGroup
 
-variable (G K : Type*) {L : Type*} [Group G] [Field K] [Field L] [Algebra K L]
-  [MulSemiringAction G L] [IsGaloisGroup G K L] [Fintype G]
+variable (G A : Type*) {B : Type*} [Group G] [CommRing A] [CommRing B] [IsDomain B] [Algebra A B]
+  [Module.Free A B] [MulSemiringAction G B] [IsGaloisGroup G A B] [Fintype G]
 
-/-- For a finite Galois group `G` of `L/K`, the trace of `x` is the sum of the `g • x` over
-`g : G`. This is `trace_eq_sum_automorphisms` for an abstract Galois group. -/
-theorem algebraMap_trace_eq_sum (x : L) :
-    algebraMap K L (Algebra.trace K L x) = ∑ g : G, g • x := by
-  have := finiteDimensional G K L
-  have := isGalois G K L
-  rw [trace_eq_sum_automorphisms]
-  exact (Fintype.sum_equiv (mulEquivAlgEquiv G K L).toEquiv _ _ fun _ ↦ by simp).symm
+attribute [local instance] FractionRing.liftAlgebra
+
+omit [Fintype G] in
+/-- The passage to fraction fields in the next two theorems: `B` is finite over `A`, the extension
+of fraction fields is Galois, and `G` is its Galois group, compatibly with the action on `B`. -/
+private theorem fractionRing_aux [Finite G] [IsDomain A] :
+    Module.Finite A B ∧ IsGalois (FractionRing A) (FractionRing B) ∧
+      ∃ e : G ≃ Gal(FractionRing B/FractionRing A), ∀ (g : G) (x : B),
+        e g (algebraMap B (FractionRing B) x) = algebraMap B (FractionRing B) (g • x) :=
+  let := IsFractionRing.mulSemiringAction G B (FractionRing B)
+  ⟨finite_of_finrank_pos (card_eq_finrank' G A B ▸ Nat.card_pos),
+    isGalois G (FractionRing A) (FractionRing B),
+    (mulEquivAlgEquiv G (FractionRing A) (FractionRing B)).toEquiv,
+    fun g x ↦ by simp [algebraMap.coe_smul']⟩
+
+/-- For a finite Galois group `G` of a free extension `B/A` of domains, the trace of `x` is the sum
+of the `g • x` over `g : G`. This is `trace_eq_sum_automorphisms` for an abstract Galois group, and
+for rings instead of fields. -/
+theorem algebraMap_trace_eq_sum (x : B) :
+    algebraMap A B (Algebra.trace A B x) = ∑ g : G, g • x := by
+  have := IsDomain.of_faithfulSMul A B
+  obtain ⟨_, _, e, he⟩ := fractionRing_aux G A (B := B)
+  apply IsFractionRing.injective B (FractionRing B)
+  rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply A (FractionRing A),
+    ← Algebra.trace_localization A (nonZeroDivisors A) (Sₘ := FractionRing B),
+    trace_eq_sum_automorphisms, map_sum]
+  exact (Fintype.sum_equiv e _ _ fun g ↦ (he g x).symm).symm
+
+/-- For a finite Galois group `G` of a free extension `B/A` of domains, the norm of `x` is the
+product of the `g • x` over `g : G`. This is `Algebra.norm_eq_prod_automorphisms` for an abstract
+Galois group, and for rings instead of fields. -/
+theorem algebraMap_norm_eq_prod (x : B) :
+    algebraMap A B (Algebra.norm A x) = ∏ g : G, g • x := by
+  have := IsDomain.of_faithfulSMul A B
+  obtain ⟨_, _, e, he⟩ := fractionRing_aux G A (B := B)
+  apply IsFractionRing.injective B (FractionRing B)
+  rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply A (FractionRing A),
+    ← Algebra.norm_localization A (nonZeroDivisors A) (Sₘ := FractionRing B),
+    Algebra.norm_eq_prod_automorphisms, map_prod]
+  exact (Fintype.prod_equiv e _ _ fun g ↦ (he g x).symm).symm
 
 end IsGaloisGroup
 
@@ -89,19 +131,72 @@ end Algebra
 
 namespace AlgEquiv
 
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
+variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
-/-- The trace in a cyclic Galois extension is the sum of the powers of a generator. -/
+/-- The trace in a cyclic Galois extension is the sum of the powers of a generator. For an
+extension of infinite degree both sides are zero. -/
 theorem algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
     (hσ : orderOf σ = Module.finrank K L) (x : L) :
     algebraMap K L (Algebra.trace K L x) = ∑ i ∈ Finset.range (Module.finrank K L), (σ ^ i) x := by
   classical
-  have htop : Subgroup.zpowers σ = ⊤ := by
-    apply Subgroup.eq_top_of_card_eq
-    rw [Nat.card_zpowers, hσ, IsGalois.card_aut_eq_finrank]
-  rw [trace_eq_sum_automorphisms, ← hσ]
-  exact (TauCeti.sum_range_orderOf_eq_sum σ (fun g ↦ htop ▸ Subgroup.mem_top g)
-    (fun τ ↦ τ x)).symm
+  by_cases hfin : FiniteDimensional K L
+  · have := IsGalois.of_finrank_le_orderOf hσ.ge
+    rw [trace_eq_sum_automorphisms, ← hσ]
+    exact (TauCeti.sum_range_orderOf_eq_sum σ (mem_zpowers_of_finrank_le_orderOf hσ.ge)
+      (fun τ ↦ τ x)).symm
+  · have hbasis : ¬∃ s : Finset L, Nonempty (Module.Basis s K L) := fun ⟨_, ⟨b⟩⟩ ↦
+      hfin (.of_basis b)
+    simp [Module.finrank_of_not_finite hfin, Algebra.trace_eq_zero_of_not_exists_basis K hbasis]
+
+/-- The norm in a cyclic Galois extension is the product of the powers of a generator. For an
+extension of infinite degree both sides are one. -/
+theorem algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
+    (hσ : orderOf σ = Module.finrank K L) (x : L) :
+    algebraMap K L (Algebra.norm K x) = ∏ i ∈ Finset.range (Module.finrank K L), (σ ^ i) x := by
+  classical
+  by_cases hfin : FiniteDimensional K L
+  · have := IsGalois.of_finrank_le_orderOf hσ.ge
+    rw [Algebra.norm_eq_prod_automorphisms, ← hσ]
+    exact (TauCeti.prod_range_orderOf_eq_prod σ (mem_zpowers_of_finrank_le_orderOf hσ.ge)
+      (fun τ ↦ τ x)).symm
+  · simp [Module.finrank_of_not_finite hfin, Algebra.norm_eq_one_of_not_module_finite hfin]
+
+section Tower
+
+variable {E : Type*} [Semiring E] [Algebra K E] [Algebra L E] [IsScalarTower K L E]
+  {σ : L ≃ₐ[K] L} {τ : E ≃ₐ[K] E}
+
+/-- Let `σ` generate the Galois group of a cyclic extension `L / K`, and let `τ` be an automorphism
+of an `L`-algebra `E` that extends `σ`. If `τ` translates `y` by an element `b` of `L`, then
+`τ ^ [L : K]` translates `y` by the trace of `b`. -/
+theorem pow_finrank_apply_of_apply_eq_add (hσ : orderOf σ = Module.finrank K L)
+    (hτ : Function.Semiconj (algebraMap L E) σ τ) {y : E} {b : L}
+    (hy : τ y = y + algebraMap L E b) :
+    (τ ^ Module.finrank K L) y = y + algebraMap K E (Algebra.trace K L b) := by
+  have key (n : ℕ) : (τ ^ n) y = y + algebraMap L E (∑ i ∈ Finset.range n, (σ ^ i) b) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ', mul_apply, ih, map_add, hy, ← hτ, add_assoc, ← map_add, map_sum,
+        Finset.sum_range_succ']
+      simp only [pow_succ', mul_apply, pow_zero, one_apply, add_comm b]
+  rw [key, ← algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank σ hσ,
+    ← IsScalarTower.algebraMap_apply]
+
+/-- Let `σ` generate the Galois group of a cyclic extension `L / K`, and let `τ` be an automorphism
+of an `L`-algebra `E` that extends `σ`. If `τ` multiplies `y` by an element `b` of `L`, then
+`τ ^ [L : K]` multiplies `y` by the norm of `b`. -/
+theorem pow_finrank_apply_of_apply_eq_mul (hσ : orderOf σ = Module.finrank K L)
+    (hτ : Function.Semiconj (algebraMap L E) σ τ) {y : E} {b : L}
+    (hy : τ y = algebraMap L E b * y) :
+    (τ ^ Module.finrank K L) y = algebraMap K E (Algebra.norm K b) * y := by
+  rw [coe_pow, MonoidHom.iterate_apply_eq_twistedNorm_smul ((σ : L →+* L) : L →* L) (φ := τ)
+      (fun a v ↦ by simp [Algebra.smul_def, hτ a]) (hy.trans (Algebra.smul_def b y).symm),
+    MonoidHom.twistedNorm_eq_prod_iterate, Algebra.smul_def, IsScalarTower.algebraMap_apply K L E,
+    algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank σ hσ]
+  simp [coe_pow]
+
+end Tower
 
 end AlgEquiv
 

@@ -40,6 +40,8 @@ which is exactly what a `decide`/`norm_num` computation of a concrete cube weigh
   weight, the sphere-sum weight, and the base pairings.
 * `TauCeti.PlumbingGraph.characteristicWeightNumerator_cubeVertex`: the fully explicit coordinate
   formula for the cube-vertex weight numerator.
+* `TauCeti.PlumbingGraph.two_mul_characteristicCubeWeight_sub_weight_le`: along a basis direction,
+  the second difference of the weight of a cube is at least minus the framing.
 
 ## References
 
@@ -92,6 +94,24 @@ theorem characteristicWeight_cubeVertex (k : P.characteristicVectors) (x : V →
       P.characteristicWeight k x + P.characteristicWeight k (∑ v ∈ S, Pi.single v 1) -
         ∑ v ∈ S, ∑ i, x i * P.intersectionMatrix i v := by
   rw [cubeVertex_def, characteristicWeight_add, P.intersectionForm_sum_single_right x S]
+
+/-- **The second difference of the cube weight in a basis direction is at least minus the framing**:
+translating a cube with fixed directions `S` along the lines in the direction `v`, its weight is a
+maximum of quadratic functions with second difference `-e_v`, where `e_v` is the framing of `v`. In
+particular it is strictly convex if the framing is negative. The direction `v` may lie in `S` or
+not. -/
+theorem two_mul_characteristicCubeWeight_sub_weight_le (k : P.characteristicVectors) (x : V → ℤ)
+    (S : Finset V) (v : V) :
+    2 * P.characteristicCubeWeight k x S - P.weight v ≤
+      P.characteristicCubeWeight k (x + Pi.single v 1) S +
+        P.characteristicCubeWeight k (x - Pi.single v 1) S := by
+  classical
+  obtain ⟨y, hy, hyx⟩ := P.exists_characteristicWeight_eq_characteristicCubeWeight k x S
+  rw [← hyx, ← P.characteristicWeight_add_single_add_sub_single k y v]
+  refine add_le_add (P.characteristicWeight_le_characteristicCubeWeight k
+    (add_mem_cubeVertices_add_iff.2 hy)) (P.characteristicWeight_le_characteristicCubeWeight k ?_)
+  rw [sub_eq_add_neg, sub_eq_add_neg]
+  exact add_mem_cubeVertices_add_iff.2 hy
 
 end PlumbingGraph
 
