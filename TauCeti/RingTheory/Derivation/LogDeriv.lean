@@ -36,6 +36,9 @@ constant of square zero, solves the Riccati equation `f′ + a f + f² = 0`.
 * `Derivation.logDeriv_apply`: the value `u⁻¹ • D u`.
 * `Derivation.val_smul_logDeriv`: `u • logDeriv u = D u`.
 * `Derivation.logDeriv_eq_zero_iff`: `logDeriv u = 0` exactly when `D u = 0`.
+* `Derivation.logDeriv_ofMul_one`, `Derivation.logDeriv_ofMul_mul`, `Derivation.logDeriv_ofMul_pow`,
+  `Derivation.logDeriv_ofMul_inv`, `Derivation.logDeriv_ofMul_div`,
+  `Derivation.logDeriv_ofMul_zpow`: multiplicative-to-additive laws on `Aˣ`.
 * `Derivation.logDeriv_map`: the logarithmic derivative along a homomorphism of rings that satisfies
   a chain rule.
 * `Derivation.logDeriv_of_add_eq_one`: `logDeriv b = -(b⁻¹ a) • logDeriv a` when `a + b = 1`.
@@ -95,6 +98,20 @@ theorem riccati_mul_of_sq_eq_zero (D : Derivation R A A) {c e s : A} (he : e ^ 2
         ring
     _ = 0 := by simp [he, hs]
 
+/-- The logarithmic derivative of `1` is `0`. -/
+theorem logDeriv_ofMul_one : D.logDeriv (.ofMul (1 : Aˣ)) = 0 := by
+  simp
+
+/-- The logarithmic derivative of a product of units is the sum of their logarithmic derivatives. -/
+theorem logDeriv_ofMul_mul (u v : Aˣ) :
+    D.logDeriv (.ofMul (u * v)) = D.logDeriv (.ofMul u) + D.logDeriv (.ofMul v) := by
+  rw [ofMul_mul, map_add]
+
+/-- The logarithmic derivative of `u ^ n` is `n • D.logDeriv (.ofMul u)`. -/
+theorem logDeriv_ofMul_pow (u : Aˣ) (n : ℕ) :
+    D.logDeriv (.ofMul (u ^ n)) = n • D.logDeriv (.ofMul u) := by
+  rw [ofMul_pow, map_nsmul]
+
 end CommSemiring
 
 section CommRing
@@ -115,6 +132,21 @@ theorem map_logDeriv_comm (D₁ D₂ : Derivation R A A) {u : Aˣ} (h : D₁ (D�
     D₁ (D₂.logDeriv (.ofMul u)) = D₂ (D₁.logDeriv (.ofMul u)) := by
   simp only [logDeriv_apply, smul_eq_mul, leibniz, leibniz_of_mul_eq_one _ u.inv_mul, h]
   ring
+
+/-- The logarithmic derivative of `u⁻¹` is `-D.logDeriv (.ofMul u)`. -/
+theorem logDeriv_ofMul_inv (u : Aˣ) :
+    D.logDeriv (.ofMul u⁻¹) = -D.logDeriv (.ofMul u) := by
+  rw [ofMul_inv, map_neg]
+
+/-- The logarithmic derivative of `u / v` is `D.logDeriv (.ofMul u) - D.logDeriv (.ofMul v)`. -/
+theorem logDeriv_ofMul_div (u v : Aˣ) :
+    D.logDeriv (.ofMul (u / v)) = D.logDeriv (.ofMul u) - D.logDeriv (.ofMul v) := by
+  rw [ofMul_div, map_sub]
+
+/-- The logarithmic derivative of `u ^ n` (`n : ℤ`) is `n • D.logDeriv (.ofMul u)`. -/
+theorem logDeriv_ofMul_zpow (u : Aˣ) (n : ℤ) :
+    D.logDeriv (.ofMul (u ^ n)) = n • D.logDeriv (.ofMul u) := by
+  rw [ofMul_zpow, map_zsmul]
 
 end CommRing
 
