@@ -26,6 +26,8 @@ This file specializes the normal crossings logarithmic forms theory of
   pole at `0`.
 * `TauCeti.DeRham.invSelf_X_notMem_logForms_zero`: on `𝔸¹` over a nontrivial base ring `A`, `1 / X`
   is not a logarithmic `0`-form along `X`.
+* `TauCeti.DeRham.mvPolynomial_dlogProd_mem_weightFiltration_iff`: a product of `l` distinct
+  coordinate logarithmic differentials lies in `W_m Ω^l` iff `l ≤ m` over a nontrivial base ring.
 * `TauCeti.DeRham.dlogForm_X_mem_weightFiltration_one` and
   `TauCeti.DeRham.dlogForm_X_notMem_weightFiltration_zero`: on `𝔸¹`, `dX / X` lies in `W_1 Ω¹`
   and not in `W_0 Ω¹` over a nontrivial base ring `A`.
@@ -169,5 +171,18 @@ theorem dlogProd_affinePlane_notMem_weightFiltration_one {A T : Type*} [CommRing
         (Function.Embedding.refl (Fin 2)) (fun _ ↦ Finset.mem_univ _) ∉
       weightFiltration A (MvPolynomial (Fin 2) A) T MvPolynomial.X Finset.univ 1 2 :=
   mvPolynomial_dlogProd_notMem_weightFiltration_of_lt Finset.univ _ _ (by omega)
+
+/-- Over a nontrivial base ring, a product of `l` distinct coordinate logarithmic differentials
+lies in `W_m Ω^l` if and only if `l ≤ m`. -/
+theorem mvPolynomial_dlogProd_mem_weightFiltration_iff {A T ι : Type*}
+    [CommRing A] [Nontrivial A] [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
+    [IsScalarTower A (MvPolynomial ι A) T] (s : Finset ι)
+    [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T]
+    {l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) (m : ℕ) :
+    dlogProd A (MvPolynomial ι A) T MvPolynomial.X s v hv ∈
+      weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s m l ↔ l ≤ m :=
+  ⟨fun h ↦ not_lt.mp fun hlt ↦
+    mvPolynomial_dlogProd_notMem_weightFiltration_of_lt s v hv hlt h,
+    fun h ↦ dlogProd_mem_weightFiltration h v hv⟩
 
 end TauCeti.DeRham
