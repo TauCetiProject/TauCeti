@@ -18,6 +18,9 @@ directions, to occur as an abelian factor in a product of Lie algebras.
 under the commutator bracket `LieRing.ofAssociativeRing`. A Lie algebra linearly equivalent to
 its scalar ring is abelian by `TauCeti.isLieAbelian_of_linearEquiv_self`.
 
+The homomorphisms into an abelian Lie algebra form an additive group under pointwise addition. For
+the scalar ring these are the characters `LieAlgebra.LieCharacter`.
+
 `LieRingModule.trivial L M` is the zero action of a Lie ring `L` on an additive group `M`. It is not
 an instance, since `L` may act on `M` in another way. Mathlib's `TrivialLieModule` puts the zero
 action on a copy of a module instead, which does not apply when `L` has to act on `M` itself.
@@ -38,6 +41,42 @@ instance LieRingModule.isTrivial_trivial (L M : Type*) [LieRing L] [AddCommGroup
     LieModule.IsTrivial L M :=
   letI := LieRingModule.trivial L M
   ⟨fun _ _ ↦ rfl⟩
+
+namespace LieHom
+
+variable {R L A : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing A] [LieAlgebra R A]
+  [IsLieAbelian A]
+
+instance instAdd : Add (L →ₗ⁅R⁆ A) where
+  add f g := { (f + g : L →ₗ[R] A) with map_lie' := by simp [LieModule.IsTrivial.trivial] }
+
+instance : IsAddApply (L →ₗ⁅R⁆ A) where
+
+instance instSub : Sub (L →ₗ⁅R⁆ A) where
+  sub f g := { (f - g : L →ₗ[R] A) with map_lie' := by simp [LieModule.IsTrivial.trivial] }
+
+instance : IsSubApply (L →ₗ⁅R⁆ A) where
+
+instance instNeg : Neg (L →ₗ⁅R⁆ A) where
+  neg f := { (-f : L →ₗ[R] A) with map_lie' := by simp [LieModule.IsTrivial.trivial] }
+
+instance : IsNegApply (L →ₗ⁅R⁆ A) where
+
+instance instSMul {S : Type*} [Monoid S] [DistribMulAction S A] [SMulCommClass R S A] :
+    SMul S (L →ₗ⁅R⁆ A) where
+  smul s f := { (s • f : L →ₗ[R] A) with map_lie' := by simp [LieModule.IsTrivial.trivial] }
+
+instance {S : Type*} [Monoid S] [DistribMulAction S A] [SMulCommClass R S A] :
+    IsSMulApply S (L →ₗ⁅R⁆ A) where
+
+/-- Homomorphisms into an abelian Lie algebra form an additive group under pointwise addition. -/
+instance instAddCommGroup : AddCommGroup (L →ₗ⁅R⁆ A) := fast_instance% FunLike.addCommGroup
+
+instance instModule {S : Type*} [Semiring S] [Module S A] [SMulCommClass R S A] :
+    Module S (L →ₗ⁅R⁆ A) :=
+  fast_instance% FunLike.module
+
+end LieHom
 
 namespace TauCeti
 

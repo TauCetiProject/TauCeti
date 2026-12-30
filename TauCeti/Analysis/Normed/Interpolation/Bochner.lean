@@ -526,7 +526,7 @@ representative `v` with values in `X₀ ∩ X₁`. If a continuous linear map `J
 `‖J x‖ ≤ c ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` for some `0 ≤ θ ≤ 1`, then `s ↦ J (v s)` lies in `Lᵖ`
 for `1 / p = (1 - θ) / p₀ + θ / p₁`, with `Lᵖ` seminorm at most
 `c ‖u‖_{L^{p₀}(X₀)} ^ (1 - θ) ‖u‖_{L^{p₁}(X₁)} ^ θ`, by Hölder's inequality. -/
-theorem exists_interFst_ae_eq_and_memLp_comp [T2Space V] (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+theorem exists_interFst_ae_eq_and_memLp_comp (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (J : C.inter →L[𝕜] Y)
     {c : ℝ}
     (hJ : ∀ x, ‖J x‖ₑ ≤ ENNReal.ofReal c * (‖C.interFst x‖ₑ ^ (1 - θ) * ‖C.interSnd x‖ₑ ^ θ))
