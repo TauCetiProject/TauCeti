@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.Orientation
 public import TauCeti.Geometry.Symplectic.Manifold.Rescale
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Analysis.Complex.Determinant
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Geometry.Symplectic.Finrank
 import TauCeti.Geometry.Symplectic.Plane
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
@@ -166,10 +167,7 @@ theorem Tames.exists_nonneg_eval₂_map_eq_mul {J : SmoothAlmostComplexStructure
     fun v v' ↦ ?_⟩
   have hpull := (σ.val x).apply_eq_div_smul (by simpa using hE)
     ((σ.val y).compContinuousLinearMap T) hpos.ne' ![v, v']
-  have hcomp (v₁ v₂ : TangentSpace I x) : ⇑T ∘ ![v₁, v₂] = ![T v₁, T v₂] := by
-    ext i
-    fin_cases i <;> simp
-  simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, hcomp, hT,
+  simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, Matrix.comp_vec2, hT,
     smul_eq_mul] at hpull
   rw [hpull, div_mul_eq_mul_div, mul_comm (σ.val x _), ← div_mul_eq_mul_div]
 

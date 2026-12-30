@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Algebra.Module.Alternating.Basic
 public import Mathlib.LinearAlgebra.Determinant
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.Alternating.TopDegree
 import TauCeti.LinearAlgebra.Determinant.Basic
 
@@ -16,27 +15,34 @@ import TauCeti.LinearAlgebra.Determinant.Basic
 
 Top-degree continuous alternating maps over a commutative ring, with values in any module, are
 determined by their value on a basis (`ContinuousAlternatingMap.apply_eq_det_smul`), which vanishes
-only for the zero map (`ContinuousAlternatingMap.map_basis_eq_zero_iff`). Proportionality of
-top-degree maps on a basis extends to every tuple, even across an equivalence of finite index types
-(`ContinuousAlternatingMap.apply_comp_equiv_eq_smul_of_apply_basis`). Pullback by a continuous
-linear endomorphism scales the map by its determinant
+only for the zero map (`ContinuousAlternatingMap.map_basis_eq_zero_iff`). Any scalar-valued
+top-degree form `ω` and module-valued top-degree map `ω'` satisfy `ω u • ω' v = ω v • ω' u`
+(`ContinuousAlternatingMap.apply_smul_apply_comm`), and proportionality on a basis extends to every
+tuple even across an equivalence of finite index types
+(`ContinuousAlternatingMap.apply_comp_equiv_eq_smul_of_apply_basis`, with a `Fin.cast`
+specialization `ContinuousAlternatingMap.apply_comp_fin_cast_eq_smul_of_apply_basis`). Pullback by
+a continuous linear endomorphism scales the map by its determinant
 (`ContinuousAlternatingMap.compContinuousLinearMap_eq_det_smul`), and pullback along a continuous
 linear map `A : E → F` scales the value on a basis `b` of `E` by `det (C⁻¹ ∘ A)` for any linear
 equivalence `C : E ≃ F`, with the target evaluated on the transported basis `C ∘ b`
 (`ContinuousAlternatingMap.compContinuousLinearMap_apply_basis_map`).
 
-Above the top degree, continuous alternating maps valued in a torsion-free module over an integral
-domain with the strong rank condition vanish on a finite-rank domain
-(`ContinuousAlternatingMap.eq_zero_of_finrank_lt`), and so do pullbacks along continuous linear
-maps whose range has finite rank less than the degree
-(`ContinuousAlternatingMap.compContinuousLinearMap_eq_zero_of_finrank_range_lt`).
+Above the top degree, over any domain, continuous alternating maps valued in a torsion-free module
+vanish whenever the cardinal rank of the domain is strictly less than the cardinality of the index
+type (`ContinuousAlternatingMap.eq_zero_of_rank_lt`), and so do pullbacks along continuous linear
+maps whose range has cardinal rank less than that cardinality
+(`ContinuousAlternatingMap.compContinuousLinearMap_eq_zero_of_rank_range_lt`). Over a domain
+satisfying the strong rank condition, `Module.finrank` agrees with `Module.rank` on finitely
+generated modules, yielding the `finrank` corollaries
+(`ContinuousAlternatingMap.eq_zero_of_finrank_lt` and
+`ContinuousAlternatingMap.compContinuousLinearMap_eq_zero_of_finrank_range_lt`).
 
 A top-degree form on `ι → R`, with values in any module, that is the determinant times a fixed
 vector vanishes exactly when that vector does
 (`ContinuousAlternatingMap.eq_zero_iff_of_apply_eq_det_smul`).
 
-Over a division ring, if a scalar-valued top-degree form `ω` does not vanish on a tuple `u`, then
-every module-valued top-degree form `ω'` satisfies `ω' v = (ω v / ω u) • ω' u`
+Over a field, if a scalar-valued top-degree form `ω` does not vanish on a tuple `u`, then every
+module-valued top-degree map `ω'` satisfies `ω' v = (ω v / ω u) • ω' u`
 (`ContinuousAlternatingMap.apply_eq_div_smul`).
 
 A top-degree form on a product `V × W` that agrees with a product of top-degree forms on `V` and
@@ -72,18 +78,31 @@ theorem apply_eq_det_mul [TopologicalSpace R] [Fintype ι] [DecidableEq ι] (ω 
     ω v = b.det v * ω b := by
   rw [apply_eq_det_smul ω b v, smul_eq_mul]
 
+/-- **Proportionality of top-degree continuous alternating maps over a commutative ring.** Given a
+finite basis `b` of `E`, any scalar-valued top-degree form `ω` and module-valued top-degree map
+`ω'` satisfy `ω u • ω' v = ω v • ω' u` for all tuples `u` and `v`. -/
+theorem apply_smul_apply_comm [TopologicalSpace R] [Finite ι] (b : Module.Basis ι R E)
+    (ω : E [⋀^ι]→L[R] R) (ω' : E [⋀^ι]→L[R] F) (u v : ι → E) :
+    ω u • ω' v = ω v • ω' u :=
+  AlternatingMap.apply_smul_apply_comm b ω.toAlternatingMap ω'.toAlternatingMap u v
+
 /-- Proportionality of top-degree continuous alternating maps on a basis extends to every tuple,
 even when their finite index types are identified by an equivalence. -/
 theorem apply_comp_equiv_eq_smul_of_apply_basis {ι' : Type*} [Finite ι] (e : ι' ≃ ι)
     (α : E [⋀^ι']→L[R] F) (ω : E [⋀^ι]→L[R] F) (B : Module.Basis ι R E) (c : R)
     (hB : α (B ∘ e) = c • ω B) (v : ι → E) :
-    α (v ∘ e) = c • ω v := by
-  classical
-  let : Fintype ι := Fintype.ofFinite ι
-  let : Fintype ι' := Fintype.ofEquiv ι e.symm
-  rw [α.apply_eq_det_smul (B.reindex e.symm), Module.Basis.coe_reindex, Equiv.symm_symm, hB,
-    Module.Basis.det_reindex, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id,
-    smul_comm, ← ω.apply_eq_det_smul B]
+    α (v ∘ e) = c • ω v :=
+  AlternatingMap.apply_comp_equiv_eq_smul_of_apply_basis e α.toAlternatingMap ω.toAlternatingMap
+    B c hB v
+
+/-- `Fin.cast` specialization of
+`ContinuousAlternatingMap.apply_comp_equiv_eq_smul_of_apply_basis`. -/
+theorem apply_comp_fin_cast_eq_smul_of_apply_basis {m n : ℕ} (h : m = n)
+    (α : E [⋀^Fin m]→L[R] F) (ω : E [⋀^Fin n]→L[R] F) (B : Module.Basis (Fin n) R E) (c : R)
+    (hB : α (B ∘ Fin.cast h) = c • ω B) (v : Fin n → E) :
+    α (v ∘ Fin.cast h) = c • ω v :=
+  AlternatingMap.apply_comp_fin_cast_eq_smul_of_apply_basis h α.toAlternatingMap
+    ω.toAlternatingMap B c hB v
 
 /-- **An endomorphism scales a top-degree continuous alternating map by its determinant.** Here
 `ω` is of top degree in the sense that its index type indexes a basis `b` of `E`; the basis does
@@ -141,95 +160,70 @@ end CommRing
 
 section AboveTopDegree
 
-variable {K E F ι : Type*} [Ring K] [IsDomain K] [StrongRankCondition K]
+universe uE uF uG uι
+
+variable {K : Type*} {E : Type uE} {F : Type uF} {ι : Type uι} [Ring K] [IsDomain K]
   [AddCommGroup E] [Module K E] [TopologicalSpace E]
   [AddCommGroup F] [Module K F] [TopologicalSpace F]
 
-/-- A continuous alternating map in more variables than the dimension of its domain is zero. -/
-theorem eq_zero_of_finrank_lt [Module.Finite K E] [Module.IsTorsionFree K F] [Fintype ι]
-    (f : E [⋀^ι]→L[K] F) (h : Module.finrank K E < Fintype.card ι) : f = 0 := by
-  ext v
-  exact f.toAlternatingMap.map_linearDependent v fun hv ↦ hv.fintype_card_le_finrank.not_gt h
+/-- Over any domain, a continuous alternating map valued in a torsion-free module vanishes when the
+cardinal rank of its domain is strictly less than the cardinality of its index type. -/
+theorem eq_zero_of_rank_lt [Module.IsTorsionFree K F] (f : E [⋀^ι]→L[K] F)
+    (h : Cardinal.lift.{uι} (Module.rank K E) < Cardinal.lift.{uE} (Cardinal.mk ι)) : f = 0 :=
+  toAlternatingMap_injective (AlternatingMap.eq_zero_of_rank_lt f.toAlternatingMap h)
 
-/-- The pullback of a continuous alternating map along a continuous linear map whose range has
-dimension less than the number of variables is zero. -/
-theorem compContinuousLinearMap_eq_zero_of_finrank_range_lt {G : Type*} [AddCommGroup G]
-    [Module K G] [TopologicalSpace G] [Module.IsTorsionFree K G] [Fintype ι] (f : F [⋀^ι]→L[K] G)
-    (A : E →L[K] F) [Module.Finite K (LinearMap.range (A : E →ₗ[K] F))]
+/-- Over any domain, the pullback of a continuous alternating map valued in a torsion-free module
+along a continuous linear map vanishes when the cardinal rank of the map's range is strictly less
+than the cardinality of the index type. -/
+theorem compContinuousLinearMap_eq_zero_of_rank_range_lt {G : Type uG} [AddCommGroup G]
+    [Module K G] [TopologicalSpace G] [Module.IsTorsionFree K G] (f : F [⋀^ι]→L[K] G)
+    (A : E →L[K] F)
+    (h : Cardinal.lift.{uι} (Module.rank K (LinearMap.range (A : E →ₗ[K] F))) <
+      Cardinal.lift.{uF} (Cardinal.mk ι)) :
+    f.compContinuousLinearMap A = 0 :=
+  toAlternatingMap_injective
+    (AlternatingMap.compLinearMap_eq_zero_of_rank_range_lt f.toAlternatingMap A.toLinearMap h)
+
+/-- Over a domain satisfying the strong rank condition, a continuous alternating map from a
+finitely generated module to a torsion-free module vanishes when the domain's `finrank` is strictly
+less than the number of variables. -/
+theorem eq_zero_of_finrank_lt [StrongRankCondition K] [Module.Finite K E] [Module.IsTorsionFree K F]
+    [Fintype ι] (f : E [⋀^ι]→L[K] F) (h : Module.finrank K E < Fintype.card ι) : f = 0 :=
+  eq_zero_of_rank_lt f <| by
+    rw [← Module.finrank_eq_rank, Cardinal.mk_fintype, Cardinal.lift_natCast, Cardinal.lift_natCast]
+    exact Nat.cast_lt.mpr h
+
+/-- Over a domain satisfying the strong rank condition, the pullback of a continuous alternating
+map valued in a torsion-free module along a continuous linear map whose range is finitely generated
+with `finrank` strictly less than the number of variables is zero. -/
+theorem compContinuousLinearMap_eq_zero_of_finrank_range_lt {G : Type uG} [AddCommGroup G]
+    [Module K G] [TopologicalSpace G] [StrongRankCondition K] [Module.IsTorsionFree K G]
+    [Fintype ι] (f : F [⋀^ι]→L[K] G) (A : E →L[K] F)
+    [Module.Finite K (LinearMap.range (A : E →ₗ[K] F))]
     (h : Module.finrank K (LinearMap.range (A : E →ₗ[K] F)) < Fintype.card ι) :
-    f.compContinuousLinearMap A = 0 := by
-  ext v
-  rw [compContinuousLinearMap_apply, FunLike.coe_zero, Pi.zero_apply]
-  refine f.toAlternatingMap.map_linearDependent _ fun hv ↦ ?_
-  -- The family `A ∘ v` lies in the range of `A`, whose dimension is too small.
-  have hv' : LinearIndependent K fun i ↦
-      (⟨A (v i), LinearMap.mem_range_self _ _⟩ : LinearMap.range (A : E →ₗ[K] F)) :=
-    LinearIndependent.of_comp (LinearMap.range (A : E →ₗ[K] F)).subtype hv
-  exact hv'.fintype_card_le_finrank.not_gt h
+    f.compContinuousLinearMap A = 0 :=
+  compContinuousLinearMap_eq_zero_of_rank_range_lt f A <| by
+    rw [← Module.finrank_eq_rank, Cardinal.mk_fintype, Cardinal.lift_natCast, Cardinal.lift_natCast]
+    exact Nat.cast_lt.mpr h
 
 end AboveTopDegree
 
-section DivisionRing
+section Field
 
-variable {K E F ι : Type*} [DivisionRing K] [TopologicalSpace K]
+variable {K E F ι : Type*} [Field K] [TopologicalSpace K]
   [AddCommGroup E] [Module K E] [TopologicalSpace E]
   [AddCommGroup F] [Module K F] [TopologicalSpace F]
 
-/-- **A top-degree form is determined by any tuple on which a scalar top-degree form does not
-vanish.** If `ω` is a scalar-valued top-degree form on `E` with `ω u ≠ 0`, then every
-module-valued top-degree form `ω'` on `E` satisfies `ω' v = (ω v / ω u) • ω' u`. -/
+/-- **A top-degree continuous alternating map is determined by any tuple on which a scalar
+top-degree form does not vanish.** Over a field `K`, if `ω` is a scalar-valued top-degree form on
+`E` with `ω u ≠ 0`, then every module-valued top-degree map `ω'` on `E` satisfies
+`ω' v = (ω v / ω u) • ω' u`. -/
 theorem apply_eq_div_smul [Fintype ι] (hE : Module.finrank K E = Fintype.card ι)
     (ω : E [⋀^ι]→L[K] K) (ω' : E [⋀^ι]→L[K] F) {u : ι → E} (hω : ω u ≠ 0) (v : ι → E) :
-    ω' v = (ω v / ω u) • ω' u := by
-  classical
-  rcases isEmpty_or_nonempty ι with _ | _
-  · rw [Subsingleton.elim v u, div_self hω, one_smul]
-  · have : Module.Finite K E := Module.finite_of_finrank_pos (hE.symm ▸ Fintype.card_pos)
-    have hli : LinearIndependent K u := by
-      by_contra hli
-      exact hω (ω.toAlternatingMap.map_linearDependent u hli)
-    by_cases hcomm : ∀ a b : K, a * b = b * a
-    · let : Field K := { ‹DivisionRing K› with mul_comm := hcomm }
-      let b := basisOfLinearIndependentOfCardEqFinrank hli hE.symm
-      have hb : ⇑b = u := coe_basisOfLinearIndependentOfCardEqFinrank hli hE.symm
-      rw [ω'.apply_eq_det_smul b v, ω.apply_eq_det_mul b v, hb, mul_div_cancel_right₀ _ hω]
-    · push Not at hcomm
-      obtain ⟨a, b, hab⟩ := hcomm
-      by_cases hcard : 1 < Fintype.card ι
-      · -- Over a noncommutative division ring, no alternating form of degree `≥ 2` is nonzero.
-        obtain ⟨i, j, hij⟩ := Fintype.one_lt_card_iff.mp hcard
-        set f := ω.toAlternatingMap
-        let u' := Function.update u i (a • u i + b • u j)
-        have hswap : f (Function.update (Function.update u j (u i)) i (u j)) = -f u := by
-          have hfun : Function.update (Function.update u j (u i)) i (u j) = u ∘ Equiv.swap i j := by
-            ext k; grind [Function.update_apply]
-          rw [hfun, f.map_swap u hij]
-        have hw0 : f (Function.update u' j (a • u i + b • u j)) = 0 :=
-          f.map_eq_zero_of_eq _ (by simp [u', hij]) hij
-        have h1 : f (Function.update u' j (u i)) = -(b * f u) := by
-          have h0 : f (Function.update (Function.update u j (u i)) i (u i)) = 0 :=
-            f.map_eq_zero_of_eq _ (by simp [hij.symm]) hij
-          simp only [u', Function.update_comm hij, f.map_update_add, f.map_update_smul, smul_eq_mul,
-            hswap, h0, mul_zero, zero_add, mul_neg]
-        have h2 : f (Function.update u' j (u j)) = a * f u := by
-          simp only [u', Function.update_comm hij, Function.update_eq_self, f.map_update_add,
-            f.map_update_smul, smul_eq_mul, f.map_update_self u hij, mul_zero, add_zero]
-        rw [f.map_update_add, f.map_update_smul, f.map_update_smul, smul_eq_mul, smul_eq_mul,
-          h1, h2, mul_neg, ← mul_assoc, ← mul_assoc, neg_add_eq_sub, ← sub_mul] at hw0
-        exact absurd ((mul_eq_zero.mp hw0).resolve_left (sub_ne_zero.mpr hab.symm)) hω
-      · have hsub : Subsingleton ι := Fintype.card_le_one_iff_subsingleton.mp (by omega)
-        obtain ⟨i₀⟩ := ‹Nonempty ι›
-        let B := basisOfLinearIndependentOfCardEqFinrank hli hE.symm
-        have hB : ⇑B = u := coe_basisOfLinearIndependentOfCardEqFinrank hli hE.symm
-        have hv : v = Function.update u i₀ (B.repr (v i₀) i₀ • u i₀) := by
-          ext i
-          rw [Subsingleton.elim i i₀, Function.update_self, ← hB]
-          exact ((Fintype.sum_subsingleton (fun j ↦ B.repr (v i₀) j • B j) i₀).symm.trans
-            (B.sum_repr (v i₀))).symm
-        rw [hv, ω.map_update_smul, ω'.map_update_smul, Function.update_eq_self, smul_eq_mul,
-          mul_div_cancel_right₀ _ hω]
+    ω' v = (ω v / ω u) • ω' u :=
+  AlternatingMap.apply_eq_div_smul hE ω.toAlternatingMap ω'.toAlternatingMap hω v
 
-end DivisionRing
+end Field
 
 section Prod
 
@@ -246,18 +240,9 @@ theorem apply_sumElim_eq_mul_of_apply_basis {ι₁ ι₂ : Type*} [Finite ι₁]
     (B₁ : Module.Basis ι₁ R V) (B₂ : Module.Basis ι₂ R W)
     (h : Φ (Sum.elim (fun i ↦ (B₁ i, (0 : W))) (fun j ↦ ((0 : V), B₂ j))) = Φ₁ B₁ * Φ₂ B₂)
     (u : ι₁ → V) (w : ι₂ → W) :
-    Φ (Sum.elim (fun i ↦ (u i, (0 : W))) (fun j ↦ ((0 : V), w j))) = Φ₁ u * Φ₂ w := by
-  classical
-  let : Fintype ι₁ := Fintype.ofFinite ι₁
-  let : Fintype ι₂ := Fintype.ofFinite ι₂
-  have hB : ⇑(B₁.prod B₂) = Sum.elim (fun i ↦ (B₁ i, (0 : W))) (fun j ↦ ((0 : V), B₂ j)) := by
-    ext (i | j) <;> simp
-  have huw : Sum.elim (fun i ↦ (u i, (0 : W))) (fun j ↦ ((0 : V), w j)) =
-      Sum.elim (LinearMap.inl R V W ∘ u) (LinearMap.inr R V W ∘ w) := by
-    ext (i | j) <;> simp
-  rw [apply_eq_det_mul Φ (B₁.prod B₂), hB, h, huw, B₁.prod_det_sumElim B₂ u w,
-    apply_eq_det_mul Φ₁ B₁ u, apply_eq_det_mul Φ₂ B₂ w]
-  ring
+    Φ (Sum.elim (fun i ↦ (u i, (0 : W))) (fun j ↦ ((0 : V), w j))) = Φ₁ u * Φ₂ w :=
+  AlternatingMap.apply_sumElim_eq_mul_of_apply_basis Φ.toAlternatingMap Φ₁.toAlternatingMap
+    Φ₂.toAlternatingMap B₁ B₂ h u w
 
 /-- `Fin.append` form of `ContinuousAlternatingMap.apply_sumElim_eq_mul_of_apply_basis`: if a
 top-degree form `Φ` on `V × W` agrees with `Φ₁ · Φ₂` on the concatenated block basis
@@ -269,26 +254,9 @@ theorem apply_append_eq_mul_of_apply_basis {k l K : ℕ} (hK : K = k + l)
     (h : Φ (fun r ↦ Fin.append (fun i ↦ (B₁ i, (0 : W))) (fun j ↦ ((0 : V), B₂ j))
       (Fin.cast hK r)) = Φ₁ B₁ * Φ₂ B₂) (u : Fin k → V) (w : Fin l → W) :
     Φ (fun r ↦ Fin.append (fun i ↦ (u i, (0 : W))) (fun j ↦ ((0 : V), w j)) (Fin.cast hK r)) =
-      Φ₁ u * Φ₂ w := by
-  let e : Fin k ⊕ Fin l ≃ Fin K := finSumFinEquiv.trans (finCongr hK.symm)
-  let Φ' : (V × W) [⋀^Fin k ⊕ Fin l]→L[R] R :=
-    { Φ.toAlternatingMap.domDomCongr e.symm with
-      cont := Φ.cont.comp (continuous_pi fun r ↦ continuous_apply (e.symm r)) }
-  have hΦ' (f₁ : Fin k → V) (f₂ : Fin l → W) :
-      Φ' (Sum.elim (fun i ↦ (f₁ i, (0 : W))) (fun j ↦ ((0 : V), f₂ j))) =
-        Φ (fun r ↦ Fin.append (fun i ↦ (f₁ i, (0 : W))) (fun j ↦ ((0 : V), f₂ j))
-          (Fin.cast hK r)) := by
-    rw [← coe_toAlternatingMap]
-    dsimp only [Φ']
-    rw [AlternatingMap.domDomCongr_apply, coe_toAlternatingMap]
-    congr 1
-    funext r
-    simp only [Function.comp_apply, e, Equiv.symm_trans_apply, finCongr_symm, finCongr_apply]
-    generalize Fin.cast hK r = s
-    refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) s <;>
-      simp [Fin.append_left, Fin.append_right]
-  rw [← hΦ' u w]
-  exact apply_sumElim_eq_mul_of_apply_basis Φ' Φ₁ Φ₂ B₁ B₂ ((hΦ' B₁ B₂).trans h) u w
+      Φ₁ u * Φ₂ w :=
+  AlternatingMap.apply_append_eq_mul_of_apply_basis hK Φ.toAlternatingMap Φ₁.toAlternatingMap
+    Φ₂.toAlternatingMap B₁ B₂ h u w
 
 end Prod
 

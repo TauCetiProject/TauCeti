@@ -114,12 +114,9 @@ theorem wedge_wedgePow_wedgePow_ofComplexModule {n k l : ℕ} (hn : finrank ℂ 
     (by simp [finrank_real_of_complex, hn])
   have hB : (B : Fin (2 * n) → E) = (ofComplexModule E).complexRealFrame u :=
     coe_basisOfLinearIndependentOfCardEqFinrank' _ _ _
-  have hcast : Fin.cast (by omega : 2 * k + 2 * l = 2 * n) = ⇑(finCongr (by omega)) :=
-    funext fun _ ↦ (finCongr_apply _ _).symm
-  rw [hcast]
-  refine (apply_comp_equiv_eq_smul_of_apply_basis (finCongr (by omega)) _ _ B _ ?_ v).trans
+  refine (apply_comp_fin_cast_eq_smul_of_apply_basis (by omega) _ _ B _ ?_ v).trans
     (smul_eq_mul _ _)
-  rw [← hcast, smul_eq_mul, hB, wedgePow_kahlerForm_apply_complexRealFrame hJ huR hJu,
+  rw [smul_eq_mul, hB, wedgePow_kahlerForm_apply_complexRealFrame hJ huR hJu,
     wedge_wedgePow_wedgePow_apply_complexRealFrame hα hn hkl]
   have hf : (n.factorial : ℝ) ≠ 0 := by positivity
   field_simp

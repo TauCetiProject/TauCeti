@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Orientation.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
@@ -387,11 +388,7 @@ theorem SmoothTwoForm.Tames.eval₂_mfderiv_pos {σ : SmoothTwoForm KS S}
     hΩ' _ ((map_ne_zero_iff _ hinj).2 hξ0)
   have hpull := (σ.val z).apply_eq_div_smul (by simpa using hS)
     ((Ω.val (u z)).compContinuousLinearMap (mfderiv KS I u z)) hpos.ne' ![ξ, ξ']
-  have hcomp (v₁ v₂ : TangentSpace KS z) :
-      ⇑(mfderiv KS I u z) ∘ ![v₁, v₂] = ![mfderiv KS I u z v₁, mfderiv KS I u z v₂] := by
-    ext i
-    fin_cases i <;> simp
-  simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, hcomp,
+  simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, Matrix.comp_vec2,
     hu.mfderiv_apply_commute, smul_eq_mul] at hpull
   rw [hpull]
   exact mul_pos (div_pos hξ hpos) hΩpos
