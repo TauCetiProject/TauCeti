@@ -499,8 +499,8 @@ theorem isDominant_iff_exists_germToFunctionField_comp_eq (f : X ⟶ Y) :
   rw [← SpecMap_stalkSpecializes_fromSpecStalk (genericPoint_specializes (f (genericPoint X))),
     ← Spec.map_comp_assoc, h, SpecMap_stalkMap_fromSpecStalk]
 
-/-- Pulling a section back to a smaller nonempty open and then taking its germ in the function
-field agrees with taking its germ first and pulling back along the dominant morphism. This is
+/-- Pulling a section back to a smaller nonempty open and then taking its germ in the generic
+stalk agrees with taking its germ first and pulling back along the dominant morphism. This is
 not a simp lemma: `simp` derives it from `Scheme.Hom.appLE_germ` in
 `TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic`, `germ_stalkMap` and
 `germToFunctionField_functionFieldMap`. -/
@@ -511,8 +511,8 @@ theorem appLE_germToFunctionField (f : X ⟶ Y) [IsDominant f]
       Y.germToFunctionField U ≫ f.functionFieldMap := by
   simp [Scheme.germToFunctionField, Scheme.Hom.appLE]
 
-/-- Mapping a section through a target stalk and then pulling it into the source function
-field agrees with taking the function-field germ of its pullback to a smaller nonempty open. -/
+/-- Mapping a section through a target stalk and then pulling it into the source generic stalk
+agrees with taking the germ at the generic point of its pullback to a smaller nonempty open. -/
 theorem functionFieldMap_comp_algebraMap_comp_germ (f : X ⟶ Y) [IsDominant f]
     (U : Y.Opens) (V : X.Opens) [Nonempty V] (e : V ≤ f ⁻¹ᵁ U)
     {y : Y} (hy : y ∈ U) :
