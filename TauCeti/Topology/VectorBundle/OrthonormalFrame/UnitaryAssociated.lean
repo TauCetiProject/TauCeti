@@ -32,7 +32,8 @@ as complex vector bundles (`TauCeti.OrthonormalFrameBundle.unitaryAssociatedEqui
 (`OrthonormalBasis.complexCoords`). The map is complex linear because unitary frames carry `J₀` to
 `J`, it is well defined because `U(ℝ⁴, J₀)` acts on the complex coordinates by its unitary
 matrices, and it is continuous on total spaces because the total space of the associated bundle is
-a quotient of `P × ℂ²` (`TauCeti.AssociatedBundle.isOpenQuotientMap_totalSpaceMk_mk`). Hence the
+a quotient of `P × ℂ²`
+(`TauCeti.UnitaryAssociatedBundle.isOpenQuotientMap_totalSpaceMk_mk`). Hence the
 two bundles have the same first Chern class
 (`TauCeti.OrthonormalFrameBundle.firstChernClass_unitaryAssociatedBundle`).
 
@@ -211,12 +212,10 @@ theorem unitaryAssociatedEquiv_mk {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ 
       unitaryFrameModelEquiv hJ hJ₂ hJ₀ e h₀ h₂ p z := by
   let _ := (e.centralizerToUnitaryGroupContinuousMonoidHom hJ₀ h₀ h₂).distribMulActionUnitary
   rw [unitaryAssociatedEquiv, ContinuousLinearEquiv.trans_apply,
-    AssociatedBundle.mkContinuousLinearEquiv_symm_apply_mk]
-  have h := unitaryFrameModelEquiv_smul hJ hJ₂ hJ₀ e h₀ h₂ (refFrame hJ hJ₂ hJ₀ x)
-    (PrincipalBundle.division (Subgroup.centralizer {J₀}) (refFrame hJ hJ₂ hJ₀ x) p) z
-  rw [PrincipalBundle.smul_division,
-    ← OrthonormalBasis.centralizerToUnitaryGroupContinuousMonoidHom_apply] at h
-  exact h.symm
+    AssociatedBundle.mkContinuousLinearEquiv_symm_apply_mk,
+    ContinuousMonoidHom.distribMulActionUnitary_smul,
+    OrthonormalBasis.centralizerToUnitaryGroupContinuousMonoidHom_apply,
+    ← unitaryFrameModelEquiv_smul, PrincipalBundle.smul_division]
 
 /-- The inverse identification of `(E, J)` with the associated bundle sends `p (z₀ e₀ + z₁ e₂)` to
 `[p, z]`. -/
@@ -238,8 +237,7 @@ theorem continuous_unitaryAssociatedEquiv :
         v.proj (unitaryAssociatedEquiv hJ hJ₂ hJ₀ e h₀ h₂ v.proj v.snd) := by
   -- The total space of the associated bundle is the quotient of `P × ℂ²`, on which the map is
   -- `(p, z) ↦ p (z₀ e₀ + z₁ e₂)`, continuous because applying frames to vectors is.
-  let _ := (e.centralizerToUnitaryGroupContinuousMonoidHom hJ₀ h₀ h₂).distribMulActionUnitary
-  rw [(AssociatedBundle.isOpenQuotientMap_totalSpaceMk_mk _ _ _).isQuotientMap.continuous_iff]
+  rw [(UnitaryAssociatedBundle.isOpenQuotientMap_totalSpaceMk_mk _ _).isQuotientMap.continuous_iff]
   have hι : Continuous fun z : Fin 2 → ℂ ↦ (e.complexCoords 2).symm z :=
     (e.complexCoords 2).symm.toLinearMap.continuous_of_finiteDimensional
   have h := continuous_totalSpaceMk_frame_apply.comp
