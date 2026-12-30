@@ -628,8 +628,10 @@ projection comparison works in all degrees. -/
 theorem isZero_normalSliceCohomology_of_ne (E F : Type w) [TopologicalSpace E]
     [ContractibleSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F] {k : Type*} [CommRing k]
+    [Linear k (ModuleCat.{w} k)] [ModuleCat.IsStandardLinear.{w} k]
     (R M : ModuleCat.{w} k) [Module.Projective k R] (d : ℕ) (hd : d ≠ finrank ℝ F) :
     IsZero ((prodThomPair E F).singularCohomology R k M d) := by
+  obtain rfl := ModuleCat.IsStandardLinear.eq_instLinear.{w} k
   let b : E := (ContractibleSpace.hequiv_unit E).some.symm ()
   have h := isZero_singularCohomology_complSingleton_of_ne R M
     (OpenPartialHomeomorph.refl F) (x := (0 : F))

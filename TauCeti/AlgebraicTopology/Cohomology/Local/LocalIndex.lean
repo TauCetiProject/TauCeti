@@ -115,10 +115,11 @@ are complex differentiable at the centre, and the neighborhood contains no other
 component. This is the local chart comparison for classes of the normal model. -/
 theorem
   _root_.OpenPartialHomeomorph.singularCohomologyMap_normalSlice_eq_singularCohomologyMap_subtypeVal
-    {E E' : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [NormedAddCommGroup E'] [NormedSpace ℂ E']
     {N : Type w} [NormedAddCommGroup N] [NormedSpace ℂ N] [FiniteDimensional ℂ N]
-    {k : Type*} [CommRing k] (e : OpenPartialHomeomorph (E × N) (E' × N))
+    {k : Type*} [CommRing k] [Linear k (ModuleCat.{w} k)]
+    [ModuleCat.IsStandardLinear.{w} k] (e : OpenPartialHomeomorph (E × N) (E' × N))
     (a : E) (R M : ModuleCat.{w} k) [Module.Projective k R]
     {U : Set N} (hU : U ∈ 𝓝 0) (ha : (a, 0) ∈ e.source)
     (hplane : ∀ᶠ p in 𝓝 (a, (0 : N)), (e p).2 = 0 ↔ p.2 = 0)
@@ -138,6 +139,7 @@ theorem
       (TopPair.ofSubsetMap (X := TopCat.of U) (Y := TopCat.of N)
         (B := ({u}ᶜ : Set U)) (B' := ({0}ᶜ : Set N))
         (TopCat.ofHom (ContinuousMap.subtypeVal U)) (fun _ hy hz => hy (hi' hz))) d := by
+  obtain rfl := ModuleCat.IsStandardLinear.eq_instLinear.{w} k
   dsimp only
   apply ModuleCat.hom_ext
   apply LinearMap.ext
