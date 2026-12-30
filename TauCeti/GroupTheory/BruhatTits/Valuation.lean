@@ -641,9 +641,15 @@ is the reduced apartment. -/
 def Equipollent (φ ψ : Valuation D) : Prop :=
   AddAction.orbitRel N (Valuation D) ψ φ
 
+/-- The defining property of equipollence, in terms of `shift`. -/
+theorem equipollent_iff_exists_eq_shift {ψ : Valuation D} :
+    φ.Equipollent ψ ↔ ∃ v : N, ψ = φ.shift v := by
+  simp only [Equipollent, AddAction.orbitRel_apply, AddAction.mem_orbit_iff, vadd_eq_shift,
+    eq_comm]
+
 theorem equipollent_iff {ψ : Valuation D} :
-    φ.Equipollent ψ ↔ ∃ v : N, ∀ i u, ψ i u = φ i u + (P.root' i v : WithTop ℝ) :=
-  exists_congr fun v ↦ ⟨fun h _ _ ↦ by simp [← h], fun h ↦ (ext h).symm⟩
+    φ.Equipollent ψ ↔ ∃ v : N, ∀ i u, ψ i u = φ i u + (P.root' i v : WithTop ℝ) := by
+  simp only [equipollent_iff_exists_eq_shift, Valuation.ext_iff, shift_apply]
 
 /-- Every valuation is equipollent to its shifts. -/
 theorem equipollent_shift (v : N) : φ.Equipollent (φ.shift v) :=
@@ -667,8 +673,8 @@ theorem Equipollent.trans {ψ χ : Valuation D} (h₁ : φ.Equipollent ψ) (h₂
 /-- Discreteness is invariant under equipollence. -/
 theorem Equipollent.isDiscrete_iff {ψ : Valuation D} (h : φ.Equipollent ψ) :
     φ.IsDiscrete ↔ ψ.IsDiscrete := by
-  obtain ⟨v, rfl⟩ := AddAction.mem_orbit_iff.1 (AddAction.orbitRel_apply.1 h)
-  simp
+  obtain ⟨v, rfl⟩ := φ.equipollent_iff_exists_eq_shift.mp h
+  exact (φ.isDiscrete_shift_iff v).symm
 
 variable (D) in
 /-- Equipollence is an equivalence relation on the valuations of a root datum. -/
@@ -786,8 +792,8 @@ variable {φ} in
 /-- Compatibility is invariant under equipollence. -/
 theorem Equipollent.isCompatible_iff {ν : D.T → N} {ψ : Valuation D} (h : φ.Equipollent ψ) :
     φ.IsCompatible ν ↔ ψ.IsCompatible ν := by
-  obtain ⟨v, rfl⟩ := AddAction.mem_orbit_iff.1 (AddAction.orbitRel_apply.1 h)
-  simp
+  obtain ⟨v, rfl⟩ := φ.equipollent_iff_exists_eq_shift.mp h
+  exact (φ.isCompatible_shift_iff v).symm
 
 /-- The sign of a compatible map is forced: if `φ` is compatible with both `ν` and `-ν`, then
 every root vanishes on every `ν z`. -/
