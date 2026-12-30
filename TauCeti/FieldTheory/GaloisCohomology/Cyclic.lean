@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.GroupExtension.Cohomology
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.HerbrandQuotient
 public import Mathlib.FieldTheory.Galois.Basic
+import TauCeti.GroupTheory.GroupExtension.Cohomology.Cyclic
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
@@ -331,30 +332,10 @@ theorem cohomologyClass_factorSet_eq_cyclicClass {E : Type*} [Group E]
     {e : E} (he : S.rightHom e = g) {a : Kˣ}
     (ha : e ^ orderOf g = S.inl (Units.map (algebraMap K L : K →* L) a)) :
     (GroupExtension.factorSet σ hσ hact).cohomologyClass = cyclicClass hg (Additive.ofMul a) := by
-  classical
-  -- the section `gⁱ ↦ eⁱ` for `0 ≤ i < orderOf g`
-  have hx (x : L ≃ₐ[K] L) : ∃ i < orderOf g, g ^ i = x := by
-    simpa using mem_zpowers_iff_mem_range_orderOf.1 (hg x)
-  choose i hi hgi using hx
-  have hi' {j : ℕ} (hj : j < orderOf g) : i (g ^ j) = j :=
-    pow_injOn_Iio_orderOf (hi _) hj (hgi _)
-  let τ : S.Section := ⟨fun x ↦ e ^ i x, fun x ↦ by rw [map_pow, he, hgi]⟩
-  have hτ (x) : τ x = e ^ i x := rfl
-  have hτ₁ : τ 1 = 1 := by
-    rw [hτ, ← pow_zero g, hi' (orderOf_pos g), pow_zero]
-  rw [GroupExtension.cohomologyClass_factorSet_eq σ τ hσ hτ₁ hact, FactorSet.cohomologyClass_def]
-  refine H2π_eq_cyclicClass hg _ a fun j k hj hk ↦ S.inl_injective ?_
-  -- the value of the cocycle at `(gʲ, gᵏ)` is that of the factor set
-  refine (congrArg S.inl
-    (congrFun (GroupExtension.factorSet τ hτ₁ hact).coe_toCocycles₂ _)).trans <|
-    (GroupExtension.inl_factorSet τ hτ₁ hact _ _).trans ?_
-  rw [hτ, hτ, hτ, hi' hj, hi' hk, ← pow_add, ← pow_add, mul_inv_eq_iff_eq_mul]
-  split_ifs with h
-  · have hlt : j + k - orderOf g < orderOf g := by omega
-    have hpow : g ^ (j + k) = g ^ (j + k - orderOf g) := by
-      rw [← Nat.sub_add_cancel h, pow_add, pow_orderOf_eq_one, mul_one, Nat.sub_add_cancel h]
-    rw [hpow, hi' hlt, ← ha, ← pow_add, Nat.add_sub_cancel' h]
-  · rw [hi' (not_le.1 h), map_one, one_mul]
+  have := isCyclic_of_forall_mem_zpowers hg
+  let _ := IsCyclic.commGroup (α := L ≃ₐ[K] L)
+  rw [cyclicClass_apply]
+  exact GroupExtension.cohomologyClass_factorSet_eq_groupCohomologyπEven hact σ hσ hg he _ ha
 
 variable [IsGalois K L]
 

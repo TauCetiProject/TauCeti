@@ -12,6 +12,7 @@ import Mathlib.Tactic.Group
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgebraicClosure
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteSubextension
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
 
@@ -238,12 +239,20 @@ theorem mk_eq_weilArtinMap_smul [Normal K L] {w : WeilGroup K} {τ τ' : WeilGro
             (absoluteGaloisGroupExtend K L ι (weilToAbsolute L τ)) z) := by
       simpa only [map_mul, AlgEquiv.mul_apply] using
         DFunLike.congr_fun (congrArg Field.absoluteGaloisGroup.toAlgEquiv h) z
+    have hψ (ρ : WeilGroup L) (z : AlgebraicClosure L) :
+        ψ (Field.absoluteGaloisGroup.toAlgEquiv (weilToAbsolute L ρ) z) =
+          Field.absoluteGaloisGroup.toAlgEquiv
+            (absoluteGaloisGroupExtend K L ι (weilToAbsolute L ρ)) (ψ z) :=
+      (absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv K L ι _ z).symm
     apply ψ.injective
-    refine (ψ.apply_symm_apply _).trans <| (congrArg a
-      (absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv K L ι _ y).symm).trans <|
-      (h' (ψ y)).symm.trans <| (congrArg _ (ψ.apply_symm_apply _).symm).trans <|
-      absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv K L ι _ _
-  · rfl
+    calc
+      ψ (ψ.symm (a (ψ (Field.absoluteGaloisGroup.toAlgEquiv (weilToAbsolute L τ) y))))
+      _ = a (Field.absoluteGaloisGroup.toAlgEquiv
+            (absoluteGaloisGroupExtend K L ι (weilToAbsolute L τ)) (ψ y)) := by
+          rw [ψ.apply_symm_apply, hψ]
+      _ = ψ (Field.absoluteGaloisGroup.toAlgEquiv (weilToAbsolute L τ') (ψ.symm (a (ψ y)))) := by
+          rw [hψ, ψ.apply_symm_apply, h']
+  · exact congrArg _ (AlgEquiv.smul_units_def _ x).symm
 
 /-- **Norm functoriality in a tower.** Let `K ⊆ L ⊆ M` with `M` embedded in `Kˢ` by `κ`. If
 `w ∈ W_M` represents the Artin symbol of `x ∈ Mˣ`, then the image of `w` in `W_K` is the image of an
@@ -261,14 +270,12 @@ theorem exists_weilTransfer_eq_and_mk_eq_weilArtinMap_normUnits {M : Type} [Fiel
   have : ValuativeExtension L M := .of_isNonarchimedeanLocalField L M
   have : FiniteDimensional L M := finite_of_valuativeExtension L M
   set σ := κ.comp (IsScalarTower.toAlgHom K L M)
-  let e := separableClosureRingEquiv K L σ
+  have hκ (x : L) : κ (algebraMap L M x) = σ x := by
+    rw [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom']
   -- the embedding of `M` in `Lˢ` that corresponds to `κ`
-  let j : M →ₐ[L] SeparableClosure L :=
-    { (e.symm : SeparableClosure K →+* SeparableClosure L).comp (κ : M →+* SeparableClosure K) with
-      commutes' := fun c ↦ e.injective <| (e.apply_symm_apply _).trans
-        (separableClosureRingEquiv_algebraMap K L σ c).symm }
+  let j : M →ₐ[L] SeparableClosure L := σ.liftToSeparableClosure κ hκ
   obtain ⟨_, ⟨g, rfl⟩, hg⟩ := exists_absoluteGaloisGroupExtend_absoluteGaloisGroupExtend_eq_conj
-    K L σ M j κ fun x ↦ e.apply_symm_apply (κ x)
+    K L σ M j κ (σ.separableClosureRingEquiv_liftToSeparableClosure κ hκ)
   -- The conjugate of `w` by `g⁻¹ ∈ G_M` lies in `W_M`, and has the same class in `G_M^ab`.
   let w' : WeilGroup M := (weilGroupEquivLocalWeilGroup M).symm ⟨g⁻¹ * weilToAbsolute M w * g,
     (localWeilGroup_normal M).conj_mem' _ (weilToAbsolute_mem_localWeilGroup w) g⟩

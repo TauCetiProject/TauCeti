@@ -38,8 +38,8 @@ to arithmetic Frobenius lifts.
   class of the extension has invariant `1/[L:K]`.
 * `TauCeti.ClassFieldTheory.nonempty_equiv_weilQuotientExtension_iff`: an extension of `Gal(L/K)` by
   `Lˣ` with the Galois action is equivalent to it exactly when its class has invariant `1/[L:K]`.
-* `TauCeti.ClassFieldTheory.relBrInfl_cohomologyClass_factorSet_eq_finrank_nsmul`: the classes of
-  the layers of a tower.
+* `relBrInfl_cohomologyClass_factorSet_weilQuotientExtension_eq_finrank_nsmul`:
+  the classes of the layers of a tower.
 
 ## References
 
@@ -73,7 +73,7 @@ variable {M : Type} [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchim
 /-- **The classes of the layers of a tower.** For `K ⊆ L ⊆ M` with `L/K` and `M/K` normal, the
 class of `W_K / closure [W_L, W_L]` is `[M:L]` times the class of `W_K / closure [W_M, W_M]` in the
 Brauer group of `K`. -/
-theorem relBrInfl_cohomologyClass_factorSet_eq_finrank_nsmul
+theorem relBrInfl_cohomologyClass_factorSet_weilQuotientExtension_eq_finrank_nsmul
     (σ : (weilQuotientExtension K L (κ.comp (IsScalarTower.toAlgHom K L M))).Section) (hσ : σ 1 = 1)
     (τ : (weilQuotientExtension K M κ).Section) (hτ : τ 1 = 1) :
     relBrInfl K L (κ.comp (IsScalarTower.toAlgHom K L M))
@@ -89,18 +89,44 @@ theorem relBrInfl_cohomologyClass_factorSet_eq_finrank_nsmul
       ∏ k : (AlgEquiv.restrictNormalHom L : Gal(M/K) →* Gal(L/K)).ker, (k : Gal(M/K)) • x := by
     refine Units.ext ?_
     rw [Units.coe_map, MonoidHom.coe_ofClass, Algebra.coe_normUnits, Units.coe_prod]
-    exact (MonoidHom.prod_ker_apply_eq_algebraMap_norm _
-      (fun τ y ↦ AlgEquiv.restrictNormal_commutes τ L y) (x : M)).symm
+    have h := MonoidHom.prod_fiber_apply_eq_algebraMap_norm
+      (AlgEquiv.restrictNormalHom L : Gal(M/K) →* Gal(L/K))
+      (fun τ y ↦ AlgEquiv.restrictNormal_commutes τ L y) 1 (x : M)
+    rw [AlgEquiv.one_apply] at h
+    refine h.symm.trans <| (Finset.prod_subtype _ (fun τ ↦ ?_) _).trans <|
+      Fintype.prod_congr _ _ fun k ↦ (Units.coe_smul (k : Gal(M/K)) x).symm
+    simp [MonoidHom.mem_ker]
   have hdeg : Module.finrank L M =
       Nat.card (AlgEquiv.restrictNormalHom L : Gal(M/K) →* Gal(L/K)).ker :=
     MonoidHom.finrank_eq_natCard_ker_of_restrictNormalHom _ (MulEquiv.refl _) (MonoidHom.id _)
       Function.injective_id fun _ ↦ rfl
   rw [← relBrInfl_map K L M κ, unitsInflationHom_eq_mapOfMulDistribMulAction,
     map_cohomologyClass_factorSet_eq_natCard_nsmul (AlgEquiv.restrictNormalHom L)
-      (Algebra.normUnits L) _ _ hnorm (weilQuotientMap K L M κ)
-      (MonoidHom.ext fun x ↦ weilQuotientMap_inl κ x)
-      (MonoidHom.ext fun e ↦ weilQuotientExtension_rightHom_weilQuotientMap κ e)
+      (Algebra.normUnits L) _ _ hnorm (QuotientGroup.mapOfLE (weilCommutatorSubgroup_le K L M κ))
+      (MonoidHom.ext fun x ↦ mapOfLE_weilQuotientExtension_inl κ x)
+      (MonoidHom.ext fun e ↦ weilQuotientExtension_rightHom_mapOfLE κ e)
       (inducesAction_weilQuotientExtension κ) _ τ hτ, map_nsmul, hdeg]
+
+/-- If the layers `L` and `L'` of `M` have the same degree over `K`, then the classes of
+`W_K / closure [W_L, W_L]` and `W_K / closure [W_L', W_L']` agree in the Brauer group of `K`. -/
+private theorem relBrInfl_cohomologyClass_factorSet_eq_of_finrank_eq {L' : Type} [Field L']
+    [ValuativeRel L'] [TopologicalSpace L'] [IsNonarchimedeanLocalField L'] [Algebra K L']
+    [ValuativeExtension K L'] [FiniteDimensional K L'] [Normal K L'] [Algebra L' M]
+    [IsScalarTower K L' M] (hdeg : Module.finrank K L = Module.finrank K L')
+    (σ : (weilQuotientExtension K L (κ.comp (IsScalarTower.toAlgHom K L M))).Section) (hσ : σ 1 = 1)
+    (σ' : (weilQuotientExtension K L' (κ.comp (IsScalarTower.toAlgHom K L' M))).Section)
+    (hσ' : σ' 1 = 1) :
+    relBrInfl K L (κ.comp (IsScalarTower.toAlgHom K L M))
+        (factorSet σ hσ (inducesAction_weilQuotientExtension _)).cohomologyClass =
+      relBrInfl K L' (κ.comp (IsScalarTower.toAlgHom K L' M))
+        (factorSet σ' hσ' (inducesAction_weilQuotientExtension _)).cohomologyClass := by
+  have hM : Module.finrank L M = Module.finrank L' M := by
+    refine Nat.eq_of_mul_eq_mul_left (Module.finrank_pos (R := K) (M := L)) ?_
+    rw [Module.finrank_mul_finrank, hdeg, Module.finrank_mul_finrank]
+  let τ := normalizeSection (weilQuotientExtension K M κ).surjInvRightHom
+  rw [relBrInfl_cohomologyClass_factorSet_weilQuotientExtension_eq_finrank_nsmul κ σ hσ τ
+      (normalizeSection_one _), hM,
+    ← relBrInfl_cohomologyClass_factorSet_weilQuotientExtension_eq_finrank_nsmul κ σ' hσ']
 
 end Tower
 
@@ -108,18 +134,20 @@ end Tower
 
 variable (ι : L →ₐ[K] SeparableClosure K)
 
-/-- The theorem of Shafarevich and Weil for an unramified extension. -/
-private theorem invMap_unramified [IsGalois K L] [IsUnramified K L]
-    (σ : (weilQuotientExtension K L ι).Section) (hσ : σ 1 = 1) :
-    invMap K (relBrInfl K L ι
-        (factorSet σ hσ (inducesAction_weilQuotientExtension ι)).cohomologyClass) =
+/-- The theorem of Shafarevich and Weil for an unramified extension, in terms of the invariant of
+the unramified layer. -/
+private theorem unramifiedInv_cohomologyClass_factorSet_weilQuotientExtension [IsGalois K L]
+    [IsUnramified K L] (σ : (weilQuotientExtension K L ι).Section) (hσ : σ 1 = 1) :
+    unramifiedInv K L
+        (factorSet σ hσ (inducesAction_weilQuotientExtension ι)).cohomologyClass =
       ((1 / Module.finrank K L : ℚ) : AddCircle (1 : ℚ)) := by
   let S := weilQuotientExtension K L ι
   have hS : S.InducesAction := inducesAction_weilQuotientExtension ι
   have hg := mem_zpowers_frobeniusAlgEquiv K L
   set g := frobeniusAlgEquiv (K := K) (L := L)
   obtain ⟨φ, hφ⟩ := surjective_weilDegree K (Multiplicative.ofAdd 1)
-  have hφg : weilRestrict K L ι φ = g := weilRestrict_eq_frobeniusAlgEquiv ι hφ
+  have hφg : weilRestrict K L ι φ = g := by
+    rw [weilRestrict_eq_frobeniusAlgEquiv_zpow, hφ, toAdd_ofAdd, zpow_one]
   -- the `n`-th power of `φ` lies in `W_L`, where it represents the Artin symbol of some `y ∈ Lˣ`
   obtain ⟨v, hv⟩ : φ ^ orderOf g ∈ (weilTransfer K L ι).range := by
     rw [range_weilTransfer_eq_ker_weilRestrict, MonoidHom.mem_ker, map_pow, hφg,
@@ -139,41 +167,14 @@ private theorem invMap_unramified [IsGalois K L] [IsUnramified K L]
     have hφ' : S.rightHom (φ : WeilQuotient K L ι) = g :=
       (weilQuotientExtension_rightHom_mk ι φ).trans hφg
     apply S.inl_injective
-    rw [← hφ', ← GroupExtension.inducesAction_iff.1 hS, GroupExtension.inl_conjAct_comm, ← hinl,
-      ← pow_succ', pow_succ, mul_inv_cancel_right]
+    rw [← hφ', hS.inl_smul, ← hinl, ← pow_succ', pow_succ, mul_inv_cancel_right]
   obtain ⟨a, rfl⟩ := exists_unitsMap_eq_of_smul_eq hg hfix
   rw [IsUnramified.normalizedValuation_algebraMap] at hyval
   rw [cohomologyClass_factorSet_eq_cyclicClass hg hS σ hσ
     ((weilQuotientExtension_rightHom_mk ι φ).trans hφg) hinl, ← unramifiedClass_eq_cyclicClass,
-    invMap_relBrInfl_unramified, unramifiedInv_unramifiedClass_of_isUniformizer
-      ((isUniformizer_def a).2 hyval)]
+    unramifiedInv_unramifiedClass_of_isUniformizer ((isUniformizer_def a).2 hyval)]
 
 variable [Normal K L]
-
-/-- The theorem of Shafarevich and Weil for `L`, from an unramified extension `L'` of the same
-degree and an extension `M` that contains both. -/
-private theorem invMap_of_unramified {L' M : Type} [Field L'] [ValuativeRel L']
-    [TopologicalSpace L'] [IsNonarchimedeanLocalField L'] [Algebra K L'] [ValuativeExtension K L']
-    [FiniteDimensional K L'] [IsGalois K L'] [IsUnramified K L'] [Field M] [ValuativeRel M]
-    [TopologicalSpace M] [IsNonarchimedeanLocalField M] [Algebra K M] [ValuativeExtension K M]
-    [Normal K M] [FiniteDimensional K M] [Algebra L M] [IsScalarTower K L M] [Algebra L' M]
-    [IsScalarTower K L' M]
-    (κ : M →ₐ[K] SeparableClosure K) (hκ : κ.comp (IsScalarTower.toAlgHom K L M) = ι)
-    (hdeg : Module.finrank K L' = Module.finrank K L)
-    (σ : (weilQuotientExtension K L ι).Section) (hσ : σ 1 = 1) :
-    invMap K (relBrInfl K L ι
-        (factorSet σ hσ (inducesAction_weilQuotientExtension ι)).cohomologyClass) =
-      ((1 / Module.finrank K L : ℚ) : AddCircle (1 : ℚ)) := by
-  subst hκ
-  have hM : Module.finrank L M = Module.finrank L' M := by
-    refine Nat.eq_of_mul_eq_mul_left (Module.finrank_pos (R := K) (M := L)) ?_
-    rw [Module.finrank_mul_finrank, ← hdeg, Module.finrank_mul_finrank]
-  let τ := normalizeSection (weilQuotientExtension K M κ).surjInvRightHom
-  let σ' := normalizeSection
-    (weilQuotientExtension K L' (κ.comp (IsScalarTower.toAlgHom K L' M))).surjInvRightHom
-  rw [relBrInfl_cohomologyClass_factorSet_eq_finrank_nsmul κ σ hσ τ (normalizeSection_one _), hM,
-    ← relBrInfl_cohomologyClass_factorSet_eq_finrank_nsmul κ σ' (normalizeSection_one _),
-    invMap_unramified, hdeg]
 
 /-- **The theorem of Shafarevich and Weil.** For a finite Galois extension `L/K` of nonarchimedean
 local fields, the class of `1 → Lˣ → W_K / closure [W_L, W_L] → Gal(L/K) → 1` has local invariant
@@ -204,8 +205,17 @@ theorem invMap_relBrInfl_cohomologyClass_factorSet_weilQuotientExtension
   let _ := algebraicExtensionNormedFieldTopology K M
   have := finiteExtension_isNonarchimedeanLocalField K M
   have := algebraicExtension_valuativeExtension K M
-  exact invMap_of_unramified ι (L' := L') M.val (AlgHom.ext fun x ↦ rfl)
-    (finrank_unramifiedExtension Module.finrank_pos.ne') σ hσ
+  have hdeg : Module.finrank K L' = Module.finrank K L :=
+    finrank_unramifiedExtension Module.finrank_pos.ne'
+  have hι : M.val.comp (IsScalarTower.toAlgHom K L M) = ι :=
+    AlgHom.ext fun x ↦ by simp [i, RingHom.algebraMap_toAlgebra]
+  revert σ
+  rw [← hι]
+  intro σ hσ
+  rw [relBrInfl_cohomologyClass_factorSet_eq_of_finrank_eq M.val hdeg.symm σ hσ _
+    (normalizeSection_one (weilQuotientExtension K L' _).surjInvRightHom),
+    invMap_relBrInfl_unramified, unramifiedInv_cohomologyClass_factorSet_weilQuotientExtension,
+    hdeg]
 
 /-- **Uniqueness.** An extension of `Gal(L/K)` by `Lˣ` that induces the Galois action is equivalent
 to `W_K / closure [W_L, W_L]` exactly when its class has local invariant `1/[L:K]`. -/

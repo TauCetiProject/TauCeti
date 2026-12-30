@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.GroupExtension.Cohomology
 public import TauCeti.GroupTheory.GroupExtension.Of.FactorSet
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 import TauCeti.GroupTheory.GroupExtension.Cohomology.Comap
+import TauCeti.GroupTheory.GroupExtension.Lift
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
 
@@ -151,19 +152,13 @@ theorem map_cohomologyClass_factorSet_eq_natCard_nsmul (q : H →* G) [Fintype q
       Nat.card q.ker • (factorSet σ hσ hS).cohomologyClass := by
   have hin' (m : M) : φ (S.inl m) = T.inl (f m) := DFunLike.congr_fun hin m
   have hout' (e : E) : T.rightHom (φ e) = q (S.rightHom e) := DFunLike.congr_fun hout e
-  have hinl (e : E') (n : N) : T.inl (T.rightHom e • n) = e * T.inl n * e⁻¹ := by
-    rw [← GroupExtension.inducesAction_iff.1 hT, GroupExtension.inl_conjAct_comm]
   -- `φ` carries the section `σ` to the section `τ`, up to a cochain `u` with values in `N`.
-  have hu (h : H) : ∃ n : N, φ (σ h) = T.inl n * τ (q h) :=
-    T.exists_eq_inl_mul_of_rightHom_eq (by simp [hout'])
-  choose u hu using hu
+  choose u hu using σ.exists_map_section_eq_inl_mul τ φ q hout
   have key (g h : H) : f (factorSetFun σ (g, h)) =
       u g * q g • u h * (u (g * h))⁻¹ * factorSetFun τ (q g, q h) := by
     apply T.inl_injective
-    have h1 : T.inl (q g • u h) = τ (q g) * T.inl (u h) * (τ (q g) : E')⁻¹ := by
-      rw [← hinl, GroupExtension.Section.rightHom_section]
     rw [← hin', inl_factorSetFun, mul_right_comm _ _ (factorSetFun τ _)]
-    simp only [map_mul, map_inv, hu, h1, inl_factorSetFun]
+    simp only [map_mul, map_inv, hu, τ.inl_smul hT, inl_factorSetFun]
     group
   -- the action of `H` on `N` through `q`, for which `i` is equivariant
   let _ : MulDistribMulAction H N := .compHom N q
@@ -178,14 +173,13 @@ theorem map_cohomologyClass_factorSet_eq_natCard_nsmul (q : H →* G) [Fintype q
       map_smul' := fun h m ↦ by
         obtain ⟨e, rfl⟩ := S.rightHom_surjective h
         refine (congrArg i (T.inl_injective ?_)).trans (hi (S.rightHom e) (f m))
-        rw [← hin', ← GroupExtension.inducesAction_iff.1 hS, GroupExtension.inl_conjAct_comm,
-          map_mul, map_mul, map_inv, hin', ← hinl, hout'] }
+        rw [← hin', hS.inl_smul, map_mul, map_mul, map_inv, hin', ← hT.inl_smul, hout'] }
   have hν (m : M) : ν m = i (f m) := rfl
   have hclass : ((factorSet σ hσ hS).map ν).cohomologyClass = γ.cohomologyClass := by
     refine (FactorSet.cohomologyClass_eq_iff _ _).2 ⟨fun h ↦ i (u h), fun g h ↦ ?_⟩
-    simp only
-    rw [FactorSet.map_apply, hγ, hν, coe_factorSet, key, map_mul, mul_div_cancel_right, map_mul,
-      map_mul, map_inv, hi, div_eq_mul_inv, mul_right_comm, mul_comm (i (u g))]
+    simp only [FactorSet.map_apply, hγ, hν, coe_factorSet, key, map_mul, map_inv, hi]
+    rw [mul_div_cancel_right, div_eq_mul_inv]
+    ac_rfl
   rw [← groupCohomology.map_toRepHom_two_eq_card_nsmul q.ker ν hif, ← FactorSet.cohomologyClass_map,
     hclass, FactorSet.cohomologyClass_map, FactorSet.cohomologyClass_comap, ← ModuleCat.comp_apply,
     ← groupCohomology.map_comp]

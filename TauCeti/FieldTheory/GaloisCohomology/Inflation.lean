@@ -88,10 +88,9 @@ noncomputable def unitsInflationHom :
     Rep.res (AlgEquiv.restrictNormalHom L : Gal(M/K) →* Gal(L/K))
         (Rep.ofMulDistribMulAction Gal(L/K) Lˣ) ⟶
       Rep.ofMulDistribMulAction Gal(M/K) Mˣ :=
-  Rep.ofHom <| LinearMap.intertwiningMap_of_isIntertwiningMap _ _
-    (Units.map (algebraMap L M : L →* M)).toAdditive.toIntLinearMap fun σ a =>
-      Additive.toMul.injective <| Units.ext <|
-        AlgEquiv.restrictNormal_commutes σ L (Rep.toAdditive a).toMul
+  Rep.mapOfMulDistribMulAction (AlgEquiv.restrictNormalHom L)
+    (Units.map (algebraMap L M : L →* M)) fun σ a ↦ Units.ext <|
+      AlgEquiv.restrictNormal_commutes σ L a
 
 /-- `unitsInflationHom K L M` is the inclusion `Lˣ → Mˣ`. -/
 theorem unitsInflationHom_apply (a : Lˣ) :
@@ -99,19 +98,16 @@ theorem unitsInflationHom_apply (a : Lˣ) :
         ((Rep.toAdditive (M := Gal(L/K)) (G := Lˣ)).symm (Additive.ofMul a)) =
       (Rep.toAdditive (M := Gal(M/K)) (G := Mˣ)).symm
         (Additive.ofMul (Units.map (algebraMap L M : L →* M) a)) :=
-  (rfl)
+  -- `Rep.toAdditive` is the identity
+  Rep.mapOfMulDistribMulAction_hom_apply (AlgEquiv.restrictNormalHom L)
+    (Units.map (algebraMap L M : L →* M)) _ (Additive.ofMul a)
 
 /-- `unitsInflationHom K L M` is the morphism of the equivariant homomorphism `Lˣ → Mˣ`. -/
 theorem unitsInflationHom_eq_mapOfMulDistribMulAction :
     unitsInflationHom K L M = Rep.mapOfMulDistribMulAction (AlgEquiv.restrictNormalHom L)
       (Units.map (algebraMap L M : L →* M)) (fun σ a ↦ Units.ext <|
-        AlgEquiv.restrictNormal_commutes σ L a) := by
-  refine Rep.hom_ext ?_
-  refine Representation.IntertwiningMap.ext (LinearMap.ext fun (a : Additive Lˣ) ↦ ?_)
-  refine (unitsInflationHom_apply K L M a.toMul).trans ?_
-  -- `Rep.toAdditive` is the identity
-  exact (Rep.mapOfMulDistribMulAction_hom_apply (AlgEquiv.restrictNormalHom L)
-    (Units.map (algebraMap L M : L →* M)) _ a).symm
+        AlgEquiv.restrictNormal_commutes σ L a) :=
+  (rfl)
 
 /-- Read through `Rep.toAdditive`, `unitsInflationHom K L M` is `Units.map (algebraMap L M)`. -/
 private theorem toAdditive_comp_unitsInflationHom :

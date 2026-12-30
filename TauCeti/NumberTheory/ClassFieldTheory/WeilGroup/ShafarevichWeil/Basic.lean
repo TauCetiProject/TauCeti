@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupExtension.Basic
+public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ArtinMap
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Reciprocity
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # The quotient of the local Weil group by the commutators of a finite layer
@@ -31,7 +33,6 @@ The Artin map is normalized arithmetically: uniformizers correspond to arithmeti
   `W_K → Gal(L/K)`.
 * `TauCeti.ClassFieldTheory.WeilQuotient`: the quotient of `W_K` by it.
 * `TauCeti.ClassFieldTheory.weilQuotientExtension`: the extension of `Gal(L/K)` by `Lˣ`.
-* `TauCeti.ClassFieldTheory.weilQuotientMap`: the projection between the quotients of a tower.
 
 ## Main results
 
@@ -41,8 +42,8 @@ The Artin map is normalized arithmetically: uniformizers correspond to arithmeti
   action on `Lˣ`.
 * `TauCeti.ClassFieldTheory.isOpenEmbedding_weilQuotientExtension_inl`: `Lˣ` is an open subgroup of
   the middle group, with its own topology.
-* `TauCeti.ClassFieldTheory.weilQuotientMap_inl`: the projection of a tower is the norm on the
-  kernels.
+* `TauCeti.ClassFieldTheory.mapOfLE_weilQuotientExtension_inl`: the projection between the
+  quotients of a tower is the norm on the kernels.
 
 ## References
 
@@ -128,17 +129,26 @@ variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchim
 variable (L : Type) [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra K L] [ValuativeExtension K L] [Normal K L] (ι : L →ₐ[K] SeparableClosure K)
 
-/-- The inclusion `W_L^ab → W_K / closure [W_L, W_L]`, composed with the Artin map of `L`. -/
+/-- The homomorphism `W_L^ab → W_K / closure [W_L, W_L]` that `W_L → W_K` induces. -/
+private def weilQuotientOfAbelianization :
+    TopologicalAbelianization (WeilGroup L) →* WeilQuotient K L ι :=
+  QuotientGroup.map _ _ (weilTransfer K L ι) (Subgroup.map_le_iff_le_comap.1
+    (map_weilTransfer_topologicalClosure_commutator K L ι).le)
+
+private theorem weilQuotientOfAbelianization_mk (w : WeilGroup L) :
+    weilQuotientOfAbelianization K L ι (w : TopologicalAbelianization (WeilGroup L)) =
+      (weilTransfer K L ι w : WeilQuotient K L ι) :=
+  QuotientGroup.map_mk _ _ _ _ w
+
+/-- The map `W_L^ab → W_K / closure [W_L, W_L]`, composed with the Artin map of `L`. -/
 private def weilQuotientInl : Lˣ →* WeilQuotient K L ι :=
-  (QuotientGroup.map _ _ (weilTransfer K L ι) (Subgroup.map_le_iff_le_comap.1
-    (map_weilTransfer_topologicalClosure_commutator K L ι).le)).comp (weilArtinMap L)
+  (weilQuotientOfAbelianization K L ι).comp (weilArtinMap L)
 
 variable {K L} in
 private theorem weilQuotientInl_eq_mk {x : Lˣ} {w : WeilGroup L}
     (hw : (w : TopologicalAbelianization (WeilGroup L)) = weilArtinMap L x) :
     weilQuotientInl K L ι x = (weilTransfer K L ι w : WeilQuotient K L ι) := by
-  rw [weilQuotientInl, MonoidHom.comp_apply, ← hw]
-  exact QuotientGroup.map_mk _ _ _ _ w
+  rw [weilQuotientInl, MonoidHom.comp_apply, ← hw, weilQuotientOfAbelianization_mk]
 
 /-- **The extension `1 → Lˣ → W_K / closure [W_L, W_L] → Gal(L/K) → 1`** of a finite normal
 extension `L/K` of nonarchimedean local fields embedded in `Kˢ` by `ι`. The projection is induced by
@@ -208,26 +218,34 @@ theorem inducesAction_weilQuotientExtension : (weilQuotientExtension K L ι).Ind
     QuotientGroup.mk_mul, QuotientGroup.mk_inv]
 
 /-- The projection `W_K / closure [W_L, W_L] → Gal(L/K)` is continuous. -/
+@[fun_prop]
 theorem continuous_weilQuotientExtension_rightHom :
     Continuous (weilQuotientExtension K L ι).rightHom :=
-  continuous_quot_lift _ (continuous_weilRestrict K L ι)
+  QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2 <|
+    (continuous_weilRestrict K L ι).congr fun w ↦ (weilQuotientExtension_rightHom_mk ι w).symm
 
 /-- **`Lˣ` is an open subgroup of `W_K / closure [W_L, W_L]`**, with its own topology. -/
 theorem isOpenEmbedding_weilQuotientExtension_inl :
     IsOpenEmbedding (weilQuotientExtension K L ι).inl := by
-  let f : TopologicalAbelianization (WeilGroup L) →* WeilQuotient K L ι :=
-    QuotientGroup.map _ _ (weilTransfer K L ι) (Subgroup.map_le_iff_le_comap.1
-      (map_weilTransfer_topologicalClosure_commutator K L ι).le)
-  have hcomp : ⇑f ∘ QuotientGroup.mk = QuotientGroup.mk ∘ weilTransfer K L ι := rfl
-  have hf : Continuous f := continuous_quot_lift _
-    (QuotientGroup.continuous_mk.comp (continuous_weilTransfer K L ι))
-  have hfo : IsOpenMap f := by
+  have hcomp : ⇑(weilQuotientOfAbelianization K L ι) ∘ QuotientGroup.mk =
+      QuotientGroup.mk ∘ weilTransfer K L ι :=
+    funext (weilQuotientOfAbelianization_mk K L ι)
+  have hf : Continuous (weilQuotientOfAbelianization K L ι) :=
+    _root_.QuotientGroup.continuous_map _ _ _ (continuous_weilTransfer K L ι) _
+  have hfo : IsOpenMap (weilQuotientOfAbelianization K L ι) := by
     refine .of_comp QuotientGroup.continuous_mk QuotientGroup.mk_surjective ?_
     rw [hcomp]
     exact QuotientGroup.isOpenMap_coe.comp (isOpenMap_weilTransfer K L ι)
-  refine .of_continuous_injective_isOpenMap (hf.comp (continuous_weilArtinMap L))
-    (weilQuotientExtension K L ι).inl_injective (hfo.comp ?_)
-  exact isOpenMap_weilArtinMap L
+  have hinl : ⇑(weilQuotientExtension K L ι).inl =
+      weilQuotientOfAbelianization K L ι ∘ weilArtinMap L := funext fun x ↦ by
+    obtain ⟨w, hw⟩ := QuotientGroup.mk_surjective (weilArtinMap L x)
+    rw [weilQuotientExtension_inl_eq_mk ι hw, Function.comp_apply, ← hw,
+      weilQuotientOfAbelianization_mk]
+  refine .of_continuous_injective_isOpenMap ?_ (weilQuotientExtension K L ι).inl_injective ?_
+  · rw [hinl]
+    exact hf.comp (continuous_weilArtinMap L)
+  · rw [hinl]
+    exact hfo.comp (isOpenMap_weilArtinMap L)
 
 end Extension
 
@@ -245,17 +263,6 @@ variable (L : Type v) [Field L] [Algebra K L] [Normal K L]
 variable (M : Type w) [Field M] [Algebra K M] [Normal K M] [Algebra L M] [IsScalarTower K L M]
   (κ : M →ₐ[K] SeparableClosure K)
 
-/-- In a tower `K ⊆ L ⊆ M` the restriction `W_K → Gal(L/K)` is the restriction `W_K → Gal(M/K)`
-followed by `Gal(M/K) → Gal(L/K)`. -/
-theorem restrictNormalHom_weilRestrict (w : WeilGroup K) :
-    AlgEquiv.restrictNormalHom L (weilRestrict K M κ w) =
-      weilRestrict K L (κ.comp (IsScalarTower.toAlgHom K L M)) w := by
-  ext x
-  refine (κ.comp (IsScalarTower.toAlgHom K L M)).injective ?_
-  refine Eq.trans ?_ (weilRestrict_commutes _ w x).symm
-  exact (congrArg κ (AlgEquiv.restrictNormal_commutes _ L x)).trans
-    (weilRestrict_commutes κ w (algebraMap L M x))
-
 /-- In a tower `K ⊆ L ⊆ M` the closed commutator subgroup of the layer `M` lies in that of `L`. -/
 theorem weilCommutatorSubgroup_le :
     weilCommutatorSubgroup K M κ ≤
@@ -265,26 +272,6 @@ theorem weilCommutatorSubgroup_le :
     rw [MonoidHom.mem_ker] at hw ⊢
     rw [← restrictNormalHom_weilRestrict, hw, map_one]
   exact Subgroup.topologicalClosure_mono (Subgroup.commutator_mono h h)
-
-/-- The projection `W_K / closure [W_M, W_M] → W_K / closure [W_L, W_L]` of a tower
-`K ⊆ L ⊆ M`. -/
-def weilQuotientMap :
-    WeilQuotient K M κ →* WeilQuotient K L (κ.comp (IsScalarTower.toAlgHom K L M)) :=
-  QuotientGroup.map _ _ (MonoidHom.id _) (weilCommutatorSubgroup_le K L M κ)
-
-@[simp]
-theorem weilQuotientMap_mk (w : WeilGroup K) :
-    weilQuotientMap K L M κ (w : WeilQuotient K M κ) = w :=
-  (rfl)
-
-/-- The projection between the quotients of a tower is continuous. -/
-theorem continuous_weilQuotientMap : Continuous (weilQuotientMap K L M κ) :=
-  continuous_quot_lift _ QuotientGroup.continuous_mk
-
-/-- The projection between the quotients of a tower is surjective. -/
-theorem surjective_weilQuotientMap : Function.Surjective (weilQuotientMap K L M κ) := fun y ↦ by
-  obtain ⟨w, rfl⟩ := QuotientGroup.mk_surjective y
-  exact ⟨w, rfl⟩
 
 end Map
 
@@ -297,23 +284,24 @@ variable {M : Type} [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchim
 
 /-- The projection of a tower lies over the restriction `Gal(M/K) → Gal(L/K)`. -/
 @[simp]
-theorem weilQuotientExtension_rightHom_weilQuotientMap (e : WeilQuotient K M κ) :
+theorem weilQuotientExtension_rightHom_mapOfLE (e : WeilQuotient K M κ) :
     (weilQuotientExtension K L (κ.comp (IsScalarTower.toAlgHom K L M))).rightHom
-        (weilQuotientMap K L M κ e) =
+        (QuotientGroup.mapOfLE (weilCommutatorSubgroup_le K L M κ) e) =
       AlgEquiv.restrictNormalHom L ((weilQuotientExtension K M κ).rightHom e) := by
   obtain ⟨w, rfl⟩ := QuotientGroup.mk_surjective e
-  rw [weilQuotientMap_mk, weilQuotientExtension_rightHom_mk, weilQuotientExtension_rightHom_mk,
-    restrictNormalHom_weilRestrict]
+  rw [QuotientGroup.mapOfLE_mk, weilQuotientExtension_rightHom_mk,
+    weilQuotientExtension_rightHom_mk, restrictNormalHom_weilRestrict]
 
 /-- **The projection of a tower is the norm on the kernels.** -/
 @[simp]
-theorem weilQuotientMap_inl (x : Mˣ) :
-    weilQuotientMap K L M κ ((weilQuotientExtension K M κ).inl x) =
+theorem mapOfLE_weilQuotientExtension_inl (x : Mˣ) :
+    QuotientGroup.mapOfLE (weilCommutatorSubgroup_le K L M κ)
+        ((weilQuotientExtension K M κ).inl x) =
       (weilQuotientExtension K L (κ.comp (IsScalarTower.toAlgHom K L M))).inl
         (Algebra.normUnits L x) := by
   obtain ⟨w, hw⟩ := QuotientGroup.mk_surjective (weilArtinMap M x)
   obtain ⟨v, hv, hv'⟩ := exists_weilTransfer_eq_and_mk_eq_weilArtinMap_normUnits (L := L) κ hw
-  rw [weilQuotientExtension_inl_eq_mk κ hw, weilQuotientMap_mk,
+  rw [weilQuotientExtension_inl_eq_mk κ hw, QuotientGroup.mapOfLE_mk,
     weilQuotientExtension_inl_eq_mk _ hv', hv]
 
 end Tower
