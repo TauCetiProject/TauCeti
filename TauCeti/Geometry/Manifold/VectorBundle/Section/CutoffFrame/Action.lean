@@ -30,9 +30,15 @@ in cut-off frames (`Bundle.Trivialization.cutoffFrameSection`,
 * `TauCeti.movedCutoffFrameCoord`: the frame coefficients of the images under `Ψ_g` of the cut-off
   frame vectors, smooth jointly in `g` and the base point
   (`TauCeti.contMDiff_movedCutoffFrameCoord`).
-* `TauCeti.cutoffFrameCoord_eq_compRightComplexAlgEquiv`: the frame coefficients
+* `TauCeti.cutoffFrameCoord_apply_symm_eq_sum`: the frame coefficients
   (`TauCeti.cutoffFrameCoord`) of a section moved by `Ψ` are combinations of those of the section,
-  with the coefficients `TauCeti.movedCutoffFrameCoord`.
+  with the coefficients `TauCeti.movedCutoffFrameCoord`;
+  `TauCeti.apply_symm_eq_sum_movedCutoffFrameCoord_mul_smul_cutoffFrame` is the resulting expansion
+  of the moved section. Both are pointwise, so the cutoffs only need `∑ᵢ χᵢ² = 1` where they are
+  used.
+* `TauCeti.apply_eq_sum_compRightComplexAlgEquiv_smul_of_forall_apply_symm_eq_sum`: a pointwise
+  expansion of a section at the points `f⁻¹ z` with coefficients `u_q(z)`, for `z` in a set mapped
+  to itself by `f`, is an expansion on that set with the smooth coefficients `u_q ∘ f`.
 
 Averaging an operator `P : Γ(E) → Γ(F)` over `G` reads the moved operators in cut-off frames with
 these coefficients, for the classicality of the average
@@ -228,24 +234,52 @@ theorem contMDiff_movedCutoffFrameCoord (q q₃ : ι × κ) :
     (b.coord q.2).toContinuousLinearMap (t q₃.1) (hχ q₃.1) (b q₃.2)).congr fun _ ↦ by
       simp only [movedCutoffFrameCoord_apply, cutoffFrame_apply]
 
+variable [Fintype ι] [Fintype κ] {σ : G → Cₛ^∞⟮I; V, E⟯ → Cₛ^∞⟮I; V, E⟯}
+  (hσ : ∀ g s y, σ g s ((ρ g).symm y) = Ψ g y (s y))
+include hσ
+
 /-- The frame coefficients of a moved section `σ_g s`, with `(σ_g s) ((ρ g)⁻¹ y) = Ψ_g(y) (s y)`,
-are, read at `(ρ g)⁻¹ y`, combinations of those of `s` at `y` whose coefficients are the input
-weights (`TauCeti.movedCutoffFrameCoord`). -/
-theorem cutoffFrameCoord_eq_compRightComplexAlgEquiv [Fintype ι] [Fintype κ]
-    (hχ1 : ∀ x, ∑ i, χ i x ^ 2 = 1) {σ : G → Cₛ^∞⟮I; V, E⟯ → Cₛ^∞⟮I; V, E⟯}
-    (hσ : ∀ g s y, σ g s ((ρ g).symm y) = Ψ g y (s y)) (q : ι × κ) (g : G) (s : Cₛ^∞⟮I; V, E⟯) :
-    cutoffFrameCoord t hχ b q (σ g s) = (ρ g).compRightComplexAlgEquiv
-      (∑ q₃, movedCutoffFrameCoord hρ hΨ t hχ b q q₃ g * cutoffFrameCoord t hχ b q₃ s) := by
-  ext y
-  obtain ⟨z, rfl⟩ : ∃ z, (ρ g).symm z = y := ⟨ρ g y, (ρ g).symm_apply_apply y⟩
-  rw [Diffeomorph.compRightComplexAlgEquiv_apply, (ρ g).apply_symm_apply]
-  simp only [cutoffFrameCoord_apply, Bundle.Trivialization.cutoffFrameCoeff_apply, hσ]
-  rw [apply_eq_sum_cutoffFrameCoord_smul_cutoffFrame hχ hχ1 b s z]
-  simp only [map_sum, map_smul, ContMDiffMap.coe_sum, Finset.sum_apply, ContMDiffMap.coe_mul,
-    Pi.mul_apply, movedCutoffFrameCoord_apply, cutoffFrameCoord_apply,
+are, at `(ρ g)⁻¹ y`, combinations of those of `s` at `y` whose coefficients are the input weights
+(`TauCeti.movedCutoffFrameCoord`), for every `y` with `∑ᵢ χᵢ(y)² = 1`. -/
+theorem cutoffFrameCoord_apply_symm_eq_sum (q : ι × κ) (g : G) (s : Cₛ^∞⟮I; V, E⟯) {y : M}
+    (hy : ∑ i, χ i y ^ 2 = 1) :
+    cutoffFrameCoord t hχ b q (σ g s) ((ρ g).symm y) =
+      ∑ q₃, movedCutoffFrameCoord hρ hΨ t hχ b q q₃ g y * cutoffFrameCoord t hχ b q₃ s y := by
+  conv_lhs =>
+    simp only [cutoffFrameCoord_apply, Bundle.Trivialization.cutoffFrameCoeff_apply, hσ]
+    rw [apply_eq_sum_cutoffFrameCoord_smul_cutoffFrame hχ b s hy]
+  simp only [map_sum, map_smul, movedCutoffFrameCoord_apply, cutoffFrameCoord_apply,
     Bundle.Trivialization.cutoffFrameCoeff_apply, Finset.smul_sum, smul_eq_mul, Complex.real_smul]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
+/-- **A moved section in cut-off frames.** A moved section `σ_g s`, with
+`(σ_g s) ((ρ g)⁻¹ y) = Ψ_g(y) (s y)`, is at `(ρ g)⁻¹ y` the combination of the cut-off frame vectors
+whose coefficients are those of `s` at `y` multiplied by the input weights
+(`TauCeti.movedCutoffFrameCoord`), for every `y` with `∑ᵢ χᵢ² = 1` at `y` and at `(ρ g)⁻¹ y`. -/
+theorem apply_symm_eq_sum_movedCutoffFrameCoord_mul_smul_cutoffFrame (g : G) (s : Cₛ^∞⟮I; V, E⟯)
+    {y : M} (hy : ∑ i, χ i y ^ 2 = 1) (hgy : ∑ i, χ i ((ρ g).symm y) ^ 2 = 1) :
+    σ g s ((ρ g).symm y) =
+      ∑ q, (∑ q₃, movedCutoffFrameCoord hρ hΨ t hχ b q q₃ g y * cutoffFrameCoord t hχ b q₃ s y) •
+        cutoffFrame t hχ b q ((ρ g).symm y) := by
+  rw [apply_eq_sum_cutoffFrameCoord_smul_cutoffFrame hχ b (σ g s) hgy]
+  exact Finset.sum_congr rfl fun q _ ↦ by
+    rw [cutoffFrameCoord_apply_symm_eq_sum hρ hΨ t hχ b hσ q g s hy]
+
 end Moved
+
+/-- **Expansions at moved points as expansions of sections.** Let `f` be a diffeomorphism of `M`
+mapping a set `K` to itself. If a section `s` is at the points `f⁻¹ z` with `z ∈ K` the combination
+of sections `e_q` with the coefficients `u_q(z)`, then on `K` it agrees with the section
+`∑ (u_q ∘ f) e_q`. -/
+theorem apply_eq_sum_compRightComplexAlgEquiv_smul_of_forall_apply_symm_eq_sum
+    {ι : Type*} [Fintype ι] {f : M ≃ₘ^∞⟮I, I⟯ M} {K : Set M} (hK : MapsTo f K K)
+    {s : Cₛ^∞⟮I; V, E⟯} {u : ι → C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯}
+    {e : ι → Cₛ^∞⟮I; V, E⟯} (h : ∀ z ∈ K, s (f.symm z) = ∑ q, u q z • e q (f.symm z))
+    {y : M} (hy : y ∈ K) : s y = (∑ q, f.compRightComplexAlgEquiv (u q) • e q) y := by
+  obtain ⟨z, rfl⟩ : ∃ z, f.symm z = y := ⟨f y, f.symm_apply_apply y⟩
+  rw [h z (by simpa using hK hy)]
+  simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
+    ContMDiffSection.smul_apply_of_normedAlgebra, Diffeomorph.compRightComplexAlgEquiv_apply,
+    f.apply_symm_apply]
 
 end TauCeti

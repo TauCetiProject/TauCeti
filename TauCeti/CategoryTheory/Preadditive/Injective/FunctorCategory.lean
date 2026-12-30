@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
+public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 public import TauCeti.CategoryTheory.Adjunction.Evaluation
 import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 import TauCeti.CategoryTheory.Limits.Shapes.Products
@@ -17,6 +19,10 @@ import TauCeti.CategoryTheory.Preadditive.Projective.FunctorCategory
 This file proves that a functor category `J ⥤ C` has enough injectives when `C` has, and that an
 injective functor sends epimorphisms to split epimorphisms. It is used to compute derived functors
 on categories of diagrams, such as the derived functors of the limit of a tower.
+
+Evaluation preserves injective objects when the source has finite morphism sets and the target
+has zero morphisms and finite biproducts. The limit functor preserves injective objects whenever
+the target has limits of the given shape.
 
 ## Main results
 
@@ -30,10 +36,15 @@ The first two results assume that `C` has zero morphisms and coproducts indexed 
 * `CategoryTheory.Functor.enoughInjectives`: `J ⥤ C` has enough injectives if `C` has enough
   injectives, pullbacks, products indexed by the hom-types of `J`, and products indexed by the
   objects of `J`. This is dual to `CategoryTheory.functorCategoryEnoughProjectives`.
+* `CategoryTheory.Functor.injective_obj_of_injective_diagram`: if `C` has zero morphisms
+  and finite biproducts and the morphism sets of `J` are finite,
+  then the values of an injective functor `J ⥤ C` are injective.
+* `CategoryTheory.preservesInjectiveObjects_lim`: the limit functor preserves injective objects.
 
 ## References
 
 * C. A. Weibel, *An introduction to homological algebra*, §2.3.
+* U. Jannsen, *Continuous étale cohomology*, Math. Ann. 280 (1988), 207–245, §1.
 -/
 
 public section
@@ -120,3 +131,43 @@ instance enoughInjectives [EnoughInjectives C] [HasPullbacks C]
   exact Injective.enoughInjectives_of_enoughProjectives_op
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory
+
+universe v u v' u'
+
+open Limits
+
+section
+variable {C : Type u} [Category.{v} C] {A : Type u'} [Category.{v'} A]
+  [∀ a b : C, HasCoproductsOfShape (a ⟶ b) A]
+
+/-- Evaluation at an object preserves injective objects, if its left adjoint preserves
+monomorphisms. -/
+instance preservesInjectiveObjects_evaluation (X : C)
+    [(evaluationLeftAdjoint A X).PreservesMonomorphisms] :
+    ((evaluation C A).obj X).PreservesInjectiveObjects :=
+  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+    (evaluationAdjunctionRight A X)
+
+end
+
+/-- The limit functor preserves injective objects. -/
+instance preservesInjectiveObjects_lim {J : Type u} [Category.{v} J] {A : Type u'} [Category.{v'} A]
+    [HasLimitsOfShape J A] : (lim : (J ⥤ A) ⥤ A).PreservesInjectiveObjects :=
+  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms constLimAdj
+
+/-- The values of an injective functor to a category with zero morphisms and finite
+biproducts are injective if the morphism sets of the source are finite. -/
+theorem Functor.injective_obj_of_injective_diagram {K : Type u} [Category.{v} K]
+    {A : Type u'} [Category.{v'} A]
+    [HasZeroMorphisms A] [HasFiniteBiproducts A] [∀ a b : K, Finite (a ⟶ b)]
+    (I : K ⥤ A) [Injective I] (k : K) :
+    Injective (I.obj k) := by
+  have (a b : K) : HasCoproductsOfShape (a ⟶ b) A := hasColimitsOfShape_discrete A (a ⟶ b)
+  have (Y : K) : (colim (J := Discrete (k ⟶ Y)) (C := A)).PreservesMonomorphisms := by
+    have := hasExactColimitsOfShape_discrete_finite (C := A) (k ⟶ Y)
+    infer_instance
+  exact ((evaluation K A).obj k).injective_obj_of_injective ‹_›
+
+end CategoryTheory

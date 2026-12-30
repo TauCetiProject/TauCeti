@@ -208,6 +208,13 @@ theorem characterConductorExp_eq_zero_iff (χ : Kˣ →ₜ* ℂˣ) :
     characterConductorExp K χ = 0 ↔ unitFiltration K 0 ≤ χ.ker := by
   rw [← Nat.le_zero, characterConductorExp_le_iff]
 
+/-- **The inverse character has the same conductor exponent**: `χ` and `χ⁻¹` have the same
+kernel. -/
+@[simp]
+theorem characterConductorExp_inv (χ : Kˣ →ₜ* ℂˣ) :
+    characterConductorExp K χ⁻¹ = characterConductorExp K χ := by
+  simp only [characterConductorExp, ContinuousMonoidHom.ker_inv]
+
 /-- **Twisting by an unramified character preserves the conductor exponent**: if `χ` is trivial
 on `U(K,0)`, then `c(ω χ) = c(ω)`. -/
 theorem characterConductorExp_mul_of_unitFiltration_zero_le_ker (ω χ : Kˣ →ₜ* ℂˣ)

@@ -38,6 +38,9 @@ integrals.
   strongly adapted iff every `X t` is a.e. equal to an `𝓕 t`-strongly measurable function.
 * `TauCeti.aestronglyAdapted_iff_stronglyAdapted`: for a complete filtration and values in a
   second-countable pseudometrizable space, a.e. strongly adapted processes are strongly adapted.
+* `MeasureTheory.StronglyAdapted.exists_indist_forall_of_ae`: for a complete filtration, an adapted
+  process whose paths almost surely have a property satisfied by some path is indistinguishable from
+  an adapted process all of whose paths have it.
 
 ## Provenance
 
@@ -47,6 +50,11 @@ The definition of `AEStronglyAdapted` is that of brownian-motion
 `BrownianMotion/Auxiliary/Adapted.lean`, by Yongxi Lin, Etienne Marion and Rémy Degenne. The
 statements follow Mathlib's API for `MeasureTheory.AEStronglyMeasurable`, and the proofs were
 written for this file.
+
+`MeasureTheory.StronglyAdapted.exists_indist_forall_of_ae` generalizes
+`exists_stronglyAdapted_isCadlag_ae_eq` of the same project and commit, file
+`BrownianMotion/StochasticIntegral/Locally.lean`, by Rémy Degenne and Kexing Ying, from the càdlàg
+property to any property of the paths. Its proof was written for this file.
 -/
 
 public section
@@ -150,6 +158,12 @@ protected theorem sub [Sub E] [ContinuousSub E] (hX : AEStronglyAdapted X 𝓕 P
     (hY : AEStronglyAdapted Y 𝓕 P) : AEStronglyAdapted (X - Y) 𝓕 P :=
   continuous_sub.comp_aestronglyAdapted₂ hX hY
 
+/-- The increments from `⊥` of an a.e. strongly adapted process are a.e. strongly adapted. -/
+theorem sub_bot [OrderBot ι] [Sub E] [ContinuousSub E] (hX : AEStronglyAdapted X 𝓕 P) :
+    AEStronglyAdapted (fun t ω ↦ X t ω - X ⊥ ω) 𝓕 P :=
+  hX.sub ⟨fun _ ↦ hX.mk X ⊥, fun _ ↦ (hX.stronglyAdapted_mk ⊥).mono (𝓕.mono bot_le),
+    hX.indist_mk.mono fun _ hω _ ↦ hω ⊥⟩
+
 protected theorem const_smul {𝕜 : Type*} [SMul 𝕜 E] [ContinuousConstSMul 𝕜 E] (c : 𝕜)
     (hX : AEStronglyAdapted X 𝓕 P) : AEStronglyAdapted (c • X) 𝓕 P :=
   (continuous_const_smul c).comp_aestronglyAdapted hX
@@ -180,5 +194,21 @@ theorem aestronglyAdapted_iff_stronglyAdapted [PseudoMetrizableSpace E]
     [SecondCountableTopology E] [𝓕.IsComplete P] :
     AEStronglyAdapted X 𝓕 P ↔ StronglyAdapted 𝓕 X :=
   ⟨fun hX ↦ hX.stronglyAdapted, fun hX ↦ hX.aestronglyAdapted⟩
+
+/-- On a complete filtration, an adapted process whose paths almost surely have a property `p` which
+some path has, such as being càdlàg or nondecreasing, is indistinguishable from an adapted process
+all of whose paths have the property `p`. -/
+theorem _root_.MeasureTheory.StronglyAdapted.exists_indist_forall_of_ae [𝓕.IsComplete P]
+    {p : (ι → E) → Prop} (hX : StronglyAdapted 𝓕 X) (hp : ∃ f, p f) (h : ∀ᵐ ω ∂P, p (X · ω)) :
+    ∃ Y : ι → Ω → E, StronglyAdapted 𝓕 Y ∧ (∀ ω, p (Y · ω)) ∧ X ≡ᵐ[P] Y := by
+  classical
+  obtain ⟨f, hf⟩ := hp
+  have hG (t : ι) : MeasurableSet[𝓕 t] {ω | p (X · ω)} :=
+    Filtration.IsComplete.measurableSet_of_ae_eq .univ (eventuallyEqSet_univ.2 h)
+  refine ⟨fun t ω ↦ if p (X · ω) then X t ω else f t,
+    fun t ↦ (hX t).ite (hG t) stronglyMeasurable_const, fun ω ↦ ?_, ?_⟩
+  · by_cases hω : p (X · ω) <;> simp [hω, hf]
+  · filter_upwards [h] with ω hω t
+    simp [hω]
 
 end TauCeti

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Algebraic.Cone.Barycenter
-public import TauCeti.Geometry.Toric.Algebraic.Ray.Face
+public import TauCeti.Geometry.Toric.Algebraic.Cone.Multiplicity
 
 /-!
 # A simplicial cone that is not regular
@@ -14,8 +14,8 @@ public import TauCeti.Geometry.Toric.Algebraic.Ray.Face
 The cone in `ℝ²` spanned by `(1, 0)` and `(1, 2)`, with the standard lattice `ℤ²`, is the basic
 example separating simplicial from regular cones. Its two primitive ray generators are linearly
 independent, so it is simplicial, but they lie in the proper sublattice of vectors with even
-second coordinate, so they are not an integral basis and the cone is not regular (its multiplicity
-in the sense of Danilov is two). Its barycentre `(2, 2)` is not primitive, so the barycentre of a
+second coordinate, so they are not an integral basis and the cone is not regular: its multiplicity
+in the sense of Danilov is two. Its barycentre `(2, 2)` is not primitive, so the barycentre of a
 cone need not be the primitive generator of the ray it spans.
 
 ## Main declarations
@@ -26,6 +26,7 @@ cone need not be the primitive generator of the ray it spans.
   generators.
 * `TauCeti.Toric.isSimplicial_multiplicityTwoCone`: it is simplicial.
 * `TauCeti.Toric.not_isRegularCone_multiplicityTwoCone`: it is not regular.
+* `TauCeti.Toric.coneMultiplicity_multiplicityTwoCone`: its multiplicity is `2`.
 * `TauCeti.Toric.barycenter_multiplicityTwoCone`: its barycentre is `(2, 2)`, and
   `TauCeti.Toric.not_isPrimitive_barycenter_multiplicityTwoCone`: this is not primitive.
 
@@ -152,5 +153,30 @@ theorem not_isRegularCone_multiplicityTwoCone :
     rw [h.span_primitiveGenerator_eq_top (isIntegralLattice_intCast 2) hspan]
     exact Submodule.mem_top
   simp [P] at hmem
+
+/-- The cone spanned by `(1, 0)` and `(1, 2)` has multiplicity `2`: the determinant of its
+primitive ray generators in the standard basis of `ℤ²` is `2`. -/
+theorem coneMultiplicity_multiplicityTwoCone :
+    coneMultiplicity (isIntegralLattice_intCast 2) isToricCone_multiplicityTwoCone = 2 := by
+  classical
+  have := ToricRay.finite_of_fg isToricCone_multiplicityTwoCone.fg
+  let _ := Fintype.ofFinite (ToricRay multiplicityTwoCone)
+  have hspan : Submodule.span ℝ (multiplicityTwoCone : Set (Fin 2 → ℝ)) = ⊤ := by
+    rw [multiplicityTwoCone_def, Submodule.span_span_of_tower]
+    exact linearIndependent_multiplicityTwoConeGenerator.span_eq_top_of_card_eq_finrank
+      (by simp)
+  -- The lattice of the cone is all of `ℤ²`; transport its standard basis.
+  have hL : coneSublattice ((Int.castAddHom ℝ).compLeft (Fin 2)) multiplicityTwoCone = ⊤ :=
+    eq_top_iff.2 fun n _ ↦ by rw [mem_coneSublattice, hspan]; exact Submodule.mem_top
+  let e := (AddEquiv.addSubgroupCongr hL).trans AddSubgroup.topEquiv
+  let b := ((Pi.basisFun ℤ (Fin 2)).map e.symm.toIntLinearEquiv).reindex
+    multiplicityTwoConeRayEquiv
+  rw [coneMultiplicity_eq_natAbs_det _ _ b, Module.Basis.det_reindex, Module.Basis.det_map,
+    Pi.basisFun_det_apply]
+  simp only [Function.comp_def, AddEquiv.toIntLinearEquiv_symm, LinearEquiv.symm_symm,
+    AddEquiv.coe_toIntLinearEquiv, primitiveGenerator_multiplicityTwoConeRayEquiv, e,
+    AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply, AddSubgroup.topEquiv_apply]
+  rw [Matrix.det_fin_two]
+  simp [multiplicityTwoConeGenerator]
 
 end TauCeti.Toric

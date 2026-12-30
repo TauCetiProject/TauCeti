@@ -25,6 +25,8 @@ over perfect `k`-algebras.
 
 ## Main results
 
+* `TauCeti.AffineGrassmannian.wittMapGL_scalar_zpow`: base change preserves the scalar matrix
+  `p ^ c`.
 * `TauCeti.AffineGrassmannian.wittTranslateHom_comp`: the composite of two translations.
 * `TauCeti.AffineGrassmannian.inv_wittTranslateHom`: the inverse of the translation by `h` is the
   translation by `h⁻¹`.
@@ -72,6 +74,16 @@ theorem det_wittMapGL (S : Type*) [CommRing S] [Algebra k S]
       Units.map (Localization.awayNatCastMap p (WittVector.map (p := p) (algebraMap k S)) : _ →* _)
         (GeneralLinearGroup.det g) :=
   GeneralLinearGroup.map_det _ _
+
+/-- Base change along `k → S` carries the scalar matrix `p ^ c` to the scalar matrix `p ^ c`. Not
+`@[simp]`: the left side is not in simp normal form, since `map_zpow` moves the power out of the
+scalar matrix. -/
+theorem wittMapGL_scalar_zpow (S : Type*) [CommRing S] [Algebra k S] (c : ℤ) :
+    wittMapGL S (GeneralLinearGroup.scalar ι ((IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 k)) (p : 𝕎 k)).unit ^ c)) =
+      GeneralLinearGroup.scalar ι ((IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 S)) (p : 𝕎 S)).unit ^ c) := by
+  rw [wittMapGL, GeneralLinearGroup.map_scalar, map_zpow, Localization.unitsMap_awayNatCastMap_unit]
 
 /-- Base change along the identity of `k` does nothing. -/
 @[simp]

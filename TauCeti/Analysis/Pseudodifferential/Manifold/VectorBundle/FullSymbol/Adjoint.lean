@@ -583,25 +583,20 @@ theorem HasSectionChartFullSymbol.of_isFormalAdjoint [IsFiniteMeasureOnCompacts 
     rw [e.sectionChartQuantization_smulLeft he t t' ψ φ hψF hφE a _ fun y hy ↦ by
       simp [hθ.self_of_nhdsSet y (subset_union_right hy)]]
     exact hasSectionChartFullSymbol_iff.1 ha ψ φ
-  -- Its formal adjoint `φ Q ψ - Op_e(d)`, properly supported, has order `-∞` as well.
-  have hD : e.complexCutoffPullback he φ 1 •
-        (Q ∘ₗ (e.complexCutoffPullback he ψ 1 • LinearMap.id)) -
-      e.sectionChartQuantization he t' t φ ψ hφE hψF d ∈
-      sectionSmoothingPseudodifferentialOperators := by
-    refine mem_sectionSmoothingPseudodifferentialOperators_of_isFormalAdjoint hμ hEI hFI hR ?_
-      (isFormalAdjoint_smul_comp_comp_smul_sub_sectionChartQuantization hPQ hρ
-        (hρ0.mono fun _ hy ↦ hy.le) hμe hg hgi hk φ ψ hφE hψF
-        (fun y hy ↦ hgρ y (φ.tsupport_subset hy)) (fun y hy ↦ hkρ y (ψ.tsupport_subset hy)) hp)
-    rw [sub_eq_add_neg, ← neg_one_smul ℂ (e.sectionChartQuantization he t' t φ ψ hφE hψF d)]
-    exact (isSectionProperlySupported_smul_comp_comp_smul
-      (e.hasCompactSupport_complexCutoffPullback he φ 1)
-      (e.hasCompactSupport_complexCutoffPullback he ψ 1) Q).add
-      ((e.isSectionProperlySupported_sectionChartQuantization he t' t φ ψ hφE hψF d).smul (-1))
   -- `Op_e(d) - Op_e(c)` has order `-∞`, since `θ = 1` near the support of `φ`.
   rw [← sub_add_sub_cancel _ (e.sectionChartQuantization he t' t φ ψ hφE hψF d)]
-  exact add_mem hD
+  refine add_mem ?_
     (e.sectionChartQuantization_weightedAdjoint_sub_mem_sectionSmoothingPseudodifferentialOperators
       he t t' hφE hψF (hθ.filter_mono (nhdsSet_mono subset_union_left)) hg hgi hk a hc)
+  -- The formal adjoint `φ Q ψ - Op_e(d)` of `ψ P φ - Op_e(p)`, properly supported, has order `-∞`.
+  refine mem_sectionSmoothingPseudodifferentialOperators_of_isFormalAdjoint hμ hEI hFI hR ?_
+    (isFormalAdjoint_smul_comp_comp_smul_sub_sectionChartQuantization hPQ hρ
+      (hρ0.mono fun _ hy ↦ hy.le) hμe hg hgi hk φ ψ hφE hψF
+      (fun y hy ↦ hgρ y (φ.tsupport_subset hy)) (fun y hy ↦ hkρ y (ψ.tsupport_subset hy)) hp)
+  exact (isSectionProperlySupported_smul_comp_comp_smul
+    (e.hasCompactSupport_complexCutoffPullback he φ 1)
+    (e.hasCompactSupport_complexCutoffPullback he ψ 1) Q).sub
+    (e.isSectionProperlySupported_sectionChartQuantization he t' t φ ψ hφE hψF d)
 
 /-! ### Weights in relatively compact charts -/
 

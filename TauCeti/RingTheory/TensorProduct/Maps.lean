@@ -11,7 +11,9 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.GroupAction.AlgHom
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
@@ -53,6 +55,7 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Subalgebra.toSubmodule_comap_includeRight`: the underlying submodule of the inverse image of a
   subalgebra under `s ↦ 1 ⊗ s`.
 * `Subalgebra.baseChange_bot`: the base change of the bottom subalgebra is the bottom subalgebra.
+* `Subalgebra.baseChange_adjoin`: base change commutes with `Algebra.adjoin`.
 * `AlgHom.lTensor_toLinearMap_apply`: `f.toLinearMap.lTensor S` is
   `Algebra.TensorProduct.map (AlgHom.id R S) f`.
 * `AlgHom.rTensor_toLinearMap_apply`: `f.toLinearMap.rTensor S` is
@@ -113,6 +116,8 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Algebra.TensorProduct.map_comm_comp_map_includeLeft`,
   `Algebra.TensorProduct.map_comm_comp_map_includeRight`: the flip of the first two factors
   after `includeLeft ⊗ id` or `includeRight ⊗ id`.
+* `AlgHom.map_map_comp_assoc_comp_map`: naturality of reassociation after mapping
+  the first factor into a tensor product.
 * `Algebra.TensorProduct.map_comp_map_of_comp_eq_left`,
   `Algebra.TensorProduct.map_comp_map_of_comp_eq_right`: `g ⊗ id` and `id ⊗ g` commute with
   tensor maps when `g` commutes with their factors.
@@ -247,6 +252,19 @@ theorem Subalgebra.baseChange_bot {R S : Type*} [CommSemiring R] [Semiring S] [A
         Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
     simpa [this] using (⊥ : Subalgebra T (T ⊗[R] S)).algebraMap_mem (r • t)
   | add x y hx hy => simpa using add_mem hx hy
+
+/-- Base change commutes with `Algebra.adjoin`. -/
+@[simp]
+theorem Subalgebra.baseChange_adjoin {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+    (T : Type*) [CommSemiring T] [Algebra R T] (s : Set S) :
+    (Algebra.adjoin R s).baseChange T =
+      Algebra.adjoin T (Algebra.TensorProduct.includeRight '' s) := by
+  have htop := Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (R := R) (A := T)
+    _ (Algebra.adjoin_adjoin_coe_preimage (R := R) (s := s))
+  rw [Subalgebra.baseChange, ← Algebra.adjoin_image_eq_range _ htop, Set.image_image]
+  simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, Subalgebra.coe_val]
+  simp only [← Algebra.TensorProduct.includeRight_apply, ← Set.image_image (f := Subtype.val)]
+  rw [Set.image_preimage_eq_of_subset (by simp)]
 
 /-- Base change of the underlying linear map of an algebra map is the base change of the
 algebra map. -/
@@ -506,6 +524,19 @@ theorem map_comm_comp_map_includeRight :
 
 variable {D E F : Type*} [Semiring D] [Algebra R D] [Semiring E] [Algebra R E] [Semiring F]
   [Algebra R F]
+
+/-- After splitting the first factor by `c`, mapping the three factors commutes with
+reassociation. -/
+theorem _root_.AlgHom.map_map_comp_assoc_comp_map {G : Type*} [Semiring G] [Algebra R G]
+    (c : A →ₐ[R] B ⊗[R] C) (f : B →ₐ[R] D) (g : C →ₐ[R] E) (h : F →ₐ[R] G) :
+    (map f (map g h)).comp ((Algebra.TensorProduct.assoc R R R B C F).toAlgHom.comp
+      (map c (AlgHom.id R F))) =
+      (Algebra.TensorProduct.assoc R R R D E G).toAlgHom.comp (map ((map f g).comp c) h) := by
+  apply AlgHom.toLinearMap_injective
+  simp only [AlgHom.comp_toLinearMap, toLinearMap_map, AlgHom.toLinearMap_id,
+    AlgEquiv.toAlgHom_toLinearMap, assoc_toLinearEquiv, TensorProduct.AlgebraTensorModule.map_eq]
+  exact (CoassocSimps.assoc_comp_map_map_comp
+    f.toLinearMap g.toLinearMap h.toLinearMap c.toLinearMap).symm
 
 /-- A map `g' ⊗ id` after `φ ⊗ χ` is `ψ ⊗ χ` after `g ⊗ id` when `ψ ∘ g = g' ∘ φ`. -/
 theorem map_comp_map_of_comp_eq_left {φ : A →ₐ[R] B} {g : A →ₐ[R] C} {g' : B →ₐ[R] D}

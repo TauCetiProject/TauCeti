@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
-public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Filtration
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Stabilizer
 public import Mathlib.RingTheory.Valuation.Integers
 import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
@@ -64,6 +65,10 @@ orbits of the positive loop group by the dominant coweights. Moreover, the latti
   to `diag(ξ^k) B'ⁿ`.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_diagonal`: over `B[1/m]`, base change along ring
   maps preserves the lattices `diag(m^k) Bⁿ`.
+* `TauCeti.ProjectiveLattice.permutationGL_smul_diagonal`: permutation matrices permute the
+  exponents of `diag(ξ^k) Bⁿ`.
+* `TauCeti.ProjectiveLattice.map_smul_diagonal_eq_iff`: the stabilizer of `diag(ξ^k) Bⁿ` in
+  `GLₙ(B)` is `TauCeti.diagonalLatticeStabilizer k ξ`.
 * `TauCeti.ProjectiveLattice.map_smul_diagonal_mem_Icc_iff`: `g diag(ξ^a) Bⁿ` for `g ∈ GLₙ(B)`
   lies between `ξ^N Bⁿ` and `ξ^{-N} Bⁿ` exactly when every `|a_i| ≤ N`.
 * `TauCeti.ProjectiveLattice.existsUnique_monotone_map_smul_diagonal_eq`: over a discrete
@@ -136,6 +141,14 @@ theorem diagGL_smul_diagonal (a b : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)
   funext i
   simp [_root_.zpow_add]
 
+/-- A permutation matrix permutes the exponents of a diagonal lattice. -/
+theorem permutationGL_smul_diagonal (σ : Equiv.Perm n) (a : n → ℤ)
+    (hξ : IsUnit (algebraMap B K ξ)) :
+    (permutationGL σ : GL n K) • diagonal a hξ = diagonal (a ∘ ⇑σ⁻¹) hξ := by
+  rw [← diagGL_smul_standard, smul_smul, permutationGL_mul_diagGL, mul_smul,
+    ← map_permutationGL (algebraMap B K), map_smul_standard, ← diagGL_smul_standard]
+  simp only [Function.comp_apply]
+
 /-- If `ξ'` is a unit multiple of `ξ ^ d`, then `diag(ξ'^k) Bⁿ = diag(ξ^(d k)) Bⁿ`. In particular
 the lattice `diag(ξ^k) Bⁿ` does not change when `ξ` is multiplied by a unit of `B`. -/
 theorem diagonal_eq_diagonal_nsmul_of_associated_pow {ξ' : B} {d : ℕ}
@@ -152,6 +165,15 @@ theorem diagonal_eq_diagonal_nsmul_of_associated_pow {ξ' : B} {d : ℕ}
     simp only [hu', map_diagGL, ← map_mul, map_zpow, mul_zpow, Pi.smul_apply, nsmul_eq_mul,
       _root_.zpow_mul, zpow_natCast, Pi.mul_def]
   rw [← diagGL_smul_standard, hdiag, mul_smul, map_smul_standard, diagGL_smul_standard]
+
+/-- The image of `g ∈ GLₙ(B)` fixes the lattice `diag(ξ^k) Bⁿ` exactly when `g` lies in
+`TauCeti.diagonalLatticeStabilizer k ξ`. -/
+theorem map_smul_diagonal_eq_iff {g : GL n B} {k : n → ℤ} {hξ : IsUnit (algebraMap B K ξ)} :
+    GeneralLinearGroup.map (algebraMap B K) g • diagonal k hξ = diagonal k hξ ↔
+      g ∈ diagonalLatticeStabilizer k ξ := by
+  rw [mem_diagonalLatticeStabilizer_iff_map_eq (FaithfulSMul.algebraMap_injective B K) hξ,
+    ← toSubmodule_inj, toSubmodule_GL_smul, toSubmodule_diagonal,
+    GeneralLinearGroup.val_map_apply]
 
 /-- The image of `GLₙ(B)` fixes the lattice `ξ^m Bⁿ` of a constant cocharacter. -/
 @[simp]

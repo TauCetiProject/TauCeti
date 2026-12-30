@@ -13,6 +13,7 @@ public import TauCeti.Probability.Distributions.Levy.Basic
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Probability.CDF
 import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.Probability.BrownianMotion.NowhereDifferentiable
 import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.Distributions.Gaussian.Cdf
@@ -21,6 +22,7 @@ import TauCeti.Probability.Distributions.Levy.Cdf
 import TauCeti.Probability.Distributions.Levy.Transforms
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Countable
+import TauCeti.Probability.Process.HittingTime.Exit
 
 /-!
 # One-dimensional Brownian level-hitting times and Laplace transforms
@@ -38,9 +40,13 @@ filtration or completeness hypotheses). For `B` a real Brownian motion, `x : ℝ
 * `ProbabilityTheory.IsBrownianReal.measure_hittingAfter_singleton_le` gives
   `P {ω | τ_a ω ≤ t} = 2 * P {ω | |a - x| ≤ B t ω}` for `x ≠ a`, while
   `measureReal_hittingAfter_singleton_le` gives `erfc (|a - x| / √(2 * t))` for all `x, a : ℝ` and
-  `t ≠ 0`; this yields `τ_a ω ≠ ⊤` a.s. (`ae_hittingAfter_singleton_ne_top`),
-  `τ_a ω ≠ t` a.s. for `t ≠ 0` (`ae_hittingAfter_singleton_ne_coe`), and finite exit from
-  any `A ≠ univ` (`ae_hittingAfter_compl_ne_top`).
+  `t ≠ 0`; moreover `τ_a ω ≠ t` a.s. for `t ≠ 0` (`ae_hittingAfter_singleton_ne_coe`).
+* `ProbabilityTheory.IsBrownianReal.measure_forall_le_ne_eq` is the probability that `B` avoids a
+  level `c` up to time `t`, which is positive for `c ≠ 0` (`measure_forall_le_ne_pos`).
+* `ProbabilityTheory.IsBrownianReal.ae_forall_frequently_eq_atTop`: almost surely, `B` takes every
+  real value at arbitrarily large times. Hence `τ_a ω ≠ ⊤` a.s.
+  (`ae_hittingAfter_singleton_ne_top`), and the exit from any `A ≠ univ` is finite a.s.
+  (`ae_hittingAfter_compl_ne_top`).
 * `ProbabilityTheory.IsBrownianReal.hasLaw_hittingAfter_singleton` establishes the Lévy law
   `levyMeasure 0 ((a - x) ^ 2)` for `x ≠ a` (`Measure.dirac 0` at `x = a` via
   `hasLaw_hittingAfter_singleton_self`), and `integral_exp_neg_mul_hittingAfter_singleton` proves
@@ -231,29 +237,48 @@ theorem measureReal_hittingAfter_singleton_le (hB : IsBrownianReal B P) (x a : �
       ENNReal.toReal_mul, ENNReal.toReal_ofNat, ← measureReal_def,
       measureReal_Ioi_gaussianReal 0 ht |a - x|, sub_zero]; ring
 
+/-- **Avoiding a level.** A real Brownian motion does not take the value `c` by time `t` with the
+probability that a centred Gaussian variable of variance `t` has absolute value less than `|c|`. -/
+theorem measure_forall_le_ne_eq (hB : IsBrownianReal B P) (t : ℝ≥0) (c : ℝ) :
+    P {ω | ∀ s ≤ t, B s ω ≠ c} = gaussianReal 0 t {z | |z| < |c|} := by
+  have := (hB.hasLaw_eval 0).isProbabilityMeasure
+  have havoid : NullMeasurableSet {ω | ∀ s ≤ t, B s ω ≠ c} P :=
+    (measurableSet_singleton c).compl.nullMeasurableSet_forall_mem
+      (fun s ↦ (hB.integrable_eval s).aestronglyMeasurable) hB.cont measurableSet_Iic
+  have hcompl : {ω | ∀ s ≤ t, B s ω ≠ c} = {ω | ∃ s ≤ t, B s ω = c}ᶜ := by ext; simp
+  have hcompl' : {z : ℝ | |z| < |c|} = {z | |c| ≤ |z|}ᶜ := by ext; simp
+  rw [hcompl, hcompl', prob_compl_eq_one_sub₀ (hcompl ▸ havoid).of_compl, hB.measure_exists_le_eq,
+    prob_compl_eq_one_sub (measurableSet_le measurable_const continuous_abs.measurable)]
+
+/-- With positive probability, a real Brownian motion does not take a given value `c ≠ 0` by
+time `t`. -/
+theorem measure_forall_le_ne_pos (hB : IsBrownianReal B P) (t : ℝ≥0) {c : ℝ} (hc : c ≠ 0) :
+    0 < P {ω | ∀ s ≤ t, B s ω ≠ c} := by
+  rw [hB.measure_forall_le_ne_eq]
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp [hc]
+  · refine pos_iff_ne_zero.2 fun h ↦ ?_
+    exact (isOpen_lt continuous_abs continuous_const).measure_ne_zero volume
+      ⟨0, by simpa using hc⟩ (gaussianReal_absolutelyContinuous' 0 ht h)
+
+/-- **Recurrence of all levels.** Almost surely, a real Brownian motion takes every real value at
+arbitrarily large times. The null set does not depend on the value. -/
+theorem ae_forall_frequently_eq_atTop (hB : IsBrownianReal B P) :
+    ∀ᵐ ω ∂P, ∀ c : ℝ, ∃ᶠ t : ℝ≥0 in atTop, B t ω = c := by
+  filter_upwards [hB.cont, hB.ae_frequently_gt_atTop, hB.ae_frequently_lt_atTop] with ω hc hgt hlt c
+  refine frequently_atTop.2 fun T ↦ ?_
+  obtain ⟨u, hu, huc⟩ := frequently_atTop.1 (hgt c) T
+  obtain ⟨v, hv, hvc⟩ := frequently_atTop.1 (hlt c) T
+  exact isPreconnected_Ici.intermediate_value (mem_Ici.2 hv) (mem_Ici.2 hu) hc.continuousOn
+    ⟨hvc.le, huc.le⟩
+
 /-- **One-dimensional Brownian recurrence of levels**: starting from any `x : ℝ`, the path
 `t ↦ x + B t ω` hits every real level `a` in finite time almost surely. -/
 theorem ae_hittingAfter_singleton_ne_top (hB : IsBrownianReal B P) (x a : ℝ) :
     ∀ᵐ ω ∂P, Function.hittingAfter (fun t ↦ x + B t ω) {a} 0 ≠ ⊤ := by
-  have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  let τ := (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) {a} 0)
-  have hτ_ae : AEMeasurable τ P := (hittingAfter_comp B (x + ·) {a} 0).symm.subst
-    (motive := (AEMeasurable · P)) <| hB.aemeasurable_hittingAfter_of_isClosed
-      (isClosed_singleton.preimage (continuous_const_add x)) 0
-  have hlim : Tendsto (fun n : ℕ ↦ 1 - TauCeti.Real.erfc (|a - x| / √(2 * ((n : ℝ) + 1))))
-      atTop (𝓝 0) := by
-    simpa only [Function.comp_apply, TauCeti.Real.erfc_zero, sub_self] using
-      (tendsto_const_nhds (x := (1 : ℝ))).sub ((TauCeti.Real.continuous_erfc.tendsto 0).comp
-        (tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp (Tendsto.const_mul_atTop
-          zero_lt_two (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)))))
-  have hreal : P.real {ω | τ ω = ⊤} = 0 := le_antisymm (ge_of_tendsto' hlim fun n ↦ by
-    refine (measureReal_mono (s₂ := (τ ⁻¹' Iic (((n : ℝ≥0) + 1 : ℝ≥0) : WithTop ℝ≥0))ᶜ)
-      fun ω h ↦ by simp [mem_ofPred_eq.mp h]).trans_eq ?_
-    rw [probReal_compl_eq_one_sub₀ (hτ_ae.nullMeasurable measurableSet_Iic)]
-    congr 1; exact (hB.measureReal_hittingAfter_singleton_le x a (Nat.cast_add_one_ne_zero n)).trans
-      (by push_cast; rfl)) measureReal_nonneg
-  rw [ae_iff]; simp only [Classical.not_not]
-  exact ((ENNReal.toReal_eq_zero_iff _).mp hreal).resolve_right (measure_ne_top P _)
+  filter_upwards [hB.ae_forall_frequently_eq_atTop] with ω hω htop
+  obtain ⟨t, ht⟩ := (hω (a - x)).exists
+  exact Function.hittingAfter_eq_top_iff.1 htop t zero_le (by simp [ht])
 
 /-- Starting from any `x : ℝ`, a one-dimensional Brownian path exits every proper subset `A ≠ univ`
 (i.e. hits `Aᶜ`) in finite time almost surely. -/

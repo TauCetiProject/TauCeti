@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 
 /-!
 # Trivial-intersection subgroups and Frobenius complements
@@ -77,6 +78,8 @@ with the Frobenius kernel.
   trivial-intersection subgroup is contained in that subgroup.
 * `TauCeti.IsTISubgroup.isTISet`: an `H`-invariant subset of `H` avoiding the identity is a
   trivial-intersection set, and in particular so is the nonidentity part of `H`.
+* `TauCeti.isTISet_normalizer_of_le_zpowers`: if a finite subgroup `U` lies in `⟨k⟩` for every `k`
+  in a set `S` normalized by `N_G(U)`, then `S` is a trivial-intersection set for `N_G(U)`.
 * `TauCeti.IsTISet.one_notMem`: conversely, a trivial-intersection set for a proper subgroup
   avoids the identity.
 * `TauCeti.IsTISet.normalizer_eq`: a nonempty trivial-intersection set has normalizer its
@@ -403,6 +406,25 @@ theorem IsTISubgroup.isTISet_diff_one (hH : IsTISubgroup H) :
   · simp only [Set.mem_singleton_iff]
     intro hcon
     exact hx.2 (mul_eq_left.mp (mul_inv_eq_one.mp hcon))
+
+/-- **A set of elements whose cyclic subgroups all contain a fixed finite subgroup `U` is a
+trivial-intersection set for `N_G(U)`**, as soon as `N_G(U)` normalizes it. If `k` and `g k g⁻¹`
+both lie in the set, then `U` and `g U g⁻¹` are subgroups of the same finite order of the cyclic
+group `⟨g k g⁻¹⟩`, hence equal. The set lies in `N_G(U)` because `k` commutes with its powers. -/
+theorem isTISet_normalizer_of_le_zpowers {U : Subgroup G} [Finite U]
+    (hconj : ∀ h ∈ Subgroup.normalizer (U : Set G), ∀ x ∈ S, h * x * h⁻¹ ∈ S)
+    (hU : ∀ k ∈ S, U ≤ Subgroup.zpowers k) : IsTISet S (Subgroup.normalizer (U : Set G)) where
+  subset k hk := Subgroup.centralizer_le_normalizer _ <|
+    Subgroup.centralizer_le (hU k hk)
+      (Subgroup.le_centralizer (Subgroup.zpowers k) (Subgroup.mem_zpowers k))
+  conj_mem := hconj
+  disjoint_conj g hg k hk hgk := by
+    have h : U.map (MulAut.conj g).toMonoidHom ≤ Subgroup.zpowers (g * k * g⁻¹) := by
+      have h := Subgroup.map_mono (f := (MulAut.conj g).toMonoidHom) (hU k hk)
+      rwa [MonoidHom.map_zpowers, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at h
+    exact hg (Subgroup.mem_normalizer_iff_map_conj_eq.mpr
+      ((Subgroup.eq_iff_card_eq_of_le_zpowers (hU _ hgk) h).mpr
+        (Subgroup.card_map_of_injective (MulAut.conj g).injective).symm).symm)
 
 /-! ### Counting the conjugates of a trivial-intersection set -/
 

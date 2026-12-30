@@ -17,6 +17,7 @@ import TauCeti.Dynamics.BirkhoffSum.Basic
 An observable has the Bowen property when sufficiently close finite orbit segments
 have uniformly bounded differences of their Birkhoff sums. The property is closed under the
 linear operations and invariant under adding a bounded coboundary `ψ ∘ f - ψ` and a constant.
+An observable with the Bowen property is bounded on totally bounded sets.
 Two Birkhoff sums differ by a bounded amount when their summands get geometrically closer towards
 the end of the orbit segment, or towards both ends. A Hölder observable has a uniform distortion
 bound whenever two orbit segments are exponentially close towards both ends, or a third orbit
@@ -97,6 +98,23 @@ theorem const_smul (hφ : HasBowenProperty f φ) (c : ℝ) : HasBowenProperty f 
   refine ⟨ε, hε, |c| * K, mul_nonneg (abs_nonneg c) hK, fun n x y hxy ↦ ?_⟩
   simp only [birkhoffSum_smul_apply, smul_eq_mul, ← mul_sub, abs_mul]
   exact mul_le_mul_of_nonneg_left (h n hxy) (abs_nonneg c)
+
+/-- An observable with the Bowen property is bounded on every totally bounded set. No continuity is
+assumed. -/
+theorem isBounded_image (hφ : HasBowenProperty f φ) {s : Set X} (hs : TotallyBounded s) :
+    Bornology.IsBounded (φ '' s) := by
+  obtain ⟨ε, hε, K, -, h⟩ := hφ
+  -- By the case `n = 1`, `φ` varies by at most `K` on each of finitely many balls covering `s`.
+  obtain ⟨t, ht, hst⟩ := Metric.totallyBounded_iff.1 hs ε hε
+  refine ((Bornology.isBounded_biUnion ht).2 fun y _ ↦
+    Metric.isBounded_closedBall (x := φ y) (r := K)).subset ?_
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.1 (hst hx)
+  refine Set.mem_biUnion hy ?_
+  rw [Metric.mem_closedBall, Real.dist_eq]
+  simpa using h 1 (x := x) (y := y) fun j hj ↦ by
+    obtain rfl : j = 0 := by omega
+    exact (Metric.mem_ball.1 hxy).le
 
 end HasBowenProperty
 

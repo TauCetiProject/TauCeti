@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.NumberTheory.JacobiSum.Basic
@@ -38,6 +39,7 @@ character also sums to zero against any dilation or translation, since it is non
   `(1 + χ(a) - [a = 0]) / 2`.
 * `TauCeti.FiniteField.isSquare_neg_one_iff_natCard`: `-1` is a square in a finite field with `q`
   elements exactly when `q ≢ 3 (mod 4)`.
+* `TauCeti.FiniteField.isSquare_neg_one_galoisField_three_two`: `-1` is a square in `𝔽₉`.
 * `TauCeti.quadraticChar_neg_one_eq_ite`: `χ(-1)` is `-1` when `q ≡ 3 (mod 4)` and `1` otherwise.
 * `TauCeti.quadraticChar_ringHomComp_ne_one`: `χ` read in a nontrivial ring of characteristic
   other than `2` is not the trivial character.
@@ -168,6 +170,11 @@ theorem FiniteField.isSquare_neg_one_iff_natCard {K : Type*} [Field K] [Finite K
     IsSquare (-1 : K) ↔ Nat.card K % 4 ≠ 3 := by
   have := Fintype.ofFinite K
   rw [FiniteField.isSquare_neg_one_iff, Nat.card_eq_fintype_card]
+
+/-- `𝔽₉` contains a square root of `-1`, since `9 ≡ 1 mod 4`. -/
+theorem FiniteField.isSquare_neg_one_galoisField_three_two : IsSquare (-1 : GaloisField 3 2) := by
+  rw [FiniteField.isSquare_neg_one_iff_natCard, GaloisField.card 3 2 two_ne_zero]
+  norm_num
 
 /-- The value `χ(-1)` of the quadratic character of a finite field with `q` elements, split by
 `q mod 4`. Unlike Mathlib's `quadraticChar_neg_one`, this needs no assumption on the

@@ -118,6 +118,11 @@ theorem finrank_coordinateRing [Nontrivial R] :
   rw [(functionLinearEquiv R G).finrank_eq, Module.finrank_fintype_fun_eq_card,
     Nat.card_eq_fintype_card]
 
+/-- The coordinate ring of a finite constant group is a free module over the base ring, with basis
+the indicator functions of the elements of the group. -/
+instance instModuleFree : Module.Free R (coordinateRing R G) :=
+  .of_equiv (functionLinearEquiv R G).symm
+
 /-- The coordinate ring of a finite constant group is finite étale over the base ring. -/
 noncomputable instance instEtale : Algebra.Etale R (coordinateRing R G) :=
   Algebra.Etale.of_equiv (functionAlgEquiv R G).symm
