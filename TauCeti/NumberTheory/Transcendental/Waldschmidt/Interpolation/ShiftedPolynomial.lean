@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.HilbertFunction
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Multiplicity
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Rank
 import TauCeti.Algebra.MvPolynomial.Equiv
@@ -21,7 +22,9 @@ of `Yᵏ` as `∂/∂z₀ + k`. This identifies the interpolation conditions wit
 ordinary directional jet ideals in the ambient polynomial ring.
 
 For `T = [-T₁, T₁]` take `q = T₁`: the torus degree is then at most `2T₁`,
-and each coefficient retains its additive total-degree bound.
+and each coefficient retains its additive total-degree bound, so the shifted
+polynomial has bidegree at most `(T₀, 2T₁)`
+(`waldschmidtShiftedPolynomial_mem_multiWeightFiltration`).
 `rank_waldschmidtInterpolationMatrix_eq_iff_curveJet` connects the resulting
 jet conditions and vanishing on `W × 𝔾ₘ` to maximal matrix rank.
 
@@ -106,6 +109,25 @@ theorem totalDegree_coeff_optionEquivLeft_waldschmidtShiftedPolynomial_le
   apply totalDegree_finsetSum_le
   intro t _
   by_cases h : (t.val + q).toNat = k <;> simp [Polynomial.coeff_monomial, h, hG]
+
+/-- **The bidegree of a shifted Laurent family.** If the additive polynomials `G t` have total
+degree at most `T₀` and the shifted exponents `(t + q).toNat`, `t ∈ T`, are at most `B`, then
+`∑_t G_t(z) Y^(t + q)` has bidegree at most `(T₀, B)`. -/
+theorem waldschmidtShiftedPolynomial_mem_multiWeightFiltration (T : Finset ℤ) (q : ℤ)
+    {G : T → MvPolynomial (Fin (n + 1)) R} {T₀ B : ℕ}
+    (hG : ∀ t, G t ∈ restrictTotalDegree (Fin (n + 1)) R T₀)
+    (hB : ∀ t ∈ T, (t + q).toNat ≤ B) :
+    waldschmidtShiftedPolynomial T q G ∈
+      MvPolynomial.multiWeightFiltration R (waldschmidtWeight (Fin (n + 1))) ![T₀, B] := by
+  refine MvPolynomial.mem_multiWeightFiltration_iff.2 fun u hu k ↦ ?_
+  fin_cases k
+  · have hu' : u.some ∈ ((optionEquivLeft R _ (waldschmidtShiftedPolynomial T q G)).coeff
+        (u none)).support := by
+      rwa [mem_support_coeff_optionEquivLeft, Finsupp.optionElim_some]
+    simpa [Finsupp.degree_apply, Finsupp.sum] using (le_totalDegree hu').trans
+      (totalDegree_coeff_optionEquivLeft_waldschmidtShiftedPolynomial_le T q G
+        (fun t ↦ (mem_restrictTotalDegree _ _ _).1 (hG t)) (u none))
+  · simpa using degreeOf_le_iff.1 (degreeOf_waldschmidtShiftedPolynomial_none_le T q G hB) u hu
 
 end Semiring
 
