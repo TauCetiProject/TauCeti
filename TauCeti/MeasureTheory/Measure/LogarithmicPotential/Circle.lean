@@ -30,7 +30,7 @@ logarithmic energy is `-log |r|`.
 * `MeasureTheory.ProbabilityMeasure.logPotential_circleMeasure`: the potential
   `-log (max ‖z - c‖ |r|)`.
 * `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_circleMeasure`: the energy `-log |r|`.
-* `MeasureTheory.card_mul_integral_log_dist_le`: the integrated Vandermonde bound for samples
+* `MeasureTheory.choose_two_mul_integral_log_dist_le`: the integrated Vandermonde bound for samples
   from an atomless probability measure on a closed ball with integrable log distance.
 * `MeasureTheory.ProbabilityMeasure.neg_log_le_logarithmicEnergy`: every probability measure
   carried by a closed ball of radius `R` in an `RCLike` field has energy at least `-log R`.
@@ -114,7 +114,7 @@ variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
 measure carried by `closedBall c R` with `log ‖z - w‖` integrable for `ν ⊗ ν`, then for every `n`,
 `N * ∫∫ log ‖z - w‖ ≤ N * log R + n * log √n`, where `N = n.choose 2` is the number of
 pairs. -/
-theorem _root_.MeasureTheory.card_mul_integral_log_dist_le [MeasurableEq 𝕜]
+theorem _root_.MeasureTheory.choose_two_mul_integral_log_dist_le [MeasurableEq 𝕜]
     {ν : Measure 𝕜} [IsProbabilityMeasure ν]
     [NullSingletonClass ν] {c : 𝕜} {R : ℝ}
     (hν : ∀ᵐ x ∂ν, x ∈ closedBall c R)
@@ -177,7 +177,7 @@ theorem neg_log_le_logarithmicEnergy [OpensMeasurableSpace 𝕜] {ν : Probabili
       tendsto_natCast_atTop_atTop
     simpa [sub_eq_add_neg] using tendsto_const_nhds.add this
   refine ge_of_tendsto hlim (eventually_atTop.mpr ⟨2, fun n hn ↦ ?_⟩)
-  have h := card_mul_integral_log_dist_le hνK hint n
+  have h := choose_two_mul_integral_log_dist_le hνK hint n
   rw [Nat.cast_choose_two] at h
   have hn1 : (0 : ℝ) < n - 1 := by
     have : (2 : ℝ) ≤ n := by exact_mod_cast hn
