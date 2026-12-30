@@ -34,11 +34,11 @@ of a profinite group moves a coset of some open normal subgroup
 
 The file also records basic facts about the underlying sets of finite continuous `G`-sets
 (`ContAction.fiberFunctor`): a finite `G`-set is continuous exactly when its stabilizers are open
-(`Action.isContinuous_iff_isOpen_stabilizer`), morphisms are `G`-maps (`ContAction.fiberHom`),
-and points of underlying sets lift to pullbacks (`ContAction.exists_fiberFunctor_pullback`). A
-homomorphism with open kernel from `G` to the permutations of a finite set gives a finite continuous
-`G`-set (`ContAction.ofPerm`). For example, a finite discrete group acts on itself by left
-multiplication (`ContAction.leftRegular`).
+(`Action.isContinuous_iff_isOpen_stabilizer`), morphisms are the `G`-maps of underlying sets
+(`ContAction.fiberHomEquiv`), and points of underlying sets lift to pullbacks
+(`ContAction.exists_fiberFunctor_pullback`). A homomorphism with open kernel from `G` to the
+permutations of a finite set gives a finite continuous `G`-set (`ContAction.ofPerm`). For example,
+a finite discrete group acts on itself by left multiplication (`ContAction.leftRegular`).
 
 ## Main results
 
@@ -149,6 +149,31 @@ theorem fiberHom_apply {S T : ContAction FintypeCat.{u} G} (f : S ⟶ T)
     (s : (fiberFunctor G).obj S) : fiberHom f s = (fiberFunctor G).map f s :=
   (rfl)
 
+/-- Morphisms of finite continuous `G`-sets are the `G`-maps of underlying sets. -/
+def fiberHomEquiv {S T : ContAction FintypeCat.{u} G} :
+    (S ⟶ T) ≃ ((fiberFunctor G).obj S →[G] (fiberFunctor G).obj T) where
+  toFun := fiberHom
+  invFun u := ObjectProperty.homMk
+    { hom := FintypeCat.homMk u
+      comm g := ConcreteCategory.hom_ext _ _ (map_smul u g) }
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+omit [IsTopologicalGroup G] in
+/-- `fiberHomEquiv` sends a morphism to its map of underlying sets. -/
+@[simp]
+theorem fiberHomEquiv_apply {S T : ContAction FintypeCat.{u} G} (f : S ⟶ T) :
+    fiberHomEquiv f = fiberHom f :=
+  (rfl)
+
+omit [IsTopologicalGroup G] in
+/-- The morphism attached to a `G`-map `u` is `u` on underlying sets. Not `@[simp]`, since `simp`
+unfolds the abbreviation `fiberFunctor`. -/
+theorem fiberFunctor_map_fiberHomEquiv_symm {S T : ContAction FintypeCat.{u} G}
+    (u : (fiberFunctor G).obj S →[G] (fiberFunctor G).obj T) (s : (fiberFunctor G).obj S) :
+    (fiberFunctor G).map (fiberHomEquiv.symm u) s = u s :=
+  (rfl)
+
 /-- Every pair of points of finite continuous `G`-sets with the same image in `S` comes from a
 point of the pullback. -/
 theorem exists_fiberFunctor_pullback {S T₁ T₂ : ContAction FintypeCat.{u} G} (f₁ : T₁ ⟶ S)
@@ -204,9 +229,7 @@ variable {ρ hρ}
 /-- A map `f : A → B` that intertwines `ρ` and `ρ'` is a morphism `ofPerm ρ hρ ⟶ ofPerm ρ' hρ'`. -/
 noncomputable def ofPermHom (f : A → B) (hf : ∀ g a, f (ρ g a) = ρ' g (f a)) :
     ofPerm ρ hρ ⟶ ofPerm ρ' hρ' :=
-  ObjectProperty.homMk
-    { hom := FintypeCat.homMk f
-      comm g := ConcreteCategory.hom_ext _ _ (hf g) }
+  fiberHomEquiv.symm ⟨f, hf⟩
 
 /-- On underlying sets, `ofPermHom f hf` is the map `f`. Not `@[simp]`, since `simp` unfolds the
 abbreviation `fiberFunctor`. -/

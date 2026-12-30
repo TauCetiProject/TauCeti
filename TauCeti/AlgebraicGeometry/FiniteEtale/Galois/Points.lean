@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 public import TauCeti.CategoryTheory.Galois.ContAction
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Examples
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.RingTheory.Etale.Splitting
 
@@ -92,41 +93,44 @@ private def isoSpecCoordinateAlg :
     (finiteEtaleSchemeProperty (Spec (.of K))).ι ≅ coordinateAlg K ⋙ algSpec (.of K) :=
   Iso.isoInverseComp (functorCompιIso K) ≪≫ (Functor.associator _ _ _).symm
 
-/-- The points of a finite étale `K`-scheme, as morphisms out of `algSpec`, are the points of its
-coordinate algebra. -/
-private def algSpecCoordinateEquiv (X : FiniteEtaleScheme (Spec (.of K)))
-    (B : CommAlgCat.{u} (CommRingCat.of K)) :
-    ((algSpec (.of K)).obj (op B) ⟶ X.obj) ≃ (((coordinateAlg K).obj X).unop →ₐ[K] B) :=
-  ((isoSpecCoordinateAlg K).app X).homToEquiv.trans
-    (AlgebraicGeometry.algSpecHomEquivAlgHom (R := .of K) ((coordinateAlg K).obj X).unop B)
+/-- The points of a finite étale `K`-scheme are the points of its coordinate algebra. The source
+`algSpec` of `N` is `Spec N` with its structure morphism by definition. -/
+private def coordinateEquiv (X : FiniteEtaleScheme (Spec (.of K))) (N : Type u) [CommRing N]
+    [Algebra K N] : AlgPoints X.obj N ≃ (((coordinateAlg K).obj X).unop →ₐ[K] N) :=
+  CommAlgCat.pointsFunctorObjEquivAlgHomOfIso ((isoSpecCoordinateAlg K).app X) (.of K N)
 
-private theorem algSpecCoordinateEquiv_apply {B : CommAlgCat.{u} (CommRingCat.of K)}
-    (P : (algSpec (.of K)).obj (op B) ⟶ X.obj) :
-    algSpecCoordinateEquiv X B P = AlgebraicGeometry.algSpecHomEquivAlgHom (R := .of K)
-      ((coordinateAlg K).obj X).unop B (P ≫ (isoSpecCoordinateAlg K).hom.app X) :=
-  rfl
+variable {M N : Type u} [CommRing M] [Algebra K M] [CommRing N] [Algebra K N]
 
-private theorem algSpecCoordinateEquiv_map {B B' : CommAlgCat.{u} (CommRingCat.of K)} (τ : B ⟶ B')
-    (P : (algSpec (.of K)).obj (op B) ⟶ X.obj) :
-    algSpecCoordinateEquiv X B' ((algSpec (.of K)).map τ.op ≫ P) =
-      τ.hom.comp (algSpecCoordinateEquiv X B P) := by
-  rw [algSpecCoordinateEquiv_apply, algSpecCoordinateEquiv_apply, Category.assoc]
-  exact AlgebraicGeometry.algSpecHomEquivAlgHom_map_comp τ _
+private theorem algSpec_map_ofHom_op (τ : M →ₐ[K] N) :
+    (algSpec (.of K)).map (CommAlgCat.ofHom τ).op = specOverMap τ :=
+  Over.OverMorphism.ext <| by
+    rw [algSpec_map_left_ofAlgHom, specOverMap_left, AlgHom.toRingHom_eq_coe]
 
-private theorem algSpecCoordinateEquiv_comp {B : CommAlgCat.{u} (CommRingCat.of K)} (f : X ⟶ Y)
-    (P : (algSpec (.of K)).obj (op B) ⟶ X.obj) :
-    algSpecCoordinateEquiv Y B (P ≫ f.hom) =
-      (algSpecCoordinateEquiv X B P).comp ((coordinateAlg K).map f).unop.hom := by
+private theorem coordinateEquiv_map (τ : M →ₐ[K] N) (P : AlgPoints X.obj M) :
+    coordinateEquiv X N (specOverMap τ ≫ P) = τ.comp (coordinateEquiv X M P) := by
+  rw [← algSpec_map_ofHom_op]
+  exact CommAlgCat.pointsFunctorObjEquivAlgHomOfIso_map _ (CommAlgCat.ofHom τ) P
+
+private theorem coordinateEquiv_comp (f : X ⟶ Y) (P : AlgPoints X.obj N) :
+    coordinateEquiv Y N (P ≫ f.hom) =
+      (coordinateEquiv X N P).comp ((coordinateAlg K).map f).unop.hom := by
   have h := (isoSpecCoordinateAlg K).hom.naturality f
   rw [ObjectProperty.ι_map] at h
-  rw [algSpecCoordinateEquiv_apply, algSpecCoordinateEquiv_apply, Category.assoc, h,
-    ← Category.assoc]
-  exact AlgebraicGeometry.algSpecHomEquivAlgHom_comp _ _
+  have key {B : CommAlgCat.{u} K} (P : (algSpec (.of K)).obj (op B) ⟶ X.obj) :
+      CommAlgCat.pointsFunctorObjEquivAlgHomOfIso ((isoSpecCoordinateAlg K).app Y) B (P ≫ f.hom) =
+        (CommAlgCat.pointsFunctorObjEquivAlgHomOfIso ((isoSpecCoordinateAlg K).app X) B P).comp
+          ((coordinateAlg K).map f).unop.hom := by
+    rw [CommAlgCat.pointsFunctorObjEquivAlgHomOfIso_apply,
+      CommAlgCat.pointsFunctorObjEquivAlgHomOfIso_apply, Iso.app_hom, Iso.app_hom, Category.assoc,
+      h, ← Category.assoc]
+    exact AlgebraicGeometry.algSpecHomEquivAlgHom_comp _ _
+  exact key (B := .of K N) P
 
 /-- On the spectrum of `A`, the comparison of points with homomorphisms is given by the unit. -/
-private theorem algSpecCoordinateEquiv_functor_obj (A : (CommAlgCat.FiniteEtale.{u} K)ᵒᵖ)
-    {B : CommAlgCat.{u} (CommRingCat.of K)} (ψ : A.unop.obj ⟶ B) :
-    algSpecCoordinateEquiv ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).functor.obj A) B
+private theorem pointsEquiv_functor_obj (A : (CommAlgCat.FiniteEtale.{u} K)ᵒᵖ)
+    {B : CommAlgCat.{u} K} (ψ : A.unop.obj ⟶ B) :
+    CommAlgCat.pointsFunctorObjEquivAlgHomOfIso ((isoSpecCoordinateAlg K).app
+        ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).functor.obj A)) B
       ((algSpec (.of K)).map ψ.op ≫ (functorCompιIso K).inv.app A) =
       ψ.hom.comp ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).unitIso.hom.app
         A).unop.hom.hom := by
@@ -139,31 +143,10 @@ private theorem algSpecCoordinateEquiv_functor_obj (A : (CommAlgCat.FiniteEtale.
       (isoSpecCoordinateAlg K).hom.app (G.functor.obj A) =
         (algSpec (.of K)).map ((G.unitIso.hom.app A).unop.hom ≫ ψ).op := by
     rw [h, Category.assoc, Iso.inv_hom_id_app_assoc, op_comp, Functor.map_comp]
-  rw [algSpecCoordinateEquiv_apply, h', ← Equiv.eq_symm_apply,
+  rw [CommAlgCat.pointsFunctorObjEquivAlgHomOfIso_apply, Iso.app_hom, h', ← Equiv.eq_symm_apply,
     AlgebraicGeometry.algSpecHomEquivAlgHom_symm_apply]
   -- Both sides are `algSpec` of the composite of the unit and `ψ`.
   rfl
-
-/-- The points of a finite étale `K`-scheme are the points of its coordinate algebra. The source
-`algSpec` of `N` is `Spec N` with its structure morphism by definition. -/
-private def coordinateEquiv (X : FiniteEtaleScheme (Spec (.of K))) (N : Type u) [CommRing N]
-    [Algebra K N] : AlgPoints X.obj N ≃ (((coordinateAlg K).obj X).unop →ₐ[K] N) :=
-  algSpecCoordinateEquiv X (.of K N)
-
-variable {M N : Type u} [CommRing M] [Algebra K M] [CommRing N] [Algebra K N]
-
-private theorem coordinateEquiv_map (τ : M →ₐ[K] N) (P : AlgPoints X.obj M) :
-    coordinateEquiv X N (specOverMap τ ≫ P) = τ.comp (coordinateEquiv X M P) := by
-  have h : (algSpec (.of K)).map (CommAlgCat.ofHom τ).op = specOverMap τ :=
-    Over.OverMorphism.ext <| by
-      rw [algSpec_map_left_ofAlgHom, specOverMap_left, AlgHom.toRingHom_eq_coe]
-  rw [← h]
-  exact algSpecCoordinateEquiv_map (CommAlgCat.ofHom τ) P
-
-private theorem coordinateEquiv_comp (f : X ⟶ Y) (P : AlgPoints X.obj N) :
-    coordinateEquiv Y N (P ≫ f.hom) =
-      (coordinateEquiv X N P).comp ((coordinateAlg K).map f).unop.hom :=
-  algSpecCoordinateEquiv_comp (B := .of K N) f P
 
 /-- The point of `Spec A` given by a homomorphism `φ : A → N` corresponds to `φ`, up to the unit of
 the anti-equivalence between finite étale algebras and finite étale schemes. -/
@@ -187,7 +170,7 @@ private theorem coordinateEquiv_specOverMap_comp (A : CommAlgCat.FiniteEtale.{u}
     exact congrArg (_ ≫ ·) (eqToHom_trans _ _)
   have h := (coordinateEquiv_comp (t.hom.app (op A)) (P ≫ (t.inv.app (op A)).hom)).trans
     (congrArg (AlgHom.comp · _) ((congrArg _ hP).trans
-      (algSpecCoordinateEquiv_functor_obj (op A) (CommAlgCat.ofHom φ))))
+      (pointsEquiv_functor_obj (op A) (CommAlgCat.ofHom φ))))
   rw [Category.assoc, ← ObjectProperty.FullSubcategory.comp_hom, Iso.inv_hom_id_app,
     ObjectProperty.FullSubcategory.id_hom, Category.comp_id] at h
   exact h
@@ -196,8 +179,6 @@ private theorem coordinateEquiv_smul (σ : N ≃ₐ[K] N) (P : AlgPoints X.obj N
     coordinateEquiv X N (σ • P) = σ • coordinateEquiv X N P := by
   rw [Over.pointGaloisAction_smul_eq_specOverMap_comp, coordinateEquiv_map,
     AlgEquiv.smul_algHom_def]
-
-private instance : (coordinateAlg K).Full := inferInstanceAs (_ ⋙ _).Full
 
 private instance : Algebra.Etale K ((coordinateAlg K).obj X).unop :=
   ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).inverse.obj X).unop.property.2
@@ -226,23 +207,18 @@ theorem specOverMap_comp_bijective [IsSepClosed Ω] (τ : Ω →ₐ[K] M) :
     (coordinateEquiv X Ω).bijective.of_comp_iff]
   exact TauCeti.Algebra.Etale.comp_algHom_bijective K _ τ
 
-variable (K M) in
-/-- The geometric point of `Spec K` given by the extension `M` of `K`. -/
-private abbrev geometricPoint : Spec (.of M) ⟶ Spec (.of K) :=
-  Spec.map (CommRingCat.ofHom (algebraMap K M))
-
 variable (X M) in
 /-- The geometric fibre of a finite étale `K`-scheme at `Spec M` is its set of points in `M`. -/
 private def fiberEquivAlgPoints [IsSepClosed M] :
-    (fiber (geometricPoint K M)).obj X ≃ AlgPoints X.obj M :=
-  ((fiberCompInclIso (geometricPoint K M)).app X).toEquiv
+    (fiber (Spec.algebraMap K M)).obj X ≃ AlgPoints X.obj M :=
+  ((fiberCompInclIso (Spec.algebraMap K M)).app X).toEquiv
 
 variable (M) in
 /-- **Morphisms of finite étale `K`-schemes that agree on points in a separably closed field are
 equal.** -/
 theorem hom_ext_algPoints [IsSepClosed M] {f g : X ⟶ Y}
     (h : ∀ P : AlgPoints X.obj M, P ≫ f.hom = P ≫ g.hom) : f = g := by
-  refine (fiber (geometricPoint K M)).map_injective (ConcreteCategory.hom_ext _ _ fun z ↦ ?_)
+  refine (fiber (Spec.algebraMap K M)).map_injective (ConcreteCategory.hom_ext _ _ fun z ↦ ?_)
   exact (fiberEquivAlgPoints Y M).injective <| (fiberCompInclIso_hom_app_map f z).trans <|
     (h _).trans (fiberCompInclIso_hom_app_map g z).symm
 
@@ -255,7 +231,7 @@ variable (X M) in
 degree.** -/
 theorem natCard_algPoints [IsSepClosed M] (s : Spec (.of K)) :
     Nat.card (AlgPoints X.obj M) = X.obj.hom.finrank s := by
-  rw [Subsingleton.elim s (geometricPoint K M default), ← natCard_fiber_obj,
+  rw [Subsingleton.elim s (Spec.algebraMap K M default), ← natCard_fiber_obj,
     Nat.card_congr (fiberEquivAlgPoints X M)]
 
 /-! ### The Galois set of a finite étale scheme -/
@@ -263,29 +239,6 @@ theorem natCard_algPoints [IsSepClosed M] (s : Spec (.of K)) :
 section IsGalois
 
 variable [IsSepClosed Ω] [IsGalois K Ω]
-
-variable (X Y Ω) in
-/-- **Morphisms of finite étale `K`-schemes are Galois-equivariant maps of points in a separable
-closure** `Ω` of `K`. If `K` is imperfect, then `Ω` is not algebraically closed, and
-`homEquivAlgPoints` does not apply to it. -/
-theorem algPointsMap_bijective_of_isGalois :
-    Function.Bijective fun f : X ⟶ Y ↦ Over.algPointsMap Ω f.hom := by
-  refine ⟨algPointsMap_injective, fun u ↦ ?_⟩
-  let v : (((coordinateAlg K).obj X).unop →ₐ[K] Ω) →[Gal(Ω/K)]
-      (((coordinateAlg K).obj Y).unop →ₐ[K] Ω) :=
-    { toFun φ := coordinateEquiv Y Ω (u ((coordinateEquiv X Ω).symm φ))
-      map_smul' σ φ := by
-        obtain ⟨P, rfl⟩ := (coordinateEquiv X Ω).surjective φ
-        rw [Equiv.symm_apply_apply, ← coordinateEquiv_smul, Equiv.symm_apply_apply, map_smul,
-          coordinateEquiv_smul, id_eq] }
-  obtain ⟨f, hf⟩ := (coordinateAlg K).map_surjective
-    (CommAlgCat.ofHom ((Algebra.Etale.algHomEquivMulActionHom Ω).symm v)).op
-  refine ⟨f, MulActionHom.ext fun P ↦ (coordinateEquiv Y Ω).injective ?_⟩
-  rw [Over.algPointsMap_apply, coordinateEquiv_comp, hf]
-  refine AlgHom.ext fun a ↦ ?_
-  refine (Algebra.Etale.apply_algHomEquivMulActionHom_symm_apply v _ a).trans ?_
-  exact AlgHom.congr_fun (congrArg (fun Q ↦ coordinateEquiv Y Ω (u Q))
-    ((coordinateEquiv X Ω).symm_apply_apply P)) a
 
 variable (X Ω) in
 /-- **The Galois set of a finite étale scheme is its set of points.** For a separable closure `Ω` of
@@ -341,6 +294,25 @@ theorem algPointsEquiv_smul (σ : Gal(Ω/K)) (P : AlgPoints X.obj Ω) :
     algPointsEquiv X Ω (σ • P) = σ • algPointsEquiv X Ω P := by
   rw [algPointsEquiv_apply, algPointsEquiv_apply, coordinateEquiv_smul]
   exact ContAction.fiberFunctor_map_smul _ σ _
+
+variable (X Y Ω) in
+/-- **Morphisms of finite étale `K`-schemes are Galois-equivariant maps of points in a separable
+closure** `Ω` of `K`. If `K` is imperfect, then `Ω` is not algebraically closed, and
+`homEquivAlgPoints` does not apply to it. -/
+theorem algPointsMap_bijective_of_isGalois :
+    Function.Bijective fun f : X ⟶ Y ↦ Over.algPointsMap Ω f.hom := by
+  refine ⟨algPointsMap_injective, fun u ↦ ?_⟩
+  obtain ⟨f, hf⟩ := (galoisEquivalence K Ω).functor.map_surjective <|
+    ContAction.fiberHomEquiv.symm
+      { toFun z := algPointsEquiv Y Ω (u ((algPointsEquiv X Ω).symm z))
+        map_smul' σ z := by
+          obtain ⟨P, rfl⟩ := (algPointsEquiv X Ω).surjective z
+          rw [Equiv.symm_apply_apply, ← algPointsEquiv_smul, Equiv.symm_apply_apply, map_smul,
+            algPointsEquiv_smul, id_eq] }
+  refine ⟨f, MulActionHom.ext fun P ↦ (algPointsEquiv Y Ω).injective ?_⟩
+  rw [Over.algPointsMap_apply, algPointsEquiv_comp, hf,
+    ContAction.fiberFunctor_map_fiberHomEquiv_symm]
+  exact congrArg (fun Q ↦ algPointsEquiv Y Ω (u Q)) ((algPointsEquiv X Ω).symm_apply_apply P)
 
 end IsGalois
 
@@ -434,7 +406,7 @@ variable (M) in
 terminal object, that is, it is `Spec K`. -/
 def isTerminalOfUniqueAlgPoints [IsSepClosed M] [Unique (AlgPoints X.obj M)] :
     Limits.IsTerminal X :=
-  .isTerminalOfObj (fiber (geometricPoint K M) ⋙ FintypeCat.incl) X <|
+  .isTerminalOfObj (fiber (Spec.algebraMap K M) ⋙ FintypeCat.incl) X <|
     (Limits.Types.isTerminalEquivUnique _).symm (fiberEquivAlgPoints X M).unique
 
 end
