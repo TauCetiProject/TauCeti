@@ -36,12 +36,6 @@ open MeasureTheory ProbabilityTheory Real Set Filter Topology
 
 namespace TauCeti.Probability
 
-private theorem stripMass_mem_Ioo {a : ℝ} (ha : 0 < a) :
-    2 * cdf (gaussianReal 0 1) a - 1 ∈ Ioo (0 : ℝ) 1 := by
-  have h := strictMono_cdf_gaussianReal 0 one_ne_zero ha
-  rw [cdf_gaussianReal_self 0 one_ne_zero] at h
-  constructor <;> linarith [cdf_gaussianReal_lt_one 0 one_ne_zero a]
-
 /-- The derivative of the half-space threshold with respect to the half-width of the
 equal-mass centered strip is the ratio of their Gaussian perimeters. -/
 theorem hasDerivAt_quantile_two_mul_cdf_sub_one {a : ℝ} (ha : 0 < a) :
@@ -49,7 +43,8 @@ theorem hasDerivAt_quantile_two_mul_cdf_sub_one {a : ℝ} (ha : 0 < a) :
       (2 * gaussianPDFReal 0 1 a /
       gaussianPDFReal 0 1 ((gaussianReal 0 1).quantile (2 * cdf (gaussianReal 0 1) a - 1))) a := by
   rw [← inv_mul_eq_div]
-  exact (hasDerivAt_quantile_gaussianReal 0 1 (stripMass_mem_Ioo ha)).comp a
+  exact (hasDerivAt_quantile_gaussianReal 0 1
+    (two_mul_cdf_gaussianReal_sub_one_mem_Ioo one_ne_zero ha)).comp a
     (((hasDerivAt_cdf_gaussianReal 0 one_ne_zero a).const_mul 2).sub_const 1)
 
 /-- The half-space threshold matching the mass of a centered Gaussian strip is strictly
@@ -64,7 +59,8 @@ theorem strictConcaveOn_quantile_two_mul_cdf_sub_one :
   let q (x : ℝ) := (gaussianReal 0 1).quantile (2 * cdf (gaussianReal 0 1) x - 1)
   have he (x : ℝ) (hx : 0 < x) : cdf (gaussianReal 0 1) (q x) =
       2 * cdf (gaussianReal 0 1) x - 1 :=
-    cdf_quantile_gaussianReal 0 one_ne_zero (stripMass_mem_Ioo hx)
+    cdf_quantile_gaussianReal 0 one_ne_zero
+      (two_mul_cdf_gaussianReal_sub_one_mem_Ioo one_ne_zero hx)
   have hq : q a < q b := (strictMono_cdf_gaussianReal 0 one_ne_zero).lt_iff_lt.mp (by
     rw [he a ha, he b hb]
     linarith [strictMono_cdf_gaussianReal 0 one_ne_zero hab])
@@ -100,7 +96,8 @@ theorem forall_two_mul_cdf_mul_sub_one_lt_cdf_add_iff {a q w : ℝ}
       2 * cdf (gaussianReal 0 1) (t * a) - 1 < cdf (gaussianReal 0 1) (q + (t - 1) * w) ↔
         slope Q a (t * a) < w / a := by
     have hta : a < t * a := lt_mul_of_one_lt_left ha ht
-    rw [← cdf_quantile_gaussianReal 0 one_ne_zero (stripMass_mem_Ioo (ha.trans hta)),
+    rw [← cdf_quantile_gaussianReal 0 one_ne_zero
+        (two_mul_cdf_gaussianReal_sub_one_mem_Ioo one_ne_zero (ha.trans hta)),
       (strictMono_cdf_gaussianReal 0 one_ne_zero).lt_iff_lt, slope_def_field, he,
       div_lt_div_iff₀ (sub_pos.mpr hta) ha]
     unfold Q
@@ -130,7 +127,8 @@ theorem two_mul_mul_gaussianPDFReal_lt_mul_gaussianIsoperimetricProfile {a w : �
       w * gaussianIsoperimetricProfile (2 * cdf (gaussianReal 0 1) a - 1) := by
   let q := (gaussianReal 0 1).quantile (2 * cdf (gaussianReal 0 1) a - 1)
   have hq : cdf (gaussianReal 0 1) q = 2 * cdf (gaussianReal 0 1) a - 1 :=
-    cdf_quantile_gaussianReal 0 one_ne_zero (stripMass_mem_Ioo ha)
+    cdf_quantile_gaussianReal 0 one_ne_zero
+      (two_mul_cdf_gaussianReal_sub_one_mem_Ioo one_ne_zero ha)
   have hgap := sq_mul_four_mul_exp_sub_one_lt_log_four_of_half_tail
     (p := a) (q := q) (by linarith)
   rw [← hq, gaussianIsoperimetricProfile_cdf]
