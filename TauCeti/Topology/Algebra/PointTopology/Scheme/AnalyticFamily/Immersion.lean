@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Jet
+import TauCeti.Algebra.TrivSqZeroExt.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 
 /-!
 # Families of points constant to first order, and analytic immersions
@@ -20,7 +23,10 @@ it is analytic at `w` and constant to first order at `w` only in the direction `
 
 The directions in which a family is constant to first order form a subspace, and constancy to
 first order obeys the chain rule of jets, for morphisms of schemes and, for families analytic at
-the image of the parameter, for maps of parameter spaces differentiable at the parameter.
+the image of the parameter, for maps of parameter spaces differentiable at the parameter. A
+formally unramified morphism, such as a closed immersion, neither creates nor destroys directions
+of constancy to first order: two `𝕜[ε]`-points with the same reduction and the same image under it
+are equal.
 
 ## Main definitions
 
@@ -53,6 +59,9 @@ the image of the parameter, for maps of parameter spaces differentiable at the p
   `TauCeti.SchemePointTopology.IsAnalyticImmersionAt.comp`: a family analytic at `w` whose image
   under a morphism is an immersion at `w` is an immersion at `w`, and immersions compose with maps
   of parameter spaces analytic at the parameter with injective derivative there.
+* `TauCeti.SchemePointTopology.isFirstOrderConstAt_map_iff`,
+  `TauCeti.SchemePointTopology.isAnalyticImmersionAt_map_iff`: for an analytic family, constancy to
+  first order and being an analytic immersion are unchanged by formally unramified morphisms.
 
 ## References
 
@@ -65,6 +74,8 @@ the image of the parameter, for maps of parameter spaces differentiable at the p
   `src/Lib/Shimura/IntegralModel/TowerExistence.lean` of the Riemann Hypothesis project of the Lean
   community (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit
   `bc0e48a9c6`), which descends from grh-lean (https://github.com/lsernau/grh-lean).
+* A. Grothendieck, *Éléments de géométrie algébrique* IV₄, §17.1, for the infinitesimal lifting
+  definition of formally unramified morphisms.
 -/
 
 public section
@@ -255,5 +266,40 @@ theorem comp {Q : Type*} [NormedAddCommGroup Q] [NormedSpace 𝕜 Q] {c : Q → 
     h.eq_zero ((isFirstOrderConstAt_comp_iff h.1 hc.differentiableAt.hasFDerivAt).1 hu)⟩
 
 end IsAnalyticImmersionAt
+
+/-! ### Formally unramified morphisms -/
+
+/-- **Formally unramified morphisms reflect constancy to first order.** Let `φ` be a family of
+points analytic at `w` and `g` a formally unramified morphism, for instance an immersion. The image
+of `φ` under `g` is constant to first order at `w` in the direction `v` exactly when `φ` is. -/
+theorem isFirstOrderConstAt_map_iff {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of k)}
+    (hφ : IsAnalyticFamilyAt φ w) (g : X ⟶ Y) (hg : g ≫ fY = f) [FormallyUnramified g] :
+    IsFirstOrderConstAt (fun z ↦ map g hg (φ z)) w v ↔ IsFirstOrderConstAt φ w v := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map g hg⟩
+  -- the jet of `φ` and the constant point `φ w` agree modulo `ε`, and have the same image in `Y`
+  obtain ⟨x, hx⟩ := hφ.exists_isJet v
+  have hgx := (hx.map g hg).unique (isFirstOrderConstAt_iff_isJet.1 h)
+  rw [← map_mapAlgHom] at hgx
+  have hred : mapAlgHom (fstHom k 𝕜 𝕜) x =
+      mapAlgHom (fstHom k 𝕜 𝕜) (mapAlgHom (inlAlgHom k 𝕜 𝕜) (φ w)) := by
+    rw [hx.mapAlgHom_fstHom, mapAlgHom_mapAlgHom, fstHom_comp_inlAlgHom, mapAlgHom_id]
+  -- so they are equal, as `g` is formally unramified
+  have : TauCeti.AlgebraicGeometry.IsFirstOrderThickening
+      (Spec.map (CommRingCat.ofHom (fstHom k 𝕜 𝕜).toRingHom)) :=
+    TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_fstHom
+  have hxw : x = mapAlgHom (inlAlgHom k 𝕜 𝕜) (φ w) :=
+    Subtype.ext <| FormallyUnramified.hom_ext _
+      (TauCeti.AlgebraicGeometry.IsFirstOrderThickening.isNilpotent_ker _) g
+      (by simpa only [mapAlgHom_val] using congrArg Subtype.val hred)
+      (by simpa only [map_val] using congrArg Subtype.val hgx)
+  exact isFirstOrderConstAt_iff_isJet.2 (hxw ▸ hx)
+
+/-- **Formally unramified morphisms preserve and reflect analytic immersions.** The image of a
+family of points analytic at `w` under a formally unramified morphism, for instance an immersion of
+schemes, is an analytic immersion at `w` exactly when the family is. -/
+theorem isAnalyticImmersionAt_map_iff {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of k)}
+    (hφ : IsAnalyticFamilyAt φ w) (g : X ⟶ Y) (hg : g ≫ fY = f) [FormallyUnramified g] :
+    IsAnalyticImmersionAt (fun z ↦ map g hg (φ z)) w ↔ IsAnalyticImmersionAt φ w := by
+  simp only [isAnalyticImmersionAt_iff, isFirstOrderConstAt_map_iff hφ g hg, hφ, hφ.map g hg]
 
 end TauCeti.SchemePointTopology

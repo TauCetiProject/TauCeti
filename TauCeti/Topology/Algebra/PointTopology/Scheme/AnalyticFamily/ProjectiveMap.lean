@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Polynomial
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.SectionValue
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Subscheme
+public import TauCeti.Topology.Algebra.PointTopology.Scheme.Projective.Space
 
 /-!
 # Analytic families of points from analytic homogeneous coordinates
@@ -21,11 +22,16 @@ which the ratios of the homogeneous coordinates of an analytic family are analyt
 the functions on a chart at points with given coordinates are computed in
 `TauCeti/AlgebraicGeometry/LineBundle/ProjectiveMap/SectionValue.lean`.
 
+For projective space `Proj (Sym (ι → 𝕜))` itself the criterion is stated with the points
+`TauCeti.SchemePointTopology.projPoint v` given by coordinate vectors `v`.
+
 ## Main results
 
 * `TauCeti.SchemePointTopology.isAnalyticFamilyAt_of_isHomogeneousCoordinates`: a family of
   points with analytic homogeneous coordinates for an embedding into projective space is
   analytic.
+* `TauCeti.SchemePointTopology.isAnalyticFamilyAt_of_eventually_eq_projPoint`: a family of points
+  `projPoint (v z)` of projective space with `v` analytic is analytic.
 
 ## References
 
@@ -89,5 +95,54 @@ theorem isAnalyticFamilyAt_of_isHomogeneousCoordinates
   filter_upwards [hv, (hva i).continuousAt.eventually_ne hwi] with z hvz hz
   simpa only [map_val, Pi.div_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
     (sectionValue_projectiveMap_awayToSection_aeval hs (φ z).property hvz hz p).symm
+
+section ProjPoint
+
+open HomogeneousLocalization TauCeti.SymmetricAlgebra
+
+variable {K : Type u} [NontriviallyNormedField K] {ι : Type u} [Fintype ι]
+  {P : Type*} [NormedAddCommGroup P] [NormedSpace K P] {w : P} {v : P → ι → K}
+
+/-- A polynomial evaluated at coordinates depending analytically on a parameter is analytic in the
+parameter. -/
+theorem analyticAt_projEval (hv : AnalyticAt K v w) (s : _root_.SymmetricAlgebra K (ι → K)) :
+    AnalyticAt K (fun z ↦ projEval (v z) s) w := by
+  induction s using _root_.SymmetricAlgebra.induction with
+  | algebraMap r => simpa only [AlgHom.commutes] using analyticAt_const
+  | ι m =>
+    simp only [projEval_ι]
+    exact Finset.analyticAt_fun_sum _ fun i _ ↦ analyticAt_const.mul (analyticAt_pi_iff.1 hv i)
+  | mul a b ha hb => simpa only [map_mul] using ha.fun_mul hb
+  | add a b ha hb => simpa only [map_add] using ha.fun_add hb
+
+/-- **Points with analytic homogeneous coordinates.** A family of points of projective space which,
+near `w`, has homogeneous coordinates `v z` depending analytically on `z` is analytic at `w`. -/
+theorem isAnalyticFamilyAt_of_eventually_eq_projPoint
+    {φ : P → Points (R := K) (projToSpec K (ι → K))} (hv : AnalyticAt K v w)
+    (hφ : ∀ᶠ z in 𝓝 w, ∃ hz : v z ≠ 0, φ z = projPoint (v z) hz) : IsAnalyticFamilyAt φ w := by
+  classical
+  obtain ⟨k, hk : v w k ≠ 0⟩ := Function.ne_iff.mp hφ.self_of_nhds.1
+  have hvk : AnalyticAt K (fun z ↦ v z k) w := analyticAt_pi_iff.1 hv k
+  let A := Away (SymmetricAlgebra.homogeneousSubmodule K (ι → K)) (projCoord K k)
+  -- the evaluation on the chart, extended by a constant to the parameters with `v z k = 0`
+  let a (z : P) : A →ₐ[K] K :=
+    if hz : v z k ≠ 0 then projChartEval (v z) (IsUnit.mk0 _ hz)
+    else projChartEval (v w) (IsUnit.mk0 _ hk)
+  have haz (z : P) (hz : v z k ≠ 0) : a z = projChartEval (v z) (IsUnit.mk0 _ hz) :=
+    dite_eq_left hz
+  have ha : IsAnalyticFamilyAt (f := Spec.algebraMap K A)
+      (fun z ↦ Spec.homEquivAlgHom.symm (a z)) w := by
+    refine isAnalyticFamilyAt_homEquivAlgHom_symm_iff.2 fun t ↦ ?_
+    obtain ⟨n, b, hb, rfl⟩ := Away.mk_surjective _ (projCoord_mem k) t
+    refine ((analyticAt_projEval hv b).div (hvk.pow n) (pow_ne_zero n hk)).congr ?_
+    filter_upwards [hvk.continuousAt.eventually_ne hk] with z hz
+    rw [Pi.div_apply, Pi.pow_apply, haz z hz, div_eq_mul_inv, ← Ring.inverse_eq_inv]
+    exact (projChartEval_awayMk (v z) (IsUnit.mk0 _ hz) hb).symm
+  refine (ha.map _ (awayι_projCoord_projToSpec k)).congr ?_
+  filter_upwards [hφ, hvk.continuousAt.eventually_ne hk] with z ⟨hz, h⟩ hzk
+  rw [h, projPoint_eq_chartPoint hzk, chartPoint_eq_map_comp_homEquivAlgHom_symm,
+    Function.comp_apply, haz z hzk]
+
+end ProjPoint
 
 end TauCeti.SchemePointTopology

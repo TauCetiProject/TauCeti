@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 
 /-!
@@ -22,6 +23,10 @@ along `j.toImage : X ⟶ V(I)`, which is an isomorphism because `j` is a closed 
 `Spec (Γ(Z, U) ⧸ I(U)) ⟶ Spec Γ(Z, U)` followed by the open immersion `U.fromSpec` into `Z`
 (`affineChart_comp`), and its image is `j⁻¹ U` (`mem_range_affineChart_iff`).
 
+More generally the base change of a closed immersion along any morphism from an affine scheme
+`Spec A` is `Spec B ⟶ Spec A` for a quotient `B` of `A`. This is stated for schemes and algebras
+over a base ring `k`.
+
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.affineChart j U`: the open immersion
@@ -30,11 +35,14 @@ along `j.toImage : X ⟶ V(I)`, which is an isomorphism because `j` is a closed 
   followed by `U.fromSpec`.
 * `AlgebraicGeometry.Scheme.Hom.mem_range_affineChart_iff`, `opensRange_affineChart`: its image is
   the preimage of `U`.
+* `AlgebraicGeometry.IsClosedImmersion.exists_isPullback_specMap`: the base change of a closed
+  immersion along a morphism `Spec A ⟶ Z` over `Spec k` is the spectrum of a surjective map of
+  `k`-algebras.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory CategoryTheory.Limits
 
 universe u
 
@@ -85,3 +93,38 @@ theorem mem_range_affineChart_iff {x : X} : x ∈ Set.range (j.affineChart U) �
     Scheme.Hom.mem_preimage]
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.IsClosedImmersion
+
+/-- **Base change of a closed immersion to an affine scheme.** The base change of a closed immersion
+`g : X ⟶ Y` of schemes over `Spec k` along a morphism `i : Spec A ⟶ Y` over `Spec k`, for a
+`k`-algebra `A`, is the spectrum of a surjective map `φ : A → B` of `k`-algebras. -/
+theorem exists_isPullback_specMap {k : Type u} [CommRing k] {X Y : Scheme.{u}} (g : X ⟶ Y)
+    [IsClosedImmersion g] {f : Y ⟶ Spec (.of k)} {A : CommAlgCat.{u} k} {i : Spec (.of A) ⟶ Y}
+    (hi : i ≫ f = Spec.algebraMap k A) :
+    ∃ (B : CommAlgCat.{u} k) (j : Spec (.of B) ⟶ X) (φ : A →ₐ[k] B),
+      j ≫ g ≫ f = Spec.algebraMap k B ∧ Function.Surjective φ ∧
+        IsPullback j (Spec.map (CommRingCat.ofHom φ.toRingHom)) g i := by
+  let P := pullback g i
+  let q : P ⟶ Spec (.of A) := pullback.snd g i
+  obtain ⟨I, e, he⟩ := IsClosedImmersion.Spec_iff.mp (inferInstance : IsClosedImmersion q)
+  let B := CommAlgCat.of k (A ⧸ I)
+  let φ : A →ₐ[k] B := Ideal.Quotient.mkₐ k I
+  let j : Spec (.of B) ⟶ X := e.inv ≫ pullback.fst g i
+  have he' : pullback.snd g i = e.hom ≫ Spec.map (CommRingCat.ofHom φ.toRingHom) := by
+    simpa only [q, φ, Ideal.Quotient.mkₐ_toRingHom] using he
+  have hcomm : j ≫ g = Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ i := by
+    rw [Category.assoc, pullback.condition, he']
+    simp only [Category.assoc, Iso.inv_hom_id_assoc]
+  have hj : j ≫ g ≫ f = Spec.algebraMap k B := by
+    rw [← Category.assoc, hcomm, Category.assoc, hi, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    exact congrArg (fun r ↦ Spec.map (CommRingCat.ofHom r)) φ.comp_algebraMap
+  have hpb : IsPullback j (Spec.map (CommRingCat.ofHom φ.toRingHom)) g i := by
+    have h := IsPullback.of_hasPullback g i
+    exact h.of_iso' e.symm (Iso.refl _) (Iso.refl _) (Iso.refl _)
+      (by simp only [Iso.symm_hom, Iso.refl_hom, Category.comp_id]; rfl)
+      (by simp only [Iso.symm_hom, Iso.refl_hom, Category.comp_id, he',
+        Iso.inv_hom_id_assoc]) (by simp) (by simp)
+  exact ⟨B, j, φ, hj, Ideal.Quotient.mk_surjective, hpb⟩
+
+end AlgebraicGeometry.IsClosedImmersion
