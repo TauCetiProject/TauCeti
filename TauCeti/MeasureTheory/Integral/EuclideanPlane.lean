@@ -47,14 +47,6 @@ theorem TauCeti.integrableOn_smul_comp_smul_circleSphereHomeomorph_iff :
   rw [← e, ← integrableOn_comp_complexPolarCoord_symm_iff, polarCoord_target]
   simp only [Function.comp_apply, orthonormalBasisOneI_repr_polarCoord_symm]
 
-/-- The point of the plane with polar coordinates `(r, θ)`, as the image of the point of `ℂ` with
-the same polar coordinates. -/
-private theorem orthonormalBasisOneI_repr_circleMap (r θ : ℝ) :
-    Complex.orthonormalBasisOneI.repr (circleMap 0 r θ) =
-      r • (TauCeti.circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2)) := by
-  rw [← TauCeti.add_polarCoord_symm_eq_circleMap 0 (r, θ), zero_add,
-    TauCeti.orthonormalBasisOneI_repr_polarCoord_symm]
-
 /-- **Polar integration on the Euclidean plane.** The integral of an integrable function is
 `∫₀^∞ r ∫_{-π}^{π} f(r e(θ)) dθ dr`, with `e(θ) = (cos θ, sin θ)`. -/
 theorem MeasureTheory.Integrable.integral_eq_integral_circleSphereHomeomorph
@@ -65,7 +57,7 @@ theorem MeasureTheory.Integrable.integral_eq_integral_circleSphereHomeomorph
   have he := e.toHomeomorph.measurableEmbedding
   have hfe : Integrable (fun z ↦ f (e z)) := (e.measurePreserving.integrable_comp_emb he).2 hf
   rw [← e.measurePreserving.integral_comp he, hfe.integral_eq_integral_circleMap 0]
-  simp only [e, orthonormalBasisOneI_repr_circleMap]
+  simp only [e, TauCeti.orthonormalBasisOneI_repr_circleMap]
 
 /-- **Polar coordinates about `x`** for the kernel `|x - y|⁻¹`, which cancels the Jacobian: the
 potential at `x` of a density `f` on the plane is the integral over the directions of the integrals
@@ -88,6 +80,6 @@ theorem Measurable.lintegral_mul_edist_rpow_neg_one_eq_setLIntegral_ray
       ENNReal.ofReal r := by
     rw [edist_dist, dist_self_add_right, norm_smul, norm_eq_of_mem_sphere, mul_one,
       Real.norm_of_nonneg hr.le]
-  simp only [e, orthonormalBasisOneI_repr_circleMap, hd]
+  simp only [e, TauCeti.orthonormalBasisOneI_repr_circleMap, hd]
   rw [ENNReal.rpow_neg_one, mul_left_comm, ENNReal.mul_inv_cancel hr0 ENNReal.ofReal_ne_top,
     mul_one]

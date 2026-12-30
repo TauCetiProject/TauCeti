@@ -162,8 +162,9 @@ private theorem exists_planeLineProj_eq_dist_eq (θ : ℝ) (c : EuclideanSpace �
 of its centre. -/
 theorem image_planeLineProj_closedBall (θ : ℝ) (c : EuclideanSpace ℝ (Fin 2)) (r : ℝ) :
     planeLineProj θ '' Metric.closedBall c r = Metric.closedBall (planeLineProj θ c) r := by
-  refine Subset.antisymm (image_subset_iff.2 fun x hx => ?_) fun t ht => ?_
-  · exact ((lipschitzWith_planeLineProj θ).dist_le_mul x c).trans (by simpa using hx)
+  refine Subset.antisymm ?_ fun t ht => ?_
+  · simpa only [NNReal.coe_one, one_mul] using
+      ((lipschitzWith_planeLineProj θ).mapsTo_closedBall c r).image_subset
   · obtain ⟨x, rfl, hd⟩ := exists_planeLineProj_eq_dist_eq θ c t
     exact mem_image_of_mem _ (hd.trans_le ht)
 
@@ -171,8 +172,9 @@ theorem image_planeLineProj_closedBall (θ : ℝ) (c : EuclideanSpace ℝ (Fin 2
 its centre. -/
 theorem image_planeLineProj_ball (θ : ℝ) (c : EuclideanSpace ℝ (Fin 2)) (r : ℝ) :
     planeLineProj θ '' Metric.ball c r = Metric.ball (planeLineProj θ c) r := by
-  refine Subset.antisymm (image_subset_iff.2 fun x hx => ?_) fun t ht => ?_
-  · exact ((lipschitzWith_planeLineProj θ).dist_le_mul x c).trans_lt (by simpa using hx)
+  refine Subset.antisymm ?_ fun t ht => ?_
+  · simpa only [NNReal.coe_one, one_mul] using
+      ((lipschitzWith_planeLineProj θ).mapsTo_ball one_ne_zero c r).image_subset
   · obtain ⟨x, rfl, hd⟩ := exists_planeLineProj_eq_dist_eq θ c t
     exact mem_image_of_mem _ (hd.trans_lt ht)
 

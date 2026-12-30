@@ -81,12 +81,9 @@ theorem le_dimH_of_capacity_ne_zero {X : Type*} [EMetricSpace X] [MeasurableSpac
     [BorelSpace X] {s : ℝ} {A : Set X} (h : capacity s A ≠ 0) : ENNReal.ofReal s ≤ dimH A := by
   rcases le_or_gt s 0 with hs | hs
   · simp [ENNReal.ofReal_of_nonpos hs]
-  obtain ⟨μ, hμ, hμA, hμE⟩ := capacity_ne_zero_iff.1 h
-  -- `μ` is a probability measure giving `Aᶜ` measure zero, so it charges `A`
-  have hA : μ A ≠ 0 := by
-    rw [measure_of_measure_compl_eq_zero hμA, measure_univ]
-    exact one_ne_zero
-  exact le_dimH_of_energy_ne_top hA hs (by rw [← energy_def]; exact hμE.ne)
+  refine le_dimH_of_hausdorffMeasure_eq_top ?_
+  rw [Real.coe_toNNReal _ hs.le]
+  exact of_not_not fun hA => h (capacity_eq_zero_of_hausdorffMeasure_ne_top hs hA)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {K : Set E}

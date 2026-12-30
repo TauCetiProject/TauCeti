@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SumIntegralComparisons
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Integrals against the square root of a quadratic between its roots
@@ -325,14 +326,15 @@ theorem lintegral_ofReal_two_mul_sqrt_sub_sq_sq (b s : ℝ) :
     (fun x => ENNReal.ofReal (2 * √(r ^ 2 - x ^ 2)) ^ 2) b]
   have h (x : ℝ) : ENNReal.ofReal (2 * √(r ^ 2 - x ^ 2)) ^ 2 =
       (Ioc (-r) r).indicator (fun x => ENNReal.ofReal (4 * (r ^ 2 - x ^ 2))) x := by
-    rw [← ENNReal.ofReal_pow (by positivity), mul_pow]
-    by_cases hx : x ∈ Ioc (-r) r
-    · rw [indicator_of_mem hx, sq_sqrt (by nlinarith [hx.1, hx.2])]
+    have h4 : ENNReal.ofReal (2 * √(r ^ 2 - x ^ 2)) ^ 2 = ENNReal.ofReal (4 * (r ^ 2 - x ^ 2)) := by
+      rw [ENNReal.ofReal_mul zero_le_two, mul_pow, ENNReal.ofReal_sqrt_sq,
+        ← ENNReal.ofReal_pow zero_le_two, ← ENNReal.ofReal_mul (by positivity)]
       norm_num
-    · have : r ^ 2 - x ^ 2 ≤ 0 := by
-        by_contra h
-        exact hx ⟨by nlinarith, by nlinarith⟩
-      simp [indicator_of_notMem hx, sqrt_eq_zero_of_nonpos this]
+    rw [h4, eq_comm, indicator_apply_eq_self]
+    intro hx
+    refine ENNReal.ofReal_of_nonpos ?_
+    by_contra h
+    exact hx ⟨by nlinarith, by nlinarith⟩
   simp only [h]
   rw [lintegral_indicator measurableSet_Ioc, ← ofReal_integral_eq_lintegral_ofReal,
     ← intervalIntegral.integral_of_le (by linarith)]

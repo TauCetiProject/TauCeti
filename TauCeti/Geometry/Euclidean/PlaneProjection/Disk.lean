@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Geometry.Euclidean.PlaneProjection.Radon
 import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
 import TauCeti.Geometry.Euclidean.PlaneProjection.Length
 
@@ -103,17 +104,13 @@ private theorem planeRadon_diskDensity (c : EuclideanSpace ℝ (Fin 2)) {r : ℝ
 `1`-energy is the `1`-capacity of the disk; for `r ≤ 0` it is `0`. -/
 noncomputable def diskEquilibriumMeasure (c : EuclideanSpace ℝ (Fin 2)) (r : ℝ) :
     Measure (EuclideanSpace ℝ (Fin 2)) :=
-  volume.withDensity fun x => ENNReal.ofReal (2 * π * r * √(r ^ 2 - dist x c ^ 2))⁻¹
+  volume.withDensity (diskDensity c r)
 
 theorem diskEquilibriumMeasure_def (c : EuclideanSpace ℝ (Fin 2)) (r : ℝ) :
     diskEquilibriumMeasure c r =
       volume.withDensity fun x => ENNReal.ofReal (2 * π * r * √(r ^ 2 - dist x c ^ 2))⁻¹ := by
-  rw [diskEquilibriumMeasure]
-
-private theorem diskEquilibriumMeasure_eq_withDensity_diskDensity (c : EuclideanSpace ℝ (Fin 2))
-    (r : ℝ) : diskEquilibriumMeasure c r = volume.withDensity (diskDensity c r) := by
-  unfold diskDensity
-  exact diskEquilibriumMeasure_def c r
+  unfold diskEquilibriumMeasure diskDensity
+  rfl
 
 /-- For `r ≤ 0` the disk of radius `r` is a point or empty, and the measure is `0`. -/
 @[simp]
@@ -137,7 +134,7 @@ theorem map_planeLineProj_diskEquilibriumMeasure (c : EuclideanSpace ℝ (Fin 2)
   have h : planeRadon (diskDensity c r) θ =
       (ball (planeLineProj θ c) r).indicator fun _ => ENNReal.ofReal (2 * r)⁻¹ :=
     funext (planeRadon_diskDensity c hr θ)
-  rw [diskEquilibriumMeasure_eq_withDensity_diskDensity,
+  rw [diskEquilibriumMeasure,
     (measurable_diskDensity c r).aemeasurable.map_planeLineProj_withDensity, h,
     withDensity_indicator measurableSet_ball, withDensity_const, ProbabilityTheory.cond,
     Real.volume_ball, ENNReal.ofReal_inv_of_pos (by positivity)]
@@ -180,16 +177,13 @@ theorem lintegral_edist_rpow_neg_one_diskEquilibriumMeasure {c x : EuclideanSpac
     obtain ⟨φ, hφ⟩ := exists_planeLineProj_eq_norm_mul_cos (x - c)
     filter_upwards [(measurePreserving_sub_right volume φ).quasiMeasurePreserving.ae
       (Real.ae_sin_ne 0)] with θ hsin
-    have hcos : |Real.cos (θ - φ)| < 1 := by
-      rw [← sq_lt_one_iff_abs_lt_one, Real.cos_sq']
-      linarith [sq_pos_of_ne_zero hsin]
     rw [mem_ball, Real.dist_eq, ← map_sub, hφ, abs_mul, abs_norm, ← dist_eq_norm]
     exact (mul_le_mul_of_nonneg_right (mem_closedBall.1 hx) (abs_nonneg _)).trans_lt
-      (mul_lt_of_lt_one_right hr hcos)
+      (mul_lt_of_lt_one_right hr (abs_cos_lt_one_of_sin_ne_zero hsin))
   have hm := measurable_diskDensity c r
   calc ∫⁻ y, edist x y ^ (-1 : ℝ) ∂diskEquilibriumMeasure c r
       = ∫⁻ y, diskDensity c r y * edist x y ^ (-1 : ℝ) := by
-        rw [diskEquilibriumMeasure_eq_withDensity_diskDensity]
+        rw [diskEquilibriumMeasure]
         exact lintegral_withDensity_eq_lintegral_mul _ hm (by fun_prop)
     _ = ∫⁻ _ in Ico 0 π, ENNReal.ofReal (2 * r)⁻¹ := by
         rw [hm.lintegral_mul_edist_rpow_neg_one]
@@ -208,7 +202,8 @@ theorem energy_one_diskEquilibriumMeasure (c : EuclideanSpace ℝ (Fin 2)) (r : 
   · rw [diskEquilibriumMeasure_of_nonpos c hr, energy_zero_measure,
       ENNReal.ofReal_of_nonpos (div_nonpos_of_nonneg_of_nonpos Real.pi_pos.le (by linarith))]
   have := isProbabilityMeasure_diskEquilibriumMeasure c hr
-  have h : ∀ᵐ x ∂diskEquilibriumMeasure c r, x ∈ ball c r := diskEquilibriumMeasure_compl_ball c r
+  have h : ∀ᵐ x ∂diskEquilibriumMeasure c r, x ∈ ball c r :=
+    mem_ae_iff.2 (diskEquilibriumMeasure_compl_ball c r)
   rw [energy_def, lintegral_congr_ae (h.mono fun x hx =>
     lintegral_edist_rpow_neg_one_diskEquilibriumMeasure (ball_subset_closedBall hx)),
     lintegral_const, measure_univ, mul_one]
