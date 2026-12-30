@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Pseudocharacter.Substitution
-public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ExcursionFamily
+public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ExcursionFamily.Basic
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.PointInvariants
 
 /-!
