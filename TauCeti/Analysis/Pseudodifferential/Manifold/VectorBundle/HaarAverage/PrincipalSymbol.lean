@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.HaarAverage
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Classical
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Action
@@ -15,12 +15,12 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 /-!
 # The principal symbol of an average of operators between bundles
 
-Let `M` be a compact manifold modelled on `ℝⁿ`, `n ≠ 0`, and `E`, `F` smooth complex vector bundles
-of finite rank over `M`. Let `G` be a compact boundaryless manifold with a group structure, for
-instance a compact Lie group, acting on `M` by diffeomorphisms `ρ g` with `(g, x) ↦ (ρ g)⁻¹ x`
-smooth, and let `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}` be fibre maps
-that are smooth in trivializations jointly in `g` and the base point. They move an operator
-`P : Γ(E) → Γ(F)` to
+Let `M` be a manifold modelled on `ℝⁿ`, `n ≠ 0`, not necessarily compact, and `E`, `F` smooth
+complex vector bundles of finite rank over `M`. Let `G` be a compact boundaryless manifold with a
+group structure, for instance a compact Lie group, acting on `M` by diffeomorphisms `ρ g` with
+`(g, x) ↦ (ρ g)⁻¹ x` smooth, and let `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and
+`Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}` be fibre maps that are smooth in trivializations jointly in `g` and
+the base point. They move an operator `P : Γ(E) → Γ(F)` to
 
 `(g • P) s (x) = Φ_g(x) (P (σ_g s) ((ρ g)⁻¹ x))`,
 
@@ -31,9 +31,10 @@ of `P` when `φ (Q s x) = ∫ φ ((g • P) s x) dν(g)` for every smooth sectio
 linear functional `φ` on `F_x`. When `Φ` and `Ψ` come from an action of `G` on the bundles and `ν`
 is a Haar measure, this is the Haar average of `P`; its equivariance is not proved here.
 
-This file shows that the average of a classical pseudodifferential operator `P` of order `m` is
-classical of order `m`, and that its principal symbol is the average of the principal symbol of
-`P` moved by the action of `G` on the cotangent bundle and on the fibres:
+The average of a classical pseudodifferential operator `P` of order `m` is classical of order `m`
+(`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral`). This file
+shows that its principal symbol is the average of the principal symbol of `P` moved by the action
+of `G` on the cotangent bundle and on the fibres:
 
 `σ_m(Q)(x, ξ) = ∫ Φ_g(x) ∘ σ_m(P)((ρ g)⁻¹ x, ξ ∘ dρ_g) ∘ Ψ_g(x) dν(g)`,
 
@@ -43,20 +44,19 @@ invariant principal symbol only by an operator of order `m - 1`: if `σ_m(P)` is
 `σ_m(Q) = ν(G) σ_m(P)` and `Q - ν(G) P` has order `m - 1`. These are the bundle forms of the scalar
 statements, in the namespace `TauCeti`,
 `integrable_and_classicalPrincipalSymbol_eq_integral_mul_of_forall_apply_eq_integral` and
-`sub_smul_mem_classicalPseudodifferentialOperators_of_apply_eq_integral_pushforwardOperator`.
-For finite groups, where the average is a finite sum, the corresponding statements are in
+`sub_smul_mem_classicalPseudodifferentialOperators_of_apply_eq_integral_pushforwardOperator`. For
+finite groups, where the average is a finite sum, the corresponding statements are in
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Averaging`. Over a compact group, an
 average `Q` of a classical operator between bundles, to which these results apply, exists by
-`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral`; the
-average of an operator of order `-∞` is constructed in
-`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage`.
+`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral`.
+Averages of operators of order `-∞` are treated in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Smoothing`.
 
 ## Main results
 
-* `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral`: the
-  average of a classical pseudodifferential operator of order `m` is one.
 * `integrable_and_apply_sectionClassicalPrincipalSymbol_eq_integral_of_forall_apply_eq_integral`,
-  in the namespace `TauCeti`: its principal symbol is the average of the moved principal symbols.
+  in the namespace `TauCeti`: the principal symbol of the average of a classical pseudodifferential
+  operator is the average of the moved principal symbols.
 * `TauCeti.sectionClassicalPrincipalSymbol_eq_measureReal_univ_smul_of_forall_eq`: averaging fixes
   invariant principal symbols, up to the factor `ν(G)`.
 * `TauCeti.sub_smul_mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral`:
@@ -65,10 +65,13 @@ average of an operator of order `-∞` is constructed in
 
 ## The argument
 
-Fix cut-off frames `e_q` of `E` and `e'_p` of `F`, with coefficients `c_q` and `c'_p`, from square
-partitions of unity, so that every section `h` of `E` is `∑ c_q(h) e_q`, and likewise for `F`. The
-frame coefficients of a moved section are `c_q(σ_g (f s)) = (f ∘ ρ g) c_q(σ_g s)`. So, read through
-a cut-off frame coefficient `χ ℓ(t' ·)` of `F`, the moved operator applied to `f s` is a finite sum
+The support of the cutoff `χ` below is compact, so, as `G` is compact, it lies in an invariant
+compact set `K` such that the outputs of the moved operators over the support only depend on inputs
+on `K`. Fix cut-off frames `e_q` of `E` and `e'_p` of `F`, with coefficients `c_q` and `c'_p`, from
+square partitions of unity over `K`, so that every section `h` of `E` is `∑ c_q(h) e_q` on `K`, and
+likewise for `F`. The frame coefficients of a moved section are
+`c_q(σ_g (f s)) = (f ∘ ρ g) c_q(σ_g s)`. So, read through a cut-off frame coefficient `χ ℓ(t' ·)` of
+`F`, the moved operator applied to `f s` is a finite sum
 
 `χ(y) ℓ(t'_y ((g • P) (f s) y)) = ∑ c_p(g, y) ((ρ g)_* B_{pq}) (D_q(g) f) (y)`
 
@@ -80,9 +83,7 @@ scalar operator `f ↦ χ ℓ(t' (Q (f s)))` is therefore a finite sum of weight
 `B_{pq}`, which are classical of order `m` with the averaged principal symbols, by
 `TauCeti.exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_mul_pushforwardOperator`
 and `TauCeti.integrable_and_classicalPrincipalSymbol_eq_integral_mul_of_forall_apply_eq_integral`.
-The first fact makes `Q` classical by its scalar readings
-(`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum`). For
-the second, the principal symbol of `B_{pq}` at `(z, η)` is the frame coefficient `c'_p` of
+The principal symbol of `B_{pq}` at `(z, η)` is the frame coefficient `c'_p` of
 `σ_m(P)(z, η) e_q(z)`, by `TauCeti.classicalPrincipalSymbol_sectionEntry`, and summing the
 frame expansions back at `z = (ρ g)⁻¹ x`, where `∑ D_q(g)(x) e_q(z) = Ψ_g(x) (s x)`, gives the
 reading of `Φ_g(x) (σ_m(P)(z, ξ ∘ dρ_g) (Ψ_g(x) (s x)))`.
@@ -136,115 +137,129 @@ variable [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
   [∀ k, MemTrivializationAtlas (tF k)] {χF : ιF → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
   (hχF : ∀ k, tsupport (χF k) ⊆ (tF k).baseSet) (bF : Module.Basis κF ℂ W)
 
-omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
-/-- Moving a section `f s` multiplies the moved section `σ_g s` by `f ∘ ρ g`. -/
-private theorem smul_moved (hσ : ∀ g s y, σ g s ((ρ g).symm y) = Ψ g y (s y)) (g : G)
-    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    σ g (f • s) = (ρ g).compRightComplexAlgEquiv f • σ g s := by
-  ext z
-  obtain ⟨y, rfl⟩ : ∃ y, (ρ g).symm y = z := ⟨ρ g z, (ρ g).symm_apply_apply z⟩
-  rw [ContMDiffSection.smul_apply_of_normedAlgebra, hσ, hσ,
-    Diffeomorph.compRightComplexAlgEquiv_apply, (ρ g).apply_symm_apply,
-    ContMDiffSection.smul_apply_of_normedAlgebra, map_smul]
+variable [TopologicalSpace G] [ChartedSpace HG G]
+  (hρ : ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
+    fun p : G × M ↦ (ρ p.1).symm p.2)
+  (hΨ : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+    (t' : Trivialization V (π V E)) [MemTrivializationAtlas t'] (v : V),
+      ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, V) ∞
+        (fun p : G × M ↦ t'.continuousLinearMapAt ℂ ((ρ p.1).symm p.2)
+          (Ψ p.1 p.2 (t.symmL ℂ p.2 v)))
+        {p | p.2 ∈ t.baseSet ∧ (ρ p.1).symm p.2 ∈ t'.baseSet})
 
-variable (ρ σ) in
-/-- The input weight `D_q(g) : y ↦ χᵢ((ρ g)⁻¹ y) bⱼ*(tᵢ (σ_g s ((ρ g)⁻¹ y)))`, the frame
-coefficient of index `q = (i, j)` of the moved section `σ_g s`, read at `(ρ g)⁻¹ y`. -/
+/-- The input weight `D_q(g) = ∑_{q'} d_{qq'}(g, ·) c_{q'}(s)` of index `q = (i, j)`, where
+`c_{q'}(s)` are the frame coefficients of `s` and `d_{qq'}` the input weights of the cut-off frame
+vectors (`TauCeti.movedCutoffFrameCoord`). At a point `y` where the cut-off frames are complete it
+is the frame coefficient `χᵢ((ρ g)⁻¹ y) bⱼ*(tᵢ (σ_g s ((ρ g)⁻¹ y)))` of the moved section. -/
 private def inputWeight (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (q : ιE × κE) (g : G) :
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-  (ρ g).compRightComplexAlgEquiv.symm (cutoffFrameCoord tE hχE bE q (σ g s))
+  ∑ q₃, movedCutoffFrameCoord hρ hΨ tE hχE bE q q₃ g * cutoffFrameCoord tE hχE bE q₃ s
+
+/-- **The input weights are smooth.** For a smooth section `s`, the input weight
+`(g, y) ↦ D_q(g)(y)` is smooth on `G × M`. -/
+private theorem contMDiff_inputWeight (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (q : ιE × κE) :
+    ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
+      fun p : G × M ↦ inputWeight hχE bE hρ hΨ s q p.1 p.2 := by
+  refine (contMDiff_finsetSum (t := Finset.univ) fun q₃ _ ↦
+    (contMDiff_movedCutoffFrameCoord hρ hΨ tE hχE bE q q₃).mul
+      ((cutoffFrameCoord tE hχE bE q₃ s).contMDiff.comp contMDiff_snd)).congr fun p ↦ ?_
+  simp only [inputWeight, ContMDiffMap.coe_sum, Finset.sum_apply, ContMDiffMap.coe_mul,
+    Pi.mul_apply, Function.comp_apply]
+
+variable {K : Set M} (hK : ∀ g x, ρ g x ∈ K ↔ x ∈ K) (hχE1 : ∀ x ∈ K, ∑ a, χE a x ^ 2 = 1)
+  (hχF1 : ∀ x ∈ K, ∑ k, χF k x ^ 2 = 1) (hσ : ∀ g s y, σ g s ((ρ g).symm y) = Ψ g y (s y))
+include hK hχE1 hσ
+
+/-- On an invariant set over which the cut-off frames of `E` are complete, the moved section
+`σ_g (f s)` is the combination of the cut-off frame sections with the coefficients
+`(D_q(g) f) ∘ ρ g`. -/
+private theorem moved_smul_apply_eq_sum (g : G)
+    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    {y : M} (hy : y ∈ K) :
+    σ g (f • s) ((ρ g).symm y) = ∑ q, (inputWeight hχE bE hρ hΨ s q g y * f y) •
+      cutoffFrame tE hχE bE q ((ρ g).symm y) := by
+  rw [apply_symm_eq_sum_movedCutoffFrameCoord_mul_smul_cutoffFrame hρ hΨ tE hχE bE hσ g (f • s)
+    (hχE1 y hy) (hχE1 _ ((hK g _).1 (by simpa using hy)))]
+  refine Finset.sum_congr rfl fun q _ ↦ congrArg (· • _) ?_
+  simp only [inputWeight, ContMDiffMap.coe_sum, Finset.sum_apply, ContMDiffMap.coe_mul,
+    Pi.mul_apply, Finset.sum_mul, cutoffFrameCoord_apply,
+    Bundle.Trivialization.cutoffFrameCoeff_smul_of_normedAlgebra]
+  exact Finset.sum_congr rfl fun q₃ _ ↦ by ring
+
+include hχF1
 
 /-- **The moved operator in cut-off frames.** At `y`, a functional `φ` of the moved value
 `Φ_g(y) (P (σ_g (f s)) ((ρ g)⁻¹ y))` is a finite sum of the terms
 `φ(Φ_g(y) e'_p((ρ g)⁻¹ y)) ((ρ g)_* B_{pq}) (D_q(g) f) (y)`, where the matrix entry
 `B_{pq} = c'_p ∘ P ∘ (· e_q)` of `P` pairs the cut-off frame section `e_q` of `E` with the cut-off
-frame coefficient `c'_p` of `F`. -/
-private theorem apply_apply_smul_eq_sum (hχE1 : ∀ x, ∑ a, χE a x ^ 2 = 1)
-    (hχF1 : ∀ x, ∑ k, χF k x ^ 2 = 1) (hσ : ∀ g s y, σ g s ((ρ g).symm y) = Ψ g y (s y))
-    (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+frame coefficient `c'_p` of `F`. The cut-off frames only need to be complete over an invariant set
+`K` containing `y` such that the outputs of `P` at `(ρ g)⁻¹ y` only depend on its inputs on `K`. -/
+private theorem apply_apply_smul_eq_sum
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
-    (g : G) (y : M) (φ : F y →L[ℂ] ℂ) :
+    (g : G) {y : M} (hy : y ∈ K)
+    (hP : ∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, (∀ x ∈ K, u x = v x) →
+      P u ((ρ g).symm y) = P v ((ρ g).symm y)) (φ : F y →L[ℂ] ℂ) :
     φ (Φ g y (P (σ g (f • s)) ((ρ g).symm y))) = ∑ p, ∑ q,
       φ (Φ g y (cutoffFrame tF hχF bF p ((ρ g).symm y))) *
         (ρ g).pushforwardOperator (sectionEntry (tE q.1) (χE q.1) (hχE q.1) (bE q.2) (tF p.1)
           (χF p.1) (hχF p.1) (bF.coord p.2).toContinuousLinearMap P)
-          (inputWeight ρ σ hχE bE s q g * f) y := by
-  rw [apply_eq_sum_cutoffFrameCoord_smul_cutoffFrame hχF hχF1 bF (P (σ g (f • s))) ((ρ g).symm y)]
-  simp only [map_sum, map_smul, smul_eq_mul]
-  refine Finset.sum_congr rfl fun p _ ↦ ?_
-  conv_lhs => rw [eq_sum_cutoffFrameCoord_smul_cutoffFrame hχE hχE1 bE (σ g (f • s))]
-  simp only [map_sum, ContMDiffMap.coe_sum, Finset.sum_apply, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun q _ ↦ ?_
-  rw [Diffeomorph.pushforwardOperator_apply_apply, map_mul, inputWeight, AlgEquiv.apply_symm_apply,
-    smul_moved hσ]
-  simp only [cutoffFrameCoord_apply, Bundle.Trivialization.cutoffFrameCoeff_smul_of_normedAlgebra,
-    sectionEntry_apply_eq_cutoffFrameCoeff, cutoffFrame_def]
-  ring_nf
-
-omit [Fintype κE] in
-/-- **The input weights are smooth.** For a smooth section `s`, the input weight
-`(g, y) ↦ D_q(g)(y)` is smooth on `G × M`. -/
-private theorem contMDiff_inputWeight [Finite κE] [TopologicalSpace G] [ChartedSpace HG G]
-    (hχE1 : ∀ x, ∑ a, χE a x ^ 2 = 1)
-    (hρ : ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
-      fun p : G × M ↦ (ρ p.1).symm p.2)
-    (hΨ : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
-      (t' : Trivialization V (π V E)) [MemTrivializationAtlas t'] (v : V),
-        ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, V) ∞
-          (fun p : G × M ↦ t'.continuousLinearMapAt ℂ ((ρ p.1).symm p.2)
-            (Ψ p.1 p.2 (t.symmL ℂ p.2 v)))
-          {p | p.2 ∈ t.baseSet ∧ (ρ p.1).symm p.2 ∈ t'.baseSet})
-    (hσ : ∀ g s y, σ g s ((ρ g).symm y) = Ψ g y (s y)) (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-    (q : ιE × κE) :
-    ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
-      fun p : G × M ↦ inputWeight ρ σ hχE bE s q p.1 p.2 := by
-  have := Fintype.ofFinite κE
-  -- The input weight is the combination of the frame coefficients of `s` whose coefficients are
-  -- the input weights of the cut-off frame vectors, which are smooth.
-  refine (contMDiff_finsetSum (t := Finset.univ) fun q₃ _ ↦
-    (contMDiff_movedCutoffFrameCoord hρ hΨ tE hχE bE q q₃).mul
-      ((cutoffFrameCoord tE hχE bE q₃ s).contMDiff.comp contMDiff_snd)).congr fun p ↦ ?_
-  simp only [inputWeight, cutoffFrameCoord_eq_compRightComplexAlgEquiv hρ hΨ tE hχE bE hχE1 hσ,
-    AlgEquiv.symm_apply_apply, ContMDiffMap.coe_sum, Finset.sum_apply, ContMDiffMap.coe_mul,
-    Pi.mul_apply, Function.comp_apply]
+          (inputWeight hχE bE hρ hΨ s q g * f) y := by
+  rw [hP (σ g (f • s)) (∑ q, (ρ g).compRightComplexAlgEquiv (inputWeight hχE bE hρ hΨ s q g * f) •
+      cutoffFrame tE hχE bE q) fun _ ↦
+        apply_eq_sum_compRightComplexAlgEquiv_smul_of_forall_apply_symm_eq_sum
+          (fun x hx ↦ (hK g x).2 hx) fun _ hz ↦ by
+            simpa only [ContMDiffMap.coe_mul, Pi.mul_apply] using
+              moved_smul_apply_eq_sum hχE bE hρ hΨ hK hχE1 hσ g f s hz,
+    apply_eq_sum_cutoffFrameCoord_smul_cutoffFrame hχF bF _
+      (hχF1 _ ((hK g _).1 (by simpa using hy)))]
+  simp only [map_sum, map_smul, smul_eq_mul, ContMDiffMap.coe_sum, Finset.sum_apply, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [Diffeomorph.pushforwardOperator_apply_apply, sectionEntry_apply_eq_cutoffFrameCoeff,
+    cutoffFrameCoord_apply, cutoffFrame_def hχE, mul_comm]
 
 /-- **The reading of an average as a sum of weighted Haar averages.** Let `Q` be the average of
 `P`. If the scalar operators `A_{pq}` are the weighted Haar averages, with the output weights `c_p`
 and the input weights `D_q`, of the operators `B_{pq} = c'_p ∘ P ∘ (· e_q)` pairing the cut-off
-frames of `E` and `F`, then the reading `f ↦ χ ℓ(t' (Q (f s)))` of `Q` is `∑ A_{pq}`. -/
+frames of `E` and `F`, then the reading `f ↦ χ ℓ(t' (Q (f s)))` of `Q` is `∑ A_{pq}`. The cut-off
+frames only need to be complete over an invariant set `K` containing the points `y` with `χ y ≠ 0`
+such that the outputs of `P` at the points `(ρ g)⁻¹ y` only depend on its inputs on `K`. -/
 private theorem cutoffFrameCoeff_comp_comp_toSpanSingleton_eq_sum [MeasurableSpace G]
-    {ν : Measure G} (hχE1 : ∀ x, ∑ a, χE a x ^ 2 = 1) (hχF1 : ∀ x, ∑ k, χF k x ^ 2 = 1)
-    (hσ : ∀ g s y, σ g s ((ρ g).symm y) = Ψ g y (s y))
+    {ν : Measure G}
     {P Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (hQ : ∀ s x (φ : F x →L[ℂ] ℂ),
       φ (Q s x) = ∫ g, φ (Φ g x (P (σ g s) ((ρ g).symm x))) ∂ν)
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (t' : Trivialization W (π W F))
     [MemTrivializationAtlas t'] {χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
     (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ)
+    (hP : ∀ y, χ y ≠ 0 → y ∈ K ∧ ∀ g, ∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      (∀ x ∈ K, u x = v x) → P u ((ρ g).symm y) = P v ((ρ g).symm y))
     {A : ιF × κF → ιE × κE → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
     (hA : ∀ p q u y, Integrable (fun g ↦
         movedCutoffFrameCoeff Φ t' χ ℓ (cutoffFrame tF hχF bF p) g y *
         (ρ g).pushforwardOperator (sectionEntry (tE q.1) (χE q.1) (hχE q.1) (bE q.2) (tF p.1)
           (χF p.1) (hχF p.1) (bF.coord p.2).toContinuousLinearMap P)
-          (inputWeight ρ σ hχE bE s q g * u) y) ν ∧
+          (inputWeight hχE bE hρ hΨ s q g * u) y) ν ∧
       A p q u y = ∫ g, movedCutoffFrameCoeff Φ t' χ ℓ (cutoffFrame tF hχF bF p) g y *
         (ρ g).pushforwardOperator (sectionEntry (tE q.1) (χE q.1) (hχE q.1) (bE q.2) (tF p.1)
           (χF p.1) (hχF p.1) (bF.coord p.2).toContinuousLinearMap P)
-          (inputWeight ρ σ hχE bE s q g * u) y ∂ν) :
+          (inputWeight hχE bE hρ hΨ s q g * u) y ∂ν) :
     t'.cutoffFrameCoeff χ hχ ℓ ∘ₗ Q ∘ₗ (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ =
       ∑ p, ∑ q, A p q := by
   refine LinearMap.ext fun f ↦ ContMDiffMap.ext fun y ↦ ?_
+  -- Where `χ` vanishes, so do both sides.
+  by_cases hχy : χ y = 0
+  · simp [Bundle.Trivialization.cutoffFrameCoeff_apply, hA, hχy, ContMDiffMap.coe_sum]
+  obtain ⟨hy, hPy⟩ := hP y hχy
   -- Read `Q` at `y` through the functional `φ = χ(y) ℓ(t'_y ·)`, and expand the moved operators.
   have hφ := hQ (f • s) y (χ y • (ℓ.comp (t'.continuousLinearMapAt ℂ y)))
   simp only [smul_apply, ContinuousLinearMap.comp_apply] at hφ
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     LinearMap.toSpanSingleton_apply, Bundle.Trivialization.cutoffFrameCoeff_apply, hφ,
     LinearMap.sum_apply, ContMDiffMap.coe_sum, Finset.sum_apply]
-  have hexp (g : G) := apply_apply_smul_eq_sum (Φ := Φ) hχE bE hχF bF hχE1 hχF1 hσ P s f g y
-    (χ y • (ℓ.comp (t'.continuousLinearMapAt ℂ y)))
+  have hexp (g : G) := apply_apply_smul_eq_sum (Φ := Φ) hχE bE hχF bF hρ hΨ hK hχE1 hχF1 hσ s f g hy
+    (hPy g) (χ y • (ℓ.comp (t'.continuousLinearMapAt ℂ y)))
   simp only [smul_apply, ContinuousLinearMap.comp_apply] at hexp
   simp only [movedCutoffFrameCoeff_def] at hA
   simp_rw [hexp]
@@ -257,17 +272,16 @@ private theorem cutoffFrameCoeff_comp_comp_toSpanSingleton_eq_sum [MeasurableSpa
 the sum over the cut-off frames of the output weights, the matrix entries
 `χ'_p(z) χ_q(z) b'*_p(t'_{p,z} (L (t_{q,z}⁻¹ b_q)))` of `L` and the input weights is the reading
 `χ(x) ℓ(t'ₓ (Φ_g(x) (L (Ψ_g(x) (s x)))))`. -/
-private theorem sum_sum_movedCutoffFrameCoeff_mul_mul_inputWeight (hχE1 : ∀ x, ∑ a, χE a x ^ 2 = 1)
-    (hχF1 : ∀ x, ∑ k, χF k x ^ 2 = 1) (hσ : ∀ g s y, σ g s ((ρ g).symm y) = Ψ g y (s y))
+private theorem sum_sum_movedCutoffFrameCoeff_mul_mul_inputWeight
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
     (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
-    {χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (ℓ : W →L[ℂ] ℂ) (g : G) (x : M)
+    {χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (ℓ : W →L[ℂ] ℂ) (g : G) {x : M} (hx : x ∈ K)
     (L : E ((ρ g).symm x) →ₗ[ℂ] F ((ρ g).symm x)) :
     ∑ p, ∑ q, movedCutoffFrameCoeff Φ t' χ ℓ (cutoffFrame tF hχF bF p) g x *
         (((χF p.1 ((ρ g).symm x) * χE q.1 ((ρ g).symm x) : ℝ) : ℂ) *
           (bF.coord p.2).toContinuousLinearMap ((tF p.1).continuousLinearMapAt ℂ ((ρ g).symm x)
             (L ((tE q.1).symm ((ρ g).symm x) (bE q.2))))) *
-        inputWeight ρ σ hχE bE s q g x =
+        inputWeight hχE bE hρ hΨ s q g x =
       χ x • ℓ (t'.continuousLinearMapAt ℂ x (Φ g x (L (Ψ g x (s x))))) := by
   -- The matrix entries of `L` are the frame coefficients of its values on the cut-off frame
   -- vectors of `E`; off the base set of `t_q` both vanish with `χ_q`.
@@ -289,17 +303,17 @@ private theorem sum_sum_movedCutoffFrameCoeff_mul_mul_inputWeight (hχE1 : ∀ x
   simp only [hL]
   -- Expand `Ψ_g(x) (s x) = σ_g s ((ρ g)⁻¹ x)` in the cut-off frames of `E`, with the input
   -- weights as coefficients.
-  have hin : Ψ g x (s x) = ∑ q, inputWeight ρ σ hχE bE s q g x •
+  have hin : Ψ g x (s x) = ∑ q, inputWeight hχE bE hρ hΨ s q g x •
       cutoffFrame tE hχE bE q ((ρ g).symm x) := by
-    rw [← hσ, apply_eq_sum_cutoffFrameCoord_smul_cutoffFrame hχE hχE1 bE (σ g s) ((ρ g).symm x)]
-    simp [inputWeight]
+    simpa [hσ] using moved_smul_apply_eq_sum hχE bE hρ hΨ hK hχE1 hσ g 1 s hx
   rw [hin]
   simp only [map_sum, map_smul, smul_eq_mul, Finset.smul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   -- Expand the image under `L` of each frame vector of `E` in the cut-off frames of `F`.
   conv_rhs => rw [Bundle.Trivialization.eq_sum_sum_smul_coord_smul_cutoffFrameSection_apply tF χF
-    hχF bF (L (cutoffFrame tE hχE bE q ((ρ g).symm x))) fun _ ↦ hχF1 _]
+    hχF bF (L (cutoffFrame tE hχE bE q ((ρ g).symm x))) fun _ ↦
+      hχF1 _ ((hK g _).1 (by simpa using hx))]
   simp only [map_sum, map_smul, smul_eq_mul, Finset.mul_sum, Finset.smul_sum,
     movedCutoffFrameCoeff_def, Fintype.sum_prod_type, cutoffFrame_apply]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
@@ -312,7 +326,7 @@ end Expansion
 
 section Average
 
-variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M] [NeZero n]
+variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [NeZero n]
   [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℝ EG]
@@ -339,39 +353,42 @@ variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpa
   (hQ : ∀ s x (φ : F x →L[ℂ] ℂ), φ (Q s x) = ∫ g, φ (Φ g x (P (σ g s) ((ρ g).symm x))) ∂ν)
 include hρ hΦ hΨ hσ hP hQ
 
-/-- **Reading the average along a section.** Let `Q` be the average of a classical
-pseudodifferential operator `P` of order `m`. For a smooth section `s` of `E` and a cut-off frame
-coefficient `χ ℓ(t' ·)` of `F`, the scalar operator `f ↦ χ ℓ(t' (Q (f s)))` is a classical
-pseudodifferential operator of order `m`, whose principal symbol at `(x, ξ)` is the average of the
+/-- **The principal symbol of the average along a section.** Let `Q` be the average of a classical
+pseudodifferential operator `P` of order `m`. For a smooth section `s` of `E` and a compactly
+supported cut-off frame coefficient `χ ℓ(t' ·)` of `F`, the principal symbol of the scalar operator
+`f ↦ χ ℓ(t' (Q (f s)))` at `(x, ξ)`, where `χ x ≠ 0`, is the average of the
 readings `χ(x) ℓ(t'ₓ (Φ_g(x) (σ_m(P)((ρ g)⁻¹ x, ξ ∘ dρ_g) (Ψ_g(x) (s x)))))`. -/
-private theorem mem_and_classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSpanSingleton
+private theorem classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSpanSingleton_eq_integral
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (t' : Trivialization W (π W F))
     [MemTrivializationAtlas t'] {χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
-    (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ) :
-    t'.cutoffFrameCoeff χ hχ ℓ ∘ₗ Q ∘ₗ (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ ∈
-        classicalPseudodifferentialOperators m ∧
-      ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ),
-        Integrable (fun g ↦ χ x • ℓ (t'.continuousLinearMapAt ℂ x (Φ g x
-          (sectionClassicalPrincipalSymbol m P ((ρ g).symm x)
+    (hχ : tsupport χ ⊆ t'.baseSet) (hχc : HasCompactSupport χ) (ℓ : W →L[ℂ] ℂ) {x : M}
+    (hx : χ x ≠ 0) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    Integrable (fun g ↦ χ x • ℓ (t'.continuousLinearMapAt ℂ x
+      (Φ g x (sectionClassicalPrincipalSymbol m P ((ρ g).symm x)
+        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g) ((ρ g).symm x)))
+        (Ψ g x (s x)))))) ν ∧
+      classicalPrincipalSymbol m (t'.cutoffFrameCoeff χ hχ ℓ ∘ₗ Q ∘ₗ
+        (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ) x ξ =
+        ∫ g, χ x • ℓ (t'.continuousLinearMapAt ℂ x
+          (Φ g x (sectionClassicalPrincipalSymbol m P ((ρ g).symm x)
             (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g)
-              ((ρ g).symm x))) (Ψ g x (s x)))))) ν ∧
-        classicalPrincipalSymbol m (t'.cutoffFrameCoeff χ hχ ℓ ∘ₗ Q ∘ₗ
-            (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ) x ξ =
-          ∫ g, χ x • ℓ (t'.continuousLinearMapAt ℂ x (Φ g x
-            (sectionClassicalPrincipalSymbol m P ((ρ g).symm x)
-              (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g)
-                ((ρ g).symm x))) (Ψ g x (s x))))) ∂ν := by
-  -- Cut-off frames of `E` and `F` from square partitions of unity subordinate to the base sets of
-  -- trivializations.
+              ((ρ g).symm x))) (Ψ g x (s x))))) ∂ν := by
+  -- The outputs of the moved operators over the support of `χ` only depend on inputs on an
+  -- invariant compact set `K`.
+  obtain ⟨K, hK, hχK, hKρ, hPK⟩ := (mem_sectionClassicalPseudodifferentialOperators_iff.1
+    hP).1.exists_isCompact_superset_forall_apply_symm_eq hρ.continuous hχc.isCompact
+  have hPχ (y : M) (hy : χ y ≠ 0) := And.intro (hχK (subset_tsupport _ hy))
+    (hPK y (subset_tsupport _ hy))
+  -- Cut-off frames of `E` and `F` over `K` from square partitions of unity subordinate to the base
+  -- sets of trivializations.
   obtain ⟨ιE, _, cE, χE, hχE, hχE1⟩ :=
-    isCompact_univ.exists_sum_sq_eq_one_trivializationAt 𝓘(ℝ, CoordinateSpace n) V E
+    hK.exists_sum_sq_eq_one_trivializationAt 𝓘(ℝ, CoordinateSpace n) V E
   obtain ⟨ιF, _, cF, χF, hχF, hχF1⟩ :=
-    isCompact_univ.exists_sum_sq_eq_one_trivializationAt 𝓘(ℝ, CoordinateSpace n) W F
+    hK.exists_sum_sq_eq_one_trivializationAt 𝓘(ℝ, CoordinateSpace n) W F
   set tE := fun a ↦ trivializationAt V E (cE a)
   set tF := fun k ↦ trivializationAt W F (cF k)
   have hχE' (a : ιE) : tsupport (χE a) ⊆ (tE a).baseSet := (hχE a).2
   have hχF' (k : ιF) : tsupport (χF k) ⊆ (tF k).baseSet := (hχF k).2
-  simp only [mem_univ, forall_const] at hχE1 hχF1
   set bE := Module.finBasis ℂ V
   set bF := Module.finBasis ℂ W
   -- The reading of `Q` is the sum of the weighted Haar averages `A p q` of the scalar operators
@@ -380,20 +397,20 @@ private theorem mem_and_classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSp
     (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 (tE q.1) (χE q.1) (hχE' q.1)
       (bE q.2) (tF p.1) (χF p.1) (hχF' p.1) (bF.coord p.2).toContinuousLinearMap
   have hc := contMDiff_movedCutoffFrameCoeff_cutoffFrame hρ hΦ t' hχ ℓ tF hχF' bF
-  have hD (q : ιE × Fin (Module.finrank ℂ V)) := contMDiff_inputWeight hχE' bE hχE1 hρ hΨ hσ s q
+  have hD (q : ιE × Fin (Module.finrank ℂ V)) := contMDiff_inputWeight hχE' bE hρ hΨ s q
   choose A hA hAeq using fun p q ↦
     exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_mul_pushforwardOperator ν hρ
       (c := movedCutoffFrameCoeff Φ t' χ ℓ (cutoffFrame tF hχF' bF p)) (hc p) (hD q) (hB p q)
-  have heq := cutoffFrameCoeff_comp_comp_toSpanSingleton_eq_sum hχE' bE hχF' bF hχE1 hχF1 hσ hQ
-    s t' hχ ℓ hAeq
-  refine ⟨heq ▸ sum_mem fun p _ ↦ sum_mem fun q _ ↦ hA p q, fun x ξ ↦ ?_⟩
+  have heq := cutoffFrameCoeff_comp_comp_toSpanSingleton_eq_sum hχE' bE hχF' bF hρ hΨ hKρ hχE1
+    hχF1 hσ hQ s t' hχ ℓ hPχ hAeq
   -- The principal symbol of each `A p q` is the weighted average of that of `B p q`.
   have hσA (p q) :=
     integrable_and_classicalPrincipalSymbol_eq_integral_mul_of_forall_apply_eq_integral ν hρ
       (hc p) (hD q) (hB p q) (fun u y ↦ (hAeq p q u y).2) x ξ
   -- Recombined, the integrands are the readings of the moved principal symbols.
   have hrec (g : G) := sum_sum_movedCutoffFrameCoeff_mul_mul_inputWeight (Φ := Φ) hχE' bE hχF' bF
-    hχE1 hχF1 hσ s t' (χ := χ) ℓ g x (sectionClassicalPrincipalSymbol m P ((ρ g).symm x)
+    hρ hΨ hKρ hχE1 hχF1 hσ s t' (χ := χ) ℓ g (hPχ x hx).1
+    (sectionClassicalPrincipalSymbol m P ((ρ g).symm x)
       (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g) ((ρ g).symm x))))
   simp only [classicalPrincipalSymbol_sectionEntry hP] at hσA
   have hint (p) := integrable_finsetSum Finset.univ fun q _ ↦ (hσA p q).1
@@ -403,28 +420,6 @@ private theorem mem_and_classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSp
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [classicalPrincipalSymbol_sum _ fun q _ ↦ hA p q, integral_finsetSum _ fun q _ ↦ (hσA p q).1]
   exact Finset.sum_congr rfl fun q _ ↦ (hσA p q).2
-
-/-- **The average of a classical pseudodifferential operator between bundles is classical.** Let
-`M` be a compact manifold of positive dimension and `G` a compact boundaryless manifold with a
-group structure acting on `M` by diffeomorphisms `ρ g`, with `(g, x) ↦ (ρ g)⁻¹ x` smooth. Let
-`Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}` be fibre maps that are smooth in
-trivializations jointly in `g` and the base point, and let `σ_g` move sections of `E` by
-`(σ_g s) ((ρ g)⁻¹ y) = Ψ_g(y) (s y)`. If `P` is a classical pseudodifferential operator of order
-`m` and `Q` is its average for a finite measure `ν` on `G`, read through every continuous linear
-functional `φ` on `F_x`,
-
-`φ (Q s x) = ∫ φ (Φ_g(x) (P (σ_g s) ((ρ g)⁻¹ x))) dν(g)`,
-
-then `Q` is a classical pseudodifferential operator of order `m`. -/
-theorem mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral :
-    Q ∈ sectionClassicalPseudodifferentialOperators m :=
-  mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum
-    (IsSectionProperlySupported.of_compactSpace Q) fun s _ _ _ t' _ χ hχ ℓ ↦
-      ⟨1, fun _ ↦ 1, fun _ ↦ t'.cutoffFrameCoeff χ hχ ℓ, fun _ ↦
-        (mem_and_classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSpanSingleton ν hρ hΦ hΨ hσ
-          hP hQ s t' hχ ℓ).1,
-        fun _ r x hr ↦ by simp [Bundle.Trivialization.cutoffFrameCoeff_apply, hr],
-        fun r x _ ↦ by simp⟩
 
 /-- **The principal symbol of an average of operators between bundles.** In the setting of
 `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral`, the
@@ -450,11 +445,16 @@ theorem integrable_and_apply_sectionClassicalPrincipalSymbol_eq_integral_of_fora
   obtain ⟨s, hs, hsx⟩ := FiberBundle.exists_contMDiff_section_eq 𝓘(ℝ, CoordinateSpace n) V ∞ w
   set t' := trivializationAt W F x
   have hx : x ∈ t'.baseSet := FiberBundle.mem_baseSet_trivializationAt W F x
-  obtain ⟨χ, hχ, hχx⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (t'.open_baseSet.mem_nhds hx)
-  obtain ⟨-, h⟩ := mem_and_classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSpanSingleton ν
-    hρ hΦ hΨ hσ hP hQ ⟨s, hs⟩ t' hχ (φ.comp (t'.symmL ℂ x))
-  obtain ⟨hint, heq⟩ := h x ξ
+  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
+  obtain ⟨K, hK, hKx⟩ := exists_compact_mem_nhds x
+  obtain ⟨χ, hχK, hχx⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (Filter.inter_mem (t'.open_baseSet.mem_nhds hx) hKx)
+  have hχ : tsupport χ ⊆ t'.baseSet := hχK.trans inter_subset_left
+  have hχc : HasCompactSupport χ :=
+    hK.of_isClosed_subset (isClosed_tsupport _) (hχK.trans inter_subset_right)
+  obtain ⟨hint, heq⟩ :=
+    classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSpanSingleton_eq_integral ν hρ hΦ hΨ hσ hP
+      hQ ⟨s, hs⟩ t' hχ hχc (φ.comp (t'.symmL ℂ x)) (by simp [hχx.self_of_nhds]) ξ
   rw [classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSpanSingleton
     (mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral ν hρ hΦ hΨ hσ hP
       hQ)] at heq

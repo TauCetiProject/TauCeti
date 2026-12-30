@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.MultiDigraph.Neighborhood
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Data.Nat.Cast.Order.Basic
 
 /-!
 # Adjacency matrices of multidigraphs
@@ -61,6 +62,23 @@ theorem adjMatrix_apply_eq_card_interedges [NatCast R] (u v : V) :
   simp
 
 variable {R}
+
+section Order
+
+variable [AddMonoidWithOne R] [PartialOrder R] [AddLeftMono R] [ZeroLEOneClass R]
+
+theorem adjMatrix_nonneg (u v : V) : 0 ≤ G.adjMatrix R u v := by
+  rw [adjMatrix_apply]
+  exact Nat.cast_nonneg' _
+
+/-- An entry of the adjacency matrix is positive exactly when there is an edge between the two
+vertices. -/
+theorem adjMatrix_pos_iff [NeZero (1 : R)] {u v : V} :
+    0 < G.adjMatrix R u v ↔ ∃ e, G.src e = u ∧ G.tgt e = v := by
+  rw [adjMatrix_apply, Nat.cast_pos', card_pos]
+  simp [Finset.Nonempty]
+
+end Order
 
 /-- The number of edges from `S` to `T` is the sum of the entries of the adjacency matrix in the
 rows of `S` and the columns of `T`. -/

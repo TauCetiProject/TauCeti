@@ -95,17 +95,12 @@ private theorem exists_notMem_isStandardSyntomicOfRelativeDimension_fiber_locali
     exists_disjoint_powers_isStandardSyntomicOfRelativeDimension_of_locally h _ hQp.ne_top
   have htQ : t ∉ Q :=
     (Ideal.disjoint_powers_iff_notMem t hQp.isRadical).mp hdisj.symm
-  -- Up to a unit of `κ(p)`, `t` is the image `1 ⊗ a` of some `a ∉ q`.
-  obtain ⟨r, hr, a, hra⟩ := Ideal.Fiber.exists_smul_eq_one_tmul p t
-  have hunit : IsUnit (algebraMap R (p.Fiber A) r) := by
-    rw [IsScalarTower.algebraMap_apply R p.ResidueField]
-    refine (IsUnit.mk0 _ fun h0 ↦ hr ?_).map _
-    rwa [← RingHom.mem_ker, Ideal.ker_algebraMap_residueField] at h0
-  have hta : Associated t ((1 : p.ResidueField) ⊗ₜ[R] a) :=
-    ⟨hunit.unit, by rw [IsUnit.unit_spec, mul_comm, ← Algebra.smul_def, hra]⟩
+  -- Up to a unit of the fibre ring, `t` is the image `1 ⊗ a` of some `a ∉ q`.
+  obtain ⟨a, hta⟩ := Ideal.Fiber.exists_associated_one_tmul p t
   refine ⟨a, ?_, ?_⟩
-  · rw [← hQ, Ideal.mem_comap, RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply,
-      ← hra, Algebra.smul_def, Ideal.unit_mul_mem_iff_mem _ hunit]
+  · obtain ⟨u, hu⟩ := hta
+    rw [← hQ, Ideal.mem_comap, RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply,
+      ← hu, mul_comm, Ideal.unit_mul_mem_iff_mem _ u.isUnit]
     exact htQ
   -- The fibre of `A[1/a]` at `p` is the chart `(κ(p) ⊗[R] A)[1/t]`.
   have : IsLocalization.Away ((1 : p.ResidueField) ⊗ₜ[R] a) (Localization.Away t) :=

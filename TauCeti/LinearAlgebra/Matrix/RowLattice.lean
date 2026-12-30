@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Length
 public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Pi.Orthogonal
+import Mathlib.LinearAlgebra.Matrix.Adjugate
+import TauCeti.Algebra.Module.Torsion.Coprime
 
 /-!
 # Row lattices, maximal minors, and matrix kernels
@@ -20,6 +22,12 @@ For a matrix `A` over a commutative semiring, `Matrix.rowLattice A a` is the spa
 Over a commutative ring, `Matrix.rowLatticeMinors A a` records the determinants of all full-column
 row selections from `A.fromRows (a • 1)`. In contrast,
 `TauCeti.LinearAlgebra.Matrix.MaximalMinor` treats full-row minors selected by column embeddings.
+
+Two criteria show that a submodule containing `A.rowLattice a` is everything. For a square matrix
+it is enough that the determinant is coprime to `a` (`Matrix.rowLattice_eq_top_of_isCoprime_det`).
+In general it is enough to reach the coordinate vectors one after the other, each through a row
+whose entry there is coprime to `a` and whose other entries are divisible by `a` or belong to
+coordinate vectors already reached (`Matrix.eq_top_of_rowLattice_le`).
 
 The kernel on `(O ⧸ Ideal.span {a}) ^ k` has the same length as the linear maps from the quotient
 by `A.rowLattice a` to `O ⧸ Ideal.span {a}` (`Matrix.length_ker_eq_length_linearMap`).
@@ -113,6 +121,56 @@ end CommSemiring
 section CommRing
 
 variable {Λ O r k : Type*} [CommRing Λ] [CommRing O] [Fintype k] [DecidableEq k]
+
+/-- If the determinant of a square matrix `A` is coprime to `a`, then the rows of `A` and the
+multiples of `a` span everything. -/
+theorem rowLattice_eq_top_of_isCoprime_det {A : Matrix k k O} {a : O} (h : IsCoprime A.det a) :
+    A.rowLattice a = ⊤ := by
+  refine eq_top_iff.mpr fun v _ ↦ h.mem_of_smul_mem ?_ (A.smul_mem_rowLattice a v)
+  have hv : (v ᵥ* A.adjugate) ᵥ* A ∈ A.rowLattice a := by
+    rw [vecMul_eq_sum]
+    exact sum_mem fun i _ ↦ smul_mem _ _ (A.row_mem_rowLattice a i)
+  simpa [vecMul_vecMul, adjugate_mul, vecMul_smul] using hv
+
+omit [Fintype k] in
+/-- Let `N` be a submodule containing `A.rowLattice a`, and suppose that the row `i` of `A` has an
+entry coprime to `a` at `j`. If `N` contains the coordinate vectors of all other entries of that row
+that are not divisible by `a`, then it contains the coordinate vector of `j`. -/
+theorem single_mem_of_rowLattice_le [Finite k] {A : Matrix r k O} {a : O}
+    {N : Submodule O (k → O)} (hN : A.rowLattice a ≤ N) {i : r} {j : k} (hj : IsCoprime (A i j) a)
+    (h : ∀ l ≠ j, a ∣ A i l ∨ Pi.single l 1 ∈ N) : Pi.single j 1 ∈ N := by
+  have := Fintype.ofFinite k
+  refine hj.mem_of_smul_mem ?_ (hN (A.smul_mem_rowLattice a _))
+  have hrow : A.row i ∈ N := hN (A.row_mem_rowLattice a i)
+  rw [pi_eq_sum_univ' (A.row i), ← Finset.add_sum_erase _ _ (Finset.mem_univ j)] at hrow
+  refine (N.add_mem_iff_left (sum_mem fun l hl ↦ ?_)).mp hrow
+  rcases h l (Finset.ne_of_mem_erase hl) with ⟨c, hc⟩ | hl
+  · rw [row_apply, hc, mul_smul]
+    exact hN (A.smul_mem_rowLattice a _)
+  · exact smul_mem _ _ hl
+
+omit [Fintype k] in
+/-- Let `N` be a submodule containing `A.rowLattice a`. Suppose that for each coordinate vector
+outside `N`, at `j` say, some row of `A` has an entry coprime to `a` at `j`, and its other entries
+are divisible by `a`, or have their coordinate vector in `N`, or come before `j` in the order given
+by `f`. Then `N` is everything. -/
+theorem eq_top_of_rowLattice_le [Finite k] {A : Matrix r k O} {a : O} {N : Submodule O (k → O)}
+    (hN : A.rowLattice a ≤ N) {α : Type*} [Preorder α] (f : k → α)
+    (h : ∀ j, Pi.single j 1 ∈ N ∨
+      ∃ i, IsCoprime (A i j) a ∧ ∀ l ≠ j, a ∣ A i l ∨ Pi.single l 1 ∈ N ∨ f l < f j) :
+    N = ⊤ := by
+  have := Fintype.ofFinite k
+  let _ : Preorder k := Preorder.lift f
+  have hsingle (j : k) : Pi.single j 1 ∈ N := by
+    induction j using WellFoundedLT.induction with
+    | ind j ih =>
+      rcases h j with h | ⟨i, hi, hl⟩
+      · exact h
+      · exact single_mem_of_rowLattice_le hN hi fun l hlj ↦
+          (hl l hlj).imp_right fun hl ↦ hl.elim id (ih l)
+  refine eq_top_iff.mpr fun v _ ↦ ?_
+  rw [pi_eq_sum_univ' v]
+  exact sum_mem fun j _ ↦ smul_mem _ _ (hsingle j)
 
 /-- The minors of size `card k` of the matrix formed by the rows of `A` and of `a • 1`, where `k`
 indexes the columns. The family of rows of `A` may be infinite. A choice of rows with a repetition

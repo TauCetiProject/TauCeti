@@ -82,13 +82,19 @@ generators, such as a mapping cone, are studied in
 ## Main definitions
 
 * `TauCeti.TypeDAStructure.blockMatrix`: the block matrix of a tuple of inputs.
+* `TauCeti.TypeDAStructure.cutSum`: the sum of a multilinear map over the cuts of the inputs into a
+  given number of blocks.
 * `TauCeti.TypeDAStructure.typeABoxAct`: the operations of `M ⊠ P`.
 * `TauCeti.TypeDAStructure.typeABoxModule`: the `A∞` module `M ⊠ P`.
 
 ## Main results
 
 * `TauCeti.TypeDAStructure.IsLeftBounded.exists_ungradedMatrixAct_blockMatrix_eq_zero`: for a left
-  bounded `P` and each number of inputs, the iterated operations of `P` vanish from some length on.
+  bounded `P` and each number of inputs, the iterated operations of `P` vanish from some length on,
+  also as path sums over the pairs of a generator and a cut point
+  (`TauCeti.TypeDAStructure.IsLeftBounded.exists_ungradedMatrixAct_prod_blockMatrix_eq_zero`);
+  so do the sums over cuts
+  (`TauCeti.TypeDAStructure.IsLeftBounded.exists_cutSum_ungradedMatrixAct_eq_zero`).
 * `TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_map_ι_blockMatrix`: the block matrix of a
   left bounded bimodule is nilpotent over the tensor algebra.
 * `TauCeti.TypeDAStructure.typeABoxAct_apply` and
@@ -322,6 +328,79 @@ private theorem blockMatrix_update_comp {n k : ℕ} (a : Fin n → A) {i : Fin n
   · rw [Function.update_of_ne ht,
       P.blockMatrix_update_of_not_le_lt a u fun h => ht (huniq t h)]
 
+/-! ### Sums over cuts -/
+
+/-- **Summing over cuts.** For a multilinear map `g` in `k` coefficient matrices over `B`, the
+multilinear map in `a₁, …, aₙ` that sums `g`, over the cuts of `a₁, …, aₙ` into `k` consecutive,
+possibly empty, blocks, on the coefficient matrices `δ` of the blocks. The cuts are the paths
+`0 = x₀ → x₁ → ⋯ → x_k = n` along the block matrix; those with a decreasing step contribute nothing
+(`TauCeti.TypeDAStructure.apply_blockMatrix_eq_zero_of_not_monotone`). -/
+noncomputable def cutSum {W : Type*} [AddCommGroup W] [Module R W] {k : ℕ}
+    (g : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) W) (n : ℕ) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) W where
+  toFun a := ∑ x : Fin (k + 1) → Fin (n + 1), if x 0 = 0 ∧ x (Fin.last k) = Fin.last n then
+    g (fun t => P.blockMatrix a (x t.castSucc) (x t.succ)) else 0
+  map_update_add' := by
+    intro inst a i u v
+    obtain rfl : inst = instDecidableEqFin n := Subsingleton.elim _ _
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun x _ => ?_
+    split_ifs with hx
+    · rcases Fin.exists_succ_lt_castSucc_or_existsUnique_castSucc_le_and_lt_succ
+        (fun t => (x t : ℕ)) (c := i) (by simp [hx.1]) (by simp [hx.2])
+        with ⟨l, hl⟩ | ⟨l, hl, huniq⟩
+      · have hz (w : Fin n → A) : g (fun t => P.blockMatrix w (x t.castSucc) (x t.succ)) = 0 :=
+          g.map_coord_zero l (P.blockMatrix_apply_of_lt w (Fin.lt_def.mpr hl))
+        simp only [hz, add_zero]
+      · rw [P.blockMatrix_update_comp a _ huniq, P.blockMatrix_update_comp a _ huniq,
+          P.blockMatrix_update_comp a _ huniq, P.blockMatrix_update_add a u v hl,
+          MultilinearMap.map_update_add]
+    · rw [add_zero]
+  map_update_smul' := by
+    intro inst a i c u
+    obtain rfl : inst = instDecidableEqFin n := Subsingleton.elim _ _
+    rw [smul_sum]
+    refine sum_congr rfl fun x _ => ?_
+    split_ifs with hx
+    · rcases Fin.exists_succ_lt_castSucc_or_existsUnique_castSucc_le_and_lt_succ
+        (fun t => (x t : ℕ)) (c := i) (by simp [hx.1]) (by simp [hx.2])
+        with ⟨l, hl⟩ | ⟨l, hl, huniq⟩
+      · have hz (w : Fin n → A) : g (fun t => P.blockMatrix w (x t.castSucc) (x t.succ)) = 0 :=
+          g.map_coord_zero l (P.blockMatrix_apply_of_lt w (Fin.lt_def.mpr hl))
+        simp only [hz, smul_zero]
+      · rw [P.blockMatrix_update_comp a _ huniq, P.blockMatrix_update_comp a _ huniq,
+          P.blockMatrix_update_smul a c u hl, MultilinearMap.map_update_smul]
+    · rw [smul_zero]
+
+/-- The sum of `g` over the cuts of `a₁, …, aₙ` into `k` blocks, as a sum over the paths
+`0 = x₀ → x₁ → ⋯ → x_k = n` along the block matrix. -/
+theorem cutSum_apply {W : Type*} [AddCommGroup W] [Module R W] {k : ℕ}
+    (g : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) W) {n : ℕ} (a : Fin n → A) :
+    P.cutSum g n a = ∑ x : Fin (k + 1) → Fin (n + 1),
+      if x 0 = 0 ∧ x (Fin.last k) = Fin.last n then
+        g (fun t => P.blockMatrix a (x t.castSucc) (x t.succ)) else 0 :=
+  (rfl)
+
+/-- The sums of the zero map over cuts vanish. -/
+@[simp]
+theorem cutSum_zero {W : Type*} [AddCommGroup W] [Module R W] {k : ℕ} (n : ℕ) :
+    P.cutSum (0 : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) W) n = 0 :=
+  MultilinearMap.ext fun a => by simp [cutSum_apply]
+
+/-- Sums over cuts are additive in the multilinear map. -/
+theorem cutSum_add {W : Type*} [AddCommGroup W] [Module R W] {k : ℕ}
+    (g g' : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) W) (n : ℕ) :
+    P.cutSum (g + g') n = P.cutSum g n + P.cutSum g' n :=
+  MultilinearMap.ext fun a => by
+    simp only [cutSum_apply, _root_.add_apply, ← sum_add_distrib, ← ite_add_zero]
+
+/-- Sums over cuts commute with scalars in the multilinear map. -/
+theorem cutSum_smul {W : Type*} [AddCommGroup W] [Module R W] {k : ℕ} (c : R)
+    (g : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) W) (n : ℕ) :
+    P.cutSum (c • g) n = c • P.cutSum g n :=
+  MultilinearMap.ext fun a => by
+    simp only [cutSum_apply, _root_.smul_apply, smul_sum, smul_ite, smul_zero]
+
 /-! ### Matrices along which the twisted differential is finite -/
 
 /-- The upper triangular matrices over `0, …, n` whose diagonal entries are the coefficient matrix
@@ -351,6 +430,19 @@ private theorem map_blockMatrix_mem_twistMatrices {n : ℕ} (a : Fin n → A) :
   · rw [P.blockMatrix_self, LinearMap.mapMatrix_apply]
 
 variable [DecidableEq Y]
+
+/-- **Sums over cuts as path sums.** For `g` with values in linear maps, the sum over the cuts of
+`a₁, …, aₙ` is the component at `n` of the path sum of `g` over `0, …, n` along the block matrix,
+on the row vectors at `0`. -/
+theorem cutSum_apply_eq_ungradedMatrixAct {V V' : Type*} [AddCommGroup V] [Module R V]
+    [AddCommGroup V'] [Module R V'] {k : ℕ}
+    (g : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) (V →ₗ[R] V')) {n : ℕ}
+    (a : Fin n → A) (v : V) :
+    P.cutSum g n a v =
+      ungradedMatrixAct (Fin (n + 1)) k g (fun _ => P.blockMatrix a) (Pi.single 0 v)
+        (Fin.last n) := by
+  rw [ungradedMatrixAct_single_apply, cutSum_apply, LinearMap.sum_apply]
+  exact sum_congr rfl fun x _ => by split_ifs <;> rfl
 
 /-- **Long path sums meet a run of empty blocks.** If the iterate `δ^K` of the type `D` structure
 underlying `P` vanishes, then so do the sums, over the paths in `0, …, n` and in `Y`, of a
@@ -401,22 +493,46 @@ theorem IsLeftBounded.exists_ungradedMatrixAct_blockMatrix_eq_zero {P : TypeDASt
   ⟨(n + 1) * K, fun f hk a => P.ungradedMatrixAct_eq_zero_of_mem_twistMatrices (hK K le_rfl) hk f
     fun _ => P.blockMatrix_mem_twistMatrices a⟩
 
+/-- **The iterated operations of a left bounded bimodule vanish from some length on**, with the
+paths of cuts and of generators read as paths in `Y × {0, …, n}`: the path sums of a multilinear map
+`f` in `k` variables along the block matrix of `a₁, …, aₙ`, read as a matrix over `B` on
+`Y × {0, …, n}`, vanish for all large `k`, whatever `f` and `a₁, …, aₙ` are. -/
+theorem IsLeftBounded.exists_ungradedMatrixAct_prod_blockMatrix_eq_zero
+    {P : TypeDAStructure dA dB ιB Y} (hP : P.IsLeftBounded) (n : ℕ) :
+    ∃ K, ∀ {M M' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] {k : ℕ}
+      (f : MultilinearMap (RingHom.id R) (fun _ : Fin k => B) (M →ₗ[R] M')), K ≤ k →
+      ∀ a : Fin n → A, (ungradedMatrixAct (Y × Fin (n + 1)) k f fun _ =>
+        Matrix.of fun p q => P.blockMatrix a p.2 q.2 p.1 q.1) = 0 := by
+  obtain ⟨K, hK⟩ := hP.exists_ungradedMatrixAct_blockMatrix_eq_zero n
+  refine ⟨K, fun f hk a => LinearMap.ext fun φ => funext fun ⟨y, x⟩ => ?_⟩
+  have hB : (Matrix.of fun x x' => (Matrix.of fun p q : Y × Fin (n + 1) =>
+      P.blockMatrix a p.2 q.2 p.1 q.1).submatrix (·, x) (·, x')) = P.blockMatrix a := by
+    ext
+    simp
+  rw [ungradedMatrixAct_prod_apply, hB, hK f hk a]
+  simp only [LinearMap.zero_apply, Pi.zero_apply]
+
 /-- **The block matrix of a left bounded bimodule is nilpotent over the tensor algebra**, read as a
 matrix on `Y × {0, …, n}`: long iterated operations of `P` on `a₁, …, aₙ` vanish. -/
 theorem IsLeftBounded.isNilpotent_map_ι_blockMatrix {P : TypeDAStructure dA dB ιB Y}
     (hP : P.IsLeftBounded) {n : ℕ} (a : Fin n → A) :
     IsNilpotent ((Matrix.of fun (p q : Y × Fin (n + 1)) =>
-      P.blockMatrix a p.2 q.2 p.1 q.1).map (TensorAlgebra.ι R)) := by
-  obtain ⟨K, hK⟩ := hP.exists_ungradedMatrixAct_blockMatrix_eq_zero n
-  refine ⟨K, map_ι_pow_eq_zero_of_ungradedMatrixAct_eq_zero fun f =>
-    LinearMap.ext fun φ => funext fun ⟨y, x⟩ => ?_⟩
-  -- Re-currying the uncurried block matrix gives it back.
-  have h : (Matrix.of fun x x' => (Matrix.of fun (p q : Y × Fin (n + 1)) =>
-      P.blockMatrix a p.2 q.2 p.1 q.1).submatrix (·, x) (·, x')) = P.blockMatrix a := by
-    ext x x' y y'
-    simp
-  rw [ungradedMatrixAct_prod_apply, h, hK f le_rfl a]
-  rfl
+      P.blockMatrix a p.2 q.2 p.1 q.1).map (TensorAlgebra.ι R)) :=
+  let ⟨K, hK⟩ := hP.exists_ungradedMatrixAct_prod_blockMatrix_eq_zero n
+  ⟨K, map_ι_pow_eq_zero_of_ungradedMatrixAct_eq_zero fun f => hK f le_rfl a⟩
+
+/-- **Sums over cuts into many blocks vanish** for a left bounded bimodule, for each number `n` of
+algebra inputs: the sum over the cuts into `k` blocks of the path sum of a multilinear map `f` in
+`k` variables vanishes for all large `k`, whatever `f` is. -/
+theorem IsLeftBounded.exists_cutSum_ungradedMatrixAct_eq_zero {P : TypeDAStructure dA dB ιB Y}
+    (hP : P.IsLeftBounded) (n : ℕ) :
+    ∃ K, ∀ {M M' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] {k : ℕ}
+      (f : MultilinearMap (RingHom.id R) (fun _ : Fin k => B) (M →ₗ[R] M')), K ≤ k →
+      P.cutSum (ungradedMatrixAct Y k f) n = 0 :=
+  let ⟨K, hK⟩ := hP.exists_ungradedMatrixAct_blockMatrix_eq_zero n
+  ⟨K, fun f hk => MultilinearMap.ext fun a => LinearMap.ext fun ψ => by
+    rw [cutSum_apply_eq_ungradedMatrixAct, hK f hk a]
+    rfl⟩
 
 variable {M : Type*} [AddCommGroup M] [Module R M] (Mm : UngradedAInfinityRightModule dB M)
 
@@ -472,76 +588,17 @@ private theorem act_update_blockMatrix_eq_zero_of_lt {n k : ℕ} (w : Fin n → 
   · exact ((Mm.matrix Y).act k).map_coord_zero l₀
       (by rw [Function.update_of_ne hl.symm, P.blockMatrix_apply_of_lt w hl₀])
 
-/-- The operation of the matrix module along a path from `0` to `n` is additive in each input. -/
-private theorem act_blockMatrix_update_add {n k : ℕ} (a : Fin n → A) (i : Fin n) (u v : A)
-    {x : Fin (k + 1) → Fin (n + 1)} (hx0 : x 0 = 0) (hxl : x (Fin.last k) = Fin.last n) :
-    (Mm.matrix Y).act k (fun t => P.blockMatrix (Function.update a i (u + v)) (x t.castSucc)
-        (x t.succ)) =
-      (Mm.matrix Y).act k (fun t => P.blockMatrix (Function.update a i u) (x t.castSucc)
-        (x t.succ)) +
-      (Mm.matrix Y).act k (fun t => P.blockMatrix (Function.update a i v) (x t.castSucc)
-        (x t.succ)) := by
-  rcases Fin.exists_succ_lt_castSucc_or_existsUnique_castSucc_le_and_lt_succ (fun t => (x t : ℕ))
-      (c := i) (by simp [hx0]) (by simp [hxl]) with ⟨l, hl⟩ | ⟨l, hl, huniq⟩
-  · simp only [P.act_blockMatrix_eq_zero_of_lt Mm _ (Fin.lt_def.mpr hl), add_zero]
-  · rw [P.blockMatrix_update_comp a _ huniq, P.blockMatrix_update_comp a _ huniq,
-      P.blockMatrix_update_comp a _ huniq, P.blockMatrix_update_add a u v hl,
-      MultilinearMap.map_update_add]
-
-/-- The operation of the matrix module along a path from `0` to `n` is homogeneous in each
-input. -/
-private theorem act_blockMatrix_update_smul {n k : ℕ} (a : Fin n → A) (i : Fin n) (c : R) (u : A)
-    {x : Fin (k + 1) → Fin (n + 1)} (hx0 : x 0 = 0) (hxl : x (Fin.last k) = Fin.last n) :
-    (Mm.matrix Y).act k (fun t => P.blockMatrix (Function.update a i (c • u)) (x t.castSucc)
-        (x t.succ)) =
-      c • (Mm.matrix Y).act k (fun t => P.blockMatrix (Function.update a i u) (x t.castSucc)
-        (x t.succ)) := by
-  rcases Fin.exists_succ_lt_castSucc_or_existsUnique_castSucc_le_and_lt_succ (fun t => (x t : ℕ))
-      (c := i) (by simp [hx0]) (by simp [hxl]) with ⟨l, hl⟩ | ⟨l, hl, huniq⟩
-  · simp only [P.act_blockMatrix_eq_zero_of_lt Mm _ (Fin.lt_def.mpr hl), smul_zero]
-  · rw [P.blockMatrix_update_comp a _ huniq, P.blockMatrix_update_comp a _ huniq,
-      P.blockMatrix_update_smul a c u hl, MultilinearMap.map_update_smul, RingHom.id_apply]
-
-/-- The part of the operation `m_{n+1}(ψ, a₁, …, aₙ)` of `M ⊠ P` coming from the cuts of
-`a₁, …, aₙ` into `k` consecutive, possibly empty, blocks: the operation `m_{k+1}` of the matrix
-module of `M` applied to `ψ` and the coefficient matrices `δ` of the blocks. -/
-private noncomputable def blockAct (k n : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) ((Y → M) →ₗ[R] Y → M) where
-  toFun a := LinearMap.proj (Fin.last n) ∘ₗ
-    ((Mm.matrix Y).matrixAct (Fin (n + 1)) k fun _ => P.blockMatrix a) ∘ₗ
-    LinearMap.single R (fun _ : Fin (n + 1) => Y → M) 0
-  map_update_add' := by
-    intro inst a i u v
-    obtain rfl : inst = instDecidableEqFin n := Subsingleton.elim _ _
-    refine LinearMap.ext fun ψ => ?_
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.coe_proj, Function.eval,
-      LinearMap.coe_single, UngradedAInfinityRightModule.matrixAct_single_apply, ← sum_add_distrib]
-    refine sum_congr rfl fun x _ => ?_
-    split_ifs with hx
-    · rw [act_blockMatrix_update_add P Mm a i u v hx.1 hx.2, LinearMap.add_apply]
-    · rw [add_zero]
-  map_update_smul' := by
-    intro inst a i c u
-    obtain rfl : inst = instDecidableEqFin n := Subsingleton.elim _ _
-    refine LinearMap.ext fun ψ => ?_
-    simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.coe_proj, Function.eval,
-      LinearMap.coe_single, UngradedAInfinityRightModule.matrixAct_single_apply, smul_sum]
-    refine sum_congr rfl fun x _ => ?_
-    split_ifs with hx
-    · rw [act_blockMatrix_update_smul P Mm a i c u hx.1 hx.2, LinearMap.smul_apply,
-        RingHom.id_apply]
-    · rw [smul_zero]
-
-private theorem blockAct_apply (k n : ℕ) (a : Fin n → A) (ψ : Y → M) :
-    P.blockAct Mm k n a ψ =
+private theorem cutSum_act_apply (k n : ℕ) (a : Fin n → A) (ψ : Y → M) :
+    P.cutSum (Mm.matrixAct Y k) n a ψ =
       ((Mm.matrix Y).matrixAct (Fin (n + 1)) k fun _ => P.blockMatrix a) (Pi.single 0 ψ)
-        (Fin.last n) :=
-  (rfl)
+        (Fin.last n) := by
+  rw [cutSum_apply_eq_ungradedMatrixAct, (Mm.matrix Y).matrixAct_def,
+    UngradedAInfinityRightModule.matrix_act]
 
-private theorem blockAct_eq_zero {K k m n : ℕ} (h : P.IsFiniteUpTo Mm K n) (hk : K ≤ k)
-    (hm : m ≤ n) : P.blockAct Mm k m = 0 := by
+private theorem cutSum_act_eq_zero {K k m n : ℕ} (h : P.IsFiniteUpTo Mm K n) (hk : K ≤ k)
+    (hm : m ≤ n) : P.cutSum (Mm.matrixAct Y k) m = 0 := by
   refine MultilinearMap.ext fun a => LinearMap.ext fun ψ => ?_
-  rw [blockAct_apply, ← UngradedAInfinityRightModule.matrix_act,
+  rw [cutSum_act_apply, ← UngradedAInfinityRightModule.matrix_act,
     h k hk m hm _ fun _ => P.blockMatrix_mem_twistMatrices a]
   rfl
 
@@ -554,14 +611,24 @@ also `TauCeti.TypeDAStructure.typeABoxAct_apply` for a bounded `M`. In general t
 by convention when infinitely many of its terms, as multilinear maps in `a₁, …, aₙ`, are nonzero. -/
 noncomputable def typeABoxAct (n : ℕ) :
     MultilinearMap (RingHom.id R) (fun _ : Fin n => A) ((Y → M) →ₗ[R] Y → M) :=
-  ∑ᶠ k, P.blockAct Mm k n
+  ∑ᶠ k, P.cutSum (Mm.matrixAct Y k) n
 
 private theorem typeABoxAct_eq_sum {K m n : ℕ} (h : P.IsFiniteUpTo Mm K n) (hm : m ≤ n) :
-    P.typeABoxAct Mm m = ∑ k ∈ range K, P.blockAct Mm k m := by
+    P.typeABoxAct Mm m = ∑ k ∈ range K, P.cutSum (Mm.matrixAct Y k) m := by
   refine finsum_eq_sum_of_support_subset _ fun k hk => ?_
   simp only [coe_range, Set.mem_Iio]
   by_contra hlt
-  exact hk (P.blockAct_eq_zero Mm h (not_lt.mp hlt) hm)
+  exact hk (P.cutSum_act_eq_zero Mm h (not_lt.mp hlt) hm)
+
+/-- **The operations of `M ⊠ P` as finite sums of sums over cuts.** If `P` is left bounded or the
+operations of `M` vanish from some arity on, then for each `n` there is a `K₀` such that the
+operation `m_{n+1}` of `M ⊠ P` is, for every `K ≥ K₀`, the sum over `k < K` of the sums over the
+cuts into `k` blocks of the operation `m_{k+1}` of the matrix module of `M`. -/
+theorem exists_forall_ge_typeABoxAct_eq_sum_cutSum
+    (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) :
+    ∃ K₀, ∀ K, K₀ ≤ K → P.typeABoxAct Mm n = ∑ k ∈ range K, P.cutSum (Mm.matrixAct Y k) n :=
+  let ⟨K₀, hK₀⟩ := P.exists_isFiniteUpTo Mm h n
+  ⟨K₀, fun _ hK => P.typeABoxAct_eq_sum Mm (hK₀.mono hK) le_rfl⟩
 
 /-- The twisted differential along the block matrix is the sum of the operations of the matrix
 module over `0, …, n` along it, up to the arity from which they vanish. -/
@@ -583,7 +650,7 @@ theorem typeABoxAct_apply_eq_twistedDifferential
   obtain ⟨K, hK⟩ := P.exists_isFiniteUpTo Mm h n
   rw [P.typeABoxAct_eq_sum Mm hK le_rfl, P.twistedDifferential_blockMatrix_eq_sum Mm hK]
   simp only [_root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
-    blockAct_apply, UngradedAInfinityRightModule.matrix_act]
+    cutSum_act_apply, UngradedAInfinityRightModule.matrix_act]
 
 /-- The paths of the block matrix ending at `j` stay below `j`: the component at `j` of the
 operations along the block matrix of `a₁, …, aₙ`, on a row vector at `0`, are those along the
@@ -667,7 +734,7 @@ theorem twistedDifferential_blockMatrix_single_zero_apply
   rw [P.typeABoxAct_eq_sum Mm hK (Nat.lt_succ_iff.mp j.isLt),
     P.twistedDifferential_blockMatrix_eq_sum Mm hK]
   simp only [_root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
-    blockAct_apply, UngradedAInfinityRightModule.matrix_act,
+    cutSum_act_apply, UngradedAInfinityRightModule.matrix_act,
     P.matrixAct_blockMatrix_single_apply_castLE Mm a j]
 
 /-- **The operations of `M ⊠ P` on the last inputs**, when `P` is left bounded or the operations of
@@ -683,7 +750,7 @@ theorem twistedDifferential_blockMatrix_single_apply_last
   obtain ⟨K, hK⟩ := P.exists_isFiniteUpTo Mm h n
   rw [P.typeABoxAct_eq_sum Mm hK (Nat.sub_le n j), P.twistedDifferential_blockMatrix_eq_sum Mm hK]
   simp only [_root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
-    blockAct_apply, UngradedAInfinityRightModule.matrix_act,
+    cutSum_act_apply, UngradedAInfinityRightModule.matrix_act,
     P.matrixAct_blockMatrix_single_apply_last Mm a j]
 
 /-- If `P` is left bounded or the operations of `M` vanish from some arity on, **the composite terms
@@ -871,8 +938,8 @@ private theorem sum_matrixAct_update_diffMatrix {n k : ℕ} (a : Fin n → A) (�
     ∑ l : Fin k, ((Mm.matrix Y).matrixAct (Fin (n + 1)) k
         (Function.update (fun _ => P.blockMatrix a) l (P.diffMatrix a))) (Pi.single 0 ψ)
         (Fin.last n) =
-      ∑ i : Fin n, P.blockAct Mm k n (Function.update a i (dA (a i))) ψ := by
-  simp only [UngradedAInfinityRightModule.matrixAct_single_apply, blockAct_apply,
+      ∑ i : Fin n, P.cutSum (Mm.matrixAct Y k) n (Function.update a i (dA (a i))) ψ := by
+  simp only [UngradedAInfinityRightModule.matrixAct_single_apply, cutSum_act_apply,
     Matrix.update_apply_path, P.diffMatrix_apply, MultilinearMap.map_update_sum,
     LinearMap.sum_apply]
   rw [Finset.sum_comm]
@@ -1056,8 +1123,8 @@ private theorem sum_matrixAct_update_mulMatrix {m k : ℕ} (a : Fin (m + 1) → 
     ∑ l : Fin k, ((Mm.matrix Y).matrixAct (Fin (m + 2)) k
         (Function.update (fun _ => P.blockMatrix a) l (P.mulMatrix a))) (Pi.single 0 ψ)
         (Fin.last (m + 1)) =
-      ∑ i : Fin m, P.blockAct Mm k m (Fin.contractNth i.castSucc (· * ·) a) ψ := by
-  simp only [UngradedAInfinityRightModule.matrixAct_single_apply, blockAct_apply,
+      ∑ i : Fin m, P.cutSum (Mm.matrixAct Y k) m (Fin.contractNth i.castSucc (· * ·) a) ψ := by
+  simp only [UngradedAInfinityRightModule.matrixAct_single_apply, cutSum_act_apply,
     Matrix.update_apply_path, P.mulMatrix_apply, MultilinearMap.map_update_sum,
     LinearMap.sum_apply]
   -- Bring the sum over the contracted pairs `i` outside.
@@ -1158,8 +1225,8 @@ private theorem typeABoxAct_apply_of_isFiniteUpTo {K n : ℕ} (hK : P.IsFiniteUp
       if x 0 = 0 ∧ x (Fin.last k) = Fin.last n then
         (Mm.matrix Y).act k (fun t => P.blockMatrix a (x t.castSucc) (x t.succ)) ψ else 0 := by
   rw [P.typeABoxAct_eq_sum Mm hK le_rfl, _root_.sum_apply, LinearMap.sum_apply]
-  exact Finset.sum_congr rfl fun k _ =>
-    (Mm.matrix Y).matrixAct_single_apply (Fin (n + 1)) k _ 0 ψ (Fin.last n)
+  exact Finset.sum_congr rfl fun k _ => (P.cutSum_act_apply Mm k n a ψ).trans
+    ((Mm.matrix Y).matrixAct_single_apply (Fin (n + 1)) k _ 0 ψ (Fin.last n))
 
 /-- **The operations of `M ⊠ P` as finite sums over paths.** If `P` is left bounded or the
 operations of `M` vanish from some arity on, then for each `n` there is a `K₀` such that
@@ -1238,6 +1305,17 @@ theorem exists_forall_ge_typeABoxModule_act_eq_zero [CharP R 2]
   ⟨K * L + 1, fun k hk => by
     rw [typeABoxModule_act, P.typeABoxAct_eq_zero_of_mul_lt Mm hK hL (by omega)]⟩
 
+variable {P} in
+/-- If the conditions that the operations of `M` and of `P` vanish from some arity on both have the
+alternative `p`, so does that for `M ⊠ P`. When `M ⊠ P` is the first factor of a box tensor product,
+`p` says that the second factor is bounded. -/
+theorem or_exists_forall_ge_typeABoxModule_act_eq_zero [CharP R 2] {p : Prop}
+    (hMP : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hM : p ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hP : p ∨ ∃ L, ∀ l, L ≤ l → P.coeff l = 0) :
+    p ∨ ∃ K, ∀ k, K ≤ k → (P.typeABoxModule Mm hMP).act k = 0 :=
+  (or_and_left.mpr ⟨hM, hP⟩).imp_right fun h =>
+    P.exists_forall_ge_typeABoxModule_act_eq_zero Mm h.1 h.2
+
 /-- **For a differential module, `M ⊠ P` is `TauCeti.TypeDAStructure.boxModule`.**
 A differential module, viewed as an `A∞` module, has no operations beyond `m₂`, so only the cuts
 of `a₁, …, aₙ` into at most one block contribute: `m₁ ψ = dM ψ + ψ ⬝ δ₀` and
@@ -1254,7 +1332,7 @@ theorem typeABoxModule_toUngradedAInfinityRightModule [CharP R 2] [Module Bᵐ�
     (fun _ => hM.toUngradedAInfinityRightModule_act_eq_zero_of_two_le) n) le_rfl,
     boxModule_act_apply]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, _root_.add_apply,
-    LinearMap.add_apply, Pi.add_apply, blockAct_apply]
+    LinearMap.add_apply, Pi.add_apply, cutSum_act_apply]
   congr 1
   · -- The empty cut, with no block, contributes the differential of `M` when `n = 0`.
     rw [UngradedAInfinityRightModule.matrixAct_zero_apply, UngradedAInfinityRightModule.matrix_act,

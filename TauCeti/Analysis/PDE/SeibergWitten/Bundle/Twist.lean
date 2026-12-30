@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Projection
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Spinor
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.NegativeHalfSpinor

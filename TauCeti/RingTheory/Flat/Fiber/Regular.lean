@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
-import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Flat.QuotSMulTop
 import TauCeti.RingTheory.Flat.QuotientRegular
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
@@ -124,19 +123,10 @@ theorem isSMulRegular_localization_of_isSMulRegular_fiber [IsNoetherianRing A]
   have : r.LiesOver p := ⟨hr.symm⟩
   obtain ⟨Q, _, rfl⟩ := p.exists_isPrime_comap_includeRight_eq r
   set r := Q.comap ((includeRight : B →ₐ[A] p.Fiber B) : B →+* p.Fiber B)
-  let Br := Localization.AtPrime r
-  let := Localization.AtPrime.algebraOfLiesOver p r
   -- `b` is a nonzerodivisor on the closed fibre `B_r ⧸ p B_r ≃ (κ(p) ⊗[A] B)_Q`.
-  have hloc : IsSMulRegular (Localization.AtPrime Q)
-      (algebraMap (p.Fiber B) _ ((1 : p.ResidueField) ⊗ₜ[A] b)) := hb.of_flat
-  let e := (Ideal.Fiber.localizationAlgEquivQuotient p Q).toRingEquiv
-  have he : e (algebraMap (p.Fiber B) _ ((1 : p.ResidueField) ⊗ₜ[A] b)) =
-      Ideal.Quotient.mk _ (algebraMap B Br b) := by
-    simp [e, Br, r, Ideal.Fiber.localizationAlgEquivQuotient, ← Ideal.Quotient.mk_algebraMap]
   apply r.isSMulRegular_and_flat_quotient_localization b
-  rw [hr, ← isSMulRegular_algebraMap_iff (A := Br ⧸ p.map (algebraMap A Br)),
-    Ideal.Quotient.algebraMap_eq, ← he]
-  exact (TauCeti.isSMulRegular_map_iff e _).mpr hloc
+  rw [hr]
+  exact (Ideal.Fiber.isSMulRegular_algebraMap_one_tmul_iff p Q b).mp hb.of_flat
 
 /-- **Nonzerodivisors on the fibres of a base change of a noetherian flat algebra.** Let `B` be a
 noetherian flat algebra over a noetherian ring `A`, let `R` be any `A`-algebra, and let `b ∈ B`.

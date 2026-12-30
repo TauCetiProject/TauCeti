@@ -36,8 +36,8 @@ series that are invariant under every permutation of the variables, with no boun
 (`TauCeti.CompletedSymmetricFunction.range_toMvPowerSeries`).
 
 Over a commutative ring, an element of `Λ̂_R` is a unit exactly when its component of degree `0` is
-a unit of `Λ_R` (`TauCeti.CompletedSymmetricFunction.isUnit_iff_isUnit_coeff_zero`). For instance,
-over a nontrivial `R`, `1 - h₁ = 1 - x₀ - x₁ - ⋯` is not a unit of `Λ_R`, since its inverse power
+a unit of `Λ_R` (`TauCeti.gradedCompletion.isUnit_iff_isUnit_coeff_zero`). For instance, over a
+nontrivial `R`, `1 - h₁ = 1 - x₀ - x₁ - ⋯` is not a unit of `Λ_R`, since its inverse power
 series `Σₙ h₁ⁿ` has unbounded degree, but it is a unit of `Λ̂_R`.
 
 The operations on `Λ_R` that preserve degrees extend to `Λ̂_R` degree by degree: the change of
@@ -85,7 +85,8 @@ read `Ω = exp (Σ_(k ≥ 1) pₖ / k)` and `Σₙ eₙ = exp (Σ_(k ≥ 1) (-1)
   an identity holding in each degree lifts to the completion.
 * `TauCeti.CompletedSymmetricFunction.toMvPowerSeries_toGradedCompletion`: the power series map of
   `Λ̂_R` extends that of `Λ_R`.
-* `TauCeti.CompletedSymmetricFunction.isUnit_iff_isUnit_coeff_zero`: the unit criterion.
+* `TauCeti.CompletedSymmetricFunction.isUnit_iff_isUnit_constantCoeff`: an element of `Λ̂_R` is a
+  unit exactly when the constant term of its power series is a unit.
 * `TauCeti.CompletedSymmetricFunction.killCompl_toMvPowerSeries`,
   `TauCeti.CompletedSymmetricFunction.specialization_toGradedCompletion`,
   `TauCeti.CompletedSymmetricFunction.homogeneousComponent_specialization`: the specialization to
@@ -704,24 +705,6 @@ theorem isUnit_iff_isUnit_constantCoeff {f : CompletedSymmetricFunction R} :
   obtain ⟨g, hg⟩ := (AlgHom.mem_range _).mp hinv
   refine IsUnit.of_mul_eq_one g (toMvPowerSeries_injective ?_)
   rw [map_mul, hg, ← hu, u.mul_inv, map_one]
-
-/-- **The unit criterion**: an element of the completion is a unit exactly when its component of
-degree `0` is a unit of `Λ_R`. -/
-theorem isUnit_iff_isUnit_coeff_zero {f : CompletedSymmetricFunction R} :
-    IsUnit f ↔ IsUnit (PowerSeries.coeff 0 (f : PowerSeries (SymmetricFunction R))) := by
-  have h : SymmetricFunction.toMvPowerSeries R (PowerSeries.coeff 0 (f : PowerSeries _)) =
-      MvPowerSeries.C (MvPowerSeries.constantCoeff (toMvPowerSeries R f)) := by
-    rw [← homogeneousComponent_toMvPowerSeries, MvPowerSeries.homogeneousComponent_zero]
-  rw [isUnit_iff_isUnit_constantCoeff]
-  refine ⟨fun hc => ?_, fun hu => ?_⟩
-  · have hof : PowerSeries.coeff 0 (f : PowerSeries (SymmetricFunction R)) =
-        algebraMap R _ (MvPowerSeries.constantCoeff (toMvPowerSeries R f)) :=
-      SymmetricFunction.toMvPowerSeries_injective <| by
-        rw [h, AlgHom.commutes, MvPowerSeries.c_eq_algebraMap]
-    rw [hof]
-    exact hc.map _
-  · simpa only [h, MvPowerSeries.constantCoeff_C] using
-      (hu.map (SymmetricFunction.toMvPowerSeries R)).map MvPowerSeries.constantCoeff
 
 /-! ### The exponential -/
 

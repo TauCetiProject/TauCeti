@@ -26,8 +26,16 @@ on `L` attached to `M` (`TauCeti.SchemePointTopology.IsUniformization.lineBundle
 depend on the trivialization, it is alternating, and its real extension to `V` satisfies the first
 Riemann relation `E (i v, i w) = E (v, w)`
 (`TauCeti.SchemePointTopology.IsUniformization.realForm_lineBundleForm_I_smul`). No condition is
-imposed on the line bundle. For an ample `M`, the form is moreover positive, so that it is a Riemann
-form for `(L, V)`; positivity is not treated here.
+imposed on the line bundle.
+
+For an ample `M` on an abelian variety `A` over a field, that is, a proper and geometrically
+integral group scheme, the form is moreover positive, so that it is a Riemann form for `(L, V)`:
+`TauCeti.SchemePointTopology.IsUniformization.isRiemannForm_lineBundleForm_of_isAmple`. For `A`
+locally of finite type over a ring, the same holds for an ample `M` whose class satisfies the
+parallelogram law:
+`TauCeti.SchemePointTopology.IsUniformization.isRiemannForm_lineBundleForm_of_parallelogramLaw`.
+Both are in `AlternatingForm/Ample.lean`. Tensor products and pull-backs of line bundles are treated
+in `AlternatingForm/Tensor.lean` and `AlternatingForm/Pullback.lean`.
 
 For an abelian scheme over `Spec ℂ` with its chosen uniformisation the form is
 `TauCeti.AlgebraicGeometry.AbelianScheme.lineBundleForm`, on the period lattice.
@@ -83,15 +91,10 @@ private theorem exists_lineBundleForm (h : IsUniformization e) (hL : e.ker = L.t
   refine ⟨J₀.alternatingForm fun g ↦ (hJ₀ g).continuous, fun T J hJ hT ↦ ?_⟩
   -- The trivializations differ by a function `u`, and the factors by the change of frame `u`.
   obtain ⟨u, hu, huT⟩ := AnalyticTrivialization.exists_differentiable_value_eq_mul hφ T₀ T
-  have hJu : J = J₀.changeFrame u := by
-    ext g z
-    obtain ⟨U, -, s, hs⟩ := T₀.exists_value_ne_zero z
-    refine mul_right_cancel₀ (mul_ne_zero (u z).ne_zero hs) ?_
-    have h₁ := hT (toAdd g) s z
-    rw [huT, huT, hT₀, ofAdd_toAdd] at h₁
-    rw [← h₁, ← ofAdd_toAdd g, AutomorphyFactor.changeFrame_apply_ofAdd]
-    simp only [Units.val_mul, ofAdd_toAdd]
-    linear_combination -((u (z + (toAdd g : L)) : ℂ) * J₀ g z * T₀.value s z) * (u z).inv_mul
+  have hJu : J = J₀.changeFrame u :=
+    T.eq_changeFrame_of_family (fun p : Σ U : A.left.Opens, Γ(M, U) ↦ p.2)
+      T.exists_sigma_value_ne_zero (fun p z _ ↦ huT p.2 z) (fun l p z ↦ hT l p.2 z)
+      fun l p z _ ↦ hT₀ l p.2 z
   subst hJu
   exact (AutomorphyFactor.alternatingForm_changeFrame _ hu.continuous _).symm
 

@@ -23,7 +23,8 @@ import TauCeti.RingTheory.TensorProduct.MvPolynomial
 Changing coefficients gives a graded ring homomorphism for the total degree grading.
 As an algebra homomorphism it realizes scalar extension, allowing the same map to be
 used on projective spectra and their closed subschemes.
-In particular, extending a homogeneous ideal gives a homogeneous ideal.
+In particular, changing the coefficients of a homogeneous ideal along any ring homomorphism
+gives a homogeneous ideal.
 A bound on the degrees of homogeneous generators descends along faithfully flat extension.
 -/
 
@@ -54,15 +55,18 @@ theorem _root_.MvPolynomial.gradedCoeffMap_apply (p : MvPolynomial σ K) :
 theorem toRingHom_gradedCoeffMap :
     (gradedCoeffMap σ K L).toRingHom = map (algebraMap K L) := (rfl)
 
-variable {σ K L} in
-/-- Extending the coefficient ring preserves homogeneity of an ideal. -/
-theorem _root_.Ideal.isHomogeneous_map_map_algebraMap (I : Ideal (MvPolynomial σ K))
-    (h : I.IsHomogeneous (homogeneousSubmodule σ K)) :
-    (I.map (map (algebraMap K L))).IsHomogeneous (homogeneousSubmodule σ L) := by
-  let g := gradedCoeffMap σ K L
-  have hmap := (HomogeneousIdeal.map g ⟨I, h⟩).isHomogeneous
-  rw [HomogeneousIdeal.toIdeal_map, GradedRingHom.toRingHom_eq_toRingHom,
-    toRingHom_gradedCoeffMap] at hmap
+variable {σ} in
+/-- Changing the coefficients of a homogeneous ideal along a ring homomorphism gives a homogeneous
+ideal. -/
+theorem _root_.Ideal.IsHomogeneous.map_mvPolynomialMap {R S : Type*} [CommSemiring R]
+    [CommSemiring S] {I : Ideal (MvPolynomial σ R)}
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ R)) (f : R →+* S) :
+    (I.map (map f)).IsHomogeneous (homogeneousSubmodule σ S) := by
+  let g : homogeneousSubmodule σ R →+*ᵍ homogeneousSubmodule σ S :=
+    { toRingHom := map f
+      map_mem := fun h ↦ IsHomogeneous.map h f }
+  have hmap := (HomogeneousIdeal.map g ⟨I, hI⟩).isHomogeneous
+  rw [HomogeneousIdeal.toIdeal_map, GradedRingHom.toRingHom_eq_toRingHom] at hmap
   exact hmap
 
 /-- The graded coefficient map respects the ground ring. -/

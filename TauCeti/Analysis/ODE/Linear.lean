@@ -39,6 +39,9 @@ negative-gradient convention used by Morse theory is recovered by applying these
   (`ContinuousLinearMap.stableSubspace_neg`), and both are invariant under the flow and under `A`,
   and more generally preserved by operators intertwining two generators
   (`ContinuousLinearMap.apply_mem_stableSubspace_of_comp_eq`).
+* `ContinuousLinearMap.map_stableSubspace_of_comp_eq`,
+  `ContinuousLinearMap.map_unstableSubspace_of_comp_eq`: a linear equivalence conjugating two
+  operators carries their stable and unstable subspaces onto each other.
 * `ContinuousLinearMap.stableSubspace_le_stableSubspace_sub_smul_id`,
   `ContinuousLinearMap.unstableSubspace_sub_smul_id_le`: passing from `A` to `A - δ` with `0 ≤ δ`
   enlarges the stable subspace and shrinks the unstable one.
@@ -204,6 +207,29 @@ theorem apply_mem_unstableSubspace_of_comp_eq (h : T ∘L A = B ∘L T)
     (hv : v ∈ A.unstableSubspace) : T v ∈ B.unstableSubspace := by
   rw [← stableSubspace_neg] at hv ⊢
   exact apply_mem_stableSubspace_of_comp_eq (by rw [comp_neg, h, neg_comp]) hv
+
+/-- **Stable subspaces of conjugate operators.** If a continuous linear equivalence `e` intertwines
+`A` with `B`, it carries the stable subspace of `A` onto that of `B`. -/
+theorem map_stableSubspace_of_comp_eq (e : X ≃L[ℝ] Y)
+    (h : (e : X →L[ℝ] Y) ∘L A = B ∘L (e : X →L[ℝ] Y)) :
+    A.stableSubspace.map (e.toLinearEquiv : X →ₗ[ℝ] Y) = B.stableSubspace := by
+  have h' : (e.symm : Y →L[ℝ] X) ∘L B = A ∘L (e.symm : Y →L[ℝ] X) := by
+    ext y
+    have := DFunLike.congr_fun h (e.symm y)
+    simp only [comp_apply, ContinuousLinearEquiv.coe_coe, e.apply_symm_apply] at this
+    simp only [comp_apply, ContinuousLinearEquiv.coe_coe, ← this, e.symm_apply_apply]
+  ext y
+  refine ⟨?_, fun hy ↦ ⟨e.symm y, apply_mem_stableSubspace_of_comp_eq h' hy, e.apply_symm_apply y⟩⟩
+  rintro ⟨v, hv, rfl⟩
+  exact apply_mem_stableSubspace_of_comp_eq h hv
+
+/-- **Unstable subspaces of conjugate operators.** If a continuous linear equivalence `e`
+intertwines `A` with `B`, it carries the unstable subspace of `A` onto that of `B`. -/
+theorem map_unstableSubspace_of_comp_eq (e : X ≃L[ℝ] Y)
+    (h : (e : X →L[ℝ] Y) ∘L A = B ∘L (e : X →L[ℝ] Y)) :
+    A.unstableSubspace.map (e.toLinearEquiv : X →ₗ[ℝ] Y) = B.unstableSubspace := by
+  rw [← stableSubspace_neg, ← stableSubspace_neg]
+  exact map_stableSubspace_of_comp_eq e (by rw [comp_neg, h, neg_comp])
 
 /-- A bounded operator maps its stable subspace into itself. -/
 theorem apply_mem_stableSubspace (hv : v ∈ A.stableSubspace) : A v ∈ A.stableSubspace :=

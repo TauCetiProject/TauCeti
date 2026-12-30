@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Algebraic
 import TauCeti.GroupTheory.SemidirectProduct.Coordinates
 
 /-!
@@ -46,6 +43,7 @@ whose coefficients have no topology and which involve neither `SL₂` nor a semi
 * `TauCeti.Langlands.AdmissibleParameter.weil`: the restriction to `W`.
 * `TauCeti.Langlands.AdmissibleParameter.ofWeil`: the parameters trivial on `SL₂(k)`.
 * `TauCeti.Langlands.AdmissibleParameter.standard`: the parameter `(w, s) ↦ (1, w)`.
+* `TauCeti.Langlands.AdmissibleParameterClass σ I`: conjugacy classes of admissible parameters.
 
 ## Main results
 
@@ -90,9 +88,7 @@ structure AdmissibleParameter (σ : W →* Aut H) [Finite σ.range] (I : Subgrou
   /-- The values on `W` are semisimple. -/
   isSemisimple_toMonoidHom (w : W) : LGroup.IsSemisimple (toMonoidHom (w, 1))
   /-- The restriction to `SL₂(k)` is given by a homomorphism of affine groups. -/
-  exists_algebraic : ∃ f : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2, ∀ s : SL(2, k),
-    toMonoidHom (1, s) = inl (BialgHom.mapDomain f.hom
-      ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm s))
+  isAlgebraic_comp_inr : LGroup.IsAlgebraic (toMonoidHom.comp (MonoidHom.inr W SL(2, k)))
 
 namespace AdmissibleParameter
 
@@ -196,15 +192,7 @@ instance : SMul (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I) w
         rwa [Set.image_image, Set.image_image] at h
       isSemisimple_toMonoidHom w :=
         (LGroup.isSemisimple_conj_iff _ _).mpr (φ.isSemisimple_toMonoidHom w)
-      exists_algebraic := by
-        obtain ⟨g, hg⟩ := (range_inl_eq_ker_rightHom (φ := pointsAction σ k)).ge x.property
-        obtain ⟨f, hf⟩ := φ.exists_algebraic
-        refine ⟨g • f, fun s ↦ ?_⟩
-        have h := CommHopfAlgCat.Hom.mapDomain_smul_apply f g (CommAlgCat.of k k)
-          ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm s)
-        rw [HopfAlgebra.extendPoint_self] at h
-        rw [h, map_mul, map_mul, map_inv, ← hf, hg]
-        exact MulAut.conj_apply _ _ }
+      isAlgebraic_comp_inr := φ.isAlgebraic_comp_inr.conj x }
 
 @[simp]
 theorem smul_apply (x : (rightHom : LGroup σ k →* W).ker) (φ : AdmissibleParameter σ I)
@@ -246,10 +234,9 @@ def ofWeil (f : W →* LGroup σ k) (hf : rightHom.comp f = MonoidHom.id W) (hc 
   continuous_toMonoidHom := hc.comp continuous_fst
   finite_image_left := hI
   isSemisimple_toMonoidHom := hs
-  exists_algebraic := ⟨CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom k _).comp
-    (Bialgebra.counitBialgHom k H)), fun s ↦ by
-      rw [CommHopfAlgCat.hom_ofHom, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
-      simp⟩
+  isAlgebraic_comp_inr := by
+    rw [MonoidHom.comp_assoc, MonoidHom.fst_comp_inr, MonoidHom.comp_one]
+    exact LGroup.isAlgebraic_one
 
 section OfWeil
 
@@ -304,5 +291,13 @@ instance [NeZero (Nat.card σ.range : k)] : Inhabited (AdmissibleParameter σ I)
   ⟨standard σ I⟩
 
 end AdmissibleParameter
+
+/-! ### Conjugacy classes -/
+
+/-- The **conjugacy classes of admissible parameters** under `G(k)`, the kernel of the projection of
+the L-group to `W`. -/
+abbrev AdmissibleParameterClass (σ : W →* Aut H) [Finite σ.range] (I : Subgroup W)
+    [SeparatelyContinuousMul (LGroup σ k)] : Type _ :=
+  MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I)
 
 end TauCeti.Langlands

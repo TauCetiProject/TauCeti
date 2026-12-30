@@ -13,7 +13,7 @@ import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.Theorem
 
 /-!
-# Local duality at a protected place containing the `p`-th roots of unity
+# Local duality at a protected place
 
 Let `K` be a nonarchimedean local field of residue characteristic `ℓ` (a finite extension of `ℚ_ℓ`
 where exact annihilation and the Euler characteristic formula are used), let `k` be a finite field
@@ -23,6 +23,16 @@ identified with the trace-zero adjoint `ad⁰ ρ` by an equivariant additive iso
 `L_v ⊆ H¹(K, M)` be the tangent line of the unipotent-inertia condition: the classes of the cocycles
 `c` whose first-order lift `(1 + ε c(τ)) ρ(τ)` still satisfies `(ρ(τ) - 1) ^ 2 = 0`, for a tame
 generator `τ` of inertia.
+
+Local Tate duality pairs `H¹(K, M)` with `H¹(K, Hom(M, μ_p))`, and the annihilator `L_v^⊥` of
+`L_v` is the unramified subgroup `H¹_ur(K, Hom(M, μ_p))`, without assuming that `K` contains the
+`p`-th roots of unity. This is the protected case of
+`TauCeti.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero_of_sub_one_sq_eq_zero`.
+
+For a continuous homomorphism `φ : G_K → G` to a topological group `G` (for instance a global
+Galois group) and a `G`-module playing the role of `M(1)`, a class of `H¹(G, M(1))` satisfies the
+dual condition `L_v^⊥` along `φ` exactly when it vanishes on the image `φ(I_K)` of inertia
+(`MonoidHom.IsProtectedAt.explicitRes1_map_eq_zero_iff_forall_dualityMap1_eq_zero`).
 
 When `K` contains the `p`-th roots of unity, `M` is isomorphic to its Kummer dual
 `Hom(M, μ_p) = M^∨(1)`, through the trace form (`TauCeti.adZeroKummerDual`). This file proves:
@@ -39,6 +49,10 @@ When `K` contains the `p`-th roots of unity, `M` is isomorphic to its Kummer dua
 
 ## Main results
 
+* `MonoidHom.IsProtectedAt.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero`:
+  `L_v^⊥ = H¹_ur(K, Hom(M, μ_p))`.
+* `MonoidHom.IsProtectedAt.explicitRes1_map_eq_zero_iff_forall_dualityMap1_eq_zero`: the dual
+  condition `L_v^⊥` along `φ : G_K → G` is vanishing on `φ(I_K)`.
 * `MonoidHom.IsProtectedAt.firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero`:
   `L_v` is its own annihilator under `M ≅ Hom(M, μ_p)`.
 * `MonoidHom.IsProtectedAt.natCard_H2_eq_natCard_of_hasEnoughRootsOfUnity` and
@@ -79,7 +93,45 @@ private theorem nsmul_eq_zero (e : M ≃+ LinearMap.ker (traceLinearMap (Fin 2) 
   rw [← e.map_eq_zero_iff, map_nsmul]
   exact Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero k p) _
 
+omit [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction (AbsoluteGaloisGroup K) M]
+  [ContinuousSMul (AbsoluteGaloisGroup K) M] in
+include h hc hp ψ in
+/-- At a protected place the hypotheses of the tangent-line duality hold: `ρ(τ)` is conjugate to
+`U = [[1, 1], [0, 1]]` for a tame generator `τ`, and `ℓ` does not divide `#M`. -/
+private theorem isConj_and_not_dvd_natCard (ℓ : ℕ) [Fact ℓ.Prime] [FinitePadicExtension K ℓ]
+    [Finite M] {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤) :
+    IsConj (ρ τ) (upperRightHom 1) ∧ ¬ ℓ ∣ Nat.card M := by
+  have := charP_residueField K ℓ
+  have hℓp : ¬ ℓ ∣ p := (Nat.Prime.coprime_iff_not_dvd Fact.out).1 (ringChar.eq 𝓀[K] ℓ ▸ hp.symm)
+  exact ⟨(h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
+      (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2,
+    AddGroup.not_dvd_natCard_of_nsmul_eq_zero Fact.out hℓp (nsmul_eq_zero ψ)⟩
+
 include h hc hp h2 hψ
+
+/-- **The annihilator of the tangent line at a protected place is the unramified subgroup.** Let
+`K` be a finite extension of `ℚ_ℓ`, let `ρ` be locally constant and protected over a field of
+characteristic `p` prime to `ℓ` with `2 ≠ 0`, let `τ` be a tame generator and `M ≅ ad⁰ ρ` finite.
+A class of `H¹(K, Hom(M, μ_p))` is unramified exactly when it pairs to zero under local Tate
+duality with every cocycle `c` in the tangent line `L_v`, that is, whose first-order lift
+`(1 + ε c(τ)) ρ(τ)` satisfies `(ρ(τ) - 1) ^ 2 = 0`. The field `K` need not contain the `p`-th roots
+of unity. -/
+theorem mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero (ℓ : ℕ) [Fact ℓ.Prime]
+    [FinitePadicExtension K ℓ] [Finite M] {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+    (y : H1 (AbsoluteGaloisGroup K)
+      (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K p))) :
+    y ∈ unramifiedH1 K (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K p)) ↔
+      ∀ c : Z1 (AbsoluteGaloisGroup K) M,
+        ((firstOrderMatrix (ρ τ) (ψ ((c : AbsoluteGaloisGroup K → M)
+          (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)))) :
+            Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 →
+          dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K p) c y = 0 := by
+  -- A protected `ρ` is trivial on wild inertia and sends `τ` to a conjugate of `U`.
+  obtain ⟨hρτ, hℓM⟩ := h.isConj_and_not_dvd_natCard hc hp (ψ := ψ) ℓ hτ
+  exact mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero_of_sub_one_sq_eq_zero ℓ hψ
+    (h.wildInertiaSubgroup_le_ker hc hp) (Ne.isUnit h2) hτ hρτ hℓM (nsmul_eq_zero ψ) y
 
 /-- **The tangent line at a protected place is its own annihilator** when `μ_p ⊂ K`. Let `K` be a
 finite extension of `ℚ_ℓ`, let `ρ` be locally constant and protected over a field of
@@ -102,15 +154,10 @@ theorem firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero
             Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 →
           dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K p) c'
             (explicitCoeff1 (AbsoluteGaloisGroup K) M d continuous_of_discreteTopology c) = 0 := by
-  have := charP_residueField K ℓ
-  have hℓp : ¬ ℓ ∣ p := (Nat.Prime.coprime_iff_not_dvd Fact.out).1 (ringChar.eq 𝓀[K] ℓ ▸ hp.symm)
   -- A protected `ρ` is trivial on wild inertia and sends `τ` to a conjugate of `U`.
+  obtain ⟨hρτ, hℓM⟩ := h.isConj_and_not_dvd_natCard hc hp (ψ := ψ) ℓ hτ
   exact TauCeti.firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero ℓ hψ
-    (h.wildInertiaSubgroup_le_ker hc hp) (Ne.isUnit h2) hτ
-    (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
-      (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2
-    (AddGroup.not_dvd_natCard_of_nsmul_eq_zero Fact.out hℓp (nsmul_eq_zero ψ)) (nsmul_eq_zero ψ)
-    d hd c
+    (h.wildInertiaSubgroup_le_ker hc hp) (Ne.isUnit h2) hτ hρτ hℓM (nsmul_eq_zero ψ) d hd c
 
 /-- **`H²` at a protected place when `μ_p ⊂ K`.** For `K` a nonarchimedean local field containing
 the `p`-th roots of unity, `ρ` locally constant and protected over a finite field `k` of
@@ -143,5 +190,57 @@ theorem natCard_H1_eq_natCard_sq_of_hasEnoughRootsOfUnity (ℓ : ℕ) [Fact ℓ.
       (nsmul_eq_zero ψ),
     h.natCard_H0_eq_natCard_of_hasEnoughRootsOfUnity hc hp h2 hψ,
     h.natCard_H2_eq_natCard_of_hasEnoughRootsOfUnity hc hp h2 hψ, sq]
+
+end MonoidHom.IsProtectedAt
+
+namespace MonoidHom.IsProtectedAt
+
+variable {G : Type*} [Group G] [TopologicalSpace G] {p : ℕ} [Fact p.Prime] {k : Type*} [Field k]
+  [CharP k p] {ρ : G →* GL (Fin 2) k}
+  {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  {φ : AbsoluteGaloisGroup K →ₜ* G}
+  (h : (ρ.comp ((φ : AbsoluteGaloisGroup K →* G).comp
+    (absoluteGaloisGroupRestrictEquiv K).toMonoidHom)).IsProtectedAt (inertiaSubgroup K))
+  (hc : IsLocallyConstant (ρ.comp ((φ : AbsoluteGaloisGroup K →* G).comp
+    (absoluteGaloisGroupRestrictEquiv K).toMonoidHom)))
+  (hp : p.Coprime (ringChar 𝓀[K])) (h2 : (2 : k) ≠ 0)
+  {Mv : Type} [AddCommGroup Mv] [TopologicalSpace Mv] [DiscreteTopology Mv]
+  [DistribMulAction (AbsoluteGaloisGroup K) Mv] [ContinuousSMul (AbsoluteGaloisGroup K) Mv]
+  {ψv : Mv ≃+ LinearMap.ker (traceLinearMap (Fin 2) k k)}
+  (hψv : ∀ (σ : Field.absoluteGaloisGroup K) (m : Mv),
+    ψv (absoluteGaloisGroupRestrictEquiv K σ • m) =
+      adZeroRepresentation (ρ.comp ((φ : AbsoluteGaloisGroup K →* G).comp
+        (absoluteGaloisGroupRestrictEquiv K).toMonoidHom)) σ (ψv m))
+  {M : Type*} [AddCommGroup M] [DistribMulAction G M] [TopologicalSpace M]
+  [IsTopologicalAddGroup M] [ContinuousSMul G M]
+  {g : M →+ InternalHom (AbsoluteGaloisGroup K) Mv (KummerCoeff K p)} (hg : Function.Bijective g)
+  (hgc : Continuous g) (hequiv : ∀ (σ : AbsoluteGaloisGroup K) (m : M), g (φ σ • m) = σ • g m)
+
+include h hc hp h2 hψv hg
+
+/-- **The dual condition at a protected place is vanishing on inertia.** Let `φ : G_K → G` be a
+continuous homomorphism from the absolute Galois group of a finite extension `K` of `ℚ_ℓ`, and let
+`ρ ∘ φ` be locally constant and protected over a field of characteristic `p` prime to `ℓ` with
+`2 ≠ 0`. Let `M_v` be a finite `G_K`-module identified with `ad⁰ (ρ ∘ φ)` by `ψv`, `τ` a tame
+generator, and `g : M → Hom(M_v, μ_p)` a continuous compatible bijection from a `G`-module `M`, so
+that `M` plays the role of `M_v(1)`. A class of `H¹(G, M)` vanishes on the image `φ(I_K)` of
+inertia exactly when its localization along `(φ, g)` satisfies the dual condition `L_v^⊥`: it pairs
+to zero under local Tate duality with every cocycle `c` whose first-order lift
+`(1 + ε c(τ)) ρ(φ τ)` satisfies `(ρ(φ τ) - 1) ^ 2 = 0`. -/
+theorem explicitRes1_map_eq_zero_iff_forall_dualityMap1_eq_zero (ℓ : ℕ) [Fact ℓ.Prime]
+    [FinitePadicExtension K ℓ] [Finite Mv] {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤) (x : H1 G M) :
+    explicitRes1 G M ((separableClosureInertiaSubgroup K).map (φ : AbsoluteGaloisGroup K →* G))
+        x = 0 ↔
+      ∀ c : Z1 (AbsoluteGaloisGroup K) Mv,
+        ((firstOrderMatrix (ρ.comp ((φ : AbsoluteGaloisGroup K →* G).comp
+            (absoluteGaloisGroupRestrictEquiv K).toMonoidHom) τ)
+          (ψv ((c : AbsoluteGaloisGroup K → Mv)
+            (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)))) :
+              Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 →
+          dualityMap1 (AbsoluteGaloisGroup K) Mv (KummerCoeff K p) c
+            (explicitMap1 G M (AbsoluteGaloisGroup K) _ φ g hgc hequiv x) = 0 := by
+  rw [← φ.explicitMap1_mem_unramifiedH1_iff hg hgc hequiv]
+  exact h.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero hc hp h2 hψv ℓ hτ _
 
 end MonoidHom.IsProtectedAt

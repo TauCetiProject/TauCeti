@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.Macaulay.Expansion
+public import TauCeti.Combinatorics.Enumerative.Macaulay.OSequence
 public import TauCeti.RingTheory.MvPolynomial.Ideal.Lex
 import TauCeti.Combinatorics.Enumerative.Macaulay.ClementsLindstrom
 import TauCeti.Combinatorics.Enumerative.Macaulay.LexSegment
@@ -17,7 +17,10 @@ import TauCeti.Data.Finsupp.Weight
 
 In a polynomial ring over a field in finitely many ordered variables, every homogeneous ideal
 has the Hilbert function of a unique lex ideal. Its Hilbert function in degree `d + 1` is at
-most the `d`-th Macaulay upper operation on its value in degree `d`, for `0 < d`.
+most the `d`-th Macaulay upper operation on its value in degree `d`, for `0 < d`. Together with
+the value `1` in degree zero this says that the Hilbert function of a proper homogeneous ideal is
+an O-sequence (`TauCeti.IsOSequence`), and conversely every O-sequence that is at most the number
+of variables in degree one is the Hilbert function of a proper homogeneous ideal.
 
 The ideal of leading terms has the same Hilbert function as the original ideal. In each degree
 we replace the exponents in this monomial ideal by a lex segment of the same cardinality.
@@ -31,12 +34,18 @@ Counting outside the upper shadow of a lex slice gives the numerical growth boun
 * `Ideal.IsHomogeneous.existsUnique_isLex_hilbertFunction_eq`: existence and uniqueness of the
   lex ideal with the Hilbert function of a homogeneous ideal.
 * `Ideal.IsHomogeneous.hilbertFunction_succ_le_macaulayUpper`: Macaulay's growth bound.
-* `Ideal.existsUnique_isLex_hilbertFunction_eq_of_macaulayUpper`: realization of a sequence
-  starting at one, bounded by the number of variables in degree one and satisfying the growth bound.
+* `Ideal.IsHomogeneous.isOSequence_hilbertFunction`: the Hilbert function of a proper homogeneous
+  ideal is an O-sequence.
+* `TauCeti.IsOSequence.existsUnique_isLex_hilbertFunction_eq`: an O-sequence that is at most the
+  number of variables in degree one is the Hilbert function of a unique lex ideal.
+* `Ideal.exists_isHomogeneous_hilbertFunction_eq_iff`: Macaulay's characterisation of the Hilbert
+  functions of proper homogeneous ideals.
 
 ## References
 
 * J. Mermin and I. Peeva, *Hilbert functions and lex ideals*, J. Algebra 313 (2007), §2.
+* C. Blancafort, *Hilbert functions of graded algebras over Artinian rings*, Theorem 2.8 (the
+  characterisation, here over a field).
 -/
 
 public section
@@ -104,13 +113,21 @@ theorem IsHomogeneous.hilbertFunction_succ_le_macaulayUpper [Finite σ]
   rw [← hJI (d + 1), ← hJI d]
   exact hJ.hilbertFunction_succ_le_macaulayUpper hd
 
-/-- A sequence starting at `1`, bounded by the number of variables in degree one and satisfying
-Macaulay's growth inequality in positive degrees, is the Hilbert function of a unique lex ideal. -/
-theorem existsUnique_isLex_hilbertFunction_eq_of_macaulayUpper [Fintype σ] {h : ℕ → ℕ}
-    (hzero : h 0 = 1) (hone : h 1 ≤ Fintype.card σ)
-    (hgrowth : ∀ d, 0 < d → h (d + 1) ≤ Nat.macaulayUpper d (h d)) :
+omit [LinearOrder σ] in
+/-- The Hilbert function of a proper homogeneous ideal in finitely many variables over a field is
+an **O-sequence**. -/
+theorem IsHomogeneous.isOSequence_hilbertFunction [Finite σ]
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) (hI' : I ≠ ⊤) :
+    IsOSequence I.hilbertFunction where
+  zero := hilbertFunction_zero_eq_one_iff.2 hI'
+  succ_le_macaulayUpper _ hd := hI.hilbertFunction_succ_le_macaulayUpper hd
+
+/-- An O-sequence that is at most the number of variables in degree one is the Hilbert function of
+a unique lex ideal. -/
+theorem _root_.TauCeti.IsOSequence.existsUnique_isLex_hilbertFunction_eq [Fintype σ] {h : ℕ → ℕ}
+    (hh : IsOSequence h) (hone : h 1 ≤ Fintype.card σ) :
     ∃! I : Ideal (MvPolynomial σ k), I.IsLex ∧ ∀ d, I.hilbertFunction d = h d := by
-  have hbound := Nat.le_multichoose_of_succ_le_macaulayUpper hzero.le hone hgrowth
+  have hbound := hh.le_multichoose hone
   have hex (d : ℕ) : ∃ L : Finset (σ →₀ ℕ), IsLexSegment ⊤ d L ∧
       L.card = (Fintype.card σ).multichoose d - h d := by
     apply exists_isLexSegment_card ⊤ d
@@ -124,7 +141,7 @@ theorem existsUnique_isLex_hilbertFunction_eq_of_macaulayUpper [Fintype σ] {h :
   have hshadow (d : ℕ) : (L d).monomialUpShadow ⊆ L (d + 1) := by
     by_cases hd : d = 0
     · subst d
-      have hn : (L 0).card = 0 := by simp [hcard, hzero]
+      have hn : (L 0).card = 0 := by simp [hcard, hh.zero]
       rw [card_eq_zero.1 hn, monomialUpShadow_empty]
       exact empty_subset _
     have hx := (hL d).monomialUpShadow
@@ -136,7 +153,7 @@ theorem existsUnique_isLex_hilbertFunction_eq_of_macaulayUpper [Fintype σ] {h :
     have hg := (hL d).ncard_diff_monomialUpShadow (Nat.pos_of_ne_zero hd)
     rw [ncard_setOf_degree_eq_sdiff
       (fun _ hu ↦ boxMonomials_subset _ _ (hx.subset_boxMonomials hu)), hsdiff] at hg
-    have := hgrowth d (Nat.pos_of_ne_zero hd)
+    have := hh.succ_le_macaulayUpper d (Nat.pos_of_ne_zero hd)
     rw [hcard]
     omega
   obtain ⟨J, hJ, hJd⟩ := exists_isLex_monomialsOfDegree_eq (R := k) hL hshadow
@@ -145,5 +162,23 @@ theorem existsUnique_isLex_hilbertFunction_eq_of_macaulayUpper [Fintype σ] {h :
     exact Nat.sub_sub_self (hbound d)
   exact ⟨J, ⟨hJ, hJF⟩, fun K hK ↦ hK.1.eq_of_hilbertFunction_eq hJ
     fun d ↦ (hK.2 d).trans (hJF d).symm⟩
+
+omit [LinearOrder σ] in
+/-- **Macaulay's characterisation of Hilbert functions.** A function `h : ℕ → ℕ` is the Hilbert
+function of the quotient of `k[X_i : i ∈ σ]` by a proper homogeneous ideal, for a field `k` and
+finitely many variables, if and only if it is an O-sequence whose value in degree one is at most
+the number of variables. -/
+theorem exists_isHomogeneous_hilbertFunction_eq_iff [Fintype σ] {h : ℕ → ℕ} :
+    (∃ I : Ideal (MvPolynomial σ k), I.IsHomogeneous (homogeneousSubmodule σ k) ∧ I ≠ ⊤ ∧
+      ∀ d, I.hilbertFunction d = h d) ↔ IsOSequence h ∧ h 1 ≤ Fintype.card σ := by
+  constructor
+  · rintro ⟨I, hI, hI', hIh⟩
+    obtain rfl : I.hilbertFunction = h := funext hIh
+    exact ⟨hI.isOSequence_hilbertFunction hI', by simpa using I.hilbertFunction_le_multichoose 1⟩
+  · rintro ⟨hh, hone⟩
+    let := (exists_wellFoundedGT σ).choose
+    obtain ⟨I, ⟨hI, hIh⟩, -⟩ := hh.existsUnique_isLex_hilbertFunction_eq (k := k) hone
+    exact ⟨I, hI.isMonomial.isHomogeneous,
+      hilbertFunction_zero_eq_one_iff.1 ((hIh 0).trans hh.zero), hIh⟩
 
 end Ideal

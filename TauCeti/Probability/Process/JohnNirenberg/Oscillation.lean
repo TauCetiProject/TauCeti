@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Probability.Process.Stopping
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Average.PowerMean
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Conditional oscillations of adapted sequences
