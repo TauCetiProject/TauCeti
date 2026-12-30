@@ -17,7 +17,6 @@ import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
 
 The two auxiliary prime windows bound their product. The host scale estimate then gives
 bounds on the coefficient `log(M/Ω)` of the derivative order in the jet size. For admissible data,
-`AdmissibleData.rootDiscr_hostField_le_b` bounds the host root discriminant by the large cutoff.
 `AdmissibleData.abs_log_auxiliaryLevel_mul_rootDiscr_div_le` bounds the absolute value of
 `log(M * rd_E / (2 * π))` by `23 * log b`, with `rd_E` the host root discriminant.
 
@@ -58,11 +57,6 @@ theorem log_auxiliaryLevel_div_jetScale_mem_Icc :
   exact P.log_M_div_jetScale_hostField_mem_Icc D.constant_le D.log_b_pow_le
     D.chainLength_sq_mem.1 (by rw [← pow_mul']) hdyadic (D.pow_x_le_b (by decide))
     D.auxiliaryLevel_mem_Icc
-
-/-- On admissible data the host root discriminant is at most the large cutoff `b`. -/
-theorem rootDiscr_hostField_le_b :
-    rootDiscr (P.hostField (22 * D.e)) ≤ (D.b : ℝ) :=
-  D.rootDiscr_hostField_mem_Icc.2.trans (by exact_mod_cast D.pow_x_le_b (n := 12) (by decide))
 
 /-- For admissible data, the absolute value of `log(M * rd_E / (2 * π))` is at most
 `23 * log b`, with `M` the product of the auxiliary primes and `rd_E` the host root discriminant. -/
