@@ -87,7 +87,9 @@ theorem adelicUnitEmbedding_mem_normOneUnits (γ : ℍ[F,(a : F),(b : F)]ˣ) :
     (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl) γ
 
 /-- The rational units `ℍ[F,a,b]ˣ` as a subgroup of the units of `ℍ[𝔸_F,a,b]` of norm one. No
-rational unit is lost, by `TauCeti.QuaternionAlgebra.adelicUnitEmbedding_mem_normOneUnits`. -/
+rational unit is lost, by `TauCeti.QuaternionAlgebra.adelicUnitEmbedding_mem_normOneUnits`. This is
+an abbreviation, like `TauCeti.AdelicPoints.rationalSubgroupOfNormOne`, so that the lemmas and
+instances for `Subgroup.subgroupOf` apply to it. -/
 noncomputable abbrev rationalUnitsSubgroupOfNormOne :
     Subgroup (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :=
   (adelicUnitEmbedding a b).range.subgroupOf _
