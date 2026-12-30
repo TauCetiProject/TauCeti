@@ -434,7 +434,6 @@ theorem vectorBundleDegree_add_of_shortExact_of_topologicalKrullDim_le_one
   have := finite_cohomology_of_isProper k E₂.obj.obj 0
   have := finite_cohomology_of_isProper k E₂.obj.obj 1
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   exact vectorBundleDegree_add_of_shortExact k hS hr
     (Scheme.Modules.subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _ hX 2 le_rfl)
 
@@ -523,7 +522,6 @@ theorem vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKru
   have := finite_cohomology_of_isProper k E₂.obj.obj 0
   have := finite_cohomology_of_isProper k E₂.obj.obj 1
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   exact vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact k hS
     (subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _ hX 2 le_rfl)
 
@@ -611,7 +609,6 @@ theorem
   have := finite_cohomology_of_isProper k (V.tensor E₂).obj.obj 0
   have := finite_cohomology_of_isProper k (V.tensor E₂).obj.obj 1
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   -- `T` is the cokernel of the monomorphism `f` of vector bundles of the same rank, so it has
   -- finite support.
   have : Mono (ObjectProperty.homMk f : E₁.obj ⟶ E₂.obj).hom := hS.mono_f
@@ -1010,20 +1007,15 @@ private theorem eulerCharBelow_tensor_sub_mul_eq_of_forall_isCurveOver
   let δ (M : X.Modules) : ℤ :=
     (eulerCharBelow k X (V.obj.obj ⊗ M) 2 - s * eulerCharBelow k X M 2) -
       c * (eulerCharBelow k X (W.obj.obj ⊗ M) 2 - t * eulerCharBelow k X M 2)
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   have hδ (S : ShortComplex X.Modules) (hS : S.ShortExact) [S.X₁.IsFinitePresentation]
       [S.X₂.IsFinitePresentation] : δ S.X₂ = δ S.X₁ + δ S.X₃ := by
-    -- The connecting maps `H¹ → H²` vanish, since `H²` of a quasi-coherent sheaf vanishes in
-    -- dimension at most one. The twisted sequences start with `E ⊗ S.X₁` (`tensorLeft_obj`),
-    -- which instance search does not see through, so their quasi-coherence is passed by hand.
-    have h₀ (T : ShortComplex X.Modules) (hT : T.ShortExact) (_ : T.X₁.IsQuasicoherent) :
+    -- The connecting maps `H¹ → H²` vanish, since `H²` vanishes in dimension at most one.
+    have h₀ (T : ShortComplex X.Modules) (hT : T.ShortExact) :
         Scheme.Modules.cohomologyδBaseLinear k X hT 1 2 rfl = 0 :=
       have := subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one T.X₁ hX 2 le_rfl
       LinearMap.ext fun _ ↦ Subsingleton.elim _ _
-    have hV := eulerCharBelow_tensor_sub_mul_add_of_shortExact k V hS 1 (h₀ S hS inferInstance)
-      (h₀ _ _ (inferInstanceAs (V.obj.obj ⊗ S.X₁).IsQuasicoherent))
-    have hW := eulerCharBelow_tensor_sub_mul_add_of_shortExact k W hS 1 (h₀ S hS inferInstance)
-      (h₀ _ _ (inferInstanceAs (W.obj.obj ⊗ S.X₁).IsQuasicoherent))
+    have hV := eulerCharBelow_tensor_sub_mul_add_of_shortExact k V hS 1 (h₀ S hS) (h₀ _ _)
+    have hW := eulerCharBelow_tensor_sub_mul_add_of_shortExact k W hS 1 (h₀ S hS) (h₀ _ _)
     simp only [δ]
     linear_combination hV - c * hW
   suffices δ F = 0 by simp only [δ] at this; linear_combination this
