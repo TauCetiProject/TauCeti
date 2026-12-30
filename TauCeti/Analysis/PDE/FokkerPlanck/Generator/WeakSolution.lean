@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.PDE.FokkerPlanck.Generator.Basic
 public import TauCeti.MeasureTheory.Function.MemLpLoc
+import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Calculus.BumpFunction.Exhaustion
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.FDeriv.Add
@@ -15,7 +16,6 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.MeasureTheory.Function.Lp.Holder
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.MemLpLoc.Convolution
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -232,21 +232,6 @@ private theorem integral_sq_mul_le_of_eq_laplacian_add_sum_fderiv {W χ : E → 
         (χ x * (F i x - fderiv ℝ V x (b i) * W x)) ^ 2 / 2 := by positivity
     linear_combination Real.exp (V x) * hsq
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
-/-- Convergence in `L²` on a compact set `K` passes to the integrals of the squares against a
-continuous weight that vanishes off `K`. -/
-private theorem tendsto_integral_mul_sq {K : Set E} (hK : IsCompact K) {a : E → ℝ}
-    (ha : Continuous a) (haK : ∀ x ∉ K, a x = 0) {u : ℕ → E → ℝ} {v : E → ℝ}
-    (hv : MemLp v 2 (μ.restrict K))
-    (h : Tendsto (fun n ↦ eLpNorm (u n - v) 2 (μ.restrict K)) atTop (𝓝 0)) :
-    Tendsto (fun n ↦ ∫ x, a x * u n x ^ 2 ∂μ) atTop (𝓝 (∫ x, a x * v x ^ 2 ∂μ)) := by
-  have hset (f : E → ℝ) : ∫ x, a x * f x ^ 2 ∂μ = ∫ x in K, a x * f x ^ 2 ∂μ :=
-    (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [haK x hx]).symm
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn ha.continuousOn
-  simp only [hset]
-  exact tendsto_integral_mul_sq_of_tendsto_eLpNorm hv ha.aestronglyMeasurable
-    ((ae_restrict_mem hK.measurableSet).mono hB) h
-
 /-- **Mollifying a weak solution.** On a compact set `K`, a weak solution `w` of the adjoint
 equation `w = t (Δ w + div (w ∇ V))` and the components of the field `w ∇ V` are limits in `L²(K)`
 of smooth functions `W` and `Fᵢ` that solve `W = t (Δ W + ∑ᵢ ∂ᵢ Fᵢ)`. -/
@@ -310,8 +295,8 @@ private theorem integral_sq_mul_exp_mul_sq_le (hV : ContDiff ℝ 1 V) (ht : 0 �
     (ha.mul (hf.pow 2)).integrable_of_hasCompactSupport
       (HasCompactSupport.intro hK fun x hx ↦ by simp [ha0 x hx])
   -- Pass to the limit in the energy estimate for the mollifications.
-  refine le_of_tendsto_of_tendsto' (tendsto_integral_mul_sq hK ha ha0 (hmem hw) hWlim)
-    (Tendsto.const_mul t ?_) fun n ↦
+  refine le_of_tendsto_of_tendsto' (hK.tendsto_integral_mul_sq_of_tendsto_eLpNorm_restrict
+    (hmem hw) ha.continuousOn ha0 hWlim) (Tendsto.const_mul t ?_) fun n ↦
     integral_sq_mul_le_of_eq_laplacian_add_sum_fderiv b hV ht (hW n) (hF n) (hWF n) hχ hχc
   have hr (n : ℕ) (i) : Continuous fun x ↦ F n i x - fderiv ℝ V x (b i) * W n x :=
     (hF n i).continuous.sub ((hdV i).mul (hW n).continuous)
@@ -319,9 +304,10 @@ private theorem integral_sq_mul_exp_mul_sq_le (hV : ContDiff ℝ 1 V) (ht : 0 �
       (μ.restrict (tsupport χ))) atTop (𝓝 0) := by
     simpa only [sub_zero, mul_apply'] using (ContinuousLinearMap.mul ℝ ℝ).tendsto_eLpNorm_sub_bilin
       (p := ∞) (memLpLoc_iff.1 (hdV i).memLpLoc _ (subset_univ _) hK) hWlim (hFlim i)
-  have h2 := (tendsto_integral_mul_sq hK ha' ha0' (hmem hw) hWlim).add
-    (tendsto_finsetSum Finset.univ fun i _ ↦
-      tendsto_integral_mul_sq hK ha ha0 (MemLp.zero (ε := ℝ)) (h0 i))
+  have h2 := (hK.tendsto_integral_mul_sq_of_tendsto_eLpNorm_restrict (hmem hw) ha'.continuousOn
+    ha0' hWlim).add (tendsto_finsetSum Finset.univ fun i _ ↦
+      hK.tendsto_integral_mul_sq_of_tendsto_eLpNorm_restrict (MemLp.zero (ε := ℝ)) ha.continuousOn
+        ha0 (h0 i))
   simp only [Pi.zero_apply, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
     integral_zero, Finset.sum_const_zero, add_zero] at h2
   refine h2.congr fun n ↦ ?_

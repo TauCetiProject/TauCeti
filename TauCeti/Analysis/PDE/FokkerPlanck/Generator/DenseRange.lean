@@ -68,33 +68,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {V : E → ℝ} {t : ℝ}
 
-/-- If `T` is linear on smooth compactly supported functions, with values in `L²(π)`, and no nonzero
-`g ∈ L²(π)` is orthogonal to its range, then that range is dense in `L²(π)`. -/
-private theorem dense_setOf_ae_eq_of_forall_ae_eq_zero {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] [MeasurableSpace G] {π : Measure G} {T : (G → ℝ) → G → ℝ}
-    (hadd : ∀ u v : G → ℝ, ContDiff ℝ ∞ u → HasCompactSupport u → ContDiff ℝ ∞ v →
-      HasCompactSupport v → T (u + v) = T u + T v)
-    (hsmul : ∀ (c : ℝ) (v : G → ℝ), T (c • v) = c • T v)
-    (hT : ∀ v : G → ℝ, ContDiff ℝ ∞ v → HasCompactSupport v → MemLp (T v) 2 π)
-    (h : ∀ g : G → ℝ, MemLp g 2 π → (∀ v : G → ℝ, ContDiff ℝ ∞ v → HasCompactSupport v →
-      ∫ x, T v x * g x ∂π = 0) → g =ᵐ[π] 0) :
-    Dense {u : Lp ℝ 2 π | ∃ v : G → ℝ, ContDiff ℝ ∞ v ∧ HasCompactSupport v ∧ u =ᵐ[π] T v} := by
-  let W : Submodule ℝ (G → ℝ) :=
-    { carrier := {f | ∃ v : G → ℝ, ContDiff ℝ ∞ v ∧ HasCompactSupport v ∧ f = T v}
-      add_mem' := by
-        rintro _ _ ⟨u, hu, huc, rfl⟩ ⟨v, hv, hvc, rfl⟩
-        exact ⟨u + v, hu.add hv, huc.add hvc, (hadd u v hu huc hv hvc).symm⟩
-      zero_mem' := ⟨0, contDiff_const, .zero, by simpa using (hsmul 0 0).symm⟩
-      smul_mem' := by
-        rintro c _ ⟨v, hv, hvc, rfl⟩
-        exact ⟨c • v, hv.const_smul c, hvc.smul_left (f := fun _ ↦ c), (hsmul c v).symm⟩ }
-  have hW := W.dense_setOf_ae_eq_of_forall_integral_inner_eq_zero (μ := π)
-    (by rintro _ ⟨v, hv, hvc, rfl⟩; exact hT v hv hvc)
-    fun g hg h' ↦ h g hg fun v hv hvc ↦ by simpa [mul_comm] using h' _ ⟨v, hv, hvc, rfl⟩
-  convert hW using 3 with u
-  exact ⟨fun ⟨v, hv, hvc, hu⟩ ↦ ⟨_, ⟨v, hv, hvc, rfl⟩, hu⟩,
-    fun ⟨_, ⟨v, hv, hvc, hf⟩, hu⟩ ↦ ⟨v, hv, hvc, hf ▸ hu⟩⟩
-
 section Prod
 
 variable [MeasurableSpace E] [BorelSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -225,12 +198,13 @@ private theorem dense_prod_of_forall_ae_eq_zero (π : Measure E) [IsFiniteMeasur
       HasCompactSupport v → ∫ x, (v x - s * gibbsGenerator V v x) * g x ∂π = 0) → g =ᵐ[π] 0) :
     Dense {u : Lp ℝ 2 (π.prod ρ) | ∃ f : E × F → ℝ, ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧
       u =ᵐ[π.prod ρ] fun z ↦ f z - t * gibbsGenerator V (fun x ↦ ∫ y, f (x, y) ∂ρ) z.1} := by
-  refine dense_setOf_ae_eq_of_forall_ae_eq_zero
+  refine dense_setOf_contDiff_hasCompactSupport_ae_eq_of_forall_integral_inner_eq_zero (𝕜 := ℝ)
     (T := fun f z ↦ f z - t * gibbsGenerator V (fun x ↦ ∫ y, f (x, y) ∂ρ) z.1)
-    (fun f g hf hfc hg hgc ↦ funext fun z ↦ ?_) (fun c f ↦ funext fun z ↦ ?_)
+    (fun f g hf hfc hg hgc ↦ funext fun z ↦ ?_) (fun c f _ _ ↦ funext fun z ↦ ?_)
     (fun f hf hfc ↦ (hf.continuous.memLp_of_hasCompactSupport hfc).sub
       (((memLp_gibbsGenerator_integral hV hf hfc).comp_fst ρ).const_mul t))
-    fun g hg h ↦ ae_eq_zero_prod_of_forall_ae_eq_zero hV ht hπ hg h
+    fun g hg h ↦ ae_eq_zero_prod_of_forall_ae_eq_zero hV ht hπ hg fun f hf hfc ↦ by
+      simpa [mul_comm] using h f hf hfc
   · have : (fun x ↦ ∫ y, (f + g) (x, y) ∂ρ) =
         (fun x ↦ ∫ y, f (x, y) ∂ρ) + fun x ↦ ∫ y, g (x, y) ∂ρ :=
       funext fun x ↦ integral_add
@@ -263,11 +237,13 @@ private theorem dense_of_forall_ae_eq_zero {π : Measure E} [IsFiniteMeasureOnCo
     Dense {u : Lp ℝ 2 π | ∃ v : E → ℝ, ContDiff ℝ ∞ v ∧ HasCompactSupport v ∧
       u =ᵐ[π] fun x ↦ v x - t * gibbsGenerator V v x} := by
   have h2 {v : E → ℝ} (hv : ContDiff ℝ ∞ v) : ContDiff ℝ 2 v := hv.of_le (by simp)
-  refine dense_setOf_ae_eq_of_forall_ae_eq_zero (T := fun v x ↦ v x - t * gibbsGenerator V v x)
-    (fun u v hu _ hv _ ↦ funext fun x ↦ ?_) (fun c v ↦ funext fun x ↦ ?_)
+  refine dense_setOf_contDiff_hasCompactSupport_ae_eq_of_forall_integral_inner_eq_zero (𝕜 := ℝ)
+    (T := fun v x ↦ v x - t * gibbsGenerator V v x)
+    (fun u v hu _ hv _ ↦ funext fun x ↦ ?_) (fun c v _ _ ↦ funext fun x ↦ ?_)
     (fun v hv hvc ↦ (hv.continuous.memLp_of_hasCompactSupport hvc).sub
       (((hV.continuous_gibbsGenerator (h2 hv)).memLp_of_hasCompactSupport
-        (hvc.gibbsGenerator V)).const_mul t)) hπ
+        (hvc.gibbsGenerator V)).const_mul t))
+    fun g hg h ↦ hπ g hg fun v hv hvc ↦ by simpa [mul_comm] using h v hv hvc
   · simp only [gibbsGenerator_add (h2 hu).contDiffAt (h2 hv).contDiffAt, Pi.add_apply]
     ring
   · simp only [gibbsGenerator_const_smul, Pi.smul_apply, smul_eq_mul]

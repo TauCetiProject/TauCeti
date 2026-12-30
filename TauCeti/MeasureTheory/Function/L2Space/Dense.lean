@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
 # A duality criterion for density in `L²`
@@ -13,14 +15,18 @@ public import Mathlib.MeasureTheory.Function.L2Space
 A vector space `V` of square-integrable functions is dense in `L²(μ)` as soon as the only
 square-integrable function orthogonal to all of `V` is zero almost everywhere
 (`Submodule.dense_setOf_ae_eq_of_forall_integral_inner_eq_zero`). The criterion is stated for
-functions, not for classes, so that `V` may be given by a formula, such as the range of a
-differential operator on test functions.
+functions, not for classes, so that `V` may be given by a formula.
+
+In particular, an operator that is linear on compactly supported `C^n` functions, such as a
+differential operator, has dense range in `L²(μ)` as soon as the only square-integrable function
+orthogonal to its range is zero almost everywhere
+(`TauCeti.dense_setOf_contDiff_hasCompactSupport_ae_eq_of_forall_integral_inner_eq_zero`).
 -/
 
 public section
 
 open MeasureTheory
-open scoped InnerProductSpace
+open scoped ContDiff InnerProductSpace
 
 namespace Submodule
 
@@ -47,3 +53,42 @@ theorem dense_setOf_ae_eq_of_forall_integral_inner_eq_zero {α 𝕜 E : Type*} [
   exact integral_congr_ae ((hV f hf).coeFn_toLp.mono fun x hx ↦ by simp only [hx])
 
 end Submodule
+
+namespace TauCeti
+
+/-- **Density of the range of an operator on test functions, by duality.** Let `T` be linear on
+compactly supported `C^n` functions, with values in `L²(μ)`. If every square-integrable function
+orthogonal to all `T v`, with `v` of class `C^n` and compactly supported, vanishes almost
+everywhere, then the classes of these functions `T v` are dense in `L²(μ)`. The functions `v` and
+`T v` may live on different spaces. -/
+theorem dense_setOf_contDiff_hasCompactSupport_ae_eq_of_forall_integral_inner_eq_zero
+    {α 𝕜 G F E : Type*} [MeasurableSpace α] {μ : Measure α} [RCLike 𝕜] [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E] {n : ℕ∞ω} {T : (G → F) → α → E}
+    (hadd : ∀ u v : G → F, ContDiff ℝ n u → HasCompactSupport u → ContDiff ℝ n v →
+      HasCompactSupport v → T (u + v) = T u + T v)
+    (hsmul : ∀ (c : 𝕜) (v : G → F), ContDiff ℝ n v → HasCompactSupport v → T (c • v) = c • T v)
+    (hT : ∀ v : G → F, ContDiff ℝ n v → HasCompactSupport v → MemLp (T v) 2 μ)
+    (h : ∀ g : α → E, MemLp g 2 μ → (∀ v : G → F, ContDiff ℝ n v → HasCompactSupport v →
+      ∫ x, ⟪T v x, g x⟫_𝕜 ∂μ = 0) → g =ᵐ[μ] 0) :
+    Dense {u : Lp E 2 μ | ∃ v : G → F, ContDiff ℝ n v ∧ HasCompactSupport v ∧ u =ᵐ[μ] T v} := by
+  -- Multiplication by a scalar of `𝕜` is additive and continuous, hence `ℝ`-linear.
+  have : SMulCommClass ℝ 𝕜 F := ⟨fun r c x ↦
+    (map_real_smul (DistribSMul.toAddMonoidHom F c) (continuous_const_smul c) r x).symm⟩
+  let W : Submodule 𝕜 (α → E) :=
+    { carrier := {f | ∃ v : G → F, ContDiff ℝ n v ∧ HasCompactSupport v ∧ f = T v}
+      add_mem' := by
+        rintro _ _ ⟨u, hu, huc, rfl⟩ ⟨v, hv, hvc, rfl⟩
+        exact ⟨u + v, hu.add hv, huc.add hvc, (hadd u v hu huc hv hvc).symm⟩
+      zero_mem' := ⟨0, contDiff_const, .zero, by simpa using (hsmul 0 0 contDiff_const .zero).symm⟩
+      smul_mem' := by
+        rintro c _ ⟨v, hv, hvc, rfl⟩
+        exact ⟨c • v, hv.const_smul c, hvc.smul_left (f := fun _ ↦ c), (hsmul c v hv hvc).symm⟩ }
+  have hW := W.dense_setOf_ae_eq_of_forall_integral_inner_eq_zero (μ := μ)
+    (by rintro _ ⟨v, hv, hvc, rfl⟩; exact hT v hv hvc)
+    fun g hg h' ↦ h g hg fun v hv hvc ↦ h' _ ⟨v, hv, hvc, rfl⟩
+  convert hW using 3 with u
+  exact ⟨fun ⟨v, hv, hvc, hu⟩ ↦ ⟨_, ⟨v, hv, hvc, rfl⟩, hu⟩,
+    fun ⟨_, ⟨v, hv, hvc, hf⟩, hu⟩ ↦ ⟨v, hv, hvc, hf ▸ hu⟩⟩
+
+end TauCeti

@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # Convergence of Hölder bilinear products
@@ -121,13 +122,10 @@ theorem tendsto_eLpNorm_sub_bilin {α ι 𝕜 E F G : Type*} [MeasurableSpace α
     (hu : Tendsto (fun i ↦ eLpNorm (u i - w) q μ) l (𝓝 0))
     (hf : Tendsto (fun i ↦ eLpNorm (f i - fun x ↦ B (a x) (w x)) r μ) l (𝓝 0)) :
     Tendsto (fun i ↦ eLpNorm (fun x ↦ f i x - B (a x) (u i x)) r μ) l (𝓝 0) := by
-  have h₁ := B.tendsto_eLpNorm_bilin_sub (p := p) (r := r) (f := fun _ : ι ↦ a)
+  have h := (-B).tendsto_eLpNorm_bilin_sub (p := p) (r := r) (f := fun _ : ι ↦ a)
     (g := fun i ↦ u i - w) (g₀ := 0) ha .zero (by simp [tendsto_const_nhds])
     (by simpa only [sub_zero] using hu)
-  have h₂ := ENNReal.Tendsto.const_mul (hf.add h₁) (.inr (ENNReal.LpAddConst_lt_top r).ne)
-  rw [add_zero, mul_zero] at h₂
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h₂ (fun _ ↦ zero_le)
-    fun i ↦ le_trans (le_of_eq ?_) (eLpNorm_sub_le' r)
+  refine (TauCeti.tendsto_eLpNorm_add_of_tendsto hf h).congr fun i ↦ ?_
   congr 1
   funext x
   simp
