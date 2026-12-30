@@ -33,7 +33,7 @@ transported to the target of the preceding one, have the gauge product
 (`Derivation.mapValue_commutatorElement_firstOrderAut_mul_firstOrderPoint`). This product is the
 inverse of the component in `G(B)` of the commutator `⁅1 + s z, 1 + t w⁆`. If `z` and `w` belong to
 the isomonodromy algebroid of a connection `D + A` and `D s = D t = 0`, then `1 + s z` and `1 + t w`
-are symmetries of `D + A` (`Derivation.firstOrderPair_mem_isomonodromyGroup`), and the product is
+are symmetries of `D + A` (`Derivation.firstOrderPair_mem_symmetryGroup`), and the product is
 the label of their commutator path in the gauge groupoid
 (`Derivation.gauge_symmetryHom_commutatorElement_firstOrderPair`).
 
@@ -143,15 +143,15 @@ theorem mapValue_commutatorElement_firstOrderAut_mul_firstOrderPoint
 
 /-- **The commutator path of first-order symmetries.** Let `1 + s z` and `1 + t w` be symmetries of
 the connection `D + A`, for instance for `z` and `w` in the isomonodromy algebroid and
-`D s = D t = 0` (`Derivation.firstOrderPair_mem_isomonodromyGroup`). In the gauge groupoid the
+`D s = D t = 0` (`Derivation.firstOrderPair_mem_symmetryGroup`). In the gauge groupoid the
 composite of the consecutive arrows of `1 + s z`, `1 + t w` and their inverses, starting at `A`, has
 the label `1 - s t X`, where `X` is the component of `⁅z, w⁆` in `Lie(G)(B)`. -/
 theorem gauge_symmetryHom_commutatorElement_firstOrderPair {D : Derivation R B B}
     {A : Derivation R H (Bialgebra.CounitAlgebra R H B)}
     (hzs : s * z.right s = 0) (hzt : s * z.right t = 0)
     (hws : t * w.right s = 0) (hwt : t * w.right t = 0)
-    (hu : firstOrderPair s hs z hzs ∈ isomonodromyGroup D A)
-    (hv : firstOrderPair t ht w hwt ∈ isomonodromyGroup D A) :
+    (hu : firstOrderPair s hs z hzs ∈ symmetryGroup D A)
+    (hv : firstOrderPair t ht w hwt ∈ symmetryGroup D A) :
     GaugeGroupoid.gauge (symmetryHom (one_mem _) hu ≫ symmetryHom (mul_mem (one_mem _) hu) hv ≫
         symmetryHom (mul_mem (mul_mem (one_mem _) hu) hv) (inv_mem hu) ≫
           symmetryHom (mul_mem (mul_mem (mul_mem (one_mem _) hu) hv) (inv_mem hu)) (inv_mem hv)) =
@@ -249,7 +249,10 @@ theorem firstOrderPair_inl_eps_mul_eps_injective :
     simp only [firstOrderPair_left, semiDirectSumDualNumberMap_apply,
       firstOrderPoint_inl_eps_mul_eps_mapValue_inlAlgHom] at h'
     exact dualNumberPoint_injective (AlgHom.mapValue_injective (epsMulEpsAlgHom_injective R B) h')
-  · simpa using congrArg (fun u ↦ (u.right (inl (inl b))).snd.snd) h
+  · have h' := DFunLike.congr_fun (congrArg (·.right) h) (epsMulEpsAlgHom R B (inl b))
+    simp only [firstOrderPair_right, semiDirectSumDualNumberMap_apply,
+      firstOrderAut_inl_eps_mul_eps_epsMulEpsAlgHom] at h'
+    simpa using congrArg snd (epsMulEpsAlgHom_injective R B h')
 
 /-- **The commutator characterizes the bracket**: `v = ⁅z, w⁆` exactly when `1 + ε₁ ε₂ v` is the
 commutator of `1 + ε₁ z` and `1 + ε₂ w`. -/

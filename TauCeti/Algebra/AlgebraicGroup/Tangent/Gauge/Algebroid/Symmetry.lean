@@ -17,19 +17,21 @@ Let `G = Spec H` be an affine group over `R`, let `D` be an `R`-derivation of a 
 `R`-algebra `B` and let `D + A` be a connection on the trivial `G`-torsor over `B`. The group
 `G(B) ⋊ Aut_R(B)` contains the pairs `(g, σ)` in which `σ` commutes with `D`, and these act on
 connections by `(g, σ) • A = gauge g (σ A)`. The stabilizer of `A`,
-`Derivation.isomonodromyGroup D A`, is the group of symmetries of `D + A`. Over the dual numbers,
+`Derivation.symmetryGroup D A`, is the group of symmetries of `D + A`. Over the dual numbers,
 `(1 + ε X, 1 + ε ∂)` stabilizes `A` exactly when `(X, ∂)` belongs to the isomonodromy algebroid of
 `TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Algebroid.Basic`
-(`Derivation.mk_dualNumberPoint_toDualNumberAut_mem_isomonodromyGroup_iff`).
+(`Derivation.mk_dualNumberPoint_toDualNumberAut_mem_symmetryGroup_iff`).
 
 More generally, for `s ∈ B` of square zero the pair `z = (X, ∂)` gives the first-order element
 `1 + s z = (1 + s X, 1 + s ∂)` of `G(B) ⋊ Aut_R(B)`.
 
 ## Arrows of the gauge groupoid
 
-The symmetries `(g, 1)` form the gauge stabilizer of `A`, the automorphism group of `A` in the gauge
-groupoid (`Derivation.GaugeGroupoid.stabilizerMulEquivAut`) and in the groupoids
-`Derivation.IsomonodromyGroupoid` of families of connections, in which `B` is not moved.
+The symmetries `(g, 1)` form the gauge stabilizer of `A` (`Derivation.comap_inl_symmetryGroup`), the
+automorphism group of `A` in the gauge groupoid
+(`Derivation.GaugeGroupoid.stabilizerMulEquivAut`). The groupoids `Derivation.IsomonodromyGroupoid`
+of families of connections do not move `B` either, so their automorphism groups are of this kind.
+
 A symmetry `(g, σ)` of `D + A` gives an arrow `A ⟶ σ A` of the gauge groupoid, with label `g⁻¹`.
 The arrow of a second symmetry `(h, τ)` also starts at `A`, and it has to be transported by `σ`
 before it can follow the first one; the transported arrow `σ A ⟶ σ τ A` has the label `σ(h)⁻¹`
@@ -38,17 +40,19 @@ four consecutive steps `u`, `v`, `u⁻¹`, `v⁻¹` compose to the arrow of the 
 
 ## Main definitions
 
-* `Derivation.isomonodromyGroup D A`: the group of symmetries of `D + A`.
+* `Derivation.symmetryGroup D A`: the group of symmetries of `D + A`.
 * `Derivation.symmetryHom`: the arrows of the gauge groupoid given by symmetries.
 * `Derivation.firstOrderPair s hs z hz`: the first-order element `1 + s z`.
 
 ## Main results
 
+* `Derivation.comap_inl_symmetryGroup`: the symmetries over the identity of `B` form the gauge
+  stabilizer.
 * `Derivation.gauge_symmetryHom_comp`, `Derivation.gauge_symmetryHom_commutatorElement`: composites
   of arrows correspond to products, and the commutator path to the commutator.
 * `Derivation.firstOrderPair_add`: sums of pairs go to products.
-* `Derivation.firstOrderPair_mem_isomonodromyGroup_iff`: when `1 + s z` is a symmetry.
-* `Derivation.mk_dualNumberPoint_toDualNumberAut_mem_isomonodromyGroup_iff`: over `B[ε]`, the pair
+* `Derivation.firstOrderPair_mem_symmetryGroup_iff`: when `1 + s z` is a symmetry.
+* `Derivation.mk_dualNumberPoint_toDualNumberAut_mem_symmetryGroup_iff`: over `B[ε]`, the pair
   `(1 + ε X, 1 + ε ∂)` is a symmetry exactly when `(X, ∂)` belongs to the isomonodromy algebroid.
 
 ## References
@@ -87,10 +91,10 @@ theorem pointGauge_mul_left_mapValue_mul_right
 
 /-- **The symmetries of a connection** over automorphisms of the coefficient algebra: the pairs
 `(g, σ)` of a point `g ∈ G(B)` and an automorphism `σ` of `B` that commutes with `D` such that
-`gauge g (σ A) = A`. The elements with `σ = 1` form the gauge stabilizer of `A`, the automorphism
-group of `A` in the groupoids `Derivation.GaugeGroupoid` and `Derivation.IsomonodromyGroupoid`. An
-element with `σ ≠ 1` gives an arrow `A ⟶ σ A` there (`Derivation.symmetryHom`). -/
-def isomonodromyGroup :
+`gauge g (σ A) = A`. The elements with `σ = 1` form the gauge stabilizer of `A`
+(`Derivation.comap_inl_symmetryGroup`). An element `(g, σ)` gives an arrow `A ⟶ σ A` of the gauge
+groupoid, with label `g⁻¹` (`Derivation.symmetryHom`). -/
+def symmetryGroup :
     Subgroup (WithConv (H →ₐ[R] B) ⋊[AlgEquiv.mapValueMulAut R H B] (B ≃ₐ[R] B)) where
   carrier := {u | (∀ b, D (u.right b) = u.right (D b)) ∧
     D.pointGauge u.left (mapValue (u.right : B →ₐ[R] B) A) = A}
@@ -113,18 +117,25 @@ variable {D A}
 
 /-- Membership in the group of symmetries of `D + A`. -/
 @[simp]
-theorem mem_isomonodromyGroup_iff
+theorem mem_symmetryGroup_iff
     {u : WithConv (H →ₐ[R] B) ⋊[AlgEquiv.mapValueMulAut R H B] (B ≃ₐ[R] B)} :
-    u ∈ isomonodromyGroup D A ↔ (∀ b, D (u.right b) = u.right (D b)) ∧
+    u ∈ symmetryGroup D A ↔ (∀ b, D (u.right b) = u.right (D b)) ∧
       D.pointGauge u.left (mapValue (u.right : B →ₐ[R] B) A) = A :=
   Iff.rfl
 
+/-- The symmetries of `D + A` over the identity of `B` form the gauge stabilizer of `A`. -/
+@[simp]
+theorem comap_inl_symmetryGroup :
+    (symmetryGroup D A).comap SemidirectProduct.inl = D.pointGaugeStabilizer A := by
+  ext g
+  simp
+
 /-- A symmetry `(g, σ)` of `D + A` identifies the connection `σ A` with `A`: `gauge g⁻¹ A = σ A`. -/
-theorem pointGauge_inv_left_of_mem_isomonodromyGroup
+theorem pointGauge_inv_left_of_mem_symmetryGroup
     {u : WithConv (H →ₐ[R] B) ⋊[AlgEquiv.mapValueMulAut R H B] (B ≃ₐ[R] B)}
-    (hu : u ∈ isomonodromyGroup D A) :
+    (hu : u ∈ symmetryGroup D A) :
     D.pointGauge u.left⁻¹ A = mapValue (u.right : B →ₐ[R] B) A := by
-  nth_rw 1 [← (mem_isomonodromyGroup_iff.mp hu).2]
+  nth_rw 1 [← (mem_symmetryGroup_iff.mp hu).2]
   exact pointGauge_inv_pointGauge D _ _
 
 /-- **The arrow of a symmetry, transported by another one.** For symmetries `u` and `v = (h, τ)` of
@@ -132,18 +143,18 @@ theorem pointGauge_inv_left_of_mem_isomonodromyGroup
 `u = 1` this is the arrow `A ⟶ τ A` with label `h⁻¹`. -/
 noncomputable def symmetryHom
     {u v : WithConv (H →ₐ[R] B) ⋊[AlgEquiv.mapValueMulAut R H B] (B ≃ₐ[R] B)}
-    (hu : u ∈ isomonodromyGroup D A) (hv : v ∈ isomonodromyGroup D A) :
+    (hu : u ∈ symmetryGroup D A) (hv : v ∈ symmetryGroup D A) :
     GaugeGroupoid.objEquiv D (mapValue (u.right : B →ₐ[R] B) A) ⟶
       GaugeGroupoid.objEquiv D (mapValue ((u * v).right : B →ₐ[R] B) A) :=
   GaugeGroupoid.homMk (AlgHom.mapValue (u.right : B →ₐ[R] B) v.left⁻¹) <| by
-    rw [← mapValue_pointGauge D (u.right : B →ₐ[R] B) D (mem_isomonodromyGroup_iff.mp hu).1,
-      pointGauge_inv_left_of_mem_isomonodromyGroup hv, SemidirectProduct.mul_right,
+    rw [← mapValue_pointGauge D (u.right : B →ₐ[R] B) D (mem_symmetryGroup_iff.mp hu).1,
+      pointGauge_inv_left_of_mem_symmetryGroup hv, SemidirectProduct.mul_right,
       mapValue_toAlgHom_mul]
 
 @[simp]
 theorem gauge_symmetryHom
     {u v : WithConv (H →ₐ[R] B) ⋊[AlgEquiv.mapValueMulAut R H B] (B ≃ₐ[R] B)}
-    (hu : u ∈ isomonodromyGroup D A) (hv : v ∈ isomonodromyGroup D A) :
+    (hu : u ∈ symmetryGroup D A) (hv : v ∈ symmetryGroup D A) :
     GaugeGroupoid.gauge (symmetryHom hu hv) =
       AlgHom.mapValue (u.right : B →ₐ[R] B) v.left⁻¹ :=
   GaugeGroupoid.gauge_homMk _ _
@@ -152,7 +163,7 @@ theorem gauge_symmetryHom
 `σ τ A ⟶ A`. -/
 theorem gauge_symmetryHom_eq_inv_mul
     {u v : WithConv (H →ₐ[R] B) ⋊[AlgEquiv.mapValueMulAut R H B] (B ≃ₐ[R] B)}
-    (hu : u ∈ isomonodromyGroup D A) (hv : v ∈ isomonodromyGroup D A) :
+    (hu : u ∈ symmetryGroup D A) (hv : v ∈ symmetryGroup D A) :
     GaugeGroupoid.gauge (symmetryHom hu hv) = (u * v).left⁻¹ * u.left := by
   rw [gauge_symmetryHom, SemidirectProduct.mul_left, mul_inv_rev, inv_mul_cancel_right,
     AlgEquiv.mapValueMulAut_apply_apply, map_inv]
@@ -161,8 +172,8 @@ theorem gauge_symmetryHom_eq_inv_mul
 transported to `σ A` and `σ τ A`, compose to the arrow of `v * w`. -/
 theorem gauge_symmetryHom_comp
     {u v w : WithConv (H →ₐ[R] B) ⋊[AlgEquiv.mapValueMulAut R H B] (B ≃ₐ[R] B)}
-    (hu : u ∈ isomonodromyGroup D A) (hv : v ∈ isomonodromyGroup D A)
-    (hw : w ∈ isomonodromyGroup D A) :
+    (hu : u ∈ symmetryGroup D A) (hv : v ∈ symmetryGroup D A)
+    (hw : w ∈ symmetryGroup D A) :
     GaugeGroupoid.gauge (symmetryHom hu hv ≫ symmetryHom (mul_mem hu hv) hw) =
       GaugeGroupoid.gauge (symmetryHom hu (mul_mem hv hw)) := by
   simp only [GaugeGroupoid.gauge_comp, gauge_symmetryHom_eq_inv_mul, mul_assoc,
@@ -174,8 +185,8 @@ label of the arrow of the commutator `⁅u, v⁆`. The path starts at `ρ A`, fo
 for `(k, ρ) = 1` it starts at `A`. -/
 theorem gauge_symmetryHom_commutatorElement
     {w u v : WithConv (H →ₐ[R] B) ⋊[AlgEquiv.mapValueMulAut R H B] (B ≃ₐ[R] B)}
-    (hw : w ∈ isomonodromyGroup D A) (hu : u ∈ isomonodromyGroup D A)
-    (hv : v ∈ isomonodromyGroup D A) :
+    (hw : w ∈ symmetryGroup D A) (hu : u ∈ symmetryGroup D A)
+    (hv : v ∈ symmetryGroup D A) :
     GaugeGroupoid.gauge (symmetryHom hw hu ≫ symmetryHom (mul_mem hw hu) hv ≫
         symmetryHom (mul_mem (mul_mem hw hu) hv) (inv_mem hu) ≫
           symmetryHom (mul_mem (mul_mem (mul_mem hw hu) hv) (inv_mem hu)) (inv_mem hv)) =
@@ -235,9 +246,9 @@ theorem firstOrderPair_neg (hz : s * z.right s = 0) :
 /-- **First-order symmetries of a connection.** Let `D s = 0`. The pair `1 + s (X, ∂)` is a symmetry
 of `D + A` exactly when `s` kills the obstructions `⁅∂, D⁆` and `∂A - ∇_ad X` to membership of
 `(X, ∂)` in the isomonodromy algebroid. -/
-theorem firstOrderPair_mem_isomonodromyGroup_iff {D : Derivation R B B} (hD : D s = 0)
+theorem firstOrderPair_mem_symmetryGroup_iff {D : Derivation R B B} (hD : D s = 0)
     {A : Derivation R H (Bialgebra.CounitAlgebra R H B)} (hz : s * z.right s = 0) :
-    firstOrderPair s hs z hz ∈ isomonodromyGroup D A ↔
+    firstOrderPair s hs z hz ∈ symmetryGroup D A ↔
       (∀ b, s * ⁅z.right, D⁆ b = 0) ∧
         s • z.right.tangentDeriv A = s • D.adConnection A z.left := by
   have hgauge : D.pointGauge (firstOrderPoint s hs z.left)
@@ -245,25 +256,25 @@ theorem firstOrderPair_mem_isomonodromyGroup_iff {D : Derivation R B B} (hD : D 
         A + (s • z.right.tangentDeriv A - s • D.adConnection A z.left) := by
     rw [mapValue_firstOrderAut, pointGauge_firstOrderPoint s hs D (by simp [hD])]
     simp [adConnection_apply, smul_smul, hs, hD, add_sub_assoc]
-  rw [mem_isomonodromyGroup_iff, ← firstOrderAut_comm_iff s hs hD z.right hz]
+  rw [mem_symmetryGroup_iff, ← firstOrderAut_comm_iff s hs hD z.right hz]
   refine and_congr (forall_congr' fun _ ↦ eq_comm) ?_
   simp [hgauge, sub_eq_zero]
 
 /-- The first-order pairs of an element of the isomonodromy algebroid are symmetries. -/
-theorem firstOrderPair_mem_isomonodromyGroup {D : Derivation R B B} (hD : D s = 0)
+theorem firstOrderPair_mem_symmetryGroup {D : Derivation R B B} (hD : D s = 0)
     {A : Derivation R H (Bialgebra.CounitAlgebra R H B)} (hzA : z ∈ isomonodromyAlgebroid D A)
-    (hz : s * z.right s = 0) : firstOrderPair s hs z hz ∈ isomonodromyGroup D A := by
+    (hz : s * z.right s = 0) : firstOrderPair s hs z hz ∈ symmetryGroup D A := by
   obtain ⟨h, h'⟩ := mem_isomonodromyAlgebroid_iff.mp hzA
-  exact (firstOrderPair_mem_isomonodromyGroup_iff hs z hD hz).mpr ⟨by simp [h], by rw [h']⟩
+  exact (firstOrderPair_mem_symmetryGroup_iff hs z hD hz).mpr ⟨by simp [h], by rw [h']⟩
 
-/-- **First-order symmetries over the dual numbers.** Over `B[ε]`, with `D` extended coefficientwise,
-the pair `(1 + ε X, 1 + ε ∂)` is a symmetry of the connection `D + A` exactly when `(X, ∂)` belongs
-to the isomonodromy algebroid. -/
-theorem mk_dualNumberPoint_toDualNumberAut_mem_isomonodromyGroup_iff {D : Derivation R B B}
+/-- **First-order symmetries over the dual numbers.** Over `B[ε]`, with `D` extended
+coefficientwise, the pair `(1 + ε X, 1 + ε ∂)` is a symmetry of the connection `D + A` exactly when
+`(X, ∂)` belongs to the isomonodromy algebroid. -/
+theorem mk_dualNumberPoint_toDualNumberAut_mem_symmetryGroup_iff {D : Derivation R B B}
     {A : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
     (⟨z.left.dualNumberPoint, z.right.toDualNumberAut⟩ :
         WithConv (H →ₐ[R] B[ε]) ⋊[AlgEquiv.mapValueMulAut R H B[ε]] (B[ε] ≃ₐ[R] B[ε])) ∈
-      isomonodromyGroup D.mapCoeffsToDualNumber (mapValue (inlAlgHom R B B) A) ↔
+      symmetryGroup D.mapCoeffsToDualNumber (mapValue (inlAlgHom R B B) A) ↔
         z ∈ isomonodromyAlgebroid D A := by
   have hgauge : D.mapCoeffsToDualNumber.pointGauge z.left.dualNumberPoint
       (mapValue (z.right.toDualNumberAut : B[ε] →ₐ[R] B[ε]) (mapValue (inlAlgHom R B B) A)) =
@@ -271,11 +282,12 @@ theorem mk_dualNumberPoint_toDualNumberAut_mem_isomonodromyGroup_iff {D : Deriva
     rw [mapValue_toDualNumberAut_mapValue_inlAlgHom,
       pointGauge_dualNumberPoint_dualNumberTangentEquiv, ← dualNumberTangentEquiv_mk_zero]
     simp [sub_eq_zero]
-  rw [mem_isomonodromyGroup_iff, mem_isomonodromyAlgebroid_iff, hgauge]
+  rw [mem_symmetryGroup_iff, mem_isomonodromyAlgebroid_iff, hgauge]
   refine and_congr_left fun _ ↦ ⟨fun h ↦ ?_, fun h b ↦ ?_⟩
   · ext b
-    simpa [commutator_apply, eq_comm (a := D _)] using
-      sub_eq_zero.mpr (congrArg snd (h (inl b))).symm
+    -- The coefficient of `ε` in `D ((1 + ε ∂) b) = (1 + ε ∂) (D b)`.
+    have hb : D (z.right b) = z.right (D b) := by simpa using congrArg snd (h (inl b))
+    rw [commutator_apply, hb, sub_self, zero_apply]
   · have h' := DFunLike.congr_fun h b.fst
     rw [commutator_apply, zero_apply, sub_eq_zero] at h'
     ext <;> simp [h']

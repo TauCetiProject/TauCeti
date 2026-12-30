@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.DualNumber.Iterated
 public import TauCeti.RingTheory.Derivation.DualNumber
 public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.RingTheory.Derivation.Lie
@@ -33,7 +34,8 @@ base ring stays `R` when infinitesimal parameters are adjoined to `A`.
 
 * `Derivation.firstOrderAut_add`: `1 + s (d + d') = (1 + s d) (1 + s d')`.
 * `Derivation.firstOrderAut_eps_mapCoeffsToDualNumber`: the comparison with the infinitesimal
-  automorphisms of the dual numbers.
+  automorphisms of the dual numbers. `Derivation.firstOrderAut_inl_eps_mul_eps_epsMulEpsAlgHom` is
+  the version for the parameter `ε₁ ε₂` of `A[ε₁, ε₂]`.
 * `Derivation.commutatorElement_firstOrderAut`: the commutator of two first-order automorphisms.
 
 ## References
@@ -43,7 +45,7 @@ base ring stays `R` when infinitesimal parameters are adjoined to `A`.
 
 public section
 
-open DualNumber
+open TauCeti TrivSqZeroExt DualNumber
 open scoped commutatorElement
 
 namespace Derivation
@@ -116,6 +118,16 @@ theorem firstOrderAut_eps_mapCoeffsToDualNumber (d : Derivation R A A) :
     firstOrderAut (ε : A[ε]) eps_mul_eps d.mapCoeffsToDualNumber (by simp) =
       d.toDualNumberAut := by
   ext z <;> simp
+
+/-- For the parameter `ε₁ ε₂` of `A[ε₁, ε₂]` and a derivation of `A` extended coefficientwise, the
+first-order automorphism restricts along `ε ↦ ε₁ ε₂` to the infinitesimal automorphism of `A[ε]`. -/
+theorem firstOrderAut_inl_eps_mul_eps_epsMulEpsAlgHom (d : Derivation R A A) (z : A[ε]) :
+    firstOrderAut (inl ε * ε : A[ε][ε]) (by rw [mul_mul_mul_comm, eps_mul_eps, mul_zero])
+        d.mapCoeffsToDualNumber.mapCoeffsToDualNumber (by simp) (epsMulEpsAlgHom R A z) =
+      epsMulEpsAlgHom R A (d.toDualNumberAut z) := by
+  rw [← firstOrderAut_eps_mapCoeffsToDualNumber]
+  exact (map_firstOrderAut _ _ (epsMulEpsAlgHom R A) _ _ _ _ _ _ (epsMulEpsAlgHom_eps R A)
+    (fun a ↦ by ext <;> simp [epsMulEpsAlgHom_apply]) z).symm
 
 /-- A first-order automorphism `1 + s d` commutes with a derivation `D` that kills `s` exactly when
 `s` kills the values of `⁅d, D⁆`. -/
