@@ -156,7 +156,7 @@ theorem edist_le_edist_integral_norm_curveVelocity
   · rw [edist_comm (γ a), edist_comm (∫ r in t₀..a, _)]
     exact this hb ha (le_of_not_ge hab)
   have hsub := hs.out ha hb
-  rw [← h.pathELength_eq_edist_integral hs hd ht₀ ha hb hab]
+  rw [← h.pathELength_eq_edist_integral_norm_curveVelocity hs hd ht₀ ha hb hab]
   exact (h.mono hsub).edist_le_pathELength (hd.mono fun _ ht hmem ↦ ht (hsub hmem)) hab
 
 /-- **Curves of bounded speed are Lipschitz.** A locally absolutely continuous curve on an interval

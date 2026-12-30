@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.Cauchy
 public import Mathlib.Topology.MetricSpace.Pseudo.Constructions
 public import TauCeti.Geometry.Manifold.Curve.Endpoint.Basic
 import Mathlib.Algebra.Order.Group.Pointwise.Bounds

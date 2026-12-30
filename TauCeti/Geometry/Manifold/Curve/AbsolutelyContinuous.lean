@@ -196,7 +196,8 @@ theorem of_forall_Icc
   obtain ⟨c, hc, d, hd, -, htcd, hnhds⟩ := exists_mem_exists_mem_Icc_mem_nhdsWithin ht ht
   rcases (htcd.1.trans htcd.2).eq_or_lt with rfl | hcd
   · refine ⟨Icc c c, hnhds, ?_⟩
-    rw [← uIcc_of_le le_rfl, locallyAbsolutelyContinuousOn_uIcc_iff]
+    rw [← uIcc_of_le le_rfl]
+    exact locallyAbsolutelyContinuousOn_uIcc_iff.2 .rfl
   · obtain ⟨U, hU, hac⟩ := (h c hc d hd hcd).2 t htcd
     exact ⟨U, nhdsWithin_le_of_mem hnhds hU, hac⟩
 

@@ -45,9 +45,9 @@ In the namespace `TauCeti.Manifold.IsLocallyAbsolutelyContinuousCurveOn`:
   Lipschitz.
 * `isOrientedChangeOfParameter_integral_norm_curveVelocity`: the arc length is an oriented change of
   parameter.
-* `exists_unitSpeed_reparametrization`: reparametrization to unit speed.
-* `exists_unitSpeed_reparametrization_velocityIn` and
-  `exists_unitSpeed_reparametrization_velocityIn_Icc`: the case of velocities in a cone, on
+* `exists_unit_speed_reparametrization`: reparametrization to unit speed.
+* `exists_unit_speed_reparametrization_velocityIn` and
+  `exists_unit_speed_reparametrization_velocityIn_Icc`: the case of velocities in a cone, on
   arbitrary and on closed intervals.
 -/
 
@@ -141,7 +141,8 @@ theorem pathELength_eq_ofReal_integral_norm_curveVelocity
 /-- For a locally absolutely continuous curve on an interval that is differentiable almost
 everywhere, the length between two parameters `a ≤ b` is the distance of their arc length
 parameters, measured from `t₀`. -/
-theorem pathELength_eq_edist_integral (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
+theorem pathELength_eq_edist_integral_norm_curveVelocity
+    (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
     (hs : s.OrdConnected) (hd : ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) (ht₀ : t₀ ∈ s)
     (ha : a ∈ s) (hb : b ∈ s) (hab : a ≤ b) :
     Manifold.pathELength I γ a b = edist (∫ r in t₀..a, ‖curveVelocity I γ r‖)
@@ -254,7 +255,7 @@ interval `s` whose velocity is nonzero at almost every parameter, and let `σ` b
 measured from `t₀ ∈ s`. Then `γ = δ ∘ σ` on `s` for a locally Lipschitz curve `δ` on the interval
 `σ '' s` with unit speed at almost every parameter. The curve `γ` is an oriented reparametrization
 of `δ`, by `isOrientedChangeOfParameter_integral_norm_curveVelocity`. -/
-theorem exists_unitSpeed_reparametrization (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
+theorem exists_unit_speed_reparametrization (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
     (hs : s.OrdConnected) (h0 : ∀ᵐ t, t ∈ s → curveVelocity I γ t ≠ 0) (ht₀ : t₀ ∈ s) :
     ∃ δ : ℝ → M, EqOn γ (δ ∘ fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) s ∧
       IsLocallyLipschitzCurveOn I δ ((fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) '' s) ∧
@@ -281,7 +282,7 @@ locally absolutely continuous curve `γ` on an interval `s` lie in `C`, then `γ
 `σ` the arc length measured from `t₀ ∈ s`, for a curve `δ` on `σ '' s` which on every closed
 subinterval is locally Lipschitz with velocities in `C`, and which has unit speed at almost every
 parameter. -/
-theorem exists_unitSpeed_reparametrization_velocityIn {C : Set (TangentBundle I M)}
+theorem exists_unit_speed_reparametrization_velocityIn {C : Set (TangentBundle I M)}
     (hC : ∀ ⦃x : M⦄ ⦃v : TangentSpace I x⦄ ⦃c : ℝ⦄, 0 < c →
       (⟨x, v⟩ : TangentBundle I M) ∈ C → (⟨x, c • v⟩ : TangentBundle I M) ∈ C)
     (hC₀ : ∀ p ∈ C, p.snd ≠ 0) (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
@@ -298,7 +299,7 @@ theorem exists_unitSpeed_reparametrization_velocityIn {C : Set (TangentBundle I 
     have := hC₀ _ (ht hts)
     rwa [curveVelocityLift_apply] at this
   have hσ := h.isOrientedChangeOfParameter_integral_norm_curveVelocity hs h0 ht₀
-  obtain ⟨δ, hδ, hlip, hunit⟩ := h.exists_unitSpeed_reparametrization hs h0 ht₀
+  obtain ⟨δ, hδ, hlip, hunit⟩ := h.exists_unit_speed_reparametrization hs h0 ht₀
   have hrep : IsOrientedReparametrization γ s δ
       ((fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) '' s) :=
     isOrientedReparametrization_iff.2 ⟨_, hσ, hδ⟩
@@ -315,7 +316,7 @@ nonzero tangent vectors closed under multiplication by positive scalars, and let
 absolutely continuous curve on `[a, b]`, `a < b`, with almost all velocities in `C`. Then `γ` is an
 oriented reparametrization of a locally Lipschitz curve on `[0, L]` from `γ a` to `γ b` with
 velocities in `C` and unit speed at almost every parameter, where `L` is the length of `γ`. -/
-theorem exists_unitSpeed_reparametrization_velocityIn_Icc {C : Set (TangentBundle I M)}
+theorem exists_unit_speed_reparametrization_velocityIn_Icc {C : Set (TangentBundle I M)}
     (hC : ∀ ⦃x : M⦄ ⦃v : TangentSpace I x⦄ ⦃c : ℝ⦄, 0 < c →
       (⟨x, v⟩ : TangentBundle I M) ∈ C → (⟨x, c • v⟩ : TangentBundle I M) ∈ C)
     (hC₀ : ∀ p ∈ C, p.snd ≠ 0) (h : IsLocallyAbsolutelyContinuousCurveOn I γ (Icc a b))
@@ -334,7 +335,7 @@ theorem exists_unitSpeed_reparametrization_velocityIn_Icc {C : Set (TangentBundl
     rwa [curveVelocityLift_apply] at this
   have hL := hσ.strictMonoOn ha hb hab
   simp only [intervalIntegral.integral_same] at hL
-  obtain ⟨δ, hδ, hrep, hC, hunit⟩ := h.exists_unitSpeed_reparametrization_velocityIn hC hC₀
+  obtain ⟨δ, hδ, hrep, hC, hunit⟩ := h.exists_unit_speed_reparametrization_velocityIn hC hC₀
     ordConnected_Icc hv ha
   rw [hσ.image_eq] at hrep hC hunit
   refine ⟨δ, ?_, (hδ hb).symm, hrep, hC 0 (left_mem_Icc.2 hL.le) _ (right_mem_Icc.2 hL.le) hL,
