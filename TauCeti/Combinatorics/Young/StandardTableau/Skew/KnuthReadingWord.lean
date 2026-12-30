@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Combinatorics.Young.SkewTableau.KnuthReadingWord
 public import TauCeti.Combinatorics.Young.StandardTableau.Rows
-public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Basic
+public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Standardize
+public import TauCeti.Data.List.Standardize
 
 /-!
 # The Knuth reading word of a standard skew tableau
@@ -15,11 +16,20 @@ public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Basic
 The Knuth reading word of a standard skew tableau `T` is that of its underlying semistandard
 tableau, `T.toSemistandard.knuthReadingWord`: it reads the rows from the bottom row up, each from
 left to right. For a tableau with `n` cells it is a permutation of the labels `0, …, n - 1`
-(`TauCeti.SkewStandardYoungTableau.knuthReadingWord_toSemistandard_perm_range`).
+(`TauCeti.SkewStandardYoungTableau.knuthReadingWord_toSemistandard_perm_range`), so it is its own
+standardization (`TauCeti.SkewStandardYoungTableau.stdWord_knuthReadingWord_toSemistandard`).
 
 If the inner diagram is empty, then the word is the Knuth reading word of the list of rows
 `TauCeti.StandardYoungTableau.toRows` of the corresponding standard Young tableau
 (`TauCeti.SkewStandardYoungTableau.knuthReadingWord_toSemistandard_botEquiv_symm`).
+
+Reading commutes with standardization: the Knuth reading word of the standardization of a
+semistandard skew tableau is the standardization `List.stdWord` of its Knuth reading word
+(`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_toSemistandard_standardize`). The reason is
+that equal entries of the tableau are read in the order in which standardization numbers them, from
+left to right. The Littlewood--Richardson reading word meets them in the opposite order, so it does
+not have this property: that of the one-row tableau `0 0` is `0 0`, with standardization `0 1`, and
+that of its standardization is `1 0`.
 
 ## References
 
@@ -35,7 +45,9 @@ If the inner diagram is empty, then the word is the Knuth reading word of the li
 
 public section
 
-namespace TauCeti.SkewStandardYoungTableau
+namespace TauCeti
+
+namespace SkewStandardYoungTableau
 
 open List
 
@@ -50,6 +62,12 @@ theorem knuthReadingWord_toSemistandard_perm_range (T : SkewStandardYoungTableau
   rw [SkewSemistandardYoungTableau.count_knuthReadingWord, content_toSemistandard,
     nodup_range.count]
   simp only [mem_range]
+
+/-- The Knuth reading word of a standard skew tableau is its own standardization. -/
+@[simp]
+theorem stdWord_knuthReadingWord_toSemistandard (T : SkewStandardYoungTableau inner outer) :
+    T.toSemistandard.knuthReadingWord.stdWord = T.toSemistandard.knuthReadingWord :=
+  stdWord_eq_self_iff.mpr <| by simpa using T.knuthReadingWord_toSemistandard_perm_range
 
 /-- **The Knuth reading word of a standard Young tableau**, as a skew tableau with empty inner
 diagram, is that of its list of rows. -/
@@ -70,4 +88,45 @@ theorem knuthReadingWord_toSemistandard_eq_map_rowsKnuthReadingWord_toRows
       (botEquiv outer T).toRows.rowsKnuthReadingWord.map Fin.val := by
   rw [← knuthReadingWord_toSemistandard_botEquiv_symm, Equiv.symm_apply_apply]
 
-end TauCeti.SkewStandardYoungTableau
+end SkewStandardYoungTableau
+
+namespace SkewSemistandardYoungTableau
+
+open List
+
+variable {inner outer : YoungDiagram}
+
+/-- **The Knuth reading word of the standardization of a skew tableau is the standardization of its
+Knuth reading word.** -/
+@[simp]
+theorem knuthReadingWord_toSemistandard_standardize
+    (T : SkewSemistandardYoungTableau inner outer) :
+    T.standardize.toSemistandard.knuthReadingWord = T.knuthReadingWord.stdWord := by
+  -- Both words read the same list of cells, along which the entries and the labels compare alike.
+  let cells : List (ℕ × ℕ) := (range (outer.colLen 0)).reverse.flatMap fun i =>
+    (range' (inner.rowLen i) (outer.rowLen i - inner.rowLen i)).map (Prod.mk i)
+  have hread (U : SkewSemistandardYoungTableau inner outer) :
+      U.knuthReadingWord = cells.map fun c => U c.1 c.2 := by
+    simp [cells, knuthReadingWord_def, map_flatMap, Function.comp_def]
+  have hmem {c} (hc : c ∈ cells) : c ∈ outer.cells \ inner.cells := by
+    simp only [cells, mem_flatMap, mem_map, mem_range'_1] at hc
+    obtain ⟨i, -, j, hj, rfl⟩ := hc
+    simp only [Finset.mem_sdiff, YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen]
+    omega
+  have hcells : cells.Pairwise fun a b => b.1 < a.1 ∨ a.2 ≤ b.2 := by
+    refine pairwise_flatMap.mpr ⟨fun i _ => ?_, pairwise_reverse.mpr <|
+      pairwise_lt_range.imp fun {i i'} hi a ha b hb => ?_⟩
+    · exact pairwise_map.mpr ((pairwise_lt_range' 1).imp fun h => .inr h.le)
+    · obtain ⟨-, -, rfl⟩ := mem_map.mp ha
+      obtain ⟨-, -, rfl⟩ := mem_map.mp hb
+      exact .inl hi
+  rw [← T.standardize.stdWord_knuthReadingWord_toSemistandard, hread, hread,
+    stdWord_map_eq_stdWord_map_iff]
+  refine hcells.imp_of_mem fun {a b} ha hb hab => ?_
+  simpa only [SkewStandardYoungTableau.toSemistandard_apply _ ⟨a, hmem ha⟩,
+    SkewStandardYoungTableau.toSemistandard_apply _ ⟨b, hmem hb⟩, Fin.val_fin_le] using
+    T.standardize_le_standardize_iff_of_row_lt_or_col_le (a := ⟨a, hmem ha⟩) (b := ⟨b, hmem hb⟩) hab
+
+end SkewSemistandardYoungTableau
+
+end TauCeti
