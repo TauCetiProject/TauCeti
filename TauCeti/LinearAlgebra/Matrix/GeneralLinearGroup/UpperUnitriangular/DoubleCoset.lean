@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.ColumnReduction
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.BruhatCell
 public import TauCeti.LinearAlgebra.Matrix.Minor
+import TauCeti.Algebra.Order.BigOperators.Group.LocallyFinite
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.CornerRank
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 
 /-!
@@ -15,16 +18,29 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Diagon
 
 Let `N` be the group of upper unitriangular matrices in `GLₙ(k)`, for a field `k`. By the Bruhat
 decomposition every `g ∈ GLₙ(k)` has the form `u P_w D u'` with `u, u' ∈ N`, a permutation matrix
-`P_w` and an invertible diagonal matrix `D`. The permutation `w` is determined by the ranks of the
-lower-left blocks of `g`; see `TauCeti.perm_eq_of_cornerRank_eq`. Once `w` is known, `D` can be
-read off from `g` as well: the leading principal minors of `P_w⁻¹ g` are the partial products of the
-diagonal entries of `D`.
+`P_w` and an invertible diagonal matrix `D`. This file shows how to read off `w` and `D` from `g`:
+
+* `w = TauCeti.bruhatPerm g` is determined by the ranks of the lower-left blocks of `g`, that is, by
+  `Matrix.cornerRank g`;
+* once `w` is known, the leading principal minors of `P_w⁻¹ g` are the partial products of the
+  diagonal entries of `D`.
+
+So the corner ranks of `g` and these minors together separate the double cosets of `N`.
+
+## Main definitions
+
+* `TauCeti.bruhatPerm g`: the permutation `w` with `g ∈ N P_w D N`.
 
 ## Main results
 
 * `TauCeti.exists_eq_mul_permutationGL_mul_diagGL_mul`: the normal form `g = u P_w D u'`.
 * `TauCeti.principalMinor_permutationGL_inv_mul`: the leading principal minors of
   `P_w⁻¹ (u P_w D u')` are the products of the leading entries of `D`.
+* `TauCeti.bruhatPerm_eq_iff`: `bruhatPerm g = w` if and only if `g` lies in the Bruhat double coset
+  of `P_w`.
+* `TauCeti.bruhatPerm_eq_of_cornerRank_eq`: the corner ranks determine `w`.
+* `TauCeti.exists_eq_mul_mul_of_cornerRank_eq_of_principalMinor_eq`: corner ranks and leading
+  principal minors separate the double cosets of `N`.
 -/
 
 public section
@@ -109,6 +125,94 @@ theorem exists_eq_mul_permutationGL_mul_diagGL_mul (g : GL (Fin n) k) :
   have := (Subgroup.mem_normalizer_iff.1
     (inv_mem (UpperUnitriangularGroup.diagGL_mem_normalizer t)) _).1 this
   simpa [mul_assoc] using this
+
+/-- The permutation `w` in the Bruhat normal form `g = u P_w D u'`. It is unique; see
+`TauCeti.bruhatPerm_eq_iff`. -/
+noncomputable def bruhatPerm (g : GL (Fin n) k) : Equiv.Perm (Fin n) :=
+  (exists_eq_mul_permutationGL_mul_diagGL_mul g).choose
+
+/-- The Bruhat normal form of `g`, with the permutation `bruhatPerm g`. -/
+theorem bruhatPerm_spec (g : GL (Fin n) k) :
+    ∃ d : Fin n → kˣ, ∃ u ∈ upperUnitriangularGroup (Fin n) k,
+      ∃ u' ∈ upperUnitriangularGroup (Fin n) k,
+        g = u * (permutationGL (bruhatPerm g) * GeneralLinearGroup.diagonal d) * u' :=
+  (exists_eq_mul_permutationGL_mul_diagGL_mul g).choose_spec
+
+/-- `bruhatPerm g` is the permutation `w` for which `g` lies in the double coset of `P_w` modulo the
+upper triangular group. -/
+theorem bruhatPerm_eq_iff {g : GL (Fin n) k} {w : Equiv.Perm (Fin n)} :
+    bruhatPerm g = w ↔ g ∈ DoubleCoset.doubleCoset (permutationGL (k := k) w)
+      (upperTriangularGroup (Fin n) k) (upperTriangularGroup (Fin n) k) := by
+  have hNB := UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup
+    (m := Fin n) (R := k)
+  have hg : g ∈ DoubleCoset.doubleCoset (permutationGL (k := k) (bruhatPerm g))
+      (upperTriangularGroup (Fin n) k) (upperTriangularGroup (Fin n) k) := by
+    obtain ⟨d, u, hu, u', hu', hg⟩ := bruhatPerm_spec g
+    exact DoubleCoset.mem_doubleCoset.2 ⟨u, hNB hu, GeneralLinearGroup.diagonal d * u',
+      mul_mem (diagGL_mem_upperTriangularGroup d) (hNB hu'), hg.trans (by simp only [mul_assoc])⟩
+  exact ⟨fun h ↦ h ▸ hg, fun h ↦ eq_of_mem_doubleCoset_permutationGL hg h⟩
+
+/-- The permutation in the Bruhat normal form depends only on the corner ranks. -/
+theorem bruhatPerm_eq_of_cornerRank_eq {g h : GL (Fin n) k}
+    (hgh : ∀ i j : Fin (n + 1), (g : Matrix (Fin n) (Fin n) k).cornerRank i j =
+      (h : Matrix (Fin n) (Fin n) k).cornerRank i j) : bruhatPerm g = bruhatPerm h := by
+  obtain ⟨b, hb, c, hc, hg⟩ := DoubleCoset.mem_doubleCoset.1 (bruhatPerm_eq_iff.1 (Eq.refl
+    (bruhatPerm g)))
+  obtain ⟨b', hb', c', hc', hh⟩ := DoubleCoset.mem_doubleCoset.1 (bruhatPerm_eq_iff.1 (Eq.refl
+    (bruhatPerm h)))
+  refine perm_eq_of_cornerRank_eq hb hc hb' hc' fun i j ↦ ?_
+  rw [← hg, ← hh, hgh]
+
+/-- The permutation in the Bruhat normal form is constant on the double cosets of the upper
+unitriangular group. -/
+theorem bruhatPerm_mul_mul {u u' : GL (Fin n) k} (hu : u ∈ upperUnitriangularGroup (Fin n) k)
+    (hu' : u' ∈ upperUnitriangularGroup (Fin n) k) (g : GL (Fin n) k) :
+    bruhatPerm (u * g * u') = bruhatPerm g :=
+  bruhatPerm_eq_of_cornerRank_eq fun i j ↦
+    cornerRank_mul_mul (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu)
+      (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu') g i j
+
+/-- For `w = bruhatPerm g`, the leading principal minors of `P_w⁻¹ g` do not change if `g` is
+multiplied by upper unitriangular matrices on both sides. -/
+theorem principalMinor_bruhatPerm_inv_mul_mul_mul {u u' : GL (Fin n) k}
+    (hu : u ∈ upperUnitriangularGroup (Fin n) k) (hu' : u' ∈ upperUnitriangularGroup (Fin n) k)
+    (g : GL (Fin n) k) (j : Fin n) :
+    (((permutationGL (bruhatPerm g))⁻¹ * (u * g * u') : GL (Fin n) k) :
+      Matrix (Fin n) (Fin n) k).principalMinor (Iic j) =
+        (((permutationGL (bruhatPerm g))⁻¹ * g : GL (Fin n) k) :
+          Matrix (Fin n) (Fin n) k).principalMinor (Iic j) := by
+  obtain ⟨d, v, hv, v', hv', hg⟩ := bruhatPerm_spec g
+  generalize bruhatPerm g = w at hg
+  have h : u * g * u' =
+      u * v * (permutationGL w * GeneralLinearGroup.diagonal d) * (v' * u') := by
+    simp only [hg, mul_assoc]
+  rw [h, principalMinor_permutationGL_inv_mul w d (mul_mem hu hv) (mul_mem hv' hu'), hg,
+    principalMinor_permutationGL_inv_mul w d hv hv']
+
+/-- **Separation of the double cosets of the upper unitriangular group.** If `g` and `h` have the
+same corner ranks, and `P_w⁻¹ g` and `P_w⁻¹ h` have the same leading principal minors for
+`w = bruhatPerm g`, then `h = u g u'` with `u` and `u'` upper unitriangular. -/
+theorem exists_eq_mul_mul_of_cornerRank_eq_of_principalMinor_eq {g h : GL (Fin n) k}
+    (hc : ∀ i j : Fin (n + 1), (g : Matrix (Fin n) (Fin n) k).cornerRank i j =
+      (h : Matrix (Fin n) (Fin n) k).cornerRank i j)
+    (hm : ∀ j, (((permutationGL (bruhatPerm g))⁻¹ * g : GL (Fin n) k) :
+        Matrix (Fin n) (Fin n) k).principalMinor (Iic j) =
+      (((permutationGL (bruhatPerm g))⁻¹ * h : GL (Fin n) k) :
+        Matrix (Fin n) (Fin n) k).principalMinor (Iic j)) :
+    ∃ u ∈ upperUnitriangularGroup (Fin n) k, ∃ u' ∈ upperUnitriangularGroup (Fin n) k,
+      h = u * g * u' := by
+  obtain ⟨d, u, hu, u', hu', hg⟩ := bruhatPerm_spec g
+  obtain ⟨e, v, hv, v', hv', hh⟩ := bruhatPerm_spec h
+  rw [← bruhatPerm_eq_of_cornerRank_eq hc] at hh
+  generalize bruhatPerm g = w at hg hh hm
+  have hde : d = e := eq_of_forall_prod_Iic_eq fun j ↦ Units.ext <| by
+    have := hm j
+    rw [hg, hh, principalMinor_permutationGL_inv_mul w d hu hu',
+      principalMinor_permutationGL_inv_mul w e hv hv'] at this
+    simpa using this
+  refine ⟨v * u⁻¹, mul_mem hv (inv_mem hu), u'⁻¹ * v', mul_mem (inv_mem hu') hv', ?_⟩
+  rw [hh, hg, hde]
+  group
 
 end Field
 

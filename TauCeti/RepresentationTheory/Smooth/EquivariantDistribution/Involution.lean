@@ -18,10 +18,10 @@ import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Localization
 # Invariance of equivariant distributions under an involution
 
 Let a nonarchimedean, σ-compact, locally compact group `H` act continuously on a locally compact,
-totally disconnected Hausdorff space `X`, and let `χ : H →* kˣ` be a character with values in a field
-of characteristic zero. Let `τ` be an involution of `X` which intertwines the action with its twist
-by a self-map of `H` preserving `χ`. This file shows that every `χ`-equivariant distribution on `X`
-is invariant under `τ` if two conditions hold.
+totally disconnected Hausdorff space `X`, and let `χ : H →* kˣ` be a character with values in a
+field of characteristic zero. Let `τ` be an involution of `X` which intertwines the action with its
+twist by a self-map of `H` preserving `χ`. This file shows that every `χ`-equivariant distribution
+on `X` is invariant under `τ` if two conditions hold.
 
 * The orbits are separated by a bounded lower semicontinuous integer function `r`, invariant under
   `H` and `τ`, together with an `H`-invariant map `q` to a zero-dimensional Hausdorff space which is
@@ -50,6 +50,17 @@ public section
 open Function LocallyConstant MulAction Representation Set TopologicalSpace
 
 namespace TauCeti
+
+/-- A surjective intertwining map takes the coinvariant kernel of a twist onto that of the twisted
+target. -/
+private theorem exists_mem_ker_charTwist_of_surjective {k H V W : Type*} [CommRing k] [Group H]
+    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W] {ρ : Representation k H V}
+    {σ : Representation k H W} (χ : H →* kˣ) (φ : IntertwiningMap ρ σ) (hφ : Surjective φ) {v : W}
+    (hv : v ∈ Coinvariants.ker (charTwist χ σ)) :
+    ∃ d ∈ Coinvariants.ker (charTwist χ ρ), φ d = v := by
+  obtain ⟨d, hd, h⟩ := ((IntertwiningMap.charTwistLinearEquiv χ
+    φ).map_coinvariantsKer_of_surjective (by simpa using hφ)).ge hv
+  exact ⟨d, hd, by simpa using h⟩
 
 section Stratum
 
@@ -95,11 +106,9 @@ private theorem sub_congrLeftₗ_mem_of_stratum {τ : X ≃ₜ X} {θ : H → H}
         rw [hφa]
         exact congrArg (f.val a - ·) (hT f a)
       rw [hg', Submodule.coe_sub, sub_apply, compactlySupported.congrLeftₗ_apply, hφa, hφa, hτa]
-  obtain ⟨d', hd', hφd⟩ := ((IntertwiningMap.charTwistLinearEquiv χ⁻¹
-      φ).map_coinvariantsKer_of_surjective (by
-    rw [IntertwiningMap.coe_charTwistLinearEquiv, coe_compactlySupportedRestrictStratum]
-    exact restrictStratum_surjective hV hW _)).ge (hφ ▸ hfZ (φ f'))
-  rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.coe_charTwistLinearEquiv] at hφd
+  obtain ⟨d', hd', hφd⟩ := exists_mem_ker_charTwist_of_surjective _ φ (by
+    rw [coe_compactlySupportedRestrictStratum]
+    exact restrictStratum_surjective hV hW _) (hφ ▸ hfZ (φ f'))
   have hd : ι d' ∈ eigendistributionKer X χ :=
     coinvariantsKer_map_le _ (ρ' := charTwist χ⁻¹ (compactlySupportedRep k H X k)) id ι.toLinearMap
       (fun h u ↦ by simp [ι.isIntertwining]) ⟨d', hd', rfl⟩
@@ -148,11 +157,8 @@ private theorem sub_congrLeftₗ_mem_of_forall_orbit {τ : X ≃ₜ X} {θ : H �
     exact compactlySupported.restrict_apply hF f a
   suffices H' : ρ (f - compactlySupported.congrLeftₗ k k τ f) ∈
       eigendistributionKer F χ by
-    obtain ⟨d, hd, h'⟩ := ((IntertwiningMap.charTwistLinearEquiv χ⁻¹
-      ρ).map_coinvariantsKer_of_surjective (by
-        rw [IntertwiningMap.coe_charTwistLinearEquiv]
-        exact compactlySupportedRestrict_surjective F hF)).ge H'
-    rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.coe_charTwistLinearEquiv] at h'
+    obtain ⟨d, hd, h'⟩ := exists_mem_ker_charTwist_of_surjective _ ρ
+      (compactlySupportedRestrict_surjective F hF) H'
     refine ⟨d, hd, fun x hx ↦ ?_⟩
     have := congrArg (fun g ↦ g.val (⟨x, hFm.2 hx⟩ : F)) h'
     exact (hρ _ _).symm.trans (this.symm.trans (hρ _ _))
