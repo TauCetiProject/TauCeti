@@ -157,10 +157,7 @@ theorem Hom.ker_appₗ_grassmannianClassifiedQuotientπ_tilde (g : X ⟶ Spec R)
     have hr : (U.property.fromSpec ≫ g.grassmannianPullbackSection f hf) ≫
         g.pullbackGrassmannianHom (tilde M) k ≫ (Modules.grassmannianTildeIso M k).hom =
           toSchemeHom N := by
-      rw [hN, ← Category.assoc _ _ (Modules.grassmannianTildeIso M k).hom]
-      simp only [Category.assoc]
-      exact congrArg (U.property.fromSpec ≫ ·) (by
-        rw [← Category.assoc, grassmannianPullbackSection_pullbackGrassmannianHom])
+      rw [hN, Category.assoc, grassmannianPullbackSection_pullbackGrassmannianHom_assoc]
     rw [← cancel_mono (Modules.grassmannianTildeIso M k).hom, Category.assoc, Category.assoc]
     refine Eq.trans ?_ hr.symm
     rw [pullbackGrassmannianHom_grassmannianTildeIso_hom,

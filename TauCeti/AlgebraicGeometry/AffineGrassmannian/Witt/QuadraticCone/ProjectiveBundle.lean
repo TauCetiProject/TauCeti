@@ -80,9 +80,16 @@ theorem exists_iso_projectiveBundle_twistingSheaf_biprod (p : ℕ) [Fact p.Prime
   obtain ⟨e, he⟩ := h
   have := preservesBinaryBiproducts_of_preservesBinaryCoproducts
     (Scheme.Modules.pullback w.hom.left)
-  obtain ⟨c, hc⟩ := Scheme.Modules.exists_perfectPointsFunctor_grassmannianOver_iso p w.hom _ 1
-    ((Scheme.Modules.pullback w.hom.left).mapBiprod _ _ ≪≫ biprod.mapIso s q ≪≫
-      biprod.braiding _ _ : _ ≅ E)
+  let i : (Scheme.Modules.pullback w.hom.left).obj _ ≅ E :=
+    (Scheme.Modules.pullback w.hom.left).mapBiprod _ _ ≪≫ biprod.mapIso s q ≪≫ biprod.braiding _ _
+  let c : E.grassmannianOver L 1 ⟶ Scheme.Modules.grassmannianOver _ _ 1 :=
+    Over.homMk (i.hom.grassmannianComap 1 ≫ w.hom.left.pullbackGrassmannianHom _ 1)
+      (by simp [w, L, hv])
+  have : IsIso ((perfectPointsFunctor p k).map c) :=
+    Scheme.Modules.isIso_perfectPointsFunctor_map_grassmannianComap_comp p w.hom _ 1 i
+  have hc : c ≫ Scheme.Modules.grassmannianOverToBase _ _ 1 =
+      E.grassmannianOverToBase L 1 ≫ w.hom :=
+    Over.OverMorphism.ext (by simp [c])
   let B : Over (Spec (.of k)) :=
     Over.mk (projectiveBundle.projection (projectiveLine k) E ≫ L.hom)
   let π : B ⟶ L := Over.homMk (projectiveBundle.projection (projectiveLine k) E)
@@ -90,10 +97,11 @@ theorem exists_iso_projectiveBundle_twistingSheaf_biprod (p : ℕ) [Fact p.Prime
       Scheme.Modules.grassmannianToBase E 1 := Scheme.Modules.grassmannianOneIso_hom_projection E
   let g : E.grassmannianOver L 1 ≅ B := Over.isoMk (Scheme.Modules.grassmannianOneIso E)
     ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ L.hom) hg))
-  refine ⟨w, e ≪≫ c.symm ≪≫ (perfectPointsFunctor p k).mapIso g, ?_⟩
+  refine ⟨w, e ≪≫ (asIso ((perfectPointsFunctor p k).map c)).symm ≪≫
+    (perfectPointsFunctor p k).mapIso g, ?_⟩
   have h : g.hom ≫ π ≫ w.hom = E.grassmannianOverToBase L 1 ≫ w.hom :=
     (Category.assoc _ _ _).symm.trans (congrArg (· ≫ w.hom) (Over.OverMorphism.ext hg))
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Category.assoc]
-  rw [← Functor.map_comp, h, Functor.map_comp, ← hc, Iso.inv_hom_id_assoc, he]
+  rw [← Functor.map_comp, h, ← hc, Functor.map_comp, asIso_inv, IsIso.inv_hom_id_assoc, he]
 
 end TauCeti.AffineGrassmannian

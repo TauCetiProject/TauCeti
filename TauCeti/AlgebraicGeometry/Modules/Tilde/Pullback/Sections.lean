@@ -355,6 +355,7 @@ theorem pullbackTildePiSectionsEquiv_single (U : X.Opens) (i : ι) (a : Γ(X, U)
 
 /-- `pullbackTildePiSectionsEquiv` commutes with restriction to a smaller open: sections of
 `f^* (R^ι)~` are restricted coordinatewise. -/
+@[simp]
 theorem map_pullbackTildePiSectionsEquiv {U V : X.Opens} (h : V ≤ U) (v : ι → Γ(X, U)) :
     ((Modules.pullback f).obj (tilde (ModuleCat.of R (ι → R)))).presheaf.map (homOfLE h).op
         (f.pullbackTildePiSectionsEquiv ι U v) =

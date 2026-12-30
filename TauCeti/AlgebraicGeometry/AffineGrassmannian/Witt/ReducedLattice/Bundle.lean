@@ -240,8 +240,8 @@ theorem exists_reducedLatticeBundle_iso {E : X.left.Modules}
     have h := LinearMap.isBaseChange_toLinearMapOfCompHom (f := ρ U)
       (WittVector.constantCoeff_surjective p) (hρ U) <| (hker U).le.trans_eq <| by
         rw [← WittVector.ker_constantCoeff_of_natCast_eq_zero
-          (X.perfectSectionsAlg (p := p) U.val).property.natCast_eq_zero]
-        rfl
+          (X.perfectSectionsAlg (p := p) U.val).property.natCast_eq_zero,
+          WittVector.algebraMap_constantCoeffAlgebra]
     refine ⟨(reducedLatticeBundleSectionsEquiv x U).trans h.equiv, fun v ↦ ?_⟩
     rw [LinearEquiv.trans_apply, reducedLatticeBundleSectionsEquiv_affineOpenLatticeToBundle,
       h.equiv_tmul, one_smul, LinearMap.coe_toLinearMapOfCompHom]

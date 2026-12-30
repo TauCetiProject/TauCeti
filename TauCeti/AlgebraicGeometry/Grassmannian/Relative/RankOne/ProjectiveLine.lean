@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.ProjectiveBundle.ProjectiveLine
 import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Subbundle
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Biproduct
-import TauCeti.AlgebraicGeometry.VectorBundle.Free.OpenSections
 
 /-!
 # The projective line as the Grassmannian of rank-one quotients of `R²`
@@ -70,27 +69,26 @@ private lemma exists_pullback_universalKernel_iso {X : Scheme.{u}}
       have h := E.rank_grassmannianClassifiedSubbundle_add π v rfl x
       rw [rank_eq_of_iso ((Scheme.Modules.isFiniteLocallyFree _).ι.mapIso e), rank_free_apply,
         Nat.card_eq_fintype_card, Fintype.card_ulift, Fintype.card_fin] at h
-      exact Nat.succ_injective h⟩
+      exact Nat.add_right_cancel h⟩
   refine ⟨L, ?_, ⟨(Scheme.Hom.grassmannianUniversalKernelPullbackIso v rfl).symm⟩⟩
-  have hK : LineBundleClass.mk (det K) = LineBundleClass.mk L := by
-    rw [← LineBundleClass.mk_det_toFiniteLocallyFree L, LineBundleClass.mk_eq_mk_iff]
-    exact ⟨(SheafOfModules.isInvertible _).ι.mapIso
-      (detCongr (ObjectProperty.isoMk _ (Iso.refl K.obj)))⟩
+  have hK : LineBundleClass.mk (det K) = LineBundleClass.mk L :=
+    (LineBundleClass.mk_det_congr (Iso.refl K.obj)).trans
+      (LineBundleClass.mk_det_toFiniteLocallyFree L)
   have hQ : LineBundleClass.mk (det (π.grassmannianClassifiedQuotient v rfl)) =
-      LineBundleClass.mk N := by
-    rw [← LineBundleClass.mk_det_toFiniteLocallyFree N, LineBundleClass.mk_eq_mk_iff]
-    exact ⟨(SheafOfModules.isInvertible _).ι.mapIso (detCongr (ObjectProperty.isoMk _
-      (Scheme.Hom.grassmannianUniversalQuotientPullbackIso v rfl ≪≫ q)))⟩
+      LineBundleClass.mk N :=
+    (LineBundleClass.mk_det_congr
+      (Scheme.Hom.grassmannianUniversalQuotientPullbackIso v rfl ≪≫ q)).trans
+        (LineBundleClass.mk_det_toFiniteLocallyFree N)
   have h := LineBundleClass.mk_det_of_shortExact (E := K)
     (F := ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback π E.property⟩)
     (π.shortExact_grassmannianClassifiedKernel v rfl)
   -- The determinant of the pullback of `R²~` is trivial, since `R²~` is free.
   have hE : LineBundleClass.mk (det ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback π E.property⟩) =
-      1 := by
-    rw [← LineBundleClass.mk_det_free (X := X) (ULift.{u} (Fin 2)), LineBundleClass.mk_eq_mk_iff]
-    exact ⟨(SheafOfModules.isInvertible _).ι.mapIso
-      (detCongr (ObjectProperty.isoMk _ (eqToIso (pullback_obj_obj π E).symm) ≪≫
-        (FiniteLocallyFreeSheaf.pullback π).mapIso e ≪≫ pullbackFreeIso π _))⟩
+      1 :=
+    (LineBundleClass.mk_det_congr (eqToIso (pullback_obj_obj π E).symm ≪≫
+      (Scheme.Modules.isFiniteLocallyFree _).ι.mapIso
+        ((FiniteLocallyFreeSheaf.pullback π).mapIso e ≪≫ pullbackFreeIso π _))).trans
+          (LineBundleClass.mk_det_free _)
   rw [hK, hQ] at h
   exact eq_inv_of_mul_eq_one_left (h.symm.trans hE)
 

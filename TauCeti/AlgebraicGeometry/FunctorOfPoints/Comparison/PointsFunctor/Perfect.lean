@@ -43,8 +43,8 @@ another functor `F` gives compatible elements of `F(Γ(X, U))`, the images of th
 * `TauCeti.CommAlgCat.perfectPointsFunctor_obj_map_apply_left`,
   `TauCeti.CommAlgCat.perfectPointsFunctor_map_app_apply_left`: maps of algebras act on points by
   precomposition, and morphisms of schemes by postcomposition.
-* `TauCeti.CommAlgCat.exists_isPerfect_isIso_perfectPointsFunctor_map`: every scheme over `R` has
-  the same points over perfect algebras as a perfect scheme over it.
+* `TauCeti.CommAlgCat.exists_isPerfect_isIso_perfectPointsFunctor_map`: every scheme over `R`
+  receives a morphism from a perfect scheme which is bijective on points over perfect algebras.
 * `CategoryTheory.Over.map_fromSpecOver_left`: a map `φ : Γ(X, U) ⟶ A` sends the inclusion
   `AlgebraicGeometry.IsAffineOpen.fromSpecOver` of an affine open `U`, as a point of `X` with values
   in `Γ(X, U)`, to the morphism `Spec A ⟶ Spec Γ(X, U) ⟶ X`.
@@ -155,8 +155,8 @@ theorem perfectPointsFunctorFromPerfectionIso_hom :
 
 omit hX in
 /-- **Every scheme has the same points over perfect algebras as a perfect scheme.** For a scheme `X`
-over `R`, in which `p` need not vanish, the perfection of the locus `p = 0` in `X` is a perfect
-scheme with the same points over perfect `R`-algebras of characteristic `p`. -/
+over `R`, in which `p` need not vanish, there are a perfect scheme `T` over `R` and a morphism
+`T ⟶ X` over `R` which is bijective on points over perfect `R`-algebras of characteristic `p`. -/
 theorem exists_isPerfect_isIso_perfectPointsFunctor_map :
     ∃ (T : Over (Spec (CommRingCat.of R))) (f : T ⟶ X), Scheme.IsPerfect T.left p ∧
       IsIso ((perfectPointsFunctor p R).map f) := by

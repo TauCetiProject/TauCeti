@@ -37,7 +37,7 @@ quotient is a vector bundle on it.
   lattice of the chain attached to a point of the Grassmannian is the preimage of this point.
 * `TauCeti.AffineGrassmannian.wittDemazureResolutionIsoGrassmannianPoints_hom_app_left`: the
   morphism of schemes attached to a chain is the one classifying this point.
-* `TauCeti.AffineGrassmannian.toSchemeHom_wittDemazureResolutionIsoGrassmannian_hom_app_inv_app`:
+* `toSchemeHom_hom_app_wittDemazureResolutionIsoGrassmannianPoints_inv_app`:
   conversely, the chain attached to a morphism of schemes has the point which it classifies.
 
 ## References
@@ -67,14 +67,18 @@ section Cell
 
 variable (hν : ∀ i, ν i ≤ 1)
 
+include hν in
+private theorem range_toLattice_le : Subfunctor.range (wittDemazureResolutionToLattice.{u} p n ν) ≤
+    schubertCellWittLatticeSubfunctor p n ν := by
+  rintro A _ ⟨x, rfl⟩
+  rw [wittDemazureResolutionToLattice_app_apply,
+    schubertCellWittLatticeSubfunctor_eq_of_forall_le_one hν]
+  exact lattice_mem_schubertWittLatticeSubfunctor x
+
 /-- The map from `D_ν` to the Schubert cell of type `ν`, which is all of `Gr_{≤ν}`. -/
 private noncomputable def toCell : wittDemazureResolution.{u} p n ν ⟶
     (schubertCellWittLatticeSubfunctor p n ν).toFunctor :=
-  Subfunctor.lift (wittDemazureResolutionToLattice p n ν) <| by
-    rintro A _ ⟨x, rfl⟩
-    rw [wittDemazureResolutionToLattice_app_apply,
-      schubertCellWittLatticeSubfunctor_eq_of_forall_le_one hν]
-    exact lattice_mem_schubertWittLatticeSubfunctor x
+  Subfunctor.lift (wittDemazureResolutionToLattice p n ν) (range_toLattice_le p n hν)
 
 /-- `toCell` on perfect `k`-algebras. -/
 private noncomputable def perfectToCell : perfectAlgebraWittDemazureResolution.{u, u} p n ν k ⟶
@@ -89,16 +93,19 @@ private theorem coe_perfectToCell_app_apply {S : PerfectFpAlgCat.{u} p k}
     isPerfectFpAlgebra_le_isReducedFpAlgebra).obj ((perfectForgetToRing p k).obj S)) x
 
 private theorem isIso_perfectToCell : IsIso (perfectToCell p n k hν) := by
-  refine (NatTrans.isIso_iff_isIso_app _).2 fun S ↦ (isIso_iff_bijective _).2 ?_
-  let A : (isReducedFpAlgebra.{u} p).FullSubcategory := (ObjectProperty.ιOfLE
-    isPerfectFpAlgebra_le_isReducedFpAlgebra).obj ((perfectForgetToRing p k).obj S)
-  have : PerfectRing A.obj p := (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property).1
-  -- By definition the points of `D_ν` over `S` are the points over the reduced ring `A`.
-  refine (Function.bijective_iff_existsUnique _).2 fun Λ ↦
-    (existsUnique_congr fun x ↦ ?_).1
-      (existsUnique_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor (A := A) Λ.property)
-  rw [Subtype.ext_iff]
-  exact iff_of_eq (congrArg (· = Λ.val) (coe_perfectToCell_app_apply p n k hν (S := S) x).symm)
+  let F := perfectForgetToRing.{u} p k ⋙ ObjectProperty.ιOfLE
+    isPerfectFpAlgebra_le_isReducedFpAlgebra
+  let P := (schubertCellWittLatticeSubfunctor p n ν).preimage
+    (wittDemazureResolutionToLattice p n ν)
+  -- Every chain lies over the cell, so that `toCell` is the restriction of itself to `P`.
+  have hP : P = ⊤ := (Subfunctor.preimage_eq_top_iff _ _).2 (range_toLattice_le p n hν)
+  have : IsIso P.ι := P.eq_top_iff_isIso.1 hP
+  have h : Functor.whiskerLeft F P.ι ≫ perfectToCell p n k hν = Functor.whiskerLeft F
+      ((schubertCellWittLatticeSubfunctor p n ν).fromPreimage
+        (wittDemazureResolutionToLattice p n ν)) := rfl
+  have := isIso_whiskerLeft_fromPreimage_schubertCellWittLatticeSubfunctor ν F fun S ↦
+    (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property).1
+  exact IsIso.of_isIso_fac_left h
 
 end Cell
 
@@ -179,7 +186,7 @@ theorem wittDemazureResolutionIsoGrassmannianPoints_hom_app_left {S : PerfectFpA
 `TauCeti.AffineGrassmannian.wittDemazureResolutionIsoGrassmannian`, to the point which `x`
 classifies. -/
 @[simp]
-theorem toSchemeHom_wittDemazureResolutionIsoGrassmannian_hom_app_inv_app
+theorem toSchemeHom_hom_app_wittDemazureResolutionIsoGrassmannianPoints_inv_app
     {S : PerfectFpAlgCat.{u} p k} (x : ((perfectPointsFunctor p k).obj (Over.mk
       (Scheme.Modules.grassmannianToBase
         (tilde (ModuleCat.of (CommRingCat.of k) (Fin n → k))) d))).obj S) :

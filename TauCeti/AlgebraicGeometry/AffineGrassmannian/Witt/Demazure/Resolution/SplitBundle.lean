@@ -11,6 +11,7 @@ import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.Splitting
 import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Functor
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.LinearAlgebra.Quotient.Exact
 
@@ -63,6 +64,21 @@ namespace TauCeti.AffineGrassmannian
 open ProjectiveLattice
 
 variable {p n d : ℕ} [Fact p.Prime] {k : Type u} [CommRing k] {μ : Fin n → ℕ}
+
+/-- The sections of a direct sum of two modules over an open `U` are the pairs of sections. -/
+private noncomputable def biprodSectionsEquiv {X : Scheme.{u}} (M N : X.Modules) (U : X.Opens) :
+    Γ(M ⊞ N, U) ≃ₗ[Γ(X, U)] Γ(M, U) × Γ(N, U) :=
+  haveI := preservesBinaryBiproducts_of_preservesBiproducts (Scheme.Modules.sectionsFunctor U)
+  -- By definition `sectionsFunctor U` takes a module to its sections over `U`.
+  (Scheme.Modules.sectionsFunctor U).mapBiprodLinearEquiv M N
+
+private theorem biprodSectionsEquiv_apply {X : Scheme.{u}} (M N : X.Modules) (U : X.Opens)
+    (s : Γ(M ⊞ N, U)) : biprodSectionsEquiv M N U s =
+      ((biprod.fst : M ⊞ N ⟶ M).app U s, (biprod.snd : M ⊞ N ⟶ N).app U s) :=
+  haveI := preservesBinaryBiproducts_of_preservesBiproducts (Scheme.Modules.sectionsFunctor U)
+  ((Scheme.Modules.sectionsFunctor U).mapBiprodLinearEquiv_apply M N s).trans
+    (Prod.ext (Scheme.Modules.sectionsFunctor_map_hom_apply ..)
+      (Scheme.Modules.sectionsFunctor_map_hom_apply ..))
 
 section Splitting
 
@@ -153,18 +169,10 @@ private theorem exists_wittFirstStep_prod_equiv (U : X.left.affineOpens)
       exact h.symm
   let K := X.hom.grassmannianClassifiedKernel f hf
   let Q := (X.hom.grassmannianClassifiedQuotient f hf).obj
-  have := preservesBinaryBiproducts_of_preservesBiproducts
-    (Scheme.Modules.sectionsFunctor U.val)
-  -- By definition `sectionsFunctor U` takes a module to its sections over `U`.
-  let b : Γ(K ⊞ Q, U.val) ≃ₗ[Γ(X.left, U.val)] Γ(K, U.val) × Γ(Q, U.val) :=
-    (Scheme.Modules.sectionsFunctor U.val).mapBiprodLinearEquiv K Q
-  have hb (s) : b s =
-      ((biprod.fst : K ⊞ Q ⟶ K).app U.val s, (biprod.snd : K ⊞ Q ⟶ Q).app U.val s) :=
-    ((Scheme.Modules.sectionsFunctor U.val).mapBiprodLinearEquiv_apply K Q s).trans
-      (Prod.ext (Scheme.Modules.sectionsFunctor_map_hom_apply ..)
-        (Scheme.Modules.sectionsFunctor_map_hom_apply ..))
+  let b := biprodSectionsEquiv K Q U.val
   refine ⟨e.trans b.symm, fun s v ↦ ?_⟩
-  have h := Prod.ext_iff.1 ((hb _).symm.trans (b.apply_symm_apply (e (s, Submodule.Quotient.mk v))))
+  have h := Prod.ext_iff.1 ((biprodSectionsEquiv_apply K Q U.val _).symm.trans
+    (b.apply_symm_apply (e (s, Submodule.Quotient.mk v))))
   have he := he s v
   rw [← h.1, ← h.2] at he
   simpa only [Scheme.Modules.Hom.appₗ_apply, LinearEquiv.trans_apply] using he
@@ -270,39 +278,32 @@ theorem exists_reducedLatticeBundle_iso_biprod (hn : d + 1 = n) :
         ext i
         simp [← hw, φ]) fun i ↦ by rw [← map_pow, WittVector.map_coeff]; exact congrArg φ (ht i)
     simp only [WittVector.map_coeff] at h₂
-    have := preservesBinaryBiproducts_of_preservesBiproducts
-      (Scheme.Modules.sectionsFunctor V.val)
-    -- By definition the elements of `(sectionsFunctor V).obj E` are the sections of `E` over `V`.
-    have hinj (s s' : (Scheme.Modules.sectionsFunctor V.val).obj (K ⊞ Q))
+    have hinj (s s' : Γ(K ⊞ Q, V.val))
         (h₁ : (X.hom.grassmannianClassifiedKernelι f hf).app V.val
             ((biprod.fst : K ⊞ Q ⟶ K).app V.val s) =
           (X.hom.grassmannianClassifiedKernelι f hf).app V.val
             ((biprod.fst : K ⊞ Q ⟶ K).app V.val s'))
         (h₂ : (biprod.snd : K ⊞ Q ⟶ Q).app V.val s = (biprod.snd : K ⊞ Q ⟶ Q).app V.val s') :
         s = s' := by
-      refine ((Scheme.Modules.sectionsFunctor V.val).mapBiprodLinearEquiv K Q).injective ?_
-      simp only [Functor.mapBiprodLinearEquiv_apply]
+      refine (biprodSectionsEquiv K Q V.val).injective ?_
+      rw [biprodSectionsEquiv_apply, biprodSectionsEquiv_apply]
       exact Prod.ext (Scheme.Modules.Hom.app_injective_of_mono _ _ h₁) h₂
-    have hnat {M N : X.left.Modules} (g : M ⟶ N) (s : Γ(M, U.val)) :
-        g.app V.val (M.presheaf.map (homOfLE h).op s) =
-          N.presheaf.map (homOfLE h).op (g.app U.val s) :=
-      g.mapPresheaf.naturality_apply (homOfLE h).op s
     have hc (u : Fin n → Γ(X.left, U.val)) :=
       X.hom.map_pullbackTildePiSectionsEquiv (Fin n) h u
     refine hinj _ _ ?_ ?_
-    · refine ((congrArg _ (hnat _ _)).trans (hnat _ _)).trans ?_
-      refine (congrArg _ h₁.1).trans ((hc _).trans h₂.1.symm)
-    · refine (hnat _ _).trans ((congrArg _ h₁.2).trans ((hnat _ _).symm.trans ?_))
-      exact (congrArg _ (hc _)).trans h₂.2.symm
+    · rw [Scheme.Modules.Hom.naturality_apply, Scheme.Modules.Hom.naturality_apply, h₁.1, h₂.1, hc]
+    · rw [Scheme.Modules.Hom.naturality_apply, h₁.2, h₂.2, ← hc,
+        Scheme.Modules.Hom.naturality_apply]
   exact ⟨e, fun U v w t hw ht ↦ he U v ▸ hρ' U v w t hw ht⟩
 
 end Splitting
 
 variable (p k) in
-/-- **Two-step Demazure resolutions with a first step of rank one modulo `p`.** Let `μ` have parts
-at most two, exactly `d = n - 1` of them nonzero, so that the reduction modulo `p` of the first step
-is a line bundle, the universal kernel below. Let `P` be the Grassmannian of
-quotients of `kⁿ` of rank `d` over `Spec k`, with universal kernel `S` and universal quotient `Q`.
+/-- **Two-step Demazure resolutions whose first step has image of rank one modulo `p`.** Let `μ`
+have parts at most two, exactly `d = n - 1` of them nonzero. Then the image of the first step of a
+chain in the reduction `Aⁿ` of `W(A)ⁿ` modulo `p` is a line bundle. Let `P` be the Grassmannian of
+quotients of `kⁿ` of rank `d` over `Spec k`, with universal kernel `S`, which is the bundle of these
+images, and universal quotient `Q`.
 On perfect `k`-algebras `D_μ` is the relative Grassmannian over `P` of quotients of `S ⊕ Q` of rank
 `#{j | 1 < μ j}`. Its projection to `P` is the truncation `D_μ ⟶ D_{min(μ, 1)}`, followed by the
 identification of `D_{min(μ, 1)}` with `P`. -/
@@ -330,6 +331,7 @@ theorem exists_iso_grassmannianOver_biprod (hμ : ∀ j, μ j ≤ 2)
   -- The point `e₁.inv` of `D_{min(μ, 1)}` over `X` is universal.
   let e₁ := e₀ ≪≫ (asIso ((perfectPointsFunctor p k).map f)).symm
   have hy : e₁.inv ≫ e₀.hom = (perfectPointsFunctor p k).map f := by simp [e₁]
+  have he₁ : e₁.hom ≫ (perfectPointsFunctor p k).map f = e₀.hom := by rw [← hy, e₁.hom_inv_id_assoc]
   obtain ⟨e, he, -⟩ := exists_iso_grassmannianOver_reducedLatticeBundle (m := 1) hμ e₁
   obtain ⟨i, -⟩ := exists_reducedLatticeBundle_iso_biprod hd f.left (Over.w f) e₁.inv hy hn
   have := preservesBinaryBiproducts_of_preservesBinaryCoproducts
@@ -339,12 +341,14 @@ theorem exists_iso_grassmannianOver_biprod (hμ : ∀ j, μ j ≤ 2)
     (Scheme.Modules.pullback f.left).mapBiprod _ _ ≪≫
       biprod.mapIso (Scheme.Hom.grassmannianUniversalKernelPullbackIso f.left (Over.w f)).symm
         (Scheme.Hom.grassmannianUniversalQuotientPullbackIso f.left (Over.w f)).symm ≪≫ i.symm
-  obtain ⟨c, hc⟩ := Scheme.Modules.exists_perfectPointsFunctor_grassmannianOver_iso p f E
-    #{j | 1 < μ j} j
-  refine ⟨e ≪≫ c, ?_⟩
-  rw [Iso.trans_hom, Category.assoc]
-  refine (congrArg (e.hom ≫ ·) hc).trans ?_
-  rw [← Category.assoc, he]
-  simp [e₁, e₀]
+  let c : Scheme.Modules.grassmannianOver X _ #{j | 1 < μ j} ⟶ E.grassmannianOver P _ := Over.homMk
+    (j.hom.grassmannianComap _ ≫ f.left.pullbackGrassmannianHom E #{j | 1 < μ j}) (by simp)
+  have : IsIso ((perfectPointsFunctor p k).map c) :=
+    Scheme.Modules.isIso_perfectPointsFunctor_map_grassmannianComap_comp p f E _ j
+  have hc : c ≫ E.grassmannianOverToBase P _ = Scheme.Modules.grassmannianOverToBase X _ _ ≫ f :=
+    Over.OverMorphism.ext (by simp [c])
+  refine ⟨e ≪≫ asIso ((perfectPointsFunctor p k).map c), ?_⟩
+  rw [Iso.trans_hom, asIso_hom, Category.assoc, ← Functor.map_comp, hc, Functor.map_comp,
+    ← Category.assoc, he, Category.assoc, he₁]
 
 end TauCeti.AffineGrassmannian
