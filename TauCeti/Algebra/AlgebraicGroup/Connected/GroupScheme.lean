@@ -127,15 +127,8 @@ theorem identityComponentPrimeSpectrumHomeomorph_apply_coe
 /-- The spectrum of the identity-component coordinate algebra is connected. -/
 noncomputable instance connectedSpace_identityComponent
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
-    ConnectedSpace (PrimeSpectrum (identityComponent H)) := by
-  let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  let _ : LocallyConnectedSpace (PrimeSpectrum H) := inferInstance
-  -- Expose the finite-type and Hopf-algebra quotient wrappers at their common carrier.
-  change ConnectedSpace (PrimeSpectrum
-    (H ⧸ (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal))
-  rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal]
-  exact PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal
-    (Bialgebra.augmentationPoint k H)
+    ConnectedSpace (PrimeSpectrum (identityComponent H)) :=
+  HopfAlgebra.connectedSpace_quotient_identityComponentHopfIdeal (k := k) (H := H)
 
 /-- The coordinate algebra of the identity component is the localization of `H` at the idempotent
 selecting the connected component of the augmentation point. -/

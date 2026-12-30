@@ -76,7 +76,7 @@ private theorem boostMatrixElement_mul_inv_Gamma_sub (τ : ℂ) (n t : ℝ) (k :
       (Real.cosh (t / 2) : ℂ) ^ (2 * τ) * ((Real.tanh (t / 2) : ℂ) ^ k * (k ! : ℂ)⁻¹ *
         (Gamma (τ - (n + k : ℝ) + 1))⁻¹ *
           ₂F₁ (-(τ - n) + k) (-(τ + n)) (k + 1 : ℂ) ((Real.tanh (t / 2) : ℂ) ^ 2)) := by
-  have hΓ := inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast
+  have hΓ := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add
     (τ - (n + k : ℝ) + 1) k
   have harg : τ - ((n + k : ℝ) : ℂ) + 1 + k = τ - n + 1 := by push_cast; ring
   rw [harg] at hΓ

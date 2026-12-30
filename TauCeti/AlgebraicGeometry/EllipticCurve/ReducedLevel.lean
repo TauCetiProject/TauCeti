@@ -258,7 +258,10 @@ variable (E : WeierstrassCurve ℚ) [E.IsElliptic] (ℓ : ℕ)
 /-- **The reduced level** `M₀` of an elliptic curve `E` over `ℚ` at `ℓ`: the reduced level
 `Nat.reducedEllipticLevel M Δ ℓ` of its conductor `M`, the norm of the algorithmic conductor,
 and its minimal discriminant `Δ`, up to sign the norm of the minimal discriminant ideal. For a
-prime `ℓ ≥ 3` it divides out the primes `q ∥ M` with `ℓ ∣ v_q(Δ)`. -/
+prime `ℓ ≥ 3` it divides out the primes `q ∥ M` with `ℓ ∣ v_q(Δ)`.
+
+The algorithmic conductor is read off Tate's algorithm. That it is the conductor defined by the
+ramification of the Galois representations of `E` is Ogg's formula, which is not proved here. -/
 noncomputable def reducedLevel : ℕ :=
   Nat.reducedEllipticLevel (Ideal.absNorm (algorithmicConductor ℤ E))
     (Ideal.absNorm (minimalDiscriminantIdeal ℤ E)) ℓ

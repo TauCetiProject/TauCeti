@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Endomorphism
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Translations of a group scheme as automorphisms of its underlying scheme
@@ -16,7 +19,12 @@ public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 Let `G` be a group scheme over `S`. Left translation by an `S`-point `x` of `G` is an automorphism
 of `G` over `S`, and forgetting the structure morphism gives an automorphism `t_x` of the scheme
 `G`. This file packages `x ↦ t_x` as a group homomorphism from the `S`-points of `G` to the
-automorphisms of the underlying scheme of `G`, and shows that it is injective.
+automorphisms of the underlying scheme of `G`, and shows that it is injective. In particular `t_x`
+is a homeomorphism, so translating a morphism to `G` by `x` keeps its image open.
+
+More generally, a point `σ` of `G` with values in an `S`-scheme `T` gives the translation
+`(g, t) ↦ σ(t) * g` from `G × T` to `G`. It is an open map when `T` is universally open over `S`,
+and a closed map when `T` is universally closed over `S`.
 
 ## Main declarations
 
@@ -25,6 +33,13 @@ automorphisms of the underlying scheme of `G`, and shows that it is injective.
   `leftTranslationAut_apply_asIso_hom` computing them.
 * `TauCeti.AlgebraicGeometry.leftTranslationAut_injective`: distinct `S`-points give distinct
   translations.
+* `TauCeti.AlgebraicGeometry.isHomeomorph_mulLeft_left`: left translation by an `S`-point is a
+  homeomorphism of the underlying space.
+* `TauCeti.AlgebraicGeometry.isOpenMap_mul_fst` and
+  `TauCeti.AlgebraicGeometry.isClosedMap_mul_fst`: translation by a `T`-point is open,
+  respectively closed, when `T` is universally open, respectively universally closed, over `S`.
+* `TauCeti.AlgebraicGeometry.isOpen_range_toUnit_comp_mul_left_iff`: the image of `x * f` is open if
+  and only if the image of `f` is, for a morphism `f` to `G` and an `S`-point `x` of `G`.
 -/
 
 public section
@@ -58,5 +73,49 @@ theorem leftTranslationAut_apply_asIso_hom (x : 𝟙_ (Over S) ⟶ G) :
 theorem leftTranslationAut_injective : Function.Injective (leftTranslationAut G) := by
   unfold leftTranslationAut
   exact ((Over.forget S).mapAut_injective G).comp leftTranslationHom_injective
+
+/-- Left translation by an `S`-point of a group scheme over `S` is a homeomorphism of the underlying
+space. -/
+theorem isHomeomorph_mulLeft_left (x : 𝟙_ (Over S) ⟶ G) :
+    IsHomeomorph (MonObj.mulLeft x).left := by
+  have h : (MonObj.mulLeft x).left = (leftTranslationAut G x).asIso.hom := by
+    simp [leftTranslation_hom]
+  rw [h]
+  exact (Scheme.homeoOfIso (leftTranslationAut G x).asIso).isHomeomorph
+
+/-- If `T` is universally open over `S` (for example, if `S` is the spectrum of a field),
+translation `(g, t) ↦ σ(t) * g` by a `T`-point `σ` of `G` is an open map `G × T ⟶ G`: it is the
+first projection, which is universally open, after the automorphism
+`TauCeti.leftTranslationProd σ`. -/
+theorem isOpenMap_mul_fst {T : Over S} [UniversallyOpen T.hom] (σ : T ⟶ G) :
+    IsOpenMap ((snd G T ≫ σ) * fst G T).left := by
+  have : UniversallyOpen (fst G T).left := by
+    rw [Over.fst_left]
+    infer_instance
+  rw [← leftTranslationProd_hom_fst σ, Over.comp_left]
+  exact Scheme.Hom.isOpenMap _
+
+/-- If `T` is universally closed over `S` (for example finite or proper), translation
+`(g, t) ↦ σ(t) * g` by a `T`-point `σ` of `G` is a closed map `G × T ⟶ G`: it is the first
+projection, which is universally closed, after the automorphism `TauCeti.leftTranslationProd σ`. -/
+theorem isClosedMap_mul_fst {T : Over S} [UniversallyClosed T.hom] (σ : T ⟶ G) :
+    IsClosedMap ((snd G T ≫ σ) * fst G T).left := by
+  have : UniversallyClosed (fst G T).left := by
+    rw [Over.fst_left]
+    infer_instance
+  rw [← leftTranslationProd_hom_fst σ, Over.comp_left]
+  exact Scheme.Hom.isClosedMap _
+
+/-- For a morphism `f : X ⟶ G` over `S` and an `S`-point `x` of `G`, the image of the translate
+`y ↦ x * f y` is open if and only if the image of `f` is. -/
+@[simp]
+theorem isOpen_range_toUnit_comp_mul_left_iff {X : Over S} (x : 𝟙_ (Over S) ⟶ G) (f : X ⟶ G) :
+    IsOpen (Set.range ((toUnit X ≫ x) * f).left) ↔ IsOpen (Set.range f.left) := by
+  have h : Set.range ((toUnit X ≫ x) * f).left =
+      (leftTranslation x).hom.left '' Set.range f.left := by
+    simp only [← comp_leftTranslation_hom, Over.comp_left, Scheme.Hom.comp_base, TopCat.hom_comp,
+      ContinuousMap.coe_comp, Set.range_comp]
+  rw [h]
+  exact (leftTranslation x).hom.left.isOpenEmbedding.isOpen_iff_image_isOpen.symm
 
 end TauCeti.AlgebraicGeometry

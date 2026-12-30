@@ -13,9 +13,12 @@ public import TauCeti.Algebra.Homology.Single.Coproduct
 public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCone
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import Mathlib.Algebra.Homology.BifunctorShift
+import Mathlib.Algebra.Homology.SingleHomology
+import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 import TauCeti.Algebra.Homology.HomotopyCofiber
@@ -25,7 +28,9 @@ import TauCeti.Algebra.Homology.HomotopyCofiber
 
 A cochain complex is K-flat if tensoring it with any acyclic complex is acyclic.
 Flatness of an object is expressed by exactness of its tensor functor. A flat object
-in any integer degree is K-flat. The bounded and bounded-above criteria for complexes of
+in any integer degree is K-flat. A partial converse holds. If the complex concentrated at `M` in one
+degree is K-flat, then `M ⊗ -` preserves monomorphisms.
+The bounded and bounded-above criteria for complexes of
 flat objects follow by totalization in `TauCeti.Algebra.Homology.Monoidal.KFlat.Total`.
 The statements apply to modules and to sheaves of modules without choosing points
 of the underlying site.
@@ -65,6 +70,8 @@ cochain complexes need no further K-flat resolutions of the intermediate product
   K-flatness.
 * `CochainComplex.isKFlat_single_of_flat`, `CochainComplex.isKFlat_tensorUnit`: stalks of flat
   objects and the monoidal unit complex are K-flat.
+* `CochainComplex.IsKFlat.preservesMonomorphisms_tensorLeft`: if `M` in a single degree is
+  K-flat, then `M ⊗ -` preserves monomorphisms.
 * `HomologicalComplex.Acyclic.mapHomologicalComplex_tensorRight`: in a braided category,
   tensoring on the right with a flat object preserves acyclic complexes.
 * `CochainComplex.isKFlat_of_isColimit`: closure under suitable colimits.
@@ -72,7 +79,8 @@ cochain complexes need no further K-flat resolutions of the intermediate product
   K-flat.
 * `CochainComplex.isKFlat_tensorUnit'`: the monoidal unit `𝟙_ (CochainComplex C ℤ)` is K-flat.
 * `CochainComplex.isKFlat_tensorObj`, `CochainComplex.isKFlat_tensor`: closure under totalized
-  tensor products.
+  tensor products. Hence K-flat complexes form a monoidal full subcategory
+  (`CochainComplex.isMonoidal_kFlat`).
 
 The tensor factor containing the K-flat complex is placed on the left. In a symmetric
 monoidal category this is the usual K-flat condition, with the two factors interchanged
@@ -317,6 +325,40 @@ theorem isKFlat_iff_quasiIso_id_tensorHom (K : CochainComplex C ℤ) :
   exact (quasiIsoAt_iff_exactAt' (tensorHom (𝟙 K) (0 : A ⟶ 0)) i
     (acyclic_of_isZero _ hz i)).1 inferInstance
 
+/-- If the complex concentrated at `M` in degree `n` is K-flat, tensoring on the left by
+`M` preserves monomorphisms. -/
+theorem IsKFlat.preservesMonomorphisms_tensorLeft {M : C} {n : ℤ}
+    (hK : IsKFlat ((single C (.up ℤ) n).obj M)) : (tensorLeft M).PreservesMonomorphisms := by
+  let T := tensorLeft M
+  let G := T.mapHomologicalComplex (.up ℤ)
+  have hG {A B : CochainComplex C ℤ} (π : A ⟶ B) (hπ : QuasiIso π) :
+      QuasiIso (G.map π) := by
+    apply (quasiIso_shift_iff (G.map π) (-n)).mp
+    apply (NatIso.quasiIso_map_iff ((curriedTensor _).mapBifunctorSingleRowNatIso M n) π).mp
+    exact quasiIso_id_tensorHom ((single C (.up ℤ) n).obj M) π
+  constructor
+  intro X Y f hf
+  let S := single C (.up ℤ) 0
+  -- Degree -1 cohomology of the tensored cone detects the kernel of T.map f.
+  have hs := (TauCeti.cokernelSequence_shortExact f).map_of_exact S
+  have hπ := hG _ (mappingCone.quasiIso_descShortComplex hs)
+  have hz : (G.obj (S.obj (Limits.cokernel f))).ExactAt (-1) :=
+    ExactAt.of_iso (exactAt_single_obj (.up ℤ) 0 _ (-1) (by decide))
+      ((singleMapHomologicalComplex T (.up ℤ) 0).app _).symm
+  have he : (G.obj (mappingCone (S.map f))).ExactAt (-1) :=
+    (quasiIsoAt_iff_exactAt' _ (-1) hz).mp (hπ.quasiIsoAt (-1))
+  have hm := ((exactAt_mappingCone_iff (G.map (S.map f)) (-1)).mp
+    (ExactAt.of_iso he (mappingCone.mapHomologicalComplexIso (S.map f) T))).2
+  rw [neg_add_cancel] at hm
+  let H := HomologicalComplex.homologyFunctor C (.up ℤ) 0
+  let e : (S ⋙ G) ⋙ H ≅ T :=
+    Functor.isoWhiskerRight (singleMapHomologicalComplex T (.up ℤ) 0) H ≪≫
+      Functor.associator T S H ≪≫
+      Functor.isoWhiskerLeft T (homologyFunctorSingleIso _ _ _) ≪≫ T.rightUnitor
+  have : Mono (((S ⋙ G) ⋙ H).map f) := hm
+  rw [← NatIso.naturality_1 e f]
+  infer_instance
+
 section Colimit
 
 variable {S : Type*} [Category* S] [HasColimitsOfShape S C] [HasExactColimitsOfShape S C]
@@ -403,5 +445,20 @@ instance isKFlat_tensor {C : Type*} [Category* C] [Abelian C] [MonoidalCategory 
     [∀ (X Y Z : GradedObject ℤ C), GradedObject.HasGoodTensorTensor₂₃ X Y Z]
     (P Q : CochainComplex C ℤ) [P.IsKFlat] [Q.IsKFlat] : (P ⊗ Q).IsKFlat :=
   inferInstanceAs (IsKFlat (HomologicalComplex.tensorObj P Q))
+
+attribute [local instance] GradedObject.hasTensor₄ObjExt_of_hasGoodTensorTensor₂₃ in
+/-- K-flat complexes contain the monoidal unit and are closed under tensor products, so they form a
+monoidal full subcategory of the cochain complexes. -/
+instance isMonoidal_kFlat {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C]
+    [MonoidalPreadditive C]
+    [∀ (X Y : GradedObject ℤ C), GradedObject.HasTensor X Y]
+    [∀ (X Y Z : GradedObject ℤ C), GradedObject.HasGoodTensor₁₂Tensor X Y Z]
+    [∀ (X Y Z : GradedObject ℤ C), GradedObject.HasGoodTensorTensor₂₃ X Y Z] :
+    (CochainComplex.kFlat C).IsMonoidal where
+  prop_unit := (kFlat_iff _).2 inferInstance
+  prop_tensor K L hK hL :=
+    have := (kFlat_iff K).1 hK
+    have := (kFlat_iff L).1 hL
+    (kFlat_iff _).2 inferInstance
 
 end CochainComplex

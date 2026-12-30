@@ -63,16 +63,13 @@ private theorem lawNorm_two_const_eq (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν 
   have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
   have := Fact.mk hp
   have hpos : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
-  have h2 := PiLp.norm_toLp_const' (p := 2) (ι := Fin n) v
   have hp' := PiLp.norm_toLp_const' (p := p) (ι := Fin n) v
-  simp only [Fintype.card_fin, one_div, ENNReal.toReal_inv, ENNReal.toReal_ofNat,
-    NNReal.coe_natCast] at h2 hp'
-  rw [← Function.const_def] at h2 hp'
-  rw [lawNorm_two_const hν h0, mul_assoc]
-  congr 1
-  rw [h2, hp',
-    ← ENNReal.ofReal_natCast, ENNReal.ofReal_rpow_of_pos hpos, ← ENNReal.ofReal_mul
-    (Real.rpow_nonneg hpos.le _), ← mul_assoc, ← Real.rpow_add hpos, sub_add_cancel]
+  simp only [Fintype.card_fin, one_div, ENNReal.toReal_inv, NNReal.coe_natCast] at hp'
+  rw [← Function.const_def] at hp'
+  rw [lawNorm_two_const_eq_card_rpow hν h0, Fintype.card_fin, hp',
+    ENNReal.ofReal_mul (Real.rpow_nonneg hpos.le _), ofReal_norm,
+    ← ENNReal.ofReal_rpow_of_pos hpos, ENNReal.ofReal_natCast, mul_assoc, ← mul_assoc (_ ^ _),
+    ← ENNReal.rpow_add _ _ (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n), sub_add_cancel]
 
 /-- **Repetition bound for type.** On a nonzero normed space, for a sequence exponent `1 ≤ p`,
 a repeated vector forces the type constant at every positive length `n` and every moment `s ≥ 2`

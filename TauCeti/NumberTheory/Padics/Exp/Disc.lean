@@ -78,6 +78,7 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
   functional equation for commuting elements, with the commutative forms
   `TauCeti.exp_add_of_norm_lt`, `TauCeti.exp_sum_of_norm_lt`.
 * `TauCeti.exp_nsmul_of_norm_lt`, `TauCeti.exp_zsmul_of_norm_lt`: `exp (n • x) = exp x ^ n`.
+* `TauCeti.map_exp_of_norm_lt`: continuous ring homomorphisms commute with `exp` on the disc.
 * `TauCeti.norm_exp_sub_exp_of_norm_lt`: `‖exp x - exp y‖ = ‖x - y‖` on the disc, without
   assuming that `x` and `y` commute.
 * `TauCeti.norm_exp_sub_one_of_norm_lt`: `‖exp x - 1‖ = ‖x‖`.
@@ -102,6 +103,8 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
 * `TauCeti.norm_log_div_natCast_lt`, `TauCeti.exp_log_div_natCast_pow`: for `p ∤ q` and
   `‖y - 1‖ < r₀`, `log y / q` lies in the disc of radius `r₀` and `exp (log y / q)` is a `q`-th
   root of `y`; by `TauCeti.exp_log_pow_div_natCast`, it is the only one in the disc about `1`.
+* `TauCeti.norm_sum_lt_of_norm_le_norm_log`: for `αⱼ` in the disc about `1`, a sum of terms
+  `fⱼ` with `‖fⱼ‖ ≤ ‖log αⱼ‖` lies in the disc.
 * `TauCeti.norm_sum_intCast_mul_log_lt`, `Finset.exp_sum_intCast_mul_log`: for units `αⱼ` in
   the disc about `1` and integers `nⱼ`, `∑ⱼ nⱼ log αⱼ` lies in the disc and
   `exp (∑ⱼ nⱼ log αⱼ) = ∏ⱼ αⱼ ^ nⱼ`; by `TauCeti.norm_mul_sum_intCast_mul_log_lt`, so does
@@ -269,6 +272,13 @@ theorem expSeries_hasSum_exp_of_norm_lt {x : A} (hx : ‖x‖ < amiceRadius p 0)
     HasSum (fun n ↦ (n ! : ℚ_[p])⁻¹ • x ^ n) (exp x) :=
   expSeries_hasSum_exp_of_mem_ball' x (mem_eball_radius_expSeries hx)
 
+/-- Continuous ring homomorphisms commute with the exponential on its disc: for `‖x‖ < r₀`,
+`f (exp x) = exp (f x)`. -/
+theorem map_exp_of_norm_lt {B F : Type*} [NormedRing B] [Algebra ℚ_[p] B] [FunLike F A B]
+    [RingHomClass F A B] (f : F) (hf : Continuous f) {x : A} (hx : ‖x‖ < amiceRadius p 0) :
+    f (exp x) = exp (f x) :=
+  map_exp_of_mem_ball f hf x (mem_eball_radius_expSeries hx)
+
 /-- **The functional equation of the `p`-adic exponential for commuting elements.** If `x` and `y`
 commute and `‖x‖, ‖y‖ < r₀`, then `exp (x + y) = exp x * exp y`. -/
 theorem exp_add_of_commute_of_norm_lt {x y : A} (hxy : Commute x y)
@@ -431,19 +441,27 @@ noncomputable def expBallEquivOneBall :
     ↑((expBallEquivOneBall p A).symm y) = log (y : A) := by
   rw [expBallEquivOneBall, Equiv.symm_mk, Equiv.coe_fn_mk]
 
+/-- **Combinations of logarithms stay in the disc.** If `0 < r ≤ r₀` and `‖αⱼ - 1‖ < r` for
+every `j ∈ s`, then `‖∑ⱼ fⱼ‖ < r` for all terms with `‖fⱼ‖ ≤ ‖log αⱼ‖`, for instance
+`fⱼ = cⱼ log αⱼ` with `‖cⱼ‖ ≤ 1`. -/
+theorem norm_sum_lt_of_norm_le_norm_log {ι : Type*} {s : Finset ι} {α : ι → A} {r : ℝ}
+    (hr : 0 < r) (hr₀ : r ≤ amiceRadius p 0) (hα : ∀ j ∈ s, ‖α j - 1‖ < r) {f : ι → A}
+    (hf : ∀ j ∈ s, ‖f j‖ ≤ ‖log (α j)‖) : ‖∑ j ∈ s, f j‖ < r := by
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · simpa using hr
+  obtain ⟨j, hj, hle⟩ := IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty hne f
+  refine (hle.trans (hf j hj)).trans_lt ?_
+  rw [norm_log_of_norm_sub_one_lt ((hα j hj).trans_le hr₀)]
+  exact hα j hj
+
 /-- **Integer combinations of logarithms stay in the disc.** If `0 < r ≤ r₀` and
 `‖αⱼ - 1‖ < r` for every `j ∈ s`, then `‖∑ⱼ nⱼ log αⱼ‖ < r` for all integers `nⱼ`. -/
 theorem norm_sum_intCast_mul_log_lt {ι : Type*} {s : Finset ι} {α : ι → A} {r : ℝ}
     (hr : 0 < r) (hr₀ : r ≤ amiceRadius p 0) (hα : ∀ j ∈ s, ‖α j - 1‖ < r) (n : ι → ℤ) :
-    ‖∑ j ∈ s, (n j : A) * log (α j)‖ < r := by
-  rcases s.eq_empty_or_nonempty with rfl | hne
-  · simpa using hr
-  obtain ⟨j, hj, hle⟩ := IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty hne
-    fun j ↦ (n j : A) * log (α j)
-  rw [← zsmul_eq_mul] at hle
-  refine (hle.trans (IsUltrametricDist.norm_zsmul_le _ _)).trans_lt ?_
-  rw [norm_log_of_norm_sub_one_lt ((hα j hj).trans_le hr₀)]
-  exact hα j hj
+    ‖∑ j ∈ s, (n j : A) * log (α j)‖ < r :=
+  norm_sum_lt_of_norm_le_norm_log hr hr₀ hα fun j _ ↦ by
+    rw [← zsmul_eq_mul]
+    exact IsUltrametricDist.norm_zsmul_le _ _
 
 /-- Multiplying an integer combination of logarithms by an element of norm at most one keeps it
 in the disc: if `0 < r ≤ r₀`, `‖x‖ ≤ 1` and `‖αⱼ - 1‖ < r` for every `j ∈ s`, then

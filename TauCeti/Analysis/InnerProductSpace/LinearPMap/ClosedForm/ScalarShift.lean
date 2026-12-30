@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 
 /-!
-# Nonreal shifts of a closed Hermitian form
+# Scalar shifts of a closed form
 
 Let `j : V →L[𝕜] H` be a continuous linear map from a complete inner-product space `V` (the form
 domain, for instance `H¹`) into an inner-product space `H` (for instance `L²`), and let
@@ -54,6 +54,10 @@ by the rotation identity its real diagonal is `re (q u u) + ‖j u‖ ^ 2 ≥ (c
 solutions `u` of `q_(±i)(u, ·) = ⟪h, j ·⟫_𝕜` are what elliptic regularity places in `H²`, making
 `P ± i` surjective. Here the rotated form is fed to the sesquilinear Lax--Milgram theorem over `𝕜`
 directly, rather than through the realification of `V` and the real Lax--Milgram theorem.
+
+If instead `γ * ‖j u‖ ^ 2 ≤ re (q u u)` for all `u`, the same Gårding inequality gives unique
+weak solvability throughout the half-plane `-γ < re z`, without a real-diagonal assumption
+(`ContinuousLinearMap.existsUnique_forall_scalarShiftedForm_apply_eq_inner_of_neg_lt_re`).
 
 ## Main declarations
 
@@ -141,6 +145,20 @@ theorem existsUnique_forall_scalarShiftedForm_apply_eq_inner (j : V →L[𝕜] H
     (h : H) :
     ∃! u : V, ∀ v : V, q u v + ⟪z • j u, j v⟫_𝕜 = ⟪h, j v⟫_𝕜 := by
   have hunit := isUnit_continuousLinearMapOfBilin_scalarShiftedForm j hc hq hz hcoercive
+  simpa only [scalarShiftedForm_apply, toSesqForm_apply_coe, comp_apply, innerSL_apply_apply] using
+    InnerProductSpace.existsUnique_forall_apply_eq _ hunit (toSesqForm j h)
+
+/-- **Weak solvability on a half-plane.** Suppose that `q` satisfies Gårding's inequality
+`c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` with `0 < c`, and that
+`γ * ‖j u‖ ^ 2 ≤ re (q u u)` for all `u`. For every `z` with `-γ < re z` and every `h : H`,
+there is exactly one `u : V` with `q u v + ⟪z • j u, j v⟫_𝕜 = ⟪h, j v⟫_𝕜` for all `v : V`. -/
+theorem existsUnique_forall_scalarShiftedForm_apply_eq_inner_of_neg_lt_re (j : V →L[𝕜] H)
+    {q : V →L⋆[𝕜] V →L[𝕜] 𝕜} {z : 𝕜} {ω γ c : ℝ} (hc : 0 < c)
+    (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u) + ω * ‖j u‖ ^ 2)
+    (hγ : ∀ u, γ * ‖j u‖ ^ 2 ≤ RCLike.re (q u u)) (hz : -γ < RCLike.re z) (h : H) :
+    ∃! u : V, ∀ v : V, q u v + ⟪z • j u, j v⟫_𝕜 = ⟪h, j v⟫_𝕜 := by
+  have hunit := isUnit_continuousLinearMapOfBilin_scalarShiftedForm_of_neg_lt_re
+    j hc hcoercive hγ hz
   simpa only [scalarShiftedForm_apply, toSesqForm_apply_coe, comp_apply, innerSL_apply_apply] using
     InnerProductSpace.existsUnique_forall_apply_eq _ hunit (toSesqForm j h)
 

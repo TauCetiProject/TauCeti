@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Neighborhood
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Diffeomorph.Family
+import TauCeti.Geometry.Manifold.VectorBundle.Section.ContMDiffMap
 
 /-!
 # Graphs of one-forms in the Weinstein chart of the diagonal
@@ -528,16 +529,18 @@ theorem exists_smoothForm_of_proj_eq {S : M → CotangentBundle I M}
         (SmoothForm.degreeOneEquiv θ x) ∈ V),
       (∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = u x) ∧
       ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv θ x) = S x := by
-  have hSmk (y : M) : TotalSpace.mk' (E →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) y (S y).snd = S y :=
-    TotalSpace.ext (hproj y).symm HEq.rfl
   -- Read over its base point, `S` is a smooth section of `T*M`.
-  let θ : SmoothForm I M ℝ 1 := SmoothForm.degreeOneEquiv.symm
-    ⟨fun y ↦ (S y).snd, hSc.congr fun y ↦ hSmk y⟩
+  let S' : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ := ⟨S, hSc⟩
+  obtain ⟨s, hs⟩ := (ContMDiffSection.mem_range_toContMDiffMap_iff
+    (I := I) (F := E →L[ℝ] ℝ) (n := ∞)
+    (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (S := S')).2 hproj
+  let θ : SmoothForm I M ℝ 1 := SmoothForm.degreeOneEquiv.symm s
   have hθ (y : M) :
       TotalSpace.mk' (E →L[ℝ] ℝ) y (SmoothForm.degreeOneEquiv θ y) = S y := by
     simp only [θ, LinearEquiv.apply_symm_apply]
-    exact hSmk y
+    have h := DFunLike.congr_fun hs y
+    rw [ContMDiffSection.toContMDiffMap_apply] at h
+    exact h
   have hV (y : M) : TotalSpace.mk' (E →L[ℝ] ℝ) y (SmoothForm.degreeOneEquiv θ y) ∈ V := by
     rw [hθ, hS]
     exact (φ _).property

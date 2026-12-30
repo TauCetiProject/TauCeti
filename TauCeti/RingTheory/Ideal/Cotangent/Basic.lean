@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Extension.Basic
 public import TauCeti.RingTheory.Ideal.IsAugmentation
-import Mathlib.RingTheory.Ideal.Span
+public import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.RingHom.SquareZero
 
@@ -23,7 +23,8 @@ over `R ⧸ I`. Conversely, elements of an ideal `I` of `A` whose images span th
 its cotangent space, which makes `I` a module over `R ⧸ I`. For a surjective `A`-algebra map
 `θ : R →ₐ[A] B` and `μ ∈ ker θ`, multiplication by `μ` descends to an additive map
 `B →+ R ⧸ (ker θ)²` compatible with `θ.kerSquareLift`, and when `ker θ = Ideal.span {ξ}` with `ξ`
-regular its fibers are characterized by multiplication by `θ τ`.
+regular its fibers are characterized by multiplication by `θ τ`. For an ideal `I` of a commutative
+`R`-algebra, the conormal module is the cokernel of the multiplication map `I ⊗[R] I → I`.
 
 ## Main declarations
 
@@ -32,6 +33,8 @@ regular its fibers are characterized by multiplication by `θ τ`.
 * `Ideal.le_span_sup_sq_of_span_toCotangent_eq_top`: elements whose images span the cotangent
   space generate the ideal modulo its square.
 * `Ideal.toCotangentEquivOfSqEqBot`: a square-zero ideal is isomorphic to its cotangent space.
+* `Ideal.exact_mul'_toCotangent`: for an ideal `I` of a commutative `R`-algebra, the sequence
+  `I ⊗[R] I → I → I ⧸ I²` is exact.
 * `AlgHom.finite_cotangent_ker_of_fg`: finite generation of the kernel gives finiteness of its
   cotangent space over the base.
 * `AlgHom.finite_cotangent_ker`: the noetherian specialization.
@@ -141,6 +144,20 @@ theorem toCotangentEquivOfSqEqBot_symm_apply (hI : I ^ 2 = ⊥) (x : I) :
   (LinearEquiv.symm_apply_eq _).mpr (by simp)
 
 end SqEqBot
+
+section Mul'
+
+variable (R : Type*) {A : Type*} [CommSemiring R]
+
+/-- For an ideal `I` of a commutative `R`-algebra, the sequence `I ⊗[R] I → I → I ⧸ I²` is exact:
+the kernel of `I → I ⧸ I²` is the image of the multiplication map. -/
+theorem exact_mul'_toCotangent [CommRing A] [Algebra R A] (I : Ideal A) :
+    Function.Exact (LinearMap.mul' R I) (I.toCotangent.restrictScalars R) := fun x ↦ by
+  rw [LinearMap.restrictScalars_apply, I.toCotangent_eq_zero, pow_two, ← LinearMap.mem_range',
+    range_linearMap_mul', Submodule.mem_comap, Submodule.restrictScalars_mem,
+    LinearMap.restrictScalars_apply, Submodule.subtype_apply]
+
+end Mul'
 
 end Ideal
 

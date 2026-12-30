@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.ChainSystem
+public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Homotopy
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
 import TauCeti.Geometry.Manifold.Morse.Stable.Existence
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IntegralRepresenting
 
 /-!
 # DG Morse data on a region of a closed manifold
@@ -21,17 +23,26 @@ To compute the homology of `W` with coefficients in the pullback along `φ` of a
   (`TauCeti.IsSublevelSaturated`), for instance one having `W` as a strict sublevel;
 * an adapted pseudo-gradient satisfying the Morse–Smale condition;
 * levels recording its broken trajectories;
-* a map `θ : W → Y` homotopic to `φ` which sends every critical point of `f` in `W` to `y₀`;
+* a map `θ : W → Y` sending every critical point of `f` in `W` to `y₀`, with a homotopy from `φ` to
+  `θ`;
 * a twisting chain system on the trajectory spaces representing their fundamental classes.
 
 Such a choice is a **DG Morse datum** of `W` (`TauCeti.DGMorseRegionDatum`). It has a DG Morse
 complex for every DG local system `𝓕` on `(Y, y₀)`
 (`TauCeti.DGMorseRegionDatum.complexFunctor`), functorial in `𝓕` and sending quasi-isomorphisms to
-quasi-isomorphisms.
+quasi-isomorphisms. The homotopy from `φ` to `θ` is part of the datum because the comparison of the
+complexes of two data depends on it: a homotopy from `φ` to itself moves the base point along loops,
+which act on the homology. The complex itself uses only `θ`.
 
-For coefficients in a ring whose only unit is `1`, such as `ZMod 2`, a DG Morse datum with a given
-Morse function exists as soon as `W` is open and saturated and its critical points are mapped into
-the path component of `y₀` (`TauCeti.DGMorseRegionDatum.exists_morseFunction_eq`). The homology
+For coefficients in any commutative ring, a DG Morse datum with a given Morse function exists as
+soon as `W` is open and saturated and its critical points are mapped into the path component of `y₀`
+(`TauCeti.DGMorseRegionDatum.exists_morseFunction_eq`), and its chain system can be chosen to extend
+to the Latour cells (`TauCeti.IsAdaptedPseudoGradient.ExtendsToLatourCells`). This is not part of
+the definition, because over rings such as `ℤ`, on a manifold which is not orientable, it is not
+kept by the passage to the opposite Morse function `-f`.
+
+When `1` is the only unit of the ring, as in `ZMod 2`, the chain system of every datum extends to
+the Latour cells (`TauCeti.DGMorseRegionDatum.extendsToLatourCells`), and the homology
 does not depend on `θ` and on the chain system
 (`TauCeti.DGMorseRegionDatum.nonempty_homology_complexFunctor_iso`).
 
@@ -40,10 +51,14 @@ does not depend on `θ` and on the chain system
 * `TauCeti.DGMorseRegionDatum`: a DG Morse datum of a region.
 * `TauCeti.DGMorseRegionDatum.complexFunctor`: its DG Morse complex, as a functor of the DG local
   system.
+* `TauCeti.DGMorseRegionDatum.cocycle`: its Barraud–Cornea cocycle, whose twisted complexes are the
+  DG Morse complexes.
 
 ## Main results
 
 * `TauCeti.DGMorseRegionDatum.exists_morseFunction_eq`: existence for a given Morse function.
+* `TauCeti.DGMorseRegionDatum.extendsToLatourCells`: when `1` is the only unit, the chain system of
+  every datum extends to the Latour cells.
 * `TauCeti.DGMorseRegionDatum.quasiIso_complexFunctor_map`: invariance under quasi-isomorphisms of
   DG local systems.
 * `TauCeti.DGMorseRegionDatum.nonempty_homology_complexFunctor_iso`: independence of the evaluation
@@ -68,9 +83,9 @@ universe uM
 
 /-- **A DG Morse datum** of a region `W` of a closed manifold `M`, for a map `φ : W → Y`, a base
 point `y₀` of `Y`, and coefficients in `k`: a Morse function for whose sublevels `W` is saturated,
-with a Morse–Smale pseudo-gradient and levels recording its broken trajectories, a map homotopic to
-`φ` sending the critical points in `W` to `y₀`, and a twisting chain system representing the
-fundamental classes of the trajectory spaces. -/
+with a Morse–Smale pseudo-gradient and levels recording its broken trajectories, a map `θ : W → Y`
+sending the critical points in `W` to `y₀`, with a homotopy from `φ` to `θ`, and a twisting chain
+system representing the fundamental classes of the trajectory spaces. -/
 structure DGMorseRegionDatum (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] {M : Type} [TopologicalSpace M] [ChartedSpace E M]
     [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] {W : Set M} {Y : Type*}
@@ -83,17 +98,16 @@ structure DGMorseRegionDatum (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ
   pseudoGradient : (x : M) → TangentSpace 𝓘(ℝ, E) x
   isAdapted : IsAdaptedPseudoGradient morseFunction pseudoGradient
   isMorseSmale : isAdapted.IsMorseSmale
-  /-- The index type of the levels. -/
-  LevelIndex : Type
-  [countable_levelIndex : Countable LevelIndex]
   /-- The levels on which the broken trajectories are recorded. -/
-  level : LevelIndex → ℝ
+  level : ℕ → ℝ
   level_ne : ∀ i (x : criticalPoints 𝓘(ℝ, E) morseFunction), level i ≠ morseFunction x
   subset_closure_range_level : ∀ x y : criticalPoints 𝓘(ℝ, E) morseFunction,
     Ioo (morseFunction y) (morseFunction x) ⊆ closure (range level)
   /-- The evaluation map, which collapses the critical points in `W`. -/
   eval : C(W, Y)
-  homotopic_eval : φ.Homotopic eval
+  /-- The homotopy to the evaluation map. It is recorded, and not only its existence, since the
+  comparison of the DG Morse complexes of two data depends on it. -/
+  evalHomotopy : φ.Homotopy eval
   eval_eq : ∀ x : criticalPointsIn 𝓘(ℝ, E) morseFunction W, eval ⟨x, x.property⟩ = y₀
   /-- The critical points are finite in number, by compactness; an enumeration is recorded. -/
   [fintypeCriticalPoints : Fintype (criticalPoints 𝓘(ℝ, E) morseFunction)]
@@ -106,7 +120,7 @@ structure DGMorseRegionDatum (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ
 
 namespace DGMorseRegionDatum
 
-attribute [instance] countable_levelIndex fintypeCriticalPoints
+attribute [instance] fintypeCriticalPoints
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M]
@@ -118,20 +132,32 @@ variable {Y : Type*} [TopologicalSpace Y] {φ : C(W, Y)} {y₀ : Y}
 
 /-- **DG Morse data exist for every Morse function.** Let `f` be a Morse function on a closed
 manifold, `W` an open region saturated for the sublevels of `f`, and `φ : W → Y` a map sending each
-critical point of `f` in `W` to a point which can be joined to `y₀`. With coefficients in a ring
-whose only unit is `1`, there is a DG Morse datum of `W` with Morse function `f`. -/
-theorem exists_morseFunction_eq [Subsingleton kˣ] {f : M → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
+critical point of `f` in `W` to a point which can be joined to `y₀`. With coefficients in any
+commutative ring, there is a DG Morse datum of `W` with Morse function `f` whose chain system
+extends to the Latour cells. -/
+theorem exists_morseFunction_eq {f : M → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
     (hWo : IsOpen W) (hW : IsSublevelSaturated f W)
     (h : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, Joined (φ ⟨x, x.property⟩) y₀) :
-    ∃ D : DGMorseRegionDatum E φ y₀ k, D.morseFunction = f := by
+    ∃ D : DGMorseRegionDatum E φ y₀ k, D.morseFunction = f ∧
+      D.isAdapted.ExtendsToLatourCells D.level_ne D.chainSystem := by
   obtain ⟨X, hX, hMS⟩ := hf.exists_isMorseSmale
-  obtain ⟨ι, _, c, hc, hdense⟩ := hf.exists_levels
+  obtain ⟨c, hc, hdense⟩ := hf.exists_levels
   obtain ⟨θ, hθ, hθy⟩ := hf.exists_homotopic_forall_criticalPointsIn_eq hWo φ h
   have := hf.finite_criticalPoints.fintype
-  obtain ⟨S, hS⟩ := hMS.exists_representsFundamentalClasses hf hc hdense k
-  exact ⟨⟨f, hf, hW, X, hX, hMS, ι, c, hc, hdense, θ, hθ, hθy, S, hS⟩, rfl⟩
+  obtain ⟨S, hS, hS'⟩ :=
+    hMS.exists_representsFundamentalClasses_and_extendsToLatourCells hf hc hdense k
+  exact ⟨⟨f, hf, hW, X, hX, hMS, c, hc, hdense, θ, hθ.some, hθy, S, hS⟩, rfl, hS'⟩
 
-variable (D : DGMorseRegionDatum E φ y₀ k) [DecidablePred (· ∈ W)]
+variable (D : DGMorseRegionDatum E φ y₀ k)
+
+/-- When `1` is the only unit of the coefficient ring, the chain system of every DG Morse datum
+extends to the Latour cells. -/
+theorem extendsToLatourCells [Subsingleton kˣ] :
+    D.isAdapted.ExtendsToLatourCells D.level_ne D.chainSystem :=
+  D.representsFundamentalClasses.extendsToLatourCells D.isMorseSmale D.isMorse D.level_ne
+    D.subset_closure_range_level
+
+variable [DecidablePred (· ∈ W)]
 
 /-- **The DG Morse complex of a DG Morse datum**, as a functor of the DG local system on
 `(Y, y₀)`. -/
@@ -165,6 +191,44 @@ theorem complexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ k} (ψ : 𝓕 
           𝓕.isDGRightModule 𝓖.isDGRightModule ψ :=
   (rfl)
 
+/-- **The Barraud–Cornea cocycle of a DG Morse datum**: the cocycle of its region, whose twisted
+complexes are the DG Morse complexes of the datum. -/
+@[expose] def cocycle :
+    TwistingCocycle (R := k) (A := loopChainAlgebra Y y₀ k)
+      (cubicalChainGrading (MooreLoopSpace Y y₀) k)
+      (cubicalChainDifferential (MooreLoopSpace Y y₀) k)
+      (criticalPointsIn 𝓘(ℝ, E) D.morseFunction W)
+      fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) D.morseFunction (x : M) : ℤ) :=
+  D.isAdapted.regionBarraudCorneaCocycle D.isMorse D.subset_closure_range_level
+    D.isSublevelSaturated D.level_ne D.eval_eq D.chainSystem
+
+/-- The Barraud–Cornea cocycle of a DG Morse datum is the Barraud–Cornea cocycle of its saturated
+region. -/
+theorem cocycle_def :
+    D.cocycle =
+      D.isAdapted.regionBarraudCorneaCocycle D.isMorse D.subset_closure_range_level
+        D.isSublevelSaturated D.level_ne D.eval_eq D.chainSystem :=
+  (rfl)
+
+/-- The entry at `(x, y)` of the Barraud–Cornea cocycle of a DG Morse datum is the push-forward of
+the chain of the trajectory space from `x` to `y` along its evaluation into Moore loops. -/
+@[simp]
+theorem cocycle_m (x y : criticalPointsIn 𝓘(ℝ, E) D.morseFunction W) :
+    D.cocycle.m x y =
+      cubicalChainSumMap k (mooreLoopEvaluation
+        (D.isAdapted.source_regionLevelPath D.isMorse D.subset_closure_range_level
+          D.isSublevelSaturated)
+        (D.isAdapted.target_regionLevelPath D.isMorse D.subset_closure_range_level
+          D.isSublevelSaturated) D.eval_eq x y) (D.chainSystem.chain x y) :=
+  D.isAdapted.regionBarraudCorneaCocycle_m _ _ _ _ _ _ x y
+
+/-- The DG Morse complexes of a DG Morse datum are the twisted complexes of its Barraud–Cornea
+cocycle. -/
+theorem complexFunctor_eq_twistedCochainComplexFunctor :
+    D.complexFunctor.{uM} =
+      D.cocycle.twistedCochainComplexFunctor (loopChain_isDGAlgebra Y y₀ k) :=
+  (rfl)
+
 /-- A quasi-isomorphism of DG local systems induces a quasi-isomorphism of the DG Morse complexes of
 a DG Morse datum. -/
 theorem quasiIso_complexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ k} {ψ : 𝓕 ⟶ 𝓖}
@@ -193,7 +257,7 @@ theorem nonempty_homology_complexFunctor_iso [Subsingleton kˣ] {Y : Type} [Topo
         D.isSublevelSaturated D.level_ne hθy S 𝓕).homology n) :=
   D.isMorseSmale.nonempty_homology_dgMorseRegionComplex_iso D.isMorse D.subset_closure_range_level
     D.representsFundamentalClasses hS D.isSublevelSaturated D.eval_eq hθy
-    (D.homotopic_eval.symm.trans hθ) 𝓕 n
+    (ContinuousMap.Homotopic.symm ⟨D.evalHomotopy⟩ |>.trans hθ) 𝓕 n
 
 end DGMorseRegionDatum
 

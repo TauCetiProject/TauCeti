@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.GeodesicIntegral.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Primitive
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.ModularGroup
 import TauCeti.NumberTheory.ModularForms.Primitive
@@ -298,17 +299,9 @@ private theorem geodesicIntegral_eq_axisLimit_sub (hΦ : ∀ τ : ℍ, HasDerivA
       rw [Complex.I_sq]
     simp only [Function.comp_apply, h_def, map_mul, mul_smul, hS_smul]
   -- the fundamental theorem of calculus on `(0, ∞)`
-  have hFTC := integral_Ioi_of_hasDerivAt_of_tendsto (a := 0)
-    (f := Function.update h 0 (axisLimit Φ (g * mapGL ℚ S)))
-    (by rw [continuousWithinAt_update_same, Ici_sdiff_left]; exact hlim₀)
-    (fun t (ht : 0 < t) ↦ (hderiv t ht).congr_of_eventuallyEq
-      (by filter_upwards [eventually_ne_nhds ht.ne'] with s hs using
-        Function.update_of_ne hs _ _))
-    (Integrable.mul_const hint₀ I)
-    ((tendsto_axisLimit hΦ hg (hint g hg)).congr' (by
-      filter_upwards [eventually_ne_atTop 0] with s hs using
-        (Function.update_of_ne hs (axisLimit Φ (g * mapGL ℚ S)) h).symm))
-  rw [Function.update_self, integral_mul_const] at hFTC
+  have hFTC := integral_Ioi_of_hasDerivAt_of_tendsto_nhdsGT hderiv
+    (Integrable.mul_const hint₀ I) hlim₀ (tendsto_axisLimit hΦ hg (hint g hg))
+  rw [integral_mul_const] at hFTC
   rw [geodesicIntegral_def, mul_comm, hFTC]
 
 end CuspValues

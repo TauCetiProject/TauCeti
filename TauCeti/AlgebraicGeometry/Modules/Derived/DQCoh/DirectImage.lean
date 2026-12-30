@@ -9,10 +9,10 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Basic
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Affine
 public import TauCeti.AlgebraicGeometry.Modules.Derived.BaseChange
+public import TauCeti.AlgebraicGeometry.Modules.Derived.Pullback
 import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Pushforward
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
-import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.Induction
 
 /-!
@@ -23,7 +23,9 @@ cohomology (`Scheme.Hom.totalDirectImage_mem_DQCoh`). Open base change reduces t
 affine target. Mayer–Vietoris induction on quasi-compact quasi-separated opens reduces it further
 to an affine source, using the cone of the unit for one member of a two-open cover.
 The induced triangulated functor on the full subcategories is `Scheme.Hom.totalDirectImageDQCoh`;
-its composite with the inclusion is the ambient total direct image.
+its composite with the inclusion is the ambient total direct image. It is the identity along the
+identity (`Scheme.Hom.totalDirectImageDQCohIdIso`) and compatible with composition
+(`Scheme.Hom.totalDirectImageDQCohCompIso`).
 
 For a morphism of affine schemes, the total direct image of a complex with quasi-coherent terms
 is computed by taking its direct image termwise. This gives preservation of quasi-coherent
@@ -44,7 +46,7 @@ open CategoryTheory Limits DerivedCategory AlgebraicGeometry Scheme.Modules Homo
 
 noncomputable section
 
-universe u w w'
+universe u w w' w''
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -84,32 +86,17 @@ private theorem totalDirectImage_mem_DQCoh_of_two_opens
     (hW : ∀ {K}, DQCoh (U ⊓ V : X.Opens) K → DQCoh Y (((U ⊓ V).ι ≫ f).totalDirectImage.obj K))
     {K : DerivedCategory X.Modules} (hK : DQCoh X K) :
     DQCoh Y (f.totalDirectImage.obj K) := by
-  let η := U.ι.derivedRestrictAdjunction.unit.app K
-  obtain ⟨C, g, h, hT⟩ := distinguished_cocone_triangle η
-  have hz : IsZero (U.ι.derivedRestrict.obj C) :=
-    (Triangle.isZero₃_iff_isIso₁ _ (U.ι.derivedRestrict.map_distinguished _ hT)).2
-      (U.ι.isIso_derivedRestrict_map_unit K)
-  have := isIso_derivedRestrictAdjunction_unit_app_of_isZero hUV hz
-  let l := X.homOfLE (inf_le_left : U ⊓ V ≤ U)
-  let r := X.homOfLE (inf_le_right : U ⊓ V ≤ V)
-  let F := V.ι.derivedRestrict ⋙ (V.ι ≫ f).totalDirectImage
-  have hC : DQCoh Y (F.obj C) := by
-    refine (DQCoh Y).ext_of_isTriangulatedClosed₃ _ (F.map_distinguished _ hT)
-      (hV (DQCoh.restrict V.ι hK)) ?_
-    let e := U.restrictTotalDirectImageIsoInf V
-    let e' := r.totalDirectImageCompIsoOfIsOpenImmersionOfEq (V.ι ≫ f)
-      (by rw [← Category.assoc, X.homOfLE_ι inf_le_right])
-    exact (DQCoh Y).prop_of_iso
-      (e'.app _ ≪≫ (V.ι ≫ f).totalDirectImage.mapIso (e.symm.app _))
-      (hW (DQCoh.restrict l (DQCoh.restrict U.ι hK)))
-  have hFC : DQCoh Y (f.totalDirectImage.obj C) :=
-    (DQCoh Y).prop_of_iso
-      ((V.ι.totalDirectImageCompIsoOfIsOpenImmersion f).app _ ≪≫
-        f.totalDirectImage.mapIso
-          (asIso (V.ι.derivedRestrictAdjunction.unit.app C)).symm) hC
-  exact (DQCoh Y).ext_of_isTriangulatedClosed₁ _ (f.totalDirectImage.map_distinguished _ hT)
-    ((DQCoh Y).prop_of_iso ((U.ι.totalDirectImageCompIsoOfIsOpenImmersion f).app _)
-      (hU (DQCoh.restrict U.ι hK))) hFC
+  obtain ⟨T₁, T₂, hT₁, hT₂, ⟨e₁⟩, ⟨e₂⟩, ⟨e₃⟩, ⟨e₄⟩, ⟨e₅⟩⟩ :=
+    f.exists_totalDirectImage_two_opens_triangles U V hUV K
+  have hC : DQCoh Y T₂.obj₃ :=
+    (DQCoh Y).ext_of_isTriangulatedClosed₃ _ hT₂
+      ((DQCoh Y).prop_of_iso e₄ (hV (DQCoh.restrict V.ι hK)))
+      ((DQCoh Y).prop_of_iso e₅
+        (hW (DQCoh.restrict _ (DQCoh.restrict U.ι hK))))
+  exact (DQCoh Y).prop_of_iso e₁.symm
+    ((DQCoh Y).ext_of_isTriangulatedClosed₁ _ hT₁
+      ((DQCoh Y).prop_of_iso e₂ (hU (DQCoh.restrict U.ι hK)))
+      ((DQCoh Y).prop_of_iso e₃ hC))
 
 /-- Over an affine target, finite open induction reduces preservation of quasi-coherent
 cohomology to the affine-source case. -/
@@ -120,37 +107,23 @@ private theorem totalDirectImage_mem_DQCoh_of_isAffineTarget
     DQCoh Y (f.totalDirectImage.obj K) := by
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
   have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated f
-  let P (U : X.Opens) := ∀ {T : Scheme.{u}} [HasDerivedCategory.{u} T.Modules]
-    (j : T ⟶ X) [IsOpenImmersion j], j.opensRange = U →
-      ∀ {L : DerivedCategory T.Modules}, DQCoh T L → DQCoh Y ((j ≫ f).totalDirectImage.obj L)
-  have h : P ⊤ := Scheme.Opens.induction_on_isCompact_isQuasiSeparated ⊤ isCompact_univ
-    isQuasiSeparated_univ (P := P)
-    (fun U hU T _ j _ hj L hL ↦ by
+  let P (_ : Unit) {T : Scheme.{u}} (j : T ⟶ X) :=
+    ∀ [HasDerivedCategory.{u} T.Modules] {L : DerivedCategory T.Modules},
+      DQCoh T L → DQCoh Y ((j ≫ f).totalDirectImage.obj L)
+  obtain ⟨_, h⟩ := Scheme.Opens.induction_on_isOpenImmersion_of_isCompact_isQuasiSeparated ⊤ P
+    (fun _ _ _ ↦ ()) isCompact_univ isQuasiSeparated_univ
+    (fun U hU ↦ ⟨(), fun j _ hj _ L hL ↦ by
       have := j.isAffine_of_isAffineOpen_opensRange (hj ▸ hU)
-      exact (j ≫ f).totalDirectImage_mem_DQCoh_of_isAffine hL) (by
-    intro U V _ _ _ hU hV hW T _ j _ hj L hL
-    let A := j ⁻¹ᵁ U
-    let B := j ⁻¹ᵁ V
-    have hAB : A ⊔ B = ⊤ := by
-      rw [← j.preimage_sup]
-      exact j.preimage_eq_top_of_opensRange_le hj.le
-    -- The induction hypotheses apply to the preimages, viewed as open subschemes of `X`.
-    have range_preimage (W : X.Opens) (hW : W ≤ U ⊔ V) :
-        ((j ⁻¹ᵁ W).ι ≫ j).opensRange = W :=
-      j.opensRange_preimage_ι_comp_of_le (hW.trans hj.ge)
-    refine (j ≫ f).totalDirectImage_mem_DQCoh_of_two_opens A B hAB (fun hM ↦ ?_)
-      (fun hM ↦ ?_) (fun hM ↦ ?_) hL
-    · rw [← Category.assoc]
-      exact hU (A.ι ≫ j) (range_preimage U le_sup_left) hM
-    · rw [← Category.assoc]
-      exact hV (B.ι ≫ j) (range_preimage V le_sup_right) hM
-    · rw [← Category.assoc]
-      have e : j ⁻¹ᵁ (U ⊓ V) = A ⊓ B := j.preimage_inf
-      exact hW ((A ⊓ B).ι ≫ j) (e ▸ range_preimage (U ⊓ V) (inf_le_left.trans le_sup_left)) hM)
+      exact (j ≫ f).totalDirectImage_mem_DQCoh_of_isAffine hL⟩)
+    (fun j _ _ A B _ _ hAB _ _ _ hA hB hW _ L hL ↦
+      (j ≫ f).totalDirectImage_mem_DQCoh_of_two_opens A B hAB
+        (fun hM ↦ by simpa only [Category.assoc] using hA hM)
+        (fun hM ↦ by simpa only [Category.assoc] using hB hM)
+        (fun hM ↦ by simpa only [Category.assoc] using hW hM) hL)
   let j := (⊤ : X.Opens).ι
   have : IsIso j := by rw [show j = X.topIso.hom from X.topIso_hom.symm]; infer_instance
   exact (DQCoh Y).prop_of_iso
-    ((j.totalDirectImageCompIsoOfIsOpenImmersion f).app _ ≪≫
+    ((j.totalDirectImageCompIso f).app _ ≪≫
       f.totalDirectImage.mapIso ((asIso j.derivedRestrictAdjunction.unit).symm.app K))
     (h j (by simp [j]) (DQCoh.restrict j hK))
 
@@ -208,5 +181,47 @@ theorem totalDirectImageDQCohIdIso_inv_app_hom [HasDerivedCategory.{w} X.Modules
     Functor.fullyFaithfulCancelRight_inv_app,
     Functor.map_preimage]
   simp [ObjectProperty.liftCompιIso]
+
+section Comp
+
+variable {Z : Scheme.{u}} (g : Y ⟶ Z) [HasDerivedCategory.{w} X.Modules]
+  [HasDerivedCategory.{w'} Y.Modules] [HasDerivedCategory.{w''} Z.Modules]
+  [QuasiCompact f] [QuasiSeparated f] [QuasiCompact g] [QuasiSeparated g]
+
+/-- Total direct image on quasi-coherent complexes along a composite is the composite of the total
+direct images: `R(f ≫ g)_* ≅ Rf_* ⋙ Rg_*` on `D_QCoh`, for quasi-compact quasi-separated `f` and
+`g`. -/
+noncomputable def totalDirectImageDQCohCompIso :
+    (f ≫ g).totalDirectImageDQCoh ≅ f.totalDirectImageDQCoh ⋙ g.totalDirectImageDQCoh :=
+  Functor.fullyFaithfulCancelRight (DQCoh Z).ι
+    ((DQCoh Z).liftCompιIso _ _ ≪≫
+      Functor.isoWhiskerLeft (DQCoh X).ι (totalDirectImageCompIso f g) ≪≫
+      (Functor.associator _ _ _).symm ≪≫
+      Functor.isoWhiskerRight ((DQCoh Y).liftCompιIso _ _).symm g.totalDirectImage ≪≫
+      Functor.associator _ _ _ ≪≫
+      Functor.isoWhiskerLeft f.totalDirectImageDQCoh ((DQCoh Z).liftCompιIso _ _).symm ≪≫
+      (Functor.associator _ _ _).symm)
+
+/-- The composition comparison on quasi-coherent complexes agrees with the ambient comparison
+under the inclusion. -/
+@[simp]
+theorem totalDirectImageDQCohCompIso_hom_app_hom (K : (DQCoh X).FullSubcategory) :
+    ((totalDirectImageDQCohCompIso f g).hom.app K).hom =
+      (totalDirectImageCompIso f g).hom.app K.obj := by
+  rw [← ObjectProperty.ι_map (DQCoh Z), totalDirectImageDQCohCompIso,
+    Functor.fullyFaithfulCancelRight_hom_app, Functor.map_preimage]
+  simp [ObjectProperty.liftCompιIso]
+
+/-- The inverse composition comparison on quasi-coherent complexes agrees with the ambient
+inverse comparison under the inclusion. -/
+@[simp]
+theorem totalDirectImageDQCohCompIso_inv_app_hom (K : (DQCoh X).FullSubcategory) :
+    ((totalDirectImageDQCohCompIso f g).inv.app K).hom =
+      (totalDirectImageCompIso f g).inv.app K.obj := by
+  rw [← ObjectProperty.ι_map (DQCoh Z), totalDirectImageDQCohCompIso,
+    Functor.fullyFaithfulCancelRight_inv_app, Functor.map_preimage]
+  simp [ObjectProperty.liftCompιIso]
+
+end Comp
 
 end AlgebraicGeometry.Scheme.Hom

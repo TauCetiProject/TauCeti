@@ -50,6 +50,12 @@ and the metric, is needed for this.
 
 ## Main results
 
+* `CovariantDerivative.smoothExteriorCovDeriv_apply_eq_hom_sub_hom`: `d_∇` as the antisymmetrization
+  of the covariant derivative, for a torsion-free connection on the tangent bundle.
+* `CovariantDerivative.smoothExteriorCovDeriv_smoothCovariantDerivative_apply`: `d_∇ ∘ ∇` is the
+  curvature.
+* `CovariantDerivative.smoothExteriorCovDeriv_comp_smoothCovariantDerivative_eq_zero`: for a flat
+  connection `d_∇ ∘ ∇ = 0`.
 * `CovariantDerivative.smoothExteriorCovDeriv_smul_apply`: the Leibniz rule.
 * `CovariantDerivative.smoothExteriorCovDeriv_mem_differentialOperators_one`,
   `CovariantDerivative.smoothExteriorCodifferential_mem_differentialOperators_one`: `d_∇` and
@@ -115,6 +121,46 @@ theorem smoothExteriorCovDeriv_apply_pair
         α x (VectorField.mlieBracket I X Y x) := by
   simpa [smoothExteriorCovDeriv_apply] using
     cov.exteriorCovDerivOne_apply (SmoothBundleForm.degreeOneEquiv.symm α) hX hY
+
+/-- **The exterior covariant derivative is the antisymmetrized covariant derivative**: for a
+torsion-free connection `∇ᵀ` on the tangent bundle, `d_∇ α (u, v) = (∇_u α) v - (∇_v α) u`, for the
+connection on `Hom(TM, V)` induced by `∇ᵀ` and `∇`. -/
+theorem smoothExteriorCovDeriv_apply_eq_hom_sub_hom
+    {covT : _root_.CovariantDerivative I E (TangentSpace I : M → Type _)} (ht : covT.torsion = 0)
+    (α : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯) (x : M)
+    (u v : TangentSpace I x) :
+    cov.smoothExteriorCovDeriv α x ![u, v] = covT.hom cov α x u v - covT.hom cov α x v u := by
+  obtain ⟨X, hX, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
+  obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
+  have hX' := hX.mdifferentiableAt (x := x) (by simp)
+  have hY' := hY.mdifferentiableAt (x := x) (by simp)
+  have hα := α.contMDiff.mdifferentiableAt (x := x) (by simp)
+  rw [cov.smoothExteriorCovDeriv_apply_pair α hX' hY', hom_apply covT cov hα hY',
+    hom_apply covT cov hα hX', ← (torsion_eq_zero_iff covT).1 ht hX' hY', map_sub]
+  abel
+
+/-- **The square of the exterior covariant derivative is the curvature**:
+`d_∇ (∇σ) (u, v) = R(u, v) σ`. This is `CovariantDerivative.exteriorCovDerivOne_covariantOneForm`
+for smooth sections of bundles of forms. -/
+theorem smoothExteriorCovDeriv_smoothCovariantDerivative_apply [FiniteDimensional ℝ F]
+    (σ : Cₛ^∞⟮I; F, V⟯) (x : M) (u v : TangentSpace I x) :
+    cov.smoothExteriorCovDeriv (cov.smoothCovariantDerivative σ) x ![u, v] =
+      cov.curvatureTensor x u v (σ x) := by
+  have h : SmoothBundleForm.degreeOneEquiv.symm (cov.smoothCovariantDerivative σ) =
+      cov.covariantOneForm σ := by
+    refine (LinearEquiv.symm_apply_eq _).2 (ContMDiffSection.ext fun y ↦ ?_)
+    ext w
+    simp
+  rw [← cov.exteriorCovDerivOne_covariantOneForm σ x u v, SmoothBundleForm.eval₂_apply,
+    smoothExteriorCovDeriv_apply, h]
+
+/-- For a flat connection `d_∇ ∘ ∇ = 0`. -/
+theorem smoothExteriorCovDeriv_comp_smoothCovariantDerivative_eq_zero [FiniteDimensional ℝ F]
+    (hflat : ∀ x, cov.curvatureTensor x = 0) :
+    cov.smoothExteriorCovDeriv ∘ₗ cov.smoothCovariantDerivative = 0 := by
+  refine LinearMap.ext fun σ ↦ ContMDiffSection.ext fun x ↦ ContinuousAlternatingMap.ext fun w ↦ ?_
+  obtain ⟨u, v, rfl⟩ : ∃ u v, w = ![u, v] := ⟨w 0, w 1, by ext i; fin_cases i <;> rfl⟩
+  simp [smoothExteriorCovDeriv_smoothCovariantDerivative_apply, hflat x]
 
 /-- **The Leibniz rule** `d_∇ (f α) = f d_∇ α + df ∧ α` for a smooth function `f` and a smooth
 `V`-valued one-form `α`, evaluated on two tangent vectors. -/

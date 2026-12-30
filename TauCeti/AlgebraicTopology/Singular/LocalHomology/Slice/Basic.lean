@@ -29,6 +29,9 @@ It is additive in `o`. When `V` and `F` are finite-dimensional and `o` is a loca
 `V` it is an isomorphism (`OpenPartialHomeomorph.isIso_localHomologySliceCross`): the local
 orientation line of `T` along `C` is that of the normal directions tensored with that of `C`.
 
+It carries families of classes of `C` which are locally represented by a single class to such
+families of classes of `T` (`TauCeti.IsLocallyRepresentedAt.sliceCross`).
+
 **Naturality** (`OpenPartialHomeomorph.localHomologySliceCross_comp_localHomologyMap`). Let
 `h : T → T'` map `C` to `C'`, with `x` the only preimage of `x'`, and carry the normal coordinate
 of `e` to that of a chart `e'` of `T'` at `x'` by an injective linear map `L`:
@@ -403,6 +406,30 @@ theorem localHomologySliceCross_eq (e : OpenPartialHomeomorph T (V × F))
     Category.id_comp] at h
 
 end Naturality
+
+omit [NormedSpace ℝ V] in
+/-- **The cross product with a normal class preserves locally represented families.** Let `α` be a
+family of local homology classes of the slice `C` along `p`, locally represented at `y₀`, where
+`p y₀` lies in the source of `e`. Then every family of local homology classes of `T` which for `y`
+near `y₀` is the cross product `o × α` is locally represented at `y₀`. -/
+theorem _root_.TauCeti.IsLocallyRepresentedAt.sliceCross [TopologicalSpace F] [T2Space T]
+    {Y : Type*} [TopologicalSpace Y] (e : OpenPartialHomeomorph T (V × F)) {C : Set T}
+    (hC : ∀ y ∈ e.source, y ∈ C ↔ (e y).1 = 0) {p : Y → C} {k : ℕ}
+    {α : ∀ y, (localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) {p y} k :
+      ModuleCat.{0} ℤ)} {y₀ : Y}
+    (h : IsLocallyRepresentedAt (ModuleCat.of ℤ (ULift.{0} ℤ)) p k α y₀) (hp : ContinuousAt p y₀)
+    {m : ℕ}
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set V) m)
+    {α' : ∀ y, (localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      {(p y : T)} (m + k) : ModuleCat.{0} ℤ)}
+    (hα' : ∀ᶠ y in 𝓝 y₀, ∃ hy : (p y : T) ∈ e.source,
+      e.localHomologySliceCross hC hy o k (α y) = α' y) :
+    IsLocallyRepresentedAt (ModuleCat.of ℤ (ULift.{0} ℤ)) (fun y ↦ (p y : T)) (m + k) α' y₀ := by
+  have : Nonempty C := ⟨p y₀⟩
+  refine (h.crossLeft 0 o).localHomologyIso (continuousAt_const.prodMk hp)
+    (e.zeroSliceProdChart hC) (hα'.mono fun y ⟨hy, hyα⟩ ↦
+      ⟨e.mk_zero_mem_zeroSliceProdChart_source hC hy, e.zeroSliceProdChart_mk_zero hC hy, ?_⟩)
+  rw [← hyα, localHomologySliceCross_def, ConcreteCategory.comp_apply]
 
 variable [FiniteDimensional ℝ V] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
