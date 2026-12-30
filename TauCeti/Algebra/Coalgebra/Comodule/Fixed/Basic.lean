@@ -22,9 +22,9 @@ coaction already lands in it. For the comodule attached to a representation of a
 this is the submodule of vectors the group fixes. Comodule morphisms induce linear maps on these
 invariant vectors; these maps preserve identities, composition, and injectivity. An injective
 morphism also reflects invariant vectors when the coalgebra is flat, and so does a morphism that is
-injective on a submodule `p`, for vectors whose coaction lies in the image of `p ⊗ C`. Let `f` and
-`g` be morphisms out of `M` such that `f x = f y` implies `g x = g y`. If `f m` is invariant, then
-so is `g m`.
+injective on a submodule `p`, for vectors whose coaction lies in the image of `p ⊗ C`. Again for a
+flat coalgebra, let `f` and `g` be morphisms out of `M` such that `f x = f y` implies `g x = g y`.
+If `f m` is invariant, then so is `g m`.
 
 The consequences of complete reducibility for this subcomodule are proved in
 `TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive`. They show that a linearly reductive

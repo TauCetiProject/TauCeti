@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
-import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.RingTheory.GradedAlgebra.Homogenization
 
 /-!

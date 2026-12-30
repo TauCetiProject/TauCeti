@@ -51,8 +51,8 @@ section Semiring
 variable {R : Type*} {H : Type*} {A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
   [Module.Flat R H] [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
 
-/-- **Invariants are closed under division inside `A`**: if `b` and `a * b` are invariant and right
-multiplication by `b` is injective, then `a` is invariant. -/
+/-- **Invariants are closed under division inside `A`**, for a flat bialgebra `H`: if `b` and
+`a * b` are invariant and right multiplication by `b` is injective, then `a` is invariant. -/
 theorem mem_coinvariants_of_mul_mem {a b : A} (hb : b ∈ coinvariants R H A)
     (hb0 : IsRightRegular b) (hab : a * b ∈ coinvariants R H A) :
     a ∈ coinvariants R H A := by
