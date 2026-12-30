@@ -69,7 +69,9 @@ agrees with it where `f ≠ 0`.
   wave front set.
 * `TauCeti.BundleTest.sobolevWaveFrontSet_add_subset`,
   `TauCeti.BundleTest.sobolevWaveFrontSet_smul`: the `H^s` wave front set of a sum lies in the
-  union, and nonzero scalar multiples do not change it.
+  union, and nonzero scalar multiples do not change it. Nor does adding a functional with empty
+  `H^s` wave front set
+  (`TauCeti.BundleTest.sobolevWaveFrontSet_eq_of_sobolevWaveFrontSet_sub_eq_empty`).
 * `TauCeti.BundleTest.sobolevWaveFrontSet_smulLeftDualCLM_subset`: on a manifold without boundary,
   the `H^s` wave front set of a smooth multiple `f T` lies in that of `T` over the support of `f`.
 * `TauCeti.BundleTest.mem_sobolevWaveFrontSet_smulLeftDualCLM_iff`,
@@ -299,6 +301,14 @@ theorem sobolevWaveFrontSet_neg (s : ℝ) (T : BundleTest I F V →L_c[ℝ] 𝕜
 theorem sobolevWaveFrontSet_sub_subset (s : ℝ) (S T : BundleTest I F V →L_c[ℝ] 𝕜) :
     sobolevWaveFrontSet I s (S - T) ⊆ sobolevWaveFrontSet I s S ∪ sobolevWaveFrontSet I s T :=
   microlocalSingularSet_sub_subset (isInvariantMicrolocalRegularity_isMicrolocallySobolevAt s) S T
+
+/-- Functionals whose difference has empty `H^s` wave front set have the same `H^s` wave front
+set. -/
+theorem sobolevWaveFrontSet_eq_of_sobolevWaveFrontSet_sub_eq_empty {s : ℝ}
+    {S T : BundleTest I F V →L_c[ℝ] 𝕜} (h : sobolevWaveFrontSet I s (S - T) = ∅) :
+    sobolevWaveFrontSet I s S = sobolevWaveFrontSet I s T :=
+  microlocalSingularSet_eq_of_microlocalSingularSet_sub_eq_empty
+    (isInvariantMicrolocalRegularity_isMicrolocallySobolevAt s) h
 
 /-- On a manifold without boundary, the zero functional has empty `H^s` wave front set. -/
 @[simp]
