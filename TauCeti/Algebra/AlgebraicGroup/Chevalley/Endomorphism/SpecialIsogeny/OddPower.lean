@@ -16,10 +16,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.SpecialIsoge
 Let `K` be a field of characteristic `p` and `τ` the exceptional isogeny of the elementary
 subgroup `E(K)` of a Chevalley group of type `B₂` or `F₄` (with `p = 2`) or of type `G₂` (with
 `p = 3`), the endomorphism exchanging long and short root subgroups whose square is the Frobenius
-`Frob_p`. The Steinberg endomorphisms whose fixed points are the Suzuki groups `²B₂(2 ^ (2m+1))`
-and the Ree groups `²F₄(2 ^ (2m+1))` and `²G₂(3 ^ (2m+1))` are not Frobenius maps but the odd
-powers `F = τ ^ (2 * m + 1)`. This file records the properties of these odd powers that make them
-Steinberg endomorphisms:
+`Frob_p`. When `K` is an algebraic closure of `𝔽_p`, the Steinberg endomorphisms whose fixed points
+are the Suzuki groups `²B₂(2 ^ (2m+1))` and the Ree groups `²F₄(2 ^ (2m+1))` and `²G₂(3 ^ (2m+1))`
+are not Frobenius maps but the odd powers `F = τ ^ (2 * m + 1)`. This file proves, over any field
+`K` of characteristic `p`, the following properties of these odd powers, which over an algebraic
+closure of `𝔽_p` are those asked of a Steinberg endomorphism:
 
 * a power of `F` is a Frobenius: `F (F g) = Frob_{p ^ (2 * m + 1)} g`, and more generally
   `τ ^ (2 * n) = Frob_{p ^ n}` on `E(K)`;
@@ -89,9 +90,10 @@ section B2
 variable {ht : (B 2).Valid} (D : ChevalleyDatum (B 2) ht) (K : Type u) [Field K] [CharP K 2]
 
 /-- **The square of a power of the exceptional isogeny of type `B₂` is a Frobenius**: `τ ^ n`
-applied twice is the `2 ^ n`-power Frobenius. For odd `n`, `τ ^ n` is the Steinberg endomorphism
-of the Suzuki group `²B₂(2 ^ n)`, and this is the relation `F ^ 2 = Frob_{2 ^ n}` for
-`F = τ ^ n`. -/
+applied twice is the `2 ^ n`-power Frobenius, over any field of characteristic `2`. Over an
+algebraic closure of `𝔽_2` and for odd `n`, `F = τ ^ n` is the Steinberg endomorphism of the
+Suzuki group `²B₂(2 ^ n)`, and this is the relation `F ^ 2 = Frob_{2 ^ n}`. -/
+@[simp]
 theorem b2ElementarySpecialIsogeny_iterate_apply_iterate_apply (n : ℕ)
     (g : D.elementarySubgroup K) :
     ((⇑(D.b2ElementarySpecialIsogeny K))^[n] ((⇑(D.b2ElementarySpecialIsogeny K))^[n] g) :
@@ -133,9 +135,9 @@ section F4
 variable {ht : F4.Valid} (D : ChevalleyDatum F4 ht) (K : Type) [Field K] [CharP K 2]
 
 /-- **The square of a power of the exceptional isogeny of type `F₄` is a Frobenius**: `τ ^ n`
-applied twice is the `2 ^ n`-power Frobenius. For odd `n`, `τ ^ n` is the Steinberg endomorphism
-of the Ree group `²F₄(2 ^ n)`, and this is the relation `F ^ 2 = Frob_{2 ^ n}` for
-`F = τ ^ n`. -/
+applied twice is the `2 ^ n`-power Frobenius, over any field of characteristic `2`. Over an
+algebraic closure of `𝔽_2` and for odd `n`, `F = τ ^ n` is the Steinberg endomorphism of the
+Ree group `²F₄(2 ^ n)`, and this is the relation `F ^ 2 = Frob_{2 ^ n}`. -/
 @[simp]
 theorem f4ElementarySpecialIsogeny_iterate_apply_iterate_apply (n : ℕ)
     (g : D.elementarySubgroup K) :
@@ -224,9 +226,9 @@ end CharacterMap
 /-! ## The square of the odd powers in type `G₂` -/
 
 /-- **The square of a power of the exceptional isogeny of type `G₂` is a Frobenius**: `τ ^ n`
-applied twice is the `3 ^ n`-power Frobenius. For odd `n`, `τ ^ n` is the Steinberg endomorphism
-of the Ree group `²G₂(3 ^ n)`, and this is the relation `F ^ 2 = Frob_{3 ^ n}` for
-`F = τ ^ n`. -/
+applied twice is the `3 ^ n`-power Frobenius, over any field of characteristic `3`. Over an
+algebraic closure of `𝔽_3` and for odd `n`, `F = τ ^ n` is the Steinberg endomorphism of the
+Ree group `²G₂(3 ^ n)`, and this is the relation `F ^ 2 = Frob_{3 ^ n}`. -/
 @[simp]
 theorem g2ChevalleySpecialIsogeny_iterate_apply_iterate_apply (ht : G2.Valid) (K : Type u)
     [Field K] [CharP K 3] (n : ℕ) (g : (G2.scChevalleyDatum ht).elementarySubgroup K) :

@@ -28,11 +28,11 @@ Without perfection, the iterates of such a square root of the Frobenius are agai
 Frobenius maps: `τ ^ (2 * n)` and the square of `τ ^ n` are `p ^ (k * n)`-power Frobenius maps
 (`TauCeti.DynkinType.ChevalleyDatum.coe_iterate_two_mul_apply_of_apply_apply_eq_frobenius` and
 `TauCeti.DynkinType.ChevalleyDatum.coe_iterate_apply_iterate_apply_of_apply_apply_eq_frobenius`),
-and an odd power of `τ` sends a root element that `τ` sends to a root element `x_β(v)` to
+and the odd power `τ ^ (2 * m + 1)` sends a root element `x_γ(u)` with `τ (x_γ(u)) = x_β(v)` to
 `x_β(v ^ p ^ (k * m))`
 (`TauCeti.DynkinType.ChevalleyDatum.iterate_two_mul_add_one_rootSubgroupPoints_of_apply_apply_eq_frobenius`).
-These are the relations making the odd powers of the exceptional isogenies Steinberg
-endomorphisms.
+For the exceptional isogenies over an algebraic closure of `𝔽_p`, the second of these is the
+condition on a Steinberg endomorphism that some power of it is a Frobenius map.
 
 The construction lifts Mathlib's `iterateFrobeniusEquiv` through
 `GeneralLinear.IntegralPointsPresentation.mapEquiv`. Thus the inverse preserves the integral
@@ -164,8 +164,7 @@ variable {D p k A} in
 omit [PerfectRing A p] in
 /-- **The square of a power of a square root of the Frobenius is a Frobenius map.** If `τ (τ g)`
 is the `p ^ k`-power Frobenius of `g` for every `g ∈ E(A)`, then `τ ^ n` applied twice is the
-`p ^ (k * n)`-power Frobenius on `E(A)`. For odd `n` this is the relation
-`F ^ 2 = Frob_{p ^ (k * n)}` that makes `F = τ ^ n` a Steinberg endomorphism. -/
+`p ^ (k * n)`-power Frobenius on `E(A)`. -/
 theorem coe_iterate_apply_iterate_apply_of_apply_apply_eq_frobenius
     {τ : D.elementarySubgroup A → D.elementarySubgroup A}
     (h : ∀ g, (τ (τ g) : D.points A) = D.frobenius p k A g) (n : ℕ)
@@ -191,12 +190,13 @@ theorem iterate_two_mul_add_one_rootSubgroupPoints_of_apply_apply_eq_frobenius
         ⟨D.rootSubgroupPoints γ A (ofAdd u), D.rootSubgroupPoints_mem_elementarySubgroup A γ _⟩ =
       ⟨D.rootSubgroupPoints β A (ofAdd (v ^ p ^ (k * m))),
         D.rootSubgroupPoints_mem_elementarySubgroup A β _⟩ := by
-  -- After its first step, an odd power of `τ` is a power of `τ ∘ τ`, which is the `p ^ k`-power
-  -- Frobenius and so raises the parameters of the root subgroup of `β` to the `p ^ k`-th power.
-  rw [Function.iterate_succ_apply, hγ, Function.iterate_mul, Function.iterate_two, pow_mul]
-  exact iterate_apply_pow (f := τ ∘ τ) (x := fun w => (⟨D.rootSubgroupPoints β A (ofAdd w),
+  -- The square of `τ` is the `p ^ k`-power Frobenius, which raises the parameters of the root
+  -- subgroup of `β` to the `p ^ k`-th power.
+  rw [pow_mul]
+  exact iterate_two_mul_add_one_apply_of_apply_eq
+    (y := fun w => (⟨D.rootSubgroupPoints β A (ofAdd w),
       D.rootSubgroupPoints_mem_elementarySubgroup A β _⟩ : D.elementarySubgroup A))
-    (fun w => Subtype.ext (by rw [Function.comp_apply, h, frobenius_rootSubgroupPoints])) m v
+    hγ (fun w => Subtype.ext (by rw [h, frobenius_rootSubgroupPoints])) m
 
 -- Cancel before the root and torus parameter formulas rewrite the inner point.
 /-- Inverse Frobenius cancels the forward automorphism on every point. -/
