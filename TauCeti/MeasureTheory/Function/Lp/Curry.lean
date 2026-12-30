@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
+import TauCeti.MeasureTheory.Function.LpSeminorm.ENNReal
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
 /-!
@@ -336,10 +337,8 @@ private theorem isClosed_setOf_aestronglyMeasurable_curryLp [Fact (1 ≤ p)] [SF
   have hnorm (n : ℕ) :
       eLpNorm (fun x ↦ (g n x).toReal) p μ = eLpNorm (⇑(F n) - ⇑F₀) p (μ.prod ν) := by
     rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (hsub n).aestronglyMeasurable]
-    refine eLpNorm_congr_eNorm_ae (hg n).aemeasurable.ennreal_toReal.aestronglyMeasurable (hg n) ?_
-    filter_upwards [(hsub n).ae_memLp_prod_right] with x hx
-    rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx.eLpNorm_ne_top,
-      eNorm_eq_self]
+    exact eLpNorm_toReal (hg n).aemeasurable
+      ((hsub n).ae_memLp_prod_right.mono fun x hx ↦ hx.eLpNorm_lt_top)
   have hr : TendstoInMeasure μ (fun n x ↦ (g n x).toReal) atTop 0 :=
     tendstoInMeasure_of_tendsto_eLpNorm hp0 (by
       simpa only [sub_zero, hnorm] using (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hlim)

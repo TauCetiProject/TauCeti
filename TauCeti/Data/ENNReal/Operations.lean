@@ -27,7 +27,8 @@ the factor `c⁻¹` (`ENNReal.iSup_ofReal_eq_ofReal_inv_mul`, `ENNReal.iInf_ofRe
 
 An optimal constant is often the infimum of the constants `B` satisfying estimates `u ≤ B * v`. A
 finite infimum satisfies the same estimates when the quantities `v` are finite, so the optimal
-constant is attained (`ENNReal.le_mul_of_iInf_le`).
+constant is attained (`ENNReal.le_mul_of_iInf_le`). If the finite constants `B` are characterized by
+`a ≤ B` for some `a : ℝ≥0∞`, then the optimal constant is `a` (`ENNReal.iInf_coe_of_le`).
 
 A random time with values in `ℝ≥0∞` can be a stopping time, whose finite value is read by
 `WithTop.untopA`. For a finite value this is `ENNReal.toNNReal` (`ENNReal.untopA_eq_toNNReal`).
@@ -121,6 +122,14 @@ theorem le_mul_of_iInf_le {ι : Sort*} {f : ι → ℝ≥0∞} {a u v : ℝ≥0�
   calc u ≤ ⨅ i, f i * v := le_iInf hf
     _ = (⨅ i, f i) * v := (iInf_mul fun hv' ↦ absurd hv' hv).symm
     _ ≤ a * v := by gcongr
+
+/-- Every `a : ℝ≥0∞` is the infimum of the finite `r ≥ a`. For `a = ∞` there is no such `r`, and the
+infimum is `∞`. -/
+theorem iInf_coe_of_le (a : ℝ≥0∞) : ⨅ (r : NNReal) (_ : a ≤ r), (r : ℝ≥0∞) = a := by
+  refine le_antisymm ?_ (le_iInf₂ fun _ h ↦ h)
+  cases a with
+  | top => exact le_top
+  | coe a => exact iInf₂_le (f := fun (r : NNReal) (_ : (a : ℝ≥0∞) ≤ r) ↦ (r : ℝ≥0∞)) a le_rfl
 
 /-- The finite value of `x ≠ ∞`, read in `WithTop ℝ≥0`, is `x.toNNReal`. At `∞` the left side is an
 arbitrary element of `ℝ≥0`. -/

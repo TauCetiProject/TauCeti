@@ -365,7 +365,7 @@ private theorem integral_lpProfileDeriv_mul_sq_le (hp : 2 ≤ p) (hk : 0 ≤ k)
     simp only [h1, one_mul, sub_self, zero_div, Real.rpow_zero, mul_one]
     rw [← hfirst]
     norm_num
-  have hconj := Real.HolderConjugate.div_two_div_sub_two hp2
+  have hconj := Real.HolderConjugate.div_div_sub two_pos hp2
   have hmeas : AEStronglyMeasurable (fun x => lpProfileDeriv p k (U x)) μ :=
     (continuous_lpProfileDeriv hp).comp_aestronglyMeasurable hU
   have hdmem : MemLp (fun x => lpProfileDeriv p k (U x)) (ENNReal.ofReal (p / (p - 2))) μ :=

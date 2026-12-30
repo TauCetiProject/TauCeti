@@ -15,41 +15,53 @@ import TauCeti.Data.EReal.BigOperators
 import TauCeti.Topology.Instances.EReal
 
 /-!
-# A minimax theorem for concave–convex functions with values in `(-∞, ∞]`
+# Minimax theorems for functions with values in `(-∞, ∞]`
 
-Let `D` be a convex subset of a real vector space and `K` a nonempty compact convex subset of an
-additive commutative monoid `W` with a real scalar action and a topology; no compatibility between
-the topology and the algebraic structure of `W` is needed. Let `f : V → W → EReal` be concave in
-its first variable on `D`,
-and convex and lower semicontinuous in its second variable on `K`, never taking the value `⊥`
-on `D × K`. Then the supremum over `D` and the minimum over `K` may be interchanged, and the
-minimum is attained:
+Let `K` be a nonempty compact convex subset of an additive commutative monoid `W` with a real scalar
+action and a topology; no compatibility between the topology and the algebraic structure of `W` is
+needed.
+
+**Ky Fan's lemma.** Let `φ i : W → EReal`, `i : ι`, be any family of functions that are convex and
+lower semicontinuous on `K` and never take the value `⊥` there, and let `b i` be real numbers. If
+for every convex combination `∑ i ∈ s, c i * φ i` with positive coefficients the infimum over `K` is
+at most `∑ i ∈ s, c i * b i`, then a single `y ∈ K` satisfies `φ i y ≤ b i` for all `i`.
+
+**Kneser's theorem.** Let `D` be a convex subset of a real vector space `V` and let
+`f : V → W → EReal` be concave in its first variable on `D`, and convex and lower semicontinuous in
+its second variable on `K`, never taking the value `⊥` on `D × K`. Then the supremum over `D` and
+the minimum over `K` may be interchanged, and the minimum is attained:
 `∃ y ∈ K, ⨆ x ∈ D, f x y = ⨆ x ∈ D, ⨅ z ∈ K, f x z`.
 
 No topology on `D` and no semicontinuity in the first variable is required, in contrast with
-Sion's theorem `Sion.exists_isSaddlePointOn`, and `f` may take the value `⊤`. Concavity and
-convexity are only required along segments with positive coefficients. Such minimax theorems
+Sion's theorem `Sion.exists_isSaddlePointOn`, and the functions may take the value `⊤`. Concavity
+and convexity are only required along segments with positive coefficients. Such minimax theorems
 select weights that work simultaneously for a whole family of operators, as in the factorization
 theorems of Maurey and Rubio de Francia.
 
 ## Main results
 
+* `TauCeti.KyFan.exists_forall_le`: a common point of `K` at which every function of a family lies
+  below its prescribed bound.
 * `TauCeti.Kneser.exists_iSup₂_eq_iSup₂_iInf₂`: a point of `K` at which the supremum over `D`
   equals the supremum over `D` of the infima over `K`.
 * `TauCeti.Kneser.iInf₂_iSup₂_eq_iSup₂_iInf₂`: the minimax equality.
 
 ## Proof
 
-By compactness of `K` and lower semicontinuity it suffices to find, for finitely many points
-`x₁, …, xₙ ∈ D`, a common `y ∈ K` with `f xᵢ y ≤ α`, where `α` is the supremum of the infima,
-which we may assume to be finite. The real vectors lying above `(f xᵢ y)ᵢ` for some `y ∈ K` form
-a closed convex upper set `U ⊆ ℝⁿ`; closedness uses compactness of `K`. If the constant vector
-`α` were not in `U`, a separating functional with nonnegative coefficients, perturbed to have
-positive coefficients using lower bounds on `U` (`Convex.exists_pos_weights_of_isUpperSet`), would
-give a convex combination `x'` of the `xᵢ` with `⨅ z ∈ K, f x' z > α` by concavity, a contradiction.
+By compactness of `K` and lower semicontinuity it suffices in Ky Fan's lemma to treat finite
+families `φ₁, …, φₙ`. The real vectors lying above `(φᵢ y)ᵢ` for some `y ∈ K` form a closed convex
+upper set `U ⊆ ℝⁿ`; closedness uses compactness of `K`. If the vector `(bᵢ)ᵢ` were not in `U`, a
+separating functional with nonnegative coefficients, perturbed to have positive coefficients using
+lower bounds on `U` (`Convex.exists_pos_weights_of_isUpperSet`), would after normalization give a
+convex combination `∑ cᵢ φᵢ` whose infimum over `K` exceeds `∑ cᵢ bᵢ`, a contradiction.
+
+Kneser's theorem is Ky Fan's lemma for the family `f x`, `x ∈ D`, with all bounds equal to the
+supremum `α` of the infima, which we may assume to be finite: by concavity a convex combination of
+the functions `f xᵢ` lies below `f x'` for the corresponding convex combination `x'` of the `xᵢ`.
 
 ## References
 
+* K. Fan, *Minimax theorems*, Proc. Nat. Acad. Sci. U.S.A. **39** (1953), 42–47.
 * H. Kneser, *Sur un théorème fondamental de la théorie des jeux*, C. R. Acad. Sci. Paris **234**
   (1952), 2418–2420.
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II.
@@ -62,67 +74,87 @@ open Set Finset
 
 namespace TauCeti
 
-variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [AddCommMonoid W] [SMul ℝ W]
+variable {W : Type*} [AddCommMonoid W] [SMul ℝ W] [TopologicalSpace W] {K : Set W}
 
-namespace Kneser
+namespace KyFan
 
-variable [TopologicalSpace W]
-
-variable {D : Set V} {K : Set W} {f : V → W → EReal}
-
-/-- The finite step: finitely many points of `D` have a common point of `K` at which all their
-values are at most any real upper bound `r` of the infima over `K`. -/
-private theorem exists_forall_le_of_finite {ι : Type*} [Finite ι] (hk : K.Nonempty)
-    (hdc : Convex ℝ D) (hkc : Convex ℝ K) (hc : IsCompact K)
-    (hb : ∀ x ∈ D, ∀ y ∈ K, f x y ≠ ⊥) (hl : ∀ x ∈ D, LowerSemicontinuousOn (f x) K)
-    (hx : ∀ x ∈ D, ∀ z ∈ D, ∀ y ∈ K, ∀ a b : ℝ, 0 < a → 0 < b → a + b = 1 →
-      a * f x y + b * f z y ≤ f (a • x + b • z) y)
-    (hy : ∀ x ∈ D, ∀ y ∈ K, ∀ z ∈ K, ∀ a b : ℝ, 0 < a → 0 < b → a + b = 1 →
-      f x (a • y + b • z) ≤ a * f x y + b * f x z)
-    (x : ι → V) (hxD : ∀ i, x i ∈ D) {r : ℝ} (hr : ∀ x ∈ D, ⨅ z ∈ K, f x z ≤ r) :
-    ∃ y ∈ K, ∀ i, f (x i) y ≤ r := by
-  classical
-  have := Fintype.ofFinite ι
+/-- The finite step of Ky Fan's lemma, for a finite family of functions and positive coefficients on
+the whole index type. -/
+private theorem exists_forall_le_of_fintype {ι : Type*} [Fintype ι] {φ : ι → W → EReal} {b : ι → ℝ}
+    (hk : K.Nonempty) (hkc : Convex ℝ K) (hc : IsCompact K) (hb : ∀ i, ∀ y ∈ K, φ i y ≠ ⊥)
+    (hl : ∀ i, LowerSemicontinuousOn (φ i) K)
+    (hy : ∀ i, ∀ y ∈ K, ∀ z ∈ K, ∀ a b : ℝ, 0 < a → 0 < b → a + b = 1 →
+      φ i (a • y + b • z) ≤ a * φ i y + b * φ i z)
+    (h : ∀ c : ι → ℝ, (∀ i, 0 < c i) → ∑ i, c i = 1 →
+      ⨅ y ∈ K, ∑ i, (c i : EReal) * φ i y ≤ ((∑ i, c i * b i : ℝ) : EReal)) :
+    ∃ y ∈ K, ∀ i, φ i y ≤ b i := by
   rcases isEmpty_or_nonempty ι with hι | hι
   · obtain ⟨y, hyK⟩ := hk
     exact ⟨y, hyK, isEmptyElim⟩
   by_contra hcon
-  let U := {v : ι → ℝ | ∃ y ∈ K, ∀ i, f (x i) y ≤ v i}
-  have hrU : (fun _ ↦ r) ∉ U := by
+  let U := {v : ι → ℝ | ∃ y ∈ K, ∀ i, φ i y ≤ v i}
+  have hbU : b ∉ U := by
     rintro ⟨y, hyK, h⟩
     exact hcon ⟨y, hyK, h⟩
   have hup : IsUpperSet U := by
     rintro v v' hvv' ⟨y, hyK, h⟩
     exact ⟨y, hyK, fun i ↦ (h i).trans (EReal.coe_le_coe_iff.2 (hvv' i))⟩
   -- Lower bounds on `U` from the minima of the lower semicontinuous functions on `K`.
-  have hmin (i : ι) : ∃ m : ℝ, ∀ y ∈ K, (m : EReal) ≤ f (x i) y :=
-    (hl _ (hxD i)).exists_forall_coe_le hc (hb _ (hxD i))
+  have hmin (i : ι) : ∃ m : ℝ, ∀ y ∈ K, (m : EReal) ≤ φ i y := (hl i).exists_forall_coe_le hc (hb i)
   choose m hm using hmin
   have hmU : m ∈ lowerBounds U := by
     rintro v ⟨y, hyK, h⟩ i
     exact EReal.coe_le_coe_iff.1 ((hm i y hyK).trans (h i))
-  obtain ⟨w, hw, c, hcr, hcU⟩ := (hkc.setOf_exists_le fun i ↦ hy _ (hxD i))
-    |>.exists_pos_weights_of_isUpperSet (hc.isClosed_setOf_exists_le fun i ↦ hl _ (hxD i)) hup
-      ⟨m, hmU⟩ hrU
-  simp only [← Finset.sum_mul] at hcr
+  obtain ⟨w, hw, c, hcb, hcU⟩ := (hkc.setOf_exists_le hy).exists_pos_weights_of_isUpperSet
+    (hc.isClosed_setOf_exists_le hl) hup ⟨m, hmU⟩ hbU
   set s := ∑ i, w i
   have hs : 0 < s := Finset.sum_pos (fun i _ ↦ hw i) Finset.univ_nonempty
-  have hp₀ (i : ι) : 0 < w i / s := div_pos (hw i) hs
-  have hp : ∑ i, w i / s = 1 := by rw [← Finset.sum_div, div_self hs.ne']
-  set x' := ∑ i, (w i / s) • x i
-  have hx' : x' ∈ D := hdc.sum_mem (fun i _ ↦ (hp₀ i).le) hp fun i _ ↦ hxD i
-  -- At every point of `K`, concavity bounds the value at `x'` below by `c / s`.
-  have hbound (y : W) (hyK : y ∈ K) : ((c / s : ℝ) : EReal) ≤ f x' y := by
-    refine le_trans ?_ (sum_coe_mul_le_map_sum_smul hdc
-      (fun x₁ h₁ x₂ h₂ a b ↦ hx x₁ h₁ x₂ h₂ y hyK a b) Finset.univ (fun i _ ↦ (hp₀ i).le) hp
-      fun i _ ↦ hxD i)
-    exact EReal.coe_div_le_sum hw (fun i ↦ hb _ (hxD i) y hyK) fun v hv ↦
-      hcU v ⟨y, hyK, fun i ↦ (hv i).le⟩
-  have h₁ : ((c / s : ℝ) : EReal) ≤ r := (le_iInf₂ hbound).trans (hr x' hx')
-  have h₂ : r < c / s := by
-    rw [lt_div_iff₀ hs, mul_comm]
-    exact hcr
-  exact absurd (EReal.coe_le_coe_iff.1 h₁) (not_le.2 h₂)
+  -- At every point of `K`, the normalized weighted sum is at least `c / s`.
+  have hbound (y : W) (hyK : y ∈ K) :
+      ((c / s : ℝ) : EReal) ≤ ∑ i, ((w i / s : ℝ) : EReal) * φ i y :=
+    EReal.coe_div_le_sum hw (fun i ↦ hb i y hyK) fun v hv ↦ hcU v ⟨y, hyK, fun i ↦ (hv i).le⟩
+  have h₁ := EReal.coe_le_coe_iff.1 ((le_iInf₂ hbound).trans
+    (h (fun i ↦ w i / s) (fun i ↦ div_pos (hw i) hs) (by rw [← Finset.sum_div, div_self hs.ne'])))
+  simp only [div_mul_eq_mul_div, ← Finset.sum_div] at h₁
+  exact h₁.not_gt (div_lt_div_of_pos_right hcb hs)
+
+/-- **Ky Fan's lemma** for functions with values in `(-∞, ∞]`. Let `K` be a nonempty compact convex
+set and `φ i` a family of functions, each convex along segments of `K`, lower semicontinuous on `K`
+and never `⊥` on `K`. If the infimum over `K` of every convex combination `∑ i ∈ s, c i * φ i` with
+positive coefficients is at most `∑ i ∈ s, c i * b i`, then some `y ∈ K` satisfies `φ i y ≤ b i` for
+every `i`. -/
+theorem exists_forall_le {ι : Type*} {φ : ι → W → EReal} {b : ι → ℝ} (hk : K.Nonempty)
+    (hkc : Convex ℝ K) (hc : IsCompact K) (hb : ∀ i, ∀ y ∈ K, φ i y ≠ ⊥)
+    (hl : ∀ i, LowerSemicontinuousOn (φ i) K)
+    (hy : ∀ i, ∀ y ∈ K, ∀ z ∈ K, ∀ a b : ℝ, 0 < a → 0 < b → a + b = 1 →
+      φ i (a • y + b • z) ≤ a * φ i y + b * φ i z)
+    (h : ∀ (s : Finset ι) (c : ι → ℝ), (∀ i ∈ s, 0 < c i) → ∑ i ∈ s, c i = 1 →
+      ⨅ y ∈ K, ∑ i ∈ s, (c i : EReal) * φ i y ≤ ((∑ i ∈ s, c i * b i : ℝ) : EReal)) :
+    ∃ y ∈ K, ∀ i, φ i y ≤ b i := by
+  classical
+  -- By compactness, it suffices to treat finitely many indices at a time.
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hc
+  obtain ⟨y, -, hy⟩ := isCompact_univ.inter_iInter_nonempty
+    (fun i : ι ↦ K.domRestrict (φ i) ⁻¹' Iic (b i : EReal))
+    (fun i ↦ (lowerSemicontinuous_restrict_iff.2 (hl i)).isClosed_preimage _) fun u ↦ by
+      obtain ⟨y, hyK, hy⟩ := exists_forall_le_of_fintype (ι := u) (φ := fun i ↦ φ i)
+        (b := fun i ↦ b i) hk hkc hc (fun i ↦ hb i) (fun i ↦ hl i) (fun i ↦ hy i) fun c hc₀ hc₁ ↦ by
+          -- Extend the coefficients by zero to the whole index type.
+          let c' : ι → ℝ := fun i ↦ if hi : i ∈ u then c ⟨i, hi⟩ else 0
+          have hc' (i : u) : c' i = c i := by simp [c']
+          have := h u c' (fun i hi ↦ by simpa [c', hi] using hc₀ ⟨i, hi⟩)
+            (by rw [← Finset.sum_coe_sort]; simpa only [hc'] using hc₁)
+          rw [← Finset.sum_coe_sort u fun i ↦ c' i * b i] at this
+          simp only [← Finset.sum_coe_sort u, hc'] at this
+          exact this
+      exact ⟨⟨y, hyK⟩, mem_univ _, mem_iInter₂.2 fun i hi ↦ hy ⟨i, hi⟩⟩
+  exact ⟨y, y.prop, fun i ↦ mem_iInter.1 hy i⟩
+
+end KyFan
+
+namespace Kneser
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] {D : Set V} {f : V → W → EReal}
 
 /-- **Kneser's minimax theorem** for functions with values in `(-∞, ∞]`. Let `D` be a convex set,
 `K` a nonempty compact convex set and `f` concave along segments of `D` in its first variable,
@@ -152,16 +184,17 @@ theorem exists_iSup₂_eq_iSup₂_iInf₂ (hk : K.Nonempty) (hdc : Convex ℝ D)
     exact le_iSup₂ (f := fun x _ ↦ ⨅ z ∈ K, f x z) x₀ hx₀
   obtain ⟨r, hr⟩ : ∃ r : ℝ, (r : EReal) = α := ⟨α.toReal, EReal.coe_toReal hα hαbot⟩
   rw [← hr]
-  -- By compactness, it suffices to treat finitely many points of `D` at a time.
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hc
-  obtain ⟨y, -, hy⟩ := isCompact_univ.inter_iInter_nonempty
-    (fun x : D ↦ K.domRestrict (f x) ⁻¹' Iic (r : EReal))
-    (fun x ↦ (lowerSemicontinuous_restrict_iff.2 (hl x x.prop)).isClosed_preimage _) fun u ↦ by
-      obtain ⟨y, hyK, hy⟩ := exists_forall_le_of_finite ⟨y₀, hy₀⟩ hdc hkc hc hb hl hx hy
-        (fun i : u ↦ (i : D).val) (fun i ↦ (i : D).prop)
-        fun x hx ↦ (le_iSup₂ (f := fun x _ ↦ ⨅ z ∈ K, f x z) x hx).trans_eq hr.symm
-      exact ⟨⟨y, hyK⟩, mem_univ _, mem_iInter₂.2 fun i hi ↦ hy ⟨i, hi⟩⟩
-  exact ⟨y, y.prop, fun x hx ↦ mem_iInter.1 hy ⟨x, hx⟩⟩
+  obtain ⟨y, hyK, h⟩ := KyFan.exists_forall_le (φ := fun x : D ↦ f x) (b := fun _ ↦ r) ⟨y₀, hy₀⟩ hkc
+    hc (fun x ↦ hb x x.prop) (fun x ↦ hl x x.prop) (fun x ↦ hy x x.prop) fun s c hc₀ hc₁ ↦ by
+      -- By concavity, the convex combination of the functions `f x` lies below `f x'`.
+      have hx' : ∑ x ∈ s, c x • (x : V) ∈ D :=
+        hdc.sum_mem (fun i hi ↦ (hc₀ i hi).le) hc₁ fun i _ ↦ i.prop
+      rw [← Finset.sum_mul, hc₁, one_mul, hr]
+      refine (iInf₂_mono fun y hyK ↦ ?_).trans
+        (le_iSup₂ (f := fun x _ ↦ ⨅ z ∈ K, f x z) _ hx')
+      exact sum_coe_mul_le_map_sum_smul hdc (fun x₁ h₁ x₂ h₂ a b ↦ hx x₁ h₁ x₂ h₂ y hyK a b) s
+        (fun i hi ↦ (hc₀ i hi).le) hc₁ fun i _ ↦ i.prop
+  exact ⟨y, hyK, fun x hx ↦ h ⟨x, hx⟩⟩
 
 /-- **Kneser's minimax equality** for functions with values in `(-∞, ∞]`, under the hypotheses of
 `TauCeti.Kneser.exists_iSup₂_eq_iSup₂_iInf₂`. -/

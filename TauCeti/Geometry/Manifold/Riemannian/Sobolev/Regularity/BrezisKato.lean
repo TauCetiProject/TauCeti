@@ -325,7 +325,7 @@ private theorem integral_mul_toLp_le (hn : 2 < Module.finrank ℝ E) {V : M → 
   -- The square of `F ∘ w` lies in `L^{n/(n-2)}`, since `F ∘ w ∈ L^{2n/(n-2)}`.
   have hcrit : (2 * n / (n - 2)) = 2 * (n / (n - 2)) := by ring
   have hsq' := memLp_toLp_sq h
-  have hconj := Real.HolderConjugate.div_two_div_sub_two hn'
+  have hconj := Real.HolderConjugate.div_div_sub two_pos hn'
   have : (ENNReal.ofReal (n / 2)).HolderConjugate (ENNReal.ofReal (n / (n - 2))) :=
     ENNReal.holderConjugate_iff.2 hconj.inv_add_inv_ennreal
   -- Hölder: `∫ (|V| - L)⁺ (F ∘ w)² ≤ δ S`.

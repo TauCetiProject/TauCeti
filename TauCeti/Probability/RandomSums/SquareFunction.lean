@@ -10,6 +10,7 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum
+import TauCeti.MeasureTheory.Function.LpSeminorm.ENNReal
 
 /-!
 # Square functions of random sums
@@ -45,7 +46,9 @@ and `u` or `v` by monotonicity of moment norms on a probability space.
 ## Main declarations
 
 * `TauCeti.squareFunctionNorm μ s f`: the norm `‖(∑ᵢ ‖fᵢ‖²)^{1/2}‖_{Lˢ(μ)}`, with
-  `TauCeti.squareFunctionNorm_congr_ae` and `TauCeti.squareFunctionNorm_comp_equiv`.
+  `TauCeti.squareFunctionNorm_congr_ae` and `TauCeti.squareFunctionNorm_comp_equiv`. In terms of
+  extended norms and real powers it is given by
+  `TauCeti.squareFunctionNorm_eq_eLpNorm_sum_enorm_rpow`.
 * `TauCeti.squareFunctionNorm_le_mul_eLpNorm_eLpNorm_sum_smul`,
   `TauCeti.eLpNorm_eLpNorm_sum_smul_le_mul_squareFunctionNorm`: the two estimates for functions
   on an s-finite measure space, for all exponents.
@@ -87,6 +90,20 @@ theorem squareFunctionNorm_congr_ae {g : ι → A → E} (h : ∀ i, f i =ᵐ[μ
   refine eLpNorm_congr_ae ?_
   filter_upwards [ae_all_iff.2 h] with t ht
   simp only [ht]
+
+/-- The square function norm written with extended norms and real powers, as the case `a = 2` of the
+norms `‖(∑ᵢ ‖fᵢ‖ᵃ)^{1/a}‖_{Lˢ(μ)}`. -/
+theorem squareFunctionNorm_eq_eLpNorm_sum_enorm_rpow (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
+    squareFunctionNorm μ s f = eLpNorm (fun t ↦ (∑ i, ‖f i t‖ₑ ^ (2 : ℝ)) ^ (2 : ℝ)⁻¹) s μ := by
+  have hfin (i : ι) (t : A) : ‖f i t‖ₑ ^ (2 : ℝ) ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_nonneg zero_le_two eNorm_ne_top
+  have hm : AEMeasurable (fun t ↦ (∑ i, ‖f i t‖ₑ ^ (2 : ℝ)) ^ (2 : ℝ)⁻¹) μ :=
+    (Finset.aemeasurable_fun_sum _ fun i _ ↦ (hf i).eNorm.pow_const _).pow_const _
+  rw [squareFunctionNorm_def, ← eLpNorm_toReal hm (.of_forall fun t ↦
+    ENNReal.rpow_lt_top_of_nonneg (by norm_num) (ENNReal.sum_ne_top.2 fun i _ ↦ hfin i t))]
+  congr 1 with t
+  rw [← ENNReal.toReal_rpow, ENNReal.toReal_sum fun i _ ↦ hfin i t, Real.sqrt_eq_rpow, one_div]
+  simp
 
 /-- Relabelling a finite family does not change its square function. -/
 @[simp]

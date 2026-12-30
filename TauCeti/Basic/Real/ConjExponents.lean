@@ -19,9 +19,11 @@ The maximum of `p` and its conjugate exponent is the conjugate exponent for `1 <
 and is `p` for `2 ≤ p` (`Real.max_conjExponent_of_le_two`,
 `Real.max_conjExponent_of_two_le`). The conjugate exponent is strictly below `2` if `p > 2`
 (`Real.conjExponent_lt_two`). Subtracting one from the conjugate gives `(p - 1)⁻¹`
-(`Real.conjExponent_sub_one`). For `n > 2`, the exponents `n / 2` and `n / (n - 2)` are
-conjugate (`Real.HolderConjugate.div_two_div_sub_two`); this is the pair that pairs a potential
-in `L^{n/2}` with the square of a function in the critical Sobolev space `L^{2n/(n-2)}`.
+(`Real.conjExponent_sub_one`). For `0 < a < p`, the exponents `p / a` and `p / (p - a)` are
+conjugate (`Real.HolderConjugate.div_div_sub`); for `a = 2` and `p = n > 2` this is the pair that
+pairs a potential in `L^{n/2}` with the square of a function in the critical Sobolev space
+`L^{2n/(n-2)}`. For `0 < p < a` there is a corresponding relation below one,
+`1 + (p / (a - p))⁻¹ = (p / a)⁻¹` (`Real.HolderTriple.one_div_sub_div`).
 
 For `0 < s < 1`, two conjugate exponents can be lowered to exponents `1 < α` and `1 ≤ β` with
 `α⁻¹ + β⁻¹ = 1 + s` (`Real.HolderConjugate.exists_inv_add_inv_eq_one_add`).
@@ -85,10 +87,20 @@ theorem Real.conjExponent_sub_one {p : ℝ} (hp : 1 < p) :
   apply (eq_div_iff (by linarith : p - 1 ≠ 0)).2
   nlinarith
 
-/-- For `n > 2`, the exponents `n / 2` and `n / (n - 2)` are Hölder conjugate. -/
-theorem Real.HolderConjugate.div_two_div_sub_two {n : ℝ} (hn : 2 < n) :
-    (n / 2).HolderConjugate (n / (n - 2)) :=
-  (Real.holderConjugate_iff_eq_conjExponent (by linarith)).2 (by field_simp)
+/-- For `0 < a < p`, the exponents `p / a` and `p / (p - a)` are Hölder conjugate. -/
+theorem Real.HolderConjugate.div_div_sub {a p : ℝ} (ha : 0 < a) (hp : a < p) :
+    (p / a).HolderConjugate (p / (p - a)) := by
+  have hpa : p - a ≠ 0 := (sub_pos.2 hp).ne'
+  exact (Real.holderConjugate_iff_eq_conjExponent ((one_lt_div ha).2 hp)).2 (by field_simp)
+
+/-- For `0 < p < a`, the exponents `1`, `p / (a - p)` and `p / a` form a Hölder triple. Its last
+exponent is below one. -/
+theorem Real.HolderTriple.one_div_sub_div {a p : ℝ} (hp : 0 < p) (ha : p < a) :
+    Real.HolderTriple 1 (p / (a - p)) (p / a) where
+  inv_add_inv_eq_inv := by
+    rw [inv_one, inv_div, inv_div, sub_div, div_self hp.ne', add_sub_cancel]
+  left_pos := one_pos
+  right_pos := div_pos hp (sub_pos.2 ha)
 
 /-- For real Hölder conjugate exponents `p` and `q` and `0 < s < 1` there are `1 < α < p` and
 `1 ≤ β < q` with `α⁻¹ + β⁻¹ = 1 + s`. -/

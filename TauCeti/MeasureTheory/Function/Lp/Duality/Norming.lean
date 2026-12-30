@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Module.RCLike.Rpow
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.ENNReal
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Multiplier
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
@@ -478,11 +479,7 @@ theorem _root_.AEMeasurable.eLpNorm_le_of_forall_lintegral_mul_le [SigmaFinite �
   have : p'.HolderConjugate p := hpp.symm
   -- `U` is finite almost everywhere, so it has the norm of the real function `U.toReal`.
   have hfin := ae_lt_top_of_forall_lintegral_mul_le hU hK h
-  have hUh : eLpNorm U p' μ = eLpNorm (fun x ↦ (U x).toReal) p' μ := by
-    refine eLpNorm_congr_eNorm_ae hU.aestronglyMeasurable
-      hU.ennreal_toReal.aestronglyMeasurable (hfin.mono fun x hx ↦ ?_)
-    rw [eNorm_eq_self, Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx.ne]
-  rw [hUh]
+  rw [← eLpNorm_toReal hU hfin]
   refine hU.ennreal_toReal.aestronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le
     (𝕜 := ℝ) (q' := p) fun w s hs hws hw ↦ ?_
   have hwp : eLpNorm w p μ ≠ ∞ :=
