@@ -158,6 +158,11 @@ noncomputable def heightPlusToHeight :
                 (bDeRhamLocalizedAction p C (algebraMap _ _ b)).asHom := by
           rw [bDeRhamLocalizedAction_algebraMap, Category.assoc, Category.assoc,
             bDeRhamPlusAction_comp_toBDeRham]
+        -- `key g` is the goal after unfolding both scalar actions: `b • g` by
+        -- `heightPlusFunctor_smul_def`, and `b • (g ≫ _)` by `ModuleCat.restrictScalars.smul_def`
+        -- followed by `heightFunctor_smul_def`. All three hold by `rfl`, but they cannot be used
+        -- with `rw`/`simp`: this structure-field goal is not type-correct at instance
+        -- transparency, so their patterns do not match it.
         exact key g }
   naturality W W' f := ModuleCat.hom_ext <| LinearMap.ext fun g ↦
     (Category.assoc f.unop (g : W.unop ⟶ bDeRhamPlus p C) (bDeRhamPlusToBDeRham p C)).symm
@@ -189,8 +194,8 @@ theorem isLocalizedModule_heightPlusToHeight_app_iff {W : SympatheticVectorSpace
       (f : (heightFunctor p C ⋙ ModuleCat.restrictScalars (algebraMap
         (BDeRhamPlus (powerBoundedSubring C) p) (BDeRham (powerBoundedSubring C) p))).obj (op W)) :
       s • f = f ≫ (bDeRhamAction p C s).asHom := by
-    rw [← bDeRhamLocalizedAction_algebraMap]
-    rfl
+    rw [ModuleCat.restrictScalars.smul_def, heightFunctor_smul_def,
+      bDeRhamLocalizedAction_algebraMap]
   refine ⟨fun h f ↦ ?_, fun h ↦ ⟨fun s ↦ ?_, fun f ↦ ?_, fun {g g'} e ↦
     ⟨1, by rw [heightPlusToHeight_app_injective _ e]⟩⟩⟩
   · obtain ⟨⟨g, s⟩, hs⟩ := IsLocalizedModule.surj (bDeRhamSubmonoid (powerBoundedSubring C) p)
@@ -224,6 +229,9 @@ noncomputable def heightConstLinearEquiv (V : ModuleCat.{u} ℚ_[p]) :
       ext x
       rw [constHomLinearEquiv_apply, constHomLinearEquiv_apply]
       simp
+    -- `key f` is the goal after unfolding `b • f` by `heightFunctor_smul_def`, which holds by
+    -- `rfl`. Rewriting this structure-field goal with it leaves a term that is not type-correct
+    -- at instance transparency, on which `constHomLinearEquiv_apply` then fails to match.
     exact key f
 
 /-- `TauCeti.SympatheticVectorSpace.heightConstLinearEquiv` takes a map to its component over the
