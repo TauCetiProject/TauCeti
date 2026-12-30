@@ -34,8 +34,9 @@ if `Γ(X, L)` is finite-dimensional, then `X` has finitely many points
 (`InvertibleSheaf.finite_of_isBasis_nonvanishingLocus`). In that case, and more generally if `X` is
 quasi-compact with finitely many closed points, one section of `L` vanishes nowhere
 (`InvertibleSheaf.exists_nonvanishingLocus_eq_top_of_isBasis_nonvanishingLocus`). Both statements
-use that for an isolated point `x` of a set `F`, some section vanishes at all points of `F` except
-`x` (`InvertibleSheaf.exists_forall_mem_nonvanishingLocus_iff_of_isBasis_nonvanishingLocus`).
+use that for an isolated point `x` of a set `F`, some section does not vanish at `x` and vanishes at
+all other points of `F`
+(`InvertibleSheaf.exists_forall_mem_nonvanishingLocus_iff_of_isBasis_nonvanishingLocus`).
 
 For an ample line bundle one needs in general the sections of all its powers to obtain a basis. On a
 perfect scheme over `𝔽_p` those of the line bundle itself suffice, as sections of a `p ^ n`-th power
@@ -80,7 +81,7 @@ include h
 omit k [Field k] [X.Over (Spec (.of k))] in
 /-- Let `L` be a line bundle such that the nonvanishing loci of the global sections of `L` form a
 basis of the topology. If `x` is an isolated point of a set `F` of points, then `L` has a global
-section which vanishes at all points of `F` except `x`. -/
+section which does not vanish at `x` and vanishes at all other points of `F`. -/
 theorem exists_forall_mem_nonvanishingLocus_iff_of_isBasis_nonvanishingLocus {F : Set X} {x : F}
     (hx : IsOpen {x}) :
     ∃ s : Γ(L.obj, ⊤), ∀ y : F, y.val ∈ L.obj.nonvanishingLocus s ↔ y = x := by
@@ -88,9 +89,9 @@ theorem exists_forall_mem_nonvanishingLocus_iff_of_isBasis_nonvanishingLocus {F 
     (h.of_isInducing Topology.IsInducing.subtypeVal) (U := ⟨{x}, hx⟩) (Set.mem_singleton x)
   exact ⟨s, fun y ↦ ⟨fun hy ↦ hs hy, fun hy ↦ hy ▸ hxs⟩⟩
 
-/-- **A bound for the number of points by the number of sections.** Let `L` be a line bundle on a
-scheme `X` over a field `k`, such that the nonvanishing loci of the global sections of `L` form a
-basis of the topology. If `Γ(X, L)` is finite-dimensional, then a finite set of points of `X` has at
+/-- **A bound for the number of points by the dimension of the space of sections.** Let `L` be a line
+bundle on a scheme `X` over a field `k`, such that the nonvanishing loci of the global sections of
+`L` form a basis of the topology. If `Γ(X, L)` is finite-dimensional, then a finite set of points of `X` has at
 most `dim_k Γ(X, L)` elements. -/
 theorem card_le_finrank_of_isBasis_nonvanishingLocus [FiniteDimensional k Γ(L.obj, ⊤)]
     (F : Finset X) : F.card ≤ Module.finrank k Γ(L.obj, ⊤) := by
@@ -124,9 +125,9 @@ theorem card_le_finrank_of_isBasis_nonvanishingLocus [FiniteDimensional k Γ(L.o
     have := Finset.card_erase_add_one hxF
     omega
 
-/-- **Finitely many sections see finitely many points.** Let `L` be a line bundle on a scheme `X`
-over a field `k`, such that the nonvanishing loci of the global sections of `L` form a basis of the
-topology. If `Γ(X, L)` is finite-dimensional, then `X` has finitely many points. -/
+/-- **A finite-dimensional space of sections sees finitely many points.** Let `L` be a line bundle on
+a scheme `X` over a field `k`, such that the nonvanishing loci of the global sections of `L` form a
+basis of the topology. If `Γ(X, L)` is finite-dimensional, then `X` has finitely many points. -/
 theorem finite_of_isBasis_nonvanishingLocus [FiniteDimensional k Γ(L.obj, ⊤)] : Finite X :=
   (fintypeOfFinsetCardLe _ (L.card_le_finrank_of_isBasis_nonvanishingLocus k h)).finite
 
