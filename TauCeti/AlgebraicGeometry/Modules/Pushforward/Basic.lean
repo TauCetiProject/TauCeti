@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Pushforward and restriction of modules on schemes
@@ -24,6 +26,9 @@ For an isomorphism `c : P' ≅ P` of schemes whose inverse factors as `v ≫ m`,
 
 Pushforward along a morphism which is topologically inducing, for instance a preimmersion, is
 faithful, because the open subsets of the source are the preimages of open subsets of the target.
+
+A morphism `M ⟶ j_* P` carries equations `f ω = a e` between sections of `M` to equations between
+sections of `P` (`Scheme.Hom.app_smul_eq_app`).
 
 These comparisons use Mathlib's module pushforward and restriction API.
 -/
@@ -133,6 +138,26 @@ lemma pushforward_obj_smul (f : X ⟶ Y) (M : X.Modules) {U : Y.Opens} (r : Γ(Y
     (x : Γ((pushforward f).obj M, U)) :
     r • x = (f.app U r • show Γ(M, f ⁻¹ᵁ U) from x : Γ(M, f ⁻¹ᵁ U)) :=
   rfl
+
+/-- A morphism `ψ : M ⟶ j_* P` carries an equation `f ω = a e` on `N ∩ W` to the equation
+`j^* f ψ(ω) = j^* a ψ(e)` on `j⁻¹ N ∩ j⁻¹ W`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.app_smul_eq_app (j : X ⟶ Y) {M : Y.Modules}
+    {P : X.Modules} (ψ : M ⟶ (pushforward j).obj P) {N W : Y.Opens} {f a : Γ(Y, N)}
+    {ω : Γ(M, W)} {e : Γ(M, N)} {ω' : Γ(P, j ⁻¹ᵁ W)} {e' : Γ(P, j ⁻¹ᵁ N)}
+    (hω : ψ.app W ω = ω') (he : ψ.app N e = e')
+    (h : Y.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op f •
+        M.presheaf.map (homOfLE inf_le_right : N ⊓ W ⟶ W).op ω =
+      M.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op (a • e)) :
+    X.presheaf.map (homOfLE inf_le_left : j ⁻¹ᵁ N ⊓ j ⁻¹ᵁ W ⟶ j ⁻¹ᵁ N).op (j.app N f) •
+        P.presheaf.map (homOfLE inf_le_right : j ⁻¹ᵁ N ⊓ j ⁻¹ᵁ W ⟶ j ⁻¹ᵁ W).op ω' =
+      P.presheaf.map (homOfLE inf_le_left : j ⁻¹ᵁ N ⊓ j ⁻¹ᵁ W ⟶ j ⁻¹ᵁ N).op (j.app N a • e') := by
+  have h' := congrArg (ψ.app (N ⊓ W)) h
+  simp only [Hom.app_smul, Hom.naturality_apply, hω, he, pushforward_obj_presheaf_map] at h'
+  -- Functions on `Y` act on sections of `j_* P` through `j.app`, which commutes with restriction.
+  have hf := j.app_presheaf_map_apply (inf_le_left : N ⊓ W ≤ N) f
+  rw [pushforward_obj_smul, pushforward_obj_smul j P a e', hf] at h'
+  -- The inverse images under `j` of the two inclusions are the inclusions in the statement.
+  exact h'
 
 /-- Pushforward along an isomorphism agrees with restriction along its inverse. -/
 def pushforwardIsoRestrictFunctor (e : X ≅ Y) : pushforward e.hom ≅ restrictFunctor e.inv := by
