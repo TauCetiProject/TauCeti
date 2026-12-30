@@ -77,14 +77,10 @@ theorem discreteTopology_of_finite_setOf_dist_smul_lt
         HyperbolicBall.homeomorphBall.symm (γ • x.toBall) := by fun_prop
     exact (this.congr fun γ ↦ HyperbolicBall.homeomorphBall.injective
       (by simp)).dist continuous_const
-  -- Remove the finitely many nontrivial elements from the neighbourhood `{d(γ • x, x) < r}` of `1`.
-  refine discreteTopology_iff_isOpen_singleton_one.2 ?_
-  have hfin : ({γ | γ ∈ Δ ∧ dist (γ • x) x < r} \ {1}).Finite := h.subset sdiff_subset
-  have hopen := (((isOpen_Iio (a := r)).preimage hcont).sdiff hfin.isClosed).preimage
-    (continuous_subtypeVal (p := (· ∈ Δ)))
-  convert hopen using 1
-  ext γ
-  by_cases hγ : γ = 1 <;> simp [hγ, hr]
+  refine discreteTopology_iff_isOpen_singleton_one.2 (isOpen_singleton_of_finite_mem_nhds 1
+    (s := {γ : Δ | dist ((γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) • x) x < r}) ?_ ?_)
+  · exact (hcont.comp continuous_subtypeVal).continuousAt.eventually_lt_const (by simpa)
+  · exact (h.preimage Subtype.val_injective.injOn).subset fun γ hγ ↦ ⟨γ.property, hγ⟩
 
 variable {Δ : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)} [DiscreteTopology Δ]
   {p h : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜} {b : sphere (0 : EuclideanSpace 𝕜 q) 1}

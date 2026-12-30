@@ -44,21 +44,6 @@ open scoped InnerProductSpace NNReal
 
 namespace TauCeti
 
-/-- The action of `PU(1, q)` on the ball extends continuously to the boundary: if points of the
-ball tend to a boundary point `b`, their images under `γ` tend to `γ • b`. -/
-theorem Matrix.ProjectiveIndefiniteUnitaryGroup.tendsto_coe_smul_ball {𝕜 : Type*} [RCLike 𝕜]
-    {q : Type*} [Fintype q] [DecidableEq q] {α : Type*} {l : Filter α}
-    (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) {b : sphere (0 : EuclideanSpace 𝕜 q) 1}
-    {f : α → ball (0 : EuclideanSpace 𝕜 q) 1}
-    (hf : Tendsto (fun a ↦ (f a : EuclideanSpace 𝕜 q)) l (𝓝 b)) :
-    Tendsto (fun a ↦ ((γ • f a : ball (0 : EuclideanSpace 𝕜 q) 1) : EuclideanSpace 𝕜 q)) l
-      (𝓝 (γ • b : sphere (0 : EuclideanSpace 𝕜 q) 1)) := by
-  induction γ using QuotientGroup.induction_on with
-  | H g =>
-  simp only [coe_mk_smul_ball, coe_mk_smul_sphere]
-  exact (Matrix.GeneralLinearGroup.continuousAt_ballMap
-    (Matrix.GeneralLinearGroup.ballMapDenom_ne_zero g.property (by simp))).tendsto.comp hf
-
 namespace HyperbolicBall
 
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q]

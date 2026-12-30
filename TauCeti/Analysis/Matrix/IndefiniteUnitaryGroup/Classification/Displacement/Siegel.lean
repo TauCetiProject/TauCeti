@@ -43,8 +43,8 @@ All declarations are in the namespace `TauCeti`.
 * `SiegelHeisenberg.dist_toProjective_of_zero_smul`: the displacement of a vertical
   translation.
 * `SiegelParabolic.tendsto_dist_toProjective_smul`: the displacement along a vertical ray.
-* `Matrix.ProjectiveIndefiniteUnitaryGroup.IsParabolic.exists_forall_dist_smul_lt_mem_horoball`:
-  the points of small displacement of a parabolic element lie in a given horoball.
+* `Matrix.ProjectiveIndefiniteUnitaryGroup.exists_forall_dist_smul_lt_mem_horoball`: the points of
+  small displacement of an element without fixed point in the ball lie in a given horoball.
 
 ## References
 
@@ -367,22 +367,27 @@ private theorem exists_forall_dist_lt_lt_siegelHeight [FiniteDimensional ℂ E]
 
 end SiegelParabolic
 
-/-- **The points of small displacement of a parabolic element lie in horoballs**: if `γ` is
-parabolic with fixed point `b`, for every level `c` there is `ε > 0` such that every point moved by
-`γ` a distance less than `ε` lies in the horoball at `b` of level `c`. -/
-theorem Matrix.ProjectiveIndefiniteUnitaryGroup.IsParabolic.exists_forall_dist_smul_lt_mem_horoball
+/-- **The points of small displacement lie in horoballs**: if `γ` has no fixed point in the ball
+and fixes the boundary point `b`, for every level `c` there is `ε > 0` such that every point moved
+by `γ` a distance less than `ε` lies in the horoball at `b` of level `c`. This applies to parabolic
+elements. The displacement of a loxodromic element is bounded below, so for small `ε` there are no
+such points. -/
+theorem Matrix.ProjectiveIndefiniteUnitaryGroup.exists_forall_dist_smul_lt_mem_horoball
     {γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ} {b : sphere (0 : EuclideanSpace ℂ q) 1}
-    (hγ : IsParabolic γ) (h : γ • b = b) (c : ℝ) :
+    (hγ : MulAction.fixedBy (ball (0 : EuclideanSpace ℂ q) 1) γ = ∅) (h : γ • b = b) (c : ℝ) :
     ∃ ε > 0, ∀ x : HyperbolicBall ℂ q, dist (γ • x) x < ε →
       (x.toBall : EuclideanSpace ℂ q) ∈ horoball ℂ (b : EuclideanSpace ℂ q) c := by
-  obtain ⟨e, he⟩ := exists_siegelPole_eq b
-  rw [← he] at h
-  obtain ⟨p, rfl⟩ := (SiegelParabolic.range_toProjective e).ge h
-  obtain ⟨hs, hfix⟩ := (SiegelParabolic.isParabolic_toProjective_iff e).1 hγ
-  obtain ⟨ε, hε, hx⟩ := SiegelParabolic.exists_forall_dist_lt_lt_siegelHeight e hs hfix
-    (lt_max_of_lt_right one_pos : 0 < max c 1)
-  refine ⟨ε, hε, fun x hxε ↦ mem_horoball.2 ⟨x.norm_toBall_lt_one, ?_⟩⟩
-  rw [← he, ← siegelHeight_siegelCayley_eq_horosphericalHeight_siegelPole]
-  exact (le_max_left c 1).trans_lt (hx x hxε)
+  rcases isParabolic_or_isLoxodromic_of_fixedBy_ball_eq_empty hγ with hpar | hlox
+  · obtain ⟨e, he⟩ := exists_siegelPole_eq b
+    rw [← he] at h
+    obtain ⟨p, rfl⟩ := (SiegelParabolic.range_toProjective e).ge h
+    obtain ⟨hs, hfix⟩ := (SiegelParabolic.isParabolic_toProjective_iff e).1 hpar
+    obtain ⟨ε, hε, hx⟩ := SiegelParabolic.exists_forall_dist_lt_lt_siegelHeight e hs hfix
+      (lt_max_of_lt_right one_pos : 0 < max c 1)
+    refine ⟨ε, hε, fun x hxε ↦ mem_horoball.2 ⟨x.norm_toBall_lt_one, ?_⟩⟩
+    rw [← he, ← siegelHeight_siegelCayley_eq_horosphericalHeight_siegelPole]
+    exact (le_max_left c 1).trans_lt (hx x hxε)
+  · exact ⟨_, hlox.translationLength_pos, fun x hx ↦
+      absurd hx (translationLength_le_dist_smul _ γ x).not_gt⟩
 
 end TauCeti

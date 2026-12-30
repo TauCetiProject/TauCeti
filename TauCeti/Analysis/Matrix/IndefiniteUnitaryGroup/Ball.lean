@@ -825,7 +825,7 @@ end TauCeti.Matrix.indefiniteUnitaryGroup
 
 namespace TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
 
-open Metric Matrix.GeneralLinearGroup indefiniteUnitaryGroup
+open Filter Metric Matrix.GeneralLinearGroup indefiniteUnitaryGroup Topology
 
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
 
@@ -929,6 +929,19 @@ theorem coe_mk_smul_sphere (g : indefiniteUnitaryGroup (Fin 1) q 𝕜)
     (((g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) • b : sphere (0 : EuclideanSpace 𝕜 q) 1) :
       EuclideanSpace 𝕜 q) = ballMap (g : GL (Fin 1 ⊕ q) 𝕜) b :=
   coe_sphereHomeomorph_mk g b
+
+/-- The action of `PU(1, q)` on the ball extends continuously to the boundary: if points of the
+ball tend to a boundary point `b`, their images under `γ` tend to `γ • b`. -/
+theorem tendsto_coe_smul_ball {α : Type*} {l : Filter α}
+    (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) {b : sphere (0 : EuclideanSpace 𝕜 q) 1}
+    {f : α → ball (0 : EuclideanSpace 𝕜 q) 1}
+    (hf : Tendsto (fun a ↦ (f a : EuclideanSpace 𝕜 q)) l (𝓝 b)) :
+    Tendsto (fun a ↦ ((γ • f a : ball (0 : EuclideanSpace 𝕜 q) 1) : EuclideanSpace 𝕜 q)) l
+      (𝓝 (γ • b : sphere (0 : EuclideanSpace 𝕜 q) 1)) := by
+  induction γ using QuotientGroup.induction_on with
+  | H g =>
+  simp only [coe_mk_smul_ball, coe_mk_smul_sphere]
+  exact (continuousAt_ballMap (ballMapDenom_ne_zero g.property (by simp))).tendsto.comp hf
 
 /-- **`PU(1, q)` acts transitively on the boundary of the ball**, already through elements fixing
 the origin (`TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_eq_of_norm_eq`). -/
