@@ -38,8 +38,9 @@ of two sets.
   whole set apart from finitely many points.
 * `TauCeti.isRelOpenExceptFinite_sUnion`: a member of a finite family of closed sets with
   finite pairwise intersections is relatively open in the union apart from finitely many points.
-* `TauCeti.IsArcBetween.subset_of_mem_of_notMem`: an arc in `G` that has a point in common with a
-  closed set `Γ` lies in `Γ`, if apart from its endpoints it avoids the limits of `G \ Γ` in `Γ`.
+* `TauCeti.IsArcBetween.subset_of_mem_of_notMem`: an arc in `G` that has a point other than its
+  endpoints in common with a closed set `Γ` lies in `Γ`, if apart from its endpoints it avoids the
+  limits of `G \ Γ` in `Γ`.
 -/
 
 public section

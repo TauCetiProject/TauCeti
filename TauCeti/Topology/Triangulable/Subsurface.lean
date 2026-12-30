@@ -16,24 +16,25 @@ import TauCeti.Topology.Triangulable.RegularCell
 /-!
 # Compact subsurfaces can be triangulated with their frontier as a subcomplex
 
-Let `S` be a compact subset of a surface without boundary that is the closure of its interior and
-is bounded by finitely many Jordan curves. This file proves that `S` is homeomorphic to the
-realization of a finite simplicial complex of dimension at most two, such that the frontier of `S`
-corresponds to a full subcomplex
-(`TauCeti.IsLocallyPlanar.exists_finite_triangulation_of_isCompact`).
+Let `S` be a compact subset of a Hausdorff surface without boundary that is the closure of its
+interior, and suppose that its frontier is the union of finitely many tame Jordan curves with finite
+pairwise intersections. This file proves that `S` is homeomorphic to the realization of a finite
+simplicial complex of dimension at most two, such that the frontier of `S` corresponds to a full
+subcomplex (`TauCeti.IsLocallyPlanar.exists_finite_triangulation_of_isCompact`).
 
 This is the part of the triangulation theorem for compact surfaces with boundary that takes place
 inside a surface without boundary. An abstract surface with boundary, and its links, are not treated
 here.
 
-The curves have to satisfy a condition of tameness, `TauCeti.HasFiniteCrossings`: arcs near a point
-can be moved such that they meet the curve in finitely many points. The frontiers of tame discs have
-this property (`TauCeti.IsTameDisc.hasFiniteCrossings_frontier`).
+Here a curve is tame if it satisfies the condition `TauCeti.HasFiniteCrossings`: near all but
+finitely many points of the surface, any two points are equal or joined by a short arc that meets
+the curve in finitely many points. The frontiers of tame discs have this property
+(`TauCeti.IsTameDisc.hasFiniteCrossings_frontier`).
 
 ## Main results
 
 * `TauCeti.IsLocallyPlanar.exists_finite_triangulation_of_isCompact`: the triangulation of a compact
-  subsurface with its frontier as a full subcomplex.
+  subsurface that is bounded by such curves, with its frontier as a full subcomplex.
 
 ## References
 

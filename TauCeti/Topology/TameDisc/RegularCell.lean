@@ -223,9 +223,10 @@ private theorem IsDiscSubdivision.pairwise_disjoint_cells (h : IsDiscSubdivision
       ((mem_interior_iff_notMem_frontier hx.1).2 hx.2)
       ((mem_interior_iff_notMem_frontier hx'.1).2 hx'.2)
 
-/-- The vertices, edges and discs of a subdivision of `D` satisfy the conditions for the cells of a
-regular cell decomposition of `D`, and a given closed subset `Γ` of the grid is a union of vertices
-and edges. -/
+/-- If the frontiers of the discs of a subdivision of `D` are relatively open in `G` apart from
+finitely many points, then its vertices, edges and discs satisfy the conditions for the cells of a
+regular cell decomposition of `D`. A given closed subset `Γ` of the grid with the same property is a
+union of cells. -/
 private theorem IsDiscSubdivision.exists_cells {G Γ : Set X} (h : IsDiscSubdivision 𝓕 D)
     (hG : ∀ A ∈ 𝓕, IsRelOpenExceptFinite (frontier A) G) (hΓ : Γ ⊆ discGrid 𝓕) (hΓc : IsClosed Γ)
     (hΓG : IsRelOpenExceptFinite Γ G) :
@@ -269,8 +270,7 @@ disjoint interiors, such that the frontiers of the discs are relatively open in 
 finitely many points, in the sense of `TauCeti.IsRelOpenExceptFinite`. Then `D` has a finite regular
 cell decomposition into points, arcs and discs, whose two-dimensional closed cells are the given
 discs. Smaller cells have smaller dimension. Moreover, a given closed subset `Γ` of the grid that is
-relatively open in `G` apart from finitely many points, for instance the frontier of `D`, is a union
-of closed cells. -/
+relatively open in `G` apart from finitely many points is a union of closed cells. -/
 theorem IsDiscSubdivision.exists_regularCellDecomposition_subtype {𝓕 : Set (Set X)} {D G Γ : Set X}
     (h : IsDiscSubdivision 𝓕 D) (hG : ∀ A ∈ 𝓕, IsRelOpenExceptFinite (frontier A) G)
     (hΓ : Γ ⊆ discGrid 𝓕) (hΓc : IsClosed Γ) (hΓG : IsRelOpenExceptFinite Γ G) :
@@ -332,7 +332,7 @@ theorem IsLocallyPlanar.exists_regularCellDecomposition [CompactSpace X] (hX : I
 of closed cells.** Let `S` be a compact subset of a locally planar Hausdorff space that is the
 closure of its interior and whose frontier is the union of finitely many Jordan curves that can be
 crossed finitely often and have finite pairwise intersections. Then `S` is cut into finitely many
-points, arcs and discs, and the frontier of `S` is a union of some of the points and arcs. -/
+points, arcs and discs, and the frontier of `S` is a union of closed cells. -/
 theorem IsLocallyPlanar.exists_regularCellDecomposition_of_isCompact (hX : IsLocallyPlanar X)
     {S : Set X} (hS : IsCompact S) (hSc : closure (interior S) = S) {𝓑 : Set (Set X)}
     (h𝓑 : 𝓑.Finite) (h𝓑J : ∀ B ∈ 𝓑, IsJordanCurve B) (h𝓑f : ∀ B ∈ 𝓑, HasFiniteCrossings B)

@@ -28,13 +28,14 @@ of all the frontiers. So the interior of a piece of `D` lies either inside or ou
 disc `D'` of the covering. The pieces for the whole surface are selected by going through the
 covering: from each disc we take the pieces that lie outside the previous discs.
 
-The grid can also be made to contain finitely many given Jordan curves that can be crossed finitely
-often (`TauCeti.HasFiniteCrossings`) and have finite pairwise intersections
-(`TauCeti.IsLocallyPlanar.exists_isDiscSubdivision_sUnion`), if the discs of the covering are so
-small that none of them contains one of the curves. Such a curve meets the frontier of every disc
-that it enters in at least two points, so no crosscuts are needed for it. If the union of the curves
-is the frontier of a compact subset `S` of a surface that is the closure of its interior, the pieces
-inside `S` form a subdivision of `S`
+The grid can also be made to contain the parts in the discs of finitely many given Jordan curves
+that can be crossed finitely often (`TauCeti.HasFiniteCrossings`) and have finite intersections with
+each other and with the frontiers of the discs of the covering
+(`TauCeti.IsLocallyPlanar.exists_isDiscSubdivision_sUnion`), if these discs are so small that none
+of them contains one of the curves. Such a curve meets the frontier of every disc that it enters in
+at least two points, so no crosscuts are needed for it. If the union of the curves is the frontier
+of a compact subset `S` of a surface that is the closure of its interior, the pieces inside `S` form
+a subdivision of `S`
 (`TauCeti.IsLocallyPlanar.exists_isDiscSubdivision_of_isCompact`).
 -/
 
@@ -46,10 +47,12 @@ namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X] [T2Space X] {𝓓 𝓑 𝒞 𝓙 : Set (Set X)} {D : Set X}
 
-/-- Let `𝓙` be a finite family of Jordan curves with finite pairwise intersections, such that every
-member that enters the interior of a tame disc `D` meets its frontier or one of the given crosscuts
-of `D` in at least two points. Then `D` can be subdivided such that its grid contains the parts in
-`D` of all these curves. -/
+/-- Let `𝓙` be a finite family of Jordan curves with finite pairwise intersections, and `𝒞` a finite
+family of sets that have finite intersections with each other, with the members of `𝓙` and with the
+frontier of a tame disc `D`. Suppose that every member of `𝓙` that enters the interior of `D` meets
+its frontier in finitely many points, and meets the frontier or a crosscut of `D` in `𝒞` in at least
+two points. Then `D` can be subdivided such that its grid contains the parts in `D` of all the
+members of `𝓙`. -/
 private theorem exists_isDiscSubdivision_of_crosscuts (hD : IsTameDisc D) (h𝓙 : 𝓙.Finite)
     (hJ : ∀ J ∈ 𝓙, IsJordanCurve J) (hpw : 𝓙.Pairwise fun J J' ↦ (J ∩ J').Finite)
     (hJD : ∀ J ∈ 𝓙, (J ∩ interior D).Nonempty → (J ∩ frontier D).Finite) (h𝒞 : 𝒞.Finite)
