@@ -5,7 +5,6 @@ Authors: Fedor K. Popov, Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.Algebra.Vertex.Comparison.Fields
 public import TauCeti.Algebra.Vertex.Ideal.Conformal
 
 /-!
@@ -22,7 +21,7 @@ Lean_VOA SimpleImage source, commit 72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1.
 We deeply thank Fedor K. Popov and Leonardo Rastelli for their foundational work.
 The original textbook Vertex Operator Algebras in Lean, v1.1, credits Fedor Popov and
 Leonardo Rastelli, with Claude (Anthropic). Apache-2.0 source notices are preserved.
-Tau Ceti integration by Jin-Cheng Guu, aided by Muse Spark and Codex.
+Tau Ceti integration by Jin-Cheng Guu, aided by Muse Spark, Codex and Claude.
 
 ## References
 
@@ -40,11 +39,11 @@ namespace TauCeti.VertexCoefficientComparison
 
 section Formal
 
-variable {R V W U : Type*} [CommRing R]
+variable {R V W U X : Type*} [CommRing R]
   [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
-  [AddCommGroup U] [Module R U]
+  [AddCommGroup U] [Module R U] [AddCommGroup X] [Module R X]
   {A : FormalVertexAxioms R V} {B : FormalVertexAxioms R W}
-  {C : FormalVertexAxioms R U}
+  {C : FormalVertexAxioms R U} {D : FormalVertexAxioms R X}
 
 /-- The source morphism laws on the same linear map, at every exponent coefficient. -/
 def PreservesCoefficients (A : FormalVertexAxioms R V) (B : FormalVertexAxioms R W)
@@ -53,23 +52,64 @@ def PreservesCoefficients (A : FormalVertexAxioms R V) (B : FormalVertexAxioms R
     f ((HVertexOperator.coeff (A.field a) j) b) =
       (HVertexOperator.coeff (B.field (f a)) j) (f b)
 
+/-- A linear map preserves coefficients exactly when it preserves the vacuum and intertwines every
+exponent coefficient. -/
+theorem preservesCoefficients_iff {f : V →ₗ[R] W} :
+    PreservesCoefficients A B f ↔
+      f A.vacuum = B.vacuum ∧ ∀ (a b : V) (j : ℤ),
+        f ((HVertexOperator.coeff (A.field a) j) b) =
+          (HVertexOperator.coeff (B.field (f a)) j) (f b) :=
+  Iff.rfl
+
 /-- Coefficient-preserving maps are a subtype of the original linear maps. -/
 abbrev CoefficientHom (A : FormalVertexAxioms R V) (B : FormalVertexAxioms R W) :=
   {f : V →ₗ[R] W // PreservesCoefficients A B f}
 
-/-- Convert every exponent law to the native mode law using j = −n−1. -/
-def CoefficientHom.toNative (f : CoefficientHom A B) : A.Hom B where
-  toLinearMap := f.val
-  map_vacuum' := f.property.1
-  map_ncoeff_field_apply' a b n := by
-    simpa only [VertexOperator.ncoeff_apply, LinearMap.toFun_eq_coe] using f.property.2 a b (-n - 1)
+namespace CoefficientHom
 
-/-- Recover all exponent laws from the native mode law using n = −j−1. -/
+/-- A coefficient morphism preserves the vacuum. -/
+@[simp]
+theorem map_vacuum (f : CoefficientHom A B) : f.val A.vacuum = B.vacuum :=
+  f.property.1
+
+/-- A coefficient morphism intertwines every exponent coefficient. -/
+theorem map_coeff_field_apply (f : CoefficientHom A B) (a b : V) (j : ℤ) :
+    f.val ((HVertexOperator.coeff (A.field a) j) b) =
+      (HVertexOperator.coeff (B.field (f.val a)) j) (f.val b) :=
+  f.property.2 a b j
+
+/-- A coefficient morphism intertwines every mode, reading mode `n` at exponent `-n - 1`. This is
+the simp normal form of `map_coeff_field_apply`. -/
+@[simp]
+theorem map_ncoeff_field_apply (f : CoefficientHom A B) (a b : V) (n : ℤ) :
+    f.val (((A.field a)[[n]]) b) = ((B.field (f.val a))[[n]]) (f.val b) := by
+  simpa only [VertexOperator.ncoeff_apply] using f.map_coeff_field_apply a b (-n - 1)
+
+/-- Convert every exponent law to the native mode law using `j = -n - 1`. -/
+def toNative (f : CoefficientHom A B) : A.Hom B where
+  toLinearMap := f.val
+  map_vacuum' := f.map_vacuum
+  map_ncoeff_field_apply' := f.map_ncoeff_field_apply
+
+/-- The native morphism of a coefficient morphism has the same linear map. -/
+@[simp]
+theorem toLinearMap_toNative (f : CoefficientHom A B) : f.toNative.toLinearMap = f.val :=
+  (rfl)
+
+end CoefficientHom
+
+/-- Recover all exponent laws from the native mode law using `n = -j - 1`. -/
 def _root_.TauCeti.FormalVertexAxioms.Hom.toCoefficientHom (f : A.Hom B) :
     CoefficientHom A B :=
   ⟨f.toLinearMap, f.map_vacuum, fun a b j ↦ by
     rw [VertexOperator.coeff_eq_ncoeff, VertexOperator.coeff_eq_ncoeff]
     exact f.map_ncoeff_field_apply a b (-j - 1)⟩
+
+/-- The coefficient morphism of a native morphism has the same linear map. -/
+@[simp]
+theorem _root_.TauCeti.FormalVertexAxioms.Hom.val_toCoefficientHom (f : A.Hom B) :
+    f.toCoefficientHom.val = f.toLinearMap :=
+  (rfl)
 
 /-- Both inverse maps retain the identical underlying linear map. -/
 def coefficientHomEquivNative : CoefficientHom A B ≃ A.Hom B where
@@ -78,65 +118,112 @@ def coefficientHomEquivNative : CoefficientHom A B ≃ A.Hom B where
   left_inv _ := Subtype.ext rfl
   right_inv _ := FormalVertexAxioms.Hom.toLinearMap_injective rfl
 
-/-- The forward comparison leaves the source linear map unchanged. -/
+/-- Converting a native morphism to a coefficient morphism and back returns it. -/
 @[simp]
+theorem _root_.TauCeti.FormalVertexAxioms.Hom.toNative_toCoefficientHom (f : A.Hom B) :
+    f.toCoefficientHom.toNative = f :=
+  coefficientHomEquivNative.apply_symm_apply f
+
+/-- Converting a coefficient morphism to a native morphism and back returns it. -/
+@[simp]
+theorem CoefficientHom.toCoefficientHom_toNative (f : CoefficientHom A B) :
+    f.toNative.toCoefficientHom = f :=
+  coefficientHomEquivNative.symm_apply_apply f
+
+/-- The forward comparison is the conversion `CoefficientHom.toNative`. -/
+@[simp]
+theorem coefficientHomEquivNative_apply (f : CoefficientHom A B) :
+    coefficientHomEquivNative f = f.toNative :=
+  (rfl)
+
+/-- The reverse comparison is the conversion `FormalVertexAxioms.Hom.toCoefficientHom`. -/
+@[simp]
+theorem coefficientHomEquivNative_symm_apply (f : A.Hom B) :
+    coefficientHomEquivNative.symm f = f.toCoefficientHom :=
+  (rfl)
+
+/-- The forward comparison leaves the source linear map unchanged. -/
 theorem coefficientHomEquivNative_toLinearMap (f : CoefficientHom A B) :
-    (coefficientHomEquivNative f).toLinearMap = f.val := by
-  simp only [coefficientHomEquivNative, Equiv.coe_fn_mk, CoefficientHom.toNative]
+    (coefficientHomEquivNative f).toLinearMap = f.val :=
+  (rfl)
 
 /-- The reverse comparison leaves the native linear map unchanged. -/
-@[simp]
 theorem coefficientHomEquivNative_symm_val (f : A.Hom B) :
-    (coefficientHomEquivNative.symm f).val = f.toLinearMap := by
-  simp only [coefficientHomEquivNative, Equiv.coe_fn_mk, Equiv.symm_mk,
-    FormalVertexAxioms.Hom.toCoefficientHom]
+    (coefficientHomEquivNative.symm f).val = f.toLinearMap :=
+  (rfl)
+
+namespace CoefficientHom
 
 /-- The coefficient identity map. -/
-def CoefficientHom.id (A : FormalVertexAxioms R V) : CoefficientHom A A :=
+protected def id (A : FormalVertexAxioms R V) : CoefficientHom A A :=
   ⟨LinearMap.id, rfl, fun _ _ _ ↦ rfl⟩
 
-/-- Composition on the source side is the actual composition of linear maps. -/
-def CoefficientHom.comp (g : CoefficientHom B C) (f : CoefficientHom A B) :
-    CoefficientHom A C :=
+/-- The coefficient identity map is the identity linear map. -/
+@[simp]
+theorem val_id (A : FormalVertexAxioms R V) : (CoefficientHom.id A).val = LinearMap.id :=
+  (rfl)
+
+/-- Composition on the source side is the actual composition of linear maps; its coefficient laws
+come from the composite of the native morphisms. -/
+def comp (g : CoefficientHom B C) (f : CoefficientHom A B) : CoefficientHom A C :=
   ⟨g.val.comp f.val, by
-    constructor
-    · change g.val (f.val A.vacuum) = C.vacuum
-      rw [f.property.1, g.property.1]
-    · intro a b j
-      simp only [LinearMap.comp_apply]
-      rw [f.property.2, g.property.2]⟩
+    simpa only [FormalVertexAxioms.Hom.val_toCoefficientHom,
+      FormalVertexAxioms.Hom.toLinearMap_comp, toLinearMap_toNative] using
+      (g.toNative.comp f.toNative).toCoefficientHom.property⟩
+
+/-- The composite of coefficient morphisms is the composite of their linear maps. -/
+@[simp]
+theorem val_comp (g : CoefficientHom B C) (f : CoefficientHom A B) :
+    (g.comp f).val = g.val.comp f.val :=
+  (rfl)
+
+@[simp]
+theorem comp_id (f : CoefficientHom A B) : f.comp (CoefficientHom.id A) = f :=
+  (rfl)
+
+@[simp]
+theorem id_comp (f : CoefficientHom A B) : (CoefficientHom.id B).comp f = f :=
+  (rfl)
+
+theorem comp_assoc (h : CoefficientHom C D) (g : CoefficientHom B C) (f : CoefficientHom A B) :
+    (h.comp g).comp f = h.comp (g.comp f) :=
+  (rfl)
 
 /-- The comparison preserves identity as an equality of native morphisms. -/
 @[simp]
-theorem coefficientHomEquivNative_id (A : FormalVertexAxioms R V) :
-    coefficientHomEquivNative (CoefficientHom.id A) = FormalVertexAxioms.Hom.id A :=
+theorem toNative_id (A : FormalVertexAxioms R V) :
+    (CoefficientHom.id A).toNative = FormalVertexAxioms.Hom.id A :=
   FormalVertexAxioms.Hom.toLinearMap_injective (by
-    simp only [coefficientHomEquivNative_toLinearMap, CoefficientHom.id,
-      FormalVertexAxioms.Hom.toLinearMap_id])
+    rw [toLinearMap_toNative, val_id, FormalVertexAxioms.Hom.toLinearMap_id])
 
 /-- The comparison preserves composition as an equality of native morphisms. -/
 @[simp]
-theorem coefficientHomEquivNative_comp (g : CoefficientHom B C) (f : CoefficientHom A B) :
-    coefficientHomEquivNative (g.comp f) =
-      (coefficientHomEquivNative g).comp (coefficientHomEquivNative f) :=
+theorem toNative_comp (g : CoefficientHom B C) (f : CoefficientHom A B) :
+    (g.comp f).toNative = g.toNative.comp f.toNative :=
   FormalVertexAxioms.Hom.toLinearMap_injective (by
-    simp only [coefficientHomEquivNative_toLinearMap, CoefficientHom.comp,
-      FormalVertexAxioms.Hom.toLinearMap_comp])
+    rw [toLinearMap_toNative, val_comp, FormalVertexAxioms.Hom.toLinearMap_comp,
+      toLinearMap_toNative, toLinearMap_toNative])
 
 /-- The coefficient laws already force preservation of intrinsic translation. -/
-theorem CoefficientHom.map_translation (f : CoefficientHom A B) (a : V) :
+@[simp]
+theorem map_translation (f : CoefficientHom A B) (a : V) :
     f.val (A.translation a) = B.translation (f.val a) :=
   f.toNative.map_translation a
 
+end CoefficientHom
+
 /-- The entire factorization identity transports to coefficient morphisms. -/
+@[simp]
 theorem coefficientHom_quotientLift_comp (f : A.Hom B) (p : Submodule R V)
     (hp : A.IsIdeal p) (hf : p ≤ LinearMap.ker f.toLinearMap) :
-    (coefficientHomEquivNative.symm (f.quotientLift p hp hf)).comp
-      (coefficientHomEquivNative.symm (A.quotientProjection p hp)) =
-        coefficientHomEquivNative.symm f := by
+    (f.quotientLift p hp hf).toCoefficientHom.comp (A.quotientProjection p hp).toCoefficientHom =
+      f.toCoefficientHom := by
   apply coefficientHomEquivNative.injective
-  rw [coefficientHomEquivNative_comp]
-  simp only [Equiv.apply_symm_apply, FormalVertexAxioms.Hom.quotientLift_comp_quotientProjection]
+  rw [coefficientHomEquivNative_apply, coefficientHomEquivNative_apply,
+    CoefficientHom.toNative_comp, FormalVertexAxioms.Hom.toNative_toCoefficientHom,
+    FormalVertexAxioms.Hom.toNative_toCoefficientHom,
+    FormalVertexAxioms.Hom.toNative_toCoefficientHom,
+    FormalVertexAxioms.Hom.quotientLift_comp_quotientProjection]
 
 end Formal
 
@@ -152,23 +239,35 @@ def PreservesConformalGrading (A : VertexOperatorAlgebraAxioms K V)
   f A.conformalVector = B.conformalVector ∧
     ∀ (d : ℤ) (v : V), v ∈ A.grading d → f v ∈ B.grading d
 
+/-- A linear map preserves the conformal grading exactly when it preserves the conformal vector
+and maps every integer weight space of the specified grading into the corresponding one. -/
+theorem preservesConformalGrading_iff {f : V →ₗ[K] W} :
+    PreservesConformalGrading A B f ↔
+      f A.conformalVector = B.conformalVector ∧
+        ∀ (d : ℤ) (v : V), v ∈ A.grading d → f v ∈ B.grading d :=
+  Iff.rfl
+
 /-- Restrict the full coefficient comparison on both sides to the same additional laws. -/
 def conformalCoefficientHomEquivNative :
     {f : CoefficientHom A.toFormalVertexAxioms B.toFormalVertexAxioms //
       PreservesConformalGrading A B f.val} ≃
-    {f : A.Hom B.toFormalVertexAxioms // PreservesConformalGrading A B f.toLinearMap} where
-  toFun f := ⟨coefficientHomEquivNative f.val, f.property⟩
-  invFun f := ⟨coefficientHomEquivNative.symm f.val, f.property⟩
-  left_inv f := Subtype.ext (coefficientHomEquivNative.symm_apply_apply f.val)
-  right_inv f := Subtype.ext (coefficientHomEquivNative.apply_symm_apply f.val)
+    {f : A.Hom B.toFormalVertexAxioms // PreservesConformalGrading A B f.toLinearMap} :=
+  coefficientHomEquivNative.subtypeEquiv fun _ ↦ Iff.rfl
 
 /-- Forgetting the conformal and grading laws commutes with the formal comparison. -/
 @[simp]
 theorem conformalCoefficientHomEquivNative_val
     (f : {f : CoefficientHom A.toFormalVertexAxioms B.toFormalVertexAxioms //
       PreservesConformalGrading A B f.val}) :
-    (conformalCoefficientHomEquivNative f).val = coefficientHomEquivNative f.val := by
-  simp only [conformalCoefficientHomEquivNative, Equiv.coe_fn_mk]
+    (conformalCoefficientHomEquivNative f).val = coefficientHomEquivNative f.val :=
+  (rfl)
+
+/-- Forgetting the conformal and grading laws commutes with the inverse formal comparison. -/
+@[simp]
+theorem conformalCoefficientHomEquivNative_symm_val
+    (f : {f : A.Hom B.toFormalVertexAxioms // PreservesConformalGrading A B f.toLinearMap}) :
+    (conformalCoefficientHomEquivNative.symm f).val = coefficientHomEquivNative.symm f.val :=
+  (rfl)
 
 /-- Intertwining all Virasoro modes is exactly preservation of the conformal vector. -/
 theorem CoefficientHom.map_L_iff
@@ -179,13 +278,13 @@ theorem CoefficientHom.map_L_iff
   · intro h
     have hv := h (-2) A.vacuum
     simpa only [VertexOperatorAlgebraAxioms.L_def, show (-2 + 1 : ℤ) = -1 by decide,
-      FormalVertexAxioms.ncoeff_neg_one_field_apply_vacuum, f.property.1] using hv
+      FormalVertexAxioms.ncoeff_neg_one_field_apply_vacuum, f.map_vacuum] using hv
   · intro hω n v
-    rw [VertexOperatorAlgebraAxioms.L_def, VertexOperatorAlgebraAxioms.L_def]
-    have h := f.toNative.map_ncoeff_field_apply A.conformalVector v (n + 1)
-    simpa only [CoefficientHom.toNative, FormalVertexAxioms.Hom.coe_mk, hω] using h
+    rw [VertexOperatorAlgebraAxioms.L_def, VertexOperatorAlgebraAxioms.L_def,
+      f.map_ncoeff_field_apply, hω]
 
-/-- In canonical graded conformal algebras the conformal law already preserves every grading. -/
+/-- In canonical graded conformal algebras the conformal law already preserves every integer
+weight space of the specified grading. -/
 theorem CoefficientHom.preservesConformalGrading_iff
     (f : CoefficientHom A.toFormalVertexAxioms B.toFormalVertexAxioms) :
     PreservesConformalGrading A B f.val ↔ f.val A.conformalVector = B.conformalVector := by
@@ -199,21 +298,18 @@ def conformalQuotientProjection (A : VertexOperatorAlgebraAxioms K V)
     (p : Submodule K V) (hp : A.IsIdeal p) :
     {f : CoefficientHom A.toFormalVertexAxioms (A.quotient p hp).toFormalVertexAxioms //
       PreservesConformalGrading A (A.quotient p hp) f.val} :=
-  ⟨coefficientHomEquivNative.symm (A.quotientProjection p hp), by
-    constructor
-    · rw [coefficientHomEquivNative_symm_val,
+  ⟨(A.quotientProjection p hp).toCoefficientHom,
+    (CoefficientHom.preservesConformalGrading_iff _).2 (by
+      rw [FormalVertexAxioms.Hom.val_toCoefficientHom,
         VertexOperatorAlgebraAxioms.toLinearMap_quotientProjection, Submodule.mkQ_apply,
-        VertexOperatorAlgebraAxioms.quotient_conformalVector]
-    · intro d v hv
-      rw [coefficientHomEquivNative_symm_val]
-      exact A.quotientProjection_apply_mem_grading p hp hv⟩
+        VertexOperatorAlgebraAxioms.quotient_conformalVector])⟩
 
 /-- The restricted quotient consumer keeps the canonical linear projection. -/
 @[simp]
 theorem conformalQuotientProjection_val (A : VertexOperatorAlgebraAxioms K V)
     (p : Submodule K V) (hp : A.IsIdeal p) :
     (conformalQuotientProjection A p hp).val.val = p.mkQ := by
-  simp only [conformalQuotientProjection, coefficientHomEquivNative_symm_val,
+  simp only [conformalQuotientProjection, FormalVertexAxioms.Hom.val_toCoefficientHom,
     VertexOperatorAlgebraAxioms.toLinearMap_quotientProjection]
 
 end Conformal
