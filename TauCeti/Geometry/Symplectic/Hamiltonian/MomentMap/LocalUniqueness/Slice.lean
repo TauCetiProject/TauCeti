@@ -188,20 +188,19 @@ private theorem exists_linearEquiv_symplecticSlice_of_weightChart (hσ : σ.IsNo
           ((InfinitesimalAction.fundamental I G I' M).orbitTangent x))) S ∧
       ∀ g z, S (weightRotation (fun k : s ↦ Complex.arg (χ k g)) z) =
         hσ.symplecticSliceRepresentation (fun g _ ↦ hG g) g (S z) := by
-  classical
   obtain ⟨D, hD⟩ := chart.isInvertible_mfderiv (by simp) hx
   -- The extension by zero `ℂ^s → ℂⁿ`, read back in `T_x M` through the chart.
   let ext : (EuclideanSpace ℝ s × EuclideanSpace ℝ s) →ₗ[ℝ]
       EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) :=
-    { toFun := extendFinsetCoord s
+    { toFun := realExtension (A := (s : Set (Fin n))) 0
       map_add' := fun z w ↦ by ext k <;> by_cases hk : k ∈ s <;> simp [hk]
       map_smul' := fun c z ↦ by ext k <;> by_cases hk : k ∈ s <;> simp [hk] }
   let j : (EuclideanSpace ℝ s × EuclideanSpace ℝ s) →ₗ[ℝ] TangentSpace I' x :=
     D.symm.toLinearMap ∘ₗ ext
   have hDj (z) : mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart x
-      (j z) = extendFinsetCoord s z := by
+      (j z) = realExtension (A := (s : Set (Fin n))) 0 z := by
     rw [← hD]
-    exact D.apply_symm_apply (extendFinsetCoord s z)
+    exact D.apply_symm_apply (realExtension (A := (s : Set (Fin n))) 0 z)
   -- `ℂ^s` lies in `W^σ`, since the orbit directions have no coordinates in `s`.
   have hjU (z) : j z ∈ (hσ.symplecticFormAt x).orthogonal
       ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) := by
@@ -214,13 +213,14 @@ private theorem exists_linearEquiv_symplecticSlice_of_weightChart (hσ : σ.IsNo
     refine stdSymplecticForm_eq_zero_of_mem_coordSubmodule (s := (s : Set (Fin n))ᶜ)
       (mem_coordSubmodule.2 fun k hk ↦ horbit ξ k (by simpa using hk)) ?_
     rw [compl_compl]
-    exact mem_coordSubmodule.2 fun k hk ↦ extendFinsetCoord_apply_of_notMem s z hk
+    exact mem_coordSubmodule.2 fun k hk ↦
+      ⟨realExtension_fst_of_notMem 0 z hk, realExtension_snd_of_notMem 0 z hk⟩
   -- On `ℂ^s`, `σ_x` is the standard symplectic form.
   have hjω (z w) : hσ.symplecticFormAt x (j z) (j w) = stdSymplecticForm z w := by
     rw [IsNondegenerate.symplecticFormAt_apply, hform,
       mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
       mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
-      hDj, hDj, stdSymplecticForm_extendFinsetCoord]
+      hDj, hDj, stdSymplecticForm_realExtension]
   have hd' : finrank ℝ (EuclideanSpace ℝ s × EuclideanSpace ℝ s) =
       finrank ℝ (hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) x) := by
     rw [finrank_prod, finrank_euclideanSpace, Fintype.card_coe, ← hd]
@@ -326,8 +326,10 @@ private theorem mem_localCone_iff_comp_mem_range {F : Submodule ℝ E}
       ContinuousLinearMap.precomp_apply, ContinuousLinearMap.ext_iff,
       ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, zero_apply, Subtype.forall, hF]
     exact Iff.rfl
-  rw [hcone, hann, coe_ker_precomp_add_range_weightMomentMap_comp,
-    range_weightMomentMap_of_forall_notMem_eq_zero s hs]
+  have hrange : range (weightMomentMap fun k : s ↦ (βE k).comp F.subtypeL) =
+      range (weightMomentMap fun k ↦ (βE k).comp F.subtypeL) :=
+    range_weightMomentMap_of_forall_notMem_eq_zero (s : Set (Fin n)) hs
+  rw [hcone, hann, coe_ker_precomp_add_range_weightMomentMap_comp, hrange]
   exact Iff.rfl
 
 /-- **The symplectic slice of a symplectic toric manifold is a faithful weight model.** Let a

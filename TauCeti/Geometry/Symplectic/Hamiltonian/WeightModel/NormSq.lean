@@ -66,14 +66,15 @@ private noncomputable def complexCoordEquiv (s : Finset ι) :
   (complexEuclideanEquivRealProd s).symm.trans (PiLp.continuousLinearEquiv 2 ℝ fun _ : s ↦ ℂ)
 
 /-- The complex coordinates `zₖ = qₖ + i pₖ`, `k ∈ s`, of `ℂ^ι = ℝ^ι × ℝ^ι`: the coordinates
-`TauCeti.finsetCoord s` read through `complexCoordEquiv s`. -/
+`TauCeti.coordRestrict s` read through `complexCoordEquiv s`. -/
 private noncomputable def complexCoord (s : Finset ι) :
     (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] (s → ℂ) :=
-  (complexCoordEquiv s : _ →L[ℝ] _).comp (finsetCoord s)
+  (complexCoordEquiv s : _ →L[ℝ] _).comp (coordRestrict s)
 
 private theorem complexCoord_apply (s : Finset ι) (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (k : s) : complexCoord s v k = v.1 k + v.2 k * Complex.I := by
-  simp [complexCoord, complexCoordEquiv]
+  simp [complexCoord, complexCoordEquiv, coordRestrict_apply_fst (A := (s : Set ι)) v k,
+    coordRestrict_apply_snd (A := (s : Set ι)) v k]
 
 private theorem norm_complexCoord_sq (s : Finset ι) (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (k : s) : ‖complexCoord s v k‖ ^ 2 = v.1 k ^ 2 + v.2 k ^ 2 := by
@@ -93,8 +94,8 @@ private theorem apply_eq_add_add_sum (hs : ∀ k, k ∈ s ↔ β k ≠ 0) {r : �
     rw [weightMomentMap_comp_eq s (fun k hk ↦ not_not.1 (mt (hs k).2 hk)) r v,
       weightMomentMap_def, map_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [map_smul, norm_complexCoord_sq, smul_smul, finsetCoord_apply_fst,
-      finsetCoord_apply_snd]
+    simp only [map_smul, norm_complexCoord_sq, smul_smul, coordRestrict_apply_fst,
+      coordRestrict_apply_snd]
     congr 1
     ring
   rw [← hsum, ← h, add_assoc, ← map_add, ← map_add, sub_add_cancel, add_sub_cancel]
@@ -111,14 +112,14 @@ private theorem range_prod_complexCoord_eq_top (hs : ∀ k, k ∈ s ↔ β k ≠
     (hvan : ∀ v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι,
       (∀ k, β k = 0 → v.1 k = 0 ∧ v.2 k = 0) → D v = 0) :
     ((Q ∘L D).prod (complexCoord s)).range = ⊤ := by
-  -- `complexCoord s` is `finsetCoord s` followed by an isomorphism.
-  have h := range_prod_finsetCoord_eq_top (i := F.subtypeL) hQ hrange fun v hv ↦
+  -- `complexCoord s` is `coordRestrict s` followed by an isomorphism.
+  have h := range_prod_coordRestrict_eq_top (i := F.subtypeL) hQ hrange fun v hv ↦
     hvan v fun k hk ↦ hv k fun hks ↦ (hs k).1 hks hk
   rw [LinearMap.range_eq_top] at h ⊢
   rintro ⟨w, z⟩
   obtain ⟨v, hv⟩ := h (w, (complexCoordEquiv s).symm z)
   have h₁ : Q (D v) = w := by simpa using congr_arg Prod.fst hv
-  have h₂ : finsetCoord s v = (complexCoordEquiv s).symm z := by
+  have h₂ : coordRestrict s v = (complexCoordEquiv s).symm z := by
     simpa using congr_arg Prod.snd hv
   refine ⟨v, Prod.ext (by simpa using h₁) ?_⟩
   simp [complexCoord, h₂]
