@@ -37,6 +37,8 @@ faithfully flat. The converse fails: `F_p` is not `p`-completely flat over `ℤ`
   modules are `I`-completely faithfully flat.
 * `TauCeti.DerivedDeRham.IsCompletelyFlatModule.of_iso`: complete flatness is invariant under
   isomorphism of modules.
+* `TauCeti.DerivedDeRham.IsCompletelyFaithfullyFlatModule.subsingleton_of_tensorProduct`: a module
+  killed by `I` vanishes once its tensor product with an `I`-completely faithfully flat module does.
 * `TauCeti.DerivedDeRham.not_isCompletelyFlatModule_quotient_self`: for a nonzerodivisor `a` that
   is not a unit, `A/(a)` is not `(a)`-completely flat, as `Tor_1^A(A/(a), A/(a)) ≠ 0`.
 
@@ -122,6 +124,19 @@ theorem IsCompletelyFaithfullyFlatModule.of_iso {M N : ModuleCat.{u} A}
   have := h.2
   exact Module.FaithfullyFlat.of_linearEquiv _ _
     (AlgebraTensorModule.congr (LinearEquiv.refl (A ⧸ I) (A ⧸ I)) e.toLinearEquiv).symm
+
+/-- **Complete faithful flatness detects zero modules.** If `M` is `I`-completely faithfully flat
+and `N` is killed by `I`, then `N` vanishes as soon as `N ⊗[A] M` does. -/
+theorem IsCompletelyFaithfullyFlatModule.subsingleton_of_tensorProduct {M : ModuleCat.{u} A}
+    {N : Type u} [AddCommGroup N] [Module A N]
+    (h : IsCompletelyFaithfullyFlatModule A I M) (hN : Module.IsTorsionBySet A N I)
+    [Subsingleton (N ⊗[A] M)] : Subsingleton N := by
+  let := hN.module
+  have := hN.isScalarTower (S := A)
+  have := (isCompletelyFaithfullyFlatModule_iff.1 h).2
+  rw [← Module.FaithfullyFlat.subsingleton_tensorProduct_iff_left (A ⧸ I) N
+    (N := (A ⧸ I) ⊗[A] M)]
+  exact (AlgebraTensorModule.cancelBaseChange A (A ⧸ I) (A ⧸ I) N M).toEquiv.subsingleton
 
 /-- **A quotient by a nonzerodivisor is not completely flat for its own ideal.** If `a` is a
 nonzerodivisor and not a unit, then `A/(a)` is not `(a)`-completely flat: the short exact sequence

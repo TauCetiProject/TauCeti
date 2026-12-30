@@ -126,6 +126,29 @@ theorem geometricCharacterValuation_eq_iff [ValuativeRel (AlgebraicClosure k)]
     geometricCharacterValuation_eq_iff_of_extension, Units.coe_map, MonoidHom.coe_ofClass,
     IsScalarTower.algebraMap_apply k L (AlgebraicClosure k)]
 
+/-- Valuation commutes with transport of a point even when the geometric characters
+of the two groups descend to different unramified extensions of the ground field. -/
+theorem _root_.BialgHom.geometricCharacterValuation_mapDomain_of_isUnramified
+    {H' : Type*} [Semiring H'] [HopfAlgebra k H'] (φ : H' →ₐc[k] H)
+    [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
+    [Algebra k M] [Algebra M (AlgebraicClosure k)] [IsScalarTower k M (AlgebraicClosure k)]
+    [IsUnramified k M]
+    (hM : Function.Surjective (groupLikeScalarTowerHom (k := k)
+      (K := AlgebraicClosure k) (L := M) (A := H'))) (x : WithConv (H →ₐ[k] k)) :
+    geometricCharacterValuation hM (φ.mapDomain x) =
+      (geometricCharacterValuation hL x).comp
+        (Bialgebra.TensorProduct.map (BialgHom.id (AlgebraicClosure k) (AlgebraicClosure k))
+          φ).mapGroupLike := by
+  let := algebraicExtensionValuativeRel k (AlgebraicClosure k)
+  have := algebraicExtension_valuativeExtension k (AlgebraicClosure k)
+  refine MonoidHom.ext fun χ ↦ ?_
+  obtain ⟨a, ha⟩ := normalizedValuation_surjective (K := k)
+    (geometricCharacterValuation hM (φ.mapDomain x) χ)
+  refine ha.symm.trans (Eq.symm ?_)
+  rw [MonoidHom.comp_apply, geometricCharacterValuation_eq_iff hL,
+    ← _root_.GroupLike.characterValue_mapDomain, BialgHom.mapDomain_pointsBaseChange]
+  exact (geometricCharacterValuation_eq_iff hM _ χ a).mp ha.symm
+
 /-- Independence of the unramified fields of definition and their embeddings. -/
 theorem geometricCharacterValuation_eq [Field M] [ValuativeRel M] [TopologicalSpace M]
     [IsNonarchimedeanLocalField M] [Algebra k M] [Algebra M (AlgebraicClosure k)]
@@ -133,12 +156,10 @@ theorem geometricCharacterValuation_eq [Field M] [ValuativeRel M] [TopologicalSp
     (hM : Function.Surjective (groupLikeScalarTowerHom (k := k)
       (K := AlgebraicClosure k) (L := M) (A := H))) :
     geometricCharacterValuation hL = geometricCharacterValuation hM := by
-  let := algebraicExtensionValuativeRel k (AlgebraicClosure k)
-  have := algebraicExtension_valuativeExtension k (AlgebraicClosure k)
-  refine MonoidHom.ext fun x ↦ MonoidHom.ext fun χ ↦ ?_
-  obtain ⟨a, ha⟩ := normalizedValuation_surjective (K := k) (geometricCharacterValuation hM x χ)
-  exact ((geometricCharacterValuation_eq_iff hL x χ a).mpr
-    ((geometricCharacterValuation_eq_iff hM x χ a).mp ha.symm)).trans ha
+  refine MonoidHom.ext fun x ↦ ?_
+  simpa only [BialgHom.mapDomain_id, MonoidHom.id_apply, TauCeti.Bialgebra.TensorProduct.map_id,
+    BialgHom.mapGroupLike_id, MonoidHom.comp_id] using
+    (BialgHom.id k H).geometricCharacterValuation_mapDomain_of_isUnramified hM hL x
 
 omit [IsUnramified k L] in
 /-- The functional of a rational point is fixed by the absolute Galois group. -/
@@ -228,6 +249,27 @@ theorem valuationCocharacter_eq_one_of_isCompact [TopologicalSpace k]
 
 variable [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [IsUnramified k L]
+
+open CategoryTheory in
+/-- The valuation cocharacter commutes with a morphism of groups of multiplicative type
+that split over possibly different unramified extensions. -/
+theorem valuationCocharacter_mapDomain_of_isUnramified {S : MultiplicativeTypeCommHopfAlgCat k}
+    (f : S ⟶ T) {M : Type*} [Field M] [ValuativeRel M] [TopologicalSpace M]
+    [IsNonarchimedeanLocalField M] [Algebra k M] [Algebra M (AlgebraicClosure k)]
+    [IsScalarTower k M (AlgebraicClosure k)] [IsUnramified k M]
+    (hM : Submodule.span M
+      (Set.range (_root_.GroupLike.val (R := M) (A := M ⊗[k] S.obj.obj))) = ⊤)
+    (x : WithConv (T.obj.obj →ₐ[k] k)) :
+    (S.valuationCocharacter hM (f.hom.hom.hom.mapDomain x)).toAdd =
+      cocharacterMap f (T.valuationCocharacter hL x).toAdd := by
+  apply cocharacterLattice_ext
+  intro χ
+  rw [cocharacterLatticeLinearEquivDual_cocharacterMap_apply,
+    cocharacterLatticeLinearEquivDual_valuationCocharacter,
+    cocharacterLatticeLinearEquivDual_valuationCocharacter,
+    CommHopfAlgCat.toMul_additiveCharacterMap_eq_mapGroupLike,
+    BialgHom.geometricCharacterValuation_mapDomain_of_isUnramified
+      (groupLikeScalarTowerHom_surjective hL), MonoidHom.comp_apply]
 
 /-- The cocharacter is unchanged by a change of unramified splitting field. -/
 theorem valuationCocharacter_eq {M : Type*} [Field M] [ValuativeRel M] [TopologicalSpace M]

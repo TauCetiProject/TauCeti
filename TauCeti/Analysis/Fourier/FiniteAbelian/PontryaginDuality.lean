@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+public import TauCeti.Data.ZMod.MulCastHom
 public import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 
 /-!
 # The standard pairing on `ℤ/n`, and the characters of a finite ring
@@ -82,6 +84,18 @@ theorem zmodPairing_eq_one_iff (a b : Multiplicative (ZMod n)) :
     zmodPairing n a b = 1 ↔ a.toAdd * b.toAdd = 0 := by
   rw [zmodPairing_apply]
   exact ZMod.injective_toCircle.eq_iff' (map_zero_eq_one _)
+
+variable {n} in
+/-- The dual of the inclusion of a cyclic group of order `m` into one of order `n`
+is reduction of residues modulo `m`. The inclusion multiplies a representative by `n / m`. -/
+theorem zmodPairing_mulCastHom {m : ℕ} [NeZero m] (h : m ∣ n)
+    (a : ZMod n) (b : ZMod m) :
+    zmodPairing n (ofAdd a) (ofAdd (ZMod.mulCastHom (n / m) (Nat.mul_div_cancel' h) b)) =
+      zmodPairing m (ofAdd (ZMod.cast a)) (ofAdd b) := by
+  simp only [zmodPairing_apply, toAdd_ofAdd]
+  ext
+  have := (ZMod.stdAddChar_castHom_mul (n / m) (Nat.mul_div_cancel' h) a b).symm
+  simpa only [ZMod.stdAddChar_apply, ZMod.castHom_apply] using this
 
 end TauCeti
 

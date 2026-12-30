@@ -81,22 +81,12 @@ theorem valuationCocharacter_mapDomain {S : TorusCommHopfAlgCat k}
     (hS : S.IsUnramified) (f : S ⟶ T) (x : WithConv (T.obj.obj →ₐ[k] k)) :
     (hS.valuationCocharacter (f.hom.hom.hom.mapDomain x)).toAdd =
       cocharacterMap (toMultiplicativeTypeMap f) (hT.valuationCocharacter x).toAdd := by
-  let := algebraicExtensionValuativeRel k (AlgebraicClosure k)
-  have := algebraicExtension_valuativeExtension k (AlgebraicClosure k)
-  apply cocharacterLattice_ext
-  intro χ
-  rw [cocharacterLatticeLinearEquivDual_cocharacterMap_apply,
-    ← characterCocharacterPairing_apply, ← characterCocharacterPairing_apply]
-  obtain ⟨a, ha⟩ := normalizedValuation_surjective (K := k) (.ofAdd
-    (S.toMultiplicativeTypeCommHopfAlgCat.characterCocharacterPairing χ
-      (hS.valuationCocharacter (f.hom.hom.hom.mapDomain x)).toAdd))
-  have h := congrArg Multiplicative.toAdd ha
-  rw [toAdd_ofAdd] at h
-  refine h.symm.trans (Eq.symm ?_)
-  rw [hT.characterCocharacterPairing_valuationCocharacter_eq_iff,
-    CommHopfAlgCat.toMul_additiveCharacterMap_eq_mapGroupLike,
-    ← _root_.GroupLike.characterValue_mapDomain, BialgHom.mapDomain_pointsBaseChange]
-  exact (hS.characterCocharacterPairing_valuationCocharacter_eq_iff _ χ a).mp h.symm
+  let E := Classical.choice hT.nonempty_unramifiedSplittingField
+  let F := Classical.choice hS.nonempty_unramifiedSplittingField
+  have : TauCeti.IsUnramified k E.field.val := E.field.isUnramified
+  have : TauCeti.IsUnramified k F.field.val := F.field.isUnramified
+  exact T.toMultiplicativeTypeCommHopfAlgCat.valuationCocharacter_mapDomain_of_isUnramified
+    E.split.span_groupLike_eq_top (toMultiplicativeTypeMap f) F.split.span_groupLike_eq_top x
 
 /-- The contragredient Galois representation fixes a rational point's valuation. -/
 @[simp]
