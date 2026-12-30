@@ -75,8 +75,9 @@ Gaussian field and in the continuity criteria derived from it.
   of these subsets are bounded.
 * `TauCeti.sqrtEntropy_le_add`: `N(b) ≤ N(c) m` gives `H(b)^{1/2} ≤ H(c)^{1/2} + (log m)^{1/2}`.
 * `TauCeti.entropyIntegral_le_tsum`: for `q < 1` and `R` above the diameter, the entropy
-  integral is at most `∑ R qⁿ H(R qⁿ⁺¹)^{1/2}`; `TauCeti.entropyIntegral_le_two_mul_tsum` bounds
-  it by `2 ∑ R qⁿ (log m n)^{1/2}` when `q ≤ 1 / 2` and `N(R qⁿ⁺¹) ≤ N(R qⁿ) m n`.
+  integral is at most `∑ R qⁿ H(R qⁿ⁺¹)^{1/2}`; `TauCeti.entropyIntegral_le_inv_one_sub_mul_tsum`
+  bounds it by `(1 - q)⁻¹ ∑ R qⁿ (log m n)^{1/2}` when also `N(R qⁿ⁺¹) ≤ N(R qⁿ) m n`, and
+  `TauCeti.entropyIntegral_le_two_mul_tsum` is the case `q ≤ 1 / 2` with the constant `2`.
 
 ## References
 
@@ -651,15 +652,15 @@ theorem entropyIntegral_le_tsum {R q : ℝ} (hq1 : q < 1)
         have : 0 ≤ R * q ^ (n + 1) := by positivity
         linarith
 
-/-- **The entropy integral along a geometric scale.** Let `R` bound the diameter and
-`q ≤ 1 / 2`. If `N(R qⁿ⁺¹) ≤ N(R qⁿ) m n` for every `n`, then the entropy integral is at most
-`2 ∑ R qⁿ (log m n)^{1/2}`. -/
-theorem entropyIntegral_le_two_mul_tsum {R q : ℝ} (hq : q ≤ 2⁻¹)
+/-- **The entropy integral along a geometric scale.** Let `R` bound the diameter and `q < 1`. If
+`N(R qⁿ⁺¹) ≤ N(R qⁿ) m n` for every `n`, then the entropy integral is at most
+`(1 - q)⁻¹ ∑ R qⁿ (log m n)^{1/2}`. -/
+theorem entropyIntegral_le_inv_one_sub_mul_tsum {R q : ℝ} (hq : q < 1)
     (hD : canonicalDiam f P ≤ ENNReal.ofReal R) {m : ℕ → ℕ}
     (hN : ∀ n, canonicalCoveringNumber f P (R * q ^ (n + 1)) ≤
       canonicalCoveringNumber f P (R * q ^ n) * m n) :
-    entropyIntegral f P ⊤ ≤
-      2 * ∑' n, ENNReal.ofReal (R * q ^ n) * ENNReal.ofReal √(Real.log (m n)) := by
+    entropyIntegral f P ⊤ ≤ (1 - ENNReal.ofReal q)⁻¹ *
+      ∑' n, ENNReal.ofReal (R * q ^ n) * ENNReal.ofReal √(Real.log (m n)) := by
   -- The cases `R ≤ 0` (zero diameter) and empty `T` are trivial.
   rcases le_or_gt R 0 with hR | hR
   · rw [ENNReal.ofReal_of_nonpos hR, nonpos_iff_eq_zero] at hD
@@ -678,28 +679,44 @@ theorem entropyIntegral_le_two_mul_tsum {R q : ℝ} (hq : q ≤ 2⁻¹)
     exact ENat.natCast_ne_top _ (top_le_iff.mp h)
   set Q := ENNReal.ofReal q
   set y : ℕ → ℝ≥0∞ := fun n ↦ ENNReal.ofReal √(Real.log (m n))
-  have hQ : Q ≤ 2⁻¹ := (ENNReal.ofReal_le_ofReal hq).trans_eq <| by
-    rw [ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
+  have hQ : 1 * Q < 1 := by simpa [Q] using hq
   have hRq (n : ℕ) : ENNReal.ofReal (R * q ^ n) = ENNReal.ofReal R * Q ^ n := by
     rw [ENNReal.ofReal_mul hR.le, ENNReal.ofReal_pow hq0]
-  have hinv : (1 - Q)⁻¹ ≤ 2 := by
-    rw [ENNReal.inv_le_iff_inv_le]
-    refine ENNReal.le_sub_of_add_le_left ENNReal.ofReal_ne_top ?_
-    calc Q + 2⁻¹ ≤ 2⁻¹ + 2⁻¹ := by gcongr
-      _ = 1 := ENNReal.inv_two_add_inv_two
+  -- `a k = H(R qᵏ⁺¹)^{1/2}` satisfies `a 0 ≤ y 0` and `a (k + 1) ≤ a k + y (k + 1)`.
+  have ha0 : sqrtEntropy f P (R * q ^ (0 + 1)) ≤ y 0 := by
+    simpa [sqrtEntropy_eq_zero_of_canonicalDiam_le hR.le hD] using sqrtEntropy_le_add (hN 0)
+  have hsum := ENNReal.tsum_pow_mul_le_of_le_mul_add (b := fun k ↦ y (k + 1)) hQ
+    (a := fun k ↦ sqrtEntropy f P (R * q ^ (k + 1))) fun k ↦
+      (sqrtEntropy_le_add (hN (k + 1))).trans_eq (one_mul _).symm
+  have hy : y 0 + Q * ∑' n, Q ^ n * y (n + 1) = ∑' n, Q ^ n * y n := by
+    rw [tsum_eq_zero_add' (f := fun n ↦ Q ^ n * y n) CompleteLattice.summable, pow_zero, one_mul]
+    simp_rw [pow_succ', mul_assoc, ENNReal.tsum_mul_left]
   calc entropyIntegral f P ⊤
       ≤ ∑' n, ENNReal.ofReal (R * q ^ n) * sqrtEntropy f P (R * q ^ (n + 1)) :=
-        entropyIntegral_le_tsum (by linarith) hD
+        entropyIntegral_le_tsum hq hD
     _ = ENNReal.ofReal R * ∑' n, Q ^ n * sqrtEntropy f P (R * q ^ (n + 1)) := by
         simp_rw [hRq, mul_assoc, ENNReal.tsum_mul_left]
-    _ ≤ ENNReal.ofReal R * (2 * ∑' n, Q ^ n * y n) := by
+    _ ≤ ENNReal.ofReal R * ((1 - Q)⁻¹ * ∑' n, Q ^ n * y n) := by
+        rw [one_mul] at hsum
+        rw [← hy]
         gcongr
-        -- `a k = H(R qᵏ⁺¹)^{1/2}` satisfies `a 0 ≤ y 0` and `a (k + 1) ≤ a k + y (k + 1)`.
-        refine (ENNReal.tsum_pow_mul_le_of_le_add (y := y) Q ?_ fun k ↦
-          sqrtEntropy_le_add (hN _)).trans (mul_le_mul_left hinv _)
-        simpa [sqrtEntropy_eq_zero_of_canonicalDiam_le hR.le hD] using sqrtEntropy_le_add (hN 0)
-    _ = 2 * ∑' n, ENNReal.ofReal (R * q ^ n) * y n := by
+        exact hsum.trans (by gcongr)
+    _ = (1 - Q)⁻¹ * ∑' n, ENNReal.ofReal (R * q ^ n) * y n := by
         simp_rw [hRq, mul_assoc, ENNReal.tsum_mul_left]
         ring
+
+/-- The bound `TauCeti.entropyIntegral_le_inv_one_sub_mul_tsum` with the constant `2`, for
+`q ≤ 1 / 2`. -/
+theorem entropyIntegral_le_two_mul_tsum {R q : ℝ} (hq : q ≤ 2⁻¹)
+    (hD : canonicalDiam f P ≤ ENNReal.ofReal R) {m : ℕ → ℕ}
+    (hN : ∀ n, canonicalCoveringNumber f P (R * q ^ (n + 1)) ≤
+      canonicalCoveringNumber f P (R * q ^ n) * m n) :
+    entropyIntegral f P ⊤ ≤
+      2 * ∑' n, ENNReal.ofReal (R * q ^ n) * ENNReal.ofReal √(Real.log (m n)) := by
+  refine (entropyIntegral_le_inv_one_sub_mul_tsum (by linarith) hD hN).trans
+    (mul_le_mul_left ?_ _)
+  rw [ENNReal.inv_le_iff_inv_le, ← ENNReal.one_sub_inv_two]
+  refine tsub_le_tsub_left ((ENNReal.ofReal_le_ofReal hq).trans_eq ?_) 1
+  rw [ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
 
 end TauCeti

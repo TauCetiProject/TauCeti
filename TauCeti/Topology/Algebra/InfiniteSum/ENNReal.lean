@@ -134,7 +134,7 @@ infinite.
   over the finite sets `B ∋ i, j`, then `∑_j c j ≤ ∑_{B ∋ i} (|B| - 1) e B`.
 * `ENNReal.tsum_pow_mul_le_of_le_mul_add`: summing a decay `aₖ₊₁ ≤ q (aₖ + bₖ)` against the
   weights `Mᵏ`, with `q M < 1`.
-* `ENNReal.tsum_le_two_mul_of_add_le`: if `xₙ + uₙ₊₂ ≤ uₙ` and `u ≤ S`, then `∑ₙ xₙ ≤ 2 S`.
+* `ENNReal.tsum_le_add_of_add_le`: if `xₙ + uₙ₊₂ ≤ uₙ` for every `n`, then `∑ₙ xₙ ≤ u₀ + u₁`.
 * `ENNReal.add_tsum_sub_eq_of_antitone`: the decrements of an antitone sequence `b : ℕ → ℝ≥0∞`,
   together with its limit `L`, add up to `b 0`.
 * `ENNReal.add_tsum_sub_eq_of_monotone`: the increments of a monotone sequence `a : ℤ → ℝ≥0∞`
@@ -143,8 +143,6 @@ infinite.
   `1, …, n` sum to at most its sum over all integers up to `n`.
 * `ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul`: summation by parts for tails,
   `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
-* `ENNReal.tsum_pow_mul_le_of_le_add`: if `a₀ ≤ y₀` and `aₖ₊₁ ≤ aₖ + yₖ₊₁`, then
-  `∑ₖ Mᵏ aₖ ≤ (1 - M)⁻¹ ∑ₖ Mᵏ yₖ`.
 * `ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal`: the Cauchy product formula.
 * `ENNReal.prod_tsum_eq_tsum_sum_piAntidiag`, `ENNReal.tsum_pow_eq_tsum_sum_piAntidiag`: the
   Cauchy product of finitely many series, and the power of a single series, grouped by the total
@@ -718,12 +716,12 @@ theorem ENNReal.tsum_pow_mul_le_of_le_mul_add {a b : ℕ → ℝ≥0∞} {q M : 
     _ = a 0 + q * M * ∑' k, M ^ k * b k + q * M * ∑ k ∈ Finset.range (K + 1), M ^ k * a k := by
         ring
 
-/-- **Two interleaved telescoping sums.** If `x n + u (n + 2) ≤ u n` and `u ≤ S` everywhere, then
-`∑ₙ xₙ ≤ 2 S`. -/
-theorem ENNReal.tsum_le_two_mul_of_add_le {x u : ℕ → ℝ≥0∞} {S : ℝ≥0∞} (hu : ∀ n, u n ≤ S)
-    (h : ∀ n, x n + u (n + 2) ≤ u n) : ∑' n, x n ≤ 2 * S := by
+/-- **Two interleaved telescoping sums.** If `x n + u (n + 2) ≤ u n` for every `n`, then
+`∑ₙ xₙ ≤ u₀ + u₁`. -/
+theorem ENNReal.tsum_le_add_of_add_le {x u : ℕ → ℝ≥0∞} (h : ∀ n, x n + u (n + 2) ≤ u n) :
+    ∑' n, x n ≤ u 0 + u 1 := by
   -- The even and the odd terms each telescope.
-  have hpart (j : ℕ) : ∑' k, x (2 * k + j) ≤ S := by
+  have hpart (j : ℕ) : ∑' k, x (2 * k + j) ≤ u j := by
     refine ENNReal.tsum_le_of_sum_range_le fun K ↦ ?_
     have hK : ∑ k ∈ Finset.range K, x (2 * k + j) + u (2 * K + j) ≤ u j := by
       induction K with
@@ -733,8 +731,8 @@ theorem ENNReal.tsum_le_two_mul_of_add_le {x u : ℕ → ℝ≥0∞} {S : ℝ≥
         rw [show 2 * K + j + 2 = 2 * (K + 1) + j by ring] at hstep
         rw [Finset.sum_range_succ, add_assoc]
         exact (add_le_add le_rfl hstep).trans ih
-    exact (le_self_add.trans hK).trans (hu j)
-  rw [← tsum_even_add_odd CompleteLattice.summable CompleteLattice.summable, two_mul]
+    exact le_self_add.trans hK
+  rw [← tsum_even_add_odd CompleteLattice.summable CompleteLattice.summable]
   exact add_le_add (by simpa using hpart 0) (hpart 1)
 
 /-- **Telescoping series.** If `b : ℕ → ℝ≥0∞` is antitone and tends to `L`, then `L` together with
@@ -799,25 +797,6 @@ theorem ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul (u a : ℕ → ℝ≥0�
     simp only [Finset.mem_range, not_lt] at hn
     exact ite_eq_right (by omega), Finset.sum_mul]
   exact Finset.sum_congr rfl fun n hn ↦ by simp [Nat.lt_succ_iff.1 (Finset.mem_range.1 hn)]
-
-/-- **Summation by parts against a geometric weight.** If `a 0 ≤ y 0` and
-`a (k + 1) ≤ a k + y (k + 1)` for every `k`, then `∑ₖ Mᵏ aₖ ≤ (1 - M)⁻¹ ∑ₖ Mᵏ yₖ`. -/
-theorem ENNReal.tsum_pow_mul_le_of_le_add {a y : ℕ → ℝ≥0∞} (M : ℝ≥0∞) (h0 : a 0 ≤ y 0)
-    (hstep : ∀ k, a (k + 1) ≤ a k + y (k + 1)) :
-    ∑' k, M ^ k * a k ≤ (1 - M)⁻¹ * ∑' k, M ^ k * y k := by
-  have ha (k : ℕ) : a k ≤ ∑ n ∈ Finset.range (k + 1), y n := by
-    induction k with
-    | zero => simpa using h0
-    | succ k ih =>
-      rw [Finset.sum_range_succ]
-      exact (hstep k).trans (by gcongr)
-  calc ∑' k, M ^ k * a k ≤ ∑' k, (∑ n ∈ Finset.range (k + 1), y n) * M ^ k :=
-        tsum_le_tsum fun k ↦ by rw [mul_comm]; gcongr; exact ha k
-    _ = ∑' n, y n * ∑' k, M ^ (n + k) :=
-        (ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul y (M ^ ·)).symm
-    _ = (1 - M)⁻¹ * ∑' k, M ^ k * y k := by
-        simp_rw [pow_add, ENNReal.tsum_mul_left, ENNReal.tsum_geometric, ← ENNReal.tsum_mul_left]
-        exact tsum_congr fun k ↦ by ring
 
 /-- **The Cauchy product formula in `ℝ≥0∞`**, without summability hypotheses. Mathlib's
 `Summable.tsum_mul_tsum_eq_tsum_sum_antidiagonal` does not apply, since multiplication is not

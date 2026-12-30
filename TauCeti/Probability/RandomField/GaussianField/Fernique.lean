@@ -199,8 +199,8 @@ private lemma tsum_ofReal_le_two_mul_iSup (hf : IsGaussianProcess f P) (h0 : ∀
     ∑' n, ENNReal.ofReal (r (n + 1) * √(Real.log (C n).card) / 312) ≤ 2 *
       ⨆ (F : Finset G) (hF : F.Nonempty), ENNReal.ofReal (∫ ω, F.sup' hF (fun t ↦ f t ω) ∂P) := by
   -- With `ψ` as in `ballSup`, `r (n + 1) √(log |C n|) / 312 + ψ(2 r (n + 2)) ≤ ψ(2 r n)`.
-  refine ENNReal.tsum_le_two_mul_of_add_le (u := fun n ↦ ballSup f P (2 * r n))
-    (fun n ↦ ballSup_le (2 * r n)) fun n ↦ ?_
+  refine (ENNReal.tsum_le_add_of_add_le (u := fun n ↦ ballSup f P (2 * r n)) fun n ↦ ?_).trans
+    ((add_le_add (ballSup_le _) (ballSup_le _)).trans_eq (two_mul _).symm)
   have h := ofReal_add_ballSup_le hf h0 hstat (hC n) (hCR n)
     (fun s hs u hu hsu ↦ (hCsep n s hs u hu hsu).le) (ρ := 2 * r (n + 2))
     (mul_nonneg zero_le_two (hr _).le) (by rw [hrsucc (n + 1)]; linarith)
