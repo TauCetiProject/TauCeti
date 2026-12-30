@@ -106,6 +106,7 @@ theorem isGFinite_of_commute {H : Type*} [Monoid H] {σ : Representation k H V}
   have := hP.finiteDimensional_of_finiteDimensional W.toRepresentation
   -- `σ a` restricts to an intertwining map from the span `W` of the `ρ`-orbit of `v` to `P`.
   let s (a : H) : IntertwiningMap ρ ρ := ⟨σ a, fun g ↦ (hc g a).symm⟩
+  have hs (a : H) (w : V) : s a w = σ a w := congrFun (IntertwiningMap.coe_mk ..) w
   have hW (a : H) (w : W.toSubmodule) : (s a).comp W.subtype w ∈ P.toSubmodule := by
     simpa using Subrepresentation.mem_comap.1 <| cyclicSubrepresentation_le_iff.2
       (Subrepresentation.mem_comap.2 (h a) : v ∈ P.comap (s a)) w.property
@@ -116,7 +117,7 @@ theorem isGFinite_of_commute {H : Type*} [Monoid H] {σ : Representation k H V}
     (P.toSubmodule.subtype ∘ₗ
       LinearMap.applyₗ (⟨v, mem_cyclicSubrepresentation_self v⟩ : W.toSubmodule) ∘ₗ
         IntertwiningMap.toLinearMapl W.toRepresentation P.toRepresentation) fun a ↦ ?_
-  simpa [T] using congrFun (IntertwiningMap.coe_mk ρ ρ (σ a) fun g ↦ (hc g a).symm).symm v
+  simp [T, hs]
 
 /-- **Quotients of a semisimple representation with finite multiplicities.** The target of a
 surjective intertwining map from a semisimple representation with finite multiplicities has finite

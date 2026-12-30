@@ -84,9 +84,12 @@ theorem isCenterFinite_apply {K : Type*} [Group K] {Ad : Representation k K 𝔤
     simpa only [funext (Ad.toLieHom_apply a)] using Ad.apply_bijective a
   refine hv.map_of_intertwining (M.ρ a) (Subalgebra.centerCongr (mapEquiv k e)).surjective
     fun z ↦ ?_
-  rw [centralAction_apply, centralAction_apply, map_representation]
-  exact congrArg (fun u ↦ representation k 𝔤 V u (M.ρ a v))
-    (DFunLike.congr_fun (mapEquiv_toAlgHom k e) (z : UniversalEnvelopingAlgebra k 𝔤)).symm
+  have he : e.toLieHom = Ad.toLieHom a := rfl
+  have hz : (Subalgebra.centerCongr (mapEquiv k e) z : UniversalEnvelopingAlgebra k 𝔤) =
+      map k (Ad.toLieHom a) z := by
+    rw [← he, ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
+    exact Subalgebra.centerCongr_apply_coe _ z
+  rw [centralAction_apply, centralAction_apply, map_representation, hz]
 
 /-- **An irreducible admissible `(𝔤, K)`-module has an infinitesimal character** when the algebra
 endomorphisms of `U(𝔤)` induced by `Ad(K)` fix the centre `Z(U(𝔤))` pointwise. The centre then

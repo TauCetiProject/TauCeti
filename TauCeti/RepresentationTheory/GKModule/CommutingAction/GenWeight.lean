@@ -92,7 +92,7 @@ theorem map_mem_genWeightSubmodule {C' : CommutingAction N H} {f : M.Hom N}
 /-- The generalized eigenspaces of a commuting action for distinct characters are independent. -/
 theorem iSupIndep_genWeightSubmodule (C : CommutingAction M H) :
     iSupIndep fun χ : H →* k ↦ (C.genWeightSubmodule χ).toLieSubmodule.toSubmodule :=
-  Representation.iSupIndep_iInf_maxGenEigenspace C.ρ
+  (iSupIndep.iInf _ fun h ↦ End.independent_maxGenEigenspace (C.ρ h)).comp DFunLike.coe_injective
 
 variable [IsAlgClosed k]
 
@@ -108,6 +108,7 @@ theorem isInternal_genWeightSubmodule [DecidableEq (H →* k)]
     ⟨C.iSupIndep_genWeightSubmodule, ?_⟩
   simpa only [top_inf_eq, toSubmodule_genWeightSubmodule] using
     iSup_inf_iInf_maxGenEigenspace_eq_of_isGFinite hcomm (p := ⊤)
-      (fun _ _ _ ↦ Submodule.mem_top) fun v _ ↦ hfin v
+      (fun _ _ _ ↦ Submodule.mem_top) (fun v _ ↦ hfin v)
+      fun h v _ ↦ (hfin v).mem_iSup_maxGenEigenspace h
 
 end TauCeti.GKModule.CommutingAction

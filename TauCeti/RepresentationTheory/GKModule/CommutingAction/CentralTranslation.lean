@@ -37,10 +37,12 @@ centre, which acts at infinity too, so it need not act through `G`.
 
 ## Main statements
 
+* `TauCeti.GKModule.CommutingAction.map_centralAction`: a commuting action commutes with
+  `Z(U(𝔤))`.
 * `TauCeti.GKModule.CommutingAction.isGFinite_of_isCenterFinite`: the translates of one vector under
   a commuting action span a finite-dimensional space.
-* `TauCeti.GKModule.CommutingAction.isGFinite_of_isSmooth`: the same for all vectors, when the
-  action of `G` is smooth and every vector is finite under `Z(U(𝔤))`.
+* `TauCeti.GKModule.CommutingAction.isGFinite_of_isSmooth`: the same for every vector finite
+  under `Z(U(𝔤))`, when the action of `G` is smooth.
 
 ## References
 
@@ -61,6 +63,13 @@ local notation "Z" => Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)
 
 variable [Group K] {Ad : Representation k K 𝔤} [IsLieAction Ad] {M : GKModule Ad V}
   {G H : Type*} [Group G] [Monoid H] {A : CommutingAction M G} {C : CommutingAction M H}
+
+/-- An action commuting with `𝔤` and `K` commutes with the centre of `U(𝔤)`. -/
+theorem map_centralAction (C : CommutingAction M H) (h : H) (z : Z) (v : V) :
+    C.ρ h (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (C.ρ h v) := by
+  let f : V →ₗ⁅k,𝔤⁆ V := { C.ρ h with map_lie' := C.map_lie h _ _ }
+  have hf (w : V) : f w = C.ρ h w := congrFun (LieModuleHom.coe_mk ..) w
+  rw [← hf, ← hf, UniversalEnvelopingAlgebra.map_centralAction]
 
 /-- **Finiteness of central translations.** Let `C` be an action on a `(𝔤, K)`-module that commutes
 with the action `A` of `G`. Let `v` be fixed by the subgroup `J` of `G` and killed by an ideal of
@@ -94,24 +103,20 @@ theorem isGFinite_of_isCenterFinite {J : Subgroup G} (hc : ∀ h g, Commute (C.�
   · rw [← C.map_ρ]
     refine (DFunLike.congr_fun (hc h g) (M.ρ a v)).symm.trans (congrArg (C.ρ h) ?_)
     exact A.mem_invariants.1 ((A.invariants J).apply_mem a hJ) g
-  · rw [← C.map_ρ]
-    let f : V →ₗ⁅k,𝔤⁆ V := { C.ρ h with map_lie' := C.map_lie h _ _ }
-    exact (map_centralAction f z (M.ρ a v)).symm.trans <|
-      (congrArg f (hIv z hz _ (Submodule.subset_span ⟨a, rfl⟩))).trans (map_zero f)
+  · rw [← C.map_ρ, ← C.map_centralAction, hIv z hz _ (Submodule.subset_span ⟨a, rfl⟩), map_zero]
 
-/-- **Finiteness of central translations** for a smooth action of a locally profinite group `G`, on
-a module in which every vector is finite under `Z(U(𝔤))`: if the vectors of each compact open level
-killed by each ideal of finite codimension have finite multiplicities for `K`, then every vector has
-finite-dimensional span under every action commuting with `𝔤`, `K` and `G`. -/
+/-- **Finiteness of central translations** for a smooth action of a locally profinite group `G`: if
+the vectors of each compact open level killed by each ideal of finite codimension have finite
+multiplicities for `K`, then the translates of every vector that is finite under `Z(U(𝔤))` span a
+finite-dimensional space, for every action commuting with `𝔤`, `K` and `G`. -/
 theorem isGFinite_of_isSmooth [TopologicalSpace G] [NonarchimedeanGroup G]
     [WeaklyLocallyCompactSpace G] [A.ρ.IsSmooth] (hc : ∀ h g, Commute (C.ρ h) (A.ρ g))
     (hfin : ∀ J : OpenSubgroup G, IsCompact (J : Set G) → ∀ I : Ideal Z,
       Module.Finite k (Z ⧸ I) → ∀ P : Subrepresentation M.ρ,
         (∀ w ∈ P, w ∈ A.invariants J.toSubgroup ∧ ∀ z ∈ I, centralAction k 𝔤 V z w = 0) →
           HasFiniteMultiplicities P.toRepresentation)
-    (hv : ∀ v : V, IsCenterFinite k 𝔤 v) (v : V) : C.ρ.IsGFinite v := by
+    {v : V} (hv : IsCenterFinite k 𝔤 v) : C.ρ.IsGFinite v := by
   obtain ⟨J, hJ, hJv⟩ := isSmooth_iff_exists_isCompact_openSubgroup.1 ‹A.ρ.IsSmooth› v
-  exact isGFinite_of_isCenterFinite hc (hfin J hJ) (A.mem_invariants.2 fun g ↦ hJv g.property)
-    (hv v)
+  exact isGFinite_of_isCenterFinite hc (hfin J hJ) (A.mem_invariants.2 fun g ↦ hJv g.property) hv
 
 end TauCeti.GKModule.CommutingAction

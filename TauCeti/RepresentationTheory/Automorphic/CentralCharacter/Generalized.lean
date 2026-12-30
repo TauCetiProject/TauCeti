@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter
 public import TauCeti.RepresentationTheory.GFinite
+import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointGenEigenspace
@@ -126,9 +127,10 @@ protected theorem mul (hf : HasGeneralizedCentralCharacter Z χ f)
     (hf' : HasGeneralizedCentralCharacter Z χ' f') :
     HasGeneralizedCentralCharacter Z (χ * χ') (f * f') := fun z ↦ by
   -- Right translation by `z` is an algebra endomorphism `T` of the functions on `G`.
-  let T : (G → k) →ₐ[k] (G → k) := AlgHom.pi fun g ↦ Pi.evalAlgHom k (fun _ : G ↦ k) (g * z)
-  have hT : T.toLinearMap = Representation.rightRegular k G k z :=
-    LinearMap.ext fun φ ↦ funext fun g ↦ (Representation.rightRegular_apply (z : G) φ g).symm
+  let T := TauCeti.AlgHom.funLeft k (fun _ : G ↦ k) (· * (z : G))
+  have hT : T.toLinearMap = Representation.rightRegular k G k z := by
+    ext φ g
+    rw [AlgHom.toLinearMap_apply, TauCeti.AlgHom.funLeft_apply, Representation.rightRegular_apply]
   have h := T.mul_mem_maxGenEigenspace (a := χ z) (b := χ' z) (x := f) (y := f')
   rw [hT] at h
   exact (End.mem_maxGenEigenspace _ _ _).1 <|
@@ -219,10 +221,10 @@ theorem iSupIndep_generalizedCentralCharacterSubmodule (Z : Subgroup G) :
   · exact fun _ ↦ disjoint_of_subsingleton
   have := NoZeroDivisors.to_isDomain k
   simp only [generalizedCentralCharacterSubmodule_eq_iInf_maxGenEigenspace]
-  exact (Representation.iSupIndep_iInf_maxGenEigenspace
-    ((Representation.rightRegular k G k).comp Z.subtype)).comp
-    (f := fun χ : Z →* kˣ ↦ (Units.coeHom k).comp χ) fun χ χ' h ↦
-      MonoidHom.ext fun z ↦ Units.ext (DFunLike.congr_fun h z)
+  exact (iSupIndep.iInf _ fun z : Z ↦
+    End.independent_maxGenEigenspace (Representation.rightRegular k G k z)).comp
+      (f := fun (χ : Z →* kˣ) z ↦ (χ z : k)) fun _ _ h ↦
+        MonoidHom.ext fun z ↦ Units.ext (congrFun h z)
 
 end NoZeroDivisors
 
@@ -240,11 +242,14 @@ theorem iSup_inf_generalizedCentralCharacterSubmodule_eq [IsAlgClosed k] [IsMulC
     (hfin : ∀ f ∈ p,
       Representation.IsGFinite ((Representation.rightRegular k G k).comp Z.subtype) f) :
     ⨆ χ : Z →* kˣ, p ⊓ generalizedCentralCharacterSubmodule Z χ = p := by
-  simp only [generalizedCentralCharacterSubmodule_eq_iInf_maxGenEigenspace]
-  rw [← (MonoidHom.toHomUnitsMulEquiv (G := Z) (M := k)).toEquiv.iSup_comp]
-  exact Representation.iSup_inf_iInf_maxGenEigenspace_eq_of_isGFinite
+  have h := Representation.iSup_inf_iInf_maxGenEigenspace_eq_of_isGFinite
     (ρ := (Representation.rightRegular k G k).comp Z.subtype)
     (fun z z' ↦ (show Commute z z' from mul_comm' z z').map _) hp hfin
+    fun z φ hφ ↦ (hfin φ hφ).mem_iSup_maxGenEigenspace z
+  rw [← (MonoidHom.toHomUnitsMulEquiv (G := Z) (M := k)).symm.toEquiv.iSup_comp] at h
+  simpa only [generalizedCentralCharacterSubmodule_eq_iInf_maxGenEigenspace,
+    MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MonoidHom.toHomUnitsMulEquiv_symm_apply,
+    MonoidHom.comp_apply, Units.coeHom_apply, Subgroup.subtype_apply] using h
 
 /-- **Decomposition of a function by generalized central characters.** Let `Z` be commutative and
 `k` algebraically closed. If the right translates of `f` by `Z` span a finite-dimensional space,
