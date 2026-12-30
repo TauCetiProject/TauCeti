@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Map
 public import TauCeti.Analysis.CStarAlgebra.Module.Category.FiniteProjective.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Category.ScalarChange
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.ScalarExtension
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Forgetting the metric commutes with extension of scalars
@@ -64,8 +65,10 @@ theorem isFG_le_inverseImage_extendScalars :
 restriction of `TauCeti.HilbertModuleCat.extendScalars`. It is exposed for the same reason. -/
 @[expose]
 def extendScalarsFG : (isFG.{v} B).FullSubcategory ⥤ (isFG.{max v u₂} C).FullSubcategory :=
-  (isFG C).lift ((isFG B).ι ⋙ extendScalars f)
-    fun X ↦ isFG_le_inverseImage_extendScalars f X.obj X.property
+  -- The stated type of the proof lets instance search find the instances of `ObjectProperty.lift`.
+  (isFG C).lift ((isFG B).ι ⋙ extendScalars f) fun X ↦
+    show isFG C (((isFG B).ι ⋙ extendScalars f).obj X) from
+      isFG_le_inverseImage_extendScalars f X.obj X.property
 
 @[simp]
 theorem extendScalarsFG_obj_obj (X : (isFG.{v} B).FullSubcategory) :
@@ -77,14 +80,17 @@ theorem extendScalarsFG_map_hom {X Y : (isFG.{v} B).FullSubcategory} (T : X ⟶ 
     ((extendScalarsFG f).map T).hom = (extendScalars f).map T.hom :=
   (rfl)
 
-instance : (extendScalarsFG.{v} f).Additive where
-  map_add := ObjectProperty.hom_ext _ (extendScalars f).map_add
+instance : (extendScalarsFG.{v} f).Additive := by
+  unfold extendScalarsFG
+  infer_instance
 
-instance : (extendScalarsFG.{v} f).Linear ℂ where
-  map_smul T c := ObjectProperty.hom_ext _ ((extendScalars f).map_smul c T.hom)
+instance : (extendScalarsFG.{v} f).Linear ℂ := by
+  unfold extendScalarsFG
+  infer_instance
 
-instance : (extendScalarsFG.{v} f).PreservesDagger where
-  map_dagger T := ObjectProperty.hom_ext _ ((extendScalars f).map_dagger T.hom)
+instance : (extendScalarsFG.{v} f).PreservesDagger := by
+  unfold extendScalarsFG
+  infer_instance
 
 end ExtendScalars
 
