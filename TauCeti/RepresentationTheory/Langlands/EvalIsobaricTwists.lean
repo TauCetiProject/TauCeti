@@ -57,6 +57,13 @@ theorem evalIsobaricTwists_add (e : α → ℂ) (r : ℂ) (s t : Multiset (α ×
     evalIsobaricTwists e r (s + t) = evalIsobaricTwists e r s + evalIsobaricTwists e r t := by
   simp [evalIsobaricTwists_def]
 
+/-- Repeating a direct sum `m` times repeats its spectrum `m` times. -/
+@[simp]
+theorem evalIsobaricTwists_nsmul (e : α → ℂ) (r : ℂ) (m : ℕ) (s : Multiset (α × ℕ)) :
+    evalIsobaricTwists e r (m • s) = m • evalIsobaricTwists e r s :=
+  map_nsmul (⟨⟨evalIsobaricTwists e r, evalIsobaricTwists_zero e r⟩,
+    evalIsobaricTwists_add e r⟩ : Multiset (α × ℕ) →+ Multiset ℂ) m s
+
 /-- Inserting a block adds its eigenvalues to the spectrum. -/
 @[simp]
 theorem evalIsobaricTwists_cons (e : α → ℂ) (r : ℂ) (p : α × ℕ)

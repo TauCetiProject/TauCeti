@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.RepresentationTheory.Langlands.FrobeniusSatake
 
 /-!
@@ -23,6 +24,9 @@ At a prime of norm `q` its twists have weights `(√q)^(n - 2j)` for `0 ≤ j �
 We use arithmetic Frobenius, so a uniformizer contributes the value of the Galois
 character on Frobenius itself. The comparison in `heckeSatake_map_ofArtin` transfers
 recovery to `eq_of_eventually_characterSatake_eq` without ordering the local spectra.
+
+The block `(μ, n)` has the same spectra as the sum of the characters `μ ‖·‖ ^ (n / 2 - j)` for
+`0 ≤ j ≤ n` (`heckeSatake_singleton_eq_heckeSatake_map_normPow`).
 -/
 
 public noncomputable section
@@ -36,6 +40,26 @@ open scoped _root_.NumberField
 variable {K : Type} [Field K] [NumberField K]
 
 variable {L : Type} [Field L] [NumberField L] [Algebra K L] [IsAbelianGalois K L]
+
+/-- At a place where a Hecke character `μ` is unramified, its component takes the same value at
+every uniformizer, namely the value of `μ` on the prime idele class. -/
+theorem GlobalNumberFields.HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass
+    {μ : HeckeCharacter K} {v : HeightOneSpectrum (𝓞 K)} (hv : μ.conductorExponent v = 0)
+    {π : (v.adicCompletion K)ˣ} (hπ : Valued.v (π : v.adicCompletion K) = WithZero.exp (-1)) :
+    μ.finiteComponent v π = μ (primeIdeleClass K v) := by
+  obtain ⟨π', hπ', h⟩ := exists_isUniformizer_primeIdeleClass_eq K v
+  rw [h, ← finiteComponent_apply]
+  exact μ.finiteComponent_eq_of_valued_eq hv
+    (hπ.trans (v.isUniformizer_iff_valued_eq_exp_neg_one.1 hπ').symm)
+
+/-- The norm power `‖·‖ ^ s` takes the value `N(v) ^ (-s)` on the prime idele class at `v`. -/
+theorem GlobalNumberFields.HeckeCharacter.coe_normPow_primeIdeleClass (s : ℂ)
+    (v : HeightOneSpectrum (𝓞 K)) :
+    (HeckeCharacter.normPow K s (primeIdeleClass K v) : ℂ) = (v.asIdeal.absNorm : ℂ) ^ (-s) := by
+  obtain ⟨π, hπ, h⟩ := exists_isUniformizer_primeIdeleClass_eq K v
+  rw [h, ← finiteComponent_apply]
+  exact coe_finiteComponent_normPow_of_valued_eq_exp_neg_one s v
+    (v.isUniformizer_iff_valued_eq_exp_neg_one.1 hπ)
 
 namespace Langlands
 
@@ -79,6 +103,14 @@ theorem heckeSatake_add (v : HeightOneSpectrum (𝓞 K))
   evalIsobaricTwists_add (fun χ : HeckeCharacter K => (χ (primeIdeleClass K v) : ℂ))
     (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) s t
 
+/-- Repeating a parameter `m` times repeats its spectrum `m` times. -/
+@[simp]
+theorem heckeSatake_nsmul (v : HeightOneSpectrum (𝓞 K)) (m : ℕ)
+    (s : Multiset (HeckeCharacter K × ℕ)) :
+    heckeSatake v (m • s) = m • heckeSatake v s :=
+  evalIsobaricTwists_nsmul (fun χ : HeckeCharacter K => (χ (primeIdeleClass K v) : ℂ))
+    (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) m s
+
 /-- A single block contributes its character value times each weight. -/
 @[simp]
 theorem heckeSatake_singleton (v : HeightOneSpectrum (𝓞 K))
@@ -106,6 +138,34 @@ evaluated at the prime idele class. -/
 theorem heckeSatake_degree_one (v : HeightOneSpectrum (𝓞 K)) (χ : HeckeCharacter K) :
     heckeSatake v {(χ, 0)} = {(χ (primeIdeleClass K v) : ℂ)} := by
   simp [heckeSatake_def, twistString_def, range_succ]
+
+/-- The spectrum of a sum of Hecke characters consists of their values on the prime idele class. -/
+@[simp]
+theorem heckeSatake_map_degree_one (v : HeightOneSpectrum (𝓞 K))
+    (s : Multiset (HeckeCharacter K)) :
+    heckeSatake v (s.map fun χ ↦ (χ, 0)) = s.map fun χ ↦ (χ (primeIdeleClass K v) : ℂ) := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons χ s ih =>
+    rw [map_cons, map_cons, ← singleton_add, heckeSatake_add, heckeSatake_degree_one, ih,
+      singleton_add]
+
+/-- **A block has the spectra of an isobaric sum of Hecke characters.** At every finite place the
+block `(μ, n)` has the eigenvalues of the sum of the characters `μ ‖·‖ ^ (-k / 2)`, for `k` in the
+twist string `n, n - 2, …, -n`. For `n = 1` these are `μ ‖·‖ ^ (-1 / 2)` and `μ ‖·‖ ^ (1 / 2)`. -/
+theorem heckeSatake_singleton_eq_heckeSatake_map_normPow (v : HeightOneSpectrum (𝓞 K))
+    (μ : HeckeCharacter K) (n : ℕ) :
+    heckeSatake v {(μ, n)} = heckeSatake v
+      (((twistString n).map fun k : ℤ ↦ μ * HeckeCharacter.normPow K (-(k / 2))).map
+        fun χ ↦ (χ, 0)) := by
+  rw [heckeSatake_map_degree_one, heckeSatake_singleton, Multiset.map_map]
+  refine map_congr rfl fun k _ ↦ ?_
+  rw [Function.comp_apply, mul_apply, Units.val_mul,
+    HeckeCharacter.coe_normPow_primeIdeleClass, neg_neg, Real.sqrt_eq_rpow,
+    Complex.ofReal_cpow (Nat.cast_nonneg _), Complex.ofReal_natCast, ← Complex.cpow_mul_int]
+  congr 2
+  push_cast
+  ring
 
 /-- At an unramified prime, the eigenvalues of the Artin pullbacks are computed by
 evaluating the original characters at Frobenius. -/
