@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
+public import TauCeti.Algebra.Homology.CochainComplex.Plus.Functor
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.Injective
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.ShortExact
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Basic
@@ -56,29 +57,6 @@ namespace CategoryTheory.ShortComplex
 
 variable (S : ShortComplex (C ⥤ D)) [S.X₁.Additive] [S.X₂.Additive] [S.X₃.Additive]
 
-/-- For a complex `F₁ ⟶ F₂ ⟶ F₃` of additive functors, the complex `F₁(K) ⟶ F₂(K) ⟶ F₃(K)` of
-bounded below complexes, as a functor of the bounded below complex `K`. -/
-@[expose, simps]
-def mapCochainComplexPlus : CochainComplex.Plus C ⥤ ShortComplex (CochainComplex.Plus D) where
-  obj K := .mk (S.f.mapCochainComplexPlus.app K) (S.g.mapCochainComplexPlus.app K) (by
-    ext n
-    exact congr_app S.zero (K.obj.X n))
-  map φ :=
-    { τ₁ := S.X₁.mapCochainComplexPlus.map φ
-      τ₂ := S.X₂.mapCochainComplexPlus.map φ
-      τ₃ := S.X₃.mapCochainComplexPlus.map φ
-      comm₁₂ := S.f.mapCochainComplexPlus.naturality φ
-      comm₂₃ := S.g.mapCochainComplexPlus.naturality φ }
-
-variable {S} in
-/-- If `0 ⟶ F₁(Kⁿ) ⟶ F₂(Kⁿ) ⟶ F₃(Kⁿ) ⟶ 0` is exact for every term `Kⁿ` of a bounded below complex
-`K`, then `0 ⟶ F₁(K) ⟶ F₂(K) ⟶ F₃(K) ⟶ 0` is an exact sequence of complexes. -/
-lemma shortExact_mapCochainComplexPlus_obj {K : CochainComplex.Plus C}
-    (hK : ∀ n, (S.map ((evaluation C D).obj (K.obj.X n))).ShortExact) :
-    ((S.mapCochainComplexPlus.obj K).map (CochainComplex.Plus.ι D)).ShortExact :=
-  -- in degree `n` the two short complexes agree by definition
-  HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦ hK n
-
 section Complex
 
 variable [HasDerivedCategory D]
@@ -121,18 +99,22 @@ lemma mapCochainComplexPlusδ_naturality_functor {S' : ShortComplex (C ⥤ D)} [
     S.mapCochainComplexPlusδ K hK ≫ (DerivedCategory.Plus.Q.map
         ((NatTrans.mapCochainComplexPlus φ.τ₁).app K))⟦(1 : ℤ)⟧' =
       DerivedCategory.Plus.Q.map ((NatTrans.mapCochainComplexPlus φ.τ₃).app K) ≫
-        S'.mapCochainComplexPlusδ K hK' :=
+        S'.mapCochainComplexPlusδ K hK' := by
+  have h₁₂ : (NatTrans.mapCochainComplexPlus φ.τ₁).app K ≫ S'.f.mapCochainComplexPlus.app K =
+      S.f.mapCochainComplexPlus.app K ≫ (NatTrans.mapCochainComplexPlus φ.τ₂).app K := by
+    rw [← NatTrans.comp_app, ← NatTrans.comp_app, ← NatTrans.mapCochainComplexPlus_comp,
+      ← NatTrans.mapCochainComplexPlus_comp, φ.comm₁₂]
+  have h₂₃ : (NatTrans.mapCochainComplexPlus φ.τ₂).app K ≫ S'.g.mapCochainComplexPlus.app K =
+      S.g.mapCochainComplexPlus.app K ≫ (NatTrans.mapCochainComplexPlus φ.τ₃).app K := by
+    rw [← NatTrans.comp_app, ← NatTrans.comp_app, ← NatTrans.mapCochainComplexPlus_comp,
+      ← NatTrans.mapCochainComplexPlus_comp, φ.comm₂₃]
   let ψ : S.mapCochainComplexPlus.obj K ⟶ S'.mapCochainComplexPlus.obj K :=
     { τ₁ := (NatTrans.mapCochainComplexPlus φ.τ₁).app K
       τ₂ := (NatTrans.mapCochainComplexPlus φ.τ₂).app K
       τ₃ := (NatTrans.mapCochainComplexPlus φ.τ₃).app K
-      comm₁₂ := by
-        ext n
-        exact congr_app φ.comm₁₂ (K.obj.X n)
-      comm₂₃ := by
-        ext n
-        exact congr_app φ.comm₂₃ (K.obj.X n) }
-  DerivedCategory.Plus.triangleOfSESδ_naturality (shortExact_mapCochainComplexPlus_obj hK)
+      comm₁₂ := h₁₂
+      comm₂₃ := h₂₃ }
+  exact DerivedCategory.Plus.triangleOfSESδ_naturality (shortExact_mapCochainComplexPlus_obj hK)
     (shortExact_mapCochainComplexPlus_obj hK') ψ
 
 end Complex
@@ -147,7 +129,8 @@ private def injectiveδ :
       ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) ⋙
         S.X₁.rightDerivedFunctorPlus ⋙ shiftFunctor _ (1 : ℤ) where
   app K := inv (S.X₃.rightDerivedFunctorPlusUnit.app _) ≫
-    S.mapCochainComplexPlusδ _ (fun n ↦ hS _ (K.obj.X n).property) ≫
+    S.mapCochainComplexPlusδ _ (fun n ↦ hS _
+      (CochainComplex.Plus.injective_mapCochainComplexPlus_injectiveObjectι_obj_X K n)) ≫
     (S.X₁.rightDerivedFunctorPlusUnit.app _)⟦(1 : ℤ)⟧'
   naturality K L φ := by
     have h₃ := S.X₃.rightDerivedFunctorPlusUnit.naturality
@@ -157,8 +140,9 @@ private def injectiveδ :
     simp only [Functor.comp_map] at h₁ h₃ ⊢
     simp only [assoc, ← Functor.map_comp, ← h₁]
     rw [Functor.map_comp, S.mapCochainComplexPlusδ_naturality_assoc _
-      (fun n ↦ hS _ (L.obj.X n).property), IsIso.eq_inv_comp, ← reassoc_of% h₃,
-      IsIso.hom_inv_id_assoc]
+      (fun n ↦ hS _
+        (CochainComplex.Plus.injective_mapCochainComplexPlus_injectiveObjectι_obj_X L n)),
+      IsIso.eq_inv_comp, ← reassoc_of% h₃, IsIso.hom_inv_id_assoc]
 
 /-- The connecting transformation `RF₃ ⟶ RF₁⟦1⟧` of bounded below right derived functors, for a
 complex `F₁ ⟶ F₂ ⟶ F₃` of additive functors that is short exact on injective objects. It is
@@ -188,6 +172,8 @@ private lemma rightDerivedFunctorPlusδ_app_injectiveObject
         ((InjectiveObject.ι C).mapCochainComplexPlus.obj K)) = (S.injectiveδ hS).app K := by
   refine (Localization.liftNatTrans_app
     ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) _ _ _ _ _ _ K).trans ?_
+  -- both `Localization.Lifting.iso`s are `Iso.refl _` by the definition of
+  -- `rightDerivedFunctorPlusδ`, so the two outer factors are identity morphisms
   exact (id_comp _).trans (comp_id _)
 
 /-- On a bounded below complex `K` with injective terms, the connecting transformation
@@ -292,8 +278,8 @@ theorem rightDerivedFunctorPlusTriangle_distinguished (X : DerivedCategory.Plus 
     ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) X)
   let e : DerivedCategory.Plus.Q.obj K ≅ X := Functor.objObjPreimageIso
     ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) X
-  have hK (n : ℤ) : Injective (K.obj.X n) := (Functor.objPreimage
-    ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) X |>.obj.X n).property
+  have hK (n : ℤ) : Injective (K.obj.X n) :=
+    CochainComplex.Plus.injective_mapCochainComplexPlus_injectiveObjectι_obj_X _ n
   let u₁ := asIso (S.X₁.rightDerivedFunctorPlusUnit.app K)
   let u₂ := asIso (S.X₂.rightDerivedFunctorPlusUnit.app K)
   let u₃ := asIso (S.X₃.rightDerivedFunctorPlusUnit.app K)

@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Homology
+public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Corepresentable
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.ShortExact
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative.Sections
-import TauCeti.Algebra.Homology.Ext.Corepresentable
 
 /-!
 # Relative cohomology as a derived functor
@@ -34,7 +33,8 @@ The cohomology of `RΓ(V, U; F)` for a sheaf `F` is the relative cohomology `Ext
 ## Main declarations
 
 * `TauCeti.CategoryTheory.FreeSheafSections.relativeExtAddEquivRightDerived`: relative cohomology
-  is the classical right derived functor of `Γ(V, U; -)`;
+  is the classical right derived functor of `Γ(V, U; -)`, given in degree zero by
+  `TauCeti.CategoryTheory.FreeSheafSections.relativeExtAddEquivRightDerived_zero`;
 * `TauCeti.CategoryTheory.FreeSheafSections.homologyAddEquivRelativeExt`: the cohomology of
   `RΓ(V, U; F)` is relative cohomology.
 -/
@@ -66,6 +66,26 @@ def relativeExtAddEquivRightDerived (F : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
   (sectionsVanishingAlong J i).extAddEquivRightDerived
     (e.sectionsVanishingAlongCorepresentableBy i) F n
 
+/-- `relativeExtAddEquivRightDerived` is the comparison of `Ext` with the right derived functors of
+a corepresentable functor, for the universal property of `coker (Φ i)`. -/
+lemma relativeExtAddEquivRightDerived_def (F : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
+    e.relativeExtAddEquivRightDerived.{w'} i F n =
+      (sectionsVanishingAlong J i).extAddEquivRightDerived
+        (e.sectionsVanishingAlongCorepresentableBy i) F n :=
+  (rfl)
+
+/-- In degree zero, the identification of relative cohomology with a derived functor is the
+identification `relativeExtZeroEquiv` with `Γ(V, U; F)`, followed by the canonical map to the zeroth
+right derived functor. -/
+theorem relativeExtAddEquivRightDerived_zero (F : Sheaf J AddCommGrpCat.{w})
+    (x : RelativeExt.{w'} Φ i F 0) :
+    e.relativeExtAddEquivRightDerived i F 0 x =
+      (sectionsVanishingAlong J i).toRightDerivedZero.app F (e.relativeExtZeroEquiv F i x) := by
+  obtain ⟨s, rfl⟩ := (e.relativeExtZeroEquiv F i).symm.surjective x
+  rw [AddEquiv.apply_symm_apply, relativeExtZeroEquiv_symm_apply]
+  refine ((sectionsVanishingAlong J i).extAddEquivRightDerived_mk₀ _ _).trans ?_
+  rw [sectionsVanishingAlongCorepresentableBy_homEquiv_apply, AddEquiv.apply_symm_apply]
+
 /-- The identification of relative cohomology with a derived functor is natural in the coefficient
 sheaf. -/
 theorem relativeExtAddEquivRightDerived_comp_mk₀ {F G : Sheaf J AddCommGrpCat.{w}} (f : F ⟶ G)
@@ -84,11 +104,7 @@ theorem relativeExtAddEquivRightDerived_map {U' V' : C} (i' : U' ⟶ V') (a : U'
         (e.relativeExtAddEquivRightDerived i F n x) := by
   rw [RelativeExt.map_apply]
   exact (sectionsVanishingAlong J i).extAddEquivRightDerived_mk₀_comp _ _ _ _
-    (fun {G} g ↦ by
-      rw [sectionsVanishingAlongCorepresentableBy_homEquiv_apply,
-        sectionsVanishingAlongCorepresentableBy_homEquiv_apply]
-      exact Subtype.ext ((e.coe_relativeHomEquiv_map_comp i' i a b w G g).trans
-        (coe_sectionsVanishingAlongMap_app_apply J i' i a b w G _).symm)) x
+    (e.sectionsVanishingAlongCorepresentableBy_homEquiv_map_comp i' i a b w) x
 
 variable [HasDerivedCategory.{w₁} (Sheaf J AddCommGrpCat.{w})]
   [HasDerivedCategory.{w₂} AddCommGrpCat.{w}]
@@ -100,8 +116,16 @@ def homologyAddEquivRelativeExt (F : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
         ((sectionsVanishingAlong J i).rightDerivedFunctorPlus.obj
           ((DerivedCategory.Plus.singleFunctor _ 0).obj F)) ≃+
       RelativeExt.{w'} Φ i F n :=
-  (((sectionsVanishingAlong J i).rightDerivedFunctorPlusHomologyIso n).app
-      F).addCommGroupIsoToAddEquiv.trans (e.relativeExtAddEquivRightDerived i F n).symm
+  (sectionsVanishingAlong J i).rightDerivedFunctorPlusHomologyAddEquivExt
+    (e.sectionsVanishingAlongCorepresentableBy i) F n
+
+/-- `homologyAddEquivRelativeExt` is the comparison of the cohomology of the derived functor of a
+corepresentable functor with `Ext`, for the universal property of `coker (Φ i)`. -/
+lemma homologyAddEquivRelativeExt_def (F : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
+    e.homologyAddEquivRelativeExt.{w', w₁, w₂} i F n =
+      (sectionsVanishingAlong J i).rightDerivedFunctorPlusHomologyAddEquivExt
+        (e.sectionsVanishingAlongCorepresentableBy i) F n :=
+  (rfl)
 
 /-- `homologyAddEquivRelativeExt` is the identification of the cohomology of `RΓ(V, U; F)` with the
 classical right derived functor, followed by the inverse of `relativeExtAddEquivRightDerived`. -/
@@ -111,7 +135,8 @@ lemma relativeExtAddEquivRightDerived_homologyAddEquivRelativeExt (F : Sheaf J A
         ((DerivedCategory.Plus.singleFunctor _ 0).obj F))) :
     e.relativeExtAddEquivRightDerived i F n (e.homologyAddEquivRelativeExt i F n x) =
       ((sectionsVanishingAlong J i).rightDerivedFunctorPlusHomologyIso n).hom.app F x :=
-  AddEquiv.apply_symm_apply _ _
+  (sectionsVanishingAlong J i).extAddEquivRightDerived_rightDerivedFunctorPlusHomologyAddEquivExt
+    _ F n x
 
 /-- The identification of the cohomology of `RΓ(V, U; F)` with relative cohomology is natural in the
 coefficient sheaf. -/
@@ -123,13 +148,8 @@ theorem homologyAddEquivRelativeExt_naturality {F G : Sheaf J AddCommGrpCat.{w}}
         ((DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{w} n).map
           ((sectionsVanishingAlong J i).rightDerivedFunctorPlus.map
             ((DerivedCategory.Plus.singleFunctor _ 0).map f)) x) =
-      (e.homologyAddEquivRelativeExt i F n x).comp (Ext.mk₀ f) (add_zero n) := by
-  apply (e.relativeExtAddEquivRightDerived i G n).injective
-  rw [relativeExtAddEquivRightDerived_homologyAddEquivRelativeExt,
-    relativeExtAddEquivRightDerived_comp_mk₀,
-    relativeExtAddEquivRightDerived_homologyAddEquivRelativeExt]
-  exact ConcreteCategory.congr_hom
-    (((sectionsVanishingAlong J i).rightDerivedFunctorPlusHomologyIso n).hom.naturality f) x
+      (e.homologyAddEquivRelativeExt i F n x).comp (Ext.mk₀ f) (add_zero n) :=
+  (sectionsVanishingAlong J i).rightDerivedFunctorPlusHomologyAddEquivExt_naturality _ f n x
 
 /-- The identification of the cohomology of `RΓ(V, U; F)` with relative cohomology carries the map
 derived from the restriction of sections along a commutative square to the map induced by the square
@@ -144,13 +164,9 @@ theorem homologyAddEquivRelativeExt_map {U' V' : C} (i' : U' ⟶ V') (a : U' ⟶
           ((NatTrans.rightDerivedFunctorPlus (sectionsVanishingAlongMap J i' i a b w)).app
             ((DerivedCategory.Plus.singleFunctor _ 0).obj F)) x) =
       RelativeExt.map Φ F i i' a b w n (e.homologyAddEquivRelativeExt i F n x) := by
-  apply (e.relativeExtAddEquivRightDerived i' F n).injective
-  rw [relativeExtAddEquivRightDerived_homologyAddEquivRelativeExt,
-    relativeExtAddEquivRightDerived_map,
-    relativeExtAddEquivRightDerived_homologyAddEquivRelativeExt]
-  exact ConcreteCategory.congr_hom
-    (Functor.rightDerivedFunctorPlusHomologyIso_hom_app_naturality_functor
-      (sectionsVanishingAlongMap J i' i a b w) n F) x
+  rw [RelativeExt.map_apply]
+  exact (sectionsVanishingAlong J i).rightDerivedFunctorPlusHomologyAddEquivExt_naturality_functor
+    _ _ _ _ (e.sectionsVanishingAlongCorepresentableBy_homEquiv_map_comp i' i a b w) F n x
 
 end FreeSheafSections
 

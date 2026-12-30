@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import Mathlib.Algebra.Homology.CochainComplexPlus
+public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 
 /-!
-# Composites of functors on bounded below cochain complexes
+# Functors on bounded below cochain complexes
 
 A functor `F : C ⥤ D` that preserves zero morphisms applies termwise to bounded below cochain
 complexes, by Mathlib's `CategoryTheory.Functor.mapCochainComplexPlus`. For an isomorphism
@@ -16,6 +17,12 @@ complexes, by Mathlib's `CategoryTheory.Functor.mapCochainComplexPlus`. For an i
 (`CategoryTheory.Functor.mapCochainComplexPlusCompIso`). This is the analogue for bounded below
 complexes of Mathlib's `CategoryTheory.Functor.mapHomologicalComplexCompIso`. For additive functors
 this isomorphism commutes with the shift.
+
+A complex `F₁ ⟶ F₂ ⟶ F₃` of additive functors gives, for every bounded below complex `K`, a complex
+`F₁(K) ⟶ F₂(K) ⟶ F₃(K)` of bounded below complexes
+(`CategoryTheory.ShortComplex.mapCochainComplexPlus`). It is a short exact sequence of complexes if
+`0 ⟶ F₁(Kⁿ) ⟶ F₂(Kⁿ) ⟶ F₃(Kⁿ) ⟶ 0` is exact for every `n`
+(`CategoryTheory.ShortComplex.shortExact_mapCochainComplexPlus_obj`).
 -/
 
 public section
@@ -74,3 +81,35 @@ instance (e : F ⋙ G ≅ H) : NatTrans.CommShift (mapCochainComplexPlusCompIso 
 end Preadditive
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.ShortComplex
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C]
+
+/-- For a complex `F₁ ⟶ F₂ ⟶ F₃` of additive functors, the complex `F₁(K) ⟶ F₂(K) ⟶ F₃(K)` of
+bounded below complexes, as a functor of the bounded below complex `K`. -/
+@[expose, simps]
+def mapCochainComplexPlus [Preadditive D] (S : ShortComplex (C ⥤ D)) [S.X₁.Additive]
+    [S.X₂.Additive] [S.X₃.Additive] :
+    CochainComplex.Plus C ⥤ ShortComplex (CochainComplex.Plus D) where
+  obj K := .mk (S.f.mapCochainComplexPlus.app K) (S.g.mapCochainComplexPlus.app K) (by
+    rw [← NatTrans.comp_app, ← NatTrans.mapCochainComplexPlus_comp, S.zero]
+    ext n
+    simp)
+  map φ :=
+    { τ₁ := S.X₁.mapCochainComplexPlus.map φ
+      τ₂ := S.X₂.mapCochainComplexPlus.map φ
+      τ₃ := S.X₃.mapCochainComplexPlus.map φ
+      comm₁₂ := S.f.mapCochainComplexPlus.naturality φ
+      comm₂₃ := S.g.mapCochainComplexPlus.naturality φ }
+
+/-- If `0 ⟶ F₁(Kⁿ) ⟶ F₂(Kⁿ) ⟶ F₃(Kⁿ) ⟶ 0` is exact for every term `Kⁿ` of a bounded below complex
+`K`, then `0 ⟶ F₁(K) ⟶ F₂(K) ⟶ F₃(K) ⟶ 0` is an exact sequence of complexes. -/
+lemma shortExact_mapCochainComplexPlus_obj [Abelian D] {S : ShortComplex (C ⥤ D)} [S.X₁.Additive]
+    [S.X₂.Additive] [S.X₃.Additive] {K : CochainComplex.Plus C}
+    (hK : ∀ n, (S.map ((evaluation C D).obj (K.obj.X n))).ShortExact) :
+    ((S.mapCochainComplexPlus.obj K).map (CochainComplex.Plus.ι D)).ShortExact :=
+  -- in degree `n` the two short complexes agree by definition
+  HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦ hK n
+
+end CategoryTheory.ShortComplex

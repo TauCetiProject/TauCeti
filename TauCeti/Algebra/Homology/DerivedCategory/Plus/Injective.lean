@@ -18,6 +18,8 @@ may be constructed, and compared with another, on complexes with injective terms
 
 ## Main declarations
 
+* `CochainComplex.Plus.injective_mapCochainComplexPlus_injectiveObjectι_obj_X`: the complex in `C`
+  underlying a complex of injective objects has injective terms;
 * `CochainComplex.Plus.isLocalization_mapCochainComplexPlus_injectiveObjectι_comp_Q`: `D⁺(C)` is the
   localization of the bounded below complexes of injective objects at the quasi-isomorphisms;
 * `DerivedCategory.Plus.natTrans_ext_of_injective`: natural transformations of functors on `D⁺(C)`
@@ -31,6 +33,15 @@ open CategoryTheory Category Functor
 variable {C : Type*} [Category* C] [Abelian C]
 
 namespace CochainComplex.Plus
+
+/-- The bounded below complex in `C` underlying a complex of injective objects has injective
+terms. -/
+lemma injective_mapCochainComplexPlus_injectiveObjectι_obj_X
+    (K : CochainComplex.Plus (InjectiveObject C)) (n : ℤ) :
+    Injective (((InjectiveObject.ι C).mapCochainComplexPlus.obj K).obj.X n) :=
+  -- this term is the object of `C` underlying `K.obj.X n`, by the definitions of
+  -- `Functor.mapCochainComplexPlus` and `Functor.mapHomologicalComplex`
+  (K.obj.X n).property
 
 /-- The bounded below derived category of a category with enough injectives is the localization of
 the category of bounded below complexes of injective objects at the quasi-isomorphisms. -/
@@ -74,6 +85,6 @@ lemma natTrans_ext_of_injective [EnoughInjectives C] [HasDerivedCategory C]
       τ.app (DerivedCategory.Plus.Q.obj K) = τ'.app (DerivedCategory.Plus.Q.obj K)) : τ = τ' :=
   Localization.natTrans_ext ((InjectiveObject.ι C).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q)
     ((CochainComplex.Plus.quasiIso C).inverseImage (InjectiveObject.ι C).mapCochainComplexPlus)
-    fun K ↦ h _ fun n ↦ (K.obj.X n).property
+    fun K ↦ h _ (CochainComplex.Plus.injective_mapCochainComplexPlus_injectiveObjectι_obj_X K)
 
 end DerivedCategory.Plus

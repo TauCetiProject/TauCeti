@@ -60,6 +60,12 @@ section SectionsVanishingAlong
 
 noncomputable section
 
+/-- In a commutative square of abelian groups, an element killed by one side has an image killed by
+the opposite side. -/
+private lemma apply_eq_zero_of_comm {A B A' B' : AddCommGrpCat.{w}} {r : A ⟶ B} {r' : A' ⟶ B'}
+    {t : A ⟶ A'} {t' : B ⟶ B'} (h : t ≫ r' = r ≫ t') {s : A} (hs : r s = 0) : r' (t s) = 0 := by
+  rw [← ConcreteCategory.comp_apply, h, ConcreteCategory.comp_apply, hs, map_zero]
+
 variable (J)
 
 /-- The functor `Γ(V, U; -)` sending an abelian sheaf `F` to the group of its sections over `V`
@@ -70,9 +76,8 @@ def sectionsVanishingAlong {U V : C} (i : U ⟶ V) :
   obj F := .of (F.obj.map i.op).hom.ker
   map {F G} f := AddCommGrpCat.ofHom <|
     ((f.hom.app (op V)).hom.comp (AddSubgroup.subtype _)).codRestrict _ fun s ↦ by
-      rw [AddMonoidHom.mem_ker]
-      exact (ConcreteCategory.congr_hom (f.hom.naturality i.op) s.val).symm.trans
-        ((congrArg _ ((AddMonoidHom.mem_ker).1 s.property)).trans (f.hom.app (op U)).hom.map_zero)
+      exact AddMonoidHom.mem_ker.2 (apply_eq_zero_of_comm (f.hom.naturality i.op).symm
+        (AddMonoidHom.mem_ker.1 s.property))
 
 lemma sectionsVanishingAlong_obj {U V : C} (i : U ⟶ V) (F : Sheaf J AddCommGrpCat.{w}) :
     (sectionsVanishingAlong J i).obj F = .of (F.obj.map i.op).hom.ker :=
@@ -95,6 +100,8 @@ instance {U V : C} (i : U ⟶ V) : (sectionsVanishingAlong.{w} J i).Additive whe
   map_add := by
     intro F G f g
     ext s
+    -- both sides have underlying section `f s + g s` over `V`, as addition of morphisms of sheaves
+    -- and addition in the kernel are defined on sections
     exact Subtype.ext rfl
 
 /-- The inclusion of the sections over `V` vanishing along `i : U ⟶ V` in all sections over `V`. -/
@@ -137,12 +144,12 @@ def sectionsVanishingAlongMap {U' V' U V : C} (i' : U' ⟶ V') (i : U ⟶ V) (a 
     sectionsVanishingAlong.{w} J i ⟶ sectionsVanishingAlong J i' where
   app F := AddCommGrpCat.ofHom <|
     ((F.obj.map b.op).hom.comp (AddSubgroup.subtype _)).codRestrict _ fun s ↦ by
-      have h := ConcreteCategory.congr_hom (F.obj.congr_map (congrArg Quiver.Hom.op w)) s.val
-      rw [op_comp, op_comp, Functor.map_comp, Functor.map_comp] at h
-      exact AddMonoidHom.mem_ker.2 (h.trans
-        ((congrArg _ ((AddMonoidHom.mem_ker).1 s.property)).trans (F.obj.map a.op).hom.map_zero))
+      exact AddMonoidHom.mem_ker.2 (apply_eq_zero_of_comm (t' := F.obj.map a.op)
+        (by rw [← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp, w])
+        (AddMonoidHom.mem_ker.1 s.property))
   naturality F G f := by
     ext s
+    -- on underlying sections over `V'` this is the naturality of `f` along `b`
     exact Subtype.ext (ConcreteCategory.congr_hom (f.hom.naturality b.op) s.val).symm
 
 /-- The transformation `sectionsVanishingAlongMap` is the restriction of sections along `b`. -/
@@ -152,6 +159,27 @@ lemma coe_sectionsVanishingAlongMap_app_apply {U' V' U V : C} (i' : U' ⟶ V') (
     (s : (sectionsVanishingAlong J i).obj F) :
     ((sectionsVanishingAlongMap J i' i a b w).app F s).val = F.obj.map b.op s.val :=
   rfl
+
+/-- The identity square induces the identity of `Γ(V, U; -)`. -/
+@[simp]
+lemma sectionsVanishingAlongMap_id {U V : C} (i : U ⟶ V) :
+    sectionsVanishingAlongMap.{w} J i i (𝟙 U) (𝟙 V) (by simp) = 𝟙 _ := by
+  refine NatTrans.ext (funext fun F ↦ ConcreteCategory.hom_ext _ _ fun s ↦ Subtype.ext ?_)
+  rw [coe_sectionsVanishingAlongMap_app_apply, op_id, CategoryTheory.Functor.map_id]
+  simp
+
+/-- The transformations induced by commutative squares compose. -/
+@[reassoc (attr := simp)]
+lemma sectionsVanishingAlongMap_comp {U'' V'' U' V' U V : C} (i'' : U'' ⟶ V'')
+    (i' : U' ⟶ V') (i : U ⟶ V) (a : U' ⟶ U) (b : V' ⟶ V) (w : i' ≫ b = a ≫ i) (a' : U'' ⟶ U')
+    (b' : V'' ⟶ V') (w' : i'' ≫ b' = a' ≫ i') :
+    sectionsVanishingAlongMap.{w} J i' i a b w ≫ sectionsVanishingAlongMap J i'' i' a' b' w' =
+      sectionsVanishingAlongMap J i'' i (a' ≫ a) (b' ≫ b)
+        (by rw [reassoc_of% w', w, Category.assoc]) := by
+  refine NatTrans.ext (funext fun F ↦ ConcreteCategory.hom_ext _ _ fun s ↦ Subtype.ext ?_)
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, coe_sectionsVanishingAlongMap_app_apply,
+    coe_sectionsVanishingAlongMap_app_apply, coe_sectionsVanishingAlongMap_app_apply, op_comp,
+    Functor.map_comp, ConcreteCategory.comp_apply]
 
 /-- A commutative square of a site induces a morphism of the complexes
 `Γ(V, U; -) ⟶ Γ(V, -) ⟶ Γ(U, -)`, given by restriction of sections. -/
@@ -170,11 +198,9 @@ def sectionsVanishingAlongShortComplexMap {U' V' U V : C} (i' : U' ⟶ V') (i : 
 /-- The identity square induces the identity of the complex `Γ(V, U; -) ⟶ Γ(V, -) ⟶ Γ(U, -)`. -/
 @[simp]
 lemma sectionsVanishingAlongShortComplexMap_id {U V : C} (i : U ⟶ V) :
-    sectionsVanishingAlongShortComplexMap.{w} J i i (𝟙 U) (𝟙 V) (by simp) = 𝟙 _ := by
-  ext F s
-  · exact Subtype.ext (ConcreteCategory.congr_hom (F.obj.map_id (op V)) s.val)
-  · exact ConcreteCategory.congr_hom (F.obj.map_id (op V)) s
-  · exact ConcreteCategory.congr_hom (F.obj.map_id (op U)) s
+    sectionsVanishingAlongShortComplexMap.{w} J i i (𝟙 U) (𝟙 V) (by simp) = 𝟙 _ :=
+  ShortComplex.hom_ext _ _ (sectionsVanishingAlongMap_id J i)
+    ((sheafSections J _).map_id (op V)) ((sheafSections J _).map_id (op U))
 
 /-- The morphisms of complexes induced by commutative squares compose. -/
 @[reassoc (attr := simp)]
@@ -184,11 +210,9 @@ lemma sectionsVanishingAlongShortComplexMap_comp {U'' V'' U' V' U V : C} (i'' : 
     sectionsVanishingAlongShortComplexMap.{w} J i' i a b w ≫
         sectionsVanishingAlongShortComplexMap J i'' i' a' b' w' =
       sectionsVanishingAlongShortComplexMap J i'' i (a' ≫ a) (b' ≫ b)
-        (by rw [reassoc_of% w', w, Category.assoc]) := by
-  ext F s
-  · exact Subtype.ext (ConcreteCategory.congr_hom (F.obj.map_comp b.op b'.op) s.val).symm
-  · exact (ConcreteCategory.congr_hom (F.obj.map_comp b.op b'.op) s).symm
-  · exact (ConcreteCategory.congr_hom (F.obj.map_comp a.op a'.op) s).symm
+        (by rw [reassoc_of% w', w, Category.assoc]) :=
+  ShortComplex.hom_ext _ _ (sectionsVanishingAlongMap_comp J i'' i' i a b w a' b' w')
+    ((sheafSections J _).map_comp b.op b'.op).symm ((sheafSections J _).map_comp a.op a'.op).symm
 
 end
 
@@ -291,6 +315,20 @@ lemma coe_relativeHomEquiv_map_comp (F : Sheaf J AddCommGrpCat.{w})
       F.obj.map b.op (e.relativeHomEquiv i F g) := by
   rw [coe_relativeHomEquiv_apply, coe_relativeHomEquiv_apply,
     cokernel_π_relativeCokernelMap_assoc, e.equiv_map_comp]
+
+/-- Under the universal property of `Γ(V, U; -)`, precomposition with `TauCeti.relativeCokernelMap`
+is the transformation `sectionsVanishingAlongMap`. -/
+lemma sectionsVanishingAlongCorepresentableBy_homEquiv_map_comp {F : Sheaf J AddCommGrpCat.{w}}
+    (g : relativeCokernel Φ i ⟶ F) :
+    (e.sectionsVanishingAlongCorepresentableBy i').homEquiv
+        (relativeCokernelMap Φ i' i a b w ≫ g) =
+      (sectionsVanishingAlongMap J i' i a b w).app F
+        ((e.sectionsVanishingAlongCorepresentableBy i).homEquiv g) := by
+  rw [sectionsVanishingAlongCorepresentableBy_homEquiv_apply,
+    sectionsVanishingAlongCorepresentableBy_homEquiv_apply]
+  -- the group `Γ(V, U; F)` is the kernel in `relativeHomEquiv` by `sectionsVanishingAlong_obj`
+  exact Subtype.ext ((e.coe_relativeHomEquiv_map_comp i' i a b w F g).trans
+    (coe_sectionsVanishingAlongMap_app_apply J i' i a b w F _).symm)
 
 include e in
 /-- The map of relative free sheaves induced by a commutative square is an isomorphism if and only

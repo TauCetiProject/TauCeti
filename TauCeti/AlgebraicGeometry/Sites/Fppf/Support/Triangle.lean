@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Sites.Fppf.DerivedSections
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative.RightDerived
 
@@ -31,7 +32,10 @@ cohomology with supports `Hⁿ_Z(T, F)` of `AlgebraicGeometry.Scheme.fppfCohomol
 * `AlgebraicGeometry.Scheme.derivedFppfSectionsWithSupportHomologyAddEquiv`: the isomorphism
   `Hⁿ(RΓ_Z(T, F)) ≃ Hⁿ_Z(T, F)`, natural in `F` and in the pair;
 * `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.rightDerivedAddEquiv`: `Hⁿ_Z(T, F)` is the
-  classical right derived functor of `Γ_Z(T, -)`.
+  classical right derived functor of `Γ_Z(T, -)`;
+* `AlgebraicGeometry.Scheme.derivedFppfSectionsHomologyAddEquiv_mor₁` and
+  `AlgebraicGeometry.Scheme.derivedFppfSectionsHomologyAddEquiv_mor₂`: on cohomology, the first two
+  maps of the triangle are `Hⁿ_Z(T, F) ⟶ Hⁿ(T, F)` and the restriction `Hⁿ(T, F) ⟶ Hⁿ(T ∖ Z, F)`.
 
 ## References
 
@@ -88,13 +92,6 @@ section Derived
 
 variable [HasDerivedCategory.{w₁} (Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1})]
   [HasDerivedCategory.{w₂} AddCommGrpCat.{u + 1}]
-
-/-- **Derived fppf sections** `RΓ(T, -)` over an `S`-scheme `T`, on the bounded below derived
-category of abelian fppf sheaves. -/
-abbrev derivedFppfSections :
-    DerivedCategory.Plus (Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}) ⥤
-      DerivedCategory.Plus AddCommGrpCat.{u + 1} :=
-  ((sheafSections (fppfTopology.over S) _).obj (op T)).rightDerivedFunctorPlus
 
 /-- **Derived fppf sections with supports** `RΓ_Z(T, -)`: the right derived functor of the functor
 of sections over `T` whose restriction to the complement of `Z` vanishes. -/
@@ -171,6 +168,14 @@ def rightDerivedAddEquiv (n : ℕ) :
   (uliftFreeYonedaSheafSections.{u + 1}
     (fppfTopology.over S)).relativeExtAddEquivRightDerived _ F n
 
+/-- In degree zero, `rightDerivedAddEquiv` is the identification `H⁰_Z(T, F) = Γ_Z(T, F)` followed
+by the canonical map to the zeroth right derived functor. -/
+theorem rightDerivedAddEquiv_zero (x : fppfCohomologyWithSupport F T Z 0) :
+    rightDerivedAddEquiv T Z F 0 x =
+      (fppfSectionsWithSupport T Z).toRightDerivedZero.app F (zeroEquiv F T Z x) := by
+  rw [zeroEquiv_apply]
+  exact FreeSheafSections.relativeExtAddEquivRightDerived_zero _ _ F x
+
 variable {F} in
 /-- The identification of `Hⁿ_Z(T, -)` with a derived functor is natural in the sheaf. -/
 theorem rightDerivedAddEquiv_map {G : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}} (φ : F ⟶ G)
@@ -190,6 +195,34 @@ theorem rightDerivedAddEquiv_restrict {T' : Over S} (f : T' ⟶ T) {Z' : Closeds
         (rightDerivedAddEquiv T Z F n x) := by
   rw [restrict_apply]
   exact FreeSheafSections.relativeExtAddEquivRightDerived_map _ _ _ _ _ _ F x
+
+/-- Under the universal properties of `Γ_Z(T, -)` and `Γ(T, -)`, precomposition with the projection
+`ℤ_T ⟶ ℤ_T / ℤ_{T ∖ Z}` is the inclusion of the sections with support in `Z`. -/
+private lemma homEquiv_cokernel_π_comp {X : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}}
+    (g : relativeCokernel (uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S))
+      (overOpensι T Z.compl) ⟶ X) :
+    (uliftFreeYonedaSheafCorepresentableBy.{u + 1} (fppfTopology.over S) T).homEquiv
+        (cokernel.π _ ≫ g) =
+      (sectionsVanishingAlongι (fppfTopology.over S) (overOpensι T Z.compl)).app X
+        (((uliftFreeYonedaSheafSections.{u + 1}
+          (fppfTopology.over S)).sectionsVanishingAlongCorepresentableBy _).homEquiv g) := by
+  rw [uliftFreeYonedaSheafCorepresentableBy_homEquiv,
+    FreeSheafSections.sectionsVanishingAlongCorepresentableBy_homEquiv_apply,
+    ← uliftFreeYonedaSheafSections_equiv]
+  exact ((uliftFreeYonedaSheafSections.{u + 1}
+    (fppfTopology.over S)).coe_relativeHomEquiv_apply _ X g).symm
+
+variable {F T Z} in
+/-- The identifications of `Hⁿ_Z(T, F)` and `Hⁿ(T, F)` with derived functors carry forgetting the
+supports to the map derived from the inclusion `Γ_Z(T, -) ⟶ Γ(T, -)`. -/
+theorem rightDerivedAddEquiv_toFppfCohomology {n : ℕ} (x : fppfCohomologyWithSupport F T Z n) :
+    fppfCohomology.rightDerivedAddEquiv T F n (toFppfCohomology F T Z n x) =
+      (NatTrans.rightDerived (sectionsVanishingAlongι (fppfTopology.over S)
+        (overOpensι T Z.compl)) n).app F (rightDerivedAddEquiv T Z F n x) := by
+  rw [toFppfCohomology_apply, fppfCohomology.rightDerivedAddEquiv_def, rightDerivedAddEquiv,
+    FreeSheafSections.relativeExtAddEquivRightDerived_def]
+  exact (fppfSectionsWithSupport T Z).extAddEquivRightDerived_mk₀_comp _ _ _ _
+    (homEquiv_cokernel_π_comp T Z) x
 
 end fppfCohomologyWithSupport
 
@@ -255,6 +288,39 @@ theorem derivedFppfSectionsWithSupportHomologyAddEquiv_restrict {T' : Over S} (f
         (derivedFppfSectionsWithSupportHomologyAddEquiv T Z F n x) := by
   rw [fppfCohomologyWithSupport.restrict_apply]
   exact FreeSheafSections.homologyAddEquivRelativeExt_map _ _ _ _ _ _ F n x
+
+variable {F T Z} in
+/-- On cohomology, the first map `RΓ_Z(T, F) ⟶ RΓ(T, F)` of the triangle of supports is the map
+`Hⁿ_Z(T, F) ⟶ Hⁿ(T, F)` forgetting the supports. -/
+theorem derivedFppfSectionsHomologyAddEquiv_mor₁ (n : ℕ)
+    (x : (DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{u + 1} n).obj
+      ((derivedFppfSectionsWithSupport T Z).obj
+        ((DerivedCategory.Plus.singleFunctor _ 0).obj F))) :
+    derivedFppfSectionsHomologyAddEquiv T F n
+        ((DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{u + 1} n).map
+          ((derivedFppfSectionsWithSupportTriangle T Z).obj
+            ((DerivedCategory.Plus.singleFunctor _ 0).obj F)).mor₁ x) =
+      fppfCohomologyWithSupport.toFppfCohomology F T Z n
+        (derivedFppfSectionsWithSupportHomologyAddEquiv T Z F n x) := by
+  rw [fppfCohomologyWithSupport.toFppfCohomology_apply, derivedFppfSectionsHomologyAddEquiv_def,
+    derivedFppfSectionsWithSupportHomologyAddEquiv,
+    FreeSheafSections.homologyAddEquivRelativeExt_def]
+  exact (fppfSectionsWithSupport T Z).rightDerivedFunctorPlusHomologyAddEquivExt_naturality_functor
+    _ _ _ _ (fppfCohomologyWithSupport.homEquiv_cokernel_π_comp T Z) F n x
+
+variable {F T Z} in
+/-- On cohomology, the second map `RΓ(T, F) ⟶ RΓ(T ∖ Z, F)` of the triangle of supports is the
+restriction `Hⁿ(T, F) ⟶ Hⁿ(T ∖ Z, F)`. -/
+theorem derivedFppfSectionsHomologyAddEquiv_mor₂ (n : ℕ)
+    (x : (DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{u + 1} n).obj
+      ((derivedFppfSections T).obj ((DerivedCategory.Plus.singleFunctor _ 0).obj F))) :
+    derivedFppfSectionsHomologyAddEquiv (overOpens T Z.compl) F n
+        ((DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{u + 1} n).map
+          ((derivedFppfSectionsWithSupportTriangle T Z).obj
+            ((DerivedCategory.Plus.singleFunctor _ 0).obj F)).mor₂ x) =
+      fppfCohomology.restrict F (overOpensι T Z.compl) n
+        (derivedFppfSectionsHomologyAddEquiv T F n x) :=
+  derivedFppfSectionsHomologyAddEquiv_restrict (overOpensι T Z.compl) n x
 
 end Homology
 

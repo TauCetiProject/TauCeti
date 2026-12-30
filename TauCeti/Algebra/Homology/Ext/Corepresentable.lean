@@ -23,6 +23,8 @@ compares the two definitions of sheaf cohomology.
 ## Main declarations
 
 * `CategoryTheory.Functor.extAddEquivRightDerived`: the isomorphism `Extⁿ(P, F) ≃+ (RⁿG)(F)`;
+* `CategoryTheory.Functor.extAddEquivRightDerived_mk₀`: in degree zero it is the bijection
+  `Hom(P, F) ≃ G(F)` followed by the canonical map `G(F) ⟶ (R⁰G)(F)`;
 * `CategoryTheory.Functor.extAddEquivRightDerived_comp_mk₀`: naturality in `F`;
 * `CategoryTheory.Functor.extAddEquivRightDerived_mk₀_comp`: naturality in `G`.
 -/
@@ -63,6 +65,25 @@ private lemma extAddEquivRightDerived_apply {F : C} {n : ℕ} (x : Ext.{w} P F n
     G.extAddEquivRightDerived R F n x = ((injectiveResolution F).isoRightDerivedObj G n).inv
       (extAddEquivHomology G R (injectiveResolution F) n x) :=
   (rfl)
+
+/-- In degree zero, `extAddEquivRightDerived` sends the class of a morphism `f : P ⟶ F` to the image
+of the corresponding element of `G(F)` under the canonical map `G(F) ⟶ (R⁰G)(F)`. -/
+theorem extAddEquivRightDerived_mk₀ {F : C} (f : P ⟶ F) :
+    G.extAddEquivRightDerived R F 0 (Ext.mk₀.{w} f) =
+      G.toRightDerivedZero.app F (R.homEquiv f) := by
+  let I := injectiveResolution F
+  have hc : ((G.mapHomologicalComplex _).obj I.cocomplex).iCycles 0
+      (I.toRightDerivedZero' G (R.homEquiv f)) = R.homEquiv (f ≫ I.ι.f 0) :=
+    (ConcreteCategory.congr_hom (I.toRightDerivedZero'_comp_iCycles G) (R.homEquiv f)).trans
+      (R.homEquiv_comp (I.ι.f 0) f).symm
+  have hd : (f ≫ I.ι.f 0) ≫ I.cocomplex.d 0 (0 + 1) = 0 := by
+    rw [Category.assoc, I.ι_f_zero_comp_complex_d, comp_zero]
+  rw [extAddEquivRightDerived_apply, extAddEquivHomology,
+    ← CochainComplex.extMk_comp_ι (I.ι.f 0) I.ι_f_zero_comp_complex_d I.exact₀
+      I.cocomplex_exactAt_succ f hd,
+    CochainComplex.extAddEquivHomologyOfResolution_extMk _ _ _ _ _ G R _ hd _ hc,
+    I.toRightDerivedZero_eq G]
+  simp [I]
 
 /-- `extAddEquivRightDerived` is natural in the second argument of `Ext`. -/
 theorem extAddEquivRightDerived_comp_mk₀ {F F' : C} (φ : F ⟶ F') {n : ℕ} (x : Ext.{w} P F n) :
