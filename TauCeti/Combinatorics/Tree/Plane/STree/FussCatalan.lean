@@ -76,9 +76,10 @@ theorem ncard_sTrees_singleton (hk : k ≠ 0) (j : ℕ) :
   exact Nat.card_congr (Equiv.subtypeEquivRight fun t ↦ and_congr_left' isSTree_singleton_iff)
 
 /-- **The sizes of plane `{k}`-trees.** There is a plane `{k}`-tree with `n` vertices and `m`
-leaves exactly when `n = k j + 1` and `m = (k - 1) j + 1` for some `j`, which is then the number of
-internal vertices; for all other pairs `(n, m)` the set `sTrees {k} n m` is empty. For `k = 0` the
-only such pair is `n = m = 1`. -/
+leaves exactly when `n = k j + 1` and `m = (k - 1) j + 1` for some `j`; for all other pairs
+`(n, m)` the set `sTrees {k} n m` is empty. For `k ≠ 0` such a `j` is unique and is the number of
+internal vertices, see `sTrees_singleton_eq`. For `k = 0` the only such pair is `n = m = 1`, and
+every `j` is a witness. -/
 theorem sTrees_singleton_nonempty_iff :
     (sTrees {k} n m).Nonempty ↔ ∃ j, n = k * j + 1 ∧ m = (k - 1) * j + 1 := by
   refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun ⟨j, hn, hm⟩ ↦ ?_⟩
