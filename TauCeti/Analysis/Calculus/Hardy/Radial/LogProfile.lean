@@ -34,6 +34,8 @@ that the constants in Hardy's inequalities are best possible.
 ## Main results
 
 * `TauCeti.hasDerivAt_radialLogProfile`: its derivative is `r ^ (-a - 1) (φ' - a φ)(log r)`.
+* `TauCeti.norm_fderiv_radialLogProfile_norm`: the norm of the derivative of the radial function
+  `x ↦ ‖x‖ ^ (-a) φ(log ‖x‖)` is `‖x‖ ^ (-a - 1) |φ' - a φ|(log ‖x‖)`.
 * `HasCompactSupport.tsupport_radialLogProfile_subset`: its support is contained in the image
   under the exponential of the support of `φ`; hence `HasCompactSupport.radialLogProfile` and
   `HasCompactSupport.zero_notMem_tsupport_radialLogProfile`.
@@ -87,6 +89,21 @@ theorem hasDerivAt_radialLogProfile {a : ℝ} {φ : ℝ → ℝ} {φ' r : ℝ} (
       (radialLogProfile_eventuallyEq a φ hr)).congr_deriv ?_
   rw [Function.comp_apply, Real.rpow_sub_one hr.ne']
   ring
+
+/-- Away from the origin of a real inner product space, the norm of the derivative of the radial
+function `‖x‖ ^ (-a) φ(log ‖x‖)` is `‖x‖ ^ (-a - 1) |φ' - a φ|(log ‖x‖)`. -/
+theorem norm_fderiv_radialLogProfile_norm {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (a : ℝ) {φ : ℝ → ℝ} {x : E}
+    (hφ : DifferentiableAt ℝ φ (Real.log ‖x‖)) (hx : x ≠ 0) :
+    ‖fderiv ℝ (fun y : E ↦ radialLogProfile a φ ‖y‖) x‖ =
+      ‖x‖ ^ (-a - 1) * |deriv φ (Real.log ‖x‖) - a * φ (Real.log ‖x‖)| := by
+  have hr : 0 < ‖x‖ := norm_pos_iff.2 hx
+  have h := (hasDerivAt_radialLogProfile (a := a) hr hφ.hasDerivAt).comp_hasFDerivAt x
+    (hasFDerivAt_norm_of_ne hx)
+  have h' : HasFDerivAt (fun y : E ↦ radialLogProfile a φ ‖y‖) _ x := h
+  rw [h'.fderiv, norm_smul, norm_smul, innerSL_apply_norm, norm_inv, norm_norm,
+    inv_mul_cancel₀ hr.ne', mul_one, norm_mul, Real.norm_of_nonneg (Real.rpow_nonneg hr.le _),
+    Real.norm_eq_abs]
 
 end TauCeti
 
