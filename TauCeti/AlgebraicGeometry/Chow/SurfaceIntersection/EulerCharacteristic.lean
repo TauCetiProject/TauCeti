@@ -11,7 +11,6 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Truncation
-import TauCeti.AlgebraicGeometry.Curves.Projectivity
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
@@ -218,15 +217,14 @@ private def truncationInvariantClasses (n : ℕ) : Subgroup (LineBundleClass X) 
   mul_mem' {c d} hc hd a := by rw [← mul_assoc, hd, hc]
   inv_mem' {c} hc a := by simpa using (hc (a * c⁻¹)).symm
 
-/-- The ideal sheaf of an integral effective Cartier divisor `D` of dimension at most one is a
+/-- The ideal sheaf of an effective Cartier divisor `D` of dimension at most one is a
 truncation-invariant class, because the restriction of a line bundle to `D` has no cohomology in
 degrees at least two. -/
 private lemma mk_toInvertibleSheaf_mem_truncationInvariantClasses {n : ℕ} (hn : 3 ≤ n)
-    {I : X.IdealSheafData} [IsIntegral I.subscheme] (hI : I.IsEffectiveCartier)
+    {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
     (hdim : topologicalKrullDim I.subscheme ≤ 1) :
     LineBundleClass.mk hI.toInvertibleSheaf ∈ truncationInvariantClasses k n := by
   intro a
-  have := Scheme.isProjectiveOver_of_topologicalKrullDim_le_one (k := k) hdim
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   have h₁ := hI.eulerCharBelow_sub_eulerCharBelow_mul_mk k (n := m)
     (hdim.trans_lt (by exact_mod_cast (show 1 < m by omega))) a

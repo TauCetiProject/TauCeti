@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.EulerCharacteristic
 
 /-!
@@ -41,8 +42,6 @@ include hdim
 private theorem classIntersectionNumber_mul_inv_mk_toInvertibleSheaf (a b : LineBundleClass X) :
     classIntersectionNumber k X a (b * c[hI]⁻¹) =
       classIntersectionNumber k X a b + LineBundleClass.intersectionNumber k I.subschemeι a := by
-  have : I.subscheme.IsProjectiveOver k :=
-    Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
   have : RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field _).mpr hdim
   have hd : topologicalKrullDim I.subscheme < (2 : ℕ) := hdim.trans_lt (by decide)

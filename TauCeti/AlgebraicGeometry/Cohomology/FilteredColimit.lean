@@ -96,10 +96,11 @@ theorem subsingleton_cohomology_of_forall_isFiniteType_of_mono {X : Scheme.{u}} 
     Subsingleton (Cohomology M n) := by
   have := preservesColimitsOfShape_cohomologyFunctor (X := X) n M.FiniteTypeSubobjectIndex
   have hz := (isColimitOfPreserves (cohomologyFunctor X n) M.finiteTypeSubobjectIsColimit).isZero_pt
-    (Functor.isZero _ fun j ↦ by
-      have := h (M.finiteTypeSubobjectDiagram.obj j)
-        (M.finiteTypeSubobjectCocone.ι.app j ≫ eqToHom M.finiteTypeSubobjectCocone_pt)
-      exact AddCommGrpCat.isZero_of_subsingleton _)
+    (Functor.isZero _ fun j ↦
+      have : Subsingleton ((cohomologyFunctor X n).obj (M.finiteTypeSubobjectDiagram.obj j)) :=
+        h _ (M.finiteTypeSubobjectCocone.ι.app j ≫ eqToHom M.finiteTypeSubobjectCocone_pt)
+      AddCommGrpCat.isZero_of_subsingleton
+        ((cohomologyFunctor X n).obj (M.finiteTypeSubobjectDiagram.obj j)))
   rw [Functor.mapCocone_pt, M.finiteTypeSubobjectCocone_pt] at hz
   exact AddCommGrpCat.subsingleton_of_isZero hz
 

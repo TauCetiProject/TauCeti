@@ -232,8 +232,6 @@ theorem eulerDegree_pullback_zpow_twistingSheaf_one_projectivePlane (hV : Module
     LineBundleClass.eulerDegree k (LineBundleClass.pullback I.subschemeι
       (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ m)) = m * d := by
   have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
-  have : I.subscheme.IsProjectiveOver k :=
-    Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
   have hdim : topologicalKrullDim I.subscheme ≤ 1 :=
     hI.topologicalKrullDim_subscheme_le (d := 1)
       (by exact_mod_cast topologicalKrullDim_proj_le_of_finrank_eq_succ (n := 2) hV)

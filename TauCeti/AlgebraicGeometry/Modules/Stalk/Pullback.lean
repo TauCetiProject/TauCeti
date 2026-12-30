@@ -48,6 +48,8 @@ theorem subsingleton_stalk_pullback_iff {x : X} (hf : (f.stalkMap x).hom.Flat) :
     -- `toPullbackStalk` maps the stalk of `M` at `f x` to that of the pullback at `x`.
     exact @Function.Injective.subsingleton _ _ _ hinj h
   · intro h
+    -- The stalk of `M` in `h` is that of its underlying presheaf of modules.
+    have : Subsingleton ↑(TopCat.Presheaf.stalk (C := Ab) M.val.presheaf (f x)) := h
     exact (pullbackStalkEquiv f.toRingCatSheafHom M x).symm.toEquiv.subsingleton
 
 /-- The support of the pullback of `M` along a flat morphism `f` is the preimage of the support
@@ -56,7 +58,7 @@ theorem setOf_nontrivial_stalk_pullback [Flat f] :
     {x : X | Nontrivial (((pullback f).obj M).presheaf.stalk x)} =
       f ⁻¹' {y : Y | Nontrivial (M.presheaf.stalk y)} := by
   ext x
-  simp only [Set.mem_setOf_eq, Set.mem_preimage, ← not_subsingleton_iff_nontrivial,
+  simp only [Set.mem_ofPred_eq, Set.mem_preimage, ← not_subsingleton_iff_nontrivial,
     subsingleton_stalk_pullback_iff f M (Flat.stalkMap f x)]
 
 end AlgebraicGeometry.Scheme.Modules

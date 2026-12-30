@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
 import TauCeti.AlgebraicGeometry.Cohomology.KrullDimension
+import TauCeti.AlgebraicGeometry.Noetherian
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.FinCases
 

@@ -20,6 +20,7 @@ import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Noetherian
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.ClosedFiber
 import TauCeti.AlgebraicGeometry.Modules.ScalarQuotient
 import TauCeti.AlgebraicGeometry.Modules.Tensor.GlobalSections
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Basic
 import Mathlib.RingTheory.Nakayama

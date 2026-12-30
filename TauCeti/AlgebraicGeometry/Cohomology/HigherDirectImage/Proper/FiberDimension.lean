@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
+public import TauCeti.AlgebraicGeometry.Cohomology.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
@@ -26,18 +28,23 @@ zero. Hence `R^q f_* F = 0` for every `q` above the dimensions of all the fibres
 `F` is assumed to be flat over `Y`.
 
 By flat base change along `Spec 𝒪_{Y,y} ⟶ Y`, the statement at `y` is the vanishing of cohomology
-above the dimension of the closed fibre over a Noetherian local ring
-(`AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt_of_isProper`).
+above the dimension of the closed fibre over a Noetherian local ring, which is proved in
+`TauCeti.AlgebraicGeometry.Cohomology.Proper.FiberDimension`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.subsingleton_stalk_higherDirectImage_of_topologicalKrullDim_fiber_lt`: the vanishing of
+In the namespace `AlgebraicGeometry.Scheme.Hom`:
+
+* `subsingleton_stalk_higherDirectImage_of_topologicalKrullDim_fiber_lt`: the vanishing of
   the stalk at a point, in terms of the fibre over that point.
-* `AlgebraicGeometry.Scheme.Hom.isZero_higherDirectImage_of_forall_topologicalKrullDim_fiber_lt`:
+* `isZero_higherDirectImage_of_forall_topologicalKrullDim_fiber_lt`:
   the vanishing of `R^q f_* F` when all fibres have dimension below `q`.
-* `AlgebraicGeometry.Scheme.Hom.isZero_higherDirectImage_of_relativeDimensionLE`: the same for a
+* `isZero_higherDirectImage_of_relativeDimensionLE`: the same for a
   morphism of relative dimension at most `d` and `q > d`.
-* `AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_of_forall_topologicalKrullDim_fiber_lt`:
+
+In the namespace `AlgebraicGeometry.Scheme.Modules`:
+
+* `subsingleton_cohomology_of_forall_topologicalKrullDim_fiber_lt`:
   over a Noetherian ring, `H^q(X, F) = 0` when all fibres have dimension below `q`.
 
 ## References
@@ -75,15 +82,16 @@ theorem subsingleton_stalk_higherDirectImage_of_topologicalKrullDim_fiber_lt {y 
   -- The closed fibre of the base change has the dimension of the fibre of `f` over `y`.
   have hdim : topologicalKrullDim ((pullback.snd f g).fiber z) < q := by
     rwa [topologicalKrullDim_fiber_of_isPullback H z, hz]
-  have := Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt_of_isProper
-    (Y.presheaf.stalk y) ((Scheme.Modules.pullback (pullback.fst f g)).obj F) hdim
+  have :=
+    Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt_of_isProper
+      (Y.presheaf.stalk y) ((Scheme.Modules.pullback (pullback.fst f g)).obj F) hdim
   have h0 := (pullback.snd f g).isZero_higherDirectImage_of_subsingleton_cohomology
     ((Scheme.Modules.pullback (pullback.fst f g)).obj F) q
   have := H.isIso_higherDirectImageBaseChange_app q F
   have h1 : IsZero ((Scheme.Modules.pullback g).obj ((f.higherDirectImage q).obj F)) :=
     h0.of_iso (asIso ((higherDirectImageBaseChange H.w q).app F))
-  have h2 := (subsingleton_stalk_pullback_iff g _ (Flat.stalkMap g z)).mp
-    ((isZero_iff_forall_subsingleton_stalk _).mp h1 z)
+  have h2 := (Scheme.Modules.subsingleton_stalk_pullback_iff g _ (Flat.stalkMap g z)).mp
+    ((Scheme.Modules.isZero_iff_forall_subsingleton_stalk _).mp h1 z)
   rwa [hz] at h2
 
 /-- **Vanishing of higher direct images above the fibre dimension.** Let `f` be a proper morphism to
@@ -92,7 +100,7 @@ every quasi-coherent sheaf `F`. -/
 @[stacks 02V7 "for quasi-coherent sheaves"]
 theorem isZero_higherDirectImage_of_forall_topologicalKrullDim_fiber_lt
     (hq : ∀ y, topologicalKrullDim (f.fiber y) < q) : IsZero ((f.higherDirectImage q).obj F) :=
-  (isZero_iff_forall_subsingleton_stalk _).mpr fun y ↦
+  (Scheme.Modules.isZero_iff_forall_subsingleton_stalk _).mpr fun y ↦
     f.subsingleton_stalk_higherDirectImage_of_topologicalKrullDim_fiber_lt F (hq y)
 
 /-- For a proper morphism `f` of relative dimension at most `d` to a locally Noetherian scheme,
@@ -114,8 +122,7 @@ theorem subsingleton_cohomology_of_forall_topologicalKrullDim_fiber_lt (R : Type
     (hq : ∀ s, topologicalKrullDim ((X ↘ Spec (.of R)).fiber s) < q) :
     Subsingleton (Cohomology F q) := by
   have h := (X ↘ Spec (.of R)).isZero_higherDirectImage_of_forall_topologicalKrullDim_fiber_lt F hq
-  have : Subsingleton Γ(((X ↘ Spec (.of R)).higherDirectImage q).obj F, ⊤) :=
-    AddCommGrpCat.subsingleton_of_isZero (((sectionsFunctor ⊤).map_isZero h))
+  have := ModuleCat.subsingleton_of_isZero ((moduleSpecΓFunctor (R := .of R)).map_isZero h)
   exact (F.cohomologyHigherDirectImageSpecΓLinearEquiv R q).injective.subsingleton
 
 end AlgebraicGeometry.Scheme.Modules

@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.KrullDimension
 public import TauCeti.AlgebraicGeometry.Cohomology.Basic
 import Mathlib.AlgebraicGeometry.Properties
+import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.Sheaves.Cohomology.KrullDimension
 
 /-!
@@ -47,8 +48,8 @@ theorem subsingleton_cohomology_of_topologicalKrullDim_lt {X : Scheme.{u}} [Comp
   cases q with
   | zero =>
     have : IsEmpty X := by
-      rw [← topologicalKrullDim_eq_bot_iff, ← WithBot.lt_zero_iff_eq_bot]
-      exact_mod_cast hq
+      rw [← TauCeti.topologicalKrullDim_eq_bot_iff]
+      exact WithBot.lt_coe_bot.mp (by exact_mod_cast hq)
     exact subsingleton_cohomology_of_isEmpty M 0
   | succ d =>
     have : SpectralSpace X := {}

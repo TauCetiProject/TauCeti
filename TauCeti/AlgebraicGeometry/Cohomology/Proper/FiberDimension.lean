@@ -42,10 +42,12 @@ on `q`. Quasi-coherent sheaves are filtered colimits of coherent ones.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_of_le_jacobson`: vanishing of coherent
+In the namespace `AlgebraicGeometry.Scheme.Modules`:
+
+* `subsingleton_cohomology_of_le_jacobson`: vanishing of coherent
   cohomology in degrees at least `n` can be tested on the sheaves annihilated by an ideal contained
   in the Jacobson radical.
-* `AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt_of_isProper`:
+* `subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt_of_isProper`:
   vanishing of quasi-coherent cohomology above the dimension of the closed fibre.
 
 ## References
@@ -100,7 +102,8 @@ private theorem subsingleton_cohomology_of_le_jacobson_of_succ {I : Ideal R}
     exact (hρ r).mp (hle hr)
   -- So `φ` is surjective on `H^q`: factor it through its image.
   have hφ : Function.Surjective (cohomologyMapBaseLinear R X φ q) := by
-    rw [← image.fac φ, cohomologyMapBaseLinear_comp]
+    rw [← image.fac φ, cohomologyMapBaseLinear_comp, LinearMap.coe_comp,
+      coe_cohomologyMapBaseLinear, coe_cohomologyMapBaseLinear]
     refine Function.Surjective.comp (fun y ↦ ?_) ?_
     · exact (exact_cohomologyMap_cohomologyMap (ShortComplex.shortExact_image_ι_cokernel_π φ)
         q y).mp (hC.elim _ _)
@@ -109,7 +112,7 @@ private theorem subsingleton_cohomology_of_le_jacobson_of_succ {I : Ideal R}
   have hle : (⊤ : Submodule R (Cohomology F q)) ≤ I • ⊤ := by
     intro y _
     obtain ⟨x, rfl⟩ := hφ y
-    have hsum : φ = ∑ i, biproduct.π _ i ≫ s i := biproduct.desc_eq _
+    have hsum : φ = ∑ i, biproduct.π _ i ≫ s i := biproduct.desc_eq
     rw [hsum, cohomologyMapBaseLinear_sum, LinearMap.sum_apply]
     refine Submodule.sum_mem _ fun i _ ↦ ?_
     rw [cohomologyMapBaseLinear_comp, cohomologyMapBaseLinear_globalSectionsSmul_base]
@@ -145,22 +148,25 @@ theorem subsingleton_cohomology_of_le_jacobson {I : Ideal R} (hI : I ≤ Ring.ja
 ring `R`. If the fibre of `X` over the closed point of `Spec R` has dimension below `q`, every
 quasi-coherent sheaf on `X` has vanishing cohomology in degree `q`. -/
 @[stacks 02V7 "for quasi-coherent sheaves over a local base, in terms of the closed fibre"]
-theorem subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt_of_isProper (R : Type u) [CommRing R]
-    [IsLocalRing R] [IsNoetherianRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
-    [IsProper (X ↘ Spec (.of R))] (F : X.Modules) [F.IsQuasicoherent] {q : ℕ}
-    (hq : topologicalKrullDim ((X ↘ Spec (.of R)).fiber (closedPoint R)) < q) :
+theorem subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt_of_isProper
+    (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R] {X : Scheme.{u}}
+    [X.Over (Spec (.of R))] [IsProper (X ↘ Spec (.of R))] (F : X.Modules) [F.IsQuasicoherent]
+    {q : ℕ} (hq : topologicalKrullDim ((X ↘ Spec (.of R)).fiber (closedPoint R)) < q) :
     Subsingleton (Cohomology F q) := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of R))
   refine F.subsingleton_cohomology_of_forall_isFiniteType_of_mono q fun N _ _ _ _ ↦ ?_
   have := (isPseudoCoherent_of_isLocallyNoetherian N).isFinitePresentation
-  refine subsingleton_cohomology_of_le_jacobson (maximalIdeal_le_jacobson _) (n := q)
+  refine subsingleton_cohomology_of_le_jacobson (ringJacobson_eq_maximalIdeal R).ge (n := q)
     (fun G _ hG p hp ↦ ?_) N le_rfl
   -- `G` is the direct image of a sheaf on the closed fibre `i`, whose dimension is below `p`.
   let i := specialFiberι R (X ↘ Spec (.of R))
-  have : IsClosedImmersion i := inferInstance
-  have := isIso_unit_app_of_forall_globalSectionsSmul_eq_zero residue_surjective
-    (isPullback_specialFiber R (X ↘ Spec (.of R))) G fun r hr ↦ hG r (by rwa [ResidueField.algebraMap_eq, ker_residue] at hr)
-  rw [subsingleton_cohomology_congr (asIso ((pullbackPushforwardAdjunction i).unit.app G)) p]
+  have : IsClosedImmersion i := isClosedImmersion_specialFiberι R _
+  have := isIso_unit_app_of_forall_globalSectionsSmul_eq_zero IsLocalRing.residue_surjective
+    (isPullback_specialFiber R (X ↘ Spec (.of R))) G fun r hr ↦
+      hG r (by rwa [ker_residue] at hr)
+  let e : G ≅ (pushforward i).obj ((pullback i).obj G) :=
+    asIso ((pullbackPushforwardAdjunction i).unit.app G)
+  rw [subsingleton_cohomology_congr e p]
   have : CompactSpace (specialFiber R (X ↘ Spec (.of R))).left :=
     QuasiCompact.compactSpace_of_compactSpace i
   have : QuasiSeparatedSpace (specialFiber R (X ↘ Spec (.of R))).left :=
