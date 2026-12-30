@@ -37,8 +37,11 @@ additive commutative group `Λ`, which can be any lattice `L : Submodule ℤ E` 
   `Module.Basis.ionicEnergy_eq_of_basis` and `Module.Basis.ionicEnergy_eq_sum_of_bijOn`.
 * `Module.Basis.ionicEnergy_comp_add_right`, `Module.Basis.ionicEnergy_neg`: invariance under
   translations, for an `N`-periodic charge distribution, and under reversal of the charges.
-* `Module.Basis.inv_mul_sum_tsum_eq_ionicEnergy_add`: for a nonzero period, normalised charges
-  (`∑ ε² = N ^ d`) and absolutely convergent site energies, including the diagonal terms adds `p 0`.
+  Multiplying the charges by `c` multiplies the energy by `c ^ 2`, by `Module.Basis.ionicEnergy_smul`.
+* `Module.Basis.inv_mul_sum_tsum_eq_ionicEnergy_add`: if the site energies converge absolutely,
+  including the diagonal terms adds `p 0` times the mean of `ε²` over the period cell. This is `p 0`
+  for a nonzero period and normalised charges (`∑ ε² = N ^ d`), by
+  `Module.Basis.inv_mul_sum_tsum_eq_ionicEnergy_add_of_sum_sq_eq`.
 * `Module.Basis.ionicEnergy_eq_integral`: if the site energies converge absolutely, the energy for a
   Laplace transform is the mixture of the Gaussian energies. The same for a single site is
   `TauCeti.RepresentsLaplaceOnIoi.siteEnergy_eq_integral`.
@@ -84,11 +87,17 @@ theorem siteEnergy_comp_add_right (p : ℝ → ℝ) (ε : Λ → ℝ) (z y : Λ)
   rw [← e.tsum_eq]
   simp [e]
 
+/-- Multiplying all the charges by `c` multiplies the site energies by `c ^ 2`. -/
+theorem siteEnergy_smul (c : ℝ) (p : ℝ → ℝ) (ε : Λ → ℝ) (y : Λ) :
+    siteEnergy p (c • ε) y = c ^ 2 * siteEnergy p ε y := by
+  simp only [siteEnergy_def, Pi.smul_apply, smul_eq_mul, ← tsum_mul_left]
+  exact tsum_congr fun x ↦ by ring
+
 /-- Reversing all the charges does not change the site energies. -/
 @[simp]
 theorem siteEnergy_neg (p : ℝ → ℝ) (ε : Λ → ℝ) (y : Λ) :
     siteEnergy p (-ε) y = siteEnergy p ε y := by
-  simp [siteEnergy_def]
+  simpa using siteEnergy_smul (-1) p ε y
 
 /-- The site energies depend only on the values of the interaction on `(0, ∞)`. -/
 theorem _root_.Set.EqOn.siteEnergy_eq (h : Set.EqOn p q (Set.Ioi 0)) (ε : Λ → ℝ) (y : Λ) :
@@ -303,11 +312,16 @@ theorem ionicEnergy_comp_add_right (b : Basis ι ℤ Λ) (p : ℝ → ℝ) (hε 
   simp only [ionicEnergy_def, siteEnergy_comp_add_right,
     b.sum_periodCell_comp_add b (hε.siteEnergy p).periodic z]
 
+/-- Multiplying all the charges by `c` multiplies the energy per site by `c ^ 2`. -/
+theorem ionicEnergy_smul (b : Basis ι ℤ Λ) (N : ℕ) (c : ℝ) (p : ℝ → ℝ) (ε : Λ → ℝ) :
+    b.ionicEnergy N p (c • ε) = c ^ 2 * b.ionicEnergy N p ε := by
+  simp only [ionicEnergy_def, siteEnergy_smul, ← Finset.mul_sum, mul_left_comm _ (c ^ 2)]
+
 /-- Reversing all the charges does not change the energy per site. -/
 @[simp]
 theorem ionicEnergy_neg (b : Basis ι ℤ Λ) (N : ℕ) (p : ℝ → ℝ) (ε : Λ → ℝ) :
     b.ionicEnergy N p (-ε) = b.ionicEnergy N p ε := by
-  simp [ionicEnergy_def]
+  simpa using b.ionicEnergy_smul N (-1) p ε
 
 /-- The energy per site depends only on the values of the interaction on `(0, ∞)`. -/
 theorem ionicEnergy_congr (b : Basis ι ℤ Λ) (N : ℕ) (h : Set.EqOn p q (Set.Ioi 0)) (ε : Λ → ℝ) :
@@ -329,25 +343,37 @@ theorem ionicEnergy_add (b : Basis ι ℤ Λ)
   rw [ionicEnergy_def, ionicEnergy_def, ionicEnergy_def, ← mul_add, ← Finset.sum_add_distrib]
   rw [Finset.sum_congr rfl fun y hy ↦ (hp y hy).siteEnergy_add (hq y hy)]
 
-/-- For `N ≠ 0` and a charge distribution with `∑ ε² = N ^ d` over the period cell whose site
-energies converge absolutely, including the diagonal terms `x = y` in the sums adds `p 0` to the
-energy per site. The first hypothesis holds for admissible charge distributions, by
-`Module.Basis.IsAdmissibleCharge.sum_sq_eq`. -/
-theorem inv_mul_sum_tsum_eq_ionicEnergy_add [NeZero N] (b : Basis ι ℤ Λ)
-    (hε : ∑ y ∈ b.periodCell N, ε y ^ 2 = (N : ℝ) ^ Fintype.card ι)
+/-- If the site energies converge absolutely, including the diagonal terms `x = y` in the sums adds
+`N ^ (-d) * (∑ ε²) * p 0` to the energy per site, the sum running over the period cell. -/
+theorem inv_mul_sum_tsum_eq_ionicEnergy_add (b : Basis ι ℤ Λ)
     (hp : ∀ y ∈ b.periodCell N,
       Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
     ((N : ℝ) ^ Fintype.card ι)⁻¹ *
         ∑ y ∈ b.periodCell N, ∑' x, ε x * ε y * p (‖x - y‖ ^ 2) =
-      b.ionicEnergy N p ε + p 0 := by
+      b.ionicEnergy N p ε +
+        ((N : ℝ) ^ Fintype.card ι)⁻¹ * (∑ y ∈ b.periodCell N, ε y ^ 2) * p 0 := by
   have key (y : Λ) (hy : y ∈ b.periodCell N) :
       ∑' x, ε x * ε y * p (‖x - y‖ ^ 2) = siteEnergy p ε y + ε y ^ 2 * p 0 := by
     -- The elements of `{y}ᶜ` are by definition the `x` with `x ≠ y`.
     have hs : Summable fun x ↦ ε x * ε y * p (‖x - y‖ ^ 2) :=
       ((Set.finite_singleton y).summable_compl_iff).mp (hp y hy)
     rw [hs.hasSum.siteEnergy_eq_sub, sub_add_cancel]
-  rw [Finset.sum_congr rfl key, Finset.sum_add_distrib, ← Finset.sum_mul, hε, mul_add,
-    ← ionicEnergy_def, inv_mul_cancel_left₀ (pow_ne_zero _ (NeZero.ne _))]
+  rw [Finset.sum_congr rfl key, Finset.sum_add_distrib, ← Finset.sum_mul, mul_add,
+    ← ionicEnergy_def, mul_assoc]
+
+/-- For `N ≠ 0` and a charge distribution with `∑ ε² = N ^ d` over the period cell whose site
+energies converge absolutely, including the diagonal terms `x = y` in the sums adds `p 0` to the
+energy per site. The first hypothesis holds for admissible charge distributions, by
+`Module.Basis.IsAdmissibleCharge.sum_sq_eq`. -/
+theorem inv_mul_sum_tsum_eq_ionicEnergy_add_of_sum_sq_eq [NeZero N] (b : Basis ι ℤ Λ)
+    (hε : ∑ y ∈ b.periodCell N, ε y ^ 2 = (N : ℝ) ^ Fintype.card ι)
+    (hp : ∀ y ∈ b.periodCell N,
+      Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
+    ((N : ℝ) ^ Fintype.card ι)⁻¹ *
+        ∑ y ∈ b.periodCell N, ∑' x, ε x * ε y * p (‖x - y‖ ^ 2) =
+      b.ionicEnergy N p ε + p 0 := by
+  rw [b.inv_mul_sum_tsum_eq_ionicEnergy_add hp, hε,
+    inv_mul_cancel₀ (pow_ne_zero _ (NeZero.ne _)), one_mul]
 
 section Laplace
 

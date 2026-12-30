@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.LinearAlgebra.FreeModule.PeriodCell
+import TauCeti.Algebra.Group.Periods
 
 /-!
 # Periodic charge distributions on a lattice
@@ -66,10 +67,9 @@ theorem _root_.Module.Basis.isPeriodicCharge_iff (b : Basis ι ℤ G) :
     IsPeriodicCharge N ε ↔ ∀ i, Function.Periodic ε (N • b i) := by
   refine TauCeti.isPeriodicCharge_iff.trans ⟨fun h i ↦ h (b i), fun h z ↦ ?_⟩
   rw [← b.linearCombination_repr z, Finsupp.linearCombination_apply, Finsupp.sum, Finset.smul_sum]
-  refine Finset.sum_induction _ (Function.Periodic ε) (fun _ _ ↦ .add_period)
-    (fun x ↦ congrArg ε (add_zero x)) fun i _ ↦ ?_
+  refine Function.mem_periods.mp (sum_mem fun i _ ↦ ?_)
   rw [smul_comm]
-  exact (h i).zsmul _
+  exact zsmul_mem (Function.mem_periods.mpr (h i)) _
 
 namespace IsPeriodicCharge
 
