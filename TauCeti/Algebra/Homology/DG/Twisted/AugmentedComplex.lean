@@ -67,8 +67,9 @@ augmented complex of `m`, with the same generators. -/
 def mapTwistedCochainComplexIsoAugmentedCochainComplex :
     (m.map e).twistedCochainComplex (0 : R →ₗ[R] R)
         (isDGAlgebra_trivialGrading R).isDGRightModule ≅ m.augmentedCochainComplex e :=
-  isoGradedMatrixComplexOfBasis _ _ _ _ ((m.map e).generatorBasis fun _ ↦ rfl) fun n n' x ↦ by
-    simp only [twistedCochainComplex_d_generatorBasis, map_m, augmentedMatrix_apply]
+  (m.map e).twistedCochainComplexIsoGradedMatrixComplex (fun _ ↦ rfl) ≪≫
+    gradedMatrixComplexReindexIso _ _ _ _ _ _ (.refl P) (fun _ ↦ rfl) fun x y ↦ by
+      rw [Equiv.refl_apply, Equiv.refl_apply, augmentedMatrix_apply, Matrix.of_apply, map_m]
 
 /-- The identification of the twisted complex of `ε ∘ m` with the augmented complex sends the
 generator `x` of the twisted complex to the generator `x` of the augmented complex. -/
@@ -79,7 +80,13 @@ theorem mapTwistedCochainComplexIsoAugmentedCochainComplex_hom_f_generatorBasis 
         ((m.map e).generatorBasis (fun _ ↦ rfl) n x) =
       gradedMatrixComplexBasis _ (m.augmentedMatrix e) (fun _ _ ↦ m.augmentedMatrix_degree e)
         (m.augmentedMatrix_mul_self e) n x := by
-  rw [mapTwistedCochainComplexIsoAugmentedCochainComplex, isoGradedMatrixComplexOfBasis_hom_f_basis]
+  rw [mapTwistedCochainComplexIsoAugmentedCochainComplex, Iso.trans_hom, HomologicalComplex.comp_f,
+    ModuleCat.hom_comp, LinearMap.comp_apply,
+    twistedCochainComplexIsoGradedMatrixComplex_hom_f_generatorBasis]
+  -- The hypotheses on the matrix `Matrix.of (m.map e).m` are stated for the entries of
+  -- `(m.map e).m`. The two agree only up to unfolding `Matrix.of`, which blocks `rw`, so the lemma
+  -- is applied as a term.
+  exact gradedMatrixComplexReindexIso_hom_f_basis _ _ _ n x
 
 /-- The inverse identification of the augmented complex with the twisted complex of `ε ∘ m` sends
 the generator `x` of the augmented complex to the generator `x` of the twisted complex. -/
@@ -90,7 +97,11 @@ theorem mapTwistedCochainComplexIsoAugmentedCochainComplex_inv_f_gradedMatrixCom
         (gradedMatrixComplexBasis _ (m.augmentedMatrix e) (fun _ _ ↦ m.augmentedMatrix_degree e)
           (m.augmentedMatrix_mul_self e) n x) =
       (m.map e).generatorBasis (fun _ ↦ rfl) n x := by
-  rw [mapTwistedCochainComplexIsoAugmentedCochainComplex, isoGradedMatrixComplexOfBasis_inv_f_basis]
+  rw [mapTwistedCochainComplexIsoAugmentedCochainComplex, Iso.trans_inv, HomologicalComplex.comp_f,
+    ModuleCat.hom_comp, LinearMap.comp_apply]
+  -- As for `hom`, the evaluation lemmas are applied as terms.
+  refine (congrArg _ (gradedMatrixComplexReindexIso_inv_f_basis _ _ _ n x)).trans ?_
+  exact twistedCochainComplexIsoGradedMatrixComplex_inv_f_gradedMatrixComplexBasis _ _ n x
 
 /-- The identification of the twisted complex of `ε ∘ m` with the augmented complex sends a vector
 of coefficients `a` to `∑ₓ a x • x`. -/

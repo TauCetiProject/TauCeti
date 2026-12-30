@@ -282,6 +282,7 @@ theorem cubicalChainAugmentation_eq_augment (z : normalizedCubicalChainAlgebra G
 /-- **Pushing chains forward into `G` preserves the augmentation**: the augmentation of the
 push-forward `f_* a` of chains of a space `X` is the augmentation of the `0`-dimensional part of
 `a`. -/
+@[simp]
 theorem cubicalChainAugmentation_cubicalChainSumMap {X : Type*} [TopologicalSpace X] (f : C(X, G))
     (a : normalizedCubicalChainAlgebra X R) :
     cubicalChainAugmentation G R (cubicalChainSumMap R f a) = augment X R (a 0) := by
