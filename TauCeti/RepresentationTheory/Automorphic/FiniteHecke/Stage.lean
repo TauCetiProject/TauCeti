@@ -183,10 +183,10 @@ def finiteHeckeAlgHom : J'.HeckeFunctionAlgebra ℂ →ₐ[ℂ]
     (ContinuousLinearMap.ext fun f ↦ ext <| by
       simpa only [LinearMap.coe_mk, AddHom.coe_mk, toSmooth_heckeCLM, one_apply_eq_self,
         Subgroup.HeckeFunctionAlgebra.coe_one] using
-        heckeOp_indicator_one _ fun _ hu ↦ finiteRightTranslate_toSmooth f hu)
+        heckeOp_indicator_one _ fun _ hu ↦ finiteRightTranslate_toSmooth_eq_self f hu)
     fun b c ↦ ContinuousLinearMap.ext fun f ↦ ext <| by
       simp only [LinearMap.coe_mk, AddHom.coe_mk, mul_apply_eq_comp, toSmooth_heckeCLM]
-      exact b.heckeOp_mul c _ fun _ hu ↦ finiteRightTranslate_toSmooth f hu
+      exact b.heckeOp_mul c _ fun _ hu ↦ finiteRightTranslate_toSmooth_eq_self f hu
 
 /-- On the underlying smooth functions the action of the Hecke algebra is given by the algebraic
 Hecke operators, finite sums over cosets. -/
@@ -370,7 +370,7 @@ theorem finiteHecke_toCompactlySupported (b : J.toSubgroup.HeckeFunctionAlgebra 
       ν (J.toCompactOpens hJ) • finiteHeckeAlgHom I H Γ J.toSubgroup N b :=
   ContinuousLinearMap.ext fun f ↦ ext <| by
     rw [toSmooth_finiteHecke, b.integratedAction_toCompactlySupported J hJ ν _ fun _ hu ↦
-      finiteRightTranslate_toSmooth f hu]
+      finiteRightTranslate_toSmooth_eq_self f hu]
     simp
 
 /-- At volume `1` the test function of a Hecke function `b` acts by `b`. -/
