@@ -638,19 +638,10 @@ theorem ord_det_toBlock_iwahoriWeylLift (v : Valuation k ℤᵐ⁰) (u : kˣ)
     rw [Matrix.toBlock_apply, iwahoriWeylLift_apply, coe_mul_permutationGL_apply,
       coe_mul_permutationGL_apply]
     simp [Subtype.ext_iff]
-  have hsign (τ : Perm {i // P i}) :
-      v.ord (Matrix.GeneralLinearGroup.det (permutationGL (k := k) τ) : k) = 0 := by
-    rw [det_permutationGL]
-    obtain h | h := Int.units_eq_one_or (Perm.sign τ) <;> simp [h]
-  have hdiag : v.ord (Matrix.GeneralLinearGroup.det (Matrix.GeneralLinearGroup.diagonal
-      (fun i : {i // P i} ↦ u ^ (-(g.left i).toAdd))) : k) =
-      (∑ i with P i, -(g.left i).toAdd) * v.ord (u : k) := by
-    rw [Matrix.GeneralLinearGroup.val_det_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply,
-      Matrix.det_diagonal, v.ord_prod _ fun i _ ↦ ((Units.isUnit _).map v).ne_zero, Finset.sum_mul,
-      ← Finset.sum_subtype_eq_sum_filter, Finset.subtype_univ]
-    simp [Valuation.ord_def, map_units_zpow]
-  rw [hblock, ← Matrix.GeneralLinearGroup.val_det_apply, map_mul, Units.val_mul, v.ord_units_mul,
-    hdiag, hsign, add_zero]
+  rw [hblock, det_diagGL_mul_permutationGL, v.ord_intCast_units_mul,
+    v.ord_prod _ fun i _ ↦ ((Units.isUnit _).map v).ne_zero, Finset.sum_mul,
+    ← Finset.sum_subtype_eq_sum_filter, Finset.subtype_univ]
+  simp [Valuation.ord_def, map_units_zpow]
 
 /-- The order of the determinant of the lift of `(a, σ)` is `-(∑ a i) ord u`. -/
 theorem ord_det_iwahoriWeylLift (v : Valuation k ℤᵐ⁰) (u : kˣ)
@@ -670,12 +661,8 @@ theorem iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift (u : kˣ)
     (iwahoriWeylLift u g)⁻¹ * transvectionUnit hij c * iwahoriWeylLift u g =
       transvectionUnit (g.right⁻¹.injective.ne hij)
         ((u ^ ((g.left i).toAdd - (g.left j).toAdd) : kˣ) * c) := by
-  have h := diagGL_mul_transvectionUnit_mul_inv hij (fun i ↦ u ^ (g.left i).toAdd) c
-  rw [mul_right_comm, ← Units.val_mul, ← zpow_neg, ← zpow_add, ← sub_eq_add_neg] at h
-  rw [iwahoriWeylLift_apply, ← permutationGL_inv_mul_transvectionUnit_mul_permutationGL _ hij, ← h,
-    mul_inv_rev, ← map_inv Matrix.GeneralLinearGroup.diagonal,
-    ← map_inv Matrix.GeneralLinearGroup.diagonal]
-  simp only [Pi.inv_def, zpow_neg, inv_inv, mul_assoc]
+  rw [iwahoriWeylLift_apply, diagGL_mul_permutationGL_inv_mul_transvectionUnit_mul, mul_right_comm,
+    ← Units.val_mul, ← zpow_neg, neg_neg, ← zpow_add, ← sub_eq_add_neg]
 
 /-- A ring homomorphism sends the lift for `u` to the lift for the image of `u`. -/
 @[simp]

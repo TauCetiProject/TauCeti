@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 public import TauCeti.NumberTheory.Redei.Ramification
+import TauCeti.NumberTheory.HilbertSymbol.RationalConic
 
 /-!
 # Minimally ramified conic fields
@@ -38,6 +40,8 @@ is `3 mod 4` and the other `5 mod 8`. Two-minimality says that `F = ℚ(√a, �
   is minimally ramified exactly when the conditions at `2` hold.
 * `TauCeti.IsConicFieldOf.isTwoMinimalAt`: a conic field at a point with `x` odd and `y` even is
   two-minimal.
+* `TauCeti.IsMinRamified.dvd_of_mem_ramifiedPrimes`: the primes ramified in a field minimally
+  ramified for `(a, a)` divide `a`.
 
 ## References
 
@@ -177,6 +181,48 @@ theorem isMinRamifiedOf_iff {a b x y z : ℤ} (h : IsConicFieldOf (a : ℚ) b x 
       hab, hba⟩⟩
 
 end IsConicFieldOf
+
+/-! ### Ramified primes in the diagonal case -/
+
+/-- If `(a, a)` has a conic field and `a ≠ 0`, the conic `a x² + a y² = 1` has a rational point. -/
+private theorem IsConicFieldOf.conicSymbol_self_eq_one [Algebra ℚ F] {a x y z : ℚ}
+    (h : IsConicFieldOf a a x y z F) (ha : a ≠ 0) : conicSymbol ℚ a a = 1 := by
+  obtain ⟨hne, hpt, -⟩ := isConicFieldOf_iff.mp h
+  have hx : x ≠ 0 := by
+    rintro rfl
+    have hyz : y ^ 2 + z ^ 2 = 0 :=
+      (mul_eq_zero.mp (by linear_combination -hpt : a * (y ^ 2 + z ^ 2) = 0)).resolve_left ha
+    obtain ⟨hy, hz⟩ := (add_eq_zero_iff_of_nonneg_left (sq_nonneg y) (sq_nonneg z)).mp hyz
+    exact hne (by simp [pow_eq_zero_iff two_ne_zero |>.mp hy, pow_eq_zero_iff two_ne_zero |>.mp hz])
+  refine (conicSymbol_eq_one_iff a a).mpr ⟨y / x, z / x, ?_⟩
+  field_simp
+  linear_combination -hpt
+
+/-- The primes ramified in a field minimally ramified for `(a, a)` divide `a`. -/
+theorem IsMinRamified.dvd_of_mem_ramifiedPrimes [NumberField F] {a : ℤ}
+    (hF : IsMinRamified a a F) {p : ℕ} (hp : p ∈ ramifiedPrimes F) : (p : ℤ) ∣ a := by
+  obtain ⟨x, y, z, h⟩ := isMinRamified_iff.mp hF
+  have := h.isConicFieldOf.isGalois
+  by_contra hpa
+  have ha0 : (a : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (by rintro rfl; exact hpa (dvd_zero _))
+  obtain ⟨hpp, hram⟩ := mem_ramifiedPrimes_iff.mp hp
+  have : Fact p.Prime := ⟨hpp⟩
+  have hun : IsUnramifiedOverQuadAt ((a : ℚ) * a).squarefreePart F p := by
+    rcases eq_or_ne p 2 with rfl | hp2
+    · have hodd : Odd a := by
+        rw [← Int.not_even_iff_odd, even_iff_two_dvd]
+        exact_mod_cast hpa
+      have := emod_four_eq_one_of_conicSymbol_self_eq_one hodd
+        (h.isConicFieldOf.conicSymbol_self_eq_one ha0)
+      exact h.isUnramifiedOverQuadAt_two (.inl ⟨this, this⟩)
+    · exact h.isUnramifiedOverQuadAt_of_ne_two p hp2 fun h ↦ hpa h.1
+  have hsq : ((a : ℚ) * a).squarefreePart = 1 := by
+    simpa [sq] using Rat.squarefreePart_mul_sq 1 ha0
+  have h1 : ¬(p : ℤ) ∣ 1 := by exact_mod_cast hpp.not_dvd_one
+  rw [hsq, isUnramifiedOverQuadAt_iff, Multiquadratic.fundamentalDiscriminant_one,
+    ite_eq_right h1] at hun
+  refine hram (Algebra.isUnramifiedIn_iff_forall_ramificationIdx_eq_one.mpr fun P _ hP ↦ ?_)
+  rw [← Ideal.ramificationIdxIn_eq_ramificationIdx (Ideal.span {(p : ℤ)}) P (F ≃ₐ[ℚ] F), hun]
 
 /-! ### Examples -/
 

@@ -103,10 +103,12 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
   splitting `n₁ ⊕ n₂ ≃ n` of the coordinates.
 * `TauCeti.WeilData.finitePart_adelicChar_apply`,
   `TauCeti.WeilData.integralUnits_le_ker_finitePart_adelicChar`,
-  `TauCeti.WeilData.norm_finitePart_adelicChar_sq` and
-  `TauCeti.WeilData.finitePart_adelicChar_star`: at the idele with finite part `x` and infinite
-  part `1`, `χ_𝔸(x) = υ(x) [x]^{1/2}`, where `[x] = |x|⁻¹` is the generalised index; `χ_𝔸` is
-  trivial on `Ô^×`, `|χ_𝔸(x)|² = [x]` and `χ_𝔸(conj x) = conj χ_𝔸(x)`.
+  `TauCeti.WeilData.norm_finitePart_adelicChar_sq`,
+  `TauCeti.WeilData.finitePart_adelicChar_star` and
+  `TauCeti.WeilData.conj_finitePart_adelicChar_mul_finitePart`: at the idele with finite part `x`
+  and infinite part `1`, `χ_𝔸(x) = υ(x) [x]^{1/2}`, where `[x] = |x|⁻¹` is the generalised index;
+  `χ_𝔸` is trivial on `Ô^×`, `|χ_𝔸(x)|² = [x]`, `χ_𝔸(conj x) = conj χ_𝔸(x)` and
+  `conj χ_𝔸(x) · (υ |·|^{1/2})(x) = 1`.
 * `TauCeti.WeilData.vacuum_zero`, `TauCeti.WeilData.norm_vacuum_of_forall_mem`,
   `TauCeti.WeilData.vacuum_of_not_forall_mem`, `TauCeti.WeilData.continuous_vacuum`: the vacuum
   is `1` at `0`, a Gaussian in absolute value on `𝔸_∞^n × α Ô^n`, zero off it, and continuous.
@@ -539,6 +541,19 @@ side. -/
 theorem finitePart_adelicChar_star (x : 𝔸ᶠ[E]ˣ) :
     (W.adelicChar.finitePart (star x) : ℂ) = conj (W.adelicChar.finitePart x : ℂ) := by
   rw [adelicChar, W.isSplitting.finitePart_mul_normPow_star, map_neg, map_inv₀, map_ofNat]
+
+/-- `conj χ_𝔸(x) · (υ |·|^{1/2})(x) = 1` on finite ideles. -/
+theorem conj_finitePart_adelicChar_mul_finitePart (x : 𝔸ᶠ[E]ˣ) :
+    conj (W.adelicChar.finitePart x : ℂ) *
+      ((W.υ * HeckeCharacter.normPow E 2⁻¹).finitePart x : ℂ) = 1 := by
+  have hnorm : (HeckeCharacter.normPow E 2⁻¹).finitePart (star x) =
+      (HeckeCharacter.normPow E 2⁻¹).finitePart x :=
+    Units.ext (by rw [HeckeCharacter.finitePart_normPow_apply,
+      HeckeCharacter.finitePart_normPow_apply, Units.coe_star, IsCMField.genIndex_star])
+  rw [← W.finitePart_adelicChar_star, ← Units.val_mul, Units.val_eq_one]
+  simp only [adelicChar_def, map_mul, HeckeCharacter.normPow_neg, map_inv, _root_.mul_apply,
+    inv_apply, W.isSplitting.finitePart_star_eq_inv, hnorm]
+  rw [mul_mul_mul_comm, inv_mul_cancel, inv_mul_cancel, mul_one]
 
 /-! ### The adelic vacuum and the semicharacter -/
 
