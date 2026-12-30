@@ -15,7 +15,8 @@ import TauCeti.Analysis.Convex.Extreme
 A group acting on a module by linear maps permutes each orbit, and linear maps commute with convex
 hulls, so the convex hull of an orbit is stable under the group
 (`MulAction.smul_convexHull_orbit`). For the Weyl group acting on weights, this is the symmetry of
-the polytope spanned by a Weyl orbit.
+the polytope spanned by a Weyl orbit. It scales with the point
+(`MulAction.convexHull_orbit_smul`).
 
 Over a linearly ordered field, the extreme points of the convex hull of a finite orbit are exactly
 the points of the orbit (`MulAction.extremePoints_convexHull_orbit`): the hull has some extreme
@@ -45,6 +46,21 @@ theorem smul_convexHull_orbit (g : G) (x : E) :
   simpa only [hfun, Set.image_smul, smul_orbit] using h
 
 end Semiring
+
+section CommSemiring
+
+variable {𝕜 E G : Type*} [CommSemiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [Module 𝕜 E]
+  [Monoid G] [MulAction G E] [SMulCommClass G 𝕜 E]
+
+variable (G) in
+/-- **The convex hull of the orbit of a multiple** `c • x` is the multiple by `c` of the convex hull
+of the orbit of `x`, when the action commutes with scalars. -/
+theorem convexHull_orbit_smul (c : 𝕜) (x : E) :
+    convexHull 𝕜 (orbit G (c • x)) = c • convexHull 𝕜 (orbit G x) := by
+  rw [← convexHull_smul, orbit, orbit, Set.smul_set_range]
+  simp only [smul_comm _ c x]
+
+end CommSemiring
 
 section LinearOrderedField
 

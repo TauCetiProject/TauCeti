@@ -63,6 +63,9 @@ statements for almost complex structures of finite regularity are in
   space, independence of the covering frames.
 * `TauCeti.SmoothAlmostComplexStructure.continuous_apply_frameTopology`: for a locally compact
   model space, applying an almost complex structure to a tangent vector is jointly continuous.
+* `TauCeti.SmoothAlmostComplexStructure.exists_mem_nhds_forall_of_pairwise_disjoint`: a change of
+  the structure that can be made near each of finitely many disjoint compact sets separately can
+  be made near all of them at once.
 * `TauCeti.SmoothTwoForm.isOpen_setOf_tames_frameTopology`,
   `TauCeti.SmoothTwoForm.isGδ_setOf_tames_frameTopology`: for a finite-dimensional model,
   tameness is open on a compact manifold and `G_δ` on a Lindelöf manifold.
@@ -344,6 +347,85 @@ theorem continuous_neg_frameTopology :
   refine (continuous_frameTopology_iff e U hU).mpr ?_
   simp only [neg_toEndomorphism]
   exact continuous_neg.comp (isEmbedding_toEndomorphism_frameTopology e U hU).continuous
+
+/-! ### Changing a structure near finitely many disjoint compact sets -/
+
+section Disjoint
+
+open Function
+
+variable [T2Space M] [TopologicalSpace (SmoothAlmostComplexStructure I M)]
+  {J : SmoothAlmostComplexStructure I M} {κ : Type*} {S : κ → Set M}
+  {p : SmoothAlmostComplexStructure I M → Prop} {Q : κ → SmoothAlmostComplexStructure I M → Prop}
+  {O : Set M}
+
+/-- The induction behind `exists_mem_nhds_forall_of_pairwise_disjoint`, for the sets indexed by a
+finite set `s`. The structure equals `J` near the other sets. -/
+private theorem exists_mem_forall_mem_of_pairwise_disjoint [Finite κ] (hS : ∀ i, IsCompact (S i))
+    (hd : Pairwise (Disjoint on S))
+    (hQ : ∀ i J₁ J₂, (∀ᶠ z in 𝓝ˢ (S i), J₂.toEndomorphism z = J₁.toEndomorphism z) →
+      Q i J₁ → Q i J₂)
+    (hstep : ∀ i J₁, p J₁ → (∀ᶠ z in 𝓝ˢ (S i), J₁.toEndomorphism z = J.toEndomorphism z) →
+      ∀ V, IsOpen V → S i ⊆ V → ∀ 𝒰 ∈ 𝓝 J₁, ∃ J₂ ∈ 𝒰, p J₂ ∧
+        (∀ z ∉ V, J₂.toEndomorphism z = J₁.toEndomorphism z) ∧
+        (∀ z ∈ S i, J₂.toEndomorphism z = J₁.toEndomorphism z) ∧ Q i J₂)
+    (hJ : p J) (hO : IsOpen O) (hSO : ∀ i, S i ⊆ O) (s : Finset κ) {𝒰 : Set _} (h𝒰 : IsOpen 𝒰)
+    (hJ𝒰 : J ∈ 𝒰) :
+    ∃ J' ∈ 𝒰, p J' ∧ (∀ z ∉ O, J'.toEndomorphism z = J.toEndomorphism z) ∧
+      ∀ i, (i ∈ s → (∀ z ∈ S i, J'.toEndomorphism z = J.toEndomorphism z) ∧ Q i J') ∧
+        (i ∉ s → ∀ᶠ z in 𝓝ˢ (S i), J'.toEndomorphism z = J.toEndomorphism z) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact ⟨J, hJ𝒰, hJ, by simp, fun i ↦ ⟨by simp, fun _ ↦ .of_forall fun _ ↦ rfl⟩⟩
+  | insert i s his ih =>
+    obtain ⟨J₁, hJ₁𝒰, hp₁, hO₁, h₁⟩ := ih
+    have hJi := (h₁ i).2 his
+    -- Separate the `i`-th set from the others, and change `J₁` only near the `i`-th set.
+    obtain ⟨Vi, V', hVi, hV', hSVi, hSV', hVd⟩ := SeparatedNhds.of_isCompact_isCompact (hS i)
+      ((toFinite {j | j ≠ i}).isCompact_biUnion fun j _ ↦ hS j)
+      (disjoint_iUnion₂_right.2 fun j hj ↦ hd (Ne.symm hj))
+    obtain ⟨J₂, hJ₂𝒰, hp₂, hO₂, hJ₂i, hQ₂⟩ := hstep i J₁ hp₁ hJi _ (hO.inter hVi)
+      (subset_inter (hSO i) hSVi) 𝒰 (h𝒰.mem_nhds hJ₁𝒰)
+    refine ⟨J₂, hJ₂𝒰, hp₂, fun z hz ↦ (hO₂ z fun h ↦ hz h.1).trans (hO₁ z hz), fun j ↦ ?_⟩
+    rcases eq_or_ne j i with rfl | hj
+    · exact ⟨fun _ ↦ ⟨fun z hz ↦ (hJ₂i z hz).trans (hJi.self_of_nhdsSet z hz), hQ₂⟩,
+        fun h ↦ absurd (Finset.mem_insert_self _ _) h⟩
+    · -- Near the `j`-th set `J₂` is `J₁`.
+      have hnear : ∀ᶠ z in 𝓝ˢ (S j), J₂.toEndomorphism z = J₁.toEndomorphism z :=
+        Filter.mem_of_superset (hV'.mem_nhdsSet.2 fun z hz ↦ hSV' (mem_biUnion hj hz))
+          fun z hz ↦ hO₂ z fun h ↦ hVd.le_bot ⟨h.2, hz⟩
+      refine ⟨fun hjs ↦ ?_, fun hjs ↦ ?_⟩
+      · obtain ⟨hJj, hQj⟩ := (h₁ j).1 ((Finset.mem_insert.1 hjs).resolve_left hj)
+        exact ⟨fun z hz ↦ (hnear.self_of_nhdsSet z hz).trans (hJj z hz), hQ j J₁ J₂ hnear hQj⟩
+      · exact (hnear.and ((h₁ j).2 fun h ↦ hjs (Finset.mem_insert_of_mem h))).mono
+          fun _ h ↦ h.1.trans h.2
+
+/-- **Changing a structure near finitely many disjoint compact sets, one at a time.** Let `S i` be
+finitely many pairwise disjoint compact sets inside an open set `O`, and let `Q i` be a property of
+structures that depends only on the structure near `S i`. Suppose that every structure `J₁` with
+property `p` that equals `J` near `S i` can be changed, within any neighbourhood of `J₁`, on any
+given neighbourhood of `S i` only and not on `S i`, into a structure with properties `p` and
+`Q i`. If `J` has property `p`, then in every neighbourhood of `J` there is a structure `J'` with
+property `p`, equal to `J` on the `S i` and outside `O`, with all the properties `Q i`. -/
+theorem exists_mem_nhds_forall_of_pairwise_disjoint [Finite κ] (hS : ∀ i, IsCompact (S i))
+    (hd : Pairwise (Disjoint on S))
+    (hQ : ∀ i J₁ J₂, (∀ᶠ z in 𝓝ˢ (S i), J₂.toEndomorphism z = J₁.toEndomorphism z) →
+      Q i J₁ → Q i J₂)
+    (hstep : ∀ i J₁, p J₁ → (∀ᶠ z in 𝓝ˢ (S i), J₁.toEndomorphism z = J.toEndomorphism z) →
+      ∀ V, IsOpen V → S i ⊆ V → ∀ 𝒰 ∈ 𝓝 J₁, ∃ J₂ ∈ 𝒰, p J₂ ∧
+        (∀ z ∉ V, J₂.toEndomorphism z = J₁.toEndomorphism z) ∧
+        (∀ z ∈ S i, J₂.toEndomorphism z = J₁.toEndomorphism z) ∧ Q i J₂)
+    (hJ : p J) (hO : IsOpen O) (hSO : ∀ i, S i ⊆ O) :
+    ∀ 𝒰 ∈ 𝓝 J, ∃ J' ∈ 𝒰, p J' ∧ (∀ z ∉ O, J'.toEndomorphism z = J.toEndomorphism z) ∧
+      ∀ i, (∀ z ∈ S i, J'.toEndomorphism z = J.toEndomorphism z) ∧ Q i J' := by
+  intro 𝒰 h𝒰
+  have := Fintype.ofFinite κ
+  obtain ⟨𝒰', h𝒰', ho, hJ𝒰'⟩ := mem_nhds_iff.1 h𝒰
+  obtain ⟨J', hJ', hp, hJO, h⟩ := exists_mem_forall_mem_of_pairwise_disjoint hS hd hQ hstep hJ hO
+    hSO Finset.univ ho hJ𝒰'
+  exact ⟨J', h𝒰' hJ', hp, hJO, fun i ↦ (h i).1 (Finset.mem_univ i)⟩
+
+end Disjoint
 
 end SmoothAlmostComplexStructure
 

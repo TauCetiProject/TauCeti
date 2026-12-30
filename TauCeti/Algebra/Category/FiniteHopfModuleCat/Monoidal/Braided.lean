@@ -17,28 +17,21 @@ full monoidal subcategory, which inherits the braiding
 `c_{M,N}(m ⊗ n) = Σ bᵢ • n ⊗ aᵢ • m`. As for all modules, this is a definition rather than an
 instance, since a bialgebra can carry several R-matrices.
 
-The reversed R-matrix `R₂₁⁻¹` gives the reversed braiding, and a triangular R-matrix, one with
-`R₂₁ R = 1`, gives a symmetric braiding. If `H` is finite-dimensional, so that the regular module is
-an object of the category, the converse holds.
-
 ## Main definitions
 
 * `TauCeti.FiniteHopfModuleCat.braidedCategory r`: the braided structure on
   `FiniteHopfModuleCat k H` defined by an R-matrix `r`.
-* `TauCeti.FiniteHopfModuleCat.symmetricCategory hr`: the symmetric structure defined by a
-  triangular R-matrix.
 
 ## Main statements
 
+* `TauCeti.FiniteHopfModuleCat.braidedCategory_def`: `braidedCategory r` is the restriction of
+  `TauCeti.HopfModuleCat.braidedCategory r`.
 * `TauCeti.FiniteHopfModuleCat.braidedCategory_braiding_hom_tmul`:
   `c_{M,N}(m ⊗ n) = Σ bᵢ • n ⊗ aᵢ • m`.
 * `TauCeti.FiniteHopfModuleCat.tensorEquiv_braiding_hom`,
   `TauCeti.FiniteHopfModuleCat.tensorEquiv_braiding_inv`: on underlying tensor products, the
   braiding is the flip after the action of `R`, and its inverse is the action of `R⁻¹` after the
   flip.
-* `TauCeti.FiniteHopfModuleCat.braidedCategory_reverse`: `R₂₁⁻¹` gives the reversed braiding.
-* `TauCeti.FiniteHopfModuleCat.isTriangular_iff_symmetry`: for finite-dimensional `H`, the braiding
-  of `r` is symmetric exactly when `r` is triangular.
 
 ## References
 
@@ -69,6 +62,14 @@ Not an instance, as it depends on the choice of `r`. -/
 def braidedCategory : BraidedCategory (FiniteHopfModuleCat k H) :=
   letI := HopfModuleCat.braidedCategory r
   ObjectProperty.fullBraidedSubcategory (HopfModuleCat.isFinite k H)
+
+/-- `braidedCategory r` is the restriction of `HopfModuleCat.braidedCategory r` to the full monoidal
+subcategory of finite-dimensional modules. -/
+theorem braidedCategory_def :
+    braidedCategory r =
+      letI := HopfModuleCat.braidedCategory r
+      ObjectProperty.fullBraidedSubcategory (HopfModuleCat.isFinite k H) :=
+  (rfl)
 
 variable {M N : FiniteHopfModuleCat k H}
 
@@ -115,53 +116,5 @@ theorem tensorEquiv_braiding_inv (y : Tensor k H N M) :
         (TensorProduct.comm k N M (tensorEquiv k H N M y)) := by
   rw [braidedCategory_braiding_inv_hom, LinearEquiv.coe_toLinearMap,
     BialgebraModule.tensorEquiv_braiding_symm]
-
-/-! ### The reversed braiding and triangular R-matrices -/
-
-/-- The braiding of the reversed R-matrix `R₂₁⁻¹` is the reverse of the braiding of `R`:
-`c'_{M,N} = c_{N,M}⁻¹`. -/
-theorem braidedCategory_reverse :
-    braidedCategory r.reverse =
-      letI := braidedCategory r
-      reverseBraiding (FiniteHopfModuleCat k H) :=
-  -- Restrict `HopfModuleCat.braidedCategory_reverse` to the full subcategory.
-  congrArg (fun B : BraidedCategory (HopfModuleCat k H) =>
-    letI := B; ObjectProperty.fullBraidedSubcategory (HopfModuleCat.isFinite k H))
-    (HopfModuleCat.braidedCategory_reverse r)
-
-variable {r} in
-/-- The symmetric structure on finite-dimensional modules over a bialgebra `H` defined by a
-triangular R-matrix `r`: the braiding `braidedCategory r` is symmetric. Not an instance, as it
-depends on the choice of `r`. -/
-@[instance_reducible]
-def symmetricCategory (hr : r.IsTriangular) : SymmetricCategory (FiniteHopfModuleCat k H) :=
-  letI := HopfModuleCat.symmetricCategory hr
-  ObjectProperty.fullSymmetricSubcategory (HopfModuleCat.isFinite k H)
-
-variable {r} in
-/-- The braiding of `symmetricCategory hr` is `braidedCategory r`. -/
-@[simp]
-theorem symmetricCategory_toBraidedCategory (hr : r.IsTriangular) :
-    (symmetricCategory hr).toBraidedCategory = braidedCategory r :=
-  congrArg (fun B : BraidedCategory (HopfModuleCat k H) =>
-    letI := B; ObjectProperty.fullBraidedSubcategory (HopfModuleCat.isFinite k H))
-    (HopfModuleCat.symmetricCategory_toBraidedCategory hr)
-
-/-- For a finite-dimensional bialgebra `H`, the braiding of an R-matrix `r` on finite-dimensional
-modules is symmetric exactly when `r` is triangular. For infinite-dimensional `H` only the forward
-implication, `symmetricCategory`, is available, since the regular module is not finite-dimensional.
--/
-theorem isTriangular_iff_symmetry [Module.Finite k H] :
-    r.IsTriangular ↔ ∀ M N : FiniteHopfModuleCat k H,
-      ((braidedCategory r).braiding M N).hom ≫ ((braidedCategory r).braiding N M).hom =
-        𝟙 (M ⊗ N) := by
-  refine ⟨fun hr => symmetricCategory_toBraidedCategory hr ▸ (symmetricCategory hr).symmetry,
-    fun h => ?_⟩
-  -- Evaluate the double braiding on `1 ⊗ 1` in a copy of the regular module.
-  have key (A : FiniteHopfModuleCat k H) (e : H ≃ₗ[H] A) : r.IsTriangular :=
-    r.isTriangular_of_braiding_braiding_tmul e <| by
-      simpa [braidedCategory_braiding_hom_hom] using
-        congrArg (fun φ => φ.hom.hom (tmul k H (e 1) (e 1))) (h A A)
-  exact key (ofShrink k H H) (ofShrinkEquiv k H H).symm
 
 end TauCeti.FiniteHopfModuleCat

@@ -24,11 +24,6 @@ identities: the identity for `M ⊗ (N ⊗ P)` is `(id ⊗ Δ) R = R₁₃ R₁�
 These are the components of the braiding on the monoidal category of all `H`-modules, installed
 in `TauCeti.Algebra.Category.HopfModuleCat.Braided`.
 
-The double braiding `c_{N,M} ∘ c_{M,N}` is the action of the monodromy `R₂₁ R`. So the braiding of
-the reversed R-matrix `R₂₁⁻¹` is `c_{N,M}⁻¹`, and the braiding of a triangular R-matrix, one with
-`R₂₁ R = 1`, is symmetric. An R-matrix whose double braiding fixes `1 ⊗ 1` in the regular module
-is triangular.
-
 Conversely, these properties characterise R-matrices on the regular module `H`. An element `t` of
 `H ⊗[k] H` can be read off from its action on `1 ⊗ 1`, so if the flips after the action of `t` on
 tensor products of copies of `H` are `H`-linear and invertible and satisfy the hexagon identities,
@@ -57,12 +52,6 @@ then `t` is an R-matrix (`TauCeti.RMatrix.ofFlip`).
   `(Δ ⊗ id) t`.
 * `TauCeti.BialgebraModule.tensorEquiv_tensorMap_eq_flipCoord`: images of an element of `A ⊗ A`
   under maps out of the regular module, as flips after the action of its `flipCoord`.
-* `TauCeti.BialgebraModule.tensorEquiv_braiding_braiding`: the double braiding is the action of
-  `R₂₁ R`.
-* `TauCeti.BialgebraModule.braiding_reverse`: the braiding of `R₂₁⁻¹` is `c_{N,M}⁻¹`.
-* `TauCeti.RMatrix.IsTriangular.braiding_symm`: for triangular `R`, `c_{M,N}⁻¹ = c_{N,M}`.
-* `TauCeti.RMatrix.isTriangular_of_braiding_braiding_tmul`: `R` is triangular if its double braiding
-  fixes `1 ⊗ 1` in the regular module.
 * `TauCeti.BialgebraModule.braiding_ofIsCocomm_tmul`: the R-matrix `1` of a cocommutative
   bialgebra gives the flip `m ⊗ n ↦ n ⊗ m`.
 
@@ -438,57 +427,5 @@ theorem braiding_ofIsCocomm_tmul [Coalgebra.IsCocomm k H] (m : M) (n : N) :
   simp [Algebra.TensorProduct.one_def]
 
 end Cocomm
-
-section Triangular
-
-/-! ### The double braiding, the reversed braiding and triangular R-matrices -/
-
-variable {M N : Type*}
-  [AddCommMonoid M] [Module k M] [Module H M] [IsScalarTower k H M]
-  [AddCommMonoid N] [Module k N] [Module H N] [IsScalarTower k H N]
-
-/-- The double braiding `c_{N,M} ∘ c_{M,N}` is the action of the monodromy `R₂₁ R`. -/
-theorem tensorEquiv_braiding_braiding (x : Tensor k H M N) :
-    tensorEquiv k H M N (braiding r N M (braiding r M N x)) =
-      tensorPairAction k M N (r.monodromy : H ⊗[k] H) (tensorEquiv k H M N x) := by
-  rw [tensorEquiv_braiding, tensorEquiv_braiding, comm_tensorPairAction, TensorProduct.comm_comm,
-    RMatrix.coe_monodromy, map_mul, mul_apply_eq_comp, ← Algebra.TensorProduct.comm_toLinearEquiv,
-    AlgEquiv.toLinearEquiv_apply]
-
-/-- The braiding of the reversed R-matrix `R₂₁⁻¹` is the inverse of the braiding of `R` with the
-two factors exchanged: `c'_{M,N} = c_{N,M}⁻¹`. -/
-theorem braiding_reverse : braiding r.reverse M N = (braiding r N M).symm := by
-  ext x
-  apply (tensorEquiv k H N M).injective
-  rw [tensorEquiv_braiding, tensorEquiv_braiding_symm, comm_tensorPairAction,
-    RMatrix.coe_reverse_R, ← Algebra.TensorProduct.comm_toLinearEquiv, AlgEquiv.toLinearEquiv_apply,
-    Algebra.TensorProduct.comm_comm]
-
-/-- For a triangular R-matrix, the braiding is symmetric: `c_{M,N}⁻¹ = c_{N,M}`. -/
-theorem _root_.TauCeti.RMatrix.IsTriangular.braiding_symm {r : RMatrix k H}
-    (hr : r.IsTriangular) : (braiding r M N).symm = braiding r N M := by
-  rw [← braiding_reverse, (r.isTriangular_iff_reverse_eq.1 hr)]
-
-/-- For a triangular R-matrix, the double braiding `c_{N,M} ∘ c_{M,N}` is the identity. -/
-theorem _root_.TauCeti.RMatrix.IsTriangular.braiding_braiding {r : RMatrix k H}
-    (hr : r.IsTriangular) (x : Tensor k H M N) : braiding r N M (braiding r M N x) = x := by
-  rw [← hr.braiding_symm, LinearEquiv.symm_apply_apply]
-
-variable {A : Type*} [AddCommMonoid A] [Module k A] [Module H A] [IsScalarTower k H A]
-
-/-- An R-matrix is triangular as soon as the double braiding fixes `e 1 ⊗ e 1` for a copy `A` of the
-regular module, given by `e : H ≃ A`. -/
-theorem _root_.TauCeti.RMatrix.isTriangular_of_braiding_braiding_tmul (e : H ≃ₗ[H] A)
-    (h : braiding r A A (braiding r A A (tmul k H (e 1) (e 1))) = tmul k H (e 1) (e 1)) :
-    r.IsTriangular := by
-  have h' := congrArg (tensorEquiv k H A A) h
-  rw [tensorEquiv_braiding_braiding, tensorEquiv_tmul, tensorPairAction_map_one_tmul_map_one] at h'
-  have h₁ : TensorProduct.congr (e.restrictScalars k) (e.restrictScalars k) (1 : H ⊗[k] H) =
-      e 1 ⊗ₜ[k] e 1 := by
-    simp [Algebra.TensorProduct.one_def]
-  rw [RMatrix.isTriangular_iff, ← RMatrix.coe_monodromy]
-  exact (TensorProduct.congr _ _).injective (h'.trans h₁.symm)
-
-end Triangular
 
 end TauCeti.BialgebraModule

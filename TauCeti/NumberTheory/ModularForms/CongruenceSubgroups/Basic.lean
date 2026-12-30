@@ -17,7 +17,7 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.Data.Int.ChineseRemainder
 import TauCeti.Data.ZMod.ChineseRemainder
 import TauCeti.LinearAlgebra.Matrix.RationalVector
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
@@ -840,6 +840,13 @@ condition on `n` or `N`. (In particular the width of the cusp `∞` for `Γ₁(N
 theorem T_zpow_mem_Gamma1 (N : ℕ) (n : ℤ) : ModularGroup.T ^ n ∈ Gamma1 N := by
   simp [Gamma1_mem, ModularGroup.coe_T_zpow]
 
+/-- For `γ ∈ Γ₁(N)` with upper-right entry `b`, the matrix `T⁻ᵇ γ` lies in `Γ(N)`. -/
+theorem T_zpow_neg_mul_mem_Gamma_of_mem_Gamma1 {N : ℕ} {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) :
+    ModularGroup.T ^ (-γ 0 1) * γ ∈ Gamma N := by
+  obtain ⟨h00, h11, h10⟩ := (Gamma1_mem _ _).mp hγ
+  rw [Gamma_mem]
+  simp [Matrix.mul_apply, Fin.sum_univ_two, ModularGroup.coe_T_zpow, h00, h11, h10]
+
 /-- **The translation matrix `T` lies in `Γ₀(N)`, at every level**: its lower-left entry
 vanishes. -/
 theorem T_mem_Gamma0 (N : ℕ) : ModularGroup.T ∈ Gamma0 N := by
@@ -1116,10 +1123,7 @@ theorem exists_mul_eq_of_mem_Gamma1_gcd {a b : ℕ} {γ : SL(2, ℤ)}
     (hγ : γ ∈ Gamma1 (Nat.gcd a b)) : ∃ α ∈ Gamma1 a, ∃ β ∈ Gamma1 b, α * β = γ := by
   -- dividing `γ` on the left by `Tⁿ`, `n` its upper-right entry, lands in
   -- `Γ(gcd a b) = Γ(a) ⊔ Γ(b)`, where `Γ(a)` is normal; and `Tⁿ` lies in every `Γ₁`
-  have hδ : ModularGroup.T ^ (-(γ 0 1)) * γ ∈ Gamma (Nat.gcd a b) := by
-    obtain ⟨h00, h11, h10⟩ := (Gamma1_mem _ _).mp hγ
-    rw [Gamma_mem]
-    simp [Matrix.mul_apply, Fin.sum_univ_two, ModularGroup.coe_T_zpow, h00, h11, h10]
+  have hδ := T_zpow_neg_mul_mem_Gamma_of_mem_Gamma1 hγ
   rw [Gamma_gcd_eq_sup, Subgroup.mem_sup_of_normal_left] at hδ
   obtain ⟨y, hy, z, hz, hyz⟩ := hδ
   refine ⟨ModularGroup.T ^ (γ 0 1) * y,

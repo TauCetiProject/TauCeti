@@ -40,7 +40,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 /-- At fixed length the phase type constant never exceeds the real-sign one. -/
 theorem typeAt_phaseLaw_le_rademacherMeasure :
     typeAt E phaseLaw p s n ≤ typeAt E rademacherMeasure p s n := by
-  refine typeAt_le_iff.mpr fun x ↦ lawNorm_phaseLaw_le_of_forall_rotation x fun z hz ↦ ?_
+  refine typeAt_le_iff.mpr fun x ↦ isUnitLaw_phaseLaw.lawNorm_le_of_forall_rotation x
+    fun z hz ↦ ?_
   have heq : ‖WithLp.toLp p (fun i ↦ z i • x i)‖ = ‖WithLp.toLp p x‖ :=
     PiLp.norm_eq_of_forall_norm_eq fun i ↦ by simp [norm_smul, hz]
   rw [← heq]
@@ -53,7 +54,7 @@ theorem cotypeAt_phaseLaw_le_rademacherMeasure :
   · exact le_top.trans_eq hC.symm
   rw [cotypeAt_def]
   refine iSup_le fun x ↦ ENNReal.div_le_of_le_mul
-    (le_mul_lawNorm_phaseLaw_of_forall_rotation x fun z hz ↦ ?_)
+    (isUnitLaw_phaseLaw.le_mul_lawNorm_of_forall_rotation x fun z hz ↦ ?_)
   have heq : ‖WithLp.toLp q (fun i ↦ z i • x i)‖ = ‖WithLp.toLp q x‖ :=
     PiLp.norm_eq_of_forall_norm_eq fun i ↦ by simp [norm_smul, hz]
   rw [← heq]

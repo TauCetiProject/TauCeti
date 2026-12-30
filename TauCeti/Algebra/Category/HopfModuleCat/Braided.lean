@@ -9,8 +9,6 @@ public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import TauCeti.Algebra.Bialgebra.Module.Braiding
 public import TauCeti.Algebra.Category.HopfModuleCat.Monoidal
 
-import TauCeti.CategoryTheory.Monoidal.Ext
-
 /-!
 # The braiding on all modules over a quasitriangular bialgebra
 
@@ -25,16 +23,10 @@ The forgetful functor to `k`-modules does not in general send this braiding to t
 `ModuleCat k`; its compatibility with the braiding is the formula `tensorEquiv_braiding_hom` for
 the underlying map.
 
-The reversed R-matrix `R₂₁⁻¹` gives the reversed braiding `c_{N,M}⁻¹`. A triangular R-matrix,
-one with `R₂₁ R = 1`, gives a symmetric braiding. If `H` is small in the universe of `k`, so that
-the category contains a copy of the regular module, the converse holds.
-
 ## Main definitions
 
 * `TauCeti.HopfModuleCat.braidedCategory r`: the braided structure on `HopfModuleCat k H`
   defined by an R-matrix `r`.
-* `TauCeti.HopfModuleCat.symmetricCategory hr`: the symmetric structure defined by a triangular
-  R-matrix.
 
 ## Main statements
 
@@ -42,9 +34,6 @@ the category contains a copy of the regular module, the converse holds.
 * `TauCeti.HopfModuleCat.tensorEquiv_braiding_hom`,
   `TauCeti.HopfModuleCat.tensorEquiv_braiding_inv`: on underlying tensor products, the braiding
   is the flip after the action of `R`, and its inverse is the action of `R⁻¹` after the flip.
-* `TauCeti.HopfModuleCat.braidedCategory_reverse`: `R₂₁⁻¹` gives the reversed braiding.
-* `TauCeti.HopfModuleCat.isTriangular_iff_symmetry`: for `H` small in the universe of `k`, the
-  braiding of `r` is symmetric exactly when `r` is triangular.
 
 ## References
 
@@ -120,49 +109,5 @@ theorem tensorEquiv_braiding_inv (y : Tensor k H N M) :
         (TensorProduct.comm k N M (tensorEquiv k H N M y)) := by
   rw [braidedCategory_braiding_inv_hom, LinearEquiv.coe_toLinearMap,
     BialgebraModule.tensorEquiv_braiding_symm]
-
-/-! ### The reversed braiding and triangular R-matrices -/
-
-/-- The braiding of the reversed R-matrix `R₂₁⁻¹` is the reverse of the braiding of `R`:
-`c'_{M,N} = c_{N,M}⁻¹`. -/
-theorem braidedCategory_reverse :
-    braidedCategory r.reverse =
-      letI := braidedCategory r
-      reverseBraiding (HopfModuleCat k H) :=
-  -- The braiding of `reverseBraiding` is `(β_ N M).symm` by definition, with morphism
-  -- `(β_ N M).inv`.
-  BraidedCategory.ext fun M N => hom_ext <| by
-    rw [braidedCategory_braiding_hom_hom, BialgebraModule.braiding_reverse]
-    exact (braidedCategory_braiding_inv_hom r).symm
-
-variable {r} in
-/-- The symmetric structure on all modules over a bialgebra `H` defined by a triangular R-matrix
-`r`: the braiding `braidedCategory r` is symmetric. Not an instance, as it depends on the choice of
-`r`. -/
-@[instance_reducible]
-def symmetricCategory (hr : r.IsTriangular) : SymmetricCategory (HopfModuleCat k H) where
-  __ := braidedCategory r
-  symmetry _ _ := hom_ext (LinearMap.ext fun x => hr.braiding_braiding x)
-
-variable {r} in
-/-- The braiding of `symmetricCategory hr` is `braidedCategory r`. -/
-@[simp]
-theorem symmetricCategory_toBraidedCategory (hr : r.IsTriangular) :
-    (symmetricCategory hr).toBraidedCategory = braidedCategory r :=
-  (rfl)
-
-/-- For a bialgebra `H` that is small in the universe of `k`, the braiding of an R-matrix `r` on all
-modules is symmetric exactly when `r` is triangular. -/
-theorem isTriangular_iff_symmetry [Small.{u} H] :
-    r.IsTriangular ↔ ∀ M N : HopfModuleCat k H,
-      ((braidedCategory r).braiding M N).hom ≫ ((braidedCategory r).braiding N M).hom =
-        𝟙 (M ⊗ N) := by
-  refine ⟨fun hr => (symmetricCategory hr).symmetry, fun h => ?_⟩
-  -- Evaluate the double braiding on `1 ⊗ 1` in a copy of the regular module.
-  have key (A : HopfModuleCat k H) (e : H ≃ₗ[H] A) : r.IsTriangular :=
-    r.isTriangular_of_braiding_braiding_tmul e <| by
-      simpa [braidedCategory_braiding_hom_hom] using
-        congrArg (fun φ => φ.hom (tmul k H (e 1) (e 1))) (h A A)
-  exact key (of (Shrink.{u} H)) (Shrink.linearEquiv H H).symm
 
 end TauCeti.HopfModuleCat

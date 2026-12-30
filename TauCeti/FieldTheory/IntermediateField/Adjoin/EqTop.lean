@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Localization.Finiteness
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 
@@ -540,19 +541,15 @@ theorem adjoin_eq_top_of_algebra_adjoin_eq_top {β : S} (h : Algebra.adjoin R {�
     IntermediateField.adjoin K {algebraMap S L β} = ⊤ := by
   simpa using adjoin_image_eq_top_of_algebra_adjoin_eq_top (K := K) (L := L) h
 
-open Polynomial in
-/-- If `β` generates `L` over `E` and `β ^ n` lies in `E`, for some `n ≠ 0`, then `[L : E] ≤ n`:
-`β` is a root of the monic polynomial `X ^ n - C (β ^ n)` over `E`, so its minimal polynomial over
-`E` has degree at most `n`. -/
+/-- If `β` generates `L` over `E` and `β ^ n` lies in `E`, for some `n ≠ 0`, then `[L : E] ≤ n`.
+This is `TauCeti.IntermediateField.finrank_adjoin_simple_le_of_pow_eq` when `E(β)` is all of
+`L`. -/
 theorem finrank_le_of_adjoin_simple_eq_top_of_pow_mem {E L : Type*} [Field E] [Field L]
     [Algebra E L] {β : L} (hβ : IntermediateField.adjoin E {β} = ⊤) {n : ℕ} (hn : n ≠ 0)
     (hE : β ^ n ∈ Set.range (algebraMap E L)) : Module.finrank E L ≤ n := by
   obtain ⟨c, hc⟩ := hE
-  have hroot : aeval β (X ^ n - C c : E[X]) = 0 := by simp [hc]
-  rw [← IntermediateField.finrank_top', ← hβ,
-    IntermediateField.adjoin.finrank ⟨_, monic_X_pow_sub_C _ hn, hroot⟩]
-  exact (natDegree_le_of_dvd (minpoly.dvd E β hroot) (X_pow_sub_C_ne_zero hn.bot_lt _)).trans
-    (natDegree_X_pow_sub_C _).le
+  rw [← IntermediateField.finrank_top', ← hβ]
+  exact finrank_adjoin_simple_le_of_pow_eq hn hc.symm
 
 /-- If `L = K(y)` for an element `y` of the bottom intermediate field, then `[L : K] = 1`. -/
 theorem finrank_eq_one_of_adjoin_eq_top_of_mem_bot {K L : Type*} [Field K] [Field L] [Algebra K L]
