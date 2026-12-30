@@ -184,12 +184,11 @@ theorem exists_isBaseChange (c : PointedWeierstrassChart π zero) (hg : IsPullba
   obtain ⟨V, hV, hsV, hVU⟩ := exists_isAffineOpen_mem_and_subset
     (U := f ⁻¹ᵁ c.baseMap.opensRange) (x := s) hs
   have : IsAffine V := hV
-  have hr : Set.range (V.ι ≫ f) ⊆ Set.range c.baseMap := by
-    rintro _ ⟨y, rfl⟩
-    rw [Scheme.Hom.comp_apply]
-    exact hVU y.property
-  let h : V.toScheme ⟶ c.base := IsOpenImmersion.lift c.baseMap _ hr
-  have hh : h ≫ c.baseMap = V.ι ≫ f := IsOpenImmersion.lift_fac _ _ _
+  let h : V.toScheme ⟶ c.base :=
+    f.resLE c.baseMap.opensRange V hVU ≫ c.baseMap.isoOpensRange.inv
+  have hh : h ≫ c.baseMap = V.ι ≫ f := by
+    rw [Category.assoc, Scheme.Hom.isoOpensRange_inv_comp]
+    exact Scheme.Hom.resLE_comp_ι _ hVU
   have hsec : V.ι ≫ zero' ≫ π' = V.ι := by rw [hzero', Category.comp_id]
   refine ⟨_, _, c.isBaseChange_baseChange hg h0 V.ι h hh hsec, ?_⟩
   obtain ⟨y, hy⟩ : s ∈ Set.range V.ι := by rwa [V.range_ι]

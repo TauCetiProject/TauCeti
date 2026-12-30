@@ -47,8 +47,9 @@ over an arbitrary base, is
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.restrict c V`: the restriction of a chart to
   an affine open `V` of its base, with equation the coefficient extension of the equation of `c`
   to `Γ(base, V)`; its base is included in that of `c` by `restrictι`. By
-  `exists_restrict_comp_baseMap`, a chart can be restricted around a point so that its base maps
-  over a morphism `f : S' ⟶ S` into the base of a given chart over `S`.
+  `exists_restrict_comp_baseMap`, around a point of its base which a morphism `f : S ⟶ T` sends into
+  the image of an open immersion `j : U ⟶ T`, a chart can be restricted so that its base maps over
+  `f` into `U`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.pullbackCarrierMap`: the morphism between the
   restrictions of the curve to the bases of two charts induced by a morphism of bases over `S`, a
   base change square (`isPullback_pullbackCarrierMap`); `projModelMap` is the same morphism between
@@ -475,23 +476,21 @@ points. -/
 theorem range_restrictι : Set.range (c.restrictι V) = V.val :=
   V.val.range_ι
 
-/-- **Restricting a chart to be compatible with a morphism of bases.** Let `f : S' ⟶ S`, let `d` be
-a pointed Weierstrass chart over `S'` and `c` one over `S`. If the point of `S'` below a point `a`
-of the base of `d` maps under `f` into the image of the base of `c`, then `a` lies in an affine open
-`V` such that the base of the restriction of `d` to `V` maps over `f` into the base of `c`. -/
-theorem exists_restrict_comp_baseMap {S' X' : Scheme.{u}} {π' : X' ⟶ S'} {zero' : S' ⟶ X'}
-    (d : PointedWeierstrassChart π' zero') (f : S' ⟶ S) {a : d.base}
-    (ha : f (d.baseMap a) ∈ Set.range c.baseMap) :
-    ∃ (V : d.base.affineOpens) (h : (d.restrict V).base ⟶ c.base),
-      a ∈ V.val ∧ h ≫ c.baseMap = (d.restrict V).baseMap ≫ f := by
-  have hmem : a ∈ d.baseMap ⁻¹ᵁ f ⁻¹ᵁ c.baseMap.opensRange := ha
-  obtain ⟨V, hV, haV, hVU⟩ := exists_isAffineOpen_mem_and_subset hmem
-  have hk : Set.range ((d.restrict ⟨V, hV⟩).baseMap ≫ f) ⊆ Set.range c.baseMap := by
-    rintro _ ⟨y, rfl⟩
-    have hy : d.restrictι ⟨V, hV⟩ y ∈ V := (d.range_restrictι ⟨V, hV⟩).subset ⟨y, rfl⟩
-    rw [← restrictι_baseMap, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
-    exact hVU hy
-  exact ⟨⟨V, hV⟩, IsOpenImmersion.lift c.baseMap _ hk, haV, IsOpenImmersion.lift_fac _ _ _⟩
+/-- **Restricting a chart to be compatible with a morphism of bases.** Let `c` be a pointed
+Weierstrass chart over `S`, `f : S ⟶ T` a morphism and `j : U ⟶ T` an open immersion. If the point
+of `S` below a point `a` of the base of `c` maps under `f` into the image of `j`, then `a` lies in
+an affine open `V` such that the base of the restriction of `c` to `V` maps over `f` into `U`. -/
+theorem exists_restrict_comp_baseMap {T U : Scheme.{u}} (f : S ⟶ T) (j : U ⟶ T)
+    [IsOpenImmersion j] {a : c.base} (ha : f (c.baseMap a) ∈ Set.range j) :
+    ∃ (V : c.base.affineOpens) (h : (c.restrict V).base ⟶ U),
+      a ∈ V.val ∧ h ≫ j = (c.restrict V).baseMap ≫ f := by
+  obtain ⟨V, hV, haV, hVU⟩ := exists_isAffineOpen_mem_and_subset
+    (U := (c.baseMap ≫ f) ⁻¹ᵁ j.opensRange) (x := a) (by simpa using ha)
+  let h : V.toScheme ⟶ U := (c.baseMap ≫ f).resLE j.opensRange V hVU ≫ j.isoOpensRange.inv
+  have hh : h ≫ j = V.ι ≫ c.baseMap ≫ f := by
+    rw [Category.assoc, Scheme.Hom.isoOpensRange_inv_comp]
+    exact Scheme.Hom.resLE_comp_ι _ hVU
+  exact ⟨⟨V, hV⟩, h, haV, hh.trans (Category.assoc _ _ _).symm⟩
 
 end Restrict
 

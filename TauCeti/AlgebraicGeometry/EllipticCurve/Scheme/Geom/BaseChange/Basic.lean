@@ -392,7 +392,7 @@ theorem exists_chart_comp_baseMap (E : EllipticCurveGeom S) (E' : EllipticCurveG
   obtain ⟨i, a, rfl⟩ := A.covers s
   obtain ⟨B⟩ := E.localModel
   obtain ⟨j, b, hb⟩ := B.covers (f ((A.chart i).baseMap a))
-  obtain ⟨V, h, haV, hh⟩ := (B.chart j).exists_restrict_comp_baseMap (A.chart i) f ⟨b, hb⟩
+  obtain ⟨V, h, haV, hh⟩ := (A.chart i).exists_restrict_comp_baseMap f (B.chart j).baseMap ⟨b, hb⟩
   obtain ⟨y, rfl⟩ : a ∈ Set.range ((A.chart i).restrictι V) := by rwa [range_restrictι]
   exact ⟨(A.chart i).restrict V, B.chart j, h, hh, y, by
     rw [← restrictι_baseMap, Scheme.Hom.comp_apply]⟩

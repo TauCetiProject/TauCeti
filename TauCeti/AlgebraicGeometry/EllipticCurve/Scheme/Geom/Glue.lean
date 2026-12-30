@@ -125,7 +125,7 @@ private theorem agree (c d : PointedWeierstrassChart E.structureMap E.zero) :
   have hx : (𝟙 S) (c.baseMap (r x)) ∈ Set.range d.baseMap :=
     ⟨(pullback.snd (pullback.fst q c.baseMap) (pullback.fst q d.baseMap) ≫ pullback.snd _ _) x,
       by rw [← Scheme.Hom.comp_apply, ← hr]; simp⟩
-  obtain ⟨V, h, hxV, hh⟩ := d.exists_restrict_comp_baseMap c (𝟙 S) hx
+  obtain ⟨V, h, hxV, hh⟩ := c.exists_restrict_comp_baseMap (𝟙 S) d.baseMap hx
   rw [Category.comp_id] at hh
   -- the part `U` of the intersection over `V` maps to the preimage of the base of the restriction
   -- of `c` to `V`
