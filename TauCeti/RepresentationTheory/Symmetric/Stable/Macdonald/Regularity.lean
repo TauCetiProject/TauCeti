@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.Macdonald.Basis
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner.DominanceOrthogonal
+import TauCeti.Algebra.Field.Hom
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.Localization.Rat
 
@@ -41,16 +42,18 @@ the evaluation at `q = 0` with values in `ℚ(t)`.
 
 ## Main results
 
-In all of them the eigenvalues of `D_n^1` at the generic parameters are assumed to separate `λ` from
-the partitions that it strictly dominates.
+In all of them the parameter `t`, or the element of `A` that specializes to it, is a unit, the
+eigenvalues of `D_n^1` at the generic parameters are assumed to separate `λ` from the partitions
+that it strictly dominates, and the coefficient field has characteristic zero. In the last three
+results this is a condition on the target `k` of `ψ`, and it follows for `K`.
 
-* `TauCeti.Macdonald.isDominanceOrthogonal_stableMacdonaldP`: when `t` is not a root of unity,
-  `P_λ` is orthogonal to `m_μ` for every `μ` strictly dominated by `λ`.
+* `TauCeti.Macdonald.isDominanceOrthogonal_stableMacdonaldP`: when `t ≠ 0` is not a root of
+  unity, `P_λ` is orthogonal to `m_μ` for every `μ` strictly dominated by `λ`.
 * `TauCeti.Macdonald.exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal`: `P_λ` is regular at
-  every specialization at which `t` is not a root of unity and the Gram determinant of the `m_μ`,
-  `μ` strictly dominated by `λ`, is nonzero.
+  every specialization at which `ψ t ≠ 0` is not a root of unity and the Gram determinant of the
+  `m_μ`, `μ` strictly dominated by `λ`, is nonzero.
 * `TauCeti.Macdonald.exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal_of_map_eq_zero`: `P_λ`
-  is regular at `q = 0` with `t` transcendental.
+  is regular at `q = 0` with `t` transcendental over `ℚ`.
 * `TauCeti.Macdonald.exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal_of_abs_lt_one`: `P_λ`
   is regular at all parameters `|q| < 1`, `|t| < 1`, `t ≠ 0`, in an ordered field.
 
@@ -140,12 +143,13 @@ theorem exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal [CharZero k] (�
     isUnit_of_map_unit ψ _ (IsUnit.mk0 _ (by simpa [sub_ne_zero] using (ht r hr).symm))
   have htφ (r : ℕ) (hr : 0 < r) : φ t ^ r ≠ 1 := fun h ↦
     ((hunit r hr).map φ).ne_zero (by simp [h])
-  choose! c hc using fun r hr ↦ (hunit r hr).dvd (a := 1 - q ^ r)
+  choose! c hc using fun r hr ↦
+    exists_eq_mul_left_of_dvd ((hunit r hr).dvd (a := 1 - q ^ r))
   have hcφ (r : ℕ) (hr : 0 < r) :=
-    map_eq_one_sub_pow_div_one_sub_pow φ (hc r hr).symm (htφ r hr)
-  have hcψ (r : ℕ) (hr : 0 < r) := map_eq_one_sub_pow_div_one_sub_pow ψ (hc r hr).symm (ht r hr)
+    φ.map_eq_one_sub_pow_div_one_sub_pow (hc r hr).symm (htφ r hr)
+  have hcψ (r : ℕ) (hr : 0 < r) := ψ.map_eq_one_sub_pow_div_one_sub_pow (hc r hr).symm (ht r hr)
   have hDA : IsUnit (dominanceGramDet c lam) := isUnit_of_map_unit ψ _ <| by
-    rw [map_dominanceGramDet, dominanceGramDet_congr hcψ]
+    rw [ψ.map_dominanceGramDet, dominanceGramDet_congr hcψ]
     exact hD.isUnit
   obtain ⟨f, hf, -⟩ := existsUnique_isDominanceOrthogonal hDA
   refine ⟨f, ?_, (hf.map ψ).congr hcψ⟩
@@ -154,7 +158,7 @@ theorem exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal [CharZero k] (�
     simpa using isDominanceOrthogonal_stableMacdonaldP (t := Units.map (φ : A →* K) t)
       (by simpa using htφ) (by simpa using hsep)
   refine (existsUnique_isDominanceOrthogonal ?_).unique ((hf.map φ).congr hcφ) hP
-  rw [← dominanceGramDet_congr hcφ, ← map_dominanceGramDet]
+  rw [← dominanceGramDet_congr hcφ, ← φ.map_dominanceGramDet]
   exact hDA.map φ
 
 /-- **`P_λ` is regular at `q = 0`**: let `φ : A →+* K` and `ψ : A →+* k` be homomorphisms to fields,

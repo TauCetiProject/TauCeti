@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
 import Mathlib.RingTheory.Localization.AtPrime.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Nondegenerate.Basic
 
@@ -28,9 +27,9 @@ the weight `(1 - qʳ) / (1 - tʳ)` and generic `q` and `t` this is the Macdonald
 The coefficients `a_μ` solve a linear system whose matrix is the Gram matrix of the `m_μ`, `μ ◁ λ`.
 So `f` exists and is unique as soon as the determinant of this matrix,
 `TauCeti.SymmetricFunction.dominanceGramDet c λ`, is a unit of `R`, and then `f` is compatible with
-every change of coefficients. The determinant is nonzero when the form is anisotropic, for instance
-when it is positive definite, and also for the weights `1 / (1 - tʳ)` with `t` transcendental
-over `ℚ`, in an arbitrary field of characteristic zero.
+every change of coefficients. If `R` is nontrivial, the determinant is nonzero when the form is
+anisotropic, for instance when it is positive definite. It is also nonzero for the weights
+`1 / (1 - tʳ)` with `t` transcendental over `ℚ`, in an arbitrary field of characteristic zero.
 
 ## Main definitions
 
@@ -41,11 +40,12 @@ over `ℚ`, in an arbitrary field of characteristic zero.
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.map_dominanceGramDet`: the Gram determinants are compatible with a
-  change of coefficients.
+* `RingHom.map_dominanceGramDet`: the Gram determinants are compatible with a change of
+  coefficients.
 * `TauCeti.SymmetricFunction.dominanceGramDet_ne_zero_of_anisotropic`,
   `TauCeti.SymmetricFunction.dominanceGramDet_inv_one_sub_pow_ne_zero`: they are nonzero for an
-  anisotropic form, and for the weights `1 / (1 - tʳ)` with `t` transcendental.
+  anisotropic form over a nontrivial ring, and for the weights `1 / (1 - tʳ)` with `t`
+  transcendental over `ℚ` in a field of characteristic zero.
 * `TauCeti.SymmetricFunction.existsUnique_isDominanceOrthogonal`: existence and uniqueness when the
   Gram determinant is a unit.
 * `TauCeti.SymmetricFunction.IsDominanceOrthogonal.map`: compatibility with a change of
@@ -86,20 +86,20 @@ theorem dominanceGramDet_def (c : ℕ → R) (lam : n.Partition) :
 
 /-- **Changing the coefficients commutes with the Gram determinants.** -/
 @[simp]
-theorem map_dominanceGramDet {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (c : ℕ → R)
-    (lam : n.Partition) :
+theorem _root_.RingHom.map_dominanceGramDet {S : Type*} [CommRing S] [Algebra ℚ S]
+    (f : R →+* S) (c : ℕ → R) (lam : n.Partition) :
     f (dominanceGramDet c lam) = dominanceGramDet (fun r ↦ f (c r)) lam :=
-  LinearMap.BilinForm.map_gramDet f fun μ ν ↦ by simp [← weightedHallInner_map]
+  f.map_gramDet fun μ ν ↦ by simp [← weightedHallInner_map]
 
 /-- The Gram determinants depend only on the weights of positive part sizes. -/
 theorem dominanceGramDet_congr {c c' : ℕ → R} (h : ∀ r, 0 < r → c r = c' r) (lam : n.Partition) :
     dominanceGramDet c lam = dominanceGramDet c' lam := by
   rw [dominanceGramDet_def, weightedHallInner_congr h, dominanceGramDet_def]
 
-/-- **The Gram determinants are nonzero for an anisotropic form**, over an integral domain. This
+/-- **The Gram determinants are nonzero for an anisotropic form**, when `R` is nontrivial. This
 applies to positive definite forms, for instance to positive weights over an ordered ring
 (`TauCeti.SymmetricFunction.posDef_toQuadraticMap_weightedHallInner`). -/
-theorem dominanceGramDet_ne_zero_of_anisotropic [IsDomain R] {c : ℕ → R}
+theorem dominanceGramDet_ne_zero_of_anisotropic [Nontrivial R] {c : ℕ → R}
     (hc : (weightedHallInner R c).toQuadraticMap.Anisotropic) (lam : n.Partition) :
     dominanceGramDet c lam ≠ 0 := by
   have h := (monomialBasis R).linearIndependent.comp
@@ -116,19 +116,17 @@ theorem dominanceGramDet_inv_one_sub_pow_ne_zero {k : Type*} [Field k] [CharZero
     dominanceGramDet (fun r ↦ (1 - t ^ r)⁻¹) lam ≠ 0 := by
   -- The determinant is the value at `t` of a rational function that is regular at `0`. Its value at
   -- `0` is the determinant for the Hall inner product, which is positive definite over `ℚ`.
-  have : (Ideal.span {(X : ℚ[X])}).IsPrime := (Ideal.span_singleton_prime X_ne_zero).2 prime_X
-  let P := (Ideal.span {(X : ℚ[X])}).primeCompl
-  have hP (p : P) : p.val.coeff 0 ≠ 0 :=
-    fun h ↦ p.property (Ideal.mem_span_singleton.2 (X_dvd_iff.2 h))
+  have : (RingHom.ker (evalRingHom (0 : ℚ))).IsPrime := RingHom.ker_isPrime _
+  let P := (RingHom.ker (evalRingHom (0 : ℚ))).primeCompl
+  have hP {p : ℚ[X]} : p ∈ P ↔ p.eval 0 ≠ 0 := by simp [P, Ideal.mem_primeCompl_iff]
   have hinj : Function.Injective (aeval (R := ℚ) t) := transcendental_iff_injective.1 ht
   let ι : Localization P →+* k := IsLocalization.lift (M := P) (g := (aeval (R := ℚ) t).toRingHom)
-    fun p ↦ IsUnit.mk0 _ ((map_ne_zero_iff _ hinj).2 fun h ↦ hP p (by simp [h]))
+    fun p ↦ IsUnit.mk0 _ ((map_ne_zero_iff _ hinj).2 fun h ↦ hP.1 p.property (by simp [h]))
   let ε : Localization P →+* ℚ := IsLocalization.lift (M := P) (g := evalRingHom 0)
-    fun p ↦ IsUnit.mk0 _ (by simpa [← coeff_zero_eq_eval_zero] using hP p)
+    fun p ↦ IsUnit.mk0 _ (by simpa using hP.1 p.property)
   let s : Localization P := algebraMap ℚ[X] _ X
   have hs (r : ℕ) (hr : 0 < r) : ∃ c, (1 - s ^ r) * c = 1 := by
-    have h : (1 - X ^ r : ℚ[X]) ∈ P := fun h ↦ by
-      simpa [hr.ne] using X_dvd_iff.1 (Ideal.mem_span_singleton.1 h)
+    have h : (1 - X ^ r : ℚ[X]) ∈ P := hP.2 (by simp [hr.ne'])
     simpa [s] using (IsLocalization.map_units (Localization P) ⟨_, h⟩).exists_right_inv
   choose! c hc using hs
   have hcι (r : ℕ) (hr : 0 < r) : ι (c r) = (1 - t ^ r)⁻¹ :=
@@ -137,12 +135,12 @@ theorem dominanceGramDet_inv_one_sub_pow_ne_zero {k : Type*} [Field k] [CharZero
   have hι : Function.Injective ι := by
     refine (IsLocalization.lift_injective_iff _).2 fun x y ↦ ?_
     rw [(IsLocalization.injective (Localization P)
-      (Ideal.primeCompl_le_nonZeroDivisors (Ideal.span {(X : ℚ[X])}))).eq_iff]
+      (Ideal.primeCompl_le_nonZeroDivisors (RingHom.ker (evalRingHom (0 : ℚ))))).eq_iff]
     exact hinj.eq_iff.symm
-  rw [← dominanceGramDet_congr hcι, ← map_dominanceGramDet, map_ne_zero_iff ι hι]
+  rw [← dominanceGramDet_congr hcι, ← RingHom.map_dominanceGramDet, map_ne_zero_iff ι hι]
   refine fun h ↦ dominanceGramDet_ne_zero_of_anisotropic (c := fun r ↦ ε (c r))
     (posDef_toQuadraticMap_weightedHallInner fun r hr ↦ by simp [hcε r hr]).anisotropic lam ?_
-  rw [← map_dominanceGramDet, h, map_zero]
+  rw [← RingHom.map_dominanceGramDet, h, map_zero]
 
 /-! ### Dominance-orthogonal symmetric functions -/
 

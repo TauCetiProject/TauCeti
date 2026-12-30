@@ -36,7 +36,7 @@ the square of the index.
 ## Main results
 
 * `LinearMap.BilinForm.gramDet_eq_det_toMatrix`: on a basis it is the determinant of the form.
-* `LinearMap.BilinForm.map_gramDet`: ring homomorphisms commute with Gram determinants.
+* `RingHom.map_gramDet`: ring homomorphisms commute with Gram determinants.
 * `LinearMap.BilinForm.existsUnique_forall_apply_sum_smul_eq`: if the Gram determinant of `v` is a
   unit, a combination of the `vᵢ` is determined by its pairings with the `vⱼ`, which are arbitrary.
 * `LinearMap.BilinForm.gramDet_sum_smul`: the change of family formula.
@@ -95,8 +95,8 @@ theorem gramDet_comp_equiv {κ : Type*} [Fintype κ] [DecidableEq κ] (B : Bilin
 /-- **Ring homomorphisms commute with Gram determinants**: if the homomorphism `f` maps the pairings
 `B (vᵢ) (vⱼ)` to the pairings `B' (wᵢ) (wⱼ)`, then it maps the Gram determinant of `v` to that of
 `w`. -/
-theorem map_gramDet {S N : Type*} [CommRing S] [AddCommGroup N] [Module S N] (f : R →+* S)
-    {B : BilinForm R M} {B' : BilinForm S N} {v : ι → M} {w : ι → N}
+theorem _root_.RingHom.map_gramDet {S N : Type*} [CommRing S] [AddCommGroup N] [Module S N]
+    (f : R →+* S) {B : BilinForm R M} {B' : BilinForm S N} {v : ι → M} {w : ι → N}
     (h : ∀ i j, f (B (v i) (v j)) = B' (w i) (w j)) : f (B.gramDet v) = B'.gramDet w := by
   rw [gramDet_def, gramDet_def, RingHom.map_det]
   exact congrArg det (Matrix.ext fun i j ↦ by simp [h])

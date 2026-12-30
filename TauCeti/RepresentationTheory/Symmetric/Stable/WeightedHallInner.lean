@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Symmetric.Stable.HallInner
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.BigOperators.Multiset.PowSum
+import TauCeti.Algebra.Field.Hom
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale.Basic
 
 /-!
@@ -518,15 +519,6 @@ theorem macdonaldHallInner_map {L : Type*} [Field L] [CharZero L] (f : F →+* L
     macdonaldHallInner L (f q) (f t) (map f x) (map f y) = f (macdonaldHallInner F q t x y) := by
   simp only [macdonaldHallInner_def, ← weightedHallInner_map, map_div₀, map_sub, map_one, map_pow]
 
-omit [CharZero F] in
-/-- A homomorphism `f : A →+* F` to a field maps an element `c` with `(1 - tʳ) c = 1 - qʳ` to the
-weight `(1 - (f q)ʳ) / (1 - (f t)ʳ)`, when `(f t)ʳ ≠ 1`. -/
-theorem map_eq_one_sub_pow_div_one_sub_pow {A : Type*} [CommRing A] (f : A →+* F) {q t c : A}
-    {r : ℕ} (hc : (1 - t ^ r) * c = 1 - q ^ r) (ht : f t ^ r ≠ 1) :
-    f c = (1 - f q ^ r) / (1 - f t ^ r) := by
-  rw [eq_div_iff (sub_ne_zero.2 ht.symm), mul_comm]
-  simpa using congrArg f hc
-
 /-- **The `(q, t)`-scalar product over a ring containing its weights**: let `q`, `t` and `c(r)`,
 `r ≥ 1`, be elements of a `ℚ`-algebra `A` with `(1 - tʳ) c(r) = 1 - qʳ`, and let `f : A →+* F` be a
 homomorphism to a field for which `f(t)` is not a root of unity. Then the `(f q, f t)`-scalar
@@ -538,7 +530,7 @@ theorem macdonaldHallInner_map_eq_weightedHallInner {A : Type*} [CommRing A] [Al
     macdonaldHallInner F (f q) (f t) (map f x) (map f y) = f (weightedHallInner A c x y) := by
   rw [← weightedHallInner_map, macdonaldHallInner_def]
   exact LinearMap.congr_fun₂ (weightedHallInner_congr fun r hr =>
-    (map_eq_one_sub_pow_div_one_sub_pow f (hc r hr) (ht r hr)).symm) _ _
+    (f.map_eq_one_sub_pow_div_one_sub_pow ((mul_comm _ _).trans (hc r hr)) (ht r hr)).symm) _ _
 
 end Macdonald
 

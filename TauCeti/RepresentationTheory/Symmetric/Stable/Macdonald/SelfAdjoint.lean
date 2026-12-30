@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Stable
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Kernel
-import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RepresentationTheory.Symmetric.Stable.ExponentialFormula
@@ -37,8 +36,9 @@ with different eigenvalues are orthogonal. This is how the Macdonald functions `
 eigenfunctions that are triangular in the monomial symmetric functions, are shown to be orthogonal
 for a scalar product that does not mention the number of variables.
 
-The operators take values in the field of rational functions, so the results are stated for
-symmetric functions `f`, `f'` such that `f'` in `N` variables is `D_N^r f`.
+The operators take values in the field of rational functions, so the results on `D_N^r` are stated
+for symmetric functions `f`, `f'` such that `f'` in `N` variables is `D_N^r f`. The result on the
+operator `E`, which acts on the ring of symmetric functions, is stated for `E` itself.
 
 ## Main results
 
@@ -476,7 +476,7 @@ private theorem macdonaldHallInner_of_stableDifference_left_eq_right (q : F) {t 
     exact fun h ↦ ht r hr (Polynomial.C_injective (by simpa [T] using h))
   have hX (r : ℕ) (hr : 0 < r) : ι Polynomial.X ^ r ≠ 1 := by
     rw [← map_pow, map_ne_one_iff ι hι]
-    exact fun h ↦ hr.ne' (by simpa using congrArg Polynomial.natDegree h)
+    simpa using Polynomial.X_pow_add_C_ne_one hr (0 : F)
   have key (f g : stableSymmetricSubmodule (Polynomial F) n) :
       weightedHallInner (Polynomial F) c (.of _ n (stableDifference Polynomial.X T n f))
           (.of _ n g) =
@@ -486,7 +486,7 @@ private theorem macdonaldHallInner_of_stableDifference_left_eq_right (q : F) {t 
       stableSymmetricMap_stableDifference]
     exact macdonaldHallInner_of_stableDifference_left_eq_right_of_pow_ne_one hX (t := Units.map ι T)
       (by simpa using hT) _ _
-  have hε : Function.Surjective ε := fun a ↦ ⟨Polynomial.C a, by simp [ε]⟩
+  have hε : Function.Surjective ε := by simpa [ε] using Polynomial.eval_surjective q
   obtain ⟨f, rfl⟩ := stableSymmetricMap_surjective ε hε f
   obtain ⟨g, rfl⟩ := stableSymmetricMap_surjective ε hε g
   have h := congrArg ε (key f g)
@@ -502,16 +502,10 @@ a root of unity. The analogue for Jack symmetric functions is
 theorem isSelfAdjoint_symmetricFunctionDifference (q : F) {t : Fˣ}
     (ht : ∀ k, 0 < k → (t : F) ^ k ≠ 1) :
     (macdonaldHallInner F q t).IsSelfAdjoint (symmetricFunctionDifference q t) := by
-  intro x y
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
-  | of n f =>
-  induction y using DirectSum.induction_on with
-  | zero => simp
-  | add y y' hy hy' => simp only [map_add, hy, hy']
-  | of m g =>
-  simp only [symmetricFunctionDifference_of]
+  refine LinearMap.isAdjointPair_iff_comp_eq_compl₂.2 <| DirectSum.linearMap_ext F fun n ↦
+    LinearMap.ext fun f ↦ DirectSum.linearMap_ext F fun m ↦ LinearMap.ext fun g ↦ ?_
+  simp only [LinearMap.comp_apply, LinearMap.compl₂_apply, DirectSum.lof_eq_of,
+    symmetricFunctionDifference_of]
   obtain rfl | hmn := eq_or_ne n m
   · exact macdonaldHallInner_of_stableDifference_left_eq_right q ht f g
   · simp [hmn]
