@@ -474,7 +474,6 @@ variable [NormedAddCommGroup E] [NormedSpace ℝ E] [BorelSpace E] [FiniteDimens
   [NormedAddCommGroup F] [NormedSpace ℝ F] [BorelSpace F]
   {μ ν ρ : Measure E} [ρ.IsAddHaarMeasure]
 
-open Topology in
 /-- A log-concave weight gives a measure with a log-concave density relative to an additive Haar
 measure, even when the weight is not measurable: it agrees almost everywhere with its restriction
 to the interior `D` of its support, which is log-concave and, being continuous on the open set `D`,
@@ -487,25 +486,8 @@ theorem HasLogConcaveDensity.of_withDensity_addHaar {f : E → ℝ≥0∞} (hfc 
   have hD : Convex ℝ D := hfc.convex_support.interior
   have hcont : ContinuousOn f D := by
     by_cases hinf : ∃ x ∈ D, f x = ∞
-    · -- A value `∞` at `x₀ ∈ D` spreads to every `z ∈ D`, a convex combination of `x₀` and a
-      -- point `y = z + t • (z - x₀)` of `D`.
-      obtain ⟨x₀, -, hx₀⟩ := hinf
-      refine (continuousOn_const (c := ∞)).congr fun z hz ↦ ?_
-      have hev : ∀ᶠ t in 𝓝[>] (0 : ℝ), z + t • (z - x₀) ∈ D :=
-        nhdsWithin_le_nhds <| (by fun_prop : Continuous fun t : ℝ ↦ z + t • (z - x₀))
-          |>.continuousAt.preimage_mem_nhds
-            (by simpa only [zero_smul, add_zero] using isOpen_interior.mem_nhds hz)
-      obtain ⟨t, hyD, ht : 0 < t⟩ := (hev.and self_mem_nhdsWithin).exists
-      have hz' : (t / (1 + t)) • x₀ + (1 / (1 + t)) • (z + t • (z - x₀)) = z := by
-        match_scalars
-        · field_simp
-          ring
-        · field_simp
-      have h := hfc.rpow_mul_rpow_le (x := x₀) (y := z + t • (z - x₀)) (a := t / (1 + t))
-        (b := 1 / (1 + t)) (by positivity) (by positivity) (by field_simp; ring)
-      rwa [hz', hx₀, ENNReal.top_rpow_of_pos (by positivity), ENNReal.top_mul
-        (ENNReal.rpow_pos_of_nonneg (pos_iff_ne_zero.2 (interior_subset hyD)) (by positivity)).ne',
-        top_le_iff] at h
+    · obtain ⟨x₀, -, hx₀⟩ := hinf
+      exact (continuousOn_const (c := ∞)).congr fun z hz ↦ hfc.eq_top_of_mem_interior_support hx₀ hz
     · push Not at hinf
       -- `log f` is concave, hence continuous, on `D`, so `f = ofReal (exp (log f))` is too.
       have hlog := (hfc.concaveOn_log_toReal hD (fun _ hx ↦ interior_subset hx)
