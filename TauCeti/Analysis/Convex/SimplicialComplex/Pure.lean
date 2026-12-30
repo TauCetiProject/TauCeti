@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Pure
-import TauCeti.Algebra.Order.Field.Pi
-import TauCeti.Analysis.Convex.FeasibleDirection
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 
 /-!
@@ -43,26 +41,6 @@ namespace Geometry.SimplicialComplex
 variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
   [Module 𝕜 E] {K : SimplicialComplex 𝕜 E} {s : Finset E}
 
-/-- The points of a segment that starts at `x` in a finite complex with convex underlying space
-stay for some time in a single simplex that contains `x`. -/
-private theorem exists_mem_faces_add_smul_mem (hK : K.faces.Finite) (hconv : Convex 𝕜 K.space)
-    {x y : E} (hx : x ∈ K.space) (hy : y ∈ K.space) :
-    ∃ u ∈ K.faces, x ∈ convexHull 𝕜 (u : Set E) ∧
-      ∃ ε : 𝕜, 0 < ε ∧ x + ε • (y - x) ∈ convexHull 𝕜 (u : Set E) := by
-  by_contra! h
-  -- Otherwise a short enough step along the segment leaves every simplex.
-  have hstep (u : K.faces) : ∃ δ : 𝕜, 0 < δ ∧
-      ∀ ε, 0 < ε → ε < δ → x + ε • (y - x) ∉ convexHull 𝕜 (u : Set E) := by
-    by_cases hxu : x ∈ convexHull 𝕜 (u : Set E)
-    · exact ⟨1, one_pos, fun ε hε _ ↦ h u u.property hxu ε hε⟩
-    · exact u.val.finite_toSet.exists_pos_forall_add_smul_notMem_convexHull hxu _
-  have := hK.to_subtype
-  obtain ⟨δ, hδ, hδu⟩ := TauCeti.exists_pos_forall_of_forall_exists_pos hstep
-  obtain ⟨ε, hε, hεδ⟩ := exists_between (lt_min hδ one_pos)
-  obtain ⟨u, hu, hxu⟩ := mem_space_iff.1
-    (hconv.add_smul_sub_mem hx hy ⟨hε.le, (hεδ.trans_le (min_le_right _ _)).le⟩)
-  exact hδu ε hε (hεδ.trans_le (min_le_left _ _)) ⟨u, hu⟩ hxu
-
 /-- **A facet of a triangulation of a convex set spans the set.** In a complex with finitely many
 faces and convex underlying space, the affine span of a facet is that of the underlying space. -/
 theorem affineSpan_eq_affineSpan_space_of_mem_facets (hK : K.faces.Finite)
@@ -72,15 +50,17 @@ theorem affineSpan_eq_affineSpan_space_of_mem_facets (hK : K.faces.Finite)
   -- Near its centroid `x`, the facet `s` contains the segment from `x` to `y`.
   have hne := K.nonempty_of_mem_faces hs.1
   have hx := s.centroid_mem_convexHull (R := 𝕜) hne
-  obtain ⟨u, hu, hxu, ε, hε, hεu⟩ :=
-    exists_mem_faces_add_smul_mem hK hconv (K.convexHull_subset_space hs.1 hx) hy
+  obtain ⟨u, hu, ε, hε, hεu⟩ := exists_mem_faces_forall_add_smul_sub_mem_convexHull hK
+    (hconv.segment_subset (K.convexHull_subset_space hs.1 hx) hy)
+  have hxu := hεu 0 le_rfl hε.le
+  rw [zero_smul, add_zero] at hxu
   have hsu : s ⊆ u := fun v hv ↦ by
     have hw := s.sum_centroidWeights_eq_one_of_nonempty 𝕜 hne
     rw [Finset.centroid_def, s.affineCombination_eq_linear_combination _ _ hw] at hxu
     exact mem_of_sum_smul_mem_convexHull hs.1 hu (by simp) hw hxu hv (by simp [hne.ne_empty])
   obtain rfl := hs.2 hu hsu
   convert AffineMap.lineMap_mem ε⁻¹ (convexHull_subset_affineSpan _ hx)
-    (convexHull_subset_affineSpan _ hεu) using 1
+    (convexHull_subset_affineSpan _ (hεu ε hε.le le_rfl)) using 1
   simp [AffineMap.lineMap_apply, smul_smul, hε.ne']
 
 /-- **Triangulations of convex sets are pure.** In a complex with finitely many faces and convex

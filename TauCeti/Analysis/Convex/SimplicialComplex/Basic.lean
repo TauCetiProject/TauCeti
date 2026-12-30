@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
 public import Mathlib.Analysis.Convex.Topology
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import TauCeti.Algebra.Order.Field.Pi
+import TauCeti.Analysis.Convex.FeasibleDirection
 import TauCeti.Analysis.Convex.Hull
+import TauCeti.Analysis.Convex.Star
 
 /-!
 # Vertices and underlying spaces of geometric simplicial complexes
@@ -20,7 +23,9 @@ point of a set `A` in the underlying space is a vertex, as for a full lattice tr
 lattice, a face with vertices in `A` contains no other points of `A`
 (`Geometry.SimplicialComplex.convexHull_inter_eq_of_inter_subset_vertices`). If a convex
 combination of the vertices of a face lies in another simplex, then the vertices of nonzero weight
-are vertices of that simplex (`Geometry.SimplicialComplex.mem_of_sum_smul_mem_convexHull`). The
+are vertices of that simplex (`Geometry.SimplicialComplex.mem_of_sum_smul_mem_convexHull`). In a
+complex with finitely many faces, a segment in the underlying space starts inside a single simplex
+(`Geometry.SimplicialComplex.exists_mem_faces_forall_add_smul_sub_mem_convexHull`). The
 underlying space lies in the affine span of the vertices, so its `vectorSpan` is finite-dimensional
 when there are finitely many of them. It is compact for a finite face set, and closed when its
 closed simplices form a locally finite family.
@@ -86,6 +91,31 @@ theorem mem_of_sum_smul_mem_convexHull {𝕜 E : Type*} [Field 𝕜] [LinearOrde
     ← Finset.univ.affineCombination_eq_linear_combination _ _ hw₁'] at hmem
   exact hwv ((K.indep hs).eq_zero_of_affineCombination_mem_affineSpan hw₁' hmem
     (Finset.mem_univ ⟨v, hv⟩) hvt)
+
+/-- In a complex with finitely many faces, a segment from `x` to `y` in the underlying space starts
+inside a single simplex: some simplex contains the points `x + ε • (y - x)` for all small `ε ≥ 0`,
+and in particular `x`. -/
+theorem exists_mem_faces_forall_add_smul_sub_mem_convexHull {𝕜 E : Type*} [Field 𝕜]
+    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    {K : SimplicialComplex 𝕜 E} (hK : K.faces.Finite) {x y : E} (hxy : segment 𝕜 x y ⊆ K.space) :
+    ∃ u ∈ K.faces, ∃ δ : 𝕜, 0 < δ ∧
+      ∀ ε, 0 ≤ ε → ε ≤ δ → x + ε • (y - x) ∈ convexHull 𝕜 (u : Set E) := by
+  by_contra! h
+  -- Otherwise a short enough step along the segment leaves every simplex.
+  have hstep (u : K.faces) : ∃ δ : 𝕜, 0 < δ ∧
+      ∀ ε, 0 < ε → ε < δ → x + ε • (y - x) ∉ convexHull 𝕜 (u : Set E) := by
+    by_cases hxu : x ∈ convexHull 𝕜 (u : Set E)
+    · refine ⟨1, one_pos, fun δ hδ _ hδu ↦ ?_⟩
+      obtain ⟨ε, hε, hεδ, hεu⟩ := h u u.property δ hδ
+      exact hεu (((convex_convexHull 𝕜 _).starConvex hxu).add_smul_mem_of_le hδu hε hεδ)
+    · exact u.val.finite_toSet.exists_pos_forall_add_smul_notMem_convexHull hxu _
+  have := hK.to_subtype
+  obtain ⟨δ, hδ, hδu⟩ := TauCeti.exists_pos_forall_of_forall_exists_pos hstep
+  obtain ⟨ε, hε, hεδ⟩ := exists_between (lt_min hδ one_pos)
+  rw [segment_eq_image'] at hxy
+  obtain ⟨u, hu, hxu⟩ := mem_space_iff.1
+    (hxy ⟨ε, ⟨hε.le, (hεδ.trans_le (min_le_right _ _)).le⟩, rfl⟩)
+  exact hδu ε hε (hεδ.trans_le (min_le_left _ _)) ⟨u, hu⟩ hxu
 
 /-- The underlying space of a geometric complex lies in the affine span of its vertices. -/
 theorem space_subset_affineSpan_vertices : K.space ⊆ affineSpan 𝕜 K.vertices := fun x hx => by
