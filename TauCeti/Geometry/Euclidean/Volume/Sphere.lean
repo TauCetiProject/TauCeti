@@ -650,8 +650,8 @@ theorem roundSphereVolume_two : roundSphereVolume 2 = 4 * Real.pi := by
 @[simp]
 theorem roundSphereVolume_three : roundSphereVolume 3 = 2 * Real.pi ^ 2 := by
   have h4 : ((3 : ℕ) + 1 : ℝ) / 2 = (1 : ℕ) + 1 := by norm_num
-  rw [roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma, h4, Real.Gamma_nat_eq_factorial,
-    Nat.factorial_one, Nat.cast_one, div_one, one_add_one_eq_two, Real.rpow_two]
+  rw [roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma, h4, Real.Gamma_nat_eq_factorial]
+  norm_num
 
 omit [FiniteDimensional ℝ E] in
 /-- The unit sphere of every real inner product space of dimension `n + 1` has normalized

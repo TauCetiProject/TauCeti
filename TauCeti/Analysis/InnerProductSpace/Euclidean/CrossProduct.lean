@@ -71,8 +71,7 @@ theorem EuclideanSpace.volumeForm_basisFun_orientation_three
   rw [volumeForm_basisFun_orientation, triple_product_eq_det]
   congr 1
   ext i j
-  -- Both matrices have the rows `u`, `v` and `w`, by definition.
-  fin_cases i <;> rfl
+  fin_cases i <;> simp
 
 /-! ### The hat map of `ℝ³` -/
 

@@ -41,6 +41,10 @@ variable {n 𝕜}
 theorem reTraceCLM_apply (X : Matrix n n 𝕜) : reTraceCLM n 𝕜 X = RCLike.re X.trace := by
   rw [reTraceCLM, ContinuousLinearMap.comp_apply, traceCLM_apply, RCLike.reCLM_apply]
 
+/-- The real part of the trace of the identity matrix is its size. -/
+theorem reTraceCLM_one [DecidableEq n] : reTraceCLM n 𝕜 1 = Fintype.card n := by
+  simp
+
 /-- The real part of the trace of a product does not depend on the order of the factors. -/
 theorem reTraceCLM_mul_comm (X Y : Matrix n n 𝕜) :
     reTraceCLM n 𝕜 (X * Y) = reTraceCLM n 𝕜 (Y * X) := by

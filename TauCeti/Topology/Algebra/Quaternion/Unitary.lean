@@ -214,10 +214,8 @@ coordinates `x`. -/
 theorem coe_homeomorphSphere_symm_apply (x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :
     (homeomorphSphere.symm x : Matrix (Fin 2) (Fin 2) ℂ) =
       toComplexMatrix (linearIsometryEquivTuple.symm x) := by
-  rw [homeomorphSphere, Homeomorph.symm_trans_apply, Homeomorph.symm_symm,
-    ContinuousMulEquiv.toHomeomorph_eq_ofClass, Homeomorph.coe_ofClass,
-    unitaryContinuousMulEquivSpecialUnitaryGroup_apply, coe_unitaryEquivSpecialUnitaryGroup_apply,
-    coe_unitaryHomeomorphEuclideanSphere_symm_apply]
+  simp [homeomorphSphere, unitaryContinuousMulEquivSpecialUnitaryGroup_apply,
+    coe_unitaryEquivSpecialUnitaryGroup_apply]
 
 /-- The entries of the matrix of `SU(2)` attached to a point of `S³`. -/
 theorem coe_homeomorphSphere_symm_eq (x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :

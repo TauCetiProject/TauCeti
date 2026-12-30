@@ -50,18 +50,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   (τ : 𝔸 →L[ℝ] W) (hτ : ∀ x y, τ (x * y) = τ (y * x)) {f : 𝔨 [×2]→L[ℝ] W}
   (hf : ∀ v, f v = τ (L (v 0) * L (v 1)))
 
-include hτ in
-omit [CompleteSpace W] in
-/-- A two-form commutes with a one-form under the trace. -/
-private theorem mapCoeff_trace_wedgeWith_comm (φ : SmoothForm I M 𝔸 2) (ψ : SmoothForm I M 𝔸 1) :
-    SmoothForm.mapCoeff (k := 3) τ (SmoothForm.wedgeWith (k := 2) (l := 1) (.mul ℝ 𝔸) φ ψ) =
-      SmoothForm.mapCoeff (k := 3) τ (SmoothForm.wedgeWith (k := 1) (l := 2) (.mul ℝ 𝔸) ψ φ) := by
-  refine SmoothBundleForm.ext fun x v ↦ ?_
-  have h := SmoothForm.mapCoeff_wedgeWith_mul_comm_apply (k := 2) (l := 1) τ hτ φ ψ x v
-  -- The indices `Fin (1 + 2)` and `Fin (2 + 1)` are both `Fin 3`, and the cast is the identity.
-  have hcast : v ∘ Fin.cast (Nat.add_comm 1 2) = v := funext fun i ↦ congrArg v (Fin.cast_eq_self i)
-  rwa [mul_one, neg_one_sq, one_smul, hcast] at h
-
 include hL hτ hf
 
 /-- **The transgression form of a trace** is the Chern–Simons form
@@ -97,7 +85,7 @@ theorem gaugeTransgression_eq_mapCoeff_trace (A : SmoothForm I M 𝔨 1) :
   rw [gaugeTransgression_eq_of_bilinear β hsymm (B := μ.bilinearComp L L) (fun v ↦ hf v) A,
     hwedge, hwedge, hbr, ← SmoothForm.mextDerivₗ_mapCoeff, map_smul, LinearMap.smul_apply,
     map_smul, smul_smul, map_add, map_smul]
-  refine congrArg₂ (· + ·) (mapCoeff_trace_wedgeWith_comm τ hτ _ _) ?_
+  refine congrArg₂ (· + ·) (SmoothForm.mapCoeff_wedgeWith_mul_comm_two_one τ hτ _ _) ?_
   exact congrArg (· • _) (by norm_num)
 
 /-- **The transgression form of a flat potential for a trace** is `T_f(A) = -⅓ τ(a ∧ a ∧ a)`, for
@@ -119,7 +107,7 @@ theorem gaugeTransgression_eq_mapCoeff_trace_of_gaugeCurvature_eq_zero {A : Smoo
       smul_smul, map_zero] at hA'
     simpa using eq_neg_of_add_eq_zero_left hA'
   rw [gaugeTransgression_eq_mapCoeff_trace L hL τ hτ hf, hd, map_neg, map_add, map_neg,
-    ← mapCoeff_trace_wedgeWith_comm τ hτ, map_smul]
+    ← SmoothForm.mapCoeff_wedgeWith_mul_comm_two_one τ hτ, map_smul]
   module
 
 end TauCeti

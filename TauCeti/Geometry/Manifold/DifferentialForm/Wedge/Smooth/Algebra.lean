@@ -20,8 +20,9 @@ the wedge of `a` with itself along the commutator is `2 a ∧ a`
 
 Let `τ` be a trace on `𝔸`, a continuous linear map with `τ(xy) = τ(yx)`. The trace of a wedge is
 graded cyclic, `τ(φ ∧ ψ) = (-1) ^ (k * l) τ(ψ ∧ φ)`
-(`TauCeti.SmoothForm.mapCoeff_wedgeWith_mul_comm_apply`), and for a one-form `a` the three-form
-`τ(a ∧ a ∧ a)` takes on three tangent vectors the value
+(`TauCeti.SmoothForm.mapCoeff_wedgeWith_mul_comm_apply`). In particular a two-form and a one-form
+commute under the trace (`TauCeti.SmoothForm.mapCoeff_wedgeWith_mul_comm_two_one`). For a one-form
+`a` the three-form `τ(a ∧ a ∧ a)` takes on three tangent vectors the value
 
 `τ(a³)(u, v, w) = 3 τ(a(u) (a(v) a(w) - a(w) a(v)))`
 
@@ -73,6 +74,17 @@ theorem mapCoeff_wedgeWith_mul_comm_apply {k l : ℕ} (τ : 𝔸 →L[ℝ] W)
         (mapCoeff τ (wedgeWith (.mul ℝ 𝔸) ψ φ)).val x (v ∘ Fin.cast (Nat.add_comm l k)) := by
   rw [mapCoeff_wedgeWith_eq_postcomp, mapCoeff_wedgeWith_eq_postcomp]
   exact wedgeWith_comm _ (fun a b ↦ by simpa using hτ a b) φ ψ x v
+
+/-- A two-form commutes with a one-form under a trace `τ`: `τ(φ ∧ ψ) = τ(ψ ∧ φ)`. -/
+theorem mapCoeff_wedgeWith_mul_comm_two_one (τ : 𝔸 →L[ℝ] W) (hτ : ∀ x y, τ (x * y) = τ (y * x))
+    (φ : SmoothForm I M 𝔸 2) (ψ : SmoothForm I M 𝔸 1) :
+    mapCoeff (k := 3) τ (wedgeWith (k := 2) (l := 1) (.mul ℝ 𝔸) φ ψ) =
+      mapCoeff (k := 3) τ (wedgeWith (k := 1) (l := 2) (.mul ℝ 𝔸) ψ φ) := by
+  refine SmoothBundleForm.ext fun x v ↦ ?_
+  have h := mapCoeff_wedgeWith_mul_comm_apply (k := 2) (l := 1) τ hτ φ ψ x v
+  -- The indices `Fin (1 + 2)` and `Fin (2 + 1)` are both `Fin 3`, and the cast is the identity.
+  have hcast : v ∘ Fin.cast (Nat.add_comm 1 2) = v := funext fun i ↦ congrArg v (Fin.cast_eq_self i)
+  rwa [mul_one, neg_one_sq, one_smul, hcast] at h
 
 /-- **The trace of the cube of an algebra-valued one-form.** For a trace `τ`,
 `τ(a ∧ a ∧ a)(u, v, w) = 3 τ(a(u) (a(v) a(w) - a(w) a(v)))`. -/

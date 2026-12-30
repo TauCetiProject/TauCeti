@@ -59,9 +59,6 @@ namespace Matrix.specialUnitaryGroup
 attribute [local instance] Matrix.l2OpNormedAlgebraReal
   LieGroup.minSmoothness_of_isRCLikeNormedField finrank_euclideanSpace_fin_succ_fact
 
-private theorem reTraceCLM_one : reTraceCLM (Fin 2) ℂ 1 = 2 := by
-  simp [reTraceCLM_apply]
-
 /-- **The Cartan form of `SU(2)` on the three-sphere**: the pullback to `S³` of the Cartan form of
 `f(X, Y) = Re tr(X Y)` is `-4 vol(x, ·, ·, ·)`, minus four times the volume form of the unit sphere
 of `ℝ⁴` with its standard orientation. -/
@@ -75,7 +72,7 @@ theorem mpullback_homeomorphSphere_symm_cartanForm :
     (GroupLieAlgebra.bracketCLM_apply (model (Fin 2) ℂ) (specialUnitaryGroup (Fin 2) ℂ))
     (ρ := (specialUnitaryGroup (Fin 2) ℂ).subtype) (contMDiff_val.of_le (by norm_cast))
     reTraceCLM_mul_comm (j := toComplexMatrix.toAlgHom) contMDiff_homeomorphSphere_symm
-    coe_homeomorphSphere_symm_apply, reTraceCLM_one]
+    coe_homeomorphSphere_symm_apply, reTraceCLM_one, Fintype.card_fin]
   norm_num
 
 /-- **The integral of the Cartan form over `SU(2)`** is `-8π²`: for the Cartan form `ω_f` of
@@ -92,7 +89,7 @@ theorem integralTopForm_mpullback_homeomorphSphere_symm_cartanForm :
     (GroupLieAlgebra.bracketCLM_apply (model (Fin 2) ℂ) (specialUnitaryGroup (Fin 2) ℂ))
     (ρ := (specialUnitaryGroup (Fin 2) ℂ).subtype) (contMDiff_val.of_le (by norm_cast))
     reTraceCLM_mul_comm (j := toComplexMatrix.toAlgHom) contMDiff_homeomorphSphere_symm
-    coe_homeomorphSphere_symm_apply, reTraceCLM_one]
+    coe_homeomorphSphere_symm_apply, reTraceCLM_one, Fintype.card_fin]
   ring
 
 end Matrix.specialUnitaryGroup

@@ -92,19 +92,20 @@ section Measure
 
 variable [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
 
-attribute [local instance] finrank_euclideanSpace_fin_succ_fact
-
 /-- The measure `|vol(u, ·)|` of the volume form of the unit sphere is the Riemannian volume of the
 round metric. -/
-theorem measure_sphereVolumeForm [Fact (finrank ℝ (EuclideanSpace ℝ (Fin n)) = n)] :
-    RoughForm.measure o.sphereVolumeForm.val = riemannianVolume (𝓡 n) (sphere (0 : E) 1) := by
+theorem measure_sphereVolumeForm :
+    RoughForm.measure (hk := ⟨finrank_euclideanSpace_fin⟩) o.sphereVolumeForm.val =
+      riemannianVolume (𝓡 n) (sphere (0 : E) 1) := by
+  have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin n)) = n) := ⟨finrank_euclideanSpace_fin⟩
   rw [sphereVolumeForm_eq_riemannianVolumeForm, measure_riemannianVolumeForm]
 
 /-- **The mass of the volume form of the sphere.** The measure `|vol(u, ·)|` of the volume form of
 the unit sphere `Sⁿ` has total mass `|Sⁿ|`. -/
 @[simp]
-theorem measure_sphereVolumeForm_univ [Fact (finrank ℝ (EuclideanSpace ℝ (Fin n)) = n)] :
-    RoughForm.measure o.sphereVolumeForm.val (univ : Set (sphere (0 : E) 1)) =
+theorem measure_sphereVolumeForm_univ :
+    RoughForm.measure (hk := ⟨finrank_euclideanSpace_fin⟩) o.sphereVolumeForm.val
+        (univ : Set (sphere (0 : E) 1)) =
       ENNReal.ofReal (roundSphereVolume n) := by
   rw [measure_sphereVolumeForm, ← riemannianTotalVolume_sphere (E := E), riemannianTotalVolume_def,
     ofReal_measureReal]

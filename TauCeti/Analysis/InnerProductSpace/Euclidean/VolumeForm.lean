@@ -28,8 +28,8 @@ theorem EuclideanSpace.volumeForm_basisFun_orientation {n : ℕ}
       Matrix.det (Matrix.of fun i j ↦ v i j) := by
   rw [Orientation.volumeForm_robust _ (EuclideanSpace.basisFun (Fin n) ℝ) rfl,
     Module.Basis.det_apply, ← Matrix.det_transpose]
-  -- Both matrices have the coordinates `v i j` as entries, by definition.
-  rfl
+  refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
+  simp [Module.Basis.toMatrix_apply]
 
 /-- The volume form of the standard orientation of `ℝ²` is `dx₀ ∧ dx₁`:
 `vol(v₀, v₁) = (v₀)₀ (v₁)₁ - (v₁)₀ (v₀)₁`. -/

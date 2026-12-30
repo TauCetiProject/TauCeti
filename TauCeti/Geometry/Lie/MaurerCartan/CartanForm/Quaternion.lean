@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Quaternion
 public import TauCeti.Geometry.Lie.MaurerCartan.CartanForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
+import TauCeti.Algebra.Quaternion.Trace
 import TauCeti.Algebra.Quaternion.TripleProduct
 import TauCeti.Analysis.InnerProductSpace.Euclidean.VolumeForm
 import TauCeti.Geometry.Lie.MaurerCartan.CartanForm.Trace
@@ -35,8 +36,9 @@ integral over `S³` is `-4 τ(1) π²`
 
 At `x`, the form `Φ^* ω_f` is `τ(R(u) (R(v) R(w) - R(w) R(v)))` with `R = d(ρ ∘ Φ) (ρ ∘ Φ)⁻¹`. If
 `q` is the quaternion of `x` and `a₀`, `a₁`, `a₂` are those of three tangent vectors, then `R` takes
-the values `j(aᵢ * star q)`. A trace vanishes on commutators, so `τ(j p) = τ(1) Re p`, and the
-computation is the identity `Quaternion.re_mul_star_mul_sub`.
+the values `j(aᵢ * star q)`. A trace vanishes on commutators, so `τ(j p) = τ(1) Re p`
+(`Quaternion.apply_algHom_eq_re_smul`), and the computation is the identity
+`Quaternion.re_mul_star_mul_sub`.
 
 ## References
 
@@ -66,24 +68,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {j : ℍ[ℝ] →ₐ[ℝ] 𝔸}
   {Φ : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 → G} (hΦ : ContMDiff (𝓡 3) I ∞ Φ)
   (hρΦ : ∀ x, ρ (Φ x) = j (linearIsometryEquivTuple.symm x))
-
-omit [CompleteSpace 𝔸] in
-include hτ in
-/-- A trace on an algebra that represents the quaternions is `τ(1)` times the real part, since the
-imaginary quaternions are commutators. -/
-private theorem apply_algHom_eq_mul_re (p : ℍ[ℝ]) : τ (j p) = τ 1 * p.re := by
-  -- `p` is its real part plus the commutators `[i, k] = -2j`, `[i, j] = 2k` and `[j, k] = 2i`.
-  have hp : p = p.re • (1 : ℍ[ℝ]) +
-      ((⟨0, 1, 0, 0⟩ : ℍ[ℝ]) * ⟨0, 0, p.imK / 2, -p.imJ / 2⟩ -
-        ⟨0, 0, p.imK / 2, -p.imJ / 2⟩ * ⟨0, 1, 0, 0⟩) +
-      ((⟨0, 0, 1, 0⟩ : ℍ[ℝ]) * ⟨0, 0, 0, p.imI / 2⟩ -
-        ⟨0, 0, 0, p.imI / 2⟩ * ⟨0, 0, 1, 0⟩) := by
-    ext <;> simp
-    ring
-  rw [hp]
-  simp only [map_add, map_sub, map_mul, map_smul, map_one]
-  rw [hτ (j ⟨0, 1, 0, 0⟩), hτ (j ⟨0, 0, 1, 0⟩)]
-  simp [mul_comm]
 
 include hβ hρ hρΦ
 
@@ -135,9 +119,11 @@ theorem mpullback_cartanForm_eq_smul_sphereVolumeForm :
   have h := mpullback_cartanForm_traceInvariantPolynomial_apply hβ hρ τ hτ hΦ x (z 0) (z 1) (z 2)
   rw [← hz] at h
   refine h.trans ?_
-  rw [Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply, hvol, hR, hR, hR, ← map_mul,
-    ← map_mul, ← map_sub, ← map_mul, apply_algHom_eq_mul_re hτ, re_mul_star_mul_sub, hq,
-    smul_eq_mul]
+  -- The products of the values of `R` are values of `j`, on which `τ` is `τ 1` times the real part.
+  have hτj (p : ℍ[ℝ]) : τ (j p) = p.re * τ 1 := apply_algHom_eq_re_smul (τ : 𝔸 →ₗ[ℝ] ℝ) hτ j p
+  simp only [hR, ← map_mul, ← map_sub]
+  rw [hτj, re_mul_star_mul_sub, hq, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
+    hvol, smul_eq_mul]
   ring
 
 /-- **The integral of the Cartan form over the sphere of unit quaternions**: if `Φ : S³ → G`
