@@ -84,18 +84,18 @@ private theorem mapAlgHom_sdiv (T : Sheaf.Torsor (autSheaf P hJ)) {S X A : CommA
   rw [T.map_sdiv, ← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
     ← op_comp, ← op_comp]
 
-/-- A section `s` over a flat algebra `S` of a torsor under the automorphisms of `P` gives a
-periodic system `Q` with an isomorphism `q : S ⊗ P ≃ S ⊗ Q` whose restrictions differ in the same
-way as those of `s`. -/
-private theorem exists_iso_mapAlgHom_eq (T : Sheaf.Torsor (autSheaf P hJ)) {S : CommAlgCat.{u} R}
-    [Module.Flat R S] (s : T.sheaf.obj.obj (op (op S))) :
-    ∃ (Q : PeriodicSystem.{u, u} D R) (q : (P.baseChange S).Iso (Q.baseChange S)),
-      ∀ {A : CommAlgCat.{u} R} (a b : S ⟶ A), q.mapAlgHom a.hom =
-        (Iso.symm (T.sdiv (T.sheaf.obj.map a.op.op s) (T.sheaf.obj.map b.op.op s))).trans
-          (q.mapAlgHom b.hom) := by
-  -- The sections of `autSheaf P hJ` over `A` are the automorphisms of `A ⊗ P`, with their group law,
-  -- by definition (`autSheaf_obj`). So the differences of sections of `T` are automorphisms here and
-  -- in `hmul`.
+/-- A section `s` over an algebra `S` of a torsor under the automorphisms of `P` gives a cocycle:
+the automorphism of `(S ⊗ S) ⊗ P` whose extension of scalars along a map `S ⊗ S → A` with
+components `a` and `b` is the difference of the restrictions of `s` along `b` and `a`. -/
+private theorem exists_isCocycle_mapAlgHom_eq (T : Sheaf.Torsor (autSheaf P hJ))
+    {S : CommAlgCat.{u} R} (s : T.sheaf.obj.obj (op (op S))) :
+    ∃ g : (P.baseChange (S ⊗[R] S)).Iso (P.baseChange (S ⊗[R] S)), g.IsCocycle ∧
+      ∀ {A : CommAlgCat.{u} R} (f : S ⊗[R] S →ₐ[R] A) {a b : S ⟶ A},
+        f.comp includeLeft = a.hom → f.comp includeRight = b.hom →
+          g.mapAlgHom f = T.sdiv (T.sheaf.obj.map b.op.op s) (T.sheaf.obj.map a.op.op s) := by
+  -- The sections of `autSheaf P hJ` over `A` are the automorphisms of `A ⊗ P`, with their group
+  -- law, by definition (`autSheaf_obj`). So the differences of sections of `T` are automorphisms
+  -- here and in `hmul`.
   let g₀ : (P.baseChange (CommAlgCat.of R (S ⊗[R] S))).Iso
       (P.baseChange (CommAlgCat.of R (S ⊗[R] S))) :=
     T.sdiv (T.sheaf.obj.map (CommAlgCat.ofHom includeRight).op.op s)
@@ -119,8 +119,8 @@ private theorem exists_iso_mapAlgHom_eq (T : Sheaf.Torsor (autSheaf P hJ)) {S : 
       Iso.mapAlgHom (P := P) (Q := P) j (T.sdiv z y) *
         Iso.mapAlgHom (P := P) (Q := P) j (T.sdiv y x) = Iso.mapAlgHom j (T.sdiv z x) :=
     (Iso.mapAlgHom_mul j _ _).symm.trans (congrArg _ (T.sdiv_mul_sdiv_cancel z y x))
-  have hg : g.IsCocycle := by
-    let A₃ : CommAlgCat.{u} R := .of R (S ⊗[R] (S ⊗[R] S))
+  refine ⟨g, ?_, fun f a b ha hb ↦ by rw [← hg₀ f ha hb, Iso.mapAlgHom_mapAlgHom, AlgHom.comp_id]⟩
+  · let A₃ : CommAlgCat.{u} R := .of R (S ⊗[R] (S ⊗[R] S))
     let j : A₃ →ₐ[R] S ⊗[R] (S ⊗[R] S) := AlgHom.id R _
     -- the inclusions of the three factors
     let i₁ : S ⟶ A₃ := CommAlgCat.ofHom includeLeft
@@ -136,6 +136,17 @@ private theorem exists_iso_mapAlgHom_eq (T : Sheaf.Torsor (autSheaf P hJ)) {S : 
     rw [AlgHom.id_comp] at h₂₃ h₁₂ h₁₃
     rw [Iso.isCocycle_iff, h₂₃, h₁₂, h₁₃]
     exact hmul j _ _ _
+
+/-- A section `s` over a flat algebra `S` of a torsor under the automorphisms of `P` gives a
+periodic system `Q` with an isomorphism `q : S ⊗ P ≃ S ⊗ Q` whose restrictions differ in the same
+way as those of `s`. -/
+private theorem exists_iso_mapAlgHom_eq (T : Sheaf.Torsor (autSheaf P hJ)) {S : CommAlgCat.{u} R}
+    [Module.Flat R S] (s : T.sheaf.obj.obj (op (op S))) :
+    ∃ (Q : PeriodicSystem.{u, u} D R) (q : (P.baseChange S).Iso (Q.baseChange S)),
+      ∀ {A : CommAlgCat.{u} R} (a b : S ⟶ A), q.mapAlgHom a.hom =
+        (Iso.symm (T.sdiv (T.sheaf.obj.map a.op.op s) (T.sheaf.obj.map b.op.op s))).trans
+          (q.mapAlgHom b.hom) := by
+  obtain ⟨g, hg, hg₀⟩ := exists_isCocycle_mapAlgHom_eq hJ T s
   refine ⟨descend g, (descendIso hg).symm, fun {A} a b ↦ ?_⟩
   -- Extend `g ∘ φ₁ = φ₂` along the map `S ⊗ S → A` given by `b` and `a`.
   let m : S ⊗[R] S →ₐ[R] A := Algebra.TensorProduct.lift b.hom a.hom fun _ _ ↦ .all _ _
@@ -143,7 +154,7 @@ private theorem exists_iso_mapAlgHom_eq (T : Sheaf.Torsor (autSheaf P hJ)) {S : 
   have h₂ : m.comp includeRight = a.hom := Algebra.TensorProduct.lift_comp_includeRight' ..
   have h := congrArg (Iso.mapAlgHom m) (mapAlgHom_includeLeft_descendIso_trans hg)
   rw [Iso.mapAlgHom_trans, Iso.mapAlgHom_mapAlgHom, Iso.mapAlgHom_mapAlgHom,
-    Iso.mapAlgHom_mapAlgHom, h₁, h₂, AlgHom.comp_id, hg₀ m h₁ h₂] at h
+    h₁, h₂, hg₀ m h₁ h₂] at h
   rw [Iso.mapAlgHom_symm, Iso.mapAlgHom_symm, ← h, Iso.symm_trans]
 
 /-- **Torsors under the automorphisms of a periodic system are torsors of isomorphisms**: let `T` be

@@ -29,7 +29,8 @@ For modules, flatness of `S` over `R` suffices:
   is `TauCeti.CommAlgCat.moduleFamily_isEquivalence_toDescentData_of_faithfullyFlat`; the statement
   here describes the descended module as a submodule.
 * `Module.Flat.isBaseChange_subtype_eqLocus_of_cocycle`: the same for a module `S ⊗[R] M` and an
-  endomorphism of `(S ⊗[R] S) ⊗[R] M` which satisfies the cocycle condition.
+  endomorphism of `(S ⊗[R] S) ⊗[R] M` which satisfies the cocycle condition and is the identity
+  along the multiplication map `S ⊗[R] S → S`.
 
 The rest of the file is about algebras. A descent datum on an `S`-algebra `B` relative to `R → S` is
 recorded as an `S`-algebra map `θ : B → S ⊗[R] B` (the *coaction*) which is a section of the
@@ -353,8 +354,8 @@ private theorem baseChangeHom_bijective [Module.Flat R S] :
   -- The descended algebra is, as a module, the one descended from the coaction. The equalizer of
   -- algebra homomorphisms `D.descended` has the elements of the equalizer of the linear maps
   -- (`AlgHom.equalizer_toSubmodule`), and `D.coassoc` states the coassociativity for the algebra
-  -- homomorphisms `id ⊗ f` whose underlying linear maps are `f.lTensor S`. Both identifications hold
-  -- by definition; rewriting would change the type `D.descended`.
+  -- homomorphisms `id ⊗ f` whose underlying linear maps are `f.lTensor S`. Both identifications
+  -- hold by definition; rewriting would change the type `D.descended`.
   have h : IsBaseChange S (D.descended.val.toLinearMap : D.descended →ₗ[R] B) :=
     Module.Flat.isBaseChange_subtype_eqLocus D.coaction.toLinearMap
       (fun b ↦ (hm _).trans (D.counit_coaction b)) D.coassoc

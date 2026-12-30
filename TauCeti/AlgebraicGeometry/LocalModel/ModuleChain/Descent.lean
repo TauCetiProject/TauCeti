@@ -290,8 +290,8 @@ def descendIso : ((descend g).baseChange S).Iso (P.baseChange S) :=
     have he : ((Hom.liftBaseChange (descendVal g) (descendVal_action g)
         fun b _ _ h ↦ descendVal_map g b h).hom Λ).toLinearMap =
           (descendObj g Λ).subtype.liftBaseChange S :=
-      -- The vector `descendVal g Λ m` is `m.val` by definition. It lies in `(P.baseChange S).obj Λ`,
-      -- which is `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`).
+      -- The vector `descendVal g Λ m` is `m.val` by definition. It lies in
+      -- `(P.baseChange S).obj Λ`, which is `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`).
       baseChange_linearMap_ext fun m ↦ (Hom.liftBaseChange_hom_tmul _ _ _ Λ 1 m).trans
         ((descendObj g Λ).subtype.liftBaseChange_tmul S 1 m).symm
     exact (congrArg (fun f : _ →ₗ[S] _ ↦ Function.Bijective f) he).mpr h.liftBaseChange_bijective
@@ -358,6 +358,9 @@ private def quotientₛₗ (P : PeriodicSystem.{u, w} D R) {Λ' Λ : D.Lattice} 
 theorem IsLocallyStandard.of_baseChange [IsNoetherianRing O] (S : Type v) [CommRing S]
     [Algebra O S] [Algebra R S] [IsScalarTower O R S] [Module.FaithfullyFlat R S]
     (hP : (P.baseChange S).IsLocallyStandard) : P.IsLocallyStandard := by
+  -- The representations of `P.baseChange S` are the base changes of those of `P`
+  -- (`baseChange_rep`), and `repₛₗ` and `quotientₛₗ` are `rep` and `quotient` as functions. Both
+  -- hold by definition.
   have := D.isMaximalOrder.isOrder.finite
   obtain ⟨T, hT⟩ := Module.Finite.fg_top (R := O) (M := D.order)
   refine ⟨fun Λ ↦ ?_, fun {Λ' Λ} h ↦ ?_⟩

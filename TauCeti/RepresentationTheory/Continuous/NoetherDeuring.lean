@@ -35,8 +35,8 @@ variable {Γ K L V W : Type*} [Monoid Γ] [TopologicalSpace Γ] [Field K] [Topol
 
 /-- **Noether–Deuring for continuous representations.** Two jointly continuous
 representations over a topological field `K`, the first of which is finite-dimensional, with their
-module topologies, whose underlying representations become equivalent after extending scalars to a nonzero commutative
-`K`-algebra, are isomorphic as continuous representations. -/
+module topologies, whose underlying representations become equivalent after extending scalars to a
+nonzero commutative `K`-algebra, are isomorphic as continuous representations. -/
 theorem nonempty_iso_of_nonempty_equiv_baseChange (ρ : ContinuousRep Γ K V)
     (σ : ContinuousRep Γ K W)
     (h : Nonempty ((ρ.toRepresentation.baseChange L).Equiv (σ.toRepresentation.baseChange L))) :

@@ -20,8 +20,8 @@ Let `R → S` be a surjective map of commutative semirings, `L` an `R`-module an
   `TensorProduct.rearrangeOfSurjective_symm_tmul`: its inverse sends `a ⊗ ((1 ⊗ l) ⊗ m)` to
   `(l ⊗ m) ⊗ a`.
 
-Let `A` and `B` be `R`-algebras and `C` an algebra over both. The extensions of scalars of an
-`R`-module `M` to `C` through `A` and through `B` agree.
+Let `A` and `B` be commutative `R`-algebras and `C` a possibly noncommutative algebra over both. The
+extensions of scalars of an `R`-module `M` to `C` through `A` and through `B` agree.
 
 * `TensorProduct.AlgebraTensorModule.baseChangeBaseChangeComm`: the isomorphism
   `C ⊗[A] (A ⊗[R] M) ≃ C ⊗[B] (B ⊗[R] M)` of `C`-modules.
@@ -70,7 +70,7 @@ theorem rearrangeOfSurjective_symm_tmul (l : L) (m : M) (a : A) :
 namespace AlgebraTensorModule
 
 variable (R A B C M : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] [CommSemiring B]
-  [Algebra R B] [CommSemiring C] [Algebra R C] [Algebra A C] [IsScalarTower R A C] [Algebra B C]
+  [Algebra R B] [Semiring C] [Algebra R C] [Algebra A C] [IsScalarTower R A C] [Algebra B C]
   [IsScalarTower R B C] [AddCommMonoid M] [Module R M]
 
 /-- The extensions of scalars of an `R`-module `M` to `C` through the `R`-algebras `A` and `B`
