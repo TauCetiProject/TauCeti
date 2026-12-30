@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+import TauCeti.CategoryTheory.Sites.Continuous
+import TauCeti.Geometry.Manifold.DifferentialForm.Gluing
 public import Mathlib.Algebra.Homology.Additive
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.Analysis.Complex.Wirtinger.DolbeaultLemma
 public import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Holomorphic
-import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
-import Mathlib.Topology.Sheaves.Sheaf
-import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Cech
@@ -431,6 +430,7 @@ end Cohomology
 
 end TauCeti
 
+open scoped ContDiff Manifold TauCeti.ComplexManifold
 
 namespace TauCeti
 
@@ -492,6 +492,30 @@ theorem holomorphicFormsPresheafD_comp_holomorphicFormsPresheafD (p : ℕ) :
   funext U
   apply ModuleCat.hom_ext
   exact holomorphicFormD_comp_holomorphicFormD p
+
+/-- The sections of the holomorphic-form presheaf are closed forms. -/
+def holomorphicFormsPresheafSectionsIso (p : ℕ) (U : Opens M) :
+    (holomorphicFormsPresheaf (E := E) (M := M) p).obj (op U) ≅
+      ModuleCat.of ℂ (closedForms E U ℂ p 0) := Iso.refl _
+
+/-- Restriction of presheaf sections is pullback along inclusion. -/
+theorem holomorphicFormsPresheaf_restrict (p : ℕ) {U V : Opens M} (h : V ≤ U) :
+    (holomorphicFormsPresheafSectionsIso (E := E) p U).inv ≫
+      (holomorphicFormsPresheaf (E := E) (M := M) p).map (homOfLE h).op ≫
+        (holomorphicFormsPresheafSectionsIso (E := E) p V).hom =
+      ModuleCat.ofHom (closedForms.mpullback (contMDiff_inclusion h)
+        (isPseudoholomorphic_ofComplexManifold_inclusion (E := E) h) p 0) := by
+  simp only [holomorphicFormsPresheafSectionsIso, holomorphicFormsPresheaf]
+  rfl
+
+/-- The presheaf differential on sections is holomorphic exterior differentiation. -/
+theorem holomorphicFormsPresheafD_app (p : ℕ) (U : Opens M) :
+    (holomorphicFormsPresheafSectionsIso (E := E) p U).inv ≫
+      (holomorphicFormsPresheafD (E := E) (M := M) p).app (op U) ≫
+        (holomorphicFormsPresheafSectionsIso (E := E) (p + 1) U).hom =
+      ModuleCat.ofHom (holomorphicFormD (E := E) (M := U) p) := by
+  simp only [holomorphicFormsPresheafSectionsIso, holomorphicFormsPresheafD]
+  rfl
 
 end TauCeti
 
@@ -782,48 +806,30 @@ variable {E₁ E₂ : Type u} {M₁ M₂ : Type v}
   [TopologicalSpace M₂] [ChartedSpace E₂ M₂] [IsManifold 𝓘(ℂ, E₂) ∞ M₂]
   {f : M₁ → M₂} (hf : ContMDiff 𝓘(ℂ, E₁) 𝓘(ℂ, E₂) ∞ f)
 
-/-- The continuous map underlying a holomorphic map. -/
-@[expose] def holomorphicFormsBaseMap : TopCat.of M₁ ⟶ TopCat.of M₂ :=
-  TopCat.ofHom ⟨f, hf.continuous⟩
-
-/-- The open inverse image under a holomorphic map. -/
-@[expose] def holomorphicFormsPreimage (U : Opens M₂) : Opens M₁ :=
-  (Opens.map (holomorphicFormsBaseMap hf)).obj U
-
-/-- The induced map from the open inverse image to the original open set. -/
-@[expose] def holomorphicFormsPreimageMap (U : Opens M₂) : holomorphicFormsPreimage hf U → U :=
-  fun x ↦ ⟨f x.val, x.property⟩
-
-omit [IsManifold 𝓘(ℂ, E₁) ∞ M₁] [IsManifold 𝓘(ℂ, E₂) ∞ M₂] in
-/-- The induced map on open subsets is holomorphic. -/
-theorem holomorphicFormsPreimageMap_contMDiff (U : Opens M₂) :
-    ContMDiff 𝓘(ℂ, E₁) 𝓘(ℂ, E₂) ∞ (holomorphicFormsPreimageMap hf U) :=
-  (ContMDiff.subtypeVal_comp_iff U _).1 (hf.comp contMDiff_subtypeVal)
-
 omit [IsManifold 𝓘(ℂ, E₁) ∞ M₁] [IsManifold 𝓘(ℂ, E₂) ∞ M₂] in
 /-- The induced map on open subsets is smooth on the underlying real manifolds. -/
 theorem holomorphicFormsPreimageMap_real (U : Opens M₂) :
-    ContMDiff 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ (holomorphicFormsPreimageMap hf U) := by
+    ContMDiff 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞
+      (show ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U) → U from
+        (U : Set M₂).restrictPreimage f) := by
   simpa only [modelWithCornersSelf_restrictScalars] using
-    (holomorphicFormsPreimageMap_contMDiff hf U).restrictScalars ℝ
+    (hf.restrict_of_val_eq (U := (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U)
+      (V := U) (g := (U : Set M₂).restrictPreimage f) (fun _ ↦ rfl)).restrictScalars ℝ
 
 /-- The induced map on open subsets is pseudoholomorphic. -/
 theorem holomorphicFormsPreimageMap_pseudoholomorphic (U : Opens M₂) :
-    IsPseudoholomorphic (ofComplexManifold E₁ (holomorphicFormsPreimage hf U))
-      (ofComplexManifold E₂ U) (holomorphicFormsPreimageMap hf U) :=
+    IsPseudoholomorphic (ofComplexManifold E₁ ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U))
+      (ofComplexManifold E₂ U)
+      (show ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U) → U from
+        (U : Set M₂).restrictPreimage f) :=
   isPseudoholomorphic_ofComplexManifold_iff.2
-    ((holomorphicFormsPreimageMap_contMDiff hf U).mdifferentiable (by simp))
-
-omit [IsManifold 𝓘(ℂ, E₁) ∞ M₁] [IsManifold 𝓘(ℂ, E₂) ∞ M₂] in
-/-- Open inverse images preserve inclusions. -/
-theorem holomorphicFormsPreimage_mono {U V : Opens M₂} (h : V ≤ U) :
-    holomorphicFormsPreimage hf V ≤ holomorphicFormsPreimage hf U :=
-  fun _ hx ↦ h hx
+    ((hf.restrict_of_val_eq (U := (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U)
+      (V := U) (g := (U : Set M₂).restrictPreimage f) (fun _ ↦ rfl)).mdifferentiable (by simp))
 
 /-- Pullback of holomorphic (p)-forms to the pushforward sheaf. -/
 @[expose] def holomorphicFormsSheaf.pullback (p : ℕ) :
     holomorphicFormsSheaf (E := E₂) (M := M₂) p ⟶
-      (TopCat.Sheaf.pushforward (ModuleCat.{max u v} ℂ) (holomorphicFormsBaseMap hf)).obj
+      (TopCat.Sheaf.pushforward (ModuleCat.{max u v} ℂ) (TopCat.ofHom ⟨f, hf.continuous⟩)).obj
         (holomorphicFormsSheaf (E := E₁) (M := M₁) p) := by
   refine ⟨{ app := fun U ↦ ModuleCat.ofHom <| closedForms.mpullback
                 (holomorphicFormsPreimageMap_real hf U.unop)
@@ -838,23 +844,28 @@ theorem holomorphicFormsPreimage_mono {U V : Opens M₂} (h : V ≤ U) :
       (holomorphicFormsPreimageMap_pseudoholomorphic hf V.unop) p 0
       (closedForms.mpullback (contMDiff_inclusion (leOfHom h.unop))
         (isPseudoholomorphic_ofComplexManifold_inclusion (E := E₂) (leOfHom h.unop)) p 0 φ) =
-    closedForms.mpullback (contMDiff_inclusion (holomorphicFormsPreimage_mono hf (leOfHom h.unop)))
+    closedForms.mpullback
+      (contMDiff_inclusion ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).monotone
+        (leOfHom h.unop)))
       (isPseudoholomorphic_ofComplexManifold_inclusion (E := E₁)
-        (holomorphicFormsPreimage_mono hf (leOfHom h.unop))) p 0
+        ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).monotone (leOfHom h.unop))) p 0
       (closedForms.mpullback (holomorphicFormsPreimageMap_real hf U.unop)
         (holomorphicFormsPreimageMap_pseudoholomorphic hf U.unop) p 0 φ)
-  apply Subtype.ext
-  apply Subtype.ext
-  simp only [closedForms.coe_mpullback]
-  have h₁ := LinearMap.congr_fun
-    (SmoothForm.mpullback_comp (holomorphicFormsPreimageMap hf V.unop)
-      (Opens.inclusion (leOfHom h.unop))
-      (holomorphicFormsPreimageMap_real hf V.unop) (contMDiff_inclusion _)) φ.val.val
-  have h₂ := LinearMap.congr_fun
-    (SmoothForm.mpullback_comp (Opens.inclusion (holomorphicFormsPreimage_mono hf (leOfHom h.unop)))
-      (holomorphicFormsPreimageMap hf U.unop)
-      (contMDiff_inclusion _) (holomorphicFormsPreimageMap_real hf U.unop)) φ.val.val
-  exact h₁.symm.trans h₂
+  exact (LinearMap.congr_fun
+      (closedForms.mpullback_comp
+        (holomorphicFormsPreimageMap_real hf V.unop)
+        (holomorphicFormsPreimageMap_pseudoholomorphic hf V.unop)
+        (contMDiff_inclusion (leOfHom h.unop))
+        (isPseudoholomorphic_ofComplexManifold_inclusion (E := E₂) (leOfHom h.unop))
+        p 0) φ).symm.trans
+    (LinearMap.congr_fun
+    (closedForms.mpullback_comp
+      (contMDiff_inclusion ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).monotone
+        (leOfHom h.unop)))
+      (isPseudoholomorphic_ofComplexManifold_inclusion (E := E₁)
+        ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).monotone (leOfHom h.unop)))
+      (holomorphicFormsPreimageMap_real hf U.unop)
+      (holomorphicFormsPreimageMap_pseudoholomorphic hf U.unop) p 0) φ)
 
 /-- The pullback on sections is pullback along the induced map of open subsets. -/
 theorem holomorphicFormsSheaf_pullback_app (p : ℕ) (U : Opens M₂)
@@ -863,30 +874,28 @@ theorem holomorphicFormsSheaf_pullback_app (p : ℕ) (U : Opens M₂)
       closedForms.mpullback (holomorphicFormsPreimageMap_real hf U)
         (holomorphicFormsPreimageMap_pseudoholomorphic hf U) p 0 φ := rfl
 
-omit [IsManifold 𝓘(ℂ, E₁) ∞ M₁] [IsManifold 𝓘(ℂ, E₂) ∞ M₂] in
-/-- Pushforward of these module sheaves preserves zero morphisms. -/
-theorem holomorphicFormsBaseMap_pushforward_preservesZero :
-    (TopCat.Sheaf.pushforward (ModuleCat.{max u v} ℂ)
-      (holomorphicFormsBaseMap hf)).PreservesZeroMorphisms := by
-  constructor
-  intro X Y
-  apply Sheaf.hom_ext
-  rfl
-
-attribute [local instance] holomorphicFormsBaseMap_pushforward_preservesZero
-
 /-- Pullback of the holomorphic de Rham sheaf complex to its pushforward. -/
 def holomorphicDeRhamSheafComplex.pullback :
     holomorphicDeRhamSheafComplex (E := E₂) (M := M₂) ⟶
-      ((TopCat.Sheaf.pushforward (ModuleCat.{max u v} ℂ)
-        (holomorphicFormsBaseMap hf)).mapHomologicalComplex (ComplexShape.up ℕ)).obj
+      (@Functor.mapHomologicalComplex _ _ _ _ _ _ _
+        (TopCat.Sheaf.pushforward (ModuleCat.{max u v} ℂ) (TopCat.ofHom ⟨f, hf.continuous⟩))
+        (by
+          let g : TopCat.of M₁ ⟶ TopCat.of M₂ := TopCat.ofHom ⟨f, hf.continuous⟩
+          have : (Opens.map g).IsContinuous (Opens.grothendieckTopology (TopCat.of M₂))
+              (Opens.grothendieckTopology (TopCat.of M₁)) :=
+            Functor.isContinuous_of_coverPreserving (compatiblePreserving_opens_map g)
+              (coverPreserving_opens_map g)
+          exact inferInstanceAs (((Opens.map g).sheafPushforwardContinuous
+            (ModuleCat.{max u v} ℂ) (Opens.grothendieckTopology (TopCat.of M₂))
+            (Opens.grothendieckTopology (TopCat.of M₁))).PreservesZeroMorphisms))
+        (ComplexShape.up ℕ)).obj
           (holomorphicDeRhamSheafComplex (E := E₁) (M := M₁)) := by
   refine CochainComplex.ofHom (fun p ↦ holomorphicFormsSheaf.pullback hf p) ?_
   intro p
   change (holomorphicDeRhamSheafComplex (E := E₂) (M := M₂)).d p (p + 1) ≫
       holomorphicFormsSheaf.pullback hf (p + 1) =
     holomorphicFormsSheaf.pullback hf p ≫
-      (TopCat.Sheaf.pushforward (ModuleCat.{max u v} ℂ) (holomorphicFormsBaseMap hf)).map
+      (TopCat.Sheaf.pushforward (ModuleCat.{max u v} ℂ) (TopCat.ofHom ⟨f, hf.continuous⟩)).map
         ((holomorphicDeRhamSheafComplex (E := E₁) (M := M₁)).d p (p + 1))
   simp only [holomorphicDeRhamSheafComplex, CochainComplex.of_d]
   apply Sheaf.hom_ext

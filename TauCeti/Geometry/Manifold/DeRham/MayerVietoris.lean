@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
 import TauCeti.Algebra.Homology.HomologySequenceBiprod
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
-import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Geometry.Manifold.Metrizable
 
